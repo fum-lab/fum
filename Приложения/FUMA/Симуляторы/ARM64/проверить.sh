@@ -503,13 +503,15 @@ case "${1:-}" in
         fi
         ;;
     --vz-crc32)
-        [[ $# == 1 ]]
+        [[ $# == 1 || ( $# == 2 && $2 == --квитанция ) ]] || exit 2
         build_vz
         disk=$(mktemp "$output/vz-crc32.XXXXXXXX")
         trap 'rm -f -- "$disk"' EXIT
         common=(-DFUMA_VZ -DFUMA_VZ_PCI -DFUMA_EXPECTED_PCI=0x1042
             -DFUMA_VZ_BLOCK -DFUMA_VZ_WRITE -DFUMA_VZ_CPU -DFUMA_EXPECTED=23)
         assemble vz-crc32 -march=armv8-a+crc "${common[@]}" -DFUMA_CRC_FEATURE=1
+        word=$("$llvm_bin/llvm-objdump" -d "$output/vz-crc32.o" | awk '$3 == "crc32b" {print $2}')
+        [[ $word =~ ^[0-9a-f]{8}$ ]]
         printf 5 > "$disk"
         truncate -s 4096 "$disk"
         bounded "$output/vz" --проверить-arm64 "$output/vz-crc32.Image" "$disk" --запись \
@@ -525,8 +527,16 @@ case "${1:-}" in
             > "$output/vz-crc32-control.stdout" 2> "$output/vz-crc32-control.stderr" || status=$?
         [[ "$status" == 4 && ! -s "$output/vz-crc32-control.stdout" ]]
         printf 'FUMA:VZ:TIMEOUT\n' | cmp - "$output/vz-crc32-control.stderr"
-        dd if="$disk" bs=512 skip=1 count=1 2>/dev/null | cmp -n 512 /dev/zero -
-        printf 'ARM64 CRC32B: cbf43926, несовпадение признака отклонено\n'
+        cmp "$disk" <(printf 5; head -c 4095 /dev/zero)
+        if [[ ${2:-} == --квитанция ]]; then
+            jq -cn --arg word "$word" \
+                --arg image "$(shasum -a 256 < "$output/vz-crc32.Image" | cut -d' ' -f1)" \
+                --arg control "$(shasum -a 256 < "$output/vz-crc32-control.Image" | cut -d' ' -f1)" \
+                '{"сценарий":"--vz-crc32","слово":$word,"образSHA256":$image,"контрольSHA256":$control,
+                  "уровень":1,"вход":"123456789","результат":"cbf43926","подменаОтклонена":true}'
+        else
+            printf 'ARM64 CRC32B: cbf43926, несовпадение признака отклонено\n'
+        fi
         ;;
     --vz-shl)
         [[ $# == 1 ]] || exit 2

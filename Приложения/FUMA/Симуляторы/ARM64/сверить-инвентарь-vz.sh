@@ -26,6 +26,7 @@ jq -e '."слова" | length > 0 and
     "$build/условия-слов.json" >/dev/null
 
 : > "$build/таймер.json"
+: > "$build/crc32.json"
 : > "$build/привилегии.jsonl"
 : > "$build/проверенные-привилегии.jsonl"
 sve_check=не-запрошена
@@ -39,6 +40,13 @@ if [[ ${2:-} == --исполнение ]]; then
     fi
     jq -ce -L "$p" --arg sve "$sve_check" --slurpfile checks "$build/привилегии.jsonl" \
         -f "$p/сверить-привилегии-vz.jq" "$build/формы.json" > "$build/проверенные-привилегии.jsonl"
+    if jq -e 'any(."регистры".ID_AA64ISAR0_EL1."поля"[];
+            ."имя" == "CRC32" and ."части" == [{"смещение":16,"ширина":4,"биты":"0001"}])' \
+        "$build/профиль.json" >/dev/null; then
+        bash "$p/проверить.sh" --vz-crc32 --квитанция > "$build/crc32-снимок.json"
+        jq -ce -L "$p" --slurpfile receipt "$build/crc32-снимок.json" \
+            -f "$p/сверить-crc32-vz.jq" "$build/формы.json" > "$build/crc32.json"
+    fi
     if jq -e '."признаки".FEAT_GICv3 == true' "$build/условия.json" >/dev/null; then
         FUMA_A64_GRAPH_FORMS="$build/формы.json" \
             bash "$p/проверить.sh" --журнал-таймера --захват-только-vz --квитанция > "$build/таймер.json"
@@ -78,5 +86,6 @@ jq -e --arg snapshotMode extra-id --argjson requireObserved "$require_observed" 
     jq -e --arg sveCheck "$sve_check" --argjson requireBlock "$require_block" --slurpfile receipts "$build/квитанции.jsonl" --slurpfile graphs "$build/графы.json" \
       --slurpfile graphSuite fuma/packages/три-исполнителя/ARM64/эталоны.json \
       -f "$p/сверить-квитанции-графов-vz.jq" |
-    jq -e --slurpfile checks "$build/проверенные-привилегии.jsonl" '
-        if ($checks | length) == 0 then . else . + {"проверкаПривилегийVZ":$checks} end'
+    jq -e --slurpfile checks "$build/проверенные-привилегии.jsonl" --slurpfile crc32 "$build/crc32.json" '
+        (if ($checks | length) == 0 then . else . + {"проверкаПривилегийVZ":$checks} end)
+        | if ($crc32 | length) == 0 then . else . + {"проверкаCRC32VZ":$crc32[0]} end'
