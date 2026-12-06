@@ -1,0 +1,130 @@
+    .p2align 2
+.LcaptureWindowHID:
+    bl .LreadOperand
+    cbnz w0, .Lfailure
+    adr x10, .Lsector
+    ldrb w9, [x10], #1
+    cmp w9, #'4'
+    b.ne .Lfailure
+    adr x11, .LhidJournalPayload
+    mov w12, #32
+.LcaptureHIDByte:
+    ldrb w9, [x10], #1
+    strb w9, [x11], #1
+    subs w12, w12, #1
+    b.ne .LcaptureHIDByte
+    adr x9, .LhidJournalFresh
+    mov w10, #1
+    strb w10, [x9]
+
+    // Сброс сначала отзывает доступ устройства к общей очереди DMA.
+    strb wzr, [x27, #0x14]
+    dsb sy
+    mrs x10, cntfrq_el0
+    isb
+    mrs x11, cntvct_el0
+    add x10, x10, x11
+.LhidWaitReset:
+    ldrb w9, [x27, #0x14]
+    cbz w9, .LhidResetDone
+    isb
+    mrs x11, cntvct_el0
+    cmp x11, x10
+    b.lo .LhidWaitReset
+    b .Lfailure
+.LhidResetDone:
+    ldrh w9, [x19, #4]
+    bic w9, w9, #6
+    strh w9, [x19, #4]
+    dsb sy
+    adr x9, .Lavail
+    strh wzr, [x9, #2]
+    adr x9, .Lused
+    strh wzr, [x9, #2]
+    adr x9, .LrequestStatus
+    mov w10, #255
+    strb w10, [x9]
+    mov x6, #0
+    b .LselectVirtioPCI
+
+.LloadHIDJournal:
+    adr x10, .LhidJournalFresh
+    ldrb w10, [x10]
+    cbnz w10, .LhidJournalLoaded
+    adr x10, .LhidJournal
+    ldr x11, [x10]
+    ldp x12, x13, [x19]
+    cmp x11, x12
+    b.ne .Lfailure
+    cmp x13, #4
+    b.ne .Lfailure
+    ldp x11, x12, [x19, #16]
+    stp x11, x12, [x10, #16]
+    ldp x11, x12, [x19, #32]
+    stp x11, x12, [x10, #32]
+.LhidJournalLoaded:
+    ret
+
+// Профиль проверяет отчёты без модификаторов, с Enter или Esc.
+// Новое нажатие и отпускание проходят через граф перехода листов.
+.LapplyHIDJournal:
+    mov x25, x30
+    adr x10, .LhidJournalPayload
+    add x11, x10, #32
+    mov x12, #0
+.LhidJournalReport:
+    ldr x13, [x10], #8
+    ubfx x14, x13, #16, #8
+    cmp x13, x14, lsl #16
+    b.ne .Lfailure
+    cmp x14, x12
+    b.eq .LhidJournalNext
+    cbz x12, .LhidJournalPress
+    mov x3, x12
+    mov x4, #0
+    bl .LsheetTransition
+.LhidJournalPress:
+    cbz x14, .LhidJournalSavePrevious
+    cmp x14, #40
+    b.eq .LhidJournalAcceptKey
+    cmp x14, #41
+    b.ne .Lfailure
+.LhidJournalAcceptKey:
+    mov x3, x14
+    mov x4, #1
+    bl .LsheetTransition
+.LhidJournalSavePrevious:
+    mov x12, x14
+.LhidJournalNext:
+    cmp x10, x11
+    b.lo .LhidJournalReport
+    cbnz x12, .Lfailure
+    ret x25
+
+.LwriteHIDJournal:
+    adr x10, .LhidJournalFresh
+    ldrb w10, [x10]
+    cbz w10, .LhidJournalNoWrite
+    mov x24, x30
+    adr x10, .Ldesc
+    adr x11, .LhidJournal
+    str x11, [x10, #16]
+    mov x0, #0
+    bl .LwriteSnapshotSector
+    cbnz w0, .Lfailure
+    adr x10, .Ldesc
+    adr x11, .Lsector
+    str x11, [x10, #16]
+    ret x24
+.LhidJournalNoWrite:
+    ret
+
+    .balign 8
+.LhidJournal:
+    .ascii "FUMAHID1"
+    .quad 4
+.LhidJournalPayload:
+    .zero 496
+.LhidJournalFresh:
+    .byte 0
+    .p2align 2

@@ -19,6 +19,9 @@
     bl .LreadOperand
     cbnz w0, .Lfailure
     adr x19, .Lsector
+#ifdef FUMA_A64_HID_JOURNAL
+    bl .LloadHIDJournal
+#else
 #ifdef FUMA_A64_CANVAS_MACHINE
     ldr x26, [x19, #16] // 0 — клавиша, 1 — нажатие по координатам.
     cmp x26, #1
@@ -45,6 +48,7 @@
     b.hi .Lfailure
     cmp x24, #1
     b.hi .Lfailure
+#endif
 #endif
 .LsheetFindSnapshot:
     add x20, x19, #1024
@@ -99,7 +103,11 @@
     cbnz w12, .Lfailure
     b .LsheetCheckFreeRecord
 .LsheetRestored:
-#if !defined(FUMA_A64_SHEET_CHORD) && !defined(FUMA_A64_CANVAS_JOURNAL)
+#ifdef FUMA_A64_HID_JOURNAL
+    bl .LapplyHIDJournal
+    cmp x1, #SHEET_LIMIT
+    b.hi .Lfailure
+#elif !defined(FUMA_A64_SHEET_CHORD) && !defined(FUMA_A64_CANVAS_JOURNAL)
     mov x3, x23
     mov x4, x24
     bl .LsheetTransition
@@ -130,6 +138,9 @@
     bl .LapplyCanvasSelection
 #endif
 .LsheetCommitSnapshot:
+#ifdef FUMA_A64_HID_JOURNAL
+    bl .LwriteHIDJournal
+#endif
     mov x0, x21
     bl .LwriteSnapshotSector
     cbnz w0, .Lfailure

@@ -121,14 +121,21 @@ struct KeyboardProbe {
     @available(macOS 27.0, *)
     @MainActor private static func run() async throws {
         let arguments = CommandLine.arguments
-        let control = arguments.count == 3 && arguments[2] == "--контроль"
-        guard arguments.count == 2 || control else { throw ProbeError.arguments }
+        let mode = arguments.count == 3 ? arguments[2] : nil
+        let control = mode == "--контроль"
+        let disk = mode.flatMap { $0.hasPrefix("/") ? URL(fileURLWithPath: $0) : nil }
+        guard arguments.count == 2 || control || disk != nil else { throw ProbeError.arguments }
         let device = KeyboardDevice()
         let config = VZVirtualMachineConfiguration()
         config.bootLoader = VZLinuxBootLoader(kernelURL: URL(fileURLWithPath: CommandLine.arguments[1]))
         config.cpuCount = 1
         config.memorySize = 256 * 1024 * 1024
         config.customVirtioDevices = [device.configuration()]
+        if let disk {
+            let attachment = try VZDiskImageStorageDeviceAttachment(url: disk,
+                readOnly: false, cachingMode: .automatic, synchronizationMode: .full)
+            config.storageDevices = [VZVirtioBlockDeviceConfiguration(attachment: attachment)]
+        }
         try config.validate()
         let machine = VZVirtualMachine(configuration: config)
         defer { withExtendedLifetime(device) {} }

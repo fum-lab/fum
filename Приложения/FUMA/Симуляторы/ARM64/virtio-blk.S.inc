@@ -65,7 +65,7 @@
 .Lbar32:
     mov w11, #0x50000000
 .LwriteBar:
-#ifdef FUMA_A64_SHEET_DISPLAY
+#if defined(FUMA_A64_SHEET_DISPLAY) || defined(FUMA_A64_HID_JOURNAL)
     // Два устройства получают непересекающиеся окна MMIO.
     add x11, x11, x6, lsl #21
 #endif
@@ -215,6 +215,13 @@
     str x11, [x10]
     adr x11, .Lsector
     str x11, [x10, #16]
+#ifdef FUMA_A64_HID_JOURNAL
+    cmp x6, #0
+    mov w11, #512
+    mov w12, #4096
+    csel w11, w11, w12, ne
+    str w11, [x10, #24]
+#endif
     adr x11, .LrequestStatus
     str x11, [x10, #32]
     dmb sy
@@ -235,7 +242,12 @@
 #endif
     mov x26, x30
     mov w12, #1
-#if defined(FUMA_VZ_STATE_PROGRAM) || defined(FUMA_A64_SHEET_JOURNAL)
+#if defined(FUMA_A64_HID_JOURNAL)
+    mov w13, #4097
+    mov w14, #513
+    cmp x6, #0
+    csel w13, w13, w14, eq
+#elif defined(FUMA_VZ_STATE_PROGRAM) || defined(FUMA_A64_SHEET_JOURNAL)
     mov w13, #4097
 #elif defined(FUMA_VZ_EVALUATOR)
     mov w13, #1025

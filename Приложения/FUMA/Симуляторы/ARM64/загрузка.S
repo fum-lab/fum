@@ -418,7 +418,9 @@ _start:
     .zero 16
 #endif
 #ifdef FUMA_VZ_PCI
-#ifdef FUMA_A64_SHEET_DISPLAY
+#ifdef FUMA_A64_HID_JOURNAL
+    mov x6, #1 // Сначала ищем Custom VirtIO input.
+#elif defined(FUMA_A64_SHEET_DISPLAY)
     mov x6, #0 // Первый проход выбирает VirtIO Block.
 #endif
 .LselectVirtioPCI:
@@ -429,6 +431,9 @@ _start:
 #ifdef FUMA_A64_SHEET_DISPLAY
     cbz x6, .LscanPCI
     movk w11, #0x1050, lsl #16
+#elif defined(FUMA_A64_HID_JOURNAL)
+    cbz x6, .LscanPCI
+    movk w11, #0x107f, lsl #16
 #endif
 .LscanPCI:
     ldr w12, [x9]
@@ -437,6 +442,11 @@ _start:
     add x9, x9, #0x8000
     subs w10, w10, #1
     b.ne .LscanPCI
+#ifdef FUMA_A64_HID_JOURNAL
+    cbz x6, .Lfailure
+    mov x6, #0 // Без Custom VirtIO повторяем отчёты с диска.
+    b .LselectVirtioPCI
+#endif
     b .Lfailure
 .LpciFound:
 
@@ -522,6 +532,9 @@ _start:
 #elif defined(FUMA_A64_VZ_LIVE_HID)
     b .LcheckLiveHID
 #elif defined(FUMA_A64_SHEET_JOURNAL)
+#ifdef FUMA_A64_HID_JOURNAL
+    cbnz x6, .LcaptureWindowHID
+#endif
     b .LreplaySheetTransition
 #elif defined(FUMA_A64_SHEET_CASES)
     b .LcheckSheetTransition
@@ -731,6 +744,9 @@ _fum_arithmetic:
 #endif
 #ifdef FUMA_A64_VZ_LIVE_HID
 #include "вход-vz.S.inc"
+#endif
+#ifdef FUMA_A64_HID_JOURNAL
+#include "журнал-ввода-vz.S.inc"
 #endif
 #ifdef FUMA_A64_SHEET_JOURNAL
 #include "журнал-листов.S.inc"

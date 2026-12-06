@@ -1214,14 +1214,67 @@ case "${1:-}" in
             done
         done
         ;;
-    --vz-канал-ввода)
+    --vz-канал-ввода|--vz-журнал-отчётов)
         [[ $# == 1 ]]
-        assemble vz-hid-channel -DFUMA_VZ -DFUMA_VZ_PCI -DFUMA_EXPECTED_PCI=0x107f \
-            -DFUMA_VZ_BLOCK -DFUMA_EXPECTED=11 -DFUMA_A64_VZ_LIVE_HID
-        [[ -z $("$llvm_bin/llvm-nm" --undefined-only "$output/vz-hid-channel.o") ]]
+        if [[ $1 == --vz-журнал-отчётов ]]; then
+            build_vz
+            scratch=$(mktemp -d "$output/hid-journal.XXXXXXXX")
+            stem="${scratch##*/}/hid-journal"
+            jq -er -f "$source_dir/выпустить-переход-листа-a64.jq" \
+                "$repo/fuma/packages/текстовый-буфер/листы-и-холст.json" > "$scratch/transition.s"
+            assemble "$stem" -DFUMA_VZ -DFUMA_VZ_PCI -DFUMA_EXPECTED_PCI=0x1042 -DFUMA_VZ_BLOCK \
+                -DFUMA_EXPECTED=11 -DFUMA_VZ_WRITE -DFUMA_A64_SHEET_JOURNAL -DFUMA_A64_HID_JOURNAL \
+                "-DFUMA_A64_SHEET_CODE=\"$scratch/transition.s\""
+        else
+            stem=vz-hid-channel
+            assemble "$stem" -DFUMA_VZ -DFUMA_VZ_PCI -DFUMA_EXPECTED_PCI=0x107f \
+                -DFUMA_VZ_BLOCK -DFUMA_EXPECTED=11 -DFUMA_A64_VZ_LIVE_HID
+        fi
+        [[ -z $("$llvm_bin/llvm-nm" --undefined-only "$output/$stem.o") ]]
         xcrun swiftc -parse-as-library -swift-version 6 -strict-concurrency=complete -warnings-as-errors \
             "$source_dir/ПроверкаВвода.swift" -o "$output/vz-hid-window"
         codesign --force --sign - --entitlements "$source_dir/../vz.plist" "$output/vz-hid-window"
+        if [[ $1 == --vz-журнал-отчётов ]]; then
+            original='Первый лист'
+            /usr/bin/perl -e '
+                my $text=$ARGV[0];
+                my $record=pack("Ca60", length($text), $text);
+                print "\0" x 512, pack("Q<3", 0, 1, 1), $record, "\0" x (61 * 7 + 512 * 6);
+            ' "$original" > "$scratch/seed.raw"
+            cp "$scratch/seed.raw" "$scratch/live.raw"
+            /usr/bin/perl -e '
+                print "FUMAHID1", pack("Q<", 4), pack("Q<4", 40 << 16, 0, 41 << 16, 0), "\0" x 464;
+            ' > "$scratch/expected-log"
+            cp "$scratch/seed.raw" "$scratch/expected.raw"
+            dd if="$scratch/expected-log" of="$scratch/expected.raw" bs=512 count=1 conv=notrunc 2>/dev/null
+            /usr/bin/perl -e '
+                my $text=$ARGV[0];
+                print pack("Q<3", 1, 2, 0), pack("Ca60", length($text), $text), "\0" x (61 * 7);
+            ' "$original" > "$scratch/snapshot"
+            dd if="$scratch/snapshot" of="$scratch/expected.raw" bs=512 seek=2 count=1 conv=notrunc 2>/dev/null
+            bounded "$output/vz-hid-window" "$output/$stem.Image" "$scratch/live.raw" |
+                cmp <(printf 'FUMA:VZ:HID:OK\n') -
+            cmp "$scratch/expected.raw" "$scratch/live.raw"
+
+            cp "$scratch/seed.raw" "$scratch/replay.raw"
+            dd if="$scratch/live.raw" of="$scratch/replay.raw" bs=512 count=1 conv=notrunc 2>/dev/null
+            bounded "$output/vz" --проверить-arm64 "$output/$stem.Image" "$scratch/replay.raw" --запись |
+                cmp <(printf 'FUMA:VZ:PSCI:OFF\n') -
+            cmp "$scratch/live.raw" "$scratch/replay.raw"
+
+            cp "$scratch/seed.raw" "$scratch/invalid.raw"
+            dd if="$scratch/live.raw" of="$scratch/invalid.raw" bs=512 count=1 conv=notrunc 2>/dev/null
+            printf '\001' | dd of="$scratch/invalid.raw" bs=1 seek=16 conv=notrunc 2>/dev/null
+            cp "$scratch/invalid.raw" "$scratch/invalid-expected.raw"
+            status=0
+            bounded "$output/vz" --проверить-arm64 "$output/$stem.Image" "$scratch/invalid.raw" --запись \
+                > "$scratch/invalid.stdout" 2> "$scratch/invalid.stderr" || status=$?
+            [[ $status == 4 && ! -s "$scratch/invalid.stdout" ]]
+            printf 'FUMA:VZ:TIMEOUT\n' | cmp - "$scratch/invalid.stderr"
+            cmp "$scratch/invalid-expected.raw" "$scratch/invalid.raw"
+            printf 'Apple VM: записанные отчёты и повтор совпали побайтно. Каталог проверки: %s\n' "$scratch"
+            exit 0
+        fi
         bounded "$output/vz-hid-window" "$output/vz-hid-channel.Image" |
             cmp <(printf 'FUMA:VZ:HID:OK\n') -
         status=0
