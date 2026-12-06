@@ -847,8 +847,9 @@ case "${1:-}" in
             source="$graphs/ARM64/$name.json"
             fixtures="$graphs/ARM64/$name-входы.json"
         fi
-        "$probe" исполнить --определение "$graphs/переводчик.json" --вход текст < "$source" |
-            jq -ej '."результат"."значение" | fromjson | .arm64 | strings' > "$output/boundary-graph.s"
+        translation=$("$probe" исполнить --определение "$graphs/переводчик.json" --вход текст < "$source" |
+            jq -ce '."результат"."значение" | fromjson')
+        jq -ej '.arm64 | strings' <<< "$translation" > "$output/boundary-graph.s"
         jq -e 'length > 0 and .[0]."ответ" != null' "$fixtures" >/dev/null
         rows=$(jq -cr '.[]' "$fixtures")
         while IFS= read -r row; do
@@ -876,7 +877,8 @@ case "${1:-}" in
                 "-DFUMA_GRAPH=\"$output/boundary-graph.s\"" "-DFUMA_CASES=\"$output/boundary-cases.s\""
             guest=vz-boundary
             if [[ -n ${FUMA_A64_GRAPH_FORMS:-} ]]; then
-                jq -er -L "$source_dir" --rawfile assembly "$output/boundary-graph.s" \
+                jq -ce '."arm64Инструкции" | arrays' <<< "$translation" > "$output/boundary-graph.instructions.json"
+                jq -er -L "$source_dir" --slurpfile program "$output/boundary-graph.instructions.json" \
                     -f "$source_dir/собрать-граф-a64.jq" "$FUMA_A64_GRAPH_FORMS" > "$output/boundary-graph.words"
                 /usr/bin/perl -ne 'chomp; die "Invalid A64 word" unless /\A[0-9a-f]{8}\z/; print pack("V", hex($_))' \
                     "$output/boundary-graph.words" > "$output/boundary-graph.bin"

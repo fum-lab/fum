@@ -68,22 +68,25 @@ def instruction($labels; $pc):
             immr:uint((64 - $shift) % 64;6), imms:uint(63 - $shift;6)}]
       elif ($op|IN("mov","movz")) and ($args|length) == 2 then
         ["MOVZ_64_movewide", wide($args[0]|reg; $args[1]|imm; 0)]
-      elif $op == "movk" and ($args|length) == 4 and $args[2] == "lsl" then
-        ["MOVK_64_movewide", wide($args[0]|reg; $args[1]|imm; $args[3]|imm)]
+      elif $op == "movk" and ($args|length) == 3 and ($args[2]|startswith("lsl ")) then
+        ["MOVK_64_movewide", wide($args[0]|reg; $args[1]|imm; $args[2][4:]|imm)]
       else error("Неподдерживаемая инструкция графа: \(join(" "))") end;
 
 ."формы" | map(select(."тип" == "Instruction.Instruction")) | group_by(."путь"[-1])
 | INDEX(.[]; .[0]."путь"[-1]) as $forms
-| reduce ($assembly | split("\n")[] | sub("//.*$"; "") | gsub("^\\s+|\\s+$"; "") | select(length > 0)) as $line
+| if ($program | length) != 1 or ($program[0] | type) != "array"
+  then error("Нужен массив инструкций ARM64") else . end
+| reduce $program[0][] as $row
     ({labels:{}, instructions:[]};
-     if ($line|IN(".text",".p2align 2",".globl _fum_arithmetic")) and (.labels|length) == 0 then .
-     elif ($line|test("^[A-Za-z_][A-Za-z0-9_]*:$")) then
-        $line[:-1] as $label
+     if ($row|type) != "object" then error("Нужна запись инструкции ARM64")
+     elif ($row|keys) == ["метка"] and ($row."метка" | type == "string" and test("^[A-Za-z_][A-Za-z0-9_]*$")) then
+        $row."метка" as $label
         | if .labels|has($label) then error("Повтор метки: \($label)")
           else .labels[$label] = (.instructions|length) end
-     elif .labels._fum_arithmetic == 0 then
-        .instructions += [($line | gsub("[,\\s]+"; " ") | split(" "))]
-     else error("Ожидалась метка _fum_arithmetic") end)
+     elif ($row|keys) == ["операнды","операция"] and ($row."операция"|type) == "string"
+          and ($row."операнды" | type == "array" and all(.[]; type == "string")) then
+        .instructions += [([$row."операция"] + $row."операнды")]
+     else error("Некорректная запись инструкции ARM64") end)
 | if (.instructions|length) == 0 then error("Пустое тело графа") else . end
 | .labels as $labels
 | .instructions | to_entries[]
