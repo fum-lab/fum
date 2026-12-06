@@ -60,6 +60,38 @@ final class ПроверкиИсполнения: XCTestCase {
         }
     }
 
+    func testПотерянныйОтветПереиздаётКвитанциюБезИсполнения() throws {
+        try сКаталогом { каталог, исходныеАргументы in
+            let запрос = UUID().uuidString.lowercased()
+            let аргументы = исходныеАргументы + ["--идентификатор-запроса", запрос]
+            // Первый ответ намеренно теряется после возврата подтверждённой записи.
+            _ = try КомандноеИсполнениеОператора.выполнить(аргументы: аргументы)
+            let файл = каталог.appendingPathComponent("сегмент.fumobs")
+            let до = try Data(contentsOf: файл)
+            let сегмент = try Сегмент(кореньДанных: каталог, запись: false, создать: false)
+            let запись = try XCTUnwrap(сегмент.записи.first)
+            XCTAssertEqual(сегмент.записи.count, 1)
+            сегмент.закрыть()
+
+            var исполнений = 0
+            let повтор = try объект(КомандноеИсполнениеОператора.выполнить(аргументы: аргументы) {
+                if $0.стадия == "исполнение" { исполнений += 1 }
+            })
+            let квитанция = try XCTUnwrap(повтор["квитанция"] as? [String: Any])
+            let описание = try XCTUnwrap(квитанция["описание"] as? [String: Any])
+            XCTAssertEqual(описание["идентификатор"] as? String, запрос)
+            XCTAssertEqual(квитанция["хэш"] as? String, запись.хэш)
+            XCTAssertEqual(исполнений, 0)
+            XCTAssertEqual(try Data(contentsOf: файл), до)
+
+            try Data("Другой вход".utf8).write(to: каталог.appendingPathComponent("вход.txt"))
+            XCTAssertThrowsError(try КомандноеИсполнениеОператора.выполнить(аргументы: аргументы)) {
+                XCTAssertEqual($0 as? ОшибкаКонтейнера, .конфликтИдентификатора)
+            }
+            XCTAssertEqual(try Data(contentsOf: файл), до)
+        }
+    }
+
     func testНеизвестныйОператорСохраняетИсходникиБезИсполнения() throws {
         try сКаталогом { каталог, аргументы in
             let файл = каталог.appendingPathComponent("определение.json")
