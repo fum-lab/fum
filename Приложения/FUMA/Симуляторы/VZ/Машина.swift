@@ -217,8 +217,9 @@ struct Машина {
         let срок = ContinuousClock.now.advanced(by: .seconds(5))
         while !исход.остановился {
             if let ошибка = исход.ошибка { throw ошибка }
-            if машина.state == .error { throw Отказ.машина }
             if ContinuousClock.now >= срок {
+                // Состояние .error может стать видимым до доставки ошибки делегату.
+                if машина.state == .error { throw Отказ.машина }
                 if машина.canStop { try await машина.stop() }
                 throw Отказ.срокARM64
             }
