@@ -170,12 +170,14 @@ while IFS= read -r name; do
     function_address=$("$llvm/llvm-nm" --defined-only --format=posix "$output/гость.o" |
         awk '$1 == "fum_arithmetic" && $2 == "T" { print $3 }')
     verify_image "$output/гость.bin" "$output/входы.S" "$function_address"
+    image_digest=$(shasum -a 256 < "$output/гость.bin")
+    image_digest=${image_digest%% *}
     if $run_guest; then
         /usr/bin/perl -e 'alarm 15; exec @ARGV or die $!' "$qemu" -no-user-config -nodefaults \
             -machine virt -cpu rv64 -smp 1 -m 128M -display none -monitor none -serial stdio \
             -bios none -kernel "$output/гость.bin" </dev/null | cmp <(printf 'FUMA:OK\n') -
-        printf '%s: RV64 и интерпретатор совпали на %s входах\n' "$name" "$count"
+        printf '%s: RV64 и интерпретатор совпали на %s входах, SHA-256 %s\n' "$name" "$count" "$image_digest"
     else
-        printf '%s: образ RV64 без релокаций, сверено строк таблицы: %s\n' "$name" "$count"
+        printf '%s: образ RV64 без релокаций, сверено строк таблицы: %s, SHA-256 %s\n' "$name" "$count" "$image_digest"
     fi
 done <<< "$names"
