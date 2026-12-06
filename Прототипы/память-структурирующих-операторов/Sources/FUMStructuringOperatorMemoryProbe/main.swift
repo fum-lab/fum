@@ -134,6 +134,10 @@ struct FUMStructuringOperatorMemoryProbe {
   static func main() async {
     do {
       let arguments = Array(CommandLine.arguments.dropFirst())
+      if arguments.first == "перенос-страницы" {
+        try ФайловыйПеренос.выполнить(arguments)
+        return
+      }
       #if canImport(Metal) && canImport(CoreGraphics) && canImport(ImageIO)
       if arguments.first == "металл-шрифта" {
         try металл(arguments)
