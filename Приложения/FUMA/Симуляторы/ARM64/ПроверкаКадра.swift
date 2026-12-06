@@ -27,7 +27,7 @@ struct FrameProbe {
         let arguments = CommandLine.arguments
         guard arguments.count == 3 || arguments.count == 5 else { throw ProbeFailure.usage }
         let expected = arguments.count == 5 ? arguments[4] : nil
-        if let expected, !["лист-текст", "лист-пусто", "холст-2"].contains(expected) {
+        if let expected, !["лист-текст", "лист-пусто", "холст-2", "холст-выбор-1", "холст-выбор-2"].contains(expected) {
             throw ProbeFailure.usage
         }
         let bootURL = URL(fileURLWithPath: CommandLine.arguments[1])
@@ -89,9 +89,13 @@ struct FrameProbe {
     }
 
     private static func matchesSheet(_ image: NSBitmapImageRep, expected: String) -> Bool {
+        func color(_ x: Int, _ y: Int) -> NSColor? {
+            image.colorAt(x: x * image.pixelsWide / 640, y: y * image.pixelsHigh / 480)?
+                .usingColorSpace(.deviceRGB)
+        }
+
         func brightness(_ x: Int, _ y: Int) -> CGFloat {
-            guard let color = image.colorAt(x: x * image.pixelsWide / 640, y: y * image.pixelsHigh / 480)?
-                .usingColorSpace(.deviceRGB) else { return -1 }
+            guard let color = color(x, y) else { return -1 }
             return (color.redComponent + color.greenComponent + color.blueComponent) / 3
         }
         func glyphMask(cell: Int, top: Int) -> [Bool] {
@@ -123,6 +127,14 @@ struct FrameProbe {
                 && brightness(320, 150) < 0.3 && hasText(top: 32)
                 && (48..<60).allSatisfy { y in (72..<80).allSatisfy { brightness($0, y) > 0.75 } }
                 && !glyphMask(cell: 0, top: 87).contains(true)
+        case "холст-выбор-1", "холст-выбор-2":
+            guard let first = color(320, 40), let second = color(320, 95), let button = color(200, 440)
+            else { return false }
+            let (selected, other) = expected == "холст-выбор-1" ? (first, second) : (second, first)
+            return background < 0.3 && selected.redComponent < 0.72 && selected.blueComponent > 0.85
+                && other.redComponent > 0.8 && button.greenComponent > button.redComponent + 0.2
+                && button.greenComponent > button.blueComponent + 0.04
+                && glyphMask(cell: 0, top: 432).contains(true)
         default:
             return false
         }

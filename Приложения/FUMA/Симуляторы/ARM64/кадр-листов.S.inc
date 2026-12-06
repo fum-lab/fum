@@ -1,3 +1,5 @@
+#include "разметка-холста.h"
+
 // Отображение строк UTF-8 из снимка журнала.
 .LdrawSheetSnapshot:
     mov x5, x30
@@ -22,15 +24,26 @@
     cbnz x7, .LdrawCurrentSheet
 
     ldr x7, [x6, #8]
+#ifdef FUMA_A64_CANVAS_JOURNAL
+    ldrb w24, [x6, #CANVAS_SELECTION_OFFSET]
+    mov w25, #1
+#endif
     add x6, x6, #24
-    mov w8, #20
+    mov w8, #CANVAS_CARD_Y
 .LdrawHistoryCard:
-    mov w10, #48
+    mov w10, #CANVAS_CARD_X
     mov w11, w8
-    mov w12, #544
-    mov w13, #40
+    mov w12, #CANVAS_CARD_WIDTH
+    mov w13, #CANVAS_CARD_HEIGHT
     movz w14, #0xe4ee
     movk w14, #0xdb, lsl #16
+#ifdef FUMA_A64_CANVAS_JOURNAL
+    movz w0, #0xcaff
+    movk w0, #0x91, lsl #16
+    cmp w24, w25
+    csel w14, w0, w14, eq
+    add w25, w25, #1
+#endif
     bl .LfillSheetRectangle
     mov x3, x6
     mov w10, #72
@@ -38,10 +51,32 @@
     mov w23, #1 // Карточка показывает первую строку.
     bl .LdrawSheetString
     add x6, x6, #61
-    add w8, w8, #55
+    add w8, w8, #CANVAS_CARD_STEP
     subs x7, x7, #1
     b.ne .LdrawHistoryCard
+#ifdef FUMA_A64_CANVAS_JOURNAL
+    mov w10, #CANVAS_CARD_X
+    mov w11, #CANVAS_BUTTON_Y
+    mov w12, #CANVAS_BUTTON_WIDTH
+    mov w13, #CANVAS_BUTTON_HEIGHT
+    movz w14, #0xbc9b
+    movk w14, #0x40, lsl #16
+    bl .LfillSheetRectangle
+    adr x3, .LcanvasButtonLabel
+    mov w10, #(CANVAS_CARD_X + 24)
+    mov w11, #(CANVAS_BUTTON_Y + 12)
+    mov w23, #1
+    bl .LdrawSheetString
+#endif
     ret x5
+
+#ifdef FUMA_A64_CANVAS_JOURNAL
+.LcanvasButtonLabel:
+    .byte .LcanvasButtonLabelEnd - .LcanvasButtonLabel - 1
+    .ascii "Следующий"
+.LcanvasButtonLabelEnd:
+    .p2align 2
+#endif
 
 .LdrawCurrentSheet:
     ldr x7, [x6]

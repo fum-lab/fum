@@ -3,6 +3,10 @@
 // записей по 61 байту (длина u8 и 60 байт строки). Пустые записи нулевые.
 #ifdef FUMA_A64_SHEET_CHORD
 #include "аккорд-журнала.S.inc"
+#elif defined(FUMA_A64_CANVAS_JOURNAL)
+#include "разметка-холста.h"
+#include "выбор-журнала-холста.S.inc"
+.set SHEET_LIMIT, CANVAS_SHEET_LIMIT
 #else
 .set SHEET_LIMIT, 8
 #endif
@@ -17,6 +21,8 @@
     sub w24, w24, #1
     cmp w24, #3
     b.hi .Lfailure
+#elif defined(FUMA_A64_CANVAS_JOURNAL)
+    ldp x23, x24, [x19] // Координаты нажатия в гостевом кадре.
 #else
     ldp x23, x24, [x19] // Клавиша и признак нажатия.
     cmp x23, #255
@@ -64,6 +70,8 @@
     // Свободные записи должны быть пустыми, включая добавляемый лист.
 #ifdef FUMA_A64_SHEET_CHORD
     add x11, x20, #CHORD_OFFSET
+#elif defined(FUMA_A64_CANVAS_JOURNAL)
+    add x11, x20, #CANVAS_SELECTION_OFFSET
 #else
     add x11, x20, #512
 #endif
@@ -74,7 +82,7 @@
     cbnz w12, .Lfailure
     b .LsheetCheckFreeRecord
 .LsheetRestored:
-#ifndef FUMA_A64_SHEET_CHORD
+#if !defined(FUMA_A64_SHEET_CHORD) && !defined(FUMA_A64_CANVAS_JOURNAL)
     mov x3, x23
     mov x4, x24
     bl .LsheetTransition
@@ -93,6 +101,8 @@
     b.lo .LsheetCopyRecord
 #ifdef FUMA_A64_SHEET_CHORD
     bl .LapplySheetChord
+#elif defined(FUMA_A64_CANVAS_JOURNAL)
+    bl .LapplyCanvasSelection
 #endif
     mov x0, x21
     bl .LwriteSnapshotSector

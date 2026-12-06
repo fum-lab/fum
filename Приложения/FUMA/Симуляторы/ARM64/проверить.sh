@@ -1237,7 +1237,7 @@ case "${1:-}" in
         done
         printf 'ARM64: xHCI выполнил No Op, сбросил USB-порт и повторно выделил освобождённый слот\n'
         ;;
-    --vz-прямой-журнал-листов|--vz-журнал-и-графика|--vz-кадры-листов|--vz-журнал-аккорда)
+    --vz-прямой-журнал-листов|--vz-журнал-и-графика|--vz-кадры-листов|--vz-журнал-аккорда|--vz-кадры-выбора-холста)
         [[ $# == 1 ]]
         build_vz
         graph="$repo/fuma/packages/текстовый-буфер/листы-и-холст.json"
@@ -1246,12 +1246,12 @@ case "${1:-}" in
         jq -er -f "$source_dir/выпустить-переход-листа-a64.jq" "$graph" > "$scratch/transition.s"
         display=()
         write_mode=--запись
-        if [[ $1 == --vz-журнал-и-графика || $1 == --vz-кадры-листов ]]; then
+        if [[ $1 == --vz-журнал-и-графика || $1 == --vz-кадры-листов || $1 == --vz-кадры-выбора-холста ]]; then
             display=(-DFUMA_A64_SHEET_DISPLAY -DFUMA_VZ_GPU -DFUMA_GPU_CAPSETS=0
                 -DFUMA_GPU_DISPLAY_WIDTH=640 -DFUMA_GPU_RESOURCE_FORMAT=2)
             write_mode=--запись-и-графика
         fi
-        if [[ $1 == --vz-кадры-листов ]]; then
+        if [[ $1 == --vz-кадры-листов || $1 == --vz-кадры-выбора-холста ]]; then
             xcrun swiftc -parse-as-library -swift-version 6 -warnings-as-errors \
                 "$source_dir/ПодготовкаШрифта.swift" -o "$scratch/font"
             font="$repo/Приложения/FUMA/Операторы/Шрифт/Ресурсы/Canada1500-Regular.ttf"
@@ -1265,6 +1265,10 @@ case "${1:-}" in
             build_native_graph "$scratch" "$source_dir/выпустить-аккорд-a64.jq" \
                 "$(dirname "$graph")/аккорд-переноса-строки.json"
             display+=(-DFUMA_A64_SHEET_CHORD "-DFUMA_GRAPH_MACHINE=\"$scratch/transition.bin\"")
+        fi
+        if [[ $1 == --vz-кадры-выбора-холста ]]; then
+            build_native_graph "$scratch" "$source_dir/выпустить-выбор-холста-a64.jq" "$source_dir/выбор-холста.json"
+            display+=(-DFUMA_A64_CANVAS_JOURNAL "-DFUMA_GRAPH_MACHINE=\"$scratch/transition.bin\"")
         fi
         assemble "$stem" -DFUMA_VZ -DFUMA_VZ_PCI -DFUMA_EXPECTED_PCI=0x1042 -DFUMA_VZ_BLOCK \
             -DFUMA_VZ_WRITE -DFUMA_EXPECTED=11 -DFUMA_A64_SHEET_JOURNAL \
@@ -1288,6 +1292,32 @@ case "${1:-}" in
             original=$'Первый лист\nSecond line'
         fi
         sheet_snapshot 0 1 "$original" > "$scratch/seed"
+        if [[ $1 == --vz-кадры-выбора-холста ]]; then
+            disk="$scratch/canvas.raw"
+            truncate -s 4096 "$disk"
+            sheet_snapshot 1 0 "$original" 'Второй лист' > "$scratch/seed"
+            dd if="$scratch/seed" of="$disk" bs=512 seek=1 conv=notrunc 2>/dev/null
+            slot=2
+            capture_canvas_click() {
+                local x=$1 y=$2 selected=$3
+                /usr/bin/perl -e 'print pack("Q<2", @ARGV), "\0" x 496' "$x" "$y" > "$scratch/event"
+                dd if="$scratch/event" of="$disk" bs=512 count=1 conv=notrunc 2>/dev/null
+                cp "$disk" "$scratch/expected"
+                cp "$scratch/seed" "$scratch/snapshot"
+                /usr/bin/perl -e 'print pack("C", $ARGV[0])' "$selected" |
+                    dd of="$scratch/snapshot" bs=1 seek=456 conv=notrunc 2>/dev/null
+                dd if="$scratch/snapshot" of="$scratch/expected" bs=512 seek="$slot" conv=notrunc 2>/dev/null
+                bounded "$scratch/frame" "$output/$stem.Image" "$scratch/$slot-выбор-$selected.png" \
+                    "$disk" "холст-выбор-$selected"
+                cmp "$disk" "$scratch/expected"
+                slot=$((slot + 1))
+            }
+            capture_canvas_click 320 95 2 # Вторая карточка.
+            capture_canvas_click 200 440 1 # Кнопка «Следующий» возвращает первую.
+            capture_canvas_click 620 95 1 # Промах сохраняет выбор.
+            printf 'Кадры выбора холста: %s\n' "$scratch"
+            exit 0
+        fi
         if [[ $1 == --vz-кадры-листов ]]; then
             disk="$scratch/frames.raw"
             truncate -s 4096 "$disk"
