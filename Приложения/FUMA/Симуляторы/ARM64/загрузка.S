@@ -191,8 +191,32 @@ _start:
     b.eq .Lfailure
     lsr w12, w12, #24
     cbz w12, .Lfailure
-    // PORTSC начинается с 0x400 относительно оперативных регистров.
     add x14, x13, x15
+    // Контроллер должен быть остановлен и готов перед HCRST.
+    ldr w15, [x14, #4]
+    tbz w15, #0, .Lfailure
+    tbnz w15, #11, .Lfailure
+    mov w15, #2
+    str w15, [x14]
+    dsb sy
+    mrs x16, cntfrq_el0
+    isb
+    mrs x17, cntvct_el0
+    add x16, x17, x16
+.LwaitXHCIReset:
+    ldr w15, [x14]
+    ldr w17, [x14, #4]
+    tbnz w15, #1, .LpollXHCIReset
+    tbz w17, #11, .LxhciResetComplete
+.LpollXHCIReset:
+    isb
+    mrs x17, cntvct_el0
+    cmp x17, x16
+    b.lo .LwaitXHCIReset
+    b .Lfailure
+.LxhciResetComplete:
+    tbz w17, #0, .Lfailure
+    // PORTSC начинается с 0x400 относительно оперативных регистров.
     add x14, x14, #0x400
 .LscanXHCIPorts:
     ldr w15, [x14]
