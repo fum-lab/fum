@@ -175,6 +175,10 @@ public final class ХранилищеВерсийFUMA<Снимок: Codable & Eq
     private let меткаОснования: Data
     private var профили: [String: ПрофильВводаРедактораFUMA] = [:]
 
+    var архивныеРесурсыГрафем: ПрофильГрафемFUMA.Ресурсы? {
+        профили.values.lazy.compactMap(\.ресурсыГрафем).first
+    }
+
     public func профильВвода(_ отпечаток: String) -> ПрофильВводаРедактораFUMA? { профили[отпечаток] }
 
     private var версии: [Int: Версия] = [:]
@@ -798,7 +802,7 @@ public extension ХранилищеВерсийFUMA where Снимок == Сни
         let снимок = self.снимок
         guard let идентичность = снимок.профильГрафем else { return снимок.текст.count }
         if снимок.текст.isEmpty { return 0 }
-        guard let ресурсы = профили.values.lazy.compactMap(\.ресурсыГрафем).first
+        guard let ресурсы = архивныеРесурсыГрафем
         else { throw ОтказИстории.несовместимыйСегмент }
         let профиль = try ПрофильГрафемFUMA(ресурсы: ресурсы)
         guard профиль.идентичность == идентичность else { throw ОтказИстории.несовместимыйСегмент }
