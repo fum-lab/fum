@@ -5,10 +5,12 @@ import Foundation
 public struct ПрофильГрафемFUMA: Sendable {
     public struct Ресурсы: Codable, Equatable, Sendable {
         public let граф, таблицы: Data
+        public let поискUnicode: ПоискUnicodeFUMA.Ресурсы?
 
-        public init(граф: Data, таблицы: Data) {
+        public init(граф: Data, таблицы: Data, поискUnicode: ПоискUnicodeFUMA.Ресурсы? = .изПриложения()) {
             self.граф = граф
             self.таблицы = таблицы
+            self.поискUnicode = поискUnicode
         }
     }
 
