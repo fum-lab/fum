@@ -522,6 +522,14 @@ _start:
     b.ne .Lfailure
     bl .LreadOperand
     cbnz w0, .Lfailure
+#ifdef FUMA_A64_HID_JOURNAL
+    adr x10, .LinputCommon
+    ldr x10, [x10]
+    cbz x10, .Lstop // Повтор с диска работает без устройства ввода.
+    ldrb w11, [x10, #0x14]
+    cmp w11, #15
+    b.ne .Lfailure
+#endif
     b .Lstop
 .LcheckBlockCaps:
     and w13, w13, #3

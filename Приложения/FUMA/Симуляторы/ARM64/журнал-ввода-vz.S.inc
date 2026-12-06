@@ -17,7 +17,7 @@
 .LcaptureWindowHID:
     bl .LreadOperand
     cbnz w0, .Lfailure
-    adr x10, .Lsector
+    adr x10, .LinputResponse
     ldrb w9, [x10], #1
 #ifdef FUMA_A64_HID_CHORD_JOURNAL
     cmp w9, #HID_JOURNAL_COUNT
@@ -46,35 +46,42 @@
     mov w10, #1
     strb w10, [x9]
 
-    // Сброс сначала отзывает доступ устройства к общей очереди DMA.
-    strb wzr, [x27, #0x14]
-    dsb sy
-    mrs x10, cntfrq_el0
-    isb
-    mrs x11, cntvct_el0
-    add x10, x10, x11
-.LhidWaitReset:
-    ldrb w9, [x27, #0x14]
-    cbz w9, .LhidResetDone
-    isb
-    mrs x11, cntvct_el0
-    cmp x11, x10
-    b.lo .LhidWaitReset
-    b .Lfailure
-.LhidResetDone:
-    ldrh w9, [x19, #4]
-    bic w9, w9, #6
-    strh w9, [x19, #4]
-    dsb sy
-    adr x9, .Lavail
-    strh wzr, [x9, #2]
-    adr x9, .Lused
-    strh wzr, [x9, #2]
-    adr x9, .LrequestStatus
-    mov w10, #255
-    strb w10, [x9]
     mov x6, #0
     b .LselectVirtioPCI
+
+.LinitInputQueue:
+    adr x10, .LinputDesc
+    adr x11, .LinputRequest
+    str x11, [x10]
+    adr x11, .LinputResponse
+    str x11, [x10, #16]
+    adr x11, .LinputStatus
+    str x11, [x10, #32]
+    adr x10, .LinputCommon
+    stp x9, x16, [x10]
+    dmb sy
+    mov w10, #1
+    strh w10, [x9, #0x1c]
+    mov w10, #15
+    strb w10, [x9, #0x14]
+    dsb sy
+    ldrb w10, [x9, #0x14]
+    cmp w10, #15
+    b.ne .LblockError
+
+// Один запрос одновременно. Кольцо, буфер и уведомление принадлежат только вводу.
+.LreadWindowInput:
+    adr x10, .LinputNotify
+    ldr x16, [x10]
+    adr x10, .LinputStatus
+    mov w11, #255
+    strb w11, [x10]
+    adr x10, .LinputAvail
+    ldrh w12, [x10, #2]
+    add w12, w12, #1
+    uxth w12, w12
+    mov w13, #513
+    b .LsubmitInput
 
 .LloadHIDJournal:
     adr x10, .LhidJournalFresh
@@ -180,4 +187,34 @@
     .zero 496
 .LhidJournalFresh:
     .byte 0
+    .p2align 2
+
+    .balign 16
+.LinputDesc:
+    .quad 0
+    .long 16
+    .short 1, 1
+    .quad 0
+    .long 512
+    .short 3, 2
+    .quad 0
+    .long 1
+    .short 2, 0
+    .zero 16
+.LinputAvail:
+    .zero 14
+    .balign 4
+.LinputUsed:
+    .zero 38
+    .balign 8
+.LinputCommon:
+    .quad 0
+.LinputNotify:
+    .quad 0
+.LinputRequest:
+    .zero 16
+.LinputResponse:
+    .zero 512
+.LinputStatus:
+    .byte 0xff
     .p2align 2

@@ -150,9 +150,21 @@
     b.lo .LblockError
     mov w10, #4
     strh w10, [x9, #0x18]
+#ifdef FUMA_A64_HID_JOURNAL
+    cmp x6, #2
+    b.ne .LblockQueueAddress
+    queue_address .LinputDesc, 0x20
+    queue_address .LinputAvail, 0x28
+    queue_address .LinputUsed, 0x30
+    b .LpciQueueNotify
+.LblockQueueAddress:
+#endif
     queue_address .Ldesc, 0x20
     queue_address .Lavail, 0x28
     queue_address .Lused, 0x30
+#ifdef FUMA_A64_HID_JOURNAL
+.LpciQueueNotify:
+#endif
     ldrh w10, [x9, #0x1e]
     mul x10, x10, x17
     tst x10, #1
@@ -212,18 +224,15 @@
     queue_address .Lused, 0xa0
 #endif
 
+#ifdef FUMA_A64_HID_JOURNAL
+    cmp x6, #2
+    b.eq .LinitInputQueue
+#endif
     adr x10, .Ldesc
     adr x11, .Lrequest
     str x11, [x10]
     adr x11, .Lsector
     str x11, [x10, #16]
-#ifdef FUMA_A64_HID_JOURNAL
-    cmp x6, #2
-    mov w11, #512
-    mov w12, #4096
-    csel w11, w11, w12, eq
-    str w11, [x10, #24]
-#endif
     adr x11, .LrequestStatus
     str x11, [x10, #32]
     dmb sy
@@ -244,12 +253,7 @@
 #endif
     mov x26, x30
     mov w12, #1
-#if defined(FUMA_A64_HID_JOURNAL)
-    mov w13, #4097
-    mov w14, #513
-    cmp x6, #2
-    csel w13, w14, w13, eq
-#elif defined(FUMA_VZ_STATE_PROGRAM) || defined(FUMA_A64_SHEET_JOURNAL)
+#if defined(FUMA_VZ_STATE_PROGRAM) || defined(FUMA_A64_SHEET_JOURNAL)
     mov w13, #4097
 #elif defined(FUMA_VZ_EVALUATOR)
     mov w13, #1025
@@ -464,8 +468,8 @@
     mov w13, #513
 #endif
 
-.LsubmitBlock:
-    adr x11, .Lavail
+.macro submit_split_queue avail, used, status
+    adr x11, \avail
     dmb sy
     strh w12, [x11, #2]
     dmb sy
@@ -474,12 +478,16 @@
 #else
     str wzr, [x9, #0x50]
 #endif
-    adr x11, .Lused
-.LwaitUsed:
+    adr x11, \used
+.LwaitUsed\@:
     ldrh w10, [x11, #2]
     cmp w10, w12
-    b.lo .LwaitUsed
-    b.ne .LblockError
+    b.eq .LrequestUsed\@
+    sub w0, w12, #1
+    cmp w10, w0, uxth
+    b.eq .LwaitUsed\@
+    b .LblockError
+.LrequestUsed\@:
     dmb sy
     sub w10, w12, #1
     and w10, w10, #3
@@ -489,9 +497,18 @@
     ldr w10, [x11, #8]
     cmp w10, w13
     b.ne .LblockError
-    adr x10, .LrequestStatus
+    adr x10, \status
     ldrb w0, [x10]
     ret
+.endm
+
+.LsubmitBlock:
+    submit_split_queue .Lavail, .Lused, .LrequestStatus
+
+#ifdef FUMA_A64_HID_JOURNAL
+.LsubmitInput:
+    submit_split_queue .LinputAvail, .LinputUsed, .LinputStatus
+#endif
 
 .LblockError:
     mov w0, #-1
