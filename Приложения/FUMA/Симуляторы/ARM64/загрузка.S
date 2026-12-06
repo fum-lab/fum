@@ -521,7 +521,7 @@ _start:
     b .LcheckChord
 #elif defined(FUMA_A64_SHEET_JOURNAL)
     b .LreplaySheetTransition
-#elif defined(FUMA_A64_SHEET_CODE)
+#elif defined(FUMA_A64_SHEET_CASES)
     b .LcheckSheetTransition
 #elif defined(FUMA_VZ_GPU)
     bl .LreadOperand
@@ -729,7 +729,7 @@ _fum_arithmetic:
 #endif
 #ifdef FUMA_A64_SHEET_JOURNAL
 #include "журнал-листов.S.inc"
-#elif defined(FUMA_A64_SHEET_CODE)
+#elif defined(FUMA_A64_SHEET_CASES)
 #include "переход-листа.S.inc"
 #endif
 #ifdef FUMA_EL0_TRAP
