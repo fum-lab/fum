@@ -217,14 +217,112 @@ _start:
 .LxhciResetComplete:
     tbz w17, #0, .Lfailure
     // PORTSC начинается с 0x400 относительно оперативных регистров.
-    add x14, x14, #0x400
+    add x18, x14, #0x400
 .LscanXHCIPorts:
-    ldr w15, [x14]
-    tbnz w15, #0, .Lstop
-    add x14, x14, #0x10
+    ldr w15, [x18]
+    tbnz w15, #0, .LxhciCommand
+    add x18, x18, #0x10
     subs w12, w12, #1
     b.ne .LscanXHCIPorts
     b .Lfailure
+// Однократный обмен: одна команда No Op и один сегмент кольца событий.
+.LxhciCommand:
+    ldr w15, [x13, #8]
+    tst w15, #0xf8000000
+    b.ne .Lfailure
+    tst w15, #0x03e00000
+    b.ne .Lfailure
+    ldrh w15, [x9, #4]
+    orr w15, w15, #4
+    strh w15, [x9, #4]
+
+    adr x19, .LxhciCommandRing
+    adr x20, .LxhciEventRing
+    adr x21, .LxhciEventTable
+    adr x22, .LxhciDeviceContexts
+    str x20, [x21]
+    mov w15, #16
+    str w15, [x21, #8]
+    mov w15, #0x5c01 // TRB Type 23 (No Op Command), Cycle = 1.
+    str w15, [x19, #12]
+    dsb sy
+    orr x15, x19, #1
+    str x15, [x14, #0x18]
+    str x22, [x14, #0x30]
+    mov w15, #1
+    str w15, [x14, #0x38]
+
+    ldr w15, [x13, #0x18]
+    and w15, w15, #0xffffffe0
+    add x21, x13, x15
+    mov w15, #1
+    str w15, [x21, #0x28] // ERSTSZ
+    str x20, [x21, #0x38] // ERDP
+    adr x15, .LxhciEventTable
+    str x15, [x21, #0x30] // ERSTBA
+    mov w15, #1
+    str w15, [x14]
+    dsb sy
+
+    mrs x16, cntfrq_el0
+    isb
+    mrs x17, cntvct_el0
+    add x16, x16, x17
+.LwaitXHCIRunning:
+    ldr w15, [x14, #4]
+    tbz w15, #0, .LringXHCIDoorbell
+    isb
+    mrs x17, cntvct_el0
+    cmp x17, x16
+    b.lo .LwaitXHCIRunning
+    b .Lfailure
+.LringXHCIDoorbell:
+    ldr w15, [x13, #0x14]
+    and w15, w15, #0xfffffffc
+    add x15, x13, x15
+#ifndef FUMA_XHCI_NO_DOORBELL
+    str wzr, [x15]
+#endif
+    dsb sy
+.LwaitXHCIEvent:
+    ldr w15, [x20, #12]
+    tbnz w15, #0, .LcheckXHCIEvent
+    isb
+    mrs x17, cntvct_el0
+    cmp x17, x16
+    b.lo .LwaitXHCIEvent
+    b .Lfailure
+.LcheckXHCIEvent:
+    dmb sy
+    ubfx w15, w15, #10, #6
+    cmp w15, #33 // Command Completion Event.
+    b.ne .Lfailure
+    ldr x15, [x20]
+    cmp x15, x19
+    b.ne .Lfailure
+    ldr w15, [x20, #8]
+    lsr w15, w15, #24
+    cmp w15, #1
+    b.ne .Lfailure
+    add x15, x20, #16
+    orr x15, x15, #8
+    str x15, [x21, #0x38]
+    str wzr, [x14]
+    dsb sy
+    b .Lstop
+
+    .balign 64
+.LxhciCommandRing:
+    .zero 256
+    .balign 64
+.LxhciEventRing:
+    .zero 256
+    .balign 64
+.LxhciEventTable:
+    .zero 16
+    .balign 64
+.LxhciDeviceContexts:
+    .zero 16
 #endif
 #ifdef FUMA_VZ_PCI
     mov x9, #0x40000000

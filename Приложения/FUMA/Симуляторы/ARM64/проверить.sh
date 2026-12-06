@@ -1203,7 +1203,13 @@ case "${1:-}" in
         printf 'FUMA:VZ:TIMEOUT\n' | cmp - "$output/vz-xhci-control.stderr"
         bounded "$output/vz" --проверить-arm64 "$output/vz-xhci.Image" --клавиатура |
             cmp <(printf 'FUMA:VZ:PSCI:OFF\n') -
-        printf 'ARM64: прочитаны регистры xHCI и найден подключённый USB-порт\n'
+        assemble vz-xhci-no-doorbell -DFUMA_VZ -DFUMA_VZ_XHCI -DFUMA_EXPECTED=11 -DFUMA_XHCI_NO_DOORBELL
+        status=0
+        bounded "$output/vz" --проверить-arm64 "$output/vz-xhci-no-doorbell.Image" --клавиатура \
+            > "$output/vz-xhci-no-doorbell.stdout" 2> "$output/vz-xhci-no-doorbell.stderr" || status=$?
+        [[ "$status" == 4 && ! -s "$output/vz-xhci-no-doorbell.stdout" ]]
+        printf 'FUMA:VZ:TIMEOUT\n' | cmp - "$output/vz-xhci-no-doorbell.stderr"
+        printf 'ARM64: xHCI выполнил No Op и записал событие завершения\n'
         ;;
     --vz-графика)
         [[ $# == 1 ]]
