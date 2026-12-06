@@ -80,11 +80,14 @@ public struct ПредъявлениеFUMA: Codable, Equatable, Sendable {
         public let источник: Источник
         public let sha256: String
         public let первыйПиксельBGRA: [UInt8]
+        public let последнийПиксельBGRA: [UInt8]?
 
-        public init(источник: Источник, sha256: String, первыйПиксельBGRA: [UInt8]) {
+        public init(источник: Источник, sha256: String, первыйПиксельBGRA: [UInt8],
+                    последнийПиксельBGRA: [UInt8]? = nil) {
             self.источник = источник
             self.sha256 = sha256
             self.первыйПиксельBGRA = первыйПиксельBGRA
+            self.последнийПиксельBGRA = последнийПиксельBGRA
         }
     }
 

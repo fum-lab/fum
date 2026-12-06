@@ -206,13 +206,13 @@ struct СеансПроверки {
     }
 }
 
-func сОкном<Итог>(_ программа: URL, корень: URL, каталог: URL,
+func сОкном<Итог>(_ программа: URL, корень: URL, каталог: URL, аргументыОкна: [String] = [],
                   _ проверить: (inout СеансПроверки) throws -> Итог) throws -> Итог {
     let окно = Process()
     let вход = Pipe()
     let выход = Pipe()
     окно.executableURL = программа
-    окно.arguments = ["--проверка-отладочного-mcp", корень.path, "--история", каталог.path]
+    окно.arguments = ["--проверка-отладочного-mcp", корень.path, "--история", каталог.path] + аргументыОкна
     окно.environment = ["PATH": "/usr/bin:/bin", "LC_ALL": "C"]
     окно.standardInput = вход
     окно.standardOutput = выход
@@ -891,6 +891,8 @@ func выполнить() throws {
     }
     let нуженПоказ = аргументы.last != "--без-предъявления"
     if !нуженПоказ { аргументы.removeLast() }
+    let проверитьСлой = аргументы.last == "--слой-сцены"
+    if проверитьСлой { аргументы.removeLast() }
     guard аргументы.count == 3, аргументы.allSatisfy({ $0.hasPrefix("/") }) else { throw ОтказПроверки.аргументы }
     let корень = URL(filePath: аргументы[0], directoryHint: .isDirectory)
     let программа = URL(filePath: аргументы[1])
@@ -900,6 +902,38 @@ func выполнить() throws {
     try файлы.getRelationship(&отношение, ofDirectoryAt: корень, toItemAt: каталог)
     guard отношение == .other, try файлы.contentsOfDirectory(atPath: каталог.path).isEmpty
     else { throw ОтказПроверки.каталог }
+    if проверитьСлой {
+        let вход = каталог.appending(path: "снимок-сцены.json")
+        try Data(#"{"схема":"fum.снимок-кадра-сцены.1","цвет":[1,0.5,0]}"#.utf8).write(to: вход)
+        try сОкном(программа, корень: корень, каталог: каталог, аргументыОкна: ["--снимок-сцены", вход.path]) { сеанс in
+            if !нуженПоказ {
+                _ = try сеанс.инструмент("editor_test_key", [:])
+                let доска = try сеанс.инструмент("editor_read_board", [:])
+                guard доска["text"] as? String == "p"
+                else { throw ОтказПроверки.результат("ввод при загруженном снимке сцены") }
+                return
+            }
+            _ = try сеанс.ждатьРазмер(после: 0)
+            let предел = ContinuousClock.now.advanced(by: .seconds(5))
+            while true {
+                let состояние = try сеанс.инструмент("editor_selection", ["start": 0, "end": 0])
+                if let кадр = состояние["frame"] as? Int, состояние["presentedFrame"] as? Int == кадр { break }
+                guard ContinuousClock.now < предел else { throw ОтказПроверки.результат("кадр композиции") }
+                Thread.sleep(forTimeInterval: 0.05)
+            }
+            let ввод = try сеанс.инструмент("editor_test_key", [:])
+            guard let кадр = ввод["frame"] as? Int else { throw ОтказПроверки.результат("кадр после ввода") }
+            try сеанс.ждатьКадр(кадр)
+            let снимок = try сеанс.инструмент("editor_test_pixels", [:])
+            guard снимок["frame"] as? Int == кадр, снимок["source"] as? String == "текстураMetal",
+                  снимок["firstPixelBGRA"] as? [Int] == [255, 255, 255, 255],
+                  снимок["lastPixelBGRA"] as? [Int] == [0, 128, 255, 255]
+            else { throw ОтказПроверки.результат("углы скомпонованного кадра: \(снимок)") }
+        }
+        print(нуженПоказ ? "FUMA: верхний угол белый, нижний показывает сцену."
+            : "FUMA: снимок сцены загружен, ввод принят.")
+        return
+    }
     try проверитьПоискДвухСлов(программа, корень: корень, каталог: каталог, нуженПоказ: нуженПоказ)
     try проверитьПриёмкуПерераскладки(корень)
     try проверитьПакетКлавиш(программа, корень: корень, каталог: каталог, нуженПоказ: нуженПоказ)

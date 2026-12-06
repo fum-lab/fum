@@ -110,6 +110,30 @@ final class СеансОкнаТекста: ObservableObject {
     let определениеРазбиения: Data
     private let операторВремени: ОпределениеОператора
     let показ: ПредъявлениеМаскиMetal
+    let слойСцены: (any MTLTexture)?
+
+    private struct СнимокСлояСцены: Decodable {
+        let схема: String
+        let цвет: [Double]
+
+        func текстура(устройство: any MTLDevice) throws -> any MTLTexture {
+            guard схема == "fum.снимок-кадра-сцены.1", цвет.count == 3,
+                  цвет.allSatisfy({ (0...1).contains($0) }) else { throw ОтказИстории.неверныйВход }
+            let описание = MTLTextureDescriptor.texture2DDescriptor(pixelFormat: .bgra8Unorm, width: 1, height: 1,
+                mipmapped: false)
+            описание.storageMode = .shared
+            описание.usage = .shaderRead
+            guard let текстура = устройство.makeTexture(descriptor: описание)
+            else { throw РастрMetal.Ошибка.устройство }
+            let пиксель = цвет.reversed().map { UInt8(($0 * 255).rounded()) } + [255]
+            пиксель.withUnsafeBytes { байты in
+                текстура.replace(region: MTLRegionMake2D(0, 0, 1, 1), mipmapLevel: 0,
+                    withBytes: байты.baseAddress!, bytesPerRow: 4)
+            }
+            return текстура
+        }
+    }
+
     private let таблицы: [Раскладка: ТаблицаКлавишFUMA]
     private let редактор: РедакторСИсториейFUMA
     private let переносПравки: ОпределениеОператора
@@ -241,9 +265,11 @@ final class СеансОкнаТекста: ObservableObject {
         guard изолированнаяПроверкаMCP, let запись = предъявление?.запись,
               let показ = try журналПоказа?.предъявление(номер: запись),
               let снимок = показ.снимок else { throw ОтказИстории.неверныйВход }
-        return ["source": снимок.источник.rawValue, "frame": показ.кадр,
+        var ответ: [String: Any] = ["source": снимок.источник.rawValue, "frame": показ.кадр,
                 "record": запись, "width": показ.ширина, "height": показ.высота,
                 "firstPixelBGRA": снимок.первыйПиксельBGRA.map(Int.init), "sha256": снимок.sha256]
+        ответ["lastPixelBGRA"] = снимок.последнийПиксельBGRA?.map(Int.init)
+        return ответ
     }
 
     func эпизодПоказа(сеанс: UUID, доЗаписи номер: Int) throws -> [ЖурналПредъявленияFUMA.СтрокаЭпизода] {
@@ -381,8 +407,23 @@ final class СеансОкнаТекста: ObservableObject {
 
     init(аргументы: [String]) throws {
         режим = РежимОкна(аргументы)
-        let аргументы = режим != .обычный
+        var аргументы = режим != .обычный
             ? [аргументы[0]] + аргументы.dropFirst(2) : аргументы
+        var снимокСлоя: СнимокСлояСцены?
+        if аргументы.count >= 3, аргументы[аргументы.count - 2] == "--снимок-сцены" {
+            let путь = аргументы.removeLast()
+            аргументы.removeLast()
+            guard путь.hasPrefix("/") else { throw ОтказИстории.неверныйВход }
+            let url = URL(filePath: путь)
+            guard try url.resourceValues(forKeys: [.isRegularFileKey]).isRegularFile == true
+            else { throw ОтказИстории.неверныйВход }
+            let файл = try FileHandle(forReadingFrom: url)
+            defer { try? файл.close() }
+            let предел = 64 * 1024
+            guard let байты = try файл.read(upToCount: предел + 1), байты.count <= предел
+            else { throw ОтказИстории.неверныйВход }
+            снимокСлоя = try JSONDecoder().decode(СнимокСлояСцены.self, from: байты)
+        }
         let (корень, каталог) = try Self.вход(аргументы, режим: режим)
 
         func данные(_ путь: String) throws -> Data {
@@ -447,8 +488,10 @@ final class СеансОкнаТекста: ObservableObject {
             запрошеннаяПерваяСтрока: режим == .обычный ? 0 : история.перваяСтрокаПредъявленнойПрокрутки)
         строка = первый
         подтверждённыйКадр = первый
+        let устройство = первый.растр.устройство
+        слойСцены = try снимокСлоя?.текстура(устройство: устройство)
         показ = try ПредъявлениеМаскиMetal(программа: программа("предъявление-маски-metal/определение.json"),
-            устройство: первый.растр.устройство, тёмныеГлифы: true)
+            устройство: устройство, тёмныеГлифы: true, композицияСцены: слойСцены != nil)
         if режим == .правило {
             раскладка = .латиница
             проверкаПравила = try ПроверкаПравилаВвода(
