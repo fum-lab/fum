@@ -102,6 +102,14 @@ case "${1:-}" in
                 cat "$output/timer-journal-save.stdout" "$output/timer-journal-replay.stdout"
                 if [[ "$count" == 1 ]]; then
                     dd if="$disk" of="$disk.previous" bs=512 skip=1 count=1 2>/dev/null
+                    assemble timer-journal-STOP -DFUMA_BLOCK -DFUMA_TIMER_IRQ=1 -DFUMA_TIMER_EVENTS=2 \
+                        -DFUMA_TIMER_SAVE -DFUMA_TIMER_STOP_AFTER_BACKUP "-DFUMA_GRAPH=\"$output/timer-graph.s\""
+                    run_journal STOP off > "$output/timer-journal-stop.stdout"
+                    printf 'FUMA:BACKUP\n' | cmp - "$output/timer-journal-stop.stdout"
+                    dd if="$disk" bs=512 skip=1 count=1 2>/dev/null | cmp "$disk.previous" -
+                    dd if="$disk" bs=512 skip=2 count=1 2>/dev/null | cmp "$disk.previous" -
+                    run_journal REPLAY on > "$output/timer-journal-restart.stdout"
+                    printf 'FUMA:07\n' | cmp - "$output/timer-journal-restart.stdout"
                 fi
             done
             cp "$disk" "$disk.original"

@@ -114,6 +114,11 @@
     cbnz w0, .Lfailure
     bl .LpreserveTimerSector
     cbnz w0, .Lfailure
+#ifdef FUMA_TIMER_STOP_AFTER_BACKUP
+    adr x21, .LbackupComplete
+    bl .LwriteString
+    b .Lstop
+#endif
 #endif
     bl .LreadTimerEvents
 #ifdef FUMA_TIMER_SAVE
@@ -214,6 +219,10 @@
 .Lcases:
     .include FUMA_CASES
 .LcasesEnd:
+#endif
+#ifdef FUMA_TIMER_STOP_AFTER_BACKUP
+.LbackupComplete:
+    .asciz "FUMA:BACKUP\n"
 #endif
 .Lprefix:
     .asciz "FUMA:"
