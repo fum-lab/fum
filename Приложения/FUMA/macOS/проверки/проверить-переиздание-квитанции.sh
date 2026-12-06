@@ -25,7 +25,11 @@ execute "$scratch/потеря" "$request" 2>"$scratch/потеря.stderr" | : 
 [[ $code == 141 || $code == 2 ]]
 cp "$scratch/потеря/сегмент.fumobs" "$scratch/до"
 execute "$scratch/потеря" "$request" > "$scratch/квитанция.json"
-execute "$scratch/потеря" "$request" > "$scratch/переиздание.json"
+mv "$scratch/вход.jsonl" "$scratch/сохранённый-вход"
+"$fum" --состояние-запроса "$request" --журнал "$scratch/потеря" |
+    jq -e '."состояние" == "запись-видима"' >/dev/null
+"$fum" --переиздать-квитанцию "$request" --журнал "$scratch/потеря" > "$scratch/переиздание.json"
+mv "$scratch/сохранённый-вход" "$scratch/вход.jsonl"
 cmp "$scratch/квитанция.json" "$scratch/переиздание.json"
 cmp "$scratch/до" "$scratch/потеря/сегмент.fumobs"
 jq -e --arg request "$request" '."квитанция"."описание"."идентификатор" == $request' \
