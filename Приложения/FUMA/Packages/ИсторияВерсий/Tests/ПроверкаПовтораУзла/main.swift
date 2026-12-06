@@ -3,7 +3,8 @@ import ИсторияВерсий
 
 let аргументы = CommandLine.arguments
 let вызовы = аргументы.count == 3 && аргументы[2] == "--вызовы"
-guard аргументы.count == 2 || вызовы else { exit(64) }
+let результат = аргументы.count == 3 && аргументы[2] == "--результат"
+guard аргументы.count == 2 || вызовы || результат else { exit(64) }
 let каталог = URL(filePath: CommandLine.arguments[1], directoryHint: .isDirectory)
 let предел = 262_144
 var вход = Data()
@@ -12,6 +13,16 @@ while вход.count <= предел,
     вход.append(часть)
 }
 guard вход.count <= предел else { exit(65) }
+if результат {
+    let ссылка = try JSONDecoder().decode(СсылкаНаВерсиюFUMA.self, from: вход)
+    let история = try ИсторияВызововОператоровFUMA(открыть: каталог, толькоЧтение: true)
+    let ответ = try история.разрешитьРезультат(ссылка)
+    guard !ответ.вычислен else { exit(66) }
+    try FileHandle.standardOutput.write(contentsOf: JSONEncoder().encode([
+        "адрес": ответ.запись.описание.идентификатор, "хэш": ответ.запись.хэш,
+    ]))
+    exit(0)
+}
 if вызовы {
     let ссылки = try JSONDecoder().decode([СсылкаНаВерсиюFUMA].self, from: вход)
     guard ссылки.count == 2 else { exit(65) }
