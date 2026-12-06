@@ -219,8 +219,15 @@ caseFor($type; ("signum("+$type+")"); {"1":(if $signed then $w.min else $w.umax 
   ($type + "-сдвиг-" + $shift.name) as $slot |
   (caseFor($type; $key; {"1":$shift.left,"2":"1"}; $shift.within) | .id += "-один"),
   (caseFor($type; $key; {"1":$shift.left,"2":($w.width|tostring)}; $shift.outside) | .id += "-ширина"),
+  (caseFor($type; $key; {"1":$shift.left,"2":(if $signed then $w.max else $w.umax end)}; $shift.outside)
+    | .id += "-максимум"),
   (if $signed then
-    (caseFor($type; $key; {"1":$shift.left,"2":"-1"}; $shift.negative) | .id += "-отрицательный")
+    (caseFor($type; $key; {"1":$shift.left,"2":"-1"}; $shift.negative) | .id += "-отрицательный"),
+    (caseFor($type; $key; {"1":$shift.left,"2":$w.min}; "0") | .id += "-минимум"),
+    assignment($type; $pair; ($slot+"-минимум");
+      {op:($shift.op+"="), left:$shift.left, right:$w.min, result:"0"}),
+    {id:($slot+"-минимум-освободить"), "операция":"освободить-значение",
+      "аргументы":{"имя":($slot+"-минимум")}, "результат":"true"}
    else empty end),
   assignment($type; $pair; $slot; {op:($shift.op+"="), left:$shift.left, right:($w.width|tostring), result:$shift.outside}),
   {id:($slot+"-освободить"), "операция":"освободить-значение", "аргументы":{"имя":$slot}, "результат":"true"}
