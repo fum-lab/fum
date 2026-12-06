@@ -6,9 +6,9 @@ def registerAccesses:
        else ["MSR_SI_pstate", (.[2] | ascii_upcase), .[3]] end];
 registerAccesses as $observed
 | [$evidence[0]."проверки"[]
-   | select(."сценарий" == "--журнал-таймера --захват-только-vz" and (."вариант" // "захват") == $variant)
+   | select(."сценарий" == $scenario and has("регистр") and (."вариант" // "захват") == $variant)
    | [."путь"[-1], ((."имяКодировки" // ."регистр") | ascii_upcase)] + [."операнд" | strings]] as $expected
-| if ($expected | length) == 0 then error("Нет свидетельств для таймера Apple VM") else . end
+| if ($expected | length) == 0 then error("Нет свидетельств системных доступов для сценария") else . end
 | [$expected[] | . as $access | select(any($observed[]; . == $access) | not)] as $missing
 | if ($missing | length) == 0 then true
   else error("В образе гостя нет ожидаемых доступов: \($missing | tojson)")

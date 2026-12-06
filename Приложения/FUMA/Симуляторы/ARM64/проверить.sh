@@ -30,6 +30,13 @@ build_vz() {
     codesign --force --sign - --entitlements "$source_dir/../vz.plist" "$output/vz"
 }
 
+check_system_accesses() {
+    "$llvm_bin/llvm-objdump" -d --no-show-raw-insn "$output/$1.o" |
+        jq -eRs --arg scenario "$2" --arg variant "$3" \
+            --slurpfile evidence "$source_dir/свидетельства-a64.json" \
+            -f "$source_dir/сверить-системные-инструкции-a64.jq" >/dev/null
+}
+
 case "${1:-}" in
     "")
         [[ $# == 0 ]]
@@ -104,14 +111,9 @@ case "${1:-}" in
                         -DFUMA_VZ_BLOCK -DFUMA_GIC_VERSION=3 "-DFUMA_TIMER_IRQ=$irq" "-DFUMA_TIMER_EVENTS=$count" \
                         -DFUMA_TIMER_SAVE "-DFUMA_EXPECTED=$expected" "-DFUMA_GRAPH=\"$output/timer-graph.s\"" "$@"
                 }
-                check_vz_capture() {
-                    "$llvm_bin/llvm-objdump" -d --no-show-raw-insn "$output/$1.o" |
-                        jq -eRs --arg variant "$2" --slurpfile evidence "$source_dir/свидетельства-a64.json" \
-                            -f "$source_dir/сверить-инструкции-таймера.jq" >/dev/null
-                }
                 capture_vz() {
                     assemble_vz_capture timer-journal-vz-save 1 "$@"
-                    check_vz_capture timer-journal-vz-save захват
+                    check_system_accesses timer-journal-vz-save "--журнал-таймера --захват-только-vz" захват
                     bounded "$output/vz" --проверить-arm64 "$output/timer-journal-vz-save.Image" "$disk" --запись |
                         cmp <(printf 'FUMA:VZ:PSCI:OFF\n') -
                 }
@@ -164,7 +166,7 @@ case "${1:-}" in
                 printf 'Запасной журнал: 11\n'
                 # При закрытой маске тот же таймер не доставляет запись в журнал.
                 assemble_vz_capture timer-journal-vz-masked 0 1 7 -DFUMA_TIMER_CHECK_MASKED
-                check_vz_capture timer-journal-vz-masked маска-IRQ
+                check_system_accesses timer-journal-vz-masked "--журнал-таймера --захват-только-vz" маска-IRQ
                 before=$(shasum -a 256 "$disk")
                 bounded "$output/vz" --проверить-arm64 "$output/timer-journal-vz-masked.Image" "$disk" --запись |
                     cmp <(printf 'FUMA:VZ:PSCI:OFF\n') -
@@ -485,17 +487,22 @@ case "${1:-}" in
         common=(-DFUMA_VZ -DFUMA_VZ_PCI -DFUMA_EXPECTED_PCI=0x1042
             -DFUMA_VZ_BLOCK -DFUMA_VZ_WRITE -DFUMA_VZ_CPU -DFUMA_EXPECTED=23)
         for shift in 1 2; do
-            assemble "vz-shl-$shift" "${common[@]}" "-DFUMA_VZ_SIMD_SHIFT=$shift"
+            image="vz-shl-$shift"
+            witness=$(jq -ce --arg shift "$shift" '
+              [."проверки"[] | select(."сценарий" == "--vz-shl" and ."вариант" == $shift)]
+              | select(length == 1) | .[0]' "$source_dir/свидетельства-a64.json")
+            assemble "$image" "${common[@]}" "-DFUMA_VZ_SIMD_SHIFT=$shift"
+            check_system_accesses "$image" --vz-shl захват
+            "$llvm_bin/llvm-objdump" -d "$output/$image.o" | awk '$3 == "shl" {print $2}' |
+                cmp <(jq -er '."словоПроверки" | select(test("^[0-9a-f]{8}$"))' <<< "$witness") -
             printf 5 > "$disk"
             truncate -s 4096 "$disk"
-            bounded "$output/vz" --проверить-arm64 "$output/vz-shl-$shift.Image" "$disk" --запись |
+            bounded "$output/vz" --проверить-arm64 "$output/$image.Image" "$disk" --запись |
                 cmp <(printf 'FUMA:VZ:PSCI:OFF\n') -
-            dd if="$disk" bs=1 skip=576 count=16 of="$output/vz-shl-$shift.bin" 2>/dev/null
+            jq -er '."ожидание" | select(test("^[0-9a-f]{8}( [0-9a-f]{8}){3}$"))' <<< "$witness" |
+                /usr/bin/perl -ane 'print pack("V4", map { hex($_) } @F)' |
+                cmp - <(dd if="$disk" bs=1 skip=576 count=16 2>/dev/null)
         done
-        /usr/bin/perl -e 'print pack("V4", 2, 0xfffffffe, 0x80000000, 0)' |
-            cmp - "$output/vz-shl-1.bin"
-        /usr/bin/perl -e 'print pack("V4", 4, 0xfffffffc, 0, 0)' |
-            cmp - "$output/vz-shl-2.bin"
         printf 'ARM64 SHL: сдвиги 1 и 2 подтверждены по четырём элементам\n'
         ;;
     --vz-дерево-устройств)
