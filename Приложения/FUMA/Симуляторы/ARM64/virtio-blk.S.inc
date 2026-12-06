@@ -67,6 +67,8 @@
     ldr w10, [x15, #8]
     add x9, x11, x10
 #ifdef FUMA_VZ_GPU
+    // База BAR нужна и после чтения возможностей в w11.
+    mov x24, x11
     ldr w10, [x8, #12]
     cmp w10, #16
     b.lo .LblockError
@@ -93,8 +95,7 @@
     b.ne .LblockError
     cmp w12, #FUMA_GPU_CAPSETS
     b.ne .LblockError
-    mov w0, #0
-    ret
+    b .LgpuDisplayInfo
 #endif
     ldr w17, [x16, #16]
     ldr w18, [x16, #12]

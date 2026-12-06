@@ -680,6 +680,9 @@ _fum_arithmetic:
 #if defined(FUMA_BLOCK) || defined(FUMA_VZ_BLOCK)
 #include "virtio-blk.S.inc"
 #endif
+#ifdef FUMA_VZ_GPU
+#include "virtio-gpu.S.inc"
+#endif
 #ifdef FUMA_EL0_TRAP
     .p2align 2
 .LcheckEL0:
