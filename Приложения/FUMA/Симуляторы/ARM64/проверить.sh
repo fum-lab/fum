@@ -1234,7 +1234,7 @@ case "${1:-}" in
         done
         ;;
     --vz-канал-ввода|--vz-журнал-отчётов|--vz-журнал-аккорда-из-отчётов|--vz-кадр-аккорда-из-отчётов|--vz-ручной-аккорд|--vz-журнал-указателя|--vz-журнал-сеанса-из-отчётов|--vz-живой-сеанс)
-        [[ $# == 1 ]]
+        [[ $# == 1 || ( $# == 2 && $1 == --vz-живой-сеанс && $2 == /* && -f $2 && -r $2 ) ]]
         report_chord=false
         report_frame=false
         report_manual=false
@@ -1315,6 +1315,10 @@ case "${1:-}" in
             fi
             if [[ $1 == --vz-живой-сеанс ]]; then
                 printf '\003' | dd of="$scratch/seed.raw" bs=1 seek=$((512 + 468)) conv=notrunc 2>/dev/null
+                if [[ $# == 2 ]]; then
+                    [[ $(wc -c < "$2") -eq 4096 ]]
+                    cp -- "$2" "$scratch/seed.raw"
+                fi
                 cp "$scratch/seed.raw" "$scratch/live.raw"
                 printf 'Каталог живого сеанса Apple VM: %s\n' "$scratch"
                 /usr/bin/perl -e 'alarm 310; exec @ARGV or die $!' \
@@ -1427,6 +1431,31 @@ case "${1:-}" in
                 bounded "$output/vz-hid-window" "$output/$stem.Image" "$scratch/empty.raw" --сеанс-без-ввода |
                     cmp <(printf 'FUMA:VZ:HID:OK\n') -
                 cmp "$scratch/seed.raw" "$scratch/empty.raw"
+
+                resumed="$scratch/продолжение"
+                mkdir "$resumed"
+                cp "$scratch/live.raw" "$resumed/live.raw"
+                bounded "$output/vz-hid-window" "$output/$stem.Image" "$resumed/live.raw" --продолжить-сеанс |
+                    cmp <(printf 'FUMA:VZ:HID:OK\n') -
+                cp "$scratch/live.raw" "$resumed/expected.raw"
+                /usr/bin/perl -e '
+                    print "FUMAINP1", pack("Q<5", 5, 0, 41 << 16, 0, 0);
+                    print pack("Q<V2", 1, 320, 95);
+                    print pack("Q<4", 0, 40 << 16, 0, 0), "\0" x 416;
+                ' | dd of="$resumed/expected.raw" bs=512 count=1 conv=notrunc 2>/dev/null
+                /usr/bin/perl -e '
+                    print pack("Q<3", 4, 5, 1);
+                    print pack("Ca60", length($_), $_) for @ARGV;
+                    print "\0" x (61 * 4);
+                ' $'П\nервый лист' 'Второй лист' 'Третий лист' '' > "$resumed/snapshot"
+                printf '\001\002' | dd of="$resumed/snapshot" bs=1 seek=468 conv=notrunc 2>/dev/null
+                dd if="$resumed/snapshot" of="$resumed/expected.raw" bs=512 seek=3 count=1 conv=notrunc 2>/dev/null
+                cmp "$resumed/expected.raw" "$resumed/live.raw"
+                cp "$scratch/live.raw" "$resumed/replay.raw"
+                dd if="$resumed/live.raw" of="$resumed/replay.raw" bs=512 count=1 conv=notrunc 2>/dev/null
+                bounded "$scratch/frame" "$output/$stem.Image" "$resumed/повтор.png" "$resumed/replay.raw" лист-пусто
+                cmp "$resumed/live.raw" "$resumed/replay.raw"
+                printf 'Apple VM: следующий сеанс восстановил снимок и повторил только новые события\n'
 
                 cp "$scratch/seed.raw" "$scratch/full.raw"
                 printf '\007' | dd of="$scratch/full.raw" bs=1 seek=520 conv=notrunc 2>/dev/null

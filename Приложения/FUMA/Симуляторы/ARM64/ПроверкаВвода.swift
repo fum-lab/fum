@@ -234,7 +234,8 @@ struct KeyboardProbe {
         let pointer = modeArgument == "--указатель-и-экран"
         let live = modeArgument == "--живой-сеанс"
         let emptySession = modeArgument == "--сеанс-без-ввода"
-        let mixed = modeArgument == "--сеанс-и-экран" || live || emptySession
+        let resumeSession = modeArgument == "--продолжить-сеанс"
+        let mixed = modeArgument == "--сеанс-и-экран" || live || emptySession || resumeSession
         let chord = modeArgument == "--аккорд" || modeArgument == "--аккорд-и-экран" || manual || mixed
         let showDisplay = modeArgument == "--аккорд-и-экран" || manual || pointer || mixed
         let mode = arguments.count == 3 || chord || pointer ? arguments[2] : nil
@@ -353,19 +354,29 @@ struct KeyboardProbe {
                         try await Task.sleep(for: .milliseconds(50))
                     }
                 }
-                try await checkFrame(after: 0, expected: "сеанс-строка", filename: "исходный-кадр-сеанса.png")
-                try sendKeys(chordEvents)
-                try await checkFrame(after: 1, expected: "перенос-из-отчёта", filename: "первый-кадр-сеанса.png")
-                try sendKeys(escape)
-                try await checkFrame(after: 2, expected: "холст-без-выбора-3", filename: "холст-сеанса.png")
-                let selections = [2, 3, 3]
-                for (index, point) in clicks.enumerated() {
-                    try sendClicks([point])
-                    try await checkFrame(after: index + 3, expected: "холст-выбор-\(selections[index])",
-                                         filename: "щелчок-сеанса-\(index + 1).png")
+                if resumeSession {
+                    try await checkFrame(after: 0, expected: "лист-пусто", filename: "исходный-кадр-сеанса.png")
+                    try sendKeys(escape)
+                    try await checkFrame(after: 1, expected: "холст-выбор-3", filename: "холст-сеанса.png")
+                    try sendClicks([clicks[0]])
+                    try await checkFrame(after: 2, expected: "холст-выбор-2", filename: "щелчок-сеанса-1.png")
+                    try sendKeys(enter)
+                    try await checkFrame(after: 3, expected: "лист-пусто", filename: "последний-кадр-сеанса.png")
+                } else {
+                    try await checkFrame(after: 0, expected: "сеанс-строка", filename: "исходный-кадр-сеанса.png")
+                    try sendKeys(chordEvents)
+                    try await checkFrame(after: 1, expected: "перенос-из-отчёта", filename: "первый-кадр-сеанса.png")
+                    try sendKeys(escape)
+                    try await checkFrame(after: 2, expected: "холст-без-выбора-3", filename: "холст-сеанса.png")
+                    let selections = [2, 3, 3]
+                    for (index, point) in clicks.enumerated() {
+                        try sendClicks([point])
+                        try await checkFrame(after: index + 3, expected: "холст-выбор-\(selections[index])",
+                                             filename: "щелчок-сеанса-\(index + 1).png")
+                    }
+                    try sendKeys(enter)
+                    try await checkFrame(after: 6, expected: "лист-пусто", filename: "последний-кадр-сеанса.png")
                 }
-                try sendKeys(enter)
-                try await checkFrame(after: 6, expected: "лист-пусто", filename: "последний-кадр-сеанса.png")
                 device.finishSession()
             } else {
                 try sendKeys(chordEvents)
