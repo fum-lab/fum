@@ -30,7 +30,8 @@ final class ПоверхностьТекста: NSObject, NSApplicationDelegate,
 
     private static func вход(_ сеанс: СеансОкнаТекста) -> ПолотноКадраMetal {
         .init(кадр: сеанс.кадр, номерКадра: сеанс.номерКадра, показ: сеанс.показ, слойСцены: сеанс.слойСцены, предъявлено: сеанс.предъявлено,
-              снятьТекстуру: сеанс.изолированнаяПроверкаMCP, указать: сеанс.указать, прокрутить: сеанс.прокрутить,
+              снятьТекстуру: сеанс.изолированнаяПроверкаMCP || сеанс.снятьТекстуруПроверкиЛиста,
+              указать: сеанс.указать, прокрутить: сеанс.прокрутить,
               определениеВидимыхСтрок: сеанс.определениеВидимыхСтрок, определениеРазбиения: сеанс.определениеРазбиения,
               подключитьПроверочнуюПоверхность: сеанс.подключитьПроверочнуюПоверхность,
               подтвердитьРазмер: сеанс.подтвердитьРазмер, подготовитьПоказ: сеанс.подготовитьПоказ,
@@ -160,6 +161,14 @@ final class ПоверхностьТекста: NSObject, NSApplicationDelegate,
 
     func windowDidEnterFullScreen(_ уведомление: Notification) {
         обновитьПоверхностьПослеПерехода()
+        if let экран = окно.screen {
+            let поля = экран.safeAreaInsets
+            let безопаснаяОбласть = NSSize(width: экран.frame.width - поля.left - поля.right,
+                height: экран.frame.height - поля.top - поля.bottom)
+            сеанс.подтвердитьПолноэкранныйХолст(размер: полотно.drawableSize,
+                экран: полотно.convertToBacking(NSRect(origin: .zero, size: безопаснаяОбласть)).size,
+                масштаб: окно.backingScaleFactor)
+        }
     }
 
     func windowDidExitFullScreen(_ уведомление: Notification) {
@@ -179,6 +188,7 @@ final class ПоверхностьТекста: NSObject, NSApplicationDelegate,
 
     func windowDidFailToEnterFullScreen(_ окно: NSWindow) {
         окно.level = .floating
+        сеанс.отказПолноэкранногоПерехода()
     }
 
     func windowDidBecomeKey(_ уведомление: Notification) {

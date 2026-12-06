@@ -3,6 +3,7 @@ import Foundation
 import chteniyemodelikhoda
 
 private let glavnayaVetka = "refs/heads/fum-lab/fum/master"
+private let веткаGUI = "refs/heads/fum-lab/fum/codex/fuma-gui"
 
 enum Oshibka: Error {
     case argumentyi, git, sostoyaniye, bypassAttribution
@@ -135,7 +136,7 @@ struct Repozitorij {
             throw Oshibka.sostoyaniye
         }
         let vetka = try stroka(git("symbolic-ref", "HEAD"))
-        guard vetka == glavnayaVetka || vetka.hasPrefix("refs/heads/codex/")
+        guard vetka == glavnayaVetka || vetka == веткаGUI || vetka.hasPrefix("refs/heads/codex/")
         else { throw Oshibka.sostoyaniye }
         for marker in ["MERGE_HEAD", "CHERRY_PICK_HEAD", "REVERT_HEAD", "rebase-merge", "rebase-apply", "sequencer"] {
             let sutj = try stroka(git("rev-parse", "--path-format=absolute", "--git-path", marker))
@@ -241,7 +242,7 @@ func vypolnitj() throws {
 
     var avtorstvo = try repo.ustanovitjAvtorstvo(tekuschij)
     if метаданные {
-        guard tekuschij.vetka == glavnayaVetka,
+        guard tekuschij.vetka == glavnayaVetka || tekuschij.vetka == веткаGUI,
               let автор = ModeljKhoda.изМетаданных(модель: argumentyi[7], усилие: argumentyi[8])
         else { throw Oshibka.argumentyi }
         avtorstvo["GIT_AUTHOR_NAME"] = автор.imyaAvtora

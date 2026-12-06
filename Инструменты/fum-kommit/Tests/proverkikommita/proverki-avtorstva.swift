@@ -99,6 +99,18 @@ private func zapustitj(_ putj: String, _ argumentyi: [String], код: Int32 = 0
     _ = try git("rm", "-f", "--", путь)
     let удаление = try zapustitj(binarnik, ["plan", korenj, путь]).split(separator: "\n").map(String.init)
     _ = try zapustitj(binarnik, ["kommit", korenj] + удаление + ["снижение", путь])
+    let веткаGUI = "fum-lab/fum/codex/fuma-gui"
+    _ = try git("switch", "-q", "-c", веткаGUI + "-other")
+    try podgotovitj("лист FUMA")
+    _ = try zapustitj(binarnik, ["plan", korenj, imyaFajla], код: 1)
+    _ = try git("switch", "-q", "-c", веткаGUI)
+    let планGUI = try zapustitj(binarnik, ["plan", korenj, imyaFajla]).split(separator: "\n").map(String.init)
+    try #require(планGUI.first == "refs/heads/" + веткаGUI)
+    let коммитGUI = try zapustitj(binarnik, ["коммит-по-метаданным", korenj] + планGUI
+        + ["лист FUMA", "live-model", "low", imyaFajla])
+    #expect(try git("show", "-s", "--format=%an%n%cn") == "FUM Codex [live-model; effort=low]\nFixture\n")
+    #expect(try git("ls-remote", "--refs", приёмникПроверки, планGUI[0])
+        == String(коммитGUI.dropLast()) + "\t" + планGUI[0] + "\n")
     _ = try git("switch", "-q", "fum-lab/fum/master")
     _ = try git("init", "--bare", "-q", приёмник)
     _ = try git("remote", "set-url", "origin", приёмник)
