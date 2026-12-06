@@ -29,6 +29,7 @@ final class СборкаЯдраДляПроверки {
         #endif
         let запуск = try ЗапускПроверки(компилятор, [
             "swiftc", "-swift-version", "6", "-strict-concurrency=complete", "-warnings-as-errors",
+            "-package-name", "FUMStructuringOperatorMemory",
             "-parse-as-library", "-j", "1",
         ] + файлы + ["-o", ядро.path], папка: каталог)
         guard запуск.код == 0 else {

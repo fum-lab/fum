@@ -699,14 +699,28 @@ func самособранныйПрофильПовторяетТекстову�
     let корень = try ПрограммыСтроки().корень
     let сборка = try СборкаЯдраДляПроверки(корень: корень)
     let (ядроB, ядроC) = try сборка.выпуститьТекстовыйПрофиль(корень: корень)
+    let пакет = корень.appendingPathComponent("fuma/packages/три-исполнителя")
+    let транслятор = try ОпределениеОператора.разобрать(Data(contentsOf: пакет.appendingPathComponent("переводчик.json")))
+    struct Эталон: Decodable { let граф: String }
+    let эталоны = try JSONDecoder().decode([Эталон].self,
+        from: Data(contentsOf: пакет.appendingPathComponent("ARM64/эталоны.json")))
+    try #require(!эталоны.isEmpty)
+    let входыТрансляции = try эталоны.map { эталон in
+        let имя = эталон.граф == "программа" ? "программа.json" : "ARM64/\(эталон.граф).json"
+        return try String(contentsOf: пакет.appendingPathComponent(имя), encoding: .utf8)
+    }
     for ядро in [ядроB, ядроC] {
-        let программы = try ПрограммыСтроки { программа, вход in
+        let выполнить: (ОпределениеОператора, String) throws -> String = { программа, вход in
             let фактическое = try сборка.выполнить(ядро, программа: программа.данные(), вход: Data(вход.utf8))
             try #require(фактическое.код == 0, "\(String(decoding: фактическое.вывод, as: UTF8.self))")
             let ожидаемое = try ПрограммыСтроки.интерпретировать(программа, вход)
             try #require(фактическое.вывод == Data((ожидаемое + "\n").utf8))
             return String(decoding: фактическое.вывод.dropLast(), as: UTF8.self)
         }
+        for вход in входыТрансляции {
+            _ = try выполнить(транслятор, вход)
+        }
+        let программы = try ПрограммыСтроки(исполнить: выполнить)
         try проверитьПетлюВвода(программы)
         try проверитьГраницыГрафем(программы)
         try проверитьУказание(программы)
