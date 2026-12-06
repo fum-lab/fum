@@ -12,7 +12,13 @@
 
 Отдельная чистая локальная сборка тех же исходников CLI с Xcode 27.3 (27C5035i) прошла. Новый процесс восстановил полное наблюдение `sha256:ebaac54183d7454b88e0372379a69e3f3b03ccc4840d6d9263248368f2933412` после удаления файлов определения и входа. Префикс журнала сохранился. Приёмка CLI в GitHub Actions остаётся открытой до прогона с совместимым SDK.
 
+## Повтор на SDK 27.2
+
+[Запуск 47707770168](https://github.com/fum-lab/fum/actions/runs/47707770168) проверил `a49a7b97b1cee90bda3e43408eb4f8b36c6e23e3`. Workflow SHA-256 `6448b2e62d92f8962a75a606f23a2ffd54683f5f718142126363ad90b4cab001`. Все 74 фикстуры прошли. На Xcode 27.2 (27B52) и SDK 27.2 адресная проверка отклонила `ActivityFamily` и `DynamicIsland` до полной сборки.
+
+Сборка CLI теперь выбирает Xcode 27.3 с SDK 27.3 и сохраняет версию инструментария отдельно. При отсутствии этого Xcode она завершается с явной диагностикой и сохраняет уже полученные квитанции фикстур. В [описании образа GitHub](https://github.com/actions/runner-images/blob/main/images/macos/xcode-27-arm64-Readme.md#xcode) перечислены Xcode 27.0–27.2.
+
 <!-- FUM-MD-RECENCY:BEGIN -->
-<!-- last-content-edit: 2026-12-07 01:02:51 MSK -->
-<!-- content-sha256: sha256:09d86ed9620b250a8a3644f99d44b210bb88f25033078d8b8f73cf6268b8d0da -->
+<!-- last-content-edit: 2026-12-07 01:07:13 MSK -->
+<!-- content-sha256: sha256:83ebe0f69485696dea2e27acbcebd6bacb164440238d4024f8d5a176125a28fd -->
 <!-- FUM-MD-RECENCY:END -->

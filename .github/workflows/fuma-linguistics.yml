@@ -59,12 +59,22 @@ jobs:
       - name: Build fum and replay from a new process
         shell: bash
         run: |
+          receipts="$RUNNER_TEMP/fuma-receipts"
+          export DEVELOPER_DIR=/Applications/Xcode_27.3.app/Contents/Developer
+          if [[ ! -d "$DEVELOPER_DIR" ]]; then
+            printf '%s\n' 'CLI replay requires Xcode 27.3 with macOS SDK 27.3.' | tee "$receipts/replay-unavailable.txt" >&2
+            exit 1
+          fi
+          {
+            xcodebuild -version
+            xcrun --sdk macosx --show-sdk-version
+          } > "$receipts/cli-toolchain.txt"
+          test "$(xcrun --sdk macosx --show-sdk-version)" = 27.3
           printf '%s\n' 'import WidgetKit' 'let _: ActivityFamily.Type = ActivityFamily.self' \
             'let _: DynamicIsland.Type = DynamicIsland.self' | xcrun swiftc -typecheck -
           brew install mpv pkgconf libarchive
           prefix=$(brew --prefix)
           export PKG_CONFIG_PATH="$(brew --prefix mpv)/lib/pkgconfig:$(brew --prefix libarchive)/lib/pkgconfig"
-          receipts="$RUNNER_TEMP/fuma-receipts"
           brew list --versions mpv pkgconf libarchive >> "$receipts/environment.txt"
           args=(--package-path Приложения/FUMA/macOS --scratch-path "$RUNNER_TEMP/fuma-cli-build"
             --jobs 3 -Xcc "-I$prefix/include" -Xlinker "-L$prefix/lib")
