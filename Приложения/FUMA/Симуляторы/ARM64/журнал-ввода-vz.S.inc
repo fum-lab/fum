@@ -1,5 +1,6 @@
 #ifdef FUMA_A64_HID_CHORD_JOURNAL
 #define HID_JOURNAL_COUNT 6
+#define HID_JOURNAL_LIMIT 32
 #else
 #define HID_JOURNAL_COUNT 4
 #endif
@@ -9,10 +10,20 @@
     cbnz w0, .Lfailure
     adr x10, .Lsector
     ldrb w9, [x10], #1
+#ifdef FUMA_A64_HID_CHORD_JOURNAL
+    cmp w9, #HID_JOURNAL_COUNT
+    b.lo .Lfailure
+    cmp w9, #HID_JOURNAL_LIMIT
+    b.hi .Lfailure
+    adr x11, .LhidJournal
+    str x9, [x11, #8]
+    lsl w12, w9, #3
+#else
     cmp w9, #(48 + HID_JOURNAL_COUNT)
     b.ne .Lfailure
-    adr x11, .LhidJournalPayload
     mov w12, #(HID_JOURNAL_COUNT * 8)
+#endif
+    adr x11, .LhidJournalPayload
 .LcaptureHIDByte:
     ldrb w9, [x10], #1
     strb w9, [x11], #1
@@ -61,16 +72,23 @@
     ldp x12, x13, [x19]
     cmp x11, x12
     b.ne .Lfailure
+#ifdef FUMA_A64_HID_CHORD_JOURNAL
+    cmp x13, #HID_JOURNAL_COUNT
+    b.lo .Lfailure
+    cmp x13, #HID_JOURNAL_LIMIT
+    b.hi .Lfailure
+#else
     cmp x13, #HID_JOURNAL_COUNT
     b.ne .Lfailure
+#endif
+    str x13, [x10, #8]
     add x9, x19, #16
     add x10, x10, #16
-    mov w13, #(HID_JOURNAL_COUNT / 2)
-.LloadHIDPairs:
-    ldp x11, x12, [x9], #16
-    stp x11, x12, [x10], #16
-    subs w13, w13, #1
-    b.ne .LloadHIDPairs
+.LloadHIDReports:
+    ldr x11, [x9], #8
+    str x11, [x10], #8
+    subs x13, x13, #1
+    b.ne .LloadHIDReports
 .LhidJournalLoaded:
     ret
 

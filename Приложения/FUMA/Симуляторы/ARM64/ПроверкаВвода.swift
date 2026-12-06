@@ -9,24 +9,38 @@ private final class KeyboardDevice: NSObject, VZCustomVirtioDeviceConfigurationD
     private struct Input {
         var requested = false
         var packets: [[UInt8]] = []
+        var complete = false
     }
     private let input = OSAllocatedUnfairLock(initialState: Input())
     private let ready = DispatchSemaphore(value: 0)
     private let queue = DispatchQueue(label: "fum.vz.keyboard-probe")
     private let reportCount: Int
+    private let inputTimeout: Int
+    private let waitForRelease: Bool
 
-    init(reportCount: Int) {
+    init(reportCount: Int, inputTimeout: Int, waitForRelease: Bool) {
         self.reportCount = reportCount
+        self.inputTimeout = inputTimeout
+        self.waitForRelease = waitForRelease
         super.init()
     }
 
     var requested: Bool { input.withLock { $0.requested } }
+    var receivedCount: Int { input.withLock { $0.packets.count } }
+    var receivedReports: Data { input.withLock { Data($0.packets.flatMap { $0 }) } }
+    var complete: Bool { input.withLock { $0.complete } }
 
     func append(_ packet: [UInt8]) {
-        let complete = input.withLock { [reportCount] state in
-            guard state.packets.count < reportCount else { return false }
+        let complete = input.withLock { [reportCount, waitForRelease] state in
+            guard !state.complete else { return false }
             state.packets.append(packet)
-            return state.packets.count == reportCount
+            if waitForRelease {
+                state.complete = state.packets.count == 32
+                    || (state.packets.count >= reportCount && packet.allSatisfy { $0 == 0 })
+            } else {
+                state.complete = state.packets.count == reportCount
+            }
+            return state.complete
         }
         if complete { ready.signal() }
     }
@@ -56,10 +70,10 @@ private final class KeyboardDevice: NSObject, VZCustomVirtioDeviceConfigurationD
                 state.requested = true
                 return true
             }
-            guard first, ready.wait(timeout: .now() + .seconds(3)) == .success else { continue }
+            guard first, ready.wait(timeout: .now() + .seconds(inputTimeout)) == .success else { continue }
             let bytes = input.withLock { $0.packets.flatMap { $0 } }
             var answer = Data(repeating: 0, count: 513)
-            answer[0] = 48 + UInt8(reportCount)
+            answer[0] = reportCount == 4 ? 52 : UInt8(bytes.count / 8)
             answer.replaceSubrange(1..<(1 + bytes.count), with: bytes)
             try? request.write(answer)
         }
@@ -76,6 +90,14 @@ private final class KeyboardView: NSView {
 
     required init?(coder: NSCoder) { nil }
     override var acceptsFirstResponder: Bool { true }
+
+    override func hitTest(_ point: NSPoint) -> NSView? {
+        super.hitTest(point) == nil ? nil : self
+    }
+
+    override func mouseDown(with event: NSEvent) {
+        window?.makeFirstResponder(self)
+    }
     private var keys: Set<UInt8> = []
     private var command = false
 
@@ -143,13 +165,16 @@ struct KeyboardProbe {
     @MainActor private static func run() async throws {
         let arguments = CommandLine.arguments
         let modeArgument = arguments.count == 4 ? arguments[3] : nil
-        let showDisplay = modeArgument == "--аккорд-и-экран"
+        let manual = modeArgument == "--ручной-аккорд"
+        let showDisplay = modeArgument == "--аккорд-и-экран" || manual
         let chord = modeArgument == "--аккорд" || showDisplay
         let mode = arguments.count == 3 || chord ? arguments[2] : nil
         let control = mode == "--контроль"
         let disk = mode.flatMap { $0.hasPrefix("/") ? URL(fileURLWithPath: $0) : nil }
         guard arguments.count == 2 || (control && !chord) || disk != nil else { throw ProbeError.arguments }
-        let device = KeyboardDevice(reportCount: chord ? 6 : 4)
+        if manual { NSApplication.shared.setActivationPolicy(.regular) }
+        let device = KeyboardDevice(reportCount: chord ? 6 : 4,
+                                    inputTimeout: manual ? 90 : 3, waitForRelease: manual)
         let config = VZVirtualMachineConfiguration()
         config.bootLoader = VZLinuxBootLoader(kernelURL: URL(fileURLWithPath: CommandLine.arguments[1]))
         config.cpuCount = 1
@@ -172,7 +197,7 @@ struct KeyboardProbe {
         machine.delegate = outcome
         let bounds = NSRect(x: 0, y: 0, width: showDisplay ? 640 : 320, height: showDisplay ? 480 : 100)
         let window = NSWindow(contentRect: bounds, styleMask: [.titled], backing: .buffered, defer: false)
-        window.title = "FUMA — проверка клавиатуры"
+        window.title = manual ? "FUMA ARM64 — Пробел → левый Command → J" : "FUMA — проверка клавиатуры"
         let view = KeyboardView(device)
         window.contentView = view
         if showDisplay {
@@ -180,43 +205,69 @@ struct KeyboardProbe {
             display.virtualMachine = machine
             view.addSubview(display)
             window.center()
-            window.orderFrontRegardless()
+            if !manual { window.orderFrontRegardless() }
         }
         defer { window.orderOut(nil) }
         guard window.makeFirstResponder(view) else { throw ProbeError.event }
         try await machine.start()
-        let deadline = ContinuousClock.now.advanced(by: .seconds(showDisplay ? 12 : 5))
+        let deadline = ContinuousClock.now.advanced(by: .seconds(manual ? 105 : showDisplay ? 12 : 5))
         while !device.requested {
             if let error = outcome.error { throw error }
             guard ContinuousClock.now < deadline, !outcome.stopped else { throw ProbeError.timeout }
             try await Task.sleep(for: .milliseconds(20))
         }
-        let lastKey: UInt16 = control ? 36 : 53
-        let lastText = control ? "\r" : "\u{1b}"
-        let events: [(NSEvent.EventType, UInt16, String, NSEvent.ModifierFlags)]
-        if chord {
-            events = [
-                (.keyDown, 49, " ", []), (.flagsChanged, 55, "", .command),
-                (.keyDown, 38, "j", .command), (.keyUp, 38, "j", .command),
-                (.flagsChanged, 55, "", []), (.keyUp, 49, " ", [])
-            ]
+        if manual {
+            NSApplication.shared.activate()
+            window.makeKeyAndOrderFront(nil)
+            FileHandle.standardError.write(Data(
+                "Окно FUMA ARM64 готово. Нажмите Пробел, левый Command и J, затем отпустите J, Command и Пробел.\n".utf8
+            ))
         } else {
-            events = [
-                (.keyDown, 36, "\r", []), (.keyUp, 36, "\r", []),
-                (.keyDown, lastKey, lastText, []), (.keyUp, lastKey, lastText, [])
-            ]
+            let lastKey: UInt16 = control ? 36 : 53
+            let lastText = control ? "\r" : "\u{1b}"
+            let events: [(NSEvent.EventType, UInt16, String, NSEvent.ModifierFlags)]
+            if chord {
+                events = [
+                    (.keyDown, 49, " ", []), (.flagsChanged, 55, "", .command),
+                    (.keyDown, 38, "j", .command), (.keyUp, 38, "j", .command),
+                    (.flagsChanged, 55, "", []), (.keyUp, 49, " ", [])
+                ]
+            } else {
+                events = [
+                    (.keyDown, 36, "\r", []), (.keyUp, 36, "\r", []),
+                    (.keyDown, lastKey, lastText, []), (.keyUp, lastKey, lastText, [])
+                ]
+            }
+            for (type, key, text, modifiers) in events {
+                guard let event = NSEvent.keyEvent(with: type, location: .zero, modifierFlags: modifiers,
+                    timestamp: ProcessInfo.processInfo.systemUptime, windowNumber: window.windowNumber,
+                    context: nil, characters: text, charactersIgnoringModifiers: text,
+                    isARepeat: false, keyCode: key) else { throw ProbeError.event }
+                window.sendEvent(event)
+            }
         }
-        for (type, key, text, modifiers) in events {
-            guard let event = NSEvent.keyEvent(with: type, location: .zero, modifierFlags: modifiers,
-                timestamp: ProcessInfo.processInfo.systemUptime, windowNumber: window.windowNumber,
-                context: nil, characters: text, charactersIgnoringModifiers: text,
-                isARepeat: false, keyCode: key) else { throw ProbeError.event }
-            window.sendEvent(event)
-        }
+        var received = -1
+        var focused = false
         while !outcome.stopped {
             if let error = outcome.error { throw error }
+            if manual {
+                let current = device.receivedCount
+                focused = focused || window.isKeyWindow
+                if current != received {
+                    window.title = "FUMA ARM64 — Пробел → левый Command → J · отчётов: \(current)"
+                    received = current
+                    if device.complete, let disk {
+                        let reports = disk.deletingLastPathComponent().appendingPathComponent("отчёты-окна.raw")
+                        try device.receivedReports.write(to: reports, options: .atomic)
+                    }
+                }
+            }
             guard ContinuousClock.now < deadline else {
                 if machine.canStop { try await machine.stop() }
+                if manual {
+                    let info = "Отчётов: \(device.receivedCount). Фокус окна: \(focused ? "да" : "нет").\n"
+                    FileHandle.standardError.write(Data(info.utf8))
+                }
                 throw ProbeError.timeout
             }
             try await Task.sleep(for: .milliseconds(20))

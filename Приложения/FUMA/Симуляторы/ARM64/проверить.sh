@@ -1225,13 +1225,15 @@ case "${1:-}" in
             done
         done
         ;;
-    --vz-канал-ввода|--vz-журнал-отчётов|--vz-журнал-аккорда-из-отчётов|--vz-кадр-аккорда-из-отчётов)
+    --vz-канал-ввода|--vz-журнал-отчётов|--vz-журнал-аккорда-из-отчётов|--vz-кадр-аккорда-из-отчётов|--vz-ручной-аккорд)
         [[ $# == 1 ]]
         report_chord=false
         report_frame=false
+        report_manual=false
         case "$1" in
             --vz-журнал-аккорда-из-отчётов) report_chord=true ;;
             --vz-кадр-аккорда-из-отчётов) report_chord=true; report_frame=true ;;
+            --vz-ручной-аккорд) report_chord=true; report_frame=true; report_manual=true ;;
         esac
         if [[ $1 != --vz-канал-ввода ]]; then
             build_vz
@@ -1304,9 +1306,24 @@ case "${1:-}" in
                 ' "$original" > "$scratch/snapshot"
             fi
             dd if="$scratch/snapshot" of="$scratch/expected.raw" bs=512 seek=2 count=1 conv=notrunc 2>/dev/null
-            bounded "$output/vz-hid-window" "$output/$stem.Image" "$scratch/live.raw" \
-                ${input_mode[@]+"${input_mode[@]}"} |
-                cmp <(printf 'FUMA:VZ:HID:OK\n') -
+            if [[ $report_manual == true ]]; then
+                /usr/bin/perl -e 'alarm 110; exec @ARGV or die $!' \
+                    "$output/vz-hid-window" "$output/$stem.Image" "$scratch/live.raw" --ручной-аккорд |
+                    cmp <(printf 'FUMA:VZ:HID:OK\n') -
+            else
+                bounded "$output/vz-hid-window" "$output/$stem.Image" "$scratch/live.raw" \
+                    ${input_mode[@]+"${input_mode[@]}"} |
+                    cmp <(printf 'FUMA:VZ:HID:OK\n') -
+            fi
+            if [[ $report_manual == true ]]; then
+                /usr/bin/perl -0777 -ne '
+                    my $n = length($_) / 8;
+                    die "Неверный размер журнала окна" if $n != int($n) || $n < 6 || $n > 32;
+                    die "Клавиши остались нажаты" unless substr($_, -8) eq "\0" x 8;
+                    print "FUMAHID1", pack("Q<", $n), $_, "\0" x (496 - length($_));
+                ' "$scratch/отчёты-окна.raw" > "$scratch/expected-log"
+                dd if="$scratch/expected-log" of="$scratch/expected.raw" bs=512 count=1 conv=notrunc 2>/dev/null
+            fi
             cmp "$scratch/expected.raw" "$scratch/live.raw"
 
             cp "$scratch/seed.raw" "$scratch/replay.raw"

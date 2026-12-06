@@ -3,8 +3,10 @@
     .p2align 2
 .LapplyWindowChordJournal:
     mov x25, x30
-    adr x20, .LhidJournalPayload
-    add x26, x20, #(HID_JOURNAL_COUNT * 8)
+    adr x20, .LhidJournal
+    ldr x26, [x20, #8]
+    add x20, x20, #16
+    add x26, x20, x26, lsl #3
     mov w24, #0
 .LwindowChordReport:
     ldr w9, [x20]
