@@ -15,9 +15,14 @@ assemble() {
     "$llvm_bin/clang" --target=aarch64-none-elf \
         -I "$repo/fuma/packages/три-исполнителя/ARM64" -I "$source_dir" \
         "$@" -c "$source_dir/загрузка.S" -o "$output/$name.o"
-    local relocations
+    local relocations undefined
     relocations=$("$llvm_bin/llvm-readelf" --relocations "$output/$name.o")
-    [[ "$relocations" == *"There are no relocations in this file."* ]]
+    undefined=$("$llvm_bin/llvm-nm" --undefined-only "$output/$name.o")
+    if [[ "$relocations" != *"There are no relocations in this file."* || -n "$undefined" ]]; then
+        printf 'Сырой образ %s: неразрешённые релокации или внешние символы\n%s\n%s\n' \
+            "$name" "$relocations" "$undefined" >&2
+        exit 1
+    fi
     "$llvm_bin/llvm-objcopy" -O binary --only-section=.text "$output/$name.o" "$output/$name.Image"
 }
 

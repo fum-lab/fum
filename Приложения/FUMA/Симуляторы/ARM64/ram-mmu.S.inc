@@ -2,8 +2,13 @@
 // Устройства в этом профиле не отображаются.
     .p2align 2
 .LmapNormalRAM:
+#ifdef FUMA_VZ_EVALUATOR
     adrp x0, .LramTable
     add x0, x0, :lo12:.LramTable
+#else
+    // Сырой образ извлекается без линковки. ADR вычисляется ассемблером.
+    adr x0, .LramTable
+#endif
     adr x1, .Limage
 #ifdef FUMA_VZ_EVALUATOR
     adrp x2, image_end
