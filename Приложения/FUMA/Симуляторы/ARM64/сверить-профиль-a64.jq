@@ -94,6 +94,25 @@ def unresolved($features; $operands):
   else {"вид": "конструкция", "тип": ._type, "имя": (.op // .name // null)}
   end;
 
+def instructionCandidates:
+  ."слово" as $word
+  | (."совпадения"[] | . + {"тип":"Instruction.Instruction", "слово":$word}),
+    (."алиасы"[] | . + {"тип":"Instruction.InstructionAlias", "слово":$word});
+
+def formVerdict($features; $instruction):
+  ($instruction."поля" // {}) as $operands
+  | (reduce ."условия"[]."условие" as $condition
+           (true; conjunction(.; ($condition | evaluate($features; $operands))))) as $verdict
+      | {"путь": ."путь", "тип": ."тип", "условие": $verdict}
+        + (if $instruction != null then {"словоПроверки": $instruction."слово"} else {} end)
+        + (if $instruction != null and ."тип" == "Instruction.InstructionAlias"
+           then {"основнаяФорма": $instruction."основнаяФорма",
+                 "предпочтениеАлиаса": (."предпочтение" | evaluate($features; $operands))}
+           else {} end)
+        + (if $verdict == null then
+             {"неизвестныеУсловия": [."условия"[]."условие" | unresolved($features; $operands)] | unique}
+           else {} end);
+
 if ."схема" != "fum.a64-form-inventory.1" or ($profile | length) != 1
    or $profile[0]."схема" != "fum.arm64-register-profile.1"
    or ($profile[0]."источник" != ."источник") or ($rules|length) != 1
@@ -104,9 +123,7 @@ else
      error("Выберите либо конкретную форму, либо поиск форм по слову")
    elif ($ARGS.named | has("instructionWord")) then
      matchA64Word($ARGS.named.instructionWord)
-     | ."слово" as $word
-     | [ (."совпадения"[] | . + {"тип":"Instruction.Instruction", "слово":$word}),
-         (."алиасы"[] | . + {"тип":"Instruction.InstructionAlias", "слово":$word}) ]
+     | [instructionCandidates]
    elif ($ARGS.named | has("instruction")) then
      $ARGS.named.instruction as $records
      | if ($records | length) != 1 or $records[0]."источник" != ."источник"
@@ -123,23 +140,28 @@ else
     if ($values|length) > 1 then error("Противоречивые условия признака: " + $feature)
     else {key:$feature,value:$values[0]} end
   ) | from_entries) as $features |
+  if ($ARGS.named | has("instructionWords")) then
+    $ARGS.named.instructionWords as $batch
+    | if ($batch | length) != 1 or ($ARGS.named | has("instruction") or has("instructionWord"))
+      then error("Нужен один массив слов без одиночной формы или слова") else . end
+    | INDEX(."формы"[]; [."тип", ."путь"] | tojson) as $forms
+    | {
+        "схема": "fum.a64-word-conditions.1",
+        "источник": ."источник",
+        "признаки": $features,
+        "слова": [matchA64Words($batch[0])[]
+          | . + {"формы": [instructionCandidates as $candidate
+              | $forms[[$candidate."тип", $candidate."путь"] | tojson]
+              | formVerdict($features; $candidate)]}]
+      }
+  else
   {
     "схема": "fum.a64-form-conditions.1",
     "источник": ."источник",
     "признаки": $features,
     "формы": [."формы"[]
       | $instructionByPath[[."тип", ."путь"] | tojson] as $instruction
-      | ($instruction."поля" // {}) as $operands
-      | (reduce ."условия"[]."условие" as $condition
-           (true; conjunction(.; ($condition | evaluate($features; $operands))))) as $verdict
-      | {"путь": ."путь", "тип": ."тип", "условие": $verdict}
-        + (if $instruction != null then {"словоПроверки": $instruction."слово"} else {} end)
-        + (if $instruction != null and ."тип" == "Instruction.InstructionAlias"
-           then {"основнаяФорма": $instruction."основнаяФорма",
-                 "предпочтениеАлиаса": (."предпочтение" | evaluate($features; $operands))}
-           else {} end)
-        + (if $verdict == null then
-             {"неизвестныеУсловия": [."условия"[]."условие" | unresolved($features; $operands)] | unique}
-           else {} end)]
+      | formVerdict($features; $instruction)]
   }
+  end
 end
