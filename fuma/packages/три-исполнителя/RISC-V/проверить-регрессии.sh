@@ -23,7 +23,7 @@ else
     probe="$build/debug/FUMStructuringOperatorMemoryProbe"
 fi
 output=$(mktemp -d "$build/rv64-regressions.XXXXXXXX")
-trap 'rm -- "$output/подмена.json"; rmdir -- "$output"' EXIT
+trap 'rm -f -- "$output/подмена.json" "$output/неизвестный-профиль.json"; rmdir -- "$output"' EXIT
 
 observe() {
     local graph=$1 input=$2 answer
@@ -47,6 +47,35 @@ match() {
     esac
 }
 
+profile=целые64-без-дробей
+check_numeric_profile() {
+    jq -e --arg profile "$profile" '
+        [."шаги"[] | select(."оператор" == "вычислить-JSON")
+            | ."аргументы"."граф"."числа"]
+        | length > 0 and all(. == $profile)
+    ' "$1" > /dev/null
+}
+
+historical="$own/деление-историческое.json"
+[[ $(git -C "$repo" hash-object --no-filters "$historical") == 0e054262a5fd5826f8fc30c39e0103e7b6964796 ]]
+check_numeric_profile "$historical"
+historical_input='[-7,2,5]'
+match '{"значение":"-1"}' "$(observe "$historical" "$historical_input")"
+printf 'Историческое деление: -1\n'
+
+jq -ce '."шаги"[0]."аргументы"."граф"."числа" = "контрольный-неизвестный-профиль"' \
+    "$historical" > "$output/неизвестный-профиль.json"
+status=0
+rejected=$(printf '%s' "$historical_input" |
+    "$probe" исполнить --определение "$output/неизвестный-профиль.json" --вход текст --профиль 2>&1) || status=$?
+[[ $status == 1 ]]
+jq -es '
+    length == 2 and
+    .[0]."стадия" == "загрузка" and .[0]."исход" == "успешно" and
+    .[1] == {"код": "граф", "пояснение": "Неизвестная схема или числовой профиль графа"}
+' <<< "$rejected" > /dev/null
+printf 'Неизвестный числовой профиль отклонён до исполнения\n'
+
 jq -ce 'walk(if . == "умножить" then "сложить" else . end)' \
     "$graphs/программа.json" > "$output/подмена.json"
 checked=0
@@ -58,6 +87,7 @@ while IFS= read -r row; do
         | select((."значение" // ."код") | type == "string")' <<< "$row")
     graph="$graphs/ARM64/$name.json"
     [[ $name != программа ]] || graph="$graphs/программа.json"
+    check_numeric_profile "$graph"
     observed=$(observe "$graph" "$input")
     if ! match "$expected" "$observed"; then
         printf '%s %s\nожидание %s\nнаблюдение %s\n' "$name" "$input" "$expected" "$observed" >&2
