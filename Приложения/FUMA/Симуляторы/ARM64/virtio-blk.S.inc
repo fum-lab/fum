@@ -194,6 +194,29 @@
     add x11, x11, #1
     cmp x11, #512
     b.lo .LclearSector
+#ifdef FUMA_VZ_FDT
+    ldp w11, w12, [x29]
+    rev w11, w11
+    movz w13, #0xfeed
+    movk w13, #0xd00d, lsl #16
+    cmp w11, w13
+    b.ne .LblockError
+    rev w12, w12
+    cmp w12, #40
+    b.lo .LblockError
+    cmp w12, #16384
+    b.hi .LblockError
+    mov w11, #0
+.LcopyFDT:
+    ldrb w13, [x29, x11]
+    strb w13, [x10, x11]
+    add w11, w11, #1
+    cmp w11, w12
+    b.lo .LcopyFDT
+    adr x10, .Ldesc
+    mov w11, #16384
+    str w11, [x10, #24]
+#endif
 #ifdef FUMA_VZ_CPU
     ldr x11, .LcpuRecordMagic
     str x11, [x10]
@@ -337,6 +360,10 @@
     .quad 0
 #endif
 .Lsector:
+#ifdef FUMA_VZ_FDT
+    .zero 16384
+#else
     .zero 512
+#endif
 .LrequestStatus:
     .byte 0xff

@@ -17,6 +17,9 @@
     .long 0
 
 .Lstart:
+#ifdef FUMA_VZ_FDT
+    mov x29, x0
+#endif
 #ifdef FUMA_CASES
     adr x19, .Lcases
     adr x20, .LcasesEnd

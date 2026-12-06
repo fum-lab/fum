@@ -364,6 +364,24 @@ case "${1:-}" in
         dd if="$disk" bs=512 skip=1 count=1 2>/dev/null | cmp -n 512 /dev/zero -
         printf 'ARM64 CRC32B: cbf43926, несовпадение признака отклонено\n'
         ;;
+    --vz-дерево-устройств)
+        [[ $# == 1 ]]
+        build_vz
+        assemble vz-fdt -DFUMA_VZ -DFUMA_VZ_PCI -DFUMA_EXPECTED_PCI=0x1042 \
+            -DFUMA_VZ_BLOCK -DFUMA_VZ_WRITE -DFUMA_VZ_FDT -DFUMA_EXPECTED=23
+        disk=$(mktemp "$output/vz-fdt.XXXXXXXX")
+        trap 'rm -f -- "$disk" "$disk.dtb"' EXIT
+        printf 5 > "$disk"
+        truncate -s 32768 "$disk"
+        bounded "$output/vz" --проверить-arm64 "$output/vz-fdt.Image" "$disk" --запись |
+            cmp <(printf 'FUMA:VZ:PSCI:OFF\n') -
+        dd if="$disk" of="$disk.dtb" bs=512 skip=1 count=32 2>/dev/null
+        compatible=$(fdtget -t s "$disk.dtb" /gic compatible)
+        registers=$(fdtget -t x "$disk.dtb" /gic reg)
+        interrupts=$(fdtget -t x "$disk.dtb" /timer interrupts)
+        printf 'GIC compatible: %s\nGIC reg: %s\nTimer interrupts: %s\n' \
+            "$compatible" "$registers" "$interrupts"
+        ;;
     --vz-процессор)
         [[ $# == 1 ]]
         build_vz
