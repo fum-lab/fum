@@ -1,4 +1,6 @@
 import AppKit
+import Carbon.HIToolbox
+import FUMStructuringOperatorMemory
 import Combine
 import MetalKit
 import ИсторияВерсий
@@ -13,6 +15,7 @@ final class ПоверхностьТекста: NSObject, NSApplicationDelegate,
     private var подписка: AnyCancellable?
     private var обновлениеЗапрошено = false
     private var ожидаетсяПолныйЭкранПриЗапуске = false
+    private var повторныхОткрытий = 0
     private let читатьДоску: Bool
     private var локальноеЧтение: ЛокальноеЧтениеДоски?
 
@@ -66,14 +69,20 @@ final class ПоверхностьТекста: NSObject, NSApplicationDelegate,
         полотно.setAccessibilityLabel("Текст FUMA")
         полотно.прочитатьТекст = { [weak сеанс] in сеанс?.текстДляДоступности }
         полотно.изолированнаяПроверка = сеанс.изолированнаяПроверкаMCP
-        сеанс.запроситьКадр = { [weak self] in
-            guard let self else { return }
-            Self.вход(сеанс).обновить(полотно, координатор: координация)
-        }
+        подключитьПолотно()
         подписка = сеанс.objectWillChange.sink { [weak self] _ in
             MainActor.assumeIsolated { self?.запроситьОбновление() }
         }
         обновить()
+    }
+
+    private func подключитьПолотно() {
+        координация.активен = true
+        полотно.delegate = координация
+        сеанс.запроситьКадр = { [weak self] in
+            guard let self else { return }
+            Self.вход(сеанс).обновить(полотно, координатор: координация)
+        }
     }
 
     func applicationDidFinishLaunching(_ уведомление: Notification) {
@@ -113,6 +122,7 @@ final class ПоверхностьТекста: NSObject, NSApplicationDelegate,
         Task { сеанс.загрузитьШрифтДоски() }
         Task { await сеанс.служебныйРежим() }
         Task { await сеанс.обслужитьЛокальныйРезерв() }
+        if сеанс.проверкаФона { Task { await проверитьФоновыйРежим() } }
     }
 
     @objc private func переключитьЧтениеДоски(_ пункт: NSMenuItem) {
@@ -152,7 +162,21 @@ final class ПоверхностьТекста: NSObject, NSApplicationDelegate,
         }
     }
 
-    func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool { true }
+    func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool {
+        !сеанс.сохраняетСеансБезОкна
+    }
+
+    func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows: Bool) -> Bool {
+        guard сеанс.сохраняетСеансБезОкна, !окно.isVisible else { return true }
+        подключитьПолотно()
+        обновить()
+        if окно.isMiniaturized { окно.deminiaturize(nil) }
+        окно.makeKeyAndOrderFront(nil)
+        фокусРедактора()
+        обновитьПоверхностьПослеПерехода()
+        if сеанс.проверкаФона { повторныхОткрытий += 1 }
+        return false
+    }
 
     func windowWillEnterFullScreen(_ уведомление: Notification) {
         окно.level = .normal
@@ -184,7 +208,7 @@ final class ПоверхностьТекста: NSObject, NSApplicationDelegate,
     func windowDidBecomeKey(_ уведомление: Notification) {
         guard !сеанс.синтетическийВвод else { return }
         клавиатура.подключить { [weak self] код, фаза, модификаторы, ожидание in
-            guard let self, окно.firstResponder === полотно else { return false }
+            guard let self, окно.isKeyWindow, окно.firstResponder === полотно else { return false }
             return сеанс.принять(клавиша: код, фаза: фаза, модификаторы: модификаторы,
                 ожиданиеAppKitНс: ожидание)
         }
@@ -198,8 +222,52 @@ final class ПоверхностьТекста: NSObject, NSApplicationDelegate,
     func windowWillClose(_ уведомление: Notification) {
         клавиатура.отключить()
         сеанс.запроситьКадр = nil
-        координация.активен = false
+        координация.приостановить()
         полотно.delegate = nil
+    }
+
+    private func проверитьФоновыйРежим() async {
+        let pid = ProcessInfo.processInfo.processIdentifier
+        do {
+            try await ждатьПроверкуФона { окно.isKeyWindow && клавиатура.подключена }
+            try ПроверкаФизическойКлавиши.отправить("r", клавиша: kVK_ANSI_R, принять: сеанс.принять)
+            guard let лист = сеанс.листПроверкиФона, сеанс.текстДляДоступности == "p"
+            else { throw ОтказИстории.неверныйВход }
+            let версия = сеанс.номерВерсии
+            окно.performClose(nil)
+            guard !окно.isVisible, !клавиатура.подключена else { throw ОтказИстории.неверныйВход }
+            let закрыто = Data("окно закрыто \(pid)\n".utf8)
+            try FileHandle.standardError.write(contentsOf: закрыто)
+
+            try await ждатьПроверкуФона { повторныхОткрытий == 1 && окно.isKeyWindow && клавиатура.подключена }
+            guard ProcessInfo.processInfo.processIdentifier == pid, сеанс.листПроверкиФона == лист,
+                  сеанс.номерВерсии == версия, сеанс.текстДляДоступности == "p",
+                  let завершение = NSEvent.keyEvent(with: .keyDown, location: .zero, modifierFlags: [.command],
+                      timestamp: 0, windowNumber: окно.windowNumber, context: nil,
+                      characters: "q", charactersIgnoringModifiers: "q", isARepeat: false, keyCode: UInt16(kVK_ANSI_Q))
+            else { throw ОтказИстории.неверныйВход }
+            struct Наблюдение: Encodable {
+                let pid: Int32
+                let версия: Int
+                let лист: UUID
+                let текст: String
+            }
+            let результат = try каноническиеДанные(Наблюдение(pid: pid, версия: версия, лист: лист, текст: "p"))
+            try FileHandle.standardOutput.write(contentsOf: результат + Data([10]))
+            guard NSApp.mainMenu?.performKeyEquivalent(with: завершение) == true
+            else { throw ОтказИстории.неверныйВход }
+        } catch {
+            try? FileHandle.standardError.write(contentsOf: Data(("Проверка фонового режима: \(error)\n").utf8))
+            exit(2)
+        }
+    }
+
+    private func ждатьПроверкуФона(_ условие: () -> Bool) async throws {
+        for _ in 0..<200 {
+            if условие() { return }
+            try await Task.sleep(for: .milliseconds(50))
+        }
+        throw ОтказИстории.неверныйВход
     }
 
     private func запроситьОбновление() {

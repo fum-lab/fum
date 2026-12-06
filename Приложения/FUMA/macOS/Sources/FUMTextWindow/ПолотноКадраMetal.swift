@@ -199,6 +199,7 @@ struct ПолотноКадраMetal {
     final class Координатор: NSObject, MTKViewDelegate {
         var вход: ПолотноКадраMetal
         var активен = true
+        private var поколениеОкна = 0
         private let очередь: (any MTLCommandQueue)?
         private var запрос = 0
         private var былПовтор = false
@@ -221,6 +222,12 @@ struct ПолотноКадраMetal {
             } catch {
                 сообщитьОтказ(String(describing: error), для: запрос)
             }
+        }
+
+        func приостановить() {
+            активен = false
+            поколениеОкна += 1
+            ожидаетКвитанцию = nil
         }
 
         func разрешитьПовтор() {
@@ -290,11 +297,12 @@ struct ПолотноКадраMetal {
                 записатьПоказ(квитанция, $0, масштаб, nil, поколениеРазмера, сцена, nil, nil)
             }
             let передОтправкой = DispatchTime.now().uptimeNanoseconds
+            let поколение = поколениеОкна
             полотно.addPresentedHandler { [weak self, weak вид] показанное in
                 let время = показанное.presentedTime
                 let полученаКвитанция = DispatchTime.now().uptimeNanoseconds
                 Task { @MainActor in
-                    guard let self, self.активен else { return }
+                    guard let self, self.активен, self.поколениеОкна == поколение else { return }
                     if self.ожидаетКвитанцию == текущийЗапрос { self.ожидаетКвитанцию = nil }
                     var запись: Int?
                     if let версия, время.isFinite, время >= 0 {
