@@ -1,7 +1,8 @@
 #!/bin/bash
 # Печатает инвентарь ARM64 со свежим профилем Apple VM и машинными словами графов FUMA.
 set -euo pipefail
-[[ $# == 1 && -d $1 ]] || { echo "Укажите каталог выпуска AARCHMRS" >&2; exit 2; }
+[[ $# -ge 1 && -d $1 && ( $# == 1 || ( $# == 2 && $2 == --исполнение ) ) ]] ||
+    { echo "Укажите каталог выпуска AARCHMRS и при необходимости --исполнение" >&2; exit 2; }
 source_dir=$1
 p=Приложения/FUMA/Симуляторы/ARM64
 build=$(mktemp -d)
@@ -24,7 +25,20 @@ jq -e '."слова" | length > 0 and
     all(.[]; any(."формы"[]; ."тип" == "Instruction.Instruction" and ."условие" == true))' \
     "$build/условия-слов.json" >/dev/null
 
+if [[ ${2:-} == --исполнение ]]; then
+    for mode in --графы --границы --деление --деление-первое --деление-вниз --деление-вниз-первое \
+        --удвоение --квадрат-суммы --квадрат-произведения --неиспользуемое-деление \
+        --двойное-деление --меньше --равно --минимум --выбор-по-равенству; do
+        bash "$p/проверить.sh" "$mode" --vz --квитанция
+    done > "$build/квитанции.jsonl"
+    [[ -s "$build/квитанции.jsonl" ]]
+else
+    : > "$build/квитанции.jsonl"
+fi
+
 jq -e --arg snapshotMode extra-id --slurpfile live "$build/снимок.json" \
     --slurpfile conditions "$build/условия.json" --slurpfile translation "$build/графы.json" \
     --slurpfile registers "$build/регистры.json" --slurpfile evidence "$p/свидетельства-a64.json" \
-    -f "$p/сверить-свидетельства-a64.jq" "$build/формы.json"
+    -f "$p/сверить-свидетельства-a64.jq" "$build/формы.json" |
+    jq -e --slurpfile receipts "$build/квитанции.jsonl" --slurpfile graphs "$build/графы.json" \
+      -f "$p/сверить-квитанции-графов-vz.jq"

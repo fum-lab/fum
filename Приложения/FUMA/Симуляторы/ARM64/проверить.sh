@@ -37,6 +37,17 @@ check_system_accesses() {
             -f "$source_dir/сверить-системные-инструкции-a64.jq" >/dev/null
 }
 
+graph_receipt() {
+    local source=$1 assembly=$2 cases=$3 control=$4
+    local name=${source##*/}
+    jq -cn --arg graph "${name%.json}" --arg mode "$mode" \
+        --arg source "$(shasum -a 256 < "$source" | cut -d' ' -f1)" \
+        --arg assembly "$(shasum -a 256 < "$assembly" | cut -d' ' -f1)" \
+        --argjson cases "$cases" --argjson control "$control" \
+        '{"граф": $graph, "сценарий": $mode, "sha256": {"граф": $source, "arm64": $assembly},
+          "входов": $cases, "подменаОтклонена": $control}'
+}
+
 case "${1:-}" in
     "")
         [[ $# == 0 ]]
@@ -307,7 +318,9 @@ case "${1:-}" in
         [[ "$status" == 124 && ! -s "$output/qemu-timer-masked.stdout" ]]
         ;;
     --графы)
-        [[ $# == 1 || ( $# == 2 && "$2" == --vz ) ]]
+        [[ $# == 1 || ( $# == 2 && "$2" == --vz ) ||
+           ( $# == 3 && "$2" == --vz && "$3" == --квитанция ) ]] || exit 2
+        mode=$1
         if [[ ${2:-} == --vz ]]; then build_vz; fi
         local_package="$repo/Прототипы/память-структурирующих-операторов"
         graphs="$repo/fuma/packages/три-исполнителя"
@@ -334,11 +347,17 @@ case "${1:-}" in
                     -no-reboot -kernel "$output/qemu-graph.Image" </dev/null > "$output/qemu-graph.stdout"
                 printf 'FUMA:%02d\n' "$expected" | cmp - "$output/qemu-graph.stdout"
             fi
-            printf '%s → %s\n' "${profile%:*}" "$actual"
+            if [[ ${3:-} == --квитанция ]]; then
+                graph_receipt "$source" "$output/current-graph.s" 1 null
+            else
+                printf '%s → %s\n' "${profile%:*}" "$actual"
+            fi
         done
         ;;
     --границы|--деление|--деление-первое|--двойное-деление|--меньше|--равно|--минимум|--выбор-по-равенству|--деление-вниз|--деление-вниз-первое|--удвоение|--квадрат-суммы|--квадрат-произведения|--неиспользуемое-деление)
-        [[ $# == 1 || ( $# == 2 && "$2" == --vz ) ]]
+        [[ $# == 1 || ( $# == 2 && "$2" == --vz ) ||
+           ( $# == 3 && "$2" == --vz && "$3" == --квитанция ) ]] || exit 2
+        mode=$1
         if [[ ${2:-} == --vz ]]; then build_vz; fi
         graphs="$repo/fuma/packages/три-исполнителя"
         build="$repo/.fum-sdk/граф-три-исполнителя"
@@ -386,7 +405,12 @@ case "${1:-}" in
                 > "$output/vz-boundary-control.stdout" 2> "$output/vz-boundary-control.stderr" || status=$?
             [[ "$status" == 4 && ! -s "$output/vz-boundary-control.stdout" ]]
             printf 'FUMA:VZ:TIMEOUT\n' | cmp - "$output/vz-boundary-control.stderr"
-            printf 'Apple VM: %s, входов %s, подмена результата отклонена\n' "$1" "$(jq length "$fixtures")"
+            case_count=$(jq length "$fixtures")
+            if [[ ${3:-} == --квитанция ]]; then
+                graph_receipt "$source" "$output/boundary-graph.s" "$case_count" true
+            else
+                printf 'Apple VM: %s, входов %s, подмена результата отклонена\n' "$1" "$case_count"
+            fi
             exit 0
         fi
         run_boundary() {
