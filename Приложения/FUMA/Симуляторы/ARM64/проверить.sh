@@ -534,6 +534,18 @@ case "${1:-}" in
             printf '%s\n' "$message"
         fi
         ;;
+    --vz-атомики-ram)
+        [[ $# == 1 ]]
+        build_vz
+        common=(-DFUMA_VZ -DFUMA_VZ_RAM_ATOMICS -DFUMA_EXPECTED=42)
+        assemble vz-ram-atomics "${common[@]}"
+        assemble vz-ram-atomics-control "${common[@]}" -DFUMA_RAM_NO_MMU
+        for image in vz-ram-atomics vz-ram-atomics-control; do
+            bounded "$output/vz" --проверить-arm64 "$output/$image.Image" > "$output/$image.stdout"
+            printf 'FUMA:VZ:PSCI:OFF\n' | cmp - "$output/$image.stdout"
+        done
+        printf 'Apple VM: LDAXR/STLXR изменили RAM с 41 на 42, без MMU подтверждён Data Abort на LDAXR\n'
+        ;;
     --vz-crc32)
         [[ $# == 1 || ( $# == 2 && $2 == --квитанция ) ]] || exit 2
         build_vz

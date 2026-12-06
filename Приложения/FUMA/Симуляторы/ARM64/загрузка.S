@@ -51,6 +51,34 @@
 #endif
 
 .Lstart:
+#ifdef FUMA_VZ_RAM_ATOMICS
+#ifdef FUMA_RAM_NO_MMU
+    adr x0, .LramVectors
+    msr VBAR_EL1, x0
+    isb
+#else
+    bl .LmapNormalRAM
+#endif
+    adr x0, .LramCell
+.LramLoad:
+    ldaxr x1, [x0]
+    cmp x1, #41
+    b.ne .Lfailure
+    add x1, x1, #1
+    stlxr w2, x1, [x0]
+    cbnz w2, .LramLoad
+    ldr x1, [x0]
+    cmp x1, #FUMA_EXPECTED
+    b.ne .Lfailure
+#ifdef FUMA_RAM_NO_MMU
+    b .Lfailure // Контроль засчитывается только через обработчик исключения.
+#else
+    b .Lstop
+#endif
+    .balign 8
+.LramCell:
+    .quad 41
+#endif
 #ifdef FUMA_VZ_FDT
     mov x29, x0
 #endif
@@ -452,6 +480,37 @@ _fum_arithmetic:
     b .Lfailure
     .balign 128
     .endr
+#endif
+#ifdef FUMA_VZ_RAM_ATOMICS
+#ifdef FUMA_RAM_NO_MMU
+.LramAbort:
+    mrs x0, ESR_EL1
+    lsr x0, x0, #26
+    cmp x0, #0x25 // Data Abort в текущем EL.
+    b.ne .Lfailure
+    mrs x0, ELR_EL1
+    adr x1, .LramLoad
+    cmp x0, x1
+    b.ne .Lfailure
+    b .Lstop
+
+    .balign 2048
+.LramVectors:
+    .rept 2
+    b .LramAbort
+    .balign 128
+    .rept 3
+    b .Lfailure
+    .balign 128
+    .endr
+    .endr
+    .rept 8
+    b .Lfailure
+    .balign 128
+    .endr
+#else
+#include "ram-mmu.S.inc"
+#endif
 #endif
 #ifdef FUMA_VZ
     .balign 4096, 0
