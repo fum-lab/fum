@@ -4,6 +4,28 @@ import FUMStructuringOperatorMemory
 import КонтейнерНаблюдений
 import ИсторияВерсий
 
+@Test func границаПредъявленияУчитываетEscEnterИПринятоеСостояние() throws {
+    var корень = URL(fileURLWithPath: #filePath)
+    for _ in 0..<7 { корень.deleteLastPathComponent() }
+    let программа = try ОпределениеОператора.разобрать(Data(contentsOf:
+        корень.appending(path: "fuma/packages/текстовый-буфер/граница-предъявления.json")))
+    struct Вход: Encodable {
+        let естьПринятоеСостояние: Bool
+        let клавиша: Int
+        let границаГруппы, запросПоказа: Bool
+    }
+    for (есть, код, граница, запрос, результат) in [
+        (true, 41, false, false, true), (true, 40, false, false, true),
+        (true, 21, true, false, true), (true, 21, false, true, true),
+        (true, 21, false, false, false), (false, 41, true, true, false)
+    ] {
+        let вход = Вход(естьПринятоеСостояние: есть, клавиша: код, границаГруппы: граница, запросПоказа: запрос)
+        let json = String(decoding: try каноническиеДанные(вход), as: UTF8.self)
+        let ответ = try AutomationExecutor.выполнить(программа, вход: .текст(json)).результат
+        #expect(ответ == .текст(результат ? "true" : "false"))
+    }
+}
+
 @Test func предъявлениеВосстанавливаетСвязьСКадромИВерсией() throws {
     var корень = URL(fileURLWithPath: #filePath)
     for _ in 0..<7 { корень.deleteLastPathComponent() }
