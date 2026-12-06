@@ -7,7 +7,7 @@ build="$repo/.fum-sdk"
 llvm=${FUMA_LLVM_BIN:-/opt/homebrew/opt/llvm/bin}
 mkdir -p "$build"
 output=$(mktemp -d "$build/rv64-машинный-выпуск.XXXXXXXX")
-trap 'rm -f -- "$output/случаи.json" "$output/api.json" "$output/граф.S" "$output/усечённая.S" "$output/ошибка.o"; rmdir -- "$output"' EXIT
+trap 'rm -rf -- "$output"' EXIT
 
 printf '%s\n' 'ret' > "$output/граф.S"
 printf '%s\n' '.quad 1' > "$output/усечённая.S"
@@ -26,8 +26,30 @@ printf '%s\n%s\n' "$fuma" "$host_api"
 digest=${fuma##*SHA-256 }
 [[ $digest =~ ^[0-9a-f]{64}$ && $digest == "${host_api##*SHA-256 }" ]]
 
+reject_form() {
+    local graph=$1 reason=$2 status=0 rejected
+    rejected=$(bash "$own/сверить.sh" --граф-без-qemu "$graph" "$output/случаи.json" 2>&1) || status=$?
+    [[ $status == 1 && $rejected != *SHA-256* && $rejected != *'"код":"путь-JSON"'* ]]
+    grep -Fx "{\"код\":\"неподдерживаемая-форма-RV64\",\"причина\":\"$reason\"}" <<< "$rejected"
+}
+
 head -n 1 "$repo/Приложения/FUMA/Симуляторы/linux-вход" > "$output/api.json"
-status=0
-rejected=$(bash "$own/сверить.sh" --граф-без-qemu "$output/api.json" "$output/случаи.json" 2>&1) || status=$?
-[[ $status == 1 && $rejected == *'"код":"путь-JSON"'* && $rejected != *SHA-256* ]]
-printf '%s\n' 'FUMA RV64: хостовая сверка дала тот же образ; конверт SDK отклонён до выпуска'
+reject_form "$output/api.json" оболочка-определения
+
+utf8="$repo/fuma/packages/строки-fumos/определение.json"
+arm="$repo/Приложения/FUMA/Симуляторы/ARM64"
+jq -e '."шаги"[0]."аргументы"."граф" |= (
+    ."результат" = (."переменные"[] | select(."имя" == "байты") | ."значение")
+    | ."переменные" = [])' "$utf8" > "$output/проекция.json"
+jq -e '."шаги"[0]."аргументы"."граф" |= (
+    ."результат" = (."переменные"[] | select(."имя" == "номера") | ."значение")
+    | ."переменные" |= .[0:2])' "$utf8" > "$output/префиксы.json"
+jq -er -L "$own/.." -L "$arm" -f "$arm/выпустить-поле-объекта-a64.jq" "$output/проекция.json" > "$output/проекция.S"
+jq -er -L "$own/.." -L "$arm" -f "$arm/выпустить-префиксы-a64.jq" "$output/префиксы.json" > "$output/префиксы.S"
+[[ -s $output/проекция.S && -s $output/префиксы.S ]]
+for graph in "$utf8" "$output/проекция.json" "$output/префиксы.json"; do
+    reject_form "$graph" граф-JSON.2
+done
+jq '."шаги"[0]."аргументы"."граф"."результат"[2] = 2' "$own/../ARM64/меньше.json" > "$output/иной-результат.json"
+reject_form "$output/иной-результат.json" итоговое-выражение
+printf '%s\n' 'FUMA: ARM64 выпустил проекцию и префиксы; RV64 отклонил их до выпуска'
