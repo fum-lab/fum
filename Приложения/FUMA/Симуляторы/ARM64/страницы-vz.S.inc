@@ -1,6 +1,13 @@
-// Образ пробы: команда, два каталога, две версии, исходная и новая общая
-// страница, резерв. На диске проверяем сектор, в RAM отображаем страницу 4 КиБ.
+// Секторы 0–3: команда, два каталога, шаблон нового каталога.
+// Версии размещаются в секторах 8–15 и 16–23, общая страница в 24–31
+// до переноса и в 32–39 после него.
     .set page_address, 0x0000123456789000
+    .set page_bytes, 4096
+    .set page_sectors, 8
+    .set page_first_sector, 8
+    .set page_second_sector, 16
+    .set page_old_sector, 24
+    .set page_new_sector, 32
 
     .p2align 2
 .LpageProbe:
@@ -13,39 +20,46 @@
     b .LpageRecover
 #else
     cbz w20, .LpageRecover
-    cmp w20, #6
+    cmp w20, #7
     b.hi .Lfailure
 
-    // Новый каталог отправляет обе ссылки на общую страницу в сектор 6.
-    // Шаблон каталога и новая нагрузка находятся в резерве команды.
     cmp w20, #6
     b.eq .LpageReuse
-    add x1, x21, #(5 * 512)
-    mov x0, #6
-    bl .LpageWrite
+    add x1, x21, #(page_old_sector * 512)
+    mov x0, #page_new_sector
+    mov w2, #page_bytes
+    cmp w20, #7
+    b.ne 0f
+    mov w2, #(3 * 512)
+0:  bl .LpageWrite
+    cmp w20, #7
+    b.eq .Lstop // Записаны и синхронизированы лишь три сектора новой копии.
     cmp w20, #1
     b.eq .Lstop
 
-    add x1, x21, #(7 * 512)
+    add x1, x21, #(3 * 512)
     cmp w20, #2
     b.ne 1f
     bl .LpagePartialCatalog
 1:  mov x0, #2
+    mov w2, #512
     bl .LpageWrite
     cmp w20, #3
     b.ls .Lstop
 
-    add x1, x21, #(7 * 512)
+    add x1, x21, #(3 * 512)
     cmp w20, #4
     b.ne 2f
     bl .LpagePartialCatalog
 2:  mov x0, #1
+    mov w2, #512
     bl .LpageWrite
     cmp w20, #4
     b.eq .Lstop
 .LpageReuse:
     adr x1, .LpageReplacement
-    mov x0, #5
+    mov x0, #page_old_sector
+    mov w2, #page_bytes
     bl .LpageWrite
     b .Lstop
 
@@ -56,13 +70,12 @@
     stp x2, x3, [x1]
     ret
 
-// x0 — сектор, x1 — адрес буфера. Ожидаем запись и отдельный FLUSH.
+// x0 — сектор, x1 — буфер, w2 — длина. Ожидаем запись и отдельный FLUSH.
 .LpageWrite:
     mov x25, x30
     adr x10, .Ldesc
     str x1, [x10, #16]
-    mov w11, #512
-    str w11, [x10, #24]
+    str w2, [x10, #24]
     bl .LwriteSnapshotSector
     cbnz w0, .Lfailure
     ret x25
@@ -98,10 +111,10 @@
 #else
     // В RAM каждая версия занимает собственный физический кадр.
     // Обе по очереди видны по одному адресу, общая страница — по следующему.
-    add x0, x21, #(3 * 512)
+    add x0, x21, #(page_first_sector * 512)
     adr x1, .LpageFirst
     bl .LpageCopy
-    add x0, x21, #(4 * 512)
+    add x0, x21, #(page_second_sector * 512)
     adr x1, .LpageSecond
     bl .LpageCopy
     mov x0, x19
@@ -133,27 +146,28 @@
     b.eq 5f
     cmp w12, #2
     b.ne .LpageInvalid
-5:  add w9, w12, #4
+5:  add w9, w12, #2
+    lsl w9, w9, #3
     cmp w9, w13
     b.ne .LpageInvalid
 #ifdef FUMA_VZ_PAGE_PAGING
     mov x14, x15
 #else
     add x14, x21, x13, lsl #9
-    add x0, x21, #(3 * 512)
-    mov w1, #512
+    add x0, x21, #(page_first_sector * 512)
+    mov w1, #page_bytes
     bl .LpageCRC
     ldr w9, [x15, #8]
     cmp w0, w9
     b.ne .LpageInvalid
-    add x0, x21, #(4 * 512)
-    mov w1, #512
+    add x0, x21, #(page_second_sector * 512)
+    mov w1, #page_bytes
     bl .LpageCRC
     ldr w9, [x15, #12]
     cmp w0, w9
     b.ne .LpageInvalid
     mov x0, x14
-    mov w1, #512
+    mov w1, #page_bytes
     bl .LpageCRC
     ldr w9, [x15, #16]
     cmp w0, w9
@@ -208,38 +222,43 @@
     bl .LpageFetchVersion
     adr x9, .Lused
     ldrh w10, [x9, #2]
-    cmp w10, #5 // Метаданные, общая страница и три чтения кадра версий.
+    cmp w10, #(1 + 4 * page_sectors) // Метаданные и четыре полные страницы.
     b.ne .Lfailure
     b .Lstop
 
 .LpageFetchVersion:
     mov x17, x30
-    add x0, x20, #1
+    sub x0, x20, #1
+    lsl x0, x0, #3
     ldr w2, [x18, x20, lsl #2]
     mov x1, x19
     bl .LpageFetch
     mov x30, x17
     b .LpageReadVersion
 
-// x0 — сектор, x1 — единственный выделенный кадр, w2 — CRC из каталога.
+// x0 — первый сектор, x1 — кадр, w2 — CRC всех байтов из каталога.
 .LpageFetch:
     mov x25, x30
     mov x22, x1
     mov w23, w2
-    mov x4, #4096
+    mov x15, x0
+    mov x4, #page_bytes
     mov x5, #0xaaaaaaaaaaaaaaaa
 1:  subs x4, x4, #8
     str x5, [x22, x4]
     b.ne 1b
 
+#ifdef FUMA_TEST_PAGE_SKIP_READ
     adr x10, .Lavail
     ldrh w12, [x10, #2]
-#ifdef FUMA_TEST_PAGE_SKIP_READ
-    cmp w12, #4
-    b.eq 2f
+    cmp w12, #(1 + 3 * page_sectors)
+    b.eq .LpageCheckFetch
 #endif
+    mov x14, #0
+.LpageFetchSector:
     adr x10, .Lrequest
     str wzr, [x10]
+    add x0, x15, x14
     str x0, [x10, #8]
     adr x10, .Ldesc
     adr x11, .LpageInput
@@ -251,23 +270,33 @@
     strb w11, [x10]
     mov x9, x27
     mov x16, x28
+    adr x10, .Lavail
+    ldrh w12, [x10, #2]
     add w12, w12, #1
     mov w13, #513
     bl .LsubmitBlock
     cbnz w0, .Lfailure
     adr x0, .LpageInput
-    mov x1, x22
-    bl .LpageCopy
-2:  mov x0, x22
-    mov w1, #512
+    add x1, x22, x14, lsl #9
+    mov x2, #32
+    bl .LpageCopyChunks
+    add x14, x14, #1
+    cmp x14, #page_sectors
+    b.lo .LpageFetchSector
+.LpageCheckFetch:
+    mov x0, x22
+    mov w1, #page_bytes
     bl .LpageCRC
     cmp w0, w23
     b.ne .Lfailure
     ret x25
 #endif
 
+#ifndef FUMA_VZ_PAGE_PAGING
 .LpageCopy:
-    mov x2, #32
+    mov x2, #(page_bytes / 16)
+#endif
+.LpageCopyChunks:
 9:  ldp x3, x4, [x0], #16
     stp x3, x4, [x1], #16
     subs x2, x2, #1
@@ -276,6 +305,13 @@
 
 .LpageReadVersion:
     mov x26, x30
+    mov x0, x19
+    mov w1, #page_bytes
+    bl .LpageCRC
+    mov w23, w0
+    adr x0, .LpageCommon
+    bl .LpageCRC
+    mov w22, w0
 #ifdef FUMA_VZ_PAGE_PAGING
     cbnz x29, .LpageEnableTranslation
     bl .LmapNormalRAM
@@ -293,35 +329,55 @@
     bl .LmapNormalRAM
 #endif
     ldr x25, =page_address
-    ldr x23, [x25]
+    mov x0, x25
+    mov w1, #page_bytes
+    bl .LpageCRC
+    cmp w0, w23
+    b.ne .Lfailure
+    add x0, x25, #page_bytes
+    bl .LpageCRC
+    cmp w0, w22
+    b.ne .Lfailure
+
     mov x0, x20
-    mov x1, #3
-    mov x2, #4
-    bl .Lcompute
-    cmp x1, #1
-    b.ne .Lfailure
-    cmp x0, x23
-    b.ne .Lfailure
-    ldr x23, [x25, #4096]
+    mov x1, x25
+    bl .LpageCheckResults
     mov x0, #4
-    mov x1, #3
-    mov x2, #4
-    bl .Lcompute
-    cmp x1, #1
-    b.ne .Lfailure
-    cmp x0, x23
-    b.ne .Lfailure
+    add x1, x25, #page_bytes
+    bl .LpageCheckResults
     dsb sy
     msr SCTLR_EL1, x24
     isb
     ret x26
+
+// Первый результат каждого сектора — отдельный вход графа FUMA.
+.LpageCheckResults:
+    mov x17, x30
+    mov x23, x0
+    mov x22, x1
+    mov x21, #0
+.LpageResultSector:
+    mov x0, x23
+    mov x1, #3
+    add x2, x21, #4
+    bl .Lcompute
+    cmp x1, #1
+    b.ne .Lfailure
+    add x1, x22, x21, lsl #9
+    ldr x1, [x1]
+    cmp x0, x1
+    b.ne .Lfailure
+    add x21, x21, #1
+    cmp x21, #page_sectors
+    b.lo .LpageResultSector
+    ret x17
 
 #ifndef FUMA_VZ_PAGE_PAGING
     .balign 8
 .LpagePartial:
     .space 512, 0
 .LpageReplacement:
-    .fill 512, 1, 0x44
+    .fill page_bytes, 1, 0x44
 #endif
 #ifdef FUMA_VZ_PAGE_PAGING
     .balign 8

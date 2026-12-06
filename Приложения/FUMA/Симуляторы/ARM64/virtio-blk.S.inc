@@ -1,4 +1,7 @@
 // Один запрос VirtIO Block. Транспорт задаёт регистры, формат очереди общий.
+#ifdef FUMA_VZ_PAGE_PROBE
+    .set page_disk_bytes, 40 * 512
+#endif
 .macro queue_address label, offset
     adr x10, \label
     str w10, [x9, #\offset]
@@ -217,7 +220,9 @@
     mov w12, #1
 #ifdef FUMA_VZ_PAGE_PAGING
     mov w13, #1537
-#elif defined(FUMA_VZ_STATE_PROGRAM) || defined(FUMA_VZ_PAGE_PROBE)
+#elif defined(FUMA_VZ_PAGE_PROBE)
+    mov w13, #(page_disk_bytes + 1)
+#elif defined(FUMA_VZ_STATE_PROGRAM)
     mov w13, #4097
 #elif defined(FUMA_VZ_EVALUATOR)
     mov w13, #1025
@@ -491,7 +496,9 @@
     .quad 0
 #ifdef FUMA_VZ_PAGE_PAGING
     .long 1536
-#elif defined(FUMA_VZ_STATE_PROGRAM) || defined(FUMA_VZ_PAGE_PROBE)
+#elif defined(FUMA_VZ_PAGE_PROBE)
+    .long page_disk_bytes
+#elif defined(FUMA_VZ_STATE_PROGRAM)
     .long 4096
 #elif defined(FUMA_VZ_EVALUATOR)
     .long 1024
@@ -523,7 +530,9 @@
     .zero 16384
 #elif defined(FUMA_VZ_PAGE_PAGING)
     .zero 1536
-#elif defined(FUMA_VZ_STATE_PROGRAM) || defined(FUMA_VZ_PAGE_PROBE)
+#elif defined(FUMA_VZ_PAGE_PROBE)
+    .zero page_disk_bytes
+#elif defined(FUMA_VZ_STATE_PROGRAM)
     .zero 4096
 #elif defined(FUMA_VZ_EVALUATOR)
     .zero 1024
