@@ -10,14 +10,39 @@ def guestWords:
     | map({key: .[0]."ключ", value: [.[]."уровень" | numbers] | unique})
     | from_entries;
 
+# Квитанции прошли адресные проверки в сверке CRC32 и привилегий.
+def liveLevels($forms):
+    ."источник" as $source
+    | INDEX($forms[] | select(."тип" == "Instruction.Instruction"); ."путь" | @json) as $catalog
+    | [
+        (."проверкаCRC32VZ" | select(. != null)
+         | {receipt: ., success: ."уровень", failure: null}),
+        (."проверкаПривилегийVZ"[]?
+         | {receipt: ., success: (if ."сценарий" == "--vz-привилегии"
+                                   then ."уровеньЧтенияCurrentEL" else null end),
+                        failure: ."уровеньОтказа"})
+      ]
+    | map(.receipt as $receipt | ($receipt."кодировка"."путь" | @json) as $key
+        | if $receipt."кодировка"."источник" != $source
+             or ($catalog | has($key) | not)
+             or $receipt."слово" != $receipt."кодировка"."слово"
+          then error("Адресная квитанция не привязана к форме текущего каталога")
+          else . + {key: $key} | del(.receipt) end)
+    | group_by(.key)
+    | map({key: .[0].key, value: {
+        success: [.[].success | numbers],
+        failure: [.[].failure | numbers]}})
+    | from_entries;
+
 def profileStatus:
     if ."условиеПрофиля" == true then "условие-подтверждено"
     elif ."условиеПрофиля" == false then "условие-исключено"
     else "условие-не-определено"
     end;
 
-def formCoverage($guest):
-    [."машинныеСловаГрафов"[]?
+def formCoverage($guest; $live):
+    (if ."тип" == "Instruction.Instruction" then $live[."путь" | @json] else null end) as $levels
+    | [."машинныеСловаГрафов"[]?
         | select(."кодировкаСверена" == true)
         | wordKey(."граф"; ."слово") as $key
         | select($guest | has($key))
@@ -26,12 +51,12 @@ def formCoverage($guest):
         "профиль": profileStatus,
         "исполнение": (
             if ($executed | length) > 0 then "слово-сверено-в-графе-гостя"
-            elif (."свидетельства" | length) > 0 then "адресное-свидетельство"
+            elif ((."свидетельства" | length) > 0 or ($levels.success | length) > 0) then "адресное-свидетельство"
             elif (."машинныеСловаГрафов" // [] | length) > 0 then "слово-получено-при-трансляции"
             else "нет-свидетельства-исполнения"
             end),
-        "уровниИсполнения": ([$executed[][], (."свидетельства"[]."уровень" | numbers)] | unique),
-        "уровниОтказа": ([."свидетельстваОтказа"[]."уровень" | numbers] | unique)
+        "уровниИсполнения": ([$executed[][], $levels.success[]?, (."свидетельства"[]."уровень" | numbers)] | unique),
+        "уровниОтказа": ([$levels.failure[]?, (."свидетельстваОтказа"[]."уровень" | numbers)] | unique)
       };
 
 ."деталиФорм" as $forms
@@ -42,7 +67,8 @@ def formCoverage($guest):
          or (."свидетельства" | type) != "array" or (."свидетельстваОтказа" | type) != "array")
   then error("Состав отчёта форм ARM64 не совпадает с инвентарём")
   else guestWords as $guest
-     | ."деталиФорм" |= map(. + {"границаПодтверждения": formCoverage($guest)})
+     | liveLevels($forms) as $live
+     | ."деталиФорм" |= map(. + {"границаПодтверждения": formCoverage($guest; $live)})
      | ."границыПодтвержденияФорм" = (
           [."деталиФорм"[]."границаПодтверждения"]
           | group_by([."профиль", ."исполнение"])
