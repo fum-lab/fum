@@ -8,10 +8,6 @@
     add x26, x20, #(HID_JOURNAL_COUNT * 8)
 .LpointerJournalReport:
     ldp w23, w24, [x20], #8
-    cmp w23, #GPU_FRAME_WIDTH
-    b.hs .Lfailure
-    cmp w24, #GPU_FRAME_HEIGHT
-    b.hs .Lfailure
     bl .LapplyCanvasSelection
     cmp x20, x26
     b.lo .LpointerJournalReport

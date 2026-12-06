@@ -1225,17 +1225,19 @@ case "${1:-}" in
             done
         done
         ;;
-    --vz-канал-ввода|--vz-журнал-отчётов|--vz-журнал-аккорда-из-отчётов|--vz-кадр-аккорда-из-отчётов|--vz-ручной-аккорд|--vz-журнал-указателя)
+    --vz-канал-ввода|--vz-журнал-отчётов|--vz-журнал-аккорда-из-отчётов|--vz-кадр-аккорда-из-отчётов|--vz-ручной-аккорд|--vz-журнал-указателя|--vz-журнал-сеанса-из-отчётов)
         [[ $# == 1 ]]
         report_chord=false
         report_frame=false
         report_manual=false
         report_pointer=false
+        report_mixed=false
         case "$1" in
             --vz-журнал-аккорда-из-отчётов) report_chord=true ;;
             --vz-кадр-аккорда-из-отчётов) report_chord=true; report_frame=true ;;
             --vz-ручной-аккорд) report_chord=true; report_frame=true; report_manual=true ;;
             --vz-журнал-указателя) report_frame=true; report_pointer=true ;;
+            --vz-журнал-сеанса-из-отчётов) report_chord=true; report_frame=true; report_mixed=true ;;
         esac
         if [[ $1 != --vz-канал-ввода ]]; then
             build_vz
@@ -1254,6 +1256,12 @@ case "${1:-}" in
                 build_native_graph "$scratch" "$source_dir/выпустить-выбор-холста-a64.jq" "$source_dir/выбор-холста.json"
                 input_flags=(-DFUMA_A64_POINTER_JOURNAL -DFUMA_A64_CANVAS_JOURNAL
                     "-DFUMA_GRAPH_MACHINE=\"$scratch/transition.bin\"")
+            fi
+            if [[ $report_mixed == true ]]; then
+                mkdir "$scratch/canvas"
+                build_native_graph "$scratch/canvas" "$source_dir/выпустить-выбор-холста-a64.jq" "$source_dir/выбор-холста.json"
+                input_flags+=(-DFUMA_A64_MIXED_JOURNAL -DFUMA_A64_CANVAS_JOURNAL
+                    "-DFUMA_A64_CANVAS_MACHINE=\"$scratch/canvas/transition.bin\"")
             fi
             if [[ $report_frame == true ]]; then
                 build_sheet_frame_probe "$scratch"
@@ -1275,12 +1283,19 @@ case "${1:-}" in
         codesign --force --sign - --entitlements "$source_dir/../vz.plist" "$output/vz-hid-window"
         if [[ $1 != --vz-канал-ввода ]]; then
             original='Первый лист'
-            if [[ $report_pointer == true ]]; then
+            if [[ $report_pointer == true || $report_mixed == true ]]; then
+                seed_index=2
+                seed_visible=0
+                if [[ $report_mixed == true ]]; then
+                    seed_index=0
+                    seed_visible=1
+                fi
                 /usr/bin/perl -e '
-                    print "\0" x 512, pack("Q<3", 2, 3, 0);
-                    print pack("Ca60", length($_), $_) for @ARGV;
+                    my ($index, $visible, @sheets) = @ARGV;
+                    print "\0" x 512, pack("Q<3", $index, 3, $visible);
+                    print pack("Ca60", length($_), $_) for @sheets;
                     print "\0" x (61 * 5 + 512 * 6);
-                ' "$original" 'Второй лист' 'Третий лист' > "$scratch/seed.raw"
+                ' "$seed_index" "$seed_visible" "$original" 'Второй лист' 'Третий лист' > "$scratch/seed.raw"
             else
                 /usr/bin/perl -e '
                     my $text=$ARGV[0];
@@ -1303,11 +1318,24 @@ case "${1:-}" in
                 if [[ $report_frame == true ]]; then
                     input_mode=(--аккорд-и-экран)
                 fi
-                /usr/bin/perl -e '
-                    print "FUMAHID1", pack("Q<", 6),
-                        pack("Q<6", 44 << 16, (44 << 16) | 8, (44 << 24) | (13 << 16) | 8,
-                            (44 << 16) | 8, 44 << 16, 0), "\0" x 448;
-                ' > "$scratch/expected-log"
+                if [[ $report_mixed == true ]]; then
+                    input_mode=(--сеанс-и-экран)
+                    expected_frame=лист-пусто
+                    frame_filename=сеанс.png
+                    /usr/bin/perl -e '
+                        print "FUMAINP1", pack("Q<", 13);
+                        print pack("Q<2", 0, $_) for (44 << 16, (44 << 16) | 8,
+                            (44 << 24) | (13 << 16) | 8, (44 << 16) | 8, 44 << 16, 0, 41 << 16, 0);
+                        print pack("Q<V2", 1, @$_) for ([320, 95], [200, 440], [620, 95]);
+                        print pack("Q<4", 0, 40 << 16, 0, 0), "\0" x 288;
+                    ' > "$scratch/expected-log"
+                else
+                    /usr/bin/perl -e '
+                        print "FUMAHID1", pack("Q<", 6),
+                            pack("Q<6", 44 << 16, (44 << 16) | 8, (44 << 24) | (13 << 16) | 8,
+                                (44 << 16) | 8, 44 << 16, 0), "\0" x 448;
+                    ' > "$scratch/expected-log"
+                fi
             else
                 /usr/bin/perl -e '
                     print "FUMAHID1", pack("Q<", 4), pack("Q<4", 40 << 16, 0, 41 << 16, 0), "\0" x 464;
@@ -1319,6 +1347,13 @@ case "${1:-}" in
             if [[ $report_pointer == true ]]; then
                 dd if="$scratch/seed.raw" of="$scratch/snapshot" bs=512 skip=1 count=1 2>/dev/null
                 printf '\003' | dd of="$scratch/snapshot" bs=1 seek=456 conv=notrunc 2>/dev/null
+            elif [[ $report_mixed == true ]]; then
+                /usr/bin/perl -e '
+                    print pack("Q<3", 3, 4, 1);
+                    print pack("Ca60", length($_), $_) for @ARGV;
+                    print "\0" x (61 * 4);
+                ' $'П\nервый лист' 'Второй лист' 'Третий лист' '' > "$scratch/snapshot"
+                printf '\001\003' | dd of="$scratch/snapshot" bs=1 seek=468 conv=notrunc 2>/dev/null
             elif [[ $report_chord == true ]]; then
                 /usr/bin/perl -e '
                     my $text=$ARGV[0];
@@ -1364,7 +1399,9 @@ case "${1:-}" in
 
             cp "$scratch/seed.raw" "$scratch/invalid.raw"
             dd if="$scratch/live.raw" of="$scratch/invalid.raw" bs=512 count=1 conv=notrunc 2>/dev/null
-            if [[ $report_pointer == true ]]; then
+            if [[ $report_mixed == true ]]; then
+                printf '\002' | dd of="$scratch/invalid.raw" bs=1 seek=16 conv=notrunc 2>/dev/null
+            elif [[ $report_pointer == true ]]; then
                 /usr/bin/perl -e 'print pack("V", 640)' |
                     dd of="$scratch/invalid.raw" bs=1 seek=16 conv=notrunc 2>/dev/null
             else

@@ -2,13 +2,32 @@
 // один изменившийся бит за отчёт и до двух обычных клавиш.
     .p2align 2
 .LapplyWindowChordJournal:
+#ifdef FUMA_A64_MIXED_JOURNAL
+    adr x9, .LwindowInputState
+    str x30, [x9]
+#else
     mov x25, x30
+#endif
     adr x20, .LhidJournal
     ldr x26, [x20, #8]
     add x20, x20, #16
-    add x26, x20, x26, lsl #3
+    add x26, x20, x26, lsl #HID_JOURNAL_SHIFT
     mov w24, #0
 .LwindowChordReport:
+#ifdef FUMA_A64_MIXED_JOURNAL
+    ldr x9, [x20], #8
+    cbz x9, .LwindowChordKeyboard
+    cmp x9, #1
+    b.ne .Lfailure
+    adr x9, .LwindowInputState
+    str x24, [x9, #8]
+    ldp w23, w24, [x20], #8
+    bl .LapplyCanvasSelection
+    adr x9, .LwindowInputState
+    ldr x24, [x9, #8]
+    b .LwindowChordNext
+.LwindowChordKeyboard:
+#endif
     ldr w9, [x20]
     ldr w10, [x20, #4]
     cbnz w10, .Lfailure
@@ -57,7 +76,13 @@
     cmp x20, x26
     b.lo .LwindowChordReport
     cbnz w24, .Lfailure
+#ifdef FUMA_A64_MIXED_JOURNAL
+    adr x9, .LwindowInputState
+    ldr x30, [x9]
+    ret
+#else
     ret x25
+#endif
 
 .LwindowChordKeyBit:
     cbz w0, .LwindowChordKeyDone
@@ -81,3 +106,9 @@
 .LwindowChordUsages:
     .byte 44,227,13,40,41
     .p2align 2
+
+#ifdef FUMA_A64_MIXED_JOURNAL
+    .balign 8
+.LwindowInputState:
+    .zero 16
+#endif

@@ -1,10 +1,17 @@
-#ifdef FUMA_A64_HID_CHORD_JOURNAL
+#ifdef FUMA_A64_MIXED_JOURNAL
+#define HID_JOURNAL_COUNT 1
+#define HID_JOURNAL_LIMIT 30
+#define HID_JOURNAL_SHIFT 4
+#elif defined(FUMA_A64_HID_CHORD_JOURNAL)
 #define HID_JOURNAL_COUNT 6
 #define HID_JOURNAL_LIMIT 32
 #elif defined(FUMA_A64_POINTER_JOURNAL)
 #define HID_JOURNAL_COUNT 3
 #else
 #define HID_JOURNAL_COUNT 4
+#endif
+#ifndef HID_JOURNAL_SHIFT
+#define HID_JOURNAL_SHIFT 3
 #endif
     .p2align 2
 .LcaptureWindowHID:
@@ -19,7 +26,7 @@
     b.hi .Lfailure
     adr x11, .LhidJournal
     str x9, [x11, #8]
-    lsl w12, w9, #3
+    lsl w12, w9, #HID_JOURNAL_SHIFT
 #elif defined(FUMA_A64_POINTER_JOURNAL)
     cmp w9, #HID_JOURNAL_COUNT
     b.ne .Lfailure
@@ -90,6 +97,7 @@
     str x13, [x10, #8]
     add x9, x19, #16
     add x10, x10, #16
+    lsl x13, x13, #(HID_JOURNAL_SHIFT - 3)
 .LloadHIDReports:
     ldr x11, [x9], #8
     str x11, [x10], #8
@@ -160,7 +168,9 @@
 
     .balign 8
 .LhidJournal:
-#ifdef FUMA_A64_POINTER_JOURNAL
+#ifdef FUMA_A64_MIXED_JOURNAL
+    .ascii "FUMAINP1"
+#elif defined(FUMA_A64_POINTER_JOURNAL)
     .ascii "FUMAPTR1"
 #else
     .ascii "FUMAHID1"

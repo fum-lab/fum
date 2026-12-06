@@ -124,7 +124,7 @@
     str x13, [x11], #8
     cmp x11, x12
     b.lo .LsheetCopyRecord
-#ifdef FUMA_A64_CANVAS_MACHINE
+#if defined(FUMA_A64_CANVAS_MACHINE) && !defined(FUMA_A64_MIXED_JOURNAL)
     cbnz x26, .LsheetApplyPointer
 #endif
 #ifdef FUMA_A64_SHEET_CHORD

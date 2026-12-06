@@ -2,6 +2,12 @@
 // проверяет выбор и возвращает номер для нового снимка.
     .p2align 2
 .LapplyCanvasSelection:
+#if defined(FUMA_A64_POINTER_JOURNAL) || defined(FUMA_A64_MIXED_JOURNAL)
+    cmp x23, #GPU_FRAME_WIDTH
+    b.hs .Lfailure
+    cmp x24, #GPU_FRAME_HEIGHT
+    b.hs .Lfailure
+#endif
     mov x25, x30
     ldr x0, [x19, #16]
     ldr x1, [x19, #8]
