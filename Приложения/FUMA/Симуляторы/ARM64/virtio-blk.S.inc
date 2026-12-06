@@ -316,7 +316,11 @@
     mov w13, #9
 .LcrcLoop:
     ldrb w14, [x11], #1
+#ifdef FUMA_CRC32B_WORD
+    .inst FUMA_CRC32B_WORD
+#else
     crc32b w12, w12, w14
+#endif
     subs w13, w13, #1
     b.ne .LcrcLoop
     mvn w12, w12

@@ -49,7 +49,7 @@ if [[ ${2:-} == --исполнение ]]; then
     if jq -e 'any(."регистры".ID_AA64ISAR0_EL1."поля"[];
             ."имя" == "CRC32" and ."части" == [{"смещение":16,"ширина":4,"биты":"0001"}])' \
         "$build/профиль.json" >/dev/null; then
-        bash "$p/проверить.sh" --vz-crc32 --квитанция > "$build/crc32-снимок.json"
+        FUMA_A64_GRAPH_FORMS="$build/формы.json" bash "$p/проверить.sh" --vz-crc32 --квитанция > "$build/crc32-снимок.json"
         jq -ce -L "$p" --slurpfile receipt "$build/crc32-снимок.json" \
             -f "$p/сверить-crc32-vz.jq" "$build/формы.json" > "$build/crc32.json"
     fi
