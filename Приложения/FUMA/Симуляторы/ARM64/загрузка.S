@@ -59,6 +59,9 @@ _start:
 #endif
 
 .Lstart:
+#ifdef FUMA_VZ_INITIAL_DATA
+    b .LcheckInitialData
+#endif
 #ifdef FUMA_VZ_EVALUATOR_SUITE
     b .LevaluateSuite
 #endif
@@ -877,7 +880,7 @@ _fum_arithmetic:
 #ifdef FUMA_VZ_EVALUATOR
 #include "интерпретатор-vz.S.inc"
 #endif
-#if (defined(FUMA_VZ_RAM_ATOMICS) && !defined(FUMA_RAM_NO_MMU)) || defined(FUMA_VZ_BLOCK_MMU) || defined(FUMA_VZ_EVALUATOR) || defined(FUMA_VZ_PAGE_PROBE)
+#if (defined(FUMA_VZ_RAM_ATOMICS) && !defined(FUMA_RAM_NO_MMU)) || defined(FUMA_VZ_BLOCK_MMU) || defined(FUMA_VZ_EVALUATOR) || defined(FUMA_VZ_PAGE_PROBE) || defined(FUMA_VZ_INITIAL_DATA)
 #include "ram-mmu.S.inc"
 #endif
 #ifdef FUMA_VZ_GPU
@@ -886,6 +889,10 @@ _fum_arithmetic:
     .zero GPU_FRAME_BYTES
 #endif
 #ifdef FUMA_VZ
+    .balign 4096, 0
+#endif
+#ifdef FUMA_VZ_INITIAL_DATA
+#include "начальный-журнал.S.inc"
     .balign 4096, 0
 #endif
 .Lend:

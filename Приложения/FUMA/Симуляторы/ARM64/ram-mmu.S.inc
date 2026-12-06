@@ -13,6 +13,9 @@
 #ifdef FUMA_VZ_EVALUATOR
     adrp x2, image_end
     add x2, x2, :lo12:image_end
+#elif defined(FUMA_VZ_INITIAL_DATA)
+    ldr x2, [x1, #16]
+    add x2, x1, x2
 #else
     adr x2, .Lend
 #endif
@@ -25,6 +28,9 @@
     lsl x2, x1, #30
     // Дескриптор блока уровня 1: AF, Inner Shareable, AttrIndx 0.
     orr x2, x2, #0x700
+#ifdef FUMA_VZ_INITIAL_DATA
+    orr x2, x2, #0x80
+#endif
     orr x2, x2, #1
     str x2, [x0, x1, lsl #3]
 #ifdef FUMA_VZ_PAGE_PROBE

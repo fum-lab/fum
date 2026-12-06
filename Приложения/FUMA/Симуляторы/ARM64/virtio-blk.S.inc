@@ -237,7 +237,9 @@
     mov w12, #1
 #ifdef FUMA_VZ_PAGE_PAGING
     mov w13, #1537
-#elif defined(FUMA_VZ_STATE_PROGRAM) || defined(FUMA_VZ_PAGE_PROBE) || defined(FUMA_A64_SHEET_JOURNAL)
+#elif defined(FUMA_VZ_PAGE_PROBE)
+    mov w13, #(40 * 512 + 1)
+#elif defined(FUMA_VZ_STATE_PROGRAM) || defined(FUMA_A64_SHEET_JOURNAL)
     mov w13, #4097
 #elif defined(FUMA_VZ_EVALUATOR)
     mov w13, #1025
@@ -516,7 +518,9 @@
     .quad 0
 #ifdef FUMA_VZ_PAGE_PAGING
     .long 1536
-#elif defined(FUMA_VZ_STATE_PROGRAM) || defined(FUMA_VZ_PAGE_PROBE) || defined(FUMA_A64_SHEET_JOURNAL)
+#elif defined(FUMA_VZ_PAGE_PROBE)
+    .long 40 * 512
+#elif defined(FUMA_VZ_STATE_PROGRAM) || defined(FUMA_A64_SHEET_JOURNAL)
     .long 4096
 #elif defined(FUMA_VZ_EVALUATOR)
     .long 1024
@@ -548,7 +552,9 @@
     .zero 16384
 #elif defined(FUMA_VZ_PAGE_PAGING)
     .zero 1536
-#elif defined(FUMA_VZ_STATE_PROGRAM) || defined(FUMA_VZ_PAGE_PROBE) || defined(FUMA_A64_SHEET_JOURNAL)
+#elif defined(FUMA_VZ_PAGE_PROBE)
+    .zero 40 * 512
+#elif defined(FUMA_VZ_STATE_PROGRAM) || defined(FUMA_A64_SHEET_JOURNAL)
     .zero 4096
 #elif defined(FUMA_VZ_EVALUATOR)
     .zero 1024
