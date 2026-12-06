@@ -122,7 +122,7 @@ static Value binary(Value left, Value right, char operation) {
     return invalid();
 }
 
-static Value scan_sum(Value input, int prefixes) {
+static inline Value scan_sum(Value input, int prefixes) {
     if (input.kind != ARRAY)
         return invalid();
     Value output = prefixes ? reserve(ARRAY, input.count + 1) : (Value){0, 0, NIL};
@@ -191,19 +191,36 @@ static inline Value join_text(Value separator, Value items) {
     return text(start, (uint32_t)length);
 }
 
-// В этом профиле каждая графема занимает ровно один байт.
-static inline int printable_ascii(Value value) {
+// Печатный ASCII, с одиночным LF в профиле поиска по строкам.
+static inline int ascii_graphemes(Value value, int allow_lf) {
     const unsigned char *bytes = (const unsigned char *)(intptr_t)value.data;
     for (uint32_t i = 0; i < value.count; ++i)
-        if (bytes[i] < 0x20 || bytes[i] > 0x7e)
+        if ((bytes[i] < 0x20 || bytes[i] > 0x7e) && !(allow_lf && bytes[i] == '\n'))
             return 0;
     return 1;
+}
+
+static inline Value find_ascii_graphemes(Value value, Value needle, Value start, Value direction) {
+    if (value.kind != TEXT || needle.kind != TEXT || start.kind != INT || direction.kind != INT)
+        return invalid();
+    if (!ascii_graphemes(value, 1) || !ascii_graphemes(needle, 1))
+        return graph_error(GRAPH_ASCII_PROFILE_ERROR);
+    if (start.data < 0 || start.data > value.count || (direction.data != 1 && direction.data != -1))
+        return graph_error(GRAPH_RANGE_ERROR);
+    if (needle.count != 0 && needle.count <= value.count) {
+        const unsigned char *bytes = (const unsigned char *)(intptr_t)value.data;
+        int64_t limit = value.count - needle.count;
+        for (int64_t i = start.data + direction.data; i >= 0 && i < value.count; i += direction.data)
+            if (i <= limit && same_text(text(bytes + i, needle.count), needle))
+                return (Value){i, 0, INT};
+    }
+    return (Value){0, 0, NIL};
 }
 
 static inline Value ascii_grapheme_count(Value value) {
     if (value.kind != TEXT)
         return invalid();
-    if (!printable_ascii(value))
+    if (!ascii_graphemes(value, 0))
         return graph_error(GRAPH_ASCII_PROFILE_ERROR);
     return (Value){value.count, 0, INT};
 }
@@ -211,7 +228,7 @@ static inline Value ascii_grapheme_count(Value value) {
 static inline Value replace_ascii_graphemes(Value value, Value start, Value end, Value insert) {
     if (value.kind != TEXT || start.kind != INT || end.kind != INT || insert.kind != TEXT)
         return invalid();
-    if (!printable_ascii(value) || !printable_ascii(insert))
+    if (!ascii_graphemes(value, 0) || !ascii_graphemes(insert, 0))
         return graph_error(GRAPH_ASCII_PROFILE_ERROR);
     if (start.data < 0 || end.data < start.data || end.data > value.count)
         return graph_error(GRAPH_RANGE_ERROR);
