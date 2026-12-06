@@ -97,12 +97,15 @@ case "${1:-}" in
                 build_vz
             fi
             if [[ ${2:-} == --захват-vz || ${2:-} == --захват-только-vz ]]; then
-                capture_vz() {
-                    local count=$1 expected=$2
-                    shift 2
-                    assemble timer-journal-vz-save -DFUMA_VZ -DFUMA_VZ_PCI -DFUMA_EXPECTED_PCI=0x1042 \
-                        -DFUMA_VZ_BLOCK -DFUMA_GIC_VERSION=3 -DFUMA_TIMER_IRQ=1 "-DFUMA_TIMER_EVENTS=$count" \
+                assemble_vz_capture() {
+                    local image=$1 irq=$2 count=$3 expected=$4
+                    shift 4
+                    assemble "$image" -DFUMA_VZ -DFUMA_VZ_PCI -DFUMA_EXPECTED_PCI=0x1042 \
+                        -DFUMA_VZ_BLOCK -DFUMA_GIC_VERSION=3 "-DFUMA_TIMER_IRQ=$irq" "-DFUMA_TIMER_EVENTS=$count" \
                         -DFUMA_TIMER_SAVE "-DFUMA_EXPECTED=$expected" "-DFUMA_GRAPH=\"$output/timer-graph.s\"" "$@"
+                }
+                capture_vz() {
+                    assemble_vz_capture timer-journal-vz-save 1 "$@"
                     "$llvm_bin/llvm-objdump" -d --no-show-raw-insn "$output/timer-journal-vz-save.o" |
                         jq -eRs --slurpfile evidence "$source_dir/свидетельства-a64.json" \
                             -f "$source_dir/сверить-инструкции-таймера.jq" >/dev/null
@@ -156,6 +159,16 @@ case "${1:-}" in
                 fi
                 [[ "$(shasum -a 256 "$disk")" == "$before" ]]
                 printf 'Запасной журнал: 11\n'
+                # При закрытой маске тот же таймер не доставляет запись в журнал.
+                assemble_vz_capture timer-journal-vz-masked 0 1 7
+                before=$(shasum -a 256 "$disk")
+                status=0
+                bounded "$output/vz" --проверить-arm64 "$output/timer-journal-vz-masked.Image" "$disk" --запись \
+                    > "$output/timer-journal-vz-masked.stdout" 2> "$output/timer-journal-vz-masked.stderr" || status=$?
+                [[ "$status" == 4 && ! -s "$output/timer-journal-vz-masked.stdout" ]]
+                printf 'FUMA:VZ:TIMEOUT\n' | cmp - "$output/timer-journal-vz-masked.stderr"
+                [[ "$(shasum -a 256 "$disk")" == "$before" ]]
+                printf 'Apple VM: при маске IRQ журнал не изменился\n'
                 exit 0
             fi
             for count in 31 1 2; do
