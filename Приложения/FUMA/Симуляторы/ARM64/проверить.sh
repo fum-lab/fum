@@ -74,8 +74,11 @@ build_native_graph() {
     jq -er -f "$compiler" "$graph" > "$scratch/transition.c"
     "$llvm_bin/clang" --target=aarch64-none-elf -ffreestanding -fno-stack-protector -fno-jump-tables \
         -O2 -Wall -Wextra -Werror -c "$scratch/transition.c" -o "$scratch/transition.o"
-    relocations=$("$llvm_bin/llvm-readelf" --relocations "$scratch/transition.o")
-    [[ "$relocations" == *"There are no relocations in this file."* ]]
+    relocations=$("$llvm_bin/llvm-objdump" --reloc "$scratch/transition.o")
+    if [[ "$relocations" == *"RELOCATION RECORDS FOR"* ]]; then
+        printf 'Граф %s: неразрешённые релокации\n%s\n' "$graph" "$relocations" >&2
+        return 1
+    fi
     [[ -z $("$llvm_bin/llvm-nm" --undefined-only "$scratch/transition.o") ]]
     "$llvm_bin/llvm-objcopy" -O binary --only-section=.text "$scratch/transition.o" "$scratch/transition.bin"
 }
