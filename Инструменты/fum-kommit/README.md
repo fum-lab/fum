@@ -10,10 +10,11 @@ swift run fum-kommit kommit "$REPO" "$REF" "$PARENT" "$TREE" "$MESSAGE" "$FILE"
 
 Peredayte polnyij spisok fajlov iz indeksa otdeljnymi argumentami. Komanda
 `kommit` povtorno sveryaet sostav i derevo, sozdayot obyyekt kommita i prodvigayet
-vetku `fum-lab/fum/master` ili vetku s prefiksom `codex/`, yesli yeyo vershina
-sovpadayet s ozhidayemoj. Dlya `fum-lab/fum/master` instrument beret adres avtora
+vetku `fum-lab/fum/master` ili vetku s prefiksom `codex/` ili
+`fum-lab/fum/codex/`, yesli yeyo vershina sovpadayet s ozhidayemoj.
+Dlya `fum-lab/fum/master` instrument beret adres avtora
 i dannyye kommittera iz ozhidayemogo roditelya s avtorom `FUM Codex`.
-Modelj iz roditelya ne perenositsya. Dlya `codex/` imya i pochtu zadaet
+Modelj iz roditelya ne perenositsya. Dlya lichnoj vetki imya i pochtu zadaet
 lokaljnaya Git-konfiguraciya. Rezultat — OID kommita.
 
 Для записи сведений о контексте передайте абсолютный путь к журналу и оба UUID.
@@ -24,6 +25,11 @@ swift run fum-kommit kommit-s-modelju "$REPO" "$REF" "$PARENT" "$TREE" "$MESSAGE
 ```
 
 `kommit-s-modelju` в основной ветке записывает в автора модель и доступное усилие из свежего `turn_context` после [проверки журнала](../fum-modelj-khoda/README.md). Поля `Codex-Turn-Context-Model` и `Codex-Turn-Context-Effort` указывают источник. Без совпадения автор остаётся `FUM Codex`. В личной ветке сохраняется локальное имя.
+
+Проверка `swift test --filter коммитВПространствеВетокИсполнителей` принимает ветку
+`fum-lab/fum/codex/fuma-memory`, отклоняет соседний префикс, другой ref,
+устаревшую основу и изменённый индекс. Успешный сценарий сверяет полный
+OID, дерево и единственный ref на локальном Git-приёмнике.
 
 ## Слияние проверенного кандидата
 
@@ -91,6 +97,6 @@ fum-kommit коммит-по-метаданным "$REPO" "$REF" "$PARENT" "$TRE
 Обычный Git вне этой команды, предупреждения сборки и внешних инструментов пока не охвачены. [План миграции](../../корень/диспетчер/perenesti-proverki-na-swift-testing.json) предусматривает проверку оставшихся импортов.
 
 <!-- FUM-MD-RECENCY:BEGIN -->
-<!-- last-content-edit: 2026-12-06 12:11:04 MSK -->
-<!-- content-sha256: sha256:0be6aff7ec7d32e9c242571ff17bf6bf5d05d89fd6dff8a66fda29555a661a34 -->
+<!-- last-content-edit: 2026-12-06 14:50:45 MSK -->
+<!-- content-sha256: sha256:233de7a061ba6f60665b7fef85e68e360314caaadc3d7923177ad5a48949b59d -->
 <!-- FUM-MD-RECENCY:END -->

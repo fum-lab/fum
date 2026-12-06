@@ -136,6 +136,7 @@ struct Repozitorij {
         }
         let vetka = try stroka(git("symbolic-ref", "HEAD"))
         guard vetka == glavnayaVetka || vetka.hasPrefix("refs/heads/codex/")
+            || vetka.hasPrefix("refs/heads/fum-lab/fum/codex/")
         else { throw Oshibka.sostoyaniye }
         for marker in ["MERGE_HEAD", "CHERRY_PICK_HEAD", "REVERT_HEAD", "rebase-merge", "rebase-apply", "sequencer"] {
             let sutj = try stroka(git("rev-parse", "--path-format=absolute", "--git-path", marker))
