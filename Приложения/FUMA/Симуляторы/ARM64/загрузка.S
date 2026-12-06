@@ -21,6 +21,10 @@
     mov x29, x0
 #endif
 #ifdef FUMA_CASES
+#ifdef FUMA_CASES_EL0
+    mov x24, #0
+.LrunCases:
+#endif
     adr x19, .Lcases
     adr x20, .LcasesEnd
 .LnextCase:
@@ -34,11 +38,18 @@
     b.ne .Lfailure
     cmp x19, x20
     b.lo .LnextCase
+#ifdef FUMA_CASES_EL0
+    cbz x24, .LenterCasesEL0
+    svc #FUMA_CASES_EL0
+.LcasesAfterSvc:
+    b .Lhalt
+#else
 #ifndef FUMA_VZ
     adr x21, .LcasesOK
     bl .LwriteString
 #endif
     b .Lstop
+#endif
 #endif
 // Ограниченный профиль VZ Generic ARM64: функция 0 каждого устройства на шине 0.
 #ifdef FUMA_VZ_PCI
@@ -353,6 +364,44 @@
     cbnz w0, .Lfailure
     b .Lstop
 
+#endif
+#ifdef FUMA_CASES_EL0
+    .p2align 2
+.LenterCasesEL0:
+    mrs x11, CurrentEL
+    cmp x11, #4
+    b.ne .Lfailure
+    adr x11, .Lvectors
+    msr VBAR_EL1, x11
+    adr x11, .LrunCases
+    msr ELR_EL1, x11
+    mov x11, #0x3c0 // EL0t с маскированными прерываниями.
+    msr SPSR_EL1, x11
+    mov x24, #1
+    isb
+    eret
+
+.LfromEL0:
+    mrs x11, ELR_EL1
+    adr x12, .LcasesAfterSvc
+    cmp x11, x12
+    b.ne .Lfailure
+    mrs x11, SPSR_EL1
+    tst x11, #0x1f
+    b.ne .Lfailure
+    mrs x11, ESR_EL1
+    lsr x12, x11, #26
+    cmp x12, #0x15 // SVC из AArch64.
+    b.ne .Lfailure
+    uxth w11, w11
+    mov w12, #0x4655
+    cmp w11, w12
+    b.ne .Lfailure
+    cmp x19, x20
+    b.ne .Lfailure
+    b .Lstop
+#endif
+#if defined(FUMA_EL0_TRAP) || defined(FUMA_CASES_EL0)
     .balign 2048
 .Lvectors:
     .rept 8

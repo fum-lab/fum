@@ -42,7 +42,7 @@ if [[ ${2:-} == --исполнение ]]; then
     {
         bash "$p/проверить.sh" --графы --vz --квитанция
         while IFS= read -r mode; do
-            bash "$p/проверить.sh" "$mode" --vz --квитанция
+            bash "$p/проверить.sh" "$mode" --vz-el0 --квитанция
         done <<< "$modes"
         bash "$p/проверить.sh" --vz-запись --квитанция
         bash "$p/проверить.sh" --vz-запись64 --квитанция
@@ -65,4 +65,5 @@ jq -e --arg snapshotMode extra-id --argjson requireObserved "$require_observed" 
     --slurpfile registers "$build/регистры.json" --slurpfile evidence "$p/свидетельства-a64.json" \
     -f "$p/сверить-свидетельства-a64.jq" "$build/формы.json" |
     jq -e --arg sveCheck "$sve_check" --argjson requireBlock "$require_block" --slurpfile receipts "$build/квитанции.jsonl" --slurpfile graphs "$build/графы.json" \
+      --slurpfile graphSuite fuma/packages/три-исполнителя/ARM64/эталоны.json \
       -f "$p/сверить-квитанции-графов-vz.jq"

@@ -57,6 +57,25 @@ end
               and all(.[]; validSector64)
               and any(.[]; ."признакУспеха" == 0) and any(.[]; ."признакУспеха" == 1)))
   then . else error("Неверная квитанция VirtIO Block Int64") end
+| (if ($ARGS.named | has("graphSuite")) and ($receipts | length > 0) then
+      [$ARGS.named.graphSuite[0][] | select(has("режим")) | [."граф", ."режим"]] | sort
+    else null end) as $expectedEL0
+| if $expectedEL0 == null then .
+  else [$receipts[] | select(has("уровни") or has("контрольSVC"))] as $atEL0
+    | if ([$atEL0[] | [."граф", ."сценарий"]] | sort) != $expectedEL0
+         or any($atEL0[]; ."уровни" != [1,0] or ."подменаОтклонена" != true
+                          or ."контрольSVC" != (."граф" == "программа"))
+      then error("Квитанции EL0 не соответствуют табличным графам FUMA")
+      else . + {"исполнениеEL0":{
+        "графов":($atEL0 | length),
+        "входов":([$atEL0[]."входов"] | add),
+        "словВОбразах":([$atEL0[]."слова"[]] | unique | length),
+        "формВОбразах":([$atEL0[]."граф"] as $names |
+           [."деталиФорм"[]? | select(any(."машинныеСловаГрафов"[]?;
+               ."граф" as $name | ($names | index($name)) != null))] | length)
+      }}
+      end
+  end
 | ($ARGS.named.sveCheck // "не-запрошена") as $sveCheck
 | if $sveCheck == "не-запрошена" then .
   elif $sveCheck == "неприменима" then . + {"проверкаОтказаSVE": {"статус": $sveCheck}}

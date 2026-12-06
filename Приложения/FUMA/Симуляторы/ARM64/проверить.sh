@@ -821,13 +821,13 @@ case "${1:-}" in
         cat "$output/vz.stdout" "$output/vz-control.stderr"
         ;;
     *)
-        [[ $# == 1 || ( $# == 2 && "$2" == --vz ) ||
-           ( $# == 3 && "$2" == --vz && "$3" == --квитанция ) ]] || exit 2
+        [[ $# == 1 || ( ( ${2:-} == --vz || ${2:-} == --vz-el0 ) &&
+           ( $# == 2 || ( $# == 3 && $3 == --квитанция ) ) ) ]] || exit 2
         mode=$1
         graphs="$repo/fuma/packages/три-исполнителя"
         name=$(jq -er --arg mode "$mode" '.[] | select(."режим" == $mode) | ."граф"' \
             "$graphs/ARM64/эталоны.json") || exit 2
-        if [[ ${2:-} == --vz ]]; then build_vz; fi
+        if [[ -n ${2:-} ]]; then build_vz; fi
         build="$repo/.fum-sdk/граф-три-исполнителя"
         swift build --package-path "$repo/Прототипы/память-структурирующих-операторов" \
             --scratch-path "$build" --jobs 3 --product FUMStructuringOperatorMemoryProbe >&2
@@ -859,12 +859,16 @@ case "${1:-}" in
         jq -r '.[] | ".quad " + ((."вход" + [."ответ" // 0, (if ."ответ" == null then 0 else 1 end)]) | map(tostring) | join(", "))' \
             "$fixtures" > "$output/boundary-cases.s"
         awk 'NR==1 {sub(/, -?[0-9]+, 1$/, ", 999999, 1")} {print}' "$output/boundary-cases.s" > "$output/boundary-control.s"
-        if [[ ${2:-} == --vz ]]; then
-            assemble vz-boundary -DFUMA_VZ -DFUMA_EXPECTED=0 \
+        if [[ -n ${2:-} ]]; then
+            guest_args=(-DFUMA_VZ -DFUMA_EXPECTED=0)
+            if [[ $2 == --vz-el0 ]]; then
+                guest_args+=(-DFUMA_CASES_EL0=0x4655)
+            fi
+            assemble vz-boundary "${guest_args[@]}" \
                 "-DFUMA_GRAPH=\"$output/boundary-graph.s\"" "-DFUMA_CASES=\"$output/boundary-cases.s\""
             bounded "$output/vz" --проверить-arm64 "$output/vz-boundary.Image" |
                 cmp <(printf 'FUMA:VZ:PSCI:OFF\n') -
-            assemble vz-boundary-control -DFUMA_VZ -DFUMA_EXPECTED=0 \
+            assemble vz-boundary-control "${guest_args[@]}" \
                 "-DFUMA_GRAPH=\"$output/boundary-graph.s\"" "-DFUMA_CASES=\"$output/boundary-control.s\""
             status=0
             bounded "$output/vz" --проверить-arm64 "$output/vz-boundary-control.Image" \
@@ -872,10 +876,24 @@ case "${1:-}" in
             [[ "$status" == 4 && ! -s "$output/vz-boundary-control.stdout" ]]
             printf 'FUMA:VZ:TIMEOUT\n' | cmp - "$output/vz-boundary-control.stderr"
             case_count=$(jq length "$fixtures")
+            if [[ $2 == --vz-el0 && $name == программа ]]; then
+                assemble vz-boundary-svc-control -DFUMA_VZ -DFUMA_EXPECTED=0 -DFUMA_CASES_EL0=0x4654 \
+                    "-DFUMA_GRAPH=\"$output/boundary-graph.s\"" "-DFUMA_CASES=\"$output/boundary-cases.s\""
+                status=0
+                bounded "$output/vz" --проверить-arm64 "$output/vz-boundary-svc-control.Image" \
+                    > "$output/vz-boundary-svc-control.stdout" 2> "$output/vz-boundary-svc-control.stderr" || status=$?
+                [[ "$status" == 4 && ! -s "$output/vz-boundary-svc-control.stdout" ]]
+                printf 'FUMA:VZ:TIMEOUT\n' | cmp - "$output/vz-boundary-svc-control.stderr"
+            fi
             if [[ ${3:-} == --квитанция ]]; then
-                graph_receipt "$source" "$output/boundary-graph.s" "$case_count" true vz-boundary
+                if [[ $2 == --vz-el0 ]]; then
+                    graph_receipt "$source" "$output/boundary-graph.s" "$case_count" true vz-boundary |
+                        jq -c --arg name "$name" '. + {"уровни":[1,0],"контрольSVC":($name == "программа")}'
+                else
+                    graph_receipt "$source" "$output/boundary-graph.s" "$case_count" true vz-boundary
+                fi
             else
-                printf 'Apple VM: %s, входов %s, подмена результата отклонена\n' "$1" "$case_count"
+                printf 'Apple VM: %s %s, входов %s, подмена результата отклонена\n' "$1" "$2" "$case_count"
             fi
             exit 0
         fi
