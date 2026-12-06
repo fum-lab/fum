@@ -2,8 +2,23 @@ import Darwin
 import Foundation
 import chteniyemodelikhoda
 
-private let glavnayaVetka = "refs/heads/fum-lab/fum/master"
-private let префиксВетокИсполнителей = "refs/heads/fum-lab/fum/codex/"
+private let общийРепозиторий = "fum-lab/fum"
+
+struct НазначениеGit: Equatable {
+    let репозиторий: String
+    let адресОтправки: String?
+
+    var основнаяВетка: String { "refs/heads/\(репозиторий)/master" }
+
+    func веткаИсполнителя(_ ref: String) -> Bool {
+        ref.hasPrefix("refs/heads/\(репозиторий)/codex/")
+    }
+
+    func допускает(_ ref: String) -> Bool {
+        ref == основнаяВетка || веткаИсполнителя(ref)
+            || (репозиторий == общийРепозиторий && ref.hasPrefix("refs/heads/codex/"))
+    }
+}
 
 enum Oshibka: Error {
     case argumentyi, git, sostoyaniye, bypassAttribution
@@ -40,12 +55,38 @@ struct Repozitorij {
         return String(stroka.dropLast())
     }
 
-    func отправить(_ коммит: String, в ветку: String) throws {
-        guard let адрес = try? stroka(git("remote", "get-url", "--push", "--all", "origin")),
-              !адрес.isEmpty, адрес.rangeOfCharacter(from: .controlCharacters) == nil else {
-            throw ОшибкаДоставки("Для отправки требуется один адрес origin.")
+    func назначение() throws -> НазначениеGit {
+        let configured = try git("config", "--get-all", "remote.origin.url", нетСовпаденийДопустимо: true)
+        if configured.isEmpty {
+            return НазначениеGit(репозиторий: общийРепозиторий, адресОтправки: nil)
         }
-        var параметры = ["-c", "remote.origin.mirror=false"]
+        func один(_ данные: Data) throws -> String {
+            let адрес = try stroka(данные)
+            guard !адрес.isEmpty, адрес.rangeOfCharacter(from: .controlCharacters) == nil
+            else { throw Oshibka.sostoyaniye }
+            return адрес
+        }
+        func github(_ адрес: String) -> String? {
+            let префиксы = ["https://github.com/", "git@github.com:", "ssh://git@github.com/"]
+            guard let префикс = префиксы.first(where: { адрес.hasPrefix($0) }) else { return nil }
+            let путь = адрес.dropFirst(префикс.count)
+            let имя = путь.hasSuffix(".git") ? путь.dropLast(4) : путь
+            guard имя.wholeMatch(of: #/[a-zA-Z0-9][a-zA-Z0-9-]*/[a-zA-Z0-9][a-zA-Z0-9_.-]*/#) != nil
+            else { return nil }
+            return String(имя)
+        }
+        let чтение = try один(git("remote", "get-url", "--all", "origin"))
+        let запись = try один(git("remote", "get-url", "--push", "--all", "origin"))
+        if let имя = github(чтение), github(запись)?.lowercased() == имя.lowercased() {
+            return НазначениеGit(репозиторий: имя, адресОтправки: запись)
+        }
+        guard [чтение, запись].allSatisfy({ $0.hasPrefix("/") || $0.hasPrefix("file:///") })
+        else { throw Oshibka.sostoyaniye }
+        return НазначениеGit(репозиторий: общийРепозиторий, адресОтправки: запись)
+    }
+
+    func отправить(_ коммит: String, в ветку: String, по адрес: String) throws {
+        var параметры: [String] = []
         var среда: [String: String] = [:]
         if let ссылка = URL(string: адрес), ссылка.scheme == "https", ссылка.host == "github.com",
            let помощник = ["/opt/homebrew/bin/gh", "/usr/local/bin/gh"].first(where: {
@@ -56,7 +97,7 @@ struct Repozitorij {
             среда = ["HOME": String(cString: каталог), "GH_PROMPT_DISABLED": "1"]
         }
         let отправлен = (try? git("push", "--no-force", "--no-follow-tags", "--recurse-submodules=no",
-                                   "--", "origin", "\(коммит):\(ветку)", параметры: параметры, средаВызова: среда)) != nil
+                                   "--", адрес, "\(коммит):\(ветку)", параметры: параметры, средаВызова: среда)) != nil
         let ответ = try? git("ls-remote", "--refs", "--exit-code", "--", адрес, ветку,
                               параметры: параметры, средаВызова: среда)
         let совпадает = ответ == Data("\(коммит)\t\(ветку)\n".utf8)
@@ -136,9 +177,8 @@ struct Repozitorij {
             throw Oshibka.sostoyaniye
         }
         let vetka = try stroka(git("symbolic-ref", "HEAD"))
-        guard vetka == glavnayaVetka || vetka.hasPrefix("refs/heads/codex/")
-            || vetka.hasPrefix(префиксВетокИсполнителей)
-        else { throw Oshibka.sostoyaniye }
+        let назначение = try назначение()
+        guard назначение.допускает(vetka) else { throw Oshibka.sostoyaniye }
         for marker in ["MERGE_HEAD", "CHERRY_PICK_HEAD", "REVERT_HEAD", "rebase-merge", "rebase-apply", "sequencer"] {
             let sutj = try stroka(git("rev-parse", "--path-format=absolute", "--git-path", marker))
             if FileManager.default.fileExists(atPath: sutj) { throw Oshibka.sostoyaniye }
@@ -150,7 +190,7 @@ struct Repozitorij {
         guard !sostav.isEmpty, Set(sostav) == Set(puti.map { Data($0.utf8) }),
               sostav.count == puti.count else { throw Oshibka.sostoyaniye }
         _ = try git("diff-tree", "-r", "--check", baza, derevo)
-        return Snimok(vetka: vetka, baza: baza, derevo: derevo)
+        return Snimok(vetka: vetka, baza: baza, derevo: derevo, назначение: назначение)
     }
 
     func проверитьКандидатаСлияния(_ кандидат: String, снимок: Snimok) throws {
@@ -163,7 +203,7 @@ struct Repozitorij {
 
     func ustanovitjAvtorstvo(_ snimok: Snimok) throws -> [String: String] {
         let polya: [String]
-        if snimok.vetka == glavnayaVetka {
+        if snimok.основная {
             let dannyye = try stroka(git("show", "-s", "--format=%an%x00%ae%x00%cn%x00%ce", snimok.baza))
             let podtverzhdyonnyye = dannyye.components(separatedBy: "\0")
             guard podtverzhdyonnyye.count == 4,
@@ -190,6 +230,9 @@ struct Snimok: Equatable {
     let vetka: String
     let baza: String
     let derevo: String
+    let назначение: НазначениеGit
+
+    var основная: Bool { vetka == назначение.основнаяВетка }
 }
 
 struct ОшибкаДоставки: Error {
@@ -204,7 +247,8 @@ func vypolnitj() throws {
     let repo = Repozitorij(korenj: argumentyi[2])
     if argumentyi[1] == "obnovitj-redaktor" {
         guard try repo.stroka(repo.git("rev-parse", "--show-toplevel")) == repo.korenj,
-              try repo.stroka(repo.git("symbolic-ref", "HEAD")) == glavnayaVetka else { throw Oshibka.sostoyaniye }
+              try repo.stroka(repo.git("symbolic-ref", "HEAD")) == repo.назначение().основнаяВетка
+        else { throw Oshibka.sostoyaniye }
         let редактор = РедакторПослеКоммита(репозиторий: repo)
         if argumentyi.count == 4, argumentyi[3] == "--дождаться" {
             try редактор.обновить()
@@ -234,9 +278,7 @@ func vypolnitj() throws {
     else { throw Oshibka.argumentyi }
     let kontekst: (putj: String, zadacha: UUID, khod: UUID)?
     if sModelju {
-        let ветка = argumentyi[3]
-        guard ветка == glavnayaVetka || (!слияние && ветка.hasPrefix(префиксВетокИсполнителей)),
-              argumentyi[7].hasPrefix("/"),
+        guard argumentyi[7].hasPrefix("/"),
               let zadacha = UUID(uuidString: argumentyi[8]), let khod = UUID(uuidString: argumentyi[9])
         else { throw Oshibka.argumentyi }
         kontekst = (argumentyi[7], zadacha, khod)
@@ -245,9 +287,11 @@ func vypolnitj() throws {
     }
     let puti = Array(argumentyi.dropFirst(nachaloPutej))
     let tekuschij = try repo.snimok(puti: puti)
-    let ozhidayemyij = Snimok(vetka: argumentyi[3], baza: argumentyi[4], derevo: argumentyi[5])
-    guard tekuschij == ozhidayemyij else { throw Oshibka.sostoyaniye }
-    if tekuschij.vetka == glavnayaVetka, !sModelju, !метаданные {
+    guard tekuschij.vetka == argumentyi[3], tekuschij.baza == argumentyi[4], tekuschij.derevo == argumentyi[5],
+          let адрес = tekuschij.назначение.адресОтправки,
+          !sModelju || tekuschij.основная || (!слияние && tekuschij.назначение.веткаИсполнителя(tekuschij.vetka))
+    else { throw Oshibka.sostoyaniye }
+    if tekuschij.основная, !sModelju, !метаданные {
         throw Oshibka.bypassAttribution
     }
     let кандидат = слияние ? argumentyi[10] : nil
@@ -258,7 +302,7 @@ func vypolnitj() throws {
 
     var avtorstvo = try repo.ustanovitjAvtorstvo(tekuschij)
     if метаданные {
-        guard tekuschij.vetka == glavnayaVetka,
+        guard tekuschij.основная,
               let автор = ModeljKhoda.изМетаданных(модель: argumentyi[7], усилие: argumentyi[8])
         else { throw Oshibka.argumentyi }
         avtorstvo["GIT_AUTHOR_NAME"] = автор.imyaAvtora
@@ -279,7 +323,7 @@ func vypolnitj() throws {
     guard try repo.snimok(puti: puti) == tekuschij else { throw Oshibka.sostoyaniye }
     _ = try repo.git("update-ref", "-m", "fum-kommit", tekuschij.vetka, kommit, tekuschij.baza)
     print(kommit)
-    if tekuschij.vetka == glavnayaVetka {
+    if tekuschij.основная {
         do {
             if try РедакторПослеКоммита(репозиторий: repo).запуститьВФоне() {
                 FileHandle.standardError.write(Data("Проверка редактора запущена в фоне.\n".utf8))
@@ -288,7 +332,7 @@ func vypolnitj() throws {
             FileHandle.standardError.write(Data("Коммит сохранён. Запуск обновления редактора: \(error).\n".utf8))
         }
     }
-    try repo.отправить(kommit, в: tekuschij.vetka)
+    try repo.отправить(kommit, в: tekuschij.vetka, по: адрес)
 }
 
 do {

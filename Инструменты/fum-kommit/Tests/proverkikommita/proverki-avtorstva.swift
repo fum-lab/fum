@@ -175,7 +175,10 @@ private func zapustitj(_ putj: String, _ argumentyi: [String], код: Int32 = 0
     _ = try git("init", "--bare", "-q", второйПриёмник)
     _ = try git("remote", "set-url", "--add", "--push", "origin", второйПриёмник)
     _ = try git("remote", "set-url", "--add", "--push", "origin", приёмник)
-    try коммитСОтказом("отказ при двух адресах")
+    let доДвухАдресов = try git("rev-parse", "HEAD")
+    try podgotovitj("отказ при двух адресах")
+    _ = try zapustitj(binarnik, ["plan", korenj, imyaFajla], код: 1)
+    #expect(try git("rev-parse", "HEAD") == доДвухАдресов)
     #expect(try git("ls-remote", "--refs", второйПриёмник).isEmpty)
     #expect(try git("ls-remote", "--refs", приёмник) == опережающий + "\t" + ветка + "\n")
 
@@ -280,6 +283,17 @@ private func zapustitj(_ putj: String, _ argumentyi: [String], код: Int32 = 0
         .appendingPathComponent("fum-kommit").path
     let корень = try git("rev-parse", "--show-toplevel")
     let план = ["plan", корень, путь]
+    _ = try git("remote", "set-url", "origin", "https://github.com/fork-node/fum-laptop.git")
+    _ = try zapustitj(инструмент, план, код: 1)
+    _ = try git("switch", "-qc", "fork-node/fum-laptop/codex/nested/work")
+    #expect(try zapustitj(инструмент, план).hasPrefix("refs/heads/fork-node/fum-laptop/codex/nested/work\n"))
+    _ = try git("switch", "-qc", "fork-node/fum-laptop/master")
+    #expect(try zapustitj(инструмент, план).hasPrefix("refs/heads/fork-node/fum-laptop/master\n"))
+    _ = try git("remote", "set-url", "--push", "origin", "https://github.com/other/fum-laptop.git")
+    _ = try zapustitj(инструмент, план, код: 1)
+    _ = try git("config", "--unset-all", "remote.origin.pushurl")
+    _ = try git("remote", "set-url", "origin", приёмник)
+    _ = try git("switch", "-q", ветка)
     let соседняя = "fum-lab/fum/codex-other/fuma-memory"
     _ = try git("switch", "-qc", соседняя)
     _ = try zapustitj(инструмент, план, код: 1)
