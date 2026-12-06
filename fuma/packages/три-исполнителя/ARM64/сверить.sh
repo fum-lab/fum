@@ -2,7 +2,14 @@
 # Из корня FUM на Apple Silicon. В каталоге сборки остаются только продукты компилятора.
 set -euo pipefail
 export LC_ALL=C
-[[ $(uname -m) == arm64 && $# == 0 ]] || exit 2
+[[ $(uname -m) == arm64 ]] || exit 2
+catalog=
+if (( $# != 0 )); then
+  [[ $# == 2 && $1 == --формы && -r $2 ]] || exit 2
+  catalog=$2
+fi
+wordsByGraph='[]'
+a64=Приложения/FUMA/Симуляторы/ARM64
 p=fuma/packages/три-исполнителя
 d=$p/ARM64
 proj=Прототипы/память-структурирующих-операторов
@@ -119,9 +126,24 @@ for name in программа произведение перестановка
       "sha256":{"граф":$sha,"arm64":$arm,"swift":$swift,"wasmJSON":$wasmHash},
       "секунды":{"общийПеревод":$translate,"сборкаARM64":$armTime,"сборкаSwift":$swiftTime},
       "байтыКода":{"arm64":$armSize,"swift":$swiftSize}}] end')
+  if [[ -n $catalog ]]; then
+    words=$("${FUMA_LLVM_BIN:-/opt/homebrew/opt/llvm/bin}/llvm-objdump" -d "$arm" \
+      | awk '$1 ~ /^[0-9a-fA-F]+:$/ && length($2) == 8 && $2 ~ /^[0-9a-fA-F]+$/ {print $2}' \
+      | jq -eRsc 'split("\n") | map(select(length > 0)) | select(length > 0)')
+    wordsByGraph=$(jq -c --arg name "$name" --argjson words "$words" \
+      '. + [{"граф": $name, "слова": $words}]' <<< "$wordsByGraph")
+  fi
   echo "$name — совпали четыре исполнителя" >&2
 done
 [[ $(sha < "$p/переводчик.json") == "$translator" ]] || exit 1
-jq -n --argjson runs "$results" --arg os "$os" --arg cpu "$cpu" \
+machine=null
+if [[ -n $catalog ]]; then
+  words=$(jq -c '[.[]."слова"[]] | unique' <<< "$wordsByGraph")
+  matches=$(jq -ce -L "$a64" --slurpfile words <(printf '%s\n' "$words") \
+    -f "$a64/сверить-кодировку-a64.jq" "$catalog")
+  machine=$(jq -cn --argjson graphs "$wordsByGraph" --argjson matches "$matches" \
+    '{"графы": $graphs, "формыПоСловам": $matches}')
+fi
+jq -n --argjson machine "$machine" --argjson runs "$results" --arg os "$os" --arg cpu "$cpu" \
   --arg swift "$compiler" --arg node "$nodeVersion" --arg sha "$translator" \
-  '{"схема":"fuma.arm64.1","macOS":$os,"процессор":$cpu,"swift":$swift,"node":$node,"переводчикSHA256":$sha,"прогоны":$runs}'
+  '{"схема":"fuma.arm64.1","macOS":$os,"процессор":$cpu,"swift":$swift,"node":$node,"переводчикSHA256":$sha,"прогоны":$runs} + if $machine == null then {} else {"машинныйКод":$machine} end'

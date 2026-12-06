@@ -33,12 +33,10 @@ def decodeA64Word($path; $word):
     | wordBits($word) as $bits
     | if matchesForm($bits) | not then error("Слово не соответствует фиксированным битам формы") else . end
     | decodedForm($bits) + {"источник": $source, "слово": ($word | ascii_downcase)};
-def matchA64Word($word):
-    if validWord($word) | not then error("Нужны каталог форм A64 и 32-битное слово") else . end
-    | wordBits($word) as $bits
-    | [."формы"[] | select(."тип" == "Instruction.Instruction")] as $forms
-    | [$forms[] | select(supportedForm)] as $supported
-    | [$supported[] | select(matchesForm($bits)) | decodedForm($bits)] as $matches
+def matchPreparedA64Word($word; $forms; $supported):
+    wordBits($word) as $bits
+    | [$supported[] | .pattern as $pattern
+        | select($bits | test($pattern)) | .form | decodedForm($bits)] as $matches
     | INDEX($matches[]; ."путь" | tojson) as $byPath
     | {
         "источник": ."источник",
@@ -53,3 +51,15 @@ def matchA64Word($word):
         "провереноОсновныхФорм": ($supported | length),
         "пропущеноОсновныхФорм": (($forms | length) - ($supported | length))
       };
+def matchA64Words($words):
+    if ($words | type) != "array" then error("Нужен массив 32-битных слов")
+    elif ($words | length) == 0 or any($words[] as $word | validWord($word); not)
+        then error("Нужны каталог форм A64 и 32-битные слова")
+    else . end
+    | [."формы"[] | select(."тип" == "Instruction.Instruction")] as $forms
+    | [$forms[] | select(supportedForm)
+        | {form: ., pattern: ("^" + (."поляКодировки" | sort_by(-."смещение")
+            | map(."шаблон") | join("") | gsub("x"; "[01]")) + "$")}] as $supported
+    | [$words[] as $word | matchPreparedA64Word($word; $forms; $supported)];
+def matchA64Word($word):
+    matchA64Words([$word])[0];
