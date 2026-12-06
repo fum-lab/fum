@@ -1,5 +1,6 @@
 // Последняя запись снимка в этом режиме хранит состояние аккорда.
 // u8 count/command/letter/mask, затем до двух событий по четыре байта.
+// Следующий байт хранит позицию каретки плюс один. Ноль означает старый снимок.
 .set SHEET_LIMIT, 7
 .set CHORD_OFFSET, 456 // Следующая 8-байтовая граница после строк.
 
@@ -72,6 +73,12 @@
     bl .LsheetTransition
     cmp x1, #SHEET_LIMIT
     b.hi .Lfailure
+    ldr x10, [x19]
+    cmp x0, x10
+    b.eq .LsheetChordKeepCaret
+    mov w10, #1 // Каретка нового пустого листа.
+    strb w10, [x22, #12]
+.LsheetChordKeepCaret:
     stp x0, x1, [x19]
     str x2, [x19, #16]
 .LsheetChordInsert:
@@ -86,9 +93,31 @@
     ldrb w10, [x12]
     cmp w10, #60
     b.hs .Lfailure
+    ldrb w11, [x22, #12]
+    subs w11, w11, #1
+    csel w11, w10, w11, lo // Снимки без каретки вставляют в конец.
+    cmp w11, w10
+    b.hi .Lfailure
+    add x13, x12, #1
+    b.eq .LsheetChordWriteLF
+    ldrb w14, [x13, x11]
+    and w14, w14, #0xc0
+    cmp w14, #0x80 // Нельзя разрывать многобайтовый символ UTF-8.
+    b.eq .Lfailure
+    mov w14, w10
+.LsheetChordMoveSuffix:
+    sub w15, w14, #1
+    ldrb w16, [x13, x15]
+    strb w16, [x13, x14]
+    mov w14, w15
+    cmp w14, w11
+    b.hi .LsheetChordMoveSuffix
+.LsheetChordWriteLF:
+    strb w9, [x13, x11]
     add w10, w10, #1
-    strb w9, [x12, x10]
     strb w10, [x12]
+    add w11, w11, #2 // Каретка сразу после LF в формате «позиция + 1».
+    strb w11, [x22, #12]
 .LsheetChordDone:
     ldr x30, [sp, #16]
     add sp, sp, #32

@@ -1317,31 +1317,59 @@ case "${1:-}" in
                 key_j=$(jq -er '."вниз"."0" | to_entries | map(select(.value."текст" == "j"))
                     | if length == 1 then .[0].key | tonumber else error("Неоднозначная клавиша j") end' \
                     "$repo/fuma/packages/раскладка-клавиатуры/$layout.json")
+                if [[ $layout == латиница ]]; then
+                    prefix='П'
+                    suffix='ервый лист · 🌱'
+                    caret=3
+                else
+                    prefix='Пе'
+                    suffix='рвый лист · 🌱'
+                    caret=5
+                fi
+                [[ "$prefix$suffix" == "$original" ]]
                 truncate -s 4096 "$disk"
                 dd if="$scratch/seed" of="$disk" bs=512 seek=1 conv=notrunc 2>/dev/null
+                /usr/bin/perl -e 'print pack("C", $ARGV[0])' "$caret" |
+                    dd of="$disk" bs=1 seek=$((512 + 468)) conv=notrunc 2>/dev/null
                 slot=2
                 apply_chord_key() {
-                    local key=$1 modifiers=$2 phase=$3 symbol=$4 visible=$5 text=$6
-                    shift 6
+                    local key=$1 modifiers=$2 phase=$3 symbol=$4 visible=$5 text=$6 cursor=$7
+                    shift 7
                     /usr/bin/perl -e 'print pack("C4", @ARGV), "\0" x 508' "$key" "$modifiers" "$phase" "$symbol" > "$scratch/event"
                     dd if="$scratch/event" of="$disk" bs=512 count=1 conv=notrunc 2>/dev/null
                     cp "$disk" "$scratch/expected"
                     sheet_snapshot 0 "$visible" "$text" > "$scratch/snapshot"
                     /usr/bin/perl -e 'print pack("C12", @ARGV)' "$@" > "$scratch/chord-state"
                     dd if="$scratch/chord-state" of="$scratch/snapshot" bs=1 seek=456 conv=notrunc 2>/dev/null
+                    /usr/bin/perl -e 'print pack("C", $ARGV[0])' "$cursor" |
+                        dd of="$scratch/snapshot" bs=1 seek=468 conv=notrunc 2>/dev/null
                     dd if="$scratch/snapshot" of="$scratch/expected" bs=512 seek="$slot" conv=notrunc 2>/dev/null
                     bounded "$output/vz" --проверить-arm64 "$output/$stem.Image" "$disk" --запись |
                         cmp <(printf 'FUMA:VZ:PSCI:OFF\n') -
                     cmp "$disk" "$scratch/expected"
                     slot=$((slot + 1))
                 }
-                line="$original"$'\n'
-                apply_chord_key 44 0 1 0 1 "$original" 1 0 0 0 44 0 1 0
-                apply_chord_key 227 8 1 0 1 "$original" 2 227 0 0 44 0 1 0 227 8 1 0
-                apply_chord_key "$key_j" 8 1 106 1 "$line" 0 227 "$key_j" 7
-                apply_chord_key "$key_j" 8 3 106 1 "$line" 0 227 "$key_j" 7
-                apply_chord_key "$key_j" 8 2 106 1 "$line" 0 227 "$key_j" 3
-                apply_chord_key 41 8 1 0 0 "$line" 0 227 "$key_j" 3
+                line="$prefix"$'\n'"$suffix"
+                after_caret=$((caret + 1))
+                apply_chord_key 44 0 1 0 1 "$original" "$caret" 1 0 0 0 44 0 1 0
+                apply_chord_key 227 8 1 0 1 "$original" "$caret" 2 227 0 0 44 0 1 0 227 8 1 0
+                if [[ $layout == латиница ]]; then
+                    cp "$disk" "$scratch/invalid-caret.raw"
+                    /usr/bin/perl -e 'print pack("C4", $ARGV[0], 8, 1, 106)' "$key_j" |
+                        dd of="$scratch/invalid-caret.raw" bs=1 count=4 conv=notrunc 2>/dev/null
+                    printf '\002' | dd of="$scratch/invalid-caret.raw" bs=1 seek=$((3 * 512 + 468)) conv=notrunc 2>/dev/null
+                    cp "$scratch/invalid-caret.raw" "$scratch/invalid-expected.raw"
+                    status=0
+                    bounded "$output/vz" --проверить-arm64 "$output/$stem.Image" "$scratch/invalid-caret.raw" --запись \
+                        > "$scratch/invalid.stdout" 2> "$scratch/invalid.stderr" || status=$?
+                    [[ $status == 4 && ! -s "$scratch/invalid.stdout" ]]
+                    printf 'FUMA:VZ:TIMEOUT\n' | cmp - "$scratch/invalid.stderr"
+                    cmp "$scratch/invalid-expected.raw" "$scratch/invalid-caret.raw"
+                fi
+                apply_chord_key "$key_j" 8 1 106 1 "$line" "$after_caret" 0 227 "$key_j" 7
+                apply_chord_key "$key_j" 8 3 106 1 "$line" "$after_caret" 0 227 "$key_j" 7
+                apply_chord_key "$key_j" 8 2 106 1 "$line" "$after_caret" 0 227 "$key_j" 3
+                apply_chord_key 41 8 1 0 0 "$line" "$after_caret" 0 227 "$key_j" 3
                 printf 'Apple VM: %s, шесть запусков, один LF, снимки совпали побайтно\n' "$layout"
             done
             exit 0
