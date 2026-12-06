@@ -33,6 +33,14 @@
     orr x11, x11, #1
     msr ICC_SRE_EL1, x11
     isb
+#ifdef FUMA_VZ
+    mrs x11, ICC_SRE_EL1
+#ifdef FUMA_TIMER_EXPECT_SRE_CLEAR
+    tbnz x11, #0, .Lfailure
+#else
+    tbz x11, #0, .Lfailure
+#endif
+#endif
     mov x11, #0xff
     msr ICC_PMR_EL1, x11
     msr ICC_CTLR_EL1, xzr
