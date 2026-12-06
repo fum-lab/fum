@@ -644,13 +644,45 @@ bash Приложения/FUMA/Симуляторы/ARM64/собрать-linux-v
 bash Приложения/FUMA/Симуляторы/ARM64/проверить-linux-устройства.sh
 ```
 
+Для контрольной трассы в сборочной копии ядра включите
+`scripts/config -e FTRACE -e ENABLE_DEFAULT_TRACERS` перед
+`make olddefconfig` и проверьте `CONFIG_EVENT_TRACING=y` в итоговой
+конфигурации. В запускателе контрольного Linux замените `quiet` строкой
+`loglevel=8 tp_printk` и добавьте к параметрам ядра:
+
+```text
+trace_event=xhci_address_ctx,xhci_address_ctrl_ctx,xhci_setup_device_slot,xhci_setup_addressable_virt_device,xhci_queue_trb,xhci_handle_command,virtio_gpu_cmd_queue,virtio_gpu_cmd_response
+```
+
+Сверьте в последовательном выводе завершение проверки устройств и пары
+команд и ответов. В Apple VM Linux адресовал устройства Full Speed на
+физических портах 9 и 10. У обоих входные контексты имеют размер элемента
+32 байта и биты добавления Slot и EP0. В каждой паре Address Device
+сначала устанавливает BSR, затем использует тот же входной контекст
+с BSR = 0. На `GET_DISPLAY_INFO` в управляющей очереди GPU получен
+`VIRTIO_GPU_RESP_OK_DISPLAY_INFO` (`0x1101`). [Параметры ядра Linux для трассировки](https://docs.kernel.org/admin-guide/kernel-parameters.html).
+
+В голом госте добавление Link TRB в кольцо EP0, использование полного
+числа слотов, отображение RAM и регистров xHCI через MMU и назначение
+BAR таблицы MSI-X сохраняют границу проверки до адресации. Пробы
+Address Device продолжают завершаться с `VZErrorDomain Code=1`.
+Предварительная проба голого гостя отдельно подтвердила порт 9,
+Full Speed и снятие CSC. Следующая проба с этими же условиями
+и BSR вернула тот же код. Увеличение памяти гостя с 256 до 768 МиБ
+также сохранило исход адресации и запроса GPU.
+Обработчик исключений EL1 завершил гостя через PSCI при контрольной
+инструкции UDF. В пробе Address Device с BSR та же таблица векторов
+не дала сигнала от гостя. Запускатель получил остановку VZ с кодом 1.
+
 Запускатель подключает VirtIO GPU с одним выходом 640×480. Гость ARM64 без ОС обнаруживает `1af4:1050` в PCI и читает регистры устройства. В проверенной конфигурации установлен `VIRTIO_F_VERSION_1`, бит `VIRTIO_GPU_F_VIRGL` сброшен, объявлен один выход и `num_capsets = 0`. Контрольный образ, ожидающий один набор, не завершает гостя. Проба использует отдельные 32-битные чтения MMIO и не запускает очереди. Исполнение команд GPU и другие способы доступа к ускорителю требуют отдельных проверок.
 
 В отдельной пробе второй банк возможностей GPU вернул сброшенный
 `VIRTIO_F_ACCESS_PLATFORM`. Образ, ожидающий установленный бит, завершился
 тайм-аутом. Проба `GET_DISPLAY_INFO` в упакованной очереди с согласованным
-`VIRTIO_F_INDIRECT_DESC` получила `VZErrorDomain Code=1`. Ответ с параметрами
-экрана не получен. [Спецификация VirtIO 1.2](https://docs.oasis-open.org/virtio/virtio/v1.2/virtio-v1.2.html).
+`VIRTIO_F_INDIRECT_DESC` получила `VZErrorDomain Code=1`. Тот же исход
+получен с назначенным BAR таблицы MSI-X и тем же набором возможностей,
+который согласовал Linux: `INDIRECT_DESC`, `EVENT_IDX`, `VERSION_1`
+и `RING_PACKED`. [Спецификация VirtIO 1.2](https://docs.oasis-open.org/virtio/virtio/v1.2/virtio-v1.2.html).
 
 ### Вычисление Metal и Vulkan по запросу гостя Apple VM
 
@@ -737,6 +769,6 @@ xcrun nm -g "$out/ios-graph.o"
 Для SDK 27.3 проверены платформа IOS, минимальная версия 27.3 и символ `_fum_arithmetic`. В приложение включается вычислительный граф с адаптером событий iOS. Загрузочный образ и обработчик IRQ остаются частью отдельного профиля машины. Проверка покрывает сборку объекта. Линковка приложения, подпись и запуск на устройстве проверяются отдельно.
 
 <!-- FUM-MD-RECENCY:BEGIN -->
-<!-- last-content-edit: 2026-12-06 15:33:00 MSK -->
-<!-- content-sha256: sha256:beeb70d9e028cca8dbe72462ada38f670d92f0a679687dece25b65e8baeca5a9 -->
+<!-- last-content-edit: 2026-12-06 15:48:13 MSK -->
+<!-- content-sha256: sha256:237c168f530d6832f0d1d280fe676f6f83635341aa1e5e344977b1edbb83d0e2 -->
 <!-- FUM-MD-RECENCY:END -->
