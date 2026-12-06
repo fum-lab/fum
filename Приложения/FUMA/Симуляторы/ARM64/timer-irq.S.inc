@@ -60,7 +60,26 @@
     adr x13, .LtimerLog
     mov x0, #0
     mov x12, #4096
+#ifdef FUMA_VZ
+    isb
+    mrs x9, CNTVCT_EL0
+#endif
     msr CNTV_TVAL_EL0, x12
+#ifdef FUMA_VZ
+    isb
+    mrs x10, CNTV_CVAL_EL0
+    mrs x14, CNTVCT_EL0
+    // Время записи, выведенное из CVAL, лежит между двумя отсчётами.
+    sub x10, x10, x12
+    sub x10, x10, x9
+    sub x14, x14, x9
+    cmp x10, x14
+#ifdef FUMA_TIMER_EXPECT_CVAL_OUTSIDE
+    b.ls .Lfailure
+#else
+    b.hi .Lfailure
+#endif
+#endif
     msr CNTV_CTL_EL0, x11
     dsb sy
     isb

@@ -128,6 +128,7 @@ def validTimerReceipt:
     and ."сценарий" == "--журнал-таймера --захват-только-vz"
     and ."уровень" == 1 and ."подменаОтклонена" == true
     and ."послеНастройки" == {"ICC_SRE_EL1":{"SRE":"1"}}
+    and ((has("компараторПодтверждён") | not) or ."компараторПодтверждён" == true)
     and (."образSHA256" | type == "string" and test("^[0-9a-f]{64}$"));
 def immediateDAIFBranch($name; $level):
     if $name != "DAIF" or $level != "EL1" or ."операция" != "A64.MSRimmediate"
@@ -263,8 +264,9 @@ def coverage($total; $observed):
 | ($ARGS.named.live // []) as $live
 | ($ARGS.named.timer // []) as $timer
 | if ($timer | length) == 0 then .
-  elif ($timer | one) and ($timer[0] | validTimerReceipt) and $live[0].CurrentEL == "0000000000000004"
-       and ($ARGS.named.conditions | one)
+  elif (($timer | one) and ($timer[0] | validTimerReceipt)) | not
+  then error("Неверная квитанция таймера Apple VM")
+  elif $live[0].CurrentEL == "0000000000000004" and ($ARGS.named.conditions | one)
        and $ARGS.named.conditions[0]."признаки".FEAT_GICv3 == true then .
   else error("Квитанция таймера требует наблюдаемого профиля EL1 с GICv3") end
 | if ($snapshot."источник" == $forms."источник"

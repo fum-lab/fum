@@ -184,20 +184,25 @@ case "${1:-}" in
                 bounded "$output/vz" --проверить-arm64 "$output/timer-journal-vz-masked.Image" "$disk" --запись |
                     cmp <(printf 'FUMA:VZ:PSCI:OFF\n') -
                 [[ "$(shasum -a 256 "$disk")" == "$before" ]]
-                assemble_vz_capture timer-journal-vz-sre-control 1 1 7 -DFUMA_TIMER_EXPECT_SRE_CLEAR
-                status=0
-                bounded "$output/vz" --проверить-arm64 "$output/timer-journal-vz-sre-control.Image" "$disk" --запись \
-                    > "$output/timer-journal-vz-sre-control.stdout" 2> "$output/timer-journal-vz-sre-control.stderr" || status=$?
-                [[ "$status" == 4 && ! -s "$output/timer-journal-vz-sre-control.stdout" ]]
-                printf 'FUMA:VZ:TIMEOUT\n' | cmp - "$output/timer-journal-vz-sre-control.stderr"
-                [[ "$(shasum -a 256 "$disk")" == "$before" ]]
+                reject_vz_capture() {
+                    local image=$1 flag=$2 status=0
+                    assemble_vz_capture "$image" 1 1 7 "$flag"
+                    bounded "$output/vz" --проверить-arm64 "$output/$image.Image" "$disk" --запись \
+                        > "$output/$image.stdout" 2> "$output/$image.stderr" || status=$?
+                    [[ "$status" == 4 && ! -s "$output/$image.stdout" ]]
+                    printf 'FUMA:VZ:TIMEOUT\n' | cmp - "$output/$image.stderr"
+                    [[ "$(shasum -a 256 "$disk")" == "$before" ]]
+                }
+                reject_vz_capture timer-journal-vz-sre-control -DFUMA_TIMER_EXPECT_SRE_CLEAR
+                reject_vz_capture timer-journal-vz-cval-control -DFUMA_TIMER_EXPECT_CVAL_OUTSIDE
+                printf 'Apple VM: запись TVAL обновила CVAL, подмена ожидания отклонена\n'
                 printf 'Apple VM: SRE=1 подтверждено чтением после записи, подмена ожидания отклонена\n'
                 printf 'Apple VM: таймер сработал, маска IRQ сохранила журнал\n'
                 if [[ ${3:-} == --квитанция ]]; then
                     jq -cn --arg image "$(shasum -a 256 < "$output/timer-journal-vz-save.Image" | cut -d' ' -f1)" \
                         '{"схема":"fum.arm64-vz-timer.1","сценарий":"--журнал-таймера --захват-только-vz",
                           "уровень":1,"послеНастройки":{"ICC_SRE_EL1":{"SRE":"1"}},
-                          "подменаОтклонена":true,"образSHA256":$image}' >&3
+                          "подменаОтклонена":true,"компараторПодтверждён":true,"образSHA256":$image}' >&3
                 fi
                 exit 0
             fi
