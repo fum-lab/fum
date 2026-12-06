@@ -280,21 +280,33 @@
     mrs x11, CurrentEL
     cmp x11, #4
     b.ne .Lfailure
+#ifdef FUMA_SVE_ABSENT
+    mrs x11, ID_AA64PFR0_EL1
+    ubfx x11, x11, #32, #4
+    cbnz x11, .Lfailure
+    mrs x11, CPACR_EL1
+    orr x11, x11, #(3 << 16) // Разрешить SVE через ZEN, если поле реализовано.
+    msr CPACR_EL1, x11
+#endif
     adr x11, .Lvectors
     msr VBAR_EL1, x11
-    adr x11, .LreadCurrentEL
+    adr x11, .LprobeEL0
     msr ELR_EL1, x11
     mov x11, #0x3c0 // EL0t с маскированными прерываниями.
     msr SPSR_EL1, x11
     isb
     eret
-.LreadCurrentEL:
+.LprobeEL0:
+#ifdef FUMA_SVE_ABSENT
+    ptrue p0.b
+#else
     mrs x11, CurrentEL
+#endif
     b .Lhalt
 
 .LfromEL0:
     mrs x11, ELR_EL1
-    adr x12, .LreadCurrentEL
+    adr x12, .LprobeEL0
     cmp x11, x12
     b.ne .Lfailure
     mrs x11, SPSR_EL1
@@ -304,7 +316,11 @@
     lsr x11, x11, #26
     cmp x11, #FUMA_EL0_TRAP
     b.ne .Lfailure
+#ifdef FUMA_SVE_ABSENT
+    mov w0, #0xa2
+#else
     mov w0, #0xa1
+#endif
     bl .LwriteResult
     cbnz w0, .Lfailure
     b .Lstop

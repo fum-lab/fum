@@ -452,20 +452,31 @@ case "${1:-}" in
         printf 'FUMA:ERROR\n' | cmp - "$output/block-absent.stdout"
         cat "$output/block-absent.stdout"
         ;;
-    --vz-привилегии)
+    --vz-привилегии|--vz-sve-недоступен)
         [[ $# == 1 ]]
         build_vz
         disk=$(mktemp "$output/vz-el.XXXXXXXX")
         trap 'rm -f -- "$disk"' EXIT
         common=(-DFUMA_VZ -DFUMA_VZ_PCI -DFUMA_EXPECTED_PCI=0x1042
             -DFUMA_VZ_BLOCK -DFUMA_VZ_WRITE -DFUMA_EXPECTED=23)
+        marker='\241'
+        message='ARM64 CurrentEL: чтение на EL1, исключение из EL0'
+        if [[ $1 == --vz-sve-недоступен ]]; then
+            common+=(-march=armv8-a+sve -DFUMA_SVE_ABSENT)
+            marker='\242'
+            message='ARM64 SVE: поле признака равно нулю, PTRUE вызвала исключение из EL0'
+        fi
         assemble vz-el0 "${common[@]}" -DFUMA_EL0_TRAP=0
+        if [[ $1 == --vz-sve-недоступен ]]; then
+            "$llvm_bin/llvm-objdump" -d --mattr=+sve "$output/vz-el0.o" |
+                awk '$3 == "ptrue" {print $2}' | cmp <(printf '2518e3e0\n') -
+        fi
         printf 5 > "$disk"
         truncate -s 4096 "$disk"
         bounded "$output/vz" --проверить-arm64 "$output/vz-el0.Image" "$disk" --запись \
             > "$output/vz-el0.stdout"
         printf 'FUMA:VZ:PSCI:OFF\n' | cmp - "$output/vz-el0.stdout"
-        dd if="$disk" bs=1 skip=512 count=1 2>/dev/null | cmp <(printf '\241') -
+        dd if="$disk" bs=1 skip=512 count=1 2>/dev/null | cmp <(printf '%b' "$marker") -
         assemble vz-el0-control "${common[@]}" -DFUMA_EL0_TRAP=24
         printf 5 > "$disk"
         truncate -s 4096 "$disk"
@@ -475,7 +486,7 @@ case "${1:-}" in
         [[ "$status" == 4 && ! -s "$output/vz-el0-control.stdout" ]]
         printf 'FUMA:VZ:TIMEOUT\n' | cmp - "$output/vz-el0-control.stderr"
         dd if="$disk" bs=512 skip=1 count=1 2>/dev/null | cmp -n 512 /dev/zero -
-        printf 'ARM64 CurrentEL: чтение на EL1, исключение из EL0\n'
+        printf '%s\n' "$message"
         ;;
     --vz-crc32)
         [[ $# == 1 ]]
