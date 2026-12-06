@@ -241,8 +241,13 @@ private func zapustitj(_ putj: String, _ argumentyi: [String], код: Int32 = 0
         #expect(try git("rev-parse", "HEAD") == основа)
         #expect(try git("ls-remote", "--refs", приёмник).isEmpty)
     }
-    let слияние = try zapustitj(инструмент, команда + [кандидат, путь])
+    let сборки = каталог.appendingPathComponent("Приложения/FUMA/macOS/.build")
+    try FileManager.default.createDirectory(at: сборки.appendingPathComponent("FUMA.app"),
+                                            withIntermediateDirectories: true)
+    let слияние = try zapustitj(инструмент, команда + [кандидат, "--без-установки", путь])
         .trimmingCharacters(in: .newlines)
+    #expect(!FileManager.default.fileExists(
+        atPath: сборки.appendingPathComponent("обновление-редактора.log").path))
     #expect(try git("rev-parse", "HEAD") == слияние)
     #expect(try git("show", "-s", "--format=%P", "HEAD") == "\(основа) \(кандидат)")
     #expect(try git("rev-parse", "HEAD^{tree}") == дерево)

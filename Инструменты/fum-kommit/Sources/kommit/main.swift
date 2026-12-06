@@ -284,7 +284,9 @@ func vypolnitj() throws {
     } else {
         kontekst = nil
     }
-    let puti = Array(argumentyi.dropFirst(nachaloPutej))
+    let безУстановки = argumentyi[nachaloPutej] == "--без-установки"
+    let puti = Array(argumentyi.dropFirst(nachaloPutej + (безУстановки ? 1 : 0)))
+    guard !puti.isEmpty else { throw Oshibka.argumentyi }
     let tekuschij = try repo.snimok(puti: puti)
     guard tekuschij.vetka == argumentyi[3], tekuschij.baza == argumentyi[4], tekuschij.derevo == argumentyi[5],
           let адрес = tekuschij.назначение.адресОтправки,
@@ -322,7 +324,7 @@ func vypolnitj() throws {
     guard try repo.snimok(puti: puti) == tekuschij else { throw Oshibka.sostoyaniye }
     _ = try repo.git("update-ref", "-m", "fum-kommit", tekuschij.vetka, kommit, tekuschij.baza)
     print(kommit)
-    if tekuschij.основная {
+    if tekuschij.основная, !безУстановки {
         do {
             if try РедакторПослеКоммита(репозиторий: repo).запуститьВФоне() {
                 FileHandle.standardError.write(Data("Проверка редактора запущена в фоне.\n".utf8))
@@ -350,11 +352,11 @@ do {
 } catch {
     let podskazka = """
     Otkaz fum-kommit.
-    коммит-по-метаданным <корень> <ветка> <родитель> <дерево> <сообщение> <модель> <усилие> <пути...>
+    коммит-по-метаданным <корень> <ветка> <родитель> <дерево> <сообщение> <модель> <усилие> [--без-установки] <пути...>
     plan <korenj> <puti...>
-    kommit <korenj> <vetka> <baza> <derevo> <soobscheniye> <puti...>
-    kommit-s-modelju <korenj> <vetka> <baza> <derevo> <soobscheniye> <JSONL> <UUID-zadachi> <UUID-khoda> <puti...>
-    слияние-с-моделью <корень> <ветка> <основа> <дерево> <сообщение> <JSONL> <UUID-задачи> <UUID-хода> <OID-кандидата> <пути...>
+    kommit <korenj> <vetka> <baza> <derevo> <soobscheniye> [--без-установки] <puti...>
+    kommit-s-modelju <korenj> <vetka> <baza> <derevo> <soobscheniye> <JSONL> <UUID-zadachi> <UUID-khoda> [--без-установки] <puti...>
+    слияние-с-моделью <корень> <ветка> <основа> <дерево> <сообщение> <JSONL> <UUID-задачи> <UUID-хода> <OID-кандидата> [--без-установки] <пути...>
     obnovitj-redaktor <korenj> [--дождаться]
     """
     FileHandle.standardError.write(Data(podskazka.utf8))
