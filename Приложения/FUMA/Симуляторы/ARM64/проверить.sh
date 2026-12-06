@@ -1731,6 +1731,33 @@ case "${1:-}" in
         cmp "$scratch/expected" "$scratch/actual"
         printf 'Apple VM: выбор истории совпал с %s эталонами\n' "$count"
         ;;
+    --vz-префиксы)
+        [[ $# == 2 && $2 == /* && -r $2 ]]
+        build_vz
+        graphs="$repo/fuma/packages/три-исполнителя"
+        scratch=$(mktemp -d "$output/prefixes.XXXXXXXX")
+        jq -e '."шаги"[0]."аргументы"."граф" |= (
+            ."результат" = (."переменные"[] | select(."имя" == "номера") | ."значение")
+            | ."переменные" |= .[0:2])' "$2" > "$scratch/positions.json"
+        # Изменённое тело проверяет, что выпуск зависит от узла отображения.
+        jq '."шаги"[0]."аргументы"."граф"."результат"[2][1][3] = ["переменная","байт"]' \
+            "$scratch/positions.json" > "$scratch/identity.json"
+        for variant in positions identity; do
+            identity=false
+            [[ $variant != identity ]] || identity=true
+            jq -er -L "$graphs" -L "$source_dir" -f "$source_dir/выпустить-префиксы-a64.jq" \
+                "$scratch/$variant.json" > "$scratch/$variant.s"
+            jq -nr --argjson identity "$identity" -f "$source_dir/эталоны-префиксов-a64.jq" \
+                > "$scratch/$variant-cases.S"
+            stem="${scratch##*/}/$variant"
+            assemble "$stem" "-DFUMA_A64_PREFIX_CODE=\"$scratch/$variant.s\"" \
+                "-DFUMA_A64_PREFIX_CASES=\"$scratch/$variant-cases.S\""
+            [[ -z $("$llvm_bin/llvm-nm" --undefined-only "$output/$stem.o") ]]
+            bounded "$output/vz" --проверить-arm64 "$output/$stem.Image" |
+                cmp <(printf 'FUMA:VZ:PSCI:OFF\n') -
+        done
+        printf 'Apple VM: два выпуска префиксов прошли по восемь эталонов — %s\n' "$scratch"
+        ;;
     --vz-поле-объекта)
         [[ $# == 2 && $2 == /* && -r $2 ]]
         build_vz
@@ -1742,13 +1769,13 @@ case "${1:-}" in
             ."результат" = (."переменные"[] | select(."имя" == "байты") | ."значение")
             | ."переменные" = [])' "$2" > "$scratch/field.json"
         compiler="$source_dir/выпустить-поле-объекта-a64.jq"
-        jq -er -L "$graphs" -f "$compiler" "$scratch/field.json" > "$scratch/field.s"
-        if jq -er -L "$graphs" -f "$compiler" "$2" > "$scratch/unsupported.s" 2>"$scratch/unsupported.log"; then
+        jq -er -L "$graphs" -L "$source_dir" -f "$compiler" "$scratch/field.json" > "$scratch/field.s"
+        if jq -er -L "$graphs" -L "$source_dir" -f "$compiler" "$2" > "$scratch/unsupported.s" 2>"$scratch/unsupported.log"; then
             exit 1
         fi
         grep -F 'ожидает проекцию поля байты через путь' "$scratch/unsupported.log" >/dev/null
         jq '."шаги"[0]."аргументы"."граф" = false' "$scratch/field.json" > "$scratch/invalid.json"
-        if jq -er -L "$graphs" -f "$compiler" "$scratch/invalid.json" >/dev/null 2>"$scratch/invalid.log"; then
+        if jq -er -L "$graphs" -L "$source_dir" -f "$compiler" "$scratch/invalid.json" >/dev/null 2>"$scratch/invalid.log"; then
             exit 1
         fi
         grep -F 'Неподдерживаемая форма определения FUMA' "$scratch/invalid.log" >/dev/null
