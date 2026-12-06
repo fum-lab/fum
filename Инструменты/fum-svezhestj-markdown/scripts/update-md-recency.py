@@ -124,7 +124,12 @@ def parse_args() -> argparse.Namespace:
         metavar="ФАЙЛ",
         help="Пересчитать указанный Markdown-файл и его строку индекса без обхода и Git. Можно повторить.",
     )
-    return parser.parse_args()
+    parser.add_argument("--без-индекса", action="store_true",
+                        help="Обновить метки выбранных файлов, сохранив общий индекс без изменений.")
+    args = parser.parse_args()
+    if args.без_индекса and args.пути is None:
+        parser.error("--без-индекса требует --путь")
+    return args
 
 
 def parse_now(value: str | None = None) -> datetime:
@@ -553,8 +558,11 @@ def update_repository(
     читать_гит=None,
     выбранные_пути: list[str] | None = None,
     без_чтения_областей: tuple[str, ...] = (),
+    без_индекса: bool = False,
 ) -> RecencyResult:
     адресный_пересчёт = выбранные_пути is not None
+    if без_индекса and not адресный_пересчёт:
+        raise ValueError("Режим без индекса требует адресного пересчёта")
     if адресный_пересчёт and (use_git or читать_гит is not None):
         raise ValueError("Адресный пересчёт выполняется без Git")
     if читать_гит is not None and not use_git:
@@ -613,24 +621,25 @@ def update_repository(
         if changed:
             changed_paths.append(path)
 
-    try:
-        index_record, index_errors, index_changed = process_index_file(
-            records,
-            root,
-            now_label,
-            check,
-            записи=записи,
-            адресный_пересчёт=адресный_пересчёт,
-            без_чтения_областей=области,
-        )
-    except (ProjectFilesError, ValueError) as exc:
-        return RecencyResult(
-            errors=[*errors, f"project output path check failed: {exc}"],
-            changed_paths=[] if записи is not None else sorted(changed_paths),
-        )
-    errors.extend(index_errors)
-    if index_changed:
-        changed_paths.append(index_record.path)
+    if not без_индекса:
+        try:
+            index_record, index_errors, index_changed = process_index_file(
+                records,
+                root,
+                now_label,
+                check,
+                записи=записи,
+                адресный_пересчёт=адресный_пересчёт,
+                без_чтения_областей=области,
+            )
+        except (ProjectFilesError, ValueError) as exc:
+            return RecencyResult(
+                errors=[*errors, f"project output path check failed: {exc}"],
+                changed_paths=[] if записи is not None else sorted(changed_paths),
+            )
+        errors.extend(index_errors)
+        if index_changed:
+            changed_paths.append(index_record.path)
 
     if записи is not None:
         if errors:
@@ -653,6 +662,7 @@ def main() -> int:
         check=args.check,
         use_git=not args.no_git and args.пути is None,
         выбранные_пути=args.пути,
+        без_индекса=args.без_индекса,
         без_чтения_областей=tuple(args.области or ()),
     )
     if result.errors:

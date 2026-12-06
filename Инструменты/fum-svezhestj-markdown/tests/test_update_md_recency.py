@@ -29,6 +29,23 @@ class UpdateMdRecencyTests(unittest.TestCase):
         second.write_text("# README\n\nВторой текст.\n", encoding="utf-8")
         return first, second
 
+    def test_addressed_metadata_does_not_read_or_update_index(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            _, document = self.write_fixture(root)
+            index = root / update_md_recency.INDEX_PATH
+            index.parent.mkdir()
+            index.write_bytes(b"archived snapshot")
+            options = dict(use_git=False, выбранные_пути=[document.name], без_индекса=True)
+
+            result = update_md_recency.update_repository(root, **options)
+            self.assertEqual(result.errors, [])
+            self.assertEqual(result.changed_paths, [document.resolve()])
+            check = update_md_recency.update_repository(root, check=True, **options)
+            self.assertEqual(check.errors, [])
+            self.assertEqual(check.changed_paths, [])
+            self.assertEqual(index.read_bytes(), b"archived snapshot")
+
     def test_updates_markdown_metadata_and_sorted_index(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
