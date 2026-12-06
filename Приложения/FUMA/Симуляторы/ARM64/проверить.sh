@@ -35,6 +35,14 @@ encode_graph_binary() {
         "$stem.words" > "$stem.bin"
 }
 
+translate_arithmetic() {
+    local source=$1
+    local graphs="$repo/fuma/packages/три-исполнителя"
+    jq -e -L "$graphs" 'include "разобрать-форму"; graph_shape | ."вид" == "граф-JSON.1"' \
+        "$source" >/dev/null
+    "$probe" исполнить --определение "$graphs/переводчик.json" --вход текст < "$source"
+}
+
 bounded() {
     /usr/bin/perl -e 'alarm 15; exec @ARGV or die $!' "$@"
 }
@@ -116,7 +124,7 @@ case "${1:-}" in
         graphs="$repo/fuma/packages/три-исполнителя"
         build_probe
         graph="$graphs/ARM64/перестановка.json"
-        translation=$("$probe" исполнить --определение "$graphs/переводчик.json" --вход текст < "$graph" |
+        translation=$(translate_arithmetic "$graph" |
             jq -ce '."результат"."значение" | fromjson')
         jq -ej '.arm64 | strings' <<< "$translation" > "$output/timer-graph.s"
         if [[ "$1" == --журнал-таймера ]]; then
@@ -428,7 +436,7 @@ case "${1:-}" in
             actual=$(printf '[2,3,4]' | "$probe" исполнить --определение "$source" --вход текст |
                 jq -er '."результат"."значение"')
             [[ "$actual" == "$expected" ]]
-            "$probe" исполнить --определение "$graphs/переводчик.json" --вход текст < "$source" |
+            translate_arithmetic "$source" |
                 jq -ej '."результат"."значение" | fromjson | .arm64 | strings' > "$output/current-graph.s"
             if [[ ${2:-} == --vz ]]; then
                 assemble vz-graph -DFUMA_VZ "-DFUMA_EXPECTED=$expected" "-DFUMA_GRAPH=\"$output/current-graph.s\""
@@ -1127,7 +1135,7 @@ case "${1:-}" in
         build_probe
         source="$graphs/ARM64/перестановка.json"
         assembly="$output/vz-write-graph.s"
-        translation=$("$probe" исполнить --определение "$graphs/переводчик.json" --вход текст < "$source" |
+        translation=$(translate_arithmetic "$source" |
             jq -ce '."результат"."значение" | fromjson')
         jq -ej '.arm64 | strings' <<< "$translation" > "$assembly"
         disk=$(mktemp "$output/vz-write.XXXXXXXX")
@@ -1519,6 +1527,60 @@ case "${1:-}" in
         build_probe
         bash "$source_dir/сравнить-swift-arm64.sh" "$probe" "$output/vz" "$output" "$llvm_bin"
         ;;
+    --vz-префиксы)
+        [[ $# == 2 && $2 == /* && -r $2 ]]
+        build_vz
+        graphs="$repo/fuma/packages/три-исполнителя"
+        scratch=$(mktemp -d "$output/prefixes.XXXXXXXX")
+        jq -e '."шаги"[0]."аргументы"."граф" |= (
+            ."результат" = (."переменные"[] | select(."имя" == "номера") | ."значение")
+            | ."переменные" |= .[0:2])' "$2" > "$scratch/positions.json"
+        # Изменённое тело проверяет, что выпуск зависит от узла отображения.
+        jq '."шаги"[0]."аргументы"."граф"."результат"[2][1][3] = ["переменная","байт"]' \
+            "$scratch/positions.json" > "$scratch/identity.json"
+        for variant in positions identity; do
+            identity=false
+            [[ $variant != identity ]] || identity=true
+            jq -er -L "$graphs" -L "$source_dir" -f "$source_dir/выпустить-префиксы-a64.jq" \
+                "$scratch/$variant.json" > "$scratch/$variant.s"
+            jq -nr --argjson identity "$identity" -f "$source_dir/эталоны-префиксов-a64.jq" \
+                > "$scratch/$variant-cases.S"
+            stem="${scratch##*/}/$variant"
+            assemble "$stem" "-DFUMA_A64_PREFIX_CODE=\"$scratch/$variant.s\"" \
+                "-DFUMA_A64_PREFIX_CASES=\"$scratch/$variant-cases.S\""
+            [[ -z $("$llvm_bin/llvm-nm" --undefined-only "$output/$stem.o") ]]
+            bounded "$output/vz" --проверить-arm64 "$output/$stem.Image" |
+                cmp <(printf 'FUMA:VZ:PSCI:OFF\n') -
+        done
+        printf 'Apple VM: два выпуска префиксов прошли по восемь эталонов — %s\n' "$scratch"
+        ;;
+    --vz-поле-объекта)
+        [[ $# == 2 && $2 == /* && -r $2 ]]
+        build_vz
+        graphs="$repo/fuma/packages/три-исполнителя"
+        scratch=$(mktemp -d "$output/object-field.XXXXXXXX")
+        stem="${scratch##*/}/field"
+        # Берём исходный узел из определения декодера, без замены тела узла.
+        jq -e '."шаги"[0]."аргументы"."граф" |= (
+            ."результат" = (."переменные"[] | select(."имя" == "байты") | ."значение")
+            | ."переменные" = [])' "$2" > "$scratch/field.json"
+        compiler="$source_dir/выпустить-поле-объекта-a64.jq"
+        jq -er -L "$graphs" -L "$source_dir" -f "$compiler" "$scratch/field.json" > "$scratch/field.s"
+        if jq -er -L "$graphs" -L "$source_dir" -f "$compiler" "$2" > "$scratch/unsupported.s" 2>"$scratch/unsupported.log"; then
+            exit 1
+        fi
+        grep -F 'ожидает проекцию поля байты через путь' "$scratch/unsupported.log" >/dev/null
+        jq '."шаги"[0]."аргументы"."граф" = false' "$scratch/field.json" > "$scratch/invalid.json"
+        if jq -er -L "$graphs" -L "$source_dir" -f "$compiler" "$scratch/invalid.json" >/dev/null 2>"$scratch/invalid.log"; then
+            exit 1
+        fi
+        grep -F 'Неподдерживаемая форма определения FUMA' "$scratch/invalid.log" >/dev/null
+        assemble "$stem" "-DFUMA_A64_FIELD_CODE=\"$scratch/field.s\""
+        [[ -z $("$llvm_bin/llvm-nm" --undefined-only "$output/$stem.o") ]]
+        bounded "$output/vz" --проверить-arm64 "$output/$stem.Image" |
+            cmp <(printf 'FUMA:VZ:PSCI:OFF\n') -
+        printf 'Apple VM: проекция поля байты прошла семь эталонов — %s\n' "$scratch"
+        ;;
     --vz-графика|--vz-кадр)
         [[ $# == 1 ]]
         common=(-DFUMA_VZ -DFUMA_VZ_PCI -DFUMA_EXPECTED_PCI=0x1050 -DFUMA_EXPECTED=11
@@ -1596,7 +1658,7 @@ case "${1:-}" in
             source="$graphs/ARM64/$name.json"
             fixtures="$graphs/ARM64/$name-входы.json"
         fi
-        translation=$("$probe" исполнить --определение "$graphs/переводчик.json" --вход текст < "$source" |
+        translation=$(translate_arithmetic "$source" |
             jq -ce '."результат"."значение" | fromjson')
         jq -ej '.arm64 | strings' <<< "$translation" > "$output/boundary-graph.s"
         jq -e 'length > 0 and .[0]."ответ" != null' "$fixtures" >/dev/null
