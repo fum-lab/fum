@@ -38,6 +38,9 @@ def guardValue($features; $level):
     elif ._type == "AST.Function" and .name == "IsFeatureImplemented" and .parameters == []
          and (.arguments | length) == 1 and .arguments[0]._type == "AST.Identifier" then
         $features[.arguments[0].value] | if type == "boolean" then . else null end
+    elif $level != null and $level != "EL0" and ._type == "AST.Function"
+         and (.name | IN("EffectivelyAtEL0InHost", "EffectivelyAtEL0NotInHost"))
+         and .arguments == [] and .parameters == [] then false
     elif $level != null and ._type == "AST.BinaryOp" and (.op == "==" or .op == "!=") then
         (if .left | pstateEL then .right | levelAtom
          elif .right | pstateEL then .left | levelAtom else null end) as $expected
@@ -51,6 +54,11 @@ def permissionBranches($guards):
         | .access
         | if type == "array" then .[] | permissionBranches($next)
           else permissionBranches($next) end
+    end;
+def uniqueAccessBranch:
+    if type != "array" or any(.[]; ."предикатыВыполнены" == null) then null
+    else map(select(."предикатыВыполнены" == true))
+        | if one then .[0] | { "тип": ."тип", "имя": ."имя" } else null end
     end;
 def validatedRejections($forms; $records):
     if ($records | type) != "array" then error("Нужен массив свидетельств отказа ARM64") else . end
@@ -71,6 +79,9 @@ def attach($forms; $catalog; $witnesses; $rejections; $profile; $level):
         or any($profile."формы"[]; has("условие") | not)
         or any($profile."формы"[]."условие"; . != null and type != "boolean")
     then error("Неверный отчёт условий форм ARM64") else . end
+    | ($profile."признаки" // {} | if $level == null then .
+        elif .FEAT_AA64 == false then error("Снимок AArch64 противоречит профилю признаков")
+        else .FEAT_AA64 = true end) as $accessFeatures
     | INDEX($profile."формы"[]; formKey) as $conditions
     | if ($conditions | length) != ($profile."формы" | length)
          or ($conditions | length) != ($forms."формы" | length)
@@ -97,11 +108,11 @@ def attach($forms; $catalog; $witnesses; $rejections; $profile; $level):
               "ветвиДоступа": (if .value."правилаДоступа" == null then null
                               else [.value."правилаДоступа" | permissionBranches([])
                                 | . + {"предикатыВыполнены": ([."предикаты"[]
-                                    | guardValue($profile."признаки"; $level)] | combineGuards(true))}]
+                                    | guardValue($accessFeatures; $level)] | combineGuards(true))}]
                               end),
               "именаКодировок": [.value."кодировка"[].asmvalue],
               "свидетельства": (($byAccess[accessKey($name; .value)] // []) | map(.[0]))
-            }]
+            } | . + {"однозначнаяВетвь": (."ветвиДоступа" | uniqueAccessBranch)}]
       };
 def wordsFromTranslation($report):
     if $report."схема" != "fuma.arm64.1"
