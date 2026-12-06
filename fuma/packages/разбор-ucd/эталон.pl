@@ -3,8 +3,8 @@ use warnings;
 use JSON::PP;
 
 my ($mode, $file) = @ARGV;
-die "expected input, rows or intervals and a source file\n"
-    unless @ARGV == 2 && $mode =~ /\A(?:input|rows|intervals)\z/;
+die "expected input, rows, full or intervals and a source file\n"
+    unless @ARGV == 2 && $mode =~ /\A(?:input|rows|full|intervals)\z/;
 open my $input, '<:raw', $file or die "$file: $!";
 binmode STDOUT, ':raw';
 my $json = JSON::PP->new->canonical->ascii;
@@ -54,6 +54,8 @@ while (defined(my $line = <$input>)) {
         $field[3] = "$ccc";
         $field[0] = [unpack 'C*', $code];
         print $json->encode(\@field), "\n";
+    } elsif ($mode eq 'full') {
+        print $json->encode([$point, $scalar, [map { "$_" } @field]]), "\n";
     } elsif ($mode eq 'rows') {
         print $json->encode([$point, $scalar, "$name", "$gc", "$ccc", "$bidi", "$mirrored", "$upper", "$lower", "$title"]), "\n";
     }
