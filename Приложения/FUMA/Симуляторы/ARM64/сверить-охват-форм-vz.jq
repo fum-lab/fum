@@ -22,7 +22,7 @@ def liveLevels($forms):
                             success: $atomics."уровень",
                             failure: (if ."слово" == $atomics."словоОтказа"
                                       then $atomics."уровень" else null end)}),
-        (."проверкаFP16VZ"[]? | {receipt: ., success: null, failure: ."уровеньОтказа"}),
+        (."проверкаFP16VZ"[]? | {receipt: ., success: ."уровеньИсполнения", failure: ."уровеньОтказа"}),
         (."проверкаПривилегийVZ"[]?
          | {receipt: ., success: (if ."сценарий" == "--vz-привилегии"
                                    then ."уровеньЧтенияCurrentEL" else null end),

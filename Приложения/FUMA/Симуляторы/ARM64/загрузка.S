@@ -451,10 +451,8 @@ _fum_arithmetic:
 .LprobeEL0:
 #ifdef FUMA_FP16_PROBE_WORD
     .inst FUMA_FP16_PROBE_WORD
-#if FUMA_EL0_TRAP == 0x15
     svc #7
 .Lfp16Resume:
-#endif
 #elif defined(FUMA_SVE_ABSENT)
 #ifdef FUMA_PTRUE_WORD
     .inst FUMA_PTRUE_WORD
@@ -471,28 +469,35 @@ _fum_arithmetic:
     b .Lhalt
 
 .LfromEL0:
-    mrs x11, ELR_EL1
-#if defined(FUMA_FP16_PROBE_WORD) && FUMA_EL0_TRAP == 0x15
-    adr x12, .Lfp16Resume
-#else
-    adr x12, .LprobeEL0
-#endif
-    cmp x11, x12
-    b.ne .Lfailure
     mrs x11, SPSR_EL1
     tst x11, #0xf
     b.ne .Lfailure
     mrs x11, ESR_EL1
-    lsr x11, x11, #26
-    cmp x11, #FUMA_EL0_TRAP
+    lsr x12, x11, #26
+#if defined(FUMA_FP16_PROBE_WORD) && FUMA_EL0_TRAP == 0
+    cbz x12, .Lfp16Rejected
+    cmp x12, #0x15
     b.ne .Lfailure
-#ifdef FUMA_FP16_PROBE_WORD
+    uxth w11, w11
+    cmp w11, #7
+    b.ne .Lfailure
+    adr x12, .Lfp16Resume
+    mov w0, #0xa4
+    b .LverifyProbeAddress
+.Lfp16Rejected:
     mov w0, #0xa3
 #elif defined(FUMA_SVE_ABSENT)
     mov w0, #0xa2
 #else
     mov w0, #0xa1
 #endif
+    cmp x12, #FUMA_EL0_TRAP
+    b.ne .Lfailure
+    adr x12, .LprobeEL0
+.LverifyProbeAddress:
+    mrs x11, ELR_EL1
+    cmp x11, x12
+    b.ne .Lfailure
     bl .LwriteResult
     cbnz w0, .Lfailure
     b .Lstop
