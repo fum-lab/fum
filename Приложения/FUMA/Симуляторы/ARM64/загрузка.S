@@ -487,6 +487,8 @@ _start:
     b .LevaluateRequest
 #elif defined(FUMA_A64_BENCHMARK)
     b .LmeasureFUMAGraph
+#elif defined(FUMA_A64_SHEET_JOURNAL)
+    b .LreplaySheetTransition
 #elif defined(FUMA_A64_SHEET_CODE)
     b .LcheckSheetTransition
 #elif defined(FUMA_VZ_GPU)
@@ -690,7 +692,9 @@ _fum_arithmetic:
 #ifdef FUMA_A64_BENCHMARK
 #include "benchmark-arm64.S.inc"
 #endif
-#ifdef FUMA_A64_SHEET_CODE
+#ifdef FUMA_A64_SHEET_JOURNAL
+#include "журнал-листов.S.inc"
+#elif defined(FUMA_A64_SHEET_CODE)
 #include "переход-листа.S.inc"
 #endif
 #ifdef FUMA_EL0_TRAP

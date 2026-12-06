@@ -216,7 +216,7 @@
 #endif
     mov x26, x30
     mov w12, #1
-#ifdef FUMA_VZ_STATE_PROGRAM
+#if defined(FUMA_VZ_STATE_PROGRAM) || defined(FUMA_A64_SHEET_JOURNAL)
     mov w13, #4097
 #elif defined(FUMA_VZ_EVALUATOR)
     mov w13, #1025
@@ -228,7 +228,7 @@
     mov w0, #-1
     b .LreadDone
 .LreadByte:
-#if !defined(FUMA_TIMER_SAVE) && !defined(FUMA_TIMER_REPLAY) && !defined(FUMA_VZ_GRAPH_RECORD) && !defined(FUMA_VZ_EVALUATOR)
+#if !defined(FUMA_TIMER_SAVE) && !defined(FUMA_TIMER_REPLAY) && !defined(FUMA_VZ_GRAPH_RECORD) && !defined(FUMA_VZ_EVALUATOR) && !defined(FUMA_A64_SHEET_JOURNAL)
     adr x10, .Lsector
     ldrb w0, [x10]
 #ifndef FUMA_VZ_SAVED_RESULT
@@ -367,6 +367,11 @@
     mov x0, #1
 #endif
 .LwriteSnapshotSector:
+#ifdef FUMA_A64_SHEET_JOURNAL
+    adr x10, .Ldesc
+    mov w11, #512
+    str w11, [x10, #24]
+#endif
     mov x9, x27
     mov x16, x28
     adr x10, .Lrequest
@@ -488,7 +493,7 @@
     .long 16
     .short 1, 1
     .quad 0
-#ifdef FUMA_VZ_STATE_PROGRAM
+#if defined(FUMA_VZ_STATE_PROGRAM) || defined(FUMA_A64_SHEET_JOURNAL)
     .long 4096
 #elif defined(FUMA_VZ_EVALUATOR)
     .long 1024
@@ -518,7 +523,7 @@
 .Lsector:
 #ifdef FUMA_VZ_FDT
     .zero 16384
-#elif defined(FUMA_VZ_STATE_PROGRAM)
+#elif defined(FUMA_VZ_STATE_PROGRAM) || defined(FUMA_A64_SHEET_JOURNAL)
     .zero 4096
 #elif defined(FUMA_VZ_EVALUATOR)
     .zero 1024
