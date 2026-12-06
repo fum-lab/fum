@@ -69,6 +69,28 @@ build_probe() {
     probe="$build/debug/FUMStructuringOperatorMemoryProbe"
 }
 
+build_native_graph() {
+    local scratch=$1 compiler=$2 graph=$3 relocations
+    jq -er -f "$compiler" "$graph" > "$scratch/transition.c"
+    "$llvm_bin/clang" --target=aarch64-none-elf -ffreestanding -fno-stack-protector -fno-jump-tables \
+        -O2 -Wall -Wextra -Werror -c "$scratch/transition.c" -o "$scratch/transition.o"
+    relocations=$("$llvm_bin/llvm-readelf" --relocations "$scratch/transition.o")
+    [[ "$relocations" == *"There are no relocations in this file."* ]]
+    [[ -z $("$llvm_bin/llvm-nm" --undefined-only "$scratch/transition.o") ]]
+    "$llvm_bin/llvm-objcopy" -O binary --only-section=.text "$scratch/transition.o" "$scratch/transition.bin"
+}
+
+build_sheet_frame_probe() {
+    local scratch=$1 font
+    xcrun swiftc -parse-as-library -swift-version 6 -warnings-as-errors \
+        "$source_dir/ПодготовкаШрифта.swift" -o "$scratch/font"
+    font="$repo/Приложения/FUMA/Операторы/Шрифт/Ресурсы/Canada1500-Regular.ttf"
+    "$scratch/font" "$font" "$scratch/font.bin"
+    xcrun swiftc -parse-as-library -swift-version 6 -strict-concurrency=complete -warnings-as-errors \
+        "$source_dir/ПроверкаКадра.swift" -o "$scratch/frame"
+    codesign --force --sign - --entitlements "$source_dir/../vz.plist" "$scratch/frame"
+}
+
 check_system_accesses() {
     "$llvm_bin/llvm-objdump" -d "$output/$1.o" |
         jq -eRs --arg scenario "$2" --arg variant "$3" \
@@ -1368,6 +1390,75 @@ case "${1:-}" in
             printf 'FUMA:VZ:TIMEOUT\n' | cmp - "$output/$control.stderr"
         done
         printf 'ARM64: xHCI выполнил No Op, сбросил USB-порт и выделил слот\n'
+        ;;
+    --vz-журнал-сеанса-из-отчётов)
+        [[ $# == 1 ]]
+        build_vz
+        scratch=$(mktemp -d "$output/hid-journal.XXXXXXXX")
+        stem="${scratch##*/}/hid-journal"
+        jq -er -f "$source_dir/выпустить-переход-листа-a64.jq" \
+            "$repo/fuma/packages/текстовый-буфер/листы-и-холст.json" > "$scratch/transition.s"
+        build_native_graph "$scratch" "$source_dir/выпустить-аккорд-a64.jq" \
+            "$repo/fuma/packages/текстовый-буфер/аккорд-переноса-строки.json"
+        mkdir "$scratch/canvas"
+        build_native_graph "$scratch/canvas" "$source_dir/выпустить-выбор-холста-a64.jq" \
+            "$source_dir/выбор-холста.json"
+        build_sheet_frame_probe "$scratch"
+        assemble "$stem" -DFUMA_VZ -DFUMA_VZ_PCI -DFUMA_EXPECTED_PCI=0x1042 -DFUMA_VZ_BLOCK \
+            -DFUMA_EXPECTED=11 -DFUMA_VZ_WRITE -DFUMA_A64_SHEET_JOURNAL -DFUMA_A64_HID_JOURNAL \
+            -DFUMA_A64_HID_CHORD_JOURNAL -DFUMA_A64_SHEET_CHORD -DFUMA_A64_MIXED_JOURNAL \
+            -DFUMA_A64_CANVAS_JOURNAL -DFUMA_VZ_GPU -DFUMA_A64_SHEET_DISPLAY -DFUMA_A64_SHEET_PIXELS \
+            -DFUMA_GPU_HOLD_FRAME -DFUMA_GPU_CAPSETS=0 -DFUMA_GPU_DISPLAY_WIDTH=640 -DFUMA_GPU_RESOURCE_FORMAT=2 \
+            "-DFUMA_A64_SHEET_CODE=\"$scratch/transition.s\"" "-DFUMA_GRAPH_MACHINE=\"$scratch/transition.bin\"" \
+            "-DFUMA_A64_CANVAS_MACHINE=\"$scratch/canvas/transition.bin\"" "-DFUMA_A64_SHEET_FONT=\"$scratch/font.bin\""
+        [[ -z $("$llvm_bin/llvm-nm" --undefined-only "$output/$stem.o") ]]
+        xcrun swiftc -parse-as-library -swift-version 6 -strict-concurrency=complete -warnings-as-errors \
+            -D FUMA_FRAME_HELPER "$source_dir/ПроверкаВвода.swift" "$source_dir/ПроверкаКадра.swift" \
+            -o "$scratch/window"
+        codesign --force --sign - --entitlements "$source_dir/../vz.plist" "$scratch/window"
+
+        /usr/bin/perl -e '
+            print "\0" x 512, pack("Q<3", 0, 3, 1);
+            print pack("Ca60", length($_), $_) for @ARGV;
+            print "\0" x (61 * 5 + 512 * 6);
+        ' 'Первый лист' 'Второй лист' 'Третий лист' > "$scratch/seed.raw"
+        printf '\003' | dd of="$scratch/seed.raw" bs=1 seek=$((512 + 468)) conv=notrunc 2>/dev/null
+        cp "$scratch/seed.raw" "$scratch/live.raw"
+        cp "$scratch/seed.raw" "$scratch/expected.raw"
+        /usr/bin/perl -e '
+            print "FUMAINP1", pack("Q<", 13);
+            print pack("Q<2", 0, $_) for (44 << 16, (44 << 16) | 8,
+                (44 << 24) | (13 << 16) | 8, (44 << 16) | 8, 44 << 16, 0, 41 << 16, 0);
+            print pack("Q<V2", 1, @$_) for ([320, 95], [200, 440], [620, 95]);
+            print pack("Q<4", 0, 40 << 16, 0, 0), "\0" x 288;
+        ' | dd of="$scratch/expected.raw" bs=512 count=1 conv=notrunc 2>/dev/null
+        /usr/bin/perl -e '
+            print pack("Q<3", 3, 4, 1);
+            print pack("Ca60", length($_), $_) for @ARGV;
+            print "\0" x (61 * 4);
+        ' $'П\nервый лист' 'Второй лист' 'Третий лист' '' > "$scratch/snapshot"
+        printf '\001\003' | dd of="$scratch/snapshot" bs=1 seek=468 conv=notrunc 2>/dev/null
+        dd if="$scratch/snapshot" of="$scratch/expected.raw" bs=512 seek=2 count=1 conv=notrunc 2>/dev/null
+
+        bounded "$scratch/window" "$output/$stem.Image" "$scratch/live.raw" --сеанс-и-экран |
+            cmp <(printf 'FUMA:VZ:HID:OK\n') -
+        cmp "$scratch/expected.raw" "$scratch/live.raw"
+        cp "$scratch/seed.raw" "$scratch/replay.raw"
+        dd if="$scratch/live.raw" of="$scratch/replay.raw" bs=512 count=1 conv=notrunc 2>/dev/null
+        bounded "$scratch/frame" "$output/$stem.Image" "$scratch/сеанс.png" "$scratch/replay.raw" лист-пусто
+        cmp "$scratch/live.raw" "$scratch/replay.raw"
+
+        cp "$scratch/seed.raw" "$scratch/invalid.raw"
+        dd if="$scratch/live.raw" of="$scratch/invalid.raw" bs=512 count=1 conv=notrunc 2>/dev/null
+        printf '\002' | dd of="$scratch/invalid.raw" bs=1 seek=16 conv=notrunc 2>/dev/null
+        cp "$scratch/invalid.raw" "$scratch/invalid-expected.raw"
+        status=0
+        bounded "$output/vz" --проверить-arm64 "$output/$stem.Image" "$scratch/invalid.raw" --запись-и-графика \
+            > "$scratch/invalid.stdout" 2> "$scratch/invalid.stderr" || status=$?
+        [[ $status == 4 && ! -s "$scratch/invalid.stdout" ]]
+        printf 'FUMA:VZ:TIMEOUT\n' | cmp - "$scratch/invalid.stderr"
+        cmp "$scratch/invalid-expected.raw" "$scratch/invalid.raw"
+        printf 'Apple VM: шесть живых кадров проверены, журналы совпали побайтно. Каталог: %s\n' "$scratch"
         ;;
     --vz-прямой-журнал-листов|--vz-журнал-и-графика|--vz-кадры-листов)
         [[ $# == 1 ]]
