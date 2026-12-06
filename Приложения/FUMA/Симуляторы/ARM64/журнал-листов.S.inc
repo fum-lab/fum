@@ -208,6 +208,9 @@
     b .LcontinueWindowSession
 
 .LfinishWindowSession:
+    adr x10, .LhidJournal
+    ldr x10, [x10, #8]
+    cbz x10, .Lstop
     adr x10, .LinputDiskContext
     ldp x27, x28, [x10]
     ldr x21, [x10, #16]
