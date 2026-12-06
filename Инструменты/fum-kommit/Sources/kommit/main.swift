@@ -16,7 +16,6 @@ struct НазначениеGit: Equatable {
 
     func допускает(_ ref: String) -> Bool {
         ref == основнаяВетка || веткаИсполнителя(ref)
-            || (репозиторий == общийРепозиторий && ref.hasPrefix("refs/heads/codex/"))
     }
 }
 

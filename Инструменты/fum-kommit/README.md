@@ -8,10 +8,7 @@ swift run fum-kommit plan "$REPO" "$FILE"
 swift run fum-kommit kommit "$REPO" "$REF" "$PARENT" "$TREE" "$MESSAGE" "$FILE"
 ```
 
-Peredayte polnyij spisok fajlov iz indeksa otdeljnymi argumentami. Komanda
-`kommit` povtorno sveryaet sostav i derevo, sozdayot obyyekt kommita i prodvigayet
-vetku `fum-lab/fum/master` ili vetku s prefiksom `codex/` ili
-`fum-lab/fum/codex/`, yesli yeyo vershina sovpadayet s ozhidayemoj.
+Передайте полный список файлов из индекса отдельными аргументами. Команда `kommit` повторно сверяет состав и дерево, создаёт объект коммита и продвигает основную ветку `владелец/репозиторий/master` или ветку исполнителя `владелец/репозиторий/codex/имя-работы`, если её вершина совпадает с ожидаемой. Короткие ветки `codex/*` сохраняются как источники истории. Для фиксации работы выберите ветку с префиксом репозитория.
 Dlya `fum-lab/fum/master` instrument beret adres avtora
 i dannyye kommittera iz ozhidayemogo roditelya s avtorom `FUM Codex`.
 Modelj iz roditelya ne perenositsya. Dlya lichnoj vetki imya i pochtu zadaet
@@ -111,6 +108,6 @@ fum-kommit коммит-по-метаданным "$REPO" "$REF" "$PARENT" "$TRE
 Обычный Git вне этой команды, предупреждения сборки и внешних инструментов пока не охвачены. [План миграции](../../корень/диспетчер/perenesti-proverki-na-swift-testing.json) предусматривает проверку оставшихся импортов.
 
 <!-- FUM-MD-RECENCY:BEGIN -->
-<!-- last-content-edit: 2026-12-06 18:09:10 MSK -->
-<!-- content-sha256: sha256:84ba9bbd4f114f82fe0db6625c4b49de7c1f00d5f29456db05988e464b6029a3 -->
+<!-- last-content-edit: 2026-12-06 18:51:16 MSK -->
+<!-- content-sha256: sha256:72754e08adb9c796e58f781a46f4b070b67f94d56ed83ec9531c58a334c34d53 -->
 <!-- FUM-MD-RECENCY:END -->

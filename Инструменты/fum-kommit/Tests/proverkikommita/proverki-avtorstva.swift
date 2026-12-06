@@ -83,6 +83,13 @@ private func zapustitj(_ putj: String, _ argumentyi: [String], код: Int32 = 0
     _ = try git("init", "--bare", "-q", приёмникПроверки)
     _ = try git("remote", "add", "origin", приёмникПроверки)
     _ = try git("switch", "-q", "-c", "codex/lint")
+    let короткаяВетка = "refs/heads/codex/lint"
+    _ = try zapustitj(binarnik, ["plan", korenj, путь], код: 1)
+    _ = try zapustitj(binarnik, ["kommit", korenj, короткаяВетка, основа[1], основа[2],
+                                "рост\n\nFUM-Warnings: +1 проверка совместимости", путь], код: 1)
+    #expect(try git("rev-parse", короткаяВетка) == основа[1] + "\n")
+    #expect(try git("ls-remote", "--heads", "origin", короткаяВетка).isEmpty)
+    _ = try git("switch", "-q", "-c", "fum-lab/fum/codex/lint")
     _ = try git("config", "user.name", "Fixture")
     _ = try git("config", "user.email", "fixture@example.invalid")
     let планПроверки = try zapustitj(binarnik, ["plan", korenj, путь]).split(separator: "\n").map(String.init)
