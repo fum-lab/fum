@@ -90,10 +90,12 @@ done >> "$output/эталоны.S"
     -Osize -Xfrontend -function-sections -emit-object -o "$output/разбор.o" \
     "$core/ЗакрытыйРазбор.swift" "$core/ПределыИсполнения.swift" "$core/ГрафJSON.swift" \
     "$core/КодированиеУзлаJSON.swift" "$core/ВычислениеГрафаJSON.swift" "$core/ПоискГрафем.swift" \
-    "$own/ПробаРазбора.swift" "$own/ВычислительГостя.swift"
+    "$own/ПробаРазбора.swift" "$own/../ВычислительГостя.swift"
+clang_flags=(--target=riscv64-none-elf -march=rv64imafdc -mabi=lp64 -ffreestanding
+    -fno-builtin -O2 -Wall -Wextra -Werror)
+"$llvm/clang" "${clang_flags[@]}" -c "$own/../среда-гостя.c" -o "$output/общая-среда.o"
 for source in среда-гостя арифметика-среды; do
-    "$llvm/clang" --target=riscv64-none-elf -march=rv64imafdc -mabi=lp64 -ffreestanding \
-        -fno-builtin -O2 -Wall -Wextra -Werror -c "$own/$source.c" -o "$output/$source.o"
+    "$llvm/clang" "${clang_flags[@]}" -c "$own/$source.c" -o "$output/$source.o"
 done
 "$llvm/clang" --target=riscv64-none-elf -march=rv64imafdc_zicsr_zifencei -mabi=lp64 -mno-relax \
     "-DFUMA_GUEST_CASES=\"$output/эталоны.S\"" \
@@ -101,7 +103,7 @@ done
     -c "$own/загрузка-интерпретатора.S" -o "$output/загрузка.o"
 "$lld" -m elf64lriscv -T "$own/размещение-интерпретатора.ld" --gc-sections \
     -o "$output/гость.elf" "$output/загрузка.o" "$output/разбор.o" "$output/среда-гостя.o" \
-    "$output/арифметика-среды.o" "$lib/libswiftEmbeddedPlatformPOSIX.a" \
+    "$output/общая-среда.o" "$output/арифметика-среды.o" "$lib/libswiftEmbeddedPlatformPOSIX.a" \
     "$lib/libswiftUnicodeDataTables.a" "$lib/libswiftCore.a"
 
 # Таймер остаётся у родителя, поскольку QEMU переустанавливает обработчики.

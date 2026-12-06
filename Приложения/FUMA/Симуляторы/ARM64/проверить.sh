@@ -534,6 +534,91 @@ case "${1:-}" in
             printf '%s\n' "$message"
         fi
         ;;
+    --vz-интерпретатор)
+        [[ $# == 1 ]]
+        swiftc=${FUMA_SWIFTC:?Укажите путь к swiftc из проверенного комплекта Embedded Swift}
+        swift_bin=$(cd "$(dirname "$swiftc")" && pwd -P)
+        lld=${FUMA_LLD:-"$swift_bin/ld.lld"}
+        target=aarch64-none-none-elf
+        lib="$swift_bin/../lib/swift/embedded/$target"
+        core="$repo/Прототипы/память-структурирующих-операторов/Sources/FUMStructuringOperatorMemory"
+        shared="$repo/fuma/packages/три-исполнителя"
+        build_vz
+        build_probe
+
+        "$swiftc" -enable-experimental-feature Embedded -enable-experimental-feature Extern -wmo \
+            -target "$target" -parse-as-library -package-name FUM -Osize -emit-object \
+            "$core/ЗакрытыйРазбор.swift" "$core/ПределыИсполнения.swift" "$core/ГрафJSON.swift" \
+            "$core/КодированиеУзлаJSON.swift" "$core/ВычислениеГрафаJSON.swift" "$core/ПоискГрафем.swift" \
+            "$shared/ВычислительГостя.swift" -o "$output/vz-evaluator-core.o"
+        flags=(--target=aarch64-none-elf -ffreestanding -fno-builtin -O2 -Wall -Wextra -Werror)
+        "$llvm_bin/clang" "${flags[@]}" -c "$shared/среда-гостя.c" -o "$output/vz-evaluator-common.o"
+        "$llvm_bin/clang" "${flags[@]}" -c "$source_dir/среда-интерпретатора-vz.c" -o "$output/vz-evaluator-platform.o"
+        "$llvm_bin/clang" --target=aarch64-none-elf -I "$shared/ARM64" -I "$source_dir" \
+            -DFUMA_VZ -DFUMA_VZ_PCI -DFUMA_EXPECTED_PCI=0x1042 -DFUMA_VZ_BLOCK -DFUMA_VZ_EVALUATOR \
+            -DFUMA_VZ_WRITE -DFUMA_EXPECTED=0 -c "$source_dir/загрузка.S" -o "$output/vz-evaluator-boot.o"
+        elf="$output/vz-evaluator.elf"
+        image="$output/vz-evaluator.Image"
+        "$lld" -m aarch64elf -pie --no-dynamic-linker -z notext -T "$source_dir/размещение-интерпретатора-vz.ld" \
+            "$output/vz-evaluator-boot.o" "$output/vz-evaluator-common.o" "$output/vz-evaluator-platform.o" \
+            "$output/vz-evaluator-core.o" "$lib/libswiftCore.a" "$lib/libswiftUnicodeDataTables.a" \
+            "$lib/libswiftEmbeddedPlatformPOSIX.a" -o "$elf"
+        "$llvm_bin/llvm-readelf" -r "$elf" |
+            awk '/R_AARCH64_/ {++n; if ($3!="R_AARCH64_RELATIVE") bad=1} END {exit (n==0 || bad)}'
+        "$llvm_bin/llvm-objcopy" -O binary "$elf" "$image"
+        image_size=$(od -An -tu8 -j16 -N8 "$image" | tr -d '[:space:]')
+        [[ "$image_size" =~ ^[0-9]+$ && "$image_size" -ge $(wc -c < "$image") ]]
+        truncate -s "$image_size" "$image"
+
+        graph="$shared/ARM64/перестановка.json"
+        disk=$(mktemp "$output/vz-evaluator.XXXXXXXX")
+        trap 'rm -f -- "$disk"' EXIT
+        graph_bytes=$(jq -ce '."шаги"[0]."аргументы"."граф"' "$graph")
+        for input in '[2,3,4]' '[5,3,4]' '[1000001,0,0]' 'неверный-граф'; do
+            request=$graph_bytes
+            status=0
+            if [[ "$input" == неверный-граф ]]; then
+                request='{'
+                input='0'
+                status=1
+                expected=схема
+            else
+                if answer=$(printf '%s' "$input" | "$probe" исполнить --определение "$graph" --вход текст 2>&1); then
+                    expected=$(jq -er '."результат"."значение" | strings' <<< "$answer")
+                else
+                    [[ $? == 1 ]]
+                    status=1
+                    expected=$(jq -er '."код" | strings' <<< "$answer")
+                fi
+            fi
+            /usr/bin/perl -e '
+                my ($graph, $input) = @ARGV;
+                my $length = length($graph) + length($input);
+                die "Несовместимый размер запроса" unless length($graph) && $length <= 1016;
+                print pack("V2", length($graph), length($input)), $graph, $input, "\0" x (4088 - $length);
+            ' -- "$request" "$input" > "$disk"
+            /usr/bin/perl -e '
+                local $/;
+                my ($status, $value) = @ARGV;
+                my $disk = <STDIN>;
+                substr($disk, 1024, 512) = pack("V2", length($value), $status) . $value . "\0" x (504 - length($value));
+                print $disk;
+            ' -- "$status" "$expected" < "$disk" > "$output/vz-evaluator-expected.raw"
+            bounded "$output/vz" --проверить-arm64 "$image" "$disk" --запись |
+                cmp <(printf 'FUMA:VZ:PSCI:OFF\n') -
+            cmp "$output/vz-evaluator-expected.raw" "$disk"
+        done
+
+        /usr/bin/perl -e 'print pack("V2", 1017, 0), "\0" x 4088' > "$disk"
+        cp "$disk" "$output/vz-evaluator-expected.raw"
+        rc=0
+        bounded "$output/vz" --проверить-arm64 "$image" "$disk" --запись \
+            > "$output/vz-evaluator-invalid.stdout" 2> "$output/vz-evaluator-invalid.stderr" || rc=$?
+        [[ "$rc" == 4 && ! -s "$output/vz-evaluator-invalid.stdout" ]]
+        printf 'FUMA:VZ:TIMEOUT\n' | cmp - "$output/vz-evaluator-invalid.stderr"
+        cmp "$output/vz-evaluator-expected.raw" "$disk"
+        printf 'Apple VM: два результата и два отказа интерпретатора совпали; неверная длина не изменила диск\n'
+        ;;
     --vz-атомики-ram)
         [[ $# == 1 ]]
         build_vz

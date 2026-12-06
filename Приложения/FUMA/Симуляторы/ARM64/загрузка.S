@@ -1,5 +1,9 @@
 // Образ ARM64 с заголовком Image. После заголовка исполняется только код FUMA.
 .text
+#ifdef FUMA_VZ_EVALUATOR
+    .global _start
+_start:
+#endif
 .Limage:
     b .Lstart
     .long 0
@@ -8,7 +12,11 @@
 #else
     .quad 0x80000
 #endif
+#ifdef FUMA_VZ_EVALUATOR
+    .quad image_end - .Limage
+#else
     .quad .Lend - .Limage
+#endif
     .quad 0xA // 4 КиБ, размещение по выбору загрузчика
     .quad 0
     .quad 0
@@ -195,7 +203,9 @@
     b.ne .Lfailure
 #endif
 #endif
-#ifdef FUMA_VZ_GPU
+#ifdef FUMA_VZ_EVALUATOR
+    b .LevaluateRequest
+#elif defined(FUMA_VZ_GPU)
     bl .LreadOperand
     cbnz w0, .Lfailure
     mov x0, #2
@@ -522,7 +532,10 @@ _fum_arithmetic:
     .endr
 #endif
 #endif
-#if (defined(FUMA_VZ_RAM_ATOMICS) && !defined(FUMA_RAM_NO_MMU)) || defined(FUMA_VZ_BLOCK_MMU)
+#ifdef FUMA_VZ_EVALUATOR
+#include "интерпретатор-vz.S.inc"
+#endif
+#if (defined(FUMA_VZ_RAM_ATOMICS) && !defined(FUMA_RAM_NO_MMU)) || defined(FUMA_VZ_BLOCK_MMU) || defined(FUMA_VZ_EVALUATOR)
 #include "ram-mmu.S.inc"
 #endif
 #ifdef FUMA_VZ

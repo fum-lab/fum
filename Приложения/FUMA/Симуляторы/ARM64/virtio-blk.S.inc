@@ -215,13 +215,17 @@
 #endif
     mov x26, x30
     mov w12, #1
+#ifdef FUMA_VZ_EVALUATOR
+    mov w13, #1025
+#else
     mov w13, #513
+#endif
     bl .LsubmitBlock
     cbz w0, .LreadByte
     mov w0, #-1
     b .LreadDone
 .LreadByte:
-#if !defined(FUMA_TIMER_SAVE) && !defined(FUMA_TIMER_REPLAY) && !defined(FUMA_VZ_GRAPH_RECORD)
+#if !defined(FUMA_TIMER_SAVE) && !defined(FUMA_TIMER_REPLAY) && !defined(FUMA_VZ_GRAPH_RECORD) && !defined(FUMA_VZ_EVALUATOR)
     adr x10, .Lsector
     ldrb w0, [x10]
 #ifndef FUMA_VZ_SAVED_RESULT
@@ -235,6 +239,7 @@
 
 #ifdef FUMA_VZ_WRITE
 .LwriteResult:
+#ifndef FUMA_VZ_EVALUATOR
     adr x10, .Lsector
 #ifdef FUMA_VZ_GRAPH_RECORD
     adr x11, .LresultMagic
@@ -251,6 +256,7 @@
     add x11, x11, #1
     cmp x11, #512
     b.lo .LclearSector
+#endif
 #ifdef FUMA_VZ_FDT
     ldp w11, w12, [x29]
     rev w11, w11
@@ -345,7 +351,14 @@
 #endif
 #if defined(FUMA_VZ_WRITE) || defined(FUMA_TIMER_SAVE)
 .LwriteSector:
+#ifdef FUMA_VZ_EVALUATOR
+    mov x0, #2
+    adr x10, .Ldesc
+    mov w11, #512
+    str w11, [x10, #24]
+#else
     mov x0, #1
+#endif
 .LwriteSnapshotSector:
     mov x9, x27
     mov x16, x28
@@ -468,7 +481,11 @@
     .long 16
     .short 1, 1
     .quad 0
+#ifdef FUMA_VZ_EVALUATOR
+    .long 1024
+#else
     .long 512
+#endif
     .short 3, 2
     .quad 0
     .long 1
@@ -492,6 +509,8 @@
 .Lsector:
 #ifdef FUMA_VZ_FDT
     .zero 16384
+#elif defined(FUMA_VZ_EVALUATOR)
+    .zero 1024
 #else
     .zero 512
 #endif

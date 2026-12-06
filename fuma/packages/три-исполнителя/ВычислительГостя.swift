@@ -7,7 +7,7 @@ public func подготовитьГостя(_ память: UnsafeMutableRawPoi
   return ГрафJSON.арности.count
 }
 
-// В a0 возвращаются статус в старшем слове и длина вывода в младшем.
+// Результат C ABI: статус в старшем слове, длина вывода в младшем.
 @_cdecl("fuma_guest_evaluate")
 public func вычислитьВГосте(
   _ граф: UnsafePointer<UInt8>, _ размерГрафа: Int,

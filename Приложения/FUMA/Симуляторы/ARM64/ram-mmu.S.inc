@@ -5,7 +5,12 @@
     adrp x0, .LramTable
     add x0, x0, :lo12:.LramTable
     adr x1, .Limage
+#ifdef FUMA_VZ_EVALUATOR
+    adrp x2, image_end
+    add x2, x2, :lo12:image_end
+#else
     adr x2, .Lend
+#endif
     sub x2, x2, #1
     lsr x1, x1, #30
     cmp x1, x2, lsr #30
