@@ -1,9 +1,10 @@
 import Foundation
-import XCTest
+import Testing
 
 @testable import FUMStructuringOperatorMemory
 
-final class ПроверкиГрафаJSON: XCTestCase {
+@Suite
+struct ПроверкиГрафаJSON {
   private func программа(_ выражение: String, переменные: String = "[]") throws -> ОпределениеОператора {
     let текст = """
       {"схема":"fum.определение-оператора.1","идентификатор":"fuma.расчёт","версия":1,
@@ -19,14 +20,16 @@ final class ПроверкиГрафаJSON: XCTestCase {
     try AutomationExecutor.выполнить(программа(выражение), вход: .текст(вход), пределы: пределы)
   }
 
+  @Test
   func test_ПодпискаВЦентахИПовторБезСкрытогоСостояния() throws {
     let выражение = #"{"год_USD_центы":["умножить",["путь",["переменная","вход"],"месяц"],12]}"#
     let первый = try выполнить(выражение, вход: #"{"месяц":20000}"#)
-    XCTAssertEqual(первый.результат, .текст(#"{"год_USD_центы":240000}"#))
-    XCTAssertEqual(первый, try выполнить(выражение, вход: #"{"месяц":20000}"#))
-    XCTAssertEqual(первый.шаги.map(\.идентификатор), ["расчёт"])
+    #expect(первый.результат == .текст(#"{"год_USD_центы":240000}"#))
+    #expect(try первый == выполнить(выражение, вход: #"{"месяц":20000}"#))
+    #expect(первый.шаги.map(\.идентификатор) == ["расчёт"])
   }
 
+  @Test
   func test_НеизвестноеНеПревращаетсяВНулевуюЦену() throws {
     let переменные = #"""
       [{"имя":"суммы","значение":["отобразить",["путь",["переменная","вход"],"строки"],"строка",
@@ -44,86 +47,99 @@ final class ПроверкиГрафаJSON: XCTestCase {
     let определение = try программа(результат, переменные: переменные)
     let вход = #"{"строки":[{"количество":2,"цена":600},{"количество":1,"цена":null},{"количество":1,"цена":800},{"количество":0,"цена":null}]}"#
     let наблюдение = try AutomationExecutor.выполнить(определение, вход: .текст(вход))
-    XCTAssertEqual(наблюдение.результат, .текст(#"{"всего":null,"известно":2000,"неизвестно":1}"#))
+    #expect(наблюдение.результат == .текст(#"{"всего":null,"известно":2000,"неизвестно":1}"#))
   }
 
+  @Test
   func test_ЛениваяВетвьИСтрогиеТипы() throws {
-    XCTAssertEqual(try выполнить(#"["если",["истина"],17,["умножить",9223372036854775807,2]]"#).результат, .текст("17"))
+    #expect(try выполнить(#"["если",["истина"],17,["умножить",9223372036854775807,2]]"#).результат == .текст("17"))
     for вход in [#"{"цена":true}"#, #"{"цена":1.5}"#, #"{"цена":1e2}"#, #"{}"#] {
-      XCTAssertThrowsError(try выполнить(#"["умножить",["путь",["переменная","вход"],"цена"],2]"#, вход: вход))
+      #expect(throws: (any Error).self) { try выполнить(#"["умножить",["путь",["переменная","вход"],"цена"],2]"#, вход: вход) }
     }
-    XCTAssertThrowsError(try выполнить(#"["умножить",9223372036854775807,2]"#))
-    XCTAssertThrowsError(try выполнить(#"["сумма",["массив",9223372036854775807,1]]"#))
+    #expect(throws: (any Error).self) { try выполнить(#"["умножить",9223372036854775807,2]"#) }
+    #expect(throws: (any Error).self) { try выполнить(#"["сумма",["массив",9223372036854775807,1]]"#) }
   }
 
+  @Test
   func test_ГрафНеДопускаетЦиклыИНеизвестныеПримитивы() throws {
-    XCTAssertThrowsError(try программа(#"["переменная","а"]"#, переменные: #"[{"имя":"а","значение":["переменная","а"]}]"#))
-    XCTAssertThrowsError(try программа(#"["запустить-shell","echo unsafe"]"#))
-    XCTAssertThrowsError(try программа(#"["умножить",1]"#))
+    #expect(throws: (any Error).self) { try программа(#"["переменная","а"]"#, переменные: #"[{"имя":"а","значение":["переменная","а"]}]"#) }
+    #expect(throws: (any Error).self) { try программа(#"["запустить-shell","echo unsafe"]"#) }
+    #expect(throws: (any Error).self) { try программа(#"["умножить",1]"#) }
   }
 
+  @Test
   func test_ПовторыКлючейИПобайтовыеСтроки() throws {
     for вход in [#"{"а":1,"\u0430":2}"#, "{\"ё\":1,\"е\u{0308}\":2}"] {
-      XCTAssertThrowsError(try выполнить(#"["переменная","вход"]"#, вход: вход))
+      #expect(throws: (any Error).self) { try выполнить(#"["переменная","вход"]"#, вход: вход) }
     }
-    XCTAssertEqual(try выполнить("[\"равно\",\"ё\",\"е\u{0308}\"]").результат, .текст("false"))
-    XCTAssertThrowsError(try выполнить("[\"путь\",[\"переменная\",\"вход\"],\"е\u{0308}\"]", вход: "{\"ё\":1}"))
+    #expect(try выполнить("[\"равно\",\"ё\",\"е\u{0308}\"]").результат == .текст("false"))
+    #expect(throws: (any Error).self) { try выполнить("[\"путь\",[\"переменная\",\"вход\"],\"е\u{0308}\"]", вход: "{\"ё\":1}") }
   }
 
+  @Test
   func test_БюджетыОстанавливаютРазмножениеИОбход() throws {
-    XCTAssertThrowsError(try выполнить(#"["переменная","вход"]"#, пределы: .init(операций: 1)))
+    #expect(throws: (any Error).self) { try выполнить(#"["переменная","вход"]"#, пределы: .init(операций: 1)) }
     let выражение = #"["отобразить",["массив",1,2,3],"номер",["переменная","вход"]]"#
-    XCTAssertThrowsError(try выполнить(выражение, вход: #"{"текст":"длинная строка"}"#, пределы: .init(байтовРезультата: 70)))
-    XCTAssertThrowsError(try выполнить(#"["переменная","вход"]"#, вход: String(repeating: "[", count: 17)+"0"+String(repeating: "]", count: 17)))
+    #expect(throws: (any Error).self) { try выполнить(выражение, вход: #"{"текст":"длинная строка"}"#, пределы: .init(байтовРезультата: 70)) }
+    #expect(throws: (any Error).self) { try выполнить(#"["переменная","вход"]"#, вход: String(repeating: "[", count: 17)+"0"+String(repeating: "]", count: 17)) }
   }
 
+  @Test
   func test_ПроекцияСодержимогоИПодписиИсполняютсяГрафом() throws {
     let выражение = #"{"слайды":["отобразить",["путь",["переменная","вход"],"заголовки"],"заголовок",{"заголовок":["переменная","заголовок"],"подпись":["соединить","Горизонт: ",["в-строку",12]," месяцев"]}]}"#
-    XCTAssertEqual(try выполнить(выражение, вход: #"{"заголовки":["FUMA"]}"#).результат,
-      .текст(#"{"слайды":[{"заголовок":"FUMA","подпись":"Горизонт: 12 месяцев"}]}"#))
+    #expect(try выполнить(выражение, вход: #"{"заголовки":["FUMA"]}"#).результат == .текст(#"{"слайды":[{"заголовок":"FUMA","подпись":"Горизонт: 12 месяцев"}]}"#))
   }
 
+  @Test
   func test_ОбщиеСлайдыПрисоединяютсяБезПодменыПорядка() throws {
-    XCTAssertEqual(try выполнить(#"["соединить-массивы",["массив",1,2],["массив"],["массив",3]]"#).результат, .текст("[1,2,3]"))
-    XCTAssertThrowsError(try выполнить(#"["соединить-массивы",["массив",1],7]"#))
+    #expect(try выполнить(#"["соединить-массивы",["массив",1,2],["массив"],["массив",3]]"#).результат == .текст("[1,2,3]"))
+    #expect(throws: (any Error).self) { try выполнить(#"["соединить-массивы",["массив",1],7]"#) }
   }
 
+  @Test
   func test_БольшиеПовторныеСравненияСписываютБюджет() throws {
     let вход = try String(decoding: JSONSerialization.data(withJSONObject: ["текст": String(repeating: "я", count: 500), "строки": Array(repeating: 0, count: 20)]), as: UTF8.self)
     let выражение = #"["отобразить",["путь",["переменная","вход"],"строки"],"строка",["равно",["путь",["переменная","вход"],"текст"],["путь",["переменная","вход"],"текст"]]]"#
-    XCTAssertThrowsError(try выполнить(выражение, вход: вход, пределы: .init(операций: 10000))) { ошибка in
-      XCTAssertEqual((ошибка as? ОшибкаИсполнения)?.код, "предел-операций")
+    do {
+      _ = try выполнить(выражение, вход: вход, пределы: .init(операций: 10000))
+      Issue.record("Ожидался отказ по бюджету операций")
+    } catch {
+      #expect((error as? ОшибкаИсполнения)?.код == "предел-операций")
     }
   }
 
+  @Test
   func test_ПустойПромежуточныйОбъектИГлубокийВыходОграничены() throws {
     let определение = try программа("0", переменные: #"[{"имя":"пустой","значение":{}}]"#)
-    XCTAssertThrowsError(try AutomationExecutor.выполнить(определение, вход: .текст("0"), пределы: .init(байтовРезультата: 1)))
+    #expect(throws: (any Error).self) { try AutomationExecutor.выполнить(определение, вход: .текст("0"), пределы: .init(байтовРезультата: 1)) }
     let переменные = (0..<18).map { номер in
       "{\"имя\":\"узел\(номер)\",\"значение\":[\"массив\",[\"переменная\",\"\(номер == 0 ? "вход" : "узел\(номер-1)")\"]]}"
     }.joined(separator: ",")
     let глубокое = try программа(#"["переменная","узел17"]"#, переменные: "["+переменные+"]")
-    XCTAssertThrowsError(try AutomationExecutor.выполнить(глубокое, вход: .текст("0")))
+    #expect(throws: (any Error).self) { try AutomationExecutor.выполнить(глубокое, вход: .текст("0")) }
   }
 
+  @Test
   func test_ДиапазонДенегИТочноеДелениеБезСкрытогоОкругления() throws {
-    XCTAssertEqual(try выполнить(#"["потребовать-диапазон",20000,0,9223372036854775807]"#).результат, .текст("20000"))
-    XCTAssertThrowsError(try выполнить(#"["потребовать-диапазон",-1,0,100]"#))
-    XCTAssertThrowsError(try выполнить(#"["потребовать-диапазон",101,0,100]"#))
-    XCTAssertEqual(try выполнить(#"["разделить-точно",190000000,100]"#).результат, .текст("1900000"))
+    #expect(try выполнить(#"["потребовать-диапазон",20000,0,9223372036854775807]"#).результат == .текст("20000"))
+    #expect(throws: (any Error).self) { try выполнить(#"["потребовать-диапазон",-1,0,100]"#) }
+    #expect(throws: (any Error).self) { try выполнить(#"["потребовать-диапазон",101,0,100]"#) }
+    #expect(try выполнить(#"["разделить-точно",190000000,100]"#).результат == .текст("1900000"))
     for выражение in [#"["разделить-точно",1,0]"#, #"["разделить-точно",1,3]"#, #"["разделить-точно",-9223372036854775808,-1]"#] {
-      XCTAssertThrowsError(try выполнить(выражение))
+      #expect(throws: (any Error).self) { try выполнить(выражение) }
     }
-    XCTAssertEqual(try выполнить(#"["разделить-точно",["null"],100]"#).результат, .текст("null"))
+    #expect(try выполнить(#"["разделить-точно",["null"],100]"#).результат == .текст("null"))
   }
 
+  @Test
   func test_ЯвноеОкруглениеВремениВнизНеПрименяетсяКДеньгам() throws {
-    XCTAssertEqual(try выполнить(#"["разделить-неотрицательные-вниз",1440000,385]"#).результат, .текст("3740"))
-    XCTAssertThrowsError(try выполнить(#"["разделить-неотрицательные-вниз",1,0]"#))
-    XCTAssertThrowsError(try выполнить(#"["разделить-неотрицательные-вниз",-1,3]"#))
-    XCTAssertThrowsError(try выполнить(#"["разделить-точно",1,3]"#))
+    #expect(try выполнить(#"["разделить-неотрицательные-вниз",1440000,385]"#).результат == .текст("3740"))
+    #expect(throws: (any Error).self) { try выполнить(#"["разделить-неотрицательные-вниз",1,0]"#) }
+    #expect(throws: (any Error).self) { try выполнить(#"["разделить-неотрицательные-вниз",-1,3]"#) }
+    #expect(throws: (any Error).self) { try выполнить(#"["разделить-точно",1,3]"#) }
   }
 
+  @Test
   func test_ГенераторПоказаСвязываетКвитанциюСКадром() throws {
     var корень = URL(fileURLWithPath: #filePath)
     for _ in 0..<5 { корень.deleteLastPathComponent() }
@@ -131,14 +147,14 @@ final class ПроверкиГрафаJSON: XCTestCase {
     struct НеТекстовыйРезультат: Error {}
     func исходник(_ путь: String, _ вход: String) throws -> String {
       let данные = try Data(contentsOf: пакеты.appendingPathComponent(путь))
-      XCTAssertLessThanOrEqual(данные.count, 24_576)
+      #expect(данные.count <= 24_576)
       let оператор = try ОпределениеОператора.разобрать(данные)
       let ответ = try AutomationExecutor.выполнить(оператор, вход: .текст(вход))
       guard case .текст(let json) = ответ.результат else {
         throw НеТекстовыйРезультат()
       }
-      let объект = try XCTUnwrap(JSONSerialization.jsonObject(with: Data(json.utf8)) as? [String: Any])
-      return try XCTUnwrap(объект["исходник"] as? String)
+      let объект = try #require(JSONSerialization.jsonObject(with: Data(json.utf8)) as? [String: Any])
+      return try #require(объект["исходник"] as? String)
     }
     let окно = try исходник(
       "zhivaya-geometriya-okna-v2/определение-окна.json",
@@ -146,22 +162,23 @@ final class ПроверкиГрафаJSON: XCTestCase {
     let помощник = try исходник(
       "zhivaya-geometriya-okna/определение-помощника.json",
       #"{"версия":1,"схема":"fum.программа-живой-геометрии.1","узел":{"вид":"помощник-состояния","профиль":1}}"#)
-    let установкаСлоя = try XCTUnwrap(окно.range(of: "полотно.layer = слой"))
-    let включениеСлоя = try XCTUnwrap(окно.range(of: "полотно.wantsLayer = true"))
-    XCTAssertLessThan(установкаСлоя.lowerBound, включениеСлоя.lowerBound)
-    let запросПоказа = try XCTUnwrap(окно.range(of: "приём.показ(команды,поверхность,кандидат,self)"))
-    let отправкаGPU = try XCTUnwrap(окно.range(of: "команды.commit()"))
-    XCTAssertLessThan(запросПоказа.lowerBound, отправкаGPU.lowerBound)
-    let подписка = try XCTUnwrap(помощник.range(of: "поверхность.addPresentedHandler"))
-    let предъявление = try XCTUnwrap(помощник.range(of: "команды.present(поверхность)"))
-    XCTAssertLessThan(подписка.lowerBound, предъявление.lowerBound)
-    let проверкаВремени = try XCTUnwrap(помощник.range(of: "guard время.isFinite && время > 0"))
-    let квитанция = try XCTUnwrap(помощник.range(of: "fum.свидетельство-показа-окна.1"))
-    XCTAssertLessThan(проверкаВремени.lowerBound, квитанция.lowerBound)
-    XCTAssertTrue(помощник.contains(#""номерНативногоСигналаКандидата":номер"#))
-    XCTAssertTrue(помощник.contains(#""предъявлениеПодтверждено":true"#))
+    let установкаСлоя = try #require(окно.range(of: "полотно.layer = слой"))
+    let включениеСлоя = try #require(окно.range(of: "полотно.wantsLayer = true"))
+    #expect(установкаСлоя.lowerBound < включениеСлоя.lowerBound)
+    let запросПоказа = try #require(окно.range(of: "приём.показ(команды,поверхность,кандидат,self)"))
+    let отправкаGPU = try #require(окно.range(of: "команды.commit()"))
+    #expect(запросПоказа.lowerBound < отправкаGPU.lowerBound)
+    let подписка = try #require(помощник.range(of: "поверхность.addPresentedHandler"))
+    let предъявление = try #require(помощник.range(of: "команды.present(поверхность)"))
+    #expect(подписка.lowerBound < предъявление.lowerBound)
+    let проверкаВремени = try #require(помощник.range(of: "guard время.isFinite && время > 0"))
+    let квитанция = try #require(помощник.range(of: "fum.свидетельство-показа-окна.1"))
+    #expect(проверкаВремени.lowerBound < квитанция.lowerBound)
+    #expect(помощник.contains(#""номерНативногоСигналаКандидата":номер"#))
+    #expect(помощник.contains(#""предъявлениеПодтверждено":true"#))
   }
 
+  @Test
   func test_ПоследовательныйПриёмГеометрииИПланы() throws {
     var корень = URL(fileURLWithPath: #filePath)
     for _ in 0..<5 { корень.deleteLastPathComponent() }
@@ -190,7 +207,7 @@ final class ПроверкиГрафаJSON: XCTestCase {
     }
     func текст(_ объект: [String: Any]) throws -> String {
       let данные = try JSONSerialization.data(withJSONObject: объект, options: [.sortedKeys, .withoutEscapingSlashes])
-      return try XCTUnwrap(String(data: данные, encoding: .utf8))
+      return try #require(String(data: данные, encoding: .utf8))
     }
     for номер in 1...8 {
       let индекс = номер - 1
@@ -214,36 +231,36 @@ final class ПроверкиГрафаJSON: XCTestCase {
       let вход: [String: Any] = ["схема": номер <= 5 ? "fum.шаг-приёма-геометрии.1" : "fum.шаг-приёма-геометрии.2",
         "ожидаемое": ["экземпляр": окно, "поколение": 1], "предыдущее": состояние, "сигнал": сигнал]
       let ответ = try объект(AutomationExecutor.выполнить(приёмник, вход: .текст(текст(вход))))
-      XCTAssertEqual(ответ["схема"] as? String, "fum.результат-приёма-геометрии.1", "шаг \(номер)")
-      XCTAssertEqual(ответ["код"] as? String, коды[индекс], "шаг \(номер)")
-      XCTAssertEqual(ответ["эффектыРазрешены"] as? Bool, false, "шаг \(номер)")
-      XCTAssertEqual(ответ["новыйКандидат"] as? Bool, планы[номер] != nil, "шаг \(номер)")
-      let новое = try XCTUnwrap(ответ["состояние"] as? [String: Any])
+      #expect((ответ["схема"] as? String) == "fum.результат-приёма-геометрии.1", Comment(rawValue: "шаг \(номер)"))
+      #expect((ответ["код"] as? String) == коды[индекс], Comment(rawValue: "шаг \(номер)"))
+      #expect((ответ["эффектыРазрешены"] as? Bool) == false, Comment(rawValue: "шаг \(номер)"))
+      #expect((ответ["новыйКандидат"] as? Bool) == (планы[номер] != nil), Comment(rawValue: "шаг \(номер)"))
+      let новое = try #require(ответ["состояние"] as? [String: Any])
       var ожидание: [String: Any] = ["схема": номер <= 5 ? "fum.состояние-приёма-геометрии.1" : "fum.состояние-приёма-геометрии.2",
         "экземпляр": окно, "поколение": 1, "следующийНомер": номер + 1, "редакция": редакции[индекс],
         "закрыто": номер == 8, "кандидатКадра": номер != 8]
       if номер >= 6 { ожидание["веткаМасштаба"] = true }
-      XCTAssertEqual(новое as NSDictionary, ожидание as NSDictionary, "состояние после шага \(номер)")
+      #expect(новое as NSDictionary == ожидание as NSDictionary, Comment(rawValue: "состояние после шага \(номер)"))
       if let (ширина, высота, байты) = планы[номер] {
         номераПланов.append(номер)
-        let dto = try XCTUnwrap(ответ["входПланировщика"] as? [String: Any])
+        let dto = try #require(ответ["входПланировщика"] as? [String: Any])
         let ожидаемыйDTO: [String: Any] = ["ожидаемое": ["окно": окно, "поколение": 1, "редакция": редакции[индекс]],
           "сигнал": ["окно": окно, "поколение": 1, "редакция": редакции[индекс], "ширинаПикселей": ширина, "высотаПикселей": высота],
           "числоПоверхностей": 2, "пределБайтов": 33_554_432]
-        XCTAssertEqual(dto as NSDictionary, ожидаемыйDTO as NSDictionary, "DTO шага \(номер)")
+        #expect(dto as NSDictionary == ожидаемыйDTO as NSDictionary, Comment(rawValue: "DTO шага \(номер)"))
         let план = try объект(AutomationExecutor.выполнить(планировщик, вход: .текст(текст(dto))))
-        XCTAssertEqual(план["вид"] as? String, "допуск-кадра-окна")
-        XCTAssertEqual(план["привязкаПринята"] as? Bool, true)
-        let решение = try XCTUnwrap(план["решение"] as? [String: Any])
-        XCTAssertEqual(решение["статус"] as? String, "готово-к-выделению")
-        XCTAssertEqual(решение["необходимоБайтов"] as? Int, байты)
-        XCTAssertEqual(решение["байтовКВыделению"] as? Int, байты)
-        XCTAssertEqual(решение["ресурсовВыделено"] as? Int, 0)
+        #expect((план["вид"] as? String) == "допуск-кадра-окна")
+        #expect((план["привязкаПринята"] as? Bool) == true)
+        let решение = try #require(план["решение"] as? [String: Any])
+        #expect((решение["статус"] as? String) == "готово-к-выделению")
+        #expect((решение["необходимоБайтов"] as? Int) == байты)
+        #expect((решение["байтовКВыделению"] as? Int) == байты)
+        #expect((решение["ресурсовВыделено"] as? Int) == 0)
       } else {
-        XCTAssertNil(ответ["входПланировщика"], "лишний DTO шага \(номер)")
+        #expect(ответ["входПланировщика"] == nil, Comment(rawValue: "лишний DTO шага \(номер)"))
       }
       состояние = новое
     }
-    XCTAssertEqual(номераПланов, [1, 4, 6])
+    #expect(номераПланов == [1, 4, 6])
   }
 }
