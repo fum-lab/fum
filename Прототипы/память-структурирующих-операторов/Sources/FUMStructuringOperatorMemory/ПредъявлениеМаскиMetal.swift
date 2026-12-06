@@ -13,6 +13,7 @@ public struct ПредъявлениеМаскиMetal {
     }
 
     private let конвейер: any MTLComputePipelineState
+    private let композицияСцены: Bool
 
     public struct СнимокТекстуры: Equatable, Sendable {
         public enum Источник: String, Sendable {
@@ -65,9 +66,15 @@ public struct ПредъявлениеМаскиMetal {
         return КопияТекстуры(буфер: буфер, команда: команда, ширина: ширина, высота: высота, шаг: шаг)
     }
 
-    public init(программа: ОпределениеОператора, устройство: any MTLDevice, тёмныеГлифы: Bool = false) throws {
-        struct Вход: Encodable { let версия: Int; let тёмныеГлифы: Bool }
-        let вход = try каноническиеДанные(Вход(версия: 2, тёмныеГлифы: тёмныеГлифы))
+    public init(программа: ОпределениеОператора, устройство: any MTLDevice, тёмныеГлифы: Bool = false,
+                композицияСцены: Bool = false) throws {
+        struct Вход: Encodable {
+            let версия: Int
+            let тёмныеГлифы: Bool
+            let композицияСцены: Bool
+        }
+        let вход = try каноническиеДанные(Вход(версия: 2, тёмныеГлифы: тёмныеГлифы, композицияСцены: композицияСцены))
+        self.композицияСцены = композицияСцены
         let наблюдение = try AutomationExecutor.выполнить(программа, вход: .текст(String(decoding: вход, as: UTF8.self)))
         guard case .текст(let json) = наблюдение.результат else { throw РастрMetal.Ошибка.команда }
         let выпуск = try JSONDecoder().decode(Выпуск.self, from: Data(json.utf8))
@@ -80,7 +87,8 @@ public struct ПредъявлениеМаскиMetal {
     /// Вызывающий предъявляет drawable и подтверждает командный буфер после успешной записи.
     @discardableResult
     public func записать(_ кадр: РастрMetal.Кадр, в текстура: any MTLTexture,
-                        команда: any MTLCommandBuffer, размер: РазмерПоверхностиFUMA? = nil)
+                        команда: any MTLCommandBuffer, размер: РазмерПоверхностиFUMA? = nil,
+                        слойСцены: (any MTLTexture)? = nil)
         throws -> ГеометрияПредъявленияFUMA {
         let цель = SIMD2(размер?.ширина ?? текстура.width, размер?.высота ?? текстура.height)
         guard текстура.textureType == .type2D, текстура.pixelFormat == .bgra8Unorm,
@@ -90,6 +98,13 @@ public struct ПредъявлениеМаскиMetal {
               текстура.device.registryID == конвейер.device.registryID,
               команда.device.registryID == конвейер.device.registryID
         else { throw РастрMetal.Ошибка.команда }
+        guard композицияСцены == (слойСцены != nil) else { throw РастрMetal.Ошибка.команда }
+        if let слойСцены {
+            guard слойСцены !== текстура, слойСцены.textureType == .type2D,
+                  слойСцены.pixelFormat == .bgra8Unorm, !слойСцены.isFramebufferOnly,
+                  слойСцены.device.registryID == конвейер.device.registryID
+            else { throw РастрMetal.Ошибка.команда }
+        }
         guard let вычисление = команда.makeComputeCommandEncoder() else { throw РастрMetal.Ошибка.устройство }
         вычисление.setComputePipelineState(конвейер)
         вычисление.setBuffer(кадр.покрытие, offset: 0, index: 0)
@@ -100,6 +115,7 @@ public struct ПредъявлениеМаскиMetal {
         var прямоугольник = геометрия.прямоугольник
         вычисление.setBytes(&прямоугольник, length: MemoryLayout<SIMD4<UInt32>>.stride, index: 2)
         вычисление.setTexture(текстура, index: 0)
+        if let слойСцены { вычисление.setTexture(слойСцены, index: 1) }
         let ширина = конвейер.threadExecutionWidth
         let высота = конвейер.maxTotalThreadsPerThreadgroup / ширина
         вычисление.dispatchThreads(MTLSize(width: текстура.width, height: текстура.height, depth: 1),

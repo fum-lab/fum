@@ -421,6 +421,34 @@ func дворакИспользуетФизическиеКодыANSI(клави
     for (индекс, пара) in zip(пиксели, светлыеПиксели).enumerated() {
         #expect(пара.1 == (индекс % 4 == 3 ? 255 : 255 - пара.0))
     }
+
+    let описаниеСцены = MTLTextureDescriptor.texture2DDescriptor(pixelFormat: .bgra8Unorm, width: 1, height: 1,
+        mipmapped: false)
+    описаниеСцены.storageMode = .shared
+    описаниеСцены.usage = .shaderRead
+    let слойСцены = try #require(кадр.устройство.makeTexture(descriptor: описаниеСцены))
+    let цвет: [UInt8] = [32, 96, 224, 255]
+    цвет.withUnsafeBytes {
+        слойСцены.replace(region: MTLRegionMake2D(0, 0, 1, 1), mipmapLevel: 0, withBytes: $0.baseAddress!,
+            bytesPerRow: 4)
+    }
+    let композиция = try ПредъявлениеМаскиMetal(программа: программа("предъявление-маски-metal"),
+        устройство: кадр.устройство, тёмныеГлифы: true, композицияСцены: true)
+    let командаСцены = try #require(очередь.makeCommandBuffer())
+    #expect(try композиция.записать(кадр, в: текстура, команда: командаСцены, слойСцены: слойСцены) == геометрия)
+    let копияСцены = try ПредъявлениеМаскиMetal.снятьТекстуру(текстура, команда: командаСцены)
+    командаСцены.commit()
+    командаСцены.waitUntilCompleted()
+    let снимокСцены = try копияСцены.прочитать().bgra
+    for y in 0..<высота {
+        for x in 0..<ширина {
+            let начало = (y * ширина + x) * 4
+            let маска = Int(пиксели[начало])
+            let фон = y < высота / 2 ? [255, 255, 255, 255] : цвет
+            let ожидаемый = фон.prefix(3).map { UInt8((Int($0) * (255 - маска) + 127) / 255) } + [255]
+            #expect(Array(снимокСцены[начало..<(начало + 4)]) == ожидаемый)
+        }
+    }
 }
 
 @Test func клавишаМеняетМаскуТекстаНаMetal() throws {

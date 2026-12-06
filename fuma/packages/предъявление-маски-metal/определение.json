@@ -28,6 +28,23 @@
                 2,
                 2
               ]
+            },
+            {
+              "имя": "композиция",
+              "значение": [
+                "равно",
+                [
+                  "путь-или-null",
+                  [
+                    "переменная",
+                    "вход"
+                  ],
+                  "композицияСцены"
+                ],
+                [
+                  "истина"
+                ]
+              ]
             }
           ],
           "результат": {
@@ -41,6 +58,15 @@
               "                        constant uint2 &source [[buffer(1)]],\n",
               "                        constant uint4 &placement [[buffer(2)]],\n",
               "                        texture2d<float, access::write> target [[texture(0)]],\n",
+              [
+                "если",
+                [
+                  "переменная",
+                  "композиция"
+                ],
+                "                        texture2d<float, access::read> scene [[texture(1)]],\n",
+                ""
+              ],
               "                        uint2 p [[thread_position_in_grid]]) {\n",
               "    const uint2 size(target.get_width(), target.get_height());\n",
               "    if (any(p >= size)) return;\n",
@@ -53,23 +79,63 @@
               [
                 "если",
                 [
-                  "равно",
-                  [
-                    "путь-или-null",
-                    [
-                      "переменная",
-                      "вход"
-                    ],
-                    "тёмныеГлифы"
-                  ],
-                  [
-                    "истина"
-                  ]
+                  "переменная",
+                  "композиция"
                 ],
-                "    level = 1.0f - level;\n",
-                ""
+                [
+                  "соединить",
+                  [
+                    "если",
+                    [
+                      "равно",
+                      [
+                        "путь-или-null",
+                        [
+                          "переменная",
+                          "вход"
+                        ],
+                        "тёмныеГлифы"
+                      ],
+                      [
+                        "истина"
+                      ]
+                    ],
+                    "    const float glyph = 0.0f;\n",
+                    "    const float glyph = 1.0f;\n"
+                  ],
+                  "    float3 base = float3(1.0f - glyph);\n",
+                  "    const uint top = size.y / 2;\n",
+                  "    if (p.y >= top) {\n",
+                  "        const uint2 sample(p.x * scene.get_width() / size.x,\n",
+                  "                           (p.y - top) * scene.get_height() / (size.y - top));\n",
+                  "        base = scene.read(sample).rgb;\n",
+                  "    }\n",
+                  "    target.write(float4(mix(base, float3(glyph), level), 1.0f), p);\n"
+                ],
+                [
+                  "соединить",
+                  [
+                    "если",
+                    [
+                      "равно",
+                      [
+                        "путь-или-null",
+                        [
+                          "переменная",
+                          "вход"
+                        ],
+                        "тёмныеГлифы"
+                      ],
+                      [
+                        "истина"
+                      ]
+                    ],
+                    "    level = 1.0f - level;\n",
+                    ""
+                  ],
+                  "    target.write(float4(level, level, level, 1.0f), p);\n"
+                ]
               ],
-              "    target.write(float4(level, level, level, 1.0f), p);\n",
               "}\n"
             ]
           }
