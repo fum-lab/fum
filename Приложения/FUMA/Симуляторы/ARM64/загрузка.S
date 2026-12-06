@@ -63,6 +63,9 @@ _start:
     b .LevaluateSuite
 #endif
 #ifdef FUMA_VZ_RAM_ATOMICS
+    mrs x0, CurrentEL
+    cmp x0, #4
+    b.ne .Lfailure
 #ifdef FUMA_RAM_NO_MMU
     adr x0, .LramVectors
     msr VBAR_EL1, x0

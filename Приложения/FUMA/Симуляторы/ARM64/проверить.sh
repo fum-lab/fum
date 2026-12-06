@@ -633,7 +633,7 @@ case "${1:-}" in
         printf 'Apple VM: два результата и два отказа интерпретатора совпали; неверная длина не изменила диск\n'
         ;;
     --vz-атомики-ram)
-        [[ $# == 1 ]]
+        [[ $# == 1 || ( $# == 2 && $2 == --квитанция && -n ${FUMA_A64_GRAPH_FORMS:-} ) ]] || exit 2
         build_vz
         common=(-DFUMA_VZ -DFUMA_VZ_RAM_ATOMICS -DFUMA_EXPECTED=42)
         assemble vz-ram-atomics "${common[@]}"
@@ -654,7 +654,16 @@ case "${1:-}" in
             bounded "$output/vz" --проверить-arm64 "$output/$image.Image" > "$output/$image.stdout"
             printf 'FUMA:VZ:PSCI:OFF\n' | cmp - "$output/$image.stdout"
         done
-        printf 'Apple VM: LDAXR/STLXR изменили RAM с 41 на 42, без MMU подтверждён Data Abort на LDAXR\n'
+        if [[ $# == 2 ]]; then
+            jq -cn --argjson codes "$codes" \
+                --arg image "$(shasum -a 256 < "$output/vz-ram-atomics.Image" | cut -d' ' -f1)" \
+                --arg control "$(shasum -a 256 < "$output/vz-ram-atomics-control.Image" | cut -d' ' -f1)" \
+                '{"сценарий":"--vz-атомики-ram", "уровень":1, "до":41, "после":42,
+                  "классИсключения":37, "словоОтказа":$codes[0]."слово",
+                  "образSHA256":$image, "контрольSHA256":$control, "кодировки":$codes}'
+        else
+            printf 'Apple VM: LDAXR/STLXR изменили RAM с 41 на 42, без MMU подтверждён Data Abort на LDAXR\n'
+        fi
         ;;
     --vz-crc32)
         [[ $# == 1 || ( $# == 2 && $2 == --квитанция ) ]] || exit 2

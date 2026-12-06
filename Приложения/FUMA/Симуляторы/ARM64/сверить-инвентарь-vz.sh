@@ -33,6 +33,7 @@ jq -e '."слова" | length > 0 and
 
 : > "$build/таймер.json"
 : > "$build/crc32.json"
+: > "$build/атомики.json"
 : > "$build/привилегии.jsonl"
 : > "$build/проверенные-привилегии.jsonl"
 sve_check=не-запрошена
@@ -59,7 +60,9 @@ if [[ ${2:-} == --исполнение ]]; then
         jq -e '."прямаяКодировка" == true' "$build/таймер.json" >/dev/null
     fi
     FUMA_A64_GRAPH_FORMS="$build/формы.json" \
-        bash "$p/проверить.sh" --vz-атомики-ram >&2
+        bash "$p/проверить.sh" --vz-атомики-ram --квитанция > "$build/атомики-снимок.json"
+    jq -ce -L "$p" --slurpfile receipt "$build/атомики-снимок.json" \
+        -f "$p/кодировать-атомики-vz.jq" "$build/формы.json" > "$build/атомики.json"
     modes=$(jq -er '.[]."режим" | strings' fuma/packages/три-исполнителя/ARM64/эталоны.json)
     {
         bash "$p/проверить.sh" --графы --vz --квитанция
@@ -94,7 +97,8 @@ jq -e --arg snapshotMode extra-id --argjson requireObserved "$require_observed" 
     jq -e --arg sveCheck "$sve_check" --argjson requireBlock "$require_block" --slurpfile receipts "$build/квитанции.jsonl" --slurpfile graphs "$build/графы.json" \
       --slurpfile graphSuite fuma/packages/три-исполнителя/ARM64/эталоны.json \
       -f "$p/сверить-квитанции-графов-vz.jq" |
-    jq -e --slurpfile checks "$build/проверенные-привилегии.jsonl" --slurpfile crc32 "$build/crc32.json" '
+    jq -e --slurpfile checks "$build/проверенные-привилегии.jsonl" --slurpfile crc32 "$build/crc32.json" --slurpfile atomics "$build/атомики.json" '
         (if ($checks | length) == 0 then . else . + {"проверкаПривилегийVZ":$checks} end)
-        | if ($crc32 | length) == 0 then . else . + {"проверкаCRC32VZ":$crc32[0]} end' |
+        | if ($crc32 | length) == 0 then . else . + {"проверкаCRC32VZ":$crc32[0]} end
+        | if ($atomics | length) == 0 then . else . + {"проверкаАтомиковVZ":$atomics[0]} end' |
     jq -e -f "$p/сверить-охват-форм-vz.jq"
