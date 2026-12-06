@@ -1,7 +1,7 @@
 // Собственный закрытый JSON: целые числа, строки, массивы и объекты.
 // true/false/null разрешены только отдельным профилем входных данных графа.
 // Схема определения по-прежнему не допускает их и дроби.
-indirect enum УзелОпределения: Encodable, Equatable, Sendable {
+indirect enum УзелОпределения: Equatable, Sendable {
   case объект([String: УзелОпределения])
   case массив([УзелОпределения])
   case строка(String)
@@ -9,40 +9,28 @@ indirect enum УзелОпределения: Encodable, Equatable, Sendable {
   case логическое(Bool)
   case пусто
 
-  func encode(to кодировщик: any Encoder) throws {
-    var контейнер = кодировщик.singleValueContainer()
-    switch self {
-    case .объект(let поля): try контейнер.encode(поля)
-    case .массив(let элементы): try контейнер.encode(элементы)
-    case .строка(let строка): try контейнер.encode(строка)
-    case .целое(let число): try контейнер.encode(число)
-    case .логическое(let значение): try контейнер.encode(значение)
-    case .пусто: try контейнер.encodeNil()
-    }
-  }
-
-  func объект(_ ключи: Set<String>) throws -> [String: УзелОпределения] {
+  func объект(_ ключи: Set<String>) throws(ОшибкаИсполнения) -> [String: УзелОпределения] {
     guard case .объект(let поля) = self, Set(поля.keys) == ключи else {
       throw ОшибкаИсполнения("схема", "Неизвестные, отсутствующие поля или неверный тип объекта")
     }
     return поля
   }
 
-  func массив() throws -> [УзелОпределения] {
+  func массив() throws(ОшибкаИсполнения) -> [УзелОпределения] {
     guard case .массив(let элементы) = self else {
       throw ОшибкаИсполнения("схема", "Ожидался массив")
     }
     return элементы
   }
 
-  func строка() throws -> String {
+  func строка() throws(ОшибкаИсполнения) -> String {
     guard case .строка(let строка) = self else {
       throw ОшибкаИсполнения("схема", "Ожидалась строка")
     }
     return строка
   }
 
-  func целое() throws -> Int {
+  func целое() throws(ОшибкаИсполнения) -> Int {
     guard case .целое(let число) = self else {
       throw ОшибкаИсполнения("схема", "Ожидалось целое число")
     }
@@ -56,7 +44,7 @@ struct РазборОпределения {
   private var узлов = 0
   private let входJSON: Bool
 
-  init(_ данные: some Collection<UInt8>, входJSON: Bool = false) throws {
+  init(_ данные: some Collection<UInt8>, входJSON: Bool = false) throws(ОшибкаИсполнения) {
     let предел = входJSON ? 262_144 : 65_536
     guard данные.count <= предел else {
       throw ОшибкаИсполнения("предел-определения", "Превышен размер выбранного профиля JSON")
@@ -69,7 +57,7 @@ struct РазборОпределения {
     self.входJSON = входJSON
   }
 
-  mutating func разобрать() throws -> УзелОпределения {
+  mutating func разобрать() throws(ОшибкаИсполнения) -> УзелОпределения {
     let результат = try значение(глубина: 0)
     пропуститьПробелы()
     guard позиция == байты.count else { throw отказ() }
@@ -80,7 +68,7 @@ struct РазборОпределения {
     ОшибкаИсполнения("схема", "Некорректный закрытый JSON", позицияБайта: позиция)
   }
 
-  private mutating func значение(глубина: Int) throws -> УзелОпределения {
+  private mutating func значение(глубина: Int) throws(ОшибкаИсполнения) -> УзелОпределения {
     guard глубина <= 16, узлов < 8192 else {
       throw ОшибкаИсполнения("предел-структуры", "Превышены глубина или число узлов JSON")
     }
@@ -141,7 +129,7 @@ struct РазборОпределения {
     return .целое(число)
   }
 
-  private mutating func строка() throws -> String {
+  private mutating func строка() throws(ОшибкаИсполнения) -> String {
     guard принять(34) else { throw отказ() }
     let начало = позиция
     while позиция < байты.count {
@@ -159,11 +147,11 @@ struct РазборОпределения {
     throw отказ()
   }
 
-  private func разобратьЭкранирование(_ строка: ArraySlice<UInt8>) throws -> String {
+  private func разобратьЭкранирование(_ строка: ArraySlice<UInt8>) throws(ОшибкаИсполнения) -> String {
     var вход = строка.makeIterator()
     var выход: [UInt8] = []
     выход.reserveCapacity(строка.count)
-    func прочитатьКодUTF16() throws -> UInt32 {
+    func прочитатьКодUTF16() throws(ОшибкаИсполнения) -> UInt32 {
       var код: UInt32 = 0
       for _ in 0..<4 {
         guard let цифра = вход.next() else { throw отказ() }

@@ -1,4 +1,4 @@
-public struct ОшибкаИсполнения: Error, Equatable, Encodable, Sendable {
+public struct ОшибкаИсполнения: Error, Equatable, Sendable {
   public let код: String
   public let пояснение: String
   public let позицияБайта: Int?
@@ -14,6 +14,10 @@ public struct ОшибкаИсполнения: Error, Equatable, Encodable, Sen
     self.началоПоследовательности = началоПоследовательности
   }
 }
+
+#if !hasFeature(Embedded)
+extension ОшибкаИсполнения: Encodable {}
+#endif
 
 public struct ПределыИсполнения: Equatable, Sendable {
   public let байтовВхода: Int
