@@ -207,10 +207,10 @@ final class ПоверхностьТекста: NSObject, NSApplicationDelegate,
 
     func windowDidBecomeKey(_ уведомление: Notification) {
         guard !сеанс.синтетическийВвод else { return }
-        клавиатура.подключить { [weak self] код, фаза, модификаторы, ожидание in
+        клавиатура.подключить { [weak self] код, фаза, модификаторы, ожидание, времяИсточника in
             guard let self, окно.isKeyWindow, окно.firstResponder === полотно else { return false }
             return сеанс.принять(клавиша: код, фаза: фаза, модификаторы: модификаторы,
-                ожиданиеAppKitНс: ожидание)
+                ожиданиеAppKitНс: ожидание, времяИсточника: времяИсточника)
         }
     }
 

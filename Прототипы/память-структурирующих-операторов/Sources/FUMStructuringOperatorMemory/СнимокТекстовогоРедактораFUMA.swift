@@ -5,12 +5,15 @@ public struct СледКлавишиFUMA: Codable, Equatable, Sendable {
     public struct Вход: Codable, Equatable, Sendable {
         public let событие: СобытиеКлавишиFUMA
         public let приёмНаносекунды: UInt64
+        public let времяПриёма: ОтметкаВремениFUMA?
         public let раскладка: String?
         public let профиль: String?
 
-        public init(событие: СобытиеКлавишиFUMA, приёмНаносекунды: UInt64, раскладка: String?, профиль: String? = nil) {
+        public init(событие: СобытиеКлавишиFUMA, приёмНаносекунды: UInt64, раскладка: String?, профиль: String? = nil,
+                    времяПриёма: ОтметкаВремениFUMA? = nil) {
             self.событие = событие
             self.приёмНаносекунды = приёмНаносекунды
+            self.времяПриёма = времяПриёма
             self.раскладка = раскладка
             self.профиль = профиль
         }
@@ -19,6 +22,7 @@ public struct СледКлавишиFUMA: Codable, Equatable, Sendable {
     public let сеанс: UUID
     public let событие: СобытиеКлавишиFUMA
     public let приёмНаносекунды: UInt64
+    public let времяПриёма: ОтметкаВремениFUMA?
     public let сборка, раскладка: String?
     public let правка: ПравкаТекстаFUMA?
     public let предшествующие: [Вход]?
@@ -26,10 +30,12 @@ public struct СледКлавишиFUMA: Codable, Equatable, Sendable {
 
     public init(сеанс: UUID, событие: СобытиеКлавишиFUMA, приёмНаносекунды: UInt64,
                 сборка: String?, раскладка: String?, правка: ПравкаТекстаFUMA? = nil,
-                предшествующие: [Вход]? = nil, профиль: String? = nil) {
+                предшествующие: [Вход]? = nil, профиль: String? = nil,
+                времяПриёма: ОтметкаВремениFUMA? = nil) {
         self.сеанс = сеанс
         self.событие = событие
         self.приёмНаносекунды = приёмНаносекунды
+        self.времяПриёма = времяПриёма
         self.сборка = сборка
         self.раскладка = раскладка
         self.правка = правка

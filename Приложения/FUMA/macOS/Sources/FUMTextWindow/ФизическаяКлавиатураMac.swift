@@ -9,8 +9,9 @@ final class ФизическаяКлавиатураMac {
     private var монитор: Any?
     var подключена: Bool { монитор != nil }
     private var нажатые: Set<UInt16> = []
+    private let доменИсточника = UUID()
 
-    func подключить(_ принять: @escaping (Int, СобытиеКлавишиFUMA.Фаза, Int, UInt64?) -> Bool) {
+    func подключить(_ принять: @escaping (Int, СобытиеКлавишиFUMA.Фаза, Int, UInt64?, ОтметкаВремениFUMA?) -> Bool) {
         guard монитор == nil else { return }
         монитор = NSEvent.addLocalMonitorForEvents(matching: [.keyDown, .keyUp, .flagsChanged]) { [weak self] событие in
             let перехвачено = MainActor.assumeIsolated {
@@ -18,9 +19,15 @@ final class ФизическаяКлавиатураMac {
                 let возраст = ProcessInfo.processInfo.systemUptime - событие.timestamp
                 let ожидание = событие.timestamp > 0 && возраст >= 0
                     ? UInt64(exactly: (возраст * 1_000_000_000).rounded()) : nil
-                return self?.перехватить(событие) { код, фаза, модификаторы in
-                    принять(код, фаза, модификаторы, ожидание)
-                } ?? false
+                guard let self else { return false }
+                let времяИсточника = событие.timestamp > 0
+                    ? Int64(exactly: (событие.timestamp * 1_000_000_000).rounded()).map {
+                        ОтметкаВремениFUMA(значение: $0, единица: .наносекунда, часы: .монотонные,
+                            домен: self.доменИсточника, источник: "NSEvent.timestamp")
+                    } : nil
+                return self.перехватить(событие) { код, фаза, модификаторы in
+                    принять(код, фаза, модификаторы, ожидание, времяИсточника)
+                }
             }
             return перехвачено ? nil : событие
         }
