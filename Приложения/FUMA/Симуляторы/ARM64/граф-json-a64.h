@@ -1,0 +1,132 @@
+#include <stdint.h>
+
+typedef enum { NIL, BOOL, INT, TEXT, ARRAY, OBJECT, INVALID } Kind;
+typedef struct { int64_t data; uint32_t count; Kind kind; } Value;
+
+enum { CELL_LIMIT = 32768 };
+static Value cells[CELL_LIMIT];
+static uint32_t cursor;
+static int failed;
+
+static Value invalid(void) {
+    failed = 1;
+    return (Value){0, 0, INVALID};
+}
+
+static Value reserve(Kind kind, uint32_t count) {
+    uint32_t width = kind == OBJECT ? 2 : 1;
+    if (count > (CELL_LIMIT - cursor) / width)
+        return invalid();
+    Value result = {cursor, count, kind};
+    cursor += count * width;
+    return result;
+}
+
+static int truth(Value value) {
+    if (value.kind != BOOL)
+        invalid();
+    return value.kind == BOOL && value.data != 0;
+}
+
+static Value path(Value value, Value key, int optional) {
+    if (value.kind == ARRAY && key.kind == INT) {
+        if (key.data >= 0 && key.data < value.count)
+            return cells[value.data + key.data];
+    } else if (value.kind == OBJECT && key.kind == TEXT) {
+        for (uint32_t i = 0; i < value.count; ++i) {
+            uint32_t index = (uint32_t)value.data + 2 * i;
+            if (cells[index].data == key.data)
+                return cells[index + 1];
+        }
+    } else {
+        return invalid();
+    }
+    return optional ? (Value){0, 0, NIL} : invalid();
+}
+
+static int equal(Value left, Value right) {
+    if (left.kind != right.kind || left.count != right.count)
+        return 0;
+    if (left.kind == OBJECT) {
+        for (uint32_t i = 0; i < left.count; ++i) {
+            uint32_t index = (uint32_t)left.data + 2 * i;
+            uint32_t j = 0;
+            while (j < right.count && cells[right.data + 2 * j].data != cells[index].data)
+                ++j;
+            if (j == right.count)
+                return 0;
+            Value found = cells[right.data + 2 * j + 1];
+            if (!equal(cells[index + 1], found))
+                return 0;
+        }
+    } else if (left.kind == ARRAY) {
+        for (uint32_t i = 0; i < left.count; ++i)
+            if (!equal(cells[left.data + i], cells[right.data + i]))
+                return 0;
+    } else {
+        return left.kind != INVALID && left.data == right.data;
+    }
+    return 1;
+}
+
+static Value binary(Value left, Value right, char operation) {
+    if (operation == '=')
+        return (Value){equal(left, right), 0, BOOL};
+    if (operation != '<' && (left.kind == NIL || right.kind == NIL))
+        return (Value){0, 0, NIL};
+    if (left.kind != INT || right.kind != INT)
+        return invalid();
+    int64_t result;
+    switch (operation) {
+    case '<': return (Value){left.data < right.data, 0, BOOL};
+    case '&': return (Value){left.data & right.data, 0, INT};
+    case '+':
+        if (!__builtin_add_overflow(left.data, right.data, &result))
+            return (Value){result, 0, INT};
+        break;
+    case '*':
+        if (!__builtin_mul_overflow(left.data, right.data, &result))
+            return (Value){result, 0, INT};
+        break;
+    }
+    return invalid();
+}
+
+static Value scan_sum(Value input, int prefixes) {
+    if (input.kind != ARRAY)
+        return invalid();
+    Value output = prefixes ? reserve(ARRAY, input.count + 1) : (Value){0, 0, NIL};
+    if (output.kind == INVALID)
+        return output;
+    Value sum = {0, 0, INT};
+    int unknown = 0;
+    if (prefixes)
+        cells[output.data] = sum;
+    for (uint32_t i = 0; i < input.count; ++i) {
+        Value item = cells[input.data + i];
+        if (item.kind == NIL)
+            unknown = 1;
+        else
+            sum = binary(sum, item, '+');
+        if (prefixes)
+            cells[output.data + i + 1] = unknown ? (Value){0, 0, NIL} : sum;
+    }
+    return prefixes ? output : unknown ? (Value){0, 0, NIL} : sum;
+}
+
+static Value concat(const Value *arrays, uint32_t count) {
+    uint32_t length = 0;
+    for (uint32_t i = 0; i < count; ++i) {
+        if (arrays[i].kind != ARRAY || arrays[i].count > CELL_LIMIT - length)
+            return invalid();
+        length += arrays[i].count;
+    }
+    Value result = reserve(ARRAY, length);
+    if (result.kind == INVALID)
+        return result;
+    uint32_t offset = (uint32_t)result.data;
+    for (uint32_t i = 0; i < count; ++i)
+        for (uint32_t j = 0; j < arrays[i].count; ++j)
+            cells[offset++] = cells[arrays[i].data + j];
+    return result;
+}
