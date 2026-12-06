@@ -534,7 +534,7 @@ case "${1:-}" in
             printf '%s\n' "$message"
         fi
         ;;
-    --vz-интерпретатор)
+    --vz-интерпретатор|--vz-интерпретатор-эталоны)
         [[ $# == 1 ]]
         swiftc=${FUMA_SWIFTC:?Укажите путь к swiftc из проверенного комплекта Embedded Swift}
         swift_bin=$(cd "$(dirname "$swiftc")" && pwd -P)
@@ -554,9 +554,16 @@ case "${1:-}" in
         flags=(--target=aarch64-none-elf -ffreestanding -fno-builtin -O2 -Wall -Wextra -Werror)
         "$llvm_bin/clang" "${flags[@]}" -c "$shared/среда-гостя.c" -o "$output/vz-evaluator-common.o"
         "$llvm_bin/clang" "${flags[@]}" -c "$source_dir/среда-интерпретатора-vz.c" -o "$output/vz-evaluator-platform.o"
+        guest_args=(-DFUMA_VZ -DFUMA_VZ_PCI -DFUMA_EXPECTED_PCI=0x1042 -DFUMA_VZ_BLOCK
+            -DFUMA_VZ_EVALUATOR -DFUMA_VZ_WRITE -DFUMA_EXPECTED=0)
+        if [[ $1 == --vz-интерпретатор-эталоны ]]; then
+            counts=$(bash "$shared/подготовить-гостевые-эталоны.sh" "$probe" "$output")
+            read -r graph_count case_count <<< "$counts"
+            guest_args+=(-DFUMA_VZ_EVALUATOR_SUITE "-DFUMA_GUEST_COUNT=$case_count"
+                "-DFUMA_GUEST_CASES=\"$output/эталоны.S\"")
+        fi
         "$llvm_bin/clang" --target=aarch64-none-elf -I "$shared/ARM64" -I "$source_dir" \
-            -DFUMA_VZ -DFUMA_VZ_PCI -DFUMA_EXPECTED_PCI=0x1042 -DFUMA_VZ_BLOCK -DFUMA_VZ_EVALUATOR \
-            -DFUMA_VZ_WRITE -DFUMA_EXPECTED=0 -c "$source_dir/загрузка.S" -o "$output/vz-evaluator-boot.o"
+            "${guest_args[@]}" -c "$source_dir/загрузка.S" -o "$output/vz-evaluator-boot.o"
         elf="$output/vz-evaluator.elf"
         image="$output/vz-evaluator.Image"
         "$lld" -m aarch64elf -pie --no-dynamic-linker -z notext -T "$source_dir/размещение-интерпретатора-vz.ld" \
@@ -569,6 +576,12 @@ case "${1:-}" in
         image_size=$(od -An -tu8 -j16 -N8 "$image" | tr -d '[:space:]')
         [[ "$image_size" =~ ^[0-9]+$ && "$image_size" -ge $(wc -c < "$image") ]]
         truncate -s "$image_size" "$image"
+
+        if [[ $1 == --vz-интерпретатор-эталоны ]]; then
+            bounded "$output/vz" --проверить-arm64 "$image" | cmp <(printf 'FUMA:VZ:PSCI:OFF\n') -
+            printf 'Apple VM: общий интерпретатор сверил %s графов на %s входах\n' "$graph_count" "$case_count"
+            exit 0
+        fi
 
         graph="$shared/ARM64/перестановка.json"
         disk=$(mktemp "$output/vz-evaluator.XXXXXXXX")

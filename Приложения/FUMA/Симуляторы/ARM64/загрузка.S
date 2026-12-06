@@ -59,6 +59,9 @@ _start:
 #endif
 
 .Lstart:
+#ifdef FUMA_VZ_EVALUATOR_SUITE
+    b .LevaluateSuite
+#endif
 #ifdef FUMA_VZ_RAM_ATOMICS
 #ifdef FUMA_RAM_NO_MMU
     adr x0, .LramVectors

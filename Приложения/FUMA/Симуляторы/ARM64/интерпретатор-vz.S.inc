@@ -9,35 +9,7 @@
     cmp x0, #1016
     b.hi .Lfailure
     mrs x24, SCTLR_EL1
-    // Образ PIE загружен VZ по адресу, который выбирает загрузчик.
-    adr x9, .Limage
-    adrp x10, rela_begin
-    add x10, x10, :lo12:rela_begin
-    adrp x11, rela_end
-    add x11, x11, :lo12:rela_end
-1:  cmp x10, x11
-    b.hs 2f
-    ldp x12, x13, [x10], #16
-    ldr x14, [x10], #8
-    cmp x13, #1027
-    b.ne .Lfailure
-    add x14, x9, x14
-    str x14, [x9, x12]
-    b 1b
-2:
-
-    bl .LmapNormalRAM
-    mov x0, #(3 << 20)
-    msr CPACR_EL1, x0
-    isb
-    adrp x0, permanent
-    add x0, x0, :lo12:permanent
-    mov x1, #(1 << 20)
-    adrp x2, stack_end
-    add x2, x2, :lo12:stack_end
-    mov sp, x2
-    bl fuma_guest_initialize
-    cbz x0, .Lfailure
+    bl .LprepareEvaluator
     add x0, x20, #8
     mov x1, x21
     add x2, x0, x21
@@ -79,11 +51,91 @@
     cbnz w0, .Lfailure
     b .Lstop
 
+#ifdef FUMA_VZ_EVALUATOR_SUITE
+.LevaluateSuite:
+    bl .LprepareEvaluator
+    adrp x19, .Lcases
+    add x19, x19, :lo12:.Lcases
+    mov x25, #FUMA_GUEST_COUNT
+.LnextEvaluation:
+    ldr x0, [x19]
+    ldp w1, w3, [x19, #8]
+    ldp w21, w22, [x19, #16]
+    add x2, x19, #24
+    add x23, x2, x3
+    adrp x4, workspace
+    add x4, x4, :lo12:workspace
+    mov x5, #(1 << 20)
+    adrp x6, eval_buffer
+    add x6, x6, :lo12:eval_buffer
+    mov x7, #(1 << 16)
+    bl fuma_guest_evaluate
+    orr x21, x22, x21, lsl #32
+    cmp x0, x21
+    b.ne .Lfailure
+    adrp x0, eval_buffer
+    add x0, x0, :lo12:eval_buffer
+    mov x1, x23
+    mov x2, x22
+    bl memcmp
+    cbnz w0, .Lfailure
+    add x19, x23, x22
+    add x19, x19, #7
+    and x19, x19, #-8
+    subs x25, x25, #1
+    b.ne .LnextEvaluation
+    b .Lstop
+
+    .section .rodata.cases, "a"
+    .balign 8
+.Lcases:
+#include FUMA_GUEST_CASES
+    .text
+#endif
+
+.LprepareEvaluator:
+    mov x25, x30 // Стек будет назначен после установки отображения RAM.
+    // Образ PIE загружен VZ по адресу, который выбирает загрузчик.
+    adr x9, .Limage
+    adrp x10, rela_begin
+    add x10, x10, :lo12:rela_begin
+    adrp x11, rela_end
+    add x11, x11, :lo12:rela_end
+1:  cmp x10, x11
+    b.hs 2f
+    ldp x12, x13, [x10], #16
+    ldr x14, [x10], #8
+    cmp x13, #1027
+    b.ne .Lfailure
+    add x14, x9, x14
+    str x14, [x9, x12]
+    b 1b
+2:
+
+    bl .LmapNormalRAM
+    mov x0, #(3 << 20)
+    msr CPACR_EL1, x0
+    isb
+    adrp x0, permanent
+    add x0, x0, :lo12:permanent
+    mov x1, #(1 << 20)
+    adrp x2, stack_end
+    add x2, x2, :lo12:stack_end
+    mov sp, x2
+    bl fuma_guest_initialize
+    cbz x0, .Lfailure
+    ret x25
+
 .section .bss.probe, "aw", %nobits
 .balign 16
 permanent: .space 1048576
 workspace: .space 1048576
-eval_buffer: .space 512
+eval_buffer:
+#ifdef FUMA_VZ_EVALUATOR_SUITE
+    .space 65536
+#else
+    .space 512
+#endif
 .space 131072
 stack_end:
 
