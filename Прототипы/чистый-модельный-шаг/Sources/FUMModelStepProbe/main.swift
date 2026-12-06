@@ -25,10 +25,11 @@ private let fixture = """
 private func printUsage() {
   print(
     """
-    Использование: FUMModelStepProbe [fixture | stdin | --help]
+    Использование: FUMModelStepProbe [fixture | stdin | codex-prefix <путь-к-codex> | --help]
 
     Без аргументов или с fixture выполняет встроенную детерминированную фикстуру.
     stdin читает один JSON-запрос версии 1 из стандартного ввода.
+    codex-prefix читает префикс UTF-8 и записывает точные байты суффикса.
     """
   )
 }
@@ -60,6 +61,19 @@ case [], ["fixture"]:
   input = Data(fixture.utf8)
 case ["stdin"]:
   input = readBoundedStandardInput()
+case _ where arguments.count == 2 && arguments[0] == "codex-prefix" && arguments[1].hasPrefix("/"):
+  do {
+    guard let prefix = String(data: readBoundedStandardInput(), encoding: .utf8) else {
+      throw CodexCLIContinuation.Failure.invalidLimits
+    }
+    let caller = CodexCLIContinuation(executable: URL(fileURLWithPath: arguments[1]))
+    let suffix = try await caller.complete(prefix)
+    FileHandle.standardOutput.write(Data(suffix.utf8))
+    exit(0)
+  } catch {
+    fputs("Codex CLI: не удалось получить проверенный суффикс.\n", stderr)
+    exit(2)
+  }
 case ["--help"], ["-h"]:
   printUsage()
   exit(0)

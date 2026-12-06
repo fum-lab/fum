@@ -161,19 +161,22 @@ public struct ModelOnlyProcessSpecification: Sendable {
   public let environment: [String: String]
   public let maxOutputBytes: Int
   public let timeoutMilliseconds: Int
+  public let standardInputURL: URL?
 
   public init(
     executableURL: URL,
     arguments: [String],
     environment: [String: String],
     maxOutputBytes: Int,
-    timeoutMilliseconds: Int
+    timeoutMilliseconds: Int,
+    standardInputURL: URL? = nil
   ) {
     self.executableURL = executableURL
     self.arguments = arguments
     self.environment = environment
     self.maxOutputBytes = maxOutputBytes
     self.timeoutMilliseconds = timeoutMilliseconds
+    self.standardInputURL = standardInputURL
   }
 }
 
@@ -253,7 +256,15 @@ private final class ModelOnlyProcessState: @unchecked Sendable {
     process.executableURL = specification.executableURL
     process.arguments = specification.arguments
     process.environment = specification.environment
-    process.standardInput = FileHandle.nullDevice
+    if let source = specification.standardInputURL {
+      guard let input = try? FileHandle(forReadingFrom: source) else {
+        finish(.unavailable)
+        return
+      }
+      process.standardInput = input
+    } else {
+      process.standardInput = FileHandle.nullDevice
+    }
     process.standardOutput = standardOutput
     process.standardError = standardError
     standardOutput.fileHandleForReading.readabilityHandler = { [weak self] handle in
