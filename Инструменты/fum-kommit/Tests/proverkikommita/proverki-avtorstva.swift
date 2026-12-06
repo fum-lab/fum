@@ -109,6 +109,15 @@ private func zapustitj(_ putj: String, _ argumentyi: [String], код: Int32 = 0
     _ = try git("config", "push.followTags", "true")
     _ = try git("config", "remote.origin.mirror", "true")
 
+    try podgotovitj("запрет обхода контекста")
+    let планЗапрета = try zapustitj(binarnik, ["plan", korenj, imyaFajla])
+        .split(separator: "\n").map(String.init)
+    let диагностика = try zapustitj(binarnik, ["kommit", korenj] + планЗапрета
+        + ["проверить запрет", imyaFajla], код: 1, диагностика: true)
+    #expect(диагностика.contains("Обычный kommit запрещён"))
+    #expect(try git("rev-parse", "HEAD") == планЗапрета[1] + "\n")
+    #expect(try git("ls-remote", "--refs", приёмник).isEmpty)
+
     let dannyyeGit = "|author@example.invalid|Committer Fixture|committer@example.invalid"
     let proverki: [(imya: String, parametry: [String])] = [
         ("FUM Codex [live-model; effort=low]", ["live-model", "low"]),
@@ -118,14 +127,12 @@ private func zapustitj(_ putj: String, _ argumentyi: [String], код: Int32 = 0
         ("FUM Codex", [jsonl.path, zadacha.uuidString, UUID().uuidString]),
         ("FUM Codex", [jsonl.path, UUID().uuidString, khod.uuidString]),
         ("FUM Codex", [katalog.appendingPathComponent("absent.jsonl").path, zadacha.uuidString, khod.uuidString]),
-        ("FUM Codex", []),
     ]
     for (nomer, proverka) in proverki.enumerated() {
         try podgotovitj("case \(nomer)")
         let plan = try zapustitj(binarnik, ["plan", korenj, imyaFajla]).split(separator: "\n").map(String.init)
         try #require(plan.count == 3)
-        let komanda = proverka.parametry.count == 2 ? "коммит-по-метаданным" :
-            (proverka.parametry.isEmpty ? "kommit" : "kommit-s-modelju")
+        let komanda = proverka.parametry.count == 2 ? "коммит-по-метаданным" : "kommit-s-modelju"
         if proverka.parametry.count == 2 {
             for поля in [["bad\nname", "low"], ["live-model", ""]] {
                 _ = try zapustitj(binarnik, [komanda, korenj] + plan + ["invalid"] + поля + [imyaFajla], код: 1)
@@ -156,7 +163,8 @@ private func zapustitj(_ putj: String, _ argumentyi: [String], код: Int32 = 0
     func коммитСОтказом(_ сообщение: String) throws {
         try podgotovitj(сообщение)
         let план = try zapustitj(binarnik, ["plan", korenj, imyaFajla]).split(separator: "\n").map(String.init)
-        let локальный = try zapustitj(binarnik, ["kommit", korenj] + план + [сообщение, imyaFajla], код: 2)
+        let локальный = try zapustitj(binarnik, ["kommit-s-modelju", korenj] + план
+            + [сообщение, старый.path, zadacha.uuidString, khod.uuidString, imyaFajla], код: 2)
         #expect(try git("rev-parse", "HEAD") == локальный)
         #expect(try git("show", "-s", "--format=%s", "HEAD") == сообщение + "\n")
     }

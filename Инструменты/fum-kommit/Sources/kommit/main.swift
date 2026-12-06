@@ -5,7 +5,7 @@ import chteniyemodelikhoda
 private let glavnayaVetka = "refs/heads/fum-lab/fum/master"
 
 enum Oshibka: Error {
-    case argumentyi, git, sostoyaniye
+    case argumentyi, git, sostoyaniye, bypassAttribution
 }
 
 struct Repozitorij {
@@ -234,6 +234,9 @@ func vypolnitj() throws {
     let tekuschij = try repo.snimok(puti: puti)
     let ozhidayemyij = Snimok(vetka: argumentyi[3], baza: argumentyi[4], derevo: argumentyi[5])
     guard tekuschij == ozhidayemyij else { throw Oshibka.sostoyaniye }
+    if tekuschij.vetka == glavnayaVetka, !sModelju, !метаданные {
+        throw Oshibka.bypassAttribution
+    }
     try repo.проверитьРост(tekuschij, пути: puti, сообщение: argumentyi[6])
 
     var avtorstvo = try repo.ustanovitjAvtorstvo(tekuschij)
@@ -278,6 +281,11 @@ do {
 } catch let ошибка as ОшибкаДоставки {
     FileHandle.standardError.write(Data("Локальный коммит сохранён. \(ошибка.описание)\n".utf8))
     exit(2)
+} catch Oshibka.bypassAttribution {
+    FileHandle.standardError.write(Data(
+        "Обычный kommit запрещён в fum-lab/fum/master. Используйте kommit-s-modelju или коммит-по-метаданным.\n".utf8
+    ))
+    exit(1)
 } catch let ошибка as ОшибкаОбновленияРедактора {
     FileHandle.standardError.write(Data((ошибка.description + "\n").utf8))
     exit(3)
