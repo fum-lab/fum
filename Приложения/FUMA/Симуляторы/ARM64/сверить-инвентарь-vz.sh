@@ -27,6 +27,7 @@ jq -e '."слова" | length > 0 and
 
 : > "$build/таймер.json"
 : > "$build/привилегии.jsonl"
+: > "$build/проверенные-привилегии.jsonl"
 sve_check=не-запрошена
 require_block=false
 if [[ ${2:-} == --исполнение ]]; then
@@ -36,15 +37,8 @@ if [[ ${2:-} == --исполнение ]]; then
         bash "$p/проверить.sh" --vz-sve-недоступен --квитанция >> "$build/привилегии.jsonl"
         sve_check=подтверждена
     fi
-    jq -es --arg sve "$sve_check" '
-        (["--vz-привилегии"] + (if $sve == "подтверждена" then ["--vz-sve-недоступен"] else [] end)) as $expected
-        | map(."сценарий") == $expected
-          and all(.[]; ."уровеньЧтенияCurrentEL" == 1 and ."уровеньОтказа" == 0
-            and ."классИсключения" == 0 and ."подменаОтклонена" == true
-            and (."слово" | test("^[0-9a-f]{8}$"))
-            and ."образSHA256" != ."контрольSHA256"
-            and ([."образSHA256", ."контрольSHA256"] | all(.[]; test("^[0-9a-f]{64}$"))))
-    ' "$build/привилегии.jsonl" >/dev/null
+    jq -ce -L "$p" --arg sve "$sve_check" --slurpfile checks "$build/привилегии.jsonl" \
+        -f "$p/сверить-привилегии-vz.jq" "$build/формы.json" > "$build/проверенные-привилегии.jsonl"
     if jq -e '."признаки".FEAT_GICv3 == true' "$build/условия.json" >/dev/null; then
         FUMA_A64_GRAPH_FORMS="$build/формы.json" \
             bash "$p/проверить.sh" --журнал-таймера --захват-только-vz --квитанция > "$build/таймер.json"
@@ -84,5 +78,5 @@ jq -e --arg snapshotMode extra-id --argjson requireObserved "$require_observed" 
     jq -e --arg sveCheck "$sve_check" --argjson requireBlock "$require_block" --slurpfile receipts "$build/квитанции.jsonl" --slurpfile graphs "$build/графы.json" \
       --slurpfile graphSuite fuma/packages/три-исполнителя/ARM64/эталоны.json \
       -f "$p/сверить-квитанции-графов-vz.jq" |
-    jq -e --slurpfile checks "$build/привилегии.jsonl" '
+    jq -e --slurpfile checks "$build/проверенные-привилегии.jsonl" '
         if ($checks | length) == 0 then . else . + {"проверкаПривилегийVZ":$checks} end'
