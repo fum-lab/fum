@@ -8,7 +8,7 @@
 
 .macro block_features_low device_select, device_features, driver_select, driver_features
     str wzr, [x9, #\driver_select]
-#ifdef FUMA_TIMER_SAVE
+#if defined(FUMA_TIMER_SAVE) || defined(FUMA_VZ_PAGE_PROBE)
     str wzr, [x9, #\device_select]
     ldr w11, [x9, #\device_features]
 #ifdef FUMA_TEST_MASK_BLOCK_FLUSH
@@ -215,7 +215,7 @@
 #endif
     mov x26, x30
     mov w12, #1
-#ifdef FUMA_VZ_STATE_PROGRAM
+#if defined(FUMA_VZ_STATE_PROGRAM) || defined(FUMA_VZ_PAGE_PROBE)
     mov w13, #4097
 #elif defined(FUMA_VZ_EVALUATOR)
     mov w13, #1025
@@ -227,7 +227,7 @@
     mov w0, #-1
     b .LreadDone
 .LreadByte:
-#if !defined(FUMA_TIMER_SAVE) && !defined(FUMA_TIMER_REPLAY) && !defined(FUMA_VZ_GRAPH_RECORD) && !defined(FUMA_VZ_EVALUATOR)
+#if !defined(FUMA_TIMER_SAVE) && !defined(FUMA_TIMER_REPLAY) && !defined(FUMA_VZ_GRAPH_RECORD) && !defined(FUMA_VZ_EVALUATOR) && !defined(FUMA_VZ_PAGE_PROBE)
     adr x10, .Lsector
     ldrb w0, [x10]
 #ifndef FUMA_VZ_SAVED_RESULT
@@ -374,7 +374,7 @@
     str x0, [x10, #8]
     adr x10, .Ldesc
     strh w11, [x10, #28]
-#ifdef FUMA_TIMER_SAVE
+#if defined(FUMA_TIMER_SAVE) || defined(FUMA_VZ_PAGE_PROBE)
     strh w11, [x10, #14] // Цепочка записи: заголовок, сектор, статус.
 #endif
     adr x10, .LrequestStatus
@@ -384,7 +384,7 @@
     ldrh w12, [x10, #2]
     add w12, w12, #1
     mov w13, #1
-#ifdef FUMA_TIMER_SAVE
+#if defined(FUMA_TIMER_SAVE) || defined(FUMA_VZ_PAGE_PROBE)
     mov x23, x30
     bl .LsubmitBlock
     mov x30, x23
@@ -487,7 +487,7 @@
     .long 16
     .short 1, 1
     .quad 0
-#ifdef FUMA_VZ_STATE_PROGRAM
+#if defined(FUMA_VZ_STATE_PROGRAM) || defined(FUMA_VZ_PAGE_PROBE)
     .long 4096
 #elif defined(FUMA_VZ_EVALUATOR)
     .long 1024
@@ -517,7 +517,7 @@
 .Lsector:
 #ifdef FUMA_VZ_FDT
     .zero 16384
-#elif defined(FUMA_VZ_STATE_PROGRAM)
+#elif defined(FUMA_VZ_STATE_PROGRAM) || defined(FUMA_VZ_PAGE_PROBE)
     .zero 4096
 #elif defined(FUMA_VZ_EVALUATOR)
     .zero 1024
