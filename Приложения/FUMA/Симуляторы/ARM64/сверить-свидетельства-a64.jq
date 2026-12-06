@@ -1,5 +1,7 @@
 # Формы поступают на stdin, каталог регистров и свидетельства — через --slurpfile.
 def one: length == 1;
+def accessor:
+    {"MRS": "A64.MRS", "MSR_reg": "A64.MSRregister"}[."операция"];
 def coverage($total; $observed):
     {"всего": $total, "соСвидетельством": $observed, "безСвидетельства": ($total - $observed)};
 . as $forms
@@ -17,7 +19,7 @@ def coverage($total; $observed):
        | ($matches | one)
          and (if $entry | has("регистр") then
              [ $registerCatalog."регистры"[] | select(."имя" == $entry."регистр")
-               | ."доступ"[] | select(."операция" == ("A64." + $matches[0]."операция"))
+               | ."доступ"[] | select(."операция" == ($matches[0] | accessor))
              ] | one
          else true end)))
 then
