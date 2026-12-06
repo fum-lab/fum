@@ -477,6 +477,27 @@ case "${1:-}" in
         dd if="$disk" bs=512 skip=1 count=1 2>/dev/null | cmp -n 512 /dev/zero -
         printf 'ARM64 CRC32B: cbf43926, несовпадение признака отклонено\n'
         ;;
+    --vz-shl)
+        [[ $# == 1 ]] || exit 2
+        build_vz
+        disk=$(mktemp "$output/vz-shl.XXXXXXXX")
+        trap 'rm -f -- "$disk"' EXIT
+        common=(-DFUMA_VZ -DFUMA_VZ_PCI -DFUMA_EXPECTED_PCI=0x1042
+            -DFUMA_VZ_BLOCK -DFUMA_VZ_WRITE -DFUMA_VZ_CPU -DFUMA_EXPECTED=23)
+        for shift in 1 2; do
+            assemble "vz-shl-$shift" "${common[@]}" "-DFUMA_VZ_SIMD_SHIFT=$shift"
+            printf 5 > "$disk"
+            truncate -s 4096 "$disk"
+            bounded "$output/vz" --проверить-arm64 "$output/vz-shl-$shift.Image" "$disk" --запись |
+                cmp <(printf 'FUMA:VZ:PSCI:OFF\n') -
+            dd if="$disk" bs=1 skip=576 count=16 of="$output/vz-shl-$shift.bin" 2>/dev/null
+        done
+        /usr/bin/perl -e 'print pack("V4", 2, 0xfffffffe, 0x80000000, 0)' |
+            cmp - "$output/vz-shl-1.bin"
+        /usr/bin/perl -e 'print pack("V4", 4, 0xfffffffc, 0, 0)' |
+            cmp - "$output/vz-shl-2.bin"
+        printf 'ARM64 SHL: сдвиги 1 и 2 подтверждены по четырём элементам\n'
+        ;;
     --vz-дерево-устройств)
         [[ $# == 1 ]]
         build_vz

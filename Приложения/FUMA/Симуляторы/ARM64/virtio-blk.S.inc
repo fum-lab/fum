@@ -279,8 +279,8 @@
     mrs x12, ID_AA64MMFR0_EL1
     stp x11, x12, [x10, #40]
 #ifdef FUMA_VZ_CPU_EXTENDED
-#ifdef FUMA_CRC_FEATURE
-#error Расширенный профиль и результат CRC32 используют одну область сектора
+#if defined(FUMA_CRC_FEATURE) || defined(FUMA_VZ_SIMD_SHIFT)
+#error Расширенный профиль пересекается с областью результата пробы
 #endif
     .set .LcpuRegisterOffset, 56
     .macro FUMA_CPU_REGISTER reg
@@ -313,6 +313,21 @@
     b.ne .LcrcLoop
     mvn w12, w12
     str w12, [x10, #56]
+#endif
+#ifdef FUMA_VZ_SIMD_SHIFT
+    // Разрешаем AdvSIMD на EL1 и восстанавливаем настройки после пробы.
+    mrs x12, CPACR_EL1
+    orr x13, x12, #(3 << 20)
+    msr CPACR_EL1, x13
+    isb
+    adr x11, .LshlInput
+    ldr q1, [x11]
+    shl v0.4s, v1.4s, #FUMA_VZ_SIMD_SHIFT
+    umov x11, v0.d[0]
+    umov x13, v0.d[1]
+    stp x11, x13, [x10, #64]
+    msr CPACR_EL1, x12
+    isb
 #endif
 #endif
 #endif
@@ -421,6 +436,11 @@
     .ascii "FUMAARM2"
 #else
     .ascii "FUMAARM1"
+#endif
+#ifdef FUMA_VZ_SIMD_SHIFT
+    .p2align 4
+.LshlInput:
+    .long 1, -1, 0x40000000, 0x80000000
 #endif
 #ifdef FUMA_CRC_FEATURE
 .LcrcInput:
