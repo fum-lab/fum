@@ -138,6 +138,23 @@ case "${1:-}" in
             interpret_journal | jq -e '."статус" == "отказ" and ."число" == null' >/dev/null
             reject_journal 560 '\001'
             cp "$disk.original" "$disk"
+            # Недопустимый IRQ при корректной CRC не должен вытеснить целый снимок.
+            /usr/bin/perl -MCompress::Raw::Zlib=crc32 -e '
+                open my $f, "+<", $ARGV[0] or die $!; binmode $f;
+                seek($f, 512, 0) or die $!;
+                read($f, my $s, 512) == 512 or die "sector";
+                substr($s, 16, 8, pack("V2", 26, 0));
+                my $crc = crc32(substr($s, 0, 12) . substr($s, 16));
+                substr($s, 12, 4, pack("V", $crc));
+                seek($f, 512, 0) or die $!;
+                print {$f} $s or die $!;
+                close $f or die $!;' "$disk"
+            run_journal REPLAY on > "$output/timer-journal-invalid.stdout"
+            printf 'FUMA:07\n' | cmp - "$output/timer-journal-invalid.stdout"
+            run_journal SAVE off > "$output/timer-journal-save.stdout"
+            printf 'FUMA:11\n' | cmp - "$output/timer-journal-save.stdout"
+            dd if="$disk" bs=512 skip=2 count=1 2>/dev/null | cmp "$disk.previous" -
+            cp "$disk.original" "$disk"
             # Изменяем младший бит отсчёта, сохраняя порядок двух событий.
             /usr/bin/perl -e 'open my $f, "+<", $ARGV[0] or die $!; binmode $f;
                 seek($f, 536, 0) or die $!; read($f, my $b, 1) == 1 or die "timestamp";

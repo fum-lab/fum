@@ -33,6 +33,13 @@
 .LtimerDone:
     msr DAIFSet, #2
     adr x9, .LtimerLog
+    mov x24, x30
+    bl .LcountTimerLog
+    mov x30, x24
+    cmp x0, #FUMA_TIMER_EVENTS
+    b.ne .Lfailure
+    ret
+
 .LcountTimerLog:
     mov x0, #0
     mov x12, #0
@@ -41,17 +48,16 @@
     b.eq .LtimerLogDone
     ldp x10, x11, [x9], #16
     cmp x10, #27
-    b.ne .Lfailure
+    b.ne .LinvalidTimerSector
     cmp x11, x12
-    b.ls .Lfailure
+    b.ls .LinvalidTimerSector
     mov x12, x11
     add x0, x0, #1
     b .LreadTimerLog
 .LtimerLogDone:
-#ifndef FUMA_TIMER_REPLAY
-    cmp x0, #FUMA_TIMER_EVENTS
-    b.ne .Lfailure
-#endif
+    ret
+.LinvalidTimerSector:
+    mov w0, #0
     ret
 
 .LtimerIRQ:
@@ -91,17 +97,10 @@
     .error "Timer journal exceeds the sector capacity"
 .endif
 .LpreserveTimerSector:
-    adr x10, .Lsector
-    ldr x11, [x10]
-    ldr x12, .LtimerMagic
-    cmp x11, x12
-    b.ne .LnoPreviousTimerSector
-    ldr w12, [x10, #12]
-    mov x24, x30
-    bl .LtimerCRC
-    mov x30, x24
-    cmp w0, w12
-    b.ne .LnoPreviousTimerSector
+    mov x25, x30
+    bl .LvalidateTimerSector
+    mov x30, x25
+    cbz x0, .LnoPreviousTimerSector
     mov x0, #2
     b .LwriteSnapshotSector
 .LnoPreviousTimerSector:
@@ -131,31 +130,48 @@
 
 #ifdef FUMA_TIMER_REPLAY
 .LreadTimerSector:
+    mov x25, x30
+    bl .LvalidateTimerSector
+    cbnz x0, .LreplayTimerSectorDone
+    bl .LreadPreviousTimerSector
+    cbnz w0, .Lfailure
+    bl .LvalidateTimerSector
+    cbz x0, .Lfailure
+.LreplayTimerSectorDone:
+    ret x25
+#endif
+
+#if defined(FUMA_TIMER_SAVE) || defined(FUMA_TIMER_REPLAY)
+.LvalidateTimerSector:
     adr x9, .Lsector
     ldp x10, x11, [x9], #16
     ldr x12, .LtimerMagic
     cmp x10, x12
     b.eq .LverifyTimerCRC
+#ifdef FUMA_TIMER_REPLAY
     ldr x12, .LtimerMagicV1
     cmp x10, x12
-    b.ne .LretryTimerSector
+    b.ne .LinvalidTimerSector
     adr x12, .Lrequest
     ldr x12, [x12, #8]
     cmp x12, #1
-    b.ne .Lfailure
+    b.ne .LinvalidTimerSector
     b .LcheckTimerLength
+#else
+    b .LinvalidTimerSector
+#endif
 .LverifyTimerCRC:
     mov x24, x30
     bl .LtimerCRC
     mov x30, x24
     lsr x12, x11, #32
     cmp w0, w12
-    b.ne .LretryTimerSector
+    b.ne .LinvalidTimerSector
     mov w11, w11
 .LcheckTimerLength:
-    cbz x11, .Lfailure
+    cbz x11, .LinvalidTimerSector
     cmp x11, #31
-    b.hi .Lfailure
+    b.hi .LinvalidTimerSector
     add x13, x9, x11, lsl #4
     adr x10, .Lsector
     add x10, x10, #512
@@ -165,17 +181,9 @@
     b.eq .LcountTimerLog
     ldp x12, x14, [x11], #16
     orr x12, x12, x14
-    cbnz x12, .Lfailure
+    cbnz x12, .LinvalidTimerSector
     b .LcheckTimerSectorPadding
-.LretryTimerSector:
-    mov x25, x30
-    bl .LreadPreviousTimerSector
-    cbnz w0, .Lfailure
-    mov x30, x25
-    b .LreadTimerSector
-#endif
 
-#if defined(FUMA_TIMER_SAVE) || defined(FUMA_TIMER_REPLAY)
 // CRC-32 от сектора, кроме четырёх байтов самого CRC.
 .LtimerCRC:
     adr x15, .Lsector
