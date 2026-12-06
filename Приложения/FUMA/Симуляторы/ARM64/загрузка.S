@@ -248,7 +248,16 @@ _start:
     dsb sy
     orr x15, x19, #1
     str x15, [x14, #0x18]
+#ifndef FUMA_XHCI_NO_DCBAAP
     str x22, [x14, #0x30]
+#endif
+    // Проверяем адрес массива контекстов до запуска контроллера.
+    dsb sy
+    ldr w15, [x14, #0x30]
+    ldr w17, [x14, #0x34]
+    orr x15, x15, x17, lsl #32
+    cmp x15, x22
+    b.ne .Lfailure
     mov w15, #1
     str w15, [x14, #0x38]
 
@@ -279,18 +288,14 @@ _start:
 .LringXHCIDoorbell:
     bl .LxhciSubmitCommand
     cbnz w0, .Lfailure
-    add x19, x19, #16
-    mov w15, #0x2401 // TRB Type 9 (Enable Slot Command), Cycle = 1.
-    str w15, [x19, #12]
-    bl .LxhciSubmitCommand
-    cmp w0, #1 // CONFIG разрешает только слот 1.
-    b.ne .Lfailure
 
     // Сброс выбранного USB-порта. Сохраняем питание, не пишем биты W1C.
     ldr w15, [x18]
     and w15, w15, #0x200
     orr w15, w15, #0x10
+#ifndef FUMA_XHCI_NO_PORT_RESET
     str w15, [x18]
+#endif
     dsb sy
     mrs x16, cntfrq_el0
     isb
@@ -300,7 +305,8 @@ _start:
     ldr w15, [x18]
     tbz w15, #0, .Lfailure
     tbnz w15, #4, .LpollXHCIPort
-    tbnz w15, #1, .LxhciPortReady
+    tbz w15, #1, .LpollXHCIPort
+    tbnz w15, #21, .LxhciPortReady
 .LpollXHCIPort:
     isb
     mrs x17, cntvct_el0
@@ -309,6 +315,23 @@ _start:
     b .Lfailure
 
 .LxhciPortReady:
+    // Подтверждаем PRC по W1C, сохраняя питание и остальные флаги изменений.
+    and w15, w15, #0x200
+    orr w15, w15, #(1 << 21)
+    str w15, [x18]
+    dsb sy
+    ldr w15, [x18]
+    tbnz w15, #21, .Lfailure
+    tbz w15, #0, .Lfailure
+    tbz w15, #1, .Lfailure
+
+    // Слот для устройства выделяется после завершения сброса его порта.
+    add x19, x19, #16
+    mov w15, #0x2401 // TRB Type 9 (Enable Slot Command), Cycle = 1.
+    str w15, [x19, #12]
+    bl .LxhciSubmitCommand
+    cmp w0, #1 // CONFIG разрешает только слот 1.
+    b.ne .Lfailure
     str wzr, [x14]
     dsb sy
     b .Lstop

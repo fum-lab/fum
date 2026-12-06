@@ -1204,12 +1204,16 @@ case "${1:-}" in
         bounded "$output/vz" --проверить-arm64 "$output/vz-xhci.Image" --клавиатура |
             cmp <(printf 'FUMA:VZ:PSCI:OFF\n') -
         assemble vz-xhci-no-doorbell -DFUMA_VZ -DFUMA_VZ_XHCI -DFUMA_EXPECTED=11 -DFUMA_XHCI_NO_DOORBELL
-        status=0
-        bounded "$output/vz" --проверить-arm64 "$output/vz-xhci-no-doorbell.Image" --клавиатура \
-            > "$output/vz-xhci-no-doorbell.stdout" 2> "$output/vz-xhci-no-doorbell.stderr" || status=$?
-        [[ "$status" == 4 && ! -s "$output/vz-xhci-no-doorbell.stdout" ]]
-        printf 'FUMA:VZ:TIMEOUT\n' | cmp - "$output/vz-xhci-no-doorbell.stderr"
-        printf 'ARM64: xHCI выполнил No Op, выделил слот и сбросил USB-порт\n'
+        assemble vz-xhci-no-port-reset -DFUMA_VZ -DFUMA_VZ_XHCI -DFUMA_EXPECTED=11 -DFUMA_XHCI_NO_PORT_RESET
+        assemble vz-xhci-no-dcbaap -DFUMA_VZ -DFUMA_VZ_XHCI -DFUMA_EXPECTED=11 -DFUMA_XHCI_NO_DCBAAP
+        for control in vz-xhci-no-doorbell vz-xhci-no-port-reset vz-xhci-no-dcbaap; do
+            status=0
+            bounded "$output/vz" --проверить-arm64 "$output/$control.Image" --клавиатура \
+                > "$output/$control.stdout" 2> "$output/$control.stderr" || status=$?
+            [[ "$status" == 4 && ! -s "$output/$control.stdout" ]]
+            printf 'FUMA:VZ:TIMEOUT\n' | cmp - "$output/$control.stderr"
+        done
+        printf 'ARM64: xHCI выполнил No Op, сбросил USB-порт и выделил слот\n'
         ;;
     --vz-графика)
         [[ $# == 1 ]]
