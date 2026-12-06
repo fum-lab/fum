@@ -31,7 +31,7 @@ build_vz() {
 }
 
 check_system_accesses() {
-    "$llvm_bin/llvm-objdump" -d --no-show-raw-insn "$output/$1.o" |
+    "$llvm_bin/llvm-objdump" -d "$output/$1.o" |
         jq -eRs --arg scenario "$2" --arg variant "$3" \
             --slurpfile evidence "$source_dir/свидетельства-a64.json" \
             -f "$source_dir/сверить-системные-инструкции-a64.jq" >/dev/null

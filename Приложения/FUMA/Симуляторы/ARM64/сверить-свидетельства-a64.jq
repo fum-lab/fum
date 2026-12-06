@@ -156,6 +156,17 @@ def compareObservedAccess:
       elif ."направление" == "запись" and
         ($branch."тип" == "AST.Return" or $branch."назначение" == "X") then "расхождение"
       else "неопределено" end;
+def comparatorEvidence($timer):
+    if $timer."компараторПодтверждён" != true then {}
+    elif any(."свидетельства"[]; ."сценарий" == $timer."сценарий" and ."уровень" == $timer."уровень") then
+      if ."регистр" == "CNTV_TVAL_EL0" and ."операция" == "A64.MSRregister"
+         and ."результатПравилДоступа"."назначение" == "CNTV_CVAL_EL0" then
+        {"проверкаКомпаратора":{"роль":"запись", "образSHA256":$timer."образSHA256"}}
+      elif ."регистр" == "CNTV_CVAL_EL0" and ."операция" == "A64.MRS"
+           and ."результатПравилДоступа"."назначение" == "X" then
+        {"проверкаКомпаратора":{"роль":"чтение", "образSHA256":$timer."образSHA256"}}
+      else {} end
+    else {} end;
 def attach($forms; $catalog; $witnesses; $rejections; $profile; $level; $levels; $timer):
     if $profile."схема" != "fum.a64-form-conditions.1" or $profile."источник" != $forms."источник"
         or any($profile."формы"[]; has("условие") | not)
@@ -211,8 +222,11 @@ def attach($forms; $catalog; $witnesses; $rejections; $profile; $level; $levels;
                        then $register."доступ"[."номерЗаписи"]."правилаДоступа"
                          | orderedAccessBranch($accessContext + {timer:$timer})
                        else null end)}
-                 else {} end)]
+                 else {} end) | . + comparatorEvidence($timer)]
         } + (if $timer == null then {} else {"таймерVZ": $timer} end)
+    | if $timer."компараторПодтверждён" == true and
+         ([."деталиСистемныхДоступов"[]."проверкаКомпаратора"."роль" | select(. != null)] | sort) != ["запись","чтение"]
+      then error("Квитанция компаратора не соответствует паре системных доступов") else . end
     | if $level == "EL1" then
         ."деталиСистемныхДоступов" |= map(
           if any(."свидетельства"[]; ."профиль" == "VZ-ARM64-EL1" and ."уровень" == 1)
@@ -277,6 +291,9 @@ def coverage($total; $observed):
        . as $entry
        | [$forms."формы"[] | select(."тип" == $entry."тип" and ."путь" == $entry."путь")] as $matches
        | ($matches | one)
+         and (if $entry | has("слово") then
+           ($forms | decodeA64Word($entry."путь"; $entry."слово") | type == "object")
+         else true end)
          and (if $entry | has("регистр") then
              [accesses($registerCatalog; $entry; $matches[0])] | one
          else true end)))
