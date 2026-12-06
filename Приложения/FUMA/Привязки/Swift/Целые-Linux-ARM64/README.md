@@ -77,7 +77,14 @@ bash Приложения/FUMA/Симуляторы/проверить-числ�
 
 Те же ядро и два архива проверены в QEMU ARM64 с `-machine virt -cpu cortex-a72 -accel tcg -smp 1 -m 256M`. Для этого запуска используются `-kernel` с образом ядра, `-initrd` с соответствующим архивом, `-serial stdio` и строка ядра `console=ttyAMA0 quiet panic=1 rootfstype=ramfs rdinit=/init --` с тем же флагом программы. Хеши загруженных архивов для рантайма и трансляции — `3968f20196fe60605c6e2ef7a0e7f60d30385ebe94dd8732aa371e39224988eb` и `2b33a6c5ac0d7b82f70843d4f53bcb34ae84ff9f7f672837c44e9e55d0f49b7b` соответственно. Оба запуска QEMU вернули по 2 154 ожидаемых ответа и завершились с `FUMA:OK`.
 
+Штатная проверка принимает каталог с архивами `fum.cpio.gz` и `перевод.cpio.gz`, где запись входа в каждом архиве называется `./input`. В этом каталоге сохраните `SHA256SUMS`, полученный командой `shasum -a 256 fum.cpio.gz перевод.cpio.gz`. По умолчанию используется `.fum-sdk/linux/Целые`. Проверка сверяет хеш ядра и архивов, входы обоих архивов и результаты с общим набором примеров.
+
+```bash
+FUMA_INTEGER_INITRAMFS_DIR="$out" bash Приложения/FUMA/Симуляторы/проверить.sh linux '' --целые
+FUMA_INTEGER_INITRAMFS_DIR="$out" bash Приложения/FUMA/Симуляторы/проверить.sh qemu '' --целые
+```
+
 <!-- FUM-MD-RECENCY:BEGIN -->
-<!-- last-content-edit: 2026-12-06 04:36:41 MSK -->
-<!-- content-sha256: sha256:482ede8d2dbb251df63602e6dcae93f91c18a339ab9e986d9f952cccb0864232 -->
+<!-- last-content-edit: 2026-12-06 04:37:39 MSK -->
+<!-- content-sha256: sha256:86e82a5654dbc995cb387969a57c536f26b869ed0e9cb6a12b8383d903e27bb3 -->
 <!-- FUM-MD-RECENCY:END -->

@@ -16,9 +16,29 @@ esac
 test "$#" -le 3
 expected="$b/linux-эталон"
 foundation=false
+ramfs=false
 case "${3:-}" in
+  --целые)
+    ramfs=true
+    dir="${FUMA_INTEGER_INITRAMFS_DIR:-$dir/Целые}"
+    api=Приложения/FUMA/Привязки/Swift/Целые-Linux-ARM64
+    (cd "$api" && awk '$2 == "примеры.jq" || $2 == "ключи.json"' SHA256SUMS | shasum -a 256 -c -)
+    if [[ ${2:-} != --7.3.7 ]]; then
+      echo "776921191685ca4d1cfccde69d5905aad3cd0cec238ef93f7edd199f9ece1125  $image" | shasum -a 256 -c -
+    fi
+    (cd "$dir" && shasum -a 256 fum.cpio.gz перевод.cpio.gz | cmp SHA256SUMS -)
+    integerCases=$(jq -cn -f "$api/примеры.jq")
+    printf '%s\n' "$integerCases" | jq -sS 'map(select(.["штатныйКортеж"] != true and .["операция"] != "освободить-значение") | .["операция"]) | unique' |
+      cmp "$api/ключи.json" -
+    integerInput=$(printf '%s\n' "$integerCases" | jq -c 'del(.["результат"], .["ошибка"], .["сбой"], .["штатныйКортеж"])')
+    integerExpected=$(printf '%s\n' "$integerCases" | jq -cS 'del(.["операция"], .["аргументы"], .["штатныйКортеж"])')
+    for archive in fum перевод; do
+      tar -xOf "$dir/$archive.cpio.gz" ./input | cmp - <(printf '%s\n' "$integerInput")
+    done
+    ;;
   --весь-foundation|--foundation-с-дополнениями)
     foundation=true
+    ramfs=true
     test "${2:-}" = --7.3.7 || exit 2
     dir="$dir/Foundation-Full"
     api=Приложения/FUMA/Привязки/Foundation/Выпуск-Linux
@@ -97,7 +117,9 @@ case "${3:-}" in
   *) exit 2 ;;
 esac
 сверитьОтветы(){
-  if [[ ${3:-} == --значения-* ]]; then
+  if [[ ${3:-} == --целые ]]; then
+    cmp - <(printf '%s\n' "$integerExpected")
+  elif [[ ${3:-} == --значения-* ]]; then
     values сверить "$module" ожидание
   elif [[ ${3:-} == --перегрузки || ${3:-} == --весь-swift ]]; then
     cmp - <(printf '%s\n' "$overloadsExpected")
@@ -107,7 +129,9 @@ esac
     cmp "$expected" -
   fi
 }
-if $foundation; then
+if [[ ${3:-} == --целые ]]; then
+  count=$(printf '%s\n' "$integerExpected" | wc -l | tr -d ' ')
+elif $foundation; then
   count=$(printf '%s\n' "$foundationExpected" | wc -l | tr -d ' ')
 elif [[ ${3:-} != --значения-* ]]; then
   count=$(wc -l <"$expected" | tr -d ' ')
@@ -117,7 +141,7 @@ for exe in fum перевод;do
   if test "$exe" = fum;then flag=--поток-нативных-вызовов;fi
   launch=("$image" "$dir/$exe.cpio.gz" "$flag")
   rootfs=
-  if $foundation; then
+  if $ramfs; then
     launch+=(--ramfs)
     rootfs=' rootfstype=ramfs'
   fi
