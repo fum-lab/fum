@@ -18,13 +18,14 @@ private final class WindowInputDevice: NSObject, VZCustomVirtioDeviceConfigurati
     private let reportCount: Int
     private let inputTimeout: Int
     private let waitForRelease: Bool
-    private let typedReports: Bool
+    private let batchEnds: [Int]
+    private var typedReports: Bool { batchEnds.count > 1 }
 
-    init(reportCount: Int, inputTimeout: Int, waitForRelease: Bool, typedReports: Bool) {
+    init(reportCount: Int, inputTimeout: Int, waitForRelease: Bool, batchEnds: [Int]) {
         self.reportCount = reportCount
         self.inputTimeout = inputTimeout
         self.waitForRelease = waitForRelease
-        self.typedReports = typedReports
+        self.batchEnds = batchEnds
         super.init()
     }
 
@@ -33,9 +34,11 @@ private final class WindowInputDevice: NSObject, VZCustomVirtioDeviceConfigurati
     var receivedReports: Data { input.withLock { Data($0.packets.flatMap { $0 }) } }
     var complete: Bool { input.withLock { $0.complete } }
 
+    func finishSession() { ready.signal() }
+
     func append(_ packet: [UInt8], kind: UInt8 = 0) {
         let report = typedReports ? [kind, 0, 0, 0, 0, 0, 0, 0] + packet : packet
-        let batchReady = input.withLock { [reportCount, waitForRelease, typedReports] state in
+        let batchReady = input.withLock { [reportCount, waitForRelease, batchEnds] state in
             guard !state.complete else { return false }
             state.packets.append(report)
             if waitForRelease {
@@ -44,7 +47,7 @@ private final class WindowInputDevice: NSObject, VZCustomVirtioDeviceConfigurati
             } else {
                 state.complete = state.packets.count == reportCount
             }
-            return state.complete || (typedReports && state.packets.count == 6)
+            return state.complete || batchEnds.contains(state.packets.count)
         }
         if batchReady { ready.signal() }
     }
@@ -69,11 +72,13 @@ private final class WindowInputDevice: NSObject, VZCustomVirtioDeviceConfigurati
             guard request.readBuffersByteCount == 16, request.writeBuffersByteCount == 513,
                   let header = try? request.readBytes(withExactLength: 16),
                   header.allSatisfy({ $0 == 0 }) else { continue }
-            let limit = typedReports ? 2 : 1
-            let batchEnd = input.withLock { [typedReports, reportCount] state -> Int? in
-                guard state.requestCount < limit else { return nil }
+            let limit = batchEnds.count + (typedReports ? 1 : 0)
+            let batchEnd = input.withLock { [batchEnds, reportCount] state -> Int? in
+                let index = state.requestCount
+                guard index < limit else { return nil }
                 state.requestCount += 1
-                return typedReports && state.requestCount == 1 ? 6 : reportCount
+                // Последний запрос получает пустой ответ после сверки последнего кадра.
+                return index == batchEnds.count ? reportCount : batchEnds[index]
             }
             guard let batchEnd, ready.wait(timeout: .now() + .seconds(inputTimeout)) == .success else { continue }
             let bytes = input.withLock { [waitForRelease] state in
@@ -201,7 +206,7 @@ struct KeyboardProbe {
         if manual { NSApplication.shared.setActivationPolicy(.regular) }
         let reportCount = mixed ? 13 : chord ? 6 : pointer ? 3 : 4
         let device = WindowInputDevice(reportCount: reportCount, inputTimeout: manual ? 90 : mixed ? 8 : 3,
-                                      waitForRelease: manual, typedReports: mixed)
+                                      waitForRelease: manual, batchEnds: mixed ? [6, 8, 9, 10, 11, 13] : [reportCount])
         let config = VZVirtualMachineConfiguration()
         config.bootLoader = VZLinuxBootLoader(kernelURL: URL(fileURLWithPath: CommandLine.arguments[1]))
         config.cpuCount = 1
@@ -242,7 +247,7 @@ struct KeyboardProbe {
         defer { window.orderOut(nil) }
         guard window.makeFirstResponder(view) else { throw ProbeError.event }
         try await machine.start()
-        let deadline = ContinuousClock.now.advanced(by: .seconds(manual ? 105 : showDisplay ? 12 : 5))
+        let deadline = ContinuousClock.now.advanced(by: .seconds(manual ? 105 : showDisplay ? 14 : 5))
         while device.requestCount < 1 {
             if let error = outcome.error { throw error }
             guard ContinuousClock.now < deadline, !outcome.stopped else { throw ProbeError.timeout }
@@ -259,8 +264,9 @@ struct KeyboardProbe {
             }
         }
 
-        func sendClicks() throws {
-            for (x, y) in [(320, 95), (200, 440), (620, 95)] {
+        let clicks = [(320, 95), (200, 440), (620, 95)]
+        func sendClicks(_ points: [(Int, Int)]) throws {
+            for (x, y) in points {
                 let location = NSPoint(x: x, y: 479 - y)
                 guard let event = NSEvent.mouseEvent(with: .leftMouseDown, location: location, modifierFlags: [],
                     timestamp: ProcessInfo.processInfo.systemUptime, windowNumber: window.windowNumber,
@@ -279,7 +285,7 @@ struct KeyboardProbe {
                 "Окно FUMA ARM64 готово. Нажмите Пробел, левый Command и J, затем отпустите J, Command и Пробел.\n".utf8
             ))
         } else if pointer {
-            try sendClicks()
+            try sendClicks(clicks)
         } else if chord {
             try sendKeys([
                 (.keyDown, 49, " ", []), (.flagsChanged, 55, "", .command),
@@ -287,23 +293,31 @@ struct KeyboardProbe {
                 (.flagsChanged, 55, "", []), (.keyUp, 49, " ", [])
             ])
             if mixed {
-                while device.requestCount < 2 {
-                    if let error = outcome.error { throw error }
-                    guard ContinuousClock.now < deadline, !outcome.stopped else { throw ProbeError.timeout }
-                    try await Task.sleep(for: .milliseconds(20))
-                }
                 guard let disk else { throw ProbeError.arguments }
-                let firstFrame = disk.deletingLastPathComponent().appendingPathComponent("первый-кадр-сеанса.png")
-                while true {
-                    if let (_, image) = try FrameProbe.captureWindow(window, to: firstFrame),
-                       FrameProbe.matchesSheet(image, expected: "перенос-из-отчёта") { break }
-                    if let error = outcome.error { throw error }
-                    guard ContinuousClock.now < deadline, !outcome.stopped else { throw ProbeError.timeout }
-                    try await Task.sleep(for: .milliseconds(100))
+                let folder = disk.deletingLastPathComponent()
+                func checkFrame(after batch: Int, expected: String, filename: String) async throws {
+                    let capture = folder.appendingPathComponent(filename)
+                    while true {
+                        if device.requestCount > batch,
+                           let (_, image) = try FrameProbe.captureWindow(window, to: capture),
+                           FrameProbe.matchesSheet(image, expected: expected) { return }
+                        if let error = outcome.error { throw error }
+                        guard ContinuousClock.now < deadline, !outcome.stopped else { throw ProbeError.timeout }
+                        try await Task.sleep(for: .milliseconds(50))
+                    }
                 }
+                try await checkFrame(after: 1, expected: "перенос-из-отчёта", filename: "первый-кадр-сеанса.png")
                 try sendKeys(escape)
-                try sendClicks()
+                try await checkFrame(after: 2, expected: "холст-без-выбора-3", filename: "холст-сеанса.png")
+                let selections = [2, 3, 3]
+                for (index, point) in clicks.enumerated() {
+                    try sendClicks([point])
+                    try await checkFrame(after: index + 3, expected: "холст-выбор-\(selections[index])",
+                                         filename: "щелчок-сеанса-\(index + 1).png")
+                }
                 try sendKeys(enter)
+                try await checkFrame(after: 6, expected: "лист-пусто", filename: "последний-кадр-сеанса.png")
+                device.finishSession()
             }
         } else {
             try sendKeys(enter + (control ? enter : escape))

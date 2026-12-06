@@ -160,6 +160,10 @@ struct FrameProbe {
                 && card.redComponent > 0.5 && selected == (expected == "сеанс-выбор")
                 && hasText(top: 32) && button.greenComponent > button.redComponent + 0.2
                 && glyphMask(cell: 0, top: 432).contains(true)
+        case "холст-без-выбора-3":
+            return background < 0.3 && (0..<3).allSatisfy { row in
+                brightness(320, 40 + row * 55) > 0.8
+            } && brightness(320, 205) < 0.3
         case "холст-выбор-1", "холст-выбор-2", "холст-выбор-3":
             guard let selected = expected.last?.wholeNumberValue, let button = color(200, 440)
             else { return false }

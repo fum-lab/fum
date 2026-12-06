@@ -191,17 +191,27 @@
     stp x16, x21, [x10]
     bl .LreadWindowInput
     cbnz w0, .Lfailure
+    adr x10, .LinputResponse
+    ldrb w10, [x10]
+    cbz w10, .LfinishWindowSession
     bl .LappendWindowInput
     adr x19, .Lsector
     bl .LapplyWindowChordJournal
-    adr x10, .LinputDiskContext
-    ldp x27, x28, [x10]
-    ldr x21, [x10, #16]
-    bl .LsaveSessionSnapshot
+    adr x10, .LhidJournal
+    ldr x11, [x10, #8]
+    adr x10, .LinputAppliedCount
+    str x11, [x10]
     bl .LdrawSheetSnapshot
     adr x10, .LinputGraphicsContext
     ldp x16, x21, [x10]
     bl .LgpuPresent
+    b .LcontinueWindowSession
+
+.LfinishWindowSession:
+    adr x10, .LinputDiskContext
+    ldp x27, x28, [x10]
+    ldr x21, [x10, #16]
+    bl .LsaveSessionSnapshot
     b .Lstop
 
     .balign 8
