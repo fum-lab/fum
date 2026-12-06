@@ -51,11 +51,18 @@ record() {
 
 verify_image() {
     /usr/bin/perl -e '
-        my ($image, $table, $function) = @ARGV;
+        my ($image, $table, $function, $failure, $report) = @ARGV;
+        sub branch_target {
+            my ($word, $pc) = @_;
+            my $offset = (($word >> 31) << 12) | ((($word >> 7) & 1) << 11)
+                | ((($word >> 25) & 0x3f) << 5) | ((($word >> 8) & 0xf) << 1);
+            return $pc + $offset - (($offset & 0x1000) ? 0x2000 : 0);
+        }
+
         open my $assembly, "<", $table or die "$table: $!";
         my @rows = <$assembly>;
         my $count = shift @rows;
-        defined $count && $count =~ /\A\s*\.quad (\d+)\s*\z/ && $1 == @rows
+        defined $count && $count =~ /\A\s*\.quad (\d+)\s*\z/ && $1 == @rows && @rows >= 1 && @rows <= 2047
             or die "RV64: invalid table count\n";
         my $expected = pack("q<", scalar @rows);
         for my $row (@rows) {
@@ -66,15 +73,27 @@ verify_image() {
             $expected .= pack("q<*", @words);
         }
         open my $binary, "<:raw", $image or die "$image: $!";
-        # RV64I: PC + 1024, счётчик, адрес строки, три аргумента, JAL, пара ожиданий.
-        read($binary, my $entry, 40) == 40 or die "RV64: incomplete guest entry\n";
+        # От чтения счётчика до перехода на следующую строку.
+        read($binary, my $entry, 68) == 68 or die "RV64: incomplete guest entry\n";
         my @entry = unpack("V*", $entry);
-        my $jal = $entry[7];
-        $entry[7] &= 0xfff;
+        my $jal = $entry[9];
+        my $limit = $entry[3] >> 20;
+        my $guard_target = branch_target($entry[4], 16);
+        for my $slot (4, 12, 13) {
+            $failure =~ /\A[0-9a-fA-F]+\z/ && hex($failure) >= 68 && hex($failure) < 1024
+                && branch_target($entry[$slot], 4 * $slot) == hex($failure)
+                or die "RV64: rejection branch misses failure path\n";
+            $entry[$slot] &= 0x01fff07f;
+        }
+        branch_target($entry[16], 64) == 24 or die "RV64: bad row loop target\n";
+        $entry[16] &= 0x01fff07f;
+        $entry[9] &= 0xfff;
         my @expected_entry = (
-            0x00000417, 0x40040413, 0x00043483, 0x00840413,
+            0x00000417, 0x40040413, 0x00043483, (scalar(@rows) << 20) | 0x393,
+            0x00749063, 0x00840413,
             0x00043503, 0x00843583, 0x01043603, 0x000000ef,
-            0x01843283, 0x02043303
+            0x01843283, 0x02043303, 0x00551063, 0x00659063,
+            0x02840413, 0xfff48493, 0x00049063
         );
         for my $i (0..$#expected_entry) {
             $entry[$i] == $expected_entry[$i]
@@ -85,15 +104,28 @@ verify_image() {
         my $offset = (($jal >> 31) << 20) | ((($jal >> 21) & 0x3ff) << 1)
             | ((($jal >> 20) & 1) << 11) | ($jal & 0xff000);
         $offset -= 1 << 21 if $offset & (1 << 20);
-        my $target = 28 + $offset;
-        $function =~ /\A[0-9a-fA-F]+\z/ && $target >= 40 && $target < 1024
+        my $target = 36 + $offset;
+        $function =~ /\A[0-9a-fA-F]+\z/ && $target >= 68 && $target < 1024
             && $target % 4 == 0 && $target == hex($function)
             or die "RV64: guest JAL does not target fum_arithmetic (byte $target)\n";
+        # Отказ загружает 0x13333, затем UART и finisher используют заданные MMIO.
+        my $io;
+        $report =~ /\A[0-9a-fA-F]+\z/ && hex($report) >= hex($failure) + 8 && hex($report) + 44 <= $target
+            && seek($binary, hex($report) - 8, 0) && read($binary, $io, 52) == 52
+            && $io eq pack("V*", 0x00013eb7, 0x333e8e93, 0x100002b7, 0x0052c383, 0x0203f393, 0xfe038ce3,
+                0x00628023, 0x00835313, 0xfe0316e3, 0x001002b7, 0x01d2a023, 0x10500073, 0xffdff06f)
+            or die "RV64: unexpected machine I/O boundary\n";
         seek $binary, 1024, 0 or die "$image: $!";
         local $/;
         my $actual = <$binary>;
         defined $actual && $actual eq $expected or die "RV64: binary table mismatch at byte 1024\n";
-    ' "$1" "$2" "$3"
+        # Модель проверенной BNE: меняем только слово счётчика, до чтения первой строки.
+        for my $invalid (0, $limit + 1, -1) {
+            my $header = pack("q<", $invalid);
+            my $next_pc = unpack("Q<", $header) != $limit ? $guard_target : 20;
+            $next_pc == hex($failure) or die "RV64: invalid count reaches the row loop\n";
+        }
+    ' "$1" "$2" "$3" "$4" "$5"
 }
 
 if $api; then
@@ -182,6 +214,7 @@ while IFS= read -r name; do
     } > "$output/входы.S"
     "$llvm/clang" --target=riscv64-none-elf -march=rv64im -mabi=lp64 -mno-relax \
         "-DFUMA_RV64_GRAPH=\"$output/граф.S\"" "-DFUMA_RV64_CASES=\"$output/входы.S\"" \
+        "-DFUMA_RV64_ROW_COUNT=$count" \
         -c "$own/загрузка.S" -o "$output/гость.o"
     header=$("$llvm/llvm-readelf" --file-header "$output/гость.o")
     [[ "$header" =~ Class:[[:space:]]+ELF64 && "$header" =~ Type:[[:space:]]+REL &&
@@ -194,7 +227,10 @@ while IFS= read -r name; do
     [[ $(awk '{print $1, $2}' <<< "$symbols") == 'fum_arithmetic T' ]]
     "$llvm/llvm-objcopy" -O binary --only-section=.text "$output/гость.o" "$output/гость.bin"
     function_address=$(awk '{print $3}' <<< "$symbols")
-    verify_image "$output/гость.bin" "$output/входы.S" "$function_address"
+    local_symbols=$("$llvm/llvm-nm" --defined-only --format=posix "$output/гость.o")
+    failure_address=$(awk '$1 == "rv64_report_failure" && $2 == "t" {print $3}' <<< "$local_symbols")
+    report_address=$(awk '$1 == "rv64_report" && $2 == "t" {print $3}' <<< "$local_symbols")
+    verify_image "$output/гость.bin" "$output/входы.S" "$function_address" "$failure_address" "$report_address"
     image_digest=$(shasum -a 256 < "$output/гость.bin")
     image_digest=${image_digest%% *}
     if $run_guest; then
