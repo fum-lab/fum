@@ -225,7 +225,7 @@ _start:
     subs w12, w12, #1
     b.ne .LscanXHCIPorts
     b .Lfailure
-// Две команды без оборота колец: No Op, затем Enable Slot.
+// Четыре команды без оборота колец.
 .LxhciCommand:
     ldr w15, [x13, #8]
     tst w15, #0xf8000000
@@ -331,6 +331,21 @@ _start:
     str w15, [x19, #12]
     bl .LxhciSubmitCommand
     cmp w0, #1 // CONFIG разрешает только слот 1.
+    b.ne .Lfailure
+
+    // Освобождаем слот и проверяем, что он снова доступен.
+    add x19, x19, #16
+    movz w15, #0x2801 // Disable Slot Command, Cycle = 1.
+    movk w15, #0x0100, lsl #16 // Slot ID = 1.
+    str w15, [x19, #12]
+    bl .LxhciSubmitCommand
+    cmp w0, #1
+    b.ne .Lfailure
+    add x19, x19, #16
+    mov w15, #0x2401 // Enable Slot Command, Cycle = 1.
+    str w15, [x19, #12]
+    bl .LxhciSubmitCommand
+    cmp w0, #1
     b.ne .Lfailure
     str wzr, [x14]
     dsb sy

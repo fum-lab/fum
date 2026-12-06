@@ -1224,7 +1224,7 @@ case "${1:-}" in
             [[ "$status" == 4 && ! -s "$output/$control.stdout" ]]
             printf 'FUMA:VZ:TIMEOUT\n' | cmp - "$output/$control.stderr"
         done
-        printf 'ARM64: xHCI выполнил No Op, сбросил USB-порт и выделил слот\n'
+        printf 'ARM64: xHCI выполнил No Op, сбросил USB-порт и повторно выделил освобождённый слот\n'
         ;;
     --vz-прямой-журнал-листов|--vz-журнал-и-графика|--vz-кадры-листов)
         [[ $# == 1 ]]
