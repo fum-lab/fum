@@ -12,6 +12,7 @@ jobs:
     timeout-minutes: 30
     env:
       HOMEBREW_NO_AUTO_UPDATE: '1'
+      DEVELOPER_DIR: /Applications/Xcode_27.2.app/Contents/Developer
     steps:
       - name: Check out the selected revision
         uses: actions/checkout@08eba0b27e820071cde6df949e0beb9ba4906955 # v4.3.0
@@ -29,6 +30,7 @@ jobs:
             shasum -a 256 .github/workflows/fuma-linguistics.yml
             sw_vers
             xcodebuild -version
+            xcrun --sdk macosx --show-sdk-version
             swift --version
             python3 --version
           } > "$RUNNER_TEMP/fuma-receipts/environment.txt"
@@ -57,6 +59,8 @@ jobs:
       - name: Build fum and replay from a new process
         shell: bash
         run: |
+          printf '%s\n' 'import WidgetKit' 'let _: ActivityFamily.Type = ActivityFamily.self' \
+            'let _: DynamicIsland.Type = DynamicIsland.self' | xcrun swiftc -typecheck -
           brew install mpv pkgconf libarchive
           prefix=$(brew --prefix)
           export PKG_CONFIG_PATH="$(brew --prefix mpv)/lib/pkgconfig:$(brew --prefix libarchive)/lib/pkgconfig"
