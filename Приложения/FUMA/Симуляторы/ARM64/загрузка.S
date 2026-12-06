@@ -485,6 +485,8 @@ _start:
 #endif
 #ifdef FUMA_VZ_EVALUATOR
     b .LevaluateRequest
+#elif defined(FUMA_A64_BENCHMARK)
+    b .LmeasureFUMAGraph
 #elif defined(FUMA_VZ_GPU)
     bl .LreadOperand
     cbnz w0, .Lfailure
@@ -682,6 +684,9 @@ _fum_arithmetic:
 #endif
 #ifdef FUMA_VZ_GPU
 #include "virtio-gpu.S.inc"
+#endif
+#ifdef FUMA_A64_BENCHMARK
+#include "benchmark-arm64.S.inc"
 #endif
 #ifdef FUMA_EL0_TRAP
     .p2align 2

@@ -1226,6 +1226,12 @@ case "${1:-}" in
         done
         printf 'ARM64: xHCI выполнил No Op, сбросил USB-порт и выделил слот\n'
         ;;
+    --vz-сравнение-swift-arm64)
+        [[ $# == 1 ]]
+        build_vz
+        build_probe
+        bash "$source_dir/сравнить-swift-arm64.sh" "$probe" "$output/vz" "$output" "$llvm_bin"
+        ;;
     --vz-графика|--vz-кадр)
         [[ $# == 1 ]]
         common=(-DFUMA_VZ -DFUMA_VZ_PCI -DFUMA_EXPECTED_PCI=0x1050 -DFUMA_EXPECTED=11
