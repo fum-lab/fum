@@ -525,13 +525,27 @@ case "${1:-}" in
     --vz-metal)
         [[ $# == 1 ]]
         build_vz
-        for input in 1 4; do
-            expected=$((3 + 4 * (input + 1)))
-            assemble vz-metal -DFUMA_VZ -DFUMA_VZ_PCI -DFUMA_EXPECTED_PCI=0x107f \
-                -DFUMA_VZ_BLOCK "-DFUMA_METAL_PROBE_INPUT=$input" "-DFUMA_EXPECTED=$expected"
-            bounded "$output/vz" --проверить-arm64 "$output/vz-metal.Image" --metal |
-                cmp <(printf 'FUMA:VZ:PSCI:OFF\n') -
-            printf 'Custom VirtIO: %s → Metal → %s → FUMA → %s\n' "$input" "$((input + 1))" "$expected"
+        build="$repo/.fum-sdk/граф-три-исполнителя"
+        swift build --package-path "$repo/Прототипы/память-структурирующих-операторов" \
+            --scratch-path "$build" --jobs 3 --product FUMStructuringOperatorMemoryProbe >&2
+        probe="$build/debug/FUMStructuringOperatorMemoryProbe"
+        graph="$repo/fuma/packages/три-исполнителя/ARM64/перестановка.json"
+        for step in 1 2; do
+            for input in 1 4; do
+                plan=$(printf '{"шаг":%s,"операнд":%s}' "$step" "$input" |
+                    "$probe" исполнить --определение "$repo/fuma/packages/virtio-metal-проба/определение.json" --вход текст |
+                    jq -ce '."результат"."значение" | fromjson')
+                shader="$output/vz-metal.metal"
+                jq -ej '.msl' <<< "$plan" > "$shader"
+                result=$(jq -er '."выход"' <<< "$plan")
+                expected=$(printf '[%s,3,4]' "$result" | "$probe" исполнить --определение "$graph" --вход текст |
+                    jq -er '."результат"."значение"')
+                assemble vz-metal -DFUMA_VZ -DFUMA_VZ_PCI -DFUMA_EXPECTED_PCI=0x107f \
+                    -DFUMA_VZ_BLOCK "-DFUMA_METAL_PROBE_INPUT=$input" "-DFUMA_EXPECTED=$expected"
+                bounded "$output/vz" --проверить-arm64 "$output/vz-metal.Image" --metal "$shader" |
+                    cmp <(printf 'FUMA:VZ:PSCI:OFF\n') -
+                printf 'Custom VirtIO (+%s): %s → Metal → %s → FUMA → %s\n' "$step" "$input" "$result" "$expected"
+            done
         done
         ;;
     --vz-графика)

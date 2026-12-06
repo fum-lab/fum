@@ -9,17 +9,10 @@ private final class ПробаMetalVirtIO: NSObject, VZCustomVirtioDeviceConfigu
     private let команды: any MTLCommandQueue
     private let конвейер: any MTLComputePipelineState
 
-    init(_ устройство: any MTLDevice) throws {
+    init(_ устройство: any MTLDevice, исходник: String) throws {
         guard let команды = устройство.makeCommandQueue() else { throw Машина.Отказ.машина }
         self.команды = команды
-        let библиотека = try устройство.makeLibrary(source: """
-            #include <metal_stdlib>
-            using namespace metal;
-            kernel void probe(device uchar *output [[buffer(0)]], constant uchar &input [[buffer(1)]],
-                              uint index [[thread_position_in_grid]]) {
-                output[index] = index == 0 ? 48 + input + 1 : 0;
-            }
-            """, options: nil)
+        let библиотека = try устройство.makeLibrary(source: исходник, options: nil)
         guard let функция = библиотека.makeFunction(name: "probe") else { throw Машина.Отказ.машина }
         конвейер = try устройство.makeComputePipelineState(function: функция)
         super.init()
@@ -138,7 +131,7 @@ struct Машина {
         }
     }
 
-    @MainActor private static func проверитьARM64(_ путь: String, диск: String?, запись: Bool = false, графика: Bool = false, metal: Bool = false) async throws {
+    @MainActor private static func проверитьARM64(_ путь: String, диск: String?, запись: Bool = false, графика: Bool = false, шейдер: String? = nil) async throws {
         guard путь.hasPrefix("/"), FileManager.default.isReadableFile(atPath: путь)
         else { throw Отказ.аргументы }
         guard VZVirtualMachine.isSupported else { throw Отказ.нетВиртуализации }
@@ -158,10 +151,11 @@ struct Машина {
             конфигурация.graphicsDevices = [устройство]
         }
         let пробаMetal: AnyObject?
-        if metal {
+        if let шейдер {
             guard #available(macOS 27.0, *), let устройство = MTLCreateSystemDefaultDevice()
             else { throw Отказ.машина }
-            let проба = try ПробаMetalVirtIO(устройство)
+            let исходник = try String(contentsOf: URL(fileURLWithPath: шейдер), encoding: .utf8)
+            let проба = try ПробаMetalVirtIO(устройство, исходник: исходник)
             конфигурация.customVirtioDevices = [проба.подключить()]
             пробаMetal = проба
         } else {
@@ -188,8 +182,8 @@ struct Машина {
     }
 
     @MainActor static func выполнить(_ пути: [String]) async throws {
-        if пути.count == 3, пути[0] == "--проверить-arm64", пути[2] == "--metal" {
-            return try await проверитьARM64(пути[1], диск: nil, metal: true)
+        if пути.count == 4, пути[0] == "--проверить-arm64", пути[2] == "--metal", пути[3].hasPrefix("/") {
+            return try await проверитьARM64(пути[1], диск: nil, шейдер: пути[3])
         }
         if пути.count == 3, пути[0] == "--проверить-arm64", пути[2] == "--графика" {
             return try await проверитьARM64(пути[1], диск: nil, графика: true)
