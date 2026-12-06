@@ -8,7 +8,8 @@ static Value cells[CELL_LIMIT];
 static uint32_t cursor;
 static int failed;
 
-enum { GRAPH_VALUE_ERROR = 1, GRAPH_INPUT_TYPE_ERROR, GRAPH_OUTPUT_TYPE_ERROR };
+enum { GRAPH_VALUE_ERROR = 1, GRAPH_INPUT_TYPE_ERROR, GRAPH_OUTPUT_TYPE_ERROR,
+       GRAPH_ASCII_PROFILE_ERROR, GRAPH_RANGE_ERROR };
 
 static inline Value graph_error(int code) {
     if (!failed)
@@ -185,4 +186,49 @@ static inline Value join_text(Value separator, Value items) {
             *out++ = bytes[j];
     }
     return text(start, (uint32_t)length);
+}
+
+// В этом профиле каждая графема занимает ровно один байт.
+static inline int printable_ascii(Value value) {
+    const unsigned char *bytes = (const unsigned char *)(intptr_t)value.data;
+    for (uint32_t i = 0; i < value.count; ++i)
+        if (bytes[i] < 0x20 || bytes[i] > 0x7e)
+            return 0;
+    return 1;
+}
+
+static inline Value ascii_grapheme_count(Value value) {
+    if (value.kind != TEXT)
+        return invalid();
+    if (!printable_ascii(value))
+        return graph_error(GRAPH_ASCII_PROFILE_ERROR);
+    return (Value){value.count, 0, INT};
+}
+
+static inline Value replace_ascii_graphemes(Value value, Value start, Value end, Value insert) {
+    if (value.kind != TEXT || start.kind != INT || end.kind != INT || insert.kind != TEXT)
+        return invalid();
+    if (!printable_ascii(value) || !printable_ascii(insert))
+        return graph_error(GRAPH_ASCII_PROFILE_ERROR);
+    if (start.data < 0 || end.data < start.data || end.data > value.count)
+        return graph_error(GRAPH_RANGE_ERROR);
+
+    const unsigned char *bytes = (const unsigned char *)(intptr_t)value.data;
+    Value parts = reserve(ARRAY, 3);
+    if (parts.kind == INVALID)
+        return parts;
+    cells[parts.data] = text(bytes, (uint32_t)start.data);
+    cells[parts.data + 1] = insert;
+    cells[parts.data + 2] = text(bytes + end.data, value.count - (uint32_t)end.data);
+    Value joined = join_text(text("", 0), parts);
+    if (joined.kind == INVALID)
+        return joined;
+    Value result = reserve(OBJECT, 2);
+    if (result.kind == INVALID)
+        return result;
+    cells[result.data] = text("текст", sizeof("текст") - 1);
+    cells[result.data + 1] = joined;
+    cells[result.data + 2] = text("позиция", sizeof("позиция") - 1);
+    cells[result.data + 3] = (Value){start.data + insert.count, 0, INT};
+    return result;
 }

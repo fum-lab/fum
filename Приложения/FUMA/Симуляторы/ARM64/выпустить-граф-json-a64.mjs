@@ -12,6 +12,8 @@ const inputKinds = new Map([['объект', 'OBJECT'], ['массив', 'ARRAY'
 const fixtureErrors = new Map([
   ['тип-входа', 'GRAPH_INPUT_TYPE_ERROR'],
   ['тип-выхода', 'GRAPH_OUTPUT_TYPE_ERROR'],
+  ['профиль-ascii', 'GRAPH_ASCII_PROFILE_ERROR'],
+  ['диапазон-графем', 'GRAPH_RANGE_ERROR'],
 ]);
 let number = 0;
 const fresh = () => 'v' + number++;
@@ -144,6 +146,16 @@ class Emitter {
     case 'сумма': case 'префиксные-суммы':
       arity(1);
       return this.value('scan_sum(' + emit(args[0]) + ', ' + Number(operation === 'префиксные-суммы') + ')');
+    case 'число-графем':
+      arity(1);
+      return this.value('ascii_grapheme_count(' + emit(args[0]) + ')');
+    case 'заменить-графемы':
+      arity(4);
+      return this.value('replace_ascii_graphemes(' + args.map(emit).join(', ') + ')');
+    case 'соединить': {
+      const items = this.collection('ARRAY', args.map(emit), args.length);
+      return this.value('join_text(text("", 0), ' + items + ')');
+    }
     case 'соединить-строки': {
       arity(2);
       const [separator, items] = args.map(emit);
@@ -177,6 +189,7 @@ class Emitter {
       scope.set(binding.имя, value);
     }
     const result = this.expression(graph.результат, scope);
+    this.line('if (failed) return graph_error(failed);');
     if (inputKind)
       this.line('if (' + result + '.kind != OBJECT) return graph_error(GRAPH_OUTPUT_TYPE_ERROR);');
     this.line('return ' + result + ';');
