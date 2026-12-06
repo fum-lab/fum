@@ -52,7 +52,15 @@ if [[ "${2:---сводка}" == --формы ]]; then
     exit
 fi
 if [[ "${2:---сводка}" == --признаки ]]; then
-    jq -e '{
+    jq -e '
+      def featureAlternatives:
+        if ._type == "AST.Identifier" and (.value | startswith("FEAT_")) then [.value]
+        elif ._type == "AST.BinaryOp" and .op == "||" then
+          (.left | featureAlternatives) as $left
+          | (.right | featureAlternatives) as $right
+          | if $left == null or $right == null then null else ($left + $right | unique) end
+        else null end;
+      {
       "схема": "fum.a64-el1-feature-rules.1",
       "источник": "b8b6041da4f27c5fd8974532ac8a0c40a5405450",
       "следствия": ([
@@ -60,6 +68,13 @@ if [[ "${2:---сводка}" == --признаки ]]; then
         select(.op == "==>" and .left._type == "AST.Identifier" and .right._type == "AST.Identifier"
           and (.left.value | startswith("FEAT_")) and (.right.value | startswith("FEAT_"))) |
         {"признак": .left.value, "требует": .right.value}
+      ] | unique),
+      "альтернативныеПредпосылки": ([
+        .parameters[].constraints[] |
+        select(.op == "==>" and .left._type == "AST.Identifier" and (.left.value | startswith("FEAT_"))) |
+        (.right | featureAlternatives) as $alternatives |
+        select($alternatives != null and ($alternatives | length) >= 2) |
+        {"признак": .left.value, "хотяБыОдин": $alternatives}
       ] | unique),
       "правила": [
         .parameters[] | .name as $feature | .constraints[] |

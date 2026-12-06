@@ -117,13 +117,18 @@ def inferGicInterface:
       | inferredFeature("FEAT_GICv4p1"; $gic == 3)
     else . end;
 
-def closeFeatureImplications($edges):
+def closeFeatureImplications($edges; $alternatives):
   . as $previous
   | reduce $edges[] as $edge (.;
       if .[$edge."признак"] == true then inferredFeature($edge."требует"; true)
       elif .[$edge."требует"] == false then inferredFeature($edge."признак"; false)
       else . end)
-  | if . == $previous then . else closeFeatureImplications($edges) end;
+  | reduce $alternatives[] as $rule (.;
+      . as $features
+      | if all($rule."хотяБыОдин"[]; $features[.] == false)
+        then inferredFeature($rule."признак"; false)
+        else . end)
+  | if . == $previous then . else closeFeatureImplications($edges; $alternatives) end;
 
 if ."схема" != "fum.a64-form-inventory.1" or ($profile | length) != 1
    or $profile[0]."схема" != "fum.arm64-register-profile.1"
@@ -151,7 +156,7 @@ else
     (if $el1 then map(."условие" | evaluate({}; {})) | map(select(. != null)) | unique else [] end) as $values |
     if ($values|length) > 1 then error("Противоречивые условия признака: " + $feature)
     else {key:$feature,value:$values[0]} end
-  ) | from_entries | (if $el1 then inferGicInterface else . end) | closeFeatureImplications($rules[0]."следствия" // [])) as $features |
+  ) | from_entries | (if $el1 then inferGicInterface else . end) | closeFeatureImplications($rules[0]."следствия" // []; $rules[0]."альтернативныеПредпосылки" // [])) as $features |
   if ($ARGS.named | has("instructionWords")) then
     $ARGS.named.instructionWords as $batch
     | if ($batch | length) != 1 or ($ARGS.named | has("instruction") or has("instructionWord"))
