@@ -20,28 +20,29 @@ output=$(mktemp -d "$build/rv64.XXXXXXXX")
 trap 'rm -rf -- "$output"' EXIT
 
 record() {
-    local graph=$1 input=$2 operands=${2:1:${#2}-2} answer result status=0
-    local expected_error=${3:-}
+    local graph=$1 input=$2 operands=${2:1:${#2}-2} expected=$3 expected_error=${4:-}
+    local answer result status=0 error success
     answer=$(printf '%s' "$input" | "$probe" исполнить --определение "$graph" --вход текст 2>&1) || status=$?
-    if [[ -n $expected_error ]]; then
-        if [[ $status != 1 ]] || ! jq -e --arg code "$expected_error" '."код" == $code' <<< "$answer" >/dev/null; then
-            printf '%s: для %s ожидалась ошибка %s, получено %s\n' "$name" "$input" "$expected_error" "$answer" >&2
-            return 1
-        fi
-        printf '    .quad %s, 0, 0\n' "$operands"
-    elif [[ $status == 0 ]]; then
+    if [[ $status == 0 ]]; then
         # JSON::PP сохраняет целое Int64 без округления через Double.
         result=$(printf '%s\n' "$answer" | /usr/bin/perl -Mutf8 -MJSON::PP -0777 -ne '
             my $r = decode_json($_)->{"результат"}{"значение"};
             defined $r && $r =~ /\A-?[0-9]+\z/ or die "expected signed integer"; print $r')
-        printf '    .quad %s, %s, 1\n' "$operands" "$result"
+        success=1
     elif [[ $status == 1 ]] &&
-        jq -e '."код" == "диапазон-JSON" or ."код" == "деление-JSON"' <<< "$answer" >/dev/null; then
-        printf '    .quad %s, 0, 0\n' "$operands"
+        error=$(jq -er '."код" | select(. == "диапазон-JSON" or . == "деление-JSON" or . == "переполнение-JSON")' <<< "$answer"); then
+        result=null
+        success=0
     else
         printf '%s\n' "$answer" >&2
         return 1
     fi
+    if [[ -n $expected && $expected != "$result" ]] ||
+        [[ -n $expected_error && $expected_error != "${error:-}" ]]; then
+        printf '%s: для %s ожидался ответ %s %s, получено %s\n' "$name" "$input" "$expected" "$expected_error" "$answer" >&2
+        return 1
+    fi
+    printf '    .quad %s, %s, %s\n' "$operands" "${result/null/0}" "$success"
 }
 
 verify_table() {
@@ -68,34 +69,68 @@ verify_table() {
     ' "$1" "$2"
 }
 
-for name in программа произведение перестановка деление деление-первое деление-вниз деление-вниз-первое; do
+catalog="$graphs/ARM64/эталоны.json"
+names=$(jq -er '
+    if type == "array" and length > 0
+       and all(.[]; (."граф" | strings | test("^[a-zа-яё][a-zа-яё0-9-]*$")) == true)
+       and length == (unique_by(."граф") | length)
+    then .[]."граф"
+    else error("Неверный перечень эталонов")
+    end' "$catalog")
+while IFS= read -r name; do
     graph="$graphs/ARM64/$name.json"
-    cases="$graphs/входы.json"
-    if [[ $name == программа ]]; then graph="$graphs/программа.json"; fi
-    if [[ $name == деление* ]]; then cases="$graphs/ARM64/$name-входы.json"; fi
+    cases="$graphs/ARM64/$name-входы.json"
+    quick=
+    case $name in
+        программа) graph="$graphs/программа.json"; cases="$graphs/входы.json" ;;
+        произведение|перестановка)
+            cases="$graphs/входы.json"
+            quick=$(jq -er --arg name "$name" '.[] | select(."граф" == $name) | ."быстрыйОтвет" | numbers' "$catalog")
+            ;;
+    esac
     "$probe" исполнить --определение "$graphs/переводчик.json" --вход текст < "$graph" |
+        jq -ce '."результат"."значение" | fromjson | ."машиннаяФорма" | objects' |
+        "$probe" исполнить --определение "$own/переводчик.json" --вход текст |
         jq -ej '."результат"."значение" | fromjson | .rv64 | strings' > "$output/граф.S"
-    /usr/bin/perl -Mutf8 -MJSON::PP -0777 -ne '
-        my $cases = decode_json($_);
+    /usr/bin/perl -Mutf8 -MJSON::PP -0777 -e '
+        my ($quick, $file) = @ARGV;
+        open my $fixture, "<:raw", $file or die "$file: $!";
+        local $/;
+        my $cases = decode_json(<$fixture>);
+        my $quick_seen = 0;
         ref($cases) eq "ARRAY" && @$cases > 0 or die "empty fixture";
         for my $case (@$cases) {
             my $input = $case->{"вход"};
             ref($input) eq "ARRAY" && @$input == 3 && !grep { !defined || !/\A-?[0-9]+\z/ } @$input
                 or die "expected three signed integers";
-            print "[", join(",", @$input), "]\n";
-        }' "$cases" > "$output/входы.jsonl"
+            my $args = join(",", @$input);
+            exists $case->{"ответ"} or die "missing expected result";
+            my $expected = $case->{"ответ"} // "null";
+            $expected =~ /\A(?:-?[0-9]+|null)\z/ or die "expected signed integer or null";
+            if (length $quick) {
+                $expected = "";
+                if ($args eq "2,3,4") {
+                    $expected = $quick;
+                    $quick_seen = 1;
+                }
+            }
+            print "[$args]\t$expected\n";
+        }
+        !length($quick) || $quick_seen or die "missing input for quick result";
+    ' "$quick" "$cases" > "$output/случаи.tsv"
     # Каждый отказ меняет только один аргумент первой строки исходной фикстуры.
-    IFS=, read -r a b c < "$output/входы.jsonl"
+    IFS=$'\t' read -r first _ < "$output/случаи.tsv"
+    IFS=, read -r a b c <<< "$first"
     a=${a#\[}
     c=${c%\]}
     {
-        while IFS= read -r input; do
-            record "$graph" "$input"
-        done < "$output/входы.jsonl"
+        while IFS=$'\t' read -r input expected; do
+            record "$graph" "$input" "$expected"
+        done < "$output/случаи.tsv"
         for edge in -1000001 1000001 -9223372036854775808 9223372036854775807; do
-            record "$graph" "[$edge,$b,$c]" диапазон-JSON
-            record "$graph" "[$a,$edge,$c]" диапазон-JSON
-            record "$graph" "[$a,$b,$edge]" диапазон-JSON
+            record "$graph" "[$edge,$b,$c]" null диапазон-JSON
+            record "$graph" "[$a,$edge,$c]" null диапазон-JSON
+            record "$graph" "[$a,$b,$edge]" null диапазон-JSON
         done
     } > "$output/строки.S"
     count=$(awk 'END {print NR}' "$output/строки.S")
@@ -118,4 +153,4 @@ for name in программа произведение перестановка
     else
         printf '%s: образ RV64 без релокаций, сверено строк таблицы: %s\n' "$name" "$count"
     fi
-done
+done <<< "$names"

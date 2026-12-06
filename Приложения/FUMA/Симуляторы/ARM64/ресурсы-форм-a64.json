@@ -1,0 +1,258 @@
+{
+  "схема": "fum.a64-form-resources.1",
+  "источник": "b8b6041da4f27c5fd8974532ac8a0c40a5405450",
+  "группы": [
+    {
+      "формы": [
+        "ADD_64_addsub_shift",
+        "SUB_64_addsub_shift",
+        "AND_64_log_shift",
+        "ORR_64_log_shift",
+        "EOR_64_log_shift",
+        "UDIV_64_dp_2src",
+        "SDIV_64_dp_2src"
+      ],
+      "поляЧтения": [
+        "Rn",
+        "Rm"
+      ],
+      "поляЗаписи": [
+        "Rd"
+      ],
+      "состояниеЧтения": [],
+      "состояниеЗаписи": [],
+      "источники": [
+        "https://www.scs.stanford.edu/~zyedidia/arm64/add_addsub_shift.html",
+        "https://www.scs.stanford.edu/~zyedidia/arm64/sub_addsub_shift.html",
+        "https://www.scs.stanford.edu/~zyedidia/arm64/and_log_shift.html",
+        "https://www.scs.stanford.edu/~zyedidia/arm64/orr_log_shift.html",
+        "https://www.scs.stanford.edu/~zyedidia/arm64/eor_log_shift.html",
+        "https://www.scs.stanford.edu/~zyedidia/arm64/udiv.html",
+        "https://www.scs.stanford.edu/~zyedidia/arm64/sdiv.html"
+      ]
+    },
+    {
+      "формы": [
+        "MADD_64A_dp_3src",
+        "MSUB_64A_dp_3src"
+      ],
+      "поляЧтения": [
+        "Rn",
+        "Rm",
+        "Ra"
+      ],
+      "поляЗаписи": [
+        "Rd"
+      ],
+      "состояниеЧтения": [],
+      "состояниеЗаписи": [],
+      "источники": [
+        "https://www.scs.stanford.edu/~zyedidia/arm64/madd.html",
+        "https://www.scs.stanford.edu/~zyedidia/arm64/msub.html"
+      ]
+    },
+    {
+      "формы": [
+        "UBFM_64M_bitfield"
+      ],
+      "поляЧтения": [
+        "Rn"
+      ],
+      "поляЗаписи": [
+        "Rd"
+      ],
+      "состояниеЧтения": [],
+      "состояниеЗаписи": [],
+      "источники": [
+        "https://www.scs.stanford.edu/~zyedidia/arm64/ubfm.html"
+      ]
+    },
+    {
+      "формы": [
+        "MOVZ_64_movewide"
+      ],
+      "поляЧтения": [],
+      "поляЗаписи": [
+        "Rd"
+      ],
+      "состояниеЧтения": [],
+      "состояниеЗаписи": [],
+      "источники": [
+        "https://www.scs.stanford.edu/~zyedidia/arm64/movz.html"
+      ]
+    },
+    {
+      "формы": [
+        "MOVK_64_movewide"
+      ],
+      "поляЧтения": [
+        "Rd"
+      ],
+      "поляЗаписи": [
+        "Rd"
+      ],
+      "состояниеЧтения": [],
+      "состояниеЗаписи": [],
+      "источники": [
+        "https://www.scs.stanford.edu/~zyedidia/arm64/movk.html"
+      ]
+    },
+    {
+      "формы": [
+        "SUBS_64S_addsub_imm"
+      ],
+      "поляЧтения": [
+        "Rn"
+      ],
+      "поляЗаписи": [
+        "Rd"
+      ],
+      "состояниеЧтения": [],
+      "состояниеЗаписи": [
+        "NZCV"
+      ],
+      "источники": [
+        "https://www.scs.stanford.edu/~zyedidia/arm64/subs_addsub_imm.html"
+      ],
+      "полеСтековогоУказателя": "Rn"
+    },
+    {
+      "формы": [
+        "SUBS_64_addsub_shift"
+      ],
+      "поляЧтения": [
+        "Rn",
+        "Rm"
+      ],
+      "поляЗаписи": [
+        "Rd"
+      ],
+      "состояниеЧтения": [],
+      "состояниеЗаписи": [
+        "NZCV"
+      ],
+      "источники": [
+        "https://www.scs.stanford.edu/~zyedidia/arm64/subs_addsub_shift.html"
+      ]
+    },
+    {
+      "формы": [
+        "CSEL_64_condsel",
+        "CSINC_64_condsel"
+      ],
+      "поляЧтения": [
+        "Rn",
+        "Rm"
+      ],
+      "поляЗаписи": [
+        "Rd"
+      ],
+      "состояниеЧтения": [
+        "NZCV"
+      ],
+      "состояниеЗаписи": [],
+      "источники": [
+        "https://www.scs.stanford.edu/~zyedidia/arm64/csel.html",
+        "https://www.scs.stanford.edu/~zyedidia/arm64/csinc.html"
+      ]
+    },
+    {
+      "формы": [
+        "B_only_condbranch"
+      ],
+      "поляЧтения": [],
+      "поляЗаписи": [],
+      "состояниеЧтения": [
+        "NZCV",
+        "PC"
+      ],
+      "состояниеЗаписи": [
+        "PC"
+      ],
+      "источники": [
+        "https://support.arm.com/documentation/102374/0104/Program-flow---loops-and-decisions/Conditional-branch-instructions",
+        "https://www.scs.stanford.edu/~zyedidia/arm64/b_cond.html"
+      ],
+      "полеПерехода": "imm19"
+    },
+    {
+      "формы": [
+        "CBZ_64_compbranch",
+        "CBNZ_64_compbranch"
+      ],
+      "поляЧтения": [
+        "Rt"
+      ],
+      "поляЗаписи": [],
+      "состояниеЧтения": [
+        "PC"
+      ],
+      "состояниеЗаписи": [
+        "PC"
+      ],
+      "источники": [
+        "https://support.arm.com/documentation/102374/0104/Program-flow---loops-and-decisions/Conditional-branch-instructions"
+      ],
+      "полеПерехода": "imm19"
+    },
+    {
+      "формы": [
+        "RET_64R_branch_reg"
+      ],
+      "поляЧтения": [
+        "Rn"
+      ],
+      "поляЗаписи": [],
+      "состояниеЧтения": [],
+      "состояниеЗаписи": [
+        "PC",
+        "BTypeNext"
+      ],
+      "источники": [
+        "https://df.lth.se/~getz/ARM/A64/ret.html"
+      ],
+      "условныйЭффект": "GCS",
+      "полеВозврата": "Rn"
+    },
+    {
+      "формы": [
+        "TBNZ_only_testbranch"
+      ],
+      "поляЧтения": [
+        "Rt"
+      ],
+      "поляЗаписи": [],
+      "состояниеЧтения": [
+        "PC"
+      ],
+      "состояниеЗаписи": [
+        "PC"
+      ],
+      "источники": [
+        "https://support.arm.com/documentation/102374/0104/Program-flow---loops-and-decisions/Conditional-branch-instructions"
+      ],
+      "полеПерехода": "imm14"
+    }
+  ],
+  "соглашениеГрафов": {
+    "аргументы": [
+      "x0",
+      "x1",
+      "x2"
+    ],
+    "результат": [
+      "x0",
+      "x1"
+    ],
+    "временные": [
+      "x8",
+      "x9",
+      "x10",
+      "x11",
+      "x12",
+      "x13",
+      "x14"
+    ],
+    "возврат": "x30"
+  }
+}

@@ -1,0 +1,88 @@
+#!/bin/bash
+# Печатает инвентарь ARM64 со свежим профилем Apple VM и машинными словами графов FUMA.
+set -euo pipefail
+[[ $# -ge 1 && -d $1 && ( $# == 1 || ( $# == 2 && $2 == --исполнение ) ) ]] ||
+    { echo "Укажите каталог выпуска AARCHMRS и при необходимости --исполнение" >&2; exit 2; }
+source_dir=$1
+p=Приложения/FUMA/Симуляторы/ARM64
+build=$(mktemp -d)
+trap 'rm -r "$build"' EXIT
+export FUMA_QEMU_ARM64=/usr/bin/false
+
+bash "$p/инвентарь-aarchmrs.sh" "$source_dir" --формы > "$build/формы.json"
+bash "$p/инвентарь-aarchmrs.sh" "$source_dir" --признаки > "$build/признаки.json"
+bash "$p/инвентарь-aarchmrs.sh" "$source_dir" --регистры > "$build/регистры.json"
+bash "$p/проверить.sh" --vz-процессор-расширенный --дополнительные-id > "$build/снимок.json"
+bash "$p/декодировать-профиль.sh" "$source_dir/Registers.json" "$build/снимок.json" > "$build/профиль.json"
+bash fuma/packages/три-исполнителя/ARM64/сверить.sh --формы "$build/формы.json" > "$build/графы.json"
+jq -e '[."машинныйКод"."формыПоСловам"[]."слово"]' "$build/графы.json" > "$build/слова.json"
+
+profile_args=(--slurpfile profile "$build/профиль.json" --slurpfile rules "$build/признаки.json")
+jq -e "${profile_args[@]}" -f "$p/сверить-профиль-a64.jq" "$build/формы.json" > "$build/условия.json"
+jq -e "${profile_args[@]}" --slurpfile instructionWords "$build/слова.json" \
+    -f "$p/сверить-профиль-a64.jq" "$build/формы.json" > "$build/условия-слов.json"
+jq -e '."слова" | length > 0 and
+    all(.[]; any(."формы"[]; ."тип" == "Instruction.Instruction" and ."условие" == true))' \
+    "$build/условия-слов.json" >/dev/null
+
+: > "$build/таймер.json"
+: > "$build/привилегии.jsonl"
+sve_check=не-запрошена
+require_block=false
+if [[ ${2:-} == --исполнение ]]; then
+    sve_check=неприменима
+    bash "$p/проверить.sh" --vz-привилегии --квитанция >> "$build/привилегии.jsonl"
+    if jq -e '."признаки".FEAT_SVE == false' "$build/условия.json" >/dev/null; then
+        bash "$p/проверить.sh" --vz-sve-недоступен --квитанция >> "$build/привилегии.jsonl"
+        sve_check=подтверждена
+    fi
+    jq -es --arg sve "$sve_check" '
+        (["--vz-привилегии"] + (if $sve == "подтверждена" then ["--vz-sve-недоступен"] else [] end)) as $expected
+        | map(."сценарий") == $expected
+          and all(.[]; ."уровеньЧтенияCurrentEL" == 1 and ."уровеньОтказа" == 0
+            and ."классИсключения" == 0 and ."подменаОтклонена" == true
+            and (."слово" | test("^[0-9a-f]{8}$"))
+            and ."образSHA256" != ."контрольSHA256"
+            and ([."образSHA256", ."контрольSHA256"] | all(.[]; test("^[0-9a-f]{64}$"))))
+    ' "$build/привилегии.jsonl" >/dev/null
+    if jq -e '."признаки".FEAT_GICv3 == true' "$build/условия.json" >/dev/null; then
+        FUMA_A64_GRAPH_FORMS="$build/формы.json" \
+            bash "$p/проверить.sh" --журнал-таймера --захват-только-vz --квитанция > "$build/таймер.json"
+        jq -e '."прямаяКодировка" == true' "$build/таймер.json" >/dev/null
+    fi
+    modes=$(jq -er '.[]."режим" | strings' fuma/packages/три-исполнителя/ARM64/эталоны.json)
+    {
+        bash "$p/проверить.sh" --графы --vz --квитанция
+        while IFS= read -r mode; do
+            FUMA_A64_GRAPH_FORMS="$build/формы.json" bash "$p/проверить.sh" "$mode" --vz-el0 --квитанция
+        done <<< "$modes"
+        bash "$p/проверить.sh" --vz-запись --квитанция
+        FUMA_A64_GRAPH_FORMS="$build/формы.json" bash "$p/проверить.sh" --vz-запись64 --квитанция
+    } > "$build/квитанции.jsonl"
+    [[ -s "$build/квитанции.jsonl" ]]
+    jq -es --argjson count "$(printf '%s\n' "$modes" | wc -l | tr -d '[:space:]')" '
+        . as $receipts | [.[] | select(."уровни" == [1,0] and (has("virtioBlock64") | not))]
+        | length == $count and all(.[]; ."прямаяКодировка" == true)
+          and ([$receipts[] | select(has("virtioBlock64")) | ."прямаяКодировка"] == [true])
+    ' "$build/квитанции.jsonl" >/dev/null
+    require_block=true
+else
+    : > "$build/квитанции.jsonl"
+fi
+
+require_observed=false
+if [[ -s "$build/таймер.json" ]]; then
+    require_observed=true
+fi
+
+jq -e --arg snapshotMode extra-id --argjson requireObserved "$require_observed" --slurpfile live "$build/снимок.json" \
+    --slurpfile conditions "$build/условия.json" --slurpfile timer "$build/таймер.json" \
+    --slurpfile translation "$build/графы.json" \
+    --slurpfile formResources "$p/ресурсы-форм-a64.json" \
+    --slurpfile registers "$build/регистры.json" --slurpfile evidence "$p/свидетельства-a64.json" \
+    -f "$p/сверить-свидетельства-a64.jq" "$build/формы.json" |
+    jq -e --arg sveCheck "$sve_check" --argjson requireBlock "$require_block" --slurpfile receipts "$build/квитанции.jsonl" --slurpfile graphs "$build/графы.json" \
+      --slurpfile graphSuite fuma/packages/три-исполнителя/ARM64/эталоны.json \
+      -f "$p/сверить-квитанции-графов-vz.jq" |
+    jq -e --slurpfile checks "$build/привилегии.jsonl" '
+        if ($checks | length) == 0 then . else . + {"проверкаПривилегийVZ":$checks} end'

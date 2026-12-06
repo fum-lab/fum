@@ -20,6 +20,15 @@ assemble() {
     "$llvm_bin/llvm-objcopy" -O binary --only-section=.text "$output/$name.o" "$output/$name.Image"
 }
 
+encode_graph_binary() {
+    local translation=$1 stem=$2
+    jq -ce '."arm64Инструкции" | arrays' <<< "$translation" > "$stem.instructions.json"
+    jq -er -L "$source_dir" --slurpfile program "$stem.instructions.json" \
+        -f "$source_dir/собрать-граф-a64.jq" "$FUMA_A64_GRAPH_FORMS" > "$stem.words"
+    /usr/bin/perl -ne 'chomp; die "Invalid A64 word" unless /\A[0-9a-f]{8}\z/; print pack("V", hex($_))' \
+        "$stem.words" > "$stem.bin"
+}
+
 bounded() {
     /usr/bin/perl -e 'alarm 15; exec @ARGV or die $!' "$@"
 }
@@ -28,6 +37,37 @@ build_vz() {
     xcrun swiftc -parse-as-library -swift-version 6 -strict-concurrency=complete -warnings-as-errors \
         "$source_dir/../VZ/Машина.swift" -o "$output/vz"
     codesign --force --sign - --entitlements "$source_dir/../vz.plist" "$output/vz"
+}
+
+check_system_accesses() {
+    "$llvm_bin/llvm-objdump" -d "$output/$1.o" |
+        jq -eRs --arg scenario "$2" --arg variant "$3" \
+            --slurpfile evidence "$source_dir/свидетельства-a64.json" \
+            -f "$source_dir/сверить-системные-инструкции-a64.jq" >/dev/null
+}
+
+graph_receipt() {
+    local source=$1 assembly=$2 cases=$3 control=$4 guest=$5
+    local name=${source##*/}
+    local bounds start size words
+    bounds=$("$llvm_bin/llvm-nm" --format=posix "$output/$guest.o" |
+        awk '$1 == "_fum_arithmetic" && $2 == "T" {print $3, $4}')
+    [[ $bounds =~ ^([0-9a-fA-F]+)\ ([0-9a-fA-F]+)$ ]] || return 1
+    start=$((16#${BASH_REMATCH[1]}))
+    size=$((16#${BASH_REMATCH[2]}))
+    (( start % 4 == 0 && size > 0 && size % 4 == 0 )) || return 1
+    # Образ — двоичная секция .text с нулевым адресом ELF. ARM64 хоста и гостя — little-endian.
+    words=$(LC_ALL=C od -An -v -j "$start" -N "$size" -tx4 "$output/$guest.Image" |
+        jq -eRsc --argjson count "$((size / 4))" '
+          [scan("[^[:space:]]+")] |
+          select(length == $count and all(.[]; test("^[0-9a-f]{8}$")))')
+    jq -cn --arg graph "${name%.json}" --arg mode "$mode" \
+        --arg source "$(shasum -a 256 < "$source" | cut -d' ' -f1)" \
+        --arg assembly "$(shasum -a 256 < "$assembly" | cut -d' ' -f1)" \
+        --arg image "$(shasum -a 256 < "$output/$guest.Image" | cut -d' ' -f1)" \
+        --argjson words "$words" --argjson cases "$cases" --argjson control "$control" \
+        '{"граф": $graph, "сценарий": $mode, "sha256": {"граф": $source, "arm64": $assembly},
+          "слова": $words, "образSHA256": $image, "входов": $cases, "подменаОтклонена": $control}'
 }
 
 case "${1:-}" in
@@ -41,15 +81,18 @@ case "${1:-}" in
         cat "$output/qemu.stdout"
         ;;
     --таймер|--таймер-gicv3|--журнал-таймера)
-        [[ $# == 1 || ( $# == 2 && "$1" == --журнал-таймера && ( "$2" == --vz || "$2" == --захват-vz ) ) ]]
+        [[ $# == 1 || ( $# == 2 && "$1" == --журнал-таймера && ( "$2" == --vz || "$2" == --захват-vz || "$2" == --захват-только-vz ) ) ||
+           ( $# == 3 && "$1" == --журнал-таймера && "$2" == --захват-только-vz && "$3" == --квитанция ) ]] || exit 2
+        if [[ ${3:-} == --квитанция ]]; then exec 3>&1 1>&2; fi
         graphs="$repo/fuma/packages/три-исполнителя"
         build="$repo/.fum-sdk/граф-три-исполнителя"
         swift build --package-path "$repo/Прототипы/память-структурирующих-операторов" \
             --scratch-path "$build" --jobs 3 --product FUMStructuringOperatorMemoryProbe >&2
         probe="$build/debug/FUMStructuringOperatorMemoryProbe"
         graph="$graphs/ARM64/перестановка.json"
-        "$probe" исполнить --определение "$graphs/переводчик.json" --вход текст < "$graph" |
-            jq -ej '."результат"."значение" | fromjson | .arm64 | strings' > "$output/timer-graph.s"
+        translation=$("$probe" исполнить --определение "$graphs/переводчик.json" --вход текст < "$graph" |
+            jq -ce '."результат"."значение" | fromjson')
+        jq -ej '.arm64 | strings' <<< "$translation" > "$output/timer-graph.s"
         if [[ "$1" == --журнал-таймера ]]; then
             disk=$(mktemp "$output/timer-journal.XXXXXXXX")
             trap 'rm -f -- "$disk" "$disk.original" "$disk.v1" "$disk.first" "$disk.previous"' EXIT
@@ -84,25 +127,47 @@ case "${1:-}" in
                     "$probe" исполнить --определение "$repo/fuma/packages/zhurnal-preryivanij-arm64/определение.json" --вход текст |
                     jq -ce '."результат"."значение" | fromjson'
             }
+            timer_direct=false
+            if [[ -n ${FUMA_A64_GRAPH_FORMS:-} &&
+                  ( ${2:-} == --захват-vz || ${2:-} == --захват-только-vz ) ]]; then
+                encode_graph_binary "$translation" "$output/timer-graph"
+                timer_direct=true
+            fi
+            assemble_timer_vz() {
+                local image=$1
+                shift
+                local graph_arg="-DFUMA_GRAPH=\"$output/timer-graph.s\""
+                if [[ $timer_direct == true ]]; then
+                    assemble "$image-clang" "$@" "$graph_arg"
+                    assemble "$image" "$@" "-DFUMA_GRAPH_MACHINE=\"$output/timer-graph.bin\""
+                    cmp "$output/$image-clang.Image" "$output/$image.Image"
+                else
+                    assemble "$image" "$@" "$graph_arg"
+                fi
+            }
             replay_vz() {
                 local result=$1
-                assemble "timer-journal-vz-$result" -DFUMA_VZ -DFUMA_VZ_PCI -DFUMA_EXPECTED_PCI=0x1042 \
+                assemble_timer_vz "timer-journal-vz-$result" -DFUMA_VZ -DFUMA_VZ_PCI -DFUMA_EXPECTED_PCI=0x1042 \
                     -DFUMA_VZ_BLOCK -DFUMA_TIMER_IRQ=0 -DFUMA_TIMER_EVENTS=2 -DFUMA_TIMER_REPLAY \
-                    "-DFUMA_EXPECTED=$result" "-DFUMA_GRAPH=\"$output/timer-graph.s\""
+                    "-DFUMA_EXPECTED=$result"
                 bounded "$output/vz" --проверить-arm64 "$output/timer-journal-vz-$result.Image" "$disk" |
                     cmp <(printf 'FUMA:VZ:PSCI:OFF\n') -
                 printf 'VirtIO PCI: журнал → %s\n' "$result"
             }
-            if [[ $# == 2 ]]; then
+            if [[ $# -ge 2 ]]; then
                 build_vz
             fi
-            if [[ ${2:-} == --захват-vz ]]; then
+            if [[ ${2:-} == --захват-vz || ${2:-} == --захват-только-vz ]]; then
+                assemble_vz_capture() {
+                    local image=$1 irq=$2 count=$3 expected=$4
+                    shift 4
+                    assemble_timer_vz "$image" -DFUMA_VZ -DFUMA_VZ_PCI -DFUMA_EXPECTED_PCI=0x1042 \
+                        -DFUMA_VZ_BLOCK -DFUMA_GIC_VERSION=3 "-DFUMA_TIMER_IRQ=$irq" "-DFUMA_TIMER_EVENTS=$count" \
+                        -DFUMA_TIMER_SAVE "-DFUMA_EXPECTED=$expected" "$@"
+                }
                 capture_vz() {
-                    local count=$1 expected=$2
-                    shift 2
-                    assemble timer-journal-vz-save -DFUMA_VZ -DFUMA_VZ_PCI -DFUMA_EXPECTED_PCI=0x1042 \
-                        -DFUMA_VZ_BLOCK -DFUMA_GIC_VERSION=3 -DFUMA_TIMER_IRQ=1 "-DFUMA_TIMER_EVENTS=$count" \
-                        -DFUMA_TIMER_SAVE "-DFUMA_EXPECTED=$expected" "-DFUMA_GRAPH=\"$output/timer-graph.s\"" "$@"
+                    assemble_vz_capture timer-journal-vz-save 1 "$@"
+                    check_system_accesses timer-journal-vz-save "--журнал-таймера --захват-только-vz" захват
                     bounded "$output/vz" --проверить-arm64 "$output/timer-journal-vz-save.Image" "$disk" --запись |
                         cmp <(printf 'FUMA:VZ:PSCI:OFF\n') -
                 }
@@ -116,9 +181,11 @@ case "${1:-}" in
                     dd if="$disk" bs=512 count=1 2>/dev/null | cmp "$disk.first" -
                     before=$(shasum -a 256 "$disk")
                     replay_vz "$expected"
-                    run_journal REPLAY on > "$output/timer-journal-vz-qemu.stdout"
-                    printf 'FUMA:%02d\n' "$expected" | cmp - "$output/timer-journal-vz-qemu.stdout"
-                    printf 'VirtIO MMIO: журнал Apple VM → %s\n' "$expected"
+                    if [[ "$2" == --захват-vz ]]; then
+                        run_journal REPLAY on > "$output/timer-journal-vz-qemu.stdout"
+                        printf 'FUMA:%02d\n' "$expected" | cmp - "$output/timer-journal-vz-qemu.stdout"
+                        printf 'VirtIO MMIO: журнал Apple VM → %s\n' "$expected"
+                    fi
                     [[ "$(shasum -a 256 "$disk")" == "$before" ]]
                     if [[ "$count" == 1 ]]; then
                         dd if="$disk" of="$disk.previous" bs=512 skip=1 count=1 2>/dev/null
@@ -145,10 +212,44 @@ case "${1:-}" in
                 interpret_journal | jq -e '."статус" == "принят" and ."число" == 31' >/dev/null
                 before=$(shasum -a 256 "$disk")
                 replay_vz 11
-                run_journal REPLAY on > "$output/timer-journal-vz-qemu.stdout"
-                printf 'FUMA:11\n' | cmp - "$output/timer-journal-vz-qemu.stdout"
+                if [[ "$2" == --захват-vz ]]; then
+                    run_journal REPLAY on > "$output/timer-journal-vz-qemu.stdout"
+                    printf 'FUMA:11\n' | cmp - "$output/timer-journal-vz-qemu.stdout"
+                fi
                 [[ "$(shasum -a 256 "$disk")" == "$before" ]]
-                printf 'Apple VM и QEMU: запасной журнал → 11\n'
+                printf 'Запасной журнал: 11\n'
+                # При закрытой маске тот же таймер не доставляет запись в журнал.
+                assemble_vz_capture timer-journal-vz-masked 0 1 7 -DFUMA_TIMER_CHECK_MASKED
+                check_system_accesses timer-journal-vz-masked "--журнал-таймера --захват-только-vz" маска-IRQ
+                before=$(shasum -a 256 "$disk")
+                bounded "$output/vz" --проверить-arm64 "$output/timer-journal-vz-masked.Image" "$disk" --запись |
+                    cmp <(printf 'FUMA:VZ:PSCI:OFF\n') -
+                [[ "$(shasum -a 256 "$disk")" == "$before" ]]
+                reject_vz_capture() {
+                    local image=$1 flag=$2 status=0
+                    assemble_vz_capture "$image" 1 1 7 "$flag"
+                    bounded "$output/vz" --проверить-arm64 "$output/$image.Image" "$disk" --запись \
+                        > "$output/$image.stdout" 2> "$output/$image.stderr" || status=$?
+                    [[ "$status" == 4 && ! -s "$output/$image.stdout" ]]
+                    printf 'FUMA:VZ:TIMEOUT\n' | cmp - "$output/$image.stderr"
+                    [[ "$(shasum -a 256 "$disk")" == "$before" ]]
+                }
+                reject_vz_capture timer-journal-vz-sre-control -DFUMA_TIMER_EXPECT_SRE_CLEAR
+                reject_vz_capture timer-journal-vz-cval-control -DFUMA_TIMER_EXPECT_CVAL_OUTSIDE
+                reject_vz_capture timer-journal-vz-daif-clear-control -DFUMA_TIMER_EXPECT_IRQ_MASKED_AFTER_CLEAR
+                reject_vz_capture timer-journal-vz-daif-set-control -DFUMA_TIMER_EXPECT_IRQ_UNMASKED_AFTER_SET
+                printf 'Apple VM: DAIFClr и DAIFSet подтверждены чтением бита I, подмены ожиданий отклонены\n'
+                printf 'Apple VM: запись TVAL обновила CVAL, подмена ожидания отклонена\n'
+                printf 'Apple VM: SRE=1 подтверждено чтением после записи, подмена ожидания отклонена\n'
+                printf 'Apple VM: таймер сработал, маска IRQ сохранила журнал\n'
+                if [[ ${3:-} == --квитанция ]]; then
+                    jq -cn --argjson direct "$timer_direct" --arg image "$(shasum -a 256 < "$output/timer-journal-vz-save.Image" | cut -d' ' -f1)" \
+                        '{"схема":"fum.arm64-vz-timer.1","сценарий":"--журнал-таймера --захват-только-vz",
+                          "уровень":1,"послеНастройки":{"ICC_SRE_EL1":{"SRE":"1"}},
+                          "подменаОтклонена":true,"компараторПодтверждён":true,
+                          "маскаIRQ":{"послеDAIFClr":"0","послеDAIFSet":"1"},"образSHA256":$image}
+                          | if $direct then . + {"прямаяКодировка":true} else . end' >&3
+                fi
                 exit 0
             fi
             for count in 31 1 2; do
@@ -284,76 +385,46 @@ case "${1:-}" in
         [[ "$status" == 124 && ! -s "$output/qemu-timer-masked.stdout" ]]
         ;;
     --графы)
-        [[ $# == 1 ]]
+        [[ $# == 1 || ( $# == 2 && "$2" == --vz ) ||
+           ( $# == 3 && "$2" == --vz && "$3" == --квитанция ) ]] || exit 2
+        mode=$1
+        if [[ ${2:-} == --vz ]]; then build_vz; fi
         local_package="$repo/Прототипы/память-структурирующих-операторов"
         graphs="$repo/fuma/packages/три-исполнителя"
         build="$repo/.fum-sdk/граф-три-исполнителя"
         swift build --package-path "$local_package" --scratch-path "$build" --jobs 3 \
             --product FUMStructuringOperatorMemoryProbe >&2
         probe="$build/debug/FUMStructuringOperatorMemoryProbe"
-        for profile in 'программа.json:20' 'ARM64/произведение.json:24' 'ARM64/перестановка.json:11'; do
-            source="$graphs/${profile%:*}"
-            expected=${profile##*:}
+        quick=$(jq -er '.[] | select(has("быстрыйОтвет")) |
+            [."граф", ."быстрыйОтвет"] | @tsv' "$graphs/ARM64/эталоны.json")
+        while IFS=$'\t' read -r name expected; do
+            if [[ $name == программа ]]; then
+                source="$graphs/$name.json"
+            else
+                source="$graphs/ARM64/$name.json"
+            fi
             actual=$(printf '[2,3,4]' | "$probe" исполнить --определение "$source" --вход текст |
                 jq -er '."результат"."значение"')
             [[ "$actual" == "$expected" ]]
             "$probe" исполнить --определение "$graphs/переводчик.json" --вход текст < "$source" |
                 jq -ej '."результат"."значение" | fromjson | .arm64 | strings' > "$output/current-graph.s"
-            assemble qemu-graph "-DFUMA_GRAPH=\"$output/current-graph.s\""
-            bounded "$qemu" -no-user-config -nodefaults -machine virt -cpu cortex-a72 -accel tcg \
-                -smp 1 -m 128M -display none -monitor none -serial stdio -nic none \
-                -no-reboot -kernel "$output/qemu-graph.Image" </dev/null > "$output/qemu-graph.stdout"
-            printf 'FUMA:%02d\n' "$expected" | cmp - "$output/qemu-graph.stdout"
-            printf '%s → %s\n' "${profile%:*}" "$actual"
-        done
-        ;;
-    --границы|--деление|--деление-первое|--деление-вниз|--деление-вниз-первое)
-        [[ $# == 1 ]]
-        graphs="$repo/fuma/packages/три-исполнителя"
-        build="$repo/.fum-sdk/граф-три-исполнителя"
-        swift build --package-path "$repo/Прототипы/память-структурирующих-операторов" \
-            --scratch-path "$build" --jobs 3 --product FUMStructuringOperatorMemoryProbe >&2
-        probe="$build/debug/FUMStructuringOperatorMemoryProbe"
-        case "$1" in
-            --границы)
-                source="$graphs/программа.json"
-                fixtures="$graphs/входы.json" ;;
-            *)
-                name=${1#--}
-                source="$graphs/ARM64/$name.json"
-                fixtures="$graphs/ARM64/$name-входы.json" ;;
-        esac
-        "$probe" исполнить --определение "$graphs/переводчик.json" --вход текст < "$source" |
-            jq -ej '."результат"."значение" | fromjson | .arm64 | strings' > "$output/boundary-graph.s"
-        jq -e 'length > 0 and .[0]."ответ" != null' "$fixtures" >/dev/null
-        rows=$(jq -cr '.[]' "$fixtures")
-        while IFS= read -r row; do
-            input=$(jq -ce '."вход"' <<< "$row")
-            expected=$(jq -r '."ответ"' <<< "$row")
-            status=0
-            actual=$(printf '%s' "$input" | "$probe" исполнить --определение "$source" --вход текст 2>&1) || status=$?
-            if [[ "$expected" == null ]]; then
-                [[ "$status" == 1 ]]
-                jq -e '."код" == "диапазон-JSON" or ."код" == "деление-JSON"' <<< "$actual" >/dev/null
+            if [[ ${2:-} == --vz ]]; then
+                assemble vz-graph -DFUMA_VZ "-DFUMA_EXPECTED=$expected" "-DFUMA_GRAPH=\"$output/current-graph.s\""
+                bounded "$output/vz" --проверить-arm64 "$output/vz-graph.Image" |
+                    cmp <(printf 'FUMA:VZ:PSCI:OFF\n') -
             else
-                [[ "$status" == 0 ]]
-                [[ $(jq -er '."результат"."значение"' <<< "$actual") == "$expected" ]]
+                assemble qemu-graph "-DFUMA_GRAPH=\"$output/current-graph.s\""
+                bounded "$qemu" -no-user-config -nodefaults -machine virt -cpu cortex-a72 -accel tcg \
+                    -smp 1 -m 128M -display none -monitor none -serial stdio -nic none \
+                    -no-reboot -kernel "$output/qemu-graph.Image" </dev/null > "$output/qemu-graph.stdout"
+                printf 'FUMA:%02d\n' "$expected" | cmp - "$output/qemu-graph.stdout"
             fi
-        done <<< "$rows"
-        jq -r '.[] | ".quad " + ((."вход" + [."ответ" // 0, (if ."ответ" == null then 0 else 1 end)]) | map(tostring) | join(", "))' \
-            "$fixtures" > "$output/boundary-cases.s"
-        run_boundary() {
-            assemble "$1" "-DFUMA_GRAPH=\"$output/boundary-graph.s\"" "-DFUMA_CASES=\"$2\""
-            bounded "$qemu" -no-user-config -nodefaults -machine virt -cpu cortex-a72 -accel tcg \
-                -smp 1 -m 128M -display none -monitor none -serial stdio -nic none \
-                -no-reboot -kernel "$output/$1.Image" </dev/null
-        }
-        run_boundary qemu-boundary "$output/boundary-cases.s" > "$output/qemu-boundary.stdout"
-        printf 'FUMA:CASES:OK\n' | cmp - "$output/qemu-boundary.stdout"
-        awk 'NR==1 {sub(/, -?[0-9]+, 1$/, ", 999999, 1")} {print}' "$output/boundary-cases.s" > "$output/boundary-control.s"
-        run_boundary qemu-boundary-control "$output/boundary-control.s" > "$output/qemu-boundary-control.stdout"
-        printf 'FUMA:ERROR\n' | cmp - "$output/qemu-boundary-control.stdout"
-        cat "$output/qemu-boundary.stdout" "$output/qemu-boundary-control.stdout"
+            if [[ ${3:-} == --квитанция ]]; then
+                graph_receipt "$source" "$output/current-graph.s" 1 null vz-graph
+            else
+                printf '%s → %s\n' "${source#"$graphs/"}" "$actual"
+            fi
+        done <<< "$quick"
         ;;
     --блок)
         [[ $# == 1 ]]
@@ -382,20 +453,36 @@ case "${1:-}" in
         printf 'FUMA:ERROR\n' | cmp - "$output/block-absent.stdout"
         cat "$output/block-absent.stdout"
         ;;
-    --vz-привилегии)
-        [[ $# == 1 ]]
+    --vz-привилегии|--vz-sve-недоступен)
+        [[ $# == 1 || ( $# == 2 && $2 == --квитанция ) ]] || exit 2
         build_vz
         disk=$(mktemp "$output/vz-el.XXXXXXXX")
         trap 'rm -f -- "$disk"' EXIT
         common=(-DFUMA_VZ -DFUMA_VZ_PCI -DFUMA_EXPECTED_PCI=0x1042
             -DFUMA_VZ_BLOCK -DFUMA_VZ_WRITE -DFUMA_EXPECTED=23)
+        marker='\241'
+        word=d538424b
+        message='ARM64 CurrentEL: чтение на EL1, исключение из EL0'
+        if [[ $1 == --vz-sve-недоступен ]]; then
+            common+=(-march=armv8-a+sve -DFUMA_SVE_ABSENT)
+            marker='\242'
+            word=2518e3e0
+            message='ARM64 SVE: поле признака равно нулю, PTRUE вызвала исключение из EL0'
+        fi
         assemble vz-el0 "${common[@]}" -DFUMA_EL0_TRAP=0
+        if [[ $1 == --vz-sve-недоступен ]]; then
+            "$llvm_bin/llvm-objdump" -d --mattr=+sve "$output/vz-el0.o" |
+                awk '$3 == "ptrue" {print $2}' | cmp <(printf '%s\n' "$word") -
+        else
+            "$llvm_bin/llvm-objdump" -d "$output/vz-el0.o" |
+                awk '$3 == "mrs" && $5 == "CurrentEL" {print $2}' | cmp <(printf '%s\n%s\n' "$word" "$word") -
+        fi
         printf 5 > "$disk"
         truncate -s 4096 "$disk"
         bounded "$output/vz" --проверить-arm64 "$output/vz-el0.Image" "$disk" --запись \
             > "$output/vz-el0.stdout"
         printf 'FUMA:VZ:PSCI:OFF\n' | cmp - "$output/vz-el0.stdout"
-        dd if="$disk" bs=1 skip=512 count=1 2>/dev/null | cmp <(printf '\241') -
+        cmp "$disk" <(printf 5; head -c 511 /dev/zero; printf '%b' "$marker"; head -c 3583 /dev/zero)
         assemble vz-el0-control "${common[@]}" -DFUMA_EL0_TRAP=24
         printf 5 > "$disk"
         truncate -s 4096 "$disk"
@@ -404,8 +491,16 @@ case "${1:-}" in
             > "$output/vz-el0-control.stdout" 2> "$output/vz-el0-control.stderr" || status=$?
         [[ "$status" == 4 && ! -s "$output/vz-el0-control.stdout" ]]
         printf 'FUMA:VZ:TIMEOUT\n' | cmp - "$output/vz-el0-control.stderr"
-        dd if="$disk" bs=512 skip=1 count=1 2>/dev/null | cmp -n 512 /dev/zero -
-        printf 'ARM64 CurrentEL: чтение на EL1, исключение из EL0\n'
+        cmp "$disk" <(printf 5; head -c 4095 /dev/zero)
+        if [[ ${2:-} == --квитанция ]]; then
+            jq -cn --arg scenario "$1" --arg word "$word" \
+                --arg image "$(shasum -a 256 < "$output/vz-el0.Image" | cut -d' ' -f1)" \
+                --arg control "$(shasum -a 256 < "$output/vz-el0-control.Image" | cut -d' ' -f1)" \
+                '{"сценарий":$scenario,"слово":$word,"образSHA256":$image,"контрольSHA256":$control,
+                  "уровеньЧтенияCurrentEL":1,"уровеньОтказа":0,"классИсключения":0,"подменаОтклонена":true}'
+        else
+            printf '%s\n' "$message"
+        fi
         ;;
     --vz-crc32)
         [[ $# == 1 ]]
@@ -433,6 +528,32 @@ case "${1:-}" in
         dd if="$disk" bs=512 skip=1 count=1 2>/dev/null | cmp -n 512 /dev/zero -
         printf 'ARM64 CRC32B: cbf43926, несовпадение признака отклонено\n'
         ;;
+    --vz-shl)
+        [[ $# == 1 ]] || exit 2
+        build_vz
+        disk=$(mktemp "$output/vz-shl.XXXXXXXX")
+        trap 'rm -f -- "$disk"' EXIT
+        common=(-DFUMA_VZ -DFUMA_VZ_PCI -DFUMA_EXPECTED_PCI=0x1042
+            -DFUMA_VZ_BLOCK -DFUMA_VZ_WRITE -DFUMA_VZ_CPU -DFUMA_EXPECTED=23)
+        for shift in 1 2; do
+            image="vz-shl-$shift"
+            witness=$(jq -ce --arg shift "$shift" '
+              [."проверки"[] | select(."сценарий" == "--vz-shl" and ."вариант" == $shift)]
+              | select(length == 1) | .[0]' "$source_dir/свидетельства-a64.json")
+            assemble "$image" "${common[@]}" "-DFUMA_VZ_SIMD_SHIFT=$shift"
+            check_system_accesses "$image" --vz-shl захват
+            "$llvm_bin/llvm-objdump" -d "$output/$image.o" | awk '$3 == "shl" {print $2}' |
+                cmp <(jq -er '."словоПроверки" | select(test("^[0-9a-f]{8}$"))' <<< "$witness") -
+            printf 5 > "$disk"
+            truncate -s 4096 "$disk"
+            bounded "$output/vz" --проверить-arm64 "$output/$image.Image" "$disk" --запись |
+                cmp <(printf 'FUMA:VZ:PSCI:OFF\n') -
+            jq -er '."ожидание" | select(test("^[0-9a-f]{8}( [0-9a-f]{8}){3}$"))' <<< "$witness" |
+                /usr/bin/perl -ane 'print pack("V4", map { hex($_) } @F)' |
+                cmp - <(dd if="$disk" bs=1 skip=576 count=16 2>/dev/null)
+        done
+        printf 'ARM64 SHL: сдвиги 1 и 2 подтверждены по четырём элементам\n'
+        ;;
     --vz-дерево-устройств)
         [[ $# == 1 ]]
         build_vz
@@ -451,11 +572,29 @@ case "${1:-}" in
         printf 'GIC compatible: %s\nGIC reg: %s\nTimer interrupts: %s\n' \
             "$compatible" "$registers" "$interrupts"
         ;;
-    --vz-процессор)
-        [[ $# == 1 ]]
+    --vz-процессор|--vz-процессор-расширенный)
+        [[ $# == 1 || ( $# == 2 && "$1" == --vz-процессор-расширенный && "$2" == --дополнительные-id ) ]] || exit 2
         build_vz
-        assemble vz-cpu -DFUMA_VZ -DFUMA_VZ_PCI -DFUMA_EXPECTED_PCI=0x1042 \
-            -DFUMA_VZ_BLOCK -DFUMA_VZ_WRITE -DFUMA_VZ_CPU -DFUMA_EXPECTED=23
+        registers=(CurrentEL MIDR_EL1 ID_AA64PFR0_EL1 ID_AA64ISAR0_EL1 ID_AA64ISAR1_EL1 ID_AA64MMFR0_EL1)
+        magic=FUMAARM1
+        cpu_flags=(-DFUMA_VZ -DFUMA_VZ_PCI -DFUMA_EXPECTED_PCI=0x1042
+            -DFUMA_VZ_BLOCK -DFUMA_VZ_WRITE -DFUMA_VZ_CPU -DFUMA_EXPECTED=23)
+        if [[ "$1" == --vz-процессор-расширенный ]]; then
+            magic=FUMAARM2
+            cpu_flags+=(-DFUMA_VZ_CPU_EXTENDED)
+            register_lists=("$source_dir/cpu-profile-extended.S.inc")
+            if [[ ${2:-} == --дополнительные-id ]]; then
+                magic=FUMAARM3
+                cpu_flags+=(-DFUMA_VZ_CPU_EXTRA_ID)
+                register_lists+=("$source_dir/cpu-profile-extra-id.S.inc")
+            fi
+            while read -r macro name extra; do
+                [[ "$macro" == FUMA_CPU_REGISTER && "$name" =~ ^ID_AA64[A-Z0-9_]+_EL1$ && -z "$extra" ]]
+                registers+=("$name")
+            done < <(cat "${register_lists[@]}")
+        fi
+        names=$(printf '%s\n' "${registers[@]}" | jq -eRsc 'split("\n")[:-1] | select(length <= 63 and length == (unique | length))')
+        assemble vz-cpu "${cpu_flags[@]}"
         disk=$(mktemp "$output/vz-cpu.XXXXXXXX")
         trap 'rm -f -- "$disk"' EXIT
         for attempt in 1 2; do
@@ -467,39 +606,156 @@ case "${1:-}" in
             dd if="$disk" bs=512 skip=1 count=1 of="$output/vz-cpu-$attempt.bin" 2>/dev/null
         done
         cmp "$output/vz-cpu-1.bin" "$output/vz-cpu-2.bin"
-        printf 'FUMAARM1' | cmp -n 8 - "$output/vz-cpu-1.bin"
-        od -An -v -tx8 -j 8 -N 48 "$output/vz-cpu-1.bin" |
-            jq -Rs '[splits("[[:space:]]+") | select(length > 0)] | if length != 6 or any(.[]; test("^[0-9a-f]{1,16}$") | not) then error("Неверное представление регистров") else map(("0000000000000000" + .)[-16:]) end | if
-              (.[0] != "0000000000000004" and .[0] != "0000000000000008") or
-              .[1] == "0000000000000000"
+        printf '%s' "$magic" | cmp -n 8 - "$output/vz-cpu-1.bin"
+        od -An -v -tx8 -j 8 -N "$((8 * ${#registers[@]}))" "$output/vz-cpu-1.bin" |
+            jq -Rs --argjson names "$names" '
+              [splits("[[:space:]]+") | select(length > 0)] |
+              if length != ($names | length) or any(.[]; test("^[0-9a-f]{1,16}$") | not)
+              then error("Неверное представление регистров") else map(("0000000000000000" + .)[-16:]) end |
+              if (.[0] != "0000000000000004" and .[0] != "0000000000000008") or .[1] == "0000000000000000"
               then error("Неверный снимок регистров")
-              else {CurrentEL:.[0],MIDR_EL1:.[1],ID_AA64PFR0_EL1:.[2],
-                ID_AA64ISAR0_EL1:.[3],ID_AA64ISAR1_EL1:.[4],ID_AA64MMFR0_EL1:.[5]} end'
+              else to_entries | map({key: $names[.key], value}) | from_entries end'
         ;;
-    --vz-запись)
-        [[ $# == 1 ]]
+    --vz-запись|--vz-запись64)
+        [[ $# == 1 || ( $# == 2 && $2 == --квитанция ) ]] || exit 2
         build_vz
-        assemble vz-block-write -DFUMA_VZ -DFUMA_VZ_PCI -DFUMA_EXPECTED_PCI=0x1042 \
-            -DFUMA_VZ_BLOCK -DFUMA_VZ_WRITE -DFUMA_EXPECTED=23
+        graphs="$repo/fuma/packages/три-исполнителя"
+        build="$repo/.fum-sdk/граф-три-исполнителя"
+        swift build --package-path "$repo/Прототипы/память-структурирующих-операторов" \
+            --scratch-path "$build" --jobs 3 --product FUMStructuringOperatorMemoryProbe >&2
+        probe="$build/debug/FUMStructuringOperatorMemoryProbe"
+        source="$graphs/ARM64/перестановка.json"
+        assembly="$output/vz-write-graph.s"
+        translation=$("$probe" исполнить --определение "$graphs/переводчик.json" --вход текст < "$source" |
+            jq -ce '."результат"."значение" | fromjson')
+        jq -ej '.arm64 | strings' <<< "$translation" > "$assembly"
         disk=$(mktemp "$output/vz-write.XXXXXXXX")
         trap 'rm -f -- "$disk"' EXIT
-        printf 5 > "$disk"
+        common=(-DFUMA_VZ -DFUMA_VZ_PCI -DFUMA_EXPECTED_PCI=0x1042 -DFUMA_VZ_BLOCK)
+        graph_arg="-DFUMA_GRAPH=\"$assembly\""
+        if [[ $1 == --vz-запись64 ]]; then
+            # Вход: метка и три Int64. Выход: метка, Int64 и восьмибайтовый признак успеха.
+            record_args=("${common[@]}" -DFUMA_VZ_WRITE -DFUMA_VZ_GRAPH_RECORD=0x4655 -DFUMA_EXPECTED=0)
+            guest=vz-block-record
+            assemble "$guest" "${record_args[@]}" "$graph_arg"
+            if [[ -n ${FUMA_A64_GRAPH_FORMS:-} ]]; then
+                encode_graph_binary "$translation" "$output/vz-write-graph"
+                graph_arg="-DFUMA_GRAPH_MACHINE=\"$output/vz-write-graph.bin\""
+                guest=vz-block-record-machine
+                assemble "$guest" "${record_args[@]}" "$graph_arg"
+                cmp "$output/vz-block-record.Image" "$output/$guest.Image"
+            fi
+            cases=()
+            for row in '1000000 1000000 1000000 1000001000000 1' \
+                       '1000000 3 -1000000 -999999999997 1' '0 0 0 0 1' \
+                       '1000001 0 0 0 0' '-9223372036854775808 0 0 0 0'; do
+                read -r a b c expected valid <<< "$row"
+                rc=0
+                actual=$(printf '[%s,%s,%s]' "$a" "$b" "$c" |
+                    "$probe" исполнить --определение "$source" --вход текст 2>&1) || rc=$?
+                if [[ $valid == 1 ]]; then
+                    [[ $rc == 0 ]]
+                    jq -e --arg result "$expected" '."результат"."значение" == $result' <<< "$actual" >/dev/null
+                else
+                    [[ $rc == 1 ]]
+                    jq -e '."код" == "диапазон-JSON"' <<< "$actual" >/dev/null
+                fi
+                perl -e 'print "FUMARG01", pack("q<*", @ARGV), "\0" x (4096 - 32)' -- "$a" "$b" "$c" > "$disk"
+                before=$(shasum -a 256 < "$disk" | cut -d' ' -f1)
+                perl -e 'local $/; my $disk = <STDIN>;
+                         substr($disk, 512, 24) = "FUMRES01" . pack("q<*", @ARGV);
+                         print $disk' -- "$expected" "$valid" < "$disk" > "$output/vz-record-expected.raw"
+                bounded "$output/vz" --проверить-arm64 "$output/$guest.Image" "$disk" --запись |
+                    cmp <(printf 'FUMA:VZ:PSCI:OFF\n') -
+                cmp "$output/vz-record-expected.raw" "$disk"
+                after=$(shasum -a 256 < "$disk" | cut -d' ' -f1)
+                cases+=("$(jq -cn --arg a "$a" --arg b "$b" --arg c "$c" --arg value "$expected" \
+                    --argjson valid "$valid" --arg before "$before" --arg after "$after" '
+                    {"аргументы":[$a,$b,$c],"значение":$value,"признакУспеха":$valid,
+                     "входSHA256":$before,"дискSHA256":$after}')")
+            done
+            reject_record() {
+                local image=$1 rc=0
+                cp "$disk" "$output/vz-record-invalid.raw"
+                bounded "$output/vz" --проверить-arm64 "$image" "$disk" --запись \
+                    > "$output/vz-record-invalid.stdout" 2> "$output/vz-record-invalid.stderr" || rc=$?
+                [[ "$rc" == 4 && ! -s "$output/vz-record-invalid.stdout" ]]
+                printf 'FUMA:VZ:TIMEOUT\n' | cmp - "$output/vz-record-invalid.stderr"
+                cmp "$output/vz-record-invalid.raw" "$disk"
+            }
+            printf BADARG01 > "$disk"
+            truncate -s 4096 "$disk"
+            reject_record "$output/$guest.Image"
+            printf FUMARG01 > "$disk"
+            truncate -s 4096 "$disk"
+            assemble vz-block-record-svc-control "${common[@]}" "$graph_arg" \
+                -DFUMA_VZ_WRITE -DFUMA_VZ_GRAPH_RECORD=0x4654 -DFUMA_EXPECTED=0
+            reject_record "$output/vz-block-record-svc-control.Image"
+            if [[ ${2:-} == --квитанция ]]; then
+                mode=$1
+                graph_receipt "$source" "$assembly" "${#cases[@]}" true "$guest" |
+                    jq -c --arg guest "$guest" --slurpfile cases <(printf '%s\n' "${cases[@]}") '
+                        . + {"virtioBlock64":$cases,"уровеньВычисления":0,"уровеньVirtIO":1,"контрольВозвратаSVC":true}
+                        | if $guest == "vz-block-record-machine" then . + {"прямаяКодировка":true} else . end'
+            else
+                printf 'VirtIO PCI Int64: %s записей, неверные метки формата и возврата отклонены\n' "${#cases[@]}"
+            fi
+            exit 0
+        fi
+        common+=("$graph_arg")
+        receipts=()
+        for case_row in '2:11:47' '5:23:95'; do
+            IFS=: read -r operand expected replay <<< "$case_row"
+            for pair in "$operand:$expected" "$expected:$replay"; do
+                IFS=: read -r input result <<< "$pair"
+                actual=$(printf '[%s,3,4]' "$input" | "$probe" исполнить --определение "$source" --вход текст |
+                    jq -er '."результат"."значение"')
+                [[ "$actual" == "$result" ]]
+            done
+            assemble vz-block-write "${common[@]}" -DFUMA_VZ_WRITE "-DFUMA_EXPECTED=$expected"
+            printf '%s' "$operand" > "$disk"
+            truncate -s 4096 "$disk"
+            bounded "$output/vz" --проверить-arm64 "$output/vz-block-write.Image" "$disk" --запись |
+                cmp <(printf 'FUMA:VZ:PSCI:OFF\n') -
+            printf '%s' "$operand" > "$output/vz-write-expected.raw"
+            truncate -s 4096 "$output/vz-write-expected.raw"
+            printf '%b' "\\$(printf '%03o' "$expected")" |
+                dd of="$output/vz-write-expected.raw" bs=1 seek=512 conv=notrunc 2>/dev/null
+            cmp "$output/vz-write-expected.raw" "$disk"
+            disk_hash=$(shasum -a 256 < "$disk" | cut -d' ' -f1)
+            assemble vz-block-reopen "${common[@]}" -DFUMA_VZ_SAVED_RESULT "-DFUMA_EXPECTED=$replay"
+            bounded "$output/vz" --проверить-arm64 "$output/vz-block-reopen.Image" "$disk" |
+                cmp <(printf 'FUMA:VZ:PSCI:OFF\n') -
+            cmp "$output/vz-write-expected.raw" "$disk"
+            if [[ ${2:-} == --квитанция ]]; then
+                mode="--vz-запись:$operand:запись"
+                receipts+=("$(graph_receipt "$source" "$assembly" 1 null vz-block-write |
+                    jq -c --arg disk "$disk_hash" --argjson input "$operand" --argjson result "$expected" '
+                        . + {"virtioBlock":{"секторВхода":0,"секторРезультата":1,
+                                           "операнд":$input,"результат":$result,"дискSHA256":$disk}}')")
+                mode="--vz-запись:$operand:чтение"
+                receipts+=("$(graph_receipt "$source" "$assembly" 1 null vz-block-reopen |
+                    jq -c --arg disk "$disk_hash" --argjson input "$expected" --argjson result "$replay" '
+                        . + {"virtioBlock":{"секторВхода":1,"операнд":$input,
+                                           "результат":$result,"дискSHA256":$disk}}')")
+            else
+                printf 'VirtIO PCI: %s → %s → сектор 1 → %s\n' "$operand" "$expected" "$replay"
+            fi
+        done
+        printf x > "$disk"
         truncate -s 4096 "$disk"
+        cp "$disk" "$output/vz-write-invalid.raw"
+        status=0
         bounded "$output/vz" --проверить-arm64 "$output/vz-block-write.Image" "$disk" --запись \
-            > "$output/vz-block-write.stdout"
-        printf 'FUMA:VZ:PSCI:OFF\n' | cmp - "$output/vz-block-write.stdout"
-        printf 5 > "$output/vz-write-expected.raw"
-        truncate -s 4096 "$output/vz-write-expected.raw"
-        printf '\027' | dd of="$output/vz-write-expected.raw" bs=1 seek=512 conv=notrunc 2>/dev/null
-        cmp "$output/vz-write-expected.raw" "$disk"
-        assemble vz-block-reopen -DFUMA_VZ -DFUMA_VZ_PCI -DFUMA_EXPECTED_PCI=0x1042 \
-            -DFUMA_VZ_BLOCK -DFUMA_VZ_SAVED_RESULT -DFUMA_EXPECTED=95
-        bounded "$output/vz" --проверить-arm64 "$output/vz-block-reopen.Image" "$disk" \
-            > "$output/vz-block-reopen.stdout"
-        printf 'FUMA:VZ:PSCI:OFF\n' | cmp - "$output/vz-block-reopen.stdout"
-        cmp "$output/vz-write-expected.raw" "$disk"
-        printf 'VirtIO PCI: повторное открытие сектора 1 → 95\n'
-        printf 'VirtIO PCI: 5 → 23 → сектор 1\n'
+            > "$output/vz-write-invalid.stdout" 2> "$output/vz-write-invalid.stderr" || status=$?
+        [[ "$status" == 4 && ! -s "$output/vz-write-invalid.stdout" ]]
+        printf 'FUMA:VZ:TIMEOUT\n' | cmp - "$output/vz-write-invalid.stderr"
+        cmp "$output/vz-write-invalid.raw" "$disk"
+        if [[ ${2:-} == --квитанция ]]; then
+            printf '%s\n' "${receipts[@]}"
+        else
+            printf 'VirtIO PCI: неверный вход отклонён, диск совпал побайтно\n'
+        fi
         ;;
     --vz-блок)
         [[ $# == 1 ]]
@@ -522,16 +778,63 @@ case "${1:-}" in
         [[ "$status" == 4 && ! -s "$output/vz-block-invalid.stdout" ]]
         printf 'FUMA:VZ:TIMEOUT\n' | cmp - "$output/vz-block-invalid.stderr"
         ;;
-    --vz-metal)
+    --vz-metal|--vz-vulkan|--vulkan-spirv)
         [[ $# == 1 ]]
-        build_vz
-        for input in 1 4; do
-            expected=$((3 + 4 * (input + 1)))
-            assemble vz-metal -DFUMA_VZ -DFUMA_VZ_PCI -DFUMA_EXPECTED_PCI=0x107f \
-                -DFUMA_VZ_BLOCK "-DFUMA_METAL_PROBE_INPUT=$input" "-DFUMA_EXPECTED=$expected"
-            bounded "$output/vz" --проверить-arm64 "$output/vz-metal.Image" --metal |
-                cmp <(printf 'FUMA:VZ:PSCI:OFF\n') -
-            printf 'Custom VirtIO: %s → Metal → %s → FUMA → %s\n' "$input" "$((input + 1))" "$expected"
+        case "$1" in
+            --vz-metal)
+                build_vz
+                backend=vz
+                option=--metal
+                export_name=Metal
+                ;;
+            --vz-vulkan)
+                prefix=${FUMA_VULKAN_PREFIX:-/opt/homebrew}
+                export VK_DRIVER_FILES="${FUMA_VULKAN_ICD:-$prefix/opt/molten-vk/etc/vulkan/icd.d/MoltenVK_icd.json}"
+                test -r "$VK_DRIVER_FILES"
+                vulkan="$source_dir/../VZ/Vulkan"
+                xcrun swiftc -parse-as-library -swift-version 6 -strict-concurrency=complete -warnings-as-errors \
+                    -D FUMA_VZ_VULKAN -I "$vulkan" -Xcc "-I$prefix/include" -L "$prefix/lib" \
+                    -Xlinker -rpath -Xlinker "$prefix/lib" "$source_dir/../VZ/Машина.swift" \
+                    "$vulkan/ВычислениеVulkan.swift" -o "$output/vz-vulkan"
+                codesign --force --sign - --entitlements "$source_dir/../vz.plist" "$output/vz-vulkan"
+                backend=vz-vulkan
+                option=--vulkan
+                export_name=Vulkan
+                ;;
+        esac
+        build="$repo/.fum-sdk/граф-три-исполнителя"
+        swift build --package-path "$repo/Прототипы/память-структурирующих-операторов" \
+            --scratch-path "$build" --jobs 3 --product FUMStructuringOperatorMemoryProbe >&2
+        probe="$build/debug/FUMStructuringOperatorMemoryProbe"
+        graph="$repo/fuma/packages/три-исполнителя/ARM64/перестановка.json"
+        for step in 1 2; do
+            for input in 1 4; do
+                plan=$(printf '{"шаг":%s,"операнд":%s}' "$step" "$input" |
+                    "$probe" исполнить --определение "$repo/fuma/packages/virtio-metal-проба/определение.json" --вход текст |
+                    jq -ce '."результат"."значение" | fromjson')
+                result=$(jq -er '."выход"' <<< "$plan")
+                if [[ "$1" != --vz-metal ]]; then
+                    shader="$output/${1#--}-проба-$step.comp"
+                    jq -ej '.glsl' <<< "$plan" > "$shader"
+                    "${FUMA_GLSLC:-glslc}" -Werror --target-env=vulkan1.1 "$shader" -o "$shader.spv"
+                    [[ "$(od -An -tx1 -N4 "$shader.spv" | tr -d '[:space:]')" == 03022307 ]]
+                    if [[ "$1" == --vulkan-spirv ]]; then
+                        printf 'Vulkan SPIR-V (+%s), ожидаемый выход FUMA для %s: %s\n' "$step" "$input" "$result"
+                        continue
+                    fi
+                    shader="$shader.spv"
+                else
+                    shader="$output/vz-metal.metal"
+                    jq -ej '.msl' <<< "$plan" > "$shader"
+                fi
+                expected=$(printf '[%s,3,4]' "$result" | "$probe" исполнить --определение "$graph" --вход текст |
+                    jq -er '."результат"."значение"')
+                assemble "${1#--}" -DFUMA_VZ -DFUMA_VZ_PCI -DFUMA_EXPECTED_PCI=0x107f \
+                    -DFUMA_VZ_BLOCK "-DFUMA_METAL_PROBE_INPUT=$input" "-DFUMA_EXPECTED=$expected"
+                bounded "$output/$backend" --проверить-arm64 "$output/${1#--}.Image" "$option" "$shader" |
+                    cmp <(printf 'FUMA:VZ:PSCI:OFF\n') -
+                printf 'Custom VirtIO (+%s): %s → %s → %s → FUMA → %s\n' "$step" "$input" "$export_name" "$result" "$expected"
+            done
         done
         ;;
     --vz-графика)
@@ -580,5 +883,104 @@ case "${1:-}" in
         printf 'FUMA:VZ:TIMEOUT\n' | cmp - "$output/vz-control.stderr"
         cat "$output/vz.stdout" "$output/vz-control.stderr"
         ;;
-    *) exit 2 ;;
+    *)
+        [[ $# == 1 || ( ( ${2:-} == --vz || ${2:-} == --vz-el0 ) &&
+           ( $# == 2 || ( $# == 3 && $3 == --квитанция ) ) ) ]] || exit 2
+        mode=$1
+        graphs="$repo/fuma/packages/три-исполнителя"
+        name=$(jq -er --arg mode "$mode" '.[] | select(."режим" == $mode) | ."граф"' \
+            "$graphs/ARM64/эталоны.json") || exit 2
+        if [[ -n ${2:-} ]]; then build_vz; fi
+        build="$repo/.fum-sdk/граф-три-исполнителя"
+        swift build --package-path "$repo/Прототипы/память-структурирующих-операторов" \
+            --scratch-path "$build" --jobs 3 --product FUMStructuringOperatorMemoryProbe >&2
+        probe="$build/debug/FUMStructuringOperatorMemoryProbe"
+        if [[ $name == программа ]]; then
+            source="$graphs/программа.json"
+            fixtures="$graphs/входы.json"
+        else
+            source="$graphs/ARM64/$name.json"
+            fixtures="$graphs/ARM64/$name-входы.json"
+        fi
+        translation=$("$probe" исполнить --определение "$graphs/переводчик.json" --вход текст < "$source" |
+            jq -ce '."результат"."значение" | fromjson')
+        jq -ej '.arm64 | strings' <<< "$translation" > "$output/boundary-graph.s"
+        jq -e 'length > 0 and .[0]."ответ" != null' "$fixtures" >/dev/null
+        rows=$(jq -cr '.[]' "$fixtures")
+        while IFS= read -r row; do
+            input=$(jq -ce '."вход"' <<< "$row")
+            expected=$(jq -r '."ответ"' <<< "$row")
+            status=0
+            actual=$(printf '%s' "$input" | "$probe" исполнить --определение "$source" --вход текст 2>&1) || status=$?
+            if [[ "$expected" == null ]]; then
+                [[ "$status" == 1 ]]
+                jq -e '."код" == "диапазон-JSON" or ."код" == "деление-JSON" or ."код" == "переполнение-JSON"' <<< "$actual" >/dev/null
+            else
+                [[ "$status" == 0 ]]
+                [[ $(jq -er '."результат"."значение"' <<< "$actual") == "$expected" ]]
+            fi
+        done <<< "$rows"
+        jq -r '.[] | ".quad " + ((."вход" + [."ответ" // 0, (if ."ответ" == null then 0 else 1 end)]) | map(tostring) | join(", "))' \
+            "$fixtures" > "$output/boundary-cases.s"
+        awk 'NR==1 {sub(/, -?[0-9]+, 1$/, ", 999999, 1")} {print}' "$output/boundary-cases.s" > "$output/boundary-control.s"
+        if [[ -n ${2:-} ]]; then
+            guest_args=(-DFUMA_VZ -DFUMA_EXPECTED=0)
+            if [[ $2 == --vz-el0 ]]; then
+                guest_args+=(-DFUMA_CASES_EL0=0x4655)
+            fi
+            assemble vz-boundary "${guest_args[@]}" \
+                "-DFUMA_GRAPH=\"$output/boundary-graph.s\"" "-DFUMA_CASES=\"$output/boundary-cases.s\""
+            guest=vz-boundary
+            if [[ -n ${FUMA_A64_GRAPH_FORMS:-} ]]; then
+                encode_graph_binary "$translation" "$output/boundary-graph"
+                assemble vz-boundary-machine "${guest_args[@]}" \
+                    "-DFUMA_GRAPH_MACHINE=\"$output/boundary-graph.bin\"" "-DFUMA_CASES=\"$output/boundary-cases.s\""
+                cmp "$output/vz-boundary.Image" "$output/vz-boundary-machine.Image"
+                guest=vz-boundary-machine
+            fi
+            bounded "$output/vz" --проверить-arm64 "$output/$guest.Image" |
+                cmp <(printf 'FUMA:VZ:PSCI:OFF\n') -
+            assemble vz-boundary-control "${guest_args[@]}" \
+                "-DFUMA_GRAPH=\"$output/boundary-graph.s\"" "-DFUMA_CASES=\"$output/boundary-control.s\""
+            status=0
+            bounded "$output/vz" --проверить-arm64 "$output/vz-boundary-control.Image" \
+                > "$output/vz-boundary-control.stdout" 2> "$output/vz-boundary-control.stderr" || status=$?
+            [[ "$status" == 4 && ! -s "$output/vz-boundary-control.stdout" ]]
+            printf 'FUMA:VZ:TIMEOUT\n' | cmp - "$output/vz-boundary-control.stderr"
+            case_count=$(jq length "$fixtures")
+            if [[ $2 == --vz-el0 && $name == программа ]]; then
+                assemble vz-boundary-svc-control -DFUMA_VZ -DFUMA_EXPECTED=0 -DFUMA_CASES_EL0=0x4654 \
+                    "-DFUMA_GRAPH=\"$output/boundary-graph.s\"" "-DFUMA_CASES=\"$output/boundary-cases.s\""
+                status=0
+                bounded "$output/vz" --проверить-arm64 "$output/vz-boundary-svc-control.Image" \
+                    > "$output/vz-boundary-svc-control.stdout" 2> "$output/vz-boundary-svc-control.stderr" || status=$?
+                [[ "$status" == 4 && ! -s "$output/vz-boundary-svc-control.stdout" ]]
+                printf 'FUMA:VZ:TIMEOUT\n' | cmp - "$output/vz-boundary-svc-control.stderr"
+            fi
+            if [[ ${3:-} == --квитанция ]]; then
+                if [[ $2 == --vz-el0 ]]; then
+                    graph_receipt "$source" "$output/boundary-graph.s" "$case_count" true "$guest" |
+                        jq -c --arg name "$name" --arg guest "$guest" '
+                            . + {"уровни":[1,0],"контрольSVC":($name == "программа")}
+                            | if $guest == "vz-boundary-machine" then . + {"прямаяКодировка":true} else . end'
+                else
+                    graph_receipt "$source" "$output/boundary-graph.s" "$case_count" true "$guest"
+                fi
+            else
+                printf 'Apple VM: %s %s, входов %s, подмена результата отклонена\n' "$1" "$2" "$case_count"
+            fi
+            exit 0
+        fi
+        run_boundary() {
+            assemble "$1" "-DFUMA_GRAPH=\"$output/boundary-graph.s\"" "-DFUMA_CASES=\"$2\""
+            bounded "$qemu" -no-user-config -nodefaults -machine virt -cpu cortex-a72 -accel tcg \
+                -smp 1 -m 128M -display none -monitor none -serial stdio -nic none \
+                -no-reboot -kernel "$output/$1.Image" </dev/null
+        }
+        run_boundary qemu-boundary "$output/boundary-cases.s" > "$output/qemu-boundary.stdout"
+        printf 'FUMA:CASES:OK\n' | cmp - "$output/qemu-boundary.stdout"
+        run_boundary qemu-boundary-control "$output/boundary-control.s" > "$output/qemu-boundary-control.stdout"
+        printf 'FUMA:ERROR\n' | cmp - "$output/qemu-boundary-control.stdout"
+        cat "$output/qemu-boundary.stdout" "$output/qemu-boundary-control.stdout"
+        ;;
 esac

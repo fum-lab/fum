@@ -19,8 +19,18 @@ if [[ "${2:---сводка}" == --формы ]]; then
             "тип": $node._type,
             "операция": $node.operation_id,
             "битКодировки": ($node.encoding.width // null),
+            "поляКодировки": [
+              $node.encoding.values[]? | {
+                "имя": (.name // null),
+                "смещение": .range.start,
+                "ширина": .range.width,
+                "шаблон": (if .value._type == "Values.Value" and (.value.value | type) == "string"
+                             then .value.value | sub("^\u0027";"") | sub("\u0027$";"")
+                             else null end)
+              }
+            ],
             "условия": ($ancestors + [$here])
-          },
+          } + (if $node._type == "Instruction.InstructionAlias" then {"предпочтение": $node.preferred} else {} end),
           ($node.children[]? | walk($ancestors + [$here]))
         elif ._type == "Instruction.InstructionSet" or ._type == "Instruction.InstructionGroup" then
           $node.children[]? | walk($ancestors + [$here])
@@ -45,6 +55,12 @@ if [[ "${2:---сводка}" == --признаки ]]; then
     jq -e '{
       "схема": "fum.a64-el1-feature-rules.1",
       "источник": "b8b6041da4f27c5fd8974532ac8a0c40a5405450",
+      "следствия": ([
+        .parameters[].constraints[] |
+        select(.op == "==>" and .left._type == "AST.Identifier" and .right._type == "AST.Identifier"
+          and (.left.value | startswith("FEAT_")) and (.right.value | startswith("FEAT_"))) |
+        {"признак": .left.value, "требует": .right.value}
+      ] | unique),
       "правила": [
         .parameters[] | .name as $feature | .constraints[] |
         select(.op == "==>" and .left == {"_type":"AST.Identifier","value":"FEAT_AA64EL1"}

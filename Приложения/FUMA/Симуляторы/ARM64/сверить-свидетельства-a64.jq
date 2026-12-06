@@ -1,0 +1,498 @@
+# Формы поступают на stdin, каталог регистров и свидетельства — через --slurpfile.
+include "кодировка-a64" {search:"./"};
+include "поток-графов-a64" {search:"./"};
+def one: length == 1;
+def accessor:
+    {"MRS": "A64.MRS", "MSR_reg": "A64.MSRregister", "MSR_imm": "A64.MSRimmediate"}[."операция"];
+def accesses($catalog; $entry; $form):
+    $catalog."регистры"[]
+    | select(."имя" == $entry."регистр")
+    | ."доступ"[]
+    | select(."операция" == ($form | accessor))
+    | select(($entry | has("имяКодировки") | not)
+        or any(."кодировка"[]; .asmvalue == $entry."имяКодировки"));
+def matchesRegisterWord($form; $decoded; $entry):
+    $decoded."поля" as $fields
+    | ($form | accessor) as $operation
+    | (if $operation == "A64.MSRimmediate" then
+         $fields + {op0:"00", CRn:"0100"}
+       elif $operation | IN("A64.MRS", "A64.MSRregister") then
+         $fields + {op0:("1" + $fields.o0)}
+       else {} end) as $encodingFields
+    | any(."кодировка"[];
+        . as $encoding
+        | (($entry."имяКодировки" == null) or .asmvalue == $entry."имяКодировки")
+          and all(["op0","op1","CRn","op2"][]; . as $field
+             | $encodingFields[$field] as $bits
+             | $bits != null and ($encoding.encodings[$field] | matchesBits($bits) == true))
+          and (if $operation == "A64.MSRimmediate" then
+              ($entry."операнд" | type == "string" and test("^0x[0-9a-f]$"))
+              and ($entry."операнд"[2:] | wordBits(.)) == $fields.CRm
+            else $fields.CRm != null and ($encoding.encodings.CRm | matchesBits($fields.CRm) == true)
+            end));
+def formKey: [."тип", ."путь"] | tojson;
+def accessKey($name; $access): [$name, $access] | tojson;
+def registerDirection:
+    if . == "A64.MRS" or . == "A64.MRRS" then "чтение"
+    elif . == "A64.MSRregister" or . == "A64.MSRRregister" or . == "A64.MSRimmediate" then "запись"
+    else null end;
+def combineGuards($and):
+    if any(.[]; . == ($and | not)) then ($and | not)
+    elif all(.[]; . == $and) then $and
+    else null end;
+def levelAtom:
+    if ._type == "AST.Identifier" and (.value | IN("EL0", "EL1", "EL2", "EL3"))
+    then .value else null end;
+def pstateEL:
+    ._type == "AST.DotAtom" and .values == [
+        {"_type": "AST.Identifier", "value": "PSTATE"},
+        {"_type": "AST.Identifier", "value": "EL"}
+    ];
+def reportedLevel:
+    if . == "0" then false
+    elif . == "1" or . == "2" then true
+    else null end;
+def upperLevels:
+    .ID_AA64PFR0_EL1
+    | if type == "string" and test("^[0-9a-f]{16}$") then
+        {"EL2": (.[-3:-2] | reportedLevel), "EL3": (.[-4:-3] | reportedLevel)}
+      else {} end;
+def guardValue($context):
+    if ._type == "AST.Bool" and (.value | type) == "boolean" then .value
+    elif ._type == "AST.UnaryOp" and .op == "!" then
+        .expr | guardValue($context) | if . == null then null else not end
+    elif ._type == "AST.BinaryOp" and (.op == "&&" or .op == "||") then
+        (.op == "&&") as $and
+        | [(.left, .right) | guardValue($context)] | combineGuards($and)
+    elif ._type == "AST.Function" and .name == "IsFeatureImplemented" and .parameters == []
+         and (.arguments | length) == 1 and .arguments[0]._type == "AST.Identifier" then
+        $context.features[.arguments[0].value] | if type == "boolean" then . else null end
+    elif $context.level != null and $context.level != "EL0" and ._type == "AST.Function"
+         and (.name | IN("EffectivelyAtEL0InHost", "EffectivelyAtEL0NotInHost"))
+         and .arguments == [] and .parameters == [] then false
+    elif ._type == "AST.Function" and .name == "HaveEL" and .parameters == []
+         and (.arguments | length) == 1 then
+        (.arguments[0] | levelAtom) as $target
+        | if $target == null then null else $context.levels[$target] end
+    elif ._type == "AST.Function" and .name == "EL2Enabled" and .parameters == [] and .arguments == [] then
+        if $context.levels.EL2 == false then false
+        elif $context.levels.EL2 == true and $context.levels.EL3 == false then true
+        else null end
+    elif $context.features.FEAT_NV == false and ._type == "AST.BinaryOp"
+         and .left == {"_type": "AST.Function", "name": "EffectiveHCR_EL2_NVx",
+                      "arguments": [], "parameters": []} then compareBitOperand("000")
+    elif $context.timer != null and ._type == "AST.BinaryOp"
+         and .left == {"_type": "Types.Field",
+             "value":{"field":"SRE","instance":null,"name":"ICC_SRE_EL1","slices":null,"state":"AArch64"}}
+         then compareBitOperand($context.timer."послеНастройки".ICC_SRE_EL1.SRE)
+    elif $context.level != null and ._type == "AST.BinaryOp" and (.op == "==" or .op == "!=") then
+        (if .left | pstateEL then .right | levelAtom
+         elif .right | pstateEL then .left | levelAtom else null end) as $expected
+        | if $expected == null then null else ($context.level == $expected) == (.op == "==") end
+    else null end;
+def permissionBranches($guards):
+    if ._type != "Accessors.Permission.SystemAccess" then
+        {"тип": ._type, "имя": (.name // null), "предикаты": $guards}
+    else
+        ($guards + (if .condition == null then [] else [.condition] end)) as $next
+        | .access
+        | if type == "array" then .[] | permissionBranches($next)
+          else permissionBranches($next) end
+    end;
+def assignmentDestination:
+    if ._type == "AST.Function" and (.name | type) == "string" then .name
+    elif ._type == "AST.DotAtom" and (.values | type) == "array"
+         and all(.values[]; ._type == "AST.Identifier" and (.value | type) == "string")
+    then [.values[].value] | join(".")
+    else null end;
+def orderedAccessBranch($context):
+    if type == "array" then
+        [limit(1; .[] |
+            if type != "object" or ._type != "Accessors.Permission.SystemAccess" then null
+            else (if .condition == null then true
+                  else .condition | guardValue($context) end) as $guard
+              | if $guard == false then empty
+                elif $guard == null then null
+                else .access | orderedAccessBranch($context) end
+            end)]
+        | if length == 0 then {"тип": "AST.Function", "имя": "Undefined", "поУмолчанию": true}
+          else .[0] end
+    elif type != "object" then null
+    elif ._type == "Accessors.Permission.SystemAccess" then [.] | orderedAccessBranch($context)
+    elif ._type == "AST.Assignment" then
+        {"тип": ._type, "имя": null, "назначение": (.var | assignmentDestination)}
+    elif ._type | IN("AST.Return", "AST.Function") then
+        {"тип": ._type, "имя": (.name // null)}
+    else null end;
+def uniqueAccessBranch:
+    if type != "array" or any(.[]; ."предикатыВыполнены" == null) then null
+    else map(select(."предикатыВыполнены" == true))
+        | if one then .[0] | { "тип": ."тип", "имя": ."имя" } else null end
+    end;
+def validatedRejections($forms; $records):
+    if ($records | type) != "array" then error("Нужен массив свидетельств отказа ARM64") else . end
+    | if (length != (unique_by([formKey, ."профиль", ."уровень", ."слово"]) | length))
+      then error("Повтор свидетельства отказа ARM64") else . end
+    | map(. as $entry
+        | if ."тип" != "Instruction.Instruction" or (."профиль" | type != "string" or length == 0)
+             or (."уровень" | type != "number" or . < 0 or . > 3 or floor != .)
+             or (."классИсключения" | type != "number" or . < 0 or . > 63 or floor != .)
+             or (."слово" | type != "string" or (test("^[0-9a-f]{8}$") | not))
+             or (."сценарий" | type != "string" or length == 0)
+             or (."коммит" | type != "string" or (test("^[0-9a-f]{40}$") | not))
+          then error("Неверное свидетельство отказа ARM64")
+          else ($forms | decodeA64Word($entry."путь"; $entry."слово")) as $decoded
+          | $entry end);
+def validTimerReceipt:
+    ."схема" == "fum.arm64-vz-timer.1"
+    and ."сценарий" == "--журнал-таймера --захват-только-vz"
+    and ."уровень" == 1 and ."подменаОтклонена" == true
+    and ."послеНастройки" == {"ICC_SRE_EL1":{"SRE":"1"}}
+    and ((has("компараторПодтверждён") | not) or ."компараторПодтверждён" == true)
+    and ((has("маскаIRQ") | not) or ."маскаIRQ" == {"послеDAIFClr":"0","послеDAIFSet":"1"})
+    and (."образSHA256" | type == "string" and test("^[0-9a-f]{64}$"));
+def immediateDAIFBranch($name; $level):
+    if $name != "DAIF" or $level != "EL1" or ."операция" != "A64.MSRimmediate"
+       or (."кодировка" | one | not) then null
+    else ."кодировка"[0] as $encoding
+       | ({"DAIFSet": "'110'", "DAIFClr": "'111'"}[$encoding.asmvalue]) as $op2
+       | if $op2 != null and ($encoding.encodings | map_values(.value)) ==
+            {"op0":"'00'", "op1":"'011'", "CRn":"'0100'", "op2":$op2}
+         then {"тип":"AST.Assignment", "имя":$encoding.asmvalue, "назначение":"PSTATE.DAIF", "источник":"MSR-immediate"}
+         else null end
+    end;
+def expectedWriteDestination:
+    if ."регистр" == "DAIF" and ."операция" == "A64.MSRimmediate" then "PSTATE.DAIF"
+    elif ."регистр" == "CNTV_TVAL_EL0" and ."операция" == "A64.MSRregister" then "CNTV_CVAL_EL0"
+    else ."регистр" end;
+def compareObservedAccess:
+    (."ветвьПослеНастройкиGIC" // ."результатПравилДоступа") as $branch
+    | if ."условиеНаличия" == false or ($branch."имя" |
+           IN("Undefined", "AArch64_SystemAccessTrap", "AArch64_SystemAccessTraptoEL1orEL2"))
+      then "расхождение"
+      elif ."направление" == "чтение" and
+        ($branch."тип" == "AST.Return" or $branch."назначение" == "X") then "согласуется"
+      elif ."направление" == "запись" and $branch."назначение" == expectedWriteDestination
+      then "согласуется"
+      elif ."направление" == "запись" and
+        ($branch."тип" == "AST.Return" or $branch."назначение" == "X") then "расхождение"
+      else "неопределено" end;
+def hasTimerAccess($timer):
+    $timer != null
+    and any(."свидетельства"[]; ."сценарий" == $timer."сценарий" and ."уровень" == $timer."уровень");
+def maskEvidence($timer):
+    if $timer."маскаIRQ" == null or ."регистр" != "DAIF" or ."операция" != "A64.MSRimmediate"
+       or ."результатПравилДоступа"."назначение" != "PSTATE.DAIF" or (hasTimerAccess($timer) | not)
+    then {}
+    else ."результатПравилДоступа"."имя" as $name
+      | ({"DAIFClr":"послеDAIFClr", "DAIFSet":"послеDAIFSet"}[$name]) as $field
+      | if $field == null then {} else
+          {"проверкаМаскиIRQ":{"кодировка":$name, "битI":$timer."маскаIRQ"[$field],
+                               "образSHA256":$timer."образSHA256"}}
+        end
+    end;
+def comparatorEvidence($timer):
+    if $timer."компараторПодтверждён" != true then {}
+    elif hasTimerAccess($timer) then
+      if ."регистр" == "CNTV_TVAL_EL0" and ."операция" == "A64.MSRregister"
+         and ."результатПравилДоступа"."назначение" == "CNTV_CVAL_EL0" then
+        {"проверкаКомпаратора":{"роль":"запись", "образSHA256":$timer."образSHA256"}}
+      elif ."регистр" == "CNTV_CVAL_EL0" and ."операция" == "A64.MRS"
+           and ."результатПравилДоступа"."назначение" == "X" then
+        {"проверкаКомпаратора":{"роль":"чтение", "образSHA256":$timer."образSHA256"}}
+      else {} end
+    else {} end;
+def attach($forms; $catalog; $witnesses; $rejections; $profile; $level; $levels; $timer):
+    if $profile."схема" != "fum.a64-form-conditions.1" or $profile."источник" != $forms."источник"
+        or any($profile."формы"[]; has("условие") | not)
+        or any($profile."формы"[]."условие"; . != null and type != "boolean")
+    then error("Неверный отчёт условий форм ARM64") else . end
+    | ($profile."признаки" // {} | if $level == null then .
+        elif .FEAT_AA64 == false then error("Снимок AArch64 противоречит профилю признаков")
+        else .FEAT_AA64 = true end) as $accessFeatures
+    | {features: $accessFeatures, level: $level, levels: $levels} as $accessContext
+    | INDEX($profile."формы"[]; formKey) as $conditions
+    | if ($conditions | length) != ($profile."формы" | length)
+         or ($conditions | length) != ($forms."формы" | length)
+         or any($forms."формы"[]; formKey as $key | $conditions | has($key) | not)
+      then error("Отчёт условий не совпадает с перечнем форм ARM64") else . end
+    | INDEX($forms."формы"[]; formKey) as $catalogByForm
+    | INDEX($witnesses | group_by(formKey)[]; .[0] | formKey) as $byForm
+    | INDEX($rejections | group_by(formKey)[]; .[0] | formKey) as $rejectedByForm
+    | ([$witnesses[] | select(has("регистр")) | . as $entry
+        | [$entry, accesses($catalog; $entry; $catalogByForm[$entry | formKey])]]
+       | group_by(accessKey(.[0]."регистр"; .[1]))
+       | INDEX(.[]; .[0] | accessKey(.[0]."регистр"; .[1]))) as $byAccess
+    | . + {
+        "деталиФорм": [$forms."формы"[] | formKey as $key | {
+          "тип": ."тип", "путь": ."путь", "условиеПрофиля": $conditions[$key]."условие",
+          "свидетельства": ($byForm[$key] // []),
+          "свидетельстваОтказа": ($rejectedByForm[$key] // [])
+        } + ($conditions[$key] | with_entries(select(.key == "неизвестныеУсловия" or .key == "словоПроверки" or .key == "основнаяФорма" or .key == "предпочтениеАлиаса")))],
+        "деталиСистемныхДоступов": [$catalog."регистры"[] | . as $register
+          | ."имя" as $name | ."доступ" | to_entries[]
+          | ($register."условие" | guardValue($accessContext)) as $registerCondition
+          | (.value."условие" | guardValue($accessContext)) as $accessCondition
+          | ([$registerCondition, $accessCondition] | combineGuards(true)) as $available
+          | {
+              "регистр": $name, "номерЗаписи": .key, "операция": .value."операция",
+              "направление": (.value."операция" | registerDirection),
+              "ветвиДоступа": (if .value."правилаДоступа" == null then null
+                              else [.value."правилаДоступа" | permissionBranches([])
+                                | . + {"предикатыВыполнены": ([."предикаты"[]
+                                    | guardValue($accessContext)] | combineGuards(true))}]
+                              end),
+              "условиеРегистра": $registerCondition,
+              "условиеКодировки": $accessCondition,
+              "условиеНаличия": $available,
+              "выбраннаяВетвь": (if .value."правилаДоступа" == null then .value | immediateDAIFBranch($name; $level)
+                                 else .value."правилаДоступа" | orderedAccessBranch($accessContext) end),
+              "именаКодировок": [.value."кодировка"[].asmvalue],
+              "свидетельства": (($byAccess[accessKey($name; .value)] // []) | map(.[0]))
+            } | . + {"однозначнаяВетвь": (."ветвиДоступа" | uniqueAccessBranch),
+                     "результатПравилДоступа": (if $available == true then ."выбраннаяВетвь" else null end)}
+              + (if hasTimerAccess($timer) and (."регистр" | IN("ICC_PMR_EL1", "ICC_CTLR_EL1", "ICC_IGRPEN1_EL1", "ICC_IAR1_EL1", "ICC_EOIR1_EL1"))
+                 then {"ветвьПослеНастройкиGIC": (if $available == true
+                       then $register."доступ"[."номерЗаписи"]."правилаДоступа"
+                         | orderedAccessBranch($accessContext + {timer:$timer})
+                       else null end)}
+                 else {} end) | . + comparatorEvidence($timer) + maskEvidence($timer)]
+        } + (if $timer == null then {} else {"таймерVZ": $timer} end)
+    | if $timer."компараторПодтверждён" == true and
+         ([."деталиСистемныхДоступов"[]."проверкаКомпаратора"."роль" | select(. != null)] | sort) != ["запись","чтение"]
+      then error("Квитанция компаратора не соответствует паре системных доступов") else . end
+    | if $timer."маскаIRQ" != null and
+         ([."деталиСистемныхДоступов"[]."проверкаМаскиIRQ"."кодировка" | select(. != null)] | sort) != ["DAIFClr","DAIFSet"]
+      then error("Квитанция маски IRQ не соответствует обеим кодировкам DAIF") else . end
+    | if $level == "EL1" then
+        ."деталиСистемныхДоступов" |= map(
+          if any(."свидетельства"[]; ."профиль" == "VZ-ARM64-EL1" and ."уровень" == 1)
+          then . + {"сверкаНаблюдения": compareObservedAccess} else . end)
+        | . + {"сверкаСистемныхНаблюдений": ([."деталиСистемныхДоступов"[]."сверкаНаблюдения" | select(. != null)]
+            | group_by(.) | map({key: .[0], value: length}) | from_entries)}
+      else . end;
+def wordsFromTranslation($report):
+    if $report."схема" != "fuma.arm64.1"
+       or ($report."переводчикSHA256" | type != "string" or (test("^[0-9a-f]{64}$") | not))
+       or ($report."машинныйКод"."графы" | type != "array" or length == 0)
+    then error("Нужен отчёт прогона графов FUMA с машинными словами") else . end
+    | $report."машинныйКод"."графы" as $graphs
+    | if any($graphs[]; (."граф" | type != "string" or length == 0)
+                              or (."слова" | type != "array" or length == 0))
+         or ($graphs | length != (unique_by(."граф") | length))
+         or ([$graphs[]."граф"] | sort) != ([$report."прогоны"[]."граф"] | sort)
+      then error("Машинные слова не соответствуют списку прогнанных графов") else . end
+    | [$graphs[]."слова"[] | if type == "string" then ascii_downcase else . end] | unique;
+def attachTranslationDetails($forms; $report):
+    wordsFromTranslation($report) as $words
+    | ($forms | matchA64Words($words)) as $matches
+    | INDEX($matches[]; ."слово") as $byWord
+    | ([$report."машинныйКод"."графы"[] | ."граф" as $graph
+        | (."слова" | map(ascii_downcase) | unique)[] as $word
+        | $byWord[$word]."совпадения"[]
+        | {"путь": ."путь", "граф": $graph, "слово": $word}]
+       | group_by(."путь") | INDEX(.[]; .[0]."путь" | tojson)) as $byPath
+    | . + {"переводчикSHA256": $report."переводчикSHA256",
+           "словаБезФорм": [$matches[] | select(."совпадения" == []) | ."слово"]}
+    | ."формы"."сМашиннымиСловами" = ($byPath | length)
+    | ."деталиФорм" |= map(
+        if ."тип" == "Instruction.Instruction"
+        then . + {"машинныеСловаГрафов": ($byPath[."путь" | tojson] // [] | map(del(."путь")))}
+        else . end);
+def encodedRegister($fields; $stackField):
+    . as $field | $fields[$field] as $bits
+    | if ($bits | type != "string" or (test("^[01]{5}$") | not))
+      then error("Неверное кодированное поле регистра " + $field)
+      else reduce ($bits | explode[]) as $bit (0; 2 * . + $bit - 48)
+        | if . < 31 then "x" + tostring
+          elif $field == $stackField then "sp"
+          else "xzr"
+          end
+      end;
+def checkGraphWordRegisters($form; $resources; $abi):
+    ."слово" as $word
+    | ($form | decodedForm(wordBits($word)) | ."поля") as $fields
+    | if ($form | encodedForm($fields) | ."слово") != $word
+      then error("Обратная сборка не совпала со словом " + $word + " графа " + ."граф")
+      else . end
+    | ($resources."полеСтековогоУказателя") as $stack
+    | [$resources."поляЧтения"[] | encodedRegister($fields; $stack)] as $reads
+    | [$resources."поляЗаписи"[] | encodedRegister($fields; $stack)] as $writes
+    | ($abi."результат" + $abi."временные" + ["xzr"]) as $working
+    | ($abi."аргументы" + $working) as $allowedReads
+    | if (($reads - ($allowedReads + (if $resources."полеВозврата" != null then [$abi."возврат"] else [] end))) != [])
+         or ($writes - $working) != []
+         or ($resources."полеВозврата" != null and
+             ($resources."полеВозврата" | encodedRegister($fields; $stack)) != $abi."возврат")
+      then error("Регистры слова " + $word + " графа " + ."граф" +
+             " выходят за соглашение FUMA: " + ([$reads, $writes] | tojson))
+      else . + {"регистрыЧтения": $reads, "регистрыЗаписи": $writes, "кодировкаСверена": true,
+                "возврат": ($resources."полеВозврата" != null)}
+         + (if $resources."полеПерехода" == null then {} else
+             ($fields[$resources."полеПерехода"]) as $bits
+             | if ($bits | type != "string" or (test("^(?:[01]{14}|[01]{19})$") | not))
+               then error("Неверное поле прямого перехода слова " + $word)
+               else {"смещениеПереходаСлов":
+                       (reduce ($bits[1:] | explode[]) as $bit
+                         ((if $bits[0:1] == "1" then -1 else 0 end); 2 * . + $bit - 48))}
+               end
+           end)
+      end;
+def attachFormResources($forms; $manifest; $conditions):
+    if $manifest."схема" != "fum.a64-form-resources.1" or $manifest."источник" != $forms."источник"
+    then error("Ресурсы форм ARM64 относятся к другому выпуску") else . end
+    | $manifest."соглашениеГрафов" as $abi
+    | if ($abi | type != "object" or .["возврат"] != "x30"
+          or any(["аргументы", "результат", "временные"][]; . as $key
+             | ($abi[$key] | type != "array" or length == 0
+                 or any(.[]; type != "string" or (test("^x([0-9]|[12][0-9])$") | not)))))
+      then error("Неверное регистровое соглашение графов FUMA") else . end
+    | [$manifest."группы"[] | . as $group | ."формы"[]
+        | {"имя": ., "ресурсы": ($group | del(."формы"))}] as $entries
+    | if ($entries | length == 0 or length != (unique_by(."имя") | length))
+      then error("Ресурсы формы ARM64 должны объявляться один раз") else . end
+    | ($forms."формы" | map(select(."тип" == "Instruction.Instruction")) | group_by(."путь"[-1])
+       | INDEX(.[]; .[0]."путь"[-1])) as $base
+    | reduce $entries[] as $entry (.;
+        ($base[$entry."имя"] // []) as $matches
+        | [$matches[0]."поляКодировки"[]? | select(."ширина" == 5) | ."имя" | strings] as $fields
+        | $entry."ресурсы" as $resources
+        | if ($matches | one)
+             and all(["поляЧтения", "поляЗаписи"][]; . as $key
+                 | ($resources[$key] | type == "array" and length == (unique | length)
+                   and (. - $fields) == []))
+             and all(["состояниеЧтения", "состояниеЗаписи"][]; . as $key
+                 | ($resources[$key] | type == "array" and length == (unique | length)
+                   and (. - ["NZCV", "PC", "BTypeNext"]) == []))
+             and ($resources."источники" | type == "array" and length > 0
+                  and all(.[]; type == "string" and startswith("https://")))
+             and ($resources."условныйЭффект" == null or $resources."условныйЭффект" == "GCS")
+             and all(["полеСтековогоУказателя", "полеВозврата"][]; . as $key
+                 | ($resources[$key] == null or
+                    (($resources."поляЧтения" + $resources."поляЗаписи") | index($resources[$key])) != null))
+             and ($resources."полеВозврата" == null or
+                  ($resources."поляЧтения" | index($resources."полеВозврата")) != null)
+             and (if ($resources."состояниеЗаписи" | index("PC")) == null
+                  then $resources."полеВозврата" == null and $resources."полеПерехода" == null
+                  else ($resources."полеВозврата" != null) != ($resources."полеПерехода" != null) end)
+             and ($resources."полеПерехода" == null or
+                  any($matches[0]."поляКодировки"[]?;
+                      ."имя" == $resources."полеПерехода" and (."ширина" | IN(14,19))))
+          then .
+          else error("Неверные ресурсы формы ARM64 " + $entry."имя")
+          end)
+    | INDEX($entries[]; ."имя") as $byName
+    | ."деталиФорм" |= map(
+        if (."машинныеСловаГрафов" // [] | length) == 0 then .
+        else ($byName[."путь"[-1]]."ресурсы") as $resources
+          | if $resources == null
+            then error("Нет объявления ресурсов для выданной формы ARM64 " + (."путь" | join("/")))
+            else $base[."путь"[-1]][0] as $form
+              | ."машинныеСловаГрафов" |= map(checkGraphWordRegisters($form; $resources; $abi))
+              | . + {"ресурсыИнструкции": ($resources
+                  + (if $resources."условныйЭффект" == "GCS"
+                     then {"применимостьGCS": (if $conditions."признаки".FEAT_GCS == false
+                           then "исключена-профилем" else "зависит-от-режима" end)}
+                     else {} end))}
+            end
+        end)
+    | . + {"соглашениеГрафов": $abi}
+    | ."формы"."сРесурсамиИнструкции" =
+        ([."деталиФорм"[] | select(has("ресурсыИнструкции"))] | length)
+    | . + {"свереноМашинныхСлов":
+        ([."деталиФорм"[]."машинныеСловаГрафов"[]? | select(."кодировкаСверена" == true) | ."слово"] | unique | length)};
+def coverage($total; $observed):
+    {"всего": $total, "соСвидетельством": $observed, "безСвидетельства": ($total - $observed)};
+. as $forms
+| $registers[0] as $registerCatalog
+| $evidence[0] as $snapshot
+| ($ARGS.named.snapshotMode // "base") as $snapshotMode
+| ["--vz-процессор", "--vz-процессор-расширенный",
+   "--vz-процессор-расширенный --дополнительные-id"] as $snapshotScenarios
+| ({"base": 1, "extended": 2, "extra-id": 3}[$snapshotMode]
+   // error("Неизвестный режим снимка VZ")) as $snapshotGroups
+| ($snapshotScenarios[:$snapshotGroups]) as $profileScenarios
+| ($snapshot."проверки" | map(."сценарий" as $scenario
+    | select(any($profileScenarios[]; . == $scenario)) | ."регистр")) as $profileRegisters
+| ($ARGS.named.live // []) as $live
+| ($ARGS.named.timer // []) as $timer
+| if ($timer | length) == 0 then .
+  elif (($timer | one) and ($timer[0] | validTimerReceipt)) | not
+  then error("Неверная квитанция таймера Apple VM")
+  elif $live[0].CurrentEL == "0000000000000004" and ($ARGS.named.conditions | one)
+       and $ARGS.named.conditions[0]."признаки".FEAT_GICv3 == true then .
+  else error("Квитанция таймера требует наблюдаемого профиля EL1 с GICv3") end
+| if ($snapshot."источник" == $forms."источник"
+   and $snapshot."источник" == $registerCatalog."источник"
+   and ([$snapshot."проверки"[] | select(."регистр" == "CurrentEL"
+      and ."уровень" == 1 and ."проверкаУровня0" == "синхронное-исключение")] | one)
+   and all($snapshot."проверки"[];
+       . as $entry
+       | [$forms."формы"[] | select(."тип" == $entry."тип" and ."путь" == $entry."путь")] as $matches
+       | ($matches | one)
+         and (if $entry | has("регистр") then
+             [accesses($registerCatalog; $entry; $matches[0])] as $accesses
+             | ($accesses | one)
+               and (if $entry | has("слово") then
+                 ($forms | decodeA64Word($entry."путь"; $entry."слово")) as $decoded
+                 | if $accesses[0] | matchesRegisterWord($matches[0]; $decoded; $entry)
+                   then true else error("Поля слова не соответствуют системному доступу: " + $entry."регистр")
+                 end
+               else true end)
+           elif $entry | has("слово") then
+             ($forms | decodeA64Word($entry."путь"; $entry."слово") | type == "object")
+           else true end)))
+then
+    (($snapshot."проверкиОтказа" // []) | validatedRejections($forms; .)) as $rejections
+    | ($snapshot."проверки" | unique_by([."тип", ."путь"]) | length) as $observedForms
+    | ($snapshot."проверки" | map(select(has("регистр")))
+       | map(. as $entry
+           | ($forms."формы"[] | select(."тип" == $entry."тип" and ."путь" == $entry."путь")) as $form
+           | [$entry."регистр", accesses($registerCatalog; $entry; $form)])
+       | unique | length) as $observedAccesses
+    | {
+        "источник": $snapshot."источник",
+        "формы": (coverage(($forms."формы" | length); $observedForms)
+          + {"сПодтверждённымОтказом": ($rejections | unique_by(formKey) | length)}),
+        "системныеДоступы": coverage(
+            ([$registerCatalog."регистры"[]."доступ"[]] | length);
+            $observedAccesses)
+      }
+    | if ($ARGS.named | has("conditions") | not) then .
+      elif ($ARGS.named.conditions | one)
+      then attach($forms; $registerCatalog; $snapshot."проверки"; $rejections; $ARGS.named.conditions[0];
+                  if $live[0].CurrentEL == "0000000000000004" then "EL1" else null end;
+                  ($live[0] | upperLevels); $timer[0])
+      else error("Ожидался один отчёт условий форм ARM64")
+      end
+    | if ($ARGS.named | has("translation") | not) then .
+      elif ($ARGS.named.translation | one) and has("деталиФорм")
+      then attachTranslationDetails($forms; $ARGS.named.translation[0])
+      else error("Ожидался один отчёт трансляции вместе с отчётом условий")
+      end
+    | if ($ARGS.named | has("formResources") | not) then .
+      elif ($ARGS.named.formResources | one) and ($ARGS.named | has("translation"))
+      then attachFormResources($forms; $ARGS.named.formResources[0]; $ARGS.named.conditions[0])
+           | attachGraphFlows($ARGS.named.translation[0])
+      else error("Нужно одно описание ресурсов ARM64 вместе с отчётом трансляции")
+      end
+    | if ($ARGS.named | has("live") | not) then .
+      elif ($live | one) and ($profileRegisters | length == (6 * $snapshotGroups - 1)) and
+           ($live[0] | type == "object" and keys == (["CurrentEL"] + $profileRegisters | unique)
+            and .CurrentEL == "0000000000000004"
+            and all(.[]; type == "string" and test("^[0-9a-f]{16}$")))
+      then . + {"наблюдаемыеРегистры": $live[0], "уровниГостя": ($live[0] | upperLevels)}
+      else error("Свежий снимок VZ не соответствует составу регистров или уровню EL1")
+      end
+else error("Свидетельства не соответствуют каталогам ARM64")
+end
+| if $ARGS.named.requireObserved == true then
+    ."сверкаСистемныхНаблюдений" as $summary
+    | ."системныеДоступы"."соСвидетельством" as $expected
+    | if $expected > 0 and $summary == {"согласуется": $expected} then .
+      else error("Неполная сверка системных доступов EL1. Ожидалось подтверждений: " +
+          ($expected | tostring) + ", сводка: " + ($summary | tojson) +
+          ", спорные доступы: " + ([."деталиСистемныхДоступов"[]?
+            | select(."сверкаНаблюдения" != null and ."сверкаНаблюдения" != "согласуется")] | tojson))
+      end
+  else . end

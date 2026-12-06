@@ -221,7 +221,7 @@
     mov w0, #-1
     b .LreadDone
 .LreadByte:
-#if !defined(FUMA_TIMER_SAVE) && !defined(FUMA_TIMER_REPLAY)
+#if !defined(FUMA_TIMER_SAVE) && !defined(FUMA_TIMER_REPLAY) && !defined(FUMA_VZ_GRAPH_RECORD)
     adr x10, .Lsector
     ldrb w0, [x10]
 #ifndef FUMA_VZ_SAVED_RESULT
@@ -236,8 +236,16 @@
 #ifdef FUMA_VZ_WRITE
 .LwriteResult:
     adr x10, .Lsector
+#ifdef FUMA_VZ_GRAPH_RECORD
+    adr x11, .LresultMagic
+    ldr x11, [x11]
+    str x11, [x10]
+    stp x0, x1, [x10, #8]
+    mov x11, #24
+#else
     strb w0, [x10]
     mov x11, #1
+#endif
 .LclearSector:
     strb wzr, [x10, x11]
     add x11, x11, #1
@@ -278,6 +286,25 @@
     mrs x11, ID_AA64ISAR1_EL1
     mrs x12, ID_AA64MMFR0_EL1
     stp x11, x12, [x10, #40]
+#ifdef FUMA_VZ_CPU_EXTENDED
+#if defined(FUMA_CRC_FEATURE) || defined(FUMA_VZ_SIMD_SHIFT)
+#error Расширенный профиль пересекается с областью результата пробы
+#endif
+    .set .LcpuRegisterOffset, 56
+    .macro FUMA_CPU_REGISTER reg
+    mrs x11, \reg
+    str x11, [x10, #.LcpuRegisterOffset]
+    .set .LcpuRegisterOffset, .LcpuRegisterOffset + 8
+    .endm
+#include "cpu-profile-extended.S.inc"
+#ifdef FUMA_VZ_CPU_EXTRA_ID
+#include "cpu-profile-extra-id.S.inc"
+#endif
+    .if .LcpuRegisterOffset > 512
+    .error "CPU profile exceeds one sector"
+    .endif
+    .purgem FUMA_CPU_REGISTER
+#endif
 #ifdef FUMA_CRC_FEATURE
     // ID_AA64ISAR0_EL1.CRC32 занимает биты [19:16].
     mrs x11, ID_AA64ISAR0_EL1
@@ -294,6 +321,21 @@
     b.ne .LcrcLoop
     mvn w12, w12
     str w12, [x10, #56]
+#endif
+#ifdef FUMA_VZ_SIMD_SHIFT
+    // Разрешаем AdvSIMD на EL1 и восстанавливаем настройки после пробы.
+    mrs x12, CPACR_EL1
+    orr x13, x12, #(3 << 20)
+    msr CPACR_EL1, x13
+    isb
+    adr x11, .LshlInput
+    ldr q1, [x11]
+    shl v0.4s, v1.4s, #FUMA_VZ_SIMD_SHIFT
+    umov x11, v0.d[0]
+    umov x13, v0.d[1]
+    stp x11, x13, [x10, #64]
+    msr CPACR_EL1, x12
+    isb
 #endif
 #endif
 #endif
@@ -396,7 +438,18 @@
 #ifdef FUMA_VZ_CPU
     .balign 8
 .LcpuRecordMagic:
+#if defined(FUMA_VZ_CPU_EXTRA_ID)
+    .ascii "FUMAARM3"
+#elif defined(FUMA_VZ_CPU_EXTENDED)
+    .ascii "FUMAARM2"
+#else
     .ascii "FUMAARM1"
+#endif
+#ifdef FUMA_VZ_SIMD_SHIFT
+    .p2align 4
+.LshlInput:
+    .long 1, -1, 0x40000000, 0x80000000
+#endif
 #ifdef FUMA_CRC_FEATURE
 .LcrcInput:
     .ascii "123456789"

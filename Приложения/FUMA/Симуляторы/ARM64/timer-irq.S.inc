@@ -33,6 +33,14 @@
     orr x11, x11, #1
     msr ICC_SRE_EL1, x11
     isb
+#ifdef FUMA_VZ
+    mrs x11, ICC_SRE_EL1
+#ifdef FUMA_TIMER_EXPECT_SRE_CLEAR
+    tbnz x11, #0, .Lfailure
+#else
+    tbz x11, #0, .Lfailure
+#endif
+#endif
     mov x11, #0xff
     msr ICC_PMR_EL1, x11
     msr ICC_CTLR_EL1, xzr
@@ -52,12 +60,58 @@
     adr x13, .LtimerLog
     mov x0, #0
     mov x12, #4096
+#ifdef FUMA_VZ
+    isb
+    mrs x9, CNTVCT_EL0
+#endif
     msr CNTV_TVAL_EL0, x12
+#ifdef FUMA_VZ
+    isb
+    mrs x10, CNTV_CVAL_EL0
+    mrs x14, CNTVCT_EL0
+    // Время записи, выведенное из CVAL, лежит между двумя отсчётами.
+    sub x10, x10, x12
+    sub x10, x10, x9
+    sub x14, x14, x9
+    cmp x10, x14
+#ifdef FUMA_TIMER_EXPECT_CVAL_OUTSIDE
+    b.ls .Lfailure
+#else
+    b.hi .Lfailure
+#endif
+#endif
     msr CNTV_CTL_EL0, x11
     dsb sy
     isb
-#if FUMA_TIMER_IRQ > 0
+#ifdef FUMA_TIMER_CHECK_MASKED
+    // Дожидаемся истечения таймера с закрытой маской IRQ.
+    mrs x11, DAIF
+    tbz x11, #7, .Lfailure
+    mov x12, #0x400000
+.LwaitMaskedTimer:
+    mrs x11, CNTV_CTL_EL0
+    tbnz x11, #2, .LmaskedTimerPending
+    subs x12, x12, #1
+    b.ne .LwaitMaskedTimer
+    b .Lfailure
+.LmaskedTimerPending:
+    cbnz x0, .Lfailure
+    adr x9, .LtimerLog
+    cmp x9, x13
+    b.ne .Lfailure
+    msr CNTV_CTL_EL0, xzr
+    b .Lstop
+#elif FUMA_TIMER_IRQ > 0
     msr DAIFClr, #2
+#ifdef FUMA_VZ
+    isb
+    mrs x14, DAIF
+#ifdef FUMA_TIMER_EXPECT_IRQ_MASKED_AFTER_CLEAR
+    tbz x14, #7, .Lfailure
+#else
+    tbnz x14, #7, .Lfailure
+#endif
+#endif
 #endif
 .LwaitTimer:
     cmp x0, #FUMA_TIMER_EVENTS
@@ -66,6 +120,15 @@
     b .LwaitTimer
 .LtimerDone:
     msr DAIFSet, #2
+#ifdef FUMA_VZ
+    isb
+    mrs x14, DAIF
+#ifdef FUMA_TIMER_EXPECT_IRQ_UNMASKED_AFTER_SET
+    tbnz x14, #7, .Lfailure
+#else
+    tbz x14, #7, .Lfailure
+#endif
+#endif
     adr x9, .LtimerLog
     mov x24, x30
     bl .LcountTimerLog

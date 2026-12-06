@@ -1,0 +1,95 @@
+include "кодировка-a64";
+
+def uint($n; $width):
+    if $n < 0 or $n >= pow(2; $width) or $n != ($n | floor)
+    then error("Поле вне диапазона: \($n), ширина \($width)")
+    else [range($width - 1; -1; -1) | ($n / pow(2; .) | floor % 2 | tostring)] | join("")
+    end;
+def reg: if test("^x([0-9]|[12][0-9]|30)$") then .[1:] | tonumber else error("Ожидался регистр X: \(.)") end;
+def imm:
+    if test("^#[0-9]+$") then .[1:] | tonumber
+    elif test("^#0x[0-9a-f]+$") then
+        reduce (.[3:] | explode[]) as $digit (0; . * 16 + ("0123456789abcdef" | explode | index($digit)))
+    else error("Ожидалась константа: \(.)") end;
+def shifted($rd; $rn; $rm):
+    {Rd:uint($rd;5), Rn:uint($rn;5), Rm:uint($rm;5), shift:"00", imm6:"000000"};
+def wide($rd; $value; $shift):
+    if $shift % 16 != 0 then error("Недопустимый сдвиг MOV")
+    else {Rd:uint($rd;5), imm16:uint($value;16), hw:uint($shift / 16;2)} end;
+def displacement($labels; $pc; $label; $width):
+    (($labels[$label] // error("Неизвестная метка: " + $label)) - $pc) as $offset
+    | pow(2; $width - 1) as $limit
+    | if $offset < -$limit or $offset >= $limit then error("Дальний переход")
+      else uint(($offset + 2 * $limit) % (2 * $limit); $width) end;
+def condition:
+    . as $name
+    | ["eq","ne","hs","lo","mi","pl","vs","vc","hi","ls","ge","lt","gt","le"] | index($name)
+    // error("Неизвестное условие: " + $name);
+def registers($args):
+    {Rd:uint($args[0]|reg;5), Rn:uint($args[1]|reg;5), Rm:uint($args[2]|reg;5)};
+def instruction($labels; $pc):
+    .[0] as $op | .[1:] as $args
+    | if $op == "ret" and ($args|length) == 0 then ["RET_64R_branch_reg", {Rn:"11110"}]
+      elif ($op|startswith("b.")) and ($args|length) == 1 then
+        ["B_only_condbranch", {cond:uint($op[2:]|condition;4), imm19:displacement($labels;$pc;$args[0];19)}]
+      elif ($op|IN("cbz","cbnz")) and ($args|length) == 2 then
+        [($op|ascii_upcase) + "_64_compbranch", {Rt:uint($args[0]|reg;5), imm19:displacement($labels;$pc;$args[1];19)}]
+      elif $op == "tbnz" and ($args|length) == 3 then
+        ($args[1]|imm) as $bit
+        | ["TBNZ_only_testbranch", {Rt:uint($args[0]|reg;5), b5:uint(($bit/32|floor);1),
+            b40:uint($bit%32;5), imm14:displacement($labels;$pc;$args[2];14)}]
+      elif $op == "cmp" and ($args|length) == 2 and ($args[1]|startswith("#")) then
+        ["SUBS_64S_addsub_imm", {Rd:"11111", Rn:uint($args[0]|reg;5), imm12:uint($args[1]|imm;12), sh:"0"}]
+      elif $op == "cmp" and ($args|length) == 2 then
+        ["SUBS_64_addsub_shift", shifted(31; $args[0]|reg; $args[1]|reg)]
+      elif ($op|IN("add","sub","and","eor","orr")) and ($args|length) == 3 then
+        [{add:"ADD_64_addsub_shift", sub:"SUB_64_addsub_shift",
+          and:"AND_64_log_shift", eor:"EOR_64_log_shift", orr:"ORR_64_log_shift"}[$op],
+         shifted($args[0]|reg; $args[1]|reg; $args[2]|reg)]
+      elif $op == "neg" and ($args|length) == 2 then
+        ["SUB_64_addsub_shift", shifted($args[0]|reg; 31; $args[1]|reg)]
+      elif ($op|IN("sdiv","udiv")) and ($args|length) == 3 then
+        [($op|ascii_upcase) + "_64_dp_2src", registers($args)]
+      elif $op == "mul" and ($args|length) == 3 then
+        ["MADD_64A_dp_3src", registers($args) + {Ra:"11111"}]
+      elif $op == "msub" and ($args|length) == 4 then
+        ["MSUB_64A_dp_3src", registers($args) + {Ra:uint($args[3]|reg;5)}]
+      elif $op == "csel" and ($args|length) == 4 then
+        ["CSEL_64_condsel", registers($args) + {cond:uint($args[3]|condition;4)}]
+      elif $op == "cset" and ($args|length) == 2 then
+        ($args[1]|condition) as $cond
+        | ["CSINC_64_condsel", {Rd:uint($args[0]|reg;5), Rn:"11111", Rm:"11111",
+            cond:uint(if $cond % 2 == 0 then $cond + 1 else $cond - 1 end;4)}]
+      elif $op == "mov" and ($args|length) == 2 and ($args[1]|startswith("x")) then
+        ["ORR_64_log_shift", shifted($args[0]|reg; 31; $args[1]|reg)]
+      elif $op == "lsl" and ($args|length) == 3 then
+        ($args[2]|imm) as $shift
+        | ["UBFM_64M_bitfield", {Rd:uint($args[0]|reg;5), Rn:uint($args[1]|reg;5),
+            immr:uint((64 - $shift) % 64;6), imms:uint(63 - $shift;6)}]
+      elif ($op|IN("mov","movz")) and ($args|length) == 2 then
+        ["MOVZ_64_movewide", wide($args[0]|reg; $args[1]|imm; 0)]
+      elif $op == "movk" and ($args|length) == 3 and ($args[2]|startswith("lsl ")) then
+        ["MOVK_64_movewide", wide($args[0]|reg; $args[1]|imm; $args[2][4:]|imm)]
+      else error("Неподдерживаемая инструкция графа: \(join(" "))") end;
+
+."формы" | map(select(."тип" == "Instruction.Instruction")) | group_by(."путь"[-1])
+| INDEX(.[]; .[0]."путь"[-1]) as $forms
+| if ($program | length) != 1 or ($program[0] | type) != "array"
+  then error("Нужен массив инструкций ARM64") else . end
+| reduce $program[0][] as $row
+    ({labels:{}, instructions:[]};
+     if ($row|type) != "object" then error("Нужна запись инструкции ARM64")
+     elif ($row|keys) == ["метка"] and ($row."метка" | type == "string" and test("^[A-Za-z_][A-Za-z0-9_]*$")) then
+        $row."метка" as $label
+        | if .labels|has($label) then error("Повтор метки: \($label)")
+          else .labels[$label] = (.instructions|length) end
+     elif ($row|keys) == ["операнды","операция"] and ($row."операция"|type) == "string"
+          and ($row."операнды" | type == "array" and all(.[]; type == "string")) then
+        .instructions += [([$row."операция"] + $row."операнды")]
+     else error("Некорректная запись инструкции ARM64") end)
+| if (.instructions|length) == 0 then error("Пустое тело графа") else . end
+| .labels as $labels
+| .instructions | to_entries[]
+| .key as $pc | .value | instruction($labels; $pc) as [$form, $fields]
+| $forms[$form] | if length == 1 then .[0] else error("Неоднозначная или отсутствующая форма: \($form)") end
+| encodedForm($fields) | ."слово"

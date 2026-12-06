@@ -1,0 +1,109 @@
+{
+  "схема": "fum.определение-оператора.2",
+  "идентификатор": "virtio-metal-проба",
+  "версия": 2,
+  "правила": [],
+  "определения": [],
+  "шаги": [
+    {
+      "идентификатор": "шейдер",
+      "оператор": "вычислить-JSON",
+      "аргументы": {
+        "граф": {
+          "схема": "fuma.граф-JSON.2",
+          "числа": "целые64-без-дробей",
+          "переменные": [
+            {
+              "имя": "шаг",
+              "значение": [
+                "потребовать-диапазон",
+                [
+                  "путь",
+                  [
+                    "переменная",
+                    "вход"
+                  ],
+                  "шаг"
+                ],
+                1,
+                8
+              ]
+            },
+            {
+              "имя": "операнд",
+              "значение": [
+                "потребовать-диапазон",
+                [
+                  "путь",
+                  [
+                    "переменная",
+                    "вход"
+                  ],
+                  "операнд"
+                ],
+                0,
+                8
+              ]
+            }
+          ],
+          "результат": {
+            "msl": [
+              "соединить",
+              "// @generated FUMA | virtio-metal-проба\n",
+              "#include <metal_stdlib>\n",
+              "using namespace metal;\n",
+              "kernel void probe(device uchar *output [[buffer(0)]], constant uchar &input [[buffer(1)]],\n",
+              "                  uint index [[thread_position_in_grid]]) {\n",
+              "    uint value = uint(input) + ",
+              [
+                "в-строку",
+                [
+                  "переменная",
+                  "шаг"
+                ]
+              ],
+              ";\n",
+              "    output[index] = index == 0 ? (value <= 9 ? 48 + value : 255) : 0;\n",
+              "}\n"
+            ],
+            "выход": [
+              "потребовать-диапазон",
+              [
+                "сложить",
+                [
+                  "переменная",
+                  "операнд"
+                ],
+                [
+                  "переменная",
+                  "шаг"
+                ]
+              ],
+              0,
+              9
+            ],
+            "glsl": [
+              "соединить",
+              "#version 450\n",
+              "layout(local_size_x = 1) in;\n",
+              "layout(push_constant) uniform Input { uint operand; } input_data;\n",
+              "layout(set = 0, binding = 0, std430) writeonly buffer Output { uint value; } output_data;\n",
+              "void main() {\n",
+              "    uint value = input_data.operand + ",
+              [
+                "в-строку",
+                [
+                  "переменная",
+                  "шаг"
+                ]
+              ],
+              "u;\n",
+              "    output_data.value = value <= 9u ? value : 255u;\n",
+              "}\n"
+            ]
+          }
+        }
+      }
+    }
+  ]
+}

@@ -2,7 +2,14 @@
 # Из корня FUM на Apple Silicon. В каталоге сборки остаются только продукты компилятора.
 set -euo pipefail
 export LC_ALL=C
-[[ $(uname -m) == arm64 && $# == 0 ]] || exit 2
+[[ $(uname -m) == arm64 ]] || exit 2
+catalog=
+if (( $# != 0 )); then
+  [[ $# == 2 && $1 == --формы && -r $2 ]] || exit 2
+  catalog=$2
+fi
+wordsByGraph='[]'
+a64=Приложения/FUMA/Симуляторы/ARM64
 p=fuma/packages/три-исполнителя
 d=$p/ARM64
 proj=Прототипы/память-структурирующих-операторов
@@ -25,7 +32,7 @@ graph() {
     jq -er '."результат"."значение" | strings' <<< "$answer"
   else
     status=$?
-    if [[ $status != 1 ]] || ! jq -e '."код" == "диапазон-JSON" or ."код" == "деление-JSON"' <<< "$answer" >/dev/null; then
+    if [[ $status != 1 ]] || ! jq -e '."код" == "диапазон-JSON" or ."код" == "деление-JSON" or ."код" == "переполнение-JSON"' <<< "$answer" >/dev/null; then
       printf '%s\n' "$answer" >&2
       return 1
     fi
@@ -38,8 +45,23 @@ compiler=$(xcrun swiftc --version 2>&1)
 nodeVersion=$(node --version)
 translator=$(sha < "$p/переводчик.json")
 [[ -n $os && -n $cpu && -n $compiler && -n $nodeVersion && -n $translator ]] || exit 1
+# В текущем ABI сравнение материализуется в явно заданные 1 и 0.
+jq '."шаги"[0]."аргументы"."граф"."результат"[2] = 2' "$d/меньше.json" |
+  "$run" исполнить --определение "$p/переводчик.json" --вход текст |
+  jq -e '."результат"."значение" | fromjson | ."статус" == "неподдерживаемая-программа"' >/dev/null
 results=[]
-for name in программа произведение перестановка деление деление-первое деление-вниз деление-вниз-первое; do
+names=$(jq -er '
+  if type == "array" and length > 0
+     and all(.[]; (."граф" | strings | test("^[a-zа-яё][a-zа-яё0-9-]*$")) == true and
+         (has("быстрыйОтвет") or has("режим")) and
+         (if has("режим") then ."режим" == ("--" + ."граф") or
+             (."граф" == "программа" and ."режим" == "--границы") else true end))
+     and length == (unique_by(."граф") | length)
+     and ([.[]."режим" | strings] | length == (unique | length))
+  then .[]."граф"
+  else error("Неверный перечень эталонов ARM64")
+  end' "$d/эталоны.json")
+while IFS= read -r name; do
   file=$d/$name.json
   case $name in
     программа)
@@ -54,7 +76,7 @@ for name in программа произведение перестановка
     перестановка)
       cases='[{"вход":["2","3","4"],"ответ":"11"},{"вход":["-8","5","3"],"ответ":"-19"},
               {"вход":["0","0","-1000001"],"ответ":"отказ"}]' ;;
-    деление*)
+    *)
       cases=$(jq -ce 'map({"вход":(."вход"|map(tostring)),"ответ":(."ответ" // "отказ"|tostring)})' "$d/$name-входы.json") ;;
   esac
   # Сохраняем оба потока в памяти, включая время общего перевода.
@@ -115,9 +137,24 @@ for name in программа произведение перестановка
       "sha256":{"граф":$sha,"arm64":$arm,"swift":$swift,"wasmJSON":$wasmHash},
       "секунды":{"общийПеревод":$translate,"сборкаARM64":$armTime,"сборкаSwift":$swiftTime},
       "байтыКода":{"arm64":$armSize,"swift":$swiftSize}}] end')
+  if [[ -n $catalog ]]; then
+    words=$("${FUMA_LLVM_BIN:-/opt/homebrew/opt/llvm/bin}/llvm-objdump" -d "$arm" \
+      | awk '$1 ~ /^[0-9a-fA-F]+:$/ && length($2) == 8 && $2 ~ /^[0-9a-fA-F]+$/ {print $2}' \
+      | jq -eRsc 'split("\n") | map(select(length > 0)) | select(length > 0)')
+    wordsByGraph=$(jq -c --arg name "$name" --argjson words "$words" \
+      '. + [{"граф": $name, "слова": $words}]' <<< "$wordsByGraph")
+  fi
   echo "$name — совпали четыре исполнителя" >&2
-done
+done <<< "$names"
 [[ $(sha < "$p/переводчик.json") == "$translator" ]] || exit 1
-jq -n --argjson runs "$results" --arg os "$os" --arg cpu "$cpu" \
+machine=null
+if [[ -n $catalog ]]; then
+  words=$(jq -c '[.[]."слова"[]] | unique' <<< "$wordsByGraph")
+  matches=$(jq -ce -L "$a64" --slurpfile words <(printf '%s\n' "$words") \
+    -f "$a64/сверить-кодировку-a64.jq" "$catalog")
+  machine=$(jq -cn --argjson graphs "$wordsByGraph" --argjson matches "$matches" \
+    '{"графы": $graphs, "формыПоСловам": $matches}')
+fi
+jq -n --argjson machine "$machine" --argjson runs "$results" --arg os "$os" --arg cpu "$cpu" \
   --arg swift "$compiler" --arg node "$nodeVersion" --arg sha "$translator" \
-  '{"схема":"fuma.arm64.1","macOS":$os,"процессор":$cpu,"swift":$swift,"node":$node,"переводчикSHA256":$sha,"прогоны":$runs}'
+  '{"схема":"fuma.arm64.1","macOS":$os,"процессор":$cpu,"swift":$swift,"node":$node,"переводчикSHA256":$sha,"прогоны":$runs} + if $machine == null then {} else {"машинныйКод":$machine} end'
