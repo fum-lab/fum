@@ -33,7 +33,8 @@
     strh w10, [x19, #4]
     ldrb w10, [x15, #4]
 #ifdef FUMA_A64_SHEET_DISPLAY
-    cbz x6, .LblockNotifyBAR
+    cmp x6, #1
+    b.ne .LblockNotifyBAR
 #endif
 #ifdef FUMA_VZ_GPU
     ldrb w11, [x8, #4]
@@ -81,7 +82,8 @@
     add x9, x11, x10
 #ifdef FUMA_VZ_GPU
 #ifdef FUMA_A64_SHEET_DISPLAY
-    cbz x6, .LconfigureBlock
+    cmp x6, #1
+    b.ne .LconfigureBlock
 #endif
     // База BAR нужна и после чтения возможностей в w11.
     mov x24, x11
@@ -216,10 +218,10 @@
     adr x11, .Lsector
     str x11, [x10, #16]
 #ifdef FUMA_A64_HID_JOURNAL
-    cmp x6, #0
+    cmp x6, #2
     mov w11, #512
     mov w12, #4096
-    csel w11, w11, w12, ne
+    csel w11, w11, w12, eq
     str w11, [x10, #24]
 #endif
     adr x11, .LrequestStatus
@@ -245,8 +247,8 @@
 #if defined(FUMA_A64_HID_JOURNAL)
     mov w13, #4097
     mov w14, #513
-    cmp x6, #0
-    csel w13, w13, w14, eq
+    cmp x6, #2
+    csel w13, w14, w13, eq
 #elif defined(FUMA_VZ_STATE_PROGRAM) || defined(FUMA_A64_SHEET_JOURNAL)
     mov w13, #4097
 #elif defined(FUMA_VZ_EVALUATOR)

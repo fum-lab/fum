@@ -142,7 +142,9 @@ struct KeyboardProbe {
     @available(macOS 27.0, *)
     @MainActor private static func run() async throws {
         let arguments = CommandLine.arguments
-        let chord = arguments.count == 4 && arguments[3] == "--аккорд"
+        let modeArgument = arguments.count == 4 ? arguments[3] : nil
+        let showDisplay = modeArgument == "--аккорд-и-экран"
+        let chord = modeArgument == "--аккорд" || showDisplay
         let mode = arguments.count == 3 || chord ? arguments[2] : nil
         let control = mode == "--контроль"
         let disk = mode.flatMap { $0.hasPrefix("/") ? URL(fileURLWithPath: $0) : nil }
@@ -158,19 +160,32 @@ struct KeyboardProbe {
                 readOnly: false, cachingMode: .automatic, synchronizationMode: .full)
             config.storageDevices = [VZVirtioBlockDeviceConfiguration(attachment: attachment)]
         }
+        if showDisplay {
+            let graphics = VZVirtioGraphicsDeviceConfiguration()
+            graphics.scanouts = [VZVirtioGraphicsScanoutConfiguration(widthInPixels: 640, heightInPixels: 480)]
+            config.graphicsDevices = [graphics]
+        }
         try config.validate()
         let machine = VZVirtualMachine(configuration: config)
         defer { withExtendedLifetime(device) {} }
         let outcome = Outcome()
         machine.delegate = outcome
-        let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 320, height: 100),
-                              styleMask: [.titled], backing: .buffered, defer: false)
+        let bounds = NSRect(x: 0, y: 0, width: showDisplay ? 640 : 320, height: showDisplay ? 480 : 100)
+        let window = NSWindow(contentRect: bounds, styleMask: [.titled], backing: .buffered, defer: false)
         window.title = "FUMA — проверка клавиатуры"
         let view = KeyboardView(device)
         window.contentView = view
+        if showDisplay {
+            let display = VZVirtualMachineView(frame: bounds)
+            display.virtualMachine = machine
+            view.addSubview(display)
+            window.center()
+            window.orderFrontRegardless()
+        }
+        defer { window.orderOut(nil) }
         guard window.makeFirstResponder(view) else { throw ProbeError.event }
         try await machine.start()
-        let deadline = ContinuousClock.now.advanced(by: .seconds(5))
+        let deadline = ContinuousClock.now.advanced(by: .seconds(showDisplay ? 12 : 5))
         while !device.requested {
             if let error = outcome.error { throw error }
             guard ContinuousClock.now < deadline, !outcome.stopped else { throw ProbeError.timeout }

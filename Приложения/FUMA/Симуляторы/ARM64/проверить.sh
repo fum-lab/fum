@@ -67,6 +67,17 @@ build_native_graph() {
     "$llvm_bin/llvm-objcopy" -O binary --only-section=.text "$scratch/transition.o" "$scratch/transition.bin"
 }
 
+build_sheet_frame_probe() {
+    local scratch=$1 font
+    xcrun swiftc -parse-as-library -swift-version 6 -warnings-as-errors \
+        "$source_dir/ПодготовкаШрифта.swift" -o "$scratch/font"
+    font="$repo/Приложения/FUMA/Операторы/Шрифт/Ресурсы/Canada1500-Regular.ttf"
+    "$scratch/font" "$font" "$scratch/font.bin"
+    xcrun swiftc -parse-as-library -swift-version 6 -strict-concurrency=complete -warnings-as-errors \
+        "$source_dir/ПроверкаКадра.swift" -o "$scratch/frame"
+    codesign --force --sign - --entitlements "$source_dir/../vz.plist" "$scratch/frame"
+}
+
 check_system_accesses() {
     "$llvm_bin/llvm-objdump" -d "$output/$1.o" |
         jq -eRs --arg scenario "$2" --arg variant "$3" \
@@ -1214,8 +1225,14 @@ case "${1:-}" in
             done
         done
         ;;
-    --vz-канал-ввода|--vz-журнал-отчётов|--vz-журнал-аккорда-из-отчётов)
+    --vz-канал-ввода|--vz-журнал-отчётов|--vz-журнал-аккорда-из-отчётов|--vz-кадр-аккорда-из-отчётов)
         [[ $# == 1 ]]
+        report_chord=false
+        report_frame=false
+        case "$1" in
+            --vz-журнал-аккорда-из-отчётов) report_chord=true ;;
+            --vz-кадр-аккорда-из-отчётов) report_chord=true; report_frame=true ;;
+        esac
         if [[ $1 != --vz-канал-ввода ]]; then
             build_vz
             scratch=$(mktemp -d "$output/hid-journal.XXXXXXXX")
@@ -1223,11 +1240,17 @@ case "${1:-}" in
             jq -er -f "$source_dir/выпустить-переход-листа-a64.jq" \
                 "$repo/fuma/packages/текстовый-буфер/листы-и-холст.json" > "$scratch/transition.s"
             chord_flags=()
-            if [[ $1 == --vz-журнал-аккорда-из-отчётов ]]; then
+            if [[ $report_chord == true ]]; then
                 build_native_graph "$scratch" "$source_dir/выпустить-аккорд-a64.jq" \
                     "$repo/fuma/packages/текстовый-буфер/аккорд-переноса-строки.json"
                 chord_flags=(-DFUMA_A64_HID_CHORD_JOURNAL -DFUMA_A64_SHEET_CHORD
                     "-DFUMA_GRAPH_MACHINE=\"$scratch/transition.bin\"")
+            fi
+            if [[ $report_frame == true ]]; then
+                build_sheet_frame_probe "$scratch"
+                chord_flags+=(-DFUMA_VZ_GPU -DFUMA_A64_SHEET_DISPLAY -DFUMA_A64_SHEET_PIXELS -DFUMA_GPU_HOLD_FRAME
+                    -DFUMA_GPU_CAPSETS=0 -DFUMA_GPU_DISPLAY_WIDTH=640 -DFUMA_GPU_RESOURCE_FORMAT=2
+                    "-DFUMA_A64_SHEET_FONT=\"$scratch/font.bin\"")
             fi
             assemble "$stem" -DFUMA_VZ -DFUMA_VZ_PCI -DFUMA_EXPECTED_PCI=0x1042 -DFUMA_VZ_BLOCK \
                 -DFUMA_EXPECTED=11 -DFUMA_VZ_WRITE -DFUMA_A64_SHEET_JOURNAL -DFUMA_A64_HID_JOURNAL \
@@ -1249,9 +1272,12 @@ case "${1:-}" in
                 print "\0" x 512, pack("Q<3", 0, 1, 1), $record, "\0" x (61 * 7 + 512 * 6);
             ' "$original" > "$scratch/seed.raw"
             input_mode=()
-            if [[ $1 == --vz-журнал-аккорда-из-отчётов ]]; then
+            if [[ $report_chord == true ]]; then
                 printf '\003' | dd of="$scratch/seed.raw" bs=1 seek=$((512 + 468)) conv=notrunc 2>/dev/null
                 input_mode=(--аккорд)
+                if [[ $report_frame == true ]]; then
+                    input_mode=(--аккорд-и-экран)
+                fi
                 /usr/bin/perl -e '
                     print "FUMAHID1", pack("Q<", 6),
                         pack("Q<6", 44 << 16, (44 << 16) | 8, (44 << 24) | (13 << 16) | 8,
@@ -1265,7 +1291,7 @@ case "${1:-}" in
             cp "$scratch/seed.raw" "$scratch/live.raw"
             cp "$scratch/seed.raw" "$scratch/expected.raw"
             dd if="$scratch/expected-log" of="$scratch/expected.raw" bs=512 count=1 conv=notrunc 2>/dev/null
-            if [[ $1 == --vz-журнал-аккорда-из-отчётов ]]; then
+            if [[ $report_chord == true ]]; then
                 /usr/bin/perl -e '
                     my $text=$ARGV[0];
                     print pack("Q<3", 0, 1, 1), pack("Ca60", length($text), $text), "\0" x (61 * 7);
@@ -1285,8 +1311,12 @@ case "${1:-}" in
 
             cp "$scratch/seed.raw" "$scratch/replay.raw"
             dd if="$scratch/live.raw" of="$scratch/replay.raw" bs=512 count=1 conv=notrunc 2>/dev/null
-            bounded "$output/vz" --проверить-arm64 "$output/$stem.Image" "$scratch/replay.raw" --запись |
-                cmp <(printf 'FUMA:VZ:PSCI:OFF\n') -
+            if [[ $report_frame == true ]]; then
+                bounded "$scratch/frame" "$output/$stem.Image" "$scratch/перенос.png" "$scratch/replay.raw" перенос-из-отчёта
+            else
+                bounded "$output/vz" --проверить-arm64 "$output/$stem.Image" "$scratch/replay.raw" --запись |
+                    cmp <(printf 'FUMA:VZ:PSCI:OFF\n') -
+            fi
             cmp "$scratch/live.raw" "$scratch/replay.raw"
 
             cp "$scratch/seed.raw" "$scratch/invalid.raw"
@@ -1349,14 +1379,8 @@ case "${1:-}" in
             write_mode=--запись-и-графика
         fi
         if [[ $1 == --vz-кадры-листов || $1 == --vz-кадры-выбора-холста || $1 == --vz-сеанс-листов-и-холста ]]; then
-            xcrun swiftc -parse-as-library -swift-version 6 -warnings-as-errors \
-                "$source_dir/ПодготовкаШрифта.swift" -o "$scratch/font"
-            font="$repo/Приложения/FUMA/Операторы/Шрифт/Ресурсы/Canada1500-Regular.ttf"
-            "$scratch/font" "$font" "$scratch/font.bin"
+            build_sheet_frame_probe "$scratch"
             display+=(-DFUMA_A64_SHEET_PIXELS -DFUMA_GPU_HOLD_FRAME "-DFUMA_A64_SHEET_FONT=\"$scratch/font.bin\"")
-            xcrun swiftc -parse-as-library -swift-version 6 -strict-concurrency=complete -warnings-as-errors \
-                "$source_dir/ПроверкаКадра.swift" -o "$scratch/frame"
-            codesign --force --sign - --entitlements "$source_dir/../vz.plist" "$scratch/frame"
         fi
         if [[ $1 == --vz-журнал-аккорда ]]; then
             build_native_graph "$scratch" "$source_dir/выпустить-аккорд-a64.jq" \

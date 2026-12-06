@@ -28,7 +28,7 @@ struct FrameProbe {
         guard arguments.count == 3 || arguments.count == 5 else { throw ProbeFailure.usage }
         let expected = arguments.count == 5 ? arguments[4] : nil
         let modes = ["лист-текст", "лист-пусто", "холст-2", "холст-выбор-1", "холст-выбор-2",
-                     "сеанс-строка", "сеанс-холст", "сеанс-выбор"]
+                     "сеанс-строка", "сеанс-холст", "сеанс-выбор", "перенос-из-отчёта"]
         if let expected, !modes.contains(expected) {
             throw ProbeFailure.usage
         }
@@ -129,6 +129,10 @@ struct FrameProbe {
                 && brightness(320, 150) < 0.3 && hasText(top: 32)
                 && (48..<60).allSatisfy { y in (72..<80).allSatisfy { brightness($0, y) > 0.75 } }
                 && !glyphMask(cell: 0, top: 87).contains(true)
+        case "перенос-из-отчёта":
+            return background > 0.9 && glyphMask(cell: 0, top: 96).contains(true)
+                && !glyphMask(cell: 1, top: 96).contains(true)
+                && glyphMask(cell: 0, top: 112).contains(true) && glyphMask(cell: 1, top: 112).contains(true)
         case "сеанс-строка":
             return background > 0.9 && glyphMask(cell: 0, top: 96).contains(true)
                 && !glyphMask(cell: 0, top: 112).contains(true)
