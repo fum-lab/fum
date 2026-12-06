@@ -1,16 +1,56 @@
 // Восьмисекторный диск: событие, исходный снимок, шесть новых снимков.
 // Снимок: три u64 (индекс, число листов, видимость), затем восемь
 // записей по 61 байту (длина u8 и 60 байт строки). Пустые записи нулевые.
+#ifdef FUMA_A64_CANVAS_JOURNAL
+#include "разметка-холста.h"
+#endif
+#ifdef FUMA_A64_SHEET_CHORD
+#include "аккорд-журнала.S.inc"
+#elif defined(FUMA_A64_CANVAS_JOURNAL)
+.set SHEET_LIMIT, CANVAS_SHEET_LIMIT
+#else
+.set SHEET_LIMIT, 8
+#endif
+#ifdef FUMA_A64_CANVAS_JOURNAL
+#include "выбор-журнала-холста.S.inc"
+#endif
     .p2align 2
 .LreplaySheetTransition:
     bl .LreadOperand
     cbnz w0, .Lfailure
     adr x19, .Lsector
+#ifdef FUMA_A64_HID_JOURNAL
+    bl .LloadHIDJournal
+#else
+#ifdef FUMA_A64_CANVAS_MACHINE
+    ldr x26, [x19, #16] // 0 — клавиша, 1 — нажатие по координатам.
+    cmp x26, #1
+    b.hi .Lfailure
+    cbnz x26, .LsheetPointerInput
+#endif
+#ifdef FUMA_A64_SHEET_CHORD
+    ldr w23, [x19] // Клавиша, модификаторы, фаза и код символа раскладки.
+    ubfx w24, w23, #16, #8
+    sub w24, w24, #1
+    cmp w24, #3
+    b.hi .Lfailure
+#ifdef FUMA_A64_CANVAS_MACHINE
+    b .LsheetFindSnapshot
+#endif
+#endif
+#ifdef FUMA_A64_CANVAS_JOURNAL
+.LsheetPointerInput:
+    ldp x23, x24, [x19] // Координаты нажатия в гостевом кадре.
+#endif
+#if !defined(FUMA_A64_CANVAS_JOURNAL) && !defined(FUMA_A64_SHEET_CHORD)
     ldp x23, x24, [x19] // Клавиша и признак нажатия.
     cmp x23, #255
     b.hi .Lfailure
     cmp x24, #1
     b.hi .Lfailure
+#endif
+#endif
+.LsheetFindSnapshot:
     add x20, x19, #1024
     add x25, x19, #4096
     mov x21, #2
@@ -33,7 +73,7 @@
     sub x20, x20, #512
     ldp x0, x1, [x20]
     ldr x2, [x20, #16]
-    cmp x1, #8
+    cmp x1, #SHEET_LIMIT
     b.hi .Lfailure
     cmp x0, x1 // Также отклоняет снимок с нулевым числом листов.
     b.hs .Lfailure
@@ -49,7 +89,13 @@
     subs x11, x11, #1
     b.ne .LsheetCheckRecord
     // Свободные записи должны быть пустыми, включая добавляемый лист.
+#ifdef FUMA_A64_SHEET_CHORD
+    add x11, x20, #CHORD_OFFSET
+#elif defined(FUMA_A64_CANVAS_JOURNAL)
+    add x11, x20, #CANVAS_SELECTION_OFFSET
+#else
     add x11, x20, #512
+#endif
 .LsheetCheckFreeRecord:
     cmp x10, x11
     b.hs .LsheetRestored
@@ -57,11 +103,17 @@
     cbnz w12, .Lfailure
     b .LsheetCheckFreeRecord
 .LsheetRestored:
+#if defined(FUMA_A64_HID_JOURNAL) && !defined(FUMA_A64_HID_CHORD_JOURNAL) && !defined(FUMA_A64_POINTER_JOURNAL)
+    bl .LapplyHIDJournal
+    cmp x1, #SHEET_LIMIT
+    b.hi .Lfailure
+#elif !defined(FUMA_A64_SHEET_CHORD) && !defined(FUMA_A64_CANVAS_JOURNAL)
     mov x3, x23
     mov x4, x24
     bl .LsheetTransition
-    cmp x1, #8
+    cmp x1, #SHEET_LIMIT
     b.hi .Lfailure
+#endif
     stp x0, x1, [x19]
     str x2, [x19, #16]
     add x10, x20, #24
@@ -72,14 +124,103 @@
     str x13, [x11], #8
     cmp x11, x12
     b.lo .LsheetCopyRecord
+#if defined(FUMA_A64_CANVAS_MACHINE) && !defined(FUMA_A64_MIXED_JOURNAL)
+    cbnz x26, .LsheetApplyPointer
+#endif
+#ifdef FUMA_A64_SHEET_CHORD
+#ifdef FUMA_A64_HID_CHORD_JOURNAL
+    bl .LapplyWindowChordJournal
+#else
+    bl .LapplySheetChord
+#endif
+#ifdef FUMA_A64_CANVAS_MACHINE
+    b .LsheetCommitSnapshot
+#endif
+#endif
+#ifdef FUMA_A64_CANVAS_JOURNAL
+.LsheetApplyPointer:
+#ifdef FUMA_A64_POINTER_JOURNAL
+    bl .LapplyWindowPointerJournal
+#else
+    bl .LapplyCanvasSelection
+#endif
+#endif
+.LsheetCommitSnapshot:
+#ifdef FUMA_A64_MIXED_JOURNAL
+    adr x10, .LinputCommon
+    ldr x10, [x10]
+    cbz x10, .LsheetSaveSnapshot
+    adr x10, .LinputDiskContext
+    stp x27, x28, [x10]
+    str x21, [x10, #16]
+    adr x10, .LhidJournal
+    ldr x11, [x10, #8]
+    adr x10, .LinputAppliedCount
+    str x11, [x10]
+    b .LsheetSelectDisplay
+.LsheetSaveSnapshot:
+    bl .LsaveSessionSnapshot
+    b .LsheetSelectDisplay
+
+.LsaveSessionSnapshot:
+    adr x10, .LinputDiskContext
+    str x30, [x10, #24]
+#endif
+#ifdef FUMA_A64_HID_JOURNAL
+    bl .LwriteHIDJournal
+#endif
     mov x0, x21
     bl .LwriteSnapshotSector
     cbnz w0, .Lfailure
+#ifdef FUMA_A64_MIXED_JOURNAL
+    adr x10, .LinputDiskContext
+    ldr x30, [x10, #24]
+    ret
+.LsheetSelectDisplay:
+#endif
 #ifdef FUMA_A64_SHEET_DISPLAY
     mov x6, #1
     b .LselectVirtioPCI
 #else
     b .Lstop
+#endif
+
+#ifdef FUMA_A64_MIXED_JOURNAL
+.LcontinueWindowSession:
+    adr x10, .LinputGraphicsContext
+    stp x16, x21, [x10]
+    bl .LreadWindowInput
+    cbnz w0, .Lfailure
+    adr x10, .LinputResponse
+    ldrb w10, [x10]
+    cbz w10, .LfinishWindowSession
+    bl .LappendWindowInput
+    adr x19, .Lsector
+    bl .LapplyWindowChordJournal
+    adr x10, .LhidJournal
+    ldr x11, [x10, #8]
+    adr x10, .LinputAppliedCount
+    str x11, [x10]
+    bl .LdrawSheetSnapshot
+    adr x10, .LinputGraphicsContext
+    ldp x16, x21, [x10]
+    bl .LgpuPresent
+    b .LcontinueWindowSession
+
+.LfinishWindowSession:
+    adr x10, .LinputDiskContext
+    ldp x27, x28, [x10]
+    ldr x21, [x10, #16]
+    bl .LsaveSessionSnapshot
+    b .Lstop
+
+    .balign 8
+.LinputDiskContext:
+    .zero 32
+.LinputGraphicsContext:
+    .zero 16
+.LinputAppliedCount:
+    .quad 0
 #endif
 
     .include FUMA_A64_SHEET_CODE

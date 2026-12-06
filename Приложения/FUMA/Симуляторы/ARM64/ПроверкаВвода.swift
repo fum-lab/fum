@@ -1,0 +1,353 @@
+import AppKit
+import os
+import Virtualization
+
+private enum ProbeError: Error { case arguments, guest, timeout, event }
+
+@available(macOS 27.0, *)
+private final class WindowInputDevice: NSObject, VZCustomVirtioDeviceConfigurationDelegate, VZCustomVirtioDeviceDelegate {
+    private struct Input {
+        var requestCount = 0
+        var deliveredCount = 0
+        var packets: [[UInt8]] = []
+        var complete = false
+    }
+    private let input = OSAllocatedUnfairLock(initialState: Input())
+    private let ready = DispatchSemaphore(value: 0)
+    private let queue = DispatchQueue(label: "fum.vz.input-probe")
+    private let reportCount: Int
+    private let inputTimeout: Int
+    private let waitForRelease: Bool
+    private let batchEnds: [Int]
+    private var typedReports: Bool { batchEnds.count > 1 }
+
+    init(reportCount: Int, inputTimeout: Int, waitForRelease: Bool, batchEnds: [Int]) {
+        self.reportCount = reportCount
+        self.inputTimeout = inputTimeout
+        self.waitForRelease = waitForRelease
+        self.batchEnds = batchEnds
+        super.init()
+    }
+
+    var requestCount: Int { input.withLock { $0.requestCount } }
+    var receivedCount: Int { input.withLock { $0.packets.count } }
+    var receivedReports: Data { input.withLock { Data($0.packets.flatMap { $0 }) } }
+    var complete: Bool { input.withLock { $0.complete } }
+
+    func finishSession() { ready.signal() }
+
+    func append(_ packet: [UInt8], kind: UInt8 = 0) {
+        let report = typedReports ? [kind, 0, 0, 0, 0, 0, 0, 0] + packet : packet
+        let batchReady = input.withLock { [reportCount, waitForRelease, batchEnds] state in
+            guard !state.complete else { return false }
+            state.packets.append(report)
+            if waitForRelease {
+                state.complete = state.packets.count == 32
+                    || (state.packets.count >= reportCount && packet.allSatisfy { $0 == 0 })
+            } else {
+                state.complete = state.packets.count == reportCount
+            }
+            return state.complete || batchEnds.contains(state.packets.count)
+        }
+        if batchReady { ready.signal() }
+    }
+
+    func configuration() -> VZCustomVirtioDeviceConfiguration {
+        let device = VZCustomVirtioDeviceConfiguration()
+        device.deviceID = 63
+        device.pciClassID = 0xff
+        device.virtioQueueCount = 1
+        device.provider = VZCustomVirtioDeviceDelegateProvider(deviceQueue: queue, delegate: self)
+        return device
+    }
+
+    func customVirtioConfiguration(_ deviceConfiguration: VZCustomVirtioDeviceConfiguration,
+                                   didCreateDevice device: VZCustomVirtioDevice) {
+        device.delegate = self
+    }
+
+    func customVirtioDevice(_ device: VZCustomVirtioDevice, didReceiveNotificationFor queue: VZVirtioQueue) {
+        while let request = queue.nextElement() {
+            defer { request.returnToQueue() }
+            guard request.readBuffersByteCount == 16, request.writeBuffersByteCount == 513,
+                  let header = try? request.readBytes(withExactLength: 16),
+                  header.allSatisfy({ $0 == 0 }) else { continue }
+            let limit = batchEnds.count + (typedReports ? 1 : 0)
+            let batchEnd = input.withLock { [batchEnds, reportCount] state -> Int? in
+                let index = state.requestCount
+                guard index < limit else { return nil }
+                state.requestCount += 1
+                // Последний запрос получает пустой ответ после сверки последнего кадра.
+                return index == batchEnds.count ? reportCount : batchEnds[index]
+            }
+            guard let batchEnd, ready.wait(timeout: .now() + .seconds(inputTimeout)) == .success else { continue }
+            let bytes = input.withLock { [waitForRelease] state in
+                let end = waitForRelease ? state.packets.count : batchEnd
+                let packets = state.packets[state.deliveredCount..<end]
+                state.deliveredCount = end
+                return packets.flatMap { $0 }
+            }
+            var answer = Data(repeating: 0, count: 513)
+            answer[0] = reportCount == 4 ? 52 : UInt8(bytes.count / (typedReports ? 16 : 8))
+            answer.replaceSubrange(1..<(1 + bytes.count), with: bytes)
+            try? request.write(answer)
+        }
+    }
+}
+
+@available(macOS 27.0, *)
+private final class InputView: NSView {
+    let device: WindowInputDevice
+    private let pointer: Bool
+    private let keyboard: Bool
+    init(_ device: WindowInputDevice, pointer: Bool, keyboard: Bool) {
+        self.device = device
+        self.pointer = pointer
+        self.keyboard = keyboard
+        super.init(frame: .zero)
+    }
+
+    required init?(coder: NSCoder) { nil }
+    override var acceptsFirstResponder: Bool { true }
+
+    override func hitTest(_ point: NSPoint) -> NSView? {
+        super.hitTest(point) == nil ? nil : self
+    }
+
+    override func mouseDown(with event: NSEvent) {
+        window?.makeFirstResponder(self)
+        guard pointer else { return }
+        let point = convert(event.locationInWindow, from: nil)
+        guard bounds.contains(point) else { return }
+        let x = UInt32(point.x)
+        let y = UInt32(bounds.height) - 1 - UInt32(point.y)
+        let packet = [x, y].flatMap { axis in
+            (0..<4).map { UInt8(truncatingIfNeeded: axis >> ($0 * 8)) }
+        }
+        device.append(packet, kind: 1)
+    }
+    private var keys: Set<UInt8> = []
+    private var command = false
+
+    override func keyDown(with event: NSEvent) { handle(event, pressed: true) }
+    override func keyUp(with event: NSEvent) { handle(event, pressed: false) }
+
+    override func flagsChanged(with event: NSEvent) {
+        guard keyboard, event.keyCode == 55 else { return }
+        let pressed = event.modifierFlags.contains(.command)
+        guard command != pressed else { return }
+        command = pressed
+        emitReport()
+    }
+
+    private func handle(_ event: NSEvent, pressed: Bool) {
+        guard keyboard else { return }
+        let usage: UInt8
+        switch event.keyCode {
+        case 36: usage = 40
+        case 53: usage = 41
+        case 49: usage = 44
+        case 38: usage = 13
+        default: return
+        }
+        let changed = pressed ? keys.insert(usage).inserted : keys.remove(usage) != nil
+        guard changed else { return }
+        emitReport()
+    }
+
+    private func emitReport() {
+        let active = keys.sorted()
+        device.append([command ? 8 : 0, 0] + active + Array(repeating: 0, count: 6 - active.count))
+    }
+}
+
+@MainActor private final class Outcome: NSObject, VZVirtualMachineDelegate {
+    var stopped = false
+    var error: (any Error)?
+    nonisolated func guestDidStop(_ virtualMachine: VZVirtualMachine) {
+        Task { @MainActor in stopped = true }
+    }
+    nonisolated func virtualMachine(_ virtualMachine: VZVirtualMachine, didStopWithError error: any Error) {
+        Task { @MainActor in self.error = error }
+    }
+}
+
+@main
+struct KeyboardProbe {
+    @MainActor static func main() {
+        let app = NSApplication.shared
+        app.setActivationPolicy(.accessory)
+        Task { @MainActor in
+            do {
+                guard #available(macOS 27.0, *) else { throw ProbeError.guest }
+                try await run()
+                exit(0)
+            } catch {
+                FileHandle.standardError.write(Data("\(error)\n".utf8))
+                exit(1)
+            }
+        }
+        app.run()
+    }
+
+    @available(macOS 27.0, *)
+    @MainActor private static func run() async throws {
+        let arguments = CommandLine.arguments
+        let modeArgument = arguments.count == 4 ? arguments[3] : nil
+        let manual = modeArgument == "--ручной-аккорд"
+        let pointer = modeArgument == "--указатель-и-экран"
+        let mixed = modeArgument == "--сеанс-и-экран"
+        let chord = modeArgument == "--аккорд" || modeArgument == "--аккорд-и-экран" || manual || mixed
+        let showDisplay = modeArgument == "--аккорд-и-экран" || manual || pointer || mixed
+        let mode = arguments.count == 3 || chord || pointer ? arguments[2] : nil
+        let control = mode == "--контроль"
+        let disk = mode.flatMap { $0.hasPrefix("/") ? URL(fileURLWithPath: $0) : nil }
+        guard arguments.count == 2 || (control && !chord) || disk != nil else { throw ProbeError.arguments }
+        if manual { NSApplication.shared.setActivationPolicy(.regular) }
+        let reportCount = mixed ? 13 : chord ? 6 : pointer ? 3 : 4
+        let device = WindowInputDevice(reportCount: reportCount, inputTimeout: manual ? 90 : mixed ? 8 : 3,
+                                      waitForRelease: manual, batchEnds: mixed ? [6, 8, 9, 10, 11, 13] : [reportCount])
+        let config = VZVirtualMachineConfiguration()
+        config.bootLoader = VZLinuxBootLoader(kernelURL: URL(fileURLWithPath: CommandLine.arguments[1]))
+        config.cpuCount = 1
+        config.memorySize = 256 * 1024 * 1024
+        config.customVirtioDevices = [device.configuration()]
+        if let disk {
+            let attachment = try VZDiskImageStorageDeviceAttachment(url: disk,
+                readOnly: false, cachingMode: .automatic, synchronizationMode: .full)
+            config.storageDevices = [VZVirtioBlockDeviceConfiguration(attachment: attachment)]
+        }
+        if showDisplay {
+            let graphics = VZVirtioGraphicsDeviceConfiguration()
+            graphics.scanouts = [VZVirtioGraphicsScanoutConfiguration(widthInPixels: 640, heightInPixels: 480)]
+            config.graphicsDevices = [graphics]
+        }
+        try config.validate()
+        let machine = VZVirtualMachine(configuration: config)
+        defer { withExtendedLifetime(device) {} }
+        let outcome = Outcome()
+        machine.delegate = outcome
+        let bounds = NSRect(x: 0, y: 0, width: showDisplay ? 640 : 320, height: showDisplay ? 480 : 100)
+        let window = NSWindow(contentRect: bounds, styleMask: mixed ? [.borderless] : [.titled],
+                              backing: .buffered, defer: false)
+        if manual {
+            window.title = "FUMA ARM64 — Пробел → левый Command → J"
+        } else {
+            window.title = mixed ? "FUMA — проверка сеанса" : pointer ? "FUMA — проверка указателя" : "FUMA — проверка клавиатуры"
+        }
+        let view = InputView(device, pointer: pointer || mixed, keyboard: !pointer)
+        window.contentView = view
+        if showDisplay {
+            let display = VZVirtualMachineView(frame: bounds)
+            display.virtualMachine = machine
+            view.addSubview(display)
+            window.center()
+            if !manual { window.orderFrontRegardless() }
+        }
+        defer { window.orderOut(nil) }
+        guard window.makeFirstResponder(view) else { throw ProbeError.event }
+        try await machine.start()
+        let deadline = ContinuousClock.now.advanced(by: .seconds(manual ? 105 : showDisplay ? 14 : 5))
+        while device.requestCount < 1 {
+            if let error = outcome.error { throw error }
+            guard ContinuousClock.now < deadline, !outcome.stopped else { throw ProbeError.timeout }
+            try await Task.sleep(for: .milliseconds(20))
+        }
+        typealias KeyEvent = (NSEvent.EventType, UInt16, String, NSEvent.ModifierFlags)
+        func sendKeys(_ events: [KeyEvent]) throws {
+            for (type, key, text, modifiers) in events {
+                guard let event = NSEvent.keyEvent(with: type, location: .zero, modifierFlags: modifiers,
+                    timestamp: ProcessInfo.processInfo.systemUptime, windowNumber: window.windowNumber,
+                    context: nil, characters: text, charactersIgnoringModifiers: text,
+                    isARepeat: false, keyCode: key) else { throw ProbeError.event }
+                window.sendEvent(event)
+            }
+        }
+
+        let clicks = [(320, 95), (200, 440), (620, 95)]
+        func sendClicks(_ points: [(Int, Int)]) throws {
+            for (x, y) in points {
+                let location = NSPoint(x: x, y: 479 - y)
+                guard let event = NSEvent.mouseEvent(with: .leftMouseDown, location: location, modifierFlags: [],
+                    timestamp: ProcessInfo.processInfo.systemUptime, windowNumber: window.windowNumber,
+                    context: nil, eventNumber: 0, clickCount: 1, pressure: 1)
+                else { throw ProbeError.event }
+                view.mouseDown(with: event)
+            }
+        }
+
+        let enter: [KeyEvent] = [(.keyDown, 36, "\r", []), (.keyUp, 36, "\r", [])]
+        let escape: [KeyEvent] = [(.keyDown, 53, "\u{1b}", []), (.keyUp, 53, "\u{1b}", [])]
+        if manual {
+            NSApplication.shared.activate()
+            window.makeKeyAndOrderFront(nil)
+            FileHandle.standardError.write(Data(
+                "Окно FUMA ARM64 готово. Нажмите Пробел, левый Command и J, затем отпустите J, Command и Пробел.\n".utf8
+            ))
+        } else if pointer {
+            try sendClicks(clicks)
+        } else if chord {
+            try sendKeys([
+                (.keyDown, 49, " ", []), (.flagsChanged, 55, "", .command),
+                (.keyDown, 38, "j", .command), (.keyUp, 38, "j", .command),
+                (.flagsChanged, 55, "", []), (.keyUp, 49, " ", [])
+            ])
+            if mixed {
+                guard let disk else { throw ProbeError.arguments }
+                let folder = disk.deletingLastPathComponent()
+                func checkFrame(after batch: Int, expected: String, filename: String) async throws {
+                    let capture = folder.appendingPathComponent(filename)
+                    while true {
+                        if device.requestCount > batch,
+                           let (_, image) = try FrameProbe.captureWindow(window, to: capture),
+                           FrameProbe.matchesSheet(image, expected: expected) { return }
+                        if let error = outcome.error { throw error }
+                        guard ContinuousClock.now < deadline, !outcome.stopped else { throw ProbeError.timeout }
+                        try await Task.sleep(for: .milliseconds(50))
+                    }
+                }
+                try await checkFrame(after: 1, expected: "перенос-из-отчёта", filename: "первый-кадр-сеанса.png")
+                try sendKeys(escape)
+                try await checkFrame(after: 2, expected: "холст-без-выбора-3", filename: "холст-сеанса.png")
+                let selections = [2, 3, 3]
+                for (index, point) in clicks.enumerated() {
+                    try sendClicks([point])
+                    try await checkFrame(after: index + 3, expected: "холст-выбор-\(selections[index])",
+                                         filename: "щелчок-сеанса-\(index + 1).png")
+                }
+                try sendKeys(enter)
+                try await checkFrame(after: 6, expected: "лист-пусто", filename: "последний-кадр-сеанса.png")
+                device.finishSession()
+            }
+        } else {
+            try sendKeys(enter + (control ? enter : escape))
+        }
+        var received = -1
+        var focused = false
+        while !outcome.stopped {
+            if let error = outcome.error { throw error }
+            if manual {
+                let current = device.receivedCount
+                focused = focused || window.isKeyWindow
+                if current != received {
+                    window.title = "FUMA ARM64 — Пробел → левый Command → J · отчётов: \(current)"
+                    received = current
+                    if device.complete, let disk {
+                        let reports = disk.deletingLastPathComponent().appendingPathComponent("отчёты-окна.raw")
+                        try device.receivedReports.write(to: reports, options: .atomic)
+                    }
+                }
+            }
+            guard ContinuousClock.now < deadline else {
+                if machine.canStop { try await machine.stop() }
+                if manual {
+                    let info = "Отчётов: \(device.receivedCount). Фокус окна: \(focused ? "да" : "нет").\n"
+                    FileHandle.standardError.write(Data(info.utf8))
+                }
+                throw ProbeError.timeout
+            }
+            try await Task.sleep(for: .milliseconds(20))
+        }
+        print("FUMA:VZ:HID:OK")
+    }
+}
