@@ -360,14 +360,27 @@ _start:
     b.ne .Lfailure
 #ifdef FUMA_XHCI_ADDRESS_ENABLED
     bl .LxhciPrepareAddress
+#ifdef FUMA_XHCI_ADDRESS_NO_EP0
+    mov w15, #1 // Add Context: только Slot. EP0 оставлен без Add.
+    str w15, [x26, #4]
+    mov w4, #5 // Проверенный ответ Apple VM: TRB Error.
+#endif
     bl .LxhciSubmitCommand
     cmp w0, #1
     b.ne .Lfailure
     adr x15, .LxhciOutputContext
     ldr w17, [x15, #12]
+#ifdef FUMA_XHCI_ADDRESS_NO_EP0
+    cbnz w17, .Lfailure // Отказ не меняет состояние и адрес выходного слота.
+    mov w4, #1
+    mov w6, #0x5c00
+    bl .LxhciSubmitCommand
+    cbnz w0, .Lfailure
+#else
     ubfx w17, w17, #27, #5
     cmp w17, #1 // Slot State = Default после Address Device с BSR.
     b.ne .Lfailure
+#endif
 #endif
 #ifdef FUMA_XHCI_RING_WRAP
     mov w5, #34
