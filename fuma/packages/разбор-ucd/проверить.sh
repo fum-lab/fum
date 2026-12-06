@@ -1,24 +1,29 @@
 #!/bin/bash
 set -euo pipefail
+export GIT_OPTIONAL_LOCKS=0 GIT_NO_LAZY_FETCH=1 GIT_NO_REPLACE_OBJECTS=1
 
 root=$(cd "$(dirname "$0")/../../.." && pwd -P)
 d="$root/fuma/packages/разбор-ucd"
-source_file="$root/Приложения/FUMA/Симуляторы/ARM64/начальные-данные/ucd/UnicodeData.txt"
-output="$root/.fum-sdk/разбор-ucd"
+archive="Приложения/FUMA/Симуляторы/ARM64/начальные-данные"
+pin=621725661e0ba641d74ff71c8649575ec9c995fd
+output=${FUMA_UCD_OUTPUT:-"$root/.fum-sdk/разбор-ucd"}
+source_file="$output/UnicodeData.txt"
 build="$root/.fum-sdk/граф-три-исполнителя"
 mkdir -p "$output"
 if [[ -z ${FUMA_UCD_PROBE:-} ]]; then
     swift build --package-path "$root/Прототипы/память-структурирующих-операторов" \
-        --scratch-path "$build" --jobs 3 --product FUMStructuringOperatorMemoryProbe >&2
+        --scratch-path "$build" --jobs 1 --product FUMStructuringOperatorMemoryProbe >&2
+    bin=$(swift build --package-path "$root/Прототипы/память-структурирующих-операторов" \
+        --scratch-path "$build" --show-bin-path)
 fi
-probe=${FUMA_UCD_PROBE:-"$build/debug/FUMStructuringOperatorMemoryProbe"}
+probe=${FUMA_UCD_PROBE:-"$bin/FUMStructuringOperatorMemoryProbe"}
 record="$d/определение-записи.json"
 jq -n -f "$d/собрать-определение.jq" | cmp - "$record"
-jq -f "$d/пакет-записей.jq" "$record" > "$output/пакет.json"
+fold="$d/определение-свёртки.json"
+jq -cf "$d/свернуть-пакет.jq" "$record" | cmp - "$fold"
 
 # Поле 0 подаётся как байты, поля 1–14 сохраняют исходные значения.
 sample='["0041","LATIN CAPITAL LETTER A","Lu","0","L","","","","","N","","","","0061",""]'
-project='[."кодоваяТочка",."скаляр",."имя",."категория",."классКомбинирования",."двунаправленныйКласс",."отражаемый",."верхнийРегистр",."нижнийРегистр",."титульныйРегистр"]'
 execute() {
     "$probe" исполнить --определение "$1" --вход текст
 }
@@ -46,31 +51,49 @@ reject '$row | .[0] = "004G"' диапазон-JSON
 reject '$row | .[0] = "110000"' диапазон-JSON
 reject '$row | .[2] = "XX"' путь-JSON
 
-source_line=$(jq -rn --argjson row "$sample" '$row | join(";")')
-check_offset() {
-    local code=$1 bad=$2 status=0
-    printf '%s\n%s\n' "$source_line" "$bad" > "$output/повреждённый.txt"
+run_fold() {
+    local source=$1
+    local batch_size=$2
+    perl "$d/подготовить-пакеты.pl" "$source" "$batch_size" |
+        while IFS= read -r batch; do
+            printf '%s' "$batch" | execute "$fold" |
+                jq -ac '."результат"."значение" | fromjson | .[] | select(. != null)'
+        done
+}
+
+# Пакет из одной новой строки принуждает First/Last пересечь границу.
+printf '%s\n' '0100;<RANGE, First>;Lu;0;L;;;;;N;;;;;' '0101;<RANGE, Last>;Lu;0;L;;;;;N;;;;;' > "$output/стык.txt"
+run_fold "$output/стык.txt" 1 | jq -ac '."интервал" | select(. != null)' > "$output/стык.jsonl"
+printf '%s\n' '[256,257,"RANGE","Lu","0","L","","","","","N","","","","",""]' | cmp - "$output/стык.jsonl"
+
+jq -c '.[]' "$d/ошибки.json" | while IFS= read -r test_case; do
+    jq -r '."строки"[]' <<< "$test_case" > "$output/повреждённый.txt"
+    status=0
     perl "$d/эталон.pl" intervals "$output/повреждённый.txt" \
         > "$output/эталон.stdout" 2> "$output/эталон.stderr" || status=$?
     [[ $status -ne 0 ]]
-    printf '%s@%s\n' "$code" "$((${#source_line} + 1))" | cmp - "$output/эталон.stderr"
-}
-check_offset fields "0042;TOO FEW"
-check_offset range "0042;<RANGE, Last>;Lu;0;L;;;;;N;;;;;"
+    jq -r '."ожидание" | ."отказ" + "@" + (."смещение"|tostring)' <<< "$test_case" |
+        cmp - "$output/эталон.stderr"
+    run_fold "$output/повреждённый.txt" 1 | jq -acS 'select(has("отказ"))' > "$output/отказы.jsonl"
+    jq -acS '."ожидание"' <<< "$test_case" | cmp - "$output/отказы.jsonl"
+done
 
-perl "$d/эталон.pl" intervals "$source_file" > "$output/интервалы.jsonl"
+git -C "$root" show "$pin:$archive/ucd/UnicodeData.txt" > "$source_file"
+git -C "$root" show "$pin:$archive/manifest.json" |
+    jq -er '.[] | select(.id==1 and .release=="17.0.0") | [.sha256,.bytes] | @tsv' |
+    while IFS=$'\t' read -r sha size; do
+        printf '%s  %s\n' "$sha" "$source_file" | shasum -c
+        [[ $(wc -c < "$source_file") -eq $size ]]
+    done
+perl "$d/эталон.pl" full "$source_file" > "$output/ожидания.jsonl"
+perl "$d/эталон.pl" intervals "$source_file" > "$output/интервалы-эталона.jsonl"
+run_fold "$source_file" 128 > "$output/свёртка.jsonl"
+jq -ac '."строка"' "$output/свёртка.jsonl" > "$output/наблюдения.jsonl"
+jq -ac '."интервал" | select(. != null)' "$output/свёртка.jsonl" > "$output/интервалы.jsonl"
+cmp "$output/ожидания.jsonl" "$output/наблюдения.jsonl"
+cmp "$output/интервалы-эталона.jsonl" "$output/интервалы.jsonl"
+[[ $(wc -l < "$output/наблюдения.jsonl") -eq 40575 ]]
 [[ $(wc -l < "$output/интервалы.jsonl") -eq 40555 ]]
 [[ $(shasum -a 256 < "$output/интервалы.jsonl" | cut -d' ' -f1) == bff3261ee31d0a0e240467b408f34ba459213166ddec9f2a6f67e16e7c67c1e2 ]]
-perl "$d/эталон.pl" rows "$source_file" > "$output/ожидания.jsonl"
-perl "$d/эталон.pl" input "$source_file" > "$output/строки.jsonl"
-perl -ne '
-    chomp; push @batch, $_;
-    if (@batch == 128 || eof) { print "[", join(",", @batch), "]\n"; @batch = (); }
-' "$output/строки.jsonl" > "$output/пакеты.jsonl"
-while IFS= read -r batch; do
-    printf '%s' "$batch" | execute "$output/пакет.json" |
-        jq -ac ".\"результат\".\"значение\" | fromjson | .[] | $project"
-done < "$output/пакеты.jsonl" > "$output/наблюдения.jsonl"
-cmp "$output/ожидания.jsonl" "$output/наблюдения.jsonl"
-printf 'FUMA: %s записей совпали с эталоном, First/Last в эталоне дали 40555 интервалов\n' \
-    "$(wc -l < "$output/наблюдения.jsonl" | tr -d ' ')"
+printf 'FUMA: 40575 записей по 15 полей, 40555 интервалов, стык порций и %s адресных отказов.\n' \
+    "$(jq length "$d/ошибки.json")"
