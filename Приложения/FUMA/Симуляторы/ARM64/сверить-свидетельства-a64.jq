@@ -298,9 +298,41 @@ def attachTranslationDetails($forms; $report):
         if ."тип" == "Instruction.Instruction"
         then . + {"машинныеСловаГрафов": ($byPath[."путь" | tojson] // [] | map(del(."путь")))}
         else . end);
+def encodedRegister($fields; $stackField):
+    . as $field | $fields[$field] as $bits
+    | if ($bits | type != "string" or (test("^[01]{5}$") | not))
+      then error("Неверное кодированное поле регистра " + $field)
+      else reduce ($bits | explode[]) as $bit (0; 2 * . + $bit - 48)
+        | if . < 31 then "x" + tostring
+          elif $field == $stackField then "sp"
+          else "xzr"
+          end
+      end;
+def checkGraphWordRegisters($form; $resources; $abi):
+    ."слово" as $word
+    | ($form | decodedForm(wordBits($word)) | ."поля") as $fields
+    | ($resources."полеСтековогоУказателя") as $stack
+    | [$resources."поляЧтения"[] | encodedRegister($fields; $stack)] as $reads
+    | [$resources."поляЗаписи"[] | encodedRegister($fields; $stack)] as $writes
+    | ($abi."результат" + $abi."временные" + ["xzr"]) as $working
+    | ($abi."аргументы" + $working) as $allowedReads
+    | if (($reads - ($allowedReads + (if $resources."полеВозврата" != null then [$abi."возврат"] else [] end))) != [])
+         or ($writes - $working) != []
+         or ($resources."полеВозврата" != null and
+             ($resources."полеВозврата" | encodedRegister($fields; $stack)) != $abi."возврат")
+      then error("Регистры слова " + $word + " графа " + ."граф" +
+             " выходят за соглашение FUMA: " + ([$reads, $writes] | tojson))
+      else . + {"регистрыЧтения": $reads, "регистрыЗаписи": $writes}
+      end;
 def attachFormResources($forms; $manifest; $conditions):
     if $manifest."схема" != "fum.a64-form-resources.1" or $manifest."источник" != $forms."источник"
     then error("Ресурсы форм ARM64 относятся к другому выпуску") else . end
+    | $manifest."соглашениеГрафов" as $abi
+    | if ($abi | type != "object" or .["возврат"] != "x30"
+          or any(["аргументы", "результат", "временные"][]; . as $key
+             | ($abi[$key] | type != "array" or length == 0
+                 or any(.[]; type != "string" or (test("^x([0-9]|[12][0-9])$") | not)))))
+      then error("Неверное регистровое соглашение графов FUMA") else . end
     | [$manifest."группы"[] | . as $group | ."формы"[]
         | {"имя": ., "ресурсы": ($group | del(."формы"))}] as $entries
     | if ($entries | length == 0 or length != (unique_by(."имя") | length))
@@ -321,6 +353,11 @@ def attachFormResources($forms; $manifest; $conditions):
              and ($resources."источники" | type == "array" and length > 0
                   and all(.[]; type == "string" and startswith("https://")))
              and ($resources."условныйЭффект" == null or $resources."условныйЭффект" == "GCS")
+             and all(["полеСтековогоУказателя", "полеВозврата"][]; . as $key
+                 | ($resources[$key] == null or
+                    (($resources."поляЧтения" + $resources."поляЗаписи") | index($resources[$key])) != null))
+             and ($resources."полеВозврата" == null or
+                  ($resources."поляЧтения" | index($resources."полеВозврата")) != null)
           then .
           else error("Неверные ресурсы формы ARM64 " + $entry."имя")
           end)
@@ -330,13 +367,16 @@ def attachFormResources($forms; $manifest; $conditions):
         else ($byName[."путь"[-1]]."ресурсы") as $resources
           | if $resources == null
             then error("Нет объявления ресурсов для выданной формы ARM64 " + (."путь" | join("/")))
-            else . + {"ресурсыИнструкции": ($resources
+            else $base[."путь"[-1]][0] as $form
+              | ."машинныеСловаГрафов" |= map(checkGraphWordRegisters($form; $resources; $abi))
+              | . + {"ресурсыИнструкции": ($resources
                   + (if $resources."условныйЭффект" == "GCS"
                      then {"применимостьGCS": (if $conditions."признаки".FEAT_GCS == false
                            then "исключена-профилем" else "зависит-от-режима" end)}
                      else {} end))}
             end
         end)
+    | . + {"соглашениеГрафов": $abi}
     | ."формы"."сРесурсамиИнструкции" =
         ([."деталиФорм"[] | select(has("ресурсыИнструкции"))] | length);
 def coverage($total; $observed):
