@@ -8,6 +8,7 @@ struct Отказ: Error, CustomStringConvertible {
 struct Квитанция: Encodable {
     let маршрут: String
     let ветка: String
+    let ссылка: String
     let названиеЧата: String
     let коммит: String
     let репозиторий: String
@@ -53,9 +54,8 @@ func подготовить(_ аргументы: [String]) throws -> Квита
 
     let имя = аргументы[2]
     let коммит = аргументы[3]
-    guard имя.wholeMatch(of: /[a-z0-9][a-z0-9-]{0,62}/) != nil,
-          коммит.wholeMatch(of: /[0-9a-f]{40}/) != nil else {
-        throw Отказ("Нужны имя узла из строчных латинских букв, цифр и дефисов и полный OID")
+    guard !имя.isEmpty, коммит.wholeMatch(of: /[0-9a-f]{40}/) != nil else {
+        throw Отказ("Нужны непустое имя работы и полный OID")
     }
     let кореньGit = try git(["rev-parse", "--show-toplevel"])
     guard URL(fileURLWithPath: кореньGit).standardizedFileURL.resolvingSymlinksInPath().path == папка.path,
@@ -67,11 +67,19 @@ func подготовить(_ аргументы: [String]) throws -> Квита
         throw Отказ("Нужен один origin вида https://github.com/владелец/репозиторий.git")
     }
 
-    let название = "codex/\(имя)"
-    let ветка = "fum-lab/fum/\(название)"
-    let ссылка = "refs/heads/\(ветка)"
-    var репозиторий = исходныйURL
+    let полныйИсточник = String(источник.1)
+    func имяВетки(_ репозиторий: String) throws -> String {
+        let ветка = "\(репозиторий)/codex/\(имя)"
+        _ = try git(["check-ref-format", "refs/heads/\(ветка)"])
+        return ветка
+    }
+
+    let ветка: String
+    let репозиторий: String
     if маршрут == "локально" {
+        репозиторий = исходныйURL
+        ветка = try имяВетки(полныйИсточник)
+        let ссылка = "refs/heads/\(ветка)"
         let существующий = try git(["for-each-ref", "--format=%(refname) %(objectname)", ссылка])
         if существующий.isEmpty {
             _ = try git(["branch", "--no-track", ветка, коммит])
@@ -81,13 +89,13 @@ func подготовить(_ аргументы: [String]) throws -> Квита
     } else {
         let владелец = аргументы[4]
         let имяФорка = аргументы[5]
-        let полныйИсточник = String(источник.1)
         let форк = "\(владелец)/\(имяФорка)"
         guard владелец.wholeMatch(of: /[a-zA-Z0-9][a-zA-Z0-9-]*/) != nil,
               имяФорка.wholeMatch(of: /[a-zA-Z0-9][a-zA-Z0-9_.-]*/) != nil,
               форк.lowercased() != полныйИсточник.lowercased() else {
             throw Отказ("Нужны явные владелец и имя отдельного форка")
         }
+        _ = try имяВетки(форк)
         func прочитатьФорк() throws -> РепозиторийGitHub {
             let данные = try запустить("gh", ["repo", "view", форк, "--json", "isFork,nameWithOwner,parent"], в: папка)
             return try JSONDecoder().decode(РепозиторийGitHub.self, from: данные)
@@ -105,6 +113,8 @@ func подготовить(_ аргументы: [String]) throws -> Квита
             throw Отказ("GitHub не подтвердил происхождение точного форка")
         }
         репозиторий = "https://github.com/\(найденный.nameWithOwner).git"
+        ветка = try имяВетки(найденный.nameWithOwner)
+        let ссылка = "refs/heads/\(ветка)"
         let ожидаемый = "\(коммит)\t\(ссылка)"
         let был = try git(["ls-remote", "--refs", репозиторий, ссылка])
         if был.isEmpty {
@@ -115,7 +125,7 @@ func подготовить(_ аргументы: [String]) throws -> Квита
         }
     }
 
-    return Квитанция(маршрут: маршрут, ветка: ветка, названиеЧата: название,
+    return Квитанция(маршрут: маршрут, ветка: ветка, ссылка: "refs/heads/\(ветка)", названиеЧата: ветка,
                      коммит: коммит, репозиторий: репозиторий)
 }
 

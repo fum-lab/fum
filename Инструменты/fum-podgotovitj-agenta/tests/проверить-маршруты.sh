@@ -10,6 +10,7 @@ trap 'rm -rf -- "$scratch"' EXIT
 repo="$scratch/узел"
 fork="$scratch/fork.git"
 branch=refs/heads/fum-lab/fum/codex/riscv64
+fork_branch=refs/heads/fork-node/fum-laptop/codex/platform/riscv64
 git init -q "$repo"
 git init -q --bare "$fork"
 git -C "$repo" -c user.name=FUM -c user.email=fixture@example.invalid commit --quiet --allow-empty -m base
@@ -19,7 +20,7 @@ git -C "$repo" remote add origin https://github.com/fum-lab/fum.git
 git -C "$repo" config protocol.https.allow never
 
 "$tool" локально "$repo" riscv64 "$base" | jq -e --arg base "$base" '
-    ."ветка" == "fum-lab/fum/codex/riscv64" and ."названиеЧата" == "codex/riscv64" and ."коммит" == $base
+    ."ветка" == "fum-lab/fum/codex/riscv64" and ."названиеЧата" == "fum-lab/fum/codex/riscv64" and ."ссылка" == "refs/heads/fum-lab/fum/codex/riscv64" and ."коммит" == $base
 ' >/dev/null
 "$tool" локально "$repo" riscv64 "$base" >/dev/null
 git -C "$repo" -c user.name=FUM -c user.email=fixture@example.invalid commit --quiet --allow-empty -m next
@@ -34,14 +35,14 @@ cat > "$scratch/bin/gh" <<'GH'
 set -eu
 case "$2" in
     view)
-        test "$*" = "repo view fork-node/fum --json isFork,nameWithOwner,parent"
+        test "$*" = "repo view fork-node/fum-laptop --json isFork,nameWithOwner,parent"
         test -f "$FUM_AGENT_FIXTURE_FORK" || exit 1
         cat "$FUM_AGENT_FIXTURE_FORK"
         ;;
     fork)
-        test "$*" = "repo fork fum-lab/fum --org fork-node --fork-name fum --clone=false --remote=false"
+        test "$*" = "repo fork fum-lab/fum --org fork-node --fork-name fum-laptop --clone=false --remote=false"
         test ! -f "$FUM_AGENT_FIXTURE_FORK"
-        printf '%s\n' '{"isFork":true,"nameWithOwner":"fork-node/fum","parent":{"nameWithOwner":"fum-lab/fum"}}' > "$FUM_AGENT_FIXTURE_FORK"
+        printf '%s\n' '{"isFork":true,"nameWithOwner":"fork-node/fum-laptop","parent":{"nameWithOwner":"fum-lab/fum"}}' > "$FUM_AGENT_FIXTURE_FORK"
         ;;
     *) exit 2 ;;
 esac
@@ -49,15 +50,24 @@ GH
 chmod +x "$scratch/bin/gh"
 export FUM_AGENT_FIXTURE_FORK="$scratch/fork.json"
 export PATH="$scratch/bin:$PATH"
-git -C "$repo" config "url.file://$fork.insteadOf" https://github.com/fork-node/fum.git
-"$tool" другой-узел "$repo" riscv64 "$base" fork-node fum | jq -e --arg base "$base" '
-    ."репозиторий" == "https://github.com/fork-node/fum.git" and ."коммит" == $base
+git -C "$repo" config "url.file://$fork.insteadOf" https://github.com/fork-node/fum-laptop.git
+"$tool" другой-узел "$repo" platform/riscv64 "$base" fork-node fum-laptop | jq -e --arg base "$base" '
+    ."репозиторий" == "https://github.com/fork-node/fum-laptop.git" and
+    ."ветка" == "fork-node/fum-laptop/codex/platform/riscv64" and ."названиеЧата" == ."ветка" and
+    ."ссылка" == "refs/heads/fork-node/fum-laptop/codex/platform/riscv64" and ."коммит" == $base
 ' >/dev/null
-"$tool" другой-узел "$repo" riscv64 "$base" fork-node fum >/dev/null
-if "$tool" другой-узел "$repo" riscv64 "$next" fork-node fum >/dev/null; then exit 1; fi
-printf '%s\n' '{"isFork":true,"nameWithOwner":"fork-node/fum","parent":{"nameWithOwner":"other/fum"}}' > "$FUM_AGENT_FIXTURE_FORK"
-if "$tool" другой-узел "$repo" riscv64 "$base" fork-node fum >/dev/null; then exit 1; fi
-[[ "$(git -C "$fork" rev-parse "$branch")" == "$base" ]]
+"$tool" другой-узел "$repo" platform/riscv64 "$base" fork-node fum-laptop >/dev/null
+if "$tool" другой-узел "$repo" platform/riscv64 "$next" fork-node fum-laptop >/dev/null; then exit 1; fi
+printf '%s\n' '{"isFork":true,"nameWithOwner":"fork-node/fum-laptop","parent":{"nameWithOwner":"other/fum"}}' > "$FUM_AGENT_FIXTURE_FORK"
+if "$tool" другой-узел "$repo" platform/riscv64 "$base" fork-node fum-laptop >/dev/null; then exit 1; fi
+[[ "$(git -C "$fork" rev-parse "$fork_branch")" == "$base" ]]
 [[ "$(git -C "$repo" remote get-url origin)" == https://github.com/fum-lab/fum.git ]]
+[[ -z $(git -C "$fork" for-each-ref --format='%(refname)' "$branch") ]]
+git -C "$repo" remote set-url origin https://github.com/local-node/fum-renamed.git
+"$tool" локально "$repo" core/parse "$base" | jq -e --arg base "$base" '
+    ."ветка" == "local-node/fum-renamed/codex/core/parse" and ."названиеЧата" == ."ветка" and
+    ."ссылка" == "refs/heads/local-node/fum-renamed/codex/core/parse" and ."коммит" == $base
+' >/dev/null
+if "$tool" локально "$repo" 'core/../parse' "$base" >/dev/null; then exit 1; fi
 [[ -z $(git -C "$repo" status --porcelain) ]]
 printf 'Маршруты ветки и форка подтверждены на локальных фикстурах.\n'
