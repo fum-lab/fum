@@ -41,7 +41,7 @@ case "${1:-}" in
         cat "$output/qemu.stdout"
         ;;
     --таймер|--таймер-gicv3|--журнал-таймера)
-        [[ $# == 1 || ( $# == 2 && "$1" == --журнал-таймера && ( "$2" == --vz || "$2" == --захват-vz ) ) ]]
+        [[ $# == 1 || ( $# == 2 && "$1" == --журнал-таймера && ( "$2" == --vz || "$2" == --захват-vz || "$2" == --захват-только-vz ) ) ]]
         graphs="$repo/fuma/packages/три-исполнителя"
         build="$repo/.fum-sdk/граф-три-исполнителя"
         swift build --package-path "$repo/Прототипы/память-структурирующих-операторов" \
@@ -96,7 +96,7 @@ case "${1:-}" in
             if [[ $# == 2 ]]; then
                 build_vz
             fi
-            if [[ ${2:-} == --захват-vz ]]; then
+            if [[ ${2:-} == --захват-vz || ${2:-} == --захват-только-vz ]]; then
                 capture_vz() {
                     local count=$1 expected=$2
                     shift 2
@@ -116,9 +116,11 @@ case "${1:-}" in
                     dd if="$disk" bs=512 count=1 2>/dev/null | cmp "$disk.first" -
                     before=$(shasum -a 256 "$disk")
                     replay_vz "$expected"
-                    run_journal REPLAY on > "$output/timer-journal-vz-qemu.stdout"
-                    printf 'FUMA:%02d\n' "$expected" | cmp - "$output/timer-journal-vz-qemu.stdout"
-                    printf 'VirtIO MMIO: журнал Apple VM → %s\n' "$expected"
+                    if [[ "$2" == --захват-vz ]]; then
+                        run_journal REPLAY on > "$output/timer-journal-vz-qemu.stdout"
+                        printf 'FUMA:%02d\n' "$expected" | cmp - "$output/timer-journal-vz-qemu.stdout"
+                        printf 'VirtIO MMIO: журнал Apple VM → %s\n' "$expected"
+                    fi
                     [[ "$(shasum -a 256 "$disk")" == "$before" ]]
                     if [[ "$count" == 1 ]]; then
                         dd if="$disk" of="$disk.previous" bs=512 skip=1 count=1 2>/dev/null
@@ -145,10 +147,12 @@ case "${1:-}" in
                 interpret_journal | jq -e '."статус" == "принят" and ."число" == 31' >/dev/null
                 before=$(shasum -a 256 "$disk")
                 replay_vz 11
-                run_journal REPLAY on > "$output/timer-journal-vz-qemu.stdout"
-                printf 'FUMA:11\n' | cmp - "$output/timer-journal-vz-qemu.stdout"
+                if [[ "$2" == --захват-vz ]]; then
+                    run_journal REPLAY on > "$output/timer-journal-vz-qemu.stdout"
+                    printf 'FUMA:11\n' | cmp - "$output/timer-journal-vz-qemu.stdout"
+                fi
                 [[ "$(shasum -a 256 "$disk")" == "$before" ]]
-                printf 'Apple VM и QEMU: запасной журнал → 11\n'
+                printf 'Запасной журнал: 11\n'
                 exit 0
             fi
             for count in 31 1 2; do
