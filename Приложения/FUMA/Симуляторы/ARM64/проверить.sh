@@ -84,7 +84,7 @@ case "${1:-}" in
                     "$probe" исполнить --определение "$repo/fuma/packages/zhurnal-preryivanij-arm64/определение.json" --вход текст |
                     jq -ce '."результат"."значение" | fromjson'
             }
-            for count in 1 2; do
+            for count in 31 1 2; do
                 assemble timer-journal-SAVE -DFUMA_BLOCK -DFUMA_TIMER_IRQ=1 "-DFUMA_TIMER_EVENTS=$count" \
                     -DFUMA_TIMER_SAVE "-DFUMA_GRAPH=\"$output/timer-graph.s\""
                 expected=$(printf '[%s,3,4]' "$count" | "$probe" исполнить --определение "$graph" --вход текст |

@@ -161,10 +161,17 @@
     cbnz w0, .Lfailure
 #endif
 #else
+    cmp x20, #999
+    b.hi .Lfailure
     adr x21, .Lprefix
     bl .LwriteString
-    cmp x20, #99
-    b.hi .Lfailure
+    mov x22, #100
+    udiv x23, x20, x22
+    cbz x23, .LwriteLastTwoDigits
+    msub x20, x23, x22, x20
+    add w0, w23, #48
+    bl .LwriteByte
+.LwriteLastTwoDigits:
     mov x22, #10
     udiv x23, x20, x22
     msub x24, x23, x22, x20
