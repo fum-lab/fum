@@ -1,4 +1,5 @@
 import AppKit
+import Carbon.HIToolbox
 import Darwin
 import CryptoKit
 import Foundation
@@ -15,6 +16,8 @@ private enum РежимОкна: String {
     case переносПоШирине = "--проверка-стрелок-при-переносе"
     case вписывание = "--проверка-вписывания-листа"
     case полноэкранноеВписывание = "--проверка-полноэкранного-листа"
+    case сменаЛиста = "--проверка-смены-листа"
+    case сменаЛистаБезОкна = "--проверка-смены-листа-без-окна"
     case правило = "--проверка-правила-ввода"
     case отладочныйMCP = "--отладочный-mcp"
     case проверкаMCP = "--проверка-отладочного-mcp"
@@ -28,7 +31,8 @@ private enum РежимОкна: String {
     var проверкаКлавиатуры: Bool { проверкаФизическойКлавиши || self == .правило }
     var синтетическийВвод: Bool { проверкаКлавиатуры || проверкаЛиста || self == .проверкаMCP }
     var проверяетПоказ: Bool { self == .показ || проверкаЛиста || проверкаКлавиатуры }
-    var проверкаЛиста: Bool { self == .вписывание || self == .полноэкранноеВписывание }
+    var проверкаСменыЛиста: Bool { self == .сменаЛиста || self == .сменаЛистаБезОкна }
+    var проверкаЛиста: Bool { self == .вписывание || self == .полноэкранноеВписывание || проверкаСменыЛиста }
     var вписываетЛист: Bool { self == .обычный || проверкаЛиста }
     var строкВПроверкеЛиста: Int { self == .полноэкранноеВписывание ? 64 : 16 }
     var используетMCP: Bool { self == .отладочныйMCP || self == .проверкаMCP }
@@ -37,13 +41,17 @@ private enum РежимОкна: String {
 @MainActor
 enum ОкноТекстаFUMA {
     static func main() {
-        let приложение = NSApplication.shared
-        приложение.setActivationPolicy(.regular)
         do {
             var аргументы = CommandLine.arguments
             let читатьДоску = аргументы.last == "--разрешить-чтение-доски"
             if читатьДоску { аргументы.removeLast() }
             let сеанс = try СеансОкнаТекста(аргументы: аргументы)
+            if РежимОкна(аргументы) == .сменаЛистаБезОкна {
+                try сеанс.проверитьСменуЛистаБезОкна()
+                return
+            }
+            let приложение = NSApplication.shared
+            приложение.setActivationPolicy(.regular)
             let контроллер = ПоверхностьТекста(сеанс: сеанс, читатьДоску: читатьДоску)
             приложение.delegate = контроллер
             приложение.run()
@@ -214,6 +222,13 @@ final class СеансОкнаТекста: ObservableObject {
     var изолированнаяПроверкаMCP: Bool { режим == .проверкаMCP }
     var снятьТекстуруПроверкиЛиста: Bool { режим.проверкаЛиста }
     private var размерПолноэкраннойПроверки: CGSize?
+    private struct НаблюдениеЛиста: Encodable {
+        let кадр: КвитанцияПоказаMetal
+        let текст: String
+        let начало, конец, x: Int
+        let png: Data
+    }
+    private var наблюденияЛистов: [НаблюдениеЛиста] = []
 
     func подтвердитьПолноэкранныйХолст(размер: CGSize, экран: CGSize, масштаб: CGFloat) {
         guard режим == .полноэкранноеВписывание else { return }
@@ -495,12 +510,13 @@ final class СеансОкнаТекста: ObservableObject {
         let текстПроверки: String
         switch режим {
         case .переносПоШирине: текстПроверки = "ppp"
-        case .вписывание, .полноэкранноеВписывание:
+        case .вписывание, .полноэкранноеВписывание, .сменаЛиста, .сменаЛистаБезОкна:
             текстПроверки = (1...режим.строкВПроверкеЛиста).map { String(format: "FUMA %02d", $0) }
                 .joined(separator: "\n")
         default: текстПроверки = ""
         }
-        let начало = ПамятьРедактораFUMA(текст: .init(номер: 0, текст: текстПроверки, начало: 0, конец: 0))
+        let начало = ПамятьРедактораFUMA(
+            текст: .init(номер: 0, текст: текстПроверки, начало: 0, конец: режим.проверкаСменыЛиста ? 4 : 0))
         let история = try ХранилищеВерсийFUMA(программа: программа("история-версий/переход.json"),
             основание: СнимокТекстовогоРедактораFUMA(начало), профиль: "текстовый-буфер.1", каталог: каталог)
         let ревизия = Bundle.main.url(forResource: "Ревизия-Git", withExtension: "txt")
@@ -635,6 +651,15 @@ final class СеансОкнаТекста: ObservableObject {
 
     func принять(клавиша: Int, фаза: СобытиеКлавишиFUMA.Фаза, модификаторы: Int,
                  ожиданиеAppKitНс: UInt64?) -> Bool {
+        // Shift и Option в маске оконного адаптера, коды клавиш USB HID.
+        if (обычноеОкно || режим.проверкаСменыЛиста), фаза == .вниз, модификаторы == 5 {
+            switch клавиша {
+            case 40: выполнитьКомандуЛиста(вперёд: nil); return true
+            case 79: выполнитьКомандуЛиста(вперёд: true); return true
+            case 80: выполнитьКомандуЛиста(вперёд: false); return true
+            default: break
+            }
+        }
         let приём = DispatchTime.now().uptimeNanoseconds
         номерСобытия += 1
         guard let таблица = таблицы[раскладка] else { return false }
@@ -687,6 +712,20 @@ final class СеансОкнаТекста: ObservableObject {
             let причина = (error as? ОшибкаИсполнения)?.код ?? String(describing: type(of: error))
             состояние = "Событие \(номерСобытия) · отказ \(причина) · состояние \(память.текст.номер) · кадр \(номерКадра)"
             return былПоиск
+        }
+    }
+
+    private func выполнитьКомандуЛиста(вперёд: Bool?) {
+        do {
+            _ = try изменитьИсторию(показать: { (итог: ИсходИсторииFUMA) in
+                if итог == .безИзменения { return "Соседнего листа нет" }
+                return вперёд == nil ? "Новый лист" : "Лист открыт"
+            }) { проверить in
+                if let вперёд { return try редактор.переключитьЛист(вперёд: вперёд, проверить: проверить) }
+                return try редактор.создатьЛист(проверить: проверить)
+            }
+        } catch {
+            состояние = "Лист · отказ \(error)"
         }
     }
 
@@ -941,7 +980,9 @@ final class СеансОкнаТекста: ObservableObject {
         }
         guard режим.проверяетПоказ else { return }
         do {
-            if режим.проверкаЛиста {
+            if режим == .сменаЛиста {
+                try проверитьСменуЛиста(квитанция, расположение: сцена.строка, снимок: снимок)
+            } else if режим.проверкаЛиста {
                 try проверитьВписывание(квитанция, сцена: сцена, снимок: снимок)
             } else if режим.проверкаФизическойКлавиши {
                 switch try проверкаКлавиши.принять(квитанция, события: номерСобытия, память: память.текст,
@@ -975,15 +1016,9 @@ final class СеансОкнаТекста: ObservableObject {
         let начала = Array(stride(from: 0, to: 8 * режим.строкВПроверкеЛиста, by: 8))
         guard let полосы = сцена.строка.строки, полосы.map(\.начало) == начала,
               полосы.allSatisfy({ !$0.полоса.isEmpty && $0.полоса.upperBound <= кадр.высота }),
-              let x = полосы.first?.границыГрафем.first, x > 24,
-              let текстура = try снимок?.прочитать(),
-              let байты = CGDataProvider(data: текстура.bgra as CFData),
-              let изображение = CGImage(width: текстура.ширина, height: текстура.высота, bitsPerComponent: 8,
-                  bitsPerPixel: 32, bytesPerRow: текстура.ширина * 4, space: CGColorSpaceCreateDeviceRGB(),
-                  bitmapInfo: [.byteOrder32Little, CGBitmapInfo(rawValue: CGImageAlphaInfo.noneSkipFirst.rawValue)],
-                  provider: байты, decode: nil, shouldInterpolate: false, intent: .defaultIntent),
-              let png = NSBitmapImageRep(cgImage: изображение).representation(using: .png, properties: [:])
+              let x = полосы.first?.границыГрафем.first, x > 24
         else { throw ОтказИстории.неверныйВход }
+        let png = try Self.png(снимок)
         struct Наблюдение: Encodable {
             let кадр: КвитанцияПоказаMetal
             let началаСтрок: [Int]
@@ -992,6 +1027,69 @@ final class СеансОкнаТекста: ObservableObject {
         }
         try завершитьПроверку(Наблюдение(кадр: квитанция, началаСтрок: начала,
             полныйЭкран: режим == .полноэкранноеВписывание, png: png))
+    }
+
+    private func проверитьСменуЛиста(_ кадр: КвитанцияПоказаMetal,
+        расположение: РасположениеСтрокиFUMA, снимок: ПредъявлениеМаскиMetal.КопияТекстуры?) throws {
+        let этап = наблюденияЛистов.count
+        guard кадр.номерКадра > (наблюденияЛистов.last?.кадр.номерКадра ?? 0) else { return }
+        let текст = память.текст
+        let исходный = (1...16).map { String(format: "FUMA %02d", $0) }.joined(separator: "\n")
+        let ожидаемый = [исходный, "", "p", исходный, "p"]
+        let выделения = [0..<4, 0..<0, 1..<1, 0..<4, 1..<1]
+        guard ожидаемый.indices.contains(этап), текст.текст == ожидаемый[этап],
+              (текст.начало..<текст.конец) == выделения[этап],
+              let x = расположение.границыГрафем.first,
+              ((этап == 0 || этап == 3) ? x > 24 : x == 24)
+        else { throw ОтказИстории.неверныйВход }
+        наблюденияЛистов.append(.init(кадр: кадр, текст: текст.текст, начало: текст.начало,
+            конец: текст.конец, x: x, png: try Self.png(снимок)))
+        let команды = [(kVK_Return, "\r"), (kVK_ANSI_R, "r"),
+                       (kVK_LeftArrow, "\u{f702}"), (kVK_RightArrow, "\u{f703}")]
+        if команды.indices.contains(этап) {
+            let (клавиша, символы) = команды[этап]
+            try ПроверкаФизическойКлавиши.отправить(символы, клавиша: клавиша,
+                модификаторы: этап == 1 ? [] : [.shift, .option], принять: принять)
+        } else {
+            guard наблюденияЛистов[0].png == наблюденияЛистов[3].png,
+                  наблюденияЛистов[2].png == наблюденияЛистов[4].png
+            else { throw ОтказИстории.неверныйВход }
+            if режим == .сменаЛиста { try завершитьПроверку(наблюденияЛистов) }
+        }
+    }
+
+    func проверитьСменуЛистаБезОкна() throws {
+        let ширина = 820, высота = 360
+        переразложить(ширина: ширина, высота: высота)
+        let описание = MTLTextureDescriptor.texture2DDescriptor(pixelFormat: .bgra8Unorm,
+            width: ширина, height: высота, mipmapped: false)
+        описание.usage = [.shaderWrite]
+        guard let текстура = кадр.устройство.makeTexture(descriptor: описание),
+              let очередь = кадр.устройство.makeCommandQueue() else { throw РастрMetal.Ошибка.устройство }
+        for _ in 0..<5 {
+            guard let команда = очередь.makeCommandBuffer() else { throw РастрMetal.Ошибка.устройство }
+            try показ.записать(кадр, в: текстура, команда: команда)
+            let снимок = try ПредъявлениеМаскиMetal.снятьТекстуру(текстура, команда: команда)
+            команда.commit()
+            команда.waitUntilCompleted()
+            try проверитьСменуЛиста(.init(номерКадра: номерКадра, ширина: ширина, высота: высота),
+                расположение: расположение, снимок: снимок)
+        }
+        guard наблюденияЛистов.count == 5 else { throw ОтказИстории.неверныйВход }
+        let данные = try каноническиеДанные(наблюденияЛистов)
+        try FileHandle.standardOutput.write(contentsOf: данные + Data([10]))
+    }
+
+    private static func png(_ снимок: ПредъявлениеМаскиMetal.КопияТекстуры?) throws -> Data {
+        guard let текстура = try снимок?.прочитать(),
+              let байты = CGDataProvider(data: текстура.bgra as CFData),
+              let изображение = CGImage(width: текстура.ширина, height: текстура.высота, bitsPerComponent: 8,
+                  bitsPerPixel: 32, bytesPerRow: текстура.ширина * 4, space: CGColorSpaceCreateDeviceRGB(),
+                  bitmapInfo: [.byteOrder32Little, CGBitmapInfo(rawValue: CGImageAlphaInfo.noneSkipFirst.rawValue)],
+                  provider: байты, decode: nil, shouldInterpolate: false, intent: .defaultIntent),
+              let png = NSBitmapImageRep(cgImage: изображение).representation(using: .png, properties: [:])
+        else { throw ОтказИстории.неверныйВход }
+        return png
     }
 
     private func выполнитьПроверкуПравила(_ шаг: ПроверкаПравилаВвода.Шаг) throws {
@@ -1043,7 +1141,7 @@ final class СеансОкнаТекста: ObservableObject {
         guard режим.проверяетПоказ else { return }
         do {
             try await Task.sleep(for: .seconds(5))
-            отказПоказа("За 5 секунд не получена квитанция предъявления")
+            отказПоказа("За 5 секунд не получена квитанция предъявления кадра \(номерКадра)")
         } catch {
             return
         }
