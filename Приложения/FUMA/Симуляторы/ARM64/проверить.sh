@@ -38,14 +38,27 @@ check_system_accesses() {
 }
 
 graph_receipt() {
-    local source=$1 assembly=$2 cases=$3 control=$4
+    local source=$1 assembly=$2 cases=$3 control=$4 guest=$5
     local name=${source##*/}
+    local bounds start size words
+    bounds=$("$llvm_bin/llvm-nm" --format=posix "$output/$guest.o" |
+        awk '$1 == "_fum_arithmetic" && $2 == "T" {print $3, $4}')
+    [[ $bounds =~ ^([0-9a-fA-F]+)\ ([0-9a-fA-F]+)$ ]] || return 1
+    start=$((16#${BASH_REMATCH[1]}))
+    size=$((16#${BASH_REMATCH[2]}))
+    (( start % 4 == 0 && size > 0 && size % 4 == 0 )) || return 1
+    # Образ — двоичная секция .text с нулевым адресом ELF. ARM64 хоста и гостя — little-endian.
+    words=$(LC_ALL=C od -An -v -j "$start" -N "$size" -tx4 "$output/$guest.Image" |
+        jq -eRsc --argjson count "$((size / 4))" '
+          [scan("[^[:space:]]+")] |
+          select(length == $count and all(.[]; test("^[0-9a-f]{8}$")))')
     jq -cn --arg graph "${name%.json}" --arg mode "$mode" \
         --arg source "$(shasum -a 256 < "$source" | cut -d' ' -f1)" \
         --arg assembly "$(shasum -a 256 < "$assembly" | cut -d' ' -f1)" \
-        --argjson cases "$cases" --argjson control "$control" \
+        --arg image "$(shasum -a 256 < "$output/$guest.Image" | cut -d' ' -f1)" \
+        --argjson words "$words" --argjson cases "$cases" --argjson control "$control" \
         '{"граф": $graph, "сценарий": $mode, "sha256": {"граф": $source, "arm64": $assembly},
-          "входов": $cases, "подменаОтклонена": $control}'
+          "слова": $words, "образSHA256": $image, "входов": $cases, "подменаОтклонена": $control}'
 }
 
 case "${1:-}" in
@@ -373,7 +386,7 @@ case "${1:-}" in
                 printf 'FUMA:%02d\n' "$expected" | cmp - "$output/qemu-graph.stdout"
             fi
             if [[ ${3:-} == --квитанция ]]; then
-                graph_receipt "$source" "$output/current-graph.s" 1 null
+                graph_receipt "$source" "$output/current-graph.s" 1 null vz-graph
             else
                 printf '%s → %s\n' "${profile%:*}" "$actual"
             fi
@@ -432,7 +445,7 @@ case "${1:-}" in
             printf 'FUMA:VZ:TIMEOUT\n' | cmp - "$output/vz-boundary-control.stderr"
             case_count=$(jq length "$fixtures")
             if [[ ${3:-} == --квитанция ]]; then
-                graph_receipt "$source" "$output/boundary-graph.s" "$case_count" true
+                graph_receipt "$source" "$output/boundary-graph.s" "$case_count" true vz-boundary
             else
                 printf 'Apple VM: %s, входов %s, подмена результата отклонена\n' "$1" "$case_count"
             fi

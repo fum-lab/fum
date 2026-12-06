@@ -268,6 +268,7 @@
 #define FUMA_GRAPH "перестановка.s"
 #endif
     .include FUMA_GRAPH
+    .size _fum_arithmetic, . - _fum_arithmetic
 #ifdef FUMA_TIMER_IRQ
 #include "timer-irq.S.inc"
 #endif
