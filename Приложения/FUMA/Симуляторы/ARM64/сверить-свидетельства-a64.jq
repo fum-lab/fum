@@ -16,6 +16,33 @@ def registerDirection:
     if . == "A64.MRS" or . == "A64.MRRS" then "чтение"
     elif . == "A64.MSRregister" or . == "A64.MSRRregister" or . == "A64.MSRimmediate" then "запись"
     else null end;
+def combineGuards($and):
+    if any(.[]; . == ($and | not)) then ($and | not)
+    elif all(.[]; . == $and) then $and
+    else null end;
+def levelAtom:
+    if ._type == "AST.Identifier" and (.value | IN("EL0", "EL1", "EL2", "EL3"))
+    then .value else null end;
+def pstateEL:
+    ._type == "AST.DotAtom" and .values == [
+        {"_type": "AST.Identifier", "value": "PSTATE"},
+        {"_type": "AST.Identifier", "value": "EL"}
+    ];
+def guardValue($features; $level):
+    if ._type == "AST.Bool" and (.value | type) == "boolean" then .value
+    elif ._type == "AST.UnaryOp" and .op == "!" then
+        .expr | guardValue($features; $level) | if . == null then null else not end
+    elif ._type == "AST.BinaryOp" and (.op == "&&" or .op == "||") then
+        (.op == "&&") as $and
+        | [(.left, .right) | guardValue($features; $level)] | combineGuards($and)
+    elif ._type == "AST.Function" and .name == "IsFeatureImplemented" and .parameters == []
+         and (.arguments | length) == 1 and .arguments[0]._type == "AST.Identifier" then
+        $features[.arguments[0].value] | if type == "boolean" then . else null end
+    elif $level != null and ._type == "AST.BinaryOp" and (.op == "==" or .op == "!=") then
+        (if .left | pstateEL then .right | levelAtom
+         elif .right | pstateEL then .left | levelAtom else null end) as $expected
+        | if $expected == null then null else ($level == $expected) == (.op == "==") end
+    else null end;
 def permissionBranches($guards):
     if ._type != "Accessors.Permission.SystemAccess" then
         {"тип": ._type, "имя": (.name // null), "предикаты": $guards}
@@ -39,7 +66,7 @@ def validatedRejections($forms; $records):
           then error("Неверное свидетельство отказа ARM64")
           else ($forms | decodeA64Word($entry."путь"; $entry."слово")) as $decoded
           | $entry end);
-def attach($forms; $catalog; $witnesses; $rejections; $profile):
+def attach($forms; $catalog; $witnesses; $rejections; $profile; $level):
     if $profile."схема" != "fum.a64-form-conditions.1" or $profile."источник" != $forms."источник"
         or any($profile."формы"[]; has("условие") | not)
         or any($profile."формы"[]."условие"; . != null and type != "boolean")
@@ -68,7 +95,10 @@ def attach($forms; $catalog; $witnesses; $rejections; $profile):
               "регистр": $name, "номерЗаписи": .key, "операция": .value."операция",
               "направление": (.value."операция" | registerDirection),
               "ветвиДоступа": (if .value."правилаДоступа" == null then null
-                              else [.value."правилаДоступа" | permissionBranches([])] end),
+                              else [.value."правилаДоступа" | permissionBranches([])
+                                | . + {"предикатыВыполнены": ([."предикаты"[]
+                                    | guardValue($profile."признаки"; $level)] | combineGuards(true))}]
+                              end),
               "именаКодировок": [.value."кодировка"[].asmvalue],
               "свидетельства": (($byAccess[accessKey($name; .value)] // []) | map(.[0]))
             }]
@@ -144,7 +174,8 @@ then
       }
     | if ($ARGS.named | has("conditions") | not) then .
       elif ($ARGS.named.conditions | one)
-      then attach($forms; $registerCatalog; $snapshot."проверки"; $rejections; $ARGS.named.conditions[0])
+      then attach($forms; $registerCatalog; $snapshot."проверки"; $rejections; $ARGS.named.conditions[0];
+                  if $live[0].CurrentEL == "0000000000000004" then "EL1" else null end)
       else error("Ожидался один отчёт условий форм ARM64")
       end
     | if ($ARGS.named | has("translation") | not) then .
