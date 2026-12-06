@@ -34,19 +34,39 @@ def numeric:
     end
   else null end;
 
-def evaluate($features):
+def matchesBits($bits):
+  if ._type != "Values.Value" or (.value | type) != "string"
+     or (.value | test("^'[01x]+'$") | not) then null
+  else .value[1:-1] as $pattern
+    | if ($bits | length) != ($pattern | length) then null
+      else $bits | test("^" + ($pattern | gsub("x"; "[01]")) + "$") end
+  end;
+
+def evaluate($features; $operands):
+
   if ._type == "AST.Bool" and (.value | type) == "boolean" then .value
   elif ._type == "AST.Function" and .name == "IsFeatureImplemented" and .parameters == []
        and (.arguments | length) == 1 and .arguments[0]._type == "AST.Identifier" then
     $features[.arguments[0].value]
   elif ._type == "AST.UnaryOp" and .op == "!" then
-    (.expr | evaluate($features)) as $value |
+    (.expr | evaluate($features; $operands)) as $value |
     if $value == null then null else $value | not end
   elif ._type == "AST.BinaryOp" and (.op == "&&" or .op == "||") then
-    (.left | evaluate($features)) as $left |
-    (.right | evaluate($features)) as $right |
+    (.left | evaluate($features; $operands)) as $left |
+    (.right | evaluate($features; $operands)) as $right |
     if .op == "&&" then conjunction($left; $right)
     else disjunction($left; $right) end
+  elif ._type == "AST.BinaryOp" and .left._type == "AST.Identifier"
+       and (.op == "==" or .op == "!=" or .op == "IN") then
+    $operands[.left.value] as $bits
+    | if $bits == null then null
+      elif .op == "IN" then
+        if .right._type != "AST.Set" then null
+        else reduce .right.values[] as $candidate
+          (false; disjunction(.; ($candidate | matchesBits($bits)))) end
+      else (.right | matchesBits($bits)) as $match
+        | if $match == null or .op == "==" then $match else ($match | not) end
+      end
   elif ._type == "AST.BinaryOp" and (.op == "==" or .op == "<" or .op == ">" or .op == ">=") then
     (.left | numeric) as $left |
     (.right | numeric) as $right |
@@ -58,14 +78,14 @@ def evaluate($features):
   else null end;
 
 # Возвращает только листья, которые влияют на ещё неизвестный результат.
-def unresolved($features):
-  if evaluate($features) != null then empty
+def unresolved($features; $operands):
+  if evaluate($features; $operands) != null then empty
   elif ._type == "AST.Function" and .name == "IsFeatureImplemented" and .parameters == []
        and (.arguments | length) == 1 and .arguments[0]._type == "AST.Identifier" then
     {"вид": "признак", "имя": .arguments[0].value}
-  elif ._type == "AST.UnaryOp" and .op == "!" then .expr | unresolved($features)
+  elif ._type == "AST.UnaryOp" and .op == "!" then .expr | unresolved($features; $operands)
   elif ._type == "AST.BinaryOp" and (.op == "&&" or .op == "||") then
-    (.left, .right) | unresolved($features)
+    (.left, .right) | unresolved($features; $operands)
   elif ._type == "AST.BinaryOp" and .left._type == "AST.Identifier"
        and (.right._type == "Values.Value" or .right._type == "AST.Set") then
     {"вид": "полеОперанда", "имя": .left.value}
@@ -78,10 +98,21 @@ if ."схема" != "fum.a64-form-inventory.1" or ($profile | length) != 1
    or $rules[0]."схема" != "fum.a64-el1-feature-rules.1" or $rules[0]."источник" != ."источник" then
   error("Неизвестный каталог форм или профиль регистров")
 else
+  ($ARGS.named.instruction // []) as $instruction
+  | if ($ARGS.named | has("instruction")) and
+       (($instruction | length) != 1
+        or $instruction[0]."источник" != ."источник"
+        or ([$instruction[0]."путь" as $path | ."формы"[]
+             | select(."тип" == "Instruction.Instruction" and ."путь" == $path)] | length) != 1
+        or ($instruction[0]."слово" | type != "string" or (test("^[0-9a-f]{8}$") | not))
+      or ($instruction[0]."поля" | type) != "object"
+        or any($instruction[0]."поля"[]; type != "string" or (test("^[01]{1,32}$") | not)))
+    then error("Неверные поля слова ARM64 для каталога") else . end
+  |
   ($profile[0]."регистры".CurrentEL."слово" == "0000000000000004") as $el1 |
   ($rules[0]."правила" | group_by(."признак") | map(
     .[0]."признак" as $feature |
-    (if $el1 then map(."условие" | evaluate({})) | map(select(. != null)) | unique else [] end) as $values |
+    (if $el1 then map(."условие" | evaluate({}; {})) | map(select(. != null)) | unique else [] end) as $values |
     if ($values|length) > 1 then error("Противоречивые условия признака: " + $feature)
     else {key:$feature,value:$values[0]} end
   ) | from_entries) as $features |
@@ -90,11 +121,14 @@ else
     "источник": ."источник",
     "признаки": $features,
     "формы": [."формы"[]
+      | (."путь" == $instruction[0]."путь" and ."тип" == "Instruction.Instruction") as $selected
+      | (if $selected then $instruction[0]."поля" else {} end) as $operands
       | (reduce ."условия"[]."условие" as $condition
-           (true; conjunction(.; ($condition | evaluate($features))))) as $verdict
+           (true; conjunction(.; ($condition | evaluate($features; $operands))))) as $verdict
       | {"путь": ."путь", "тип": ."тип", "условие": $verdict}
+        + (if $selected then {"словоПроверки": $instruction[0]."слово"} else {} end)
         + (if $verdict == null then
-             {"неизвестныеУсловия": [."условия"[]."условие" | unresolved($features)] | unique}
+             {"неизвестныеУсловия": [."условия"[]."условие" | unresolved($features; $operands)] | unique}
            else {} end)]
   }
 end
