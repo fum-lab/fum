@@ -97,15 +97,20 @@ case "${1:-}" in
                 build_vz
             fi
             if [[ ${2:-} == --захват-vz ]]; then
+                capture_vz() {
+                    local count=$1 expected=$2
+                    shift 2
+                    assemble timer-journal-vz-save -DFUMA_VZ -DFUMA_VZ_PCI -DFUMA_EXPECTED_PCI=0x1042 \
+                        -DFUMA_VZ_BLOCK -DFUMA_GIC_VERSION=3 -DFUMA_TIMER_IRQ=1 "-DFUMA_TIMER_EVENTS=$count" \
+                        -DFUMA_TIMER_SAVE "-DFUMA_EXPECTED=$expected" "-DFUMA_GRAPH=\"$output/timer-graph.s\"" "$@"
+                    bounded "$output/vz" --проверить-arm64 "$output/timer-journal-vz-save.Image" "$disk" --запись |
+                        cmp <(printf 'FUMA:VZ:PSCI:OFF\n') -
+                }
                 for count in 1 2 31; do
                     expected=$(printf '[%s,3,4]' "$count" | "$probe" исполнить --определение "$graph" --вход текст |
                         jq -er '."результат"."значение"')
                     [[ "$expected" == "$((3 + 4 * count))" ]]
-                    assemble timer-journal-vz-save -DFUMA_VZ -DFUMA_VZ_PCI -DFUMA_EXPECTED_PCI=0x1042 \
-                        -DFUMA_VZ_BLOCK -DFUMA_GIC_VERSION=3 -DFUMA_TIMER_IRQ=1 "-DFUMA_TIMER_EVENTS=$count" \
-                        -DFUMA_TIMER_SAVE "-DFUMA_EXPECTED=$expected" "-DFUMA_GRAPH=\"$output/timer-graph.s\""
-                    bounded "$output/vz" --проверить-arm64 "$output/timer-journal-vz-save.Image" "$disk" --запись |
-                        cmp <(printf 'FUMA:VZ:PSCI:OFF\n') -
+                    capture_vz "$count" "$expected"
                     interpret_journal | jq -e --argjson count "$count" \
                         '."статус" == "принят" and ."число" == $count' >/dev/null
                     dd if="$disk" bs=512 count=1 2>/dev/null | cmp "$disk.first" -
@@ -115,6 +120,14 @@ case "${1:-}" in
                     printf 'FUMA:%02d\n' "$expected" | cmp - "$output/timer-journal-vz-qemu.stdout"
                     printf 'VirtIO MMIO: журнал Apple VM → %s\n' "$expected"
                     [[ "$(shasum -a 256 "$disk")" == "$before" ]]
+                    if [[ "$count" == 1 ]]; then
+                        dd if="$disk" of="$disk.previous" bs=512 skip=1 count=1 2>/dev/null
+                        capture_vz 2 11 -DFUMA_TIMER_STOP_AFTER_BACKUP
+                        dd if="$disk" bs=512 skip=1 count=1 2>/dev/null | cmp "$disk.previous" -
+                        dd if="$disk" bs=512 skip=2 count=1 2>/dev/null | cmp "$disk.previous" -
+                        replay_vz 7
+                        printf 'Apple VM: остановка после резерва сохраняет журнал → 7\n'
+                    fi
                     if [[ "$count" == 2 ]]; then
                         dd if="$disk" of="$disk.previous" bs=512 skip=1 count=1 2>/dev/null
                     fi

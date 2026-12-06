@@ -135,8 +135,10 @@
     bl .LpreserveTimerSector
     cbnz w0, .Lfailure
 #ifdef FUMA_TIMER_STOP_AFTER_BACKUP
+#ifndef FUMA_VZ
     adr x21, .LbackupComplete
     bl .LwriteString
+#endif
     b .Lstop
 #endif
 #endif
