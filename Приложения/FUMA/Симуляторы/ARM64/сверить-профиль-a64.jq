@@ -41,7 +41,16 @@ def matchesBits($bits):
      or (.value | test("^'[01x]+'$") | not) then null
   else .value[1:-1] as $pattern
     | if ($bits | length) != ($pattern | length) then null
-      else $bits | test("^" + ($pattern | gsub("x"; "[01]")) + "$") end
+      elif ($bits | contains("x") | not) then
+        $bits | test("^" + ($pattern | gsub("x"; "[01]")) + "$")
+      else
+        ($bits | split("")) as $actual
+        | ($pattern | split("")) as $expected
+        | reduce range($expected | length) as $i (true;
+            conjunction(.; if $expected[$i] == "x" then true
+                           elif $actual[$i] == "x" then null
+                           else $actual[$i] == $expected[$i] end))
+      end
   end;
 
 def evaluate($features; $operands):
@@ -99,8 +108,13 @@ def instructionCandidates:
   | (."совпадения"[] | . + {"тип":"Instruction.Instruction", "слово":$word}),
     (."алиасы"[] | . + {"тип":"Instruction.InstructionAlias", "слово":$word});
 
-def formVerdict($features; $instruction):
-  ($instruction."поля" // {}) as $operands
+def encodingOperands:
+  if supportedForm then
+    [."поляКодировки"[] | select(."имя" != null) | {key: ."имя", value: ."шаблон"}] | from_entries
+  else {} end;
+
+def formVerdict($features; $instruction; $patterns):
+  ($instruction."поля" // $patterns) as $operands
   | (reduce ."условия"[]."условие" as $condition
            (true; conjunction(.; ($condition | evaluate($features; $operands))))) as $verdict
       | {"путь": ."путь", "тип": ."тип", "условие": $verdict}
@@ -165,16 +179,21 @@ else
         "слова": [matchA64Words($batch[0])[]
           | . + {"формы": [instructionCandidates as $candidate
               | $forms[[$candidate."тип", $candidate."путь"] | tojson]
-              | formVerdict($features; $candidate)]}]
+              | formVerdict($features; $candidate; {})]}]
       }
   else
+  INDEX(."формы"[] | select(."тип" == "Instruction.Instruction"); ."путь" | tojson) as $mainForms |
   {
     "схема": "fum.a64-form-conditions.1",
     "источник": ."источник",
     "признаки": $features,
     "формы": [."формы"[]
       | $instructionByPath[[."тип", ."путь"] | tojson] as $instruction
-      | formVerdict($features; $instruction)]
+      | (if $instruction != null then {}
+         elif ."тип" == "Instruction.InstructionAlias" and ."битКодировки" == null and (."поляКодировки" | length) == 0
+         then $mainForms[."путь"[:-1] | tojson] | encodingOperands
+         else encodingOperands end) as $patterns
+      | formVerdict($features; $instruction; $patterns)]
   }
   end
 end
