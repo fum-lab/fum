@@ -1,8 +1,9 @@
+import {classify, localRules} from './правила-границ-графем.mjs';
 import {readFileSync} from 'node:fs';
 import {gcb, incb} from './классы-графем.mjs';
-import {add, and, at, backward, call, chars, choose, coalesce, count, definition, digit, div, eq, equalsAny,
+import {add, and, at, backward, call, chars, choose, coalesce, count, definition, eq,
   get, indices, isScalar, lt, map, matchesInterval, mod, nil, no, nonNullArray, not,
-  or, prefix, program, refusal, sub, utf8Width, v, valueOf, yes} from './графы-исполнения.mjs';
+  or, prefix, program, refusal, sub, utf8Width, v, yes} from './графы-исполнения.mjs';
 
 const manifest = JSON.parse(readFileSync(new URL('./источники.json', import.meta.url), 'utf8'));
 const scalar = v('скаляр');
@@ -17,17 +18,7 @@ const ri = v('ri-профиль');
 const emoji = v('emoji-профиль');
 const indic = v('indic-профиль');
 const max = 64;
-const isControl = value => equalsAny(value, [gcb.CR,gcb.LF,gcb.Control]);
 const last = (text, marker, end = i) => coalesce(backward(text, marker, end), -1);
-
-const classify = definition('свойства-графемного-скаляра', {
-  скаляр: get('скаляр'),
-  страница: at(get('страницы'), digit(div(scalar, 256))),
-}, {
-  gcb: valueOf('gcb', at(v('страница'), 'GCB'), scalar),
-  incb: valueOf('incb', at(v('страница'), 'InCB'), scalar),
-  ep: valueOf('ep', at(v('страница'), 'ExtPict'), scalar),
-});
 
 const boundary = definition('правило-графемной-границы', {
   номер: get('номер'),
@@ -44,13 +35,7 @@ const boundary = definition('правило-графемной-границы', 
   'последний-индийский-согласный': last(indic, 'c'),
   'последняя-преграда-incb': last(indic, 'b'),
   'последний-линкер': last(indic, 'l'),
-  gb3: and(eq(left, gcb.CR), eq(right, gcb.LF)),
-  gb45: or(isControl(left), isControl(right)),
-  gb6: and(eq(left, gcb.L), equalsAny(right, [gcb.L,gcb.V,gcb.LV,gcb.LVT])),
-  gb7: and(equalsAny(left, [gcb.LV,gcb.V]), equalsAny(right, [gcb.V,gcb.T])),
-  gb8: and(equalsAny(left, [gcb.LVT,gcb.T]), eq(right, gcb.T)),
-  gb9: equalsAny(right, [gcb.Extend,gcb.ZWJ,gcb.SpacingMark]),
-  gb9b: eq(left, gcb.Prepend),
+  ...localRules(left, right),
   gb9c: and(eq(at(at(properties, i), 'incb'), incb.Consonant),
     and(lt(v('последняя-преграда-incb'), v('последний-индийский-согласный')),
       lt(v('последний-индийский-согласный'), v('последний-линкер')))),
