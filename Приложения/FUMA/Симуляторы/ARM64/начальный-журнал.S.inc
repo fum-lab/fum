@@ -1,5 +1,5 @@
 // Проверка начального журнала после штатного входа через Image.
-#ifndef FUMA_A64_UCD_JOURNAL
+#if !defined(FUMA_A64_UCD_JOURNAL) && !defined(FUMA_A64_CLDR_JOURNAL)
 .LcheckInitialData:
     mrs x0, CurrentEL
     cmp x0, #4
@@ -68,7 +68,7 @@
     add x0, x19, x6
     ret
 
-#ifndef FUMA_A64_UCD_JOURNAL
+#if !defined(FUMA_A64_UCD_JOURNAL) && !defined(FUMA_A64_CLDR_JOURNAL)
 .LinitialReadOnly:
     at S1E1R, x0
     isb
