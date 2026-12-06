@@ -227,18 +227,22 @@
 #endif
 #if defined(FUMA_VZ_WRITE) || defined(FUMA_TIMER_SAVE)
 .LwriteSector:
+    mov x0, #1
+.LwriteSnapshotSector:
     mov x9, x27
     mov x16, x28
     adr x10, .Lrequest
     mov w11, #1
     str w11, [x10]
-    str x11, [x10, #8]
+    str x0, [x10, #8]
     adr x10, .Ldesc
     strh w11, [x10, #28]
     adr x10, .LrequestStatus
     mov w11, #255
     strb w11, [x10]
-    mov w12, #2
+    adr x10, .Lavail
+    ldrh w12, [x10, #2]
+    add w12, w12, #1
     mov w13, #1
 #endif
 
@@ -324,7 +328,7 @@
 .balign 8
 .Lrequest:
     .long 0, 0
-#if defined(FUMA_VZ_SAVED_RESULT) || defined(FUMA_TIMER_REPLAY)
+#if defined(FUMA_VZ_SAVED_RESULT) || defined(FUMA_TIMER_REPLAY) || defined(FUMA_TIMER_SAVE)
     .quad 1
 #else
     .quad 0

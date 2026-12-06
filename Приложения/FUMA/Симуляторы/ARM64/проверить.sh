@@ -112,6 +112,7 @@ case "${1:-}" in
                 my $crc = unpack("V", substr($s, 12, 4, ""));
                 $crc == crc32($s) or die "CRC mismatch";' "$disk.original"
             cp "$disk.original" "$disk.v1"
+            dd if=/dev/zero of="$disk.v1" bs=512 count=1 seek=2 conv=notrunc 2>/dev/null
             printf '1' | dd of="$disk.v1" bs=1 seek=519 conv=notrunc 2>/dev/null
             dd if=/dev/zero of="$disk.v1" bs=1 count=4 seek=524 conv=notrunc 2>/dev/null
             cp "$disk.v1" "$disk"
@@ -134,14 +135,15 @@ case "${1:-}" in
                 seek($f, 536, 0) or die $!; read($f, my $b, 1) == 1 or die "timestamp";
                 seek($f, 536, 0) or die $!; print {$f} chr(ord($b) ^ 1) or die $!;
                 close $f or die $!;' "$disk"
-            run_journal REPLAY on > "$output/timer-journal-corrupt.stdout"
-            printf 'FUMA:ERROR\n' | cmp - "$output/timer-journal-corrupt.stdout"
-            cat "$output/timer-journal-corrupt.stdout"
-            # После повреждения основного снимка загрузчик читает предыдущий.
-            dd if="$disk.previous" of="$disk" bs=512 seek=2 conv=notrunc 2>/dev/null
+            # Предыдущий образ записал гость до перезаписи основного.
+            dd if="$disk" bs=512 skip=2 count=1 2>/dev/null | cmp "$disk.previous" -
             run_journal REPLAY on > "$output/timer-journal-recovered.stdout"
             printf 'FUMA:07\n' | cmp - "$output/timer-journal-recovered.stdout"
             cat "$output/timer-journal-recovered.stdout"
+            printf X | dd of="$disk" bs=1 seek=1024 conv=notrunc 2>/dev/null
+            run_journal REPLAY on > "$output/timer-journal-corrupt.stdout"
+            printf 'FUMA:ERROR\n' | cmp - "$output/timer-journal-corrupt.stdout"
+            cat "$output/timer-journal-corrupt.stdout"
             exit 0
         fi
         run_timer() {

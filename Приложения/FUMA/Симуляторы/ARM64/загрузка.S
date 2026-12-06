@@ -112,6 +112,8 @@
 #ifdef FUMA_TIMER_SAVE
     bl .LreadOperand
     cbnz w0, .Lfailure
+    bl .LpreserveTimerSector
+    cbnz w0, .Lfailure
 #endif
     bl .LreadTimerEvents
 #ifdef FUMA_TIMER_SAVE

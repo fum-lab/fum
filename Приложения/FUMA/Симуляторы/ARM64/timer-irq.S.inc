@@ -90,6 +90,24 @@
 .if FUMA_TIMER_EVENTS < 1 || FUMA_TIMER_EVENTS > 31
     .error "Timer journal exceeds the sector capacity"
 .endif
+.LpreserveTimerSector:
+    adr x10, .Lsector
+    ldr x11, [x10]
+    ldr x12, .LtimerMagic
+    cmp x11, x12
+    b.ne .LnoPreviousTimerSector
+    ldr w12, [x10, #12]
+    mov x24, x30
+    bl .LtimerCRC
+    mov x30, x24
+    cmp w0, w12
+    b.ne .LnoPreviousTimerSector
+    mov x0, #2
+    b .LwriteSnapshotSector
+.LnoPreviousTimerSector:
+    mov w0, #0
+    ret
+
 .LwriteTimerSector:
     adr x10, .Lsector
     ldr x11, .LtimerMagic
