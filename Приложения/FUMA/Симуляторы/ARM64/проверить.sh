@@ -1468,6 +1468,25 @@ case "${1:-}" in
         printf 'timeout\n' | cmp - "$output/vz-hid-channel-control.stderr"
         printf '%s\n' 'Apple VM: четыре отчёта AppKit проверены в ARM64, подмена Esc отклонена'
         ;;
+    --vz-xhci-адресация)
+        [[ $# == 1 || ( $# == 2 && $2 == --отключённый-слот ) ]]
+        build_vz
+        flags=(-DFUMA_VZ -DFUMA_VZ_XHCI -DFUMA_XHCI_ADDRESS_PROBE -DFUMA_EXPECTED=11)
+        stem=vz-xhci-address-disabled
+        if [[ $# == 1 ]]; then
+            flags+=(-DFUMA_XHCI_ADDRESS_ENABLED)
+            stem=vz-xhci-address-enabled
+        fi
+        assemble "$stem" "${flags[@]}"
+        [[ -z $("$llvm_bin/llvm-nm" --undefined-only "$output/$stem.o") ]]
+        bounded "$output/vz" --проверить-arm64 "$output/$stem.Image" --клавиатура |
+            cmp <(printf 'FUMA:VZ:PSCI:OFF\n') -
+        if [[ $# == 1 ]]; then
+            printf 'Apple VM: Address Device перевёл слот xHCI в Default\n'
+        else
+            printf 'Apple VM: Address Device для отключённого слота вернул Slot Not Enabled\n'
+        fi
+        ;;
     --vz-обороты-xhci)
         [[ $# == 1 ]]
         build_vz

@@ -249,6 +249,7 @@ _start:
     str x20, [x21]
     mov w15, #16
     str w15, [x21, #8]
+    mov w4, #1 // Ожидаемый код завершения Success.
     mov w7, #1 // Producer Cycle State командного кольца.
     mov w8, #1 // Consumer Cycle State кольца событий.
     str x19, [x19, #240] // Link TRB указывает на начало сегмента.
@@ -345,10 +346,29 @@ _start:
     bl .LxhciSubmitCommand
     cmp w0, #1
     b.ne .Lfailure
+#ifdef FUMA_XHCI_ADDRESS_PROBE
+    bl .LxhciPrepareAddress
+    mov w4, #11 // Slot Not Enabled Error.
+    bl .LxhciSubmitCommand
+    cmp w0, #1
+    b.ne .Lfailure
+    mov w4, #1
+#endif
     mov w6, #0x2400 // Enable Slot Command.
     bl .LxhciSubmitCommand
     cmp w0, #1
     b.ne .Lfailure
+#ifdef FUMA_XHCI_ADDRESS_ENABLED
+    bl .LxhciPrepareAddress
+    bl .LxhciSubmitCommand
+    cmp w0, #1
+    b.ne .Lfailure
+    adr x15, .LxhciOutputContext
+    ldr w17, [x15, #12]
+    ubfx w17, w17, #27, #5
+    cmp w17, #1 // Slot State = Default после Address Device с BSR.
+    b.ne .Lfailure
+#endif
 #ifdef FUMA_XHCI_RING_WRAP
     mov w5, #34
 .LxhciWrapNoOp:
@@ -366,6 +386,44 @@ _start:
     str wzr, [x14]
     dsb sy
     b .Lstop
+
+#ifdef FUMA_XHCI_ADDRESS_PROBE
+.LxhciPrepareAddress:
+    ldr w15, [x13, #0x10]
+    tbnz w15, #2, .Lfailure // Эта проба использует 32-байтовый контекст.
+    ldr w15, [x18]
+    ubfx w17, w15, #10, #4
+    cmp w17, #1 // Подключённое Full Speed устройство.
+    b.ne .Lfailure
+    adr x26, .LxhciInputContext
+    adr x27, .LxhciOutputContext
+    str x27, [x22, #8]
+    mov w15, #3
+    str w15, [x26, #4]
+    mov w15, #0x08100000 // Context Entries = 1, Speed = Full Speed.
+    str w15, [x26, #32]
+    sub x15, x18, x14
+    sub x15, x15, #0x400
+    lsr x15, x15, #4
+    add w15, w15, #1
+    lsl w15, w15, #16
+    str w15, [x26, #36]
+    movz w15, #0x26 // CErr = 3, EP Type = Control.
+    movk w15, #64, lsl #16
+    str w15, [x26, #68]
+    adr x15, .LxhciControlRing
+    str x15, [x15, #4080]
+    mov w17, #0x1802
+    str w17, [x15, #4092]
+    orr x15, x15, #1
+    str x15, [x26, #72]
+    mov w15, #8
+    str w15, [x26, #80]
+    str x26, [x19]
+    movz w6, #0x2e00 // Address Device, BSR.
+    movk w6, #0x0100, lsl #16
+    ret
+#endif
 
 .LxhciSubmitCommand:
     mov x24, x30
@@ -415,7 +473,7 @@ _start:
     b.ne .Lfailure
     ldr w15, [x20, #8]
     lsr w15, w15, #24
-    cmp w15, #1
+    cmp w15, w4
     b.ne .Lfailure
     bl .LconsumeXHCIEvent
     add x19, x19, #16
@@ -458,6 +516,18 @@ _start:
     .balign 64
 .LxhciDeviceContexts:
     .zero 16
+
+#ifdef FUMA_XHCI_ADDRESS_PROBE
+    .balign 64
+.LxhciInputContext:
+    .zero 1056
+    .balign 64
+.LxhciOutputContext:
+    .zero 1024
+    .balign 4096
+.LxhciControlRing:
+    .zero 4096
+#endif
 #endif
 #ifdef FUMA_VZ_PCI
 #ifdef FUMA_A64_HID_JOURNAL
