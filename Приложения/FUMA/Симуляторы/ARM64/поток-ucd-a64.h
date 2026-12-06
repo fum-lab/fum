@@ -1,6 +1,11 @@
-// Байтовый адаптер начального журнала. Каждая запись передаётся графу FUMA.
+// Байтовый адаптер начального журнала. Порция содержит перекрытие и одну новую запись.
 typedef struct { const unsigned char *start; uint32_t length; } Span;
-typedef struct { Span fields[15]; } Row;
+enum { UCD_FIELDS_PER_ROW = 15 };
+typedef struct {
+    Span fields[UCD_FIELDS_PER_ROW];
+    uint32_t offset, count;
+    int complete;
+} Row;
 typedef struct { const unsigned char *next, *end; int invalid; } Oracle;
 typedef enum { UCD_OK, UCD_LINE, UCD_FIELDS, UCD_HEX, UCD_ORDER, UCD_CATEGORY,
                UCD_RANGE, UCD_ORACLE } UcdCode;
@@ -30,163 +35,164 @@ static int oracle_field(Oracle *oracle, Value field) {
 
 static Value view(Span field) { return text(field.start, field.length); }
 
-static UcdCode read_row(const unsigned char **next, const unsigned char *end, Row *row) {
+#define KEY(name) text(name, sizeof(name) - 1)
+
+static Row read_row(const unsigned char **next, const unsigned char *end,
+                    const unsigned char *source) {
+    Row row = {.offset = (uint32_t)(*next - source), .complete = 1};
     const unsigned char *field = *next;
-    unsigned count = 0;
-    int excess_fields = 0;
     while (*next < end) {
         const unsigned char *at = (*next)++;
         unsigned char byte = *at;
         if (byte == ';' || byte == '\n') {
-            if (count < 15)
-                row->fields[count++] = (Span){field, (uint32_t)(at - field)};
-            else
-                excess_fields = 1;
+            if (row.count < UCD_FIELDS_PER_ROW)
+                row.fields[row.count] = (Span){field, (uint32_t)(at - field)};
+            ++row.count;
             field = *next;
             if (byte == '\n')
-                return count == 15 && !excess_fields ? UCD_OK : UCD_FIELDS;
+                return row;
         } else if (byte < 0x20 || byte > 0x7e) {
-            return UCD_LINE;
+            row.complete = 0;
         }
     }
-    return UCD_LINE;
+    row.complete = 0;
+    return row;
 }
 
-static UcdCode project_row(Row row, Value *result) {
-    Span hex = row.fields[0];
-    if (hex.length < 4 || hex.length > 6)
-        return UCD_HEX;
-    for (uint32_t i = 0; i < hex.length; ++i) {
-        unsigned char ch = hex.start[i];
-        if (!((ch >= '0' && ch <= '9') || (ch >= 'A' && ch <= 'F')))
-            return UCD_HEX;
-    }
-    // Граница строки задана ASCII, а числовое значение вычисляет исходный граф.
-    if (hex.length == 6 && (hex.start[0] > '1' || (hex.start[0] == '1' && hex.start[1] > '0')))
-        return UCD_ORDER;
+static Value raw_row(const Row *row) {
+    if (!row)
+        return (Value){0, 0, NIL};
 
+    // Разметка графа читает поля только после проверок строки и числа полей.
+    uint32_t count = row->count;
+    if (count > UCD_FIELDS_PER_ROW)
+        count = UCD_FIELDS_PER_ROW + 1;
+    Value fields = reserve(ARRAY, count);
+    if (count == UCD_FIELDS_PER_ROW && row->complete) {
+        Span code = row->fields[0];
+        // Разметка графа различает длины 4…6 и отбрасывает всё за границей.
+        uint32_t length = code.length > 6 ? 7 : code.length;
+        Value bytes = reserve(ARRAY, length);
+        for (uint32_t i = 0; i < length; ++i)
+            cells[bytes.data + i] = (Value){code.start[i], 0, INT};
+        cells[fields.data] = bytes;
+        for (unsigned i = 1; i < UCD_FIELDS_PER_ROW; ++i)
+            cells[fields.data + i] = view(row->fields[i]);
+    }
+    Value object = reserve(OBJECT, 3);
+    cells[object.data] = KEY("смещение");
+    cells[object.data + 1] = (Value){row->offset, 0, INT};
+    cells[object.data + 2] = KEY("строка");
+    cells[object.data + 3] = (Value){row->complete, 0, BOOL};
+    cells[object.data + 4] = KEY("поля");
+    cells[object.data + 5] = fields;
+    return object;
+}
+
+static Value fold_row(const Row *previous, const Row *row, int last) {
     cursor = 0;
     failed = 0;
-    Value input = reserve(ARRAY, 15);
-    Value bytes = reserve(ARRAY, hex.length);
-    for (uint32_t i = 0; i < hex.length; ++i)
-        cells[bytes.data + i] = (Value){hex.start[i], 0, INT};
-    cells[input.data] = bytes;
-    for (unsigned i = 1; i < 15; ++i)
-        cells[input.data + i] = view(row.fields[i]);
-    *result = graph_main(input);
-    return failed ? UCD_CATEGORY : UCD_OK;
+    Value input = reserve(OBJECT, 2);
+    Value rows = reserve(ARRAY, 2);
+    cells[rows.data] = raw_row(previous);
+    cells[rows.data + 1] = raw_row(row);
+    cells[input.data] = KEY("строки");
+    cells[input.data + 1] = rows;
+    cells[input.data + 2] = KEY("конец");
+    cells[input.data + 3] = (Value){last, 0, BOOL};
+    return graph_main(input);
 }
 
-#define KEY(name) text(name, sizeof(name) - 1)
-
-static int compare_row(Oracle *expected, Row source, Value result, uint32_t offset) {
-    if (result.kind != OBJECT || (result.count != 10 && result.count != 11))
+static int compare_row(Oracle *expected, const Row *source, Value result) {
+    if (result.kind != ARRAY || result.count != 3)
         return 0;
-    Value point = path(result, KEY("кодоваяТочка"), 0);
-    Value scalar = path(result, KEY("скаляр"), 0);
-    if (oracle_number(expected, 4) != offset || point.kind != INT ||
+    const Value *row = &cells[result.data];
+    Value point = row[0];
+    Value scalar = row[1];
+    Value fields = row[2];
+    if (oracle_number(expected, 4) != source->offset || point.kind != INT ||
         oracle_number(expected, 4) != point.data)
         return 0;
     uint32_t expected_scalar = oracle_number(expected, 4);
     if (expected_scalar == UINT32_MAX ? scalar.kind != NIL : scalar.kind != INT || scalar.data != expected_scalar)
         return 0;
-    int graph_fields = result.count == 11;
-    Value fields = graph_fields ? path(result, KEY("поля"), 0) : (Value){0, 0, NIL};
-    if (graph_fields && (fields.kind != ARRAY || fields.count != 15))
+    if (fields.kind != ARRAY || fields.count != UCD_FIELDS_PER_ROW)
         return 0;
-    for (unsigned i = 0; i < 15; ++i) {
-        Value raw = view(source.fields[i]);
-        Value value = graph_fields ? cells[fields.data + i] : raw;
-        if (value.kind != TEXT || !same_text(value, raw) || !oracle_field(expected, value))
+    for (unsigned i = 0; i < UCD_FIELDS_PER_ROW; ++i) {
+        Value field = cells[fields.data + i];
+        if (field.kind != TEXT || !same_text(field, view(source->fields[i])) || !oracle_field(expected, field))
             return 0;
     }
-
-    Value keys[] = { KEY("имя"), KEY("категория"), KEY("классКомбинирования"),
-        KEY("двунаправленныйКласс"), KEY("отражаемый"), KEY("верхнийРегистр"),
-        KEY("нижнийРегистр"), KEY("титульныйРегистр") };
-    for (unsigned i = 0; i < sizeof(keys) / sizeof(keys[0]); ++i)
-        if (!oracle_field(expected, path(result, keys[i], 0)))
-            return 0;
-    return !expected->invalid && !failed;
-}
-
-static int compare_interval(Oracle *expected, uint32_t first, uint32_t last, Span label, Row row) {
-    if (oracle_number(expected, 4) != first || oracle_number(expected, 4) != last ||
-        !oracle_field(expected, view(label)))
-        return 0;
-    for (unsigned i = 2; i < 15; ++i)
-        if (!oracle_field(expected, view(row.fields[i])))
+    const unsigned selected[] = {1, 2, 3, 4, 9, 12, 13, 14};
+    for (unsigned i = 0; i < sizeof(selected) / sizeof(selected[0]); ++i)
+        if (!oracle_field(expected, cells[fields.data + selected[i]]))
             return 0;
     return !expected->invalid;
 }
 
-static int range_label(Span name, Value suffix, Span *label) {
-    if (name.length <= suffix.count + 1 || name.start[0] != '<' ||
-        !same_text(text(name.start + name.length - suffix.count, suffix.count), suffix))
+static int compare_interval(Oracle *expected, Value result) {
+    if (result.kind != ARRAY || result.count != 16)
         return 0;
-    *label = (Span){name.start + 1, name.length - suffix.count - 1};
-    return 1;
+    const Value *fields = &cells[result.data];
+    for (unsigned i = 0; i < 2; ++i)
+        if (fields[i].kind != INT || oracle_number(expected, 4) != fields[i].data)
+            return 0;
+    for (unsigned i = 2; i < 16; ++i)
+        if (!oracle_field(expected, fields[i]))
+            return 0;
+    return !expected->invalid;
 }
 
-static int same_properties(Row first, Row last) {
-    for (unsigned i = 2; i < 15; ++i)
-        if (!same_text(view(first.fields[i]), view(last.fields[i])))
-            return 0;
-    return 1;
+static UcdCode refusal_code(Value refusal) {
+    if (refusal.kind == TEXT) {
+        if (same_text(refusal, KEY("line"))) return UCD_LINE;
+        if (same_text(refusal, KEY("fields"))) return UCD_FIELDS;
+        if (same_text(refusal, KEY("hex"))) return UCD_HEX;
+        if (same_text(refusal, KEY("order"))) return UCD_ORDER;
+        if (same_text(refusal, KEY("range"))) return UCD_RANGE;
+    }
+    return UCD_ORACLE;
 }
 
 static UcdResult check_ucd(const unsigned char *source, uint32_t length, Tables *expected) {
     const unsigned char *next = source;
     const unsigned char *end = source + length;
     uint32_t row_count = 0, interval_count = 0, pair_count = 0;
-    uint32_t previous = 0, first = 0, first_offset = 0;
-    Span first_label = {0};
-    Row first_row;
-    int pending = 0;
+    Row previous;
     while (next < end) {
-        uint32_t offset = (uint32_t)(next - source);
-        Row row;
-        Value result;
-        UcdCode code = read_row(&next, end, &row);
-        if (code == UCD_OK)
-            code = project_row(row, &result);
-        if (code != UCD_OK)
-            return (UcdResult){code, offset};
-        Value point_value = path(result, KEY("кодоваяТочка"), 0);
-        uint32_t point = (uint32_t)point_value.data;
-        if (point_value.kind != INT || (row_count && point <= previous))
-            return (UcdResult){UCD_ORDER, offset};
-        previous = point;
-        ++row_count;
-        if (expected && !compare_row(&expected->rows, row, result, offset))
-            return (UcdResult){UCD_ORACLE, offset};
-        Span label;
-        if (pending) {
-            if (!range_label(row.fields[1], KEY(", Last>"), &label) ||
-                !same_text(view(first_label), view(label)) || !same_properties(first_row, row))
-                return (UcdResult){UCD_RANGE, offset};
-            if (expected && !compare_interval(&expected->intervals, first, point, first_label, first_row))
-                return (UcdResult){UCD_ORACLE, offset};
-            pending = 0;
-            ++pair_count;
-            ++interval_count;
-        } else if (range_label(row.fields[1], KEY(", First>"), &label)) {
-            pending = 1;
-            first = point;
-            first_offset = offset;
-            first_label = label;
-            first_row = row;
-        } else if (range_label(row.fields[1], KEY(", Last>"), &label)) {
-            return (UcdResult){UCD_RANGE, offset};
-        } else {
-            if (expected && !compare_interval(&expected->intervals, point, point, row.fields[1], row))
-                return (UcdResult){UCD_ORACLE, offset};
-            ++interval_count;
+        Row row = read_row(&next, end, source);
+        Value packet = fold_row(row_count ? &previous : 0, &row, next == end);
+        // После разметки полей граф записи проверяет ключ категории и предел кода.
+        if (failed == GRAPH_MISSING_KEY_ERROR)
+            return (UcdResult){UCD_CATEGORY, row.offset};
+        if (failed == GRAPH_REQUIRED_RANGE_ERROR)
+            return (UcdResult){UCD_ORDER, row.offset};
+        if (failed || packet.kind != ARRAY || packet.count != 3 ||
+            cells[packet.data].kind != NIL || cells[packet.data + 2].kind != NIL)
+            return (UcdResult){UCD_ORACLE, row.offset};
+        Value result = cells[packet.data + 1];
+        Value refusal = path(result, KEY("отказ"), 1);
+        if (refusal.kind != NIL) {
+            Value offset = path(result, KEY("смещение"), 0);
+            if (offset.kind != INT || offset.data != row.offset)
+                return (UcdResult){UCD_ORACLE, row.offset};
+            return (UcdResult){refusal_code(refusal), (uint32_t)offset.data};
         }
+        Value record = path(result, KEY("строка"), 0);
+        Value interval = path(result, KEY("интервал"), 0);
+        if (failed || (expected && !compare_row(&expected->rows, &row, record)))
+            return (UcdResult){UCD_ORACLE, row.offset};
+        if (interval.kind != NIL) {
+            if (expected && !compare_interval(&expected->intervals, interval))
+                return (UcdResult){UCD_ORACLE, row.offset};
+            ++interval_count;
+            if (interval.kind == ARRAY && interval.count == 16 &&
+                cells[interval.data].data < cells[interval.data + 1].data)
+                ++pair_count;
+        }
+        previous = row;
+        ++row_count;
     }
-    if (pending)
-        return (UcdResult){UCD_RANGE, first_offset};
     if (!row_count)
         return (UcdResult){UCD_LINE, 0};
     if (expected && (expected->rows.next != expected->rows.end ||

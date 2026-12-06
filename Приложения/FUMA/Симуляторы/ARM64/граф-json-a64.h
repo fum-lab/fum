@@ -9,7 +9,8 @@ static uint32_t cursor;
 static int failed;
 
 enum { GRAPH_VALUE_ERROR = 1, GRAPH_INPUT_TYPE_ERROR, GRAPH_OUTPUT_TYPE_ERROR,
-       GRAPH_ASCII_PROFILE_ERROR, GRAPH_RANGE_ERROR };
+       GRAPH_ASCII_PROFILE_ERROR, GRAPH_RANGE_ERROR, GRAPH_MISSING_KEY_ERROR,
+       GRAPH_REQUIRED_RANGE_ERROR };
 
 static inline Value graph_error(int code) {
     if (!failed)
@@ -59,6 +60,8 @@ static Value path(Value value, Value key, int optional) {
             if (same_text(cells[index], key))
                 return cells[index + 1];
         }
+        if (!optional)
+            return graph_error(GRAPH_MISSING_KEY_ERROR);
     } else {
         return invalid();
     }
