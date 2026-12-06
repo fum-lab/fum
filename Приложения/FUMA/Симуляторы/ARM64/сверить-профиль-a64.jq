@@ -57,6 +57,21 @@ def evaluate($features):
     else $left >= $right end
   else null end;
 
+# Возвращает только листья, которые влияют на ещё неизвестный результат.
+def unresolved($features):
+  if evaluate($features) != null then empty
+  elif ._type == "AST.Function" and .name == "IsFeatureImplemented" and .parameters == []
+       and (.arguments | length) == 1 and .arguments[0]._type == "AST.Identifier" then
+    {"вид": "признак", "имя": .arguments[0].value}
+  elif ._type == "AST.UnaryOp" and .op == "!" then .expr | unresolved($features)
+  elif ._type == "AST.BinaryOp" and (.op == "&&" or .op == "||") then
+    (.left, .right) | unresolved($features)
+  elif ._type == "AST.BinaryOp" and .left._type == "AST.Identifier"
+       and (.right._type == "Values.Value" or .right._type == "AST.Set") then
+    {"вид": "полеОперанда", "имя": .left.value}
+  else {"вид": "конструкция", "тип": ._type, "имя": (.op // .name // null)}
+  end;
+
 if ."схема" != "fum.a64-form-inventory.1" or ($profile | length) != 1
    or $profile[0]."схема" != "fum.arm64-register-profile.1"
    or ($profile[0]."источник" != ."источник") or ($rules|length) != 1
@@ -74,11 +89,12 @@ else
     "схема": "fum.a64-form-conditions.1",
     "источник": ."источник",
     "признаки": $features,
-    "формы": [."формы"[] | {
-      "путь": ."путь",
-      "тип": ."тип",
-      "условие": (reduce ."условия"[]."условие" as $condition
-        (true; conjunction(.; ($condition | evaluate($features)))))
-    }]
+    "формы": [."формы"[]
+      | (reduce ."условия"[]."условие" as $condition
+           (true; conjunction(.; ($condition | evaluate($features))))) as $verdict
+      | {"путь": ."путь", "тип": ."тип", "условие": $verdict}
+        + (if $verdict == null then
+             {"неизвестныеУсловия": [."условия"[]."условие" | unresolved($features)] | unique}
+           else {} end)]
   }
 end
