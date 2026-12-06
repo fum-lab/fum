@@ -24,7 +24,12 @@ struct FrameProbe {
     }
 
     @MainActor static func run() async throws {
-        guard CommandLine.arguments.count == 3 else { throw ProbeFailure.usage }
+        let arguments = CommandLine.arguments
+        guard arguments.count == 3 || arguments.count == 5 else { throw ProbeFailure.usage }
+        let expected = arguments.count == 5 ? arguments[4] : nil
+        if let expected, !["лист-текст", "лист-пусто", "холст-2"].contains(expected) {
+            throw ProbeFailure.usage
+        }
         let bootURL = URL(fileURLWithPath: CommandLine.arguments[1])
         let captureURL = URL(fileURLWithPath: CommandLine.arguments[2])
         let config = VZVirtualMachineConfiguration()
@@ -34,6 +39,11 @@ struct FrameProbe {
         let graphics = VZVirtioGraphicsDeviceConfiguration()
         graphics.scanouts = [VZVirtioGraphicsScanoutConfiguration(widthInPixels: 640, heightInPixels: 480)]
         config.graphicsDevices = [graphics]
+        if expected != nil {
+            let disk = try VZDiskImageStorageDeviceAttachment(url: URL(fileURLWithPath: arguments[3]),
+                readOnly: false, cachingMode: .automatic, synchronizationMode: .full)
+            config.storageDevices = [VZVirtioBlockDeviceConfiguration(attachment: disk)]
+        }
         try config.validate()
         let machine = VZVirtualMachine(configuration: config)
         let rect = NSRect(x: 0, y: 0, width: 640, height: 480)
@@ -59,8 +69,16 @@ struct FrameProbe {
             let y = bitmap.pixelsHigh / 2
             let left = bitmap.colorAt(x: bitmap.pixelsWide / 4, y: y)?.usingColorSpace(.deviceRGB)
             let right = bitmap.colorAt(x: bitmap.pixelsWide * 3 / 4, y: y)?.usingColorSpace(.deviceRGB)
-            if let left, let right, left.redComponent > 0.6, left.blueComponent < 0.5,
-               right.blueComponent > 0.6, right.redComponent < 0.5 {
+            let matches: Bool
+            if let expected {
+                matches = matchesSheet(bitmap, expected: expected)
+            } else if let left, let right {
+                matches = left.redComponent > 0.6 && left.blueComponent < 0.5
+                    && right.blueComponent > 0.6 && right.redComponent < 0.5
+            } else {
+                matches = false
+            }
+            if matches {
                 print("FUMA:VZ:PIXELS:OK \(bitmap.pixelsWide)×\(bitmap.pixelsHigh)")
                 if machine.canStop { try await machine.stop() }
                 return
@@ -68,5 +86,29 @@ struct FrameProbe {
         }
         if machine.canStop { try await machine.stop() }
         throw ProbeFailure.frameUnavailable
+    }
+
+    private static func matchesSheet(_ image: NSBitmapImageRep, expected: String) -> Bool {
+        func brightness(_ x: Int, _ y: Int) -> CGFloat {
+            guard let color = image.colorAt(x: x * image.pixelsWide / 640, y: y * image.pixelsHigh / 480)?
+                .usingColorSpace(.deviceRGB) else { return -1 }
+            return (color.redComponent + color.greenComponent + color.blueComponent) / 3
+        }
+        let background = brightness(16, 200)
+        let currentText = brightness(76, 104)
+        switch expected {
+        case "лист-текст":
+            return background > 0.9 && currentText > 0.15 && currentText < 0.65
+        case "лист-пусто":
+            return background > 0.9 && currentText > 0.9 && brightness(320, 90) > 0.9
+        case "холст-2":
+            let previousText = brightness(76, 40)
+            return background > 0.02 && background < 0.3
+                && brightness(320, 40) > 0.75 && brightness(320, 95) > 0.75
+                && brightness(320, 150) < 0.3 && previousText > 0.15 && previousText < 0.65
+                && brightness(76, 95) > 0.75
+        default:
+            return false
+        }
     }
 }

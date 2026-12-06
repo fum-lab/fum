@@ -1226,7 +1226,7 @@ case "${1:-}" in
         done
         printf 'ARM64: xHCI выполнил No Op, сбросил USB-порт и выделил слот\n'
         ;;
-    --vz-прямой-журнал-листов|--vz-журнал-и-графика)
+    --vz-прямой-журнал-листов|--vz-журнал-и-графика|--vz-кадры-листов)
         [[ $# == 1 ]]
         build_vz
         graph="$repo/fuma/packages/текстовый-буфер/листы-и-холст.json"
@@ -1235,10 +1235,16 @@ case "${1:-}" in
         jq -er -f "$source_dir/выпустить-переход-листа-a64.jq" "$graph" > "$scratch/transition.s"
         display=()
         write_mode=--запись
-        if [[ $1 == --vz-журнал-и-графика ]]; then
+        if [[ $1 != --vz-прямой-журнал-листов ]]; then
             display=(-DFUMA_A64_SHEET_DISPLAY -DFUMA_VZ_GPU -DFUMA_GPU_CAPSETS=0
                 -DFUMA_GPU_DISPLAY_WIDTH=640 -DFUMA_GPU_RESOURCE_FORMAT=2)
             write_mode=--запись-и-графика
+        fi
+        if [[ $1 == --vz-кадры-листов ]]; then
+            display+=(-DFUMA_A64_SHEET_PIXELS -DFUMA_GPU_HOLD_FRAME)
+            xcrun swiftc -parse-as-library -swift-version 6 -strict-concurrency=complete -warnings-as-errors \
+                "$source_dir/ПроверкаКадра.swift" -o "$scratch/frame"
+            codesign --force --sign - --entitlements "$source_dir/../vz.plist" "$scratch/frame"
         fi
         assemble "$stem" -DFUMA_VZ -DFUMA_VZ_PCI -DFUMA_EXPECTED_PCI=0x1042 -DFUMA_VZ_BLOCK \
             -DFUMA_VZ_WRITE -DFUMA_EXPECTED=11 -DFUMA_A64_SHEET_JOURNAL \
@@ -1259,6 +1265,30 @@ case "${1:-}" in
         }
         original='Первый лист · 🌱'
         sheet_snapshot 0 1 "$original" > "$scratch/seed"
+        if [[ $1 == --vz-кадры-листов ]]; then
+            disk="$scratch/frames.raw"
+            truncate -s 4096 "$disk"
+            dd if="$scratch/seed" of="$disk" bs=512 seek=1 conv=notrunc 2>/dev/null
+            slot=2
+            capture_sheet_key() {
+                local expected_frame=$1 key=$2
+                shift 2
+                /usr/bin/perl -e 'print pack("Q<2", $ARGV[0], 1), "\0" x 496' "$key" > "$scratch/event"
+                dd if="$scratch/event" of="$disk" bs=512 count=1 conv=notrunc 2>/dev/null
+                cp "$disk" "$scratch/expected"
+                sheet_snapshot "$@" > "$scratch/snapshot"
+                dd if="$scratch/snapshot" of="$scratch/expected" bs=512 seek="$slot" conv=notrunc 2>/dev/null
+                bounded "$scratch/frame" "$output/$stem.Image" "$scratch/$slot-$expected_frame.png" "$disk" "$expected_frame"
+                cmp "$disk" "$scratch/expected"
+                slot=$((slot + 1))
+            }
+            capture_sheet_key лист-текст 13 0 1 "$original"
+            capture_sheet_key лист-пусто 40 1 1 "$original" ''
+            capture_sheet_key холст-2 41 1 0 "$original" ''
+            capture_sheet_key лист-пусто 40 2 1 "$original" '' ''
+            printf 'Кадры листов: %s\n' "$scratch"
+            exit 0
+        fi
         for run in 1 2; do
             disk="$scratch/run-$run.raw"
             truncate -s 4096 "$disk"

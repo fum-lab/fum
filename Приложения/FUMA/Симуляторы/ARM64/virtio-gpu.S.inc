@@ -94,6 +94,9 @@
     cmp w11, #1
     b.ne .Lfailure
 
+#ifdef FUMA_A64_SHEET_PIXELS
+    bl .LdrawSheetSnapshot
+#else
     // Два цвета в одном кадре для проверки хостом.
     adr x10, .LgpuPixels
     mov w11, #0x4032
@@ -115,6 +118,7 @@
     subs w13, w13, #1
     b.ne .LgpuFillRow
 
+#endif
     adr x0, .LgpuCreate
     mov w1, #40
     bl .LgpuSubmit2D
@@ -232,3 +236,7 @@
     .long 0, 0, GPU_FRAME_WIDTH, GPU_FRAME_HEIGHT, 1, 0
 .LgpuResponse:
     .zero 408
+
+#ifdef FUMA_A64_SHEET_PIXELS
+#include "кадр-листов.S.inc"
+#endif
