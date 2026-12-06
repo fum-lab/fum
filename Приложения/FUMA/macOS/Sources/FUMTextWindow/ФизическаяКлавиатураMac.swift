@@ -7,6 +7,7 @@ import IOKit.hidsystem
 @MainActor
 final class ФизическаяКлавиатураMac {
     private var монитор: Any?
+    var подключена: Bool { монитор != nil }
     private var нажатые: Set<UInt16> = []
 
     func подключить(допуск: @escaping (NSEvent) -> Bool = { $0.window?.isKeyWindow == true },
