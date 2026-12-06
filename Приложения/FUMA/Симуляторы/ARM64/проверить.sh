@@ -1226,16 +1226,23 @@ case "${1:-}" in
         done
         printf 'ARM64: xHCI выполнил No Op, сбросил USB-порт и выделил слот\n'
         ;;
-    --vz-прямой-журнал-листов)
+    --vz-прямой-журнал-листов|--vz-журнал-и-графика)
         [[ $# == 1 ]]
         build_vz
         graph="$repo/fuma/packages/текстовый-буфер/листы-и-холст.json"
         scratch=$(mktemp -d "$output/sheet-journal.XXXXXXXX")
         stem="${scratch##*/}/journal"
         jq -er -f "$source_dir/выпустить-переход-листа-a64.jq" "$graph" > "$scratch/transition.s"
+        display=()
+        write_mode=--запись
+        if [[ $1 == --vz-журнал-и-графика ]]; then
+            display=(-DFUMA_A64_SHEET_DISPLAY -DFUMA_VZ_GPU -DFUMA_GPU_CAPSETS=0
+                -DFUMA_GPU_DISPLAY_WIDTH=640 -DFUMA_GPU_RESOURCE_FORMAT=2)
+            write_mode=--запись-и-графика
+        fi
         assemble "$stem" -DFUMA_VZ -DFUMA_VZ_PCI -DFUMA_EXPECTED_PCI=0x1042 -DFUMA_VZ_BLOCK \
             -DFUMA_VZ_WRITE -DFUMA_EXPECTED=11 -DFUMA_A64_SHEET_JOURNAL \
-            "-DFUMA_A64_SHEET_CODE=\"$scratch/transition.s\""
+            "-DFUMA_A64_SHEET_CODE=\"$scratch/transition.s\"" "${display[@]}"
         [[ -z $("$llvm_bin/llvm-nm" --undefined-only "$output/$stem.o") ]]
 
         sheet_snapshot() {
@@ -1265,7 +1272,7 @@ case "${1:-}" in
                 cp "$disk" "$scratch/expected"
                 sheet_snapshot "$@" > "$scratch/snapshot"
                 dd if="$scratch/snapshot" of="$scratch/expected" bs=512 seek="$slot" conv=notrunc 2>/dev/null
-                bounded "$output/vz" --проверить-arm64 "$output/$stem.Image" "$disk" --запись |
+                bounded "$output/vz" --проверить-arm64 "$output/$stem.Image" "$disk" "$write_mode" |
                     cmp <(printf 'FUMA:VZ:PSCI:OFF\n') -
                 cmp "$disk" "$scratch/expected"
                 slot=$((slot + 1))
@@ -1280,7 +1287,7 @@ case "${1:-}" in
         cmp "$scratch/run-1.raw" "$scratch/run-2.raw"
         cp "$scratch/run-2.raw" "$scratch/full.raw"
         status=0
-        bounded "$output/vz" --проверить-arm64 "$output/$stem.Image" "$scratch/full.raw" --запись \
+        bounded "$output/vz" --проверить-arm64 "$output/$stem.Image" "$scratch/full.raw" "$write_mode" \
             > "$scratch/full.stdout" 2> "$scratch/full.stderr" || status=$?
         [[ $status == 4 && ! -s "$scratch/full.stdout" ]]
         printf 'FUMA:VZ:TIMEOUT\n' | cmp - "$scratch/full.stderr"

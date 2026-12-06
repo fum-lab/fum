@@ -232,6 +232,3 @@
     .long 0, 0, GPU_FRAME_WIDTH, GPU_FRAME_HEIGHT, 1, 0
 .LgpuResponse:
     .zero 408
-.balign 4096
-.LgpuPixels:
-    .zero GPU_FRAME_BYTES

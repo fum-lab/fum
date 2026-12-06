@@ -75,6 +75,11 @@
     mov x0, x21
     bl .LwriteSnapshotSector
     cbnz w0, .Lfailure
+#ifdef FUMA_A64_SHEET_DISPLAY
+    mov x6, #1
+    b .LselectVirtioPCI
+#else
     b .Lstop
+#endif
 
     .include FUMA_A64_SHEET_CODE

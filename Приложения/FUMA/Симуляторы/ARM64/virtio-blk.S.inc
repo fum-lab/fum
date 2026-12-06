@@ -32,8 +32,17 @@
     bic w10, w10, #7
     strh w10, [x19, #4]
     ldrb w10, [x15, #4]
+#ifdef FUMA_A64_SHEET_DISPLAY
+    cbz x6, .LblockNotifyBAR
+#endif
 #ifdef FUMA_VZ_GPU
     ldrb w11, [x8, #4]
+#ifdef FUMA_A64_SHEET_DISPLAY
+    b .LcheckNotifyBAR
+.LblockNotifyBAR:
+    ldrb w11, [x16, #4]
+.LcheckNotifyBAR:
+#endif
 #else
     ldrb w11, [x16, #4]
 #endif
@@ -56,6 +65,10 @@
 .Lbar32:
     mov w11, #0x50000000
 .LwriteBar:
+#ifdef FUMA_A64_SHEET_DISPLAY
+    // Два устройства получают непересекающиеся окна MMIO.
+    add x11, x11, x6, lsl #21
+#endif
     str w11, [x12, #0x10]
     ldr w10, [x12, #0x10]
     and w10, w10, #0xfffffff0
@@ -67,6 +80,9 @@
     ldr w10, [x15, #8]
     add x9, x11, x10
 #ifdef FUMA_VZ_GPU
+#ifdef FUMA_A64_SHEET_DISPLAY
+    cbz x6, .LconfigureBlock
+#endif
     // База BAR нужна и после чтения возможностей в w11.
     mov x24, x11
     ldr w10, [x8, #12]
@@ -96,6 +112,9 @@
     cmp w12, #FUMA_GPU_CAPSETS
     b.ne .LblockError
     b .LgpuDisplayInfo
+#endif
+#ifdef FUMA_A64_SHEET_DISPLAY
+.LconfigureBlock:
 #endif
     ldr w17, [x16, #16]
     ldr w18, [x16, #12]
