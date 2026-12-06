@@ -874,6 +874,17 @@ case "${1:-}" in
             fi
             assemble vz-boundary "${guest_args[@]}" \
                 "-DFUMA_GRAPH=\"$output/boundary-graph.s\"" "-DFUMA_CASES=\"$output/boundary-cases.s\""
+            if [[ -n ${FUMA_A64_GRAPH_FORMS:-} ]]; then
+                jq -er -L "$source_dir" --rawfile assembly "$output/boundary-graph.s" \
+                    -f "$source_dir/собрать-граф-a64.jq" "$FUMA_A64_GRAPH_FORMS" > "$output/boundary-graph.words"
+                /usr/bin/perl -ne 'chomp; die "Invalid A64 word" unless /\A[0-9a-f]{8}\z/; print pack("V", hex($_))' \
+                    "$output/boundary-graph.words" > "$output/boundary-graph.bin"
+                assemble vz-boundary-machine "${guest_args[@]}" \
+                    "-DFUMA_GRAPH_MACHINE=\"$output/boundary-graph.bin\"" "-DFUMA_CASES=\"$output/boundary-cases.s\""
+                cmp "$output/vz-boundary.Image" "$output/vz-boundary-machine.Image"
+                bounded "$output/vz" --проверить-arm64 "$output/vz-boundary-machine.Image" |
+                    cmp <(printf 'FUMA:VZ:PSCI:OFF\n') -
+            fi
             bounded "$output/vz" --проверить-arm64 "$output/vz-boundary.Image" |
                 cmp <(printf 'FUMA:VZ:PSCI:OFF\n') -
             assemble vz-boundary-control "${guest_args[@]}" \

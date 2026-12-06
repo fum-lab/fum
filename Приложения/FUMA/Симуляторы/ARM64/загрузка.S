@@ -333,10 +333,16 @@
 #endif
     .p2align 2
 .Lcompute:
+#ifdef FUMA_GRAPH_MACHINE
+    .globl _fum_arithmetic
+_fum_arithmetic:
+    .incbin FUMA_GRAPH_MACHINE
+#else
 #ifndef FUMA_GRAPH
 #define FUMA_GRAPH "перестановка.s"
 #endif
     .include FUMA_GRAPH
+#endif
     .size _fum_arithmetic, . - _fum_arithmetic
 #ifdef FUMA_TIMER_IRQ
 #include "timer-irq.S.inc"

@@ -42,7 +42,9 @@ if [[ ${2:-} == --исполнение ]]; then
     {
         bash "$p/проверить.sh" --графы --vz --квитанция
         while IFS= read -r mode; do
-            bash "$p/проверить.sh" "$mode" --vz-el0 --квитанция
+            forms=
+            if [[ "$mode" == --границы ]]; then forms="$build/формы.json"; fi
+            FUMA_A64_GRAPH_FORMS="$forms" bash "$p/проверить.sh" "$mode" --vz-el0 --квитанция
         done <<< "$modes"
         bash "$p/проверить.sh" --vz-запись --квитанция
         bash "$p/проверить.sh" --vz-запись64 --квитанция
