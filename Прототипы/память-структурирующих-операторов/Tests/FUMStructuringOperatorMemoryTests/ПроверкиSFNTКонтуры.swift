@@ -1,4 +1,4 @@
-import XCTest
+import Foundation
 import Testing
 #if canImport(CoreText)
 import CoreText
@@ -18,38 +18,42 @@ import CoreText
     }
 }
 
-final class ПроверкиSFNTКонтуры: XCTestCase {
+@Suite
+struct ПроверкиSFNTКонтуры {
     func synthax() throws -> [UInt8] {
         var путь = URL(fileURLWithPath: #filePath)
         for _ in 0..<5 { путь.deleteLastPathComponent() }
         return Array(try Data(contentsOf: путь.appendingPathComponent(
             "Приложения/FUMA/Операторы/Шрифт/Ресурсы/Synthax-Regular.ttf")))
     }
+    @Test
     func test_РусскаяСтрока() throws {
         let байты = try synthax()
         let шрифт = try КонтурыSFNT(байты)
         let строка = "FUMA Живая строка Ёжик Йй Дд Щщ Юю Яя"
         let модель = try шрифт.модель(строка)
-        XCTAssertEqual(модель.сопоставленияСкалярныхЗначений.count, Set(строка.unicodeScalars).count)
+        #expect(модель.сопоставленияСкалярныхЗначений.count == Set(строка.unicodeScalars).count)
         for символ in строка.unicodeScalars {
             let запись = try шрифт.прочитать(символ)
-            XCTAssertEqual(запись.глиф.контурнаяМодель.контуры.isEmpty, символ == " ")
-            XCTAssertGreaterThan(запись.глиф.метрики.ширинаПродвижения, 0)
-            XCTAssertEqual(запись.ширина.count, 2)
-            XCTAssertEqual(запись.вынос.count, 2)
+            #expect(запись.глиф.контурнаяМодель.контуры.isEmpty == (символ == " "))
+            #expect(запись.глиф.метрики.ширинаПродвижения > 0)
+            #expect(запись.ширина.count == 2)
+            #expect(запись.вынос.count == 2)
         }
-        XCTAssertThrowsError(try шрифт.прочитать("😀"))
+        #expect(throws: (any Error).self) { try шрифт.прочитать("😀") }
     }
+    @Test
     func test_ДельтыПовторИУсечение() throws {
         let запись: [UInt8] = [0,1,0,0,0,0,0,7,0,0,0,2,0,0,0x3b,1,0x22,3,4,5]
-        let точки = try XCTUnwrap(КонтурыSFNT.разобрать(запись[...]).first).точки
-        XCTAssertEqual(точки.map(\.икс), [3,7,2])
-        XCTAssertEqual(точки.map(\.наКривой), [true,true,false])
-        for n in 1..<запись.count { XCTAssertThrowsError(try КонтурыSFNT.разобрать(запись.prefix(n))) }
+        let точки = try #require(КонтурыSFNT.разобрать(запись[...]).first).точки
+        #expect(точки.map(\.икс) == [3,7,2])
+        #expect(точки.map(\.наКривой) == [true,true,false])
+        for n in 1..<запись.count { #expect(throws: (any Error).self) { try КонтурыSFNT.разобрать(запись.prefix(n)) } }
         var копия = запись
         копия[15] = 3
-        XCTAssertThrowsError(try КонтурыSFNT.разобрать(копия[...]))
+        #expect(throws: (any Error).self) { try КонтурыSFNT.разобрать(копия[...]) }
     }
+    @Test
     func test_МетрикиFUMA() throws {
         var корень = URL(fileURLWithPath: #filePath)
         for _ in 0..<5 { корень.deleteLastPathComponent() }
@@ -64,27 +68,27 @@ final class ПроверкиSFNTКонтуры: XCTestCase {
         }
         let короткая = [255,255,128,0,127,255,255,255]
         let эталон = try выполнить(3,1,короткая,[2,0,1])
-        XCTAssertEqual(эталон.map { $0["ширина"] }, [65535,65535,65535])
-        XCTAssertEqual(эталон.map { $0["вынос"] }, [-1,-32768,32767])
-        XCTAssertThrowsError(try выполнить(3,0,короткая,[0]))
-        XCTAssertThrowsError(try выполнить(3,1,короткая,[3]))
-        XCTAssertThrowsError(try выполнить(3,1,Array(короткая.dropLast()),[0]))
-        XCTAssertThrowsError(try выполнить(1,1,[0,256,0,0],[0]))
+        #expect(эталон.map { $0["ширина"] } == [65535,65535,65535])
+        #expect(эталон.map { $0["вынос"] } == [-1,-32768,32767])
+        #expect(throws: (any Error).self) { try выполнить(3,0,короткая,[0]) }
+        #expect(throws: (any Error).self) { try выполнить(3,1,короткая,[3]) }
+        #expect(throws: (any Error).self) { try выполнить(3,1,Array(короткая.dropLast()),[0]) }
+        #expect(throws: (any Error).self) { try выполнить(1,1,[0,256,0,0],[0]) }
 
         let байты = try synthax(), шрифт = try КонтурыSFNT(байты)
         let каталог = try ОператорРазбораSFNT.выполнить(байты)
-        let h = Int(try XCTUnwrap(каталог.таблицы.first { $0.тег == "hhea" }).смещение.значение)
+        let h = Int(try #require(каталог.таблицы.first { $0.тег == "hhea" }).смещение.значение)
         let m = Int(байты[h+34]) * 256 + Int(байты[h+35])
-        let r = try XCTUnwrap(каталог.таблицы.first { $0.тег == "hmtx" }).диапазонДанных
+        let r = try #require(каталог.таблицы.first { $0.тег == "hmtx" }).диапазонДанных
         let начало = Int(r.lowerBound)
         let таблица = байты[начало..<Int(r.upperBound)].map(Int.init)
         for i in stride(from: 0, to: шрифт.числоГлифов, by: 32) {
             let номера = Array(i..<min(i+32,шрифт.числоГлифов))
             let ответы = try выполнить(шрифт.числоГлифов,m,таблица,номера)
-            XCTAssertEqual(ответы.count, номера.count)
+            #expect(ответы.count == номера.count)
             for (номер, ответ) in zip(номера, ответы) {
                 let запись = try шрифт.прочитать(номер: номер)
-                XCTAssertEqual(ответ, ["номер":номер, "ширина":Int(запись.глиф.метрики.ширинаПродвижения),
+                #expect(ответ == ["номер":номер, "ширина":Int(запись.глиф.метрики.ширинаПродвижения),
                     "вынос":Int(запись.глиф.метрики.левыйБоковойВынос),
                     "пШ":запись.ширина.lowerBound - начало, "пВ":запись.вынос.lowerBound - начало])
             }
@@ -93,19 +97,20 @@ final class ПроверкиSFNTКонтуры: XCTestCase {
         let модель = try шрифт.модель(строка, метрики: программа)
         for s in строка.unicodeScalars {
             let ожидается = try шрифт.прочитать(s).глиф
-            XCTAssertEqual(модель.найтиГлиф(идентификатор: ожидается.идентификатор), ожидается)
+            #expect(модель.найтиГлиф(идентификатор: ожидается.идентификатор) == ожидается)
         }
         let дерево = try JSONSerialization.jsonObject(with: Data(contentsOf: файл))
         let источник = String(decoding: try JSONSerialization.data(withJSONObject: дерево), as: UTF8.self)
         let другой = источник.replacingOccurrences(of: #""ширина":["путь",["переменная","с"],"пара",0]"#, with: #""ширина":123"#)
-        XCTAssertNotEqual(другой, источник)
+        #expect(другой != источник)
         let изменённый = try ОпределениеОператора.разобрать(Data(другой.utf8))
         let новый = try шрифт.модель("Ж", метрики: изменённый)
         let id = try шрифт.прочитать("Ж").глиф.идентификатор
-        XCTAssertEqual(новый.найтиГлиф(идентификатор: id)?.метрики.ширинаПродвижения, 123)
+        #expect(новый.найтиГлиф(идентификатор: id)?.метрики.ширинаПродвижения == 123)
         print("Метрики FUMA", шрифт.числоГлифов)
     }
 
+    @Test
     func test_КомандыКонтураFUMA() throws {
         var корень = URL(fileURLWithPath: #filePath)
         for _ in 0..<5 { корень.deleteLastPathComponent() }
@@ -114,17 +119,14 @@ final class ПроверкиSFNTКонтуры: XCTestCase {
         func команды(_ точки: [[Int]]) throws -> [[Int]] {
             try КонтурыSFNT.команды(точки, программа: граф)
         }
-        XCTAssertEqual(try команды([[0,0,1],[5,0,1],[0,5,1]]),
-                       [[0,0,10],[1,0,0],[1,10,0],[1,0,10],[3]])
-        XCTAssertEqual(try команды([[0,3,0],[3,0,0]]),
-                       [[0,3,3],[2,0,6,3,3],[2,6,0,3,3],[3]])
-        XCTAssertEqual(try команды([[0,0,1],[1,2,0],[3,1,0]]),
-                       [[0,0,0],[1,0,0],[2,2,4,4,3],[2,6,2,0,0],[3]])
-        XCTAssertThrowsError(try команды([]))
-        XCTAssertThrowsError(try команды([[0,0,2]]))
+        #expect(try команды([[0,0,1],[5,0,1],[0,5,1]]) == [[0,0,10],[1,0,0],[1,10,0],[1,0,10],[3]])
+        #expect(try команды([[0,3,0],[3,0,0]]) == [[0,3,3],[2,0,6,3,3],[2,6,0,3,3],[3]])
+        #expect(try команды([[0,0,1],[1,2,0],[3,1,0]]) == [[0,0,0],[1,0,0],[2,2,4,4,3],[2,6,2,0,0],[3]])
+        #expect(throws: (any Error).self) { try команды([]) }
+        #expect(throws: (any Error).self) { try команды([[0,0,2]]) }
         #if canImport(CoreGraphics)
         func маска(_ линии: [[[Int]]]) throws -> [UInt8] {
-            let холст = try XCTUnwrap(CGContext(data: nil, width: 4, height: 4, bitsPerComponent: 8,
+            let холст = try #require(CGContext(data: nil, width: 4, height: 4, bitsPerComponent: 8,
                 bytesPerRow: 4, space: CGColorSpaceCreateDeviceGray(), bitmapInfo: 0))
             холст.setFillColor(gray: 0, alpha: 1)
             холст.fill(CGRect(x: 0, y: 0, width: 4, height: 4))
@@ -143,22 +145,23 @@ final class ПроверкиSFNTКонтуры: XCTestCase {
                 }
             }
             холст.fillPath()
-            let память = try XCTUnwrap(холст.data)
+            let память = try #require(холст.data)
             return withExtendedLifetime(холст) { Array(Data(bytes: память, count: 16)) }
         }
         let рамка = [[0,0,1],[4,0,1],[4,4,1],[0,4,1]]
         let центр = [[1,1,1],[1,3,1],[3,3,1],[3,1,1]]
-        XCTAssertEqual(try маска([рамка,центр]), [255,255,255,255,255,0,0,255,255,0,0,255,255,255,255,255])
+        #expect(try маска([рамка,центр]) == [255,255,255,255,255,0,0,255,255,0,0,255,255,255,255,255])
         let дуга = [[0,0,1],[0,4,0],[4,4,0],[4,0,1]]
         let образец = try маска([дуга])
-        XCTAssertTrue(образец.contains { $0 > 0 && $0 < 255 })
+        #expect(образец.contains { $0 > 0 && $0 < 255 })
         for i in дуга.indices {
-            XCTAssertEqual(try маска([Array(дуга[i...]) + Array(дуга[..<i])]), образец)
+            #expect(try маска([Array(дуга[i...]) + Array(дуга[..<i])]) == образец)
         }
         #endif
     }
 
     #if canImport(Metal)
+    @Test
     func test_РастрНаMetal() throws {
         var корень = URL(fileURLWithPath: #filePath)
         for _ in 0..<5 { корень.deleteLastPathComponent() }
@@ -169,10 +172,10 @@ final class ПроверкиSFNTКонтуры: XCTestCase {
         let контур = try граф("контур-ttf")
         let растр = try РастрMetal(программа: граф("растр-metal"), сетка: 4)
         let сохранённый = try Data(contentsOf: корень.appendingPathComponent("fuma/packages/растр-metal/покрытие.metal"))
-        XCTAssertEqual(Data(растр.исходник.utf8), сохранённый)
+        #expect(Data(растр.исходник.utf8) == сохранённый)
         let одиночный = try РастрMetal(программа: граф("растр-metal"), сетка: 1)
-        XCTAssertNotEqual(растр.исходник, одиночный.исходник)
-        XCTAssertEqual(try одиночный.маска(.init(), ширина: 3, высота: 1), [0,0,0])
+        #expect(растр.исходник != одиночный.исходник)
+        #expect(try одиночный.маска(.init(), ширина: 3, высота: 1) == [0,0,0])
         func маска(_ линии: [[[Int]]]) throws -> [UInt8] {
             let пути = try линии.map { try КонтурыSFNT.команды($0, программа: контур) }
             var сцена = РастрMetal.Сцена()
@@ -181,41 +184,43 @@ final class ПроверкиSFNTКонтуры: XCTestCase {
         }
         let рамка = [[0,0,1],[4,0,1],[4,4,1],[0,4,1]]
         let центр = [[1,1,1],[1,3,1],[3,3,1],[3,1,1]]
-        XCTAssertEqual(try маска([рамка,центр]), [255,255,255,255,255,0,0,255,255,0,0,255,255,255,255,255])
+        #expect(try маска([рамка,центр]) == [255,255,255,255,255,0,0,255,255,0,0,255,255,255,255,255])
         let дуга = [[0,0,1],[0,4,0],[4,4,0],[4,0,1]]
         let образец = try маска([дуга])
-        XCTAssertTrue(образец.contains { $0 > 0 && $0 < 255 })
+        #expect(образец.contains { $0 > 0 && $0 < 255 })
         for i in дуга.indices {
-            XCTAssertEqual(try маска([Array(дуга[i...]) + Array(дуга[..<i])]), образец)
+            #expect(try маска([Array(дуга[i...]) + Array(дуга[..<i])]) == образец)
         }
-        XCTAssertThrowsError(try растр.маска(.init(), ширина: Int.max, высота: 1))
-        XCTAssertThrowsError(try РастрMetal(программа: граф("растр-metal"), сетка: 0))
+        #expect(throws: (any Error).self) { try растр.маска(.init(), ширина: Int.max, высота: 1) }
+        #expect(throws: (any Error).self) { try РастрMetal(программа: граф("растр-metal"), сетка: 0) }
         print("Metal", растр.устройство)
     }
     #endif
 
+    @Test
     func test_Повреждения() throws {
         let байты = try synthax()
         let каталог = try ОператорРазбораSFNT.выполнить(байты)
         for (имя, позиция) in [("head",50),("hhea",34),("loca",0)] {
-            let t = try XCTUnwrap(каталог.таблицы.first { $0.тег == имя })
+            let t = try #require(каталог.таблицы.first { $0.тег == имя })
             var копия = байты
             копия[Int(t.смещение.значение) + позиция] = 255
-            XCTAssertThrowsError(try КонтурыSFNT(копия))
+            #expect(throws: (any Error).self) { try КонтурыSFNT(копия) }
         }
     }
     #if canImport(CoreText)
+    @Test
     func test_ШиринаКаждогоГлифа() throws {
         let байты = try synthax(), шрифт = try КонтурыSFNT(байты)
-        let данные = try XCTUnwrap(CGDataProvider(data: Data(байты) as CFData))
-        let системный = CTFontCreateWithGraphicsFont(try XCTUnwrap(CGFont(данные)),
+        let данные = try #require(CGDataProvider(data: Data(байты) as CFData))
+        let системный = CTFontCreateWithGraphicsFont(try #require(CGFont(данные)),
             CGFloat(шрифт.единицНаEm), nil, nil)
-        XCTAssertEqual(CTFontGetGlyphCount(системный), шрифт.числоГлифов)
+        #expect(CTFontGetGlyphCount(системный) == шрифт.числоГлифов)
         var простых = 0, составных = 0
         for i in 0..<шрифт.числоГлифов {
             var номер = UInt16(i)
             let шаг = CTFontGetAdvancesForGlyphs(системный, .horizontal, &номер, nil, 1)
-            XCTAssertEqual(Double(try шрифт.метрики(i).ширинаПродвижения), шаг, accuracy: 0.01)
+            #expect(abs(Double(try шрифт.метрики(i).ширинаПродвижения) - шаг) <= 0.01)
             let запись = try шрифт.прочитать(номер: i)
             if запись.компоненты.isEmpty { простых += 1 }
             else {
@@ -223,11 +228,11 @@ final class ПроверкиSFNTКонтуры: XCTestCase {
                 var цикл = байты
                 цикл[запись.контур.lowerBound + 12] = UInt8(i >> 8)
                 цикл[запись.контур.lowerBound + 13] = UInt8(i & 255)
-                XCTAssertThrowsError(try КонтурыSFNT(цикл).прочитать(номер: i))
+                #expect(throws: (any Error).self) { try КонтурыSFNT(цикл).прочитать(номер: i) }
             }
         }
-        XCTAssertEqual(простых, 421)
-        XCTAssertEqual(составных, 26)
+        #expect(простых == 421)
+        #expect(составных == 26)
         print("Глифы Synthax", простых, "составные", составных)
     }
     #endif
