@@ -1,5 +1,5 @@
 import {
-  add, at, call, cat, choose, coalesce, definition, find, len, lt, min,
+  add, and, array, at, call, cat, choose, coalesce, definition, eq, find, len, lt, min,
   nil, present, program, slice, sub, v,
 } from './выражения.mjs';
 
@@ -51,8 +51,54 @@ const formFields = definition('параметры-именной-формы', {
   число: field('число', at(v('падеж'), 'следующий')),
 }, { лемма: at(v('лемма'), 'значение'), падеж: at(v('падеж'), 'значение'), число: at(v('число'), 'значение') });
 
+const namedParameter = definition('именованный-параметр', {
+  текст: select('текст'),
+  маркер: select('маркер'),
+  позиция: find(text, v('маркер')),
+  начало: add(coalesce(v('позиция'), 0), len(v('маркер'))),
+}, choose(present(v('позиция')), field('значение', start), nil), 'объект', 'JSON');
+
+const named = (site, source, marker) => call(site, 'именованный-параметр', { текст: source, маркер: marker });
+const namedForm = definition('именованная-форма', {
+  текст: select('текст'),
+  позиция: find(text, '\n{{Форма-сущ\n'),
+}, choose(present(v('позиция')), call('параметры', 'именованные-параметры-формы', {
+  текст: text, начало: v('позиция'),
+}), nil), 'объект', 'JSON');
+
+const namedFormFields = definition('именованные-параметры-формы', {
+  текст: select('текст'),
+  начало: select('начало'),
+  конец: lookup('\n}}', start),
+  шаблон: cat(' ', slice(text, start, end)),
+  база: named('база', v('шаблон'), '\n|база='),
+  падеж: named('падеж', v('шаблон'), '\n|падеж='),
+  число: named('число', v('шаблон'), '\n|число='),
+  язык: named('язык', v('шаблон'), '\n|язык='),
+}, choose(and(and(present(v('база')), present(v('падеж'))), and(present(v('число')), present(v('язык')))),
+  choose(eq(at(v('язык'), 'значение'), 'ru'), {
+    лемма: at(v('база'), 'значение'), падеж: at(v('падеж'), 'значение'), число: at(v('число'), 'значение'),
+  }, nil), nil), 'объект', 'JSON');
+
+const prepMarker = '\n{{prep ru';
+const prepCases = definition('падежи-управления', {
+  текст: select('текст'),
+  начало: select('начало'),
+  'после-маркера': add(start, prepMarker.length),
+  'форма-шаблона': slice(text, v('после-маркера'), add(v('после-маркера'), 1)),
+  конец: lookup(choose(eq(v('форма-шаблона'), '|'), '\n', '\n}}'), v('после-маркера')),
+  шаблон: cat(' ', slice(text, start, end)),
+  параметр: named('управление', v('шаблон'), '|п='),
+  значение: choose(present(v('параметр')), at(v('параметр'), 'значение'), ''),
+  'поисковая-строка': cat(' ', v('значение')),
+}, ['соединить-массивы',
+  choose(eq(v('значение'), 'род.'), array('р'), array()),
+  choose(present(find(v('поисковая-строка'), 'винительном')), array('в'), array()),
+  choose(present(find(v('поисковая-строка'), 'предложном')), array('п'), array()),
+], 'объект', 'массив');
+
 const out = program('извлечь-русские-морфологические-признаки', [
-  parameter, lemma, lemmaFields, nounForm, formFields,
+  parameter, lemma, lemmaFields, nounForm, formFields, namedParameter, namedForm, namedFormFields, prepCases,
 ], {
   текст: cat(' ', '\n', select('текст')),
   'начало-русского': find(text, '\n= {{-ru-'),
@@ -62,12 +108,18 @@ const out = program('извлечь-русские-морфологически�
   'класс-имени': call('именная-лемма', 'пара-лемма-и-тип', { текст: section, маркер: '\n{{сущ-ru|' }),
   'класс-глагола': call('глагольная-лемма', 'пара-лемма-и-тип', { текст: section, маркер: '\n{{гл-ru|' }),
   'именная-форма': call('именная-форма', 'именная-форма', { текст: section }),
+  'именованная-форма': choose(present(v('именная-форма')), nil,
+    call('именованная-форма', 'именованная-форма', { текст: section })),
+  предлог: find(section, prepMarker),
+  управляет: choose(present(v('предлог')),
+    call('падежи', 'падежи-управления', { текст: section, начало: v('предлог') }), array()),
 }, choose(lt(start, end), {
   заголовок: select('заголовок'), страница: select('страница'), ревизия: select('ревизия'),
-  предлог: present(find(section, '\n{{prep ru')),
+  предлог: present(v('предлог')), управляет: v('управляет'),
   наречие: present(find(section, '\n{{adv ru')),
   склонение: v('класс-имени'), спряжение: v('класс-глагола'),
-  словоформа: v('именная-форма'),
+  словоформа: coalesce(v('именная-форма'), v('именованная-форма')),
 }, { отказ: 'русский раздел отсутствует' }));
 
+out.версия = 2;
 process.stdout.write(JSON.stringify(out) + '\n');
