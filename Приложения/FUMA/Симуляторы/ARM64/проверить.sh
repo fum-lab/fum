@@ -63,7 +63,7 @@ case "${1:-}" in
                     -accel tcg -smp 1 -m 128M -display none -monitor none -serial stdio -nic none \
                     -no-reboot -global virtio-mmio.force-legacy=false \
                     -kernel "$output/timer-journal-$1.Image" \
-                    -drive "file=$disk,if=none,format=raw,cache=writethrough,id=fuma,readonly=$2" \
+                    -drive "file=$disk,if=none,format=raw,cache=writeback,id=fuma,readonly=$2" \
                     -device virtio-blk-device,drive=fuma </dev/null
             }
             interpret_journal() {

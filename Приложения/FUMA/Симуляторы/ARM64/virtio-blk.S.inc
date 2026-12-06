@@ -6,6 +6,19 @@
     str w10, [x9, #(\offset + 4)]
 .endm
 
+.macro block_features_low device_select, device_features, driver_select, driver_features
+    str wzr, [x9, #\driver_select]
+#ifdef FUMA_TIMER_SAVE
+    str wzr, [x9, #\device_select]
+    ldr w11, [x9, #\device_features]
+    tbz w11, #9, .LblockError // VIRTIO_BLK_F_FLUSH
+    mov w11, #(1 << 9)
+    str w11, [x9, #\driver_features]
+#else
+    str wzr, [x9, #\driver_features]
+#endif
+.endm
+
 .p2align 2
 .LreadOperand:
 #ifdef FUMA_VZ_BLOCK
@@ -97,16 +110,7 @@
     str w10, [x9]
     ldr w11, [x9, #4]
     tbz w11, #0, .LblockError
-    str wzr, [x9, #8]
-#if defined(FUMA_TIMER_SAVE)
-    str wzr, [x9]
-    ldr w11, [x9, #4]
-    tbz w11, #9, .LblockError // VIRTIO_BLK_F_FLUSH
-    mov w11, #(1 << 9)
-    str w11, [x9, #0xc]
-#else
-    str wzr, [x9, #0xc]
-#endif
+    block_features_low 0, 4, 8, 0xc
     str w10, [x9, #8]
     str w10, [x9, #0xc]
     mov w10, #11
@@ -163,8 +167,7 @@
     str w10, [x9, #0x14]
     ldr w11, [x9, #0x10]
     tbz w11, #0, .LblockError
-    str wzr, [x9, #0x24]
-    str wzr, [x9, #0x20]
+    block_features_low 0x14, 0x10, 0x24, 0x20
     str w10, [x9, #0x24]
     str w10, [x9, #0x20]
     mov w10, #11
@@ -302,7 +305,7 @@
     str x0, [x10, #8]
     adr x10, .Ldesc
     strh w11, [x10, #28]
-#if defined(FUMA_VZ_BLOCK) && defined(FUMA_TIMER_SAVE)
+#ifdef FUMA_TIMER_SAVE
     strh w11, [x10, #14] // Цепочка записи: заголовок, сектор, статус.
 #endif
     adr x10, .LrequestStatus
@@ -312,7 +315,7 @@
     ldrh w12, [x10, #2]
     add w12, w12, #1
     mov w13, #1
-#if defined(FUMA_VZ_BLOCK) && defined(FUMA_TIMER_SAVE)
+#ifdef FUMA_TIMER_SAVE
     mov x23, x30
     bl .LsubmitBlock
     mov x30, x23
