@@ -10,7 +10,7 @@ static int failed;
 
 enum { GRAPH_VALUE_ERROR = 1, GRAPH_INPUT_TYPE_ERROR, GRAPH_OUTPUT_TYPE_ERROR,
        GRAPH_ASCII_PROFILE_ERROR, GRAPH_RANGE_ERROR, GRAPH_MISSING_KEY_ERROR,
-       GRAPH_REQUIRED_RANGE_ERROR };
+       GRAPH_REQUIRED_RANGE_ERROR, GRAPH_DIVISION_ERROR, GRAPH_LDML_TEXT_ERROR };
 
 static inline Value graph_error(int code) {
     if (!failed)
@@ -93,6 +93,35 @@ static int equal(Value left, Value right) {
         return left.kind != INVALID && left.data == right.data;
     }
     return 1;
+}
+
+static inline Value divide_nonnegative(Value numerator, Value denominator) {
+    if (numerator.kind != INT || denominator.kind != INT)
+        return invalid();
+    if (numerator.data < 0 || denominator.data <= 0)
+        return graph_error(GRAPH_DIVISION_ERROR);
+    return (Value){numerator.data / denominator.data, 0, INT};
+}
+
+static inline Value decimal_text(Value value) {
+    if (value.kind != INT)
+        return invalid();
+    enum { DECIMAL_BYTES = 20 };
+    Value storage = reserve(TEXT, (DECIMAL_BYTES + sizeof(Value) - 1) / sizeof(Value));
+    if (storage.kind == INVALID)
+        return storage;
+    char *end = (char *)&cells[storage.data] + DECIMAL_BYTES;
+    char *digit = end;
+    uint64_t magnitude = (uint64_t)value.data;
+    if (value.data < 0)
+        magnitude = 0 - magnitude;
+    do {
+        *--digit = '0' + magnitude % 10;
+        magnitude /= 10;
+    } while (magnitude);
+    if (value.data < 0)
+        *--digit = '-';
+    return text(digit, (uint32_t)(end - digit));
 }
 
 static Value binary(Value left, Value right, char operation) {
@@ -225,21 +254,15 @@ static inline Value ascii_grapheme_count(Value value) {
     return (Value){value.count, 0, INT};
 }
 
-static inline Value replace_ascii_graphemes(Value value, Value start, Value end, Value insert) {
-    if (value.kind != TEXT || start.kind != INT || end.kind != INT || insert.kind != TEXT)
-        return invalid();
-    if (!ascii_graphemes(value, 0) || !ascii_graphemes(insert, 0))
-        return graph_error(GRAPH_ASCII_PROFILE_ERROR);
-    if (start.data < 0 || end.data < start.data || end.data > value.count)
-        return graph_error(GRAPH_RANGE_ERROR);
-
+static inline Value replace_text_range(Value value, uint32_t begin_byte, uint32_t end_byte,
+                                       Value insert, int64_t position) {
     const unsigned char *bytes = (const unsigned char *)(intptr_t)value.data;
     Value parts = reserve(ARRAY, 3);
     if (parts.kind == INVALID)
         return parts;
-    cells[parts.data] = text(bytes, (uint32_t)start.data);
+    cells[parts.data] = text(bytes, begin_byte);
     cells[parts.data + 1] = insert;
-    cells[parts.data + 2] = text(bytes + end.data, value.count - (uint32_t)end.data);
+    cells[parts.data + 2] = text(bytes + end_byte, value.count - end_byte);
     Value joined = join_text(text("", 0), parts);
     if (joined.kind == INVALID)
         return joined;
@@ -249,6 +272,94 @@ static inline Value replace_ascii_graphemes(Value value, Value start, Value end,
     cells[result.data] = text("текст", sizeof("текст") - 1);
     cells[result.data + 1] = joined;
     cells[result.data + 2] = text("позиция", sizeof("позиция") - 1);
-    cells[result.data + 3] = (Value){start.data + insert.count, 0, INT};
+    cells[result.data + 3] = (Value){position, 0, INT};
     return result;
+}
+
+static inline Value replace_ascii_graphemes(Value value, Value start, Value end, Value insert) {
+    if (value.kind != TEXT || start.kind != INT || end.kind != INT || insert.kind != TEXT)
+        return invalid();
+    if (!ascii_graphemes(value, 0) || !ascii_graphemes(insert, 0))
+        return graph_error(GRAPH_ASCII_PROFILE_ERROR);
+    if (start.data < 0 || end.data < start.data || end.data > value.count)
+        return graph_error(GRAPH_RANGE_ERROR);
+
+    return replace_text_range(value, (uint32_t)start.data, (uint32_t)end.data, insert, start.data + insert.count);
+}
+
+// Ограниченный алфавит числовой подписи: каждый допустимый скаляр — отдельная графема.
+static inline uint32_t ldml_grapheme_width(const unsigned char *bytes, uint32_t remaining) {
+    unsigned char first = bytes[0];
+    if ((first >= 0x20 && first <= 0x7e) || first == '\n')
+        return 1;
+    if (remaining >= 2 &&
+        ((first == 0xc2 && bytes[1] == 0xa0) ||
+         (first == 0xd0 && (bytes[1] == 0x81 || (bytes[1] >= 0x90 && bytes[1] <= 0xbf))) ||
+         (first == 0xd1 && ((bytes[1] >= 0x80 && bytes[1] <= 0x8f) || bytes[1] == 0x91))))
+        return 2;
+    if (remaining >= 3 && first == 0xe2 &&
+        ((bytes[1] == 0x80 && bytes[2] == 0xa6) || (bytes[1] == 0x86 && bytes[2] == 0x91)))
+        return 3;
+    return 0;
+}
+
+static inline Value ldml_grapheme_count(Value value) {
+    if (value.kind != TEXT)
+        return invalid();
+    const unsigned char *bytes = (const unsigned char *)(intptr_t)value.data;
+    uint32_t count = 0;
+    for (uint32_t at = 0; at < value.count; ++count) {
+        uint32_t width = ldml_grapheme_width(bytes + at, value.count - at);
+        if (!width)
+            return graph_error(GRAPH_LDML_TEXT_ERROR);
+        at += width;
+    }
+    return (Value){count, 0, INT};
+}
+
+static inline Value find_ldml_graphemes(Value value, Value needle, Value start, Value direction) {
+    if (start.kind != INT || direction.kind != INT)
+        return invalid();
+    Value length = ldml_grapheme_count(value);
+    Value needle_length = ldml_grapheme_count(needle);
+    if (length.kind == INVALID || needle_length.kind == INVALID)
+        return (Value){0, 0, INVALID};
+    if (start.data < 0 || start.data > length.data || (direction.data != 1 && direction.data != -1))
+        return graph_error(GRAPH_RANGE_ERROR);
+    Value match = {0, 0, NIL};
+    if (needle.count == 0 || needle.count > value.count)
+        return match;
+    const unsigned char *bytes = (const unsigned char *)(intptr_t)value.data;
+    uint32_t at = 0;
+    for (int64_t index = 0; index < length.data; ++index) {
+        if (direction.data < 0 && index >= start.data)
+            break;
+        if ((direction.data < 0 || index > start.data) && needle.count <= value.count - at &&
+            same_text(text(bytes + at, needle.count), needle)) {
+            match = (Value){index, 0, INT};
+            if (direction.data > 0)
+                break;
+        }
+        at += ldml_grapheme_width(bytes + at, value.count - at);
+    }
+    return match;
+}
+
+static inline Value replace_ldml_graphemes(Value value, Value start, Value end, Value insert) {
+    if (start.kind != INT || end.kind != INT)
+        return invalid();
+    Value length = ldml_grapheme_count(value);
+    Value inserted = ldml_grapheme_count(insert);
+    if (length.kind == INVALID || inserted.kind == INVALID)
+        return (Value){0, 0, INVALID};
+    if (start.data < 0 || end.data < start.data || end.data > length.data)
+        return graph_error(GRAPH_RANGE_ERROR);
+    const unsigned char *bytes = (const unsigned char *)(intptr_t)value.data;
+    uint32_t begin_byte = 0;
+    for (int64_t i = 0; i < start.data; ++i)
+        begin_byte += ldml_grapheme_width(bytes + begin_byte, value.count - begin_byte);
+    uint32_t end_byte = begin_byte;
+    for (int64_t i = start.data; i < end.data; ++i)
+        end_byte += ldml_grapheme_width(bytes + end_byte, value.count - end_byte);
+    return replace_text_range(value, begin_byte, end_byte, insert, start.data + inserted.data);
 }

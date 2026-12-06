@@ -4,6 +4,7 @@ const read = path => JSON.parse(readFileSync(path, 'utf8'));
 const program = read(process.argv[2]);
 const streaming = process.argv[3] === '--поток-ucd';
 const cases = streaming ? null : read(process.argv[3]);
+const stringProfile = process.argv[4] === '--профиль-подписи-ldml' ? 'ldml' : 'ascii';
 const binary = new Map([
   ['равно', '='], ['меньше', '<'], ['побитовое-и', '&'], ['сложить', '+'], ['умножить', '*'], ['вычесть', '-'],
 ]);
@@ -14,6 +15,8 @@ const fixtureErrors = new Map([
   ['тип-выхода', 'GRAPH_OUTPUT_TYPE_ERROR'],
   ['профиль-ascii', 'GRAPH_ASCII_PROFILE_ERROR'],
   ['диапазон-графем', 'GRAPH_RANGE_ERROR'],
+  ['деление', 'GRAPH_DIVISION_ERROR'],
+  ['профиль-текста-ldml', 'GRAPH_LDML_TEXT_ERROR'],
 ]);
 let number = 0;
 const fresh = () => 'v' + number++;
@@ -146,15 +149,21 @@ class Emitter {
     case 'сумма': case 'префиксные-суммы':
       arity(1);
       return this.value('scan_sum(' + emit(args[0]) + ', ' + Number(operation === 'префиксные-суммы') + ')');
+    case 'разделить-неотрицательные-вниз':
+      arity(2);
+      return this.value('divide_nonnegative(' + args.map(emit).join(', ') + ')');
+    case 'в-строку':
+      arity(1);
+      return this.value('decimal_text(' + emit(args[0]) + ')');
     case 'найти-графемы':
       arity(4);
-      return this.value('find_ascii_graphemes(' + args.map(emit).join(', ') + ')');
+      return this.value('find_' + stringProfile + '_graphemes(' + args.map(emit).join(', ') + ')');
     case 'число-графем':
       arity(1);
-      return this.value('ascii_grapheme_count(' + emit(args[0]) + ')');
+      return this.value(stringProfile + '_grapheme_count(' + emit(args[0]) + ')');
     case 'заменить-графемы':
       arity(4);
-      return this.value('replace_ascii_graphemes(' + args.map(emit).join(', ') + ')');
+      return this.value('replace_' + stringProfile + '_graphemes(' + args.map(emit).join(', ') + ')');
     case 'соединить': {
       const items = this.collection('ARRAY', args.map(emit), args.length);
       return this.value('join_text(text("", 0), ' + items + ')');
