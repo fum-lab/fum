@@ -10,10 +10,11 @@ swift run fum-kommit kommit "$REPO" "$REF" "$PARENT" "$TREE" "$MESSAGE" "$FILE"
 
 Peredayte polnyij spisok fajlov iz indeksa otdeljnymi argumentami. Komanda
 `kommit` povtorno sveryaet sostav i derevo, sozdayot obyyekt kommita i prodvigayet
-vetku `fum-lab/fum/master` ili vetku s prefiksom `codex/`, yesli yeyo vershina
-sovpadayet s ozhidayemoj. Dlya `fum-lab/fum/master` instrument beret adres avtora
+vetku `fum-lab/fum/master` ili vetku s prefiksom `codex/` ili
+`fum-lab/fum/codex/`, yesli yeyo vershina sovpadayet s ozhidayemoj.
+Dlya `fum-lab/fum/master` instrument beret adres avtora
 i dannyye kommittera iz ozhidayemogo roditelya s avtorom `FUM Codex`.
-Modelj iz roditelya ne perenositsya. Dlya `codex/` imya i pochtu zadaet
+Modelj iz roditelya ne perenositsya. Dlya lichnoj vetki imya i pochtu zadaet
 lokaljnaya Git-konfiguraciya. Rezultat — OID kommita.
 
 Для записи сведений о контексте передайте абсолютный путь к журналу и оба UUID.
@@ -23,7 +24,24 @@ swift run fum-kommit kommit-s-modelju "$REPO" "$REF" "$PARENT" "$TREE" "$MESSAGE
   "$JSONL" "$THREAD_UUID" "$TURN_UUID" "$FILE"
 ```
 
-`kommit-s-modelju` в основной ветке записывает в автора модель и доступное усилие из свежего `turn_context` после [проверки журнала](../fum-modelj-khoda/README.md). Поля `Codex-Turn-Context-Model` и `Codex-Turn-Context-Effort` указывают источник. Без совпадения автор остаётся `FUM Codex`. В личной ветке сохраняется локальное имя.
+`kommit-s-modelju` работает на `fum-lab/fum/master` и в ветках `fum-lab/fum/codex/`.
+Команда записывает в имя автора модель и доступное усилие из свежего
+`turn_context` после [проверки журнала](../fum-modelj-khoda/README.md).
+Поля `Codex-Turn-Context-Model` и `Codex-Turn-Context-Effort` фиксируют
+подтверждённые атрибуты. При отсутствии подтверждения в основной ветке
+используется имя `FUM Codex`, а в ветке исполнителя применяется локальное
+имя Git. Обычный `kommit` в ветке исполнителя берёт имя из локальной
+конфигурации и пропускает чтение журнала.
+
+Проверка `swift test --filter коммитВПространствеВетокИсполнителей` сверяет
+атрибуцию по точному UUID хода. Контрольные случаи включают устаревший файл,
+другой ход, другой чат, отсутствие модели и две разные модели для одного хода.
+Имя коммиттера и адреса сохраняются из локальной конфигурации.
+
+Проверка `swift test --filter коммитВПространствеВетокИсполнителей` принимает ветку
+`fum-lab/fum/codex/fuma-memory`, отклоняет соседний префикс, другой ref,
+устаревшую основу и изменённый индекс. Успешный сценарий сверяет полный
+OID, дерево и единственный ref на локальном Git-приёмнике.
 
 ## Слияние проверенного кандидата
 
@@ -91,6 +109,6 @@ fum-kommit коммит-по-метаданным "$REPO" "$REF" "$PARENT" "$TRE
 Обычный Git вне этой команды, предупреждения сборки и внешних инструментов пока не охвачены. [План миграции](../../корень/диспетчер/perenesti-proverki-na-swift-testing.json) предусматривает проверку оставшихся импортов.
 
 <!-- FUM-MD-RECENCY:BEGIN -->
-<!-- last-content-edit: 2026-12-06 12:11:04 MSK -->
-<!-- content-sha256: sha256:0be6aff7ec7d32e9c242571ff17bf6bf5d05d89fd6dff8a66fda29555a661a34 -->
+<!-- last-content-edit: 2026-12-06 15:04:06 MSK -->
+<!-- content-sha256: sha256:b97222c0b4ac44f4d2f1eeac9c42d720b2a95a708b5941dde194fe54203a960a -->
 <!-- FUM-MD-RECENCY:END -->

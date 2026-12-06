@@ -483,7 +483,9 @@ _start:
     b.ne .Lfailure
 #endif
 #endif
-#ifdef FUMA_VZ_EVALUATOR
+#ifdef FUMA_VZ_PAGE_PROBE
+    b .LpageProbe
+#elif defined(FUMA_VZ_EVALUATOR)
     b .LevaluateRequest
 #elif defined(FUMA_VZ_GPU)
     bl .LreadOperand
@@ -680,6 +682,9 @@ _fum_arithmetic:
 #if defined(FUMA_BLOCK) || defined(FUMA_VZ_BLOCK)
 #include "virtio-blk.S.inc"
 #endif
+#ifdef FUMA_VZ_PAGE_PROBE
+#include "страницы-vz.S.inc"
+#endif
 #ifdef FUMA_EL0_TRAP
     .p2align 2
 .LcheckEL0:
@@ -840,7 +845,7 @@ _fum_arithmetic:
 #ifdef FUMA_VZ_EVALUATOR
 #include "интерпретатор-vz.S.inc"
 #endif
-#if (defined(FUMA_VZ_RAM_ATOMICS) && !defined(FUMA_RAM_NO_MMU)) || defined(FUMA_VZ_BLOCK_MMU) || defined(FUMA_VZ_EVALUATOR)
+#if (defined(FUMA_VZ_RAM_ATOMICS) && !defined(FUMA_RAM_NO_MMU)) || defined(FUMA_VZ_BLOCK_MMU) || defined(FUMA_VZ_EVALUATOR) || defined(FUMA_VZ_PAGE_PROBE)
 #include "ram-mmu.S.inc"
 #endif
 #ifdef FUMA_VZ
