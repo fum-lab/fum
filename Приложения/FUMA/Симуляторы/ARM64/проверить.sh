@@ -1226,6 +1226,53 @@ case "${1:-}" in
         done
         printf 'ARM64: xHCI выполнил No Op, сбросил USB-порт и выделил слот\n'
         ;;
+    --vz-прямой-переход-листа)
+        [[ $# == 1 ]]
+        build_vz
+        package="$repo/fuma/packages/текстовый-буфер"
+        graph="$package/листы-и-холст.json"
+        cases="$package/эталоны-листов.json"
+        compiler="$source_dir/выпустить-переход-листа-a64.jq"
+        scratch=$(mktemp -d "$output/native-sheets.XXXXXXXX")
+        stem="${scratch##*/}/sheets"
+        jq -er -f "$compiler" "$graph" > "$scratch/transition.s"
+        jq -er '.[] | [
+            ."вход"."лист", (."вход"."листы"|length), (."вход"."текст"|if . then 1 else 0 end),
+            ."вход"."событие"."клавиша", (."вход"."событие"."фаза"|if . == "вниз" then 1 else 0 end)
+        ] | "    .quad " + (map(tostring)|join(", "))' "$cases" > "$scratch/cases.s"
+        jq -er '.[] | [."ожидание"."лист", (."ожидание"."листы"|length),
+            (."ожидание"."текст"|if . then 1 else 0 end)] | @tsv' "$cases" > "$scratch/expected.tsv"
+
+        # Контроли компилятора. Код клавиши входит в выпуск, изменение семантики отклоняется.
+        jq '."шаги"[0]."аргументы"."граф"."переменные"[1]."значение"[2] = 42' "$graph" > "$scratch/mutant.json"
+        jq -er -f "$compiler" "$scratch/mutant.json" > "$scratch/mutant.s"
+        grep -Fx '    cmp x3, #42' "$scratch/mutant.s" >/dev/null
+        jq '."шаги"[0]."аргументы"."граф"."результат"."текст"[2] = ["ложь"]' "$graph" > "$scratch/unsupported.json"
+        if jq -er -f "$compiler" "$scratch/unsupported.json" > /dev/null 2> "$scratch/unsupported.log"; then
+            printf '%s\n' 'Компилятор принял неподдерживаемый граф' >&2
+            exit 1
+        fi
+        grep -F 'Прямой выпуск поддерживает только проверенную форму графа листов' "$scratch/unsupported.log" >/dev/null
+
+        assemble "$stem" -DFUMA_VZ -DFUMA_VZ_PCI -DFUMA_EXPECTED_PCI=0x1042 -DFUMA_VZ_BLOCK \
+            -DFUMA_VZ_WRITE -DFUMA_EXPECTED=11 "-DFUMA_A64_SHEET_CODE=\"$scratch/transition.s\"" \
+            "-DFUMA_A64_SHEET_CASES=\"$scratch/cases.s\""
+        [[ -z $("$llvm_bin/llvm-nm" --undefined-only "$output/$stem.o") ]]
+        printf 2 > "$scratch/disk.raw"
+        truncate -s 4096 "$scratch/disk.raw"
+        bounded "$output/vz" --проверить-arm64 "$output/$stem.Image" "$scratch/disk.raw" --запись |
+            cmp <(printf 'FUMA:VZ:PSCI:OFF\n') -
+        count=$(jq -er length "$cases")
+        /usr/bin/perl -e '
+            seek STDIN, 512, 0 or die $!;
+            my $size = 24 * $ARGV[0];
+            read(STDIN, my $data, $size) == $size or die "Неполный сектор результата";
+            my @words = unpack("Q<*", $data);
+            print join("\t", splice(@words, 0, 3)), "\n" while @words;
+        ' "$count" < "$scratch/disk.raw" > "$scratch/actual.tsv"
+        cmp "$scratch/expected.tsv" "$scratch/actual.tsv"
+        printf 'Apple VM: прямой ARM64 сверил индекс, число листов и видимость текста в %s эталонах\n' "$count"
+        ;;
     --vz-сравнение-swift-arm64)
         [[ $# == 1 ]]
         build_vz
