@@ -65,6 +65,21 @@ import Testing
     #expect(!FileManager.default.fileExists(atPath: каталог.appendingPathComponent("сегмент.fumobs").path))
 
     try сохранитьДоказательство(источник)
+    var байтовыйВход = аргументы
+    байтовыйВход[6] = "байты"
+    #expect(throws: ОшибкаИсполнения.self) {
+        try КомандноеИсполнениеОператора.выполнить(аргументы: байтовыйВход)
+    }
+    let архив = каталог.appendingPathComponent("сегмент.fumobs")
+    #expect(!FileManager.default.fileExists(atPath: архив.path))
+
+    try FileManager.default.setAttributes([.posixPermissions: 0o755], ofItemAtPath: каталог.path)
+    #expect(throws: ОшибкаКомандногоИсполнения.приватныйКаталог) {
+        try КомандноеИсполнениеОператора.выполнить(аргументы: аргументы)
+    }
+    #expect(!FileManager.default.fileExists(atPath: архив.path))
+    try FileManager.default.setAttributes([.posixPermissions: 0o700], ofItemAtPath: каталог.path)
+
     let первый = try объект(КомандноеИсполнениеОператора.выполнить(аргументы: аргументы))
     let наблюдение = try #require(первый["наблюдение"] as? [String: Any])
     let результат = try #require(наблюдение["результат"] as? [String: Any])
@@ -72,6 +87,13 @@ import Testing
     let квитанция = try #require(первый["квитанция"] as? [String: Any])
     let описание = try #require(квитанция["описание"] as? [String: Any])
     let идентификатор = try #require(описание["идентификатор"] as? String)
+    let сохранённыйАрхив = try Data(contentsOf: архив)
+    try Data("не JSON".utf8).write(to: файлВхода)
+    #expect(throws: ОшибкаИсполнения.self) {
+        try КомандноеИсполнениеОператора.выполнить(аргументы: аргументы)
+    }
+    #expect(try Data(contentsOf: архив) == сохранённыйАрхив)
+
     for файл in [файлРезультата, файлДоказательства, файлВхода] {
         try FileManager.default.removeItem(at: файл)
     }
