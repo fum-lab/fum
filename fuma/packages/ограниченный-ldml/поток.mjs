@@ -1,4 +1,4 @@
-// Транспорт передаёт исходные строки по порциям и переносит между вызовами состояние FUMA.
+// Транспорт передаёт окна байтов и переносит между вызовами состояние FUMA.
 import {spawnSync} from 'node:child_process';
 import {readFileSync, writeFileSync} from 'node:fs';
 import {fileURLToPath} from 'node:url';
@@ -6,38 +6,70 @@ import {join} from 'node:path';
 
 const [runner, sourceDirectory, scratch, ...files] = process.argv.slice(2);
 if (!runner || !sourceDirectory || !scratch || files.length === 0) throw new Error('Нужны интерпретатор, каталоги и имена XML');
-const definition = fileURLToPath(new URL('./выбор.json', import.meta.url));
 const manifest = JSON.parse(readFileSync(new URL('./источники.json', import.meta.url), 'utf8'));
-const batchSize = manifest['строк-в-порции'];
+const windowBytes = manifest['байтов-в-окне'];
 const decoder = new TextDecoder('utf-8', {fatal: true, ignoreBOM: true});
+// Один байт занимает ровно одну графему транспорта. XML-пробелы эквивалентны
+// только для измерения границ. Исходные байты извлекаются по ответу FUMA.
+const alphabet = Array.from({length: 256}, (_, byte) => {
+  if ([9, 10, 13].includes(byte)) return ' ';
+  return String.fromCodePoint(byte >= 32 && byte < 127 ? byte : 0xe000 + byte);
+});
+const request = join(scratch, 'порция.json');
+function call(graph, input) {
+  const definition = fileURLToPath(new URL(graph + '.json', import.meta.url));
+  writeFileSync(request, JSON.stringify([JSON.stringify(input)]));
+  const execution = spawnSync(runner, ['FUMA', definition, request, '1'], {
+    encoding: 'utf8', maxBuffer: 8 * 1024 * 1024,
+  });
+  if (execution.error) throw execution.error;
+  if (execution.status !== 0) throw new Error(execution.stderr);
+  const [result] = JSON.parse(execution.stdout).результаты;
+  if (result.ошибка) throw new Error(`${graph}: ${result.ошибка}`);
+  return JSON.parse(result.наблюдение.результат.значение);
+}
+const refusal = (file, event) => {
+  process.stderr.write(JSON.stringify({файл: file, ...event}) + '\n');
+  process.exit(1);
+};
 const events = [];
 for (const file of files) {
-  const rows = decoder.decode(readFileSync(join(sourceDirectory, file))).split(/\r?\n/)
-    .map((text, index) => ({текст: text.replace(/^[\t ]+|[\t ]+$/g, ''), адрес: index + 1}))
-    .filter(row => row.текст !== '');
-  let state = {путь: '', комментарий: false};
-  for (let offset = 0; offset < rows.length; offset += batchSize) {
-    const input = {
-      файл: file, состояние: state, строки: rows.slice(offset, offset + batchSize),
+  const bytes = readFileSync(join(sourceDirectory, file));
+  let stack = '';
+  let offset = 0;
+  while (offset < bytes.length) {
+    const end = Math.min(offset + windowBytes, bytes.length);
+    const window = Array.from(bytes.subarray(offset, end), byte => alphabet[byte]).join('');
+    const scanned = call('лексика', {окно: window, конец: end === bytes.length});
+    const decode = (from, to) => decoder.decode(bytes.subarray(offset + from, offset + to));
+    const tag = (from, to) => {
+      const text = decode(from, to);
+      return {текст: text, знаки: Array.from(text)};
     };
-    const request = join(scratch, 'порция.json');
-    writeFileSync(request, JSON.stringify([JSON.stringify(input)]));
-    const process = spawnSync(runner, ['FUMA', definition, request, '1'], {
-      encoding: 'utf8', maxBuffer: 8 * 1024 * 1024,
-    });
-    if (process.error) throw process.error;
-    if (process.status !== 0) throw new Error(process.stderr);
-    const [result] = JSON.parse(process.stdout).результаты;
-    if (result.ошибка) throw new Error(`${file}:${offset + 1}: ${result.ошибка}`);
-    const value = JSON.parse(result.наблюдение.результат.значение);
-    state = value.состояние;
-    for (const event of value.события) {
-      if (event === null) continue;
-      const record = {файл: file, ...event};
-      if (event.отказ) throw new Error(JSON.stringify(record));
-      events.push(record);
+    const tokens = scanned.метки.filter(span => span !== null).map(([from, openingEnd, closing, to]) => ({
+      начало: tag(from, openingEnd),
+      конец: closing === undefined ? null : tag(closing, to),
+      тело: closing === undefined ? '' : decode(openingEnd, closing),
+      смещение: offset + from,
+      'адрес-закрытия': closing === undefined ? null : offset + closing,
+    }));
+    if (tokens.length !== 0) {
+      const result = call('выбор', {файл: file, токены: tokens, путь: stack});
+      stack = result.путь;
+      for (const event of result.события) {
+        if (event === null) continue;
+        if (event.отказ) refusal(file, event);
+        events.push({файл: file, ...event});
+      }
     }
+    if (scanned.отказ) refusal(file, {
+      отказ: scanned.отказ, смещение: offset + scanned.продвижение, путь: stack,
+    });
+    if (scanned.продвижение === 0) refusal(file, {
+      отказ: 'предел-токена', смещение: offset, путь: stack,
+    });
+    offset += scanned.продвижение;
   }
-  if (state.путь !== '' || state.комментарий) throw new Error(`${file}: незавершённая разметка`);
+  if (stack !== '') refusal(file, {отказ: 'обрыв-XML', смещение: offset, путь: stack});
 }
 process.stdout.write(JSON.stringify(events) + '\n');
