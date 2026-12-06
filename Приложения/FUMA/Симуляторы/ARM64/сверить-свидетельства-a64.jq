@@ -1,5 +1,6 @@
 # Формы поступают на stdin, каталог регистров и свидетельства — через --slurpfile.
 include "кодировка-a64" {search:"./"};
+include "поток-графов-a64" {search:"./"};
 def one: length == 1;
 def accessor:
     {"MRS": "A64.MRS", "MSR_reg": "A64.MSRregister", "MSR_imm": "A64.MSRimmediate"}[."операция"];
@@ -322,7 +323,17 @@ def checkGraphWordRegisters($form; $resources; $abi):
              ($resources."полеВозврата" | encodedRegister($fields; $stack)) != $abi."возврат")
       then error("Регистры слова " + $word + " графа " + ."граф" +
              " выходят за соглашение FUMA: " + ([$reads, $writes] | tojson))
-      else . + {"регистрыЧтения": $reads, "регистрыЗаписи": $writes}
+      else . + {"регистрыЧтения": $reads, "регистрыЗаписи": $writes,
+                "возврат": ($resources."полеВозврата" != null)}
+         + (if $resources."полеПерехода" == null then {} else
+             ($fields[$resources."полеПерехода"]) as $bits
+             | if ($bits | type != "string" or (test("^(?:[01]{14}|[01]{19})$") | not))
+               then error("Неверное поле прямого перехода слова " + $word)
+               else {"смещениеПереходаСлов":
+                       (reduce ($bits[1:] | explode[]) as $bit
+                         ((if $bits[0:1] == "1" then -1 else 0 end); 2 * . + $bit - 48))}
+               end
+           end)
       end;
 def attachFormResources($forms; $manifest; $conditions):
     if $manifest."схема" != "fum.a64-form-resources.1" or $manifest."источник" != $forms."источник"
@@ -358,6 +369,12 @@ def attachFormResources($forms; $manifest; $conditions):
                     (($resources."поляЧтения" + $resources."поляЗаписи") | index($resources[$key])) != null))
              and ($resources."полеВозврата" == null or
                   ($resources."поляЧтения" | index($resources."полеВозврата")) != null)
+             and (if ($resources."состояниеЗаписи" | index("PC")) == null
+                  then $resources."полеВозврата" == null and $resources."полеПерехода" == null
+                  else ($resources."полеВозврата" != null) != ($resources."полеПерехода" != null) end)
+             and ($resources."полеПерехода" == null or
+                  any($matches[0]."поляКодировки"[]?;
+                      ."имя" == $resources."полеПерехода" and (."ширина" | IN(14,19))))
           then .
           else error("Неверные ресурсы формы ARM64 " + $entry."имя")
           end)
@@ -451,6 +468,7 @@ then
     | if ($ARGS.named | has("formResources") | not) then .
       elif ($ARGS.named.formResources | one) and ($ARGS.named | has("translation"))
       then attachFormResources($forms; $ARGS.named.formResources[0]; $ARGS.named.conditions[0])
+           | attachGraphFlows($ARGS.named.translation[0])
       else error("Нужно одно описание ресурсов ARM64 вместе с отчётом трансляции")
       end
     | if ($ARGS.named | has("live") | not) then .
