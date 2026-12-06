@@ -8,6 +8,11 @@ const binary = new Map([
   ['равно', '='], ['меньше', '<'], ['побитовое-и', '&'], ['сложить', '+'], ['умножить', '*'], ['вычесть', '-'],
 ]);
 const names = new Map();
+const inputKinds = new Map([['объект', 'OBJECT'], ['массив', 'ARRAY']]);
+const fixtureErrors = new Map([
+  ['тип-входа', 'GRAPH_INPUT_TYPE_ERROR'],
+  ['тип-выхода', 'GRAPH_OUTPUT_TYPE_ERROR'],
+]);
 let number = 0;
 const fresh = () => 'v' + number++;
 const require = (condition, message) => {
@@ -159,9 +164,11 @@ class Emitter {
     }
   }
 
-  graph(graph) {
+  graph(graph, inputKind = null) {
     require(graph?.схема === 'fuma.граф-JSON.2' && graph.числа === 'целые64-без-дробей'
       && Array.isArray(graph.переменные) && Object.hasOwn(graph, 'результат'), 'Неподдерживаемая форма графа');
+    if (inputKind)
+      this.line('if (input.kind != ' + inputKind + ') return graph_error(GRAPH_INPUT_TYPE_ERROR);');
     const scope = new Map([['вход', 'input']]);
     for (const binding of graph.переменные) {
       require(typeof binding.имя === 'string' && !scope.has(binding.имя), 'Повтор или отсутствие имени');
@@ -169,7 +176,10 @@ class Emitter {
       this.line('(void)' + value + ';');
       scope.set(binding.имя, value);
     }
-    this.line('return ' + this.expression(graph.результат, scope) + ';');
+    const result = this.expression(graph.результат, scope);
+    if (inputKind)
+      this.line('if (' + result + '.kind != OBJECT) return graph_error(GRAPH_OUTPUT_TYPE_ERROR);');
+    this.line('return ' + result + ';');
     return this.lines.join('\n');
   }
 }
@@ -181,15 +191,15 @@ require(streaming || (Array.isArray(cases) && cases.length > 0), 'Ожидали
 
 const source = ['#include "граф-json-a64.h"'];
 for (const definition of program.определения) {
-  require(definition.вход === 'объект' && definition.выход === 'объект', 'Ожидалось вложенное определение объект → объект');
+  const inputKind = inputKinds.get(definition.вход);
+  require(inputKind && definition.выход === 'объект', 'Неподдерживаемая сигнатура вложенного определения');
   require(typeof definition.идентификатор === 'string' && Number.isSafeInteger(definition.версия)
     && definition.версия > 0, 'Нет имени или версии вложенного определения');
   const key = JSON.stringify([definition.идентификатор, definition.версия]);
   require(!names.has(key), 'Повтор вложенного определения');
   const name = 'graph_local_' + names.size;
   source.push('static __attribute__((noinline)) Value ' + name + '(Value input) {\n'
-    + '    if (input.kind != OBJECT) return invalid();\n'
-    + new Emitter().graph(definition.граф) + '\n}');
+    + new Emitter().graph(definition.граф, inputKind) + '\n}');
   names.set(key, name);
 }
 source.push('static __attribute__((noinline)) Value graph_main(Value input) {\n'
@@ -203,14 +213,20 @@ if (streaming) {
 
 const test = new Emitter();
 cases.forEach((row, index) => {
-  require(Object.hasOwn(row, 'вход') && Object.hasOwn(row, 'ожидание'), 'Неполный эталон');
+  const refuses = Object.hasOwn(row, 'отказ');
+  const error = fixtureErrors.get(row.отказ);
+  require(Object.hasOwn(row, 'вход') && (refuses ? error : Object.hasOwn(row, 'ожидание')), 'Неполный эталон');
   test.block('', () => {
     test.line('cursor = 0;');
     test.line('failed = 0;');
     const input = test.data(row.вход);
     const result = test.value('graph_main(' + input + ')');
-    const expected = test.data(row.ожидание);
-    test.line('if (failed || !equal(' + result + ', ' + expected + ')) return ' + (index + 1) + ';');
+    if (refuses) {
+      test.line('if (failed != ' + error + ' || ' + result + '.kind != INVALID) return ' + (index + 1) + ';');
+    } else {
+      const expected = test.data(row.ожидание);
+      test.line('if (failed || !equal(' + result + ', ' + expected + ')) return ' + (index + 1) + ';');
+    }
   });
 });
 source.push('int fuma_check_graph(void) {\n' + test.lines.join('\n') + '\n    return 0;\n}');
