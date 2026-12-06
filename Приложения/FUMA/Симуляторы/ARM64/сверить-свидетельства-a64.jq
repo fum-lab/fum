@@ -79,6 +79,12 @@ def permissionBranches($guards):
         | if type == "array" then .[] | permissionBranches($next)
           else permissionBranches($next) end
     end;
+def assignmentDestination:
+    if ._type == "AST.Function" and (.name | type) == "string" then .name
+    elif ._type == "AST.DotAtom" and (.values | type) == "array"
+         and all(.values[]; ._type == "AST.Identifier" and (.value | type) == "string")
+    then [.values[].value] | join(".")
+    else null end;
 def orderedAccessBranch($context):
     if type == "array" then
         [limit(1; .[] |
@@ -93,7 +99,9 @@ def orderedAccessBranch($context):
           else .[0] end
     elif type != "object" then null
     elif ._type == "Accessors.Permission.SystemAccess" then [.] | orderedAccessBranch($context)
-    elif ._type | IN("AST.Assignment", "AST.Return", "AST.Function") then
+    elif ._type == "AST.Assignment" then
+        {"тип": ._type, "имя": null, "назначение": (.var | assignmentDestination)}
+    elif ._type | IN("AST.Return", "AST.Function") then
         {"тип": ._type, "имя": (.name // null)}
     else null end;
 def uniqueAccessBranch:
@@ -128,16 +136,24 @@ def immediateDAIFBranch($name; $level):
        | ({"DAIFSet": "'110'", "DAIFClr": "'111'"}[$encoding.asmvalue]) as $op2
        | if $op2 != null and ($encoding.encodings | map_values(.value)) ==
             {"op0":"'00'", "op1":"'011'", "CRn":"'0100'", "op2":$op2}
-         then {"тип":"AST.Assignment", "имя":$encoding.asmvalue, "источник":"MSR-immediate"}
+         then {"тип":"AST.Assignment", "имя":$encoding.asmvalue, "назначение":"PSTATE.DAIF", "источник":"MSR-immediate"}
          else null end
     end;
+def expectedWriteDestination:
+    if ."регистр" == "DAIF" and ."операция" == "A64.MSRimmediate" then "PSTATE.DAIF"
+    elif ."регистр" == "CNTV_TVAL_EL0" and ."операция" == "A64.MSRregister" then "CNTV_CVAL_EL0"
+    else ."регистр" end;
 def compareObservedAccess:
     (."ветвьПослеНастройкиGIC" // ."результатПравилДоступа") as $branch
     | if ."условиеНаличия" == false or ($branch."имя" |
            IN("Undefined", "AArch64_SystemAccessTrap", "AArch64_SystemAccessTraptoEL1orEL2"))
       then "расхождение"
-      elif $branch."тип" == "AST.Assignment" or $branch."тип" == "AST.Return"
+      elif ."направление" == "чтение" and
+        ($branch."тип" == "AST.Return" or $branch."назначение" == "X") then "согласуется"
+      elif ."направление" == "запись" and $branch."назначение" == expectedWriteDestination
       then "согласуется"
+      elif ."направление" == "запись" and
+        ($branch."тип" == "AST.Return" or $branch."назначение" == "X") then "расхождение"
       else "неопределено" end;
 def attach($forms; $catalog; $witnesses; $rejections; $profile; $level; $levels; $timer):
     if $profile."схема" != "fum.a64-form-conditions.1" or $profile."источник" != $forms."источник"
