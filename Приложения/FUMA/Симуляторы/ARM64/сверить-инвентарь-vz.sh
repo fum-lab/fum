@@ -58,6 +58,8 @@ if [[ ${2:-} == --исполнение ]]; then
             bash "$p/проверить.sh" --журнал-таймера --захват-только-vz --квитанция > "$build/таймер.json"
         jq -e '."прямаяКодировка" == true' "$build/таймер.json" >/dev/null
     fi
+    FUMA_A64_GRAPH_FORMS="$build/формы.json" \
+        bash "$p/проверить.sh" --vz-атомики-ram >&2
     modes=$(jq -er '.[]."режим" | strings' fuma/packages/три-исполнителя/ARM64/эталоны.json)
     {
         bash "$p/проверить.sh" --графы --vz --квитанция

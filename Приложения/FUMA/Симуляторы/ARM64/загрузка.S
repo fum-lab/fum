@@ -72,11 +72,19 @@ _start:
 #endif
     adr x0, .LramCell
 .LramLoad:
+#ifdef FUMA_RAM_LDAXR_WORD
+    .inst FUMA_RAM_LDAXR_WORD
+#else
     ldaxr x1, [x0]
+#endif
     cmp x1, #41
     b.ne .Lfailure
     add x1, x1, #1
+#ifdef FUMA_RAM_STLXR_WORD
+    .inst FUMA_RAM_STLXR_WORD
+#else
     stlxr w2, x1, [x0]
+#endif
     cbnz w2, .LramLoad
     ldr x1, [x0]
     cmp x1, #FUMA_EXPECTED

@@ -638,6 +638,18 @@ case "${1:-}" in
         common=(-DFUMA_VZ -DFUMA_VZ_RAM_ATOMICS -DFUMA_EXPECTED=42)
         assemble vz-ram-atomics "${common[@]}"
         assemble vz-ram-atomics-control "${common[@]}" -DFUMA_RAM_NO_MMU
+        if [[ -n ${FUMA_A64_GRAPH_FORMS:-} ]]; then
+            codes=$(jq -e -L "$source_dir" -f "$source_dir/кодировать-атомики-vz.jq" "$FUMA_A64_GRAPH_FORMS")
+            load_word=$(jq -er '.[0]."слово" | select(test("^[0-9a-f]{8}$"))' <<< "$codes")
+            store_word=$(jq -er '.[1]."слово" | select(test("^[0-9a-f]{8}$"))' <<< "$codes")
+            direct=(-DFUMA_RAM_LDAXR_WORD="0x$load_word" -DFUMA_RAM_STLXR_WORD="0x$store_word")
+            assemble vz-ram-atomics-direct "${common[@]}" "${direct[@]}"
+            assemble vz-ram-atomics-control-direct "${common[@]}" "${direct[@]}" -DFUMA_RAM_NO_MMU
+            for image in vz-ram-atomics vz-ram-atomics-control; do
+                cmp "$output/$image.Image" "$output/$image-direct.Image"
+                mv "$output/$image-direct.Image" "$output/$image.Image"
+            done
+        fi
         for image in vz-ram-atomics vz-ram-atomics-control; do
             bounded "$output/vz" --проверить-arm64 "$output/$image.Image" > "$output/$image.stdout"
             printf 'FUMA:VZ:PSCI:OFF\n' | cmp - "$output/$image.stdout"
