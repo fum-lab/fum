@@ -1214,6 +1214,23 @@ case "${1:-}" in
             done
         done
         ;;
+    --vz-канал-ввода)
+        [[ $# == 1 ]]
+        assemble vz-hid-channel -DFUMA_VZ -DFUMA_VZ_PCI -DFUMA_EXPECTED_PCI=0x107f \
+            -DFUMA_VZ_BLOCK -DFUMA_EXPECTED=11 -DFUMA_A64_VZ_LIVE_HID
+        [[ -z $("$llvm_bin/llvm-nm" --undefined-only "$output/vz-hid-channel.o") ]]
+        xcrun swiftc -parse-as-library -swift-version 6 -strict-concurrency=complete -warnings-as-errors \
+            "$source_dir/ПроверкаВвода.swift" -o "$output/vz-hid-window"
+        codesign --force --sign - --entitlements "$source_dir/../vz.plist" "$output/vz-hid-window"
+        bounded "$output/vz-hid-window" "$output/vz-hid-channel.Image" |
+            cmp <(printf 'FUMA:VZ:HID:OK\n') -
+        status=0
+        bounded "$output/vz-hid-window" "$output/vz-hid-channel.Image" --контроль \
+            > "$output/vz-hid-channel-control.stdout" 2> "$output/vz-hid-channel-control.stderr" || status=$?
+        [[ $status == 1 && ! -s "$output/vz-hid-channel-control.stdout" ]]
+        printf 'timeout\n' | cmp - "$output/vz-hid-channel-control.stderr"
+        printf '%s\n' 'Apple VM: четыре отчёта AppKit проверены в ARM64, подмена Esc отклонена'
+        ;;
     --vz-клавиатура)
         [[ $# == 1 ]]
         build_vz
