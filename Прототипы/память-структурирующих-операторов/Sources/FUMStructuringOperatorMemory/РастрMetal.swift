@@ -119,6 +119,7 @@ public struct РастрMetal {
     public struct Кадр {
         let покрытие: any MTLBuffer
         public let ширина, высота: Int
+        public fileprivate(set) var исполнениеGPUNс: UInt64?
         public var устройство: any MTLDevice { покрытие.device }
 
         public func прочитатьМаску() throws -> [UInt8] {
@@ -144,7 +145,7 @@ public struct РастрMetal {
         guard let выход = gpu.makeBuffer(length: число * байтовПикселя, options: .storageModeShared)
         else { throw Ошибка.устройство }
         выход.contents().bindMemory(to: UInt32.self, capacity: число).initialize(repeating: 0, count: число)
-        let кадр = Кадр(покрытие: выход, ширина: ширина, высота: высота)
+        var кадр = Кадр(покрытие: выход, ширина: ширина, высота: высота)
         guard !сцена.рёбра.isEmpty else { return кадр }
 
         // Концы рёбер и контрольные точки ограничивают кривые. За их пределами покрытие равно нулю.
@@ -229,6 +230,9 @@ public struct РастрMetal {
         команда.commit()
         команда.waitUntilCompleted()
         guard команда.status == .completed else { throw Ошибка.выполнение }
+        if команда.gpuStartTime > 0, команда.gpuEndTime >= команда.gpuStartTime {
+            кадр.исполнениеGPUNс = UInt64(exactly: ((команда.gpuEndTime - команда.gpuStartTime) * 1e9).rounded())
+        }
         if !новыеПлитки.isEmpty {
             let завершённые = новыеПлитки.mapValues { ЗавершённаяПлитка(буфер: $0) }
             плитки.withLock { кэш in
