@@ -1,10 +1,10 @@
 import { readFileSync } from 'node:fs';
 
 const read = path => JSON.parse(readFileSync(path, 'utf8'));
-const program = read(process.argv[2]);
 const streaming = process.argv[3] === '--поток-ucd';
-const cases = streaming ? null : read(process.argv[3]);
-const stringProfile = process.argv[4] === '--профиль-подписи-ldml' ? 'ldml' : 'ascii';
+const ldml = process.argv[3] === '--поток-ldml';
+const cases = streaming || ldml ? null : read(process.argv[3]);
+const stringProfile = ldml || process.argv[4] === '--профиль-подписи-ldml' ? 'ldml' : 'ascii';
 const binary = new Map([
   ['равно', '='], ['меньше', '<'], ['побитовое-и', '&'], ['сложить', '+'], ['умножить', '*'], ['вычесть', '-'],
 ]);
@@ -209,26 +209,43 @@ class Emitter {
   }
 }
 
-require(program?.схема === 'fum.определение-оператора.2' && program.шаги?.length === 1
-  && program.шаги[0].оператор === 'вычислить-JSON' && program.правила?.length === 0
-  && Array.isArray(program.определения), 'Неподдерживаемая форма определения');
-require(streaming || (Array.isArray(cases) && cases.length > 0), 'Ожидались независимые входы и ответы');
-
 const source = ['#include "граф-json-a64.h"'];
-for (const definition of program.определения) {
-  const inputKind = inputKinds.get(definition.вход);
-  require(inputKind && definition.выход === 'объект', 'Неподдерживаемая сигнатура вложенного определения');
-  require(typeof definition.идентификатор === 'string' && Number.isSafeInteger(definition.версия)
-    && definition.версия > 0, 'Нет имени или версии вложенного определения');
-  const key = JSON.stringify([definition.идентификатор, definition.версия]);
-  require(!names.has(key), 'Повтор вложенного определения');
-  const name = 'graph_local_' + names.size;
-  source.push('static __attribute__((noinline)) Value ' + name + '(Value input) {\n'
-    + new Emitter().graph(definition.граф, inputKind) + '\n}');
-  names.set(key, name);
+function emitProgram(program, entry) {
+  require(program?.схема === 'fum.определение-оператора.2' && program.шаги?.length === 1
+    && program.шаги[0].оператор === 'вычислить-JSON' && program.правила?.length === 0
+    && Array.isArray(program.определения), 'Неподдерживаемая форма определения');
+  names.clear();
+  for (const definition of program.определения) {
+    const inputKind = inputKinds.get(definition.вход);
+    require(inputKind && definition.выход === 'объект', 'Неподдерживаемая сигнатура вложенного определения');
+    require(typeof definition.идентификатор === 'string' && Number.isSafeInteger(definition.версия)
+      && definition.версия > 0, 'Нет имени или версии вложенного определения');
+    const key = JSON.stringify([definition.идентификатор, definition.версия]);
+    require(!names.has(key), 'Повтор вложенного определения');
+    const name = entry + '_local_' + names.size;
+    source.push('static __attribute__((noinline)) Value ' + name + '(Value input) {\n'
+      + new Emitter().graph(definition.граф, inputKind) + '\n}');
+    names.set(key, name);
+  }
+  source.push('static __attribute__((noinline)) Value ' + entry + '(Value input) {\n'
+    + new Emitter().graph(program.шаги[0].аргументы.граф) + '\n}');
 }
-source.push('static __attribute__((noinline)) Value graph_main(Value input) {\n'
-  + new Emitter().graph(program.шаги[0].аргументы.граф) + '\n}');
+
+if (ldml) {
+  for (const [file, name] of [['лексика', 'lex'], ['выбор', 'select'], ['разрешить', 'resolve'],
+    ['определение', 'field'], ['подпись', 'label']]) {
+    emitProgram(read(process.argv[2] + '/' + file + '.json'), 'ldml_' + name);
+  }
+  const fixtures = new Emitter();
+  fixtures.line('return ' + fixtures.data(read(process.argv[4])) + ';');
+  source.push('static Value ldml_fixtures(void) {\n' + fixtures.lines.join('\n') + '\n}');
+  source.push('#include "проверка-графов-ldml-a64.h"');
+  process.stdout.write(source.join('\n\n') + '\n');
+  process.exit(0);
+}
+
+emitProgram(read(process.argv[2]), 'graph_main');
+require(streaming || (Array.isArray(cases) && cases.length > 0), 'Ожидались независимые входы и ответы');
 
 if (streaming) {
   source.push('#include "поток-ucd-a64.h"');
