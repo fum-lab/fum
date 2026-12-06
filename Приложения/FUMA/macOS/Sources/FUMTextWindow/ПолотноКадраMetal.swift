@@ -205,6 +205,11 @@ struct ПолотноКадраMetal {
         private var былПовтор = false
         private var ожидаетКвитанцию: Int?
         private var времяПоследнегоПоказа: Double?
+        private var мигание: Task<Void, Never>?
+        private var кадрМигания: ПодготовкаПоказаMetal?
+        private var размерМигания: CGSize = .zero
+        private var сменитьФазу = false
+        private var виднаВставка = true
 
         init(_ вход: ПолотноКадраMetal) {
             self.вход = вход
@@ -212,6 +217,7 @@ struct ПолотноКадраMetal {
         }
 
         func mtkView(_ view: MTKView, drawableSizeWillChange size: CGSize) {
+            остановитьМигание()
             запрос += 1
             разрешитьПовтор()
             guard let окно = view.window, let ширина = Int(exactly: size.width), let высота = Int(exactly: size.height),
@@ -225,6 +231,7 @@ struct ПолотноКадраMetal {
         }
 
         func приостановить() {
+            остановитьМигание()
             активен = false
             поколениеОкна += 1
             ожидаетКвитанцию = nil
@@ -232,6 +239,32 @@ struct ПолотноКадраMetal {
 
         func разрешитьПовтор() {
             былПовтор = false
+        }
+
+        private func остановитьМигание() {
+            мигание?.cancel()
+            мигание = nil
+            кадрМигания = nil
+            сменитьФазу = false
+            виднаВставка = true
+        }
+
+        private func начатьМигание(_ кадр: ПодготовкаПоказаMetal, в вид: MTKView) {
+            остановитьМигание()
+            guard кадр.кадр.растрБезМеткиВставки != nil else { return }
+            кадрМигания = кадр
+            размерМигания = вид.drawableSize
+            мигание = Task { @MainActor [weak self, weak вид] in
+                while !Task.isCancelled {
+                    do { try await Task.sleep(for: .milliseconds(500)) }
+                    catch { return }
+                    guard let self, let вид, self.активен, self.вход.номерКадра == кадр.номер else { return }
+                    guard let окно = вид.window, окно.occlusionState.contains(.visible),
+                          окно.isKeyWindow || !self.виднаВставка else { continue }
+                    self.сменитьФазу = true
+                    вид.needsDisplay = true
+                }
+            }
         }
 
         private func повторитьПриОтсутствииКвитанции(_ вид: MTKView, запрос номер: Int, кадр: Int) {
@@ -252,6 +285,25 @@ struct ПолотноКадраMetal {
                 вход.наблюдение?("Нет текстуры предъявления для видимого окна")
                 return
             }
+
+            if сменитьФазу, let кадрМигания, кадрМигания.номер == вход.номерКадра,
+               размерМигания == вид.drawableSize, let безВставки = кадрМигания.кадр.растрБезМеткиВставки {
+                сменитьФазу = false
+                let показать = !окно.isKeyWindow || !виднаВставка
+                do {
+                    guard let команда = очередь?.makeCommandBuffer() else { throw РастрMetal.Ошибка.команда }
+                    _ = try вход.показ.записать(показать ? кадрМигания.кадр.растр : безВставки,
+                        в: полотно.texture, команда: команда, размер: кадрМигания.размер, слойСцены: вход.слойСцены)
+                    команда.present(полотно)
+                    команда.commit()
+                    виднаВставка = показать
+                } catch {
+                    остановитьМигание()
+                    вход.отказ(String(describing: error))
+                }
+                return
+            }
+            остановитьМигание()
 
             запрос += 1
             let текущийЗапрос = запрос
@@ -298,6 +350,7 @@ struct ПолотноКадраMetal {
             }
             let передОтправкой = DispatchTime.now().uptimeNanoseconds
             let поколение = поколениеОкна
+            кадрМигания = подготовленный
             полотно.addPresentedHandler { [weak self, weak вид] показанное in
                 let время = показанное.presentedTime
                 let полученаКвитанция = DispatchTime.now().uptimeNanoseconds
@@ -333,6 +386,9 @@ struct ПолотноКадраMetal {
                     self.времяПоследнегоПоказа = время
                     if self.запрос == текущийЗапрос {
                         self.разрешитьПовтор()
+                        if let вид, let подготовленный = self.кадрМигания, self.вход.номерКадра == кадр {
+                            self.начатьМигание(подготовленный, в: вид)
+                        }
                     }
                     self.вход.предъявлено(квитанция, запись, версия, сцена)
                 }
