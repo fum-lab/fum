@@ -27,7 +27,7 @@ let package = Package(
                 path: "Инструменты/генератор-привязок/Plugin"),
         .systemLibrary(name: "ГенераторOpenSSL", path: "Инструменты/генератор-привязок/OpenSSL",
                        providers: [.apt(["libssl-dev"])]),
-        .executableTarget(name: "МашинаLinux", path: "Приложения/FUMA/Симуляторы/VZ", swiftSettings: [.unsafeFlags(["-strict-concurrency=complete", "-warnings-as-errors"])]),
+        .executableTarget(name: "МашинаLinux", path: "Приложения/FUMA/Симуляторы/VZ", exclude: ["Vulkan"], swiftSettings: [.unsafeFlags(["-strict-concurrency=complete", "-warnings-as-errors"])]),
         .executableTarget(
             name: "FUMBindingGenerator",
             dependencies: [.target(name: "ГенераторOpenSSL", condition: .when(platforms: [.linux]))],

@@ -163,7 +163,9 @@ struct Машина {
     @MainActor private static func подключитьКлавиатуру(к конфигурация: VZVirtualMachineConfiguration) {
         конфигурация.keyboards = [VZUSBKeyboardConfiguration()]
         конфигурация.pointingDevices = [VZUSBScreenCoordinatePointingDeviceConfiguration()]
-        конфигурация.usbControllers = [VZXHCIControllerConfiguration()]
+        if #available(macOS 15.0, *) {
+            конфигурация.usbControllers = [VZXHCIControllerConfiguration()]
+        }
     }
 
     @MainActor private static func проверитьARM64(_ путь: String, диск: String?, запись: Bool = false, графика: Bool = false, клавиатура: Bool = false, шейдер: String? = nil, vulkan: Bool = false) async throws {
