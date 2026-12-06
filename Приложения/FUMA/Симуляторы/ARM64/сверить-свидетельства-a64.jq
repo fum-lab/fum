@@ -176,9 +176,23 @@ def compareObservedAccess:
       elif ."направление" == "запись" and
         ($branch."тип" == "AST.Return" or $branch."назначение" == "X") then "расхождение"
       else "неопределено" end;
+def hasTimerAccess($timer):
+    $timer != null
+    and any(."свидетельства"[]; ."сценарий" == $timer."сценарий" and ."уровень" == $timer."уровень");
+def maskEvidence($timer):
+    if $timer."маскаIRQ" == null or ."регистр" != "DAIF" or ."операция" != "A64.MSRimmediate"
+       or ."результатПравилДоступа"."назначение" != "PSTATE.DAIF" or (hasTimerAccess($timer) | not)
+    then {}
+    else ."результатПравилДоступа"."имя" as $name
+      | ({"DAIFClr":"послеDAIFClr", "DAIFSet":"послеDAIFSet"}[$name]) as $field
+      | if $field == null then {} else
+          {"проверкаМаскиIRQ":{"кодировка":$name, "битI":$timer."маскаIRQ"[$field],
+                               "образSHA256":$timer."образSHA256"}}
+        end
+    end;
 def comparatorEvidence($timer):
     if $timer."компараторПодтверждён" != true then {}
-    elif any(."свидетельства"[]; ."сценарий" == $timer."сценарий" and ."уровень" == $timer."уровень") then
+    elif hasTimerAccess($timer) then
       if ."регистр" == "CNTV_TVAL_EL0" and ."операция" == "A64.MSRregister"
          and ."результатПравилДоступа"."назначение" == "CNTV_CVAL_EL0" then
         {"проверкаКомпаратора":{"роль":"запись", "образSHA256":$timer."образSHA256"}}
@@ -236,17 +250,19 @@ def attach($forms; $catalog; $witnesses; $rejections; $profile; $level; $levels;
               "свидетельства": (($byAccess[accessKey($name; .value)] // []) | map(.[0]))
             } | . + {"однозначнаяВетвь": (."ветвиДоступа" | uniqueAccessBranch),
                      "результатПравилДоступа": (if $available == true then ."выбраннаяВетвь" else null end)}
-              + (if $timer != null and (."регистр" | IN("ICC_PMR_EL1", "ICC_CTLR_EL1", "ICC_IGRPEN1_EL1", "ICC_IAR1_EL1", "ICC_EOIR1_EL1"))
-                    and any(."свидетельства"[]; ."сценарий" == $timer."сценарий" and ."уровень" == $timer."уровень")
+              + (if hasTimerAccess($timer) and (."регистр" | IN("ICC_PMR_EL1", "ICC_CTLR_EL1", "ICC_IGRPEN1_EL1", "ICC_IAR1_EL1", "ICC_EOIR1_EL1"))
                  then {"ветвьПослеНастройкиGIC": (if $available == true
                        then $register."доступ"[."номерЗаписи"]."правилаДоступа"
                          | orderedAccessBranch($accessContext + {timer:$timer})
                        else null end)}
-                 else {} end) | . + comparatorEvidence($timer)]
+                 else {} end) | . + comparatorEvidence($timer) + maskEvidence($timer)]
         } + (if $timer == null then {} else {"таймерVZ": $timer} end)
     | if $timer."компараторПодтверждён" == true and
          ([."деталиСистемныхДоступов"[]."проверкаКомпаратора"."роль" | select(. != null)] | sort) != ["запись","чтение"]
       then error("Квитанция компаратора не соответствует паре системных доступов") else . end
+    | if $timer."маскаIRQ" != null and
+         ([."деталиСистемныхДоступов"[]."проверкаМаскиIRQ"."кодировка" | select(. != null)] | sort) != ["DAIFClr","DAIFSet"]
+      then error("Квитанция маски IRQ не соответствует обеим кодировкам DAIF") else . end
     | if $level == "EL1" then
         ."деталиСистемныхДоступов" |= map(
           if any(."свидетельства"[]; ."профиль" == "VZ-ARM64-EL1" and ."уровень" == 1)
