@@ -2,8 +2,9 @@
 .section .text
 .option norvc
 .option norelax
+.set table_offset, 1024
     auipc s0, 0
-    addi s0, s0, 1024
+    addi s0, s0, table_offset
     ld s1, 0(s0)
     addi s0, s0, 8
 .Lnext:
@@ -40,5 +41,5 @@
     j .Lhalt
 
 #include FUMA_RV64_GRAPH
-.org 1024
+.org table_offset
 #include FUMA_RV64_CASES
