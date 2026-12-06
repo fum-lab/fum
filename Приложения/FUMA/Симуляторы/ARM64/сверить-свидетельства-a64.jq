@@ -2,6 +2,13 @@
 def one: length == 1;
 def accessor:
     {"MRS": "A64.MRS", "MSR_reg": "A64.MSRregister"}[."операция"];
+def accesses($catalog; $entry; $form):
+    $catalog."регистры"[]
+    | select(."имя" == $entry."регистр")
+    | ."доступ"[]
+    | select(."операция" == ($form | accessor))
+    | select(($entry | has("имяКодировки") | not)
+        or any(."кодировка"[]; .asmvalue == $entry."имяКодировки"));
 def coverage($total; $observed):
     {"всего": $total, "соСвидетельством": $observed, "безСвидетельства": ($total - $observed)};
 . as $forms
@@ -18,16 +25,14 @@ def coverage($total; $observed):
        | [$forms."формы"[] | select(."тип" == $entry."тип" and ."путь" == $entry."путь")] as $matches
        | ($matches | one)
          and (if $entry | has("регистр") then
-             [ $registerCatalog."регистры"[] | select(."имя" == $entry."регистр")
-               | ."доступ"[] | select(."операция" == ($matches[0] | accessor))
-             ] | one
+             [accesses($registerCatalog; $entry; $matches[0])] | one
          else true end)))
 then
     ($snapshot."проверки" | unique_by([."тип", ."путь"]) | length) as $observedForms
     | ($snapshot."проверки" | map(select(has("регистр")))
        | map(. as $entry
-           | [$entry."регистр",
-              ($forms."формы"[] | select(."тип" == $entry."тип" and ."путь" == $entry."путь") | ."операция")])
+           | ($forms."формы"[] | select(."тип" == $entry."тип" and ."путь" == $entry."путь")) as $form
+           | [$entry."регистр", accesses($registerCatalog; $entry; $form)])
        | unique | length) as $observedAccesses
     | {
         "источник": $snapshot."источник",
