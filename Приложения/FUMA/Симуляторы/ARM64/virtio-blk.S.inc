@@ -15,7 +15,11 @@
     bic w10, w10, #7
     strh w10, [x19, #4]
     ldrb w10, [x15, #4]
+#ifdef FUMA_VZ_GPU
+    ldrb w11, [x8, #4]
+#else
     ldrb w11, [x16, #4]
+#endif
     cmp w10, w11
     b.ne .LblockError
     cmp w10, #5
@@ -45,6 +49,36 @@
     b.lo .LblockError
     ldr w10, [x15, #8]
     add x9, x11, x10
+#ifdef FUMA_VZ_GPU
+    ldr w10, [x8, #12]
+    cmp w10, #16
+    b.lo .LblockError
+    ldr w10, [x8, #8]
+    add x8, x11, x10
+    ldrh w10, [x19, #4]
+    orr w10, w10, #2 // Memory Space Enable. Проба не использует DMA.
+    strh w10, [x19, #4]
+    dsb sy
+    str wzr, [x9]
+    ldr w11, [x9, #4]
+    tbnz w11, #0, .LblockError // VIRTIO_GPU_F_VIRGL
+    mov w10, #1
+    str w10, [x9]
+    ldr w11, [x9, #4]
+    tbz w11, #0, .LblockError // VIRTIO_F_VERSION_1
+    ldrb w10, [x9, #0x15]
+    ldr w11, [x8, #8]
+    ldr w12, [x8, #12]
+    ldrb w13, [x9, #0x15]
+    cmp w10, w13
+    b.ne .LblockError
+    cmp w11, #1
+    b.ne .LblockError
+    cmp w12, #FUMA_GPU_CAPSETS
+    b.ne .LblockError
+    mov w0, #0
+    ret
+#endif
     ldr w17, [x16, #16]
     ldr w18, [x16, #12]
     ldr w10, [x16, #8]

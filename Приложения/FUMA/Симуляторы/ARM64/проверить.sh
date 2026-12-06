@@ -456,16 +456,18 @@ case "${1:-}" in
     --vz-графика)
         [[ $# == 1 ]]
         build_vz
-        assemble vz-gpu -DFUMA_VZ -DFUMA_VZ_PCI -DFUMA_EXPECTED_PCI=0x1050 -DFUMA_EXPECTED=11
+        common=(-DFUMA_VZ -DFUMA_VZ_PCI -DFUMA_EXPECTED_PCI=0x1050 -DFUMA_EXPECTED=11
+            -DFUMA_VZ_BLOCK -DFUMA_VZ_GPU -DFUMA_EXPECTED_PCI_CAPS=7)
+        assemble vz-gpu "${common[@]}" -DFUMA_GPU_CAPSETS=0
         bounded "$output/vz" --проверить-arm64 "$output/vz-gpu.Image" --графика |
             cmp <(printf 'FUMA:VZ:PSCI:OFF\n') -
-        assemble vz-gpu-control -DFUMA_VZ -DFUMA_VZ_PCI -DFUMA_EXPECTED_PCI=0x1050 -DFUMA_EXPECTED=12
+        assemble vz-gpu-control "${common[@]}" -DFUMA_GPU_CAPSETS=1
         status=0
         bounded "$output/vz" --проверить-arm64 "$output/vz-gpu-control.Image" --графика \
             > "$output/vz-gpu-control.stdout" 2> "$output/vz-gpu-control.stderr" || status=$?
         [[ "$status" == 4 && ! -s "$output/vz-gpu-control.stdout" ]]
         printf 'FUMA:VZ:TIMEOUT\n' | cmp - "$output/vz-gpu-control.stderr"
-        printf 'VirtIO GPU PCI: 1af4:1050\n'
+        printf 'VirtIO GPU PCI: 1af4:1050, VERSION_1=1, VIRGL=0, scanouts=1, capsets=0\n'
         ;;
     --vz-pci)
         [[ $# == 1 ]]

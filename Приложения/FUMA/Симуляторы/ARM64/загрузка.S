@@ -81,6 +81,10 @@
     ldrb w14, [x12, #3]
     cmp w14, #1
     b.eq .LcommonCap
+#ifdef FUMA_VZ_GPU
+    cmp w14, #4
+    b.eq .LgpuDeviceCap
+#endif
     cmp w14, #2
     b.ne .LnextCap
     ldrb w14, [x12, #2]
@@ -95,6 +99,15 @@
     b.lo .Lfailure
     mov x15, x12
     orr w13, w13, #1
+#ifdef FUMA_VZ_GPU
+    b .LnextCap
+.LgpuDeviceCap:
+    ldrb w14, [x12, #2]
+    cmp w14, #16
+    b.lo .Lfailure
+    mov x8, x12
+    orr w13, w13, #4
+#endif
 .LnextCap:
     subs w11, w11, #1
     b.ne .LscanCaps
@@ -107,7 +120,11 @@
     b.ne .Lfailure
 #endif
 #endif
-#ifdef FUMA_TIMER_REPLAY
+#ifdef FUMA_VZ_GPU
+    bl .LreadOperand
+    cbnz w0, .Lfailure
+    mov x0, #2
+#elif defined(FUMA_TIMER_REPLAY)
     bl .LreadOperand
     cbnz w0, .Lfailure
     bl .LreadTimerSector
