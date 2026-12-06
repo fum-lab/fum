@@ -11,6 +11,10 @@
 #ifdef FUMA_TIMER_SAVE
     str wzr, [x9, #\device_select]
     ldr w11, [x9, #\device_features]
+#ifdef FUMA_TEST_MASK_BLOCK_FLUSH
+    bic w11, w11, #(1 << 9)
+#endif
+    tbnz w11, #5, .LblockError // VIRTIO_BLK_F_RO
     tbz w11, #9, .LblockError // VIRTIO_BLK_F_FLUSH
     mov w11, #(1 << 9)
     str w11, [x9, #\driver_features]

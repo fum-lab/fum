@@ -182,6 +182,16 @@ case "${1:-}" in
                     printf 'FUMA:07\n' | cmp - "$output/timer-journal-restart.stdout"
                 fi
             done
+            before=$(shasum -a 256 "$disk")
+            run_journal SAVE on > "$output/timer-journal-readonly.stdout"
+            printf 'FUMA:ERROR\n' | cmp - "$output/timer-journal-readonly.stdout"
+            [[ "$(shasum -a 256 "$disk")" == "$before" ]]
+            assemble timer-journal-NO-FLUSH -DFUMA_BLOCK -DFUMA_TIMER_IRQ=1 -DFUMA_TIMER_EVENTS=2 \
+                -DFUMA_TIMER_SAVE -DFUMA_TEST_MASK_BLOCK_FLUSH "-DFUMA_GRAPH=\"$output/timer-graph.s\""
+            run_journal NO-FLUSH off > "$output/timer-journal-no-flush.stdout"
+            printf 'FUMA:ERROR\n' | cmp - "$output/timer-journal-no-flush.stdout"
+            [[ "$(shasum -a 256 "$disk")" == "$before" ]]
+            printf 'QEMU: образ не меняется при отказе записи без FLUSH или на диске только для чтения\n'
             cp "$disk" "$disk.original"
             /usr/bin/perl -MCompress::Raw::Zlib=crc32 -e '
                 open my $f, "<", $ARGV[0] or die $!; binmode $f;
