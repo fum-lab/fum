@@ -5,6 +5,8 @@ def coverage($total; $observed):
 . as $forms
 | $registers[0] as $registerCatalog
 | $evidence[0] as $snapshot
+| ($snapshot."проверки" | map(select(."сценарий" == "--vz-процессор") | ."регистр")) as $profileRegisters
+| ($ARGS.named.live // []) as $live
 | if ($snapshot."источник" == $forms."источник"
    and $snapshot."источник" == $registerCatalog."источник"
    and ([$snapshot."проверки"[] | select(."регистр" == "CurrentEL"
@@ -21,7 +23,10 @@ def coverage($total; $observed):
 then
     ($snapshot."проверки" | unique_by([."тип", ."путь"]) | length) as $observedForms
     | ($snapshot."проверки" | map(select(has("регистр")))
-       | unique_by([."тип", ."путь", ."регистр"]) | length) as $observedAccesses
+       | map(. as $entry
+           | [$entry."регистр",
+              ($forms."формы"[] | select(."тип" == $entry."тип" and ."путь" == $entry."путь") | ."операция")])
+       | unique | length) as $observedAccesses
     | {
         "источник": $snapshot."источник",
         "формы": coverage(($forms."формы" | length); $observedForms),
@@ -29,5 +34,13 @@ then
             ([$registerCatalog."регистры"[]."доступ"[]] | length);
             $observedAccesses)
       }
+    | if ($ARGS.named | has("live") | not) then .
+      elif ($live | one) and
+           ($live[0] | type == "object" and keys == (["CurrentEL"] + $profileRegisters | unique)
+            and .CurrentEL == "0000000000000004"
+            and all(.[]; type == "string" and test("^[0-9a-f]{16}$")))
+      then . + {"наблюдаемыеРегистры": $live[0]}
+      else error("Свежий снимок VZ не соответствует составу регистров или уровню EL1")
+      end
 else error("Свидетельства не соответствуют каталогам ARM64")
 end
