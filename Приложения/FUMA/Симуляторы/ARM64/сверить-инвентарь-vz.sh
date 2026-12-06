@@ -94,4 +94,5 @@ jq -e --arg snapshotMode extra-id --argjson requireObserved "$require_observed" 
       -f "$p/сверить-квитанции-графов-vz.jq" |
     jq -e --slurpfile checks "$build/проверенные-привилегии.jsonl" --slurpfile crc32 "$build/crc32.json" '
         (if ($checks | length) == 0 then . else . + {"проверкаПривилегийVZ":$checks} end)
-        | if ($crc32 | length) == 0 then . else . + {"проверкаCRC32VZ":$crc32[0]} end'
+        | if ($crc32 | length) == 0 then . else . + {"проверкаCRC32VZ":$crc32[0]} end' |
+    jq -e -f "$p/сверить-охват-форм-vz.jq"
