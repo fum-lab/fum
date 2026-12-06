@@ -120,6 +120,10 @@
     b.eq .LverifyTimerCRC
     ldr x12, .LtimerMagicV1
     cmp x10, x12
+    b.ne .LretryTimerSector
+    adr x12, .Lrequest
+    ldr x12, [x12, #8]
+    cmp x12, #1
     b.ne .Lfailure
     b .LcheckTimerLength
 .LverifyTimerCRC:
@@ -128,7 +132,7 @@
     mov x30, x24
     lsr x12, x11, #32
     cmp w0, w12
-    b.ne .Lfailure
+    b.ne .LretryTimerSector
     mov w11, w11
 .LcheckTimerLength:
     cbz x11, .Lfailure
@@ -145,6 +149,12 @@
     orr x12, x12, x14
     cbnz x12, .Lfailure
     b .LcheckTimerSectorPadding
+.LretryTimerSector:
+    mov x25, x30
+    bl .LreadPreviousTimerSector
+    cbnz w0, .Lfailure
+    mov x30, x25
+    b .LreadTimerSector
 #endif
 
 #if defined(FUMA_TIMER_SAVE) || defined(FUMA_TIMER_REPLAY)

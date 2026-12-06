@@ -52,7 +52,7 @@ case "${1:-}" in
             jq -ej '."результат"."значение" | fromjson | .arm64 | strings' > "$output/timer-graph.s"
         if [[ "$1" == --журнал-таймера ]]; then
             disk=$(mktemp "$output/timer-journal.XXXXXXXX")
-            trap 'rm -f -- "$disk" "$disk.original" "$disk.v1" "$disk.first"' EXIT
+            trap 'rm -f -- "$disk" "$disk.original" "$disk.v1" "$disk.first" "$disk.previous"' EXIT
             /usr/bin/perl -e 'print "\xA5" x 512' > "$disk.first"
             cp "$disk.first" "$disk"
             truncate -s 4096 "$disk"
@@ -100,6 +100,9 @@ case "${1:-}" in
                 cmp "$output/timer-journal-save.stdout" "$output/timer-journal-replay.stdout"
                 [[ "$(shasum -a 256 "$disk")" == "$before" ]]
                 cat "$output/timer-journal-save.stdout" "$output/timer-journal-replay.stdout"
+                if [[ "$count" == 1 ]]; then
+                    dd if="$disk" of="$disk.previous" bs=512 skip=1 count=1 2>/dev/null
+                fi
             done
             cp "$disk" "$disk.original"
             /usr/bin/perl -MCompress::Raw::Zlib=crc32 -e '
@@ -134,6 +137,11 @@ case "${1:-}" in
             run_journal REPLAY on > "$output/timer-journal-corrupt.stdout"
             printf 'FUMA:ERROR\n' | cmp - "$output/timer-journal-corrupt.stdout"
             cat "$output/timer-journal-corrupt.stdout"
+            # После повреждения основного снимка загрузчик читает предыдущий.
+            dd if="$disk.previous" of="$disk" bs=512 seek=2 conv=notrunc 2>/dev/null
+            run_journal REPLAY on > "$output/timer-journal-recovered.stdout"
+            printf 'FUMA:07\n' | cmp - "$output/timer-journal-recovered.stdout"
+            cat "$output/timer-journal-recovered.stdout"
             exit 0
         fi
         run_timer() {

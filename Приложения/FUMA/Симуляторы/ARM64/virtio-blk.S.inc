@@ -160,7 +160,7 @@
     str w11, [x9, #0x70]
 #endif
 
-#if defined(FUMA_VZ_WRITE) || defined(FUMA_TIMER_SAVE)
+#if defined(FUMA_VZ_WRITE) || defined(FUMA_TIMER_SAVE) || defined(FUMA_TIMER_REPLAY)
     mov x27, x9
     mov x28, x16
 #endif
@@ -240,6 +240,24 @@
     strb w11, [x10]
     mov w12, #2
     mov w13, #1
+#endif
+
+#ifdef FUMA_TIMER_REPLAY
+.LreadPreviousTimerSector:
+    adr x10, .Lrequest
+    ldr x11, [x10, #8]
+    cmp x11, #1
+    b.ne .Lfailure
+    mov x11, #2
+    str x11, [x10, #8]
+    adr x10, .Lavail
+    strh wzr, [x10, #6] // Второй элемент кольца использует ту же цепочку дескрипторов.
+    adr x10, .LrequestStatus
+    mov w11, #255
+    strb w11, [x10]
+    mov x9, x27
+    mov w12, #2
+    mov w13, #513
 #endif
 
 .LsubmitBlock:
