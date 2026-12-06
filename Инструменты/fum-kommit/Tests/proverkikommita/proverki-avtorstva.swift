@@ -239,3 +239,124 @@ private func zapustitj(_ putj: String, _ argumentyi: [String], код: Int32 = 0
     #expect(try git("show", "-s", "--format=%an", "HEAD") == "FUM Codex [test-model; effort=low]")
     #expect(try git("ls-remote", "--refs", приёмник) == "\(слияние)\t\(ветка)")
 }
+
+@Test func коммитВПространствеВетокИсполнителей() throws {
+    let каталог = FileManager.default.temporaryDirectory.resolvingSymlinksInPath()
+        .appendingPathComponent(UUID().uuidString)
+    try FileManager.default.createDirectory(at: каталог, withIntermediateDirectories: false)
+    defer { try? FileManager.default.removeItem(at: каталог) }
+
+    func git(_ аргументы: String...) throws -> String {
+        try zapustitj("/usr/bin/git", ["-C", каталог.path, "-c", "core.hooksPath=/dev/null"] + аргументы)
+            .trimmingCharacters(in: .newlines)
+    }
+
+    let ветка = "fum-lab/fum/codex/fuma-memory"
+    let ref = "refs/heads/" + ветка
+    let приёмник = каталог.appendingPathComponent("origin.git").path
+    _ = try git("init", "-q", "-b", ветка)
+    _ = try git("config", "user.name", "Fixture")
+    _ = try git("config", "user.email", "fixture@example.invalid")
+    _ = try git("init", "--bare", "-q", приёмник)
+    _ = try git("remote", "add", "origin", приёмник)
+
+    let путь = "fixture.txt"
+    let файл = каталог.appendingPathComponent(путь)
+    func подготовить(_ текст: String) throws {
+        try Data(текст.utf8).write(to: файл)
+        _ = try git("add", "--", путь)
+    }
+
+    try подготовить("previous")
+    _ = try git("commit", "-qm", "previous")
+    let предыдущий = try git("rev-parse", "HEAD")
+    try подготовить("base")
+    _ = try git("commit", "-qm", "base")
+    let основа = try git("rev-parse", "HEAD")
+    try подготовить("planned")
+    let дерево = try git("write-tree")
+
+    let инструмент = Bundle(for: PaketProverok.self).bundleURL.deletingLastPathComponent()
+        .appendingPathComponent("fum-kommit").path
+    let корень = try git("rev-parse", "--show-toplevel")
+    let план = ["plan", корень, путь]
+    let соседняя = "fum-lab/fum/codex-other/fuma-memory"
+    _ = try git("switch", "-qc", соседняя)
+    _ = try zapustitj(инструмент, план, код: 1)
+    _ = try git("switch", "-q", ветка)
+    #expect(try zapustitj(инструмент, план) == "\(ref)\n\(основа)\n\(дерево)\n")
+
+    func коммит(ref: String, основа: String, дерево: String, код: Int32) throws -> String {
+        try zapustitj(инструмент, ["kommit", корень, ref, основа, дерево, "planned", путь], код: код)
+            .trimmingCharacters(in: .newlines)
+    }
+
+    let другаяВетка = "fum-lab/fum/codex/other"
+    _ = try git("branch", другаяВетка)
+    _ = try коммит(ref: "refs/heads/" + другаяВетка, основа: основа, дерево: дерево, код: 1)
+    _ = try коммит(ref: ref, основа: предыдущий, дерево: дерево, код: 1)
+    try подготовить("changed index")
+    _ = try коммит(ref: ref, основа: основа, дерево: дерево, код: 1)
+    #expect(try git("symbolic-ref", "HEAD") == ref)
+    #expect(try git("rev-parse", "HEAD") == основа)
+    #expect(try git("ls-remote", "--refs", приёмник).isEmpty)
+
+    try подготовить("planned")
+    try Data("unstaged".utf8).write(to: файл)
+    let результат = try коммит(ref: ref, основа: основа, дерево: дерево, код: 0)
+    #expect(try git("rev-parse", ref) == результат)
+    #expect(try git("rev-parse", другаяВетка) == основа)
+    #expect(try git("rev-parse", "HEAD^") == основа)
+    #expect(try git("rev-parse", "HEAD^{tree}") == дерево)
+    #expect(try git("show", "HEAD:" + путь) == "planned")
+    #expect(try Data(contentsOf: файл) == Data("unstaged".utf8))
+    #expect(try git("ls-remote", "--refs", приёмник) == "\(результат)\t\(ref)")
+
+    let задача = UUID(), ход = UUID(), другойХод = UUID()
+    let журнал = каталог.appendingPathComponent("fixture.jsonl")
+    let заголовок = """
+    {"type":"session_meta","payload":{"id":"\(задача)"}}
+    """
+    let текущий = """
+    {"type":"turn_context","payload":{"turn_id":"\(ход)","model":"fixture-model","effort":"low"}}
+    """
+    let старый = """
+    {"type":"turn_context","payload":{"turn_id":"\(другойХод)","model":"old-model","effort":"high"}}
+    """
+    let безМодели = """
+    {"type":"turn_context","payload":{"turn_id":"\(ход)","effort":"low"}}
+    """
+    let другой = """
+    {"type":"turn_context","payload":{"turn_id":"\(ход)","model":"different-model","effort":"low"}}
+    """
+    let случаи: [(записи: [String], устарел: Bool, задача: UUID, подтверждён: Bool)] = [
+        ([старый, текущий], false, задача, true),
+        ([старый, текущий], true, задача, false),
+        ([старый], false, задача, false),
+        ([текущий], false, UUID(), false),
+        ([безМодели], false, задача, false),
+        ([текущий, другой], false, задача, false),
+    ]
+    for (номер, случай) in случаи.enumerated() {
+        let записи = ([заголовок] + случай.записи).joined(separator: "\n") + "\n"
+        try Data(записи.utf8).write(to: журнал)
+        if случай.устарел {
+            try FileManager.default.setAttributes(
+                [.modificationDate: Date().addingTimeInterval(-3600)], ofItemAtPath: журнал.path
+            )
+        }
+        try подготовить("case \(номер)")
+        let планХода = try zapustitj(инструмент, план).split(separator: "\n").map(String.init)
+        let oid = try zapustitj(инструмент, ["kommit-s-modelju", корень] + планХода
+            + ["check model", журнал.path, случай.задача.uuidString, ход.uuidString, путь])
+            .trimmingCharacters(in: .newlines)
+        let автор = случай.подтверждён ? "FUM Codex [fixture-model; effort=low]" : "Fixture"
+        #expect(try git("show", "-s", "--format=%an|%ae|%cn|%ce", oid)
+                == "\(автор)|fixture@example.invalid|Fixture|fixture@example.invalid")
+        let метки = случай.подтверждён
+            ? "Codex-Turn-Context-Model: fixture-model\nCodex-Turn-Context-Effort: low"
+            : ""
+        #expect(try git("show", "-s", "--format=%(trailers:only,unfold)", oid) == метки)
+        #expect(try git("ls-remote", "--refs", приёмник) == "\(oid)\t\(ref)")
+    }
+}
