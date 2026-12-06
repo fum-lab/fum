@@ -113,7 +113,7 @@ struct FrameProbe {
         let background = brightness(16, 200)
         switch expected {
         case "лист-текст":
-            return background > 0.9 && hasText(top: 96)
+            return background > 0.9 && hasText(top: 96) && hasText(top: 112)
         case "лист-пусто":
             return background > 0.9 && !glyphMask(cell: 0, top: 96).contains(true)
                 && brightness(320, 90) > 0.9
@@ -121,6 +121,7 @@ struct FrameProbe {
             return background > 0.02 && background < 0.3
                 && brightness(320, 40) > 0.75 && brightness(320, 95) > 0.75
                 && brightness(320, 150) < 0.3 && hasText(top: 32)
+                && (48..<60).allSatisfy { y in (72..<80).allSatisfy { brightness($0, y) > 0.75 } }
                 && !glyphMask(cell: 0, top: 87).contains(true)
         default:
             return false
