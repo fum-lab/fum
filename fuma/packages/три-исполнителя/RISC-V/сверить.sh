@@ -8,10 +8,12 @@ build="$repo/.fum-sdk/граф-три-исполнителя"
 llvm=${FUMA_LLVM_BIN:-/opt/homebrew/opt/llvm/bin}
 qemu=${FUMA_QEMU_RISCV64:-/opt/homebrew/bin/qemu-system-riscv64}
 api=false
+direct=false
 case "${1:-}" in
     "") [[ $# == 0 ]]; run_guest=true ;;
     --без-qemu) [[ $# == 1 ]]; run_guest=false ;;
     --api-без-qemu) [[ $# == 1 ]]; run_guest=false; api=true ;;
+    --граф-без-qemu) [[ $# == 3 && -f $2 && -f $3 ]]; run_guest=false; direct=true ;;
     *) exit 2 ;;
 esac
 
@@ -94,36 +96,43 @@ verify_image() {
     ' "$1" "$2" "$3"
 }
 
-catalog="$graphs/ARM64/эталоны.json"
-names=$(jq -er '
-    if type == "array" and length > 0
-       and all(.[]; (."граф" | strings | test("^[a-zа-яё][a-zа-яё0-9-]*$")) == true)
-       and length == (unique_by(."граф") | length)
-    then .[]."граф"
-    else error("Неверный перечень эталонов")
-    end' "$catalog")
 if $api; then
     names=минимум
     bash "$own/случаи-api.sh" "$repo" "$output" > "$output/api-случаи.json"
+elif $direct; then
+    names=граф
+else
+    catalog="$graphs/ARM64/эталоны.json"
+    names=$(jq -er '
+        if type == "array" and length > 0
+           and all(.[]; (."граф" | strings | test("^[a-zа-яё][a-zа-яё0-9-]*$")) == true)
+           and length == (unique_by(."граф") | length)
+        then .[]."граф"
+        else error("Неверный перечень эталонов")
+        end' "$catalog")
 fi
 while IFS= read -r name; do
-    graph="$graphs/ARM64/$name.json"
-    cases="$graphs/ARM64/$name-входы.json"
     quick=
-    case $name in
-        программа) graph="$graphs/программа.json"; cases="$graphs/входы.json" ;;
-        произведение|перестановка)
-            cases="$graphs/входы.json"
-            quick=$(jq -er --arg name "$name" '.[] | select(."граф" == $name) | ."быстрыйОтвет" | numbers' "$catalog")
-            ;;
-    esac
     if $api; then
         graph="$output/api-граф.json"
         cases="$output/api-случаи.json"
+    elif $direct; then
+        graph=$2
+        cases=$3
+    else
+        graph="$graphs/ARM64/$name.json"
+        cases="$graphs/ARM64/$name-входы.json"
+        case $name in
+            программа) graph="$graphs/программа.json"; cases="$graphs/входы.json" ;;
+            произведение|перестановка)
+                cases="$graphs/входы.json"
+                quick=$(jq -er --arg name "$name" '.[] | select(."граф" == $name) | ."быстрыйОтвет" | numbers' "$catalog")
+                ;;
+        esac
     fi
     "$probe" исполнить --определение "$graphs/переводчик.json" --вход текст < "$graph" |
-        jq -ce '."результат"."значение" | fromjson | ."машиннаяФорма" | objects' |
-        "$probe" исполнить --определение "$own/переводчик.json" --вход текст |
+        jq -ce '."результат"."значение" | fromjson | ."машиннаяФорма" | objects' > "$output/машинная-форма.json"
+    "$probe" исполнить --определение "$own/переводчик.json" --вход текст < "$output/машинная-форма.json" |
         jq -ej '."результат"."значение" | fromjson | .rv64 | strings' > "$output/граф.S"
     /usr/bin/perl -Mutf8 -MJSON::PP -0777 -e '
         my ($quick, $file) = @ARGV;
@@ -174,11 +183,17 @@ while IFS= read -r name; do
     "$llvm/clang" --target=riscv64-none-elf -march=rv64im -mabi=lp64 -mno-relax \
         "-DFUMA_RV64_GRAPH=\"$output/граф.S\"" "-DFUMA_RV64_CASES=\"$output/входы.S\"" \
         -c "$own/загрузка.S" -o "$output/гость.o"
+    header=$("$llvm/llvm-readelf" --file-header "$output/гость.o")
+    [[ "$header" =~ Class:[[:space:]]+ELF64 && "$header" =~ Type:[[:space:]]+REL &&
+       "$header" =~ Machine:[[:space:]]+RISC-V ]]
     relocations=$("$llvm/llvm-readelf" --relocations "$output/гость.o")
     [[ "$relocations" == *"There are no relocations in this file."* ]]
+    unresolved=$("$llvm/llvm-nm" --undefined-only "$output/гость.o")
+    [[ -z $unresolved ]]
+    symbols=$("$llvm/llvm-nm" --extern-only --defined-only --format=posix "$output/гость.o")
+    [[ $(awk '{print $1, $2}' <<< "$symbols") == 'fum_arithmetic T' ]]
     "$llvm/llvm-objcopy" -O binary --only-section=.text "$output/гость.o" "$output/гость.bin"
-    function_address=$("$llvm/llvm-nm" --defined-only --format=posix "$output/гость.o" |
-        awk '$1 == "fum_arithmetic" && $2 == "T" { print $3 }')
+    function_address=$(awk '{print $3}' <<< "$symbols")
     verify_image "$output/гость.bin" "$output/входы.S" "$function_address"
     image_digest=$(shasum -a 256 < "$output/гость.bin")
     image_digest=${image_digest%% *}
