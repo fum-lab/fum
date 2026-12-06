@@ -1,7 +1,7 @@
 {
   "схема": "fum.определение-оператора.2",
   "идентификатор": "virtio-metal-проба",
-  "версия": 1,
+  "версия": 2,
   "правила": [],
   "определения": [],
   "шаги": [
@@ -81,6 +81,25 @@
               ],
               0,
               9
+            ],
+            "glsl": [
+              "соединить",
+              "#version 450\n",
+              "layout(local_size_x = 1) in;\n",
+              "layout(push_constant) uniform Input { uint operand; } input_data;\n",
+              "layout(set = 0, binding = 0, std430) writeonly buffer Output { uint value; } output_data;\n",
+              "void main() {\n",
+              "    uint value = input_data.operand + ",
+              [
+                "в-строку",
+                [
+                  "переменная",
+                  "шаг"
+                ]
+              ],
+              "u;\n",
+              "    output_data.value = value <= 9u ? value : 255u;\n",
+              "}\n"
             ]
           }
         }

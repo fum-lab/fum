@@ -522,9 +522,9 @@ case "${1:-}" in
         [[ "$status" == 4 && ! -s "$output/vz-block-invalid.stdout" ]]
         printf 'FUMA:VZ:TIMEOUT\n' | cmp - "$output/vz-block-invalid.stderr"
         ;;
-    --vz-metal)
+    --vz-metal|--vulkan-spirv)
         [[ $# == 1 ]]
-        build_vz
+        if [[ "$1" == --vz-metal ]]; then build_vz; fi
         build="$repo/.fum-sdk/граф-три-исполнителя"
         swift build --package-path "$repo/Прототипы/память-структурирующих-операторов" \
             --scratch-path "$build" --jobs 3 --product FUMStructuringOperatorMemoryProbe >&2
@@ -535,9 +535,17 @@ case "${1:-}" in
                 plan=$(printf '{"шаг":%s,"операнд":%s}' "$step" "$input" |
                     "$probe" исполнить --определение "$repo/fuma/packages/virtio-metal-проба/определение.json" --вход текст |
                     jq -ce '."результат"."значение" | fromjson')
+                result=$(jq -er '."выход"' <<< "$plan")
+                if [[ "$1" == --vulkan-spirv ]]; then
+                    shader="$output/vulkan-проба-$step.comp"
+                    jq -ej '.glsl' <<< "$plan" > "$shader"
+                    "${FUMA_GLSLC:-glslc}" -Werror --target-env=vulkan1.1 "$shader" -o "$shader.spv"
+                    [[ "$(od -An -tx1 -N4 "$shader.spv" | tr -d '[:space:]')" == 03022307 ]]
+                    printf 'Vulkan SPIR-V (+%s), ожидаемый выход FUMA для %s: %s\n' "$step" "$input" "$result"
+                    continue
+                fi
                 shader="$output/vz-metal.metal"
                 jq -ej '.msl' <<< "$plan" > "$shader"
-                result=$(jq -er '."выход"' <<< "$plan")
                 expected=$(printf '[%s,3,4]' "$result" | "$probe" исполнить --определение "$graph" --вход текст |
                     jq -er '."результат"."значение"')
                 assemble vz-metal -DFUMA_VZ -DFUMA_VZ_PCI -DFUMA_EXPECTED_PCI=0x107f \
