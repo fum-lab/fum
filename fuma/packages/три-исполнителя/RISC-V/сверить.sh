@@ -208,8 +208,15 @@ while IFS= read -r name; do
                 ;;
         esac
     fi
+    jq -e -L "$graphs" -f "$own/проверить-форму.jq" "$graph" > /dev/null
     "$probe" исполнить --определение "$graphs/переводчик.json" --вход текст < "$graph" |
-        jq -ce '."результат"."значение" | fromjson | ."машиннаяФорма" | objects' > "$output/машинная-форма.json"
+        jq -ce '
+            ."результат"."значение" | fromjson
+            | if ."статус" == "неподдерживаемая-программа" then
+                {"код":"неподдерживаемая-форма-RV64","причина":"арифметический-шаблон"}
+                | tojson + "\n" | halt_error(1)
+              else ."машиннаяФорма" | objects end
+        ' > "$output/машинная-форма.json"
     "$probe" исполнить --определение "$own/переводчик.json" --вход текст < "$output/машинная-форма.json" |
         jq -ej '."результат"."значение" | fromjson | .rv64 | strings' > "$output/граф.S"
     /usr/bin/perl -Mutf8 -MJSON::PP -0777 -e '
