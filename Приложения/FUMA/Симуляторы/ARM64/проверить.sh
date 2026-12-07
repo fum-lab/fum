@@ -986,6 +986,24 @@ case "${1:-}" in
             printf 'Apple VM: LDAXR/STLXR изменили RAM с 41 на 42, без MMU подтверждён Data Abort на LDAXR\n'
         fi
         ;;
+--vz-счётчики-el0)
+        [[ $# == 1 ]] || exit 2
+        build_vz
+        source="$source_dir/проба-счётчиков-el0.S"
+        assemble_source vz-counters-el0 "$source" -DFUMA_COUNTER_EXPECTED_EC=24
+        bounded "$output/vz" --проверить-arm64 "$output/vz-counters-el0.Image" > "$output/vz-counters-el0.stdout"
+        printf 'FUMA:VZ:PSCI:OFF\n' | cmp - "$output/vz-counters-el0.stdout"
+        "$llvm_bin/llvm-objdump" -d "$output/vz-counters-el0.o" |
+            awk '$2 == "d53be003" || $2 == "d53be023" || $2 == "d53be043" {print $2}' |
+            cmp <(printf 'd53be003\nd53be023\nd53be043\n') -
+        assemble_source vz-counters-el0-control "$source" -DFUMA_COUNTER_EXPECTED_EC=0
+        status=0
+        bounded "$output/vz" --проверить-arm64 "$output/vz-counters-el0-control.Image" \
+            > "$output/vz-counters-el0-control.stdout" 2> "$output/vz-counters-el0-control.stderr" || status=$?
+        [[ "$status" == 4 && ! -s "$output/vz-counters-el0-control.stdout" ]]
+        printf 'FUMA:VZ:TIMEOUT\n' | cmp - "$output/vz-counters-el0-control.stderr"
+        printf 'Apple VM: три чтения таймерных регистров на EL0 дали исключения класса 0x18\n'
+        ;;
 --vz-daif-el0)
     [[ $# == 1 || ( $# == 2 && $2 == --квитанция && -f ${FUMA_A64_GRAPH_FORMS:-} ) ]] || exit 2
         build_vz
