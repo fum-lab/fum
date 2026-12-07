@@ -257,12 +257,17 @@ def observedControl($source; $live; $profiles; $features):
     then error("Неверный профиль управляющих регистров ARM64")
     else $profiles[0]."регистры" as $registers
       | if any($registers | to_entries[];
-            (.key | IN("CNTKCTL_EL1","CPACR_EL1","SCTLR_EL1") | not) and $live[.key] != .value."слово")
+            (.key | IN("CNTKCTL_EL1","CPACR_EL1","SCTLR_EL1","CLIDR_EL1") | not) and $live[.key] != .value."слово")
            or $registers.CurrentEL."слово" != $live.CurrentEL
            or $registers.ID_AA64PFR0_EL1."слово" != $live.ID_AA64PFR0_EL1
            or $registers.MIDR_EL1."слово" != $live.MIDR_EL1
         then error("Снимок управляющих регистров не совпадает с профилем Apple VM")
         else {"CNTKCTL_EL1":{"EL0PTEN":1,"EL0VTEN":1,"EL0PCTEN":1,"EL0VCTEN":1},"CPACR_EL1":{"FPEN":2},"SCTLR_EL1":{"UMA":1,"UCT":1,"DZE":1}}
+          | if $registers | has("CLIDR_EL1") then
+              if ($registers.CLIDR_EL1."слово" | type != "string" or (test("^[0-9a-f]{16}$") | not))
+              then error("Неверное слово CLIDR_EL1")
+              else . + {"CLIDR_EL1":{"LoC":3,"LoUU":3,"LoUIS":3}} end
+            else . end
           | with_entries(.key as $name | .value |= with_entries(.key as $field | .value as $width
               | [$registers[$name]."поля"[]? | select(."имя" == $field) | ."части"] as $parts
               | if ($parts | length) != 1 or ($parts[0] | length) != 1

@@ -354,6 +354,9 @@
     FUMA_CPU_REGISTER CNTKCTL_EL1
     FUMA_CPU_REGISTER CPACR_EL1
     FUMA_CPU_REGISTER SCTLR_EL1
+#ifdef FUMA_VZ_CPU_CACHE_ID
+    FUMA_CPU_REGISTER CLIDR_EL1
+#endif
 #endif
     .if .LcpuRegisterOffset > 512
     .error "CPU profile exceeds one sector"
@@ -526,7 +529,9 @@
 #ifdef FUMA_VZ_CPU
     .balign 8
 .LcpuRecordMagic:
-#if defined(FUMA_VZ_CPU_CONTROL)
+#if defined(FUMA_VZ_CPU_CACHE_ID)
+    .ascii "FUMAARM5"
+#elif defined(FUMA_VZ_CPU_CONTROL)
     .ascii "FUMAARM4"
 #elif defined(FUMA_VZ_CPU_EXTRA_ID)
     .ascii "FUMAARM3"
