@@ -3,6 +3,50 @@
   "источник": "b8b6041da4f27c5fd8974532ac8a0c40a5405450",
   "группы": [
     {
+      "поляЧтения": [
+        "Rn"
+      ],
+      "поляЗаписи": [],
+      "состояниеЧтения": [],
+      "состояниеЗаписи": [
+        "PC",
+        "BTypeNext"
+      ],
+      "полеКосвенногоПерехода": "Rn",
+      "видПерехода": "безусловный",
+      "формы": [
+        "BR_64_branch_reg"
+      ],
+      "источники": [
+        "https://github.com/rems-project/sail-arm/blob/329d5009fe33afcf6fa2cda0e52c1c1ed3d8a1d8/arm-v9.4-a/src/instrs64.sail",
+        "https://github.com/rems-project/sail-arm/blob/329d5009fe33afcf6fa2cda0e52c1c1ed3d8a1d8/arm-v9.4-a/src/v8_base.sail"
+      ]
+    },
+    {
+      "поляЧтения": [
+        "Rn"
+      ],
+      "поляЗаписи": [],
+      "состояниеЧтения": [
+        "PC"
+      ],
+      "состояниеЗаписи": [
+        "PC",
+        "BTypeNext",
+        "X30"
+      ],
+      "полеКосвенногоПерехода": "Rn",
+      "видПерехода": "вызов",
+      "условныйЭффект": "GCS",
+      "формы": [
+        "BLR_64_branch_reg"
+      ],
+      "источники": [
+        "https://github.com/rems-project/sail-arm/blob/329d5009fe33afcf6fa2cda0e52c1c1ed3d8a1d8/arm-v9.4-a/src/instrs64.sail",
+        "https://github.com/rems-project/sail-arm/blob/329d5009fe33afcf6fa2cda0e52c1c1ed3d8a1d8/arm-v9.4-a/src/v8_base.sail"
+      ]
+    },
+    {
       "поляЧтения": [],
       "поляЗаписи": [],
       "состояниеЧтения": [
@@ -36,6 +80,26 @@
       "условныйЭффект": "GCS",
       "формы": [
         "BL_only_branch_imm"
+      ],
+      "источники": [
+        "https://github.com/rems-project/sail-arm/blob/329d5009fe33afcf6fa2cda0e52c1c1ed3d8a1d8/arm-v9.4-a/src/instrs64.sail",
+        "https://github.com/rems-project/sail-arm/blob/329d5009fe33afcf6fa2cda0e52c1c1ed3d8a1d8/arm-v9.4-a/src/v8_base.sail"
+      ]
+    },
+    {
+      "поляЧтения": [
+        "Rn"
+      ],
+      "поляЗаписи": [],
+      "состояниеЧтения": [],
+      "состояниеЗаписи": [
+        "PC",
+        "BTypeNext"
+      ],
+      "полеВозврата": "Rn",
+      "условныйЭффект": "GCS",
+      "формы": [
+        "RET_64R_branch_reg"
       ],
       "источники": [
         "https://github.com/rems-project/sail-arm/blob/329d5009fe33afcf6fa2cda0e52c1c1ed3d8a1d8/arm-v9.4-a/src/instrs64.sail",

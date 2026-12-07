@@ -429,6 +429,8 @@ def checkGraphWordRegisters($form; $resources; $abi):
       error("Граф " + ."граф" + " использует слово " + ."слово" + " с эффектом памяти без соглашения доступа")
     elif $resources."видПерехода" == "вызов" then
       error("Граф " + ."граф" + " использует вызов вне регистрового соглашения")
+    elif $resources."полеКосвенногоПерехода" != null then
+      error("Граф " + ."граф" + " использует косвенный переход вне соглашения о потоке")
     else . end
     | ."слово" as $word
     | ($form | decodedForm(wordBits($word)) | ."поля") as $fields
@@ -522,12 +524,14 @@ def attachFormResources($forms; $manifest; $conditions):
                    and (. - ($resources."поляЧтения" + $resources."поляЗаписи")) == [])
              and ($resources."полеВозврата" == null or
                   ($resources."поляЧтения" | index($resources."полеВозврата")) != null)
-             and (if ($resources."состояниеЗаписи" | index("PC")) == null
-                  then $resources."полеВозврата" == null and $resources."полеПерехода" == null
-                  else ($resources."полеВозврата" != null) != ($resources."полеПерехода" != null) end)
+             and ($resources."полеКосвенногоПерехода" as $target
+                  | $target == null or ($resources."поляЧтения" | index($target)) != null)
+             and (([$resources."полеВозврата", $resources."полеПерехода", $resources."полеКосвенногоПерехода"]
+                    | map(select(. != null)) | length) ==
+                  (if ($resources."состояниеЗаписи" | index("PC")) == null then 0 else 1 end))
              and (if $resources | has("видПерехода") then
                     ($resources."видПерехода" | IN("безусловный","вызов"))
-                    and $resources."полеПерехода" == "imm26"
+                    and ($resources."полеПерехода" == "imm26" or $resources."полеКосвенногоПерехода" == "Rn")
                     and (($resources."состояниеЗаписи" | index("X30")) != null) == ($resources."видПерехода" == "вызов")
                   else ($resources."состояниеЗаписи" | index("X30")) == null end)
              and ($resources."полеПерехода" == null or

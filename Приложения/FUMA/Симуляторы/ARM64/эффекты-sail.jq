@@ -428,3 +428,37 @@ def directBranchEffects($source; $base; $operation; $pattern):
       + (if $operation == "BL" then {"видПерехода":"вызов","условныйЭффект":"GCS"}
          elif $unconditional then {"видПерехода":"безусловный"}
          else {} end);
+
+def registerBranchEffects($source; $base; $operation; $pattern):
+    ({BR:{opcode:"00", branch:"INDIR"}, BLR:{opcode:"01", branch:"INDCALL"},
+      RET:{opcode:"10", branch:"RET"}}[$operation]) as $mode
+    | "aarch64_instrs_branch_unconditional_register" as $family
+    | ("decode_" + ($operation | ascii_downcase) + "_" + $family) as $decoder
+    | ("execute_" + $family) as $executor
+    | ($source | functionBody($decoder)) as $decode
+    | ($source | functionBody($executor)) as $execute
+    | ("110101100" + $mode.opcode + "11111000000xxxxx00000") as $encoding
+    | if $pattern != $encoding or sailPattern($source; $decoder; "BranchExcSys") != $encoding
+         or ($decode | contains("n : range(0, 31) = UInt(Rn);")
+             and contains("let pac : bool = A == 0b1;")
+             and test("0b" + $mode.opcode + " => \\{\\s*branch_type = BranchType_" + $mode.branch + "\\s*\\}")
+             and contains($executor + "(branch_type, m, n, pac, source_is_sp, use_key_a)") | not)
+         or ($execute | contains("target : bits(64) = X_read(n, 64);")
+             and contains("BranchTo(target, branch_type, branch_conditional)")
+             and contains("let branch_conditional : bool = false;") | not)
+         or ($base | functionBody("BranchTo") | contains("_PC = target_vaddress") | not)
+         or ($operation == "BR" and ($execute | test(
+             "BranchType_INDIR => \\{\\s*if InGuardedPage then \\{\\s*if n == 16 \\| n == 17 then \\{\\s*BTypeNext = 0b01\\s*\\} else \\{\\s*BTypeNext = 0b11\\s*\\}\\s*\\} else \\{\\s*BTypeNext = 0b01") | not))
+         or ($operation == "BLR" and ($execute | test("BranchType_INDCALL => \\{\\s*BTypeNext = 0b10")
+             and test("if branch_type == BranchType_INDCALL then \\{\\s*if HaveGCS\\(\\) & GCSPCREnabled\\(PSTATE.EL\\) then \\{\\s*AddGCSRecord\\(PC_read\\(\\) \\+ 4\\)\\s*\\};\\s*X_set\\(30, 64\\) = PC_read\\(\\) \\+ 4") | not))
+         or ($operation == "RET" and ($execute | test("BranchType_RET => \\{\\s*BTypeNext = 0b00")
+             and contains("if (branch_type == BranchType_RET & HaveGCS()) & GCSPCREnabled(PSTATE.EL) then")
+             and contains("target = LoadCheckGCSRecord(target, inst_type);")
+             and contains("SetCurrentGCSPointer(GetCurrentGCSPointer() + 8)") | not))
+      then error("Не совпадают кодировка или эффекты регистрового перехода Sail: " + $operation) else . end
+    | {"поляЧтения":["Rn"],"поляЗаписи":[],
+       "состояниеЧтения":(if $operation == "BLR" then ["PC"] else [] end),
+       "состояниеЗаписи":(["PC","BTypeNext"] + (if $operation == "BLR" then ["X30"] else [] end))}
+      + (if $operation == "RET" then {"полеВозврата":"Rn","условныйЭффект":"GCS"}
+         elif $operation == "BLR" then {"полеКосвенногоПерехода":"Rn","видПерехода":"вызов","условныйЭффект":"GCS"}
+         else {"полеКосвенногоПерехода":"Rn","видПерехода":"безусловный"} end);
