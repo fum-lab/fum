@@ -15,7 +15,7 @@ package struct ИсполнительКарточек: Codable, Equatable {
         карточки?.contains(номер) ?? true
     }
 
-    func проверить() throws {
+    func проверить(требуетсяCodex: Bool = true) throws {
         if let карточки {
             guard Set(карточки).count == карточки.count,
                   карточки.allSatisfy({ !$0.isEmpty && $0.utf8.count <= 100 &&
@@ -33,7 +33,7 @@ package struct ИсполнительКарточек: Codable, Equatable {
         guard !имя.isEmpty, имя.utf8.count <= 100,
               имя.range(of: #"^[A-Za-z0-9][A-Za-z0-9._-]*$"#, options: .regularExpression) != nil,
               ветка.hasPrefix("refs/heads/"), ветка.utf8.count <= 240, допустимыеЧасти,
-              части.dropFirst(2).dropLast().contains("codex")
+              (!требуетсяCodex || части.dropFirst(2).dropLast().contains("codex"))
         else { throw Отказ.невернаяКоманда }
     }
 }
@@ -60,7 +60,7 @@ package struct РеестрУниверсальныхИсполнителей: C
     }
 }
 
-package struct СеансКарточки: Codable, Equatable {
+package struct СеансCodex: Codable, Equatable {
     package let ветка: String
     package let чат: UUID
 
@@ -76,6 +76,8 @@ package struct СеансКарточки: Codable, Equatable {
         try ИсполнительКарточек(имя: "card", ветка: ветка).проверить()
     }
 }
+
+package typealias СеансКарточки = СеансCodex
 
 package struct ПривязкаСеансаКарточки: Codable {
     package let карточка: String
@@ -135,7 +137,9 @@ package extension Планировщик {
     }
 
     func работаСеанса(_ сеанс: СеансКарточки) throws -> РаботаИсполнителя {
-        guard обязательныеСеансы == true else { throw Отказ.невернаяКоманда }
+        guard проверяютсяСеансы,
+              последовательныйСеанс.map({ $0 == сеанс }) ?? true
+        else { throw Отказ.невернаяКоманда }
         guard let текущий = процессорныйСлот else {
             return .init(поколение: поколение, карточка: nil)
         }
