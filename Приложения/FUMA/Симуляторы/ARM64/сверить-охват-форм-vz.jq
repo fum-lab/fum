@@ -27,8 +27,8 @@ def liveLevels($forms):
                             success: $level, failure: null}),
         (."проверка32БитныхФормVZ" | select(. != null)
          | if ."сценарий" != "--vz-32-битные-формы-el0" or ."уровень" != 0
-              or ."подменаОтклонена" != true or (."слова" | length) != 11
-              or (."слова" | unique | length) != 11
+              or ."подменаОтклонена" != true or (."слова" | length) != 18
+              or (."слова" | unique | length) != 18
               or ."слова" != [."кодировки"[]."слово"]
            then error("Неверная квитанция 32-битных форм на EL0") else . end
          | ."кодировки"[] | {receipt: {"кодировка": ., "слово": ."слово"}, success: 0, failure: null}),

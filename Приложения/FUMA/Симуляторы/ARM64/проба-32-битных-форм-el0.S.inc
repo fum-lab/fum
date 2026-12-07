@@ -38,3 +38,26 @@
     cbnz w18, 2f
     b halt
 2:
+    // Сдвиг входит в операнд. Логика использует разные битовые маски.
+    add w22, w9, w10, lsl #1
+    cmp x22, #13
+    b.ne halt
+    sub w23, w10, w9, lsl #1
+    cmn w23, #1
+    b.ne halt
+    and w24, w9, w10
+    cmp x24, #1
+    b.ne halt
+    orr w25, w9, w10
+    cmp x25, #7
+    b.ne halt
+    eor w26, w9, w10
+    cmp x26, #6
+    b.ne halt
+    udiv w27, w22, w10
+    cmp x27, #2
+    b.ne halt
+    mov w28, #-13
+    sdiv w29, w28, w10
+    cmn w29, #2
+    b.ne halt

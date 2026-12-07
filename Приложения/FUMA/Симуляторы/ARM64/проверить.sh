@@ -1024,13 +1024,15 @@ case "${1:-}" in
             source="$source_dir/проба-bfc-el0.S"
             stem=vz-word-el0
             options+=(-DFUMA_WORD_EL0)
-            words=(1b0a2d2c 1b0aad2d 5301094e 528acf0f 72a2468f 71000d31 6b090152 1a8a8133 1a899554 34000055 35000052)
-            values='{"MADD":17,"MSUB":-13,"UBFM":2,"MOVZ_MOVK":305419896,"SUBS_imm_Z":true,"SUBS_shift_hi":true,"CSEL":3,"CSINC":4,"CBZ":true,"CBNZ":true}'
+            words=(1b0a2d2c 1b0aad2d 5301094e 528acf0f 72a2468f 71000d31 6b090152 1a8a8133 1a899554 34000055 35000052
+                0b0a0536 4b090557 0a0a0138 2a0a0139 4a0a013a 1aca0adb 1aca0f9d)
+            values='{"MADD":17,"MSUB":-13,"UBFM":2,"MOVZ_MOVK":305419896,"SUBS_imm_Z":true,"SUBS_shift_hi":true,"CSEL":3,"CSINC":4,"CBZ":true,"CBNZ":true,"ADD":13,"SUB":-1,"AND":1,"ORR":7,"EOR":6,"UDIV":2,"SDIV":-2}'
             profile='{}'
             if [[ $# == 2 ]]; then
                 [[ -f ${FUMA_A64_GRAPH_FORMS:-} ]] || exit 2
                 paths=(MADD_32A_dp_3src MSUB_32A_dp_3src UBFM_32M_bitfield MOVZ_32_movewide MOVK_32_movewide
-                    SUBS_32S_addsub_imm SUBS_32_addsub_shift CSEL_32_condsel CSINC_32_condsel CBZ_32_compbranch CBNZ_32_compbranch)
+                    SUBS_32S_addsub_imm SUBS_32_addsub_shift CSEL_32_condsel CSINC_32_condsel CBZ_32_compbranch CBNZ_32_compbranch
+                    ADD_32_addsub_shift SUB_32_addsub_shift AND_32_log_shift ORR_32_log_shift EOR_32_log_shift UDIV_32_dp_2src SDIV_32_dp_2src)
                 profile=$(
                     for i in "${!words[@]}"; do
                         jq -ce --arg word "${words[$i]}" -f "$source_dir/сверить-кодировку-a64.jq" "$FUMA_A64_GRAPH_FORMS" |
