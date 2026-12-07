@@ -50,7 +50,7 @@ package struct БлокУправленияПроцессом: Codable, Equatabl
 
 package struct Процесс: Codable, Equatable {
     package enum Состояние: String, Codable {
-        case готов, исполняется, ожидает, приостановлен, завершён, отменён
+        case готов, исполняется, ожидает, приостановлен, отложена, завершён, отменён
     }
 
     package struct Квитанция: Codable, Equatable {
@@ -65,6 +65,7 @@ package struct Процесс: Codable, Equatable {
     package var счётчикКоманд = 0
     package var контекст: String?
     package var назначение: НазначениеКарточки?
+    package var причинаОтложения: String?
     package var начатаяКоманда: UUID?
     package var результаты: [Квитанция] = []
     package var разборНезавершённыхКоманд: [Квитанция] = []
