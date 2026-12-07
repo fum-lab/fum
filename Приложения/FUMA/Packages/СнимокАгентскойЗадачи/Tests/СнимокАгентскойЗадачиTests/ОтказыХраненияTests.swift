@@ -1,15 +1,17 @@
 import Foundation
 import Darwin
-import XCTest
+import Testing
 @testable import СнимокАгентскойЗадачи
 import КонтейнерНаблюдений
 
 @MainActor func ожидаетсяОтказ(_ действие: () async throws -> Void) async {
-    do { try await действие(); XCTFail("Ожидался явный отказ") }
+    do { try await действие(); Issue.record("Ожидался явный отказ") }
     catch {}
 }
 
-@MainActor final class ОтказыХраненияTests: XCTestCase {
+@MainActor @Suite
+struct ОтказыХраненияTests {
+    @Test
     func testСтарыйПовторНеОткатываетХэшСледующегоПерехода() async throws {
         let корень = try временныйКорень()
         defer { try? FileManager.default.removeItem(at: корень) }
@@ -25,21 +27,23 @@ import КонтейнерНаблюдений
         var эталон = try Редуктор(задача: задачаПримера)
         for вход in входы {
             let (следующий, запись) = try следующийПереход(вход, эталон) // Оба хэша вычисляются без кэша.
-            XCTAssertEqual(try контейнер.извлечь(вход.идентификатор), try каноническийJSON(запись))
+            #expect(try контейнер.извлечь(вход.идентификатор) == каноническийJSON(запись))
             эталон = следующий
         }
-        XCTAssertEqual(try каноническийJSON(восстановленный), try каноническийJSON(эталон.снимок))
+        #expect(try каноническийJSON(восстановленный) == каноническийJSON(эталон.снимок))
     }
+    @Test
     func testРасширениеNFCИдентичностиОтклоняетсяДоСозданияФайла() throws {
         let корень = try временныйКорень()
         defer { try? FileManager.default.removeItem(at: корень) }
         let исходная = String(repeating: "x" + String(UnicodeScalar(0x0344)!), count: 42)
-        XCTAssertEqual(исходная.utf8.count, 126)
-        XCTAssertEqual(исходная.precomposedStringWithCanonicalMapping.utf8.count, 210)
+        #expect(исходная.utf8.count == 126)
+        #expect(исходная.precomposedStringWithCanonicalMapping.utf8.count == 210)
         let задача = Задача(поставщик: "стенд", хост: "стенд", идентификатор: исходная)
-        XCTAssertThrowsError(try ХранилищеСнимка(корень: корень, задача: задача, запись: true))
-        XCTAssertFalse(FileManager.default.fileExists(atPath: корень.appendingPathComponent("сегмент.fumobs").path))
+        #expect(throws: (any Error).self) { try ХранилищеСнимка(корень: корень, задача: задача, запись: true) }
+        #expect(!(FileManager.default.fileExists(atPath: корень.appendingPathComponent("сегмент.fumobs").path)))
     }
+    @Test
     func testИсходныйUnicodePayloadСохраняетсяБайтовоАПовторСДругимиБайтамиОтклоняется() async throws {
         let корень = try временныйКорень()
         defer { try? FileManager.default.removeItem(at: корень) }
@@ -50,25 +54,26 @@ import КонтейнерНаблюдений
         let кодировщик = JSONEncoder()
         кодировщик.outputFormatting = [.sortedKeys, .withoutEscapingSlashes]
         let исходныеБайты = try кодировщик.encode(вход)
-        XCTAssertEqual(try каноническийJSON(вход), исходныеБайты)
+        #expect(try каноническийJSON(вход) == исходныеБайты)
         let писатель = try ХранилищеСнимка(корень: корень, задача: задачаПримера, запись: true)
         _ = try await писатель.принять(вход)
         await писатель.закрыть()
         let читатель = try ХранилищеСнимка(корень: корень, задача: задачаПримера, запись: true)
         let восстановленный = try await читатель.получить()
-        XCTAssertEqual(try кодировщик.encode(восстановленный.наблюдения[0]), исходныеБайты)
+        #expect(try кодировщик.encode(восстановленный.наблюдения[0]) == исходныеБайты)
         let другой = Наблюдение(идентификатор: вход.идентификатор, задача: вход.задача,
             источник: вход.источник, такт: 1, исходныйФакт: исходныйТекст.precomposedStringWithCanonicalMapping,
             факт: .значение(поле: .текущаяРабота, контекст: "", текст: исходныйТекст.precomposedStringWithCanonicalMapping))
-        XCTAssertEqual(вход, другой) // Swift Equatable не доказывает совпадение UTF-8.
-        XCTAssertNotEqual(try кодировщик.encode(вход), try кодировщик.encode(другой))
+        #expect(вход == другой) // Swift Equatable не доказывает совпадение UTF-8.
+        #expect(try кодировщик.encode(вход) != кодировщик.encode(другой))
         await ожидаетсяОтказ { _ = try await читатель.принять(другой) }
         await читатель.закрыть()
         let контейнер = try Сегмент(кореньДанных: корень, запись: false, создать: false)
         defer { контейнер.закрыть() }
         let запись = try JSONDecoder().decode(СохранённоеНаблюдение.self, from: контейнер.извлечь(вход.идентификатор))
-        XCTAssertEqual(try кодировщик.encode(запись.наблюдение), исходныеБайты)
+        #expect(try кодировщик.encode(запись.наблюдение) == исходныеБайты)
     }
+    @Test
     func testReadOnlyОтказНеОтравляетЧтение() async throws {
         let корень = try временныйКорень()
         defer { try? FileManager.default.removeItem(at: корень) }
@@ -80,8 +85,9 @@ import КонтейнерНаблюдений
         await ожидаетсяОтказ { _ = try await читатель.принять(вход) }
         let после = try await читатель.получить()
         await читатель.закрыть()
-        XCTAssertEqual(до, после)
+        #expect(до == после)
     }
+    @Test
     func testЧужойIDИНеверныйВводНеМеняютБайты() async throws {
         let корень = try временныйКорень()
         defer { try? FileManager.default.removeItem(at: корень) }
@@ -99,10 +105,11 @@ import КонтейнерНаблюдений
         ])
         await ожидаетсяОтказ { _ = try await хранилище.проиграть(сценарий) }
         await хранилище.закрыть()
-        XCTAssertEqual(try Data(contentsOf: файл), до)
-        XCTAssertThrowsError(try ХранилищеСнимка(корень: корень, задача: чужая, запись: false))
-        XCTAssertEqual(try Data(contentsOf: файл), до)
+        #expect(try Data(contentsOf: файл) == до)
+        #expect(throws: (any Error).self) { try ХранилищеСнимка(корень: корень, задача: чужая, запись: false) }
+        #expect(try Data(contentsOf: файл) == до)
     }
+    @Test
     func testFsyncНеоднозначностьПовторяетИсходныйПереход() async throws {
         let корень = try временныйКорень()
         defer { try? FileManager.default.removeItem(at: корень) }
@@ -119,16 +126,17 @@ import КонтейнерНаблюдений
         let видимыеБайты = try Data(contentsOf: файл)
         let повторСоСбоем = try ХранилищеСнимка(корень: корень, задача: задачаПримера, запись: true, операции: сбой)
         let восстановленный = try await повторСоСбоем.получить()
-        XCTAssertEqual(восстановленный.наблюдения.count, 1)
-        XCTAssertNil(восстановленный.операции.first?.подтверждение)
+        #expect(восстановленный.наблюдения.count == 1)
+        #expect(восстановленный.операции.first?.подтверждение == nil)
         await ожидаетсяОтказ { _ = try await повторСоСбоем.принять(вход) }
         await повторСоСбоем.закрыть()
         let успешный = try ХранилищеСнимка(корень: корень, задача: задачаПримера, запись: true)
         let итог = try await успешный.принять(вход)
         await успешный.закрыть()
-        XCTAssertEqual(итог, восстановленный)
-        XCTAssertEqual(try Data(contentsOf: файл), видимыеБайты)
+        #expect(итог == восстановленный)
+        #expect(try Data(contentsOf: файл) == видимыеБайты)
     }
+    @Test
     func testПовреждениеИНеполныйХвостНеВосстанавливаютсяМолча() async throws {
         for неполный in [false, true] {
             let корень = try временныйКорень()
@@ -140,10 +148,11 @@ import КонтейнерНаблюдений
             var байты = try Data(contentsOf: файл)
             if неполный { байты.removeLast(8) } else { байты[байты.count - 1] ^= 1 }
             try байты.write(to: файл)
-            XCTAssertThrowsError(try ХранилищеСнимка(корень: корень, задача: задачаПримера, запись: true))
-            XCTAssertEqual(try Data(contentsOf: файл), байты)
+            #expect(throws: (any Error).self) { try ХранилищеСнимка(корень: корень, задача: задачаПримера, запись: true) }
+            #expect(try Data(contentsOf: файл) == байты)
         }
     }
+    @Test
     func testВерсияИПодложныйПереходВКорректномКонтейнереОтклоняются() throws {
         for версия in [1, 2] {
             let корень = try временныйКорень()
@@ -155,9 +164,10 @@ import КонтейнерНаблюдений
             let контейнер = try Сегмент(кореньДанных: корень, запись: true)
             _ = try контейнер.добавить(описаниеЗаписи(вход), данные: каноническийJSON(запись))
             контейнер.закрыть()
-            XCTAssertThrowsError(try ХранилищеСнимка(корень: корень, задача: задачаПримера, запись: false))
+            #expect(throws: (any Error).self) { try ХранилищеСнимка(корень: корень, задача: задачаПримера, запись: false) }
         }
     }
+    @Test
     func testКонкурентныеПовторыСериализуютсяАктором() async throws {
         let корень = try временныйКорень()
         defer { try? FileManager.default.removeItem(at: корень) }
@@ -165,11 +175,11 @@ import КонтейнерНаблюдений
         let вход = запись(1, .время)
         try await withThrowingTaskGroup(of: Снимок.self) { группа in
             for _ in 0..<16 { группа.addTask { try await хранилище.принять(вход) } }
-            for try await снимок in группа { XCTAssertEqual(снимок.наблюдения.count, 1) }
+            for try await снимок in группа { #expect(снимок.наблюдения.count == 1) }
         }
         await хранилище.закрыть()
         let контейнер = try Сегмент(кореньДанных: корень, запись: false, создать: false)
         defer { контейнер.закрыть() }
-        XCTAssertEqual(контейнер.записи.count, 1)
+        #expect(контейнер.записи.count == 1)
     }
 }

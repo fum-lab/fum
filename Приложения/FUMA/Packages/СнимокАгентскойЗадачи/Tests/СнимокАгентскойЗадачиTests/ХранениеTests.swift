@@ -1,6 +1,6 @@
 import Foundation
 import Darwin
-import XCTest
+import Testing
 @testable import СнимокАгентскойЗадачи
 import КонтейнерНаблюдений
 
@@ -12,7 +12,9 @@ func временныйКорень() throws -> URL {
     return URL(fileURLWithPath: String(cString: физический))
 }
 
-@MainActor final class ХранениеTests: XCTestCase {
+@MainActor @Suite
+struct ХранениеTests {
+    @Test
     func testНовыйЭкземплярВосстанавливаетНеподтверждённыйЭффект() async throws {
         let корень = try временныйКорень()
         defer { try? FileManager.default.removeItem(at: корень) }
@@ -23,15 +25,16 @@ func временныйКорень() throws -> URL {
         let второе = try ХранилищеСнимка(корень: корень, задача: задачаПримера, запись: false)
         let после = try await второе.получить()
         await второе.закрыть()
-        XCTAssertEqual(до, после)
-        XCTAssertEqual(после.операции.count, 1)
-        XCTAssertNil(после.операции.first?.подтверждение)
+        #expect(до == после)
+        #expect(после.операции.count == 1)
+        #expect(после.операции.first?.подтверждение == nil)
         let контейнер = try Сегмент(кореньДанных: корень, запись: false, создать: false)
         defer { контейнер.закрыть() }
-        XCTAssertEqual(контейнер.записи.count, 1)
-        XCTAssertFalse(try контейнер.извлечь("н-1").isEmpty)
+        #expect(контейнер.записи.count == 1)
+        #expect(!(try контейнер.извлечь("н-1").isEmpty))
     }
 
+    @Test
     func testПовторПослеReopenНеСоздаётНовогоПерехода() async throws {
         let корень = try временныйКорень()
         defer { try? FileManager.default.removeItem(at: корень) }
@@ -42,9 +45,9 @@ func временныйКорень() throws -> URL {
         let второе = try ХранилищеСнимка(корень: корень, задача: задачаПримера, запись: true)
         let после = try await второе.принять(вход)
         await второе.закрыть()
-        XCTAssertEqual(до, после)
+        #expect(до == после)
         let контейнер = try Сегмент(кореньДанных: корень, запись: false, создать: false)
         defer { контейнер.закрыть() }
-        XCTAssertEqual(контейнер.записи.count, 1)
+        #expect(контейнер.записи.count == 1)
     }
 }
