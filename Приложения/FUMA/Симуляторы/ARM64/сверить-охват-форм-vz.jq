@@ -44,9 +44,11 @@ def liveLevels($forms):
           {probe: ."проверкаБитовыхПолейVZ", scenario: "--vz-битовые-поля-el0", count: 12},
           {probe: ."проверкаУсловныхФормVZ", scenario: "--vz-условные-формы-el0", count: 16},
           {probe: ."проверкаУмноженияИДеленияVZ", scenario: "--vz-умножение-и-деление-el0", count: 14},
+          {probe: ."проверкаПамятиVZ", scenario: "--vz-память-el0", count: 13, family: ["A64","ldst","ldst_pos"]},
           {probe: ."проверкаОтказовCSSCVZ", scenario: "--vz-cssc-отказы-el0", count: 6, rejection: true}) as $expected
          | $expected.probe | select(. != null)
          | if ."сценарий" != $expected.scenario or ."уровень" != 0
+             or ($expected.family != null and any(."кодировки"[]; ."путь"[0:3] != $expected.family))
              or ($expected.rejection == true and
                  (."классИсключения" != 0 or any(."кодировки"[];
                     (."путь"[0:3] != ["A64","dpreg","dp_1src"])
