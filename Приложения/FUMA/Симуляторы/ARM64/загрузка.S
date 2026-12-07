@@ -157,6 +157,11 @@ _start:
     b.ne .Lfailure
     cmp x1, x22
     b.ne .Lfailure
+#ifdef FUMA_CASES_TRACE
+    ldr x21, [x19], #8
+    cmp x3, x21
+    b.ne .Lfailure
+#endif
     cmp x19, x20
     b.lo .LnextCase
 #ifdef FUMA_CASES_EL0

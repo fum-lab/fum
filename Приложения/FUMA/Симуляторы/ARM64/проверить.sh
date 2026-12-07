@@ -856,17 +856,48 @@ case "${1:-}" in
         fi
         machine="$output/семантический-граф.bin"
         /usr/bin/perl -e 'print pack("V*", (map {hex($_)} split(" ", $ARGV[0])), 0xd2800021, 0xd65f03c0)' -- "$words" > "$machine"
+        trace_flags=(-DFUMA_VZ -DFUMA_EXPECTED=0)
+        if [[ $# == 2 ]]; then
+            trace_flags+=(-DFUMA_CASES_TRACE)
+            intermediate="$output/семантическое-промежуточное.json"
+            jq '.["шаги"][0]["аргументы"]["граф"]["результат"] |= .[1]' "$definition" > "$intermediate"
+            # MOV X3, X0 фиксирует первый результат до второго перехода.
+            /usr/bin/perl -e '
+                print pack("V5", hex($ARGV[0]), 0xaa0003e3, hex($ARGV[1]), 0xd2800021, 0xd65f03c0)
+            ' -- $words > "$machine"
+            # В контроле снимок снимается после второго перехода. Итог X0 прежний.
+            /usr/bin/perl -e '
+                print pack("V5", hex($ARGV[0]), hex($ARGV[1]), 0xaa0003e3, 0xd2800021, 0xd65f03c0)
+            ' -- $words > "$output/семантический-граф-контроль.bin"
+        fi
         cases="$output/семантические-входы.s"
         : > "$cases"
         for input in '[0,0,0]' '[6,10,9]' '[-1,6,0]' '[-7,-1,0]' '[-1,0,0]' '[65535,255,85]'; do
             expected=$(printf '%s' "$input" | "$probe" исполнить --определение "$definition" --вход текст |
                 jq -er '."результат"."значение" | tostring | select(test("^-?[0-9]+$"))')
-            jq -nr --argjson input "$input" --arg result "$expected" '
-                ".quad " + (($input | map(tostring)) + [$result,"1"] | join(", "))' >> "$cases"
+            row=$(jq -nr --argjson input "$input" --arg result "$expected" '
+                ".quad " + (($input | map(tostring)) + [$result,"1"] | join(", "))')
+            if [[ $# == 2 ]]; then
+                first=$(printf '%s' "$input" | "$probe" исполнить --определение "$intermediate" --вход текст |
+                    jq -er '."результат"."значение" | tostring | select(test("^-?[0-9]+$"))')
+                row="$row, $first"
+            fi
+            printf '%s\n' "$row" >> "$cases"
         done
-        assemble vz-semantic -DFUMA_VZ -DFUMA_EXPECTED=0 "-DFUMA_GRAPH_MACHINE=\"$machine\"" "-DFUMA_CASES=\"$cases\""
+        assemble vz-semantic "${trace_flags[@]}" \
+            "-DFUMA_GRAPH_MACHINE=\"$machine\"" "-DFUMA_CASES=\"$cases\""
         bounded "$output/vz" --проверить-arm64 "$output/vz-semantic.Image" |
             cmp <(printf 'FUMA:VZ:PSCI:OFF\n') -
+        if [[ $# == 2 ]]; then
+            assemble vz-semantic-trace-control "${trace_flags[@]}" \
+                "-DFUMA_GRAPH_MACHINE=\"$output/семантический-граф-контроль.bin\"" "-DFUMA_CASES=\"$cases\""
+            status=0
+            bounded "$output/vz" --проверить-arm64 "$output/vz-semantic-trace-control.Image" \
+                > "$output/семантика-контроль.stdout" 2> "$output/семантика-контроль.stderr" || status=$?
+            [[ $status == 4 && ! -s "$output/семантика-контроль.stdout" ]]
+            cmp <(printf 'FUMA:VZ:TIMEOUT\n') "$output/семантика-контроль.stderr"
+            printf 'Apple VM: промежуточный переход сверён на шести входах, запоздалый снимок отклонён\n'
+        fi
         printf 'Apple VM: форма из семантики %s, шесть ответов совпали с FUMA\n' "$words"
         ;;
     --vz-перенос-страниц)
