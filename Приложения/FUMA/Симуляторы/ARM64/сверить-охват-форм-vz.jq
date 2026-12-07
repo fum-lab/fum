@@ -54,13 +54,14 @@ def liveLevels($forms):
           {probe: ."проверкаПрямыхПереходовVZ", scenario: "--vz-переходы-el0", count: 9, branches: true},
           {probe: ."проверкаРегистровыхПереходовVZ", scenario: "--vz-регистровые-переходы-el0", count: 3, registerBranches: true},
           {probe: ."проверкаPACПереходовVZ", scenario: "--vz-pac-переходы-el0", count: 10, pacBranches: true},
+          {probe: ."проверкаВозвратаEL1VZ", scenario: "--vz-возвраты-исключений-el1", level: 1, count: 3, exceptionReturnsEL1: true},
           {probe: ."проверкаОтказовВозвратаVZ", scenario: "--vz-возвраты-исключений-el0", count: 4, rejection: true, exceptionReturns: true},
           {probe: ."проверкаОтказовPAuthLRVZ", scenario: "--vz-pauth-lr-отказы-el0", count: 2, rejection: true, pauthLR: true},
           {probe: ."проверкаОтказаTEVVZ", scenario: "--vz-tev-отказ-el0", count: 1, rejection: true, tev: true},
           {probe: ."проверкаОтказаHBCVZ", scenario: "--vz-hbc-отказ-el0", count: 1, rejection: true, hbc: true},
           {probe: ."проверкаОтказовCSSCVZ", scenario: "--vz-cssc-отказы-el0", count: 6, rejection: true}) as $expected
          | $expected.probe | select(. != null)
-         | if ."сценарий" != $expected.scenario or ."уровень" != 0
+         | if ."сценарий" != $expected.scenario or ."уровень" != ($expected.level // 0)
              or ($expected.family != null and any(."кодировки"[]; ."путь"[0:3] != $expected.family))
              or ($expected.memory != null and
                  ([."кодировки"[]."путь"] | sort) !=
@@ -90,6 +91,13 @@ def liveLevels($forms):
                        and ."ресурсыИнструкции"."аутентификацияПерехода" != null) | ."путь"] | sort)
                   or any(."кодировки"[]; $catalog[."путь" | @json]."условиеПрофиля" != true)
                   or ."значения" != {"NZCV":"a0000000","BLRAЗаписалСледующееСлово":true,"ПодписьИзменилаАдрес":true}))
+             or ($expected.exceptionReturnsEL1 == true and
+                 (."слова" != ["d69f03e0","d69f0bff","d69f0fff"]
+                  or [."кодировки"[]."путь"] !=
+                     (["ERET_64E_branch_reg","ERETAA_64E_branch_reg","ERETAB_64E_branch_reg"]
+                      | map(["A64","control","branch_reg",.]))
+                  or any(."кодировки"[]; $catalog[."путь" | @json]."условиеПрофиля" != true)
+                  or ."значения" != {"уровеньНазначения":0,"NZCV":["a","5","3"],"ПодписьИзменилаАдрес":true}))
              or ($expected.rejection == true and
                  (."классИсключения" != 0 or any(."кодировки"[];
                     $catalog[."путь" | @json]."условиеПрофиля" != ($expected.exceptionReturns == true)
@@ -113,14 +121,14 @@ def liveLevels($forms):
              or ([."кодировки"[]."путь"] | unique | length) != $expected.count
              or ([."образSHA256", ."контрольSHA256"] | unique | length) != 2
              or any([."образSHA256", ."контрольSHA256"][]; type != "string" or (test("^[0-9a-f]{64}$") | not))
-          then error("Неверная квитанция форм на EL0 для " + $expected.scenario) else . end
+          then error("Неверная квитанция форм на EL" + (($expected.level // 0) | tostring) + " для " + $expected.scenario) else . end
         | . as $probe | ."кодировки"[]
         | . as $encoding | ($probe | {"сценарий", "образSHA256", "контрольSHA256"} + {"слово":$encoding."слово"}) as $evidence
         | if $expected.rejection then
             {receipt: ($evidence + {"кодировка":., "уровеньОтказа":0, "классИсключения":0}), success:null, failure:0}
           else
-            {receipt: {"кодировка": ., "слово": ."слово"}, success:0, failure:null,
-             wordExecution: ($evidence + {"уровень":0})}
+            {receipt: {"кодировка": ., "слово": ."слово"}, success:$probe."уровень", failure:null,
+             wordExecution: ($evidence + {"уровень":$probe."уровень"})}
           end),
         (."проверкаFP16VZ"[]? | {receipt: ., success: ."уровеньИсполнения", failure: ."уровеньОтказа"}),
         (."проверкаПривилегийVZ"[]?

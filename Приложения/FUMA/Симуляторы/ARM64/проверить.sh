@@ -1212,11 +1212,12 @@ case "${1:-}" in
             printf 'Apple VM: LDAXR/STLXR изменили RAM с 41 на 42, без MMU подтверждён Data Abort на LDAXR\n'
         fi
         ;;
---vz-fp-регистры-el0|--vz-регистры-потока-el0|--vz-bfc-el0|--vz-chkfeat-el0|--vz-32-битные-формы-el0|--vz-логические-формы-el0|--vz-однооперандные-формы-el0|--vz-cssc-отказы-el0|--vz-формы-с-переносом-el0|--vz-формы-со-стеком-el0|--vz-арифметика-со-сдвигом-el0|--vz-битовые-поля-el0|--vz-условные-формы-el0|--vz-умножение-и-деление-el0|--vz-память-el0|--vz-индексация-el0|--vz-смещения-el0|--vz-пары-el0|--vz-литералы-и-ldtr-el0|--vz-переходы-el0|--vz-регистровые-переходы-el0|--vz-pac-переходы-el0|--vz-pauth-lr-отказы-el0|--vz-tev-отказ-el0|--vz-возвраты-исключений-el0|--vz-hbc-отказ-el0)
+--vz-fp-регистры-el0|--vz-регистры-потока-el0|--vz-bfc-el0|--vz-chkfeat-el0|--vz-32-битные-формы-el0|--vz-логические-формы-el0|--vz-однооперандные-формы-el0|--vz-cssc-отказы-el0|--vz-формы-с-переносом-el0|--vz-формы-со-стеком-el0|--vz-арифметика-со-сдвигом-el0|--vz-битовые-поля-el0|--vz-условные-формы-el0|--vz-умножение-и-деление-el0|--vz-память-el0|--vz-индексация-el0|--vz-смещения-el0|--vz-пары-el0|--vz-литералы-и-ldtr-el0|--vz-переходы-el0|--vz-регистровые-переходы-el0|--vz-pac-переходы-el0|--vz-pauth-lr-отказы-el0|--vz-tev-отказ-el0|--vz-возвраты-исключений-el0|--vz-возвраты-исключений-el1|--vz-hbc-отказ-el0)
         [[ $# == 1 || ( $# == 2 && $2 == --квитанция ) ]] || exit 2
         build_vz
         options=()
         body_only=0
+        receipt_level=0
         expected_ec=21
         control_ec=0
         if [[ $1 == --vz-fp-регистры-el0 ]]; then
@@ -1310,6 +1311,14 @@ case "${1:-}" in
             words=(d65f0be9 d65f0fe9)
             paths=(RETAASPPCR_64M_branch_reg RETABSPPCR_64M_branch_reg)
             values='{}'
+        elif [[ $1 == --vz-возвраты-исключений-el1 ]]; then
+            source="$source_dir/проба-возвратов-el1.S"
+            stem=vz-exception-returns-el1
+            options+=(-march=armv8.3-a)
+            receipt_level=1
+            words=(d69f03e0 d69f0bff d69f0fff)
+            paths=(ERET_64E_branch_reg ERETAA_64E_branch_reg ERETAB_64E_branch_reg)
+            values='{"уровеньНазначения":0,"NZCV":["a","5","3"],"ПодписьИзменилаАдрес":true}'
         elif [[ $1 == --vz-возвраты-исключений-el0 ]]; then
             source="$source_dir/проба-bfc-el0.S"
             stem=vz-exception-return-rejection-el0
@@ -1472,7 +1481,7 @@ case "${1:-}" in
             paths=(CTZ_32_dp_1src CNT_32_dp_1src ABS_32_dp_1src CTZ_64_dp_1src CNT_64_dp_1src ABS_64_dp_1src)
             values='{}'
         fi
-        if [[ $1 == --vz-32-битные-формы-el0 || $1 == --vz-логические-формы-el0 || $1 == --vz-однооперандные-формы-el0 || $1 == --vz-cssc-отказы-el0 || $1 == --vz-формы-с-переносом-el0 || $1 == --vz-формы-со-стеком-el0 || $1 == --vz-арифметика-со-сдвигом-el0 || $1 == --vz-битовые-поля-el0 || $1 == --vz-условные-формы-el0 || $1 == --vz-умножение-и-деление-el0 || $1 == --vz-память-el0 || $1 == --vz-индексация-el0 || $1 == --vz-смещения-el0 || $1 == --vz-пары-el0 || $1 == --vz-литералы-и-ldtr-el0 || $1 == --vz-переходы-el0 || $1 == --vz-регистровые-переходы-el0 || $1 == --vz-pac-переходы-el0 || $1 == --vz-pauth-lr-отказы-el0 || $1 == --vz-tev-отказ-el0 || $1 == --vz-возвраты-исключений-el0 || $1 == --vz-hbc-отказ-el0 ]]; then
+        if [[ $1 == --vz-32-битные-формы-el0 || $1 == --vz-логические-формы-el0 || $1 == --vz-однооперандные-формы-el0 || $1 == --vz-cssc-отказы-el0 || $1 == --vz-формы-с-переносом-el0 || $1 == --vz-формы-со-стеком-el0 || $1 == --vz-арифметика-со-сдвигом-el0 || $1 == --vz-битовые-поля-el0 || $1 == --vz-условные-формы-el0 || $1 == --vz-умножение-и-деление-el0 || $1 == --vz-память-el0 || $1 == --vz-индексация-el0 || $1 == --vz-смещения-el0 || $1 == --vz-пары-el0 || $1 == --vz-литералы-и-ldtr-el0 || $1 == --vz-переходы-el0 || $1 == --vz-регистровые-переходы-el0 || $1 == --vz-pac-переходы-el0 || $1 == --vz-pauth-lr-отказы-el0 || $1 == --vz-tev-отказ-el0 || $1 == --vz-возвраты-исключений-el0 || $1 == --vz-возвраты-исключений-el1 || $1 == --vz-hbc-отказ-el0 ]]; then
             profile='{}'
             if [[ $# == 2 ]]; then
                 [[ -f ${FUMA_A64_GRAPH_FORMS:-} ]] || exit 2
@@ -1510,10 +1519,10 @@ case "${1:-}" in
         [[ "$status" == 4 && ! -s "$output/$stem-control.stdout" ]]
         printf 'FUMA:VZ:TIMEOUT\n' | cmp - "$output/$stem-control.stderr"
         if [[ $# == 2 ]]; then
-            printf '%s\n' "${words[@]}" | jq -Rn --arg scenario "$1" --argjson ec "$expected_ec" --argjson values "$values" --argjson profile "$profile" \
+            printf '%s\n' "${words[@]}" | jq -Rn --arg scenario "$1" --argjson level "$receipt_level" --argjson ec "$expected_ec" --argjson values "$values" --argjson profile "$profile" \
                 --arg image "$(shasum -a 256 < "$output/$stem.Image" | cut -d' ' -f1)" \
                 --arg control "$(shasum -a 256 < "$output/$stem-control.Image" | cut -d' ' -f1)" \
-                '{"сценарий":$scenario,"уровень":0} + $profile +
+                '{"сценарий":$scenario,"уровень":$level} + $profile +
                  {"слова":[inputs],"значения":$values,"образSHA256":$image,
                   "контрольSHA256":$control,"подменаОтклонена":true}
                  | if ($scenario | IN("--vz-cssc-отказы-el0","--vz-hbc-отказ-el0","--vz-pauth-lr-отказы-el0","--vz-tev-отказ-el0","--vz-возвраты-исключений-el0")) then . + {"классИсключения":$ec} else . end'
