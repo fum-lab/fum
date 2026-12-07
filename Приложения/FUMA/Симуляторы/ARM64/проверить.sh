@@ -1212,7 +1212,7 @@ case "${1:-}" in
             printf 'Apple VM: LDAXR/STLXR изменили RAM с 41 на 42, без MMU подтверждён Data Abort на LDAXR\n'
         fi
         ;;
---vz-fp-регистры-el0|--vz-регистры-потока-el0|--vz-bfc-el0|--vz-chkfeat-el0|--vz-32-битные-формы-el0)
+--vz-fp-регистры-el0|--vz-регистры-потока-el0|--vz-bfc-el0|--vz-chkfeat-el0|--vz-32-битные-формы-el0|--vz-логические-формы-el0)
         [[ $# == 1 || ( $# == 2 && $2 == --квитанция ) ]] || exit 2
         build_vz
         options=()
@@ -1253,12 +1253,22 @@ case "${1:-}" in
             words=(1b0a2d2c 1b0aad2d 5301094e 528acf0f 72a2468f 71000d31 6b090152 1a8a8133 1a899554 34000055 35000052
                 0b0a0536 4b090557 0a0a0138 2a0a0139 4a0a013a 0a2a0538 1aca0adb 1aca0f9d)
             values='{"MADD":17,"MSUB":-13,"UBFM":2,"MOVZ_MOVK":305419896,"SUBS_imm_Z":true,"SUBS_shift_hi":true,"CSEL":3,"CSINC":4,"CBZ":true,"CBNZ":true,"ADD":13,"SUB":-1,"AND":1,"ORR":7,"EOR":6,"BIC":1,"BIC_сохраняет_Z":true,"UDIV":2,"SDIV":-2}'
+            paths=(MADD_32A_dp_3src MSUB_32A_dp_3src UBFM_32M_bitfield MOVZ_32_movewide MOVK_32_movewide
+                SUBS_32S_addsub_imm SUBS_32_addsub_shift CSEL_32_condsel CSINC_32_condsel CBZ_32_compbranch CBNZ_32_compbranch
+                ADD_32_addsub_shift SUB_32_addsub_shift AND_32_log_shift ORR_32_log_shift EOR_32_log_shift BIC_32_log_shift UDIV_32_dp_2src SDIV_32_dp_2src)
+        elif [[ $1 == --vz-логические-формы-el0 ]]; then
+            source="$source_dir/проба-bfc-el0.S"
+            stem=vz-logic-el0
+            options+=(-DFUMA_LOGIC_EL0)
+            words=(2a2a052b 4a2a052b 6a0a052b 6a29012b aa2a052b ca2a052b ea0a052b ea29012b)
+            paths=(ORN_32_log_shift EON_32_log_shift ANDS_32_log_shift BICS_32_log_shift
+                ORN_64_log_shift EON_64_log_shift ANDS_64_log_shift BICS_64_log_shift)
+            values='{"ORN32":"00000000fffffff7","EON32":"00000000fffffff6","ORN64":"fffffffffffffff7","EON64":"fffffffffffffff6","ANDS":2,"BICS":0,"NZCV":["1111","1111","0000","0100"]}'
+        fi
+        if [[ $1 == --vz-32-битные-формы-el0 || $1 == --vz-логические-формы-el0 ]]; then
             profile='{}'
             if [[ $# == 2 ]]; then
                 [[ -f ${FUMA_A64_GRAPH_FORMS:-} ]] || exit 2
-                paths=(MADD_32A_dp_3src MSUB_32A_dp_3src UBFM_32M_bitfield MOVZ_32_movewide MOVK_32_movewide
-                    SUBS_32S_addsub_imm SUBS_32_addsub_shift CSEL_32_condsel CSINC_32_condsel CBZ_32_compbranch CBNZ_32_compbranch
-                    ADD_32_addsub_shift SUB_32_addsub_shift AND_32_log_shift ORR_32_log_shift EOR_32_log_shift BIC_32_log_shift UDIV_32_dp_2src SDIV_32_dp_2src)
                 profile=$(
                     for i in "${!words[@]}"; do
                         jq -ce --arg word "${words[$i]}" -f "$source_dir/сверить-кодировку-a64.jq" "$FUMA_A64_GRAPH_FORMS" |
@@ -1269,7 +1279,7 @@ case "${1:-}" in
                     done | jq -ces '{"кодировки":.}'
                 )
             fi
-        else
+        elif [[ $1 == --vz-chkfeat-el0 ]]; then
             source="$source_dir/проба-bfc-el0.S"
             stem=vz-chkfeat-el0
             options+=(-DFUMA_CHKFEAT_EL0)

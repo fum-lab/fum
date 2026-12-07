@@ -35,15 +35,17 @@ def liveLevels($forms):
         (."проверкаBFMVZ" | select(. != null) | ."уровень" as $level
          | ."кодировки"[] | {receipt: {"кодировка": ., "слово": ."слово"},
                             success: $level, failure: null}),
-        (."проверка32БитныхФормVZ" | select(. != null)
-         | if ."сценарий" != "--vz-32-битные-формы-el0" or ."уровень" != 0
-              or ."подменаОтклонена" != true or (."слова" | length) != 19
-              or (."слова" | unique | length) != 19
+        (({probe: ."проверка32БитныхФормVZ", scenario: "--vz-32-битные-формы-el0", count: 19},
+          {probe: ."проверкаЛогическихФормVZ", scenario: "--vz-логические-формы-el0", count: 8}) as $expected
+         | $expected.probe | select(. != null)
+         | if ."сценарий" != $expected.scenario or ."уровень" != 0
+             or ."подменаОтклонена" != true or (."слова" | length) != $expected.count
+             or (."слова" | unique | length) != $expected.count
              or ."слова" != [."кодировки"[]."слово"]
-             or ([."кодировки"[]."путь"] | unique | length) != 19
+             or ([."кодировки"[]."путь"] | unique | length) != $expected.count
              or ([."образSHA256", ."контрольSHA256"] | unique | length) != 2
              or any([."образSHA256", ."контрольSHA256"][]; type != "string" or (test("^[0-9a-f]{64}$") | not))
-          then error("Неверная квитанция 32-битных форм на EL0") else . end
+          then error("Неверная квитанция форм на EL0 для " + $expected.scenario) else . end
         | . as $probe | ."кодировки"[]
         | {receipt: {"кодировка": ., "слово": ."слово"}, success: 0, failure: null,
            wordExecution: (($probe | { "уровень", "сценарий", "образSHA256", "контрольSHA256" }) + {"слово": ."слово"})}),

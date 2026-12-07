@@ -24,6 +24,8 @@ start:
 first_access:
 #if defined(FUMA_WORD_EL0)
 #include "проба-32-битных-форм-el0.S.inc"
+#elif defined(FUMA_LOGIC_EL0)
+#include "проба-логических-форм-el0.S.inc"
 #elif defined(FUMA_CHKFEAT_EL0)
     mov x16, #0
     chkfeat x16
@@ -56,7 +58,7 @@ report:
 trap:
     mrs x0, ESR_EL1
     lsr x0, x0, #26
-#if defined(FUMA_WORD_EL0)
+#if defined(FUMA_WORD_EL0) || defined(FUMA_LOGIC_EL0)
     cmp x0, #21
 #else
     cmp x0, #FUMA_REGISTER_EXPECTED_EC
