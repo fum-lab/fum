@@ -1800,7 +1800,8 @@ struct ОтветТеста: Decodable {
 @Test @MainActor func эталонТекстаВызоваКаталогаAPI() throws {
     var каталог = КаталогAPI.общий
     let выражение = "{ $0 } as @Sendable (Int) -> Int"
-    каталог.добавить("Sample.read", "Int", выражение, { (значение: Int) in значение })
+    каталог.добавить("Sample.read", "Int", выражение, { (значение: Int) in значение },
+        импорт: "Dispatch", зависимости: ["Swift"])
     каталог.добавитьИзменение("Sample.change", "Int",
         "{ $0 += 1; return $0 } as @Sendable (inout Int) -> Int",
         { (значение: inout Int) in значение += 1; return значение })
@@ -1810,6 +1811,11 @@ struct ОтветТеста: Decodable {
     каталог.добавитьСПредставлением("Sample.view", "Int", выражение,
         { (значение: Int) in значение }, "{ String($0) }", { (значение: Int) in String(значение) })
     каталог.добавитьНедоступную("Sample.unavailable")
+    let толькоЧтение = try каталог.перевести(["Sample.read"])
+    let импорты = толькоЧтение.split(separator: "\n").prefix { !$0.hasPrefix("@MainActor") }
+    #expect(импорты.contains("import Dispatch"))
+    #expect(импорты.contains("import Swift"))
+    #expect(!импорты.contains("import Sample"))
     let ключи = ["Sample.read", "Sample.change", "Sample.wait", "Sample.view", "Sample.unavailable"]
     let перевод = try каталог.перевести(ключи)
     guard let начало = перевод.range(of: "@MainActor func часть0(_ память: inout ПамятьAPI) async throws {"),

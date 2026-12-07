@@ -59,3 +59,31 @@ import Testing
   let ожидание = случаи.map { Data($0.1.utf8).base64EncodedString() }.joined(separator: "\n") + "\n"
   #expect(Data(вывод.utf8) == Data(ожидание.utf8))
 }
+
+@Test func импортыВызоваAPIСохраняютМодульИПорядокЗависимостей() throws {
+  let пакет = URL(fileURLWithPath: #filePath).deletingLastPathComponent()
+    .deletingLastPathComponent().deletingLastPathComponent()
+  let источник = пакет.deletingLastPathComponent().deletingLastPathComponent()
+    .appendingPathComponent("fuma/packages/текст-вызова-api/импорты.json")
+  let данные = try Data(contentsOf: источник)
+  let ресурс = пакет.appendingPathComponent("Sources/FUMStructuringOperatorMemory/Определения/импорты-вызова-api.json")
+  #expect(try Data(contentsOf: ресурс) == данные)
+  #expect(try ТекстВызоваAPI.импорты(
+    пространство: "FoundationEssentials", импорт: nil, foundationEssentials: false,
+    зависимости: ["Swift"], импортыSDK: ["Swift", "Dispatch"]) == ["Foundation", "Swift", "Swift", "Dispatch"])
+  let определение = try ОпределениеОператора.разобрать(данные)
+  let случаи = [
+    (#"{"пространство":"FoundationEssentials","foundationEssentials":true,"зависимости":["Darwin"],"импортыSDK":["Swift"]}"#,
+     ["FoundationEssentials", "Darwin", "Swift"]),
+    (#"{"пространство":"FoundationEssentials","foundationEssentials":false,"зависимости":["Swift"],"импортыSDK":["Swift","Dispatch"]}"#,
+     ["Foundation", "Swift", "Swift", "Dispatch"]),
+    (#"{"пространство":"Sample","импорт":"UIKit","foundationEssentials":false,"зависимости":[],"импортыSDK":[]}"#,
+     ["UIKit"]),
+    (#"{"пространство":"Sample","импорт":"","foundationEssentials":true,"зависимости":[],"импортыSDK":[]}"#,
+     [""]),
+  ]
+  for (вход, ожидается) in случаи {
+    let наблюдение = try AutomationExecutor.выполнить(определение, вход: .текст(вход))
+    #expect(try JSONDecoder().decode([String].self, from: наблюдение.результат.исходныеБайты) == ожидается)
+  }
+}
