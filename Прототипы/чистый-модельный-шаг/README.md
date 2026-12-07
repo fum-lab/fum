@@ -159,7 +159,19 @@ printf '%s' 'A1 B2 C3 D4 ' |
 
 Адаптер передаёт префикс как JSON-данные. Он принимает ровно один завершённый ответ по схеме, ограничивает время и объём вывода и отклоняет поток с действиями или незавершённым ходом. [Наблюдения контрольного прогона](../../Документация/41-контракт-чистого-модельного-шага.md#профиль-с-явным-каталогом-модели)
 
+### Запрос по общему контракту
+
+Команда `codex-step` принимает строгий JSON-запрос версии 1. Идентификатор провайдера `fum.codex-cli.model-only.v1`, вид `codex-cli`, модель `gpt-6.2-sol`, рантайм `codex-cli/0.174.0`. Перед генерацией адаптер сверяет версию CLI и SHA-256 каталога. Сообщения передаются одним JSON-массивом с ролями и в исходном порядке. Роли в массиве остаются данными stdin. Ответ связывается с `invocation_id` и SHA-256 канонического запроса. При отказе stderr получает типизированный конверт без сырого вывода провайдера.
+
+```bash
+printf '%s\n' '{"schema_version":1,"invocation_id":"codex-contract-live","provider":{"kind":"codex-cli","id":"fum.codex-cli.model-only.v1","model":"gpt-6.2-sol","runtime":"codex-cli/0.174.0"},"messages":[{"role":"system","content":"Ответь одним словом."},{"role":"user","content":"Продолжи: красный, оранжевый, жёлтый,"}],"response_format":"text","limits":{"max_output_bytes":64,"timeout_milliseconds":60000},"capabilities":{"tools":false,"files":false,"network":false}}' |
+  swift run --package-path Прототипы/чистый-модельный-шаг FUMModelStepProbe \
+    codex-step "$(command -v codex)" "$probe/models.json"
+```
+
+Живой синтетический прогон через авторизацию ChatGPT вернул `зелёный`, 104 байта входных сообщений и 14 байт ответа. SHA-256 запроса `e536bdf3d351f917c73af9ff7fa1eae2712cf0d1b34b90ba8418bc7ac873d469`. Шесть адресных тестов охватывают в том числе связывание ответа с запросом и отказ при другой версии CLI.
+
 <!-- FUM-MD-RECENCY:BEGIN -->
-<!-- last-content-edit: 2026-12-07 04:53:37 MSK -->
-<!-- content-sha256: sha256:eb2bedf14304095fb552803827fce94fb6e0301b60de60b9b13e8be6c90c1b7c -->
+<!-- last-content-edit: 2026-12-07 04:56:44 MSK -->
+<!-- content-sha256: sha256:e86ff52a2d887ed0978b98e28ee04f01467964aff77fca26d9600aa040cd1434 -->
 <!-- FUM-MD-RECENCY:END -->

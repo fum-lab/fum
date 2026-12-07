@@ -25,11 +25,12 @@ private let fixture = """
 private func printUsage() {
   print(
     """
-    Использование: FUMModelStepProbe [fixture | stdin | codex-prefix <путь-к-codex> <путь-к-каталогу> | --help]
+    Использование: FUMModelStepProbe [fixture | stdin | (codex-prefix | codex-step) <путь-к-codex> <путь-к-каталогу> | --help]
 
     Без аргументов или с fixture выполняет встроенную детерминированную фикстуру.
     stdin читает один JSON-запрос версии 1 из стандартного ввода.
     codex-prefix читает префикс UTF-8 и записывает точные байты суффикса.
+    codex-step читает один JSON-запрос версии 1 и выдаёт связанный с ним JSON-ответ.
     """
   )
 }
@@ -61,6 +62,23 @@ case [], ["fixture"]:
   input = Data(fixture.utf8)
 case ["stdin"]:
   input = readBoundedStandardInput()
+case _ where arguments.count == 3 && arguments[0] == "codex-step" && arguments.dropFirst().allSatisfy({ $0.hasPrefix("/") }):
+  var invocationID: String?
+  do {
+    let request = try ModelStepJSON.decodeRequest(readBoundedStandardInput())
+    invocationID = request.invocationID
+    let catalog = try Data(contentsOf: URL(fileURLWithPath: arguments[2]))
+    let caller = CodexCLIContinuation(executable: URL(fileURLWithPath: arguments[1]), catalog: catalog)
+    let response = try await caller.complete(request)
+    write(try ModelStepJSON.encodeResponse(response), to: .standardOutput)
+    exit(0)
+  } catch {
+    let safeError = error as? ModelStepContractError ?? ModelStepContractError(
+      code: "provider_unavailable", message: "Не удалось открыть профиль Codex CLI.")
+    let envelope = ModelStepErrorEnvelope(invocationID: invocationID, error: safeError)
+    if let data = try? ModelStepJSON.encodeError(envelope) { write(data, to: .standardError) }
+    exit(2)
+  }
 case _ where arguments.count == 3 && arguments[0] == "codex-prefix" && arguments.dropFirst().allSatisfy({ $0.hasPrefix("/") }):
   do {
     guard let prefix = String(data: readBoundedStandardInput(), encoding: .utf8) else {

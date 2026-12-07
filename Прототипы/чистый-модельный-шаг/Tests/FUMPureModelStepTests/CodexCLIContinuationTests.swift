@@ -50,6 +50,7 @@ private struct PrefixInspectingTransport: ModelOnlyProcessTransport {
   let expected: String
 
   func run(_ specification: ModelOnlyProcessSpecification) async -> ModelOnlyProcessOutcome {
+    if specification.arguments == ["--version"] { return .completed(Data("codex-cli 0.174.0\n".utf8)) }
     guard !specification.arguments.contains(expected),
       specification.arguments.contains("gpt-6.2-sol"),
       specification.arguments.contains("include_environment_context=false"),
@@ -71,4 +72,55 @@ private struct PrefixInspectingTransport: ModelOnlyProcessTransport {
   await #expect(throws: CodexCLIContinuation.Failure.unverifiedCatalog) {
     try await caller.complete("x")
   }
+}
+
+private let framedRequest = #"""
+  {"schema_version":1,"invocation_id":"codex-contract-probe",
+   "provider":{"kind":"codex-cli","id":"fum.codex-cli.model-only.v1","model":"gpt-6.2-sol","runtime":"codex-cli/0.174.0"},
+   "messages":[{"role":"system","content":"один ответ"},{"role":"user","content":"ёж"}],
+   "response_format":"text","limits":{"max_output_bytes":64,"timeout_milliseconds":1000},
+   "capabilities":{"tools":false,"files":false,"network":false}}
+  """#
+
+private struct ContractInspectingTransport: ModelOnlyProcessTransport {
+  let version: String
+
+  func run(_ specification: ModelOnlyProcessSpecification) async -> ModelOnlyProcessOutcome {
+    if specification.arguments == ["--version"] { return .completed(Data(version.utf8)) }
+    guard let path = specification.standardInputURL,
+      let prompt = try? String(contentsOf: path, encoding: .utf8),
+      let line = prompt.split(separator: "\n").last,
+      let messages = try? JSONDecoder().decode([ModelMessage].self, from: Data(line.utf8)),
+      messages.map(\.role) == [.system, .user],
+      messages.map(\.content) == ["один ответ", "ёж"],
+      (1...1000).contains(specification.timeoutMilliseconds)
+    else { return .failed }
+    return .completed(Data(trace.utf8))
+  }
+}
+
+@Test func codexContinuationBindsResponseToStrictRequest() async throws {
+  let request = try ModelStepJSON.decodeRequest(Data(framedRequest.utf8))
+  let catalog = Data("synthetic catalog".utf8)
+  let digest = SHA256.hash(data: catalog).map { String(format: "%02x", $0) }.joined()
+  let caller = CodexCLIContinuation(
+    executable: URL(fileURLWithPath: "/does-not-exist"), catalog: catalog, expectedCatalogSHA256: digest,
+    transport: ContractInspectingTransport(version: "codex-cli 0.174.0\n"))
+  let response = try await caller.complete(request)
+  #expect(response.invocationID == "codex-contract-probe")
+  #expect(response.inputSHA256 == (try ModelStepJSON.inputSHA256(for: request)))
+  #expect(response.provider == CodexCLIContinuation.descriptor)
+  #expect(Data(response.output.content.utf8) == Data("  ё🙂\n".utf8))
+  #expect(response.metrics == ModelStepMetrics(inputBytes: 23, outputBytes: 9))
+}
+
+@Test func codexContinuationRejectsVersionBeforeGeneration() async throws {
+  let request = try ModelStepJSON.decodeRequest(Data(framedRequest.utf8))
+  let catalog = Data("synthetic catalog".utf8)
+  let digest = SHA256.hash(data: catalog).map { String(format: "%02x", $0) }.joined()
+  let caller = CodexCLIContinuation(
+    executable: URL(fileURLWithPath: "/does-not-exist"), catalog: catalog, expectedCatalogSHA256: digest,
+    transport: ContractInspectingTransport(version: "codex-cli 0.175.0\n"))
+  let refusal = await #expect(throws: ModelStepContractError.self) { try await caller.complete(request) }
+  #expect(refusal?.code == "provider_mismatch")
 }
