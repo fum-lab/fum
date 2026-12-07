@@ -138,7 +138,7 @@ _start:
 .LramCell:
     .quad 41
 #endif
-#ifdef FUMA_VZ_FDT
+#if defined(FUMA_VZ_FDT) || defined(FUMA_PAGE_FRAMES)
     mov x29, x0
 #endif
 #ifdef FUMA_CASES

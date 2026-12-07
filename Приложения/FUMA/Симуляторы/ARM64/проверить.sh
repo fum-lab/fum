@@ -817,7 +817,7 @@ case "${1:-}" in
         source "$source_dir/проверить-начальный-журнал.sh.inc"
         ;;
     --vz-перенос-страниц)
-        [[ $# == 1 ]]
+        [[ $# == 1 || ( $# == 3 && $2 == --окно-fumos && -f $3 ) ]]
         build_vz
         build_probe
         graph="$repo/fuma/packages/три-исполнителя/ARM64/перестановка.json"
@@ -829,6 +829,38 @@ case "${1:-}" in
         assemble vz-pages "${page_args[@]}"
         assemble vz-paging "${page_args[@]}" -DFUMA_VZ_PAGE_PAGING
         assemble vz-paging-skip "${page_args[@]}" -DFUMA_VZ_PAGE_PAGING -DFUMA_TEST_PAGE_SKIP_READ
+        if [[ $# == 3 ]]; then
+            # Резерв охватывает как измерительный, так и исполняемый образ.
+            # Гость независимо проверяет фактические границы своего образа и FDT.
+            map_input=$(jq -ce '
+                def pair: type=="array" and length==2 and all(.[]; type=="number" and .==floor and .>=0 and .<=4294967295);
+                def region:
+                    ."начало" as $a | ."длина" as $n |
+                    if ($a|pair) and ($n|pair) and $n!=[0,0] then
+                        ($a[1]+$n[1]) as $low |
+                        ($a[0]+$n[0]+($low/4294967296|floor)) as $high |
+                        if $high>4294967295 then error("Переполнение адреса") else
+                            {"начало":$a,"конец":[$high,$low%4294967296]} end
+                    else error("Неверная область RAM") end;
+                if .["образ"]["длина"][0]!=0 or .["образ"]["длина"][1]>65536
+                then error("Образ больше резерва") else
+                    {"банк":(.RAM|region),
+                     "занятые":[(.["образ"]|.["длина"]=[0,65536]|region),(.["дерево"]|region)],
+                     "aarch64":[0,4096],"rv64":[0,4096],"данные":[0,8192]} end
+            ' "$3")
+            placement=$(printf '%s' "$map_input" |
+                "$probe" исполнить --определение "$repo/fuma/packages/диапазоны-fumos/определение.json" --вход текст |
+                jq -ce '."результат"."значение"|fromjson|select(.["статус"]=="принят")')
+            # Этот стенд VZ принимает только наблюдаемый банк ниже 4 ГиБ.
+            frames=$(jq -er '.["диапазоны"]["данные"]["начало"]|select(.[0]==0)|.[1]' <<< "$placement")
+            bank_end=$(jq -er '.["банк"]["конец"]|select(.[0]==0)|.[1]' <<< "$map_input")
+            image_base=$(jq -er '.["занятые"][0]["начало"]|select(.[0]==0)|.[1]' <<< "$map_input")
+            assemble vz-paging-fumos "${page_args[@]}" -DFUMA_VZ_PAGE_PAGING \
+                "-DFUMA_PAGE_FRAMES=$frames" "-DFUMA_PAGE_BANK_END=$bank_end"
+            assemble vz-paging-fumos-overlap "${page_args[@]}" -DFUMA_VZ_PAGE_PAGING \
+                "-DFUMA_PAGE_FRAMES=$image_base" "-DFUMA_PAGE_BANK_END=$bank_end"
+            [[ $(wc -c < "$output/vz-paging-fumos.Image") -le 65536 ]]
+        fi
         page_image=vz-pages
         temp=$(mktemp -d "$output/vz-pages.XXXXXXXX")
         trap 'rm -rf -- "$temp"' EXIT
@@ -934,6 +966,13 @@ case "${1:-}" in
                    recover_pages 3 2
                    page_image=vz-paging-skip
                    recover_pages 3 2 отказ
+                   if [[ $# == 3 ]]; then
+                       page_image=vz-paging-fumos
+                       recover_pages 3 2
+                       page_image=vz-paging-fumos-overlap
+                       recover_pages 3 2 отказ
+                       printf 'Apple VM: два физических кадра FUMOS с адреса %s, пересечение отклонено\n' "$frames"
+                   fi
                    page_image=vz-pages ;;
                 6) recover_pages 3 1 отказ ;;
                 7) recover_pages 3 1

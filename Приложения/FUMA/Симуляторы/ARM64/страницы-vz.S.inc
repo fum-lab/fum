@@ -188,12 +188,50 @@
 .LpagePaging:
     mov x18, x19 // Выбранный каталог остаётся в буфере метаданных.
     mrs x24, SCTLR_EL1
+#ifdef FUMA_PAGE_FRAMES
+    ldr x19, =FUMA_PAGE_FRAMES
+    tst x19, #(page_bytes - 1)
+    b.ne .Lfailure
+    adds x9, x19, #(2 * page_bytes)
+    b.cs .Lfailure
+    adr x10, .Limage
+    adr x11, .Lend
+    cmp x19, x11
+    b.lo .Lfailure
+    ldr x11, =FUMA_PAGE_BANK_END
+    cmp x9, x11
+    b.hi .Lfailure
+    lsr x10, x10, #30
+    cmp x10, x19, lsr #30
+    b.ne .Lfailure
+    sub x11, x9, #1
+    cmp x10, x11, lsr #30
+    b.ne .Lfailure
+    cbz x29, .Lfailure
+    ldr w11, [x29]
+    rev w11, w11
+    ldr w12, =0xd00dfeed
+    cmp w11, w12
+    b.ne .Lfailure
+    ldr w11, [x29, #4]
+    rev w11, w11
+    cmp w11, #40
+    b.lo .Lfailure
+    cmp x9, x29
+    b.ls .LpageFramesReady
+    adds x11, x29, x11
+    b.cs .Lfailure
+    cmp x19, x11
+    b.lo .Lfailure
+.LpageFramesReady:
+#else
+    adr x19, .LpageFirst
+#endif
     mov x29, #0
     ldr w0, [x18, #4]
     ldr w2, [x18, #16]
-    adr x1, .LpageCommon
+    add x1, x19, #page_bytes
     bl .LpageFetch
-    adr x19, .LpageFirst
 
     // Возврат из чтения версии отключает виртуальное отображение.
     // Перед следующим отображением тот же кадр отравляется и заполняется DMA.
@@ -292,7 +330,11 @@
     mov w1, #page_bytes
     bl .Lcrc32Bytes
     mov w23, w0
+#ifdef FUMA_VZ_PAGE_PAGING
+    add x0, x19, #page_bytes
+#else
     adr x0, .LpageCommon
+#endif
     bl .Lcrc32Bytes
     mov w22, w0
 #ifdef FUMA_VZ_PAGE_PAGING

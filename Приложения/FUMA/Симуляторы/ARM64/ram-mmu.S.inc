@@ -57,7 +57,11 @@
     orr x2, x19, #0x700
     orr x2, x2, #3
     str x2, [x5]
+#ifdef FUMA_VZ_PAGE_PAGING
+    add x2, x19, #4096
+#else
     adr x2, .LpageCommon
+#endif
     orr x2, x2, #0x700
     orr x2, x2, #3
     str x2, [x5, #8]
