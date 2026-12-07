@@ -44,6 +44,64 @@ git -C "$repo" worktree add -q "$scratch/занято" fum-lab/fum/codex/riscv64
 if "$tool" карточка "$repo" "$branch" "$next" >/dev/null; then exit 1; fi
 [[ "$(git -C "$scratch/занято" rev-parse HEAD)" == "$base" ]]
 
+# Полный путь от журнала до рабочего дерева и обратно.
+dispatcher="$(dirname "$tool")/fum-dispetcher-processov"
+swift build --package-path "$root" --product fum-dispetcher-processov --jobs 3 >&2
+journal="$scratch/журнал"
+mkdir "$journal"
+printf '%s\n' '{"схема":1,"политика":"очередь","поколение":0,"стекПрерываний":[],"процессы":[]}' > "$journal/начало.json"
+: > "$journal/переходы.jsonl"
+schedule() { "$dispatcher" --история "$journal" "$@"; }
+generation() { schedule показать | jq -er '."поколение"'; }
+for card in one two three; do
+    dependencies='[]'
+    [[ $card != three ]] || dependencies='["one"]'
+    jq -nc --arg card "$card" --argjson deps "$dependencies" '
+        {"блок":{"схема":1,"номерПроцесса":$card,"ревизия":1,"вид":"задача",
+          "цель":"Проверить поставку","критерийПриёмки":"Результат воспроизводим",
+          "команды":[{"исполнитель":"агент","инструкция":"Выполнить проверку"}]},
+          "зависимости":$deps}
+    ' | schedule "$(generation)" создать >/dev/null
+done
+printf '%s\n' '{"префиксВеток":"refs/heads/fum-lab/fum/codex/","исполнители":["first","second","relief"]}' |
+    schedule "$(generation)" распределить > "$scratch/назначения.json"
+jq -e '."процессы"[2]."состояние" == "ожидает"' "$scratch/назначения.json" >/dev/null
+for index in 0 1; do
+    ref=$(jq -er --argjson i "$index" '."процессы"[$i]."назначение"."исполнитель"."ветка"' "$scratch/назначения.json")
+    worker=$(jq -er --argjson i "$index" '."процессы"[$i]."назначение"."исполнитель"."имя"' "$scratch/назначения.json")
+    pid=$(jq -er --argjson i "$index" '."процессы"[$i]."блок"."номерПроцесса"' "$scratch/назначения.json")
+    tree="$scratch/$worker"
+    prepared=$("$tool" карточка "$repo" "$ref" "$next" | jq -er '."ветка"')
+    git -C "$repo" worktree add -q "$tree" "$prepared"
+    (cd "$tree" && schedule работа "$worker") |
+        jq -e --arg pid "$pid" '."карточка"."номер" == $pid and ."карточка"."этап" == "готоваКоманда"' >/dev/null
+done
+if (cd "$scratch/second" && schedule работа first) >/dev/null; then exit 1; fi
+assignment=$(jq -er '."процессы"[0]."назначение"."поколение"' "$scratch/назначения.json")
+run=00000000-0000-4000-8000-000000000001
+schedule "$(generation)" начать-назначенную-команду one "$assignment" first "$run" >/dev/null
+(cd "$scratch/first" && schedule работа first) |
+    jq -e --arg run "$run" '."карточка"."этап" == "проверитьИсход" and ."карточка"."запуск" == $run' >/dev/null
+if schedule "$(generation)" передать-назначение one "$assignment" relief >/dev/null; then exit 1; fi
+printf '%s\n' 'Проверка завершена' |
+    schedule "$(generation)" завершить-назначенную-команду one "$assignment" first "$run" >/dev/null
+schedule "$(generation)" передать-назначение one "$assignment" relief >/dev/null
+(cd "$scratch/first" && schedule работа relief) |
+    jq -e '."карточка"."номер" == "one" and ."карточка"."этап" == "готоваКСдаче"' >/dev/null
+(cd "$scratch/first" && schedule работа first) | jq -e 'has("карточка") | not' >/dev/null
+version=$(schedule показать | jq -er '."процессы"[0]."назначение"."поколение"')
+printf '%s\n' 'Передан результат проверки' |
+    schedule "$(generation)" сдать-назначение one "$version" relief >/dev/null
+schedule показать | jq -e '."процессы"[2]."состояние" == "ожидает"' >/dev/null
+printf '%s\n' '# Проверить результат карточки' > "$repo/приёмка.md"
+git -C "$repo" add -- приёмка.md
+git -C "$repo" -c user.name=FUM -c user.email=fixture@example.invalid commit --quiet -m accept
+printf '%s\n' 'встроено диспетчер' 'Проверен результат' |
+    (cd "$repo" && schedule "$(generation)" завершить-процесс one приёмка.md 'Подтверждена проверка') |
+    jq -e '."процессы"[0]."состояние" == "завершён" and
+      ."процессы"[2]."назначение"."исполнитель"."ветка" == "refs/heads/fum-lab/fum/codex/three"' >/dev/null
+printf '%s\n' 'Назначения, ветки, восстановление и приёмка подтверждены сквозным прогоном.'
+
 mkdir "$scratch/bin"
 cat > "$scratch/bin/gh" <<'GH'
 #!/bin/sh
