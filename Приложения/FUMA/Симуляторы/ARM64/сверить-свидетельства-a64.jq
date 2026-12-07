@@ -497,8 +497,12 @@ def attachFormResources($forms; $manifest; $conditions):
              and ($resources | if has("эффектПамяти") then
                     ."эффектПамяти" as $memory
                     | ($memory | type == "object"
-                      and (keys - ["байтов","индексация","направление","элементов"]) == []
+                      and (keys - ["байтов","индексация","направление","правилоПривилегий","элементов"]) == []
                       and (."байтов" | IN(1,2,4,8)) and (."направление" | IN("чтение","запись")))
+                    and (if $memory | has("правилоПривилегий") then
+                          $memory."правилоПривилегий" == "AArch64_IsUnprivAccessPriv"
+                          and ($memory | has("индексация") or has("элементов") | not)
+                         else true end)
                     and (if $memory | has("элементов") then
                           $memory."элементов" == 2 and ($memory."байтов" | IN(4,8))
                           and (if $memory."направление" == "чтение" then ."поляЗаписи" else ."поляЧтения" end

@@ -32,16 +32,20 @@ def unaryOperation:
       elif ."путь"[2] == "ldst_regoff" then
          ."операция" | IN("STRB_reg","LDRB_reg","LDRSB_reg","STRH_reg","LDRH_reg","LDRSH_reg",
                            "STR_reg_gen","LDR_reg_gen","LDRSW_reg")
+      elif ."путь"[2] == "ldst_unpriv" then
+         ."операция" | IN("LDTR","LDTRB","LDTRH","LDTRSB","LDTRSH","LDTRSW","STTR","STTRB","STTRH")
       else false end))] as $otherMemory
+| [."формы"[] | select(."тип" == "Instruction.Instruction" and
+     ."путь"[0:3] == ["A64","ldst","loadlit"] and (."операция" | IN("LDR_lit_gen","LDRSW_lit")))] as $literalMemory
 | [."формы"[] | select(."тип" == "Instruction.Instruction" and
      ."путь"[0:2] == ["A64","ldst"] and (."путь"[2] | IN("ldstnapair_offs","ldstpair_off","ldstpair_pre","ldstpair_post")) and
      (."операция" | IN("LDP_gen","STP_gen","LDPSW","LDNP_gen","STNP_gen")))] as $pairMemory
 | if ($immediateMemory | group_by(."путь"[2]) | map(length)) != [13,13,13]
-    or ($otherMemory | group_by(."путь"[2]) | map(length)) != [17,13]
+    or ($otherMemory | group_by(."путь"[2]) | map(length)) != [17,13,13] or ($literalMemory | length) != 3
     or ($pairMemory | group_by(."путь"[2]) | map(length)) != [4,5,5,5] or ($logical | length) != 16 or ($logicalImmediate | length) != 8 or ($moveWide | length) != 6 or ($bitfield | length) != 6
     or ($conditional | group_by(."путь"[2]) | map(length)) != [4,4,8]
     or ($multiplyDivide | length) != 14 or ($unary | length) != 17 or ($arithmetic | group_by(."путь"[2]) | map(length)) != [8,8,8,8]
-    or (($logical + $logicalImmediate + $moveWide + $bitfield + $multiplyDivide + $conditional + $unary + $arithmetic + $immediateMemory + $otherMemory + $pairMemory) | map(."путь") | unique | length) != 203
+    or (($logical + $logicalImmediate + $moveWide + $bitfield + $multiplyDivide + $conditional + $unary + $arithmetic + $immediateMemory + $otherMemory + $pairMemory + $literalMemory) | map(."путь") | unique | length) != 219
   then error("Неполный набор производных ресурсов Sail") else . end
 | [
     ($unary | group_by(."операция")[] | .[0]."операция" as $operation
@@ -59,7 +63,9 @@ def unaryOperation:
     ($multiplyDivide[] | (."поляКодировки" | sort_by(-."смещение") | map(."шаблон") | join("")) as $pattern
      | {operation:."операция", count:1, effects:multiplyDivideEffects($sail; ."операция"; $pattern)}),
     (($immediateMemory + $otherMemory)[] | (."поляКодировки" | sort_by(-."смещение") | map(."шаблон") | join("")) as $pattern
-     | {form:."путь"[-1], effects:scalarMemoryEffects($sail; $sailBase; ."операция"; $pattern; ."путь"[2]), shared:(."путь"[2] == "ldst_regoff")}),
+     | {form:."путь"[-1], effects:scalarMemoryEffects($sail; $sailBase; ."операция"; $pattern; ."путь"[2]), shared:(."путь"[2] | IN("ldst_regoff","ldst_unpriv"))}),
+    ($literalMemory[] | (."поляКодировки" | sort_by(-."смещение") | map(."шаблон") | join("")) as $pattern
+     | {form:."путь"[-1], effects:literalMemoryEffects($sail; ."операция"; $pattern)}),
     ($pairMemory[] | (."поляКодировки" | sort_by(-."смещение") | map(."шаблон") | join("")) as $pattern
      | {form:."путь"[-1], effects:pairMemoryEffects($sail; ."операция"; $pattern; ."путь"[2])}),
     ($arithmetic[] | (."поляКодировки" | sort_by(-."смещение") | map(."шаблон") | join("")) as $pattern

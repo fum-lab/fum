@@ -225,6 +225,9 @@ def scalarMemoryEffects($source; $base; $operation; $pattern; $family):
       ldst_immpost: {decoder:"immediate_signed_post_idx", major:"0", suffix:"0x{9}01x{10}", offset:"SignExtend(imm9, 64)", index:"после-доступа"},
       ldst_unscaled: {decoder:"immediate_signed_offset_normal", executor:"immediate_signed_offset_normal",
                       major:"0", suffix:"0x{9}00x{10}", offset:"SignExtend(imm9, 64)"},
+      ldst_unpriv: {decoder:"immediate_signed_offset_unpriv", executor:"immediate_signed_offset_unpriv",
+                    major:"0", suffix:"0x{9}10x{10}", offset:"SignExtend(imm9, 64)",
+                    privilege:"AArch64_IsUnprivAccessPriv"},
       ldst_regoff: {decoder:"register", executor:"register", major:"0", suffix:"1x{5}(xxxx|011x)10x{10}"}
     }[$family]) as $mode
     | ($mode.index != null) as $writeback
@@ -266,6 +269,12 @@ def scalarMemoryEffects($source; $base; $operation; $pattern; $family):
              and contains("Mem_read(address, DIV(datasize, 8), accdesc)")
              and contains("X_set(t, regsize) = SignExtend(data, regsize)")
              and contains("X_set(t, regsize) = ZeroExtend(data, regsize)") | not)
+         or ($mode.privilege != null and (
+             ($execute | contains("let privileged : bool = AArch64_IsUnprivAccessPriv();")
+                and contains("CreateAccDescGPR(memop, nontemporal, privileged, tagchecked)") | not)
+             or ($base | functionBody($mode.privilege)
+                | contains("? if ? == EL0 => {\n          privileged = false")
+                  and contains("HaveUAOExt() & PSTATE.UAO == 0b1") | not)))
          or ($writeback and (
              ($decode | contains("if ((memop == MemOp_LOAD & wback) & n == t) & n != 31 then")
               and contains("if ((memop == MemOp_STORE & wback) & n == t) & n != 31 then")
@@ -281,7 +290,8 @@ def scalarMemoryEffects($source; $base; $operation; $pattern; $family):
        "поляСтековогоУказателя":["Rn"],"состояниеЧтения":[],"состояниеЗаписи":[],
        "эффектПамяти":({"направление":(if $load then "чтение" else "запись" end),
                        "байтов":({"00":1,"01":2,"10":4,"11":8}[$pattern[0:2]])}
-          + (if $writeback then {"индексация":$mode.index} else {} end))};
+          + (if $writeback then {"индексация":$mode.index} else {} end)
+          + (if $mode.privilege != null then {"правилоПривилегий":$mode.privilege} else {} end))};
 
 def pairMemoryEffects($source; $operation; $pattern; $family):
     ({
@@ -341,3 +351,29 @@ def pairMemoryEffects($source; $operation; $pattern; $family):
        "эффектПамяти":({"направление":(if $load then "чтение" else "запись" end),
                         "байтов":(if $pattern[0:1] == "1" then 8 else 4 end), "элементов":2}
           + (if $writeback then {"индексация":$mode.index} else {} end))};
+
+def literalMemoryEffects($source; $operation; $pattern):
+    ("decode_" + ($operation | ascii_downcase) + "_aarch64_instrs_memory_literal_general") as $decoder
+    | "execute_aarch64_instrs_memory_literal_general" as $executor
+    | ($source | functionBody($decoder)) as $decode
+    | ($source | functionBody($executor)) as $execute
+    | sailPattern($source; $decoder; "LoadStore") as $rawPattern
+    | ($pattern[0:2]) as $opc
+    | if ($pattern | test("^(00|01|10)011000x{24}$") | not)
+         or $rawPattern[2:] != $pattern[2:]
+         or any(range(2); . as $i | $rawPattern[$i:$i+1] != "x" and $rawPattern[$i:$i+1] != $pattern[$i:$i+1])
+         or (($opc == "10") != ($operation == "LDRSW_lit"))
+         or ($decode | contains("let 't = UInt(Rt);")
+             and contains("memop : MemOp = MemOp_LOAD;")
+             and contains("0b00 => {\n          size = 4")
+             and contains("0b01 => {\n          size = 8")
+             and contains("0b10 => {\n          size = 4;\n          is_signed = true")
+             and contains("SignExtend(imm19 @ 0b00, 64)")
+             and contains($executor + "(memop, nontemporal, offset, is_signed, size, t, tagchecked)") | not)
+         or ($execute | contains("let address : bits(64) = PC_read() + offset;")
+             and contains("Mem_read(address, size, accdesc)")
+             and contains("X_set(t, 64) = SignExtend(data, 64)")
+             and contains("X_set(t, size * 8) = data") | not)
+      then error("Не совпадают кодировка или PC-относительная загрузка Sail: " + $operation) else . end
+    | {"поляЧтения":[],"поляЗаписи":["Rt"],"состояниеЧтения":["PC"],"состояниеЗаписи":[],
+       "эффектПамяти":{"направление":"чтение","байтов":(if $opc == "01" then 8 else 4 end)}};
