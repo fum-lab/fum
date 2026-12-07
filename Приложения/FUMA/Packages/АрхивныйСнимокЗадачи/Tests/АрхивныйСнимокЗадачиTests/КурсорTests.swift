@@ -1,10 +1,11 @@
-import XCTest
+import Testing
 import Foundation
 import КонтейнерНаблюдений
 import СнимокАгентскойЗадачи
 @testable import АрхивныйСнимокЗадачи
 
-final class КурсорTests: XCTestCase, @unchecked Sendable {
+@Suite
+struct КурсорTests {
     private let пустоеСобытие = "{\"type\":\"event_msg\",\"payload\":{}}"
 
     private func импорт(_ пример: Фикстура, _ строки: [String]) async throws -> АрхивноеНаблюдение {
@@ -21,7 +22,7 @@ final class КурсорTests: XCTestCase, @unchecked Sendable {
     }
     private func проверитьReplay(_ объекты: [АрхивноеНаблюдение], пример: Фикстура,
                                  допустим: Bool, бюджет: БюджетАрхива = .init(),
-                                 file: StaticString = #filePath, line: UInt = #line) async throws {
+                                 место: SourceLocation = #_sourceLocation) async throws {
         let каталог = пример.корень.appendingPathComponent("replay-" + UUID().uuidString)
         try FileManager.default.createDirectory(at: каталог, withIntermediateDirectories: true)
         let контейнер = try Сегмент(кореньДанных: каталог, запись: true, создать: true)
@@ -32,13 +33,14 @@ final class КурсорTests: XCTestCase, @unchecked Sendable {
         do {
             let архив = try АрхивЗадачи(корень: каталог, ожидаемыйUUID: uuidФикстуры, запись: false, бюджет: бюджет)
             let результат = try await архив.получить(); await архив.закрыть()
-            if допустим { XCTAssertEqual(результат?.архив, объекты.last, file: file, line: line) }
-            else { XCTFail("replay принял канонический невыполнимый курсор", file: file, line: line) }
+            if допустим { #expect(результат?.архив == объекты.last, sourceLocation: место) }
+            else { Issue.record("replay принял канонический невыполнимый курсор", sourceLocation: место) }
         } catch {
-            if допустим { XCTFail("replay отклонил допустимые пропуски: \(error)", file: file, line: line) }
-            else { XCTAssertEqual(error as? ОшибкаАрхива, .повреждениеАрхива, file: file, line: line) }
+            if допустим { Issue.record("replay отклонил допустимые пропуски: \(error)", sourceLocation: место) }
+            else { #expect((error as? ОшибкаАрхива) == .повреждениеАрхива, sourceLocation: место) }
         }
     }
+    @Test
     func testReplayНеПринимаетСтрокуБезБайтовПослеМета() async throws {
         let пример = try Фикстура(); defer { пример.убрать() }
         let исходный = try await импорт(пример, [мета()])
@@ -46,11 +48,12 @@ final class КурсорTests: XCTestCase, @unchecked Sendable {
         let подмена = try собратьРезультат(uuidФикстуры, выбор(исходный), граница, nil).архив
         try await проверитьReplay([подмена], пример: пример, допустим: false)
     }
+    @Test
     func testReplayСоблюдаетМинимальнуюДлинуИдентичности() async throws {
         let пример = try Фикстура(); defer { пример.убрать() }
         let строка = "{\"type\":\"session_meta\",\"payload\":{\"id\":\"" + uuidФикстуры + "\"}}"
         let исходный = try await импорт(пример, [строка])
-        XCTAssertEqual(исходный.граница.байты, 80)
+        #expect(исходный.граница.байты == 80)
         try await проверитьReplay([исходный], пример: пример, допустим: true)
         let позиция = ПозицияСтроки(номер: 1, начало: 0, конец: 79, sha256: исходный.sessionMeta.позиция.sha256)
         let факты = ВыборФактов(sessionMeta: ИдентичностьСессии(uuid: uuidФикстуры, позиция: позиция))
@@ -58,10 +61,11 @@ final class КурсорTests: XCTestCase, @unchecked Sendable {
         let подмена = try собратьРезультат(uuidФикстуры, факты, граница, nil).архив
         try await проверитьReplay([подмена], пример: пример, допустим: false)
     }
+    @Test
     func testReplayПроверяетНевыбранныеПромежуткиИХвосты() async throws {
         let пример = try Фикстура(); defer { пример.убрать() }
         let исходный = try await импорт(пример, [мета(), пустоеСобытие, контекст(), пустоеСобытие])
-        let факт = try XCTUnwrap(исходный.последнийХод)
+        let факт = try #require(исходный.последнийХод)
         let длина = факт.позиция.конец - факт.позиция.начало
         var бюджет = БюджетАрхива(); бюджет.строка = 512
         // номер выбранной строки, байты перед ней, число и байты невыбранного хвоста.
@@ -72,23 +76,24 @@ final class КурсорTests: XCTestCase, @unchecked Sendable {
             let позиция = ПозицияСтроки(номер: номер, начало: начало, конец: начало + длина, sha256: факт.позиция.sha256)
             var факты = выбор(исходный)
             факты.последнийХод = ФактСтроки(значение: факт.значение, позиция: позиция)
-            факты.модельХода = ФактСтроки(значение: try XCTUnwrap(исходный.модельХода).значение, позиция: позиция)
+            факты.модельХода = ФактСтроки(значение: try #require(исходный.модельХода).значение, позиция: позиция)
             let граница = ГраницаПрефикса(байты: позиция.конец + хвост, строки: номер + строкиХвоста, sha256: исходный.граница.sha256)
             let подмена = try собратьРезультат(uuidФикстуры, факты, граница, nil).архив
             try await проверитьReplay([подмена], пример: пример, допустим: false, бюджет: бюджет)
         }
     }
+    @Test
     func testReplayУчитываетГраницуПрежнегоОбъектаВПромежутках() async throws {
         let пример = try Фикстура(); defer { пример.убрать() }
         let первый = try await импорт(пример, [мета(), пустоеСобытие])
         let второй = try await импорт(пример, [мета(), пустоеСобытие, контекст()])
-        let ход = try XCTUnwrap(второй.последнийХод)
+        let ход = try #require(второй.последнийХод)
         for смещение in [-1, 1] {
             let позиция = ПозицияСтроки(номер: ход.позиция.номер, начало: ход.позиция.начало + смещение,
                 конец: ход.позиция.конец + смещение, sha256: ход.позиция.sha256)
             var факты = выбор(второй)
             факты.последнийХод = ФактСтроки(значение: ход.значение, позиция: позиция)
-            факты.модельХода = ФактСтроки(значение: try XCTUnwrap(второй.модельХода).значение, позиция: позиция)
+            факты.модельХода = ФактСтроки(значение: try #require(второй.модельХода).значение, позиция: позиция)
             let граница = ГраницаПрефикса(байты: второй.граница.байты + смещение, строки: второй.граница.строки, sha256: второй.граница.sha256)
             let подмена = try собратьРезультат(uuidФикстуры, факты, граница, второй.предыдущийSHA).архив
             try await проверитьReplay([первый, подмена], пример: пример, допустим: false)
@@ -97,6 +102,7 @@ final class КурсорTests: XCTestCase, @unchecked Sendable {
         let подмена = try собратьРезультат(uuidФикстуры, выбор(первый), граница, второй.предыдущийSHA).архив
         try await проверитьReplay([первый, подмена], пример: пример, допустим: false)
     }
+    @Test
     func testReplayСохраняетДопустимыеНевыбранныеСтрокиИЦепочки() async throws {
         for длина in [34, 512] {
             let пример = try Фикстура(); defer { пример.убрать() }
