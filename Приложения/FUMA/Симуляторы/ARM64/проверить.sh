@@ -981,7 +981,7 @@ case "${1:-}" in
         fi
         ;;
     --vz-bfm)
-        [[ $# == 1 ]] || exit 2
+        [[ $# == 1 || ( $# == 2 && $2 == --квитанция && -f ${FUMA_A64_GRAPH_FORMS:-} ) ]] || exit 2
         build_vz
         assemble vz-bfm -DFUMA_VZ -DFUMA_EXPECTED=11 -DFUMA_VZ_BFM -DFUMA_EXPECTED_BFM32=0xfffff07f
         bounded "$output/vz" --проверить-arm64 "$output/vz-bfm.Image" > "$output/vz-bfm.stdout"
@@ -992,7 +992,23 @@ case "${1:-}" in
             > "$output/vz-bfm-control.stdout" 2> "$output/vz-bfm-control.stderr" || status=$?
         [[ "$status" == 4 && ! -s "$output/vz-bfm-control.stdout" ]]
         printf 'FUMA:VZ:TIMEOUT\n' | cmp - "$output/vz-bfm-control.stderr"
-        printf 'Apple VM: BFM 32 и 64 на EL1, подмена ожидания отклонена\n'
+        if [[ $# == 2 ]]; then
+            "$llvm_bin/llvm-objdump" -d "$output/vz-bfm.o" |
+                awk '$2 == "331913e0" || $2 == "b35913e1" {print $2}' |
+                cmp <(printf '331913e0\nb35913e1\n') -
+            codes=$(
+                jq -ce --arg word 331913e0 --argjson path '["A64","dpimm","bitfield","BFM_32M_bitfield"]' \
+                    -f "$source_dir/сверить-кодировку-a64.jq" "$FUMA_A64_GRAPH_FORMS"
+                jq -ce --arg word b35913e1 --argjson path '["A64","dpimm","bitfield","BFM_64M_bitfield"]' \
+                    -f "$source_dir/сверить-кодировку-a64.jq" "$FUMA_A64_GRAPH_FORMS"
+            )
+            jq -ce -s --arg image "$(shasum -a 256 < "$output/vz-bfm.Image" | cut -d' ' -f1)" \
+                --arg control "$(shasum -a 256 < "$output/vz-bfm-control.Image" | cut -d' ' -f1)" \
+                '{"сценарий":"--vz-bfm","уровень":1,"эффект":"чистое-вычисление",
+                  "образSHA256":$image,"контрольSHA256":$control,"подменаОтклонена":true,"кодировки":.}' <<< "$codes"
+        else
+            printf 'Apple VM: BFM 32 и 64 на EL1, подмена ожидания отклонена\n'
+        fi
         ;;
     --vz-crc32)
         [[ $# == 1 || ( $# == 2 && $2 == --квитанция ) ]] || exit 2
