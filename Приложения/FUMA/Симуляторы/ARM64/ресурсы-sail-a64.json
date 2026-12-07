@@ -112,6 +112,37 @@
       ]
     },
     {
+      "поляЧтения": [],
+      "поляЗаписи": [
+        "Rd"
+      ],
+      "состояниеЧтения": [],
+      "состояниеЗаписи": [],
+      "операции": {
+        "MOVN": 2,
+        "MOVZ": 2
+      },
+      "источники": [
+        "https://github.com/rems-project/sail-arm/blob/329d5009fe33afcf6fa2cda0e52c1c1ed3d8a1d8/arm-v9.4-a/src/instrs64.sail"
+      ]
+    },
+    {
+      "поляЧтения": [
+        "Rd"
+      ],
+      "поляЗаписи": [
+        "Rd"
+      ],
+      "состояниеЧтения": [],
+      "состояниеЗаписи": [],
+      "операции": {
+        "MOVK": 2
+      },
+      "источники": [
+        "https://github.com/rems-project/sail-arm/blob/329d5009fe33afcf6fa2cda0e52c1c1ed3d8a1d8/arm-v9.4-a/src/instrs64.sail"
+      ]
+    },
+    {
       "поляЧтения": [
         "Rn"
       ],
@@ -129,7 +160,9 @@
         "RBIT_int": 2,
         "REV": 2,
         "REV16_int": 2,
-        "REV32_int": 1
+        "REV32_int": 1,
+        "SBFM": 2,
+        "UBFM": 2
       },
       "источники": [
         "https://github.com/rems-project/sail-arm/blob/329d5009fe33afcf6fa2cda0e52c1c1ed3d8a1d8/arm-v9.4-a/src/instrs64.sail"
@@ -148,6 +181,23 @@
       ],
       "операции": {
         "ANDS_log_imm": 2
+      },
+      "источники": [
+        "https://github.com/rems-project/sail-arm/blob/329d5009fe33afcf6fa2cda0e52c1c1ed3d8a1d8/arm-v9.4-a/src/instrs64.sail"
+      ]
+    },
+    {
+      "поляЧтения": [
+        "Rn",
+        "Rd"
+      ],
+      "поляЗаписи": [
+        "Rd"
+      ],
+      "состояниеЧтения": [],
+      "состояниеЗаписи": [],
+      "операции": {
+        "BFM": 2
       },
       "источники": [
         "https://github.com/rems-project/sail-arm/blob/329d5009fe33afcf6fa2cda0e52c1c1ed3d8a1d8/arm-v9.4-a/src/instrs64.sail"

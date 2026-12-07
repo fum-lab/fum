@@ -72,6 +72,50 @@ def logicalImmediateEffects($source; $operation; $pattern):
        "состояниеЗаписи":(if $flags then ["NZCV"] else [] end)}
     + (if $flags then {} else {"поляСтековогоУказателя":["Rd"]} end);
 
+def moveWideEffects($source; $operation; $pattern):
+    ("decode_" + ($operation | ascii_downcase) + "_aarch64_instrs_integer_ins_ext_insert_movewide") as $decoder
+    | ($source | functionBody($decoder)) as $decode
+    | ($source | functionBody("execute_aarch64_instrs_integer_ins_ext_insert_movewide")) as $execute
+    | sailPattern($source; $decoder; "DataProcImm") as $rawPattern
+    | (if $pattern[0:1] == "0" and $rawPattern[9:10] == "x"
+          and ($decode | contains("if sf == 0b0 & [hw[1]] == 0b1 then {\n        throw(Error_Undefined())"))
+       then "0" + $rawPattern[1:9] + "0" + $rawPattern[10:]
+       else $pattern[0:1] + $rawPattern[1:] end) as $specialized
+    | if ($pattern | test("^[01][01]{2}[01x]{29}$") | not) or $rawPattern[0:1] != "x" or $specialized != $pattern
+         or ($decode | contains("let 'd = UInt(Rd);")
+             and contains("execute_aarch64_instrs_integer_ins_ext_insert_movewide(d, datasize, imm, opcode, pos)") | not)
+         or ($execute | contains("if opcode == MoveWideOp_K then {\n        result = X_read(d, datasize)")
+             and contains("X_set(d, datasize) =") and (contains("PSTATE") | not) | not)
+      then error("Не совпадают кодировка или обращения Sail: " + $operation) else . end
+    | [$decode | scan("0b(" + $pattern[1:3] +
+        ") => \\{\\n +opcode = MoveWideOp_([KNZ])\\n") | .[1]] as $opcode
+    | if ($opcode | length) != 1 then error("Не определена операция широкой пересылки: " + $operation) else . end
+    | {"поляЧтения":(if $opcode[0] == "K" then ["Rd"] else [] end),
+       "поляЗаписи":["Rd"],"состояниеЧтения":[],"состояниеЗаписи":[]};
+
+def bitfieldEffects($source; $operation; $pattern):
+    ("decode_" + ($operation | ascii_downcase) + "_aarch64_instrs_integer_bitfield") as $decoder
+    | ($source | functionBody($decoder)) as $decode
+    | ($source | functionBody("execute_aarch64_instrs_integer_bitfield")) as $execute
+    | sailPattern($source; $decoder; "DataProcImm") as $rawPattern
+    | $pattern[0:1] as $width
+    | if ($pattern | test("^[01][01]{2}[01x]{29}$") | not)
+         or $rawPattern[0:1] != "x" or $rawPattern[9:10] != "x"
+         or ($width + $rawPattern[1:9] + $width + $rawPattern[10:]) != $pattern
+         or ($decode | contains("let 'd = UInt(Rd);") and contains("let 'n = UInt(Rn);")
+             and contains("if sf == 0b1 & N != 0b1 then {\n        throw(Error_Undefined())")
+             and contains("if sf == 0b0 & ((N != 0b0 | [immr[5]] != 0b0) | [imms[5]] != 0b0) then {\n        throw(Error_Undefined())")
+             and contains("execute_aarch64_instrs_integer_bitfield(d, datasize, extend, inzero, n,") | not)
+         or ($execute | contains("if inzero then Zeros(datasize) else\n      X_read(d, datasize);")
+             and contains("X_read(n, datasize)") and contains("X_set(d, datasize) =")
+             and (contains("PSTATE") | not) | not)
+      then error("Не совпадают кодировка или обращения Sail: " + $operation) else . end
+    | [$decode | scan("0b(" + $pattern[1:3] +
+        ") => \\{\\n +inzero = (true|false);") | .[1]] as $inzero
+    | if ($inzero | length) != 1 then error("Не определено чтение Rd: " + $operation) else . end
+    | {"поляЧтения":(if $inzero[0] == "true" then ["Rn"] else ["Rn","Rd"] end),
+       "поляЗаписи":["Rd"],"состояниеЧтения":[],"состояниеЗаписи":[]};
+
 def addSubEffects($source; $operation; $pattern; $variant):
     {
         addsub_shift: {suffix:"shiftedreg", class:"DataProcReg", stack:false, second:"ShiftReg(m, shift_type, shift_amount, datasize)",
