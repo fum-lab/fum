@@ -986,7 +986,7 @@ case "${1:-}" in
             printf 'Apple VM: LDAXR/STLXR изменили RAM с 41 на 42, без MMU подтверждён Data Abort на LDAXR\n'
         fi
         ;;
---vz-счётчики-el0|--vz-физический-таймер-el0)
+--vz-счётчики-el0|--vz-физический-таймер-el0|--vz-виртуальный-таймер-el0)
         [[ $# == 1 || ( $# == 2 && $2 == --квитанция ) ]] || exit 2
         build_vz
         source="$source_dir/проба-счётчиков-el0.S"
@@ -997,6 +997,10 @@ case "${1:-}" in
             stem=vz-physical-timer-el0
             options+=(-DFUMA_PHYSICAL_TIMER)
             words=(d53be223 d51be23f d53be243 d51be25f d53be203 d51be21f)
+        elif [[ $1 == --vz-виртуальный-таймер-el0 ]]; then
+            stem=vz-virtual-timer-el0
+            options+=(-DFUMA_VIRTUAL_TIMER)
+            words=(d53be323 d51be33f d53be343 d51be35f d53be303 d51be31f)
         fi
         assemble_source "$stem" "$source" ${options[@]+"${options[@]}"} -DFUMA_COUNTER_EXPECTED_EC=24
         bounded "$output/vz" --проверить-arm64 "$output/$stem.Image" > "$output/$stem.stdout"

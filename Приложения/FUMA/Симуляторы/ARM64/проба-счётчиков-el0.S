@@ -16,6 +16,8 @@ start:
     mrs x0, CNTKCTL_EL1
 #ifdef FUMA_PHYSICAL_TIMER
     tst x0, #0x200
+#elif defined(FUMA_VIRTUAL_TIMER)
+    tst x0, #0x100
 #else
     tst x0, #3
 #endif
@@ -37,6 +39,13 @@ first_access:
     msr CNTP_CVAL_EL0, xzr
     mrs x3, CNTP_TVAL_EL0
     msr CNTP_TVAL_EL0, xzr
+#elif defined(FUMA_VIRTUAL_TIMER)
+    mrs x3, CNTV_CTL_EL0
+    msr CNTV_CTL_EL0, xzr
+    mrs x3, CNTV_CVAL_EL0
+    msr CNTV_CVAL_EL0, xzr
+    mrs x3, CNTV_TVAL_EL0
+    msr CNTV_TVAL_EL0, xzr
 #else
     mrs x3, CNTFRQ_EL0
     mrs x3, CNTPCT_EL0

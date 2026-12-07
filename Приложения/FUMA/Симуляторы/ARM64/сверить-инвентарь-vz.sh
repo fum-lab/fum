@@ -41,6 +41,7 @@ jq -e '."слова" | length > 0 and
 : > "$build/daif.json"
 : > "$build/counters.json"
 : > "$build/physical-timer-el0.json"
+: > "$build/virtual-timer-el0.json"
 : > "$build/привилегии.jsonl"
 : > "$build/проверенные-привилегии.jsonl"
 sve_check=не-запрошена
@@ -89,12 +90,17 @@ if [[ ${2:-} == --исполнение ]]; then
     ' "$build/профиль-управляющих.json" >/dev/null; then
         bash "$p/проверить.sh" --vz-счётчики-el0 --квитанция > "$build/counters.json"
     fi
-    if jq -e --slurpfile live "$build/снимок.json" '
-        $live[0].ID_AA64PFR0_EL1[-3:-2] == "0" and
-        any(."регистры".CNTKCTL_EL1."поля"[]; ."имя" == "EL0PTEN" and ."части"[0]."биты" == "0")
-    ' "$build/профиль-управляющих.json" >/dev/null; then
-        bash "$p/проверить.sh" --vz-физический-таймер-el0 --квитанция > "$build/physical-timer-el0.json"
-    fi
+    while read -r field scenario receipt; do
+        if jq -e --arg field "$field" --slurpfile live "$build/снимок.json" '
+            $live[0].ID_AA64PFR0_EL1[-3:-2] == "0" and
+            any(."регистры".CNTKCTL_EL1."поля"[]; ."имя" == $field and ."части"[0]."биты" == "0")
+        ' "$build/профиль-управляющих.json" >/dev/null; then
+            bash "$p/проверить.sh" "$scenario" --квитанция > "$build/$receipt"
+        fi
+    done <<'TIMERS'
+EL0PTEN --vz-физический-таймер-el0 physical-timer-el0.json
+EL0VTEN --vz-виртуальный-таймер-el0 virtual-timer-el0.json
+TIMERS
     modes=$(jq -er '.[]."режим" | strings' fuma/packages/три-исполнителя/ARM64/эталоны.json)
     {
         bash "$p/проверить.sh" --графы --vz --квитанция
@@ -129,7 +135,7 @@ jq -e --arg snapshotMode extra-id --argjson requireObserved "$require_observed" 
     jq -e --arg sveCheck "$sve_check" --argjson requireBlock "$require_block" --slurpfile receipts "$build/квитанции.jsonl" --slurpfile graphs "$build/графы.json" \
       --slurpfile graphSuite fuma/packages/три-исполнителя/ARM64/эталоны.json \
       -f "$p/сверить-квитанции-графов-vz.jq" |
-    jq -e --slurpfile checks "$build/проверенные-привилегии.jsonl" --slurpfile crc32 "$build/crc32.json" --slurpfile atomics "$build/атомики.json" --slurpfile fp16 "$build/fp16.json" --slurpfile bfm "$build/bfm.json" --slurpfile daif "$build/daif.json" --slurpfile counters "$build/counters.json" --slurpfile physicalTimer "$build/physical-timer-el0.json" '
+    jq -e --slurpfile checks "$build/проверенные-привилегии.jsonl" --slurpfile crc32 "$build/crc32.json" --slurpfile atomics "$build/атомики.json" --slurpfile fp16 "$build/fp16.json" --slurpfile bfm "$build/bfm.json" --slurpfile daif "$build/daif.json" --slurpfile counters "$build/counters.json" --slurpfile physicalTimer "$build/physical-timer-el0.json" --slurpfile virtualTimer "$build/virtual-timer-el0.json" '
         (if ($checks | length) == 0 then . else . + {"проверкаПривилегийVZ":$checks} end)
         | if ($crc32 | length) == 0 then . else . + {"проверкаCRC32VZ":$crc32[0]} end
         | if ($atomics | length) == 0 then . else . + {"проверкаАтомиковVZ":$atomics[0]} end
@@ -137,5 +143,6 @@ jq -e --arg snapshotMode extra-id --argjson requireObserved "$require_observed" 
         | if ($bfm | length) == 0 then . else . + {"проверкаBFMVZ":$bfm[0]} end
         | if ($daif | length) == 0 then . else . + {"проверкаDAIFVZ":$daif[0]} end
         | if ($counters | length) == 0 then . else . + {"проверкаСчётчиковVZ":$counters[0]} end
-        | if ($physicalTimer | length) == 0 then . else . + {"проверкаФизическогоТаймераEL0VZ":$physicalTimer[0]} end' |
+        | if ($physicalTimer | length) == 0 then . else . + {"проверкаФизическогоТаймераEL0VZ":$physicalTimer[0]} end
+        | if ($virtualTimer | length) == 0 then . else . + {"проверкаВиртуальногоТаймераEL0VZ":$virtualTimer[0]} end' |
     jq -e -f "$p/сверить-охват-форм-vz.jq"

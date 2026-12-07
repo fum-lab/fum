@@ -189,6 +189,15 @@ def comparePhysicalTimerRejections:
          {"регистр":"CNTP_TVAL_EL0","направление":"чтение","слово":"d53be203"},
          {"регистр":"CNTP_TVAL_EL0","направление":"запись","слово":"d51be21f"}]; "сверкаОтказовФизическогоТаймера");
 
+def compareVirtualTimerRejections:
+    compareTimerRejections(."проверкаВиртуальногоТаймераEL0VZ"; "--vz-виртуальный-таймер-el0"; ["EL0VTEN"];
+        [{"регистр":"CNTV_CTL_EL0","направление":"чтение","слово":"d53be323"},
+         {"регистр":"CNTV_CTL_EL0","направление":"запись","слово":"d51be33f"},
+         {"регистр":"CNTV_CVAL_EL0","направление":"чтение","слово":"d53be343"},
+         {"регистр":"CNTV_CVAL_EL0","направление":"запись","слово":"d51be35f"},
+         {"регистр":"CNTV_TVAL_EL0","направление":"чтение","слово":"d53be303"},
+         {"регистр":"CNTV_TVAL_EL0","направление":"запись","слово":"d51be31f"}]; "сверкаОтказовВиртуальногоТаймера");
+
 def accessCoverageByLevel:
     [.[] | ."правилаПоEL" | to_entries[] | .key as $level | .value
         | {"уровень":$level,
@@ -239,5 +248,6 @@ def metadataCoverage:
      | compareDAIFRejection
      | compareCounterRejections
      | comparePhysicalTimerRejections
+     | compareVirtualTimerRejections
      | ."метаданныеПривязок" = metadataCoverage
   end
