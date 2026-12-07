@@ -57,6 +57,14 @@ def upperLevels:
     | if type == "string" and test("^[0-9a-f]{16}$") then
         {"EL2": (.[-3:-2] | reportedLevel), "EL3": (.[-4:-3] | reportedLevel)}
       else {} end;
+def controlOperand($control):
+    if ._type == "Types.Field" and .value.state == "AArch64"
+         and .value.instance == null and .value.slices == null then
+        $control[.value.name][.value.field]
+    elif ._type == "AST.Concat" and (.values | type == "array" and length > 0) then
+        [.values[] | controlOperand($control)]
+        | if any(.[]; . == null) then null else join("") end
+    else null end;
 def guardValue($context):
     if ._type == "AST.Bool" and (.value | type) == "boolean" then .value
     elif ._type == "AST.UnaryOp" and .op == "!" then
@@ -88,9 +96,8 @@ def guardValue($context):
          and .left == {"_type": "Types.Field",
              "value":{"field":"SRE","instance":null,"name":"ICC_SRE_EL1","slices":null,"state":"AArch64"}}
          then compareBitOperand($context.timer."послеНастройки".ICC_SRE_EL1.SRE)
-    elif ._type == "AST.BinaryOp" and .left._type == "Types.Field" and
-         .left.value.state == "AArch64" and .left.value.instance == null and .left.value.slices == null then
-        compareBitOperand($context.control[.left.value.name][.left.value.field])
+    elif ._type == "AST.BinaryOp" and (.left._type | IN("Types.Field", "AST.Concat")) then
+        compareBitOperand(.left | controlOperand($context.control))
     elif $context.level != null and ._type == "AST.BinaryOp" and (.op == "==" or .op == "!=") then
         (if .left | pstateEL then .right | levelAtom
          elif .right | pstateEL then .left | levelAtom else null end) as $expected
@@ -248,7 +255,7 @@ def observedControl($source; $live; $profiles; $features):
            or $registers.ID_AA64PFR0_EL1."слово" != $live.ID_AA64PFR0_EL1
            or $registers.MIDR_EL1."слово" != $live.MIDR_EL1
         then error("Снимок управляющих регистров не совпадает с профилем Apple VM")
-        else {"CNTKCTL_EL1":{"EL0PTEN":1,"EL0VTEN":1},"CPACR_EL1":{"FPEN":2},"SCTLR_EL1":{"UMA":1}}
+        else {"CNTKCTL_EL1":{"EL0PTEN":1,"EL0VTEN":1,"EL0PCTEN":1,"EL0VCTEN":1},"CPACR_EL1":{"FPEN":2},"SCTLR_EL1":{"UMA":1}}
           | with_entries(.key as $name | .value |= with_entries(.key as $field | .value as $width
               | [$registers[$name]."поля"[]? | select(."имя" == $field) | ."части"] as $parts
               | if ($parts | length) != 1 or ($parts[0] | length) != 1
