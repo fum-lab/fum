@@ -82,6 +82,34 @@
       ]
     },
     {
+      "операции": {
+        "RBIT_int": 2,
+        "REV16_int": 2,
+        "REV32_int": 1,
+        "REV": 2,
+        "CLZ_int": 2,
+        "CLS_int": 2,
+        "CTZ": 2,
+        "CNT": 2,
+        "ABS": 2
+      },
+      "поляЧтения": ["Rn"],
+      "поляЗаписи": ["Rd"],
+      "состояниеЧтения": [],
+      "состояниеЗаписи": [],
+      "источники": [
+        "https://www.scs.stanford.edu/~zyedidia/arm64/rbit_int.html",
+        "https://www.scs.stanford.edu/~zyedidia/arm64/rev16_int.html",
+        "https://www.scs.stanford.edu/~zyedidia/arm64/rev32_int.html",
+        "https://www.scs.stanford.edu/~zyedidia/arm64/rev.html",
+        "https://www.scs.stanford.edu/~zyedidia/arm64/clz_int.html",
+        "https://www.scs.stanford.edu/~zyedidia/arm64/cls_int.html",
+        "https://www.scs.stanford.edu/~zyedidia/arm64/ctz.html",
+        "https://www.scs.stanford.edu/~zyedidia/arm64/cnt.html",
+        "https://www.scs.stanford.edu/~zyedidia/arm64/abs.html"
+      ]
+    },
+    {
       "операции": {"UBFM": 2},
       "поляЧтения": [
         "Rn"
