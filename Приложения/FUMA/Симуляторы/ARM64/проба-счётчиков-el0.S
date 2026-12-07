@@ -29,6 +29,12 @@ start:
     mrs x0, SCTLR_EL1
     tbnz x0, #26, halt
     adr x3, scratch
+#elif defined(FUMA_CACHE_POU_EL0)
+    mrs x0, CTR_EL0
+    tbnz x0, #29, halt
+    mrs x0, SCTLR_EL1
+    tbnz x0, #26, halt
+    adr x3, scratch
 #elif defined(FUMA_RCTX_EL0)
     mrs x0, ID_AA64ISAR1_EL1
     ubfx x0, x0, #40, #4
@@ -65,6 +71,9 @@ first_access:
     dc civac, x3
     dc cvap, x3
     dc cvadp, x3
+#elif defined(FUMA_CACHE_POU_EL0)
+    dc cvau, x3
+    ic ivau, x3
 #elif defined(FUMA_RCTX_EL0)
     cfp rctx, x3
     cpp rctx, x3
@@ -121,7 +130,7 @@ vectors:
     .space 0x400
     b trap
     .space 0x3fc
-#if defined(FUMA_CACHE_EL0) || defined(FUMA_CACHE_MAINTENANCE_EL0)
+#if defined(FUMA_CACHE_EL0) || defined(FUMA_CACHE_MAINTENANCE_EL0) || defined(FUMA_CACHE_POU_EL0)
 .balign 2048
 scratch:
     .space 2048
