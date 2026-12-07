@@ -1,0 +1,72 @@
+{
+  "схема": "fum.a64-form-resources.1",
+  "источник": "b8b6041da4f27c5fd8974532ac8a0c40a5405450",
+  "группы": [
+    {
+      "поляЧтения": [
+        "Rn"
+      ],
+      "поляЗаписи": [
+        "Rd"
+      ],
+      "состояниеЧтения": [],
+      "состояниеЗаписи": [],
+      "операции": {
+        "ABS": 2,
+        "CLS_int": 2,
+        "CLZ_int": 2,
+        "CNT": 2,
+        "CTZ": 2,
+        "RBIT_int": 2,
+        "REV": 2,
+        "REV16_int": 2,
+        "REV32_int": 1
+      },
+      "источники": [
+        "https://github.com/rems-project/sail-arm/blob/329d5009fe33afcf6fa2cda0e52c1c1ed3d8a1d8/arm-v9.4-a/src/instrs64.sail"
+      ]
+    },
+    {
+      "поляЧтения": [
+        "Rn",
+        "Rm"
+      ],
+      "поляЗаписи": [
+        "Rd"
+      ],
+      "состояниеЧтения": [],
+      "состояниеЗаписи": [],
+      "операции": {
+        "AND_log_shift": 2,
+        "BIC_log_shift": 2,
+        "EON": 2,
+        "EOR_log_shift": 2,
+        "ORN_log_shift": 2,
+        "ORR_log_shift": 2
+      },
+      "источники": [
+        "https://github.com/rems-project/sail-arm/blob/329d5009fe33afcf6fa2cda0e52c1c1ed3d8a1d8/arm-v9.4-a/src/instrs64.sail"
+      ]
+    },
+    {
+      "поляЧтения": [
+        "Rn",
+        "Rm"
+      ],
+      "поляЗаписи": [
+        "Rd"
+      ],
+      "состояниеЧтения": [],
+      "состояниеЗаписи": [
+        "NZCV"
+      ],
+      "операции": {
+        "ANDS_log_shift": 2,
+        "BICS": 2
+      },
+      "источники": [
+        "https://github.com/rems-project/sail-arm/blob/329d5009fe33afcf6fa2cda0e52c1c1ed3d8a1d8/arm-v9.4-a/src/instrs64.sail"
+      ]
+    }
+  ]
+}

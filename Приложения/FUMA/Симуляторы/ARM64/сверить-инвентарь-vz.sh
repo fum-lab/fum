@@ -8,6 +8,15 @@ p=Приложения/FUMA/Симуляторы/ARM64
 build=$(mktemp -d)
 trap 'rm -r "$build"' EXIT
 export FUMA_QEMU_ARM64=/usr/bin/false
+jq -e --slurpfile generated "$p/ресурсы-sail-a64.json" '
+    if ($generated | length) != 1
+        or $generated[0]."схема" != ."схема"
+        or $generated[0]."источник" != ."источник"
+        or ($generated[0]."группы" | type) != "array"
+    then error("Ресурсы Sail относятся к другому выпуску ARM64")
+    else ."группы" += $generated[0]."группы" end
+' "$p/ресурсы-форм-a64.json" > "$build/ресурсы-форм.json"
+
 
 # Дочерние пробы используют одну свежую сборку только в границах этого прогона.
 export FUMA_A64_OUTPUT="$build/гость"
@@ -194,7 +203,7 @@ fi
 jq -e --arg snapshotMode extra-id --argjson requireObserved "$require_observed" --slurpfile live "$build/снимок.json" \
     --slurpfile conditions "$build/условия.json" --slurpfile timer "$build/таймер.json" \
     --slurpfile control "$build/профиль-управляющих.json" --slurpfile translation "$build/графы.json" \
-    --slurpfile formResources "$p/ресурсы-форм-a64.json" \
+    --slurpfile formResources "$build/ресурсы-форм.json" \
     --slurpfile registers "$build/регистры.json" --slurpfile evidence "$p/свидетельства-a64.json" \
     -f "$p/сверить-свидетельства-a64.jq" "$build/формы.json" |
     jq -e --arg sveCheck "$sve_check" --argjson requireBlock "$require_block" --slurpfile receipts "$build/квитанции.jsonl" --slurpfile graphs "$build/графы.json" \
