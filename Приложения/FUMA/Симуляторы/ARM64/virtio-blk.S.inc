@@ -320,6 +320,16 @@
     add w11, w11, #1
     cmp w11, w12
     b.lo .LcopyFDT
+#ifdef FUMA_VZ_FDT_RAM_RECEIPT
+    mov w14, #16352
+    cmp w12, w14
+    b.hi .LblockError
+    add x14, x10, #16384
+    adr x15, .Limage
+    ldr x16, [x15, #16]
+    stp x15, x16, [x14, #-32]
+    stp x29, x12, [x14, #-16]
+#endif
     adr x10, .Ldesc
     mov w11, #16384
     str w11, [x10, #24]

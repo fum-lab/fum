@@ -1344,10 +1344,12 @@ case "${1:-}" in
         printf 'ARM64 SHL: сдвиги 1 и 2 подтверждены по четырём элементам\n'
         ;;
     --vz-дерево-устройств)
-        [[ $# == 1 ]]
+        [[ $# == 1 || ( $# == 2 && $2 == --квитанция-ram ) ]] || exit 2
+        fdt_flags=(-DFUMA_VZ_FDT)
+        if [[ $# == 2 ]]; then fdt_flags+=(-DFUMA_VZ_FDT_RAM_RECEIPT); fi
         build_vz
         assemble vz-fdt -DFUMA_VZ -DFUMA_VZ_PCI -DFUMA_EXPECTED_PCI=0x1042 \
-            -DFUMA_VZ_BLOCK -DFUMA_VZ_WRITE -DFUMA_VZ_FDT -DFUMA_EXPECTED=23
+            -DFUMA_VZ_BLOCK -DFUMA_VZ_WRITE -DFUMA_EXPECTED=23 "${fdt_flags[@]}"
         disk=$(mktemp "$output/vz-fdt.XXXXXXXX")
         trap 'rm -f -- "$disk" "$disk.dtb"' EXIT
         printf 5 > "$disk"
@@ -1355,6 +1357,25 @@ case "${1:-}" in
         bounded "$output/vz" --проверить-arm64 "$output/vz-fdt.Image" "$disk" --запись |
             cmp <(printf 'FUMA:VZ:PSCI:OFF\n') -
         dd if="$disk" of="$disk.dtb" bs=512 skip=1 count=32 2>/dev/null
+        if [[ $# == 2 ]]; then
+            [[ $(fdtget -t u "$disk.dtb" / '#address-cells') == 2 ]]
+            [[ $(fdtget -t u "$disk.dtb" / '#size-cells') == 2 ]]
+            ram=$(fdtget -t u "$disk.dtb" /memory reg)
+            ranges=$(od -An -v -tu4 -j 16352 -N 32 "$disk.dtb")
+            size=$(wc -c < "$output/vz-fdt.Image")
+            jq -en --arg ram "$ram" --arg ranges "$ranges" --argjson size "$size" '
+                def cells: [scan("[0-9]+") | tonumber];
+                ($ram | cells) as $m | ($ranges | cells) as $r
+                | if ($m | length) != 4 or ($r | length) != 8
+                    or $r[3] != 0 or $r[2] != $size or $r[7] != 0
+                    or $r[6] < 40 or $r[6] > 16352 then
+                    error("Неверная квитанция RAM Apple VM")
+                  else {"RAM":{"начало":$m[:2],"длина":$m[2:]},
+                        "образ":{"начало":[$r[1],$r[0]],"длина":[$r[3],$r[2]]},
+                        "дерево":{"начало":[$r[5],$r[4]],"длина":[$r[7],$r[6]]}}
+                  end'
+            exit
+        fi
         compatible=$(fdtget -t s "$disk.dtb" /gic compatible)
         registers=$(fdtget -t x "$disk.dtb" /gic reg)
         interrupts=$(fdtget -t x "$disk.dtb" /timer interrupts)
