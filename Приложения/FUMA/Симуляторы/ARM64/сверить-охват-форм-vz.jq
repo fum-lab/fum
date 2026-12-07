@@ -22,6 +22,16 @@ def liveLevels($forms):
                             success: $atomics."уровень",
                             failure: (if ."слово" == $atomics."словоОтказа"
                                       then $atomics."уровень" else null end)}),
+        (."проверкаLDADDVZ" | select(. != null)
+         | if ."сценарий" != "--vz-ldadd-ram" or ."уровень" != 1
+              or ."до" != 41 or ."после" != 42
+              or ."кодировка"."путь" != ["A64","ldst","memop","LDADD_64_memop"]
+              or ."кодировка"."слово" != "f8220001"
+              or ([."образSHA256", ."контрольSHA256"] | unique | length) != 2
+              or any([."образSHA256", ."контрольSHA256"][]; type != "string" or (test("^[0-9a-f]{64}$") | not))
+           then error("Неверная квитанция LDADD на EL1") else . end
+         | {receipt: {"кодировка": ."кодировка", "слово": ."кодировка"."слово"},
+            success: 1, failure: null}),
         (."проверкаBFMVZ" | select(. != null) | ."уровень" as $level
          | ."кодировки"[] | {receipt: {"кодировка": ., "слово": ."слово"},
                             success: $level, failure: null}),

@@ -953,6 +953,31 @@ case "${1:-}" in
         printf 'Apple VM: два кадра RAM, версии 1 → 2 → 1, по 4096 байт через VirtIO\n'
         printf 'Apple VM: обе версии по 0x0000123456789000, первые результаты FUMA %s, %s, общая страница %s\n' "${values[0]}" "${values[8]}" "${values[16]}"
         ;;
+    --vz-ldadd-ram)
+        [[ $# == 2 && $2 == --квитанция && -n ${FUMA_A64_GRAPH_FORMS:-} ]] || exit 2
+        build_vz
+        code=$(jq -ce -L "$source_dir" 'include "кодировка-a64";
+            encodeA64Word(["A64","ldst","memop","LDADD_64_memop"];
+                          {Rn:"00000",Rs:"00010",Rt:"00001"})' "$FUMA_A64_GRAPH_FORMS")
+        word=$(jq -er '."слово" | select(test("^[0-9a-f]{8}$"))' <<< "$code")
+        common=(-DFUMA_VZ -DFUMA_VZ_RAM_ATOMICS -DFUMA_RAM_PROBE_LDADD -march=armv8.1-a)
+        assemble vz-ldadd "${common[@]}" -DFUMA_EXPECTED=42
+        assemble vz-ldadd-direct "${common[@]}" -DFUMA_EXPECTED=42 "-DFUMA_RAM_LDADD_WORD=0x$word"
+        cmp "$output/vz-ldadd.Image" "$output/vz-ldadd-direct.Image"
+        bounded "$output/vz" --проверить-arm64 "$output/vz-ldadd-direct.Image" |
+            cmp <(printf 'FUMA:VZ:PSCI:OFF\n') -
+        assemble vz-ldadd-control "${common[@]}" -DFUMA_EXPECTED=43 "-DFUMA_RAM_LDADD_WORD=0x$word"
+        status=0
+        bounded "$output/vz" --проверить-arm64 "$output/vz-ldadd-control.Image" \
+            > "$output/vz-ldadd-control.stdout" 2> "$output/vz-ldadd-control.stderr" || status=$?
+        [[ "$status" == 4 && ! -s "$output/vz-ldadd-control.stdout" ]]
+        printf 'FUMA:VZ:TIMEOUT\n' | cmp - "$output/vz-ldadd-control.stderr"
+        jq -cn --argjson code "$code" \
+            --arg image "$(shasum -a 256 < "$output/vz-ldadd-direct.Image" | cut -d' ' -f1)" \
+            --arg control "$(shasum -a 256 < "$output/vz-ldadd-control.Image" | cut -d' ' -f1)" \
+            '{"сценарий":"--vz-ldadd-ram","уровень":1,"до":41,"после":42,
+              "образSHA256":$image,"контрольSHA256":$control,"кодировка":$code}'
+        ;;
     --vz-атомики-ram)
         [[ $# == 1 || ( $# == 2 && $2 == --квитанция && -n ${FUMA_A64_GRAPH_FORMS:-} ) ]] || exit 2
         build_vz

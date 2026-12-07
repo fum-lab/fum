@@ -100,6 +100,16 @@ _start:
     bl .LmapNormalRAM
 #endif
     adr x0, .LramCell
+#ifdef FUMA_RAM_PROBE_LDADD
+    mov x2, #1
+#ifdef FUMA_RAM_LDADD_WORD
+    .inst FUMA_RAM_LDADD_WORD
+#else
+    ldadd x2, x1, [x0]
+#endif
+    cmp x1, #41
+    b.ne .Lfailure
+#else
 .LramLoad:
 #ifdef FUMA_RAM_LDAXR_WORD
     .inst FUMA_RAM_LDAXR_WORD
@@ -115,6 +125,7 @@ _start:
     stlxr w2, x1, [x0]
 #endif
     cbnz w2, .LramLoad
+#endif
     ldr x1, [x0]
     cmp x1, #FUMA_EXPECTED
     b.ne .Lfailure
