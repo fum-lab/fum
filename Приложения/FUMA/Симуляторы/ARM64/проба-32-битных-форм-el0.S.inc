@@ -2,11 +2,7 @@
     mov w10, #5
     mov w11, #2
     madd w12, w9, w10, w11
-#if FUMA_REGISTER_EXPECTED_EC == 21
     cmp x12, #17
-#else
-    cmp x12, #18
-#endif
     b.ne halt
     msub w13, w9, w10, w11
     cmn w13, #13
@@ -53,6 +49,15 @@
     b.ne halt
     eor w26, w9, w10
     cmp x26, #6
+    b.ne halt
+    mov x24, #-1
+    bic w24, w9, w10, lsl #1
+    b.ne halt
+#if FUMA_REGISTER_EXPECTED_EC == 21
+    cmp x24, #1
+#else
+    cmp x24, #2
+#endif
     b.ne halt
     udiv w27, w22, w10
     cmp x27, #2

@@ -37,10 +37,10 @@ def liveLevels($forms):
                             success: $level, failure: null}),
         (."проверка32БитныхФормVZ" | select(. != null)
          | if ."сценарий" != "--vz-32-битные-формы-el0" or ."уровень" != 0
-              or ."подменаОтклонена" != true or (."слова" | length) != 18
-              or (."слова" | unique | length) != 18
+              or ."подменаОтклонена" != true or (."слова" | length) != 19
+              or (."слова" | unique | length) != 19
              or ."слова" != [."кодировки"[]."слово"]
-             or ([."кодировки"[]."путь"] | unique | length) != 18
+             or ([."кодировки"[]."путь"] | unique | length) != 19
              or ([."образSHA256", ."контрольSHA256"] | unique | length) != 2
              or any([."образSHA256", ."контрольSHA256"][]; type != "string" or (test("^[0-9a-f]{64}$") | not))
           then error("Неверная квитанция 32-битных форм на EL0") else . end
