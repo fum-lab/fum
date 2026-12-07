@@ -1,17 +1,18 @@
-import XCTest
+import Testing
 import Foundation
 import Darwin
 import FUMStructuringOperatorMemory
 import КонтейнерНаблюдений
 @testable import ИсполнениеОператора
 
-final class ПроверкиИсполнения: XCTestCase {
+@Suite
+struct ПроверкиИсполнения {
     func сКаталогом(_ действие: (URL, [String]) throws -> Void) throws {
         let временный = FileManager.default.temporaryDirectory
             .appendingPathComponent(UUID().uuidString)
         try FileManager.default.createDirectory(at: временный, withIntermediateDirectories: false,
             attributes: [.posixPermissions: 0o700])
-        let физический = try XCTUnwrap(realpath(временный.path, nil))
+        let физический = try #require(realpath(временный.path, nil))
         defer { free(физический) }
         let каталог = URL(fileURLWithPath: String(cString: физический))
         defer { try? FileManager.default.removeItem(at: каталог) }
@@ -25,57 +26,57 @@ final class ПроверкиИсполнения: XCTestCase {
     }
 
     func объект(_ данные: Data) throws -> [String: Any] {
-        try XCTUnwrap(JSONSerialization.jsonObject(with: данные) as? [String: Any])
+        try #require(JSONSerialization.jsonObject(with: данные) as? [String: Any])
     }
 
+    @Test
     func testНакоплениеИПовторИзПринятыхДанных() throws {
         try сКаталогом { каталог, аргументы in
             let первый = try объект(КомандноеИсполнениеОператора.выполнить(аргументы: аргументы))
-            let квитанция = try XCTUnwrap(первый["квитанция"] as? [String: Any])
-            let описание = try XCTUnwrap(квитанция["описание"] as? [String: Any])
-            let идентификатор = try XCTUnwrap(описание["идентификатор"] as? String)
-            let наблюдение = try XCTUnwrap(первый["наблюдение"] as? [String: Any])
-            let результат = try XCTUnwrap(наблюдение["результат"] as? [String: Any])
-            XCTAssertEqual(результат["значение"] as? String, "привет ёж")
+            let квитанция = try #require(первый["квитанция"] as? [String: Any])
+            let описание = try #require(квитанция["описание"] as? [String: Any])
+            let идентификатор = try #require(описание["идентификатор"] as? String)
+            let наблюдение = try #require(первый["наблюдение"] as? [String: Any])
+            let результат = try #require(наблюдение["результат"] as? [String: Any])
+            #expect(результат["значение"] as? String == "привет ёж")
             try FileManager.default.removeItem(at: каталог.appendingPathComponent("вход.txt"))
             try FileManager.default.removeItem(at: каталог.appendingPathComponent("определение.json"))
             let второй = try объект(КомандноеИсполнениеОператора.выполнить(аргументы:
                 ["--повторить-оператор", идентификатор, "--журнал", каталог.path]))
-            let повтор = try XCTUnwrap(второй["наблюдение"] as? [String: Any])
-            XCTAssertEqual(наблюдение["хэшНаблюдения"] as? String, повтор["хэшНаблюдения"] as? String)
+            let повтор = try #require(второй["наблюдение"] as? [String: Any])
+            #expect(наблюдение["хэшНаблюдения"] as? String == повтор["хэшНаблюдения"] as? String)
             let сегмент = try Сегмент(кореньДанных: каталог, запись: false, создать: false)
             defer { сегмент.закрыть() }
             let исполнения = сегмент.записи.filter { $0.описание.тип == "исполнение-оператора" }
-            XCTAssertEqual(исполнения.count, 2)
-            XCTAssertNotEqual(исполнения[0].описание.идентификатор, исполнения[1].описание.идентификатор)
-            XCTAssertEqual(try сегмент.извлечь(идентификатор),
-                try сегмент.извлечь(исполнения[1].описание.идентификатор))
+            #expect(исполнения.count == 2)
+            #expect(исполнения[0].описание.идентификатор != исполнения[1].описание.идентификатор)
+            #expect(try сегмент.извлечь(идентификатор) == сегмент.извлечь(исполнения[1].описание.идентификатор))
             let сырые = сегмент.записи.filter { $0.описание.тип.hasPrefix("сырые-байты/") }
-            XCTAssertEqual(сырые.count, 4)
+            #expect(сырые.count == 4)
             for запись in сырые.suffix(2) {
                 let сведения = try объект(запись.описание.спецификация)
-                XCTAssertEqual(сведения["приём"] as? String, исполнения[1].описание.идентификатор)
-                XCTAssertEqual(сведения["повторЗаписи"] as? String, идентификатор)
+                #expect(сведения["приём"] as? String == исполнения[1].описание.идентификатор)
+                #expect(сведения["повторЗаписи"] as? String == идентификатор)
             }
         }
     }
 
+    @Test
     func testНеизвестныйОператорСохраняетИсходникиБезИсполнения() throws {
         try сКаталогом { каталог, аргументы in
             let файл = каталог.appendingPathComponent("определение.json")
             let текст = try String(contentsOf: файл, encoding: .utf8)
             try текст.replacingOccurrences(of: "нижний-регистр", with: "несуществующий").write(
                 to: файл, atomically: true, encoding: .utf8)
-            XCTAssertThrowsError(try КомандноеИсполнениеОператора.выполнить(аргументы: аргументы)) {
-                XCTAssertTrue($0 is ОшибкаИсполнения)
-            }
+            #expect(throws: ОшибкаИсполнения.self) { try КомандноеИсполнениеОператора.выполнить(аргументы: аргументы) }
             let сегмент = try Сегмент(кореньДанных: каталог, запись: false, создать: false)
             defer { сегмент.закрыть() }
-            XCTAssertEqual(сегмент.записи.map(\.описание.тип), ["сырые-байты/вход-оператора", "сырые-байты/определение-оператора"])
-            XCTAssertEqual(try сегмент.извлечь(сегмент.записи[1].описание.идентификатор), try Data(contentsOf: файл))
+            #expect(сегмент.записи.map(\.описание.тип) == ["сырые-байты/вход-оператора", "сырые-байты/определение-оператора"])
+            #expect(try сегмент.извлечь(сегмент.записи[1].описание.идентификатор) == Data(contentsOf: файл))
         }
     }
 
+    @Test
     func testОтказЗаписиСохраняетПрежнийПрефикс() throws {
         try сКаталогом { каталог, аргументы in
             _ = try КомандноеИсполнениеОператора.выполнить(аргументы: аргументы)
@@ -83,14 +84,15 @@ final class ПроверкиИсполнения: XCTestCase {
             let прежде = try Data(contentsOf: файл)
             let операции = ФайловыеОперации(запись: { _, _ in throw ОшибкаКонтейнера.система(ENOSPC) },
                 синхронизация: ФайловыеОперации.системные.синхронизация)
-            XCTAssertThrowsError(try КомандноеИсполнениеОператора.выполнить(аргументы: аргументы, операции: операции))
-            XCTAssertEqual(try Data(contentsOf: файл), прежде)
+            #expect(throws: (any Error).self) { try КомандноеИсполнениеОператора.выполнить(аргументы: аргументы, операции: операции) }
+            #expect(try Data(contentsOf: файл) == прежде)
             let сегмент = try Сегмент(кореньДанных: каталог, запись: false, создать: false)
             defer { сегмент.закрыть() }
-            XCTAssertEqual(сегмент.записи.filter { $0.описание.тип == "исполнение-оператора" }.count, 1)
+            #expect(сегмент.записи.filter { $0.описание.тип == "исполнение-оператора" }.count == 1)
         }
     }
 
+    @Test
     func testОтказСинхронизацииНеВыдаётКвитанциюИНеЗатираетИсторию() throws {
         try сКаталогом { каталог, аргументы in
             _ = try КомандноеИсполнениеОператора.выполнить(аргументы: аргументы)
@@ -98,8 +100,8 @@ final class ПроверкиИсполнения: XCTestCase {
             let прежде = try Data(contentsOf: файл)
             let операции = ФайловыеОперации(запись: ФайловыеОперации.системные.запись,
                 синхронизация: { _ in throw ОшибкаКонтейнера.система(EIO) })
-            XCTAssertThrowsError(try КомандноеИсполнениеОператора.выполнить(аргументы: аргументы, операции: операции))
-            XCTAssertEqual(try Data(contentsOf: файл).prefix(прежде.count), прежде)
+            #expect(throws: (any Error).self) { try КомандноеИсполнениеОператора.выполнить(аргументы: аргументы, операции: операции) }
+            #expect(try Data(contentsOf: файл).prefix(прежде.count) == прежде)
         }
     }
 }
