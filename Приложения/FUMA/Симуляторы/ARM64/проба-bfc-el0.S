@@ -44,6 +44,8 @@ first_access:
 #include "проба-однооперандных-форм-el0.S.inc"
 #elif defined(FUMA_BRANCH_EL0)
 #include "проба-переходов-el0.S.inc"
+#elif defined(FUMA_PC_ADDRESS_EL0)
+#include "проба-адресов-pc-el0.S.inc"
 #elif defined(FUMA_REGISTER_BRANCH_EL0)
 #include "проба-регистровых-переходов-el0.S.inc"
 #elif defined(FUMA_PAC_BRANCH_EL0)

@@ -52,6 +52,7 @@ def liveLevels($forms):
           {probe: ."проверкаЛитераловИLDTRVZ", scenario: "--vz-литералы-и-ldtr-el0", count: 16,
            memory: ["loadlit","ldst_unpriv"]},
           {probe: ."проверкаПрямыхПереходовVZ", scenario: "--vz-переходы-el0", count: 9, branches: true},
+          {probe: ."проверкаАдресовPCVZ", scenario: "--vz-адреса-pc-el0", count: 4, pcAddresses: true},
           {probe: ."проверкаРегистровыхПереходовVZ", scenario: "--vz-регистровые-переходы-el0", count: 3, registerBranches: true},
           {probe: ."проверкаPACПереходовVZ", scenario: "--vz-pac-переходы-el0", count: 10, pacBranches: true},
           {probe: ."проверкаВозвратаEL1VZ", scenario: "--vz-возвраты-исключений-el1", level: 1, count: 3, exceptionReturnsEL1: true},
@@ -77,6 +78,12 @@ def liveLevels($forms):
                     and ."путь"[-1] != "BC_only_condbranch"
                     and ."ресурсыИнструкции"."полеПерехода" != null) | ."путь"] | sort)
                   or ."значения" != {"условныхФорм":7,"исходовНаФорму":2,"BLВозвращаетсяКСледующемуСлову":true}))
+             or ($expected.pcAddresses == true and
+                 (."слова" != ["30000069","70ffff89","b0000009","f0ffffe9"]
+                  or [."кодировки"[]."путь"] !=
+                     (["ADR_only_pcreladdr","ADR_only_pcreladdr","ADRP_only_pcreladdr","ADRP_only_pcreladdr"]
+                      | map(["A64","dpimm","pcreladdr",.]))
+                  or ."значения" != {"NZCV":"a0000000","смещенияБайт":[13,-13,4096,-4096],"PCВнеНачалаСтраницы":true}))
              or ($expected.registerBranches == true and
                  (."слова" != ["d61f0120","d63f0140","d65f0160"]
                   or [."кодировки"[]."путь"] !=
@@ -118,7 +125,8 @@ def liveLevels($forms):
              or ."подменаОтклонена" != true or (."слова" | length) != $expected.count
              or (."слова" | unique | length) != $expected.count
              or ."слова" != [."кодировки"[]."слово"]
-             or ([."кодировки"[]."путь"] | unique | length) != $expected.count
+             or ($expected.pcAddresses != true and
+                  ([."кодировки"[]."путь"] | unique | length) != $expected.count)
              or ([."образSHA256", ."контрольSHA256"] | unique | length) != 2
              or any([."образSHA256", ."контрольSHA256"][]; type != "string" or (test("^[0-9a-f]{64}$") | not))
           then error("Неверная квитанция форм на EL" + (($expected.level // 0) | tostring) + " для " + $expected.scenario) else . end
