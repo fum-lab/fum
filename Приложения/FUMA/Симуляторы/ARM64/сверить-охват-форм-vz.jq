@@ -43,6 +43,35 @@ def liveLevels($forms):
         failure: [.[].failure | numbers]}})
     | from_entries;
 
+def attachBFCExecution:
+    ."проверкаBFCVZ" as $receipt
+    | if $receipt == null then .
+      else
+        [["A64","dpimm","bitfield","BFM_32M_bitfield","BFC"],
+         ["A64","dpimm","bitfield","BFM_64M_bitfield","BFC"]] as $paths
+        | ."источник" as $source
+        | if $receipt."сценарий" != "--vz-bfc-el0" or $receipt."уровень" != 0
+             or $receipt."подменаОтклонена" != true or $receipt."слова" != ["33180fe3","b3581fe3"]
+             or $receipt."значения" != {"32":"fffff0ff","64":"ffff00ffffffffff"}
+             or [$receipt."кодировки"[]."путь"] != $paths
+             or [$receipt."кодировки"[]."слово"] != $receipt."слова"
+             or any($receipt."кодировки"[]; ."источник" != $source or ."поля".Rn != "11111"
+                    or ."основнаяФорма" != ."путь"[:-1])
+          then error("Неверная квитанция кодировок BFC на EL0")
+          else
+            ($receipt."кодировки" | INDEX(."путь" | @json)) as $cases
+            | ."деталиФорм" |= map(
+                $cases[."путь" | @json] as $case
+                | if $case == null or ."тип" != "Instruction.InstructionAlias" then .
+                  else . + {"гостевоеИсполнение": {
+                      "уровень":$receipt."уровень","сценарий":$receipt."сценарий",
+                      "слово":$case."слово","образSHA256":$receipt."образSHA256"}} end)
+            | if ([."деталиФорм"[] | select(."тип" == "Instruction.InstructionAlias" and $cases[."путь" | @json] != null)] | length) != ($paths | length)
+              then error("В инвентаре отсутствует форма BFC из квитанции")
+              else . end
+          end
+      end;
+
 def profileStatus:
     if ."условиеПрофиля" == true then "условие-подтверждено"
     elif ."условиеПрофиля" == false then "условие-исключено"
@@ -62,12 +91,12 @@ def formCoverage($guest; $live):
         "профиль": profileStatus,
         "исполнение": (
             if ($executed | length) > 0 then "слово-сверено-в-графе-гостя"
-            elif ((."свидетельства" | length) > 0 or ($levels.success | length) > 0) then "адресное-свидетельство"
+            elif ((."свидетельства" | length) > 0 or ($levels.success | length) > 0 or has("гостевоеИсполнение")) then "адресное-свидетельство"
             elif ($failures | length) > 0 then "подтверждён-только-отказ"
             elif (."машинныеСловаГрафов" // [] | length) > 0 then "слово-получено-при-трансляции"
             else "нет-свидетельства-исполнения"
             end),
-        "уровниИсполнения": ([$executed[][], $levels.success[]?, (."свидетельства"[]."уровень" | numbers)] | unique),
+        "уровниИсполнения": ([$executed[][], (."гостевоеИсполнение"."уровень" | numbers), $levels.success[]?, (."свидетельства"[]."уровень" | numbers)] | unique),
         "уровниОтказа": $failures
       };
 
@@ -372,6 +401,7 @@ def metadataCoverage:
   then error("Состав отчёта форм ARM64 не совпадает с инвентарём")
   else guestWords as $guest
      | liveLevels($forms) as $live
+     | attachBFCExecution
      | ."деталиФорм" |= map(. + {"границаПодтверждения": formCoverage($guest; $live)})
      | ."границыПодтвержденияФорм" = (
           [."деталиФорм"[]."границаПодтверждения"]

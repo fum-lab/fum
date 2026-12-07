@@ -986,29 +986,48 @@ case "${1:-}" in
             printf 'Apple VM: LDAXR/STLXR изменили RAM с 41 на 42, без MMU подтверждён Data Abort на LDAXR\n'
         fi
         ;;
---vz-fp-регистры-el0|--vz-регистры-потока-el0)
+--vz-fp-регистры-el0|--vz-регистры-потока-el0|--vz-bfc-el0)
         [[ $# == 1 || ( $# == 2 && $2 == --квитанция ) ]] || exit 2
         build_vz
+        options=()
         if [[ $1 == --vz-fp-регистры-el0 ]]; then
             source="$source_dir/проба-fp-регистров-el0.S"
             stem=vz-fp-registers-el0
             words=(d51b4402 d53b4403 d51b4422 d53b4423)
             values='{"FPCR":"00800000","FPSR":"08000000"}'
             profile='{"FPEN":"11"}'
-        else
+        elif [[ $1 == --vz-регистры-потока-el0 ]]; then
             source="$source_dir/проба-регистров-потока-el0.S"
             stem=vz-thread-registers-el0
             words=(d53bd063 d51bd042 d53bd043 d51b4202 d53b4203)
             values='{"TPIDR_EL0":"1234000000003456","TPIDRRO_EL0":"0000000000001357","NZCV":"a0000000"}'
             profile='{}'
+        else
+            source="$source_dir/проба-bfc-el0.S"
+            stem=vz-bfc-el0
+            options+=(-march=armv8.2-a)
+            words=(33180fe3 b3581fe3)
+            values='{"32":"fffff0ff","64":"ffff00ffffffffff"}'
+            if [[ $# == 2 ]]; then
+                [[ -f ${FUMA_A64_GRAPH_FORMS:-} ]] || exit 2
+                profile=$(
+                    for word in "${words[@]}"; do
+                        jq -ce --arg word "$word" -f "$source_dir/сверить-кодировку-a64.jq" "$FUMA_A64_GRAPH_FORMS" |
+                            jq -ce '. as $match
+                                | [."алиасы"[] | select(."путь"[-1]=="BFC")]
+                                | if length != 1 then error("Неоднозначная кодировка BFC")
+                                  else .[0] + {"слово":$match."слово","источник":$match."источник"} end' || exit 1
+                    done | jq -ces '{"кодировки":.}'
+                )
+            fi
         fi
-        assemble_source "$stem" "$source" -DFUMA_REGISTER_EXPECTED_EC=21
+        assemble_source "$stem" "$source" ${options[@]+"${options[@]}"} -DFUMA_REGISTER_EXPECTED_EC=21
         bounded "$output/vz" --проверить-arm64 "$output/$stem.Image" > "$output/$stem.stdout"
         printf 'FUMA:VZ:PSCI:OFF\n' | cmp - "$output/$stem.stdout"
         "$llvm_bin/llvm-objdump" -d "$output/$stem.o" |
             awk -v words="${words[*]}" 'BEGIN { n = split(words, codes); for (i=1; i<=n; i++) wanted[codes[i]]=1 }
                 $2 in wanted { print $2 }' | cmp <(printf '%s\n' "${words[@]}") -
-        assemble_source "$stem-control" "$source" -DFUMA_REGISTER_EXPECTED_EC=0
+        assemble_source "$stem-control" "$source" ${options[@]+"${options[@]}"} -DFUMA_REGISTER_EXPECTED_EC=0
         status=0
         bounded "$output/vz" --проверить-arm64 "$output/$stem-control.Image" \
             > "$output/$stem-control.stdout" 2> "$output/$stem-control.stderr" || status=$?
@@ -1022,7 +1041,7 @@ case "${1:-}" in
                  {"слова":[inputs],"значения":$values,"образSHA256":$image,
                   "контрольSHA256":$control,"подменаОтклонена":true}'
         else
-            printf 'Apple VM: %s доступов к регистрам подтверждены на EL0\n' "${#words[@]}"
+            printf 'Apple VM: %s проверок инструкций подтверждены на EL0\n' "${#words[@]}"
         fi
         ;;
 --vz-счётчики-el0|--vz-физический-таймер-el0|--vz-виртуальный-таймер-el0|--vz-кэш-el0|--vz-rctx-el0|--vz-обслуживание-кэша-el0|--vz-кэш-pou-el0|--vz-запрет-tpidrro-el0)
