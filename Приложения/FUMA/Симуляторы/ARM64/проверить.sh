@@ -12,9 +12,15 @@ mkdir -p "$output"
 assemble() {
     local name=$1
     shift
+    assemble_source "$name" "$source_dir/загрузка.S" "$@"
+}
+
+assemble_source() {
+    local name=$1 source=$2
+    shift 2
     "$llvm_bin/clang" --target=aarch64-none-elf \
         -I "$repo/fuma/packages/три-исполнителя/ARM64" -I "$source_dir" \
-        "$@" -c "$source_dir/загрузка.S" -o "$output/$name.o"
+        "$@" -c "$source" -o "$output/$name.o"
     local relocations undefined
     relocations=$("$llvm_bin/llvm-objdump" --reloc "$output/$name.o")
     undefined=$("$llvm_bin/llvm-nm" --undefined-only "$output/$name.o")
@@ -979,6 +985,21 @@ case "${1:-}" in
         else
             printf 'Apple VM: LDAXR/STLXR изменили RAM с 41 на 42, без MMU подтверждён Data Abort на LDAXR\n'
         fi
+        ;;
+    --vz-daif-el0)
+        [[ $# == 1 ]] || exit 2
+        build_vz
+        source="$source_dir/проба-daif-el0.S"
+        assemble_source vz-daif-el0 "$source" -DFUMA_DAIF_EXPECTED_EC=24
+        bounded "$output/vz" --проверить-arm64 "$output/vz-daif-el0.Image" > "$output/vz-daif-el0.stdout"
+        printf 'FUMA:VZ:PSCI:OFF\n' | cmp - "$output/vz-daif-el0.stdout"
+        assemble_source vz-daif-el0-control "$source" -DFUMA_DAIF_EXPECTED_EC=0
+        status=0
+        bounded "$output/vz" --проверить-arm64 "$output/vz-daif-el0-control.Image" \
+            > "$output/vz-daif-el0-control.stdout" 2> "$output/vz-daif-el0-control.stderr" || status=$?
+        [[ "$status" == 4 && ! -s "$output/vz-daif-el0-control.stdout" ]]
+        printf 'FUMA:VZ:TIMEOUT\n' | cmp - "$output/vz-daif-el0-control.stderr"
+        printf 'Apple VM: DAIFSet и DAIFClr при UMA=0 дали исключения класса 0x18 на EL0\n'
         ;;
     --vz-bfm)
         [[ $# == 1 || ( $# == 2 && $2 == --квитанция && -f ${FUMA_A64_GRAPH_FORMS:-} ) ]] || exit 2
