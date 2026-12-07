@@ -33,15 +33,18 @@ public struct СобытиеКлавишиFUMA: Codable, Equatable, Sendable {
     public let модификаторы: Int
     public let строкиКурсора: СтрокиКурсораFUMA?
     public let времяИсточника: ОтметкаВремениFUMA?
+    public let направлениеKeyboard: String?
 
     public init(номер: Int, клавиша: Int, фаза: Фаза, модификаторы: Int,
-                строкиКурсора: СтрокиКурсораFUMA? = nil, времяИсточника: ОтметкаВремениFUMA? = nil) {
+                строкиКурсора: СтрокиКурсораFUMA? = nil, времяИсточника: ОтметкаВремениFUMA? = nil,
+                направлениеKeyboard: String? = nil) {
         self.номер = номер
         self.клавиша = клавиша
         self.фаза = фаза
         self.модификаторы = модификаторы
         self.строкиКурсора = строкиКурсора
         self.времяИсточника = времяИсточника
+        self.направлениеKeyboard = направлениеKeyboard
     }
 }
 
