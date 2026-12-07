@@ -26,6 +26,29 @@
     },
     {
       "поляЧтения": [
+        "Rn",
+        "Rm"
+      ],
+      "поляЗаписи": [
+        "Rd"
+      ],
+      "состояниеЧтения": [],
+      "состояниеЗаписи": [
+        "NZCV"
+      ],
+      "поляСтековогоУказателя": [
+        "Rn"
+      ],
+      "операции": {
+        "ADDS_addsub_ext": 2,
+        "SUBS_addsub_ext": 2
+      },
+      "источники": [
+        "https://github.com/rems-project/sail-arm/blob/329d5009fe33afcf6fa2cda0e52c1c1ed3d8a1d8/arm-v9.4-a/src/instrs64.sail"
+      ]
+    },
+    {
+      "поляЧтения": [
         "Rn"
       ],
       "поляЗаписи": [
@@ -40,6 +63,28 @@
       "операции": {
         "ADD_addsub_imm": 2,
         "SUB_addsub_imm": 2
+      },
+      "источники": [
+        "https://github.com/rems-project/sail-arm/blob/329d5009fe33afcf6fa2cda0e52c1c1ed3d8a1d8/arm-v9.4-a/src/instrs64.sail"
+      ]
+    },
+    {
+      "поляЧтения": [
+        "Rn",
+        "Rm"
+      ],
+      "поляЗаписи": [
+        "Rd"
+      ],
+      "состояниеЧтения": [],
+      "состояниеЗаписи": [],
+      "поляСтековогоУказателя": [
+        "Rn",
+        "Rd"
+      ],
+      "операции": {
+        "ADD_addsub_ext": 2,
+        "SUB_addsub_ext": 2
       },
       "источники": [
         "https://github.com/rems-project/sail-arm/blob/329d5009fe33afcf6fa2cda0e52c1c1ed3d8a1d8/arm-v9.4-a/src/instrs64.sail"
@@ -101,6 +146,26 @@
       "поляЗаписи": [
         "Rd"
       ],
+      "состояниеЧтения": [
+        "NZCV"
+      ],
+      "состояниеЗаписи": [],
+      "операции": {
+        "ADC": 2,
+        "SBC": 2
+      },
+      "источники": [
+        "https://github.com/rems-project/sail-arm/blob/329d5009fe33afcf6fa2cda0e52c1c1ed3d8a1d8/arm-v9.4-a/src/instrs64.sail"
+      ]
+    },
+    {
+      "поляЧтения": [
+        "Rn",
+        "Rm"
+      ],
+      "поляЗаписи": [
+        "Rd"
+      ],
       "состояниеЧтения": [],
       "состояниеЗаписи": [
         "NZCV"
@@ -110,6 +175,28 @@
         "ANDS_log_shift": 2,
         "BICS": 2,
         "SUBS_addsub_shift": 2
+      },
+      "источники": [
+        "https://github.com/rems-project/sail-arm/blob/329d5009fe33afcf6fa2cda0e52c1c1ed3d8a1d8/arm-v9.4-a/src/instrs64.sail"
+      ]
+    },
+    {
+      "поляЧтения": [
+        "Rn",
+        "Rm"
+      ],
+      "поляЗаписи": [
+        "Rd"
+      ],
+      "состояниеЧтения": [
+        "NZCV"
+      ],
+      "состояниеЗаписи": [
+        "NZCV"
+      ],
+      "операции": {
+        "ADCS": 2,
+        "SBCS": 2
       },
       "источники": [
         "https://github.com/rems-project/sail-arm/blob/329d5009fe33afcf6fa2cda0e52c1c1ed3d8a1d8/arm-v9.4-a/src/instrs64.sail"

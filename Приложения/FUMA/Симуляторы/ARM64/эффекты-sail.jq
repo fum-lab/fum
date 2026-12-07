@@ -48,37 +48,42 @@ def logicalEffects($source; $operation; $pattern):
     | if ($flags | length) != 1 then error("Не определена запись NZCV: " + $operation) else . end
     | shiftedRegisterEffects($flags[0] == "true");
 
-def addSubShiftEffects($source; $operation; $pattern):
-    "execute_aarch64_instrs_integer_arithmetic_add_sub_shiftedreg" as $executor
-    | ("decode_" + ($operation | ascii_downcase) + "_aarch64_instrs_integer_arithmetic_add_sub_shiftedreg") as $decoder
+def addSubEffects($source; $operation; $pattern; $variant):
+    {
+        addsub_shift: {suffix:"shiftedreg", class:"DataProcReg", stack:false, second:"ShiftReg(m, shift_type, shift_amount, datasize)",
+                      call:"(d, datasize, m, n, setflags,", carry:false},
+        addsub_imm: {suffix:"immediate", class:"DataProcImm", stack:true, second:null,
+                    call:"(d, datasize, imm, n, setflags,", carry:false},
+        addsub_ext: {suffix:"extendedreg", class:"DataProcReg", stack:true, second:"ExtendReg(m, extend_type, shift, datasize)",
+                    call:"(d, datasize, extend_type, m, n, setflags,", carry:false},
+        addsub_carry: {suffix:"carry", class:"DataProcReg", stack:false, second:"X_read(m, datasize)",
+                      call:"(d, datasize, m, n, setflags,", carry:true}
+    }[$variant] as $semantics
+    | ("execute_aarch64_instrs_integer_arithmetic_add_sub_" + $semantics.suffix) as $executor
+    | ("decode_" + ($operation | ascii_downcase) + "_aarch64_instrs_integer_arithmetic_add_sub_" + $semantics.suffix) as $decoder
     | ($source | functionBody($decoder)) as $decode
     | ($source | functionBody($executor)) as $execute
     | if ($pattern | test("^[01][01]{2}[01x]{29}$") | not)
-         or sailPattern($source; $decoder; "DataProcReg") != ("x" + $pattern[1:])
-         or (shiftedRegisterAccesses($decode; $execute) | not)
-         or ($decode | contains("let setflags : bool = S == 0b1;") and
-             contains($executor + "(d, datasize, m, n, setflags,") | not)
-      then error("Не совпадают кодировка или обращения Sail: " + $operation) else . end
-    | shiftedRegisterEffects($pattern[2:3] == "1");
-
-def addSubImmediateEffects($source; $operation; $pattern):
-    "execute_aarch64_instrs_integer_arithmetic_add_sub_immediate" as $executor
-    | ("decode_" + ($operation | ascii_downcase) + "_aarch64_instrs_integer_arithmetic_add_sub_immediate") as $decoder
-    | ($source | functionBody($decoder)) as $decode
-    | ($source | functionBody($executor)) as $execute
-    | if ($pattern | test("^[01][01]{2}[01x]{29}$") | not)
-         or sailPattern($source; $decoder; "DataProcImm") != ("x" + $pattern[1:])
+         or sailPattern($source; $decoder; $semantics.class) != ("x" + $pattern[1:])
          or ($decode | contains("let 'd = UInt(Rd);") and contains("let 'n = UInt(Rn);")
              and contains("let setflags : bool = S == 0b1;")
-             and contains($executor + "(d, datasize, imm, n, setflags,") | not)
-         or ($execute | contains("if n == 31 then\n      SP_read()[datasize - 1 .. 0]\n    else\n      X_read(n, datasize)")
-             and contains("if d == 31 & not_bool(setflags) then {\n        SP_set() = ZeroExtend(result, 64)\n    } else {\n        X_set(d, datasize) = result")
+             and contains($executor + $semantics.call) | not)
+         or ($semantics.second != null and
+             (($decode | contains("let 'm = UInt(Rm);") | not)
+              or ($execute | contains($semantics.second) | not)))
+         or ($execute | contains("X_read(n, datasize)") and contains("X_set(d, datasize) =")
              and contains("if setflags then {\n        (PSTATE.N @ PSTATE.Z @ PSTATE.C @ PSTATE.V) =") | not)
+         or ($semantics.stack and ($execute |
+             contains("if n == 31 then\n      SP_read()[datasize - 1 .. 0]\n    else\n      X_read(n, datasize)")
+             and contains("if d == 31 & not_bool(setflags) then {\n        SP_set() = ZeroExtend(result, 64)\n    } else {\n        X_set(d, datasize) = result") | not))
+         or ($execute | contains("AddWithCarry(operand1, operand2, PSTATE.C)") != $semantics.carry)
       then error("Не совпадают кодировка или обращения Sail: " + $operation) else . end
     | ($pattern[2:3] == "1") as $flags
-    | {"поляЧтения":["Rn"],"поляЗаписи":["Rd"],"состояниеЧтения":[],
-       "состояниеЗаписи":(if $flags then ["NZCV"] else [] end),
-       "поляСтековогоУказателя":(if $flags then ["Rn"] else ["Rn","Rd"] end)};
+    | {"поляЧтения":(if $semantics.second == null then ["Rn"] else ["Rn","Rm"] end),
+       "поляЗаписи":["Rd"],"состояниеЧтения":(if $semantics.carry then ["NZCV"] else [] end),
+       "состояниеЗаписи":(if $flags then ["NZCV"] else [] end)}
+    + (if $semantics.stack then {"поляСтековогоУказателя":(if $flags then ["Rn"] else ["Rn","Rd"] end)}
+       else {} end);
 
 def logicalForm:
     ."тип" == "Instruction.Instruction" and ."путь"[0:3] == ["A64","dpreg","log_shift"];
