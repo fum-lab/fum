@@ -1,9 +1,11 @@
-import XCTest
+import Testing
 import Foundation
 import КонтейнерНаблюдений
 @testable import НаблюдениеДоступности
 
-final class ТестыВоспроизведения: XCTestCase {
+@Suite
+struct ТестыВоспроизведения {
+    @Test
     func test_МетаданныеКаноническиеБайтыИПорядокОбязательны() throws {
         for вариант in 0..<5 {
             let корень = try временныйКорень()
@@ -21,11 +23,12 @@ final class ТестыВоспроизведения: XCTestCase {
             _ = try сегмент.добавить(изменённое, данные: байты)
             сегмент.закрыть()
             let файл = корень.appendingPathComponent("сегмент.fumobs"), до = try Data(contentsOf: файл)
-            XCTAssertThrowsError(try ВоспроизведениеДоступности.прочитать(кореньДанных: корень, попытка: намерение.идентификаторПопытки))
-            XCTAssertEqual(try Data(contentsOf: файл), до)
+            #expect(throws: (any Error).self) { try ВоспроизведениеДоступности.прочитать(кореньДанных: корень, попытка: намерение.идентификаторПопытки) }
+            #expect(try Data(contentsOf: файл) == до)
         }
     }
 
+    @Test
     func test_ЧтениеЗавершённойПарыНеМеняетСегмент() throws {
         let корень = try временныйКорень()
         defer { try? FileManager.default.removeItem(at: корень) }
@@ -38,37 +41,40 @@ final class ТестыВоспроизведения: XCTestCase {
         let файл = корень.appendingPathComponent("сегмент.fumobs")
         let до = try Data(contentsOf: файл)
         for _ in 0..<3 {
-            guard case let .ответ(ответ, основание) = try ВоспроизведениеДоступности.прочитать(кореньДанных: корень, попытка: намерение.идентификаторПопытки) else { return XCTFail("Нужен исторический ответ") }
-            XCTAssertFalse(ответ.доверен)
-            XCTAssertEqual(основание, .историческоеЧтение)
+            guard case let .ответ(ответ, основание) = try ВоспроизведениеДоступности.прочитать(кореньДанных: корень, попытка: намерение.идентификаторПопытки) else { Issue.record("Нужен исторический ответ"); return }
+            #expect(!(ответ.доверен))
+            #expect(основание == .историческоеЧтение)
         }
-        XCTAssertEqual(вызовы, 1)
-        XCTAssertEqual(try Data(contentsOf: файл), до)
-        XCTAssertEqual(try FileManager.default.contentsOfDirectory(atPath: корень.path), ["сегмент.fumobs"])
+        #expect(вызовы == 1)
+        #expect(try Data(contentsOf: файл) == до)
+        #expect(try FileManager.default.contentsOfDirectory(atPath: корень.path) == ["сегмент.fumobs"])
     }
 
+    @Test
     func test_НамерениеБезОтветаНеОзначаетОтрицательныйОтвет() throws {
         let корень = try временныйКорень()
         defer { try? FileManager.default.removeItem(at: корень) }
         let намерение = примерНамерения()
         let сегмент = try Сегмент(кореньДанных: корень, запись: true)
         _ = try сегмент.добавить(намерение.описание(ответ: false), данные: намерение.данные())
-        let наблюдатель = НаблюдательДоступности(сегмент: сегмент) { XCTFail("Незавершённую попытку нельзя повторять скрыто"); return false }
-        XCTAssertEqual(try наблюдатель.наблюдать(намерение), .неизвестно(намерение))
+        let наблюдатель = НаблюдательДоступности(сегмент: сегмент) { Issue.record("Незавершённую попытку нельзя повторять скрыто"); return false }
+        #expect(try наблюдатель.наблюдать(намерение) == .неизвестно(намерение))
         сегмент.закрыть()
-        XCTAssertEqual(try ВоспроизведениеДоступности.прочитать(кореньДанных: корень, попытка: намерение.идентификаторПопытки), .неизвестно(намерение))
+        #expect(try ВоспроизведениеДоступности.прочитать(кореньДанных: корень, попытка: намерение.идентификаторПопытки) == .неизвестно(намерение))
     }
 
+    @Test
     func test_ОтсутствиеПарыИОтсутствиеФайлаРазличаются() throws {
         let корень = try временныйКорень()
         defer { try? FileManager.default.removeItem(at: корень) }
-        XCTAssertThrowsError(try ВоспроизведениеДоступности.прочитать(кореньДанных: корень, попытка: UUID().uuidString.lowercased()))
-        XCTAssertEqual(try FileManager.default.contentsOfDirectory(atPath: корень.path), [])
+        #expect(throws: (any Error).self) { try ВоспроизведениеДоступности.прочитать(кореньДанных: корень, попытка: UUID().uuidString.lowercased()) }
+        #expect(try FileManager.default.contentsOfDirectory(atPath: корень.path) == [])
         let сегмент = try Сегмент(кореньДанных: корень, запись: true)
         сегмент.закрыть()
-        XCTAssertEqual(try ВоспроизведениеДоступности.прочитать(кореньДанных: корень, попытка: UUID().uuidString.lowercased()), .отсутствует)
+        #expect(try ВоспроизведениеДоступности.прочитать(кореньДанных: корень, попытка: UUID().uuidString.lowercased()) == .отсутствует)
     }
 
+    @Test
     func test_КонфликтВремениНеПереиспользуетОтвет() throws {
         let корень = try временныйКорень()
         defer { try? FileManager.default.removeItem(at: корень) }
@@ -78,10 +84,11 @@ final class ТестыВоспроизведения: XCTestCase {
         var вызовы = 0
         let наблюдатель = НаблюдательДоступности(сегмент: сегмент) { вызовы += 1; return true }
         _ = try наблюдатель.наблюдать(примерНамерения(попытка: попытка))
-        XCTAssertThrowsError(try наблюдатель.наблюдать(примерНамерения(попытка: попытка, время: "2026-10-03T14:00:00Z")))
-        XCTAssertEqual(вызовы, 1)
+        #expect(throws: (any Error).self) { try наблюдатель.наблюдать(примерНамерения(попытка: попытка, время: "2026-10-03T14:00:00Z")) }
+        #expect(вызовы == 1)
     }
 
+    @Test
     func test_ОтветБезНамеренияИЧужаяСвязьОтклоняются() throws {
         for чужаяСвязь in [false, true] {
             let корень = try временныйКорень()
@@ -92,10 +99,11 @@ final class ТестыВоспроизведения: XCTestCase {
             let ответ = ОтветДоступности(намерение: чужаяСвязь ? примерНамерения() : намерение, доверен: true, длительностьНаносекунды: 1)
             _ = try сегмент.добавить(намерение.описание(ответ: true), данные: ответ.данные())
             сегмент.закрыть()
-            XCTAssertThrowsError(try ВоспроизведениеДоступности.прочитать(кореньДанных: корень, попытка: намерение.идентификаторПопытки))
+            #expect(throws: (any Error).self) { try ВоспроизведениеДоступности.прочитать(кореньДанных: корень, попытка: намерение.идентификаторПопытки) }
         }
     }
 
+    @Test
     func test_ПовреждённыйИЧастичныйХвостНеРемонтируются() throws {
         for повреждение in [false, true] {
             let корень = try временныйКорень()
@@ -108,8 +116,8 @@ final class ТестыВоспроизведения: XCTestCase {
             var байты = try Data(contentsOf: файл)
             if повреждение { байты[байты.count - 1] ^= 1 } else { байты.append(0x55) }
             try байты.write(to: файл)
-            XCTAssertThrowsError(try ВоспроизведениеДоступности.прочитать(кореньДанных: корень, попытка: намерение.идентификаторПопытки))
-            XCTAssertEqual(try Data(contentsOf: файл), байты)
+            #expect(throws: (any Error).self) { try ВоспроизведениеДоступности.прочитать(кореньДанных: корень, попытка: намерение.идентификаторПопытки) }
+            #expect(try Data(contentsOf: файл) == байты)
         }
     }
 }

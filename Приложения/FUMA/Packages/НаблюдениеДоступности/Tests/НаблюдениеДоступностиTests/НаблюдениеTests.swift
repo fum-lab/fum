@@ -1,16 +1,19 @@
-import XCTest
+import Testing
 import Foundation
 import Darwin
 import КонтейнерНаблюдений
 @testable import НаблюдениеДоступности
 
-final class ТестыНаблюдения: XCTestCase {
+@Suite
+struct ТестыНаблюдения {
+    @Test
     func test_ПрофильОтклоняетОтсутствующийКомпиляторДоНаблюдения() throws {
         try проверитьВыбор(ожидаемаяОшибка: "компиляторОтсутствует") { корень in
             ["PATH": корень.path]
         }
     }
 
+    @Test
     func test_ПрофильОтклоняетДваРазныхКомпилятора() throws {
         try проверитьВыбор(ожидаемаяОшибка: "компиляторНеоднозначен") { корень in
             let первый = try создатьКомпилятор(корень: корень, имя: "первый")
@@ -19,6 +22,7 @@ final class ТестыНаблюдения: XCTestCase {
         }
     }
 
+    @Test
     func test_НеверноеЯвноеНазначениеНеПереходитКПоиску() throws {
         for назначение in ["", "относительный", "отсутствующий", "каталог", "неисполняемый"] {
             try проверитьВыбор(ожидаемаяОшибка: "неверноеНазначениеКомпилятора") { корень in
@@ -32,6 +36,7 @@ final class ТестыНаблюдения: XCTestCase {
         }
     }
 
+    @Test
     func test_КомпонентыПоискаПроверяютсяПослеПервогоКандидата() throws {
         let домашнееСокращение = String(UnicodeScalar(0x007E))
         for хвост in ["", "относительный", домашнееСокращение] {
@@ -42,6 +47,7 @@ final class ТестыНаблюдения: XCTestCase {
         }
     }
 
+    @Test
     func test_ВерсияКомпилятораТребуетУспехаИТекста() throws {
         for (текст, код) in [("", 0), ("Swift version fixture", 3), ("посторонняя программа", 0)] {
             try проверитьВыбор(ожидаемаяОшибка: "невернаяВерсияКомпилятора") { корень in
@@ -51,6 +57,7 @@ final class ТестыНаблюдения: XCTestCase {
         }
     }
 
+    @Test
     func test_ДваПутиКОдномуКомпиляторуДаютОдноНазначение() throws {
         try проверитьВыбор(метод: "PATH") { корень in
             let файл = try создатьКомпилятор(корень: корень, имя: "первый")
@@ -61,6 +68,7 @@ final class ТестыНаблюдения: XCTestCase {
         }
     }
 
+    @Test
     func test_ЯвноеНазначениеНастоящегоКомпилятораНеЗависитОтПоиска() throws {
         try проверитьВыбор(метод: "ФУМ_КОМПИЛЯТОР") { _ in
             ["ФУМ_КОМПИЛЯТОР": try обязательнаяСреда("ФУМ_КОМПИЛЯТОР"), "PATH": "непроверяемый-при-явном-назначении"]
@@ -68,7 +76,7 @@ final class ТестыНаблюдения: XCTestCase {
     }
 
     private func обязательнаяСреда(_ имя: String) throws -> String {
-        try XCTUnwrap(ProcessInfo.processInfo.environment[имя].flatMap { $0.hasPrefix("/") ? $0 : nil },
+        try #require(ProcessInfo.processInfo.environment[имя].flatMap { $0.hasPrefix("/") ? $0 : nil },
             "Тест требует объявленный проверенный вход \(имя)")
     }
 
@@ -90,7 +98,7 @@ final class ТестыНаблюдения: XCTestCase {
         try FileManager.default.createDirectory(at: данные, withIntermediateDirectories: false, attributes: [.posixPermissions: 0o700])
         let выход = корень.appendingPathComponent("профиль.json")
         let поток = корень.appendingPathComponent("поток")
-        XCTAssertTrue(FileManager.default.createFile(atPath: поток.path, contents: nil, attributes: [.posixPermissions: 0o600]))
+        #expect((FileManager.default.createFile(atPath: поток.path, contents: nil, attributes: [.posixPermissions: 0o600])))
         let канал = try FileHandle(forWritingTo: поток)
         defer { try? канал.close() }
         let процесс = Process()
@@ -106,25 +114,26 @@ final class ТестыНаблюдения: XCTestCase {
         try процесс.run()
         let предел = DispatchTime.now().uptimeNanoseconds + 15_000_000_000
         while процесс.isRunning && DispatchTime.now().uptimeNanoseconds < предел { Thread.sleep(forTimeInterval: 0.01) }
-        if процесс.isRunning { kill(процесс.processIdentifier, SIGKILL); XCTFail("CLI превысила предел теста") }
+        if процесс.isRunning { kill(процесс.processIdentifier, SIGKILL); Issue.record("CLI превысила предел теста") }
         процесс.waitUntilExit()
         if let ошибка = ожидаемаяОшибка {
-            XCTAssertEqual(процесс.terminationStatus, 2)
-            XCTAssertTrue(try String(contentsOf: поток, encoding: .utf8).contains(ошибка))
-            XCTAssertTrue(try FileManager.default.contentsOfDirectory(atPath: данные.path).isEmpty)
-            XCTAssertFalse(FileManager.default.fileExists(atPath: выход.path))
+            #expect(процесс.terminationStatus == 2)
+            #expect((try String(contentsOf: поток, encoding: .utf8).contains(ошибка)))
+            #expect((try FileManager.default.contentsOfDirectory(atPath: данные.path).isEmpty))
+            #expect(!(FileManager.default.fileExists(atPath: выход.path)))
         } else {
             let сообщение = try String(contentsOf: поток, encoding: .utf8)
-            XCTAssertEqual(процесс.terminationStatus, 0, сообщение)
-            let профиль = try XCTUnwrap(JSONSerialization.jsonObject(with: Data(contentsOf: выход)) as? [String: Any])
-            XCTAssertEqual(профиль["выбор_компилятора"] as? String, метод)
-            if метод == "PATH" { XCTAssertEqual(профиль["компилятор"] as? String, "Swift version fixture") }
-            let этапы = try XCTUnwrap(профиль["этапы"] as? [String: [String: Any]])
-            XCTAssertEqual(этапы["выбор-компилятора"]?["число"] as? Int, 1)
-            XCTAssertEqual(этапы["версия-компилятора"]?["число"] as? Int, 1)
+            #expect(процесс.terminationStatus == 0, Comment(rawValue: сообщение))
+            let профиль = try #require(JSONSerialization.jsonObject(with: Data(contentsOf: выход)) as? [String: Any])
+            #expect((профиль["выбор_компилятора"] as? String) == метод)
+            if метод == "PATH" { #expect((профиль["компилятор"] as? String) == "Swift version fixture") }
+            let этапы = try #require(профиль["этапы"] as? [String: [String: Any]])
+            #expect((этапы["выбор-компилятора"]?["число"] as? Int) == 1)
+            #expect((этапы["версия-компилятора"]?["число"] as? Int) == 1)
         }
     }
 
+    @Test
     func test_ПовторПоПопыткеСохраняетПервичноеПроисхождение() throws {
         let корень = try временныйКорень()
         defer { try? FileManager.default.removeItem(at: корень) }
@@ -133,17 +142,18 @@ final class ТестыНаблюдения: XCTestCase {
         var вызовы = 0
         let состояние = try НаблюдательДоступности(сегмент: первый, вызов: { вызовы += 1; return true })
             .наблюдать(попытка: попытка, оператор: "оператор", версияГрафа: "граф-1")
-        guard case .ответ = состояние else { первый.закрыть(); return XCTFail("Первый вход должен сохранить ответ") }
+        guard case .ответ = состояние else { первый.закрыть(); Issue.record("Первый вход должен сохранить ответ"); return }
         первый.закрыть()
         let второй = try Сегмент(кореньДанных: корень, запись: true, создать: false)
         defer { второй.закрыть() }
-        let повтор = НаблюдательДоступности(сегмент: второй) { XCTFail("Повтор другого процесса не вызывает API"); return false }
-        XCTAssertEqual(try повтор.наблюдать(попытка: попытка, оператор: "оператор", версияГрафа: "граф-1"), состояние)
-        XCTAssertThrowsError(try повтор.наблюдать(попытка: попытка, оператор: "другой", версияГрафа: "граф-1"))
-        XCTAssertThrowsError(try повтор.наблюдать(попытка: попытка, оператор: "оператор", версияГрафа: "граф-2"))
-        XCTAssertEqual(вызовы, 1)
+        let повтор = НаблюдательДоступности(сегмент: второй) { Issue.record("Повтор другого процесса не вызывает API"); return false }
+        #expect(try повтор.наблюдать(попытка: попытка, оператор: "оператор", версияГрафа: "граф-1") == состояние)
+        #expect(throws: (any Error).self) { try повтор.наблюдать(попытка: попытка, оператор: "другой", версияГрафа: "граф-1") }
+        #expect(throws: (any Error).self) { try повтор.наблюдать(попытка: попытка, оператор: "оператор", версияГрафа: "граф-2") }
+        #expect(вызовы == 1)
     }
 
+    @Test
     func test_ОбаОтветаСохраняютсяПослеНамерения() throws {
         for доверен in [false, true] {
             let корень = try временныйКорень()
@@ -153,23 +163,24 @@ final class ТестыНаблюдения: XCTestCase {
             let сегмент = try Сегмент(кореньДанных: корень, запись: true)
             let наблюдатель = НаблюдательДоступности(сегмент: сегмент) {
                 вызовы += 1
-                XCTAssertEqual(сегмент.записи.map(\.описание.идентификатор), [намерение.идентификаторНамерения])
+                #expect(сегмент.записи.map(\.описание.идентификатор) == [намерение.идентификаторНамерения])
                 return доверен
             }
             let состояние = try наблюдатель.наблюдать(намерение)
             guard case let .ответ(ответ, основание) = состояние else {
-                XCTFail("После API и двух подтверждений нужен ответ"); сегмент.закрыть(); continue
+                Issue.record("После API и двух подтверждений нужен ответ"); сегмент.закрыть(); continue
             }
-            XCTAssertEqual(ответ.доверен, доверен)
-            XCTAssertEqual(ответ.намерение, намерение)
-            XCTAssertEqual(основание, .новаяФиксация)
-            XCTAssertEqual(вызовы, 1)
-            XCTAssertEqual(сегмент.записи.count, 2)
-            XCTAssertEqual(наблюдатель.профиль.map(\.этап), ["запись-намерения", "системный-вызов", "запись-ответа"])
+            #expect(ответ.доверен == доверен)
+            #expect(ответ.намерение == намерение)
+            #expect(основание == .новаяФиксация)
+            #expect(вызовы == 1)
+            #expect(сегмент.записи.count == 2)
+            #expect(наблюдатель.профиль.map(\.этап) == ["запись-намерения", "системный-вызов", "запись-ответа"])
             сегмент.закрыть()
         }
     }
 
+    @Test
     func test_ПовторПодтверждаетПрежнийОтветБезСистемногоВызова() throws {
         let корень = try временныйКорень()
         defer { try? FileManager.default.removeItem(at: корень) }
@@ -180,11 +191,12 @@ final class ТестыНаблюдения: XCTestCase {
         let намерение = примерНамерения()
         let первый = try наблюдатель.наблюдать(намерение)
         let повтор = try наблюдатель.наблюдать(намерение)
-        XCTAssertEqual(повтор, первый)
-        XCTAssertEqual(вызовы, 1)
-        XCTAssertEqual(сегмент.записи.count, 2)
+        #expect(повтор == первый)
+        #expect(вызовы == 1)
+        #expect(сегмент.записи.count == 2)
     }
 
+    @Test
     func test_ОтказНамеренияЗапрещаетСистемныйВызов() throws {
         let корень = try временныйКорень()
         defer { try? FileManager.default.removeItem(at: корень) }
@@ -200,11 +212,12 @@ final class ТестыНаблюдения: XCTestCase {
         defer { сегмент.закрыть() }
         var вызовы = 0
         let наблюдатель = НаблюдательДоступности(сегмент: сегмент) { вызовы += 1; return false }
-        XCTAssertThrowsError(try наблюдатель.наблюдать(примерНамерения()))
-        XCTAssertEqual(вызовы, 0)
-        XCTAssertEqual(наблюдатель.профиль.last?.исход, "неуспешно")
+        #expect(throws: (any Error).self) { try наблюдатель.наблюдать(примерНамерения()) }
+        #expect(вызовы == 0)
+        #expect(наблюдатель.профиль.last?.исход == "неуспешно")
     }
 
+    @Test
     func test_ОтказОтветаОставляетНеизвестностьБезПовторногоВызова() throws {
         let корень = try временныйКорень()
         defer { try? FileManager.default.removeItem(at: корень) }
@@ -217,15 +230,16 @@ final class ТестыНаблюдения: XCTestCase {
         let намерение = примерНамерения()
         var вызовы = 0
         let наблюдатель = НаблюдательДоступности(сегмент: сегмент) { вызовы += 1; отказ.включить(); return false }
-        XCTAssertThrowsError(try наблюдатель.наблюдать(намерение))
-        XCTAssertEqual(вызовы, 1)
-        XCTAssertThrowsError(try наблюдатель.наблюдать(намерение))
-        XCTAssertEqual(вызовы, 1)
+        #expect(throws: (any Error).self) { try наблюдатель.наблюдать(намерение) }
+        #expect(вызовы == 1)
+        #expect(throws: (any Error).self) { try наблюдатель.наблюдать(намерение) }
+        #expect(вызовы == 1)
         сегмент.закрыть()
-        XCTAssertEqual(try ВоспроизведениеДоступности.прочитать(кореньДанных: корень, попытка: намерение.идентификаторПопытки), .неизвестно(намерение))
-        XCTAssertEqual(наблюдатель.профиль.last?.исход, "неуспешно")
+        #expect(try ВоспроизведениеДоступности.прочитать(кореньДанных: корень, попытка: намерение.идентификаторПопытки) == .неизвестно(намерение))
+        #expect(наблюдатель.профиль.last?.исход == "неуспешно")
     }
 
+    @Test
     func test_ОтказСинхронизацииНеВыдаётНовуюФиксацию() throws {
         let корень = try временныйКорень()
         defer { try? FileManager.default.removeItem(at: корень) }
@@ -237,17 +251,18 @@ final class ТестыНаблюдения: XCTestCase {
         let намерение = примерНамерения()
         let сегмент = try Сегмент(кореньДанных: корень, запись: true, операции: операции)
         let наблюдатель = НаблюдательДоступности(сегмент: сегмент) { отказ.включить(); return true }
-        XCTAssertThrowsError(try наблюдатель.наблюдать(намерение))
+        #expect(throws: (any Error).self) { try наблюдатель.наблюдать(намерение) }
         сегмент.закрыть()
         let байтыДо = try Data(contentsOf: корень.appendingPathComponent("сегмент.fumobs"))
         guard case let .ответ(ответ, основание) = try ВоспроизведениеДоступности.прочитать(кореньДанных: корень, попытка: намерение.идентификаторПопытки) else {
-            return XCTFail("Полный видимый commit после отказа fsync остаётся историческим")
+            Issue.record("Полный видимый commit после отказа fsync остаётся историческим"); return
         }
-        XCTAssertTrue(ответ.доверен)
-        XCTAssertEqual(основание, .историческоеЧтение)
-        XCTAssertEqual(try Data(contentsOf: корень.appendingPathComponent("сегмент.fumobs")), байтыДо)
+        #expect((ответ.доверен))
+        #expect(основание == .историческоеЧтение)
+        #expect(try Data(contentsOf: корень.appendingPathComponent("сегмент.fumobs")) == байтыДо)
     }
 
+    @Test
     func test_ОтказыСинхронизацииНамеренияИОтветаПослеНовогоОткрытия() throws {
         // 1/2 — файл/каталог намерения; 3/4 — файл/каталог ответа.
         for номер in 1...4 {
@@ -262,23 +277,24 @@ final class ТестыНаблюдения: XCTestCase {
             let намерение = примерНамерения()
             var вызовы = 0
             let наблюдатель = НаблюдательДоступности(сегмент: сегмент) { вызовы += 1; return true }
-            XCTAssertThrowsError(try наблюдатель.наблюдать(намерение))
-            XCTAssertEqual(вызовы, номер <= 2 ? 0 : 1)
-            XCTAssertEqual(счётчик.число, номер)
+            #expect(throws: (any Error).self) { try наблюдатель.наблюдать(намерение) }
+            #expect(вызовы == (номер <= 2 ? 0 : 1))
+            #expect(счётчик.число == номер)
             сегмент.закрыть()
             let история = try ВоспроизведениеДоступности.прочитать(кореньДанных: корень, попытка: намерение.идентификаторПопытки)
             if номер <= 2 {
-                XCTAssertEqual(история, .неизвестно(намерение))
+                #expect(история == .неизвестно(намерение))
                 let новый = try Сегмент(кореньДанных: корень, запись: true, создать: false)
-                let повтор = НаблюдательДоступности(сегмент: новый) { XCTFail("Неизвестную попытку нельзя повторить"); return false }
-                XCTAssertEqual(try повтор.наблюдать(намерение), .неизвестно(намерение))
+                let повтор = НаблюдательДоступности(сегмент: новый) { Issue.record("Неизвестную попытку нельзя повторить"); return false }
+                #expect(try повтор.наблюдать(намерение) == .неизвестно(намерение))
                 новый.закрыть()
             } else {
-                guard case .ответ(_, .историческоеЧтение) = история else { return XCTFail("Нужен только исторический ответ") }
+                guard case .ответ(_, .историческоеЧтение) = история else { Issue.record("Нужен только исторический ответ"); return }
             }
         }
     }
 
+    @Test
     func test_ПовторСинхронизируетОбеЗаписиИОтказНеВыдаётОтвет() throws {
         let корень = try временныйКорень()
         defer { try? FileManager.default.removeItem(at: корень) }
@@ -292,17 +308,17 @@ final class ТестыНаблюдения: XCTestCase {
         var вызовы = 0
         let наблюдатель = НаблюдательДоступности(сегмент: сегмент) { вызовы += 1; return true }
         let первый = try наблюдатель.наблюдать(намерение)
-        XCTAssertEqual(счётчик.число, 4)
+        #expect(счётчик.число == 4)
         let файл = корень.appendingPathComponent("сегмент.fumobs"), до = try Data(contentsOf: файл)
-        XCTAssertEqual(try наблюдатель.наблюдать(намерение), первый)
-        XCTAssertEqual(счётчик.число, 8)
-        XCTAssertThrowsError(try наблюдатель.наблюдать(намерение))
-        XCTAssertEqual(счётчик.число, 9)
-        XCTAssertEqual(вызовы, 1)
+        #expect(try наблюдатель.наблюдать(намерение) == первый)
+        #expect(счётчик.число == 8)
+        #expect(throws: (any Error).self) { try наблюдатель.наблюдать(намерение) }
+        #expect(счётчик.число == 9)
+        #expect(вызовы == 1)
         сегмент.закрыть()
-        XCTAssertEqual(try Data(contentsOf: файл), до)
+        #expect(try Data(contentsOf: файл) == до)
         guard case .ответ(_, .историческоеЧтение) = try ВоспроизведениеДоступности.прочитать(кореньДанных: корень, попытка: намерение.идентификаторПопытки) else {
-            return XCTFail("Отказ повторного fsync не меняет историческую пару")
+            Issue.record("Отказ повторного fsync не меняет историческую пару"); return
         }
     }
 }
