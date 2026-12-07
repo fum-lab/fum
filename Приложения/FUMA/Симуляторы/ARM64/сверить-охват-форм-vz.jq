@@ -137,38 +137,57 @@ def compareDAIFRejection:
           end
       end;
 
-def compareCounterRejections:
-    ."проверкаСчётчиковVZ" as $receipt
-    | if $receipt == null then .
-      elif $receipt."сценарий" != "--vz-счётчики-el0"
+def timerAccessKey: [."регистр", ."направление"];
+def directTimerAccess:
+    . as $row
+    | ."именаКодировок" == [$row."регистр"]
+      and ((."операция" == "A64.MRS" and ."направление" == "чтение")
+           or (."операция" == "A64.MSRregister" and ."направление" == "запись"));
+def compareTimerRejections($receipt; $scenario; $requiredFields; $expected; $summary):
+    if $receipt == null then .
+    else ."наблюдаемыеУправляющиеПоля".CNTKCTL_EL1 as $control
+      | if $receipt."сценарий" != $scenario
            or $receipt."уровеньОтказа" != 0 or $receipt."уровеньОбработчика" != 1
            or $receipt."классИсключения" != 24 or $receipt."подменаОтклонена" != true
-           or $receipt."слова" != ["d53be003","d53be023","d53be043"]
+           or $receipt."слова" != [$expected[]."слово"]
            or ."наблюдаемыеРегистры".ID_AA64PFR0_EL1[-3:-2] != "0"
-           or ."наблюдаемыеУправляющиеПоля".CNTKCTL_EL1.EL0PCTEN != "0"
-           or ."наблюдаемыеУправляющиеПоля".CNTKCTL_EL1.EL0VCTEN != "0"
-      then error("Неверная квитанция чтения счётчиков на EL0")
-      else
-        ["CNTFRQ_EL0","CNTPCT_EL0","CNTVCT_EL0"] as $names
-        | ([."деталиСистемныхДоступов"[]
-            | select(."регистр" as $name | ($names | index($name)) != null)
-            | select(."операция" == "A64.MRS" and ."направление" == "чтение")
-            | {"регистр": ."регистр", "правило": ."правилаПоEL".EL0."ветвь"}]
-          | sort_by(."регистр")) as $accesses
-        | if [$accesses[]."регистр"] != $names or any($accesses[];
-                 ."правило" != {"тип":"AST.Function","имя":"AArch64_SystemAccessTraptoEL1orEL2"})
-          then error("Правила чтения счётчиков на EL0 расходятся с гостевыми исключениями")
-          else . + {"сверкаОтказовСчётчиков":{"доступы":$accesses,"результат":"согласуется"}}
-            | ."деталиСистемныхДоступов" |= map(
-                if ."операция" == "A64.MRS" and ."направление" == "чтение" then
-                    ."регистр" as $name
-                    | ($names | index($name)) as $i
-                    | if $i == null then .
-                      else . + {"гостевойОтказ": guestRejection($receipt; $receipt."слова"[$i])}
-                      end
-                else . end)
-          end
-      end;
+           or any($requiredFields[]; $control[.] != "0")
+        then error("Неверная квитанция таймерных доступов на EL0: " + $scenario)
+        else
+          ($expected | map({key:(timerAccessKey | tojson), value:."слово"}) | from_entries) as $words
+          | [."деталиСистемныхДоступов"[]
+                | select(directTimerAccess)
+                | select($words[timerAccessKey | tojson] != null)] as $accesses
+          | if ([$accesses[] | timerAccessKey] | sort) != ([$expected[] | timerAccessKey] | sort)
+               or any($accesses[]; ."правилаПоEL".EL0."ветвь" !=
+                    {"тип":"AST.Function","имя":"AArch64_SystemAccessTraptoEL1orEL2"})
+            then error("Правила таймерных доступов на EL0 расходятся с гостевыми исключениями: " + $scenario)
+            else . + {($summary): {"доступы": [$accesses[] | {
+                    "регистр": ."регистр", "направление": ."направление",
+                    "правило": ."правилаПоEL".EL0."ветвь"}], "результат":"согласуется"}}
+              | ."деталиСистемныхДоступов" |= map(
+                  if directTimerAccess then
+                      $words[timerAccessKey | tojson] as $word
+                      | if $word == null then . else . + {"гостевойОтказ": guestRejection($receipt; $word)} end
+                  else . end)
+            end
+        end
+    end;
+
+def compareCounterRejections:
+    compareTimerRejections(."проверкаСчётчиковVZ"; "--vz-счётчики-el0"; ["EL0PCTEN","EL0VCTEN"];
+        [{"регистр":"CNTFRQ_EL0","направление":"чтение","слово":"d53be003"},
+         {"регистр":"CNTPCT_EL0","направление":"чтение","слово":"d53be023"},
+         {"регистр":"CNTVCT_EL0","направление":"чтение","слово":"d53be043"}]; "сверкаОтказовСчётчиков");
+
+def comparePhysicalTimerRejections:
+    compareTimerRejections(."проверкаФизическогоТаймераEL0VZ"; "--vz-физический-таймер-el0"; ["EL0PTEN"];
+        [{"регистр":"CNTP_CTL_EL0","направление":"чтение","слово":"d53be223"},
+         {"регистр":"CNTP_CTL_EL0","направление":"запись","слово":"d51be23f"},
+         {"регистр":"CNTP_CVAL_EL0","направление":"чтение","слово":"d53be243"},
+         {"регистр":"CNTP_CVAL_EL0","направление":"запись","слово":"d51be25f"},
+         {"регистр":"CNTP_TVAL_EL0","направление":"чтение","слово":"d53be203"},
+         {"регистр":"CNTP_TVAL_EL0","направление":"запись","слово":"d51be21f"}]; "сверкаОтказовФизическогоТаймера");
 
 def accessCoverageByLevel:
     [.[] | ."правилаПоEL" | to_entries[] | .key as $level | .value
@@ -219,5 +238,6 @@ def metadataCoverage:
      | compareCurrentELRejection
      | compareDAIFRejection
      | compareCounterRejections
+     | comparePhysicalTimerRejections
      | ."метаданныеПривязок" = metadataCoverage
   end
