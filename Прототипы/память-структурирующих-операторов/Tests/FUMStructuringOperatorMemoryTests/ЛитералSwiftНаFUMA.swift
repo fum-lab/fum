@@ -81,3 +81,62 @@ import Testing
   #expect(try скаляры(#""""#) == [])
   #expect(throws: ОшибкаИсполнения.self) { try скаляры("42") }
 }
+
+@Test func выраженияSwiftИзСсылокВыпускаетFUMA() throws {
+  let пакет = URL(fileURLWithPath: #filePath).deletingLastPathComponent()
+    .deletingLastPathComponent().deletingLastPathComponent()
+  let источник = пакет.deletingLastPathComponent().deletingLastPathComponent()
+    .appendingPathComponent("fuma/packages/соединение-строк-для-транслятора/выражение-swift.json")
+  let определение = try ОпределениеОператора.разобрать(Data(contentsOf: источник))
+
+  func выпустить(_ вход: String) throws -> String {
+    let наблюдение = try AutomationExecutor.выполнить(определение, вход: .текст(вход))
+    guard case .текст(let json) = наблюдение.результат else {
+      throw ОшибкаИсполнения("проверка-Swift", "Нужен JSON-литерал")
+    }
+    return try JSONDecoder().decode(String.self, from: Data(json.utf8))
+  }
+
+  let равенство = try выпустить(#"{"операция":"равно","ссылки":[0,1]}"#)
+  let соединение = try выпустить(#"{"операция":"соединить-строки","ссылки":[2,3]}"#)
+  let выбор = try выпустить(#"{"операция":"если","ссылки":[4,5,6]}"#)
+  #expect(выбор == "try машина.узел { try машина.выбрать(try узел4(), { try узел5() }, { try узел6() }) }")
+  let источникSwift = """
+    import FUMStructuringOperatorMemory
+
+    enum Контроль: Error { case выбрана }
+    func выполнить(_ вход: String) throws -> String {
+      try МашинаГрафаSwift.исполнить(вход, пределы: .init()) { машина, вход in
+        func узел0() throws -> ЗначениеГрафаJSON { вход }
+        func узел1() throws -> ЗначениеГрафаJSON { try машина.целое(7) }
+        func узел2() throws -> ЗначениеГрафаJSON { try машина.строка("·") }
+        func узел3() throws -> ЗначениеГрафаJSON {
+          try машина.применить("массив", [машина.строка("a"), машина.строка("б")])
+        }
+        func узел4() throws -> ЗначениеГрафаJSON { \(равенство) }
+        func узел5() throws -> ЗначениеГрафаJSON { \(соединение) }
+        func узел6() throws -> ЗначениеГрафаJSON {
+          throw Контроль.выбрана
+        }
+        return \(выбор)
+      }
+    }
+    """
+  let сборка = try КомпиляцияГрафаДляПроверки(пакет: пакет)
+  let вывод = try сборка.выполнить(исходник: источникSwift, запуск: """
+    print(try выполнить("7"))
+    do { _ = try выполнить("8") }
+    catch Контроль.выбрана { print("контроль") }
+    """, аргументы: [])
+  #expect(Data(вывод.utf8) == Data("\"a·б\"\nконтроль\n".utf8))
+  for неверный in [
+    #"{"операция":"ложь","ссылки":[]}"#,
+    #"{"операция":"если","ссылки":[0,1]}"#,
+    #"{"операция":"соединить","ссылки":[-1]}"#,
+    #"{"операция":"соединить","ссылки":[4096]}"#,
+    #"{"операция":"соединить","ссылки":["0()"]}"#,
+    #"{"операция":"массив","ссылки":""}"#,
+  ] {
+    #expect(throws: ОшибкаИсполнения.self) { try выпустить(неверный) }
+  }
+}
