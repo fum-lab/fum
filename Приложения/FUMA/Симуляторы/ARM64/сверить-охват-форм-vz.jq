@@ -51,6 +51,8 @@ def liveLevels($forms):
            memory: ["ldstnapair_offs","ldstpair_off","ldstpair_pre","ldstpair_post"], elements: 2},
           {probe: ."проверкаЛитераловИLDTRVZ", scenario: "--vz-литералы-и-ldtr-el0", count: 16,
            memory: ["loadlit","ldst_unpriv"]},
+          {probe: ."проверкаПрямыхПереходовVZ", scenario: "--vz-переходы-el0", count: 9, branches: true},
+          {probe: ."проверкаОтказаHBCVZ", scenario: "--vz-hbc-отказ-el0", count: 1, rejection: true, hbc: true},
           {probe: ."проверкаОтказовCSSCVZ", scenario: "--vz-cssc-отказы-el0", count: 6, rejection: true}) as $expected
          | $expected.probe | select(. != null)
          | if ."сценарий" != $expected.scenario or ."уровень" != 0
@@ -62,11 +64,21 @@ def liveLevels($forms):
                     and ."ресурсыИнструкции"."эффектПамяти" != null
                     and (."ресурсыИнструкции"."эффектПамяти"."элементов" // 1) == ($expected.elements // 1))
                     | ."путь"] | sort))
+             or ($expected.branches == true and
+                 (([."кодировки"[]."путь"] | sort) !=
+                  ([$forms[] | select(."путь"[0:2] == ["A64","control"]
+                    and (."путь"[2] | IN("branch_imm","compbranch","condbranch","testbranch"))
+                    and ."путь"[-1] != "BC_only_condbranch"
+                    and ."ресурсыИнструкции"."полеПерехода" != null) | ."путь"] | sort)
+                  or ."значения" != {"условныхФорм":7,"исходовНаФорму":2,"BLВозвращаетсяКСледующемуСлову":true}))
              or ($expected.rejection == true and
                  (."классИсключения" != 0 or any(."кодировки"[];
-                    (."путь"[0:3] != ["A64","dpreg","dp_1src"])
-                    or (."путь"[-1] | test("^(CTZ|CNT|ABS)_(32|64)_dp_1src$") | not)
-                    or $catalog[."путь" | @json]."условиеПрофиля" != false)))
+                    $catalog[."путь" | @json]."условиеПрофиля" != false
+                    or (if $expected.hbc then
+                         ."путь" != ["A64","control","condbranch","BC_only_condbranch"] or ."слово" != "54000070"
+                        else ."путь"[0:3] != ["A64","dpreg","dp_1src"]
+                         or (."путь"[-1] | test("^(CTZ|CNT|ABS)_(32|64)_dp_1src$") | not)
+                        end))))
              or ."подменаОтклонена" != true or (."слова" | length) != $expected.count
              or (."слова" | unique | length) != $expected.count
              or ."слова" != [."кодировки"[]."слово"]
@@ -99,7 +111,7 @@ def liveLevels($forms):
         success: [.[].success | numbers],
         failure: [.[].failure | numbers],
         wordExecution: ([.[].wordExecution | objects] | first),
-        wordRejection: ([.[] | select(.failure != null and (.receipt."сценарий" | IN("--vz-fp16-отказы","--vz-cssc-отказы-el0"))) | .receipt] | first)}})
+        wordRejection: ([.[] | select(.failure != null and (.receipt."сценарий" | IN("--vz-fp16-отказы","--vz-cssc-отказы-el0","--vz-hbc-отказ-el0"))) | .receipt] | first)}})
     | from_entries;
 
 def attachBFCExecution:
