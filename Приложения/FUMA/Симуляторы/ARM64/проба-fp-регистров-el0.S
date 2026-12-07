@@ -46,7 +46,7 @@ report:
 trap:
     mrs x0, ESR_EL1
     lsr x0, x0, #26
-    cmp x0, #FUMA_FP_EXPECTED_EC
+    cmp x0, #FUMA_REGISTER_EXPECTED_EC
     b.ne halt
     mrs x0, SPSR_EL1
     tst x0, #0x1f

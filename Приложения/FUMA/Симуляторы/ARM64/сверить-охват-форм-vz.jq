@@ -137,7 +137,7 @@ def compareDAIFRejection:
           end
       end;
 
-def timerAccessKey: [."регистр", ."направление"];
+def registerAccessKey: [."регистр", ."направление"];
 def directRegisterAccess:
     . as $row
     | ."именаКодировок" == [$row."регистр"]
@@ -154,11 +154,11 @@ def compareTimerRejections($receipt; $scenario; $requiredFields; $expected; $sum
            or any($requiredFields[]; $control[.] != "0")
         then error("Неверная квитанция таймерных доступов на EL0: " + $scenario)
         else
-          ($expected | map({key:(timerAccessKey | tojson), value:."слово"}) | from_entries) as $words
+          ($expected | map({key:(registerAccessKey | tojson), value:."слово"}) | from_entries) as $words
           | [."деталиСистемныхДоступов"[]
                 | select(directRegisterAccess)
-                | select($words[timerAccessKey | tojson] != null)] as $accesses
-          | if ([$accesses[] | timerAccessKey] | sort) != ([$expected[] | timerAccessKey] | sort)
+                | select($words[registerAccessKey | tojson] != null)] as $accesses
+          | if ([$accesses[] | registerAccessKey] | sort) != ([$expected[] | registerAccessKey] | sort)
                or any($accesses[]; ."правилаПоEL".EL0."ветвь" !=
                     {"тип":"AST.Function","имя":"AArch64_SystemAccessTraptoEL1orEL2"})
             then error("Правила таймерных доступов на EL0 расходятся с гостевыми исключениями: " + $scenario)
@@ -167,7 +167,7 @@ def compareTimerRejections($receipt; $scenario; $requiredFields; $expected; $sum
                     "правило": ."правилаПоEL".EL0."ветвь"}], "результат":"согласуется"}}
               | ."деталиСистемныхДоступов" |= map(
                   if directRegisterAccess then
-                      $words[timerAccessKey | tojson] as $word
+                      $words[registerAccessKey | tojson] as $word
                       | if $word == null then . else . + {"гостевойОтказ": guestRejection($receipt; $word)} end
                   else . end)
             end
@@ -198,40 +198,52 @@ def compareVirtualTimerRejections:
          {"регистр":"CNTV_TVAL_EL0","направление":"чтение","слово":"d53be303"},
          {"регистр":"CNTV_TVAL_EL0","направление":"запись","слово":"d51be31f"}]; "сверкаОтказовВиртуальногоТаймера");
 
+def compareRegisterAccesses($receipt; $scenario; $profileMatches; $expected; $values; $summary):
+    if $receipt == null then .
+    elif $receipt."сценарий" != $scenario or $receipt."уровень" != 0
+         or ($profileMatches | not) or ."наблюдаемыеРегистры".ID_AA64PFR0_EL1[-3:-2] != "0"
+         or $receipt."слова" != [$expected[]."слово"] or $receipt."значения" != $values
+         or $receipt."подменаОтклонена" != true
+    then error("Неверная квитанция доступов к регистрам на EL0: " + $scenario)
+    else
+      ($expected | INDEX(registerAccessKey | tojson)) as $cases
+      | [."деталиСистемныхДоступов"[] | select(directRegisterAccess)
+           | select($cases[registerAccessKey | tojson] != null)] as $accesses
+      | if ([$accesses[] | registerAccessKey] | sort) != ([$expected[] | registerAccessKey] | sort)
+           or any($accesses[]; $cases[registerAccessKey | tojson] as $case
+                | ."правилаПоEL".EL0."ветвь" != {"тип":"AST.Assignment","имя":null,"назначение":$case."назначение"})
+        then error("Правила доступа к регистрам на EL0 расходятся с гостевым исполнением: " + $scenario)
+        else . + {($summary):{"доступов":($expected | length),"результат":"согласуется"}}
+          | ."деталиСистемныхДоступов" |= map(
+              if directRegisterAccess then
+                  $cases[registerAccessKey | tojson] as $case
+                  | if $case == null then .
+                    else . + {"гостевоеИсполнение": {
+                        "сценарий":$receipt."сценарий","уровень":$receipt."уровень",
+                        "слово":$case."слово","значение":$values[$case."регистр"],
+                        "образSHA256":$receipt."образSHA256"}} end
+              else . end)
+        end
+    end;
+
 def compareFPRegisterAccesses:
-    ."проверкаРегистровFPEL0VZ" as $receipt
-    | if $receipt == null then .
-      elif $receipt."сценарий" != "--vz-fp-регистры-el0" or $receipt."уровень" != 0
-           or $receipt.FPEN != "11" or ."наблюдаемыеУправляющиеПоля".CPACR_EL1.FPEN != "11"
-           or ."наблюдаемыеРегистры".ID_AA64PFR0_EL1[-3:-2] != "0"
-           or $receipt."слова" != ["d51b4402","d53b4403","d51b4422","d53b4423"]
-           or $receipt."значения" != {"FPCR":"00800000","FPSR":"08000000"}
-           or $receipt."подменаОтклонена" != true
-      then error("Неверная квитанция чтения и записи FPCR и FPSR на EL0")
-      else
-        {"FPCR":{"запись":"d51b4402","чтение":"d53b4403"},
-         "FPSR":{"запись":"d51b4422","чтение":"d53b4423"}} as $words
-        | [."деталиСистемныхДоступов"[] | select(directRegisterAccess)
-             | select($words[."регистр"][."направление"] != null)] as $accesses
-        | if ([$accesses[] | [."регистр", ."направление"]] | sort) !=
-                [["FPCR","запись"],["FPCR","чтение"],["FPSR","запись"],["FPSR","чтение"]]
-             or any($accesses[]; . as $row | ."правилаПоEL".EL0."ветвь" !=
-                {"тип":"AST.Assignment","имя":null,
-                 "назначение":(if $row."направление" == "чтение" then "X" else $row."регистр" end)})
-          then error("Правила доступа FPCR и FPSR на EL0 расходятся с гостевым исполнением")
-          else . + {"сверкаРегистровFPEL0":{"доступов":4,"результат":"согласуется"}}
-            | ."деталиСистемныхДоступов" |= map(
-                if directRegisterAccess then
-                    ."регистр" as $name
-                    | $words[$name][."направление"] as $word
-                    | if $word == null then .
-                      else . + {"гостевоеИсполнение": {
-                          "сценарий":$receipt."сценарий","уровень":$receipt."уровень",
-                          "слово":$word,"значение":$receipt."значения"[$name],
-                          "образSHA256":$receipt."образSHA256"}} end
-                else . end)
-          end
-      end;
+    compareRegisterAccesses(."проверкаРегистровFPEL0VZ"; "--vz-fp-регистры-el0";
+        (."проверкаРегистровFPEL0VZ".FPEN == "11" and ."наблюдаемыеУправляющиеПоля".CPACR_EL1.FPEN == "11");
+        [{"регистр":"FPCR","направление":"запись","слово":"d51b4402","назначение":"FPCR"},
+         {"регистр":"FPCR","направление":"чтение","слово":"d53b4403","назначение":"X"},
+         {"регистр":"FPSR","направление":"запись","слово":"d51b4422","назначение":"FPSR"},
+         {"регистр":"FPSR","направление":"чтение","слово":"d53b4423","назначение":"X"}];
+        {"FPCR":"00800000","FPSR":"08000000"}; "сверкаРегистровFPEL0");
+
+def compareThreadRegisterAccesses:
+    compareRegisterAccesses(."проверкаРегистровПотокаEL0VZ"; "--vz-регистры-потока-el0"; true;
+        [{"регистр":"TPIDRRO_EL0","направление":"чтение","слово":"d53bd063","назначение":"X"},
+         {"регистр":"TPIDR_EL0","направление":"запись","слово":"d51bd042","назначение":"TPIDR_EL0"},
+         {"регистр":"TPIDR_EL0","направление":"чтение","слово":"d53bd043","назначение":"X"},
+         {"регистр":"NZCV","направление":"запись","слово":"d51b4202","назначение":null},
+         {"регистр":"NZCV","направление":"чтение","слово":"d53b4203","назначение":"X"}];
+        {"TPIDR_EL0":"1234000000003456","TPIDRRO_EL0":"0000000000001357","NZCV":"a0000000"};
+        "сверкаРегистровПотокаEL0");
 
 def cacheAccessWord:
     if ."регистр" == "CTR_EL0" and ."операция" == "A64.MRS" and directRegisterAccess then "d53b0022"
@@ -361,6 +373,7 @@ def metadataCoverage:
      | comparePhysicalTimerRejections
      | compareVirtualTimerRejections
      | compareFPRegisterAccesses
+     | compareThreadRegisterAccesses
      | compareCacheRejections
      | compareRCTXRejections
      | compareCacheMaintenanceRejections
