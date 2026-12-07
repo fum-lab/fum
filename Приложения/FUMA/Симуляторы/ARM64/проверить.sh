@@ -1260,10 +1260,12 @@ case "${1:-}" in
             source="$source_dir/проба-bfc-el0.S"
             stem=vz-logic-el0
             options+=(-DFUMA_LOGIC_EL0)
-            words=(2a2a052b 4a2a052b 6a0a052b 6a29012b aa2a052b ca2a052b ea0a052b ea29012b)
+            words=(2a2a052b 4a2a052b 6a0a052b 6a29012b aa2a052b ca2a052b ea0a052b ea29012b
+                8a0a052b 8a2a052b aa0a052b ca0a052b)
             paths=(ORN_32_log_shift EON_32_log_shift ANDS_32_log_shift BICS_32_log_shift
-                ORN_64_log_shift EON_64_log_shift ANDS_64_log_shift BICS_64_log_shift)
-            values='{"ORN32":"00000000fffffff7","EON32":"00000000fffffff6","ORN64":"fffffffffffffff7","EON64":"fffffffffffffff6","ANDS":2,"BICS":0,"NZCV":["1111","1111","0000","0100"]}'
+                ORN_64_log_shift EON_64_log_shift ANDS_64_log_shift BICS_64_log_shift
+                AND_64_log_shift BIC_64_log_shift ORR_64_log_shift EOR_64_log_shift)
+            values='{"ORN32":"00000000fffffff7","EON32":"00000000fffffff6","ORN64":"fffffffffffffff7","EON64":"fffffffffffffff6","ANDS":2,"BICS":0,"AND64":"0000000000000002","BIC64":"0000000100000001","ORR64":"000000010000000b","EOR64":"0000000100000009","NZCV":["1111","1111","0000","0100"]}'
         fi
         if [[ $1 == --vz-32-битные-формы-el0 || $1 == --vz-логические-формы-el0 ]]; then
             profile='{}'
@@ -1274,7 +1276,7 @@ case "${1:-}" in
                         jq -ce --arg word "${words[$i]}" -f "$source_dir/сверить-кодировку-a64.jq" "$FUMA_A64_GRAPH_FORMS" |
                             jq -ce --arg name "${paths[$i]}" '. as $match
                                 | [."совпадения"[] | select(."путь"[-1] == $name)]
-                                | if length != 1 then error("Неоднозначная 32-битная форма " + $name)
+                                | if length != 1 then error("Неоднозначная форма " + $name)
                                   else .[0] + {"слово":$match."слово","источник":$match."источник"} end' || exit 1
                     done | jq -ces '{"кодировки":.}'
                 )

@@ -36,7 +36,7 @@ def liveLevels($forms):
          | ."кодировки"[] | {receipt: {"кодировка": ., "слово": ."слово"},
                             success: $level, failure: null}),
         (({probe: ."проверка32БитныхФормVZ", scenario: "--vz-32-битные-формы-el0", count: 19},
-          {probe: ."проверкаЛогическихФормVZ", scenario: "--vz-логические-формы-el0", count: 8}) as $expected
+          {probe: ."проверкаЛогическихФормVZ", scenario: "--vz-логические-формы-el0", count: 12}) as $expected
          | $expected.probe | select(. != null)
          | if ."сценарий" != $expected.scenario or ."уровень" != 0
              or ."подменаОтклонена" != true or (."слова" | length) != $expected.count

@@ -44,3 +44,27 @@
 #else
     check_width x11, x9, x10, x13, 0
 #endif
+
+    // Старший бит отличает настоящую X-форму от W-формы.
+    mov x16, #0x100000000
+    add x9, x16, #3
+
+    prepare_logic
+    and x11, x9, x10, lsl #1
+    mov x13, #2
+    check_logic 0xf0000000
+
+    prepare_logic
+    bic x11, x9, x10, lsl #1
+    add x13, x16, #1
+    check_logic 0xf0000000
+
+    prepare_logic
+    orr x11, x9, x10, lsl #1
+    add x13, x16, #11
+    check_logic 0xf0000000
+
+    prepare_logic
+    eor x11, x9, x10, lsl #1
+    add x13, x16, #9
+    check_logic 0xf0000000
