@@ -22,6 +22,19 @@ start:
     isb
     eret
 first_access:
+#ifdef FUMA_CHKFEAT_EL0
+    mov x16, #0
+    chkfeat x16
+    cbnz x16, halt
+    mov x16, #1
+    chkfeat x16
+    cmp x16, #1
+    b.ne halt
+    mov x16, #-1
+    chkfeat x16
+    cmn x16, #1
+    b.ne halt
+#else
     mov w3, #-1
     bfc w3, #8, #4
     mov w2, #-1
@@ -34,6 +47,7 @@ first_access:
     bic x2, x2, #0x0000ff0000000000
     cmp x3, x2
     b.ne halt
+#endif
 report:
     svc #0
     b halt

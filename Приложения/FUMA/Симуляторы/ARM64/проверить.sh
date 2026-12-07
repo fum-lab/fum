@@ -986,7 +986,7 @@ case "${1:-}" in
             printf 'Apple VM: LDAXR/STLXR изменили RAM с 41 на 42, без MMU подтверждён Data Abort на LDAXR\n'
         fi
         ;;
---vz-fp-регистры-el0|--vz-регистры-потока-el0|--vz-bfc-el0)
+--vz-fp-регистры-el0|--vz-регистры-потока-el0|--vz-bfc-el0|--vz-chkfeat-el0)
         [[ $# == 1 || ( $# == 2 && $2 == --квитанция ) ]] || exit 2
         build_vz
         options=()
@@ -1002,7 +1002,7 @@ case "${1:-}" in
             words=(d53bd063 d51bd042 d53bd043 d51b4202 d53b4203)
             values='{"TPIDR_EL0":"1234000000003456","TPIDRRO_EL0":"0000000000001357","NZCV":"a0000000"}'
             profile='{}'
-        else
+        elif [[ $1 == --vz-bfc-el0 ]]; then
             source="$source_dir/проба-bfc-el0.S"
             stem=vz-bfc-el0
             options+=(-march=armv8.2-a)
@@ -1019,6 +1019,17 @@ case "${1:-}" in
                                   else .[0] + {"слово":$match."слово","источник":$match."источник"} end' || exit 1
                     done | jq -ces '{"кодировки":.}'
                 )
+            fi
+        else
+            source="$source_dir/проба-bfc-el0.S"
+            stem=vz-chkfeat-el0
+            options+=(-DFUMA_CHKFEAT_EL0)
+            words=(d503251f d503251f d503251f)
+            values='{"X16":["0000000000000000","0000000000000001","ffffffffffffffff"]}'
+            if [[ $# == 2 ]]; then
+                [[ -f ${FUMA_A64_GRAPH_FORMS:-} ]] || exit 2
+                profile=$(jq -ce --arg word d503251f --argjson path '["A64","control","hints","CHKFEAT_HF_hints"]' \
+                    -f "$source_dir/сверить-кодировку-a64.jq" "$FUMA_A64_GRAPH_FORMS" | jq -ce '{"кодировка":.}')
             fi
         fi
         assemble_source "$stem" "$source" ${options[@]+"${options[@]}"} -DFUMA_REGISTER_EXPECTED_EC=21

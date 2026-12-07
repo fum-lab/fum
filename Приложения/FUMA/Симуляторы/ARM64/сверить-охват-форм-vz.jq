@@ -72,6 +72,28 @@ def attachBFCExecution:
           end
       end;
 
+def attachCHKFEATExecution:
+    ."проверкаCHKFEATVZ" as $receipt
+    | if $receipt == null then .
+      else
+        ["A64","control","hints","CHKFEAT_HF_hints"] as $path
+        | if $receipt."сценарий" != "--vz-chkfeat-el0" or $receipt."уровень" != 0
+             or $receipt."подменаОтклонена" != true
+             or $receipt."слова" != ["d503251f","d503251f","d503251f"]
+             or $receipt."значения" != {"X16":["0000000000000000","0000000000000001","ffffffffffffffff"]}
+             or $receipt."кодировка"."путь" != $path or $receipt."кодировка"."слово" != "d503251f"
+             or $receipt."кодировка"."источник" != ."источник"
+             or ([."деталиФорм"[] | select(."путь" == $path and ."тип" == "Instruction.Instruction")] | length) != 1
+          then error("Неверная квитанция CHKFEAT на EL0")
+          else ."деталиФорм" |= map(
+              if ."путь" == $path and ."тип" == "Instruction.Instruction" then
+                  . + {"гостевоеИсполнение": {
+                      "уровень":$receipt."уровень","сценарий":$receipt."сценарий","слово":"d503251f",
+                      "значенияX16":$receipt."значения".X16,"образSHA256":$receipt."образSHA256"}}
+              else . end)
+          end
+      end;
+
 def profileStatus:
     if ."условиеПрофиля" == true then "условие-подтверждено"
     elif ."условиеПрофиля" == false then "условие-исключено"
@@ -402,6 +424,7 @@ def metadataCoverage:
   else guestWords as $guest
      | liveLevels($forms) as $live
      | attachBFCExecution
+     | attachCHKFEATExecution
      | ."деталиФорм" |= map(. + {"границаПодтверждения": formCoverage($guest; $live)})
      | ."границыПодтвержденияФорм" = (
           [."деталиФорм"[]."границаПодтверждения"]
