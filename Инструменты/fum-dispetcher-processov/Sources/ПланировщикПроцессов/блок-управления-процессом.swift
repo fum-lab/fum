@@ -65,6 +65,7 @@ package struct Процесс: Codable, Equatable {
     package var счётчикКоманд = 0
     package var контекст: String?
     package var назначение: НазначениеКарточки?
+    package var сеансКарточки: СеансКарточки?
     package var причинаОтложения: String?
     package var начатаяКоманда: UUID?
     package var результаты: [Квитанция] = []
