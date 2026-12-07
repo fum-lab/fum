@@ -410,13 +410,17 @@ def attachTranslationDetails($forms; $report):
         if ."тип" == "Instruction.Instruction"
         then . + {"машинныеСловаГрафов": ($byPath[."путь" | tojson] // [] | map(del(."путь")))}
         else . end);
-def encodedRegister($fields; $stackField):
+def stackFields:
+    if has("поляСтековогоУказателя") then ."поляСтековогоУказателя"
+    elif ."полеСтековогоУказателя" != null then [."полеСтековогоУказателя"]
+    else [] end;
+def encodedRegister($fields; $stackFields):
     . as $field | $fields[$field] as $bits
     | if ($bits | type != "string" or (test("^[01]{5}$") | not))
       then error("Неверное кодированное поле регистра " + $field)
       else reduce ($bits | explode[]) as $bit (0; 2 * . + $bit - 48)
         | if . < 31 then "x" + tostring
-          elif $field == $stackField then "sp"
+          elif ($stackFields | index($field)) != null then "sp"
           else "xzr"
           end
       end;
@@ -426,7 +430,7 @@ def checkGraphWordRegisters($form; $resources; $abi):
     | if ($form | encodedForm($fields) | ."слово") != $word
       then error("Обратная сборка не совпала со словом " + $word + " графа " + ."граф")
       else . end
-    | ($resources."полеСтековогоУказателя") as $stack
+    | ($resources | stackFields) as $stack
     | [$resources."поляЧтения"[] | encodedRegister($fields; $stack)] as $reads
     | [$resources."поляЗаписи"[] | encodedRegister($fields; $stack)] as $writes
     | ($abi."результат" + $abi."временные" + ["xzr"]) as $working
@@ -488,9 +492,9 @@ def attachFormResources($forms; $manifest; $conditions):
              and ($resources."источники" | type == "array" and length > 0
                   and all(.[]; type == "string" and startswith("https://")))
              and ($resources."условныйЭффект" == null or $resources."условныйЭффект" == "GCS")
-             and all(["полеСтековогоУказателя", "полеВозврата"][]; . as $key
-                 | ($resources[$key] == null or
-                    (($resources."поляЧтения" + $resources."поляЗаписи") | index($resources[$key])) != null))
+             and ($resources | (has("поляСтековогоУказателя") and has("полеСтековогоУказателя")) | not)
+             and ($resources | stackFields | type == "array" and length == (unique | length)
+                   and (. - ($resources."поляЧтения" + $resources."поляЗаписи")) == [])
              and ($resources."полеВозврата" == null or
                   ($resources."поляЧтения" | index($resources."полеВозврата")) != null)
              and (if ($resources."состояниеЗаписи" | index("PC")) == null
