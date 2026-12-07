@@ -85,6 +85,17 @@ def guardValue($context):
          and (.arguments | length) == 1 then
         (.arguments[0] | levelAtom) as $target
         | if $target == null then null else $context.levels[$target] end
+    elif ._type == "AST.Function" and .name == "AArch64_CanTrapDC" and .parameters == []
+         and (.arguments | length) == 3 and all(.arguments[]; ._type == "AST.Identifier")
+         and .arguments[0].value == "CacheType_Data"
+         and (.arguments[1].value | IN("CacheOp_Clean","CacheOp_CleanInvalidate")) then
+        $context.control.CLIDR_EL1 as $cache
+        | .arguments[2].value as $scope
+        | if (($scope | IN("CacheOpScope_PoC","CacheOpScope_PoP","CacheOpScope_PoDP"))
+                 and ($cache.LoC | IN("001","010","011","100","101","110","111")))
+              or ($scope == "CacheOpScope_PoU"
+                 and any($cache.LoUU, $cache.LoUIS; IN("001","010","011","100","101","110","111")))
+          then true else null end
     elif ._type == "AST.Function" and .name == "ELIsInHost" and .parameters == []
          and (.arguments | length) == 1 then
         (.arguments[0] | levelAtom) as $target
@@ -262,7 +273,7 @@ def observedControl($source; $live; $profiles; $features):
            or $registers.ID_AA64PFR0_EL1."слово" != $live.ID_AA64PFR0_EL1
            or $registers.MIDR_EL1."слово" != $live.MIDR_EL1
         then error("Снимок управляющих регистров не совпадает с профилем Apple VM")
-        else {"CNTKCTL_EL1":{"EL0PTEN":1,"EL0VTEN":1,"EL0PCTEN":1,"EL0VCTEN":1},"CPACR_EL1":{"FPEN":2},"SCTLR_EL1":{"UMA":1,"UCT":1,"DZE":1}}
+        else {"CNTKCTL_EL1":{"EL0PTEN":1,"EL0VTEN":1,"EL0PCTEN":1,"EL0VCTEN":1},"CPACR_EL1":{"FPEN":2},"SCTLR_EL1":{"UMA":1,"UCT":1,"DZE":1,"UCI":1}}
           | if $registers | has("CLIDR_EL1") then
               if ($registers.CLIDR_EL1."слово" | type != "string" or (test("^[0-9a-f]{16}$") | not))
               then error("Неверное слово CLIDR_EL1")
