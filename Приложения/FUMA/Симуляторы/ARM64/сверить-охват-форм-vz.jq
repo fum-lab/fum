@@ -54,16 +54,18 @@ def formCoverage($guest; $live):
         | wordKey(."граф"; ."слово") as $key
         | select($guest | has($key))
         | $guest[$key]] as $executed
+    | ([$levels.failure[]?, (."свидетельстваОтказа"[]."уровень" | numbers)] | unique) as $failures
     | {
         "профиль": profileStatus,
         "исполнение": (
             if ($executed | length) > 0 then "слово-сверено-в-графе-гостя"
             elif ((."свидетельства" | length) > 0 or ($levels.success | length) > 0) then "адресное-свидетельство"
+            elif ($failures | length) > 0 then "подтверждён-только-отказ"
             elif (."машинныеСловаГрафов" // [] | length) > 0 then "слово-получено-при-трансляции"
             else "нет-свидетельства-исполнения"
             end),
         "уровниИсполнения": ([$executed[][], $levels.success[]?, (."свидетельства"[]."уровень" | numbers)] | unique),
-        "уровниОтказа": ([$levels.failure[]?, (."свидетельстваОтказа"[]."уровень" | numbers)] | unique)
+        "уровниОтказа": $failures
       };
 
 ."деталиФорм" as $forms
