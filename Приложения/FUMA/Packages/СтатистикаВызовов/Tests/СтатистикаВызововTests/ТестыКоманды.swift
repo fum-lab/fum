@@ -1,8 +1,9 @@
 import Foundation
-import XCTest
+import Testing
 @testable import СтатистикаВызовов
 
-final class ТестыКоманды: XCTestCase {
+@Suite
+struct ТестыКоманды {
     func выполнить(_ аргументы: [String]) throws -> (Int32, Data, Data) {
         let процесс = Process()
         let каталог: URL
@@ -22,6 +23,7 @@ final class ТестыКоманды: XCTestCase {
         процесс.waitUntilExit()
         return (процесс.terminationStatus, данные, диагностика)
     }
+    @Test
     func test_ТриПроцессаИРазметкаИзТогоЖеОтчёта() throws {
         let временный = try временныйКаталог()
         defer { try? FileManager.default.removeItem(at: временный) }
@@ -34,28 +36,29 @@ final class ТестыКоманды: XCTestCase {
         try (метаданные() + вызов() + результат() + результат(NSNull())).write(to: вход)
         let общие = ["--выход", корень.path, "--задача", задачаФикстуры]
         let первый = try выполнить(["импорт", "--вход", вход.path] + общие)
-        XCTAssertEqual(первый.0, 0)
+        #expect(первый.0 == 0)
         let отчёт = try JSONDecoder().decode(ОтчётСтатистики.self, from: первый.1)
-        XCTAssertEqual(отчёт.прямыхВызовов, 1)
-        XCTAssertEqual(отчёт.несопряжённыхРезультатов, 1)
+        #expect(отчёт.прямыхВызовов == 1)
+        #expect(отчёт.несопряжённыхРезультатов == 1)
         let повтор = try выполнить(["импорт", "--вход", вход.path] + общие)
-        XCTAssertEqual(повтор.1, первый.1)
+        #expect(повтор.1 == первый.1)
         try FileManager.default.removeItem(at: вход)
         let восстановленный = try выполнить(["отчёт"] + общие)
-        XCTAssertEqual(восстановленный.1, первый.1)
+        #expect(восстановленный.1 == первый.1)
         let разметка = try выполнить(["отчёт", "--формат", "markdown"] + общие)
-        XCTAssertEqual(разметка.0, 0)
+        #expect(разметка.0 == 0)
         let текст = String(decoding: разметка.1, as: UTF8.self)
-        XCTAssertTrue(текст.contains("functions.exec"))
-        XCTAssertTrue(текст.contains("не доказывает"))
-        XCTAssertFalse(текст.contains("ПРИВАТНЫЙ_ВЫВОД"))
+        #expect(текст.contains("functions.exec"))
+        #expect(текст.contains("не доказывает"))
+        #expect(!(текст.contains("ПРИВАТНЫЙ_ВЫВОД")))
     }
+    @Test
     func test_КомандаБезЯвногоВходаИОшибкиНеВыдаютАргументы() throws {
         for аргументы in [[], ["импорт"], ["неизвестно", "НЕ_ПЕЧАТАТЬ_АРГУМЕНТ"], ["отчёт", "--выход", "/НЕ_ПЕЧАТАТЬ_АРГУМЕНТ"]] {
             let ответ = try выполнить(аргументы)
-            XCTAssertEqual(ответ.0, 2)
-            XCTAssertTrue(ответ.1.isEmpty)
-            XCTAssertFalse(String(decoding: ответ.2, as: UTF8.self).contains("НЕ_ПЕЧАТАТЬ_АРГУМЕНТ"))
+            #expect(ответ.0 == 2)
+            #expect(ответ.1.isEmpty)
+            #expect(!(String(decoding: ответ.2, as: UTF8.self).contains("НЕ_ПЕЧАТАТЬ_АРГУМЕНТ")))
         }
     }
 }

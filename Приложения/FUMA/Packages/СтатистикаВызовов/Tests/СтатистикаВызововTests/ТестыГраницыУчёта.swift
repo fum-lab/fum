@@ -1,8 +1,10 @@
 import Foundation
-import XCTest
+import Testing
 @testable import СтатистикаВызовов
 
-final class ТестыГраницыУчёта: XCTestCase {
+@Suite
+struct ТестыГраницыУчёта {
+    @Test
     func testНулевойБайтНеУсекаетЯвныйПуть() throws {
         try сФайлом(метаданные() + вызов()) { путь in
             let варианты = [
@@ -10,10 +12,11 @@ final class ТестыГраницыУчёта: XCTestCase {
                 URL(string: путь.absoluteString + "%00другой")!
             ]
             for вариант in варианты {
-                XCTAssertThrowsError(try прочитатьПрефикс(вариант, задача: задачаФикстуры))
+                #expect(throws: (any Error).self) { try прочитатьПрефикс(вариант, задача: задачаФикстуры) }
             }
         }
     }
+    @Test
     func testДекодированныеПоляПроверяютсяДоИзмененияУчёта() throws {
         let исходное = try сводка(метаданные() + вызов()).наблюдения[0]
         let изменения: [(inout [String: Any]) -> Void] = [
@@ -36,10 +39,11 @@ final class ТестыГраницыУчёта: XCTestCase {
             let событие = try JSONDecoder().decode(СобытиеВызова.self, from: JSONSerialization.data(withJSONObject: объект))
             var учёт = try УчётВызовов(задача: задачаФикстуры)
             let до = учёт.отчёт()
-            XCTAssertThrowsError(try учёт.принять([событие]))
-            XCTAssertEqual(учёт.отчёт().наблюдения, до.наблюдения)
+            #expect(throws: (any Error).self) { try учёт.принять([событие]) }
+            #expect(учёт.отчёт().наблюдения == до.наблюдения)
         }
     }
+    @Test
     func test_ПоддельныйХэшНеСкрываетИзменениеСемантики() throws {
         let исходное = try сводка(метаданные() + вызов()).наблюдения[0]
         var объект = try JSONSerialization.jsonObject(with: кодироватьСтатистику(исходное)) as! [String: Any]
@@ -48,7 +52,7 @@ final class ТестыГраницыУчёта: XCTestCase {
         var учёт = try УчётВызовов(задача: задачаФикстуры)
         try учёт.принять([исходное])
         let до = учёт.отчёт()
-        XCTAssertThrowsError(try учёт.принять([событие]))
-        XCTAssertEqual(учёт.отчёт(), до)
+        #expect(throws: (any Error).self) { try учёт.принять([событие]) }
+        #expect(учёт.отчёт() == до)
     }
 }
