@@ -218,18 +218,25 @@ def multiplyDivideEffects($source; $operation; $pattern):
 def logicalForm:
     ."тип" == "Instruction.Instruction" and ."путь"[0:3] == ["A64","dpreg","log_shift"];
 
-def unsignedMemoryEffects($source; $operation; $pattern):
-    ("decode_" + ($operation | ascii_downcase) + "_aarch64_instrs_memory_single_general_immediate_unsigned") as $decoder
+def immediateMemoryEffects($source; $operation; $pattern; $family):
+    ({
+      ldst_pos: {decoder:"unsigned", suffix:"x{22}", offset:"LSL(ZeroExtend(imm12, 64), scale)"},
+      ldst_immpre: {decoder:"signed_pre_idx", suffix:"0x{9}11x{10}", offset:"SignExtend(imm9, 64)", index:"до-доступа"},
+      ldst_immpost: {decoder:"signed_post_idx", suffix:"0x{9}01x{10}", offset:"SignExtend(imm9, 64)", index:"после-доступа"}
+    }[$family]) as $mode
+    | ($mode.index != null) as $writeback
+    | ("decode_" + ($operation | ascii_downcase) + "_aarch64_instrs_memory_single_general_immediate_" + $mode.decoder) as $decoder
     | "execute_aarch64_instrs_memory_single_general_immediate_signed_post_idx" as $executor
     | ($source | functionBody($decoder)) as $decode
     | ($source | functionBody($executor)) as $execute
     | sailPattern($source; $decoder; "LoadStore") as $rawPattern
     | ($pattern[8:10] != "00") as $load
-    | if ($pattern | test("^[01]{2}111001[01]{2}x{22}$") | not)
+    | if ($pattern | test("^[01]{2}11100" + (if $writeback then "0" else "1" end) + "[01]{2}" + $mode.suffix + "$") | not)
          or ([range(32) as $i | select($rawPattern[$i:$i+1] != "x" and $rawPattern[$i:$i+1] != $pattern[$i:$i+1])] | length) != 0
-         or $rawPattern[10:] != $pattern[10:]
-         or ($decode | contains("wback : bool = false;") and contains("postindex : bool = false;")
-             and contains("let 'scale = UInt(size);") and contains("LSL(ZeroExtend(imm12, 64), scale)")
+         or $rawPattern[2:8] != $pattern[2:8] or $rawPattern[10:] != $pattern[10:]
+         or ($decode | contains("wback : bool = " + ($writeback | tostring) + ";")
+             and contains("postindex : bool = " + (($family == "ldst_immpost") | tostring) + ";")
+             and contains("let 'scale = UInt(size);") and contains($mode.offset)
              and contains("let 'datasize = (8 << scale);") and contains("let 'n = UInt(Rn);")
              and contains("let 't = UInt(Rt);")
              and contains("memop = if [opc[0]] == 0b1 then MemOp_LOAD else MemOp_STORE;")
@@ -241,9 +248,19 @@ def unsignedMemoryEffects($source; $operation; $pattern):
              and contains("Mem_read(address, DIV(datasize, 8), accdesc)")
              and contains("X_set(t, regsize) = SignExtend(data, regsize)")
              and contains("X_set(t, regsize) = ZeroExtend(data, regsize)") | not)
-      then error("Не совпадают кодировка или обращения памяти Sail: " + $operation) else . end
+         or ($writeback and (
+             ($decode | contains("if ((memop == MemOp_LOAD & wback) & n == t) & n != 31 then")
+              and contains("if ((memop == MemOp_STORE & wback) & n == t) & n != 31 then")
+              and contains("ConstrainUnpredictable(Unpredictable_WBOVERLAPLD)")
+              and contains("ConstrainUnpredictable(Unpredictable_WBOVERLAPST)") | not)
+             or ($execute | contains("if not_bool(postindex) then {\n        address = address + offset")
+              and contains("if wback then {")
+              and contains("else if postindex then {\n            address = address + offset")
+              and contains("SP_set() = address") and contains("X_set(n, 64) = address") | not)))
+      then error("Не совпадают кодировка или обращения памяти Sail: " + $operation + " " + $family) else . end
     | {"поляЧтения":(if $load then ["Rn"] else ["Rn","Rt"] end),
-       "поляЗаписи":(if $load then ["Rt"] else [] end),
+       "поляЗаписи":((if $load then ["Rt"] else [] end) + (if $writeback then ["Rn"] else [] end)),
        "поляСтековогоУказателя":["Rn"],"состояниеЧтения":[],"состояниеЗаписи":[],
-       "эффектПамяти":{"направление":(if $load then "чтение" else "запись" end),
-                       "байтов":({"00":1,"01":2,"10":4,"11":8}[$pattern[0:2]])}};
+       "эффектПамяти":({"направление":(if $load then "чтение" else "запись" end),
+                       "байтов":({"00":1,"01":2,"10":4,"11":8}[$pattern[0:2]])}
+          + (if $writeback then {"индексация":$mode.index} else {} end))};

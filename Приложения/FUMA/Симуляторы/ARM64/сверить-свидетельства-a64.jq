@@ -495,8 +495,14 @@ def attachFormResources($forms; $manifest; $conditions):
              and ($resources."источники" | type == "array" and length > 0
                   and all(.[]; type == "string" and startswith("https://")))
              and ($resources | if has("эффектПамяти") then
-                    ."эффектПамяти" | type == "object" and keys == ["байтов", "направление"]
-                    and (."байтов" | IN(1,2,4,8)) and (."направление" | IN("чтение","запись"))
+                    ."эффектПамяти" as $memory
+                    | ($memory | type == "object"
+                      and (keys | IN(["байтов","направление"], ["байтов","индексация","направление"]))
+                      and (."байтов" | IN(1,2,4,8)) and (."направление" | IN("чтение","запись")))
+                    and (if $memory | has("индексация") then
+                          ($memory."индексация" | IN("до-доступа","после-доступа"))
+                          and (."поляЗаписи" | index("Rn")) != null
+                         else true end)
                   else true end)
              and ($resources."условныйЭффект" == null or $resources."условныйЭффект" == "GCS")
              and ($resources | (has("поляСтековогоУказателя") and has("полеСтековогоУказателя")) | not)
