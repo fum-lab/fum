@@ -1520,6 +1520,42 @@ case "${1:-}" in
             printf 'Apple VM: %s системных доступов на EL0 дали исключения класса 0x%02x\n' "${#words[@]}" "$expected_ec"
         fi
         ;;
+--vz-ldtr-права-el1)
+        [[ $# == 1 || ( $# == 2 && $2 == --квитанция && -f ${FUMA_A64_GRAPH_FORMS:-} ) ]] || exit 2
+        build_vz
+        source="$source_dir/проба-прав-ldtr-el1.S"
+        words=(385f092b 38df092b 389f092b 785f092b 78df092b 789f092b b85f092b b89f092b
+            f85f092b 381f0930 781f0930 b81f0930 f81f0930)
+        paths=(LDTRB_32_ldst_unpriv LDTRSB_32_ldst_unpriv LDTRSB_64_ldst_unpriv LDTRH_32_ldst_unpriv
+            LDTRSH_32_ldst_unpriv LDTRSH_64_ldst_unpriv LDTR_32_ldst_unpriv LDTRSW_64_ldst_unpriv
+            LDTR_64_ldst_unpriv STTRB_32_ldst_unpriv STTRH_32_ldst_unpriv STTR_32_ldst_unpriv
+            STTR_64_ldst_unpriv)
+        assemble_source vz-unpriv-permission "$source" -DFUMA_UNPRIV_DFSC=13
+        bounded "$output/vz" --проверить-arm64 "$output/vz-unpriv-permission.Image" > "$output/vz-unpriv-permission.stdout"
+        printf 'FUMA:VZ:PSCI:OFF\n' | cmp - "$output/vz-unpriv-permission.stdout"
+        "$llvm_bin/llvm-objdump" -d "$output/vz-unpriv-permission.o" |
+            awk -v words="${words[*]}" 'BEGIN { n = split(words, codes); for (i=1; i<=n; i++) wanted[codes[i]]=1 }
+                $2 in wanted { print $2 }' | cmp <(printf '%s\n' "${words[@]}") -
+        assemble_source vz-unpriv-permission-control "$source" -DFUMA_UNPRIV_DFSC=14
+        status=0
+        bounded "$output/vz" --проверить-arm64 "$output/vz-unpriv-permission-control.Image" \
+            > "$output/vz-unpriv-permission-control.stdout" 2> "$output/vz-unpriv-permission-control.stderr" || status=$?
+        [[ "$status" == 4 && ! -s "$output/vz-unpriv-permission-control.stdout" ]]
+        printf 'FUMA:VZ:TIMEOUT\n' | cmp - "$output/vz-unpriv-permission-control.stderr"
+        if [[ $# == 2 ]]; then
+            names_json=$(jq -cn '$ARGS.positional' --args "${paths[@]}")
+            jq -ce --argjson names "$names_json" \
+                --slurpfile words <(jq -cn '$ARGS.positional' --args "${words[@]}") \
+                -f "$source_dir/сверить-кодировку-a64.jq" "$FUMA_A64_GRAPH_FORMS" |
+                jq -ce --arg image "$(shasum -a 256 < "$output/vz-unpriv-permission.Image" | cut -d' ' -f1)" \
+                    --arg control "$(shasum -a 256 < "$output/vz-unpriv-permission-control.Image" | cut -d' ' -f1)" \
+                    '. + {"сценарий":"--vz-ldtr-права-el1","уровеньОтказа":1,"уровеньОбработчика":1,
+                      "классИсключения":37,"кодОтказа":13,"AP":"00","UAO":0,"обычныйДоступ":41,
+                      "образSHA256":$image,"контрольSHA256":$control,"подменаОтклонена":true}'
+        else
+            printf 'Apple VM: 13 форм LDTR/STTR получили отказ доступа EL1 при AP=00\n'
+        fi
+        ;;
 --vz-daif-el0)
     [[ $# == 1 || ( $# == 2 && $2 == --квитанция && -f ${FUMA_A64_GRAPH_FORMS:-} ) ]] || exit 2
         build_vz

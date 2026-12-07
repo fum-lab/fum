@@ -216,6 +216,35 @@ def compareCurrentELRejection:
           end
       end;
 
+def compareUnprivilegedMemoryPermission:
+    ."проверкаПравLDTRVZ" as $receipt
+    | if $receipt == null then .
+      else ."источник" as $source
+        | [."деталиФорм"[] | select(."тип" == "Instruction.Instruction"
+            and ."путь"[0:3] == ["A64","ldst","ldst_unpriv"]
+            and ."ресурсыИнструкции"."эффектПамяти"."правилоПривилегий" == "AArch64_IsUnprivAccessPriv")
+            | ."путь"] as $paths
+        | if ($receipt | {"сценарий","уровеньОтказа","уровеньОбработчика","классИсключения","кодОтказа",
+                         "AP","UAO","обычныйДоступ","подменаОтклонена"}) !=
+              {"сценарий":"--vz-ldtr-права-el1","уровеньОтказа":1,"уровеньОбработчика":1,"классИсключения":37,
+               "кодОтказа":13,"AP":"00","UAO":0,"обычныйДоступ":41,"подменаОтклонена":true}
+             or ($paths | length) != 13
+             or ([$receipt."кодировки"[]."путь"] | sort) != ($paths | sort)
+             or ([$receipt."кодировки"[]."слово"] | unique | length) != 13
+             or any($receipt."кодировки"[]; ."источник" != $source or (."слово" | test("^[0-9a-f]{8}$") | not))
+             or ([$receipt."образSHA256",$receipt."контрольSHA256"] | unique | length) != 2
+             or any([$receipt."образSHA256",$receipt."контрольSHA256"][]; type != "string" or (test("^[0-9a-f]{64}$") | not))
+          then error("Неверная квитанция отказа доступа LDTR/STTR на EL1")
+          else INDEX($receipt."кодировки"[]; ."путь" | @json) as $byPath
+            | ."деталиФорм" |= map(
+                $byPath[."путь" | @json] as $entry
+                | if ."тип" == "Instruction.Instruction" and $entry != null then
+                    . + {"гостевойОтказДоступа": (guestRejection($receipt; $entry."слово")
+                          + ($receipt | {"кодОтказа","AP","UAO"}))}
+                  else . end)
+          end
+      end;
+
 def compareDAIFRejection:
     ."проверкаDAIFVZ" as $receipt
     | if $receipt == null then .
@@ -496,6 +525,7 @@ def metadataCoverage:
           | map({"профиль": .[0]."профиль", "исполнение": .[0]."исполнение", "форм": length}))
      | compareCurrentELRejection
      | compareDAIFRejection
+     | compareUnprivilegedMemoryPermission
      | compareCounterRejections
      | comparePhysicalTimerRejections
      | compareVirtualTimerRejections
