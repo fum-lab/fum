@@ -38,6 +38,28 @@ package struct ИсполнительКарточек: Codable, Equatable {
     }
 }
 
+package struct РеестрУниверсальныхИсполнителей: Codable, Equatable {
+    package let префиксВеток: String
+    package let исполнители: [String]
+
+    func проверить() throws {
+        let части = префиксВеток.split(separator: "/", omittingEmptySubsequences: false)
+        guard части.count == 6, части[4] == "codex", части[5].isEmpty,
+              префиксВеток.utf8.count <= 140, !исполнители.isEmpty, исполнители.count <= 128,
+              Set(исполнители).count == исполнители.count
+        else { throw Отказ.невернаяКоманда }
+        for имя in исполнители {
+            try ИсполнительКарточек(имя: имя, ветка: префиксВеток + "probe").проверить()
+        }
+    }
+
+    func назначить(имя: String, карточка: String) throws -> ИсполнительКарточек {
+        let исполнитель = ИсполнительКарточек(имя: имя, ветка: префиксВеток + карточка)
+        try исполнитель.проверить()
+        return исполнитель
+    }
+}
+
 package struct НазначениеКарточки: Codable, Equatable {
     package let исполнитель: ИсполнительКарточек
     package let поколение: UInt64
