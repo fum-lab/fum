@@ -8,11 +8,12 @@ empty='{"основа":null,"преобразование":false}'
 base='{"основа":4,"преобразование":false}'
 active='{"основа":4,"преобразование":true}'
 state=$empty
+last=null
 
 step() {
     local event expected actual
-    event=$(jq -cn --argjson state "$state" --argjson key "$1" --arg phase "$2"         --argjson modifiers "$3" --argjson typed "$4" '
-        {"состояние":$state,"событие":{"клавиша":$key,"фаза":$phase,"модификаторы":$modifiers},"введённая-основа":$typed}
+    event=$(jq -cn --argjson state "$state" --argjson key "$1" --arg phase "$2"         --argjson modifiers "$3" --argjson typed "$4" --argjson last "$last" '
+        {"состояние":$state,"событие":{"клавиша":$key,"фаза":$phase,"модификаторы":$modifiers},"введённая-основа":$typed,"последнее-направление":$last}
     ')
     expected=$(jq -cSn --arg route "$5" --argjson direction "$6" --argjson state "$7" '
         {"маршрут":$route,"направление":$direction,"состояние":$state}
@@ -57,5 +58,13 @@ step 231 вниз 8 null Keyboard null "$active"
 step 4 вверх 8 null Keyboard null "$empty"
 step 13 вниз 8 null редактор null "$empty"
 step 231 вверх 0 null редактор null "$empty"
-printf 'Совпали 24 перехода Command и Keyboard
+# Второй физический указатель того же направления повторно вводит результат.
+step 4 вниз 0 4 редактор null "$base"
+step 227 вниз 8 null Keyboard null "$active"
+step 8 вниз 8 null Keyboard '"↑"' "$active"
+last='"↑"'
+step 12 вниз 8 null Keyboard '"повтор"' "$active"
+step 13 вниз 8 null Keyboard '"←"' "$active"
+step 227 вверх 0 null Keyboard null "$empty"
+printf 'Совпали 30 переходов Command и Keyboard
 '

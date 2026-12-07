@@ -147,7 +147,6 @@ final class СеансОкнаТекста: ObservableObject {
     private let таблицы: [Раскладка: ТаблицаКлавишFUMA]
     private var маршрутKeyboard: МаршрутKeyboardFUMA?
     private var ревизияОсновыKeyboard: РевизияРедактораFUMA?
-    private var применёнKeyboard = false
     private let зеркальныеСтроки: Bool
     private let вводТекста: ВводТекстаFUMA
     private let редактор: РедакторСИсториейFUMA
@@ -669,7 +668,6 @@ final class СеансОкнаТекста: ObservableObject {
     func потерянФокус() {
         маршрутKeyboard?.сбросить()
         ревизияОсновыKeyboard = nil
-        применёнKeyboard = false
         guard память.поиск != nil else { return }
         _ = принять(клавиша: 0, фаза: .потеряФокуса, модификаторы: 0)
     }
@@ -694,10 +692,9 @@ final class СеансОкнаТекста: ObservableObject {
             if let ревизияОсновыKeyboard, ревизияОсновыKeyboard != редактор.ревизия {
                 маршрутKeyboard?.сбросить()
                 self.ревизияОсновыKeyboard = nil
-                применёнKeyboard = false
             }
             if case .keyboard(let направление)? = try маршрутKeyboard?.принять(событие) {
-                guard !применёнKeyboard, let направление else { return true }
+                guard let направление else { return true }
                 событие = .init(номер: номерСобытия, клавиша: клавиша, фаза: фаза, модификаторы: модификаторы,
                     времяИсточника: времяИсточника, направлениеKeyboard: направление,
                     клавишаОсновыKeyboard: направление == "↓" ? маршрутKeyboard?.клавишаОсновы : nil)
@@ -719,8 +716,8 @@ final class СеансОкнаТекста: ObservableObject {
                     проверкаКлавиши.подготовкаМаскиМс = Double(конец - начало) / 1_000_000
                 }
             }
-            if событие.направлениеKeyboard != nil, переход.завершённыйШаг {
-                применёнKeyboard = true
+            if let направление = событие.направлениеKeyboard, переход.завершённыйШаг {
+                маршрутKeyboard?.подтверждено(направление)
                 ревизияОсновыKeyboard = редактор.ревизия
             } else if маршрутKeyboard != nil, фаза == .вниз, модификаторы & 8 == 0,
                       (4...39).contains(клавиша) || (45...56).contains(клавиша),
@@ -729,7 +726,6 @@ final class СеансОкнаТекста: ObservableObject {
                       переход.память.текст.начало == переход.память.текст.конец {
                 try маршрутKeyboard?.принять(событие, введенаОснова: true)
                 ревизияОсновыKeyboard = редактор.ревизия
-                применёнKeyboard = false
             }
             if let новыйПлан { ожидающийПлан = новыйПлан }
             if фаза == .вниз, let границаПредъявления {
