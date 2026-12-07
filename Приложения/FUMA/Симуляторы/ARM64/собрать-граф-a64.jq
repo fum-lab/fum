@@ -52,8 +52,8 @@ def instruction($labels; $pc):
         [($op|ascii_upcase) + "_64_dp_2src", registers($args)]
       elif $op == "mul" and ($args|length) == 3 then
         ["MADD_64A_dp_3src", registers($args) + {Ra:"11111"}]
-      elif $op == "msub" and ($args|length) == 4 then
-        ["MSUB_64A_dp_3src", registers($args) + {Ra:uint($args[3]|reg;5)}]
+      elif ($op|IN("madd","msub")) and ($args|length) == 4 then
+        [($op|ascii_upcase) + "_64A_dp_3src", registers($args) + {Ra:uint($args[3]|reg;5)}]
       elif $op == "csel" and ($args|length) == 4 then
         ["CSEL_64_condsel", registers($args) + {cond:uint($args[3]|condition;4)}]
       elif $op == "cset" and ($args|length) == 2 then

@@ -15,8 +15,7 @@ _fum_arithmetic:
   add x10, x2, x8
   cmp x10, x9
   b.hi Lrange
-  mul x11, x2, x0
-  add x0, x1, x11
+  madd x0, x2, x0, x1
   mov x1, #1
   ret
 Lrange:
