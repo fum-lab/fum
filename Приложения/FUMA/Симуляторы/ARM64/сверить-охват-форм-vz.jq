@@ -71,6 +71,29 @@ def formCoverage($guest; $live):
         "уровниОтказа": $failures
       };
 
+def compareCurrentELRejection:
+    [."проверкаПривилегийVZ"[]? | select(."сценарий" == "--vz-привилегии")] as $receipts
+    | if ($receipts | length) == 0 then .
+      else
+        [."деталиСистемныхДоступов"[]
+            | select(."регистр" == "CurrentEL" and ."операция" == "A64.MRS")] as $access
+        | if ($receipts | length) != 1 or ($access | length) != 1
+             or $receipts[0]."уровеньОтказа" != 0 or $receipts[0]."классИсключения" != 0
+             or $receipts[0]."подменаОтклонена" != true
+          then error("Неверная квитанция отказа CurrentEL на EL0")
+          else
+            $access[0]."правилаПоEL".EL0."ветвь" as $rule
+            | if $rule != null and ($rule."тип" != "AST.Function" or $rule."имя" != "Undefined")
+              then error("Правило CurrentEL на EL0 расходится с гостевым исключением")
+              else . + {"сверкаОтказаCurrentEL": {
+                "правило": $rule,
+                "уровень": $receipts[0]."уровеньОтказа",
+                "классИсключения": $receipts[0]."классИсключения",
+                "результат": (if $rule == null then "правило-не-определено" else "согласуется" end)
+              }} end
+          end
+      end;
+
 def metadataCoverage:
     {
         "формы": (."деталиФорм" | {
@@ -104,4 +127,5 @@ def metadataCoverage:
           | group_by([."профиль", ."исполнение"])
           | map({"профиль": .[0]."профиль", "исполнение": .[0]."исполнение", "форм": length}))
      | ."метаданныеПривязок" = metadataCoverage
+     | compareCurrentELRejection
   end
