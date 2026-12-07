@@ -59,6 +59,23 @@ _start:
 #endif
 
 .Lstart:
+#ifdef FUMA_VZ_BFM
+    mrs x2, CurrentEL
+    cmp x2, #4
+    b.ne .Lfailure
+    mov w0, #-1
+    .inst 0x331913e0 // BFM W0, WZR, #25, #4.
+    ldr w2, =FUMA_EXPECTED_BFM32
+    cmp w0, w2
+    b.ne .Lfailure
+    mov x1, #-1
+    .inst 0xb35913e1 // BFM X1, XZR, #25, #4.
+    ldr x2, =0xfffff07fffffffff
+    cmp x1, x2
+    b.ne .Lfailure
+    b .Lstop
+    .ltorg
+#endif
 #ifdef FUMA_A64_FIELD_CODE
     b .LcheckObjectField
 #endif

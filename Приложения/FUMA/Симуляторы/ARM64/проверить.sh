@@ -980,6 +980,20 @@ case "${1:-}" in
             printf 'Apple VM: LDAXR/STLXR изменили RAM с 41 на 42, без MMU подтверждён Data Abort на LDAXR\n'
         fi
         ;;
+    --vz-bfm)
+        [[ $# == 1 ]] || exit 2
+        build_vz
+        assemble vz-bfm -DFUMA_VZ -DFUMA_EXPECTED=11 -DFUMA_VZ_BFM -DFUMA_EXPECTED_BFM32=0xfffff07f
+        bounded "$output/vz" --проверить-arm64 "$output/vz-bfm.Image" > "$output/vz-bfm.stdout"
+        printf 'FUMA:VZ:PSCI:OFF\n' | cmp - "$output/vz-bfm.stdout"
+        assemble vz-bfm-control -DFUMA_VZ -DFUMA_EXPECTED=11 -DFUMA_VZ_BFM -DFUMA_EXPECTED_BFM32=0xfffff07e
+        status=0
+        bounded "$output/vz" --проверить-arm64 "$output/vz-bfm-control.Image" \
+            > "$output/vz-bfm-control.stdout" 2> "$output/vz-bfm-control.stderr" || status=$?
+        [[ "$status" == 4 && ! -s "$output/vz-bfm-control.stdout" ]]
+        printf 'FUMA:VZ:TIMEOUT\n' | cmp - "$output/vz-bfm-control.stderr"
+        printf 'Apple VM: BFM 32 и 64 на EL1, подмена ожидания отклонена\n'
+        ;;
     --vz-crc32)
         [[ $# == 1 || ( $# == 2 && $2 == --квитанция ) ]] || exit 2
         build_vz
