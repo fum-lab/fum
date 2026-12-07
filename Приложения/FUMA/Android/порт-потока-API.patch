@@ -1,0 +1,62 @@
+--- a/Приложения/FUMA/Симуляторы/ПривязкиAPI.swift
++++ b/Приложения/FUMA/Симуляторы/ПривязкиAPI.swift
+@@ -114,7 +114,7 @@
+             return значение
+         }
+         if текст.hasPrefix("@") { return try прочитать(тип, String(текст.dropFirst())) }
+-        #if !os(Linux)
++        #if !os(Linux) && !os(Android)
+         if тип == CFDictionary.self {
+             guard let словарь = (try? JSONSerialization.jsonObject(with: Data(текст.utf8))) as? [String: Any],
+                   let значение = (словарь as CFDictionary) as? T else { throw Отказ.аргументы }
+@@ -564,7 +564,7 @@
+             return значение
+         }
+         if текст.hasPrefix("@") { return try прочитать(тип, String(текст.dropFirst())) }
+-        #if !os(Linux)
++        #if !os(Linux) && !os(Android)
+         if тип == CFDictionary.self {
+             guard let словарь = (try? JSONSerialization.jsonObject(with: Data(текст.utf8))) as? [String: Any],
+                   let значение = (словарь as CFDictionary) as? T else { throw Отказ.аргументы }
+@@ -905,6 +905,7 @@
+ extension КаталогAPI {
+     mutating func заполнить() {
+         модуль1()
++        подключитьAndroid()
+         #if FUMA_PORTABLE
+         подключитьПереносимыеТипы()
+         #endif
+--- a/Приложения/FUMA/macOS/Sources/ИсполнениеОператора/КаталогAPI.swift
++++ b/Приложения/FUMA/macOS/Sources/ИсполнениеОператора/КаталогAPI.swift
+@@ -1706,7 +1706,9 @@
+             конецБлока = начало + число
+             последниеШаги.insert(конецБлока - 1)
+         }
+-        #if os(Linux)
++        #if os(Android)
++        var модули: Set<String> = ["Foundation", "Android"]
++        #elseif os(Linux)
+         var модули: Set<String> = ["Foundation", "Glibc"]
+         #else
+         var модули: Set<String> = ["Foundation", "Darwin"]
+--- a/Приложения/FUMA/macOS/Sources/ИсполнениеОператора/ПотокНативныхВызовов.swift
++++ b/Приложения/FUMA/macOS/Sources/ИсполнениеОператора/ПотокНативныхВызовов.swift
+@@ -1,6 +1,8 @@
+ // @generated фум-привязки | Правьте входы или Инструменты/генератор-привязок.
+ import Foundation
+-#if os(Linux)
++#if os(Android)
++import Android
++#elseif os(Linux)
+ import Glibc
+ #else
+ import Darwin
+@@ -124,7 +126,7 @@
+             let принято = буфер.withUnsafeMutableBytes { read(вход.fileDescriptor, $0.baseAddress, $0.count) }
+             if принято < 0 {
+                 if errno == EINTR { continue }
+-                throw POSIXError(POSIXErrorCode(rawValue: errno) ?? .EIO)
++                throw POSIXError(POSIXError.Code(rawValue: errno) ?? .EIO)
+             }
+             if принято == 0 {
+                 if трансляция {

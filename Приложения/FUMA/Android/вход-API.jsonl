@@ -1,0 +1,11 @@
+{"id":"min","операция":"Swift.min<Int>(Int,Int)","аргументы":{"1":"19","2":"-7"}}
+{"id":"save","операция":"Swift.min<Int>(Int,Int)","аргументы":{"1":"19","2":"-7","сохранить":"m"}}
+{"id":"ref","операция":"Swift.min<Int>(Int,Int)","аргументы":{"1":"@m","2":"-8"}}
+{"id":"overlap","операция":"Android.getpagesize()","аргументы":{"сохранить":"m"}}
+{"id":"page","операция":"Android.getpagesize()","аргументы":{}}
+{"id":"save-page","операция":"Android.getpagesize()","аргументы":{"сохранить":"pg"}}
+{"id":"wrong-type","операция":"Swift.min<Int>(Int,Int)","аргументы":{"1":"@pg","2":"0"}}
+{"id":"bad-argument","операция":"Swift.min<Int>(Int,Int)","аргументы":{"1":"false","2":"1"}}
+{"id":"drop","операция":"освободить-значение","аргументы":{"имя":"m"}}
+{"id":"released","операция":"Swift.min<Int>(Int,Int)","аргументы":{"1":"@m","2":"0"}}
+{"id":"missing","операция":"Swift.min<Int>(Int,Int)","аргументы":{"1":"1","2":"@missing"}}

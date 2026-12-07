@@ -2457,6 +2457,34 @@ import Testing
         }
     }
 
+    @Test func специализацияSwiftAndroidARM64() throws {
+        let граф = #"""
+        {"module":{"name":"Swift","platform":{"architecture":"aarch64","environment":"android23","operatingSystem":{"name":"linux"}}},"symbols":[
+          {"kind":{"identifier":"swift.func"},"pathComponents":["min(_:_:)"],
+           "availability":[{"domain":"Swift","introduced":{"major":6,"minor":4}},{"domain":"macOS","isUnconditionallyUnavailable":true}],
+           "swiftGenerics":{"parameters":[{"name":"T","index":0,"depth":0}],"constraints":[{"kind":"conformance","lhs":"T","rhs":"Comparable"}]},
+           "functionSignature":{"parameters":[{"name":"x","declarationFragments":[{"kind":"typeIdentifier","spelling":"T"}]},
+                                                {"name":"y","declarationFragments":[{"kind":"typeIdentifier","spelling":"T"}]}],
+                                "returns":[{"kind":"typeIdentifier","spelling":"T"}]}}
+        ]}
+        """#
+        let запрос = Специализация(функция: "min(_:_:)", аргументы: ["Int"])
+        let ключ = "Swift.min<Int>(Int,Int)"
+        let карточка = """
+        ```json
+        {"модуль":"Swift","специализация":{"функция":"min(_:_:)","аргументы":["Int"]},"сигнатуры":["\(ключ)"]}
+        ```
+        """
+        #expect(try охват(Data(граф.utf8), специализация: запрос).contains(ключ))
+        let список = try СписокПривязок(карточка: карточка, граф: Data(граф.utf8))
+        #expect(список.привязки.map(\.вызов) == ["{ Swift.min($0, $1) } as @Sendable (Int, Int) -> Int"])
+        for (исходное, чужое) in [("android23", "gnu"), ("android23", "android23x"), ("aarch64", "x86_64"),
+                                  (#""name":"Swift""#, #""name":"Other""#)] {
+            let другой = граф.replacingOccurrences(of: исходное, with: чужое)
+            #expect(throws: Отказ.self) { try охват(Data(другой.utf8), специализация: запрос) }
+        }
+    }
+
     @Test func владелецИмпортированногоТипаЗависитОтЦелевогоSDK() throws {
         func проверить(_ модуль: String, _ тип: String, _ ключ: String, _ цель: String) throws -> String? {
             let граф = """
