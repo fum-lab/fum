@@ -117,6 +117,8 @@ public struct МаршрутKeyboardFUMA {
         self.граф = граф
     }
 
+    public var клавишаОсновы: Int? { состояние.основа }
+
     public mutating func сбросить() {
         состояние = .init(основа: nil, преобразование: false)
     }
