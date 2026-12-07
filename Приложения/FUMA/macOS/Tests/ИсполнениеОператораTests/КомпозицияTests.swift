@@ -1,11 +1,12 @@
 import Darwin
 import Foundation
-import XCTest
+import Testing
 import КонтейнерНаблюдений
 
 @testable import ИсполнениеОператора
 
-final class ПроверкиКомпозицииАдаптера: XCTestCase {
+@Suite
+struct ПроверкиКомпозицииАдаптера {
   let корень = URL(fileURLWithPath: #filePath).deletingLastPathComponent()
     .deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
     .deletingLastPathComponent().deletingLastPathComponent()
@@ -15,7 +16,7 @@ final class ПроверкиКомпозицииАдаптера: XCTestCase {
     try FileManager.default.createDirectory(
       at: временный, withIntermediateDirectories: false,
       attributes: [.posixPermissions: 0o700])
-    let путь = try XCTUnwrap(realpath(временный.path, nil))
+    let путь = try #require(realpath(временный.path, nil))
     defer {
       free(путь)
       try? FileManager.default.removeItem(at: временный)
@@ -24,20 +25,21 @@ final class ПроверкиКомпозицииАдаптера: XCTestCase {
   }
 
   func объект(_ данные: Data) throws -> [String: Any] {
-    try XCTUnwrap(JSONSerialization.jsonObject(with: данные) as? [String: Any])
+    try #require(JSONSerialization.jsonObject(with: данные) as? [String: Any])
   }
 
   func идентификатор(_ ответ: [String: Any]) throws -> String {
-    let квитанция = try XCTUnwrap(ответ["квитанция"] as? [String: Any])
-    let описание = try XCTUnwrap(квитанция["описание"] as? [String: Any])
-    return try XCTUnwrap(описание["идентификатор"] as? String)
+    let квитанция = try #require(ответ["квитанция"] as? [String: Any])
+    let описание = try #require(квитанция["описание"] as? [String: Any])
+    return try #require(описание["идентификатор"] as? String)
   }
 
+  @Test
   func test_ПрежняяЗаписьV1ПовторяетсяНовымАдаптером() throws {
     let данные = try Data(
       contentsOf: корень.appendingPathComponent(
         "Прототипы/память-структурирующих-операторов/Проверки/композиция/запись-v1.json"))
-    let эталон = try XCTUnwrap(объект(данные)["наблюдение"] as? NSDictionary)
+    let эталон = try #require(объект(данные)["наблюдение"] as? NSDictionary)
     try сКаталогом { каталог in
       let сегмент = try Сегмент(кореньДанных: каталог, запись: true)
       let описание = ОписаниеНаблюдения(
@@ -49,13 +51,12 @@ final class ПроверкиКомпозицииАдаптера: XCTestCase {
         КомандноеИсполнениеОператора.выполнить(аргументы: [
           "--повторить-оператор", квитанция.описание.идентификатор, "--журнал", каталог.path,
         ]))
-      XCTAssertEqual(повтор["наблюдение"] as? NSDictionary, эталон)
-      XCTAssertEqual(
-        эталон["хэшНаблюдения"] as? String,
-        "sha256:b220e79abaa1ff5d92452b2dc71fa08b0ce3756edca373214911ed9fb04a0e81")
+      #expect((повтор["наблюдение"] as? NSDictionary) == эталон)
+      #expect((эталон["хэшНаблюдения"] as? String) == "sha256:b220e79abaa1ff5d92452b2dc71fa08b0ce3756edca373214911ed9fb04a0e81")
     }
   }
 
+  @Test
   func test_КомпозицияПовторяетсяПослеУдаленияВсехИсходныхОпределений() throws {
     try сКаталогом { каталог in
       let источник = корень.appendingPathComponent(
@@ -85,11 +86,9 @@ final class ПроверкиКомпозицииАдаптера: XCTestCase {
         КомандноеИсполнениеОператора.выполнить(аргументы: [
           "--повторить-оператор", try идентификатор(первый), "--журнал", каталог.path,
         ]))
-      XCTAssertEqual(первый["наблюдение"] as? NSDictionary, второй["наблюдение"] as? NSDictionary)
+      #expect((первый["наблюдение"] as? NSDictionary) == (второй["наблюдение"] as? NSDictionary))
       let наблюдение = первый["наблюдение"] as! [String: Any]
-      XCTAssertEqual(
-        (наблюдение["результат"] as! [String: Any])["значение"] as? String,
-        "{\"пара\":[6,8],\"три\":[2,4,6]}")
+      #expect(((наблюдение["результат"] as! [String: Any])["значение"] as? String) == "{\"пара\":[6,8],\"три\":[2,4,6]}")
     }
   }
 }
