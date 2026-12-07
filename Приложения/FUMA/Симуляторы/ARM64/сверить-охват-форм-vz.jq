@@ -36,11 +36,12 @@ def liveLevels($forms):
              or ($catalog | has($key) | not)
              or $receipt."слово" != $receipt."кодировка"."слово"
           then error("Адресная квитанция не привязана к форме текущего каталога")
-          else . + {key: $key} | del(.receipt) end)
+          else . + {key: $key} end)
     | group_by(.key)
     | map({key: .[0].key, value: {
         success: [.[].success | numbers],
-        failure: [.[].failure | numbers]}})
+        failure: [.[].failure | numbers],
+        fp16Rejection: ([.[] | select(.failure != null and .receipt."сценарий" == "--vz-fp16-отказы") | .receipt] | first)}})
     | from_entries;
 
 def attachBFCExecution:
@@ -425,7 +426,10 @@ def metadataCoverage:
      | liveLevels($forms) as $live
      | attachBFCExecution
      | attachCHKFEATExecution
-     | ."деталиФорм" |= map(. + {"границаПодтверждения": formCoverage($guest; $live)})
+     | ."деталиФорм" |= map(
+         (if ."тип" == "Instruction.Instruction" then $live[."путь" | @json].fp16Rejection else null end) as $rejection
+         | if $rejection == null then . else . + {"гостевойОтказ": $rejection} end
+         | . + {"границаПодтверждения": formCoverage($guest; $live)})
      | ."границыПодтвержденияФорм" = (
           [."деталиФорм"[]."границаПодтверждения"]
           | group_by([."профиль", ."исполнение"])
