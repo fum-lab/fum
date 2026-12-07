@@ -67,9 +67,12 @@ def guardValue($context):
     elif ._type == "AST.Function" and .name == "IsFeatureImplemented" and .parameters == []
          and (.arguments | length) == 1 and .arguments[0]._type == "AST.Identifier" then
         $context.features[.arguments[0].value] | if type == "boolean" then . else null end
-    elif $context.level != null and $context.level != "EL0" and ._type == "AST.Function"
+    elif $context.level != null and ._type == "AST.Function"
          and (.name | IN("EffectivelyAtEL0InHost", "EffectivelyAtEL0NotInHost"))
-         and .arguments == [] and .parameters == [] then false
+         and .arguments == [] and .parameters == [] then
+        if $context.level != "EL0" then false
+        elif $context.levels.EL2 == false then .name == "EffectivelyAtEL0NotInHost"
+        else null end
     elif ._type == "AST.Function" and .name == "HaveEL" and .parameters == []
          and (.arguments | length) == 1 then
         (.arguments[0] | levelAtom) as $target
