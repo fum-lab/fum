@@ -1212,7 +1212,7 @@ case "${1:-}" in
             printf 'Apple VM: LDAXR/STLXR изменили RAM с 41 на 42, без MMU подтверждён Data Abort на LDAXR\n'
         fi
         ;;
---vz-fp-регистры-el0|--vz-регистры-потока-el0|--vz-bfc-el0|--vz-chkfeat-el0|--vz-32-битные-формы-el0|--vz-логические-формы-el0)
+--vz-fp-регистры-el0|--vz-регистры-потока-el0|--vz-bfc-el0|--vz-chkfeat-el0|--vz-32-битные-формы-el0|--vz-логические-формы-el0|--vz-однооперандные-формы-el0)
         [[ $# == 1 || ( $# == 2 && $2 == --квитанция ) ]] || exit 2
         build_vz
         options=()
@@ -1266,8 +1266,17 @@ case "${1:-}" in
                 ORN_64_log_shift EON_64_log_shift ANDS_64_log_shift BICS_64_log_shift
                 AND_64_log_shift BIC_64_log_shift ORR_64_log_shift EOR_64_log_shift)
             values='{"ORN32":"00000000fffffff7","EON32":"00000000fffffff6","ORN64":"fffffffffffffff7","EON64":"fffffffffffffff6","ANDS":2,"BICS":0,"AND64":"0000000000000002","BIC64":"0000000100000001","ORR64":"000000010000000b","EOR64":"0000000100000009","NZCV":["1111","1111","0000","0100"]}'
+        elif [[ $1 == --vz-однооперандные-формы-el0 ]]; then
+            source="$source_dir/проба-bfc-el0.S"
+            stem=vz-unary-el0
+            options+=(-DFUMA_UNARY_EL0)
+            words=(5ac0012b 5ac0052b 5ac0092b 5ac0112b 5ac0152b
+                dac0012b dac0052b dac0092b dac00d2b dac0112b dac0152b)
+            paths=(RBIT_32_dp_1src REV16_32_dp_1src REV_32_dp_1src CLZ_32_dp_1src CLS_32_dp_1src
+                RBIT_64_dp_1src REV16_64_dp_1src REV32_64_dp_1src REV_64_dp_1src CLZ_64_dp_1src CLS_64_dp_1src)
+            values='{"вход":"0123456789abcdef","результаты":["00000000f7b3d591","00000000ab89efcd","00000000efcdab89","0000000000000000","0000000000000000","f7b3d591e6a2c480","23016745ab89efcd","67452301efcdab89","efcdab8967452301","0000000000000007","0000000000000006"],"NZCV":"1111"}'
         fi
-        if [[ $1 == --vz-32-битные-формы-el0 || $1 == --vz-логические-формы-el0 ]]; then
+        if [[ $1 == --vz-32-битные-формы-el0 || $1 == --vz-логические-формы-el0 || $1 == --vz-однооперандные-формы-el0 ]]; then
             profile='{}'
             if [[ $# == 2 ]]; then
                 [[ -f ${FUMA_A64_GRAPH_FORMS:-} ]] || exit 2
