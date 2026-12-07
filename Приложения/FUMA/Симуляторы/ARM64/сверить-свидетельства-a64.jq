@@ -427,6 +427,8 @@ def encodedRegister($fields; $stackFields):
 def checkGraphWordRegisters($form; $resources; $abi):
     if $resources | has("эффектПамяти") then
       error("Граф " + ."граф" + " использует слово " + ."слово" + " с эффектом памяти без соглашения доступа")
+    elif $resources."формированиеАдреса" != null then
+      error("Граф " + ."граф" + " использует PC-относительный адрес вне соглашения об адресах")
     elif $resources."условиеКонтекста" != null then
       error("Граф " + ."граф" + " использует операцию вне контекста исполнения графа")
     elif $resources."аутентификацияПерехода" != null then
@@ -524,6 +526,16 @@ def attachFormResources($forms; $manifest; $conditions):
                           and (."поляЗаписи" | index("Rn")) != null
                          else true end)
                   else true end)
+             and (if $resources."формированиеАдреса" == null then true else
+                    $matches[0]."операция" as $operation
+                    | ($operation | IN("ADR","ADRP"))
+                    and $resources."формированиеАдреса" == {"поляСмещения":["immhi","immlo"],"битСмещения":21,
+                        "сдвиг":(if $operation == "ADRP" then 12 else 0 end)}
+                    and $resources."поляЧтения" == [] and $resources."поляЗаписи" == ["Rd"]
+                    and $resources."состояниеЧтения" == ["PC"] and $resources."состояниеЗаписи" == []
+                    and any($matches[0]."поляКодировки"[]; ."имя" == "immhi" and ."ширина" == 19 and ."смещение" == 5)
+                    and any($matches[0]."поляКодировки"[]; ."имя" == "immlo" and ."ширина" == 2 and ."смещение" == 29)
+                  end)
              and ($resources."условныйЭффект" == null or $resources."условныйЭффект" == "GCS")
              and ($resources | (has("поляСтековогоУказателя") and has("полеСтековогоУказателя")) | not)
              and ($resources | stackFields | type == "array" and length == (unique | length)

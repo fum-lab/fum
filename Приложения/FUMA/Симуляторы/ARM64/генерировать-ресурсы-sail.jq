@@ -49,6 +49,9 @@ def unaryOperation:
 | [."формы"[] | select(."тип" == "Instruction.Instruction" and
      ."путь"[0:3] == ["A64","control","branch_reg"] and
      (."операция" | IN("DRPS","ERET","ERETA")))] as $exceptionReturns
+| [."формы"[] | select(."тип" == "Instruction.Instruction" and
+     ."путь"[0:3] == ["A64","dpimm","pcreladdr"] and
+     (."операция" | IN("ADR","ADRP")))] as $pcRelativeAddresses
 | if ($immediateMemory | group_by(."путь"[2]) | map(length)) != [13,13,13]
     or ($otherMemory | group_by(."путь"[2]) | map(length)) != [17,13,13] or ($literalMemory | length) != 3
     or ($pairMemory | group_by(."путь"[2]) | map(length)) != [4,5,5,5]
@@ -57,7 +60,8 @@ def unaryOperation:
     or ($multiplyDivide | length) != 14 or ($unary | length) != 17 or ($arithmetic | group_by(."путь"[2]) | map(length)) != [8,8,8,8]
     or ($registerBranches | group_by(."операция") | map(length)) != [1,4,1,4,1,2]
     or ($exceptionReturns | group_by(."операция") | map(length)) != [1,1,2]
-    or (($logical + $logicalImmediate + $moveWide + $bitfield + $multiplyDivide + $conditional + $unary + $arithmetic + $immediateMemory + $otherMemory + $pairMemory + $literalMemory + $directBranches + $registerBranches + $exceptionReturns) | map(."путь") | unique | length) != 246
+    or ($pcRelativeAddresses | group_by(."операция") | map(length)) != [1,1]
+    or (($logical + $logicalImmediate + $moveWide + $bitfield + $multiplyDivide + $conditional + $unary + $arithmetic + $immediateMemory + $otherMemory + $pairMemory + $literalMemory + $directBranches + $registerBranches + $exceptionReturns + $pcRelativeAddresses) | map(."путь") | unique | length) != 248
   then error("Неполный набор производных ресурсов Sail") else . end
 | [
     ($unary | group_by(."операция")[] | .[0]."операция" as $operation
@@ -86,6 +90,8 @@ def unaryOperation:
      | {form:."путь"[-1], effects:registerBranchEffects($sail; $sailBase; ."операция"; $pattern), shared:true}),
     ($exceptionReturns[] | (."поляКодировки" | sort_by(-."смещение") | map(."шаблон") | join("")) as $pattern
      | {form:."путь"[-1], effects:exceptionReturnEffects($sail; $sailBase; ."операция"; $pattern), shared:true}),
+    ($pcRelativeAddresses[] | (."поляКодировки" | sort_by(-."смещение") | map(."шаблон") | join("")) as $pattern
+     | {form:."путь"[-1], effects:pcRelativeAddressEffects($sail; ."операция"; $pattern)}),
     ($arithmetic[] | (."поляКодировки" | sort_by(-."смещение") | map(."шаблон") | join("")) as $pattern
      | {operation:."операция", count:1, effects:addSubEffects($sail; ."операция"; $pattern; ."путь"[2])})
   ]

@@ -544,3 +544,24 @@ def exceptionReturnEffects($source; $base; $operation; $pattern):
     | if $pac or ($source | test("(?m)^function clause __DecodeA64_BranchExcSys .*0b" + $pattern
                               + " as __opcode[^\\n]*\\n(?:[^\\n]*\\n){0,6}    " + $decoder + "\\("))
       then . else error("Не найдена точная кодировка возврата в Sail: " + $operation) end;
+
+def pcRelativeAddressEffects($source; $operation; $pattern):
+    ($operation == "ADRP") as $page
+    | "aarch64_instrs_integer_arithmetic_address_pc_rel" as $family
+    | ("decode_" + ($operation | ascii_downcase) + "_" + $family) as $decoder
+    | ("execute_" + $family) as $executor
+    | ($source | functionBody($decoder)) as $decode
+    | ($source | functionBody($executor)) as $execute
+    | ((if $page then "1" else "0" end) + "xx10000" + ("x" * 24)) as $encoding
+    | if $pattern != $encoding or sailPattern($source; $decoder; "DataProcImm") != $encoding
+         or ($decode | contains("let 'd = UInt(Rd);")
+             and contains("let page : bool = op == 0b1;")
+             and test("if page then \\{\\s*imm = SignExtend\\(\\(immhi @ immlo\\) @ Zeros\\(12\\), 64\\)\\s*\\} else \\{\\s*imm = SignExtend\\(immhi @ immlo, 64\\)")
+             and contains($executor + "(d, imm, page)") | not)
+         or ($execute | contains("base : bits(64) = PC_read();")
+             and test("if page then \\{\\s*base\\[11 \\.\\. 0\\] = Zeros\\(12\\)")
+             and contains("X_set(d, 64) = base + imm") | not)
+      then error("Не совпадают кодировка или эффекты PC-относительного адреса Sail: " + $operation) else . end
+    | {"поляЧтения":[],"поляЗаписи":["Rd"],"состояниеЧтения":["PC"],"состояниеЗаписи":[],
+       "формированиеАдреса":{"поляСмещения":["immhi","immlo"],"битСмещения":21,
+                           "сдвиг":(if $page then 12 else 0 end)}};
