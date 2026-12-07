@@ -8,9 +8,13 @@ import Testing
     .deletingLastPathComponent().deletingLastPathComponent()
   let пакеты = пакет.deletingLastPathComponent().deletingLastPathComponent().appendingPathComponent("fuma/packages")
   let источник = пакеты.appendingPathComponent("текст-вызова-api/определение.json")
-  let определение = try ОпределениеОператора.разобрать(Data(contentsOf: источник))
+  let данные = try Data(contentsOf: источник)
+  let ресурс = пакет.appendingPathComponent("Sources/FUMStructuringOperatorMemory/Определения/текст-вызова-api.json")
+  #expect(try Data(contentsOf: ресурс) == данные)
+  let определение = try ОпределениеОператора.разобрать(данные)
 
   let обычный = #"    try выполнить(&память, "Sample.read", { $0 })"#
+  #expect(try Data(ТекстВызоваAPI(имя: "Sample.read", выражение: "{ $0 }").исходник().utf8) == Data(обычный.utf8))
   let изменяющий = #"    try выполнитьИзменение(&память, "Sample.change", { $0 += 1 })"#
   let ожидающий = """
       if #available(macOS 27.3, iOS 27.3, *) {

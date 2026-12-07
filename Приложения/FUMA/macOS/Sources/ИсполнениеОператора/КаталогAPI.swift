@@ -1,4 +1,7 @@
 import Foundation
+#if FUMA_MACOS
+import FUMStructuringOperatorMemory
+#endif
 #if canImport(CryptoKit)
 import CryptoKit
 #endif
@@ -1126,7 +1129,8 @@ struct КаталогAPI: Sendable {
         guard let имя = полныеИмена[ключ], !имя.isEmpty else { throw Отказ.имя }
         return имя
     }
-    private var инструкции: [String: (модули: [String], код: String)] = [:]
+    private typealias Инструкция = (модули: [String], код: @Sendable () throws -> String)
+    private var инструкции: [String: Инструкция] = [:]
     private var импортыПереводаSDK: [String] = []
     private var ожидания = Set<String>()
     private var версияОбщихМодулей: String?
@@ -1153,7 +1157,7 @@ static func обзорКандидатовLinux() throws -> Data {
         числоОсновныхЗаписей = записи.count
         // Именованный аргумент и строковый результат первого протокола FUMA.
         let имя = "тип-содержимого"
-        инструкции[имя] = (["Foundation"], "    try обработать(\"\(имя)\", определитьТипСодержимого)")
+        инструкции[имя] = (["Foundation"], { "    try обработать(\"\(имя)\", определитьТипСодержимого)" })
         функции[имя] = { _, аргументы in try определитьТипСодержимого(аргументы) }
         #if FUMA_MACOS || FUMA_CTLINE
         подключитьБиблиотеки()
@@ -1596,7 +1600,12 @@ static func обзорКандидатовLinux() throws -> Data {
 
     mutating func добавитьНедоступную(_ имя: String) {
         // Перевод сохраняет место отказа в потоке. Каталог вызовов не объявляет этот ключ доступным.
-        инструкции[имя] = ([], "    \(Self.отказПеревода(имя))")
+        #if FUMA_MACOS
+        let запись = ТекстВызоваAPI(имя: имя, доступен: false)
+        инструкции[имя] = ([], { try запись.исходник() })
+        #else
+        инструкции[имя] = ([], { "    \(Self.отказПеревода(имя))" })
+        #endif
     }
 
     private static func отказПеревода(_ имя: String) -> String {
@@ -1636,6 +1645,12 @@ static func обзорКандидатовLinux() throws -> Data {
         записи.append(запись)
         #endif
         if ожидает { ожидания.insert(имя) }
+        #if FUMA_MACOS
+        let записьТекста = ТекстВызоваAPI(
+            имя: имя, выражение: выражение, команда: команда,
+            изменяет: изменяет, ожидает: ожидает, версия: начинаяСMacOS, условие: условиеApple)
+        let код: @Sendable () throws -> String = { try записьТекста.исходник() }
+        #else
         let функция = ожидает ? "await выполнитьОжидание" : изменяет ? "выполнитьИзменение" : "выполнить"
         var вызов = команда ?? "    try \(функция)(&память, \"\(имя)\", \(выражение))"
         if let версия = начинаяСMacOS {
@@ -1648,13 +1663,16 @@ static func обзорКандидатовLinux() throws -> Data {
                 }
             """
         }
+        let текст = вызов
+        let код: @Sendable () throws -> String = { текст }
+        #endif
         let модуль = импорт ?? String(имя.prefix { $0 != "." })
         #if canImport(FoundationEssentials)
         let модульПеревода = модуль
         #else
         let модульПеревода = модуль == "FoundationEssentials" ? "Foundation" : модуль
         #endif
-        инструкции[имя] = ([модульПеревода] + зависимости + импортыПереводаSDK, вызов)
+        инструкции[имя] = ([модульПеревода] + зависимости + импортыПереводаSDK, код)
     }
 
     /// В исходник попадают только выражения из собранных привязок.
@@ -1686,9 +1704,9 @@ static func обзорКандидатовLinux() throws -> Data {
         let ожидает = операции.contains { ожидания.contains($0) }
         var предыдущая: [String]?
         for (индекс, имя) in операции.enumerated() {
-            let инструкция: (модули: [String], код: String)
+            let инструкция: Инструкция
             if имя == "освободить-значение" {
-                инструкция = (["Foundation"], "    try освободить(&память)")
+                инструкция = (["Foundation"], { "    try освободить(&память)" })
             } else if let запись = инструкции[имя] {
                 инструкция = запись
             } else { throw Отказ.имя }
@@ -1704,7 +1722,7 @@ static func обзорКандидатовLinux() throws -> Data {
                 let ключи = Array(операции[индекс..<индекс + число])
                 файлы[группа, default: []].append("    try начатьСобытие(&память, ключи: \(String(reflecting: ключи)))")
             }
-            файлы[группа, default: []].append(инструкция.код)
+            файлы[группа, default: []].append(try инструкция.код())
             if последниеШаги.contains(индекс) {
                 файлы[группа, default: []].append("    try закончитьСобытие(&память)")
             }
