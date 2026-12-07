@@ -238,29 +238,45 @@ def cacheAccessWord:
     elif ."регистр" == "DC ZVA" and ."операция" == "A64.DC" and ."именаКодировок" == ["ZVA"] then "d50b7423"
     else null end;
 
-def compareCacheRejections:
-    ."проверкаКэшаEL0VZ" as $receipt
-    | if $receipt == null then .
-      elif $receipt."сценарий" != "--vz-кэш-el0"
+def compareSystemRejections($receipt; $scenario; $words; $profileMatches; $summary; word):
+    if $receipt == null then .
+      elif $receipt."сценарий" != $scenario
            or $receipt."уровеньОтказа" != 0 or $receipt."уровеньОбработчика" != 1
            or $receipt."классИсключения" != 24 or $receipt."подменаОтклонена" != true
-           or $receipt."слова" != ["d53b0022","d50b7423"]
+           or $receipt."слова" != $words
            or ."наблюдаемыеРегистры".ID_AA64PFR0_EL1[-3:-2] != "0"
-           or ."наблюдаемыеУправляющиеПоля".SCTLR_EL1.UCT != "0"
-           or ."наблюдаемыеУправляющиеПоля".SCTLR_EL1.DZE != "0"
-      then error("Неверная квитанция доступов к кэшу на EL0")
+           or ($profileMatches | not)
+      then error("Неверная квитанция системных доступов на EL0: " + $scenario)
       else
-        [."деталиСистемныхДоступов"[] | select(cacheAccessWord != null)] as $accesses
-        | if ([$accesses[] | cacheAccessWord] | sort) != ($receipt."слова" | sort)
+        [."деталиСистемныхДоступов"[] | select(word != null)] as $accesses
+        | if ([$accesses[] | word] | sort) != ($receipt."слова" | sort)
              or any($accesses[]; ."правилаПоEL".EL0."ветвь" !=
                 {"тип":"AST.Function","имя":"AArch64_SystemAccessTraptoEL1orEL2"})
-          then error("Правила доступов к кэшу на EL0 расходятся с гостевыми исключениями")
-          else . + {"сверкаОтказовКэша":{"доступов":2,"результат":"согласуется"}}
+          then error("Правила системных доступов на EL0 расходятся с гостевыми исключениями: " + $scenario)
+          else . + {($summary):{"доступов":($words | length),"результат":"согласуется"}}
             | ."деталиСистемныхДоступов" |= map(
-                cacheAccessWord as $word
+                word as $word
                 | if $word == null then . else . + {"гостевойОтказ": guestRejection($receipt; $word)} end)
           end
       end;
+
+def compareCacheRejections:
+    compareSystemRejections(."проверкаКэшаEL0VZ"; "--vz-кэш-el0"; ["d53b0022","d50b7423"];
+        (."наблюдаемыеУправляющиеПоля".SCTLR_EL1 | .UCT == "0" and .DZE == "0");
+        "сверкаОтказовКэша"; cacheAccessWord);
+
+def rctxAccessWord:
+    if ."именаКодировок" != ["RCTX"] then null
+    else { "A64.CFP":{"CFP RCTX":"d50b7383"},
+           "A64.CPP":{"CPP RCTX":"d50b73e3"},
+           "A64.DVP":{"DVP RCTX":"d50b73a3"}}[."операция"][."регистр"]
+    end;
+
+def compareRCTXRejections:
+    compareSystemRejections(."проверкаRCTXEL0VZ"; "--vz-rctx-el0"; ["d50b7383","d50b73e3","d50b73a3"];
+        (."наблюдаемыеУправляющиеПоля".SCTLR_EL1.EnRCTX == "0"
+         and (."наблюдаемыеРегистры".ID_AA64ISAR1_EL1[-11:-10] | type == "string" and test("^[1-9a-f]$")));
+        "сверкаОтказовRCTX"; rctxAccessWord);
 
 def accessCoverageByLevel:
     [.[] | ."правилаПоEL" | to_entries[] | .key as $level | .value
@@ -316,5 +332,6 @@ def metadataCoverage:
      | compareVirtualTimerRejections
      | compareFPRegisterAccesses
      | compareCacheRejections
+     | compareRCTXRejections
      | ."метаданныеПривязок" = metadataCoverage
   end

@@ -18,6 +18,13 @@ start:
     tst x0, #0xc000
     b.ne halt
     adr x3, scratch
+#elif defined(FUMA_RCTX_EL0)
+    mrs x0, ID_AA64ISAR1_EL1
+    ubfx x0, x0, #40, #4
+    cbz x0, halt
+    mrs x0, SCTLR_EL1
+    tbnz x0, #10, halt
+    mov x3, #0
 #else
     mrs x0, CNTKCTL_EL1
 #ifdef FUMA_PHYSICAL_TIMER
@@ -42,6 +49,10 @@ first_access:
 #ifdef FUMA_CACHE_EL0
     mrs x2, CTR_EL0
     dc zva, x3
+#elif defined(FUMA_RCTX_EL0)
+    cfp rctx, x3
+    cpp rctx, x3
+    dvp rctx, x3
 #elif defined(FUMA_PHYSICAL_TIMER)
     mrs x3, CNTP_CTL_EL0
     msr CNTP_CTL_EL0, xzr
