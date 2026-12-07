@@ -1,36 +1,41 @@
-import XCTest
+import Testing
 import Foundation
 import Darwin
 import СнимокАгентскойЗадачи
 import КонтейнерНаблюдений
 @testable import АрхивныйСнимокЗадачи
 
-final class ДополнительныеTests: XCTestCase, @unchecked Sendable {
+private final class МаркерПакетаПроверок {}
+
+@Suite
+struct ДополнительныеTests {
+    @Test
     func testАварияДоИПослеДолговечногоПодтверждения() async throws {
-        let пакет = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
+        let каталогСборки = Bundle(for: МаркерПакетаПроверок.self).bundleURL.deletingLastPathComponent()
         for режим in ["середина-записи", "после-fsync"] {
             let пример = try Фикстура(); defer { пример.убрать() }
             let процесс = Process()
-            процесс.executableURL = пакет.appendingPathComponent(".build/debug/АварийнаяФикстура")
+            процесс.executableURL = каталогСборки.appendingPathComponent("АварийнаяФикстура")
             процесс.arguments = [пример.корень.path, режим]
             try процесс.run(); процесс.waitUntilExit()
-            XCTAssertEqual(процесс.terminationReason, .uncaughtSignal)
-            XCTAssertEqual(процесс.terminationStatus, SIGKILL)
+            #expect(процесс.terminationReason == .uncaughtSignal)
+            #expect(процесс.terminationStatus == SIGKILL)
             if режим == "середина-записи" {
-                XCTAssertThrowsError(try пример.открыть()) { XCTAssertEqual($0 as? ОшибкаАрхива, .неполныйКонтейнер) }
+                #expect(throws: ОшибкаАрхива.неполныйКонтейнер) { try пример.открыть() }
             }
             let архив = try АрхивЗадачи(корень: пример.архив, ожидаемыйUUID: uuidФикстуры, запись: true, восстановитьХвост: true)
             let до = await архив.числоЗаписей()
-            XCTAssertEqual(до, режим == "после-fsync" ? 1 : 0)
+            #expect(до == (режим == "после-fsync" ? 1 : 0))
             let результат = try await архив.импортировать(пример.источник)
-            XCTAssertEqual(результат.архив.граница.строки, 1)
+            #expect(результат.архив.граница.строки == 1)
             let размер = пример.размер
             _ = try await архив.импортировать(пример.источник)
-            XCTAssertEqual(размер, пример.размер)
-            let после = await архив.числоЗаписей(); XCTAssertEqual(после, 1)
+            #expect(размер == пример.размер)
+            let после = await архив.числоЗаписей(); #expect(после == 1)
             await архив.закрыть()
         }
     }
+    @Test
     func testОтказFsyncКаталогаИНулевойWrite() async throws {
         for режим in 0..<2 {
             let пример = try Фикстура(); defer { пример.убрать() }
@@ -45,34 +50,36 @@ final class ДополнительныеTests: XCTestCase, @unchecked Sendable {
                 try ФайловыеОперации.системные.синхронизация(дескриптор)
             })
             let архив = try АрхивЗадачи(корень: пример.архив, ожидаемыйUUID: uuidФикстуры, запись: true, операции: операции)
-            do { _ = try await архив.импортировать(пример.источник); XCTFail("отказ потерян") } catch {}
-            do { _ = try await архив.получить(); XCTFail("курсор подтверждён") }
-            catch { XCTAssertEqual(error as? ОшибкаАрхива, .неопределённаяЗапись) }
+            do { _ = try await архив.импортировать(пример.источник); Issue.record("отказ потерян") } catch {}
+            do { _ = try await архив.получить(); Issue.record("курсор подтверждён") }
+            catch { #expect((error as? ОшибкаАрхива) == .неопределённаяЗапись) }
             await архив.закрыть()
         }
     }
+    @Test
     func testПолныйРазборРавенПродолжениюИПовторНеРазбираетПринятыеСтроки() async throws {
         let пример = try Фикстура(); defer { пример.убрать() }
         let архив = try пример.открыть()
         try пример.записать([мета(), контекст()]); _ = try await архив.импортировать(пример.источник)
         try пример.записать([мета(), контекст(), контекст(ходВторой, модель: "model-two")])
         let быстрый = try await архив.импортировать(пример.источник)
-        let профиль = await архив.профиль(); XCTAssertEqual(профиль.разобраноСтрок, 1)
+        let профиль = await архив.профиль(); #expect(профиль.разобраноСтрок == 1)
         let полный = try await архив.импортировать(пример.источник, полныйРазбор: true)
-        XCTAssertEqual(быстрый, полный)
-        let полныйПрофиль = await архив.профиль(); XCTAssertEqual(полныйПрофиль.разобраноСтрок, 3)
+        #expect(быстрый == полный)
+        let полныйПрофиль = await архив.профиль(); #expect(полныйПрофиль.разобраноСтрок == 3)
         _ = try await архив.импортировать(пример.источник)
-        let повтор = await архив.профиль(); XCTAssertEqual(повтор.разобраноСтрок, 0)
+        let повтор = await архив.профиль(); #expect(повтор.разобраноСтрок == 0)
         await архив.закрыть()
     }
+    @Test
     func testГлубинаХвостИКоличествоАрхивныхЗаписейОграничены() async throws {
         let пример = try Фикстура(); defer { пример.убрать() }
         var бюджет = БюджетАрхива(); бюджет.записи = 1
         let архив = try пример.открыть(бюджет)
         try пример.записать([мета()]); _ = try await архив.импортировать(пример.источник)
         try пример.записать([мета(), контекст()])
-        do { _ = try await архив.импортировать(пример.источник); XCTFail("записей больше бюджета") }
-        catch { XCTAssertEqual(error as? ОшибкаАрхива, .предел) }
+        do { _ = try await архив.импортировать(пример.источник); Issue.record("записей больше бюджета") }
+        catch { #expect((error as? ОшибкаАрхива) == .предел) }
         await архив.закрыть()
         for хвост in [false, true] {
             let новый = try Фикстура(); defer { новый.убрать() }
@@ -80,32 +87,34 @@ final class ДополнительныеTests: XCTestCase, @unchecked Sendable {
             if хвост { try новый.записать([мета()], хвост: Data(repeating: 65, count: 1025)) }
             else { try новый.записать([мета(), "{\"type\":\"event_msg\",\"payload\":{\"a\":[[[1]]]}}"] ) }
             let ограниченный = try новый.открыть(лимит)
-            do { _ = try await ограниченный.импортировать(новый.источник); XCTFail("бюджет не сработал") }
-            catch { XCTAssertEqual(error as? ОшибкаАрхива, .предел) }
+            do { _ = try await ограниченный.импортировать(новый.источник); Issue.record("бюджет не сработал") }
+            catch { #expect((error as? ОшибкаАрхива) == .предел) }
             await ограниченный.закрыть()
         }
     }
+    @Test
     func testReplayОтклоняетЧужойUUIDИСогласованноУпакованныйНеверныйСнимок() async throws {
         let пример = try Фикстура(); defer { пример.убрать() }
         try пример.записать([мета()])
         let архив = try пример.открыть()
         let результат = try await архив.импортировать(пример.источник); await архив.закрыть()
-        XCTAssertThrowsError(try АрхивЗадачи(корень: пример.архив, ожидаемыйUUID: uuidЧужой, запись: false))
+        #expect(throws: (any Error).self) { try АрхивЗадачи(корень: пример.архив, ожидаемыйUUID: uuidЧужой, запись: false) }
         let другой = try Фикстура(); defer { другой.убрать() }
         let сегмент = try Сегмент(кореньДанных: другой.архив, запись: true)
         let сырой = try каноническийJSON(результат.архив)
-        var объект = try XCTUnwrap(JSONSerialization.jsonObject(with: сырой) as? [String: Any])
+        var объект = try #require(JSONSerialization.jsonObject(with: сырой) as? [String: Any])
         объект["shaСнимка"] = String(repeating: "0", count: 64)
         let испорченный = try JSONSerialization.data(withJSONObject: объект, options: [.sortedKeys, .withoutEscapingSlashes])
         _ = try сегмент.добавить(описаниеАрхива(результат.архив), данные: испорченный); сегмент.закрыть()
-        XCTAssertThrowsError(try другой.открыть())
+        #expect(throws: (any Error).self) { try другой.открыть() }
     }
+    @Test
     func testПолнаяСтрокаСПовреждённымUTF8Отклонена() async throws {
         let пример = try Фикстура(); defer { пример.убрать() }
         try пример.записать([мета()], хвост: Data([0xF0, 0x9F, 10]))
         let архив = try пример.открыть()
-        do { _ = try await архив.импортировать(пример.источник); XCTFail("некорректный UTF-8 принят") }
-        catch { XCTAssertEqual(error as? ОшибкаАрхива, .формат) }
+        do { _ = try await архив.импортировать(пример.источник); Issue.record("некорректный UTF-8 принят") }
+        catch { #expect((error as? ОшибкаАрхива) == .формат) }
         await архив.закрыть()
     }
 }
