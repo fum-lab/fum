@@ -54,6 +54,7 @@ def liveLevels($forms):
           {probe: ."проверкаПрямыхПереходовVZ", scenario: "--vz-переходы-el0", count: 9, branches: true},
           {probe: ."проверкаРегистровыхПереходовVZ", scenario: "--vz-регистровые-переходы-el0", count: 3, registerBranches: true},
           {probe: ."проверкаPACПереходовVZ", scenario: "--vz-pac-переходы-el0", count: 10, pacBranches: true},
+          {probe: ."проверкаОтказовВозвратаVZ", scenario: "--vz-возвраты-исключений-el0", count: 4, rejection: true, exceptionReturns: true},
           {probe: ."проверкаОтказовPAuthLRVZ", scenario: "--vz-pauth-lr-отказы-el0", count: 2, rejection: true, pauthLR: true},
           {probe: ."проверкаОтказаTEVVZ", scenario: "--vz-tev-отказ-el0", count: 1, rejection: true, tev: true},
           {probe: ."проверкаОтказаHBCVZ", scenario: "--vz-hbc-отказ-el0", count: 1, rejection: true, hbc: true},
@@ -91,8 +92,12 @@ def liveLevels($forms):
                   or ."значения" != {"NZCV":"a0000000","BLRAЗаписалСледующееСлово":true,"ПодписьИзменилаАдрес":true}))
              or ($expected.rejection == true and
                  (."классИсключения" != 0 or any(."кодировки"[];
-                    $catalog[."путь" | @json]."условиеПрофиля" != false
-                    or (if $expected.hbc then
+                    $catalog[."путь" | @json]."условиеПрофиля" != ($expected.exceptionReturns == true)
+                    or (if $expected.exceptionReturns then
+                         ."путь"[0:3] != ["A64","control","branch_reg"]
+                         or ({ERET_64E_branch_reg:"d69f03e0", ERETAA_64E_branch_reg:"d69f0bff",
+                              ERETAB_64E_branch_reg:"d69f0fff", DRPS_64E_branch_reg:"d6bf03e0"}[."путь"[-1]] != ."слово")
+                        elif $expected.hbc then
                          ."путь" != ["A64","control","condbranch","BC_only_condbranch"] or ."слово" != "54000070"
                         elif $expected.tev then
                          ."путь" != ["A64","control","branch_reg","TEXIT_te_branch_reg"] or ."слово" != "d6ff03e0"
@@ -134,7 +139,7 @@ def liveLevels($forms):
         success: [.[].success | numbers],
         failure: [.[].failure | numbers],
         wordExecutions: [.[].wordExecution | objects],
-        wordRejection: ([.[] | select(.failure != null and (.receipt."сценарий" | IN("--vz-fp16-отказы","--vz-cssc-отказы-el0","--vz-hbc-отказ-el0","--vz-pauth-lr-отказы-el0","--vz-tev-отказ-el0"))) | .receipt] | first)}})
+        wordRejection: ([.[] | select(.failure != null and (.receipt."сценарий" | IN("--vz-fp16-отказы","--vz-cssc-отказы-el0","--vz-hbc-отказ-el0","--vz-pauth-lr-отказы-el0","--vz-tev-отказ-el0","--vz-возвраты-исключений-el0"))) | .receipt] | first)}})
     | from_entries;
 
 def attachBFCExecution:
