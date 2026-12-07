@@ -170,6 +170,18 @@ def compareCounterRejections:
           end
       end;
 
+def accessCoverageByLevel:
+    [.[] | ."правилаПоEL" | to_entries[] | .key as $level | .value
+        | {"уровень":$level,
+           "наличиеУровня":."наличиеУровня",
+           "результат": (if ."ветвь" != null then "ветвь-определена"
+                        else ."причина" // "причина-не-определена" end)}]
+    | group_by(."уровень")
+    | map({key:.[0]."уровень", value: { "всего":length,
+        "группы": (group_by([."наличиеУровня", ."результат"])
+            | map(.[0] + {"позиций":length} | del(."уровень")))}})
+    | from_entries;
+
 def metadataCoverage:
     {
         "формы": (."деталиФорм" | {
@@ -185,7 +197,8 @@ def metadataCoverage:
             "сНаправлениемРегистровогоДоступа": (map(select(."направление" != null)) | length),
             "сРезультатомПравилНаПрофиле": (map(select(."результатПравилДоступа" != null)) | length),
             "соСвидетельством": (map(select(."свидетельства" | length > 0)) | length),
-            "сГостевымОтказом": (map(select(has("гостевойОтказ"))) | length)
+            "сГостевымОтказом": (map(select(has("гостевойОтказ"))) | length),
+            "поУровням": accessCoverageByLevel
         })
     };
 
