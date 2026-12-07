@@ -458,8 +458,18 @@ def attachFormResources($forms; $manifest; $conditions):
              | ($abi[$key] | type != "array" or length == 0
                  or any(.[]; type != "string" or (test("^x([0-9]|[12][0-9])$") | not)))))
       then error("Неверное регистровое соглашение графов FUMA") else . end
-    | [$manifest."группы"[] | . as $group | ."формы"[]
-        | {"имя": ., "ресурсы": ($group | del(."формы"))}] as $entries
+    | ($forms."формы"
+        | map(select(."тип" == "Instruction.Instruction" and (."операция" | type) == "string"))
+        | group_by(."операция") | INDEX(.[]; .[0]."операция")) as $byOperation
+    | [$manifest."группы"[] | . as $group
+        | (if has("формы") and (has("операции") | not) then ."формы"[]
+           elif has("операции") and (has("формы") | not) then
+               ."операции" | to_entries[]
+               | ($byOperation[.key] // []) as $matches
+               | if ($matches | length) == .value and .value > 0 then $matches[]."путь"[-1]
+                 else error("Не совпал состав форм операции ARM64 " + .key) end
+           else error("Укажите формы или операции для группы ресурсов ARM64") end)
+        | {"имя": ., "ресурсы": ($group | del(."формы", ."операции"))}] as $entries
     | if ($entries | length == 0 or length != (unique_by(."имя") | length))
       then error("Ресурсы формы ARM64 должны объявляться один раз") else . end
     | ($forms."формы" | map(select(."тип" == "Instruction.Instruction")) | group_by(."путь"[-1])
