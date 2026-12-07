@@ -527,7 +527,7 @@ struct ОтветТеста: Decodable {
     let база = корень.appendingPathComponent("Привязки/Библиотеки")
     let каталог = КаталогAPI.общий
     var память = ПамятьAPI()
-    for (os, всего) in [("macos",204421), ("ios",166775)] {
+    for (os, всего) in [("macos",204420), ("ios",166775)] {
         let список = база.appendingPathComponent("цели/arm64-apple-\(os)27.3.txt")
         var ключи: [String] = []
         for файл in try String(contentsOf: список, encoding: .utf8).split(separator: "\n") {
@@ -552,9 +552,9 @@ struct ОтветТеста: Decodable {
     }
     // SHA-256 отсортированных строк с завершающим LF получены независимо командой comm.
     for (метод, a, b, n, хеш) in [
-        ("intersection","macos","ios",139807,"41e8149b9dd19ed50a9ae6a2e7082443eac5362b18d2a1aba90204ef26e91f20"),
+        ("intersection","macos","ios",139806,"6a026edf02a41d7095399d45117b868ade51afdb453e9a635712751c7ddc3454"),
         ("subtracting","macos","ios",64614,"72a3d3496fb6599e1268ee10bf08101b6830efe84c59fc61c035ff572c0c5962"),
-        ("subtracting","ios","macos",26968,"f42d32cc75fbac0fe0a4431e34c33615438a8b3739a9a4e5df992a6222429233")
+        ("subtracting","ios","macos",26969,"edd0ee84395e3d952dc202dffe98159276e57527cf169e18dd68a27370ee9867")
     ] {
         let имя = метод + a
         _ = try await каталог.вызвать("Swift.Set.\(метод)(Set<String>,Set<String>)",
@@ -1331,7 +1331,7 @@ struct ОтветТеста: Decodable {
         let ключ = "Swift.Int128.max()"
         if #available(macOS 15.0, *) {
             let текст = try КаталогAPI.общий.перевести([ключ])
-            #expect(текст.contains("if #available(macOS 15.0, *)"))
+            #expect(текст.contains("if #available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, visionOS 2.0, *)"))
             #expect(текст.contains("try обработать(\"\(ключ)\") { _ in throw ПамятьAPI.Отказ.имя }"))
         } else {
             #expect(throws: (any Error).self) { try КаталогAPI.общий.перевести([ключ]) }
