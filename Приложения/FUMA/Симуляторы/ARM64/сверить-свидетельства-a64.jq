@@ -236,7 +236,7 @@ def accessRulesByLevel($name; $available; $context; $el0):
            else $access."правилаДоступа" | orderedAccessDecision($context + {level:$level}) end) as $decision
         | {key: $level, value: ({"наличиеУровня": $present, "ветвь": null} + $decision)})
     | from_entries;
-def observedControl($source; $live; $profiles):
+def observedControl($source; $live; $profiles; $features):
     if ($profiles | length) == 0 then {}
     elif ($profiles | one | not) or $profiles[0]."схема" != "fum.arm64-register-profile.1"
         or $profiles[0]."источник" != $source or $live.CurrentEL != "0000000000000004"
@@ -256,6 +256,15 @@ def observedControl($source; $live; $profiles):
                    or ($parts[0][0]."биты" | type != "string" or length != $width or (test("^[01]+$") | not))
                 then error("Неверное управляющее поле " + $name + "." + $field)
                 else .value = $parts[0][0]."биты" end))
+          # AARCHMRS omits SCTLR_EL1.EnRCTX (bit 10) from these fieldsets.
+          | if $features.FEAT_SPECRES == true then
+              $registers.SCTLR_EL1."слово" as $word
+              | if ($word | type != "string" or (test("^[0-9a-f]{16}$") | not))
+                then error("Неверное слово SCTLR_EL1 для EnRCTX")
+                else ($word[-3:-2]) as $nibble
+                  | .SCTLR_EL1.EnRCTX = (("0123456789abcdef" | index($nibble)) / 4 | floor | . % 2 | tostring)
+                end
+            else . end
         end
     end;
 def attach($forms; $catalog; $witnesses; $rejections; $profile; $level; $levels; $el0; $timer; $control):
@@ -528,7 +537,8 @@ then
                   ($live[0] | upperLevels);
                   ($live[0].ID_AA64PFR0_EL1 | if type == "string" and test("^[0-9a-f]{16}$")
                                              then .[-1:] | reportedLevel else null end); $timer[0];
-                  observedControl($forms."источник"; $live[0]; $ARGS.named.control // []))
+                  observedControl($forms."источник"; $live[0]; $ARGS.named.control // [];
+                                  $ARGS.named.conditions[0]."признаки"))
       else error("Ожидался один отчёт условий форм ARM64")
       end
     | if ($ARGS.named | has("translation") | not) then .
