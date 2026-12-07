@@ -12,6 +12,9 @@ def unaryOperation:
 | [."формы"[] | select(."тип" == "Instruction.Instruction" and
      ."путь"[0:3] == ["A64","dpimm","bitfield"])] as $bitfield
 | [."формы"[] | select(."тип" == "Instruction.Instruction" and
+     ."путь"[0:2] == ["A64","dpreg"] and (."путь"[2] | IN("dp_2src","dp_3src")) and
+     (."операция" | IN("UDIV","SDIV","MADD","MSUB","SMADDL","SMSUBL","UMADDL","UMSUBL","SMULH","UMULH")))] as $multiplyDivide
+| [."формы"[] | select(."тип" == "Instruction.Instruction" and
      ."путь"[0:2] == ["A64","dpreg"] and (."путь"[2] | IN("condsel","condcmp_reg","condcmp_imm")))] as $conditional
 | [."формы"[] | select(."тип" == "Instruction.Instruction" and
      (."путь"[0:3] | IN(["A64","dpreg","addsub_shift"], ["A64","dpimm","addsub_imm"],
@@ -20,8 +23,8 @@ def unaryOperation:
      ."путь"[0:3] == ["A64","dpreg","dp_1src"] and (."операция" | unaryOperation))] as $unary
 | if ($logical | length) != 16 or ($logicalImmediate | length) != 8 or ($moveWide | length) != 6 or ($bitfield | length) != 6
     or ($conditional | group_by(."путь"[2]) | map(length)) != [4,4,8]
-    or ($unary | length) != 17 or ($arithmetic | group_by(."путь"[2]) | map(length)) != [8,8,8,8]
-    or (($logical + $logicalImmediate + $moveWide + $bitfield + $conditional + $unary + $arithmetic) | map(."путь") | unique | length) != 101
+    or ($multiplyDivide | length) != 14 or ($unary | length) != 17 or ($arithmetic | group_by(."путь"[2]) | map(length)) != [8,8,8,8]
+    or (($logical + $logicalImmediate + $moveWide + $bitfield + $multiplyDivide + $conditional + $unary + $arithmetic) | map(."путь") | unique | length) != 115
   then error("Неполный набор производных ресурсов Sail") else . end
 | [
     ($unary | group_by(."операция")[] | .[0]."операция" as $operation
@@ -36,6 +39,8 @@ def unaryOperation:
      | {operation:."операция", count:1, effects:bitfieldEffects($sail; ."операция"; $pattern)}),
     ($conditional[] | (."поляКодировки" | sort_by(-."смещение") | map(."шаблон") | join("")) as $pattern
      | {operation:."операция", count:1, effects:conditionalEffects($sail; $sailBase; ."операция"; $pattern; ."путь"[2]), shared:true}),
+    ($multiplyDivide[] | (."поляКодировки" | sort_by(-."смещение") | map(."шаблон") | join("")) as $pattern
+     | {operation:."операция", count:1, effects:multiplyDivideEffects($sail; ."операция"; $pattern)}),
     ($arithmetic[] | (."поляКодировки" | sort_by(-."смещение") | map(."шаблон") | join("")) as $pattern
      | {operation:."операция", count:1, effects:addSubEffects($sail; ."операция"; $pattern; ."путь"[2])})
   ]

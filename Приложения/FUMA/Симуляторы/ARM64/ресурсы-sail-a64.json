@@ -262,7 +262,11 @@
         "EOR_log_shift": 2,
         "ORN_log_shift": 2,
         "ORR_log_shift": 2,
-        "SUB_addsub_shift": 2
+        "SDIV": 2,
+        "SMULH": 1,
+        "SUB_addsub_shift": 2,
+        "UDIV": 2,
+        "UMULH": 1
       },
       "источники": [
         "https://github.com/rems-project/sail-arm/blob/329d5009fe33afcf6fa2cda0e52c1c1ed3d8a1d8/arm-v9.4-a/src/instrs64.sail"
@@ -350,6 +354,29 @@
       "операции": {
         "ADCS": 2,
         "SBCS": 2
+      },
+      "источники": [
+        "https://github.com/rems-project/sail-arm/blob/329d5009fe33afcf6fa2cda0e52c1c1ed3d8a1d8/arm-v9.4-a/src/instrs64.sail"
+      ]
+    },
+    {
+      "поляЧтения": [
+        "Rn",
+        "Rm",
+        "Ra"
+      ],
+      "поляЗаписи": [
+        "Rd"
+      ],
+      "состояниеЧтения": [],
+      "состояниеЗаписи": [],
+      "операции": {
+        "MADD": 2,
+        "MSUB": 2,
+        "SMADDL": 1,
+        "SMSUBL": 1,
+        "UMADDL": 1,
+        "UMSUBL": 1
       },
       "источники": [
         "https://github.com/rems-project/sail-arm/blob/329d5009fe33afcf6fa2cda0e52c1c1ed3d8a1d8/arm-v9.4-a/src/instrs64.sail"

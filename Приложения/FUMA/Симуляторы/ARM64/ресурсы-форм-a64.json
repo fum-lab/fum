@@ -11,42 +11,6 @@
       "источники": ["https://www.scs.stanford.edu/~zyedidia/arm64/crc32.html"]
     },
     {
-      "операции": {
-        "UDIV": 2,
-        "SDIV": 2
-      },
-      "поляЧтения": [
-        "Rn",
-        "Rm"
-      ],
-      "поляЗаписи": [
-        "Rd"
-      ],
-      "состояниеЧтения": [],
-      "состояниеЗаписи": [],
-      "источники": [
-        "https://www.scs.stanford.edu/~zyedidia/arm64/udiv.html",
-        "https://www.scs.stanford.edu/~zyedidia/arm64/sdiv.html"
-      ]
-    },
-    {
-      "операции": {"MADD": 2, "MSUB": 2},
-      "поляЧтения": [
-        "Rn",
-        "Rm",
-        "Ra"
-      ],
-      "поляЗаписи": [
-        "Rd"
-      ],
-      "состояниеЧтения": [],
-      "состояниеЗаписи": [],
-      "источники": [
-        "https://www.scs.stanford.edu/~zyedidia/arm64/madd.html",
-        "https://www.scs.stanford.edu/~zyedidia/arm64/msub.html"
-      ]
-    },
-    {
       "формы": [
         "B_only_condbranch"
       ],

@@ -189,5 +189,31 @@ def conditionalEffects($source; $base; $operation; $pattern; $variant):
        "состояниеЧтения":conditionFlags($base),
        "состояниеЗаписи":(if $semantics.select then [] else ["NZCV"] end)};
 
+def multiplyDivideEffects($source; $operation; $pattern):
+    (if $operation | IN("MADD","MSUB") then "mul_uniform_add_sub"
+     elif $operation | IN("SMADDL","SMSUBL","UMADDL","UMSUBL") then "mul_widening_32_64"
+     elif $operation | IN("SMULH","UMULH") then "mul_widening_64_128hi"
+     elif $operation | IN("SDIV","UDIV") then "div"
+     else error("Не поддерживается операция Sail: " + $operation) end) as $family
+    | ("execute_aarch64_instrs_integer_arithmetic_" + $family) as $executor
+    | ("decode_" + ($operation | ascii_downcase) + "_aarch64_instrs_integer_arithmetic_" + $family) as $decoder
+    | ($source | functionBody($decoder)) as $decode
+    | ($source | functionBody($executor)) as $execute
+    | sailPattern($source; $decoder; "DataProcReg") as $rawPattern
+    | ($family | IN("mul_uniform_add_sub", "mul_widening_32_64")) as $accumulate
+    | (if $accumulate then "(a, d, datasize, destsize, m, n, sub_op" else "(d, datasize, m, n, is_unsigned)" end) as $call
+    | if ($pattern | test("^[01][01]{2}[01x]{29}$") | not)
+         or (if $rawPattern[0:1] == "x" then $pattern[0:1] + $rawPattern[1:] else $rawPattern end) != $pattern
+         or ($decode | contains("let 'd = UInt(Rd);") and contains("let 'n = UInt(Rn);")
+             and contains("let 'm = UInt(Rm);") and contains($executor + $call) | not)
+         or ($execute | contains("X_read(n, datasize)") and contains("X_read(m, datasize)")
+             and test("X_set\\(d, (datasize|destsize|64)\\) =")
+             and (test("PSTATE|SP_read|SP_set") | not) | not)
+         or ($execute | contains("X_read(a, destsize)") != $accumulate)
+         or ($accumulate and ($decode | contains("let 'a = UInt(Ra);") | not))
+      then error("Не совпадают кодировка или обращения Sail: " + $operation) else . end
+    | {"поляЧтения":(if $accumulate then ["Rn","Rm","Ra"] else ["Rn","Rm"] end),
+       "поляЗаписи":["Rd"],"состояниеЧтения":[],"состояниеЗаписи":[]};
+
 def logicalForm:
     ."тип" == "Instruction.Instruction" and ."путь"[0:3] == ["A64","dpreg","log_shift"];
