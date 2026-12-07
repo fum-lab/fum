@@ -697,7 +697,7 @@ final class СеансОкнаТекста: ObservableObject {
                 применёнKeyboard = false
             }
             if case .keyboard(let направление)? = try маршрутKeyboard?.принять(событие) {
-                guard !применёнKeyboard, let направление, ["←", "↖", "↙", "↓"].contains(направление) else { return true }
+                guard !применёнKeyboard, let направление else { return true }
                 событие = .init(номер: номерСобытия, клавиша: клавиша, фаза: фаза, модификаторы: модификаторы,
                     времяИсточника: времяИсточника, направлениеKeyboard: направление,
                     клавишаОсновыKeyboard: направление == "↓" ? маршрутKeyboard?.клавишаОсновы : nil)

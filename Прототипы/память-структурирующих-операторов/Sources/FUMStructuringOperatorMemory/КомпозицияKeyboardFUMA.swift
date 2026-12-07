@@ -36,6 +36,7 @@ public struct КомпозицияKeyboardFUMA: Sendable {
     private let нормализатор: ПоискUnicodeFUMA
     private let компоненты: [Data: [String]]
     private let варианты: [String: [String: String]]
+    private let одиночные: [String: String]
     private let диакритика: [String: [String: String]]
 
     public init(определение: Data, графемы: ПрофильГрафемFUMA) throws {
@@ -59,6 +60,10 @@ public struct КомпозицияKeyboardFUMA: Sendable {
             }
         }
         self.варианты = варианты
+        одиночные = Dictionary(uniqueKeysWithValues: строки.compactMap { строка in
+            guard строка.компоненты.count == 1, let ключ = строка.компоненты.first else { return nil }
+            return (ключ, строка.знак)
+        })
         self.диакритика = диакритика
     }
 
@@ -71,13 +76,25 @@ public struct КомпозицияKeyboardFUMA: Sendable {
         var знаки = предыдущие.first.flatMap { варианты[$0] } ?? [:]
         знаки.merge(диакритика[позиция] ?? [:], uniquingKeysWith: { прежний, _ in прежний })
         let запрос = Запрос(основа: предыдущие, удерживается: удерживается, направление: направление, знаки: знаки)
-        let ответ = try JSONDecoder().decode(Решение.self, from: ВводТекстаFUMA.выполнить(граф, запрос))
+        let ответ = try выполнить(запрос)
         guard let знак = ответ.знак else { return nil }
         if ответ.вид == "диакритика" {
             return try .init(знак: нормализатор.нормализоватьNFC(предыдущая + знак), альтернатива: nil)
         }
         guard !предыдущие.isEmpty else { return nil }
         return .init(знак: знак, альтернатива: ответ.альтернатива)
+    }
+
+    public func вариант(основы основа: String, направление: String) throws -> String? {
+        guard let удерживается = компоненты[Data(основа.utf8)], let первый = удерживается.first else { return nil }
+        var знаки = варианты[первый] ?? [:]
+        знаки.merge(одиночные, uniquingKeysWith: { прежний, _ in прежний })
+        let ответ = try выполнить(.init(основа: [], удерживается: удерживается, направление: направление, знаки: знаки))
+        return ответ.вид == "вариант" ? ответ.знак : nil
+    }
+
+    private func выполнить(_ запрос: Запрос) throws -> Решение {
+        try JSONDecoder().decode(Решение.self, from: ВводТекстаFUMA.выполнить(граф, запрос))
     }
 }
 
