@@ -497,8 +497,13 @@ def attachFormResources($forms; $manifest; $conditions):
              and ($resources | if has("эффектПамяти") then
                     ."эффектПамяти" as $memory
                     | ($memory | type == "object"
-                      and (keys | IN(["байтов","направление"], ["байтов","индексация","направление"]))
+                      and (keys - ["байтов","индексация","направление","элементов"]) == []
                       and (."байтов" | IN(1,2,4,8)) and (."направление" | IN("чтение","запись")))
+                    and (if $memory | has("элементов") then
+                          $memory."элементов" == 2 and ($memory."байтов" | IN(4,8))
+                          and (if $memory."направление" == "чтение" then ."поляЗаписи" else ."поляЧтения" end
+                               | (["Rt","Rt2"] - .) == [])
+                         else true end)
                     and (if $memory | has("индексация") then
                           ($memory."индексация" | IN("до-доступа","после-доступа"))
                           and (."поляЗаписи" | index("Rn")) != null

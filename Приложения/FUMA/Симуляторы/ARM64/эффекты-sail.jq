@@ -282,3 +282,62 @@ def scalarMemoryEffects($source; $base; $operation; $pattern; $family):
        "эффектПамяти":({"направление":(if $load then "чтение" else "запись" end),
                        "байтов":({"00":1,"01":2,"10":4,"11":8}[$pattern[0:2]])}
           + (if $writeback then {"индексация":$mode.index} else {} end))};
+
+def pairMemoryEffects($source; $operation; $pattern; $family):
+    ({
+      ldstnapair_offs: {decoder:"no_alloc", mode:"00"},
+      ldstpair_off: {decoder:"offset", mode:"10"},
+      ldstpair_pre: {decoder:"pre_idx", mode:"11", index:"до-доступа"},
+      ldstpair_post: {decoder:"post_idx", mode:"01", index:"после-доступа"}
+    }[$family]) as $mode
+    | ($mode.index != null) as $writeback
+    | ($family == "ldstnapair_offs") as $nonTemporal
+    | ("decode_" + ($operation | ascii_downcase) + "_aarch64_instrs_memory_pair_general_" + $mode.decoder) as $decoder
+    | ("execute_aarch64_instrs_memory_pair_general_" + (if $nonTemporal then "no_alloc" else "post_idx" end)) as $executor
+    | ($source | functionBody($decoder)) as $decode
+    | ($source | functionBody($executor)) as $execute
+    | sailPattern($source; $decoder; "LoadStore") as $rawPattern
+    | ($pattern[9:10] == "1") as $load
+    | (if $nonTemporal then "(datasize, memop, n, nontemporal, offset, postindex, rt_unknown, t, t2, tagchecked, wback)"
+       else "(datasize, memop, n, nontemporal, offset, postindex, rt_unknown, is_signed, t, t2, tagchecked, wb_unknown, wback)" end) as $call
+    | if ($pattern | test("^(00|01|10)10100" + $mode.mode + "[01]x{22}$") | not)
+         or $rawPattern[2:] != $pattern[2:]
+         or any(range(2); . as $i | $rawPattern[$i:$i+1] != "x" and $rawPattern[$i:$i+1] != $pattern[$i:$i+1])
+         or (($pattern[1:2] == "1") != ($operation == "LDPSW"))
+         or ($decode | contains("wback : bool = " + ($writeback | tostring) + ";")
+             and contains("postindex : bool = " + (($family == "ldstpair_post") | tostring) + ";")
+             and contains("nontemporal : bool = " + ($nonTemporal | tostring) + ";")
+             and contains("let memop : MemOp = if L == 0b1 then MemOp_LOAD else MemOp_STORE;")
+             and contains("let 'n = UInt(Rn);") and contains("let 't = UInt(Rt);")
+             and contains("let 't2 = UInt(Rt2);") and contains("let 'scale = 2 + UInt([opc[1]]);")
+             and contains("let 'datasize = (8 << scale);") and contains("LSL(SignExtend(imm7, 64), scale)")
+             and contains("if memop == MemOp_LOAD & t == t2 then")
+             and contains("ConstrainUnpredictable(Unpredictable_LDPOVERLAP)")
+             and contains($executor + $call) | not)
+         or ($execute | contains("let 'dbytes = DIV(datasize, 8);")
+             and contains("address = SP_read()") and contains("address = X_read(n, 64)")
+             and contains("if not_bool(postindex) then {\n        address = address + offset")
+             and contains("data1 = X_read(t, datasize)") and contains("data2 = X_read(t2, datasize)")
+             and contains("Mem_set(address + 0, dbytes, accdesc) = data1")
+             and contains("Mem_set(address + dbytes, dbytes, accdesc) = data2")
+             and contains("Mem_read(address + 0, dbytes, accdesc)")
+             and contains("Mem_read(address + dbytes, dbytes, accdesc)")
+             and contains("Mem_read__1(address, 2 * dbytes, accdesc, ispair)")
+             and contains("X_set(t, datasize) = data1") and contains("X_set(t2, datasize) = data2") | not)
+         or ($operation == "LDPSW" and (
+             ($decode | contains("let is_signed : bool = [opc[0]] != 0b0;") | not)
+             or ($execute | contains("X_set(t, 64) = SignExtend(data1, 64)")
+                 and contains("X_set(t2, 64) = SignExtend(data2, 64)") | not)))
+         or ($writeback and (
+             ($decode | contains("(t == n | t2 == n)) & n != 31 then")
+              and contains("ConstrainUnpredictable(Unpredictable_WBOVERLAPLD)")
+              and contains("ConstrainUnpredictable(Unpredictable_WBOVERLAPST)") | not)
+             or ($execute | contains("if wback then {") and contains("SP_set() = address")
+              and contains("X_set(n, 64) = address") | not)))
+      then error("Не совпадают кодировка или обращения парной формы Sail: " + $operation + " " + $family) else . end
+    | {"поляЧтения":(if $load then ["Rn"] else ["Rn","Rt","Rt2"] end),
+       "поляЗаписи":((if $load then ["Rt","Rt2"] else [] end) + (if $writeback then ["Rn"] else [] end)),
+       "поляСтековогоУказателя":["Rn"],"состояниеЧтения":[],"состояниеЗаписи":[],
+       "эффектПамяти":({"направление":(if $load then "чтение" else "запись" end),
+                        "байтов":(if $pattern[0:1] == "1" then 8 else 4 end), "элементов":2}
+          + (if $writeback then {"индексация":$mode.index} else {} end))};
