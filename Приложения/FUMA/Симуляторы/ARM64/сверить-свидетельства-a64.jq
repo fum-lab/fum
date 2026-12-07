@@ -108,25 +108,28 @@ def assignmentDestination:
          and all(.values[]; ._type == "AST.Identifier" and (.value | type) == "string")
     then [.values[].value] | join(".")
     else null end;
-def orderedAccessBranch($context):
+def orderedAccessDecision($context):
     if type == "array" then
         [limit(1; .[] |
-            if type != "object" or ._type != "Accessors.Permission.SystemAccess" then null
+            if type != "object" or ._type != "Accessors.Permission.SystemAccess"
+            then {"причина":"неизвестный-узел-правила"}
             else (if .condition == null then true
                   else .condition | guardValue($context) end) as $guard
               | if $guard == false then empty
-                elif $guard == null then null
-                else .access | orderedAccessBranch($context) end
+                elif $guard == null then {"причина":"неизвестный-предикат", "предикат":.condition}
+                else .access | orderedAccessDecision($context) end
             end)]
-        | if length == 0 then {"тип": "AST.Function", "имя": "Undefined", "поУмолчанию": true}
+        | if length == 0 then {"ветвь":{"тип":"AST.Function", "имя":"Undefined", "поУмолчанию":true}}
           else .[0] end
-    elif type != "object" then null
-    elif ._type == "Accessors.Permission.SystemAccess" then [.] | orderedAccessBranch($context)
+    elif type != "object" then {"причина":"неизвестный-узел-правила"}
+    elif ._type == "Accessors.Permission.SystemAccess" then [.] | orderedAccessDecision($context)
     elif ._type == "AST.Assignment" then
-        {"тип": ._type, "имя": null, "назначение": (.var | assignmentDestination)}
+        {"ветвь":{"тип":._type, "имя":null, "назначение":(.var | assignmentDestination)}}
     elif ._type | IN("AST.Return", "AST.Function") then
-        {"тип": ._type, "имя": (.name // null)}
-    else null end;
+        {"ветвь":{"тип":._type, "имя":(.name // null)}}
+    else {"причина":"неизвестный-узел-правила"} end;
+def orderedAccessBranch($context):
+    orderedAccessDecision($context) | ."ветвь";
 def uniqueAccessBranch:
     if type != "array" or any(.[]; ."предикатыВыполнены" == null) then null
     else map(select(."предикатыВыполнены" == true))
@@ -211,12 +214,15 @@ def accessRulesByLevel($name; $available; $context; $el0):
         | (if $level == "EL0" then $el0
            elif $level == "EL1" then if $context.level == "EL1" then true else null end
            else $context.levels[$level] end) as $present
-        | {key: $level, value: {
-            "наличиеУровня": $present,
-            "ветвь": (if $available != true or $present != true then null
-                     elif $access."правилаДоступа" == null then $access | immediateDAIFBranch($name; $level)
-                     else $access."правилаДоступа" | orderedAccessBranch($context + {level:$level}) end)
-        }})
+        | (if $present == false then {"причина":"уровень-отсутствует"}
+           elif $present == null then {"причина":"наличие-уровня-неизвестно"}
+           elif $available == false then {"причина":"доступ-исключён-условием"}
+           elif $available == null then {"причина":"условие-доступа-неизвестно"}
+           elif $access."правилаДоступа" == null then
+               ($access | immediateDAIFBranch($name; $level)) as $branch
+               | if $branch == null then {"причина":"нет-правил-доступа"} else {"ветвь":$branch} end
+           else $access."правилаДоступа" | orderedAccessDecision($context + {level:$level}) end) as $decision
+        | {key: $level, value: ({"наличиеУровня": $present, "ветвь": null} + $decision)})
     | from_entries;
 def attach($forms; $catalog; $witnesses; $rejections; $profile; $level; $levels; $el0; $timer):
 
