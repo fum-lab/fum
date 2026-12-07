@@ -377,3 +377,54 @@ def literalMemoryEffects($source; $operation; $pattern):
       then error("Не совпадают кодировка или PC-относительная загрузка Sail: " + $operation) else . end
     | {"поляЧтения":[],"поляЗаписи":["Rt"],"состояниеЧтения":["PC"],"состояниеЗаписи":[],
        "эффектПамяти":{"направление":"чтение","байтов":(if $opc == "01" then 8 else 4 end)}};
+
+def directBranchEffects($source; $base; $operation; $pattern):
+    ({
+      B_uncond: {family:"unconditional_immediate", pattern:"000101x{26}", field:"imm26"},
+      BL: {family:"unconditional_immediate", pattern:"100101x{26}", field:"imm26"},
+      B_cond: {family:"conditional_cond", pattern:"01010100x{19}0x{4}", field:"imm19"},
+      BC_cond: {family:"conditional_hinted", pattern:"01010100x{19}1x{4}", field:"imm19"},
+      CBZ: {family:"conditional_compare", pattern:"[01]0110100x{24}", field:"imm19"},
+      CBNZ: {family:"conditional_compare", pattern:"[01]0110101x{24}", field:"imm19"},
+      TBZ: {family:"conditional_test", pattern:"x0110110x{24}", field:"imm14"},
+      TBNZ: {family:"conditional_test", pattern:"x0110111x{24}", field:"imm14"}
+    }[$operation]) as $mode
+    | ($mode.family == "unconditional_immediate") as $unconditional
+    | ($mode.family | IN("conditional_cond","conditional_hinted")) as $flags
+    | ($mode.family | IN("conditional_compare","conditional_test")) as $register
+    | ("decode_" + ($operation | ascii_downcase) + "_aarch64_instrs_branch_" + $mode.family) as $decoder
+    | ("execute_aarch64_instrs_branch_" + $mode.family) as $executor
+    | ($source | functionBody($decoder)) as $decode
+    | ($source | functionBody($executor)) as $execute
+    | sailPattern($source; $decoder; "BranchExcSys") as $rawPattern
+    | if ($pattern | test("^" + $mode.pattern + "$") | not)
+         or (if $mode.family == "conditional_compare" then $rawPattern != ("x" + $pattern[1:]) else $rawPattern != $pattern end)
+         or ($decode | contains("SignExtend(" + $mode.field + " @ 0b00, 64)") and contains($executor + "(") | not)
+         or ($execute | contains("BranchTo(PC_read() + offset,") | not)
+         or ($base | functionBody("BranchTo") | contains("_PC = target_vaddress") | not)
+         or ($register and ($decode | contains("let 't = UInt(Rt);") | not))
+         or ($register and ($execute | contains("X_read(t, datasize)") | not))
+         or ($mode.family == "conditional_compare" and (
+              ($decode | contains("if sf == 0b1 then 64 else 32") and contains("iszero : bool = op == 0b0")
+                 and contains($executor + "(datasize, iszero, offset, t)") | not)
+              or ($execute | contains("if IsZero(operand1) == iszero then") | not)))
+         or ($mode.family == "conditional_test" and (
+              ($decode | contains("if b5 == 0b1 then 64 else 32") and contains("UInt(b5 @ b40)")
+                 and contains($executor + "(bit_pos, bit_val, datasize, offset, t)") | not)
+              or ($execute | contains("if [operand[bit_pos]] == bit_val then") | not)))
+         or ($flags and ($execute | contains("ConditionHolds(condition)") | not))
+         or ($operation == "BC_cond" and ($decode | contains("if not_bool(HaveFeatHBC()) then") | not))
+         or ($unconditional and (
+             ($decode | contains("if op == 0b1 then BranchType_DIRCALL else") | not)
+             or ($execute | contains("if branch_type == BranchType_DIRCALL then")
+                 and contains("X_set(30, 64) = PC_read() + 4")
+                 and contains("AddGCSRecord(PC_read() + 4)") | not)))
+         or (($unconditional | not) and ($execute | contains("BranchNotTaken(BranchType_DIR, branch_conditional)") | not))
+      then error("Не совпадают кодировка или эффекты прямого перехода Sail: " + $operation) else . end
+    | {"поляЧтения":(if $register then ["Rt"] else [] end),"поляЗаписи":[],
+       "состояниеЧтения":((if $flags then conditionFlags($base) else [] end) + ["PC"]),
+       "состояниеЗаписи":(if $operation == "BL" then ["PC","X30"] else ["PC"] end),
+       "полеПерехода":$mode.field}
+      + (if $operation == "BL" then {"видПерехода":"вызов","условныйЭффект":"GCS"}
+         elif $unconditional then {"видПерехода":"безусловный"}
+         else {} end);

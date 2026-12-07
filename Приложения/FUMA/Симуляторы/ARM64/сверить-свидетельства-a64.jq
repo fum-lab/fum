@@ -427,6 +427,8 @@ def encodedRegister($fields; $stackFields):
 def checkGraphWordRegisters($form; $resources; $abi):
     if $resources | has("эффектПамяти") then
       error("Граф " + ."граф" + " использует слово " + ."слово" + " с эффектом памяти без соглашения доступа")
+    elif $resources."видПерехода" == "вызов" then
+      error("Граф " + ."граф" + " использует вызов вне регистрового соглашения")
     else . end
     | ."слово" as $word
     | ($form | decodedForm(wordBits($word)) | ."поля") as $fields
@@ -448,13 +450,14 @@ def checkGraphWordRegisters($form; $resources; $abi):
                 "возврат": ($resources."полеВозврата" != null)}
          + (if $resources."полеПерехода" == null then {} else
              ($fields[$resources."полеПерехода"]) as $bits
-             | if ($bits | type != "string" or (test("^(?:[01]{14}|[01]{19})$") | not))
+             | if ($bits | type != "string" or (test("^(?:[01]{14}|[01]{19}|[01]{26})$") | not))
                then error("Неверное поле прямого перехода слова " + $word)
                else {"смещениеПереходаСлов":
                        (reduce ($bits[1:] | explode[]) as $bit
                          ((if $bits[0:1] == "1" then -1 else 0 end); 2 * . + $bit - 48))}
                end
            end)
+         + (if $resources."видПерехода" != null then {"видПерехода":$resources."видПерехода"} else {} end)
       end;
 def attachFormResources($forms; $manifest; $conditions):
     if $manifest."схема" != "fum.a64-form-resources.1" or $manifest."источник" != $forms."источник"
@@ -491,7 +494,7 @@ def attachFormResources($forms; $manifest; $conditions):
                    and (. - $fields) == []))
              and all(["состояниеЧтения", "состояниеЗаписи"][]; . as $key
                  | ($resources[$key] | type == "array" and length == (unique | length)
-                   and (. - ["NZCV", "PC", "BTypeNext"]) == []))
+                   and (. - ["NZCV", "PC", "BTypeNext", "X30"]) == []))
              and ($resources."источники" | type == "array" and length > 0
                   and all(.[]; type == "string" and startswith("https://")))
              and ($resources | if has("эффектПамяти") then
@@ -522,9 +525,14 @@ def attachFormResources($forms; $manifest; $conditions):
              and (if ($resources."состояниеЗаписи" | index("PC")) == null
                   then $resources."полеВозврата" == null and $resources."полеПерехода" == null
                   else ($resources."полеВозврата" != null) != ($resources."полеПерехода" != null) end)
+             and (if $resources | has("видПерехода") then
+                    ($resources."видПерехода" | IN("безусловный","вызов"))
+                    and $resources."полеПерехода" == "imm26"
+                    and (($resources."состояниеЗаписи" | index("X30")) != null) == ($resources."видПерехода" == "вызов")
+                  else ($resources."состояниеЗаписи" | index("X30")) == null end)
              and ($resources."полеПерехода" == null or
                   any($matches[0]."поляКодировки"[]?;
-                      ."имя" == $resources."полеПерехода" and (."ширина" | IN(14,19))))
+                      ."имя" == $resources."полеПерехода" and (."ширина" | IN(14,19,26))))
           then .
           else error("Неверные ресурсы формы ARM64 " + $entry."имя")
           end)

@@ -2,7 +2,8 @@
 def flowSuccessors($index; $length; $graph):
     if ."возврат" then []
     else
-      ([$index + 1] + (if has("смещениеПереходаСлов")
+      ((if ."видПерехода" == "безусловный" then [] else [$index + 1] end)
+        + (if has("смещениеПереходаСлов")
                      then [$index + ."смещениеПереходаСлов"] else [] end) | unique) as $targets
       | if any($targets[]; . <= $index or . >= $length)
         then error("Переход за пределы прямого потока графа " + $graph +

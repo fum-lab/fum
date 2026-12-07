@@ -3,6 +3,110 @@
   "источник": "b8b6041da4f27c5fd8974532ac8a0c40a5405450",
   "группы": [
     {
+      "поляЧтения": [],
+      "поляЗаписи": [],
+      "состояниеЧтения": [
+        "PC"
+      ],
+      "состояниеЗаписи": [
+        "PC"
+      ],
+      "полеПерехода": "imm26",
+      "видПерехода": "безусловный",
+      "формы": [
+        "B_only_branch_imm"
+      ],
+      "источники": [
+        "https://github.com/rems-project/sail-arm/blob/329d5009fe33afcf6fa2cda0e52c1c1ed3d8a1d8/arm-v9.4-a/src/instrs64.sail",
+        "https://github.com/rems-project/sail-arm/blob/329d5009fe33afcf6fa2cda0e52c1c1ed3d8a1d8/arm-v9.4-a/src/v8_base.sail"
+      ]
+    },
+    {
+      "поляЧтения": [],
+      "поляЗаписи": [],
+      "состояниеЧтения": [
+        "PC"
+      ],
+      "состояниеЗаписи": [
+        "PC",
+        "X30"
+      ],
+      "полеПерехода": "imm26",
+      "видПерехода": "вызов",
+      "условныйЭффект": "GCS",
+      "формы": [
+        "BL_only_branch_imm"
+      ],
+      "источники": [
+        "https://github.com/rems-project/sail-arm/blob/329d5009fe33afcf6fa2cda0e52c1c1ed3d8a1d8/arm-v9.4-a/src/instrs64.sail",
+        "https://github.com/rems-project/sail-arm/blob/329d5009fe33afcf6fa2cda0e52c1c1ed3d8a1d8/arm-v9.4-a/src/v8_base.sail"
+      ]
+    },
+    {
+      "поляЧтения": [
+        "Rt"
+      ],
+      "поляЗаписи": [],
+      "состояниеЧтения": [
+        "PC"
+      ],
+      "состояниеЗаписи": [
+        "PC"
+      ],
+      "полеПерехода": "imm14",
+      "формы": [
+        "TBNZ_only_testbranch",
+        "TBZ_only_testbranch"
+      ],
+      "источники": [
+        "https://github.com/rems-project/sail-arm/blob/329d5009fe33afcf6fa2cda0e52c1c1ed3d8a1d8/arm-v9.4-a/src/instrs64.sail",
+        "https://github.com/rems-project/sail-arm/blob/329d5009fe33afcf6fa2cda0e52c1c1ed3d8a1d8/arm-v9.4-a/src/v8_base.sail"
+      ]
+    },
+    {
+      "поляЧтения": [],
+      "поляЗаписи": [],
+      "состояниеЧтения": [
+        "NZCV",
+        "PC"
+      ],
+      "состояниеЗаписи": [
+        "PC"
+      ],
+      "полеПерехода": "imm19",
+      "формы": [
+        "BC_only_condbranch",
+        "B_only_condbranch"
+      ],
+      "источники": [
+        "https://github.com/rems-project/sail-arm/blob/329d5009fe33afcf6fa2cda0e52c1c1ed3d8a1d8/arm-v9.4-a/src/instrs64.sail",
+        "https://github.com/rems-project/sail-arm/blob/329d5009fe33afcf6fa2cda0e52c1c1ed3d8a1d8/arm-v9.4-a/src/v8_base.sail"
+      ]
+    },
+    {
+      "поляЧтения": [
+        "Rt"
+      ],
+      "поляЗаписи": [],
+      "состояниеЧтения": [
+        "PC"
+      ],
+      "состояниеЗаписи": [
+        "PC"
+      ],
+      "полеПерехода": "imm19",
+      "формы": [
+        "CBNZ_32_compbranch",
+        "CBNZ_64_compbranch",
+        "CBZ_32_compbranch",
+        "CBZ_64_compbranch"
+      ],
+      "источники": [
+        "https://github.com/rems-project/sail-arm/blob/329d5009fe33afcf6fa2cda0e52c1c1ed3d8a1d8/arm-v9.4-a/src/instrs64.sail",
+        "https://github.com/rems-project/sail-arm/blob/329d5009fe33afcf6fa2cda0e52c1c1ed3d8a1d8/arm-v9.4-a/src/v8_base.sail"
+      ]
+    },
+    {
       "поляЧтения": [
         "Rn"
       ],

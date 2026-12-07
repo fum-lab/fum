@@ -12,42 +12,6 @@
     },
     {
       "формы": [
-        "B_only_condbranch"
-      ],
-      "поляЧтения": [],
-      "поляЗаписи": [],
-      "состояниеЧтения": [
-        "NZCV",
-        "PC"
-      ],
-      "состояниеЗаписи": [
-        "PC"
-      ],
-      "источники": [
-        "https://support.arm.com/documentation/102374/0104/Program-flow---loops-and-decisions/Conditional-branch-instructions",
-        "https://www.scs.stanford.edu/~zyedidia/arm64/b_cond.html"
-      ],
-      "полеПерехода": "imm19"
-    },
-    {
-      "операции": {"CBZ": 2, "CBNZ": 2},
-      "поляЧтения": [
-        "Rt"
-      ],
-      "поляЗаписи": [],
-      "состояниеЧтения": [
-        "PC"
-      ],
-      "состояниеЗаписи": [
-        "PC"
-      ],
-      "источники": [
-        "https://support.arm.com/documentation/102374/0104/Program-flow---loops-and-decisions/Conditional-branch-instructions"
-      ],
-      "полеПерехода": "imm19"
-    },
-    {
-      "формы": [
         "RET_64R_branch_reg"
       ],
       "поляЧтения": [
@@ -64,25 +28,6 @@
       ],
       "условныйЭффект": "GCS",
       "полеВозврата": "Rn"
-    },
-    {
-      "формы": [
-        "TBNZ_only_testbranch"
-      ],
-      "поляЧтения": [
-        "Rt"
-      ],
-      "поляЗаписи": [],
-      "состояниеЧтения": [
-        "PC"
-      ],
-      "состояниеЗаписи": [
-        "PC"
-      ],
-      "источники": [
-        "https://support.arm.com/documentation/102374/0104/Program-flow---loops-and-decisions/Conditional-branch-instructions"
-      ],
-      "полеПерехода": "imm14"
     }
   ],
   "соглашениеГрафов": {
