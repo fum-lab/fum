@@ -21,6 +21,7 @@ let package = Package(
       name: "ПроверкиМоделиГлифа",
       dependencies: ["МодельГлифа"],
       path: ".",
+      exclude: ["Sources"],
       sources: ["Tests/FUMGlyphModelTests"],
       resources: [.copy("Фикстуры")],
       swiftSettings: [
