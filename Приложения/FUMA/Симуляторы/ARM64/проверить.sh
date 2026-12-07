@@ -868,7 +868,10 @@ case "${1:-}" in
                 "-DFUMA_PAGE_FRAMES=$image_base" "$bank_code"
             assemble vz-paging-fumos-bank-control "${page_args[@]}" -DFUMA_VZ_PAGE_PAGING \
                 "-DFUMA_PAGE_FRAMES=$frames" "$bank_code" -DFUMA_TEST_PAGE_BANK
+            assemble vz-paging-fumos-lazy "${page_args[@]}" -DFUMA_VZ_PAGE_PAGING \
+                "-DFUMA_PAGE_FRAMES=$frames" "$bank_code" -DFUMA_TEST_LAZY_PAGE
             [[ $(wc -c < "$output/vz-paging-fumos.Image") -le 65536 ]]
+            [[ $(wc -c < "$output/vz-paging-fumos-lazy.Image") -le 65536 ]]
         fi
         page_image=vz-pages
         temp=$(mktemp -d "$output/vz-pages.XXXXXXXX")
@@ -1002,6 +1005,31 @@ case "${1:-}" in
             recover_pages 1 1 отказ
             page_image=vz-pages
         done
+        if [[ $# == 3 ]]; then
+            cp "$temp/seed" "$disk"
+            # Источник графа сохранён в команде. Секторный диапазон кэша
+            # нулевой, CRC каталога остаётся от независимого эталона.
+            dd if=/dev/zero of="$disk" bs=512 count=8 seek=8 conv=notrunc 2>/dev/null
+            page_image=vz-paging-fumos-lazy
+            for recipe in 2 2 3 0; do
+                /usr/bin/perl -e '
+                    print pack("V4 Q< V2", 0, 1, 1, 0, 0x123456789000, 2, $ARGV[0]), "\0" x 480
+                ' -- "$recipe" > "$temp/command"
+                dd if="$temp/command" of="$disk" bs=512 count=1 conv=notrunc 2>/dev/null
+                cp "$disk" "$expected"
+                status=0
+                guest_pages > "$temp/lazy.stdout" 2> "$temp/lazy.stderr" || status=$?
+                if [[ $recipe == 2 ]]; then
+                    [[ $status == 0 && ! -s "$temp/lazy.stderr" ]]
+                    cmp <(printf 'FUMA:VZ:PSCI:OFF\n') "$temp/lazy.stdout"
+                else
+                    [[ $status == 4 && ! -s "$temp/lazy.stdout" ]]
+                    cmp <(printf 'FUMA:VZ:TIMEOUT\n') "$temp/lazy.stderr"
+                fi
+                cmp "$disk" "$expected"
+            done
+            printf 'Apple VM: два холодных восстановления с промахом и попаданием, неверный и отсутствующий вход отклонены\n'
+        fi
         printf 'Apple VM: два кадра RAM, версии 1 → 2 → 1, по 4096 байт через VirtIO\n'
         printf 'Apple VM: обе версии по 0x0000123456789000, первые результаты FUMA %s, %s, общая страница %s\n' "${values[0]}" "${values[8]}" "${values[16]}"
         ;;

@@ -238,6 +238,9 @@
     adr x19, .LpageFirst
 #endif
     mov x29, #0
+#ifdef FUMA_TEST_LAZY_PAGE
+    b .LpageLazyProof
+#endif
     ldr w0, [x18, #4]
     ldr w2, [x18, #16]
     add x1, x19, #page_bytes
@@ -256,6 +259,97 @@
     cmp w10, #(1 + 4 * page_sectors) // Метаданные и четыре полные страницы.
     b.ne .Lfailure
     b .Lstop
+
+#ifdef FUMA_TEST_LAZY_PAGE
+// Запись запроса сохраняет адрес, версию и входы графа. Признак 0
+// явно означает, что производная страница не размещена на носителе.
+.LpageLazyProof:
+    adr x10, .Lsector
+    ldr w11, [x10, #12]
+    cbnz w11, .Lfailure
+    ldr x11, [x10, #16]
+    ldr x12, =page_address
+    cmp x11, x12
+    b.ne .Lfailure
+    ldr w11, [x10, #24]
+    cmp w11, #2
+    b.ne .Lfailure
+    ldr w23, [x10, #28]
+    cbz w23, .Lfailure
+    cmp w23, #15
+    b.hi .Lfailure
+
+    ldr w0, [x18, #4]
+    ldr w2, [x18, #16]
+    add x1, x19, #page_bytes
+    bl .LpageFetch
+
+    bl .LpageLazyGet
+    bl .LmapNormalRAM
+    ldr x0, =page_address
+    mov w1, #page_bytes
+    bl .Lcrc32Bytes
+    ldr w1, [x18, #8]
+    cmp w0, w1
+    b.ne .Lfailure
+
+    bl .LpageLazyGet
+    ldr x0, =page_address
+    mov w1, #page_bytes
+    bl .Lcrc32Bytes
+    ldr w1, [x18, #8]
+    cmp w0, w1
+    b.ne .Lfailure
+    dsb sy
+    msr SCTLR_EL1, x24
+    isb
+    adr x10, .LpageLazyState
+    ldr w11, [x10]
+    cmp w11, #8 // Восемь вычислений при промахе, ни одного при попадании.
+    b.ne .Lfailure
+    adr x9, .Lused
+    ldrh w10, [x9, #2]
+    cmp w10, #(1 + page_sectors) // Запрос и общая страница. Чтения кэша не было.
+    b.ne .Lfailure
+    b .Lstop
+
+.LpageLazyGet:
+    adr x10, .LpageLazyState
+    ldr w11, [x10]
+    cbnz w11, .LpageLazyHit
+    mov x26, x30
+    adr x10, .Lsector
+    ldr w23, [x10, #28]
+    mov x21, #0
+.LpageLazySector:
+    mov x0, x23
+    mov x1, #3
+    add x2, x21, #4
+    bl .Lcompute
+    cmp x1, #1
+    b.ne .Lfailure
+    add x22, x19, x21, lsl #9
+    str x0, [x22], #8
+    add w10, w21, #0x20
+    mov w11, #504
+.LpageLazyFill:
+    strb w10, [x22], #1
+    subs w11, w11, #1
+    b.ne .LpageLazyFill
+    add x21, x21, #1
+    adr x10, .LpageLazyState
+    str w21, [x10]
+    cmp x21, #page_sectors
+    b.lo .LpageLazySector
+    ret x26
+.LpageLazyHit:
+    cmp w11, #page_sectors
+    b.ne .Lfailure
+    ret
+    .balign 4
+.LpageLazyState:
+    .word 0
+#endif
 
 .LpageFetchVersion:
     mov x17, x30
