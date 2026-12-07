@@ -94,6 +94,31 @@ def compareCurrentELRejection:
           end
       end;
 
+def compareDAIFRejection:
+    ."проверкаDAIFVZ" as $receipt
+    | if $receipt == null then .
+      else ."источник" as $source
+        | if $receipt."сценарий" != "--vz-daif-el0" or $receipt.UMA != "0"
+             or $receipt."уровеньОтказа" != 0 or $receipt."уровеньОбработчика" != 1
+             or $receipt."классИсключения" != 24 or $receipt."подменаОтклонена" != true
+             or [$receipt."кодировки"[]."слово"] != ["d50342df","d50342ff"]
+             or any($receipt."кодировки"[]; ."источник" != $source
+                    or ."путь" != ["A64","control","pstate","MSR_SI_pstate"])
+          then error("Неверная квитанция DAIFSet и DAIFClr на EL0")
+          else
+            [."деталиСистемныхДоступов"[]
+                | select(."регистр" == "DAIF" and ."операция" == "A64.MSRimmediate")
+                | {"кодировки": ."именаКодировок", "правило": ."правилаПоEL".EL0."ветвь"}] as $accesses
+            | if [$accesses[]."кодировки"[]] | sort != ["DAIFClr","DAIFSet"]
+              then error("Нет двух однозначных правил DAIFSet и DAIFClr")
+              elif any($accesses[]; ."правило" !=
+                   {"тип":"AST.Function","имя":"AArch64_SystemAccessTrap","назначение":"EL1",
+                    "классИсключения":24,"источник":"SCTLR_EL1.UMA"})
+              then error("Правила DAIF на EL0 расходятся с гостевым исключением")
+              else . + {"сверкаОтказаDAIF": {"доступы":$accesses,"результат":"согласуется"}} end
+          end
+      end;
+
 def metadataCoverage:
     {
         "формы": (."деталиФорм" | {
@@ -128,4 +153,5 @@ def metadataCoverage:
           | map({"профиль": .[0]."профиль", "исполнение": .[0]."исполнение", "форм": length}))
      | ."метаданныеПривязок" = metadataCoverage
      | compareCurrentELRejection
+     | compareDAIFRejection
   end

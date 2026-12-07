@@ -986,8 +986,8 @@ case "${1:-}" in
             printf 'Apple VM: LDAXR/STLXR изменили RAM с 41 на 42, без MMU подтверждён Data Abort на LDAXR\n'
         fi
         ;;
-    --vz-daif-el0)
-        [[ $# == 1 ]] || exit 2
+--vz-daif-el0)
+    [[ $# == 1 || ( $# == 2 && $2 == --квитанция && -f ${FUMA_A64_GRAPH_FORMS:-} ) ]] || exit 2
         build_vz
         source="$source_dir/проба-daif-el0.S"
         assemble_source vz-daif-el0 "$source" -DFUMA_DAIF_EXPECTED_EC=24
@@ -999,7 +999,21 @@ case "${1:-}" in
             > "$output/vz-daif-el0-control.stdout" 2> "$output/vz-daif-el0-control.stderr" || status=$?
         [[ "$status" == 4 && ! -s "$output/vz-daif-el0-control.stdout" ]]
         printf 'FUMA:VZ:TIMEOUT\n' | cmp - "$output/vz-daif-el0-control.stderr"
-        printf 'Apple VM: DAIFSet и DAIFClr при UMA=0 дали исключения класса 0x18 на EL0\n'
+        if [[ $# == 2 ]]; then
+            "$llvm_bin/llvm-objdump" -d "$output/vz-daif-el0.o" |
+                awk '$2 == "d50342df" || $2 == "d50342ff" {print $2}' |
+                cmp <(printf 'd50342df\nd50342ff\n') -
+            path='["A64","control","pstate","MSR_SI_pstate"]'
+            for word in d50342df d50342ff; do
+                jq -ce --arg word "$word" --argjson path "$path" \
+                    -f "$source_dir/сверить-кодировку-a64.jq" "$FUMA_A64_GRAPH_FORMS" || exit 1
+            done | jq -ce -s --arg image "$(shasum -a 256 < "$output/vz-daif-el0.Image" | cut -d' ' -f1)" \
+                --arg control "$(shasum -a 256 < "$output/vz-daif-el0-control.Image" | cut -d' ' -f1)" \
+                '{"сценарий":"--vz-daif-el0","уровеньОтказа":0,"уровеньОбработчика":1,"классИсключения":24,
+                  "UMA":"0","образSHA256":$image,"контрольSHA256":$control,"подменаОтклонена":true,"кодировки":.}'
+        else
+            printf 'Apple VM: DAIFSet и DAIFClr при UMA=0 дали исключения класса 0x18 на EL0\n'
+        fi
         ;;
     --vz-bfm)
         [[ $# == 1 || ( $# == 2 && $2 == --квитанция && -f ${FUMA_A64_GRAPH_FORMS:-} ) ]] || exit 2
