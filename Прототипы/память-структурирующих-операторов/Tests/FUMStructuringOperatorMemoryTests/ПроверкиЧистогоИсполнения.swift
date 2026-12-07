@@ -1,22 +1,18 @@
 import Foundation
-import XCTest
+import Testing
 
 @testable import FUMStructuringOperatorMemory
 
-final class ПроверкиЧистогоИсполнения: XCTestCase {
+@Suite
+struct ПроверкиЧистогоИсполнения {
+  @Test
   func test_КаноническиеБайтыТипизированныхЗначений() throws {
-    XCTAssertEqual(
-      String(
-        decoding: try каноническиеДанные(ЗначениеОператора.байты([0, 65, 255])), as: UTF8.self),
-      "{\"значение\":[0,65,255],\"тип\":\"байты\"}")
-    XCTAssertEqual(
-      String(
+    #expect(String(
+        decoding: try каноническиеДанные(ЗначениеОператора.байты([0, 65, 255])), as: UTF8.self) == "{\"значение\":[0,65,255],\"тип\":\"байты\"}")
+    #expect(String(
         decoding: try каноническиеДанные(ЗначениеОператора.скаляры([0, 1105, 1_114_111])),
-        as: UTF8.self),
-      "{\"значение\":[0,1105,1114111],\"тип\":\"скаляры\"}")
-    XCTAssertEqual(
-      ЗначениеОператора.скаляры([0, 1105, 1_114_111]).исходныеБайты,
-      Data([0, 0, 0, 0, 0, 0, 4, 81, 0, 16, 255, 255]))
+        as: UTF8.self) == "{\"значение\":[0,1105,1114111],\"тип\":\"скаляры\"}")
+    #expect(ЗначениеОператора.скаляры([0, 1105, 1_114_111]).исходныеБайты == Data([0, 0, 0, 0, 0, 0, 4, 81, 0, 16, 255, 255]))
   }
   private func определениеБайтов() throws -> ОпределениеОператора {
     try ОпределениеОператора.разобрать(
@@ -27,32 +23,32 @@ final class ПроверкиЧистогоИсполнения: XCTestCase {
     запись.split(separator: " ").map { UInt8($0, radix: 16)! }
   }
 
+  @Test
   func test_КонечныйВводИзПотокаИЗакрытыеПараметры() throws {
-    XCTAssertThrowsError(try ПараметрыИсполнения.разобрать(["--определение", "пример.json"]))
-    XCTAssertThrowsError(
-      try ПараметрыИсполнения.разобрать([
+    #expect(throws: (any Error).self) { try ПараметрыИсполнения.разобрать(["--определение", "пример.json"]) }
+    #expect(throws: (any Error).self) { try ПараметрыИсполнения.разобрать([
         "--определение", "пример.json", "--вход", "байты", "--вход", "текст",
-      ]))
-    XCTAssertThrowsError(
-      try ПараметрыИсполнения.разобрать([
+      ]) }
+    #expect(throws: (any Error).self) { try ПараметрыИсполнения.разобрать([
         "--определение", "пример.json", "--вход", "байты", "--код", "что-то",
-      ]))
+      ]) }
     let параметры = try ПараметрыИсполнения.разобрать([
       "--определение", "пример.json", "--вход", "байты", "--профиль",
     ])
-    XCTAssertEqual(параметры.типВхода, "байты")
-    XCTAssertTrue(параметры.профиль)
-    XCTAssertEqual(try параметры.значение(Data([0xC0, 0xAF])), .байты([0xC0, 0xAF]))
+    #expect(параметры.типВхода == "байты")
+    #expect(параметры.профиль)
+    #expect(try параметры.значение(Data([0xC0, 0xAF])) == .байты([0xC0, 0xAF]))
     let текстовые = try ПараметрыИсполнения.разобрать([
       "--определение", "пример.json", "--вход", "текст",
     ])
-    XCTAssertThrowsError(try текстовые.значение(Data([0xC0, 0xAF])))
+    #expect(throws: (any Error).self) { try текстовые.значение(Data([0xC0, 0xAF])) }
     let канал = Pipe()
     try канал.fileHandleForWriting.write(contentsOf: Data([1, 2, 3]))
     try канал.fileHandleForWriting.close()
-    XCTAssertThrowsError(try КонечныйВвод.прочитать(канал.fileHandleForReading, предел: 2))
+    #expect(throws: (any Error).self) { try КонечныйВвод.прочитать(канал.fileHandleForReading, предел: 2) }
   }
 
+  @Test
   func test_ОпределениеМеняетПоведениеИИдентичность() throws {
     let исходное = try определениеБайтов()
     let правило = ПравилоБайтов(
@@ -67,9 +63,8 @@ final class ПроверкиЧистогоИсполнения: XCTestCase {
           идентификатор: "читать",
           действие: .повторитьПравила(["низкие-биты"]))
       ])
-    XCTAssertEqual(
-      try AutomationExecutor.выполнить(другое, вход: .байты([65])).результат, .скаляры([1]))
-    XCTAssertEqual(try AutomationExecutor.выполнить(исходное, вход: .байты([65])).скаляры, [65])
+    #expect(try AutomationExecutor.выполнить(другое, вход: .байты([65])).результат == .скаляры([1]))
+    #expect(try AutomationExecutor.выполнить(исходное, вход: .байты([65])).скаляры == [65])
     let обрезать = ШагОператора(идентификатор: "края", действие: .обрезать)
     let пробелы = ШагОператора(идентификатор: "пробелы", действие: .сжатьПробелы)
     let определения = [
@@ -90,11 +85,12 @@ final class ПроверкиЧистогоИсполнения: XCTestCase {
     let наблюдения = try определения.map {
       try AutomationExecutor.выполнить($0, вход: .текст("пример"))
     }
-    XCTAssertTrue(наблюдения.allSatisfy { $0.результат == .текст("пример") })
-    XCTAssertEqual(Set(наблюдения.map(\.хэшОпределения)).count, определения.count)
-    XCTAssertEqual(Set(наблюдения.map(\.хэшНаблюдения)).count, определения.count)
+    #expect(наблюдения.allSatisfy { $0.результат == .текст("пример") })
+    #expect(Set(наблюдения.map(\.хэшОпределения)).count == определения.count)
+    #expect(Set(наблюдения.map(\.хэшНаблюдения)).count == определения.count)
   }
 
+  @Test
   func test_ОжиданиеПринадлежитТолькоСтаромуАдаптеру() throws {
     let шаги = [AutomationStep(id: "края", kind: .trim, argument: nil)]
     let верно = try AutomationExecutor.run(
@@ -105,18 +101,19 @@ final class ПроверкиЧистогоИсполнения: XCTestCase {
       AutomationFixture(
         operatorId: "пример", input: " а ",
         expectedOutput: "б", effects: [], steps: шаги))
-    XCTAssertTrue(верно.passed)
-    XCTAssertFalse(неверно.passed)
-    XCTAssertEqual(верно.output, неверно.output)
-    XCTAssertEqual(верно.steps, неверно.steps)
+    #expect(верно.passed)
+    #expect(!неверно.passed)
+    #expect(верно.output == неверно.output)
+    #expect(верно.steps == неверно.steps)
   }
 
+  @Test
   func test_ПрежниеПустыеИПовторныеШагиАдаптера() throws {
     let пусто = try AutomationExecutor.run(
       AutomationFixture(
         operatorId: "пример", input: " а ",
         expectedOutput: " а ", effects: [], steps: []))
-    XCTAssertTrue(пусто.passed)
+    #expect(пусто.passed)
     let шаги = [
       AutomationStep(id: "шаг", kind: .replace, argument: "=>б"),
       AutomationStep(id: "шаг", kind: .trim, argument: nil),
@@ -125,10 +122,11 @@ final class ПроверкиЧистогоИсполнения: XCTestCase {
       AutomationFixture(
         operatorId: "пример", input: " а ",
         expectedOutput: "а", effects: [], steps: шаги))
-    XCTAssertTrue(результат.passed)
-    XCTAssertEqual(результат.steps.map(\.stepID), ["шаг", "шаг"])
+    #expect(результат.passed)
+    #expect(результат.steps.map(\.stepID) == ["шаг", "шаг"])
   }
 
+  @Test
   func test_НеоднозначныеПравилаИПределСтруктуры() throws {
     let одно = ПравилоБайтов(
       идентификатор: "одно", байты: [ДиапазонБайта(от: 0, до: 127)],
@@ -140,19 +138,19 @@ final class ПроверкиЧистогоИсполнения: XCTestCase {
       идентификатор: "пример", версия: 1,
       правила: [одно, два],
       шаги: [ШагОператора(идентификатор: "повтор", действие: .повторитьПравила(["одно", "два"]))])
-    XCTAssertThrowsError(try AutomationExecutor.выполнить(определение, вход: .байты([65, 66])))
-    XCTAssertThrowsError(try ОпределениеОператора.разобрать(Data(repeating: 32, count: 65_537)))
-    XCTAssertThrowsError(
-      try ОпределениеОператора.разобрать(
-        Data((String(repeating: "[", count: 18) + "0" + String(repeating: "]", count: 18)).utf8)))
+    #expect(throws: (any Error).self) { try AutomationExecutor.выполнить(определение, вход: .байты([65, 66])) }
+    #expect(throws: (any Error).self) { try ОпределениеОператора.разобрать(Data(repeating: 32, count: 65_537)) }
+    #expect(throws: (any Error).self) { try ОпределениеОператора.разобрать(
+        Data((String(repeating: "[", count: 18) + "0" + String(repeating: "]", count: 18)).utf8)) }
     for текст in [
       "{\"версия\":01}", "{\"версия\":1.0}", "{\"версия\":null}", "{\"версия\":-}",
       "{\"версия\":1,}", "{\"версия\":\"\\ud800\"}",
     ] {
-      XCTAssertThrowsError(try ОпределениеОператора.разобрать(Data(текст.utf8)))
+      #expect(throws: (any Error).self) { try ОпределениеОператора.разобрать(Data(текст.utf8)) }
     }
   }
 
+  @Test
   func test_НедопустимыеОпределенияИБюджеты() throws {
     let исходное = try определениеБайтов()
     let шаг = исходное.шаги[0]
@@ -171,7 +169,7 @@ final class ПроверкиЧистогоИсполнения: XCTestCase {
         ]),
     ]
     for определение in ошибочные {
-      XCTAssertThrowsError(try AutomationExecutor.выполнить(определение, вход: .байты([])))
+      #expect(throws: (any Error).self) { try AutomationExecutor.выполнить(определение, вход: .байты([])) }
     }
     for (диапазоны, поля) in [
       ([ДиапазонБайта](), [БитовоеПоле(байт: 0, маска: 1, сдвиг: 0)]),
@@ -188,29 +186,27 @@ final class ПроверкиЧистогоИсполнения: XCTestCase {
             идентификатор: "повтор",
             действие: .повторитьПравила(["правило"]))
         ])
-      XCTAssertThrowsError(try AutomationExecutor.выполнить(определение, вход: .байты([])))
+      #expect(throws: (any Error).self) { try AutomationExecutor.выполнить(определение, вход: .байты([])) }
     }
-    XCTAssertThrowsError(
-      try AutomationExecutor.выполнить(
+    #expect(throws: (any Error).self) { try AutomationExecutor.выполнить(
         исходное,
-        вход: .байты([65]), пределы: ПределыИсполнения(операций: 1)))
-    XCTAssertThrowsError(
-      try AutomationExecutor.выполнить(
+        вход: .байты([65]), пределы: ПределыИсполнения(операций: 1)) }
+    #expect(throws: (any Error).self) { try AutomationExecutor.выполнить(
         исходное,
-        вход: .байты([]), пределы: ПределыИсполнения(записейТрассы: 257)))
-    XCTAssertEqual(
-      try AutomationExecutor.выполнить(
+        вход: .байты([]), пределы: ПределыИсполнения(записейТрассы: 257)) }
+    #expect(try AutomationExecutor.выполнить(
         исходное, вход: .байты([65]),
         пределы: ПределыИсполнения(байтовВхода: 1, байтовРезультата: 4)
-      ).результат, .байты([65, 0, 0, 0]))
+      ).результат == .байты([65, 0, 0, 0]))
     for скаляр: UInt32 in [0xD800, 0xDFFF, 0x110000, UInt32.max] {
       let упаковка = ОпределениеОператора(
         идентификатор: "пример", версия: 1,
         шаги: [исходное.шаги[1]])
-      XCTAssertThrowsError(try AutomationExecutor.выполнить(упаковка, вход: .скаляры([скаляр])))
+      #expect(throws: (any Error).self) { try AutomationExecutor.выполнить(упаковка, вход: .скаляры([скаляр])) }
     }
   }
 
+  @Test
   func test_НезависимыеГраницыСкаляровИОбаПорядка() throws {
     let ожидания: [(String, UInt32, String, String)] = [
       ("00", 0, "00 00 00 00", "00 00 00 00"),
@@ -250,17 +246,18 @@ final class ПроверкиЧистогоИсполнения: XCTestCase {
               действие: .упаковатьСлова(ширина: 4, порядок: порядок)),
           ])
         let наблюдение = try AutomationExecutor.выполнить(определение, вход: .байты(байты(вход)))
-        XCTAssertEqual(наблюдение.скаляры, [скаляр], вход)
-        XCTAssertEqual(наблюдение.результат, .байты(байты(выход)), вход)
+        #expect(наблюдение.скаляры == [скаляр], Comment(rawValue: вход))
+        #expect(наблюдение.результат == .байты(байты(выход)), Comment(rawValue: вход))
       }
     }
     let пусто = try AutomationExecutor.выполнить(исходное, вход: .байты([]))
-    XCTAssertEqual(пусто.результат, .байты([]))
+    #expect(пусто.результат == .байты([]))
     let разложенное = try AutomationExecutor.выполнить(исходное, вход: .байты(байты("65 CC 81")))
-    XCTAssertEqual(разложенное.скаляры, [0x65, 0x301])
-    XCTAssertEqual(разложенное.результат, .байты(байты("65 00 00 00 01 03 00 00")))
+    #expect(разложенное.скаляры == [0x65, 0x301])
+    #expect(разложенное.результат == .байты(байты("65 00 00 00 01 03 00 00")))
   }
 
+  @Test
   func test_СтрогиеОтказыСАбсолютнымиПозициями() throws {
     let ожидания: [(String, Int, Int)] = [
       ("80", 0, 0), ("BF", 0, 0), ("C0 AF", 0, 0), ("C1 BF", 0, 0),
@@ -274,19 +271,19 @@ final class ПроверкиЧистогоИсполнения: XCTestCase {
       ("F8 88 80 80 80", 0, 0),
     ]
     for (вход, позиция, начало) in ожидания {
-      XCTAssertThrowsError(
-        try AutomationExecutor.выполнить(
+      do {
+        _ = try AutomationExecutor.выполнить(
           определениеБайтов(), вход: .байты(байты(вход)))
-      ) { ошибка in
-        guard let отказ = ошибка as? ОшибкаИсполнения else {
-          return XCTFail("Нет типизированного отказа")
-        }
-        XCTAssertEqual(отказ.позицияБайта, позиция, вход)
-        XCTAssertEqual(отказ.началоПоследовательности, начало, вход)
+        Issue.record("Ожидался отказ для \(вход)")
+      } catch {
+        let отказ = try #require(error as? ОшибкаИсполнения)
+        #expect(отказ.позицияБайта == позиция, Comment(rawValue: вход))
+        #expect(отказ.началоПоследовательности == начало, Comment(rawValue: вход))
       }
     }
   }
 
+  @Test
   func test_ЗакрытыйРазборИПовторЭкранированногоПоля() throws {
     let исходные = try РесурсыОпределений.прочитать("UTF-8-в-UTF-32LE")
     let текст = String(decoding: исходные, as: UTF8.self)
@@ -296,30 +293,30 @@ final class ПроверкиЧистогоИсполнения: XCTestCase {
       текст.replacingOccurrences(of: "\"версия\": 1", with: "\"версия\": 1, \"лишнее\": 0"),
       текст.replacingOccurrences(of: "\"маска\": 63", with: "\"маска\": 256"),
     ] {
-      XCTAssertNotEqual(повреждённый, текст)
-      XCTAssertThrowsError(try ОпределениеОператора.разобрать(Data(повреждённый.utf8)))
+      #expect(повреждённый != текст)
+      #expect(throws: (any Error).self) { try ОпределениеОператора.разобрать(Data(повреждённый.utf8)) }
     }
   }
 
+  @Test
   func test_ОграниченнаяТрассаИСвязьТочногоВхода() throws {
     let определение = try определениеБайтов()
     let наблюдение = try AutomationExecutor.выполнить(
       определение,
       вход: .байты([65, 66, 67]), пределы: ПределыИсполнения(записейТрассы: 1))
-    XCTAssertEqual(наблюдение.скаляры, [65, 66, 67])
-    XCTAssertEqual(наблюдение.трасса.count, 1)
-    XCTAssertEqual(наблюдение.пропущеноЗаписей, 2)
-    XCTAssertEqual(наблюдение.хэшИсходныхБайтов, sha256Digest(Data([65, 66, 67])))
-    XCTAssertThrowsError(
-      try AutomationExecutor.выполнить(
+    #expect(наблюдение.скаляры == [65, 66, 67])
+    #expect(наблюдение.трасса.count == 1)
+    #expect(наблюдение.пропущеноЗаписей == 2)
+    #expect(наблюдение.хэшИсходныхБайтов == sha256Digest(Data([65, 66, 67])))
+    #expect(throws: (any Error).self) { try AutomationExecutor.выполнить(
         определение,
-        вход: .байты([65, 66, 67]), пределы: ПределыИсполнения(байтовВхода: 2)))
-    XCTAssertThrowsError(
-      try AutomationExecutor.выполнить(
+        вход: .байты([65, 66, 67]), пределы: ПределыИсполнения(байтовВхода: 2)) }
+    #expect(throws: (any Error).self) { try AutomationExecutor.выполнить(
         определение,
-        вход: .байты([65]), пределы: ПределыИсполнения(байтовРезультата: 3)))
+        вход: .байты([65]), пределы: ПределыИсполнения(байтовРезультата: 3)) }
   }
 
+  @Test
   func test_НормализацияОтдельногоВходаБезОжидания() throws {
     let определение = ОпределениеОператора(
       идентификатор: "нормализация", версия: 1,
@@ -330,7 +327,7 @@ final class ПроверкиЧистогоИсполнения: XCTestCase {
       ])
     let наблюдение = try AutomationExecutor.выполнить(
       определение, вход: .текст("  ИСПРАВЬ   ОТЧЁТ  "))
-    XCTAssertEqual(наблюдение.результат, .текст("исправь отчёт"))
-    XCTAssertEqual(наблюдение.шаги.count, 3)
+    #expect(наблюдение.результат == .текст("исправь отчёт"))
+    #expect(наблюдение.шаги.count == 3)
   }
 }
