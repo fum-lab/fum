@@ -430,15 +430,36 @@ def directBranchEffects($source; $base; $operation; $pattern):
          else {} end);
 
 def registerBranchEffects($source; $base; $operation; $pattern):
-    ({BR:{opcode:"00", branch:"INDIR"}, BLR:{opcode:"01", branch:"INDCALL"},
-      RET:{opcode:"10", branch:"RET"}}[$operation]) as $mode
+    ($operation | IN("BRA","BLRA","RETA")) as $pac
+    | (if $pac then $operation[:-1] else $operation end) as $plain
+    | ({BR:{opcode:"00", branch:"INDIR"}, BLR:{opcode:"01", branch:"INDCALL"},
+        RET:{opcode:"10", branch:"RET"}}[$plain]) as $mode
     | "aarch64_instrs_branch_unconditional_register" as $family
     | ("decode_" + ($operation | ascii_downcase) + "_" + $family) as $decoder
     | ("execute_" + $family) as $executor
     | ($source | functionBody($decoder)) as $decode
     | ($source | functionBody($executor)) as $execute
     | ("110101100" + $mode.opcode + "11111000000xxxxx00000") as $encoding
-    | if $pattern != $encoding or sailPattern($source; $decoder; "BranchExcSys") != $encoding
+    | sailPattern($source; $decoder; "BranchExcSys") as $rawPattern
+    | ($pattern[7:8] == "1") as $registerModifier
+    | ($pattern[21:22]) as $keyBit
+    | ($plain == "RET") as $return
+    | (if $return then "1111111111"
+       elif $registerModifier then "xxxxxxxxxx" else "xxxxx11111" end) as $operands
+    | if (if $pac then
+            ($pattern != ("1101011" + (if $registerModifier then "1" else "0" end) + "0" + $mode.opcode
+                + "1111100001" + $keyBit + $operands))
+            or ($keyBit | IN("0","1") | not)
+            or ($plain == "RET" and $registerModifier)
+            or $rawPattern != (if $return then $pattern[0:21] + "x" + $operands
+                                else $pattern[0:7] + "x" + $pattern[8:21] + "xxxxxxxxxxx" end)
+            or ($decode | contains("let 'm = UInt(Rm);") and contains("let use_key_a : bool = M == 0b0;")
+                and contains("Z == 0b1 & m == 31") and contains("not_bool(HavePACExt())") | not)
+            or ($plain == "RET" and ($decode | contains("n = 30;") and contains("source_is_sp = true") | not))
+            or ($execute | contains("if pac then {") and contains("if source_is_sp then SP_read() else")
+                and contains("X_read(m, 64)") and contains("let auth_then_branch : bool = true;")
+                and test("if use_key_a then \\{\\s*target = AuthIA\\(target, modifier, auth_then_branch\\)\\s*\\} else \\{\\s*target = AuthIB\\(target, modifier, auth_then_branch\\)") | not)
+          else $pattern != $encoding or $rawPattern != $encoding end)
          or ($decode | contains("n : range(0, 31) = UInt(Rn);")
              and contains("let pac : bool = A == 0b1;")
              and test("0b" + $mode.opcode + " => \\{\\s*branch_type = BranchType_" + $mode.branch + "\\s*\\}")
@@ -447,18 +468,28 @@ def registerBranchEffects($source; $base; $operation; $pattern):
              and contains("BranchTo(target, branch_type, branch_conditional)")
              and contains("let branch_conditional : bool = false;") | not)
          or ($base | functionBody("BranchTo") | contains("_PC = target_vaddress") | not)
-         or ($operation == "BR" and ($execute | test(
+         or ($plain == "BR" and ($execute | test(
              "BranchType_INDIR => \\{\\s*if InGuardedPage then \\{\\s*if n == 16 \\| n == 17 then \\{\\s*BTypeNext = 0b01\\s*\\} else \\{\\s*BTypeNext = 0b11\\s*\\}\\s*\\} else \\{\\s*BTypeNext = 0b01") | not))
-         or ($operation == "BLR" and ($execute | test("BranchType_INDCALL => \\{\\s*BTypeNext = 0b10")
+         or ($plain == "BLR" and ($execute | test("BranchType_INDCALL => \\{\\s*BTypeNext = 0b10")
              and test("if branch_type == BranchType_INDCALL then \\{\\s*if HaveGCS\\(\\) & GCSPCREnabled\\(PSTATE.EL\\) then \\{\\s*AddGCSRecord\\(PC_read\\(\\) \\+ 4\\)\\s*\\};\\s*X_set\\(30, 64\\) = PC_read\\(\\) \\+ 4") | not))
-         or ($operation == "RET" and ($execute | test("BranchType_RET => \\{\\s*BTypeNext = 0b00")
+         or ($plain == "RET" and ($execute | test("BranchType_RET => \\{\\s*BTypeNext = 0b00")
              and contains("if (branch_type == BranchType_RET & HaveGCS()) & GCSPCREnabled(PSTATE.EL) then")
              and contains("target = LoadCheckGCSRecord(target, inst_type);")
              and contains("SetCurrentGCSPointer(GetCurrentGCSPointer() + 8)") | not))
       then error("Не совпадают кодировка или эффекты регистрового перехода Sail: " + $operation) else . end
-    | {"поляЧтения":["Rn"],"поляЗаписи":[],
-       "состояниеЧтения":(if $operation == "BLR" then ["PC"] else [] end),
-       "состояниеЗаписи":(["PC","BTypeNext"] + (if $operation == "BLR" then ["X30"] else [] end))}
-      + (if $operation == "RET" then {"полеВозврата":"Rn","условныйЭффект":"GCS"}
-         elif $operation == "BLR" then {"полеКосвенногоПерехода":"Rn","видПерехода":"вызов","условныйЭффект":"GCS"}
+    | {"поляЧтения":(if $pac and $return then []
+                      elif $pac and $registerModifier then ["Rn","Rm"] else ["Rn"] end),"поляЗаписи":[],
+       "состояниеЧтения":(if $plain == "BLR" then ["PC"]
+                           elif $pac and $return then ["X30","SP"] else [] end),
+       "состояниеЗаписи":(["PC","BTypeNext"] + (if $plain == "BLR" then ["X30"] else [] end))}
+      + (if $pac then
+           {"аутентификацияПерехода": {
+               "цель":(if $return then "X30" else "Rn" end),
+               "модификатор":(if $return then "SP" elif $registerModifier then "Rm" else "ноль" end),
+               "ключ":(if $keyBit == "0" then "IA" else "IB" end)},
+            "видПерехода":(if $return then "возврат" elif $plain == "BLR" then "вызов" else "безусловный" end)}
+           + (if $plain == "BR" then {} else {"условныйЭффект":"GCS"} end)
+           + (if $registerModifier then {"поляСтековогоУказателя":["Rm"]} else {} end)
+         elif $plain == "RET" then {"полеВозврата":"Rn","условныйЭффект":"GCS"}
+         elif $plain == "BLR" then {"полеКосвенногоПерехода":"Rn","видПерехода":"вызов","условныйЭффект":"GCS"}
          else {"полеКосвенногоПерехода":"Rn","видПерехода":"безусловный"} end);

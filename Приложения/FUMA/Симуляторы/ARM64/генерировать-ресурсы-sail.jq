@@ -45,15 +45,15 @@ def unaryOperation:
      (."операция" | IN("B_uncond","BL","B_cond","BC_cond","CBZ","CBNZ","TBZ","TBNZ")))] as $directBranches
 | [."формы"[] | select(."тип" == "Instruction.Instruction" and
      ."путь"[0:3] == ["A64","control","branch_reg"] and
-     (."путь"[-1] | IN("BR_64_branch_reg","BLR_64_branch_reg","RET_64R_branch_reg")))] as $registerBranches
+     (."операция" | IN("BR","BLR","RET","BRA","BLRA","RETA")))] as $registerBranches
 | if ($immediateMemory | group_by(."путь"[2]) | map(length)) != [13,13,13]
     or ($otherMemory | group_by(."путь"[2]) | map(length)) != [17,13,13] or ($literalMemory | length) != 3
     or ($pairMemory | group_by(."путь"[2]) | map(length)) != [4,5,5,5]
     or ($directBranches | group_by(."путь"[2]) | map(length)) != [2,4,2,2] or ($logical | length) != 16 or ($logicalImmediate | length) != 8 or ($moveWide | length) != 6 or ($bitfield | length) != 6
     or ($conditional | group_by(."путь"[2]) | map(length)) != [4,4,8]
     or ($multiplyDivide | length) != 14 or ($unary | length) != 17 or ($arithmetic | group_by(."путь"[2]) | map(length)) != [8,8,8,8]
-    or ($registerBranches | length) != 3
-    or (($logical + $logicalImmediate + $moveWide + $bitfield + $multiplyDivide + $conditional + $unary + $arithmetic + $immediateMemory + $otherMemory + $pairMemory + $literalMemory + $directBranches + $registerBranches) | map(."путь") | unique | length) != 232
+    or ($registerBranches | group_by(."операция") | map(length)) != [1,4,1,4,1,2]
+    or (($logical + $logicalImmediate + $moveWide + $bitfield + $multiplyDivide + $conditional + $unary + $arithmetic + $immediateMemory + $otherMemory + $pairMemory + $literalMemory + $directBranches + $registerBranches) | map(."путь") | unique | length) != 242
   then error("Неполный набор производных ресурсов Sail") else . end
 | [
     ($unary | group_by(."операция")[] | .[0]."операция" as $operation

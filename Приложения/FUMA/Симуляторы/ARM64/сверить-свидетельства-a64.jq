@@ -427,6 +427,8 @@ def encodedRegister($fields; $stackFields):
 def checkGraphWordRegisters($form; $resources; $abi):
     if $resources | has("эффектПамяти") then
       error("Граф " + ."граф" + " использует слово " + ."слово" + " с эффектом памяти без соглашения доступа")
+    elif $resources."аутентификацияПерехода" != null then
+      error("Граф " + ."граф" + " использует аутентификацию перехода вне соглашения о потоке")
     elif $resources."видПерехода" == "вызов" then
       error("Граф " + ."граф" + " использует вызов вне регистрового соглашения")
     elif $resources."полеКосвенногоПерехода" != null then
@@ -490,13 +492,14 @@ def attachFormResources($forms; $manifest; $conditions):
         ($base[$entry."имя"] // []) as $matches
         | [$matches[0]."поляКодировки"[]? | select(."ширина" == 5) | ."имя" | strings] as $fields
         | $entry."ресурсы" as $resources
+        | $resources."аутентификацияПерехода" as $auth
         | if ($matches | one)
              and all(["поляЧтения", "поляЗаписи"][]; . as $key
                  | ($resources[$key] | type == "array" and length == (unique | length)
                    and (. - $fields) == []))
              and all(["состояниеЧтения", "состояниеЗаписи"][]; . as $key
                  | ($resources[$key] | type == "array" and length == (unique | length)
-                   and (. - ["NZCV", "PC", "BTypeNext", "X30"]) == []))
+                   and (. - ["NZCV", "PC", "BTypeNext", "X30", "SP"]) == []))
              and ($resources."источники" | type == "array" and length > 0
                   and all(.[]; type == "string" and startswith("https://")))
              and ($resources | if has("эффектПамяти") then
@@ -526,12 +529,24 @@ def attachFormResources($forms; $manifest; $conditions):
                   ($resources."поляЧтения" | index($resources."полеВозврата")) != null)
              and ($resources."полеКосвенногоПерехода" as $target
                   | $target == null or ($resources."поляЧтения" | index($target)) != null)
-             and (([$resources."полеВозврата", $resources."полеПерехода", $resources."полеКосвенногоПерехода"]
+             and (if $auth == null then true else
+                    ($auth | type == "object" and keys == ["ключ","модификатор","цель"] and (."ключ" | IN("IA","IB")))
+                    and (if $resources."видПерехода" == "возврат" then
+                           $auth."цель" == "X30" and $auth."модификатор" == "SP"
+                           and ("X30" | IN($resources."состояниеЧтения"[]))
+                           and ("SP" | IN($resources."состояниеЧтения"[]))
+                         else $auth."цель" == "Rn" and ("Rn" | IN($resources."поляЧтения"[]))
+                           and ($auth."модификатор" | IN("ноль","Rm"))
+                           and (if $auth."модификатор" == "Rm" then ($resources | stackFields | index("Rm")) != null
+                                else true end)
+                         end) end)
+             and (([$resources."полеВозврата", $resources."полеПерехода", $resources."полеКосвенногоПерехода", $auth]
                     | map(select(. != null)) | length) ==
                   (if ($resources."состояниеЗаписи" | index("PC")) == null then 0 else 1 end))
              and (if $resources | has("видПерехода") then
-                    ($resources."видПерехода" | IN("безусловный","вызов"))
-                    and ($resources."полеПерехода" == "imm26" or $resources."полеКосвенногоПерехода" == "Rn")
+                    (if $auth != null then ($resources."видПерехода" | IN("безусловный","вызов","возврат"))
+                     else ($resources."видПерехода" | IN("безусловный","вызов"))
+                       and ($resources."полеПерехода" == "imm26" or $resources."полеКосвенногоПерехода" == "Rn") end)
                     and (($resources."состояниеЗаписи" | index("X30")) != null) == ($resources."видПерехода" == "вызов")
                   else ($resources."состояниеЗаписи" | index("X30")) == null end)
              and ($resources."полеПерехода" == null or
