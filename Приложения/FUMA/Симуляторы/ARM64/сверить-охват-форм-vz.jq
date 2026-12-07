@@ -138,7 +138,7 @@ def compareDAIFRejection:
       end;
 
 def timerAccessKey: [."регистр", ."направление"];
-def directTimerAccess:
+def directRegisterAccess:
     . as $row
     | ."именаКодировок" == [$row."регистр"]
       and ((."операция" == "A64.MRS" and ."направление" == "чтение")
@@ -156,7 +156,7 @@ def compareTimerRejections($receipt; $scenario; $requiredFields; $expected; $sum
         else
           ($expected | map({key:(timerAccessKey | tojson), value:."слово"}) | from_entries) as $words
           | [."деталиСистемныхДоступов"[]
-                | select(directTimerAccess)
+                | select(directRegisterAccess)
                 | select($words[timerAccessKey | tojson] != null)] as $accesses
           | if ([$accesses[] | timerAccessKey] | sort) != ([$expected[] | timerAccessKey] | sort)
                or any($accesses[]; ."правилаПоEL".EL0."ветвь" !=
@@ -166,7 +166,7 @@ def compareTimerRejections($receipt; $scenario; $requiredFields; $expected; $sum
                     "регистр": ."регистр", "направление": ."направление",
                     "правило": ."правилаПоEL".EL0."ветвь"}], "результат":"согласуется"}}
               | ."деталиСистемныхДоступов" |= map(
-                  if directTimerAccess then
+                  if directRegisterAccess then
                       $words[timerAccessKey | tojson] as $word
                       | if $word == null then . else . + {"гостевойОтказ": guestRejection($receipt; $word)} end
                   else . end)
@@ -198,6 +198,41 @@ def compareVirtualTimerRejections:
          {"регистр":"CNTV_TVAL_EL0","направление":"чтение","слово":"d53be303"},
          {"регистр":"CNTV_TVAL_EL0","направление":"запись","слово":"d51be31f"}]; "сверкаОтказовВиртуальногоТаймера");
 
+def compareFPRegisterAccesses:
+    ."проверкаРегистровFPEL0VZ" as $receipt
+    | if $receipt == null then .
+      elif $receipt."сценарий" != "--vz-fp-регистры-el0" or $receipt."уровень" != 0
+           or $receipt.FPEN != "11" or ."наблюдаемыеУправляющиеПоля".CPACR_EL1.FPEN != "11"
+           or ."наблюдаемыеРегистры".ID_AA64PFR0_EL1[-3:-2] != "0"
+           or $receipt."слова" != ["d51b4402","d53b4403","d51b4422","d53b4423"]
+           or $receipt."значения" != {"FPCR":"00800000","FPSR":"08000000"}
+           or $receipt."подменаОтклонена" != true
+      then error("Неверная квитанция чтения и записи FPCR и FPSR на EL0")
+      else
+        {"FPCR":{"запись":"d51b4402","чтение":"d53b4403"},
+         "FPSR":{"запись":"d51b4422","чтение":"d53b4423"}} as $words
+        | [."деталиСистемныхДоступов"[] | select(directRegisterAccess)
+             | select($words[."регистр"][."направление"] != null)] as $accesses
+        | if ([$accesses[] | [."регистр", ."направление"]] | sort) !=
+                [["FPCR","запись"],["FPCR","чтение"],["FPSR","запись"],["FPSR","чтение"]]
+             or any($accesses[]; . as $row | ."правилаПоEL".EL0."ветвь" !=
+                {"тип":"AST.Assignment","имя":null,
+                 "назначение":(if $row."направление" == "чтение" then "X" else $row."регистр" end)})
+          then error("Правила доступа FPCR и FPSR на EL0 расходятся с гостевым исполнением")
+          else . + {"сверкаРегистровFPEL0":{"доступов":4,"результат":"согласуется"}}
+            | ."деталиСистемныхДоступов" |= map(
+                if directRegisterAccess then
+                    ."регистр" as $name
+                    | $words[$name][."направление"] as $word
+                    | if $word == null then .
+                      else . + {"гостевоеИсполнение": {
+                          "сценарий":$receipt."сценарий","уровень":$receipt."уровень",
+                          "слово":$word,"значение":$receipt."значения"[$name],
+                          "образSHA256":$receipt."образSHA256"}} end
+                else . end)
+          end
+      end;
+
 def accessCoverageByLevel:
     [.[] | ."правилаПоEL" | to_entries[] | .key as $level | .value
         | {"уровень":$level,
@@ -226,6 +261,7 @@ def metadataCoverage:
             "сРезультатомПравилНаПрофиле": (map(select(."результатПравилДоступа" != null)) | length),
             "соСвидетельством": (map(select(."свидетельства" | length > 0)) | length),
             "сГостевымОтказом": (map(select(has("гостевойОтказ"))) | length),
+            "сГостевымИсполнением": (map(select(has("гостевоеИсполнение"))) | length),
             "поУровням": accessCoverageByLevel
         })
     };
@@ -249,5 +285,6 @@ def metadataCoverage:
      | compareCounterRejections
      | comparePhysicalTimerRejections
      | compareVirtualTimerRejections
+     | compareFPRegisterAccesses
      | ."метаданныеПривязок" = metadataCoverage
   end

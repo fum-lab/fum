@@ -986,6 +986,33 @@ case "${1:-}" in
             printf 'Apple VM: LDAXR/STLXR изменили RAM с 41 на 42, без MMU подтверждён Data Abort на LDAXR\n'
         fi
         ;;
+--vz-fp-регистры-el0)
+        [[ $# == 1 || ( $# == 2 && $2 == --квитанция ) ]] || exit 2
+        build_vz
+        source="$source_dir/проба-fp-регистров-el0.S"
+        assemble_source vz-fp-registers-el0 "$source" -DFUMA_FP_EXPECTED_EC=21
+        bounded "$output/vz" --проверить-arm64 "$output/vz-fp-registers-el0.Image" > "$output/vz-fp-registers-el0.stdout"
+        printf 'FUMA:VZ:PSCI:OFF\n' | cmp - "$output/vz-fp-registers-el0.stdout"
+        words=(d51b4402 d53b4403 d51b4422 d53b4423)
+        "$llvm_bin/llvm-objdump" -d "$output/vz-fp-registers-el0.o" |
+            awk '$2 ~ /^(d51b4402|d53b4403|d51b4422|d53b4423)$/ {print $2}' |
+            cmp <(printf '%s\n' "${words[@]}") -
+        assemble_source vz-fp-registers-el0-control "$source" -DFUMA_FP_EXPECTED_EC=0
+        status=0
+        bounded "$output/vz" --проверить-arm64 "$output/vz-fp-registers-el0-control.Image" \
+            > "$output/vz-fp-registers-el0-control.stdout" 2> "$output/vz-fp-registers-el0-control.stderr" || status=$?
+        [[ "$status" == 4 && ! -s "$output/vz-fp-registers-el0-control.stdout" ]]
+        printf 'FUMA:VZ:TIMEOUT\n' | cmp - "$output/vz-fp-registers-el0-control.stderr"
+        if [[ $# == 2 ]]; then
+            printf '%s\n' "${words[@]}" | jq -Rn --arg image "$(shasum -a 256 < "$output/vz-fp-registers-el0.Image" | cut -d' ' -f1)" \
+                --arg control "$(shasum -a 256 < "$output/vz-fp-registers-el0-control.Image" | cut -d' ' -f1)" \
+                '{"сценарий":"--vz-fp-регистры-el0","уровень":0,"FPEN":"11",
+                  "слова":[inputs],"значения":{"FPCR":"00800000","FPSR":"08000000"},
+                  "образSHA256":$image,"контрольSHA256":$control,"подменаОтклонена":true}'
+        else
+            printf 'Apple VM: записи FPCR и FPSR прочитаны обратно на EL0 при FPEN=11\n'
+        fi
+        ;;
 --vz-счётчики-el0|--vz-физический-таймер-el0|--vz-виртуальный-таймер-el0)
         [[ $# == 1 || ( $# == 2 && $2 == --квитанция ) ]] || exit 2
         build_vz
