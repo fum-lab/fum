@@ -250,20 +250,22 @@ def cacheAccessWord:
     elif ."регистр" == "DC ZVA" and ."операция" == "A64.DC" and ."именаКодировок" == ["ZVA"] then "d50b7423"
     else null end;
 
-def compareSystemRejections($receipt; $scenario; $words; $profileMatches; $summary; $mayBeUnknown; word):
+def compareSystemRejections($receipt; $scenario; $exceptionClass; $words; $profileMatches; $summary; $mayBeUnknown; word):
     if $receipt == null then .
       elif $receipt."сценарий" != $scenario
            or $receipt."уровеньОтказа" != 0 or $receipt."уровеньОбработчика" != 1
-           or $receipt."классИсключения" != 24 or $receipt."подменаОтклонена" != true
+           or $receipt."классИсключения" != $exceptionClass or $receipt."подменаОтклонена" != true
            or $receipt."слова" != $words
            or ."наблюдаемыеРегистры".ID_AA64PFR0_EL1[-3:-2] != "0"
            or ($profileMatches | not)
       then error("Неверная квитанция системных доступов на EL0: " + $scenario)
       else
+        (if $exceptionClass == 0 then "Undefined" else "AArch64_SystemAccessTraptoEL1orEL2" end) as $trap
+        |
         [."деталиСистемныхДоступов"[] | select(word != null)] as $accesses
         | if ([$accesses[] | word] | sort) != ($receipt."слова" | sort)
              or any($accesses[]; . as $row | ."правилаПоEL".EL0."ветвь" as $rule
-                | $rule != {"тип":"AST.Function","имя":"AArch64_SystemAccessTraptoEL1orEL2"}
+                | $rule != {"тип":"AST.Function","имя":$trap}
                   and ($rule != null or ($mayBeUnknown | index($row."регистр")) == null))
           then error("Правила системных доступов на EL0 расходятся с гостевыми исключениями: " + $scenario)
           else [$accesses[] | select(."правилаПоEL".EL0."ветвь" == null) | ."регистр"] as $unknown
@@ -278,7 +280,7 @@ def compareSystemRejections($receipt; $scenario; $words; $profileMatches; $summa
       end;
 
 def compareCacheRejections:
-    compareSystemRejections(."проверкаКэшаEL0VZ"; "--vz-кэш-el0"; ["d53b0022","d50b7423"];
+    compareSystemRejections(."проверкаКэшаEL0VZ"; "--vz-кэш-el0"; 24; ["d53b0022","d50b7423"];
         (."наблюдаемыеУправляющиеПоля".SCTLR_EL1 | .UCT == "0" and .DZE == "0");
         "сверкаОтказовКэша"; []; cacheAccessWord);
 
@@ -290,7 +292,7 @@ def rctxAccessWord:
     end;
 
 def compareRCTXRejections:
-    compareSystemRejections(."проверкаRCTXEL0VZ"; "--vz-rctx-el0"; ["d50b7383","d50b73e3","d50b73a3"];
+    compareSystemRejections(."проверкаRCTXEL0VZ"; "--vz-rctx-el0"; 24; ["d50b7383","d50b73e3","d50b73a3"];
         (."наблюдаемыеУправляющиеПоля".SCTLR_EL1.EnRCTX == "0"
          and (."наблюдаемыеРегистры".ID_AA64ISAR1_EL1[-11:-10] | type == "string" and test("^[1-9a-f]$")));
         "сверкаОтказовRCTX"; []; rctxAccessWord);
@@ -302,7 +304,7 @@ def cacheMaintenanceWord:
     else null end;
 
 def compareCacheMaintenanceRejections:
-    compareSystemRejections(."проверкаОбслуживанияКэшаEL0VZ"; "--vz-обслуживание-кэша-el0";
+    compareSystemRejections(."проверкаОбслуживанияКэшаEL0VZ"; "--vz-обслуживание-кэша-el0"; 24;
         ["d50b7a23","d50b7e23","d50b7c23","d50b7d23"];
         (."наблюдаемыеУправляющиеПоля".SCTLR_EL1.UCI == "0"
          and (."наблюдаемыеУправляющиеПоля".CLIDR_EL1.LoC | IN("001","010","011","100","101","110","111"))
@@ -315,10 +317,18 @@ def cachePoUWord:
     else null end;
 
 def compareCachePoURejections:
-    compareSystemRejections(."проверкаКэшаPoUEL0VZ"; "--vz-кэш-pou-el0"; ["d50b7b23","d50b7523"];
+    compareSystemRejections(."проверкаКэшаPoUEL0VZ"; "--vz-кэш-pou-el0"; 24; ["d50b7b23","d50b7523"];
         (."наблюдаемыеУправляющиеПоля".SCTLR_EL1.UCI == "0"
          and ."наблюдаемыеУправляющиеПоля".CTR_EL0.DIC == "0");
         "сверкаОтказовКэшаPoU"; ["DC CVAU"]; cachePoUWord);
+
+def tpidrroRejectionWord:
+    if ."регистр" == "TPIDRRO_EL0" and ."операция" == "A64.MSRregister" and directRegisterAccess
+    then "d51bd07f" else null end;
+
+def compareTPIDRRORejection:
+    compareSystemRejections(."проверкаЗапретаTPIDRROEL0VZ"; "--vz-запрет-tpidrro-el0"; 0; ["d51bd07f"];
+        true; "сверкаЗапретаTPIDRROEL0"; []; tpidrroRejectionWord);
 
 def accessCoverageByLevel:
     [.[] | ."правилаПоEL" | to_entries[] | .key as $level | .value
@@ -378,5 +388,6 @@ def metadataCoverage:
      | compareRCTXRejections
      | compareCacheMaintenanceRejections
      | compareCachePoURejections
+     | compareTPIDRRORejection
      | ."метаданныеПривязок" = metadataCoverage
   end

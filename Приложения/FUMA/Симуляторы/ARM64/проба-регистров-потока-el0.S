@@ -21,14 +21,22 @@ start:
     msr ELR_EL1, x0
     mov x0, #0x3c0
     msr SPSR_EL1, x0
+#ifdef FUMA_TPIDRRO_REJECTION
+    mov w20, #0
+#endif
     isb
     eret
 first_access:
+#ifdef FUMA_TPIDRRO_REJECTION
+    msr TPIDRRO_EL0, xzr
+#else
     mrs x4, TPIDR_EL0
     mrs x5, NZCV
+#endif
     mrs x3, TPIDRRO_EL0
     cmp x3, x2
     b.ne halt
+#ifndef FUMA_TPIDRRO_REJECTION
     movz x2, #0x3456
     movk x2, #0x1234, lsl #48
     msr TPIDR_EL0, x2
@@ -42,10 +50,36 @@ first_access:
     b.ne halt
     msr TPIDR_EL0, x4
     msr NZCV, x5
+#endif
 report:
     svc #0
     b halt
 trap:
+#ifdef FUMA_TPIDRRO_REJECTION
+    mrs x0, SPSR_EL1
+    tst x0, #0x1f
+    b.ne halt
+    mrs x0, ESR_EL1
+    lsr x0, x0, #26
+    mrs x1, ELR_EL1
+    cbnz w20, check_svc
+    cmp x0, #FUMA_COUNTER_EXPECTED_EC
+    b.ne halt
+    adr x4, first_access
+    cmp x1, x4
+    b.ne halt
+    add x1, x1, #4
+    msr ELR_EL1, x1
+    mov w20, #1
+    eret
+check_svc:
+    cmp x0, #21
+    b.ne halt
+    adr x4, report
+    add x4, x4, #4
+    cmp x1, x4
+    b.ne halt
+#else
     mrs x0, ESR_EL1
     lsr x0, x0, #26
     cmp x0, #FUMA_REGISTER_EXPECTED_EC
@@ -58,6 +92,7 @@ trap:
     add x1, x1, #4
     cmp x0, x1
     b.ne halt
+#endif
 passed:
     movz x0, #8
     movk x0, #0x8400, lsl #16

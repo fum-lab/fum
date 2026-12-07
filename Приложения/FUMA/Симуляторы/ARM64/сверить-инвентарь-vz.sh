@@ -48,6 +48,7 @@ jq -e '."слова" | length > 0 and
 : > "$build/cache-maintenance-el0.json"
 : > "$build/cache-pou-el0.json"
 : > "$build/thread-registers-el0.json"
+: > "$build/tpidrro-rejection-el0.json"
 : > "$build/привилегии.jsonl"
 : > "$build/проверенные-привилегии.jsonl"
 sve_check=не-запрошена
@@ -145,6 +146,7 @@ TIMERS
     fi
     if jq -e '.ID_AA64PFR0_EL1[-3:-2] == "0"' "$build/снимок.json" >/dev/null; then
         bash "$p/проверить.sh" --vz-регистры-потока-el0 --квитанция > "$build/thread-registers-el0.json"
+        bash "$p/проверить.sh" --vz-запрет-tpidrro-el0 --квитанция > "$build/tpidrro-rejection-el0.json"
     fi
     modes=$(jq -er '.[]."режим" | strings' fuma/packages/три-исполнителя/ARM64/эталоны.json)
     {
@@ -180,7 +182,7 @@ jq -e --arg snapshotMode extra-id --argjson requireObserved "$require_observed" 
     jq -e --arg sveCheck "$sve_check" --argjson requireBlock "$require_block" --slurpfile receipts "$build/квитанции.jsonl" --slurpfile graphs "$build/графы.json" \
       --slurpfile graphSuite fuma/packages/три-исполнителя/ARM64/эталоны.json \
       -f "$p/сверить-квитанции-графов-vz.jq" |
-    jq -e --slurpfile checks "$build/проверенные-привилегии.jsonl" --slurpfile crc32 "$build/crc32.json" --slurpfile atomics "$build/атомики.json" --slurpfile fp16 "$build/fp16.json" --slurpfile bfm "$build/bfm.json" --slurpfile daif "$build/daif.json" --slurpfile counters "$build/counters.json" --slurpfile physicalTimer "$build/physical-timer-el0.json" --slurpfile virtualTimer "$build/virtual-timer-el0.json" --slurpfile fpRegisters "$build/fp-registers-el0.json" --slurpfile cache "$build/cache-el0.json" --slurpfile rctx "$build/rctx-el0.json" --slurpfile cacheMaintenance "$build/cache-maintenance-el0.json" --slurpfile cachePoU "$build/cache-pou-el0.json" --slurpfile threadRegisters "$build/thread-registers-el0.json" '
+    jq -e --slurpfile checks "$build/проверенные-привилегии.jsonl" --slurpfile crc32 "$build/crc32.json" --slurpfile atomics "$build/атомики.json" --slurpfile fp16 "$build/fp16.json" --slurpfile bfm "$build/bfm.json" --slurpfile daif "$build/daif.json" --slurpfile counters "$build/counters.json" --slurpfile physicalTimer "$build/physical-timer-el0.json" --slurpfile virtualTimer "$build/virtual-timer-el0.json" --slurpfile fpRegisters "$build/fp-registers-el0.json" --slurpfile cache "$build/cache-el0.json" --slurpfile rctx "$build/rctx-el0.json" --slurpfile cacheMaintenance "$build/cache-maintenance-el0.json" --slurpfile cachePoU "$build/cache-pou-el0.json" --slurpfile threadRegisters "$build/thread-registers-el0.json" --slurpfile tpidrroRejection "$build/tpidrro-rejection-el0.json" '
         (if ($checks | length) == 0 then . else . + {"проверкаПривилегийVZ":$checks} end)
         | if ($crc32 | length) == 0 then . else . + {"проверкаCRC32VZ":$crc32[0]} end
         | if ($atomics | length) == 0 then . else . + {"проверкаАтомиковVZ":$atomics[0]} end
@@ -195,5 +197,6 @@ jq -e --arg snapshotMode extra-id --argjson requireObserved "$require_observed" 
         | if ($rctx | length) == 0 then . else . + {"проверкаRCTXEL0VZ":$rctx[0]} end
         | if ($cacheMaintenance | length) == 0 then . else . + {"проверкаОбслуживанияКэшаEL0VZ":$cacheMaintenance[0]} end
         | if ($cachePoU | length) == 0 then . else . + {"проверкаКэшаPoUEL0VZ":$cachePoU[0]} end
-        | if ($threadRegisters | length) == 0 then . else . + {"проверкаРегистровПотокаEL0VZ":$threadRegisters[0]} end' |
+        | if ($threadRegisters | length) == 0 then . else . + {"проверкаРегистровПотокаEL0VZ":$threadRegisters[0]} end
+        | if ($tpidrroRejection | length) == 0 then . else . + {"проверкаЗапретаTPIDRROEL0VZ":$tpidrroRejection[0]} end' |
     jq -e -f "$p/сверить-охват-форм-vz.jq"

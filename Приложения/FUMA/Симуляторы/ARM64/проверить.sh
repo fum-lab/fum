@@ -1025,12 +1025,14 @@ case "${1:-}" in
             printf 'Apple VM: %s доступов к регистрам подтверждены на EL0\n' "${#words[@]}"
         fi
         ;;
---vz-счётчики-el0|--vz-физический-таймер-el0|--vz-виртуальный-таймер-el0|--vz-кэш-el0|--vz-rctx-el0|--vz-обслуживание-кэша-el0|--vz-кэш-pou-el0)
+--vz-счётчики-el0|--vz-физический-таймер-el0|--vz-виртуальный-таймер-el0|--vz-кэш-el0|--vz-rctx-el0|--vz-обслуживание-кэша-el0|--vz-кэш-pou-el0|--vz-запрет-tpidrro-el0)
         [[ $# == 1 || ( $# == 2 && $2 == --квитанция ) ]] || exit 2
         build_vz
         source="$source_dir/проба-счётчиков-el0.S"
         stem=vz-counters-el0
         options=()
+        expected_ec=24
+        control_ec=0
         words=(d53be003 d53be023 d53be043)
         if [[ $1 == --vz-физический-таймер-el0 ]]; then
             stem=vz-physical-timer-el0
@@ -1056,27 +1058,34 @@ case "${1:-}" in
             stem=vz-cache-pou-el0
             options+=(-DFUMA_CACHE_POU_EL0)
             words=(d50b7b23 d50b7523)
+        elif [[ $1 == --vz-запрет-tpidrro-el0 ]]; then
+            source="$source_dir/проба-регистров-потока-el0.S"
+            stem=vz-tpidrro-rejection-el0
+            options+=(-DFUMA_TPIDRRO_REJECTION)
+            expected_ec=0
+            control_ec=24
+            words=(d51bd07f)
         fi
-        assemble_source "$stem" "$source" ${options[@]+"${options[@]}"} -DFUMA_COUNTER_EXPECTED_EC=24
+        assemble_source "$stem" "$source" ${options[@]+"${options[@]}"} -DFUMA_COUNTER_EXPECTED_EC="$expected_ec"
         bounded "$output/vz" --проверить-arm64 "$output/$stem.Image" > "$output/$stem.stdout"
         printf 'FUMA:VZ:PSCI:OFF\n' | cmp - "$output/$stem.stdout"
         "$llvm_bin/llvm-objdump" -d "$output/$stem.o" |
             awk -v words="${words[*]}" 'BEGIN { n = split(words, codes); for (i=1; i<=n; i++) wanted[codes[i]]=1 }
                 $2 in wanted { print $2 }' | cmp <(printf '%s\n' "${words[@]}") -
-        assemble_source "$stem-control" "$source" ${options[@]+"${options[@]}"} -DFUMA_COUNTER_EXPECTED_EC=0
+        assemble_source "$stem-control" "$source" ${options[@]+"${options[@]}"} -DFUMA_COUNTER_EXPECTED_EC="$control_ec"
         status=0
         bounded "$output/vz" --проверить-arm64 "$output/$stem-control.Image" \
             > "$output/$stem-control.stdout" 2> "$output/$stem-control.stderr" || status=$?
         [[ "$status" == 4 && ! -s "$output/$stem-control.stdout" ]]
         printf 'FUMA:VZ:TIMEOUT\n' | cmp - "$output/$stem-control.stderr"
         if [[ $# == 2 ]]; then
-            printf '%s\n' "${words[@]}" | jq -Rn --arg scenario "$1" \
+            printf '%s\n' "${words[@]}" | jq -Rn --arg scenario "$1" --argjson ec "$expected_ec" \
                 --arg image "$(shasum -a 256 < "$output/$stem.Image" | cut -d' ' -f1)" \
                 --arg control "$(shasum -a 256 < "$output/$stem-control.Image" | cut -d' ' -f1)" \
-                '{"сценарий":$scenario,"уровеньОтказа":0,"уровеньОбработчика":1,"классИсключения":24,
+                '{"сценарий":$scenario,"уровеньОтказа":0,"уровеньОбработчика":1,"классИсключения":$ec,
                   "слова":[inputs],"образSHA256":$image,"контрольSHA256":$control,"подменаОтклонена":true}'
         else
-            printf 'Apple VM: %s системных доступов на EL0 дали исключения класса 0x18\n' "${#words[@]}"
+            printf 'Apple VM: %s системных доступов на EL0 дали исключения класса 0x%02x\n' "${#words[@]}" "$expected_ec"
         fi
         ;;
 --vz-daif-el0)
