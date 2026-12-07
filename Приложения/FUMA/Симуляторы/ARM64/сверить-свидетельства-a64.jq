@@ -85,6 +85,13 @@ def guardValue($context):
          and (.arguments | length) == 1 then
         (.arguments[0] | levelAtom) as $target
         | if $target == null then null else $context.levels[$target] end
+    elif ._type == "AST.Function" and .name == "ELIsInHost" and .parameters == []
+         and (.arguments | length) == 1 then
+        (.arguments[0] | levelAtom) as $target
+        | if $target == null then null
+          elif ($target | IN("EL1","EL3")) or $context.levels.EL2 == false
+               or $context.features.FEAT_VHE == false then false
+          else null end
     elif ._type == "AST.Function" and .name == "EL2Enabled" and .parameters == [] and .arguments == [] then
         if $context.levels.EL2 == false then false
         elif $context.levels.EL2 == true and $context.levels.EL3 == false then true
