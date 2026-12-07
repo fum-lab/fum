@@ -15,7 +15,7 @@ public struct CodexCLIContinuation: Sendable {
   public static let descriptor = ModelProviderIdentity(
     kind: "codex-cli", id: "fum.codex-cli.model-only.v1", model: "gpt-6.2-sol", runtime: "codex-cli/0.174.0")
 
-  private static let catalogSHA256 = "ab00e68fe5200ef9e8fa6859d3492668c50eb4cf12c561b37f4ff38fe21ec006"
+  private static let catalogSHA256 = "5d685fcc3958a9536f8a8d9998b45f8eb306ebb34965b25e130b7a4eb557995e"
   private let executable: URL
   private let catalog: Data
   private let expectedCatalogSHA256: String
@@ -126,7 +126,7 @@ public struct CodexCLIContinuation: Sendable {
         "shell_tool", "unified_exec", "view_image", "apps", "plugins", "browser_use", "browser_use_external",
         "tool_suggest", "code_mode", "code_mode_only", "multi_agent", "multi_agent_v2",
         "skill_mcp_dependency_install", "sleep_tool", "request_permissions_tool",
-        "send_message_to_user_async", "current_time_reminder", "deferred_executor", "token_budget",
+        "send_message_to_user_async", "current_time_reminder", "deferred_executor", "token_budget", "goals",
       ].flatMap { ["--disable", $0] } + ["--output-schema", schema.path, "--json", "-"],
       environment: environment,
       maxOutputBytes: eventLimit,

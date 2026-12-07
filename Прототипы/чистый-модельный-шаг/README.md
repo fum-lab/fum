@@ -141,7 +141,7 @@ swift format lint \
 
 Проба передаёт префикс через stdin и использует сохранённый вход в ChatGPT. В stdout записываются только байты суффикса, включая начальные пробелы и конечный перевод строки, если они есть в ответе.
 
-Подготовьте каталог для Codex CLI 0.174.0 из закреплённого upstream-коммита. Адаптер принимает каталог только с SHA-256 `ab00e68fe5200ef9e8fa6859d3492668c50eb4cf12c561b37f4ff38fe21ec006`.
+Подготовьте каталог для Codex CLI 0.174.0 из закреплённого upstream-коммита. Адаптер принимает каталог только с SHA-256 `5d685fcc3958a9536f8a8d9998b45f8eb306ebb34965b25e130b7a4eb557995e`.
 
 ```bash
 set -o pipefail
@@ -151,6 +151,8 @@ gh api 'repos/openai/codex/contents/codex-rs/models-manager/models.json?ref=2d42
   jq '.models |= map(if .slug=="gpt-6.2-sol" then
     .tool_mode="direct" | .shell_type="disabled" | .apply_patch_tool_type=null
     | .experimental_supported_tools=[] | .supports_search_tool=false | .supports_parallel_tool_calls=false
+    | .multi_agent_version="disabled"
+
     else . end)' > "$probe/models.json"
 printf '%s' 'A1 B2 C3 D4 ' |
   swift run --package-path Прототипы/чистый-модельный-шаг FUMModelStepProbe \
@@ -172,6 +174,6 @@ printf '%s\n' '{"schema_version":1,"invocation_id":"codex-contract-live","provid
 Живой синтетический прогон через авторизацию ChatGPT вернул `зелёный`, 104 байта входных сообщений и 14 байт ответа. SHA-256 запроса `e536bdf3d351f917c73af9ff7fa1eae2712cf0d1b34b90ba8418bc7ac873d469`. Шесть адресных тестов охватывают в том числе связывание ответа с запросом и отказ при другой версии CLI.
 
 <!-- FUM-MD-RECENCY:BEGIN -->
-<!-- last-content-edit: 2026-12-07 04:56:44 MSK -->
-<!-- content-sha256: sha256:e86ff52a2d887ed0978b98e28ee04f01467964aff77fca26d9600aa040cd1434 -->
+<!-- last-content-edit: 2026-12-07 05:05:27 MSK -->
+<!-- content-sha256: sha256:9b5181194bed155d3c73f435a81deb51e6677120c3f1f5d5e9d6bbbb91dc030b -->
 <!-- FUM-MD-RECENCY:END -->
