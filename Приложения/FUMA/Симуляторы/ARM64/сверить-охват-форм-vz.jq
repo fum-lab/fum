@@ -42,6 +42,7 @@ def liveLevels($forms):
           {probe: ."проверкаФормСоСтекомVZ", scenario: "--vz-формы-со-стеком-el0", count: 24},
           {probe: ."проверкаАрифметикиСоСдвигомVZ", scenario: "--vz-арифметика-со-сдвигом-el0", count: 8},
           {probe: ."проверкаБитовыхПолейVZ", scenario: "--vz-битовые-поля-el0", count: 12},
+          {probe: ."проверкаУсловныхФормVZ", scenario: "--vz-условные-формы-el0", count: 16},
           {probe: ."проверкаОтказовCSSCVZ", scenario: "--vz-cssc-отказы-el0", count: 6, rejection: true}) as $expected
          | $expected.probe | select(. != null)
          | if ."сценарий" != $expected.scenario or ."уровень" != 0
