@@ -29,9 +29,14 @@ def liveLevels($forms):
          | if ."сценарий" != "--vz-32-битные-формы-el0" or ."уровень" != 0
               or ."подменаОтклонена" != true or (."слова" | length) != 18
               or (."слова" | unique | length) != 18
-              or ."слова" != [."кодировки"[]."слово"]
-           then error("Неверная квитанция 32-битных форм на EL0") else . end
-         | ."кодировки"[] | {receipt: {"кодировка": ., "слово": ."слово"}, success: 0, failure: null}),
+             or ."слова" != [."кодировки"[]."слово"]
+             or ([."кодировки"[]."путь"] | unique | length) != 18
+             or ([."образSHA256", ."контрольSHA256"] | unique | length) != 2
+             or any([."образSHA256", ."контрольSHA256"][]; type != "string" or (test("^[0-9a-f]{64}$") | not))
+          then error("Неверная квитанция 32-битных форм на EL0") else . end
+        | . as $probe | ."кодировки"[]
+        | {receipt: {"кодировка": ., "слово": ."слово"}, success: 0, failure: null,
+           wordExecution: (($probe | { "уровень", "сценарий", "образSHA256", "контрольSHA256" }) + {"слово": ."слово"})}),
         (."проверкаFP16VZ"[]? | {receipt: ., success: ."уровеньИсполнения", failure: ."уровеньОтказа"}),
         (."проверкаПривилегийVZ"[]?
          | {receipt: ., success: (if ."сценарий" == "--vz-привилегии"
@@ -48,6 +53,7 @@ def liveLevels($forms):
     | map({key: .[0].key, value: {
         success: [.[].success | numbers],
         failure: [.[].failure | numbers],
+        wordExecution: ([.[].wordExecution | objects] | first),
         fp16Rejection: ([.[] | select(.failure != null and .receipt."сценарий" == "--vz-fp16-отказы") | .receipt] | first)}})
     | from_entries;
 
@@ -435,8 +441,9 @@ def metadataCoverage:
      | attachBFCExecution
      | attachCHKFEATExecution
      | ."деталиФорм" |= map(
-         (if ."тип" == "Instruction.Instruction" then $live[."путь" | @json].fp16Rejection else null end) as $rejection
-         | if $rejection == null then . else . + {"гостевойОтказ": $rejection} end
+         (if ."тип" == "Instruction.Instruction" then $live[."путь" | @json] else null end) as $case
+         | if $case.fp16Rejection == null then . else . + {"гостевойОтказ": $case.fp16Rejection} end
+         | if $case.wordExecution == null then . else . + {"гостевоеИсполнение": $case.wordExecution} end
          | . + {"границаПодтверждения": formCoverage($guest; $live)})
      | ."границыПодтвержденияФорм" = (
           [."деталиФорм"[]."границаПодтверждения"]
