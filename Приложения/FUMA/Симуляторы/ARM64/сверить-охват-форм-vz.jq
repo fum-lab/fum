@@ -37,9 +37,15 @@ def liveLevels($forms):
                             success: $level, failure: null}),
         (({probe: ."проверка32БитныхФормVZ", scenario: "--vz-32-битные-формы-el0", count: 19},
           {probe: ."проверкаЛогическихФормVZ", scenario: "--vz-логические-формы-el0", count: 12},
-          {probe: ."проверкаОднооперандныхФормVZ", scenario: "--vz-однооперандные-формы-el0", count: 11}) as $expected
+          {probe: ."проверкаОднооперандныхФормVZ", scenario: "--vz-однооперандные-формы-el0", count: 11},
+          {probe: ."проверкаОтказовCSSCVZ", scenario: "--vz-cssc-отказы-el0", count: 6, rejection: true}) as $expected
          | $expected.probe | select(. != null)
          | if ."сценарий" != $expected.scenario or ."уровень" != 0
+             or ($expected.rejection == true and
+                 (."классИсключения" != 0 or any(."кодировки"[];
+                    (."путь"[0:3] != ["A64","dpreg","dp_1src"])
+                    or (."путь"[-1] | test("^(CTZ|CNT|ABS)_(32|64)_dp_1src$") | not)
+                    or $catalog[."путь" | @json]."условиеПрофиля" != false)))
              or ."подменаОтклонена" != true or (."слова" | length) != $expected.count
              or (."слова" | unique | length) != $expected.count
              or ."слова" != [."кодировки"[]."слово"]
@@ -48,8 +54,13 @@ def liveLevels($forms):
              or any([."образSHA256", ."контрольSHA256"][]; type != "string" or (test("^[0-9a-f]{64}$") | not))
           then error("Неверная квитанция форм на EL0 для " + $expected.scenario) else . end
         | . as $probe | ."кодировки"[]
-        | {receipt: {"кодировка": ., "слово": ."слово"}, success: 0, failure: null,
-           wordExecution: (($probe | { "уровень", "сценарий", "образSHA256", "контрольSHA256" }) + {"слово": ."слово"})}),
+        | . as $encoding | ($probe | {"сценарий", "образSHA256", "контрольSHA256"} + {"слово":$encoding."слово"}) as $evidence
+        | if $expected.rejection then
+            {receipt: ($evidence + {"кодировка":., "уровеньОтказа":0, "классИсключения":0}), success:null, failure:0}
+          else
+            {receipt: {"кодировка": ., "слово": ."слово"}, success:0, failure:null,
+             wordExecution: ($evidence + {"уровень":0})}
+          end),
         (."проверкаFP16VZ"[]? | {receipt: ., success: ."уровеньИсполнения", failure: ."уровеньОтказа"}),
         (."проверкаПривилегийVZ"[]?
          | {receipt: ., success: (if ."сценарий" == "--vz-привилегии"
@@ -67,7 +78,7 @@ def liveLevels($forms):
         success: [.[].success | numbers],
         failure: [.[].failure | numbers],
         wordExecution: ([.[].wordExecution | objects] | first),
-        fp16Rejection: ([.[] | select(.failure != null and .receipt."сценарий" == "--vz-fp16-отказы") | .receipt] | first)}})
+        wordRejection: ([.[] | select(.failure != null and (.receipt."сценарий" | IN("--vz-fp16-отказы","--vz-cssc-отказы-el0"))) | .receipt] | first)}})
     | from_entries;
 
 def attachBFCExecution:
@@ -455,7 +466,7 @@ def metadataCoverage:
      | attachCHKFEATExecution
      | ."деталиФорм" |= map(
          (if ."тип" == "Instruction.Instruction" then $live[."путь" | @json] else null end) as $case
-         | if $case.fp16Rejection == null then . else . + {"гостевойОтказ": $case.fp16Rejection} end
+         | if $case.wordRejection == null then . else . + {"гостевойОтказ": $case.wordRejection} end
          | if $case.wordExecution == null then . else . + {"гостевоеИсполнение": $case.wordExecution} end
          | . + {"границаПодтверждения": formCoverage($guest; $live)})
      | ."границыПодтвержденияФорм" = (

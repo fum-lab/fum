@@ -1212,10 +1212,12 @@ case "${1:-}" in
             printf 'Apple VM: LDAXR/STLXR изменили RAM с 41 на 42, без MMU подтверждён Data Abort на LDAXR\n'
         fi
         ;;
---vz-fp-регистры-el0|--vz-регистры-потока-el0|--vz-bfc-el0|--vz-chkfeat-el0|--vz-32-битные-формы-el0|--vz-логические-формы-el0|--vz-однооперандные-формы-el0)
+--vz-fp-регистры-el0|--vz-регистры-потока-el0|--vz-bfc-el0|--vz-chkfeat-el0|--vz-32-битные-формы-el0|--vz-логические-формы-el0|--vz-однооперандные-формы-el0|--vz-cssc-отказы-el0)
         [[ $# == 1 || ( $# == 2 && $2 == --квитанция ) ]] || exit 2
         build_vz
         options=()
+        expected_ec=21
+        control_ec=0
         if [[ $1 == --vz-fp-регистры-el0 ]]; then
             source="$source_dir/проба-fp-регистров-el0.S"
             stem=vz-fp-registers-el0
@@ -1275,8 +1277,17 @@ case "${1:-}" in
             paths=(RBIT_32_dp_1src REV16_32_dp_1src REV_32_dp_1src CLZ_32_dp_1src CLS_32_dp_1src
                 RBIT_64_dp_1src REV16_64_dp_1src REV32_64_dp_1src REV_64_dp_1src CLZ_64_dp_1src CLS_64_dp_1src)
             values='{"вход":"0123456789abcdef","результаты":["00000000f7b3d591","00000000ab89efcd","00000000efcdab89","0000000000000000","0000000000000000","f7b3d591e6a2c480","23016745ab89efcd","67452301efcdab89","efcdab8967452301","0000000000000007","0000000000000006"],"NZCV":"1111"}'
+        elif [[ $1 == --vz-cssc-отказы-el0 ]]; then
+            source="$source_dir/проба-bfc-el0.S"
+            stem=vz-cssc-el0
+            options+=(-DFUMA_CSSC_EL0)
+            expected_ec=0
+            control_ec=24
+            words=(5ac0192b 5ac01d2b 5ac0212b dac0192b dac01d2b dac0212b)
+            paths=(CTZ_32_dp_1src CNT_32_dp_1src ABS_32_dp_1src CTZ_64_dp_1src CNT_64_dp_1src ABS_64_dp_1src)
+            values='{}'
         fi
-        if [[ $1 == --vz-32-битные-формы-el0 || $1 == --vz-логические-формы-el0 || $1 == --vz-однооперандные-формы-el0 ]]; then
+        if [[ $1 == --vz-32-битные-формы-el0 || $1 == --vz-логические-формы-el0 || $1 == --vz-однооперандные-формы-el0 || $1 == --vz-cssc-отказы-el0 ]]; then
             profile='{}'
             if [[ $# == 2 ]]; then
                 [[ -f ${FUMA_A64_GRAPH_FORMS:-} ]] || exit 2
@@ -1302,25 +1313,26 @@ case "${1:-}" in
                     -f "$source_dir/сверить-кодировку-a64.jq" "$FUMA_A64_GRAPH_FORMS" | jq -ce '{"кодировка":.}')
             fi
         fi
-        assemble_source "$stem" "$source" ${options[@]+"${options[@]}"} -DFUMA_REGISTER_EXPECTED_EC=21
+        assemble_source "$stem" "$source" ${options[@]+"${options[@]}"} "-DFUMA_REGISTER_EXPECTED_EC=$expected_ec"
         bounded "$output/vz" --проверить-arm64 "$output/$stem.Image" > "$output/$stem.stdout"
         printf 'FUMA:VZ:PSCI:OFF\n' | cmp - "$output/$stem.stdout"
         "$llvm_bin/llvm-objdump" -d "$output/$stem.o" |
             awk -v words="${words[*]}" 'BEGIN { n = split(words, codes); for (i=1; i<=n; i++) wanted[codes[i]]=1 }
                 $2 in wanted { print $2 }' | cmp <(printf '%s\n' "${words[@]}") -
-        assemble_source "$stem-control" "$source" ${options[@]+"${options[@]}"} -DFUMA_REGISTER_EXPECTED_EC=0
+        assemble_source "$stem-control" "$source" ${options[@]+"${options[@]}"} "-DFUMA_REGISTER_EXPECTED_EC=$control_ec"
         status=0
         bounded "$output/vz" --проверить-arm64 "$output/$stem-control.Image" \
             > "$output/$stem-control.stdout" 2> "$output/$stem-control.stderr" || status=$?
         [[ "$status" == 4 && ! -s "$output/$stem-control.stdout" ]]
         printf 'FUMA:VZ:TIMEOUT\n' | cmp - "$output/$stem-control.stderr"
         if [[ $# == 2 ]]; then
-            printf '%s\n' "${words[@]}" | jq -Rn --arg scenario "$1" --argjson values "$values" --argjson profile "$profile" \
+            printf '%s\n' "${words[@]}" | jq -Rn --arg scenario "$1" --argjson ec "$expected_ec" --argjson values "$values" --argjson profile "$profile" \
                 --arg image "$(shasum -a 256 < "$output/$stem.Image" | cut -d' ' -f1)" \
                 --arg control "$(shasum -a 256 < "$output/$stem-control.Image" | cut -d' ' -f1)" \
                 '{"сценарий":$scenario,"уровень":0} + $profile +
                  {"слова":[inputs],"значения":$values,"образSHA256":$image,
-                  "контрольSHA256":$control,"подменаОтклонена":true}'
+                  "контрольSHA256":$control,"подменаОтклонена":true}
+                 | if $scenario=="--vz-cssc-отказы-el0" then . + {"классИсключения":$ec} else . end'
         else
             printf 'Apple VM: %s проверок инструкций подтверждены на EL0\n' "${#words[@]}"
         fi

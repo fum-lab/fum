@@ -44,6 +44,7 @@ jq -e '."слова" | length > 0 and
 : > "$build/word-el0.json"
 : > "$build/logic-el0.json"
 : > "$build/unary-el0.json"
+: > "$build/cssc-el0.json"
 : > "$build/daif.json"
 : > "$build/counters.json"
 : > "$build/physical-timer-el0.json"
@@ -97,6 +98,9 @@ if [[ ${2:-} == --исполнение ]]; then
     FUMA_A64_GRAPH_FORMS="$build/формы.json" bash "$p/проверить.sh" --vz-32-битные-формы-el0 --квитанция > "$build/word-el0.json"
     FUMA_A64_GRAPH_FORMS="$build/формы.json" bash "$p/проверить.sh" --vz-логические-формы-el0 --квитанция > "$build/logic-el0.json"
     FUMA_A64_GRAPH_FORMS="$build/формы.json" bash "$p/проверить.sh" --vz-однооперандные-формы-el0 --квитанция > "$build/unary-el0.json"
+    if jq -e '."признаки".FEAT_CSSC == false' "$build/условия.json" >/dev/null; then
+        FUMA_A64_GRAPH_FORMS="$build/формы.json" bash "$p/проверить.sh" --vz-cssc-отказы-el0 --квитанция > "$build/cssc-el0.json"
+    fi
     if jq -e --slurpfile live "$build/снимок.json" '
         $live[0].ID_AA64PFR0_EL1[-3:-2] == "0" and
         any(."регистры".SCTLR_EL1."поля"[]; ."имя" == "UMA" and ."части"[0]."биты" == "0")
@@ -196,7 +200,7 @@ jq -e --arg snapshotMode extra-id --argjson requireObserved "$require_observed" 
     jq -e --arg sveCheck "$sve_check" --argjson requireBlock "$require_block" --slurpfile receipts "$build/квитанции.jsonl" --slurpfile graphs "$build/графы.json" \
       --slurpfile graphSuite fuma/packages/три-исполнителя/ARM64/эталоны.json \
       -f "$p/сверить-квитанции-графов-vz.jq" |
-    jq -e --slurpfile checks "$build/проверенные-привилегии.jsonl" --slurpfile crc32 "$build/crc32.json" --slurpfile atomics "$build/атомики.json" --slurpfile ldadd "$build/ldadd.json" --slurpfile fp16 "$build/fp16.json" --slurpfile bfm "$build/bfm.json" --slurpfile bfc "$build/bfc.json" --slurpfile chkfeat "$build/chkfeat.json" --slurpfile wordEL0 "$build/word-el0.json" --slurpfile logicEL0 "$build/logic-el0.json" --slurpfile unaryEL0 "$build/unary-el0.json" --slurpfile daif "$build/daif.json" --slurpfile counters "$build/counters.json" --slurpfile physicalTimer "$build/physical-timer-el0.json" --slurpfile virtualTimer "$build/virtual-timer-el0.json" --slurpfile fpRegisters "$build/fp-registers-el0.json" --slurpfile cache "$build/cache-el0.json" --slurpfile rctx "$build/rctx-el0.json" --slurpfile cacheMaintenance "$build/cache-maintenance-el0.json" --slurpfile cachePoU "$build/cache-pou-el0.json" --slurpfile threadRegisters "$build/thread-registers-el0.json" --slurpfile tpidrroRejection "$build/tpidrro-rejection-el0.json" '
+    jq -e --slurpfile checks "$build/проверенные-привилегии.jsonl" --slurpfile crc32 "$build/crc32.json" --slurpfile atomics "$build/атомики.json" --slurpfile ldadd "$build/ldadd.json" --slurpfile fp16 "$build/fp16.json" --slurpfile bfm "$build/bfm.json" --slurpfile bfc "$build/bfc.json" --slurpfile chkfeat "$build/chkfeat.json" --slurpfile wordEL0 "$build/word-el0.json" --slurpfile logicEL0 "$build/logic-el0.json" --slurpfile unaryEL0 "$build/unary-el0.json" --slurpfile csscEL0 "$build/cssc-el0.json" --slurpfile daif "$build/daif.json" --slurpfile counters "$build/counters.json" --slurpfile physicalTimer "$build/physical-timer-el0.json" --slurpfile virtualTimer "$build/virtual-timer-el0.json" --slurpfile fpRegisters "$build/fp-registers-el0.json" --slurpfile cache "$build/cache-el0.json" --slurpfile rctx "$build/rctx-el0.json" --slurpfile cacheMaintenance "$build/cache-maintenance-el0.json" --slurpfile cachePoU "$build/cache-pou-el0.json" --slurpfile threadRegisters "$build/thread-registers-el0.json" --slurpfile tpidrroRejection "$build/tpidrro-rejection-el0.json" '
         (if ($checks | length) == 0 then . else . + {"проверкаПривилегийVZ":$checks} end)
         | if ($crc32 | length) == 0 then . else . + {"проверкаCRC32VZ":$crc32[0]} end
         | if ($ldadd | length) == 0 then . else . + {"проверкаLDADDVZ":$ldadd[0]} end
@@ -208,6 +212,7 @@ jq -e --arg snapshotMode extra-id --argjson requireObserved "$require_observed" 
         | if ($wordEL0 | length) == 0 then . else . + {"проверка32БитныхФормVZ":$wordEL0[0]} end
         | if ($logicEL0 | length) == 0 then . else . + {"проверкаЛогическихФормVZ":$logicEL0[0]} end
         | if ($unaryEL0 | length) == 0 then . else . + {"проверкаОднооперандныхФормVZ":$unaryEL0[0]} end
+        | if ($csscEL0 | length) == 0 then . else . + {"проверкаОтказовCSSCVZ":$csscEL0[0]} end
         | if ($daif | length) == 0 then . else . + {"проверкаDAIFVZ":$daif[0]} end
         | if ($counters | length) == 0 then . else . + {"проверкаСчётчиковVZ":$counters[0]} end
         | if ($physicalTimer | length) == 0 then . else . + {"проверкаФизическогоТаймераEL0VZ":$physicalTimer[0]} end

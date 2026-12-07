@@ -28,6 +28,8 @@ first_access:
 #include "проба-логических-форм-el0.S.inc"
 #elif defined(FUMA_UNARY_EL0)
 #include "проба-однооперандных-форм-el0.S.inc"
+#elif defined(FUMA_CSSC_EL0)
+#include "проба-cssc-el0.S.inc"
 #elif defined(FUMA_CHKFEAT_EL0)
     mov x16, #0
     chkfeat x16
@@ -60,7 +62,21 @@ report:
 trap:
     mrs x0, ESR_EL1
     lsr x0, x0, #26
-#if defined(FUMA_WORD_EL0) || defined(FUMA_LOGIC_EL0) || defined(FUMA_UNARY_EL0)
+#if defined(FUMA_CSSC_EL0)
+    mrs x2, ELR_EL1
+    cmp x2, x19
+    b.ne 1f
+    cmp x0, #FUMA_REGISTER_EXPECTED_EC
+    b.ne halt
+    mrs x1, SPSR_EL1
+    tst x1, #0x1f
+    b.ne halt
+    add x2, x2, #8
+    msr ELR_EL1, x2
+    eret
+1:
+#endif
+#if defined(FUMA_WORD_EL0) || defined(FUMA_LOGIC_EL0) || defined(FUMA_UNARY_EL0) || defined(FUMA_CSSC_EL0)
     cmp x0, #21
 #else
     cmp x0, #FUMA_REGISTER_EXPECTED_EC
