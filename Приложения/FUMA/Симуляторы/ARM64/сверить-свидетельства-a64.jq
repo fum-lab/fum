@@ -202,7 +202,21 @@ def comparatorEvidence($timer):
         {"проверкаКомпаратора":{"роль":"чтение", "образSHA256":$timer."образSHA256"}}
       else {} end
     else {} end;
-def attach($forms; $catalog; $witnesses; $rejections; $profile; $level; $levels; $timer):
+def accessRulesByLevel($name; $available; $context; $el0):
+    . as $access
+    | ["EL0", "EL1", "EL2", "EL3"] | map(. as $level
+        | (if $level == "EL0" then $el0
+           elif $level == "EL1" then if $context.level == "EL1" then true else null end
+           else $context.levels[$level] end) as $present
+        | {key: $level, value: {
+            "наличиеУровня": $present,
+            "ветвь": (if $available != true or $present != true then null
+                     elif $access."правилаДоступа" == null then $access | immediateDAIFBranch($name; $level)
+                     else $access."правилаДоступа" | orderedAccessBranch($context + {level:$level}) end)
+        }})
+    | from_entries;
+def attach($forms; $catalog; $witnesses; $rejections; $profile; $level; $levels; $el0; $timer):
+
     if $profile."схема" != "fum.a64-form-conditions.1" or $profile."источник" != $forms."источник"
         or any($profile."формы"[]; has("условие") | not)
         or any($profile."формы"[]."условие"; . != null and type != "boolean")
@@ -248,6 +262,7 @@ def attach($forms; $catalog; $witnesses; $rejections; $profile; $level; $levels;
               "условиеРегистра": $registerCondition,
               "условиеКодировки": $accessCondition,
               "условиеНаличия": $available,
+              "правилаПоEL": (.value | accessRulesByLevel($name; $available; $accessContext; $el0)),
               "выбраннаяВетвь": (if .value."правилаДоступа" == null then .value | immediateDAIFBranch($name; $level)
                                  else .value."правилаДоступа" | orderedAccessBranch($accessContext) end),
               "именаКодировок": [.value."кодировка"[].asmvalue],
@@ -465,7 +480,9 @@ then
       elif ($ARGS.named.conditions | one)
       then attach($forms; $registerCatalog; $snapshot."проверки"; $rejections; $ARGS.named.conditions[0];
                   if $live[0].CurrentEL == "0000000000000004" then "EL1" else null end;
-                  ($live[0] | upperLevels); $timer[0])
+                  ($live[0] | upperLevels);
+                  ($live[0].ID_AA64PFR0_EL1 | if type == "string" and test("^[0-9a-f]{16}$")
+                                             then .[-1:] | reportedLevel else null end); $timer[0])
       else error("Ожидался один отчёт условий форм ARM64")
       end
     | if ($ARGS.named | has("translation") | not) then .
