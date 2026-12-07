@@ -45,16 +45,17 @@ def liveLevels($forms):
           {probe: ."проверкаУсловныхФормVZ", scenario: "--vz-условные-формы-el0", count: 16},
           {probe: ."проверкаУмноженияИДеленияVZ", scenario: "--vz-умножение-и-деление-el0", count: 14},
           {probe: ."проверкаПамятиVZ", scenario: "--vz-память-el0", count: 13, family: ["A64","ldst","ldst_pos"]},
-          {probe: ."проверкаИндексацииVZ", scenario: "--vz-индексация-el0", count: 26, indexed: true},
+          {probe: ."проверкаИндексацииVZ", scenario: "--vz-индексация-el0", count: 26, memory: ["ldst_immpre","ldst_immpost"]},
+          {probe: ."проверкаСмещенийVZ", scenario: "--vz-смещения-el0", count: 30, memory: ["ldst_unscaled","ldst_regoff"]},
           {probe: ."проверкаОтказовCSSCVZ", scenario: "--vz-cssc-отказы-el0", count: 6, rejection: true}) as $expected
          | $expected.probe | select(. != null)
          | if ."сценарий" != $expected.scenario or ."уровень" != 0
              or ($expected.family != null and any(."кодировки"[]; ."путь"[0:3] != $expected.family))
-             or ($expected.indexed == true and
+             or ($expected.memory != null and
                  ([."кодировки"[]."путь"] | sort) !=
                  ([$forms[] | select(."путь"[0:2] == ["A64","ldst"]
-                    and (."путь"[2] | IN("ldst_immpre","ldst_immpost"))
-                    and ."ресурсыИнструкции"."эффектПамяти"."индексация" != null) | ."путь"] | sort))
+                    and (."путь"[2] as $family | ($expected.memory | index($family)) != null)
+                    and ."ресурсыИнструкции"."эффектПамяти" != null) | ."путь"] | sort))
              or ($expected.rejection == true and
                  (."классИсключения" != 0 or any(."кодировки"[];
                     (."путь"[0:3] != ["A64","dpreg","dp_1src"])

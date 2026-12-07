@@ -1212,7 +1212,7 @@ case "${1:-}" in
             printf 'Apple VM: LDAXR/STLXR изменили RAM с 41 на 42, без MMU подтверждён Data Abort на LDAXR\n'
         fi
         ;;
---vz-fp-регистры-el0|--vz-регистры-потока-el0|--vz-bfc-el0|--vz-chkfeat-el0|--vz-32-битные-формы-el0|--vz-логические-формы-el0|--vz-однооперандные-формы-el0|--vz-cssc-отказы-el0|--vz-формы-с-переносом-el0|--vz-формы-со-стеком-el0|--vz-арифметика-со-сдвигом-el0|--vz-битовые-поля-el0|--vz-условные-формы-el0|--vz-умножение-и-деление-el0|--vz-память-el0|--vz-индексация-el0)
+--vz-fp-регистры-el0|--vz-регистры-потока-el0|--vz-bfc-el0|--vz-chkfeat-el0|--vz-32-битные-формы-el0|--vz-логические-формы-el0|--vz-однооперандные-формы-el0|--vz-cssc-отказы-el0|--vz-формы-с-переносом-el0|--vz-формы-со-стеком-el0|--vz-арифметика-со-сдвигом-el0|--vz-битовые-поля-el0|--vz-условные-формы-el0|--vz-умножение-и-деление-el0|--vz-память-el0|--vz-индексация-el0|--vz-смещения-el0)
         [[ $# == 1 || ( $# == 2 && $2 == --квитанция ) ]] || exit 2
         build_vz
         options=()
@@ -1277,6 +1277,23 @@ case "${1:-}" in
             paths=(RBIT_32_dp_1src REV16_32_dp_1src REV_32_dp_1src CLZ_32_dp_1src CLS_32_dp_1src
                 RBIT_64_dp_1src REV16_64_dp_1src REV32_64_dp_1src REV_64_dp_1src CLZ_64_dp_1src CLS_64_dp_1src)
             values='{"вход":"0123456789abcdef","результаты":["00000000f7b3d591","00000000ab89efcd","00000000efcdab89","0000000000000000","0000000000000000","f7b3d591e6a2c480","23016745ab89efcd","67452301efcdab89","efcdab8967452301","0000000000000007","0000000000000006"],"NZCV":"1111"}'
+        elif [[ $1 == --vz-смещения-el0 ]]; then
+            source="$source_dir/проба-bfc-el0.S"
+            stem=vz-offset-memory-el0
+            options+=(-DFUMA_OFFSET_MEMORY_EL0)
+            words=(385f012b 386acbeb 386a6beb 38df03eb 38eac92b 38ea692b 389f012b 38aacbeb
+                38aa6beb 785f03eb 786ad92b 78df012b 78eadbeb 789f03eb 78aad92b b85f012b
+                b86adbeb b89f03eb b8aad92b f85f012b f86adbeb 381f03f0 382ac930 382a6930
+                781f0130 782adbf0 b81f03f0 b82ad930 f81f0130 f82adbf0)
+            paths=(LDURB_32_ldst_unscaled LDRB_32B_ldst_regoff LDRB_32BL_ldst_regoff LDURSB_32_ldst_unscaled
+                LDRSB_32B_ldst_regoff LDRSB_32BL_ldst_regoff LDURSB_64_ldst_unscaled LDRSB_64B_ldst_regoff
+                LDRSB_64BL_ldst_regoff LDURH_32_ldst_unscaled LDRH_32_ldst_regoff LDURSH_32_ldst_unscaled
+                LDRSH_32_ldst_regoff LDURSH_64_ldst_unscaled LDRSH_64_ldst_regoff LDUR_32_ldst_unscaled
+                LDR_32_ldst_regoff LDURSW_64_ldst_unscaled LDRSW_64_ldst_regoff LDUR_64_ldst_unscaled
+                LDR_64_ldst_regoff STURB_32_ldst_unscaled STRB_32B_ldst_regoff STRB_32BL_ldst_regoff
+                STURH_32_ldst_unscaled STRH_32_ldst_regoff STUR_32_ldst_unscaled STR_32_ldst_regoff
+                STUR_64_ldst_unscaled STR_64_ldst_regoff)
+            values='{"NZCV":"1111","смещение":-16,"немасштабированныхФорм":13,"регистровыхФорм":17}'
         elif [[ $1 == --vz-индексация-el0 ]]; then
             source="$source_dir/проба-bfc-el0.S"
             stem=vz-indexed-memory-el0
@@ -1370,7 +1387,7 @@ case "${1:-}" in
             paths=(CTZ_32_dp_1src CNT_32_dp_1src ABS_32_dp_1src CTZ_64_dp_1src CNT_64_dp_1src ABS_64_dp_1src)
             values='{}'
         fi
-        if [[ $1 == --vz-32-битные-формы-el0 || $1 == --vz-логические-формы-el0 || $1 == --vz-однооперандные-формы-el0 || $1 == --vz-cssc-отказы-el0 || $1 == --vz-формы-с-переносом-el0 || $1 == --vz-формы-со-стеком-el0 || $1 == --vz-арифметика-со-сдвигом-el0 || $1 == --vz-битовые-поля-el0 || $1 == --vz-условные-формы-el0 || $1 == --vz-умножение-и-деление-el0 || $1 == --vz-память-el0 || $1 == --vz-индексация-el0 ]]; then
+        if [[ $1 == --vz-32-битные-формы-el0 || $1 == --vz-логические-формы-el0 || $1 == --vz-однооперандные-формы-el0 || $1 == --vz-cssc-отказы-el0 || $1 == --vz-формы-с-переносом-el0 || $1 == --vz-формы-со-стеком-el0 || $1 == --vz-арифметика-со-сдвигом-el0 || $1 == --vz-битовые-поля-el0 || $1 == --vz-условные-формы-el0 || $1 == --vz-умножение-и-деление-el0 || $1 == --vz-память-el0 || $1 == --vz-индексация-el0 || $1 == --vz-смещения-el0 ]]; then
             profile='{}'
             if [[ $# == 2 ]]; then
                 [[ -f ${FUMA_A64_GRAPH_FORMS:-} ]] || exit 2

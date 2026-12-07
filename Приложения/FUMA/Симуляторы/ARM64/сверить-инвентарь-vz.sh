@@ -61,6 +61,7 @@ jq -e '."слова" | length > 0 and
 : > "$build/muldiv-el0.json"
 : > "$build/memory-el0.json"
 : > "$build/indexed-memory-el0.json"
+: > "$build/offset-memory-el0.json"
 : > "$build/cssc-el0.json"
 : > "$build/daif.json"
 : > "$build/counters.json"
@@ -123,6 +124,7 @@ if [[ ${2:-} == --исполнение ]]; then
     FUMA_A64_GRAPH_FORMS="$build/формы.json" bash "$p/проверить.sh" --vz-умножение-и-деление-el0 --квитанция > "$build/muldiv-el0.json"
     FUMA_A64_GRAPH_FORMS="$build/формы.json" bash "$p/проверить.sh" --vz-память-el0 --квитанция > "$build/memory-el0.json"
     FUMA_A64_GRAPH_FORMS="$build/формы.json" bash "$p/проверить.sh" --vz-индексация-el0 --квитанция > "$build/indexed-memory-el0.json"
+    FUMA_A64_GRAPH_FORMS="$build/формы.json" bash "$p/проверить.sh" --vz-смещения-el0 --квитанция > "$build/offset-memory-el0.json"
     if jq -e '."признаки".FEAT_CSSC == false' "$build/условия.json" >/dev/null; then
         FUMA_A64_GRAPH_FORMS="$build/формы.json" bash "$p/проверить.sh" --vz-cssc-отказы-el0 --квитанция > "$build/cssc-el0.json"
     fi
@@ -225,7 +227,7 @@ jq -e --arg snapshotMode extra-id --argjson requireObserved "$require_observed" 
     jq -e --arg sveCheck "$sve_check" --argjson requireBlock "$require_block" --slurpfile receipts "$build/квитанции.jsonl" --slurpfile graphs "$build/графы.json" \
       --slurpfile graphSuite fuma/packages/три-исполнителя/ARM64/эталоны.json \
       -f "$p/сверить-квитанции-графов-vz.jq" |
-    jq -e --slurpfile checks "$build/проверенные-привилегии.jsonl" --slurpfile crc32 "$build/crc32.json" --slurpfile atomics "$build/атомики.json" --slurpfile ldadd "$build/ldadd.json" --slurpfile fp16 "$build/fp16.json" --slurpfile bfm "$build/bfm.json" --slurpfile bfc "$build/bfc.json" --slurpfile chkfeat "$build/chkfeat.json" --slurpfile wordEL0 "$build/word-el0.json" --slurpfile logicEL0 "$build/logic-el0.json" --slurpfile unaryEL0 "$build/unary-el0.json" --slurpfile carryEL0 "$build/carry-el0.json" --slurpfile stackEL0 "$build/stack-el0.json" --slurpfile addShiftEL0 "$build/add-shift-el0.json" --slurpfile bitfieldEL0 "$build/bitfield-el0.json" --slurpfile conditionalEL0 "$build/conditional-el0.json" --slurpfile muldivEL0 "$build/muldiv-el0.json" --slurpfile memoryEL0 "$build/memory-el0.json" --slurpfile indexedMemoryEL0 "$build/indexed-memory-el0.json" --slurpfile csscEL0 "$build/cssc-el0.json" --slurpfile daif "$build/daif.json" --slurpfile counters "$build/counters.json" --slurpfile physicalTimer "$build/physical-timer-el0.json" --slurpfile virtualTimer "$build/virtual-timer-el0.json" --slurpfile fpRegisters "$build/fp-registers-el0.json" --slurpfile cache "$build/cache-el0.json" --slurpfile rctx "$build/rctx-el0.json" --slurpfile cacheMaintenance "$build/cache-maintenance-el0.json" --slurpfile cachePoU "$build/cache-pou-el0.json" --slurpfile threadRegisters "$build/thread-registers-el0.json" --slurpfile tpidrroRejection "$build/tpidrro-rejection-el0.json" '
+    jq -e --slurpfile checks "$build/проверенные-привилегии.jsonl" --slurpfile crc32 "$build/crc32.json" --slurpfile atomics "$build/атомики.json" --slurpfile ldadd "$build/ldadd.json" --slurpfile fp16 "$build/fp16.json" --slurpfile bfm "$build/bfm.json" --slurpfile bfc "$build/bfc.json" --slurpfile chkfeat "$build/chkfeat.json" --slurpfile wordEL0 "$build/word-el0.json" --slurpfile logicEL0 "$build/logic-el0.json" --slurpfile unaryEL0 "$build/unary-el0.json" --slurpfile carryEL0 "$build/carry-el0.json" --slurpfile stackEL0 "$build/stack-el0.json" --slurpfile addShiftEL0 "$build/add-shift-el0.json" --slurpfile bitfieldEL0 "$build/bitfield-el0.json" --slurpfile conditionalEL0 "$build/conditional-el0.json" --slurpfile muldivEL0 "$build/muldiv-el0.json" --slurpfile memoryEL0 "$build/memory-el0.json" --slurpfile indexedMemoryEL0 "$build/indexed-memory-el0.json" --slurpfile offsetMemoryEL0 "$build/offset-memory-el0.json" --slurpfile csscEL0 "$build/cssc-el0.json" --slurpfile daif "$build/daif.json" --slurpfile counters "$build/counters.json" --slurpfile physicalTimer "$build/physical-timer-el0.json" --slurpfile virtualTimer "$build/virtual-timer-el0.json" --slurpfile fpRegisters "$build/fp-registers-el0.json" --slurpfile cache "$build/cache-el0.json" --slurpfile rctx "$build/rctx-el0.json" --slurpfile cacheMaintenance "$build/cache-maintenance-el0.json" --slurpfile cachePoU "$build/cache-pou-el0.json" --slurpfile threadRegisters "$build/thread-registers-el0.json" --slurpfile tpidrroRejection "$build/tpidrro-rejection-el0.json" '
         (if ($checks | length) == 0 then . else . + {"проверкаПривилегийVZ":$checks} end)
         | if ($crc32 | length) == 0 then . else . + {"проверкаCRC32VZ":$crc32[0]} end
         | if ($ldadd | length) == 0 then . else . + {"проверкаLDADDVZ":$ldadd[0]} end
@@ -245,6 +247,7 @@ jq -e --arg snapshotMode extra-id --argjson requireObserved "$require_observed" 
         | if ($muldivEL0 | length) == 0 then . else . + {"проверкаУмноженияИДеленияVZ":$muldivEL0[0]} end
         | if ($memoryEL0 | length) == 0 then . else . + {"проверкаПамятиVZ":$memoryEL0[0]} end
         | if ($indexedMemoryEL0 | length) == 0 then . else . + {"проверкаИндексацииVZ":$indexedMemoryEL0[0]} end
+        | if ($offsetMemoryEL0 | length) == 0 then . else . + {"проверкаСмещенийVZ":$offsetMemoryEL0[0]} end
         | if ($csscEL0 | length) == 0 then . else . + {"проверкаОтказовCSSCVZ":$csscEL0[0]} end
         | if ($daif | length) == 0 then . else . + {"проверкаDAIFVZ":$daif[0]} end
         | if ($counters | length) == 0 then . else . + {"проверкаСчётчиковVZ":$counters[0]} end
