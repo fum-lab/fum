@@ -986,7 +986,7 @@ case "${1:-}" in
             printf 'Apple VM: LDAXR/STLXR изменили RAM с 41 на 42, без MMU подтверждён Data Abort на LDAXR\n'
         fi
         ;;
---vz-fp-регистры-el0|--vz-регистры-потока-el0|--vz-bfc-el0|--vz-chkfeat-el0)
+--vz-fp-регистры-el0|--vz-регистры-потока-el0|--vz-bfc-el0|--vz-chkfeat-el0|--vz-32-битные-формы-el0)
         [[ $# == 1 || ( $# == 2 && $2 == --квитанция ) ]] || exit 2
         build_vz
         options=()
@@ -1016,6 +1016,27 @@ case "${1:-}" in
                             jq -ce '. as $match
                                 | [."алиасы"[] | select(."путь"[-1]=="BFC")]
                                 | if length != 1 then error("Неоднозначная кодировка BFC")
+                                  else .[0] + {"слово":$match."слово","источник":$match."источник"} end' || exit 1
+                    done | jq -ces '{"кодировки":.}'
+                )
+            fi
+        elif [[ $1 == --vz-32-битные-формы-el0 ]]; then
+            source="$source_dir/проба-bfc-el0.S"
+            stem=vz-word-el0
+            options+=(-DFUMA_WORD_EL0)
+            words=(1b0a2d2c 1b0aad2d 5301094e 528acf0f 72a2468f 71000d31 6b090152 1a8a8133 1a899554 34000055 35000052)
+            values='{"MADD":17,"MSUB":-13,"UBFM":2,"MOVZ_MOVK":305419896,"SUBS_imm_Z":true,"SUBS_shift_hi":true,"CSEL":3,"CSINC":4,"CBZ":true,"CBNZ":true}'
+            profile='{}'
+            if [[ $# == 2 ]]; then
+                [[ -f ${FUMA_A64_GRAPH_FORMS:-} ]] || exit 2
+                paths=(MADD_32A_dp_3src MSUB_32A_dp_3src UBFM_32M_bitfield MOVZ_32_movewide MOVK_32_movewide
+                    SUBS_32S_addsub_imm SUBS_32_addsub_shift CSEL_32_condsel CSINC_32_condsel CBZ_32_compbranch CBNZ_32_compbranch)
+                profile=$(
+                    for i in "${!words[@]}"; do
+                        jq -ce --arg word "${words[$i]}" -f "$source_dir/сверить-кодировку-a64.jq" "$FUMA_A64_GRAPH_FORMS" |
+                            jq -ce --arg name "${paths[$i]}" '. as $match
+                                | [."совпадения"[] | select(."путь"[-1] == $name)]
+                                | if length != 1 then error("Неоднозначная 32-битная форма " + $name)
                                   else .[0] + {"слово":$match."слово","источник":$match."источник"} end' || exit 1
                     done | jq -ces '{"кодировки":.}'
                 )

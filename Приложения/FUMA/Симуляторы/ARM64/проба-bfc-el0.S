@@ -22,7 +22,9 @@ start:
     isb
     eret
 first_access:
-#ifdef FUMA_CHKFEAT_EL0
+#if defined(FUMA_WORD_EL0)
+#include "проба-32-битных-форм-el0.S.inc"
+#elif defined(FUMA_CHKFEAT_EL0)
     mov x16, #0
     chkfeat x16
     cbnz x16, halt
@@ -54,7 +56,11 @@ report:
 trap:
     mrs x0, ESR_EL1
     lsr x0, x0, #26
+#if defined(FUMA_WORD_EL0)
+    cmp x0, #21
+#else
     cmp x0, #FUMA_REGISTER_EXPECTED_EC
+#endif
     b.ne halt
     mrs x0, SPSR_EL1
     tst x0, #0x1f
