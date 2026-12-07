@@ -8,15 +8,33 @@ import Testing
     .deletingLastPathComponent().deletingLastPathComponent()
   let источник = пакет.deletingLastPathComponent().deletingLastPathComponent()
     .appendingPathComponent("fuma/packages/ограниченный-свифт-литерал/литерал-из-скаляров.json")
-  let определение = try ОпределениеОператора.разобрать(Data(contentsOf: источник))
+  let изСкаляров = try ОпределениеОператора.разобрать(Data(contentsOf: источник))
 
-  func выпустить(_ вход: String, пределы: ПределыИсполнения = .init()) throws -> String {
-    let наблюдение = try AutomationExecutor.выполнить(определение, вход: .текст(вход), пределы: пределы)
+  func выпустить(_ вход: String, пределы: ПределыИсполнения = .init(),
+                определение: ОпределениеОператора? = nil) throws -> String {
+    let наблюдение = try AutomationExecutor.выполнить(определение ?? изСкаляров, вход: .текст(вход), пределы: пределы)
     guard case .текст(let json) = наблюдение.результат else {
       throw ОшибкаИсполнения("проверка-Swift", "Нужен JSON-литерал")
     }
     return try JSONDecoder().decode(String.self, from: Data(json.utf8))
   }
+
+  let модуль = try JSONSerialization.jsonObject(with: Data(contentsOf: источник))
+  var оболочка = try #require(модуль as? [String: Any])
+  var шаги = try #require(оболочка["шаги"] as? [[String: Any]])
+  var аргументы = try #require(шаги[0]["аргументы"] as? [String: Any])
+  var граф = try #require(аргументы["граф"] as? [String: Any])
+  var вызов = try #require(граф["результат"] as? [Any])
+  вызов[2] = "swift-литерал-из-строки"
+  граф["результат"] = вызов
+  аргументы["граф"] = граф
+  шаги[0]["аргументы"] = аргументы
+  оболочка["шаги"] = шаги
+  let изСтроки = try ОпределениеОператора.разобрать(JSONSerialization.data(withJSONObject: оболочка))
+  let исходнаяСтрока = #"e\#u{301}\#0"\🙂"#
+  let входСтроки = String(decoding: try JSONEncoder().encode(исходнаяСтрока), as: UTF8.self)
+  let литералИзСтроки = try выпустить(входСтроки, определение: изСтроки)
+  #expect(литералИзСтроки == #""\u{000065}\u{000301}\u{000000}\u{000022}\u{00005c}\u{01f642}""#)
 
   let пустой = try выпустить("[]")
   let скаляры = "[0,10,34,92,65,101,769,55295,57344,128578,1114111]"
@@ -26,14 +44,14 @@ import Testing
 
   let сборка = try КомпиляцияГрафаДляПроверки(пакет: пакет)
   let вывод = try сборка.выполнить(
-    исходник: "let литералы = [\(пустой), \(литерал)]\n",
+    исходник: "let литералы = [\(пустой), \(литерал), \(литералИзСтроки)]\n",
     запуск: """
     for строка in литералы {
       print(строка.unicodeScalars.map { String($0.value) }.joined(separator: ","))
     }
     """,
     аргументы: [])
-  #expect(Data(вывод.utf8) == Data(("\n" + скаляры.dropFirst().dropLast() + "\n").utf8))
+  #expect(Data(вывод.utf8) == Data(("\n" + скаляры.dropFirst().dropLast() + "\n101,769,0,34,92,128578\n").utf8))
 
   for вход in ["[-1]", "[55296]", "[57343]", "[1114112]", #"["42"]"#, "{}"] {
     #expect(throws: ОшибкаИсполнения.self) { try выпустить(вход) }
@@ -41,4 +59,25 @@ import Testing
   #expect(throws: ОшибкаИсполнения.self) {
     try выпустить(скаляры, пределы: .init(операций: 1))
   }
+}
+
+@Test func входнаяСтрокаРазбираетсяНаСкалярыБезНормализации() throws {
+  let определение = try ОпределениеОператора.разобрать(Data(#"""
+    {"схема":"fum.определение-оператора.2","идентификатор":"проба-скаляров","версия":1,"правила":[],"определения":[],
+    "шаги":[{"идентификатор":"проба","оператор":"вычислить-JSON","аргументы":{"граф":{
+    "схема":"fuma.граф-JSON.2","числа":"целые64-без-дробей",
+    "переменные":[],"результат":["скаляры-строки",["переменная","вход"]]}}}]}
+    """#.utf8))
+
+  func скаляры(_ вход: String) throws -> [Int] {
+    let наблюдение = try AutomationExecutor.выполнить(определение, вход: .текст(вход))
+    guard case .текст(let json) = наблюдение.результат else {
+      throw ОшибкаИсполнения("проверка-Swift", "Нужен массив скаляров")
+    }
+    return try JSONDecoder().decode([Int].self, from: Data(json.utf8))
+  }
+
+  #expect(try скаляры(#""e\u0301\u0000🙂""#) == [101, 769, 0, 128578])
+  #expect(try скаляры(#""""#) == [])
+  #expect(throws: ОшибкаИсполнения.self) { try скаляры("42") }
 }
