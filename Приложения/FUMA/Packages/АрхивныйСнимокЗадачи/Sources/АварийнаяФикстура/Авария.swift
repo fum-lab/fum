@@ -10,6 +10,11 @@ final class СчётчикАварии: @unchecked Sendable {
     func следующий() -> Int { замок.lock(); defer { замок.unlock() }; значение += 1; return значение }
 }
 @main struct Авария {
+    private static func прерватьПроцесс() -> Never {
+        guard kill(getpid(), SIGKILL) == 0 else { _exit(4) }
+        while true { _ = pause() }
+    }
+
     static func main() async throws {
         let аргументы = Array(CommandLine.arguments.dropFirst())
         guard аргументы.count == 2, ["середина-записи", "после-fsync"].contains(аргументы[1]) else { exit(2) }
@@ -25,11 +30,11 @@ final class СчётчикАварии: @unchecked Sendable {
         let режим = аргументы[1]
         let операции = ФайловыеОперации(запись: { дескриптор, байты in
             let число = try ФайловыеОперации.системные.запись(дескриптор, байты)
-            if режим == "середина-записи", записи.следующий() == 3 { kill(getpid(), SIGKILL) }
+            if режим == "середина-записи", записи.следующий() == 3 { прерватьПроцесс() }
             return число
         }, синхронизация: { дескриптор in
             try ФайловыеОперации.системные.синхронизация(дескриптор)
-            if режим == "после-fsync", синхронизации.следующий() == 2 { kill(getpid(), SIGKILL) }
+            if режим == "после-fsync", синхронизации.следующий() == 2 { прерватьПроцесс() }
         })
         let архив = try АрхивЗадачи(корень: каталог, ожидаемыйUUID: uuid, запись: true, операции: операции)
         _ = try await архив.импортировать(источник)

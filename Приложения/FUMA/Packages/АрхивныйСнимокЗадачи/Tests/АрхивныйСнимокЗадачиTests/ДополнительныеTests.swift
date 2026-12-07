@@ -5,7 +5,7 @@ import СнимокАгентскойЗадачи
 import КонтейнерНаблюдений
 @testable import АрхивныйСнимокЗадачи
 
-private final class МаркерПакетаПроверок {}
+final class МаркерПакетаПроверок {}
 
 @Suite
 struct ДополнительныеTests {
