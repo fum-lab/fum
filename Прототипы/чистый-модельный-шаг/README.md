@@ -141,13 +141,25 @@ swift format lint \
 
 Проба передаёт префикс через stdin и использует сохранённый вход в ChatGPT. В stdout записываются только байты суффикса, включая начальные пробелы и конечный перевод строки, если они есть в ответе.
 
+Подготовьте каталог для Codex CLI 0.174.0 из закреплённого upstream-коммита. Адаптер принимает каталог только с SHA-256 `ab00e68fe5200ef9e8fa6859d3492668c50eb4cf12c561b37f4ff38fe21ec006`.
+
 ```bash
-printf '%s' 'A1 B2 C3 D4 ' | swift run --package-path Прототипы/чистый-модельный-шаг FUMModelStepProbe codex-prefix "$(command -v codex)"
+set -o pipefail
+probe=$(mktemp -d)
+gh api 'repos/openai/codex/contents/codex-rs/models-manager/models.json?ref=2d42293d1d32079068f1e4ed8aa70fdbf146ec01' \
+  --jq .content | base64 -D |
+  jq '.models |= map(if .slug=="gpt-6.2-sol" then
+    .tool_mode="direct" | .shell_type="disabled" | .apply_patch_tool_type=null
+    | .experimental_supported_tools=[] | .supports_search_tool=false | .supports_parallel_tool_calls=false
+    else . end)' > "$probe/models.json"
+printf '%s' 'A1 B2 C3 D4 ' |
+  swift run --package-path Прототипы/чистый-модельный-шаг FUMModelStepProbe \
+    codex-prefix "$(command -v codex)" "$probe/models.json"
 ```
 
-Адаптер передаёт строку как JSON-данные. Он принимает ровно один завершённый ответ по схеме, ограничивает время и объём вывода и отклоняет поток с действиями или незавершённым ходом. Проверка событий подтверждает наблюдаемый результат. Она не доказывает отсутствие скрытых возможностей клиента. До отдельной приёмки профиль используется с синтетическими данными.
+Адаптер передаёт префикс как JSON-данные. Он принимает ровно один завершённый ответ по схеме, ограничивает время и объём вывода и отклоняет поток с действиями или незавершённым ходом. [Наблюдения контрольного прогона](../../Документация/41-контракт-чистого-модельного-шага.md#профиль-с-явным-каталогом-модели)
 
 <!-- FUM-MD-RECENCY:BEGIN -->
-<!-- last-content-edit: 2026-12-06 17:55:46 MSK -->
-<!-- content-sha256: sha256:cc8490dabd1576541abc0253cb95c922b39bc7233aa0618dae4481b70929251e -->
+<!-- last-content-edit: 2026-12-07 04:53:37 MSK -->
+<!-- content-sha256: sha256:eb2bedf14304095fb552803827fce94fb6e0301b60de60b9b13e8be6c90c1b7c -->
 <!-- FUM-MD-RECENCY:END -->

@@ -1,3 +1,4 @@
+import CryptoKit
 import Foundation
 import Testing
 
@@ -34,7 +35,10 @@ private let trace = """
 @Test func codexContinuationReceivesPrefixOnStandardInput() async throws {
   let prefix = "  ё🙂\n  ё🙂\n"
   let transport = PrefixInspectingTransport(expected: prefix)
-  let caller = CodexCLIContinuation(executable: URL(fileURLWithPath: "/does-not-exist"), transport: transport)
+  let catalog = Data("synthetic catalog".utf8)
+  let digest = SHA256.hash(data: catalog).map { String(format: "%02x", $0) }.joined()
+  let caller = CodexCLIContinuation(executable: URL(fileURLWithPath: "/does-not-exist"), catalog: catalog,
+                                     expectedCatalogSHA256: digest, transport: transport)
   let suffix = try await caller.complete(prefix)
   #expect(suffix == "  ё🙂\n")
   await #expect(throws: CodexCLIContinuation.Failure.outputLimitExceeded) {
@@ -47,6 +51,9 @@ private struct PrefixInspectingTransport: ModelOnlyProcessTransport {
 
   func run(_ specification: ModelOnlyProcessSpecification) async -> ModelOnlyProcessOutcome {
     guard !specification.arguments.contains(expected),
+      specification.arguments.contains("gpt-6.2-sol"),
+      specification.arguments.contains("include_environment_context=false"),
+      specification.arguments.contains(where: { $0.hasPrefix("model_catalog_json=") }),
       specification.environment["OPENAI_API_KEY"] == nil,
       let path = specification.standardInputURL,
       let prompt = try? String(contentsOf: path, encoding: .utf8),
@@ -55,5 +62,13 @@ private struct PrefixInspectingTransport: ModelOnlyProcessTransport {
       let prefix = input["prefix"], Data(prefix.utf8) == Data(expected.utf8)
     else { return .failed }
     return .completed(Data(trace.utf8))
+  }
+}
+
+@Test func codexContinuationRejectsUnverifiedCatalog() async {
+  let caller = CodexCLIContinuation(executable: URL(fileURLWithPath: "/does-not-exist"),
+                                    catalog: Data("unverified".utf8), transport: PrefixInspectingTransport(expected: "x"))
+  await #expect(throws: CodexCLIContinuation.Failure.unverifiedCatalog) {
+    try await caller.complete("x")
   }
 }

@@ -1,22 +1,33 @@
+import CryptoKit
 import Foundation
 
 /// A one-shot Codex CLI profile for completing a UTF-8 prefix through ChatGPT login.
 public struct CodexCLIContinuation: Sendable {
   public enum Failure: Error, Equatable, Sendable {
     case invalidLimits
+    case unverifiedCatalog
     case invalidEventStream
     case outputLimitExceeded
     case process(ModelOnlyProcessOutcome)
   }
 
+  private static let catalogSHA256 = "ab00e68fe5200ef9e8fa6859d3492668c50eb4cf12c561b37f4ff38fe21ec006"
   private let executable: URL
+  private let catalog: Data
+  private let expectedCatalogSHA256: String
   private let transport: any ModelOnlyProcessTransport
 
   public init(
-    executable: URL,
+    executable: URL, catalog: Data,
     transport: any ModelOnlyProcessTransport = FoundationModelOnlyProcessTransport()
   ) {
+    self.init(executable: executable, catalog: catalog, expectedCatalogSHA256: Self.catalogSHA256, transport: transport)
+  }
+
+  init(executable: URL, catalog: Data, expectedCatalogSHA256: String, transport: any ModelOnlyProcessTransport) {
     self.executable = executable
+    self.catalog = catalog
+    self.expectedCatalogSHA256 = expectedCatalogSHA256
     self.transport = transport
   }
 
@@ -31,6 +42,9 @@ public struct CodexCLIContinuation: Sendable {
       (1...300_000).contains(timeoutMilliseconds)
     else { throw Failure.invalidLimits }
 
+    let digest = SHA256.hash(data: catalog).map { String(format: "%02x", $0) }.joined()
+    guard digest == expectedCatalogSHA256 else { throw Failure.unverifiedCatalog }
+
     let workspace = FileManager.default.temporaryDirectory
       .appendingPathComponent("fum-codex-" + UUID().uuidString, isDirectory: true)
     try FileManager.default.createDirectory(
@@ -38,6 +52,8 @@ public struct CodexCLIContinuation: Sendable {
     )
     defer { try? FileManager.default.removeItem(at: workspace) }
 
+    let profile = workspace.appendingPathComponent("models.json")
+    try catalog.write(to: profile, options: .withoutOverwriting)
     let schema = workspace.appendingPathComponent("response.json")
     try Data(#"{"type":"object","properties":{"suffix":{"type":"string"}},"required":["suffix"],"additionalProperties":false}"#.utf8)
       .write(to: schema, options: .withoutOverwriting)
@@ -56,10 +72,17 @@ public struct CodexCLIContinuation: Sendable {
     let outcome = await transport.run(ModelOnlyProcessSpecification(
       executableURL: executable,
       arguments: [
-        "exec", "--ignore-user-config", "--ephemeral", "--disable", "shell_tool",
-        "--sandbox", "read-only", "-c", "approval_policy=\"never\"",
-        "--skip-git-repo-check", "-C", workspace.path, "--output-schema", schema.path, "--json", "-"
-      ],
+        "-a", "never", "exec", "--ignore-user-config", "--ignore-rules", "--ephemeral",
+        "--sandbox", "read-only", "--skip-git-repo-check", "-C", workspace.path,
+        "-m", "gpt-6.2-sol", "-c", "model_catalog_json=\(String(reflecting: profile.path))",
+        "-c", "web_search=\"disabled\"", "-c", "tools.update_plan.enabled=false",
+        "-c", "tools.experimental_request_user_input.enabled=false", "-c", "include_environment_context=false",
+      ] + [
+        "shell_tool", "unified_exec", "view_image", "apps", "plugins", "browser_use", "browser_use_external",
+        "tool_suggest", "code_mode", "code_mode_only", "multi_agent", "multi_agent_v2",
+        "skill_mcp_dependency_install", "sleep_tool", "request_permissions_tool",
+        "send_message_to_user_async", "current_time_reminder", "deferred_executor", "token_budget",
+      ].flatMap { ["--disable", $0] } + ["--output-schema", schema.path, "--json", "-"],
       environment: environment,
       maxOutputBytes: eventLimit,
       timeoutMilliseconds: timeoutMilliseconds,
