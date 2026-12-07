@@ -50,5 +50,12 @@ step 0 потеря-фокуса 0 null редактор null "$empty"
 step 4 вниз 0 4 редактор null "$base"
 step 4 вверх 0 null редактор null "$empty"
 step 231 вниз 8 null редактор null "$empty"
-printf 'Совпали 18 переходов Command и Keyboard
+# После отпускания основы удерживаемый Command снова передаёт J редактору.
+step 231 вверх 0 null редактор null "$empty"
+step 4 вниз 0 4 редактор null "$base"
+step 231 вниз 8 null Keyboard null "$active"
+step 4 вверх 8 null Keyboard null "$empty"
+step 13 вниз 8 null редактор null "$empty"
+step 231 вверх 0 null редактор null "$empty"
+printf 'Совпали 24 перехода Command и Keyboard
 '
