@@ -1,4 +1,4 @@
-// Гость сверяет класс и адрес исключений трёх чтений таймерных регистров с EL0.
+// Гость сверяет класс и адрес исключений чтений счётчиков или доступов к физическому таймеру с EL0.
 .text
 image:
     b start
@@ -14,23 +14,35 @@ start:
     cmp x0, #4
     b.ne halt
     mrs x0, CNTKCTL_EL1
+#ifdef FUMA_PHYSICAL_TIMER
+    tst x0, #0x200
+#else
     tst x0, #3
+#endif
     b.ne halt
     adr x0, vectors
     msr VBAR_EL1, x0
-    adr x0, counter_frequency
+    adr x0, first_access
     msr ELR_EL1, x0
     mov x0, #0x3c0
     msr SPSR_EL1, x0
     mov w20, #0
     isb
     eret
-counter_frequency:
+first_access:
+#ifdef FUMA_PHYSICAL_TIMER
+    mrs x3, CNTP_CTL_EL0
+    msr CNTP_CTL_EL0, xzr
+    mrs x3, CNTP_CVAL_EL0
+    msr CNTP_CVAL_EL0, xzr
+    mrs x3, CNTP_TVAL_EL0
+    msr CNTP_TVAL_EL0, xzr
+#else
     mrs x3, CNTFRQ_EL0
-physical_count:
     mrs x3, CNTPCT_EL0
-virtual_count:
     mrs x3, CNTVCT_EL0
+#endif
+past_accesses:
     b halt
 trap:
     mrs x0, ESR_EL1
@@ -41,12 +53,12 @@ trap:
     tst x0, #0x1f
     b.ne halt
     mrs x0, ELR_EL1
-    adr x1, counter_frequency
+    adr x1, first_access
     add x1, x1, x20, lsl #2
     cmp x0, x1
     b.ne halt
     add w20, w20, #1
-    cmp w20, #3
+    cmp w20, #(past_accesses-first_access)/4
     b.eq passed
     add x0, x0, #4
     msr ELR_EL1, x0

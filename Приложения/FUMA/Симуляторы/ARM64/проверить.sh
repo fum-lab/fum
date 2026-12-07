@@ -986,30 +986,38 @@ case "${1:-}" in
             printf 'Apple VM: LDAXR/STLXR изменили RAM с 41 на 42, без MMU подтверждён Data Abort на LDAXR\n'
         fi
         ;;
---vz-счётчики-el0)
+--vz-счётчики-el0|--vz-физический-таймер-el0)
         [[ $# == 1 || ( $# == 2 && $2 == --квитанция ) ]] || exit 2
         build_vz
         source="$source_dir/проба-счётчиков-el0.S"
-        assemble_source vz-counters-el0 "$source" -DFUMA_COUNTER_EXPECTED_EC=24
-        bounded "$output/vz" --проверить-arm64 "$output/vz-counters-el0.Image" > "$output/vz-counters-el0.stdout"
-        printf 'FUMA:VZ:PSCI:OFF\n' | cmp - "$output/vz-counters-el0.stdout"
-        "$llvm_bin/llvm-objdump" -d "$output/vz-counters-el0.o" |
-            awk '$2 == "d53be003" || $2 == "d53be023" || $2 == "d53be043" {print $2}' |
-            cmp <(printf 'd53be003\nd53be023\nd53be043\n') -
-        assemble_source vz-counters-el0-control "$source" -DFUMA_COUNTER_EXPECTED_EC=0
+        stem=vz-counters-el0
+        options=()
+        words=(d53be003 d53be023 d53be043)
+        if [[ $1 == --vz-физический-таймер-el0 ]]; then
+            stem=vz-physical-timer-el0
+            options+=(-DFUMA_PHYSICAL_TIMER)
+            words=(d53be223 d51be23f d53be243 d51be25f d53be203 d51be21f)
+        fi
+        assemble_source "$stem" "$source" ${options[@]+"${options[@]}"} -DFUMA_COUNTER_EXPECTED_EC=24
+        bounded "$output/vz" --проверить-arm64 "$output/$stem.Image" > "$output/$stem.stdout"
+        printf 'FUMA:VZ:PSCI:OFF\n' | cmp - "$output/$stem.stdout"
+        "$llvm_bin/llvm-objdump" -d "$output/$stem.o" |
+            awk -v words="${words[*]}" 'BEGIN { n = split(words, codes); for (i=1; i<=n; i++) wanted[codes[i]]=1 }
+                $2 in wanted { print $2 }' | cmp <(printf '%s\n' "${words[@]}") -
+        assemble_source "$stem-control" "$source" ${options[@]+"${options[@]}"} -DFUMA_COUNTER_EXPECTED_EC=0
         status=0
-        bounded "$output/vz" --проверить-arm64 "$output/vz-counters-el0-control.Image" \
-            > "$output/vz-counters-el0-control.stdout" 2> "$output/vz-counters-el0-control.stderr" || status=$?
-        [[ "$status" == 4 && ! -s "$output/vz-counters-el0-control.stdout" ]]
-        printf 'FUMA:VZ:TIMEOUT\n' | cmp - "$output/vz-counters-el0-control.stderr"
+        bounded "$output/vz" --проверить-arm64 "$output/$stem-control.Image" \
+            > "$output/$stem-control.stdout" 2> "$output/$stem-control.stderr" || status=$?
+        [[ "$status" == 4 && ! -s "$output/$stem-control.stdout" ]]
+        printf 'FUMA:VZ:TIMEOUT\n' | cmp - "$output/$stem-control.stderr"
         if [[ $# == 2 ]]; then
-            jq -cn --arg image "$(shasum -a 256 < "$output/vz-counters-el0.Image" | cut -d' ' -f1)" \
-                --arg control "$(shasum -a 256 < "$output/vz-counters-el0-control.Image" | cut -d' ' -f1)" \
-                '{"сценарий":"--vz-счётчики-el0","уровеньОтказа":0,"уровеньОбработчика":1,"классИсключения":24,
-                  "слова":["d53be003","d53be023","d53be043"],"образSHA256":$image,
-                  "контрольSHA256":$control,"подменаОтклонена":true}'
+            printf '%s\n' "${words[@]}" | jq -Rn --arg scenario "$1" \
+                --arg image "$(shasum -a 256 < "$output/$stem.Image" | cut -d' ' -f1)" \
+                --arg control "$(shasum -a 256 < "$output/$stem-control.Image" | cut -d' ' -f1)" \
+                '{"сценарий":$scenario,"уровеньОтказа":0,"уровеньОбработчика":1,"классИсключения":24,
+                  "слова":[inputs],"образSHA256":$image,"контрольSHA256":$control,"подменаОтклонена":true}'
         else
-            printf 'Apple VM: три чтения таймерных регистров на EL0 дали исключения класса 0x18\n'
+            printf 'Apple VM: %s доступов к таймерным регистрам на EL0 дали исключения класса 0x18\n' "${#words[@]}"
         fi
         ;;
 --vz-daif-el0)
