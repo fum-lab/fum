@@ -493,3 +493,54 @@ def registerBranchEffects($source; $base; $operation; $pattern):
          elif $plain == "RET" then {"полеВозврата":"Rn","условныйЭффект":"GCS"}
          elif $plain == "BLR" then {"полеКосвенногоПерехода":"Rn","видПерехода":"вызов","условныйЭффект":"GCS"}
          else {"полеКосвенногоПерехода":"Rn","видПерехода":"безусловный"} end);
+
+def exceptionReturnEffects($source; $base; $operation; $pattern):
+    ($operation == "DRPS") as $debug
+    | ($operation == "ERETA") as $pac
+    | (if $debug then "dret" else "eret" end) as $family
+    | ("decode_" + ($operation | ascii_downcase) + "_aarch64_instrs_branch_unconditional_" + $family) as $decoder
+    | ("execute_aarch64_instrs_branch_unconditional_" + $family) as $executor
+    | ($source | functionBody($decoder)) as $decode
+    | ($source | functionBody($executor)) as $execute
+    | if $debug then
+        if $pattern != "11010110101111110000001111100000"
+           or ($decode | contains("if not_bool(Halted()) | PSTATE.EL == EL0 then") and
+                         contains("throw(Error_Undefined())") and contains($executor + "()") | not)
+           or ($execute | contains("DRPSInstruction()") | not)
+           or ($base | functionBody("DRPSInstruction") | contains("DebugRestorePSR();") | not)
+           or ($base | functionBody("DebugRestorePSR") | contains("let spsr : bits(64) = SPSR_read(64);")
+                  and contains("SetPSTATEFromPSR(spsr);")
+                  and contains("DLR_EL0 = __UNKNOWN_bits(64);")
+                  and contains("DSPSR_EL0 = Mk_DSPSR_EL0_Type(__UNKNOWN_bits(64))")
+                  and contains("UpdateEDSCRFields()") | not)
+        then error("Не совпадают кодировка или эффекты отладочного восстановления Sail: " + $operation) else . end
+        | {"поляЧтения":[],"поляЗаписи":[],"состояниеЧтения":["SPSR"],
+           "состояниеЗаписи":["PSTATE","DLR_EL0","DSPSR_EL0","EDSCR"],
+           "условиеКонтекста":"остановленная-отладка-вне-EL0"}
+      else
+        if (if $pac then
+              ($pattern | test("^110101101001111100001[01]1111111111$") | not)
+              or sailPattern($source; $decoder; "BranchExcSys") != ($pattern[0:21] + "x" + $pattern[22:])
+              or ($decode | contains("let pac : bool = A == 0b1;") and
+                     contains("let use_key_a : bool = M == 0b0;") and contains("not_bool(HavePACExt())") | not)
+              or ($execute | contains("if pac then {") and contains("let modifier : bits(64) = SP_read();")
+                  and contains("let auth_then_branch : bool = true;")
+                  and test("if use_key_a then \\{\\s*target = AuthIA\\(target, modifier, auth_then_branch\\)\\s*\\} else \\{\\s*target = AuthIB\\(target, modifier, auth_then_branch\\)") | not)
+            else $pattern != "11010110100111110000001111100000" end)
+           or ($decode | contains("if PSTATE.EL == EL0 then") and contains("throw(Error_Undefined())")
+                  and contains($executor + "(pac, use_key_a)") | not)
+           or ($execute | contains("AArch64_CheckForERetTrap(pac, use_key_a);")
+                  and contains("target : bits(64) = ELR_read__1();")
+                  and contains("AArch64_ExceptionReturn(target, SPSR_read(64))") | not)
+           or ($base | functionBody("AArch64_ExceptionReturn") | contains("SetPSTATEFromPSR__1(spsr, illegal_psr_state);")
+                  and contains("BranchToAddr(new_pc, BranchType_ERET)") | not)
+           or ($base | functionBody("BranchToAddr") | contains("_PC = target[63 .. 0]") | not)
+        then error("Не совпадают кодировка или эффекты возврата из исключения Sail: " + $operation) else . end
+        | {"поляЧтения":[],"поляЗаписи":[],"состояниеЧтения":(["ELR","SPSR"] + (if $pac then ["SP"] else [] end)),
+           "состояниеЗаписи":["PC","PSTATE"],"условиеКонтекста":"вне-EL0",
+           "возвратИзИсключения": ({"адрес":"ELR","состояние":"SPSR"}
+              + (if $pac then {"аутентификация":{"модификатор":"SP","ключ":(if $pattern[21:22]=="0" then "IA" else "IB" end)}} else {} end))}
+      end
+    | if $pac or ($source | test("(?m)^function clause __DecodeA64_BranchExcSys .*0b" + $pattern
+                              + " as __opcode[^\\n]*\\n(?:[^\\n]*\\n){0,6}    " + $decoder + "\\("))
+      then . else error("Не найдена точная кодировка возврата в Sail: " + $operation) end;

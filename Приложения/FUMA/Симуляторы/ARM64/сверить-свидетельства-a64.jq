@@ -427,6 +427,8 @@ def encodedRegister($fields; $stackFields):
 def checkGraphWordRegisters($form; $resources; $abi):
     if $resources | has("эффектПамяти") then
       error("Граф " + ."граф" + " использует слово " + ."слово" + " с эффектом памяти без соглашения доступа")
+    elif $resources."условиеКонтекста" != null then
+      error("Граф " + ."граф" + " использует операцию вне контекста исполнения графа")
     elif $resources."аутентификацияПерехода" != null then
       error("Граф " + ."граф" + " использует аутентификацию перехода вне соглашения о потоке")
     elif $resources."видПерехода" == "вызов" then
@@ -493,13 +495,14 @@ def attachFormResources($forms; $manifest; $conditions):
         | [$matches[0]."поляКодировки"[]? | select(."ширина" == 5) | ."имя" | strings] as $fields
         | $entry."ресурсы" as $resources
         | $resources."аутентификацияПерехода" as $auth
+        | $resources."возвратИзИсключения" as $eret
         | if ($matches | one)
              and all(["поляЧтения", "поляЗаписи"][]; . as $key
                  | ($resources[$key] | type == "array" and length == (unique | length)
                    and (. - $fields) == []))
              and all(["состояниеЧтения", "состояниеЗаписи"][]; . as $key
                  | ($resources[$key] | type == "array" and length == (unique | length)
-                   and (. - ["NZCV", "PC", "BTypeNext", "X30", "SP"]) == []))
+                   and (. - ["NZCV", "PC", "BTypeNext", "X30", "SP", "ELR", "SPSR", "PSTATE", "DLR_EL0", "DSPSR_EL0", "EDSCR"]) == []))
              and ($resources."источники" | type == "array" and length > 0
                   and all(.[]; type == "string" and startswith("https://")))
              and ($resources | if has("эффектПамяти") then
@@ -540,7 +543,22 @@ def attachFormResources($forms; $manifest; $conditions):
                            and (if $auth."модификатор" == "Rm" then ($resources | stackFields | index("Rm")) != null
                                 else true end)
                          end) end)
-             and (([$resources."полеВозврата", $resources."полеПерехода", $resources."полеКосвенногоПерехода", $auth]
+             and (if $eret != null then
+                    $resources."условиеКонтекста" == "вне-EL0"
+                    and ($eret | type == "object" and (keys - ["адрес","аутентификация","состояние"]) == []
+                         and ."адрес" == "ELR" and ."состояние" == "SPSR")
+                    and ($eret."аутентификация" == null or ($eret."аутентификация"
+                         | type == "object" and keys == ["ключ","модификатор"]
+                         and (."ключ" | IN("IA","IB")) and ."модификатор" == "SP"))
+                    and $resources."состояниеЧтения" == (["ELR","SPSR"] +
+                         (if $eret."аутентификация" == null then [] else ["SP"] end))
+                    and $resources."состояниеЗаписи" == ["PC","PSTATE"]
+                  elif $resources."условиеКонтекста" != null then
+                    $resources."условиеКонтекста" == "остановленная-отладка-вне-EL0"
+                    and $resources."состояниеЧтения" == ["SPSR"]
+                    and $resources."состояниеЗаписи" == ["PSTATE","DLR_EL0","DSPSR_EL0","EDSCR"]
+                  else true end)
+             and (([$resources."полеВозврата", $resources."полеПерехода", $resources."полеКосвенногоПерехода", $auth, $eret]
                     | map(select(. != null)) | length) ==
                   (if ($resources."состояниеЗаписи" | index("PC")) == null then 0 else 1 end))
              and (if $resources | has("видПерехода") then
