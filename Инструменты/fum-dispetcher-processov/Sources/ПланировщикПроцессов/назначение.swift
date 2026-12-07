@@ -3,13 +3,25 @@ import Foundation
 package struct ИсполнительКарточек: Codable, Equatable {
     package let имя: String
     package let ветка: String
+    package let карточки: [String]?
 
-    package init(имя: String, ветка: String) {
+    package init(имя: String, ветка: String, карточки: [String]? = nil) {
         self.имя = имя
         self.ветка = ветка
+        self.карточки = карточки
+    }
+
+    func допускает(_ номер: String) -> Bool {
+        карточки?.contains(номер) ?? true
     }
 
     func проверить() throws {
+        if let карточки {
+            guard Set(карточки).count == карточки.count,
+                  карточки.allSatisfy({ !$0.isEmpty && $0.utf8.count <= 100 &&
+                      $0.range(of: #"^[A-Za-z0-9._-]+$"#, options: .regularExpression) != nil })
+            else { throw Отказ.невернаяКоманда }
+        }
         let части = ветка.split(separator: "/", omittingEmptySubsequences: false)
         let допустимыеЧасти = части.allSatisfy {
             !$0.isEmpty && !$0.hasPrefix(".") && !$0.hasSuffix(".") && !$0.hasSuffix(".lock")
