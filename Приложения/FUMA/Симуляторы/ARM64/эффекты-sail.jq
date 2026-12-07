@@ -218,30 +218,48 @@ def multiplyDivideEffects($source; $operation; $pattern):
 def logicalForm:
     ."тип" == "Instruction.Instruction" and ."путь"[0:3] == ["A64","dpreg","log_shift"];
 
-def immediateMemoryEffects($source; $operation; $pattern; $family):
+def scalarMemoryEffects($source; $base; $operation; $pattern; $family):
     ({
-      ldst_pos: {decoder:"unsigned", suffix:"x{22}", offset:"LSL(ZeroExtend(imm12, 64), scale)"},
-      ldst_immpre: {decoder:"signed_pre_idx", suffix:"0x{9}11x{10}", offset:"SignExtend(imm9, 64)", index:"до-доступа"},
-      ldst_immpost: {decoder:"signed_post_idx", suffix:"0x{9}01x{10}", offset:"SignExtend(imm9, 64)", index:"после-доступа"}
+      ldst_pos: {decoder:"immediate_unsigned", major:"1", suffix:"x{22}", offset:"LSL(ZeroExtend(imm12, 64), scale)"},
+      ldst_immpre: {decoder:"immediate_signed_pre_idx", major:"0", suffix:"0x{9}11x{10}", offset:"SignExtend(imm9, 64)", index:"до-доступа"},
+      ldst_immpost: {decoder:"immediate_signed_post_idx", major:"0", suffix:"0x{9}01x{10}", offset:"SignExtend(imm9, 64)", index:"после-доступа"},
+      ldst_unscaled: {decoder:"immediate_signed_offset_normal", executor:"immediate_signed_offset_normal",
+                      major:"0", suffix:"0x{9}00x{10}", offset:"SignExtend(imm9, 64)"},
+      ldst_regoff: {decoder:"register", executor:"register", major:"0", suffix:"1x{5}(xxxx|011x)10x{10}"}
     }[$family]) as $mode
     | ($mode.index != null) as $writeback
-    | ("decode_" + ($operation | ascii_downcase) + "_aarch64_instrs_memory_single_general_immediate_" + $mode.decoder) as $decoder
-    | "execute_aarch64_instrs_memory_single_general_immediate_signed_post_idx" as $executor
+    | ($family == "ldst_regoff") as $registerOffset
+    | ("decode_" + ($operation | ascii_downcase) + "_aarch64_instrs_memory_single_general_" + $mode.decoder) as $decoder
+    | ("execute_aarch64_instrs_memory_single_general_" + ($mode.executor // "immediate_signed_post_idx")) as $executor
     | ($source | functionBody($decoder)) as $decode
     | ($source | functionBody($executor)) as $execute
     | sailPattern($source; $decoder; "LoadStore") as $rawPattern
     | ($pattern[8:10] != "00") as $load
-    | if ($pattern | test("^[01]{2}11100" + (if $writeback then "0" else "1" end) + "[01]{2}" + $mode.suffix + "$") | not)
+    | if ($pattern | test("^[01]{2}11100" + $mode.major + "[01]{2}" + $mode.suffix + "$") | not)
          or ([range(32) as $i | select($rawPattern[$i:$i+1] != "x" and $rawPattern[$i:$i+1] != $pattern[$i:$i+1])] | length) != 0
-         or $rawPattern[2:8] != $pattern[2:8] or $rawPattern[10:] != $pattern[10:]
+         or $rawPattern[2:8] != $pattern[2:8]
+         or (if $registerOffset then $rawPattern[10:] != ("1" + ("x" * 9) + "10" + ("x" * 10))
+              else $rawPattern[10:] != $pattern[10:] end)
          or ($decode | contains("wback : bool = " + ($writeback | tostring) + ";")
              and contains("postindex : bool = " + (($family == "ldst_immpost") | tostring) + ";")
-             and contains("let 'scale = UInt(size);") and contains($mode.offset)
+             and contains("let 'scale = UInt(size);")
              and contains("let 'datasize = (8 << scale);") and contains("let 'n = UInt(Rn);")
              and contains("let 't = UInt(Rt);")
              and contains("memop = if [opc[0]] == 0b1 then MemOp_LOAD else MemOp_STORE;")
              and contains("memop = MemOp_LOAD;")
-             and contains($executor + "(datasize, memop, n, nontemporal, offset, postindex, regsize, rt_unknown, is_signed, t, tagchecked, wb_unknown, wback)") | not)
+             | not)
+         or (if $registerOffset then
+               ($decode | contains("let 'm = UInt(Rm);")
+                and contains("if [option_name[1]] == 0b0 then")
+                and contains("DecodeRegExtend(option_name)")
+                and contains("let 'shift = if S == 0b1 then scale else 0;")
+                and contains($executor + "(datasize, extend_type, m, memop, n, nontemporal, postindex, regsize, rt_unknown, shift, is_signed, t, tagchecked, wb_unknown, wback)") | not)
+               or ($execute | contains("let offset : bits(64) = ExtendReg(m, extend_type, shift, 64);") | not)
+               or ($base | functionBody("ExtendReg") | contains("X_read(reg, N)") | not)
+             else
+               ($decode | contains($mode.offset)
+                and contains($executor + "(datasize, memop, n, nontemporal, offset, postindex, regsize, rt_unknown, is_signed, t, tagchecked, wb_unknown, wback)") | not)
+             end)
          or ($execute | contains("address = SP_read()") and contains("address = X_read(n, 64)")
              and contains("address = address + offset") and contains("data = X_read(t, datasize)")
              and contains("Mem_set(address, DIV(datasize, 8), accdesc) = data")
@@ -258,7 +276,7 @@ def immediateMemoryEffects($source; $operation; $pattern; $family):
               and contains("else if postindex then {\n            address = address + offset")
               and contains("SP_set() = address") and contains("X_set(n, 64) = address") | not)))
       then error("Не совпадают кодировка или обращения памяти Sail: " + $operation + " " + $family) else . end
-    | {"поляЧтения":(if $load then ["Rn"] else ["Rn","Rt"] end),
+    | {"поляЧтения":(["Rn"] + (if $registerOffset then ["Rm"] else [] end) + (if $load then [] else ["Rt"] end)),
        "поляЗаписи":((if $load then ["Rt"] else [] end) + (if $writeback then ["Rn"] else [] end)),
        "поляСтековогоУказателя":["Rn"],"состояниеЧтения":[],"состояниеЗаписи":[],
        "эффектПамяти":({"направление":(if $load then "чтение" else "запись" end),
