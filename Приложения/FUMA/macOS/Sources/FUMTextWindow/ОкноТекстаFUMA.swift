@@ -1,5 +1,6 @@
 import AppKit
 import Carbon.HIToolbox
+import IOKit.hidsystem
 import Darwin
 import CryptoKit
 import Foundation
@@ -83,6 +84,7 @@ final class СеансОкнаТекста: ObservableObject {
         case проверкаВводаТребуетПустогоСеанса
         case проверкаБустрофедона(String)
         case проверкаВосстановления
+        case проверкаКоманд(String)
     }
 
     @Published private var строка: РендерСтрокиMetal.КадрСтроки
@@ -671,6 +673,85 @@ final class СеансОкнаТекста: ObservableObject {
             состояние = "Шрифт · отказ \(error)"
             NSLog("Шрифт FUMA: %@", String(describing: error))
         }
+    }
+
+    /// Изолированная проверка физического адаптера, сеанса, маски и повтора без NSWindow.
+    static func проверитьКомандыБезОкна(_ аргументы: [String]) throws -> [String: Int] {
+        guard аргументы.count == 2, аргументы.allSatisfy({ $0.hasPrefix("/") }),
+              try FileManager.default.contentsOfDirectory(atPath: аргументы[1]).isEmpty else {
+            throw Отказ.проверкаВводаТребуетПустогоСеанса
+        }
+        let каталог = URL(filePath: аргументы[1], directoryHint: .isDirectory)
+        let (версияТекста, версияЛиста, кадрХолста) = try проверитьФизическиеКоманды(
+            корень: аргументы[0], каталог: аргументы[1])
+        let история = try ХранилищеВерсийFUMA<СнимокТекстовогоРедактораFUMA>(архивРедактора: каталог)
+        guard try история.повторитьВвод(версии: версияТекста)?.текст == "A\n",
+              try история.прочитатьВерсию(версияЛиста).снимок.текст.isEmpty,
+              try история.прочитатьВерсию(версияЛиста).снимок.лист != история.прочитатьВерсию(версияТекста).снимок.лист
+        else { throw ОтказИстории.неверныйВход }
+        return ["версия-текста": версияТекста.номер, "версия-листа": версияЛиста.номер, "кадр-холста": кадрХолста]
+    }
+
+    private static func проверитьФизическиеКоманды(корень: String, каталог: String)
+        throws -> (СсылкаНаВерсиюFUMA, СсылкаНаВерсиюFUMA, Int) {
+        let сеанс = try СеансОкнаТекста(аргументы: ["fum-text-window", "--потоковый-ввод-unicode",
+            корень, "--история", каталог])
+        сеанс.раскладка = .латиница
+        let адаптер = ФизическаяКлавиатураMac()
+        func клавиша(_ код: Int, _ фаза: NSEvent.EventType, command: Bool = false) throws {
+            guard let событие = NSEvent.keyEvent(with: фаза, location: .zero, modifierFlags: command ? [.command] : [],
+                timestamp: 0, windowNumber: 0, context: nil, characters: "", charactersIgnoringModifiers: "",
+                isARepeat: false, keyCode: UInt16(код)) else { throw ОтказИстории.неверныйВход }
+            _ = адаптер.перехватить(событие, принять: сеанс.принять)
+        }
+        func command(_ удерживается: Bool) throws {
+            guard let событие = CGEvent(keyboardEventSource: nil, virtualKey: UInt16(kVK_Command), keyDown: удерживается)
+            else { throw ОтказИстории.неверныйВход }
+            событие.type = .flagsChanged
+            событие.flags = удерживается
+                ? CGEventFlags(rawValue: CGEventFlags.maskCommand.rawValue | UInt64(NX_DEVICELCMDKEYMASK)) : []
+            guard let appKit = NSEvent(cgEvent: событие) else { throw ОтказИстории.неверныйВход }
+            _ = адаптер.перехватить(appKit, принять: сеанс.принять)
+        }
+        func нажать(_ код: Int, command: Bool = false) throws {
+            try клавиша(код, .keyDown, command: command)
+            try клавиша(код, .keyUp, command: command)
+        }
+
+        try клавиша(kVK_ANSI_A, .keyDown)
+        try command(true)
+        try нажать(kVK_ANSI_E, command: true)
+        try command(false)
+        try клавиша(kVK_ANSI_A, .keyUp)
+        guard сеанс.текстДляДоступности == "A" else { throw Отказ.проверкаКоманд("Keyboard: \(сеанс.состояние)") }
+
+        try клавиша(kVK_Space, .keyDown)
+        try command(true)
+        try нажать(kVK_ANSI_J, command: true)
+        try command(false)
+        try клавиша(kVK_Space, .keyUp)
+        guard сеанс.текстДляДоступности == "A\n", let версияТекста = сеанс.ссылкаНаВерсию
+        else { throw Отказ.проверкаКоманд("Перенос: \(сеанс.состояние)") }
+
+        try command(true)
+        guard сеанс.поиск != nil else { throw Отказ.проверкаКоманд("Начало LEAP: \(сеанс.состояние)") }
+        try клавиша(kVK_Escape, .keyDown, command: true)
+        guard сеанс.поиск == nil, сеанс.текстДляДоступности == "A\n",
+              сеанс.ссылкаНаВерсию == версияТекста else { throw Отказ.проверкаКоманд("Отмена LEAP: \(сеанс.состояние)") }
+        try клавиша(kVK_Escape, .keyUp, command: true)
+        try command(false)
+        let версияДоХолста = сеанс.ссылкаНаВерсию
+        try нажать(kVK_Escape)
+        let фон = try сеанс.подготовитьПоказ(ширина: 640, высота: 110, масштаб: 1)
+        guard сеанс.текстДляДоступности.isEmpty, сеанс.ссылкаНаВерсию == версияДоХолста, фон.версия == nil,
+              try фон.кадр.растр.прочитатьМаску().allSatisfy({ $0 == 0 }) else { throw Отказ.проверкаКоманд("Фоновый холст: \(сеанс.состояние)") }
+        try нажать(kVK_ANSI_A)
+        guard сеанс.ссылкаНаВерсию == версияДоХолста else { throw Отказ.проверкаКоманд("Ввод на холсте") }
+        try нажать(kVK_Return)
+        guard сеанс.текстДляДоступности.isEmpty, let версияЛиста = сеанс.ссылкаНаВерсию, версияЛиста != версияТекста,
+              try сеанс.подготовитьПоказ(ширина: 640, высота: 110, масштаб: 1).версия == версияЛиста
+        else { throw Отказ.проверкаКоманд("Новый лист: \(сеанс.состояние)") }
+        return (версияТекста, версияЛиста, фон.номер)
     }
 
     func потерянФокус() {
