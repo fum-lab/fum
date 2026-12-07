@@ -47,11 +47,76 @@ SWIFTCI_USE_LOCAL_DEPS=1 /usr/bin/swift build \
 
 Карточка `Android.md` содержит блок JSON `{"модуль":"Android","сигнатуры":["Android.getpagesize()"]}`. Граф содержит 104 символа. Генератор вывел `Android.getpagesize() -> Int32` и выражение `Android.getpagesize as @Sendable () -> Int32`. Полученный Swift собран для Android с минимальным испытательным каталогом. В отчёте охвата `getpid` принят как `Int32`, `getuid` отклонён с причиной `тип-результата`.
 
-`swift-symbolgraph-extract` для `aarch64-unknown-linux-android23` и модуля Swift вернул 14 841 символ и объявление `Swift.min<T>(_ x: T, _ y: T) -> T where T : Comparable`. Точка `--специализация-функции` вернула «Специализация Apple недоступна для графа Linux». Для этого пути остаётся расширить проверку платформы и сверить специализацию и перевод на Android. Вызов с образом Android и проверка одного графа служат основанием для отдельного сравнения общего набора JSONL.
+## Специализация Swift
+
+Профиль специализации принимает граф модуля `Swift` с архитектурой `aarch64`, системой `linux` и точным окружением `android23`. Подстановка и отбор операции учитывают доступность для Swift 6.4 и Android API 23. Граф `linux-gnu` по-прежнему получает отказ в команде `--специализация-функции`. Регрессии дополнительно проверяют чужой модуль, другую архитектуру, некорректное окружение, прежний профиль охвата GNU/Linux и Apple-специализацию.
+
+Во временном каталоге задайте абсолютные пути `extractor` к `swift-symbolgraph-extract` из того же toolchain, `bundle` к каталогу `swift-android` внутри установленного Swift SDK и `generator` к собранному из текущего дерева продукту `фум-привязки`. Извлеките граф и запросите конкретную специализацию.
+
+```bash
+mkdir Swift
+"$extractor" -target aarch64-unknown-linux-android23 \
+  -resource-dir "$bundle/swift-resources/usr/lib/swift-aarch64" \
+  -sdk "$sysroot" -module-name Swift -minimum-access-level public -output-dir "$PWD/Swift"
+"$generator" --специализация-функции Swift/Swift.symbols.json 'min(_:_:)' Int
+```
+
+Граф содержит 14 841 символ. Запись кандидата указывает объявление `func min<T>(_ x: T, _ y: T) -> T where T : Comparable`, ключ `Swift.min<Int>(Int,Int)` и результат `Int`. Для выпуска проверяемого Swift положите в `Swift-Android.md` этот блок.
+
+```json
+{
+  "модуль": "Swift",
+  "специализация": {
+    "функция": "min(_:_:)",
+    "аргументы": ["Int"]
+  },
+  "сигнатуры": ["Swift.min<Int>(Int,Int)"]
+}
+```
+
+В том же каталоге создайте `Package.swift` с исполняемой целью `Probe` и сгенерируйте регистрацию.
+
+```swift
+// swift-tools-version: 6.0
+import PackageDescription
+
+let package = Package(name: "Probe", targets: [.executableTarget(name: "Probe")])
+```
+
+```bash
+mkdir -p Sources/Probe
+"$generator" --точка-подключения подключитьSwiftAndroid \
+  Swift-Android.md Swift/Swift.symbols.json > Sources/Probe/Swift-Android.swift
+```
+
+В `Sources/Probe/main.swift` вызовите функцию, зарегистрированную генератором.
+
+```swift
+struct КаталогAPI {
+  var вызов: (@Sendable (Int, Int) -> Int)?
+
+  mutating func добавить(
+    _ ключ: String, _ выход: String, _ перевод: String,
+    _ функция: @escaping @Sendable (Int, Int) -> Int
+  ) {
+    precondition(ключ == "Swift.min<Int>(Int,Int)" && выход == "Int")
+    вызов = функция
+  }
+}
+
+var каталог = КаталогAPI()
+каталог.подключитьSwiftAndroid()
+guard let вызов = каталог.вызов else { fatalError("Нет регистрации Swift.min") }
+let ответ = вызов(19, -7)
+precondition(ответ == -7)
+print(ответ)
+```
+
+Соберите цель `Probe` для `aarch64-unknown-linux-android23` той же командой SwiftPM и запустите в AVD как в разделе «Контроль исполнения», без аргументов и stdin. В генерируемом коде получено выражение `{ Swift.min($0, $1) } as @Sendable (Int, Int) -> Int`. SHA-256 исходника выпуска `15722b75b434e5371950529abb2e22c98a1a0bedcdb9728801f3d0dde6b49398`. На эмуляторе API 36 ARM64 сравнение с ожидаемой строкой `-7` прошло, SHA-256 stdout `71f24bf62be4ee171b9cf3b871966bb02bab0739dc01597afab02242a8378c03`. Общий набор JSONL остаётся отдельной проверкой.
 
 Java/Kotlin API требует отдельного JNI-профиля с дескрипторами методов и правилами владения JNI-ссылками. Для доступов приложения нужны отдельно проверенные декларации в манифесте и, где применимо, запрос разрешения при исполнении. В этом испытании `adb shell` запускал CLI с нативными библиотеками. APK, JNI и разрешения приложения остаются открытыми.
 
 <!-- FUM-MD-RECENCY:BEGIN -->
-<!-- last-content-edit: 2026-12-07 09:47:12 MSK -->
-<!-- content-sha256: sha256:1f91cdc527bcddc3e22827deb7bb7b614bc83043dadbccf68f24ef3d2d415f65 -->
+<!-- last-content-edit: 2026-12-07 09:52:57 MSK -->
+<!-- content-sha256: sha256:20f0754f2f0134db199ad5f98c721ad8455d4cefb6a254501b82f477b55360ab -->
 <!-- FUM-MD-RECENCY:END -->

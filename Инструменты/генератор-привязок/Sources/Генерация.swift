@@ -117,7 +117,7 @@ private struct Подстановка {
     private(set) var типМаски: String?
     let запрос: Специализация
 
-    init(_ запрос: Специализация, граф: Граф, версия: ПлатформаApple, известныеТипы: Set<String>? = nil) throws {
+    init(_ запрос: Специализация, граф: Граф, версия: any ЦельДоступностиГрафа, известныеТипы: Set<String>? = nil) throws {
         self.запрос = запрос
         guard (запрос.тип == nil) != (запрос.функция == nil) else { throw Отказ("Задайте либо тип, либо функцию") }
         let имя = запрос.тип ?? String(запрос.функция!.prefix { $0 != "(" })
@@ -263,6 +263,12 @@ struct ЦельГрафаLinux: ЦельДоступностиГрафа {
     let номерСистемы: (Int, Int, Int)? = nil
     let номерSwift = (6, 2, 4)
     static let компилятор = "Swift version 6.2.4 (swift-6.2.4-RELEASE)"
+}
+
+private struct ЦельГрафаAndroid: ЦельДоступностиГрафа {
+    let домен = "Android"
+    let номерСистемы: (Int, Int, Int)? = (23, 0, 0)
+    let номерSwift = (6, 4, 0)
 }
 
 private struct Граф: Decodable {
@@ -1679,21 +1685,35 @@ func кандидатыПрофиляLinux(_ данные: Data) throws -> (мо
     return (граф.module.name, записи)
 }
 
+private extension Граф.Модуль {
+    var средаAndroid: Bool { platform?.environment?.hasPrefix("android") == true }
+
+    func цельСпециализацииAndroid() throws -> ЦельГрафаAndroid {
+        guard name == "Swift", platform?.architecture == "aarch64",
+              platform?.operatingSystem?.name == "linux", platform?.environment == "android23" else {
+            throw Отказ("Нужен граф Swift для Android ARM64 API 23")
+        }
+        return ЦельГрафаAndroid()
+    }
+}
+
 func охват(_ данные: Data, версия: ПлатформаApple = .исходная, специализация: Специализация? = nil) throws -> String {
     let граф = try JSONDecoder().decode(Граф.self, from: данные)
     let кодировщик = JSONEncoder()
     кодировщик.outputFormatting = [.sortedKeys, .withoutEscapingSlashes]
-    let подстановка = try специализация.map { try Подстановка($0, граф: граф, версия: версия) }
     let выбор = специализация.map { запрос in
         граф.symbols.filter { запрос.включает($0) }
     } ?? граф.symbols
     let цель: any ЦельДоступностиГрафа
-    if граф.module.platform?.operatingSystem?.name == "linux" {
+    if специализация != nil && граф.module.средаAndroid {
+        цель = try граф.module.цельСпециализацииAndroid()
+    } else if граф.module.platform?.operatingSystem?.name == "linux" {
         guard специализация == nil else { throw Отказ("Специализация Apple недоступна для графа Linux") }
         цель = ЦельГрафаLinux()
     } else {
         цель = версия
     }
+    let подстановка = try специализация.map { try Подстановка($0, граф: граф, версия: цель) }
     let строки = try граф.операции(выбор, версия: цель, подстановка: подстановка).map { символ, результат in
         var запись = ["модуль": граф.module.name, "вид": символ.kind.identifier,
                       "имя": символ.имя, "путь": символ.pathComponents.joined(separator: "."),
@@ -3400,12 +3420,19 @@ struct СписокПривязок {
         guard минимум == nil || имена.isEmpty else { throw Отказ("Для версии нужны точные сигнатуры") }
         guard минимум == nil || версия.домен == "macOS" else { throw Отказ("Версия macOS в карточке другой платформы") }
         let точныеИмена = Set(ключи.map { String($0.prefix { $0 != "(" }) })
+        let цель: any ЦельДоступностиГрафа
+        if список.специализация != nil && описание.module.средаAndroid {
+            guard минимум == nil else { throw Отказ("Версия macOS в карточке Android") }
+            цель = try описание.module.цельСпециализацииAndroid()
+        } else {
+            цель = минимум ?? версия
+        }
         var найдены = Set<String>()
         var результат: [Привязка] = []
         var точные = Set<Привязка>()
         let подстановка = try список.специализация.map {
             guard имена.isEmpty else { throw Отказ("Для специализации нужны точные сигнатуры") }
-            return try Подстановка($0, граф: описание, версия: минимум ?? версия)
+            return try Подстановка($0, граф: описание, версия: цель)
         }
         let выбор = описание.symbols.filter {
             if let запрос = список.специализация {
@@ -3413,7 +3440,7 @@ struct СписокПривязок {
             }
             return имена.contains($0.имя) || точныеИмена.contains(список.модуль + "." + $0.имя)
         }
-        var операции = описание.операции(выбор, версия: минимум ?? версия,
+        var операции = описание.операции(выбор, версия: цель,
                                        подстановка: подстановка, точныеИмена: точныеИмена)
         if подстановка == nil && ключи.contains(where: { $0.contains(".init(") || $0.contains(")->") }) {
             let есть = Set(операции.compactMap { try? $0.1.get().ключ })
