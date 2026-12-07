@@ -20,6 +20,8 @@ bash "$p/инвентарь-aarchmrs.sh" "$source_dir" --признаки > "$bu
 bash "$p/инвентарь-aarchmrs.sh" "$source_dir" --регистры > "$build/регистры.json"
 bash "$p/проверить.sh" --vz-процессор-расширенный --дополнительные-id > "$build/снимок.json"
 bash "$p/декодировать-профиль.sh" "$source_dir/Registers.json" "$build/снимок.json" > "$build/профиль.json"
+bash "$p/проверить.sh" --vz-процессор-расширенный --управляющие > "$build/управляющие.json"
+bash "$p/декодировать-профиль.sh" "$source_dir/Registers.json" "$build/управляющие.json" > "$build/профиль-управляющих.json"
 bash fuma/packages/три-исполнителя/ARM64/сверить.sh --формы "$build/формы.json" > "$build/графы.json"
 jq -e '[."машинныйКод"."формыПоСловам"[]."слово"]' "$build/графы.json" > "$build/слова.json"
 
@@ -97,7 +99,7 @@ fi
 
 jq -e --arg snapshotMode extra-id --argjson requireObserved "$require_observed" --slurpfile live "$build/снимок.json" \
     --slurpfile conditions "$build/условия.json" --slurpfile timer "$build/таймер.json" \
-    --slurpfile translation "$build/графы.json" \
+    --slurpfile control "$build/профиль-управляющих.json" --slurpfile translation "$build/графы.json" \
     --slurpfile formResources "$p/ресурсы-форм-a64.json" \
     --slurpfile registers "$build/регистры.json" --slurpfile evidence "$p/свидетельства-a64.json" \
     -f "$p/сверить-свидетельства-a64.jq" "$build/формы.json" |

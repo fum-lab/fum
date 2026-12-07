@@ -88,6 +88,9 @@ def guardValue($context):
          and .left == {"_type": "Types.Field",
              "value":{"field":"SRE","instance":null,"name":"ICC_SRE_EL1","slices":null,"state":"AArch64"}}
          then compareBitOperand($context.timer."послеНастройки".ICC_SRE_EL1.SRE)
+    elif ._type == "AST.BinaryOp" and .left._type == "Types.Field" and
+         .left.value.state == "AArch64" and .left.value.instance == null and .left.value.slices == null then
+        compareBitOperand($context.control[.left.value.name][.left.value.field])
     elif $context.level != null and ._type == "AST.BinaryOp" and (.op == "==" or .op == "!=") then
         (if .left | pstateEL then .right | levelAtom
          elif .right | pstateEL then .left | levelAtom else null end) as $expected
@@ -224,7 +227,30 @@ def accessRulesByLevel($name; $available; $context; $el0):
            else $access."правилаДоступа" | orderedAccessDecision($context + {level:$level}) end) as $decision
         | {key: $level, value: ({"наличиеУровня": $present, "ветвь": null} + $decision)})
     | from_entries;
-def attach($forms; $catalog; $witnesses; $rejections; $profile; $level; $levels; $el0; $timer):
+def observedControl($source; $live; $profiles):
+    if ($profiles | length) == 0 then {}
+    elif ($profiles | one | not) or $profiles[0]."схема" != "fum.arm64-register-profile.1"
+        or $profiles[0]."источник" != $source or $live.CurrentEL != "0000000000000004"
+    then error("Неверный профиль управляющих регистров ARM64")
+    else $profiles[0]."регистры" as $registers
+      | if any($registers | to_entries[];
+            (.key | IN("CNTKCTL_EL1","CPACR_EL1","SCTLR_EL1") | not) and $live[.key] != .value."слово")
+           or $registers.CurrentEL."слово" != $live.CurrentEL
+           or $registers.ID_AA64PFR0_EL1."слово" != $live.ID_AA64PFR0_EL1
+           or $registers.MIDR_EL1."слово" != $live.MIDR_EL1
+        then error("Снимок управляющих регистров не совпадает с профилем Apple VM")
+        else {"CNTKCTL_EL1":{"EL0PTEN":1,"EL0VTEN":1},"CPACR_EL1":{"FPEN":2},"SCTLR_EL1":{"UMA":1}}
+          | with_entries(.key as $name | .value |= with_entries(.key as $field | .value as $width
+              | [$registers[$name]."поля"[]? | select(."имя" == $field) | ."части"] as $parts
+              | if ($parts | length) != 1 or ($parts[0] | length) != 1
+                   or $parts[0][0]."ширина" != $width
+                   or ($parts[0][0]."биты" | type != "string" or length != $width or (test("^[01]+$") | not))
+                then error("Неверное управляющее поле " + $name + "." + $field)
+                else .value = $parts[0][0]."биты" end))
+        end
+    end;
+def attach($forms; $catalog; $witnesses; $rejections; $profile; $level; $levels; $el0; $timer; $control):
+
 
     if $profile."схема" != "fum.a64-form-conditions.1" or $profile."источник" != $forms."источник"
         or any($profile."формы"[]; has("условие") | not)
@@ -233,7 +259,7 @@ def attach($forms; $catalog; $witnesses; $rejections; $profile; $level; $levels;
     | ($profile."признаки" // {} | if $level == null then .
         elif .FEAT_AA64 == false then error("Снимок AArch64 противоречит профилю признаков")
         else .FEAT_AA64 = true end) as $accessFeatures
-    | {features: $accessFeatures, level: $level, levels: $levels} as $accessContext
+    | {features: $accessFeatures, level: $level, levels: $levels, control: $control} as $accessContext
     | INDEX($profile."формы"[]; formKey) as $conditions
     | if ($conditions | length) != ($profile."формы" | length)
          or ($conditions | length) != ($forms."формы" | length)
@@ -248,6 +274,7 @@ def attach($forms; $catalog; $witnesses; $rejections; $profile; $level; $levels;
         | [$entry, accesses($catalog; $entry; $catalogByForm[$entry | formKey])]]
        | group_by(accessKey(.[0]."регистр"; .[1]))
        | INDEX(.[]; .[0] | accessKey(.[0]."регистр"; .[1]))) as $byAccess
+    | if $control == {} then . else . + {"наблюдаемыеУправляющиеПоля": $control} end
     | . + {
         "деталиФорм": [$forms."формы"[] | formKey as $key | {
           "тип": ."тип", "путь": ."путь", "операция": ."операция",
@@ -491,7 +518,8 @@ then
                   if $live[0].CurrentEL == "0000000000000004" then "EL1" else null end;
                   ($live[0] | upperLevels);
                   ($live[0].ID_AA64PFR0_EL1 | if type == "string" and test("^[0-9a-f]{16}$")
-                                             then .[-1:] | reportedLevel else null end); $timer[0])
+                                             then .[-1:] | reportedLevel else null end); $timer[0];
+                  observedControl($forms."источник"; $live[0]; $ARGS.named.control // []))
       else error("Ожидался один отчёт условий форм ARM64")
       end
     | if ($ARGS.named | has("translation") | not) then .
