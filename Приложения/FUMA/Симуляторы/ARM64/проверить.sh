@@ -1212,7 +1212,7 @@ case "${1:-}" in
             printf 'Apple VM: LDAXR/STLXR изменили RAM с 41 на 42, без MMU подтверждён Data Abort на LDAXR\n'
         fi
         ;;
---vz-fp-регистры-el0|--vz-регистры-потока-el0|--vz-bfc-el0|--vz-chkfeat-el0|--vz-32-битные-формы-el0|--vz-логические-формы-el0|--vz-однооперандные-формы-el0|--vz-cssc-отказы-el0|--vz-формы-с-переносом-el0)
+--vz-fp-регистры-el0|--vz-регистры-потока-el0|--vz-bfc-el0|--vz-chkfeat-el0|--vz-32-битные-формы-el0|--vz-логические-формы-el0|--vz-однооперандные-формы-el0|--vz-cssc-отказы-el0|--vz-формы-с-переносом-el0|--vz-формы-со-стеком-el0)
         [[ $# == 1 || ( $# == 2 && $2 == --квитанция ) ]] || exit 2
         build_vz
         options=()
@@ -1277,6 +1277,17 @@ case "${1:-}" in
             paths=(RBIT_32_dp_1src REV16_32_dp_1src REV_32_dp_1src CLZ_32_dp_1src CLS_32_dp_1src
                 RBIT_64_dp_1src REV16_64_dp_1src REV32_64_dp_1src REV_64_dp_1src CLZ_64_dp_1src CLS_64_dp_1src)
             values='{"вход":"0123456789abcdef","результаты":["00000000f7b3d591","00000000ab89efcd","00000000efcdab89","0000000000000000","0000000000000000","f7b3d591e6a2c480","23016745ab89efcd","67452301efcdab89","efcdab8967452301","0000000000000007","0000000000000006"],"NZCV":"1111"}'
+        elif [[ $1 == --vz-формы-со-стеком-el0 ]]; then
+            source="$source_dir/проба-bfc-el0.S"
+            stem=vz-stack-el0
+            options+=(-DFUMA_STACK_EL0)
+            words=(110043ff 310043ff 510043ff 710043ff 0b2947ff 2b2947ff 4b2947ff 6b2947ff
+                910043ff b10043ff d10043ff f10043ff 8b2947ff ab2947ff cb2947ff eb2947ff)
+            paths=(ADD_32_addsub_imm ADDS_32S_addsub_imm SUB_32_addsub_imm SUBS_32S_addsub_imm
+                ADD_32_addsub_ext ADDS_32S_addsub_ext SUB_32_addsub_ext SUBS_32S_addsub_ext
+                ADD_64_addsub_imm ADDS_64S_addsub_imm SUB_64_addsub_imm SUBS_64S_addsub_imm
+                ADD_64_addsub_ext ADDS_64S_addsub_ext SUB_64_addsub_ext SUBS_64S_addsub_ext)
+            values='{"SP":"0000000100000010","SP_ADD32":"0000000000000020","SP_SUB32":"0000000000000000","SP_ADD64":"0000000100000020","SP_SUB64":"0000000100000000","NZCV_SUBS32":"0110","NZCV_SUBS64":"0010"}'
         elif [[ $1 == --vz-формы-с-переносом-el0 ]]; then
             source="$source_dir/проба-bfc-el0.S"
             stem=vz-carry-el0
@@ -1295,7 +1306,7 @@ case "${1:-}" in
             paths=(CTZ_32_dp_1src CNT_32_dp_1src ABS_32_dp_1src CTZ_64_dp_1src CNT_64_dp_1src ABS_64_dp_1src)
             values='{}'
         fi
-        if [[ $1 == --vz-32-битные-формы-el0 || $1 == --vz-логические-формы-el0 || $1 == --vz-однооперандные-формы-el0 || $1 == --vz-cssc-отказы-el0 || $1 == --vz-формы-с-переносом-el0 ]]; then
+        if [[ $1 == --vz-32-битные-формы-el0 || $1 == --vz-логические-формы-el0 || $1 == --vz-однооперандные-формы-el0 || $1 == --vz-cssc-отказы-el0 || $1 == --vz-формы-с-переносом-el0 || $1 == --vz-формы-со-стеком-el0 ]]; then
             profile='{}'
             if [[ $# == 2 ]]; then
                 [[ -f ${FUMA_A64_GRAPH_FORMS:-} ]] || exit 2
