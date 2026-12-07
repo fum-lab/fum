@@ -278,6 +278,20 @@ def compareRCTXRejections:
          and (."наблюдаемыеРегистры".ID_AA64ISAR1_EL1[-11:-10] | type == "string" and test("^[1-9a-f]$")));
         "сверкаОтказовRCTX"; rctxAccessWord);
 
+def cacheMaintenanceWord:
+    if ."операция" == "A64.DC" and ."именаКодировок" == [(."регистр" | ltrimstr("DC "))] then
+        {"DC CVAC":"d50b7a23","DC CIVAC":"d50b7e23",
+         "DC CVAP":"d50b7c23","DC CVADP":"d50b7d23"}[."регистр"]
+    else null end;
+
+def compareCacheMaintenanceRejections:
+    compareSystemRejections(."проверкаОбслуживанияКэшаEL0VZ"; "--vz-обслуживание-кэша-el0";
+        ["d50b7a23","d50b7e23","d50b7c23","d50b7d23"];
+        (."наблюдаемыеУправляющиеПоля".SCTLR_EL1.UCI == "0"
+         and (."наблюдаемыеУправляющиеПоля".CLIDR_EL1.LoC | IN("001","010","011","100","101","110","111"))
+         and (."наблюдаемыеРегистры".ID_AA64ISAR1_EL1[-1:] | type == "string" and test("^[2-9a-f]$")));
+        "сверкаОтказовОбслуживанияКэша"; cacheMaintenanceWord);
+
 def accessCoverageByLevel:
     [.[] | ."правилаПоEL" | to_entries[] | .key as $level | .value
         | {"уровень":$level,
@@ -333,5 +347,6 @@ def metadataCoverage:
      | compareFPRegisterAccesses
      | compareCacheRejections
      | compareRCTXRejections
+     | compareCacheMaintenanceRejections
      | ."метаданныеПривязок" = metadataCoverage
   end

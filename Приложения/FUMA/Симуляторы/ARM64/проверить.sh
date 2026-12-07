@@ -1013,7 +1013,7 @@ case "${1:-}" in
             printf 'Apple VM: записи FPCR и FPSR прочитаны обратно на EL0 при FPEN=11\n'
         fi
         ;;
---vz-счётчики-el0|--vz-физический-таймер-el0|--vz-виртуальный-таймер-el0|--vz-кэш-el0|--vz-rctx-el0)
+--vz-счётчики-el0|--vz-физический-таймер-el0|--vz-виртуальный-таймер-el0|--vz-кэш-el0|--vz-rctx-el0|--vz-обслуживание-кэша-el0)
         [[ $# == 1 || ( $# == 2 && $2 == --квитанция ) ]] || exit 2
         build_vz
         source="$source_dir/проба-счётчиков-el0.S"
@@ -1036,6 +1036,10 @@ case "${1:-}" in
             stem=vz-rctx-el0
             options+=(-march=armv8.5-a+predres -DFUMA_RCTX_EL0)
             words=(d50b7383 d50b73e3 d50b73a3)
+        elif [[ $1 == --vz-обслуживание-кэша-el0 ]]; then
+            stem=vz-cache-maintenance-el0
+            options+=(-march=armv8.5-a -DFUMA_CACHE_MAINTENANCE_EL0)
+            words=(d50b7a23 d50b7e23 d50b7c23 d50b7d23)
         fi
         assemble_source "$stem" "$source" ${options[@]+"${options[@]}"} -DFUMA_COUNTER_EXPECTED_EC=24
         bounded "$output/vz" --проверить-arm64 "$output/$stem.Image" > "$output/$stem.stdout"
