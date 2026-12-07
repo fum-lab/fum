@@ -1,0 +1,110 @@
+name: FUMA Swift Testing
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  tests:
+    runs-on: xcode-27
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - id: memory
+            package: Прототипы/память-структурирующих-операторов
+          - id: keyboard
+            package: Приложения/FUMA/Операторы/Klaviatura
+          - id: glyph
+            package: Приложения/FUMA/Packages/МодельГлифа
+          - id: accessibility
+            package: Приложения/FUMA/Packages/НаблюдениеДоступности
+          - id: archive
+            package: Приложения/FUMA/Packages/АрхивныйСнимокЗадачи
+          - id: task-snapshot
+            package: Приложения/FUMA/Packages/СнимокАгентскойЗадачи
+          - id: call-statistics
+            package: Приложения/FUMA/Packages/СтатистикаВызовов
+          - id: macos
+            package: Приложения/FUMA/macOS
+    env:
+      TEST_PACKAGE: ${{ matrix.package }}
+      TEST_ID: ${{ matrix.id }}
+      HOMEBREW_NO_AUTO_UPDATE: '1'
+    steps:
+      - name: Check out the selected revision
+        uses: actions/checkout@08eba0b27e820071cde6df949e0beb9ba4906955 # v4.3.0
+        with:
+          persist-credentials: false
+
+      - name: Build, discover and run tests
+        shell: bash
+        run: |
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          test "$(uname -m)" = arm64
+          root="$(pwd -P)"
+          package="$root/$TEST_PACKAGE"
+          build="$RUNNER_TEMP/fuma-test-build"
+          receipts="$RUNNER_TEMP/fuma-test-receipts"
+          mkdir "$receipts"
+          export DEVELOPER_DIR=/Applications/Xcode_27.2.app/Contents/Developer
+          if [[ "$TEST_ID" == macos ]]; then
+            export DEVELOPER_DIR=/Applications/Xcode_27.3.app/Contents/Developer
+          fi
+          if [[ ! -d "$DEVELOPER_DIR" ]]; then
+            printf 'Required Xcode is absent at %s\n' "$DEVELOPER_DIR" | tee "$receipts/toolchain-unavailable.txt" >&2
+            exit 1
+          fi
+          {
+            git rev-parse HEAD
+            sw_vers
+            xcodebuild -version
+            xcrun --sdk macosx --show-sdk-version
+            swift --version
+          } > "$receipts/environment.txt"
+
+          args=(--build-system native --package-path "$package" --scratch-path "$build" --jobs 3)
+          strict=(-Xswiftc -warnings-as-errors)
+          inputs=()
+          case "$TEST_ID" in
+            memory)
+              inputs+=("ФУМА_КОРЕНЬ_ФИКСТУР_ГРАФА=$root")
+              ;;
+            keyboard)
+              inputs+=("КЛАВИАТУРА_КОРЕНЬ_ПАКЕТА=$package")
+              ;;
+            accessibility)
+              inputs+=("SHELL=/bin/sh" "ФУМ_КОМПИЛЯТОР=$(xcrun --find swift)"
+                "ФУМ_КОМАНДА_ДОСТУПНОСТИ=$build/debug/наблюдать-доступность"
+                "ФУМ_ИСХОДНИКИ_ДОСТУПНОСТИ=$package")
+              ;;
+            call-statistics)
+              inputs+=("FUM_TEST_BIN_DIR=$build/debug")
+              ;;
+            macos)
+              test "$(xcrun --sdk macosx --show-sdk-version)" = 27.3
+              brew install mpv pkgconf libarchive
+              export PKG_CONFIG_PATH="$(brew --prefix mpv)/lib/pkgconfig:$(brew --prefix libarchive)/lib/pkgconfig"
+              args+=(-Xswiftc -target -Xswiftc arm64-apple-macos27.3)
+              strict=()
+              inputs+=("ФУМА_ПРОГРАММА_ЖУРНАЛА=$package/Операторы/сообщения-журнала-Codex.json"
+                "ФУМА_СЫРАЯ_ФИКСТУРА_ЖУРНАЛА=$package/проверки/фикстуры/срез-журнала-Codex.jsonl")
+              ;;
+          esac
+
+          swift test "${args[@]}" "${strict[@]}" list --enable-swift-testing 2>&1 | tee "$receipts/discovery.log"
+          grep -Eq '/[^ ]+\(' "$receipts/discovery.log"
+          env "${inputs[@]}" swift test "${args[@]}" --skip-build 2>&1 | tee "$receipts/tests.log"
+          grep -Eq 'Test run with [1-9][0-9]* tests? .*passed' "$receipts/tests.log"
+
+      - name: Upload verification receipts
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: fuma-swift-testing-${{ matrix.id }}-${{ github.sha }}
+          path: ${{ runner.temp }}/fuma-test-receipts/
+          if-no-files-found: warn
+          retention-days: 14
