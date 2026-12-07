@@ -15,6 +15,20 @@ start:
     b.ne halt
     adr x0, vectors
     msr VBAR_EL1, x0
+#if defined(FUMA_PAC_BRANCH_EL0)
+    mov x0, #0x135
+    msr APIAKeyLo_EL1, x0
+    mov x0, #0x246
+    msr APIAKeyHi_EL1, x0
+    mov x0, #0x357
+    msr APIBKeyLo_EL1, x0
+    mov x0, #0x468
+    msr APIBKeyHi_EL1, x0
+    mrs x0, SCTLR_EL1
+    orr x0, x0, #0xc0000000
+    msr SCTLR_EL1, x0
+    isb
+#endif
     adr x0, first_access
     msr ELR_EL1, x0
     mov x0, #0x3c0
@@ -32,6 +46,8 @@ first_access:
 #include "проба-переходов-el0.S.inc"
 #elif defined(FUMA_REGISTER_BRANCH_EL0)
 #include "проба-регистровых-переходов-el0.S.inc"
+#elif defined(FUMA_PAC_BRANCH_EL0)
+#include "проба-pac-переходов-el0.S.inc"
 #elif defined(FUMA_HBC_REJECTION_EL0)
     adr x19, 1f
 1:

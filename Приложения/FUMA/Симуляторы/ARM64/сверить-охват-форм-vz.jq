@@ -53,6 +53,7 @@ def liveLevels($forms):
            memory: ["loadlit","ldst_unpriv"]},
           {probe: ."проверкаПрямыхПереходовVZ", scenario: "--vz-переходы-el0", count: 9, branches: true},
           {probe: ."проверкаРегистровыхПереходовVZ", scenario: "--vz-регистровые-переходы-el0", count: 3, registerBranches: true},
+          {probe: ."проверкаPACПереходовVZ", scenario: "--vz-pac-переходы-el0", count: 10, pacBranches: true},
           {probe: ."проверкаОтказаHBCVZ", scenario: "--vz-hbc-отказ-el0", count: 1, rejection: true, hbc: true},
           {probe: ."проверкаОтказовCSSCVZ", scenario: "--vz-cssc-отказы-el0", count: 6, rejection: true}) as $expected
          | $expected.probe | select(. != null)
@@ -78,6 +79,14 @@ def liveLevels($forms):
                      (["BR_64_branch_reg","BLR_64_branch_reg","RET_64R_branch_reg"]
                       | map(["A64","control","branch_reg",.]))
                   or ."значения" != {"NZCV":"a0000000","BLRЗаписалСледующееСлово":true,"RETПрочиталX11":true}))
+             or ($expected.pacBranches == true and
+                 (."слова" != ["d61f093f","d61f0d3f","d71f092a","d71f0d2a","d63f093f",
+                                "d63f0d3f","d73f092a","d73f0d2a","d65f0bff","d65f0fff"]
+                  or ([."кодировки"[]."путь"] | sort) !=
+                     ([$forms[] | select(."путь"[0:3] == ["A64","control","branch_reg"]
+                       and ."ресурсыИнструкции"."аутентификацияПерехода" != null) | ."путь"] | sort)
+                  or any(."кодировки"[]; $catalog[."путь" | @json]."условиеПрофиля" != true)
+                  or ."значения" != {"NZCV":"a0000000","BLRAЗаписалСледующееСлово":true,"ПодписьИзменилаАдрес":true}))
              or ($expected.rejection == true and
                  (."классИсключения" != 0 or any(."кодировки"[];
                     $catalog[."путь" | @json]."условиеПрофиля" != false
