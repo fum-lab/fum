@@ -389,7 +389,29 @@ open -n -a "$app" --stdout "$receipt" --stderr "$log" --args \
 Клавиши подаются непосредственно в обработчик редактора. Предъявление
 и его квитанции проходят через настоящее окно и Metal.
 
+## Маршрут Command для Keyboard
+
+[Граф маршрута](маршрут-command-keyboard.json) принимает физическое
+событие USB HID и состояние удерживаемой основы. Адаптер отмечает
+основу после принятой текстовой вставки. Когда Command нажат уже при
+удерживаемой основе, граф направляет жест в Keyboard. Command до
+основы передаётся редактору, включая обработку LEAP. Временное
+преобразование держится, пока нажата хотя бы одна сторона Command.
+Отпускание обеих сторон или потеря фокуса очищает состояние.
+
+В состоянии преобразования пары физических клавиш `W/U`, `E/I`,
+`R/O`, `S/J`, `F/L`, `X/M`, `C/,` и `V/.` выбирают восемь направлений.
+Таблица сверена с [Keyboard.swift](https://raw.githubusercontent.com/Roman-Kerimov/Keyboard/7495174d91571f98e75db4e615da8a3799868f2e/KeyboardModule/Sources/KeyboardModule/Keyboard.swift),
+а начало удержания с [адаптером macOS](https://raw.githubusercontent.com/Roman-Kerimov/Keyboard/7495174d91571f98e75db4e615da8a3799868f2e/Keyboard_macOS/eventTapCallback.swift).
+Сейчас граф возвращает маршрут и направление. Преобразование символа,
+учёт повторного выбора направления и подключение к редактору
+проверяются отдельно.
+
+```bash
+bash fuma/packages/текстовый-буфер/проверить-command-keyboard.sh "$probe"
+```
+
 <!-- FUM-MD-RECENCY:BEGIN -->
-<!-- last-content-edit: 2026-12-07 14:32:46 MSK -->
-<!-- content-sha256: sha256:d651c1d5d5490b966299880984115dbdca4446dec24f662efffe49d6976abf11 -->
+<!-- last-content-edit: 2026-12-07 16:10:22 MSK -->
+<!-- content-sha256: sha256:aa9668fd2f16435f8ee7181e71b1d4254b7daa1e51923c2f62b36d7d23c12212 -->
 <!-- FUM-MD-RECENCY:END -->
