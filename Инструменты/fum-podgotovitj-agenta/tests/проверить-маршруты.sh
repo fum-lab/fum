@@ -29,6 +29,21 @@ if "$tool" локально "$repo" riscv64 "$next" >/dev/null; then exit 1; fi
 [[ "$(git -C "$repo" rev-parse "$branch")" == "$base" ]]
 [[ "$(git -C "$repo" symbolic-ref HEAD)" == "$initial_ref" ]]
 
+# Ветка карточки сохраняет собственную вершину после движения основной ветки.
+"$tool" карточка "$repo" "$branch" "$next" | jq -e --arg base "$base" --arg branch "$branch" '
+    ."маршрут" == "карточка" and ."коммит" == $base and ."ссылка" == $branch
+' >/dev/null
+new_card=refs/heads/fum-lab/fum/codex/new-card
+"$tool" карточка "$repo" "$new_card" "$next" | jq -e --arg next "$next" '."коммит" == $next' >/dev/null
+[[ "$(git -C "$repo" rev-parse "$new_card")" == "$next" ]]
+remote_card=refs/heads/fum-lab/fum/codex/remote-card
+git -C "$repo" update-ref refs/remotes/origin/fum-lab/fum/codex/remote-card "$base"
+"$tool" карточка "$repo" "$remote_card" "$next" | jq -e --arg base "$base" '."коммит" == $base' >/dev/null
+if "$tool" карточка "$repo" refs/heads/another/fum/codex/riscv64 "$base" >/dev/null; then exit 1; fi
+git -C "$repo" worktree add -q "$scratch/занято" fum-lab/fum/codex/riscv64
+if "$tool" карточка "$repo" "$branch" "$next" >/dev/null; then exit 1; fi
+[[ "$(git -C "$scratch/занято" rev-parse HEAD)" == "$base" ]]
+
 mkdir "$scratch/bin"
 cat > "$scratch/bin/gh" <<'GH'
 #!/bin/sh

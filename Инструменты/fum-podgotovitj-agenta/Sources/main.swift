@@ -42,9 +42,9 @@ func текст(_ данные: Data) -> String {
 }
 
 func подготовить(_ аргументы: [String]) throws -> Квитанция {
-    let подсказка = "fum-podgotovitj-agenta (локально КОРЕНЬ ИМЯ OID | другой-узел КОРЕНЬ ИМЯ OID ВЛАДЕЛЕЦ ИМЯ-ФОРКА)"
+    let подсказка = "fum-podgotovitj-agenta (локально КОРЕНЬ ИМЯ OID | карточка КОРЕНЬ REF OID | другой-узел КОРЕНЬ ИМЯ OID ВЛАДЕЛЕЦ ИМЯ-ФОРКА)"
     guard let маршрут = аргументы.first,
-          (маршрут == "локально" && аргументы.count == 4) ||
+          ((маршрут == "локально" || маршрут == "карточка") && аргументы.count == 4) ||
           (маршрут == "другой-узел" && аргументы.count == 6) else { throw Отказ(подсказка) }
     guard аргументы[1].hasPrefix("/") else { throw Отказ("Укажите абсолютный корень репозитория") }
     let папка = URL(fileURLWithPath: аргументы[1]).standardizedFileURL.resolvingSymlinksInPath()
@@ -76,7 +76,31 @@ func подготовить(_ аргументы: [String]) throws -> Квита
 
     let ветка: String
     let репозиторий: String
-    if маршрут == "локально" {
+    if маршрут == "карточка" {
+        let префикс = "refs/heads/\(полныйИсточник)/codex/"
+        guard имя.hasPrefix(префикс) else { throw Отказ("Ref карточки не принадлежит origin этого checkout") }
+        let номер = String(имя.dropFirst(префикс.count))
+        guard номер.wholeMatch(of: /[A-Za-z0-9._-]{1,100}/) != nil
+        else { throw Отказ("Нужен полный ref с постоянным номером карточки") }
+        _ = try git(["check-ref-format", имя])
+
+        func существует(_ ссылка: String) throws -> Bool {
+            let найденные = try git(["for-each-ref", "--format=%(refname)", ссылка])
+            return найденные.split(separator: "\n").contains { $0 == ссылка }
+        }
+
+        let короткаяВетка = String(имя.dropFirst("refs/heads/".count))
+        if try !существует(имя) {
+            let удалённая = "refs/remotes/origin/\(короткаяВетка)"
+            let основа = try существует(удалённая) ? git(["rev-parse", "--verify", удалённая + "^{commit}"]) : коммит
+            _ = try git(["branch", "--no-track", короткаяВетка, основа])
+        }
+        guard try git(["for-each-ref", "--format=%(worktreepath)", имя]).isEmpty
+        else { throw Отказ("Ветка карточки уже занята рабочим деревом") }
+        let вершина = try git(["rev-parse", "--verify", имя + "^{commit}"])
+        return Квитанция(маршрут: маршрут, ветка: короткаяВетка, ссылка: имя, названиеЧата: короткаяВетка,
+                         коммит: вершина, репозиторий: исходныйURL)
+    } else if маршрут == "локально" {
         репозиторий = исходныйURL
         ветка = try имяВетки(полныйИсточник)
         let ссылка = "refs/heads/\(ветка)"
