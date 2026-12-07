@@ -28,6 +28,8 @@ first_access:
 #include "проба-логических-форм-el0.S.inc"
 #elif defined(FUMA_UNARY_EL0)
 #include "проба-однооперандных-форм-el0.S.inc"
+#elif defined(FUMA_PAIR_MEMORY_EL0)
+#include "проба-парной-памяти-el0.S.inc"
 #elif defined(FUMA_OFFSET_MEMORY_EL0)
 #include "проба-смещений-el0.S.inc"
 #elif defined(FUMA_INDEXED_MEMORY_EL0)
@@ -94,7 +96,7 @@ trap:
     eret
 1:
 #endif
-#if defined(FUMA_WORD_EL0) || defined(FUMA_LOGIC_EL0) || defined(FUMA_UNARY_EL0) || defined(FUMA_CSSC_EL0) || defined(FUMA_CARRY_EL0) || defined(FUMA_STACK_EL0) || defined(FUMA_ADD_SHIFT_EL0) || defined(FUMA_BITFIELD_EL0) || defined(FUMA_CONDITIONAL_EL0) || defined(FUMA_MULDIV_EL0) || defined(FUMA_MEMORY_EL0) || defined(FUMA_INDEXED_MEMORY_EL0) || defined(FUMA_OFFSET_MEMORY_EL0)
+#if defined(FUMA_WORD_EL0) || defined(FUMA_LOGIC_EL0) || defined(FUMA_UNARY_EL0) || defined(FUMA_CSSC_EL0) || defined(FUMA_CARRY_EL0) || defined(FUMA_STACK_EL0) || defined(FUMA_ADD_SHIFT_EL0) || defined(FUMA_BITFIELD_EL0) || defined(FUMA_CONDITIONAL_EL0) || defined(FUMA_MULDIV_EL0) || defined(FUMA_MEMORY_EL0) || defined(FUMA_INDEXED_MEMORY_EL0) || defined(FUMA_OFFSET_MEMORY_EL0) || defined(FUMA_PAIR_MEMORY_EL0)
     cmp x0, #21
 #else
     cmp x0, #FUMA_REGISTER_EXPECTED_EC

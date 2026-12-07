@@ -47,6 +47,8 @@ def liveLevels($forms):
           {probe: ."проверкаПамятиVZ", scenario: "--vz-память-el0", count: 13, family: ["A64","ldst","ldst_pos"]},
           {probe: ."проверкаИндексацииVZ", scenario: "--vz-индексация-el0", count: 26, memory: ["ldst_immpre","ldst_immpost"]},
           {probe: ."проверкаСмещенийVZ", scenario: "--vz-смещения-el0", count: 30, memory: ["ldst_unscaled","ldst_regoff"]},
+          {probe: ."проверкаПарнойПамятиVZ", scenario: "--vz-пары-el0", count: 19,
+           memory: ["ldstnapair_offs","ldstpair_off","ldstpair_pre","ldstpair_post"], elements: 2},
           {probe: ."проверкаОтказовCSSCVZ", scenario: "--vz-cssc-отказы-el0", count: 6, rejection: true}) as $expected
          | $expected.probe | select(. != null)
          | if ."сценарий" != $expected.scenario or ."уровень" != 0
@@ -55,7 +57,9 @@ def liveLevels($forms):
                  ([."кодировки"[]."путь"] | sort) !=
                  ([$forms[] | select(."путь"[0:2] == ["A64","ldst"]
                     and (."путь"[2] as $family | ($expected.memory | index($family)) != null)
-                    and ."ресурсыИнструкции"."эффектПамяти" != null) | ."путь"] | sort))
+                    and ."ресурсыИнструкции"."эффектПамяти" != null
+                    and (."ресурсыИнструкции"."эффектПамяти"."элементов" // 1) == ($expected.elements // 1))
+                    | ."путь"] | sort))
              or ($expected.rejection == true and
                  (."классИсключения" != 0 or any(."кодировки"[];
                     (."путь"[0:3] != ["A64","dpreg","dp_1src"])
