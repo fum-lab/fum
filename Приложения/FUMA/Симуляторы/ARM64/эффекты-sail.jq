@@ -153,5 +153,41 @@ def addSubEffects($source; $operation; $pattern; $variant):
     + (if $semantics.stack then {"поляСтековогоУказателя":(if $flags then ["Rn"] else ["Rn","Rd"] end)}
        else {} end);
 
+def conditionFlags($base):
+    [$base | scan("(?m)^function ConditionHolds cond = \\{\\n([\\s\\S]*?)\\n\\}") | .[0]] as $body
+    | if ($body | length) != 1 or
+         ([$body[0] | scan("PSTATE\\.([A-Z]+)") | .[0]] | unique) != ["C","N","V","Z"]
+      then error("Не подтверждено чтение NZCV в ConditionHolds") else ["NZCV"] end;
+
+def conditionalEffects($source; $base; $operation; $pattern; $variant):
+    {
+        condsel: {suffix:"select", call:"(condition, d, datasize, else_inc, else_inv, m, n)", second:true, select:true},
+        condcmp_reg: {suffix:"compare_register", call:"(condition, datasize, flags, m, n, sub_op)", second:true, select:false},
+        condcmp_imm: {suffix:"compare_immediate", call:"(condition, datasize, flags, imm, n, sub_op)", second:false, select:false}
+    }[$variant] as $semantics
+    | ("execute_aarch64_instrs_integer_conditional_" + $semantics.suffix) as $executor
+    | ("decode_" + ($operation | ascii_downcase) + "_aarch64_instrs_integer_conditional_" + $semantics.suffix) as $decoder
+    | ($source | functionBody($decoder)) as $decode
+    | ($source | functionBody($executor)) as $execute
+    | if ($pattern | test("^[01][01]{2}[01x]{29}$") | not)
+         or sailPattern($source; $decoder; "DataProcReg") != ("x" + $pattern[1:])
+         or ($decode | contains("let 'n = UInt(Rn);") and contains("let condition : bits(4) = cond;")
+             and contains($executor + $semantics.call) | not)
+         or ($execute | contains("if ConditionHolds(condition) then {") and contains("X_read(n, datasize)") | not)
+         or ($semantics.second and ($decode | contains("let 'm = UInt(Rm);") | not))
+         or ($execute | contains("X_read(m, datasize)") != $semantics.second)
+         or (if $semantics.select then
+               ($decode | contains("let 'd = UInt(Rd);") | not) or
+               ($execute | contains("X_set(d, datasize) =") and (contains("PSTATE") | not) | not)
+             else
+               ($execute | contains("(PSTATE.N @ PSTATE.Z @ PSTATE.C @ PSTATE.V) = flags;")
+                and (contains("X_set(") | not) | not)
+             end)
+      then error("Не совпадают кодировка или обращения Sail: " + $operation) else . end
+    | {"поляЧтения":(if $semantics.second then ["Rn","Rm"] else ["Rn"] end),
+       "поляЗаписи":(if $semantics.select then ["Rd"] else [] end),
+       "состояниеЧтения":conditionFlags($base),
+       "состояниеЗаписи":(if $semantics.select then [] else ["NZCV"] end)};
+
 def logicalForm:
     ."тип" == "Instruction.Instruction" and ."путь"[0:3] == ["A64","dpreg","log_shift"];

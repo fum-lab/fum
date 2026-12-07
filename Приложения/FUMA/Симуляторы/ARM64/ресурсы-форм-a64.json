@@ -47,24 +47,6 @@
       ]
     },
     {
-      "операции": {"CSEL": 2, "CSINC": 2},
-      "поляЧтения": [
-        "Rn",
-        "Rm"
-      ],
-      "поляЗаписи": [
-        "Rd"
-      ],
-      "состояниеЧтения": [
-        "NZCV"
-      ],
-      "состояниеЗаписи": [],
-      "источники": [
-        "https://www.scs.stanford.edu/~zyedidia/arm64/csel.html",
-        "https://www.scs.stanford.edu/~zyedidia/arm64/csinc.html"
-      ]
-    },
-    {
       "формы": [
         "B_only_condbranch"
       ],
