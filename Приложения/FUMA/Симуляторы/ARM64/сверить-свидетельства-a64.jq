@@ -96,6 +96,10 @@ def guardValue($context):
               or ($scope == "CacheOpScope_PoU"
                  and any($cache.LoUU, $cache.LoUIS; IN("001","010","011","100","101","110","111")))
           then true else null end
+    elif ._type == "AST.Function" and .name == "AArch64_CanTrapIC" and .parameters == []
+         and all(.arguments[]; ._type == "AST.Identifier")
+         and [.arguments[].value] == ["CacheType_Instruction","CacheOp_Invalidate","CacheOpScope_PoU"] then
+        if $context.control.CTR_EL0.DIC == "0" then true else null end
     elif ._type == "AST.Function" and .name == "ELIsInHost" and .parameters == []
          and (.arguments | length) == 1 then
         (.arguments[0] | levelAtom) as $target
@@ -268,7 +272,7 @@ def observedControl($source; $live; $profiles; $features):
     then error("Неверный профиль управляющих регистров ARM64")
     else $profiles[0]."регистры" as $registers
       | if any($registers | to_entries[];
-            (.key | IN("CNTKCTL_EL1","CPACR_EL1","SCTLR_EL1","CLIDR_EL1") | not) and $live[.key] != .value."слово")
+            (.key | IN("CNTKCTL_EL1","CPACR_EL1","SCTLR_EL1","CLIDR_EL1","CTR_EL0") | not) and $live[.key] != .value."слово")
            or $registers.CurrentEL."слово" != $live.CurrentEL
            or $registers.ID_AA64PFR0_EL1."слово" != $live.ID_AA64PFR0_EL1
            or $registers.MIDR_EL1."слово" != $live.MIDR_EL1
@@ -278,6 +282,11 @@ def observedControl($source; $live; $profiles; $features):
               if ($registers.CLIDR_EL1."слово" | type != "string" or (test("^[0-9a-f]{16}$") | not))
               then error("Неверное слово CLIDR_EL1")
               else . + {"CLIDR_EL1":{"LoC":3,"LoUU":3,"LoUIS":3}} end
+            else . end
+          | if $registers | has("CTR_EL0") then
+              if ($registers.CTR_EL0."слово" | type != "string" or (test("^[0-9a-f]{16}$") | not))
+              then error("Неверное слово CTR_EL0")
+              else . + {"CTR_EL0":{"DIC":1,"IDC":1}} end
             else . end
           | with_entries(.key as $name | .value |= with_entries(.key as $field | .value as $width
               | [$registers[$name]."поля"[]? | select(."имя" == $field) | ."части"] as $parts

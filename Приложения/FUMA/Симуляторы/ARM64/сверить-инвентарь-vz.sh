@@ -20,7 +20,7 @@ bash "$p/инвентарь-aarchmrs.sh" "$source_dir" --признаки > "$bu
 bash "$p/инвентарь-aarchmrs.sh" "$source_dir" --регистры > "$build/регистры.json"
 bash "$p/проверить.sh" --vz-процессор-расширенный --дополнительные-id > "$build/снимок.json"
 bash "$p/декодировать-профиль.sh" "$source_dir/Registers.json" "$build/снимок.json" > "$build/профиль.json"
-bash "$p/проверить.sh" --vz-процессор-расширенный --управляющие-и-кэш > "$build/управляющие.json"
+bash "$p/проверить.sh" --vz-процессор-расширенный --управляющие-и-ctr > "$build/управляющие.json"
 bash "$p/декодировать-профиль.sh" "$source_dir/Registers.json" "$build/управляющие.json" > "$build/профиль-управляющих.json"
 bash fuma/packages/три-исполнителя/ARM64/сверить.sh --формы "$build/формы.json" > "$build/графы.json"
 jq -e '[."машинныйКод"."формыПоСловам"[]."слово"]' "$build/графы.json" > "$build/слова.json"

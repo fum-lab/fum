@@ -356,6 +356,9 @@
     FUMA_CPU_REGISTER SCTLR_EL1
 #ifdef FUMA_VZ_CPU_CACHE_ID
     FUMA_CPU_REGISTER CLIDR_EL1
+#ifdef FUMA_VZ_CPU_CTR
+    FUMA_CPU_REGISTER CTR_EL0
+#endif
 #endif
 #endif
     .if .LcpuRegisterOffset > 512
@@ -529,7 +532,9 @@
 #ifdef FUMA_VZ_CPU
     .balign 8
 .LcpuRecordMagic:
-#if defined(FUMA_VZ_CPU_CACHE_ID)
+#if defined(FUMA_VZ_CPU_CTR)
+    .ascii "FUMAARM6"
+#elif defined(FUMA_VZ_CPU_CACHE_ID)
     .ascii "FUMAARM5"
 #elif defined(FUMA_VZ_CPU_CONTROL)
     .ascii "FUMAARM4"
