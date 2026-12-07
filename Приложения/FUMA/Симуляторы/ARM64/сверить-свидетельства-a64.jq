@@ -216,6 +216,8 @@ def attach($forms; $catalog; $witnesses; $rejections; $profile; $level; $levels;
          or ($conditions | length) != ($forms."формы" | length)
          or any($forms."формы"[]; formKey as $key | $conditions | has($key) | not)
       then error("Отчёт условий не совпадает с перечнем форм ARM64") else . end
+    | if any($forms."формы"[]; ."операция" | type != "string" or length == 0)
+      then error("У формы ARM64 отсутствует идентификатор операции AARCHMRS") else . end
     | INDEX($forms."формы"[]; formKey) as $catalogByForm
     | INDEX($witnesses | group_by(formKey)[]; .[0] | formKey) as $byForm
     | INDEX($rejections | group_by(formKey)[]; .[0] | formKey) as $rejectedByForm
@@ -225,7 +227,8 @@ def attach($forms; $catalog; $witnesses; $rejections; $profile; $level; $levels;
        | INDEX(.[]; .[0] | accessKey(.[0]."регистр"; .[1]))) as $byAccess
     | . + {
         "деталиФорм": [$forms."формы"[] | formKey as $key | {
-          "тип": ."тип", "путь": ."путь", "условиеПрофиля": $conditions[$key]."условие",
+          "тип": ."тип", "путь": ."путь", "операция": ."операция",
+          "условиеПрофиля": $conditions[$key]."условие",
           "свидетельства": ($byForm[$key] // []),
           "свидетельстваОтказа": ($rejectedByForm[$key] // [])
         } + ($conditions[$key] | with_entries(select(.key == "областьОперандов" or .key == "неизвестныеУсловия" or .key == "словоПроверки" or .key == "основнаяФорма" or .key == "предпочтениеАлиаса")))],
