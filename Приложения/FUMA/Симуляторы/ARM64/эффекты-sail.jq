@@ -217,3 +217,33 @@ def multiplyDivideEffects($source; $operation; $pattern):
 
 def logicalForm:
     ."тип" == "Instruction.Instruction" and ."путь"[0:3] == ["A64","dpreg","log_shift"];
+
+def unsignedMemoryEffects($source; $operation; $pattern):
+    ("decode_" + ($operation | ascii_downcase) + "_aarch64_instrs_memory_single_general_immediate_unsigned") as $decoder
+    | "execute_aarch64_instrs_memory_single_general_immediate_signed_post_idx" as $executor
+    | ($source | functionBody($decoder)) as $decode
+    | ($source | functionBody($executor)) as $execute
+    | sailPattern($source; $decoder; "LoadStore") as $rawPattern
+    | ($pattern[8:10] != "00") as $load
+    | if ($pattern | test("^[01]{2}111001[01]{2}x{22}$") | not)
+         or ([range(32) as $i | select($rawPattern[$i:$i+1] != "x" and $rawPattern[$i:$i+1] != $pattern[$i:$i+1])] | length) != 0
+         or $rawPattern[10:] != $pattern[10:]
+         or ($decode | contains("wback : bool = false;") and contains("postindex : bool = false;")
+             and contains("let 'scale = UInt(size);") and contains("LSL(ZeroExtend(imm12, 64), scale)")
+             and contains("let 'datasize = (8 << scale);") and contains("let 'n = UInt(Rn);")
+             and contains("let 't = UInt(Rt);")
+             and contains("memop = if [opc[0]] == 0b1 then MemOp_LOAD else MemOp_STORE;")
+             and contains("memop = MemOp_LOAD;")
+             and contains($executor + "(datasize, memop, n, nontemporal, offset, postindex, regsize, rt_unknown, is_signed, t, tagchecked, wb_unknown, wback)") | not)
+         or ($execute | contains("address = SP_read()") and contains("address = X_read(n, 64)")
+             and contains("address = address + offset") and contains("data = X_read(t, datasize)")
+             and contains("Mem_set(address, DIV(datasize, 8), accdesc) = data")
+             and contains("Mem_read(address, DIV(datasize, 8), accdesc)")
+             and contains("X_set(t, regsize) = SignExtend(data, regsize)")
+             and contains("X_set(t, regsize) = ZeroExtend(data, regsize)") | not)
+      then error("Не совпадают кодировка или обращения памяти Sail: " + $operation) else . end
+    | {"поляЧтения":(if $load then ["Rn"] else ["Rn","Rt"] end),
+       "поляЗаписи":(if $load then ["Rt"] else [] end),
+       "поляСтековогоУказателя":["Rn"],"состояниеЧтения":[],"состояниеЗаписи":[],
+       "эффектПамяти":{"направление":(if $load then "чтение" else "запись" end),
+                       "байтов":({"00":1,"01":2,"10":4,"11":8}[$pattern[0:2]])}};

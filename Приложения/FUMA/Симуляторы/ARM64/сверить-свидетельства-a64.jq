@@ -425,7 +425,10 @@ def encodedRegister($fields; $stackFields):
           end
       end;
 def checkGraphWordRegisters($form; $resources; $abi):
-    ."слово" as $word
+    if $resources | has("эффектПамяти") then
+      error("Граф " + ."граф" + " использует слово " + ."слово" + " с эффектом памяти без соглашения доступа")
+    else . end
+    | ."слово" as $word
     | ($form | decodedForm(wordBits($word)) | ."поля") as $fields
     | if ($form | encodedForm($fields) | ."слово") != $word
       then error("Обратная сборка не совпала со словом " + $word + " графа " + ."граф")
@@ -491,6 +494,10 @@ def attachFormResources($forms; $manifest; $conditions):
                    and (. - ["NZCV", "PC", "BTypeNext"]) == []))
              and ($resources."источники" | type == "array" and length > 0
                   and all(.[]; type == "string" and startswith("https://")))
+             and ($resources | if has("эффектПамяти") then
+                    ."эффектПамяти" | type == "object" and keys == ["байтов", "направление"]
+                    and (."байтов" | IN(1,2,4,8)) and (."направление" | IN("чтение","запись"))
+                  else true end)
              and ($resources."условныйЭффект" == null or $resources."условныйЭффект" == "GCS")
              and ($resources | (has("поляСтековогоУказателя") and has("полеСтековогоУказателя")) | not)
              and ($resources | stackFields | type == "array" and length == (unique | length)

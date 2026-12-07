@@ -21,10 +21,14 @@ def unaryOperation:
                          ["A64","dpreg","addsub_ext"], ["A64","dpreg","addsub_carry"])))] as $arithmetic
 | [."формы"[] | select(."тип" == "Instruction.Instruction" and
      ."путь"[0:3] == ["A64","dpreg","dp_1src"] and (."операция" | unaryOperation))] as $unary
-| if ($logical | length) != 16 or ($logicalImmediate | length) != 8 or ($moveWide | length) != 6 or ($bitfield | length) != 6
+| [."формы"[] | select(."тип" == "Instruction.Instruction" and
+     ."путь"[0:3] == ["A64","ldst","ldst_pos"] and
+     (."операция" | IN("STRB_imm","LDRB_imm","LDRSB_imm","STRH_imm","LDRH_imm","LDRSH_imm",
+                        "STR_imm_gen","LDR_imm_gen","LDRSW_imm")))] as $unsignedMemory
+| if ($unsignedMemory | length) != 13 or ($logical | length) != 16 or ($logicalImmediate | length) != 8 or ($moveWide | length) != 6 or ($bitfield | length) != 6
     or ($conditional | group_by(."путь"[2]) | map(length)) != [4,4,8]
     or ($multiplyDivide | length) != 14 or ($unary | length) != 17 or ($arithmetic | group_by(."путь"[2]) | map(length)) != [8,8,8,8]
-    or (($logical + $logicalImmediate + $moveWide + $bitfield + $multiplyDivide + $conditional + $unary + $arithmetic) | map(."путь") | unique | length) != 115
+    or (($logical + $logicalImmediate + $moveWide + $bitfield + $multiplyDivide + $conditional + $unary + $arithmetic + $unsignedMemory) | map(."путь") | unique | length) != 128
   then error("Неполный набор производных ресурсов Sail") else . end
 | [
     ($unary | group_by(."операция")[] | .[0]."операция" as $operation
@@ -41,12 +45,15 @@ def unaryOperation:
      | {operation:."операция", count:1, effects:conditionalEffects($sail; $sailBase; ."операция"; $pattern; ."путь"[2]), shared:true}),
     ($multiplyDivide[] | (."поляКодировки" | sort_by(-."смещение") | map(."шаблон") | join("")) as $pattern
      | {operation:."операция", count:1, effects:multiplyDivideEffects($sail; ."операция"; $pattern)}),
+    ($unsignedMemory[] | (."поляКодировки" | sort_by(-."смещение") | map(."шаблон") | join("")) as $pattern
+     | {form:."путь"[-1], effects:unsignedMemoryEffects($sail; ."операция"; $pattern)}),
     ($arithmetic[] | (."поляКодировки" | sort_by(-."смещение") | map(."шаблон") | join("")) as $pattern
      | {operation:."операция", count:1, effects:addSubEffects($sail; ."операция"; $pattern; ."путь"[2])})
   ]
-| group_by([.effects, (.shared == true)])
-| map(.[0].effects + {
-    "операции": (group_by(.operation) | map({key:.[0].operation,value:(map(.count)|add)}) | from_entries),
+| group_by([.effects, (.shared == true), has("form")])
+| map(.[0].effects + (if .[0] | has("form") then {"формы": (map(.form) | sort)} else {
+    "операции": (group_by(.operation) | map({key:.[0].operation,value:(map(.count)|add)}) | from_entries)
+  } end) + {
     "источники": (["https://github.com/rems-project/sail-arm/blob/329d5009fe33afcf6fa2cda0e52c1c1ed3d8a1d8/arm-v9.4-a/src/instrs64.sail"]
       + (if any(.[]; .shared == true) then
            ["https://github.com/rems-project/sail-arm/blob/329d5009fe33afcf6fa2cda0e52c1c1ed3d8a1d8/arm-v9.4-a/src/v8_base.sail"]
