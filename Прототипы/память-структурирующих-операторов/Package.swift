@@ -33,7 +33,8 @@ let package = Package(
     .executableTarget(
       name: "FUMStructuringOperatorMemoryProbe",
       dependencies: ["FUMStructuringOperatorMemory"],
-      path: "Sources/FUMStructuringOperatorMemoryProbe"
+      path: "Sources/FUMStructuringOperatorMemoryProbe",
+      swiftSettings: [.unsafeFlags(["-parse-as-library"])]
     ),
     .testTarget(
       name: "FUMStructuringOperatorMemoryTests",
