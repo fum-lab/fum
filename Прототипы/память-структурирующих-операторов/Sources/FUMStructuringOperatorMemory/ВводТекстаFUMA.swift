@@ -35,10 +35,12 @@ public struct СобытиеКлавишиFUMA: Codable, Equatable, Sendable {
     public let времяИсточника: ОтметкаВремениFUMA?
     public let направлениеKeyboard: String?
     public let клавишаОсновыKeyboard: Int?
+    public let префиксПереноса: [СобытиеКлавишиFUMA]?
 
     public init(номер: Int, клавиша: Int, фаза: Фаза, модификаторы: Int,
                 строкиКурсора: СтрокиКурсораFUMA? = nil, времяИсточника: ОтметкаВремениFUMA? = nil,
-                направлениеKeyboard: String? = nil, клавишаОсновыKeyboard: Int? = nil) {
+                направлениеKeyboard: String? = nil, клавишаОсновыKeyboard: Int? = nil,
+                префиксПереноса: [СобытиеКлавишиFUMA]? = nil) {
         self.номер = номер
         self.клавиша = клавиша
         self.фаза = фаза
@@ -47,6 +49,7 @@ public struct СобытиеКлавишиFUMA: Codable, Equatable, Sendable {
         self.времяИсточника = времяИсточника
         self.направлениеKeyboard = направлениеKeyboard
         self.клавишаОсновыKeyboard = клавишаОсновыKeyboard
+        self.префиксПереноса = префиксПереноса
     }
 }
 
