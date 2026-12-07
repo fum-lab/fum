@@ -1013,7 +1013,7 @@ case "${1:-}" in
             printf 'Apple VM: записи FPCR и FPSR прочитаны обратно на EL0 при FPEN=11\n'
         fi
         ;;
---vz-счётчики-el0|--vz-физический-таймер-el0|--vz-виртуальный-таймер-el0)
+--vz-счётчики-el0|--vz-физический-таймер-el0|--vz-виртуальный-таймер-el0|--vz-кэш-el0)
         [[ $# == 1 || ( $# == 2 && $2 == --квитанция ) ]] || exit 2
         build_vz
         source="$source_dir/проба-счётчиков-el0.S"
@@ -1028,6 +1028,10 @@ case "${1:-}" in
             stem=vz-virtual-timer-el0
             options+=(-DFUMA_VIRTUAL_TIMER)
             words=(d53be323 d51be33f d53be343 d51be35f d53be303 d51be31f)
+        elif [[ $1 == --vz-кэш-el0 ]]; then
+            stem=vz-cache-el0
+            options+=(-DFUMA_CACHE_EL0)
+            words=(d53b0022 d50b7423)
         fi
         assemble_source "$stem" "$source" ${options[@]+"${options[@]}"} -DFUMA_COUNTER_EXPECTED_EC=24
         bounded "$output/vz" --проверить-arm64 "$output/$stem.Image" > "$output/$stem.stdout"
@@ -1048,7 +1052,7 @@ case "${1:-}" in
                 '{"сценарий":$scenario,"уровеньОтказа":0,"уровеньОбработчика":1,"классИсключения":24,
                   "слова":[inputs],"образSHA256":$image,"контрольSHA256":$control,"подменаОтклонена":true}'
         else
-            printf 'Apple VM: %s доступов к таймерным регистрам на EL0 дали исключения класса 0x18\n' "${#words[@]}"
+            printf 'Apple VM: %s системных доступов на EL0 дали исключения класса 0x18\n' "${#words[@]}"
         fi
         ;;
 --vz-daif-el0)

@@ -262,7 +262,7 @@ def observedControl($source; $live; $profiles; $features):
            or $registers.ID_AA64PFR0_EL1."слово" != $live.ID_AA64PFR0_EL1
            or $registers.MIDR_EL1."слово" != $live.MIDR_EL1
         then error("Снимок управляющих регистров не совпадает с профилем Apple VM")
-        else {"CNTKCTL_EL1":{"EL0PTEN":1,"EL0VTEN":1,"EL0PCTEN":1,"EL0VCTEN":1},"CPACR_EL1":{"FPEN":2},"SCTLR_EL1":{"UMA":1}}
+        else {"CNTKCTL_EL1":{"EL0PTEN":1,"EL0VTEN":1,"EL0PCTEN":1,"EL0VCTEN":1},"CPACR_EL1":{"FPEN":2},"SCTLR_EL1":{"UMA":1,"UCT":1,"DZE":1}}
           | with_entries(.key as $name | .value |= with_entries(.key as $field | .value as $width
               | [$registers[$name]."поля"[]? | select(."имя" == $field) | ."части"] as $parts
               | if ($parts | length) != 1 or ($parts[0] | length) != 1

@@ -1,4 +1,4 @@
-// Гость сверяет класс и адрес исключений чтений счётчиков или доступов к физическому таймеру с EL0.
+// Гость сверяет класс и адрес исключений доступов к таймерам и регистрам кэша с EL0.
 .text
 image:
     b start
@@ -13,6 +13,12 @@ start:
     mrs x0, CurrentEL
     cmp x0, #4
     b.ne halt
+#ifdef FUMA_CACHE_EL0
+    mrs x0, SCTLR_EL1
+    tst x0, #0xc000
+    b.ne halt
+    adr x3, scratch
+#else
     mrs x0, CNTKCTL_EL1
 #ifdef FUMA_PHYSICAL_TIMER
     tst x0, #0x200
@@ -22,6 +28,7 @@ start:
     tst x0, #3
 #endif
     b.ne halt
+#endif
     adr x0, vectors
     msr VBAR_EL1, x0
     adr x0, first_access
@@ -32,7 +39,10 @@ start:
     isb
     eret
 first_access:
-#ifdef FUMA_PHYSICAL_TIMER
+#ifdef FUMA_CACHE_EL0
+    mrs x2, CTR_EL0
+    dc zva, x3
+#elif defined(FUMA_PHYSICAL_TIMER)
     mrs x3, CNTP_CTL_EL0
     msr CNTP_CTL_EL0, xzr
     mrs x3, CNTP_CVAL_EL0
@@ -84,4 +94,9 @@ vectors:
     .space 0x400
     b trap
     .space 0x3fc
+#ifdef FUMA_CACHE_EL0
+.balign 2048
+scratch:
+    .space 2048
+#endif
 end:

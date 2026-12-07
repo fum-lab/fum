@@ -233,6 +233,35 @@ def compareFPRegisterAccesses:
           end
       end;
 
+def cacheAccessWord:
+    if ."регистр" == "CTR_EL0" and ."операция" == "A64.MRS" and directRegisterAccess then "d53b0022"
+    elif ."регистр" == "DC ZVA" and ."операция" == "A64.DC" and ."именаКодировок" == ["ZVA"] then "d50b7423"
+    else null end;
+
+def compareCacheRejections:
+    ."проверкаКэшаEL0VZ" as $receipt
+    | if $receipt == null then .
+      elif $receipt."сценарий" != "--vz-кэш-el0"
+           or $receipt."уровеньОтказа" != 0 or $receipt."уровеньОбработчика" != 1
+           or $receipt."классИсключения" != 24 or $receipt."подменаОтклонена" != true
+           or $receipt."слова" != ["d53b0022","d50b7423"]
+           or ."наблюдаемыеРегистры".ID_AA64PFR0_EL1[-3:-2] != "0"
+           or ."наблюдаемыеУправляющиеПоля".SCTLR_EL1.UCT != "0"
+           or ."наблюдаемыеУправляющиеПоля".SCTLR_EL1.DZE != "0"
+      then error("Неверная квитанция доступов к кэшу на EL0")
+      else
+        [."деталиСистемныхДоступов"[] | select(cacheAccessWord != null)] as $accesses
+        | if ([$accesses[] | cacheAccessWord] | sort) != ($receipt."слова" | sort)
+             or any($accesses[]; ."правилаПоEL".EL0."ветвь" !=
+                {"тип":"AST.Function","имя":"AArch64_SystemAccessTraptoEL1orEL2"})
+          then error("Правила доступов к кэшу на EL0 расходятся с гостевыми исключениями")
+          else . + {"сверкаОтказовКэша":{"доступов":2,"результат":"согласуется"}}
+            | ."деталиСистемныхДоступов" |= map(
+                cacheAccessWord as $word
+                | if $word == null then . else . + {"гостевойОтказ": guestRejection($receipt; $word)} end)
+          end
+      end;
+
 def accessCoverageByLevel:
     [.[] | ."правилаПоEL" | to_entries[] | .key as $level | .value
         | {"уровень":$level,
@@ -286,5 +315,6 @@ def metadataCoverage:
      | comparePhysicalTimerRejections
      | compareVirtualTimerRejections
      | compareFPRegisterAccesses
+     | compareCacheRejections
      | ."метаданныеПривязок" = metadataCoverage
   end
