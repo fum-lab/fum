@@ -80,3 +80,57 @@ public struct КомпозицияKeyboardFUMA: Sendable {
         return .init(знак: знак, альтернатива: ответ.альтернатива)
     }
 }
+
+/// Состояние удержания двух клавиш между физическими событиями.
+public struct МаршрутKeyboardFUMA {
+    private struct Состояние: Codable {
+        let основа: Int?
+        let преобразование: Bool
+    }
+
+    private struct Запрос: Encodable {
+        let событие: СобытиеКлавишиFUMA
+        let состояние: Состояние
+        let введённаяОснова: Int?
+
+        enum CodingKeys: String, CodingKey {
+            case событие, состояние
+            case введённаяОснова = "введённая-основа"
+        }
+    }
+
+    private struct Ответ: Decodable {
+        let состояние: Состояние
+        let маршрут: String
+        let направление: String?
+    }
+
+    public enum Действие: Equatable {
+        case редактор
+        case keyboard(String?)
+    }
+
+    private let граф: ОпределениеОператора
+    private var состояние = Состояние(основа: nil, преобразование: false)
+
+    public init(граф: ОпределениеОператора) {
+        self.граф = граф
+    }
+
+    public mutating func сбросить() {
+        состояние = .init(основа: nil, преобразование: false)
+    }
+
+    @discardableResult
+    public mutating func принять(_ событие: СобытиеКлавишиFUMA, введенаОснова: Bool = false) throws -> Действие {
+        let запрос = Запрос(событие: событие, состояние: состояние,
+            введённаяОснова: введенаОснова ? событие.клавиша : nil)
+        let ответ = try JSONDecoder().decode(Ответ.self, from: ВводТекстаFUMA.выполнить(граф, запрос))
+        состояние = ответ.состояние
+        switch ответ.маршрут {
+        case "Keyboard": return .keyboard(ответ.направление)
+        case "редактор": return .редактор
+        default: throw ОшибкаИсполнения("keyboard", "Неизвестный маршрут физической клавиши")
+        }
+    }
+}
