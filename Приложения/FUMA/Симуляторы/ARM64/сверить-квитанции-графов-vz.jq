@@ -53,6 +53,11 @@ end
   elif ($block64 | length == 1) and ($block64[0] |
          ."сценарий" == "--vz-запись64" and ."граф" == "перестановка" and ."подменаОтклонена" == true
          and ."уровеньВычисления" == 0 and ."уровеньVirtIO" == 1 and ."контрольВозвратаSVC" == true
+         and (."образSHA256" as $image | ."границаПамятиEL0" |
+             .["страницКода"] == 1 and ."байтовСтраницы" == 4096 and ."данныхЧерезПамять" == false
+             and (."контрольЧтенияСектора" | ."классИсключения" == 36 and ."кодОтказа" == 13
+                  and ."дискСохранён" == true and ."образSHA256" != $image
+                  and (."образSHA256" | type == "string" and test("^[0-9a-f]{64}$"))))
          and (."входов" as $count | .virtioBlock64 |
               type == "array" and length == $count and length == (unique_by(."входSHA256") | length)
               and all(.[]; validSector64)

@@ -32,7 +32,29 @@
     orr x2, x2, #0x80
 #endif
     orr x2, x2, #1
+#ifdef FUMA_VZ_GRAPH_RECORD
+    orr x2, x2, #0x40000000000000 // UXN для исходного блока RAM.
+#endif
     str x2, [x0, x1, lsl #3]
+#ifdef FUMA_VZ_GRAPH_RECORD
+    mov x4, #(record_code_va >> 30)
+    cmp x1, x4
+    b.eq .Lfailure
+    adr x5, .LrecordL2
+    orr x2, x5, #3
+    str x2, [x0, x4, lsl #3]
+    adr x6, .LrecordL3
+    orr x2, x6, #3
+    str x2, [x5]
+    adr x2, .LrunRecordEL0
+    tst x2, #0xfff
+    b.ne .Lfailure
+    orr x2, x2, #0x700
+    orr x2, x2, #0xc0 // AP=11: чтение, без записи.
+    orr x2, x2, #0x20000000000000 // PXN для отображения EL0.
+    orr x2, x2, #3
+    str x2, [x6]
+#endif
 #ifdef FUMA_VZ_PAGE_PROBE
     // 48-битный TTBR0, тождественная RAM в L0[0], отдельная ветвь
     // таблиц для двух фиксированных виртуальных страниц.
@@ -68,7 +90,7 @@
     mov x0, x3
 #endif
     msr TTBR0_EL1, x0
-#if defined(FUMA_VZ_BLOCK_MMU) || defined(FUMA_VZ_PAGE_PROBE)
+#if defined(FUMA_VZ_BLOCK_MMU) || defined(FUMA_VZ_PAGE_PROBE) || defined(FUMA_VZ_GRAPH_RECORD)
     mov x0, #0x44 // Normal Non-cacheable при передаче буферов между режимами.
 #else
     mov x0, #255 // Normal Write-Back, Read/Write Allocate.
@@ -108,4 +130,10 @@
 .LpageL1: .space 4096, 0
 .LpageL2: .space 4096, 0
 .LpageL3: .space 4096, 0
+#endif
+
+#ifdef FUMA_VZ_GRAPH_RECORD
+    .balign 4096, 0
+.LrecordL2: .space 4096, 0
+.LrecordL3: .space 4096, 0
 #endif

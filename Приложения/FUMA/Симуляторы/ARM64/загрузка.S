@@ -24,6 +24,10 @@ _start:
     .long 0x644d5241
     .long 0
 
+#ifdef FUMA_VZ_GRAPH_RECORD
+    .set record_code_va, 0x4000000000
+#endif
+
 #if defined(FUMA_CASES_EL0) || defined(FUMA_VZ_GRAPH_RECORD)
 .macro enter_fuma_el0 target
     mrs x11, CurrentEL
@@ -31,7 +35,11 @@ _start:
     b.ne .Lfailure
     adr x11, .Lvectors
     msr VBAR_EL1, x11
+#ifdef FUMA_VZ_GRAPH_RECORD
+    mov x11, #record_code_va
+#else
     adr x11, \target
+#endif
     msr ELR_EL1, x11
     mov x11, #0x3c0 // EL0t с маскированными прерываниями.
     msr SPSR_EL1, x11
@@ -41,7 +49,12 @@ _start:
 
 .macro check_fuma_svc resume
     mrs x11, ELR_EL1
+#ifdef FUMA_VZ_GRAPH_RECORD
+    mov x12, #record_code_va
+    add x12, x12, #(\resume - .LrunRecordEL0)
+#else
     adr x12, \resume
+#endif
     cmp x11, x12
     b.ne .Lfailure
     mrs x11, SPSR_EL1
@@ -620,14 +633,16 @@ _start:
     ldr x11, [x11]
     cmp x12, x11
     b.ne .Lfailure
+    mrs x24, SCTLR_EL1
+    tbnz x24, #0, .Lfailure
+    bl .LmapNormalRAM
+    adr x10, .Lsector
     ldp x0, x1, [x10, #8]
     ldr x2, [x10, #24]
+#ifdef FUMA_RECORD_MEMORY_CONTROL
+    mov x3, x10
+#endif
     enter_fuma_el0 .LrunRecordEL0
-.LrunRecordEL0:
-    bl .Lcompute
-    svc #FUMA_VZ_GRAPH_RECORD
-.LrecordAfterSvc:
-    b .Lhalt
 #elif defined(FUMA_BLOCK) || defined(FUMA_VZ_BLOCK)
     bl .LreadOperand
     tbnz w0, #31, .Lfailure
@@ -758,6 +773,18 @@ _start:
     .include FUMA_CASES
 .LcasesEnd:
 #endif
+#ifdef FUMA_VZ_GRAPH_RECORD
+    .balign 4096
+.LrunRecordEL0:
+#ifdef FUMA_RECORD_MEMORY_CONTROL
+    ldr x4, [x3]
+    b .Lhalt
+#endif
+    bl .Lcompute
+    svc #FUMA_VZ_GRAPH_RECORD
+.LrecordAfterSvc:
+    b .Lhalt
+#endif
     .p2align 2
 .Lcompute:
 #ifdef FUMA_GRAPH_MACHINE
@@ -771,6 +798,10 @@ _fum_arithmetic:
     .include FUMA_GRAPH
 #endif
     .size _fum_arithmetic, . - _fum_arithmetic
+#ifdef FUMA_VZ_GRAPH_RECORD
+    // Не допускаем соседние процедуры и данные на странице EL0.
+    .org .LrunRecordEL0 + 4096
+#endif
 #ifdef FUMA_TIMER_IRQ
 #include "timer-irq.S.inc"
 #endif
@@ -904,15 +935,40 @@ _fum_arithmetic:
 #ifdef FUMA_VZ_GRAPH_RECORD
     .p2align 2
 .LfromEL0:
+#ifdef FUMA_RECORD_MEMORY_CONTROL
+    mrs x11, ESR_EL1
+    lsr x12, x11, #26
+    cmp x12, #0x24 // Data Abort из EL0.
+    b.ne .Lfailure
+    and x11, x11, #0x7f
+    cmp x11, #0x0d // Чтение нарушило права блока уровня 1.
+    b.ne .Lfailure
+    mrs x11, SPSR_EL1
+    tst x11, #0x1f
+    b.ne .Lfailure
+    mrs x11, ELR_EL1
+    mov x12, #record_code_va
+    cmp x11, x12
+    b.ne .Lfailure
+    mrs x11, FAR_EL1
+    adr x12, .Lsector
+    cmp x11, x12
+    b.ne .Lfailure
+    b .Lstop
+#else
     check_fuma_svc .LrecordAfterSvc
     cmp x1, #1
     b.hi .Lfailure
     cbnz x1, .LrecordWrite
     cbnz x0, .Lfailure
 .LrecordWrite:
+    dsb sy
+    msr SCTLR_EL1, x24
+    isb
     bl .LwriteResult
     cbnz w0, .Lfailure
     b .Lstop
+#endif
 #endif
 #if defined(FUMA_EL0_TRAP) || defined(FUMA_CASES_EL0) || defined(FUMA_VZ_GRAPH_RECORD)
     .balign 2048
@@ -960,7 +1016,7 @@ _fum_arithmetic:
 #ifdef FUMA_VZ_EVALUATOR
 #include "интерпретатор-vz.S.inc"
 #endif
-#if (defined(FUMA_VZ_RAM_ATOMICS) && !defined(FUMA_RAM_NO_MMU)) || defined(FUMA_VZ_BLOCK_MMU) || defined(FUMA_VZ_EVALUATOR) || defined(FUMA_VZ_PAGE_PROBE) || defined(FUMA_VZ_INITIAL_DATA)
+#if (defined(FUMA_VZ_RAM_ATOMICS) && !defined(FUMA_RAM_NO_MMU)) || defined(FUMA_VZ_BLOCK_MMU) || defined(FUMA_VZ_EVALUATOR) || defined(FUMA_VZ_PAGE_PROBE) || defined(FUMA_VZ_INITIAL_DATA) || defined(FUMA_VZ_GRAPH_RECORD)
 #include "ram-mmu.S.inc"
 #endif
 #ifdef FUMA_VZ_GPU

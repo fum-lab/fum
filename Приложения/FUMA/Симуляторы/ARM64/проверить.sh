@@ -1923,14 +1923,23 @@ case "${1:-}" in
             assemble vz-block-record-svc-control "${common[@]}" "$graph_arg" \
                 -DFUMA_VZ_WRITE -DFUMA_VZ_GRAPH_RECORD=0x4654 -DFUMA_EXPECTED=0
             reject_record "$output/vz-block-record-svc-control.Image"
+            assemble vz-block-record-memory-control "${record_args[@]}" "$graph_arg" -DFUMA_RECORD_MEMORY_CONTROL
+            cp "$disk" "$output/vz-record-invalid.raw"
+            bounded "$output/vz" --проверить-arm64 "$output/vz-block-record-memory-control.Image" "$disk" --запись |
+                cmp <(printf 'FUMA:VZ:PSCI:OFF\n') -
+            cmp "$output/vz-record-invalid.raw" "$disk"
             if [[ ${2:-} == --квитанция ]]; then
                 mode=$1
                 graph_receipt "$source" "$assembly" "${#cases[@]}" true "$guest" |
-                    jq -c --arg guest "$guest" --slurpfile cases <(printf '%s\n' "${cases[@]}") '
-                        . + {"virtioBlock64":$cases,"уровеньВычисления":0,"уровеньVirtIO":1,"контрольВозвратаSVC":true}
+                    jq -c --arg guest "$guest" --slurpfile cases <(printf '%s\n' "${cases[@]}") \
+                        --arg memoryControl "$(shasum -a 256 < "$output/vz-block-record-memory-control.Image" | cut -d' ' -f1)" '
+                        . + {"virtioBlock64":$cases,"уровеньВычисления":0,"уровеньVirtIO":1,"контрольВозвратаSVC":true,
+                             "границаПамятиEL0":{"страницКода":1,"байтовСтраницы":4096,"данныхЧерезПамять":false,
+                                 "контрольЧтенияСектора":{"классИсключения":36,"кодОтказа":13,
+                                   "дискСохранён":true,"образSHA256":$memoryControl}}}
                         | if $guest == "vz-block-record-machine" then . + {"прямаяКодировка":true} else . end'
             else
-                printf 'VirtIO PCI Int64: %s записей, неверные метки формата и возврата отклонены\n' "${#cases[@]}"
+                printf 'VirtIO PCI Int64: %s записей, проверены метки и отказ чтения сектора с EL0\n' "${#cases[@]}"
             fi
             exit 0
         fi
