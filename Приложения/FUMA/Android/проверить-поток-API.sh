@@ -10,6 +10,8 @@ swift_graph=$2
 ndk_graph=$3
 serial=$4
 out=$5
+configuration=${FUMA_API_CONFIGURATION:-debug}
+[[ "$configuration" == debug || "$configuration" == release ]]
 : "${ANDROID_SWIFT:?Нужен абсолютный путь к Swift 6.4.0}"
 : "${ANDROID_NDK_HOME:?Нужен абсолютный путь к NDK r30}"
 : "${ANDROID_SWIFT_BUNDLE:?Нужен абсолютный путь к каталогу swift-android}"
@@ -89,15 +91,18 @@ SWIFT
 
 sdk=aarch64-unknown-linux-android23
 android_build() {
-    "$ANDROID_SWIFT" build --package-path "$1" --swift-sdk "$sdk" --jobs 2 -Xswiftc -warnings-as-errors
+    "$ANDROID_SWIFT" build --configuration "$configuration" --package-path "$1" --swift-sdk "$sdk" \
+        --jobs 2 -Xswiftc -warnings-as-errors
 }
 android_bin() {
-    printf '%s/Probe\n' "$("$ANDROID_SWIFT" build --package-path "$1" --swift-sdk "$sdk" --show-bin-path)"
+    printf '%s/Probe\n' "$("$ANDROID_SWIFT" build --configuration "$configuration" \
+        --package-path "$1" --swift-sdk "$sdk" --show-bin-path)"
 }
 android_build "$runtime" > "$out/сборка-android.log" 2>&1
-/usr/bin/swift build --package-path "$runtime" --scratch-path "$out/macos" --jobs 2 \
+/usr/bin/swift build --configuration "$configuration" --package-path "$runtime" --scratch-path "$out/macos" --jobs 2 \
     -Xswiftc -warnings-as-errors > "$out/сборка-macos.log" 2>&1
-macos="$(/usr/bin/swift build --package-path "$runtime" --scratch-path "$out/macos" --show-bin-path)/Probe"
+macos="$(/usr/bin/swift build --configuration "$configuration" --package-path "$runtime" \
+    --scratch-path "$out/macos" --show-bin-path)/Probe"
 llvm="$ANDROID_NDK_HOME/toolchains/llvm/prebuilt/darwin-x86_64"
 cat > "$out/page.c" <<'C'
 #include <stdio.h>
@@ -141,7 +146,9 @@ check_unknown() {
 
 "$macos" --поток-нативных-вызовов < "$input" > "$out/рантайм-macos.jsonl"
 "$macos" --перевести-вызовы-в-swift < "$input" > "$out/перевод-macos.swift"
-/usr/bin/swiftc -swift-version 6 -strict-concurrency=complete -warnings-as-errors \
+flags=(-swift-version 6 -strict-concurrency=complete -warnings-as-errors)
+if [[ "$configuration" == release ]]; then flags+=(-O); fi
+/usr/bin/swiftc "${flags[@]}" \
     "$out/перевод-macos.swift" -o "$out/translated"
 "$out/translated" < "$input" > "$out/программа-macos.jsonl"
 check_unknown macos "$macos"
