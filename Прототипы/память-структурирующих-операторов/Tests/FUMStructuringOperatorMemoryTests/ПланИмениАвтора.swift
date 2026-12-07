@@ -61,70 +61,15 @@ import Testing
   let пакет = URL(fileURLWithPath: #filePath).deletingLastPathComponent()
     .deletingLastPathComponent().deletingLastPathComponent()
   let пакеты = пакет.deletingLastPathComponent().deletingLastPathComponent().appendingPathComponent("fuma/packages")
-  func загрузить(_ путь: String) throws -> [String: Any] {
-    let данные = try Data(contentsOf: пакеты.appendingPathComponent(путь))
-    return try #require(JSONSerialization.jsonObject(with: данные) as? [String: Any])
+  func загрузить(_ путь: String) throws -> Data {
+    try Data(contentsOf: пакеты.appendingPathComponent(путь))
   }
   let папка = "соединение-строк-для-транслятора/"
-  let план = try загрузить(папка + "план-имени-автора.json")
-  let шаги = try #require(план["шаги"] as? [[String: Any]])
-  let аргументы = try #require(шаги.first?["аргументы"] as? [String: Any])
-  let граф = try #require(аргументы["граф"] as? [String: Any])
-  var шагиВыпуска: [[String: Any]] = []
-  var счётчик = 0
-  var имена: [String: Int] = [:]
-  func добавить(_ поля: [String: Any]) -> Int {
-    let номер = счётчик
-    счётчик += 1
-    var запись = поля
-    запись["номер"] = номер
-    шагиВыпуска.append(запись)
-    return номер
-  }
-  func разметить(_ значение: Any) throws -> Int {
-    if let строка = значение as? String {
-      return добавить(["вид": "строка", "значение": строка])
-    }
-    if let объект = значение as? [String: Any] {
-      let поля = try объект.keys.sorted().map { ключ in
-        ["ключ": ключ, "ссылка": try разметить(объект[ключ]!)] as [String: Any]
-      }
-      return добавить(["вид": "объект", "поля": поля])
-    }
-    let элементы = try #require(значение as? [Any])
-    let операция = try #require(элементы.first as? String)
-    if операция == "переменная" {
-      let имя = try #require(элементы.dropFirst().first as? String)
-      if имя == "вход" { return добавить(["вид": "вход"]) }
-      return добавить(["вид": "переменная", "ссылка": try #require(имена[имя])])
-    }
-    let ссылки = try элементы.dropFirst().map(разметить)
-    return добавить(["вид": "операция", "вызов": ["операция": операция, "ссылки": ссылки]])
-  }
-  for переменная in try #require(граф["переменные"] as? [[String: Any]]) {
-    let имя = try #require(переменная["имя"] as? String)
-    let ссылка = try разметить(#require(переменная["значение"]))
-    имена[имя] = добавить(["вид": "связь", "ссылка": ссылка])
-  }
-  let результат = try разметить(#require(граф["результат"]))
-  let входВыпуска = try JSONSerialization.data(withJSONObject: [
-    "последовательность": шагиВыпуска, "результат": результат,
-  ])
-  var модуль = try загрузить(папка + "программа-swift.json")
-  var определения = try #require(модуль["определения"] as? [[String: Any]])
-  let выражение = try загрузить(папка + "выражение-swift.json")
-  let шагВыражения = try #require((выражение["шаги"] as? [[String: Any]])?.first)
-  let аргументыВыражения = try #require(шагВыражения["аргументы"] as? [String: Any])
-  определения.append([
-    "идентификатор": "выражение-swift", "версия": 1, "вход": "объект", "выход": "строка",
-    "граф": try #require(аргументыВыражения["граф"]),
-  ])
-  let литералы = try загрузить("ограниченный-свифт-литерал/литерал-из-скаляров.json")
-  определения += try #require(литералы["определения"] as? [[String: Any]])
-  модуль["определения"] = определения
-  let выпуск = try ОпределениеОператора.разобрать(JSONSerialization.data(withJSONObject: модуль))
-  let результатВыпуска = try AutomationExecutor.выполнить(выпуск, вход: .текст(String(decoding: входВыпуска, as: UTF8.self)))
-  let Swift = try JSONDecoder().decode(String.self, from: результатВыпуска.результат.исходныеБайты)
+  let планFUMA = try ОпределениеОператора.разобрать(загрузить(папка + "план-имени-автора.json"))
+  let Swift = try ВыпускSwiftНаFUMA.исходник(
+    планFUMA, выпуск: загрузить(папка + "программа-swift.json"),
+    выражение: ОпределениеОператора.разобрать(загрузить(папка + "выражение-swift.json")),
+    литералы: ОпределениеОператора.разобрать(загрузить("ограниченный-свифт-литерал/литерал-из-скаляров.json")))
   let сборка = try КомпиляцияГрафаДляПроверки(пакет: пакет)
   let входы = [
     #"{"прежнее":"","модель":"test","усилие":"low"}"#,
@@ -133,7 +78,6 @@ import Testing
     #"{"прежнее":"старое","модель":42,"усилие":"low"}"#,
     #"{"прежнее":"старое","модель":"test"}"#,
   ]
-  let планFUMA = try ОпределениеОператора.разобрать(JSONSerialization.data(withJSONObject: план))
   let точныйПредел = try AutomationExecutor.выполнить(планFUMA, вход: .текст(входы[0])).выполненоОпераций
   let наблюдение = try сборка.выполнить(исходник: Swift, запуск: #"""
     import FUMStructuringOperatorMemory
