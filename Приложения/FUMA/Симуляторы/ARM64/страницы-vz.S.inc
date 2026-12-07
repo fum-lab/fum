@@ -198,9 +198,6 @@
     adr x11, .Lend
     cmp x19, x11
     b.lo .Lfailure
-    ldr x11, =FUMA_PAGE_BANK_END
-    cmp x9, x11
-    b.hi .Lfailure
     lsr x10, x10, #30
     cmp x10, x19, lsr #30
     b.ne .Lfailure
@@ -224,6 +221,19 @@
     cmp x19, x11
     b.lo .Lfailure
 .LpageFramesReady:
+    mov x0, x29
+    mov x1, x19
+#ifdef FUMA_TEST_PAGE_BANK
+    mov x2, #-1
+#else
+    mov x2, x9
+#endif
+    mov x25, sp
+    adr x10, .LpageBankStackEnd
+    mov sp, x10
+    bl .LpageBankAllows
+    mov sp, x25
+    cbz w0, .Lfailure
 #else
     adr x19, .LpageFirst
 #endif
@@ -410,6 +420,14 @@
     .space 512, 0
 #endif
     .ltorg
+#ifdef FUMA_PAGE_FRAMES
+    .p2align 2
+.LpageBankAllows:
+    .incbin FUMA_PAGE_BANK_CODE
+    .balign 16
+    .space 256, 0
+.LpageBankStackEnd:
+#endif
     .balign 4096, 0
 .LpageFirst:
     .space 4096, 0

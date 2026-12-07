@@ -853,12 +853,21 @@ case "${1:-}" in
                 jq -ce '."результат"."значение"|fromjson|select(.["статус"]=="принят")')
             # Этот стенд VZ принимает только наблюдаемый банк ниже 4 ГиБ.
             frames=$(jq -er '.["диапазоны"]["данные"]["начало"]|select(.[0]==0)|.[1]' <<< "$placement")
-            bank_end=$(jq -er '.["банк"]["конец"]|select(.[0]==0)|.[1]' <<< "$map_input")
             image_base=$(jq -er '.["занятые"][0]["начало"]|select(.[0]==0)|.[1]' <<< "$map_input")
+            "$llvm_bin/clang" --target=aarch64-none-elf -ffreestanding -fno-stack-protector \
+                -fno-jump-tables -ffixed-x18 -mstrict-align -O2 -Wall -Wextra -Werror -Wframe-larger-than=256 \
+                -c "$source_dir/банк-ram-fdt.c" -o "$output/vz-page-bank.o"
+            [[ $("$llvm_bin/llvm-objdump" --reloc "$output/vz-page-bank.o") != *"RELOCATION RECORDS FOR"* ]]
+            [[ -z $("$llvm_bin/llvm-nm" --undefined-only "$output/vz-page-bank.o") ]]
+            [[ $("$llvm_bin/llvm-nm" --defined-only "$output/vz-page-bank.o") == "0000000000000000 T покрывает_банк_ram" ]]
+            "$llvm_bin/llvm-objcopy" -O binary --only-section=.text "$output/vz-page-bank.o" "$output/vz-page-bank.bin"
+            bank_code="-DFUMA_PAGE_BANK_CODE=\"$output/vz-page-bank.bin\""
             assemble vz-paging-fumos "${page_args[@]}" -DFUMA_VZ_PAGE_PAGING \
-                "-DFUMA_PAGE_FRAMES=$frames" "-DFUMA_PAGE_BANK_END=$bank_end"
+                "-DFUMA_PAGE_FRAMES=$frames" "$bank_code"
             assemble vz-paging-fumos-overlap "${page_args[@]}" -DFUMA_VZ_PAGE_PAGING \
-                "-DFUMA_PAGE_FRAMES=$image_base" "-DFUMA_PAGE_BANK_END=$bank_end"
+                "-DFUMA_PAGE_FRAMES=$image_base" "$bank_code"
+            assemble vz-paging-fumos-bank-control "${page_args[@]}" -DFUMA_VZ_PAGE_PAGING \
+                "-DFUMA_PAGE_FRAMES=$frames" "$bank_code" -DFUMA_TEST_PAGE_BANK
             [[ $(wc -c < "$output/vz-paging-fumos.Image") -le 65536 ]]
         fi
         page_image=vz-pages
@@ -927,7 +936,9 @@ case "${1:-}" in
             local rc=0
             command_sector 0 "$1" "$2"
             cp "$disk" "$expected"
-            guest_pages > "$temp/stdout" 2> "$temp/stderr" || rc=$?
+            guest_pages > "$output/$page_image.stdout" 2> "$output/$page_image.stderr" || rc=$?
+            cp "$output/$page_image.stdout" "$temp/stdout"
+            cp "$output/$page_image.stderr" "$temp/stderr"
             if [[ "${3:-успех}" == отказ ]]; then
                 [[ "$rc" == 4 && ! -s "$temp/stdout" ]]
                 cmp <(printf 'FUMA:VZ:TIMEOUT\n') "$temp/stderr"
@@ -970,6 +981,8 @@ case "${1:-}" in
                        page_image=vz-paging-fumos
                        recover_pages 3 2
                        page_image=vz-paging-fumos-overlap
+                       recover_pages 3 2 отказ
+                       page_image=vz-paging-fumos-bank-control
                        recover_pages 3 2 отказ
                        printf 'Apple VM: два физических кадра FUMOS с адреса %s, пересечение отклонено\n' "$frames"
                    fi
