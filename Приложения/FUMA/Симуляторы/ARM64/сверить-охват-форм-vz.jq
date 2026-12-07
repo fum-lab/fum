@@ -71,8 +71,15 @@ def formCoverage($guest; $live):
         "уровниОтказа": $failures
       };
 
+def guestRejection($receipt; $word):
+    {"сценарий":$receipt."сценарий", "уровеньОтказа":$receipt."уровеньОтказа",
+     "классИсключения":$receipt."классИсключения", "слово":$word,
+     "образSHA256":$receipt."образSHA256"}
+    + ($receipt | if has("уровеньОбработчика") then {"уровеньОбработчика":."уровеньОбработчика"} else {} end);
+
 def compareCurrentELRejection:
     [."проверкаПривилегийVZ"[]? | select(."сценарий" == "--vz-привилегии")] as $receipts
+    | $receipts[0] as $receipt
     | if ($receipts | length) == 0 then .
       else
         [."деталиСистемныхДоступов"[]
@@ -90,7 +97,12 @@ def compareCurrentELRejection:
                 "уровень": $receipts[0]."уровеньОтказа",
                 "классИсключения": $receipts[0]."классИсключения",
                 "результат": (if $rule == null then "правило-не-определено" else "согласуется" end)
-              }} end
+              }}
+                | ."деталиСистемныхДоступов" |= map(
+                    if ."регистр" == "CurrentEL" and ."операция" == "A64.MRS" then
+                        . + {"гостевойОтказ": guestRejection($receipt; $receipt."слово")}
+                    else . end)
+              end
           end
       end;
 
@@ -109,13 +121,19 @@ def compareDAIFRejection:
             [."деталиСистемныхДоступов"[]
                 | select(."регистр" == "DAIF" and ."операция" == "A64.MSRimmediate")
                 | {"кодировки": ."именаКодировок", "правило": ."правилаПоEL".EL0."ветвь"}] as $accesses
-            | if [$accesses[]."кодировки"[]] | sort != ["DAIFClr","DAIFSet"]
+            | if [$accesses[]."кодировки"] | sort != [["DAIFClr"],["DAIFSet"]]
               then error("Нет двух однозначных правил DAIFSet и DAIFClr")
               elif any($accesses[]; ."правило" !=
                    {"тип":"AST.Function","имя":"AArch64_SystemAccessTrap","назначение":"EL1",
                     "классИсключения":24,"источник":"SCTLR_EL1.UMA"})
               then error("Правила DAIF на EL0 расходятся с гостевым исключением")
-              else . + {"сверкаОтказаDAIF": {"доступы":$accesses,"результат":"согласуется"}} end
+              else . + {"сверкаОтказаDAIF": {"доступы":$accesses,"результат":"согласуется"}}
+                | ."деталиСистемныхДоступов" |= map(
+                    if ."регистр" == "DAIF" and ."операция" == "A64.MSRimmediate" then
+                        (if ."именаКодировок" == ["DAIFSet"] then 0 else 1 end) as $i
+                        | . + {"гостевойОтказ": guestRejection($receipt; $receipt."кодировки"[$i]."слово")}
+                    else . end)
+              end
           end
       end;
 
@@ -146,11 +164,7 @@ def compareCounterRejections:
                     ."регистр" as $name
                     | ($names | index($name)) as $i
                     | if $i == null then .
-                      else . + {"гостевойОтказ": {
-                          "сценарий":$receipt."сценарий", "уровеньОтказа":$receipt."уровеньОтказа",
-                          "уровеньОбработчика":$receipt."уровеньОбработчика",
-                          "классИсключения":$receipt."классИсключения",
-                          "слово":$receipt."слова"[$i], "образSHA256":$receipt."образSHA256"}}
+                      else . + {"гостевойОтказ": guestRejection($receipt; $receipt."слова"[$i])}
                       end
                 else . end)
           end
