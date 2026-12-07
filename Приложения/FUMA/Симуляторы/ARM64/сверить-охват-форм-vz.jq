@@ -119,6 +119,30 @@ def compareDAIFRejection:
           end
       end;
 
+def compareCounterRejections:
+    ."проверкаСчётчиковVZ" as $receipt
+    | if $receipt == null then .
+      elif $receipt."сценарий" != "--vz-счётчики-el0"
+           or $receipt."уровеньОтказа" != 0 or $receipt."уровеньОбработчика" != 1
+           or $receipt."классИсключения" != 24 or $receipt."подменаОтклонена" != true
+           or $receipt."слова" != ["d53be003","d53be023","d53be043"]
+           or ."наблюдаемыеРегистры".ID_AA64PFR0_EL1[-3:-2] != "0"
+           or ."наблюдаемыеУправляющиеПоля".CNTKCTL_EL1.EL0PCTEN != "0"
+           or ."наблюдаемыеУправляющиеПоля".CNTKCTL_EL1.EL0VCTEN != "0"
+      then error("Неверная квитанция чтения счётчиков на EL0")
+      else
+        ["CNTFRQ_EL0","CNTPCT_EL0","CNTVCT_EL0"] as $names
+        | ([."деталиСистемныхДоступов"[]
+            | select(."регистр" as $name | ($names | index($name)) != null)
+            | select(."операция" == "A64.MRS" and ."направление" == "чтение")
+            | {"регистр": ."регистр", "правило": ."правилаПоEL".EL0."ветвь"}]
+          | sort_by(."регистр")) as $accesses
+        | if [$accesses[]."регистр"] != $names or any($accesses[];
+                 ."правило" != {"тип":"AST.Function","имя":"AArch64_SystemAccessTraptoEL1orEL2"})
+          then error("Правила чтения счётчиков на EL0 расходятся с гостевыми исключениями")
+          else . + {"сверкаОтказовСчётчиков":{"доступы":$accesses,"результат":"согласуется"}} end
+      end;
+
 def metadataCoverage:
     {
         "формы": (."деталиФорм" | {
@@ -154,4 +178,5 @@ def metadataCoverage:
      | ."метаданныеПривязок" = metadataCoverage
      | compareCurrentELRejection
      | compareDAIFRejection
+     | compareCounterRejections
   end

@@ -39,6 +39,7 @@ jq -e '."слова" | length > 0 and
 : > "$build/fp16.json"
 : > "$build/bfm.json"
 : > "$build/daif.json"
+: > "$build/counters.json"
 : > "$build/привилегии.jsonl"
 : > "$build/проверенные-привилегии.jsonl"
 sve_check=не-запрошена
@@ -79,6 +80,14 @@ if [[ ${2:-} == --исполнение ]]; then
     ' "$build/профиль-управляющих.json" >/dev/null; then
         FUMA_A64_GRAPH_FORMS="$build/формы.json" bash "$p/проверить.sh" --vz-daif-el0 --квитанция > "$build/daif.json"
     fi
+    if jq -e --slurpfile live "$build/снимок.json" '
+        $live[0].ID_AA64PFR0_EL1[-3:-2] == "0" and
+        ([."регистры".CNTKCTL_EL1."поля"[]
+          | select(."имя" | IN("EL0PCTEN","EL0VCTEN"))
+          | select(."части"[0]."биты" == "0") | ."имя"] | sort) == ["EL0PCTEN","EL0VCTEN"]
+    ' "$build/профиль-управляющих.json" >/dev/null; then
+        bash "$p/проверить.sh" --vz-счётчики-el0 --квитанция > "$build/counters.json"
+    fi
     modes=$(jq -er '.[]."режим" | strings' fuma/packages/три-исполнителя/ARM64/эталоны.json)
     {
         bash "$p/проверить.sh" --графы --vz --квитанция
@@ -113,11 +122,12 @@ jq -e --arg snapshotMode extra-id --argjson requireObserved "$require_observed" 
     jq -e --arg sveCheck "$sve_check" --argjson requireBlock "$require_block" --slurpfile receipts "$build/квитанции.jsonl" --slurpfile graphs "$build/графы.json" \
       --slurpfile graphSuite fuma/packages/три-исполнителя/ARM64/эталоны.json \
       -f "$p/сверить-квитанции-графов-vz.jq" |
-    jq -e --slurpfile checks "$build/проверенные-привилегии.jsonl" --slurpfile crc32 "$build/crc32.json" --slurpfile atomics "$build/атомики.json" --slurpfile fp16 "$build/fp16.json" --slurpfile bfm "$build/bfm.json" --slurpfile daif "$build/daif.json" '
+    jq -e --slurpfile checks "$build/проверенные-привилегии.jsonl" --slurpfile crc32 "$build/crc32.json" --slurpfile atomics "$build/атомики.json" --slurpfile fp16 "$build/fp16.json" --slurpfile bfm "$build/bfm.json" --slurpfile daif "$build/daif.json" --slurpfile counters "$build/counters.json" '
         (if ($checks | length) == 0 then . else . + {"проверкаПривилегийVZ":$checks} end)
         | if ($crc32 | length) == 0 then . else . + {"проверкаCRC32VZ":$crc32[0]} end
         | if ($atomics | length) == 0 then . else . + {"проверкаАтомиковVZ":$atomics[0]} end
         | if ($fp16 | length) == 0 then . else . + {"проверкаFP16VZ":$fp16[0]} end
         | if ($bfm | length) == 0 then . else . + {"проверкаBFMVZ":$bfm[0]} end
-        | if ($daif | length) == 0 then . else . + {"проверкаDAIFVZ":$daif[0]} end' |
+        | if ($daif | length) == 0 then . else . + {"проверкаDAIFVZ":$daif[0]} end
+        | if ($counters | length) == 0 then . else . + {"проверкаСчётчиковVZ":$counters[0]} end' |
     jq -e -f "$p/сверить-охват-форм-vz.jq"

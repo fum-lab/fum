@@ -987,7 +987,7 @@ case "${1:-}" in
         fi
         ;;
 --vz-счётчики-el0)
-        [[ $# == 1 ]] || exit 2
+        [[ $# == 1 || ( $# == 2 && $2 == --квитанция ) ]] || exit 2
         build_vz
         source="$source_dir/проба-счётчиков-el0.S"
         assemble_source vz-counters-el0 "$source" -DFUMA_COUNTER_EXPECTED_EC=24
@@ -1002,7 +1002,15 @@ case "${1:-}" in
             > "$output/vz-counters-el0-control.stdout" 2> "$output/vz-counters-el0-control.stderr" || status=$?
         [[ "$status" == 4 && ! -s "$output/vz-counters-el0-control.stdout" ]]
         printf 'FUMA:VZ:TIMEOUT\n' | cmp - "$output/vz-counters-el0-control.stderr"
-        printf 'Apple VM: три чтения таймерных регистров на EL0 дали исключения класса 0x18\n'
+        if [[ $# == 2 ]]; then
+            jq -cn --arg image "$(shasum -a 256 < "$output/vz-counters-el0.Image" | cut -d' ' -f1)" \
+                --arg control "$(shasum -a 256 < "$output/vz-counters-el0-control.Image" | cut -d' ' -f1)" \
+                '{"сценарий":"--vz-счётчики-el0","уровеньОтказа":0,"уровеньОбработчика":1,"классИсключения":24,
+                  "слова":["d53be003","d53be023","d53be043"],"образSHA256":$image,
+                  "контрольSHA256":$control,"подменаОтклонена":true}'
+        else
+            printf 'Apple VM: три чтения таймерных регистров на EL0 дали исключения класса 0x18\n'
+        fi
         ;;
 --vz-daif-el0)
     [[ $# == 1 || ( $# == 2 && $2 == --квитанция && -f ${FUMA_A64_GRAPH_FORMS:-} ) ]] || exit 2
