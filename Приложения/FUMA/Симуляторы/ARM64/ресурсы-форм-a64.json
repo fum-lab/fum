@@ -25,7 +25,9 @@
         "AND_log_shift": 2,
         "BIC_log_shift": 2,
         "ORR_log_shift": 2,
+        "ORN_log_shift": 2,
         "EOR_log_shift": 2,
+        "EON": 2,
         "UDIV": 2,
         "SDIV": 2
       },
@@ -44,9 +46,22 @@
         "https://www.scs.stanford.edu/~zyedidia/arm64/and_log_shift.html",
         "https://www.scs.stanford.edu/~zyedidia/arm64/bic_log_shift.html",
         "https://www.scs.stanford.edu/~zyedidia/arm64/orr_log_shift.html",
+        "https://www.scs.stanford.edu/~zyedidia/arm64/orn_log_shift.html",
         "https://www.scs.stanford.edu/~zyedidia/arm64/eor_log_shift.html",
+        "https://www.scs.stanford.edu/~zyedidia/arm64/eon.html",
         "https://www.scs.stanford.edu/~zyedidia/arm64/udiv.html",
         "https://www.scs.stanford.edu/~zyedidia/arm64/sdiv.html"
+      ]
+    },
+    {
+      "операции": {"ANDS_log_shift": 2, "BICS": 2},
+      "поляЧтения": ["Rn", "Rm"],
+      "поляЗаписи": ["Rd"],
+      "состояниеЧтения": [],
+      "состояниеЗаписи": ["NZCV"],
+      "источники": [
+        "https://www.scs.stanford.edu/~zyedidia/arm64/ands_log_shift.html",
+        "https://arm.jonpalmisc.com/latest_aarch64/bics"
       ]
     },
     {
