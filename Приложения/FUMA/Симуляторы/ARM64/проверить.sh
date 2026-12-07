@@ -1212,7 +1212,7 @@ case "${1:-}" in
             printf 'Apple VM: LDAXR/STLXR изменили RAM с 41 на 42, без MMU подтверждён Data Abort на LDAXR\n'
         fi
         ;;
---vz-fp-регистры-el0|--vz-регистры-потока-el0|--vz-bfc-el0|--vz-chkfeat-el0|--vz-32-битные-формы-el0|--vz-логические-формы-el0|--vz-однооперандные-формы-el0|--vz-cssc-отказы-el0|--vz-формы-с-переносом-el0|--vz-формы-со-стеком-el0|--vz-арифметика-со-сдвигом-el0|--vz-битовые-поля-el0|--vz-условные-формы-el0|--vz-умножение-и-деление-el0|--vz-память-el0|--vz-индексация-el0|--vz-смещения-el0|--vz-пары-el0|--vz-литералы-и-ldtr-el0|--vz-переходы-el0|--vz-hbc-отказ-el0)
+--vz-fp-регистры-el0|--vz-регистры-потока-el0|--vz-bfc-el0|--vz-chkfeat-el0|--vz-32-битные-формы-el0|--vz-логические-формы-el0|--vz-однооперандные-формы-el0|--vz-cssc-отказы-el0|--vz-формы-с-переносом-el0|--vz-формы-со-стеком-el0|--vz-арифметика-со-сдвигом-el0|--vz-битовые-поля-el0|--vz-условные-формы-el0|--vz-умножение-и-деление-el0|--vz-память-el0|--vz-индексация-el0|--vz-смещения-el0|--vz-пары-el0|--vz-литералы-и-ldtr-el0|--vz-переходы-el0|--vz-регистровые-переходы-el0|--vz-hbc-отказ-el0)
         [[ $# == 1 || ( $# == 2 && $2 == --квитанция ) ]] || exit 2
         build_vz
         options=()
@@ -1285,6 +1285,13 @@ case "${1:-}" in
             paths=(B_only_branch_imm BL_only_branch_imm B_only_condbranch CBZ_32_compbranch CBNZ_32_compbranch
                 CBZ_64_compbranch CBNZ_64_compbranch TBZ_only_testbranch TBNZ_only_testbranch)
             values='{"условныхФорм":7,"исходовНаФорму":2,"BLВозвращаетсяКСледующемуСлову":true}'
+        elif [[ $1 == --vz-регистровые-переходы-el0 ]]; then
+            source="$source_dir/проба-bfc-el0.S"
+            stem=vz-register-branches-el0
+            options+=(-DFUMA_REGISTER_BRANCH_EL0)
+            words=(d61f0120 d63f0140 d65f0160)
+            paths=(BR_64_branch_reg BLR_64_branch_reg RET_64R_branch_reg)
+            values='{"NZCV":"a0000000","BLRЗаписалСледующееСлово":true,"RETПрочиталX11":true}'
         elif [[ $1 == --vz-hbc-отказ-el0 ]]; then
             source="$source_dir/проба-bfc-el0.S"
             stem=vz-hbc-rejection-el0
@@ -1428,7 +1435,7 @@ case "${1:-}" in
             paths=(CTZ_32_dp_1src CNT_32_dp_1src ABS_32_dp_1src CTZ_64_dp_1src CNT_64_dp_1src ABS_64_dp_1src)
             values='{}'
         fi
-        if [[ $1 == --vz-32-битные-формы-el0 || $1 == --vz-логические-формы-el0 || $1 == --vz-однооперандные-формы-el0 || $1 == --vz-cssc-отказы-el0 || $1 == --vz-формы-с-переносом-el0 || $1 == --vz-формы-со-стеком-el0 || $1 == --vz-арифметика-со-сдвигом-el0 || $1 == --vz-битовые-поля-el0 || $1 == --vz-условные-формы-el0 || $1 == --vz-умножение-и-деление-el0 || $1 == --vz-память-el0 || $1 == --vz-индексация-el0 || $1 == --vz-смещения-el0 || $1 == --vz-пары-el0 || $1 == --vz-литералы-и-ldtr-el0 || $1 == --vz-переходы-el0 || $1 == --vz-hbc-отказ-el0 ]]; then
+        if [[ $1 == --vz-32-битные-формы-el0 || $1 == --vz-логические-формы-el0 || $1 == --vz-однооперандные-формы-el0 || $1 == --vz-cssc-отказы-el0 || $1 == --vz-формы-с-переносом-el0 || $1 == --vz-формы-со-стеком-el0 || $1 == --vz-арифметика-со-сдвигом-el0 || $1 == --vz-битовые-поля-el0 || $1 == --vz-условные-формы-el0 || $1 == --vz-умножение-и-деление-el0 || $1 == --vz-память-el0 || $1 == --vz-индексация-el0 || $1 == --vz-смещения-el0 || $1 == --vz-пары-el0 || $1 == --vz-литералы-и-ldtr-el0 || $1 == --vz-переходы-el0 || $1 == --vz-регистровые-переходы-el0 || $1 == --vz-hbc-отказ-el0 ]]; then
             profile='{}'
             if [[ $# == 2 ]]; then
                 [[ -f ${FUMA_A64_GRAPH_FORMS:-} ]] || exit 2
