@@ -1415,15 +1415,11 @@ case "${1:-}" in
             profile='{}'
             if [[ $# == 2 ]]; then
                 [[ -f ${FUMA_A64_GRAPH_FORMS:-} ]] || exit 2
-                profile=$(
-                    for i in "${!words[@]}"; do
-                        jq -ce --arg word "${words[$i]}" -f "$source_dir/сверить-кодировку-a64.jq" "$FUMA_A64_GRAPH_FORMS" |
-                            jq -ce --arg name "${paths[$i]}" '. as $match
-                                | [."совпадения"[] | select(."путь"[-1] == $name)]
-                                | if length != 1 then error("Неоднозначная форма " + $name)
-                                  else .[0] + {"слово":$match."слово","источник":$match."источник"} end' || exit 1
-                    done | jq -ces '{"кодировки":.}'
-                )
+                words_json=$(jq -cn '$ARGS.positional' --args "${words[@]}")
+                names_json=$(jq -cn '$ARGS.positional' --args "${paths[@]}")
+                profile=$(jq -ce --argjson names "$names_json" \
+                    --slurpfile words <(printf '%s\n' "$words_json") \
+                    -f "$source_dir/сверить-кодировку-a64.jq" "$FUMA_A64_GRAPH_FORMS")
             fi
         elif [[ $1 == --vz-chkfeat-el0 ]]; then
             source="$source_dir/проба-bfc-el0.S"
