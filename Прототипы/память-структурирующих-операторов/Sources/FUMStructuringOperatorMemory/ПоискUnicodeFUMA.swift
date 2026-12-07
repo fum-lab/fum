@@ -6,13 +6,19 @@ public struct ПоискUnicodeFUMA: Sendable {
     public struct Ресурсы: Codable, Equatable, Sendable {
         public let раскрытия, нормализация: Data
         public let схема: String
-        public let компоненты: Data?
+        public let компоненты, словарьKeyboard: Data?
 
-        public init(раскрытия: Data, нормализация: Data, компоненты: Data? = nil) {
+        public init(раскрытия: Data, нормализация: Data, компоненты: Data? = nil, словарьKeyboard: Data? = nil) {
             self.компоненты = компоненты
-            схема = компоненты == nil ? "поиск-nfc-расширенные-графемы.1" : "поиск-компонентов-графемы.1"
+            self.словарьKeyboard = словарьKeyboard
+            схема = Self.схемаПоиска(компоненты, словарьKeyboard)
             self.раскрытия = раскрытия
             self.нормализация = нормализация
+        }
+
+        fileprivate static func схемаПоиска(_ компоненты: Data?, _ словарь: Data?) -> String {
+            if словарь != nil { return "поиск-компонентов-keyboard.1" }
+            return компоненты == nil ? "поиск-nfc-расширенные-графемы.1" : "поиск-компонентов-графемы.1"
         }
 
         public static func изПриложения() -> Self? {
@@ -23,7 +29,10 @@ public struct ПоискUnicodeFUMA: Sendable {
             else { return nil }
             let компоненты = try? Data(contentsOf: каталог.deletingLastPathComponent()
                 .appendingPathComponent("текстовый-буфер/поиск-компонента-leap.json"))
-            return .init(раскрытия: раскрытия, нормализация: нормализация, компоненты: компоненты)
+            let словарь = компоненты.flatMap { _ in
+                try? Data(contentsOf: каталог.appendingPathComponent("компоненты-keyboard.json"))
+            }
+            return .init(раскрытия: раскрытия, нормализация: нормализация, компоненты: компоненты, словарьKeyboard: словарь)
         }
     }
 
@@ -41,6 +50,20 @@ public struct ПоискUnicodeFUMA: Sendable {
             код = try поля.decode(Int.self)
             метка = try поля.decodeNil() ? nil : поля.decode(String.self)
             цели = try поля.decode([Int].self)
+        }
+    }
+
+    private struct СловарьKeyboard: Decodable {
+        let версия: String
+        let строки: [Строка]
+        struct Строка: Decodable {
+            let знак: String
+            let компоненты: [String]
+            init(from decoder: any Decoder) throws {
+                var поля = try decoder.unkeyedContainer()
+                знак = try поля.decode(String.self)
+                компоненты = try поля.decode([String].self)
+            }
         }
     }
 
@@ -75,14 +98,15 @@ public struct ПоискUnicodeFUMA: Sendable {
     private let графемы: ПрофильГрафемFUMA
     private let раскрытия, нормализация: ОпределениеОператора
     private let компоненты: ОпределениеОператора?
+    private let словарьKeyboard: [Data: [Int]]
     private let разложения: [Int: Разложение]
     private let страницы: [String: [[Int]]]
     private let пары: [Int: [String: Int]]
 
     static func проверенныеРесурсы(_ графемы: ПрофильГрафемFUMA) throws -> Ресурсы {
         guard let ресурсы = графемы.ресурсы.поискUnicode,
-              ресурсы.схема == (ресурсы.компоненты == nil
-                ? "поиск-nfc-расширенные-графемы.1" : "поиск-компонентов-графемы.1") else {
+              ресурсы.словарьKeyboard == nil || ресурсы.компоненты != nil,
+              ресурсы.схема == Ресурсы.схемаПоиска(ресурсы.компоненты, ресурсы.словарьKeyboard) else {
             throw ОшибкаИсполнения("профиль-поиска", "Нет закреплённых ресурсов NFC для профиля графем")
         }
         var отпечатки: [(Data, String)] = [
@@ -91,6 +115,9 @@ public struct ПоискUnicodeFUMA: Sendable {
         ]
         if let компоненты = ресурсы.компоненты {
             отпечатки.append((компоненты, "7db6714931f035f0f54c8e20ce4b45710a65065d0afc8dbff8df30f7a797c24b"))
+        }
+        if let словарь = ресурсы.словарьKeyboard {
+            отпечатки.append((словарь, "b5eaa559d7612787517fdd7b7ca7e739a655d72bafdb1228fffd453694f709c9"))
         }
         for (данные, ожидаемый) in отпечатки {
             let отпечаток = SHA256.hash(data: данные).map { String(format: "%02x", $0) }.joined()
@@ -107,6 +134,18 @@ public struct ПоискUnicodeFUMA: Sendable {
         раскрытия = try .разобрать(ресурсы.раскрытия)
         нормализация = try .разобрать(ресурсы.нормализация)
         компоненты = try ресурсы.компоненты.map { try .разобрать($0) }
+        if let данные = ресурсы.словарьKeyboard {
+            let словарь = try JSONDecoder().decode(СловарьKeyboard.self, from: данные)
+            let имена = Set(словарь.строки.flatMap(\.компоненты)).sorted()
+            let коды = Dictionary(uniqueKeysWithValues: имена.enumerated().map { ($0.element, 0x110000 + $0.offset) })
+            словарьKeyboard = Dictionary(uniqueKeysWithValues: словарь.строки.compactMap { строка in
+                let компоненты = строка.компоненты
+                guard !компоненты.isEmpty, компоненты != ["combined"] else { return nil }
+                return (Data(строка.знак.utf8), компоненты.compactMap { коды[$0] })
+            })
+        } else {
+            словарьKeyboard = [:]
+        }
         let выпуск = try JSONDecoder().decode(Выпуск.self, from: графемы.ресурсы.таблицы)
         guard выпуск.ucd == графемы.идентичность.версия else {
             throw ОшибкаИсполнения("профиль-поиска", "Версия таблиц NFC не совпала")
@@ -149,7 +188,9 @@ public struct ПоискUnicodeFUMA: Sendable {
         let знакиШаблона = шаблон.unicodeScalars.map { Int($0.value) }
         if let компоненты, знакиШаблона.count == 1,
            let элемент = try единственныйКомпонент(знакиШаблона, раскрыто: &раскрыто) {
-            return try найтиКомпонент(элемент, в: текст, границы: границы, от: позиция,
+            let логический = словарьKeyboard[Data(шаблон.utf8)]
+            let ключ = логический?.count == 1 ? логический?.first ?? элемент : элемент
+            return try найтиКомпонент(ключ, в: текст, границы: границы, от: позиция,
                 направление: направление, программа: компоненты)
         }
         let разрезы = try графемы.границы(шаблон).границы
@@ -204,6 +245,7 @@ public struct ПоискUnicodeFUMA: Sendable {
             let графемы: [Графема]
         }
         let скаляры = текст.unicodeScalars.map { Int($0.value) }
+        let исходныеБайты = Array(текст.utf8)
         let длина = границы.границы.count - 1
         var курсор = направление == 1 ? позиция + 1 : позиция
         var раскрыто: [Int: [[Int]]] = [:]
@@ -215,7 +257,11 @@ public struct ПоискUnicodeFUMA: Sendable {
                 let вход = Array(скаляры[границы.границы[i]..<границы.границы[i + 1]])
                 let nfd = try ключи[вход] ?? нормализовать(вход, форма: "NFD", раскрыто: &раскрыто)
                 ключи[вход] = nfd
-                return Графема(компоненты: nfd, графемы: i..<(i + 1), байты: границы.байты[i]..<границы.байты[i + 1])
+                let байты = границы.байты[i]..<границы.байты[i + 1]
+                let логические = словарьKeyboard[Data(исходныеБайты[байты])] ?? nfd.flatMap { код in
+                    Unicode.Scalar(код).flatMap { словарьKeyboard[Data(String($0).utf8)] } ?? []
+                }
+                return Графема(компоненты: nfd + логические, графемы: i..<(i + 1), байты: байты)
             }
             let ответ = try ВводТекстаFUMA.выполнить(программа,
                 Запрос(компонент: компонент, позиция: позиция, направление: направление, графемы: блок))
