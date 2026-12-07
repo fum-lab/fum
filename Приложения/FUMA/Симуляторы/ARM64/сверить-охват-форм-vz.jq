@@ -110,7 +110,7 @@ def liveLevels($forms):
     | map({key: .[0].key, value: {
         success: [.[].success | numbers],
         failure: [.[].failure | numbers],
-        wordExecution: ([.[].wordExecution | objects] | first),
+        wordExecutions: [.[].wordExecution | objects],
         wordRejection: ([.[] | select(.failure != null and (.receipt."сценарий" | IN("--vz-fp16-отказы","--vz-cssc-отказы-el0","--vz-hbc-отказ-el0"))) | .receipt] | first)}})
     | from_entries;
 
@@ -534,7 +534,10 @@ def metadataCoverage:
      | ."деталиФорм" |= map(
          (if ."тип" == "Instruction.Instruction" then $live[."путь" | @json] else null end) as $case
          | if $case.wordRejection == null then . else . + {"гостевойОтказ": $case.wordRejection} end
-         | if $case.wordExecution == null then . else . + {"гостевоеИсполнение": $case.wordExecution} end
+         | if ($case.wordExecutions | length) == 0 then . else
+             . + {"гостевоеИсполнение": $case.wordExecutions[0],
+                  "квитанцииГостевогоИсполнения": $case.wordExecutions}
+           end
          | . + {"границаПодтверждения": formCoverage($guest; $live)})
      | ."границыПодтвержденияФорм" = (
           [."деталиФорм"[]."границаПодтверждения"]
