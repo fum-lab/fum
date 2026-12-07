@@ -20,8 +20,6 @@
     },
     {
       "операции": {
-        "ADD_addsub_shift": 2,
-        "SUB_addsub_shift": 2,
         "UDIV": 2,
         "SDIV": 2
       },
@@ -35,8 +33,6 @@
       "состояниеЧтения": [],
       "состояниеЗаписи": [],
       "источники": [
-        "https://www.scs.stanford.edu/~zyedidia/arm64/add_addsub_shift.html",
-        "https://www.scs.stanford.edu/~zyedidia/arm64/sub_addsub_shift.html",
         "https://www.scs.stanford.edu/~zyedidia/arm64/udiv.html",
         "https://www.scs.stanford.edu/~zyedidia/arm64/sdiv.html"
       ]
@@ -114,23 +110,6 @@
         "https://www.scs.stanford.edu/~zyedidia/arm64/subs_addsub_imm.html"
       ],
       "полеСтековогоУказателя": "Rn"
-    },
-    {
-      "операции": {"SUBS_addsub_shift": 2},
-      "поляЧтения": [
-        "Rn",
-        "Rm"
-      ],
-      "поляЗаписи": [
-        "Rd"
-      ],
-      "состояниеЧтения": [],
-      "состояниеЗаписи": [
-        "NZCV"
-      ],
-      "источники": [
-        "https://www.scs.stanford.edu/~zyedidia/arm64/subs_addsub_shift.html"
-      ]
     },
     {
       "операции": {"CSEL": 2, "CSINC": 2},

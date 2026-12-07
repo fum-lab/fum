@@ -24,23 +24,42 @@ def sailPattern($source; $decoder):
     | map(if . == "bitzero" then "0" elif . == "bitone" then "1" elif . == "_" then "x"
           else error("Неизвестный бит декодера Sail") end) | join("");
 
+def shiftedRegisterAccesses($decode; $execute):
+    ($decode | contains("let 'd = UInt(Rd);") and contains("let 'n = UInt(Rn);")
+        and contains("let 'm = UInt(Rm);"))
+    and ($execute | contains("X_read(n, datasize)") and contains("ShiftReg(m, shift_type, shift_amount, datasize)")
+        and contains("X_set(d, datasize) =") and contains("if setflags then {\n        (PSTATE.N @ PSTATE.Z @ PSTATE.C @ PSTATE.V) ="));
+
+def shiftedRegisterEffects($setflags):
+    {"поляЧтения":["Rn","Rm"],"поляЗаписи":["Rd"],"состояниеЧтения":[],
+     "состояниеЗаписи":(if $setflags then ["NZCV"] else [] end)};
+
 def logicalEffects($source; $operation; $pattern):
     ("decode_" + ($operation | ascii_downcase) + "_aarch64_instrs_integer_logical_shiftedreg") as $decoder
     | ($source | functionBody($decoder)) as $decode
     | ($source | functionBody("execute_aarch64_instrs_integer_logical_shiftedreg")) as $execute
     | if ($pattern | test("^[01][01]{2}[01x]{29}$") | not)
          or sailPattern($source; $decoder) != ("x" + $pattern[1:])
-         or ($decode | contains("let 'd = UInt(Rd);") and contains("let 'n = UInt(Rn);")
-             and contains("let 'm = UInt(Rm);")
-             and contains("execute_aarch64_instrs_integer_logical_shiftedreg(d, datasize, invert, m, n, op, setflags,") | not)
-         or ($execute | contains("X_read(n, datasize)") and contains("ShiftReg(m, shift_type, shift_amount, datasize)")
-             and contains("X_set(d, datasize) =") and contains("if setflags then {\n        (PSTATE.N @ PSTATE.Z @ PSTATE.C @ PSTATE.V) =") | not)
+         or (shiftedRegisterAccesses($decode; $execute) | not)
+         or ($decode | contains("execute_aarch64_instrs_integer_logical_shiftedreg(d, datasize, invert, m, n, op, setflags,") | not)
       then error("Не совпадают кодировка или обращения Sail: " + $operation) else . end
     | [$decode | scan("0b(" + $pattern[1:3] +
         ") => \\{\\n +op = LogicalOp_[A-Z]+;\\n +setflags = (true|false)\\n") | .[1]] as $flags
     | if ($flags | length) != 1 then error("Не определена запись NZCV: " + $operation) else . end
-    | {"поляЧтения":["Rn","Rm"],"поляЗаписи":["Rd"],"состояниеЧтения":[],
-       "состояниеЗаписи":(if $flags[0] == "true" then ["NZCV"] else [] end)};
+    | shiftedRegisterEffects($flags[0] == "true");
+
+def addSubShiftEffects($source; $operation; $pattern):
+    "execute_aarch64_instrs_integer_arithmetic_add_sub_shiftedreg" as $executor
+    | ("decode_" + ($operation | ascii_downcase) + "_aarch64_instrs_integer_arithmetic_add_sub_shiftedreg") as $decoder
+    | ($source | functionBody($decoder)) as $decode
+    | ($source | functionBody($executor)) as $execute
+    | if ($pattern | test("^[01][01]{2}[01x]{29}$") | not)
+         or sailPattern($source; $decoder) != ("x" + $pattern[1:])
+         or (shiftedRegisterAccesses($decode; $execute) | not)
+         or ($decode | contains("let setflags : bool = S == 0b1;") and
+             contains($executor + "(d, datasize, m, n, setflags,") | not)
+      then error("Не совпадают кодировка или обращения Sail: " + $operation) else . end
+    | shiftedRegisterEffects($pattern[2:3] == "1");
 
 def logicalForm:
     ."тип" == "Instruction.Instruction" and ."путь"[0:3] == ["A64","dpreg","log_shift"];

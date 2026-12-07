@@ -37,12 +37,14 @@
       "состояниеЧтения": [],
       "состояниеЗаписи": [],
       "операции": {
+        "ADD_addsub_shift": 2,
         "AND_log_shift": 2,
         "BIC_log_shift": 2,
         "EON": 2,
         "EOR_log_shift": 2,
         "ORN_log_shift": 2,
-        "ORR_log_shift": 2
+        "ORR_log_shift": 2,
+        "SUB_addsub_shift": 2
       },
       "источники": [
         "https://github.com/rems-project/sail-arm/blob/329d5009fe33afcf6fa2cda0e52c1c1ed3d8a1d8/arm-v9.4-a/src/instrs64.sail"
@@ -61,8 +63,10 @@
         "NZCV"
       ],
       "операции": {
+        "ADDS_addsub_shift": 2,
         "ANDS_log_shift": 2,
-        "BICS": 2
+        "BICS": 2,
+        "SUBS_addsub_shift": 2
       },
       "источники": [
         "https://github.com/rems-project/sail-arm/blob/329d5009fe33afcf6fa2cda0e52c1c1ed3d8a1d8/arm-v9.4-a/src/instrs64.sail"
