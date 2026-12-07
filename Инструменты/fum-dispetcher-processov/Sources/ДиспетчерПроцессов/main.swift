@@ -38,6 +38,8 @@ private func вызов(_ аргументы: ArraySlice<String>) throws -> Си
     case "привязать-сеанс" where команда.count == 4:
         guard let чат = UUID(uuidString: команда[3]) else { throw Отказ.невернаяКоманда }
         return .привязатьСеанс(команда[1], .init(ветка: команда[2], чат: чат))
+    case "перенести-сеансы-карточек" where команда.count == 1:
+        return .перенестиСеансыКарточек(try вход([ПривязкаСеансаКарточки].self))
     case "требовать-сеансы-карточек" where команда.count == 1:
         return .требоватьСеансыКарточек
     case "из-сеанса" where команда.count >= 3:

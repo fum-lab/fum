@@ -77,6 +77,11 @@ package struct СеансКарточки: Codable, Equatable {
     }
 }
 
+package struct ПривязкаСеансаКарточки: Codable {
+    package let карточка: String
+    package let сеанс: СеансКарточки
+}
+
 package struct НазначениеКарточки: Codable, Equatable {
     package let исполнитель: ИсполнительКарточек
     package let поколение: UInt64
