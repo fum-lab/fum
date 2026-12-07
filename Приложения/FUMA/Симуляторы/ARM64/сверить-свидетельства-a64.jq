@@ -160,15 +160,24 @@ def validTimerReceipt:
     and ((has("компараторПодтверждён") | not) or ."компараторПодтверждён" == true)
     and ((has("маскаIRQ") | not) or ."маскаIRQ" == {"послеDAIFClr":"0","послеDAIFSet":"1"})
     and (."образSHA256" | type == "string" and test("^[0-9a-f]{64}$"));
-def immediateDAIFBranch($name; $level):
-    if $name != "DAIF" or $level != "EL1" or ."операция" != "A64.MSRimmediate"
+def immediateDAIFBranch($name; $context):
+    if $name != "DAIF" or ."операция" != "A64.MSRimmediate"
        or (."кодировка" | one | not) then null
     else ."кодировка"[0] as $encoding
        | ({"DAIFSet": "'110'", "DAIFClr": "'111'"}[$encoding.asmvalue]) as $op2
-       | if $op2 != null and ($encoding.encodings | map_values(.value)) ==
+       | if $op2 == null or ($encoding.encodings | map_values(.value)) !=
             {"op0":"'00'", "op1":"'011'", "CRn":"'0100'", "op2":$op2}
-         then {"тип":"AST.Assignment", "имя":$encoding.asmvalue, "назначение":"PSTATE.DAIF", "источник":"MSR-immediate"}
-         else null end
+         then null
+         else $context.control.SCTLR_EL1.UMA as $uma
+         | if $context.level == "EL0" and $context.levels.EL2 == false and $uma == "0"
+           then {"тип":"AST.Function", "имя":"AArch64_SystemAccessTrap",
+                 "назначение":"EL1", "классИсключения":24, "источник":"SCTLR_EL1.UMA"}
+           elif $context.level == "EL1" or
+                ($context.level == "EL0" and $context.levels.EL2 == false and $uma == "1")
+           then {"тип":"AST.Assignment", "имя":$encoding.asmvalue,
+                 "назначение":"PSTATE.DAIF", "источник":"MSR-immediate"}
+           else null end
+         end
     end;
 def expectedWriteDestination:
     if ."регистр" == "DAIF" and ."операция" == "A64.MSRimmediate" then "PSTATE.DAIF"
@@ -222,7 +231,7 @@ def accessRulesByLevel($name; $available; $context; $el0):
            elif $available == false then {"причина":"доступ-исключён-условием"}
            elif $available == null then {"причина":"условие-доступа-неизвестно"}
            elif $access."правилаДоступа" == null then
-               ($access | immediateDAIFBranch($name; $level)) as $branch
+               ($access | immediateDAIFBranch($name; $context + {level:$level})) as $branch
                | if $branch == null then {"причина":"нет-правил-доступа"} else {"ветвь":$branch} end
            else $access."правилаДоступа" | orderedAccessDecision($context + {level:$level}) end) as $decision
         | {key: $level, value: ({"наличиеУровня": $present, "ветвь": null} + $decision)})
@@ -299,7 +308,7 @@ def attach($forms; $catalog; $witnesses; $rejections; $profile; $level; $levels;
               "условиеКодировки": $accessCondition,
               "условиеНаличия": $available,
               "правилаПоEL": (.value | accessRulesByLevel($name; $available; $accessContext; $el0)),
-              "выбраннаяВетвь": (if .value."правилаДоступа" == null then .value | immediateDAIFBranch($name; $level)
+              "выбраннаяВетвь": (if .value."правилаДоступа" == null then .value | immediateDAIFBranch($name; $accessContext)
                                  else .value."правилаДоступа" | orderedAccessBranch($accessContext) end),
               "именаКодировок": [.value."кодировка"[].asmvalue],
               "свидетельства": (($byAccess[accessKey($name; .value)] // []) | map(.[0]))
