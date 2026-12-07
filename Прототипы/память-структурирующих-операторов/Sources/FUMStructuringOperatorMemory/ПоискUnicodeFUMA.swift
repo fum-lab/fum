@@ -53,20 +53,6 @@ public struct ПоискUnicodeFUMA: Sendable {
         }
     }
 
-    private struct СловарьKeyboard: Decodable {
-        let версия: String
-        let строки: [Строка]
-        struct Строка: Decodable {
-            let знак: String
-            let компоненты: [String]
-            init(from decoder: any Decoder) throws {
-                var поля = try decoder.unkeyedContainer()
-                знак = try поля.decode(String.self)
-                компоненты = try поля.decode([String].self)
-            }
-        }
-    }
-
     private struct Выпуск: Decodable {
         let ucd: String
         let decomposition: [Разложение]
@@ -282,6 +268,16 @@ public struct ПоискUnicodeFUMA: Sendable {
         guard let формы = try JSONDecoder().decode([ОтветРаскрытия].self, from: ответ).first?.формы,
               формы.count == 2 else { throw сбойНормализации() }
         кэш[код] = формы
+    }
+
+    func нормализоватьNFC(_ текст: String) throws -> String {
+        var кэш: [Int: [[Int]]] = [:]
+        let коды = try нормализовать(текст.unicodeScalars.map { Int($0.value) }, раскрыто: &кэш)
+        let скаляры = коды.compactMap { Unicode.Scalar($0) }
+        guard скаляры.count == коды.count else {
+            throw ОшибкаИсполнения("нормализация", "Граф вернул неверный скаляр")
+        }
+        return String(String.UnicodeScalarView(скаляры))
     }
 
     private func нормализовать(_ скаляры: [Int], форма: String = "NFC", раскрыто: inout [Int: [[Int]]]) throws -> [Int] {

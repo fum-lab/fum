@@ -1942,6 +1942,19 @@ private func профильПоискаUnicode(компоненты: Bool = fals
     }
 }
 
+@Test func unicodeKeyboardСоставляетГрафемуПоЗакреплённомуСловарю() throws {
+    let keyboard = try КомпозицияKeyboardFUMA(
+        определение: ресурсUnicodeПоиска("../текстовый-буфер/композиция-keyboard"),
+        графемы: профильПоискаUnicode(keyboard: true))
+    let диакритика = try keyboard.составить(предыдущая: "е", основа: "e", направление: "↖")
+    #expect(диакритика?.знак.utf8.elementsEqual("ё".utf8) == true)
+    #expect(try keyboard.составить(предыдущая: "a", основа: "e", направление: "←")?.знак == "æ")
+    let гибрид = try keyboard.составить(предыдущая: "s", основа: "t", направление: "←")
+    #expect(гибрид?.знак == "ʂ" && гибрид?.альтернатива == "ﬆ")
+    #expect(try keyboard.составить(предыдущая: "a", основа: "e", направление: "→") == nil)
+    #expect(try keyboard.составить(предыдущая: "a", основа: "z", направление: "←") == nil)
+}
+
 @Test(arguments: [0, 1, 2])
 func unicodeLEAPПовторяетсяИВозвращаетИсходныеБайтыИзАрхива(вариант: Int) throws {
     let профиль = try профильПоискаUnicode(компоненты: вариант == 1, keyboard: вариант == 2)
