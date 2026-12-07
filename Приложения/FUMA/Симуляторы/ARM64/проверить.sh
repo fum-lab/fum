@@ -1147,7 +1147,8 @@ case "${1:-}" in
             "$compatible" "$registers" "$interrupts"
         ;;
     --vz-процессор|--vz-процессор-расширенный)
-        [[ $# == 1 || ( $# == 2 && "$1" == --vz-процессор-расширенный && "$2" == --дополнительные-id ) ]] || exit 2
+        [[ $# == 1 || ( $# == 2 && "$1" == --vz-процессор-расширенный &&
+            ( "$2" == --дополнительные-id || "$2" == --управляющие ) ) ]] || exit 2
         build_vz
         registers=(CurrentEL MIDR_EL1 ID_AA64PFR0_EL1 ID_AA64ISAR0_EL1 ID_AA64ISAR1_EL1 ID_AA64MMFR0_EL1)
         magic=FUMAARM1
@@ -1166,6 +1167,11 @@ case "${1:-}" in
                 [[ "$macro" == FUMA_CPU_REGISTER && "$name" =~ ^ID_AA64[A-Z0-9_]+_EL1$ && -z "$extra" ]]
                 registers+=("$name")
             done < <(cat "${register_lists[@]}")
+        fi
+        if [[ ${2:-} == --управляющие ]]; then
+            magic=FUMAARM4
+            cpu_flags+=(-DFUMA_VZ_CPU_CONTROL)
+            registers+=(CNTKCTL_EL1 CPACR_EL1 SCTLR_EL1)
         fi
         names=$(printf '%s\n' "${registers[@]}" | jq -eRsc 'split("\n")[:-1] | select(length <= 63 and length == (unique | length))')
         assemble vz-cpu "${cpu_flags[@]}"
