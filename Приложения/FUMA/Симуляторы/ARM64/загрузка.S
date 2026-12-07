@@ -639,8 +639,10 @@ _start:
     adr x10, .Lsector
     ldp x0, x1, [x10, #8]
     ldr x2, [x10, #24]
-#ifdef FUMA_RECORD_MEMORY_CONTROL
+#if FUMA_RECORD_MEMORY_CONTROL == 1
     mov x3, x10
+#elif FUMA_RECORD_MEMORY_CONTROL == 3
+    adr x3, .LrunRecordEL0
 #endif
     enter_fuma_el0 .LrunRecordEL0
 #elif defined(FUMA_BLOCK) || defined(FUMA_VZ_BLOCK)
@@ -776,9 +778,16 @@ _start:
 #ifdef FUMA_VZ_GRAPH_RECORD
     .balign 4096
 .LrunRecordEL0:
-#ifdef FUMA_RECORD_MEMORY_CONTROL
+#if FUMA_RECORD_MEMORY_CONTROL == 1
     ldr x4, [x3]
     b .Lhalt
+#elif FUMA_RECORD_MEMORY_CONTROL == 2
+    adr x3, .LrunRecordEL0
+.LrecordWriteProbe:
+    str xzr, [x3]
+    b .Lhalt
+#elif FUMA_RECORD_MEMORY_CONTROL == 3
+    br x3
 #endif
     bl .Lcompute
     svc #FUMA_VZ_GRAPH_RECORD
@@ -935,23 +944,42 @@ _fum_arithmetic:
 #ifdef FUMA_VZ_GRAPH_RECORD
     .p2align 2
 .LfromEL0:
-#ifdef FUMA_RECORD_MEMORY_CONTROL
+#if FUMA_RECORD_MEMORY_CONTROL
     mrs x11, ESR_EL1
     lsr x12, x11, #26
+#if FUMA_RECORD_MEMORY_CONTROL == 3
+    cmp x12, #0x20 // Instruction Abort из EL0.
+#else
     cmp x12, #0x24 // Data Abort из EL0.
+#endif
     b.ne .Lfailure
     and x11, x11, #0x7f
-    cmp x11, #0x0d // Чтение нарушило права блока уровня 1.
+#if FUMA_RECORD_MEMORY_CONTROL == 2
+    cmp x11, #0x4f // Запись нарушила права страницы уровня 3.
+#else
+    cmp x11, #0x0d // Нарушение прав блока уровня 1.
+#endif
     b.ne .Lfailure
     mrs x11, SPSR_EL1
     tst x11, #0x1f
     b.ne .Lfailure
     mrs x11, ELR_EL1
+#if FUMA_RECORD_MEMORY_CONTROL == 3
+    adr x12, .LrunRecordEL0
+#else
     mov x12, #record_code_va
+#if FUMA_RECORD_MEMORY_CONTROL == 2
+    add x12, x12, #(.LrecordWriteProbe - .LrunRecordEL0)
+#endif
+#endif
     cmp x11, x12
     b.ne .Lfailure
     mrs x11, FAR_EL1
+#if FUMA_RECORD_MEMORY_CONTROL == 1
     adr x12, .Lsector
+#elif FUMA_RECORD_MEMORY_CONTROL == 2
+    mov x12, #record_code_va
+#endif
     cmp x11, x12
     b.ne .Lfailure
     b .Lstop

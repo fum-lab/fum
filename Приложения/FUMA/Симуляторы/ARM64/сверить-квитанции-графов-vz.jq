@@ -55,9 +55,11 @@ end
          and ."уровеньВычисления" == 0 and ."уровеньVirtIO" == 1 and ."контрольВозвратаSVC" == true
          and (."образSHA256" as $image | ."границаПамятиEL0" |
              .["страницКода"] == 1 and ."байтовСтраницы" == 4096 and ."данныхЧерезПамять" == false
-             and (."контрольЧтенияСектора" | ."классИсключения" == 36 and ."кодОтказа" == 13
-                  and ."дискСохранён" == true and ."образSHA256" != $image
-                  and (."образSHA256" | type == "string" and test("^[0-9a-f]{64}$"))))
+             and ([."контрольЧтенияСектора", ."контрольЗаписиКода", ."контрольИсполненияИзRAM"] as $controls
+                  | ($controls | map([."классИсключения", ."кодОтказа"])) == [[36,13],[36,15],[32,13]]
+                    and all($controls[]; ."дискСохранён" == true
+                         and (."образSHA256" | type == "string" and test("^[0-9a-f]{64}$")))
+                    and ([$image, $controls[]."образSHA256"] | unique | length) == 4))
          and (."входов" as $count | .virtioBlock64 |
               type == "array" and length == $count and length == (unique_by(."входSHA256") | length)
               and all(.[]; validSector64)

@@ -1923,23 +1923,32 @@ case "${1:-}" in
             assemble vz-block-record-svc-control "${common[@]}" "$graph_arg" \
                 -DFUMA_VZ_WRITE -DFUMA_VZ_GRAPH_RECORD=0x4654 -DFUMA_EXPECTED=0
             reject_record "$output/vz-block-record-svc-control.Image"
-            assemble vz-block-record-memory-control "${record_args[@]}" "$graph_arg" -DFUMA_RECORD_MEMORY_CONTROL
             cp "$disk" "$output/vz-record-invalid.raw"
-            bounded "$output/vz" --проверить-arm64 "$output/vz-block-record-memory-control.Image" "$disk" --запись |
-                cmp <(printf 'FUMA:VZ:PSCI:OFF\n') -
-            cmp "$output/vz-record-invalid.raw" "$disk"
+            memory_hashes=()
+            for memory_probe in 1 2 3; do
+                memory_image="vz-block-record-memory-control-$memory_probe"
+                assemble "$memory_image" "${record_args[@]}" "$graph_arg" "-DFUMA_RECORD_MEMORY_CONTROL=$memory_probe"
+                bounded "$output/vz" --проверить-arm64 "$output/$memory_image.Image" "$disk" --запись |
+                    cmp <(printf 'FUMA:VZ:PSCI:OFF\n') -
+                cmp "$output/vz-record-invalid.raw" "$disk"
+                memory_hashes+=("$(shasum -a 256 < "$output/$memory_image.Image" | cut -d' ' -f1)")
+            done
             if [[ ${2:-} == --квитанция ]]; then
                 mode=$1
                 graph_receipt "$source" "$assembly" "${#cases[@]}" true "$guest" |
                     jq -c --arg guest "$guest" --slurpfile cases <(printf '%s\n' "${cases[@]}") \
-                        --arg memoryControl "$(shasum -a 256 < "$output/vz-block-record-memory-control.Image" | cut -d' ' -f1)" '
+                        --slurpfile controls <(jq -cn '$ARGS.positional' --args "${memory_hashes[@]}") '
+                        def control($index; $ec; $fsc):
+                            {"классИсключения":$ec,"кодОтказа":$fsc,"дискСохранён":true,
+                             "образSHA256":$controls[0][$index]};
                         . + {"virtioBlock64":$cases,"уровеньВычисления":0,"уровеньVirtIO":1,"контрольВозвратаSVC":true,
                              "границаПамятиEL0":{"страницКода":1,"байтовСтраницы":4096,"данныхЧерезПамять":false,
-                                 "контрольЧтенияСектора":{"классИсключения":36,"кодОтказа":13,
-                                   "дискСохранён":true,"образSHA256":$memoryControl}}}
+                                 "контрольЧтенияСектора":control(0;36;13),
+                                 "контрольЗаписиКода":control(1;36;15),
+                                 "контрольИсполненияИзRAM":control(2;32;13)}}
                         | if $guest == "vz-block-record-machine" then . + {"прямаяКодировка":true} else . end'
             else
-                printf 'VirtIO PCI Int64: %s записей, проверены метки и отказ чтения сектора с EL0\n' "${#cases[@]}"
+                printf 'VirtIO PCI Int64: %s записей, проверены метки и три отказа доступа с EL0\n' "${#cases[@]}"
             fi
             exit 0
         fi
