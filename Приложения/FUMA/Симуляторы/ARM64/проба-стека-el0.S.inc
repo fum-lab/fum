@@ -39,3 +39,21 @@
 #else
     stack_forms 0x8b2947ff, 0xab2947ff, 0xcb2947ff, 0xeb2947ff, 0x60000000
 #endif
+
+// Для логических форм Rn=31 обозначает ноль, даже если Rd=31 обозначает SP.
+.macro stack_logical_forms and_word, orr_word, eor_word, ands_word
+    mov x13, #0
+    stack_case \and_word, 0xf0000000
+    add x13, x17, #255
+    stack_case \orr_word, 0xf0000000
+    add x13, x17, #90
+    stack_case \eor_word, 0xf0000000
+    mov x13, x12
+    stack_case \ands_word, 0
+.endm
+
+    add x9, x16, #0xa5
+    mov x17, #0
+    stack_logical_forms 0x12001fff, 0x32001d3f, 0x52001d3f, 0x72001d3f
+    mov x17, x16
+    stack_logical_forms 0x92401fff, 0xb2401d3f, 0xd2401d3f, 0xf2401d3f

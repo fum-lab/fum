@@ -34,6 +34,12 @@ def shiftedRegisterEffects($setflags):
     {"поляЧтения":["Rn","Rm"],"поляЗаписи":["Rd"],"состояниеЧтения":[],
      "состояниеЗаписи":(if $setflags then ["NZCV"] else [] end)};
 
+def logicalWritesFlags($decode; $opc; $operation):
+    [$decode | scan("0b(" + $opc +
+        ") => \\{\\n +op = LogicalOp_[A-Z]+;\\n +setflags = (true|false)\\n") | .[1]] as $flags
+    | if ($flags | length) != 1 then error("Не определена запись NZCV: " + $operation) else . end
+    | $flags[0] == "true";
+
 def logicalEffects($source; $operation; $pattern):
     ("decode_" + ($operation | ascii_downcase) + "_aarch64_instrs_integer_logical_shiftedreg") as $decoder
     | ($source | functionBody($decoder)) as $decode
@@ -43,10 +49,28 @@ def logicalEffects($source; $operation; $pattern):
          or (shiftedRegisterAccesses($decode; $execute) | not)
          or ($decode | contains("execute_aarch64_instrs_integer_logical_shiftedreg(d, datasize, invert, m, n, op, setflags,") | not)
       then error("Не совпадают кодировка или обращения Sail: " + $operation) else . end
-    | [$decode | scan("0b(" + $pattern[1:3] +
-        ") => \\{\\n +op = LogicalOp_[A-Z]+;\\n +setflags = (true|false)\\n") | .[1]] as $flags
-    | if ($flags | length) != 1 then error("Не определена запись NZCV: " + $operation) else . end
-    | shiftedRegisterEffects($flags[0] == "true");
+    | shiftedRegisterEffects(logicalWritesFlags($decode; $pattern[1:3]; $operation));
+
+def logicalImmediateEffects($source; $operation; $pattern):
+    ("decode_" + ($operation | ascii_downcase) + "_aarch64_instrs_integer_logical_immediate") as $decoder
+    | ($source | functionBody($decoder)) as $decode
+    | ($source | functionBody("execute_aarch64_instrs_integer_logical_immediate")) as $execute
+    | sailPattern($source; $decoder; "DataProcImm") as $rawPattern
+    | (if $pattern[0:1] == "0" and $rawPattern[9:10] == "x"
+          and ($decode | contains("if sf == 0b0 & N != 0b0 then {\n        throw(Error_Undefined())"))
+       then "0" + $rawPattern[1:9] + "0" + $rawPattern[10:]
+       else $pattern[0:1] + $rawPattern[1:] end) as $specialized
+    | if ($pattern | test("^[01][01]{2}[01x]{29}$") | not) or $rawPattern[0:1] != "x" or $specialized != $pattern
+         or ($decode | contains("let 'd = UInt(Rd);") and contains("let 'n = UInt(Rn);")
+             and contains("execute_aarch64_instrs_integer_logical_immediate(d, datasize, imm, n, op, setflags)") | not)
+         or ($execute | contains("X_read(n, datasize)")
+             and contains("if d == 31 & not_bool(setflags) then {\n        SP_set() = ZeroExtend(result, 64)\n    } else {\n        X_set(d, datasize) = result")
+             and contains("if setflags then {\n        (PSTATE.N @ PSTATE.Z @ PSTATE.C @ PSTATE.V) =") | not)
+      then error("Не совпадают кодировка или обращения Sail: " + $operation) else . end
+    | logicalWritesFlags($decode; $pattern[1:3]; $operation) as $flags
+    | {"поляЧтения":["Rn"],"поляЗаписи":["Rd"],"состояниеЧтения":[],
+       "состояниеЗаписи":(if $flags then ["NZCV"] else [] end)}
+    + (if $flags then {} else {"поляСтековогоУказателя":["Rd"]} end);
 
 def addSubEffects($source; $operation; $pattern; $variant):
     {
