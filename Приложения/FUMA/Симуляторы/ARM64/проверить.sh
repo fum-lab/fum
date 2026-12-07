@@ -817,16 +817,17 @@ case "${1:-}" in
         source "$source_dir/проверить-начальный-журнал.sh.inc"
         ;;
     --vz-форма-из-семантики)
-        [[ $# == 1 && -f ${FUMA_A64_GRAPH_FORMS:-} ]] || exit 2
+        [[ ( $# == 1 || ( $# == 2 && $2 == --два-перехода ) ) && -f ${FUMA_A64_GRAPH_FORMS:-} ]] || exit 2
         build_vz
         build_probe
         graph="$output/семантический-граф.json"
         definition="$output/семантическое-определение.json"
-        semantics="$source_dir/семантика-bic-a64.json"
-        jq -n '
+        semantics="$source_dir/семантика-логики-a64.json"
+        jq -n --arg variant "${2:-}" '
             def value($index): ["путь",["переменная","вход"],$index];
             {"схема":"fuma.граф-JSON.2","числа":"целые64-без-дробей","переменные":[],
-             "результат":["побитовое-и",value(0),["побитовое-исключающее-или",value(1),-1]]}
+                          "результат": (["побитовое-и",value(0),["побитовое-исключающее-или",value(1),-1]] |
+                 if $variant == "--два-перехода" then ["побитовое-исключающее-или",.,value(2)] else . end)}
         ' > "$graph"
         jq -n --slurpfile graph "$graph" '
             {"схема":"fum.определение-оператора.2","идентификатор":"сверить-переход","версия":1,
@@ -845,12 +846,19 @@ case "${1:-}" in
             fi
             grep -q 'Нет единственной семантической формы ARM64' "$output/$control.stderr"
         done
-        word=$(choose_form "$semantics" | jq -er '."слово" | select(test("^[0-9a-f]{8}$"))')
+        words=$(choose_form "$semantics" | jq -er '."слова"|join(" ")')
+        if [[ $# == 2 ]]; then
+            [[ $words == "8a210000 ca020000" ]]
+            jq 'reverse' "$semantics" > "$output/семантика-обратный-порядок.json"
+            [[ $(choose_form "$output/семантика-обратный-порядок.json" | jq -er '."слова"|join(" ")') == "$words" ]]
+        else
+            [[ $words == "8a210000" ]]
+        fi
         machine="$output/семантический-граф.bin"
-        /usr/bin/perl -e 'print pack("V3", hex($ARGV[0]), 0xd2800021, 0xd65f03c0)' -- "$word" > "$machine"
+        /usr/bin/perl -e 'print pack("V*", (map {hex($_)} split(" ", $ARGV[0])), 0xd2800021, 0xd65f03c0)' -- "$words" > "$machine"
         cases="$output/семантические-входы.s"
         : > "$cases"
-        for input in '[0,0,0]' '[6,10,0]' '[-1,6,0]' '[-7,-1,0]' '[-1,0,0]' '[65535,255,0]'; do
+        for input in '[0,0,0]' '[6,10,9]' '[-1,6,0]' '[-7,-1,0]' '[-1,0,0]' '[65535,255,85]'; do
             expected=$(printf '%s' "$input" | "$probe" исполнить --определение "$definition" --вход текст |
                 jq -er '."результат"."значение" | tostring | select(test("^-?[0-9]+$"))')
             jq -nr --argjson input "$input" --arg result "$expected" '
@@ -859,7 +867,7 @@ case "${1:-}" in
         assemble vz-semantic -DFUMA_VZ -DFUMA_EXPECTED=0 "-DFUMA_GRAPH_MACHINE=\"$machine\"" "-DFUMA_CASES=\"$cases\""
         bounded "$output/vz" --проверить-arm64 "$output/vz-semantic.Image" |
             cmp <(printf 'FUMA:VZ:PSCI:OFF\n') -
-        printf 'Apple VM: форма из семантики %s, шесть ответов совпали с FUMA\n' "$word"
+        printf 'Apple VM: форма из семантики %s, шесть ответов совпали с FUMA\n' "$words"
         ;;
     --vz-перенос-страниц)
         [[ $# == 1 || ( $# == 3 && $2 == --окно-fumos && -f $3 ) ]]
