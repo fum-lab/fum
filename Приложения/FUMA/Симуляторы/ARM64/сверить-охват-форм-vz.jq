@@ -224,6 +224,8 @@ def compareUnprivilegedMemoryPermission:
             and ."путь"[0:3] == ["A64","ldst","ldst_unpriv"]
             and ."ресурсыИнструкции"."эффектПамяти"."правилоПривилегий" == "AArch64_IsUnprivAccessPriv")
             | ."путь"] as $paths
+        | $receipt."разрешённыйДоступ" as $allow
+        | [$receipt."образSHA256",$receipt."контрольSHA256",$allow."образSHA256",$allow."контрольSHA256"] as $hashes
         | if ($receipt | {"сценарий","уровеньОтказа","уровеньОбработчика","классИсключения","кодОтказа",
                          "AP","UAO","обычныйДоступ","подменаОтклонена"}) !=
               {"сценарий":"--vz-ldtr-права-el1","уровеньОтказа":1,"уровеньОбработчика":1,"классИсключения":37,
@@ -232,15 +234,18 @@ def compareUnprivilegedMemoryPermission:
              or ([$receipt."кодировки"[]."путь"] | sort) != ($paths | sort)
              or ([$receipt."кодировки"[]."слово"] | unique | length) != 13
              or any($receipt."кодировки"[]; ."источник" != $source or (."слово" | test("^[0-9a-f]{8}$") | not))
-             or ([$receipt."образSHA256",$receipt."контрольSHA256"] | unique | length) != 2
-             or any([$receipt."образSHA256",$receipt."контрольSHA256"][]; type != "string" or (test("^[0-9a-f]{64}$") | not))
-          then error("Неверная квитанция отказа доступа LDTR/STTR на EL1")
+             or ($allow | {"уровень","AP","UAO","подменаОтклонена"}) !=
+                  {"уровень":1,"AP":"01","UAO":0,"подменаОтклонена":true}
+             or ($hashes | unique | length) != 4
+             or any($hashes[]; type != "string" or (test("^[0-9a-f]{64}$") | not))
+          then error("Неверная квитанция прав доступа LDTR/STTR на EL1")
           else INDEX($receipt."кодировки"[]; ."путь" | @json) as $byPath
             | ."деталиФорм" |= map(
                 $byPath[."путь" | @json] as $entry
                 | if ."тип" == "Instruction.Instruction" and $entry != null then
                     . + {"гостевойОтказДоступа": (guestRejection($receipt; $entry."слово")
-                          + ($receipt | {"кодОтказа","AP","UAO"}))}
+                          + ($receipt | {"кодОтказа","AP","UAO"})),
+                         "гостевойРазрешённыйДоступ": ($allow + {"слово":$entry."слово","сценарий":$receipt."сценарий"})}
                   else . end)
           end
       end;

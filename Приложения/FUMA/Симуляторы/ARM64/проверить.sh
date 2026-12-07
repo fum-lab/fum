@@ -1542,6 +1542,18 @@ case "${1:-}" in
             > "$output/vz-unpriv-permission-control.stdout" 2> "$output/vz-unpriv-permission-control.stderr" || status=$?
         [[ "$status" == 4 && ! -s "$output/vz-unpriv-permission-control.stdout" ]]
         printf 'FUMA:VZ:TIMEOUT\n' | cmp - "$output/vz-unpriv-permission-control.stderr"
+        assemble_source vz-unpriv-alias "$source" -DFUMA_UNPRIV_ALIAS
+        bounded "$output/vz" --проверить-arm64 "$output/vz-unpriv-alias.Image" > "$output/vz-unpriv-alias.stdout"
+        printf 'FUMA:VZ:PSCI:OFF\n' | cmp - "$output/vz-unpriv-alias.stdout"
+        "$llvm_bin/llvm-objdump" -d "$output/vz-unpriv-alias.o" |
+            awk -v words="${words[*]}" 'BEGIN { n = split(words, codes); for (i=1; i<=n; i++) wanted[codes[i]]=1 }
+                $2 in wanted { print $2 }' | cmp <(printf '%s\n' "${words[@]}") -
+        assemble_source vz-unpriv-alias-control "$source" -DFUMA_UNPRIV_ALIAS -DFUMA_UNPRIV_ALIAS_DENIED
+        status=0
+        bounded "$output/vz" --проверить-arm64 "$output/vz-unpriv-alias-control.Image" \
+            > "$output/vz-unpriv-alias-control.stdout" 2> "$output/vz-unpriv-alias-control.stderr" || status=$?
+        [[ "$status" == 4 && ! -s "$output/vz-unpriv-alias-control.stdout" ]]
+        printf 'FUMA:VZ:TIMEOUT\n' | cmp - "$output/vz-unpriv-alias-control.stderr"
         if [[ $# == 2 ]]; then
             names_json=$(jq -cn '$ARGS.positional' --args "${paths[@]}")
             jq -ce --argjson names "$names_json" \
@@ -1549,11 +1561,15 @@ case "${1:-}" in
                 -f "$source_dir/сверить-кодировку-a64.jq" "$FUMA_A64_GRAPH_FORMS" |
                 jq -ce --arg image "$(shasum -a 256 < "$output/vz-unpriv-permission.Image" | cut -d' ' -f1)" \
                     --arg control "$(shasum -a 256 < "$output/vz-unpriv-permission-control.Image" | cut -d' ' -f1)" \
+                    --arg allowed "$(shasum -a 256 < "$output/vz-unpriv-alias.Image" | cut -d' ' -f1)" \
+                    --arg aliasControl "$(shasum -a 256 < "$output/vz-unpriv-alias-control.Image" | cut -d' ' -f1)" \
                     '. + {"сценарий":"--vz-ldtr-права-el1","уровеньОтказа":1,"уровеньОбработчика":1,
                       "классИсключения":37,"кодОтказа":13,"AP":"00","UAO":0,"обычныйДоступ":41,
-                      "образSHA256":$image,"контрольSHA256":$control,"подменаОтклонена":true}'
+                      "образSHA256":$image,"контрольSHA256":$control,"подменаОтклонена":true,
+                      "разрешённыйДоступ":{"уровень":1,"AP":"01","UAO":0,"подменаОтклонена":true,
+                        "образSHA256":$allowed,"контрольSHA256":$aliasControl}}'
         else
-            printf 'Apple VM: 13 форм LDTR/STTR получили отказ доступа EL1 при AP=00\n'
+            printf 'Apple VM: 13 форм LDTR/STTR на EL1 отказали при AP=00 и прошли при AP=01\n'
         fi
         ;;
 --vz-daif-el0)
