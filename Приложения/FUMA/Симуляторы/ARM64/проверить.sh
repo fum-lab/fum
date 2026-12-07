@@ -870,6 +870,16 @@ case "${1:-}" in
                 "-DFUMA_PAGE_FRAMES=$frames" "$bank_code" -DFUMA_TEST_PAGE_BANK
             assemble vz-paging-fumos-lazy "${page_args[@]}" -DFUMA_VZ_PAGE_PAGING \
                 "-DFUMA_PAGE_FRAMES=$frames" "$bank_code" -DFUMA_TEST_LAZY_PAGE
+            for variant in publish interrupt cached; do
+                case "$variant" in
+                    publish) cache_args=(-DFUMA_TEST_PAGE_PUBLISH) ;;
+                    interrupt) cache_args=(-DFUMA_TEST_PAGE_PUBLISH -DFUMA_TEST_PAGE_INTERRUPT) ;;
+                    cached) cache_args=(-DFUMA_TEST_PAGE_CACHED) ;;
+                esac
+                assemble "vz-paging-fumos-$variant" "${page_args[@]}" -DFUMA_VZ_PAGE_PAGING -DFUMA_TEST_LAZY_PAGE \
+                    "-DFUMA_PAGE_FRAMES=$frames" "$bank_code" "${cache_args[@]}"
+                [[ $(wc -c < "$output/vz-paging-fumos-$variant.Image") -le 65536 ]]
+            done
             [[ $(wc -c < "$output/vz-paging-fumos.Image") -le 65536 ]]
             [[ $(wc -c < "$output/vz-paging-fumos-lazy.Image") -le 65536 ]]
         fi
@@ -922,6 +932,8 @@ case "${1:-}" in
             save("wrong-crc", seed($catalogs[0], @corrupt));
             save("catalog", $catalogs[1]);
             save("torn", substr($catalogs[1], 0, 16) . ("\0" x 496));
+            save("lazy-page", $pages[0]);
+            save("lazy-record", "FUMPGC01" . pack("Q< V2", 0x123456789000, 2, $hashes[0]) . "\0" x 488);
             save("shared", $pages[2]);
             save("reused", "\x44" x 4096);
         ' -- "$temp" "${values[@]}"
@@ -1028,6 +1040,31 @@ case "${1:-}" in
                 fi
                 cmp "$disk" "$expected"
             done
+            /usr/bin/perl -e 'print pack("V4 Q< V2", 0, 1, 1, 0, 0x123456789000, 2, 2), "\0" x 480' > "$temp/command"
+            dd if="$temp/command" of="$disk" bs=512 count=1 conv=notrunc 2>/dev/null
+            truncate -s $((49 * 512)) "$disk"
+            cp "$disk" "$temp/empty-cache"
+            for variant in interrupt publish; do
+                cp "$temp/empty-cache" "$disk"
+                cp "$disk" "$expected"
+                put_sectors lazy-page 40 8
+                if [[ $variant == publish ]]; then put_sectors lazy-record 48; fi
+                page_image="vz-paging-fumos-$variant"
+                guest_pages | cmp <(printf 'FUMA:VZ:PSCI:OFF\n') -
+                cmp "$disk" "$expected"
+                page_image=vz-paging-fumos-cached
+                status=0
+                guest_pages > "$temp/lazy.stdout" 2> "$temp/lazy.stderr" || status=$?
+                if [[ $variant == publish ]]; then
+                    [[ $status == 0 && ! -s "$temp/lazy.stderr" ]]
+                    cmp <(printf 'FUMA:VZ:PSCI:OFF\n') "$temp/lazy.stdout"
+                else
+                    [[ $status == 4 && ! -s "$temp/lazy.stdout" ]]
+                    cmp <(printf 'FUMA:VZ:TIMEOUT\n') "$temp/lazy.stderr"
+                fi
+                cmp "$disk" "$expected"
+            done
+            printf 'Apple VM: публикация страницы подтверждена, новый гость прочитал её без вычисления\n'
             printf 'Apple VM: два холодных восстановления с промахом и попаданием, неверный и отсутствующий вход отклонены\n'
         fi
         printf 'Apple VM: два кадра RAM, версии 1 → 2 → 1, по 4096 байт через VirtIO\n'

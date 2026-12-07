@@ -8,6 +8,8 @@
     .set page_second_sector, 16
     .set page_old_sector, 24
     .set page_new_sector, 32
+    .set page_cache_sector, 40
+    .set page_cache_record, 48
 
     .p2align 2
 .LpageProbe:
@@ -70,6 +72,9 @@
     stp x2, x3, [x1]
     ret
 
+#endif
+
+#if !defined(FUMA_VZ_PAGE_PAGING) || defined(FUMA_TEST_PAGE_PUBLISH)
 // x0 — сектор, x1 — буфер, w2 — длина. Ожидаем запись и отдельный FLUSH.
 .LpageWrite:
     mov x25, x30
@@ -284,7 +289,11 @@
     add x1, x19, #page_bytes
     bl .LpageFetch
 
+#ifdef FUMA_TEST_PAGE_CACHED
+    bl .LpageReadPublished
+#else
     bl .LpageLazyGet
+#endif
     bl .LmapNormalRAM
     ldr x0, =page_address
     mov w1, #page_bytes
@@ -293,7 +302,9 @@
     cmp w0, w1
     b.ne .Lfailure
 
+#ifndef FUMA_TEST_PAGE_CACHED
     bl .LpageLazyGet
+#endif
     ldr x0, =page_address
     mov w1, #page_bytes
     bl .Lcrc32Bytes
@@ -305,13 +316,99 @@
     isb
     adr x10, .LpageLazyState
     ldr w11, [x10]
+#ifdef FUMA_TEST_PAGE_CACHED
+    cbnz w11, .Lfailure // Подтверждённая страница не вычисляется.
+#else
     cmp w11, #8 // Восемь вычислений при промахе, ни одного при попадании.
     b.ne .Lfailure
+#endif
     adr x9, .Lused
     ldrh w10, [x9, #2]
-    cmp w10, #(1 + page_sectors) // Запрос и общая страница. Чтения кэша не было.
+#ifdef FUMA_TEST_PAGE_CACHED
+    cmp w10, #(2 + 2 * page_sectors)
+#else
+    cmp w10, #(1 + page_sectors)
+#endif
     b.ne .Lfailure
+#ifdef FUMA_TEST_PAGE_PUBLISH
+    bl .LpagePublish
+#endif
     b .Lstop
+
+#if defined(FUMA_TEST_PAGE_PUBLISH) || defined(FUMA_TEST_PAGE_CACHED)
+// Запись подтверждения связывает версию, логический адрес и CRC.
+    .balign 8
+.LpageCacheRecord:
+    .ascii "FUMPGC01"
+    .quad page_address
+    .word 2
+#endif
+
+#ifdef FUMA_TEST_PAGE_PUBLISH
+.LpagePublish:
+    mov x26, x30
+    mov x0, #page_cache_sector
+    mov x1, x19
+    mov w2, #page_bytes
+    bl .LpageWrite
+#ifndef FUMA_TEST_PAGE_INTERRUPT
+    adr x10, .LpageInput
+    mov x11, #512
+1:  subs x11, x11, #8
+    str xzr, [x10, x11]
+    b.ne 1b
+    adr x11, .LpageCacheRecord
+    ldp x12, x13, [x11]
+    stp x12, x13, [x10]
+    ldr w12, [x11, #16]
+    ldr w13, [x18, #8]
+    stp w12, w13, [x10, #16]
+    mov x0, #page_cache_record
+    mov x1, x10
+    mov w2, #512
+    bl .LpageWrite
+#endif
+    ret x26
+#endif
+
+#ifdef FUMA_TEST_PAGE_CACHED
+.LpageReadPublished:
+    mov x26, x30
+    adr x10, .Lrequest
+    str wzr, [x10]
+    mov x11, #page_cache_record
+    str x11, [x10, #8]
+    adr x10, .Ldesc
+    adr x11, .LpageInput
+    str x11, [x10, #16]
+    mov x9, x27
+    mov x16, x28
+    adr x10, .Lavail
+    ldrh w12, [x10, #2]
+    add w12, w12, #1
+    mov w13, #513
+    bl .LsubmitBlock
+    cbnz w0, .Lfailure
+    adr x10, .LpageInput
+    adr x11, .LpageCacheRecord
+    ldp x12, x13, [x10]
+    ldp x14, x15, [x11]
+    cmp x12, x14
+    b.ne .Lfailure
+    cmp x13, x15
+    b.ne .Lfailure
+    ldp w12, w13, [x10, #16]
+    ldr w14, [x11, #16]
+    cmp w12, w14
+    b.ne .Lfailure
+    ldr w2, [x18, #8]
+    cmp w13, w2
+    b.ne .Lfailure
+    mov x0, #page_cache_sector
+    mov x1, x19
+    bl .LpageFetch
+    ret x26
+#endif
 
 .LpageLazyGet:
     adr x10, .LpageLazyState
