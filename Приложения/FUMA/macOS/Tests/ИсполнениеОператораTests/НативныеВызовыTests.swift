@@ -1796,3 +1796,40 @@ struct ОтветТеста: Decodable {
         }
     }
 }
+
+@Test @MainActor func эталонТекстаВызоваКаталогаAPI() throws {
+    var каталог = КаталогAPI.общий
+    let выражение = "{ $0 } as @Sendable (Int) -> Int"
+    каталог.добавить("Sample.read", "Int", выражение, { (значение: Int) in значение })
+    каталог.добавитьИзменение("Sample.change", "Int",
+        "{ $0 += 1; return $0 } as @Sendable (inout Int) -> Int",
+        { (значение: inout Int) in значение += 1; return значение })
+    каталог.добавитьОжидание("Sample.wait", "Int", выражение,
+        { (значение: Int) async in значение }, начинаяСMacOS: "27.3",
+        условиеApple: "macOS 27.3, iOS 27.3")
+    каталог.добавитьСПредставлением("Sample.view", "Int", выражение,
+        { (значение: Int) in значение }, "{ String($0) }", { (значение: Int) in String(значение) })
+    каталог.добавитьНедоступную("Sample.unavailable")
+    let ключи = ["Sample.read", "Sample.change", "Sample.wait", "Sample.view", "Sample.unavailable"]
+    let перевод = try каталог.перевести(ключи)
+    guard let начало = перевод.range(of: "@MainActor func часть0(_ память: inout ПамятьAPI) async throws {"),
+          let конец = перевод[начало.upperBound...].range(of: "\n}\n") else {
+        Issue.record("В переводе отсутствует полное тело части")
+        return
+    }
+    let ожидается = """
+    @MainActor func часть0(_ память: inout ПамятьAPI) async throws {
+        try выполнить(&память, "Sample.read", { $0 } as @Sendable (Int) -> Int)
+        try выполнитьИзменение(&память, "Sample.change", { $0 += 1; return $0 } as @Sendable (inout Int) -> Int)
+        if #available(macOS 27.3, iOS 27.3, *) {
+            try await выполнитьОжидание(&память, "Sample.wait", { $0 } as @Sendable (Int) -> Int)
+        } else {
+            try обработать("Sample.wait") { _ in throw ПамятьAPI.Отказ.имя }
+        }
+        try обработать("Sample.view") { args in try вызватьСПредставлением(&память, "Sample.view", args, { $0 } as @Sendable (Int) -> Int, { String($0) }) }
+        try обработать("Sample.unavailable") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    """
+    #expect(Data(перевод[начало.lowerBound..<перевод.index(before: конец.upperBound)].utf8) == Data(ожидается.utf8))
+    #expect(throws: КаталогAPI.Отказ.имя) { try каталог.перевести(["Sample.unknown"]) }
+}
