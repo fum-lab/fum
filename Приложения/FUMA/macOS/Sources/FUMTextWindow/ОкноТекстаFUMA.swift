@@ -466,9 +466,10 @@ final class СеансОкнаТекста: ObservableObject {
             try ОпределениеОператора.разобрать(данные("fuma/packages/" + путь))
         }
 
+        let опцияKeyboard = потоковыйВвод ? try данные("fuma/packages/раскладка-клавиатуры/опция-keyboard.json") : nil
         таблицы = try Dictionary(uniqueKeysWithValues: Раскладка.allCases.map { раскладка in
             let таблица = try ТаблицаКлавишFUMA(данные("fuma/packages/раскладка-клавиатуры/\(раскладка.файл).json"))
-            return (раскладка, таблица)
+            return (раскладка, try опцияKeyboard.map { try таблица.добавитьОпцию($0) } ?? таблица)
         })
         let профильГрафем: ПрофильГрафемFUMA?
         if потоковыйВвод {
