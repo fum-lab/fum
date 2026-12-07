@@ -4,6 +4,30 @@
   "группы": [
     {
       "формы": [
+        "BFM_32M_bitfield",
+        "BFM_64M_bitfield"
+      ],
+      "поляЧтения": ["Rn", "Rd"],
+      "поляЗаписи": ["Rd"],
+      "состояниеЧтения": [],
+      "состояниеЗаписи": [],
+      "источники": ["https://www.scs.stanford.edu/~zyedidia/arm64/bfm.html"]
+    },
+    {
+      "формы": [
+        "CRC32B_32C_dp_2src",
+        "CRC32H_32C_dp_2src",
+        "CRC32W_32C_dp_2src",
+        "CRC32X_64C_dp_2src"
+      ],
+      "поляЧтения": ["Rn", "Rm"],
+      "поляЗаписи": ["Rd"],
+      "состояниеЧтения": [],
+      "состояниеЗаписи": [],
+      "источники": ["https://www.scs.stanford.edu/~zyedidia/arm64/crc32.html"]
+    },
+    {
+      "формы": [
         "ADD_64_addsub_shift",
         "SUB_64_addsub_shift",
         "AND_64_log_shift",

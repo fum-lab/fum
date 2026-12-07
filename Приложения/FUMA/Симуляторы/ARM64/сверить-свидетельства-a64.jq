@@ -494,9 +494,9 @@ def attachFormResources($forms; $manifest; $conditions):
           end)
     | INDEX($entries[]; ."имя") as $byName
     | ."деталиФорм" |= map(
-        if (."машинныеСловаГрафов" // [] | length) == 0 then .
-        else ($byName[."путь"[-1]]."ресурсы") as $resources
-          | if $resources == null
+        (if ."тип" == "Instruction.Instruction" then $byName[."путь"[-1]]."ресурсы" else null end) as $resources
+        | if $resources == null and (."машинныеСловаГрафов" // [] | length) == 0 then .
+          elif $resources == null
             then error("Нет объявления ресурсов для выданной формы ARM64 " + (."путь" | join("/")))
             else $base[."путь"[-1]][0] as $form
               | ."машинныеСловаГрафов" |= map(checkGraphWordRegisters($form; $resources; $abi))
@@ -505,7 +505,6 @@ def attachFormResources($forms; $manifest; $conditions):
                      then {"применимостьGCS": (if $conditions."признаки".FEAT_GCS == false
                            then "исключена-профилем" else "зависит-от-режима" end)}
                      else {} end))}
-            end
         end)
     | . + {"соглашениеГрафов": $abi}
     | ."формы"."сРесурсамиИнструкции" =
