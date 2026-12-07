@@ -96,11 +96,35 @@ private func выполнить(_ аргументы: [String]) throws -> Пла
     }
 }
 
+private func текущаяВетка() throws -> String {
+    let git = Process()
+    let вывод = Pipe()
+    git.executableURL = URL(fileURLWithPath: "/usr/bin/git")
+    git.arguments = ["symbolic-ref", "--quiet", "HEAD"]
+    git.environment = ["PATH": "/usr/bin:/bin", "LC_ALL": "C", "GIT_OPTIONAL_LOCKS": "0"]
+    git.standardInput = FileHandle.nullDevice
+    git.standardError = FileHandle.nullDevice
+    git.standardOutput = вывод
+    try git.run()
+    let данные = вывод.fileHandleForReading.readDataToEndOfFile()
+    git.waitUntilExit()
+    guard git.terminationStatus == 0, let ветка = String(data: данные, encoding: .utf8),
+          ветка.hasPrefix("refs/heads/") else { throw Отказ.невернаяКоманда }
+    return ветка.trimmingCharacters(in: .newlines)
+}
+
 do {
-    let снимок = try выполнить(Array(CommandLine.arguments.dropFirst()))
+    let аргументы = Array(CommandLine.arguments.dropFirst())
+    let результат: any Encodable
+    if аргументы.count == 4, аргументы[0] == "--история", аргументы[2] == "работа" {
+        let снимок = try ИсторияДиспетчера.выполнить(аргументы[1])
+        результат = try снимок.работа(исполнитель: аргументы[3], ветка: текущаяВетка())
+    } else {
+        результат = try выполнить(аргументы)
+    }
     let кодировщик = JSONEncoder()
     кодировщик.outputFormatting = [.sortedKeys]
-    try FileHandle.standardOutput.write(contentsOf: кодировщик.encode(снимок) + Data([10]))
+    try FileHandle.standardOutput.write(contentsOf: кодировщик.encode(результат) + Data([10]))
 } catch let отказ as Отказ {
     try? FileHandle.standardError.write(contentsOf: Data("\(отказ.rawValue)\n".utf8))
     exit(1)
