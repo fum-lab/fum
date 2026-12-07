@@ -140,7 +140,20 @@ def compareCounterRejections:
         | if [$accesses[]."регистр"] != $names or any($accesses[];
                  ."правило" != {"тип":"AST.Function","имя":"AArch64_SystemAccessTraptoEL1orEL2"})
           then error("Правила чтения счётчиков на EL0 расходятся с гостевыми исключениями")
-          else . + {"сверкаОтказовСчётчиков":{"доступы":$accesses,"результат":"согласуется"}} end
+          else . + {"сверкаОтказовСчётчиков":{"доступы":$accesses,"результат":"согласуется"}}
+            | ."деталиСистемныхДоступов" |= map(
+                if ."операция" == "A64.MRS" and ."направление" == "чтение" then
+                    ."регистр" as $name
+                    | ($names | index($name)) as $i
+                    | if $i == null then .
+                      else . + {"гостевойОтказ": {
+                          "сценарий":$receipt."сценарий", "уровеньОтказа":$receipt."уровеньОтказа",
+                          "уровеньОбработчика":$receipt."уровеньОбработчика",
+                          "классИсключения":$receipt."классИсключения",
+                          "слово":$receipt."слова"[$i], "образSHA256":$receipt."образSHA256"}}
+                      end
+                else . end)
+          end
       end;
 
 def metadataCoverage:
@@ -157,7 +170,8 @@ def metadataCoverage:
             "всего": length,
             "сНаправлениемРегистровогоДоступа": (map(select(."направление" != null)) | length),
             "сРезультатомПравилНаПрофиле": (map(select(."результатПравилДоступа" != null)) | length),
-            "соСвидетельством": (map(select(."свидетельства" | length > 0)) | length)
+            "соСвидетельством": (map(select(."свидетельства" | length > 0)) | length),
+            "сГостевымОтказом": (map(select(has("гостевойОтказ"))) | length)
         })
     };
 
@@ -175,8 +189,8 @@ def metadataCoverage:
           [."деталиФорм"[]."границаПодтверждения"]
           | group_by([."профиль", ."исполнение"])
           | map({"профиль": .[0]."профиль", "исполнение": .[0]."исполнение", "форм": length}))
-     | ."метаданныеПривязок" = metadataCoverage
      | compareCurrentELRejection
      | compareDAIFRejection
      | compareCounterRejections
+     | ."метаданныеПривязок" = metadataCoverage
   end
