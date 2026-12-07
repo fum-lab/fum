@@ -55,6 +55,7 @@ def liveLevels($forms):
           {probe: ."проверкаРегистровыхПереходовVZ", scenario: "--vz-регистровые-переходы-el0", count: 3, registerBranches: true},
           {probe: ."проверкаPACПереходовVZ", scenario: "--vz-pac-переходы-el0", count: 10, pacBranches: true},
           {probe: ."проверкаОтказовPAuthLRVZ", scenario: "--vz-pauth-lr-отказы-el0", count: 2, rejection: true, pauthLR: true},
+          {probe: ."проверкаОтказаTEVVZ", scenario: "--vz-tev-отказ-el0", count: 1, rejection: true, tev: true},
           {probe: ."проверкаОтказаHBCVZ", scenario: "--vz-hbc-отказ-el0", count: 1, rejection: true, hbc: true},
           {probe: ."проверкаОтказовCSSCVZ", scenario: "--vz-cssc-отказы-el0", count: 6, rejection: true}) as $expected
          | $expected.probe | select(. != null)
@@ -93,6 +94,8 @@ def liveLevels($forms):
                     $catalog[."путь" | @json]."условиеПрофиля" != false
                     or (if $expected.hbc then
                          ."путь" != ["A64","control","condbranch","BC_only_condbranch"] or ."слово" != "54000070"
+                        elif $expected.tev then
+                         ."путь" != ["A64","control","branch_reg","TEXIT_te_branch_reg"] or ."слово" != "d6ff03e0"
                         elif $expected.pauthLR then
                          ."путь"[0:3] != ["A64","control","branch_reg"]
                          or ({RETAASPPCR_64M_branch_reg:"d65f0be9", RETABSPPCR_64M_branch_reg:"d65f0fe9"}[."путь"[-1]] != ."слово")
@@ -131,7 +134,7 @@ def liveLevels($forms):
         success: [.[].success | numbers],
         failure: [.[].failure | numbers],
         wordExecutions: [.[].wordExecution | objects],
-        wordRejection: ([.[] | select(.failure != null and (.receipt."сценарий" | IN("--vz-fp16-отказы","--vz-cssc-отказы-el0","--vz-hbc-отказ-el0","--vz-pauth-lr-отказы-el0"))) | .receipt] | first)}})
+        wordRejection: ([.[] | select(.failure != null and (.receipt."сценарий" | IN("--vz-fp16-отказы","--vz-cssc-отказы-el0","--vz-hbc-отказ-el0","--vz-pauth-lr-отказы-el0","--vz-tev-отказ-el0"))) | .receipt] | first)}})
     | from_entries;
 
 def attachBFCExecution:
