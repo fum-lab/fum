@@ -1,0 +1,149 @@
+--- a/Прототипы/память-структурирующих-операторов/Package.swift
++++ b/Прототипы/память-структурирующих-операторов/Package.swift
+@@ -2,6 +2,8 @@
+
+ import PackageDescription
+
++let crypto: Target.Dependency = .product(name: "Crypto", package: "swift-crypto", condition: .when(platforms: [.android]))
++
+ let package = Package(
+   name: "FUMStructuringOperatorMemory",
+   platforms: [
+@@ -18,12 +20,13 @@
+     ),
+   ],
+   dependencies: [
++    .package(path: "../../Зависимости/swift-crypto"),
+     .package(name: "МодельГлифа", path: "../../Приложения/FUMA/Packages/МодельГлифа"),
+   ],
+   targets: [
+     .target(
+       name: "FUMStructuringOperatorMemory",
+-      dependencies: [.product(name: "МодельГлифа", package: "МодельГлифа")],
++      dependencies: [.product(name: "МодельГлифа", package: "МодельГлифа"), crypto],
+       path: "Sources/FUMStructuringOperatorMemory",
+       resources: [
+         .copy("Фикстуры"),
+@@ -32,7 +35,7 @@
+     ),
+     .executableTarget(
+       name: "FUMStructuringOperatorMemoryProbe",
+-      dependencies: ["FUMStructuringOperatorMemory"],
++      dependencies: ["FUMStructuringOperatorMemory", crypto],
+       path: "Sources/FUMStructuringOperatorMemoryProbe",
+       swiftSettings: [.unsafeFlags(["-parse-as-library"])]
+     ),
+--- a/Прототипы/память-структурирующих-операторов/Sources/FUMStructuringOperatorMemory/Domain.swift
++++ b/Прототипы/память-структурирующих-операторов/Sources/FUMStructuringOperatorMemory/Domain.swift
+@@ -1,4 +1,8 @@
++#if canImport(CryptoKit)
+ import CryptoKit
++#else
++import Crypto
++#endif
+ import Foundation
+
+ public enum OperatorMemoryError: Error, Equatable, Sendable {
+--- a/Прототипы/память-структурирующих-операторов/Sources/FUMStructuringOperatorMemory/ВводРедактораFUMA.swift
++++ b/Прототипы/память-структурирующих-операторов/Sources/FUMStructuringOperatorMemory/ВводРедактораFUMA.swift
+@@ -1,4 +1,8 @@
++#if canImport(CryptoKit)
+ import CryptoKit
++#else
++import Crypto
++#endif
+ import Foundation
+
+ public struct ПрофильВводаРедактораFUMA: Codable, Equatable, Sendable {
+--- a/Прототипы/память-структурирующих-операторов/Sources/FUMStructuringOperatorMemory/ВоспроизводимыйГраф.swift
++++ b/Прототипы/память-структурирующих-операторов/Sources/FUMStructuringOperatorMemory/ВоспроизводимыйГраф.swift
+@@ -1,4 +1,7 @@
+ import Foundation
++#if os(Android)
++import Android
++#endif
+
+ /// Языковой профиль с обязательным доказательством происхождения до исполнения.
+ public struct ВоспроизводимыйГраф: Sendable {
+@@ -271,8 +274,10 @@
+   private static func прочитать(_ файл: URL, ожидается: Data?) throws -> Запись {
+     guard файл.isFileURL else { throw ОшибкаИсполнения("запись", "Нужен локальный файл") }
+     let создание = ожидается == nil ? 0 : O_CREAT | O_EXCL
+-    let дескриптор = open(файл.path, O_RDWR | O_CLOEXEC | O_NOFOLLOW | O_NONBLOCK | создание, 0o600)
+-    guard дескриптор >= 0 else { throw POSIXError(POSIXErrorCode(rawValue: errno) ?? .EIO) }
++    let дескриптор = файл.path.withCString { адрес in
++      open(адрес, O_RDWR | O_CLOEXEC | O_NOFOLLOW | O_NONBLOCK | создание, 0o600)
++    }
++    guard дескриптор >= 0 else { throw POSIXError(POSIXError.Code(rawValue: errno) ?? .EIO) }
+     let носитель = FileHandle(fileDescriptor: дескриптор, closeOnDealloc: true)
+     var данные = Data()
+     do {
+--- a/Прототипы/память-структурирующих-операторов/Sources/FUMStructuringOperatorMemory/ПоискUnicodeFUMA.swift
++++ b/Прототипы/память-структурирующих-операторов/Sources/FUMStructuringOperatorMemory/ПоискUnicodeFUMA.swift
+@@ -1,4 +1,8 @@
++#if canImport(CryptoKit)
+ import CryptoKit
++#else
++import Crypto
++#endif
+ import Foundation
+
+ /// Поиск сравнивает NFC-ключи целых графем. Адрес относится к исходному UTF-8.
+--- a/Прототипы/память-структурирующих-операторов/Sources/FUMStructuringOperatorMemory/ПробаПереносаСтраницы.swift
++++ b/Прототипы/память-структурирующих-операторов/Sources/FUMStructuringOperatorMemory/ПробаПереносаСтраницы.swift
+@@ -1,4 +1,8 @@
++#if canImport(CryptoKit)
+ import CryptoKit
++#else
++import Crypto
++#endif
+ import Foundation
+
+ // Фикстура протокола переноса для модели и файловой пробы.
+--- a/Прототипы/память-структурирующих-операторов/Sources/FUMStructuringOperatorMemory/ПрофильГрафемFUMA.swift
++++ b/Прототипы/память-структурирующих-операторов/Sources/FUMStructuringOperatorMemory/ПрофильГрафемFUMA.swift
+@@ -1,4 +1,8 @@
++#if canImport(CryptoKit)
+ import CryptoKit
++#else
++import Crypto
++#endif
+ import Foundation
+
+ /// Закреплённое определение и данные, владеющие семантикой границ редактора.
+--- a/Прототипы/память-структурирующих-операторов/Sources/FUMStructuringOperatorMemoryProbe/ПодписьЧасов.swift
++++ b/Прототипы/память-структурирующих-операторов/Sources/FUMStructuringOperatorMemoryProbe/ПодписьЧасов.swift
+@@ -1,5 +1,9 @@
+ #if canImport(Metal) && canImport(CoreGraphics) && canImport(ImageIO)
++#if canImport(CryptoKit)
+ import CryptoKit
++#else
++import Crypto
++#endif
+ import Foundation
+ import FUMStructuringOperatorMemory
+
+--- a/Прототипы/память-структурирующих-операторов/Sources/FUMStructuringOperatorMemoryProbe/ФайловыйПеренос.swift
++++ b/Прототипы/память-структурирующих-операторов/Sources/FUMStructuringOperatorMemoryProbe/ФайловыйПеренос.swift
+@@ -1,4 +1,10 @@
++#if canImport(Darwin)
+ import Darwin
++#elseif canImport(Android)
++import Android
++#elseif canImport(Glibc)
++import Glibc
++#endif
+ import Foundation
+ import FUMStructuringOperatorMemory
+
+@@ -54,7 +60,9 @@
+     }
+
+     private static func открыть(_ путь: String, флаги: Int32) throws -> FileHandle {
+-        let дескриптор = Darwin.open(путь, флаги | O_NOFOLLOW | O_CLOEXEC | O_NONBLOCK, 0o600)
++        let дескриптор = путь.withCString { адрес in
++            open(адрес, флаги | O_NOFOLLOW | O_CLOEXEC | O_NONBLOCK, 0o600)
++        }
+         guard дескриптор >= 0 else { throw POSIXError(POSIXErrorCode(rawValue: errno) ?? .EIO) }
+         let файл = FileHandle(fileDescriptor: дескриптор, closeOnDealloc: true)
+         var сведения = stat()
