@@ -49,6 +49,8 @@ def liveLevels($forms):
           {probe: ."проверкаСмещенийVZ", scenario: "--vz-смещения-el0", count: 30, memory: ["ldst_unscaled","ldst_regoff"]},
           {probe: ."проверкаПарнойПамятиVZ", scenario: "--vz-пары-el0", count: 19,
            memory: ["ldstnapair_offs","ldstpair_off","ldstpair_pre","ldstpair_post"], elements: 2},
+          {probe: ."проверкаЛитераловИLDTRVZ", scenario: "--vz-литералы-и-ldtr-el0", count: 16,
+           memory: ["loadlit","ldst_unpriv"]},
           {probe: ."проверкаОтказовCSSCVZ", scenario: "--vz-cssc-отказы-el0", count: 6, rejection: true}) as $expected
          | $expected.probe | select(. != null)
          | if ."сценарий" != $expected.scenario or ."уровень" != 0
