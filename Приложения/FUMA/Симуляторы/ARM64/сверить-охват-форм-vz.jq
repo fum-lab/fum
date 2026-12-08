@@ -1734,7 +1734,7 @@ def accessCoverageByLevel:
            | map(select(type == "number") | "EL" + tostring)) as $rejections
         | {"уровень":$level,
            "наличиеУровня":."наличиеУровня",
-           "гостевоеИсполнение":($success == $level),
+           "гостевоеИсполнение":($success == $level or ($level == "EL0" and $access."гостевоеИсполнениеEL0" != null)),
            "гостевойОтказ":(($rejections | index($level)) != null),
            "ветвьПослеНастройкиGIC":($level == "EL1" and $access."ветвьПослеНастройкиGIC" != null),
            "результат": (if ."ветвь" != null then "ветвь-определена"
@@ -1802,6 +1802,41 @@ def attachPstateImmediateAccesses:
           end
       end;
 
+def attachPstateImmediateEL0:
+    ."проверкаЗаписейPSTATEEL0VZ" as $receipt
+    | if $receipt == null then .
+      else
+        {"DIT":["d503405f","d503415f"],"PAN":["d500419f"],
+         "UAO":["d500417f"],"SPSel":["d50041bf"]} as $words
+        | ["DIT","PAN","UAO","SPSel"] as $names
+        | ."источник" as $source
+        | (."деталиСистемныхДоступов" | map(select(."операция"=="A64.MSRimmediate"
+           and .["именаКодировок"]==[."регистр"] and ($words[."регистр"] != null)))) as $accesses
+        | if $receipt."сценарий" != "--vz-записи-pstate-el0" or $receipt."уровень" != 0
+             or $receipt."значения" != {"состояниеВосстановлено":true,"записаны":[0,1],
+                                         "отказов":3,"классИсключения":0,"уровеньОбработчика":1}
+             or $receipt."подменаОтклонена" != true
+             or $receipt."слова" != [$names[] | $words[.][]]
+             or [$receipt."кодировки"[] | [."слово",."путь",."источник"]] !=
+                ([$names[] | $words[.][]] | map([.,["A64","control","pstate","MSR_SI_pstate"],$source]))
+             or $receipt."образSHA256" == $receipt."контрольSHA256"
+             or any([$receipt."образSHA256",$receipt."контрольSHA256"][]; type != "string" or (test("^[0-9a-f]{64}$") | not))
+             or ($accesses | map(."регистр") | sort) != ($names | sort)
+             or any($accesses[]; ."условиеНаличия" != true or ."правилаПоEL".EL0."наличиеУровня" != true)
+          then error("Неверная квитанция записи PSTATE на EL0")
+          else
+            ."деталиСистемныхДоступов" |= map(
+              if ."операция"=="A64.MSRimmediate" and ."именаКодировок"==[."регистр"] and $words[."регистр"] != null
+              then if ."регистр" == "DIT"
+                   then . + {"гостевоеИсполнениеEL0":
+                        ($receipt | {"сценарий","уровень","образSHA256","контрольSHA256","слова":$words.DIT})}
+                   else . + {"гостевойОтказ":guestRejection(
+                       ($receipt + {"уровеньОтказа":0,"уровеньОбработчика":1,"классИсключения":0}); $words[."регистр"][0])}
+                   end
+              else . end)
+          end
+      end;
+
 def metadataCoverage:
     {
         "формы": (."деталиФорм" | {
@@ -1819,7 +1854,7 @@ def metadataCoverage:
             "сРезультатомПравилНаПрофиле": (map(select(."результатПравилДоступа" != null)) | length),
             "соСвидетельством": (map(select(."свидетельства" | length > 0)) | length),
             "сГостевымОтказом": (map(select(has("гостевойОтказ"))) | length),
-            "сГостевымИсполнением": (map(select(has("гостевоеИсполнение"))) | length),
+            "сГостевымИсполнением": (map(select(has("гостевоеИсполнение") or has("гостевоеИсполнениеEL0"))) | length),
             "поУровням": accessCoverageByLevel
         })
     };
@@ -1907,6 +1942,7 @@ checkCompareSwapContention
      | compareCachePoURejections
      | attachSystemAliasAccesses
      | attachPstateImmediateAccesses
+     | attachPstateImmediateEL0
      | compareTPIDRRORejection
      | ."метаданныеПривязок" = metadataCoverage
   end

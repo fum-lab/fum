@@ -1260,17 +1260,28 @@ case "${1:-}" in
               "классИсключения":0,"слово":"d51be004","частотаСохранена":true,
               "образSHA256":$image,"контрольSHA256":$control,"подменаОтклонена":true}'
         ;;
-    --vz-записи-pstate-el1)
+    --vz-записи-pstate-el1|--vz-записи-pstate-el0)
         [[ $# == 2 && $2 == --квитанция && -f ${FUMA_A64_GRAPH_FORMS:-} ]] || exit 2
         build_vz
+        level=1
         stem=vz-pstate-immediate-el1
-        source="$source_dir/проба-записей-pstate-el1.S"
+        control=FUMA_BAD_PSTATE
+        count=8
+        values='{"состояниеВосстановлено":true,"записаны":[0,1]}'
+        if [[ $1 == --vz-записи-pstate-el0 ]]; then
+            level=0
+            stem=vz-pstate-immediate-el0
+            control=FUMA_BAD_PSTATE_EL0
+            count=5
+            values='{"состояниеВосстановлено":true,"записаны":[0,1],"отказов":3,"классИсключения":0,"уровеньОбработчика":1}'
+        fi
+        source="$source_dir/проба-записей-pstate-el$level.S"
         assemble_source "$stem" "$source"
-        assemble_source "$stem-control" "$source" -DFUMA_BAD_PSTATE
+        assemble_source "$stem-control" "$source" "-D$control"
         "$llvm_bin/llvm-objdump" -d "$output/$stem.o" |
             awk '$3=="msr" && $2 ~ /^d50[03]4[01](5f|7f|9f|bf)$/ && !seen[$2]++ {print $2}' |
             jq -Rn '[inputs]' > "$output/$stem.words.json"
-        names_json=$(jq -cn '[range(8) | "MSR_SI_pstate"]')
+        names_json=$(jq -cn --argjson count "$count" '[range($count) | "MSR_SI_pstate"]')
         profile=$(jq -ce --argjson names "$names_json" --slurpfile words "$output/$stem.words.json" \
             -f "$source_dir/сверить-кодировку-a64.jq" "$FUMA_A64_GRAPH_FORMS")
         bounded "$output/vz" --проверить-arm64 "$output/$stem.Image" > "$output/$stem.stdout"
@@ -1280,11 +1291,11 @@ case "${1:-}" in
             > "$output/$stem-control.stdout" 2> "$output/$stem-control.stderr" || status=$?
         [[ "$status" == 4 && ! -s "$output/$stem-control.stdout" ]]
         printf 'FUMA:VZ:TIMEOUT\n' | cmp - "$output/$stem-control.stderr"
-        jq -cn --arg scenario "$1" --slurpfile words "$output/$stem.words.json" --argjson profile "$profile" \
+        jq -cn --arg scenario "$1" --argjson level "$level" --argjson values "$values" --slurpfile words "$output/$stem.words.json" --argjson profile "$profile" \
             --arg image "$(shasum -a 256 < "$output/$stem.Image" | cut -d' ' -f1)" \
             --arg control "$(shasum -a 256 < "$output/$stem-control.Image" | cut -d' ' -f1)" \
-            '{"сценарий":$scenario,"уровень":1,"слова":$words[0],
-              "значения":{"состояниеВосстановлено":true,"записаны":[0,1]},
+            '{"сценарий":$scenario,"уровень":$level,"слова":$words[0],
+              "значения":$values,
               "образSHA256":$image,"контрольSHA256":$control,"подменаОтклонена":true} + $profile'
         ;;
     --vz-системные-псевдонимы-el1)
