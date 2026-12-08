@@ -96,6 +96,17 @@ def vectorTableInstruction($op; $args):
     | [($op|ascii_upcase)+"_asimdtbl_L"+$length+"_"+$length,
        vectorRegisterFields($d; {n:$table[0]}; $m) + {len:uint($count-1;2)}];
 
+def vectorUnaryInstruction($op; $args):
+    if ($args|length)!=2 then error("Унарная команда SIMD требует два регистра") else . end
+    | vectorRegisters([$args[0],$args[1],$args[1]]) as [$d,$n,$unused]
+    | (if $op=="mvn" then "not" else $op end) as $name
+    | {rev16:8,rev32:16,rev64:32,not:8,cnt:8,rbit:8,cls:32,clz:32}[$name] as $limit
+    | ({"b":8,"h":16,"s":32,"d":64}[$d.width[-1:]]) as $bits
+    | if $bits>$limit then error("Недопустимый размер элемента для " + $op) else . end
+    | [($name|ascii_upcase)+"_asimdmisc_R",
+       (vectorRegisterFields($d; $n; $n) | del(.Rm))
+       + {size:(if $name=="rbit" then "01" else vectorSize($d.width) end)}];
+
 def vectorPermuteInstruction($op; $args):
     if ($args|length)!=(if $op=="ext" then 4 else 3 end)
     then error("Неверное число операндов перестановки SIMD") else . end
@@ -286,6 +297,8 @@ def instruction($labels; $pc; $wordCount; $pageOffset):
       elif ($op|IN("uzp1","uzp2","trn1","trn2","zip1","zip2","ext"))
         then vectorPermuteInstruction($op; $args)
       elif ($op|IN("tbl","tbx")) then vectorTableInstruction($op; $args)
+      elif ($op|IN("rev16","rev32","rev64","cnt","rbit","not","mvn","cls","clz")) and ($args[0]|startswith("v"))
+        then vectorUnaryInstruction($op; $args)
       elif ($op|IN("add","sub","and","eor","orr")) and ($args|length) == 3 then
         [{add:"ADD_64_addsub_shift", sub:"SUB_64_addsub_shift",
           and:"AND_64_log_shift", eor:"EOR_64_log_shift", orr:"ORR_64_log_shift"}[$op],

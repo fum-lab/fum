@@ -51,6 +51,7 @@ def liveLevels($forms):
           {probe: ."проверкаПопарныхSIMDEL0VZ", scenario: "--vz-попарные-simd-el0", count: 67, formCount: 11, simdPair: true},
           {probe: ."проверкаПерестановокSIMDEL0VZ", scenario: "--vz-перестановки-simd-el0", count: 66, formCount: 7, simdPermute: true},
           {probe: ."проверкаТаблицSIMDEL0VZ", scenario: "--vz-таблицы-simd-el0", count: 16, formCount: 8, simdTable: true},
+          {probe: ."проверкаУнарныхSIMDEL0VZ", scenario: "--vz-унарные-simd-el0", count: 30, formCount: 8, simdUnary: true},
           {probe: ."проверкаПреобразованийFPEL0VZ", scenario: "--vz-float2int-el0", count: 83, float2int: true},
           {probe: ."проверкаУмноженияИДеленияVZ", scenario: "--vz-умножение-и-деление-el0", count: 14},
           {probe: ."проверкаПамятиVZ", scenario: "--vz-память-el0", count: 13, family: ["A64","ldst","ldst_pos"]},
@@ -294,6 +295,24 @@ def liveLevels($forms):
                     or any(.[]; ."поля".Rn!="11110")))
                   or (."слова"|unique|length)!=16
                   or ."значения" != {"форм":8,"случаев":76,"переходЧерезV31":true,"TBXСохраняетБайты":true}))
+             or ($expected.simdUnary == true and
+                 ([$forms[] | select(."тип"=="Instruction.Instruction" and
+                    ."путь"[0:3]==["A64","simd_dp","asimdmisc"] and
+                    (."путь"[-1]|test("^(REV16|REV32|REV64|CNT|RBIT|NOT|CLS|CLZ)_asimdmisc_R$")) and ."условиеПрофиля"==true)] as $unary |
+                  ([."кодировки"[]."путь"]|unique) != ([$unary[]."путь"]|unique)
+                  or any($unary[];
+                    ."ресурсыИнструкции"."поляЧтения" != ["Rn"]
+                    or ."ресурсыИнструкции"."поляЗаписи" != ["Rd"]
+                    or ."ресурсыИнструкции"."состояниеЧтения" != []
+                    or ."ресурсыИнструкции"."состояниеЗаписи" != [])
+                  or (."кодировки"|group_by(."путь")|any(.[];
+                    (.[0]."путь"[-1] | split("_")[0] |
+                      if IN("REV64","CLS","CLZ") then ["000","001","010","100","101","110"]
+                      elif .=="REV32" then ["000","001","100","101"]
+                      elif .=="RBIT" then ["001","101"] else ["000","100"] end) as $grid |
+                    (map(."поля" | .Q + .size)|sort) != $grid))
+                  or (."слова"|unique|length)!=30
+                  or ."значения" != {"форм":8,"случаев":60,"FPSRСохранён":true}))
              or ($expected.float2int == true and
                  (([."кодировки"[]."путь"] | sort) !=
                   ([$forms[] | select(."тип"=="Instruction.Instruction" and
