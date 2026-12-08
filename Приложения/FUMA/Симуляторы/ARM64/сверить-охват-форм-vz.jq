@@ -52,6 +52,7 @@ def liveLevels($forms):
           {probe: ."проверкаЛитераловИLDTRVZ", scenario: "--vz-литералы-и-ldtr-el0", count: 16,
            memory: ["loadlit","ldst_unpriv"]},
           {probe: ."проверкаПрямыхПереходовVZ", scenario: "--vz-переходы-el0", count: 9, branches: true},
+          {probe: ."проверкаFlagMнаEL0VZ", scenario: "--vz-flagm-el0", count: 5, formCount: 3, flagm: true},
           {probe: ."проверкаEXTRнаEL0VZ", scenario: "--vz-extr-el0", count: 4, formCount: 2, extract: true},
           {probe: ."проверкаCRCнаEL0VZ", scenario: "--vz-crc-el0", count: 8, crc: true},
           {probe: ."проверкаПеременныхСдвиговVZ", scenario: "--vz-переменные-сдвиги-el0", count: 8, variableShifts: true},
@@ -81,6 +82,12 @@ def liveLevels($forms):
                     and ."путь"[-1] != "BC_only_condbranch"
                     and ."ресурсыИнструкции"."полеПерехода" != null) | ."путь"] | sort)
                   or ."значения" != {"условныхФорм":7,"исходовНаФорму":2,"BLВозвращаетсяКСледующемуСлову":true}))
+             or ($expected.flagm == true and
+                 (."слова" != ["ba1f8545","ba1f8540","ba1f854f","3a00094d","3a00494d"]
+                  or [."кодировки"[]."путь"] !=
+                     ([range(3) | ["A64","dpreg","rmif","RMIF_only_rmif"]]
+                      + (["SETF8_only_setf","SETF16_only_setf"] | map(["A64","dpreg","setf",.])))
+                  or ."значения" != {"RMIF":{"Rn":"8000000000000006","сдвиг":63,"маски":[5,0,15],"до":"a","после":["f","a","d"]},"SETF":{"Wn":["00000180","00010000"],"до":"2","после":["a","7"]}}))
              or ($expected.extract == true and
                  (."слова" != ["138b0149","138b7d49","93cb0149","93cbfd49"]
                   or [."кодировки"[]."путь"] !=

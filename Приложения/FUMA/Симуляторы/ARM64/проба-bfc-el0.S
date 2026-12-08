@@ -44,6 +44,8 @@ first_access:
 #include "проба-однооперандных-форм-el0.S.inc"
 #elif defined(FUMA_BRANCH_EL0)
 #include "проба-переходов-el0.S.inc"
+#elif defined(FUMA_FLAGM_EL0)
+#include "проба-flagm-el0.S.inc"
 #elif defined(FUMA_EXTR_EL0)
 #include "проба-extr-el0.S.inc"
 #elif defined(FUMA_CRC_EL0)
