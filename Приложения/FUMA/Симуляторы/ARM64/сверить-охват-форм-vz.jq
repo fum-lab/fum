@@ -82,6 +82,7 @@ def liveLevels($forms):
           {probe: ."проверкаВекторныхДвухоперандныхFP32EL0VZ", scenario: "--vz-векторные-двухоперандные-fp32-el0", count: 29, formCount: 29, vectorBinaryFP32: true},
           {probe: ."проверкаВекторныхУнарныхSIMDEL0VZ", scenario: "--vz-векторные-унарные-simd-el0", count: 39, formCount: 39, vectorUnarySIMD: true},
           {probe: ."проверкаNZCVEL0VZ", scenario: "--vz-nzcv-el0", count: 3, formCount: 3, nzcv: true},
+          {probe: ."проверкаWFIEL1VZ", scenario: "--vz-wfi-el1", level: 1, count: 1, wfi: true},
           {probe: ."проверкаОтказовИсключенийEL0VZ", scenario: "--vz-отказы-исключений-el0", count: 6, rejection: true, exceptionRejections: true},
           {probe: ."проверкаПодсказокPAuthEL0VZ", scenario: "--vz-подсказки-pauth-el0", count: 13, formCount: 13, pauthHints: true},
           {probe: ."проверкаБарьеровИПодсказокEL0VZ", scenario: "--vz-барьеры-и-подсказки-el0", count: 10, formCount: 10, barriersAndHints: true},
@@ -572,6 +573,11 @@ def liveLevels($forms):
                      ["A64","control","hints","AUTIBSP_HI_hints"],
                      ["A64","control","hints","XPACLRI_HI_hints"]]
                   or ."значения" != {"форм":13,"случаев":7}))
+             or ($expected.wfi == true and
+                 (."слова" != ["d503207f"]
+                  or [."кодировки"[]."путь"] != [["A64","control","hints","WFI_HI_hints"]]
+                  or ."значения" != {"форм":1,"случаев":1,"irq":27,"возвратПослеWFI":true}
+                  or has("классИсключения")))
              or ($expected.nzcv == true and
                  (."слова" != ["d500401f","d500405f","d500403f"]
                   or [."кодировки"[]."путь"] != [

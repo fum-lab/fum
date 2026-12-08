@@ -1900,7 +1900,7 @@ case "${1:-}" in
               "образSHA256":$image,"контрольSHA256":$control,"контрольШириныSHA256":$width,
               "контрольКлючаSHA256":$key,"подменаОтклонена":true} + $profile'
         ;;
---vz-непосредственные-simd-el0|--vz-переносы-simd-el0|--vz-разноширинная-арифметика-simd-el0|--vz-арифметика-по-элементу-simd-el0|--vz-скалярная-арифметика-по-элементу-simd-el0|--vz-fp-по-элементу-simd-el0|--vz-смешанная-арифметика-по-элементу-simd-el0|--vz-скалярные-сдвиги-simd-el0|--vz-скалярные-попарные-simd-el0|--vz-скалярное-насыщение-simd-el0|--vz-скалярный-fmov-el0|--vz-скалярный-dup-el0|--vz-скалярные-операции-fp16-el0|--vz-расширенная-векторная-арифметика-el0|--vz-алиасы-битовых-полей-el0|--vz-широкие-переносы-и-ror-el0|--vz-регистровые-сдвиги-el0|--vz-векторные-унарные-fp16-el0|--vz-векторные-двухоперандные-fp16-el0|--vz-aes-el0|--vz-расписание-sha-el0|--vz-побитовые-операции-sha3-el0|--vz-sha512-el0|--vz-раунды-sha-el0|--vz-скалярные-унарные-fp16-el0|--vz-скалярные-двухоперандные-simd-el0|--vz-скалярные-унарные-simd-el0|--vz-векторные-двухоперандные-fp32-el0|--vz-векторные-унарные-simd-el0|--vz-nzcv-el0|--vz-подсказки-pauth-el0|--vz-барьеры-и-подсказки-el0|--vz-исключения-el0|--vz-отказы-исключений-el0)
+--vz-непосредственные-simd-el0|--vz-переносы-simd-el0|--vz-разноширинная-арифметика-simd-el0|--vz-арифметика-по-элементу-simd-el0|--vz-скалярная-арифметика-по-элементу-simd-el0|--vz-fp-по-элементу-simd-el0|--vz-смешанная-арифметика-по-элементу-simd-el0|--vz-скалярные-сдвиги-simd-el0|--vz-скалярные-попарные-simd-el0|--vz-скалярное-насыщение-simd-el0|--vz-скалярный-fmov-el0|--vz-скалярный-dup-el0|--vz-скалярные-операции-fp16-el0|--vz-расширенная-векторная-арифметика-el0|--vz-алиасы-битовых-полей-el0|--vz-широкие-переносы-и-ror-el0|--vz-регистровые-сдвиги-el0|--vz-векторные-унарные-fp16-el0|--vz-векторные-двухоперандные-fp16-el0|--vz-aes-el0|--vz-расписание-sha-el0|--vz-побитовые-операции-sha3-el0|--vz-sha512-el0|--vz-раунды-sha-el0|--vz-скалярные-унарные-fp16-el0|--vz-скалярные-двухоперандные-simd-el0|--vz-скалярные-унарные-simd-el0|--vz-векторные-двухоперандные-fp32-el0|--vz-векторные-унарные-simd-el0|--vz-nzcv-el0|--vz-wfi-el1|--vz-подсказки-pauth-el0|--vz-барьеры-и-подсказки-el0|--vz-исключения-el0|--vz-отказы-исключений-el0)
         [[ $# == 2 && $2 == --квитанция && -f ${FUMA_A64_GRAPH_FORMS:-} ]] || exit 2
         build_vz
         stem=vz-simd-immediate-el0
@@ -2057,6 +2057,11 @@ case "${1:-}" in
             source="$source_dir/проба-подсказок-pauth-el0.S"
             control=FUMA_BAD_AUTH
             values='{"форм":13,"случаев":7}'
+        elif [[ $1 == --vz-wfi-el1 ]]; then
+            stem=vz-wfi-el1
+            source="$source_dir/проба-wfi-el1.S"
+            control=FUMA_BAD_WFI
+            values='{"форм":1,"случаев":1,"irq":27,"возвратПослеWFI":true}'
         elif [[ $1 == --vz-nzcv-el0 ]]; then
             stem=vz-nzcv-el0
             source="$source_dir/проба-nzcv-el0.S"
@@ -2143,6 +2148,8 @@ case "${1:-}" in
                 next
             } scenario=="--vz-подсказки-pauth-el0" {
                 if ($2 ~ /^d503(211f|219f|215f|21df|231f|239f|235f|23df|233f|23bf|237f|23ff|20ff)$/ && !seen[$2]++) print $2; next
+            } scenario=="--vz-wfi-el1" {
+                if ($2 == "d503207f") print $2; next
             } scenario=="--vz-nzcv-el0" {
                 if ($3 ~ /^(cfinv|axflag|xaflag)$/ && !seen[$2]++) print $2; next
             } scenario=="--vz-векторные-унарные-simd-el0" {
@@ -2212,6 +2219,8 @@ case "${1:-}" in
             names_json='["NOP_HI_hints","YIELD_HI_hints","SEV_HI_hints","SEVL_HI_hints","WFE_HI_hints","DMB_BO_barriers","DSB_BO_barriers","ISB_BI_barriers","SB_only_barriers","CSDB_HI_hints"]'
         elif [[ $1 == --vz-подсказки-pauth-el0 ]]; then
             names_json='["PACIA1716_HI_hints","AUTIA1716_HI_hints","PACIB1716_HI_hints","AUTIB1716_HI_hints","PACIAZ_HI_hints","AUTIAZ_HI_hints","PACIBZ_HI_hints","AUTIBZ_HI_hints","PACIASP_HI_hints","AUTIASP_HI_hints","PACIBSP_HI_hints","AUTIBSP_HI_hints","XPACLRI_HI_hints"]'
+        elif [[ $1 == --vz-wfi-el1 ]]; then
+            names_json='["WFI_HI_hints"]'
         elif [[ $1 == --vz-nzcv-el0 ]]; then
             names_json='["CFINV_M_pstate","AXFLAG_M_pstate","XAFLAG_M_pstate"]'
         elif [[ $1 == --vz-векторные-унарные-simd-el0 ]]; then
@@ -2228,16 +2237,20 @@ case "${1:-}" in
             > "$output/$stem-control.stdout" 2> "$output/$stem-control.stderr" || status=$?
         [[ "$status" == 4 && ! -s "$output/$stem-control.stdout" ]]
         printf 'FUMA:VZ:TIMEOUT\n' | cmp - "$output/$stem-control.stderr"
+        execution_level=0
         exception_class=21
         if [[ $1 == --vz-отказы-исключений-el0 ]]; then
             exception_class=0
+        elif [[ $1 == --vz-wfi-el1 ]]; then
+            execution_level=1
+            exception_class=null
         fi
-        jq -cn --argjson exceptionClass "$exception_class" --arg scenario "$1" --argjson values "$values" --slurpfile words "$output/$stem.words.json" --argjson profile "$profile" \
+        jq -cn --argjson level "$execution_level" --argjson exceptionClass "$exception_class" --arg scenario "$1" --argjson values "$values" --slurpfile words "$output/$stem.words.json" --argjson profile "$profile" \
             --arg image "$(shasum -a 256 < "$output/$stem.Image" | cut -d' ' -f1)" \
             --arg control "$(shasum -a 256 < "$output/$stem-control.Image" | cut -d' ' -f1)" \
-            '{"сценарий":$scenario,"уровень":0,"классИсключения":$exceptionClass,"слова":$words[0],
+            '{"сценарий":$scenario,"уровень":$level,"слова":$words[0],
               "значения":$values,
-              "образSHA256":$image,"контрольSHA256":$control,"подменаОтклонена":true} + $profile'
+              "образSHA256":$image,"контрольSHA256":$control,"подменаОтклонена":true} + $profile + (if $exceptionClass == null then {} else {"классИсключения":$exceptionClass} end)'
         ;;
 --vz-float2int-el0)
         [[ $# == 2 && $2 == --квитанция && -f ${FUMA_A64_GRAPH_FORMS:-} ]] || exit 2
