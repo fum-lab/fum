@@ -54,6 +54,7 @@ def liveLevels($forms):
           {probe: ."проверкаПрямыхПереходовVZ", scenario: "--vz-переходы-el0", count: 9, branches: true},
           {probe: ."проверкаPAuthДанныхEL0VZ", scenario: "--vz-pauth-данные-el0", count: 19, pauthData: true},
           {probe: ."проверкаFlagMнаEL0VZ", scenario: "--vz-flagm-el0", count: 5, formCount: 3, flagm: true},
+          {probe: ."проверкаCASнаEL1VZ", scenario: "--vz-cas-ram", level: 1, count: 16, compareSwap: true},
           {probe: ."проверкаУпорядоченнойПамятиEL0VZ", scenario: "--vz-упорядоченная-память-el0", count: 8, limitedOrder: false},
           {probe: ."проверкаLORнаEL0VZ", scenario: "--vz-lor-el0", count: 8, limitedOrder: true},
           {probe: ."проверкаEXTRнаEL0VZ", scenario: "--vz-extr-el0", count: 4, formCount: 2, extract: true},
@@ -101,6 +102,13 @@ def liveLevels($forms):
                      ([range(3) | ["A64","dpreg","rmif","RMIF_only_rmif"]]
                       + (["SETF8_only_setf","SETF16_only_setf"] | map(["A64","dpreg","setf",.])))
                   or ."значения" != {"RMIF":{"Rn":"8000000000000006","сдвиг":63,"маски":[5,0,15],"до":"a","после":["f","a","d"]},"SETF":{"Wn":["00000180","00010000"],"до":"2","после":["a","7"]}}))
+             or ($expected.compareSwap == true and
+                 (."слова" != ["08a97d4b", "08a9fd4b", "08e97d4b", "08e9fd4b", "48a97d4b", "48a9fd4b", "48e97d4b", "48e9fd4b", "88a97d4b", "88a9fd4b", "88e97d4b", "88e9fd4b", "c8a97feb", "c8a9ffeb", "c8e97feb", "c8e9ffeb"]
+                  or ([."кодировки"[]."путь"] | sort) !=
+                     ([$forms[] | select(."путь"[0:3] == ["A64","ldst","comswap"]
+                        and ."условиеПрофиля" == true
+                        and ."ресурсыИнструкции"."эффектПамяти"."сравнениеИЗамена" != null) | ."путь"] | sort)
+                  or ."значения" != {"NZCV":"a0000000","ширинаБайт":[1,2,4,8],"база":["X10","SP"],"совпадениеИНесовпадение":true,"соседняяПамятьСохранена":true}))
              or ($expected.limitedOrder != null and
                  (."слова" != (if $expected.limitedOrder then
                      ["08df7d49","48df7d49","88df7d49","c8df7fe9","089f7d49","489f7d49","889f7d49","c89f7fe9"]
