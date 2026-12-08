@@ -2144,6 +2144,24 @@
       "состояниеЧтения": [],
       "состояниеЗаписи": [],
       "формы": [
+        "EXTR_32_extract",
+        "EXTR_64_extract"
+      ],
+      "источники": [
+        "https://github.com/rems-project/sail-arm/blob/329d5009fe33afcf6fa2cda0e52c1c1ed3d8a1d8/arm-v9.4-a/src/instrs64.sail"
+      ]
+    },
+    {
+      "поляЧтения": [
+        "Rn",
+        "Rm"
+      ],
+      "поляЗаписи": [
+        "Rd"
+      ],
+      "состояниеЧтения": [],
+      "состояниеЗаписи": [],
+      "формы": [
         "ASRV_32_dp_2src",
         "ASRV_64_dp_2src",
         "CRC32B_32C_dp_2src",

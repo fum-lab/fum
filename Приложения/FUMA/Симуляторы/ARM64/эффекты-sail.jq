@@ -620,3 +620,24 @@ def crcEffects($source; $base; $operation; $pattern):
                and contains("return(data[31 .. 0])") | not)
       then error("Не совпадают кодировка или эффекты CRC Sail: " + $operation) else . end
     | {"поляЧтения":["Rn","Rm"],"поляЗаписи":["Rd"],"состояниеЧтения":[],"состояниеЗаписи":[]};
+
+def extractEffects($source; $pattern):
+    "decode_extr_aarch64_instrs_integer_ins_ext_extract_immediate" as $decoder
+    | ($source | functionBody($decoder)) as $decode
+    | ($source | functionBody("execute_aarch64_instrs_integer_ins_ext_extract_immediate")) as $execute
+    | if ($pattern | IN("00010011100xxxxx0xxxxxxxxxxxxxxx","10010011110xxxxxxxxxxxxxxxxxxxxx") | not)
+         or sailPattern($source; $decoder; "DataProcImm") != "x00100111x0xxxxxxxxxxxxxxxxxxxxx"
+         or ($decode | contains("let 'd = UInt(Rd);") and contains("let 'n = UInt(Rn);")
+             and contains("let 'm = UInt(Rm);") and contains("if sf == 0b1 then 64 else 32")
+             and contains("if N != sf then {\n        throw(Error_Undefined())")
+             and contains("if sf == 0b0 & [imms[5]] == 0b1 then {\n        throw(Error_Undefined())")
+             and contains("let 'lsb = UInt(imms);")
+             and contains("execute_aarch64_instrs_integer_ins_ext_extract_immediate(d, datasize, lsb, m, n)") | not)
+         or ($execute | contains("operand1 : bits('datasize) = X_read(n, datasize);")
+             and contains("operand2 : bits('datasize) = X_read(m, datasize);")
+             and contains("operand1 @ operand2;")
+             and contains("concat[lsb + datasize - 1 .. lsb];")
+             and contains("X_set(d, datasize) = result")
+             and (test("PSTATE|SP_read|SP_set") | not) | not)
+      then error("Не совпадают кодировка или эффекты EXTR Sail") else . end
+    | {"поляЧтения":["Rn","Rm"],"поляЗаписи":["Rd"],"состояниеЧтения":[],"состояниеЗаписи":[]};
