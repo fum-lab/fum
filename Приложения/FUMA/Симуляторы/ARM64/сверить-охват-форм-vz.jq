@@ -82,6 +82,7 @@ def liveLevels($forms):
           {probe: ."проверкаВекторныхДвухоперандныхFP32EL0VZ", scenario: "--vz-векторные-двухоперандные-fp32-el0", count: 29, formCount: 29, vectorBinaryFP32: true},
           {probe: ."проверкаВекторныхУнарныхSIMDEL0VZ", scenario: "--vz-векторные-унарные-simd-el0", count: 39, formCount: 39, vectorUnarySIMD: true},
           {probe: ."проверкаNZCVEL0VZ", scenario: "--vz-nzcv-el0", count: 3, formCount: 3, nzcv: true},
+          {probe: ."проверкаБайтовогоРегистровогоСмещенияEL0VZ", scenario: "--vz-регистровое-смещение-байта-simd-el0", count: 3, formCount: 3, simdByteRegoff: true},
           {probe: ."проверкаПсевдонимовБарьеровEL0VZ", scenario: "--vz-псевдонимы-барьеров-el0", count: 2, formCount: 1, barrierAliases: true},
           {probe: ."проверкаWFIEL1VZ", scenario: "--vz-wfi-el1", level: 1, count: 1, wfi: true},
           {probe: ."проверкаУсловныхПсевдонимовEL0VZ", scenario: "--vz-условные-псевдонимы-el0", count: 10, formCount: 6, condselAliases: true},
@@ -613,6 +614,15 @@ def liveLevels($forms):
                   or any(."кодировки"[]; ."путь" != ["A64","control","barriers","DSB_BO_barriers"])
                   or [."кодировки"[]."поля".CRm] != ["0000","0100"]
                   or ."значения" != {"форм":2,"случаев":2,"чтения":[42,77]}))
+             or ($expected.simdByteRegoff == true and
+                 (."слова" != ["3c62681e","3c22681e","f8a27800"]
+                  or [."кодировки"[]."путь"] != [
+                     ["A64","ldst","ldst_regoff","LDR_B_ldst_regoff"],
+                     ["A64","ldst","ldst_regoff","STR_B_ldst_regoff"],
+                     ["A64","ldst","ldst_regoff","PRFM_P_ldst_regoff"]]
+                  or any(."кодировки"[]; ."поля".option != "011" or ."поля".Rn != "00000" or ."поля".Rm != "00010")
+                  or [."кодировки"[]."поля" | [.S,.Rt]] != [["0","11110"],["0","11110"],["1","00000"]]
+                  or ."значения" != {"форм":3,"случаев":1,"байтЗагрузки":68,"словоПослеЗаписи":"8877a55544332211"}))
              or ($expected.nzcv == true and
                  (."слова" != ["d500401f","d500405f","d500403f"]
                   or [."кодировки"[]."путь"] != [
