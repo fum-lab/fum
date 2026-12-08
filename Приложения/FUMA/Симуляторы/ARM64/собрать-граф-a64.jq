@@ -21,15 +21,27 @@ def displacement($labels; $pc; $label; $width):
     | pow(2; $width - 1) as $limit
     | if $offset < -$limit or $offset >= $limit then error("Дальний переход")
       else uint(($offset + 2 * $limit) % (2 * $limit); $width) end;
+def localADR($labels; $pc; $wordCount; $args):
+    ($labels[$args[1]] // error("Неизвестная метка: " + $args[1])) as $target
+    | if $target >= $wordCount then error("Метка ADR вне машинных слов графа: " + $args[1]) else . end
+    | (($target - $pc) * 4) as $delta
+    | if $delta < -1048576 or $delta >= 1048576 then error("Смещение ADR вне знаковых 21 бита") else . end
+    | (($delta + 2097152) % 2097152) as $encoded
+    | ["ADR_only_pcreladdr", {Rd:uint($args[0]|reg;5),
+                              immhi:uint(($encoded/4|floor);19), immlo:uint($encoded%4;2)}];
+
 def condition:
     . as $name
     | ["eq","ne","hs","lo","mi","pl","vs","vc","hi","ls","ge","lt","gt","le"] | index($name)
     // error("Неизвестное условие: " + $name);
 def registers($args):
     {Rd:uint($args[0]|reg;5), Rn:uint($args[1]|reg;5), Rm:uint($args[2]|reg;5)};
-def instruction($labels; $pc):
+def instruction($labels; $pc; $wordCount):
     .[0] as $op | .[1:] as $args
     | if $op == "ret" and ($args|length) == 0 then ["RET_64R_branch_reg", {Rn:"11110"}]
+      elif $op == "adr" then
+        if ($args|length) != 2 then error("ADR требует регистр и локальную метку")
+        else localADR($labels; $pc; $wordCount; $args) end
       elif ($op|startswith("b.")) and ($args|length) == 1 then
         ["B_only_condbranch", {cond:uint($op[2:]|condition;4), imm19:displacement($labels;$pc;$args[0];19)}]
       elif ($op|IN("cbz","cbnz")) and ($args|length) == 2 then
@@ -89,7 +101,7 @@ def instruction($labels; $pc):
      else error("Некорректная запись инструкции ARM64") end)
 | if (.instructions|length) == 0 then error("Пустое тело графа") else . end
 | .labels as $labels
-| .instructions | to_entries[]
-| .key as $pc | .value | instruction($labels; $pc) as [$form, $fields]
+| .instructions | length as $wordCount | to_entries[]
+| .key as $pc | .value | instruction($labels; $pc; $wordCount) as [$form, $fields]
 | $forms[$form] | if length == 1 then .[0] else error("Неоднозначная или отсутствующая форма: \($form)") end
 | encodedForm($fields) | ."слово"
