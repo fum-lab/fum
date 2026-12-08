@@ -1346,6 +1346,30 @@ case "${1:-}" in
               "слова":["d51003c4","d51003c6","d5100583","d5100585","d53003c4","d53003c8","d53004c8","d5300583","d5300587","d5300687"],
               "образSHA256":$image,"контрольSHA256":$control,"подменаОтклонена":true}'
         ;;
+    --vz-события-отладки-el1)
+        [[ $# == 2 && $2 == --квитанция ]] || exit 2
+        build_vz
+        stem=vz-debug-event-el1
+        source="$source_dir/проба-событий-отладки-el1.S"
+        assemble_source "$stem" "$source"
+        assemble_source "$stem-control" "$source" -DFUMA_BAD_DEBUG_EVENT
+        "$llvm_bin/llvm-objdump" -d "$output/$stem.o" |
+            awk '$2 ~ /^(d5100240|d51003ce|d51003e0|d51003ff|d510058a|d51005a0|d51005bf|d5300240|d538520b|d538600d)$/ && !seen[$2]++ {print $2}' | sort |
+            cmp <(printf 'd5100240\nd51003ce\nd51003e0\nd51003ff\nd510058a\nd51005a0\nd51005bf\nd5300240\nd538520b\nd538600d\n') -
+        bounded "$output/vz" --проверить-arm64 "$output/$stem.Image" > "$output/$stem.stdout"
+        printf 'FUMA:VZ:PSCI:OFF\n' | cmp - "$output/$stem.stdout"
+        status=0
+        bounded "$output/vz" --проверить-arm64 "$output/$stem-control.Image" \
+            > "$output/$stem-control.stdout" 2> "$output/$stem-control.stderr" || status=$?
+        [[ "$status" == 4 && ! -s "$output/$stem-control.stdout" ]]
+        printf 'FUMA:VZ:TIMEOUT\n' | cmp - "$output/$stem-control.stderr"
+        jq -cn --arg scenario "$1" \
+            --arg image "$(shasum -a 256 < "$output/$stem.Image" | cut -d' ' -f1)" \
+            --arg control "$(shasum -a 256 < "$output/$stem-control.Image" | cut -d' ' -f1)" \
+            '{"сценарий":$scenario,"уровень":1,"индексОстанова":5,"индексНаблюдения":3,"классыИсключений":[49,53],"адресЗаписиСверён":true,"записьПовторена":true,
+              "слова":["d5100240","d51003ce","d51003e0","d51003ff","d510058a","d51005a0","d51005bf","d5300240","d538520b","d538600d"],
+              "образSHA256":$image,"контрольSHA256":$control,"подменаОтклонена":true}'
+        ;;
     --vz-арбитраж-gic-el1)
         [[ $# == 2 && $2 == --квитанция ]] || exit 2
         build_vz
