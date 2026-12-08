@@ -63,6 +63,29 @@ def checkSimdLiteralMemoryResources($form; $resources):
           and ($resources."поляСтековогоУказателя" // [])==[] and $resources."полеСтековогоУказателя"==null
     else true end;
 
+def checkPrefetchAndAuthenticatedMemoryResources($form; $resources):
+    if $form."путь"[0:3]==["A64","ldst","ldst_pac"] and $form."операция"=="LDRA" then
+        INDEX($form."поляКодировки"[] | select(."имя"!=null); ."имя") as $bits
+        | (if $bits.M."шаблон"=="0" then "DA" else "DB" end) as $key
+        | ($bits.W."шаблон"=="1") as $writeback
+        | ($bits.M."шаблон"|IN("0","1")) and ($bits.W."шаблон"|IN("0","1"))
+          and $resources."эффектПамяти"==({"байтов":8,"направление":"чтение"}
+                    +(if $writeback then {"индексация":"до-доступа"} else {} end))
+          and $resources."поляЧтения"==["Rn"]
+          and $resources."поляЗаписи"==(["Rt"]+(if $writeback then ["Rn"] else [] end))
+          and $resources."поляСтековогоУказателя"==["Rn"]
+          and $resources."состояниеЧтения"==["AP"+$key+"KeyHi_EL1","AP"+$key+"KeyLo_EL1","PSTATE"]
+          and $resources."состояниеЗаписи"==[]
+    elif $form."путь"[0:2]==["A64","ldst"] and ($form."операция"|IN("PRFM_lit","PRFM_reg","PRFUM","PRFM_imm")) then
+        ($form."операция"=="PRFM_lit") as $literal
+        | $resources."поляЧтения"==(if $literal then [] elif $form."операция"=="PRFM_reg" then ["Rn","Rm"] else ["Rn"] end)
+          and $resources."поляЗаписи"==[] and ($resources|has("эффектПамяти")|not)
+          and ($resources."поляСтековогоУказателя" // [])==(if $literal then [] else ["Rn"] end)
+          and $resources."полеСтековогоУказателя"==null
+          and $resources."состояниеЧтения"==(if $literal then ["PC"] else [] end)
+          and $resources."состояниеЗаписи"==[]
+    else true end;
+
 def one: length == 1;
 def accessor:
     {"MRS": "A64.MRS", "MSR_reg": "A64.MSRregister", "MSR_imm": "A64.MSRimmediate"}[."операция"];
@@ -961,6 +984,7 @@ def attachFormResources($forms; $manifest; $conditions):
                       elif $remainingSIMDQC then ["FPSR.QC"] else [] end)
                 else true end)
              and checkSimdLiteralMemoryResources($matches[0]; $resources)
+             and checkPrefetchAndAuthenticatedMemoryResources($matches[0]; $resources)
              and checkRcpcResources($matches[0]; $resources)
              and checkAtomicMemoryResources($matches[0]; $resources)
              and checkExclusiveResources($matches[0]; $resources)
