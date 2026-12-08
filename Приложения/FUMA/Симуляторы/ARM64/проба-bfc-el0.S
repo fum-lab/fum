@@ -15,7 +15,7 @@ start:
     b.ne halt
     adr x0, vectors
     msr VBAR_EL1, x0
-#if defined(FUMA_PAC_BRANCH_EL0)
+#if defined(FUMA_PAC_BRANCH_EL0) || defined(FUMA_PAUTH_DATA_EL0)
     mov x0, #0x135
     msr APIAKeyLo_EL1, x0
     mov x0, #0x246
@@ -24,8 +24,28 @@ start:
     msr APIBKeyLo_EL1, x0
     mov x0, #0x468
     msr APIBKeyHi_EL1, x0
+#if defined(FUMA_PAUTH_DATA_EL0)
+    mov x0, #0x579
+    msr APDAKeyLo_EL1, x0
+    mov x0, #0x68a
+    msr APDAKeyHi_EL1, x0
+    mov x0, #0x79b
+    msr APDBKeyLo_EL1, x0
+    mov x0, #0x8ac
+    msr APDBKeyHi_EL1, x0
+    mov x0, #0x9bd
+    msr APGAKeyLo_EL1, x0
+    mov x0, #0xace
+    msr APGAKeyHi_EL1, x0
+    adr x0, image
+    msr SP_EL0, x0
+#endif
     mrs x0, SCTLR_EL1
     orr x0, x0, #0xc0000000
+#if defined(FUMA_PAUTH_DATA_EL0)
+    orr x0, x0, #0x08000000
+    orr x0, x0, #0x00002000
+#endif
     msr SCTLR_EL1, x0
     isb
 #endif
@@ -46,6 +66,8 @@ first_access:
 #include "проба-переходов-el0.S.inc"
 #elif defined(FUMA_FLAGM_EL0)
 #include "проба-flagm-el0.S.inc"
+#elif defined(FUMA_PAUTH_DATA_EL0)
+#include "проба-pauth-данных-el0.S.inc"
 #elif defined(FUMA_EXTR_EL0)
 #include "проба-extr-el0.S.inc"
 #elif defined(FUMA_CRC_EL0)

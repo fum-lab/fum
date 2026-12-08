@@ -52,6 +52,7 @@ def liveLevels($forms):
           {probe: ."проверкаЛитераловИLDTRVZ", scenario: "--vz-литералы-и-ldtr-el0", count: 16,
            memory: ["loadlit","ldst_unpriv"]},
           {probe: ."проверкаПрямыхПереходовVZ", scenario: "--vz-переходы-el0", count: 9, branches: true},
+          {probe: ."проверкаPAuthДанныхEL0VZ", scenario: "--vz-pauth-данные-el0", count: 19, pauthData: true},
           {probe: ."проверкаFlagMнаEL0VZ", scenario: "--vz-flagm-el0", count: 5, formCount: 3, flagm: true},
           {probe: ."проверкаEXTRнаEL0VZ", scenario: "--vz-extr-el0", count: 4, formCount: 2, extract: true},
           {probe: ."проверкаCRCнаEL0VZ", scenario: "--vz-crc-el0", count: 8, crc: true},
@@ -82,6 +83,16 @@ def liveLevels($forms):
                     and ."путь"[-1] != "BC_only_condbranch"
                     and ."ресурсыИнструкции"."полеПерехода" != null) | ."путь"] | sort)
                   or ."значения" != {"условныхФорм":7,"исходовНаФорму":2,"BLВозвращаетсяКСледующемуСлову":true}))
+             or ($expected.pauthData == true and
+                 (."слова" != ["dac103e9","dac113e9","dac10549","dac11549","dac10be9","dac11be9","dac10d49","dac11d49",
+                                "dac123e9","dac133e9","dac127e9","dac137e9","dac12be9","dac13be9","dac12fe9","dac13fe9",
+                                "dac143e9","dac147e9","9adf3149"]
+                  or [."кодировки"[]."путь"] !=
+                     ([("IA","IB","DA","DB","IZA","IZB","DZA","DZB") as $suffix | ("PAC","AUT") as $op
+                        | ["A64","dpreg","dp_1src",($op + $suffix + (if ($suffix|length)==2 then "_64P" else "_64Z" end) + "_dp_1src")]]
+                      + [["A64","dpreg","dp_1src","XPACI_64Z_dp_1src"],["A64","dpreg","dp_1src","XPACD_64Z_dp_1src"],
+                         ["A64","dpreg","dp_2src","PACGA_64P_dp_2src"]])
+                  or ."значения" != {"NZCV":"a0000000","парPACиAUT":8,"подписьИзменилаАдрес":true,"XPACВосстановилАдрес":true,"PACGAМладшие32Нулевые":true}))
              or ($expected.flagm == true and
                  (."слова" != ["ba1f8545","ba1f8540","ba1f854f","3a00094d","3a00494d"]
                   or [."кодировки"[]."путь"] !=
