@@ -8,7 +8,15 @@
     ldr x10, [x0]
     ldr x11, .LpageHistoryHeaderMagic
     cmp x10, x11
+#ifdef FUMA_PAGE_ARCHIVE
+    b.eq .LpagePublicationCRC
+    ldr x11, .LpageArchiveMagic
+    cmp x10, x11
+#endif
     b.ne .LpageBadPublication
+#ifdef FUMA_PAGE_ARCHIVE
+.LpagePublicationCRC:
+#endif
     mov w1, #508
     bl .Lcrc32Bytes
     adr x10, .LpageHistoryHeader

@@ -306,6 +306,17 @@
     cbnz w0, .Lfailure
     mov x21, #56
 .LpageHistorySelected:
+#ifdef FUMA_PAGE_ARCHIVE
+    adr x10, .LpageHistoryHeader
+    ldr x10, [x10]
+    ldr x11, .LpageArchiveMagic
+    cmp x10, x11
+    b.ne .LpageHistoryRaw
+    bl .LpageLoadArchive
+    cbnz w0, .LpageHistoryBadData
+    b .LpageHistoryLoaded
+.LpageHistoryRaw:
+#endif
     mov x20, #0
 .LpageReadHistory:
     adr x10, .LpageHistoryHeader
@@ -319,6 +330,9 @@
     add x20, x20, #1
     cmp x20, #3
     b.lo .LpageReadHistory
+#ifdef FUMA_PAGE_ARCHIVE
+.LpageHistoryLoaded:
+#endif
     adr x10, .Lused
     ldrh w11, [x10, #2]
     adr x10, .LpageHistoryReads
@@ -624,6 +638,9 @@
 #include "кэш-страницы.S.inc"
 #endif
 #include "представление-страницы.S.inc"
+#ifdef FUMA_PAGE_ARCHIVE
+#include "архив-истории-страницы.S.inc"
+#endif
 #include "публикация-истории-страницы.S.inc"
 #include "квитанция-расхождения-страницы.S.inc"
 #ifdef FUMA_PAGE_TIMING
