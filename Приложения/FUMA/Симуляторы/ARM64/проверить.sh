@@ -1236,17 +1236,29 @@ case "${1:-}" in
         printf 'Apple VM: два кадра RAM, версии 1 → 2 → 1, по 4096 байт через VirtIO\n'
         printf 'Apple VM: обе версии по 0x0000123456789000, первые результаты FUMA %s, %s, общая страница %s\n' "${values[0]}" "${values[8]}" "${values[16]}"
         ;;
-    --vz-отказы-actlr-nmi-el1)
+    --vz-отказы-actlr-nmi-el1|--vz-чтение-actlr-el1-el0)
         [[ $# == 2 && $2 == --квитанция && -f ${FUMA_A64_GRAPH_FORMS:-} ]] || exit 2
         build_vz
         stem=vz-actlr-nmi-el1
         source="$source_dir/проба-отказов-ctlr-nmi-el1.S"
+        control=FUMA_BAD_SYS_AVAILABILITY
+        words_pattern='^(d53c1023|d538c9a3)$'
+        names='["MRS_RS_systemmove","MRS_RS_systemmove"]'
+        rejection_level=1
+        if [[ $1 == --vz-чтение-actlr-el1-el0 ]]; then
+            stem=vz-actlr-el1-el0
+            source="$source_dir/проба-чтения-actlr-el1-el0.S"
+            control=FUMA_BAD_ACTLR
+            words_pattern='^d5381023$'
+            names='["MRS_RS_systemmove"]'
+            rejection_level=0
+        fi
         assemble_source "$stem" "$source"
-        assemble_source "$stem-control" "$source" -DFUMA_BAD_SYS_AVAILABILITY
+        assemble_source "$stem-control" "$source" "-D$control"
         "$llvm_bin/llvm-objdump" -d "$output/$stem.o" |
-            awk '$3=="mrs" && $2 ~ /^(d53c1023|d538c9a3)$/ {print $2}' |
+            awk -v pattern="$words_pattern" '$3=="mrs" && $2 ~ pattern && !seen[$2]++ {print $2}' |
             jq -Rn '[inputs]' > "$output/$stem.words.json"
-        profile=$(jq -ce --argjson names '["MRS_RS_systemmove","MRS_RS_systemmove"]' \
+        profile=$(jq -ce --argjson names "$names" \
             --slurpfile words "$output/$stem.words.json" -f "$source_dir/сверить-кодировку-a64.jq" "$FUMA_A64_GRAPH_FORMS")
         bounded "$output/vz" --проверить-arm64 "$output/$stem.Image" > "$output/$stem.stdout"
         printf 'FUMA:VZ:PSCI:OFF\n' | cmp - "$output/$stem.stdout"
@@ -1255,10 +1267,10 @@ case "${1:-}" in
             > "$output/$stem-control.stdout" 2> "$output/$stem-control.stderr" || status=$?
         [[ "$status" == 4 && ! -s "$output/$stem-control.stdout" ]]
         printf 'FUMA:VZ:TIMEOUT\n' | cmp - "$output/$stem-control.stderr"
-        jq -cn --arg scenario "$1" --slurpfile words "$output/$stem.words.json" --argjson profile "$profile" \
+        jq -cn --arg scenario "$1" --argjson rejectionLevel "$rejection_level" --slurpfile words "$output/$stem.words.json" --argjson profile "$profile" \
             --arg image "$(shasum -a 256 < "$output/$stem.Image" | cut -d' ' -f1)" \
             --arg control "$(shasum -a 256 < "$output/$stem-control.Image" | cut -d' ' -f1)" \
-            '{"сценарий":$scenario,"уровеньОтказа":1,"уровеньОбработчика":1,
+            '{"сценарий":$scenario,"уровеньОтказа":$rejectionLevel,"уровеньОбработчика":1,
               "классИсключения":0,"слова":$words[0],
               "образSHA256":$image,"контрольSHA256":$control,"подменаОтклонена":true} + $profile'
         ;;
