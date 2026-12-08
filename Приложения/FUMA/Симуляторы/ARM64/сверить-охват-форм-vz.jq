@@ -636,7 +636,23 @@ def metadataCoverage:
         })
     };
 
-."деталиФорм" as $forms
+def checkCompareSwapContention:
+    ."проверкаКонкуренцииCASVZ" as $receipt
+    | if $receipt == null then .
+      elif ($receipt | del(."образSHA256", ."контрольSHA256")) != {
+               "сценарий":"--vz-конкуренция-cas","vCPU":2,"уровень":1,"раундов":4096,
+               "память":"Normal Write-Back Inner Shareable",
+               "одноЯдроОтклонено":true,"подменаОтклонена":true,
+               "слова":["c8e8fe6c","4868fe8c"],"победителейНаОперацию":1,
+               "проверкаПарыПобедителя":true,"проверкаВозвратаПроигравшего":true}
+           or $receipt."образSHA256" == $receipt."контрольSHA256"
+           or any([$receipt."образSHA256", $receipt."контрольSHA256"][];
+                  type != "string" or (test("^[0-9a-f]{64}$") | not))
+      then error("Неверная квитанция конкуренции CAS на двух vCPU")
+      else . end;
+
+checkCompareSwapContention
+| ."деталиФорм" as $forms
 | if ($forms | type) != "array" or ($forms | length) != ."формы"."всего"
      or ($forms | map(formKey) | unique | length) != ($forms | length)
      or any($forms[]; (has("условиеПрофиля") | not)

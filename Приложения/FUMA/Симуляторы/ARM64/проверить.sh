@@ -1755,20 +1755,38 @@ case "${1:-}" in
             printf 'Apple VM: %s проверок инструкций подтверждены на EL0\n' "${#words[@]}"
         fi
         ;;
---vz-обмен-памятью|--vz-обмен-lor-без-областей)
+--vz-обмен-памятью|--vz-обмен-lor-без-областей|--vz-конкуренция-cas)
         [[ $# == 1 || ( $# == 2 && $2 == --квитанция ) ]] || exit 2
         build_vz
         stem=vz-ordered-message
         options=()
         lor=false
+        contention=false
+        source="$source_dir/проба-обмена-vz.S"
+        control_option=-DFUMA_MESSAGE_BAD_PAYLOAD
         if [[ $1 == --vz-обмен-lor-без-областей ]]; then
             stem=vz-lor-message
             options+=(-march=armv8.4-a -DFUMA_MESSAGE_LOR_WITHOUT_REGIONS)
             lor=true
+        elif [[ $1 == --vz-конкуренция-cas ]]; then
+            stem=vz-cas-contention
+            source="$source_dir/проба-атомарного-обмена-vz.S"
+            options+=(-march=armv8.4-a)
+            control_option=-DFUMA_CAS_BAD_PAIR
+            contention=true
+            if [[ $# == 2 ]]; then
+                [[ -f ${FUMA_A64_GRAPH_FORMS:-} ]] || exit 2
+                compare_graph_probe_words "$stem" "$1" c8e8fe6c 4868fe8c \
+                    < <(printf '%s\n' 'casal x8 x12 [x19]' 'caspal x8 x9 x12 x13 [x20]')
+            fi
         fi
-        assemble_source "$stem" "$source_dir/проба-обмена-vz.S" ${options[@]+"${options[@]}"}
-        assemble_source "$stem-control" "$source_dir/проба-обмена-vz.S" \
-            ${options[@]+"${options[@]}"} -DFUMA_MESSAGE_BAD_PAYLOAD
+        assemble_source "$stem" "$source" ${options[@]+"${options[@]}"}
+        assemble_source "$stem-control" "$source" ${options[@]+"${options[@]}"} "$control_option"
+        if [[ "$contention" == true ]]; then
+            "$llvm_bin/llvm-objdump" -d "$output/$stem.o" |
+                awk '$2 == "c8e8fe6c" || $2 == "4868fe8c" { print $2 }' |
+                cmp <(printf '%s\n' c8e8fe6c 4868fe8c) -
+        fi
         image="$output/$stem.Image"
         control="$output/$stem-control.Image"
         bounded "$output/vz" --проверить-arm64 "$image" --два-vcpu > "$output/$stem.stdout"
@@ -1786,12 +1804,18 @@ case "${1:-}" in
             printf 'FUMA:VZ:TIMEOUT\n' | cmp - "$output/$stem-$variant.stderr"
         done
         if [[ $# == 2 ]]; then
-            jq -cn --arg scenario "$1" --argjson lor "$lor" --arg image "$(shasum -a 256 < "$image" | cut -d' ' -f1)" \
+            jq -cn --arg scenario "$1" --argjson lor "$lor" --argjson contention "$contention" \
+                --arg image "$(shasum -a 256 < "$image" | cut -d' ' -f1)" \
                 --arg control "$(shasum -a 256 < "$control" | cut -d' ' -f1)" \
                 '{"сценарий":$scenario,"vCPU":2,"уровень":1,"раундов":4096,
                   "память":"Normal Write-Back Inner Shareable","образSHA256":$image,
                   "контрольSHA256":$control,"одноЯдроОтклонено":true,"подменаОтклонена":true}
-                 + (if $lor then {"LORID_EL1":"0000000000000000","областиLOR":0,"дескрипторыLOR":0} else {} end)'
+                 + (if $lor then {"LORID_EL1":"0000000000000000","областиLOR":0,"дескрипторыLOR":0} else {} end)
+                 + (if $contention then {"слова":["c8e8fe6c","4868fe8c"],"победителейНаОперацию":1,
+                                        "проверкаПарыПобедителя":true,"проверкаВозвратаПроигравшего":true}
+                    else {} end)'
+        elif [[ "$contention" == true ]]; then
+            printf 'Apple VM: 4096 раундов конкуренции CASAL и CASPAL на двух vCPU\n'
         elif [[ "$lor" == true ]]; then
             printf 'Apple VM: 4096 передач через STLLR и LDLAR на двух vCPU без областей LOR\n'
         else
