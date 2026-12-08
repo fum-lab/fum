@@ -1900,7 +1900,7 @@ case "${1:-}" in
               "образSHA256":$image,"контрольSHA256":$control,"контрольШириныSHA256":$width,
               "контрольКлючаSHA256":$key,"подменаОтклонена":true} + $profile'
         ;;
---vz-непосредственные-simd-el0|--vz-переносы-simd-el0|--vz-разноширинная-арифметика-simd-el0|--vz-арифметика-по-элементу-simd-el0|--vz-скалярная-арифметика-по-элементу-simd-el0|--vz-fp-по-элементу-simd-el0|--vz-смешанная-арифметика-по-элементу-simd-el0|--vz-скалярные-сдвиги-simd-el0|--vz-скалярные-попарные-simd-el0|--vz-скалярное-насыщение-simd-el0|--vz-скалярный-fmov-el0|--vz-скалярный-dup-el0|--vz-скалярные-операции-fp16-el0|--vz-расширенная-векторная-арифметика-el0|--vz-алиасы-битовых-полей-el0|--vz-широкие-переносы-и-ror-el0|--vz-регистровые-сдвиги-el0|--vz-векторные-унарные-fp16-el0|--vz-векторные-двухоперандные-fp16-el0)
+--vz-непосредственные-simd-el0|--vz-переносы-simd-el0|--vz-разноширинная-арифметика-simd-el0|--vz-арифметика-по-элементу-simd-el0|--vz-скалярная-арифметика-по-элементу-simd-el0|--vz-fp-по-элементу-simd-el0|--vz-смешанная-арифметика-по-элементу-simd-el0|--vz-скалярные-сдвиги-simd-el0|--vz-скалярные-попарные-simd-el0|--vz-скалярное-насыщение-simd-el0|--vz-скалярный-fmov-el0|--vz-скалярный-dup-el0|--vz-скалярные-операции-fp16-el0|--vz-расширенная-векторная-арифметика-el0|--vz-алиасы-битовых-полей-el0|--vz-широкие-переносы-и-ror-el0|--vz-регистровые-сдвиги-el0|--vz-векторные-унарные-fp16-el0|--vz-векторные-двухоперандные-fp16-el0|--vz-aes-el0)
         [[ $# == 2 && $2 == --квитанция && -f ${FUMA_A64_GRAPH_FORMS:-} ]] || exit 2
         build_vz
         stem=vz-simd-immediate-el0
@@ -1997,10 +1997,15 @@ case "${1:-}" in
             source="$source_dir/проба-векторных-двухоперандных-fp16-el0.S"
             control=FUMA_BAD_FP16_BINARY
             values='{"форм":24,"случаев":24,"битВектора":128}'
+        elif [[ $1 == --vz-aes-el0 ]]; then
+            stem=vz-aes-el0
+            source="$source_dir/проба-aes-el0.S"
+            control=FUMA_BAD_AES_DIRECTION
+            values='{"форм":4,"случаев":4,"битВектора":128}'
         fi
         assemble_source "$stem" "$source" -DFUMA_REGISTER_EXPECTED_EC=21
         assemble_source "$stem-control" "$source" -DFUMA_REGISTER_EXPECTED_EC=21 -D"$control"
-        "$llvm_bin/llvm-objdump" -d --mattr=+fullfp16,+rdm,+dotprod,+complxnum,+fp16fml --disassembler-options=no-aliases "$output/$stem.o" |
+        "$llvm_bin/llvm-objdump" -d --mattr=+fullfp16,+rdm,+dotprod,+complxnum,+fp16fml,+aes --disassembler-options=no-aliases "$output/$stem.o" |
             awk -v scenario="$1" -v elementops='smlal|sqdmlal|smlsl|sqdmlsl|mul|smull|sqdmull|sqdmulh|sqrdmulh|mla|umlal|mls|umlsl|umull|sqrdmlah|sqrdmlsh' -v diffops='saddl|saddw|ssubl|ssubw|addhn|sabal|subhn|sabdl|smlal|sqdmlal|smlsl|sqdmlsl|smull|sqdmull|pmull|uaddl|uaddw|usubl|usubw|raddhn|uabal|rsubhn|uabdl|umlal|umlsl|umull' 'scenario=="--vz-переносы-simd-el0" {
                 if ($3 ~ /^(dup|ins|smov|umov)$/ && ($4 ~ /^v30[.]/ || $4 ~ /^[xw]30,$/)) print $2; next
             } scenario=="--vz-разноширинная-арифметика-simd-el0" {
@@ -2037,6 +2042,8 @@ case "${1:-}" in
                 if ($3 ~ /^(frint[nmpzaxi]|fcvt[nmapz][su]|[su]cvtf|fcmgt|fcmeq|fcmlt|fcmge|fcmle|fabs|fneg|frecpe|frsqrte|fsqrt)$/ && $4=="v30.8h,") print $2; next
             } scenario=="--vz-векторные-двухоперандные-fp16-el0" {
                 if ($3 ~ /^f/ && $4=="v30.8h,") print $2; next
+            } scenario=="--vz-aes-el0" {
+                if ($3 ~ /^(aese|aesd|aesmc|aesimc)$/ && $4=="v30.16b,") print $2; next
             } $3 ~ /^(movi|orr|fmov|mvni|bic)$/ && ($4 ~ /^d30,$/ || ($4 ~ /^v30[.]/ && $5 !~ /^#0xff$/ && $5 !~ /^#0x1$/ && $5 !~ /^#0x0$/)) {print $2}' |
             jq -Rn '[inputs]' > "$output/$stem.words.json"
         names_json='["MOVI_asimdimm_L_sl","ORR_asimdimm_L_sl","MOVI_asimdimm_L_hl","ORR_asimdimm_L_hl","MOVI_asimdimm_M_sm","MOVI_asimdimm_N_b","FMOV_asimdimm_S_s","FMOV_asimdimm_H_h","MVNI_asimdimm_L_sl","BIC_asimdimm_L_sl","MVNI_asimdimm_L_hl","BIC_asimdimm_L_hl","MVNI_asimdimm_M_sm","MOVI_asimdimm_D_ds","MOVI_asimdimm_D2_d","FMOV_asimdimm_D2_d"]'
@@ -2076,6 +2083,8 @@ case "${1:-}" in
             names_json='["FRINTN_asimdmiscfp16_R","FRINTM_asimdmiscfp16_R","FRINTP_asimdmiscfp16_R","FRINTZ_asimdmiscfp16_R","FRINTA_asimdmiscfp16_R","FRINTX_asimdmiscfp16_R","FRINTI_asimdmiscfp16_R","FCVTNS_asimdmiscfp16_R","FCVTMS_asimdmiscfp16_R","FCVTAS_asimdmiscfp16_R","FCVTPS_asimdmiscfp16_R","FCVTZS_asimdmiscfp16_R","FCVTNU_asimdmiscfp16_R","FCVTMU_asimdmiscfp16_R","FCVTAU_asimdmiscfp16_R","FCVTPU_asimdmiscfp16_R","FCVTZU_asimdmiscfp16_R","SCVTF_asimdmiscfp16_R","UCVTF_asimdmiscfp16_R","FCMGT_asimdmiscfp16_FZ","FCMEQ_asimdmiscfp16_FZ","FCMLT_asimdmiscfp16_FZ","FCMGE_asimdmiscfp16_FZ","FCMLE_asimdmiscfp16_FZ","FABS_asimdmiscfp16_R","FNEG_asimdmiscfp16_R","FRECPE_asimdmiscfp16_R","FRSQRTE_asimdmiscfp16_R","FSQRT_asimdmiscfp16_R"]'
         elif [[ $1 == --vz-векторные-двухоперандные-fp16-el0 ]]; then
             names_json='["FMAXNM_asimdsamefp16_only","FMLA_asimdsamefp16_only","FADD_asimdsamefp16_only","FMULX_asimdsamefp16_only","FCMEQ_asimdsamefp16_only","FMAX_asimdsamefp16_only","FRECPS_asimdsamefp16_only","FMINNM_asimdsamefp16_only","FMLS_asimdsamefp16_only","FSUB_asimdsamefp16_only","FMIN_asimdsamefp16_only","FRSQRTS_asimdsamefp16_only","FMAXNMP_asimdsamefp16_only","FADDP_asimdsamefp16_only","FMUL_asimdsamefp16_only","FCMGE_asimdsamefp16_only","FACGE_asimdsamefp16_only","FMAXP_asimdsamefp16_only","FDIV_asimdsamefp16_only","FMINNMP_asimdsamefp16_only","FABD_asimdsamefp16_only","FCMGT_asimdsamefp16_only","FACGT_asimdsamefp16_only","FMINP_asimdsamefp16_only"]'
+        elif [[ $1 == --vz-aes-el0 ]]; then
+            names_json='["AESE_B_cryptoaes","AESD_B_cryptoaes","AESMC_B_cryptoaes","AESIMC_B_cryptoaes"]'
         fi
         profile=$(jq -ce --argjson names "$names_json" --slurpfile words "$output/$stem.words.json" \
             -f "$source_dir/сверить-кодировку-a64.jq" "$FUMA_A64_GRAPH_FORMS")
