@@ -83,6 +83,8 @@ def liveLevels($forms):
           {probe: ."проверкаВекторныхУнарныхSIMDEL0VZ", scenario: "--vz-векторные-унарные-simd-el0", count: 39, formCount: 39, vectorUnarySIMD: true},
           {probe: ."проверкаNZCVEL0VZ", scenario: "--vz-nzcv-el0", count: 3, formCount: 3, nzcv: true},
           {probe: ."проверкаWFIEL1VZ", scenario: "--vz-wfi-el1", level: 1, count: 1, wfi: true},
+          {probe: ."проверкаESBИHINTEL0VZ", scenario: "--vz-esb-и-hint-el0", count: 2, esbHint: true},
+          {probe: ."проверкаОтказовSYSИSYSLEL0VZ", scenario: "--vz-отказы-sys-и-sysl-el0", count: 2, rejection: true, sysRejections: true},
           {probe: ."проверкаОтказовИсключенийEL0VZ", scenario: "--vz-отказы-исключений-el0", count: 6, rejection: true, exceptionRejections: true},
           {probe: ."проверкаПодсказокPAuthEL0VZ", scenario: "--vz-подсказки-pauth-el0", count: 13, formCount: 13, pauthHints: true},
           {probe: ."проверкаБарьеровИПодсказокEL0VZ", scenario: "--vz-барьеры-и-подсказки-el0", count: 10, formCount: 10, barriersAndHints: true},
@@ -573,6 +575,14 @@ def liveLevels($forms):
                      ["A64","control","hints","AUTIBSP_HI_hints"],
                      ["A64","control","hints","XPACLRI_HI_hints"]]
                   or ."значения" != {"форм":13,"случаев":7}))
+             or ($expected.esbHint == true and
+                 (."слова" != ["d503221f","d5032fff"]
+                  or [."кодировки"[]."путь"] != [["A64","control","hints","ESB_HI_hints"],["A64","control","hints","HINT_HM_hints"]]
+                  or ."значения" != {"форм":2,"случаев":2}))
+             or ($expected.sysRejections == true and
+                 (."слова" != ["d508001f","d5280009"]
+                  or [."кодировки"[]."путь"] != [["A64","control","systeminstrs","SYS_CR_systeminstrs"],["A64","control","systeminstrs","SYSL_RC_systeminstrs"]]
+                  or ."значения" != {"форм":2,"случаев":2}))
              or ($expected.wfi == true and
                  (."слова" != ["d503207f"]
                   or [."кодировки"[]."путь"] != [["A64","control","hints","WFI_HI_hints"]]
@@ -821,7 +831,7 @@ def liveLevels($forms):
              or ($expected.exceptionRejections == true and ."значения" != {"форм":6,"случаев":6})
              or ($expected.rejection == true and
                  (."классИсключения" != 0 or any(."кодировки"[];
-                    $catalog[."путь" | @json]."условиеПрофиля" != ($expected.exceptionReturns == true or $expected.exceptionRejections == true)
+                    $catalog[."путь" | @json]."условиеПрофиля" != ($expected.exceptionReturns == true or $expected.exceptionRejections == true or $expected.sysRejections == true)
                     or (if $expected.exceptionReturns then
                          ."путь"[0:3] != ["A64","control","branch_reg"]
                          or ({ERET_64E_branch_reg:"d69f03e0", ERETAA_64E_branch_reg:"d69f0bff",
@@ -829,6 +839,8 @@ def liveLevels($forms):
                         elif $expected.exceptionRejections then
                             ."путь"[0:3] != ["A64","control","exception"]
                             or ({"HVC_EX_exception":"d4000a22","SMC_EX_exception":"d4000a23","HLT_EX_exception":"d4400a20","DCPS1_DC_exception":"d4a00a21","DCPS2_DC_exception":"d4a00a22","DCPS3_DC_exception":"d4a00a23"}[."путь"[-1]] != ."слово")
+                        elif $expected.sysRejections then
+                            false
                         elif $expected.hbc then
                          ."путь" != ["A64","control","condbranch","BC_only_condbranch"] or ."слово" != "54000070"
                         elif $expected.tev then
@@ -872,7 +884,7 @@ def liveLevels($forms):
         success: [.[].success | numbers],
         failure: [.[].failure | numbers],
         wordExecutions: [.[].wordExecution | objects],
-        wordRejection: ([.[] | select(.failure != null and (.receipt."сценарий" | IN("--vz-fp16-отказы","--vz-cssc-отказы-el0","--vz-hbc-отказ-el0","--vz-pauth-lr-отказы-el0","--vz-tev-отказ-el0","--vz-возвраты-исключений-el0","--vz-отказы-исключений-el0"))) | .receipt] | first)}})
+        wordRejection: ([.[] | select(.failure != null and (.receipt."сценарий" | IN("--vz-fp16-отказы","--vz-cssc-отказы-el0","--vz-hbc-отказ-el0","--vz-pauth-lr-отказы-el0","--vz-tev-отказ-el0","--vz-возвраты-исключений-el0","--vz-отказы-исключений-el0","--vz-отказы-sys-и-sysl-el0"))) | .receipt] | first)}})
     | from_entries;
 
 def attachBitfieldAliasExecution:
