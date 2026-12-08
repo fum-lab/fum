@@ -732,14 +732,40 @@ def attachBFCExecution:
           end
       end;
 
-def checkScalarDupAlias:
-    if ."проверкаСкалярногоDUPEL0VZ" == null then .
-    elif ([."деталиФорм"[]
-        | select(."путь" == ["A64","simd_dp","asisdone","DUP_asisdone_only","MOV"])
-        | [."тип", ."операция", ."условиеПрофиля"]]) !=
-        [["Instruction.InstructionAlias","MOV_DUP_advsimd_elt",true]]
-    then error("Каталог не подтверждает псевдоним MOV для скалярного DUP")
-    else . end;
+def simdMovAliases:
+    [
+      {path:["A64","simd_dp","asisdone","DUP_asisdone_only","MOV"], operation:"MOV_DUP_advsimd_elt",
+       receipt:"проверкаСкалярногоDUPEL0VZ", scenario:"--vz-скалярный-dup-el0"},
+      {path:["A64","simd_dp","asimdins","UMOV_asimdins_W_w","MOV"], operation:"MOV_UMOV_advsimd", imm5:"^[01]{2}100$",
+       receipt:"проверкаПереносовSIMDEL0VZ", scenario:"--vz-переносы-simd-el0", operandDependent:true},
+      {path:["A64","simd_dp","asimdins","UMOV_asimdins_X_x","MOV"], operation:"MOV_UMOV_advsimd", imm5:"^[01]1000$",
+       receipt:"проверкаПереносовSIMDEL0VZ", scenario:"--vz-переносы-simd-el0"},
+      {path:["A64","simd_dp","asimdins","INS_asimdins_IR_r","MOV"], operation:"MOV_INS_advsimd_gen",
+       receipt:"проверкаПереносовSIMDEL0VZ", scenario:"--vz-переносы-simd-el0"},
+      {path:["A64","simd_dp","asimdins","INS_asimdins_IV_v","MOV"], operation:"MOV_INS_advsimd_elt",
+       receipt:"проверкаПереносовSIMDEL0VZ", scenario:"--vz-переносы-simd-el0"}
+    ];
+
+def checkSIMDMovAliases($forms):
+    . as $report
+    | reduce (simdMovAliases[] | select($report[.receipt] != null)) as $alias (.;
+        if ([$forms[] | select(."путь" == $alias.path)
+             | [."тип", ."операция", ."условиеПрофиля"]]) !=
+           [["Instruction.InstructionAlias",$alias.operation,(if $alias.operandDependent then null else true end)]]
+        then error("Каталог не подтверждает псевдоним " + ($alias.path | join("/")))
+        elif $alias.imm5 != null and
+           ([$report[$alias.receipt]."кодировки"[]
+              | select(."путь" == $alias.path[:-1]) | ."поля".imm5]
+            | length == 0 or any(.[]; type != "string" or (test($alias.imm5) | not)))
+        then error("Операнд не соответствует псевдониму " + ($alias.path | join("/")))
+        else . end);
+
+def simdMovExecution($aliases; $live):
+    $aliases[."путь" | @json] as $alias
+    | if $alias == null then null
+      else $live[$alias.path[:-1] | @json].wordExecutions
+           | {wordExecutions: map(select(."сценарий" == $alias.scenario))}
+      end;
 
 def attachCHKFEATExecution:
     ."проверкаCHKFEATVZ" as $receipt
@@ -1164,14 +1190,14 @@ checkCompareSwapContention
   then error("Состав отчёта форм ARM64 не совпадает с инвентарём")
   else guestWords as $guest
      | liveLevels($forms) as $live
-     | checkScalarDupAlias
+     | checkSIMDMovAliases($forms)
+     | INDEX(simdMovAliases[]; .path | @json) as $aliases
      | attachBFCExecution
      | attachCHKFEATExecution
      | ."деталиФорм" |= map(
-         (if ."тип" == "Instruction.Instruction" then $live[."путь" | @json] elif ."тип" == "Instruction.InstructionAlias"
-                 and ."путь" == ["A64","simd_dp","asisdone","DUP_asisdone_only","MOV"]
-              then $live[."путь"[:-1] | @json]
-              else null end) as $case
+         (if ."тип" == "Instruction.Instruction" then $live[."путь" | @json]
+          elif ."тип" == "Instruction.InstructionAlias" then simdMovExecution($aliases; $live)
+          else null end) as $case
          | if $case.wordRejection == null then . else . + {"гостевойОтказ": $case.wordRejection} end
          | if ($case.wordExecutions | length) == 0 then . else
              . + {"гостевоеИсполнение": $case.wordExecutions[0],
