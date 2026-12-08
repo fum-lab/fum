@@ -55,6 +55,23 @@ def generalRegisterBits($prefix):
     then .[1:] | if . == "zr" then "11111" else uint(tonumber; 5) end
     else error("Ожидался регистр " + $prefix + ": " + .) end;
 
+def conversionRegister:
+    if test("^[wx]") then
+        .[0:1] as $prefix | {width:(if $prefix=="w" then "32" else "64" end), bits:generalRegisterBits($prefix)}
+    elif test("^[hsd]([0-9]|[12][0-9]|3[01])$") then
+        {width:(.[0:1]|ascii_upcase),bits:uint(.[1:]|tonumber;5)}
+    elif test("^v([0-9]|[12][0-9]|3[01])[.]d\\[1\\]$") then
+        {width:"V",bits:uint(.[1:]|split(".")[0]|tonumber;5)}
+    else error("Неверный регистр преобразования FP: " + .) end;
+
+def floatIntegerInstruction($op; $args):
+    if ($args|length)!=2 then error("Преобразование FP требует два регистра") else . end
+    | ($args|map(conversionRegister)) as [$dst,$src]
+    | (if $dst.width=="V" and $src.width=="64" then "V64I"
+       elif $dst.width=="64" and $src.width=="V" then "64VX"
+       else $dst.width+$src.width end) as $width
+    | [($op|ascii_upcase) + "_" + $width + "_float2int", {Rd:$dst.bits,Rn:$src.bits}];
+
 def extractInstruction($args):
     if ($args | length) != 4 then error("EXTR требует три регистра и смещение") else . end
     | (if $args[0] | startswith("x") then "x" else "w" end) as $prefix
@@ -227,6 +244,7 @@ def instruction($labels; $pc; $wordCount; $pageOffset):
       elif ($op|test("^(ldaxr|ldxr|stlxr|stxr)[bh]?$")) then exclusiveMemoryInstruction($op; $args)
       elif $op == "clrex" and ($args|length) <= 1 then
         ["CLREX_BN_barriers", {CRm:(if ($args|length) == 0 then "1111" else uint($args[0]|imm;4) end)}]
+      elif ($op|test("^(fcvt[amnpz][su]|[su]cvtf|fjcvtzs|fmov)$")) then floatIntegerInstruction($op; $args)
       elif ($op|test("^(cas|swp|ldadd|ldclr|ldeor|ldset|ldsmax|ldsmin|ldumax|ldumin)(a|al|l)?[bh]?$")) then atomicMemoryInstruction($op; $args)
       elif ($op|test("^casp(a|al|l)?$")) then compareSwapPairInstruction($op; $args)
       elif ($op|IN("rmif","setf8","setf16")) then flagManipulationInstruction($op; $args)

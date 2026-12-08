@@ -43,6 +43,7 @@ def liveLevels($forms):
           {probe: ."проверкаАрифметикиСоСдвигомVZ", scenario: "--vz-арифметика-со-сдвигом-el0", count: 8},
           {probe: ."проверкаБитовыхПолейVZ", scenario: "--vz-битовые-поля-el0", count: 12},
           {probe: ."проверкаУсловныхФормVZ", scenario: "--vz-условные-формы-el0", count: 16},
+          {probe: ."проверкаПреобразованийFPEL0VZ", scenario: "--vz-float2int-el0", count: 83, float2int: true},
           {probe: ."проверкаУмноженияИДеленияVZ", scenario: "--vz-умножение-и-деление-el0", count: 14},
           {probe: ."проверкаПамятиVZ", scenario: "--vz-память-el0", count: 13, family: ["A64","ldst","ldst_pos"]},
           {probe: ."проверкаИндексацииVZ", scenario: "--vz-индексация-el0", count: 26, memory: ["ldst_immpre","ldst_immpost"]},
@@ -144,6 +145,12 @@ def liveLevels($forms):
                           ."путь" == ["A64","control","barriers","CLREX_BN_barriers"])) | ."путь"] | sort)
                   or ."значения" != {"NZCV":"a0000000","ширинаБайт":[1,2,4,8],"база":["X0"],
                      "статусЗаписи":0,"статусПослеCLREX":1,"соседняяПамятьСохранена":true}))
+             or ($expected.float2int == true and
+                 (([."кодировки"[]."путь"] | sort) !=
+                  ([$forms[] | select(."тип"=="Instruction.Instruction" and
+                    ."путь"[0:3]==["A64","simd_dp","float2int"] and ."условиеПрофиля"==true) | ."путь"] | sort)
+                  or (."слова"|unique|length)!=83
+                  or ."значения" != {"FPCR":"0","преобразованийВЦелые":180,"обратныхФорм":12,"переносовБитов":10,"FJCVTZS":true}))
              or ($expected.swap == true and
                  (."слова" != ["38228001","38628001","38a28001","38e28001","78228001","78628001","78a28001","78e28001",
                                 "b8228001","b8628001","b8a28001","b8e28001","f8228001","f8628001","f8a28001","f8e28001"]

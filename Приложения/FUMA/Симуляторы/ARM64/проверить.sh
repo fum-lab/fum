@@ -1494,6 +1494,56 @@ case "${1:-}" in
             printf 'Apple VM: LDAXR/STLXR изменили RAM с 41 на 42, без MMU подтверждён Data Abort на LDAXR\n'
         fi
         ;;
+--vz-float2int-el0)
+        [[ $# == 2 && $2 == --квитанция && -f ${FUMA_A64_GRAPH_FORMS:-} ]] || exit 2
+        build_vz
+        stem=vz-float2int-el0
+        source="$source_dir/проба-float2int-el0.S"
+        options=(-march=armv8.4-a+fp16 -DFUMA_REGISTER_EXPECTED_EC=21)
+        assemble_source "$stem" "$source" "${options[@]}"
+        assemble_source "$stem-control" "$source" "${options[@]}" -DFUMA_BAD_ROUNDING
+        "$llvm_bin/llvm-objdump" -d --mattr=+fullfp16,+jsconv "$output/$stem.o" |
+            awk '
+                function width(r) {
+                    if (r ~ /^w/) return "32"
+                    if (r ~ /^x/) return "64"
+                    return toupper(substr(r,1,1))
+                }
+                /[[:space:]](scvtf|ucvtf|fjcvtzs|fcvt[amnpz][su]|fmov)[[:space:]]/ {
+                    sub(/,$/, "", $4)
+                    if ($3=="fmov" && $4 !~ /^(h1|s1|d1|x1|w1|v1[.]d\[1\])$/) next
+                    suffix=width($4) width($5)
+                    if ($3=="fmov" && $4=="v1.d[1]") suffix="V64I"
+                    if ($3=="fmov" && $5=="v1.d[1]") suffix="64VX"
+                    name=toupper($3) "_" suffix "_float2int"
+                    if (!seen[name]++) print $2, name, $3, $4, $5
+                }' > "$output/$stem.forms"
+        [[ $(wc -l < "$output/$stem.forms") -eq 83 ]]
+        words=(); paths=(); graph_instructions=()
+        while read -r word name op dst src; do
+            words+=("$word")
+            paths+=("$name")
+            graph_instructions+=("$op $dst $src")
+        done < "$output/$stem.forms"
+        compare_graph_probe_words "$stem" "$1" "${words[@]}" < <(printf '%s\n' "${graph_instructions[@]}")
+        words_json=$(jq -cn '$ARGS.positional' --args "${words[@]}")
+        names_json=$(jq -cn '$ARGS.positional' --args "${paths[@]}")
+        profile=$(jq -ce --argjson names "$names_json" --slurpfile words <(printf '%s\n' "$words_json") \
+            -f "$source_dir/сверить-кодировку-a64.jq" "$FUMA_A64_GRAPH_FORMS")
+        bounded "$output/vz" --проверить-arm64 "$output/$stem.Image" > "$output/$stem.stdout"
+        printf 'FUMA:VZ:PSCI:OFF\n' | cmp - "$output/$stem.stdout"
+        status=0
+        bounded "$output/vz" --проверить-arm64 "$output/$stem-control.Image" \
+            > "$output/$stem-control.stdout" 2> "$output/$stem-control.stderr" || status=$?
+        [[ "$status" == 4 && ! -s "$output/$stem-control.stdout" ]]
+        printf 'FUMA:VZ:TIMEOUT\n' | cmp - "$output/$stem-control.stderr"
+        jq -cn --arg scenario "$1" --argjson words "$words_json" --argjson profile "$profile" \
+            --arg image "$(shasum -a 256 < "$output/$stem.Image" | cut -d' ' -f1)" \
+            --arg control "$(shasum -a 256 < "$output/$stem-control.Image" | cut -d' ' -f1)" \
+            '{"сценарий":$scenario,"уровень":0,"классИсключения":21,"слова":$words,
+              "значения":{"FPCR":"0","преобразованийВЦелые":180,"обратныхФорм":12,"переносовБитов":10,"FJCVTZS":true},
+              "образSHA256":$image,"контрольSHA256":$control,"подменаОтклонена":true} + $profile'
+        ;;
 --vz-fp-регистры-el0|--vz-регистры-потока-el0|--vz-bfc-el0|--vz-chkfeat-el0|--vz-32-битные-формы-el0|--vz-логические-формы-el0|--vz-однооперандные-формы-el0|--vz-cssc-отказы-el0|--vz-формы-с-переносом-el0|--vz-формы-со-стеком-el0|--vz-арифметика-со-сдвигом-el0|--vz-битовые-поля-el0|--vz-условные-формы-el0|--vz-умножение-и-деление-el0|--vz-память-el0|--vz-индексация-el0|--vz-смещения-el0|--vz-пары-el0|--vz-литералы-и-ldtr-el0|--vz-переходы-el0|--vz-регистровые-переходы-el0|--vz-адреса-pc-el0|--vz-переменные-сдвиги-el0|--vz-crc-el0|--vz-extr-el0|--vz-упорядоченная-память-el0|--vz-lor-el0|--vz-flagm-el0|--vz-pauth-данные-el0|--vz-pac-переходы-el0|--vz-pauth-lr-отказы-el0|--vz-tev-отказ-el0|--vz-возвраты-исключений-el0|--vz-возвраты-исключений-el1|--vz-hbc-отказ-el0)
         [[ $# == 1 || ( $# == 2 && $2 == --квитанция ) ]] || exit 2
         build_vz
