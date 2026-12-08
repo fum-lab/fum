@@ -522,8 +522,8 @@ def attachFormResources($forms; $manifest; $conditions):
              and ($resources | if has("эффектПамяти") then
                     ."эффектПамяти" as $memory
                     | ($memory | type == "object"
-                      and (keys - ["байтов","индексация","направление","правилоПривилегий","элементов","упорядочение"]) == []
-                      and (."байтов" | IN(1,2,4,8)) and (."направление" | IN("чтение","запись")))
+                      and (keys - ["байтов","индексация","направление","правилоПривилегий","элементов","упорядочение","сравнениеИЗамена"]) == []
+                      and (."байтов" | IN(1,2,4,8)) and (."направление" | IN("чтение","запись","чтение-и-запись")))
                     and (if $memory | has("правилоПривилегий") then
                           $memory."правилоПривилегий" == "AArch64_IsUnprivAccessPriv"
                           and ($memory | has("индексация") or has("элементов") | not)
@@ -536,6 +536,16 @@ def attachFormResources($forms; $manifest; $conditions):
                               "вид":(if $load then "acquire" else "release" end),
                               "ограниченное":($matches[0]."операция" | test("^(LDLAR|STLLR)"))}
                          else $memory | has("упорядочение") | not end)
+                    and (if $matches[0]."путь"[0:3] == ["A64","ldst","comswap"] then
+                          ($matches[0]."поляКодировки" | map({key:."имя",value:."шаблон"} | select(.key != null)) | from_entries) as $bits
+                          | ($memory | keys) == ["байтов","направление","сравнениеИЗамена"]
+                          and $memory."направление" == "чтение-и-запись"
+                          and $memory."байтов" == {"00":1,"01":2,"10":4,"11":8}[$bits.size]
+                          and $memory."сравнениеИЗамена" == {
+                              "acquireПриRsНеZR":($bits.L == "1"),"releaseПриЗаписи":($bits.o0 == "1")}
+                          and $resources."поляЧтения" == ["Rn","Rs","Rt"] and $resources."поляЗаписи" == ["Rs"]
+                          and $resources."поляСтековогоУказателя" == ["Rn"]
+                         else ($memory | has("сравнениеИЗамена") | not) and $memory."направление" != "чтение-и-запись" end)
                     and (if $memory | has("элементов") then
                           $memory."элементов" == 2 and ($memory."байтов" | IN(4,8))
                           and (if $memory."направление" == "чтение" then ."поляЗаписи" else ."поляЧтения" end
