@@ -729,10 +729,10 @@ def attachFormResources($forms; $manifest; $conditions):
         | ($name | endswith("_floatdp1") and (startswith("BFCVT_")|not)) as $unaryFP
         | ($name | test("^(F(CVT[NL]|CVTXN|RINT[AIMNPXZ]|RINT(32|64)[XZ]|CVT[NMAPZ][SU]|CM(GT|EQ|LT|GE|LE)|ABS|NEG|RECPE|RSQRTE|SQRT)|[SU]CVTF|URECPE|URSQRTE)_asimdmisc_(R|N|L|FZ)$")) as $vectorFPMisc
         | ($matches[0]."путь"[0:3]==["A64","simd_dp","asimdmiscfp16"]) as $vectorHalfMisc
-        | ($matches[0]."путь"[0:3]==["A64","simd_dp","asisdmisc"]) as $scalarMisc
+        | ($matches[0]."путь"[0:3]|IN(["A64","simd_dp","asisdmisc"],["A64","simd_dp","asisdmiscfp16"])) as $scalarMisc
         | ($scalarMisc and ($name|startswith("F") or test("^[SU]CVTF_"))) as $scalarMiscFP
         | ($scalarMisc and ($name|test("^(SUQADD|USQADD|SQABS|SQNEG|SQXTN|SQXTUN|UQXTN)_"))) as $scalarMiscQC
-        | ($matches[0]."путь"[0:3]==["A64","simd_dp","asisdsame"]) as $scalarSame
+        | ($matches[0]."путь"[0:3]|IN(["A64","simd_dp","asisdsame"],["A64","simd_dp","asisdsamefp16"])) as $scalarSame
         | ($scalarSame and ($name|startswith("F"))) as $scalarSameFP
         | ($scalarSame and ($name|test("^([SU]Q(ADD|SUB|R?SHL)|SQR?DMULH)_"))) as $scalarSameQC
         | ($vectorElement and ($name|startswith("F"))) as $vectorElementFP
