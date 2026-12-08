@@ -1900,7 +1900,7 @@ case "${1:-}" in
               "образSHA256":$image,"контрольSHA256":$control,"контрольШириныSHA256":$width,
               "контрольКлючаSHA256":$key,"подменаОтклонена":true} + $profile'
         ;;
---vz-непосредственные-simd-el0|--vz-переносы-simd-el0|--vz-разноширинная-арифметика-simd-el0|--vz-арифметика-по-элементу-simd-el0|--vz-скалярная-арифметика-по-элементу-simd-el0|--vz-fp-по-элементу-simd-el0|--vz-смешанная-арифметика-по-элементу-simd-el0|--vz-скалярные-сдвиги-simd-el0|--vz-скалярные-попарные-simd-el0|--vz-скалярное-насыщение-simd-el0|--vz-скалярный-fmov-el0|--vz-скалярный-dup-el0|--vz-скалярные-операции-fp16-el0|--vz-расширенная-векторная-арифметика-el0)
+--vz-непосредственные-simd-el0|--vz-переносы-simd-el0|--vz-разноширинная-арифметика-simd-el0|--vz-арифметика-по-элементу-simd-el0|--vz-скалярная-арифметика-по-элементу-simd-el0|--vz-fp-по-элементу-simd-el0|--vz-смешанная-арифметика-по-элементу-simd-el0|--vz-скалярные-сдвиги-simd-el0|--vz-скалярные-попарные-simd-el0|--vz-скалярное-насыщение-simd-el0|--vz-скалярный-fmov-el0|--vz-скалярный-dup-el0|--vz-скалярные-операции-fp16-el0|--vz-расширенная-векторная-арифметика-el0|--vz-алиасы-битовых-полей-el0)
         [[ $# == 2 && $2 == --квитанция && -f ${FUMA_A64_GRAPH_FORMS:-} ]] || exit 2
         build_vz
         stem=vz-simd-immediate-el0
@@ -1972,6 +1972,11 @@ case "${1:-}" in
             source="$source_dir/проба-расширенной-векторной-арифметики-el0.S"
             control=FUMA_BAD_DOT_SIGN
             values='{"форм":6,"случаев":6,"битВектора":128}'
+        elif [[ $1 == --vz-алиасы-битовых-полей-el0 ]]; then
+            stem=vz-bitfield-aliases-el0
+            source="$source_dir/проба-алиасов-битовых-полей-el0.S"
+            control=FUMA_BAD_BITFIELD_SIGN
+            values='{"форм":10,"случаев":10,"ширины":[32,64]}'
         fi
         assemble_source "$stem" "$source" -DFUMA_REGISTER_EXPECTED_EC=21
         assemble_source "$stem-control" "$source" -DFUMA_REGISTER_EXPECTED_EC=21 -D"$control"
@@ -2002,6 +2007,8 @@ case "${1:-}" in
                 if ($3 ~ /^(fmulx|fcmeq|frecps|frsqrts|fcmge|facge|fabd|fcmgt|facgt)$/ && $4=="h30,") print $2; next
             } scenario=="--vz-расширенная-векторная-арифметика-el0" {
                 if ($3 ~ /^(sdot|udot|sqrdmlah|sqrdmlsh|fcmla|fcadd)$/ && $4 ~ /^v30[.]/) print $2; next
+            } scenario=="--vz-алиасы-битовых-полей-el0" {
+                if ($3 ~ /^(sbfm|bfm|ubfm|sbfiz|sbfx|bfxil|ubfiz|ubfx)$/ && $4 ~ /^[wx]30,$/) print $2; next
             } $3 ~ /^(movi|orr|fmov|mvni|bic)$/ && ($4 ~ /^d30,$/ || ($4 ~ /^v30[.]/ && $5 !~ /^#0xff$/ && $5 !~ /^#0x1$/ && $5 !~ /^#0x0$/)) {print $2}' |
             jq -Rn '[inputs]' > "$output/$stem.words.json"
         names_json='["MOVI_asimdimm_L_sl","ORR_asimdimm_L_sl","MOVI_asimdimm_L_hl","ORR_asimdimm_L_hl","MOVI_asimdimm_M_sm","MOVI_asimdimm_N_b","FMOV_asimdimm_S_s","FMOV_asimdimm_H_h","MVNI_asimdimm_L_sl","BIC_asimdimm_L_sl","MVNI_asimdimm_L_hl","BIC_asimdimm_L_hl","MVNI_asimdimm_M_sm","MOVI_asimdimm_D_ds","MOVI_asimdimm_D2_d","FMOV_asimdimm_D2_d"]'
@@ -2031,6 +2038,8 @@ case "${1:-}" in
             names_json='["FMULX_asisdsamefp16_only","FCMEQ_asisdsamefp16_only","FRECPS_asisdsamefp16_only","FRSQRTS_asisdsamefp16_only","FCMGE_asisdsamefp16_only","FACGE_asisdsamefp16_only","FABD_asisdsamefp16_only","FCMGT_asisdsamefp16_only","FACGT_asisdsamefp16_only"]'
         elif [[ $1 == --vz-расширенная-векторная-арифметика-el0 ]]; then
             names_json='["SDOT_asimdsame2_D","UDOT_asimdsame2_D","SQRDMLAH_asimdsame2_only","SQRDMLSH_asimdsame2_only","FCMLA_asimdsame2_C","FCADD_asimdsame2_C"]'
+        elif [[ $1 == --vz-алиасы-битовых-полей-el0 ]]; then
+            names_json='["SBFM_32M_bitfield","SBFM_32M_bitfield","BFM_32M_bitfield","UBFM_32M_bitfield","UBFM_32M_bitfield","SBFM_64M_bitfield","SBFM_64M_bitfield","BFM_64M_bitfield","UBFM_64M_bitfield","UBFM_64M_bitfield"]'
         fi
         profile=$(jq -ce --argjson names "$names_json" --slurpfile words "$output/$stem.words.json" \
             -f "$source_dir/сверить-кодировку-a64.jq" "$FUMA_A64_GRAPH_FORMS")

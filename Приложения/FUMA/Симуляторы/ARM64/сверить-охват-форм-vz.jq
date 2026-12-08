@@ -718,6 +718,39 @@ def liveLevels($forms):
         wordRejection: ([.[] | select(.failure != null and (.receipt."сценарий" | IN("--vz-fp16-отказы","--vz-cssc-отказы-el0","--vz-hbc-отказ-el0","--vz-pauth-lr-отказы-el0","--vz-tev-отказ-el0","--vz-возвраты-исключений-el0"))) | .receipt] | first)}})
     | from_entries;
 
+def attachBitfieldAliasExecution:
+    . as $report
+    | ."проверкаАлиасовБитовыхПолейEL0VZ" as $receipt
+    | if $receipt == null then .
+      else
+        [[32, ["131d0fbe","130217be","330217be","531d0fbe","530217be"]],
+         [64, ["937d0fbe","934217be","b34217be","d37d0fbe","d34217be"]]]
+        | [ .[] as [$width,$words]
+            | [["SBFM","SBFIZ"],["SBFM","SBFX"],["BFM","BFXIL"],["UBFM","UBFIZ"],["UBFM","UBFX"]]
+            | to_entries[]
+            | .value as [$base,$alias]
+            | {path:["A64","dpimm","bitfield",($base + "_" + ($width|tostring) + "M_bitfield"),$alias],
+               word:$words[.key]} ] as $cases
+        | INDEX($cases[]; .path | @json) as $aliases
+        | if $receipt."сценарий" != "--vz-алиасы-битовых-полей-el0" or $receipt."уровень" != 0
+             or $receipt."классИсключения" != 21 or $receipt."подменаОтклонена" != true
+             or $receipt."значения" != {"форм":10,"случаев":10,"ширины":[32,64]}
+             or $receipt."образSHA256" == $receipt."контрольSHA256"
+             or any([$receipt."образSHA256",$receipt."контрольSHA256"][]; type != "string" or (test("^[0-9a-f]{64}$") | not))
+             or $receipt."слова" != [$cases[].word]
+             or [$receipt."кодировки"[] | [."путь",."слово",."источник"]] !=
+                [$cases[] | [.path[:-1],.word,$report."источник"]]
+             or ([$report."деталиФорм"[] | select($aliases[."путь" | @json] != null
+                   and ."тип" == "Instruction.InstructionAlias" and ."условиеПрофиля" == true)] | length) != ($cases | length)
+          then error("Неверная квитанция алиасов битовых полей")
+          else $report | ."деталиФорм" |= map(
+              $aliases[."путь" | @json] as $alias
+              | if $alias == null then . else . + {"гостевоеИсполнение":{
+                  "сценарий":$receipt."сценарий","уровень":0,"слово":$alias.word,
+                  "образSHA256":$receipt."образSHA256","контрольSHA256":$receipt."контрольSHA256"}} end)
+          end
+      end;
+
 def attachBFCExecution:
     ."проверкаBFCVZ" as $receipt
     | if $receipt == null then .
@@ -1208,6 +1241,7 @@ checkCompareSwapContention
      | checkSIMDMovAliases($forms)
      | INDEX(simdMovAliases[]; .path | @json) as $aliases
      | attachBFCExecution
+     | attachBitfieldAliasExecution
      | attachCHKFEATExecution
      | ."деталиФорм" |= map(
          (if ."тип" == "Instruction.Instruction" then $live[."путь" | @json]
