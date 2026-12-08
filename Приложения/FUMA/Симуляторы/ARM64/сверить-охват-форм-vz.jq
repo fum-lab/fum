@@ -82,6 +82,7 @@ def liveLevels($forms):
           {probe: ."проверкаВекторныхДвухоперандныхFP32EL0VZ", scenario: "--vz-векторные-двухоперандные-fp32-el0", count: 29, formCount: 29, vectorBinaryFP32: true},
           {probe: ."проверкаВекторныхУнарныхSIMDEL0VZ", scenario: "--vz-векторные-унарные-simd-el0", count: 39, formCount: 39, vectorUnarySIMD: true},
           {probe: ."проверкаNZCVEL0VZ", scenario: "--vz-nzcv-el0", count: 3, formCount: 3, nzcv: true},
+          {probe: ."проверкаНепосредственныхИРасширенныхПсевдонимовEL0VZ", scenario: "--vz-непосредственные-и-расширенные-псевдонимы-el0", count: 10},
           {probe: ."проверкаЛогическихПсевдонимовEL0VZ", scenario: "--vz-логические-псевдонимы-el0", count: 10},
           {probe: ."проверкаАрифметическихПсевдонимовEL0VZ", scenario: "--vz-арифметические-псевдонимы-el0", count: 12, formCount: 10},
           {probe: ."проверкаОперандныхПсевдонимовБитовыхПолейEL0VZ", scenario: "--vz-операндные-псевдонимы-битовых-полей-el0", count: 15, formCount: 6},
@@ -1102,6 +1103,26 @@ def attachBFCExecution:
 
 def instructionAliases:
     [
+      {path:["A64","dpimm","addsub_imm","ADD_32_addsub_imm","MOV"], operation:"MOV_ADD_addsub_imm", operandDependent:true, word:"110003e2",
+       receipt:"проверкаНепосредственныхИРасширенныхПсевдонимовEL0VZ", scenario:"--vz-непосредственные-и-расширенные-псевдонимы-el0"},
+      {path:["A64","dpimm","addsub_imm","ADD_64_addsub_imm","MOV"], operation:"MOV_ADD_addsub_imm", operandDependent:true, word:"910003e2",
+       receipt:"проверкаНепосредственныхИРасширенныхПсевдонимовEL0VZ", scenario:"--vz-непосредственные-и-расширенные-псевдонимы-el0"},
+      {path:["A64","dpimm","addsub_imm","ADDS_32S_addsub_imm","CMN"], operation:"CMN_ADDS_addsub_imm", operandDependent:true, word:"31000c1f",
+       receipt:"проверкаНепосредственныхИРасширенныхПсевдонимовEL0VZ", scenario:"--vz-непосредственные-и-расширенные-псевдонимы-el0"},
+      {path:["A64","dpimm","addsub_imm","ADDS_64S_addsub_imm","CMN"], operation:"CMN_ADDS_addsub_imm", operandDependent:true, word:"b1000c1f",
+       receipt:"проверкаНепосредственныхИРасширенныхПсевдонимовEL0VZ", scenario:"--vz-непосредственные-и-расширенные-псевдонимы-el0"},
+      {path:["A64","dpimm","addsub_imm","SUBS_32S_addsub_imm","CMP"], operation:"CMP_SUBS_addsub_imm", operandDependent:true, word:"7100241f",
+       receipt:"проверкаНепосредственныхИРасширенныхПсевдонимовEL0VZ", scenario:"--vz-непосредственные-и-расширенные-псевдонимы-el0"},
+      {path:["A64","dpimm","addsub_imm","SUBS_64S_addsub_imm","CMP"], operation:"CMP_SUBS_addsub_imm", operandDependent:true, word:"f100241f",
+       receipt:"проверкаНепосредственныхИРасширенныхПсевдонимовEL0VZ", scenario:"--vz-непосредственные-и-расширенные-псевдонимы-el0"},
+      {path:["A64","dpreg","addsub_ext","ADDS_32S_addsub_ext","CMN"], operation:"CMN_ADDS_addsub_ext", operandDependent:true, word:"2b21841f",
+       receipt:"проверкаНепосредственныхИРасширенныхПсевдонимовEL0VZ", scenario:"--vz-непосредственные-и-расширенные-псевдонимы-el0"},
+      {path:["A64","dpreg","addsub_ext","ADDS_64S_addsub_ext","CMN"], operation:"CMN_ADDS_addsub_ext", operandDependent:true, word:"ab21841f",
+       receipt:"проверкаНепосредственныхИРасширенныхПсевдонимовEL0VZ", scenario:"--vz-непосредственные-и-расширенные-псевдонимы-el0"},
+      {path:["A64","dpreg","addsub_ext","SUBS_32S_addsub_ext","CMP"], operation:"CMP_SUBS_addsub_ext", operandDependent:true, word:"6b21841f",
+       receipt:"проверкаНепосредственныхИРасширенныхПсевдонимовEL0VZ", scenario:"--vz-непосредственные-и-расширенные-псевдонимы-el0"},
+      {path:["A64","dpreg","addsub_ext","SUBS_64S_addsub_ext","CMP"], operation:"CMP_SUBS_addsub_ext", operandDependent:true, word:"eb21841f",
+       receipt:"проверкаНепосредственныхИРасширенныхПсевдонимовEL0VZ", scenario:"--vz-непосредственные-и-расширенные-псевдонимы-el0"},
       {path:["A64","dpimm","log_imm","ORR_32_log_imm","MOV"], operation:"MOV_ORR_log_imm", operandDependent:true, word:"32009fe2",
        receipt:"проверкаЛогическихПсевдонимовEL0VZ", scenario:"--vz-логические-псевдонимы-el0"},
       {path:["A64","dpimm","log_imm","ORR_64_log_imm","MOV"], operation:"MOV_ORR_log_imm", operandDependent:true, word:"b2009fe2",
@@ -1262,6 +1283,10 @@ def checkInstructionAliases($forms):
              ([$report[$alias.receipt]."кодировки"[]
                | select(."путь" == $alias.path[:-1] and ."слово" == $alias.word)] | length) != 1
         then error("Неверное слово логического псевдонима " + ($alias.path | join("/")))
+        elif $alias.receipt == "проверкаНепосредственныхИРасширенныхПсевдонимовEL0VZ" and
+             ([$report[$alias.receipt]."кодировки"[]
+               | select(."путь" == $alias.path[:-1] and ."слово" == $alias.word)] | length) != 1
+        then error("Неверное слово непосредственного или расширенного псевдонима " + ($alias.path | join("/")))
         elif $alias.sameOperands and
              ([$report[$alias.receipt]."кодировки"[] | select(."путь" == $alias.path[:-1]) | ."поля"]
               | length != 1 or any(.[]; .Rn == null or .Rn != .Rm))
