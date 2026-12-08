@@ -107,6 +107,16 @@ def guardValue($context):
          and (.arguments | length) == 1 then
         (.arguments[0] | levelAtom) as $target
         | if $target == null then null else $context.levels[$target] end
+    elif ._type == "AST.Function" and .name == "IsHighestEL" and .parameters == []
+         and (.arguments | length) == 1 and (.arguments[0] | pstateEL) then
+        $context.level as $current
+        | if $current == "EL0" then false
+          elif $current | IN("EL1","EL2","EL3") then
+            ["EL2","EL3"] | map(select(. > $current) | $context.levels[.])
+            | if any(.[]; . == true) then false
+              elif all(.[]; . == false) then true
+              else null end
+          else null end
     elif ._type == "AST.Function" and .name == "AArch64_CanTrapDC" and .parameters == []
          and (.arguments | length) == 3 and all(.arguments[]; ._type == "AST.Identifier")
          and .arguments[0].value == "CacheType_Data"
