@@ -37,7 +37,7 @@ def simdRegisterMemoryResources($source):
            + if $writeback then {"индексация":(if $mode=="immpre" then "до-доступа" else "после-доступа" end)} else {} end)}]
     | if length==50 then . else error("Неполный набор форм памяти SIMD") end;
 
-def simdLanePostResources($source):
+def simdLaneResources($source):
     "aarch64_instrs_memory_vector_single_" as $family
     | ($source | functionBody("execute_"+$family+"no_wb")) as $body
     | if ($body | contains("let 'ebytes = DIV(esize, 8)")
@@ -52,33 +52,36 @@ def simdLanePostResources($source):
       then . else error("Не совпадают эффекты постиндексации элементов SIMD Sail") end
     | {"B":["00","x","xx",1],"H":["01","x","x0",2],"S":["10","x","00",4],
        "D":["10","0","01",8],"R":["11","0","xx",null]} as $kinds
-    | [."формы"[] | select(."тип"=="Instruction.Instruction" and ."путь"[0:3]==["A64","ldst","asisdlsop"])
-      | (."путь"[-1]|capture("^(?<op>(LD|ST)[1-4]R?)_asisdlsop_(?<kind>[BHSDR])X?(?<count>[1-4])_(?<mode>[ri]).*$")) as $form
+    | [."формы"[] | select(."тип"=="Instruction.Instruction" and ."путь"[0:2]==["A64","ldst"] and
+          (."путь"[2]|IN("asisdlso","asisdlsop")) and (."путь"[-1]|test("^(LD|ST)[1-4]")))
+      | (."путь"[-1]|capture("^(?<op>(LD|ST)[1-4]R?)_asisdlsop?_(?<kind>[BHSDR])X?(?<count>[1-4])(?:_(?<mode>[ri]?).*)?$")) as $form
       | ($form.op|startswith("LD")) as $load
       | ($form.kind=="R") as $replicate
-      | ($form.mode=="r") as $register
+      | (."путь"[2]=="asisdlsop") as $writeback
+      | ($writeback and $form.mode=="r") as $register
       | ($form.count|tonumber) as $count
       | $kinds[$form.kind] as [$opHigh,$s,$size,$bytes]
       | (."операция"|ascii_downcase) as $operation
-      | ($source | functionBody("decode_"+$operation+"_"+$family+"post_inc")) as $decode
+      | ($source | functionBody("decode_"+$operation+"_"+$family+(if $writeback then "post_inc" else "no_wb" end))) as $decode
       | INDEX(."поляКодировки"[]|select(."имя"!=null); ."имя") as $bits
-      | if ($decode|contains("let wback : bool = true") and contains("UInt([opcode[0]] @ R) + 1")
+      | if ($decode|contains("let wback : bool = "+($writeback|tostring)) and contains("UInt([opcode[0]] @ R) + 1")
             and contains("scale = UInt(size)") and contains("let 'esize = (8 << scale)")
             and contains("if L == 0b1 then MemOp_LOAD else MemOp_STORE"))
            and $bits.op1."шаблон"=="1" and $bits.L."шаблон"==(if $load then "1" else "0" end)
            and $bits.R."шаблон"==(if $count%2==0 then "1" else "0" end)
            and $bits.opcode."шаблон"==($opHigh+(if $count>2 then "1" else "0" end))
            and $bits.S."шаблон"==$s and $bits.size."шаблон"==$size
-           and $bits.Rm."шаблон"==(if $register then "xxxxx" else "11111" end)
+           and (if $writeback then $bits.Rm."шаблон"==(if $register then "xxxxx" else "11111" end)
+                else $bits.Rm==null and $bits.o2."шаблон"=="0" end)
         then . else error("Не совпадает постиндексная форма элементов SIMD: "+."путь"[-1]) end
       | {"формы":[."путь"[-1]],"поляЧтения":(["Rn"] +
           (if $register then ["Rm"] else [] end) + (if $replicate then [] else ["Rt"] end)),
-         "поляЗаписи":((if $load then ["Rt"] else [] end)+["Rn"]),
+         "поляЗаписи":((if $load then ["Rt"] else [] end)+(if $writeback then ["Rn"] else [] end)),
          "поляСтековогоУказателя":["Rn"],"состояниеЧтения":[],"состояниеЗаписи":[],
          "эффектСтруктурыSIMD":({"направление":(if $load then "чтение" else "запись" end),
            "регистров":$count,"первыйРегистр":"Rt","поМодулю":32,
-           "элемент":(if $replicate then "репликация" else "полоса" end),
-           "индексация":"после-доступа",
-           "смещение":(if $register then "Rm" else "размер-структуры" end)}
+           "элемент":(if $replicate then "репликация" else "полоса" end)}
+           + (if $writeback then {"индексация":"после-доступа",
+                 "смещение":(if $register then "Rm" else "размер-структуры" end)} else {} end)
            + if $replicate then {"полеРазмера":"size","байтовПоРазмеру":[1,2,4,8]} else {"байтовНаРегистр":$bytes} end)}]
-    | if length==72 then . else error("Неполный набор постиндексных форм элементов SIMD") end;
+    | if length==108 then . else error("Неполный набор форм элементов SIMD") end;
