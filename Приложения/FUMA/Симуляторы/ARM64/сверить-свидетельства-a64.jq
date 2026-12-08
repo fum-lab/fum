@@ -4,7 +4,7 @@ include "поток-графов-a64" {search:"./"};
 def simdRegisterMemoryForm:
     ."путь" as $path
     | $path[0:2] == ["A64","ldst"]
-      and ($path[-1] | test("^((LDR|STR)_[BHQSD]_ldst_(pos|immpre|immpost)|(LDUR|STUR)_[BHQSD]_ldst_unscaled|(LDR|STR)_(BL|[HQSD])_ldst_regoff)$"));
+      and ($path[-1] | test("^((LDR|STR)_[BHQSD]_ldst_(pos|immpre|immpost)|(LDUR|STUR)_[BHQSD]_ldst_unscaled|(LDR|STR)_(BL|[BHQSD])_ldst_regoff)$"));
 
 def checkSimdRegisterMemoryResources($form; $resources):
     if $form | simdRegisterMemoryForm then
@@ -44,6 +44,23 @@ def checkSimdPairMemoryResources($form; $resources):
               + if $index != null then ["Rn"] else [] end)
         and $resources."поляСтековогоУказателя" == ["Rn"]
         and $resources."состояниеЧтения" == [] and $resources."состояниеЗаписи" == []
+    else true end;
+
+def simdLiteralMemoryForm:
+    ."путь"[0:3]==["A64","ldst","loadlit"] and (."путь"[-1]|test("^LDR_[SDQ]_loadlit$"));
+
+def baseRcpcMemoryForm:
+    ."путь"[0:3]==["A64","ldst","memop"] and (."операция"|IN("LDAPR","LDAPRB","LDAPRH"));
+
+def checkSimdLiteralMemoryResources($form; $resources):
+    if $form | simdLiteralMemoryForm then
+        INDEX($form."поляКодировки"[] | select(."имя"!=null); ."имя") as $bits
+        | {"00":4,"01":8,"10":16}[$bits.opc."шаблон"] as $width
+        | $width != null and $bits.imm19."смещение"==5 and $bits.imm19."ширина"==19
+          and $resources."эффектПамяти" == {"направление":"чтение","байтов":$width}
+          and $resources."поляЧтения" == [] and $resources."поляЗаписи" == ["Rt"]
+          and $resources."состояниеЧтения" == ["PC"] and $resources."состояниеЗаписи" == []
+          and ($resources."поляСтековогоУказателя" // [])==[] and $resources."полеСтековогоУказателя"==null
     else true end;
 
 def one: length == 1;
@@ -540,6 +557,15 @@ def checkRcpcResources($form; $resources):
                            else {"вид":"release","ограниченное":false} end)}
             + (if $load then {"расширение":(if $bits.opc."шаблон"|startswith("1") then "знаковое" else "нулевое" end)}
                else {} end))
+      elif $form | baseRcpcMemoryForm then
+        INDEX($form."поляКодировки"[] | select(."имя"!=null); ."имя") as $bits
+        | {"00":1,"01":2,"10":4,"11":8}[$bits.size."шаблон"] as $width
+        | $width!=null and $bits.Rs."шаблон"=="11111"
+          and $resources."поляЧтения"==["Rn"] and $resources."поляЗаписи"==["Rt"]
+          and $resources."поляСтековогоУказателя"==["Rn"]
+          and $resources."состояниеЧтения"==[] and $resources."состояниеЗаписи"==[]
+          and $memory=={"байтов":$width,"направление":"чтение","расширение":"нулевое",
+                       "упорядочение":{"вид":"acquire","ограниченное":false,"модель":"RCpc"}}
       else ($memory."полеЗнаковогоСмещения"==null and $memory."расширение"==null) end;
 
 def checkAtomicMemoryResources($form; $resources):
@@ -934,6 +960,7 @@ def attachFormResources($forms; $manifest; $conditions):
                   and $resources."состояниеЗаписи" == (if $remainingSIMDFP then ["FPSR"]
                       elif $remainingSIMDQC then ["FPSR.QC"] else [] end)
                 else true end)
+             and checkSimdLiteralMemoryResources($matches[0]; $resources)
              and checkRcpcResources($matches[0]; $resources)
              and checkAtomicMemoryResources($matches[0]; $resources)
              and checkExclusiveResources($matches[0]; $resources)
@@ -956,8 +983,8 @@ def attachFormResources($forms; $manifest; $conditions):
                           and $memory."упорядочение" == {
                               "вид":(if $load then "acquire" else "release" end),
                               "ограниченное":($matches[0]."операция" | test("^(LDLAR|STLLR)"))}
-                         elif $matches[0]."путь"[2] == "ldapstl_unscaled" then true else $memory | has("упорядочение") | not end)
-                    and ($memory."байтов" != 16 or $matches[0]."путь"[0:3] == ["A64","ldst","comswappr"] or ($matches[0] | simdRegisterMemoryForm or simdPairMemoryForm))
+                         elif $matches[0]."путь"[2] == "ldapstl_unscaled" or ($matches[0] | baseRcpcMemoryForm) then true else $memory | has("упорядочение") | not end)
+                    and ($memory."байтов" != 16 or $matches[0]."путь"[0:3] == ["A64","ldst","comswappr"] or ($matches[0] | simdRegisterMemoryForm or simdPairMemoryForm or simdLiteralMemoryForm))
                     and (if $matches[0]."путь"[0:3] == ["A64","ldst","comswap"] or
                             $matches[0]."путь"[0:3] == ["A64","ldst","comswappr"] then
                           ($matches[0]."путь"[2] == "comswappr") as $pair

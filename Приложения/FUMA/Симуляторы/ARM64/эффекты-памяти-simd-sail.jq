@@ -5,7 +5,7 @@ def simdRegisterMemoryResources($source):
     | {"pos":"immediate_unsigned","immpre":"immediate_signed_pre_idx","immpost":"immediate_signed_post_idx",
        "unscaled":"immediate_signed_offset_normal","regoff":"register"} as $suffixes
     | [."формы"[] | select(."тип"=="Instruction.Instruction" and ."путь"[0:2]==["A64","ldst"] and
-          (."путь"[-1]|test("^((LDR|STR)_[BHQSD]_ldst_(pos|immpre|immpost)|(LDUR|STUR)_[BHQSD]_ldst_unscaled|(LDR|STR)_(BL|[HQSD])_ldst_regoff)$")))
+          (."путь"[-1]|test("^((LDR|STR)_[BHQSD]_ldst_(pos|immpre|immpost)|(LDUR|STUR)_[BHQSD]_ldst_unscaled|(LDR|STR)_(BL|[BHQSD])_ldst_regoff)$")))
       | (."путь"[-1]|split("_")) as [$op,$kind,$ldst,$mode]
       | ($op|startswith("LD")) as $load
       | ($mode|IN("immpre","immpost")) as $writeback
@@ -35,7 +35,7 @@ def simdRegisterMemoryResources($source):
          "поляСтековогоУказателя":["Rn"],"состояниеЧтения":[],"состояниеЗаписи":[],
          "эффектПамяти":({"байтов":$bytes,"направление":(if $load then "чтение" else "запись" end)}
            + if $writeback then {"индексация":(if $mode=="immpre" then "до-доступа" else "после-доступа" end)} else {} end)}]
-    | if length==50 then . else error("Неполный набор форм памяти SIMD") end;
+    | if length==52 then . else error("Неполный набор форм памяти SIMD") end;
 
 def simdLaneResources($source):
     "aarch64_instrs_memory_vector_single_" as $family
