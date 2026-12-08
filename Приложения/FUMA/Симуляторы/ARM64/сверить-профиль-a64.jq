@@ -145,6 +145,15 @@ def inferredFeature($feature; $value):
   elif .[$feature] != $value then error("Противоречивое следствие для признака: " + $feature)
   else . end;
 
+def inferAArch32Levels:
+  reduce ["EL0","EL1"][] as $level (.;
+    ({"_type":"AST.Function","name":"UInt","parameters":[],
+      "arguments":[{"_type":"Types.Field",
+                    "value":{"state":"AArch64","name":"ID_AA64PFR0_EL1","field":$level}}]}
+     | numeric) as $modes
+    | if $modes | IN(1,2) then inferredFeature("FEAT_AA32" + $level; $modes == 2)
+      else . end);
+
 def inferGicInterface:
   ({"_type": "AST.Function", "name": "UInt", "parameters": [],
     "arguments": [{"_type": "Types.Field",
@@ -194,7 +203,7 @@ else
     (if $el1 then map(."условие" | evaluate({}; {})) | map(select(. != null)) | unique else [] end) as $values |
     if ($values|length) > 1 then error("Противоречивые условия признака: " + $feature)
     else {key:$feature,value:$values[0]} end
-  ) | from_entries | (if $el1 then inferGicInterface else . end) | closeFeatureImplications($rules[0]."следствия" // []; $rules[0]."альтернативныеПредпосылки" // [])) as $features |
+  ) | from_entries | (if $el1 then inferGicInterface | inferAArch32Levels else . end) | closeFeatureImplications($rules[0]."следствия" // []; $rules[0]."альтернативныеПредпосылки" // [])) as $features |
   if ($ARGS.named | has("instructionWords")) then
     $ARGS.named.instructionWords as $batch
     | if ($batch | length) != 1 or ($ARGS.named | has("instruction") or has("instructionWord"))
