@@ -103,6 +103,18 @@ exceptions:
     verify fmin, d, 0x7ff8000000000001, 0x4010000000000000, 0x7ff8000000000000
     verify fmaxnm, d, 0x7ff8000000000001, 0x4010000000000000, 0x4010000000000000
     verify fminnm, d, 0x7ff8000000000001, 0x4010000000000000, 0x4010000000000000
+    b rounding
+    .ltorg
+rounding:
+    verify fmul, h, 0x7bff, 0x4000, 0x7c00, 20
+    verify fdiv, h, 1, 0x4000, 0, 24
+    verify fdiv, h, 0x3c00, 0x4200, 0x3555, 16
+    verify fmul, s, 0x7f7fffff, 0x40000000, 0x7f800000, 20
+    verify fdiv, s, 1, 0x40000000, 0, 24
+    verify fdiv, s, 0x3f800000, 0x40400000, 0x3eaaaaab, 16
+    verify fmul, d, 0x7fefffffffffffff, 0x4000000000000000, 0x7ff0000000000000, 20
+    verify fdiv, d, 1, 0x4000000000000000, 0, 24
+    verify fdiv, d, 0x3ff0000000000000, 0x4008000000000000, 0x3fd5555555555555, 16
     b report
     .ltorg
 report:

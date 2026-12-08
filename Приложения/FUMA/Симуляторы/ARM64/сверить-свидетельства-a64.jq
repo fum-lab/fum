@@ -576,6 +576,7 @@ def attachFormResources($forms; $manifest; $conditions):
         | $entry."ресурсы" as $resources
         | $resources."аутентификацияПерехода" as $auth
         | $resources."возвратИзИсключения" as $eret
+        | ($matches[0]."путь"[-1] // "" |test("^F(MUL|DIV|ADD|SUB|MAX|MIN|MAXNM|MINNM|NMUL)_[HSD]_floatdp2$")) as $scalarFP
         | if ($matches | one)
              and all(["поляЧтения", "поляЗаписи"][]; . as $key
                  | ($resources[$key] | type == "array" and length == (unique | length)
@@ -594,6 +595,9 @@ def attachFormResources($forms; $manifest; $conditions):
                             if $key == "состояниеЧтения" then ["FPCR"]
                             elif ($matches[0]."путь"[-1]|endswith("_SD")) then ["FPSR.IOC","FPSR.IDC"]
                             else ["FPSR.IOC"] end
+                          else [] end)
+                       + (if $scalarFP then
+                            if $key == "состояниеЧтения" then ["FPCR"] else ["FPSR"] end
                           else [] end))) == []))
              and ($resources."источники" | type == "array" and length > 0
                   and all(.[]; type == "string" and startswith("https://")))
@@ -602,6 +606,10 @@ def attachFormResources($forms; $manifest; $conditions):
                   and $resources."состояниеЧтения" == ["FPCR"]
                   and $resources."состояниеЗаписи" ==
                       (if ($matches[0]."путь"[-1]|endswith("_SD")) then ["FPSR.IOC","FPSR.IDC"] else ["FPSR.IOC"] end)
+                else true end)
+             and (if $scalarFP then
+                  $resources."поляЧтения" == ["Rn","Rm"] and $resources."поляЗаписи" == ["Rd"]
+                  and $resources."состояниеЧтения" == ["FPCR"] and $resources."состояниеЗаписи" == ["FPSR"]
                 else true end)
              and checkRcpcResources($matches[0]; $resources)
              and checkAtomicMemoryResources($matches[0]; $resources)

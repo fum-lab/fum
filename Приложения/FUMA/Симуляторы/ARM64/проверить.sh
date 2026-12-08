@@ -1615,7 +1615,7 @@ case "${1:-}" in
             count=27
             cases=45
             mnemonics="fmul|fdiv|fadd|fsub|fmax|fmin|fmaxnm|fminnm|fnmul"
-            values='{"форм":27,"случаев":45,"невернаяОперация":3,"делениеНаНоль":3,"сравненияNaN":12}'
+            values='{"форм":27,"случаев":54,"невернаяОперация":3,"делениеНаНоль":3,"сравненияNaN":12,"округление":9}'
         fi
         assemble_source "$stem" "$source" "${options[@]}"
         assemble_source "$stem-control" "$source" "${options[@]}" -D"$control"
