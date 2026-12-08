@@ -32,13 +32,32 @@ assemble_source() {
     "$llvm_bin/llvm-objcopy" -O binary --only-section=.text "$output/$name.o" "$output/$name.Image"
 }
 
+graph_image_offset() {
+    "$llvm_bin/llvm-nm" --defined-only --format=posix "$1" |
+        awk '$1 == "_fum_arithmetic" { if ($2 !~ /^[Tt]$/ || $3 !~ /^[0-9a-fA-F]+$/) exit 1; value=$3; ++count }
+             END { if (count != 1) exit 1; print value }'
+}
+
 encode_graph_binary() {
-    local translation=$1 stem=$2
+    local translation=$1 stem=$2 reference_object=$3 offset
+    offset=$(graph_image_offset "$reference_object")
     jq -ce '."arm64Инструкции" | arrays' <<< "$translation" > "$stem.instructions.json"
-    jq -er -L "$source_dir" --slurpfile program "$stem.instructions.json" \
+    jq -er -L "$source_dir" --argjson pageOffset "$((16#$offset % 4096))" \
+        --slurpfile program "$stem.instructions.json" \
         -f "$source_dir/собрать-граф-a64.jq" "$FUMA_A64_GRAPH_FORMS" > "$stem.words"
     /usr/bin/perl -ne 'chomp; die "Invalid A64 word" unless /\A[0-9a-f]{8}\z/; print pack("V", hex($_))' \
         "$stem.words" > "$stem.bin"
+}
+
+compare_graph_images() {
+    local reference=$1 candidate=$2 expected observed
+    expected=$(graph_image_offset "$output/$reference.o")
+    observed=$(graph_image_offset "$output/$candidate.o")
+    if [[ "$expected" != "$observed" ]]; then
+        printf 'Размещение _fum_arithmetic различается: %s и %s\n' "$expected" "$observed" >&2
+        return 1
+    fi
+    cmp "$output/$reference.Image" "$output/$candidate.Image"
 }
 
 translate_arithmetic() {
@@ -194,7 +213,6 @@ case "${1:-}" in
             timer_direct=false
             if [[ -n ${FUMA_A64_GRAPH_FORMS:-} &&
                   ( ${2:-} == --захват-vz || ${2:-} == --захват-только-vz ) ]]; then
-                encode_graph_binary "$translation" "$output/timer-graph"
                 timer_direct=true
             fi
             assemble_timer_vz() {
@@ -203,8 +221,9 @@ case "${1:-}" in
                 local graph_arg="-DFUMA_GRAPH=\"$output/timer-graph.s\""
                 if [[ $timer_direct == true ]]; then
                     assemble "$image-clang" "$@" "$graph_arg"
+                    encode_graph_binary "$translation" "$output/timer-graph" "$output/$image-clang.o"
                     assemble "$image" "$@" "-DFUMA_GRAPH_MACHINE=\"$output/timer-graph.bin\""
-                    cmp "$output/$image-clang.Image" "$output/$image.Image"
+                    compare_graph_images "$image-clang" "$image"
                 else
                     assemble "$image" "$@" "$graph_arg"
                 fi
@@ -1951,11 +1970,11 @@ case "${1:-}" in
             guest=vz-block-record
             assemble "$guest" "${record_args[@]}" "$graph_arg"
             if [[ -n ${FUMA_A64_GRAPH_FORMS:-} ]]; then
-                encode_graph_binary "$translation" "$output/vz-write-graph"
+                encode_graph_binary "$translation" "$output/vz-write-graph" "$output/vz-block-record.o"
                 graph_arg="-DFUMA_GRAPH_MACHINE=\"$output/vz-write-graph.bin\""
                 guest=vz-block-record-machine
                 assemble "$guest" "${record_args[@]}" "$graph_arg"
-                cmp "$output/vz-block-record.Image" "$output/$guest.Image"
+                compare_graph_images vz-block-record "$guest"
             fi
             cases=()
             for row in '1000000 1000000 1000000 1000001000000 1' \
@@ -2765,10 +2784,10 @@ case "${1:-}" in
                 "-DFUMA_GRAPH=\"$output/boundary-graph.s\"" "-DFUMA_CASES=\"$output/boundary-cases.s\""
             guest=vz-boundary
             if [[ -n ${FUMA_A64_GRAPH_FORMS:-} ]]; then
-                encode_graph_binary "$translation" "$output/boundary-graph"
+                encode_graph_binary "$translation" "$output/boundary-graph" "$output/vz-boundary.o"
                 assemble vz-boundary-machine "${guest_args[@]}" \
                     "-DFUMA_GRAPH_MACHINE=\"$output/boundary-graph.bin\"" "-DFUMA_CASES=\"$output/boundary-cases.s\""
-                cmp "$output/vz-boundary.Image" "$output/vz-boundary-machine.Image"
+                compare_graph_images vz-boundary vz-boundary-machine
                 guest=vz-boundary-machine
             fi
             bounded "$output/vz" --проверить-arm64 "$output/$guest.Image" |
