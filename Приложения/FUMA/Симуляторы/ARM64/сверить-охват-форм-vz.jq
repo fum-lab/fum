@@ -1772,6 +1772,36 @@ def compareCNTFRQWrite:
         | ."сверкаЗаписиЧастоты" = {"EL0":"согласуется","EL1":"расхождение"}
       end;
 
+def attachPstateImmediateAccesses:
+    ."проверкаЗаписейPSTATEEL1VZ" as $receipt
+    | if $receipt == null then .
+      else
+        {"DIT":["d503405f","d503415f"],"PAN":["d500409f","d500419f"],
+         "UAO":["d500407f","d500417f"],"SPSel":["d50040bf","d50041bf"]} as $words
+        | ["DIT","PAN","UAO","SPSel"] as $names
+        | (."деталиСистемныхДоступов" | map(select(."операция"=="A64.MSRimmediate"
+           and .["именаКодировок"]==[."регистр"] and ($words[."регистр"] != null)))) as $accesses
+        | ."источник" as $source
+        | if $receipt."сценарий" != "--vz-записи-pstate-el1" or $receipt."уровень" != 1
+             or $receipt."значения" != {"состояниеВосстановлено":true,"записаны":[0,1]}
+             or $receipt."подменаОтклонена" != true
+             or $receipt."слова" != [$names[] | $words[.][]]
+             or [$receipt."кодировки"[] | [."слово",."путь",."источник"]] !=
+                ([ $names[] | $words[.][] ] | map([.,["A64","control","pstate","MSR_SI_pstate"], $source]))
+             or $receipt."образSHA256" == $receipt."контрольSHA256"
+             or any([$receipt."образSHA256",$receipt."контрольSHA256"][]; type != "string" or (test("^[0-9a-f]{64}$") | not))
+             or ($accesses | map(."регистр") | sort) != ($names | sort)
+             or any($accesses[]; ."условиеНаличия" != true or ."правилаПоEL".EL1."наличиеУровня" != true)
+          then error("Неверная квитанция записи PSTATE на EL1")
+          else
+            ."деталиСистемныхДоступов" |= map(
+              if ."операция"=="A64.MSRimmediate" and ."именаКодировок"==[."регистр"] and $words[."регистр"] != null
+              then $words[."регистр"] as $accessWords | . + {"гостевоеИсполнение":
+                    ($receipt | {"сценарий","уровень","образSHA256","контрольSHA256","слова":$accessWords})}
+              else . end)
+          end
+      end;
+
 def metadataCoverage:
     {
         "формы": (."деталиФорм" | {
@@ -1876,6 +1906,7 @@ checkCompareSwapContention
      | compareCacheMaintenanceRejections
      | compareCachePoURejections
      | attachSystemAliasAccesses
+     | attachPstateImmediateAccesses
      | compareTPIDRRORejection
      | ."метаданныеПривязок" = metadataCoverage
   end

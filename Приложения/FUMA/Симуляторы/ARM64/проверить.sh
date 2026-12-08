@@ -1260,6 +1260,33 @@ case "${1:-}" in
               "классИсключения":0,"слово":"d51be004","частотаСохранена":true,
               "образSHA256":$image,"контрольSHA256":$control,"подменаОтклонена":true}'
         ;;
+    --vz-записи-pstate-el1)
+        [[ $# == 2 && $2 == --квитанция && -f ${FUMA_A64_GRAPH_FORMS:-} ]] || exit 2
+        build_vz
+        stem=vz-pstate-immediate-el1
+        source="$source_dir/проба-записей-pstate-el1.S"
+        assemble_source "$stem" "$source"
+        assemble_source "$stem-control" "$source" -DFUMA_BAD_PSTATE
+        "$llvm_bin/llvm-objdump" -d "$output/$stem.o" |
+            awk '$3=="msr" && $2 ~ /^d50[03]4[01](5f|7f|9f|bf)$/ && !seen[$2]++ {print $2}' |
+            jq -Rn '[inputs]' > "$output/$stem.words.json"
+        names_json=$(jq -cn '[range(8) | "MSR_SI_pstate"]')
+        profile=$(jq -ce --argjson names "$names_json" --slurpfile words "$output/$stem.words.json" \
+            -f "$source_dir/сверить-кодировку-a64.jq" "$FUMA_A64_GRAPH_FORMS")
+        bounded "$output/vz" --проверить-arm64 "$output/$stem.Image" > "$output/$stem.stdout"
+        printf 'FUMA:VZ:PSCI:OFF\n' | cmp - "$output/$stem.stdout"
+        status=0
+        bounded "$output/vz" --проверить-arm64 "$output/$stem-control.Image" \
+            > "$output/$stem-control.stdout" 2> "$output/$stem-control.stderr" || status=$?
+        [[ "$status" == 4 && ! -s "$output/$stem-control.stdout" ]]
+        printf 'FUMA:VZ:TIMEOUT\n' | cmp - "$output/$stem-control.stderr"
+        jq -cn --arg scenario "$1" --slurpfile words "$output/$stem.words.json" --argjson profile "$profile" \
+            --arg image "$(shasum -a 256 < "$output/$stem.Image" | cut -d' ' -f1)" \
+            --arg control "$(shasum -a 256 < "$output/$stem-control.Image" | cut -d' ' -f1)" \
+            '{"сценарий":$scenario,"уровень":1,"слова":$words[0],
+              "значения":{"состояниеВосстановлено":true,"записаны":[0,1]},
+              "образSHA256":$image,"контрольSHA256":$control,"подменаОтклонена":true} + $profile'
+        ;;
     --vz-системные-псевдонимы-el1)
         [[ $# == 2 && $2 == --квитанция && -f ${FUMA_A64_GRAPH_FORMS:-} ]] || exit 2
         build_vz
