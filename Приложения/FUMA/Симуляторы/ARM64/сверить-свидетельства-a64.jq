@@ -655,6 +655,7 @@ def attachFormResources($forms; $manifest; $conditions):
         | ($name | test("^FCCMP(E)?_[HSD]_floatccmp$")) as $conditionalFP
         | ($name | test("^FCSEL_[HSD]_floatsel$")) as $selectFP
         | ($name | test("^(SCVTF|UCVTF|FCVTZS|FCVTZU)_[HSD0-9]+_float2fix$")) as $scaledFP
+        | ($name | endswith("_float2int")) as $conversionFP
         | if ($matches | one)
              and all(["поляЧтения", "поляЗаписи"][]; . as $key
                  | ($resources[$key] | type == "array" and length == (unique | length)
@@ -674,7 +675,7 @@ def attachFormResources($forms; $manifest; $conditions):
                             elif ($matches[0]."путь"[-1]|endswith("_SD")) then ["FPSR.IOC","FPSR.IDC"]
                             else ["FPSR.IOC"] end
                           else [] end)
-                       + (if $scalarFP or $fusedFP or $compareFP or $conditionalFP or $scaledFP then
+                       + (if $scalarFP or $fusedFP or $compareFP or $conditionalFP or $scaledFP or $conversionFP then
                             if $key == "состояниеЧтения" then ["FPCR"] else ["FPSR"] end
                           else [] end))) == []))
              and ($resources."источники" | type == "array" and length > 0
@@ -702,6 +703,15 @@ def attachFormResources($forms; $manifest; $conditions):
                   $resources."поляЧтения" == (if ($name|test("^[SU]CVTF_")) then ["Rn","Rd"] else ["Rn"] end)
                   and $resources."поляЗаписи" == ["Rd"]
                   and $resources."состояниеЧтения" == ["FPCR"] and $resources."состояниеЗаписи" == ["FPSR"]
+                else true end)
+             and (if $conversionFP then
+                  ($name | startswith("FMOV_")) as $move
+                  | $resources."поляЧтения" ==
+                     (if $name == "FMOV_V64I_float2int" or ($name|test("^[SU]CVTF_")) then ["Rn","Rd"] else ["Rn"] end)
+                  and $resources."поляЗаписи" == ["Rd"]
+                  and $resources."состояниеЧтения" == (if $move then [] else ["FPCR"] end)
+                  and $resources."состояниеЗаписи" ==
+                     (if $move then [] elif $name|startswith("FJCVTZS_") then ["NZCV","FPSR"] else ["FPSR"] end)
                 else true end)
              and checkRcpcResources($matches[0]; $resources)
              and checkAtomicMemoryResources($matches[0]; $resources)

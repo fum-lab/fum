@@ -3,6 +3,7 @@ include "эффекты-simd-вещественных-свёрток-sail";
 include "эффекты-скалярной-арифметики-fp-sail";
 include "эффекты-условных-и-слитых-fp-sail";
 include "эффекты-масштабированных-fp-sail";
+include "эффекты-скалярных-преобразований-fp-sail";
 include "эффекты-simd-арифметика-sail";
 include "эффекты-simd-сравнения-sail";
 include "эффекты-simd-сдвигов-sail";
@@ -222,6 +223,9 @@ def unaryOperation:
   "https://github.com/rems-project/sail-arm/blob/329d5009fe33afcf6fa2cda0e52c1c1ed3d8a1d8/arm-v9.4-a/src/instrs64.sail",
   "https://github.com/rems-project/sail-arm/blob/329d5009fe33afcf6fa2cda0e52c1c1ed3d8a1d8/arm-v9.4-a/src/v8_base.sail"]))
 | . + ($catalog | scalarScaledFPResources($sail; $sailBase) | map(."источники" = [
+  "https://github.com/rems-project/sail-arm/blob/329d5009fe33afcf6fa2cda0e52c1c1ed3d8a1d8/arm-v9.4-a/src/instrs64.sail",
+  "https://github.com/rems-project/sail-arm/blob/329d5009fe33afcf6fa2cda0e52c1c1ed3d8a1d8/arm-v9.4-a/src/v8_base.sail"]))
+| . + ($catalog | scalarConversionResources($sail; $sailBase) | map(."источники" = [
   "https://github.com/rems-project/sail-arm/blob/329d5009fe33afcf6fa2cda0e52c1c1ed3d8a1d8/arm-v9.4-a/src/instrs64.sail",
   "https://github.com/rems-project/sail-arm/blob/329d5009fe33afcf6fa2cda0e52c1c1ed3d8a1d8/arm-v9.4-a/src/v8_base.sail"]))
 | . + ($catalog | simdRegisterMemoryResources($sail) | map(."источники" = ["https://github.com/rems-project/sail-arm/blob/329d5009fe33afcf6fa2cda0e52c1c1ed3d8a1d8/arm-v9.4-a/src/instrs64.sail"]))

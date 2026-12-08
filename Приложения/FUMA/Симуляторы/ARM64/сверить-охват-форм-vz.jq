@@ -875,6 +875,12 @@ def liveLevels($forms):
                   ([$forms[] | select(."тип"=="Instruction.Instruction" and
                     ."путь"[0:3]==["A64","simd_dp","float2int"] and ."условиеПрофиля"==true) | ."путь"] | sort)
                   or (."слова"|unique|length)!=83
+                  or ([$forms[] | select(."тип"=="Instruction.Instruction" and
+                       ."путь"[0:3]==["A64","simd_dp","float2int"] and ."условиеПрофиля"==true)
+                       | ."ресурсыИнструкции"."состояниеЗаписи"] | group_by(.) | map([.[0],length]))
+                     != [[[],10],[["FPSR"],72],[["NZCV","FPSR"],1]]
+                  or ([$forms[] | select(."путь"[-1]=="FMOV_V64I_float2int")
+                        | ."ресурсыИнструкции"."поляЧтения"]) != [["Rn","Rd"]]
                   or ."значения" != {"FPCR":"0","преобразованийВЦелые":180,"обратныхФорм":12,"переносовБитов":10,"FJCVTZS":true}))
              or ($expected.swap == true and
                  (."слова" != ["38228001","38628001","38a28001","38e28001","78228001","78628001","78a28001","78e28001",
