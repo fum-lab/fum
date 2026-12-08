@@ -1804,25 +1804,38 @@ case "${1:-}" in
               "значения":$values,
               "образSHA256":$image,"контрольSHA256":$control,"подменаОтклонена":true} + $profile'
         ;;
---vz-структурная-память-simd-el0)
+--vz-структурная-память-simd-el0|--vz-поэлементная-память-simd-el0)
         [[ $# == 2 && $2 == --квитанция && -f ${FUMA_A64_GRAPH_FORMS:-} ]] || exit 2
         build_vz
         stem=vz-simd-structure-memory-el0
+        single=false
+        values='{"форм":28,"случаев":28,"способовАдресации":2}'
+        if [[ $1 == --vz-поэлементная-память-simd-el0 ]]; then
+            single=true
+            stem=vz-simd-single-memory-el0
+            values='{"форм":72,"случаев":72,"способовАдресации":2}'
+        fi
         cases="$output/$stem.cases.json"
-        jq -e -f "$source_dir/случаи-структурной-памяти-simd.jq" "$FUMA_A64_GRAPH_FORMS" > "$cases"
+        jq -e --argjson single "$single" -f "$source_dir/случаи-структурной-памяти-simd.jq" "$FUMA_A64_GRAPH_FORMS" > "$cases"
         {
             sed '/^\.macro address/,$d' "$source_dir/проба-памяти-simd-el0.S"
             jq -r -f "$source_dir/проба-структурной-памяти-simd.jq" "$cases"
             sed -n '/^report:/,$p' "$source_dir/проба-памяти-simd-el0.S"
         } > "$output/$stem.S"
-        old=$(jq -er '.[] | select(.name == "ST4_asisdlsep_I4_i") | .word' "$cases")
-        new=$(jq -er '.[] | select(.name == "ST1_asisdlsep_I4_i4") | .word' "$cases")
+        if [[ "$single" == true ]]; then
+            old=$(jq -er '.[] | select(.name == "ST1_asisdlso_B1_1b") | .word' "$cases")
+            # Для B индекс образован Q:S:size. Сбрасываем младший бит size.
+            new=$(printf '%08x' "$((16#$old ^ (1 << 10)))")
+        else
+            old=$(jq -er '.[] | select(.name == "ST4_asisdlsep_I4_i") | .word' "$cases")
+            new=$(jq -er '.[] | select(.name == "ST1_asisdlsep_I4_i4") | .word' "$cases")
+        fi
         [[ $(rg -c "^    \.inst 0x$old$" "$output/$stem.S") == 1 && "$old" != "$new" ]]
         sed "s/^    \.inst 0x$old$/    .inst 0x$new/" "$output/$stem.S" > "$output/$stem-control.S"
         assemble_source "$stem" "$output/$stem.S" -DFUMA_REGISTER_EXPECTED_EC=21
         assemble_source "$stem-control" "$output/$stem-control.S" -DFUMA_REGISTER_EXPECTED_EC=21
         "$llvm_bin/llvm-objdump" -d "$output/$stem.o" |
-            awk '$3 ~ /^(ld|st)[1-4]$/ { print $2 }' > "$output/$stem.words"
+            awk '$3 ~ /^(ld|st)[1-4]r?$/ { print $2 }' > "$output/$stem.words"
         jq -r '.[].word' "$cases" | cmp - "$output/$stem.words"
         names_json=$(jq -c '[.[].name]' "$cases")
         words_json=$(jq -c '[.[].word]' "$cases")
@@ -1835,11 +1848,11 @@ case "${1:-}" in
             > "$output/$stem-control.stdout" 2> "$output/$stem-control.stderr" || status=$?
         [[ "$status" == 4 && ! -s "$output/$stem-control.stdout" ]]
         printf 'FUMA:VZ:TIMEOUT\n' | cmp - "$output/$stem-control.stderr"
-        jq -cn --arg scenario "$1" --argjson words "$words_json" --argjson profile "$profile" \
+        jq -cn --arg scenario "$1" --argjson values "$values" --argjson words "$words_json" --argjson profile "$profile" \
             --arg image "$(shasum -a 256 < "$output/$stem.Image" | cut -d' ' -f1)" \
             --arg control "$(shasum -a 256 < "$output/$stem-control.Image" | cut -d' ' -f1)" \
             '{"сценарий":$scenario,"уровень":0,"классИсключения":21,"слова":$words,
-              "значения":{"форм":28,"случаев":28,"способовАдресации":2},
+              "значения":$values,
               "образSHA256":$image,"контрольSHA256":$control,"подменаОтклонена":true} + $profile'
         ;;
 --vz-float2int-el0)

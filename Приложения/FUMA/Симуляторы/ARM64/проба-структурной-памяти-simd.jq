@@ -15,7 +15,7 @@ def bytes: map(tostring) | join(",");
    (if $case.read then
       "    adr x6, observed",
       ($case.registerNumbers | to_entries[] | "    str q\(.value), [x6,#\(.key*16)]"),
-      "    mov x7, #\($size)",
+      "    mov x7, #\($case.registers | length*16)",
       "    bl compare_bytes"
     else empty end),
    "    adr x6, buffer\($i)",
@@ -37,6 +37,7 @@ compare_bytes:
  | "    .balign 16",
    "buffer\($i): .byte \($guard+$buffer+$guard | bytes)",
    "memory\($i): .byte \($guard+$case.memory+$guard | bytes)",
+   "    .balign 16",
    "registers\($i): .byte \([$case.registers[][]] | bytes)"),
 "    .balign 16
 observed: .space 64"
