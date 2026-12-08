@@ -2107,6 +2107,46 @@ def compareGicOrder:
           end
       end;
 
+def compareDebugBank:
+    ."проверкаГраницОтладкиEL1VZ" as $receipt
+    | if $receipt == null then .
+      else
+        [["DBGBVR<n>_EL1","A64.MRS","DBGBVR<m>_EL1",
+            {"прочитано":[5],"отказЧтения":[6],"слова":["d5300583","d5300587","d5300687"]}],
+         ["DBGBVR<n>_EL1","A64.MSRregister","DBGBVR<m>_EL1",
+            {"записаноИВосстановлено":[5],"слова":["d5100583","d5100585"]}],
+         ["DBGWVR<n>_EL1","A64.MRS","DBGWVR<m>_EL1",
+            {"прочитано":[3],"отказЧтения":[4],"слова":["d53003c4","d53003c8","d53004c8"]}],
+         ["DBGWVR<n>_EL1","A64.MSRregister","DBGWVR<m>_EL1",
+            {"записаноИВосстановлено":[3],"слова":["d51003c4","d51003c6"]}]] as $records
+        | INDEX($records[]; .[0:2] | @json) as $accesses
+        | if ($receipt | del(."образSHA256",."контрольSHA256")) != {
+               "сценарий":"--vz-границы-отладки-el1","уровень":1,
+               "точекОстанова":6,"точекНаблюдения":4,"классИсключения":0,
+               "слова":([$records[][3]."слова"[]]|sort),"подменаОтклонена":true}
+             or ($receipt."образSHA256" == $receipt."контрольSHA256")
+             or any([$receipt."образSHA256",$receipt."контрольSHA256"][];
+                    type != "string" or (test("^[0-9a-f]{64}$") | not))
+             or (."наблюдаемыеРегистры".ID_AA64DFR0_EL1 |
+                 type != "string" or length != 16 or .[10:11] != "3" or .[12:13] != "5")
+             or ([."деталиСистемныхДоступов"[]
+                   | [."регистр",."операция"] | @json | select($accesses[.] != null)]
+                 | sort) != ($accesses | keys)
+             or any(."деталиСистемныхДоступов"[];
+                    $accesses[[."регистр",."операция"] | @json] as $entry
+                    | $entry != null and ."именаКодировок" != [$entry[2]])
+          then error("Неверная квитанция границ отладки на EL1")
+          else
+            ."деталиСистемныхДоступов" |= map(
+                $accesses[[."регистр",."операция"] | @json] as $entry
+                | if $entry == null then .
+                  else . + {"проверкаГраницОтладки":(
+                      ($receipt | {"сценарий","уровень","образSHA256","контрольSHA256","классИсключения"})
+                      + $entry[3])}
+                  end)
+          end
+      end;
+
 def metadataCoverage:
     {
         "формы": (."деталиФорм" | {
@@ -2210,6 +2250,7 @@ checkCompareSwapContention
      | comparePageRemap
      | compareGicPriority
      | compareGicOrder
+     | compareDebugBank
      | comparePhysicalTimerRejections
      | compareVirtualTimerRejections
      | compareFPRegisterAccesses
