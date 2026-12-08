@@ -82,6 +82,7 @@ def liveLevels($forms):
           {probe: ."проверкаВекторныхДвухоперандныхFP32EL0VZ", scenario: "--vz-векторные-двухоперандные-fp32-el0", count: 29, formCount: 29, vectorBinaryFP32: true},
           {probe: ."проверкаВекторныхУнарныхSIMDEL0VZ", scenario: "--vz-векторные-унарные-simd-el0", count: 39, formCount: 39, vectorUnarySIMD: true},
           {probe: ."проверкаNZCVEL0VZ", scenario: "--vz-nzcv-el0", count: 3, formCount: 3, nzcv: true},
+          {probe: ."проверкаЛогическихПсевдонимовEL0VZ", scenario: "--vz-логические-псевдонимы-el0", count: 10},
           {probe: ."проверкаАрифметическихПсевдонимовEL0VZ", scenario: "--vz-арифметические-псевдонимы-el0", count: 12, formCount: 10},
           {probe: ."проверкаОперандныхПсевдонимовБитовыхПолейEL0VZ", scenario: "--vz-операндные-псевдонимы-битовых-полей-el0", count: 15, formCount: 6},
           {probe: ."проверкаПсевдонимовУмноженияEL0VZ", scenario: "--vz-псевдонимы-умножения-el0", count: 8},
@@ -1101,6 +1102,26 @@ def attachBFCExecution:
 
 def instructionAliases:
     [
+      {path:["A64","dpimm","log_imm","ORR_32_log_imm","MOV"], operation:"MOV_ORR_log_imm", operandDependent:true, word:"32009fe2",
+       receipt:"проверкаЛогическихПсевдонимовEL0VZ", scenario:"--vz-логические-псевдонимы-el0"},
+      {path:["A64","dpimm","log_imm","ORR_64_log_imm","MOV"], operation:"MOV_ORR_log_imm", operandDependent:true, word:"b2009fe2",
+       receipt:"проверкаЛогическихПсевдонимовEL0VZ", scenario:"--vz-логические-псевдонимы-el0"},
+      {path:["A64","dpimm","log_imm","ANDS_32S_log_imm","TST"], operation:"TST_ANDS_log_imm", operandDependent:true, word:"7201003f",
+       receipt:"проверкаЛогическихПсевдонимовEL0VZ", scenario:"--vz-логические-псевдонимы-el0"},
+      {path:["A64","dpimm","log_imm","ANDS_64S_log_imm","TST"], operation:"TST_ANDS_log_imm", operandDependent:true, word:"f241003f",
+       receipt:"проверкаЛогическихПсевдонимовEL0VZ", scenario:"--vz-логические-псевдонимы-el0"},
+      {path:["A64","dpreg","log_shift","ORR_32_log_shift","MOV"], operation:"MOV_ORR_log_shift", operandDependent:true, word:"2a0103e2",
+       receipt:"проверкаЛогическихПсевдонимовEL0VZ", scenario:"--vz-логические-псевдонимы-el0"},
+      {path:["A64","dpreg","log_shift","ORR_64_log_shift","MOV"], operation:"MOV_ORR_log_shift", operandDependent:true, word:"aa0103e2",
+       receipt:"проверкаЛогическихПсевдонимовEL0VZ", scenario:"--vz-логические-псевдонимы-el0"},
+      {path:["A64","dpreg","log_shift","ORN_32_log_shift","MVN"], operation:"MVN_ORN_log_shift", operandDependent:true, word:"2a2103e2",
+       receipt:"проверкаЛогическихПсевдонимовEL0VZ", scenario:"--vz-логические-псевдонимы-el0"},
+      {path:["A64","dpreg","log_shift","ORN_64_log_shift","MVN"], operation:"MVN_ORN_log_shift", operandDependent:true, word:"aa2103e2",
+       receipt:"проверкаЛогическихПсевдонимовEL0VZ", scenario:"--vz-логические-псевдонимы-el0"},
+      {path:["A64","dpreg","log_shift","ANDS_32_log_shift","TST"], operation:"TST_ANDS_log_shift", operandDependent:true, word:"6a007c3f",
+       receipt:"проверкаЛогическихПсевдонимовEL0VZ", scenario:"--vz-логические-псевдонимы-el0"},
+      {path:["A64","dpreg","log_shift","ANDS_64_log_shift","TST"], operation:"TST_ANDS_log_shift", operandDependent:true, word:"ea00fc3f",
+       receipt:"проверкаЛогическихПсевдонимовEL0VZ", scenario:"--vz-логические-псевдонимы-el0"},
       {path:["A64","simd_dp","asimdshf","SSHLL_asimdshf_L","SXTL"], operation:"SXTL_SSHLL_advsimd", operandDependent:true, word:"0f20a7be",
        receipt:"проверкаНепосредственныхСдвиговВекторовEL0VZ", scenario:"--vz-непосредственные-сдвиги-векторов-el0"},
       {path:["A64","simd_dp","asimdshf","USHLL_asimdshf_L","UXTL"], operation:"UXTL_USHLL_advsimd", operandDependent:true, word:"2f20a7be",
@@ -1237,6 +1258,10 @@ def checkInstructionAliases($forms):
              ([$report[$alias.receipt]."кодировки"[]
                | select(."путь" == $alias.path[:-1] and ."слово" == $alias.word)] | length) != 1
         then error("Неверное слово арифметического псевдонима " + ($alias.path | join("/")))
+        elif $alias.receipt == "проверкаЛогическихПсевдонимовEL0VZ" and
+             ([$report[$alias.receipt]."кодировки"[]
+               | select(."путь" == $alias.path[:-1] and ."слово" == $alias.word)] | length) != 1
+        then error("Неверное слово логического псевдонима " + ($alias.path | join("/")))
         elif $alias.sameOperands and
              ([$report[$alias.receipt]."кодировки"[] | select(."путь" == $alias.path[:-1]) | ."поля"]
               | length != 1 or any(.[]; .Rn == null or .Rn != .Rm))
