@@ -742,6 +742,8 @@ def attachFormResources($forms; $manifest; $conditions):
         | ($vectorShift or $scalarShift) as $immediateShift
         | ($immediateShift and ($name|endswith("_C"))) as $immediateShiftFP
         | ($immediateShift and ($name|test("^([SU]Q|SQR|UQR)"))) as $immediateShiftQC
+        | ($matches[0]."путь"[0:3]==["A64","simd_dp","asimddiff"]) as $vectorDiff
+        | ($vectorDiff and ($name|test("^SQDM"))) as $vectorDiffQC
         | if ($matches | one)
              and all(["поляЧтения", "поляЗаписи"][]; . as $key
                  | ($resources[$key] | type == "array" and length == (unique | length)
@@ -756,7 +758,7 @@ def attachFormResources($forms; $manifest; $conditions):
                        + (if $key == "состояниеЗаписи" and
                              ($matches[0]."путь"[-1]|test("^(([SU]Q(ADD|SUB|R?SHL)|SQR?DMULH)_asimdsame_only|(SQXTN|SQXTUN|UQXTN)_asimdmisc_N|(SQABS|SQNEG|SUQADD|USQADD)_asimdmisc_R)$"))
                           then ["FPSR.QC"] else [] end)
-                       + (if $key=="состояниеЗаписи" and ($scalarMiscQC or $scalarSameQC or $vectorElementQC or $immediateShiftQC) then ["FPSR.QC"] else [] end)
+                       + (if $key=="состояниеЗаписи" and ($scalarMiscQC or $scalarSameQC or $vectorElementQC or $immediateShiftQC or $vectorDiffQC) then ["FPSR.QC"] else [] end)
                        + (if ($matches[0]."путь"[-1]|test("^F(MIN|MAX)(NM)?V_asimdall_only_(H|SD)$")) then
                             if $key == "состояниеЧтения" then ["FPCR"]
                             elif ($matches[0]."путь"[-1]|endswith("_SD")) then ["FPSR.IOC","FPSR.IDC"]
@@ -855,6 +857,14 @@ def attachFormResources($forms; $manifest; $conditions):
                   and $resources."состояниеЧтения" == (if $immediateShiftFP then ["FPCR"] else [] end)
                   and $resources."состояниеЗаписи" ==
                      (if $immediateShiftQC then ["FPSR.QC"] elif $immediateShiftFP then ["FPSR"] else [] end)
+                else true end)
+             and (if $vectorDiff then
+                  $resources."поляЧтения" == (["Rn","Rm"] +
+                     (if ($name|test("(_N$|^([SU]ABAL|[SU]ML[AS]L|SQDML[AS]L)_)"))
+                      then ["Rd"] else [] end))
+                  and $resources."поляЗаписи" == ["Rd"]
+                  and $resources."состояниеЧтения" == []
+                  and $resources."состояниеЗаписи" == (if $vectorDiffQC then ["FPSR.QC"] else [] end)
                 else true end)
              and checkRcpcResources($matches[0]; $resources)
              and checkAtomicMemoryResources($matches[0]; $resources)
