@@ -163,6 +163,10 @@ def guardValue($context):
          then compareBitOperand($context.timer."послеНастройки".ICC_SRE_EL1.SRE)
     elif ._type == "AST.BinaryOp" and (.left._type | IN("Types.Field", "AST.Concat")) then
         compareBitOperand(.left | controlOperand($context.control))
+    elif ._type == "AST.BinaryOp" and .left == {
+           "_type":"AST.DotAtom","values":[{"_type":"AST.Identifier","value":"PSTATE"},
+                                         {"_type":"AST.Identifier","value":"SP"}]} then
+        compareBitOperand($context.pstateSP)
     elif $context.level != null and ._type == "AST.BinaryOp" and (.op == "==" or .op == "!=") then
         (if .left | pstateEL then .right | levelAtom
          elif .right | pstateEL then .left | levelAtom else null end) as $expected
@@ -412,6 +416,13 @@ def attach($forms; $catalog; $witnesses; $rejections; $profile; $level; $levels;
                        then $register."доступ"[."номерЗаписи"]."правилаДоступа"
                          | orderedAccessBranch($accessContext + {timer:$timer})
                        else null end)}
+                else . end
+              | if $level == "EL1" and $available == true and ."регистр" == "SP_EL0"
+                   and (."операция" | IN("A64.MRS","A64.MSRregister"))
+                then ."номерЗаписи" as $accessIndex | . + {"правилаEL1ПриSPSel":
+                     (["0","1"] | map(. as $selection
+                       | {key:$selection, value:($register."доступ"[$accessIndex]."правилаДоступа"
+                           | orderedAccessBranch($accessContext + {pstateSP:$selection}))}) | from_entries)}
                 else . end | . + comparatorEvidence($timer) + maskEvidence($timer)]
         } + (if $timer == null then {} else {"таймерVZ": $timer} end)
     | if $timer."компараторПодтверждён" == true and

@@ -1274,6 +1274,30 @@ case "${1:-}" in
               "классИсключения":0,"слова":$words[0],
               "образSHA256":$image,"контрольSHA256":$control,"подменаОтклонена":true} + $profile'
         ;;
+    --vz-доступ-sp-el0)
+        [[ $# == 2 && $2 == --квитанция ]] || exit 2
+        build_vz
+        stem=vz-sp-el0
+        source="$source_dir/проба-доступа-sp-el0.S"
+        assemble_source "$stem" "$source"
+        assemble_source "$stem-control" "$source" -DFUMA_BAD_SPSEL
+        "$llvm_bin/llvm-objdump" -d "$output/$stem.o" |
+            awk '$2 ~ /^(d5384105|d5184104)$/ && !seen[$2]++ {print $2}' | sort |
+            cmp <(printf 'd5184104\nd5384105\n') -
+        bounded "$output/vz" --проверить-arm64 "$output/$stem.Image" > "$output/$stem.stdout"
+        printf 'FUMA:VZ:PSCI:OFF\n' | cmp - "$output/$stem.stdout"
+        status=0
+        bounded "$output/vz" --проверить-arm64 "$output/$stem-control.Image" \
+            > "$output/$stem-control.stdout" 2> "$output/$stem-control.stderr" || status=$?
+        [[ "$status" == 4 && ! -s "$output/$stem-control.stdout" ]]
+        printf 'FUMA:VZ:TIMEOUT\n' | cmp - "$output/$stem-control.stderr"
+        jq -cn --arg scenario "$1" \
+            --arg image "$(shasum -a 256 < "$output/$stem.Image" | cut -d' ' -f1)" \
+            --arg control "$(shasum -a 256 < "$output/$stem-control.Image" | cut -d' ' -f1)" \
+            '{"сценарий":$scenario,"уровень":1,"разрешеноПриSPSel":1,"отказПриSPSel":0,"уровеньОбработчика":1,
+              "классИсключения":0,"слова":["d5384105","d5184104"],"состояниеВосстановлено":true,
+              "образSHA256":$image,"контрольSHA256":$control,"подменаОтклонена":true}'
+        ;;
     --vz-запрет-записи-частоты)
         [[ $# == 2 && $2 == --квитанция ]] || exit 2
         build_vz

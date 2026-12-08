@@ -1898,6 +1898,37 @@ def compareActlrEL1Read:
           end
       end;
 
+def directSpEL0Access:
+    ."регистр"=="SP_EL0" and ."именаКодировок"==["SP_EL0"]
+    and (."операция"|IN("A64.MRS","A64.MSRregister"));
+
+def compareSpEL0:
+    ."проверкаДоступаSpEL0VZ" as $receipt
+    | if $receipt == null then .
+      else
+        {"A64.MRS":"d5384105","A64.MSRregister":"d5184104"} as $words
+        | {"тип":"AST.Function","имя":"Undefined"} as $undefined
+        | if ($receipt | del(."образSHA256",."контрольSHA256")) != {
+               "сценарий":"--vz-доступ-sp-el0","уровень":1,"разрешеноПриSPSel":1,"отказПриSPSel":0,
+               "уровеньОбработчика":1,"классИсключения":0,"слова":[$words["A64.MRS"],$words["A64.MSRregister"]],
+               "состояниеВосстановлено":true,"подменаОтклонена":true}
+             or $receipt."образSHA256" == $receipt."контрольSHA256"
+             or any([$receipt."образSHA256",$receipt."контрольSHA256"][]; type != "string" or (test("^[0-9a-f]{64}$") | not))
+             or ([."деталиСистемныхДоступов"[]|select(directSpEL0Access)
+                  | [."операция",."правилаEL1ПриSPSel"]]|sort) !=
+                [["A64.MRS",{"0":$undefined,"1":{"тип":"AST.Assignment","имя":null,"назначение":"X"}}],
+                 ["A64.MSRregister",{"0":$undefined,"1":{"тип":"AST.Assignment","имя":null,"назначение":"SP_EL0"}}]]
+          then error("Неверная квитанция SP_EL0 или ветви доступа при SPSel")
+          else
+            ."деталиСистемныхДоступов" |= map(
+                if directSpEL0Access then $words[."операция"] as $word | . + {
+                     "гостевойОтказ":(guestRejection($receipt+{"уровеньОтказа":1};$word) + {"SPSel":0}),
+                     "гостевоеИсполнение":($receipt | {"сценарий","образSHA256","контрольSHA256","уровень","слово":$word,"SPSel":1})}
+                else . end)
+            | ."сверкаДоступаSpEL0" = {"EL1":{"0":"отказ-согласуется","1":"исполнение-согласуется"}}
+          end
+      end;
+
 def metadataCoverage:
     {
         "формы": (."деталиФорм" | {
@@ -1995,6 +2026,7 @@ checkCompareSwapContention
      | compareCNTFRQWrite
      | compareActlrNmi
      | compareActlrEL1Read
+     | compareSpEL0
      | comparePhysicalTimerRejections
      | compareVirtualTimerRejections
      | compareFPRegisterAccesses
