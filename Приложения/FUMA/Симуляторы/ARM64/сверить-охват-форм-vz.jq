@@ -82,6 +82,7 @@ def liveLevels($forms):
           {probe: ."проверкаВекторныхДвухоперандныхFP32EL0VZ", scenario: "--vz-векторные-двухоперандные-fp32-el0", count: 29, formCount: 29, vectorBinaryFP32: true},
           {probe: ."проверкаВекторныхУнарныхSIMDEL0VZ", scenario: "--vz-векторные-унарные-simd-el0", count: 39, formCount: 39, vectorUnarySIMD: true},
           {probe: ."проверкаNZCVEL0VZ", scenario: "--vz-nzcv-el0", count: 3, formCount: 3, nzcv: true},
+          {probe: ."проверкаАрифметическихПсевдонимовEL0VZ", scenario: "--vz-арифметические-псевдонимы-el0", count: 12, formCount: 10},
           {probe: ."проверкаОперандныхПсевдонимовБитовыхПолейEL0VZ", scenario: "--vz-операндные-псевдонимы-битовых-полей-el0", count: 15, formCount: 6},
           {probe: ."проверкаПсевдонимовУмноженияEL0VZ", scenario: "--vz-псевдонимы-умножения-el0", count: 8},
           {probe: ."проверкаНепосредственныхСдвиговВекторовEL0VZ", scenario: "--vz-непосредственные-сдвиги-векторов-el0", count: 27, vectorImmediateShifts: true},
@@ -1099,6 +1100,30 @@ def attachBFCExecution:
 
 def instructionAliases:
     [
+      {path:["A64","dpreg","addsub_shift","ADDS_32_addsub_shift","CMN"], operation:"CMN_ADDS_addsub_shift", operandDependent:true, word:"2b01041f",
+       receipt:"проверкаАрифметическихПсевдонимовEL0VZ", scenario:"--vz-арифметические-псевдонимы-el0"},
+      {path:["A64","dpreg","addsub_shift","SUBS_32_addsub_shift","CMP"], operation:"CMP_SUBS_addsub_shift", operandDependent:true, word:"6b01041f",
+       receipt:"проверкаАрифметическихПсевдонимовEL0VZ", scenario:"--vz-арифметические-псевдонимы-el0"},
+      {path:["A64","dpreg","addsub_shift","SUB_32_addsub_shift","NEG"], operation:"NEG_SUB_addsub_shift", operandDependent:true, word:"4b0107e2",
+       receipt:"проверкаАрифметическихПсевдонимовEL0VZ", scenario:"--vz-арифметические-псевдонимы-el0"},
+      {path:["A64","dpreg","addsub_shift","SUBS_32_addsub_shift","NEGS"], operation:"NEGS_SUBS_addsub_shift", operandDependent:true, word:"6b0107e2",
+       receipt:"проверкаАрифметическихПсевдонимовEL0VZ", scenario:"--vz-арифметические-псевдонимы-el0"},
+      {path:["A64","dpreg","addsub_shift","ADDS_64_addsub_shift","CMN"], operation:"CMN_ADDS_addsub_shift", operandDependent:true, word:"ab01041f",
+       receipt:"проверкаАрифметическихПсевдонимовEL0VZ", scenario:"--vz-арифметические-псевдонимы-el0"},
+      {path:["A64","dpreg","addsub_shift","SUBS_64_addsub_shift","CMP"], operation:"CMP_SUBS_addsub_shift", operandDependent:true, word:"eb01041f",
+       receipt:"проверкаАрифметическихПсевдонимовEL0VZ", scenario:"--vz-арифметические-псевдонимы-el0"},
+      {path:["A64","dpreg","addsub_shift","SUB_64_addsub_shift","NEG"], operation:"NEG_SUB_addsub_shift", operandDependent:true, word:"cb0107e2",
+       receipt:"проверкаАрифметическихПсевдонимовEL0VZ", scenario:"--vz-арифметические-псевдонимы-el0"},
+      {path:["A64","dpreg","addsub_shift","SUBS_64_addsub_shift","NEGS"], operation:"NEGS_SUBS_addsub_shift", operandDependent:true, word:"eb0107e2",
+       receipt:"проверкаАрифметическихПсевдонимовEL0VZ", scenario:"--vz-арифметические-псевдонимы-el0"},
+      {path:["A64","dpreg","addsub_carry","SBC_32_addsub_carry","NGC"], operation:"NGC_SBC", operandDependent:true, word:"5a0103e2",
+       receipt:"проверкаАрифметическихПсевдонимовEL0VZ", scenario:"--vz-арифметические-псевдонимы-el0"},
+      {path:["A64","dpreg","addsub_carry","SBCS_32_addsub_carry","NGCS"], operation:"NGCS_SBCS", operandDependent:true, word:"7a0103e2",
+       receipt:"проверкаАрифметическихПсевдонимовEL0VZ", scenario:"--vz-арифметические-псевдонимы-el0"},
+      {path:["A64","dpreg","addsub_carry","SBC_64_addsub_carry","NGC"], operation:"NGC_SBC", operandDependent:true, word:"da0103e2",
+       receipt:"проверкаАрифметическихПсевдонимовEL0VZ", scenario:"--vz-арифметические-псевдонимы-el0"},
+      {path:["A64","dpreg","addsub_carry","SBCS_64_addsub_carry","NGCS"], operation:"NGCS_SBCS", operandDependent:true, word:"fa0103e2",
+       receipt:"проверкаАрифметическихПсевдонимовEL0VZ", scenario:"--vz-арифметические-псевдонимы-el0"},
       {path:["A64","dpimm","bitfield","SBFM_32M_bitfield","SXTB"], operation:"SXTB_SBFM", operandDependent:true, word:"13001fbe",
        receipt:"проверкаОперандныхПсевдонимовБитовыхПолейEL0VZ", scenario:"--vz-операндные-псевдонимы-битовых-полей-el0"},
       {path:["A64","dpimm","bitfield","SBFM_32M_bitfield","SXTH"], operation:"SXTH_SBFM", operandDependent:true, word:"13003fbe",
@@ -1203,6 +1228,10 @@ def checkInstructionAliases($forms):
              ([$report[$alias.receipt]."кодировки"[]
                | select(."путь" == $alias.path[:-1] and ."слово" == $alias.word)] | length) != 1
         then error("Неверное слово псевдонима битового поля " + ($alias.path | join("/")))
+        elif $alias.receipt == "проверкаАрифметическихПсевдонимовEL0VZ" and
+             ([$report[$alias.receipt]."кодировки"[]
+               | select(."путь" == $alias.path[:-1] and ."слово" == $alias.word)] | length) != 1
+        then error("Неверное слово арифметического псевдонима " + ($alias.path | join("/")))
         elif $alias.sameOperands and
              ([$report[$alias.receipt]."кодировки"[] | select(."путь" == $alias.path[:-1]) | ."поля"]
               | length != 1 or any(.[]; .Rn == null or .Rn != .Rm))
