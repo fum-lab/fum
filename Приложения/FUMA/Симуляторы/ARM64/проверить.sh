@@ -1231,11 +1231,29 @@ case "${1:-}" in
         printf 'Apple VM: два кадра RAM, версии 1 → 2 → 1, по 4096 байт через VirtIO\n'
         printf 'Apple VM: обе версии по 0x0000123456789000, первые результаты FUMA %s, %s, общая страница %s\n' "${values[0]}" "${values[8]}" "${values[16]}"
         ;;
-    --vz-exclusive-ram|--vz-exclusive-pair-ram|--vz-rcpc2-ram)
+    --vz-exclusive-ram|--vz-exclusive-pair-ram|--vz-rcpc2-ram|--vz-swp-ram)
         [[ $# == 2 && $2 == --квитанция && -f ${FUMA_A64_GRAPH_FORMS:-} ]] || exit 2
         build_vz
         stem=${1#--}
-        if [[ $1 == --vz-rcpc2-ram ]]; then
+        if [[ $1 == --vz-swp-ram ]]; then
+            source="$source_dir/проба-swp.S"
+            mutation=-DFUMA_BAD_SWAP
+            values='{"NZCV":"a0000000","ширинаБайт":[1,2,4,8],"база":["X0"],
+                     "староеЗначениеВозвращено":true,"источникСохранён":true,
+                     "новоеЗначениеЗаписано":true,"соседняяПамятьСохранена":true}'
+            words=(38228001 38628001 38a28001 38e28001
+                   78228001 78628001 78a28001 78e28001
+                   b8228001 b8628001 b8a28001 b8e28001
+                   f8228001 f8628001 f8a28001 f8e28001)
+            paths=(SWPB_32_memop SWPLB_32_memop SWPAB_32_memop SWPALB_32_memop
+                   SWPH_32_memop SWPLH_32_memop SWPAH_32_memop SWPALH_32_memop
+                   SWP_32_memop SWPL_32_memop SWPA_32_memop SWPAL_32_memop
+                   SWP_64_memop SWPL_64_memop SWPA_64_memop SWPAL_64_memop)
+            graph_instructions=('swpb w2 w1 [x0]' 'swplb w2 w1 [x0]' 'swpab w2 w1 [x0]' 'swpalb w2 w1 [x0]'
+                                'swph w2 w1 [x0]' 'swplh w2 w1 [x0]' 'swpah w2 w1 [x0]' 'swpalh w2 w1 [x0]'
+                                'swp w2 w1 [x0]' 'swpl w2 w1 [x0]' 'swpa w2 w1 [x0]' 'swpal w2 w1 [x0]'
+                                'swp x2 x1 [x0]' 'swpl x2 x1 [x0]' 'swpa x2 x1 [x0]' 'swpal x2 x1 [x0]')
+        elif [[ $1 == --vz-rcpc2-ram ]]; then
             source="$source_dir/проба-rcpc2.S"
             mutation=-DFUMA_BAD_SIGN_EXTENSION
             values='{"NZCV":"a0000000","ширинаБайт":[1,2,4,8],"база":["X0"],
@@ -1276,7 +1294,7 @@ case "${1:-}" in
                                 'stxr w2 w1 [x0]' 'stlxr w2 w1 [x0]' 'ldxr w1 [x0]' 'ldaxr w1 [x0]'
                                 'stxr w2 x1 [x0]' 'stlxr w2 x1 [x0]' 'ldxr x1 [x0]' 'ldaxr x1 [x0]' 'clrex')
         fi
-        if [[ $1 != --vz-rcpc2-ram ]]; then
+        if [[ $1 == --vz-exclusive-ram || $1 == --vz-exclusive-pair-ram ]]; then
             mutation=-DFUMA_SKIP_CLREX
             values=$(jq -cn --argjson widths "$widths" '{"NZCV":"a0000000","ширинаБайт":$widths,"база":["X0"],
               "статусЗаписи":0,"статусПослеCLREX":1,"соседняяПамятьСохранена":true}')

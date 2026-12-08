@@ -58,6 +58,7 @@ def liveLevels($forms):
           {probe: ."проверкаRCpc2наEL1VZ", scenario: "--vz-rcpc2-ram", level: 1, count: 13, rcpc2: true},
           {probe: ."проверкаПарнойЭксклюзивнойПамятиEL1VZ", scenario: "--vz-exclusive-pair-ram", level: 1, count: 9, exclusivePair: true},
           {probe: ."проверкаЭксклюзивнойПамятиEL1VZ", scenario: "--vz-exclusive-ram", level: 1, count: 17, exclusive: true},
+          {probe: ."проверкаSWPнаEL1VZ", scenario: "--vz-swp-ram", level: 1, count: 16, swap: true},
           {probe: ."проверкаCASнаEL1VZ", scenario: "--vz-cas-ram", level: 1, count: 16, compareSwap: true},
           {probe: ."проверкаУпорядоченнойПамятиEL0VZ", scenario: "--vz-упорядоченная-память-el0", count: 8, limitedOrder: false},
           {probe: ."проверкаLORнаEL0VZ", scenario: "--vz-lor-el0", count: 8, limitedOrder: true},
@@ -141,6 +142,16 @@ def liveLevels($forms):
                           ."путь" == ["A64","control","barriers","CLREX_BN_barriers"])) | ."путь"] | sort)
                   or ."значения" != {"NZCV":"a0000000","ширинаБайт":[1,2,4,8],"база":["X0"],
                      "статусЗаписи":0,"статусПослеCLREX":1,"соседняяПамятьСохранена":true}))
+             or ($expected.swap == true and
+                 (."слова" != ["38228001","38628001","38a28001","38e28001","78228001","78628001","78a28001","78e28001",
+                                "b8228001","b8628001","b8a28001","b8e28001","f8228001","f8628001","f8a28001","f8e28001"]
+                  or ([."кодировки"[]."путь"] | sort) !=
+                     ([$forms[] | select(."тип" == "Instruction.Instruction" and
+                         ."путь"[0:3] == ["A64","ldst","memop"] and (."путь"[-1]|startswith("SWP"))
+                         and ."условиеПрофиля"==true) | ."путь"] | sort)
+                  or ."значения" != {"NZCV":"a0000000","ширинаБайт":[1,2,4,8],"база":["X0"],
+                     "староеЗначениеВозвращено":true,"источникСохранён":true,
+                     "новоеЗначениеЗаписано":true,"соседняяПамятьСохранена":true}))
              or ($expected.compareSwap == true and
                  (."слова" != ["08a97d4b", "08a9fd4b", "08e97d4b", "08e9fd4b", "48a97d4b", "48a9fd4b", "48e97d4b", "48e9fd4b", "88a97d4b", "88a9fd4b", "88e97d4b", "88e9fd4b", "c8a97feb", "c8a9ffeb", "c8e97feb", "c8e9ffeb"]
                   or ([."кодировки"[]."путь"] | sort) !=
