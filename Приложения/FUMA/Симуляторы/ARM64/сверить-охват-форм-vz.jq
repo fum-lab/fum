@@ -50,6 +50,7 @@ def liveLevels($forms):
           {probe: ."проверкаПроизведенийSIMDEL0VZ", scenario: "--vz-произведения-simd-el0", count: 52, formCount: 10, simdProduct: true},
           {probe: ."проверкаПопарныхSIMDEL0VZ", scenario: "--vz-попарные-simd-el0", count: 67, formCount: 11, simdPair: true},
           {probe: ."проверкаПерестановокSIMDEL0VZ", scenario: "--vz-перестановки-simd-el0", count: 66, formCount: 7, simdPermute: true},
+          {probe: ."проверкаТаблицSIMDEL0VZ", scenario: "--vz-таблицы-simd-el0", count: 16, formCount: 8, simdTable: true},
           {probe: ."проверкаПреобразованийFPEL0VZ", scenario: "--vz-float2int-el0", count: 83, float2int: true},
           {probe: ."проверкаУмноженияИДеленияVZ", scenario: "--vz-умножение-и-деление-el0", count: 14},
           {probe: ."проверкаПамятиVZ", scenario: "--vz-память-el0", count: 13, family: ["A64","ldst","ldst_pos"]},
@@ -275,6 +276,24 @@ def liveLevels($forms):
                     else (map(."поля" | .Q + .size)|sort) != ["000","001","010","100","101","110","111"] end))
                   or (."слова"|unique|length)!=66
                   or ."значения" != {"форм":7,"перестановок":42,"смещенийEXT":24}))
+             or ($expected.simdTable == true and
+                 ([$forms[] | select(."тип"=="Instruction.Instruction" and
+                    ."путь"[0:3]==["A64","simd_dp","asimdtbl"] and ."условиеПрофиля"==true)] as $tables |
+                  ([."кодировки"[]."путь"]|unique) != ([$tables[]."путь"]|unique)
+                  or any($tables[];
+                    (."путь"[-1]|startswith("TBX_")) as $preserve |
+                    (."ресурсыИнструкции"."поляЧтения"|sort) !=
+                      (if $preserve then ["Rd","Rm","Rn"] else ["Rm","Rn"] end)
+                    or ."ресурсыИнструкции"."поляЗаписи" != ["Rd"]
+                    or ."ресурсыИнструкции"."состояниеЧтения" != []
+                    or ."ресурсыИнструкции"."состояниеЗаписи" != [])
+                  or (."кодировки"|group_by(."путь")|any(.[];
+                    (.[0]."путь"[-1]|split("_")[-1]|tonumber) as $length |
+                    (["00","01","10","11"][$length-1]) as $field |
+                    (map(."поля" | .Q + .len)|sort) != ["0"+$field,"1"+$field]
+                    or any(.[]; ."поля".Rn!="11110")))
+                  or (."слова"|unique|length)!=16
+                  or ."значения" != {"форм":8,"случаев":76,"переходЧерезV31":true,"TBXСохраняетБайты":true}))
              or ($expected.float2int == true and
                  (([."кодировки"[]."путь"] | sort) !=
                   ([$forms[] | select(."тип"=="Instruction.Instruction" and

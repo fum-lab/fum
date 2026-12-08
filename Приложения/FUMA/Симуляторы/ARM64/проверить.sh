@@ -1494,7 +1494,7 @@ case "${1:-}" in
             printf 'Apple VM: LDAXR/STLXR изменили RAM с 41 на 42, без MMU подтверждён Data Abort на LDAXR\n'
         fi
         ;;
---vz-логика-simd-el0|--vz-арифметика-simd-el0|--vz-сравнения-simd-el0|--vz-сдвиги-simd-el0|--vz-произведения-simd-el0|--vz-попарные-simd-el0|--vz-перестановки-simd-el0)
+--vz-логика-simd-el0|--vz-арифметика-simd-el0|--vz-сравнения-simd-el0|--vz-сдвиги-simd-el0|--vz-произведения-simd-el0|--vz-попарные-simd-el0|--vz-перестановки-simd-el0|--vz-таблицы-simd-el0)
         [[ $# == 2 && $2 == --квитанция && -f ${FUMA_A64_GRAPH_FORMS:-} ]] || exit 2
         build_vz
         stem=vz-simd-logical-el0
@@ -1550,11 +1550,30 @@ case "${1:-}" in
             count=66
             mnemonics="uzp1|uzp2|trn1|trn2|zip1|zip2|ext"
             values='{"форм":7,"перестановок":42,"смещенийEXT":24}'
+        elif [[ $1 == --vz-таблицы-simd-el0 ]]; then
+            stem=vz-simd-table-el0
+            source="$source_dir/проба-таблиц-simd-el0.S"
+            control=FUMA_BAD_SIMD_TABLE
+            count=16
+            cases=76
+            mnemonics="tbl|tbx"
+            values='{"форм":8,"случаев":76,"переходЧерезV31":true,"TBXСохраняетБайты":true}'
         fi
         assemble_source "$stem" "$source" "${options[@]}"
         assemble_source "$stem-control" "$source" "${options[@]}" -D"$control"
         "$llvm_bin/llvm-objdump" -d "$output/$stem.o" |
-            awk -v ops="$mnemonics" '$3 ~ ("^(" ops ")$") && $4 ~ /^v0[.]/ {
+            awk -v ops="$mnemonics" '$3 ~ ("^(" ops ")$") && $3 ~ /^(tbl|tbx)$/ && $4 ~ /^v2[.]/ {
+                table = $0; sub(/^[^{]*[{]/, "", table); sub(/[}].*$/, "", table)
+                length_of_table = split(table, registers, /,/)
+                printf "%s %s_asimdtbl_L%d_%d %s", $2, toupper($3), length_of_table, length_of_table, $3
+                for (i = 4; i <= NF; i++) {
+                    gsub(/[{},]/, "", $i)
+                    if ($i != "") printf " %s", $i
+                }
+                print ""
+                next
+            }
+            $3 ~ ("^(" ops ")$") && $4 ~ /^v0[.]/ {
                 gsub(/,/,"",$4); gsub(/,/,"",$5); gsub(/,/,"",$6)
                 family = ($3=="ext" ? "asimdext" : ($3 ~ /^(uzp|trn|zip)/ ? "asimdperm" : "asimdsame"))
                 printf "%s %s_%s_only %s %s %s %s", $2, toupper($3), family, $3, $4, $5, $6
@@ -1568,10 +1587,10 @@ case "${1:-}" in
         fi
         [[ $(wc -l < "$output/$stem.forms") -eq "$count" ]]
         words=(); paths=(); graph_instructions=()
-        while read -r word name op dst lhs rhs offset; do
+        while read -r word name instruction; do
             words+=("$word")
             paths+=("$name")
-            graph_instructions+=("$op $dst $lhs $rhs${offset:+ $offset}")
+            graph_instructions+=("$instruction")
         done < "$output/$stem.forms"
         compare_graph_probe_words "$stem" "$1" "${words[@]}" < <(printf '%s\n' "${graph_instructions[@]}")
         words_json=$(jq -cn '$ARGS.positional' --args "${words[@]}")

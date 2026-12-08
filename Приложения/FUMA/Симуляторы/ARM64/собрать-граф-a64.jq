@@ -83,6 +83,19 @@ def vectorRegisterFields($d; $n; $m):
 
 def vectorSize($width): {"b":"00","h":"01","s":"10","d":"11"}[$width[-1:]];
 
+def vectorTableInstruction($op; $args):
+    (($args | length) - 2) as $count
+    | if $count < 1 or $count > 4 then error("TBL и TBX требуют таблицу из 1–4 регистров") else . end
+    | vectorRegisters([$args[0],$args[0],$args[-1]]) as [$d,$ignored,$m]
+    | if ($d.width|IN("8b","16b")|not) then error("TBL и TBX требуют байтовую ширину") else . end
+    | ($args[1:-1] | map(capture("^v(?<n>[0-9]|[12][0-9]|3[01])[.]16b$")
+         // error("Регистр таблицы TBL или TBX должен иметь ширину 16B") | .n | tonumber)) as $table
+    | if $table != [range($count) | ($table[0]+.)%32]
+      then error("Регистры таблицы TBL или TBX должны идти подряд") else . end
+    | ($count|tostring) as $length
+    | [($op|ascii_upcase)+"_asimdtbl_L"+$length+"_"+$length,
+       vectorRegisterFields($d; {n:$table[0]}; $m) + {len:uint($count-1;2)}];
+
 def vectorPermuteInstruction($op; $args):
     if ($args|length)!=(if $op=="ext" then 4 else 3 end)
     then error("Неверное число операндов перестановки SIMD") else . end
@@ -272,6 +285,7 @@ def instruction($labels; $pc; $wordCount; $pageOffset):
         then vectorSameInstruction($op; $args)
       elif ($op|IN("uzp1","uzp2","trn1","trn2","zip1","zip2","ext"))
         then vectorPermuteInstruction($op; $args)
+      elif ($op|IN("tbl","tbx")) then vectorTableInstruction($op; $args)
       elif ($op|IN("add","sub","and","eor","orr")) and ($args|length) == 3 then
         [{add:"ADD_64_addsub_shift", sub:"SUB_64_addsub_shift",
           and:"AND_64_log_shift", eor:"EOR_64_log_shift", orr:"ORR_64_log_shift"}[$op],
