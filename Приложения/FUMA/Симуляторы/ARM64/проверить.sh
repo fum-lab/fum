@@ -1494,9 +1494,10 @@ case "${1:-}" in
             printf 'Apple VM: LDAXR/STLXR изменили RAM с 41 на 42, без MMU подтверждён Data Abort на LDAXR\n'
         fi
         ;;
---vz-логика-simd-el0|--vz-арифметика-simd-el0|--vz-сравнения-simd-el0|--vz-сдвиги-simd-el0|--vz-произведения-simd-el0|--vz-попарные-simd-el0|--vz-перестановки-simd-el0|--vz-таблицы-simd-el0|--vz-унарные-simd-el0|--vz-ширина-simd-el0|--vz-знаковые-simd-el0|--vz-накопление-simd-el0|--vz-свёртки-simd-el0|--vz-вещественные-свёртки-simd-el0|--vz-скалярная-арифметика-fp-el0)
+--vz-логика-simd-el0|--vz-арифметика-simd-el0|--vz-сравнения-simd-el0|--vz-сдвиги-simd-el0|--vz-произведения-simd-el0|--vz-попарные-simd-el0|--vz-перестановки-simd-el0|--vz-таблицы-simd-el0|--vz-унарные-simd-el0|--vz-ширина-simd-el0|--vz-знаковые-simd-el0|--vz-накопление-simd-el0|--vz-свёртки-simd-el0|--vz-вещественные-свёртки-simd-el0|--vz-скалярная-арифметика-fp-el0|--vz-однооперандные-fp-el0)
         [[ $# == 2 && $2 == --квитанция && -f ${FUMA_A64_GRAPH_FORMS:-} ]] || exit 2
         build_vz
+        disassembly_features=+fullfp16
         stem=vz-simd-logical-el0
         source="$source_dir/проба-логики-simd-el0.S"
         options=(-DFUMA_REGISTER_EXPECTED_EC=21)
@@ -1616,10 +1617,20 @@ case "${1:-}" in
             cases=45
             mnemonics="fmul|fdiv|fadd|fsub|fmax|fmin|fmaxnm|fminnm|fnmul"
             values='{"форм":27,"случаев":54,"невернаяОперация":3,"делениеНаНоль":3,"сравненияNaN":12,"округление":9}'
+        elif [[ $1 == --vz-однооперандные-fp-el0 ]]; then
+            stem=vz-scalar-unary-fp-el0
+            source="$source_dir/проба-однооперандных-fp-el0.S"
+            options+=(-march=armv8.5-a+fp16)
+            disassembly_features=+fullfp16,+fptoint
+            control=FUMA_BAD_UNARY_FP
+            count=47
+            cases=47
+            mnemonics="fmov|fabs|fneg|fsqrt|fcvt|frint(n|p|m|z|a|x|i|32z|32x|64z|64x)"
+            values='{"форм":47,"случаев":47,"преобразованийШирины":6,"округлений":29}'
         fi
         assemble_source "$stem" "$source" "${options[@]}"
         assemble_source "$stem-control" "$source" "${options[@]}" -D"$control"
-        "$llvm_bin/llvm-objdump" -d --mattr=+fullfp16 "$output/$stem.o" |
+        "$llvm_bin/llvm-objdump" -d --mattr="$disassembly_features" "$output/$stem.o" |
             awk -v ops="$mnemonics" -v scenario="$1" '$3 ~ ("^(" ops ")$") && $3 ~ /^(tbl|tbx)$/ && $4 ~ /^v2[.]/ {
                 table = $0; sub(/^[^{]*[{]/, "", table); sub(/[}].*$/, "", table)
                 length_of_table = split(table, registers, /,/)
@@ -1644,6 +1655,13 @@ case "${1:-}" in
                 printf "%s %s_asimdmisc_%s %s %s %s", $2, name, family, $3, $4, $5
                 if (name=="SHLL") printf " %s", $6
                 print ""
+                next
+            }
+            scenario=="--vz-однооперандные-fp-el0" && $3 ~ ("^(" ops ")$") && $4 ~ /^[hsd]0,$/ && $5 ~ /^[hsd]1$/ {
+                family = toupper(substr($4,1,1))
+                if ($3=="fcvt") family = family toupper(substr($5,1,1))
+                sub(/,$/, "", $4)
+                print $2, toupper($3) "_" family "_floatdp1", $3, $4, $5
                 next
             }
             scenario=="--vz-скалярная-арифметика-fp-el0" && $3 ~ ("^(" ops ")$") && $4 ~ /^[hsd]0,$/ {

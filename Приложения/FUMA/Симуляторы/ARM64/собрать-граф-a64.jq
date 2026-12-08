@@ -171,14 +171,29 @@ def vectorFPReduceInstruction($op; $args):
        ({Q:(if $n.width=="4h" then "0" else "1" end),Rd:uint($d.n|tonumber;5),Rn:uint($n.n|tonumber;5)}
          + if $half then {} else {sz:"0"} end)];
 
+def scalarFPRegister:
+    capture("^(?<kind>[hsd])(?<n>[0-9]|[12][0-9]|3[01])$")
+    // error("Неверный скалярный вещественный регистр");
+
 def scalarFPBinaryInstruction($op; $args):
     if ($args|length)!=3 then error("Скалярная вещественная операция требует три регистра") else . end
-    | ($args | map(capture("^(?<kind>[hsd])(?<n>[0-9]|[12][0-9]|3[01])$")
-        // error("Неверный скалярный вещественный регистр"))) as [$d,$n,$m]
+    | ($args | map(scalarFPRegister)) as [$d,$n,$m]
     | if $d.kind!=$n.kind or $d.kind!=$m.kind
       then error("Разная ширина скалярных вещественных регистров") else . end
     | [($op|ascii_upcase)+"_"+($d.kind|ascii_upcase)+"_floatdp2",
        {Rd:uint($d.n|tonumber;5),Rn:uint($n.n|tonumber;5),Rm:uint($m.n|tonumber;5)}];
+
+def scalarFPUnaryInstruction($op; $args):
+    if ($args|length)!=2 then error("Скалярная вещественная операция требует два регистра") else . end
+    | ($args | map(scalarFPRegister)) as [$d,$n]
+    | (if $op=="fcvt" then
+        if $d.kind==$n.kind then error("FCVT требует разную ширину регистров") else $d.kind+$n.kind end
+      elif $d.kind!=$n.kind then error("Разная ширина скалярных вещественных регистров")
+      elif ($op|test("^frint(32|64)[xz]$")) and $d.kind=="h"
+      then error("FRINT32/64 требует FP32 или FP64")
+      else $d.kind end) as $variant
+    | [($op|ascii_upcase)+"_"+($variant|ascii_upcase)+"_floatdp1",
+       {Rd:uint($d.n|tonumber;5),Rn:uint($n.n|tonumber;5)}];
 
 def vectorPermuteInstruction($op; $args):
     if ($args|length)!=(if $op=="ext" then 4 else 3 end)
@@ -400,6 +415,9 @@ def instruction($labels; $pc; $wordCount; $pageOffset):
       elif ($op|test("^(ldaxr|ldxr|stlxr|stxr)[bh]?$")) then exclusiveMemoryInstruction($op; $args)
       elif $op == "clrex" and ($args|length) <= 1 then
         ["CLREX_BN_barriers", {CRm:(if ($args|length) == 0 then "1111" else uint($args[0]|imm;4) end)}]
+      elif ($op|test("^(fabs|fneg|fsqrt|fcvt|frint([npmzaxi]|(32|64)[xz]))$"))
+          or ($op=="fmov" and ($args|length)==2 and all($args[]; test("^[hsd][0-9]+$")))
+        then scalarFPUnaryInstruction($op; $args)
       elif ($op|test("^(fcvt[amnpz][su]|[su]cvtf|fjcvtzs|fmov)$")) then floatIntegerInstruction($op; $args)
       elif ($op|test("^(cas|swp|ldadd|ldclr|ldeor|ldset|ldsmax|ldsmin|ldumax|ldumin)(a|al|l)?[bh]?$")) then atomicMemoryInstruction($op; $args)
       elif ($op|test("^casp(a|al|l)?$")) then compareSwapPairInstruction($op; $args)
