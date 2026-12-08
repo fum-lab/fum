@@ -160,6 +160,51 @@ case "${1:-}" in
         printf 'FUMA:11\n' | cmp - "$output/qemu.stdout"
         cat "$output/qemu.stdout"
         ;;
+    --vz-граф-адресов)
+        mode=$1
+        [[ $# == 1 && -r ${FUMA_A64_GRAPH_FORMS:-} ]] || exit 2
+        build_vz
+        source="$source_dir/проба-адресного-графа.S"
+        program="$output/адресный-граф.json"
+        jq -n '[
+            {"метка":"start"},
+            {"операция":"adrp","операнды":["x9","next"]},
+            {"метка":"next"},
+            {"операция":"adrp","операнды":["x10","start"]},
+            {"операция":"sub","операнды":["x0","x9","x10"]},
+            {"операция":"movz","операнды":["x1","#1"]},
+            {"операция":"ret","операнды":[]}
+        ]' > "$program"
+        translation=$(jq -c '{"arm64Инструкции":.}' "$program")
+        build_address_graph() {
+            local name=$1 offset=$2 expected=$3
+            shift 3
+            assemble_source "$name" "$source" "-DFUMA_GRAPH_OFFSET=$offset" "-DFUMA_EXPECTED=$expected" "$@"
+        }
+        receipts=()
+        for offset in 0 4092; do
+            expected=0
+            if [[ "$offset" == 4092 ]]; then expected=4096; fi
+            guest="vz-address-graph-$offset"
+            build_address_graph "$guest-reference" "$offset" "$expected"
+            encode_graph_binary "$translation" "$output/$guest" "$output/$guest-reference.o"
+            build_address_graph "$guest" "$offset" "$expected" "-DFUMA_GRAPH_MACHINE=\"$output/$guest.bin\""
+            compare_graph_images "$guest-reference" "$guest"
+            bounded "$output/vz" --проверить-arm64 "$output/$guest.Image" |
+                cmp <(printf 'FUMA:VZ:PSCI:OFF\n') -
+            receipt=$(graph_receipt "$program" "$source" 1 null "$guest" |
+                jq -ce --argjson offset "$offset" --argjson expected "$expected" '
+                    select(."смещениеВСтранице" == $offset) | . + {"разностьАдресов":$expected}')
+            receipts+=("$receipt")
+        done
+        build_address_graph vz-address-graph-control 4092 4096 "-DFUMA_GRAPH_MACHINE=\"$output/vz-address-graph-0.bin\""
+        status=0
+        bounded "$output/vz" --проверить-arm64 "$output/vz-address-graph-control.Image" \
+            > "$output/vz-address-graph-control.stdout" 2> "$output/vz-address-graph-control.stderr" || status=$?
+        [[ "$status" == 4 && ! -s "$output/vz-address-graph-control.stdout" ]]
+        printf 'FUMA:VZ:TIMEOUT\n' | cmp - "$output/vz-address-graph-control.stderr"
+        printf '%s\n' "${receipts[@]}" | jq -es '{"размещения":.,"подменаОтклонена":true}'
+        ;;
     --подготовить-vz)
         [[ $# == 1 && -n ${FUMA_A64_OUTPUT:-} && -z ${FUMA_A64_GRAPH_PROBE:-} ]] || exit 2
         [[ ! -e "$output/vz" && ! -e "$output/FUMStructuringOperatorMemoryProbe" ]] || exit 2
