@@ -707,6 +707,7 @@ def attachFormResources($forms; $manifest; $conditions):
         | ($name | test("^(SCVTF|UCVTF|FCVTZS|FCVTZU)_[HSD0-9]+_float2fix$")) as $scaledFP
         | ($name | endswith("_float2int")) as $conversionFP
         | ($name | endswith("_floatdp1") and (startswith("BFCVT_")|not)) as $unaryFP
+        | ($name | test("^(F(CVT[NL]|CVTXN|RINT[AIMNPXZ]|RINT(32|64)[XZ]|CVT[NMAPZ][SU]|CM(GT|EQ|LT|GE|LE)|ABS|NEG|RECPE|RSQRTE|SQRT)|[SU]CVTF|URECPE|URSQRTE)_asimdmisc_(R|N|L|FZ)$")) as $vectorFPMisc
         | if ($matches | one)
              and all(["поляЧтения", "поляЗаписи"][]; . as $key
                  | ($resources[$key] | type == "array" and length == (unique | length)
@@ -726,7 +727,7 @@ def attachFormResources($forms; $manifest; $conditions):
                             elif ($matches[0]."путь"[-1]|endswith("_SD")) then ["FPSR.IOC","FPSR.IDC"]
                             else ["FPSR.IOC"] end
                           else [] end)
-                       + (if $scalarFP or $fusedFP or $compareFP or $conditionalFP or $scaledFP or $conversionFP or $unaryFP then
+                       + (if $scalarFP or $fusedFP or $compareFP or $conditionalFP or $scaledFP or $conversionFP or $unaryFP or $vectorFPMisc then
                             if $key == "состояниеЧтения" then ["FPCR"] else ["FPSR"] end
                           else [] end))) == []))
              and ($resources."источники" | type == "array" and length > 0
@@ -771,6 +772,16 @@ def attachFormResources($forms; $manifest; $conditions):
                   and $resources."состояниеЧтения" == (if $move then [] else ["FPCR"] end)
                   and $resources."состояниеЗаписи" ==
                      (if $name|test("^(FMOV|FABS|FNEG)_") then [] else ["FPSR"] end)
+                else true end)
+             and (if $vectorFPMisc then
+                  ($name|test("^(URECPE|URSQRTE)_")) as $integer
+                  | ($name|test("^(FABS|FNEG)_")) as $sign
+                  | $resources."поляЧтения" ==
+                     (if $name|test("^(FCVT[NMAPZ][SU]|FCVTN|FCVTXN|[SU]CVTF|FRECPE|FRSQRTE)_")
+                      then ["Rn","Rd"] else ["Rn"] end)
+                  and $resources."поляЗаписи" == ["Rd"]
+                  and $resources."состояниеЧтения" == (if $integer then [] else ["FPCR"] end)
+                  and $resources."состояниеЗаписи" == (if $integer or $sign then [] else ["FPSR"] end)
                 else true end)
              and checkRcpcResources($matches[0]; $resources)
              and checkAtomicMemoryResources($matches[0]; $resources)

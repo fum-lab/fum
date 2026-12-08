@@ -767,6 +767,11 @@ def liveLevels($forms):
                     and (."путь"[-1]|test("^(F|SCVTF_|UCVTF_|URECPE_|URSQRTE_|NOT_)"))) | ."путь"] | sort)
                   or (."слова" | unique | length) != 39
                   or any(."кодировки"[]; ."поля".Q != "0")
+                  or ([$forms[] | select(."тип"=="Instruction.Instruction" and ."условиеПрофиля"==true
+                       and ."путь"[0:3]==["A64","simd_dp","asimdmisc"]
+                       and (."путь"[-1]|test("^(F|SCVTF_|UCVTF_|URECPE_|URSQRTE_)")))
+                       | ."ресурсыИнструкции"."состояниеЗаписи"] | group_by(.) | map([.[0],length]))
+                     != [[[],4],[["FPSR"],34]]
                   or ."значения" != {"форм":39,"случаев":39}))
              or ($expected.vectorBinaryFP32 == true and
                  (([."кодировки"[]."путь"] | sort) !=
