@@ -1494,7 +1494,7 @@ case "${1:-}" in
             printf 'Apple VM: LDAXR/STLXR изменили RAM с 41 на 42, без MMU подтверждён Data Abort на LDAXR\n'
         fi
         ;;
---vz-логика-simd-el0|--vz-арифметика-simd-el0|--vz-сравнения-simd-el0|--vz-сдвиги-simd-el0)
+--vz-логика-simd-el0|--vz-арифметика-simd-el0|--vz-сравнения-simd-el0|--vz-сдвиги-simd-el0|--vz-произведения-simd-el0|--vz-попарные-simd-el0)
         [[ $# == 2 && $2 == --квитанция && -f ${FUMA_A64_GRAPH_FORMS:-} ]] || exit 2
         build_vz
         stem=vz-simd-logical-el0
@@ -1502,6 +1502,7 @@ case "${1:-}" in
         options=(-DFUMA_REGISTER_EXPECTED_EC=21)
         control=FUMA_BAD_SIMD
         count=16
+        cases=0
         mnemonics="and|bic|orr|orn|eor|bsl|bit|bif"
         values='{"форм":8,"шириныБайт":[8,16],"старшаяПоловина8BОбнулена":true}'
         if [[ $1 == --vz-арифметика-simd-el0 ]]; then
@@ -1523,8 +1524,25 @@ case "${1:-}" in
             source="$source_dir/проба-сдвигов-simd-el0.S"
             control=FUMA_BAD_SIMD_SHIFT
             count=56
+            cases=224
             mnemonics="sshl|srshl|sqshl|sqrshl|ushl|urshl|uqshl|uqrshl"
             values='{"форм":8,"случаев":224,"битовСчётчика":8,"насыщениеУстанавливаетQC":true,"безНасыщенияQCСохранён":true}'
+        elif [[ $1 == --vz-произведения-simd-el0 ]]; then
+            stem=vz-simd-product-el0
+            source="$source_dir/проба-произведений-simd-el0.S"
+            control=FUMA_BAD_SIMD_PRODUCT
+            count=52
+            cases=104
+            mnemonics="mul|mla|mls|pmul|sabd|uabd|saba|uaba|sqdmulh|sqrdmulh"
+            values='{"форм":10,"случаев":104,"накоплениеЧитаетRd":true,"насыщениеУстанавливаетQC":true}'
+        elif [[ $1 == --vz-попарные-simd-el0 ]]; then
+            stem=vz-simd-pair-el0
+            source="$source_dir/проба-попарных-simd-el0.S"
+            control=FUMA_BAD_SIMD_PAIR
+            count=67
+            cases=134
+            mnemonics="shadd|srhadd|shsub|uhadd|urhadd|uhsub|addp|smaxp|sminp|umaxp|uminp"
+            values='{"форм":11,"случаев":134,"попарныхФорм":5,"половинныхФорм":6}'
         fi
         assemble_source "$stem" "$source" "${options[@]}"
         assemble_source "$stem-control" "$source" "${options[@]}" -D"$control"
@@ -1533,8 +1551,8 @@ case "${1:-}" in
                 gsub(/,/,"",$4); gsub(/,/,"",$5)
                 print $2, toupper($3) "_asimdsame_only", $3, $4, $5, $6
             }' > "$output/$stem.forms"
-        if [[ $1 == --vz-сдвиги-simd-el0 ]]; then
-            [[ $(wc -l < "$output/$stem.forms") -eq 224 ]]
+        if (( cases > 0 )); then
+            [[ $(wc -l < "$output/$stem.forms") -eq "$cases" ]]
             awk '!seen[$1]++' "$output/$stem.forms" > "$output/$stem.unique"
             mv "$output/$stem.unique" "$output/$stem.forms"
         fi

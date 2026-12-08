@@ -588,7 +588,7 @@ def attachFormResources($forms; $manifest; $conditions):
                              | "AP" + $keyKind + "Key" + $half + "_EL1"]
                           else [] end)
                        + (if $key == "состояниеЗаписи" and
-                             ($matches[0]."путь"[-1]|test("^([SU]Q(ADD|SUB|R?SHL))_asimdsame_only$"))
+                             ($matches[0]."путь"[-1]|test("^([SU]Q(ADD|SUB|R?SHL)|SQR?DMULH)_asimdsame_only$"))
                           then ["FPSR.QC"] else [] end))) == []))
              and ($resources."источники" | type == "array" and length > 0
                   and all(.[]; type == "string" and startswith("https://")))

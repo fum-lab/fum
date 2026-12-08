@@ -77,11 +77,17 @@ def vectorSameInstruction($op; $args):
     | ($args | map(capture("^v(?<n>[0-9]|[12][0-9]|3[01])[.](?<width>8b|16b|4h|8h|2s|4s|2d)$")
                    // error("Неверный векторный регистр SIMD-команды"))) as [$d,$n,$m]
     | if $d.width!=$n.width or $d.width!=$m.width then error("Разная ширина SIMD-регистров") else . end
-    | ($op|IN("add","sub","sqadd","sqsub","uqadd","uqsub","smax","smin","umax","umin","cmgt","cmge","cmhi","cmhs","cmeq","cmtst","sshl","srshl","sqshl","sqrshl","ushl","urshl","uqshl","uqrshl")) as $arithmetic
+    | ($op|IN("add","sub","sqadd","sqsub","uqadd","uqsub","smax","smin","umax","umin","cmgt","cmge","cmhi","cmhs","cmeq","cmtst","sshl","srshl","sqshl","sqrshl","ushl","urshl","uqshl","uqrshl","mul","mla","mls","pmul","sabd","uabd","saba","uaba","sqdmulh","sqrdmulh","shadd","srhadd","shsub","uhadd","urhadd","uhsub","smaxp","sminp","umaxp","uminp","addp")) as $arithmetic
     | if ($arithmetic|not) and ($d.width|IN("8b","16b")|not)
       then error("Логическая SIMD-команда требует 8B или 16B") else . end
     | if ($op|IN("smax","smin","umax","umin")) and $d.width=="2d"
       then error("Минимум и максимум SIMD требуют 8-, 16- или 32-битные элементы") else . end
+    | if ($op|IN("mul","mla","mls","pmul","sabd","uabd","saba","uaba","sqdmulh","sqrdmulh")) and
+         ($d.width=="2d" or ($op=="pmul" and ($d.width|endswith("b")|not)) or
+          (($op|IN("sqdmulh","sqrdmulh")) and ($d.width|endswith("b"))))
+      then error("Недопустимый размер элемента для " + $op) else . end
+    | if ($op|IN("shadd","srhadd","shsub","uhadd","urhadd","uhsub","smaxp","sminp","umaxp","uminp")) and $d.width=="2d"
+      then error("Недопустимый размер элемента для " + $op) else . end
     | [($op|ascii_upcase) + "_asimdsame_only",
        ({Q:(if $d.width|IN("16b","8h","4s","2d") then "1" else "0" end),
         Rd:uint($d.n|tonumber;5), Rn:uint($n.n|tonumber;5), Rm:uint($m.n|tonumber;5)}
@@ -242,7 +248,7 @@ def instruction($labels; $pc; $wordCount; $pageOffset):
         ["SUBS_64S_addsub_imm", {Rd:"11111", Rn:uint($args[0]|reg;5), imm12:uint($args[1]|imm;12), sh:"0"}]
       elif $op == "cmp" and ($args|length) == 2 then
         ["SUBS_64_addsub_shift", shifted(31; $args[0]|reg; $args[1]|reg)]
-      elif ($op|IN("and","bic","orr","orn","eor","bsl","bit","bif","add","sub","sqadd","sqsub","uqadd","uqsub","smax","smin","umax","umin","cmgt","cmge","cmhi","cmhs","cmeq","cmtst","sshl","srshl","sqshl","sqrshl","ushl","urshl","uqshl","uqrshl")) and ($args[0]|startswith("v"))
+      elif ($op|IN("and","bic","orr","orn","eor","bsl","bit","bif","add","sub","sqadd","sqsub","uqadd","uqsub","smax","smin","umax","umin","cmgt","cmge","cmhi","cmhs","cmeq","cmtst","sshl","srshl","sqshl","sqrshl","ushl","urshl","uqshl","uqrshl","mul","mla","mls","pmul","sabd","uabd","saba","uaba","sqdmulh","sqrdmulh","shadd","srhadd","shsub","uhadd","urhadd","uhsub","smaxp","sminp","umaxp","uminp","addp")) and ($args[0]|startswith("v"))
         then vectorSameInstruction($op; $args)
       elif ($op|IN("add","sub","and","eor","orr")) and ($args|length) == 3 then
         [{add:"ADD_64_addsub_shift", sub:"SUB_64_addsub_shift",
