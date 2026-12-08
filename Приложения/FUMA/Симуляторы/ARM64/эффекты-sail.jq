@@ -734,3 +734,50 @@ def pointerAuthenticationEffects($source; $base; $operation; $pattern):
           [$keyRegister + "KeyHi_EL1", $keyRegister + "KeyLo_EL1"] end)),
        "состояниеЗаписи":[]}
       + (if $strip or $zero then {} else {"поляСтековогоУказателя":[$modifier]} end);
+
+def orderedMemoryEffects($source; $base; $operation; $pattern):
+    ($operation | startswith("LD")) as $load
+    | ($operation | test("^(LDLAR|STLLR)")) as $limited
+    | "aarch64_instrs_memory_ordered" as $family
+    | ("decode_" + ($operation | ascii_downcase) + "_" + $family) as $decoder
+    | ($source | functionBody($decoder)) as $decode
+    | ($source | functionBody("execute_" + $family)) as $execute
+    | (if $limited then "CreateAccDescLOR" else "CreateAccDescAcqRel" end) as $descriptor
+    | ($base | functionBody($descriptor)) as $access
+    | ($pattern[0:2]) as $size
+    | (if $operation | endswith("B") then "00"
+       elif $operation | endswith("H") then "01"
+       else "1x" end) as $rawSize
+    | ("0010001" + (if $load then "1" else "0" end) + "011111"
+       + (if $limited then "0" else "1" end) + "11111xxxxxxxxxx") as $body
+    | if ($size | test("^" + $rawSize + "$" | gsub("x"; "[01]")) | not)
+         or $pattern != ($size + $body)
+         or sailPattern($source; $decoder; "LoadStore") != ($rawSize + $body)
+         or ($decode | contains("let 'n = UInt(Rn);") and contains("let 't = UInt(Rt);")
+             and contains("let wback : bool = false;") and contains("let 'offset = 0;")
+             and contains("let rt_unknown : bool = false;")
+             and contains("let limitedordered : bool = o0 == 0b0;")
+             and contains("let memop : MemOp = if L == 0b1 then MemOp_LOAD else MemOp_STORE;")
+             and contains("let 'elsize = (8 << UInt(size));")
+             and contains("let 'regsize = if elsize == 64 then 64 else 32;")
+             and contains("let 'datasize = elsize;")
+             and contains("execute_" + $family + "(datasize, limitedordered, memop, n, offset, regsize, rt_unknown, t, tagchecked, wback)") | not)
+         or ($execute | contains("DIV(datasize, 8)")
+             and contains("if limitedordered then {\n        accdesc = CreateAccDescLOR(memop, tagchecked)\n    } else {\n        accdesc = CreateAccDescAcqRel(memop, tagchecked)")
+             and contains("if n == 31 then {\n        CheckSPAlignment();\n        address = SP_read()\n    } else {\n        address = X_read(n, 64)")
+             and contains("data = X_read(t, datasize)") and contains("Mem_set(address, dbytes, accdesc) = data;")
+             and contains("let data : bits('datasize) = Mem_read(address, dbytes, accdesc);")
+             and contains("X_set(t, regsize) = ZeroExtend(data, regsize)") | not)
+         or ($access | contains("accdesc.acqsc = memop == MemOp_LOAD;")
+             and contains("accdesc.relsc = memop == MemOp_STORE;")
+             and contains("accdesc.read = memop == MemOp_LOAD;")
+             and contains("accdesc.write = memop == MemOp_STORE;")
+             and (contains("accdesc.limitedordered = true;") == $limited) | not)
+      then error("Не совпадают кодировка или упорядочение памяти Sail: " + $operation) else . end
+    | {"поляЧтения": (if $load then ["Rn"] else ["Rn","Rt"] end),
+       "поляЗаписи": (if $load then ["Rt"] else [] end),
+       "поляСтековогоУказателя":["Rn"],"состояниеЧтения":[],"состояниеЗаписи":[],
+       "эффектПамяти":{"направление":(if $load then "чтение" else "запись" end),
+                       "байтов":({"00":1,"01":2,"10":4,"11":8}[$size]),
+                       "упорядочение":{"вид":(if $load then "acquire" else "release" end),
+                                       "ограниченное":$limited}}};

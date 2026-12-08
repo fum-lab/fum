@@ -522,12 +522,20 @@ def attachFormResources($forms; $manifest; $conditions):
              and ($resources | if has("эффектПамяти") then
                     ."эффектПамяти" as $memory
                     | ($memory | type == "object"
-                      and (keys - ["байтов","индексация","направление","правилоПривилегий","элементов"]) == []
+                      and (keys - ["байтов","индексация","направление","правилоПривилегий","элементов","упорядочение"]) == []
                       and (."байтов" | IN(1,2,4,8)) and (."направление" | IN("чтение","запись")))
                     and (if $memory | has("правилоПривилегий") then
                           $memory."правилоПривилегий" == "AArch64_IsUnprivAccessPriv"
                           and ($memory | has("индексация") or has("элементов") | not)
                          else true end)
+                    and (if $matches[0]."путь"[0:3] == ["A64","ldst","ldstord"] then
+                          ($matches[0]."операция" | startswith("LD")) as $load
+                          | ($memory | has("индексация") or has("элементов") or has("правилоПривилегий") | not)
+                          and $memory."направление" == (if $load then "чтение" else "запись" end)
+                          and $memory."упорядочение" == {
+                              "вид":(if $load then "acquire" else "release" end),
+                              "ограниченное":($matches[0]."операция" | test("^(LDLAR|STLLR)"))}
+                         else $memory | has("упорядочение") | not end)
                     and (if $memory | has("элементов") then
                           $memory."элементов" == 2 and ($memory."байтов" | IN(4,8))
                           and (if $memory."направление" == "чтение" then ."поляЗаписи" else ."поляЧтения" end
