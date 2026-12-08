@@ -2056,6 +2056,42 @@ def compareGicPriority:
           end
       end;
 
+def compareGicOrder:
+    ."проверкаАрбитражаGICEL1VZ" as $receipt
+    | if $receipt == null then .
+      else
+        [["ICC_HPPIR1_EL1","A64.MRS","X",["d538cc4c"]],
+         ["ICC_IAR1_EL1","A64.MRS","X",["d538cc0c"]],
+         ["ICC_RPR_EL1","A64.MRS","X",["d538cb6d"]],
+         ["ICC_EOIR1_EL1","A64.MSRregister","ICC_EOIR1_EL1",["d518cc2c"]]] as $records
+        | INDEX($records[]; .[0:2] | @json) as $accesses
+        | if ($receipt | del(."образSHA256",."обратныйSHA256",."контрольSHA256")) != {
+               "сценарий":"--vz-арбитраж-gic-el1","уровень":1,
+               "порядки":[[2,1],[1,2]],"активныеПриоритеты":[64,128],"пустаяОчередь":1023,
+               "слова":[$records[][3][]],"подменаОтклонена":true}
+             or ([$receipt."образSHA256",$receipt."обратныйSHA256",$receipt."контрольSHA256"] | unique | length) != 3
+             or any([$receipt."образSHA256",$receipt."обратныйSHA256",$receipt."контрольSHA256"][];
+                    type != "string" or (test("^[0-9a-f]{64}$") | not))
+             or ([."деталиСистемныхДоступов"[]
+                   | [."регистр",."операция"] | @json | select($accesses[.] != null)]
+                 | sort) != ($accesses | keys)
+             or any(."деталиСистемныхДоступов"[];
+                    $accesses[[."регистр",."операция"] | @json] as $entry
+                    | $entry != null and ."ветвьПослеНастройкиGIC" !=
+                      {"тип":"AST.Assignment","имя":null,"назначение":$entry[2]})
+          then error("Неверная квитанция арбитража GIC на EL1")
+          else
+            ."деталиСистемныхДоступов" |= map(
+                $accesses[[."регистр",."операция"] | @json] as $entry
+                | if $entry == null then .
+                  else ($receipt | {"сценарий","уровень","образSHA256","обратныйSHA256","контрольSHA256",
+                                    "слова":$entry[3],"порядки","активныеПриоритеты","пустаяОчередь"}) as $order
+                    | . + {"проверкаАрбитражаGIC":$order,
+                           "гостевоеИсполнение":(."гостевоеИсполнение" // $order)}
+                  end)
+          end
+      end;
+
 def metadataCoverage:
     {
         "формы": (."деталиФорм" | {
@@ -2158,6 +2194,7 @@ checkCompareSwapContention
      | compareIcPublication
      | comparePageRemap
      | compareGicPriority
+     | compareGicOrder
      | comparePhysicalTimerRejections
      | compareVirtualTimerRejections
      | compareFPRegisterAccesses
