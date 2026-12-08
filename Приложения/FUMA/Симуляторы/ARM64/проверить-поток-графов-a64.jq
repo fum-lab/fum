@@ -15,6 +15,12 @@ def requireRejection($words; $abi; $effects; $expected):
     {word:"54ffffe8", reads:["NZCV","PC"], writes:["PC"], "смещениеПереходаСлов":-1},
     {word:"aa0803e0", reads:["x8"], writes:["x0"]},
     {word:"d2800021", reads:[], writes:["x1"]},
+    {word:"10000048", reads:["PC"], writes:["x8"], "смещениеАдресаБайт":8},
+    {word:"10ffffe9", reads:["PC"], writes:["x9"], "смещениеАдресаБайт":-4},
+    {word:"10000001", reads:["PC"], writes:["x1"], "смещениеАдресаБайт":0},
+    {word:"10000008", reads:["PC"], writes:["x8"], "смещениеАдресаБайт":0},
+    {word:"30000008", reads:["PC"], writes:["x8"], "смещениеАдресаБайт":1},
+    {word:"cb090100", reads:["x8","x9"], writes:["x0"], "разностьАдресов":true},
     {word:"d65f03c0", reads:["x30"], writes:["PC"], "возврат":true}
   ] | INDEX(.[] | [.]; ["ветви", .[0].word] | tojson) as $effects
 | ["b4000040","aa0103e8","aa0803e0","d2800021","d65f03c0"] as $merge
@@ -28,3 +34,16 @@ def requireRejection($words; $abi; $effects; $expected):
   and requireRejection($prepared | .[:-1]; $abi; $effects; "Переход за пределы")
   and (verifyGraphFlow("ветви"; ["14000002","aa0803e0","d2800000","d2800021","d65f03c0"]; $abi; $effects)
        | ."достижимыхСлов" == 4 and ."возвраты" == [4])
+
+  and (verifyGraphFlow("ветви"; ["10000048","10ffffe9","cb090100","d2800021","d65f03c0"]; $abi; $effects)
+       | ."возвраты" == [4])
+  and requireRejection(["10ffffe9","10000048","cb090100","d2800021","d65f03c0"]; $abi; $effects; "Адрес вне границ")
+  and requireRejection(["30000008","d2800000","d2800021","d65f03c0"]; $abi; $effects; "Адрес вне границ")
+  and requireRejection(["10000008","aa0803e0","d2800021","d65f03c0"]; $abi; $effects; "Недопустимое чтение адреса")
+  and requireRejection(["d2800000","10000001","d65f03c0"]; $abi; $effects; "Возврат локального адреса")
+  and requireRejection(["aa0003e8","10ffffe9","cb090100","d2800021","d65f03c0"]; $abi; $effects; "Недопустимое чтение адреса")
+  and requireRejection(["10000008","b4000040","aa0103e8","10ffffe9","cb090100","d2800021","d65f03c0"];
+       $abi; $effects; "Недопустимое чтение адреса")
+
+  and (verifyGraphFlow("ветви"; ["d2800000","10000001","d2800021","d65f03c0"]; $abi; $effects)
+       | ."возвраты" == [3])

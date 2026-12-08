@@ -15,8 +15,26 @@ def definiteMerge($incoming):
     if . == null then $incoming
     else {
       known: (.known - (.known - $incoming.known)),
-      results: (.results - (.results - $incoming.results))
+      results: (.results - (.results - $incoming.results)),
+      mayAddress: ((.mayAddress + $incoming.mayAddress) | unique),
+      mustAddress: (.mustAddress - (.mustAddress - $incoming.mustAddress))
     } end;
+
+def checkLocalAddress($index; $wordCount; $graph):
+    if has("смещениеАдресаБайт") then
+      ."смещениеАдресаБайт" as $offset
+      | ($index * 4 + $offset) as $target
+      | if $target < 0 or $target >= ($wordCount * 4) or ($target % 4) != 0
+        then error("Адрес вне границ машинных слов графа " + $graph + " у слова " + ($index | tostring))
+        else . end
+    else . end;
+
+def checkAddressReads($before; $graph; $index):
+    . as $word
+    | if ($word.reads - ($word.reads - $before.mayAddress)) != []
+         and ($word."разностьАдресов" != true or ($word.reads - $before.mustAddress) != [])
+      then error("Недопустимое чтение адреса в графе " + $graph + " у слова " + ($index | tostring))
+      else . end;
 
 def verifyGraphFlow($graph; $words; $abi; $effects):
     ($words | length) as $length
@@ -25,26 +43,31 @@ def verifyGraphFlow($graph; $words; $abi; $effects):
        | ($effects[[$graph, $word] | tojson] // []) as $matches
        | if ($matches | length) != 1
          then error("Нужна единственная доступная форма слова " + $word + " графа " + $graph)
-         else $matches[0] | . + {successors: flowSuccessors($index; $length; $graph)}
+         else $matches[0] | checkLocalAddress($index; $length; $graph) | . + {successors: flowSuccessors($index; $length; $graph)}
          end] as $instructions
     | reduce range($length) as $index (
-        {states: {"0": {known: ($abi."аргументы" + [$abi."возврат", "PC", "xzr"]), results: []}},
+        {states: {"0": {known: ($abi."аргументы" + [$abi."возврат", "PC", "xzr"]), results: [], mayAddress: [], mustAddress: []}},
          returns: []};
         .states[$index | tostring] as $before
         | if $before == null then .
           else
-            $instructions[$index] as $instruction
+            ($instructions[$index] | checkAddressReads($before; $graph; $index)) as $instruction
             | ($instruction.reads - $before.known) as $missing
             | if ($missing | length) > 0
               then error("Чтение до определения в графе " + $graph +
                          " у слова " + ($index | tostring) + ": " + ($missing | join(", ")))
               else . end
+            | (if $instruction | has("смещениеАдресаБайт") then $instruction.writes else [] end) as $createdAddresses
             | {known: (($before.known + $instruction.writes) | unique),
-               results: (($before.results + $instruction.writes) | unique)} as $after
+               results: (($before.results + $instruction.writes) | unique),
+               mayAddress: (($before.mayAddress - $instruction.writes + $createdAddresses) | unique),
+               mustAddress: (($before.mustAddress - $instruction.writes + $createdAddresses) | unique)} as $after
             | if $instruction."возврат" then
                 if ($abi."результат" - $after.results) != []
                 then error("Возврат без записи результата в графе " + $graph +
                            " у слова " + ($index | tostring))
+                elif ($abi."результат" - ($abi."результат" - $after.mayAddress)) != []
+                then error("Возврат локального адреса из графа " + $graph + " у слова " + ($index | tostring))
                 else .returns += [$index] end
               else
                 reduce $instruction.successors[] as $target (.;

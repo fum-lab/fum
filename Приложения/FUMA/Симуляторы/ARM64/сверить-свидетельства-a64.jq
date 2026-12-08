@@ -424,10 +424,14 @@ def encodedRegister($fields; $stackFields):
           else "xzr"
           end
       end;
+def signedBits:
+    reduce (.[1:] | explode[]) as $bit
+      ((if .[0:1] == "1" then -1 else 0 end); 2 * . + $bit - 48);
+
 def checkGraphWordRegisters($form; $resources; $abi):
     if $resources | has("эффектПамяти") then
       error("Граф " + ."граф" + " использует слово " + ."слово" + " с эффектом памяти без соглашения доступа")
-    elif $resources."формированиеАдреса" != null then
+    elif $resources."формированиеАдреса"."сдвиг" == 12 then
       error("Граф " + ."граф" + " использует PC-относительный адрес вне соглашения об адресах")
     elif $resources."условиеКонтекста" != null then
       error("Граф " + ."граф" + " использует операцию вне контекста исполнения графа")
@@ -450,6 +454,7 @@ def checkGraphWordRegisters($form; $resources; $abi):
     | ($abi."аргументы" + $working) as $allowedReads
     | if (($reads - ($allowedReads + (if $resources."полеВозврата" != null then [$abi."возврат"] else [] end))) != [])
          or ($writes - $working) != []
+         or ($resources."формированиеАдреса" != null and $writes == ["xzr"])
          or ($resources."полеВозврата" != null and
              ($resources."полеВозврата" | encodedRegister($fields; $stack)) != $abi."возврат")
       then error("Регистры слова " + $word + " графа " + ."граф" +
@@ -460,11 +465,14 @@ def checkGraphWordRegisters($form; $resources; $abi):
              ($fields[$resources."полеПерехода"]) as $bits
              | if ($bits | type != "string" or (test("^(?:[01]{14}|[01]{19}|[01]{26})$") | not))
                then error("Неверное поле прямого перехода слова " + $word)
-               else {"смещениеПереходаСлов":
-                       (reduce ($bits[1:] | explode[]) as $bit
-                         ((if $bits[0:1] == "1" then -1 else 0 end); 2 * . + $bit - 48))}
+               else {"смещениеПереходаСлов": ($bits | signedBits)}
                end
            end)
+         + (if $resources."формированиеАдреса" != null then
+              {"смещениеАдресаБайт": (($fields.immhi + $fields.immlo) | signedBits)}
+            elif $form."путь"[-1] == "SUB_64_addsub_shift" and $fields.shift == "00" and $fields.imm6 == "000000" then
+              {"разностьАдресов":true}
+            else {} end)
          + (if $resources."видПерехода" != null then {"видПерехода":$resources."видПерехода"} else {} end)
       end;
 def attachFormResources($forms; $manifest; $conditions):
