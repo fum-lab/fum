@@ -1988,6 +1988,39 @@ def compareIcPublication:
           end
       end;
 
+def pageRemapAccess:
+    [."операция",."регистр",."именаКодировок"] | @json;
+
+def comparePageRemap:
+    ."проверкаПереназначенияСтраницыEL1VZ" as $receipt
+    | if $receipt == null then .
+      else
+        [["A64.TLBI","TLBI VMALLE1",["VMALLE1"],"d508871f","AArch64_TLBI_VMALL"],
+         ["A64.TLBI","TLBI VMALLE1IS",["VMALLE1IS"],"d508831f","AArch64_TLBI_VMALL"],
+         ["A64.AT","AT S1E1R",["S1E1R"],"d5087815","AArch64_AT"]] as $records
+        | INDEX($records[]; .[0:3] | @json) as $accesses
+        | if ($receipt | del(."образSHA256",."контрольSHA256")) != {
+               "сценарий":"--vz-переназначение-страницы-el1","уровень":1,"значения":[7,11,7],
+               "PARСверён":true,"слова":[$records[][3]],"подменаОтклонена":true}
+             or $receipt."образSHA256" == $receipt."контрольSHA256"
+             or any([$receipt."образSHA256",$receipt."контрольSHA256"][]; type != "string" or (test("^[0-9a-f]{64}$") | not))
+             or ([."деталиСистемныхДоступов"[]|select($accesses[pageRemapAccess]!=null)
+                  | [pageRemapAccess,."правилаПоEL".EL1."ветвь"]]|sort) !=
+                ([$records[]|[(.[0:3]|@json),{"тип":"AST.Function","имя":.[4]}]]|sort)
+          then error("Неверная квитанция переназначения страницы на EL1")
+          else
+            ."деталиСистемныхДоступов" |= map(
+                $accesses[pageRemapAccess] as $entry
+                | if $entry == null then .
+                  else ($receipt | {"сценарий","образSHA256","контрольSHA256","уровень","слово":$entry[3],
+                                    "значения","PARСверён"}) as $remap
+                    | . + {"проверкаПереназначенияСтраницы":$remap,
+                           "гостевоеИсполнение":(."гостевоеИсполнение" // $remap)}
+                  end)
+            | ."сверкаПереназначенияСтраницыEL1" = {"доступов":3,"значения":[7,11,7],"PARСверён":true}
+          end
+      end;
+
 def metadataCoverage:
     {
         "формы": (."деталиФорм" | {
@@ -2088,6 +2121,7 @@ checkCompareSwapContention
      | compareSpEL0
      | compareTvalEnable
      | compareIcPublication
+     | comparePageRemap
      | comparePhysicalTimerRejections
      | compareVirtualTimerRejections
      | compareFPRegisterAccesses
