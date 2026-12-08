@@ -617,6 +617,29 @@ def checkGraphWordRegisters($form; $resources; $abi):
             else {} end)
          + (if $resources."видПерехода" != null then {"видПерехода":$resources."видПерехода"} else {} end)
       end;
+def checkSimdLanePostResources($form; $resources):
+    ($form."путь"[0:3]==["A64","ldst","asisdlsop"]) as $lane
+    | if $lane | not then ($resources | has("эффектСтруктурыSIMD") | not)
+      else
+        ($form."путь"[-1]|capture("^(?<name>(LD|ST)[1-4]R?)_asisdlsop_(?<kind>[BHSDR])X?(?<count>[1-4])_(?<mode>[ri]).*$")) as $name
+        | ($name.name|startswith("LD")) as $load
+        | ($name.kind=="R") as $replicate
+        | ($name.mode=="r") as $register
+        | $resources."эффектСтруктурыSIMD" == (
+            {"направление":(if $load then "чтение" else "запись" end),
+             "регистров":($name.count|tonumber),"первыйРегистр":"Rt","поМодулю":32,
+             "элемент":(if $replicate then "репликация" else "полоса" end),
+             "индексация":"после-доступа",
+             "смещение":(if $register then "Rm" else "размер-структуры" end)}
+            + if $replicate then {"полеРазмера":"size","байтовПоРазмеру":[1,2,4,8]}
+              else {"байтовНаРегистр":{"B":1,"H":2,"S":4,"D":8}[$name.kind]} end)
+        and $resources."поляСтековогоУказателя"==["Rn"]
+        and $resources."поляЧтения"==(["Rn"] + (if $register then ["Rm"] else [] end)
+             + (if $replicate then [] else ["Rt"] end))
+        and $resources."поляЗаписи"==((if $load then ["Rt"] else [] end)+["Rn"])
+        and $resources."состояниеЧтения"==[] and $resources."состояниеЗаписи"==[]
+      end;
+
 def attachFormResources($forms; $manifest; $conditions):
     if $manifest."схема" != "fum.a64-form-resources.1" or $manifest."источник" != $forms."источник"
     then error("Ресурсы форм ARM64 относятся к другому выпуску") else . end
@@ -717,6 +740,7 @@ def attachFormResources($forms; $manifest; $conditions):
              and checkAtomicMemoryResources($matches[0]; $resources)
              and checkExclusiveResources($matches[0]; $resources)
              and checkSimdRegisterMemoryResources($matches[0]; $resources)
+             and checkSimdLanePostResources($matches[0]; $resources)
              and ($resources | if has("эффектПамяти") then
                     ."эффектПамяти" as $memory
                     | ($memory | type == "object"

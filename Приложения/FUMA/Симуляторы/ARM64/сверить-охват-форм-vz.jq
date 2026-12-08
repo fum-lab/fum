@@ -710,6 +710,10 @@ def liveLevels($forms):
                   ([$forms[] | select(."тип" == "Instruction.Instruction" and ."путь"[0:3] == ["A64","ldst","asisdlsop"]
                      and has("областьОперандов")) | ."путь"] | sort)
                   or any(."кодировки"[]; ."поля".Rn != "00000" or ."поля".Rt != "10100" or ."поля".Rm != "11111")
+                  or ([$forms[] | select(."тип"=="Instruction.Instruction" and
+                       ."путь"[0:3]==["A64","ldst","asisdlsop"])
+                       | ."ресурсыИнструкции"."эффектСтруктурыSIMD"."элемент"] | group_by(.) | map([.[0],length]))
+                     != [["полоса",64],["репликация",8]]
                   or ."значения" != {"форм":36,"случаев":36}))
              or ($expected.scalarSaturatingShifts == true and
                  (."слова" != ["5f4177be","5f3f97be","5f3f9fbe","5f3ee7be","5f3effbe","7f4167be","7f4177be","7f3f87be","7f3f8fbe","7f3f97be","7f3f9fbe","7f3ee7be","7f3effbe"]
