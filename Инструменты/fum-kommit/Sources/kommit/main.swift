@@ -21,6 +21,7 @@ struct НазначениеGit: Equatable {
 
 enum Oshibka: Error {
     case argumentyi, git, sostoyaniye, bypassAttribution
+    case атрибуцияНеПодтверждена(String)
 }
 
 struct Repozitorij {
@@ -295,8 +296,15 @@ func vypolnitj() throws {
     } else {
         kontekst = nil
     }
-    let безУстановки = argumentyi[nachaloPutej] == "--без-установки"
-    let puti = Array(argumentyi.dropFirst(nachaloPutej + (безУстановки ? 1 : 0)))
+    var хвост = argumentyi.dropFirst(nachaloPutej)
+    let требоватьМодель = хвост.first == "--требовать-модель"
+    if требоватьМодель {
+        guard sModelju else { throw Oshibka.argumentyi }
+        хвост.removeFirst()
+    }
+    let безУстановки = хвост.first == "--без-установки"
+    if безУстановки { хвост.removeFirst() }
+    let puti = Array(хвост)
     guard !puti.isEmpty else { throw Oshibka.argumentyi }
     let замеры = КаталогЗамеровКоммита(корень: repo.korenj)
     let часы = замеры.map { _ in ЧасыКоммита() }
@@ -323,12 +331,23 @@ func vypolnitj() throws {
         avtorstvo["GIT_AUTHOR_NAME"] = автор.imyaAvtora
     }
     var сообщение = argumentyi[6]
-    if let kontekst,
-       let atributy = try? ModeljKhoda.prochitatj(putj: kontekst.putj, zadacha: kontekst.zadacha, khod: kontekst.khod) {
-        avtorstvo["GIT_AUTHOR_NAME"] = atributy.imyaAvtora
-        сообщение += "\n\nCodex-Turn-Context-Model: \(atributy.modelj)"
-        if let усилие = atributy.usiliye {
-            сообщение += "\nCodex-Turn-Context-Effort: \(усилие)"
+    if let kontekst {
+        var причина = "metadata-invalid"
+        let атрибуты = try? ModeljKhoda.prochitatj(
+            putj: kontekst.putj, zadacha: kontekst.zadacha, khod: kontekst.khod,
+            diagnostika: { причина = $0 }
+        )
+        if let атрибуты {
+            avtorstvo["GIT_AUTHOR_NAME"] = атрибуты.imyaAvtora
+            сообщение += "\n\nCodex-Turn-Context-Model: \(атрибуты.modelj)"
+            if let усилие = атрибуты.usiliye {
+                сообщение += "\nCodex-Turn-Context-Effort: \(усилие)"
+            }
+        } else {
+            if требоватьМодель { throw Oshibka.атрибуцияНеПодтверждена(причина) }
+            FileHandle.standardError.write(Data(
+                "Модель хода не подтверждена (\(причина)). Используется нейтральное имя автора.\n".utf8
+            ))
         }
     }
     var запись = ["-c", "commit.gpgsign=false", "commit-tree", tekuschij.derevo, "-p", tekuschij.baza]
@@ -367,6 +386,11 @@ do {
 } catch let ошибка as ОшибкаДоставки {
     FileHandle.standardError.write(Data("Локальный коммит сохранён. \(ошибка.описание)\n".utf8))
     exit(2)
+} catch Oshibka.атрибуцияНеПодтверждена(let причина) {
+    FileHandle.standardError.write(Data(
+        "Модель хода не подтверждена (\(причина)). Коммит не создан.\n".utf8
+    ))
+    exit(1)
 } catch Oshibka.bypassAttribution {
     FileHandle.standardError.write(Data(
         "Обычный kommit запрещён в fum-lab/fum/master. Используйте kommit-s-modelju или коммит-по-метаданным.\n".utf8
@@ -382,8 +406,8 @@ do {
     plan <korenj> <puti...>
     показать-время <каталог-квитанций> <OID>
     kommit <korenj> <vetka> <baza> <derevo> <soobscheniye> [--без-установки] <puti...>
-    kommit-s-modelju <korenj> <vetka> <baza> <derevo> <soobscheniye> <JSONL> <UUID-zadachi> <UUID-khoda> [--без-установки] <puti...>
-    слияние-с-моделью <корень> <ветка> <основа> <дерево> <сообщение> <JSONL> <UUID-задачи> <UUID-хода> <OID-кандидата> [--без-установки] <пути...>
+    kommit-s-modelju <korenj> <vetka> <baza> <derevo> <soobscheniye> <JSONL> <UUID-zadachi> <UUID-khoda> [--требовать-модель] [--без-установки] <puti...>
+    слияние-с-моделью <корень> <ветка> <основа> <дерево> <сообщение> <JSONL> <UUID-задачи> <UUID-хода> <OID-кандидата> [--требовать-модель] [--без-установки] <пути...>
     obnovitj-redaktor <korenj> [--дождаться]
     """
     FileHandle.standardError.write(Data(podskazka.utf8))
