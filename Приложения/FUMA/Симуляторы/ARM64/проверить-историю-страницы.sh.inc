@@ -11,7 +11,7 @@ done > "$temp/результаты"
 history_values=()
 while IFS= read -r value; do history_values+=("$value"); done < "$temp/результаты"
 [[ ${#history_values[@]} == 16 ]]
-/usr/bin/perl -e '
+/usr/bin/perl -MCompress::Raw::Zlib=crc32 -e '
     my ($dir, @values) = @ARGV;
     sub save {
         my ($name, $bytes) = @_;
@@ -40,6 +40,35 @@ while IFS= read -r value; do history_values+=("$value"); done < "$temp/резу�
     save("mismatch", $bad);
     save("first",pack("Q<",$first));
     save("second",pack("Q<",$second));
+
+    sub view {
+        my ($source, $bytes, @ranges) = @_;
+        my $expected = join("", map { substr($bytes,$_->[0],$_->[1]) } @ranges);
+        die "view size" unless length($expected)==4096;
+        return "FUMVIE01" . pack("Q< V2",0x123456789000,scalar(@ranges),crc32($expected)) .
+            join("",map { pack("Q<3",$source,@$_) } @ranges);
+    }
+    my $page = substr($early,24,4096);
+    my $view_a = view($first,$page,[512,1536],[0,512],[2048,2048]);
+    my $view_b = view($first,$page,[2048,2048],[512,1536],[0,512]);
+    die "view records" unless length($view_a)==96 && length($view_b)==96;
+    my $views = $early . $view_a . $view_b;
+    my $address_a = length($early);
+    my $address_b = $address_a + length($view_a);
+    my ($views_late) = append_result($views,5,6,3,@values[8..15]);
+    save("views",$views);
+    save("views-after-append",$views_late);
+    save("view-a",pack("Q<",$address_a));
+    save("view-b",pack("Q<",$address_b));
+    $bad = $views;
+    substr($bad,$address_a+40,8) = pack("Q<",4097);
+    save("view-range",$bad);
+    $bad = $views;
+    substr($bad,$address_a+24,8) = pack("Q<",$address_b);
+    save("view-forward",$bad);
+    $bad = $views;
+    substr($bad,$address_a+20,1) = chr(ord(substr($bad,$address_a+20,1)) ^ 1);
+    save("view-checksum",$bad);
 ' -- "$temp" "${history_values[@]}"
 cmp "$temp/early" <(head -c "$(wc -c < "$temp/early" | tr -d '[:space:]')" "$temp/history")
 if [[ $1 == --vz-история-страницы-на-диске ]]; then
@@ -54,7 +83,12 @@ else
     done
 fi
 history_checks=(early:first history:first history:second history:first early:second forward:first mismatch:first)
-if [[ $1 == --vz-история-страницы-на-диске ]]; then history_checks+=(bad-crc:first bad-publication:first no-publication:first); fi
+if [[ $1 == --vz-история-страницы-на-диске ]]; then
+    history_checks+=(bad-crc:first bad-publication:first no-publication:first
+        views:view-a views:view-b views-after-append:view-a views-after-append:view-b
+        view-range:view-a view-forward:view-a view-checksum:view-a)
+    cmp "$temp/views" <(head -c "$(wc -c < "$temp/views" | tr -d '[:space:]')" "$temp/views-after-append")
+fi
 for check in "${history_checks[@]}"; do
     history=${check%:*}
     address=${check#*:}
@@ -97,7 +131,7 @@ for check in "${history_checks[@]}"; do
     status=0
     guest_pages > "$temp/history.stdout" 2> "$temp/history.stderr" || status=$?
     case "$check" in
-        early:first|history:*) [[ $status == 0 && ! -s "$temp/history.stderr" ]]
+        early:first|history:*|views:*|views-after-append:*) [[ $status == 0 && ! -s "$temp/history.stderr" ]]
             cmp <(printf 'FUMA:VZ:PSCI:OFF\n') "$temp/history.stdout" ;;
         *) [[ $status == 4 && ! -s "$temp/history.stdout" ]]
             cmp <(printf 'FUMA:VZ:TIMEOUT\n') "$temp/history.stderr" ;;
@@ -148,6 +182,7 @@ done
 printf 'Apple VM: четыре исторических повтора по адресу записи; отсутствие, ссылка вперёд и расхождение отклонены\n'
 if [[ $1 == --vz-история-страницы-на-диске ]]; then
     printf 'Apple VM: один образ прочитал историю через VirtIO Block; подмена CRC истории или публикации и отсутствие публикации отклонены\n'
+    printf 'Apple VM: два представления по 96 байт читают одну страницу до и после дописывания; неверные диапазон, источник и CRC отклонены\n'
 fi
 
 if [[ $1 == --vz-история-страницы-на-диске ]]; then

@@ -518,6 +518,9 @@
 #ifdef FUMA_PAGE_HISTORY
     adr x10, .LpageJournalReference
     ldr x10, [x10]
+#ifdef FUMA_PAGE_HISTORY_DISK
+    cbz x10, .LpageBytesChecked
+#endif
     mov x11, #0
 .LpageValidateByte:
     ldrb w12, [x19, x11]
@@ -531,10 +534,22 @@
     add x11, x11, #1
     cmp x11, #page_bytes
     b.lo .LpageValidateByte
+#ifdef FUMA_PAGE_HISTORY_DISK
+.LpageBytesChecked:
+#endif
 #endif
     mov x0, x19
     mov w1, #page_bytes
     bl .Lcrc32Bytes
+#ifdef FUMA_PAGE_HISTORY_DISK
+    adr x10, .LpageJournalReference
+    ldr x10, [x10]
+    cbnz x10, .LpageReplayResult
+    ldr w11, .LpageViewChecksum
+    cmp w0, w11
+    b.ne .Lfailure
+.LpageReplayResult:
+#endif
 #ifdef FUMA_PAGE_HISTORY
     adr x10, .LpageReplayCRC
     str w0, [x10]
@@ -576,6 +591,7 @@
     mov w13, #513
     b .LsubmitBlock
 
+#include "представление-страницы.S.inc"
 #include "публикация-истории-страницы.S.inc"
 #include "квитанция-расхождения-страницы.S.inc"
 #endif
@@ -652,6 +668,11 @@
     b.hi .Lfailure
     add x9, x8, x12
     ldp x10, x14, [x9]
+#ifdef FUMA_PAGE_HISTORY_DISK
+    ldr x11, .LpageViewMagic
+    cmp x10, x11
+    b.eq .LpageView
+#endif
     ldr x11, .LpageHistoryMagic
     cmp x10, x11
     b.ne .Lfailure
