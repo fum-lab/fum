@@ -60,6 +60,8 @@ def liveLevels($forms):
           {probe: ."проверкаСтруктурнойПамятиSIMDEL0VZ", scenario: "--vz-структурная-память-simd-el0", count: 28, formCount: 28, simdStructureMemory: true},
           {probe: ."проверкаПоэлементнойПамятиSIMDEL0VZ", scenario: "--vz-поэлементная-память-simd-el0", count: 72, formCount: 72, simdSingleMemory: true},
           {probe: ."проверкаПарнойПамятиSIMDEL0VZ", scenario: "--vz-парная-память-simd-el0", count: 24, formCount: 24, simdPairMemory: true},
+          {probe: ."проверкаОставшейсяПамятиEL0VZ", scenario: "--vz-оставшаяся-память-el0", count: 18, formCount: 14, remainingMemory: true},
+          {probe: ."проверкаНепосредственныхSIMDEL0VZ", scenario: "--vz-непосредственные-simd-el0", count: 16, formCount: 16, simdImmediate: true},
           {probe: ."проверкаМасштабированныхFPEL0VZ", scenario: "--vz-масштабированные-fp-el0", count: 48, formCount: 24, scalarFPScaled: true},
           {probe: ."проверкаУсловныхFPEL0VZ", scenario: "--vz-условные-fp-el0", count: 23, formCount: 21, scalarFPConditional: true},
           {probe: ."проверкаОднооперандныхFPEL0VZ", scenario: "--vz-однооперандные-fp-el0", count: 47, formCount: 47, scalarFPUnary: true},
@@ -463,6 +465,19 @@ def liveLevels($forms):
                     and (."путь"[2] | IN("asisdlso","asisdlsop"))) | ."путь"] | sort)
                   or (."слова" | unique | length) != 72
                   or ."значения" != {"форм":72,"случаев":72,"способовАдресации":2}))
+             or ($expected.simdImmediate == true and
+                 (([."кодировки"[]."путь"] | sort) !=
+                  ([$forms[] | select(."тип" == "Instruction.Instruction"
+                    and ."условиеПрофиля" == true and ."путь"[0:3] == ["A64","simd_dp","asimdimm"]) | ."путь"] | sort)
+                  or (."слова" | unique | length) != 16
+                  or ."значения" != {"форм":16,"случаев":16,"битРезультата":128}))
+             or ($expected.remainingMemory == true and
+                 (([."кодировки"[]."путь"[-1]] | sort) !=
+                  (["LDR_S_loadlit","LDR_S_loadlit","LDR_D_loadlit","LDR_D_loadlit","LDR_Q_loadlit","LDR_Q_loadlit",
+                    "PRFM_P_loadlit","PRFM_P_loadlit","LDAPRB_32L_memop","LDAPRH_32L_memop","LDAPR_32L_memop","LDAPR_64L_memop",
+                    "PRFUM_P_ldst_unscaled","PRFM_P_ldst_pos","LDRAA_64_ldst_pac","LDRAA_64W_ldst_pac","LDRAB_64_ldst_pac","LDRAB_64W_ldst_pac"] | sort)
+                  or (."слова" | unique | length) != 18
+                  or ."значения" != {"форм":14,"случаев":18,"литеральных":4,"RCpc":4,"PAuth":4,"предвыборкиПоБазе":2}))
              or ($expected.simdPairMemory == true and
                  (([."кодировки"[]."путь"] | sort) !=
                   ([$forms[] | select(."тип" == "Instruction.Instruction"

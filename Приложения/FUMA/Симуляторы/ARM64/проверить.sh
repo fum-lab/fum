@@ -1863,6 +1863,70 @@ case "${1:-}" in
               "значения":$values,
               "образSHA256":$image,"контрольSHA256":$control,"подменаОтклонена":true} + $profile'
         ;;
+--vz-оставшаяся-память-el0)
+        [[ $# == 2 && $2 == --квитанция && -f ${FUMA_A64_GRAPH_FORMS:-} ]] || exit 2
+        build_vz
+        stem=vz-remaining-memory-el0
+        source="$source_dir/проба-оставшейся-памяти-el0.S"
+        options=(-march=armv8.3-a -DFUMA_PAUTH_DATA_EL0 -DFUMA_REGISTER_EXPECTED_EC=21)
+        assemble_source "$stem" "$source" "${options[@]}"
+        for mode in OFFSET WIDTH KEY; do
+            assemble_source "$stem-$mode" "$source" "${options[@]}" -DFUMA_BAD_MEMORY_"$mode"
+            cmp -s "$output/$stem.Image" "$output/$stem-$mode.Image" && exit 1
+        done
+        "$llvm_bin/llvm-objdump" -d --mattr=+rcpc,+pauth "$output/$stem.o" |
+            awk '($3=="ldr" && $4 ~ /^[sdq]30,$/) ||
+                 $3 ~ /^(prfm|prfum|ldapr|ldaprb|ldaprh|ldraa|ldrab)$/ {print $2}' |
+            jq -Rn '[inputs]' > "$output/$stem.words.json"
+        names_json='["LDR_S_loadlit","LDR_S_loadlit","LDR_D_loadlit","LDR_D_loadlit","LDR_Q_loadlit","LDR_Q_loadlit","PRFM_P_loadlit","PRFM_P_loadlit","LDAPRB_32L_memop","LDAPRH_32L_memop","LDAPR_32L_memop","LDAPR_64L_memop","PRFUM_P_ldst_unscaled","PRFM_P_ldst_pos","LDRAA_64_ldst_pac","LDRAA_64W_ldst_pac","LDRAB_64_ldst_pac","LDRAB_64W_ldst_pac"]'
+        profile=$(jq -ce --argjson names "$names_json" --slurpfile words "$output/$stem.words.json" \
+            -f "$source_dir/сверить-кодировку-a64.jq" "$FUMA_A64_GRAPH_FORMS")
+        bounded "$output/vz" --проверить-arm64 "$output/$stem.Image" > "$output/$stem.stdout"
+        printf 'FUMA:VZ:PSCI:OFF\n' | cmp - "$output/$stem.stdout"
+        for mode in OFFSET WIDTH KEY; do
+            status=0
+            bounded "$output/vz" --проверить-arm64 "$output/$stem-$mode.Image" \
+                > "$output/$stem-$mode.stdout" 2> "$output/$stem-$mode.stderr" || status=$?
+            [[ "$status" == 4 && ! -s "$output/$stem-$mode.stdout" ]]
+            printf 'FUMA:VZ:TIMEOUT\n' | cmp - "$output/$stem-$mode.stderr"
+        done
+        jq -cn --arg scenario "$1" --slurpfile words "$output/$stem.words.json" --argjson profile "$profile" \
+            --arg image "$(shasum -a 256 < "$output/$stem.Image" | cut -d' ' -f1)" \
+            --arg control "$(shasum -a 256 < "$output/$stem-OFFSET.Image" | cut -d' ' -f1)" \
+            --arg width "$(shasum -a 256 < "$output/$stem-WIDTH.Image" | cut -d' ' -f1)" \
+            --arg key "$(shasum -a 256 < "$output/$stem-KEY.Image" | cut -d' ' -f1)" \
+            '{"сценарий":$scenario,"уровень":0,"классИсключения":21,"слова":$words[0],
+              "значения":{"форм":14,"случаев":18,"литеральных":4,"RCpc":4,"PAuth":4,"предвыборкиПоБазе":2},
+              "образSHA256":$image,"контрольSHA256":$control,"контрольШириныSHA256":$width,
+              "контрольКлючаSHA256":$key,"подменаОтклонена":true} + $profile'
+        ;;
+--vz-непосредственные-simd-el0)
+        [[ $# == 2 && $2 == --квитанция && -f ${FUMA_A64_GRAPH_FORMS:-} ]] || exit 2
+        build_vz
+        stem=vz-simd-immediate-el0
+        source="$source_dir/проба-непосредственных-simd-el0.S"
+        assemble_source "$stem" "$source" -DFUMA_REGISTER_EXPECTED_EC=21
+        assemble_source "$stem-control" "$source" -DFUMA_REGISTER_EXPECTED_EC=21 -DFUMA_BAD_SIMD_IMMEDIATE
+        "$llvm_bin/llvm-objdump" -d --mattr=+fullfp16 "$output/$stem.o" |
+            awk '$3 ~ /^(movi|orr|fmov|mvni|bic)$/ && ($4 ~ /^d30,$/ || ($4 ~ /^v30[.]/ && $5 !~ /^#0xff$/ && $5 !~ /^#0x1$/ && $5 !~ /^#0x0$/)) {print $2}' |
+            jq -Rn '[inputs]' > "$output/$stem.words.json"
+        names_json='["MOVI_asimdimm_L_sl","ORR_asimdimm_L_sl","MOVI_asimdimm_L_hl","ORR_asimdimm_L_hl","MOVI_asimdimm_M_sm","MOVI_asimdimm_N_b","FMOV_asimdimm_S_s","FMOV_asimdimm_H_h","MVNI_asimdimm_L_sl","BIC_asimdimm_L_sl","MVNI_asimdimm_L_hl","BIC_asimdimm_L_hl","MVNI_asimdimm_M_sm","MOVI_asimdimm_D_ds","MOVI_asimdimm_D2_d","FMOV_asimdimm_D2_d"]'
+        profile=$(jq -ce --argjson names "$names_json" --slurpfile words "$output/$stem.words.json" \
+            -f "$source_dir/сверить-кодировку-a64.jq" "$FUMA_A64_GRAPH_FORMS")
+        bounded "$output/vz" --проверить-arm64 "$output/$stem.Image" > "$output/$stem.stdout"
+        printf 'FUMA:VZ:PSCI:OFF\n' | cmp - "$output/$stem.stdout"
+        status=0
+        bounded "$output/vz" --проверить-arm64 "$output/$stem-control.Image" \
+            > "$output/$stem-control.stdout" 2> "$output/$stem-control.stderr" || status=$?
+        [[ "$status" == 4 && ! -s "$output/$stem-control.stdout" ]]
+        printf 'FUMA:VZ:TIMEOUT\n' | cmp - "$output/$stem-control.stderr"
+        jq -cn --arg scenario "$1" --slurpfile words "$output/$stem.words.json" --argjson profile "$profile" \
+            --arg image "$(shasum -a 256 < "$output/$stem.Image" | cut -d' ' -f1)" \
+            --arg control "$(shasum -a 256 < "$output/$stem-control.Image" | cut -d' ' -f1)" \
+            '{"сценарий":$scenario,"уровень":0,"классИсключения":21,"слова":$words[0],
+              "значения":{"форм":16,"случаев":16,"битРезультата":128},
+              "образSHA256":$image,"контрольSHA256":$control,"подменаОтклонена":true} + $profile'
+        ;;
 --vz-float2int-el0)
         [[ $# == 2 && $2 == --квитанция && -f ${FUMA_A64_GRAPH_FORMS:-} ]] || exit 2
         build_vz
