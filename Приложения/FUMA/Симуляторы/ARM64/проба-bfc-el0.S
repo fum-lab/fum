@@ -68,6 +68,8 @@ first_access:
 #include "проба-flagm-el0.S.inc"
 #elif defined(FUMA_PAUTH_DATA_EL0)
 #include "проба-pauth-данных-el0.S.inc"
+#elif defined(FUMA_ORDERED_MEMORY_EL0)
+#include "проба-упорядоченной-памяти-el0.S.inc"
 #elif defined(FUMA_EXTR_EL0)
 #include "проба-extr-el0.S.inc"
 #elif defined(FUMA_CRC_EL0)

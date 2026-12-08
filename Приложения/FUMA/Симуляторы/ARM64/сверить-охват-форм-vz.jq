@@ -54,6 +54,8 @@ def liveLevels($forms):
           {probe: ."проверкаПрямыхПереходовVZ", scenario: "--vz-переходы-el0", count: 9, branches: true},
           {probe: ."проверкаPAuthДанныхEL0VZ", scenario: "--vz-pauth-данные-el0", count: 19, pauthData: true},
           {probe: ."проверкаFlagMнаEL0VZ", scenario: "--vz-flagm-el0", count: 5, formCount: 3, flagm: true},
+          {probe: ."проверкаУпорядоченнойПамятиEL0VZ", scenario: "--vz-упорядоченная-память-el0", count: 8, limitedOrder: false},
+          {probe: ."проверкаLORнаEL0VZ", scenario: "--vz-lor-el0", count: 8, limitedOrder: true},
           {probe: ."проверкаEXTRнаEL0VZ", scenario: "--vz-extr-el0", count: 4, formCount: 2, extract: true},
           {probe: ."проверкаCRCнаEL0VZ", scenario: "--vz-crc-el0", count: 8, crc: true},
           {probe: ."проверкаПеременныхСдвиговVZ", scenario: "--vz-переменные-сдвиги-el0", count: 8, variableShifts: true},
@@ -99,6 +101,16 @@ def liveLevels($forms):
                      ([range(3) | ["A64","dpreg","rmif","RMIF_only_rmif"]]
                       + (["SETF8_only_setf","SETF16_only_setf"] | map(["A64","dpreg","setf",.])))
                   or ."значения" != {"RMIF":{"Rn":"8000000000000006","сдвиг":63,"маски":[5,0,15],"до":"a","после":["f","a","d"]},"SETF":{"Wn":["00000180","00010000"],"до":"2","после":["a","7"]}}))
+             or ($expected.limitedOrder != null and
+                 (."слова" != (if $expected.limitedOrder then
+                     ["08df7d49","48df7d49","88df7d49","c8df7fe9","089f7d49","489f7d49","889f7d49","c89f7fe9"]
+                   else ["08dffd49","48dffd49","88dffd49","c8dfffe9","089ffd49","489ffd49","889ffd49","c89fffe9"] end)
+                  or ([."кодировки"[]."путь"] | sort) !=
+                     ([$forms[] | select(."путь"[0:3] == ["A64","ldst","ldstord"]
+                        and ."условиеПрофиля" == true
+                        and ."ресурсыИнструкции"."эффектПамяти"."упорядочение"."ограниченное" == $expected.limitedOrder)
+                       | ."путь"] | sort)
+                  or ."значения" != {"NZCV":"a0000000","ширинаБайт":[1,2,4,8],"база":["X10","SP"],"загрузкаРасширенаНулями":true,"соседняяПамятьСохранена":true}))
              or ($expected.extract == true and
                  (."слова" != ["138b0149","138b7d49","93cb0149","93cbfd49"]
                   or [."кодировки"[]."путь"] !=
