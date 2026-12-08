@@ -933,6 +933,14 @@ FUMA_A64_GRAPH_FORMS="$forms" bash "$p/проверить.sh" --vz-накопл�
 
 Адресная приёмка на основе 3ed2abe083386f7cc34307b2a5e256848a15562f прошла 76 случаев в Apple VM. SHA-256 форм AARCHMRS 77b7366af34869a04d49d02fcf78ae8ced840030effe121059c997c0bb137bcd, гостевой пробы ab348237acd7b5da60ce019dead07788a55d149fa036982bd7ffa00e51f585f2 и квитанции 596fb5459faea09176d473208b407e0771b3a44d27a3cb83a239dc7e3c925fd4.
 
+Гость EL0 проверяет ADDV, SADDLV, UADDLV и знаковые и беззнаковые свёртки минимума и максимума. В 70 случаях сверяются скалярный результат, расширение суммы, обнуление остальных битов регистра и сохранение FPSR. Инвентарь требует по пять кодировок на форму. Контроль с изменённым результатом останавливается.
+
+~~~sh
+FUMA_A64_GRAPH_FORMS="$forms" bash "$p/проверить.sh" --vz-свёртки-simd-el0 --квитанция
+~~~
+
+Адресная приёмка на основе e94cb14f856173d7c97fcee4da848fe525adfe77 прошла 70 случаев в Apple VM. SHA-256 форм AARCHMRS 77b7366af34869a04d49d02fcf78ae8ced840030effe121059c997c0bb137bcd, гостевой пробы 4c39925e5cb7e0a626eaff72747be5224b96dbb5efaffe0dd165b17503b0d54b и квитанции d681c62facc870acdddfd2c746d101d46f41c71e67e725eff006f3360dc7973d.
+
 
 ~~~sh
 FUMA_A64_GRAPH_FORMS="$forms" bash "$p/проверить.sh" --vz-float2int-el0 --квитанция
@@ -1815,6 +1823,6 @@ xcrun nm -g "$out/ios-graph.o"
 В регрессии кодирования целых сверяются CLREX без операнда, CLREX #0 и CLREX #15. Кодировщик графов FUMA и LLVM выдают соответственно `d5033f5f`, `d503305f` и `d5033f5f`. Apple VM подтверждает сброс резервирования перед одиночной и парной эксклюзивной записью. SHA-256 квитанций `d5051dc91e7ae00c27dd59317679d6acd1afb9a2addb62e8b1ce52d06153d227` и `32b05f3d2fbb1cf461e2baf20ed89e3c2a6ab3380dc320b7c3c7893c8ea66d43`.
 
 <!-- FUM-MD-RECENCY:BEGIN -->
-<!-- last-content-edit: 2026-12-08 12:23:41 MSK -->
-<!-- content-sha256: sha256:c3235b0963ad5dc4e53643f77fbe702858cd68090f54b1c8be33d07aa6c2e8f4 -->
+<!-- last-content-edit: 2026-12-08 12:33:37 MSK -->
+<!-- content-sha256: sha256:096b495a27006eb993078a3eba1e279c387234f672dee58dd27736029396871f -->
 <!-- FUM-MD-RECENCY:END -->

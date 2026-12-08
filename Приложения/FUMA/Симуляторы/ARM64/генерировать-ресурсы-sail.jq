@@ -9,6 +9,7 @@ include "эффекты-simd-унарных-sail";
 include "эффекты-simd-ширины-sail";
 include "эффекты-simd-знаковых-sail";
 include "эффекты-simd-накопления-sail";
+include "эффекты-simd-свёрток-sail";
 include "эффекты-simd-sail";
 include "эффекты-sail";
 include "эксклюзивные-эффекты-sail";
@@ -203,6 +204,9 @@ def unaryOperation:
   "https://github.com/rems-project/sail-arm/blob/329d5009fe33afcf6fa2cda0e52c1c1ed3d8a1d8/arm-v9.4-a/src/instrs64.sail",
   "https://github.com/rems-project/sail-arm/blob/329d5009fe33afcf6fa2cda0e52c1c1ed3d8a1d8/arm-v9.4-a/src/v8_base.sail"]))
 | . + ($catalog | vectorAccumulateResources($sail) | map(."источники" = [
+  "https://github.com/rems-project/sail-arm/blob/329d5009fe33afcf6fa2cda0e52c1c1ed3d8a1d8/arm-v9.4-a/src/instrs64.sail",
+  "https://github.com/rems-project/sail-arm/blob/329d5009fe33afcf6fa2cda0e52c1c1ed3d8a1d8/arm-v9.4-a/src/v8_base.sail"]))
+| . + ($catalog | vectorReduceResources($sail) | map(."источники" = [
   "https://github.com/rems-project/sail-arm/blob/329d5009fe33afcf6fa2cda0e52c1c1ed3d8a1d8/arm-v9.4-a/src/instrs64.sail",
   "https://github.com/rems-project/sail-arm/blob/329d5009fe33afcf6fa2cda0e52c1c1ed3d8a1d8/arm-v9.4-a/src/v8_base.sail"]))
 | {"схема":"fum.a64-form-resources.1","источник":$catalog."источник","группы":.}

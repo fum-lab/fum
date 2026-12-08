@@ -1494,7 +1494,7 @@ case "${1:-}" in
             printf 'Apple VM: LDAXR/STLXR изменили RAM с 41 на 42, без MMU подтверждён Data Abort на LDAXR\n'
         fi
         ;;
---vz-логика-simd-el0|--vz-арифметика-simd-el0|--vz-сравнения-simd-el0|--vz-сдвиги-simd-el0|--vz-произведения-simd-el0|--vz-попарные-simd-el0|--vz-перестановки-simd-el0|--vz-таблицы-simd-el0|--vz-унарные-simd-el0|--vz-ширина-simd-el0|--vz-знаковые-simd-el0|--vz-накопление-simd-el0)
+--vz-логика-simd-el0|--vz-арифметика-simd-el0|--vz-сравнения-simd-el0|--vz-сдвиги-simd-el0|--vz-произведения-simd-el0|--vz-попарные-simd-el0|--vz-перестановки-simd-el0|--vz-таблицы-simd-el0|--vz-унарные-simd-el0|--vz-ширина-simd-el0|--vz-знаковые-simd-el0|--vz-накопление-simd-el0|--vz-свёртки-simd-el0)
         [[ $# == 2 && $2 == --квитанция && -f ${FUMA_A64_GRAPH_FORMS:-} ]] || exit 2
         build_vz
         stem=vz-simd-logical-el0
@@ -1590,6 +1590,14 @@ case "${1:-}" in
             cases=76
             mnemonics="saddlp|uaddlp|sadalp|uadalp|suqadd|usqadd"
             values='{"форм":6,"случаев":76,"попарныхФорм":4,"насыщаемыхФорм":2}'
+        elif [[ $1 == --vz-свёртки-simd-el0 ]]; then
+            stem=vz-simd-reduce-el0
+            source="$source_dir/проба-свёрток-simd-el0.S"
+            control=FUMA_BAD_SIMD_REDUCE
+            count=35
+            cases=70
+            mnemonics="addv|saddlv|uaddlv|smaxv|sminv|umaxv|uminv"
+            values='{"форм":7,"случаев":70,"расширяющихФорм":2,"скалярныйРезультат":true}'
         fi
         assemble_source "$stem" "$source" "${options[@]}"
         assemble_source "$stem-control" "$source" "${options[@]}" -D"$control"
@@ -1618,6 +1626,11 @@ case "${1:-}" in
                 printf "%s %s_asimdmisc_%s %s %s %s", $2, name, family, $3, $4, $5
                 if (name=="SHLL") printf " %s", $6
                 print ""
+                next
+            }
+            scenario=="--vz-свёртки-simd-el0" && $3 ~ ("^(" ops ")$") && $4 ~ /^[bhsd]0,$/ {
+                gsub(/,/, "", $4)
+                print $2, toupper($3) "_asimdall_only", $3, $4, $5
                 next
             }
             scenario=="--vz-накопление-simd-el0" && $3 ~ ("^(" ops ")$") && $4 ~ /^v0[.]/ {
