@@ -29,12 +29,52 @@ def lseStoreAliases:
       ];
 
 def systemAliases:
-    [["DC","d50b7423"],["IC","d50b7523"],["TLBI","d508871f"],["AT","d5087803"],
-     ["CFP","d50b7383"],["DVP","d50b73a3"],["CPP","d50b73e3"]]
-    | map(. as [$alias,$word]
+    [["DC","ZVA","d50b7423","AArch64_MemZero"],
+     ["IC","IVAU","d50b7523",null],
+     ["TLBI","VMALLE1","d508871f","AArch64_TLBI_VMALL"],
+     ["AT","S1E1R","d5087803","AArch64_AT"],
+     ["CFP","RCTX","d50b7383","AArch64_RestrictPrediction"],
+     ["DVP","RCTX","d50b73a3","AArch64_RestrictPrediction"],
+     ["CPP","RCTX","d50b73e3","AArch64_RestrictPrediction"]]
+    | map(. as [$alias,$encoding,$word,$branch]
           | {path:["A64","control","systeminstrs","SYS_CR_systeminstrs",$alias],
              operation:($alias + "_SYS"), operandDependent:true, word:$word,
+             accessOperation:("A64." + $alias), register:($alias + " " + $encoding),
+             encoding:$encoding, branch:$branch,
              receipt:"проверкаСистемныхПсевдонимовEL1VZ", scenario:"--vz-системные-псевдонимы-el1"});
+
+def systemAccessKey:
+    [."операция", ."регистр", ."именаКодировок"] | @json;
+
+def attachSystemAliasAccesses:
+    ."проверкаСистемныхПсевдонимовEL1VZ" as $receipt
+    | if $receipt == null then .
+      else
+        systemAliases as $aliases
+        | INDEX($aliases[]; [.accessOperation,.register,[.encoding]] | @json) as $index
+        | [."деталиСистемныхДоступов"[] | select($index[systemAccessKey] != null)] as $matched
+        | if ($matched | length) != ($aliases | length)
+             or ($matched | map(systemAccessKey) | unique | length) != ($aliases | length)
+             or any($matched[]; $index[systemAccessKey] as $alias | ."правилаПоEL".EL1 as $rule
+                    | $rule."наличиеУровня" != true
+                      or (if $alias.branch != null then
+                            $rule."ветвь" != {"тип":"AST.Function","имя":$alias.branch}
+                          else $rule."ветвь" != null or $rule."причина" != "неизвестный-предикат"
+                          end))
+          then error("Системные псевдонимы EL1 не совпадают с адресами и правилами доступов")
+          else
+            ."деталиСистемныхДоступов" |= map(
+              $index[systemAccessKey] as $alias
+              | if $alias == null then .
+                else . + {"гостевоеИсполнение":
+                  ($receipt | {"сценарий","уровень","образSHA256","контрольSHA256","слово":$alias.word})}
+                end)
+            | ."сверкаСистемныхПсевдонимовEL1" = {
+                "доступов": ($matched | length),
+                "сОпределённойВетвью": [$matched[] | select(."правилаПоEL".EL1."ветвь" != null) | ."регистр"],
+                "безОпределённойВетви": [$matched[] | select(."правилаПоEL".EL1."ветвь" == null) | ."регистр"]}
+          end
+      end;
 
 def liveLevels($forms):
     ."источник" as $source
@@ -1800,6 +1840,7 @@ checkCompareSwapContention
      | compareRCTXRejections
      | compareCacheMaintenanceRejections
      | compareCachePoURejections
+     | attachSystemAliasAccesses
      | compareTPIDRRORejection
      | ."метаданныеПривязок" = metadataCoverage
   end
