@@ -1345,15 +1345,36 @@ case "${1:-}" in
             [[ "$status" == 4 && ! -s "$output/$control.stdout" ]]
             printf 'FUMA:VZ:TIMEOUT\n' | cmp - "$output/$control.stderr"
         done
+        assemble_source "$stem-split" "$source" -DFUMA_SPLIT_GIC_EOI
+        assemble_source "$stem-split-reverse" "$source" -DFUMA_SPLIT_GIC_EOI -DFUMA_REVERSE_GIC_ORDER
+        assemble_source "$stem-split-control" "$source" -DFUMA_SPLIT_GIC_EOI -DFUMA_BAD_GIC_DEACTIVATE
+        "$llvm_bin/llvm-objdump" -d "$output/$stem-split.o" |
+            awk '$2 ~ /^(d518cb2c|d518cc8c|d538cc8c)$/ && !seen[$2]++ {print $2}' | sort |
+            cmp <(printf 'd518cb2c\nd518cc8c\nd538cc8c\n') -
+        for image in "$stem-split" "$stem-split-reverse"; do
+            bounded "$output/vz" --проверить-arm64 "$output/$image.Image" > "$output/$image.stdout"
+            printf 'FUMA:VZ:PSCI:OFF\n' | cmp - "$output/$image.stdout"
+        done
+        status=0
+        bounded "$output/vz" --проверить-arm64 "$output/$stem-split-control.Image" \
+            > "$output/$stem-split-control.stdout" 2> "$output/$stem-split-control.stderr" || status=$?
+        [[ "$status" == 4 && ! -s "$output/$stem-split-control.stdout" ]]
+        printf 'FUMA:VZ:TIMEOUT\n' | cmp - "$output/$stem-split-control.stderr"
         jq -cn --arg scenario "$1" \
             --arg image "$(shasum -a 256 < "$output/$stem.Image" | cut -d' ' -f1)" \
             --arg reverse "$(shasum -a 256 < "$output/$stem-reverse.Image" | cut -d' ' -f1)" \
             --arg control "$(shasum -a 256 < "$output/$stem-FUMA_BAD_GIC_ORDER.Image" | cut -d' ' -f1)" \
             --arg thresholdControl "$(shasum -a 256 < "$output/$stem-FUMA_BAD_GIC_THRESHOLD.Image" | cut -d' ' -f1)" \
+            --arg split "$(shasum -a 256 < "$output/$stem-split.Image" | cut -d' ' -f1)" \
+            --arg splitReverse "$(shasum -a 256 < "$output/$stem-split-reverse.Image" | cut -d' ' -f1)" \
+            --arg splitControl "$(shasum -a 256 < "$output/$stem-split-control.Image" | cut -d' ' -f1)" \
             '{"сценарий":$scenario,"уровень":1,"порядки":[[2,1],[1,2]],"активныеПриоритеты":[64,128],"пустаяОчередь":1023,
               "слова":["d538cc4c","d538cc0c","d538cb6d","d518cc2c","d518460c"],
               "образSHA256":$image,"обратныйSHA256":$reverse,"контрольSHA256":$control,"подменаОтклонена":true,
-              "контрольПорогаSHA256":$thresholdControl,"порогPMR":[128,255],"ожидающийПриПороге":true}'
+              "контрольПорогаSHA256":$thresholdControl,"порогPMR":[128,255],"ожидающийПриПороге":true,
+              "раздельноеЗавершение":{"послеEOIRАктивно":true,"послеDIRАктивно":false,"RPRПослеEOIR":255,
+                 "слова":["d538cc8c","d518cc8c","d518cb2c"],
+                 "образSHA256":$split,"обратныйSHA256":$splitReverse,"контрольSHA256":$splitControl}}'
         ;;
     --vz-публикация-кода-ic-el1)
         [[ $# == 2 && $2 == --квитанция ]] || exit 2

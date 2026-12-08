@@ -51,7 +51,16 @@ start:
 2:
     ldr w12, [x9]
     tbnz w12, #31, 2b
+#ifdef FUMA_SPLIT_GIC_EOI
+    mrs x12, ICC_CTLR_EL1
+    orr x12, x12, #2
+    msr ICC_CTLR_EL1, x12
+    isb
+    mrs x12, ICC_CTLR_EL1
+    tbz x12, #1, halt
+#else
     msr ICC_CTLR_EL1, xzr
+#endif
     mov x12, #0x80
     msr ICC_PMR_EL1, x12
     mov x12, #1
@@ -75,6 +84,22 @@ start:
     b.ne halt
     msr ICC_EOIR1_EL1, x12
     isb
+#ifdef FUMA_SPLIT_GIC_EOI
+    mrs x13, ICC_RPR_EL1
+    cmp x13, #0xff
+    b.ne halt
+    ldr w14, [x10, #0x300]
+#ifdef FUMA_BAD_GIC_DEACTIVATE
+    tbnz w14, #FIRST_IRQ, halt
+#else
+    tbz w14, #FIRST_IRQ, halt
+#endif
+    msr ICC_DIR_EL1, x12
+    dsb sy
+    isb
+    ldr w14, [x10, #0x300]
+    tbnz w14, #FIRST_IRQ, halt
+#endif
     mrs x12, ICC_IAR1_EL1
 #ifdef FUMA_BAD_GIC_THRESHOLD
     cmp x12, #SECOND_IRQ
@@ -95,6 +120,13 @@ start:
     b.ne halt
     msr ICC_EOIR1_EL1, x12
     isb
+#ifdef FUMA_SPLIT_GIC_EOI
+    msr ICC_DIR_EL1, x12
+    dsb sy
+    isb
+    ldr w14, [x10, #0x300]
+    tbnz w14, #SECOND_IRQ, halt
+#endif
     mrs x12, ICC_IAR1_EL1
     cmp x12, #1023
     b.ne halt

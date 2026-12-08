@@ -2064,16 +2064,25 @@ def compareGicOrder:
          ["ICC_IAR1_EL1","A64.MRS","X",["d538cc0c"]],
          ["ICC_RPR_EL1","A64.MRS","X",["d538cb6d"]],
          ["ICC_EOIR1_EL1","A64.MSRregister","ICC_EOIR1_EL1",["d518cc2c"]],
-         ["ICC_PMR_EL1","A64.MSRregister","ICC_PMR_EL1",["d518460c"]]] as $records
+         ["ICC_PMR_EL1","A64.MSRregister","ICC_PMR_EL1",["d518460c"]],
+         ["ICC_CTLR_EL1","A64.MRS","X",["d538cc8c"]],
+         ["ICC_CTLR_EL1","A64.MSRregister","ICC_CTLR_EL1",["d518cc8c"]],
+         ["ICC_DIR_EL1","A64.MSRregister","ICC_DIR_EL1",["d518cb2c"]]] as $records
         | INDEX($records[]; .[0:2] | @json) as $accesses
-        | if ($receipt | del(."образSHA256",."обратныйSHA256",."контрольSHA256",."контрольПорогаSHA256")) != {
+        | $receipt."раздельноеЗавершение" as $split
+        | [$receipt."образSHA256",$receipt."обратныйSHA256",$receipt."контрольSHA256",
+           $receipt."контрольПорогаSHA256",$split."образSHA256",$split."обратныйSHA256",
+           $split."контрольSHA256"] as $images
+        | if ($receipt | del(."раздельноеЗавершение",."образSHA256",."обратныйSHA256",."контрольSHA256",."контрольПорогаSHA256")) != {
                "сценарий":"--vz-арбитраж-gic-el1","уровень":1,
                "порядки":[[2,1],[1,2]],"активныеПриоритеты":[64,128],"пустаяОчередь":1023,
-               "слова":[$records[][3][]],"подменаОтклонена":true,
+               "слова":[$records[:5][][3][]],"подменаОтклонена":true,
                "порогPMR":[128,255],"ожидающийПриПороге":true}
-             or ([$receipt."образSHA256",$receipt."обратныйSHA256",$receipt."контрольSHA256",$receipt."контрольПорогаSHA256"] | unique | length) != 4
-             or any([$receipt."образSHA256",$receipt."обратныйSHA256",$receipt."контрольSHA256",$receipt."контрольПорогаSHA256"][];
-                    type != "string" or (test("^[0-9a-f]{64}$") | not))
+             or ($split | del(."образSHA256",."обратныйSHA256",."контрольSHA256")) != {
+               "послеEOIRАктивно":true,"послеDIRАктивно":false,"RPRПослеEOIR":255,
+               "слова":[$records[5:][][3][]]}
+             or ($images | unique | length) != 7
+             or any($images[]; type != "string" or (test("^[0-9a-f]{64}$") | not))
              or ([."деталиСистемныхДоступов"[]
                    | [."регистр",."операция"] | @json | select($accesses[.] != null)]
                  | sort) != ($accesses | keys)
@@ -2089,8 +2098,11 @@ def compareGicOrder:
                   else ($receipt | {"сценарий","уровень","образSHA256","обратныйSHA256","контрольSHA256",
                                     "слова":$entry[3],"порядки","активныеПриоритеты","пустаяОчередь","контрольПорогаSHA256",
                                     "порогPMR","ожидающийПриПороге"}) as $order
-                    | . + {"проверкаАрбитражаGIC":$order,
-                           "гостевоеИсполнение":(."гостевоеИсполнение" // $order)}
+                    | ($order | if $entry[0] | IN("ICC_CTLR_EL1","ICC_DIR_EL1")
+                       then . + ($split | { "образSHA256","обратныйSHA256","контрольSHA256" })
+                       else . end) as $execution
+                    | . + {"проверкаАрбитражаGIC":($execution + {"раздельноеЗавершение":$split}),
+                           "гостевоеИсполнение":(."гостевоеИсполнение" // $execution)}
                   end)
           end
       end;
