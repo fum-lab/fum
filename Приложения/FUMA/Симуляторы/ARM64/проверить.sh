@@ -1281,6 +1281,7 @@ case "${1:-}" in
         [[ $# == 1 || ( $# == 2 && $2 == --квитанция ) ]] || exit 2
         build_vz
         options=()
+        graph_instructions=()
         body_only=0
         receipt_level=0
         expected_ec=21
@@ -1355,6 +1356,8 @@ case "${1:-}" in
         elif [[ $1 == --vz-flagm-el0 ]]; then
             source="$source_dir/проба-bfc-el0.S"
             stem=vz-flagm-el0
+            graph_instructions=('rmif x10 #63 #5' 'rmif x10 #63 #0' 'rmif x10 #63 #15' 'setf8 w10'
+                'setf16 w10')
             options+=(-DFUMA_FLAGM_EL0)
             words=(ba1f8545 ba1f8540 ba1f854f 3a00094d 3a00494d)
             paths=(RMIF_only_rmif RMIF_only_rmif RMIF_only_rmif SETF8_only_setf SETF16_only_setf)
@@ -1362,6 +1365,7 @@ case "${1:-}" in
         elif [[ $1 == --vz-extr-el0 ]]; then
             source="$source_dir/проба-bfc-el0.S"
             stem=vz-extr-el0
+            graph_instructions=('extr w9 w10 w11 #0' 'extr w9 w10 w11 #31' 'extr x9 x10 x11 #0' 'extr x9 x10 x11 #63')
             options+=(-DFUMA_EXTR_EL0)
             words=(138b0149 138b7d49 93cb0149 93cbfd49)
             paths=(EXTR_32_extract EXTR_32_extract EXTR_64_extract EXTR_64_extract)
@@ -1369,6 +1373,8 @@ case "${1:-}" in
         elif [[ $1 == --vz-crc-el0 ]]; then
             source="$source_dir/проба-bfc-el0.S"
             stem=vz-crc-el0
+            graph_instructions=('crc32b w9 w10 w11' 'crc32h w9 w10 w11' 'crc32w w9 w10 w11' 'crc32x w9 w10 x11'
+                'crc32cb w9 w10 w11' 'crc32ch w9 w10 w11' 'crc32cw w9 w10 w11' 'crc32cx w9 w10 x11')
             options+=(-DFUMA_CRC_EL0)
             words=(1acb4149 1acb4549 1acb4949 9acb4d49 1acb5149 1acb5549 1acb5949 9acb5d49)
             paths=(CRC32B_32C_dp_2src CRC32H_32C_dp_2src CRC32W_32C_dp_2src CRC32X_64C_dp_2src
@@ -1589,6 +1595,16 @@ case "${1:-}" in
                 [[ -f ${FUMA_A64_GRAPH_FORMS:-} ]] || exit 2
                 words_json=$(jq -cn '$ARGS.positional' --args "${words[@]}")
                 names_json=$(jq -cn '$ARGS.positional' --args "${paths[@]}")
+                if [[ ${#graph_instructions[@]} -gt 0 ]]; then
+                    jq -Rn '[inputs | split(" ") | {"операция":.[0], "операнды":.[1:]}]' \
+                        < <(printf '%s\n' "${graph_instructions[@]}") > "$output/$stem.graph.json"
+                    jq -er -L "$source_dir" --slurpfile program "$output/$stem.graph.json" \
+                        -f "$source_dir/собрать-граф-a64.jq" "$FUMA_A64_GRAPH_FORMS" > "$output/$stem.graph.words"
+                    cmp "$output/$stem.graph.words" <(printf '%s\n' "${words[@]}") >&2 || {
+                        printf 'Выпуск графа не совпал с машинными словами пробы %s\n' "$1" >&2
+                        exit 1
+                    }
+                fi
                 profile=$(jq -ce --argjson names "$names_json" \
                     --slurpfile words <(printf '%s\n' "$words_json") \
                     -f "$source_dir/сверить-кодировку-a64.jq" "$FUMA_A64_GRAPH_FORMS")
