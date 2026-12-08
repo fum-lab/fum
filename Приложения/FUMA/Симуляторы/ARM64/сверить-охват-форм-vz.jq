@@ -83,6 +83,7 @@ def liveLevels($forms):
           {probe: ."проверкаВекторныхУнарныхSIMDEL0VZ", scenario: "--vz-векторные-унарные-simd-el0", count: 39, formCount: 39, vectorUnarySIMD: true},
           {probe: ."проверкаNZCVEL0VZ", scenario: "--vz-nzcv-el0", count: 3, formCount: 3, nzcv: true},
           {probe: ."проверкаWFIEL1VZ", scenario: "--vz-wfi-el1", level: 1, count: 1, wfi: true},
+          {probe: ."проверкаУсловныхПсевдонимовEL0VZ", scenario: "--vz-условные-псевдонимы-el0", count: 10, formCount: 6, condselAliases: true},
           {probe: ."проверкаESBИHINTEL0VZ", scenario: "--vz-esb-и-hint-el0", count: 2, esbHint: true},
           {probe: ."проверкаОтказовSYSИSYSLEL0VZ", scenario: "--vz-отказы-sys-и-sysl-el0", count: 2, rejection: true, sysRejections: true},
           {probe: ."проверкаОтказовИсключенийEL0VZ", scenario: "--vz-отказы-исключений-el0", count: 6, rejection: true, exceptionRejections: true},
@@ -583,6 +584,24 @@ def liveLevels($forms):
                  (."слова" != ["d508001f","d5280009"]
                   or [."кодировки"[]."путь"] != [["A64","control","systeminstrs","SYS_CR_systeminstrs"],["A64","control","systeminstrs","SYSL_RC_systeminstrs"]]
                   or ."значения" != {"форм":2,"случаев":2}))
+             or ($expected.condselAliases == true and
+                 (."слова" != ["1a9f17fe","1a82145e","5a9f13fe","5a82105e","5a82145e","9a9f17fe","9a82145e","da9f13fe","da82105e","da82145e"]
+                  or [."кодировки"[]."путь"] != [
+                     ["A64","dpreg","condsel","CSINC_32_condsel"],
+                     ["A64","dpreg","condsel","CSINC_32_condsel"],
+                     ["A64","dpreg","condsel","CSINV_32_condsel"],
+                     ["A64","dpreg","condsel","CSINV_32_condsel"],
+                     ["A64","dpreg","condsel","CSNEG_32_condsel"],
+                     ["A64","dpreg","condsel","CSINC_64_condsel"],
+                     ["A64","dpreg","condsel","CSINC_64_condsel"],
+                     ["A64","dpreg","condsel","CSINV_64_condsel"],
+                     ["A64","dpreg","condsel","CSINV_64_condsel"],
+                     ["A64","dpreg","condsel","CSNEG_64_condsel"]]
+                  or any(."кодировки"[]; ."поля".cond != "0001" or ."поля".Rd != "11110"
+                     or ."поля".Rn != ."поля".Rm
+                     or (if (."слово" | IN("1a9f17fe","5a9f13fe","9a9f17fe","da9f13fe"))
+                         then ."поля".Rn != "11111" else ."поля".Rn != "00010" end))
+                  or ."значения" != {"форм":10,"случаев":20}))
              or ($expected.wfi == true and
                  (."слова" != ["d503207f"]
                   or [."кодировки"[]."путь"] != [["A64","control","hints","WFI_HI_hints"]]
@@ -1024,6 +1043,26 @@ def attachBFCExecution:
 
 def instructionAliases:
     [
+      {path:["A64","dpreg","condsel","CSINC_32_condsel","CSET"], operation:"CSET_CSINC", operandDependent:true, word:"1a9f17fe",
+       receipt:"проверкаУсловныхПсевдонимовEL0VZ", scenario:"--vz-условные-псевдонимы-el0"},
+      {path:["A64","dpreg","condsel","CSINC_32_condsel","CINC"], operation:"CINC_CSINC", operandDependent:true, word:"1a82145e",
+       receipt:"проверкаУсловныхПсевдонимовEL0VZ", scenario:"--vz-условные-псевдонимы-el0"},
+      {path:["A64","dpreg","condsel","CSINV_32_condsel","CSETM"], operation:"CSETM_CSINV", operandDependent:true, word:"5a9f13fe",
+       receipt:"проверкаУсловныхПсевдонимовEL0VZ", scenario:"--vz-условные-псевдонимы-el0"},
+      {path:["A64","dpreg","condsel","CSINV_32_condsel","CINV"], operation:"CINV_CSINV", operandDependent:true, word:"5a82105e",
+       receipt:"проверкаУсловныхПсевдонимовEL0VZ", scenario:"--vz-условные-псевдонимы-el0"},
+      {path:["A64","dpreg","condsel","CSNEG_32_condsel","CNEG"], operation:"CNEG_CSNEG", operandDependent:true, word:"5a82145e",
+       receipt:"проверкаУсловныхПсевдонимовEL0VZ", scenario:"--vz-условные-псевдонимы-el0"},
+      {path:["A64","dpreg","condsel","CSINC_64_condsel","CSET"], operation:"CSET_CSINC", operandDependent:true, word:"9a9f17fe",
+       receipt:"проверкаУсловныхПсевдонимовEL0VZ", scenario:"--vz-условные-псевдонимы-el0"},
+      {path:["A64","dpreg","condsel","CSINC_64_condsel","CINC"], operation:"CINC_CSINC", operandDependent:true, word:"9a82145e",
+       receipt:"проверкаУсловныхПсевдонимовEL0VZ", scenario:"--vz-условные-псевдонимы-el0"},
+      {path:["A64","dpreg","condsel","CSINV_64_condsel","CSETM"], operation:"CSETM_CSINV", operandDependent:true, word:"da9f13fe",
+       receipt:"проверкаУсловныхПсевдонимовEL0VZ", scenario:"--vz-условные-псевдонимы-el0"},
+      {path:["A64","dpreg","condsel","CSINV_64_condsel","CINV"], operation:"CINV_CSINV", operandDependent:true, word:"da82105e",
+       receipt:"проверкаУсловныхПсевдонимовEL0VZ", scenario:"--vz-условные-псевдонимы-el0"},
+      {path:["A64","dpreg","condsel","CSNEG_64_condsel","CNEG"], operation:"CNEG_CSNEG", operandDependent:true, word:"da82145e",
+       receipt:"проверкаУсловныхПсевдонимовEL0VZ", scenario:"--vz-условные-псевдонимы-el0"},
       {path:["A64","simd_dp","asimdmisc","NOT_asimdmisc_R","MVN"], operation:"MVN_NOT_advsimd",
        receipt:"проверкаВекторныхУнарныхSIMDEL0VZ", scenario:"--vz-векторные-унарные-simd-el0"},
       {path:["A64","simd_dp","asimdsame","ORR_asimdsame_only","MOV"], operation:"MOV_ORR_advsimd_reg",
@@ -1065,7 +1104,7 @@ def instructionAliasExecution($aliases; $live):
     $aliases[."путь" | @json] as $alias
     | if $alias == null then null
       else $live[$alias.path[:-1] | @json].wordExecutions
-           | {wordExecutions: map(select(."сценарий" == $alias.scenario))}
+           | {wordExecutions: map(select(."сценарий" == $alias.scenario and ($alias.word == null or ."слово" == $alias.word)))}
       end;
 
 def attachCHKFEATExecution:
