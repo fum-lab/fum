@@ -10910,6 +10910,163 @@
         "https://github.com/rems-project/sail-arm/blob/329d5009fe33afcf6fa2cda0e52c1c1ed3d8a1d8/arm-v9.4-a/src/instrs64.sail",
         "https://github.com/rems-project/sail-arm/blob/329d5009fe33afcf6fa2cda0e52c1c1ed3d8a1d8/arm-v9.4-a/src/v8_base.sail"
       ]
+    },
+    {
+      "формы": [
+        "SQABS_asimdmisc_R"
+      ],
+      "поляЧтения": [
+        "Rn"
+      ],
+      "поляЗаписи": [
+        "Rd"
+      ],
+      "состояниеЧтения": [],
+      "состояниеЗаписи": [
+        "FPSR.QC"
+      ],
+      "источники": [
+        "https://github.com/rems-project/sail-arm/blob/329d5009fe33afcf6fa2cda0e52c1c1ed3d8a1d8/arm-v9.4-a/src/instrs64.sail",
+        "https://github.com/rems-project/sail-arm/blob/329d5009fe33afcf6fa2cda0e52c1c1ed3d8a1d8/arm-v9.4-a/src/v8_base.sail"
+      ]
+    },
+    {
+      "формы": [
+        "CMGT_asimdmisc_Z"
+      ],
+      "поляЧтения": [
+        "Rn"
+      ],
+      "поляЗаписи": [
+        "Rd"
+      ],
+      "состояниеЧтения": [],
+      "состояниеЗаписи": [],
+      "источники": [
+        "https://github.com/rems-project/sail-arm/blob/329d5009fe33afcf6fa2cda0e52c1c1ed3d8a1d8/arm-v9.4-a/src/instrs64.sail",
+        "https://github.com/rems-project/sail-arm/blob/329d5009fe33afcf6fa2cda0e52c1c1ed3d8a1d8/arm-v9.4-a/src/v8_base.sail"
+      ]
+    },
+    {
+      "формы": [
+        "CMEQ_asimdmisc_Z"
+      ],
+      "поляЧтения": [
+        "Rn"
+      ],
+      "поляЗаписи": [
+        "Rd"
+      ],
+      "состояниеЧтения": [],
+      "состояниеЗаписи": [],
+      "источники": [
+        "https://github.com/rems-project/sail-arm/blob/329d5009fe33afcf6fa2cda0e52c1c1ed3d8a1d8/arm-v9.4-a/src/instrs64.sail",
+        "https://github.com/rems-project/sail-arm/blob/329d5009fe33afcf6fa2cda0e52c1c1ed3d8a1d8/arm-v9.4-a/src/v8_base.sail"
+      ]
+    },
+    {
+      "формы": [
+        "CMLT_asimdmisc_Z"
+      ],
+      "поляЧтения": [
+        "Rn"
+      ],
+      "поляЗаписи": [
+        "Rd"
+      ],
+      "состояниеЧтения": [],
+      "состояниеЗаписи": [],
+      "источники": [
+        "https://github.com/rems-project/sail-arm/blob/329d5009fe33afcf6fa2cda0e52c1c1ed3d8a1d8/arm-v9.4-a/src/instrs64.sail",
+        "https://github.com/rems-project/sail-arm/blob/329d5009fe33afcf6fa2cda0e52c1c1ed3d8a1d8/arm-v9.4-a/src/v8_base.sail"
+      ]
+    },
+    {
+      "формы": [
+        "ABS_asimdmisc_R"
+      ],
+      "поляЧтения": [
+        "Rn"
+      ],
+      "поляЗаписи": [
+        "Rd"
+      ],
+      "состояниеЧтения": [],
+      "состояниеЗаписи": [],
+      "источники": [
+        "https://github.com/rems-project/sail-arm/blob/329d5009fe33afcf6fa2cda0e52c1c1ed3d8a1d8/arm-v9.4-a/src/instrs64.sail",
+        "https://github.com/rems-project/sail-arm/blob/329d5009fe33afcf6fa2cda0e52c1c1ed3d8a1d8/arm-v9.4-a/src/v8_base.sail"
+      ]
+    },
+    {
+      "формы": [
+        "SQNEG_asimdmisc_R"
+      ],
+      "поляЧтения": [
+        "Rn"
+      ],
+      "поляЗаписи": [
+        "Rd"
+      ],
+      "состояниеЧтения": [],
+      "состояниеЗаписи": [
+        "FPSR.QC"
+      ],
+      "источники": [
+        "https://github.com/rems-project/sail-arm/blob/329d5009fe33afcf6fa2cda0e52c1c1ed3d8a1d8/arm-v9.4-a/src/instrs64.sail",
+        "https://github.com/rems-project/sail-arm/blob/329d5009fe33afcf6fa2cda0e52c1c1ed3d8a1d8/arm-v9.4-a/src/v8_base.sail"
+      ]
+    },
+    {
+      "формы": [
+        "CMGE_asimdmisc_Z"
+      ],
+      "поляЧтения": [
+        "Rn"
+      ],
+      "поляЗаписи": [
+        "Rd"
+      ],
+      "состояниеЧтения": [],
+      "состояниеЗаписи": [],
+      "источники": [
+        "https://github.com/rems-project/sail-arm/blob/329d5009fe33afcf6fa2cda0e52c1c1ed3d8a1d8/arm-v9.4-a/src/instrs64.sail",
+        "https://github.com/rems-project/sail-arm/blob/329d5009fe33afcf6fa2cda0e52c1c1ed3d8a1d8/arm-v9.4-a/src/v8_base.sail"
+      ]
+    },
+    {
+      "формы": [
+        "CMLE_asimdmisc_Z"
+      ],
+      "поляЧтения": [
+        "Rn"
+      ],
+      "поляЗаписи": [
+        "Rd"
+      ],
+      "состояниеЧтения": [],
+      "состояниеЗаписи": [],
+      "источники": [
+        "https://github.com/rems-project/sail-arm/blob/329d5009fe33afcf6fa2cda0e52c1c1ed3d8a1d8/arm-v9.4-a/src/instrs64.sail",
+        "https://github.com/rems-project/sail-arm/blob/329d5009fe33afcf6fa2cda0e52c1c1ed3d8a1d8/arm-v9.4-a/src/v8_base.sail"
+      ]
+    },
+    {
+      "формы": [
+        "NEG_asimdmisc_R"
+      ],
+      "поляЧтения": [
+        "Rn"
+      ],
+      "поляЗаписи": [
+        "Rd"
+      ],
+      "состояниеЧтения": [],
+      "состояниеЗаписи": [],
+      "источники": [
+        "https://github.com/rems-project/sail-arm/blob/329d5009fe33afcf6fa2cda0e52c1c1ed3d8a1d8/arm-v9.4-a/src/instrs64.sail",
+        "https://github.com/rems-project/sail-arm/blob/329d5009fe33afcf6fa2cda0e52c1c1ed3d8a1d8/arm-v9.4-a/src/v8_base.sail"
+      ]
     }
   ]
 }

@@ -53,6 +53,7 @@ def liveLevels($forms):
           {probe: ."проверкаТаблицSIMDEL0VZ", scenario: "--vz-таблицы-simd-el0", count: 16, formCount: 8, simdTable: true},
           {probe: ."проверкаУнарныхSIMDEL0VZ", scenario: "--vz-унарные-simd-el0", count: 30, formCount: 8, simdUnary: true},
           {probe: ."проверкаШириныSIMDEL0VZ", scenario: "--vz-ширина-simd-el0", count: 30, formCount: 5, simdWidth: true},
+          {probe: ."проверкаЗнаковыхSIMDEL0VZ", scenario: "--vz-знаковые-simd-el0", count: 63, formCount: 9, simdSigned: true},
           {probe: ."проверкаПреобразованийFPEL0VZ", scenario: "--vz-float2int-el0", count: 83, float2int: true},
           {probe: ."проверкаУмноженияИДеленияVZ", scenario: "--vz-умножение-и-деление-el0", count: 14},
           {probe: ."проверкаПамятиVZ", scenario: "--vz-память-el0", count: 13, family: ["A64","ldst","ldst_pos"]},
@@ -332,6 +333,22 @@ def liveLevels($forms):
                     (map(."поля" | .Q + .size)|sort) != ["000","001","010","100","101","110"]))
                   or (."слова"|unique|length)!=30
                   or ."значения" != {"форм":5,"случаев":60,"половиныПоQ":true,"насыщениеУстанавливаетQC":true}))
+             or ($expected.simdSigned == true and
+                 ([$forms[] | select(."тип"=="Instruction.Instruction" and
+                    ."путь"[0:3]==["A64","simd_dp","asimdmisc"] and
+                    (."путь"[-1]|test("^(ABS|NEG|SQABS|SQNEG|CMGT|CMGE|CMEQ|CMLE|CMLT)_asimdmisc_[RZ]$")) and ."условиеПрофиля"==true)] as $signed |
+                  ([."кодировки"[]."путь"]|unique) != ([$signed[]."путь"]|unique)
+                  or any($signed[];
+                    (."путь"[-1]|test("^(SQABS|SQNEG)_")) as $saturation |
+                    ."ресурсыИнструкции"."поляЧтения" != ["Rn"]
+                    or ."ресурсыИнструкции"."поляЗаписи" != ["Rd"]
+                    or ."ресурсыИнструкции"."состояниеЧтения" != []
+                    or ."ресурсыИнструкции"."состояниеЗаписи" !=
+                      (if $saturation then ["FPSR.QC"] else [] end))
+                  or (."кодировки"|group_by(."путь")|any(.[];
+                    (map(."поля" | .Q + .size)|sort) != ["000","001","010","100","101","110","111"]))
+                  or (."слова"|unique|length)!=63
+                  or ."значения" != {"форм":9,"случаев":126,"сравненийСНулём":5,"насыщениеУстанавливаетQC":true}))
              or ($expected.float2int == true and
                  (([."кодировки"[]."путь"] | sort) !=
                   ([$forms[] | select(."тип"=="Instruction.Instruction" and

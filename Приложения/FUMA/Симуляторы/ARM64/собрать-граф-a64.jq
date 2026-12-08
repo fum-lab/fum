@@ -127,6 +127,16 @@ def vectorWidthChangeInstruction($op; $args):
        {Q:(if $upper then "1" else "0" end),size:vectorSize($small.kind),
         Rd:uint($d.n|tonumber;5),Rn:uint($n.n|tonumber;5)}];
 
+def vectorSignedUnaryInstruction($op; $args):
+    ($op|startswith("cm")) as $compare
+    | if $compare then
+        if ($args|length)!=3 or ($args[2]|imm)!=0
+        then error("Векторное сравнение с непосредственным операндом требует нуль") else . end
+      elif ($args|length)!=2 then error("Векторная операция требует два регистра") else . end
+    | vectorRegisters([$args[0],$args[1],$args[1]]) as [$d,$n,$unused]
+    | [($op|ascii_upcase)+"_asimdmisc_"+(if $compare then "Z" else "R" end),
+       (vectorRegisterFields($d; $n; $n) | del(.Rm)) + {size:vectorSize($d.width)}];
+
 def vectorPermuteInstruction($op; $args):
     if ($args|length)!=(if $op=="ext" then 4 else 3 end)
     then error("Неверное число операндов перестановки SIMD") else . end
@@ -312,6 +322,11 @@ def instruction($labels; $pc; $wordCount; $pageOffset):
         ["SUBS_64S_addsub_imm", {Rd:"11111", Rn:uint($args[0]|reg;5), imm12:uint($args[1]|imm;12), sh:"0"}]
       elif $op == "cmp" and ($args|length) == 2 then
         ["SUBS_64_addsub_shift", shifted(31; $args[0]|reg; $args[1]|reg)]
+      elif ($args[0]|startswith("v")) and
+        (($op|IN("abs","neg","sqabs","sqneg")) or
+         (($op|IN("cmgt","cmge","cmeq","cmle","cmlt")) and
+          (($args[2] // "")|startswith("#"))))
+        then vectorSignedUnaryInstruction($op; $args)
       elif ($op|IN("and","bic","orr","orn","eor","bsl","bit","bif","add","sub","sqadd","sqsub","uqadd","uqsub","smax","smin","umax","umin","cmgt","cmge","cmhi","cmhs","cmeq","cmtst","sshl","srshl","sqshl","sqrshl","ushl","urshl","uqshl","uqrshl","mul","mla","mls","pmul","sabd","uabd","saba","uaba","sqdmulh","sqrdmulh","shadd","srhadd","shsub","uhadd","urhadd","uhsub","smaxp","sminp","umaxp","uminp","addp")) and ($args[0]|startswith("v"))
         then vectorSameInstruction($op; $args)
       elif ($op|IN("uzp1","uzp2","trn1","trn2","zip1","zip2","ext"))
