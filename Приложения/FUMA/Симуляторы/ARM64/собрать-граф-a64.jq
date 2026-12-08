@@ -21,14 +21,19 @@ def displacement($labels; $pc; $label; $width):
     | pow(2; $width - 1) as $limit
     | if $offset < -$limit or $offset >= $limit then error("Дальний переход")
       else uint(($offset + 2 * $limit) % (2 * $limit); $width) end;
-def localADR($labels; $pc; $wordCount; $args):
-    ($labels[$args[1]] // error("Неизвестная метка: " + $args[1])) as $target
-    | if $target >= $wordCount then error("Метка ADR вне машинных слов графа: " + $args[1]) else . end
-    | (($target - $pc) * 4) as $delta
-    | if $delta < -1048576 or $delta >= 1048576 then error("Смещение ADR вне знаковых 21 бита") else . end
+def localPCAddress($labels; $pc; $wordCount; $op; $args; $pageOffset):
+    ($op | ascii_upcase) as $mnemonic
+    | if ($args|length) != 2 then error($mnemonic + " требует регистр и локальную метку") else . end
+    | ($labels[$args[1]] // error("Неизвестная метка: " + $args[1])) as $target
+    | if $target >= $wordCount then error("Метка " + $mnemonic + " вне машинных слов графа: " + $args[1]) else . end
+    | (if $op == "adr" then ($target - $pc) * 4
+       elif $pageOffset == null then error("ADRP требует смещение функции внутри страницы образа")
+       else ((($pageOffset + $target * 4) / 4096 | floor) - (($pageOffset + $pc * 4) / 4096 | floor))
+       end) as $delta
+    | if $delta < -1048576 or $delta >= 1048576 then error("Смещение " + $mnemonic + " вне знаковых 21 бита") else . end
     | (($delta + 2097152) % 2097152) as $encoded
-    | ["ADR_only_pcreladdr", {Rd:uint($args[0]|reg;5),
-                              immhi:uint(($encoded/4|floor);19), immlo:uint($encoded%4;2)}];
+    | [$mnemonic + "_only_pcreladdr", {Rd:uint($args[0]|reg;5),
+                                     immhi:uint(($encoded/4|floor);19), immlo:uint($encoded%4;2)}];
 
 def condition:
     . as $name
@@ -36,12 +41,10 @@ def condition:
     // error("Неизвестное условие: " + $name);
 def registers($args):
     {Rd:uint($args[0]|reg;5), Rn:uint($args[1]|reg;5), Rm:uint($args[2]|reg;5)};
-def instruction($labels; $pc; $wordCount):
+def instruction($labels; $pc; $wordCount; $pageOffset):
     .[0] as $op | .[1:] as $args
     | if $op == "ret" and ($args|length) == 0 then ["RET_64R_branch_reg", {Rn:"11110"}]
-      elif $op == "adr" then
-        if ($args|length) != 2 then error("ADR требует регистр и локальную метку")
-        else localADR($labels; $pc; $wordCount; $args) end
+      elif ($op | IN("adr","adrp")) then localPCAddress($labels; $pc; $wordCount; $op; $args; $pageOffset)
       elif ($op|startswith("b.")) and ($args|length) == 1 then
         ["B_only_condbranch", {cond:uint($op[2:]|condition;4), imm19:displacement($labels;$pc;$args[0];19)}]
       elif ($op|IN("cbz","cbnz")) and ($args|length) == 2 then
@@ -100,8 +103,11 @@ def instruction($labels; $pc; $wordCount):
         .instructions += [([$row."операция"] + $row."операнды")]
      else error("Некорректная запись инструкции ARM64") end)
 | if (.instructions|length) == 0 then error("Пустое тело графа") else . end
+| $ARGS.named.pageOffset as $pageOffset
+| if $pageOffset == null or ($pageOffset | type == "number" and . >= 0 and . < 4096 and . == floor and . % 4 == 0)
+     then . else error("Неверное смещение функции внутри страницы образа") end
 | .labels as $labels
 | .instructions | length as $wordCount | to_entries[]
-| .key as $pc | .value | instruction($labels; $pc; $wordCount) as [$form, $fields]
+| .key as $pc | .value | instruction($labels; $pc; $wordCount; $pageOffset) as [$form, $fields]
 | $forms[$form] | if length == 1 then .[0] else error("Неоднозначная или отсутствующая форма: \($form)") end
 | encodedForm($fields) | ."слово"
