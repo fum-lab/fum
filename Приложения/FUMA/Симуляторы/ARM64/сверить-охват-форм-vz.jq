@@ -81,6 +81,7 @@ def liveLevels($forms):
           {probe: ."проверкаСкалярныхУнарныхSIMDEL0VZ", scenario: "--vz-скалярные-унарные-simd-el0", count: 35, formCount: 35, scalarUnarySIMD: true},
           {probe: ."проверкаВекторныхДвухоперандныхFP32EL0VZ", scenario: "--vz-векторные-двухоперандные-fp32-el0", count: 29, formCount: 29, vectorBinaryFP32: true},
           {probe: ."проверкаВекторныхУнарныхSIMDEL0VZ", scenario: "--vz-векторные-унарные-simd-el0", count: 39, formCount: 39, vectorUnarySIMD: true},
+          {probe: ."проверкаNZCVEL0VZ", scenario: "--vz-nzcv-el0", count: 3, formCount: 3, nzcv: true},
           {probe: ."проверкаРасширеннойВекторнойАрифметикиEL0VZ", scenario: "--vz-расширенная-векторная-арифметика-el0", count: 6, formCount: 6, vectorSame2: true},
           {probe: ."проверкаРазношириннойАрифметикиSIMDEL0VZ", scenario: "--vz-разноширинная-арифметика-simd-el0", count: 26, formCount: 26, simdDiff: true},
           {probe: ."проверкаАрифметикиПоЭлементуSIMDEL0VZ", scenario: "--vz-арифметика-по-элементу-simd-el0", count: 16, formCount: 16, simdElement: true},
@@ -529,6 +530,13 @@ def liveLevels($forms):
                     and ."условиеПрофиля" == true and ."путь"[0:3] == ["A64","simd_dp","cryptosha3"]) | ."путь"] | sort)
                   or (."слова" | unique | length) != 7
                   or ."значения" != {"форм":7,"случаев":7,"битВектора":128}))
+             or ($expected.nzcv == true and
+                 (."слова" != ["d500401f","d500405f","d500403f"]
+                  or [."кодировки"[]."путь"] != [
+                     ["A64","control","pstate","CFINV_M_pstate"],
+                     ["A64","control","pstate","AXFLAG_M_pstate"],
+                     ["A64","control","pstate","XAFLAG_M_pstate"]]
+                  or ."значения" != {"форм":3,"случаев":48}))
              or ($expected.vectorUnarySIMD == true and
                  (([."кодировки"[]."путь"] | sort) !=
                   ([$forms[] | select(."тип" == "Instruction.Instruction" and ."условиеПрофиля" == true
