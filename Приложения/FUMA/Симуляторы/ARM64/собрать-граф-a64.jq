@@ -110,7 +110,7 @@ def orderedMemoryInstruction($op; $args):
     | [$form, {Rt:($args[0] | generalRegisterBits(if $wide then "x" else "w" end)),
                Rn:($args[1][1:-1] | baseRegisterBits)}];
 
-def atomicExchangeInstruction($op; $args):
+def atomicMemoryInstruction($op; $args):
     ($op | ascii_upcase) as $mnemonic
     | if ($args | length) != 3 or ($args[2] | test("^\\[[^\\[\\]]+\\]$") | not)
       then error($mnemonic + " требует два регистра данных и адрес без смещения") else . end
@@ -227,7 +227,7 @@ def instruction($labels; $pc; $wordCount; $pageOffset):
       elif ($op|test("^(ldaxr|ldxr|stlxr|stxr)[bh]?$")) then exclusiveMemoryInstruction($op; $args)
       elif $op == "clrex" and ($args|length) <= 1 then
         ["CLREX_BN_barriers", {CRm:(if ($args|length) == 0 then "1111" else uint($args[0]|imm;4) end)}]
-      elif ($op|test("^(cas|swp)(a|al|l)?[bh]?$")) then atomicExchangeInstruction($op; $args)
+      elif ($op|test("^(cas|swp|ldadd)(a|al|l)?[bh]?$")) then atomicMemoryInstruction($op; $args)
       elif ($op|test("^casp(a|al|l)?$")) then compareSwapPairInstruction($op; $args)
       elif ($op|IN("rmif","setf8","setf16")) then flagManipulationInstruction($op; $args)
       elif ($op|IN("sdiv","udiv")) and ($args|length) == 3 then

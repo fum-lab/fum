@@ -1236,7 +1236,7 @@ case "${1:-}" in
         printf 'Apple VM: два кадра RAM, версии 1 → 2 → 1, по 4096 байт через VirtIO\n'
         printf 'Apple VM: обе версии по 0x0000123456789000, первые результаты FUMA %s, %s, общая страница %s\n' "${values[0]}" "${values[8]}" "${values[16]}"
         ;;
-    --vz-exclusive-ram|--vz-exclusive-pair-ram|--vz-rcpc2-ram|--vz-swp-ram)
+    --vz-exclusive-ram|--vz-exclusive-pair-ram|--vz-rcpc2-ram|--vz-swp-ram|--vz-ldadd-формы-ram)
         [[ $# == 2 && $2 == --квитанция && -f ${FUMA_A64_GRAPH_FORMS:-} ]] || exit 2
         build_vz
         stem=${1#--}
@@ -1258,6 +1258,24 @@ case "${1:-}" in
                                 'swph w2 w1 [x0]' 'swplh w2 w1 [x0]' 'swpah w2 w1 [x0]' 'swpalh w2 w1 [x0]'
                                 'swp w2 w1 [x0]' 'swpl w2 w1 [x0]' 'swpa w2 w1 [x0]' 'swpal w2 w1 [x0]'
                                 'swp x2 x1 [x0]' 'swpl x2 x1 [x0]' 'swpa x2 x1 [x0]' 'swpal x2 x1 [x0]')
+        elif [[ $1 == --vz-ldadd-формы-ram ]]; then
+            source="$source_dir/проба-ldadd.S"
+            mutation=-DFUMA_BAD_ADD
+            values='{"NZCV":"a0000000","ширинаБайт":[1,2,4,8],"база":["X0"],
+                     "староеЗначениеВозвращено":true,"источникСохранён":true,
+                     "суммаЗаписана":true,"соседняяПамятьСохранена":true}'
+            words=(38220001 38620001 38a20001 38e20001
+                   78220001 78620001 78a20001 78e20001
+                   b8220001 b8620001 b8a20001 b8e20001
+                   f8220001 f8620001 f8a20001 f8e20001)
+            paths=(LDADDB_32_memop LDADDLB_32_memop LDADDAB_32_memop LDADDALB_32_memop
+                   LDADDH_32_memop LDADDLH_32_memop LDADDAH_32_memop LDADDALH_32_memop
+                   LDADD_32_memop LDADDL_32_memop LDADDA_32_memop LDADDAL_32_memop
+                   LDADD_64_memop LDADDL_64_memop LDADDA_64_memop LDADDAL_64_memop)
+            graph_instructions=('ldaddb w2 w1 [x0]' 'ldaddlb w2 w1 [x0]' 'ldaddab w2 w1 [x0]' 'ldaddalb w2 w1 [x0]'
+                                'ldaddh w2 w1 [x0]' 'ldaddlh w2 w1 [x0]' 'ldaddah w2 w1 [x0]' 'ldaddalh w2 w1 [x0]'
+                                'ldadd w2 w1 [x0]' 'ldaddl w2 w1 [x0]' 'ldadda w2 w1 [x0]' 'ldaddal w2 w1 [x0]'
+                                'ldadd x2 x1 [x0]' 'ldaddl x2 x1 [x0]' 'ldadda x2 x1 [x0]' 'ldaddal x2 x1 [x0]')
         elif [[ $1 == --vz-rcpc2-ram ]]; then
             source="$source_dir/проба-rcpc2.S"
             mutation=-DFUMA_BAD_SIGN_EXTENSION
