@@ -911,6 +911,15 @@ def attachFormResources($forms; $manifest; $conditions):
                   and $resources."состояниеЗаписи" == (if $scalarPairFP then ["FPSR"] else [] end)
                 else true end)
              and checkSimdPairMemoryResources($matches[0]; $resources)
+             and (if ($matches[0]."путь"[2]|startswith("crypto")) and
+                        ($name|test("^(AES(E|D|MC|IMC)|SHA(1|256|512)[A-Z0-9]+|RAX1|EOR3|BCAX|XAR)_")) then
+                  $resources."поляЧтения" == (["Rn"] +
+                    (if "Rm"|IN($fields[]) then ["Rm"] else [] end) +
+                    (if $name|test("^(BCAX|EOR3)_") then ["Ra"] else [] end) +
+                    (if $name|test("^(AESE|AESD|SHA1(C|P|M|SU[01])|SHA(256|512)(H2?|SU[01]))_") then ["Rd"] else [] end))
+                  and $resources."поляЗаписи" == ["Rd"]
+                  and $resources."состояниеЧтения" == [] and $resources."состояниеЗаписи" == []
+                else true end)
              and checkRcpcResources($matches[0]; $resources)
              and checkAtomicMemoryResources($matches[0]; $resources)
              and checkExclusiveResources($matches[0]; $resources)
