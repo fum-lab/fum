@@ -295,16 +295,30 @@
     bl .LpageFetch
 
 #ifdef FUMA_PAGE_HISTORY_DISK
-    // Длина истории и CRC трёх страниц указаны в запросе.
-    adr x10, .Lsector
-    ldr x11, [x10, #40]
+    // Публикация истории хранится отдельно от команды чтения.
+    mov x0, #82
+    adr x1, .LpageHistoryHeader
+    bl .LpageReadHistorySector
+    cbnz w0, .Lfailure
+    adr x0, .LpageHistoryHeader
+    ldr x10, [x0]
+    ldr x11, .LpageHistoryHeaderMagic
+    cmp x10, x11
+    b.ne .Lfailure
+    mov w1, #508
+    bl .Lcrc32Bytes
+    adr x10, .LpageHistoryHeader
+    ldr w11, [x10, #508]
+    cmp w0, w11
+    b.ne .Lfailure
+    ldr x11, [x10, #8]
     cbz x11, .Lfailure
     cmp x11, #(3 * page_bytes)
     b.hi .Lfailure
     mov x20, #0
 .LpageReadHistory:
-    adr x10, .Lsector
-    add x10, x10, #48
+    adr x10, .LpageHistoryHeader
+    add x10, x10, #16
     ldr w2, [x10, x20, lsl #2]
     mov x0, #56
     add x0, x0, x20, lsl #3
@@ -383,7 +397,7 @@
     cmp w10, #(2 + 2 * page_sectors)
 #else
 #ifdef FUMA_PAGE_HISTORY_DISK
-    cmp w10, #(1 + 4 * page_sectors)
+    cmp w10, #(2 + 4 * page_sectors)
 #else
     cmp w10, #(1 + page_sectors)
 #endif
@@ -534,6 +548,26 @@
     eret
 
 #ifdef FUMA_PAGE_HISTORY_DISK
+// x0 — сектор, x1 — адрес буфера размером 512 байт.
+.LpageReadHistorySector:
+    adr x10, .Lrequest
+    str wzr, [x10]
+    str x0, [x10, #8]
+    adr x10, .Ldesc
+    str x1, [x10, #16]
+    mov w11, #512
+    str w11, [x10, #24]
+    adr x10, .LrequestStatus
+    mov w11, #255
+    strb w11, [x10]
+    mov x9, x27
+    mov x16, x28
+    adr x10, .Lavail
+    ldrh w12, [x10, #2]
+    add w12, w12, #1
+    mov w13, #513
+    b .LsubmitBlock
+
 #include "квитанция-расхождения-страницы.S.inc"
 #endif
 
@@ -566,6 +600,11 @@
     .ascii "FUMRES01"
 #ifdef FUMA_PAGE_HISTORY_DISK
     .balign 16
+.LpageHistoryHeaderMagic:
+    .ascii "FUMHIS01"
+.LpageHistoryHeader:
+    .space 512, 0
+    .balign 16
 .LpageJournal:
     .space (3 * page_bytes), 0
 #else
@@ -587,7 +626,8 @@
     adr x8, .LpageJournal
     adr x12, .Lsector
 #ifdef FUMA_PAGE_HISTORY_DISK
-    ldr x11, [x12, #40]
+    adr x11, .LpageHistoryHeader
+    ldr x11, [x11, #8]
 #else
     adr x11, .LpageJournalEnd
     sub x11, x11, x8

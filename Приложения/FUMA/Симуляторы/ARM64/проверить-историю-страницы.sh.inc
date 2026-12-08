@@ -54,7 +54,7 @@ else
     done
 fi
 history_checks=(early:first history:first history:second history:first early:second forward:first mismatch:first)
-if [[ $1 == --vz-история-страницы-на-диске ]]; then history_checks+=(bad-crc:first); fi
+if [[ $1 == --vz-история-страницы-на-диске ]]; then history_checks+=(bad-crc:first bad-publication:first no-publication:first); fi
 for check in "${history_checks[@]}"; do
     history=${check%:*}
     address=${check#*:}
@@ -65,7 +65,9 @@ for check in "${history_checks[@]}"; do
     if [[ $1 == --vz-история-страницы-на-диске ]]; then
         page_image=vz-history-disk
         source_history="$temp/$history"
-        if [[ $history == bad-crc ]]; then source_history="$temp/history"; fi
+        case "$history" in
+            bad-crc|bad-publication|no-publication) source_history="$temp/history" ;;
+        esac
         /usr/bin/perl -MCompress::Raw::Zlib=crc32 -e '
             open(my $file, "<:raw", $ARGV[0]) or die $!;
             local $/;
@@ -78,16 +80,17 @@ for check in "${history_checks[@]}"; do
             open(my $content, ">:raw", $ARGV[2]) or die $!;
             print {$content} $data or die $!;
             close($content) or die $!;
-            print pack("Q< V3", $length, @crc);
+            my $record = "FUMHIS01" . pack("Q< V3", $length, @crc) . "\0" x 480;
+            my $checksum = crc32($record);
+            $checksum ^= 1 if $ARGV[1] eq "bad-publication";
+            if ($ARGV[1] eq "no-publication") { print "\0" x 512; }
+            else { print $record, pack("V", $checksum); }
         ' -- "$source_history" "$history" "$temp/disk-history" > "$temp/history-header"
-        dd if="$temp/history-header" of="$temp/command" bs=1 seek=40 conv=notrunc 2>/dev/null
+        dd if="$temp/history-header" of="$disk" bs=512 seek=82 conv=notrunc 2>/dev/null
         dd if="$temp/disk-history" of="$disk" bs=512 seek=56 conv=notrunc 2>/dev/null
     fi
     dd if="$temp/command" of="$disk" bs=512 count=1 conv=notrunc 2>/dev/null
     dd if=/dev/zero of="$disk" bs=512 count=8 seek=8 conv=notrunc 2>/dev/null
-    if [[ $history == mismatch && $1 == --vz-история-страницы-на-диске ]]; then
-        truncate -s $((82 * 512)) "$disk"
-    fi
     cp "$disk" "$expected"
     status=0
     guest_pages > "$temp/history.stdout" 2> "$temp/history.stderr" || status=$?
@@ -126,8 +129,7 @@ for check in "${history_checks[@]}"; do
     # Полный журнал и неполная запись с нулевой сигнатурой.
     for control in full torn; do
         if [[ $control == torn ]]; then
-            truncate -s $((80 * 512)) "$disk"
-            truncate -s $((82 * 512)) "$disk"
+            dd if=/dev/zero of="$disk" bs=512 seek=80 count=2 conv=notrunc 2>/dev/null
             printf '\001' | dd of="$disk" bs=1 seek=$((80 * 512 + 77)) conv=notrunc 2>/dev/null
             cp "$disk" "$expected"
         fi
@@ -143,5 +145,5 @@ for check in "${history_checks[@]}"; do
 done
 printf 'Apple VM: четыре исторических повтора по адресу записи; отсутствие, ссылка вперёд и расхождение отклонены\n'
 if [[ $1 == --vz-история-страницы-на-диске ]]; then
-    printf 'Apple VM: один образ прочитал историю через VirtIO Block; подмена CRC носителя отклонена\n'
+    printf 'Apple VM: один образ прочитал историю через VirtIO Block; подмена CRC истории или публикации и отсутствие публикации отклонены\n'
 fi

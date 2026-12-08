@@ -38,21 +38,9 @@
     isb
     mov x20, #page_mismatch_first
 .LpageMismatchSlot:
-    adr x10, .Lrequest
-    str wzr, [x10]
-    str x20, [x10, #8]
-    adr x10, .Ldesc
-    adr x11, .LpageInput
-    str x11, [x10, #16]
-    mov w11, #512
-    str w11, [x10, #24]
-    mov x9, x27
-    mov x16, x28
-    adr x10, .Lavail
-    ldrh w12, [x10, #2]
-    add w12, w12, #1
-    mov w13, #513
-    bl .LsubmitBlock
+    mov x0, x20
+    adr x1, .LpageInput
+    bl .LpageReadHistorySector
     cbnz w0, .Lfailure
     adr x0, .LpageInput
     ldr x10, [x0]
