@@ -770,6 +770,10 @@ def attachFormResources($forms; $manifest; $conditions):
         | (($matches[0]."путь"[0:3]|IN(["A64","simd_dp","asimdsame"],["A64","simd_dp","asimdsamefp16"]))
            and ($name|test("^F") and (test("^(FAMAX|FAMIN|FSCALE)_")|not))) as $vectorBinaryFP
         | ($matches[0]."путь"[0:3]==["A64","simd_dp","asisdpair"] and ($name|startswith("F"))) as $scalarPairFP
+        | (($matches[0]."путь"[2]|IN("asisdone","asisdsame2","asisddiff","asimdsame2","floatimm"))
+           and ($name|test("^(DUP|SQRDMLAH|SQRDMLSH|SQDML[AS]L|SQDMULL|[SU]DOT|FCMLA|FCADD|FMOV)_"))) as $remainingSIMD
+        | ($remainingSIMD and ($name|test("^FC(ADD|MLA)_"))) as $remainingSIMDFP
+        | ($remainingSIMD and ($name|startswith("SQ"))) as $remainingSIMDQC
         | if ($matches | one)
              and all(["поляЧтения", "поляЗаписи"][]; . as $key
                  | ($resources[$key] | type == "array" and length == (unique | length)
@@ -784,13 +788,13 @@ def attachFormResources($forms; $manifest; $conditions):
                        + (if $key == "состояниеЗаписи" and
                              ($matches[0]."путь"[-1]|test("^(([SU]Q(ADD|SUB|R?SHL)|SQR?DMULH)_asimdsame_only|(SQXTN|SQXTUN|UQXTN)_asimdmisc_N|(SQABS|SQNEG|SUQADD|USQADD)_asimdmisc_R)$"))
                           then ["FPSR.QC"] else [] end)
-                       + (if $key=="состояниеЗаписи" and ($scalarMiscQC or $scalarSameQC or $vectorElementQC or $immediateShiftQC or $vectorDiffQC) then ["FPSR.QC"] else [] end)
+                       + (if $key=="состояниеЗаписи" and ($scalarMiscQC or $scalarSameQC or $vectorElementQC or $immediateShiftQC or $vectorDiffQC or $remainingSIMDQC) then ["FPSR.QC"] else [] end)
                        + (if ($matches[0]."путь"[-1]|test("^F(MIN|MAX)(NM)?V_asimdall_only_(H|SD)$")) then
                             if $key == "состояниеЧтения" then ["FPCR"]
                             elif ($matches[0]."путь"[-1]|endswith("_SD")) then ["FPSR.IOC","FPSR.IDC"]
                             else ["FPSR.IOC"] end
                           else [] end)
-                       + (if $scalarFP or $fusedFP or $compareFP or $conditionalFP or $scaledFP or $conversionFP or $unaryFP or $vectorFPMisc or $vectorHalfMisc or $scalarMiscFP or $scalarSameFP or $vectorElementFP or $immediateShiftFP or $vectorBinaryFP or $scalarPairFP then
+                       + (if $scalarFP or $fusedFP or $compareFP or $conditionalFP or $scaledFP or $conversionFP or $unaryFP or $vectorFPMisc or $vectorHalfMisc or $scalarMiscFP or $scalarSameFP or $vectorElementFP or $immediateShiftFP or $vectorBinaryFP or $scalarPairFP or $remainingSIMDFP then
                             if $key == "состояниеЧтения" then ["FPCR"] else ["FPSR"] end
                           else [] end))) == []))
              and ($resources."источники" | type == "array" and length > 0
@@ -919,6 +923,16 @@ def attachFormResources($forms; $manifest; $conditions):
                     (if $name|test("^(AESE|AESD|SHA1(C|P|M|SU[01])|SHA(256|512)(H2?|SU[01]))_") then ["Rd"] else [] end))
                   and $resources."поляЗаписи" == ["Rd"]
                   and $resources."состояниеЧтения" == [] and $resources."состояниеЗаписи" == []
+                else true end)
+             and (if $remainingSIMD then
+                  $resources."поляЧтения" == (if ($name|startswith("FMOV_")) then []
+                     elif ($name|startswith("DUP_")) then ["Rn"]
+                     else ["Rn","Rm"] + (if ($name|test("^(SQ(RDML[AS]H|DML[AS]L)|[SU]DOT|FCMLA)_"))
+                          then ["Rd"] else [] end) end)
+                  and $resources."поляЗаписи" == ["Rd"]
+                  and $resources."состояниеЧтения" == (if $remainingSIMDFP then ["FPCR"] else [] end)
+                  and $resources."состояниеЗаписи" == (if $remainingSIMDFP then ["FPSR"]
+                      elif $remainingSIMDQC then ["FPSR.QC"] else [] end)
                 else true end)
              and checkRcpcResources($matches[0]; $resources)
              and checkAtomicMemoryResources($matches[0]; $resources)
