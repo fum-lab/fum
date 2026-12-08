@@ -71,6 +71,10 @@ while IFS= read -r value; do history_values+=("$value"); done < "$temp/резу�
     save("view-checksum",$bad);
 ' -- "$temp" "${history_values[@]}"
 cmp "$temp/early" <(head -c "$(wc -c < "$temp/early" | tr -d '[:space:]')" "$temp/history")
+if [[ $1 == --vz-подкачка-или-пересчёт ]]; then
+    source "$source_dir/проверить-кэш-страницы.sh.inc"
+    return
+fi
 if [[ $1 == --vz-учёт-кадров ]]; then
     source "$source_dir/проверить-время-жизни-кадра.sh.inc"
     return

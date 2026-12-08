@@ -408,6 +408,10 @@
     // Промах и повтор страницы работают по уже проверенной истории в RAM.
     adr x11, .LpageHistoryReads
     ldrh w11, [x11]
+#ifdef FUMA_PAGE_AUTO
+    ldr w12, .LpageCacheReads
+    add w11, w11, w12
+#endif
     cmp w10, w11
 #else
     cmp w10, #(1 + page_sectors)
@@ -419,6 +423,13 @@
 #endif
 #ifdef FUMA_PAGE_TIMING
     bl .LpageTimingPersist
+#endif
+#ifdef FUMA_PAGE_AUTO
+    adr x10, .Lsector
+    ldr w11, [x10, #72]
+    ldr w12, .LpageComputeCount
+    cmp w11, w12
+    b.ne .Lfailure
 #endif
     b .Lstop
 
@@ -602,6 +613,9 @@
     mov w13, #513
     b .LsubmitBlock
 
+#ifdef FUMA_PAGE_AUTO
+#include "кэш-страницы.S.inc"
+#endif
 #include "представление-страницы.S.inc"
 #include "публикация-истории-страницы.S.inc"
 #include "квитанция-расхождения-страницы.S.inc"
@@ -725,12 +739,27 @@
     add x7, x8, x6
     adr x10, .LpageJournalReference
     str x7, [x10]
+#ifdef FUMA_PAGE_AUTO
+    bl .LpageTryCache
+    cbnz w0, .LpageCacheMiss
+    adr x10, .LpageLazyState
+    mov w11, #page_sectors
+    str w11, [x10]
+    ret x26
+.LpageCacheMiss:
+#endif
 #else
     adr x10, .Lsector
     ldr w23, [x10, #28]
 #endif
     mov x21, #0
 .LpageLazySector:
+#ifdef FUMA_PAGE_AUTO
+    adr x10, .LpageComputeCount
+    ldr w11, [x10]
+    add w11, w11, #1
+    str w11, [x10]
+#endif
     mov x0, x23
 #ifdef FUMA_PAGE_HISTORY
     adr x10, .LpageRecipeParameters
