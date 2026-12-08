@@ -63,6 +63,7 @@ def liveLevels($forms):
           {probe: ."проверкаОставшейсяПамятиEL0VZ", scenario: "--vz-оставшаяся-память-el0", count: 18, formCount: 14, remainingMemory: true},
           {probe: ."проверкаНепосредственныхSIMDEL0VZ", scenario: "--vz-непосредственные-simd-el0", count: 16, formCount: 16, simdImmediate: true},
           {probe: ."проверкаПереносовSIMDEL0VZ", scenario: "--vz-переносы-simd-el0", count: 8, formCount: 8, simdInsert: true},
+          {probe: ."проверкаРазношириннойАрифметикиSIMDEL0VZ", scenario: "--vz-разноширинная-арифметика-simd-el0", count: 26, formCount: 26, simdDiff: true},
           {probe: ."проверкаМасштабированныхFPEL0VZ", scenario: "--vz-масштабированные-fp-el0", count: 48, formCount: 24, scalarFPScaled: true},
           {probe: ."проверкаУсловныхFPEL0VZ", scenario: "--vz-условные-fp-el0", count: 23, formCount: 21, scalarFPConditional: true},
           {probe: ."проверкаОднооперандныхFPEL0VZ", scenario: "--vz-однооперандные-fp-el0", count: 47, formCount: 47, scalarFPUnary: true},

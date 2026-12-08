@@ -1900,7 +1900,7 @@ case "${1:-}" in
               "образSHA256":$image,"контрольSHA256":$control,"контрольШириныSHA256":$width,
               "контрольКлючаSHA256":$key,"подменаОтклонена":true} + $profile'
         ;;
---vz-непосредственные-simd-el0|--vz-переносы-simd-el0)
+--vz-непосредственные-simd-el0|--vz-переносы-simd-el0|--vz-разноширинная-арифметика-simd-el0)
         [[ $# == 2 && $2 == --квитанция && -f ${FUMA_A64_GRAPH_FORMS:-} ]] || exit 2
         build_vz
         stem=vz-simd-immediate-el0
@@ -1912,17 +1912,26 @@ case "${1:-}" in
             source="$source_dir/проба-переносов-simd-el0.S"
             control=FUMA_BAD_SIMD_INSERT
             values='{"форм":8,"случаев":8}'
+        elif [[ $1 == --vz-разноширинная-арифметика-simd-el0 ]]; then
+            stem=vz-simd-diff-el0
+            source="$source_dir/проба-разноширинной-арифметики-simd-el0.S"
+            control=FUMA_BAD_SIMD_DIFF
+            values='{"форм":26,"случаев":27,"насыщениеQC":true}'
         fi
         assemble_source "$stem" "$source" -DFUMA_REGISTER_EXPECTED_EC=21
         assemble_source "$stem-control" "$source" -DFUMA_REGISTER_EXPECTED_EC=21 -D"$control"
         "$llvm_bin/llvm-objdump" -d --mattr=+fullfp16 --disassembler-options=no-aliases "$output/$stem.o" |
-            awk -v scenario="$1" 'scenario=="--vz-переносы-simd-el0" {
+            awk -v scenario="$1" -v diffops='saddl|saddw|ssubl|ssubw|addhn|sabal|subhn|sabdl|smlal|sqdmlal|smlsl|sqdmlsl|smull|sqdmull|pmull|uaddl|uaddw|usubl|usubw|raddhn|uabal|rsubhn|uabdl|umlal|umlsl|umull' 'scenario=="--vz-переносы-simd-el0" {
                 if ($3 ~ /^(dup|ins|smov|umov)$/ && ($4 ~ /^v30[.]/ || $4 ~ /^[xw]30,$/)) print $2; next
+            } scenario=="--vz-разноширинная-арифметика-simd-el0" {
+                if ($3 ~ ("^(" diffops ")$") && $4 ~ /^v30[.]/ && !seen[$2]++) print $2; next
             } $3 ~ /^(movi|orr|fmov|mvni|bic)$/ && ($4 ~ /^d30,$/ || ($4 ~ /^v30[.]/ && $5 !~ /^#0xff$/ && $5 !~ /^#0x1$/ && $5 !~ /^#0x0$/)) {print $2}' |
             jq -Rn '[inputs]' > "$output/$stem.words.json"
         names_json='["MOVI_asimdimm_L_sl","ORR_asimdimm_L_sl","MOVI_asimdimm_L_hl","ORR_asimdimm_L_hl","MOVI_asimdimm_M_sm","MOVI_asimdimm_N_b","FMOV_asimdimm_S_s","FMOV_asimdimm_H_h","MVNI_asimdimm_L_sl","BIC_asimdimm_L_sl","MVNI_asimdimm_L_hl","BIC_asimdimm_L_hl","MVNI_asimdimm_M_sm","MOVI_asimdimm_D_ds","MOVI_asimdimm_D2_d","FMOV_asimdimm_D2_d"]'
         if [[ $1 == --vz-переносы-simd-el0 ]]; then
             names_json='["DUP_asimdins_DV_v","DUP_asimdins_DR_r","SMOV_asimdins_W_w","UMOV_asimdins_W_w","INS_asimdins_IR_r","SMOV_asimdins_X_x","UMOV_asimdins_X_x","INS_asimdins_IV_v"]'
+        elif [[ $1 == --vz-разноширинная-арифметика-simd-el0 ]]; then
+            names_json='["SADDL_asimddiff_L","SADDW_asimddiff_W","SSUBL_asimddiff_L","SSUBW_asimddiff_W","ADDHN_asimddiff_N","SABAL_asimddiff_L","SUBHN_asimddiff_N","SABDL_asimddiff_L","SMLAL_asimddiff_L","SQDMLAL_asimddiff_L","SMLSL_asimddiff_L","SQDMLSL_asimddiff_L","SMULL_asimddiff_L","SQDMULL_asimddiff_L","PMULL_asimddiff_L","UADDL_asimddiff_L","UADDW_asimddiff_W","USUBL_asimddiff_L","USUBW_asimddiff_W","RADDHN_asimddiff_N","UABAL_asimddiff_L","RSUBHN_asimddiff_N","UABDL_asimddiff_L","UMLAL_asimddiff_L","UMLSL_asimddiff_L","UMULL_asimddiff_L"]'
         fi
         profile=$(jq -ce --argjson names "$names_json" --slurpfile words "$output/$stem.words.json" \
             -f "$source_dir/сверить-кодировку-a64.jq" "$FUMA_A64_GRAPH_FORMS")
