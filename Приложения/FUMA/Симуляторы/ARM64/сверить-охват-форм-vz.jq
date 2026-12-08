@@ -11,6 +11,23 @@ def guestWords:
     | from_entries;
 
 # Квитанции прошли адресные проверки в сверке CRC32 и привилегий.
+def lseStoreAliases:
+    ["ADD","CLR","EOR","SET","SMAX","SMIN","UMAX","UMIN"] as $operations
+    | [
+        ["38","32","B"], ["78","32","H"], ["b8","32",""], ["f8","64",""]
+        | . as [$prefix,$width,$suffix]
+        | ["","L"][] as $release
+        | $operations | to_entries[]
+        | ("LD" + .value) as $base
+        | ("ST" + .value) as $alias
+        | {path:["A64","ldst","memop",($base + $release + $suffix + "_" + $width + "_memop"),
+                 ($alias + $release + $suffix)],
+           operation:($alias + $suffix + "_" + $base + $suffix),
+           operandDependent:true,
+           word:($prefix + (if $release == "" then "22" else "62" end) + (.key|tostring) + "01f"),
+           receipt:"проверкаПсевдонимовЗаписиLSEEL1VZ", scenario:"--vz-lse-псевдонимы-записи-ram"}
+      ];
+
 def liveLevels($forms):
     ."источник" as $source
     | INDEX($forms[] | select(."тип" == "Instruction.Instruction"); ."путь" | @json) as $catalog
@@ -131,6 +148,7 @@ def liveLevels($forms):
           {probe: ."проверкаЭксклюзивнойПамятиEL1VZ", scenario: "--vz-exclusive-ram", level: 1, count: 17, exclusive: true},
           {probe: ."проверкаSWPнаEL1VZ", scenario: "--vz-swp-ram", level: 1, count: 16, swap: true},
           {probe: ."проверкаLDADDФормНаEL1VZ", scenario: "--vz-ldadd-формы-ram", level: 1, count: 16, add: true},
+          {probe: ."проверкаПсевдонимовЗаписиLSEEL1VZ", scenario: "--vz-lse-псевдонимы-записи-ram", level: 1, count: 64, lseStores: true},
           {probe: ."проверкаАтомарныхПреобразованийEL1VZ", scenario: "--vz-lse-преобразования-ram", level: 1, count: 112, transform: true},
           {probe: ."проверкаCASнаEL1VZ", scenario: "--vz-cas-ram", level: 1, count: 16, compareSwap: true},
           {probe: ."проверкаУпорядоченнойПамятиEL0VZ", scenario: "--vz-упорядоченная-память-el0", count: 8, limitedOrder: false},
@@ -930,6 +948,13 @@ def liveLevels($forms):
                         else ."путь"[0:3] != ["A64","dpreg","dp_1src"]
                          or (."путь"[-1] | test("^(CTZ|CNT|ABS)_(32|64)_dp_1src$") | not)
                         end))))
+             or ($expected.lseStores == true and
+                 (([."кодировки"[] | [."путь",."слово"]] | sort) !=
+                    ([lseStoreAliases[] | [.path[:-1],.word]] | sort)
+                  or any(."кодировки"[]; [."поля".Rn,."поля".Rs,."поля".Rt] != ["00000","00010","11111"])
+                  or ."значения" != {"NZCV":"a0000000","ширинаБайт":[1,2,4,8],"база":["X0"],
+                      "случаевНаФорму":2,"источникСохранён":true,
+                      "новоеЗначениеЗаписано":true,"соседняяПамятьСохранена":true}))
              or ."подменаОтклонена" != true or (."слова" | length) != $expected.count
              or (."слова" | unique | length) != $expected.count
              or ."слова" != [."кодировки"[]."слово"]
@@ -1257,7 +1282,7 @@ def instructionAliases:
        receipt:"проверкаПереносовSIMDEL0VZ", scenario:"--vz-переносы-simd-el0"},
       {path:["A64","simd_dp","asimdins","INS_asimdins_IV_v","MOV"], operation:"MOV_INS_advsimd_elt",
        receipt:"проверкаПереносовSIMDEL0VZ", scenario:"--vz-переносы-simd-el0"}
-    ];
+    ] + lseStoreAliases;
 
 def checkInstructionAliases($forms):
     . as $report
