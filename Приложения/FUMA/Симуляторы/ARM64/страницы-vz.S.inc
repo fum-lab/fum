@@ -295,39 +295,32 @@
     bl .LpageFetch
 
 #ifdef FUMA_PAGE_HISTORY_DISK
-    // Публикация истории хранится отдельно от команды чтения.
+    mov x0, #83
+    bl .LpageReadHistoryPublication
+    mov x21, #88
+    cbz w0, .LpageHistorySelected
     mov x0, #82
-    adr x1, .LpageHistoryHeader
-    bl .LpageReadHistorySector
+    bl .LpageReadHistoryPublication
     cbnz w0, .Lfailure
-    adr x0, .LpageHistoryHeader
-    ldr x10, [x0]
-    ldr x11, .LpageHistoryHeaderMagic
-    cmp x10, x11
-    b.ne .Lfailure
-    mov w1, #508
-    bl .Lcrc32Bytes
-    adr x10, .LpageHistoryHeader
-    ldr w11, [x10, #508]
-    cmp w0, w11
-    b.ne .Lfailure
-    ldr x11, [x10, #8]
-    cbz x11, .Lfailure
-    cmp x11, #(3 * page_bytes)
-    b.hi .Lfailure
+    mov x21, #56
+.LpageHistorySelected:
+    adr x10, .LpageHistoryBank
+    str x21, [x10]
     mov x20, #0
 .LpageReadHistory:
     adr x10, .LpageHistoryHeader
     add x10, x10, #16
     ldr w2, [x10, x20, lsl #2]
-    mov x0, #56
-    add x0, x0, x20, lsl #3
+    add x0, x21, x20, lsl #3
     adr x1, .LpageJournal
     add x1, x1, x20, lsl #12
     bl .LpageFetch
     add x20, x20, #1
     cmp x20, #3
     b.lo .LpageReadHistory
+    adr x10, .Lsector
+    ldr x11, [x10, #40]
+    cbnz x11, .LpagePublishHistory
 #endif
 
 #ifdef FUMA_TEST_PAGE_CACHED
@@ -397,7 +390,12 @@
     cmp w10, #(2 + 2 * page_sectors)
 #else
 #ifdef FUMA_PAGE_HISTORY_DISK
-    cmp w10, #(2 + 4 * page_sectors)
+    adr x11, .LpageHistoryBank
+    ldr x11, [x11]
+    cmp x11, #56
+    mov w11, #(2 + 4 * page_sectors)
+    cinc w11, w11, eq
+    cmp w10, w11
 #else
     cmp w10, #(1 + page_sectors)
 #endif
@@ -568,6 +566,7 @@
     mov w13, #513
     b .LsubmitBlock
 
+#include "публикация-истории-страницы.S.inc"
 #include "квитанция-расхождения-страницы.S.inc"
 #endif
 
@@ -604,6 +603,8 @@
     .ascii "FUMHIS01"
 .LpageHistoryHeader:
     .space 512, 0
+.LpageHistoryBank:
+    .quad 0
     .balign 16
 .LpageJournal:
     .space (3 * page_bytes), 0
