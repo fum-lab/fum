@@ -577,6 +577,12 @@ def attachFormResources($forms; $manifest; $conditions):
         | $resources."аутентификацияПерехода" as $auth
         | $resources."возвратИзИсключения" as $eret
         | ($matches[0]."путь"[-1] // "" |test("^F(MUL|DIV|ADD|SUB|MAX|MIN|MAXNM|MINNM|NMUL)_[HSD]_floatdp2$")) as $scalarFP
+        | ($matches[0]."путь"[-1] // "") as $name
+        | ($name | test("^FN?M(ADD|SUB)_[HSD]_floatdp3$")) as $fusedFP
+        | ($name | test("^FCMP(E)?_[HSD]Z?_floatcmp$")) as $compareFP
+        | ($name | test("^FCCMP(E)?_[HSD]_floatccmp$")) as $conditionalFP
+        | ($name | test("^FCSEL_[HSD]_floatsel$")) as $selectFP
+        | ($name | test("^(SCVTF|UCVTF|FCVTZS|FCVTZU)_[HSD0-9]+_float2fix$")) as $scaledFP
         | if ($matches | one)
              and all(["поляЧтения", "поляЗаписи"][]; . as $key
                  | ($resources[$key] | type == "array" and length == (unique | length)
@@ -596,7 +602,7 @@ def attachFormResources($forms; $manifest; $conditions):
                             elif ($matches[0]."путь"[-1]|endswith("_SD")) then ["FPSR.IOC","FPSR.IDC"]
                             else ["FPSR.IOC"] end
                           else [] end)
-                       + (if $scalarFP then
+                       + (if $scalarFP or $fusedFP or $compareFP or $conditionalFP or $scaledFP then
                             if $key == "состояниеЧтения" then ["FPCR"] else ["FPSR"] end
                           else [] end))) == []))
              and ($resources."источники" | type == "array" and length > 0
@@ -609,6 +615,20 @@ def attachFormResources($forms; $manifest; $conditions):
                 else true end)
              and (if $scalarFP then
                   $resources."поляЧтения" == ["Rn","Rm"] and $resources."поляЗаписи" == ["Rd"]
+                  and $resources."состояниеЧтения" == ["FPCR"] and $resources."состояниеЗаписи" == ["FPSR"]
+                else true end)
+             and (if $fusedFP or $compareFP or $conditionalFP or $selectFP then
+                  $resources."поляЧтения" ==
+                    (if $fusedFP then ["Rn","Rm","Ra"] elif ($name|endswith("Z_floatcmp")) then ["Rn"] else ["Rn","Rm"] end)
+                  and $resources."поляЗаписи" == (if $fusedFP or $selectFP then ["Rd"] else [] end)
+                  and $resources."состояниеЧтения" ==
+                    (if $selectFP then ["NZCV"] elif $conditionalFP then ["NZCV","FPCR"] else ["FPCR"] end)
+                  and $resources."состояниеЗаписи" ==
+                    (if $selectFP then [] elif $fusedFP then ["FPSR"] else ["NZCV","FPSR"] end)
+                else true end)
+             and (if $scaledFP then
+                  $resources."поляЧтения" == (if ($name|test("^[SU]CVTF_")) then ["Rn","Rd"] else ["Rn"] end)
+                  and $resources."поляЗаписи" == ["Rd"]
                   and $resources."состояниеЧтения" == ["FPCR"] and $resources."состояниеЗаписи" == ["FPSR"]
                 else true end)
              and checkRcpcResources($matches[0]; $resources)

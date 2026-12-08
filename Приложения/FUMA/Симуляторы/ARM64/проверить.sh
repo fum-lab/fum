@@ -1494,7 +1494,7 @@ case "${1:-}" in
             printf 'Apple VM: LDAXR/STLXR изменили RAM с 41 на 42, без MMU подтверждён Data Abort на LDAXR\n'
         fi
         ;;
---vz-логика-simd-el0|--vz-арифметика-simd-el0|--vz-сравнения-simd-el0|--vz-сдвиги-simd-el0|--vz-произведения-simd-el0|--vz-попарные-simd-el0|--vz-перестановки-simd-el0|--vz-таблицы-simd-el0|--vz-унарные-simd-el0|--vz-ширина-simd-el0|--vz-знаковые-simd-el0|--vz-накопление-simd-el0|--vz-свёртки-simd-el0|--vz-вещественные-свёртки-simd-el0|--vz-скалярная-арифметика-fp-el0|--vz-однооперандные-fp-el0)
+--vz-логика-simd-el0|--vz-арифметика-simd-el0|--vz-сравнения-simd-el0|--vz-сдвиги-simd-el0|--vz-произведения-simd-el0|--vz-попарные-simd-el0|--vz-перестановки-simd-el0|--vz-таблицы-simd-el0|--vz-унарные-simd-el0|--vz-ширина-simd-el0|--vz-знаковые-simd-el0|--vz-накопление-simd-el0|--vz-свёртки-simd-el0|--vz-вещественные-свёртки-simd-el0|--vz-скалярная-арифметика-fp-el0|--vz-однооперандные-fp-el0|--vz-слитая-арифметика-fp-el0|--vz-условные-fp-el0|--vz-масштабированные-fp-el0)
         [[ $# == 2 && $2 == --квитанция && -f ${FUMA_A64_GRAPH_FORMS:-} ]] || exit 2
         build_vz
         disassembly_features=+fullfp16
@@ -1627,6 +1627,33 @@ case "${1:-}" in
             cases=47
             mnemonics="fmov|fabs|fneg|fsqrt|fcvt|frint(n|p|m|z|a|x|i|32z|32x|64z|64x)"
             values='{"форм":47,"случаев":47,"преобразованийШирины":6,"округлений":29}'
+        elif [[ $1 == --vz-слитая-арифметика-fp-el0 ]]; then
+            stem=vz-scalar-fused-fp-el0
+            source="$source_dir/проба-слитой-fp-el0.S"
+            options+=(-march=armv8.4-a+fp16)
+            control=FUMA_BAD_FUSED_FP
+            count=12
+            cases=24
+            mnemonics="fn?m(add|sub)"
+            values='{"форм":12,"случаев":24,"одноОкругление":12}'
+        elif [[ $1 == --vz-условные-fp-el0 ]]; then
+            stem=vz-scalar-conditional-fp-el0
+            source="$source_dir/проба-условных-fp-el0.S"
+            options+=(-march=armv8.4-a+fp16)
+            control=FUMA_BAD_CONDITIONAL_FP
+            count=23
+            cases=50
+            mnemonics="fcmp|fcmpe|fccmp|fccmpe|fcsel"
+            values='{"форм":21,"случаев":50,"всегда":2}'
+        elif [[ $1 == --vz-масштабированные-fp-el0 ]]; then
+            stem=vz-scalar-scaled-fp-el0
+            source="$source_dir/проба-масштабированных-fp-el0.S"
+            options+=(-march=armv8.4-a+fp16)
+            control=FUMA_BAD_SCALED_FP
+            count=48
+            cases=48
+            mnemonics="scvtf|ucvtf|fcvtzs|fcvtzu"
+            values='{"форм":24,"случаев":48,"предельныхМасштабов":24}'
         fi
         assemble_source "$stem" "$source" "${options[@]}"
         assemble_source "$stem-control" "$source" "${options[@]}" -D"$control"
@@ -1654,6 +1681,31 @@ case "${1:-}" in
                 family = (name=="SHLL" ? "S" : "N")
                 printf "%s %s_asimdmisc_%s %s %s %s", $2, name, family, $3, $4, $5
                 if (name=="SHLL") printf " %s", $6
+                print ""
+                next
+            }
+            scenario=="--vz-слитая-арифметика-fp-el0" && $3 ~ ("^(" ops ")$") && $4 ~ /^[hsd]0,$/ {
+                family = toupper(substr($4,1,1))
+                gsub(/,/, "", $4); gsub(/,/, "", $5); gsub(/,/, "", $6)
+                print $2, toupper($3) "_" family "_floatdp3", $3, $4, $5, $6, $7
+                next
+            }
+            scenario=="--vz-масштабированные-fp-el0" && $3 ~ ("^(" ops ")$") && $6 ~ /^#/ {
+                gsub(/,/,"",$4); gsub(/,/,"",$5)
+                a=substr($4,1,1); b=substr($5,1,1)
+                a=(a=="w"?"32":(a=="x"?"64":toupper(a))); b=(b=="w"?"32":(b=="x"?"64":toupper(b)))
+                print $2, toupper($3) "_" a b "_float2fix", $3, $4, $5, $6
+                next
+            }
+            scenario=="--vz-условные-fp-el0" && $3 ~ ("^(" ops ")$") {
+                suffix = toupper(substr($4,1,1))
+                family = ($3=="fcsel"?"floatsel":($3 ~ /^fccmp/?"floatccmp":"floatcmp"))
+                if (family=="floatcmp" && $5 ~ /^#/) suffix=suffix "Z"
+                printf "%s %s_%s_%s %s", $2, toupper($3), suffix, family, $3
+                for (i=4; i<=NF; i++) {
+                    sub(/,$/, "", $i)
+                    printf " %s", $i
+                }
                 print ""
                 next
             }

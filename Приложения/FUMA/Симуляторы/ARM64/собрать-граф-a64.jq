@@ -183,6 +183,57 @@ def scalarFPBinaryInstruction($op; $args):
     | [($op|ascii_upcase)+"_"+($d.kind|ascii_upcase)+"_floatdp2",
        {Rd:uint($d.n|tonumber;5),Rn:uint($n.n|tonumber;5),Rm:uint($m.n|tonumber;5)}];
 
+def scalarFPFusedInstruction($op; $args):
+    if ($args|length)!=4 then error("Слитая вещественная операция требует четыре регистра") else . end
+    | ($args | map(scalarFPRegister)) as [$d,$n,$m,$a]
+    | if $d.kind!=$n.kind or $d.kind!=$m.kind or $d.kind!=$a.kind
+      then error("Разная ширина скалярных вещественных регистров") else . end
+    | [($op|ascii_upcase)+"_"+($d.kind|ascii_upcase)+"_floatdp3",
+       {Rd:uint($d.n|tonumber;5),Rn:uint($n.n|tonumber;5),Rm:uint($m.n|tonumber;5),Ra:uint($a.n|tonumber;5)}];
+
+def scalarScaledFPInstruction($op; $args):
+    ($op|IN("scvtf","ucvtf")) as $toFP
+    | (if $toFP then $args[0] else $args[1] end | scalarFPRegister) as $fp
+    | (if $toFP then $args[1] else $args[0] end) as $gp
+    | ($gp[0:1]) as $prefix
+    | ({"w":32,"x":64}[$prefix] // error("Ожидался целый регистр W или X")) as $width
+    | ($gp|generalRegisterBits($prefix)) as $integer
+    | ($args[2]|imm) as $shift
+    | if $shift<1 or $shift>$width then error("Недопустимый масштаб вещественного преобразования") else . end
+    | ($fp.kind|ascii_upcase) as $kind
+    | ($width|tostring) as $size
+    | ($op|ascii_upcase) as $name
+    | ($fp.n|tonumber|uint(.;5)) as $floating
+    | [($name+"_"+(if $toFP then $kind+$size else $size+$kind end)+"_float2fix"),
+       {scale:uint(64-$shift;6)}
+        + (if $toFP then {Rd:$floating,Rn:$integer} else {Rd:$integer,Rn:$floating} end)];
+
+def scalarFPCondition:
+    if .=="al" then 14 elif .=="nv" then 15 else condition end;
+
+def scalarFPComparison($op; $args):
+    ($op|IN("fccmp","fccmpe")) as $conditional
+    | if ($args|length)!=(if $conditional then 4 else 2 end)
+      then error("Неверное число операндов вещественного сравнения") else . end
+    | ($args[0]|scalarFPRegister) as $n
+    | (($conditional|not) and ($args[1]|IN("#0.0","#0"))) as $zero
+    | (if $zero then {kind:$n.kind,n:"0"} else ($args[1]|scalarFPRegister) end) as $m
+    | if $n.kind!=$m.kind then error("Разная ширина скалярных вещественных регистров") else . end
+    | (if $zero then "Z" else "" end) as $suffix
+    | [($op|ascii_upcase)+"_"+($n.kind|ascii_upcase)+$suffix+(if $conditional then "_floatccmp" else "_floatcmp" end),
+       ({Rn:uint($n.n|tonumber;5)}
+        + (if $zero then {} else {Rm:uint($m.n|tonumber;5)} end)
+        + (if $conditional then {nzcv:uint($args[2]|imm;4),cond:uint($args[3]|scalarFPCondition;4)} else {} end))];
+
+def scalarFPSelect($args):
+    if ($args|length)!=4 then error("FCSEL требует три регистра и условие") else . end
+    | ($args[0:3]|map(scalarFPRegister)) as [$d,$n,$m]
+    | if $d.kind!=$n.kind or $d.kind!=$m.kind
+      then error("Разная ширина скалярных вещественных регистров") else . end
+    | ["FCSEL_"+($d.kind|ascii_upcase)+"_floatsel",
+       {Rd:uint($d.n|tonumber;5),Rn:uint($n.n|tonumber;5),Rm:uint($m.n|tonumber;5),
+        cond:uint($args[3]|scalarFPCondition;4)}];
+
 def scalarFPUnaryInstruction($op; $args):
     if ($args|length)!=2 then error("Скалярная вещественная операция требует два регистра") else . end
     | ($args | map(scalarFPRegister)) as [$d,$n]
@@ -392,6 +443,9 @@ def instruction($labels; $pc; $wordCount; $pageOffset):
         then vectorPermuteInstruction($op; $args)
       elif ($op|IN("tbl","tbx")) then vectorTableInstruction($op; $args)
       elif ($op|IN("addv","saddlv","uaddlv","smaxv","sminv","umaxv","uminv")) then vectorReduceInstruction($op; $args)
+      elif ($op|IN("fcmp","fcmpe","fccmp","fccmpe")) then scalarFPComparison($op; $args)
+      elif $op=="fcsel" then scalarFPSelect($args)
+      elif ($op|IN("fmadd","fmsub","fnmadd","fnmsub")) then scalarFPFusedInstruction($op; $args)
       elif ($op|IN("fmul","fdiv","fadd","fsub","fmax","fmin","fmaxnm","fminnm","fnmul")) then scalarFPBinaryInstruction($op; $args)
       elif ($op|IN("fmaxv","fminv","fmaxnmv","fminnmv")) then vectorFPReduceInstruction($op; $args)
       elif ($op|test("^(xtn|sqxtn|sqxtun|uqxtn|shll)2?$")) and ($args[0]|startswith("v"))
@@ -418,6 +472,8 @@ def instruction($labels; $pc; $wordCount; $pageOffset):
       elif ($op|test("^(fabs|fneg|fsqrt|fcvt|frint([npmzaxi]|(32|64)[xz]))$"))
           or ($op=="fmov" and ($args|length)==2 and all($args[]; test("^[hsd][0-9]+$")))
         then scalarFPUnaryInstruction($op; $args)
+      elif ($op|IN("scvtf","ucvtf","fcvtzs","fcvtzu")) and ($args|length)==3
+        then scalarScaledFPInstruction($op; $args)
       elif ($op|test("^(fcvt[amnpz][su]|[su]cvtf|fjcvtzs|fmov)$")) then floatIntegerInstruction($op; $args)
       elif ($op|test("^(cas|swp|ldadd|ldclr|ldeor|ldset|ldsmax|ldsmin|ldumax|ldumin)(a|al|l)?[bh]?$")) then atomicMemoryInstruction($op; $args)
       elif ($op|test("^casp(a|al|l)?$")) then compareSwapPairInstruction($op; $args)

@@ -55,6 +55,9 @@ def liveLevels($forms):
           {probe: ."проверкаШириныSIMDEL0VZ", scenario: "--vz-ширина-simd-el0", count: 30, formCount: 5, simdWidth: true},
           {probe: ."проверкаЗнаковыхSIMDEL0VZ", scenario: "--vz-знаковые-simd-el0", count: 63, formCount: 9, simdSigned: true},
           {probe: ."проверкаНакопленияSIMDEL0VZ", scenario: "--vz-накопление-simd-el0", count: 38, formCount: 6, simdAccumulate: true},
+          {probe: ."проверкаСлитойАрифметикиFPEL0VZ", scenario: "--vz-слитая-арифметика-fp-el0", count: 12, formCount: 12, scalarFPFused: true},
+          {probe: ."проверкаМасштабированныхFPEL0VZ", scenario: "--vz-масштабированные-fp-el0", count: 48, formCount: 24, scalarFPScaled: true},
+          {probe: ."проверкаУсловныхFPEL0VZ", scenario: "--vz-условные-fp-el0", count: 23, formCount: 21, scalarFPConditional: true},
           {probe: ."проверкаОднооперандныхFPEL0VZ", scenario: "--vz-однооперандные-fp-el0", count: 47, formCount: 47, scalarFPUnary: true},
           {probe: ."проверкаСкалярнойАрифметикиFPEL0VZ", scenario: "--vz-скалярная-арифметика-fp-el0", count: 27, formCount: 27, scalarFPBinary: true},
           {probe: ."проверкаВещественныхСвёртокSIMDEL0VZ", scenario: "--vz-вещественные-свёртки-simd-el0", count: 12, formCount: 8, simdFPReduce: true},
@@ -418,6 +421,29 @@ def liveLevels($forms):
                     ."путь"[0:3]==["A64","simd_dp","floatdp1"] and ."условиеПрофиля"==true) | ."путь"]|sort)
                   or (."слова"|unique|length)!=47
                   or ."значения" != {"форм":47,"случаев":47,"преобразованийШирины":6,"округлений":29}))
+             or ($expected.scalarFPFused == true and
+                 (([."кодировки"[]."путь"]|sort) !=
+                  ([$forms[] | select(."тип"=="Instruction.Instruction" and
+                    ."путь"[0:3]==["A64","simd_dp","floatdp3"] and ."условиеПрофиля"==true) | ."путь"]|sort)
+                  or (."слова"|unique|length)!=12
+                  or ."значения" != {"форм":12,"случаев":24,"одноОкругление":12}))
+             or ($expected.scalarFPConditional == true and
+                 (([."кодировки"[]."путь"]|unique) !=
+                  ([$forms[] | select(."тип"=="Instruction.Instruction" and
+                    ."путь"[0:2]==["A64","simd_dp"] and (."путь"[2]|IN("floatcmp","floatccmp","floatsel"))
+                    and ."условиеПрофиля"==true) | ."путь"]|unique)
+                  or ([."кодировки"[] | select(."путь"[-1]=="FCSEL_S_floatsel") | ."поля".cond]|sort) != ["0000","1110","1111"]
+                  or (."слова"|unique|length)!=23
+                  or ."значения" != {"форм":21,"случаев":50,"всегда":2}))
+             or ($expected.scalarFPScaled == true and
+                 (([."кодировки"[]."путь"]|unique) !=
+                  ([$forms[] | select(."тип"=="Instruction.Instruction" and
+                    ."путь"[0:3]==["A64","simd_dp","float2fix"] and ."условиеПрофиля"==true) | ."путь"]|unique)
+                  or (."кодировки"|group_by(."путь")|any(.[];
+                    (if .[0]."поля".sf=="0" then ["100000","111110"] else ["000000","111110"] end) as $grid |
+                    (map(."поля".scale)|sort) != $grid))
+                  or (."слова"|unique|length)!=48
+                  or ."значения" != {"форм":24,"случаев":48,"предельныхМасштабов":24}))
              or ($expected.float2int == true and
                  (([."кодировки"[]."путь"] | sort) !=
                   ([$forms[] | select(."тип"=="Instruction.Instruction" and
