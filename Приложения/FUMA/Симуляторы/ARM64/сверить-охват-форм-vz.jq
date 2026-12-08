@@ -82,6 +82,7 @@ def liveLevels($forms):
           {probe: ."проверкаВекторныхДвухоперандныхFP32EL0VZ", scenario: "--vz-векторные-двухоперандные-fp32-el0", count: 29, formCount: 29, vectorBinaryFP32: true},
           {probe: ."проверкаВекторныхУнарныхSIMDEL0VZ", scenario: "--vz-векторные-унарные-simd-el0", count: 39, formCount: 39, vectorUnarySIMD: true},
           {probe: ."проверкаNZCVEL0VZ", scenario: "--vz-nzcv-el0", count: 3, formCount: 3, nzcv: true},
+          {probe: ."проверкаПсевдонимовУмноженияEL0VZ", scenario: "--vz-псевдонимы-умножения-el0", count: 8},
           {probe: ."проверкаНепосредственныхСдвиговВекторовEL0VZ", scenario: "--vz-непосредственные-сдвиги-векторов-el0", count: 27, vectorImmediateShifts: true},
           {probe: ."проверкаСкалярныхСдвиговСНасыщениемEL0VZ", scenario: "--vz-скалярные-сдвиги-с-насыщением-el0", count: 13, scalarSaturatingShifts: true},
           {probe: ."проверкаЭлементовSIMDСПостиндексациейEL0VZ", scenario: "--vz-элементы-simd-с-постиндексацией-el0", count: 36, simdLanePost: true},
@@ -1097,6 +1098,22 @@ def attachBFCExecution:
 
 def instructionAliases:
     [
+      {path:["A64","dpreg","dp_3src","MADD_32A_dp_3src","MUL"], operation:"MUL_MADD", operandDependent:true, word:"1b017c02",
+       receipt:"проверкаПсевдонимовУмноженияEL0VZ", scenario:"--vz-псевдонимы-умножения-el0"},
+      {path:["A64","dpreg","dp_3src","MSUB_32A_dp_3src","MNEG"], operation:"MNEG_MSUB", operandDependent:true, word:"1b01fc02",
+       receipt:"проверкаПсевдонимовУмноженияEL0VZ", scenario:"--vz-псевдонимы-умножения-el0"},
+      {path:["A64","dpreg","dp_3src","MADD_64A_dp_3src","MUL"], operation:"MUL_MADD", operandDependent:true, word:"9b017c02",
+       receipt:"проверкаПсевдонимовУмноженияEL0VZ", scenario:"--vz-псевдонимы-умножения-el0"},
+      {path:["A64","dpreg","dp_3src","MSUB_64A_dp_3src","MNEG"], operation:"MNEG_MSUB", operandDependent:true, word:"9b01fc02",
+       receipt:"проверкаПсевдонимовУмноженияEL0VZ", scenario:"--vz-псевдонимы-умножения-el0"},
+      {path:["A64","dpreg","dp_3src","SMADDL_64WA_dp_3src","SMULL"], operation:"SMULL_SMADDL", operandDependent:true, word:"9b217c02",
+       receipt:"проверкаПсевдонимовУмноженияEL0VZ", scenario:"--vz-псевдонимы-умножения-el0"},
+      {path:["A64","dpreg","dp_3src","SMSUBL_64WA_dp_3src","SMNEGL"], operation:"SMNEGL_SMSUBL", operandDependent:true, word:"9b21fc02",
+       receipt:"проверкаПсевдонимовУмноженияEL0VZ", scenario:"--vz-псевдонимы-умножения-el0"},
+      {path:["A64","dpreg","dp_3src","UMADDL_64WA_dp_3src","UMULL"], operation:"UMULL_UMADDL", operandDependent:true, word:"9ba17c02",
+       receipt:"проверкаПсевдонимовУмноженияEL0VZ", scenario:"--vz-псевдонимы-умножения-el0"},
+      {path:["A64","dpreg","dp_3src","UMSUBL_64WA_dp_3src","UMNEGL"], operation:"UMNEGL_UMSUBL", operandDependent:true, word:"9ba1fc02",
+       receipt:"проверкаПсевдонимовУмноженияEL0VZ", scenario:"--vz-псевдонимы-умножения-el0"},
       {path:["A64","control","barriers","DSB_BO_barriers","SSBB"], operation:"SSBB_DSB", operandDependent:true, word:"d503309f",
        receipt:"проверкаПсевдонимовБарьеровEL0VZ", scenario:"--vz-псевдонимы-барьеров-el0"},
       {path:["A64","control","barriers","DSB_BO_barriers","PSSBB"], operation:"PSSBB_DSB", operandDependent:true, word:"d503349f",
@@ -1146,6 +1163,11 @@ def checkInstructionAliases($forms):
              | [."тип", ."операция", ."условиеПрофиля"]]) !=
            [["Instruction.InstructionAlias",$alias.operation,(if $alias.operandDependent then null else true end)]]
         then error("Каталог не подтверждает псевдоним " + ($alias.path | join("/")))
+        elif $alias.receipt == "проверкаПсевдонимовУмноженияEL0VZ" and
+             ([$report[$alias.receipt]."кодировки"[]
+               | select(."путь" == $alias.path[:-1]) | [."слово", ."поля".Ra]]
+              != [[$alias.word, "11111"]])
+        then error("Неверное слово псевдонима умножения " + ($alias.path | join("/")))
         elif $alias.sameOperands and
              ([$report[$alias.receipt]."кодировки"[] | select(."путь" == $alias.path[:-1]) | ."поля"]
               | length != 1 or any(.[]; .Rn == null or .Rn != .Rm))
