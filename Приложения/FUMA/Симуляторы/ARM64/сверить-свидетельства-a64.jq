@@ -523,7 +523,7 @@ def attachFormResources($forms; $manifest; $conditions):
                     ."эффектПамяти" as $memory
                     | ($memory | type == "object"
                       and (keys - ["байтов","индексация","направление","правилоПривилегий","элементов","упорядочение","сравнениеИЗамена"]) == []
-                      and (."байтов" | IN(1,2,4,8)) and (."направление" | IN("чтение","запись","чтение-и-запись")))
+                      and (."байтов" | IN(1,2,4,8,16)) and (."направление" | IN("чтение","запись","чтение-и-запись")))
                     and (if $memory | has("правилоПривилегий") then
                           $memory."правилоПривилегий" == "AArch64_IsUnprivAccessPriv"
                           and ($memory | has("индексация") or has("элементов") | not)
@@ -536,13 +536,19 @@ def attachFormResources($forms; $manifest; $conditions):
                               "вид":(if $load then "acquire" else "release" end),
                               "ограниченное":($matches[0]."операция" | test("^(LDLAR|STLLR)"))}
                          else $memory | has("упорядочение") | not end)
-                    and (if $matches[0]."путь"[0:3] == ["A64","ldst","comswap"] then
-                          ($matches[0]."поляКодировки" | map({key:."имя",value:."шаблон"} | select(.key != null)) | from_entries) as $bits
+                    and ($memory."байтов" != 16 or $matches[0]."путь"[0:3] == ["A64","ldst","comswappr"])
+                    and (if $matches[0]."путь"[0:3] == ["A64","ldst","comswap"] or
+                            $matches[0]."путь"[0:3] == ["A64","ldst","comswappr"] then
+                          ($matches[0]."путь"[2] == "comswappr") as $pair
+                          |
+                            ($matches[0]."поляКодировки" | map({key:."имя",value:."шаблон"} | select(.key != null)) | from_entries) as $bits
                           | ($memory | keys) == ["байтов","направление","сравнениеИЗамена"]
                           and $memory."направление" == "чтение-и-запись"
-                          and $memory."байтов" == {"00":1,"01":2,"10":4,"11":8}[$bits.size]
-                          and $memory."сравнениеИЗамена" == {
+                          and $memory."байтов" == (if $pair then {"0":8,"1":16}[$bits.sz]
+                                                else {"00":1,"01":2,"10":4,"11":8}[$bits.size] end)
+                          and $memory."сравнениеИЗамена" == ({
                               "acquireПриRsНеZR":($bits.L == "1"),"releaseПриЗаписи":($bits.o0 == "1")}
+                              + (if $pair then {"парныеПоля":["Rs","Rt"]} else {} end))
                           and $resources."поляЧтения" == ["Rn","Rs","Rt"] and $resources."поляЗаписи" == ["Rs"]
                           and $resources."поляСтековогоУказателя" == ["Rn"]
                          else ($memory | has("сравнениеИЗамена") | not) and $memory."направление" != "чтение-и-запись" end)

@@ -782,13 +782,21 @@ def orderedMemoryEffects($source; $base; $operation; $pattern):
                        "упорядочение":{"вид":(if $load then "acquire" else "release" end),
                                        "ограниченное":$limited}}};
 
+def checkedCompareSwapPrimitive($base):
+    ($base | functionBody("CreateAccDescAtomicOp")) as $access
+    | ($base | functionBody("MemAtomic")) as $memory
+    | ($access | contains("accdesc.acqsc = acquire;") and contains("accdesc.relsc = release;")
+             and contains("accdesc.atomicop = true;") and contains("accdesc.modop = modop;")
+             and contains("accdesc.read = true;") and contains("accdesc.write = true;"))
+      and ($memory | contains("MemAtomicOp_CAS => {\n          newvalue = operand;\n          cmpfail = cmpoperand != oldvalue")
+             and test("if not_bool\\(cmpfail\\) then \\{[^}]*}[^}]*PhysMemWrite\\(memaddrdesc, bytes, accdesc, None\\(\\), newvalue\\)")
+             and contains("return(oldvalue)"));
+
 def compareSwapEffects($source; $base; $operation; $pattern):
     "aarch64_instrs_memory_atomicops_cas_single" as $family
     | ("decode_" + ($operation | ascii_downcase) + "_" + $family) as $decoder
     | ($source | functionBody($decoder)) as $decode
     | ($source | functionBody("execute_" + $family)) as $execute
-    | ($base | functionBody("CreateAccDescAtomicOp")) as $access
-    | ($base | functionBody("MemAtomic")) as $memory
     | ($pattern[0:2]) as $size
     | ({"CASB":"00","CASH":"01","CAS":"1x"}[$operation]) as $rawSize
     | ($pattern[9:10]) as $acquire
@@ -810,14 +818,46 @@ def compareSwapEffects($source; $base; $operation; $pattern):
              and contains("if n == 31 then {\n        CheckSPAlignment();\n        address = SP_read()\n    } else {\n        address = X_read(n, 64)")
              and contains("let data : bits('datasize) = MemAtomic(address, comparevalue, newvalue, accdesc);")
              and contains("X_set(s, regsize) = ZeroExtend(data, regsize)") | not)
-         or ($access | contains("accdesc.acqsc = acquire;") and contains("accdesc.relsc = release;")
-             and contains("accdesc.atomicop = true;") and contains("accdesc.modop = modop;")
-             and contains("accdesc.read = true;") and contains("accdesc.write = true;") | not)
-         or ($memory | contains("MemAtomicOp_CAS => {\n          newvalue = operand;\n          cmpfail = cmpoperand != oldvalue")
-             and test("if not_bool\\(cmpfail\\) then \\{[^}]*}[^}]*PhysMemWrite\\(memaddrdesc, bytes, accdesc, None\\(\\), newvalue\\)")
-             and contains("return(oldvalue)") | not)
+         or (checkedCompareSwapPrimitive($base) | not)
       then error("Не совпадают кодировка или эффекты CAS Sail: " + $operation) else . end
     | {"поляЧтения":["Rn","Rs","Rt"],"поляЗаписи":["Rs"],"поляСтековогоУказателя":["Rn"],
        "состояниеЧтения":[],"состояниеЗаписи":[],
        "эффектПамяти":{"направление":"чтение-и-запись","байтов":({"00":1,"01":2,"10":4,"11":8}[$size]),
                        "сравнениеИЗамена":{"acquireПриRsНеZR":($acquire == "1"),"releaseПриЗаписи":($release == "1")}}};
+
+def compareSwapPairEffects($source; $base; $pattern):
+    "aarch64_instrs_memory_atomicops_cas_pair" as $family
+    | ("decode_casp_" + $family) as $decoder
+    | ($source | functionBody($decoder)) as $decode
+    | ($source | functionBody("execute_" + $family)) as $execute
+    | ($pattern[1:2]) as $size
+    | ($pattern[9:10]) as $acquire
+    | ($pattern[16:17]) as $release
+    | if ($size | IN("0","1") | not) or ($acquire | IN("0","1") | not) or ($release | IN("0","1") | not)
+         or $pattern != ("0" + $size + "0010000" + $acquire + "1xxxxx" + $release + "11111xxxxxxxxxx")
+         or sailPattern($source; $decoder; "LoadStore") != "0x0010000x1xxxxxx11111xxxxxxxxxx"
+         or ($base | functionBody("HaveAtomicExt") | contains("return(IsFeatureImplemented(FEAT_LSE))") | not)
+         or ($decode | contains("if not_bool(HaveAtomicExt()) then")
+             and contains("if [Rs[0]] == 0b1 then {\n        throw(Error_Undefined())")
+             and contains("if [Rt[0]] == 0b1 then {\n        throw(Error_Undefined())")
+             and contains("let 'n = UInt(Rn);") and contains("let 's = UInt(Rs);") and contains("let 't = UInt(Rt);")
+             and contains("let 'datasize = (32 << UInt(sz));")
+             and contains("let acquire : bool = L == 0b1;") and contains("let release : bool = o0 == 0b1;")
+             and contains("execute_" + $family + "(acquire, datasize, n, release, s, t, tagchecked)") | not)
+         or ($execute | contains("s1 : bits('datasize) = X_read(s, datasize);")
+             and contains("s2 : bits('datasize) = X_read(s + 1, datasize);")
+             and contains("t1 : bits('datasize) = X_read(t, datasize);")
+             and contains("t2 : bits('datasize) = X_read(t + 1, datasize);")
+             and contains("CreateAccDescAtomicOp(MemAtomicOp_CAS, acquire, release, tagchecked)")
+             and contains("comparevalue : bits(2 * 'datasize) = if BigEndian(accdesc.acctype) then\n      s1 @ s2\n    else\n      s2 @ s1;")
+             and contains("newvalue : bits(2 * 'datasize) = if BigEndian(accdesc.acctype) then\n      t1 @ t2\n    else\n      t2 @ t1;")
+             and contains("if n == 31 then {\n        CheckSPAlignment();\n        address = SP_read()\n    } else {\n        address = X_read(n, 64)")
+             and contains("let data : bits(2 * 'datasize) = MemAtomic(address, comparevalue, newvalue, accdesc);")
+             and contains("if BigEndian(accdesc.acctype) then {\n        X_set(s, datasize) = data[2 * datasize - 1 .. datasize];\n        X_set(s + 1, datasize) = data[datasize - 1 .. 0]\n    } else {\n        X_set(s, datasize) = data[datasize - 1 .. 0];\n        X_set(s + 1, datasize) = data[2 * datasize - 1 .. datasize]") | not)
+         or (checkedCompareSwapPrimitive($base) | not)
+      then error("Не совпадают кодировка или эффекты CASP Sail") else . end
+    | {"поляЧтения":["Rn","Rs","Rt"],"поляЗаписи":["Rs"],"поляСтековогоУказателя":["Rn"],
+       "состояниеЧтения":[],"состояниеЗаписи":[],
+       "эффектПамяти":{"направление":"чтение-и-запись","байтов":(if $size == "0" then 8 else 16 end),
+                       "сравнениеИЗамена":{"acquireПриRsНеZR":($acquire == "1"),"releaseПриЗаписи":($release == "1"),
+                                           "парныеПоля":["Rs","Rt"]}}};

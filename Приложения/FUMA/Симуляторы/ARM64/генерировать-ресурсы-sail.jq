@@ -69,6 +69,8 @@ def unaryOperation:
      ."путь"[0:3] == ["A64","ldst","ldstord"])] as $orderedMemory
 | [."формы"[] | select(."тип" == "Instruction.Instruction" and
      ."путь"[0:3] == ["A64","ldst","comswap"])] as $compareSwap
+| [."формы"[] | select(."тип" == "Instruction.Instruction" and
+     ."путь"[0:3] == ["A64","ldst","comswappr"] and ."операция" == "CASP")] as $compareSwapPair
 | if ($immediateMemory | group_by(."путь"[2]) | map(length)) != [13,13,13]
     or ($otherMemory | group_by(."путь"[2]) | map(length)) != [17,13,13] or ($literalMemory | length) != 3
     or ($pairMemory | group_by(."путь"[2]) | map(length)) != [4,5,5,5]
@@ -83,9 +85,10 @@ def unaryOperation:
     or ($extract | length) != 2
     or ($orderedMemory | length) != 16
     or ($compareSwap | length) != 16
+    or ($compareSwapPair | length) != 8
     or ($pointerAuthentication | group_by(."путь"[2]) | map(length)) != [18,1]
     or ($flagManipulation | group_by(."операция") | map(length)) != [1,2]
-    or (($logical + $logicalImmediate + $moveWide + $bitfield + $multiplyDivide + $conditional + $unary + $arithmetic + $immediateMemory + $otherMemory + $pairMemory + $literalMemory + $directBranches + $registerBranches + $exceptionReturns + $pcRelativeAddresses + $variableShifts + $crc + $extract + $flagManipulation + $pointerAuthentication + $orderedMemory + $compareSwap) | map(."путь") | unique | length) != 320
+    or (($logical + $logicalImmediate + $moveWide + $bitfield + $multiplyDivide + $conditional + $unary + $arithmetic + $immediateMemory + $otherMemory + $pairMemory + $literalMemory + $directBranches + $registerBranches + $exceptionReturns + $pcRelativeAddresses + $variableShifts + $crc + $extract + $flagManipulation + $pointerAuthentication + $orderedMemory + $compareSwap + $compareSwapPair) | map(."путь") | unique | length) != 328
   then error("Неполный набор производных ресурсов Sail") else . end
 | [
     ($unary | group_by(."операция")[] | .[0]."операция" as $operation
@@ -118,6 +121,8 @@ def unaryOperation:
      | {form:."путь"[-1], effects:pcRelativeAddressEffects($sail; ."операция"; $pattern)}),
     ($variableShifts[] | (."поляКодировки" | sort_by(-."смещение") | map(."шаблон") | join("")) as $pattern
      | {form:."путь"[-1], effects:variableShiftEffects($sail; $sailBase; ."операция"; $pattern), shared:true}),
+    ($compareSwapPair[] | (."поляКодировки" | sort_by(-."смещение") | map(."шаблон") | join("")) as $pattern
+     | {form:."путь"[-1], effects:compareSwapPairEffects($sail; $sailBase; $pattern), shared:true}),
     ($compareSwap[] | (."поляКодировки" | sort_by(-."смещение") | map(."шаблон") | join("")) as $pattern
      | {form:."путь"[-1], effects:compareSwapEffects($sail; $sailBase; ."операция"; $pattern), shared:true}),
     ($orderedMemory[] | (."поляКодировки" | sort_by(-."смещение") | map(."шаблон") | join("")) as $pattern
