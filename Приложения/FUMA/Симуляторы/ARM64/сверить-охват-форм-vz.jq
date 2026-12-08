@@ -569,6 +569,10 @@ def liveLevels($forms):
                     and ."условиеПрофиля" == true and ."путь"[0:2] == ["A64","ldst"]
                     and (."путь"[2] | IN("asisdlse","asisdlsep"))) | ."путь"] | sort)
                   or (."слова" | unique | length) != 28
+                  or ([$forms[] | select(."тип"=="Instruction.Instruction" and
+                       ."путь"[0:2]==["A64","ldst"] and (."путь"[2]|IN("asisdlse","asisdlsep")))
+                       | ."ресурсыИнструкции"."эффектСтруктурыSIMD"."чередование"] | group_by(.) | map([.[0],length]))
+                     != [[1,24],[2,6],[3,6],[4,6]]
                   or ."значения" != {"форм":28,"случаев":28,"способовАдресации":2}))
              or ($expected.simdSingleMemory == true and
                  (([."кодировки"[]."путь"] | sort) !=

@@ -85,3 +85,55 @@ def simdLaneResources($source):
                  "смещение":(if $register then "Rm" else "размер-структуры" end)} else {} end)
            + if $replicate then {"полеРазмера":"size","байтовПоРазмеру":[1,2,4,8]} else {"байтовНаРегистр":$bytes} end)}]
     | if length==108 then . else error("Неполный набор форм элементов SIMD") end;
+
+def simdMultipleResources($source):
+    "aarch64_instrs_memory_vector_multiple_" as $family
+    | ($source | functionBody("execute_"+$family+"no_wb")) as $body
+    | if ($body | contains("foreach (r from 0 to (rpt - 1)")
+          and contains("foreach (e from 0 to (elements - 1)") and contains("foreach (s from 0 to (selem - 1)")
+          and contains("tt = MOD(t + r, 32)") and contains("tt = MOD(tt + 1, 32)")
+          and contains("rval = V_read(tt, datasize)") and contains("V_set(tt, datasize) = rval")
+          and contains("Mem_read(address + offs, ebytes, accdesc)")
+          and contains("Mem_set(address + offs, ebytes, accdesc) = Elem_read(rval, e, esize)")
+          and contains("offs = offs + ebytes") and contains("CheckSPAlignment()")
+          and contains("if m != 31 then") and contains("offs = X_read(m, 64)")
+          and contains("SP_set() = address + offs") and contains("X_set(n, 64) = address + offs"))
+      then . else error("Не совпадают эффекты переноса структур SIMD Sail") end
+    | {"0000":[1,4],"0010":[4,1],"0100":[1,3],"0110":[3,1],
+       "0111":[1,1],"1000":[1,2],"1010":[2,1]} as $selectors
+    | [."формы"[] | select(."тип"=="Instruction.Instruction" and
+          ."путь"[0:2]==["A64","ldst"] and (."путь"[2]|IN("asisdlse","asisdlsep")))
+      | (."путь"[-1]|capture("^(?<op>(LD|ST)[1-4])_asisdlsep?_(?<mode>[RI])(?<count>[1-4])(?:_.*)?$")) as $form
+      | (."путь"[2]=="asisdlsep") as $writeback
+      | ($writeback and $form.mode=="R") as $register
+      | ($form.op|startswith("LD")) as $load
+      | (."операция"|ascii_downcase) as $operation
+      | ($source | functionBody("decode_"+$operation+"_"+$family+
+           (if $writeback then "post_inc" else "no_wb" end))) as $decode
+      | INDEX(."поляКодировки"[]|select(."имя"!=null); ."имя") as $bits
+      | $bits.opcode."шаблон" as $opcode
+      | $selectors[$opcode] as [$repeat,$interleave]
+      | if $repeat*$interleave==($form.count|tonumber)
+           and ($form.op[-1:]|tonumber)==$interleave
+           and $bits.Q."шаблон"=="x" and $bits.size."шаблон"=="xx"
+           and $bits.L."шаблон"==(if $load then "1" else "0" end)
+           and (if $writeback then $bits.Rm."шаблон"==(if $register then "xxxxx" else "11111" end)
+                else $bits.Rm==null end)
+           and ($decode|contains("let wback : bool = "+($writeback|tostring))
+                 and contains("let 'datasize = if Q == 0b1 then 128 else 64")
+                 and contains("let 'esize = (8 << UInt(size))")
+                 and contains("0b"+$opcode+" => {\n          rpt = "+($repeat|tostring)+";\n          selem = "+($interleave|tostring))
+                 and contains("if (size @ Q) == 0b110 & selem != 1"))
+        then . else error("Не совпадает форма переноса структур SIMD: "+."путь"[-1]) end
+      | {"формы":[."путь"[-1]],"поляЧтения":(["Rn"]+
+          (if $register then ["Rm"] else [] end)+["Rt"]),
+         "поляЗаписи":((if $load then ["Rt"] else [] end)+(if $writeback then ["Rn"] else [] end)),
+         "поляСтековогоУказателя":["Rn"],"состояниеЧтения":[],"состояниеЗаписи":[],
+         "эффектСтруктурыSIMD":({"направление":(if $load then "чтение" else "запись" end),
+           "первыйРегистр":"Rt","регистров":($repeat*$interleave),"поМодулю":32,
+           "элемент":"вектор","повторов":$repeat,"чередование":$interleave,
+           "полеШирины":"Q","байтовНаРегистрПоШирине":[8,16],
+           "полеРазмера":"size","байтовПоРазмеру":[1,2,4,8]}
+           + if $writeback then {"индексация":"после-доступа",
+               "смещение":(if $register then "Rm" else "размер-структуры" end)} else {} end)}]
+    | if length==42 then . else error("Неполный набор форм переноса структур SIMD") end;

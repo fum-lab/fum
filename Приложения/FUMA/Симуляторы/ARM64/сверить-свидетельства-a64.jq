@@ -617,10 +617,35 @@ def checkGraphWordRegisters($form; $resources; $abi):
             else {} end)
          + (if $resources."видПерехода" != null then {"видПерехода":$resources."видПерехода"} else {} end)
       end;
+def simdMultipleForm:
+    ."путь"[0:2]==["A64","ldst"] and (."путь"[2]|IN("asisdlse","asisdlsep"));
+
+def checkSimdMultipleResources($form; $resources):
+    if $form | simdMultipleForm then
+        ($form."путь"[-1]|capture("^(?<operation>LD|ST)(?<interleave>[1-4])_asisdlsep?_(?<mode>[RI])(?<count>[1-4])(?:_.*)?$")) as $name
+        | ($name.operation=="LD") as $load
+        | ($name.count|tonumber) as $count
+        | ($name.interleave|tonumber) as $interleave
+        | ($form."путь"[2]=="asisdlsep") as $writeback
+        | ($writeback and $name.mode=="R") as $register
+        | $resources."эффектСтруктурыSIMD" == (
+             {"направление":(if $load then "чтение" else "запись" end),
+              "первыйРегистр":"Rt","регистров":$count,"поМодулю":32,
+              "элемент":"вектор","повторов":($count/$interleave),"чередование":$interleave,
+              "полеШирины":"Q","байтовНаРегистрПоШирине":[8,16],
+              "полеРазмера":"size","байтовПоРазмеру":[1,2,4,8]}
+              + if $writeback then {"индексация":"после-доступа",
+                  "смещение":(if $register then "Rm" else "размер-структуры" end)} else {} end)
+        and $resources."поляСтековогоУказателя"==["Rn"]
+        and $resources."поляЧтения"==(["Rn"]+(if $register then ["Rm"] else [] end)+["Rt"])
+        and $resources."поляЗаписи"==((if $load then ["Rt"] else [] end)+(if $writeback then ["Rn"] else [] end))
+        and $resources."состояниеЧтения"==[] and $resources."состояниеЗаписи"==[]
+    else true end;
+
 def checkSimdLaneResources($form; $resources):
     ($form."путь"[0:2]==["A64","ldst"] and
       ($form."путь"[2]|IN("asisdlso","asisdlsop")) and ($form."путь"[-1]|test("^(LD|ST)[1-4]"))) as $lane
-    | if $lane | not then ($resources | has("эффектСтруктурыSIMD") | not)
+    | if $lane | not then (($form | simdMultipleForm) or ($resources | has("эффектСтруктурыSIMD") | not))
       else
         ($form."путь"[-1]|capture("^(?<name>(LD|ST)[1-4]R?)_asisdlsop?_(?<kind>[BHSDR])X?(?<count>[1-4])(?:_(?<mode>[ri]?).*)?$")) as $name
         | ($name.name|startswith("LD")) as $load
@@ -743,6 +768,7 @@ def attachFormResources($forms; $manifest; $conditions):
              and checkExclusiveResources($matches[0]; $resources)
              and checkSimdRegisterMemoryResources($matches[0]; $resources)
              and checkSimdLaneResources($matches[0]; $resources)
+             and checkSimdMultipleResources($matches[0]; $resources)
              and ($resources | if has("эффектПамяти") then
                     ."эффектПамяти" as $memory
                     | ($memory | type == "object"
