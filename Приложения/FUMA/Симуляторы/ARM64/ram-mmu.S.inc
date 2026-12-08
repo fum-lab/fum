@@ -89,6 +89,7 @@
     str x2, [x5, #8]
     mov x0, x3
 #endif
+.LactivateNormalRAM:
     msr TTBR0_EL1, x0
 #if defined(FUMA_VZ_BLOCK_MMU) || defined(FUMA_VZ_PAGE_PROBE) || defined(FUMA_VZ_GRAPH_RECORD)
     mov x0, #0x44 // Normal Non-cacheable при передаче буферов между режимами.

@@ -1685,6 +1685,37 @@ case "${1:-}" in
             printf 'Apple VM: %s проверок инструкций подтверждены на EL0\n' "${#words[@]}"
         fi
         ;;
+--vz-обмен-памятью)
+        [[ $# == 1 || ( $# == 2 && $2 == --квитанция ) ]] || exit 2
+        build_vz
+        assemble_source vz-ordered-message "$source_dir/проба-обмена-vz.S"
+        assemble_source vz-ordered-message-control "$source_dir/проба-обмена-vz.S" -DFUMA_MESSAGE_BAD_PAYLOAD
+        image="$output/vz-ordered-message.Image"
+        control="$output/vz-ordered-message-control.Image"
+        bounded "$output/vz" --проверить-arm64 "$image" --два-vcpu > "$output/vz-ordered-message.stdout"
+        printf 'FUMA:VZ:PSCI:OFF\n' | cmp - "$output/vz-ordered-message.stdout"
+        for variant in одно-ядро подмена; do
+            status=0
+            if [[ "$variant" == одно-ядро ]]; then
+                args=("$image")
+            else
+                args=("$control" --два-vcpu)
+            fi
+            bounded "$output/vz" --проверить-arm64 "${args[@]}" \
+                > "$output/vz-ordered-message-$variant.stdout" 2> "$output/vz-ordered-message-$variant.stderr" || status=$?
+            [[ "$status" == 4 && ! -s "$output/vz-ordered-message-$variant.stdout" ]]
+            printf 'FUMA:VZ:TIMEOUT\n' | cmp - "$output/vz-ordered-message-$variant.stderr"
+        done
+        if [[ $# == 2 ]]; then
+            jq -cn --arg image "$(shasum -a 256 < "$image" | cut -d' ' -f1)" \
+                --arg control "$(shasum -a 256 < "$control" | cut -d' ' -f1)" \
+                '{"сценарий":"--vz-обмен-памятью","vCPU":2,"уровень":1,"раундов":4096,
+                  "память":"Normal Write-Back Inner Shareable","образSHA256":$image,
+                  "контрольSHA256":$control,"одноЯдроОтклонено":true,"подменаОтклонена":true}'
+        else
+            printf 'Apple VM: 4096 передач через STLR и LDAR на двух vCPU\n'
+        fi
+        ;;
 --vz-счётчики-el0|--vz-физический-таймер-el0|--vz-виртуальный-таймер-el0|--vz-кэш-el0|--vz-rctx-el0|--vz-обслуживание-кэша-el0|--vz-кэш-pou-el0|--vz-запрет-tpidrro-el0)
         [[ $# == 1 || ( $# == 2 && $2 == --квитанция ) ]] || exit 2
         build_vz

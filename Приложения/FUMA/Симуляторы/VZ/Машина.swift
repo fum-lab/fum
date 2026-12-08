@@ -168,13 +168,13 @@ struct Машина {
         }
     }
 
-    @MainActor private static func проверитьARM64(_ путь: String, диск: String?, запись: Bool = false, графика: Bool = false, клавиатура: Bool = false, шейдер: String? = nil, vulkan: Bool = false) async throws {
+    @MainActor private static func проверитьARM64(_ путь: String, диск: String?, запись: Bool = false, графика: Bool = false, клавиатура: Bool = false, шейдер: String? = nil, vulkan: Bool = false, vCPU: Int = 1) async throws {
         guard путь.hasPrefix("/"), FileManager.default.isReadableFile(atPath: путь)
         else { throw Отказ.аргументы }
         guard VZVirtualMachine.isSupported else { throw Отказ.нетВиртуализации }
         let конфигурация = VZVirtualMachineConfiguration()
         конфигурация.bootLoader = VZLinuxBootLoader(kernelURL: URL(fileURLWithPath: путь))
-        конфигурация.cpuCount = 1
+        конфигурация.cpuCount = vCPU
         конфигурация.memorySize = 256 * 1024 * 1024
         if let диск {
             guard диск.hasPrefix("/"), FileManager.default.isReadableFile(atPath: диск) else { throw Отказ.аргументы }
@@ -238,6 +238,9 @@ struct Машина {
         if пути.count == 3, пути[0] == "--проверить-arm64",
            ["--графика", "--клавиатура"].contains(пути[2]) {
             return try await проверитьARM64(пути[1], диск: nil, графика: true, клавиатура: пути[2] == "--клавиатура")
+        }
+        if пути.count == 3, пути[0] == "--проверить-arm64", пути[2] == "--два-vcpu" {
+            return try await проверитьARM64(пути[1], диск: nil, vCPU: 2)
         }
         if (2...3).contains(пути.count), пути[0] == "--проверить-arm64" {
             return try await проверитьARM64(пути[1], диск: пути.count == 3 ? пути[2] : nil)
