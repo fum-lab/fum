@@ -1356,6 +1356,10 @@ case "${1:-}" in
         elif [[ $1 == --vz-pauth-данные-el0 ]]; then
             source="$source_dir/проба-bfc-el0.S"
             stem=vz-pauth-data-el0
+            graph_instructions=('pacia x9 sp' 'autia x9 sp' 'pacib x9 x10' 'autib x9 x10'
+                'pacda x9 sp' 'autda x9 sp' 'pacdb x9 x10' 'autdb x9 x10'
+                'paciza x9' 'autiza x9' 'pacizb x9' 'autizb x9' 'pacdza x9' 'autdza x9' 'pacdzb x9' 'autdzb x9'
+                'xpaci x9' 'xpacd x9' 'pacga x9 x10 sp')
             options+=(-march=armv8.3-a -DFUMA_PAUTH_DATA_EL0)
             words=(dac103e9 dac113e9 dac10549 dac11549 dac10be9 dac11be9 dac10d49 dac11d49
                 dac123e9 dac133e9 dac127e9 dac137e9 dac12be9 dac13be9 dac12fe9 dac13fe9

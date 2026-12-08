@@ -24,6 +24,25 @@ rmif x10, #63, #5
 rmif xzr, #0, #0
 setf8 w10
 setf16 wzr
+pacga x9, x10, sp
+pacia x9, sp
+pacib x9, x10
+pacda x9, sp
+pacdb x9, x10
+autia x9, sp
+autib x9, x10
+autda x9, sp
+autdb x9, x10
+paciza x9
+pacizb x9
+pacdza x9
+pacdzb x9
+autiza x9
+autizb x9
+autdza x9
+autdzb x9
+xpaci x9
+xpacd x9
 ASM
 jq -Rn '[inputs | select(length > 0 and (startswith(".") | not))
     | split(" ") | {"операция":.[0], "операнды":(.[1:] | map(rtrimstr(",")))}]' \
@@ -31,10 +50,10 @@ jq -Rn '[inputs | select(length > 0 and (startswith(".") | not))
 encode() {
     jq -er -L "$p" --slurpfile program "$out/программа.json" -f "$p/собрать-граф-a64.jq" "$1"
 }
-"$llvm_bin/clang" -target aarch64-none-elf -march=armv8.4-a+crc -c "$out/эталон.S" -o "$out/эталон.o"
+"$llvm_bin/clang" -target aarch64-none-elf -march=armv8.4-a+crc+pauth -c "$out/эталон.S" -o "$out/эталон.o"
 "$llvm_bin/llvm-objdump" -d "$out/эталон.o" |
     awk '$1 ~ /^[0-9a-f]+:$/ && length($2) == 8 {print $2}' > "$out/llvm.words"
-[[ $(wc -l < "$out/llvm.words") -eq 16 ]]
+[[ $(wc -l < "$out/llvm.words") -eq 35 ]]
 encode "$1" | cmp "$out/llvm.words" -
 
 reject() {
@@ -57,4 +76,9 @@ reject rmif '["sp","#0","#0"]' 'Ожидался регистр x'
 reject rmif '["x10","#64","#0"]' 'Поле вне диапазона'
 reject rmif '["x10","#0","#16"]' 'Поле вне диапазона'
 reject setf16 '["x10"]' 'Ожидался регистр w'
-printf 'EXTR, CRC, RMIF, SETF: 16 слов совпали с LLVM, 8 неверных форм отклонены\n'
+reject pacia '["x9","xzr"]' 'Ожидался регистр X'
+reject pacga '["x9","sp","x10"]' 'Ожидался регистр x'
+reject pacga '["x9","x10","xzr"]' 'Ожидался регистр X'
+reject autiza '["x9","sp"]' 'требует один регистр X'
+reject xpacd '["sp"]' 'Ожидался регистр x'
+printf 'EXTR, CRC, FlagM, PAuth: 35 слов совпали с LLVM, 13 неверных форм отклонены\n'

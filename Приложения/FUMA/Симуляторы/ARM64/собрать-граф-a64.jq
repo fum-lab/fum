@@ -83,6 +83,23 @@ def flagManipulationInstruction($op; $args):
         | [($op | ascii_upcase) + "_only_setf", {Rn:($args[0] | generalRegisterBits("w"))}]
     end;
 
+def pointerModifierBits:
+    if . == "sp" then "11111" else uint(reg; 5) end;
+
+def pointerAuthenticationInstruction($op; $args):
+    ($op | ascii_upcase) as $mnemonic
+    | if $op == "pacga" then
+        if ($args | length) != 3 then error("PACGA требует три регистра") else . end
+        | ["PACGA_64P_dp_2src", {Rd:($args[0] | generalRegisterBits("x")),
+           Rn:($args[1] | generalRegisterBits("x")), Rm:($args[2] | pointerModifierBits)}]
+      elif ($op | test("^(pac|aut)[id][ab]$")) then
+        if ($args | length) != 2 then error($mnemonic + " требует адрес и модификатор") else . end
+        | [$mnemonic + "_64P_dp_1src", {Rd:($args[0] | generalRegisterBits("x")), Rn:($args[1] | pointerModifierBits)}]
+      else
+        if ($args | length) != 1 then error($mnemonic + " требует один регистр X") else . end
+        | [$mnemonic + "_64Z_dp_1src", {Rd:($args[0] | generalRegisterBits("x"))}]
+      end;
+
 def instruction($labels; $pc; $wordCount; $pageOffset):
     .[0] as $op | .[1:] as $args
     | if $op == "ret" and ($args|length) == 0 then ["RET_64R_branch_reg", {Rn:"11110"}]
@@ -109,6 +126,7 @@ def instruction($labels; $pc; $wordCount; $pageOffset):
       elif $op == "extr" then extractInstruction($args)
       elif ($op|IN("crc32b","crc32h","crc32w","crc32x","crc32cb","crc32ch","crc32cw","crc32cx"))
         then crcInstruction($op; $args)
+      elif ($op|test("^(pacga|(pac|aut)[id]z?[ab]|xpac[id])$")) then pointerAuthenticationInstruction($op; $args)
       elif ($op|IN("rmif","setf8","setf16")) then flagManipulationInstruction($op; $args)
       elif ($op|IN("sdiv","udiv")) and ($args|length) == 3 then
         [($op|ascii_upcase) + "_64_dp_2src", registers($args)]
