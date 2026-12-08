@@ -87,6 +87,15 @@ def controlOperand($control):
         [.values[] | controlOperand($control)]
         | if any(.[]; . == null) then null else join("") end
     else null end;
+def gicSreField:
+    . == {"_type":"Types.Field",
+          "value":{"field":"SRE","instance":null,"name":"ICC_SRE_EL1","slices":null,"state":"AArch64"}};
+
+def unresolvedGicSre:
+    ."правилаПоEL".EL1 as $access
+    | $access."причина" == "неизвестный-предикат"
+      and ($access."предикат"."left" | gicSreField);
+
 def guardValue($context):
     if ._type == "AST.Bool" and (.value | type) == "boolean" then .value
     elif ._type == "AST.UnaryOp" and .op == "!" then
@@ -147,8 +156,7 @@ def guardValue($context):
          and .left == {"_type": "AST.Function", "name": "EffectiveHCR_EL2_NVx",
                       "arguments": [], "parameters": []} then compareBitOperand("000")
     elif $context.timer != null and ._type == "AST.BinaryOp"
-         and .left == {"_type": "Types.Field",
-             "value":{"field":"SRE","instance":null,"name":"ICC_SRE_EL1","slices":null,"state":"AArch64"}}
+         and (.left | gicSreField)
          then compareBitOperand($context.timer."послеНастройки".ICC_SRE_EL1.SRE)
     elif ._type == "AST.BinaryOp" and (.left._type | IN("Types.Field", "AST.Concat")) then
         compareBitOperand(.left | controlOperand($context.control))
@@ -394,12 +402,14 @@ def attach($forms; $catalog; $witnesses; $rejections; $profile; $level; $levels;
               "свидетельства": (($byAccess[accessKey($name; .value)] // []) | map(.[0]))
             } | . + {"однозначнаяВетвь": (."ветвиДоступа" | uniqueAccessBranch),
                      "результатПравилДоступа": (if $available == true then ."выбраннаяВетвь" else null end)}
-              + (if hasTimerAccess($timer) and (."регистр" | IN("ICC_PMR_EL1", "ICC_CTLR_EL1", "ICC_IGRPEN1_EL1", "ICC_IAR1_EL1", "ICC_EOIR1_EL1"))
-                 then {"ветвьПослеНастройкиGIC": (if $available == true
+              | if ($timer != null and unresolvedGicSre) or
+                   (hasTimerAccess($timer) and
+                    (."регистр" | IN("ICC_PMR_EL1", "ICC_CTLR_EL1", "ICC_IGRPEN1_EL1", "ICC_IAR1_EL1", "ICC_EOIR1_EL1")))
+                then . + {"ветвьПослеНастройкиGIC": (if $available == true
                        then $register."доступ"[."номерЗаписи"]."правилаДоступа"
                          | orderedAccessBranch($accessContext + {timer:$timer})
                        else null end)}
-                 else {} end) | . + comparatorEvidence($timer) + maskEvidence($timer)]
+                else . end | . + comparatorEvidence($timer) + maskEvidence($timer)]
         } + (if $timer == null then {} else {"таймерVZ": $timer} end)
     | if $timer."компараторПодтверждён" == true and
          ([."деталиСистемныхДоступов"[]."проверкаКомпаратора"."роль" | select(. != null)] | sort) != ["запись","чтение"]
