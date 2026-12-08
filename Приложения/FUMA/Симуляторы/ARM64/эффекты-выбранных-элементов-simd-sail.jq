@@ -20,7 +20,7 @@ def elementRules($decode):
         {"номерРегистра":["Rm"],"номерЭлемента":["H","L","M"]}
     else error("Не подтверждён выбор элемента SIMD Sail") end;
 
-def vectorElementResources($source):
+def elementResources($source):
     . as $catalog
     | [
       [["mul_acc_long","mul_acc_long"],["SMLAL_asimdelem_L","SMLSL_asimdelem_L","UMLAL_asimdelem_L","UMLSL_asimdelem_L"]],
@@ -40,19 +40,19 @@ def vectorElementResources($source):
       [["mul_acc_complex","mul_acc_complex"],["FCMLA_advsimd_elt"]],
       [["mul_acc_mul_norounding_i_upper","mul_acc_mul_norounding_i_lower"],["FMLAL2_asimdelem_LH","FMLSL2_asimdelem_LH"]]
       ] | INDEX(.[] | .[0] as $route | .[1][] | [.,$route]; .[0]) as $routeByName
-    | ($source | [scan("(?m)^function clause __DecodeA64_DataProcFPSIMD \\(\\(pc, \\(\\[([^\\]]+)\\][^\\n]*\\n([\\s\\S]*?)\\n\\}")]) as $clauses
+    | "aarch64_instrs_vector_arithmetic_binary_element_" as $prefix
+    | ($source | simdDecodeClauses($prefix)) as $clauses
+    | ["asimdelem","asisdelem"][] as $family
     | [$catalog."формы"[] | select(."тип"=="Instruction.Instruction" and
-          ."путь"[0:3]==["A64","simd_dp","asimdelem"])
+          ."путь"[0:3]==["A64","simd_dp",$family])
       | ."путь"[-1] as $name
-      | $routeByName[$name][1] as $route
+      | $routeByName[($name|sub("_asisdelem_";"_asimdelem_"))][1] as $route
       | select($route!=null)
-      | "aarch64_instrs_vector_arithmetic_binary_element_" as $prefix
-      | ("decode_"+(."операция"|ascii_downcase)+"_"+$prefix+$route[0]) as $decoder
+      | ("decode_"+(."операция"|ascii_downcase)+"_"+$prefix+($route[0]|if $family=="asisdelem" then sub("_simd$";"_sisd") else . end)) as $decoder
       | ("execute_"+$prefix+$route[1]) as $executor
       | ($source | functionBody($decoder)) as $decode
       | ($source | functionBody($executor)) as $body
-      | ([$clauses[] | select(.[1]|contains($decoder+"(")) | .[0] | split(", ")
-           | map({"bitzero":"0","bitone":"1","_":"x"}[.]) | join("")]) as $sailMasks
+      | [$clauses[] | select(.decoder==$decoder) | .mask] as $sailMasks
       | (."поляКодировки"|sort_by(-."смещение")|map(."шаблон")|join("")) as $mask
       | if ($decode|contains($executor+"(")) and
            ($body|test("V(part)?_read\\(n,") and contains("V_read(m,") and contains("V_set(d,"))
@@ -66,4 +66,4 @@ def vectorElementResources($source):
          "поляЗаписи":["Rd"],"состояниеЧтения":(if $fp then ["FPCR"] else [] end),
          "состояниеЗаписи":(if $qc then ["FPSR.QC"] elif $fp then ["FPSR"] else [] end),
          "выборЭлементаSIMD":$selection}]
-    | if length==31 then . else error("Неполный набор форм asimdelem") end;
+    | if length==(if $family=="asisdelem" then 15 else 31 end) then . else error("Неполный набор форм "+$family) end;

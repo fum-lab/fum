@@ -17069,6 +17069,641 @@
     },
     {
       "формы": [
+        "SQDMLAL_asisdelem_L"
+      ],
+      "поляЧтения": [
+        "Rn",
+        "Rm",
+        "Rd"
+      ],
+      "поляЗаписи": [
+        "Rd"
+      ],
+      "состояниеЧтения": [],
+      "состояниеЗаписи": [
+        "FPSR.QC"
+      ],
+      "выборЭлементаSIMD": {
+        "полеРазмера": "size",
+        "варианты": {
+          "01": {
+            "номерРегистра": [
+              "Rm"
+            ],
+            "номерЭлемента": [
+              "H",
+              "L",
+              "M"
+            ]
+          },
+          "10": {
+            "номерРегистра": [
+              "M",
+              "Rm"
+            ],
+            "номерЭлемента": [
+              "H",
+              "L"
+            ]
+          }
+        }
+      },
+      "источники": [
+        "https://github.com/rems-project/sail-arm/blob/329d5009fe33afcf6fa2cda0e52c1c1ed3d8a1d8/arm-v9.4-a/src/instrs64.sail",
+        "https://github.com/rems-project/sail-arm/blob/329d5009fe33afcf6fa2cda0e52c1c1ed3d8a1d8/arm-v9.4-a/src/v8_base.sail"
+      ]
+    },
+    {
+      "формы": [
+        "SQDMLSL_asisdelem_L"
+      ],
+      "поляЧтения": [
+        "Rn",
+        "Rm",
+        "Rd"
+      ],
+      "поляЗаписи": [
+        "Rd"
+      ],
+      "состояниеЧтения": [],
+      "состояниеЗаписи": [
+        "FPSR.QC"
+      ],
+      "выборЭлементаSIMD": {
+        "полеРазмера": "size",
+        "варианты": {
+          "01": {
+            "номерРегистра": [
+              "Rm"
+            ],
+            "номерЭлемента": [
+              "H",
+              "L",
+              "M"
+            ]
+          },
+          "10": {
+            "номерРегистра": [
+              "M",
+              "Rm"
+            ],
+            "номерЭлемента": [
+              "H",
+              "L"
+            ]
+          }
+        }
+      },
+      "источники": [
+        "https://github.com/rems-project/sail-arm/blob/329d5009fe33afcf6fa2cda0e52c1c1ed3d8a1d8/arm-v9.4-a/src/instrs64.sail",
+        "https://github.com/rems-project/sail-arm/blob/329d5009fe33afcf6fa2cda0e52c1c1ed3d8a1d8/arm-v9.4-a/src/v8_base.sail"
+      ]
+    },
+    {
+      "формы": [
+        "SQDMULL_asisdelem_L"
+      ],
+      "поляЧтения": [
+        "Rn",
+        "Rm"
+      ],
+      "поляЗаписи": [
+        "Rd"
+      ],
+      "состояниеЧтения": [],
+      "состояниеЗаписи": [
+        "FPSR.QC"
+      ],
+      "выборЭлементаSIMD": {
+        "полеРазмера": "size",
+        "варианты": {
+          "01": {
+            "номерРегистра": [
+              "Rm"
+            ],
+            "номерЭлемента": [
+              "H",
+              "L",
+              "M"
+            ]
+          },
+          "10": {
+            "номерРегистра": [
+              "M",
+              "Rm"
+            ],
+            "номерЭлемента": [
+              "H",
+              "L"
+            ]
+          }
+        }
+      },
+      "источники": [
+        "https://github.com/rems-project/sail-arm/blob/329d5009fe33afcf6fa2cda0e52c1c1ed3d8a1d8/arm-v9.4-a/src/instrs64.sail",
+        "https://github.com/rems-project/sail-arm/blob/329d5009fe33afcf6fa2cda0e52c1c1ed3d8a1d8/arm-v9.4-a/src/v8_base.sail"
+      ]
+    },
+    {
+      "формы": [
+        "SQDMULH_asisdelem_R"
+      ],
+      "поляЧтения": [
+        "Rn",
+        "Rm"
+      ],
+      "поляЗаписи": [
+        "Rd"
+      ],
+      "состояниеЧтения": [],
+      "состояниеЗаписи": [
+        "FPSR.QC"
+      ],
+      "выборЭлементаSIMD": {
+        "полеРазмера": "size",
+        "варианты": {
+          "01": {
+            "номерРегистра": [
+              "Rm"
+            ],
+            "номерЭлемента": [
+              "H",
+              "L",
+              "M"
+            ]
+          },
+          "10": {
+            "номерРегистра": [
+              "M",
+              "Rm"
+            ],
+            "номерЭлемента": [
+              "H",
+              "L"
+            ]
+          }
+        }
+      },
+      "источники": [
+        "https://github.com/rems-project/sail-arm/blob/329d5009fe33afcf6fa2cda0e52c1c1ed3d8a1d8/arm-v9.4-a/src/instrs64.sail",
+        "https://github.com/rems-project/sail-arm/blob/329d5009fe33afcf6fa2cda0e52c1c1ed3d8a1d8/arm-v9.4-a/src/v8_base.sail"
+      ]
+    },
+    {
+      "формы": [
+        "SQRDMULH_asisdelem_R"
+      ],
+      "поляЧтения": [
+        "Rn",
+        "Rm"
+      ],
+      "поляЗаписи": [
+        "Rd"
+      ],
+      "состояниеЧтения": [],
+      "состояниеЗаписи": [
+        "FPSR.QC"
+      ],
+      "выборЭлементаSIMD": {
+        "полеРазмера": "size",
+        "варианты": {
+          "01": {
+            "номерРегистра": [
+              "Rm"
+            ],
+            "номерЭлемента": [
+              "H",
+              "L",
+              "M"
+            ]
+          },
+          "10": {
+            "номерРегистра": [
+              "M",
+              "Rm"
+            ],
+            "номерЭлемента": [
+              "H",
+              "L"
+            ]
+          }
+        }
+      },
+      "источники": [
+        "https://github.com/rems-project/sail-arm/blob/329d5009fe33afcf6fa2cda0e52c1c1ed3d8a1d8/arm-v9.4-a/src/instrs64.sail",
+        "https://github.com/rems-project/sail-arm/blob/329d5009fe33afcf6fa2cda0e52c1c1ed3d8a1d8/arm-v9.4-a/src/v8_base.sail"
+      ]
+    },
+    {
+      "формы": [
+        "FMLA_asisdelem_RH_H"
+      ],
+      "поляЧтения": [
+        "Rn",
+        "Rm",
+        "Rd"
+      ],
+      "поляЗаписи": [
+        "Rd"
+      ],
+      "состояниеЧтения": [
+        "FPCR"
+      ],
+      "состояниеЗаписи": [
+        "FPSR"
+      ],
+      "выборЭлементаSIMD": {
+        "номерРегистра": [
+          "Rm"
+        ],
+        "номерЭлемента": [
+          "H",
+          "L",
+          "M"
+        ]
+      },
+      "источники": [
+        "https://github.com/rems-project/sail-arm/blob/329d5009fe33afcf6fa2cda0e52c1c1ed3d8a1d8/arm-v9.4-a/src/instrs64.sail",
+        "https://github.com/rems-project/sail-arm/blob/329d5009fe33afcf6fa2cda0e52c1c1ed3d8a1d8/arm-v9.4-a/src/v8_base.sail"
+      ]
+    },
+    {
+      "формы": [
+        "FMLS_asisdelem_RH_H"
+      ],
+      "поляЧтения": [
+        "Rn",
+        "Rm",
+        "Rd"
+      ],
+      "поляЗаписи": [
+        "Rd"
+      ],
+      "состояниеЧтения": [
+        "FPCR"
+      ],
+      "состояниеЗаписи": [
+        "FPSR"
+      ],
+      "выборЭлементаSIMD": {
+        "номерРегистра": [
+          "Rm"
+        ],
+        "номерЭлемента": [
+          "H",
+          "L",
+          "M"
+        ]
+      },
+      "источники": [
+        "https://github.com/rems-project/sail-arm/blob/329d5009fe33afcf6fa2cda0e52c1c1ed3d8a1d8/arm-v9.4-a/src/instrs64.sail",
+        "https://github.com/rems-project/sail-arm/blob/329d5009fe33afcf6fa2cda0e52c1c1ed3d8a1d8/arm-v9.4-a/src/v8_base.sail"
+      ]
+    },
+    {
+      "формы": [
+        "FMUL_asisdelem_RH_H"
+      ],
+      "поляЧтения": [
+        "Rn",
+        "Rm"
+      ],
+      "поляЗаписи": [
+        "Rd"
+      ],
+      "состояниеЧтения": [
+        "FPCR"
+      ],
+      "состояниеЗаписи": [
+        "FPSR"
+      ],
+      "выборЭлементаSIMD": {
+        "номерРегистра": [
+          "Rm"
+        ],
+        "номерЭлемента": [
+          "H",
+          "L",
+          "M"
+        ]
+      },
+      "источники": [
+        "https://github.com/rems-project/sail-arm/blob/329d5009fe33afcf6fa2cda0e52c1c1ed3d8a1d8/arm-v9.4-a/src/instrs64.sail",
+        "https://github.com/rems-project/sail-arm/blob/329d5009fe33afcf6fa2cda0e52c1c1ed3d8a1d8/arm-v9.4-a/src/v8_base.sail"
+      ]
+    },
+    {
+      "формы": [
+        "FMLA_asisdelem_R_SD"
+      ],
+      "поляЧтения": [
+        "Rn",
+        "Rm",
+        "Rd"
+      ],
+      "поляЗаписи": [
+        "Rd"
+      ],
+      "состояниеЧтения": [
+        "FPCR"
+      ],
+      "состояниеЗаписи": [
+        "FPSR"
+      ],
+      "выборЭлементаSIMD": {
+        "полеРазмера": "sz",
+        "варианты": {
+          "0": {
+            "номерРегистра": [
+              "M",
+              "Rm"
+            ],
+            "номерЭлемента": [
+              "H",
+              "L"
+            ]
+          },
+          "1": {
+            "номерРегистра": [
+              "M",
+              "Rm"
+            ],
+            "номерЭлемента": [
+              "H"
+            ]
+          }
+        }
+      },
+      "источники": [
+        "https://github.com/rems-project/sail-arm/blob/329d5009fe33afcf6fa2cda0e52c1c1ed3d8a1d8/arm-v9.4-a/src/instrs64.sail",
+        "https://github.com/rems-project/sail-arm/blob/329d5009fe33afcf6fa2cda0e52c1c1ed3d8a1d8/arm-v9.4-a/src/v8_base.sail"
+      ]
+    },
+    {
+      "формы": [
+        "FMLS_asisdelem_R_SD"
+      ],
+      "поляЧтения": [
+        "Rn",
+        "Rm",
+        "Rd"
+      ],
+      "поляЗаписи": [
+        "Rd"
+      ],
+      "состояниеЧтения": [
+        "FPCR"
+      ],
+      "состояниеЗаписи": [
+        "FPSR"
+      ],
+      "выборЭлементаSIMD": {
+        "полеРазмера": "sz",
+        "варианты": {
+          "0": {
+            "номерРегистра": [
+              "M",
+              "Rm"
+            ],
+            "номерЭлемента": [
+              "H",
+              "L"
+            ]
+          },
+          "1": {
+            "номерРегистра": [
+              "M",
+              "Rm"
+            ],
+            "номерЭлемента": [
+              "H"
+            ]
+          }
+        }
+      },
+      "источники": [
+        "https://github.com/rems-project/sail-arm/blob/329d5009fe33afcf6fa2cda0e52c1c1ed3d8a1d8/arm-v9.4-a/src/instrs64.sail",
+        "https://github.com/rems-project/sail-arm/blob/329d5009fe33afcf6fa2cda0e52c1c1ed3d8a1d8/arm-v9.4-a/src/v8_base.sail"
+      ]
+    },
+    {
+      "формы": [
+        "FMUL_asisdelem_R_SD"
+      ],
+      "поляЧтения": [
+        "Rn",
+        "Rm"
+      ],
+      "поляЗаписи": [
+        "Rd"
+      ],
+      "состояниеЧтения": [
+        "FPCR"
+      ],
+      "состояниеЗаписи": [
+        "FPSR"
+      ],
+      "выборЭлементаSIMD": {
+        "полеРазмера": "sz",
+        "варианты": {
+          "0": {
+            "номерРегистра": [
+              "M",
+              "Rm"
+            ],
+            "номерЭлемента": [
+              "H",
+              "L"
+            ]
+          },
+          "1": {
+            "номерРегистра": [
+              "M",
+              "Rm"
+            ],
+            "номерЭлемента": [
+              "H"
+            ]
+          }
+        }
+      },
+      "источники": [
+        "https://github.com/rems-project/sail-arm/blob/329d5009fe33afcf6fa2cda0e52c1c1ed3d8a1d8/arm-v9.4-a/src/instrs64.sail",
+        "https://github.com/rems-project/sail-arm/blob/329d5009fe33afcf6fa2cda0e52c1c1ed3d8a1d8/arm-v9.4-a/src/v8_base.sail"
+      ]
+    },
+    {
+      "формы": [
+        "SQRDMLAH_asisdelem_R"
+      ],
+      "поляЧтения": [
+        "Rn",
+        "Rm",
+        "Rd"
+      ],
+      "поляЗаписи": [
+        "Rd"
+      ],
+      "состояниеЧтения": [],
+      "состояниеЗаписи": [
+        "FPSR.QC"
+      ],
+      "выборЭлементаSIMD": {
+        "полеРазмера": "size",
+        "варианты": {
+          "01": {
+            "номерРегистра": [
+              "Rm"
+            ],
+            "номерЭлемента": [
+              "H",
+              "L",
+              "M"
+            ]
+          },
+          "10": {
+            "номерРегистра": [
+              "M",
+              "Rm"
+            ],
+            "номерЭлемента": [
+              "H",
+              "L"
+            ]
+          }
+        }
+      },
+      "источники": [
+        "https://github.com/rems-project/sail-arm/blob/329d5009fe33afcf6fa2cda0e52c1c1ed3d8a1d8/arm-v9.4-a/src/instrs64.sail",
+        "https://github.com/rems-project/sail-arm/blob/329d5009fe33afcf6fa2cda0e52c1c1ed3d8a1d8/arm-v9.4-a/src/v8_base.sail"
+      ]
+    },
+    {
+      "формы": [
+        "SQRDMLSH_asisdelem_R"
+      ],
+      "поляЧтения": [
+        "Rn",
+        "Rm",
+        "Rd"
+      ],
+      "поляЗаписи": [
+        "Rd"
+      ],
+      "состояниеЧтения": [],
+      "состояниеЗаписи": [
+        "FPSR.QC"
+      ],
+      "выборЭлементаSIMD": {
+        "полеРазмера": "size",
+        "варианты": {
+          "01": {
+            "номерРегистра": [
+              "Rm"
+            ],
+            "номерЭлемента": [
+              "H",
+              "L",
+              "M"
+            ]
+          },
+          "10": {
+            "номерРегистра": [
+              "M",
+              "Rm"
+            ],
+            "номерЭлемента": [
+              "H",
+              "L"
+            ]
+          }
+        }
+      },
+      "источники": [
+        "https://github.com/rems-project/sail-arm/blob/329d5009fe33afcf6fa2cda0e52c1c1ed3d8a1d8/arm-v9.4-a/src/instrs64.sail",
+        "https://github.com/rems-project/sail-arm/blob/329d5009fe33afcf6fa2cda0e52c1c1ed3d8a1d8/arm-v9.4-a/src/v8_base.sail"
+      ]
+    },
+    {
+      "формы": [
+        "FMULX_asisdelem_RH_H"
+      ],
+      "поляЧтения": [
+        "Rn",
+        "Rm"
+      ],
+      "поляЗаписи": [
+        "Rd"
+      ],
+      "состояниеЧтения": [
+        "FPCR"
+      ],
+      "состояниеЗаписи": [
+        "FPSR"
+      ],
+      "выборЭлементаSIMD": {
+        "номерРегистра": [
+          "Rm"
+        ],
+        "номерЭлемента": [
+          "H",
+          "L",
+          "M"
+        ]
+      },
+      "источники": [
+        "https://github.com/rems-project/sail-arm/blob/329d5009fe33afcf6fa2cda0e52c1c1ed3d8a1d8/arm-v9.4-a/src/instrs64.sail",
+        "https://github.com/rems-project/sail-arm/blob/329d5009fe33afcf6fa2cda0e52c1c1ed3d8a1d8/arm-v9.4-a/src/v8_base.sail"
+      ]
+    },
+    {
+      "формы": [
+        "FMULX_asisdelem_R_SD"
+      ],
+      "поляЧтения": [
+        "Rn",
+        "Rm"
+      ],
+      "поляЗаписи": [
+        "Rd"
+      ],
+      "состояниеЧтения": [
+        "FPCR"
+      ],
+      "состояниеЗаписи": [
+        "FPSR"
+      ],
+      "выборЭлементаSIMD": {
+        "полеРазмера": "sz",
+        "варианты": {
+          "0": {
+            "номерРегистра": [
+              "M",
+              "Rm"
+            ],
+            "номерЭлемента": [
+              "H",
+              "L"
+            ]
+          },
+          "1": {
+            "номерРегистра": [
+              "M",
+              "Rm"
+            ],
+            "номерЭлемента": [
+              "H"
+            ]
+          }
+        }
+      },
+      "источники": [
+        "https://github.com/rems-project/sail-arm/blob/329d5009fe33afcf6fa2cda0e52c1c1ed3d8a1d8/arm-v9.4-a/src/instrs64.sail",
+        "https://github.com/rems-project/sail-arm/blob/329d5009fe33afcf6fa2cda0e52c1c1ed3d8a1d8/arm-v9.4-a/src/v8_base.sail"
+      ]
+    },
+    {
+      "формы": [
         "SSHR_asimdshf_R"
       ],
       "поляЧтения": [

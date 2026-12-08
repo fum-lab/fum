@@ -712,7 +712,7 @@ def attachFormResources($forms; $manifest; $conditions):
        | INDEX(.[]; .[0]."путь"[-1])) as $base
     | reduce $entries[] as $entry (.;
         ($base[$entry."имя"] // []) as $matches
-        | ($matches[0]."путь"[0:3]==["A64","simd_dp","asimdelem"]) as $vectorElement
+        | ($matches[0]."путь"[0:3]|IN(["A64","simd_dp","asimdelem"],["A64","simd_dp","asisdelem"])) as $vectorElement
         | [$matches[0]."поляКодировки"[]? | select(."ширина"==5 or
              ($vectorElement and ."имя"=="Rm" and ."ширина"==4)) | ."имя" | strings] as $fields
         | $entry."ресурсы" as $resources
