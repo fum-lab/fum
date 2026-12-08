@@ -84,12 +84,15 @@ if [[ $1 == --vz-учёт-кадров ]]; then
     return
 fi
 disk_history=0
-reuse_flags=()
-if [[ $1 == --vz-история-страницы-на-диске || $1 == --vz-возврат-к-адресу ]]; then disk_history=1; fi
-if [[ $1 == --vz-возврат-к-адресу ]]; then reuse_flags=(-DFUMA_PAGE_REUSE); fi
+history_flags=()
+if [[ $1 == --vz-история-страницы-на-диске || $1 == --vz-возврат-к-адресу || $1 == --vz-расход-адресов ]]; then
+    disk_history=1
+fi
+if [[ $1 == --vz-возврат-к-адресу ]]; then history_flags=(-DFUMA_PAGE_REUSE); fi
+if [[ $1 == --vz-расход-адресов ]]; then history_flags=(-DFUMA_PAGE_ADDRESS_TIMING); fi
 if [[ $disk_history == 1 ]]; then
     assemble vz-history-disk "${page_args[@]}" -DFUMA_VZ_PAGE_PAGING -DFUMA_TEST_LAZY_PAGE \
-        "-DFUMA_PAGE_FRAMES=$frames" "$bank_code" -DFUMA_PAGE_HISTORY -DFUMA_PAGE_HISTORY_DISK "${reuse_flags[@]+"${reuse_flags[@]}"}"
+        "-DFUMA_PAGE_FRAMES=$frames" "$bank_code" -DFUMA_PAGE_HISTORY -DFUMA_PAGE_HISTORY_DISK "${history_flags[@]+"${history_flags[@]}"}"
     [[ $(wc -c < "$output/vz-history-disk.Image") -le 65536 ]]
 else
     for history in early history forward mismatch; do
@@ -108,6 +111,7 @@ fi
 if [[ $1 == --vz-возврат-к-адресу ]]; then
     history_checks=(history:first reuse-missing:first exhaust:first)
 fi
+if [[ $1 == --vz-расход-адресов ]]; then history_checks=(history:first); fi
 for check in "${history_checks[@]}"; do
     history=${check%:*}
     address=${check#*:}
@@ -216,13 +220,15 @@ if [[ $1 == --vz-возврат-к-адресу ]]; then
     printf 'Apple VM: ранний → поздний → ранний результат в одном кадре; отсутствующий адрес отклонён; переполнение истории сохранило прежние записи\n'
     return
 fi
-printf 'Apple VM: четыре исторических повтора по адресу записи; отсутствие, ссылка вперёд и расхождение отклонены\n'
+if [[ $1 != --vz-расход-адресов ]]; then
+    printf 'Apple VM: четыре исторических повтора по адресу записи; отсутствие, ссылка вперёд и расхождение отклонены\n'
+fi
 if [[ $1 == --vz-история-страницы-на-диске ]]; then
     printf 'Apple VM: один образ прочитал историю через VirtIO Block; подмена CRC истории или публикации и отсутствие публикации отклонены\n'
     printf 'Apple VM: два представления по 96 байт читают одну страницу до и после дописывания; неверные диапазон, источник и CRC отклонены\n'
 fi
 
-if [[ $1 == --vz-история-страницы-на-диске ]]; then
+if [[ $disk_history == 1 ]]; then
     # Независимый эталон двух публикаций из результатов интерпретатора.
     for history in early history; do
         /usr/bin/perl -MCompress::Raw::Zlib=crc32 -e '
@@ -250,8 +256,8 @@ if [[ $1 == --vz-история-страницы-на-диске ]]; then
             open(my $address, "<:raw", $ARGV[0]) or die $!;
             read($address,my $record,8)==8 or die "address";
             print pack("V4 Q<2",0,1,1,0,0x123456789000,0), $record,
-                pack("Q<4",$ARGV[1],3,5,6), "\0"x440;
-        ' -- "$temp/$1" "$2" > "$temp/command"
+                pack("Q<6",$ARGV[1],3,5,6,0,$ARGV[2]), "\0"x424;
+        ' -- "$temp/$1" "$2" "${3:-0}" > "$temp/command"
         dd if="$temp/command" of="$disk" bs=512 count=1 conv=notrunc 2>/dev/null
     }
     run_history_publication() {
@@ -271,6 +277,10 @@ if [[ $1 == --vz-история-страницы-на-диске ]]; then
         run_history_publication "$3"
         cmp "$disk" "$expected"
     }
+    if [[ $1 == --vz-расход-адресов ]]; then
+        source "$source_dir/проверить-расход-адресов.sh.inc"
+        return
+    fi
     history_command first 2
     cp "$disk" "$expected"
     dd if="$temp/history-bank" of="$expected" bs=512 seek=88 conv=notrunc 2>/dev/null

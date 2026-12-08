@@ -59,6 +59,21 @@
     add x21, x20, x11
     cmp x21, #(3 * page_bytes)
     b.hi .Lfailure
+#ifdef FUMA_PAGE_ADDRESS_TIMING
+    ldr x11, .LpageAllocationMagic
+    adr x12, .Lsector
+    ldr x12, [x12, #80]
+    cbz x12, .Lfailure
+    stp x11, x12, [x10, #64]
+    isb
+    mrs x11, CNTFRQ_EL0
+    cbz x11, .Lfailure
+    mrs x12, CNTVCT_EL0
+    stp x11, x12, [x10, #80]
+    stp x20, x21, [x10, #104]
+    mov x11, #(3 * page_bytes)
+    str x11, [x10, #120]
+#endif
     str x21, [x10, #8]
     adr x22, .LpageJournal
     add x22, x22, x20
@@ -124,6 +139,14 @@
     cmp x11, #2
     b.eq .Lstop // Данные записаны, прежняя публикация всё ещё действует.
     adr x0, .LpageHistoryHeader
+#ifdef FUMA_PAGE_ADDRESS_TIMING
+    isb
+    mrs x11, CNTVCT_EL0
+    ldr x12, [x0, #88]
+    cmp x11, x12
+    b.ls .Lfailure
+    str x11, [x0, #96]
+#endif
     mov w1, #508
     bl .Lcrc32Bytes
     adr x1, .LpageHistoryHeader
@@ -132,3 +155,8 @@
     mov w2, #512
     bl .LpageWrite
     b .Lstop
+#ifdef FUMA_PAGE_ADDRESS_TIMING
+    .balign 8
+.LpageAllocationMagic:
+    .ascii "FUMALC01"
+#endif
