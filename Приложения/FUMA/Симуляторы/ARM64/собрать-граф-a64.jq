@@ -332,7 +332,7 @@ def instruction($labels; $pc; $wordCount; $pageOffset):
         ["SUBS_64S_addsub_imm", {Rd:"11111", Rn:uint($args[0]|reg;5), imm12:uint($args[1]|imm;12), sh:"0"}]
       elif $op == "cmp" and ($args|length) == 2 then
         ["SUBS_64_addsub_shift", shifted(31; $args[0]|reg; $args[1]|reg)]
-      elif ($args[0]|startswith("v")) and
+      elif (($args[0] // "")|startswith("v")) and
         (($op|IN("abs","neg","sqabs","sqneg","suqadd","usqadd")) or
          (($op|IN("cmgt","cmge","cmeq","cmle","cmlt")) and
           (($args[2] // "")|startswith("#"))))

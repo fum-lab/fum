@@ -83,6 +83,9 @@ casp x8, x9, x12, x13, [sp]
 caspl x8, x9, x12, x13, [sp]
 caspa x8, x9, x12, x13, [sp]
 caspal x8, x9, x12, x13, [sp]
+clrex
+clrex #0
+clrex #15
 ASM
 jq -Rn '[inputs | select(length > 0 and (startswith(".") | not))
     | split(" ") | {"операция":.[0], "операнды":(.[1:] | map(rtrimstr(",")))}]' \
@@ -93,7 +96,7 @@ encode() {
 "$llvm_bin/clang" -target aarch64-none-elf -march=armv8.4-a+crc+pauth -c "$out/эталон.S" -o "$out/эталон.o"
 "$llvm_bin/llvm-objdump" -d "$out/эталон.o" |
     awk '$1 ~ /^[0-9a-f]+:$/ && length($2) == 8 {print $2}' > "$out/llvm.words"
-[[ $(wc -l < "$out/llvm.words") -eq 75 ]]
+[[ $(wc -l < "$out/llvm.words") -eq 78 ]]
 encode "$1" | cmp "$out/llvm.words" -
 
 reject() {
@@ -134,4 +137,4 @@ reject casp '["w9","w10","w12","w13","[x10]"]' 'требует чётное на
 reject casp '["w8","w10","w12","w13","[x10]"]' 'требует чётное начало'
 reject caspa '["x8","x9","w12","w13","[sp]"]' 'Ожидался регистр x'
 reject caspal '["x8","x9","x12","x13","[xzr]"]' 'Ожидался регистр X'
-printf 'EXTR, CRC, FlagM, PAuth, ldstord, CAS, CASP: 75 слов совпали с LLVM, 26 неверных форм отклонены\n'
+printf 'EXTR, CRC, FlagM, PAuth, ldstord, CAS, CASP, CLREX: 78 слов совпали с LLVM, 26 неверных форм отклонены\n'
