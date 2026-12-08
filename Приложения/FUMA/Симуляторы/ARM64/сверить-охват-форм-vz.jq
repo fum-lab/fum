@@ -63,6 +63,10 @@ def liveLevels($forms):
           {probe: ."проверкаОставшейсяПамятиEL0VZ", scenario: "--vz-оставшаяся-память-el0", count: 18, formCount: 14, remainingMemory: true},
           {probe: ."проверкаНепосредственныхSIMDEL0VZ", scenario: "--vz-непосредственные-simd-el0", count: 16, formCount: 16, simdImmediate: true},
           {probe: ."проверкаПереносовSIMDEL0VZ", scenario: "--vz-переносы-simd-el0", count: 8, formCount: 8, simdInsert: true},
+          {probe: ."проверкаСкалярныхСдвиговSIMDEL0VZ", scenario: "--vz-скалярные-сдвиги-simd-el0", count: 33, formCount: 11, simdScalarShift: true},
+          {probe: ."проверкаСкалярныхПопарныхSIMDEL0VZ", scenario: "--vz-скалярные-попарные-simd-el0", count: 16, formCount: 11, simdScalarPair: true},
+          {probe: ."проверкаСкалярногоНасыщенияSIMDEL0VZ", scenario: "--vz-скалярное-насыщение-simd-el0", count: 5, formCount: 5, simdScalarSaturation: true},
+          {probe: ."проверкаСкалярногоFMOVEL0VZ", scenario: "--vz-скалярный-fmov-el0", count: 6, formCount: 3, scalarFmovImmediate: true},
           {probe: ."проверкаРазношириннойАрифметикиSIMDEL0VZ", scenario: "--vz-разноширинная-арифметика-simd-el0", count: 26, formCount: 26, simdDiff: true},
           {probe: ."проверкаАрифметикиПоЭлементуSIMDEL0VZ", scenario: "--vz-арифметика-по-элементу-simd-el0", count: 16, formCount: 16, simdElement: true},
           {probe: ."проверкаСкалярнойАрифметикиПоЭлементуSIMDEL0VZ", scenario: "--vz-скалярная-арифметика-по-элементу-simd-el0", count: 7, formCount: 7, simdScalarElement: true},
@@ -477,6 +481,38 @@ def liveLevels($forms):
                     and ."условиеПрофиля" == true and ."путь"[0:3] == ["A64","simd_dp","asimdimm"]) | ."путь"] | sort)
                   or (."слова" | unique | length) != 16
                   or ."значения" != {"форм":16,"случаев":16,"битРезультата":128}))
+             or ($expected.scalarFmovImmediate == true and
+                 (([."кодировки"[]."путь"] | unique) !=
+                  ([$forms[] | select(."тип" == "Instruction.Instruction"
+                    and ."условиеПрофиля" == true and ."путь"[0:3] == ["A64","simd_dp","floatimm"]) | ."путь"] | unique)
+                  or (."слова" | unique | length) != 6
+                  or any(."кодировки" | group_by(."путь")[]; (map(."поля".imm8) | sort) != ["01110000","10000000"])
+                  or ."значения" != {"форм":3,"случаев":6,"ширины":[16,32,64]}))
+             or ($expected.simdScalarSaturation == true and
+                 (([."кодировки"[]."путь"] | sort) !=
+                  ([$forms[] | select(."тип" == "Instruction.Instruction"
+                    and ."условиеПрофиля" == true and ."путь"[0:2] == ["A64","simd_dp"]
+                    and (."путь"[2] | IN("asisddiff","asisdsame2"))) | ."путь"] | sort)
+                  or (."слова" | unique | length) != 5
+                  or ."значения" != {"форм":5,"случаев":10,"насыщений":5}))
+             or ($expected.simdScalarPair == true and
+                 (([."кодировки"[]."путь"] | unique) !=
+                  ([$forms[] | select(."тип" == "Instruction.Instruction"
+                    and ."условиеПрофиля" == true and ."путь"[0:3] == ["A64","simd_dp","asisdpair"]) | ."путь"] | unique)
+                  or (."слова" | unique | length) != 16
+                  or any(."кодировки" | group_by(."путь")[] | select(.[0]."путь"[-1] | endswith("_SD"));
+                         (map(."поля".sz) | sort) != ["0","1"])
+                  or ."значения" != {"форм":11,"случаев":16,"ширины":[16,32,64]}))
+             or ($expected.simdScalarShift == true and
+                 (([."кодировки"[]."путь"] | unique) !=
+                  ([$forms[] | select(."тип" == "Instruction.Instruction"
+                    and ."условиеПрофиля" == true and ."путь"[0:3] == ["A64","simd_dp","asisdshf"]) | ."путь"] | unique)
+                  or (."слова" | unique | length) != 33
+                  or any(."кодировки" | group_by(."путь")[];
+                       (if .[0]."путь"[-1] | test("^(SHL|SLI)_") then ["1000000","1000111","1111111"]
+                        else ["1000000","1111001","1111111"] end) as $grid
+                       | (map(."поля".immh + ."поля".immb) | sort) != $grid)
+                  or ."значения" != {"форм":11,"случаев":33,"влево":[0,7,63],"вправо":[1,7,64]}))
              or ($expected.simdInsert == true and
                  (([."кодировки"[]."путь"] | sort) !=
                   ([$forms[] | select(."тип" == "Instruction.Instruction"
