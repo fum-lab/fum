@@ -177,6 +177,21 @@ def exclusivePairInstruction($op; $args):
         (if $wide then "64" else "32" end) + "_ldstexclp",
        {Rt:$rt,Rt2:$rt2,Rn:$rn} + $status];
 
+def rcpcUnscaledInstruction($op; $args):
+    ($op | ascii_upcase) as $mnemonic
+    | if ($args|length)!=2 then error($mnemonic + " требует регистр данных и адрес") else . end
+    | "^\\[(?<base>[^,\\[\\] ]+)(?:, *(?<offset>#-?(?:[0-9]+|0x[0-9a-f]+)))?\\]$" as $syntax
+    | if ($args[1]|test($syntax)|not)
+      then error($mnemonic + " требует адрес с необязательным знаковым смещением") else . end
+    | ($args[1] | capture($syntax)) as $address
+    | (($address.offset // "#0") | if startswith("#-") then ("#" + .[2:] | imm | -.) else imm end) as $offset
+    | if $offset < -256 or $offset > 255 then error($mnemonic + " требует смещение от −256 до 255") else . end
+    | (if ($op|IN("ldapurb","ldapurh","stlurb","stlurh")) then "w"
+       elif $op=="ldapursw" or ($args[0]|startswith("x")) then "x" else "w" end) as $prefix
+    | [$mnemonic + (if $prefix=="x" then "_64" else "_32" end) + "_ldapstl_unscaled",
+       {Rn:($address.base|baseRegisterBits), Rt:($args[0]|generalRegisterBits($prefix)),
+        imm9:uint(($offset + 512) % 512;9)}];
+
 def instruction($labels; $pc; $wordCount; $pageOffset):
     .[0] as $op | .[1:] as $args
     | if $op == "ret" and ($args|length) == 0 then ["RET_64R_branch_reg", {Rn:"11110"}]
@@ -204,6 +219,7 @@ def instruction($labels; $pc; $wordCount; $pageOffset):
       elif ($op|IN("crc32b","crc32h","crc32w","crc32x","crc32cb","crc32ch","crc32cw","crc32cx"))
         then crcInstruction($op; $args)
       elif ($op|test("^(pacga|(pac|aut)[id]z?[ab]|xpac[id])$")) then pointerAuthenticationInstruction($op; $args)
+      elif ($op|test("^(ldapur(s[bhw]|[bh])?|stlur[bh]?)$")) then rcpcUnscaledInstruction($op; $args)
       elif ($op|test("^(ldl?ar|stl?lr)[bh]?$")) then orderedMemoryInstruction($op; $args)
       elif ($op|IN("ldxp","ldaxp","stxp","stlxp")) then exclusivePairInstruction($op; $args)
       elif ($op|test("^(ldaxr|ldxr|stlxr|stxr)[bh]?$")) then exclusiveMemoryInstruction($op; $args)

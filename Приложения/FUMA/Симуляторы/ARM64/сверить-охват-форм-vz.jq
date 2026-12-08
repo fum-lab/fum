@@ -55,6 +55,7 @@ def liveLevels($forms):
           {probe: ."проверкаPAuthДанныхEL0VZ", scenario: "--vz-pauth-данные-el0", count: 19, pauthData: true},
           {probe: ."проверкаFlagMнаEL0VZ", scenario: "--vz-flagm-el0", count: 5, formCount: 3, flagm: true},
           {probe: ."проверкаCASPнаEL1VZ", scenario: "--vz-casp-ram", level: 1, count: 8, compareSwapPair: true},
+          {probe: ."проверкаRCpc2наEL1VZ", scenario: "--vz-rcpc2-ram", level: 1, count: 13, rcpc2: true},
           {probe: ."проверкаПарнойЭксклюзивнойПамятиEL1VZ", scenario: "--vz-exclusive-pair-ram", level: 1, count: 9, exclusivePair: true},
           {probe: ."проверкаЭксклюзивнойПамятиEL1VZ", scenario: "--vz-exclusive-ram", level: 1, count: 17, exclusive: true},
           {probe: ."проверкаCASнаEL1VZ", scenario: "--vz-cas-ram", level: 1, count: 16, compareSwap: true},
@@ -112,6 +113,14 @@ def liveLevels($forms):
                         and ."условиеПрофиля" == true
                         and ."ресурсыИнструкции"."эффектПамяти"."сравнениеИЗамена"."парныеПоля" == ["Rs","Rt"]) | ."путь"] | sort)
                   or ."значения" != {"NZCV":"a0000000","ширинаБайт":[8,16],"база":["X10","SP"],"совпадениеПары":true,"несовпадениеКаждойПоловины":true,"соседняяПамятьСохранена":true}))
+             or ($expected.rcpc2 == true and
+                 (."слова" != ["191f8001","195f8001","199f8001","19df8001","591f8001","595f8001",
+                                "599f8001","59df8001","991f8001","995f8001","999f8001","d91f8001","d95f8001"]
+                  or ([."кодировки"[]."путь"] | sort) !=
+                     ([$forms[] | select(."тип" == "Instruction.Instruction" and
+                         ."путь"[0:3] == ["A64","ldst","ldapstl_unscaled"] and ."условиеПрофиля"==true) | ."путь"] | sort)
+                  or ."значения" != {"NZCV":"a0000000","ширинаБайт":[1,2,4,8],"база":["X0"],
+                     "смещение":-8,"знаковоеРасширение":true,"нулевоеРасширение":true,"соседняяПамятьСохранена":true}))
              or ($expected.exclusivePair == true and
                  (."слова" != ["88230801","88238801","887f0801","887f8801",
                                 "c8230801","c8238801","c87f0801","c87f8801","d5033f5f"]

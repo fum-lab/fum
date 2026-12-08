@@ -1231,11 +1231,27 @@ case "${1:-}" in
         printf 'Apple VM: два кадра RAM, версии 1 → 2 → 1, по 4096 байт через VirtIO\n'
         printf 'Apple VM: обе версии по 0x0000123456789000, первые результаты FUMA %s, %s, общая страница %s\n' "${values[0]}" "${values[8]}" "${values[16]}"
         ;;
-    --vz-exclusive-ram|--vz-exclusive-pair-ram)
+    --vz-exclusive-ram|--vz-exclusive-pair-ram|--vz-rcpc2-ram)
         [[ $# == 2 && $2 == --квитанция && -f ${FUMA_A64_GRAPH_FORMS:-} ]] || exit 2
         build_vz
         stem=${1#--}
-        if [[ $1 == --vz-exclusive-pair-ram ]]; then
+        if [[ $1 == --vz-rcpc2-ram ]]; then
+            source="$source_dir/проба-rcpc2.S"
+            mutation=-DFUMA_BAD_SIGN_EXTENSION
+            values='{"NZCV":"a0000000","ширинаБайт":[1,2,4,8],"база":["X0"],
+                     "смещение":-8,"знаковоеРасширение":true,"нулевоеРасширение":true,
+                     "соседняяПамятьСохранена":true}'
+            words=(191f8001 195f8001 199f8001 19df8001 591f8001 595f8001 599f8001 59df8001
+                   991f8001 995f8001 999f8001 d91f8001 d95f8001)
+            paths=(STLURB_32_ldapstl_unscaled LDAPURB_32_ldapstl_unscaled LDAPURSB_64_ldapstl_unscaled LDAPURSB_32_ldapstl_unscaled
+                   STLURH_32_ldapstl_unscaled LDAPURH_32_ldapstl_unscaled LDAPURSH_64_ldapstl_unscaled LDAPURSH_32_ldapstl_unscaled
+                   STLUR_32_ldapstl_unscaled LDAPUR_32_ldapstl_unscaled LDAPURSW_64_ldapstl_unscaled
+                   STLUR_64_ldapstl_unscaled LDAPUR_64_ldapstl_unscaled)
+            graph_instructions=('stlurb w1 [x0,#-8]' 'ldapurb w1 [x0,#-8]' 'ldapursb x1 [x0,#-8]' 'ldapursb w1 [x0,#-8]'
+                                'stlurh w1 [x0,#-8]' 'ldapurh w1 [x0,#-8]' 'ldapursh x1 [x0,#-8]' 'ldapursh w1 [x0,#-8]'
+                                'stlur w1 [x0,#-8]' 'ldapur w1 [x0,#-8]' 'ldapursw x1 [x0,#-8]'
+                                'stlur x1 [x0,#-8]' 'ldapur x1 [x0,#-8]')
+        elif [[ $1 == --vz-exclusive-pair-ram ]]; then
             source="$source_dir/проба-парной-эксклюзивной-памяти.S"
             widths='[8,16]'
             words=(88230801 88238801 887f0801 887f8801
@@ -1260,9 +1276,14 @@ case "${1:-}" in
                                 'stxr w2 w1 [x0]' 'stlxr w2 w1 [x0]' 'ldxr w1 [x0]' 'ldaxr w1 [x0]'
                                 'stxr w2 x1 [x0]' 'stlxr w2 x1 [x0]' 'ldxr x1 [x0]' 'ldaxr x1 [x0]' 'clrex')
         fi
+        if [[ $1 != --vz-rcpc2-ram ]]; then
+            mutation=-DFUMA_SKIP_CLREX
+            values=$(jq -cn --argjson widths "$widths" '{"NZCV":"a0000000","ширинаБайт":$widths,"база":["X0"],
+              "статусЗаписи":0,"статусПослеCLREX":1,"соседняяПамятьСохранена":true}')
+        fi
         compare_graph_probe_words "$stem" "$1" "${words[@]}" < <(printf '%s\n' "${graph_instructions[@]}")
         assemble_source "$stem" "$source"
-        assemble_source "$stem-control" "$source" -DFUMA_SKIP_CLREX
+        assemble_source "$stem-control" "$source" "$mutation"
         "$llvm_bin/llvm-objdump" -d "$output/$stem.o" |
             awk -v words="${words[*]}" '
                 BEGIN { n = split(words, codes); for (i=1; i<=n; i++) wanted[codes[i]]=1 }
@@ -1279,12 +1300,11 @@ case "${1:-}" in
         names_json=$(jq -cn '$ARGS.positional' --args "${paths[@]}")
         profile=$(jq -ce --argjson names "$names_json" --slurpfile words <(printf '%s\n' "$words_json") \
             -f "$source_dir/сверить-кодировку-a64.jq" "$FUMA_A64_GRAPH_FORMS")
-        jq -cn --arg scenario "$1" --argjson widths "$widths" --argjson words "$words_json" --argjson profile "$profile" \
+        jq -cn --arg scenario "$1" --argjson values "$values" --argjson words "$words_json" --argjson profile "$profile" \
             --arg image "$(shasum -a 256 < "$output/$stem.Image" | cut -d' ' -f1)" \
             --arg control "$(shasum -a 256 < "$output/$stem-control.Image" | cut -d' ' -f1)" \
             '{"сценарий":$scenario,"уровень":1,"слова":$words,
-              "значения":{"NZCV":"a0000000","ширинаБайт":$widths,"база":["X0"],
-                  "статусЗаписи":0,"статусПослеCLREX":1,"соседняяПамятьСохранена":true},
+              "значения":$values,
               "образSHA256":$image,"контрольSHA256":$control,"подменаОтклонена":true} + $profile'
         ;;
     --vz-cas-ram|--vz-casp-ram)
