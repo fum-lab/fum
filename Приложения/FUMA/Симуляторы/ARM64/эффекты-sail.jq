@@ -678,3 +678,59 @@ def flagManipulationEffects($source; $base; $operation; $pattern):
              end)
       then error("Не совпадают кодировка или эффекты Sail: " + $operation) else . end
     | {"поляЧтения":["Rn"],"поляЗаписи":[],"состояниеЧтения":["NZCV"],"состояниеЗаписи":["NZCV"]};
+
+def pointerAuthenticationEffects($source; $base; $operation; $pattern):
+    ($operation == "XPAC") as $strip
+    | ($operation == "PACGA") as $generic
+    | ($operation | startswith("AUT")) as $authenticate
+    | (if $generic then "Rm" else "Rn" end) as $modifier
+    | (if $strip or $generic then false else $pattern[18:19] == "1" end) as $zero
+    | ($operation | ascii_downcase) as $name
+    | (if $generic then "dp_2src" else "dp_1src" end) as $family
+    | ("aarch64_instrs_integer_pac_" + (if $strip then "strip" else $name end) + "_" + $family) as $procedure
+    | ("decode_" + $name + "_" + $procedure) as $decoder
+    | ($source | functionBody($decoder)) as $decode
+    | ($source | functionBody("execute_" + $procedure)) as $execute
+    | ($operation[-2:]) as $key
+    | ("AP" + $key) as $keyRegister
+    | (if $strip then "Strip" elif $authenticate then "Auth" + $key else "AddPAC" + $key end) as $helper
+    | ($base | functionBody($helper)) as $body
+    | (if $authenticate then ", auth_then_branch" else "" end) as $authArgument
+    | sailPattern($source; $decoder; "DataProcReg") as $rawPattern
+    | if ($base | functionBody("HavePACExt") | contains("return(IsFeatureImplemented(FEAT_PAuth))") | not)
+         or ($decode | contains("let 'd = UInt(Rd);") and contains("if not_bool(HavePACExt()) then") | not)
+         or ($body | contains("PSTATE.EL") | not)
+         or (if $strip then
+               ($pattern | IN("110110101100000101000011111xxxxx","110110101100000101000111111xxxxx") | not)
+               or $rawPattern != "110110101100000101000x11111xxxxx"
+               or ($decode | contains("let data : bool = D == 0b1;") and contains("if n != 31 then")
+                   and contains("execute_aarch64_instrs_integer_pac_strip_dp_1src(d, data)") | not)
+               or ($execute | contains("X_set(d, 64) = Strip(X_read(d, 64), data)") | not)
+             elif $generic then
+               $pattern != "10011010110xxxxx001100xxxxxxxxxx" or $rawPattern != $pattern
+               or ($decode | contains("let 'm = UInt(Rm);") and contains("let 'n = UInt(Rn);")
+                   and contains("if m == 31 then {\n        source_is_sp = true")
+                   and contains("execute_aarch64_instrs_integer_pac_pacga_dp_2src(d, m, n, source_is_sp)") | not)
+               or ($execute | contains("X_set(d, 64) = AddPACGA(X_read(n, 64), SP_read())")
+                   and contains("X_set(d, 64) = AddPACGA(X_read(n, 64), X_read(m, 64))") | not)
+             else
+               ({PACIA:"000",PACIB:"001",PACDA:"010",PACDB:"011",AUTIA:"100",AUTIB:"101",AUTDA:"110",AUTDB:"111"}[$operation]) as $opcode
+               | ("110110101100000100" + (if $zero then "1" else "0" end) + $opcode
+                 + (if $zero then "11111xxxxx" else "xxxxxxxxxx" end)) != $pattern
+               or $rawPattern != ("110110101100000100x" + $opcode + "xxxxxxxxxx")
+               or ($decode | contains("let 'n = UInt(Rn);")
+                   and contains("if Z == 0b0 then {\n        if n == 31 then {\n            source_is_sp = true")
+                   and contains("if n != 31 then {\n            throw(Error_Undefined())")
+                   and contains("execute_" + $procedure + "(d, n, source_is_sp)") | not)
+               or ($execute | contains("X_set(d, 64) = " + $helper + "(X_read(d, 64), SP_read()" + $authArgument + ")")
+                   and contains("X_set(d, 64) = " + $helper + "(X_read(d, 64), X_read(n, 64)" + $authArgument + ")")
+                   and (if $authenticate then contains("let auth_then_branch : bool = false;") else true end) | not)
+             end)
+         or ($strip | not) and ($body | contains($keyRegister + "KeyHi_EL1[63 .. 0] @ " + $keyRegister + "KeyLo_EL1[63 .. 0]") | not)
+      then error("Не совпадают кодировка или эффекты PAuth Sail: " + $operation) else . end
+    | {"поляЧтения": (if $strip or $zero then ["Rd"] elif $generic then ["Rn","Rm"] else ["Rd","Rn"] end),
+       "поляЗаписи":["Rd"],
+       "состояниеЧтения": (["PSTATE"] + (if $strip then [] else
+          [$keyRegister + "KeyHi_EL1", $keyRegister + "KeyLo_EL1"] end)),
+       "состояниеЗаписи":[]}
+      + (if $strip or $zero then {} else {"поляСтековогоУказателя":[$modifier]} end);

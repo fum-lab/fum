@@ -512,7 +512,11 @@ def attachFormResources($forms; $manifest; $conditions):
                    and (. - $fields) == []))
              and all(["состояниеЧтения", "состояниеЗаписи"][]; . as $key
                  | ($resources[$key] | type == "array" and length == (unique | length)
-                   and (. - ["NZCV", "PC", "BTypeNext", "X30", "SP", "ELR", "SPSR", "PSTATE", "DLR_EL0", "DSPSR_EL0", "EDSCR"]) == []))
+                   and (. - (["NZCV", "PC", "BTypeNext", "X30", "SP", "ELR", "SPSR", "PSTATE", "DLR_EL0", "DSPSR_EL0", "EDSCR"]
+                       + (if $key == "состояниеЧтения" then
+                            [("IA","IB","DA","DB","GA") as $keyKind | ("Hi","Lo") as $half
+                             | "AP" + $keyKind + "Key" + $half + "_EL1"]
+                          else [] end))) == []))
              and ($resources."источники" | type == "array" and length > 0
                   and all(.[]; type == "string" and startswith("https://")))
              and ($resources | if has("эффектПамяти") then

@@ -551,6 +551,135 @@
     },
     {
       "поляЧтения": [
+        "Rn",
+        "Rm"
+      ],
+      "поляЗаписи": [
+        "Rd"
+      ],
+      "состояниеЧтения": [
+        "PSTATE",
+        "APGAKeyHi_EL1",
+        "APGAKeyLo_EL1"
+      ],
+      "состояниеЗаписи": [],
+      "поляСтековогоУказателя": [
+        "Rm"
+      ],
+      "формы": [
+        "PACGA_64P_dp_2src"
+      ],
+      "источники": [
+        "https://github.com/rems-project/sail-arm/blob/329d5009fe33afcf6fa2cda0e52c1c1ed3d8a1d8/arm-v9.4-a/src/instrs64.sail",
+        "https://github.com/rems-project/sail-arm/blob/329d5009fe33afcf6fa2cda0e52c1c1ed3d8a1d8/arm-v9.4-a/src/v8_base.sail"
+      ]
+    },
+    {
+      "поляЧтения": [
+        "Rd",
+        "Rn"
+      ],
+      "поляЗаписи": [
+        "Rd"
+      ],
+      "состояниеЧтения": [
+        "PSTATE",
+        "APDAKeyHi_EL1",
+        "APDAKeyLo_EL1"
+      ],
+      "состояниеЗаписи": [],
+      "поляСтековогоУказателя": [
+        "Rn"
+      ],
+      "формы": [
+        "AUTDA_64P_dp_1src",
+        "PACDA_64P_dp_1src"
+      ],
+      "источники": [
+        "https://github.com/rems-project/sail-arm/blob/329d5009fe33afcf6fa2cda0e52c1c1ed3d8a1d8/arm-v9.4-a/src/instrs64.sail",
+        "https://github.com/rems-project/sail-arm/blob/329d5009fe33afcf6fa2cda0e52c1c1ed3d8a1d8/arm-v9.4-a/src/v8_base.sail"
+      ]
+    },
+    {
+      "поляЧтения": [
+        "Rd",
+        "Rn"
+      ],
+      "поляЗаписи": [
+        "Rd"
+      ],
+      "состояниеЧтения": [
+        "PSTATE",
+        "APDBKeyHi_EL1",
+        "APDBKeyLo_EL1"
+      ],
+      "состояниеЗаписи": [],
+      "поляСтековогоУказателя": [
+        "Rn"
+      ],
+      "формы": [
+        "AUTDB_64P_dp_1src",
+        "PACDB_64P_dp_1src"
+      ],
+      "источники": [
+        "https://github.com/rems-project/sail-arm/blob/329d5009fe33afcf6fa2cda0e52c1c1ed3d8a1d8/arm-v9.4-a/src/instrs64.sail",
+        "https://github.com/rems-project/sail-arm/blob/329d5009fe33afcf6fa2cda0e52c1c1ed3d8a1d8/arm-v9.4-a/src/v8_base.sail"
+      ]
+    },
+    {
+      "поляЧтения": [
+        "Rd",
+        "Rn"
+      ],
+      "поляЗаписи": [
+        "Rd"
+      ],
+      "состояниеЧтения": [
+        "PSTATE",
+        "APIAKeyHi_EL1",
+        "APIAKeyLo_EL1"
+      ],
+      "состояниеЗаписи": [],
+      "поляСтековогоУказателя": [
+        "Rn"
+      ],
+      "формы": [
+        "AUTIA_64P_dp_1src",
+        "PACIA_64P_dp_1src"
+      ],
+      "источники": [
+        "https://github.com/rems-project/sail-arm/blob/329d5009fe33afcf6fa2cda0e52c1c1ed3d8a1d8/arm-v9.4-a/src/instrs64.sail",
+        "https://github.com/rems-project/sail-arm/blob/329d5009fe33afcf6fa2cda0e52c1c1ed3d8a1d8/arm-v9.4-a/src/v8_base.sail"
+      ]
+    },
+    {
+      "поляЧтения": [
+        "Rd",
+        "Rn"
+      ],
+      "поляЗаписи": [
+        "Rd"
+      ],
+      "состояниеЧтения": [
+        "PSTATE",
+        "APIBKeyHi_EL1",
+        "APIBKeyLo_EL1"
+      ],
+      "состояниеЗаписи": [],
+      "поляСтековогоУказателя": [
+        "Rn"
+      ],
+      "формы": [
+        "AUTIB_64P_dp_1src",
+        "PACIB_64P_dp_1src"
+      ],
+      "источники": [
+        "https://github.com/rems-project/sail-arm/blob/329d5009fe33afcf6fa2cda0e52c1c1ed3d8a1d8/arm-v9.4-a/src/instrs64.sail",
+        "https://github.com/rems-project/sail-arm/blob/329d5009fe33afcf6fa2cda0e52c1c1ed3d8a1d8/arm-v9.4-a/src/v8_base.sail"
+      ]
+    },
+    {
+      "поляЧтения": [
         "Rn"
       ],
       "поляЗаписи": [
@@ -2063,6 +2192,114 @@
       },
       "источники": [
         "https://github.com/rems-project/sail-arm/blob/329d5009fe33afcf6fa2cda0e52c1c1ed3d8a1d8/arm-v9.4-a/src/instrs64.sail"
+      ]
+    },
+    {
+      "поляЧтения": [
+        "Rd"
+      ],
+      "поляЗаписи": [
+        "Rd"
+      ],
+      "состояниеЧтения": [
+        "PSTATE"
+      ],
+      "состояниеЗаписи": [],
+      "формы": [
+        "XPACD_64Z_dp_1src",
+        "XPACI_64Z_dp_1src"
+      ],
+      "источники": [
+        "https://github.com/rems-project/sail-arm/blob/329d5009fe33afcf6fa2cda0e52c1c1ed3d8a1d8/arm-v9.4-a/src/instrs64.sail",
+        "https://github.com/rems-project/sail-arm/blob/329d5009fe33afcf6fa2cda0e52c1c1ed3d8a1d8/arm-v9.4-a/src/v8_base.sail"
+      ]
+    },
+    {
+      "поляЧтения": [
+        "Rd"
+      ],
+      "поляЗаписи": [
+        "Rd"
+      ],
+      "состояниеЧтения": [
+        "PSTATE",
+        "APDAKeyHi_EL1",
+        "APDAKeyLo_EL1"
+      ],
+      "состояниеЗаписи": [],
+      "формы": [
+        "AUTDZA_64Z_dp_1src",
+        "PACDZA_64Z_dp_1src"
+      ],
+      "источники": [
+        "https://github.com/rems-project/sail-arm/blob/329d5009fe33afcf6fa2cda0e52c1c1ed3d8a1d8/arm-v9.4-a/src/instrs64.sail",
+        "https://github.com/rems-project/sail-arm/blob/329d5009fe33afcf6fa2cda0e52c1c1ed3d8a1d8/arm-v9.4-a/src/v8_base.sail"
+      ]
+    },
+    {
+      "поляЧтения": [
+        "Rd"
+      ],
+      "поляЗаписи": [
+        "Rd"
+      ],
+      "состояниеЧтения": [
+        "PSTATE",
+        "APDBKeyHi_EL1",
+        "APDBKeyLo_EL1"
+      ],
+      "состояниеЗаписи": [],
+      "формы": [
+        "AUTDZB_64Z_dp_1src",
+        "PACDZB_64Z_dp_1src"
+      ],
+      "источники": [
+        "https://github.com/rems-project/sail-arm/blob/329d5009fe33afcf6fa2cda0e52c1c1ed3d8a1d8/arm-v9.4-a/src/instrs64.sail",
+        "https://github.com/rems-project/sail-arm/blob/329d5009fe33afcf6fa2cda0e52c1c1ed3d8a1d8/arm-v9.4-a/src/v8_base.sail"
+      ]
+    },
+    {
+      "поляЧтения": [
+        "Rd"
+      ],
+      "поляЗаписи": [
+        "Rd"
+      ],
+      "состояниеЧтения": [
+        "PSTATE",
+        "APIAKeyHi_EL1",
+        "APIAKeyLo_EL1"
+      ],
+      "состояниеЗаписи": [],
+      "формы": [
+        "AUTIZA_64Z_dp_1src",
+        "PACIZA_64Z_dp_1src"
+      ],
+      "источники": [
+        "https://github.com/rems-project/sail-arm/blob/329d5009fe33afcf6fa2cda0e52c1c1ed3d8a1d8/arm-v9.4-a/src/instrs64.sail",
+        "https://github.com/rems-project/sail-arm/blob/329d5009fe33afcf6fa2cda0e52c1c1ed3d8a1d8/arm-v9.4-a/src/v8_base.sail"
+      ]
+    },
+    {
+      "поляЧтения": [
+        "Rd"
+      ],
+      "поляЗаписи": [
+        "Rd"
+      ],
+      "состояниеЧтения": [
+        "PSTATE",
+        "APIBKeyHi_EL1",
+        "APIBKeyLo_EL1"
+      ],
+      "состояниеЗаписи": [],
+      "формы": [
+        "AUTIZB_64Z_dp_1src",
+        "PACIZB_64Z_dp_1src"
+      ],
+      "источники": [
+        "https://github.com/rems-project/sail-arm/blob/329d5009fe33afcf6fa2cda0e52c1c1ed3d8a1d8/arm-v9.4-a/src/instrs64.sail",
+        "https://github.com/rems-project/sail-arm/blob/329d5009fe33afcf6fa2cda0e52c1c1ed3d8a1d8/arm-v9.4-a/src/v8_base.sail"
       ]
     },
     {
