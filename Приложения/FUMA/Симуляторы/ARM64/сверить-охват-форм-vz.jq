@@ -76,6 +76,11 @@ def liveLevels($forms):
           {probe: ."проверкаПобитовыхОперацийSHA3EL0VZ", scenario: "--vz-побитовые-операции-sha3-el0", count: 4, formCount: 4, cryptoSHA3Bits: true},
           {probe: ."проверкаSHA512EL0VZ", scenario: "--vz-sha512-el0", count: 4, formCount: 4, cryptoSHA512: true},
           {probe: ."проверкаРаундовSHAEL0VZ", scenario: "--vz-раунды-sha-el0", count: 7, formCount: 7, cryptoSHARounds: true},
+          {probe: ."проверкаСкалярныхУнарныхFP16EL0VZ", scenario: "--vz-скалярные-унарные-fp16-el0", count: 20, formCount: 20, scalarUnaryFP16: true},
+          {probe: ."проверкаСкалярныхДвухоперандныхSIMDEL0VZ", scenario: "--vz-скалярные-двухоперандные-simd-el0", count: 40, formCount: 31, scalarBinarySIMD: true},
+          {probe: ."проверкаСкалярныхУнарныхSIMDEL0VZ", scenario: "--vz-скалярные-унарные-simd-el0", count: 35, formCount: 35, scalarUnarySIMD: true},
+          {probe: ."проверкаВекторныхДвухоперандныхFP32EL0VZ", scenario: "--vz-векторные-двухоперандные-fp32-el0", count: 29, formCount: 29, vectorBinaryFP32: true},
+          {probe: ."проверкаВекторныхУнарныхSIMDEL0VZ", scenario: "--vz-векторные-унарные-simd-el0", count: 39, formCount: 39, vectorUnarySIMD: true},
           {probe: ."проверкаРасширеннойВекторнойАрифметикиEL0VZ", scenario: "--vz-расширенная-векторная-арифметика-el0", count: 6, formCount: 6, vectorSame2: true},
           {probe: ."проверкаРазношириннойАрифметикиSIMDEL0VZ", scenario: "--vz-разноширинная-арифметика-simd-el0", count: 26, formCount: 26, simdDiff: true},
           {probe: ."проверкаАрифметикиПоЭлементуSIMDEL0VZ", scenario: "--vz-арифметика-по-элементу-simd-el0", count: 16, formCount: 16, simdElement: true},
@@ -524,6 +529,42 @@ def liveLevels($forms):
                     and ."условиеПрофиля" == true and ."путь"[0:3] == ["A64","simd_dp","cryptosha3"]) | ."путь"] | sort)
                   or (."слова" | unique | length) != 7
                   or ."значения" != {"форм":7,"случаев":7,"битВектора":128}))
+             or ($expected.vectorUnarySIMD == true and
+                 (([."кодировки"[]."путь"] | sort) !=
+                  ([$forms[] | select(."тип" == "Instruction.Instruction" and ."условиеПрофиля" == true
+                    and ."путь"[0:3] == ["A64","simd_dp","asimdmisc"]
+                    and (."путь"[-1]|test("^(F|SCVTF_|UCVTF_|URECPE_|URSQRTE_|NOT_)"))) | ."путь"] | sort)
+                  or (."слова" | unique | length) != 39
+                  or any(."кодировки"[]; ."поля".Q != "0")
+                  or ."значения" != {"форм":39,"случаев":39}))
+             or ($expected.vectorBinaryFP32 == true and
+                 (([."кодировки"[]."путь"] | sort) !=
+                  ([$forms[] | select(."тип" == "Instruction.Instruction" and ."условиеПрофиля" == true
+                    and ."путь"[0:3] == ["A64","simd_dp","asimdsame"]
+                    and (."путь"[-1]|test("^(F|ORR_)"))) | ."путь"] | sort)
+                  or (."слова" | unique | length) != 29
+                  or any(."кодировки"[]; ."поля".Q != "1")
+                  or ."значения" != {"форм":29,"случаев":29,"битВектора":128}))
+             or ($expected.scalarUnarySIMD == true and
+                 (([."кодировки"[]."путь"] | sort) !=
+                  ([$forms[] | select(."тип" == "Instruction.Instruction"
+                    and ."условиеПрофиля" == true and ."путь"[0:3] == ["A64","simd_dp","asisdmisc"]) | ."путь"] | sort)
+                  or (."слова" | unique | length) != 35
+                  or ."значения" != {"форм":35,"случаев":35}))
+             or ($expected.scalarBinarySIMD == true and
+                 (([."кодировки"[]."путь"] | unique) !=
+                  ([$forms[] | select(."тип" == "Instruction.Instruction"
+                    and ."условиеПрофиля" == true and ."путь"[0:3] == ["A64","simd_dp","asisdsame"]) | ."путь"] | unique)
+                  or (."слова" | unique | length) != 40
+                  or any(."кодировки" | group_by(."путь")[] | select(.[0]."путь"[-1]|startswith("F"));
+                         (map(."поля".sz) | sort) != ["0","1"])
+                  or ."значения" != {"форм":31,"случаев":46,"кодировок":40}))
+             or ($expected.scalarUnaryFP16 == true and
+                 (([."кодировки"[]."путь"] | sort) !=
+                  ([$forms[] | select(."тип" == "Instruction.Instruction"
+                    and ."условиеПрофиля" == true and ."путь"[0:3] == ["A64","simd_dp","asisdmiscfp16"]) | ."путь"] | sort)
+                  or (."слова" | unique | length) != 20
+                  or ."значения" != {"форм":20,"случаев":20,"ширина":16}))
              or ($expected.cryptoSHA512 == true and
                  (([."кодировки"[]."путь"] | sort) !=
                   [["A64","simd_dp","cryptosha512_2","SHA512SU0_VV2_cryptosha512_2"],
@@ -909,8 +950,14 @@ def attachBFCExecution:
           end
       end;
 
-def simdMovAliases:
+def instructionAliases:
     [
+      {path:["A64","simd_dp","asimdmisc","NOT_asimdmisc_R","MVN"], operation:"MVN_NOT_advsimd",
+       receipt:"проверкаВекторныхУнарныхSIMDEL0VZ", scenario:"--vz-векторные-унарные-simd-el0"},
+      {path:["A64","simd_dp","asimdsame","ORR_asimdsame_only","MOV"], operation:"MOV_ORR_advsimd_reg",
+       receipt:"проверкаВекторныхДвухоперандныхFP32EL0VZ", scenario:"--vz-векторные-двухоперандные-fp32-el0", sameOperands:true},
+      {path:["A64","dpreg","dp_1src","REV_64_dp_1src","REV64"], operation:"REV64_REV",
+       receipt:"проверкаОднооперандныхФормVZ", scenario:"--vz-однооперандные-формы-el0"},
       {path:["A64","simd_dp","asisdone","DUP_asisdone_only","MOV"], operation:"MOV_DUP_advsimd_elt",
        receipt:"проверкаСкалярногоDUPEL0VZ", scenario:"--vz-скалярный-dup-el0"},
       {path:["A64","simd_dp","asimdins","UMOV_asimdins_W_w","MOV"], operation:"MOV_UMOV_advsimd", imm5:"^[01]{2}100$",
@@ -923,21 +970,26 @@ def simdMovAliases:
        receipt:"проверкаПереносовSIMDEL0VZ", scenario:"--vz-переносы-simd-el0"}
     ];
 
-def checkSIMDMovAliases($forms):
+def checkInstructionAliases($forms):
     . as $report
-    | reduce (simdMovAliases[] | select($report[.receipt] != null)) as $alias (.;
+    | reduce (instructionAliases[] | select($report[.receipt] != null)) as $alias (.;
         if ([$forms[] | select(."путь" == $alias.path)
              | [."тип", ."операция", ."условиеПрофиля"]]) !=
            [["Instruction.InstructionAlias",$alias.operation,(if $alias.operandDependent then null else true end)]]
         then error("Каталог не подтверждает псевдоним " + ($alias.path | join("/")))
+        elif $alias.sameOperands and
+             ([$report[$alias.receipt]."кодировки"[] | select(."путь" == $alias.path[:-1]) | ."поля"]
+              | length != 1 or any(.[]; .Rn == null or .Rn != .Rm))
+        then error("Исходные регистры MOV не совпадают")
         elif $alias.imm5 != null and
+
            ([$report[$alias.receipt]."кодировки"[]
               | select(."путь" == $alias.path[:-1]) | ."поля".imm5]
             | length == 0 or any(.[]; type != "string" or (test($alias.imm5) | not)))
         then error("Операнд не соответствует псевдониму " + ($alias.path | join("/")))
         else . end);
 
-def simdMovExecution($aliases; $live):
+def instructionAliasExecution($aliases; $live):
     $aliases[."путь" | @json] as $alias
     | if $alias == null then null
       else $live[$alias.path[:-1] | @json].wordExecutions
@@ -1367,14 +1419,14 @@ checkCompareSwapContention
   then error("Состав отчёта форм ARM64 не совпадает с инвентарём")
   else guestWords as $guest
      | liveLevels($forms) as $live
-     | checkSIMDMovAliases($forms)
-     | INDEX(simdMovAliases[]; .path | @json) as $aliases
+     | checkInstructionAliases($forms)
+     | INDEX(instructionAliases[]; .path | @json) as $aliases
      | attachBFCExecution
      | attachBitfieldAliasExecution
      | attachCHKFEATExecution
      | ."деталиФорм" |= map(
          (if ."тип" == "Instruction.Instruction" then $live[."путь" | @json]
-          elif ."тип" == "Instruction.InstructionAlias" then simdMovExecution($aliases; $live)
+          elif ."тип" == "Instruction.InstructionAlias" then instructionAliasExecution($aliases; $live)
           else null end) as $case
          | if $case.wordRejection == null then . else . + {"гостевойОтказ": $case.wordRejection} end
          | if ($case.wordExecutions | length) == 0 then . else
