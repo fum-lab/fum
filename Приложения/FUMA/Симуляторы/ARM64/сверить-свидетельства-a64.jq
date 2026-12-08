@@ -23,6 +23,29 @@ def checkSimdRegisterMemoryResources($form; $resources):
         and $resources."состояниеЧтения" == [] and $resources."состояниеЗаписи" == []
     else true end;
 
+def simdPairMemoryForm:
+    ."путь" as $path
+    | $path[0:2] == ["A64","ldst"]
+      and ($path[-1] | test("^(LD|ST)(P_[SDQ]_ldstpair_(off|post|pre)|NP_[SDQ]_ldstnapair_offs)$"));
+
+def checkSimdPairMemoryResources($form; $resources):
+    if $form | simdPairMemoryForm then
+      INDEX($form."поляКодировки"[] | select(."имя" != null); ."имя") as $bits
+      | $form."путь"[2] as $mode
+      | ($bits.L."шаблон" == "1") as $load
+      | {"00":4,"01":8,"10":16}[$bits.opc."шаблон"] as $width
+      | {"ldstpair_pre":"до-доступа","ldstpair_post":"после-доступа"}[$mode] as $index
+      | $width != null and $bits.VR."шаблон" == "1"
+        and $resources."эффектПамяти" == ({"байтов":$width,"элементов":2,
+              "направление":(if $load then "чтение" else "запись" end)}
+              + if $index != null then {"индексация":$index} else {} end)
+        and $resources."поляЧтения" == (if $load then ["Rn"] else ["Rn","Rt","Rt2"] end)
+        and $resources."поляЗаписи" == ((if $load then ["Rt","Rt2"] else [] end)
+              + if $index != null then ["Rn"] else [] end)
+        and $resources."поляСтековогоУказателя" == ["Rn"]
+        and $resources."состояниеЧтения" == [] and $resources."состояниеЗаписи" == []
+    else true end;
+
 def one: length == 1;
 def accessor:
     {"MRS": "A64.MRS", "MSR_reg": "A64.MSRregister", "MSR_imm": "A64.MSRimmediate"}[."операция"];
@@ -887,6 +910,7 @@ def attachFormResources($forms; $manifest; $conditions):
                   and $resources."состояниеЧтения" == (if $scalarPairFP then ["FPCR"] else [] end)
                   and $resources."состояниеЗаписи" == (if $scalarPairFP then ["FPSR"] else [] end)
                 else true end)
+             and checkSimdPairMemoryResources($matches[0]; $resources)
              and checkRcpcResources($matches[0]; $resources)
              and checkAtomicMemoryResources($matches[0]; $resources)
              and checkExclusiveResources($matches[0]; $resources)
@@ -910,7 +934,7 @@ def attachFormResources($forms; $manifest; $conditions):
                               "вид":(if $load then "acquire" else "release" end),
                               "ограниченное":($matches[0]."операция" | test("^(LDLAR|STLLR)"))}
                          elif $matches[0]."путь"[2] == "ldapstl_unscaled" then true else $memory | has("упорядочение") | not end)
-                    and ($memory."байтов" != 16 or $matches[0]."путь"[0:3] == ["A64","ldst","comswappr"] or ($matches[0] | simdRegisterMemoryForm))
+                    and ($memory."байтов" != 16 or $matches[0]."путь"[0:3] == ["A64","ldst","comswappr"] or ($matches[0] | simdRegisterMemoryForm or simdPairMemoryForm))
                     and (if $matches[0]."путь"[0:3] == ["A64","ldst","comswap"] or
                             $matches[0]."путь"[0:3] == ["A64","ldst","comswappr"] then
                           ($matches[0]."путь"[2] == "comswappr") as $pair
@@ -927,7 +951,8 @@ def attachFormResources($forms; $manifest; $conditions):
                           and $resources."поляСтековогоУказателя" == ["Rn"]
                          else ($memory | has("сравнениеИЗамена") | not) and ($memory."направление" != "чтение-и-запись" or $memory."атомарныйОбмен" != null or $memory."атомарноеСложение" != null or $memory."атомарноеПреобразование" != null) end)
                     and (if $memory | has("элементов") then
-                          $memory."элементов" == 2 and ($memory."байтов" | IN(4,8))
+                          $memory."элементов" == 2 and (($memory."байтов" | IN(4,8)) or
+                            ($memory."байтов" == 16 and ($matches[0] | simdPairMemoryForm)))
                           and (if $memory."направление" == "чтение" then ."поляЗаписи" else ."поляЧтения" end
                                | (["Rt","Rt2"] - .) == [])
                          else true end)
