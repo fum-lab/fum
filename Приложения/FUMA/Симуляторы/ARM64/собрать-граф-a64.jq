@@ -72,11 +72,32 @@ def floatIntegerInstruction($op; $args):
        else $dst.width+$src.width end) as $width
     | [($op|ascii_upcase) + "_" + $width + "_float2int", {Rd:$dst.bits,Rn:$src.bits}];
 
+def vectorRegisters($args):
+    ($args | map(capture("^v(?<n>[0-9]|[12][0-9]|3[01])[.](?<width>8b|16b|4h|8h|2s|4s|2d)$")
+                   // error("Неверный векторный регистр SIMD-команды"))) as [$d,$n,$m]
+    | if $d.width!=$n.width or $d.width!=$m.width then error("Разная ширина SIMD-регистров") else [$d,$n,$m] end;
+
+def vectorRegisterFields($d; $n; $m):
+    {Q:(if $d.width|IN("16b","8h","4s","2d") then "1" else "0" end),
+     Rd:uint($d.n|tonumber;5), Rn:uint($n.n|tonumber;5), Rm:uint($m.n|tonumber;5)};
+
+def vectorSize($width): {"b":"00","h":"01","s":"10","d":"11"}[$width[-1:]];
+
+def vectorPermuteInstruction($op; $args):
+    if ($args|length)!=(if $op=="ext" then 4 else 3 end)
+    then error("Неверное число операндов перестановки SIMD") else . end
+    | vectorRegisters($args[:3]) as [$d,$n,$m]
+    | vectorRegisterFields($d; $n; $m) as $registers
+    | if $op=="ext" then
+        ($args[3] | imm) as $offset
+        | if ($d.width|IN("8b","16b")|not) or $offset>=($d.width[:-1]|tonumber)
+          then error("Недопустимый размер или смещение EXT")
+          else ["EXT_asimdext_only",$registers + {imm4:uint($offset;4)}] end
+      else [($op|ascii_upcase)+"_asimdperm_only",$registers + {size:vectorSize($d.width)}] end;
+
 def vectorSameInstruction($op; $args):
     if ($args|length)!=3 then error("SIMD-команда требует три регистра") else . end
-    | ($args | map(capture("^v(?<n>[0-9]|[12][0-9]|3[01])[.](?<width>8b|16b|4h|8h|2s|4s|2d)$")
-                   // error("Неверный векторный регистр SIMD-команды"))) as [$d,$n,$m]
-    | if $d.width!=$n.width or $d.width!=$m.width then error("Разная ширина SIMD-регистров") else . end
+    | vectorRegisters($args) as [$d,$n,$m]
     | ($op|IN("add","sub","sqadd","sqsub","uqadd","uqsub","smax","smin","umax","umin","cmgt","cmge","cmhi","cmhs","cmeq","cmtst","sshl","srshl","sqshl","sqrshl","ushl","urshl","uqshl","uqrshl","mul","mla","mls","pmul","sabd","uabd","saba","uaba","sqdmulh","sqrdmulh","shadd","srhadd","shsub","uhadd","urhadd","uhsub","smaxp","sminp","umaxp","uminp","addp")) as $arithmetic
     | if ($arithmetic|not) and ($d.width|IN("8b","16b")|not)
       then error("Логическая SIMD-команда требует 8B или 16B") else . end
@@ -89,9 +110,8 @@ def vectorSameInstruction($op; $args):
     | if ($op|IN("shadd","srhadd","shsub","uhadd","urhadd","uhsub","smaxp","sminp","umaxp","uminp")) and $d.width=="2d"
       then error("Недопустимый размер элемента для " + $op) else . end
     | [($op|ascii_upcase) + "_asimdsame_only",
-       ({Q:(if $d.width|IN("16b","8h","4s","2d") then "1" else "0" end),
-        Rd:uint($d.n|tonumber;5), Rn:uint($n.n|tonumber;5), Rm:uint($m.n|tonumber;5)}
-        + if $arithmetic then {size:{"b":"00","h":"01","s":"10","d":"11"}[$d.width[-1:]]} else {} end)];
+       (vectorRegisterFields($d; $n; $m)
+        + if $arithmetic then {size:vectorSize($d.width)} else {} end)];
 
 def extractInstruction($args):
     if ($args | length) != 4 then error("EXTR требует три регистра и смещение") else . end
@@ -250,6 +270,8 @@ def instruction($labels; $pc; $wordCount; $pageOffset):
         ["SUBS_64_addsub_shift", shifted(31; $args[0]|reg; $args[1]|reg)]
       elif ($op|IN("and","bic","orr","orn","eor","bsl","bit","bif","add","sub","sqadd","sqsub","uqadd","uqsub","smax","smin","umax","umin","cmgt","cmge","cmhi","cmhs","cmeq","cmtst","sshl","srshl","sqshl","sqrshl","ushl","urshl","uqshl","uqrshl","mul","mla","mls","pmul","sabd","uabd","saba","uaba","sqdmulh","sqrdmulh","shadd","srhadd","shsub","uhadd","urhadd","uhsub","smaxp","sminp","umaxp","uminp","addp")) and ($args[0]|startswith("v"))
         then vectorSameInstruction($op; $args)
+      elif ($op|IN("uzp1","uzp2","trn1","trn2","zip1","zip2","ext"))
+        then vectorPermuteInstruction($op; $args)
       elif ($op|IN("add","sub","and","eor","orr")) and ($args|length) == 3 then
         [{add:"ADD_64_addsub_shift", sub:"SUB_64_addsub_shift",
           and:"AND_64_log_shift", eor:"EOR_64_log_shift", orr:"ORR_64_log_shift"}[$op],

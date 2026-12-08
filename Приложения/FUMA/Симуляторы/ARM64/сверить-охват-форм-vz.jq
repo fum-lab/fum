@@ -49,6 +49,7 @@ def liveLevels($forms):
           {probe: ."проверкаСдвиговSIMDEL0VZ", scenario: "--vz-сдвиги-simd-el0", count: 56, formCount: 8, simdShift: true},
           {probe: ."проверкаПроизведенийSIMDEL0VZ", scenario: "--vz-произведения-simd-el0", count: 52, formCount: 10, simdProduct: true},
           {probe: ."проверкаПопарныхSIMDEL0VZ", scenario: "--vz-попарные-simd-el0", count: 67, formCount: 11, simdPair: true},
+          {probe: ."проверкаПерестановокSIMDEL0VZ", scenario: "--vz-перестановки-simd-el0", count: 66, formCount: 7, simdPermute: true},
           {probe: ."проверкаПреобразованийFPEL0VZ", scenario: "--vz-float2int-el0", count: 83, float2int: true},
           {probe: ."проверкаУмноженияИДеленияVZ", scenario: "--vz-умножение-и-деление-el0", count: 14},
           {probe: ."проверкаПамятиVZ", scenario: "--vz-память-el0", count: 13, family: ["A64","ldst","ldst_pos"]},
@@ -255,6 +256,25 @@ def liveLevels($forms):
                     (map(."поля" | .Q + .size)|sort) != $grid))
                   or (."слова"|unique|length)!=67
                   or ."значения" != {"форм":11,"случаев":134,"попарныхФорм":5,"половинныхФорм":6}))
+             or ($expected.simdPermute == true and
+                 ([$forms[] | select(."тип"=="Instruction.Instruction" and
+                    ((."путь"[0:3]==["A64","simd_dp","asimdperm"] and (."путь"[-1]|test("^(UZP1|UZP2|TRN1|TRN2|ZIP1|ZIP2)_asimdperm_only$")))
+                     or ."путь"==["A64","simd_dp","asimdext","EXT_asimdext_only"]) and
+                    ."условиеПрофиля"==true)] as $permute |
+                  ([."кодировки"[]."путь"]|unique) != ([$permute[]."путь"]|unique)
+                  or any($permute[];
+                    (."ресурсыИнструкции"."поляЧтения"|sort) != ["Rm","Rn"]
+                    or ."ресурсыИнструкции"."поляЗаписи" != ["Rd"]
+                    or ."ресурсыИнструкции"."состояниеЧтения" != []
+                    or ."ресурсыИнструкции"."состояниеЗаписи" != [])
+                  or (."кодировки"|group_by(."путь")|any(.[];
+                    if .[0]."путь"[-1]=="EXT_asimdext_only" then
+                      (map(."поля" | .Q + .imm4)|sort) !=
+                      ([range(8) | "0" + ([range(3;-1;-1) as $bit | (. / pow(2;$bit) | floor % 2 | tostring)]|join(""))]
+                       + [range(16) | "1" + ([range(3;-1;-1) as $bit | (. / pow(2;$bit) | floor % 2 | tostring)]|join(""))])
+                    else (map(."поля" | .Q + .size)|sort) != ["000","001","010","100","101","110","111"] end))
+                  or (."слова"|unique|length)!=66
+                  or ."значения" != {"форм":7,"перестановок":42,"смещенийEXT":24}))
              or ($expected.float2int == true and
                  (([."кодировки"[]."путь"] | sort) !=
                   ([$forms[] | select(."тип"=="Instruction.Instruction" and
