@@ -117,15 +117,18 @@ def guardValue($context):
         (.arguments[0] | levelAtom) as $target
         | if $target == null then null else $context.levels[$target] end
     elif ._type == "AST.Function" and .name == "IsHighestEL" and .parameters == []
-         and (.arguments | length) == 1 and (.arguments[0] | pstateEL) then
-        $context.level as $current
-        | if $current == "EL0" then false
-          elif $current | IN("EL1","EL2","EL3") then
-            ["EL2","EL3"] | map(select(. > $current) | $context.levels[.])
-            | if any(.[]; . == true) then false
-              elif all(.[]; . == false) then true
-              else null end
-          else null end
+         and (.arguments | length) == 1 then
+        (.arguments[0] | pstateEL) as $usesCurrent
+        | (if $usesCurrent then $context.level else .arguments[0] | levelAtom end) as $target
+        | if $target == null then null
+          elif $target == "EL0" then false
+          else ($usesCurrent or $target == $context.level or $target == $context.observedLevel) as $knownPresent
+          | (if $knownPresent then true else $context.levels[$target] end) as $present
+          | ["EL2","EL3"] | map(select(. > $target) | $context.levels[.])
+          | if $present == false or any(.[]; . == true) then false
+            elif $present == true and all(.[]; . == false) then true
+            else null end
+          end
     elif ._type == "AST.Function" and .name == "AArch64_CanTrapDC" and .parameters == []
          and (.arguments | length) == 3 and all(.arguments[]; ._type == "AST.Identifier")
          and .arguments[0].value == "CacheType_Data"
@@ -356,7 +359,7 @@ def attach($forms; $catalog; $witnesses; $rejections; $profile; $level; $levels;
     | ($profile."признаки" // {} | if $level == null then .
         elif .FEAT_AA64 == false then error("Снимок AArch64 противоречит профилю признаков")
         else .FEAT_AA64 = true end) as $accessFeatures
-    | {features: $accessFeatures, level: $level, levels: $levels, control: $control} as $accessContext
+    | {features: $accessFeatures, level: $level, observedLevel: $level, levels: $levels, control: $control} as $accessContext
     | INDEX($profile."формы"[]; formKey) as $conditions
     | if ($conditions | length) != ($profile."формы" | length)
          or ($conditions | length) != ($forms."формы" | length)
