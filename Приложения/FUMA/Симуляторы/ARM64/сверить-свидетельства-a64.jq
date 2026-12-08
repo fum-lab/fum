@@ -875,6 +875,11 @@ def attachFormResources($forms; $manifest; $conditions):
                   and $resources."состояниеЧтения" == ["FPCR"]
                   and $resources."состояниеЗаписи" == ["FPSR"]
                 else true end)
+             and (if $matches[0]."путь"[0:3]==["A64","simd_dp","asimdimm"] then
+                  $resources."поляЧтения" == (if ($name|test("^(BIC|ORR)_")) then ["Rd"] else [] end)
+                  and $resources."поляЗаписи" == ["Rd"]
+                  and $resources."состояниеЧтения" == [] and $resources."состояниеЗаписи" == []
+                else true end)
              and checkRcpcResources($matches[0]; $resources)
              and checkAtomicMemoryResources($matches[0]; $resources)
              and checkExclusiveResources($matches[0]; $resources)
