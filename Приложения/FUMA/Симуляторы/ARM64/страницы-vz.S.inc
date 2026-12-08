@@ -294,6 +294,28 @@
     add x1, x19, #page_bytes
     bl .LpageFetch
 
+#ifdef FUMA_PAGE_HISTORY_DISK
+    // Длина истории и CRC трёх страниц указаны в запросе.
+    adr x10, .Lsector
+    ldr x11, [x10, #40]
+    cbz x11, .Lfailure
+    cmp x11, #(3 * page_bytes)
+    b.hi .Lfailure
+    mov x20, #0
+.LpageReadHistory:
+    adr x10, .Lsector
+    add x10, x10, #48
+    ldr w2, [x10, x20, lsl #2]
+    mov x0, #56
+    add x0, x0, x20, lsl #3
+    adr x1, .LpageJournal
+    add x1, x1, x20, lsl #12
+    bl .LpageFetch
+    add x20, x20, #1
+    cmp x20, #3
+    b.lo .LpageReadHistory
+#endif
+
 #ifdef FUMA_TEST_PAGE_CACHED
     bl .LpageReadPublished
     bl .LmapNormalRAM
@@ -360,7 +382,11 @@
 #ifdef FUMA_TEST_PAGE_CACHED
     cmp w10, #(2 + 2 * page_sectors)
 #else
+#ifdef FUMA_PAGE_HISTORY_DISK
+    cmp w10, #(1 + 4 * page_sectors)
+#else
     cmp w10, #(1 + page_sectors)
+#endif
 #endif
     b.ne .Lfailure
 #ifdef FUMA_TEST_PAGE_PUBLISH
@@ -530,9 +556,15 @@
     .quad 0
 .LpageHistoryMagic:
     .ascii "FUMRES01"
+#ifdef FUMA_PAGE_HISTORY_DISK
+    .balign 16
+.LpageJournal:
+    .space (3 * page_bytes), 0
+#else
 .LpageJournal:
     .incbin FUMA_PAGE_HISTORY
 .LpageJournalEnd:
+#endif
     .balign 4
 #endif
 
@@ -545,9 +577,13 @@
     mov x26, x30
 #ifdef FUMA_PAGE_HISTORY
     adr x8, .LpageJournal
+    adr x12, .Lsector
+#ifdef FUMA_PAGE_HISTORY_DISK
+    ldr x11, [x12, #40]
+#else
     adr x11, .LpageJournalEnd
     sub x11, x11, x8
-    adr x12, .Lsector
+#endif
     ldr x12, [x12, #32] // Адрес неизменяемой записи результата.
     tst x12, #7
     b.ne .Lfailure

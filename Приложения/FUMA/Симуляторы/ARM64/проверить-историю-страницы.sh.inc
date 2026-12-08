@@ -42,21 +42,50 @@ while IFS= read -r value; do history_values+=("$value"); done < "$temp/резу�
     save("second",pack("Q<",$second));
 ' -- "$temp" "${history_values[@]}"
 cmp "$temp/early" <(head -c "$(wc -c < "$temp/early" | tr -d '[:space:]')" "$temp/history")
-for history in early history forward mismatch; do
-    assemble "vz-history-$history" "${page_args[@]}" -DFUMA_VZ_PAGE_PAGING -DFUMA_TEST_LAZY_PAGE \
-        "-DFUMA_PAGE_FRAMES=$frames" "$bank_code" "-DFUMA_PAGE_HISTORY=\"$temp/$history\""
-    [[ $(wc -c < "$output/vz-history-$history.Image") -le 65536 ]]
-done
-for check in early:first history:first history:second history:first early:second forward:first mismatch:first; do
+if [[ $1 == --vz-история-страницы-на-диске ]]; then
+    assemble vz-history-disk "${page_args[@]}" -DFUMA_VZ_PAGE_PAGING -DFUMA_TEST_LAZY_PAGE \
+        "-DFUMA_PAGE_FRAMES=$frames" "$bank_code" -DFUMA_PAGE_HISTORY -DFUMA_PAGE_HISTORY_DISK
+    [[ $(wc -c < "$output/vz-history-disk.Image") -le 65536 ]]
+else
+    for history in early history forward mismatch; do
+        assemble "vz-history-$history" "${page_args[@]}" -DFUMA_VZ_PAGE_PAGING -DFUMA_TEST_LAZY_PAGE \
+            "-DFUMA_PAGE_FRAMES=$frames" "$bank_code" "-DFUMA_PAGE_HISTORY=\"$temp/$history\""
+        [[ $(wc -c < "$output/vz-history-$history.Image") -le 65536 ]]
+    done
+fi
+history_checks=(early:first history:first history:second history:first early:second forward:first mismatch:first)
+if [[ $1 == --vz-история-страницы-на-диске ]]; then history_checks+=(bad-crc:first); fi
+for check in "${history_checks[@]}"; do
     history=${check%:*}
     address=${check#*:}
     cp "$temp/seed" "$disk"
     /usr/bin/perl -e 'print pack("V4 Q<", 0,1,1,0,0x123456789000), "\0"x488' > "$temp/command"
     dd if="$temp/$address" of="$temp/command" bs=1 seek=32 conv=notrunc 2>/dev/null
+    page_image="vz-history-$history"
+    if [[ $1 == --vz-история-страницы-на-диске ]]; then
+        page_image=vz-history-disk
+        source_history="$temp/$history"
+        if [[ $history == bad-crc ]]; then source_history="$temp/history"; fi
+        /usr/bin/perl -MCompress::Raw::Zlib=crc32 -e '
+            open(my $file, "<:raw", $ARGV[0]) or die $!;
+            local $/;
+            my $data = <$file>;
+            my $length = length($data);
+            die "history size" if $length > 12288;
+            $data .= "\0" x (12288 - $length);
+            my @crc = map { crc32(substr($data,4096*$_,4096)) } 0..2;
+            $crc[0] ^= 1 if $ARGV[1] eq "bad-crc";
+            open(my $content, ">:raw", $ARGV[2]) or die $!;
+            print {$content} $data or die $!;
+            close($content) or die $!;
+            print pack("Q< V3", $length, @crc);
+        ' -- "$source_history" "$history" "$temp/disk-history" > "$temp/history-header"
+        dd if="$temp/history-header" of="$temp/command" bs=1 seek=40 conv=notrunc 2>/dev/null
+        dd if="$temp/disk-history" of="$disk" bs=512 seek=56 conv=notrunc 2>/dev/null
+    fi
     dd if="$temp/command" of="$disk" bs=512 count=1 conv=notrunc 2>/dev/null
     dd if=/dev/zero of="$disk" bs=512 count=8 seek=8 conv=notrunc 2>/dev/null
     cp "$disk" "$expected"
-    page_image="vz-history-$history"
     status=0
     guest_pages > "$temp/history.stdout" 2> "$temp/history.stderr" || status=$?
     case "$check" in
@@ -68,3 +97,6 @@ for check in early:first history:first history:second history:first early:second
     cmp "$disk" "$expected"
 done
 printf 'Apple VM: четыре исторических повтора по адресу записи; отсутствие, ссылка вперёд и расхождение отклонены\n'
+if [[ $1 == --vz-история-страницы-на-диске ]]; then
+    printf 'Apple VM: один образ прочитал историю через VirtIO Block; подмена CRC носителя отклонена\n'
+fi
