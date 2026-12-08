@@ -276,6 +276,10 @@
     ldr x12, =page_address
     cmp x11, x12
     b.ne .Lfailure
+#ifdef FUMA_PAGE_HISTORY
+    ldr x11, [x10, #24]
+    cbnz x11, .Lfailure // Версию и вход выбирает адрес записи результата.
+#else
     ldr w11, [x10, #24]
     cmp w11, #2
     b.ne .Lfailure
@@ -283,6 +287,7 @@
     cbz w23, .Lfailure
     cmp w23, #15
     b.hi .Lfailure
+#endif
 
     ldr w0, [x18, #4]
     ldr w2, [x18, #16]
@@ -318,7 +323,11 @@
     ldr x0, =page_address
     mov w1, #page_bytes
     bl .Lcrc32Bytes
+#ifdef FUMA_PAGE_HISTORY
+    ldr w1, .LpageReplayCRC
+#else
     ldr w1, [x18, #8]
+#endif
     cmp w0, w1
     b.ne .Lfailure
 
@@ -328,7 +337,11 @@
     ldr x0, =page_address
     mov w1, #page_bytes
     bl .Lcrc32Bytes
+#ifdef FUMA_PAGE_HISTORY
+    ldr w1, .LpageReplayCRC
+#else
     ldr w1, [x18, #8]
+#endif
     cmp w0, w1
     b.ne .Lfailure
     dsb sy
@@ -454,12 +467,30 @@
     str w11, [x10]
     mov x17, x30
     bl .LpageLazyGet
+#ifdef FUMA_PAGE_HISTORY
+    adr x10, .LpageJournalReference
+    ldr x10, [x10]
+    mov x11, #0
+.LpageValidateByte:
+    ldrb w12, [x19, x11]
+    ldrb w13, [x10, x11]
+    cmp w12, w13
+    b.ne .Lfailure
+    add x11, x11, #1
+    cmp x11, #page_bytes
+    b.lo .LpageValidateByte
+#endif
     mov x0, x19
     mov w1, #page_bytes
     bl .Lcrc32Bytes
+#ifdef FUMA_PAGE_HISTORY
+    adr x10, .LpageReplayCRC
+    str w0, [x10]
+#else
     ldr w1, [x18, #8]
     cmp w0, w1
     b.ne .Lfailure
+#endif
     mov x30, x17
     ldr x0, =page_address
     adr x10, .LpageL3
@@ -489,6 +520,21 @@
     .endr
 .LpageFaultCount:
     .word 0
+#ifdef FUMA_PAGE_HISTORY
+.LpageReplayCRC:
+    .word 0
+    .balign 8
+.LpageRecipeParameters:
+    .quad 0, 0
+.LpageJournalReference:
+    .quad 0
+.LpageHistoryMagic:
+    .ascii "FUMRES01"
+.LpageJournal:
+    .incbin FUMA_PAGE_HISTORY
+.LpageJournalEnd:
+    .balign 4
+#endif
 
 #endif
 
@@ -497,13 +543,73 @@
     ldr w11, [x10]
     cbnz w11, .LpageLazyHit
     mov x26, x30
+#ifdef FUMA_PAGE_HISTORY
+    adr x8, .LpageJournal
+    adr x11, .LpageJournalEnd
+    sub x11, x11, x8
+    adr x12, .Lsector
+    ldr x12, [x12, #32] // Адрес неизменяемой записи результата.
+    tst x12, #7
+    b.ne .Lfailure
+    adds x13, x12, #40
+    b.cs .Lfailure
+    cmp x13, x11
+    b.hi .Lfailure
+    add x9, x8, x12
+    ldp x10, x14, [x9]
+    ldr x11, .LpageHistoryMagic
+    cmp x10, x11
+    b.ne .Lfailure
+    ldr x11, =page_address
+    cmp x14, x11
+    b.ne .Lfailure
+    ldp x4, x5, [x9, #16] // Рецепт и вход.
+    ldr x6, [x9, #32] // Байты исходного результата.
+    orr x7, x4, x5
+    tst x7, #7
+    b.ne .Lfailure
+    adds x7, x4, #16
+    b.cs .Lfailure
+    cmp x7, x12
+    b.hi .Lfailure
+    adds x7, x5, #8
+    b.cs .Lfailure
+    cmp x7, x12
+    b.hi .Lfailure
+    adds x7, x6, #page_bytes
+    b.cs .Lfailure
+    cmp x7, x12
+    b.hi .Lfailure
+    ldr x23, [x8, x5]
+    cbz x23, .Lfailure
+    cmp x23, #15
+    b.hi .Lfailure
+    add x4, x8, x4
+    ldp x4, x5, [x4]
+    cmp x4, #15
+    b.hi .Lfailure
+    cmp x5, #15
+    b.hi .Lfailure
+    adr x10, .LpageRecipeParameters
+    stp x4, x5, [x10]
+    add x7, x8, x6
+    adr x10, .LpageJournalReference
+    str x7, [x10]
+#else
     adr x10, .Lsector
     ldr w23, [x10, #28]
+#endif
     mov x21, #0
 .LpageLazySector:
     mov x0, x23
+#ifdef FUMA_PAGE_HISTORY
+    adr x10, .LpageRecipeParameters
+    ldp x1, x2, [x10]
+    add x2, x2, x21
+#else
     mov x1, #3
     add x2, x21, #4
+#endif
     bl .Lcompute
     cmp x1, #1
     b.ne .Lfailure

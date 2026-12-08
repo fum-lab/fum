@@ -977,8 +977,9 @@ case "${1:-}" in
         fi
         printf 'Apple VM: форма из семантики %s, шесть ответов совпали с FUMA\n' "$words"
         ;;
-    --vz-перенос-страниц)
+    --vz-перенос-страниц|--vz-история-страницы)
         [[ $# == 1 || ( $# == 3 && $2 == --окно-fumos && -f $3 ) ]]
+        [[ $1 != --vz-история-страницы || $# == 3 ]]
         build_vz
         build_probe
         graph="$repo/fuma/packages/три-исполнителя/ARM64/перестановка.json"
@@ -1124,6 +1125,10 @@ case "${1:-}" in
             fi
             cmp "$expected" "$disk"
         }
+        if [[ $1 == --vz-история-страницы ]]; then
+            source "$source_dir/проверить-историю-страницы.sh.inc"
+            exit 0
+        fi
         for stage in 1 2 3 4 5 6 7; do
             cp "$temp/seed" "$disk"
             command_sector "$stage" 0 0
