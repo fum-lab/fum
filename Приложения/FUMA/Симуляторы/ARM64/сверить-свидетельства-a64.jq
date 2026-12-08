@@ -744,6 +744,8 @@ def attachFormResources($forms; $manifest; $conditions):
         | ($immediateShift and ($name|test("^([SU]Q|SQR|UQR)"))) as $immediateShiftQC
         | ($matches[0]."путь"[0:3]==["A64","simd_dp","asimddiff"]) as $vectorDiff
         | ($vectorDiff and ($name|test("^SQDM"))) as $vectorDiffQC
+        | (($matches[0]."путь"[0:3]|IN(["A64","simd_dp","asimdsame"],["A64","simd_dp","asimdsamefp16"]))
+           and ($name|test("^F") and (test("^(FAMAX|FAMIN|FSCALE)_")|not))) as $vectorBinaryFP
         | if ($matches | one)
              and all(["поляЧтения", "поляЗаписи"][]; . as $key
                  | ($resources[$key] | type == "array" and length == (unique | length)
@@ -764,7 +766,7 @@ def attachFormResources($forms; $manifest; $conditions):
                             elif ($matches[0]."путь"[-1]|endswith("_SD")) then ["FPSR.IOC","FPSR.IDC"]
                             else ["FPSR.IOC"] end
                           else [] end)
-                       + (if $scalarFP or $fusedFP or $compareFP or $conditionalFP or $scaledFP or $conversionFP or $unaryFP or $vectorFPMisc or $vectorHalfMisc or $scalarMiscFP or $scalarSameFP or $vectorElementFP or $immediateShiftFP then
+                       + (if $scalarFP or $fusedFP or $compareFP or $conditionalFP or $scaledFP or $conversionFP or $unaryFP or $vectorFPMisc or $vectorHalfMisc or $scalarMiscFP or $scalarSameFP or $vectorElementFP or $immediateShiftFP or $vectorBinaryFP then
                             if $key == "состояниеЧтения" then ["FPCR"] else ["FPSR"] end
                           else [] end))) == []))
              and ($resources."источники" | type == "array" and length > 0
@@ -865,6 +867,13 @@ def attachFormResources($forms; $manifest; $conditions):
                   and $resources."поляЗаписи" == ["Rd"]
                   and $resources."состояниеЧтения" == []
                   and $resources."состояниеЗаписи" == (if $vectorDiffQC then ["FPSR.QC"] else [] end)
+                else true end)
+             and (if $vectorBinaryFP then
+                  $resources."поляЧтения" == (["Rn","Rm"] +
+                     (if ($name|test("^FML[AS][L2]*_")) then ["Rd"] else [] end))
+                  and $resources."поляЗаписи" == ["Rd"]
+                  and $resources."состояниеЧтения" == ["FPCR"]
+                  and $resources."состояниеЗаписи" == ["FPSR"]
                 else true end)
              and checkRcpcResources($matches[0]; $resources)
              and checkAtomicMemoryResources($matches[0]; $resources)

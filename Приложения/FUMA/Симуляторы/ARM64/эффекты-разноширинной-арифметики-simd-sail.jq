@@ -3,10 +3,7 @@ include "тела-sail";
 def vectorDisparateResources($source):
     . as $catalog
     | "aarch64_instrs_vector_arithmetic_binary_disparate_" as $prefix
-    | ($source | [scan("(?m)^function clause __DecodeA64_DataProcFPSIMD \\(\\(pc, \\(\\[([^\\]]+)\\][^\\n]*\\n([\\s\\S]*?)\\n\\}")
-      | select(.[1]|contains($prefix))
-      | {mask:(.[0]|split(", ")|map({"bitzero":"0","bitone":"1","_":"x"}[.])|join("")),
-         decoder:(.[1]|capture("(?<name>decode_[a-z0-9_]+"+$prefix+"[a-z0-9_]+)\\(").name)}]) as $clauses
+    | ($source | simdDecodeClauses($prefix)) as $clauses
     | [$catalog."формы"[] | select(."тип"=="Instruction.Instruction" and
           ."путь"[0:3]==["A64","simd_dp","asimddiff"])
       | ."путь"[-1] as $name
