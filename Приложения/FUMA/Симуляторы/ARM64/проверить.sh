@@ -1236,6 +1236,30 @@ case "${1:-}" in
         printf 'Apple VM: два кадра RAM, версии 1 → 2 → 1, по 4096 байт через VirtIO\n'
         printf 'Apple VM: обе версии по 0x0000123456789000, первые результаты FUMA %s, %s, общая страница %s\n' "${values[0]}" "${values[8]}" "${values[16]}"
         ;;
+    --vz-запрет-записи-частоты)
+        [[ $# == 2 && $2 == --квитанция ]] || exit 2
+        build_vz
+        stem=vz-cntfrq-write
+        source="$source_dir/проба-записи-частоты-el1-el0.S"
+        assemble_source "$stem" "$source"
+        assemble_source "$stem-control" "$source" -DFUMA_BAD_CNTFRQ_TRAP
+        "$llvm_bin/llvm-objdump" -d "$output/$stem.o" |
+            awk '$2=="d51be004" && $3=="msr" {print $2}' |
+            cmp <(printf 'd51be004\nd51be004\n') -
+        bounded "$output/vz" --проверить-arm64 "$output/$stem.Image" > "$output/$stem.stdout"
+        printf 'FUMA:VZ:PSCI:OFF\n' | cmp - "$output/$stem.stdout"
+        status=0
+        bounded "$output/vz" --проверить-arm64 "$output/$stem-control.Image" \
+            > "$output/$stem-control.stdout" 2> "$output/$stem-control.stderr" || status=$?
+        [[ "$status" == 4 && ! -s "$output/$stem-control.stdout" ]]
+        printf 'FUMA:VZ:TIMEOUT\n' | cmp - "$output/$stem-control.stderr"
+        jq -cn --arg scenario "$1" \
+            --arg image "$(shasum -a 256 < "$output/$stem.Image" | cut -d' ' -f1)" \
+            --arg control "$(shasum -a 256 < "$output/$stem-control.Image" | cut -d' ' -f1)" \
+            '{"сценарий":$scenario,"уровниОтказа":[1,0],"уровеньОбработчика":1,
+              "классИсключения":0,"слово":"d51be004","частотаСохранена":true,
+              "образSHA256":$image,"контрольSHA256":$control,"подменаОтклонена":true}'
+        ;;
     --vz-системные-псевдонимы-el1)
         [[ $# == 2 && $2 == --квитанция && -f ${FUMA_A64_GRAPH_FORMS:-} ]] || exit 2
         build_vz

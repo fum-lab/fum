@@ -1738,6 +1738,30 @@ def accessCoverageByLevel:
             | map(.[0] + {"позиций":length} | del(."уровень")))}})
     | from_entries;
 
+def cntfrqWriteAccess:
+    ."регистр" == "CNTFRQ_EL0" and ."операция" == "A64.MSRregister" and ."направление" == "запись";
+
+def compareCNTFRQWrite:
+    ."проверкаЗапретаЗаписиЧастотыVZ" as $receipt
+    | if $receipt == null then .
+      elif ($receipt | del(."образSHA256",."контрольSHA256")) != {
+               "сценарий":"--vz-запрет-записи-частоты","уровниОтказа":[1,0],"уровеньОбработчика":1,
+               "классИсключения":0,"слово":"d51be004","частотаСохранена":true,"подменаОтклонена":true}
+           or $receipt."образSHA256" == $receipt."контрольSHA256"
+           or any([$receipt."образSHA256",$receipt."контрольSHA256"][]; type != "string" or (test("^[0-9a-f]{64}$") | not))
+           or (."наблюдаемыеРегистры".ID_AA64PFR0_EL1[-4:-2] != "00")
+           or ([."деталиСистемныхДоступов"[] | select(cntfrqWriteAccess) |
+                 [."правилаПоEL".EL1."ветвь",."правилаПоEL".EL0."ветвь"]] !=
+                [[{"тип":"AST.Assignment","имя":null,"назначение":"CNTFRQ_EL0"},
+                  {"тип":"AST.Function","имя":"Undefined"}]])
+      then error("Неверная квитанция отказа записи CNTFRQ_EL0 или профиль системного доступа")
+      else
+        ."деталиСистемныхДоступов" |= map(
+            if cntfrqWriteAccess then . + {"гостевойОтказ":$receipt}
+            else . end)
+        | ."сверкаЗаписиЧастоты" = {"EL0":"согласуется","EL1":"расхождение"}
+      end;
+
 def metadataCoverage:
     {
         "формы": (."деталиФорм" | {
@@ -1832,6 +1856,7 @@ checkCompareSwapContention
      | compareDAIFRejection
      | compareUnprivilegedMemoryPermission
      | compareCounterRejections
+     | compareCNTFRQWrite
      | comparePhysicalTimerRejections
      | compareVirtualTimerRejections
      | compareFPRegisterAccesses
