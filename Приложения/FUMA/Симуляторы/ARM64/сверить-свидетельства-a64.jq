@@ -428,8 +428,39 @@ def signedBits:
     reduce (.[1:] | explode[]) as $bit
       ((if .[0:1] == "1" then -1 else 0 end); 2 * . + $bit - 48);
 
+def checkExclusiveResources($form; $resources):
+    $resources."эксклюзивныйМонитор" as $monitor
+    | if $form."путь" == ["A64","control","barriers","CLREX_BN_barriers"] then
+        $monitor == {"действие":"сбросить-локальное"}
+        and $resources."поляЧтения" == [] and $resources."поляЗаписи" == []
+        and $resources."состояниеЧтения" == [] and $resources."состояниеЗаписи" == []
+        and ($resources | has("эффектПамяти") | not)
+      elif ($form."путь"[2] | IN("ldstexclr","ldstexclp")) then
+        ($form."путь"[2]=="ldstexclp") as $pair
+        | INDEX($form."поляКодировки"[] | select(."имя"!=null); ."имя") as $bits
+        | ($bits.L."шаблон"=="1") as $load
+        | (if $pair then {"0":4,"1":8}[$bits.sz."шаблон"]
+           else {"00":1,"01":2,"10":4,"11":8}[$bits.size."шаблон"] end) as $bytes
+        | (if $load then "чтение" else "запись" end) as $direction
+        | (["Rt"] + (if $pair then ["Rt2"] else [] end)) as $data
+        | $bytes != null and ($bits.L."шаблон" | IN("0","1")) and ($bits.o0."шаблон" | IN("0","1"))
+        and $resources."эффектПамяти" == ({"байтов":$bytes,"направление":$direction}
+                      + (if $pair then {"элементов":2} else {} end))
+        and $resources."поляЧтения" == (["Rn"] + (if $load then [] else $data end))
+        and $resources."поляЗаписи" == (if $load then $data else ["Rs"] end)
+        and $resources."поляСтековогоУказателя" == ["Rn"]
+        and $resources."состояниеЧтения" == [] and $resources."состояниеЗаписи" == []
+        and $monitor == ({"действие":(if $load then "установить" else "проверить" end),
+                          "байтов":($bytes * ($data|length)),
+                          "упорядочение":(if $bits.o0."шаблон"=="0" then null
+                                         elif $load then "acquire" else "release" end)}
+                         + (if $load then {} else {"полеСтатуса":"Rs","записьУсловна":true} end))
+      else $monitor == null end;
+
 def checkGraphWordRegisters($form; $resources; $abi):
-    if $resources | has("эффектПамяти") then
+    if $resources."эксклюзивныйМонитор" != null then
+      error("Граф использует эксклюзивный монитор вне соглашения доступа")
+    elif $resources | has("эффектПамяти") then
       error("Граф " + ."граф" + " использует слово " + ."слово" + " с эффектом памяти без соглашения доступа")
     elif $resources."условиеКонтекста" != null then
       error("Граф " + ."граф" + " использует операцию вне контекста исполнения графа")
@@ -519,6 +550,7 @@ def attachFormResources($forms; $manifest; $conditions):
                           else [] end))) == []))
              and ($resources."источники" | type == "array" and length > 0
                   and all(.[]; type == "string" and startswith("https://")))
+             and checkExclusiveResources($matches[0]; $resources)
              and ($resources | if has("эффектПамяти") then
                     ."эффектПамяти" as $memory
                     | ($memory | type == "object"
