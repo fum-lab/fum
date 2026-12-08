@@ -154,7 +154,7 @@ def liveLevels($forms):
           {probe: ."проверкаПсевдонимовУмноженияEL0VZ", scenario: "--vz-псевдонимы-умножения-el0", count: 8},
           {probe: ."проверкаНепосредственныхСдвиговВекторовEL0VZ", scenario: "--vz-непосредственные-сдвиги-векторов-el0", count: 29, formCount: 27, vectorImmediateShifts: true},
           {probe: ."проверкаСкалярныхСдвиговСНасыщениемEL0VZ", scenario: "--vz-скалярные-сдвиги-с-насыщением-el0", count: 13, scalarSaturatingShifts: true},
-          {probe: ."проверкаЭлементовSIMDСПостиндексациейEL0VZ", scenario: "--vz-элементы-simd-с-постиндексацией-el0", count: 36, simdLanePost: true},
+          {probe: ."проверкаЭлементовSIMDСПостиндексациейEL0VZ", scenario: "--vz-элементы-simd-с-постиндексацией-el0", count: 72, formCount: 36, simdLanePost: true},
           {probe: ."проверкаСтруктурSIMDСПостиндексациейEL0VZ", scenario: "--vz-структуры-simd-с-постиндексацией-el0", count: 14, simdStructuresPost: true},
           {probe: ."проверкаБайтовогоРегистровогоСмещенияEL0VZ", scenario: "--vz-регистровое-смещение-байта-simd-el0", count: 3, formCount: 3, simdByteRegoff: true},
           {probe: ."проверкаПсевдонимовБарьеровEL0VZ", scenario: "--vz-псевдонимы-барьеров-el0", count: 2, formCount: 1, barrierAliases: true},
@@ -706,15 +706,18 @@ def liveLevels($forms):
                   or any(."кодировки"[]; ."поля".Rn != "00000" or ."поля".Rt != "10100" or ."поля".Rm != "11111" or ."поля".Q != "1" or ."поля".size != "00")
                   or ."значения" != {"форм":14,"случаев":14}))
              or ($expected.simdLanePost == true and
-                 (([."кодировки"[]."путь"] | sort) !=
+                 (([."кодировки"[:36][]."путь"] | sort) !=
                   ([$forms[] | select(."тип" == "Instruction.Instruction" and ."путь"[0:3] == ["A64","ldst","asisdlsop"]
                      and has("областьОперандов")) | ."путь"] | sort)
-                  or any(."кодировки"[]; ."поля".Rn != "00000" or ."поля".Rt != "10100" or ."поля".Rm != "11111")
+                  or ([."кодировки"[:36][]."путь"] != [."кодировки"[36:][]."путь"])
+                  or any(."кодировки"[]; ."поля".Rn != "00000" or ."поля".Rt != "10100")
+                  or any(."кодировки"[:36][]; ."поля".Rm != "11111")
+                  or any(."кодировки"[36:][]; ."поля".Rm != "00110")
                   or ([$forms[] | select(."тип"=="Instruction.Instruction" and
                        ."путь"[0:3]==["A64","ldst","asisdlsop"])
                        | ."ресурсыИнструкции"."эффектСтруктурыSIMD"."элемент"] | group_by(.) | map([.[0],length]))
                      != [["полоса",64],["репликация",8]]
-                  or ."значения" != {"форм":36,"случаев":36}))
+                  or ."значения" != {"форм":72,"случаев":72,"непосредственных":36,"регистровых":36,"добавкаШага":16}))
              or ($expected.scalarSaturatingShifts == true and
                  (."слова" != ["5f4177be","5f3f97be","5f3f9fbe","5f3ee7be","5f3effbe","7f4167be","7f4177be","7f3f87be","7f3f8fbe","7f3f97be","7f3f9fbe","7f3ee7be","7f3effbe"]
                   or ([."кодировки"[]."путь"] | sort) !=

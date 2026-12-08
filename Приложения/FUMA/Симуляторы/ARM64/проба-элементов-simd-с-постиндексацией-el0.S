@@ -77,26 +77,32 @@ start:
     adr x0, data
     mov w5, #0x7f
     strb w5, [x0, #(\count * \bytes)]
+    strb w5, [x0, #(\count * \bytes + 16)]
     prepare_slot v20, 0, \count, \lane, \bytes, "\access_suffix", \reg, \load, \replicate
     prepare_slot v21, 1, \count, \lane, \bytes, "\access_suffix", \reg, \load, \replicate
     prepare_slot v22, 2, \count, \lane, \bytes, "\access_suffix", \reg, \load, \replicate
     prepare_slot v23, 3, \count, \lane, \bytes, "\access_suffix", \reg, \load, \replicate
-    .if \replicate
-        \op {\vectors}, [x0], #(\count * \bytes)
-    .else
+    .set step, (\count * \bytes)
+    .if register_step
+        .set step, (step + 16)
+        mov x6, #step
 #ifdef FUMA_BAD_POST_INDEX
         .if \control
-            mov x6, #2
-            \op {\vectors}[1], [x0], x6
-        .else
-            \op {\vectors}[1], [x0], #(\count * \bytes)
+            sub x6, x6, #16
         .endif
-#else
-        \op {\vectors}[1], [x0], #(\count * \bytes)
 #endif
+        .if \replicate
+            \op {\vectors}, [x0], x6
+        .else
+            \op {\vectors}[1], [x0], x6
+        .endif
+    .elseif \replicate
+        \op {\vectors}, [x0], #step
+    .else
+        \op {\vectors}[1], [x0], #step
     .endif
     adr x4, data
-    add x4, x4, #(\count * \bytes)
+    add x4, x4, #step
     cmp x0, x4
     b.ne halt
     ldrb w5, [x0]
@@ -111,7 +117,7 @@ start:
     .ltorg
 .Lafter_pool\@:
 .endm
-first_access:
+.macro verify_all
     verify st1, 1, b, 1, "b", w, 0, 0, "v20.b", 1
     verify st3, 3, b, 1, "b", w, 0, 0, "v20.b, v21.b, v22.b", 0
     verify st1, 1, h, 2, "h", w, 0, 0, "v20.h", 0
@@ -148,6 +154,12 @@ first_access:
     verify ld4, 4, d, 8, "", x, 1, 0, "v20.d, v21.d, v22.d, v23.d", 0
     verify ld2r, 2, b, 1, "b", w, 1, 1, "v20.16b, v21.16b", 0
     verify ld4r, 4, b, 1, "b", w, 1, 1, "v20.16b, v21.16b, v22.16b, v23.16b", 0
+.endm
+first_access:
+    .set register_step, 0
+    verify_all
+    .set register_step, 1
+    verify_all
     b report
 report:
     svc #0

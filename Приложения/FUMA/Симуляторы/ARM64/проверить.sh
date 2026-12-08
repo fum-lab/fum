@@ -2463,7 +2463,7 @@ case "${1:-}" in
             stem=vz-simd-lane-post-el0
             source="$source_dir/проба-элементов-simd-с-постиндексацией-el0.S"
             control=FUMA_BAD_POST_INDEX
-            values='{"форм":36,"случаев":36}'
+            values='{"форм":72,"случаев":72,"непосредственных":36,"регистровых":36,"добавкаШага":16}'
         elif [[ $1 == --vz-скалярные-сдвиги-с-насыщением-el0 ]]; then
             stem=vz-scalar-saturating-shifts-el0
             source="$source_dir/проба-скалярных-сдвигов-с-насыщением-el0.S"
@@ -2702,6 +2702,7 @@ case "${1:-}" in
             names_json='["ST4_asisdlsep_R4_r","ST1_asisdlsep_R4_r4","ST3_asisdlsep_R3_r","ST1_asisdlsep_R3_r3","ST1_asisdlsep_R1_r1","ST2_asisdlsep_R2_r","ST1_asisdlsep_R2_r2","LD4_asisdlsep_R4_r","LD1_asisdlsep_R4_r4","LD3_asisdlsep_R3_r","LD1_asisdlsep_R3_r3","LD1_asisdlsep_R1_r1","LD2_asisdlsep_R2_r","LD1_asisdlsep_R2_r2"]'
         elif [[ $1 == --vz-элементы-simd-с-постиндексацией-el0 ]]; then
             names_json='["ST1_asisdlsop_BX1_r1b","ST3_asisdlsop_BX3_r3b","ST1_asisdlsop_HX1_r1h","ST3_asisdlsop_HX3_r3h","ST1_asisdlsop_SX1_r1s","ST1_asisdlsop_DX1_r1d","ST3_asisdlsop_SX3_r3s","ST3_asisdlsop_DX3_r3d","ST2_asisdlsop_BX2_r2b","ST4_asisdlsop_BX4_r4b","ST2_asisdlsop_HX2_r2h","ST4_asisdlsop_HX4_r4h","ST2_asisdlsop_SX2_r2s","ST2_asisdlsop_DX2_r2d","ST4_asisdlsop_SX4_r4s","ST4_asisdlsop_DX4_r4d","LD1_asisdlsop_BX1_r1b","LD3_asisdlsop_BX3_r3b","LD1_asisdlsop_HX1_r1h","LD3_asisdlsop_HX3_r3h","LD1_asisdlsop_SX1_r1s","LD1_asisdlsop_DX1_r1d","LD3_asisdlsop_SX3_r3s","LD3_asisdlsop_DX3_r3d","LD1R_asisdlsop_RX1_r","LD3R_asisdlsop_RX3_r","LD2_asisdlsop_BX2_r2b","LD4_asisdlsop_BX4_r4b","LD2_asisdlsop_HX2_r2h","LD4_asisdlsop_HX4_r4h","LD2_asisdlsop_SX2_r2s","LD2_asisdlsop_DX2_r2d","LD4_asisdlsop_SX4_r4s","LD4_asisdlsop_DX4_r4d","LD2R_asisdlsop_RX2_r","LD4R_asisdlsop_RX4_r"]'
+            names_json=$(jq -c '. + .' <<< "$names_json")
         elif [[ $1 == --vz-скалярные-сдвиги-с-насыщением-el0 ]]; then
             names_json='["SQSHL_asisdshf_R","SQSHRN_asisdshf_N","SQRSHRN_asisdshf_N","SCVTF_asisdshf_C","FCVTZS_asisdshf_C","SQSHLU_asisdshf_R","UQSHL_asisdshf_R","SQSHRUN_asisdshf_N","SQRSHRUN_asisdshf_N","UQSHRN_asisdshf_N","UQRSHRN_asisdshf_N","UCVTF_asisdshf_C","FCVTZU_asisdshf_C"]'
         elif [[ $1 == --vz-непосредственные-сдвиги-векторов-el0 ]]; then
