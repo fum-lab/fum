@@ -295,17 +295,17 @@
     bl .LpageFetch
 
 #ifdef FUMA_PAGE_HISTORY_DISK
+    cbnz w0, .Lfailure
     mov x0, #83
     bl .LpageReadHistoryPublication
     mov x21, #88
     cbz w0, .LpageHistorySelected
+.LpageHistoryPrevious:
     mov x0, #82
     bl .LpageReadHistoryPublication
     cbnz w0, .Lfailure
     mov x21, #56
 .LpageHistorySelected:
-    adr x10, .LpageHistoryBank
-    str x21, [x10]
     mov x20, #0
 .LpageReadHistory:
     adr x10, .LpageHistoryHeader
@@ -315,12 +315,24 @@
     adr x1, .LpageJournal
     add x1, x1, x20, lsl #12
     bl .LpageFetch
+    cbnz w0, .LpageHistoryBadData
     add x20, x20, #1
     cmp x20, #3
     b.lo .LpageReadHistory
+    adr x10, .Lused
+    ldrh w11, [x10, #2]
+    adr x10, .LpageHistoryReads
+    strh w11, [x10]
     adr x10, .Lsector
     ldr x11, [x10, #40]
     cbnz x11, .LpagePublishHistory
+    b .LpageHistoryReady
+.LpageHistoryBadData:
+    // Не используем частично загруженные байты. Перечитываем весь старый банк.
+    cmp x21, #88
+    b.eq .LpageHistoryPrevious
+    b .Lfailure
+.LpageHistoryReady:
 #endif
 
 #ifdef FUMA_TEST_PAGE_CACHED
@@ -390,11 +402,9 @@
     cmp w10, #(2 + 2 * page_sectors)
 #else
 #ifdef FUMA_PAGE_HISTORY_DISK
-    adr x11, .LpageHistoryBank
-    ldr x11, [x11]
-    cmp x11, #56
-    mov w11, #(2 + 4 * page_sectors)
-    cinc w11, w11, eq
+    // Промах и повтор страницы работают по уже проверенной истории в RAM.
+    adr x11, .LpageHistoryReads
+    ldrh w11, [x11]
     cmp w10, w11
 #else
     cmp w10, #(1 + page_sectors)
@@ -603,8 +613,8 @@
     .ascii "FUMHIS01"
 .LpageHistoryHeader:
     .space 512, 0
-.LpageHistoryBank:
-    .quad 0
+.LpageHistoryReads:
+    .hword 0
     .balign 16
 .LpageJournal:
     .space (3 * page_bytes), 0
@@ -770,7 +780,11 @@
     add w12, w12, #1
     mov w13, #513
     bl .LsubmitBlock
+#ifdef FUMA_PAGE_HISTORY_DISK
+    cbnz w0, .LpageFetchBad
+#else
     cbnz w0, .Lfailure
+#endif
     adr x0, .LpageInput
     add x1, x22, x14, lsl #9
     mov x2, #32
@@ -783,7 +797,15 @@
     mov w1, #page_bytes
     bl .Lcrc32Bytes
     cmp w0, w23
+#ifdef FUMA_PAGE_HISTORY_DISK
+    b.ne .LpageFetchBad
+    mov w0, #0
+    ret x25
+.LpageFetchBad:
+    mov w0, #1
+#else
     b.ne .Lfailure
+#endif
     ret x25
 #endif
 

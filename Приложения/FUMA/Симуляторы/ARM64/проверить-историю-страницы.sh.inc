@@ -216,6 +216,15 @@ if [[ $1 == --vz-история-страницы-на-диске ]]; then
     check_published_history second 0 0
     check_published_history first 1 4
 
+    cp "$disk" "$temp/published-before-damage"
+    # Публикация цела, повреждены данные новой истории.
+    printf '\377' | dd of="$disk" bs=1 seek=$((88*512)) conv=notrunc 2>/dev/null
+    check_published_history first 0 0
+    check_published_history second 0 4
+    printf '\377' | dd of="$disk" bs=1 seek=$((56*512)) conv=notrunc 2>/dev/null
+    check_published_history first 0 4
+    cp "$temp/published-before-damage" "$disk"
+
     # Повреждение записи публикации возвращает видимость прежней истории.
     printf '\000' | dd of="$disk" bs=1 seek=$((83*512)) conv=notrunc 2>/dev/null
     check_published_history first 0 0
