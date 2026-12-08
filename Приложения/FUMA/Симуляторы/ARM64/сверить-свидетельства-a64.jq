@@ -104,6 +104,20 @@ def checkSystemHintResources($form; $resources):
              elif $pointer or $name=="XPACLRI" then ["X30"] else [] end)
     else $resources."эффектПодсказки"==null end;
 
+def checkControlResources($form; $resources):
+    $form."операция" as $operation
+    | $form."путь"[2] as $family
+    | if $form."путь"[-1]|test("^(UDF_only_perm_undef|(SVC|HVC|SMC|BRK|HLT)_EX_exception|DCPS[123]_DC_exception|(DSB|DMB)_BO_barriers|ISB_BI_barriers|SB_only_barriers|MSR_SI_pstate|(CFINV|XAFLAG|AXFLAG)_M_pstate|SYS_CR_systeminstrs|SYSL_RC_systeminstrs|MSR_SR_systemmove|MRS_RS_systemmove)$") then
+        ($operation|IN("CFINV","XAFLAG","AXFLAG")) as $flags
+        | $resources."эффектСистемнойОперации"==$operation
+          and $resources."поляЧтения"==(if $operation|IN("SYS","MSR_reg") then ["Rt"] else [] end)
+          and $resources."поляЗаписи"==(if $operation|IN("SYSL","MRS") then ["Rt"] else [] end)
+          and $resources."состояниеЧтения"==(if $flags then ["NZCV"]
+                elif ($family|IN("exception","systeminstrs","systemmove")) or $operation=="MSR_imm" or $operation=="DSB" then ["PSTATE"]
+                else [] end)
+          and $resources."состояниеЗаписи"==(if $flags then ["NZCV"] elif $operation=="MSR_imm" then ["PSTATE"] else [] end)
+    else $resources."эффектСистемнойОперации"==null end;
+
 def one: length == 1;
 def accessor:
     {"MRS": "A64.MRS", "MSR_reg": "A64.MSRregister", "MSR_imm": "A64.MSRimmediate"}[."операция"];
@@ -663,6 +677,9 @@ def checkGraphWordRegisters($form; $resources; $abi):
       error("Граф использует эксклюзивный монитор вне соглашения доступа")
     elif $resources | has("эффектПамяти") then
       error("Граф " + ."граф" + " использует слово " + ."слово" + " с эффектом памяти без соглашения доступа")
+    elif $resources."эффектСистемнойОперации" != null and
+         ($resources."эффектСистемнойОперации"|IN("CFINV","XAFLAG","AXFLAG")|not) then
+      error("Граф использует системную операцию вне соглашения графов")
     elif $resources."эффектПодсказки" != null and $resources."эффектПодсказки" != "NOP" then
       error("Граф использует системную подсказку вне соглашения графов")
     elif $resources."условиеКонтекста" != null then
@@ -1006,6 +1023,7 @@ def attachFormResources($forms; $manifest; $conditions):
                 else true end)
              and checkSimdLiteralMemoryResources($matches[0]; $resources)
              and checkPrefetchAndAuthenticatedMemoryResources($matches[0]; $resources)
+             and checkControlResources($matches[0]; $resources)
              and checkSystemHintResources($matches[0]; $resources)
              and checkRcpcResources($matches[0]; $resources)
              and checkAtomicMemoryResources($matches[0]; $resources)
