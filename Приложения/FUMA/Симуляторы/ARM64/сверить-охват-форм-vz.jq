@@ -1837,6 +1837,37 @@ def attachPstateImmediateEL0:
           end
       end;
 
+def compareActlrNmi:
+    ."проверкаОтказовActlrNmiEL1VZ" as $receipt
+    | if $receipt == null then .
+      else
+        {"ACTLR_EL2":"d53c1023","ICC_NMIAR1_EL1":"d538c9a3"} as $words
+        | [$words.ACTLR_EL2,$words.ICC_NMIAR1_EL1] as $expected
+        | ."источник" as $source
+        | (."деталиСистемныхДоступов" | map(select(."операция"=="A64.MRS"
+           and ."именаКодировок"==[."регистр"] and $words[."регистр"] != null))) as $accesses
+        | if $receipt."сценарий" != "--vz-отказы-actlr-nmi-el1" or $receipt."уровеньОтказа" != 1
+             or $receipt."уровеньОбработчика" != 1 or $receipt."классИсключения" != 0
+             or $receipt."подменаОтклонена" != true or $receipt."слова" != $expected
+             or [$receipt."кодировки"[] | [."слово",."путь",."источник"]] !=
+                ($expected | map([.,["A64","control","systemmove","MRS_RS_systemmove"],$source]))
+             or $receipt."образSHA256" == $receipt."контрольSHA256"
+             or any([$receipt."образSHA256",$receipt."контрольSHA256"][]; type != "string" or (test("^[0-9a-f]{64}$") | not))
+             or ."наблюдаемыеРегистры".ID_AA64PFR0_EL1[-4:-2] != "00"
+             or ."наблюдаемыеРегистры".ID_AA64PFR1_EL1[-10:-9] != "0"
+             or ($accesses | map([."регистр",."правилаПоEL".EL1."ветвь",."правилаПоEL".EL1."причина"]) | sort) !=
+                [["ACTLR_EL2",{"тип":"AST.Function","имя":"Undefined"},null],
+                 ["ICC_NMIAR1_EL1",null,"условие-доступа-неизвестно"]]
+          then error("Неверная квитанция чтений ACTLR_EL2 и ICC_NMIAR1_EL1")
+          else
+            ."деталиСистемныхДоступов" |= map(
+                if ."операция"=="A64.MRS" and ."именаКодировок"==[."регистр"] and $words[."регистр"] != null
+                then . + {"гостевойОтказ":guestRejection($receipt;$words[."регистр"])}
+                else . end)
+            | ."сверкаОтказовActlrNmiEL1" = {"ACTLR_EL2":"согласуется","ICC_NMIAR1_EL1":"правило-не-определено"}
+          end
+      end;
+
 def metadataCoverage:
     {
         "формы": (."деталиФорм" | {
@@ -1932,6 +1963,7 @@ checkCompareSwapContention
      | compareUnprivilegedMemoryPermission
      | compareCounterRejections
      | compareCNTFRQWrite
+     | compareActlrNmi
      | comparePhysicalTimerRejections
      | compareVirtualTimerRejections
      | compareFPRegisterAccesses
