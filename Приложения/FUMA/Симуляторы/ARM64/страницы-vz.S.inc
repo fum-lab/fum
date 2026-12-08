@@ -291,10 +291,30 @@
 
 #ifdef FUMA_TEST_PAGE_CACHED
     bl .LpageReadPublished
-#else
-    bl .LpageLazyGet
-#endif
     bl .LmapNormalRAM
+#else
+    adr x10, .LpageFaultVectors
+    msr VBAR_EL1, x10
+    isb
+    bl .LmapNormalRAM
+    ldr x0, =page_address
+    adr x10, .LpageL3
+    ubfx x11, x0, #12, #9
+    add x10, x10, x11, lsl #3
+    // Сохраняем дескриптор кадра, чтобы опубликовать его только после сверки.
+    ldr x25, [x10]
+    str xzr, [x10]
+    dsb ishst
+    tlbi vmalle1is
+    dsb ish
+    isb
+.LpageFaultLoad:
+    ldr x9, [x0]
+    adr x10, .LpageFaultCount
+    ldr w11, [x10]
+    cmp w11, #1
+    b.ne .Lfailure
+#endif
     ldr x0, =page_address
     mov w1, #page_bytes
     bl .Lcrc32Bytes
@@ -408,6 +428,68 @@
     mov x1, x19
     bl .LpageFetch
     ret x26
+#endif
+
+#ifndef FUMA_TEST_PAGE_CACHED
+.LpageDataAbort:
+    mrs x11, ESR_EL1
+    lsr x10, x11, #26
+    cmp x10, #0x25
+    b.ne .Lfailure
+    and x11, x11, #0x7f
+    cmp x11, #7
+    b.ne .Lfailure
+    mrs x10, FAR_EL1
+    ldr x11, =page_address
+    cmp x10, x11
+    b.ne .Lfailure
+    mrs x10, ELR_EL1
+    adr x11, .LpageFaultLoad
+    cmp x10, x11
+    b.ne .Lfailure
+    adr x10, .LpageFaultCount
+    ldr w11, [x10]
+    cbnz w11, .Lfailure
+    mov w11, #1
+    str w11, [x10]
+    mov x17, x30
+    bl .LpageLazyGet
+    mov x0, x19
+    mov w1, #page_bytes
+    bl .Lcrc32Bytes
+    ldr w1, [x18, #8]
+    cmp w0, w1
+    b.ne .Lfailure
+    mov x30, x17
+    ldr x0, =page_address
+    adr x10, .LpageL3
+    ubfx x11, x0, #12, #9
+    add x10, x10, x11, lsl #3
+    str x25, [x10]
+    dsb ishst
+    tlbi vmalle1is
+    dsb ish
+    isb
+    eret
+
+    // Только синхронное исключение в текущем EL может восстановить эту страницу.
+    .balign 2048
+.LpageFaultVectors:
+    .rept 2
+    b .LpageDataAbort
+    .balign 128
+    .rept 3
+    b .Lfailure
+    .balign 128
+    .endr
+    .endr
+    .rept 8
+    b .Lfailure
+    .balign 128
+    .endr
+.LpageFaultCount:
+    .word 0
+
 #endif
 
 .LpageLazyGet:
