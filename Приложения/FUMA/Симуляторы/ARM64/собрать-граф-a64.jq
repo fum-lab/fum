@@ -120,6 +120,21 @@ def compareSwapInstruction($op; $args):
        {Rs:($args[0] | generalRegisterBits($prefix)), Rt:($args[1] | generalRegisterBits($prefix)),
         Rn:($args[2][1:-1] | baseRegisterBits)}];
 
+def registerPairBits($prefix):
+    map(generalRegisterBits($prefix)) as [$first,$second]
+    | if ($first | endswith("0")) and $second == ($first[0:4] + "1")
+      then $first else error("CASP требует чётное начало и смежный второй регистр") end;
+
+def compareSwapPairInstruction($op; $args):
+    ($op | ascii_upcase) as $mnemonic
+    | if ($args | length) != 5 or ($args[4] | test("^\\[[^\\[\\]]+\\]$") | not)
+      then error($mnemonic + " требует две пары регистров и адрес без смещения") else . end
+    | ($args[0] | startswith("x")) as $wide
+    | (if $wide then "x" else "w" end) as $prefix
+    | [$mnemonic + (if $wide then "_CP64_comswappr" else "_CP32_comswappr" end),
+       {Rs:($args[0:2] | registerPairBits($prefix)), Rt:($args[2:4] | registerPairBits($prefix)),
+        Rn:($args[4][1:-1] | baseRegisterBits)}];
+
 def instruction($labels; $pc; $wordCount; $pageOffset):
     .[0] as $op | .[1:] as $args
     | if $op == "ret" and ($args|length) == 0 then ["RET_64R_branch_reg", {Rn:"11110"}]
@@ -149,6 +164,7 @@ def instruction($labels; $pc; $wordCount; $pageOffset):
       elif ($op|test("^(pacga|(pac|aut)[id]z?[ab]|xpac[id])$")) then pointerAuthenticationInstruction($op; $args)
       elif ($op|test("^(ldl?ar|stl?lr)[bh]?$")) then orderedMemoryInstruction($op; $args)
       elif ($op|test("^cas(a|al|l)?[bh]?$")) then compareSwapInstruction($op; $args)
+      elif ($op|test("^casp(a|al|l)?$")) then compareSwapPairInstruction($op; $args)
       elif ($op|IN("rmif","setf8","setf16")) then flagManipulationInstruction($op; $args)
       elif ($op|IN("sdiv","udiv")) and ($args|length) == 3 then
         [($op|ascii_upcase) + "_64_dp_2src", registers($args)]

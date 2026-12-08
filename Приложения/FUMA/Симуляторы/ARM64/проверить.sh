@@ -1231,40 +1231,54 @@ case "${1:-}" in
         printf 'Apple VM: два кадра RAM, версии 1 → 2 → 1, по 4096 байт через VirtIO\n'
         printf 'Apple VM: обе версии по 0x0000123456789000, первые результаты FUMA %s, %s, общая страница %s\n' "${values[0]}" "${values[8]}" "${values[16]}"
         ;;
-    --vz-cas-ram)
+    --vz-cas-ram|--vz-casp-ram)
         [[ $# == 1 || ( $# == 2 && $2 == --квитанция ) ]] || exit 2
         build_vz
-        source="$source_dir/проба-cas-ram.S"
-        words=(08a97d4b 08a9fd4b 08e97d4b 08e9fd4b
-                48a97d4b 48a9fd4b 48e97d4b 48e9fd4b
-                88a97d4b 88a9fd4b 88e97d4b 88e9fd4b
-                c8a97feb c8a9ffeb c8e97feb c8e9ffeb)
-        paths=(CASB_C32_comswap CASLB_C32_comswap CASAB_C32_comswap CASALB_C32_comswap
-                CASH_C32_comswap CASLH_C32_comswap CASAH_C32_comswap CASALH_C32_comswap
-                CAS_C32_comswap CASL_C32_comswap CASA_C32_comswap CASAL_C32_comswap
-                CAS_C64_comswap CASL_C64_comswap CASA_C64_comswap CASAL_C64_comswap)
+        if [[ $1 == --vz-casp-ram ]]; then
+            stem=vz-casp-ram
+            source="$source_dir/проба-casp-ram.S"
+            words=(08287d4c 0828fd4c 08687d4c 0868fd4c
+                    48287fec 4828ffec 48687fec 4868ffec)
+            paths=(CASP_CP32_comswappr CASPL_CP32_comswappr CASPA_CP32_comswappr CASPAL_CP32_comswappr
+                    CASP_CP64_comswappr CASPL_CP64_comswappr CASPA_CP64_comswappr CASPAL_CP64_comswappr)
+            graph_instructions=('casp w8 w9 w12 w13 [x10]' 'caspl w8 w9 w12 w13 [x10]' 'caspa w8 w9 w12 w13 [x10]' 'caspal w8 w9 w12 w13 [x10]'
+                    'casp x8 x9 x12 x13 [sp]' 'caspl x8 x9 x12 x13 [sp]' 'caspa x8 x9 x12 x13 [sp]' 'caspal x8 x9 x12 x13 [sp]')
+            values='{"NZCV":"a0000000","ширинаБайт":[8,16],"база":["X10","SP"],"совпадениеПары":true,"несовпадениеКаждойПоловины":true,"соседняяПамятьСохранена":true}'
+        else
+            stem=vz-cas-ram
+            source="$source_dir/проба-cas-ram.S"
+            words=(08a97d4b 08a9fd4b 08e97d4b 08e9fd4b
+                    48a97d4b 48a9fd4b 48e97d4b 48e9fd4b
+                    88a97d4b 88a9fd4b 88e97d4b 88e9fd4b
+                    c8a97feb c8a9ffeb c8e97feb c8e9ffeb)
+            paths=(CASB_C32_comswap CASLB_C32_comswap CASAB_C32_comswap CASALB_C32_comswap
+                    CASH_C32_comswap CASLH_C32_comswap CASAH_C32_comswap CASALH_C32_comswap
+                    CAS_C32_comswap CASL_C32_comswap CASA_C32_comswap CASAL_C32_comswap
+                    CAS_C64_comswap CASL_C64_comswap CASA_C64_comswap CASAL_C64_comswap)
+            graph_instructions=('casb w9 w11 [x10]' 'caslb w9 w11 [x10]' 'casab w9 w11 [x10]' 'casalb w9 w11 [x10]'
+                    'cash w9 w11 [x10]' 'caslh w9 w11 [x10]' 'casah w9 w11 [x10]' 'casalh w9 w11 [x10]'
+                    'cas w9 w11 [x10]' 'casl w9 w11 [x10]' 'casa w9 w11 [x10]' 'casal w9 w11 [x10]'
+                    'cas x9 x11 [sp]' 'casl x9 x11 [sp]' 'casa x9 x11 [sp]' 'casal x9 x11 [sp]')
+            values='{"NZCV":"a0000000","ширинаБайт":[1,2,4,8],"база":["X10","SP"],"совпадениеИНесовпадение":true,"соседняяПамятьСохранена":true}'
+        fi
         if [[ $# == 2 ]]; then
             [[ -f ${FUMA_A64_GRAPH_FORMS:-} ]] || exit 2
-            graph_instructions=('casb w9 w11 [x10]' 'caslb w9 w11 [x10]' 'casab w9 w11 [x10]' 'casalb w9 w11 [x10]'
-                'cash w9 w11 [x10]' 'caslh w9 w11 [x10]' 'casah w9 w11 [x10]' 'casalh w9 w11 [x10]'
-                'cas w9 w11 [x10]' 'casl w9 w11 [x10]' 'casa w9 w11 [x10]' 'casal w9 w11 [x10]'
-                'cas x9 x11 [sp]' 'casl x9 x11 [sp]' 'casa x9 x11 [sp]' 'casal x9 x11 [sp]')
-            compare_graph_probe_words vz-cas-ram "$1" "${words[@]}" \
+            compare_graph_probe_words "$stem" "$1" "${words[@]}" \
                 < <(printf '%s\n' "${graph_instructions[@]}")
         fi
-        assemble_source vz-cas-ram "$source"
-        assemble_source vz-cas-ram-control "$source" -DFUMA_CAS_BAD_EXPECTATION
-        "$llvm_bin/llvm-objdump" -d "$output/vz-cas-ram.o" |
+        assemble_source "$stem" "$source"
+        assemble_source "$stem-control" "$source" -DFUMA_CAS_BAD_EXPECTATION
+        "$llvm_bin/llvm-objdump" -d "$output/$stem.o" |
             awk -v words="${words[*]}" '
                 BEGIN { n = split(words, codes); for (i=1; i<=n; i++) wanted[codes[i]]=1 }
                 $2 in wanted { print $2 }' | cmp <(printf '%s\n' "${words[@]}") -
-        bounded "$output/vz" --проверить-arm64 "$output/vz-cas-ram.Image" > "$output/vz-cas-ram.stdout"
-        printf 'FUMA:VZ:PSCI:OFF\n' | cmp - "$output/vz-cas-ram.stdout"
+        bounded "$output/vz" --проверить-arm64 "$output/$stem.Image" > "$output/$stem.stdout"
+        printf 'FUMA:VZ:PSCI:OFF\n' | cmp - "$output/$stem.stdout"
         status=0
-        bounded "$output/vz" --проверить-arm64 "$output/vz-cas-ram-control.Image" \
-            > "$output/vz-cas-ram-control.stdout" 2> "$output/vz-cas-ram-control.stderr" || status=$?
-        [[ "$status" == 4 && ! -s "$output/vz-cas-ram-control.stdout" ]]
-        printf 'FUMA:VZ:TIMEOUT\n' | cmp - "$output/vz-cas-ram-control.stderr"
+        bounded "$output/vz" --проверить-arm64 "$output/$stem-control.Image" \
+            > "$output/$stem-control.stdout" 2> "$output/$stem-control.stderr" || status=$?
+        [[ "$status" == 4 && ! -s "$output/$stem-control.stdout" ]]
+        printf 'FUMA:VZ:TIMEOUT\n' | cmp - "$output/$stem-control.stderr"
         if [[ $# == 2 ]]; then
             words_json=$(jq -cn '$ARGS.positional' --args "${words[@]}")
             names_json=$(jq -cn '$ARGS.positional' --args "${paths[@]}")
@@ -1272,13 +1286,13 @@ case "${1:-}" in
                 --slurpfile words <(printf '%s\n' "$words_json") \
                 -f "$source_dir/сверить-кодировку-a64.jq" "$FUMA_A64_GRAPH_FORMS")
             jq -cn --argjson words "$words_json" --argjson profile "$profile" \
-                --argjson values '{"NZCV":"a0000000","ширинаБайт":[1,2,4,8],"база":["X10","SP"],"совпадениеИНесовпадение":true,"соседняяПамятьСохранена":true}' \
-                --arg image "$(shasum -a 256 < "$output/vz-cas-ram.Image" | cut -d' ' -f1)" \
-                --arg control "$(shasum -a 256 < "$output/vz-cas-ram-control.Image" | cut -d' ' -f1)" \
-                '{"сценарий":"--vz-cas-ram","уровень":1,"слова":$words,"значения":$values,
+                --arg scenario "$1" --argjson values "$values" \
+                --arg image "$(shasum -a 256 < "$output/$stem.Image" | cut -d' ' -f1)" \
+                --arg control "$(shasum -a 256 < "$output/$stem-control.Image" | cut -d' ' -f1)" \
+                '{"сценарий":$scenario,"уровень":1,"слова":$words,"значения":$values,
                   "образSHA256":$image,"контрольSHA256":$control,"подменаОтклонена":true} + $profile'
         else
-            printf 'Apple VM: 16 форм CAS подтверждены на EL1\n'
+            printf 'Apple VM: %s форм %s подтверждены на EL1\n' "${#words[@]}" "$1"
         fi
         ;;
     --vz-ldadd-ram)
