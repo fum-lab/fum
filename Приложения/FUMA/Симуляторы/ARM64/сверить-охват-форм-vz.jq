@@ -82,6 +82,7 @@ def liveLevels($forms):
           {probe: ."проверкаВекторныхДвухоперандныхFP32EL0VZ", scenario: "--vz-векторные-двухоперандные-fp32-el0", count: 29, formCount: 29, vectorBinaryFP32: true},
           {probe: ."проверкаВекторныхУнарныхSIMDEL0VZ", scenario: "--vz-векторные-унарные-simd-el0", count: 39, formCount: 39, vectorUnarySIMD: true},
           {probe: ."проверкаNZCVEL0VZ", scenario: "--vz-nzcv-el0", count: 3, formCount: 3, nzcv: true},
+          {probe: ."проверкаОперандныхПсевдонимовБитовыхПолейEL0VZ", scenario: "--vz-операндные-псевдонимы-битовых-полей-el0", count: 15, formCount: 6},
           {probe: ."проверкаПсевдонимовУмноженияEL0VZ", scenario: "--vz-псевдонимы-умножения-el0", count: 8},
           {probe: ."проверкаНепосредственныхСдвиговВекторовEL0VZ", scenario: "--vz-непосредственные-сдвиги-векторов-el0", count: 27, vectorImmediateShifts: true},
           {probe: ."проверкаСкалярныхСдвиговСНасыщениемEL0VZ", scenario: "--vz-скалярные-сдвиги-с-насыщением-el0", count: 13, scalarSaturatingShifts: true},
@@ -1098,6 +1099,36 @@ def attachBFCExecution:
 
 def instructionAliases:
     [
+      {path:["A64","dpimm","bitfield","SBFM_32M_bitfield","SXTB"], operation:"SXTB_SBFM", operandDependent:true, word:"13001fbe",
+       receipt:"проверкаОперандныхПсевдонимовБитовыхПолейEL0VZ", scenario:"--vz-операндные-псевдонимы-битовых-полей-el0"},
+      {path:["A64","dpimm","bitfield","SBFM_32M_bitfield","SXTH"], operation:"SXTH_SBFM", operandDependent:true, word:"13003fbe",
+       receipt:"проверкаОперандныхПсевдонимовБитовыхПолейEL0VZ", scenario:"--vz-операндные-псевдонимы-битовых-полей-el0"},
+      {path:["A64","dpimm","bitfield","SBFM_32M_bitfield","ASR"], operation:"ASR_SBFM", operandDependent:true, word:"13047fbe",
+       receipt:"проверкаОперандныхПсевдонимовБитовыхПолейEL0VZ", scenario:"--vz-операндные-псевдонимы-битовых-полей-el0"},
+      {path:["A64","dpimm","bitfield","BFM_32M_bitfield","BFI"], operation:"BFI_BFM", operandDependent:true, word:"331c0fbe",
+       receipt:"проверкаОперандныхПсевдонимовБитовыхПолейEL0VZ", scenario:"--vz-операндные-псевдонимы-битовых-полей-el0"},
+      {path:["A64","dpimm","bitfield","UBFM_32M_bitfield","UXTB"], operation:"UXTB_UBFM", operandDependent:true, word:"53001fbe",
+       receipt:"проверкаОперандныхПсевдонимовБитовыхПолейEL0VZ", scenario:"--vz-операндные-псевдонимы-битовых-полей-el0"},
+      {path:["A64","dpimm","bitfield","UBFM_32M_bitfield","UXTH"], operation:"UXTH_UBFM", operandDependent:true, word:"53003fbe",
+       receipt:"проверкаОперандныхПсевдонимовБитовыхПолейEL0VZ", scenario:"--vz-операндные-псевдонимы-битовых-полей-el0"},
+      {path:["A64","dpimm","bitfield","UBFM_32M_bitfield","LSR"], operation:"LSR_UBFM", operandDependent:true, word:"53047fbe",
+       receipt:"проверкаОперандныхПсевдонимовБитовыхПолейEL0VZ", scenario:"--vz-операндные-псевдонимы-битовых-полей-el0"},
+      {path:["A64","dpimm","bitfield","UBFM_32M_bitfield","LSL"], operation:"LSL_UBFM", operandDependent:true, word:"531c6fbe",
+       receipt:"проверкаОперандныхПсевдонимовБитовыхПолейEL0VZ", scenario:"--vz-операндные-псевдонимы-битовых-полей-el0"},
+      {path:["A64","dpimm","bitfield","SBFM_64M_bitfield","SXTB"], operation:"SXTB_SBFM", operandDependent:true, word:"93401fbe",
+       receipt:"проверкаОперандныхПсевдонимовБитовыхПолейEL0VZ", scenario:"--vz-операндные-псевдонимы-битовых-полей-el0"},
+      {path:["A64","dpimm","bitfield","SBFM_64M_bitfield","SXTH"], operation:"SXTH_SBFM", operandDependent:true, word:"93403fbe",
+       receipt:"проверкаОперандныхПсевдонимовБитовыхПолейEL0VZ", scenario:"--vz-операндные-псевдонимы-битовых-полей-el0"},
+      {path:["A64","dpimm","bitfield","SBFM_64M_bitfield","SXTW"], operation:"SXTW_SBFM", operandDependent:true, word:"93407fbe",
+       receipt:"проверкаОперандныхПсевдонимовБитовыхПолейEL0VZ", scenario:"--vz-операндные-псевдонимы-битовых-полей-el0"},
+      {path:["A64","dpimm","bitfield","SBFM_64M_bitfield","ASR"], operation:"ASR_SBFM", operandDependent:true, word:"9344ffbe",
+       receipt:"проверкаОперандныхПсевдонимовБитовыхПолейEL0VZ", scenario:"--vz-операндные-псевдонимы-битовых-полей-el0"},
+      {path:["A64","dpimm","bitfield","BFM_64M_bitfield","BFI"], operation:"BFI_BFM", operandDependent:true, word:"b37c0fbe",
+       receipt:"проверкаОперандныхПсевдонимовБитовыхПолейEL0VZ", scenario:"--vz-операндные-псевдонимы-битовых-полей-el0"},
+      {path:["A64","dpimm","bitfield","UBFM_64M_bitfield","LSR"], operation:"LSR_UBFM", operandDependent:true, word:"d344ffbe",
+       receipt:"проверкаОперандныхПсевдонимовБитовыхПолейEL0VZ", scenario:"--vz-операндные-псевдонимы-битовых-полей-el0"},
+      {path:["A64","dpimm","bitfield","UBFM_64M_bitfield","LSL"], operation:"LSL_UBFM", operandDependent:true, word:"d37cefbe",
+       receipt:"проверкаОперандныхПсевдонимовБитовыхПолейEL0VZ", scenario:"--vz-операндные-псевдонимы-битовых-полей-el0"},
       {path:["A64","dpreg","dp_3src","MADD_32A_dp_3src","MUL"], operation:"MUL_MADD", operandDependent:true, word:"1b017c02",
        receipt:"проверкаПсевдонимовУмноженияEL0VZ", scenario:"--vz-псевдонимы-умножения-el0"},
       {path:["A64","dpreg","dp_3src","MSUB_32A_dp_3src","MNEG"], operation:"MNEG_MSUB", operandDependent:true, word:"1b01fc02",
@@ -1168,6 +1199,10 @@ def checkInstructionAliases($forms):
                | select(."путь" == $alias.path[:-1]) | [."слово", ."поля".Ra]]
               != [[$alias.word, "11111"]])
         then error("Неверное слово псевдонима умножения " + ($alias.path | join("/")))
+        elif $alias.receipt == "проверкаОперандныхПсевдонимовБитовыхПолейEL0VZ" and
+             ([$report[$alias.receipt]."кодировки"[]
+               | select(."путь" == $alias.path[:-1] and ."слово" == $alias.word)] | length) != 1
+        then error("Неверное слово псевдонима битового поля " + ($alias.path | join("/")))
         elif $alias.sameOperands and
              ([$report[$alias.receipt]."кодировки"[] | select(."путь" == $alias.path[:-1]) | ."поля"]
               | length != 1 or any(.[]; .Rn == null or .Rn != .Rm))

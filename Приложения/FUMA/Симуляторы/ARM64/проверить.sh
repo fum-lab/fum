@@ -1900,7 +1900,7 @@ case "${1:-}" in
               "образSHA256":$image,"контрольSHA256":$control,"контрольШириныSHA256":$width,
               "контрольКлючаSHA256":$key,"подменаОтклонена":true} + $profile'
         ;;
---vz-непосредственные-simd-el0|--vz-переносы-simd-el0|--vz-разноширинная-арифметика-simd-el0|--vz-арифметика-по-элементу-simd-el0|--vz-скалярная-арифметика-по-элементу-simd-el0|--vz-fp-по-элементу-simd-el0|--vz-смешанная-арифметика-по-элементу-simd-el0|--vz-скалярные-сдвиги-simd-el0|--vz-скалярные-попарные-simd-el0|--vz-скалярное-насыщение-simd-el0|--vz-скалярный-fmov-el0|--vz-скалярный-dup-el0|--vz-скалярные-операции-fp16-el0|--vz-расширенная-векторная-арифметика-el0|--vz-алиасы-битовых-полей-el0|--vz-широкие-переносы-и-ror-el0|--vz-регистровые-сдвиги-el0|--vz-векторные-унарные-fp16-el0|--vz-векторные-двухоперандные-fp16-el0|--vz-aes-el0|--vz-расписание-sha-el0|--vz-побитовые-операции-sha3-el0|--vz-sha512-el0|--vz-раунды-sha-el0|--vz-скалярные-унарные-fp16-el0|--vz-скалярные-двухоперандные-simd-el0|--vz-скалярные-унарные-simd-el0|--vz-векторные-двухоперандные-fp32-el0|--vz-векторные-унарные-simd-el0|--vz-nzcv-el0|--vz-псевдонимы-умножения-el0|--vz-непосредственные-сдвиги-векторов-el0|--vz-скалярные-сдвиги-с-насыщением-el0|--vz-элементы-simd-с-постиндексацией-el0|--vz-структуры-simd-с-постиндексацией-el0|--vz-регистровое-смещение-байта-simd-el0|--vz-псевдонимы-барьеров-el0|--vz-условные-псевдонимы-el0|--vz-esb-и-hint-el0|--vz-отказы-sys-и-sysl-el0|--vz-wfi-el1|--vz-подсказки-pauth-el0|--vz-барьеры-и-подсказки-el0|--vz-исключения-el0|--vz-отказы-исключений-el0)
+--vz-непосредственные-simd-el0|--vz-переносы-simd-el0|--vz-разноширинная-арифметика-simd-el0|--vz-арифметика-по-элементу-simd-el0|--vz-скалярная-арифметика-по-элементу-simd-el0|--vz-fp-по-элементу-simd-el0|--vz-смешанная-арифметика-по-элементу-simd-el0|--vz-скалярные-сдвиги-simd-el0|--vz-скалярные-попарные-simd-el0|--vz-скалярное-насыщение-simd-el0|--vz-скалярный-fmov-el0|--vz-скалярный-dup-el0|--vz-скалярные-операции-fp16-el0|--vz-расширенная-векторная-арифметика-el0|--vz-алиасы-битовых-полей-el0|--vz-широкие-переносы-и-ror-el0|--vz-регистровые-сдвиги-el0|--vz-векторные-унарные-fp16-el0|--vz-векторные-двухоперандные-fp16-el0|--vz-aes-el0|--vz-расписание-sha-el0|--vz-побитовые-операции-sha3-el0|--vz-sha512-el0|--vz-раунды-sha-el0|--vz-скалярные-унарные-fp16-el0|--vz-скалярные-двухоперандные-simd-el0|--vz-скалярные-унарные-simd-el0|--vz-векторные-двухоперандные-fp32-el0|--vz-векторные-унарные-simd-el0|--vz-nzcv-el0|--vz-операндные-псевдонимы-битовых-полей-el0|--vz-псевдонимы-умножения-el0|--vz-непосредственные-сдвиги-векторов-el0|--vz-скалярные-сдвиги-с-насыщением-el0|--vz-элементы-simd-с-постиндексацией-el0|--vz-структуры-simd-с-постиндексацией-el0|--vz-регистровое-смещение-байта-simd-el0|--vz-псевдонимы-барьеров-el0|--vz-условные-псевдонимы-el0|--vz-esb-и-hint-el0|--vz-отказы-sys-и-sysl-el0|--vz-wfi-el1|--vz-подсказки-pauth-el0|--vz-барьеры-и-подсказки-el0|--vz-исключения-el0|--vz-отказы-исключений-el0)
         [[ $# == 2 && $2 == --квитанция && -f ${FUMA_A64_GRAPH_FORMS:-} ]] || exit 2
         build_vz
         stem=vz-simd-immediate-el0
@@ -2102,6 +2102,11 @@ case "${1:-}" in
             source="$source_dir/проба-непосредственных-сдвигов-векторов-el0.S"
             control=FUMA_BAD_VECTOR_SHIFT_ROUND
             values='{"форм":27,"случаев":27,"проверкаFPSR":true}'
+        elif [[ $1 == --vz-операндные-псевдонимы-битовых-полей-el0 ]]; then
+            stem=vz-operand-bitfield-aliases-el0
+            source="$source_dir/проба-операндных-псевдонимов-битовых-полей-el0.S"
+            control=FUMA_BAD_BITFIELD_EXTENSION
+            values='{"форм":15,"случаев":15}'
         elif [[ $1 == --vz-псевдонимы-умножения-el0 ]]; then
             stem=vz-mul-aliases-el0
             source="$source_dir/проба-псевдонимов-умножения-el0.S"
@@ -2213,6 +2218,8 @@ case "${1:-}" in
                 if ($3 ~ /^(sqshl|sqr?shrn|[su]cvtf|fcvtz[su]|sqshlu|uqshl|sqr?shrun|uqr?shrn)$/ && $4 ~ /^[ds]30,$/) print $2; next
             } scenario=="--vz-непосредственные-сдвиги-векторов-el0" {
                 if ($3 ~ /^(sshr|ssra|srshr|srsra|sqshl|s?q?r?shrn|[su]shll|[su]cvtf|fcvtz[su]|ushr|usra|urshr|ursra|sri|sli|sqshlu|uqshl|sqr?shrun|uqr?shrn)$/ && $4 ~ /^v30[.]/) print $2; next
+            } scenario=="--vz-операндные-псевдонимы-битовых-полей-el0" {
+                if ($3 ~ /^(sxtb|sxth|sxtw|asr|bfi|uxtb|uxth|lsr|lsl)$/ && $4 ~ /^[wx]30,$/) print $2; next
             } scenario=="--vz-псевдонимы-умножения-el0" {
                 if ($3 ~ /^(madd|msub|smaddl|smsubl|umaddl|umsubl)$/ && $4 ~ /^[wx]2,$/) print $2; next
             } scenario=="--vz-nzcv-el0" {
@@ -2304,6 +2311,8 @@ case "${1:-}" in
             names_json='["SQSHL_asisdshf_R","SQSHRN_asisdshf_N","SQRSHRN_asisdshf_N","SCVTF_asisdshf_C","FCVTZS_asisdshf_C","SQSHLU_asisdshf_R","UQSHL_asisdshf_R","SQSHRUN_asisdshf_N","SQRSHRUN_asisdshf_N","UQSHRN_asisdshf_N","UQRSHRN_asisdshf_N","UCVTF_asisdshf_C","FCVTZU_asisdshf_C"]'
         elif [[ $1 == --vz-непосредственные-сдвиги-векторов-el0 ]]; then
             names_json='["SSHR_asimdshf_R","SSRA_asimdshf_R","SRSHR_asimdshf_R","SRSRA_asimdshf_R","SQSHL_asimdshf_R","SHRN_asimdshf_N","RSHRN_asimdshf_N","SQSHRN_asimdshf_N","SQRSHRN_asimdshf_N","SSHLL_asimdshf_L","SCVTF_asimdshf_C","FCVTZS_asimdshf_C","USHR_asimdshf_R","USRA_asimdshf_R","URSHR_asimdshf_R","URSRA_asimdshf_R","SRI_asimdshf_R","SLI_asimdshf_R","SQSHLU_asimdshf_R","UQSHL_asimdshf_R","SQSHRUN_asimdshf_N","SQRSHRUN_asimdshf_N","UQSHRN_asimdshf_N","UQRSHRN_asimdshf_N","USHLL_asimdshf_L","UCVTF_asimdshf_C","FCVTZU_asimdshf_C"]'
+        elif [[ $1 == --vz-операндные-псевдонимы-битовых-полей-el0 ]]; then
+            names_json='["SBFM_32M_bitfield","SBFM_32M_bitfield","SBFM_32M_bitfield","BFM_32M_bitfield","UBFM_32M_bitfield","UBFM_32M_bitfield","UBFM_32M_bitfield","UBFM_32M_bitfield","SBFM_64M_bitfield","SBFM_64M_bitfield","SBFM_64M_bitfield","SBFM_64M_bitfield","BFM_64M_bitfield","UBFM_64M_bitfield","UBFM_64M_bitfield"]'
         elif [[ $1 == --vz-псевдонимы-умножения-el0 ]]; then
             names_json='["MADD_32A_dp_3src","MSUB_32A_dp_3src","MADD_64A_dp_3src","MSUB_64A_dp_3src","SMADDL_64WA_dp_3src","SMSUBL_64WA_dp_3src","UMADDL_64WA_dp_3src","UMSUBL_64WA_dp_3src"]'
         elif [[ $1 == --vz-nzcv-el0 ]]; then
