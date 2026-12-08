@@ -43,6 +43,22 @@ autdza x9
 autdzb x9
 xpaci x9
 xpacd x9
+ldarb w9, [x10]
+ldarh w9, [x10]
+ldar w9, [x10]
+ldar x9, [sp]
+ldlarb w9, [x10]
+ldlarh w9, [x10]
+ldlar w9, [x10]
+ldlar x9, [sp]
+stlrb w9, [x10]
+stlrh w9, [x10]
+stlr w9, [x10]
+stlr x9, [sp]
+stllrb w9, [x10]
+stllrh w9, [x10]
+stllr w9, [x10]
+stllr x9, [sp]
 ASM
 jq -Rn '[inputs | select(length > 0 and (startswith(".") | not))
     | split(" ") | {"операция":.[0], "операнды":(.[1:] | map(rtrimstr(",")))}]' \
@@ -53,7 +69,7 @@ encode() {
 "$llvm_bin/clang" -target aarch64-none-elf -march=armv8.4-a+crc+pauth -c "$out/эталон.S" -o "$out/эталон.o"
 "$llvm_bin/llvm-objdump" -d "$out/эталон.o" |
     awk '$1 ~ /^[0-9a-f]+:$/ && length($2) == 8 {print $2}' > "$out/llvm.words"
-[[ $(wc -l < "$out/llvm.words") -eq 35 ]]
+[[ $(wc -l < "$out/llvm.words") -eq 51 ]]
 encode "$1" | cmp "$out/llvm.words" -
 
 reject() {
@@ -81,4 +97,9 @@ reject pacga '["x9","sp","x10"]' 'Ожидался регистр x'
 reject pacga '["x9","x10","xzr"]' 'Ожидался регистр X'
 reject autiza '["x9","sp"]' 'требует один регистр X'
 reject xpacd '["sp"]' 'Ожидался регистр x'
-printf 'EXTR, CRC, FlagM, PAuth: 35 слов совпали с LLVM, 13 неверных форм отклонены\n'
+reject ldarb '["x9","[x10]"]' 'Ожидался регистр w'
+reject ldar '["x9","[xzr]"]' 'Ожидался регистр X'
+reject stlr '["w9","[w10]"]' 'Ожидался регистр X'
+reject stllr '["x9","[sp]!"]' 'требует регистр данных и адрес без смещения'
+reject ldlar '["w9","[x10, #4]"]' 'Ожидался регистр X'
+printf 'EXTR, CRC, FlagM, PAuth, ldstord: 51 слово совпало с LLVM, 18 неверных форм отклонены\n'

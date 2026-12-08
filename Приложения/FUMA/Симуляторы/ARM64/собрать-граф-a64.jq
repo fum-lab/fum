@@ -83,7 +83,7 @@ def flagManipulationInstruction($op; $args):
         | [($op | ascii_upcase) + "_only_setf", {Rn:($args[0] | generalRegisterBits("w"))}]
     end;
 
-def pointerModifierBits:
+def baseRegisterBits:
     if . == "sp" then "11111" else uint(reg; 5) end;
 
 def pointerAuthenticationInstruction($op; $args):
@@ -91,14 +91,24 @@ def pointerAuthenticationInstruction($op; $args):
     | if $op == "pacga" then
         if ($args | length) != 3 then error("PACGA требует три регистра") else . end
         | ["PACGA_64P_dp_2src", {Rd:($args[0] | generalRegisterBits("x")),
-           Rn:($args[1] | generalRegisterBits("x")), Rm:($args[2] | pointerModifierBits)}]
+           Rn:($args[1] | generalRegisterBits("x")), Rm:($args[2] | baseRegisterBits)}]
       elif ($op | test("^(pac|aut)[id][ab]$")) then
         if ($args | length) != 2 then error($mnemonic + " требует адрес и модификатор") else . end
-        | [$mnemonic + "_64P_dp_1src", {Rd:($args[0] | generalRegisterBits("x")), Rn:($args[1] | pointerModifierBits)}]
+        | [$mnemonic + "_64P_dp_1src", {Rd:($args[0] | generalRegisterBits("x")), Rn:($args[1] | baseRegisterBits)}]
       else
         if ($args | length) != 1 then error($mnemonic + " требует один регистр X") else . end
         | [$mnemonic + "_64Z_dp_1src", {Rd:($args[0] | generalRegisterBits("x"))}]
       end;
+
+def orderedMemoryInstruction($op; $args):
+    ($op | ascii_upcase) as $mnemonic
+    | if ($args | length) != 2 or ($args[1] | test("^\\[[^\\[\\]]+\\]$") | not)
+      then error($mnemonic + " требует регистр данных и адрес без смещения") else . end
+    | (($op | test("[bh]$") | not) and ($args[0] | startswith("x"))) as $wide
+    | ($mnemonic + (if $op | startswith("ld") then "_LR" else "_SL" end)
+       + (if $wide then "64" else "32" end) + "_ldstord") as $form
+    | [$form, {Rt:($args[0] | generalRegisterBits(if $wide then "x" else "w" end)),
+               Rn:($args[1][1:-1] | baseRegisterBits)}];
 
 def instruction($labels; $pc; $wordCount; $pageOffset):
     .[0] as $op | .[1:] as $args
@@ -127,6 +137,7 @@ def instruction($labels; $pc; $wordCount; $pageOffset):
       elif ($op|IN("crc32b","crc32h","crc32w","crc32x","crc32cb","crc32ch","crc32cw","crc32cx"))
         then crcInstruction($op; $args)
       elif ($op|test("^(pacga|(pac|aut)[id]z?[ab]|xpac[id])$")) then pointerAuthenticationInstruction($op; $args)
+      elif ($op|test("^(ldl?ar|stl?lr)[bh]?$")) then orderedMemoryInstruction($op; $args)
       elif ($op|IN("rmif","setf8","setf16")) then flagManipulationInstruction($op; $args)
       elif ($op|IN("sdiv","udiv")) and ($args|length) == 3 then
         [($op|ascii_upcase) + "_64_dp_2src", registers($args)]

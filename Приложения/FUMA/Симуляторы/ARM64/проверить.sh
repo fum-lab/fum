@@ -1384,12 +1384,16 @@ case "${1:-}" in
             options+=(-DFUMA_ORDERED_MEMORY_EL0)
             if [[ $1 == --vz-lor-el0 ]]; then
                 stem=vz-lor-el0
+                graph_instructions=('ldlarb w9 [x10]' 'ldlarh w9 [x10]' 'ldlar w9 [x10]' 'ldlar x9 [sp]'
+                    'stllrb w9 [x10]' 'stllrh w9 [x10]' 'stllr w9 [x10]' 'stllr x9 [sp]')
                 options+=(-DFUMA_LIMITED_ORDER_EL0)
                 words=(08df7d49 48df7d49 88df7d49 c8df7fe9 089f7d49 489f7d49 889f7d49 c89f7fe9)
                 paths=(LDLARB_LR32_ldstord LDLARH_LR32_ldstord LDLAR_LR32_ldstord LDLAR_LR64_ldstord
                     STLLRB_SL32_ldstord STLLRH_SL32_ldstord STLLR_SL32_ldstord STLLR_SL64_ldstord)
             else
                 stem=vz-ordered-memory-el0
+                graph_instructions=('ldarb w9 [x10]' 'ldarh w9 [x10]' 'ldar w9 [x10]' 'ldar x9 [sp]'
+                    'stlrb w9 [x10]' 'stlrh w9 [x10]' 'stlr w9 [x10]' 'stlr x9 [sp]')
                 words=(08dffd49 48dffd49 88dffd49 c8dfffe9 089ffd49 489ffd49 889ffd49 c89fffe9)
                 paths=(LDARB_LR32_ldstord LDARH_LR32_ldstord LDAR_LR32_ldstord LDAR_LR64_ldstord
                     STLRB_SL32_ldstord STLRH_SL32_ldstord STLR_SL32_ldstord STLR_SL64_ldstord)
