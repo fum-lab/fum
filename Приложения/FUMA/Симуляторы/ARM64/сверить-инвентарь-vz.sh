@@ -25,6 +25,7 @@ bash "$p/проверить.sh" --подготовить-vz
 export FUMA_A64_GRAPH_PROBE="$FUMA_A64_OUTPUT/FUMStructuringOperatorMemoryProbe"
 
 bash "$p/инвентарь-aarchmrs.sh" "$source_dir" --формы > "$build/формы.json"
+bash "$p/сверить-кодирование-целых.sh" "$build/формы.json" >&2
 bash "$p/инвентарь-aarchmrs.sh" "$source_dir" --признаки > "$build/признаки.json"
 bash "$p/инвентарь-aarchmrs.sh" "$source_dir" --регистры > "$build/регистры.json"
 bash "$p/проверить.sh" --vz-процессор-расширенный --дополнительные-id > "$build/снимок.json"

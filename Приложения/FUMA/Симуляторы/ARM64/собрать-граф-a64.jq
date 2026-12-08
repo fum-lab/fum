@@ -50,6 +50,39 @@ def variableShiftInstruction($op; $args):
     | ($args | map(.[1:] | if . == "zr" then 31 else tonumber end | uint(.; 5))) as [$d,$n,$m]
     | [($op|ascii_upcase) + "_" + $width + "_dp_2src", {Rd:$d,Rn:$n,Rm:$m}];
 
+def generalRegisterBits($prefix):
+    if test("^" + $prefix + "(?:[0-9]|[12][0-9]|30|zr)$")
+    then .[1:] | if . == "zr" then "11111" else uint(tonumber; 5) end
+    else error("Ожидался регистр " + $prefix + ": " + .) end;
+
+def extractInstruction($args):
+    if ($args | length) != 4 then error("EXTR требует три регистра и смещение") else . end
+    | (if $args[0] | startswith("x") then "x" else "w" end) as $prefix
+    | (if $prefix == "x" then 6 else 5 end) as $bits
+    | uint($args[3] | imm; $bits) as $offset
+    | [(if $prefix == "x" then "EXTR_64_extract" else "EXTR_32_extract" end),
+       {Rd:($args[0] | generalRegisterBits($prefix)),
+        Rn:($args[1] | generalRegisterBits($prefix)),
+        Rm:($args[2] | generalRegisterBits($prefix)),
+        imms:(if $bits == 5 then "0" + $offset else $offset end)}];
+
+def crcInstruction($op; $args):
+    if ($args | length) != 3 then error("CRC требует три регистра") else . end
+    | ($op | endswith("x")) as $wide
+    | [($op | ascii_upcase) + (if $wide then "_64C_dp_2src" else "_32C_dp_2src" end),
+       {Rd:($args[0] | generalRegisterBits("w")), Rn:($args[1] | generalRegisterBits("w")),
+        Rm:($args[2] | generalRegisterBits(if $wide then "x" else "w" end))}];
+
+def flagManipulationInstruction($op; $args):
+    if $op == "rmif" then
+        if ($args | length) != 3 then error("RMIF требует регистр, смещение и маску") else . end
+        | ["RMIF_only_rmif", {Rn:($args[0] | generalRegisterBits("x")),
+           imm6:uint($args[1] | imm; 6), mask:uint($args[2] | imm; 4)}]
+    else
+        if ($args | length) != 1 then error("SETF требует один регистр W") else . end
+        | [($op | ascii_upcase) + "_only_setf", {Rn:($args[0] | generalRegisterBits("w"))}]
+    end;
+
 def instruction($labels; $pc; $wordCount; $pageOffset):
     .[0] as $op | .[1:] as $args
     | if $op == "ret" and ($args|length) == 0 then ["RET_64R_branch_reg", {Rn:"11110"}]
@@ -73,6 +106,10 @@ def instruction($labels; $pc; $wordCount; $pageOffset):
       elif $op == "neg" and ($args|length) == 2 then
         ["SUB_64_addsub_shift", shifted($args[0]|reg; 31; $args[1]|reg)]
       elif ($op|IN("lslv","lsrv","asrv","rorv")) then variableShiftInstruction($op; $args)
+      elif $op == "extr" then extractInstruction($args)
+      elif ($op|IN("crc32b","crc32h","crc32w","crc32x","crc32cb","crc32ch","crc32cw","crc32cx"))
+        then crcInstruction($op; $args)
+      elif ($op|IN("rmif","setf8","setf16")) then flagManipulationInstruction($op; $args)
       elif ($op|IN("sdiv","udiv")) and ($args|length) == 3 then
         [($op|ascii_upcase) + "_64_dp_2src", registers($args)]
       elif $op == "mul" and ($args|length) == 3 then
