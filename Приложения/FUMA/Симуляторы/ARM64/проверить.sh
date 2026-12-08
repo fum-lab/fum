@@ -1494,7 +1494,7 @@ case "${1:-}" in
             printf 'Apple VM: LDAXR/STLXR изменили RAM с 41 на 42, без MMU подтверждён Data Abort на LDAXR\n'
         fi
         ;;
---vz-логика-simd-el0|--vz-арифметика-simd-el0|--vz-сравнения-simd-el0|--vz-сдвиги-simd-el0|--vz-произведения-simd-el0|--vz-попарные-simd-el0|--vz-перестановки-simd-el0|--vz-таблицы-simd-el0|--vz-унарные-simd-el0|--vz-ширина-simd-el0|--vz-знаковые-simd-el0|--vz-накопление-simd-el0|--vz-свёртки-simd-el0)
+--vz-логика-simd-el0|--vz-арифметика-simd-el0|--vz-сравнения-simd-el0|--vz-сдвиги-simd-el0|--vz-произведения-simd-el0|--vz-попарные-simd-el0|--vz-перестановки-simd-el0|--vz-таблицы-simd-el0|--vz-унарные-simd-el0|--vz-ширина-simd-el0|--vz-знаковые-simd-el0|--vz-накопление-simd-el0|--vz-свёртки-simd-el0|--vz-вещественные-свёртки-simd-el0)
         [[ $# == 2 && $2 == --квитанция && -f ${FUMA_A64_GRAPH_FORMS:-} ]] || exit 2
         build_vz
         stem=vz-simd-logical-el0
@@ -1598,10 +1598,19 @@ case "${1:-}" in
             cases=70
             mnemonics="addv|saddlv|uaddlv|smaxv|sminv|umaxv|uminv"
             values='{"форм":7,"случаев":70,"расширяющихФорм":2,"скалярныйРезультат":true}'
+        elif [[ $1 == --vz-вещественные-свёртки-simd-el0 ]]; then
+            stem=vz-simd-fp-reduce-el0
+            source="$source_dir/проба-вещественных-свёрток-simd-el0.S"
+            options+=(-march=armv8.4-a+fp16)
+            control=FUMA_BAD_SIMD_FP_REDUCE
+            count=12
+            cases=84
+            mnemonics="fmaxv|fminv|fmaxnmv|fminnmv"
+            values='{"форм":8,"случаев":84,"сигнальныхNaN":12,"денормалейFP16":8,"денормалейFP32":4}'
         fi
         assemble_source "$stem" "$source" "${options[@]}"
         assemble_source "$stem-control" "$source" "${options[@]}" -D"$control"
-        "$llvm_bin/llvm-objdump" -d "$output/$stem.o" |
+        "$llvm_bin/llvm-objdump" -d --mattr=+fullfp16 "$output/$stem.o" |
             awk -v ops="$mnemonics" -v scenario="$1" '$3 ~ ("^(" ops ")$") && $3 ~ /^(tbl|tbx)$/ && $4 ~ /^v2[.]/ {
                 table = $0; sub(/^[^{]*[{]/, "", table); sub(/[}].*$/, "", table)
                 length_of_table = split(table, registers, /,/)
@@ -1626,6 +1635,12 @@ case "${1:-}" in
                 printf "%s %s_asimdmisc_%s %s %s %s", $2, name, family, $3, $4, $5
                 if (name=="SHLL") printf " %s", $6
                 print ""
+                next
+            }
+            scenario=="--vz-вещественные-свёртки-simd-el0" && $3 ~ ("^(" ops ")$") && $4 ~ /^[hs]0,$/ {
+                family = ($4 ~ /^h/ ? "H" : "SD")
+                gsub(/,/, "", $4)
+                print $2, toupper($3) "_asimdall_only_" family, $3, $4, $5
                 next
             }
             scenario=="--vz-свёртки-simd-el0" && $3 ~ ("^(" ops ")$") && $4 ~ /^[bhsd]0,$/ {

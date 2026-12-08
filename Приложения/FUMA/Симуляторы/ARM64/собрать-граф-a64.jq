@@ -159,6 +159,18 @@ def vectorReduceInstruction($op; $args):
        {Q:(if $n.width|IN("16b","8h","4s") then "1" else "0" end),size:vectorSize($n.width),
         Rd:uint($d.n|tonumber;5),Rn:uint($n.n|tonumber;5)}];
 
+def vectorFPReduceInstruction($op; $args):
+    if ($args|length)!=2 then error("Вещественная свёртка SIMD требует скаляр и вектор") else . end
+    | ($args[0]|capture("^(?<kind>[hs])(?<n>[0-9]|[12][0-9]|3[01])$")
+         // error("Неверный скалярный регистр вещественной свёртки SIMD")) as $d
+    | vectorRegisters([$args[1],$args[1],$args[1]]) as [$n,$unused1,$unused2]
+    | if ($n.width|IN("4h","8h","4s")|not) or $d.kind!=$n.width[-1:]
+      then error("Недопустимый размер вещественной свёртки SIMD") else . end
+    | ($d.kind=="h") as $half
+    | [($op|ascii_upcase)+"_asimdall_only_"+(if $half then "H" else "SD" end),
+       ({Q:(if $n.width=="4h" then "0" else "1" end),Rd:uint($d.n|tonumber;5),Rn:uint($n.n|tonumber;5)}
+         + if $half then {} else {sz:"0"} end)];
+
 def vectorPermuteInstruction($op; $args):
     if ($args|length)!=(if $op=="ext" then 4 else 3 end)
     then error("Неверное число операндов перестановки SIMD") else . end
@@ -356,6 +368,7 @@ def instruction($labels; $pc; $wordCount; $pageOffset):
         then vectorPermuteInstruction($op; $args)
       elif ($op|IN("tbl","tbx")) then vectorTableInstruction($op; $args)
       elif ($op|IN("addv","saddlv","uaddlv","smaxv","sminv","umaxv","uminv")) then vectorReduceInstruction($op; $args)
+      elif ($op|IN("fmaxv","fminv","fmaxnmv","fminnmv")) then vectorFPReduceInstruction($op; $args)
       elif ($op|test("^(xtn|sqxtn|sqxtun|uqxtn|shll)2?$")) and ($args[0]|startswith("v"))
         then vectorWidthChangeInstruction($op; $args)
       elif ($op|IN("rev16","rev32","rev64","cnt","rbit","not","mvn","cls","clz")) and ($args[0]|startswith("v"))

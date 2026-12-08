@@ -55,6 +55,7 @@ def liveLevels($forms):
           {probe: ."проверкаШириныSIMDEL0VZ", scenario: "--vz-ширина-simd-el0", count: 30, formCount: 5, simdWidth: true},
           {probe: ."проверкаЗнаковыхSIMDEL0VZ", scenario: "--vz-знаковые-simd-el0", count: 63, formCount: 9, simdSigned: true},
           {probe: ."проверкаНакопленияSIMDEL0VZ", scenario: "--vz-накопление-simd-el0", count: 38, formCount: 6, simdAccumulate: true},
+          {probe: ."проверкаВещественныхСвёртокSIMDEL0VZ", scenario: "--vz-вещественные-свёртки-simd-el0", count: 12, formCount: 8, simdFPReduce: true},
           {probe: ."проверкаСвёртокSIMDEL0VZ", scenario: "--vz-свёртки-simd-el0", count: 35, formCount: 7, simdReduce: true},
           {probe: ."проверкаПреобразованийFPEL0VZ", scenario: "--vz-float2int-el0", count: 83, float2int: true},
           {probe: ."проверкаУмноженияИДеленияVZ", scenario: "--vz-умножение-и-деление-el0", count: 14},
@@ -385,6 +386,22 @@ def liveLevels($forms):
                     (map(."поля" | .Q + .size)|sort) != ["000","001","100","101","110"]))
                   or (."слова"|unique|length)!=35
                   or ."значения" != {"форм":7,"случаев":70,"расширяющихФорм":2,"скалярныйРезультат":true}))
+             or ($expected.simdFPReduce == true and
+                 ([$forms[] | select(."тип"=="Instruction.Instruction" and
+                    ."путь"[0:3]==["A64","simd_dp","asimdall"] and
+                    (."путь"[-1]|test("^F(MIN|MAX)(NM)?V_asimdall_only_(H|SD)$")) and ."условиеПрофиля"==true)] as $reductions |
+                  ([."кодировки"[]."путь"]|unique) != ([$reductions[]."путь"]|unique)
+                  or any($reductions[];
+                    ."ресурсыИнструкции"."поляЧтения" != ["Rn"]
+                    or ."ресурсыИнструкции"."поляЗаписи" != ["Rd"]
+                    or ."ресурсыИнструкции"."состояниеЧтения" != ["FPCR"]
+                    or ."ресурсыИнструкции"."состояниеЗаписи" !=
+                      (if ."путь"[-1]|endswith("_H") then ["FPSR.IOC"] else ["FPSR.IOC","FPSR.IDC"] end))
+                  or (."кодировки"|group_by(."путь")|any(.[];
+                    (if .[0]."путь"[-1]|endswith("_H") then [["0",null],["1",null]] else [["1","0"]] end) as $grid |
+                    (map(."поля" | [.Q,.sz])|sort) != $grid))
+                  or (."слова"|unique|length)!=12
+                  or ."значения" != {"форм":8,"случаев":84,"сигнальныхNaN":12,"денормалейFP16":8,"денормалейFP32":4}))
              or ($expected.float2int == true and
                  (([."кодировки"[]."путь"] | sort) !=
                   ([$forms[] | select(."тип"=="Instruction.Instruction" and

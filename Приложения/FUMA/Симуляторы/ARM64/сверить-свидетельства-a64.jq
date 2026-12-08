@@ -589,9 +589,20 @@ def attachFormResources($forms; $manifest; $conditions):
                           else [] end)
                        + (if $key == "состояниеЗаписи" and
                              ($matches[0]."путь"[-1]|test("^(([SU]Q(ADD|SUB|R?SHL)|SQR?DMULH)_asimdsame_only|(SQXTN|SQXTUN|UQXTN)_asimdmisc_N|(SQABS|SQNEG|SUQADD|USQADD)_asimdmisc_R)$"))
-                          then ["FPSR.QC"] else [] end))) == []))
+                          then ["FPSR.QC"] else [] end)
+                       + (if ($matches[0]."путь"[-1]|test("^F(MIN|MAX)(NM)?V_asimdall_only_(H|SD)$")) then
+                            if $key == "состояниеЧтения" then ["FPCR"]
+                            elif ($matches[0]."путь"[-1]|endswith("_SD")) then ["FPSR.IOC","FPSR.IDC"]
+                            else ["FPSR.IOC"] end
+                          else [] end))) == []))
              and ($resources."источники" | type == "array" and length > 0
                   and all(.[]; type == "string" and startswith("https://")))
+             and (if ($matches[0]."путь"[-1]|test("^F(MIN|MAX)(NM)?V_asimdall_only_(H|SD)$")) then
+                  $resources."поляЧтения" == ["Rn"] and $resources."поляЗаписи" == ["Rd"]
+                  and $resources."состояниеЧтения" == ["FPCR"]
+                  and $resources."состояниеЗаписи" ==
+                      (if ($matches[0]."путь"[-1]|endswith("_SD")) then ["FPSR.IOC","FPSR.IDC"] else ["FPSR.IOC"] end)
+                else true end)
              and checkRcpcResources($matches[0]; $resources)
              and checkAtomicMemoryResources($matches[0]; $resources)
              and checkExclusiveResources($matches[0]; $resources)
