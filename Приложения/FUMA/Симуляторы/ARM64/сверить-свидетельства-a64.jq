@@ -447,6 +447,19 @@ def checkRcpcResources($form; $resources):
                else {} end))
       else ($memory."полеЗнаковогоСмещения"==null and $memory."расширение"==null) end;
 
+def checkSwpResources($form; $resources):
+    $resources."эффектПамяти" as $memory
+    | if $form."путь"[0:3]==["A64","ldst","memop"] and ($form."путь"[-1]|startswith("SWP")) then
+        INDEX($form."поляКодировки"[] | select(."имя"!=null); ."имя") as $bits
+        | ({"00":1,"01":2,"10":4,"11":8}[$bits.size."шаблон"]) as $width
+        | $width != null and ($bits.A."шаблон"|IN("0","1")) and ($bits.R."шаблон"|IN("0","1"))
+        and $resources."поляЧтения" == ["Rn","Rs"] and $resources."поляЗаписи" == ["Rt"]
+        and $resources."поляСтековогоУказателя" == ["Rn"]
+        and $resources."состояниеЧтения" == [] and $resources."состояниеЗаписи" == []
+        and $memory == {"направление":"чтение-и-запись","байтов":$width,
+            "атомарныйОбмен":{"acquireПриRtНеZR":($bits.A."шаблон"=="1"),"release":($bits.R."шаблон"=="1"),"сбросРезервирования":"по-адресу-в-разделяемой-памяти"}}
+      else $memory."атомарныйОбмен"==null end;
+
 def checkExclusiveResources($form; $resources):
     $resources."эксклюзивныйМонитор" as $monitor
     | if $form."путь" == ["A64","control","barriers","CLREX_BN_barriers"] then
@@ -570,11 +583,12 @@ def attachFormResources($forms; $manifest; $conditions):
              and ($resources."источники" | type == "array" and length > 0
                   and all(.[]; type == "string" and startswith("https://")))
              and checkRcpcResources($matches[0]; $resources)
+             and checkSwpResources($matches[0]; $resources)
              and checkExclusiveResources($matches[0]; $resources)
              and ($resources | if has("эффектПамяти") then
                     ."эффектПамяти" as $memory
                     | ($memory | type == "object"
-                      and (keys - ["байтов","индексация","направление","правилоПривилегий","элементов","упорядочение","сравнениеИЗамена","полеЗнаковогоСмещения","расширение"]) == []
+                      and (keys - ["байтов","индексация","направление","правилоПривилегий","элементов","упорядочение","сравнениеИЗамена","полеЗнаковогоСмещения","расширение","атомарныйОбмен"]) == []
                       and (."байтов" | IN(1,2,4,8,16)) and (."направление" | IN("чтение","запись","чтение-и-запись")))
                     and (if $memory | has("правилоПривилегий") then
                           $memory."правилоПривилегий" == "AArch64_IsUnprivAccessPriv"
@@ -603,7 +617,7 @@ def attachFormResources($forms; $manifest; $conditions):
                               + (if $pair then {"парныеПоля":["Rs","Rt"]} else {} end))
                           and $resources."поляЧтения" == ["Rn","Rs","Rt"] and $resources."поляЗаписи" == ["Rs"]
                           and $resources."поляСтековогоУказателя" == ["Rn"]
-                         else ($memory | has("сравнениеИЗамена") | not) and $memory."направление" != "чтение-и-запись" end)
+                         else ($memory | has("сравнениеИЗамена") | not) and ($memory."направление" != "чтение-и-запись" or $memory."атомарныйОбмен" != null) end)
                     and (if $memory | has("элементов") then
                           $memory."элементов" == 2 and ($memory."байтов" | IN(4,8))
                           and (if $memory."направление" == "чтение" then ."поляЗаписи" else ."поляЧтения" end
