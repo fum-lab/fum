@@ -582,6 +582,7 @@ jq -e --arg snapshotMode extra-id --argjson requireObserved "$require_observed" 
         | if ($cryptoAES | length) == 0 then . else . + {"проверкаAESEL0VZ":$cryptoAES[0]} end
         | if ($cryptoSHASchedule | length) == 0 then . else . + {"проверкаРасписанияSHAEL0VZ":$cryptoSHASchedule[0]} end
         | if ($cryptoSHA3Bits | length) == 0 then . else . + {"проверкаПобитовыхОперацийSHA3EL0VZ":$cryptoSHA3Bits[0]} end
+        | if ($cryptoSHA512 | length) == 0 then . else . + {"проверкаSHA512EL0VZ":$cryptoSHA512[0]} end
         | if ($simdDiff | length) == 0 then . else . + {"проверкаРазношириннойАрифметикиSIMDEL0VZ":$simdDiff[0]} end
         | if ($simdElement | length) == 0 then . else . + {"проверкаАрифметикиПоЭлементуSIMDEL0VZ":$simdElement[0]} end
         | if ($simdScalarElement | length) == 0 then . else . + {"проверкаСкалярнойАрифметикиПоЭлементуSIMDEL0VZ":$simdScalarElement[0]} end
