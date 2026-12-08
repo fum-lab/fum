@@ -83,9 +83,13 @@ if [[ $1 == --vz-учёт-кадров ]]; then
     source "$source_dir/проверить-время-жизни-кадра.sh.inc"
     return
 fi
-if [[ $1 == --vz-история-страницы-на-диске ]]; then
+disk_history=0
+reuse_flags=()
+if [[ $1 == --vz-история-страницы-на-диске || $1 == --vz-возврат-к-адресу ]]; then disk_history=1; fi
+if [[ $1 == --vz-возврат-к-адресу ]]; then reuse_flags=(-DFUMA_PAGE_REUSE); fi
+if [[ $disk_history == 1 ]]; then
     assemble vz-history-disk "${page_args[@]}" -DFUMA_VZ_PAGE_PAGING -DFUMA_TEST_LAZY_PAGE \
-        "-DFUMA_PAGE_FRAMES=$frames" "$bank_code" -DFUMA_PAGE_HISTORY -DFUMA_PAGE_HISTORY_DISK
+        "-DFUMA_PAGE_FRAMES=$frames" "$bank_code" -DFUMA_PAGE_HISTORY -DFUMA_PAGE_HISTORY_DISK "${reuse_flags[@]+"${reuse_flags[@]}"}"
     [[ $(wc -c < "$output/vz-history-disk.Image") -le 65536 ]]
 else
     for history in early history forward mismatch; do
@@ -101,18 +105,29 @@ if [[ $1 == --vz-история-страницы-на-диске ]]; then
         view-range:view-a view-forward:view-a view-checksum:view-a)
     cmp "$temp/views" <(head -c "$(wc -c < "$temp/views" | tr -d '[:space:]')" "$temp/views-after-append")
 fi
+if [[ $1 == --vz-возврат-к-адресу ]]; then
+    history_checks=(history:first reuse-missing:first exhaust:first)
+fi
 for check in "${history_checks[@]}"; do
     history=${check%:*}
     address=${check#*:}
     cp "$temp/seed" "$disk"
     /usr/bin/perl -e 'print pack("V4 Q<", 0,1,1,0,0x123456789000), "\0"x488' > "$temp/command"
     dd if="$temp/$address" of="$temp/command" bs=1 seek=32 conv=notrunc 2>/dev/null
+    if [[ $1 == --vz-возврат-к-адресу ]]; then
+        dd if="$temp/second" of="$temp/command" bs=1 seek=48 conv=notrunc 2>/dev/null
+        dd if="$temp/first" of="$temp/command" bs=1 seek=56 conv=notrunc 2>/dev/null
+        if [[ $history == exhaust ]]; then
+            printf '\001' | dd of="$temp/command" bs=1 seek=40 conv=notrunc 2>/dev/null
+        fi
+    fi
     page_image="vz-history-$history"
-    if [[ $1 == --vz-история-страницы-на-диске ]]; then
+    if [[ $disk_history == 1 ]]; then
         page_image=vz-history-disk
         source_history="$temp/$history"
         case "$history" in
-            bad-crc|bad-publication|no-publication) source_history="$temp/history" ;;
+            bad-crc|bad-publication|no-publication|exhaust) source_history="$temp/history" ;;
+            reuse-missing) source_history="$temp/early" ;;
         esac
         /usr/bin/perl -MCompress::Raw::Zlib=crc32 -e '
             open(my $file, "<:raw", $ARGV[0]) or die $!;
@@ -150,6 +165,12 @@ for check in "${history_checks[@]}"; do
     esac
     if [[ $history != mismatch || $1 != --vz-история-страницы-на-диске ]]; then
         cmp "$disk" "$expected"
+        if [[ $history == exhaust ]]; then
+            printf '\000' | dd of="$disk" bs=1 seek=40 conv=notrunc 2>/dev/null
+            cp "$disk" "$expected"
+            guest_pages | cmp <(printf 'FUMA:VZ:PSCI:OFF\n') -
+            cmp "$disk" "$expected"
+        fi
         continue
     fi
 
@@ -191,6 +212,10 @@ for check in "${history_checks[@]}"; do
     printf 'Apple VM: две квитанции дописаны; полный журнал и неполная запись сохранены побайтно
 '
 done
+if [[ $1 == --vz-возврат-к-адресу ]]; then
+    printf 'Apple VM: ранний → поздний → ранний результат в одном кадре; отсутствующий адрес отклонён; переполнение истории сохранило прежние записи\n'
+    return
+fi
 printf 'Apple VM: четыре исторических повтора по адресу записи; отсутствие, ссылка вперёд и расхождение отклонены\n'
 if [[ $1 == --vz-история-страницы-на-диске ]]; then
     printf 'Apple VM: один образ прочитал историю через VirtIO Block; подмена CRC истории или публикации и отсутствие публикации отклонены\n'

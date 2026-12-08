@@ -399,6 +399,9 @@
 #endif
     cmp w0, w1
     b.ne .Lfailure
+#ifdef FUMA_PAGE_REUSE
+    bl .LpageReplayNext
+#endif
 #ifdef FUMA_PAGE_TIMING
     bl .LpageTimingRetire
 #endif
@@ -640,6 +643,9 @@
 #include "представление-страницы.S.inc"
 #ifdef FUMA_PAGE_ARCHIVE
 #include "архив-истории-страницы.S.inc"
+#endif
+#ifdef FUMA_PAGE_REUSE
+#include "переиспользование-кадра.S.inc"
 #endif
 #include "публикация-истории-страницы.S.inc"
 #include "квитанция-расхождения-страницы.S.inc"
