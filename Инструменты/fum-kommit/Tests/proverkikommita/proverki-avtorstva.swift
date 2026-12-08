@@ -125,6 +125,18 @@ private func zapustitj(_ putj: String, _ argumentyi: [String], код: Int32 = 0
     #expect(try git("rev-parse", "HEAD") == планЗапрета[1] + "\n")
     #expect(try git("ls-remote", "--refs", приёмник).isEmpty)
 
+    let длинныйЖурнал = katalog.appendingPathComponent("long.jsonl")
+    let дополнение = "{\"type\":\"response_item\",\"payload\":{\"text\":\""
+        + String(repeating: "a", count: 4 * 1024 * 1024) + "\"}}\n"
+    try Data((zadannyjZhurnal + дополнение).utf8).write(to: длинныйЖурнал)
+    let строгийОтказ = try zapustitj(binarnik, ["kommit-s-modelju", korenj] + планЗапрета
+        + ["проверить отказ атрибуции", длинныйЖурнал.path, zadacha.uuidString, khod.uuidString,
+           "--требовать-модель", "--без-установки", imyaFajla], код: 1, диагностика: true)
+    #expect(строгийОтказ.contains("turn-context-unavailable-in-tail"))
+    #expect(try git("rev-parse", "HEAD") == планЗапрета[1] + "\n")
+    #expect(try git("write-tree") == планЗапрета[2] + "\n")
+    #expect(try git("ls-remote", "--refs", приёмник).isEmpty)
+
     let dannyyeGit = "|author@example.invalid|Committer Fixture|committer@example.invalid"
     let proverki: [(imya: String, parametry: [String])] = [
         ("FUM Codex [live-model; effort=low]", ["live-model", "low"]),
@@ -146,8 +158,9 @@ private func zapustitj(_ putj: String, _ argumentyi: [String], код: Int32 = 0
                 #expect(try git("rev-parse", "HEAD") == plan[1] + "\n")
             }
         }
+        let строго = proverka.imya.hasPrefix("FUM Codex [") && proverka.parametry.count == 3
         let oid = try zapustitj(binarnik, [komanda, korenj] + plan + ["check model"]
-            + proverka.parametry + [imyaFajla])
+            + proverka.parametry + (строго ? ["--требовать-модель", "--без-установки"] : []) + [imyaFajla])
         #expect(try git("rev-parse", "HEAD") == oid)
         #expect(try git("show", "-s", "--format=%an|%ae|%cn|%ce") == proverka.imya + dannyyeGit + "\n")
         let поля = try git("show", "-s", "--format=%(trailers:only,unfold)")
