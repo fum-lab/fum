@@ -60,6 +60,8 @@ def unaryOperation:
      (."операция" | IN("CRC32","CRC32C")))] as $crc
 | [."формы"[] | select(."тип" == "Instruction.Instruction" and
      ."путь"[0:3] == ["A64","dpimm","extract"] and ."операция" == "EXTR")] as $extract
+| [."формы"[] | select(."тип" == "Instruction.Instruction" and
+     ."путь"[0:2] == ["A64","dpreg"] and (."путь"[2:3] + [."операция"] | IN(["rmif","RMIF"],["setf","SETF"])))] as $flagManipulation
 | if ($immediateMemory | group_by(."путь"[2]) | map(length)) != [13,13,13]
     or ($otherMemory | group_by(."путь"[2]) | map(length)) != [17,13,13] or ($literalMemory | length) != 3
     or ($pairMemory | group_by(."путь"[2]) | map(length)) != [4,5,5,5]
@@ -72,7 +74,8 @@ def unaryOperation:
     or ($variableShifts | group_by(."операция") | map(length)) != [2,2,2,2]
     or ($crc | group_by(."операция") | map(length)) != [4,4]
     or ($extract | length) != 2
-    or (($logical + $logicalImmediate + $moveWide + $bitfield + $multiplyDivide + $conditional + $unary + $arithmetic + $immediateMemory + $otherMemory + $pairMemory + $literalMemory + $directBranches + $registerBranches + $exceptionReturns + $pcRelativeAddresses + $variableShifts + $crc + $extract) | map(."путь") | unique | length) != 266
+    or ($flagManipulation | group_by(."операция") | map(length)) != [1,2]
+    or (($logical + $logicalImmediate + $moveWide + $bitfield + $multiplyDivide + $conditional + $unary + $arithmetic + $immediateMemory + $otherMemory + $pairMemory + $literalMemory + $directBranches + $registerBranches + $exceptionReturns + $pcRelativeAddresses + $variableShifts + $crc + $extract + $flagManipulation) | map(."путь") | unique | length) != 269
   then error("Неполный набор производных ресурсов Sail") else . end
 | [
     ($unary | group_by(."операция")[] | .[0]."операция" as $operation
@@ -105,6 +108,8 @@ def unaryOperation:
      | {form:."путь"[-1], effects:pcRelativeAddressEffects($sail; ."операция"; $pattern)}),
     ($variableShifts[] | (."поляКодировки" | sort_by(-."смещение") | map(."шаблон") | join("")) as $pattern
      | {form:."путь"[-1], effects:variableShiftEffects($sail; $sailBase; ."операция"; $pattern), shared:true}),
+    ($flagManipulation[] | (."поляКодировки" | sort_by(-."смещение") | map(."шаблон") | join("")) as $pattern
+     | {form:."путь"[-1], effects:flagManipulationEffects($sail; $sailBase; ."операция"; $pattern), shared:true}),
     ($extract[] | (."поляКодировки" | sort_by(-."смещение") | map(."шаблон") | join("")) as $pattern
      | {form:."путь"[-1], effects:extractEffects($sail; $pattern)}),
     ($crc[] | (."поляКодировки" | sort_by(-."смещение") | map(."шаблон") | join("")) as $pattern

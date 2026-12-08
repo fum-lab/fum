@@ -641,3 +641,40 @@ def extractEffects($source; $pattern):
              and (test("PSTATE|SP_read|SP_set") | not) | not)
       then error("Не совпадают кодировка или эффекты EXTR Sail") else . end
     | {"поляЧтения":["Rn","Rm"],"поляЗаписи":["Rd"],"состояниеЧтения":[],"состояниеЗаписи":[]};
+
+def flagManipulationEffects($source; $base; $operation; $pattern):
+    ($operation | ascii_downcase) as $name
+    | ("aarch64_instrs_integer_flags_" + $name) as $procedure
+    | ("decode_" + $name + "_" + $procedure) as $decoder
+    | ($source | functionBody($decoder)) as $decode
+    | ($source | functionBody("execute_" + $procedure)) as $execute
+    | if ($base | functionBody("HaveFlagManipulateExt")
+          | contains("return(IsFeatureImplemented(FEAT_FlagM))") | not)
+         or ($decode | contains("let 'n = UInt(Rn);") | not)
+         or ($execute | test("X_set|SP_read|SP_set"))
+         or (if $operation == "RMIF" then
+               $pattern != "10111010000xxxxxx00001xxxxx0xxxx"
+               or sailPattern($source; $decoder; "DataProcReg") != $pattern
+               or ($decode | contains("if not_bool(HaveFlagManipulateExt()) | sf != 0b1 then")
+                   and contains("let 'lsb = UInt(imm6);")
+                   and contains("execute_aarch64_instrs_integer_flags_rmif(lsb, mask, n)") | not)
+               or ($execute | contains("X_read(n, 64)")
+                   and contains("(tmpreg @ tmpreg)[lsb + 3 .. lsb]")
+                   and contains("if [mask[3]] == 0b1 then {\n        PSTATE.N = [tmp[3]]")
+                   and contains("if [mask[2]] == 0b1 then {\n        PSTATE.Z = [tmp[2]]")
+                   and contains("if [mask[1]] == 0b1 then {\n        PSTATE.C = [tmp[1]]")
+                   and contains("if [mask[0]] == 0b1 then {\n        PSTATE.V = [tmp[0]]") | not)
+             else
+               ($pattern | IN("0011101000000000000010xxxxx01101","0011101000000000010010xxxxx01101") | not)
+               or sailPattern($source; $decoder; "DataProcReg") != "00111010000000000x0010xxxxx01101"
+               or ($decode | contains("if not_bool(HaveFlagManipulateExt()) | sf != 0b0 then")
+                   and contains("let 'msb = if sz == 0b1 then 15 else 7;")
+                   and contains("execute_aarch64_instrs_integer_flags_setf(msb, n)") | not)
+               or ($execute | contains("X_read(n, 32)")
+                   and contains("PSTATE.N = [tmpreg[msb]];")
+                   and contains("PSTATE.Z = if tmpreg[msb .. 0] == Zeros(msb + 1) then 0b1 else 0b0;")
+                   and contains("PSTATE.V = EOR([tmpreg[msb + 1]], [tmpreg[msb]])")
+                   and (contains("PSTATE.C") | not) | not)
+             end)
+      then error("Не совпадают кодировка или эффекты Sail: " + $operation) else . end
+    | {"поляЧтения":["Rn"],"поляЗаписи":[],"состояниеЧтения":["NZCV"],"состояниеЗаписи":["NZCV"]};
