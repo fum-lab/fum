@@ -1900,7 +1900,7 @@ case "${1:-}" in
               "образSHA256":$image,"контрольSHA256":$control,"контрольШириныSHA256":$width,
               "контрольКлючаSHA256":$key,"подменаОтклонена":true} + $profile'
         ;;
---vz-непосредственные-simd-el0|--vz-переносы-simd-el0|--vz-разноширинная-арифметика-simd-el0|--vz-арифметика-по-элементу-simd-el0|--vz-скалярная-арифметика-по-элементу-simd-el0|--vz-fp-по-элементу-simd-el0|--vz-смешанная-арифметика-по-элементу-simd-el0|--vz-скалярные-сдвиги-simd-el0|--vz-скалярные-попарные-simd-el0|--vz-скалярное-насыщение-simd-el0|--vz-скалярный-fmov-el0|--vz-скалярный-dup-el0|--vz-скалярные-операции-fp16-el0|--vz-расширенная-векторная-арифметика-el0|--vz-алиасы-битовых-полей-el0|--vz-широкие-переносы-и-ror-el0|--vz-регистровые-сдвиги-el0|--vz-векторные-унарные-fp16-el0|--vz-векторные-двухоперандные-fp16-el0|--vz-aes-el0|--vz-расписание-sha-el0|--vz-побитовые-операции-sha3-el0|--vz-sha512-el0|--vz-раунды-sha-el0|--vz-скалярные-унарные-fp16-el0|--vz-скалярные-двухоперандные-simd-el0|--vz-скалярные-унарные-simd-el0|--vz-векторные-двухоперандные-fp32-el0|--vz-векторные-унарные-simd-el0|--vz-nzcv-el0)
+--vz-непосредственные-simd-el0|--vz-переносы-simd-el0|--vz-разноширинная-арифметика-simd-el0|--vz-арифметика-по-элементу-simd-el0|--vz-скалярная-арифметика-по-элементу-simd-el0|--vz-fp-по-элементу-simd-el0|--vz-смешанная-арифметика-по-элементу-simd-el0|--vz-скалярные-сдвиги-simd-el0|--vz-скалярные-попарные-simd-el0|--vz-скалярное-насыщение-simd-el0|--vz-скалярный-fmov-el0|--vz-скалярный-dup-el0|--vz-скалярные-операции-fp16-el0|--vz-расширенная-векторная-арифметика-el0|--vz-алиасы-битовых-полей-el0|--vz-широкие-переносы-и-ror-el0|--vz-регистровые-сдвиги-el0|--vz-векторные-унарные-fp16-el0|--vz-векторные-двухоперандные-fp16-el0|--vz-aes-el0|--vz-расписание-sha-el0|--vz-побитовые-операции-sha3-el0|--vz-sha512-el0|--vz-раунды-sha-el0|--vz-скалярные-унарные-fp16-el0|--vz-скалярные-двухоперандные-simd-el0|--vz-скалярные-унарные-simd-el0|--vz-векторные-двухоперандные-fp32-el0|--vz-векторные-унарные-simd-el0|--vz-nzcv-el0|--vz-исключения-el0)
         [[ $# == 2 && $2 == --квитанция && -f ${FUMA_A64_GRAPH_FORMS:-} ]] || exit 2
         build_vz
         stem=vz-simd-immediate-el0
@@ -2037,6 +2037,11 @@ case "${1:-}" in
             source="$source_dir/проба-скалярных-унарных-simd-el0.S"
             control=FUMA_BAD_ROUND_TO_ODD
             values='{"форм":35,"случаев":35}'
+        elif [[ $1 == --vz-исключения-el0 ]]; then
+            stem=vz-exceptions-el0
+            source="$source_dir/проба-исключений-el0.S"
+            control=FUMA_BAD_SYNDROME
+            values='{"форм":3,"случаев":3}'
         elif [[ $1 == --vz-nzcv-el0 ]]; then
             stem=vz-nzcv-el0
             source="$source_dir/проба-nzcv-el0.S"
@@ -2112,6 +2117,8 @@ case "${1:-}" in
                 if ($3 ~ /^(cmgt|cmge|cmhi|cmhs|cmeq|cmtst|add|sub|[su]q?r?shl|sqadd|sqsub|uqadd|uqsub|sqdmulh|sqrdmulh|fmulx|fcmeq|frecps|frsqrts|fcmge|facge|fabd|fcmgt|facgt)$/ && $4 ~ /^[hsd]30,$/ && !seen[$2]++) print $2; next
             } scenario=="--vz-скалярные-унарные-simd-el0" {
                 if ($3 ~ /^(suqadd|sqabs|cmgt|cmeq|cmlt|abs|sqxtn|usqadd|sqneg|cmge|cmle|neg|sqxtun|uqxtn|fcvt[nmapz][su]|[su]cvtf|fcmgt|fcmeq|fcmlt|fcmge|fcmle|frecpe|frecpx|frsqrte|fcvtxn)$/ && $4 ~ /^[ds]30,$/) print $2; next
+            } scenario=="--vz-исключения-el0" {
+                if ($3 ~ /^(brk|udf|svc)$/) print $2; next
             } scenario=="--vz-nzcv-el0" {
                 if ($3 ~ /^(cfinv|axflag|xaflag)$/ && !seen[$2]++) print $2; next
             } scenario=="--vz-векторные-унарные-simd-el0" {
@@ -2173,6 +2180,8 @@ case "${1:-}" in
             names_json='["CMGT_asisdsame_only","CMGE_asisdsame_only","CMHI_asisdsame_only","CMHS_asisdsame_only","CMEQ_asisdsame_only","CMTST_asisdsame_only","ADD_asisdsame_only","SUB_asisdsame_only","SSHL_asisdsame_only","SQSHL_asisdsame_only","SRSHL_asisdsame_only","SQRSHL_asisdsame_only","USHL_asisdsame_only","UQSHL_asisdsame_only","URSHL_asisdsame_only","UQRSHL_asisdsame_only","SQADD_asisdsame_only","SQSUB_asisdsame_only","UQADD_asisdsame_only","UQSUB_asisdsame_only","SQDMULH_asisdsame_only","SQRDMULH_asisdsame_only","FMULX_asisdsame_only","FCMEQ_asisdsame_only","FRECPS_asisdsame_only","FRSQRTS_asisdsame_only","FCMGE_asisdsame_only","FACGE_asisdsame_only","FABD_asisdsame_only","FCMGT_asisdsame_only","FACGT_asisdsame_only","FMULX_asisdsame_only","FCMEQ_asisdsame_only","FRECPS_asisdsame_only","FRSQRTS_asisdsame_only","FCMGE_asisdsame_only","FACGE_asisdsame_only","FABD_asisdsame_only","FCMGT_asisdsame_only","FACGT_asisdsame_only"]'
         elif [[ $1 == --vz-скалярные-унарные-simd-el0 ]]; then
             names_json='["SUQADD_asisdmisc_R","SQABS_asisdmisc_R","CMGT_asisdmisc_Z","CMEQ_asisdmisc_Z","CMLT_asisdmisc_Z","ABS_asisdmisc_R","SQXTN_asisdmisc_N","USQADD_asisdmisc_R","SQNEG_asisdmisc_R","CMGE_asisdmisc_Z","CMLE_asisdmisc_Z","NEG_asisdmisc_R","SQXTUN_asisdmisc_N","UQXTN_asisdmisc_N","FCVTNS_asisdmisc_R","FCVTMS_asisdmisc_R","FCVTAS_asisdmisc_R","SCVTF_asisdmisc_R","FCMGT_asisdmisc_FZ","FCMEQ_asisdmisc_FZ","FCMLT_asisdmisc_FZ","FCVTPS_asisdmisc_R","FCVTZS_asisdmisc_R","FRECPE_asisdmisc_R","FRECPX_asisdmisc_R","FCVTNU_asisdmisc_R","FCVTMU_asisdmisc_R","FCVTAU_asisdmisc_R","UCVTF_asisdmisc_R","FCMGE_asisdmisc_FZ","FCMLE_asisdmisc_FZ","FCVTPU_asisdmisc_R","FCVTZU_asisdmisc_R","FRSQRTE_asisdmisc_R","FCVTXN_asisdmisc_N"]'
+        elif [[ $1 == --vz-исключения-el0 ]]; then
+            names_json='["BRK_EX_exception","UDF_only_perm_undef","SVC_EX_exception"]'
         elif [[ $1 == --vz-nzcv-el0 ]]; then
             names_json='["CFINV_M_pstate","AXFLAG_M_pstate","XAFLAG_M_pstate"]'
         elif [[ $1 == --vz-векторные-унарные-simd-el0 ]]; then
