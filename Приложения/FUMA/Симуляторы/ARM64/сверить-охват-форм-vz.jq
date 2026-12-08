@@ -56,6 +56,7 @@ def liveLevels($forms):
           {probe: ."проверкаЗнаковыхSIMDEL0VZ", scenario: "--vz-знаковые-simd-el0", count: 63, formCount: 9, simdSigned: true},
           {probe: ."проверкаНакопленияSIMDEL0VZ", scenario: "--vz-накопление-simd-el0", count: 38, formCount: 6, simdAccumulate: true},
           {probe: ."проверкаСлитойАрифметикиFPEL0VZ", scenario: "--vz-слитая-арифметика-fp-el0", count: 12, formCount: 12, scalarFPFused: true},
+          {probe: ."проверкаПамятиSIMDEL0VZ", scenario: "--vz-память-simd-el0", count: 50, formCount: 50, simdRegisterMemory: true},
           {probe: ."проверкаМасштабированныхFPEL0VZ", scenario: "--vz-масштабированные-fp-el0", count: 48, formCount: 24, scalarFPScaled: true},
           {probe: ."проверкаУсловныхFPEL0VZ", scenario: "--vz-условные-fp-el0", count: 23, formCount: 21, scalarFPConditional: true},
           {probe: ."проверкаОднооперандныхFPEL0VZ", scenario: "--vz-однооперандные-fp-el0", count: 47, formCount: 47, scalarFPUnary: true},
@@ -444,6 +445,13 @@ def liveLevels($forms):
                     (map(."поля".scale)|sort) != $grid))
                   or (."слова"|unique|length)!=48
                   or ."значения" != {"форм":24,"случаев":48,"предельныхМасштабов":24}))
+             or ($expected.simdRegisterMemory == true and
+                 (([."кодировки"[]."путь"]|sort) !=
+                  ([$forms[] | select(."тип"=="Instruction.Instruction" and
+                    ."путь"[0:2]==["A64","ldst"] and (."путь"[-1]|test("^((LDR|STR)_[BHQSD]_ldst_(pos|immpre|immpost)|(LDUR|STUR)_[BHQSD]_ldst_unscaled|(LDR|STR)_(BL|[HQSD])_ldst_regoff)$"))
+                    and ."условиеПрофиля"==true) | ."путь"]|sort)
+                  or (."слова"|unique|length)!=50
+                  or ."значения" != {"форм":50,"случаев":50,"байтов":[1,2,4,8,16],"способовАдресации":5}))
              or ($expected.float2int == true and
                  (([."кодировки"[]."путь"] | sort) !=
                   ([$forms[] | select(."тип"=="Instruction.Instruction" and

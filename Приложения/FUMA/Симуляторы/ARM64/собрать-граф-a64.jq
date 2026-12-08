@@ -400,6 +400,51 @@ def exclusivePairInstruction($op; $args):
         (if $wide then "64" else "32" end) + "_ldstexclp",
        {Rt:$rt,Rt2:$rt2,Rn:$rn} + $status];
 
+def signedMemoryImmediate:
+    if startswith("#-") then ("#" + .[2:] | imm | -.) else imm end;
+
+def simdRegisterMemory($op; $args):
+    if ($args|length)|IN(2,3)|not then error("Неверное число операндов памяти SIMD") else . end
+    | ($args[0]|capture("^(?<kind>[bhsdq])(?<n>[0-9]|[12][0-9]|3[01])$")
+        // error("Неверный регистр данных SIMD")) as $rt
+    | {"b":0,"h":1,"s":2,"d":3,"q":4}[$rt.kind] as $shift
+    | ($args[1]|capture("^\\[(?<base>[^,\\[\\] ]+)(?:, *(?<index>[^,\\[\\] ]+)(?:, *(?<extend>uxtw|sxtw|sxtx|lsl)(?: +(?<shift>#[0-9]+))?)?)?\\](?<pre>!?)$")
+       // error("Неверный адрес памяти SIMD")) as $address
+    | ($op|IN("ldur","stur")) as $unscaled
+    | (($address.index // "")|test("^[wx]")) as $registerOffset
+    | (if $registerOffset then "regoff"
+       elif $unscaled then "unscaled"
+       elif ($args|length)==3 then "immpost"
+       elif $address.pre=="!" then "immpre"
+       else "pos" end) as $family
+    | if ($args|length)==3 and ($family!="immpost" or $address.index!=null or $address.pre=="!")
+         or $address.pre=="!" and ($family!="immpre" or $address.index==null)
+         or $unscaled and $registerOffset
+         or $address.extend!=null and ($registerOffset|not)
+      then error("Несовместимые признаки адреса памяти SIMD") else . end
+    | (if $registerOffset then
+         ($address.index[0:1]) as $prefix
+         | ($address.extend // "lsl") as $extend
+         | ({lsl:["x","011"],uxtw:["w","010"],sxtw:["w","110"],sxtx:["x","111"]}[$extend]) as [$required,$option]
+         | (($address.shift // "#0")|imm) as $amount
+         | if $required!=$prefix or ($amount!=0 and $amount!=$shift)
+           then error("Неверное расширение или сдвиг индекса SIMD") else . end
+         | {Rm:($address.index|generalRegisterBits($prefix)),option:$option,
+            S:(if $address.shift!=null and $amount==$shift then "1" else "0" end)}
+       else
+         (($args[2] // $address.index // "#0")|signedMemoryImmediate) as $offset
+         | if $family=="pos" then
+             (pow(2;$shift)) as $bytes
+             | if $offset<0 or $offset%$bytes!=0 then error("Смещение SIMD должно быть неотрицательным и кратным размеру") else . end
+             | {imm12:uint($offset/$bytes;12)}
+           elif $offset < -256 or $offset > 255 then error("Смещение SIMD вне знаковых 9 бит")
+           else {imm9:uint(($offset+512)%512;9)} end
+       end) as $offsetFields
+    | ($rt.kind|ascii_upcase) as $kind
+    | (if $kind=="B" and $family=="regoff" and $offsetFields.option=="011" then "BL" else $kind end) as $variant
+    | [($op|ascii_upcase)+"_"+$variant+"_ldst_"+$family,
+       {Rn:($address.base|baseRegisterBits),Rt:uint($rt.n|tonumber;5)}+$offsetFields];
+
 def rcpcUnscaledInstruction($op; $args):
     ($op | ascii_upcase) as $mnemonic
     | if ($args|length)!=2 then error($mnemonic + " требует регистр данных и адрес") else . end
@@ -463,6 +508,8 @@ def instruction($labels; $pc; $wordCount; $pageOffset):
       elif ($op|IN("crc32b","crc32h","crc32w","crc32x","crc32cb","crc32ch","crc32cw","crc32cx"))
         then crcInstruction($op; $args)
       elif ($op|test("^(pacga|(pac|aut)[id]z?[ab]|xpac[id])$")) then pointerAuthenticationInstruction($op; $args)
+      elif ($op|IN("ldr","str","ldur","stur")) and (($args[0] // "")|test("^[bhsdq][0-9]+$"))
+        then simdRegisterMemory($op; $args)
       elif ($op|test("^(ldapur(s[bhw]|[bh])?|stlur[bh]?)$")) then rcpcUnscaledInstruction($op; $args)
       elif ($op|test("^(ldl?ar|stl?lr)[bh]?$")) then orderedMemoryInstruction($op; $args)
       elif ($op|IN("ldxp","ldaxp","stxp","stlxp")) then exclusivePairInstruction($op; $args)

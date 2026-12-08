@@ -1494,7 +1494,7 @@ case "${1:-}" in
             printf 'Apple VM: LDAXR/STLXR изменили RAM с 41 на 42, без MMU подтверждён Data Abort на LDAXR\n'
         fi
         ;;
---vz-логика-simd-el0|--vz-арифметика-simd-el0|--vz-сравнения-simd-el0|--vz-сдвиги-simd-el0|--vz-произведения-simd-el0|--vz-попарные-simd-el0|--vz-перестановки-simd-el0|--vz-таблицы-simd-el0|--vz-унарные-simd-el0|--vz-ширина-simd-el0|--vz-знаковые-simd-el0|--vz-накопление-simd-el0|--vz-свёртки-simd-el0|--vz-вещественные-свёртки-simd-el0|--vz-скалярная-арифметика-fp-el0|--vz-однооперандные-fp-el0|--vz-слитая-арифметика-fp-el0|--vz-условные-fp-el0|--vz-масштабированные-fp-el0)
+--vz-логика-simd-el0|--vz-арифметика-simd-el0|--vz-сравнения-simd-el0|--vz-сдвиги-simd-el0|--vz-произведения-simd-el0|--vz-попарные-simd-el0|--vz-перестановки-simd-el0|--vz-таблицы-simd-el0|--vz-унарные-simd-el0|--vz-ширина-simd-el0|--vz-знаковые-simd-el0|--vz-накопление-simd-el0|--vz-свёртки-simd-el0|--vz-вещественные-свёртки-simd-el0|--vz-скалярная-арифметика-fp-el0|--vz-однооперандные-fp-el0|--vz-слитая-арифметика-fp-el0|--vz-условные-fp-el0|--vz-масштабированные-fp-el0|--vz-память-simd-el0)
         [[ $# == 2 && $2 == --квитанция && -f ${FUMA_A64_GRAPH_FORMS:-} ]] || exit 2
         build_vz
         disassembly_features=+fullfp16
@@ -1654,6 +1654,14 @@ case "${1:-}" in
             cases=48
             mnemonics="scvtf|ucvtf|fcvtzs|fcvtzu"
             values='{"форм":24,"случаев":48,"предельныхМасштабов":24}'
+        elif [[ $1 == --vz-память-simd-el0 ]]; then
+            stem=vz-simd-register-memory-el0
+            source="$source_dir/проба-памяти-simd-el0.S"
+            control=FUMA_BAD_SIMD_MEMORY
+            count=50
+            cases=50
+            mnemonics="ldr|str|ldur|stur"
+            values='{"форм":50,"случаев":50,"байтов":[1,2,4,8,16],"способовАдресации":5}'
         fi
         assemble_source "$stem" "$source" "${options[@]}"
         assemble_source "$stem-control" "$source" "${options[@]}" -D"$control"
@@ -1688,6 +1696,17 @@ case "${1:-}" in
                 family = toupper(substr($4,1,1))
                 gsub(/,/, "", $4); gsub(/,/, "", $5); gsub(/,/, "", $6)
                 print $2, toupper($3) "_" family "_floatdp3", $3, $4, $5, $6, $7
+                next
+            }
+            scenario=="--vz-память-simd-el0" && $3 ~ ("^(" ops ")$") && $4 ~ /^[bhsdq]0,$/ && $5 ~ /^\[x11/ {
+                family=($3 ~ /ur$/ ? "unscaled" : ($5 ~ /\],$/ ? "immpost" : ($6 ~ /\]!$/ ? "immpre" : ($6 ~ /^x12/ ? "regoff" : "pos"))))
+                suffix=toupper(substr($4,1,1))
+                if (family=="regoff" && suffix=="B") suffix="BL"
+                sub(/,$/, "", $4)
+                printf "%s %s_%s_ldst_%s %s %s ", $2, toupper($3), suffix, family, $3, $4
+                if ($5 ~ /\],$/) {sub(/,$/, "", $5); print $5, $6}
+                else if ($5 ~ /,$/) print $5 $6
+                else print $5
                 next
             }
             scenario=="--vz-масштабированные-fp-el0" && $3 ~ ("^(" ops ")$") && $6 ~ /^#/ {
