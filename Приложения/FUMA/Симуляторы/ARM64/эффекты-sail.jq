@@ -565,3 +565,29 @@ def pcRelativeAddressEffects($source; $operation; $pattern):
     | {"поляЧтения":[],"поляЗаписи":["Rd"],"состояниеЧтения":["PC"],"состояниеЗаписи":[],
        "формированиеАдреса":{"поляСмещения":["immhi","immlo"],"битСмещения":21,
                            "сдвиг":(if $page then 12 else 0 end)}};
+
+def variableShiftEffects($source; $base; $operation; $pattern):
+    ({LSLV:{bits:"00", shift:"LSL"}, LSRV:{bits:"01", shift:"LSR"},
+      ASRV:{bits:"10", shift:"ASR"}, RORV:{bits:"11", shift:"ROR"}}[$operation]) as $mode
+    | ("decode_" + ($operation | ascii_downcase) + "_aarch64_instrs_integer_shift_variable") as $decoder
+    | ($source | functionBody($decoder)) as $decode
+    | ($source | functionBody("execute_aarch64_instrs_integer_shift_variable")) as $execute
+    | ("0011010110xxxxx0010" + $mode.bits + "xxxxxxxxxx") as $encoding
+    | if ($pattern | test("^[01]" + $encoding + "$") | not)
+         or sailPattern($source; $decoder; "DataProcReg") != ("x" + $encoding)
+         or ($decode | contains("let 'd = UInt(Rd);") and contains("let 'n = UInt(Rn);")
+             and contains("let 'm = UInt(Rm);")
+             and contains("if sf == 0b1 then 64 else 32")
+             and contains("DecodeShift(op2)")
+             and contains("execute_aarch64_instrs_integer_shift_variable(d, datasize, m, n, shift_type)") | not)
+         or ($execute | contains("let operand2 : bits('datasize) = X_read(m, datasize);")
+             and contains("ShiftReg(n, shift_type, MOD(UInt(operand2), datasize), datasize)")
+             and contains("X_set(d, datasize) = result")
+             and (test("PSTATE|SP_read|SP_set") | not) | not)
+         or ($base | split("function DecodeShift op = {\n") | if length == 2 then .[1] else error("Ожидалось одно определение Sail: DecodeShift") end | split("\n}")[0] |
+             test("0b" + $mode.bits + " => \\{\\s*return\\(ShiftType_" + $mode.shift + "\\)") | not)
+         or ($base | functionBody("ShiftReg") | contains("result : bits('N) = X_read(reg, N);")
+             and test("ShiftType_" + $mode.shift + " => \\{[^}]*result = " + $mode.shift + "\\(result, amount\\)")
+             and (test("PSTATE|SP_read|SP_set") | not) | not)
+      then error("Не совпадают кодировка или эффекты переменного сдвига Sail: " + $operation) else . end
+    | {"поляЧтения":["Rn","Rm"],"поляЗаписи":["Rd"],"состояниеЧтения":[],"состояниеЗаписи":[]};

@@ -41,6 +41,15 @@ def condition:
     // error("Неизвестное условие: " + $name);
 def registers($args):
     {Rd:uint($args[0]|reg;5), Rn:uint($args[1]|reg;5), Rm:uint($args[2]|reg;5)};
+def variableShiftInstruction($op; $args):
+    if ($args|length) != 3 or
+       any($args[]; test("^[xw](?:[0-9]|[12][0-9]|30|zr)$") | not) or
+       ($args | map(.[0:1]) | unique | length) != 1
+    then error("Переменный сдвиг требует три регистра одной ширины") else . end
+    | (if $args[0][0:1] == "x" then "64" else "32" end) as $width
+    | ($args | map(.[1:] | if . == "zr" then 31 else tonumber end | uint(.; 5))) as [$d,$n,$m]
+    | [($op|ascii_upcase) + "_" + $width + "_dp_2src", {Rd:$d,Rn:$n,Rm:$m}];
+
 def instruction($labels; $pc; $wordCount; $pageOffset):
     .[0] as $op | .[1:] as $args
     | if $op == "ret" and ($args|length) == 0 then ["RET_64R_branch_reg", {Rn:"11110"}]
@@ -63,6 +72,7 @@ def instruction($labels; $pc; $wordCount; $pageOffset):
          shifted($args[0]|reg; $args[1]|reg; $args[2]|reg)]
       elif $op == "neg" and ($args|length) == 2 then
         ["SUB_64_addsub_shift", shifted($args[0]|reg; 31; $args[1]|reg)]
+      elif ($op|IN("lslv","lsrv","asrv","rorv")) then variableShiftInstruction($op; $args)
       elif ($op|IN("sdiv","udiv")) and ($args|length) == 3 then
         [($op|ascii_upcase) + "_64_dp_2src", registers($args)]
       elif $op == "mul" and ($args|length) == 3 then
