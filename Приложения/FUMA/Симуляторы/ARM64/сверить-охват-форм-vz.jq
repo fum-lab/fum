@@ -67,6 +67,7 @@ def liveLevels($forms):
           {probe: ."проверкаСкалярныхПопарныхSIMDEL0VZ", scenario: "--vz-скалярные-попарные-simd-el0", count: 16, formCount: 11, simdScalarPair: true},
           {probe: ."проверкаСкалярногоНасыщенияSIMDEL0VZ", scenario: "--vz-скалярное-насыщение-simd-el0", count: 5, formCount: 5, simdScalarSaturation: true},
           {probe: ."проверкаСкалярногоFMOVEL0VZ", scenario: "--vz-скалярный-fmov-el0", count: 6, formCount: 3, scalarFmovImmediate: true},
+          {probe: ."проверкаСкалярногоDUPEL0VZ", scenario: "--vz-скалярный-dup-el0", count: 4, formCount: 1, scalarDup: true},
           {probe: ."проверкаРазношириннойАрифметикиSIMDEL0VZ", scenario: "--vz-разноширинная-арифметика-simd-el0", count: 26, formCount: 26, simdDiff: true},
           {probe: ."проверкаАрифметикиПоЭлементуSIMDEL0VZ", scenario: "--vz-арифметика-по-элементу-simd-el0", count: 16, formCount: 16, simdElement: true},
           {probe: ."проверкаСкалярнойАрифметикиПоЭлементуSIMDEL0VZ", scenario: "--vz-скалярная-арифметика-по-элементу-simd-el0", count: 7, formCount: 7, simdScalarElement: true},
@@ -481,6 +482,11 @@ def liveLevels($forms):
                     and ."условиеПрофиля" == true and ."путь"[0:3] == ["A64","simd_dp","asimdimm"]) | ."путь"] | sort)
                   or (."слова" | unique | length) != 16
                   or ."значения" != {"форм":16,"случаев":16,"битРезультата":128}))
+             or ($expected.scalarDup == true and
+                 (([."кодировки"[]."путь"] | unique) != [["A64","simd_dp","asisdone","DUP_asisdone_only"]]
+                  or (."слова" | unique | length) != 4
+                  or ([."кодировки"[]."поля".imm5] | sort) != ["11000","11100","11110","11111"]
+                  or ."значения" != {"форм":1,"случаев":4,"ширины":[8,16,32,64]}))
              or ($expected.scalarFmovImmediate == true and
                  (([."кодировки"[]."путь"] | unique) !=
                   ([$forms[] | select(."тип" == "Instruction.Instruction"
@@ -725,6 +731,15 @@ def attachBFCExecution:
               else . end
           end
       end;
+
+def checkScalarDupAlias:
+    if ."проверкаСкалярногоDUPEL0VZ" == null then .
+    elif ([."деталиФорм"[]
+        | select(."путь" == ["A64","simd_dp","asisdone","DUP_asisdone_only","MOV"])
+        | [."тип", ."операция", ."условиеПрофиля"]]) !=
+        [["Instruction.InstructionAlias","MOV_DUP_advsimd_elt",true]]
+    then error("Каталог не подтверждает псевдоним MOV для скалярного DUP")
+    else . end;
 
 def attachCHKFEATExecution:
     ."проверкаCHKFEATVZ" as $receipt
@@ -1149,10 +1164,14 @@ checkCompareSwapContention
   then error("Состав отчёта форм ARM64 не совпадает с инвентарём")
   else guestWords as $guest
      | liveLevels($forms) as $live
+     | checkScalarDupAlias
      | attachBFCExecution
      | attachCHKFEATExecution
      | ."деталиФорм" |= map(
-         (if ."тип" == "Instruction.Instruction" then $live[."путь" | @json] else null end) as $case
+         (if ."тип" == "Instruction.Instruction" then $live[."путь" | @json] elif ."тип" == "Instruction.InstructionAlias"
+                 and ."путь" == ["A64","simd_dp","asisdone","DUP_asisdone_only","MOV"]
+              then $live[."путь"[:-1] | @json]
+              else null end) as $case
          | if $case.wordRejection == null then . else . + {"гостевойОтказ": $case.wordRejection} end
          | if ($case.wordExecutions | length) == 0 then . else
              . + {"гостевоеИсполнение": $case.wordExecutions[0],
