@@ -59,6 +59,22 @@ stllrb w9, [x10]
 stllrh w9, [x10]
 stllr w9, [x10]
 stllr x9, [sp]
+casb w9, w11, [x10]
+caslb w9, w11, [x10]
+casab w9, w11, [x10]
+casalb w9, w11, [x10]
+cash w9, w11, [x10]
+caslh w9, w11, [x10]
+casah w9, w11, [x10]
+casalh w9, w11, [x10]
+cas w9, w11, [x10]
+casl w9, w11, [x10]
+casa w9, w11, [x10]
+casal w9, w11, [x10]
+cas x9, x11, [sp]
+casl x9, x11, [sp]
+casa x9, x11, [sp]
+casal x9, x11, [sp]
 ASM
 jq -Rn '[inputs | select(length > 0 and (startswith(".") | not))
     | split(" ") | {"операция":.[0], "операнды":(.[1:] | map(rtrimstr(",")))}]' \
@@ -69,7 +85,7 @@ encode() {
 "$llvm_bin/clang" -target aarch64-none-elf -march=armv8.4-a+crc+pauth -c "$out/эталон.S" -o "$out/эталон.o"
 "$llvm_bin/llvm-objdump" -d "$out/эталон.o" |
     awk '$1 ~ /^[0-9a-f]+:$/ && length($2) == 8 {print $2}' > "$out/llvm.words"
-[[ $(wc -l < "$out/llvm.words") -eq 51 ]]
+[[ $(wc -l < "$out/llvm.words") -eq 67 ]]
 encode "$1" | cmp "$out/llvm.words" -
 
 reject() {
@@ -102,4 +118,8 @@ reject ldar '["x9","[xzr]"]' 'Ожидался регистр X'
 reject stlr '["w9","[w10]"]' 'Ожидался регистр X'
 reject stllr '["x9","[sp]!"]' 'требует регистр данных и адрес без смещения'
 reject ldlar '["w9","[x10, #4]"]' 'Ожидался регистр X'
-printf 'EXTR, CRC, FlagM, PAuth, ldstord: 51 слово совпало с LLVM, 18 неверных форм отклонены\n'
+reject casalb '["x9","x11","[sp]"]' 'Ожидался регистр w'
+reject casa '["x9","w11","[x10]"]' 'Ожидался регистр x'
+reject casl '["w9","w11","[xzr]"]' 'Ожидался регистр X'
+reject cas '["w9","w11","[sp]!"]' 'требует два регистра данных и адрес без смещения'
+printf 'EXTR, CRC, FlagM, PAuth, ldstord, CAS: 67 слов совпали с LLVM, 22 неверные формы отклонены\n'

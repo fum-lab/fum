@@ -49,6 +49,18 @@ encode_graph_binary() {
         "$stem.words" > "$stem.bin"
 }
 
+compare_graph_probe_words() {
+    local probe_stem=$1 scenario=$2
+    shift 2
+    jq -Rn '[inputs | split(" ") | {"операция":.[0], "операнды":.[1:]}]' > "$output/$probe_stem.graph.json"
+    jq -er -L "$source_dir" --slurpfile program "$output/$probe_stem.graph.json" \
+        -f "$source_dir/собрать-граф-a64.jq" "$FUMA_A64_GRAPH_FORMS" > "$output/$probe_stem.graph.words"
+    cmp "$output/$probe_stem.graph.words" <(printf '%s\n' "$@") >&2 || {
+        printf 'Выпуск графа не совпал с машинными словами пробы %s\n' "$scenario" >&2
+        return 1
+    }
+}
+
 compare_graph_images() {
     local reference=$1 candidate=$2 expected observed
     expected=$(graph_image_offset "$output/$reference.o")
@@ -1223,8 +1235,6 @@ case "${1:-}" in
         [[ $# == 1 || ( $# == 2 && $2 == --квитанция ) ]] || exit 2
         build_vz
         source="$source_dir/проба-cas-ram.S"
-        assemble_source vz-cas-ram "$source"
-        assemble_source vz-cas-ram-control "$source" -DFUMA_CAS_BAD_EXPECTATION
         words=(08a97d4b 08a9fd4b 08e97d4b 08e9fd4b
                 48a97d4b 48a9fd4b 48e97d4b 48e9fd4b
                 88a97d4b 88a9fd4b 88e97d4b 88e9fd4b
@@ -1233,6 +1243,17 @@ case "${1:-}" in
                 CASH_C32_comswap CASLH_C32_comswap CASAH_C32_comswap CASALH_C32_comswap
                 CAS_C32_comswap CASL_C32_comswap CASA_C32_comswap CASAL_C32_comswap
                 CAS_C64_comswap CASL_C64_comswap CASA_C64_comswap CASAL_C64_comswap)
+        if [[ $# == 2 ]]; then
+            [[ -f ${FUMA_A64_GRAPH_FORMS:-} ]] || exit 2
+            graph_instructions=('casb w9 w11 [x10]' 'caslb w9 w11 [x10]' 'casab w9 w11 [x10]' 'casalb w9 w11 [x10]'
+                'cash w9 w11 [x10]' 'caslh w9 w11 [x10]' 'casah w9 w11 [x10]' 'casalh w9 w11 [x10]'
+                'cas w9 w11 [x10]' 'casl w9 w11 [x10]' 'casa w9 w11 [x10]' 'casal w9 w11 [x10]'
+                'cas x9 x11 [sp]' 'casl x9 x11 [sp]' 'casa x9 x11 [sp]' 'casal x9 x11 [sp]')
+            compare_graph_probe_words vz-cas-ram "$1" "${words[@]}" \
+                < <(printf '%s\n' "${graph_instructions[@]}")
+        fi
+        assemble_source vz-cas-ram "$source"
+        assemble_source vz-cas-ram-control "$source" -DFUMA_CAS_BAD_EXPECTATION
         "$llvm_bin/llvm-objdump" -d "$output/vz-cas-ram.o" |
             awk -v words="${words[*]}" '
                 BEGIN { n = split(words, codes); for (i=1; i<=n; i++) wanted[codes[i]]=1 }
@@ -1245,7 +1266,6 @@ case "${1:-}" in
         [[ "$status" == 4 && ! -s "$output/vz-cas-ram-control.stdout" ]]
         printf 'FUMA:VZ:TIMEOUT\n' | cmp - "$output/vz-cas-ram-control.stderr"
         if [[ $# == 2 ]]; then
-            [[ -f ${FUMA_A64_GRAPH_FORMS:-} ]] || exit 2
             words_json=$(jq -cn '$ARGS.positional' --args "${words[@]}")
             names_json=$(jq -cn '$ARGS.positional' --args "${paths[@]}")
             profile=$(jq -ce --argjson names "$names_json" \
@@ -1675,14 +1695,8 @@ case "${1:-}" in
                 words_json=$(jq -cn '$ARGS.positional' --args "${words[@]}")
                 names_json=$(jq -cn '$ARGS.positional' --args "${paths[@]}")
                 if [[ ${#graph_instructions[@]} -gt 0 ]]; then
-                    jq -Rn '[inputs | split(" ") | {"операция":.[0], "операнды":.[1:]}]' \
-                        < <(printf '%s\n' "${graph_instructions[@]}") > "$output/$stem.graph.json"
-                    jq -er -L "$source_dir" --slurpfile program "$output/$stem.graph.json" \
-                        -f "$source_dir/собрать-граф-a64.jq" "$FUMA_A64_GRAPH_FORMS" > "$output/$stem.graph.words"
-                    cmp "$output/$stem.graph.words" <(printf '%s\n' "${words[@]}") >&2 || {
-                        printf 'Выпуск графа не совпал с машинными словами пробы %s\n' "$1" >&2
-                        exit 1
-                    }
+                    compare_graph_probe_words "$stem" "$1" "${words[@]}" \
+                        < <(printf '%s\n' "${graph_instructions[@]}")
                 fi
                 profile=$(jq -ce --argjson names "$names_json" \
                     --slurpfile words <(printf '%s\n' "$words_json") \

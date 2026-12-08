@@ -110,6 +110,16 @@ def orderedMemoryInstruction($op; $args):
     | [$form, {Rt:($args[0] | generalRegisterBits(if $wide then "x" else "w" end)),
                Rn:($args[1][1:-1] | baseRegisterBits)}];
 
+def compareSwapInstruction($op; $args):
+    ($op | ascii_upcase) as $mnemonic
+    | if ($args | length) != 3 or ($args[2] | test("^\\[[^\\[\\]]+\\]$") | not)
+      then error($mnemonic + " требует два регистра данных и адрес без смещения") else . end
+    | (($op | test("[bh]$") | not) and ($args[0] | startswith("x"))) as $wide
+    | (if $wide then "x" else "w" end) as $prefix
+    | [$mnemonic + (if $wide then "_C64_comswap" else "_C32_comswap" end),
+       {Rs:($args[0] | generalRegisterBits($prefix)), Rt:($args[1] | generalRegisterBits($prefix)),
+        Rn:($args[2][1:-1] | baseRegisterBits)}];
+
 def instruction($labels; $pc; $wordCount; $pageOffset):
     .[0] as $op | .[1:] as $args
     | if $op == "ret" and ($args|length) == 0 then ["RET_64R_branch_reg", {Rn:"11110"}]
@@ -138,6 +148,7 @@ def instruction($labels; $pc; $wordCount; $pageOffset):
         then crcInstruction($op; $args)
       elif ($op|test("^(pacga|(pac|aut)[id]z?[ab]|xpac[id])$")) then pointerAuthenticationInstruction($op; $args)
       elif ($op|test("^(ldl?ar|stl?lr)[bh]?$")) then orderedMemoryInstruction($op; $args)
+      elif ($op|test("^cas(a|al|l)?[bh]?$")) then compareSwapInstruction($op; $args)
       elif ($op|IN("rmif","setf8","setf16")) then flagManipulationInstruction($op; $args)
       elif ($op|IN("sdiv","udiv")) and ($args|length) == 3 then
         [($op|ascii_upcase) + "_64_dp_2src", registers($args)]
