@@ -69,6 +69,7 @@ def liveLevels($forms):
           {probe: ."проверкаСкалярногоFMOVEL0VZ", scenario: "--vz-скалярный-fmov-el0", count: 6, formCount: 3, scalarFmovImmediate: true},
           {probe: ."проверкаСкалярногоDUPEL0VZ", scenario: "--vz-скалярный-dup-el0", count: 4, formCount: 1, scalarDup: true},
           {probe: ."проверкаСкалярныхОперацийFP16EL0VZ", scenario: "--vz-скалярные-операции-fp16-el0", count: 9, formCount: 9, scalarSameFP16: true},
+          {probe: ."проверкаРасширеннойВекторнойАрифметикиEL0VZ", scenario: "--vz-расширенная-векторная-арифметика-el0", count: 6, formCount: 6, vectorSame2: true},
           {probe: ."проверкаРазношириннойАрифметикиSIMDEL0VZ", scenario: "--vz-разноширинная-арифметика-simd-el0", count: 26, formCount: 26, simdDiff: true},
           {probe: ."проверкаАрифметикиПоЭлементуSIMDEL0VZ", scenario: "--vz-арифметика-по-элементу-simd-el0", count: 16, formCount: 16, simdElement: true},
           {probe: ."проверкаСкалярнойАрифметикиПоЭлементуSIMDEL0VZ", scenario: "--vz-скалярная-арифметика-по-элементу-simd-el0", count: 7, formCount: 7, simdScalarElement: true},
@@ -483,6 +484,13 @@ def liveLevels($forms):
                     and ."условиеПрофиля" == true and ."путь"[0:3] == ["A64","simd_dp","asimdimm"]) | ."путь"] | sort)
                   or (."слова" | unique | length) != 16
                   or ."значения" != {"форм":16,"случаев":16,"битРезультата":128}))
+             or ($expected.vectorSame2 == true and
+                 (([."кодировки"[]."путь"] | sort) !=
+                  ([$forms[] | select(."тип" == "Instruction.Instruction"
+                    and ."условиеПрофиля" == true and ."путь"[0:3] == ["A64","simd_dp","asimdsame2"]) | ."путь"] | sort)
+                  or (."слова" | unique | length) != 6
+                  or any(."кодировки"[]; ."поля".Q != "1")
+                  or ."значения" != {"форм":6,"случаев":6,"битВектора":128}))
              or ($expected.scalarSameFP16 == true and
                  (([."кодировки"[]."путь"] | sort) !=
                   ([$forms[] | select(."тип" == "Instruction.Instruction"
