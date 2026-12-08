@@ -1,0 +1,355 @@
+// Гость сверяет чтение и запись FPCR/FPSR на EL0 при CPACR_EL1.FPEN=11.
+.text
+image:
+    b start
+    .long 0
+    .quad 0
+    .quad end-image
+    .quad 0xa
+    .quad 0,0,0
+    .long 0x644d5241
+    .long 0
+start:
+    mrs x0, CurrentEL
+    cmp x0, #4
+    b.ne halt
+    mrs x0, CPACR_EL1
+    ubfx x0, x0, #20, #2
+    cmp x0, #3
+    b.ne halt
+    adr x0, vectors
+    msr VBAR_EL1, x0
+    adr x0, first_access
+    msr ELR_EL1, x0
+    mov x0, #0x3c0
+    msr SPSR_EL1, x0
+    isb
+    eret
+.macro verify op, width, left_lo, left_hi, right_lo, right_hi, result_lo, result_hi, qc
+    ldr x8, =0xa5a5a5a5a5a5a5a5
+    ins v0.d[0], x8
+    ldr x8, =0xa5a5a5a5a5a5a5a5
+    ins v0.d[1], x8
+    ldr x8, =\left_lo
+    ins v1.d[0], x8
+    ldr x8, =\left_hi
+    ins v1.d[1], x8
+    ldr x8, =\right_lo
+    ins v2.d[0], x8
+    ldr x8, =\right_hi
+    ins v2.d[1], x8
+    msr FPSR, xzr
+    \op v0.\width, v1.\width, v2.\width
+    umov x8, v0.d[0]
+    ldr x9, =\result_lo
+    cmp x8, x9
+    b.ne halt
+    umov x8, v0.d[1]
+    ldr x9, =\result_hi
+    cmp x8, x9
+    b.ne halt
+    mrs x8, FPSR
+    ubfx x8, x8, #27, #1
+    cmp x8, #\qc
+    b.ne halt
+    .if \qc
+        movi v4.16b, #0
+        uqadd v3.16b, v4.16b, v4.16b
+        mrs x8, FPSR
+        tbz x8, #27, halt
+    .endif
+.endm
+
+first_access:
+#ifdef FUMA_BAD_SIMD_SHIFT
+    verify sshl, 8b, 0x1807f0001807f, 0x0, 0x7f0901017f090101, 0x0, 0xfe000000ff, 0x0, 0
+#else
+    verify sshl, 8b, 0x1807f0001807f, 0x0, 0x7f0901017f090101, 0x0, 0xfe000000fe, 0x0, 0
+#endif
+    verify sshl, 8b, 0xff80fd03ff80fd03, 0x0, 0xf7f8fffff7f8ffff, 0x0, 0xfffffe01fffffe01, 0x0, 0
+    verify sshl, 8b, 0x90180ff090180ff, 0x0, 0xfe007f80fe007f80, 0x0, 0x20100ff020100ff, 0x0, 0
+    verify sshl, 8b, 0x100020101000201, 0x0, 0xff020101ff020101, 0x0, 0x40200000402, 0x0, 0
+    verify sshl, 16b, 0x1807f0001807f, 0x1807f0001807f, 0x7f0901017f090101, 0x7f0901017f090101, 0xfe000000fe, 0xfe000000fe, 0
+    verify sshl, 16b, 0xff80fd03ff80fd03, 0xff80fd03ff80fd03, 0xf7f8fffff7f8ffff, 0xf7f8fffff7f8ffff, 0xfffffe01fffffe01, 0xfffffe01fffffe01, 0
+    verify sshl, 16b, 0x90180ff090180ff, 0x90180ff090180ff, 0xfe007f80fe007f80, 0xfe007f80fe007f80, 0x20100ff020100ff, 0x20100ff020100ff, 0
+    verify sshl, 16b, 0x100020101000201, 0x100020101000201, 0xff020101ff020101, 0xff020101ff020101, 0x40200000402, 0x40200000402, 0
+    verify sshl, 4h, 0x180007fff, 0x0, 0xff7fff11ff01ff01, 0x0, 0xfffe, 0x0, 0
+    verify sshl, 4h, 0xffff8000fffd0003, 0x0, 0xffeffff0ffffffff, 0x0, 0xfffffffffffe0001, 0x0, 0
+    verify sshl, 4h, 0x900018000ffff, 0x0, 0xfffeff00ff7fff80, 0x0, 0x200010000ffff, 0x0, 0
+    verify sshl, 4h, 0x1000000020001, 0x0, 0xffffff02ff01ff01, 0x0, 0x40002, 0x0, 0
+    verify sshl, 8h, 0x180007fff, 0x180007fff, 0xff7fff11ff01ff01, 0xff7fff11ff01ff01, 0xfffe, 0xfffe, 0
+    verify sshl, 8h, 0xffff8000fffd0003, 0xffff8000fffd0003, 0xffeffff0ffffffff, 0xffeffff0ffffffff, 0xfffffffffffe0001, 0xfffffffffffe0001, 0
+    verify sshl, 8h, 0x900018000ffff, 0x900018000ffff, 0xfffeff00ff7fff80, 0xfffeff00ff7fff80, 0x200010000ffff, 0x200010000ffff, 0
+    verify sshl, 8h, 0x1000000020001, 0x1000000020001, 0xffffff02ff01ff01, 0xffffff02ff01ff01, 0x40002, 0x40002, 0
+    verify sshl, 2s, 0x800000007fffffff, 0x0, 0xffffff01ffffff01, 0x0, 0xfffffffe, 0x0, 0
+    verify sshl, 2s, 0xfffffffd00000003, 0x0, 0xffffffffffffffff, 0x0, 0xfffffffe00000001, 0x0, 0
+    verify sshl, 2s, 0x80000000ffffffff, 0x0, 0xffffff7fffffff80, 0x0, 0xffffffff, 0x0, 0
+    verify sshl, 2s, 0x200000001, 0x0, 0xffffff01ffffff01, 0x0, 0x400000002, 0x0, 0
+    b 1f
+    .ltorg
+1:
+    verify sshl, 4s, 0x800000007fffffff, 0x1, 0xffffff01ffffff01, 0xffffff7fffffff21, 0xfffffffe, 0x0, 0
+    verify sshl, 4s, 0xfffffffd00000003, 0xffffffff80000000, 0xffffffffffffffff, 0xffffffdfffffffe0, 0xfffffffe00000001, 0xffffffffffffffff, 0
+    verify sshl, 4s, 0x80000000ffffffff, 0x900000001, 0xffffff7fffffff80, 0xfffffffeffffff00, 0xffffffff, 0x200000001, 0
+    verify sshl, 4s, 0x200000001, 0x100000000, 0xffffff01ffffff01, 0xffffffffffffff02, 0x400000002, 0x0, 0
+    verify sshl, 2d, 0x7fffffffffffffff, 0x8000000000000000, 0xffffffffffffff01, 0xffffffffffffff01, 0xfffffffffffffffe, 0x0, 0
+    verify sshl, 2d, 0x3, 0xfffffffffffffffd, 0xffffffffffffffff, 0xffffffffffffffff, 0x1, 0xfffffffffffffffe, 0
+    verify sshl, 2d, 0xffffffffffffffff, 0x8000000000000000, 0xffffffffffffff80, 0xffffffffffffff7f, 0xffffffffffffffff, 0x0, 0
+    verify sshl, 2d, 0x1, 0x2, 0xffffffffffffff01, 0xffffffffffffff01, 0x2, 0x4, 0
+    verify srshl, 8b, 0x1807f0001807f, 0x0, 0x7f0901017f090101, 0x0, 0xfe000000fe, 0x0, 0
+    verify srshl, 8b, 0xff80fd03ff80fd03, 0x0, 0xf7f8fffff7f8ffff, 0x0, 0xff020000ff02, 0x0, 0
+    verify srshl, 8b, 0x90180ff090180ff, 0x0, 0xfe007f80fe007f80, 0x0, 0x201000002010000, 0x0, 0
+    verify srshl, 8b, 0x100020101000201, 0x0, 0xff020101ff020101, 0x0, 0x100040201000402, 0x0, 0
+    verify srshl, 16b, 0x1807f0001807f, 0x1807f0001807f, 0x7f0901017f090101, 0x7f0901017f090101, 0xfe000000fe, 0xfe000000fe, 0
+    verify srshl, 16b, 0xff80fd03ff80fd03, 0xff80fd03ff80fd03, 0xf7f8fffff7f8ffff, 0xf7f8fffff7f8ffff, 0xff020000ff02, 0xff020000ff02, 0
+    verify srshl, 16b, 0x90180ff090180ff, 0x90180ff090180ff, 0xfe007f80fe007f80, 0xfe007f80fe007f80, 0x201000002010000, 0x201000002010000, 0
+    verify srshl, 16b, 0x100020101000201, 0x100020101000201, 0xff020101ff020101, 0xff020101ff020101, 0x100040201000402, 0x100040201000402, 0
+    verify srshl, 4h, 0x180007fff, 0x0, 0xff7fff11ff01ff01, 0x0, 0xfffe, 0x0, 0
+    verify srshl, 4h, 0xffff8000fffd0003, 0x0, 0xffeffff0ffffffff, 0x0, 0xffff0002, 0x0, 0
+    verify srshl, 4h, 0x900018000ffff, 0x0, 0xfffeff00ff7fff80, 0x0, 0x2000100000000, 0x0, 0
+    verify srshl, 4h, 0x1000000020001, 0x0, 0xffffff02ff01ff01, 0x0, 0x1000000040002, 0x0, 0
+    b 1f
+    .ltorg
+1:
+    verify srshl, 8h, 0x180007fff, 0x180007fff, 0xff7fff11ff01ff01, 0xff7fff11ff01ff01, 0xfffe, 0xfffe, 0
+    verify srshl, 8h, 0xffff8000fffd0003, 0xffff8000fffd0003, 0xffeffff0ffffffff, 0xffeffff0ffffffff, 0xffff0002, 0xffff0002, 0
+    verify srshl, 8h, 0x900018000ffff, 0x900018000ffff, 0xfffeff00ff7fff80, 0xfffeff00ff7fff80, 0x2000100000000, 0x2000100000000, 0
+    verify srshl, 8h, 0x1000000020001, 0x1000000020001, 0xffffff02ff01ff01, 0xffffff02ff01ff01, 0x1000000040002, 0x1000000040002, 0
+    verify srshl, 2s, 0x800000007fffffff, 0x0, 0xffffff01ffffff01, 0x0, 0xfffffffe, 0x0, 0
+    verify srshl, 2s, 0xfffffffd00000003, 0x0, 0xffffffffffffffff, 0x0, 0xffffffff00000002, 0x0, 0
+    verify srshl, 2s, 0x80000000ffffffff, 0x0, 0xffffff7fffffff80, 0x0, 0x0, 0x0, 0
+    verify srshl, 2s, 0x200000001, 0x0, 0xffffff01ffffff01, 0x0, 0x400000002, 0x0, 0
+    verify srshl, 4s, 0x800000007fffffff, 0x1, 0xffffff01ffffff01, 0xffffff7fffffff21, 0xfffffffe, 0x0, 0
+    verify srshl, 4s, 0xfffffffd00000003, 0xffffffff80000000, 0xffffffffffffffff, 0xffffffdfffffffe0, 0xffffffff00000002, 0x0, 0
+    verify srshl, 4s, 0x80000000ffffffff, 0x900000001, 0xffffff7fffffff80, 0xfffffffeffffff00, 0x0, 0x200000001, 0
+    verify srshl, 4s, 0x200000001, 0x100000000, 0xffffff01ffffff01, 0xffffffffffffff02, 0x400000002, 0x100000000, 0
+    verify srshl, 2d, 0x7fffffffffffffff, 0x8000000000000000, 0xffffffffffffff01, 0xffffffffffffff01, 0xfffffffffffffffe, 0x0, 0
+    verify srshl, 2d, 0x3, 0xfffffffffffffffd, 0xffffffffffffffff, 0xffffffffffffffff, 0x2, 0xffffffffffffffff, 0
+    verify srshl, 2d, 0xffffffffffffffff, 0x8000000000000000, 0xffffffffffffff80, 0xffffffffffffff7f, 0x0, 0x0, 0
+    verify srshl, 2d, 0x1, 0x2, 0xffffffffffffff01, 0xffffffffffffff01, 0x2, 0x4, 0
+    verify sqshl, 8b, 0x1807f0001807f, 0x0, 0x7f0901017f090101, 0x0, 0x7f807f007f807f, 0x0, 1
+    verify sqshl, 8b, 0xff80fd03ff80fd03, 0x0, 0xf7f8fffff7f8ffff, 0x0, 0xfffffe01fffffe01, 0x0, 0
+    verify sqshl, 8b, 0x90180ff090180ff, 0x0, 0xfe007f80fe007f80, 0x0, 0x20180ff020180ff, 0x0, 1
+    verify sqshl, 8b, 0x100020101000201, 0x0, 0xff020101ff020101, 0x0, 0x40200000402, 0x0, 0
+    b 1f
+    .ltorg
+1:
+    verify sqshl, 16b, 0x1807f0001807f, 0x1807f0001807f, 0x7f0901017f090101, 0x7f0901017f090101, 0x7f807f007f807f, 0x7f807f007f807f, 1
+    verify sqshl, 16b, 0xff80fd03ff80fd03, 0xff80fd03ff80fd03, 0xf7f8fffff7f8ffff, 0xf7f8fffff7f8ffff, 0xfffffe01fffffe01, 0xfffffe01fffffe01, 0
+    verify sqshl, 16b, 0x90180ff090180ff, 0x90180ff090180ff, 0xfe007f80fe007f80, 0xfe007f80fe007f80, 0x20180ff020180ff, 0x20180ff020180ff, 1
+    verify sqshl, 16b, 0x100020101000201, 0x100020101000201, 0xff020101ff020101, 0xff020101ff020101, 0x40200000402, 0x40200000402, 0
+    verify sqshl, 4h, 0x180007fff, 0x0, 0xff7fff11ff01ff01, 0x0, 0x7fff80007fff, 0x0, 1
+    verify sqshl, 4h, 0xffff8000fffd0003, 0x0, 0xffeffff0ffffffff, 0x0, 0xfffffffffffe0001, 0x0, 0
+    verify sqshl, 4h, 0x900018000ffff, 0x0, 0xfffeff00ff7fff80, 0x0, 0x200018000ffff, 0x0, 1
+    verify sqshl, 4h, 0x1000000020001, 0x0, 0xffffff02ff01ff01, 0x0, 0x40002, 0x0, 0
+    verify sqshl, 8h, 0x180007fff, 0x180007fff, 0xff7fff11ff01ff01, 0xff7fff11ff01ff01, 0x7fff80007fff, 0x7fff80007fff, 1
+    verify sqshl, 8h, 0xffff8000fffd0003, 0xffff8000fffd0003, 0xffeffff0ffffffff, 0xffeffff0ffffffff, 0xfffffffffffe0001, 0xfffffffffffe0001, 0
+    verify sqshl, 8h, 0x900018000ffff, 0x900018000ffff, 0xfffeff00ff7fff80, 0xfffeff00ff7fff80, 0x200018000ffff, 0x200018000ffff, 1
+    verify sqshl, 8h, 0x1000000020001, 0x1000000020001, 0xffffff02ff01ff01, 0xffffff02ff01ff01, 0x40002, 0x40002, 0
+    verify sqshl, 2s, 0x800000007fffffff, 0x0, 0xffffff01ffffff01, 0x0, 0x800000007fffffff, 0x0, 1
+    verify sqshl, 2s, 0xfffffffd00000003, 0x0, 0xffffffffffffffff, 0x0, 0xfffffffe00000001, 0x0, 0
+    verify sqshl, 2s, 0x80000000ffffffff, 0x0, 0xffffff7fffffff80, 0x0, 0x80000000ffffffff, 0x0, 1
+    verify sqshl, 2s, 0x200000001, 0x0, 0xffffff01ffffff01, 0x0, 0x400000002, 0x0, 0
+    verify sqshl, 4s, 0x800000007fffffff, 0x1, 0xffffff01ffffff01, 0xffffff7fffffff21, 0x800000007fffffff, 0x7fffffff, 1
+    verify sqshl, 4s, 0xfffffffd00000003, 0xffffffff80000000, 0xffffffffffffffff, 0xffffffdfffffffe0, 0xfffffffe00000001, 0xffffffffffffffff, 0
+    verify sqshl, 4s, 0x80000000ffffffff, 0x900000001, 0xffffff7fffffff80, 0xfffffffeffffff00, 0x80000000ffffffff, 0x200000001, 1
+    verify sqshl, 4s, 0x200000001, 0x100000000, 0xffffff01ffffff01, 0xffffffffffffff02, 0x400000002, 0x0, 0
+    b 1f
+    .ltorg
+1:
+    verify sqshl, 2d, 0x7fffffffffffffff, 0x8000000000000000, 0xffffffffffffff01, 0xffffffffffffff01, 0x7fffffffffffffff, 0x8000000000000000, 1
+    verify sqshl, 2d, 0x3, 0xfffffffffffffffd, 0xffffffffffffffff, 0xffffffffffffffff, 0x1, 0xfffffffffffffffe, 0
+    verify sqshl, 2d, 0xffffffffffffffff, 0x8000000000000000, 0xffffffffffffff80, 0xffffffffffffff7f, 0xffffffffffffffff, 0x8000000000000000, 1
+    verify sqshl, 2d, 0x1, 0x2, 0xffffffffffffff01, 0xffffffffffffff01, 0x2, 0x4, 0
+    verify sqrshl, 8b, 0x1807f0001807f, 0x0, 0x7f0901017f090101, 0x0, 0x7f807f007f807f, 0x0, 1
+    verify sqrshl, 8b, 0xff80fd03ff80fd03, 0x0, 0xf7f8fffff7f8ffff, 0x0, 0xff020000ff02, 0x0, 0
+    verify sqrshl, 8b, 0x90180ff090180ff, 0x0, 0xfe007f80fe007f80, 0x0, 0x201800002018000, 0x0, 1
+    verify sqrshl, 8b, 0x100020101000201, 0x0, 0xff020101ff020101, 0x0, 0x100040201000402, 0x0, 0
+    verify sqrshl, 16b, 0x1807f0001807f, 0x1807f0001807f, 0x7f0901017f090101, 0x7f0901017f090101, 0x7f807f007f807f, 0x7f807f007f807f, 1
+    verify sqrshl, 16b, 0xff80fd03ff80fd03, 0xff80fd03ff80fd03, 0xf7f8fffff7f8ffff, 0xf7f8fffff7f8ffff, 0xff020000ff02, 0xff020000ff02, 0
+    verify sqrshl, 16b, 0x90180ff090180ff, 0x90180ff090180ff, 0xfe007f80fe007f80, 0xfe007f80fe007f80, 0x201800002018000, 0x201800002018000, 1
+    verify sqrshl, 16b, 0x100020101000201, 0x100020101000201, 0xff020101ff020101, 0xff020101ff020101, 0x100040201000402, 0x100040201000402, 0
+    verify sqrshl, 4h, 0x180007fff, 0x0, 0xff7fff11ff01ff01, 0x0, 0x7fff80007fff, 0x0, 1
+    verify sqrshl, 4h, 0xffff8000fffd0003, 0x0, 0xffeffff0ffffffff, 0x0, 0xffff0002, 0x0, 0
+    verify sqrshl, 4h, 0x900018000ffff, 0x0, 0xfffeff00ff7fff80, 0x0, 0x2000180000000, 0x0, 1
+    verify sqrshl, 4h, 0x1000000020001, 0x0, 0xffffff02ff01ff01, 0x0, 0x1000000040002, 0x0, 0
+    verify sqrshl, 8h, 0x180007fff, 0x180007fff, 0xff7fff11ff01ff01, 0xff7fff11ff01ff01, 0x7fff80007fff, 0x7fff80007fff, 1
+    verify sqrshl, 8h, 0xffff8000fffd0003, 0xffff8000fffd0003, 0xffeffff0ffffffff, 0xffeffff0ffffffff, 0xffff0002, 0xffff0002, 0
+    verify sqrshl, 8h, 0x900018000ffff, 0x900018000ffff, 0xfffeff00ff7fff80, 0xfffeff00ff7fff80, 0x2000180000000, 0x2000180000000, 1
+    verify sqrshl, 8h, 0x1000000020001, 0x1000000020001, 0xffffff02ff01ff01, 0xffffff02ff01ff01, 0x1000000040002, 0x1000000040002, 0
+    b 1f
+    .ltorg
+1:
+    verify sqrshl, 2s, 0x800000007fffffff, 0x0, 0xffffff01ffffff01, 0x0, 0x800000007fffffff, 0x0, 1
+    verify sqrshl, 2s, 0xfffffffd00000003, 0x0, 0xffffffffffffffff, 0x0, 0xffffffff00000002, 0x0, 0
+    verify sqrshl, 2s, 0x80000000ffffffff, 0x0, 0xffffff7fffffff80, 0x0, 0x8000000000000000, 0x0, 1
+    verify sqrshl, 2s, 0x200000001, 0x0, 0xffffff01ffffff01, 0x0, 0x400000002, 0x0, 0
+    verify sqrshl, 4s, 0x800000007fffffff, 0x1, 0xffffff01ffffff01, 0xffffff7fffffff21, 0x800000007fffffff, 0x7fffffff, 1
+    verify sqrshl, 4s, 0xfffffffd00000003, 0xffffffff80000000, 0xffffffffffffffff, 0xffffffdfffffffe0, 0xffffffff00000002, 0x0, 0
+    verify sqrshl, 4s, 0x80000000ffffffff, 0x900000001, 0xffffff7fffffff80, 0xfffffffeffffff00, 0x8000000000000000, 0x200000001, 1
+    verify sqrshl, 4s, 0x200000001, 0x100000000, 0xffffff01ffffff01, 0xffffffffffffff02, 0x400000002, 0x100000000, 0
+    verify sqrshl, 2d, 0x7fffffffffffffff, 0x8000000000000000, 0xffffffffffffff01, 0xffffffffffffff01, 0x7fffffffffffffff, 0x8000000000000000, 1
+    verify sqrshl, 2d, 0x3, 0xfffffffffffffffd, 0xffffffffffffffff, 0xffffffffffffffff, 0x2, 0xffffffffffffffff, 0
+    verify sqrshl, 2d, 0xffffffffffffffff, 0x8000000000000000, 0xffffffffffffff80, 0xffffffffffffff7f, 0x0, 0x8000000000000000, 1
+    verify sqrshl, 2d, 0x1, 0x2, 0xffffffffffffff01, 0xffffffffffffff01, 0x2, 0x4, 0
+    verify ushl, 8b, 0x1807f0001807f, 0x0, 0x7f0901017f090101, 0x0, 0xfe000000fe, 0x0, 0
+    verify ushl, 8b, 0xff80fd03ff80fd03, 0x0, 0xf7f8fffff7f8ffff, 0x0, 0x7e0100007e01, 0x0, 0
+    verify ushl, 8b, 0x90180ff090180ff, 0x0, 0xfe007f80fe007f80, 0x0, 0x201000002010000, 0x0, 0
+    verify ushl, 8b, 0x100020101000201, 0x0, 0xff020101ff020101, 0x0, 0x40200000402, 0x0, 0
+    verify ushl, 16b, 0x1807f0001807f, 0x1807f0001807f, 0x7f0901017f090101, 0x7f0901017f090101, 0xfe000000fe, 0xfe000000fe, 0
+    verify ushl, 16b, 0xff80fd03ff80fd03, 0xff80fd03ff80fd03, 0xf7f8fffff7f8ffff, 0xf7f8fffff7f8ffff, 0x7e0100007e01, 0x7e0100007e01, 0
+    verify ushl, 16b, 0x90180ff090180ff, 0x90180ff090180ff, 0xfe007f80fe007f80, 0xfe007f80fe007f80, 0x201000002010000, 0x201000002010000, 0
+    verify ushl, 16b, 0x100020101000201, 0x100020101000201, 0xff020101ff020101, 0xff020101ff020101, 0x40200000402, 0x40200000402, 0
+    b 1f
+    .ltorg
+1:
+    verify ushl, 4h, 0x180007fff, 0x0, 0xff7fff11ff01ff01, 0x0, 0xfffe, 0x0, 0
+    verify ushl, 4h, 0xffff8000fffd0003, 0x0, 0xffeffff0ffffffff, 0x0, 0x7ffe0001, 0x0, 0
+    verify ushl, 4h, 0x900018000ffff, 0x0, 0xfffeff00ff7fff80, 0x0, 0x2000100000000, 0x0, 0
+    verify ushl, 4h, 0x1000000020001, 0x0, 0xffffff02ff01ff01, 0x0, 0x40002, 0x0, 0
+    verify ushl, 8h, 0x180007fff, 0x180007fff, 0xff7fff11ff01ff01, 0xff7fff11ff01ff01, 0xfffe, 0xfffe, 0
+    verify ushl, 8h, 0xffff8000fffd0003, 0xffff8000fffd0003, 0xffeffff0ffffffff, 0xffeffff0ffffffff, 0x7ffe0001, 0x7ffe0001, 0
+    verify ushl, 8h, 0x900018000ffff, 0x900018000ffff, 0xfffeff00ff7fff80, 0xfffeff00ff7fff80, 0x2000100000000, 0x2000100000000, 0
+    verify ushl, 8h, 0x1000000020001, 0x1000000020001, 0xffffff02ff01ff01, 0xffffff02ff01ff01, 0x40002, 0x40002, 0
+    verify ushl, 2s, 0x800000007fffffff, 0x0, 0xffffff01ffffff01, 0x0, 0xfffffffe, 0x0, 0
+    verify ushl, 2s, 0xfffffffd00000003, 0x0, 0xffffffffffffffff, 0x0, 0x7ffffffe00000001, 0x0, 0
+    verify ushl, 2s, 0x80000000ffffffff, 0x0, 0xffffff7fffffff80, 0x0, 0x0, 0x0, 0
+    verify ushl, 2s, 0x200000001, 0x0, 0xffffff01ffffff01, 0x0, 0x400000002, 0x0, 0
+    verify ushl, 4s, 0x800000007fffffff, 0x1, 0xffffff01ffffff01, 0xffffff7fffffff21, 0xfffffffe, 0x0, 0
+    verify ushl, 4s, 0xfffffffd00000003, 0xffffffff80000000, 0xffffffffffffffff, 0xffffffdfffffffe0, 0x7ffffffe00000001, 0x0, 0
+    verify ushl, 4s, 0x80000000ffffffff, 0x900000001, 0xffffff7fffffff80, 0xfffffffeffffff00, 0x0, 0x200000001, 0
+    verify ushl, 4s, 0x200000001, 0x100000000, 0xffffff01ffffff01, 0xffffffffffffff02, 0x400000002, 0x0, 0
+    verify ushl, 2d, 0x7fffffffffffffff, 0x8000000000000000, 0xffffffffffffff01, 0xffffffffffffff01, 0xfffffffffffffffe, 0x0, 0
+    verify ushl, 2d, 0x3, 0xfffffffffffffffd, 0xffffffffffffffff, 0xffffffffffffffff, 0x1, 0x7ffffffffffffffe, 0
+    verify ushl, 2d, 0xffffffffffffffff, 0x8000000000000000, 0xffffffffffffff80, 0xffffffffffffff7f, 0x0, 0x0, 0
+    verify ushl, 2d, 0x1, 0x2, 0xffffffffffffff01, 0xffffffffffffff01, 0x2, 0x4, 0
+    b 1f
+    .ltorg
+1:
+    verify urshl, 8b, 0x1807f0001807f, 0x0, 0x7f0901017f090101, 0x0, 0xfe000000fe, 0x0, 0
+    verify urshl, 8b, 0xff80fd03ff80fd03, 0x0, 0xf7f8fffff7f8ffff, 0x0, 0x17f0200017f02, 0x0, 0
+    verify urshl, 8b, 0x90180ff090180ff, 0x0, 0xfe007f80fe007f80, 0x0, 0x201000002010000, 0x0, 0
+    verify urshl, 8b, 0x100020101000201, 0x0, 0xff020101ff020101, 0x0, 0x100040201000402, 0x0, 0
+    verify urshl, 16b, 0x1807f0001807f, 0x1807f0001807f, 0x7f0901017f090101, 0x7f0901017f090101, 0xfe000000fe, 0xfe000000fe, 0
+    verify urshl, 16b, 0xff80fd03ff80fd03, 0xff80fd03ff80fd03, 0xf7f8fffff7f8ffff, 0xf7f8fffff7f8ffff, 0x17f0200017f02, 0x17f0200017f02, 0
+    verify urshl, 16b, 0x90180ff090180ff, 0x90180ff090180ff, 0xfe007f80fe007f80, 0xfe007f80fe007f80, 0x201000002010000, 0x201000002010000, 0
+    verify urshl, 16b, 0x100020101000201, 0x100020101000201, 0xff020101ff020101, 0xff020101ff020101, 0x100040201000402, 0x100040201000402, 0
+    verify urshl, 4h, 0x180007fff, 0x0, 0xff7fff11ff01ff01, 0x0, 0xfffe, 0x0, 0
+    verify urshl, 4h, 0xffff8000fffd0003, 0x0, 0xffeffff0ffffffff, 0x0, 0x17fff0002, 0x0, 0
+    verify urshl, 4h, 0x900018000ffff, 0x0, 0xfffeff00ff7fff80, 0x0, 0x2000100000000, 0x0, 0
+    verify urshl, 4h, 0x1000000020001, 0x0, 0xffffff02ff01ff01, 0x0, 0x1000000040002, 0x0, 0
+    verify urshl, 8h, 0x180007fff, 0x180007fff, 0xff7fff11ff01ff01, 0xff7fff11ff01ff01, 0xfffe, 0xfffe, 0
+    verify urshl, 8h, 0xffff8000fffd0003, 0xffff8000fffd0003, 0xffeffff0ffffffff, 0xffeffff0ffffffff, 0x17fff0002, 0x17fff0002, 0
+    verify urshl, 8h, 0x900018000ffff, 0x900018000ffff, 0xfffeff00ff7fff80, 0xfffeff00ff7fff80, 0x2000100000000, 0x2000100000000, 0
+    verify urshl, 8h, 0x1000000020001, 0x1000000020001, 0xffffff02ff01ff01, 0xffffff02ff01ff01, 0x1000000040002, 0x1000000040002, 0
+    verify urshl, 2s, 0x800000007fffffff, 0x0, 0xffffff01ffffff01, 0x0, 0xfffffffe, 0x0, 0
+    verify urshl, 2s, 0xfffffffd00000003, 0x0, 0xffffffffffffffff, 0x0, 0x7fffffff00000002, 0x0, 0
+    verify urshl, 2s, 0x80000000ffffffff, 0x0, 0xffffff7fffffff80, 0x0, 0x0, 0x0, 0
+    verify urshl, 2s, 0x200000001, 0x0, 0xffffff01ffffff01, 0x0, 0x400000002, 0x0, 0
+    b 1f
+    .ltorg
+1:
+    verify urshl, 4s, 0x800000007fffffff, 0x1, 0xffffff01ffffff01, 0xffffff7fffffff21, 0xfffffffe, 0x0, 0
+    verify urshl, 4s, 0xfffffffd00000003, 0xffffffff80000000, 0xffffffffffffffff, 0xffffffdfffffffe0, 0x7fffffff00000002, 0x1, 0
+    verify urshl, 4s, 0x80000000ffffffff, 0x900000001, 0xffffff7fffffff80, 0xfffffffeffffff00, 0x0, 0x200000001, 0
+    verify urshl, 4s, 0x200000001, 0x100000000, 0xffffff01ffffff01, 0xffffffffffffff02, 0x400000002, 0x100000000, 0
+    verify urshl, 2d, 0x7fffffffffffffff, 0x8000000000000000, 0xffffffffffffff01, 0xffffffffffffff01, 0xfffffffffffffffe, 0x0, 0
+    verify urshl, 2d, 0x3, 0xfffffffffffffffd, 0xffffffffffffffff, 0xffffffffffffffff, 0x2, 0x7fffffffffffffff, 0
+    verify urshl, 2d, 0xffffffffffffffff, 0x8000000000000000, 0xffffffffffffff80, 0xffffffffffffff7f, 0x0, 0x0, 0
+    verify urshl, 2d, 0x1, 0x2, 0xffffffffffffff01, 0xffffffffffffff01, 0x2, 0x4, 0
+    verify uqshl, 8b, 0x1807f0001807f, 0x0, 0x7f0901017f090101, 0x0, 0xfffffe00fffffe, 0x0, 1
+    verify uqshl, 8b, 0xff80fd03ff80fd03, 0x0, 0xf7f8fffff7f8ffff, 0x0, 0x7e0100007e01, 0x0, 0
+    verify uqshl, 8b, 0x90180ff090180ff, 0x0, 0xfe007f80fe007f80, 0x0, 0x201ff000201ff00, 0x0, 1
+    verify uqshl, 8b, 0x100020101000201, 0x0, 0xff020101ff020101, 0x0, 0x40200000402, 0x0, 0
+    verify uqshl, 16b, 0x1807f0001807f, 0x1807f0001807f, 0x7f0901017f090101, 0x7f0901017f090101, 0xfffffe00fffffe, 0xfffffe00fffffe, 1
+    verify uqshl, 16b, 0xff80fd03ff80fd03, 0xff80fd03ff80fd03, 0xf7f8fffff7f8ffff, 0xf7f8fffff7f8ffff, 0x7e0100007e01, 0x7e0100007e01, 0
+    verify uqshl, 16b, 0x90180ff090180ff, 0x90180ff090180ff, 0xfe007f80fe007f80, 0xfe007f80fe007f80, 0x201ff000201ff00, 0x201ff000201ff00, 1
+    verify uqshl, 16b, 0x100020101000201, 0x100020101000201, 0xff020101ff020101, 0xff020101ff020101, 0x40200000402, 0x40200000402, 0
+    verify uqshl, 4h, 0x180007fff, 0x0, 0xff7fff11ff01ff01, 0x0, 0xfffffffffffe, 0x0, 1
+    verify uqshl, 4h, 0xffff8000fffd0003, 0x0, 0xffeffff0ffffffff, 0x0, 0x7ffe0001, 0x0, 0
+    verify uqshl, 4h, 0x900018000ffff, 0x0, 0xfffeff00ff7fff80, 0x0, 0x20001ffff0000, 0x0, 1
+    verify uqshl, 4h, 0x1000000020001, 0x0, 0xffffff02ff01ff01, 0x0, 0x40002, 0x0, 0
+    b 1f
+    .ltorg
+1:
+    verify uqshl, 8h, 0x180007fff, 0x180007fff, 0xff7fff11ff01ff01, 0xff7fff11ff01ff01, 0xfffffffffffe, 0xfffffffffffe, 1
+    verify uqshl, 8h, 0xffff8000fffd0003, 0xffff8000fffd0003, 0xffeffff0ffffffff, 0xffeffff0ffffffff, 0x7ffe0001, 0x7ffe0001, 0
+    verify uqshl, 8h, 0x900018000ffff, 0x900018000ffff, 0xfffeff00ff7fff80, 0xfffeff00ff7fff80, 0x20001ffff0000, 0x20001ffff0000, 1
+    verify uqshl, 8h, 0x1000000020001, 0x1000000020001, 0xffffff02ff01ff01, 0xffffff02ff01ff01, 0x40002, 0x40002, 0
+    verify uqshl, 2s, 0x800000007fffffff, 0x0, 0xffffff01ffffff01, 0x0, 0xfffffffffffffffe, 0x0, 1
+    verify uqshl, 2s, 0xfffffffd00000003, 0x0, 0xffffffffffffffff, 0x0, 0x7ffffffe00000001, 0x0, 0
+    verify uqshl, 2s, 0x80000000ffffffff, 0x0, 0xffffff7fffffff80, 0x0, 0xffffffff00000000, 0x0, 1
+    verify uqshl, 2s, 0x200000001, 0x0, 0xffffff01ffffff01, 0x0, 0x400000002, 0x0, 0
+    verify uqshl, 4s, 0x800000007fffffff, 0x1, 0xffffff01ffffff01, 0xffffff7fffffff21, 0xfffffffffffffffe, 0xffffffff, 1
+    verify uqshl, 4s, 0xfffffffd00000003, 0xffffffff80000000, 0xffffffffffffffff, 0xffffffdfffffffe0, 0x7ffffffe00000001, 0x0, 0
+    verify uqshl, 4s, 0x80000000ffffffff, 0x900000001, 0xffffff7fffffff80, 0xfffffffeffffff00, 0xffffffff00000000, 0x200000001, 1
+    verify uqshl, 4s, 0x200000001, 0x100000000, 0xffffff01ffffff01, 0xffffffffffffff02, 0x400000002, 0x0, 0
+    verify uqshl, 2d, 0x7fffffffffffffff, 0x8000000000000000, 0xffffffffffffff01, 0xffffffffffffff01, 0xfffffffffffffffe, 0xffffffffffffffff, 1
+    verify uqshl, 2d, 0x3, 0xfffffffffffffffd, 0xffffffffffffffff, 0xffffffffffffffff, 0x1, 0x7ffffffffffffffe, 0
+    verify uqshl, 2d, 0xffffffffffffffff, 0x8000000000000000, 0xffffffffffffff80, 0xffffffffffffff7f, 0x0, 0xffffffffffffffff, 1
+    verify uqshl, 2d, 0x1, 0x2, 0xffffffffffffff01, 0xffffffffffffff01, 0x2, 0x4, 0
+    verify uqrshl, 8b, 0x1807f0001807f, 0x0, 0x7f0901017f090101, 0x0, 0xfffffe00fffffe, 0x0, 1
+    verify uqrshl, 8b, 0xff80fd03ff80fd03, 0x0, 0xf7f8fffff7f8ffff, 0x0, 0x17f0200017f02, 0x0, 0
+    verify uqrshl, 8b, 0x90180ff090180ff, 0x0, 0xfe007f80fe007f80, 0x0, 0x201ff000201ff00, 0x0, 1
+    verify uqrshl, 8b, 0x100020101000201, 0x0, 0xff020101ff020101, 0x0, 0x100040201000402, 0x0, 0
+    b 1f
+    .ltorg
+1:
+    verify uqrshl, 16b, 0x1807f0001807f, 0x1807f0001807f, 0x7f0901017f090101, 0x7f0901017f090101, 0xfffffe00fffffe, 0xfffffe00fffffe, 1
+    verify uqrshl, 16b, 0xff80fd03ff80fd03, 0xff80fd03ff80fd03, 0xf7f8fffff7f8ffff, 0xf7f8fffff7f8ffff, 0x17f0200017f02, 0x17f0200017f02, 0
+    verify uqrshl, 16b, 0x90180ff090180ff, 0x90180ff090180ff, 0xfe007f80fe007f80, 0xfe007f80fe007f80, 0x201ff000201ff00, 0x201ff000201ff00, 1
+    verify uqrshl, 16b, 0x100020101000201, 0x100020101000201, 0xff020101ff020101, 0xff020101ff020101, 0x100040201000402, 0x100040201000402, 0
+    verify uqrshl, 4h, 0x180007fff, 0x0, 0xff7fff11ff01ff01, 0x0, 0xfffffffffffe, 0x0, 1
+    verify uqrshl, 4h, 0xffff8000fffd0003, 0x0, 0xffeffff0ffffffff, 0x0, 0x17fff0002, 0x0, 0
+    verify uqrshl, 4h, 0x900018000ffff, 0x0, 0xfffeff00ff7fff80, 0x0, 0x20001ffff0000, 0x0, 1
+    verify uqrshl, 4h, 0x1000000020001, 0x0, 0xffffff02ff01ff01, 0x0, 0x1000000040002, 0x0, 0
+    verify uqrshl, 8h, 0x180007fff, 0x180007fff, 0xff7fff11ff01ff01, 0xff7fff11ff01ff01, 0xfffffffffffe, 0xfffffffffffe, 1
+    verify uqrshl, 8h, 0xffff8000fffd0003, 0xffff8000fffd0003, 0xffeffff0ffffffff, 0xffeffff0ffffffff, 0x17fff0002, 0x17fff0002, 0
+    verify uqrshl, 8h, 0x900018000ffff, 0x900018000ffff, 0xfffeff00ff7fff80, 0xfffeff00ff7fff80, 0x20001ffff0000, 0x20001ffff0000, 1
+    verify uqrshl, 8h, 0x1000000020001, 0x1000000020001, 0xffffff02ff01ff01, 0xffffff02ff01ff01, 0x1000000040002, 0x1000000040002, 0
+    verify uqrshl, 2s, 0x800000007fffffff, 0x0, 0xffffff01ffffff01, 0x0, 0xfffffffffffffffe, 0x0, 1
+    verify uqrshl, 2s, 0xfffffffd00000003, 0x0, 0xffffffffffffffff, 0x0, 0x7fffffff00000002, 0x0, 0
+    verify uqrshl, 2s, 0x80000000ffffffff, 0x0, 0xffffff7fffffff80, 0x0, 0xffffffff00000000, 0x0, 1
+    verify uqrshl, 2s, 0x200000001, 0x0, 0xffffff01ffffff01, 0x0, 0x400000002, 0x0, 0
+    verify uqrshl, 4s, 0x800000007fffffff, 0x1, 0xffffff01ffffff01, 0xffffff7fffffff21, 0xfffffffffffffffe, 0xffffffff, 1
+    verify uqrshl, 4s, 0xfffffffd00000003, 0xffffffff80000000, 0xffffffffffffffff, 0xffffffdfffffffe0, 0x7fffffff00000002, 0x1, 0
+    verify uqrshl, 4s, 0x80000000ffffffff, 0x900000001, 0xffffff7fffffff80, 0xfffffffeffffff00, 0xffffffff00000000, 0x200000001, 1
+    verify uqrshl, 4s, 0x200000001, 0x100000000, 0xffffff01ffffff01, 0xffffffffffffff02, 0x400000002, 0x100000000, 0
+    b 1f
+    .ltorg
+1:
+    verify uqrshl, 2d, 0x7fffffffffffffff, 0x8000000000000000, 0xffffffffffffff01, 0xffffffffffffff01, 0xfffffffffffffffe, 0xffffffffffffffff, 1
+    verify uqrshl, 2d, 0x3, 0xfffffffffffffffd, 0xffffffffffffffff, 0xffffffffffffffff, 0x2, 0x7fffffffffffffff, 0
+    verify uqrshl, 2d, 0xffffffffffffffff, 0x8000000000000000, 0xffffffffffffff80, 0xffffffffffffff7f, 0x0, 0xffffffffffffffff, 1
+    verify uqrshl, 2d, 0x1, 0x2, 0xffffffffffffff01, 0xffffffffffffff01, 0x2, 0x4, 0
+    b report
+    .ltorg
+report:
+    svc #0
+    b halt
+trap:
+    mrs x0, ESR_EL1
+    lsr x0, x0, #26
+    cmp x0, #FUMA_REGISTER_EXPECTED_EC
+    b.ne halt
+    mrs x0, SPSR_EL1
+    tst x0, #0x1f
+    b.ne halt
+    mrs x0, ELR_EL1
+    adr x1, report
+    add x1, x1, #4
+    cmp x0, x1
+    b.ne halt
+passed:
+    movz x0, #8
+    movk x0, #0x8400, lsl #16
+    hvc #0
+halt:
+    wfe
+    b halt
+.balign 2048
+vectors:
+    .space 0x400
+    b trap
+    .space 0x3fc
+end:

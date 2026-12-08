@@ -1494,7 +1494,7 @@ case "${1:-}" in
             printf 'Apple VM: LDAXR/STLXR изменили RAM с 41 на 42, без MMU подтверждён Data Abort на LDAXR\n'
         fi
         ;;
---vz-логика-simd-el0|--vz-арифметика-simd-el0|--vz-сравнения-simd-el0)
+--vz-логика-simd-el0|--vz-арифметика-simd-el0|--vz-сравнения-simd-el0|--vz-сдвиги-simd-el0)
         [[ $# == 2 && $2 == --квитанция && -f ${FUMA_A64_GRAPH_FORMS:-} ]] || exit 2
         build_vz
         stem=vz-simd-logical-el0
@@ -1518,6 +1518,13 @@ case "${1:-}" in
             count=66
             mnemonics="smax|smin|umax|umin|cmgt|cmge|cmhi|cmhs|cmeq|cmtst"
             values='{"форм":10,"минимумМаксимум":4,"сравнения":6,"старшаяПоловинаПриQ0Обнулена":true}'
+        elif [[ $1 == --vz-сдвиги-simd-el0 ]]; then
+            stem=vz-simd-shift-el0
+            source="$source_dir/проба-сдвигов-simd-el0.S"
+            control=FUMA_BAD_SIMD_SHIFT
+            count=56
+            mnemonics="sshl|srshl|sqshl|sqrshl|ushl|urshl|uqshl|uqrshl"
+            values='{"форм":8,"случаев":224,"битовСчётчика":8,"насыщениеУстанавливаетQC":true,"безНасыщенияQCСохранён":true}'
         fi
         assemble_source "$stem" "$source" "${options[@]}"
         assemble_source "$stem-control" "$source" "${options[@]}" -D"$control"
@@ -1526,6 +1533,11 @@ case "${1:-}" in
                 gsub(/,/,"",$4); gsub(/,/,"",$5)
                 print $2, toupper($3) "_asimdsame_only", $3, $4, $5, $6
             }' > "$output/$stem.forms"
+        if [[ $1 == --vz-сдвиги-simd-el0 ]]; then
+            [[ $(wc -l < "$output/$stem.forms") -eq 224 ]]
+            awk '!seen[$1]++' "$output/$stem.forms" > "$output/$stem.unique"
+            mv "$output/$stem.unique" "$output/$stem.forms"
+        fi
         [[ $(wc -l < "$output/$stem.forms") -eq "$count" ]]
         words=(); paths=(); graph_instructions=()
         while read -r word name op dst lhs rhs; do

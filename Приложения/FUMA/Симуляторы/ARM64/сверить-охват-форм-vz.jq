@@ -46,6 +46,7 @@ def liveLevels($forms):
           {probe: ."проверкаЛогикиSIMDEL0VZ", scenario: "--vz-логика-simd-el0", count: 16, formCount: 8, simdLogical: true},
           {probe: ."проверкаАрифметикиSIMDEL0VZ", scenario: "--vz-арифметика-simd-el0", count: 42, formCount: 6, simdArithmetic: true},
           {probe: ."проверкаСравненийSIMDEL0VZ", scenario: "--vz-сравнения-simd-el0", count: 66, formCount: 10, simdCompare: true},
+          {probe: ."проверкаСдвиговSIMDEL0VZ", scenario: "--vz-сдвиги-simd-el0", count: 56, formCount: 8, simdShift: true},
           {probe: ."проверкаПреобразованийFPEL0VZ", scenario: "--vz-float2int-el0", count: 83, float2int: true},
           {probe: ."проверкаУмноженияИДеленияVZ", scenario: "--vz-умножение-и-деление-el0", count: 14},
           {probe: ."проверкаПамятиVZ", scenario: "--vz-память-el0", count: 13, family: ["A64","ldst","ldst_pos"]},
@@ -180,6 +181,22 @@ def liveLevels($forms):
                     (map(."поля" | .Q + .size)|sort) != ["000","001","010","100","101","110","111"]))
                   or (."слова"|unique|length)!=42
                   or ."значения" != {"форм":6,"насыщениеУстанавливаетQC":true,"безНасыщенияQCСохранён":true}))
+             or ($expected.simdShift == true and
+                 ([$forms[] | select(."тип"=="Instruction.Instruction" and
+                    ."путь"[0:3]==["A64","simd_dp","asimdsame"] and
+                    (."путь"[-1]|test("^[SU]Q?R?SHL_asimdsame_only$")) and
+                    ."условиеПрофиля"==true)] as $shifts |
+                  ([."кодировки"[]."путь"]|unique) != ([$shifts[]."путь"]|unique)
+                  or any($shifts[];
+                    (."путь"[-1]|test("^[SU]Q")) as $saturation |
+                    (."ресурсыИнструкции"."поляЧтения"|sort) != ["Rm","Rn"]
+                    or ."ресурсыИнструкции"."поляЗаписи" != ["Rd"]
+                    or ."ресурсыИнструкции"."состояниеЗаписи" !=
+                       (if $saturation then ["FPSR.QC"] else [] end))
+                  or (."кодировки"|group_by(."путь")|any(.[];
+                    (map(."поля" | .Q + .size)|sort) != ["000","001","010","100","101","110","111"]))
+                  or (."слова"|unique|length)!=56
+                  or ."значения" != {"форм":8,"случаев":224,"битовСчётчика":8,"насыщениеУстанавливаетQC":true,"безНасыщенияQCСохранён":true}))
              or ($expected.simdCompare == true and
                  ([$forms[] | select(."тип"=="Instruction.Instruction" and
                     ."путь"[0:3]==["A64","simd_dp","asimdsame"] and
