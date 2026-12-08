@@ -45,6 +45,7 @@ def liveLevels($forms):
           {probe: ."проверкаУсловныхФормVZ", scenario: "--vz-условные-формы-el0", count: 16},
           {probe: ."проверкаЛогикиSIMDEL0VZ", scenario: "--vz-логика-simd-el0", count: 16, formCount: 8, simdLogical: true},
           {probe: ."проверкаАрифметикиSIMDEL0VZ", scenario: "--vz-арифметика-simd-el0", count: 42, formCount: 6, simdArithmetic: true},
+          {probe: ."проверкаСравненийSIMDEL0VZ", scenario: "--vz-сравнения-simd-el0", count: 66, formCount: 10, simdCompare: true},
           {probe: ."проверкаПреобразованийFPEL0VZ", scenario: "--vz-float2int-el0", count: 83, float2int: true},
           {probe: ."проверкаУмноженияИДеленияVZ", scenario: "--vz-умножение-и-деление-el0", count: 14},
           {probe: ."проверкаПамятиVZ", scenario: "--vz-память-el0", count: 13, family: ["A64","ldst","ldst_pos"]},
@@ -179,6 +180,23 @@ def liveLevels($forms):
                     (map(."поля" | .Q + .size)|sort) != ["000","001","010","100","101","110","111"]))
                   or (."слова"|unique|length)!=42
                   or ."значения" != {"форм":6,"насыщениеУстанавливаетQC":true,"безНасыщенияQCСохранён":true}))
+             or ($expected.simdCompare == true and
+                 ([$forms[] | select(."тип"=="Instruction.Instruction" and
+                    ."путь"[0:3]==["A64","simd_dp","asimdsame"] and
+                    (."путь"[-1]|test("^(SMAX|SMIN|UMAX|UMIN|CMGT|CMGE|CMHI|CMHS|CMEQ|CMTST)_asimdsame_only$")) and
+                    ."условиеПрофиля"==true)] as $comparisons |
+                  ([."кодировки"[]."путь"]|unique) != ([$comparisons[]."путь"]|unique)
+                  or any($comparisons[];
+                    (."ресурсыИнструкции"."поляЧтения"|sort) != ["Rm","Rn"]
+                    or ."ресурсыИнструкции"."поляЗаписи" != ["Rd"]
+                    or ."ресурсыИнструкции"."состояниеЧтения" != []
+                    or ."ресурсыИнструкции"."состояниеЗаписи" != [])
+                  or (."кодировки"|group_by(."путь")|any(.[];
+                    (if .[0]."путь"[-1]|startswith("CM") then ["000","001","010","100","101","110","111"]
+                     else ["000","001","010","100","101","110"] end) as $grid |
+                    (map(."поля" | .Q + .size)|sort) != $grid))
+                  or (."слова"|unique|length)!=66
+                  or ."значения" != {"форм":10,"минимумМаксимум":4,"сравнения":6,"старшаяПоловинаПриQ0Обнулена":true}))
              or ($expected.float2int == true and
                  (([."кодировки"[]."путь"] | sort) !=
                   ([$forms[] | select(."тип"=="Instruction.Instruction" and

@@ -1494,7 +1494,7 @@ case "${1:-}" in
             printf 'Apple VM: LDAXR/STLXR изменили RAM с 41 на 42, без MMU подтверждён Data Abort на LDAXR\n'
         fi
         ;;
---vz-логика-simd-el0|--vz-арифметика-simd-el0)
+--vz-логика-simd-el0|--vz-арифметика-simd-el0|--vz-сравнения-simd-el0)
         [[ $# == 2 && $2 == --квитанция && -f ${FUMA_A64_GRAPH_FORMS:-} ]] || exit 2
         build_vz
         stem=vz-simd-logical-el0
@@ -1511,6 +1511,13 @@ case "${1:-}" in
             count=42
             mnemonics="add|sub|sqadd|sqsub|uqadd|uqsub"
             values='{"форм":6,"насыщениеУстанавливаетQC":true,"безНасыщенияQCСохранён":true}'
+        elif [[ $1 == --vz-сравнения-simd-el0 ]]; then
+            stem=vz-simd-compare-el0
+            source="$source_dir/проба-сравнений-simd-el0.S"
+            control=FUMA_BAD_SIMD_COMPARE
+            count=66
+            mnemonics="smax|smin|umax|umin|cmgt|cmge|cmhi|cmhs|cmeq|cmtst"
+            values='{"форм":10,"минимумМаксимум":4,"сравнения":6,"старшаяПоловинаПриQ0Обнулена":true}'
         fi
         assemble_source "$stem" "$source" "${options[@]}"
         assemble_source "$stem-control" "$source" "${options[@]}" -D"$control"
