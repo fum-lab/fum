@@ -708,6 +708,9 @@ def attachFormResources($forms; $manifest; $conditions):
         | ($name | endswith("_float2int")) as $conversionFP
         | ($name | endswith("_floatdp1") and (startswith("BFCVT_")|not)) as $unaryFP
         | ($name | test("^(F(CVT[NL]|CVTXN|RINT[AIMNPXZ]|RINT(32|64)[XZ]|CVT[NMAPZ][SU]|CM(GT|EQ|LT|GE|LE)|ABS|NEG|RECPE|RSQRTE|SQRT)|[SU]CVTF|URECPE|URSQRTE)_asimdmisc_(R|N|L|FZ)$")) as $vectorFPMisc
+        | ($matches[0]."путь"[0:3]==["A64","simd_dp","asisdmisc"]) as $scalarMisc
+        | ($scalarMisc and ($name|startswith("F") or test("^[SU]CVTF_"))) as $scalarMiscFP
+        | ($scalarMisc and ($name|test("^(SUQADD|USQADD|SQABS|SQNEG|SQXTN|SQXTUN|UQXTN)_"))) as $scalarMiscQC
         | if ($matches | one)
              and all(["поляЧтения", "поляЗаписи"][]; . as $key
                  | ($resources[$key] | type == "array" and length == (unique | length)
@@ -722,12 +725,13 @@ def attachFormResources($forms; $manifest; $conditions):
                        + (if $key == "состояниеЗаписи" and
                              ($matches[0]."путь"[-1]|test("^(([SU]Q(ADD|SUB|R?SHL)|SQR?DMULH)_asimdsame_only|(SQXTN|SQXTUN|UQXTN)_asimdmisc_N|(SQABS|SQNEG|SUQADD|USQADD)_asimdmisc_R)$"))
                           then ["FPSR.QC"] else [] end)
+                       + (if $key=="состояниеЗаписи" and $scalarMiscQC then ["FPSR.QC"] else [] end)
                        + (if ($matches[0]."путь"[-1]|test("^F(MIN|MAX)(NM)?V_asimdall_only_(H|SD)$")) then
                             if $key == "состояниеЧтения" then ["FPCR"]
                             elif ($matches[0]."путь"[-1]|endswith("_SD")) then ["FPSR.IOC","FPSR.IDC"]
                             else ["FPSR.IOC"] end
                           else [] end)
-                       + (if $scalarFP or $fusedFP or $compareFP or $conditionalFP or $scaledFP or $conversionFP or $unaryFP or $vectorFPMisc then
+                       + (if $scalarFP or $fusedFP or $compareFP or $conditionalFP or $scaledFP or $conversionFP or $unaryFP or $vectorFPMisc or $scalarMiscFP then
                             if $key == "состояниеЧтения" then ["FPCR"] else ["FPSR"] end
                           else [] end))) == []))
              and ($resources."источники" | type == "array" and length > 0
@@ -782,6 +786,15 @@ def attachFormResources($forms; $manifest; $conditions):
                   and $resources."поляЗаписи" == ["Rd"]
                   and $resources."состояниеЧтения" == (if $integer then [] else ["FPCR"] end)
                   and $resources."состояниеЗаписи" == (if $integer or $sign then [] else ["FPSR"] end)
+                else true end)
+             and (if $scalarMisc then
+                  $resources."поляЧтения" ==
+                     (if $name|test("^(SUQADD|USQADD|FCVT[NMAPZ][SU]|FCVTXN|[SU]CVTF|FRECPE|FRECPX|FRSQRTE)_")
+                      then ["Rn","Rd"] else ["Rn"] end)
+                  and $resources."поляЗаписи" == ["Rd"]
+                  and $resources."состояниеЧтения" == (if $scalarMiscFP then ["FPCR"] else [] end)
+                  and $resources."состояниеЗаписи" ==
+                     (if $scalarMiscQC then ["FPSR.QC"] elif $scalarMiscFP then ["FPSR"] else [] end)
                 else true end)
              and checkRcpcResources($matches[0]; $resources)
              and checkAtomicMemoryResources($matches[0]; $resources)

@@ -786,6 +786,10 @@ def liveLevels($forms):
                   ([$forms[] | select(."тип" == "Instruction.Instruction"
                     and ."условиеПрофиля" == true and ."путь"[0:3] == ["A64","simd_dp","asisdmisc"]) | ."путь"] | sort)
                   or (."слова" | unique | length) != 35
+                  or ([$forms[] | select(."тип"=="Instruction.Instruction" and ."условиеПрофиля"==true
+                       and ."путь"[0:3]==["A64","simd_dp","asisdmisc"])
+                       | ."ресурсыИнструкции"."состояниеЗаписи"] | group_by(.) | map([.[0],length]))
+                     != [[[],7],[["FPSR"],21],[["FPSR.QC"],7]]
                   or ."значения" != {"форм":35,"случаев":35}))
              or ($expected.scalarBinarySIMD == true and
                  (([."кодировки"[]."путь"] | unique) !=
