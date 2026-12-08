@@ -1231,23 +1231,35 @@ case "${1:-}" in
         printf 'Apple VM: два кадра RAM, версии 1 → 2 → 1, по 4096 байт через VirtIO\n'
         printf 'Apple VM: обе версии по 0x0000123456789000, первые результаты FUMA %s, %s, общая страница %s\n' "${values[0]}" "${values[8]}" "${values[16]}"
         ;;
-    --vz-exclusive-ram)
+    --vz-exclusive-ram|--vz-exclusive-pair-ram)
         [[ $# == 2 && $2 == --квитанция && -f ${FUMA_A64_GRAPH_FORMS:-} ]] || exit 2
         build_vz
-        stem=vz-exclusive-ram
-        source="$source_dir/проба-эксклюзивной-памяти.S"
-        words=(08027c01 0802fc01 085f7c01 085ffc01
-               48027c01 4802fc01 485f7c01 485ffc01
-               88027c01 8802fc01 885f7c01 885ffc01
-               c8027c01 c802fc01 c85f7c01 c85ffc01 d5033f5f)
-        paths=(STXRB_SR32_ldstexclr STLXRB_SR32_ldstexclr LDXRB_LR32_ldstexclr LDAXRB_LR32_ldstexclr
-               STXRH_SR32_ldstexclr STLXRH_SR32_ldstexclr LDXRH_LR32_ldstexclr LDAXRH_LR32_ldstexclr
-               STXR_SR32_ldstexclr STLXR_SR32_ldstexclr LDXR_LR32_ldstexclr LDAXR_LR32_ldstexclr
-               STXR_SR64_ldstexclr STLXR_SR64_ldstexclr LDXR_LR64_ldstexclr LDAXR_LR64_ldstexclr CLREX_BN_barriers)
-        graph_instructions=('stxrb w2 w1 [x0]' 'stlxrb w2 w1 [x0]' 'ldxrb w1 [x0]' 'ldaxrb w1 [x0]'
-                            'stxrh w2 w1 [x0]' 'stlxrh w2 w1 [x0]' 'ldxrh w1 [x0]' 'ldaxrh w1 [x0]'
-                            'stxr w2 w1 [x0]' 'stlxr w2 w1 [x0]' 'ldxr w1 [x0]' 'ldaxr w1 [x0]'
-                            'stxr w2 x1 [x0]' 'stlxr w2 x1 [x0]' 'ldxr x1 [x0]' 'ldaxr x1 [x0]' 'clrex')
+        stem=${1#--}
+        if [[ $1 == --vz-exclusive-pair-ram ]]; then
+            source="$source_dir/проба-парной-эксклюзивной-памяти.S"
+            widths='[8,16]'
+            words=(88230801 88238801 887f0801 887f8801
+                   c8230801 c8238801 c87f0801 c87f8801 d5033f5f)
+            paths=(STXP_SP32_ldstexclp STLXP_SP32_ldstexclp LDXP_LP32_ldstexclp LDAXP_LP32_ldstexclp
+                   STXP_SP64_ldstexclp STLXP_SP64_ldstexclp LDXP_LP64_ldstexclp LDAXP_LP64_ldstexclp CLREX_BN_barriers)
+            graph_instructions=('stxp w3 w1 w2 [x0]' 'stlxp w3 w1 w2 [x0]' 'ldxp w1 w2 [x0]' 'ldaxp w1 w2 [x0]'
+                                'stxp w3 x1 x2 [x0]' 'stlxp w3 x1 x2 [x0]' 'ldxp x1 x2 [x0]' 'ldaxp x1 x2 [x0]' 'clrex')
+        else
+            widths='[1,2,4,8]'
+            source="$source_dir/проба-эксклюзивной-памяти.S"
+            words=(08027c01 0802fc01 085f7c01 085ffc01
+                   48027c01 4802fc01 485f7c01 485ffc01
+                   88027c01 8802fc01 885f7c01 885ffc01
+                   c8027c01 c802fc01 c85f7c01 c85ffc01 d5033f5f)
+            paths=(STXRB_SR32_ldstexclr STLXRB_SR32_ldstexclr LDXRB_LR32_ldstexclr LDAXRB_LR32_ldstexclr
+                   STXRH_SR32_ldstexclr STLXRH_SR32_ldstexclr LDXRH_LR32_ldstexclr LDAXRH_LR32_ldstexclr
+                   STXR_SR32_ldstexclr STLXR_SR32_ldstexclr LDXR_LR32_ldstexclr LDAXR_LR32_ldstexclr
+                   STXR_SR64_ldstexclr STLXR_SR64_ldstexclr LDXR_LR64_ldstexclr LDAXR_LR64_ldstexclr CLREX_BN_barriers)
+            graph_instructions=('stxrb w2 w1 [x0]' 'stlxrb w2 w1 [x0]' 'ldxrb w1 [x0]' 'ldaxrb w1 [x0]'
+                                'stxrh w2 w1 [x0]' 'stlxrh w2 w1 [x0]' 'ldxrh w1 [x0]' 'ldaxrh w1 [x0]'
+                                'stxr w2 w1 [x0]' 'stlxr w2 w1 [x0]' 'ldxr w1 [x0]' 'ldaxr w1 [x0]'
+                                'stxr w2 x1 [x0]' 'stlxr w2 x1 [x0]' 'ldxr x1 [x0]' 'ldaxr x1 [x0]' 'clrex')
+        fi
         compare_graph_probe_words "$stem" "$1" "${words[@]}" < <(printf '%s\n' "${graph_instructions[@]}")
         assemble_source "$stem" "$source"
         assemble_source "$stem-control" "$source" -DFUMA_SKIP_CLREX
@@ -1267,11 +1279,11 @@ case "${1:-}" in
         names_json=$(jq -cn '$ARGS.positional' --args "${paths[@]}")
         profile=$(jq -ce --argjson names "$names_json" --slurpfile words <(printf '%s\n' "$words_json") \
             -f "$source_dir/сверить-кодировку-a64.jq" "$FUMA_A64_GRAPH_FORMS")
-        jq -cn --argjson words "$words_json" --argjson profile "$profile" \
+        jq -cn --arg scenario "$1" --argjson widths "$widths" --argjson words "$words_json" --argjson profile "$profile" \
             --arg image "$(shasum -a 256 < "$output/$stem.Image" | cut -d' ' -f1)" \
             --arg control "$(shasum -a 256 < "$output/$stem-control.Image" | cut -d' ' -f1)" \
-            '{"сценарий":"--vz-exclusive-ram","уровень":1,"слова":$words,
-              "значения":{"NZCV":"a0000000","ширинаБайт":[1,2,4,8],"база":["X0"],
+            '{"сценарий":$scenario,"уровень":1,"слова":$words,
+              "значения":{"NZCV":"a0000000","ширинаБайт":$widths,"база":["X0"],
                   "статусЗаписи":0,"статусПослеCLREX":1,"соседняяПамятьСохранена":true},
               "образSHA256":$image,"контрольSHA256":$control,"подменаОтклонена":true} + $profile'
         ;;

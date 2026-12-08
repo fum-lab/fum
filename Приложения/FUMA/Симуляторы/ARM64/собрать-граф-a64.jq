@@ -155,6 +155,28 @@ def exclusiveMemoryInstruction($op; $args):
         (if $wide then "64" else "32" end) + "_ldstexclr",
        {Rt:$rt,Rn:$rn} + $status];
 
+def exclusivePairInstruction($op; $args):
+    ($op | ascii_upcase) as $mnemonic
+    | ($op | startswith("st")) as $store
+    | (if $store then 1 else 0 end) as $data
+    | if ($args | length) != ($data + 3) or
+         ($args[$data + 2] | test("^\\[[^\\[\\]]+\\]$") | not)
+      then error($mnemonic + " требует два регистра данных и адрес без смещения") else . end
+    | ($args[$data] | startswith("x")) as $wide
+    | (if $wide then "x" else "w" end) as $prefix
+    | ($args[$data:$data + 2] | map(generalRegisterBits($prefix))) as [$rt,$rt2]
+    | ($args[$data + 2][1:-1] | baseRegisterBits) as $rn
+    | (if $store then
+        ($args[0] | generalRegisterBits("w")) as $rs
+        | if $rs == $rt or $rs == $rt2 or ($rn != "11111" and $rs == $rn)
+          then error($mnemonic + " требует непересекающийся регистр статуса")
+          else {Rs:$rs} end
+       elif $rt == $rt2 then error($mnemonic + " требует разные регистры назначения")
+       else {} end) as $status
+    | [$mnemonic + (if $store then "_SP" else "_LP" end) +
+        (if $wide then "64" else "32" end) + "_ldstexclp",
+       {Rt:$rt,Rt2:$rt2,Rn:$rn} + $status];
+
 def instruction($labels; $pc; $wordCount; $pageOffset):
     .[0] as $op | .[1:] as $args
     | if $op == "ret" and ($args|length) == 0 then ["RET_64R_branch_reg", {Rn:"11110"}]
@@ -183,6 +205,7 @@ def instruction($labels; $pc; $wordCount; $pageOffset):
         then crcInstruction($op; $args)
       elif ($op|test("^(pacga|(pac|aut)[id]z?[ab]|xpac[id])$")) then pointerAuthenticationInstruction($op; $args)
       elif ($op|test("^(ldl?ar|stl?lr)[bh]?$")) then orderedMemoryInstruction($op; $args)
+      elif ($op|IN("ldxp","ldaxp","stxp","stlxp")) then exclusivePairInstruction($op; $args)
       elif ($op|test("^(ldaxr|ldxr|stlxr|stxr)[bh]?$")) then exclusiveMemoryInstruction($op; $args)
       elif $op == "clrex" and ($args|length) <= 1 then
         ["CLREX_BN_barriers", {CRm:(if ($args|length) == 0 then "1111" else uint($args[0]|imm;4) end)}]
