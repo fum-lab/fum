@@ -62,6 +62,7 @@ def liveLevels($forms):
           {probe: ."проверкаПарнойПамятиSIMDEL0VZ", scenario: "--vz-парная-память-simd-el0", count: 24, formCount: 24, simdPairMemory: true},
           {probe: ."проверкаОставшейсяПамятиEL0VZ", scenario: "--vz-оставшаяся-память-el0", count: 18, formCount: 14, remainingMemory: true},
           {probe: ."проверкаНепосредственныхSIMDEL0VZ", scenario: "--vz-непосредственные-simd-el0", count: 16, formCount: 16, simdImmediate: true},
+          {probe: ."проверкаПереносовSIMDEL0VZ", scenario: "--vz-переносы-simd-el0", count: 8, formCount: 8, simdInsert: true},
           {probe: ."проверкаМасштабированныхFPEL0VZ", scenario: "--vz-масштабированные-fp-el0", count: 48, formCount: 24, scalarFPScaled: true},
           {probe: ."проверкаУсловныхFPEL0VZ", scenario: "--vz-условные-fp-el0", count: 23, formCount: 21, scalarFPConditional: true},
           {probe: ."проверкаОднооперандныхFPEL0VZ", scenario: "--vz-однооперандные-fp-el0", count: 47, formCount: 47, scalarFPUnary: true},
@@ -471,6 +472,12 @@ def liveLevels($forms):
                     and ."условиеПрофиля" == true and ."путь"[0:3] == ["A64","simd_dp","asimdimm"]) | ."путь"] | sort)
                   or (."слова" | unique | length) != 16
                   or ."значения" != {"форм":16,"случаев":16,"битРезультата":128}))
+             or ($expected.simdInsert == true and
+                 (([."кодировки"[]."путь"] | sort) !=
+                  ([$forms[] | select(."тип" == "Instruction.Instruction"
+                    and ."условиеПрофиля" == true and ."путь"[0:3] == ["A64","simd_dp","asimdins"]) | ."путь"] | sort)
+                  or (."слова" | unique | length) != 8
+                  or ."значения" != {"форм":8,"случаев":8}))
              or ($expected.remainingMemory == true and
                  (([."кодировки"[]."путь"[-1]] | sort) !=
                   (["LDR_S_loadlit","LDR_S_loadlit","LDR_D_loadlit","LDR_D_loadlit","LDR_Q_loadlit","LDR_Q_loadlit",

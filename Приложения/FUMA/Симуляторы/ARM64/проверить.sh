@@ -1900,17 +1900,30 @@ case "${1:-}" in
               "образSHA256":$image,"контрольSHA256":$control,"контрольШириныSHA256":$width,
               "контрольКлючаSHA256":$key,"подменаОтклонена":true} + $profile'
         ;;
---vz-непосредственные-simd-el0)
+--vz-непосредственные-simd-el0|--vz-переносы-simd-el0)
         [[ $# == 2 && $2 == --квитанция && -f ${FUMA_A64_GRAPH_FORMS:-} ]] || exit 2
         build_vz
         stem=vz-simd-immediate-el0
         source="$source_dir/проба-непосредственных-simd-el0.S"
+        control=FUMA_BAD_SIMD_IMMEDIATE
+        values='{"форм":16,"случаев":16,"битРезультата":128}'
+        if [[ $1 == --vz-переносы-simd-el0 ]]; then
+            stem=vz-simd-insert-el0
+            source="$source_dir/проба-переносов-simd-el0.S"
+            control=FUMA_BAD_SIMD_INSERT
+            values='{"форм":8,"случаев":8}'
+        fi
         assemble_source "$stem" "$source" -DFUMA_REGISTER_EXPECTED_EC=21
-        assemble_source "$stem-control" "$source" -DFUMA_REGISTER_EXPECTED_EC=21 -DFUMA_BAD_SIMD_IMMEDIATE
-        "$llvm_bin/llvm-objdump" -d --mattr=+fullfp16 "$output/$stem.o" |
-            awk '$3 ~ /^(movi|orr|fmov|mvni|bic)$/ && ($4 ~ /^d30,$/ || ($4 ~ /^v30[.]/ && $5 !~ /^#0xff$/ && $5 !~ /^#0x1$/ && $5 !~ /^#0x0$/)) {print $2}' |
+        assemble_source "$stem-control" "$source" -DFUMA_REGISTER_EXPECTED_EC=21 -D"$control"
+        "$llvm_bin/llvm-objdump" -d --mattr=+fullfp16 --disassembler-options=no-aliases "$output/$stem.o" |
+            awk -v scenario="$1" 'scenario=="--vz-переносы-simd-el0" {
+                if ($3 ~ /^(dup|ins|smov|umov)$/ && ($4 ~ /^v30[.]/ || $4 ~ /^[xw]30,$/)) print $2; next
+            } $3 ~ /^(movi|orr|fmov|mvni|bic)$/ && ($4 ~ /^d30,$/ || ($4 ~ /^v30[.]/ && $5 !~ /^#0xff$/ && $5 !~ /^#0x1$/ && $5 !~ /^#0x0$/)) {print $2}' |
             jq -Rn '[inputs]' > "$output/$stem.words.json"
         names_json='["MOVI_asimdimm_L_sl","ORR_asimdimm_L_sl","MOVI_asimdimm_L_hl","ORR_asimdimm_L_hl","MOVI_asimdimm_M_sm","MOVI_asimdimm_N_b","FMOV_asimdimm_S_s","FMOV_asimdimm_H_h","MVNI_asimdimm_L_sl","BIC_asimdimm_L_sl","MVNI_asimdimm_L_hl","BIC_asimdimm_L_hl","MVNI_asimdimm_M_sm","MOVI_asimdimm_D_ds","MOVI_asimdimm_D2_d","FMOV_asimdimm_D2_d"]'
+        if [[ $1 == --vz-переносы-simd-el0 ]]; then
+            names_json='["DUP_asimdins_DV_v","DUP_asimdins_DR_r","SMOV_asimdins_W_w","UMOV_asimdins_W_w","INS_asimdins_IR_r","SMOV_asimdins_X_x","UMOV_asimdins_X_x","INS_asimdins_IV_v"]'
+        fi
         profile=$(jq -ce --argjson names "$names_json" --slurpfile words "$output/$stem.words.json" \
             -f "$source_dir/сверить-кодировку-a64.jq" "$FUMA_A64_GRAPH_FORMS")
         bounded "$output/vz" --проверить-arm64 "$output/$stem.Image" > "$output/$stem.stdout"
@@ -1920,11 +1933,11 @@ case "${1:-}" in
             > "$output/$stem-control.stdout" 2> "$output/$stem-control.stderr" || status=$?
         [[ "$status" == 4 && ! -s "$output/$stem-control.stdout" ]]
         printf 'FUMA:VZ:TIMEOUT\n' | cmp - "$output/$stem-control.stderr"
-        jq -cn --arg scenario "$1" --slurpfile words "$output/$stem.words.json" --argjson profile "$profile" \
+        jq -cn --arg scenario "$1" --argjson values "$values" --slurpfile words "$output/$stem.words.json" --argjson profile "$profile" \
             --arg image "$(shasum -a 256 < "$output/$stem.Image" | cut -d' ' -f1)" \
             --arg control "$(shasum -a 256 < "$output/$stem-control.Image" | cut -d' ' -f1)" \
             '{"сценарий":$scenario,"уровень":0,"классИсключения":21,"слова":$words[0],
-              "значения":{"форм":16,"случаев":16,"битРезультата":128},
+              "значения":$values,
               "образSHA256":$image,"контрольSHA256":$control,"подменаОтклонена":true} + $profile'
         ;;
 --vz-float2int-el0)
