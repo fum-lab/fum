@@ -667,6 +667,24 @@ def checkSimdLaneResources($form; $resources):
         and $resources."состояниеЧтения"==[] and $resources."состояниеЗаписи"==[]
       end;
 
+def checkVectorElementResources($form; $resources):
+    ($form."путь"[-1]|split("_")[0]) as $name
+    | {"номерРегистра":["Rm"],"номерЭлемента":["H","L","M"]} as $short
+    | {"номерРегистра":["M","Rm"],"номерЭлемента":["H","L"]} as $full
+    | {"номерРегистра":["M","Rm"],"номерЭлемента":["H"]} as $wide
+    | ($form."путь"[-1]) as $formName
+    | ($name|test("^(SMLAL|SQDMLAL|SMLSL|SQDMLSL|SDOT|FML(A|S)(L2?)?|MLA|MLS|UMLAL|UMLSL|SQRDMLAH|SQRDMLSH|UDOT|FCMLA)$")
+       ) as $accumulates
+    | $resources."выборЭлементаSIMD" == (
+        if $name|IN("SDOT","UDOT") then $full
+        elif $name=="FCMLA" then {"полеРазмера":"size","варианты":{"01":$full,"10":$wide}}
+        elif $formName|endswith("_R_SD") then {"полеРазмера":"sz","варианты":{"0":$full,"1":$wide}}
+        elif $name|startswith("F") then $short
+        else {"полеРазмера":"size","варианты":{"01":$short,"10":$full}} end)
+    and $resources."поляЧтения" == (["Rn","Rm"]+(if $accumulates then ["Rd"] else [] end))
+    and $resources."поляЗаписи" == ["Rd"]
+    and all(["H","L","M"][]; . as $bit | any($form."поляКодировки"[]; ."имя"==$bit and ."ширина"==1));
+
 def attachFormResources($forms; $manifest; $conditions):
     if $manifest."схема" != "fum.a64-form-resources.1" or $manifest."источник" != $forms."источник"
     then error("Ресурсы форм ARM64 относятся к другому выпуску") else . end
@@ -694,7 +712,9 @@ def attachFormResources($forms; $manifest; $conditions):
        | INDEX(.[]; .[0]."путь"[-1])) as $base
     | reduce $entries[] as $entry (.;
         ($base[$entry."имя"] // []) as $matches
-        | [$matches[0]."поляКодировки"[]? | select(."ширина" == 5) | ."имя" | strings] as $fields
+        | ($matches[0]."путь"[0:3]==["A64","simd_dp","asimdelem"]) as $vectorElement
+        | [$matches[0]."поляКодировки"[]? | select(."ширина"==5 or
+             ($vectorElement and ."имя"=="Rm" and ."ширина"==4)) | ."имя" | strings] as $fields
         | $entry."ресурсы" as $resources
         | $resources."аутентификацияПерехода" as $auth
         | $resources."возвратИзИсключения" as $eret
@@ -714,6 +734,8 @@ def attachFormResources($forms; $manifest; $conditions):
         | ($matches[0]."путь"[0:3]==["A64","simd_dp","asisdsame"]) as $scalarSame
         | ($scalarSame and ($name|startswith("F"))) as $scalarSameFP
         | ($scalarSame and ($name|test("^([SU]Q(ADD|SUB|R?SHL)|SQR?DMULH)_"))) as $scalarSameQC
+        | ($vectorElement and ($name|startswith("F"))) as $vectorElementFP
+        | ($vectorElement and ($name|test("^SQ"))) as $vectorElementQC
         | if ($matches | one)
              and all(["поляЧтения", "поляЗаписи"][]; . as $key
                  | ($resources[$key] | type == "array" and length == (unique | length)
@@ -728,13 +750,13 @@ def attachFormResources($forms; $manifest; $conditions):
                        + (if $key == "состояниеЗаписи" and
                              ($matches[0]."путь"[-1]|test("^(([SU]Q(ADD|SUB|R?SHL)|SQR?DMULH)_asimdsame_only|(SQXTN|SQXTUN|UQXTN)_asimdmisc_N|(SQABS|SQNEG|SUQADD|USQADD)_asimdmisc_R)$"))
                           then ["FPSR.QC"] else [] end)
-                       + (if $key=="состояниеЗаписи" and ($scalarMiscQC or $scalarSameQC) then ["FPSR.QC"] else [] end)
+                       + (if $key=="состояниеЗаписи" and ($scalarMiscQC or $scalarSameQC or $vectorElementQC) then ["FPSR.QC"] else [] end)
                        + (if ($matches[0]."путь"[-1]|test("^F(MIN|MAX)(NM)?V_asimdall_only_(H|SD)$")) then
                             if $key == "состояниеЧтения" then ["FPCR"]
                             elif ($matches[0]."путь"[-1]|endswith("_SD")) then ["FPSR.IOC","FPSR.IDC"]
                             else ["FPSR.IOC"] end
                           else [] end)
-                       + (if $scalarFP or $fusedFP or $compareFP or $conditionalFP or $scaledFP or $conversionFP or $unaryFP or $vectorFPMisc or $scalarMiscFP or $scalarSameFP then
+                       + (if $scalarFP or $fusedFP or $compareFP or $conditionalFP or $scaledFP or $conversionFP or $unaryFP or $vectorFPMisc or $scalarMiscFP or $scalarSameFP or $vectorElementFP then
                             if $key == "состояниеЧтения" then ["FPCR"] else ["FPSR"] end
                           else [] end))) == []))
              and ($resources."источники" | type == "array" and length > 0
@@ -806,6 +828,12 @@ def attachFormResources($forms; $manifest; $conditions):
                   and $resources."состояниеЗаписи" ==
                      (if $scalarSameQC then ["FPSR.QC"] elif $scalarSameFP then ["FPSR"] else [] end)
                 else true end)
+             and (if $vectorElement then
+                  checkVectorElementResources($matches[0]; $resources)
+                  and $resources."состояниеЧтения" == (if $vectorElementFP then ["FPCR"] else [] end)
+                  and $resources."состояниеЗаписи" ==
+                     (if $vectorElementQC then ["FPSR.QC"] elif $vectorElementFP then ["FPSR"] else [] end)
+                else ($resources|has("выборЭлементаSIMD")|not) end)
              and checkRcpcResources($matches[0]; $resources)
              and checkAtomicMemoryResources($matches[0]; $resources)
              and checkExclusiveResources($matches[0]; $resources)
