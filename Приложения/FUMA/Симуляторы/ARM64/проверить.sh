@@ -1804,19 +1804,24 @@ case "${1:-}" in
               "значения":$values,
               "образSHA256":$image,"контрольSHA256":$control,"подменаОтклонена":true} + $profile'
         ;;
---vz-структурная-память-simd-el0|--vz-поэлементная-память-simd-el0)
+--vz-структурная-память-simd-el0|--vz-поэлементная-память-simd-el0|--vz-парная-память-simd-el0)
         [[ $# == 2 && $2 == --квитанция && -f ${FUMA_A64_GRAPH_FORMS:-} ]] || exit 2
         build_vz
         stem=vz-simd-structure-memory-el0
         single=false
+        generator=случаи-структурной-памяти-simd.jq
         values='{"форм":28,"случаев":28,"способовАдресации":2}'
         if [[ $1 == --vz-поэлементная-память-simd-el0 ]]; then
             single=true
             stem=vz-simd-single-memory-el0
             values='{"форм":72,"случаев":72,"способовАдресации":2}'
+        elif [[ $1 == --vz-парная-память-simd-el0 ]]; then
+            stem=vz-simd-pair-memory-el0
+            generator=случаи-парной-памяти-simd.jq
+            values='{"форм":24,"случаев":24,"способовАдресации":4}'
         fi
         cases="$output/$stem.cases.json"
-        jq -e --argjson single "$single" -f "$source_dir/случаи-структурной-памяти-simd.jq" "$FUMA_A64_GRAPH_FORMS" > "$cases"
+        jq -e --argjson single "$single" -f "$source_dir/$generator" "$FUMA_A64_GRAPH_FORMS" > "$cases"
         {
             sed '/^\.macro address/,$d' "$source_dir/проба-памяти-simd-el0.S"
             jq -r -f "$source_dir/проба-структурной-памяти-simd.jq" "$cases"
@@ -1826,6 +1831,9 @@ case "${1:-}" in
             old=$(jq -er '.[] | select(.name == "ST1_asisdlso_B1_1b") | .word' "$cases")
             # Для B индекс образован Q:S:size. Сбрасываем младший бит size.
             new=$(printf '%08x' "$((16#$old ^ (1 << 10)))")
+        elif [[ $1 == --vz-парная-память-simd-el0 ]]; then
+            old=$(jq -er '.[] | select(.name == "STP_Q_ldstpair_pre") | .word' "$cases")
+            new=$(jq -er '.[] | select(.name == "STP_Q_ldstpair_post") | .word' "$cases")
         else
             old=$(jq -er '.[] | select(.name == "ST4_asisdlsep_I4_i") | .word' "$cases")
             new=$(jq -er '.[] | select(.name == "ST1_asisdlsep_I4_i4") | .word' "$cases")
@@ -1835,7 +1843,7 @@ case "${1:-}" in
         assemble_source "$stem" "$output/$stem.S" -DFUMA_REGISTER_EXPECTED_EC=21
         assemble_source "$stem-control" "$output/$stem-control.S" -DFUMA_REGISTER_EXPECTED_EC=21
         "$llvm_bin/llvm-objdump" -d "$output/$stem.o" |
-            awk '$3 ~ /^(ld|st)[1-4]r?$/ { print $2 }' > "$output/$stem.words"
+            awk '$3 ~ /^(ld|st)([1-4]r?|n?p)$/ { print $2 }' > "$output/$stem.words"
         jq -r '.[].word' "$cases" | cmp - "$output/$stem.words"
         names_json=$(jq -c '[.[].name]' "$cases")
         words_json=$(jq -c '[.[].word]' "$cases")

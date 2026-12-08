@@ -3,13 +3,13 @@ def bytes: map(tostring) | join(",");
 "first_access:",
 (to_entries[] | .key as $i | .value as $case
  | ($case.memory | length) as $size
- | "    adr x3, buffer\($i)+16",
+ | "    adr x3, buffer\($i)+16+(\($case.baseStart // 0))",
    "    adr x4, registers\($i)",
    ($case.registerNumbers | to_entries[]
     | if $case.read then "    movi v\(.value).16b, #255"
       else "    ldr q\(.value), [x4,#\(.key*16)]" end),
    "    .inst 0x\($case.word)",
-   "    adr x5, buffer\($i)+16+\($case.baseDelta)",
+   "    adr x5, buffer\($i)+16+(\($case.baseStart // 0))+\($case.baseDelta)",
    "    cmp x3, x5",
    "    b.ne halt",
    (if $case.read then

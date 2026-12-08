@@ -59,6 +59,7 @@ def liveLevels($forms):
           {probe: ."проверкаПамятиSIMDEL0VZ", scenario: "--vz-память-simd-el0", count: 50, formCount: 50, simdRegisterMemory: true},
           {probe: ."проверкаСтруктурнойПамятиSIMDEL0VZ", scenario: "--vz-структурная-память-simd-el0", count: 28, formCount: 28, simdStructureMemory: true},
           {probe: ."проверкаПоэлементнойПамятиSIMDEL0VZ", scenario: "--vz-поэлементная-память-simd-el0", count: 72, formCount: 72, simdSingleMemory: true},
+          {probe: ."проверкаПарнойПамятиSIMDEL0VZ", scenario: "--vz-парная-память-simd-el0", count: 24, formCount: 24, simdPairMemory: true},
           {probe: ."проверкаМасштабированныхFPEL0VZ", scenario: "--vz-масштабированные-fp-el0", count: 48, formCount: 24, scalarFPScaled: true},
           {probe: ."проверкаУсловныхFPEL0VZ", scenario: "--vz-условные-fp-el0", count: 23, formCount: 21, scalarFPConditional: true},
           {probe: ."проверкаОднооперандныхFPEL0VZ", scenario: "--vz-однооперандные-fp-el0", count: 47, formCount: 47, scalarFPUnary: true},
@@ -462,6 +463,13 @@ def liveLevels($forms):
                     and (."путь"[2] | IN("asisdlso","asisdlsop"))) | ."путь"] | sort)
                   or (."слова" | unique | length) != 72
                   or ."значения" != {"форм":72,"случаев":72,"способовАдресации":2}))
+             or ($expected.simdPairMemory == true and
+                 (([."кодировки"[]."путь"] | sort) !=
+                  ([$forms[] | select(."тип" == "Instruction.Instruction"
+                    and ."условиеПрофиля" == true and ."путь"[0:2] == ["A64","ldst"]
+                    and (."путь"[-1]|test("^(LD|ST)(P_[SDQ]_ldstpair_(off|post|pre)|NP_[SDQ]_ldstnapair_offs)$"))) | ."путь"] | sort)
+                  or (."слова" | unique | length) != 24
+                  or ."значения" != {"форм":24,"случаев":24,"способовАдресации":4}))
              or ($expected.simdRegisterMemory == true and
                  (([."кодировки"[]."путь"]|sort) !=
                   ([$forms[] | select(."тип"=="Instruction.Instruction" and
