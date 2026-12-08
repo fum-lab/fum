@@ -1900,7 +1900,7 @@ case "${1:-}" in
               "образSHA256":$image,"контрольSHA256":$control,"контрольШириныSHA256":$width,
               "контрольКлючаSHA256":$key,"подменаОтклонена":true} + $profile'
         ;;
---vz-непосредственные-simd-el0|--vz-переносы-simd-el0|--vz-разноширинная-арифметика-simd-el0|--vz-арифметика-по-элементу-simd-el0|--vz-скалярная-арифметика-по-элементу-simd-el0|--vz-fp-по-элементу-simd-el0|--vz-смешанная-арифметика-по-элементу-simd-el0|--vz-скалярные-сдвиги-simd-el0|--vz-скалярные-попарные-simd-el0|--vz-скалярное-насыщение-simd-el0|--vz-скалярный-fmov-el0|--vz-скалярный-dup-el0|--vz-скалярные-операции-fp16-el0|--vz-расширенная-векторная-арифметика-el0|--vz-алиасы-битовых-полей-el0|--vz-широкие-переносы-и-ror-el0|--vz-регистровые-сдвиги-el0|--vz-векторные-унарные-fp16-el0|--vz-векторные-двухоперандные-fp16-el0|--vz-aes-el0|--vz-расписание-sha-el0|--vz-побитовые-операции-sha3-el0|--vz-sha512-el0|--vz-раунды-sha-el0|--vz-скалярные-унарные-fp16-el0|--vz-скалярные-двухоперандные-simd-el0|--vz-скалярные-унарные-simd-el0|--vz-векторные-двухоперандные-fp32-el0|--vz-векторные-унарные-simd-el0|--vz-nzcv-el0|--vz-элементы-simd-с-постиндексацией-el0|--vz-регистровое-смещение-байта-simd-el0|--vz-псевдонимы-барьеров-el0|--vz-условные-псевдонимы-el0|--vz-esb-и-hint-el0|--vz-отказы-sys-и-sysl-el0|--vz-wfi-el1|--vz-подсказки-pauth-el0|--vz-барьеры-и-подсказки-el0|--vz-исключения-el0|--vz-отказы-исключений-el0)
+--vz-непосредственные-simd-el0|--vz-переносы-simd-el0|--vz-разноширинная-арифметика-simd-el0|--vz-арифметика-по-элементу-simd-el0|--vz-скалярная-арифметика-по-элементу-simd-el0|--vz-fp-по-элементу-simd-el0|--vz-смешанная-арифметика-по-элементу-simd-el0|--vz-скалярные-сдвиги-simd-el0|--vz-скалярные-попарные-simd-el0|--vz-скалярное-насыщение-simd-el0|--vz-скалярный-fmov-el0|--vz-скалярный-dup-el0|--vz-скалярные-операции-fp16-el0|--vz-расширенная-векторная-арифметика-el0|--vz-алиасы-битовых-полей-el0|--vz-широкие-переносы-и-ror-el0|--vz-регистровые-сдвиги-el0|--vz-векторные-унарные-fp16-el0|--vz-векторные-двухоперандные-fp16-el0|--vz-aes-el0|--vz-расписание-sha-el0|--vz-побитовые-операции-sha3-el0|--vz-sha512-el0|--vz-раунды-sha-el0|--vz-скалярные-унарные-fp16-el0|--vz-скалярные-двухоперандные-simd-el0|--vz-скалярные-унарные-simd-el0|--vz-векторные-двухоперандные-fp32-el0|--vz-векторные-унарные-simd-el0|--vz-nzcv-el0|--vz-элементы-simd-с-постиндексацией-el0|--vz-структуры-simd-с-постиндексацией-el0|--vz-регистровое-смещение-байта-simd-el0|--vz-псевдонимы-барьеров-el0|--vz-условные-псевдонимы-el0|--vz-esb-и-hint-el0|--vz-отказы-sys-и-sysl-el0|--vz-wfi-el1|--vz-подсказки-pauth-el0|--vz-барьеры-и-подсказки-el0|--vz-исключения-el0|--vz-отказы-исключений-el0)
         [[ $# == 2 && $2 == --квитанция && -f ${FUMA_A64_GRAPH_FORMS:-} ]] || exit 2
         build_vz
         stem=vz-simd-immediate-el0
@@ -2082,6 +2082,11 @@ case "${1:-}" in
             source="$source_dir/проба-байтовой-памяти-simd-el0.S"
             control=FUMA_BAD_REGOFF
             values='{"форм":3,"случаев":1,"байтЗагрузки":68,"словоПослеЗаписи":"8877a55544332211"}'
+        elif [[ $1 == --vz-структуры-simd-с-постиндексацией-el0 ]]; then
+            stem=vz-simd-structures-post-el0
+            source="$source_dir/проба-структур-simd-с-постиндексацией-el0.S"
+            control=FUMA_BAD_STRUCTURE_STEP
+            values='{"форм":14,"случаев":14}'
         elif [[ $1 == --vz-элементы-simd-с-постиндексацией-el0 ]]; then
             stem=vz-simd-lane-post-el0
             source="$source_dir/проба-элементов-simd-с-постиндексацией-el0.S"
@@ -2185,6 +2190,8 @@ case "${1:-}" in
                 if ($2 ~ /^d503(309f|349f)$/) print $2; next
             } scenario=="--vz-регистровое-смещение-байта-simd-el0" {
                 if (($3 ~ /^(ldr|str)$/ && $4=="b30,") || $3=="prfm") print $2; next
+            } scenario=="--vz-структуры-simd-с-постиндексацией-el0" {
+                if ($3 ~ /^(st[1-4]|ld[1-4])$/) print $2; next
             } scenario=="--vz-элементы-simd-с-постиндексацией-el0" {
                 if ($3 ~ /^(st[1-4]|ld[1-4]r?)$/) print $2; next
             } scenario=="--vz-nzcv-el0" {
@@ -2268,6 +2275,8 @@ case "${1:-}" in
             names_json='["DSB_BO_barriers","DSB_BO_barriers"]'
         elif [[ $1 == --vz-регистровое-смещение-байта-simd-el0 ]]; then
             names_json='["LDR_B_ldst_regoff","STR_B_ldst_regoff","PRFM_P_ldst_regoff"]'
+        elif [[ $1 == --vz-структуры-simd-с-постиндексацией-el0 ]]; then
+            names_json='["ST4_asisdlsep_R4_r","ST1_asisdlsep_R4_r4","ST3_asisdlsep_R3_r","ST1_asisdlsep_R3_r3","ST1_asisdlsep_R1_r1","ST2_asisdlsep_R2_r","ST1_asisdlsep_R2_r2","LD4_asisdlsep_R4_r","LD1_asisdlsep_R4_r4","LD3_asisdlsep_R3_r","LD1_asisdlsep_R3_r3","LD1_asisdlsep_R1_r1","LD2_asisdlsep_R2_r","LD1_asisdlsep_R2_r2"]'
         elif [[ $1 == --vz-элементы-simd-с-постиндексацией-el0 ]]; then
             names_json='["ST1_asisdlsop_BX1_r1b","ST3_asisdlsop_BX3_r3b","ST1_asisdlsop_HX1_r1h","ST3_asisdlsop_HX3_r3h","ST1_asisdlsop_SX1_r1s","ST1_asisdlsop_DX1_r1d","ST3_asisdlsop_SX3_r3s","ST3_asisdlsop_DX3_r3d","ST2_asisdlsop_BX2_r2b","ST4_asisdlsop_BX4_r4b","ST2_asisdlsop_HX2_r2h","ST4_asisdlsop_HX4_r4h","ST2_asisdlsop_SX2_r2s","ST2_asisdlsop_DX2_r2d","ST4_asisdlsop_SX4_r4s","ST4_asisdlsop_DX4_r4d","LD1_asisdlsop_BX1_r1b","LD3_asisdlsop_BX3_r3b","LD1_asisdlsop_HX1_r1h","LD3_asisdlsop_HX3_r3h","LD1_asisdlsop_SX1_r1s","LD1_asisdlsop_DX1_r1d","LD3_asisdlsop_SX3_r3s","LD3_asisdlsop_DX3_r3d","LD1R_asisdlsop_RX1_r","LD3R_asisdlsop_RX3_r","LD2_asisdlsop_BX2_r2b","LD4_asisdlsop_BX4_r4b","LD2_asisdlsop_HX2_r2h","LD4_asisdlsop_HX4_r4h","LD2_asisdlsop_SX2_r2s","LD2_asisdlsop_DX2_r2d","LD4_asisdlsop_SX4_r4s","LD4_asisdlsop_DX4_r4d","LD2R_asisdlsop_RX2_r","LD4R_asisdlsop_RX4_r"]'
         elif [[ $1 == --vz-nzcv-el0 ]]; then

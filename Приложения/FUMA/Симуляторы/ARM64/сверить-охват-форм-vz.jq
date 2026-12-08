@@ -83,6 +83,7 @@ def liveLevels($forms):
           {probe: ."проверкаВекторныхУнарныхSIMDEL0VZ", scenario: "--vz-векторные-унарные-simd-el0", count: 39, formCount: 39, vectorUnarySIMD: true},
           {probe: ."проверкаNZCVEL0VZ", scenario: "--vz-nzcv-el0", count: 3, formCount: 3, nzcv: true},
           {probe: ."проверкаЭлементовSIMDСПостиндексациейEL0VZ", scenario: "--vz-элементы-simd-с-постиндексацией-el0", count: 36, simdLanePost: true},
+          {probe: ."проверкаСтруктурSIMDСПостиндексациейEL0VZ", scenario: "--vz-структуры-simd-с-постиндексацией-el0", count: 14, simdStructuresPost: true},
           {probe: ."проверкаБайтовогоРегистровогоСмещенияEL0VZ", scenario: "--vz-регистровое-смещение-байта-simd-el0", count: 3, formCount: 3, simdByteRegoff: true},
           {probe: ."проверкаПсевдонимовБарьеровEL0VZ", scenario: "--vz-псевдонимы-барьеров-el0", count: 2, formCount: 1, barrierAliases: true},
           {probe: ."проверкаWFIEL1VZ", scenario: "--vz-wfi-el1", level: 1, count: 1, wfi: true},
@@ -624,6 +625,12 @@ def liveLevels($forms):
                   or any(."кодировки"[]; ."поля".option != "011" or ."поля".Rn != "00000" or ."поля".Rm != "00010")
                   or [."кодировки"[]."поля" | [.S,.Rt]] != [["0","11110"],["0","11110"],["1","00000"]]
                   or ."значения" != {"форм":3,"случаев":1,"байтЗагрузки":68,"словоПослеЗаписи":"8877a55544332211"}))
+             or ($expected.simdStructuresPost == true and
+                 (([."кодировки"[]."путь"] | sort) !=
+                  ([$forms[] | select(."тип" == "Instruction.Instruction" and ."путь"[0:3] == ["A64","ldst","asisdlsep"]
+                     and has("областьОперандов")) | ."путь"] | sort)
+                  or any(."кодировки"[]; ."поля".Rn != "00000" or ."поля".Rt != "10100" or ."поля".Rm != "11111" or ."поля".Q != "1" or ."поля".size != "00")
+                  or ."значения" != {"форм":14,"случаев":14}))
              or ($expected.simdLanePost == true and
                  (([."кодировки"[]."путь"] | sort) !=
                   ([$forms[] | select(."тип" == "Instruction.Instruction" and ."путь"[0:3] == ["A64","ldst","asisdlsop"]
