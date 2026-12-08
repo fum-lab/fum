@@ -1236,7 +1236,7 @@ case "${1:-}" in
         printf 'Apple VM: два кадра RAM, версии 1 → 2 → 1, по 4096 байт через VirtIO\n'
         printf 'Apple VM: обе версии по 0x0000123456789000, первые результаты FUMA %s, %s, общая страница %s\n' "${values[0]}" "${values[8]}" "${values[16]}"
         ;;
-    --vz-exclusive-ram|--vz-exclusive-pair-ram|--vz-rcpc2-ram|--vz-swp-ram|--vz-ldadd-формы-ram)
+    --vz-exclusive-ram|--vz-exclusive-pair-ram|--vz-rcpc2-ram|--vz-swp-ram|--vz-ldadd-формы-ram|--vz-lse-преобразования-ram)
         [[ $# == 2 && $2 == --квитанция && -f ${FUMA_A64_GRAPH_FORMS:-} ]] || exit 2
         build_vz
         stem=${1#--}
@@ -1276,6 +1276,30 @@ case "${1:-}" in
                                 'ldaddh w2 w1 [x0]' 'ldaddlh w2 w1 [x0]' 'ldaddah w2 w1 [x0]' 'ldaddalh w2 w1 [x0]'
                                 'ldadd w2 w1 [x0]' 'ldaddl w2 w1 [x0]' 'ldadda w2 w1 [x0]' 'ldaddal w2 w1 [x0]'
                                 'ldadd x2 x1 [x0]' 'ldaddl x2 x1 [x0]' 'ldadda x2 x1 [x0]' 'ldaddal x2 x1 [x0]')
+        elif [[ $1 == --vz-lse-преобразования-ram ]]; then
+            source="$source_dir/проба-lse.S"
+            mutation=-DFUMA_BAD_LSE
+            values='{"NZCV":"a0000000","ширинаБайт":[1,2,4,8],"база":["X0"],
+                     "случаевНаФорму":2,"староеЗначениеВозвращено":true,"источникСохранён":true,
+                     "новоеЗначениеЗаписано":true,"соседняяПамятьСохранена":true}'
+            forms=$(jq -ce -L "$source_dir" 'include "кодировка-a64";
+                . as $catalog | [."формы"[] | select(."тип" == "Instruction.Instruction" and
+                  ."путь"[0:3] == ["A64","ldst","memop"] and
+                  (."путь"[-1]|test("^LD(CLR|EOR|SET|SMAX|SMIN|UMAX|UMIN)"))) | ."путь"] as $names
+                | [$names[] as $name | $catalog |
+                   {name:$name[-1], word:(encodeA64Word($name; {Rn:"00000",Rs:"00010",Rt:"00001"})."слово")}]
+                | select(length == 112 and (map(.word)|unique|length) == 112)' "$FUMA_A64_GRAPH_FORMS")
+            words=(); paths=(); graph_instructions=()
+            while read -r name word; do
+                paths+=("$name")
+                words+=("$word")
+                mnemonic=$(printf '%s' "${name%%_*}" | tr '[:upper:]' '[:lower:]')
+                if [[ $name == *_64_* ]]; then
+                    graph_instructions+=("$mnemonic x2 x1 [x0]")
+                else
+                    graph_instructions+=("$mnemonic w2 w1 [x0]")
+                fi
+            done < <(jq -r '.[] | [.name,.word] | @tsv' <<< "$forms")
         elif [[ $1 == --vz-rcpc2-ram ]]; then
             source="$source_dir/проба-rcpc2.S"
             mutation=-DFUMA_BAD_SIGN_EXTENSION

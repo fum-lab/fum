@@ -7,8 +7,8 @@ def unaryOperation:
     IN("RBIT_int","REV16_int","REV32_int","REV","CLZ_int","CLS_int","CTZ","CNT","ABS");
 
 . as $catalog
-| ([$catalog | atomicMemoryResources($sail; $sailBase; "SWP"),
-  atomicMemoryResources($sail; $sailBase; "LDADD")] | add) as $atomicGroups
+| ([($catalog | atomicMemoryResources($sail; $sailBase; "SWP")),
+  (("LDADD","LDCLR","LDEOR","LDSET","LDSMAX","LDSMIN","LDUMAX","LDUMIN") as $name | $catalog | atomicMemoryResources($sail; $sailBase; $name))] | add) as $atomicGroups
 | ($catalog | rcpcResourceGroups($sail; $sailBase)) as $rcpcGroups
 | checkMonitorBodies($sail; $sailBase) | $catalog
 | [."формы"[] | select(logicalForm)] as $logical

@@ -60,6 +60,7 @@ def liveLevels($forms):
           {probe: ."проверкаЭксклюзивнойПамятиEL1VZ", scenario: "--vz-exclusive-ram", level: 1, count: 17, exclusive: true},
           {probe: ."проверкаSWPнаEL1VZ", scenario: "--vz-swp-ram", level: 1, count: 16, swap: true},
           {probe: ."проверкаLDADDФормНаEL1VZ", scenario: "--vz-ldadd-формы-ram", level: 1, count: 16, add: true},
+          {probe: ."проверкаАтомарныхПреобразованийEL1VZ", scenario: "--vz-lse-преобразования-ram", level: 1, count: 112, transform: true},
           {probe: ."проверкаCASнаEL1VZ", scenario: "--vz-cas-ram", level: 1, count: 16, compareSwap: true},
           {probe: ."проверкаУпорядоченнойПамятиEL0VZ", scenario: "--vz-упорядоченная-память-el0", count: 8, limitedOrder: false},
           {probe: ."проверкаLORнаEL0VZ", scenario: "--vz-lor-el0", count: 8, limitedOrder: true},
@@ -163,6 +164,17 @@ def liveLevels($forms):
                   or ."значения" != {"NZCV":"a0000000","ширинаБайт":[1,2,4,8],"база":["X0"],
                      "староеЗначениеВозвращено":true,"источникСохранён":true,
                      "суммаЗаписана":true,"соседняяПамятьСохранена":true}))
+             or ($expected.transform == true and
+                 (([."кодировки"[]."путь"] | sort) !=
+                    ([$forms[] | select(."тип" == "Instruction.Instruction" and
+                        ."путь"[0:3] == ["A64","ldst","memop"] and
+                        (."путь"[-1]|test("^LD(CLR|EOR|SET|SMAX|SMIN|UMAX|UMIN)")) and
+                        ."условиеПрофиля"==true and
+                        ."ресурсыИнструкции"."эффектПамяти"."атомарноеПреобразование" != null) | ."путь"] | sort)
+                  or (."слова"|unique|length) != 112
+                  or ."значения" != {"NZCV":"a0000000","ширинаБайт":[1,2,4,8],"база":["X0"],
+                     "случаевНаФорму":2,"староеЗначениеВозвращено":true,"источникСохранён":true,
+                     "новоеЗначениеЗаписано":true,"соседняяПамятьСохранена":true}))
              or ($expected.compareSwap == true and
                  (."слова" != ["08a97d4b", "08a9fd4b", "08e97d4b", "08e9fd4b", "48a97d4b", "48a9fd4b", "48e97d4b", "48e9fd4b", "88a97d4b", "88a9fd4b", "88e97d4b", "88e9fd4b", "c8a97feb", "c8a9ffeb", "c8e97feb", "c8e9ffeb"]
                   or ([."кодировки"[]."путь"] | sort) !=

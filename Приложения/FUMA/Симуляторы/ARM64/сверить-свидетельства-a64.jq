@@ -450,18 +450,22 @@ def checkRcpcResources($form; $resources):
 def checkAtomicMemoryResources($form; $resources):
     $resources."эффектПамяти" as $memory
     | ($form."путь"[-1]|startswith("SWP")) as $swap
-    | if $form."путь"[0:3]==["A64","ldst","memop"] and ($swap or ($form."путь"[-1]|startswith("LDADD"))) then
-        (if $swap then "атомарныйОбмен" else "атомарноеСложение" end) as $effect
-        |
-        INDEX($form."поляКодировки"[] | select(."имя"!=null); ."имя") as $bits
+    | ($form."путь"[-1] | split("_")[0] | sub("(AL|A|L)?[BH]?$"; "")) as $mnemonic
+    | ({LDADD:"ADD",LDCLR:"BIC",LDEOR:"EOR",LDSET:"ORR",LDSMAX:"SMAX",LDSMIN:"SMIN",LDUMAX:"UMAX",LDUMIN:"UMIN"}[$mnemonic]) as $operator
+    | if $form."путь"[0:3]==["A64","ldst","memop"] and ($swap or $operator != null) then
+        (if $swap then "атомарныйОбмен" elif $operator=="ADD" then "атомарноеСложение" else "атомарноеПреобразование" end) as $effect
+        | INDEX($form."поляКодировки"[] | select(."имя"!=null); ."имя") as $bits
         | ({"00":1,"01":2,"10":4,"11":8}[$bits.size."шаблон"]) as $width
-        | $width != null and ($bits.A."шаблон"|IN("0","1")) and ($bits.R."шаблон"|IN("0","1"))
+        | ([$form."поляКодировки"[] | select(."смещение"==12 and ."ширина"==3) | ."шаблон"]) as $opc
+        | ($swap or ($opc | length==1 and {"000":"ADD","001":"BIC","010":"EOR","011":"ORR","100":"SMAX","101":"SMIN","110":"UMAX","111":"UMIN"}[.[0]]==$operator))
+        and $width != null and ($bits.A."шаблон"|IN("0","1")) and ($bits.R."шаблон"|IN("0","1"))
         and $resources."поляЧтения" == ["Rn","Rs"] and $resources."поляЗаписи" == ["Rt"]
         and $resources."поляСтековогоУказателя" == ["Rn"]
         and $resources."состояниеЧтения" == [] and $resources."состояниеЗаписи" == []
         and $memory == {"направление":"чтение-и-запись","байтов":$width,
-            ($effect):{"acquireПриRtНеZR":($bits.A."шаблон"=="1"),"release":($bits.R."шаблон"=="1"),"сбросРезервирования":"по-адресу-в-разделяемой-памяти"}}
-      else $memory."атомарныйОбмен"==null and $memory."атомарноеСложение"==null end;
+            ($effect):({"acquireПриRtНеZR":($bits.A."шаблон"=="1"),"release":($bits.R."шаблон"=="1"),"сбросРезервирования":"по-адресу-в-разделяемой-памяти"}
+                + if $effect=="атомарноеПреобразование" then {"операция":$operator} else {} end)}
+      else $memory."атомарныйОбмен"==null and $memory."атомарноеСложение"==null and $memory."атомарноеПреобразование"==null end;
 
 def checkExclusiveResources($form; $resources):
     $resources."эксклюзивныйМонитор" as $monitor
@@ -591,7 +595,7 @@ def attachFormResources($forms; $manifest; $conditions):
              and ($resources | if has("эффектПамяти") then
                     ."эффектПамяти" as $memory
                     | ($memory | type == "object"
-                      and (keys - ["байтов","индексация","направление","правилоПривилегий","элементов","упорядочение","сравнениеИЗамена","полеЗнаковогоСмещения","расширение","атомарныйОбмен","атомарноеСложение"]) == []
+                      and (keys - ["байтов","индексация","направление","правилоПривилегий","элементов","упорядочение","сравнениеИЗамена","полеЗнаковогоСмещения","расширение","атомарныйОбмен","атомарноеСложение","атомарноеПреобразование"]) == []
                       and (."байтов" | IN(1,2,4,8,16)) and (."направление" | IN("чтение","запись","чтение-и-запись")))
                     and (if $memory | has("правилоПривилегий") then
                           $memory."правилоПривилегий" == "AArch64_IsUnprivAccessPriv"
@@ -620,7 +624,7 @@ def attachFormResources($forms; $manifest; $conditions):
                               + (if $pair then {"парныеПоля":["Rs","Rt"]} else {} end))
                           and $resources."поляЧтения" == ["Rn","Rs","Rt"] and $resources."поляЗаписи" == ["Rs"]
                           and $resources."поляСтековогоУказателя" == ["Rn"]
-                         else ($memory | has("сравнениеИЗамена") | not) and ($memory."направление" != "чтение-и-запись" or $memory."атомарныйОбмен" != null or $memory."атомарноеСложение" != null) end)
+                         else ($memory | has("сравнениеИЗамена") | not) and ($memory."направление" != "чтение-и-запись" or $memory."атомарныйОбмен" != null or $memory."атомарноеСложение" != null or $memory."атомарноеПреобразование" != null) end)
                     and (if $memory | has("элементов") then
                           $memory."элементов" == 2 and ($memory."байтов" | IN(4,8))
                           and (if $memory."направление" == "чтение" then ."поляЗаписи" else ."поляЧтения" end

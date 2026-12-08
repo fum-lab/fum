@@ -5968,6 +5968,3478 @@
         "https://github.com/rems-project/sail-arm/blob/329d5009fe33afcf6fa2cda0e52c1c1ed3d8a1d8/arm-v9.4-a/src/instrs64.sail",
         "https://github.com/rems-project/sail-arm/blob/329d5009fe33afcf6fa2cda0e52c1c1ed3d8a1d8/arm-v9.4-a/src/v8_base.sail"
       ]
+    },
+    {
+      "формы": [
+        "LDCLRB_32_memop"
+      ],
+      "поляЧтения": [
+        "Rn",
+        "Rs"
+      ],
+      "поляЗаписи": [
+        "Rt"
+      ],
+      "поляСтековогоУказателя": [
+        "Rn"
+      ],
+      "состояниеЧтения": [],
+      "состояниеЗаписи": [],
+      "эффектПамяти": {
+        "направление": "чтение-и-запись",
+        "байтов": 1,
+        "атомарноеПреобразование": {
+          "acquireПриRtНеZR": false,
+          "release": false,
+          "сбросРезервирования": "по-адресу-в-разделяемой-памяти",
+          "операция": "BIC"
+        }
+      },
+      "источники": [
+        "https://github.com/rems-project/sail-arm/blob/329d5009fe33afcf6fa2cda0e52c1c1ed3d8a1d8/arm-v9.4-a/src/instrs64.sail",
+        "https://github.com/rems-project/sail-arm/blob/329d5009fe33afcf6fa2cda0e52c1c1ed3d8a1d8/arm-v9.4-a/src/v8_base.sail"
+      ]
+    },
+    {
+      "формы": [
+        "LDCLRLB_32_memop"
+      ],
+      "поляЧтения": [
+        "Rn",
+        "Rs"
+      ],
+      "поляЗаписи": [
+        "Rt"
+      ],
+      "поляСтековогоУказателя": [
+        "Rn"
+      ],
+      "состояниеЧтения": [],
+      "состояниеЗаписи": [],
+      "эффектПамяти": {
+        "направление": "чтение-и-запись",
+        "байтов": 1,
+        "атомарноеПреобразование": {
+          "acquireПриRtНеZR": false,
+          "release": true,
+          "сбросРезервирования": "по-адресу-в-разделяемой-памяти",
+          "операция": "BIC"
+        }
+      },
+      "источники": [
+        "https://github.com/rems-project/sail-arm/blob/329d5009fe33afcf6fa2cda0e52c1c1ed3d8a1d8/arm-v9.4-a/src/instrs64.sail",
+        "https://github.com/rems-project/sail-arm/blob/329d5009fe33afcf6fa2cda0e52c1c1ed3d8a1d8/arm-v9.4-a/src/v8_base.sail"
+      ]
+    },
+    {
+      "формы": [
+        "LDCLRAB_32_memop"
+      ],
+      "поляЧтения": [
+        "Rn",
+        "Rs"
+      ],
+      "поляЗаписи": [
+        "Rt"
+      ],
+      "поляСтековогоУказателя": [
+        "Rn"
+      ],
+      "состояниеЧтения": [],
+      "состояниеЗаписи": [],
+      "эффектПамяти": {
+        "направление": "чтение-и-запись",
+        "байтов": 1,
+        "атомарноеПреобразование": {
+          "acquireПриRtНеZR": true,
+          "release": false,
+          "сбросРезервирования": "по-адресу-в-разделяемой-памяти",
+          "операция": "BIC"
+        }
+      },
+      "источники": [
+        "https://github.com/rems-project/sail-arm/blob/329d5009fe33afcf6fa2cda0e52c1c1ed3d8a1d8/arm-v9.4-a/src/instrs64.sail",
+        "https://github.com/rems-project/sail-arm/blob/329d5009fe33afcf6fa2cda0e52c1c1ed3d8a1d8/arm-v9.4-a/src/v8_base.sail"
+      ]
+    },
+    {
+      "формы": [
+        "LDCLRALB_32_memop"
+      ],
+      "поляЧтения": [
+        "Rn",
+        "Rs"
+      ],
+      "поляЗаписи": [
+        "Rt"
+      ],
+      "поляСтековогоУказателя": [
+        "Rn"
+      ],
+      "состояниеЧтения": [],
+      "состояниеЗаписи": [],
+      "эффектПамяти": {
+        "направление": "чтение-и-запись",
+        "байтов": 1,
+        "атомарноеПреобразование": {
+          "acquireПриRtНеZR": true,
+          "release": true,
+          "сбросРезервирования": "по-адресу-в-разделяемой-памяти",
+          "операция": "BIC"
+        }
+      },
+      "источники": [
+        "https://github.com/rems-project/sail-arm/blob/329d5009fe33afcf6fa2cda0e52c1c1ed3d8a1d8/arm-v9.4-a/src/instrs64.sail",
+        "https://github.com/rems-project/sail-arm/blob/329d5009fe33afcf6fa2cda0e52c1c1ed3d8a1d8/arm-v9.4-a/src/v8_base.sail"
+      ]
+    },
+    {
+      "формы": [
+        "LDCLRH_32_memop"
+      ],
+      "поляЧтения": [
+        "Rn",
+        "Rs"
+      ],
+      "поляЗаписи": [
+        "Rt"
+      ],
+      "поляСтековогоУказателя": [
+        "Rn"
+      ],
+      "состояниеЧтения": [],
+      "состояниеЗаписи": [],
+      "эффектПамяти": {
+        "направление": "чтение-и-запись",
+        "байтов": 2,
+        "атомарноеПреобразование": {
+          "acquireПриRtНеZR": false,
+          "release": false,
+          "сбросРезервирования": "по-адресу-в-разделяемой-памяти",
+          "операция": "BIC"
+        }
+      },
+      "источники": [
+        "https://github.com/rems-project/sail-arm/blob/329d5009fe33afcf6fa2cda0e52c1c1ed3d8a1d8/arm-v9.4-a/src/instrs64.sail",
+        "https://github.com/rems-project/sail-arm/blob/329d5009fe33afcf6fa2cda0e52c1c1ed3d8a1d8/arm-v9.4-a/src/v8_base.sail"
+      ]
+    },
+    {
+      "формы": [
+        "LDCLRLH_32_memop"
+      ],
+      "поляЧтения": [
+        "Rn",
+        "Rs"
+      ],
+      "поляЗаписи": [
+        "Rt"
+      ],
+      "поляСтековогоУказателя": [
+        "Rn"
+      ],
+      "состояниеЧтения": [],
+      "состояниеЗаписи": [],
+      "эффектПамяти": {
+        "направление": "чтение-и-запись",
+        "байтов": 2,
+        "атомарноеПреобразование": {
+          "acquireПриRtНеZR": false,
+          "release": true,
+          "сбросРезервирования": "по-адресу-в-разделяемой-памяти",
+          "операция": "BIC"
+        }
+      },
+      "источники": [
+        "https://github.com/rems-project/sail-arm/blob/329d5009fe33afcf6fa2cda0e52c1c1ed3d8a1d8/arm-v9.4-a/src/instrs64.sail",
+        "https://github.com/rems-project/sail-arm/blob/329d5009fe33afcf6fa2cda0e52c1c1ed3d8a1d8/arm-v9.4-a/src/v8_base.sail"
+      ]
+    },
+    {
+      "формы": [
+        "LDCLRAH_32_memop"
+      ],
+      "поляЧтения": [
+        "Rn",
+        "Rs"
+      ],
+      "поляЗаписи": [
+        "Rt"
+      ],
+      "поляСтековогоУказателя": [
+        "Rn"
+      ],
+      "состояниеЧтения": [],
+      "состояниеЗаписи": [],
+      "эффектПамяти": {
+        "направление": "чтение-и-запись",
+        "байтов": 2,
+        "атомарноеПреобразование": {
+          "acquireПриRtНеZR": true,
+          "release": false,
+          "сбросРезервирования": "по-адресу-в-разделяемой-памяти",
+          "операция": "BIC"
+        }
+      },
+      "источники": [
+        "https://github.com/rems-project/sail-arm/blob/329d5009fe33afcf6fa2cda0e52c1c1ed3d8a1d8/arm-v9.4-a/src/instrs64.sail",
+        "https://github.com/rems-project/sail-arm/blob/329d5009fe33afcf6fa2cda0e52c1c1ed3d8a1d8/arm-v9.4-a/src/v8_base.sail"
+      ]
+    },
+    {
+      "формы": [
+        "LDCLRALH_32_memop"
+      ],
+      "поляЧтения": [
+        "Rn",
+        "Rs"
+      ],
+      "поляЗаписи": [
+        "Rt"
+      ],
+      "поляСтековогоУказателя": [
+        "Rn"
+      ],
+      "состояниеЧтения": [],
+      "состояниеЗаписи": [],
+      "эффектПамяти": {
+        "направление": "чтение-и-запись",
+        "байтов": 2,
+        "атомарноеПреобразование": {
+          "acquireПриRtНеZR": true,
+          "release": true,
+          "сбросРезервирования": "по-адресу-в-разделяемой-памяти",
+          "операция": "BIC"
+        }
+      },
+      "источники": [
+        "https://github.com/rems-project/sail-arm/blob/329d5009fe33afcf6fa2cda0e52c1c1ed3d8a1d8/arm-v9.4-a/src/instrs64.sail",
+        "https://github.com/rems-project/sail-arm/blob/329d5009fe33afcf6fa2cda0e52c1c1ed3d8a1d8/arm-v9.4-a/src/v8_base.sail"
+      ]
+    },
+    {
+      "формы": [
+        "LDCLR_32_memop"
+      ],
+      "поляЧтения": [
+        "Rn",
+        "Rs"
+      ],
+      "поляЗаписи": [
+        "Rt"
+      ],
+      "поляСтековогоУказателя": [
+        "Rn"
+      ],
+      "состояниеЧтения": [],
+      "состояниеЗаписи": [],
+      "эффектПамяти": {
+        "направление": "чтение-и-запись",
+        "байтов": 4,
+        "атомарноеПреобразование": {
+          "acquireПриRtНеZR": false,
+          "release": false,
+          "сбросРезервирования": "по-адресу-в-разделяемой-памяти",
+          "операция": "BIC"
+        }
+      },
+      "источники": [
+        "https://github.com/rems-project/sail-arm/blob/329d5009fe33afcf6fa2cda0e52c1c1ed3d8a1d8/arm-v9.4-a/src/instrs64.sail",
+        "https://github.com/rems-project/sail-arm/blob/329d5009fe33afcf6fa2cda0e52c1c1ed3d8a1d8/arm-v9.4-a/src/v8_base.sail"
+      ]
+    },
+    {
+      "формы": [
+        "LDCLRL_32_memop"
+      ],
+      "поляЧтения": [
+        "Rn",
+        "Rs"
+      ],
+      "поляЗаписи": [
+        "Rt"
+      ],
+      "поляСтековогоУказателя": [
+        "Rn"
+      ],
+      "состояниеЧтения": [],
+      "состояниеЗаписи": [],
+      "эффектПамяти": {
+        "направление": "чтение-и-запись",
+        "байтов": 4,
+        "атомарноеПреобразование": {
+          "acquireПриRtНеZR": false,
+          "release": true,
+          "сбросРезервирования": "по-адресу-в-разделяемой-памяти",
+          "операция": "BIC"
+        }
+      },
+      "источники": [
+        "https://github.com/rems-project/sail-arm/blob/329d5009fe33afcf6fa2cda0e52c1c1ed3d8a1d8/arm-v9.4-a/src/instrs64.sail",
+        "https://github.com/rems-project/sail-arm/blob/329d5009fe33afcf6fa2cda0e52c1c1ed3d8a1d8/arm-v9.4-a/src/v8_base.sail"
+      ]
+    },
+    {
+      "формы": [
+        "LDCLRA_32_memop"
+      ],
+      "поляЧтения": [
+        "Rn",
+        "Rs"
+      ],
+      "поляЗаписи": [
+        "Rt"
+      ],
+      "поляСтековогоУказателя": [
+        "Rn"
+      ],
+      "состояниеЧтения": [],
+      "состояниеЗаписи": [],
+      "эффектПамяти": {
+        "направление": "чтение-и-запись",
+        "байтов": 4,
+        "атомарноеПреобразование": {
+          "acquireПриRtНеZR": true,
+          "release": false,
+          "сбросРезервирования": "по-адресу-в-разделяемой-памяти",
+          "операция": "BIC"
+        }
+      },
+      "источники": [
+        "https://github.com/rems-project/sail-arm/blob/329d5009fe33afcf6fa2cda0e52c1c1ed3d8a1d8/arm-v9.4-a/src/instrs64.sail",
+        "https://github.com/rems-project/sail-arm/blob/329d5009fe33afcf6fa2cda0e52c1c1ed3d8a1d8/arm-v9.4-a/src/v8_base.sail"
+      ]
+    },
+    {
+      "формы": [
+        "LDCLRAL_32_memop"
+      ],
+      "поляЧтения": [
+        "Rn",
+        "Rs"
+      ],
+      "поляЗаписи": [
+        "Rt"
+      ],
+      "поляСтековогоУказателя": [
+        "Rn"
+      ],
+      "состояниеЧтения": [],
+      "состояниеЗаписи": [],
+      "эффектПамяти": {
+        "направление": "чтение-и-запись",
+        "байтов": 4,
+        "атомарноеПреобразование": {
+          "acquireПриRtНеZR": true,
+          "release": true,
+          "сбросРезервирования": "по-адресу-в-разделяемой-памяти",
+          "операция": "BIC"
+        }
+      },
+      "источники": [
+        "https://github.com/rems-project/sail-arm/blob/329d5009fe33afcf6fa2cda0e52c1c1ed3d8a1d8/arm-v9.4-a/src/instrs64.sail",
+        "https://github.com/rems-project/sail-arm/blob/329d5009fe33afcf6fa2cda0e52c1c1ed3d8a1d8/arm-v9.4-a/src/v8_base.sail"
+      ]
+    },
+    {
+      "формы": [
+        "LDCLR_64_memop"
+      ],
+      "поляЧтения": [
+        "Rn",
+        "Rs"
+      ],
+      "поляЗаписи": [
+        "Rt"
+      ],
+      "поляСтековогоУказателя": [
+        "Rn"
+      ],
+      "состояниеЧтения": [],
+      "состояниеЗаписи": [],
+      "эффектПамяти": {
+        "направление": "чтение-и-запись",
+        "байтов": 8,
+        "атомарноеПреобразование": {
+          "acquireПриRtНеZR": false,
+          "release": false,
+          "сбросРезервирования": "по-адресу-в-разделяемой-памяти",
+          "операция": "BIC"
+        }
+      },
+      "источники": [
+        "https://github.com/rems-project/sail-arm/blob/329d5009fe33afcf6fa2cda0e52c1c1ed3d8a1d8/arm-v9.4-a/src/instrs64.sail",
+        "https://github.com/rems-project/sail-arm/blob/329d5009fe33afcf6fa2cda0e52c1c1ed3d8a1d8/arm-v9.4-a/src/v8_base.sail"
+      ]
+    },
+    {
+      "формы": [
+        "LDCLRL_64_memop"
+      ],
+      "поляЧтения": [
+        "Rn",
+        "Rs"
+      ],
+      "поляЗаписи": [
+        "Rt"
+      ],
+      "поляСтековогоУказателя": [
+        "Rn"
+      ],
+      "состояниеЧтения": [],
+      "состояниеЗаписи": [],
+      "эффектПамяти": {
+        "направление": "чтение-и-запись",
+        "байтов": 8,
+        "атомарноеПреобразование": {
+          "acquireПриRtНеZR": false,
+          "release": true,
+          "сбросРезервирования": "по-адресу-в-разделяемой-памяти",
+          "операция": "BIC"
+        }
+      },
+      "источники": [
+        "https://github.com/rems-project/sail-arm/blob/329d5009fe33afcf6fa2cda0e52c1c1ed3d8a1d8/arm-v9.4-a/src/instrs64.sail",
+        "https://github.com/rems-project/sail-arm/blob/329d5009fe33afcf6fa2cda0e52c1c1ed3d8a1d8/arm-v9.4-a/src/v8_base.sail"
+      ]
+    },
+    {
+      "формы": [
+        "LDCLRA_64_memop"
+      ],
+      "поляЧтения": [
+        "Rn",
+        "Rs"
+      ],
+      "поляЗаписи": [
+        "Rt"
+      ],
+      "поляСтековогоУказателя": [
+        "Rn"
+      ],
+      "состояниеЧтения": [],
+      "состояниеЗаписи": [],
+      "эффектПамяти": {
+        "направление": "чтение-и-запись",
+        "байтов": 8,
+        "атомарноеПреобразование": {
+          "acquireПриRtНеZR": true,
+          "release": false,
+          "сбросРезервирования": "по-адресу-в-разделяемой-памяти",
+          "операция": "BIC"
+        }
+      },
+      "источники": [
+        "https://github.com/rems-project/sail-arm/blob/329d5009fe33afcf6fa2cda0e52c1c1ed3d8a1d8/arm-v9.4-a/src/instrs64.sail",
+        "https://github.com/rems-project/sail-arm/blob/329d5009fe33afcf6fa2cda0e52c1c1ed3d8a1d8/arm-v9.4-a/src/v8_base.sail"
+      ]
+    },
+    {
+      "формы": [
+        "LDCLRAL_64_memop"
+      ],
+      "поляЧтения": [
+        "Rn",
+        "Rs"
+      ],
+      "поляЗаписи": [
+        "Rt"
+      ],
+      "поляСтековогоУказателя": [
+        "Rn"
+      ],
+      "состояниеЧтения": [],
+      "состояниеЗаписи": [],
+      "эффектПамяти": {
+        "направление": "чтение-и-запись",
+        "байтов": 8,
+        "атомарноеПреобразование": {
+          "acquireПриRtНеZR": true,
+          "release": true,
+          "сбросРезервирования": "по-адресу-в-разделяемой-памяти",
+          "операция": "BIC"
+        }
+      },
+      "источники": [
+        "https://github.com/rems-project/sail-arm/blob/329d5009fe33afcf6fa2cda0e52c1c1ed3d8a1d8/arm-v9.4-a/src/instrs64.sail",
+        "https://github.com/rems-project/sail-arm/blob/329d5009fe33afcf6fa2cda0e52c1c1ed3d8a1d8/arm-v9.4-a/src/v8_base.sail"
+      ]
+    },
+    {
+      "формы": [
+        "LDEORB_32_memop"
+      ],
+      "поляЧтения": [
+        "Rn",
+        "Rs"
+      ],
+      "поляЗаписи": [
+        "Rt"
+      ],
+      "поляСтековогоУказателя": [
+        "Rn"
+      ],
+      "состояниеЧтения": [],
+      "состояниеЗаписи": [],
+      "эффектПамяти": {
+        "направление": "чтение-и-запись",
+        "байтов": 1,
+        "атомарноеПреобразование": {
+          "acquireПриRtНеZR": false,
+          "release": false,
+          "сбросРезервирования": "по-адресу-в-разделяемой-памяти",
+          "операция": "EOR"
+        }
+      },
+      "источники": [
+        "https://github.com/rems-project/sail-arm/blob/329d5009fe33afcf6fa2cda0e52c1c1ed3d8a1d8/arm-v9.4-a/src/instrs64.sail",
+        "https://github.com/rems-project/sail-arm/blob/329d5009fe33afcf6fa2cda0e52c1c1ed3d8a1d8/arm-v9.4-a/src/v8_base.sail"
+      ]
+    },
+    {
+      "формы": [
+        "LDEORLB_32_memop"
+      ],
+      "поляЧтения": [
+        "Rn",
+        "Rs"
+      ],
+      "поляЗаписи": [
+        "Rt"
+      ],
+      "поляСтековогоУказателя": [
+        "Rn"
+      ],
+      "состояниеЧтения": [],
+      "состояниеЗаписи": [],
+      "эффектПамяти": {
+        "направление": "чтение-и-запись",
+        "байтов": 1,
+        "атомарноеПреобразование": {
+          "acquireПриRtНеZR": false,
+          "release": true,
+          "сбросРезервирования": "по-адресу-в-разделяемой-памяти",
+          "операция": "EOR"
+        }
+      },
+      "источники": [
+        "https://github.com/rems-project/sail-arm/blob/329d5009fe33afcf6fa2cda0e52c1c1ed3d8a1d8/arm-v9.4-a/src/instrs64.sail",
+        "https://github.com/rems-project/sail-arm/blob/329d5009fe33afcf6fa2cda0e52c1c1ed3d8a1d8/arm-v9.4-a/src/v8_base.sail"
+      ]
+    },
+    {
+      "формы": [
+        "LDEORAB_32_memop"
+      ],
+      "поляЧтения": [
+        "Rn",
+        "Rs"
+      ],
+      "поляЗаписи": [
+        "Rt"
+      ],
+      "поляСтековогоУказателя": [
+        "Rn"
+      ],
+      "состояниеЧтения": [],
+      "состояниеЗаписи": [],
+      "эффектПамяти": {
+        "направление": "чтение-и-запись",
+        "байтов": 1,
+        "атомарноеПреобразование": {
+          "acquireПриRtНеZR": true,
+          "release": false,
+          "сбросРезервирования": "по-адресу-в-разделяемой-памяти",
+          "операция": "EOR"
+        }
+      },
+      "источники": [
+        "https://github.com/rems-project/sail-arm/blob/329d5009fe33afcf6fa2cda0e52c1c1ed3d8a1d8/arm-v9.4-a/src/instrs64.sail",
+        "https://github.com/rems-project/sail-arm/blob/329d5009fe33afcf6fa2cda0e52c1c1ed3d8a1d8/arm-v9.4-a/src/v8_base.sail"
+      ]
+    },
+    {
+      "формы": [
+        "LDEORALB_32_memop"
+      ],
+      "поляЧтения": [
+        "Rn",
+        "Rs"
+      ],
+      "поляЗаписи": [
+        "Rt"
+      ],
+      "поляСтековогоУказателя": [
+        "Rn"
+      ],
+      "состояниеЧтения": [],
+      "состояниеЗаписи": [],
+      "эффектПамяти": {
+        "направление": "чтение-и-запись",
+        "байтов": 1,
+        "атомарноеПреобразование": {
+          "acquireПриRtНеZR": true,
+          "release": true,
+          "сбросРезервирования": "по-адресу-в-разделяемой-памяти",
+          "операция": "EOR"
+        }
+      },
+      "источники": [
+        "https://github.com/rems-project/sail-arm/blob/329d5009fe33afcf6fa2cda0e52c1c1ed3d8a1d8/arm-v9.4-a/src/instrs64.sail",
+        "https://github.com/rems-project/sail-arm/blob/329d5009fe33afcf6fa2cda0e52c1c1ed3d8a1d8/arm-v9.4-a/src/v8_base.sail"
+      ]
+    },
+    {
+      "формы": [
+        "LDEORH_32_memop"
+      ],
+      "поляЧтения": [
+        "Rn",
+        "Rs"
+      ],
+      "поляЗаписи": [
+        "Rt"
+      ],
+      "поляСтековогоУказателя": [
+        "Rn"
+      ],
+      "состояниеЧтения": [],
+      "состояниеЗаписи": [],
+      "эффектПамяти": {
+        "направление": "чтение-и-запись",
+        "байтов": 2,
+        "атомарноеПреобразование": {
+          "acquireПриRtНеZR": false,
+          "release": false,
+          "сбросРезервирования": "по-адресу-в-разделяемой-памяти",
+          "операция": "EOR"
+        }
+      },
+      "источники": [
+        "https://github.com/rems-project/sail-arm/blob/329d5009fe33afcf6fa2cda0e52c1c1ed3d8a1d8/arm-v9.4-a/src/instrs64.sail",
+        "https://github.com/rems-project/sail-arm/blob/329d5009fe33afcf6fa2cda0e52c1c1ed3d8a1d8/arm-v9.4-a/src/v8_base.sail"
+      ]
+    },
+    {
+      "формы": [
+        "LDEORLH_32_memop"
+      ],
+      "поляЧтения": [
+        "Rn",
+        "Rs"
+      ],
+      "поляЗаписи": [
+        "Rt"
+      ],
+      "поляСтековогоУказателя": [
+        "Rn"
+      ],
+      "состояниеЧтения": [],
+      "состояниеЗаписи": [],
+      "эффектПамяти": {
+        "направление": "чтение-и-запись",
+        "байтов": 2,
+        "атомарноеПреобразование": {
+          "acquireПриRtНеZR": false,
+          "release": true,
+          "сбросРезервирования": "по-адресу-в-разделяемой-памяти",
+          "операция": "EOR"
+        }
+      },
+      "источники": [
+        "https://github.com/rems-project/sail-arm/blob/329d5009fe33afcf6fa2cda0e52c1c1ed3d8a1d8/arm-v9.4-a/src/instrs64.sail",
+        "https://github.com/rems-project/sail-arm/blob/329d5009fe33afcf6fa2cda0e52c1c1ed3d8a1d8/arm-v9.4-a/src/v8_base.sail"
+      ]
+    },
+    {
+      "формы": [
+        "LDEORAH_32_memop"
+      ],
+      "поляЧтения": [
+        "Rn",
+        "Rs"
+      ],
+      "поляЗаписи": [
+        "Rt"
+      ],
+      "поляСтековогоУказателя": [
+        "Rn"
+      ],
+      "состояниеЧтения": [],
+      "состояниеЗаписи": [],
+      "эффектПамяти": {
+        "направление": "чтение-и-запись",
+        "байтов": 2,
+        "атомарноеПреобразование": {
+          "acquireПриRtНеZR": true,
+          "release": false,
+          "сбросРезервирования": "по-адресу-в-разделяемой-памяти",
+          "операция": "EOR"
+        }
+      },
+      "источники": [
+        "https://github.com/rems-project/sail-arm/blob/329d5009fe33afcf6fa2cda0e52c1c1ed3d8a1d8/arm-v9.4-a/src/instrs64.sail",
+        "https://github.com/rems-project/sail-arm/blob/329d5009fe33afcf6fa2cda0e52c1c1ed3d8a1d8/arm-v9.4-a/src/v8_base.sail"
+      ]
+    },
+    {
+      "формы": [
+        "LDEORALH_32_memop"
+      ],
+      "поляЧтения": [
+        "Rn",
+        "Rs"
+      ],
+      "поляЗаписи": [
+        "Rt"
+      ],
+      "поляСтековогоУказателя": [
+        "Rn"
+      ],
+      "состояниеЧтения": [],
+      "состояниеЗаписи": [],
+      "эффектПамяти": {
+        "направление": "чтение-и-запись",
+        "байтов": 2,
+        "атомарноеПреобразование": {
+          "acquireПриRtНеZR": true,
+          "release": true,
+          "сбросРезервирования": "по-адресу-в-разделяемой-памяти",
+          "операция": "EOR"
+        }
+      },
+      "источники": [
+        "https://github.com/rems-project/sail-arm/blob/329d5009fe33afcf6fa2cda0e52c1c1ed3d8a1d8/arm-v9.4-a/src/instrs64.sail",
+        "https://github.com/rems-project/sail-arm/blob/329d5009fe33afcf6fa2cda0e52c1c1ed3d8a1d8/arm-v9.4-a/src/v8_base.sail"
+      ]
+    },
+    {
+      "формы": [
+        "LDEOR_32_memop"
+      ],
+      "поляЧтения": [
+        "Rn",
+        "Rs"
+      ],
+      "поляЗаписи": [
+        "Rt"
+      ],
+      "поляСтековогоУказателя": [
+        "Rn"
+      ],
+      "состояниеЧтения": [],
+      "состояниеЗаписи": [],
+      "эффектПамяти": {
+        "направление": "чтение-и-запись",
+        "байтов": 4,
+        "атомарноеПреобразование": {
+          "acquireПриRtНеZR": false,
+          "release": false,
+          "сбросРезервирования": "по-адресу-в-разделяемой-памяти",
+          "операция": "EOR"
+        }
+      },
+      "источники": [
+        "https://github.com/rems-project/sail-arm/blob/329d5009fe33afcf6fa2cda0e52c1c1ed3d8a1d8/arm-v9.4-a/src/instrs64.sail",
+        "https://github.com/rems-project/sail-arm/blob/329d5009fe33afcf6fa2cda0e52c1c1ed3d8a1d8/arm-v9.4-a/src/v8_base.sail"
+      ]
+    },
+    {
+      "формы": [
+        "LDEORL_32_memop"
+      ],
+      "поляЧтения": [
+        "Rn",
+        "Rs"
+      ],
+      "поляЗаписи": [
+        "Rt"
+      ],
+      "поляСтековогоУказателя": [
+        "Rn"
+      ],
+      "состояниеЧтения": [],
+      "состояниеЗаписи": [],
+      "эффектПамяти": {
+        "направление": "чтение-и-запись",
+        "байтов": 4,
+        "атомарноеПреобразование": {
+          "acquireПриRtНеZR": false,
+          "release": true,
+          "сбросРезервирования": "по-адресу-в-разделяемой-памяти",
+          "операция": "EOR"
+        }
+      },
+      "источники": [
+        "https://github.com/rems-project/sail-arm/blob/329d5009fe33afcf6fa2cda0e52c1c1ed3d8a1d8/arm-v9.4-a/src/instrs64.sail",
+        "https://github.com/rems-project/sail-arm/blob/329d5009fe33afcf6fa2cda0e52c1c1ed3d8a1d8/arm-v9.4-a/src/v8_base.sail"
+      ]
+    },
+    {
+      "формы": [
+        "LDEORA_32_memop"
+      ],
+      "поляЧтения": [
+        "Rn",
+        "Rs"
+      ],
+      "поляЗаписи": [
+        "Rt"
+      ],
+      "поляСтековогоУказателя": [
+        "Rn"
+      ],
+      "состояниеЧтения": [],
+      "состояниеЗаписи": [],
+      "эффектПамяти": {
+        "направление": "чтение-и-запись",
+        "байтов": 4,
+        "атомарноеПреобразование": {
+          "acquireПриRtНеZR": true,
+          "release": false,
+          "сбросРезервирования": "по-адресу-в-разделяемой-памяти",
+          "операция": "EOR"
+        }
+      },
+      "источники": [
+        "https://github.com/rems-project/sail-arm/blob/329d5009fe33afcf6fa2cda0e52c1c1ed3d8a1d8/arm-v9.4-a/src/instrs64.sail",
+        "https://github.com/rems-project/sail-arm/blob/329d5009fe33afcf6fa2cda0e52c1c1ed3d8a1d8/arm-v9.4-a/src/v8_base.sail"
+      ]
+    },
+    {
+      "формы": [
+        "LDEORAL_32_memop"
+      ],
+      "поляЧтения": [
+        "Rn",
+        "Rs"
+      ],
+      "поляЗаписи": [
+        "Rt"
+      ],
+      "поляСтековогоУказателя": [
+        "Rn"
+      ],
+      "состояниеЧтения": [],
+      "состояниеЗаписи": [],
+      "эффектПамяти": {
+        "направление": "чтение-и-запись",
+        "байтов": 4,
+        "атомарноеПреобразование": {
+          "acquireПриRtНеZR": true,
+          "release": true,
+          "сбросРезервирования": "по-адресу-в-разделяемой-памяти",
+          "операция": "EOR"
+        }
+      },
+      "источники": [
+        "https://github.com/rems-project/sail-arm/blob/329d5009fe33afcf6fa2cda0e52c1c1ed3d8a1d8/arm-v9.4-a/src/instrs64.sail",
+        "https://github.com/rems-project/sail-arm/blob/329d5009fe33afcf6fa2cda0e52c1c1ed3d8a1d8/arm-v9.4-a/src/v8_base.sail"
+      ]
+    },
+    {
+      "формы": [
+        "LDEOR_64_memop"
+      ],
+      "поляЧтения": [
+        "Rn",
+        "Rs"
+      ],
+      "поляЗаписи": [
+        "Rt"
+      ],
+      "поляСтековогоУказателя": [
+        "Rn"
+      ],
+      "состояниеЧтения": [],
+      "состояниеЗаписи": [],
+      "эффектПамяти": {
+        "направление": "чтение-и-запись",
+        "байтов": 8,
+        "атомарноеПреобразование": {
+          "acquireПриRtНеZR": false,
+          "release": false,
+          "сбросРезервирования": "по-адресу-в-разделяемой-памяти",
+          "операция": "EOR"
+        }
+      },
+      "источники": [
+        "https://github.com/rems-project/sail-arm/blob/329d5009fe33afcf6fa2cda0e52c1c1ed3d8a1d8/arm-v9.4-a/src/instrs64.sail",
+        "https://github.com/rems-project/sail-arm/blob/329d5009fe33afcf6fa2cda0e52c1c1ed3d8a1d8/arm-v9.4-a/src/v8_base.sail"
+      ]
+    },
+    {
+      "формы": [
+        "LDEORL_64_memop"
+      ],
+      "поляЧтения": [
+        "Rn",
+        "Rs"
+      ],
+      "поляЗаписи": [
+        "Rt"
+      ],
+      "поляСтековогоУказателя": [
+        "Rn"
+      ],
+      "состояниеЧтения": [],
+      "состояниеЗаписи": [],
+      "эффектПамяти": {
+        "направление": "чтение-и-запись",
+        "байтов": 8,
+        "атомарноеПреобразование": {
+          "acquireПриRtНеZR": false,
+          "release": true,
+          "сбросРезервирования": "по-адресу-в-разделяемой-памяти",
+          "операция": "EOR"
+        }
+      },
+      "источники": [
+        "https://github.com/rems-project/sail-arm/blob/329d5009fe33afcf6fa2cda0e52c1c1ed3d8a1d8/arm-v9.4-a/src/instrs64.sail",
+        "https://github.com/rems-project/sail-arm/blob/329d5009fe33afcf6fa2cda0e52c1c1ed3d8a1d8/arm-v9.4-a/src/v8_base.sail"
+      ]
+    },
+    {
+      "формы": [
+        "LDEORA_64_memop"
+      ],
+      "поляЧтения": [
+        "Rn",
+        "Rs"
+      ],
+      "поляЗаписи": [
+        "Rt"
+      ],
+      "поляСтековогоУказателя": [
+        "Rn"
+      ],
+      "состояниеЧтения": [],
+      "состояниеЗаписи": [],
+      "эффектПамяти": {
+        "направление": "чтение-и-запись",
+        "байтов": 8,
+        "атомарноеПреобразование": {
+          "acquireПриRtНеZR": true,
+          "release": false,
+          "сбросРезервирования": "по-адресу-в-разделяемой-памяти",
+          "операция": "EOR"
+        }
+      },
+      "источники": [
+        "https://github.com/rems-project/sail-arm/blob/329d5009fe33afcf6fa2cda0e52c1c1ed3d8a1d8/arm-v9.4-a/src/instrs64.sail",
+        "https://github.com/rems-project/sail-arm/blob/329d5009fe33afcf6fa2cda0e52c1c1ed3d8a1d8/arm-v9.4-a/src/v8_base.sail"
+      ]
+    },
+    {
+      "формы": [
+        "LDEORAL_64_memop"
+      ],
+      "поляЧтения": [
+        "Rn",
+        "Rs"
+      ],
+      "поляЗаписи": [
+        "Rt"
+      ],
+      "поляСтековогоУказателя": [
+        "Rn"
+      ],
+      "состояниеЧтения": [],
+      "состояниеЗаписи": [],
+      "эффектПамяти": {
+        "направление": "чтение-и-запись",
+        "байтов": 8,
+        "атомарноеПреобразование": {
+          "acquireПриRtНеZR": true,
+          "release": true,
+          "сбросРезервирования": "по-адресу-в-разделяемой-памяти",
+          "операция": "EOR"
+        }
+      },
+      "источники": [
+        "https://github.com/rems-project/sail-arm/blob/329d5009fe33afcf6fa2cda0e52c1c1ed3d8a1d8/arm-v9.4-a/src/instrs64.sail",
+        "https://github.com/rems-project/sail-arm/blob/329d5009fe33afcf6fa2cda0e52c1c1ed3d8a1d8/arm-v9.4-a/src/v8_base.sail"
+      ]
+    },
+    {
+      "формы": [
+        "LDSETB_32_memop"
+      ],
+      "поляЧтения": [
+        "Rn",
+        "Rs"
+      ],
+      "поляЗаписи": [
+        "Rt"
+      ],
+      "поляСтековогоУказателя": [
+        "Rn"
+      ],
+      "состояниеЧтения": [],
+      "состояниеЗаписи": [],
+      "эффектПамяти": {
+        "направление": "чтение-и-запись",
+        "байтов": 1,
+        "атомарноеПреобразование": {
+          "acquireПриRtНеZR": false,
+          "release": false,
+          "сбросРезервирования": "по-адресу-в-разделяемой-памяти",
+          "операция": "ORR"
+        }
+      },
+      "источники": [
+        "https://github.com/rems-project/sail-arm/blob/329d5009fe33afcf6fa2cda0e52c1c1ed3d8a1d8/arm-v9.4-a/src/instrs64.sail",
+        "https://github.com/rems-project/sail-arm/blob/329d5009fe33afcf6fa2cda0e52c1c1ed3d8a1d8/arm-v9.4-a/src/v8_base.sail"
+      ]
+    },
+    {
+      "формы": [
+        "LDSETLB_32_memop"
+      ],
+      "поляЧтения": [
+        "Rn",
+        "Rs"
+      ],
+      "поляЗаписи": [
+        "Rt"
+      ],
+      "поляСтековогоУказателя": [
+        "Rn"
+      ],
+      "состояниеЧтения": [],
+      "состояниеЗаписи": [],
+      "эффектПамяти": {
+        "направление": "чтение-и-запись",
+        "байтов": 1,
+        "атомарноеПреобразование": {
+          "acquireПриRtНеZR": false,
+          "release": true,
+          "сбросРезервирования": "по-адресу-в-разделяемой-памяти",
+          "операция": "ORR"
+        }
+      },
+      "источники": [
+        "https://github.com/rems-project/sail-arm/blob/329d5009fe33afcf6fa2cda0e52c1c1ed3d8a1d8/arm-v9.4-a/src/instrs64.sail",
+        "https://github.com/rems-project/sail-arm/blob/329d5009fe33afcf6fa2cda0e52c1c1ed3d8a1d8/arm-v9.4-a/src/v8_base.sail"
+      ]
+    },
+    {
+      "формы": [
+        "LDSETAB_32_memop"
+      ],
+      "поляЧтения": [
+        "Rn",
+        "Rs"
+      ],
+      "поляЗаписи": [
+        "Rt"
+      ],
+      "поляСтековогоУказателя": [
+        "Rn"
+      ],
+      "состояниеЧтения": [],
+      "состояниеЗаписи": [],
+      "эффектПамяти": {
+        "направление": "чтение-и-запись",
+        "байтов": 1,
+        "атомарноеПреобразование": {
+          "acquireПриRtНеZR": true,
+          "release": false,
+          "сбросРезервирования": "по-адресу-в-разделяемой-памяти",
+          "операция": "ORR"
+        }
+      },
+      "источники": [
+        "https://github.com/rems-project/sail-arm/blob/329d5009fe33afcf6fa2cda0e52c1c1ed3d8a1d8/arm-v9.4-a/src/instrs64.sail",
+        "https://github.com/rems-project/sail-arm/blob/329d5009fe33afcf6fa2cda0e52c1c1ed3d8a1d8/arm-v9.4-a/src/v8_base.sail"
+      ]
+    },
+    {
+      "формы": [
+        "LDSETALB_32_memop"
+      ],
+      "поляЧтения": [
+        "Rn",
+        "Rs"
+      ],
+      "поляЗаписи": [
+        "Rt"
+      ],
+      "поляСтековогоУказателя": [
+        "Rn"
+      ],
+      "состояниеЧтения": [],
+      "состояниеЗаписи": [],
+      "эффектПамяти": {
+        "направление": "чтение-и-запись",
+        "байтов": 1,
+        "атомарноеПреобразование": {
+          "acquireПриRtНеZR": true,
+          "release": true,
+          "сбросРезервирования": "по-адресу-в-разделяемой-памяти",
+          "операция": "ORR"
+        }
+      },
+      "источники": [
+        "https://github.com/rems-project/sail-arm/blob/329d5009fe33afcf6fa2cda0e52c1c1ed3d8a1d8/arm-v9.4-a/src/instrs64.sail",
+        "https://github.com/rems-project/sail-arm/blob/329d5009fe33afcf6fa2cda0e52c1c1ed3d8a1d8/arm-v9.4-a/src/v8_base.sail"
+      ]
+    },
+    {
+      "формы": [
+        "LDSETH_32_memop"
+      ],
+      "поляЧтения": [
+        "Rn",
+        "Rs"
+      ],
+      "поляЗаписи": [
+        "Rt"
+      ],
+      "поляСтековогоУказателя": [
+        "Rn"
+      ],
+      "состояниеЧтения": [],
+      "состояниеЗаписи": [],
+      "эффектПамяти": {
+        "направление": "чтение-и-запись",
+        "байтов": 2,
+        "атомарноеПреобразование": {
+          "acquireПриRtНеZR": false,
+          "release": false,
+          "сбросРезервирования": "по-адресу-в-разделяемой-памяти",
+          "операция": "ORR"
+        }
+      },
+      "источники": [
+        "https://github.com/rems-project/sail-arm/blob/329d5009fe33afcf6fa2cda0e52c1c1ed3d8a1d8/arm-v9.4-a/src/instrs64.sail",
+        "https://github.com/rems-project/sail-arm/blob/329d5009fe33afcf6fa2cda0e52c1c1ed3d8a1d8/arm-v9.4-a/src/v8_base.sail"
+      ]
+    },
+    {
+      "формы": [
+        "LDSETLH_32_memop"
+      ],
+      "поляЧтения": [
+        "Rn",
+        "Rs"
+      ],
+      "поляЗаписи": [
+        "Rt"
+      ],
+      "поляСтековогоУказателя": [
+        "Rn"
+      ],
+      "состояниеЧтения": [],
+      "состояниеЗаписи": [],
+      "эффектПамяти": {
+        "направление": "чтение-и-запись",
+        "байтов": 2,
+        "атомарноеПреобразование": {
+          "acquireПриRtНеZR": false,
+          "release": true,
+          "сбросРезервирования": "по-адресу-в-разделяемой-памяти",
+          "операция": "ORR"
+        }
+      },
+      "источники": [
+        "https://github.com/rems-project/sail-arm/blob/329d5009fe33afcf6fa2cda0e52c1c1ed3d8a1d8/arm-v9.4-a/src/instrs64.sail",
+        "https://github.com/rems-project/sail-arm/blob/329d5009fe33afcf6fa2cda0e52c1c1ed3d8a1d8/arm-v9.4-a/src/v8_base.sail"
+      ]
+    },
+    {
+      "формы": [
+        "LDSETAH_32_memop"
+      ],
+      "поляЧтения": [
+        "Rn",
+        "Rs"
+      ],
+      "поляЗаписи": [
+        "Rt"
+      ],
+      "поляСтековогоУказателя": [
+        "Rn"
+      ],
+      "состояниеЧтения": [],
+      "состояниеЗаписи": [],
+      "эффектПамяти": {
+        "направление": "чтение-и-запись",
+        "байтов": 2,
+        "атомарноеПреобразование": {
+          "acquireПриRtНеZR": true,
+          "release": false,
+          "сбросРезервирования": "по-адресу-в-разделяемой-памяти",
+          "операция": "ORR"
+        }
+      },
+      "источники": [
+        "https://github.com/rems-project/sail-arm/blob/329d5009fe33afcf6fa2cda0e52c1c1ed3d8a1d8/arm-v9.4-a/src/instrs64.sail",
+        "https://github.com/rems-project/sail-arm/blob/329d5009fe33afcf6fa2cda0e52c1c1ed3d8a1d8/arm-v9.4-a/src/v8_base.sail"
+      ]
+    },
+    {
+      "формы": [
+        "LDSETALH_32_memop"
+      ],
+      "поляЧтения": [
+        "Rn",
+        "Rs"
+      ],
+      "поляЗаписи": [
+        "Rt"
+      ],
+      "поляСтековогоУказателя": [
+        "Rn"
+      ],
+      "состояниеЧтения": [],
+      "состояниеЗаписи": [],
+      "эффектПамяти": {
+        "направление": "чтение-и-запись",
+        "байтов": 2,
+        "атомарноеПреобразование": {
+          "acquireПриRtНеZR": true,
+          "release": true,
+          "сбросРезервирования": "по-адресу-в-разделяемой-памяти",
+          "операция": "ORR"
+        }
+      },
+      "источники": [
+        "https://github.com/rems-project/sail-arm/blob/329d5009fe33afcf6fa2cda0e52c1c1ed3d8a1d8/arm-v9.4-a/src/instrs64.sail",
+        "https://github.com/rems-project/sail-arm/blob/329d5009fe33afcf6fa2cda0e52c1c1ed3d8a1d8/arm-v9.4-a/src/v8_base.sail"
+      ]
+    },
+    {
+      "формы": [
+        "LDSET_32_memop"
+      ],
+      "поляЧтения": [
+        "Rn",
+        "Rs"
+      ],
+      "поляЗаписи": [
+        "Rt"
+      ],
+      "поляСтековогоУказателя": [
+        "Rn"
+      ],
+      "состояниеЧтения": [],
+      "состояниеЗаписи": [],
+      "эффектПамяти": {
+        "направление": "чтение-и-запись",
+        "байтов": 4,
+        "атомарноеПреобразование": {
+          "acquireПриRtНеZR": false,
+          "release": false,
+          "сбросРезервирования": "по-адресу-в-разделяемой-памяти",
+          "операция": "ORR"
+        }
+      },
+      "источники": [
+        "https://github.com/rems-project/sail-arm/blob/329d5009fe33afcf6fa2cda0e52c1c1ed3d8a1d8/arm-v9.4-a/src/instrs64.sail",
+        "https://github.com/rems-project/sail-arm/blob/329d5009fe33afcf6fa2cda0e52c1c1ed3d8a1d8/arm-v9.4-a/src/v8_base.sail"
+      ]
+    },
+    {
+      "формы": [
+        "LDSETL_32_memop"
+      ],
+      "поляЧтения": [
+        "Rn",
+        "Rs"
+      ],
+      "поляЗаписи": [
+        "Rt"
+      ],
+      "поляСтековогоУказателя": [
+        "Rn"
+      ],
+      "состояниеЧтения": [],
+      "состояниеЗаписи": [],
+      "эффектПамяти": {
+        "направление": "чтение-и-запись",
+        "байтов": 4,
+        "атомарноеПреобразование": {
+          "acquireПриRtНеZR": false,
+          "release": true,
+          "сбросРезервирования": "по-адресу-в-разделяемой-памяти",
+          "операция": "ORR"
+        }
+      },
+      "источники": [
+        "https://github.com/rems-project/sail-arm/blob/329d5009fe33afcf6fa2cda0e52c1c1ed3d8a1d8/arm-v9.4-a/src/instrs64.sail",
+        "https://github.com/rems-project/sail-arm/blob/329d5009fe33afcf6fa2cda0e52c1c1ed3d8a1d8/arm-v9.4-a/src/v8_base.sail"
+      ]
+    },
+    {
+      "формы": [
+        "LDSETA_32_memop"
+      ],
+      "поляЧтения": [
+        "Rn",
+        "Rs"
+      ],
+      "поляЗаписи": [
+        "Rt"
+      ],
+      "поляСтековогоУказателя": [
+        "Rn"
+      ],
+      "состояниеЧтения": [],
+      "состояниеЗаписи": [],
+      "эффектПамяти": {
+        "направление": "чтение-и-запись",
+        "байтов": 4,
+        "атомарноеПреобразование": {
+          "acquireПриRtНеZR": true,
+          "release": false,
+          "сбросРезервирования": "по-адресу-в-разделяемой-памяти",
+          "операция": "ORR"
+        }
+      },
+      "источники": [
+        "https://github.com/rems-project/sail-arm/blob/329d5009fe33afcf6fa2cda0e52c1c1ed3d8a1d8/arm-v9.4-a/src/instrs64.sail",
+        "https://github.com/rems-project/sail-arm/blob/329d5009fe33afcf6fa2cda0e52c1c1ed3d8a1d8/arm-v9.4-a/src/v8_base.sail"
+      ]
+    },
+    {
+      "формы": [
+        "LDSETAL_32_memop"
+      ],
+      "поляЧтения": [
+        "Rn",
+        "Rs"
+      ],
+      "поляЗаписи": [
+        "Rt"
+      ],
+      "поляСтековогоУказателя": [
+        "Rn"
+      ],
+      "состояниеЧтения": [],
+      "состояниеЗаписи": [],
+      "эффектПамяти": {
+        "направление": "чтение-и-запись",
+        "байтов": 4,
+        "атомарноеПреобразование": {
+          "acquireПриRtНеZR": true,
+          "release": true,
+          "сбросРезервирования": "по-адресу-в-разделяемой-памяти",
+          "операция": "ORR"
+        }
+      },
+      "источники": [
+        "https://github.com/rems-project/sail-arm/blob/329d5009fe33afcf6fa2cda0e52c1c1ed3d8a1d8/arm-v9.4-a/src/instrs64.sail",
+        "https://github.com/rems-project/sail-arm/blob/329d5009fe33afcf6fa2cda0e52c1c1ed3d8a1d8/arm-v9.4-a/src/v8_base.sail"
+      ]
+    },
+    {
+      "формы": [
+        "LDSET_64_memop"
+      ],
+      "поляЧтения": [
+        "Rn",
+        "Rs"
+      ],
+      "поляЗаписи": [
+        "Rt"
+      ],
+      "поляСтековогоУказателя": [
+        "Rn"
+      ],
+      "состояниеЧтения": [],
+      "состояниеЗаписи": [],
+      "эффектПамяти": {
+        "направление": "чтение-и-запись",
+        "байтов": 8,
+        "атомарноеПреобразование": {
+          "acquireПриRtНеZR": false,
+          "release": false,
+          "сбросРезервирования": "по-адресу-в-разделяемой-памяти",
+          "операция": "ORR"
+        }
+      },
+      "источники": [
+        "https://github.com/rems-project/sail-arm/blob/329d5009fe33afcf6fa2cda0e52c1c1ed3d8a1d8/arm-v9.4-a/src/instrs64.sail",
+        "https://github.com/rems-project/sail-arm/blob/329d5009fe33afcf6fa2cda0e52c1c1ed3d8a1d8/arm-v9.4-a/src/v8_base.sail"
+      ]
+    },
+    {
+      "формы": [
+        "LDSETL_64_memop"
+      ],
+      "поляЧтения": [
+        "Rn",
+        "Rs"
+      ],
+      "поляЗаписи": [
+        "Rt"
+      ],
+      "поляСтековогоУказателя": [
+        "Rn"
+      ],
+      "состояниеЧтения": [],
+      "состояниеЗаписи": [],
+      "эффектПамяти": {
+        "направление": "чтение-и-запись",
+        "байтов": 8,
+        "атомарноеПреобразование": {
+          "acquireПриRtНеZR": false,
+          "release": true,
+          "сбросРезервирования": "по-адресу-в-разделяемой-памяти",
+          "операция": "ORR"
+        }
+      },
+      "источники": [
+        "https://github.com/rems-project/sail-arm/blob/329d5009fe33afcf6fa2cda0e52c1c1ed3d8a1d8/arm-v9.4-a/src/instrs64.sail",
+        "https://github.com/rems-project/sail-arm/blob/329d5009fe33afcf6fa2cda0e52c1c1ed3d8a1d8/arm-v9.4-a/src/v8_base.sail"
+      ]
+    },
+    {
+      "формы": [
+        "LDSETA_64_memop"
+      ],
+      "поляЧтения": [
+        "Rn",
+        "Rs"
+      ],
+      "поляЗаписи": [
+        "Rt"
+      ],
+      "поляСтековогоУказателя": [
+        "Rn"
+      ],
+      "состояниеЧтения": [],
+      "состояниеЗаписи": [],
+      "эффектПамяти": {
+        "направление": "чтение-и-запись",
+        "байтов": 8,
+        "атомарноеПреобразование": {
+          "acquireПриRtНеZR": true,
+          "release": false,
+          "сбросРезервирования": "по-адресу-в-разделяемой-памяти",
+          "операция": "ORR"
+        }
+      },
+      "источники": [
+        "https://github.com/rems-project/sail-arm/blob/329d5009fe33afcf6fa2cda0e52c1c1ed3d8a1d8/arm-v9.4-a/src/instrs64.sail",
+        "https://github.com/rems-project/sail-arm/blob/329d5009fe33afcf6fa2cda0e52c1c1ed3d8a1d8/arm-v9.4-a/src/v8_base.sail"
+      ]
+    },
+    {
+      "формы": [
+        "LDSETAL_64_memop"
+      ],
+      "поляЧтения": [
+        "Rn",
+        "Rs"
+      ],
+      "поляЗаписи": [
+        "Rt"
+      ],
+      "поляСтековогоУказателя": [
+        "Rn"
+      ],
+      "состояниеЧтения": [],
+      "состояниеЗаписи": [],
+      "эффектПамяти": {
+        "направление": "чтение-и-запись",
+        "байтов": 8,
+        "атомарноеПреобразование": {
+          "acquireПриRtНеZR": true,
+          "release": true,
+          "сбросРезервирования": "по-адресу-в-разделяемой-памяти",
+          "операция": "ORR"
+        }
+      },
+      "источники": [
+        "https://github.com/rems-project/sail-arm/blob/329d5009fe33afcf6fa2cda0e52c1c1ed3d8a1d8/arm-v9.4-a/src/instrs64.sail",
+        "https://github.com/rems-project/sail-arm/blob/329d5009fe33afcf6fa2cda0e52c1c1ed3d8a1d8/arm-v9.4-a/src/v8_base.sail"
+      ]
+    },
+    {
+      "формы": [
+        "LDSMAXB_32_memop"
+      ],
+      "поляЧтения": [
+        "Rn",
+        "Rs"
+      ],
+      "поляЗаписи": [
+        "Rt"
+      ],
+      "поляСтековогоУказателя": [
+        "Rn"
+      ],
+      "состояниеЧтения": [],
+      "состояниеЗаписи": [],
+      "эффектПамяти": {
+        "направление": "чтение-и-запись",
+        "байтов": 1,
+        "атомарноеПреобразование": {
+          "acquireПриRtНеZR": false,
+          "release": false,
+          "сбросРезервирования": "по-адресу-в-разделяемой-памяти",
+          "операция": "SMAX"
+        }
+      },
+      "источники": [
+        "https://github.com/rems-project/sail-arm/blob/329d5009fe33afcf6fa2cda0e52c1c1ed3d8a1d8/arm-v9.4-a/src/instrs64.sail",
+        "https://github.com/rems-project/sail-arm/blob/329d5009fe33afcf6fa2cda0e52c1c1ed3d8a1d8/arm-v9.4-a/src/v8_base.sail"
+      ]
+    },
+    {
+      "формы": [
+        "LDSMAXLB_32_memop"
+      ],
+      "поляЧтения": [
+        "Rn",
+        "Rs"
+      ],
+      "поляЗаписи": [
+        "Rt"
+      ],
+      "поляСтековогоУказателя": [
+        "Rn"
+      ],
+      "состояниеЧтения": [],
+      "состояниеЗаписи": [],
+      "эффектПамяти": {
+        "направление": "чтение-и-запись",
+        "байтов": 1,
+        "атомарноеПреобразование": {
+          "acquireПриRtНеZR": false,
+          "release": true,
+          "сбросРезервирования": "по-адресу-в-разделяемой-памяти",
+          "операция": "SMAX"
+        }
+      },
+      "источники": [
+        "https://github.com/rems-project/sail-arm/blob/329d5009fe33afcf6fa2cda0e52c1c1ed3d8a1d8/arm-v9.4-a/src/instrs64.sail",
+        "https://github.com/rems-project/sail-arm/blob/329d5009fe33afcf6fa2cda0e52c1c1ed3d8a1d8/arm-v9.4-a/src/v8_base.sail"
+      ]
+    },
+    {
+      "формы": [
+        "LDSMAXAB_32_memop"
+      ],
+      "поляЧтения": [
+        "Rn",
+        "Rs"
+      ],
+      "поляЗаписи": [
+        "Rt"
+      ],
+      "поляСтековогоУказателя": [
+        "Rn"
+      ],
+      "состояниеЧтения": [],
+      "состояниеЗаписи": [],
+      "эффектПамяти": {
+        "направление": "чтение-и-запись",
+        "байтов": 1,
+        "атомарноеПреобразование": {
+          "acquireПриRtНеZR": true,
+          "release": false,
+          "сбросРезервирования": "по-адресу-в-разделяемой-памяти",
+          "операция": "SMAX"
+        }
+      },
+      "источники": [
+        "https://github.com/rems-project/sail-arm/blob/329d5009fe33afcf6fa2cda0e52c1c1ed3d8a1d8/arm-v9.4-a/src/instrs64.sail",
+        "https://github.com/rems-project/sail-arm/blob/329d5009fe33afcf6fa2cda0e52c1c1ed3d8a1d8/arm-v9.4-a/src/v8_base.sail"
+      ]
+    },
+    {
+      "формы": [
+        "LDSMAXALB_32_memop"
+      ],
+      "поляЧтения": [
+        "Rn",
+        "Rs"
+      ],
+      "поляЗаписи": [
+        "Rt"
+      ],
+      "поляСтековогоУказателя": [
+        "Rn"
+      ],
+      "состояниеЧтения": [],
+      "состояниеЗаписи": [],
+      "эффектПамяти": {
+        "направление": "чтение-и-запись",
+        "байтов": 1,
+        "атомарноеПреобразование": {
+          "acquireПриRtНеZR": true,
+          "release": true,
+          "сбросРезервирования": "по-адресу-в-разделяемой-памяти",
+          "операция": "SMAX"
+        }
+      },
+      "источники": [
+        "https://github.com/rems-project/sail-arm/blob/329d5009fe33afcf6fa2cda0e52c1c1ed3d8a1d8/arm-v9.4-a/src/instrs64.sail",
+        "https://github.com/rems-project/sail-arm/blob/329d5009fe33afcf6fa2cda0e52c1c1ed3d8a1d8/arm-v9.4-a/src/v8_base.sail"
+      ]
+    },
+    {
+      "формы": [
+        "LDSMAXH_32_memop"
+      ],
+      "поляЧтения": [
+        "Rn",
+        "Rs"
+      ],
+      "поляЗаписи": [
+        "Rt"
+      ],
+      "поляСтековогоУказателя": [
+        "Rn"
+      ],
+      "состояниеЧтения": [],
+      "состояниеЗаписи": [],
+      "эффектПамяти": {
+        "направление": "чтение-и-запись",
+        "байтов": 2,
+        "атомарноеПреобразование": {
+          "acquireПриRtНеZR": false,
+          "release": false,
+          "сбросРезервирования": "по-адресу-в-разделяемой-памяти",
+          "операция": "SMAX"
+        }
+      },
+      "источники": [
+        "https://github.com/rems-project/sail-arm/blob/329d5009fe33afcf6fa2cda0e52c1c1ed3d8a1d8/arm-v9.4-a/src/instrs64.sail",
+        "https://github.com/rems-project/sail-arm/blob/329d5009fe33afcf6fa2cda0e52c1c1ed3d8a1d8/arm-v9.4-a/src/v8_base.sail"
+      ]
+    },
+    {
+      "формы": [
+        "LDSMAXLH_32_memop"
+      ],
+      "поляЧтения": [
+        "Rn",
+        "Rs"
+      ],
+      "поляЗаписи": [
+        "Rt"
+      ],
+      "поляСтековогоУказателя": [
+        "Rn"
+      ],
+      "состояниеЧтения": [],
+      "состояниеЗаписи": [],
+      "эффектПамяти": {
+        "направление": "чтение-и-запись",
+        "байтов": 2,
+        "атомарноеПреобразование": {
+          "acquireПриRtНеZR": false,
+          "release": true,
+          "сбросРезервирования": "по-адресу-в-разделяемой-памяти",
+          "операция": "SMAX"
+        }
+      },
+      "источники": [
+        "https://github.com/rems-project/sail-arm/blob/329d5009fe33afcf6fa2cda0e52c1c1ed3d8a1d8/arm-v9.4-a/src/instrs64.sail",
+        "https://github.com/rems-project/sail-arm/blob/329d5009fe33afcf6fa2cda0e52c1c1ed3d8a1d8/arm-v9.4-a/src/v8_base.sail"
+      ]
+    },
+    {
+      "формы": [
+        "LDSMAXAH_32_memop"
+      ],
+      "поляЧтения": [
+        "Rn",
+        "Rs"
+      ],
+      "поляЗаписи": [
+        "Rt"
+      ],
+      "поляСтековогоУказателя": [
+        "Rn"
+      ],
+      "состояниеЧтения": [],
+      "состояниеЗаписи": [],
+      "эффектПамяти": {
+        "направление": "чтение-и-запись",
+        "байтов": 2,
+        "атомарноеПреобразование": {
+          "acquireПриRtНеZR": true,
+          "release": false,
+          "сбросРезервирования": "по-адресу-в-разделяемой-памяти",
+          "операция": "SMAX"
+        }
+      },
+      "источники": [
+        "https://github.com/rems-project/sail-arm/blob/329d5009fe33afcf6fa2cda0e52c1c1ed3d8a1d8/arm-v9.4-a/src/instrs64.sail",
+        "https://github.com/rems-project/sail-arm/blob/329d5009fe33afcf6fa2cda0e52c1c1ed3d8a1d8/arm-v9.4-a/src/v8_base.sail"
+      ]
+    },
+    {
+      "формы": [
+        "LDSMAXALH_32_memop"
+      ],
+      "поляЧтения": [
+        "Rn",
+        "Rs"
+      ],
+      "поляЗаписи": [
+        "Rt"
+      ],
+      "поляСтековогоУказателя": [
+        "Rn"
+      ],
+      "состояниеЧтения": [],
+      "состояниеЗаписи": [],
+      "эффектПамяти": {
+        "направление": "чтение-и-запись",
+        "байтов": 2,
+        "атомарноеПреобразование": {
+          "acquireПриRtНеZR": true,
+          "release": true,
+          "сбросРезервирования": "по-адресу-в-разделяемой-памяти",
+          "операция": "SMAX"
+        }
+      },
+      "источники": [
+        "https://github.com/rems-project/sail-arm/blob/329d5009fe33afcf6fa2cda0e52c1c1ed3d8a1d8/arm-v9.4-a/src/instrs64.sail",
+        "https://github.com/rems-project/sail-arm/blob/329d5009fe33afcf6fa2cda0e52c1c1ed3d8a1d8/arm-v9.4-a/src/v8_base.sail"
+      ]
+    },
+    {
+      "формы": [
+        "LDSMAX_32_memop"
+      ],
+      "поляЧтения": [
+        "Rn",
+        "Rs"
+      ],
+      "поляЗаписи": [
+        "Rt"
+      ],
+      "поляСтековогоУказателя": [
+        "Rn"
+      ],
+      "состояниеЧтения": [],
+      "состояниеЗаписи": [],
+      "эффектПамяти": {
+        "направление": "чтение-и-запись",
+        "байтов": 4,
+        "атомарноеПреобразование": {
+          "acquireПриRtНеZR": false,
+          "release": false,
+          "сбросРезервирования": "по-адресу-в-разделяемой-памяти",
+          "операция": "SMAX"
+        }
+      },
+      "источники": [
+        "https://github.com/rems-project/sail-arm/blob/329d5009fe33afcf6fa2cda0e52c1c1ed3d8a1d8/arm-v9.4-a/src/instrs64.sail",
+        "https://github.com/rems-project/sail-arm/blob/329d5009fe33afcf6fa2cda0e52c1c1ed3d8a1d8/arm-v9.4-a/src/v8_base.sail"
+      ]
+    },
+    {
+      "формы": [
+        "LDSMAXL_32_memop"
+      ],
+      "поляЧтения": [
+        "Rn",
+        "Rs"
+      ],
+      "поляЗаписи": [
+        "Rt"
+      ],
+      "поляСтековогоУказателя": [
+        "Rn"
+      ],
+      "состояниеЧтения": [],
+      "состояниеЗаписи": [],
+      "эффектПамяти": {
+        "направление": "чтение-и-запись",
+        "байтов": 4,
+        "атомарноеПреобразование": {
+          "acquireПриRtНеZR": false,
+          "release": true,
+          "сбросРезервирования": "по-адресу-в-разделяемой-памяти",
+          "операция": "SMAX"
+        }
+      },
+      "источники": [
+        "https://github.com/rems-project/sail-arm/blob/329d5009fe33afcf6fa2cda0e52c1c1ed3d8a1d8/arm-v9.4-a/src/instrs64.sail",
+        "https://github.com/rems-project/sail-arm/blob/329d5009fe33afcf6fa2cda0e52c1c1ed3d8a1d8/arm-v9.4-a/src/v8_base.sail"
+      ]
+    },
+    {
+      "формы": [
+        "LDSMAXA_32_memop"
+      ],
+      "поляЧтения": [
+        "Rn",
+        "Rs"
+      ],
+      "поляЗаписи": [
+        "Rt"
+      ],
+      "поляСтековогоУказателя": [
+        "Rn"
+      ],
+      "состояниеЧтения": [],
+      "состояниеЗаписи": [],
+      "эффектПамяти": {
+        "направление": "чтение-и-запись",
+        "байтов": 4,
+        "атомарноеПреобразование": {
+          "acquireПриRtНеZR": true,
+          "release": false,
+          "сбросРезервирования": "по-адресу-в-разделяемой-памяти",
+          "операция": "SMAX"
+        }
+      },
+      "источники": [
+        "https://github.com/rems-project/sail-arm/blob/329d5009fe33afcf6fa2cda0e52c1c1ed3d8a1d8/arm-v9.4-a/src/instrs64.sail",
+        "https://github.com/rems-project/sail-arm/blob/329d5009fe33afcf6fa2cda0e52c1c1ed3d8a1d8/arm-v9.4-a/src/v8_base.sail"
+      ]
+    },
+    {
+      "формы": [
+        "LDSMAXAL_32_memop"
+      ],
+      "поляЧтения": [
+        "Rn",
+        "Rs"
+      ],
+      "поляЗаписи": [
+        "Rt"
+      ],
+      "поляСтековогоУказателя": [
+        "Rn"
+      ],
+      "состояниеЧтения": [],
+      "состояниеЗаписи": [],
+      "эффектПамяти": {
+        "направление": "чтение-и-запись",
+        "байтов": 4,
+        "атомарноеПреобразование": {
+          "acquireПриRtНеZR": true,
+          "release": true,
+          "сбросРезервирования": "по-адресу-в-разделяемой-памяти",
+          "операция": "SMAX"
+        }
+      },
+      "источники": [
+        "https://github.com/rems-project/sail-arm/blob/329d5009fe33afcf6fa2cda0e52c1c1ed3d8a1d8/arm-v9.4-a/src/instrs64.sail",
+        "https://github.com/rems-project/sail-arm/blob/329d5009fe33afcf6fa2cda0e52c1c1ed3d8a1d8/arm-v9.4-a/src/v8_base.sail"
+      ]
+    },
+    {
+      "формы": [
+        "LDSMAX_64_memop"
+      ],
+      "поляЧтения": [
+        "Rn",
+        "Rs"
+      ],
+      "поляЗаписи": [
+        "Rt"
+      ],
+      "поляСтековогоУказателя": [
+        "Rn"
+      ],
+      "состояниеЧтения": [],
+      "состояниеЗаписи": [],
+      "эффектПамяти": {
+        "направление": "чтение-и-запись",
+        "байтов": 8,
+        "атомарноеПреобразование": {
+          "acquireПриRtНеZR": false,
+          "release": false,
+          "сбросРезервирования": "по-адресу-в-разделяемой-памяти",
+          "операция": "SMAX"
+        }
+      },
+      "источники": [
+        "https://github.com/rems-project/sail-arm/blob/329d5009fe33afcf6fa2cda0e52c1c1ed3d8a1d8/arm-v9.4-a/src/instrs64.sail",
+        "https://github.com/rems-project/sail-arm/blob/329d5009fe33afcf6fa2cda0e52c1c1ed3d8a1d8/arm-v9.4-a/src/v8_base.sail"
+      ]
+    },
+    {
+      "формы": [
+        "LDSMAXL_64_memop"
+      ],
+      "поляЧтения": [
+        "Rn",
+        "Rs"
+      ],
+      "поляЗаписи": [
+        "Rt"
+      ],
+      "поляСтековогоУказателя": [
+        "Rn"
+      ],
+      "состояниеЧтения": [],
+      "состояниеЗаписи": [],
+      "эффектПамяти": {
+        "направление": "чтение-и-запись",
+        "байтов": 8,
+        "атомарноеПреобразование": {
+          "acquireПриRtНеZR": false,
+          "release": true,
+          "сбросРезервирования": "по-адресу-в-разделяемой-памяти",
+          "операция": "SMAX"
+        }
+      },
+      "источники": [
+        "https://github.com/rems-project/sail-arm/blob/329d5009fe33afcf6fa2cda0e52c1c1ed3d8a1d8/arm-v9.4-a/src/instrs64.sail",
+        "https://github.com/rems-project/sail-arm/blob/329d5009fe33afcf6fa2cda0e52c1c1ed3d8a1d8/arm-v9.4-a/src/v8_base.sail"
+      ]
+    },
+    {
+      "формы": [
+        "LDSMAXA_64_memop"
+      ],
+      "поляЧтения": [
+        "Rn",
+        "Rs"
+      ],
+      "поляЗаписи": [
+        "Rt"
+      ],
+      "поляСтековогоУказателя": [
+        "Rn"
+      ],
+      "состояниеЧтения": [],
+      "состояниеЗаписи": [],
+      "эффектПамяти": {
+        "направление": "чтение-и-запись",
+        "байтов": 8,
+        "атомарноеПреобразование": {
+          "acquireПриRtНеZR": true,
+          "release": false,
+          "сбросРезервирования": "по-адресу-в-разделяемой-памяти",
+          "операция": "SMAX"
+        }
+      },
+      "источники": [
+        "https://github.com/rems-project/sail-arm/blob/329d5009fe33afcf6fa2cda0e52c1c1ed3d8a1d8/arm-v9.4-a/src/instrs64.sail",
+        "https://github.com/rems-project/sail-arm/blob/329d5009fe33afcf6fa2cda0e52c1c1ed3d8a1d8/arm-v9.4-a/src/v8_base.sail"
+      ]
+    },
+    {
+      "формы": [
+        "LDSMAXAL_64_memop"
+      ],
+      "поляЧтения": [
+        "Rn",
+        "Rs"
+      ],
+      "поляЗаписи": [
+        "Rt"
+      ],
+      "поляСтековогоУказателя": [
+        "Rn"
+      ],
+      "состояниеЧтения": [],
+      "состояниеЗаписи": [],
+      "эффектПамяти": {
+        "направление": "чтение-и-запись",
+        "байтов": 8,
+        "атомарноеПреобразование": {
+          "acquireПриRtНеZR": true,
+          "release": true,
+          "сбросРезервирования": "по-адресу-в-разделяемой-памяти",
+          "операция": "SMAX"
+        }
+      },
+      "источники": [
+        "https://github.com/rems-project/sail-arm/blob/329d5009fe33afcf6fa2cda0e52c1c1ed3d8a1d8/arm-v9.4-a/src/instrs64.sail",
+        "https://github.com/rems-project/sail-arm/blob/329d5009fe33afcf6fa2cda0e52c1c1ed3d8a1d8/arm-v9.4-a/src/v8_base.sail"
+      ]
+    },
+    {
+      "формы": [
+        "LDSMINB_32_memop"
+      ],
+      "поляЧтения": [
+        "Rn",
+        "Rs"
+      ],
+      "поляЗаписи": [
+        "Rt"
+      ],
+      "поляСтековогоУказателя": [
+        "Rn"
+      ],
+      "состояниеЧтения": [],
+      "состояниеЗаписи": [],
+      "эффектПамяти": {
+        "направление": "чтение-и-запись",
+        "байтов": 1,
+        "атомарноеПреобразование": {
+          "acquireПриRtНеZR": false,
+          "release": false,
+          "сбросРезервирования": "по-адресу-в-разделяемой-памяти",
+          "операция": "SMIN"
+        }
+      },
+      "источники": [
+        "https://github.com/rems-project/sail-arm/blob/329d5009fe33afcf6fa2cda0e52c1c1ed3d8a1d8/arm-v9.4-a/src/instrs64.sail",
+        "https://github.com/rems-project/sail-arm/blob/329d5009fe33afcf6fa2cda0e52c1c1ed3d8a1d8/arm-v9.4-a/src/v8_base.sail"
+      ]
+    },
+    {
+      "формы": [
+        "LDSMINLB_32_memop"
+      ],
+      "поляЧтения": [
+        "Rn",
+        "Rs"
+      ],
+      "поляЗаписи": [
+        "Rt"
+      ],
+      "поляСтековогоУказателя": [
+        "Rn"
+      ],
+      "состояниеЧтения": [],
+      "состояниеЗаписи": [],
+      "эффектПамяти": {
+        "направление": "чтение-и-запись",
+        "байтов": 1,
+        "атомарноеПреобразование": {
+          "acquireПриRtНеZR": false,
+          "release": true,
+          "сбросРезервирования": "по-адресу-в-разделяемой-памяти",
+          "операция": "SMIN"
+        }
+      },
+      "источники": [
+        "https://github.com/rems-project/sail-arm/blob/329d5009fe33afcf6fa2cda0e52c1c1ed3d8a1d8/arm-v9.4-a/src/instrs64.sail",
+        "https://github.com/rems-project/sail-arm/blob/329d5009fe33afcf6fa2cda0e52c1c1ed3d8a1d8/arm-v9.4-a/src/v8_base.sail"
+      ]
+    },
+    {
+      "формы": [
+        "LDSMINAB_32_memop"
+      ],
+      "поляЧтения": [
+        "Rn",
+        "Rs"
+      ],
+      "поляЗаписи": [
+        "Rt"
+      ],
+      "поляСтековогоУказателя": [
+        "Rn"
+      ],
+      "состояниеЧтения": [],
+      "состояниеЗаписи": [],
+      "эффектПамяти": {
+        "направление": "чтение-и-запись",
+        "байтов": 1,
+        "атомарноеПреобразование": {
+          "acquireПриRtНеZR": true,
+          "release": false,
+          "сбросРезервирования": "по-адресу-в-разделяемой-памяти",
+          "операция": "SMIN"
+        }
+      },
+      "источники": [
+        "https://github.com/rems-project/sail-arm/blob/329d5009fe33afcf6fa2cda0e52c1c1ed3d8a1d8/arm-v9.4-a/src/instrs64.sail",
+        "https://github.com/rems-project/sail-arm/blob/329d5009fe33afcf6fa2cda0e52c1c1ed3d8a1d8/arm-v9.4-a/src/v8_base.sail"
+      ]
+    },
+    {
+      "формы": [
+        "LDSMINALB_32_memop"
+      ],
+      "поляЧтения": [
+        "Rn",
+        "Rs"
+      ],
+      "поляЗаписи": [
+        "Rt"
+      ],
+      "поляСтековогоУказателя": [
+        "Rn"
+      ],
+      "состояниеЧтения": [],
+      "состояниеЗаписи": [],
+      "эффектПамяти": {
+        "направление": "чтение-и-запись",
+        "байтов": 1,
+        "атомарноеПреобразование": {
+          "acquireПриRtНеZR": true,
+          "release": true,
+          "сбросРезервирования": "по-адресу-в-разделяемой-памяти",
+          "операция": "SMIN"
+        }
+      },
+      "источники": [
+        "https://github.com/rems-project/sail-arm/blob/329d5009fe33afcf6fa2cda0e52c1c1ed3d8a1d8/arm-v9.4-a/src/instrs64.sail",
+        "https://github.com/rems-project/sail-arm/blob/329d5009fe33afcf6fa2cda0e52c1c1ed3d8a1d8/arm-v9.4-a/src/v8_base.sail"
+      ]
+    },
+    {
+      "формы": [
+        "LDSMINH_32_memop"
+      ],
+      "поляЧтения": [
+        "Rn",
+        "Rs"
+      ],
+      "поляЗаписи": [
+        "Rt"
+      ],
+      "поляСтековогоУказателя": [
+        "Rn"
+      ],
+      "состояниеЧтения": [],
+      "состояниеЗаписи": [],
+      "эффектПамяти": {
+        "направление": "чтение-и-запись",
+        "байтов": 2,
+        "атомарноеПреобразование": {
+          "acquireПриRtНеZR": false,
+          "release": false,
+          "сбросРезервирования": "по-адресу-в-разделяемой-памяти",
+          "операция": "SMIN"
+        }
+      },
+      "источники": [
+        "https://github.com/rems-project/sail-arm/blob/329d5009fe33afcf6fa2cda0e52c1c1ed3d8a1d8/arm-v9.4-a/src/instrs64.sail",
+        "https://github.com/rems-project/sail-arm/blob/329d5009fe33afcf6fa2cda0e52c1c1ed3d8a1d8/arm-v9.4-a/src/v8_base.sail"
+      ]
+    },
+    {
+      "формы": [
+        "LDSMINLH_32_memop"
+      ],
+      "поляЧтения": [
+        "Rn",
+        "Rs"
+      ],
+      "поляЗаписи": [
+        "Rt"
+      ],
+      "поляСтековогоУказателя": [
+        "Rn"
+      ],
+      "состояниеЧтения": [],
+      "состояниеЗаписи": [],
+      "эффектПамяти": {
+        "направление": "чтение-и-запись",
+        "байтов": 2,
+        "атомарноеПреобразование": {
+          "acquireПриRtНеZR": false,
+          "release": true,
+          "сбросРезервирования": "по-адресу-в-разделяемой-памяти",
+          "операция": "SMIN"
+        }
+      },
+      "источники": [
+        "https://github.com/rems-project/sail-arm/blob/329d5009fe33afcf6fa2cda0e52c1c1ed3d8a1d8/arm-v9.4-a/src/instrs64.sail",
+        "https://github.com/rems-project/sail-arm/blob/329d5009fe33afcf6fa2cda0e52c1c1ed3d8a1d8/arm-v9.4-a/src/v8_base.sail"
+      ]
+    },
+    {
+      "формы": [
+        "LDSMINAH_32_memop"
+      ],
+      "поляЧтения": [
+        "Rn",
+        "Rs"
+      ],
+      "поляЗаписи": [
+        "Rt"
+      ],
+      "поляСтековогоУказателя": [
+        "Rn"
+      ],
+      "состояниеЧтения": [],
+      "состояниеЗаписи": [],
+      "эффектПамяти": {
+        "направление": "чтение-и-запись",
+        "байтов": 2,
+        "атомарноеПреобразование": {
+          "acquireПриRtНеZR": true,
+          "release": false,
+          "сбросРезервирования": "по-адресу-в-разделяемой-памяти",
+          "операция": "SMIN"
+        }
+      },
+      "источники": [
+        "https://github.com/rems-project/sail-arm/blob/329d5009fe33afcf6fa2cda0e52c1c1ed3d8a1d8/arm-v9.4-a/src/instrs64.sail",
+        "https://github.com/rems-project/sail-arm/blob/329d5009fe33afcf6fa2cda0e52c1c1ed3d8a1d8/arm-v9.4-a/src/v8_base.sail"
+      ]
+    },
+    {
+      "формы": [
+        "LDSMINALH_32_memop"
+      ],
+      "поляЧтения": [
+        "Rn",
+        "Rs"
+      ],
+      "поляЗаписи": [
+        "Rt"
+      ],
+      "поляСтековогоУказателя": [
+        "Rn"
+      ],
+      "состояниеЧтения": [],
+      "состояниеЗаписи": [],
+      "эффектПамяти": {
+        "направление": "чтение-и-запись",
+        "байтов": 2,
+        "атомарноеПреобразование": {
+          "acquireПриRtНеZR": true,
+          "release": true,
+          "сбросРезервирования": "по-адресу-в-разделяемой-памяти",
+          "операция": "SMIN"
+        }
+      },
+      "источники": [
+        "https://github.com/rems-project/sail-arm/blob/329d5009fe33afcf6fa2cda0e52c1c1ed3d8a1d8/arm-v9.4-a/src/instrs64.sail",
+        "https://github.com/rems-project/sail-arm/blob/329d5009fe33afcf6fa2cda0e52c1c1ed3d8a1d8/arm-v9.4-a/src/v8_base.sail"
+      ]
+    },
+    {
+      "формы": [
+        "LDSMIN_32_memop"
+      ],
+      "поляЧтения": [
+        "Rn",
+        "Rs"
+      ],
+      "поляЗаписи": [
+        "Rt"
+      ],
+      "поляСтековогоУказателя": [
+        "Rn"
+      ],
+      "состояниеЧтения": [],
+      "состояниеЗаписи": [],
+      "эффектПамяти": {
+        "направление": "чтение-и-запись",
+        "байтов": 4,
+        "атомарноеПреобразование": {
+          "acquireПриRtНеZR": false,
+          "release": false,
+          "сбросРезервирования": "по-адресу-в-разделяемой-памяти",
+          "операция": "SMIN"
+        }
+      },
+      "источники": [
+        "https://github.com/rems-project/sail-arm/blob/329d5009fe33afcf6fa2cda0e52c1c1ed3d8a1d8/arm-v9.4-a/src/instrs64.sail",
+        "https://github.com/rems-project/sail-arm/blob/329d5009fe33afcf6fa2cda0e52c1c1ed3d8a1d8/arm-v9.4-a/src/v8_base.sail"
+      ]
+    },
+    {
+      "формы": [
+        "LDSMINL_32_memop"
+      ],
+      "поляЧтения": [
+        "Rn",
+        "Rs"
+      ],
+      "поляЗаписи": [
+        "Rt"
+      ],
+      "поляСтековогоУказателя": [
+        "Rn"
+      ],
+      "состояниеЧтения": [],
+      "состояниеЗаписи": [],
+      "эффектПамяти": {
+        "направление": "чтение-и-запись",
+        "байтов": 4,
+        "атомарноеПреобразование": {
+          "acquireПриRtНеZR": false,
+          "release": true,
+          "сбросРезервирования": "по-адресу-в-разделяемой-памяти",
+          "операция": "SMIN"
+        }
+      },
+      "источники": [
+        "https://github.com/rems-project/sail-arm/blob/329d5009fe33afcf6fa2cda0e52c1c1ed3d8a1d8/arm-v9.4-a/src/instrs64.sail",
+        "https://github.com/rems-project/sail-arm/blob/329d5009fe33afcf6fa2cda0e52c1c1ed3d8a1d8/arm-v9.4-a/src/v8_base.sail"
+      ]
+    },
+    {
+      "формы": [
+        "LDSMINA_32_memop"
+      ],
+      "поляЧтения": [
+        "Rn",
+        "Rs"
+      ],
+      "поляЗаписи": [
+        "Rt"
+      ],
+      "поляСтековогоУказателя": [
+        "Rn"
+      ],
+      "состояниеЧтения": [],
+      "состояниеЗаписи": [],
+      "эффектПамяти": {
+        "направление": "чтение-и-запись",
+        "байтов": 4,
+        "атомарноеПреобразование": {
+          "acquireПриRtНеZR": true,
+          "release": false,
+          "сбросРезервирования": "по-адресу-в-разделяемой-памяти",
+          "операция": "SMIN"
+        }
+      },
+      "источники": [
+        "https://github.com/rems-project/sail-arm/blob/329d5009fe33afcf6fa2cda0e52c1c1ed3d8a1d8/arm-v9.4-a/src/instrs64.sail",
+        "https://github.com/rems-project/sail-arm/blob/329d5009fe33afcf6fa2cda0e52c1c1ed3d8a1d8/arm-v9.4-a/src/v8_base.sail"
+      ]
+    },
+    {
+      "формы": [
+        "LDSMINAL_32_memop"
+      ],
+      "поляЧтения": [
+        "Rn",
+        "Rs"
+      ],
+      "поляЗаписи": [
+        "Rt"
+      ],
+      "поляСтековогоУказателя": [
+        "Rn"
+      ],
+      "состояниеЧтения": [],
+      "состояниеЗаписи": [],
+      "эффектПамяти": {
+        "направление": "чтение-и-запись",
+        "байтов": 4,
+        "атомарноеПреобразование": {
+          "acquireПриRtНеZR": true,
+          "release": true,
+          "сбросРезервирования": "по-адресу-в-разделяемой-памяти",
+          "операция": "SMIN"
+        }
+      },
+      "источники": [
+        "https://github.com/rems-project/sail-arm/blob/329d5009fe33afcf6fa2cda0e52c1c1ed3d8a1d8/arm-v9.4-a/src/instrs64.sail",
+        "https://github.com/rems-project/sail-arm/blob/329d5009fe33afcf6fa2cda0e52c1c1ed3d8a1d8/arm-v9.4-a/src/v8_base.sail"
+      ]
+    },
+    {
+      "формы": [
+        "LDSMIN_64_memop"
+      ],
+      "поляЧтения": [
+        "Rn",
+        "Rs"
+      ],
+      "поляЗаписи": [
+        "Rt"
+      ],
+      "поляСтековогоУказателя": [
+        "Rn"
+      ],
+      "состояниеЧтения": [],
+      "состояниеЗаписи": [],
+      "эффектПамяти": {
+        "направление": "чтение-и-запись",
+        "байтов": 8,
+        "атомарноеПреобразование": {
+          "acquireПриRtНеZR": false,
+          "release": false,
+          "сбросРезервирования": "по-адресу-в-разделяемой-памяти",
+          "операция": "SMIN"
+        }
+      },
+      "источники": [
+        "https://github.com/rems-project/sail-arm/blob/329d5009fe33afcf6fa2cda0e52c1c1ed3d8a1d8/arm-v9.4-a/src/instrs64.sail",
+        "https://github.com/rems-project/sail-arm/blob/329d5009fe33afcf6fa2cda0e52c1c1ed3d8a1d8/arm-v9.4-a/src/v8_base.sail"
+      ]
+    },
+    {
+      "формы": [
+        "LDSMINL_64_memop"
+      ],
+      "поляЧтения": [
+        "Rn",
+        "Rs"
+      ],
+      "поляЗаписи": [
+        "Rt"
+      ],
+      "поляСтековогоУказателя": [
+        "Rn"
+      ],
+      "состояниеЧтения": [],
+      "состояниеЗаписи": [],
+      "эффектПамяти": {
+        "направление": "чтение-и-запись",
+        "байтов": 8,
+        "атомарноеПреобразование": {
+          "acquireПриRtНеZR": false,
+          "release": true,
+          "сбросРезервирования": "по-адресу-в-разделяемой-памяти",
+          "операция": "SMIN"
+        }
+      },
+      "источники": [
+        "https://github.com/rems-project/sail-arm/blob/329d5009fe33afcf6fa2cda0e52c1c1ed3d8a1d8/arm-v9.4-a/src/instrs64.sail",
+        "https://github.com/rems-project/sail-arm/blob/329d5009fe33afcf6fa2cda0e52c1c1ed3d8a1d8/arm-v9.4-a/src/v8_base.sail"
+      ]
+    },
+    {
+      "формы": [
+        "LDSMINA_64_memop"
+      ],
+      "поляЧтения": [
+        "Rn",
+        "Rs"
+      ],
+      "поляЗаписи": [
+        "Rt"
+      ],
+      "поляСтековогоУказателя": [
+        "Rn"
+      ],
+      "состояниеЧтения": [],
+      "состояниеЗаписи": [],
+      "эффектПамяти": {
+        "направление": "чтение-и-запись",
+        "байтов": 8,
+        "атомарноеПреобразование": {
+          "acquireПриRtНеZR": true,
+          "release": false,
+          "сбросРезервирования": "по-адресу-в-разделяемой-памяти",
+          "операция": "SMIN"
+        }
+      },
+      "источники": [
+        "https://github.com/rems-project/sail-arm/blob/329d5009fe33afcf6fa2cda0e52c1c1ed3d8a1d8/arm-v9.4-a/src/instrs64.sail",
+        "https://github.com/rems-project/sail-arm/blob/329d5009fe33afcf6fa2cda0e52c1c1ed3d8a1d8/arm-v9.4-a/src/v8_base.sail"
+      ]
+    },
+    {
+      "формы": [
+        "LDSMINAL_64_memop"
+      ],
+      "поляЧтения": [
+        "Rn",
+        "Rs"
+      ],
+      "поляЗаписи": [
+        "Rt"
+      ],
+      "поляСтековогоУказателя": [
+        "Rn"
+      ],
+      "состояниеЧтения": [],
+      "состояниеЗаписи": [],
+      "эффектПамяти": {
+        "направление": "чтение-и-запись",
+        "байтов": 8,
+        "атомарноеПреобразование": {
+          "acquireПриRtНеZR": true,
+          "release": true,
+          "сбросРезервирования": "по-адресу-в-разделяемой-памяти",
+          "операция": "SMIN"
+        }
+      },
+      "источники": [
+        "https://github.com/rems-project/sail-arm/blob/329d5009fe33afcf6fa2cda0e52c1c1ed3d8a1d8/arm-v9.4-a/src/instrs64.sail",
+        "https://github.com/rems-project/sail-arm/blob/329d5009fe33afcf6fa2cda0e52c1c1ed3d8a1d8/arm-v9.4-a/src/v8_base.sail"
+      ]
+    },
+    {
+      "формы": [
+        "LDUMAXB_32_memop"
+      ],
+      "поляЧтения": [
+        "Rn",
+        "Rs"
+      ],
+      "поляЗаписи": [
+        "Rt"
+      ],
+      "поляСтековогоУказателя": [
+        "Rn"
+      ],
+      "состояниеЧтения": [],
+      "состояниеЗаписи": [],
+      "эффектПамяти": {
+        "направление": "чтение-и-запись",
+        "байтов": 1,
+        "атомарноеПреобразование": {
+          "acquireПриRtНеZR": false,
+          "release": false,
+          "сбросРезервирования": "по-адресу-в-разделяемой-памяти",
+          "операция": "UMAX"
+        }
+      },
+      "источники": [
+        "https://github.com/rems-project/sail-arm/blob/329d5009fe33afcf6fa2cda0e52c1c1ed3d8a1d8/arm-v9.4-a/src/instrs64.sail",
+        "https://github.com/rems-project/sail-arm/blob/329d5009fe33afcf6fa2cda0e52c1c1ed3d8a1d8/arm-v9.4-a/src/v8_base.sail"
+      ]
+    },
+    {
+      "формы": [
+        "LDUMAXLB_32_memop"
+      ],
+      "поляЧтения": [
+        "Rn",
+        "Rs"
+      ],
+      "поляЗаписи": [
+        "Rt"
+      ],
+      "поляСтековогоУказателя": [
+        "Rn"
+      ],
+      "состояниеЧтения": [],
+      "состояниеЗаписи": [],
+      "эффектПамяти": {
+        "направление": "чтение-и-запись",
+        "байтов": 1,
+        "атомарноеПреобразование": {
+          "acquireПриRtНеZR": false,
+          "release": true,
+          "сбросРезервирования": "по-адресу-в-разделяемой-памяти",
+          "операция": "UMAX"
+        }
+      },
+      "источники": [
+        "https://github.com/rems-project/sail-arm/blob/329d5009fe33afcf6fa2cda0e52c1c1ed3d8a1d8/arm-v9.4-a/src/instrs64.sail",
+        "https://github.com/rems-project/sail-arm/blob/329d5009fe33afcf6fa2cda0e52c1c1ed3d8a1d8/arm-v9.4-a/src/v8_base.sail"
+      ]
+    },
+    {
+      "формы": [
+        "LDUMAXAB_32_memop"
+      ],
+      "поляЧтения": [
+        "Rn",
+        "Rs"
+      ],
+      "поляЗаписи": [
+        "Rt"
+      ],
+      "поляСтековогоУказателя": [
+        "Rn"
+      ],
+      "состояниеЧтения": [],
+      "состояниеЗаписи": [],
+      "эффектПамяти": {
+        "направление": "чтение-и-запись",
+        "байтов": 1,
+        "атомарноеПреобразование": {
+          "acquireПриRtНеZR": true,
+          "release": false,
+          "сбросРезервирования": "по-адресу-в-разделяемой-памяти",
+          "операция": "UMAX"
+        }
+      },
+      "источники": [
+        "https://github.com/rems-project/sail-arm/blob/329d5009fe33afcf6fa2cda0e52c1c1ed3d8a1d8/arm-v9.4-a/src/instrs64.sail",
+        "https://github.com/rems-project/sail-arm/blob/329d5009fe33afcf6fa2cda0e52c1c1ed3d8a1d8/arm-v9.4-a/src/v8_base.sail"
+      ]
+    },
+    {
+      "формы": [
+        "LDUMAXALB_32_memop"
+      ],
+      "поляЧтения": [
+        "Rn",
+        "Rs"
+      ],
+      "поляЗаписи": [
+        "Rt"
+      ],
+      "поляСтековогоУказателя": [
+        "Rn"
+      ],
+      "состояниеЧтения": [],
+      "состояниеЗаписи": [],
+      "эффектПамяти": {
+        "направление": "чтение-и-запись",
+        "байтов": 1,
+        "атомарноеПреобразование": {
+          "acquireПриRtНеZR": true,
+          "release": true,
+          "сбросРезервирования": "по-адресу-в-разделяемой-памяти",
+          "операция": "UMAX"
+        }
+      },
+      "источники": [
+        "https://github.com/rems-project/sail-arm/blob/329d5009fe33afcf6fa2cda0e52c1c1ed3d8a1d8/arm-v9.4-a/src/instrs64.sail",
+        "https://github.com/rems-project/sail-arm/blob/329d5009fe33afcf6fa2cda0e52c1c1ed3d8a1d8/arm-v9.4-a/src/v8_base.sail"
+      ]
+    },
+    {
+      "формы": [
+        "LDUMAXH_32_memop"
+      ],
+      "поляЧтения": [
+        "Rn",
+        "Rs"
+      ],
+      "поляЗаписи": [
+        "Rt"
+      ],
+      "поляСтековогоУказателя": [
+        "Rn"
+      ],
+      "состояниеЧтения": [],
+      "состояниеЗаписи": [],
+      "эффектПамяти": {
+        "направление": "чтение-и-запись",
+        "байтов": 2,
+        "атомарноеПреобразование": {
+          "acquireПриRtНеZR": false,
+          "release": false,
+          "сбросРезервирования": "по-адресу-в-разделяемой-памяти",
+          "операция": "UMAX"
+        }
+      },
+      "источники": [
+        "https://github.com/rems-project/sail-arm/blob/329d5009fe33afcf6fa2cda0e52c1c1ed3d8a1d8/arm-v9.4-a/src/instrs64.sail",
+        "https://github.com/rems-project/sail-arm/blob/329d5009fe33afcf6fa2cda0e52c1c1ed3d8a1d8/arm-v9.4-a/src/v8_base.sail"
+      ]
+    },
+    {
+      "формы": [
+        "LDUMAXLH_32_memop"
+      ],
+      "поляЧтения": [
+        "Rn",
+        "Rs"
+      ],
+      "поляЗаписи": [
+        "Rt"
+      ],
+      "поляСтековогоУказателя": [
+        "Rn"
+      ],
+      "состояниеЧтения": [],
+      "состояниеЗаписи": [],
+      "эффектПамяти": {
+        "направление": "чтение-и-запись",
+        "байтов": 2,
+        "атомарноеПреобразование": {
+          "acquireПриRtНеZR": false,
+          "release": true,
+          "сбросРезервирования": "по-адресу-в-разделяемой-памяти",
+          "операция": "UMAX"
+        }
+      },
+      "источники": [
+        "https://github.com/rems-project/sail-arm/blob/329d5009fe33afcf6fa2cda0e52c1c1ed3d8a1d8/arm-v9.4-a/src/instrs64.sail",
+        "https://github.com/rems-project/sail-arm/blob/329d5009fe33afcf6fa2cda0e52c1c1ed3d8a1d8/arm-v9.4-a/src/v8_base.sail"
+      ]
+    },
+    {
+      "формы": [
+        "LDUMAXAH_32_memop"
+      ],
+      "поляЧтения": [
+        "Rn",
+        "Rs"
+      ],
+      "поляЗаписи": [
+        "Rt"
+      ],
+      "поляСтековогоУказателя": [
+        "Rn"
+      ],
+      "состояниеЧтения": [],
+      "состояниеЗаписи": [],
+      "эффектПамяти": {
+        "направление": "чтение-и-запись",
+        "байтов": 2,
+        "атомарноеПреобразование": {
+          "acquireПриRtНеZR": true,
+          "release": false,
+          "сбросРезервирования": "по-адресу-в-разделяемой-памяти",
+          "операция": "UMAX"
+        }
+      },
+      "источники": [
+        "https://github.com/rems-project/sail-arm/blob/329d5009fe33afcf6fa2cda0e52c1c1ed3d8a1d8/arm-v9.4-a/src/instrs64.sail",
+        "https://github.com/rems-project/sail-arm/blob/329d5009fe33afcf6fa2cda0e52c1c1ed3d8a1d8/arm-v9.4-a/src/v8_base.sail"
+      ]
+    },
+    {
+      "формы": [
+        "LDUMAXALH_32_memop"
+      ],
+      "поляЧтения": [
+        "Rn",
+        "Rs"
+      ],
+      "поляЗаписи": [
+        "Rt"
+      ],
+      "поляСтековогоУказателя": [
+        "Rn"
+      ],
+      "состояниеЧтения": [],
+      "состояниеЗаписи": [],
+      "эффектПамяти": {
+        "направление": "чтение-и-запись",
+        "байтов": 2,
+        "атомарноеПреобразование": {
+          "acquireПриRtНеZR": true,
+          "release": true,
+          "сбросРезервирования": "по-адресу-в-разделяемой-памяти",
+          "операция": "UMAX"
+        }
+      },
+      "источники": [
+        "https://github.com/rems-project/sail-arm/blob/329d5009fe33afcf6fa2cda0e52c1c1ed3d8a1d8/arm-v9.4-a/src/instrs64.sail",
+        "https://github.com/rems-project/sail-arm/blob/329d5009fe33afcf6fa2cda0e52c1c1ed3d8a1d8/arm-v9.4-a/src/v8_base.sail"
+      ]
+    },
+    {
+      "формы": [
+        "LDUMAX_32_memop"
+      ],
+      "поляЧтения": [
+        "Rn",
+        "Rs"
+      ],
+      "поляЗаписи": [
+        "Rt"
+      ],
+      "поляСтековогоУказателя": [
+        "Rn"
+      ],
+      "состояниеЧтения": [],
+      "состояниеЗаписи": [],
+      "эффектПамяти": {
+        "направление": "чтение-и-запись",
+        "байтов": 4,
+        "атомарноеПреобразование": {
+          "acquireПриRtНеZR": false,
+          "release": false,
+          "сбросРезервирования": "по-адресу-в-разделяемой-памяти",
+          "операция": "UMAX"
+        }
+      },
+      "источники": [
+        "https://github.com/rems-project/sail-arm/blob/329d5009fe33afcf6fa2cda0e52c1c1ed3d8a1d8/arm-v9.4-a/src/instrs64.sail",
+        "https://github.com/rems-project/sail-arm/blob/329d5009fe33afcf6fa2cda0e52c1c1ed3d8a1d8/arm-v9.4-a/src/v8_base.sail"
+      ]
+    },
+    {
+      "формы": [
+        "LDUMAXL_32_memop"
+      ],
+      "поляЧтения": [
+        "Rn",
+        "Rs"
+      ],
+      "поляЗаписи": [
+        "Rt"
+      ],
+      "поляСтековогоУказателя": [
+        "Rn"
+      ],
+      "состояниеЧтения": [],
+      "состояниеЗаписи": [],
+      "эффектПамяти": {
+        "направление": "чтение-и-запись",
+        "байтов": 4,
+        "атомарноеПреобразование": {
+          "acquireПриRtНеZR": false,
+          "release": true,
+          "сбросРезервирования": "по-адресу-в-разделяемой-памяти",
+          "операция": "UMAX"
+        }
+      },
+      "источники": [
+        "https://github.com/rems-project/sail-arm/blob/329d5009fe33afcf6fa2cda0e52c1c1ed3d8a1d8/arm-v9.4-a/src/instrs64.sail",
+        "https://github.com/rems-project/sail-arm/blob/329d5009fe33afcf6fa2cda0e52c1c1ed3d8a1d8/arm-v9.4-a/src/v8_base.sail"
+      ]
+    },
+    {
+      "формы": [
+        "LDUMAXA_32_memop"
+      ],
+      "поляЧтения": [
+        "Rn",
+        "Rs"
+      ],
+      "поляЗаписи": [
+        "Rt"
+      ],
+      "поляСтековогоУказателя": [
+        "Rn"
+      ],
+      "состояниеЧтения": [],
+      "состояниеЗаписи": [],
+      "эффектПамяти": {
+        "направление": "чтение-и-запись",
+        "байтов": 4,
+        "атомарноеПреобразование": {
+          "acquireПриRtНеZR": true,
+          "release": false,
+          "сбросРезервирования": "по-адресу-в-разделяемой-памяти",
+          "операция": "UMAX"
+        }
+      },
+      "источники": [
+        "https://github.com/rems-project/sail-arm/blob/329d5009fe33afcf6fa2cda0e52c1c1ed3d8a1d8/arm-v9.4-a/src/instrs64.sail",
+        "https://github.com/rems-project/sail-arm/blob/329d5009fe33afcf6fa2cda0e52c1c1ed3d8a1d8/arm-v9.4-a/src/v8_base.sail"
+      ]
+    },
+    {
+      "формы": [
+        "LDUMAXAL_32_memop"
+      ],
+      "поляЧтения": [
+        "Rn",
+        "Rs"
+      ],
+      "поляЗаписи": [
+        "Rt"
+      ],
+      "поляСтековогоУказателя": [
+        "Rn"
+      ],
+      "состояниеЧтения": [],
+      "состояниеЗаписи": [],
+      "эффектПамяти": {
+        "направление": "чтение-и-запись",
+        "байтов": 4,
+        "атомарноеПреобразование": {
+          "acquireПриRtНеZR": true,
+          "release": true,
+          "сбросРезервирования": "по-адресу-в-разделяемой-памяти",
+          "операция": "UMAX"
+        }
+      },
+      "источники": [
+        "https://github.com/rems-project/sail-arm/blob/329d5009fe33afcf6fa2cda0e52c1c1ed3d8a1d8/arm-v9.4-a/src/instrs64.sail",
+        "https://github.com/rems-project/sail-arm/blob/329d5009fe33afcf6fa2cda0e52c1c1ed3d8a1d8/arm-v9.4-a/src/v8_base.sail"
+      ]
+    },
+    {
+      "формы": [
+        "LDUMAX_64_memop"
+      ],
+      "поляЧтения": [
+        "Rn",
+        "Rs"
+      ],
+      "поляЗаписи": [
+        "Rt"
+      ],
+      "поляСтековогоУказателя": [
+        "Rn"
+      ],
+      "состояниеЧтения": [],
+      "состояниеЗаписи": [],
+      "эффектПамяти": {
+        "направление": "чтение-и-запись",
+        "байтов": 8,
+        "атомарноеПреобразование": {
+          "acquireПриRtНеZR": false,
+          "release": false,
+          "сбросРезервирования": "по-адресу-в-разделяемой-памяти",
+          "операция": "UMAX"
+        }
+      },
+      "источники": [
+        "https://github.com/rems-project/sail-arm/blob/329d5009fe33afcf6fa2cda0e52c1c1ed3d8a1d8/arm-v9.4-a/src/instrs64.sail",
+        "https://github.com/rems-project/sail-arm/blob/329d5009fe33afcf6fa2cda0e52c1c1ed3d8a1d8/arm-v9.4-a/src/v8_base.sail"
+      ]
+    },
+    {
+      "формы": [
+        "LDUMAXL_64_memop"
+      ],
+      "поляЧтения": [
+        "Rn",
+        "Rs"
+      ],
+      "поляЗаписи": [
+        "Rt"
+      ],
+      "поляСтековогоУказателя": [
+        "Rn"
+      ],
+      "состояниеЧтения": [],
+      "состояниеЗаписи": [],
+      "эффектПамяти": {
+        "направление": "чтение-и-запись",
+        "байтов": 8,
+        "атомарноеПреобразование": {
+          "acquireПриRtНеZR": false,
+          "release": true,
+          "сбросРезервирования": "по-адресу-в-разделяемой-памяти",
+          "операция": "UMAX"
+        }
+      },
+      "источники": [
+        "https://github.com/rems-project/sail-arm/blob/329d5009fe33afcf6fa2cda0e52c1c1ed3d8a1d8/arm-v9.4-a/src/instrs64.sail",
+        "https://github.com/rems-project/sail-arm/blob/329d5009fe33afcf6fa2cda0e52c1c1ed3d8a1d8/arm-v9.4-a/src/v8_base.sail"
+      ]
+    },
+    {
+      "формы": [
+        "LDUMAXA_64_memop"
+      ],
+      "поляЧтения": [
+        "Rn",
+        "Rs"
+      ],
+      "поляЗаписи": [
+        "Rt"
+      ],
+      "поляСтековогоУказателя": [
+        "Rn"
+      ],
+      "состояниеЧтения": [],
+      "состояниеЗаписи": [],
+      "эффектПамяти": {
+        "направление": "чтение-и-запись",
+        "байтов": 8,
+        "атомарноеПреобразование": {
+          "acquireПриRtНеZR": true,
+          "release": false,
+          "сбросРезервирования": "по-адресу-в-разделяемой-памяти",
+          "операция": "UMAX"
+        }
+      },
+      "источники": [
+        "https://github.com/rems-project/sail-arm/blob/329d5009fe33afcf6fa2cda0e52c1c1ed3d8a1d8/arm-v9.4-a/src/instrs64.sail",
+        "https://github.com/rems-project/sail-arm/blob/329d5009fe33afcf6fa2cda0e52c1c1ed3d8a1d8/arm-v9.4-a/src/v8_base.sail"
+      ]
+    },
+    {
+      "формы": [
+        "LDUMAXAL_64_memop"
+      ],
+      "поляЧтения": [
+        "Rn",
+        "Rs"
+      ],
+      "поляЗаписи": [
+        "Rt"
+      ],
+      "поляСтековогоУказателя": [
+        "Rn"
+      ],
+      "состояниеЧтения": [],
+      "состояниеЗаписи": [],
+      "эффектПамяти": {
+        "направление": "чтение-и-запись",
+        "байтов": 8,
+        "атомарноеПреобразование": {
+          "acquireПриRtНеZR": true,
+          "release": true,
+          "сбросРезервирования": "по-адресу-в-разделяемой-памяти",
+          "операция": "UMAX"
+        }
+      },
+      "источники": [
+        "https://github.com/rems-project/sail-arm/blob/329d5009fe33afcf6fa2cda0e52c1c1ed3d8a1d8/arm-v9.4-a/src/instrs64.sail",
+        "https://github.com/rems-project/sail-arm/blob/329d5009fe33afcf6fa2cda0e52c1c1ed3d8a1d8/arm-v9.4-a/src/v8_base.sail"
+      ]
+    },
+    {
+      "формы": [
+        "LDUMINB_32_memop"
+      ],
+      "поляЧтения": [
+        "Rn",
+        "Rs"
+      ],
+      "поляЗаписи": [
+        "Rt"
+      ],
+      "поляСтековогоУказателя": [
+        "Rn"
+      ],
+      "состояниеЧтения": [],
+      "состояниеЗаписи": [],
+      "эффектПамяти": {
+        "направление": "чтение-и-запись",
+        "байтов": 1,
+        "атомарноеПреобразование": {
+          "acquireПриRtНеZR": false,
+          "release": false,
+          "сбросРезервирования": "по-адресу-в-разделяемой-памяти",
+          "операция": "UMIN"
+        }
+      },
+      "источники": [
+        "https://github.com/rems-project/sail-arm/blob/329d5009fe33afcf6fa2cda0e52c1c1ed3d8a1d8/arm-v9.4-a/src/instrs64.sail",
+        "https://github.com/rems-project/sail-arm/blob/329d5009fe33afcf6fa2cda0e52c1c1ed3d8a1d8/arm-v9.4-a/src/v8_base.sail"
+      ]
+    },
+    {
+      "формы": [
+        "LDUMINLB_32_memop"
+      ],
+      "поляЧтения": [
+        "Rn",
+        "Rs"
+      ],
+      "поляЗаписи": [
+        "Rt"
+      ],
+      "поляСтековогоУказателя": [
+        "Rn"
+      ],
+      "состояниеЧтения": [],
+      "состояниеЗаписи": [],
+      "эффектПамяти": {
+        "направление": "чтение-и-запись",
+        "байтов": 1,
+        "атомарноеПреобразование": {
+          "acquireПриRtНеZR": false,
+          "release": true,
+          "сбросРезервирования": "по-адресу-в-разделяемой-памяти",
+          "операция": "UMIN"
+        }
+      },
+      "источники": [
+        "https://github.com/rems-project/sail-arm/blob/329d5009fe33afcf6fa2cda0e52c1c1ed3d8a1d8/arm-v9.4-a/src/instrs64.sail",
+        "https://github.com/rems-project/sail-arm/blob/329d5009fe33afcf6fa2cda0e52c1c1ed3d8a1d8/arm-v9.4-a/src/v8_base.sail"
+      ]
+    },
+    {
+      "формы": [
+        "LDUMINAB_32_memop"
+      ],
+      "поляЧтения": [
+        "Rn",
+        "Rs"
+      ],
+      "поляЗаписи": [
+        "Rt"
+      ],
+      "поляСтековогоУказателя": [
+        "Rn"
+      ],
+      "состояниеЧтения": [],
+      "состояниеЗаписи": [],
+      "эффектПамяти": {
+        "направление": "чтение-и-запись",
+        "байтов": 1,
+        "атомарноеПреобразование": {
+          "acquireПриRtНеZR": true,
+          "release": false,
+          "сбросРезервирования": "по-адресу-в-разделяемой-памяти",
+          "операция": "UMIN"
+        }
+      },
+      "источники": [
+        "https://github.com/rems-project/sail-arm/blob/329d5009fe33afcf6fa2cda0e52c1c1ed3d8a1d8/arm-v9.4-a/src/instrs64.sail",
+        "https://github.com/rems-project/sail-arm/blob/329d5009fe33afcf6fa2cda0e52c1c1ed3d8a1d8/arm-v9.4-a/src/v8_base.sail"
+      ]
+    },
+    {
+      "формы": [
+        "LDUMINALB_32_memop"
+      ],
+      "поляЧтения": [
+        "Rn",
+        "Rs"
+      ],
+      "поляЗаписи": [
+        "Rt"
+      ],
+      "поляСтековогоУказателя": [
+        "Rn"
+      ],
+      "состояниеЧтения": [],
+      "состояниеЗаписи": [],
+      "эффектПамяти": {
+        "направление": "чтение-и-запись",
+        "байтов": 1,
+        "атомарноеПреобразование": {
+          "acquireПриRtНеZR": true,
+          "release": true,
+          "сбросРезервирования": "по-адресу-в-разделяемой-памяти",
+          "операция": "UMIN"
+        }
+      },
+      "источники": [
+        "https://github.com/rems-project/sail-arm/blob/329d5009fe33afcf6fa2cda0e52c1c1ed3d8a1d8/arm-v9.4-a/src/instrs64.sail",
+        "https://github.com/rems-project/sail-arm/blob/329d5009fe33afcf6fa2cda0e52c1c1ed3d8a1d8/arm-v9.4-a/src/v8_base.sail"
+      ]
+    },
+    {
+      "формы": [
+        "LDUMINH_32_memop"
+      ],
+      "поляЧтения": [
+        "Rn",
+        "Rs"
+      ],
+      "поляЗаписи": [
+        "Rt"
+      ],
+      "поляСтековогоУказателя": [
+        "Rn"
+      ],
+      "состояниеЧтения": [],
+      "состояниеЗаписи": [],
+      "эффектПамяти": {
+        "направление": "чтение-и-запись",
+        "байтов": 2,
+        "атомарноеПреобразование": {
+          "acquireПриRtНеZR": false,
+          "release": false,
+          "сбросРезервирования": "по-адресу-в-разделяемой-памяти",
+          "операция": "UMIN"
+        }
+      },
+      "источники": [
+        "https://github.com/rems-project/sail-arm/blob/329d5009fe33afcf6fa2cda0e52c1c1ed3d8a1d8/arm-v9.4-a/src/instrs64.sail",
+        "https://github.com/rems-project/sail-arm/blob/329d5009fe33afcf6fa2cda0e52c1c1ed3d8a1d8/arm-v9.4-a/src/v8_base.sail"
+      ]
+    },
+    {
+      "формы": [
+        "LDUMINLH_32_memop"
+      ],
+      "поляЧтения": [
+        "Rn",
+        "Rs"
+      ],
+      "поляЗаписи": [
+        "Rt"
+      ],
+      "поляСтековогоУказателя": [
+        "Rn"
+      ],
+      "состояниеЧтения": [],
+      "состояниеЗаписи": [],
+      "эффектПамяти": {
+        "направление": "чтение-и-запись",
+        "байтов": 2,
+        "атомарноеПреобразование": {
+          "acquireПриRtНеZR": false,
+          "release": true,
+          "сбросРезервирования": "по-адресу-в-разделяемой-памяти",
+          "операция": "UMIN"
+        }
+      },
+      "источники": [
+        "https://github.com/rems-project/sail-arm/blob/329d5009fe33afcf6fa2cda0e52c1c1ed3d8a1d8/arm-v9.4-a/src/instrs64.sail",
+        "https://github.com/rems-project/sail-arm/blob/329d5009fe33afcf6fa2cda0e52c1c1ed3d8a1d8/arm-v9.4-a/src/v8_base.sail"
+      ]
+    },
+    {
+      "формы": [
+        "LDUMINAH_32_memop"
+      ],
+      "поляЧтения": [
+        "Rn",
+        "Rs"
+      ],
+      "поляЗаписи": [
+        "Rt"
+      ],
+      "поляСтековогоУказателя": [
+        "Rn"
+      ],
+      "состояниеЧтения": [],
+      "состояниеЗаписи": [],
+      "эффектПамяти": {
+        "направление": "чтение-и-запись",
+        "байтов": 2,
+        "атомарноеПреобразование": {
+          "acquireПриRtНеZR": true,
+          "release": false,
+          "сбросРезервирования": "по-адресу-в-разделяемой-памяти",
+          "операция": "UMIN"
+        }
+      },
+      "источники": [
+        "https://github.com/rems-project/sail-arm/blob/329d5009fe33afcf6fa2cda0e52c1c1ed3d8a1d8/arm-v9.4-a/src/instrs64.sail",
+        "https://github.com/rems-project/sail-arm/blob/329d5009fe33afcf6fa2cda0e52c1c1ed3d8a1d8/arm-v9.4-a/src/v8_base.sail"
+      ]
+    },
+    {
+      "формы": [
+        "LDUMINALH_32_memop"
+      ],
+      "поляЧтения": [
+        "Rn",
+        "Rs"
+      ],
+      "поляЗаписи": [
+        "Rt"
+      ],
+      "поляСтековогоУказателя": [
+        "Rn"
+      ],
+      "состояниеЧтения": [],
+      "состояниеЗаписи": [],
+      "эффектПамяти": {
+        "направление": "чтение-и-запись",
+        "байтов": 2,
+        "атомарноеПреобразование": {
+          "acquireПриRtНеZR": true,
+          "release": true,
+          "сбросРезервирования": "по-адресу-в-разделяемой-памяти",
+          "операция": "UMIN"
+        }
+      },
+      "источники": [
+        "https://github.com/rems-project/sail-arm/blob/329d5009fe33afcf6fa2cda0e52c1c1ed3d8a1d8/arm-v9.4-a/src/instrs64.sail",
+        "https://github.com/rems-project/sail-arm/blob/329d5009fe33afcf6fa2cda0e52c1c1ed3d8a1d8/arm-v9.4-a/src/v8_base.sail"
+      ]
+    },
+    {
+      "формы": [
+        "LDUMIN_32_memop"
+      ],
+      "поляЧтения": [
+        "Rn",
+        "Rs"
+      ],
+      "поляЗаписи": [
+        "Rt"
+      ],
+      "поляСтековогоУказателя": [
+        "Rn"
+      ],
+      "состояниеЧтения": [],
+      "состояниеЗаписи": [],
+      "эффектПамяти": {
+        "направление": "чтение-и-запись",
+        "байтов": 4,
+        "атомарноеПреобразование": {
+          "acquireПриRtНеZR": false,
+          "release": false,
+          "сбросРезервирования": "по-адресу-в-разделяемой-памяти",
+          "операция": "UMIN"
+        }
+      },
+      "источники": [
+        "https://github.com/rems-project/sail-arm/blob/329d5009fe33afcf6fa2cda0e52c1c1ed3d8a1d8/arm-v9.4-a/src/instrs64.sail",
+        "https://github.com/rems-project/sail-arm/blob/329d5009fe33afcf6fa2cda0e52c1c1ed3d8a1d8/arm-v9.4-a/src/v8_base.sail"
+      ]
+    },
+    {
+      "формы": [
+        "LDUMINL_32_memop"
+      ],
+      "поляЧтения": [
+        "Rn",
+        "Rs"
+      ],
+      "поляЗаписи": [
+        "Rt"
+      ],
+      "поляСтековогоУказателя": [
+        "Rn"
+      ],
+      "состояниеЧтения": [],
+      "состояниеЗаписи": [],
+      "эффектПамяти": {
+        "направление": "чтение-и-запись",
+        "байтов": 4,
+        "атомарноеПреобразование": {
+          "acquireПриRtНеZR": false,
+          "release": true,
+          "сбросРезервирования": "по-адресу-в-разделяемой-памяти",
+          "операция": "UMIN"
+        }
+      },
+      "источники": [
+        "https://github.com/rems-project/sail-arm/blob/329d5009fe33afcf6fa2cda0e52c1c1ed3d8a1d8/arm-v9.4-a/src/instrs64.sail",
+        "https://github.com/rems-project/sail-arm/blob/329d5009fe33afcf6fa2cda0e52c1c1ed3d8a1d8/arm-v9.4-a/src/v8_base.sail"
+      ]
+    },
+    {
+      "формы": [
+        "LDUMINA_32_memop"
+      ],
+      "поляЧтения": [
+        "Rn",
+        "Rs"
+      ],
+      "поляЗаписи": [
+        "Rt"
+      ],
+      "поляСтековогоУказателя": [
+        "Rn"
+      ],
+      "состояниеЧтения": [],
+      "состояниеЗаписи": [],
+      "эффектПамяти": {
+        "направление": "чтение-и-запись",
+        "байтов": 4,
+        "атомарноеПреобразование": {
+          "acquireПриRtНеZR": true,
+          "release": false,
+          "сбросРезервирования": "по-адресу-в-разделяемой-памяти",
+          "операция": "UMIN"
+        }
+      },
+      "источники": [
+        "https://github.com/rems-project/sail-arm/blob/329d5009fe33afcf6fa2cda0e52c1c1ed3d8a1d8/arm-v9.4-a/src/instrs64.sail",
+        "https://github.com/rems-project/sail-arm/blob/329d5009fe33afcf6fa2cda0e52c1c1ed3d8a1d8/arm-v9.4-a/src/v8_base.sail"
+      ]
+    },
+    {
+      "формы": [
+        "LDUMINAL_32_memop"
+      ],
+      "поляЧтения": [
+        "Rn",
+        "Rs"
+      ],
+      "поляЗаписи": [
+        "Rt"
+      ],
+      "поляСтековогоУказателя": [
+        "Rn"
+      ],
+      "состояниеЧтения": [],
+      "состояниеЗаписи": [],
+      "эффектПамяти": {
+        "направление": "чтение-и-запись",
+        "байтов": 4,
+        "атомарноеПреобразование": {
+          "acquireПриRtНеZR": true,
+          "release": true,
+          "сбросРезервирования": "по-адресу-в-разделяемой-памяти",
+          "операция": "UMIN"
+        }
+      },
+      "источники": [
+        "https://github.com/rems-project/sail-arm/blob/329d5009fe33afcf6fa2cda0e52c1c1ed3d8a1d8/arm-v9.4-a/src/instrs64.sail",
+        "https://github.com/rems-project/sail-arm/blob/329d5009fe33afcf6fa2cda0e52c1c1ed3d8a1d8/arm-v9.4-a/src/v8_base.sail"
+      ]
+    },
+    {
+      "формы": [
+        "LDUMIN_64_memop"
+      ],
+      "поляЧтения": [
+        "Rn",
+        "Rs"
+      ],
+      "поляЗаписи": [
+        "Rt"
+      ],
+      "поляСтековогоУказателя": [
+        "Rn"
+      ],
+      "состояниеЧтения": [],
+      "состояниеЗаписи": [],
+      "эффектПамяти": {
+        "направление": "чтение-и-запись",
+        "байтов": 8,
+        "атомарноеПреобразование": {
+          "acquireПриRtНеZR": false,
+          "release": false,
+          "сбросРезервирования": "по-адресу-в-разделяемой-памяти",
+          "операция": "UMIN"
+        }
+      },
+      "источники": [
+        "https://github.com/rems-project/sail-arm/blob/329d5009fe33afcf6fa2cda0e52c1c1ed3d8a1d8/arm-v9.4-a/src/instrs64.sail",
+        "https://github.com/rems-project/sail-arm/blob/329d5009fe33afcf6fa2cda0e52c1c1ed3d8a1d8/arm-v9.4-a/src/v8_base.sail"
+      ]
+    },
+    {
+      "формы": [
+        "LDUMINL_64_memop"
+      ],
+      "поляЧтения": [
+        "Rn",
+        "Rs"
+      ],
+      "поляЗаписи": [
+        "Rt"
+      ],
+      "поляСтековогоУказателя": [
+        "Rn"
+      ],
+      "состояниеЧтения": [],
+      "состояниеЗаписи": [],
+      "эффектПамяти": {
+        "направление": "чтение-и-запись",
+        "байтов": 8,
+        "атомарноеПреобразование": {
+          "acquireПриRtНеZR": false,
+          "release": true,
+          "сбросРезервирования": "по-адресу-в-разделяемой-памяти",
+          "операция": "UMIN"
+        }
+      },
+      "источники": [
+        "https://github.com/rems-project/sail-arm/blob/329d5009fe33afcf6fa2cda0e52c1c1ed3d8a1d8/arm-v9.4-a/src/instrs64.sail",
+        "https://github.com/rems-project/sail-arm/blob/329d5009fe33afcf6fa2cda0e52c1c1ed3d8a1d8/arm-v9.4-a/src/v8_base.sail"
+      ]
+    },
+    {
+      "формы": [
+        "LDUMINA_64_memop"
+      ],
+      "поляЧтения": [
+        "Rn",
+        "Rs"
+      ],
+      "поляЗаписи": [
+        "Rt"
+      ],
+      "поляСтековогоУказателя": [
+        "Rn"
+      ],
+      "состояниеЧтения": [],
+      "состояниеЗаписи": [],
+      "эффектПамяти": {
+        "направление": "чтение-и-запись",
+        "байтов": 8,
+        "атомарноеПреобразование": {
+          "acquireПриRtНеZR": true,
+          "release": false,
+          "сбросРезервирования": "по-адресу-в-разделяемой-памяти",
+          "операция": "UMIN"
+        }
+      },
+      "источники": [
+        "https://github.com/rems-project/sail-arm/blob/329d5009fe33afcf6fa2cda0e52c1c1ed3d8a1d8/arm-v9.4-a/src/instrs64.sail",
+        "https://github.com/rems-project/sail-arm/blob/329d5009fe33afcf6fa2cda0e52c1c1ed3d8a1d8/arm-v9.4-a/src/v8_base.sail"
+      ]
+    },
+    {
+      "формы": [
+        "LDUMINAL_64_memop"
+      ],
+      "поляЧтения": [
+        "Rn",
+        "Rs"
+      ],
+      "поляЗаписи": [
+        "Rt"
+      ],
+      "поляСтековогоУказателя": [
+        "Rn"
+      ],
+      "состояниеЧтения": [],
+      "состояниеЗаписи": [],
+      "эффектПамяти": {
+        "направление": "чтение-и-запись",
+        "байтов": 8,
+        "атомарноеПреобразование": {
+          "acquireПриRtНеZR": true,
+          "release": true,
+          "сбросРезервирования": "по-адресу-в-разделяемой-памяти",
+          "операция": "UMIN"
+        }
+      },
+      "источники": [
+        "https://github.com/rems-project/sail-arm/blob/329d5009fe33afcf6fa2cda0e52c1c1ed3d8a1d8/arm-v9.4-a/src/instrs64.sail",
+        "https://github.com/rems-project/sail-arm/blob/329d5009fe33afcf6fa2cda0e52c1c1ed3d8a1d8/arm-v9.4-a/src/v8_base.sail"
+      ]
     }
   ]
 }
