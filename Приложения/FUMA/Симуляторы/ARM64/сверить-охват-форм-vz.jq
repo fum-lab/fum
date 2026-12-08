@@ -104,6 +104,7 @@ def liveLevels($forms):
                  ([."кодировки"[]."путь"] | sort) !=
                  ([$forms[] | select(."путь"[0:2] == ["A64","ldst"]
                     and (."путь"[2] as $family | ($expected.memory | index($family)) != null)
+                    and (."операция" | endswith("_fpsimd") | not)
                     and ."ресурсыИнструкции"."эффектПамяти" != null
                     and (."ресурсыИнструкции"."эффектПамяти"."элементов" // 1) == ($expected.elements // 1))
                     | ."путь"] | sort))

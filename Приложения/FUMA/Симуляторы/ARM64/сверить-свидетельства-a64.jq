@@ -1,6 +1,28 @@
 # Формы поступают на stdin, каталог регистров и свидетельства — через --slurpfile.
 include "кодировка-a64" {search:"./"};
 include "поток-графов-a64" {search:"./"};
+def simdRegisterMemoryForm:
+    ."путь" as $path
+    | $path[0:2] == ["A64","ldst"]
+      and ($path[-1] | test("^((LDR|STR)_[BHQSD]_ldst_(pos|immpre|immpost)|(LDUR|STUR)_[BHQSD]_ldst_unscaled|(LDR|STR)_(BL|[HQSD])_ldst_regoff)$"));
+
+def checkSimdRegisterMemoryResources($form; $resources):
+    if $form | simdRegisterMemoryForm then
+      INDEX($form."поляКодировки"[] | select(."имя" != null); ."имя") as $bits
+      | $form."путь"[2] as $mode
+      | ($bits.opc."шаблон" | endswith("1")) as $load
+      | ($mode | IN("ldst_immpre","ldst_immpost")) as $writeback
+      | {"0000":1,"0001":1,"0010":16,"0011":16,"0100":2,"0101":2,
+         "1000":4,"1001":4,"1100":8,"1101":8}[$bits.size."шаблон" + $bits.opc."шаблон"] as $width
+      | $width != null and $bits.VR."шаблон" == "1"
+        and $resources."эффектПамяти" == ({"байтов":$width,"направление":(if $load then "чтение" else "запись" end)}
+              + if $writeback then {"индексация":(if $mode == "ldst_immpre" then "до-доступа" else "после-доступа" end)} else {} end)
+        and $resources."поляЧтения" == (["Rn"] + (if $mode == "ldst_regoff" then ["Rm"] else [] end) + (if $load then [] else ["Rt"] end))
+        and $resources."поляЗаписи" == ((if $load then ["Rt"] else [] end) + (if $writeback then ["Rn"] else [] end))
+        and $resources."поляСтековогоУказателя" == ["Rn"]
+        and $resources."состояниеЧтения" == [] and $resources."состояниеЗаписи" == []
+    else true end;
+
 def one: length == 1;
 def accessor:
     {"MRS": "A64.MRS", "MSR_reg": "A64.MSRregister", "MSR_imm": "A64.MSRimmediate"}[."операция"];
@@ -634,6 +656,7 @@ def attachFormResources($forms; $manifest; $conditions):
              and checkRcpcResources($matches[0]; $resources)
              and checkAtomicMemoryResources($matches[0]; $resources)
              and checkExclusiveResources($matches[0]; $resources)
+             and checkSimdRegisterMemoryResources($matches[0]; $resources)
              and ($resources | if has("эффектПамяти") then
                     ."эффектПамяти" as $memory
                     | ($memory | type == "object"
@@ -651,7 +674,7 @@ def attachFormResources($forms; $manifest; $conditions):
                               "вид":(if $load then "acquire" else "release" end),
                               "ограниченное":($matches[0]."операция" | test("^(LDLAR|STLLR)"))}
                          elif $matches[0]."путь"[2] == "ldapstl_unscaled" then true else $memory | has("упорядочение") | not end)
-                    and ($memory."байтов" != 16 or $matches[0]."путь"[0:3] == ["A64","ldst","comswappr"])
+                    and ($memory."байтов" != 16 or $matches[0]."путь"[0:3] == ["A64","ldst","comswappr"] or ($matches[0] | simdRegisterMemoryForm))
                     and (if $matches[0]."путь"[0:3] == ["A64","ldst","comswap"] or
                             $matches[0]."путь"[0:3] == ["A64","ldst","comswappr"] then
                           ($matches[0]."путь"[2] == "comswappr") as $pair
