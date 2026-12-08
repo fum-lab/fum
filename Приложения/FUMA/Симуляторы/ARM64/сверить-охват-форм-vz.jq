@@ -52,6 +52,7 @@ def liveLevels($forms):
           {probe: ."проверкаЛитераловИLDTRVZ", scenario: "--vz-литералы-и-ldtr-el0", count: 16,
            memory: ["loadlit","ldst_unpriv"]},
           {probe: ."проверкаПрямыхПереходовVZ", scenario: "--vz-переходы-el0", count: 9, branches: true},
+          {probe: ."проверкаПеременныхСдвиговVZ", scenario: "--vz-переменные-сдвиги-el0", count: 8, variableShifts: true},
           {probe: ."проверкаАдресовPCVZ", scenario: "--vz-адреса-pc-el0", count: 4, pcAddresses: true},
           {probe: ."проверкаРегистровыхПереходовVZ", scenario: "--vz-регистровые-переходы-el0", count: 3, registerBranches: true},
           {probe: ."проверкаPACПереходовVZ", scenario: "--vz-pac-переходы-el0", count: 10, pacBranches: true},
@@ -78,6 +79,14 @@ def liveLevels($forms):
                     and ."путь"[-1] != "BC_only_condbranch"
                     and ."ресурсыИнструкции"."полеПерехода" != null) | ."путь"] | sort)
                   or ."значения" != {"условныхФорм":7,"исходовНаФорму":2,"BLВозвращаетсяКСледующемуСлову":true}))
+             or ($expected.variableShifts == true and
+                 (."слова" != ["1acb2149","1acb2549","1acb2949","1acb2d49",
+                                "9acb2149","9acb2549","9acb2949","9acb2d49"]
+                  or [."кодировки"[]."путь"] !=
+                     [("32","64") as $width | ("LSLV","LSRV","ASRV","RORV") as $op
+                      | ["A64","dpreg","dp_2src",($op + "_" + $width + "_dp_2src")]]
+                  or ."значения" != {"NZCV":"a0000000","32":[32,34],"64":[64,66],
+                                     "вход":"8123456581234566","весьXНазначения":true}))
              or ($expected.pcAddresses == true and
                  (."слова" != ["30000069","70ffff89","b0000009","f0ffffe9"]
                   or [."кодировки"[]."путь"] !=
