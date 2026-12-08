@@ -539,6 +539,10 @@ def liveLevels($forms):
                   ([$forms[] | select(."тип"=="Instruction.Instruction" and
                     ."путь"[0:3]==["A64","simd_dp","floatdp1"] and ."условиеПрофиля"==true) | ."путь"]|sort)
                   or (."слова"|unique|length)!=47
+                  or ([$forms[] | select(."тип"=="Instruction.Instruction" and
+                       ."путь"[0:3]==["A64","simd_dp","floatdp1"] and ."условиеПрофиля"==true)
+                       | ."ресурсыИнструкции"."состояниеЗаписи"] | group_by(.) | map([.[0],length]))
+                     != [[[],9],[["FPSR"],38]]
                   or ."значения" != {"форм":47,"случаев":47,"преобразованийШирины":6,"округлений":29}))
              or ($expected.scalarFPFused == true and
                  (([."кодировки"[]."путь"]|sort) !=
