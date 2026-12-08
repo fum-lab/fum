@@ -1,3 +1,11 @@
+#if defined(FUMA_MESSAGE_LOR_WITHOUT_REGIONS)
+#define FUMA_MESSAGE_ACQUIRE ldlar
+#define FUMA_MESSAGE_RELEASE stllr
+#else
+#define FUMA_MESSAGE_ACQUIRE ldar
+#define FUMA_MESSAGE_RELEASE stlr
+#endif
+
 .text
 .Limage:
     b primary
@@ -15,6 +23,10 @@ primary:
     cbnz x9, .Lfailure
     bl .LmapNormalRAM
     bl .LcheckMMU
+#if defined(FUMA_MESSAGE_LOR_WITHOUT_REGIONS)
+    mrs x9, lorid_el1
+    cbnz x9, .Lfailure
+#endif
     movz x0, #3
     movk x0, #0xc400, lsl #16
     mov x1, #1
@@ -35,9 +47,9 @@ primary:
 #endif
     mvn x23, x22
     str x23, [x19, #8]
-    stlr x22, [x20]
+    FUMA_MESSAGE_RELEASE x22, [x20]
 .LwaitAck:
-    ldar x24, [x21]
+    FUMA_MESSAGE_ACQUIRE x24, [x21]
     cmp x24, x22
     b.ne .LwaitAck
     cmp x22, #4096
@@ -64,11 +76,15 @@ secondary:
     adr x0, .LramTable
     bl .LactivateNormalRAM
     bl .LcheckMMU
+#if defined(FUMA_MESSAGE_LOR_WITHOUT_REGIONS)
+    mrs x9, lorid_el1
+    cbnz x9, .Lfailure
+#endif
     sub x20, x19, #128
     sub x21, x19, #256
     mov x22, #1
 .Lreceive:
-    ldar x23, [x20]
+    FUMA_MESSAGE_ACQUIRE x23, [x20]
     cmp x23, x22
     b.ne .Lreceive
     ldp x23, x24, [x19]
@@ -77,7 +93,7 @@ secondary:
     mvn x23, x22
     cmp x24, x23
     b.ne .Lfailure
-    stlr x22, [x21]
+    FUMA_MESSAGE_RELEASE x22, [x21]
     cmp x22, #4096
     b.eq .Lfailure
     add x22, x22, #1

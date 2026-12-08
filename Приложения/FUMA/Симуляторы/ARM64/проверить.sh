@@ -1685,15 +1685,24 @@ case "${1:-}" in
             printf 'Apple VM: %s проверок инструкций подтверждены на EL0\n' "${#words[@]}"
         fi
         ;;
---vz-обмен-памятью)
+--vz-обмен-памятью|--vz-обмен-lor-без-областей)
         [[ $# == 1 || ( $# == 2 && $2 == --квитанция ) ]] || exit 2
         build_vz
-        assemble_source vz-ordered-message "$source_dir/проба-обмена-vz.S"
-        assemble_source vz-ordered-message-control "$source_dir/проба-обмена-vz.S" -DFUMA_MESSAGE_BAD_PAYLOAD
-        image="$output/vz-ordered-message.Image"
-        control="$output/vz-ordered-message-control.Image"
-        bounded "$output/vz" --проверить-arm64 "$image" --два-vcpu > "$output/vz-ordered-message.stdout"
-        printf 'FUMA:VZ:PSCI:OFF\n' | cmp - "$output/vz-ordered-message.stdout"
+        stem=vz-ordered-message
+        options=()
+        lor=false
+        if [[ $1 == --vz-обмен-lor-без-областей ]]; then
+            stem=vz-lor-message
+            options+=(-march=armv8.4-a -DFUMA_MESSAGE_LOR_WITHOUT_REGIONS)
+            lor=true
+        fi
+        assemble_source "$stem" "$source_dir/проба-обмена-vz.S" ${options[@]+"${options[@]}"}
+        assemble_source "$stem-control" "$source_dir/проба-обмена-vz.S" \
+            ${options[@]+"${options[@]}"} -DFUMA_MESSAGE_BAD_PAYLOAD
+        image="$output/$stem.Image"
+        control="$output/$stem-control.Image"
+        bounded "$output/vz" --проверить-arm64 "$image" --два-vcpu > "$output/$stem.stdout"
+        printf 'FUMA:VZ:PSCI:OFF\n' | cmp - "$output/$stem.stdout"
         for variant in одно-ядро подмена; do
             status=0
             if [[ "$variant" == одно-ядро ]]; then
@@ -1702,16 +1711,19 @@ case "${1:-}" in
                 args=("$control" --два-vcpu)
             fi
             bounded "$output/vz" --проверить-arm64 "${args[@]}" \
-                > "$output/vz-ordered-message-$variant.stdout" 2> "$output/vz-ordered-message-$variant.stderr" || status=$?
-            [[ "$status" == 4 && ! -s "$output/vz-ordered-message-$variant.stdout" ]]
-            printf 'FUMA:VZ:TIMEOUT\n' | cmp - "$output/vz-ordered-message-$variant.stderr"
+                > "$output/$stem-$variant.stdout" 2> "$output/$stem-$variant.stderr" || status=$?
+            [[ "$status" == 4 && ! -s "$output/$stem-$variant.stdout" ]]
+            printf 'FUMA:VZ:TIMEOUT\n' | cmp - "$output/$stem-$variant.stderr"
         done
         if [[ $# == 2 ]]; then
-            jq -cn --arg image "$(shasum -a 256 < "$image" | cut -d' ' -f1)" \
+            jq -cn --arg scenario "$1" --argjson lor "$lor" --arg image "$(shasum -a 256 < "$image" | cut -d' ' -f1)" \
                 --arg control "$(shasum -a 256 < "$control" | cut -d' ' -f1)" \
-                '{"сценарий":"--vz-обмен-памятью","vCPU":2,"уровень":1,"раундов":4096,
+                '{"сценарий":$scenario,"vCPU":2,"уровень":1,"раундов":4096,
                   "память":"Normal Write-Back Inner Shareable","образSHA256":$image,
-                  "контрольSHA256":$control,"одноЯдроОтклонено":true,"подменаОтклонена":true}'
+                  "контрольSHA256":$control,"одноЯдроОтклонено":true,"подменаОтклонена":true}
+                 + (if $lor then {"LORID_EL1":"0000000000000000","областиLOR":0,"дескрипторыLOR":0} else {} end)'
+        elif [[ "$lor" == true ]]; then
+            printf 'Apple VM: 4096 передач через STLLR и LDLAR на двух vCPU без областей LOR\n'
         else
             printf 'Apple VM: 4096 передач через STLR и LDAR на двух vCPU\n'
         fi
