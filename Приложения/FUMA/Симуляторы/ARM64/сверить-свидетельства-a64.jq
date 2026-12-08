@@ -86,6 +86,24 @@ def checkPrefetchAndAuthenticatedMemoryResources($form; $resources):
           and $resources."состояниеЗаписи"==[]
     else true end;
 
+def checkSystemHintResources($form; $resources):
+    ($form."путь"[-1]|split("_")[0]) as $name
+    | if $form."путь"[0:3]==["A64","control","hints"] and
+           ($name|test("^(NOP|YIELD|WFE|WFI|SEV|SEVL|ESB|CSDB|HINT|XPACLRI|(PAC|AUT)I[AB](1716|Z|SP))$")) then
+        ($name|endswith("1716")) as $pair
+        | ($name|endswith("SP")) as $stack
+        | ($name|test("^(PAC|AUT)")) as $pointer
+        | ("AP"+$form."операция"[-2:]) as $key
+        | $resources."эффектПодсказки"==$name and $resources."поляЧтения"==[] and $resources."поляЗаписи"==[]
+          and $resources."состояниеЧтения"==(if $pointer then
+               (if $pair then ["X17","X16"] else ["X30"]+(if $stack then ["SP"] else [] end) end)
+                +["PSTATE",$key+"KeyHi_EL1",$key+"KeyLo_EL1"]
+             elif $name=="XPACLRI" then ["X30","PSTATE"]
+             elif $name|IN("WFE","WFI","ESB") then ["PSTATE"] else [] end)
+          and $resources."состояниеЗаписи"==(if $pair then ["X17"]
+             elif $pointer or $name=="XPACLRI" then ["X30"] else [] end)
+    else $resources."эффектПодсказки"==null end;
+
 def one: length == 1;
 def accessor:
     {"MRS": "A64.MRS", "MSR_reg": "A64.MSRregister", "MSR_imm": "A64.MSRimmediate"}[."операция"];
@@ -645,6 +663,8 @@ def checkGraphWordRegisters($form; $resources; $abi):
       error("Граф использует эксклюзивный монитор вне соглашения доступа")
     elif $resources | has("эффектПамяти") then
       error("Граф " + ."граф" + " использует слово " + ."слово" + " с эффектом памяти без соглашения доступа")
+    elif $resources."эффектПодсказки" != null and $resources."эффектПодсказки" != "NOP" then
+      error("Граф использует системную подсказку вне соглашения графов")
     elif $resources."условиеКонтекста" != null then
       error("Граф " + ."граф" + " использует операцию вне контекста исполнения графа")
     elif $resources."аутентификацияПерехода" != null then
@@ -830,6 +850,7 @@ def attachFormResources($forms; $manifest; $conditions):
              and all(["состояниеЧтения", "состояниеЗаписи"][]; . as $key
                  | ($resources[$key] | type == "array" and length == (unique | length)
                    and (. - (["NZCV", "PC", "BTypeNext", "X30", "SP", "ELR", "SPSR", "PSTATE", "DLR_EL0", "DSPSR_EL0", "EDSCR"]
+                       + (if $matches[0]."путь"[0:3]==["A64","control","hints"] then ["X16","X17"] else [] end)
                        + (if $key == "состояниеЧтения" then
                             [("IA","IB","DA","DB","GA") as $keyKind | ("Hi","Lo") as $half
                              | "AP" + $keyKind + "Key" + $half + "_EL1"]
@@ -985,6 +1006,7 @@ def attachFormResources($forms; $manifest; $conditions):
                 else true end)
              and checkSimdLiteralMemoryResources($matches[0]; $resources)
              and checkPrefetchAndAuthenticatedMemoryResources($matches[0]; $resources)
+             and checkSystemHintResources($matches[0]; $resources)
              and checkRcpcResources($matches[0]; $resources)
              and checkAtomicMemoryResources($matches[0]; $resources)
              and checkExclusiveResources($matches[0]; $resources)
@@ -1087,7 +1109,8 @@ def attachFormResources($forms; $manifest; $conditions):
                      else ($resources."видПерехода" | IN("безусловный","вызов"))
                        and ($resources."полеПерехода" == "imm26" or $resources."полеКосвенногоПерехода" == "Rn") end)
                     and (($resources."состояниеЗаписи" | index("X30")) != null) == ($resources."видПерехода" == "вызов")
-                  else ($resources."состояниеЗаписи" | index("X30")) == null end)
+                  else ($resources."состояниеЗаписи" | index("X30")) == null
+                         or ($matches[0]."путь"[0:3]==["A64","control","hints"]) end)
              and ($resources."полеПерехода" == null or
                   any($matches[0]."поляКодировки"[]?;
                       ."имя" == $resources."полеПерехода" and (."ширина" | IN(14,19,26))))
