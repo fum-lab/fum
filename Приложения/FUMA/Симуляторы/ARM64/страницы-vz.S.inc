@@ -385,6 +385,9 @@
 #endif
     cmp w0, w1
     b.ne .Lfailure
+#ifdef FUMA_PAGE_TIMING
+    bl .LpageTimingRetire
+#endif
     dsb sy
     msr SCTLR_EL1, x24
     isb
@@ -413,6 +416,9 @@
     b.ne .Lfailure
 #ifdef FUMA_TEST_PAGE_PUBLISH
     bl .LpagePublish
+#endif
+#ifdef FUMA_PAGE_TIMING
+    bl .LpageTimingPersist
 #endif
     b .Lstop
 
@@ -568,6 +574,11 @@
     tlbi vmalle1is
     dsb ish
     isb
+#ifdef FUMA_PAGE_TIMING
+    adr x10, .LpageTimingReceipt
+    mrs x11, CNTVCT_EL0
+    str x11, [x10, #24]
+#endif
     eret
 
 #ifdef FUMA_PAGE_HISTORY_DISK
@@ -594,6 +605,9 @@
 #include "представление-страницы.S.inc"
 #include "публикация-истории-страницы.S.inc"
 #include "квитанция-расхождения-страницы.S.inc"
+#ifdef FUMA_PAGE_TIMING
+#include "время-жизни-кадра.S.inc"
+#endif
 #endif
 
     // Только синхронное исключение в текущем EL может восстановить эту страницу.

@@ -71,6 +71,10 @@ while IFS= read -r value; do history_values+=("$value"); done < "$temp/резу�
     save("view-checksum",$bad);
 ' -- "$temp" "${history_values[@]}"
 cmp "$temp/early" <(head -c "$(wc -c < "$temp/early" | tr -d '[:space:]')" "$temp/history")
+if [[ $1 == --vz-учёт-кадров ]]; then
+    source "$source_dir/проверить-время-жизни-кадра.sh.inc"
+    return
+fi
 if [[ $1 == --vz-история-страницы-на-диске ]]; then
     assemble vz-history-disk "${page_args[@]}" -DFUMA_VZ_PAGE_PAGING -DFUMA_TEST_LAZY_PAGE \
         "-DFUMA_PAGE_FRAMES=$frames" "$bank_code" -DFUMA_PAGE_HISTORY -DFUMA_PAGE_HISTORY_DISK
