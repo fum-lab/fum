@@ -72,6 +72,15 @@ def floatIntegerInstruction($op; $args):
        else $dst.width+$src.width end) as $width
     | [($op|ascii_upcase) + "_" + $width + "_float2int", {Rd:$dst.bits,Rn:$src.bits}];
 
+def vectorLogicalInstruction($op; $args):
+    if ($args|length)!=3 then error("Логическая SIMD-команда требует три регистра") else . end
+    | ($args | map(capture("^v(?<n>[0-9]|[12][0-9]|3[01])[.](?<width>8b|16b)$")
+                   // error("Неверный векторный регистр логической команды"))) as [$d,$n,$m]
+    | if $d.width!=$n.width or $d.width!=$m.width then error("Разная ширина SIMD-регистров") else . end
+    | [($op|ascii_upcase) + "_asimdsame_only",
+       {Q:(if $d.width=="16b" then "1" else "0" end),
+        Rd:uint($d.n|tonumber;5), Rn:uint($n.n|tonumber;5), Rm:uint($m.n|tonumber;5)}];
+
 def extractInstruction($args):
     if ($args | length) != 4 then error("EXTR требует три регистра и смещение") else . end
     | (if $args[0] | startswith("x") then "x" else "w" end) as $prefix
@@ -227,6 +236,8 @@ def instruction($labels; $pc; $wordCount; $pageOffset):
         ["SUBS_64S_addsub_imm", {Rd:"11111", Rn:uint($args[0]|reg;5), imm12:uint($args[1]|imm;12), sh:"0"}]
       elif $op == "cmp" and ($args|length) == 2 then
         ["SUBS_64_addsub_shift", shifted(31; $args[0]|reg; $args[1]|reg)]
+      elif ($op|IN("and","bic","orr","orn","eor","bsl","bit","bif")) and ($args[0]|startswith("v"))
+        then vectorLogicalInstruction($op; $args)
       elif ($op|IN("add","sub","and","eor","orr")) and ($args|length) == 3 then
         [{add:"ADD_64_addsub_shift", sub:"SUB_64_addsub_shift",
           and:"AND_64_log_shift", eor:"EOR_64_log_shift", orr:"ORR_64_log_shift"}[$op],
