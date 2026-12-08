@@ -1727,15 +1727,25 @@ def compareTPIDRRORejection:
         true; "сверкаЗапретаTPIDRROEL0"; []; tpidrroRejectionWord);
 
 def accessCoverageByLevel:
-    [.[] | ."правилаПоEL" | to_entries[] | .key as $level | .value
+    [.[] as $access | $access."правилаПоEL" | to_entries[]
+        | .key as $level | .value
+        | ("EL" + ($access."гостевоеИсполнение"."уровень" | tostring)) as $success
+        | (($access."гостевойОтказ"."уровниОтказа" // [$access."гостевойОтказ"."уровеньОтказа"])
+           | map(select(type == "number") | "EL" + tostring)) as $rejections
         | {"уровень":$level,
            "наличиеУровня":."наличиеУровня",
+           "гостевоеИсполнение":($success == $level),
+           "гостевойОтказ":(($rejections | index($level)) != null),
+           "ветвьПослеНастройкиGIC":($level == "EL1" and $access."ветвьПослеНастройкиGIC" != null),
            "результат": (if ."ветвь" != null then "ветвь-определена"
                         else ."причина" // "причина-не-определена" end)}]
     | group_by(."уровень")
     | map({key:.[0]."уровень", value: { "всего":length,
+        "сГостевымИсполнением": (map(select(."гостевоеИсполнение")) | length),
+        "сГостевымОтказом": (map(select(."гостевойОтказ")) | length),
+        "сВетвьюПослеНастройкиGIC": (map(select(."ветвьПослеНастройкиGIC")) | length),
         "группы": (group_by([."наличиеУровня", ."результат"])
-            | map(.[0] + {"позиций":length} | del(."уровень")))}})
+            | map(length as $count | .[0] | {"наличиеУровня","результат","позиций":$count}))}})
     | from_entries;
 
 def cntfrqWriteAccess:
