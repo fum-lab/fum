@@ -1,10 +1,12 @@
 include "эффекты-sail";
 include "эксклюзивные-эффекты-sail";
+include "эффекты-rcpc-sail";
 
 def unaryOperation:
     IN("RBIT_int","REV16_int","REV32_int","REV","CLZ_int","CLS_int","CTZ","CNT","ABS");
 
 . as $catalog
+| ($catalog | rcpcResourceGroups($sail; $sailBase)) as $rcpcGroups
 | checkMonitorBodies($sail; $sailBase) | $catalog
 | [."формы"[] | select(logicalForm)] as $logical
 | [."формы"[] | select(."тип" == "Instruction.Instruction" and
@@ -150,4 +152,5 @@ def unaryOperation:
          else [] end))
   })
 | . + ($catalog | exclusiveResourceGroups($sail))
+| . + $rcpcGroups
 | {"схема":"fum.a64-form-resources.1","источник":$catalog."источник","группы":.}

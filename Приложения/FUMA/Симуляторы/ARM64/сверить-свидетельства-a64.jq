@@ -428,6 +428,25 @@ def signedBits:
     reduce (.[1:] | explode[]) as $bit
       ((if .[0:1] == "1" then -1 else 0 end); 2 * . + $bit - 48);
 
+def checkRcpcResources($form; $resources):
+    $resources."эффектПамяти" as $memory
+    | if $form."путь"[0:3]==["A64","ldst","ldapstl_unscaled"] then
+        INDEX($form."поляКодировки"[] | select(."имя"!=null); ."имя") as $bits
+        | ($form."операция"|startswith("LD")) as $load
+        | ({"00":1,"01":2,"10":4,"11":8}[$bits.size."шаблон"]) as $width
+        | ($width != null and $bits.imm9."ширина"==9 and $bits.imm9."смещение"==12)
+        and $resources."поляЧтения" == (if $load then ["Rn"] else ["Rn","Rt"] end)
+        and $resources."поляЗаписи" == (if $load then ["Rt"] else [] end)
+        and $resources."поляСтековогоУказателя" == ["Rn"]
+        and $resources."состояниеЧтения" == [] and $resources."состояниеЗаписи" == []
+        and $memory == ({"байтов":$width,"направление":(if $load then "чтение" else "запись" end),
+            "полеЗнаковогоСмещения":"imm9",
+            "упорядочение":(if $load then {"вид":"acquire","ограниченное":false,"модель":"RCpc"}
+                           else {"вид":"release","ограниченное":false} end)}
+            + (if $load then {"расширение":(if $bits.opc."шаблон"|startswith("1") then "знаковое" else "нулевое" end)}
+               else {} end))
+      else ($memory."полеЗнаковогоСмещения"==null and $memory."расширение"==null) end;
+
 def checkExclusiveResources($form; $resources):
     $resources."эксклюзивныйМонитор" as $monitor
     | if $form."путь" == ["A64","control","barriers","CLREX_BN_barriers"] then
@@ -550,11 +569,12 @@ def attachFormResources($forms; $manifest; $conditions):
                           else [] end))) == []))
              and ($resources."источники" | type == "array" and length > 0
                   and all(.[]; type == "string" and startswith("https://")))
+             and checkRcpcResources($matches[0]; $resources)
              and checkExclusiveResources($matches[0]; $resources)
              and ($resources | if has("эффектПамяти") then
                     ."эффектПамяти" as $memory
                     | ($memory | type == "object"
-                      and (keys - ["байтов","индексация","направление","правилоПривилегий","элементов","упорядочение","сравнениеИЗамена"]) == []
+                      and (keys - ["байтов","индексация","направление","правилоПривилегий","элементов","упорядочение","сравнениеИЗамена","полеЗнаковогоСмещения","расширение"]) == []
                       and (."байтов" | IN(1,2,4,8,16)) and (."направление" | IN("чтение","запись","чтение-и-запись")))
                     and (if $memory | has("правилоПривилегий") then
                           $memory."правилоПривилегий" == "AArch64_IsUnprivAccessPriv"
@@ -567,7 +587,7 @@ def attachFormResources($forms; $manifest; $conditions):
                           and $memory."упорядочение" == {
                               "вид":(if $load then "acquire" else "release" end),
                               "ограниченное":($matches[0]."операция" | test("^(LDLAR|STLLR)"))}
-                         else $memory | has("упорядочение") | not end)
+                         elif $matches[0]."путь"[2] == "ldapstl_unscaled" then true else $memory | has("упорядочение") | not end)
                     and ($memory."байтов" != 16 or $matches[0]."путь"[0:3] == ["A64","ldst","comswappr"])
                     and (if $matches[0]."путь"[0:3] == ["A64","ldst","comswap"] or
                             $matches[0]."путь"[0:3] == ["A64","ldst","comswappr"] then
