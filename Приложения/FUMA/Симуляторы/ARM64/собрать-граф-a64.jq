@@ -107,6 +107,26 @@ def vectorUnaryInstruction($op; $args):
        (vectorRegisterFields($d; $n; $n) | del(.Rm))
        + {size:(if $name=="rbit" then "01" else vectorSize($d.width) end)}];
 
+def vectorWidthChangeInstruction($op; $args):
+    ($op|endswith("2")) as $upper
+    | ($op|rtrimstr("2")) as $name
+    | ($name=="shll") as $widen
+    | if ($args|length)!=(if $widen then 3 else 2 end)
+      then error("Неверное число операндов преобразования SIMD") else . end
+    | ($args[:2] | map(capture("^v(?<n>[0-9]|[12][0-9]|3[01])[.](?<count>[0-9]+)(?<kind>[bhsd])$")
+         // error("Неверный векторный регистр преобразования SIMD"))) as [$d,$n]
+    | ({"b":8,"h":16,"s":32,"d":64}) as $bits
+    | (if $widen then [$n,$d] else [$d,$n] end) as [$small,$large]
+    | $bits[$small.kind] as $width
+    | if $width>=64 or $bits[$large.kind]!=2*$width or
+         ($large.count|tonumber)*$bits[$large.kind]!=128 or
+         ($small.count|tonumber)*$width!=(if $upper then 128 else 64 end) or
+         ($widen and ($args[2]|imm)!=$width)
+      then error("Недопустимый размер или сдвиг преобразования SIMD") else . end
+    | [($name|ascii_upcase)+"_asimdmisc_"+(if $widen then "S" else "N" end),
+       {Q:(if $upper then "1" else "0" end),size:vectorSize($small.kind),
+        Rd:uint($d.n|tonumber;5),Rn:uint($n.n|tonumber;5)}];
+
 def vectorPermuteInstruction($op; $args):
     if ($args|length)!=(if $op=="ext" then 4 else 3 end)
     then error("Неверное число операндов перестановки SIMD") else . end
@@ -297,6 +317,8 @@ def instruction($labels; $pc; $wordCount; $pageOffset):
       elif ($op|IN("uzp1","uzp2","trn1","trn2","zip1","zip2","ext"))
         then vectorPermuteInstruction($op; $args)
       elif ($op|IN("tbl","tbx")) then vectorTableInstruction($op; $args)
+      elif ($op|test("^(xtn|sqxtn|sqxtun|uqxtn|shll)2?$")) and ($args[0]|startswith("v"))
+        then vectorWidthChangeInstruction($op; $args)
       elif ($op|IN("rev16","rev32","rev64","cnt","rbit","not","mvn","cls","clz")) and ($args[0]|startswith("v"))
         then vectorUnaryInstruction($op; $args)
       elif ($op|IN("add","sub","and","eor","orr")) and ($args|length) == 3 then
