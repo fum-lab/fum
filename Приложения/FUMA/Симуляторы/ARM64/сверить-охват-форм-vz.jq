@@ -55,6 +55,7 @@ def liveLevels($forms):
           {probe: ."проверкаШириныSIMDEL0VZ", scenario: "--vz-ширина-simd-el0", count: 30, formCount: 5, simdWidth: true},
           {probe: ."проверкаЗнаковыхSIMDEL0VZ", scenario: "--vz-знаковые-simd-el0", count: 63, formCount: 9, simdSigned: true},
           {probe: ."проверкаНакопленияSIMDEL0VZ", scenario: "--vz-накопление-simd-el0", count: 38, formCount: 6, simdAccumulate: true},
+          {probe: ."проверкаСкалярнойАрифметикиFPEL0VZ", scenario: "--vz-скалярная-арифметика-fp-el0", count: 27, formCount: 27, scalarFPBinary: true},
           {probe: ."проверкаВещественныхСвёртокSIMDEL0VZ", scenario: "--vz-вещественные-свёртки-simd-el0", count: 12, formCount: 8, simdFPReduce: true},
           {probe: ."проверкаСвёртокSIMDEL0VZ", scenario: "--vz-свёртки-simd-el0", count: 35, formCount: 7, simdReduce: true},
           {probe: ."проверкаПреобразованийFPEL0VZ", scenario: "--vz-float2int-el0", count: 83, float2int: true},
@@ -402,6 +403,14 @@ def liveLevels($forms):
                     (map(."поля" | [.Q,.sz])|sort) != $grid))
                   or (."слова"|unique|length)!=12
                   or ."значения" != {"форм":8,"случаев":84,"сигнальныхNaN":12,"денормалейFP16":8,"денормалейFP32":4}))
+             or ($expected.scalarFPBinary == true and
+                 (([."кодировки"[]."путь"]|sort) !=
+                  ([$forms[] | select(."тип"=="Instruction.Instruction" and
+                    ."путь"[0:3]==["A64","simd_dp","floatdp2"] and
+                    (."путь"[-1]|test("^F(MUL|DIV|ADD|SUB|MAX|MIN|MAXNM|MINNM|NMUL)_[HSD]_floatdp2$")) and ."условиеПрофиля"==true) | ."путь"]|sort)
+                  or any(."кодировки"[]; ."поля".ftype != ({"H":"11","S":"00","D":"01"}[."путь"[-1]|split("_")[1]]))
+                  or (."слова"|unique|length)!=27
+                  or ."значения" != {"форм":27,"случаев":45,"невернаяОперация":3,"делениеНаНоль":3,"сравненияNaN":12}))
              or ($expected.float2int == true and
                  (([."кодировки"[]."путь"] | sort) !=
                   ([$forms[] | select(."тип"=="Instruction.Instruction" and

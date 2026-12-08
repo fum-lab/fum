@@ -171,6 +171,15 @@ def vectorFPReduceInstruction($op; $args):
        ({Q:(if $n.width=="4h" then "0" else "1" end),Rd:uint($d.n|tonumber;5),Rn:uint($n.n|tonumber;5)}
          + if $half then {} else {sz:"0"} end)];
 
+def scalarFPBinaryInstruction($op; $args):
+    if ($args|length)!=3 then error("Скалярная вещественная операция требует три регистра") else . end
+    | ($args | map(capture("^(?<kind>[hsd])(?<n>[0-9]|[12][0-9]|3[01])$")
+        // error("Неверный скалярный вещественный регистр"))) as [$d,$n,$m]
+    | if $d.kind!=$n.kind or $d.kind!=$m.kind
+      then error("Разная ширина скалярных вещественных регистров") else . end
+    | [($op|ascii_upcase)+"_"+($d.kind|ascii_upcase)+"_floatdp2",
+       {Rd:uint($d.n|tonumber;5),Rn:uint($n.n|tonumber;5),Rm:uint($m.n|tonumber;5)}];
+
 def vectorPermuteInstruction($op; $args):
     if ($args|length)!=(if $op=="ext" then 4 else 3 end)
     then error("Неверное число операндов перестановки SIMD") else . end
@@ -368,6 +377,7 @@ def instruction($labels; $pc; $wordCount; $pageOffset):
         then vectorPermuteInstruction($op; $args)
       elif ($op|IN("tbl","tbx")) then vectorTableInstruction($op; $args)
       elif ($op|IN("addv","saddlv","uaddlv","smaxv","sminv","umaxv","uminv")) then vectorReduceInstruction($op; $args)
+      elif ($op|IN("fmul","fdiv","fadd","fsub","fmax","fmin","fmaxnm","fminnm","fnmul")) then scalarFPBinaryInstruction($op; $args)
       elif ($op|IN("fmaxv","fminv","fmaxnmv","fminnmv")) then vectorFPReduceInstruction($op; $args)
       elif ($op|test("^(xtn|sqxtn|sqxtun|uqxtn|shll)2?$")) and ($args[0]|startswith("v"))
         then vectorWidthChangeInstruction($op; $args)

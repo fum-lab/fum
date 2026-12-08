@@ -1494,7 +1494,7 @@ case "${1:-}" in
             printf 'Apple VM: LDAXR/STLXR изменили RAM с 41 на 42, без MMU подтверждён Data Abort на LDAXR\n'
         fi
         ;;
---vz-логика-simd-el0|--vz-арифметика-simd-el0|--vz-сравнения-simd-el0|--vz-сдвиги-simd-el0|--vz-произведения-simd-el0|--vz-попарные-simd-el0|--vz-перестановки-simd-el0|--vz-таблицы-simd-el0|--vz-унарные-simd-el0|--vz-ширина-simd-el0|--vz-знаковые-simd-el0|--vz-накопление-simd-el0|--vz-свёртки-simd-el0|--vz-вещественные-свёртки-simd-el0)
+--vz-логика-simd-el0|--vz-арифметика-simd-el0|--vz-сравнения-simd-el0|--vz-сдвиги-simd-el0|--vz-произведения-simd-el0|--vz-попарные-simd-el0|--vz-перестановки-simd-el0|--vz-таблицы-simd-el0|--vz-унарные-simd-el0|--vz-ширина-simd-el0|--vz-знаковые-simd-el0|--vz-накопление-simd-el0|--vz-свёртки-simd-el0|--vz-вещественные-свёртки-simd-el0|--vz-скалярная-арифметика-fp-el0)
         [[ $# == 2 && $2 == --квитанция && -f ${FUMA_A64_GRAPH_FORMS:-} ]] || exit 2
         build_vz
         stem=vz-simd-logical-el0
@@ -1607,6 +1607,15 @@ case "${1:-}" in
             cases=84
             mnemonics="fmaxv|fminv|fmaxnmv|fminnmv"
             values='{"форм":8,"случаев":84,"сигнальныхNaN":12,"денормалейFP16":8,"денормалейFP32":4}'
+        elif [[ $1 == --vz-скалярная-арифметика-fp-el0 ]]; then
+            stem=vz-scalar-binary-fp-el0
+            source="$source_dir/проба-скалярной-арифметики-fp-el0.S"
+            options+=(-march=armv8.4-a+fp16)
+            control=FUMA_BAD_SCALAR_FP
+            count=27
+            cases=45
+            mnemonics="fmul|fdiv|fadd|fsub|fmax|fmin|fmaxnm|fminnm|fnmul"
+            values='{"форм":27,"случаев":45,"невернаяОперация":3,"делениеНаНоль":3,"сравненияNaN":12}'
         fi
         assemble_source "$stem" "$source" "${options[@]}"
         assemble_source "$stem-control" "$source" "${options[@]}" -D"$control"
@@ -1635,6 +1644,12 @@ case "${1:-}" in
                 printf "%s %s_asimdmisc_%s %s %s %s", $2, name, family, $3, $4, $5
                 if (name=="SHLL") printf " %s", $6
                 print ""
+                next
+            }
+            scenario=="--vz-скалярная-арифметика-fp-el0" && $3 ~ ("^(" ops ")$") && $4 ~ /^[hsd]0,$/ {
+                family = toupper(substr($4,1,1))
+                gsub(/,/, "", $4); gsub(/,/, "", $5)
+                print $2, toupper($3) "_" family "_floatdp2", $3, $4, $5, $6
                 next
             }
             scenario=="--vz-вещественные-свёртки-simd-el0" && $3 ~ ("^(" ops ")$") && $4 ~ /^[hs]0,$/ {
