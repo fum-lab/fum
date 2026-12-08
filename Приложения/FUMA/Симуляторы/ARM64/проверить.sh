@@ -1900,7 +1900,7 @@ case "${1:-}" in
               "образSHA256":$image,"контрольSHA256":$control,"контрольШириныSHA256":$width,
               "контрольКлючаSHA256":$key,"подменаОтклонена":true} + $profile'
         ;;
---vz-непосредственные-simd-el0|--vz-переносы-simd-el0|--vz-разноширинная-арифметика-simd-el0|--vz-арифметика-по-элементу-simd-el0|--vz-скалярная-арифметика-по-элементу-simd-el0|--vz-fp-по-элементу-simd-el0)
+--vz-непосредственные-simd-el0|--vz-переносы-simd-el0|--vz-разноширинная-арифметика-simd-el0|--vz-арифметика-по-элементу-simd-el0|--vz-скалярная-арифметика-по-элементу-simd-el0|--vz-fp-по-элементу-simd-el0|--vz-смешанная-арифметика-по-элементу-simd-el0)
         [[ $# == 2 && $2 == --квитанция && -f ${FUMA_A64_GRAPH_FORMS:-} ]] || exit 2
         build_vz
         stem=vz-simd-immediate-el0
@@ -1932,10 +1932,15 @@ case "${1:-}" in
             source="$source_dir/проба-fp-по-элементу-simd-el0.S"
             control=FUMA_BAD_SIMD_FP_ELEMENT
             values='{"форм":16,"случаев":24,"ширины":[16,32,64]}'
+        elif [[ $1 == --vz-смешанная-арифметика-по-элементу-simd-el0 ]]; then
+            stem=vz-simd-mixed-element-el0
+            source="$source_dir/проба-смешанной-арифметики-по-элементу-simd-el0.S"
+            control=FUMA_BAD_SIMD_MIXED_ELEMENT
+            values='{"форм":7,"случаев":7,"поворот":90}'
         fi
         assemble_source "$stem" "$source" -DFUMA_REGISTER_EXPECTED_EC=21
         assemble_source "$stem-control" "$source" -DFUMA_REGISTER_EXPECTED_EC=21 -D"$control"
-        "$llvm_bin/llvm-objdump" -d --mattr=+fullfp16,+rdm --disassembler-options=no-aliases "$output/$stem.o" |
+        "$llvm_bin/llvm-objdump" -d --mattr=+fullfp16,+rdm,+dotprod,+complxnum,+fp16fml --disassembler-options=no-aliases "$output/$stem.o" |
             awk -v scenario="$1" -v elementops='smlal|sqdmlal|smlsl|sqdmlsl|mul|smull|sqdmull|sqdmulh|sqrdmulh|mla|umlal|mls|umlsl|umull|sqrdmlah|sqrdmlsh' -v diffops='saddl|saddw|ssubl|ssubw|addhn|sabal|subhn|sabdl|smlal|sqdmlal|smlsl|sqdmlsl|smull|sqdmull|pmull|uaddl|uaddw|usubl|usubw|raddhn|uabal|rsubhn|uabdl|umlal|umlsl|umull' 'scenario=="--vz-переносы-simd-el0" {
                 if ($3 ~ /^(dup|ins|smov|umov)$/ && ($4 ~ /^v30[.]/ || $4 ~ /^[xw]30,$/)) print $2; next
             } scenario=="--vz-разноширинная-арифметика-simd-el0" {
@@ -1946,6 +1951,8 @@ case "${1:-}" in
                 if ($3 ~ ("^(" elementops ")$") && $4 ~ /^[hs]30,$/ && !seen[$2]++) print $2; next
             } scenario=="--vz-fp-по-элементу-simd-el0" {
                 if ($3 ~ /^(fmla|fmls|fmul|fmulx)$/ && ($4 ~ /^v30[.]/ || $4 ~ /^[hsd]30,$/)) print $2; next
+            } scenario=="--vz-смешанная-арифметика-по-элементу-simd-el0" {
+                if ($3 ~ /^(sdot|udot|fmlal|fmlsl|fmlal2|fmlsl2|fcmla)$/ && $4 ~ /^v30[.]/) print $2; next
             } $3 ~ /^(movi|orr|fmov|mvni|bic)$/ && ($4 ~ /^d30,$/ || ($4 ~ /^v30[.]/ && $5 !~ /^#0xff$/ && $5 !~ /^#0x1$/ && $5 !~ /^#0x0$/)) {print $2}' |
             jq -Rn '[inputs]' > "$output/$stem.words.json"
         names_json='["MOVI_asimdimm_L_sl","ORR_asimdimm_L_sl","MOVI_asimdimm_L_hl","ORR_asimdimm_L_hl","MOVI_asimdimm_M_sm","MOVI_asimdimm_N_b","FMOV_asimdimm_S_s","FMOV_asimdimm_H_h","MVNI_asimdimm_L_sl","BIC_asimdimm_L_sl","MVNI_asimdimm_L_hl","BIC_asimdimm_L_hl","MVNI_asimdimm_M_sm","MOVI_asimdimm_D_ds","MOVI_asimdimm_D2_d","FMOV_asimdimm_D2_d"]'
@@ -1959,6 +1966,8 @@ case "${1:-}" in
             names_json='["SQDMLAL_asisdelem_L","SQDMLSL_asisdelem_L","SQDMULL_asisdelem_L","SQDMULH_asisdelem_R","SQRDMULH_asisdelem_R","SQRDMLAH_asisdelem_R","SQRDMLSH_asisdelem_R"]'
         elif [[ $1 == --vz-fp-по-элементу-simd-el0 ]]; then
             names_json='["FMLA_asisdelem_RH_H","FMLS_asisdelem_RH_H","FMUL_asisdelem_RH_H","FMLA_asisdelem_R_SD","FMLA_asisdelem_R_SD","FMLS_asisdelem_R_SD","FMLS_asisdelem_R_SD","FMUL_asisdelem_R_SD","FMUL_asisdelem_R_SD","FMULX_asisdelem_RH_H","FMULX_asisdelem_R_SD","FMULX_asisdelem_R_SD","FMLA_asimdelem_RH_H","FMLS_asimdelem_RH_H","FMUL_asimdelem_RH_H","FMLA_asimdelem_R_SD","FMLA_asimdelem_R_SD","FMLS_asimdelem_R_SD","FMLS_asimdelem_R_SD","FMUL_asimdelem_R_SD","FMUL_asimdelem_R_SD","FMULX_asimdelem_RH_H","FMULX_asimdelem_R_SD","FMULX_asimdelem_R_SD"]'
+        elif [[ $1 == --vz-смешанная-арифметика-по-элементу-simd-el0 ]]; then
+            names_json='["SDOT_asimdelem_D","FMLAL_asimdelem_LH","FMLSL_asimdelem_LH","UDOT_asimdelem_D","FCMLA_advsimd_elt","FMLAL2_asimdelem_LH","FMLSL2_asimdelem_LH"]'
         fi
         profile=$(jq -ce --argjson names "$names_json" --slurpfile words "$output/$stem.words.json" \
             -f "$source_dir/сверить-кодировку-a64.jq" "$FUMA_A64_GRAPH_FORMS")

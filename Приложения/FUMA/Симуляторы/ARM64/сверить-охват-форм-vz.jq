@@ -67,6 +67,7 @@ def liveLevels($forms):
           {probe: ."проверкаАрифметикиПоЭлементуSIMDEL0VZ", scenario: "--vz-арифметика-по-элементу-simd-el0", count: 16, formCount: 16, simdElement: true},
           {probe: ."проверкаСкалярнойАрифметикиПоЭлементуSIMDEL0VZ", scenario: "--vz-скалярная-арифметика-по-элементу-simd-el0", count: 7, formCount: 7, simdScalarElement: true},
           {probe: ."проверкаFPПоЭлементуSIMDEL0VZ", scenario: "--vz-fp-по-элементу-simd-el0", count: 24, formCount: 16, simdFPElement: true},
+          {probe: ."проверкаСмешаннойАрифметикиПоЭлементуSIMDEL0VZ", scenario: "--vz-смешанная-арифметика-по-элементу-simd-el0", count: 7, formCount: 7, simdMixedElement: true},
           {probe: ."проверкаМасштабированныхFPEL0VZ", scenario: "--vz-масштабированные-fp-el0", count: 48, formCount: 24, scalarFPScaled: true},
           {probe: ."проверкаУсловныхFPEL0VZ", scenario: "--vz-условные-fp-el0", count: 23, formCount: 21, scalarFPConditional: true},
           {probe: ."проверкаОднооперандныхFPEL0VZ", scenario: "--vz-однооперандные-fp-el0", count: 47, formCount: 47, scalarFPUnary: true},
