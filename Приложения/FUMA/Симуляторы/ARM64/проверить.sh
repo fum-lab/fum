@@ -1328,27 +1328,32 @@ case "${1:-}" in
         stem=vz-gic-order-el1
         source="$source_dir/проба-арбитража-gic-el1.S"
         assemble_source "$stem" "$source"
-        assemble_source "$stem-control" "$source" -DFUMA_BAD_GIC_ORDER
         "$llvm_bin/llvm-objdump" -d "$output/$stem.o" |
-            awk '$2 ~ /^(d518cc2c|d538cb6d|d538cc0c|d538cc4c)$/ && !seen[$2]++ {print $2}' | sort |
-            cmp <(printf 'd518cc2c\nd538cb6d\nd538cc0c\nd538cc4c\n') -
+            awk '$2 ~ /^(d518460c|d518cc2c|d538cb6d|d538cc0c|d538cc4c)$/ && !seen[$2]++ {print $2}' | sort |
+            cmp <(printf 'd518460c\nd518cc2c\nd538cb6d\nd538cc0c\nd538cc4c\n') -
         bounded "$output/vz" --проверить-arm64 "$output/$stem.Image" > "$output/$stem.stdout"
         printf 'FUMA:VZ:PSCI:OFF\n' | cmp - "$output/$stem.stdout"
         assemble_source "$stem-reverse" "$source" -DFUMA_REVERSE_GIC_ORDER
         bounded "$output/vz" --проверить-arm64 "$output/$stem-reverse.Image" > "$output/$stem-reverse.stdout"
         printf 'FUMA:VZ:PSCI:OFF\n' | cmp - "$output/$stem-reverse.stdout"
-        status=0
-        bounded "$output/vz" --проверить-arm64 "$output/$stem-control.Image" \
-            > "$output/$stem-control.stdout" 2> "$output/$stem-control.stderr" || status=$?
-        [[ "$status" == 4 && ! -s "$output/$stem-control.stdout" ]]
-        printf 'FUMA:VZ:TIMEOUT\n' | cmp - "$output/$stem-control.stderr"
+        for variant in FUMA_BAD_GIC_ORDER FUMA_BAD_GIC_THRESHOLD; do
+            control="$stem-$variant"
+            assemble_source "$control" "$source" "-D$variant"
+            status=0
+            bounded "$output/vz" --проверить-arm64 "$output/$control.Image" \
+                > "$output/$control.stdout" 2> "$output/$control.stderr" || status=$?
+            [[ "$status" == 4 && ! -s "$output/$control.stdout" ]]
+            printf 'FUMA:VZ:TIMEOUT\n' | cmp - "$output/$control.stderr"
+        done
         jq -cn --arg scenario "$1" \
             --arg image "$(shasum -a 256 < "$output/$stem.Image" | cut -d' ' -f1)" \
             --arg reverse "$(shasum -a 256 < "$output/$stem-reverse.Image" | cut -d' ' -f1)" \
-            --arg control "$(shasum -a 256 < "$output/$stem-control.Image" | cut -d' ' -f1)" \
+            --arg control "$(shasum -a 256 < "$output/$stem-FUMA_BAD_GIC_ORDER.Image" | cut -d' ' -f1)" \
+            --arg thresholdControl "$(shasum -a 256 < "$output/$stem-FUMA_BAD_GIC_THRESHOLD.Image" | cut -d' ' -f1)" \
             '{"сценарий":$scenario,"уровень":1,"порядки":[[2,1],[1,2]],"активныеПриоритеты":[64,128],"пустаяОчередь":1023,
-              "слова":["d538cc4c","d538cc0c","d538cb6d","d518cc2c"],
-              "образSHA256":$image,"обратныйSHA256":$reverse,"контрольSHA256":$control,"подменаОтклонена":true}'
+              "слова":["d538cc4c","d538cc0c","d538cb6d","d518cc2c","d518460c"],
+              "образSHA256":$image,"обратныйSHA256":$reverse,"контрольSHA256":$control,"подменаОтклонена":true,
+              "контрольПорогаSHA256":$thresholdControl,"порогPMR":[128,255],"ожидающийПриПороге":true}'
         ;;
     --vz-публикация-кода-ic-el1)
         [[ $# == 2 && $2 == --квитанция ]] || exit 2

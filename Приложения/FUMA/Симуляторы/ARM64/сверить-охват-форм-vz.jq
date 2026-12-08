@@ -2063,14 +2063,16 @@ def compareGicOrder:
         [["ICC_HPPIR1_EL1","A64.MRS","X",["d538cc4c"]],
          ["ICC_IAR1_EL1","A64.MRS","X",["d538cc0c"]],
          ["ICC_RPR_EL1","A64.MRS","X",["d538cb6d"]],
-         ["ICC_EOIR1_EL1","A64.MSRregister","ICC_EOIR1_EL1",["d518cc2c"]]] as $records
+         ["ICC_EOIR1_EL1","A64.MSRregister","ICC_EOIR1_EL1",["d518cc2c"]],
+         ["ICC_PMR_EL1","A64.MSRregister","ICC_PMR_EL1",["d518460c"]]] as $records
         | INDEX($records[]; .[0:2] | @json) as $accesses
-        | if ($receipt | del(."образSHA256",."обратныйSHA256",."контрольSHA256")) != {
+        | if ($receipt | del(."образSHA256",."обратныйSHA256",."контрольSHA256",."контрольПорогаSHA256")) != {
                "сценарий":"--vz-арбитраж-gic-el1","уровень":1,
                "порядки":[[2,1],[1,2]],"активныеПриоритеты":[64,128],"пустаяОчередь":1023,
-               "слова":[$records[][3][]],"подменаОтклонена":true}
-             or ([$receipt."образSHA256",$receipt."обратныйSHA256",$receipt."контрольSHA256"] | unique | length) != 3
-             or any([$receipt."образSHA256",$receipt."обратныйSHA256",$receipt."контрольSHA256"][];
+               "слова":[$records[][3][]],"подменаОтклонена":true,
+               "порогPMR":[128,255],"ожидающийПриПороге":true}
+             or ([$receipt."образSHA256",$receipt."обратныйSHA256",$receipt."контрольSHA256",$receipt."контрольПорогаSHA256"] | unique | length) != 4
+             or any([$receipt."образSHA256",$receipt."обратныйSHA256",$receipt."контрольSHA256",$receipt."контрольПорогаSHA256"][];
                     type != "string" or (test("^[0-9a-f]{64}$") | not))
              or ([."деталиСистемныхДоступов"[]
                    | [."регистр",."операция"] | @json | select($accesses[.] != null)]
@@ -2085,7 +2087,8 @@ def compareGicOrder:
                 $accesses[[."регистр",."операция"] | @json] as $entry
                 | if $entry == null then .
                   else ($receipt | {"сценарий","уровень","образSHA256","обратныйSHA256","контрольSHA256",
-                                    "слова":$entry[3],"порядки","активныеПриоритеты","пустаяОчередь"}) as $order
+                                    "слова":$entry[3],"порядки","активныеПриоритеты","пустаяОчередь","контрольПорогаSHA256",
+                                    "порогPMR","ожидающийПриПороге"}) as $order
                     | . + {"проверкаАрбитражаGIC":$order,
                            "гостевоеИсполнение":(."гостевоеИсполнение" // $order)}
                   end)

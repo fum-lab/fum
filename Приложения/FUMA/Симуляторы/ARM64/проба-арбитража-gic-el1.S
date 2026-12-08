@@ -52,7 +52,7 @@ start:
     ldr w12, [x9]
     tbnz w12, #31, 2b
     msr ICC_CTLR_EL1, xzr
-    mov x12, #0xff
+    mov x12, #0x80
     msr ICC_PMR_EL1, x12
     mov x12, #1
     msr ICC_IGRPEN1_EL1, x12
@@ -74,6 +74,18 @@ start:
     cmp x13, #0x40
     b.ne halt
     msr ICC_EOIR1_EL1, x12
+    isb
+    mrs x12, ICC_IAR1_EL1
+#ifdef FUMA_BAD_GIC_THRESHOLD
+    cmp x12, #SECOND_IRQ
+#else
+    cmp x12, #1023
+#endif
+    b.ne halt
+    ldr w14, [x10, #0x200]
+    tbz w14, #SECOND_IRQ, halt
+    mov x12, #0xff
+    msr ICC_PMR_EL1, x12
     isb
     mrs x12, ICC_IAR1_EL1
     cmp x12, #SECOND_IRQ
