@@ -430,6 +430,13 @@
     ldr w12, .LpageComputeCount
     cmp w11, w12
     b.ne .Lfailure
+    ldr w11, [x10, #76]
+    cbz w11, .LpageAutoDone
+    cmp w11, #2
+    b.hi .Lfailure
+    cbz w12, .Lfailure
+    bl .LpagePublishAutoCache
+.LpageAutoDone:
 #endif
     b .Lstop
 

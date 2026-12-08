@@ -1,3 +1,48 @@
+    .set page_auto_cache_record, 86
+
+// Записывает копию только после проверки результата и только в пустой слот.
+.LpagePublishAutoCache:
+    mov x26, x30
+    mov x0, #page_auto_cache_record
+    adr x1, .LpageInput
+    bl .LpageReadHistorySector
+    cbnz w0, .Lfailure
+    adr x10, .LpageInput
+    mov x11, #512
+.LpageAutoCacheSlot:
+    subs x11, x11, #8
+    ldr x12, [x10, x11]
+    cbnz x12, .Lfailure
+    b.ne .LpageAutoCacheSlot
+    mov x0, #page_cache_sector
+    mov x1, x19
+    mov w2, #page_bytes
+    bl .LpageWrite
+
+    adr x10, .Lsector
+    ldr w11, [x10, #76]
+    cmp w11, #2
+    b.eq .LpageAutoCachePublished
+
+    adr x1, .LpageInput
+    ldr x11, .LpageCacheMagic
+    ldr x12, =page_address
+    stp x11, x12, [x1]
+    ldr x11, [x10, #32]
+    str x11, [x1, #16]
+    ldr w11, .LpageReplayCRC
+    str w11, [x1, #24]
+    mov x0, x1
+    mov w1, #508
+    bl .Lcrc32Bytes
+    adr x1, .LpageInput
+    str w0, [x1, #508]
+    mov x0, #page_auto_cache_record
+    mov w2, #512
+    bl .LpageWrite
+.LpageAutoCachePublished:
+    ret x26
+
 // Проверяет необязательную копию уже разрешённой записи истории.
 .LpageTryCache:
     adr x10, .LpageCacheRegisters
@@ -14,7 +59,7 @@
     ldrh w11, [x10, #2]
     adr x10, .LpageCacheReads
     str w11, [x10]
-    mov x0, #86
+    mov x0, #page_auto_cache_record
     adr x1, .LpageInput
     bl .LpageReadHistorySector
     cbnz w0, .LpageCacheUnavailable

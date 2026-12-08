@@ -58,3 +58,46 @@ for variant in hit absent wrong-key corrupt wrong-bytes false-hit; do
     printf "Apple VM: %s — код %s\n" "$variant" "$status"
 done
 printf 'Apple VM: попадание без вычисления; отсутствие, чужой адрес и два повреждения привели к восьми вычислениям; ложное попадание отклонено\n'
+
+# Эталон полезной нагрузки и подтверждения от независимого читателя истории.
+/usr/bin/perl -MCompress::Raw::Zlib=crc32 -e '
+    open(my $history,"<:raw",$ARGV[0]) or die $!;
+    local $/;
+    my $page=substr(<$history>,24,4096);
+    open(my $data,">:raw",$ARGV[1]) or die $!;
+    print {$data} $page or die $!;
+    close($data) or die $!;
+    my $record="FUMPGC02" . pack("Q<2 V",0x123456789000,4120,crc32($page)) . "\0"x480;
+    print $record,pack("V",crc32($record));
+' -- "$temp/early" "$temp/auto-payload" > "$temp/auto-publication"
+cp "$temp/auto-seed" "$disk"
+for operation in prepare cold publish cached reject; do
+    case "$operation" in
+        prepare) count=8; publish=2 ;;
+        cold) count=8; publish=0 ;;
+        publish) count=8; publish=1 ;;
+        cached) count=0; publish=0 ;;
+        reject) count=0; publish=1 ;;
+    esac
+    /usr/bin/perl -e '
+        print pack("V4 Q<3",0,1,1,0,0x123456789000,0,4120),
+            "\0"x32,pack("V2",@ARGV),"\0"x432;
+    ' -- "$count" "$publish" > "$temp/auto-command"
+    dd if="$temp/auto-command" of="$disk" bs=512 count=1 conv=notrunc 2>/dev/null
+    cp "$disk" "$expected"
+    case "$operation" in
+        prepare) dd if="$temp/auto-payload" of="$expected" bs=512 seek=40 conv=notrunc 2>/dev/null ;;
+        publish) dd if="$temp/auto-publication" of="$expected" bs=512 seek=86 conv=notrunc 2>/dev/null ;;
+    esac
+    status=0
+    guest_pages > "$temp/auto.stdout" 2> "$temp/auto.stderr" || status=$?
+    if [[ $operation == reject ]]; then
+        [[ $status == 4 && ! -s "$temp/auto.stdout" ]]
+        cmp <(printf 'FUMA:VZ:TIMEOUT\n') "$temp/auto.stderr"
+    else
+        [[ $status == 0 && ! -s "$temp/auto.stderr" ]]
+        cmp <(printf 'FUMA:VZ:PSCI:OFF\n') "$temp/auto.stdout"
+    fi
+    cmp "$disk" "$expected"
+done
+printf 'Apple VM: незавершённая публикация потребовала пересчёта; после подтверждения — подкачка без вычислений; повторная публикация отклонена\n'
