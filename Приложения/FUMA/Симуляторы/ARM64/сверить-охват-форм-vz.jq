@@ -82,6 +82,7 @@ def liveLevels($forms):
           {probe: ."проверкаВекторныхДвухоперандныхFP32EL0VZ", scenario: "--vz-векторные-двухоперандные-fp32-el0", count: 29, formCount: 29, vectorBinaryFP32: true},
           {probe: ."проверкаВекторныхУнарныхSIMDEL0VZ", scenario: "--vz-векторные-унарные-simd-el0", count: 39, formCount: 39, vectorUnarySIMD: true},
           {probe: ."проверкаNZCVEL0VZ", scenario: "--vz-nzcv-el0", count: 3, formCount: 3, nzcv: true},
+          {probe: ."проверкаСкалярныхСдвиговСНасыщениемEL0VZ", scenario: "--vz-скалярные-сдвиги-с-насыщением-el0", count: 13, scalarSaturatingShifts: true},
           {probe: ."проверкаЭлементовSIMDСПостиндексациейEL0VZ", scenario: "--vz-элементы-simd-с-постиндексацией-el0", count: 36, simdLanePost: true},
           {probe: ."проверкаСтруктурSIMDСПостиндексациейEL0VZ", scenario: "--vz-структуры-simd-с-постиндексацией-el0", count: 14, simdStructuresPost: true},
           {probe: ."проверкаБайтовогоРегистровогоСмещенияEL0VZ", scenario: "--vz-регистровое-смещение-байта-simd-el0", count: 3, formCount: 3, simdByteRegoff: true},
@@ -637,6 +638,16 @@ def liveLevels($forms):
                      and has("областьОперандов")) | ."путь"] | sort)
                   or any(."кодировки"[]; ."поля".Rn != "00000" or ."поля".Rt != "10100" or ."поля".Rm != "11111")
                   or ."значения" != {"форм":36,"случаев":36}))
+             or ($expected.scalarSaturatingShifts == true and
+                 (."слова" != ["5f4177be","5f3f97be","5f3f9fbe","5f3ee7be","5f3effbe","7f4167be","7f4177be","7f3f87be","7f3f8fbe","7f3f97be","7f3f9fbe","7f3ee7be","7f3effbe"]
+                  or ([."кодировки"[]."путь"] | sort) !=
+                     ([$forms[] | select(."тип" == "Instruction.Instruction" and ."путь"[0:3] == ["A64","simd_dp","asisdshf"]
+                         and has("областьОперандов")) | ."путь"] | sort)
+                  or any(."кодировки"[]; ."поля".Rn != "11101" or ."поля".Rd != "11110"
+                     or (if (."путь"[-1]|endswith("_R")) then [."поля".immh,."поля".immb] != ["1000","001"]
+                         elif (."путь"[-1]|endswith("_N")) then [."поля".immh,."поля".immb] != ["0111","111"]
+                         else [."поля".immh,."поля".immb] != ["0111","110"] end))
+                  or ."значения" != {"форм":13,"случаев":13,"проверкаFPSR":true}))
              or ($expected.nzcv == true and
                  (."слова" != ["d500401f","d500405f","d500403f"]
                   or [."кодировки"[]."путь"] != [
