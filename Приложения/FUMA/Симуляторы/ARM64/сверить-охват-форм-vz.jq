@@ -73,6 +73,7 @@ def liveLevels($forms):
           {probe: ."проверкаВекторныхДвухоперандныхFP16EL0VZ", scenario: "--vz-векторные-двухоперандные-fp16-el0", count: 24, formCount: 24, vectorBinaryFP16: true},
           {probe: ."проверкаAESEL0VZ", scenario: "--vz-aes-el0", count: 4, formCount: 4, cryptoAES: true},
           {probe: ."проверкаРасписанияSHAEL0VZ", scenario: "--vz-расписание-sha-el0", count: 3, formCount: 3, cryptoSHASchedule: true},
+          {probe: ."проверкаПобитовыхОперацийSHA3EL0VZ", scenario: "--vz-побитовые-операции-sha3-el0", count: 4, formCount: 4, cryptoSHA3Bits: true},
           {probe: ."проверкаРасширеннойВекторнойАрифметикиEL0VZ", scenario: "--vz-расширенная-векторная-арифметика-el0", count: 6, formCount: 6, vectorSame2: true},
           {probe: ."проверкаРазношириннойАрифметикиSIMDEL0VZ", scenario: "--vz-разноширинная-арифметика-simd-el0", count: 26, formCount: 26, simdDiff: true},
           {probe: ."проверкаАрифметикиПоЭлементуSIMDEL0VZ", scenario: "--vz-арифметика-по-элементу-simd-el0", count: 16, formCount: 16, simdElement: true},
@@ -514,6 +515,15 @@ def liveLevels($forms):
                   ([$forms[] | select(."тип" == "Instruction.Instruction"
                     and ."условиеПрофиля" == true and ."путь"[0:3] == ["A64","simd_dp","cryptoaes"]) | ."путь"] | sort)
                   or (."слова" | unique | length) != 4
+                  or ."значения" != {"форм":4,"случаев":4,"битВектора":128}))
+             or ($expected.cryptoSHA3Bits == true and
+                 (([."кодировки"[]."путь"] | sort) !=
+                  [["A64","simd_dp","crypto3_imm6","XAR_VVV2_crypto3_imm6"],
+                   ["A64","simd_dp","crypto4","BCAX_VVV16_crypto4"],
+                   ["A64","simd_dp","crypto4","EOR3_VVV16_crypto4"],
+                   ["A64","simd_dp","cryptosha512_3","RAX1_VVV2_cryptosha512_3"]]
+                  or (."слова" | unique | length) != 4
+                  or [."кодировки"[] | select(."путь"[-1]=="XAR_VVV2_crypto3_imm6") | ."поля".imm6] != ["000011"]
                   or ."значения" != {"форм":4,"случаев":4,"битВектора":128}))
              or ($expected.cryptoSHASchedule == true and
                  (([."кодировки"[]."путь"] | sort) !=
