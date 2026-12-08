@@ -2021,6 +2021,41 @@ def comparePageRemap:
           end
       end;
 
+def compareGicPriority:
+    ."проверкаПриоритетаGICEL1VZ" as $receipt
+    | if $receipt == null then .
+      else
+        [["ICC_CTLR_EL1","A64.MRS","X",["d538cc82"]],
+         ["ICC_PMR_EL1","A64.MRS","X",["d5384605","d5384606"]],
+         ["ICC_PMR_EL1","A64.MSRregister","ICC_PMR_EL1",["d5184605","d5184606"]]] as $records
+        | INDEX($records[]; .[0:2] | @json) as $accesses
+        | if ($receipt | del(."образSHA256",."контрольSHA256")) != {
+               "сценарий":"--vz-приоритет-gic-el1","уровень":1,
+               "маскаПоPRIbits":true,"PMRВосстановлен":true,
+               "слова":[$records[][3][]],"подменаОтклонена":true}
+             or $receipt."образSHA256" == $receipt."контрольSHA256"
+             or any([$receipt."образSHA256",$receipt."контрольSHA256"][];
+                    type != "string" or (test("^[0-9a-f]{64}$") | not))
+             or ([."деталиСистемныхДоступов"[]
+                   | [."регистр",."операция"] | @json | select($accesses[.] != null)]
+                 | sort) != ($accesses | keys)
+             or any(."деталиСистемныхДоступов"[];
+                    $accesses[[."регистр",."операция"] | @json] as $entry
+                    | $entry != null and ."ветвьПослеНастройкиGIC" !=
+                      {"тип":"AST.Assignment","имя":null,"назначение":$entry[2]})
+          then error("Неверная квитанция приоритета GIC на EL1")
+          else
+            ."деталиСистемныхДоступов" |= map(
+                $accesses[[."регистр",."операция"] | @json] as $entry
+                | if $entry == null then .
+                  else ($receipt | {"сценарий","уровень","образSHA256","контрольSHA256",
+                                    "слова":$entry[3],"маскаПоPRIbits","PMRВосстановлен"}) as $priority
+                    | . + {"проверкаПриоритетаGIC":$priority,
+                           "гостевоеИсполнение":(."гостевоеИсполнение" // $priority)}
+                  end)
+          end
+      end;
+
 def metadataCoverage:
     {
         "формы": (."деталиФорм" | {
@@ -2122,6 +2157,7 @@ checkCompareSwapContention
      | compareTvalEnable
      | compareIcPublication
      | comparePageRemap
+     | compareGicPriority
      | comparePhysicalTimerRejections
      | compareVirtualTimerRejections
      | compareFPRegisterAccesses

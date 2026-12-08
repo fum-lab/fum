@@ -1298,6 +1298,30 @@ case "${1:-}" in
               "слова":["d508871f","d508831f","d5087815"],
               "образSHA256":$image,"контрольSHA256":$control,"подменаОтклонена":true}'
         ;;
+    --vz-приоритет-gic-el1)
+        [[ $# == 2 && $2 == --квитанция ]] || exit 2
+        build_vz
+        stem=vz-gic-priority-el1
+        source="$source_dir/проба-приоритета-gic-el1.S"
+        assemble_source "$stem" "$source"
+        assemble_source "$stem-control" "$source" -DFUMA_BAD_GIC_PRIORITY
+        "$llvm_bin/llvm-objdump" -d "$output/$stem.o" |
+            awk '$2 ~ /^(d5184605|d5184606|d5384605|d5384606|d538cc82)$/ && !seen[$2]++ {print $2}' | sort |
+            cmp <(printf 'd5184605\nd5184606\nd5384605\nd5384606\nd538cc82\n') -
+        bounded "$output/vz" --проверить-arm64 "$output/$stem.Image" > "$output/$stem.stdout"
+        printf 'FUMA:VZ:PSCI:OFF\n' | cmp - "$output/$stem.stdout"
+        status=0
+        bounded "$output/vz" --проверить-arm64 "$output/$stem-control.Image" \
+            > "$output/$stem-control.stdout" 2> "$output/$stem-control.stderr" || status=$?
+        [[ "$status" == 4 && ! -s "$output/$stem-control.stdout" ]]
+        printf 'FUMA:VZ:TIMEOUT\n' | cmp - "$output/$stem-control.stderr"
+        jq -cn --arg scenario "$1" \
+            --arg image "$(shasum -a 256 < "$output/$stem.Image" | cut -d' ' -f1)" \
+            --arg control "$(shasum -a 256 < "$output/$stem-control.Image" | cut -d' ' -f1)" \
+            '{"сценарий":$scenario,"уровень":1,"маскаПоPRIbits":true,"PMRВосстановлен":true,
+              "слова":["d538cc82","d5384605","d5384606","d5184605","d5184606"],
+              "образSHA256":$image,"контрольSHA256":$control,"подменаОтклонена":true}'
+        ;;
     --vz-публикация-кода-ic-el1)
         [[ $# == 2 && $2 == --квитанция ]] || exit 2
         build_vz
