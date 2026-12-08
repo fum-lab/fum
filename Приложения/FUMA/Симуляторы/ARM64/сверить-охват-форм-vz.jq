@@ -69,6 +69,8 @@ def liveLevels($forms):
           {probe: ."проверкаСкалярногоFMOVEL0VZ", scenario: "--vz-скалярный-fmov-el0", count: 6, formCount: 3, scalarFmovImmediate: true},
           {probe: ."проверкаСкалярногоDUPEL0VZ", scenario: "--vz-скалярный-dup-el0", count: 4, formCount: 1, scalarDup: true},
           {probe: ."проверкаСкалярныхОперацийFP16EL0VZ", scenario: "--vz-скалярные-операции-fp16-el0", count: 9, formCount: 9, scalarSameFP16: true},
+          {probe: ."проверкаВекторныхУнарныхFP16EL0VZ", scenario: "--vz-векторные-унарные-fp16-el0", count: 29, formCount: 29, vectorUnaryFP16: true},
+          {probe: ."проверкаВекторныхДвухоперандныхFP16EL0VZ", scenario: "--vz-векторные-двухоперандные-fp16-el0", count: 24, formCount: 24, vectorBinaryFP16: true},
           {probe: ."проверкаРасширеннойВекторнойАрифметикиEL0VZ", scenario: "--vz-расширенная-векторная-арифметика-el0", count: 6, formCount: 6, vectorSame2: true},
           {probe: ."проверкаРазношириннойАрифметикиSIMDEL0VZ", scenario: "--vz-разноширинная-арифметика-simd-el0", count: 26, formCount: 26, simdDiff: true},
           {probe: ."проверкаАрифметикиПоЭлементуSIMDEL0VZ", scenario: "--vz-арифметика-по-элементу-simd-el0", count: 16, formCount: 16, simdElement: true},
@@ -491,6 +493,20 @@ def liveLevels($forms):
                   or (."слова" | unique | length) != 6
                   or any(."кодировки"[]; ."поля".Q != "1")
                   or ."значения" != {"форм":6,"случаев":6,"битВектора":128}))
+             or ($expected.vectorUnaryFP16 == true and
+                 (([."кодировки"[]."путь"] | sort) !=
+                  ([$forms[] | select(."тип" == "Instruction.Instruction"
+                    and ."условиеПрофиля" == true and ."путь"[0:3] == ["A64","simd_dp","asimdmiscfp16"]) | ."путь"] | sort)
+                  or (."слова" | unique | length) != 29
+                  or any(."кодировки"[]; ."поля".Q != "1")
+                  or ."значения" != {"форм":29,"случаев":29,"битВектора":128}))
+             or ($expected.vectorBinaryFP16 == true and
+                 (([."кодировки"[]."путь"] | sort) !=
+                  ([$forms[] | select(."тип" == "Instruction.Instruction"
+                    and ."условиеПрофиля" == true and ."путь"[0:3] == ["A64","simd_dp","asimdsamefp16"]) | ."путь"] | sort)
+                  or (."слова" | unique | length) != 24
+                  or any(."кодировки"[]; ."поля".Q != "1")
+                  or ."значения" != {"форм":24,"случаев":24,"битВектора":128}))
              or ($expected.scalarSameFP16 == true and
                  (([."кодировки"[]."путь"] | sort) !=
                   ([$forms[] | select(."тип" == "Instruction.Instruction"
@@ -748,6 +764,79 @@ def attachBitfieldAliasExecution:
               | if $alias == null then . else . + {"гостевоеИсполнение":{
                   "сценарий":$receipt."сценарий","уровень":0,"слово":$alias.word,
                   "образSHA256":$receipt."образSHA256","контрольSHA256":$receipt."контрольSHA256"}} end)
+          end
+      end;
+
+def attachWideMovesAndRor:
+    . as $report
+    | ."проверкаШирокихПереносовИROREL0VZ" as $receipt
+    | if $receipt == null then .
+      else
+        [["extract","EXTR_32_extract","ROR","139d1fbe"],
+         ["extract","EXTR_64_extract","ROR","93dd1fbe"],
+         ["movewide","MOVN_32_movewide","MOV","1282469e"],
+         ["movewide","MOVZ_32_movewide","MOV","52a2469e"],
+         ["movewide","MOVN_64_movewide","MOV","9282469e"],
+         ["movewide","MOVZ_64_movewide","MOV","d2e2469e"],
+         ["movewide","MOVK_64_movewide",null,"f2b579be"]]
+        | map({base:["A64","dpimm",.[0],.[1]], alias:.[2], word:.[3]}) as $cases
+        | ([$cases[] | select(.alias != null) | {path:(.base + [.alias]), word, type:"Instruction.InstructionAlias"}] +
+          [$cases[] | select(.base[-1] | IN("MOVZ_64_movewide","MOVK_64_movewide"))
+           | {path:.base, word, type:"Instruction.Instruction"}]) as $expected
+        | INDEX($expected[]; .path | @json) as $entries
+        | if $receipt."сценарий" != "--vz-широкие-переносы-и-ror-el0" or $receipt."уровень" != 0
+             or $receipt."классИсключения" != 21 or $receipt."подменаОтклонена" != true
+             or $receipt."значения" != {"форм":8,"случаев":7,"ширины":[32,64]}
+             or $receipt."образSHA256" == $receipt."контрольSHA256"
+             or any([$receipt."образSHA256",$receipt."контрольSHA256"][]; type != "string" or (test("^[0-9a-f]{64}$") | not))
+             or $receipt."слова" != [$cases[].word]
+             or [$receipt."кодировки"[] | [."путь",."слово",."источник"]] !=
+                [$cases[] | [.base,.word,$report."источник"]]
+             or ([$report."деталиФорм"[] | select($entries[."путь" | @json].type == ."тип"
+                   and ."условиеПрофиля" == true)] | length) != ($expected | length)
+          then error("Неверная квитанция широких переносов и ROR")
+          else $report | ."деталиФорм" |= map(
+              $entries[."путь" | @json] as $entry
+              | if $entry == null then . else {
+                  "сценарий":$receipt."сценарий","уровень":0,"слово":$entry.word,
+                  "образSHA256":$receipt."образSHA256","контрольSHA256":$receipt."контрольSHA256"} as $observation
+                  | . + {"гостевоеИсполнение":$observation,"квитанцииГостевогоИсполнения":
+                      ((."квитанцииГостевогоИсполнения" // []) + [$observation] | unique)} end)
+          end
+      end;
+
+def attachRegisterShiftAliases:
+    . as $report
+    | ."проверкаРегистровыхСдвиговEL0VZ" as $receipt
+    | if $receipt == null then .
+      else
+        [[32, ["1adc23be","1adc27be","1adc2bbe","1adc2fbe"]],
+         [64, ["9adc23be","9adc27be","9adc2bbe","9adc2fbe"]]]
+        | [ .[] as [$width,$words]
+            | ["LSL","LSR","ASR","ROR"] | to_entries[]
+            | .value as $alias
+            | {base:["A64","dpreg","dp_2src",($alias + "V_" + ($width|tostring) + "_dp_2src")],
+               alias:$alias, word:$words[.key]} ] as $cases
+        | [$cases[] | {path:(.base + [.alias]), word, type:"Instruction.InstructionAlias"}] as $expected
+        | INDEX($expected[]; .path | @json) as $entries
+        | if $receipt."сценарий" != "--vz-регистровые-сдвиги-el0" or $receipt."уровень" != 0
+             or $receipt."классИсключения" != 21 or $receipt."подменаОтклонена" != true
+             or $receipt."значения" != {"форм":8,"случаев":8,"ширины":[32,64]}
+             or $receipt."образSHA256" == $receipt."контрольSHA256"
+             or any([$receipt."образSHA256",$receipt."контрольSHA256"][]; type != "string" or (test("^[0-9a-f]{64}$") | not))
+             or $receipt."слова" != [$cases[].word]
+             or [$receipt."кодировки"[] | [."путь",."слово",."источник"]] !=
+                [$cases[] | [.base,.word,$report."источник"]]
+             or ([$report."деталиФорм"[] | select($entries[."путь" | @json].type == ."тип"
+                   and ."условиеПрофиля" == true)] | length) != ($expected | length)
+          then error("Неверная квитанция регистровых сдвигов")
+          else $report | ."деталиФорм" |= map(
+              $entries[."путь" | @json] as $entry
+              | if $entry == null then . else {
+                  "сценарий":$receipt."сценарий","уровень":0,"слово":$entry.word,
+                  "образSHA256":$receipt."образSHA256","контрольSHA256":$receipt."контрольSHA256"} as $observation
+                  | . + {"гостевоеИсполнение":$observation,"квитанцииГостевогоИсполнения":
+                      ((."квитанцииГостевогоИсполнения" // []) + [$observation] | unique)} end)
           end
       end;
 
@@ -1252,7 +1341,10 @@ checkCompareSwapContention
              . + {"гостевоеИсполнение": $case.wordExecutions[0],
                   "квитанцииГостевогоИсполнения": $case.wordExecutions}
            end
-         | . + {"границаПодтверждения": formCoverage($guest; $live)})
+         )
+     | attachWideMovesAndRor
+     | attachRegisterShiftAliases
+     | ."деталиФорм" |= map(. + {"границаПодтверждения": formCoverage($guest; $live)})
      | ."границыПодтвержденияФорм" = (
           [."деталиФорм"[]."границаПодтверждения"]
           | group_by([."профиль", ."исполнение"])
