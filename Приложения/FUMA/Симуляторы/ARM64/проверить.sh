@@ -2473,7 +2473,7 @@ case "${1:-}" in
             stem=vz-vector-immediate-shifts-el0
             source="$source_dir/проба-непосредственных-сдвигов-векторов-el0.S"
             control=FUMA_BAD_VECTOR_SHIFT_ROUND
-            values='{"форм":27,"случаев":29,"проверкаFPSR":true}'
+            values='{"форм":28,"случаев":30,"проверкаFPSR":true}'
         elif [[ $1 == --vz-непосредственные-и-расширенные-псевдонимы-el0 ]]; then
             stem=vz-addsub-aliases-el0
             source="$source_dir/проба-непосредственных-и-расширенных-псевдонимов-el0.S"
@@ -2604,7 +2604,7 @@ case "${1:-}" in
             } scenario=="--vz-скалярные-сдвиги-с-насыщением-el0" {
                 if ($3 ~ /^(sqshl|sqr?shrn|[su]cvtf|fcvtz[su]|sqshlu|uqshl|sqr?shrun|uqr?shrn)$/ && $4 ~ /^[ds]30,$/) print $2; next
             } scenario=="--vz-непосредственные-сдвиги-векторов-el0" {
-                if ($3 ~ /^(sshr|ssra|srshr|srsra|sqshl|s?q?r?shrn|[su]shll|[su]xtl|[su]cvtf|fcvtz[su]|ushr|usra|urshr|ursra|sri|sli|sqshlu|uqshl|sqr?shrun|uqr?shrn)$/ && $4 ~ /^v30[.]/) print $2; next
+                if ($3 ~ /^(sshr|ssra|srshr|srsra|shl|sqshl|s?q?r?shrn|[su]shll|[su]xtl|[su]cvtf|fcvtz[su]|ushr|usra|urshr|ursra|sri|sli|sqshlu|uqshl|sqr?shrun|uqr?shrn)$/ && $4 ~ /^v30[.]/) print $2; next
             } scenario=="--vz-непосредственные-и-расширенные-псевдонимы-el0" {
                 if (($3=="add" && $4 ~ /^[wx]2,$/ && $5 ~ /^w?sp,$/) ||
                     ($3 ~ /^(adds|subs)$/ && $5 ~ /^[wx]0,$/ &&
@@ -2706,7 +2706,7 @@ case "${1:-}" in
         elif [[ $1 == --vz-скалярные-сдвиги-с-насыщением-el0 ]]; then
             names_json='["SQSHL_asisdshf_R","SQSHRN_asisdshf_N","SQRSHRN_asisdshf_N","SCVTF_asisdshf_C","FCVTZS_asisdshf_C","SQSHLU_asisdshf_R","UQSHL_asisdshf_R","SQSHRUN_asisdshf_N","SQRSHRUN_asisdshf_N","UQSHRN_asisdshf_N","UQRSHRN_asisdshf_N","UCVTF_asisdshf_C","FCVTZU_asisdshf_C"]'
         elif [[ $1 == --vz-непосредственные-сдвиги-векторов-el0 ]]; then
-            names_json='["SSHR_asimdshf_R","SSRA_asimdshf_R","SRSHR_asimdshf_R","SRSRA_asimdshf_R","SQSHL_asimdshf_R","SHRN_asimdshf_N","RSHRN_asimdshf_N","SQSHRN_asimdshf_N","SQRSHRN_asimdshf_N","SSHLL_asimdshf_L","SCVTF_asimdshf_C","FCVTZS_asimdshf_C","USHR_asimdshf_R","USRA_asimdshf_R","URSHR_asimdshf_R","URSRA_asimdshf_R","SRI_asimdshf_R","SLI_asimdshf_R","SQSHLU_asimdshf_R","UQSHL_asimdshf_R","SQSHRUN_asimdshf_N","SQRSHRUN_asimdshf_N","UQSHRN_asimdshf_N","UQRSHRN_asimdshf_N","USHLL_asimdshf_L","UCVTF_asimdshf_C","FCVTZU_asimdshf_C","SSHLL_asimdshf_L","USHLL_asimdshf_L"]'
+            names_json='["SSHR_asimdshf_R","SSRA_asimdshf_R","SRSHR_asimdshf_R","SRSRA_asimdshf_R","SHL_asimdshf_R","SQSHL_asimdshf_R","SHRN_asimdshf_N","RSHRN_asimdshf_N","SQSHRN_asimdshf_N","SQRSHRN_asimdshf_N","SSHLL_asimdshf_L","SCVTF_asimdshf_C","FCVTZS_asimdshf_C","USHR_asimdshf_R","USRA_asimdshf_R","URSHR_asimdshf_R","URSRA_asimdshf_R","SRI_asimdshf_R","SLI_asimdshf_R","SQSHLU_asimdshf_R","UQSHL_asimdshf_R","SQSHRUN_asimdshf_N","SQRSHRUN_asimdshf_N","UQSHRN_asimdshf_N","UQRSHRN_asimdshf_N","USHLL_asimdshf_L","UCVTF_asimdshf_C","FCVTZU_asimdshf_C","SSHLL_asimdshf_L","USHLL_asimdshf_L"]'
         elif [[ $1 == --vz-непосредственные-и-расширенные-псевдонимы-el0 ]]; then
             names_json='["ADD_32_addsub_imm","ADD_64_addsub_imm","ADDS_32S_addsub_imm","ADDS_64S_addsub_imm","SUBS_32S_addsub_imm","SUBS_64S_addsub_imm","ADDS_32S_addsub_ext","ADDS_64S_addsub_ext","SUBS_32S_addsub_ext","SUBS_64S_addsub_ext"]'
         elif [[ $1 == --vz-логические-псевдонимы-el0 ]]; then

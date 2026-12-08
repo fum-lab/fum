@@ -57,6 +57,7 @@ first_access:
     verify ssra, v30.2d, v29.2d, -5, 5, 1, 0x808080808080807d, 0x8080808080808082
     verify srshr, v30.2d, v29.2d, -5, 5, 1, -2, 3
     verify srsra, v30.2d, v29.2d, -5, 5, 1, 0x808080808080807e, 0x8080808080808083
+    verify shl, v30.2d, v29.2d, 0x8000000000000001, -5, 1, 2, -10
     verify sqshl, v30.2d, v29.2d, 0x4000000000000000, -5, 1, 0x7fffffffffffffff, -10, 0x08000000
     verify shrn, v30.2s, v29.2d, 5, 7, 1, 0x0000000300000002, 0
 #ifdef FUMA_BAD_VECTOR_SHIFT_ROUND
