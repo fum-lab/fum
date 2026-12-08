@@ -240,7 +240,7 @@ def unaryOperation:
 | . + ($catalog | vectorElementResources($sail) | map(."источники" = [
   "https://github.com/rems-project/sail-arm/blob/329d5009fe33afcf6fa2cda0e52c1c1ed3d8a1d8/arm-v9.4-a/src/instrs64.sail",
   "https://github.com/rems-project/sail-arm/blob/329d5009fe33afcf6fa2cda0e52c1c1ed3d8a1d8/arm-v9.4-a/src/v8_base.sail"]))
-| . + ($catalog | vectorImmediateShiftResources($sail) | map(."источники" = [
+| . + ($catalog | [immediateShiftResources($sail)[]] | map(."источники" = [
   "https://github.com/rems-project/sail-arm/blob/329d5009fe33afcf6fa2cda0e52c1c1ed3d8a1d8/arm-v9.4-a/src/instrs64.sail",
   "https://github.com/rems-project/sail-arm/blob/329d5009fe33afcf6fa2cda0e52c1c1ed3d8a1d8/arm-v9.4-a/src/v8_base.sail"]))
 | . + ($catalog | scalarFPControlResources($sail; $sailBase) | map(."источники" = [

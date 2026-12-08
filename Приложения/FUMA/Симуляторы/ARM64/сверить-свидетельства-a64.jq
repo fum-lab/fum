@@ -738,8 +738,10 @@ def attachFormResources($forms; $manifest; $conditions):
         | ($vectorElement and ($name|startswith("F"))) as $vectorElementFP
         | ($vectorElement and ($name|test("^SQ"))) as $vectorElementQC
         | ($matches[0]."путь"[0:3]==["A64","simd_dp","asimdshf"]) as $vectorShift
-        | ($vectorShift and ($name|endswith("_C"))) as $vectorShiftFP
-        | ($vectorShift and ($name|test("^([SU]Q|SQR|UQR)"))) as $vectorShiftQC
+        | ($matches[0]."путь"[0:3]==["A64","simd_dp","asisdshf"]) as $scalarShift
+        | ($vectorShift or $scalarShift) as $immediateShift
+        | ($immediateShift and ($name|endswith("_C"))) as $immediateShiftFP
+        | ($immediateShift and ($name|test("^([SU]Q|SQR|UQR)"))) as $immediateShiftQC
         | if ($matches | one)
              and all(["поляЧтения", "поляЗаписи"][]; . as $key
                  | ($resources[$key] | type == "array" and length == (unique | length)
@@ -754,13 +756,13 @@ def attachFormResources($forms; $manifest; $conditions):
                        + (if $key == "состояниеЗаписи" and
                              ($matches[0]."путь"[-1]|test("^(([SU]Q(ADD|SUB|R?SHL)|SQR?DMULH)_asimdsame_only|(SQXTN|SQXTUN|UQXTN)_asimdmisc_N|(SQABS|SQNEG|SUQADD|USQADD)_asimdmisc_R)$"))
                           then ["FPSR.QC"] else [] end)
-                       + (if $key=="состояниеЗаписи" and ($scalarMiscQC or $scalarSameQC or $vectorElementQC or $vectorShiftQC) then ["FPSR.QC"] else [] end)
+                       + (if $key=="состояниеЗаписи" and ($scalarMiscQC or $scalarSameQC or $vectorElementQC or $immediateShiftQC) then ["FPSR.QC"] else [] end)
                        + (if ($matches[0]."путь"[-1]|test("^F(MIN|MAX)(NM)?V_asimdall_only_(H|SD)$")) then
                             if $key == "состояниеЧтения" then ["FPCR"]
                             elif ($matches[0]."путь"[-1]|endswith("_SD")) then ["FPSR.IOC","FPSR.IDC"]
                             else ["FPSR.IOC"] end
                           else [] end)
-                       + (if $scalarFP or $fusedFP or $compareFP or $conditionalFP or $scaledFP or $conversionFP or $unaryFP or $vectorFPMisc or $vectorHalfMisc or $scalarMiscFP or $scalarSameFP or $vectorElementFP or $vectorShiftFP then
+                       + (if $scalarFP or $fusedFP or $compareFP or $conditionalFP or $scaledFP or $conversionFP or $unaryFP or $vectorFPMisc or $vectorHalfMisc or $scalarMiscFP or $scalarSameFP or $vectorElementFP or $immediateShiftFP then
                             if $key == "состояниеЧтения" then ["FPCR"] else ["FPSR"] end
                           else [] end))) == []))
              and ($resources."источники" | type == "array" and length > 0
@@ -844,14 +846,15 @@ def attachFormResources($forms; $manifest; $conditions):
                   and $resources."состояниеЗаписи" ==
                      (if $vectorElementQC then ["FPSR.QC"] elif $vectorElementFP then ["FPSR"] else [] end)
                 else ($resources|has("выборЭлементаSIMD")|not) end)
-             and (if $vectorShift then
+             and (if $immediateShift then
                   $resources."поляЧтения" ==
-                     (if ($name|endswith("_N") or test("^(SSRA|SRSRA|USRA|URSRA|SRI|SLI)_"))
+                     (if ($vectorShift and ($name|endswith("_N"))) or ($scalarShift and $immediateShiftFP)
+                         or ($name|test("^(SSRA|SRSRA|USRA|URSRA|SRI|SLI)_"))
                       then ["Rn","Rd"] else ["Rn"] end)
                   and $resources."поляЗаписи" == ["Rd"]
-                  and $resources."состояниеЧтения" == (if $vectorShiftFP then ["FPCR"] else [] end)
+                  and $resources."состояниеЧтения" == (if $immediateShiftFP then ["FPCR"] else [] end)
                   and $resources."состояниеЗаписи" ==
-                     (if $vectorShiftQC then ["FPSR.QC"] elif $vectorShiftFP then ["FPSR"] else [] end)
+                     (if $immediateShiftQC then ["FPSR.QC"] elif $immediateShiftFP then ["FPSR"] else [] end)
                 else true end)
              and checkRcpcResources($matches[0]; $resources)
              and checkAtomicMemoryResources($matches[0]; $resources)
