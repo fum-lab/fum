@@ -591,3 +591,32 @@ def variableShiftEffects($source; $base; $operation; $pattern):
              and (test("PSTATE|SP_read|SP_set") | not) | not)
       then error("Не совпадают кодировка или эффекты переменного сдвига Sail: " + $operation) else . end
     | {"поляЧтения":["Rn","Rm"],"поляЗаписи":["Rd"],"состояниеЧтения":[],"состояниеЗаписи":[]};
+
+def crcEffects($source; $base; $operation; $pattern):
+    (if $operation == "CRC32C" then "1" else "0" end) as $castagnoli
+    | ("decode_" + ($operation | ascii_downcase) + "_aarch64_instrs_integer_crc") as $decoder
+    | ($source | functionBody($decoder)) as $decode
+    | ($source | functionBody("execute_aarch64_instrs_integer_crc")) as $execute
+    | ("0011010110xxxxx010" + $castagnoli) as $prefix
+    | ($pattern[20:22]) as $size
+    | if ($size | IN("00","01","10","11") | not)
+         or $pattern != ((if $size == "11" then "1" else "0" end) + $prefix + $size + "xxxxxxxxxx")
+         or sailPattern($source; $decoder; "DataProcReg") != ("x" + $prefix + "xxxxxxxxxxxx")
+         or ($decode | contains("if not_bool(HaveCRCExt()) then")
+             and contains("let 'd = UInt(Rd);") and contains("let 'n = UInt(Rn);") and contains("let 'm = UInt(Rm);")
+             and contains("if sf == 0b1 & sz != 0b11 then") and contains("if sf == 0b0 & sz == 0b11 then")
+             and contains("let 'size = (8 << UInt(sz));")
+             and contains("let crc32c : bool = C == 0b1;")
+             and contains("execute_aarch64_instrs_integer_crc(crc32c, d, m, n, size)") | not)
+         or ($execute | contains("X_read(n, 32)") and contains("X_read(m, size)")
+             and contains("if crc32c then UInt(0x1EDC6F41) else UInt(0x04C11DB7)")
+             and contains("BitReverse(acc) @ Zeros(size)")
+             and contains("BitReverse(val_name) @ Zeros(32)")
+             and contains("X_set(d, 32) = BitReverse(Poly32Mod2(EOR(tempacc, tempval), poly))")
+             and (test("PSTATE|SP_read|SP_set") | not) | not)
+         or ($base | functionBody("Poly32Mod2")
+             | contains("foreach (i from ('N - 1) to 32 by 1 in dec)")
+               and contains("EOR(data[i - 1 .. 0], poly @ Zeros(i - 32))")
+               and contains("return(data[31 .. 0])") | not)
+      then error("Не совпадают кодировка или эффекты CRC Sail: " + $operation) else . end
+    | {"поляЧтения":["Rn","Rm"],"поляЗаписи":["Rd"],"состояниеЧтения":[],"состояниеЗаписи":[]};
