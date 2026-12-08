@@ -608,6 +608,11 @@ def liveLevels($forms):
                     and ."условиеПрофиля" == true and ."путь"[0:3] == ["A64","simd_dp","asimdmiscfp16"]) | ."путь"] | sort)
                   or (."слова" | unique | length) != 29
                   or any(."кодировки"[]; ."поля".Q != "1")
+                  or ([$forms[] | select(."тип"=="Instruction.Instruction" and ."условиеПрофиля"==true
+                       and ."путь"[0:3]==["A64","simd_dp","asimdmiscfp16"])
+                       | [."ресурсыИнструкции"."поляЧтения",."ресурсыИнструкции"."состояниеЗаписи"]]
+                      | group_by(.) | map([.[0],length]))
+                     != [[[["Rn"],[]],2],[[["Rn"],["FPSR"]],27]]
                   or ."значения" != {"форм":29,"случаев":29,"битВектора":128}))
              or ($expected.vectorBinaryFP16 == true and
                  (([."кодировки"[]."путь"] | sort) !=

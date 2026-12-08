@@ -728,6 +728,7 @@ def attachFormResources($forms; $manifest; $conditions):
         | ($name | endswith("_float2int")) as $conversionFP
         | ($name | endswith("_floatdp1") and (startswith("BFCVT_")|not)) as $unaryFP
         | ($name | test("^(F(CVT[NL]|CVTXN|RINT[AIMNPXZ]|RINT(32|64)[XZ]|CVT[NMAPZ][SU]|CM(GT|EQ|LT|GE|LE)|ABS|NEG|RECPE|RSQRTE|SQRT)|[SU]CVTF|URECPE|URSQRTE)_asimdmisc_(R|N|L|FZ)$")) as $vectorFPMisc
+        | ($matches[0]."путь"[0:3]==["A64","simd_dp","asimdmiscfp16"]) as $vectorHalfMisc
         | ($matches[0]."путь"[0:3]==["A64","simd_dp","asisdmisc"]) as $scalarMisc
         | ($scalarMisc and ($name|startswith("F") or test("^[SU]CVTF_"))) as $scalarMiscFP
         | ($scalarMisc and ($name|test("^(SUQADD|USQADD|SQABS|SQNEG|SQXTN|SQXTUN|UQXTN)_"))) as $scalarMiscQC
@@ -756,7 +757,7 @@ def attachFormResources($forms; $manifest; $conditions):
                             elif ($matches[0]."путь"[-1]|endswith("_SD")) then ["FPSR.IOC","FPSR.IDC"]
                             else ["FPSR.IOC"] end
                           else [] end)
-                       + (if $scalarFP or $fusedFP or $compareFP or $conditionalFP or $scaledFP or $conversionFP or $unaryFP or $vectorFPMisc or $scalarMiscFP or $scalarSameFP or $vectorElementFP then
+                       + (if $scalarFP or $fusedFP or $compareFP or $conditionalFP or $scaledFP or $conversionFP or $unaryFP or $vectorFPMisc or $vectorHalfMisc or $scalarMiscFP or $scalarSameFP or $vectorElementFP then
                             if $key == "состояниеЧтения" then ["FPCR"] else ["FPSR"] end
                           else [] end))) == []))
              and ($resources."источники" | type == "array" and length > 0
@@ -811,6 +812,12 @@ def attachFormResources($forms; $manifest; $conditions):
                   and $resources."поляЗаписи" == ["Rd"]
                   and $resources."состояниеЧтения" == (if $integer then [] else ["FPCR"] end)
                   and $resources."состояниеЗаписи" == (if $integer or $sign then [] else ["FPSR"] end)
+                else true end)
+             and (if $vectorHalfMisc then
+                  $resources."поляЧтения" == ["Rn"] and $resources."поляЗаписи" == ["Rd"]
+                  and $resources."состояниеЧтения" == ["FPCR"]
+                  and $resources."состояниеЗаписи" ==
+                     (if $name|test("^(FABS|FNEG)_") then [] else ["FPSR"] end)
                 else true end)
              and (if $scalarMisc then
                   $resources."поляЧтения" ==
