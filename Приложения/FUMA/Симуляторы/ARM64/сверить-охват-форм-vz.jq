@@ -82,6 +82,7 @@ def liveLevels($forms):
           {probe: ."проверкаВекторныхДвухоперандныхFP32EL0VZ", scenario: "--vz-векторные-двухоперандные-fp32-el0", count: 29, formCount: 29, vectorBinaryFP32: true},
           {probe: ."проверкаВекторныхУнарныхSIMDEL0VZ", scenario: "--vz-векторные-унарные-simd-el0", count: 39, formCount: 39, vectorUnarySIMD: true},
           {probe: ."проверкаNZCVEL0VZ", scenario: "--vz-nzcv-el0", count: 3, formCount: 3, nzcv: true},
+          {probe: ."проверкаПсевдонимовБарьеровEL0VZ", scenario: "--vz-псевдонимы-барьеров-el0", count: 2, formCount: 1, barrierAliases: true},
           {probe: ."проверкаWFIEL1VZ", scenario: "--vz-wfi-el1", level: 1, count: 1, wfi: true},
           {probe: ."проверкаУсловныхПсевдонимовEL0VZ", scenario: "--vz-условные-псевдонимы-el0", count: 10, formCount: 6, condselAliases: true},
           {probe: ."проверкаESBИHINTEL0VZ", scenario: "--vz-esb-и-hint-el0", count: 2, esbHint: true},
@@ -607,6 +608,11 @@ def liveLevels($forms):
                   or [."кодировки"[]."путь"] != [["A64","control","hints","WFI_HI_hints"]]
                   or ."значения" != {"форм":1,"случаев":1,"irq":27,"возвратПослеWFI":true}
                   or has("классИсключения")))
+             or ($expected.barrierAliases == true and
+                 (."слова" != ["d503309f","d503349f"]
+                  or any(."кодировки"[]; ."путь" != ["A64","control","barriers","DSB_BO_barriers"])
+                  or [."кодировки"[]."поля".CRm] != ["0000","0100"]
+                  or ."значения" != {"форм":2,"случаев":2,"чтения":[42,77]}))
              or ($expected.nzcv == true and
                  (."слова" != ["d500401f","d500405f","d500403f"]
                   or [."кодировки"[]."путь"] != [
@@ -1043,6 +1049,10 @@ def attachBFCExecution:
 
 def instructionAliases:
     [
+      {path:["A64","control","barriers","DSB_BO_barriers","SSBB"], operation:"SSBB_DSB", operandDependent:true, word:"d503309f",
+       receipt:"проверкаПсевдонимовБарьеровEL0VZ", scenario:"--vz-псевдонимы-барьеров-el0"},
+      {path:["A64","control","barriers","DSB_BO_barriers","PSSBB"], operation:"PSSBB_DSB", operandDependent:true, word:"d503349f",
+       receipt:"проверкаПсевдонимовБарьеровEL0VZ", scenario:"--vz-псевдонимы-барьеров-el0"},
       {path:["A64","dpreg","condsel","CSINC_32_condsel","CSET"], operation:"CSET_CSINC", operandDependent:true, word:"1a9f17fe",
        receipt:"проверкаУсловныхПсевдонимовEL0VZ", scenario:"--vz-условные-псевдонимы-el0"},
       {path:["A64","dpreg","condsel","CSINC_32_condsel","CINC"], operation:"CINC_CSINC", operandDependent:true, word:"1a82145e",
