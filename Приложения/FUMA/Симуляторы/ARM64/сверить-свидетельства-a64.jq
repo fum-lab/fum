@@ -163,6 +163,12 @@ def guardValue($context):
          then compareBitOperand($context.timer."послеНастройки".ICC_SRE_EL1.SRE)
     elif ._type == "AST.BinaryOp" and (.left._type | IN("Types.Field", "AST.Concat")) then
         compareBitOperand(.left | controlOperand($context.control))
+    elif ._type == "AST.BinaryOp" and .left._type == "AST.DotAtom"
+         and (.left.values | length) == 2
+         and .left.values[1] == {"_type":"AST.Identifier","value":"ENABLE"}
+         and (.left.values[0] | ._type == "AST.Function" and .arguments == [] and .parameters == []
+              and (.name | IN("CNTP_CTL_EL0","CNTV_CTL_EL0"))) then
+        compareBitOperand($context.timerEnable[.left.values[0].name])
     elif ._type == "AST.BinaryOp" and .left == {
            "_type":"AST.DotAtom","values":[{"_type":"AST.Identifier","value":"PSTATE"},
                                          {"_type":"AST.Identifier","value":"SP"}]} then
@@ -423,6 +429,16 @@ def attach($forms; $catalog; $witnesses; $rejections; $profile; $level; $levels;
                      (["0","1"] | map(. as $selection
                        | {key:$selection, value:($register."доступ"[$accessIndex]."правилаДоступа"
                            | orderedAccessBranch($accessContext + {pstateSP:$selection}))}) | from_entries)}
+                else . end
+              | if $level == "EL1" and $available == true and ."операция"=="A64.MRS"
+                   and (."регистр" | IN("CNTP_TVAL_EL0","CNTV_TVAL_EL0"))
+                then ."номерЗаписи" as $accessIndex
+                  | (."регистр" | sub("_TVAL_";"_CTL_")) as $timerControl
+                  | . + {"правилаEL1ПриEnable":
+                     (["0","1"] | map(. as $enable
+                       | {key:$enable, value:($register."доступ"[$accessIndex]."правилаДоступа"
+                         | orderedAccessBranch($accessContext + {timerEnable:{($timerControl):$enable}}))})
+                     | from_entries)}
                 else . end | . + comparatorEvidence($timer) + maskEvidence($timer)]
         } + (if $timer == null then {} else {"таймерVZ": $timer} end)
     | if $timer."компараторПодтверждён" == true and

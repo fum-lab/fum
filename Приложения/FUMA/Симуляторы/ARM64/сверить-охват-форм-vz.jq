@@ -1929,6 +1929,36 @@ def compareSpEL0:
           end
       end;
 
+def directTvalRead:
+    (."регистр"|IN("CNTP_TVAL_EL0","CNTV_TVAL_EL0"))
+    and ."именаКодировок"==[."регистр"] and ."операция"=="A64.MRS";
+
+def compareTvalEnable:
+    ."проверкаЧтенияTvalEL1VZ" as $receipt
+    | if $receipt == null then .
+      else
+        {"CNTP_TVAL_EL0":"d53be207","CNTV_TVAL_EL0":"d53be307"} as $words
+        | {"тип":"AST.Assignment","имя":null,"назначение":"X"} as $read
+        | if ($receipt | del(."образSHA256",."контрольSHA256")) != {
+               "сценарий":"--vz-чтение-tval-el1","уровень":1,"enable":[0,1],"границыTvalСвереныПриEnable":1,
+               "слова":[$words.CNTP_TVAL_EL0,$words.CNTV_TVAL_EL0],
+               "состояниеВосстановлено":true,"подменаОтклонена":true}
+             or $receipt."образSHA256" == $receipt."контрольSHA256"
+             or any([$receipt."образSHA256",$receipt."контрольSHA256"][]; type != "string" or (test("^[0-9a-f]{64}$") | not))
+             or ([."деталиСистемныхДоступов"[]|select(directTvalRead)
+                  | [."регистр",."правилаEL1ПриEnable"]]|sort) !=
+                [["CNTP_TVAL_EL0",{"0":$read,"1":$read}],["CNTV_TVAL_EL0",{"0":$read,"1":$read}]]
+          then error("Неверная квитанция чтения TVAL или ветви доступа при ENABLE")
+          else
+            ."деталиСистемныхДоступов" |= map(
+                if directTvalRead then $words[."регистр"] as $word | . + {
+                     "гостевоеИсполнение":($receipt | {"сценарий","образSHA256","контрольSHA256",
+                         "уровень","слово":$word,"enable","границыTvalСвереныПриEnable"})}
+                else . end)
+            | ."сверкаЧтенияTvalEL1" = {"доступов":2,"enable":[0,1],"границыTvalСвереныПриEnable":1}
+          end
+      end;
+
 def metadataCoverage:
     {
         "формы": (."деталиФорм" | {
@@ -2027,6 +2057,7 @@ checkCompareSwapContention
      | compareActlrNmi
      | compareActlrEL1Read
      | compareSpEL0
+     | compareTvalEnable
      | comparePhysicalTimerRejections
      | compareVirtualTimerRejections
      | compareFPRegisterAccesses
