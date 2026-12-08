@@ -1494,7 +1494,7 @@ case "${1:-}" in
             printf 'Apple VM: LDAXR/STLXR изменили RAM с 41 на 42, без MMU подтверждён Data Abort на LDAXR\n'
         fi
         ;;
---vz-логика-simd-el0|--vz-арифметика-simd-el0|--vz-сравнения-simd-el0|--vz-сдвиги-simd-el0|--vz-произведения-simd-el0|--vz-попарные-simd-el0|--vz-перестановки-simd-el0|--vz-таблицы-simd-el0|--vz-унарные-simd-el0|--vz-ширина-simd-el0|--vz-знаковые-simd-el0)
+--vz-логика-simd-el0|--vz-арифметика-simd-el0|--vz-сравнения-simd-el0|--vz-сдвиги-simd-el0|--vz-произведения-simd-el0|--vz-попарные-simd-el0|--vz-перестановки-simd-el0|--vz-таблицы-simd-el0|--vz-унарные-simd-el0|--vz-ширина-simd-el0|--vz-знаковые-simd-el0|--vz-накопление-simd-el0)
         [[ $# == 2 && $2 == --квитанция && -f ${FUMA_A64_GRAPH_FORMS:-} ]] || exit 2
         build_vz
         stem=vz-simd-logical-el0
@@ -1582,6 +1582,14 @@ case "${1:-}" in
             cases=126
             mnemonics="abs|neg|sqabs|sqneg|cmgt|cmge|cmeq|cmle|cmlt"
             values='{"форм":9,"случаев":126,"сравненийСНулём":5,"насыщениеУстанавливаетQC":true}'
+        elif [[ $1 == --vz-накопление-simd-el0 ]]; then
+            stem=vz-simd-accumulate-el0
+            source="$source_dir/проба-накопления-simd-el0.S"
+            control=FUMA_BAD_SIMD_ACCUMULATE
+            count=38
+            cases=76
+            mnemonics="saddlp|uaddlp|sadalp|uadalp|suqadd|usqadd"
+            values='{"форм":6,"случаев":76,"попарныхФорм":4,"насыщаемыхФорм":2}'
         fi
         assemble_source "$stem" "$source" "${options[@]}"
         assemble_source "$stem-control" "$source" "${options[@]}" -D"$control"
@@ -1610,6 +1618,12 @@ case "${1:-}" in
                 printf "%s %s_asimdmisc_%s %s %s %s", $2, name, family, $3, $4, $5
                 if (name=="SHLL") printf " %s", $6
                 print ""
+                next
+            }
+            scenario=="--vz-накопление-simd-el0" && $3 ~ ("^(" ops ")$") && $4 ~ /^v0[.]/ {
+                gsub(/,/, "", $4)
+                family = ($3 ~ /lp$/ ? "P" : "R")
+                print $2, toupper($3) "_asimdmisc_" family, $3, $4, $5
                 next
             }
             scenario=="--vz-знаковые-simd-el0" && $3 ~ ("^(" ops ")$") && $4 ~ /^v0[.]/ {

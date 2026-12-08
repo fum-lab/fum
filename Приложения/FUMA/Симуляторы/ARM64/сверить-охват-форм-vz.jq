@@ -54,6 +54,7 @@ def liveLevels($forms):
           {probe: ."проверкаУнарныхSIMDEL0VZ", scenario: "--vz-унарные-simd-el0", count: 30, formCount: 8, simdUnary: true},
           {probe: ."проверкаШириныSIMDEL0VZ", scenario: "--vz-ширина-simd-el0", count: 30, formCount: 5, simdWidth: true},
           {probe: ."проверкаЗнаковыхSIMDEL0VZ", scenario: "--vz-знаковые-simd-el0", count: 63, formCount: 9, simdSigned: true},
+          {probe: ."проверкаНакопленияSIMDEL0VZ", scenario: "--vz-накопление-simd-el0", count: 38, formCount: 6, simdAccumulate: true},
           {probe: ."проверкаПреобразованийFPEL0VZ", scenario: "--vz-float2int-el0", count: 83, float2int: true},
           {probe: ."проверкаУмноженияИДеленияVZ", scenario: "--vz-умножение-и-деление-el0", count: 14},
           {probe: ."проверкаПамятиVZ", scenario: "--vz-память-el0", count: 13, family: ["A64","ldst","ldst_pos"]},
@@ -349,6 +350,26 @@ def liveLevels($forms):
                     (map(."поля" | .Q + .size)|sort) != ["000","001","010","100","101","110","111"]))
                   or (."слова"|unique|length)!=63
                   or ."значения" != {"форм":9,"случаев":126,"сравненийСНулём":5,"насыщениеУстанавливаетQC":true}))
+             or ($expected.simdAccumulate == true and
+                 ([$forms[] | select(."тип"=="Instruction.Instruction" and
+                    ."путь"[0:3]==["A64","simd_dp","asimdmisc"] and
+                    (."путь"[-1]|test("^(SADDLP|UADDLP|SADALP|UADALP|SUQADD|USQADD)_asimdmisc_[PR]$")) and ."условиеПрофиля"==true)] as $accumulate |
+                  ([."кодировки"[]."путь"]|unique) != ([$accumulate[]."путь"]|unique)
+                  or any($accumulate[];
+                    (."путь"[-1]|test("^(SUQADD|USQADD)_")) as $saturation |
+                    (."путь"[-1]|test("^(SADALP|UADALP|SUQADD|USQADD)_")) as $readsDestination |
+                    (."ресурсыИнструкции"."поляЧтения"|sort) !=
+                      (if $readsDestination then ["Rd","Rn"] else ["Rn"] end)
+                    or ."ресурсыИнструкции"."поляЗаписи" != ["Rd"]
+                    or ."ресурсыИнструкции"."состояниеЧтения" != []
+                    or ."ресурсыИнструкции"."состояниеЗаписи" !=
+                      (if $saturation then ["FPSR.QC"] else [] end))
+                  or (."кодировки"|group_by(."путь")|any(.[];
+                    (if .[0]."путь"[-1]|test("^(SUQADD|USQADD)_") then ["000","001","010","100","101","110","111"]
+                     else ["000","001","010","100","101","110"] end) as $grid |
+                    (map(."поля" | .Q + .size)|sort) != $grid))
+                  or (."слова"|unique|length)!=38
+                  or ."значения" != {"форм":6,"случаев":76,"попарныхФорм":4,"насыщаемыхФорм":2}))
              or ($expected.float2int == true and
                  (([."кодировки"[]."путь"] | sort) !=
                   ([$forms[] | select(."тип"=="Instruction.Instruction" and

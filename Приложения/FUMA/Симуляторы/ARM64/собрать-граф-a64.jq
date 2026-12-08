@@ -137,6 +137,16 @@ def vectorSignedUnaryInstruction($op; $args):
     | [($op|ascii_upcase)+"_asimdmisc_"+(if $compare then "Z" else "R" end),
        (vectorRegisterFields($d; $n; $n) | del(.Rm)) + {size:vectorSize($d.width)}];
 
+def vectorPairAccumulateInstruction($op; $args):
+    if ($args|length)!=2 then error("Попарное сложение SIMD требует два регистра") else . end
+    | ($args | map(capture("^v(?<n>[0-9]|[12][0-9]|3[01])[.](?<width>8b|16b|4h|8h|2s|4s|1d|2d)$")
+         // error("Неверный векторный регистр попарного сложения SIMD"))) as [$d,$n]
+    | {"8b":"4h","16b":"8h","4h":"2s","8h":"4s","2s":"1d","4s":"2d"}[$n.width] as $expected
+    | if $expected==null or $d.width!=$expected then error("Недопустимые размеры попарного сложения SIMD") else . end
+    | [($op|ascii_upcase)+"_asimdmisc_P",
+       {Q:(if $n.width|IN("16b","8h","4s") then "1" else "0" end),size:vectorSize($n.width),
+        Rd:uint($d.n|tonumber;5),Rn:uint($n.n|tonumber;5)}];
+
 def vectorPermuteInstruction($op; $args):
     if ($args|length)!=(if $op=="ext" then 4 else 3 end)
     then error("Неверное число операндов перестановки SIMD") else . end
@@ -323,10 +333,11 @@ def instruction($labels; $pc; $wordCount; $pageOffset):
       elif $op == "cmp" and ($args|length) == 2 then
         ["SUBS_64_addsub_shift", shifted(31; $args[0]|reg; $args[1]|reg)]
       elif ($args[0]|startswith("v")) and
-        (($op|IN("abs","neg","sqabs","sqneg")) or
+        (($op|IN("abs","neg","sqabs","sqneg","suqadd","usqadd")) or
          (($op|IN("cmgt","cmge","cmeq","cmle","cmlt")) and
           (($args[2] // "")|startswith("#"))))
         then vectorSignedUnaryInstruction($op; $args)
+      elif ($op|IN("saddlp","uaddlp","sadalp","uadalp")) then vectorPairAccumulateInstruction($op; $args)
       elif ($op|IN("and","bic","orr","orn","eor","bsl","bit","bif","add","sub","sqadd","sqsub","uqadd","uqsub","smax","smin","umax","umin","cmgt","cmge","cmhi","cmhs","cmeq","cmtst","sshl","srshl","sqshl","sqrshl","ushl","urshl","uqshl","uqrshl","mul","mla","mls","pmul","sabd","uabd","saba","uaba","sqdmulh","sqrdmulh","shadd","srhadd","shsub","uhadd","urhadd","uhsub","smaxp","sminp","umaxp","uminp","addp")) and ($args[0]|startswith("v"))
         then vectorSameInstruction($op; $args)
       elif ($op|IN("uzp1","uzp2","trn1","trn2","zip1","zip2","ext"))

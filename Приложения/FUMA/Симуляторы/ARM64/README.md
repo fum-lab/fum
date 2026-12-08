@@ -925,6 +925,14 @@ FUMA_A64_GRAPH_FORMS="$forms" bash "$p/проверить.sh" --vz-знаков�
 
 Адресная приёмка на основе fb525b041e012f87ab51e29b8b373e45d71408d0 прошла 126 случаев в Apple VM. SHA-256 форм AARCHMRS 77b7366af34869a04d49d02fcf78ae8ced840030effe121059c997c0bb137bcd, гостевой пробы c46d737e82710b159ef6aa1022f704eb6a6d9fa8da9ce44b7d1636268bd959f8 и квитанции 4d09805236c54c17c4332dc8c1f71fe5d40d78a2affe811d532adf1ca5995841.
 
+Гость EL0 проверяет SADDLP, UADDLP, SADALP, UADALP, SUQADD и USQADD. В 76 случаях сверяются знаковое и беззнаковое расширение попарной суммы, прибавление к прежнему Rd, смешанное насыщаемое сложение и сохранение FPSR.QC. Инвентарь требует 38 кодировок шести форм.
+
+~~~sh
+FUMA_A64_GRAPH_FORMS="$forms" bash "$p/проверить.sh" --vz-накопление-simd-el0 --квитанция
+~~~
+
+Адресная приёмка на основе 3ed2abe083386f7cc34307b2a5e256848a15562f прошла 76 случаев в Apple VM. SHA-256 форм AARCHMRS 77b7366af34869a04d49d02fcf78ae8ced840030effe121059c997c0bb137bcd, гостевой пробы ab348237acd7b5da60ce019dead07788a55d149fa036982bd7ffa00e51f585f2 и квитанции 596fb5459faea09176d473208b407e0771b3a44d27a3cb83a239dc7e3c925fd4.
+
 
 ~~~sh
 FUMA_A64_GRAPH_FORMS="$forms" bash "$p/проверить.sh" --vz-float2int-el0 --квитанция
@@ -1805,6 +1813,6 @@ xcrun nm -g "$out/ios-graph.o"
 Для SDK 27.3 проверены платформа IOS, минимальная версия 27.3 и символ `_fum_arithmetic`. В приложение включается вычислительный граф с адаптером событий iOS. Загрузочный образ и обработчик IRQ остаются частью отдельного профиля машины. Проверка покрывает сборку объекта. Линковка приложения, подпись и запуск на устройстве проверяются отдельно.
 
 <!-- FUM-MD-RECENCY:BEGIN -->
-<!-- last-content-edit: 2026-12-08 11:31:53 MSK -->
-<!-- content-sha256: sha256:94dfc7ce6eecf5447217ce579b2a0f474bdcc4c5ac6c25e984ef0ebb565f6284 -->
+<!-- last-content-edit: 2026-12-08 11:39:45 MSK -->
+<!-- content-sha256: sha256:40ecb9c4c4dabb9bd627399a015734b32b0cbf318ab811f412c8367708e8d2ba -->
 <!-- FUM-MD-RECENCY:END -->
