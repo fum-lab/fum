@@ -74,7 +74,7 @@
 
 #endif
 
-#if !defined(FUMA_VZ_PAGE_PAGING) || defined(FUMA_TEST_PAGE_PUBLISH)
+#if !defined(FUMA_VZ_PAGE_PAGING) || defined(FUMA_TEST_PAGE_PUBLISH) || defined(FUMA_PAGE_HISTORY_DISK)
 // x0 — сектор, x1 — буфер, w2 — длина. Ожидаем запись и отдельный FLUSH.
 .LpageWrite:
     mov x25, x30
@@ -501,7 +501,11 @@
     ldrb w12, [x19, x11]
     ldrb w13, [x10, x11]
     cmp w12, w13
+#ifdef FUMA_PAGE_HISTORY_DISK
+    b.ne .LpagePersistMismatch
+#else
     b.ne .Lfailure
+#endif
     add x11, x11, #1
     cmp x11, #page_bytes
     b.lo .LpageValidateByte
@@ -528,6 +532,10 @@
     dsb ish
     isb
     eret
+
+#ifdef FUMA_PAGE_HISTORY_DISK
+#include "квитанция-расхождения-страницы.S.inc"
+#endif
 
     // Только синхронное исключение в текущем EL может восстановить эту страницу.
     .balign 2048

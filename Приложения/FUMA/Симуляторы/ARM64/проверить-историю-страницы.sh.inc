@@ -85,6 +85,9 @@ for check in "${history_checks[@]}"; do
     fi
     dd if="$temp/command" of="$disk" bs=512 count=1 conv=notrunc 2>/dev/null
     dd if=/dev/zero of="$disk" bs=512 count=8 seek=8 conv=notrunc 2>/dev/null
+    if [[ $history == mismatch && $1 == --vz-история-страницы-на-диске ]]; then
+        truncate -s $((82 * 512)) "$disk"
+    fi
     cp "$disk" "$expected"
     status=0
     guest_pages > "$temp/history.stdout" 2> "$temp/history.stderr" || status=$?
@@ -94,7 +97,49 @@ for check in "${history_checks[@]}"; do
         *) [[ $status == 4 && ! -s "$temp/history.stdout" ]]
             cmp <(printf 'FUMA:VZ:TIMEOUT\n') "$temp/history.stderr" ;;
     esac
+    if [[ $history != mismatch || $1 != --vz-история-страницы-на-диске ]]; then
+        cmp "$disk" "$expected"
+        continue
+    fi
+
+    /usr/bin/perl -MCompress::Raw::Zlib=crc32 -e '
+        sub load { open(my $f, "<:raw", shift) or die $!; local $/; return <$f>; }
+        my ($good,$bad,$address) = map { load($_) } @ARGV;
+        my $offset = 160;
+        my $actual = substr($good,24,4096);
+        my $expected = substr($bad,24,4096);
+        my $receipt = "FUMMIS01" . $address . pack("Q<4 V2", 0x123456789000, $offset,
+                       ord(substr($actual,$offset,1)),ord(substr($expected,$offset,1)),
+                       crc32($actual),crc32($expected)) . "\0" x 452;
+        print $receipt, pack("V", crc32($receipt));
+    ' -- "$temp/history" "$temp/mismatch" "$temp/$address" > "$temp/mismatch-receipt"
+    dd if="$temp/mismatch-receipt" of="$expected" bs=512 seek=80 conv=notrunc 2>/dev/null
     cmp "$disk" "$expected"
+    status=0
+    guest_pages > "$temp/history.stdout" 2> "$temp/history.stderr" || status=$?
+    [[ $status == 4 && ! -s "$temp/history.stdout" ]]
+    cmp <(printf 'FUMA:VZ:TIMEOUT
+') "$temp/history.stderr"
+    dd if="$temp/mismatch-receipt" of="$expected" bs=512 seek=81 conv=notrunc 2>/dev/null
+    cmp "$disk" "$expected"
+
+    # Полный журнал и неполная запись с нулевой сигнатурой.
+    for control in full torn; do
+        if [[ $control == torn ]]; then
+            truncate -s $((80 * 512)) "$disk"
+            truncate -s $((82 * 512)) "$disk"
+            printf '\001' | dd of="$disk" bs=1 seek=$((80 * 512 + 77)) conv=notrunc 2>/dev/null
+            cp "$disk" "$expected"
+        fi
+        status=0
+        guest_pages > "$temp/history.stdout" 2> "$temp/history.stderr" || status=$?
+        [[ $status == 4 && ! -s "$temp/history.stdout" ]]
+        cmp <(printf 'FUMA:VZ:TIMEOUT
+') "$temp/history.stderr"
+        cmp "$disk" "$expected"
+    done
+    printf 'Apple VM: две квитанции дописаны; полный журнал и неполная запись сохранены побайтно
+'
 done
 printf 'Apple VM: четыре исторических повтора по адресу записи; отсутствие, ссылка вперёд и расхождение отклонены\n'
 if [[ $1 == --vz-история-страницы-на-диске ]]; then
