@@ -82,6 +82,7 @@ def liveLevels($forms):
           {probe: ."проверкаВекторныхДвухоперандныхFP32EL0VZ", scenario: "--vz-векторные-двухоперандные-fp32-el0", count: 29, formCount: 29, vectorBinaryFP32: true},
           {probe: ."проверкаВекторныхУнарныхSIMDEL0VZ", scenario: "--vz-векторные-унарные-simd-el0", count: 39, formCount: 39, vectorUnarySIMD: true},
           {probe: ."проверкаNZCVEL0VZ", scenario: "--vz-nzcv-el0", count: 3, formCount: 3, nzcv: true},
+          {probe: ."проверкаОтказовИсключенийEL0VZ", scenario: "--vz-отказы-исключений-el0", count: 6, rejection: true, exceptionRejections: true},
           {probe: ."проверкаПодсказокPAuthEL0VZ", scenario: "--vz-подсказки-pauth-el0", count: 13, formCount: 13, pauthHints: true},
           {probe: ."проверкаБарьеровИПодсказокEL0VZ", scenario: "--vz-барьеры-и-подсказки-el0", count: 10, formCount: 10, barriersAndHints: true},
           {probe: ."проверкаИсключенийEL0VZ", scenario: "--vz-исключения-el0", count: 3, formCount: 3, guestExceptions: true},
@@ -811,13 +812,17 @@ def liveLevels($forms):
                       | map(["A64","control","branch_reg",.]))
                   or any(."кодировки"[]; $catalog[."путь" | @json]."условиеПрофиля" != true)
                   or ."значения" != {"уровеньНазначения":0,"NZCV":["a","5","3"],"ПодписьИзменилаАдрес":true}))
+             or ($expected.exceptionRejections == true and ."значения" != {"форм":6,"случаев":6})
              or ($expected.rejection == true and
                  (."классИсключения" != 0 or any(."кодировки"[];
-                    $catalog[."путь" | @json]."условиеПрофиля" != ($expected.exceptionReturns == true)
+                    $catalog[."путь" | @json]."условиеПрофиля" != ($expected.exceptionReturns == true or $expected.exceptionRejections == true)
                     or (if $expected.exceptionReturns then
                          ."путь"[0:3] != ["A64","control","branch_reg"]
                          or ({ERET_64E_branch_reg:"d69f03e0", ERETAA_64E_branch_reg:"d69f0bff",
                               ERETAB_64E_branch_reg:"d69f0fff", DRPS_64E_branch_reg:"d6bf03e0"}[."путь"[-1]] != ."слово")
+                        elif $expected.exceptionRejections then
+                            ."путь"[0:3] != ["A64","control","exception"]
+                            or ({"HVC_EX_exception":"d4000a22","SMC_EX_exception":"d4000a23","HLT_EX_exception":"d4400a20","DCPS1_DC_exception":"d4a00a21","DCPS2_DC_exception":"d4a00a22","DCPS3_DC_exception":"d4a00a23"}[."путь"[-1]] != ."слово")
                         elif $expected.hbc then
                          ."путь" != ["A64","control","condbranch","BC_only_condbranch"] or ."слово" != "54000070"
                         elif $expected.tev then
@@ -861,7 +866,7 @@ def liveLevels($forms):
         success: [.[].success | numbers],
         failure: [.[].failure | numbers],
         wordExecutions: [.[].wordExecution | objects],
-        wordRejection: ([.[] | select(.failure != null and (.receipt."сценарий" | IN("--vz-fp16-отказы","--vz-cssc-отказы-el0","--vz-hbc-отказ-el0","--vz-pauth-lr-отказы-el0","--vz-tev-отказ-el0","--vz-возвраты-исключений-el0"))) | .receipt] | first)}})
+        wordRejection: ([.[] | select(.failure != null and (.receipt."сценарий" | IN("--vz-fp16-отказы","--vz-cssc-отказы-el0","--vz-hbc-отказ-el0","--vz-pauth-lr-отказы-el0","--vz-tev-отказ-el0","--vz-возвраты-исключений-el0","--vz-отказы-исключений-el0"))) | .receipt] | first)}})
     | from_entries;
 
 def attachBitfieldAliasExecution:
