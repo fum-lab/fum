@@ -75,6 +75,7 @@ def liveLevels($forms):
           {probe: ."проверкаРасписанияSHAEL0VZ", scenario: "--vz-расписание-sha-el0", count: 3, formCount: 3, cryptoSHASchedule: true},
           {probe: ."проверкаПобитовыхОперацийSHA3EL0VZ", scenario: "--vz-побитовые-операции-sha3-el0", count: 4, formCount: 4, cryptoSHA3Bits: true},
           {probe: ."проверкаSHA512EL0VZ", scenario: "--vz-sha512-el0", count: 4, formCount: 4, cryptoSHA512: true},
+          {probe: ."проверкаРаундовSHAEL0VZ", scenario: "--vz-раунды-sha-el0", count: 7, formCount: 7, cryptoSHARounds: true},
           {probe: ."проверкаРасширеннойВекторнойАрифметикиEL0VZ", scenario: "--vz-расширенная-векторная-арифметика-el0", count: 6, formCount: 6, vectorSame2: true},
           {probe: ."проверкаРазношириннойАрифметикиSIMDEL0VZ", scenario: "--vz-разноширинная-арифметика-simd-el0", count: 26, formCount: 26, simdDiff: true},
           {probe: ."проверкаАрифметикиПоЭлементуSIMDEL0VZ", scenario: "--vz-арифметика-по-элементу-simd-el0", count: 16, formCount: 16, simdElement: true},
@@ -517,6 +518,12 @@ def liveLevels($forms):
                     and ."условиеПрофиля" == true and ."путь"[0:3] == ["A64","simd_dp","cryptoaes"]) | ."путь"] | sort)
                   or (."слова" | unique | length) != 4
                   or ."значения" != {"форм":4,"случаев":4,"битВектора":128}))
+             or ($expected.cryptoSHARounds == true and
+                 (([."кодировки"[]."путь"] | sort) !=
+                  ([$forms[] | select(."тип" == "Instruction.Instruction"
+                    and ."условиеПрофиля" == true and ."путь"[0:3] == ["A64","simd_dp","cryptosha3"]) | ."путь"] | sort)
+                  or (."слова" | unique | length) != 7
+                  or ."значения" != {"форм":7,"случаев":7,"битВектора":128}))
              or ($expected.cryptoSHA512 == true and
                  (([."кодировки"[]."путь"] | sort) !=
                   [["A64","simd_dp","cryptosha512_2","SHA512SU0_VV2_cryptosha512_2"],
