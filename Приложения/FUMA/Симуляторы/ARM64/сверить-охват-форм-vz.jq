@@ -82,6 +82,7 @@ def liveLevels($forms):
           {probe: ."проверкаВекторныхДвухоперандныхFP32EL0VZ", scenario: "--vz-векторные-двухоперандные-fp32-el0", count: 29, formCount: 29, vectorBinaryFP32: true},
           {probe: ."проверкаВекторныхУнарныхSIMDEL0VZ", scenario: "--vz-векторные-унарные-simd-el0", count: 39, formCount: 39, vectorUnarySIMD: true},
           {probe: ."проверкаNZCVEL0VZ", scenario: "--vz-nzcv-el0", count: 3, formCount: 3, nzcv: true},
+          {probe: ."проверкаБарьеровИПодсказокEL0VZ", scenario: "--vz-барьеры-и-подсказки-el0", count: 10, formCount: 10, barriersAndHints: true},
           {probe: ."проверкаИсключенийEL0VZ", scenario: "--vz-исключения-el0", count: 3, formCount: 3, guestExceptions: true},
           {probe: ."проверкаРасширеннойВекторнойАрифметикиEL0VZ", scenario: "--vz-расширенная-векторная-арифметика-el0", count: 6, formCount: 6, vectorSame2: true},
           {probe: ."проверкаРазношириннойАрифметикиSIMDEL0VZ", scenario: "--vz-разноширинная-арифметика-simd-el0", count: 26, formCount: 26, simdDiff: true},
@@ -538,6 +539,20 @@ def liveLevels($forms):
                      ["A64","reserved","perm_undef","UDF_only_perm_undef"],
                      ["A64","control","exception","SVC_EX_exception"]]
                   or ."значения" != {"форм":3,"случаев":3}))
+             or ($expected.barriersAndHints == true and
+                 (."слова" != ["d503201f","d503203f","d503209f","d50320bf","d503205f","d5033bbf","d5033b9f","d5033fdf","d50330ff","d503229f"]
+                  or [."кодировки"[]."путь"] != [
+                     ["A64","control","hints","NOP_HI_hints"],
+                     ["A64","control","hints","YIELD_HI_hints"],
+                     ["A64","control","hints","SEV_HI_hints"],
+                     ["A64","control","hints","SEVL_HI_hints"],
+                     ["A64","control","hints","WFE_HI_hints"],
+                     ["A64","control","barriers","DMB_BO_barriers"],
+                     ["A64","control","barriers","DSB_BO_barriers"],
+                     ["A64","control","barriers","ISB_BI_barriers"],
+                     ["A64","control","barriers","SB_only_barriers"],
+                     ["A64","control","hints","CSDB_HI_hints"]]
+                  or ."значения" != {"форм":10,"случаев":1,"значениеПамяти":42}))
              or ($expected.nzcv == true and
                  (."слова" != ["d500401f","d500405f","d500403f"]
                   or [."кодировки"[]."путь"] != [
