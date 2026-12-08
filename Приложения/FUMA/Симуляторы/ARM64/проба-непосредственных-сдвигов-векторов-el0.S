@@ -84,6 +84,8 @@ first_access:
     verify ushll, v30.2d, v29.2s, 0x00000005fffffffb, 0, 1, 0x1fffffff6, 10
     verify ucvtf, v30.2s, v29.2s, 0x000000100000000c, 0, 2, 0x4080000040400000, 0
     verify fcvtzu, v30.2s, v29.2s, 0x4090000040500000, 0, 2, 0x000000120000000d, 0
+    verify sshll, v30.2d, v29.2s, 0x00000005fffffffb, 0, 0, -5, 5
+    verify ushll, v30.2d, v29.2s, 0x00000005fffffffb, 0, 0, 0xfffffffb, 5
     b report
     .ltorg
 report:
