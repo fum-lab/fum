@@ -1959,6 +1959,35 @@ def compareTvalEnable:
           end
       end;
 
+def directIcPublicationAccess:
+    (."регистр"|IN("IC IVAU","IC IALLU","IC IALLUIS"))
+    and ."именаКодировок"==[(."регистр"|ltrimstr("IC "))] and ."операция"=="A64.IC";
+
+def compareIcPublication:
+    ."проверкаПубликацииКодаIcEL1VZ" as $receipt
+    | if $receipt == null then .
+      else
+        {"IC IVAU":"d50b7533","IC IALLU":"d508751f","IC IALLUIS":"d508711f"} as $words
+        | if ($receipt | del(."образSHA256",."контрольSHA256")) != {
+               "сценарий":"--vz-публикация-кода-ic-el1","уровень":1,"доЗаписи":7,"послеПубликации":11,
+               "слова":["d50b7b33",$words["IC IVAU"],$words["IC IALLU"],$words["IC IALLUIS"]],
+               "подменаОтклонена":true}
+             or $receipt."образSHA256" == $receipt."контрольSHA256"
+             or any([$receipt."образSHA256",$receipt."контрольSHA256"][]; type != "string" or (test("^[0-9a-f]{64}$") | not))
+             or ([."деталиСистемныхДоступов"[]|select(directIcPublicationAccess)|."регистр"]|sort) != ($words|keys)
+          then error("Неверная квитанция публикации кода после IC на EL1")
+          else
+            ."деталиСистемныхДоступов" |= map(
+                if directIcPublicationAccess then $words[."регистр"] as $word
+                | ($receipt | {"сценарий","образSHA256","контрольSHA256","уровень","слово":$word,
+                              "доЗаписи","послеПубликации"}) as $publication
+                | . + {"проверкаПубликацииКода":$publication,
+                       "гостевоеИсполнение":(."гостевоеИсполнение" // $publication)}
+                else . end)
+            | ."сверкаПубликацииКодаIcEL1" = {"доступов":3,"доЗаписи":7,"послеПубликации":11}
+          end
+      end;
+
 def metadataCoverage:
     {
         "формы": (."деталиФорм" | {
@@ -2058,6 +2087,7 @@ checkCompareSwapContention
      | compareActlrEL1Read
      | compareSpEL0
      | compareTvalEnable
+     | compareIcPublication
      | comparePhysicalTimerRejections
      | compareVirtualTimerRejections
      | compareFPRegisterAccesses
