@@ -52,6 +52,7 @@ def liveLevels($forms):
           {probe: ."проверкаЛитераловИLDTRVZ", scenario: "--vz-литералы-и-ldtr-el0", count: 16,
            memory: ["loadlit","ldst_unpriv"]},
           {probe: ."проверкаПрямыхПереходовVZ", scenario: "--vz-переходы-el0", count: 9, branches: true},
+          {probe: ."проверкаEXTRнаEL0VZ", scenario: "--vz-extr-el0", count: 4, formCount: 2, extract: true},
           {probe: ."проверкаCRCнаEL0VZ", scenario: "--vz-crc-el0", count: 8, crc: true},
           {probe: ."проверкаПеременныхСдвиговVZ", scenario: "--vz-переменные-сдвиги-el0", count: 8, variableShifts: true},
           {probe: ."проверкаАдресовPCVZ", scenario: "--vz-адреса-pc-el0", count: 4, pcAddresses: true},
@@ -80,6 +81,11 @@ def liveLevels($forms):
                     and ."путь"[-1] != "BC_only_condbranch"
                     and ."ресурсыИнструкции"."полеПерехода" != null) | ."путь"] | sort)
                   or ."значения" != {"условныхФорм":7,"исходовНаФорму":2,"BLВозвращаетсяКСледующемуСлову":true}))
+             or ($expected.extract == true and
+                 (."слова" != ["138b0149","138b7d49","93cb0149","93cbfd49"]
+                  or [."кодировки"[]."путь"] !=
+                     [("32","32","64","64") as $width | ["A64","dpimm","extract",("EXTR_" + $width + "_extract")]]
+                  or ."значения" != {"NZCV":"a0000000","Rn":"8123456581234566","Rm":"0fedcba9fedcba98","смещения":[0,31,0,63],"X":["00000000fedcba98","0000000002468acd","0fedcba9fedcba98","02468acb02468acc"]}))
              or ($expected.crc == true and
                  (."слова" != ["1acb4149","1acb4549","1acb4949","9acb4d49",
                                 "1acb5149","1acb5549","1acb5949","9acb5d49"]
@@ -146,7 +152,7 @@ def liveLevels($forms):
              or (."слова" | unique | length) != $expected.count
              or ."слова" != [."кодировки"[]."слово"]
              or ($expected.pcAddresses != true and
-                  ([."кодировки"[]."путь"] | unique | length) != $expected.count)
+                  ([."кодировки"[]."путь"] | unique | length) != ($expected.formCount // $expected.count))
              or ([."образSHA256", ."контрольSHA256"] | unique | length) != 2
              or any([."образSHA256", ."контрольSHA256"][]; type != "string" or (test("^[0-9a-f]{64}$") | not))
           then error("Неверная квитанция форм на EL" + (($expected.level // 0) | tostring) + " для " + $expected.scenario) else . end
