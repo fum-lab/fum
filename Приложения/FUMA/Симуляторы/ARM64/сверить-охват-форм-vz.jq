@@ -716,7 +716,28 @@ def checkCompareSwapContention:
       then error("Неверная квитанция конкуренции CAS на двух vCPU")
       else . end;
 
+def checkLseMessage:
+    ."проверкаОбменаLSEVZ" as $receipt
+    | if $receipt == null then .
+      elif ($receipt | del(."образSHA256", ."контрольSHA256")) != {
+               "сценарий":"--vz-обмен-lse","vCPU":2,"уровень":1,"раундов":4096,
+               "память":"Normal Write-Back Inner Shareable",
+               "одноЯдроОтклонено":true,"подменаОтклонена":true,
+               "слова":["f876829f","f8bf0297"],"публикация":"SWPL","наблюдение":"LDADDA"}
+           or $receipt."образSHA256" == $receipt."контрольSHA256"
+           or any([$receipt."образSHA256", $receipt."контрольSHA256"][];
+                  type != "string" or (test("^[0-9a-f]{64}$") | not))
+           or ([."деталиФорм"[] |
+                select(."путь" == ["A64","ldst","memop","SWPL_64_memop"] and ."условиеПрофиля"==true) |
+                ."ресурсыИнструкции"."эффектПамяти"."атомарныйОбмен".release] != [true])
+           or ([."деталиФорм"[] |
+                select(."путь" == ["A64","ldst","memop","LDADDA_64_memop"] and ."условиеПрофиля"==true) |
+                ."ресурсыИнструкции"."эффектПамяти"."атомарноеСложение"."acquireПриRtНеZR"] != [true])
+      then error("Неверная квитанция обмена LSE на двух vCPU")
+      else . end;
+
 checkCompareSwapContention
+| checkLseMessage
 | ."деталиФорм" as $forms
 | if ($forms | type) != "array" or ($forms | length) != ."формы"."всего"
      or ($forms | map(formKey) | unique | length) != ($forms | length)

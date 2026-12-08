@@ -47,7 +47,11 @@ primary:
 #endif
     mvn x23, x22
     str x23, [x19, #8]
+#if defined(FUMA_MESSAGE_LSE)
+    swpl x22, xzr, [x20]
+#else
     FUMA_MESSAGE_RELEASE x22, [x20]
+#endif
 .LwaitAck:
     FUMA_MESSAGE_ACQUIRE x24, [x21]
     cmp x24, x22
@@ -84,7 +88,11 @@ secondary:
     sub x21, x19, #256
     mov x22, #1
 .Lreceive:
+#if defined(FUMA_MESSAGE_LSE)
+    ldadda xzr, x23, [x20]
+#else
     FUMA_MESSAGE_ACQUIRE x23, [x20]
+#endif
     cmp x23, x22
     b.ne .Lreceive
     ldp x23, x24, [x19]
