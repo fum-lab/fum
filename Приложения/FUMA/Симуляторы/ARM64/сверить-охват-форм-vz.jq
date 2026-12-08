@@ -82,6 +82,7 @@ def liveLevels($forms):
           {probe: ."проверкаВекторныхДвухоперандныхFP32EL0VZ", scenario: "--vz-векторные-двухоперандные-fp32-el0", count: 29, formCount: 29, vectorBinaryFP32: true},
           {probe: ."проверкаВекторныхУнарныхSIMDEL0VZ", scenario: "--vz-векторные-унарные-simd-el0", count: 39, formCount: 39, vectorUnarySIMD: true},
           {probe: ."проверкаNZCVEL0VZ", scenario: "--vz-nzcv-el0", count: 3, formCount: 3, nzcv: true},
+          {probe: ."проверкаНепосредственныхСдвиговВекторовEL0VZ", scenario: "--vz-непосредственные-сдвиги-векторов-el0", count: 27, vectorImmediateShifts: true},
           {probe: ."проверкаСкалярныхСдвиговСНасыщениемEL0VZ", scenario: "--vz-скалярные-сдвиги-с-насыщением-el0", count: 13, scalarSaturatingShifts: true},
           {probe: ."проверкаЭлементовSIMDСПостиндексациейEL0VZ", scenario: "--vz-элементы-simd-с-постиндексацией-el0", count: 36, simdLanePost: true},
           {probe: ."проверкаСтруктурSIMDСПостиндексациейEL0VZ", scenario: "--vz-структуры-simd-с-постиндексацией-el0", count: 14, simdStructuresPost: true},
@@ -648,6 +649,18 @@ def liveLevels($forms):
                          elif (."путь"[-1]|endswith("_N")) then [."поля".immh,."поля".immb] != ["0111","111"]
                          else [."поля".immh,."поля".immb] != ["0111","110"] end))
                   or ."значения" != {"форм":13,"случаев":13,"проверкаFPSR":true}))
+             or ($expected.vectorImmediateShifts == true and
+                 (."слова" != ["4f7f07be","4f7f17be","4f7f27be","4f7f37be","4f4177be","0f3f87be","0f3f8fbe","0f3f97be","0f3f9fbe","0f21a7be","0f3ee7be","0f3effbe","6f7f07be","6f7f17be","6f7f27be","6f7f37be","6f7f47be","6f4157be","6f4167be","6f4177be","2f3f87be","2f3f8fbe","2f3f97be","2f3f9fbe","2f21a7be","2f3ee7be","2f3effbe"]
+                  or ([."кодировки"[]."путь"] | sort) !=
+                     ([$forms[] | select(."тип" == "Instruction.Instruction" and ."путь"[0:3] == ["A64","simd_dp","asimdshf"]
+                         and ."путь"[-1] != "SHL_asimdshf_R" and has("областьОперандов")) | ."путь"] | sort)
+                  or any(."кодировки"[]; ."поля".Rn != "11101" or ."поля".Rd != "11110"
+                     or (if (."путь"[-1]|endswith("_L")) then [."поля".Q,."поля".immh,."поля".immb] != ["0","0100","001"]
+                         elif (."путь"[-1]|endswith("_N")) then [."поля".Q,."поля".immh,."поля".immb] != ["0","0111","111"]
+                         elif (."путь"[-1]|endswith("_C")) then [."поля".Q,."поля".immh,."поля".immb] != ["0","0111","110"]
+                         elif (."путь"[-1]|test("^(SLI|[SU]QSHL|SQSHLU)_")) then [."поля".Q,."поля".immh,."поля".immb] != ["1","1000","001"]
+                         else [."поля".Q,."поля".immh,."поля".immb] != ["1","1111","111"] end))
+                  or ."значения" != {"форм":27,"случаев":27,"проверкаFPSR":true}))
              or ($expected.nzcv == true and
                  (."слова" != ["d500401f","d500405f","d500403f"]
                   or [."кодировки"[]."путь"] != [
