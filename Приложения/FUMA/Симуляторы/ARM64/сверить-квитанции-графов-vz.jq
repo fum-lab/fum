@@ -22,11 +22,14 @@ else
       else .
       end
     | reduce $receipts[] as $receipt (.;
-        ($machine[$receipt."граф"]."слова") as $words
+        $machine[$receipt."граф"] as $graph
+        | $graph."слова" as $words
         | if ($receipt."образSHA256" | type != "string" or (test("^[0-9a-f]{64}$") | not))
              or ($words | type != "array" or length == 0)
              or $receipt."слова" != $words
           then error("Слова образа Apple VM не соответствуют трансляции графа " + $receipt."граф")
+          elif $graph."смещениеВСтранице" != null and $receipt."смещениеВСтранице" != $graph."смещениеВСтранице"
+          then error("Размещение образа Apple VM не соответствует проверенному графу " + $receipt."граф")
           else . end)
     | . + {"исполнениеГрафовVZ": $receipts}
 end

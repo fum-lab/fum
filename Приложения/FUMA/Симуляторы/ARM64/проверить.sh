@@ -144,9 +144,10 @@ graph_receipt() {
         --arg source "$(shasum -a 256 < "$source" | cut -d' ' -f1)" \
         --arg assembly "$(shasum -a 256 < "$assembly" | cut -d' ' -f1)" \
         --arg image "$(shasum -a 256 < "$output/$guest.Image" | cut -d' ' -f1)" \
-        --argjson words "$words" --argjson cases "$cases" --argjson control "$control" \
+        --argjson words "$words" --argjson cases "$cases" --argjson control "$control" --argjson pageOffset "$((start % 4096))" \
         '{"граф": $graph, "сценарий": $mode, "sha256": {"граф": $source, "arm64": $assembly},
-          "слова": $words, "образSHA256": $image, "входов": $cases, "подменаОтклонена": $control}'
+          "слова": $words, "образSHA256": $image, "смещениеВСтранице": $pageOffset,
+          "входов": $cases, "подменаОтклонена": $control}'
 }
 
 case "${1:-}" in

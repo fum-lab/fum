@@ -20,12 +20,18 @@ def definiteMerge($incoming):
       mustAddress: (.mustAddress - (.mustAddress - $incoming.mustAddress))
     } end;
 
-def checkLocalAddress($index; $wordCount; $graph):
+def checkLocalAddress($index; $wordCount; $graph; $pageOffset):
     if has("смещениеАдресаБайт") then
       ."смещениеАдресаБайт" as $offset
       | ($index * 4 + $offset) as $target
       | if $target < 0 or $target >= ($wordCount * 4) or ($target % 4) != 0
         then error("Адрес вне границ машинных слов графа " + $graph + " у слова " + ($index | tostring))
+        else . end
+    elif has("смещениеАдресаСтраниц") then
+      if $pageOffset == null then error("ADRP без размещения машинного графа " + $graph) else . end
+      | ((($pageOffset + $index * 4) / 4096 | floor) + ."смещениеАдресаСтраниц") as $targetPage
+      | if $targetPage < 0 or $targetPage > (($pageOffset + ($wordCount - 1) * 4) / 4096 | floor)
+        then error("Страница вне границ машинного графа " + $graph + " у слова " + ($index | tostring))
         else . end
     else . end;
 
@@ -36,14 +42,16 @@ def checkAddressReads($before; $graph; $index):
       then error("Недопустимое чтение адреса в графе " + $graph + " у слова " + ($index | tostring))
       else . end;
 
-def verifyGraphFlow($graph; $words; $abi; $effects):
-    ($words | length) as $length
+def verifyGraphFlow($graph; $words; $abi; $effects; $pageOffset):
+    if $pageOffset != null and ($pageOffset | type != "number" or . < 0 or . >= 4096 or . != floor or . % 4 != 0)
+    then error("Неверное смещение функции внутри страницы образа") else . end
+    | ($words | length) as $length
     | [range($length) as $index
        | ($words[$index] | ascii_downcase) as $word
        | ($effects[[$graph, $word] | tojson] // []) as $matches
        | if ($matches | length) != 1
          then error("Нужна единственная доступная форма слова " + $word + " графа " + $graph)
-         else $matches[0] | checkLocalAddress($index; $length; $graph) | . + {successors: flowSuccessors($index; $length; $graph)}
+         else $matches[0] | checkLocalAddress($index; $length; $graph; $pageOffset) | . + {successors: flowSuccessors($index; $length; $graph)}
          end] as $instructions
     | reduce range($length) as $index (
         {states: {"0": {known: ($abi."аргументы" + [$abi."возврат", "PC", "xzr"]), results: [], mayAddress: [], mustAddress: []}},
@@ -57,7 +65,7 @@ def verifyGraphFlow($graph; $words; $abi; $effects):
               then error("Чтение до определения в графе " + $graph +
                          " у слова " + ($index | tostring) + ": " + ($missing | join(", ")))
               else . end
-            | (if $instruction | has("смещениеАдресаБайт") then $instruction.writes else [] end) as $createdAddresses
+            | (if $instruction | has("смещениеАдресаБайт") or has("смещениеАдресаСтраниц") then $instruction.writes else [] end) as $createdAddresses
             | {known: (($before.known + $instruction.writes) | unique),
                results: (($before.results + $instruction.writes) | unique),
                mayAddress: (($before.mayAddress - $instruction.writes + $createdAddresses) | unique),
@@ -77,7 +85,11 @@ def verifyGraphFlow($graph; $words; $abi; $effects):
     | if (.returns | length) == 0 then error("Нет достижимого возврата в графе " + $graph)
       else {"граф": $graph, "достижимыхСлов": (.states | length), "всегоСлов": $length,
             "возвраты": .returns}
+           + (if $pageOffset == null then {} else {"смещениеВСтранице":$pageOffset} end)
       end;
+
+def verifyGraphFlow($graph; $words; $abi; $effects):
+    verifyGraphFlow($graph; $words; $abi; $effects; null);
 
 def attachGraphFlows($translation):
     ."соглашениеГрафов" as $abi
@@ -87,4 +99,4 @@ def attachGraphFlows($translation):
               writes: (."регистрыЗаписи" + $resources."состояниеЗаписи")}]
       | group_by([."граф", ."слово"]) | INDEX(.[]; [.[0]."граф", .[0]."слово"] | tojson)) as $effects
     | . + {"потокиГрафов": [$translation."машинныйКод"."графы"[]
-         | verifyGraphFlow(."граф"; ."слова"; $abi; $effects)]};
+         | verifyGraphFlow(."граф"; ."слова"; $abi; $effects; ."смещениеВСтранице")]};

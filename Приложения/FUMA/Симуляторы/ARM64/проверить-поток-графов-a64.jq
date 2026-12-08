@@ -20,6 +20,9 @@ def requireRejection($words; $abi; $effects; $expected):
     {word:"10000001", reads:["PC"], writes:["x1"], "смещениеАдресаБайт":0},
     {word:"10000008", reads:["PC"], writes:["x8"], "смещениеАдресаБайт":0},
     {word:"30000008", reads:["PC"], writes:["x8"], "смещениеАдресаБайт":1},
+    {word:"b0000009", reads:["PC"], writes:["x9"], "смещениеАдресаСтраниц":1},
+    {word:"f0ffffea", reads:["PC"], writes:["x10"], "смещениеАдресаСтраниц":-1},
+    {word:"cb0a0120", reads:["x9","x10"], writes:["x0"], "разностьАдресов":true},
     {word:"cb090100", reads:["x8","x9"], writes:["x0"], "разностьАдресов":true},
     {word:"d65f03c0", reads:["x30"], writes:["PC"], "возврат":true}
   ] | INDEX(.[] | [.]; ["ветви", .[0].word] | tojson) as $effects
@@ -47,3 +50,12 @@ def requireRejection($words; $abi; $effects; $expected):
 
   and (verifyGraphFlow("ветви"; ["d2800000","10000001","d2800021","d65f03c0"]; $abi; $effects)
        | ."возвраты" == [3])
+
+  and (["b0000009","f0ffffea","cb0a0120","d2800021","d65f03c0"] as $paged
+       | (verifyGraphFlow("ветви"; $paged; $abi; $effects; 4092)
+          | ."возвраты" == [4] and ."смещениеВСтранице" == 4092)
+       and (try (verifyGraphFlow("ветви"; $paged; $abi; $effects; 0) | false)
+            catch startswith("Страница вне границ"))
+       and (try (verifyGraphFlow("ветви"; $paged; $abi; $effects; 4092.5) | false)
+            catch startswith("Неверное смещение функции"))
+       and requireRejection($paged; $abi; $effects; "ADRP без размещения"))

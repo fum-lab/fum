@@ -431,8 +431,6 @@ def signedBits:
 def checkGraphWordRegisters($form; $resources; $abi):
     if $resources | has("эффектПамяти") then
       error("Граф " + ."граф" + " использует слово " + ."слово" + " с эффектом памяти без соглашения доступа")
-    elif $resources."формированиеАдреса"."сдвиг" == 12 then
-      error("Граф " + ."граф" + " использует PC-относительный адрес вне соглашения об адресах")
     elif $resources."условиеКонтекста" != null then
       error("Граф " + ."граф" + " использует операцию вне контекста исполнения графа")
     elif $resources."аутентификацияПерехода" != null then
@@ -469,7 +467,9 @@ def checkGraphWordRegisters($form; $resources; $abi):
                end
            end)
          + (if $resources."формированиеАдреса" != null then
-              {"смещениеАдресаБайт": (($fields.immhi + $fields.immlo) | signedBits)}
+              (($fields.immhi + $fields.immlo) | signedBits) as $offset
+              | if $resources."формированиеАдреса"."сдвиг" == 12 then {"смещениеАдресаСтраниц":$offset}
+                else {"смещениеАдресаБайт":$offset} end
             elif $form."путь"[-1] == "SUB_64_addsub_shift" and $fields.shift == "00" and $fields.imm6 == "000000" then
               {"разностьАдресов":true}
             else {} end)
