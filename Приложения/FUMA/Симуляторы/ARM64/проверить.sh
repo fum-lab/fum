@@ -1494,20 +1494,32 @@ case "${1:-}" in
             printf 'Apple VM: LDAXR/STLXR изменили RAM с 41 на 42, без MMU подтверждён Data Abort на LDAXR\n'
         fi
         ;;
---vz-логика-simd-el0)
+--vz-логика-simd-el0|--vz-арифметика-simd-el0)
         [[ $# == 2 && $2 == --квитанция && -f ${FUMA_A64_GRAPH_FORMS:-} ]] || exit 2
         build_vz
         stem=vz-simd-logical-el0
         source="$source_dir/проба-логики-simd-el0.S"
         options=(-DFUMA_REGISTER_EXPECTED_EC=21)
+        control=FUMA_BAD_SIMD
+        count=16
+        mnemonics="and|bic|orr|orn|eor|bsl|bit|bif"
+        values='{"форм":8,"шириныБайт":[8,16],"старшаяПоловина8BОбнулена":true}'
+        if [[ $1 == --vz-арифметика-simd-el0 ]]; then
+            stem=vz-simd-arithmetic-el0
+            source="$source_dir/проба-арифметики-simd-el0.S"
+            control=FUMA_BAD_SIMD_QC
+            count=42
+            mnemonics="add|sub|sqadd|sqsub|uqadd|uqsub"
+            values='{"форм":6,"насыщениеУстанавливаетQC":true,"безНасыщенияQCСохранён":true}'
+        fi
         assemble_source "$stem" "$source" "${options[@]}"
-        assemble_source "$stem-control" "$source" "${options[@]}" -DFUMA_BAD_SIMD
+        assemble_source "$stem-control" "$source" "${options[@]}" -D"$control"
         "$llvm_bin/llvm-objdump" -d "$output/$stem.o" |
-            awk '/[[:space:]](and|bic|orr|orn|eor|bsl|bit|bif)[[:space:]]+v0[.]/ {
+            awk -v ops="$mnemonics" '$3 ~ ("^(" ops ")$") && $4 ~ /^v0[.]/ {
                 gsub(/,/,"",$4); gsub(/,/,"",$5)
                 print $2, toupper($3) "_asimdsame_only", $3, $4, $5, $6
             }' > "$output/$stem.forms"
-        [[ $(wc -l < "$output/$stem.forms") -eq 16 ]]
+        [[ $(wc -l < "$output/$stem.forms") -eq "$count" ]]
         words=(); paths=(); graph_instructions=()
         while read -r word name op dst lhs rhs; do
             words+=("$word")
@@ -1526,11 +1538,11 @@ case "${1:-}" in
             > "$output/$stem-control.stdout" 2> "$output/$stem-control.stderr" || status=$?
         [[ "$status" == 4 && ! -s "$output/$stem-control.stdout" ]]
         printf 'FUMA:VZ:TIMEOUT\n' | cmp - "$output/$stem-control.stderr"
-        jq -cn --arg scenario "$1" --argjson words "$words_json" --argjson profile "$profile" \
+        jq -cn --arg scenario "$1" --argjson values "$values" --argjson words "$words_json" --argjson profile "$profile" \
             --arg image "$(shasum -a 256 < "$output/$stem.Image" | cut -d' ' -f1)" \
             --arg control "$(shasum -a 256 < "$output/$stem-control.Image" | cut -d' ' -f1)" \
             '{"сценарий":$scenario,"уровень":0,"классИсключения":21,"слова":$words,
-              "значения":{"форм":8,"шириныБайт":[8,16],"старшаяПоловина8BОбнулена":true},
+              "значения":$values,
               "образSHA256":$image,"контрольSHA256":$control,"подменаОтклонена":true} + $profile'
         ;;
 --vz-float2int-el0)

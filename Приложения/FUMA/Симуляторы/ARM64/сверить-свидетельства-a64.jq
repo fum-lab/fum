@@ -586,7 +586,10 @@ def attachFormResources($forms; $manifest; $conditions):
                        + (if $key == "состояниеЧтения" then
                             [("IA","IB","DA","DB","GA") as $keyKind | ("Hi","Lo") as $half
                              | "AP" + $keyKind + "Key" + $half + "_EL1"]
-                          else [] end))) == []))
+                          else [] end)
+                       + (if $key == "состояниеЗаписи" and
+                             ($matches[0]."путь"[-1]|test("^(SQADD|SQSUB|UQADD|UQSUB)_asimdsame_only$"))
+                          then ["FPSR.QC"] else [] end))) == []))
              and ($resources."источники" | type == "array" and length > 0
                   and all(.[]; type == "string" and startswith("https://")))
              and checkRcpcResources($matches[0]; $resources)
