@@ -226,6 +226,10 @@ def guardValue($context):
             elif $present == true and all(.[]; . == false) then true
             else null end
           end
+    elif $context.canTrapDataCleanPoU == true and ._type == "AST.Function"
+         and .name == "AArch64_CanTrapDC" and .parameters == []
+         and .arguments == (["CacheType_Data","CacheOp_Clean","CacheOpScope_PoU"]
+                             | map({"_type":"AST.Identifier","value":.})) then true
     elif ._type == "AST.Function" and (.name | IN("AArch64_CanTrapDC","AArch64_TreatDCAsNOP"))
          and .parameters == []
          and (.arguments | length) == 3 and all(.arguments[]; ._type == "AST.Identifier")
@@ -572,6 +576,12 @@ def attach($forms; $catalog; $witnesses; $rejections; $profile; $level; $levels;
                        | {key:$sre, value:($register."доступ"[$accessIndex]."правилаДоступа"
                          | orderedAccessDecision($accessContext + {level:"EL1", control:($control | .ICC_SRE_EL1.SRE = $sre)}))})
                        | from_entries)}
+                else . end
+              | if $el0 == true and $available == true and ."регистр" == "DC CVAU"
+                   and ."операция" == "A64.DC" and $control.SCTLR_EL1.UCI == "0"
+                then ."номерЗаписи" as $accessIndex | . + {"правилоEL0ПриПерехватеPoU":
+                     ($register."доступ"[$accessIndex]."правилаДоступа"
+                      | orderedAccessDecision($accessContext + {level:"EL0", canTrapDataCleanPoU:true}))}
                 else . end
               | if ($timer != null and unresolvedGicSre) or
                    (hasTimerAccess($timer) and

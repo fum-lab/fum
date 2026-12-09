@@ -1761,7 +1761,17 @@ def compareCachePoURejections:
     compareSystemRejections(."проверкаКэшаPoUEL0VZ"; "--vz-кэш-pou-el0"; 24; ["d50b7b23","d50b7523"];
         (."наблюдаемыеУправляющиеПоля".SCTLR_EL1.UCI == "0"
          and ."наблюдаемыеУправляющиеПоля".CTR_EL0.DIC == "0");
-        "сверкаОтказовКэшаPoU"; ["DC CVAU"]; cachePoUWord);
+        "сверкаОтказовКэшаPoU"; ["DC CVAU"]; cachePoUWord)
+    | ."деталиСистемныхДоступов" |= map(
+        if has("правилоEL0ПриПерехватеPoU") and ."гостевойОтказ"."сценарий" == "--vz-кэш-pou-el0"
+        then ."правилоEL0ПриПерехватеPoU"."перехват" as $trap
+          | ("EL" + (."гостевойОтказ"."уровеньОбработчика" | tostring)) as $handler
+          | if $trap."классИсключения" == ."гостевойОтказ"."классИсключения"
+               and (($trap."уровни" // []) | index($handler)) != null
+            then . + {"сверкаПерехватаPoU":"согласуется"}
+            else error("Перехват DC CVAU не соответствует гостевой квитанции")
+            end
+        else . end);
 
 def tpidrroRejectionWord:
     if ."регистр" == "TPIDRRO_EL0" and ."операция" == "A64.MSRregister" and directRegisterAccess
