@@ -1925,7 +1925,7 @@ case "${1:-}" in
               "значения":$values,
               "образSHA256":$image,"контрольSHA256":$control,"подменаОтклонена":true} + $profile'
         ;;
-    --vz-переключение-векторов-el1|--vz-переключение-ttbr0-el1)
+    --vz-переключение-векторов-el1|--vz-переключение-ttbr0-el1|--vz-переключение-ttbr1-el1)
         [[ $# == 2 && $2 == --квитанция && -f ${FUMA_A64_GRAPH_FORMS:-} ]] || exit 2
         build_vz
         stem=vz-vector-base-el1
@@ -1933,20 +1933,26 @@ case "${1:-}" in
         mutation=FUMA_BAD_VBAR
         register=vbar_el1
         values='{"метки":[1,2],"классИсключения":21}'
-        names='["MRS_RS_systemmove","MSR_SR_systemmove","MRS_RS_systemmove","MSR_SR_systemmove"]'
-        if [[ $1 == --vz-переключение-ttbr0-el1 ]]; then
+        flags=()
+        if [[ $1 == --vz-переключение-ttbr?-el1 ]]; then
             stem=vz-ttbr0-el1
             source="$source_dir/проба-переключения-ttbr0-el1.S"
-            mutation=FUMA_BAD_TTBR0
+            mutation=FUMA_BAD_TTBR
             register=ttbr0_el1
             values='{"значения":[7,11,7],"физическиеСтраницыСверены":true}'
-            names='["MRS_RS_systemmove","MSR_SR_systemmove","MRS_RS_systemmove","MSR_SR_systemmove","MSR_SR_systemmove"]'
+            if [[ $1 == --vz-переключение-ttbr1-el1 ]]; then
+                stem=vz-ttbr1-el1
+                register=ttbr1_el1
+                flags=(-DFUMA_TTBR1)
+            fi
         fi
-        assemble_source "$stem" "$source"
-        assemble_source "$stem-control" "$source" "-D$mutation"
+        assemble_source "$stem" "$source" ${flags[@]+"${flags[@]}"}
+        assemble_source "$stem-control" "$source" "-D$mutation" ${flags[@]+"${flags[@]}"}
         words="$output/$stem.words.json"
         "$llvm_bin/llvm-objdump" -d "$output/$stem.o" |
-            awk -v reg="$register" 'tolower($0) ~ ("[[:space:],]" reg "([[:space:],]|$)") && !seen[$2]++ {print $2}' | jq -Rn '[inputs]' > "$words"
+            awk -v reg="$register" 'tolower($0) ~ ("[[:space:],]" reg "([[:space:],]|$)") && !seen[$2]++ {print $2 "\t" $3}' > "$output/$stem.accesses.tsv"
+        cut -f1 "$output/$stem.accesses.tsv" | jq -Rn '[inputs]' > "$words"
+        names=$(cut -f2 "$output/$stem.accesses.tsv" | jq -Rn '[inputs | if . == "mrs" then "MRS_RS_systemmove" elif . == "msr" then "MSR_SR_systemmove" else error("Неизвестный доступ") end]')
         profile=$(jq -ce --argjson names "$names" --slurpfile words "$words" \
             -f "$source_dir/сверить-кодировку-a64.jq" "$FUMA_A64_GRAPH_FORMS")
         expect_vz_shutdown "$output/$stem.Image" "$output/$stem.stdout"

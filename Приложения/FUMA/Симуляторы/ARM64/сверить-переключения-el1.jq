@@ -7,6 +7,10 @@ def switchCases:
      "--vz-переключение-ttbr0-el1":{
       register:"TTBR0_EL1",destination:null,
       accesses:[["d5382018",true],["d5182019",false],["d5382000",true],["d5182018",false],["d5182000",false]],
+      result:{"значения":[7,11,7],"физическиеСтраницыСверены":true}},
+     "--vz-переключение-ttbr1-el1":{
+      register:"TTBR1_EL1",destination:null,
+      accesses:[["d538203b",true],["d5182038",false],["d5382038",true],["d5182039",false],["d5382020",true],["d518203b",false]],
       result:{"значения":[7,11,7],"физическиеСтраницыСверены":true}}};
 def readAccess: ."операция"=="A64.MRS";
 def switchAccess($case):

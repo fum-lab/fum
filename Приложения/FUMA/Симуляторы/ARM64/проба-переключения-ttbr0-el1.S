@@ -1,4 +1,4 @@
-// Проверяет смену корневой таблицы и возврат к исходному TTBR0_EL1.
+// Проверяет смену корневой таблицы и возврат к исходному состоянию TTBR0_EL1 или TTBR1_EL1.
 .text
 .Limage:
     b start
@@ -25,14 +25,19 @@
     cmp x0, x22, lsr #12
     b.ne halt
 .endm
+#ifdef FUMA_TTBR1
+#define ROOT_REGISTER TTBR1_EL1
+#else
+#define ROOT_REGISTER TTBR0_EL1
+#endif
 .macro switch_root reg
     dsb ishst
-    msr TTBR0_EL1, \reg
+    msr ROOT_REGISTER, \reg
     isb
     tlbi vmalle1is
     dsb ish
     isb
-    mrs x0, TTBR0_EL1
+    mrs x0, ROOT_REGISTER
     cmp x0, \reg
     b.ne halt
 .endm
@@ -50,12 +55,32 @@ start:
     msr DAIFSet, #15
     adr x19, page_first
     bl .LmapNormalRAM
+#ifdef FUMA_TTBR1
+    mrs x26, TCR_EL1
+    mrs x27, TTBR1_EL1
+    adr x24, .LpageL0
+    msr TTBR1_EL1, x24
+    // T1SZ=16, TG1=4 КиБ, SH1=Inner Shareable, ORGN1/IRGN1=Write-Back.
+    mov w0, #0xb5100000
+    bfi x0, x26, #0, #16
+    mov x28, x26
+    bfi x28, x0, #0, #32
+    msr TCR_EL1, x28
+    isb
+    tlbi vmalle1is
+    dsb ish
+    isb
+    ldr x21, =(page_address | 0xffff000000000000)
+#else
     ldr x21, =page_address
+#endif
     check_page page_first, 7
-    mrs x24, TTBR0_EL1
+    mrs x24, ROOT_REGISTER
     adr x25, alternate_l0
+#ifndef FUMA_TTBR1
     ldr x0, [x24]
     str x0, [x25]
+#endif
     install alternate_l0, alternate_l1, 39
     install alternate_l1, alternate_l2, 30
     install alternate_l2, alternate_l3, 21
@@ -65,13 +90,21 @@ start:
     orr x1, x1, #3
     str x1, [x0, #(page_index * 8)]
     switch_root x25
-#ifdef FUMA_BAD_TTBR0
+#ifdef FUMA_BAD_TTBR
     check_page .LpageCommon, 7
 #else
     check_page .LpageCommon, 11
 #endif
     switch_root x24
     check_page page_first, 7
+#ifdef FUMA_TTBR1
+    msr TCR_EL1, x26
+    isb
+    switch_root x27
+    mrs x0, TCR_EL1
+    cmp x0, x26
+    b.ne halt
+#endif
     movz x0, #8
     movk x0, #0x8400, lsl #16
     hvc #0

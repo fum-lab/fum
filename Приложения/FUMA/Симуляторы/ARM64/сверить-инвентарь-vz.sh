@@ -277,6 +277,7 @@ if [[ ${2:-} == --исполнение ]]; then
             --vz-smc-el1 --квитанция > "$build/smc-el1.json"
         FUMA_A64_GRAPH_FORMS="$build/формы.json" bash "$p/проверить.sh" --vz-переключение-векторов-el1 --квитанция > "$build/переключения-el1.json"
         FUMA_A64_GRAPH_FORMS="$build/формы.json" bash "$p/проверить.sh" --vz-переключение-ttbr0-el1 --квитанция >> "$build/переключения-el1.json"
+        FUMA_A64_GRAPH_FORMS="$build/формы.json" bash "$p/проверить.sh" --vz-переключение-ttbr1-el1 --квитанция >> "$build/переключения-el1.json"
         FUMA_A64_GRAPH_FORMS="$build/формы.json" bash "$p/проверить.sh" \
             --vz-отказы-команд-отладки-el1 --квитанция > "$build/debug-instructions-el1.json"
     fi
