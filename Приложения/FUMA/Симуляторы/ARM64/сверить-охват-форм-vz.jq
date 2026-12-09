@@ -1086,7 +1086,7 @@ def liveLevels($forms):
         success: [.[].success | numbers],
         failure: [.[].failure | numbers],
         wordExecutions: [.[].wordExecution | objects],
-        wordRejection: ([.[] | select(.failure != null and (.receipt."сценарий" | IN("--vz-fp16-отказы","--vz-cssc-отказы-el0","--vz-hbc-отказ-el0","--vz-pauth-lr-отказы-el0","--vz-tev-отказ-el0","--vz-возвраты-исключений-el0","--vz-отказы-исключений-el0","--vz-отказы-sys-и-sysl-el0"))) | .receipt] | first)}})
+        wordRejections: [.[] | select(.failure != null and (.receipt."сценарий" | IN("--vz-fp16-отказы","--vz-fp16-отказы-el1","--vz-cssc-отказы-el0","--vz-hbc-отказ-el0","--vz-pauth-lr-отказы-el0","--vz-tev-отказ-el0","--vz-возвраты-исключений-el0","--vz-отказы-исключений-el0","--vz-отказы-sys-и-sysl-el0"))) | .receipt]}})
     | from_entries;
 
 def attachBitfieldAliasExecution:
@@ -2539,7 +2539,10 @@ checkCompareSwapContention
          (if ."тип" == "Instruction.Instruction" then $live[."путь" | @json]
           elif ."тип" == "Instruction.InstructionAlias" then instructionAliasExecution($aliases; $live)
           else null end) as $case
-         | if $case.wordRejection == null then . else . + {"гостевойОтказ": $case.wordRejection} end
+         | if ($case.wordRejections | length) == 0 then . else
+             . + {"гостевойОтказ":$case.wordRejections[0],
+                  "квитанцииГостевогоОтказа":$case.wordRejections}
+           end
          | if ($case.wordExecutions | length) == 0 then . else
              . + {"гостевоеИсполнение": $case.wordExecutions[0],
                   "квитанцииГостевогоИсполнения": $case.wordExecutions}
