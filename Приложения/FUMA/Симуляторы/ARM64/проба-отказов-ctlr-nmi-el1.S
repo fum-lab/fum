@@ -42,10 +42,21 @@ start:
     cmp x3, x4
     b.ne halt
 .endm
+#ifdef FUMA_DEBUG_ALL_SLOTS
+    .irp n, 0,1,2,3,4,5
+        verify_slot DBGBVR\n\()_EL1
+        verify_slot DBGBCR\n\()_EL1
+    .endr
+    .irp n, 0,1,2,3
+        verify_slot DBGWVR\n\()_EL1
+        verify_slot DBGWCR\n\()_EL1
+    .endr
+#else
     verify_slot DBGBVR5_EL1
     verify_slot DBGBCR5_EL1
     verify_slot DBGWVR3_EL1
     verify_slot DBGWCR3_EL1
+#endif
 #endif
 restricted:
 #ifdef FUMA_DEBUG_INSTRUCTIONS
@@ -56,6 +67,25 @@ restricted:
     hlt #0x51
     sysl x9, #0, c0, c0, #0
 #elif defined(FUMA_DEBUG_SLOTS)
+#ifdef FUMA_DEBUG_ALL_SLOTS
+#ifdef FUMA_BAD_DEBUG_ALL_SLOTS
+#define FUMA_FIRST_DEBUG_SLOT 5
+#else
+#define FUMA_FIRST_DEBUG_SLOT 6
+#endif
+    .irp n, FUMA_FIRST_DEBUG_SLOT,7,8,9,10,11,12,13,14,15
+        mrs x3, DBGBVR\n\()_EL1
+        msr DBGBVR\n\()_EL1, xzr
+        mrs x3, DBGBCR\n\()_EL1
+        msr DBGBCR\n\()_EL1, xzr
+    .endr
+    .irp n, 4,5,6,7,8,9,10,11,12,13,14,15
+        mrs x3, DBGWVR\n\()_EL1
+        msr DBGWVR\n\()_EL1, xzr
+        mrs x3, DBGWCR\n\()_EL1
+        msr DBGWCR\n\()_EL1, xzr
+    .endr
+#else
     mrs x3, DBGBVR6_EL1
     msr DBGBVR6_EL1, xzr
     mrs x3, DBGBCR6_EL1
@@ -64,6 +94,7 @@ restricted:
     msr DBGWVR4_EL1, xzr
     mrs x3, DBGWCR4_EL1
     msr DBGWCR4_EL1, xzr
+#endif
 #elif defined(FUMA_EL2_REGISTER_REJECTIONS)
 #include FUMA_EL2_REGISTER_REJECTIONS
 #else

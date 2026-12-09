@@ -94,12 +94,42 @@ start:
     mov x12, #1
     msr GIC_GROUP_ENABLE, x12
     isb
+#ifdef FUMA_GIC_SGI
+    mrs x13, MPIDR_EL1
+    and x14, x13, #255
+    cmp x14, #16
+    b.hs halt
+#ifdef FUMA_GIC_ZERO_TARGET
+    mov x15, #0
+#else
+    mov x15, #1
+    lsl x15, x15, x14
+#endif
+    ubfx x14, x13, #8, #8
+    bfi x15, x14, #16, #8
+    ubfx x14, x13, #16, #8
+    bfi x15, x14, #32, #8
+    ubfx x14, x13, #32, #8
+    bfi x15, x14, #48, #8
+    orr x14, x15, #0x1000000
+    msr FUMA_GIC_SGI, x14
+    orr x14, x15, #0x2000000
+    msr FUMA_GIC_SGI, x14
+#else
     str w11, [x10, #0x200]
+#endif
     dsb sy
     isb
 #ifdef FUMA_GIC_GROUP0
     mrs x13, GIC_GROUP_ENABLE
     tbz x13, #0, halt
+#endif
+#ifdef FUMA_GIC_CHECK_PENDING
+    ldr w14, [x10, #0x200]
+    and w14, w14, #6
+    cmp w14, #FUMA_GIC_CHECK_PENDING
+    b.ne halt
+    b report_sgi
 #endif
     mrs x12, GIC_HIGHEST_PENDING
 #ifdef FUMA_BAD_GIC_ORDER
@@ -164,6 +194,7 @@ start:
     mrs x12, GIC_ACKNOWLEDGE
     cmp x12, #1023
     b.ne halt
+report_sgi:
     movz x0, #8
     movk x0, #0x8400, lsl #16
     hvc #0

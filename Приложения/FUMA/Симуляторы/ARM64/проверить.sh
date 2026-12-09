@@ -1403,6 +1403,28 @@ case "${1:-}" in
               "классИсключения":0,"слова":$words[0],
               "образSHA256":$image,"контрольSHA256":$control,"подменаОтклонена":true} + $profile'
         ;;
+    --vz-все-слоты-отладки-el1)
+        [[ $# == 2 && $2 == --квитанция ]] || exit 2
+        build_vz
+        stem=vz-debug-all-slots-el1
+        source="$source_dir/проба-отказов-ctlr-nmi-el1.S"
+        assemble_source "$stem" "$source" -DFUMA_DEBUG_SLOTS -DFUMA_DEBUG_ALL_SLOTS
+        assemble_source "$stem-control" "$source" -DFUMA_DEBUG_SLOTS -DFUMA_DEBUG_ALL_SLOTS -DFUMA_BAD_DEBUG_ALL_SLOTS
+        jq -nr -L "$source_dir" 'include "слоты-отладки-a64";
+          debugSlotWords(true).word,debugSlotWords(false).word' > "$output/$stem.expected"
+        "$llvm_bin/llvm-objdump" -d "$output/$stem.o" |
+            awk '$2 ~ /^d5[13]00[0-9a-f]([8ace][34]|[9bdf]f)$/ && $2 !~ /^d5300[0-5][8a]3$/ &&
+                 $2 !~ /^d5300[0-3][ce]3$/ {print $2}' > "$output/$stem.words"
+        cmp "$output/$stem.expected" "$output/$stem.words"
+        expect_vz_shutdown "$output/$stem.Image" "$output/$stem.stdout"
+        expect_vz_timeout "$output/$stem-control.Image" "$output/$stem-control.stdout" "$output/$stem-control.stderr"
+        jq -cn --arg scenario "$1" --slurpfile words <(jq -Rn '[inputs]' < "$output/$stem.words") \
+            --arg image "$(shasum -a 256 < "$output/$stem.Image" | cut -d' ' -f1)" \
+            --arg control "$(shasum -a 256 < "$output/$stem-control.Image" | cut -d' ' -f1)" \
+            '{"сценарий":$scenario,"уровень":1,"уровеньОбработчика":1,"классИсключения":0,
+              "BRPs":5,"WRPs":3,"словаИсполнения":$words[0][:40],"словаОтказа":$words[0][40:],
+              "значенияСохранены":true,"подменаОтклонена":true,"образSHA256":$image,"контрольSHA256":$control}'
+        ;;
     --vz-граница-слотов-отладки-el1)
         [[ $# == 2 && $2 == --квитанция ]] || exit 2
         build_vz
@@ -1695,6 +1717,48 @@ case "${1:-}" in
             '{"сценарий":$scenario,"уровень":1,"SRE":1} + $observations +
              {"восстановлено":true,"подменаОтклонена":true,"слова":($words|split("\n")),
               "образSHA256":$image,"контрольSHA256":$control}'
+        ;;
+    --vz-sgi-gic-el1)
+        [[ $# == 2 && $2 == --квитанция ]] || exit 2
+        build_vz
+        source="$source_dir/проба-арбитража-gic-el1.S"
+        group_results=()
+        for group in 0 1; do
+            group_flags=()
+            word=d518cbae
+            if [[ "$group" == 0 ]]; then
+                group_flags=(-DFUMA_GIC_GROUP0)
+                word=d518cbee
+            fi
+            stem="vz-sgi-gic-el1-$group"
+            sgi="-DFUMA_GIC_SGI=ICC_SGI${group}R_EL1"
+            assemble_source "$stem" "$source" ${group_flags[@]+"${group_flags[@]}"} "$sgi"
+            assemble_source "$stem-empty" "$source" ${group_flags[@]+"${group_flags[@]}"} "$sgi" \
+                -DFUMA_GIC_ZERO_TARGET -DFUMA_GIC_CHECK_PENDING=0
+            assemble_source "$stem-asgi" "$source" ${group_flags[@]+"${group_flags[@]}"} \
+                -DFUMA_GIC_SGI=ICC_ASGI1R_EL1 -DFUMA_GIC_CHECK_PENDING=0
+            assemble_source "$stem-asgi-control" "$source" ${group_flags[@]+"${group_flags[@]}"} \
+                "$sgi" -DFUMA_GIC_CHECK_PENDING=6
+            for image in "$stem" "$stem-empty" "$stem-asgi" "$stem-asgi-control"; do
+                expected_word=$word
+                if [[ "$image" == "$stem-asgi" ]]; then expected_word=d518cbce; fi
+                "$llvm_bin/llvm-objdump" -d "$output/$image.o" |
+                    awk '$3 == "msr" && tolower($4) ~ /^icc_(sgi[01]r|asgi1r)_el1,$/ {print $2}' |
+                    cmp <(printf '%s\n%s\n' "$expected_word" "$expected_word") -
+                expect_vz_shutdown "$output/$image.Image" "$output/$image.stdout"
+            done
+            group_results+=("$(jq -cn --argjson group "$group" --arg word "$word" \
+                --arg delivered "$(shasum -a 256 < "$output/$stem.Image" | cut -d' ' -f1)" \
+                --arg empty "$(shasum -a 256 < "$output/$stem-empty.Image" | cut -d' ' -f1)" \
+                --arg asgi "$(shasum -a 256 < "$output/$stem-asgi.Image" | cut -d' ' -f1)" \
+                --arg control "$(shasum -a 256 < "$output/$stem-asgi-control.Image" | cut -d' ' -f1)" \
+                '{"группа":$group,"словоSGI":$word,"словоASGI":"d518cbce","доставлены":[1,2],
+                  "ожидающиеБезПолучателя":[],"ожидающиеASGI":[],"ожидающиеКонтроля":[1,2],
+                  "образSHA256":$delivered,"пустойПолучательSHA256":$empty,
+                  "образASGISHA256":$asgi,"контрольSHA256":$control}')")
+        done
+        printf '%s\n' "${group_results[@]}" | jq -cs --arg scenario "$1" \
+            '{"сценарий":$scenario,"уровень":1,"SRE":1,"получательИзMPIDR":true,"группы":.}'
         ;;
     --vz-арбитраж-gic-el1|--vz-арбитраж-группы0-gic-el1)
         [[ $# == 2 && $2 == --квитанция ]] || exit 2

@@ -1,4 +1,5 @@
 include "кодировка-a64" {search:"./"};
+include "слоты-отладки-a64" {search:"./"};
 def formKey: [."тип", ."путь"] | @json;
 def wordKey($graph; $word): [$graph, $word] | @json;
 def guestWords:
@@ -2448,6 +2449,48 @@ def compareGicGroup0Order:
           end
       end;
 
+def compareGicSgi:
+    ."проверкаSGIGICEL1VZ" as $receipt
+    | if $receipt == null then .
+      else
+        ["ICC_SGI0R_EL1","ICC_SGI1R_EL1","ICC_ASGI1R_EL1"] as $names
+        | [$receipt."группы"[]
+           | ."образSHA256",."пустойПолучательSHA256",."образASGISHA256",."контрольSHA256"] as $images
+        | if ($receipt | del(."группы")) !=
+             {"сценарий":"--vz-sgi-gic-el1","уровень":1,"SRE":1,"получательИзMPIDR":true}
+             or [$receipt."группы"[]."группа"] != [0,1]
+             or ($images | unique | length) != 8
+             or any($images[]; type != "string" or (test("^[0-9a-f]{64}$") | not))
+             or any($receipt."группы"[];
+                 ."группа" as $group
+                 | del(."образSHA256",."пустойПолучательSHA256",."образASGISHA256",."контрольSHA256") !=
+                   {"группа":$group,"словоSGI":(["d518cbee","d518cbae"][$group]),"словоASGI":"d518cbce",
+                    "доставлены":[1,2],"ожидающиеБезПолучателя":[],"ожидающиеASGI":[],"ожидающиеКонтроля":[1,2]})
+             or ([."деталиСистемныхДоступов"[]
+                   | select(."операция" == "A64.MSRregister" and (."регистр" | IN($names[])))
+                   | ."регистр"] | sort) != ($names | sort)
+             or any(."деталиСистемныхДоступов"[];
+                    ."регистр" as $name
+                    | (."операция" == "A64.MSRregister" and ($name | IN($names[])))
+                      and ."правилаEL1ПриSRE"."1"."ветвь" !=
+                        {"тип":"AST.Assignment","имя":null,"назначение":$name})
+          then error("Неверная квитанция SGI на EL1")
+          else ."деталиСистемныхДоступов" |= map(
+              ."регистр" as $name
+              | ($names | index($name)) as $index
+              | if ."операция" != "A64.MSRregister" or $index == null then .
+                else ."гостевоеИсполнение" = ($receipt | { "сценарий","уровень","SRE","получательИзMPIDR" } +
+                    (if $index == 2 then
+                        {"слова":["d518cbce"],"группы":[$receipt."группы"[]
+                           | {"группа","образASGISHA256","ожидающиеASGI","контрольSHA256","ожидающиеКонтроля"}]}
+                     else $receipt."группы"[$index]
+                          | {"группа","образSHA256","пустойПолучательSHA256","доставлены","ожидающиеБезПолучателя",
+                             "слова":[."словоSGI"]}
+                     end))
+                end)
+          end
+      end;
+
 def compareGicOrder:
     ."проверкаАрбитражаGICEL1VZ" as $receipt
     | if $receipt == null then .
@@ -2704,6 +2747,48 @@ def compareDebugSlots:
           end
       end;
 
+def debugSlotKey: [.register,.operation] | @json;
+
+def compareAllDebugSlots:
+    ."проверкаВсехСлотовОтладкиEL1VZ" as $receipt
+    | if $receipt == null then .
+      else
+        [debugSlotWords(true)] as $available
+        | [debugSlotWords(false)] as $rejected
+        | INDEX($available | group_by(debugSlotKey)[]; .[0] | debugSlotKey) as $allowed
+        | INDEX($rejected | group_by(debugSlotKey)[]; .[0] | debugSlotKey) as $denied
+        | if ($receipt | del(."образSHA256",."контрольSHA256")) != {
+               "сценарий":"--vz-все-слоты-отладки-el1","уровень":1,
+               "уровеньОбработчика":1,"классИсключения":0,"BRPs":5,"WRPs":3,
+               "словаИсполнения":[$available[].word],"словаОтказа":[$rejected[].word],
+               "значенияСохранены":true,"подменаОтклонена":true}
+             or $receipt."образSHA256" == $receipt."контрольSHA256"
+             or any([$receipt."образSHA256",$receipt."контрольSHA256"][];
+                    type != "string" or (test("^[0-9a-f]{64}$") | not))
+             or (."наблюдаемыеРегистры".ID_AA64DFR0_EL1 |
+                 type != "string" or length != 16 or .[10:11] != "3" or .[12:13] != "5")
+             or ([."деталиСистемныхДоступов"[]
+                   | [."регистр",."операция"] | @json | select($allowed[.] != null)]
+                 | sort) != ($allowed | keys)
+             or any(."деталиСистемныхДоступов"[];
+                    ([."регистр",."операция"] | @json) as $key
+                    | $allowed[$key] != null and
+                      (."именаКодировок" != [$allowed[$key][0].encoding]
+                       or (."правилаEL1ПоСлотуОтладки" as $rules
+    | any($denied[$key][].index;
+        $rules[tostring]."ветвь" != {"тип":"AST.Function","имя":"Undefined"}))))
+          then error("Неверная квитанция всех слотов отладки на EL1")
+          else ."деталиСистемныхДоступов" |= map(
+              ([."регистр",."операция"] | @json) as $key
+              | if $allowed[$key] == null then .
+                else . + {"проверкаВсехСлотовОтладки":($receipt
+                  | {"сценарий","уровень","образSHA256","контрольSHA256","классИсключения",
+                     "исполнение":[$allowed[$key][]|{"индекс":.index,"слово":.word}],
+                     "отказы":[$denied[$key][]|{"индекс":.index,"слово":.word}]})}
+                end)
+          end
+      end;
+
 def compareDebugEvent:
 
     ."проверкаСобытийОтладкиEL1VZ" as $receipt
@@ -2916,8 +3001,10 @@ checkSemanticTrace("проверкаСемантическихПереходов
      | compareGicOrder
      | compareGicWritableRegisters
      | compareGicGroup0Order
+     | compareGicSgi
      | compareDebugBank
      | compareDebugSlots
+     | compareAllDebugSlots
      | compareRunningDebugRejections
      | compareDebugChannel
      | compareDebugOSLock
