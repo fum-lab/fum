@@ -80,6 +80,7 @@ jq -e '."слова" | length > 0 and
 : > "$build/debug-event-el1.json"
 : > "$build/gic-order-el1.json"
 : > "$build/actlr-nmi-el1.json"
+: > "$build/fp16-el1.json"
 : > "$build/actlr-el1-el0.json"
 : > "$build/cas.json"
 : > "$build/casp.json"
@@ -287,6 +288,12 @@ if [[ ${2:-} == --исполнение ]]; then
         bash "$p/проверить.sh" --vz-fp16-отказы > "$build/fp16-снимок.jsonl"
     jq -ce -L "$p" --slurpfile receipts "$build/fp16-снимок.jsonl" \
         -f "$p/кодировать-fp16-vz.jq" "$build/формы.json" > "$build/fp16.json"
+    if jq -e 'all(.[]; ."уровеньОтказа" == 0)' "$build/fp16.json" >/dev/null; then
+        FUMA_A64_GRAPH_FORMS="$build/формы.json" \
+            bash "$p/проверить.sh" --vz-fp16-отказы-el1 > "$build/fp16-el1-снимок.jsonl"
+        jq -ce -L "$p" --argjson level 1 --slurpfile receipts "$build/fp16-el1-снимок.jsonl" \
+            -f "$p/кодировать-fp16-vz.jq" "$build/формы.json" > "$build/fp16-el1.json"
+    fi
     FUMA_A64_GRAPH_FORMS="$build/формы.json" bash "$p/проверить.sh" --vz-bfm --квитанция > "$build/bfm.json"
     FUMA_A64_GRAPH_FORMS="$build/формы.json" bash "$p/проверить.sh" --vz-bfc-el0 --квитанция > "$build/bfc.json"
     FUMA_A64_GRAPH_FORMS="$build/формы.json" bash "$p/проверить.sh" --vz-chkfeat-el0 --квитанция > "$build/chkfeat.json"
@@ -752,5 +759,7 @@ jq -e --arg snapshotMode extra-id --argjson requireObserved "$require_observed" 
         | if ($cachePoU | length) == 0 then . else . + {"проверкаКэшаPoUEL0VZ":$cachePoU[0]} end
         | if ($threadRegisters | length) == 0 then . else . + {"проверкаРегистровПотокаEL0VZ":$threadRegisters[0]} end
         | if ($tpidrroRejection | length) == 0 then . else . + {"проверкаЗапретаTPIDRROEL0VZ":$tpidrroRejection[0]} end' |
+    jq -e --slurpfile el1 "$build/fp16-el1.json" '
+        if ($el1 | length) == 1 then . + {"проверкаFP16EL1VZ":$el1[0]} else . end' |
     jq -e --slurpfile conditions "$build/условия.json" -f "$p/сверить-охват-форм-vz.jq" |
     jq -e --slurpfile gic "$build/gic.json" '. + {"наблюдаемыеРегистрыGIC":$gic[0]}'

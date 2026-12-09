@@ -13,10 +13,15 @@ include "кодировка-a64";
     | if ([$receipts[]."слово"] | sort) != ([$codes[]."слово"] | sort)
          or ([$receipts[]."faddSHA256"] | unique | length) != 1
       then error("Неполный набор квитанций отказа FP16 Apple VM") else . end
+    | ($ARGS.named.level // 0) as $level
+    | if ($level | IN(0, 1) | not) then error("Неизвестный уровень квитанции FP16") else . end
     | INDEX($codes[]; ."слово") as $byWord
     | [$receipts[] |
-        if ."сценарий" != "--vz-fp16-отказы"
-           or (if has("уровеньИсполнения") then
+        if ."сценарий" != (if $level == 1 then "--vz-fp16-отказы-el1" else "--vz-fp16-отказы" end)
+           or (if $level == 1 then
+                 has("уровеньИсполнения") or ."уровеньОтказа" != 1
+                   or ."уровеньОбработчика" != 1 or ."классИсключения" != 0
+               elif has("уровеньИсполнения") then
                  ."уровеньИсполнения" != 0 or has("уровеньОтказа") or has("классИсключения")
                else ."уровеньОтказа" != 0 or ."классИсключения" != 0 end)
            or ([."образSHA256", ."контрольSHA256", ."faddSHA256"]

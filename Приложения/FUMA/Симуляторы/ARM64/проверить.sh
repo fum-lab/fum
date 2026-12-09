@@ -3629,6 +3629,35 @@ case "${1:-}" in
             printf 'ARM64 CRC32B: cbf43926, несовпадение признака отклонено\n'
         fi
         ;;
+    --vz-fp16-отказы-el1)
+        [[ $# == 1 && -f ${FUMA_A64_GRAPH_FORMS:-} ]] || exit 2
+        build_vz
+        source="$source_dir/проба-отказа-fp16-el1.S"
+        codes=$(jq -e -L "$source_dir" -f "$source_dir/кодировать-fp16-vz.jq" "$FUMA_A64_GRAPH_FORMS")
+        words=$(jq -er '.[]."слово" | select(test("^[0-9a-f]{8}$"))' <<< "$codes")
+        assemble_source vz-fp16-el1-fadd "$source" -DFP16_WORD=0x4e22d420 -DEXPECTED_COUNT=0
+        bounded "$output/vz" --проверить-arm64 "$output/vz-fp16-el1-fadd.Image" |
+            cmp <(printf 'FUMA:VZ:PSCI:OFF\n') -
+        positive_hash=$(shasum -a 256 < "$output/vz-fp16-el1-fadd.Image" | cut -d' ' -f1)
+        while IFS= read -r word; do
+            image="vz-fp16-el1-$word"
+            assemble_source "$image" "$source" "-DFP16_WORD=0x$word" -DEXPECTED_COUNT=1
+            bounded "$output/vz" --проверить-arm64 "$output/$image.Image" |
+                cmp <(printf 'FUMA:VZ:PSCI:OFF\n') -
+            assemble_source "$image-control" "$source" "-DFP16_WORD=0x$word" -DEXPECTED_COUNT=1 -DFUMA_BAD_SYS_AVAILABILITY
+            status=0
+            bounded "$output/vz" --проверить-arm64 "$output/$image-control.Image" \
+                > "$output/$image-control.stdout" 2> "$output/$image-control.stderr" || status=$?
+            [[ "$status" == 4 && ! -s "$output/$image-control.stdout" ]]
+            printf 'FUMA:VZ:TIMEOUT\n' | cmp - "$output/$image-control.stderr"
+            jq -cn --arg word "$word" --arg positive "$positive_hash" \
+                --arg image "$(shasum -a 256 < "$output/$image.Image" | cut -d' ' -f1)" \
+                --arg control "$(shasum -a 256 < "$output/$image-control.Image" | cut -d' ' -f1)" \
+                '{"сценарий":"--vz-fp16-отказы-el1","слово":$word,
+                  "образSHA256":$image,"контрольSHA256":$control,"faddSHA256":$positive,
+                  "уровеньОтказа":1,"уровеньОбработчика":1,"классИсключения":0}'
+        done <<< "$words"
+        ;;
     --vz-fp16-отказы)
         [[ $# == 1 && -n ${FUMA_A64_GRAPH_FORMS:-} ]] || exit 2
         build_vz

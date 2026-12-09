@@ -1068,7 +1068,8 @@ def liveLevels($forms):
             {receipt: {"кодировка": ., "слово": ."слово"}, success:$probe."уровень", failure:null,
              wordExecution: ($evidence + {"уровень":$probe."уровень","поляКодировки":$encoding."поля"})}
           end),
-        (."проверкаFP16VZ"[]? | {receipt: ., success: ."уровеньИсполнения", failure: ."уровеньОтказа"}),
+        ((."проверкаFP16VZ"[]?, ."проверкаFP16EL1VZ"[]?)
+          | {receipt: ., success: ."уровеньИсполнения", failure: ."уровеньОтказа"}),
         (."проверкаПривилегийVZ"[]?
          | {receipt: ., success: (if ."сценарий" == "--vz-привилегии"
                                    then ."уровеньЧтенияCurrentEL" else null end),
