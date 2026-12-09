@@ -112,6 +112,10 @@ jq -e '
 : > "$build/tlbi-rejections.json"
 : > "$build/banked-rejections.json"
 : > "$build/rvbar-el1.json"
+: > "$build/system-writes-el1.json"
+: > "$build/addressed-tlbi-el1.json"
+: > "$build/range-tlbi-el1.json"
+: > "$build/asid-tlbi-el1.json"
 : > "$build/fp16-el1.json"
 : > "$build/семантическая-трасса.json"
 : > "$build/семантическая-трасса-три.json"
@@ -305,6 +309,7 @@ if [[ ${2:-} == --исполнение ]]; then
             FUMA_A64_GRAPH_FORMS="$build/формы.json" bash "$p/проверить.sh" --vz-отказы-tlbi-el1 --квитанция > "$build/tlbi-rejections.json"
             FUMA_A64_GRAPH_FORMS="$build/формы.json" bash "$p/проверить.sh" --vz-отказы-банков-el1 --квитанция > "$build/banked-rejections.json"
             FUMA_A64_GRAPH_FORMS="$build/формы.json" bash "$p/проверить.sh" --vz-расхождение-rvbar-el1 --квитанция > "$build/rvbar-el1.json"
+            FUMA_A64_GRAPH_FORMS="$build/формы.json" bash "$p/проверить.sh" --vz-записи-системных-регистров-el1 --квитанция > "$build/system-writes-el1.json"
             FUMA_A64_GRAPH_FORMS="$build/формы.json" bash "$p/проверить.sh" --vz-запись-actlr-el1-el0 --квитанция > "$build/actlr-write-el1-el0.json"
         fi
         if jq -e '."регистры".ID_AA64PFR0_EL1."слово"[-4:-2]=="00" and
@@ -313,6 +318,13 @@ if [[ ${2:-} == --исполнение ]]; then
             FUMA_A64_GRAPH_FORMS="$build/формы.json" bash "$p/проверить.sh" --vz-отказы-actlr-nmi-el1 --квитанция > "$build/actlr-nmi-el1.json"
         fi
         bash "$p/проверить.sh" --vz-переназначение-страницы-el1 --квитанция > "$build/page-remap-el1.json"
+        if jq -e '."признаки".FEAT_TLBIOS == true' "$build/условия.json" >/dev/null; then
+            FUMA_A64_GRAPH_FORMS="$build/формы.json" bash "$p/проверить.sh" --vz-адресные-tlbi-el1 --квитанция > "$build/addressed-tlbi-el1.json"
+            FUMA_A64_GRAPH_FORMS="$build/формы.json" bash "$p/проверить.sh" --vz-tlbi-asid-el1 --квитанция > "$build/asid-tlbi-el1.json"
+            if jq -e '."признаки".FEAT_TLBIRANGE == true' "$build/условия.json" >/dev/null; then
+                FUMA_A64_GRAPH_FORMS="$build/формы.json" bash "$p/проверить.sh" --vz-диапазонные-tlbi-el1 --квитанция > "$build/range-tlbi-el1.json"
+            fi
+        fi
         bash "$p/проверить.sh" --vz-начальный-sre-el1 --квитанция > "$build/gic-initial-sre-el1.json"
         bash "$p/проверить.sh" --vz-приоритет-gic-el1 --квитанция > "$build/gic-priority-el1.json"
         bash "$p/проверить.sh" --vz-активные-приоритеты-gic-el1 --квитанция > "$build/gic-apr-el1.json"
@@ -846,4 +858,8 @@ jq -e --arg snapshotMode extra-id --argjson requireObserved "$require_observed" 
     jq -e --arg image "$image_system" --arg disk "$disk_system" --arg mode --снимок-системных-регистров-el1 --argjson count 22 \
         --slurpfile inventory "$build/регистры.json" --slurpfile snapshot "$build/снимок-системных.json" \
         --slurpfile fixture "$p/системные-регистры-el1.json" -f "$p/сверить-чтения-id-vz.jq" |
-    jq -e --slurpfile actual "$build/rvbar-el1.json" -f "$p/сверить-расхождение-rvbar-el1.jq"
+    jq -e --slurpfile actual "$build/rvbar-el1.json" -f "$p/сверить-расхождение-rvbar-el1.jq" |
+    jq -e --slurpfile actual "$build/system-writes-el1.json" -f "$p/сверить-записи-системных-регистров-el1.jq" |
+    jq -e --arg kind addressed --slurpfile actual "$build/addressed-tlbi-el1.json" -f "$p/сверить-адресные-tlbi-el1.jq" |
+    jq -e --arg kind range --slurpfile actual "$build/range-tlbi-el1.json" -f "$p/сверить-адресные-tlbi-el1.jq" |
+    jq -e --arg kind asid --slurpfile actual "$build/asid-tlbi-el1.json" -f "$p/сверить-адресные-tlbi-el1.jq"

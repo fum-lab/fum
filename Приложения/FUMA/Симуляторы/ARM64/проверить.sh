@@ -1466,6 +1466,45 @@ case "${1:-}" in
               "слова":["d508871f","d508831f","d5087815"],
               "образSHA256":$image,"контрольSHA256":$control,"подменаОтклонена":true}'
         ;;
+    --vz-адресные-tlbi-el1|--vz-tlbi-asid-el1|--vz-диапазонные-tlbi-el1)
+        [[ $# == 2 && $2 == --квитанция && -f ${FUMA_A64_GRAPH_FORMS:-} ]] || exit 2
+        build_vz
+        stem=${1#--}
+        count=12
+        geometry='{}'
+        case "$1" in
+            --vz-адресные-tlbi-el1) source="$source_dir/проба-адресных-tlbi-el1.S" ;;
+            --vz-tlbi-asid-el1)
+                source="$source_dir/проба-tlbi-asid-el1.S"
+                count=4
+                ;;
+            --vz-диапазонные-tlbi-el1)
+                source="$source_dir/проба-диапазонных-tlbi-el1.S"
+                geometry='{"страниц":2}'
+                ;;
+        esac
+        assemble_source "$stem" "$source"
+        assemble_source "$stem-control" "$source" -DFUMA_BAD_TLBI_REMAP
+        "$llvm_bin/llvm-objdump" -d "$output/$stem.o" |
+            awk '$3 == "tlbi" && ($5 == "x24" || $4 == "vmalle1os") {print $2}' |
+            jq -eRn --argjson count "$count" '[inputs] | select(length == $count)' > "$output/$stem.words.json"
+        names=$(jq -cn --argjson count "$count" '[range($count) | "SYS_CR_systeminstrs"]')
+        profile=$(jq -ce --argjson names "$names" --slurpfile words "$output/$stem.words.json" \
+            -f "$source_dir/сверить-кодировку-a64.jq" "$FUMA_A64_GRAPH_FORMS")
+        bounded "$output/vz" --проверить-arm64 "$output/$stem.Image" > "$output/$stem.stdout"
+        printf 'FUMA:VZ:PSCI:OFF\n' | cmp - "$output/$stem.stdout"
+        status=0
+        bounded "$output/vz" --проверить-arm64 "$output/$stem-control.Image" \
+            > "$output/$stem-control.stdout" 2> "$output/$stem-control.stderr" || status=$?
+        [[ "$status" == 4 && ! -s "$output/$stem-control.stdout" ]]
+        printf 'FUMA:VZ:TIMEOUT\n' | cmp - "$output/$stem-control.stderr"
+        jq -cn --arg scenario "$1" --argjson profile "$profile" --argjson geometry "$geometry" --slurpfile words "$output/$stem.words.json" \
+            --arg image "$(shasum -a 256 < "$output/$stem.Image" | cut -d' ' -f1)" \
+            --arg control "$(shasum -a 256 < "$output/$stem-control.Image" | cut -d' ' -f1)" \
+            '{"сценарий":$scenario,"уровень":1,"значения":([7]+[range($words[0]|length) | if .%2==0 then 11 else 7 end]),"PARСверён":true,
+              "слова":$words[0],
+              "образSHA256":$image,"контрольSHA256":$control,"подменаОтклонена":true} + $profile + $geometry'
+        ;;
     --vz-начальный-sre-el1)
         [[ $# == 2 && $2 == --квитанция ]] || exit 2
         build_vz
@@ -1849,6 +1888,32 @@ case "${1:-}" in
             --arg control "$(shasum -a 256 < "$output/$stem-control.Image" | cut -d' ' -f1)" \
             '{"сценарий":$scenario,"уровень":$level,"слова":$words[0],
               "значения":$values,
+              "образSHA256":$image,"контрольSHA256":$control,"подменаОтклонена":true} + $profile'
+        ;;
+    --vz-записи-системных-регистров-el1)
+        [[ $# == 2 && $2 == --квитанция && -f ${FUMA_A64_GRAPH_FORMS:-} ]] || exit 2
+        build_vz
+        stem=vz-system-register-writes-el1
+        source="$source_dir/проба-записей-системных-регистров-el1.S"
+        assemble_source "$stem" "$source"
+        assemble_source "$stem-control" "$source" -DFUMA_BAD_SYSTEM_WRITE
+        words="$output/$stem.words.json"
+        "$llvm_bin/llvm-objdump" -d "$output/$stem.o" |
+            awk '$3 == "msr" {print $2}' | jq -Rn '[inputs]' > "$words"
+        names='["MSR_SR_systemmove","MSR_SR_systemmove","MSR_SR_systemmove","MSR_SR_systemmove","MSR_SR_systemmove","MSR_SR_systemmove","MSR_SR_systemmove","MSR_SR_systemmove","MSR_SR_systemmove","MSR_SR_systemmove","MSR_SR_systemmove","MSR_SR_systemmove","MSR_SR_systemmove","MSR_SR_systemmove"]'
+        profile=$(jq -ce --argjson names "$names" --slurpfile words "$words" \
+            -f "$source_dir/сверить-кодировку-a64.jq" "$FUMA_A64_GRAPH_FORMS")
+        bounded "$output/vz" --проверить-arm64 "$output/$stem.Image" > "$output/$stem.stdout"
+        printf 'FUMA:VZ:PSCI:OFF\n' | cmp - "$output/$stem.stdout"
+        status=0
+        bounded "$output/vz" --проверить-arm64 "$output/$stem-control.Image" \
+            > "$output/$stem-control.stdout" 2> "$output/$stem-control.stderr" || status=$?
+        [[ "$status" == 4 && ! -s "$output/$stem-control.stdout" ]]
+        printf 'FUMA:VZ:TIMEOUT\n' | cmp - "$output/$stem-control.stderr"
+        jq -cn --arg scenario "$1" --slurpfile words "$words" --argjson profile "$profile" \
+            --arg image "$(shasum -a 256 < "$output/$stem.Image" | cut -d' ' -f1)" \
+            --arg control "$(shasum -a 256 < "$output/$stem-control.Image" | cut -d' ' -f1)" \
+            '{"сценарий":$scenario,"уровень":1,"слова":$words[0],"состояниеВосстановлено":true,
               "образSHA256":$image,"контрольSHA256":$control,"подменаОтклонена":true} + $profile'
         ;;
     --vz-системные-псевдонимы-el1|--vz-права-трансляции-el1)
