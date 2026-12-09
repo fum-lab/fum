@@ -2232,9 +2232,19 @@ def compareDebugChannel:
     ."проверкаКаналаОтладкиEL1VZ" as $receipt
     | if $receipt == null then .
       else
-        [["MDCCINT_EL1","A64.MRS",["d5300203","d5300204"]],
+        ([["MDCCINT_EL1","A64.MRS",["d5300203","d5300204"]],
          ["MDCCINT_EL1","A64.MSRregister",["d5100203"]],
-         ["MDCCSR_EL0","A64.MRS",["d5330105","d5330106"]]] as $records
+         ["MDCCSR_EL0","A64.MRS",["d5330105","d5330106"]]]
+          + (if ($receipt."слова" | length) == 5 then [] else
+              [["DBGDTR_EL0","A64.MRS",["d5330403"]],
+               ["DBGDTR_EL0","A64.MSRregister",["d5130403"]],
+               ["DBGDTRRX_EL0","A64.MRS",["d5330504"]],
+               ["DBGDTRTX_EL0","A64.MSRregister",["d5130503"]],
+               ["OSDTRRX_EL1","A64.MRS",["d5300045"]],
+               ["OSDTRRX_EL1","A64.MSRregister",["d5100045"]],
+               ["OSDTRTX_EL1","A64.MRS",["d5300346"]],
+               ["OSDTRTX_EL1","A64.MSRregister",["d5100346"]]]
+            end)) as $records
         | INDEX($records[]; .[0:2] | @json) as $accesses
         | [ ."деталиСистемныхДоступов"[]
             | select($accesses[[."регистр",."операция"] | @json] != null)] as $matched
@@ -2249,8 +2259,10 @@ def compareDebugChannel:
              or any($matched[]; ."именаКодировок" != [."регистр"] or ."условиеНаличия" != true
                   or ."правилаПоEL".EL1."наличиеУровня" != true
               or (has("правилаВнеРежимаОтладки") and
-                  ."правилаВнеРежимаОтладки".EL1."ветвь" != {"тип":"AST.Assignment","имя":null,
-                    "назначение":(if ."операция"=="A64.MRS" then "X" else ."регистр" end)}))
+                  ."правилаВнеРежимаОтладки".EL1."ветвь" != (if ."операция"=="A64.MSRregister" and (."регистр"|IN("DBGDTR_EL0","DBGDTRTX_EL0"))
+                        then {"тип":"AST.Function","имя":"Write_DBGDTR_EL0"}
+                        else {"тип":"AST.Assignment","имя":null,
+                    "назначение":(if ."операция"=="A64.MRS" then "X" else ."регистр" end)} end)))
     then error("Неверная квитанция канала отладки на EL1")
           else ."деталиСистемныхДоступов" |= map(
                 $accesses[[."регистр",."операция"] | @json] as $entry

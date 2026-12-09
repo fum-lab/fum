@@ -30,6 +30,15 @@ start:
     mrs x6, MDCCSR_EL0
     cmp x5, x6
     b.ne halt
+    mrs x3, DBGDTR_EL0
+    mrs x4, DBGDTRRX_EL0
+    mrs x5, OSDTRRX_EL1
+    mrs x6, OSDTRTX_EL1
+    msr OSDTRRX_EL1, x5
+    msr OSDTRTX_EL1, x6
+    msr DBGDTR_EL0, x3
+    msr DBGDTRTX_EL0, x3
+    isb
     movz x0, #8
     movk x0, #0x8400, lsl #16
     hvc #0

@@ -1379,9 +1379,10 @@ case "${1:-}" in
         source="$source_dir/проба-канала-отладки-el1.S"
         assemble_source "$stem" "$source"
         assemble_source "$stem-control" "$source" -DFUMA_BAD_DEBUG_CHANNEL
-        words=(d5100203 d5300203 d5300204 d5330105 d5330106)
+        words=(d5100045 d5100203 d5100346 d5130403 d5130503 d5300045 d5300203
+               d5300204 d5300346 d5330105 d5330106 d5330403 d5330504)
         "$llvm_bin/llvm-objdump" -d "$output/$stem.o" |
-            awk 'toupper($0) ~ /MDCCINT_EL1|MDCCSR_EL0/ {print $2}' | sort -u |
+            awk 'toupper($0) ~ /MDCCINT_EL1|MDCCSR_EL0|DBGDTR|OSDTR/ {print $2}' | sort -u |
             cmp <(printf '%s\n' "${words[@]}") -
         bounded "$output/vz" --проверить-arm64 "$output/$stem.Image" > "$output/$stem.stdout"
         printf 'FUMA:VZ:PSCI:OFF\n' | cmp - "$output/$stem.stdout"
