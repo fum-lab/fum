@@ -895,7 +895,7 @@ case "${1:-}" in
         ;;
     --vz-форма-из-семантики)
         [[ ( $# == 1 || ( $# == 2 && ( $2 == --два-перехода || $2 == --три-перехода ) ) ||
-              ( $# == 3 && $2 == --два-перехода && $3 == --квитанция ) ) &&
+              ( $# == 3 && ( $2 == --два-перехода || $2 == --три-перехода ) && $3 == --квитанция ) ) &&
             -f ${FUMA_A64_GRAPH_FORMS:-} ]] || exit 2
         build_vz
         build_probe
@@ -1014,19 +1014,20 @@ case "${1:-}" in
             [[ $status == 4 && ! -s "$output/семантика-контроль.stdout" ]]
             cmp <(printf 'FUMA:VZ:TIMEOUT\n') "$output/семантика-контроль.stderr"
             if [[ ${3:-} == --квитанция ]]; then
-                jq -eRs --arg words "$words" \
+                jq -eRs --arg words "$words" --arg variant "$2" \
                     --arg graph "$(shasum -a 256 < "$graph" | cut -d' ' -f1)" \
                     --arg image "$(shasum -a 256 < "$output/vz-semantic.Image" | cut -d' ' -f1)" \
                     --arg control "$(shasum -a 256 < "$output/vz-semantic-trace-control.Image" | cut -d' ' -f1)" \
                     '{
                         "схема":"fum.a64-vz-semantic-trace.1",
-                        "сценарий":"--vz-форма-из-семантики --два-перехода",
+                        "сценарий":("--vz-форма-из-семантики " + $variant),
                         "слова":($words | split(" ")),
                         "графSHA256":$graph, "образSHA256":$image, "контрольSHA256":$control,
                         "запоздалыйСнимокОтклонён":true,
                         "сверенныеСлучаи": (split("\n") | map(select(length > 0) |
                             [scan("-?[0-9]+") | tonumber] |
-                            {"вход":.[0:3],"итог":.[3],"промежуточный":.[5]}))
+                            {"вход":.[0:3],"итог":.[3],"промежуточный":.[5]} +
+                            (if $variant == "--три-перехода" then {"второйПромежуточный":.[6]} else {} end)))
                     }' "$cases"
                 exit
             fi
