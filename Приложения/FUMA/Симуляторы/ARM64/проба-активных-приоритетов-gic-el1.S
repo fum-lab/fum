@@ -23,6 +23,42 @@ start:
     isb
     mrs x1, ICC_SRE_EL1
     tbz x1, #0, halt
+#ifdef FUMA_GIC_BINARY_POINTS
+    .macro verify_bpr reg, control=0
+        mrs x3, \reg
+        mov x4, #5
+        msr \reg, x4
+        isb
+        mrs x5, \reg
+        and x5, x5, #7
+        cmp x5, x4
+        b.ne halt
+        mov x4, #6
+        msr \reg, x4
+        isb
+        mrs x5, \reg
+        msr \reg, x3
+        isb
+        and x5, x5, #7
+        .if \control
+            cmp x5, #7
+            b.eq halt
+        .else
+            cmp x5, x4
+            b.ne halt
+        .endif
+        mrs x5, \reg
+        cmp x5, x3
+        b.ne halt
+    .endm
+#ifdef FUMA_BAD_GIC_BPR
+    verify_bpr ICC_BPR0_EL1, 1
+#else
+    verify_bpr ICC_BPR0_EL1
+#endif
+    verify_bpr ICC_BPR1_EL1
+    b shutdown
+#endif
     mrs x2, ICC_CTLR_EL1
     ubfx x2, x2, #8, #3
     cmp x2, #4
@@ -64,6 +100,7 @@ ap1WriteMissing:
     cmp x9, #4
     b.ne halt
 #endif
+shutdown:
     movz x0, #8
     movk x0, #0x8400, lsl #16
     hvc #0

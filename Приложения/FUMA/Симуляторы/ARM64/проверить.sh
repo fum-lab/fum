@@ -1655,6 +1655,26 @@ case "${1:-}" in
               "слова":["d5100240","d51003ce","d51003e0","d51003ff","d510058a","d51005a0","d51005bf","d5300240","d538520b","d538600d"],
               "образSHA256":$image,"контрольSHA256":$control,"подменаОтклонена":true}'
         ;;
+    --vz-бинарная-точка-gic-el1)
+        [[ $# == 2 && $2 == --квитанция ]] || exit 2
+        build_vz
+        stem=vz-gic-bpr-el1
+        source="$source_dir/проба-активных-приоритетов-gic-el1.S"
+        assemble_source "$stem" "$source" -DFUMA_GIC_BINARY_POINTS
+        assemble_source "$stem-control" "$source" -DFUMA_GIC_BINARY_POINTS -DFUMA_BAD_GIC_BPR
+        words=$("$llvm_bin/llvm-objdump" -d "$output/$stem.o" |
+            awk 'tolower($0) ~ /icc_bpr[01]_el1/ {print $2}' | sort -u)
+        printf 'd518c863\nd518c864\nd518cc63\nd518cc64\nd538c863\nd538c865\nd538cc63\nd538cc65\n' |
+            cmp - <(printf '%s\n' "$words")
+        expect_vz_shutdown "$output/$stem.Image" "$output/$stem.stdout"
+        expect_vz_shutdown "$output/$stem-control.Image" "$output/$stem-control.stdout"
+        jq -cn --arg scenario "$1" --arg words "$words" \
+            --arg image "$(shasum -a 256 < "$output/$stem.Image" | cut -d' ' -f1)" \
+            --arg control "$(shasum -a 256 < "$output/$stem-control.Image" | cut -d' ' -f1)" \
+            '{"сценарий":$scenario,"уровень":1,"SRE":1,"значения":[5,6],
+              "восстановлено":true,"подменаОтклонена":true,"слова":($words|split("\n")),
+              "образSHA256":$image,"контрольSHA256":$control}'
+        ;;
     --vz-арбитраж-gic-el1)
         [[ $# == 2 && $2 == --квитанция ]] || exit 2
         build_vz

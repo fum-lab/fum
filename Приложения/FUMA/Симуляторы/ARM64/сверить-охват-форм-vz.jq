@@ -2392,6 +2392,40 @@ def compareGicActivePriorities:
           end
       end;
 
+def compareGicBinaryPoints:
+    ."проверкаБинарнойТочкиGICEL1VZ" as $receipt
+    | if $receipt == null then .
+      else
+        [
+          ["ICC_BPR0_EL1","A64.MRS","X",["d538c863","d538c865"]],
+          ["ICC_BPR0_EL1","A64.MSRregister","ICC_BPR0_EL1",["d518c863","d518c864"]],
+          ["ICC_BPR1_EL1","A64.MRS","X",["d538cc63","d538cc65"]],
+          ["ICC_BPR1_EL1","A64.MSRregister","ICC_BPR1_EL1",["d518cc63","d518cc64"]]
+        ] as $records
+        | INDEX($records[]; .[0:2] | @json) as $accesses
+        | [$receipt."образSHA256",$receipt."контрольSHA256"] as $images
+        | if ($receipt | del(."образSHA256",."контрольSHA256")) != {
+               "сценарий":"--vz-бинарная-точка-gic-el1","уровень":1,
+               "SRE":1,"значения":[5,6],"восстановлено":true,"подменаОтклонена":true,
+               "слова":([$records[][3][]] | sort)}
+             or ($images | unique | length) != 2
+             or any($images[]; type != "string" or (test("^[0-9a-f]{64}$") | not))
+             or ([."деталиСистемныхДоступов"[]
+                   | [."регистр",."операция"] | @json | select($accesses[.] != null)]
+                 | sort) != ($accesses | keys)
+             or any(."деталиСистемныхДоступов"[];
+                    $accesses[[."регистр",."операция"] | @json] as $entry
+                    | $entry != null and ."правилаEL1ПриSRE"."1"."ветвь" !=
+                      {"тип":"AST.Assignment","имя":null,"назначение":$entry[2]})
+          then error("Неверная квитанция бинарной точки GIC на EL1")
+          else ."деталиСистемныхДоступов" |= map(
+              $accesses[[."регистр",."операция"] | @json] as $entry
+              | if $entry == null then .
+                else ."гостевоеИсполнение" = ($receipt | . + {"слова":$entry[3]})
+                end)
+          end
+      end;
+
 def compareGicOrder:
     ."проверкаАрбитражаGICEL1VZ" as $receipt
     | if $receipt == null then .
@@ -2886,6 +2920,7 @@ checkSemanticTrace("проверкаСемантическихПереходов
      | compareGicPriority
      | compareGicActivePriorities
      | compareGicOrder
+     | compareGicBinaryPoints
      | compareDebugBank
      | compareDebugSlots
      | compareRunningDebugRejections
