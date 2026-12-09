@@ -198,6 +198,8 @@ def guardValue($context):
     elif ._type == "AST.BinaryOp" and (.op == "&&" or .op == "||") then
         (.op == "&&") as $and
         | [(.left, .right) | guardValue($context)] | combineGuards($and)
+    elif . == {"_type":"AST.Function","name":"Halted","arguments":[],"parameters":[]} then
+        $context.halted | if type == "boolean" then . else null end
     elif ._type == "AST.Function" and .name == "IsFeatureImplemented" and .parameters == []
          and (.arguments | length) == 1 and .arguments[0]._type == "AST.Identifier" then
         $context.features[.arguments[0].value] | if type == "boolean" then . else null end
@@ -513,7 +515,7 @@ def attach($forms; $catalog; $witnesses; $rejections; $profile; $level; $levels;
           | ($register."условие" | guardValue($accessContext)) as $registerCondition
           | (.value."условие" | guardValue($accessContext)) as $accessCondition
           | ([$registerCondition, $accessCondition] | combineGuards(true)) as $available
-          | {
+          | ({
               "регистр": $name, "номерЗаписи": .key, "операция": .value."операция",
               "направление": (.value."операция" | registerDirection),
               "ветвиДоступа": (if .value."правилаДоступа" == null then null
@@ -525,11 +527,16 @@ def attach($forms; $catalog; $witnesses; $rejections; $profile; $level; $levels;
               "условиеКодировки": $accessCondition,
               "условиеНаличия": $available,
               "правилаПоEL": (.value | accessRulesByLevel($name; $available; $accessContext; $el0)),
+              "правилаВнеРежимаОтладки": (if $name | IN("DLR_EL0","DSPSR_EL0","DBGDTR_EL0","DBGDTRRX_EL0","DBGDTRTX_EL0",
+                    "MDCCINT_EL1","MDCCSR_EL0","OSDTRRX_EL1","OSDTRTX_EL1")
+                 then .value | accessRulesByLevel($name; $available; $accessContext + {halted:false}; $el0)
+                   | {EL0,EL1}
+                 else null end),
               "выбраннаяВетвь": (if .value."правилаДоступа" == null then .value | immediatePstateBranch($name; $accessContext)
                                  else .value."правилаДоступа" | orderedAccessBranch($accessContext) end),
               "именаКодировок": [.value."кодировка"[].asmvalue],
               "свидетельства": (($byAccess[accessKey($name; .value)] // []) | map(.[0]))
-            } + (if $registerCondition == null then {"неизвестноеУсловиеРегистра":$register."условие"} else {} end)
+            } | if ."правилаВнеРежимаОтладки" == null then del(."правилаВнеРежимаОтладки") else . end) + (if $registerCondition == null then {"неизвестноеУсловиеРегистра":$register."условие"} else {} end)
               + (if $accessCondition == null then {"неизвестноеУсловиеКодировки":.value."условие"} else {} end)
               | . + {"однозначнаяВетвь": (."ветвиДоступа" | uniqueAccessBranch),
                      "результатПравилДоступа": (if $available == true then ."выбраннаяВетвь" else null end)}

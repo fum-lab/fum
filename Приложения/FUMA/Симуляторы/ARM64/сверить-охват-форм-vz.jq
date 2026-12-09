@@ -2214,6 +2214,8 @@ def compareRunningDebugRejections:
              or any($matched[]; ."именаКодировок" != [."регистр"] or ."условиеНаличия" != true
                   or ."правилаПоEL".EL1."наличиеУровня" != true
                   or ."правилаПоEL".EL1."предикат" != $guard
+              or (has("правилаВнеРежимаОтладки") and
+                  ."правилаВнеРежимаОтладки".EL1."ветвь" != {"тип":"AST.Function","имя":"Undefined"})
                   or all(."ветвиДоступа"[]; ."имя" != "Undefined" or (."предикаты" | index($guard)) == null))
           then error("Неверная квитанция отказов DLR и DSPSR на EL1")
           else ."деталиСистемныхДоступов" |= map(
@@ -2245,8 +2247,11 @@ def compareDebugChannel:
                     type != "string" or (test("^[0-9a-f]{64}$") | not))
              or ([$matched[] | [."регистр",."операция"] | @json] | sort) != ($accesses | keys)
              or any($matched[]; ."именаКодировок" != [."регистр"] or ."условиеНаличия" != true
-                  or ."правилаПоEL".EL1."наличиеУровня" != true)
-          then error("Неверная квитанция канала отладки на EL1")
+                  or ."правилаПоEL".EL1."наличиеУровня" != true
+              or (has("правилаВнеРежимаОтладки") and
+                  ."правилаВнеРежимаОтладки".EL1."ветвь" != {"тип":"AST.Assignment","имя":null,
+                    "назначение":(if ."операция"=="A64.MRS" then "X" else ."регистр" end)}))
+    then error("Неверная квитанция канала отладки на EL1")
           else ."деталиСистемныхДоступов" |= map(
                 $accesses[[."регистр",."операция"] | @json] as $entry
                 | if $entry == null then . else
