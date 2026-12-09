@@ -2011,6 +2011,12 @@ case "${1:-}" in
             -f "$source_dir/сверить-кодировку-a64.jq" "$FUMA_A64_GRAPH_FORMS")
         expect_vz_shutdown "$output/$stem.Image" "$output/$stem.stdout"
         expect_vz_timeout "$output/$stem-control.Image" "$output/$stem-control.stdout" "$output/$stem-control.stderr"
+        if [[ $1 == --vz-права-трансляции-el1 ]]; then
+            assemble_source "$stem-mair-control" "$source" -DFUMA_BAD_MAIR
+            expect_vz_timeout "$output/$stem-mair-control.Image" "$output/$stem-mair-control.stdout" "$output/$stem-mair-control.stderr"
+            values=$(jq -c --arg hash "$(shasum -a 256 < "$output/$stem-mair-control.Image" | cut -d' ' -f1)" \
+                '. + {"атрибутыPAR":[68,255,68],"значениеСтраницы":7,"контрольMAIRSHA256":$hash}' <<< "$values")
+        fi
         jq -cn --arg scenario "$1" --slurpfile words "$output/$stem.words.json" --argjson profile "$profile" --argjson values "$values" \
             --arg image "$(shasum -a 256 < "$output/$stem.Image" | cut -d' ' -f1)" \
             --arg control "$(shasum -a 256 < "$output/$stem-control.Image" | cut -d' ' -f1)" \

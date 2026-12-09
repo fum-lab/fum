@@ -1995,7 +1995,11 @@ def attachAddressTranslationEL1($catalog):
              and $index[."регистр"] != null and ."именаКодировок" == [$index[."регистр"][0]])] as $matched
         | if $receipt."сценарий" != "--vz-права-трансляции-el1" or $receipt."уровень" != 1
              or $receipt."подменаОтклонена" != true
-             or $receipt."значения" != {"доступовПриPAN0":6,"сбойПравПриPAN1":15}
+             or ($receipt."значения" | del(."контрольMAIRSHA256")) !=
+                            {"доступовПриPAN0":6,"сбойПравПриPAN1":15,"атрибутыPAR":[68,255,68],"значениеСтраницы":7}
+             or ($receipt."значения"."контрольMAIRSHA256" as $hash |
+                            $hash == $receipt."образSHA256" or $hash == $receipt."контрольSHA256"
+                            or ($hash | type != "string" or (test("^[0-9a-f]{64}$") | not)))
              or $receipt."слова" != ($cases | map(.[1]))
              or $receipt."кодировки" != [ $cases[][1] as $word | $catalog |
                   decodeA64Word(["A64","control","systeminstrs","SYS_CR_systeminstrs"]; $word)]
@@ -2011,7 +2015,9 @@ def attachAddressTranslationEL1($catalog):
                 | if ."операция"!="A64.AT" or $case==null or ."именаКодировок"!=[$case[0]] then .
                   else ($receipt | {"сценарий","уровень","образSHA256","контрольSHA256",
                          "слово":$case[1],"трансляцияПриPAN0":true}
-                         + (if $case[0] | IN("S1E1RP","S1E1WP") then {"сбойПравПриPAN1":15} else {} end)) as $observation
+                         + (if $case[0] | IN("S1E1RP","S1E1WP") then {"сбойПравПриPAN1":15}
+                          elif $case[0] == "S1E1R" then ($receipt."значения" | {"атрибутыPAR","значениеСтраницы","контрольMAIRSHA256"})
+                          else {} end)) as $observation
                     | . + {"гостеваяТрансляция":$observation}
                     | ."гостевоеИсполнение" //= $observation
                   end)

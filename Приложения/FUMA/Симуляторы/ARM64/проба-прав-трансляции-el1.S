@@ -52,6 +52,54 @@ check_at s1e0r
 check_at s1e0w
 check_at s1e1rp
 check_at s1e1wp
+  at s1e1r, x21
+  isb
+  mrs x0, PAR_EL1
+  lsr x0, x0, #56
+  cmp x0, #0x44
+  b.ne halt
+  mrs x24, MAIR_EL1
+  orr x25, x24, #0xff00
+  msr MAIR_EL1, x25
+  isb
+  str xzr, [x20]
+  dsb ishst
+  tlbi vmalle1is
+  dsb ish
+  orr x25, x23, #4
+  str x25, [x20]
+  dsb ishst
+  isb
+  check_at s1e1r
+  ldr x0, [x21]
+  cmp x0, #7
+  b.ne halt
+  at s1e1r, x21
+  isb
+  mrs x0, PAR_EL1
+  lsr x0, x0, #56
+#ifdef FUMA_BAD_MAIR
+  cmp x0, #0x44
+#else
+  cmp x0, #0xff
+#endif
+  b.ne halt
+  str xzr, [x20]
+  dsb ishst
+  tlbi vmalle1is
+  dsb ish
+  msr MAIR_EL1, x24
+  isb
+  str x23, [x20]
+  dsb ishst
+  isb
+  check_at s1e1r
+  at s1e1r, x21
+  isb
+  mrs x0, PAR_EL1
+  lsr x0, x0, #56
+  cmp x0, #0x44
+  b.ne halt
   msr pan, #1
   isb
   at s1e1rp, x21
