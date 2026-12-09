@@ -4027,10 +4027,11 @@ case "${1:-}" in
                     [[ $rc == 1 ]]
                     jq -e '."код" == "диапазон-JSON"' <<< "$actual" >/dev/null
                 fi
-                perl -e 'print "FUMARG01", pack("q<*", @ARGV), "\0" x (4096 - 32)' -- "$a" "$b" "$c" > "$disk"
+                perl -e 'print "FUMARG01", pack("q<*", @ARGV), "\xa5" x 480,
+                               "FUMRES01", pack("q<*", 99, 1), "\x5a" x 488, "\x3c" x 3072' -- "$a" "$b" "$c" > "$disk"
                 before=$(shasum -a 256 < "$disk" | cut -d' ' -f1)
                 perl -e 'local $/; my $disk = <STDIN>;
-                         substr($disk, 512, 24) = "FUMRES01" . pack("q<*", @ARGV);
+                         substr($disk, 512, 512) = "FUMRES01" . pack("q<*", @ARGV) . ("\0" x 488);
                          print $disk' -- "$expected" "$valid" < "$disk" > "$output/vz-record-expected.raw"
                 bounded "$output/vz" --проверить-arm64 "$output/$guest.Image" "$disk" --запись |
                     cmp <(printf 'FUMA:VZ:PSCI:OFF\n') -
@@ -4050,11 +4051,10 @@ case "${1:-}" in
                 printf 'FUMA:VZ:TIMEOUT\n' | cmp - "$output/vz-record-invalid.stderr"
                 cmp "$output/vz-record-invalid.raw" "$disk"
             }
-            printf BADARG01 > "$disk"
-            truncate -s 4096 "$disk"
+            # После записи отказа сохраняем существующий сектор результата в обоих контролях.
+            printf BADARG01 | dd of="$disk" bs=8 count=1 conv=notrunc 2>/dev/null
             reject_record "$output/$guest.Image"
-            printf FUMARG01 > "$disk"
-            truncate -s 4096 "$disk"
+            perl -e 'print "FUMARG01", pack("q<*", 2, 3, 4)' | dd of="$disk" bs=32 count=1 conv=notrunc 2>/dev/null
             assemble vz-block-record-svc-control "${common[@]}" "$graph_arg" \
                 -DFUMA_VZ_WRITE -DFUMA_VZ_GRAPH_RECORD=0x4654 -DFUMA_EXPECTED=0
             reject_record "$output/vz-block-record-svc-control.Image"
