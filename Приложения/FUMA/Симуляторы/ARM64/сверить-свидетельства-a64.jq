@@ -466,6 +466,18 @@ def observedControl($source; $live; $profiles; $features):
                    or ($parts[0][0]."биты" | type != "string" or length != $width or (test("^[01]+$") | not))
                 then error("Неверное управляющее поле " + $name + "." + $field)
                 else .value = $parts[0][0]."биты" end))
+          # Read SCTLR_EL1.TIDCP[63] only for recognized ID_AA64MMFR1_EL1.TIDCP1[55:52].
+          | ($live.ID_AA64MMFR1_EL1 // "") as $mmfr1
+          | if ($mmfr1 | test("^[0-9a-f]{16}$")) and ($mmfr1[2:3] | IN("0","1")) then
+              $registers.SCTLR_EL1."слово" as $word
+              | if ($word | type != "string" or (test("^[0-9a-f]{16}$") | not))
+                then error("Неверное слово SCTLR_EL1 для TIDCP")
+                else (if $word[0:1] | test("^[89a-f]$") then "1" else "0" end) as $tidcp
+                  | if $mmfr1[2:3] == "0" and $tidcp != "0"
+                    then error("SCTLR_EL1.TIDCP не равен RES0 при отсутствии FEAT_TIDCP1")
+                    else .SCTLR_EL1.TIDCP = $tidcp end
+                end
+            else . end
           # AARCHMRS omits SCTLR_EL1.EnRCTX (bit 10) from these fieldsets.
           | if $features.FEAT_SPECRES == true then
               $registers.SCTLR_EL1."слово" as $word
