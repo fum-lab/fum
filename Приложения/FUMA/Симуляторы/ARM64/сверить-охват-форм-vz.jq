@@ -2392,22 +2392,15 @@ def compareGicActivePriorities:
           end
       end;
 
-def compareGicBinaryPoints:
-    ."проверкаБинарнойТочкиGICEL1VZ" as $receipt
-    | if $receipt == null then .
+def compareGicRegisterReceipt($receipt; $scenario; $observations; $records):
+    if $receipt == null then .
       else
-        [
-          ["ICC_BPR0_EL1","A64.MRS","X",["d538c863","d538c865"]],
-          ["ICC_BPR0_EL1","A64.MSRregister","ICC_BPR0_EL1",["d518c863","d518c864"]],
-          ["ICC_BPR1_EL1","A64.MRS","X",["d538cc63","d538cc65"]],
-          ["ICC_BPR1_EL1","A64.MSRregister","ICC_BPR1_EL1",["d518cc63","d518cc64"]]
-        ] as $records
-        | INDEX($records[]; .[0:2] | @json) as $accesses
+        INDEX($records[]; .[0:2] | @json) as $accesses
         | [$receipt."образSHA256",$receipt."контрольSHA256"] as $images
         | if ($receipt | del(."образSHA256",."контрольSHA256")) != {
-               "сценарий":"--vz-бинарная-точка-gic-el1","уровень":1,
-               "SRE":1,"значения":[5,6],"восстановлено":true,"подменаОтклонена":true,
-               "слова":([$records[][3][]] | sort)}
+               "сценарий":$scenario,"уровень":1,
+               "SRE":1,"восстановлено":true,"подменаОтклонена":true,
+               "слова":([$records[][3][]] | sort)} + $observations
              or ($images | unique | length) != 2
              or any($images[]; type != "string" or (test("^[0-9a-f]{64}$") | not))
              or ([."деталиСистемныхДоступов"[]
@@ -2417,11 +2410,75 @@ def compareGicBinaryPoints:
                     $accesses[[."регистр",."операция"] | @json] as $entry
                     | $entry != null and ."правилаEL1ПриSRE"."1"."ветвь" !=
                       {"тип":"AST.Assignment","имя":null,"назначение":$entry[2]})
-          then error("Неверная квитанция бинарной точки GIC на EL1")
+          then error("Неверная квитанция GIC на EL1: " + $scenario)
           else ."деталиСистемныхДоступов" |= map(
               $accesses[[."регистр",."операция"] | @json] as $entry
               | if $entry == null then .
                 else ."гостевоеИсполнение" = ($receipt | . + {"слова":$entry[3]})
+                end)
+          end
+      end;
+
+def compareGicWritableRegisters:
+    compareGicRegisterReceipt(."проверкаБинарнойТочкиGICEL1VZ"; "--vz-бинарная-точка-gic-el1"; {"значения":[5,6]};
+        [
+          ["ICC_BPR0_EL1","A64.MRS","X",["d538c863","d538c865"]],
+          ["ICC_BPR0_EL1","A64.MSRregister","ICC_BPR0_EL1",["d518c863","d518c864"]],
+          ["ICC_BPR1_EL1","A64.MRS","X",["d538cc63","d538cc65"]],
+          ["ICC_BPR1_EL1","A64.MSRregister","ICC_BPR1_EL1",["d518cc63","d518cc64"]]
+        ])
+    | compareGicRegisterReceipt(."проверкаРазрешенияГруппGICEL1VZ"; "--vz-разрешение-групп-gic-el1"; {"значения":[0,1]};
+        [
+          ["ICC_IGRPEN0_EL1","A64.MRS","X",["d538ccc3","d538ccc5"]],
+          ["ICC_IGRPEN0_EL1","A64.MSRregister","ICC_IGRPEN0_EL1",["d518ccc3","d518ccc4"]],
+          ["ICC_IGRPEN1_EL1","A64.MRS","X",["d538cce3","d538cce5"]],
+          ["ICC_IGRPEN1_EL1","A64.MSRregister","ICC_IGRPEN1_EL1",["d518cce3","d518cce4"]]
+        ])
+    | compareGicRegisterReceipt(."проверкаПустойГруппы0GICEL1VZ"; "--vz-пустая-группа0-gic-el1";
+      {"группа":0,"разрешена":false,"ответ":1023};
+      [
+        ["ICC_HPPIR0_EL1","A64.MRS","X",["d538c845"]],
+        ["ICC_IAR0_EL1","A64.MRS","X",["d538c806"]]
+      ]);
+
+def gicOrderFields($scenario; $words):
+    {"сценарий":$scenario,"уровень":1,
+     "порядки":[[2,1],[1,2]],"активныеПриоритеты":[64,128],"пустаяОчередь":1023,
+     "слова":$words,"подменаОтклонена":true,
+     "порогPMR":[128,255],"ожидающийПриПороге":true};
+
+def compareGicGroup0Order:
+    ."проверкаАрбитражаГруппы0GICEL1VZ" as $receipt
+    | if $receipt == null then .
+      else
+        [
+          ["ICC_HPPIR0_EL1","A64.MRS","X","d538c84c"],
+          ["ICC_IAR0_EL1","A64.MRS","X","d538c80c"],
+          ["ICC_RPR_EL1","A64.MRS","X","d538cb6d"],
+          ["ICC_EOIR0_EL1","A64.MSRregister","ICC_EOIR0_EL1","d518c82c"],
+          ["ICC_PMR_EL1","A64.MSRregister","ICC_PMR_EL1","d518460c"]
+        ] as $records
+        | INDEX($records[]; .[0:2] | @json) as $accesses
+        | [$receipt."образSHA256",$receipt."обратныйSHA256",$receipt."контрольSHA256",
+           $receipt."контрольПорогаSHA256"] as $images
+        | if ($receipt | del(."образSHA256",."обратныйSHA256",."контрольSHA256",."контрольПорогаSHA256"))
+             != (gicOrderFields("--vz-арбитраж-группы0-gic-el1"; [$records[][3]]) + {"группа":0,"SRE":1})
+             or ($images | unique | length) != 4
+             or any($images[]; type != "string" or (test("^[0-9a-f]{64}$") | not))
+             or ([."деталиСистемныхДоступов"[]
+                   | [."регистр",."операция"] | @json | select($accesses[.] != null)]
+                 | sort) != ($accesses | keys)
+             or any(."деталиСистемныхДоступов"[];
+                    $accesses[[."регистр",."операция"] | @json] as $entry
+                    | $entry != null and ."правилаEL1ПриSRE"."1"."ветвь" !=
+                      {"тип":"AST.Assignment","имя":null,"назначение":$entry[2]})
+          then error("Неверная квитанция арбитража группы 0 GIC на EL1")
+          else ."деталиСистемныхДоступов" |= map(
+              $accesses[[."регистр",."операция"] | @json] as $entry
+              | if $entry == null then .
+                else ($receipt | ."слова" = [$entry[3]]) as $execution
+                  | . + {"проверкаАрбитражаГруппы0GIC":$execution,
+                         "гостевоеИсполнение":(."гостевоеИсполнение" // $execution)}
                 end)
           end
       end;
@@ -2443,11 +2500,7 @@ def compareGicOrder:
         | [$receipt."образSHA256",$receipt."обратныйSHA256",$receipt."контрольSHA256",
            $receipt."контрольПорогаSHA256",$split."образSHA256",$split."обратныйSHA256",
            $split."контрольSHA256"] as $images
-        | if ($receipt | del(."раздельноеЗавершение",."образSHA256",."обратныйSHA256",."контрольSHA256",."контрольПорогаSHA256")) != {
-               "сценарий":"--vz-арбитраж-gic-el1","уровень":1,
-               "порядки":[[2,1],[1,2]],"активныеПриоритеты":[64,128],"пустаяОчередь":1023,
-               "слова":[$records[:5][][3][]],"подменаОтклонена":true,
-               "порогPMR":[128,255],"ожидающийПриПороге":true}
+        | if ($receipt | del(."раздельноеЗавершение",."образSHA256",."обратныйSHA256",."контрольSHA256",."контрольПорогаSHA256")) != gicOrderFields("--vz-арбитраж-gic-el1"; [$records[:5][][3][]])
              or ($split | del(."образSHA256",."обратныйSHA256",."контрольSHA256")) != {
                "послеEOIRАктивно":true,"послеDIRАктивно":false,"RPRПослеEOIR":255,
                "слова":[$records[5:][][3][]]}
@@ -2920,7 +2973,8 @@ checkSemanticTrace("проверкаСемантическихПереходов
      | compareGicPriority
      | compareGicActivePriorities
      | compareGicOrder
-     | compareGicBinaryPoints
+     | compareGicWritableRegisters
+     | compareGicGroup0Order
      | compareDebugBank
      | compareDebugSlots
      | compareRunningDebugRejections

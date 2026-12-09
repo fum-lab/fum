@@ -1,3 +1,15 @@
+#ifdef FUMA_GIC_GROUP0
+#define GIC_GROUP_ENABLE ICC_IGRPEN0_EL1
+#define GIC_HIGHEST_PENDING ICC_HPPIR0_EL1
+#define GIC_ACKNOWLEDGE ICC_IAR0_EL1
+#define GIC_END_INTERRUPT ICC_EOIR0_EL1
+#else
+#define GIC_GROUP_ENABLE ICC_IGRPEN1_EL1
+#define GIC_HIGHEST_PENDING ICC_HPPIR1_EL1
+#define GIC_ACKNOWLEDGE ICC_IAR1_EL1
+#define GIC_END_INTERRUPT ICC_EOIR1_EL1
+#endif
+
 #ifdef FUMA_REVERSE_GIC_ORDER
 #define FIRST_IRQ 1
 #define SECOND_IRQ 2
@@ -41,16 +53,32 @@ start:
     tbnz w11, #2, 1b
     add x10, x10, #0x10000
     mov w11, #6
+#ifdef FUMA_GIC_GROUP0
+    ldr w13, [x10, #0x80]
+    bic w13, w13, w11
+    str w13, [x10, #0x80]
+    ldr w13, [x10, #0x80]
+    tst w13, w11
+    b.ne halt
+#else
     str w11, [x10, #0x80]
+#endif
     str w11, [x10, #0x100]
     mov w12, #PRIORITY_IRQ1
     movk w12, #PRIORITY_IRQ2, lsl #16
     str w12, [x10, #0x400]
+#ifdef FUMA_GIC_GROUP0
+    mov w12, #0x11
+#else
     mov w12, #0x12
+#endif
     str w12, [x9]
 2:
     ldr w12, [x9]
     tbnz w12, #31, 2b
+#ifdef FUMA_GIC_GROUP0
+    tbz w12, #0, halt
+#endif
 #ifdef FUMA_SPLIT_GIC_EOI
     mrs x12, ICC_CTLR_EL1
     orr x12, x12, #2
@@ -64,12 +92,16 @@ start:
     mov x12, #0x80
     msr ICC_PMR_EL1, x12
     mov x12, #1
-    msr ICC_IGRPEN1_EL1, x12
+    msr GIC_GROUP_ENABLE, x12
     isb
     str w11, [x10, #0x200]
     dsb sy
     isb
-    mrs x12, ICC_HPPIR1_EL1
+#ifdef FUMA_GIC_GROUP0
+    mrs x13, GIC_GROUP_ENABLE
+    tbz x13, #0, halt
+#endif
+    mrs x12, GIC_HIGHEST_PENDING
 #ifdef FUMA_BAD_GIC_ORDER
     cmp x12, #SECOND_IRQ
     b.eq halt
@@ -77,13 +109,13 @@ start:
     cmp x12, #FIRST_IRQ
     b.ne halt
 #endif
-    mrs x12, ICC_IAR1_EL1
+    mrs x12, GIC_ACKNOWLEDGE
     cmp x12, #FIRST_IRQ
     b.ne halt
     mrs x13, ICC_RPR_EL1
     cmp x13, #0x40
     b.ne halt
-    msr ICC_EOIR1_EL1, x12
+    msr GIC_END_INTERRUPT, x12
     isb
 #ifdef FUMA_SPLIT_GIC_EOI
     mrs x13, ICC_RPR_EL1
@@ -101,7 +133,7 @@ start:
     ldr w14, [x10, #0x300]
     tbnz w14, #FIRST_IRQ, halt
 #endif
-    mrs x12, ICC_IAR1_EL1
+    mrs x12, GIC_ACKNOWLEDGE
 #ifdef FUMA_BAD_GIC_THRESHOLD
     cmp x12, #SECOND_IRQ
     b.eq halt
@@ -114,13 +146,13 @@ start:
     mov x12, #0xff
     msr ICC_PMR_EL1, x12
     isb
-    mrs x12, ICC_IAR1_EL1
+    mrs x12, GIC_ACKNOWLEDGE
     cmp x12, #SECOND_IRQ
     b.ne halt
     mrs x13, ICC_RPR_EL1
     cmp x13, #0x80
     b.ne halt
-    msr ICC_EOIR1_EL1, x12
+    msr GIC_END_INTERRUPT, x12
     isb
 #ifdef FUMA_SPLIT_GIC_EOI
     msr ICC_DIR_EL1, x12
@@ -129,7 +161,7 @@ start:
     ldr w14, [x10, #0x300]
     tbnz w14, #SECOND_IRQ, halt
 #endif
-    mrs x12, ICC_IAR1_EL1
+    mrs x12, GIC_ACKNOWLEDGE
     cmp x12, #1023
     b.ne halt
     movz x0, #8

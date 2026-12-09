@@ -1655,68 +1655,102 @@ case "${1:-}" in
               "слова":["d5100240","d51003ce","d51003e0","d51003ff","d510058a","d51005a0","d51005bf","d5300240","d538520b","d538600d"],
               "образSHA256":$image,"контрольSHA256":$control,"подменаОтклонена":true}'
         ;;
-    --vz-бинарная-точка-gic-el1)
+    --vz-бинарная-точка-gic-el1|--vz-разрешение-групп-gic-el1|--vz-пустая-группа0-gic-el1)
         [[ $# == 2 && $2 == --квитанция ]] || exit 2
         build_vz
         stem=vz-gic-bpr-el1
+        gic_mode=FUMA_GIC_BINARY_POINTS
+        gic_registers='bpr[01]'
+        gic_control=FUMA_BAD_GIC_BPR
+        gic_observations='{"значения":[5,6]}'
+        expected_words=$'d518c863\nd518c864\nd518cc63\nd518cc64\nd538c863\nd538c865\nd538cc63\nd538cc65'
+        if [[ $1 == --vz-разрешение-групп-gic-el1 ]]; then
+            stem=vz-gic-group-enable-el1
+            gic_mode=FUMA_GIC_GROUP_ENABLE
+            gic_registers='igrpen[01]'
+            gic_control=FUMA_BAD_GIC_GROUP
+            gic_observations='{"значения":[0,1]}'
+            expected_words=$'d518ccc3\nd518ccc4\nd518cce3\nd518cce4\nd538ccc3\nd538ccc5\nd538cce3\nd538cce5'
+        fi
+        if [[ $1 == --vz-пустая-группа0-gic-el1 ]]; then
+            stem=vz-gic-group0-empty-el1
+            gic_mode=FUMA_GIC_GROUP0_EMPTY
+            gic_registers='hppir0|iar0'
+            gic_control=FUMA_BAD_GIC_EMPTY
+            gic_observations='{"группа":0,"разрешена":false,"ответ":1023}'
+            expected_words=$'d538c806\nd538c845'
+        fi
         source="$source_dir/проба-активных-приоритетов-gic-el1.S"
-        assemble_source "$stem" "$source" -DFUMA_GIC_BINARY_POINTS
-        assemble_source "$stem-control" "$source" -DFUMA_GIC_BINARY_POINTS -DFUMA_BAD_GIC_BPR
+        assemble_source "$stem" "$source" -D"$gic_mode"
+        assemble_source "$stem-control" "$source" -D"$gic_mode" -D"$gic_control"
         words=$("$llvm_bin/llvm-objdump" -d "$output/$stem.o" |
-            awk 'tolower($0) ~ /icc_bpr[01]_el1/ {print $2}' | sort -u)
-        printf 'd518c863\nd518c864\nd518cc63\nd518cc64\nd538c863\nd538c865\nd538cc63\nd538cc65\n' |
+            awk -v registers="$gic_registers" 'tolower($0) ~ ("icc_(" registers ")_el1") {print $2}' | sort -u)
+        printf '%s\n' "$expected_words" |
             cmp - <(printf '%s\n' "$words")
         expect_vz_shutdown "$output/$stem.Image" "$output/$stem.stdout"
         expect_vz_shutdown "$output/$stem-control.Image" "$output/$stem-control.stdout"
-        jq -cn --arg scenario "$1" --arg words "$words" \
+        jq -cn --arg scenario "$1" --arg words "$words" --argjson observations "$gic_observations" \
             --arg image "$(shasum -a 256 < "$output/$stem.Image" | cut -d' ' -f1)" \
             --arg control "$(shasum -a 256 < "$output/$stem-control.Image" | cut -d' ' -f1)" \
-            '{"сценарий":$scenario,"уровень":1,"SRE":1,"значения":[5,6],
-              "восстановлено":true,"подменаОтклонена":true,"слова":($words|split("\n")),
+            '{"сценарий":$scenario,"уровень":1,"SRE":1} + $observations +
+             {"восстановлено":true,"подменаОтклонена":true,"слова":($words|split("\n")),
               "образSHA256":$image,"контрольSHA256":$control}'
         ;;
-    --vz-арбитраж-gic-el1)
+    --vz-арбитраж-gic-el1|--vz-арбитраж-группы0-gic-el1)
         [[ $# == 2 && $2 == --квитанция ]] || exit 2
         build_vz
         stem=vz-gic-order-el1
         source="$source_dir/проба-арбитража-gic-el1.S"
-        assemble_source "$stem" "$source"
+        order_flags=()
+        order_words=(d538cc4c d538cc0c d538cb6d d518cc2c d518460c)
+        if [[ $1 == --vz-арбитраж-группы0-gic-el1 ]]; then
+            stem=vz-gic-order0-el1
+            order_flags=(-DFUMA_GIC_GROUP0)
+            order_words=(d538c84c d538c80c d538cb6d d518c82c d518460c)
+        fi
+        assemble_source "$stem" "$source" ${order_flags[@]+"${order_flags[@]}"}
+        expected_pattern=$(IFS='|'; printf '%s' "${order_words[*]}")
         "$llvm_bin/llvm-objdump" -d "$output/$stem.o" |
-            awk '$2 ~ /^(d518460c|d518cc2c|d538cb6d|d538cc0c|d538cc4c)$/ && !seen[$2]++ {print $2}' | sort |
-            cmp <(printf 'd518460c\nd518cc2c\nd538cb6d\nd538cc0c\nd538cc4c\n') -
+            awk -v words="$expected_pattern" '$2 ~ ("^(" words ")$") && !seen[$2]++ {print $2}' | sort |
+            cmp <(printf '%s\n' "${order_words[@]}" | sort) -
         expect_vz_shutdown "$output/$stem.Image" "$output/$stem.stdout"
-        assemble_source "$stem-reverse" "$source" -DFUMA_REVERSE_GIC_ORDER
+        assemble_source "$stem-reverse" "$source" ${order_flags[@]+"${order_flags[@]}"} -DFUMA_REVERSE_GIC_ORDER
         expect_vz_shutdown "$output/$stem-reverse.Image" "$output/$stem-reverse.stdout"
         for variant in FUMA_BAD_GIC_ORDER FUMA_BAD_GIC_THRESHOLD; do
             control="$stem-$variant"
-            assemble_source "$control" "$source" "-D$variant"
+            assemble_source "$control" "$source" ${order_flags[@]+"${order_flags[@]}"} "-D$variant"
             expect_vz_shutdown "$output/$control.Image" "$output/$control.stdout"
         done
-        assemble_source "$stem-split" "$source" -DFUMA_SPLIT_GIC_EOI
-        assemble_source "$stem-split-reverse" "$source" -DFUMA_SPLIT_GIC_EOI -DFUMA_REVERSE_GIC_ORDER
-        assemble_source "$stem-split-control" "$source" -DFUMA_SPLIT_GIC_EOI -DFUMA_BAD_GIC_DEACTIVATE
-        "$llvm_bin/llvm-objdump" -d "$output/$stem-split.o" |
-            awk '$2 ~ /^(d518cb2c|d518cc8c|d538cc8c)$/ && !seen[$2]++ {print $2}' | sort |
-            cmp <(printf 'd518cb2c\nd518cc8c\nd538cc8c\n') -
-        for image in "$stem-split" "$stem-split-reverse"; do
-            expect_vz_shutdown "$output/$image.Image" "$output/$image.stdout"
-        done
-        expect_vz_timeout "$output/$stem-split-control.Image" "$output/$stem-split-control.stdout" "$output/$stem-split-control.stderr"
+        if [[ $1 == --vz-арбитраж-gic-el1 ]]; then
+            assemble_source "$stem-split" "$source" -DFUMA_SPLIT_GIC_EOI
+            assemble_source "$stem-split-reverse" "$source" -DFUMA_SPLIT_GIC_EOI -DFUMA_REVERSE_GIC_ORDER
+            assemble_source "$stem-split-control" "$source" -DFUMA_SPLIT_GIC_EOI -DFUMA_BAD_GIC_DEACTIVATE
+            "$llvm_bin/llvm-objdump" -d "$output/$stem-split.o" |
+                awk '$2 ~ /^(d518cb2c|d518cc8c|d538cc8c)$/ && !seen[$2]++ {print $2}' | sort |
+                cmp <(printf 'd518cb2c\nd518cc8c\nd538cc8c\n') -
+            for image in "$stem-split" "$stem-split-reverse"; do
+                expect_vz_shutdown "$output/$image.Image" "$output/$image.stdout"
+            done
+            expect_vz_timeout "$output/$stem-split-control.Image" "$output/$stem-split-control.stdout" "$output/$stem-split-control.stderr"
+            extra=$(jq -cn \
+                --arg split "$(shasum -a 256 < "$output/$stem-split.Image" | cut -d' ' -f1)" \
+                --arg splitReverse "$(shasum -a 256 < "$output/$stem-split-reverse.Image" | cut -d' ' -f1)" \
+                --arg splitControl "$(shasum -a 256 < "$output/$stem-split-control.Image" | cut -d' ' -f1)" \
+                '{"раздельноеЗавершение":{"послеEOIRАктивно":true,"послеDIRАктивно":false,"RPRПослеEOIR":255,
+                   "слова":["d538cc8c","d518cc8c","d518cb2c"],
+                   "образSHA256":$split,"обратныйSHA256":$splitReverse,"контрольSHA256":$splitControl}}')
+        else
+            extra='{"группа":0,"SRE":1}'
+        fi
         jq -cn --arg scenario "$1" \
             --arg image "$(shasum -a 256 < "$output/$stem.Image" | cut -d' ' -f1)" \
             --arg reverse "$(shasum -a 256 < "$output/$stem-reverse.Image" | cut -d' ' -f1)" \
             --arg control "$(shasum -a 256 < "$output/$stem-FUMA_BAD_GIC_ORDER.Image" | cut -d' ' -f1)" \
             --arg thresholdControl "$(shasum -a 256 < "$output/$stem-FUMA_BAD_GIC_THRESHOLD.Image" | cut -d' ' -f1)" \
-            --arg split "$(shasum -a 256 < "$output/$stem-split.Image" | cut -d' ' -f1)" \
-            --arg splitReverse "$(shasum -a 256 < "$output/$stem-split-reverse.Image" | cut -d' ' -f1)" \
-            --arg splitControl "$(shasum -a 256 < "$output/$stem-split-control.Image" | cut -d' ' -f1)" \
+            --argjson extra "$extra" --argjson words "$(jq -cn '$ARGS.positional' --args "${order_words[@]}")" \
             '{"сценарий":$scenario,"уровень":1,"порядки":[[2,1],[1,2]],"активныеПриоритеты":[64,128],"пустаяОчередь":1023,
-              "слова":["d538cc4c","d538cc0c","d538cb6d","d518cc2c","d518460c"],
-              "образSHA256":$image,"обратныйSHA256":$reverse,"контрольSHA256":$control,"подменаОтклонена":true,
-              "контрольПорогаSHA256":$thresholdControl,"порогPMR":[128,255],"ожидающийПриПороге":true,
-              "раздельноеЗавершение":{"послеEOIRАктивно":true,"послеDIRАктивно":false,"RPRПослеEOIR":255,
-                 "слова":["d538cc8c","d518cc8c","d518cb2c"],
-                 "образSHA256":$split,"обратныйSHA256":$splitReverse,"контрольSHA256":$splitControl}}'
+              "слова":$words,"образSHA256":$image,"обратныйSHA256":$reverse,"контрольSHA256":$control,"подменаОтклонена":true,
+              "контрольПорогаSHA256":$thresholdControl,"порогPMR":[128,255],"ожидающийПриПороге":true} + $extra'
         ;;
     --vz-публикация-кода-ic-el1)
         [[ $# == 2 && $2 == --квитанция ]] || exit 2

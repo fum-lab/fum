@@ -23,25 +23,49 @@ start:
     isb
     mrs x1, ICC_SRE_EL1
     tbz x1, #0, halt
-#ifdef FUMA_GIC_BINARY_POINTS
-    .macro verify_bpr reg, control=0
+#ifdef FUMA_GIC_GROUP0_EMPTY
+    mrs x3, ICC_IGRPEN0_EL1
+    msr ICC_IGRPEN0_EL1, xzr
+    isb
+    mrs x4, ICC_IGRPEN0_EL1
+    tbnz x4, #0, halt
+    mrs x5, ICC_HPPIR0_EL1
+    mrs x6, ICC_IAR0_EL1
+    msr ICC_IGRPEN0_EL1, x3
+    isb
+    mrs x4, ICC_IGRPEN0_EL1
+    cmp x4, x3
+    b.ne halt
+    cmp x5, #1023
+    b.ne halt
+#ifdef FUMA_BAD_GIC_EMPTY
+    cmp x6, #1022
+    b.eq halt
+#else
+    cmp x6, #1023
+    b.ne halt
+#endif
+    b shutdown
+#endif
+#if defined(FUMA_GIC_BINARY_POINTS) || defined(FUMA_GIC_GROUP_ENABLE)
+    .macro verify_writable_bits reg, mask, first, second, control=0
         mrs x3, \reg
-        mov x4, #5
+        mov x4, #\first
         msr \reg, x4
         isb
         mrs x5, \reg
-        and x5, x5, #7
+        and x5, x5, #\mask
         cmp x5, x4
         b.ne halt
-        mov x4, #6
+        mov x4, #\second
         msr \reg, x4
         isb
         mrs x5, \reg
         msr \reg, x3
         isb
-        and x5, x5, #7
+        and x5, x5, #\mask
         .if \control
-            cmp x5, #7
+            cmp x5, #(\second ^ 1)
             b.eq halt
         .else
             cmp x5, x4
@@ -51,12 +75,21 @@ start:
         cmp x5, x3
         b.ne halt
     .endm
+#ifdef FUMA_GIC_BINARY_POINTS
 #ifdef FUMA_BAD_GIC_BPR
-    verify_bpr ICC_BPR0_EL1, 1
+    verify_writable_bits ICC_BPR0_EL1, 7, 5, 6, 1
 #else
-    verify_bpr ICC_BPR0_EL1
+    verify_writable_bits ICC_BPR0_EL1, 7, 5, 6
 #endif
-    verify_bpr ICC_BPR1_EL1
+    verify_writable_bits ICC_BPR1_EL1, 7, 5, 6
+#else
+#ifdef FUMA_BAD_GIC_GROUP
+    verify_writable_bits ICC_IGRPEN0_EL1, 1, 0, 1, 1
+#else
+    verify_writable_bits ICC_IGRPEN0_EL1, 1, 0, 1
+#endif
+    verify_writable_bits ICC_IGRPEN1_EL1, 1, 0, 1
+#endif
     b shutdown
 #endif
     mrs x2, ICC_CTLR_EL1
