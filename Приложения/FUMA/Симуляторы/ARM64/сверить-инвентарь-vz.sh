@@ -81,6 +81,7 @@ jq -e '."слова" | length > 0 and
 : > "$build/gic-order-el1.json"
 : > "$build/actlr-nmi-el1.json"
 : > "$build/fp16-el1.json"
+: > "$build/семантическая-трасса.json"
 : > "$build/actlr-el1-el0.json"
 : > "$build/cas.json"
 : > "$build/casp.json"
@@ -206,6 +207,8 @@ jq -e '."слова" | length > 0 and
 sve_check=не-запрошена
 require_block=false
 if [[ ${2:-} == --исполнение ]]; then
+    FUMA_A64_GRAPH_FORMS="$build/формы.json" bash "$p/проверить.sh" \
+        --vz-форма-из-семантики --два-перехода --квитанция > "$build/семантическая-трасса.json"
     sve_check=неприменима
     FUMA_A64_GRAPH_FORMS="$build/формы.json" bash "$p/проверить.sh" --vz-привилегии --квитанция >> "$build/привилегии.jsonl"
     if jq -e '."признаки".FEAT_SVE == false' "$build/условия.json" >/dev/null; then
@@ -759,7 +762,8 @@ jq -e --arg snapshotMode extra-id --argjson requireObserved "$require_observed" 
         | if ($cachePoU | length) == 0 then . else . + {"проверкаКэшаPoUEL0VZ":$cachePoU[0]} end
         | if ($threadRegisters | length) == 0 then . else . + {"проверкаРегистровПотокаEL0VZ":$threadRegisters[0]} end
         | if ($tpidrroRejection | length) == 0 then . else . + {"проверкаЗапретаTPIDRROEL0VZ":$tpidrroRejection[0]} end' |
-    jq -e --slurpfile el1 "$build/fp16-el1.json" '
-        if ($el1 | length) == 1 then . + {"проверкаFP16EL1VZ":$el1[0]} else . end' |
+    jq -e --slurpfile el1 "$build/fp16-el1.json" --slurpfile trace "$build/семантическая-трасса.json" '
+        (if ($el1 | length) == 1 then . + {"проверкаFP16EL1VZ":$el1[0]} else . end)
+        | if ($trace | length) == 1 then . + {"проверкаСемантическихПереходовVZ":$trace[0]} else . end' |
     jq -e --slurpfile conditions "$build/условия.json" -f "$p/сверить-охват-форм-vz.jq" |
     jq -e --slurpfile gic "$build/gic.json" '. + {"наблюдаемыеРегистрыGIC":$gic[0]}'

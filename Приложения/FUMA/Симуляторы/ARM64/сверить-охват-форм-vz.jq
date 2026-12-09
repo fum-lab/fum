@@ -2519,7 +2519,26 @@ def checkLseMessage:
       then error("Неверная квитанция обмена LSE на двух vCPU")
       else . end;
 
-checkCompareSwapContention
+def checkSemanticTrace:
+    if has("проверкаСемантическихПереходовVZ") | not then .
+    else
+      ."проверкаСемантическихПереходовVZ" as $trace
+      | if $trace."схема" != "fum.a64-vz-semantic-trace.1"
+           or $trace."сценарий" != "--vz-форма-из-семантики --два-перехода"
+           or $trace."слова" != ["8a210000","ca020000"]
+           or $trace."запоздалыйСнимокОтклонён" != true
+           or $trace."образSHA256" == $trace."контрольSHA256"
+           or any([$trace."графSHA256",$trace."образSHA256",$trace."контрольSHA256"][];
+                  type != "string" or (test("^[0-9a-f]{64}$") | not))
+           or [$trace."сверенныеСлучаи"[] | [."вход",."промежуточный",."итог"]] !=
+              [[[0,0,0],0,0], [[6,10,9],4,13], [[-1,6,0],-7,-7],
+               [[-7,-1,0],0,0], [[-1,0,0],-1,-1], [[65535,255,85],65280,65365]]
+        then error("Неверная квитанция семантических переходов ARM64")
+        else . end
+    end;
+
+checkSemanticTrace
+| checkCompareSwapContention
 | checkLseMessage
 | ."деталиФорм" as $forms
 | if ($forms | type) != "array" or ($forms | length) != ."формы"."всего"
