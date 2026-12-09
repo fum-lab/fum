@@ -224,21 +224,23 @@ def guardValue($context):
             elif $present == true and all(.[]; . == false) then true
             else null end
           end
-    elif ._type == "AST.Function" and .name == "AArch64_CanTrapDC" and .parameters == []
+    elif ._type == "AST.Function" and (.name | IN("AArch64_CanTrapDC","AArch64_TreatDCAsNOP"))
+         and .parameters == []
          and (.arguments | length) == 3 and all(.arguments[]; ._type == "AST.Identifier")
          and .arguments[0].value == "CacheType_Data"
-         and (.arguments[1].value | IN("CacheOp_Clean","CacheOp_CleanInvalidate")) then
+         and (.arguments[1].value | IN("CacheOp_Clean","CacheOp_CleanInvalidate","CacheOp_Invalidate")) then
         $context.control.CLIDR_EL1 as $cache
         | .arguments[2].value as $scope
         | if (($scope | IN("CacheOpScope_PoC","CacheOpScope_PoP","CacheOpScope_PoDP"))
                  and ($cache.LoC | IN("001","010","011","100","101","110","111")))
               or ($scope == "CacheOpScope_PoU"
                  and any($cache.LoUU, $cache.LoUIS; IN("001","010","011","100","101","110","111")))
-          then true else null end
-    elif ._type == "AST.Function" and .name == "AArch64_CanTrapIC" and .parameters == []
+          then .name == "AArch64_CanTrapDC" else null end
+    elif ._type == "AST.Function" and (.name | IN("AArch64_CanTrapIC","AArch64_TreatICAsNOP"))
+         and .parameters == []
          and all(.arguments[]; ._type == "AST.Identifier")
          and [.arguments[].value] == ["CacheType_Instruction","CacheOp_Invalidate","CacheOpScope_PoU"] then
-        if $context.control.CTR_EL0.DIC == "0" then true else null end
+        if $context.control.CTR_EL0.DIC == "0" then .name == "AArch64_CanTrapIC" else null end
     elif ._type == "AST.Function" and .name == "ELIsInHost" and .parameters == []
          and (.arguments | length) == 1 then
         (.arguments[0] | levelAtom) as $target

@@ -59,7 +59,9 @@ def attachSystemAliasAccesses:
                     | $rule."наличиеУровня" != true
                       or (if $alias.branch != null then
                             $rule."ветвь" != {"тип":"AST.Function","имя":$alias.branch}
-                          else $rule."ветвь" != null or $rule."причина" != "неизвестный-предикат"
+                          elif $alias.encoding == "IVAU" and $rule."ветвь" != null then
+      $rule."ветвь" != {"тип":"AST.Function","имя":"AArch64_IC"}
+    else $rule."ветвь" != null or $rule."причина" != "неизвестный-предикат"
                           end))
           then error("Системные псевдонимы EL1 не совпадают с адресами и правилами доступов")
           else
