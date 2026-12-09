@@ -890,4 +890,5 @@ jq -e --arg snapshotMode extra-id --argjson requireObserved "$require_observed" 
     jq -e --arg kind addressed --slurpfile actual "$build/addressed-tlbi-el1.json" -f "$p/сверить-адресные-tlbi-el1.jq" |
     jq -e --arg kind range --slurpfile actual "$build/range-tlbi-el1.json" -f "$p/сверить-адресные-tlbi-el1.jq" |
     jq -e --arg kind asid --slurpfile actual "$build/asid-tlbi-el1.json" -f "$p/сверить-адресные-tlbi-el1.jq" |
-    jq -e --slurpfile actual "$build/dc-el1.json" -f "$p/сверить-обслуживание-кэша-el1.jq"
+    jq -e --slurpfile actual "$build/dc-el1.json" -f "$p/сверить-обслуживание-кэша-el1.jq" |
+    jq -e -f "$p/свести-метаданные-привязок-a64.jq"
