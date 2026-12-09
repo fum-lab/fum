@@ -932,20 +932,31 @@ case "${1:-}" in
             [[ $words == "8a210000" ]]
         fi
         machine="$output/семантический-граф.bin"
-        /usr/bin/perl -e 'print pack("V*", (map {hex($_)} split(" ", $ARGV[0])), 0xd2800021, 0xd65f03c0)' -- "$words" > "$machine"
+        jq -n '[
+            {"операция":"mov","операнды":["x3","x0"]},
+            {"операция":"mov","операнды":["x1","#1"]},
+            {"операция":"ret","операнды":[]}
+        ]' > "$output/семантическая-оболочка.json"
+        jq -er -L "$source_dir" --slurpfile program "$output/семантическая-оболочка.json" \
+            -f "$source_dir/собрать-граф-a64.jq" "$FUMA_A64_GRAPH_FORMS" > "$output/семантическая-оболочка.words"
+        shell_words=()
+        while IFS= read -r word; do shell_words+=("$word"); done < "$output/семантическая-оболочка.words"
+        [[ ${#shell_words[@]} == 3 ]]
+        read -r -a transitions <<< "$words"
+        emit_semantic_machine() {
+            /usr/bin/perl -e 'print pack("V*", map {hex($_)} @ARGV)' -- "$@"
+        }
         trace_flags=(-DFUMA_VZ -DFUMA_EXPECTED=0)
         if [[ $# == 2 ]]; then
             trace_flags+=(-DFUMA_CASES_TRACE)
             intermediate="$output/семантическое-промежуточное.json"
             jq '.["шаги"][0]["аргументы"]["граф"]["результат"] |= .[1]' "$definition" > "$intermediate"
             # MOV X3, X0 фиксирует первый результат до второго перехода.
-            /usr/bin/perl -e '
-                print pack("V5", hex($ARGV[0]), 0xaa0003e3, hex($ARGV[1]), 0xd2800021, 0xd65f03c0)
-            ' -- $words > "$machine"
+            emit_semantic_machine "${transitions[0]}" "${shell_words[0]}" "${transitions[1]}" "${shell_words[@]:1}" > "$machine"
             # В контроле снимок снимается после второго перехода. Итог X0 прежний.
-            /usr/bin/perl -e '
-                print pack("V5", hex($ARGV[0]), hex($ARGV[1]), 0xaa0003e3, 0xd2800021, 0xd65f03c0)
-            ' -- $words > "$output/семантический-граф-контроль.bin"
+            emit_semantic_machine "${transitions[@]}" "${shell_words[@]}" > "$output/семантический-граф-контроль.bin"
+        else
+            emit_semantic_machine "${transitions[@]}" "${shell_words[@]:1}" > "$machine"
         fi
         cases="$output/семантические-входы.s"
         : > "$cases"
