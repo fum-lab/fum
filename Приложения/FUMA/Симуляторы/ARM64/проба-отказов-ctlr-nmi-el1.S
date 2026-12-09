@@ -65,18 +65,7 @@ restricted:
     mrs x3, DBGWCR4_EL1
     msr DBGWCR4_EL1, xzr
 #elif defined(FUMA_EL2_REGISTER_REJECTIONS)
-    mrs x3, AFSR0_EL2
-    msr AFSR0_EL2, xzr
-    mrs x3, AFSR1_EL2
-    msr AFSR1_EL2, xzr
-    mrs x3, ELR_EL2
-    msr ELR_EL2, xzr
-    mrs x3, ESR_EL2
-    msr ESR_EL2, xzr
-    mrs x3, FAR_EL2
-    msr FAR_EL2, xzr
-    mrs x3, SPSR_EL2
-    msr SPSR_EL2, xzr
+#include FUMA_EL2_REGISTER_REJECTIONS
 #else
     mrs x3, ACTLR_EL2
     mrs x3, S3_0_C12_C9_5

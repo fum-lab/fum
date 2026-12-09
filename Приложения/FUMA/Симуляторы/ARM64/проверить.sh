@@ -1328,10 +1328,14 @@ case "${1:-}" in
             probe_flags=(-DFUMA_DEBUG_INSTRUCTIONS)
         elif [[ $1 == --vz-отказы-регистров-el2-на-el1 ]]; then
             stem=vz-el2-register-rejections
-            words_pattern='^(d53c5103|d51c511f|d53c5123|d51c513f|d53c4023|d51c403f|d53c5203|d51c521f|d53c6003|d51c601f|d53c4003|d51c401f)$'
-            names=$(jq -cn '[range(6) | "MRS_RS_systemmove", "MSR_SR_systemmove"]')
+            jq -er '.[] | "    .inst 0x" + ."слово"' "$source_dir/прямые-отказы-el2.json" > "$output/$stem.inc"
+            words_pattern=$(jq -er '"^(" + (map(."слово") | join("|")) + ")$"' "$source_dir/прямые-отказы-el2.json")
+            names=$(jq -ce 'map(."операция" |
+                if . == "A64.MRS" then "MRS_RS_systemmove"
+                elif . == "A64.MSRregister" then "MSR_SR_systemmove"
+                else error("Неизвестный доступ к регистру EL2") end)' "$source_dir/прямые-отказы-el2.json")
             instruction_pattern='^(mrs|msr)$'
-            probe_flags=(-DFUMA_EL2_REGISTER_REJECTIONS)
+            probe_flags=("-DFUMA_EL2_REGISTER_REJECTIONS=\"$output/$stem.inc\"")
         elif [[ $1 == --vz-чтение-actlr-el1-el0 || $1 == --vz-запись-actlr-el1-el0 ]]; then
             stem=vz-actlr-el1-el0
             source="$source_dir/проба-чтения-actlr-el1-el0.S"
