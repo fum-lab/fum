@@ -552,6 +552,13 @@ def attach($forms; $catalog; $witnesses; $rejections; $profile; $level; $levels;
               + (if $accessCondition == null then {"неизвестноеУсловиеКодировки":.value."условие"} else {} end)
               | . + {"однозначнаяВетвь": (."ветвиДоступа" | uniqueAccessBranch),
                      "результатПравилДоступа": (if $available == true then ."выбраннаяВетвь" else null end)}
+              | if $available == true and unresolvedGicSre
+                then ."номерЗаписи" as $accessIndex | . + {"правилаEL1ПриSRE":
+                     (["0","1"] | map(. as $sre
+                       | {key:$sre, value:($register."доступ"[$accessIndex]."правилаДоступа"
+                         | orderedAccessDecision($accessContext + {level:"EL1", control:($control | .ICC_SRE_EL1.SRE = $sre)}))})
+                       | from_entries)}
+                else . end
               | if ($timer != null and unresolvedGicSre) or
                    (hasTimerAccess($timer) and
                     (."регистр" | IN("ICC_PMR_EL1", "ICC_CTLR_EL1", "ICC_IGRPEN1_EL1", "ICC_IAR1_EL1", "ICC_EOIR1_EL1")))
