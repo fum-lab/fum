@@ -1471,7 +1471,7 @@ def formCoverage($guest; $live):
         | wordKey(."граф"; ."слово") as $key
         | select($guest | has($key))
         | $guest[$key]] as $executed
-    | ([$levels.failure[]?, (."свидетельстваОтказа"[]."уровень" | numbers)] | unique) as $failures
+    | ([$levels.failure[]?, (."свидетельстваОтказа"[]."уровень" | numbers), (."квитанцииГостевогоОтказа"[]?."уровеньОтказа" | numbers)] | unique) as $failures
     | {
         "профиль": profileStatus,
         "исполнение": (
@@ -1920,7 +1920,7 @@ def attachPstateImmediateEL0:
           end
       end;
 
-def pstateWordExecutions:
+def pstateWordObservations:
     {"5f":["011","010"],"9f":["000","100"],"7f":["000","011"],"bf":["000","101"]} as $operands
     | [.["проверкаЗаписейPSTATEEL1VZ","проверкаЗаписейPSTATEEL0VZ"] | objects as $receipt | $receipt."кодировки"[]
         | ."слово" as $word | ."поля" as $fields
@@ -1929,7 +1929,11 @@ def pstateWordExecutions:
           elif $receipt."уровень" == 1 or $word[6:] == "5f"
           then ($receipt | {"сценарий","уровень","образSHA256","контрольSHA256"})
                + {"слово":$word,"поляКодировки":$fields}
-          else empty end];
+          else (guestRejection(
+    ($receipt + {"уровеньОтказа":$receipt."уровень",
+     "классИсключения":$receipt."значения"."классИсключения",
+     "уровеньОбработчика":$receipt."значения"."уровеньОбработчика"}); $word)
+    + {"поляКодировки":$fields}) end];
 
 def compareActlrNmi:
     ."проверкаОтказовActlrNmiEL1VZ" as $receipt
@@ -2566,11 +2570,15 @@ checkCompareSwapContention
      | attachPstateImmediateAccesses
      | attachPstateImmediateEL0
      | compareTPIDRRORejection
-     | pstateWordExecutions as $pstate
+     | pstateWordObservations as $pstate
      | if ($pstate | length) == 0 then . else
          ."деталиФорм" |= map(
            if ."тип" == "Instruction.Instruction" and ."путь" == ["A64","control","pstate","MSR_SI_pstate"]
-           then . + {"гостевоеИсполнение":$pstate[0],"квитанцииГостевогоИсполнения":$pstate}
+           then ($pstate | map(select(has("уровень")))) as $success
+             | ($pstate | map(select(has("уровеньОтказа")))) as $rejections
+             | . + (if ($success | length) == 0 then {} else
+                      {"гостевоеИсполнение":$success[0],"квитанцииГостевогоИсполнения":$success} end)
+                 + (if ($rejections | length) == 0 then {} else {"квитанцииГостевогоОтказа":$rejections} end)
            else . end)
        end
      | ."деталиФорм" |= map(. + {"границаПодтверждения": formCoverage($guest; $live)})
