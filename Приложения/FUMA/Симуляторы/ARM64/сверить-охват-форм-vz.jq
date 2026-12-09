@@ -2109,6 +2109,39 @@ def compareGicPriority:
           end
       end;
 
+def compareGicActivePriorities:
+    ."проверкаАктивныхПриоритетовGICEL1VZ" as $receipt
+    | if $receipt == null then .
+      else
+        [["ICC_AP0R<n>_EL1","A64.MRS","ICC_AP0R<m>_EL1",["d538c883","d538c885"],"d538c8a7"],
+         ["ICC_AP0R<n>_EL1","A64.MSRregister","ICC_AP0R<m>_EL1",["d518c883"],"d518c8bf"],
+         ["ICC_AP1R<n>_EL1","A64.MRS","ICC_AP1R<m>_EL1",["d538c904","d538c906"],"d538c928"],
+         ["ICC_AP1R<n>_EL1","A64.MSRregister","ICC_AP1R<m>_EL1",["d518c904"],"d518c93f"]] as $records
+        | INDEX($records[]; .[0:2] | @json) as $accesses
+        | if ($receipt | del(."образSHA256",."контрольSHA256")) != {
+               "сценарий":"--vz-активные-приоритеты-gic-el1","уровень":1,
+               "битовПриоритета":5,"SRE":1,"индексыДоступа":[0],"индексыОтказа":[1],
+               "классИсключения":0,"слова":([$records[] | (.[3][] , .[4])] | sort),
+               "подменаОтклонена":true}
+             or $receipt."образSHA256" == $receipt."контрольSHA256"
+             or any([$receipt."образSHA256",$receipt."контрольSHA256"][];
+                    type != "string" or (test("^[0-9a-f]{64}$") | not))
+             or ([."деталиСистемныхДоступов"[]
+                  | [."регистр",."операция"] | @json | select($accesses[.] != null)] | sort) != ($accesses | keys)
+             or any(."деталиСистемныхДоступов"[];
+                    $accesses[[."регистр",."операция"] | @json] as $entry
+                    | $entry != null and (."именаКодировок" != [$entry[2]]
+                        or ."условиеНаличия" != true or ."правилаПоEL".EL1."наличиеУровня" != true))
+          then error("Неверная квитанция активных приоритетов GIC на EL1")
+          else ."деталиСистемныхДоступов" |= map(
+                $accesses[[."регистр",."операция"] | @json] as $entry
+                | if $entry == null then . else
+                    . + {"проверкаАктивныхПриоритетовGIC":
+                      ($receipt | del(."слова") + {"словаДоступа":$entry[3],"словоОтказа":$entry[4]})}
+                  end)
+          end
+      end;
+
 def compareGicOrder:
     ."проверкаАрбитражаGICEL1VZ" as $receipt
     | if $receipt == null then .
@@ -2349,6 +2382,7 @@ checkCompareSwapContention
      | compareIcPublication
      | comparePageRemap
      | compareGicPriority
+     | compareGicActivePriorities
      | compareGicOrder
      | compareDebugBank
      | compareDebugEvent
