@@ -2053,7 +2053,7 @@ def attachAddressTranslationEL1($catalog):
       end;
 
 def directUnavailableLevelKey:
-    if ."именаКодировок" == [(."регистр" | sub("^AT "; ""))] then [."регистр",."операция"] | @json
+    if ."именаКодировок" == [(."регистр" | sub("^(AT|TLBI) "; ""))] then [."регистр",."операция"] | @json
     else null end;
 
 def compareUnavailableLevelRejections($catalog; $receipt; $scenario; $sourceCases):
@@ -2063,7 +2063,7 @@ def compareUnavailableLevelRejections($catalog; $receipt; $scenario; $sourceCase
             key:([."регистр",."операция"]|@json),word:."слово",
             form:(."операция" | if . == "A64.MRS" then "MRS_RS_systemmove"
                   elif . == "A64.MSRregister" then "MSR_SR_systemmove"
-                  elif . == "A64.AT" then "SYS_CR_systeminstrs"
+                  elif IN("A64.AT","A64.TLBI") then "SYS_CR_systeminstrs"
                     else error("Неизвестная системная инструкция") end)
         })) as $cases
         | INDEX($cases[]; .key) as $byKey
@@ -2842,6 +2842,8 @@ checkSemanticTrace("проверкаСемантическихПереходов
          "--vz-отказы-регистров-el2-на-el1"; $ARGS.named.el2RegisterCases[0])
      | compareUnavailableLevelRejections($ARGS.named.aliasForms[0]; ."проверкаОтказовТрансляцииEL1VZ";
          "--vz-отказы-трансляции-el1"; $ARGS.named.atRejectionCases[0])
+     | compareUnavailableLevelRejections($ARGS.named.aliasForms[0]; ."проверкаОтказовTLBIEL1VZ";
+         "--vz-отказы-tlbi-el1"; $ARGS.named.tlbiRejectionCases[0])
      | compareActlrEL1(."проверкаЧтенияActlrEL1EL0VZ"; "A64.MRS"; "d5381023";
          "--vz-чтение-actlr-el1-el0"; "MRS_RS_systemmove"; "X"; "сверкаЧтенияActlr")
      | compareActlrEL1(."проверкаЗаписиActlrEL1EL0VZ"; "A64.MSRregister"; "d5181023";
