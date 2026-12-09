@@ -936,7 +936,28 @@ def checkVectorElementResources($form; $resources):
     and $resources."поляЗаписи" == ["Rd"]
     and all(["H","L","M"][]; . as $bit | any($form."поляКодировки"[]; ."имя"==$bit and ."ширина"==1));
 
+def attachEqualAliasReads($forms):
+    INDEX($forms."формы"[]
+          | select(."тип"=="Instruction.InstructionAlias")
+          | ."предпочтение" as $rule
+          | select($rule._type=="AST.BinaryOp" and $rule.op=="==" and
+                   $rule.left._type=="AST.Identifier" and $rule.right._type=="AST.Identifier")
+          | {"путь", fields:([$rule.left.value,$rule.right.value]|unique)};
+          ."путь"|@json) as $aliases
+    | INDEX(."деталиФорм"[] | select(."тип"=="Instruction.Instruction" and has("ресурсыИнструкции"));
+            ."путь"|@json) as $encodings
+    | ."деталиФорм" |= map(
+        if ."тип" != "Instruction.InstructionAlias" then .
+        else
+          $aliases[."путь"|@json].fields as $pair
+          | $encodings[."путь"[0:-1]|@json]."ресурсыИнструкции"."поляЧтения" as $reads
+          | if ($pair|length)==2 and all($pair[]; IN($reads[]?)) then
+              . + {"равныеПоляЧтенияПсевдонима":$pair}
+            else . end
+        end);
+
 def attachFormResources($forms; $manifest; $conditions):
+
     if $manifest."схема" != "fum.a64-form-resources.1" or $manifest."источник" != $forms."источник"
     then error("Ресурсы форм ARM64 относятся к другому выпуску") else . end
     | $manifest."соглашениеГрафов" as $abi
@@ -1291,6 +1312,7 @@ def attachFormResources($forms; $manifest; $conditions):
                            then "исключена-профилем" else "зависит-от-режима" end)}
                      else {} end))}
         end)
+    | attachEqualAliasReads($forms)
     | . + {"соглашениеГрафов": $abi}
     | ."формы"."сРесурсамиИнструкции" =
         ([."деталиФорм"[] | select(has("ресурсыИнструкции"))] | length)
