@@ -8,6 +8,7 @@ qemu=${FUMA_QEMU_ARM64:-/opt/homebrew/bin/qemu-system-aarch64}
 output=${FUMA_A64_OUTPUT:-"$repo/.fum-sdk/голая-машина-arm64"}
 [[ "$output" == /* ]] || exit 2
 mkdir -p "$output"
+source "$source_dir/замеры-vz.sh.inc"
 
 assemble() {
     local name=$1
@@ -16,6 +17,10 @@ assemble() {
 }
 
 assemble_source() {
+    fuma_a64_timed образ "${guest_scenario:-сборка}" "$1" assemble_image "$@"
+}
+
+assemble_image() {
     local name=$1 source=$2
     shift 2
     "$llvm_bin/clang" --target=aarch64-none-elf \
@@ -84,7 +89,12 @@ exec 9>&2
 
 bounded() {
     local status=0 argument=${3:-}
-    /usr/bin/perl -e 'alarm 15; exec @ARGV or die $!' "$@" || status=$?
+    local phase=гость
+    case "${argument##*/}" in
+        *-control*|*-bad*) phase=гость-контроль ;;
+    esac
+    fuma_a64_timed "$phase" "$guest_scenario" "${argument##*/}" \
+        /usr/bin/perl -e 'alarm 15; exec @ARGV or die $!' "$@" || status=$?
     if (( status > 128 )); then
         printf 'FUMA: гостевой запуск прерван, сценарий %s, исполняемый файл %s, аргумент %s, код %d\n' \
             "$guest_scenario" "${1##*/}" "${argument##*/}" "$status" >&9
@@ -97,9 +107,9 @@ build_vz() {
         [[ -x "$output/vz" ]]
         return
     fi
-    xcrun swiftc -parse-as-library -swift-version 6 -strict-concurrency=complete -warnings-as-errors \
+    fuma_a64_timed хостовая-сборка "$guest_scenario" VZ xcrun swiftc -parse-as-library -swift-version 6 -strict-concurrency=complete -warnings-as-errors \
         "$source_dir/../VZ/Машина.swift" -o "$output/vz"
-    codesign --force --sign - --entitlements "$source_dir/../vz.plist" "$output/vz"
+    fuma_a64_timed хостовая-сборка "$guest_scenario" подпись-VZ codesign --force --sign - --entitlements "$source_dir/../vz.plist" "$output/vz"
 }
 
 build_probe() {
@@ -109,7 +119,7 @@ build_probe() {
         return
     fi
     local build="$repo/.fum-sdk/граф-три-исполнителя"
-    swift build --package-path "$repo/Прототипы/память-структурирующих-операторов" \
+    fuma_a64_timed хостовая-сборка "$guest_scenario" SwiftPM swift build --package-path "$repo/Прототипы/память-структурирующих-операторов" \
         --scratch-path "$build" --jobs 3 --product FUMStructuringOperatorMemoryProbe >&2
     probe="$build/debug/FUMStructuringOperatorMemoryProbe"
 }
@@ -1890,17 +1900,24 @@ case "${1:-}" in
               "значения":$values,
               "образSHA256":$image,"контрольSHA256":$control,"подменаОтклонена":true} + $profile'
         ;;
-    --vz-записи-системных-регистров-el1)
+    --vz-записи-системных-регистров-el1|--vz-записи-состояния-el1)
         [[ $# == 2 && $2 == --квитанция && -f ${FUMA_A64_GRAPH_FORMS:-} ]] || exit 2
         build_vz
         stem=vz-system-register-writes-el1
+        count=14
+        write_flags=()
+        if [[ $1 == --vz-записи-состояния-el1 ]]; then
+            stem=vz-state-writes-el1
+            count=12
+            write_flags=(-DFUMA_STATE_WRITES)
+        fi
         source="$source_dir/проба-записей-системных-регистров-el1.S"
-        assemble_source "$stem" "$source"
-        assemble_source "$stem-control" "$source" -DFUMA_BAD_SYSTEM_WRITE
+        assemble_source "$stem" "$source" ${write_flags[@]+"${write_flags[@]}"}
+        assemble_source "$stem-control" "$source" -DFUMA_BAD_SYSTEM_WRITE ${write_flags[@]+"${write_flags[@]}"}
         words="$output/$stem.words.json"
         "$llvm_bin/llvm-objdump" -d "$output/$stem.o" |
             awk '$3 == "msr" {print $2}' | jq -Rn '[inputs]' > "$words"
-        names='["MSR_SR_systemmove","MSR_SR_systemmove","MSR_SR_systemmove","MSR_SR_systemmove","MSR_SR_systemmove","MSR_SR_systemmove","MSR_SR_systemmove","MSR_SR_systemmove","MSR_SR_systemmove","MSR_SR_systemmove","MSR_SR_systemmove","MSR_SR_systemmove","MSR_SR_systemmove","MSR_SR_systemmove"]'
+        names=$(jq -cn --argjson count "$count" '[range($count) | "MSR_SR_systemmove"]')
         profile=$(jq -ce --argjson names "$names" --slurpfile words "$words" \
             -f "$source_dir/сверить-кодировку-a64.jq" "$FUMA_A64_GRAPH_FORMS")
         bounded "$output/vz" --проверить-arm64 "$output/$stem.Image" > "$output/$stem.stdout"
@@ -1914,6 +1931,32 @@ case "${1:-}" in
             --arg image "$(shasum -a 256 < "$output/$stem.Image" | cut -d' ' -f1)" \
             --arg control "$(shasum -a 256 < "$output/$stem-control.Image" | cut -d' ' -f1)" \
             '{"сценарий":$scenario,"уровень":1,"слова":$words[0],"состояниеВосстановлено":true,
+              "образSHA256":$image,"контрольSHA256":$control,"подменаОтклонена":true} + $profile'
+        ;;
+    --vz-обслуживание-кэша-el1)
+        [[ $# == 2 && $2 == --квитанция && -f ${FUMA_A64_GRAPH_FORMS:-} ]] || exit 2
+        build_vz
+        stem=vz-dc-el1
+        source="$source_dir/проба-обслуживания-кэша-el1.S"
+        assemble_source "$stem" "$source"
+        assemble_source "$stem-control" "$source" -DFUMA_BAD_DC_EL1
+        words="$output/$stem.words.json"
+        "$llvm_bin/llvm-objdump" -d "$output/$stem.o" |
+            awk '$3 == "dc" {print $2}' | jq -Rn '[inputs]' > "$words"
+        names=$(jq -cn '[range(8) | "SYS_CR_systeminstrs"]')
+        profile=$(jq -ce --argjson names "$names" --slurpfile words "$words" \
+            -f "$source_dir/сверить-кодировку-a64.jq" "$FUMA_A64_GRAPH_FORMS")
+        bounded "$output/vz" --проверить-arm64 "$output/$stem.Image" > "$output/$stem.stdout"
+        printf 'FUMA:VZ:PSCI:OFF\n' | cmp - "$output/$stem.stdout"
+        status=0
+        bounded "$output/vz" --проверить-arm64 "$output/$stem-control.Image" \
+            > "$output/$stem-control.stdout" 2> "$output/$stem-control.stderr" || status=$?
+        [[ "$status" == 4 && ! -s "$output/$stem-control.stdout" ]]
+        printf 'FUMA:VZ:TIMEOUT\n' | cmp - "$output/$stem-control.stderr"
+        jq -cn --arg scenario "$1" --slurpfile words "$words" --argjson profile "$profile" \
+            --arg image "$(shasum -a 256 < "$output/$stem.Image" | cut -d' ' -f1)" \
+            --arg control "$(shasum -a 256 < "$output/$stem-control.Image" | cut -d' ' -f1)" \
+            '{"сценарий":$scenario,"уровень":1,"слова":$words[0],"значение":11,
               "образSHA256":$image,"контрольSHA256":$control,"подменаОтклонена":true} + $profile'
         ;;
     --vz-системные-псевдонимы-el1|--vz-права-трансляции-el1)

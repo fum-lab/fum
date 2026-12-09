@@ -1,3 +1,4 @@
+.arch armv8.5-a
 .text
 .macro check_write reg, mask
     mrs x2, \reg
@@ -29,6 +30,14 @@ start:
     mrs x0, CurrentEL
     cmp x0, #4
     b.ne halt
+#ifdef FUMA_STATE_WRITES
+    check_write TPIDRRO_EL0, 0x80
+    check_write ESR_EL1, 1
+    check_write PAR_EL1, 0x1000
+    check_write DIT, 0x1000000
+    check_write PAN, 0x400000
+    check_write UAO, 0x800000
+#else
     check_write TPIDR_EL1, 128
     check_write CONTEXTIDR_EL1, 1
     check_write CSSELR_EL1, 1
@@ -36,6 +45,7 @@ start:
     check_write FAR_EL1, 256
     check_write SPSR_EL1, 0x80000000
     check_write CNTKCTL_EL1, 2
+#endif
     movz x0, #8
     movk x0, #0x8400, lsl #16
     hvc #0
