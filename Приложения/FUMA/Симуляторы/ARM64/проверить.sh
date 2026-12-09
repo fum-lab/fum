@@ -894,7 +894,7 @@ case "${1:-}" in
         source "$source_dir/проверить-начальный-журнал.sh.inc"
         ;;
     --vz-форма-из-семантики)
-        [[ ( $# == 1 || ( $# == 2 && $2 == --два-перехода ) ||
+        [[ ( $# == 1 || ( $# == 2 && ( $2 == --два-перехода || $2 == --три-перехода ) ) ||
               ( $# == 3 && $2 == --два-перехода && $3 == --квитанция ) ) &&
             -f ${FUMA_A64_GRAPH_FORMS:-} ]] || exit 2
         build_vz
@@ -906,7 +906,10 @@ case "${1:-}" in
             def value($index): ["путь",["переменная","вход"],$index];
             {"схема":"fuma.граф-JSON.2","числа":"целые64-без-дробей","переменные":[],
                           "результат": (["побитовое-и",value(0),["побитовое-исключающее-или",value(1),-1]] |
-                 if $variant == "--два-перехода" then ["побитовое-исключающее-или",.,value(2)] else . end)}
+                 if $variant == "--два-перехода" or $variant == "--три-перехода"
+                 then ["побитовое-исключающее-или",.,value(2)] else . end |
+                 if $variant == "--три-перехода"
+                 then ["побитовое-и",.,["побитовое-исключающее-или",value(1),-1]] else . end)}
         ' > "$graph"
         jq -n --slurpfile graph "$graph" '
             {"схема":"fum.определение-оператора.2","идентификатор":"сверить-переход","версия":1,
@@ -926,8 +929,12 @@ case "${1:-}" in
             grep -q 'Нет единственной семантической формы ARM64' "$output/$control.stderr"
         done
         words=$(choose_form "$semantics" | jq -er '."слова"|join(" ")')
-        if [[ ${2:-} == --два-перехода ]]; then
-            [[ $words == "8a210000 ca020000" ]]
+        if [[ $# -ge 2 ]]; then
+            if [[ $2 == --три-перехода ]]; then
+                [[ $words == "8a210000 ca020000 8a210000" ]]
+            else
+                [[ $words == "8a210000 ca020000" ]]
+            fi
             jq 'reverse' "$semantics" > "$output/семантика-обратный-порядок.json"
             [[ $(choose_form "$output/семантика-обратный-порядок.json" | jq -er '."слова"|join(" ")') == "$words" ]]
         else
@@ -949,13 +956,14 @@ case "${1:-}" in
             /usr/bin/perl -e 'print pack("V*", map {hex($_)} @ARGV)' -- "$@"
         }
         trace_flags=(-DFUMA_VZ -DFUMA_EXPECTED=0)
-        if [[ ${2:-} == --два-перехода ]]; then
+        if [[ $# -ge 2 ]]; then
             trace_flags+=(-DFUMA_CASES_TRACE)
             intermediate="$output/семантическое-промежуточное.json"
-            jq '.["шаги"][0]["аргументы"]["граф"]["результат"] |= .[1]' "$definition" > "$intermediate"
+            jq --arg variant "$2" '.["шаги"][0]["аргументы"]["граф"]["результат"] |=
+                (if $variant == "--три-перехода" then .[1][1] else .[1] end)' "$definition" > "$intermediate"
             # MOV X3, X0 фиксирует первый результат до второго перехода.
-            emit_semantic_machine "${transitions[0]}" "${shell_words[0]}" "${transitions[1]}" "${shell_words[@]:1}" > "$machine"
-            # В контроле снимок снимается после второго перехода. Итог X0 прежний.
+            emit_semantic_machine "${transitions[0]}" "${shell_words[0]}" "${transitions[@]:1}" "${shell_words[@]:1}" > "$machine"
+            # В контроле снимок снимается после последнего перехода. Итог X0 прежний.
             emit_semantic_machine "${transitions[@]}" "${shell_words[@]}" > "$output/семантический-граф-контроль.bin"
         else
             emit_semantic_machine "${transitions[@]}" "${shell_words[@]:1}" > "$machine"
@@ -967,7 +975,7 @@ case "${1:-}" in
                 jq -er '."результат"."значение" | tostring | select(test("^-?[0-9]+$"))')
             row=$(jq -nr --argjson input "$input" --arg result "$expected" '
                 ".quad " + (($input | map(tostring)) + [$result,"1"] | join(", "))')
-            if [[ ${2:-} == --два-перехода ]]; then
+            if [[ $# -ge 2 ]]; then
                 first=$(printf '%s' "$input" | "$probe" исполнить --определение "$intermediate" --вход текст |
                     jq -er '."результат"."значение" | tostring | select(test("^-?[0-9]+$"))')
                 row="$row, $first"
@@ -978,7 +986,7 @@ case "${1:-}" in
             "-DFUMA_GRAPH_MACHINE=\"$machine\"" "-DFUMA_CASES=\"$cases\""
         bounded "$output/vz" --проверить-arm64 "$output/vz-semantic.Image" |
             cmp <(printf 'FUMA:VZ:PSCI:OFF\n') -
-        if [[ ${2:-} == --два-перехода ]]; then
+        if [[ $# -ge 2 ]]; then
             assemble vz-semantic-trace-control "${trace_flags[@]}" \
                 "-DFUMA_GRAPH_MACHINE=\"$output/семантический-граф-контроль.bin\"" "-DFUMA_CASES=\"$cases\""
             status=0
