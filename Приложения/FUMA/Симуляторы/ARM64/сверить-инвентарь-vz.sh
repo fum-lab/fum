@@ -6,6 +6,9 @@ set -euo pipefail
 source_dir=$1
 p=Приложения/FUMA/Симуляторы/ARM64
 source "$p/замеры-vz.sh.inc"
+# Проверяем загрузку модуля до сборок и запуска гостевых сценариев.
+jq -n --slurpfile actual /dev/null --slurpfile catalog /dev/null \
+    -f "$p/сверить-переключения-el1.jq" >/dev/null
 bash "$p/проверить-общий-обработчик-svc.sh"
 if [[ -n ${FUMA_A64_TIMINGS:-} ]]; then
     [[ "$FUMA_A64_TIMINGS" == /* ]] || { echo "Для FUMA_A64_TIMINGS нужен абсолютный путь" >&2; exit 2; }

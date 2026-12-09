@@ -1,4 +1,4 @@
-include "кодировка-a64";
+include "кодировка-a64" {search:"./"};
 def switchCases:
     {"--vz-переключение-векторов-el1":{
       register:"VBAR_EL1",destination:"VBAR_EL1",
