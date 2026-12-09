@@ -2193,6 +2193,39 @@ def compareGicOrder:
           end
       end;
 
+def compareRunningDebugRejections:
+    ."проверкаОтказовDLRDSPSREL1VZ" as $receipt
+    | if $receipt == null then .
+      else
+        [["DLR_EL0","A64.MRS","d53b4527"],["DLR_EL0","A64.MSRregister","d51b453f"],
+         ["DSPSR_EL0","A64.MRS","d53b4507"],["DSPSR_EL0","A64.MSRregister","d51b451f"]] as $records
+        | INDEX($records[]; .[0:2] | @json) as $accesses
+        | {"_type":"AST.UnaryOp","op":"!",
+           "expr":{"_type":"AST.Function","name":"Halted","arguments":[],"parameters":[]}} as $guard
+        | [."деталиСистемныхДоступов"[]
+            | select($accesses[[."регистр",."операция"] | @json] != null)] as $matched
+        | if ($receipt | del(."образSHA256",."контрольSHA256")) != {
+               "сценарий":"--vz-отказы-dlr-dspsr-el1","уровень":1,"Halted":false,
+               "отказов":4,"классИсключения":0,"слова":([$records[][2]] | sort),"подменаОтклонена":true}
+             or $receipt."образSHA256" == $receipt."контрольSHA256"
+             or any([$receipt."образSHA256",$receipt."контрольSHA256"][];
+                    type != "string" or (test("^[0-9a-f]{64}$") | not))
+             or ([$matched[] | [."регистр",."операция"] | @json] | sort) != ($accesses | keys)
+             or any($matched[]; ."именаКодировок" != [."регистр"] or ."условиеНаличия" != true
+                  or ."правилаПоEL".EL1."наличиеУровня" != true
+                  or ."правилаПоEL".EL1."предикат" != $guard
+                  or all(."ветвиДоступа"[]; ."имя" != "Undefined" or (."предикаты" | index($guard)) == null))
+          then error("Неверная квитанция отказов DLR и DSPSR на EL1")
+          else ."деталиСистемныхДоступов" |= map(
+                $accesses[[."регистр",."операция"] | @json] as $entry
+                | if $entry == null then . else
+                    . + {"гостевойОтказ":
+                      (guestRejection($receipt + {"уровеньОтказа":1,"уровеньОбработчика":1}; $entry[2])
+                       + {"Halted":false})}
+                  end)
+          end
+      end;
+
 def compareDebugBank:
     ."проверкаГраницОтладкиEL1VZ" as $receipt
     | if $receipt == null then .
@@ -2385,6 +2418,7 @@ checkCompareSwapContention
      | compareGicActivePriorities
      | compareGicOrder
      | compareDebugBank
+     | compareRunningDebugRejections
      | compareDebugEvent
      | comparePhysicalTimerRejections
      | compareVirtualTimerRejections
