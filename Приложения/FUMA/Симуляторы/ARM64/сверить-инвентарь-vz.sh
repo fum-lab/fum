@@ -39,11 +39,30 @@ bash "$p/проверить.sh" --vz-дерево-устройств --квит�
 profile_args=(--slurpfile profile "$build/профиль.json" --slurpfile rules "$build/признаки.json"
     --slurpfile gic "$build/gic.json")
 jq -e "${profile_args[@]}" -f "$p/сверить-профиль-a64.jq" "$build/формы.json" > "$build/условия.json"
-jq -e "${profile_args[@]}" --slurpfile instructionWords "$build/слова.json" \
+# Подмена только Rn исключает алиас BFC, сохраняя основную форму BFM.
+jq -e '. + ["33180fe3","b3581fe3","33180c23","b3581c23"] | unique' \
+    "$build/слова.json" > "$build/слова-с-контролем.json"
+jq -e "${profile_args[@]}" --slurpfile instructionWords "$build/слова-с-контролем.json" \
     -f "$p/сверить-профиль-a64.jq" "$build/формы.json" > "$build/условия-слов.json"
 jq -e '."слова" | length > 0 and
     all(.[]; any(."формы"[]; ."тип" == "Instruction.Instruction" and ."условие" == true))' \
     "$build/условия-слов.json" >/dev/null
+jq -e '
+    ."признаки".FEAT_ASMv8p2 as $feature
+    | INDEX(."слова"[]; ."слово") as $words
+    | all(["33180fe3","b3581fe3","33180c23","b3581c23"][];
+        . as $word
+        | [$words[$word]."формы"[] | select(."путь"[-1]=="BFC")] as $alias
+        | [$words[$word]."формы"[] | select(."тип"=="Instruction.Instruction")] as $base
+        | ($word == "33180fe3" or $word == "b3581fe3") as $zero
+        | ($base | length) == 1 and $base[0]."условие" == true
+          and ($base[0]."путь"[-1] | startswith("BFM_"))
+          and ($alias | length) == 1
+          and $alias[0]."условие" == (if $zero then $feature else false end)
+          and (if $zero and $feature == null then
+              $alias[0]."неизвестныеУсловия" == [{"вид":"признак","имя":"FEAT_ASMv8p2"}]
+              else true end))
+' "$build/условия-слов.json" >/dev/null
 
 : > "$build/таймер.json"
 : > "$build/crc32.json"
