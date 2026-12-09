@@ -2018,33 +2018,32 @@ def compareActlrNmi:
           end
       end;
 
-def directActlrEL1Read:
-    ."регистр"=="ACTLR_EL1" and ."операция"=="A64.MRS" and ."именаКодировок"==["ACTLR_EL1"];
+def directActlrEL1($operation):
+    ."регистр"=="ACTLR_EL1" and ."операция"==$operation and ."именаКодировок"==["ACTLR_EL1"];
 
-def compareActlrEL1Read:
-    ."проверкаЧтенияActlrEL1EL0VZ" as $receipt
-    | if $receipt == null then .
+def compareActlrEL1($receipt; $operation; $word; $scenario; $form; $destination; $result):
+    if $receipt == null then .
       else
-        "d5381023" as $word | ."источник" as $source
-        | if $receipt."сценарий" != "--vz-чтение-actlr-el1-el0" or $receipt."уровеньОтказа" != 0
+        ."источник" as $source
+        | if $receipt."сценарий" != $scenario or $receipt."уровеньОтказа" != 0
              or $receipt."уровеньОбработчика" != 1 or $receipt."классИсключения" != 0
              or $receipt."подменаОтклонена" != true or $receipt."слова" != [$word]
              or [$receipt."кодировки"[] | [."слово",."путь",."источник"]] !=
-                [[$word,["A64","control","systemmove","MRS_RS_systemmove"],$source]]
+                [[$word,["A64","control","systemmove",$form],$source]]
              or $receipt."образSHA256" == $receipt."контрольSHA256"
              or any([$receipt."образSHA256",$receipt."контрольSHA256"][]; type != "string" or (test("^[0-9a-f]{64}$") | not))
              or ."наблюдаемыеРегистры".ID_AA64PFR0_EL1[-4:-2] != "00"
-             or ([."деталиСистемныхДоступов"[]|select(directActlrEL1Read)
+             or ([."деталиСистемныхДоступов"[]|select(directActlrEL1($operation))
                 | [."правилаПоEL".EL1."ветвь",."правилаПоEL".EL0."ветвь"]] !=
-                [[{"тип":"AST.Assignment","имя":null,"назначение":"X"},{"тип":"AST.Function","имя":"Undefined"}]])
-          then error("Неверная квитанция чтения ACTLR_EL1")
+                [[{"тип":"AST.Assignment","имя":null,"назначение":$destination},{"тип":"AST.Function","имя":"Undefined"}]])
+          then error("Неверная квитанция ACTLR_EL1: " + $scenario)
           else
             ."деталиСистемныхДоступов" |= map(
-                if directActlrEL1Read then . + {
+                if directActlrEL1($operation) then . + {
                      "гостевойОтказ":guestRejection($receipt;$word),
                      "гостевоеИсполнение":($receipt | {"сценарий","образSHA256","контрольSHA256","уровень":1,"слово":$word})}
                 else . end)
-            | ."сверкаЧтенияActlr" = {"EL0":"согласуется","EL1":"согласуется"}
+            | .[$result] = {"EL0":"согласуется","EL1":"согласуется"}
           end
       end;
 
@@ -2766,7 +2765,10 @@ checkSemanticTrace("проверкаСемантическихПереходов
      | compareCounterRejections
      | compareCNTFRQWrite
      | compareActlrNmi
-     | compareActlrEL1Read
+     | compareActlrEL1(."проверкаЧтенияActlrEL1EL0VZ"; "A64.MRS"; "d5381023";
+         "--vz-чтение-actlr-el1-el0"; "MRS_RS_systemmove"; "X"; "сверкаЧтенияActlr")
+     | compareActlrEL1(."проверкаЗаписиActlrEL1EL0VZ"; "A64.MSRregister"; "d5181023";
+         "--vz-запись-actlr-el1-el0"; "MSR_SR_systemmove"; "ACTLR_EL1"; "сверкаЗаписиActlr")
      | compareSpEL0
      | compareTvalEnable
      | compareIcPublication

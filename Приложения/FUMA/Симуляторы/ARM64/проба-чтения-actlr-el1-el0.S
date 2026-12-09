@@ -1,6 +1,6 @@
 // EL1 читает ACTLR_EL1, EL0 получает Undefined на том же слове.
 
-// Проверяет фактические отказы записи CNTFRQ_EL0 в Apple VM.
+// В режиме записи EL1 повторно записывает только прочитанное значение.
 .text
 .Limage:
     b start
@@ -22,6 +22,10 @@ start:
     msr VBAR_EL1, x0
     isb
     mrs x3, ACTLR_EL1
+#ifdef FUMA_WRITE_ACTLR
+    msr ACTLR_EL1, x3
+    isb
+#endif
     mrs x4, ACTLR_EL1
     cmp x3, x4
     b.ne halt
@@ -32,7 +36,11 @@ start:
     isb
     eret
 read_el0:
+#ifdef FUMA_WRITE_ACTLR
+    msr ACTLR_EL1, x3
+#else
     mrs x3, ACTLR_EL1
+#endif
     b halt
 trap:
     mrs x0, ESR_EL1

@@ -1309,7 +1309,7 @@ case "${1:-}" in
         printf 'Apple VM: два кадра RAM, версии 1 → 2 → 1, по 4096 байт через VirtIO\n'
         printf 'Apple VM: обе версии по 0x0000123456789000, первые результаты FUMA %s, %s, общая страница %s\n' "${values[0]}" "${values[8]}" "${values[16]}"
         ;;
-    --vz-отказы-actlr-nmi-el1|--vz-чтение-actlr-el1-el0|--vz-отказы-команд-отладки-el1)
+    --vz-отказы-actlr-nmi-el1|--vz-чтение-actlr-el1-el0|--vz-запись-actlr-el1-el0|--vz-отказы-команд-отладки-el1)
         [[ $# == 2 && $2 == --квитанция && -f ${FUMA_A64_GRAPH_FORMS:-} ]] || exit 2
         build_vz
         stem=vz-actlr-nmi-el1
@@ -1326,13 +1326,20 @@ case "${1:-}" in
             names='["DCPS1_DC_exception","DCPS2_DC_exception","DCPS3_DC_exception","DRPS_64E_branch_reg","HLT_EX_exception","SYSL_RC_systeminstrs"]'
             instruction_pattern='^(dcps[123]|drps|hlt|sysl)$'
             probe_flags=(-DFUMA_DEBUG_INSTRUCTIONS)
-        elif [[ $1 == --vz-чтение-actlr-el1-el0 ]]; then
+        elif [[ $1 == --vz-чтение-actlr-el1-el0 || $1 == --vz-запись-actlr-el1-el0 ]]; then
             stem=vz-actlr-el1-el0
             source="$source_dir/проба-чтения-actlr-el1-el0.S"
             control=FUMA_BAD_ACTLR
             words_pattern='^d5381023$'
             names='["MRS_RS_systemmove"]'
             rejection_level=0
+            if [[ $1 == --vz-запись-actlr-el1-el0 ]]; then
+                stem=vz-actlr-write-el1-el0
+                words_pattern='^d5181023$'
+                names='["MSR_SR_systemmove"]'
+                instruction_pattern='^msr$'
+                probe_flags=(-DFUMA_WRITE_ACTLR)
+            fi
         fi
         assemble_source "$stem" "$source" ${probe_flags[@]+"${probe_flags[@]}"}
         assemble_source "$stem-control" "$source" "-D$control" ${probe_flags[@]+"${probe_flags[@]}"}
