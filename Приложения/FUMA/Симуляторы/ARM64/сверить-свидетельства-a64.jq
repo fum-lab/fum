@@ -529,7 +529,9 @@ def attach($forms; $catalog; $witnesses; $rejections; $profile; $level; $levels;
                                  else .value."правилаДоступа" | orderedAccessBranch($accessContext) end),
               "именаКодировок": [.value."кодировка"[].asmvalue],
               "свидетельства": (($byAccess[accessKey($name; .value)] // []) | map(.[0]))
-            } | . + {"однозначнаяВетвь": (."ветвиДоступа" | uniqueAccessBranch),
+            } + (if $registerCondition == null then {"неизвестноеУсловиеРегистра":$register."условие"} else {} end)
+              + (if $accessCondition == null then {"неизвестноеУсловиеКодировки":.value."условие"} else {} end)
+              | . + {"однозначнаяВетвь": (."ветвиДоступа" | uniqueAccessBranch),
                      "результатПравилДоступа": (if $available == true then ."выбраннаяВетвь" else null end)}
               | if ($timer != null and unresolvedGicSre) or
                    (hasTimerAccess($timer) and
