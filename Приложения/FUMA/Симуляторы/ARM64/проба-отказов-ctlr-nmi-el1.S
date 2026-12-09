@@ -18,7 +18,7 @@ start:
     mrs x0, ID_AA64PFR0_EL1
     ubfx x0, x0, #8, #8
     cbnz x0, halt
-#if !defined(FUMA_DEBUG_INSTRUCTIONS) && !defined(FUMA_DEBUG_SLOTS)
+#if !defined(FUMA_DEBUG_INSTRUCTIONS) && !defined(FUMA_DEBUG_SLOTS) && !defined(FUMA_EL2_REGISTER_REJECTIONS)
     mrs x0, ID_AA64PFR1_EL1
     ubfx x0, x0, #36, #4
     cbnz x0, halt
@@ -64,6 +64,19 @@ restricted:
     msr DBGWVR4_EL1, xzr
     mrs x3, DBGWCR4_EL1
     msr DBGWCR4_EL1, xzr
+#elif defined(FUMA_EL2_REGISTER_REJECTIONS)
+    mrs x3, AFSR0_EL2
+    msr AFSR0_EL2, xzr
+    mrs x3, AFSR1_EL2
+    msr AFSR1_EL2, xzr
+    mrs x3, ELR_EL2
+    msr ELR_EL2, xzr
+    mrs x3, ESR_EL2
+    msr ESR_EL2, xzr
+    mrs x3, FAR_EL2
+    msr FAR_EL2, xzr
+    mrs x3, SPSR_EL2
+    msr SPSR_EL2, xzr
 #else
     mrs x3, ACTLR_EL2
     mrs x3, S3_0_C12_C9_5

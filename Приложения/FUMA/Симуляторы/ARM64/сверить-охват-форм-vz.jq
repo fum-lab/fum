@@ -2018,6 +2018,45 @@ def compareActlrNmi:
           end
       end;
 
+def directEL2RegisterKey:
+    if ."именаКодировок" == [."регистр"] then [."регистр",."операция"] | @json
+    else null end;
+
+def compareEL2RegisterRejections($catalog):
+    ."проверкаОтказовРегистровEL2НаEL1VZ" as $receipt
+    | if $receipt == null then .
+      else
+        ([["AFSR0_EL2","d53c5103","d51c511f"],["AFSR1_EL2","d53c5123","d51c513f"],
+         ["ELR_EL2","d53c4023","d51c403f"],["ESR_EL2","d53c5203","d51c521f"],
+         ["FAR_EL2","d53c6003","d51c601f"],["SPSR_EL2","d53c4003","d51c401f"]]
+        | map(.[0] as $register |
+            {key:([$register,"A64.MRS"]|@json),word:.[1],form:"MRS_RS_systemmove"},
+            {key:([$register,"A64.MSRregister"]|@json),word:.[2],form:"MSR_SR_systemmove"})) as $cases
+        | INDEX($cases[]; .key) as $byKey
+        | [ $cases[] as $case | $catalog | decodeA64Word(["A64","control","systemmove",$case.form]; $case.word) ] as $encodings
+        | [."деталиСистемныхДоступов"[]
+           | directEL2RegisterKey as $key
+           | select($key != null and $byKey[$key] != null)
+           | [$key,."правилаПоEL".EL1."ветвь"]] as $accesses
+        | if $receipt."сценарий" != "--vz-отказы-регистров-el2-на-el1"
+             or $receipt."уровеньОтказа" != 1 or $receipt."уровеньОбработчика" != 1
+             or $receipt."классИсключения" != 0 or $receipt."подменаОтклонена" != true
+             or $receipt."слова" != ($cases | map(.word))
+             or $receipt."кодировки" != $encodings
+             or $receipt."образSHA256" == $receipt."контрольSHA256"
+             or any([$receipt."образSHA256",$receipt."контрольSHA256"][]; type != "string" or (test("^[0-9a-f]{64}$") | not))
+             or ."наблюдаемыеРегистры".ID_AA64PFR0_EL1[-4:-2] != "00"
+             or ($accesses | sort) != ($cases | map([.key,{"тип":"AST.Function","имя":"Undefined"}]) | sort)
+          then error("Неверная квитанция отказов прямых доступов к регистрам EL2")
+          else
+            ."деталиСистемныхДоступов" |= map(
+              directEL2RegisterKey as $key
+              | if $key != null and $byKey[$key] != null
+                then . + {"гостевойОтказ":guestRejection($receipt;$byKey[$key].word)}
+                else . end)
+          end
+      end;
+
 def directActlrEL1($operation):
     ."регистр"=="ACTLR_EL1" and ."операция"==$operation and ."именаКодировок"==["ACTLR_EL1"];
 
@@ -2765,6 +2804,7 @@ checkSemanticTrace("проверкаСемантическихПереходов
      | compareCounterRejections
      | compareCNTFRQWrite
      | compareActlrNmi
+     | compareEL2RegisterRejections($ARGS.named.aliasForms[0])
      | compareActlrEL1(."проверкаЧтенияActlrEL1EL0VZ"; "A64.MRS"; "d5381023";
          "--vz-чтение-actlr-el1-el0"; "MRS_RS_systemmove"; "X"; "сверкаЧтенияActlr")
      | compareActlrEL1(."проверкаЗаписиActlrEL1EL0VZ"; "A64.MSRregister"; "d5181023";
