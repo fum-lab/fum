@@ -2292,7 +2292,12 @@ def compareDebugOSLock:
                     type != "string" or (test("^[0-9a-f]{64}$") | not))
              or ([$matched[] | [."регистр",."операция"] | @json] | sort) != ($accesses | keys)
              or any($matched[]; ."именаКодировок" != [."регистр"] or ."условиеНаличия" != true
-                  or ."правилаПоEL".EL1."наличиеУровня" != true)
+                  or ."правилаПоEL".EL1."наличиеУровня" != true
+                  or (."регистр" == "OSECCR_EL1" and has("правилаEL1ПриOSLK") and
+                      ({"тип":"AST.Assignment","имя":null,"назначение":"X"} as $read
+                       | ."правилаEL1ПриOSLK" != (if ."операция"=="A64.MRS" then {"0":$read,"1":$read}
+                         else {"0":{"тип":"AST.Return","имя":null},
+                               "1":{"тип":"AST.Assignment","имя":null,"назначение":"OSECCR_EL1"}} end))))
           then error("Неверная квитанция блокировки отладки на EL1")
           else ."деталиСистемныхДоступов" |= map(
                 $accesses[[."регистр",."операция"] | @json] as $entry

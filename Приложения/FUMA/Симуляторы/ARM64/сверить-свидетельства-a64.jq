@@ -555,6 +555,14 @@ def attach($forms; $catalog; $witnesses; $rejections; $profile; $level; $levels;
                        | {key:$selection, value:($register."доступ"[$accessIndex]."правилаДоступа"
                            | orderedAccessBranch($accessContext + {pstateSP:$selection}))}) | from_entries)}
                 else . end
+              | if $level == "EL1" and $available == true and ."регистр" == "OSECCR_EL1"
+                   and (."операция" | IN("A64.MRS","A64.MSRregister"))
+                then ."номерЗаписи" as $accessIndex | . + {"правилаEL1ПриOSLK":
+                     (["0","1"] | map(. as $lock
+                       | {key:$lock, value:($register."доступ"[$accessIndex]."правилаДоступа"
+                          | orderedAccessBranch($accessContext + {control:($control + {OSLSR_EL1:{OSLK:$lock}})}))})
+                       | from_entries)}
+                else . end
               | if $level == "EL1" and $available == true and ."операция"=="A64.MRS"
                    and (."регистр" | IN("CNTP_TVAL_EL0","CNTV_TVAL_EL0"))
                 then ."номерЗаписи" as $accessIndex
