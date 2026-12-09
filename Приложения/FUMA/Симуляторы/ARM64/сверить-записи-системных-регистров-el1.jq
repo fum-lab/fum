@@ -5,6 +5,13 @@ def directWrite($register; $destination):
   and .["правилаПоEL"].EL1."ветвь" ==
       {"тип":"AST.Assignment","имя":null,"назначение":$destination};
 
+def mairRead:
+  .["регистр"] == "MAIR_EL1" and .["операция"] == "A64.MRS"
+  and .["именаКодировок"] == ["MAIR_EL1"] and .["условиеНаличия"] == true
+  and .["гостевоеИсполнение"] == null
+  and .["правилаПоEL"].EL1."ветвь" ==
+      {"тип":"AST.Assignment","имя":null,"назначение":"X"};
+
 if ($actual|length)==0 then . else
 (if $state then [
   ["TPIDRRO_EL0","d51bd063","d51bd062","TPIDRRO_EL0"],
@@ -24,14 +31,17 @@ if ($actual|length)==0 then . else
   ["MAIR_EL1", "d518a203", "d518a202"]
 ] | map(. + [.[0]]) end) as $cases
 | $actual[0] as $receipt
-| [$cases[][1:3][]] as $words
+| (if $state then [] else ["d538a202","d538a204","d538a205"] end) as $reads
+| ([$cases[][1:3][]] + $reads) as $words
 | .["деталиСистемныхДоступов"] as $access
 | if ($actual|length) != 1 or $receipt["сценарий"] != (if $state then "--vz-записи-состояния-el1" else "--vz-записи-системных-регистров-el1" end)
      or $receipt["уровень"] != 1 or $receipt["состояниеВосстановлено"] != true
      or $receipt["подменаОтклонена"] != true or $receipt["слова"] != $words
      or [$receipt["кодировки"][]["слово"]] != $words
      or any($receipt["кодировки"][];
-       .["путь"] != ["A64","control","systemmove","MSR_SR_systemmove"])
+  .["путь"] != ["A64","control","systemmove",
+    (if (.["слово"] | IN($reads[])) then "MRS_RS_systemmove" else "MSR_SR_systemmove" end)])
+or (($state | not) and ([$access[] | select(mairRead)] | length) != 1)
      or $receipt["образSHA256"] == $receipt["контрольSHA256"]
      or any([$receipt["образSHA256"],$receipt["контрольSHA256"]][];
        type != "string" or (test("^[0-9a-f]{64}$") | not))
@@ -48,7 +58,12 @@ if ($actual|length)==0 then . else
           "словоЗаписи":$entry[1],"словоВосстановления":$entry[2],
           "состояниеВосстановлено":true,
           "образSHA256":$receipt["образSHA256"],"контрольSHA256":$receipt["контрольSHA256"]}
-        else . end)
+elif ($reads | length) > 0 and mairRead
+then .["гостевоеИсполнение"] = {
+  "сценарий":$receipt["сценарий"],"уровень":1,"слова":$reads,
+  "состояниеВосстановлено":true,
+  "образSHA256":$receipt["образSHA256"],"контрольSHA256":$receipt["контрольSHA256"]}
+else . end)
     | .[if $state then "сверкаЗаписейСостоянияEL1" else "сверкаЗаписейСистемныхРегистровEL1" end] = $receipt
   end
 end

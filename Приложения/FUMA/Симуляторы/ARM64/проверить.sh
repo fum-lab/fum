@@ -1943,6 +1943,15 @@ case "${1:-}" in
         "$llvm_bin/llvm-objdump" -d "$output/$stem.o" |
             awk '$3 == "msr" {print $2}' | jq -Rn '[inputs]' > "$words"
         names=$(jq -cn --argjson count "$count" '[range($count) | "MSR_SR_systemmove"]')
+        if [[ $1 == --vz-записи-системных-регистров-el1 ]]; then
+            "$llvm_bin/llvm-objdump" -d "$output/$stem.o" |
+                awk '$3 == "mrs" && tolower($0) ~ /, mair_el1$/ {print $2}' |
+                jq -Rn '[inputs]' > "$output/$stem.reads.json"
+            words="$output/$stem.words.json"
+            jq -c --slurpfile reads "$output/$stem.reads.json" '. + $reads[0]' "$words" > "$output/$stem.accesses.json"
+            words="$output/$stem.accesses.json"
+            names=$(jq -c '. + ["MRS_RS_systemmove","MRS_RS_systemmove","MRS_RS_systemmove"]' <<< "$names")
+        fi
         profile=$(jq -ce --argjson names "$names" --slurpfile words "$words" \
             -f "$source_dir/сверить-кодировку-a64.jq" "$FUMA_A64_GRAPH_FORMS")
         expect_vz_shutdown "$output/$stem.Image" "$output/$stem.stdout"
