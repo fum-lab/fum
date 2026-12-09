@@ -9,6 +9,7 @@ def verifyCRC($receipt):
     | if ($receipt | length) != 1 then error("Нужна одна квитанция CRC32 Apple VM") else $receipt[0] end
     | if ."сценарий" != "--vz-crc32" or ."слово" != $code."слово"
          or ."уровень" != 1 or ."подменаОтклонена" != true or ."прямаяКодировка" != true
+         or (has("остановкаPSCI") and ."остановкаPSCI" != {"функция":"84000008","слово":"d4000002"})
          or ."вход" != "123456789" or ."результат" != "cbf43926"
          or ."образSHA256" == ."контрольSHA256"
          or ([."образSHA256", ."контрольSHA256"] | any(.[]; type != "string" or (test("^[0-9a-f]{64}$") | not)))

@@ -3664,7 +3664,12 @@ case "${1:-}" in
             direct=true
         fi
         assemble vz-crc32 -march=armv8-a+crc "${common[@]}" -DFUMA_CRC_FEATURE=1
-        word=$("$llvm_bin/llvm-objdump" -d "$output/vz-crc32.o" | awk '$3 == "crc32b" {print $2}')
+        local_disassembly=$("$llvm_bin/llvm-objdump" -d "$output/vz-crc32.o")
+        psci_words=$(printf '%s\n' "$local_disassembly" | awk '
+            $3 == "hvc" {print earlier, previous, $2}
+            $1 ~ /^[0-9a-f]+:$/ {earlier = previous; previous = $2}')
+        [[ "$psci_words" == "d2800100 f2b08000 d4000002" ]]
+        word=$(printf '%s\n' "$local_disassembly" | awk '$3 == "crc32b" {print $2}')
         [[ "$word" == 1ace418c ]]
         printf 5 > "$disk"
         truncate -s 4096 "$disk"
@@ -3688,6 +3693,7 @@ case "${1:-}" in
                 --arg control "$(shasum -a 256 < "$output/vz-crc32-control.Image" | cut -d' ' -f1)" \
                 '{"сценарий":"--vz-crc32","слово":$word,"образSHA256":$image,"контрольSHA256":$control,
                   "уровень":1,"вход":"123456789","результат":"cbf43926","подменаОтклонена":true}
+                  | . + {"остановкаPSCI":{"функция":"84000008","слово":"d4000002"}}
                   | if $direct then . + {"прямаяКодировка":true} else . end'
         else
             printf 'ARM64 CRC32B: cbf43926, несовпадение признака отклонено\n'
