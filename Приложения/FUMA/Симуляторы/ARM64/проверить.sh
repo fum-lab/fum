@@ -1957,6 +1957,15 @@ case "${1:-}" in
             -f "$source_dir/сверить-кодировку-a64.jq" "$FUMA_A64_GRAPH_FORMS")
         expect_vz_shutdown "$output/$stem.Image" "$output/$stem.stdout"
         expect_vz_timeout "$output/$stem-control.Image" "$output/$stem-control.stdout" "$output/$stem-control.stderr"
+        if [[ $1 == --vz-переключение-ttbr1-el1 ]]; then
+            assemble_source "$stem-tcr-control" "$source" -DFUMA_TTBR1 -DFUMA_BAD_TCR_RESTORE
+            expect_vz_timeout "$output/$stem-tcr-control.Image" "$output/$stem-tcr-control.stdout" "$output/$stem-tcr-control.stderr"
+            tcr_words=$("$llvm_bin/llvm-objdump" -d "$output/$stem.o" |
+                awk '$3 == "msr" && tolower($0) ~ /tcr_el1, x(26|28)$/ {print $2}' | jq -Rn '[inputs]')
+            values=$(jq -c --argjson words "$tcr_words" \
+                --arg hash "$(shasum -a 256 < "$output/$stem-tcr-control.Image" | cut -d' ' -f1)" \
+                '. + {"проверкаTCR":{"слова":$words,"верхняяТрансляция":[false,true,false],"контрольSHA256":$hash}}' <<< "$values")
+        fi
         jq -cn --arg scenario "$1" --slurpfile words "$words" --argjson profile "$profile" --argjson values "$values" \
             --arg image "$(shasum -a 256 < "$output/$stem.Image" | cut -d' ' -f1)" \
             --arg control "$(shasum -a 256 < "$output/$stem-control.Image" | cut -d' ' -f1)" \

@@ -56,6 +56,11 @@ start:
     adr x19, page_first
     bl .LmapNormalRAM
 #ifdef FUMA_TTBR1
+    ldr x21, =(page_address | 0xffff000000000000)
+    at s1e1r, x21
+    isb
+    mrs x0, PAR_EL1
+    tbz x0, #0, halt
     mrs x26, TCR_EL1
     mrs x27, TTBR1_EL1
     adr x24, .LpageL0
@@ -104,6 +109,14 @@ start:
     mrs x0, TCR_EL1
     cmp x0, x26
     b.ne halt
+    at s1e1r, x21
+    isb
+    mrs x0, PAR_EL1
+#ifdef FUMA_BAD_TCR_RESTORE
+    tbnz x0, #0, halt
+#else
+    tbz x0, #0, halt
+#endif
 #endif
     movz x0, #8
     movk x0, #0x8400, lsl #16
