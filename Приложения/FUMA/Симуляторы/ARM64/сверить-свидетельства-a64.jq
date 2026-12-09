@@ -261,6 +261,10 @@ def guardValue($context):
     elif $context.features.FEAT_NV == false and ._type == "AST.BinaryOp"
          and .left == {"_type": "AST.Function", "name": "EffectiveHCR_EL2_NVx",
                       "arguments": [], "parameters": []} then compareBitOperand("000")
+    elif $context.debugSlot != null and ._type == "AST.BinaryOp" and .op == ">="
+         and .left == {"_type":"AST.Identifier","value":"m"}
+         and .right == {"_type":"AST.Identifier","value":$context.debugSlot.limit}
+    then $context.debugSlot.index >= $context.debugSlot.count
     elif $context.timer != null and ._type == "AST.BinaryOp"
          and (.left | gicSreField)
          then compareBitOperand($context.timer."послеНастройки".ICC_SRE_EL1.SRE)
@@ -529,7 +533,18 @@ def observedControl($source; $live; $profiles; $features):
             else . end
         end
     end;
-def attach($forms; $catalog; $witnesses; $rejections; $profile; $level; $levels; $el0; $timer; $control):
+def debugSlotLimit($name; $dfr):
+    if ($dfr | type != "string" or (test("^[0-9a-f]{16}$") | not)) then null
+    elif ($name | IN("DBGBCR<n>_EL1","DBGBVR<n>_EL1")) then
+        ("0123456789abcdef" | index($dfr[12:13])) as $field
+        | {limit:"NUM_BREAKPOINTS",count:($field+1)}
+    elif ($name | IN("DBGWCR<n>_EL1","DBGWVR<n>_EL1")) then
+        ("0123456789abcdef" | index($dfr[10:11])) as $field
+        | {limit:"NUM_WATCHPOINTS",count:($field+1)}
+    else null end;
+
+def attach($forms; $catalog; $witnesses; $rejections; $profile; $level; $levels; $el0; $timer; $control; $dfr):
+
 
 
     if $profile."схема" != "fum.a64-form-conditions.1" or $profile."источник" != $forms."источник"
@@ -614,6 +629,16 @@ def attach($forms; $catalog; $witnesses; $rejections; $profile; $level; $levels;
                        then $register."доступ"[."номерЗаписи"]."правилаДоступа"
                          | orderedAccessBranch($accessContext + {timer:$timer})
                        else null end)}
+                else . end
+              | if $level == "EL1" and $available == true and $accessFeatures.FEAT_Debugv8p9 == false
+                   and (."операция" | IN("A64.MRS","A64.MSRregister"))
+                then debugSlotLimit($name; $dfr) as $limit
+                  | if $limit == null or $limit.count == 16 then .
+                    else ."номерЗаписи" as $accessIndex | . + {"правилаEL1ПоСлотуОтладки":
+                      (reduce range(0;16) as $index ({};
+                        .[$index|tostring] = ($register."доступ"[$accessIndex]."правилаДоступа"
+                          | orderedAccessDecision($accessContext + {debugSlot:($limit + {index:$index})}))))}
+                    end
                 else . end
               | if $level == "EL1" and $available == true and ."регистр" == "SP_EL0"
                    and (."операция" | IN("A64.MRS","A64.MSRregister"))
@@ -1336,7 +1361,7 @@ then
                   ($live[0].ID_AA64PFR0_EL1 | if type == "string" and test("^[0-9a-f]{16}$")
                                              then .[-1:] | reportedLevel else null end); $timer[0];
                   observedControl($forms."источник"; $live[0]; $ARGS.named.control // [];
-                                  $ARGS.named.conditions[0]."признаки"))
+                                  $ARGS.named.conditions[0]."признаки"); $live[0].ID_AA64DFR0_EL1)
       else error("Ожидался один отчёт условий форм ARM64")
       end
     | if ($ARGS.named | has("translation") | not) then .

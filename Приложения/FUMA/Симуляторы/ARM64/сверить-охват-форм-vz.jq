@@ -2494,7 +2494,10 @@ def compareDebugSlots:
                  | sort) != ($accesses | keys)
              or any(."деталиСистемныхДоступов"[];
                     $accesses[[."регистр",."операция"] | @json] as $entry
-                    | $entry != null and ."именаКодировок" != [$entry.encoding])
+                    | $entry != null and (."именаКодировок" != [$entry.encoding]
+                        or (."правилаEL1ПоСлотуОтладки" != null and
+                            ."правилаEL1ПоСлотуОтладки"[($entry.index+1)|tostring]."ветвь"
+                              != {"тип":"AST.Function","имя":"Undefined"})))
           then error("Неверная квитанция границы слотов отладки на EL1")
           else
             ."деталиСистемныхДоступов" |= map(
