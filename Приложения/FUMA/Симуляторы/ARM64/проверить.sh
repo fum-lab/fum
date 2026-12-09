@@ -941,17 +941,22 @@ case "${1:-}" in
             [[ $words == "8a210000" ]]
         fi
         machine="$output/семантический-граф.bin"
-        jq -n '[
+        jq -n --arg variant "${2:-}" '[
             {"операция":"mov","операнды":["x3","x0"]},
             {"операция":"mov","операнды":["x1","#1"]},
             {"операция":"ret","операнды":[]}
-        ]' > "$output/семантическая-оболочка.json"
+        ] + (if $variant == "--три-перехода"
+             then [{"операция":"mov","операнды":["x4","x0"]}] else [] end)' > "$output/семантическая-оболочка.json"
         jq -er -L "$source_dir" --slurpfile program "$output/семантическая-оболочка.json" \
             -f "$source_dir/собрать-граф-a64.jq" "$FUMA_A64_GRAPH_FORMS" > "$output/семантическая-оболочка.words"
         shell_words=()
         while IFS= read -r word; do shell_words+=("$word"); done < "$output/семантическая-оболочка.words"
-        [[ ${#shell_words[@]} == 3 ]]
         read -r -a transitions <<< "$words"
+        if [[ ${2:-} == --три-перехода ]]; then
+            [[ ${#shell_words[@]} == 4 ]]
+        else
+            [[ ${#shell_words[@]} == 3 ]]
+        fi
         emit_semantic_machine() {
             /usr/bin/perl -e 'print pack("V*", map {hex($_)} @ARGV)' -- "$@"
         }
@@ -961,10 +966,19 @@ case "${1:-}" in
             intermediate="$output/семантическое-промежуточное.json"
             jq --arg variant "$2" '.["шаги"][0]["аргументы"]["граф"]["результат"] |=
                 (if $variant == "--три-перехода" then .[1][1] else .[1] end)' "$definition" > "$intermediate"
-            # MOV X3, X0 фиксирует первый результат до второго перехода.
-            emit_semantic_machine "${transitions[0]}" "${shell_words[0]}" "${transitions[@]:1}" "${shell_words[@]:1}" > "$machine"
-            # В контроле снимок снимается после последнего перехода. Итог X0 прежний.
-            emit_semantic_machine "${transitions[@]}" "${shell_words[@]}" > "$output/семантический-граф-контроль.bin"
+            if [[ $2 == --три-перехода ]]; then
+                trace_flags+=(-DFUMA_CASES_TRACE_SECOND)
+                second_intermediate="$output/семантическое-второе-промежуточное.json"
+                jq '.["шаги"][0]["аргументы"]["граф"]["результат"] |= .[1]' "$definition" > "$second_intermediate"
+                prefix=("${transitions[0]}" "${shell_words[0]}" "${transitions[1]}")
+                emit_semantic_machine "${prefix[@]}" "${shell_words[3]}" "${transitions[2]}" "${shell_words[@]:1:2}" > "$machine"
+                # Сдвигаем только второй снимок. Первый снимок и итог прежние.
+                emit_semantic_machine "${prefix[@]}" "${transitions[2]}" "${shell_words[3]}" "${shell_words[@]:1:2}" \
+                    > "$output/семантический-граф-контроль.bin"
+            else
+                emit_semantic_machine "${transitions[0]}" "${shell_words[0]}" "${transitions[1]}" "${shell_words[@]:1}" > "$machine"
+                emit_semantic_machine "${transitions[@]}" "${shell_words[@]}" > "$output/семантический-граф-контроль.bin"
+            fi
         else
             emit_semantic_machine "${transitions[@]}" "${shell_words[@]:1}" > "$machine"
         fi
@@ -979,6 +993,11 @@ case "${1:-}" in
                 first=$(printf '%s' "$input" | "$probe" исполнить --определение "$intermediate" --вход текст |
                     jq -er '."результат"."значение" | tostring | select(test("^-?[0-9]+$"))')
                 row="$row, $first"
+            fi
+            if [[ ${2:-} == --три-перехода ]]; then
+                second=$(printf '%s' "$input" | "$probe" исполнить --определение "$second_intermediate" --вход текст |
+                    jq -er '."результат"."значение" | tostring | select(test("^-?[0-9]+$"))')
+                row="$row, $second"
             fi
             printf '%s\n' "$row" >> "$cases"
         done
