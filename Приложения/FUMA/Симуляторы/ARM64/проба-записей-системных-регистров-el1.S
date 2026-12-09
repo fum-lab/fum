@@ -49,6 +49,7 @@ start:
     check_write FAR_EL1, 256
     check_write SPSR_EL1, 0x80000000
     check_write CNTKCTL_EL1, 2
+    check_write MAIR_EL1, 0x80
 #endif
     movz x0, #8
     movk x0, #0x8400, lsl #16

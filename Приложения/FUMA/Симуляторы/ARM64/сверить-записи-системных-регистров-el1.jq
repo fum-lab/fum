@@ -20,7 +20,8 @@ if ($actual|length)==0 then . else
   ["ELR_EL1", "d5184023", "d5184022"],
   ["FAR_EL1", "d5186003", "d5186002"],
   ["SPSR_EL1", "d5184003", "d5184002"],
-  ["CNTKCTL_EL1", "d518e103", "d518e102"]
+  ["CNTKCTL_EL1", "d518e103", "d518e102"],
+  ["MAIR_EL1", "d518a203", "d518a202"]
 ] | map(. + [.[0]]) end) as $cases
 | $actual[0] as $receipt
 | [$cases[][1:3][]] as $words

@@ -1929,7 +1929,7 @@ case "${1:-}" in
         [[ $# == 2 && $2 == --квитанция && -f ${FUMA_A64_GRAPH_FORMS:-} ]] || exit 2
         build_vz
         stem=vz-system-register-writes-el1
-        count=14
+        count=16
         write_flags=()
         if [[ $1 == --vz-записи-состояния-el1 ]]; then
             stem=vz-state-writes-el1
