@@ -39,6 +39,13 @@ bash "$p/сверить-кодирование-целых.sh" "$build/формы
 fuma_a64_timed инвентарь AARCHMRS признаки bash "$p/инвентарь-aarchmrs.sh" "$source_dir" --признаки > "$build/признаки.json"
 fuma_a64_timed инвентарь AARCHMRS регистры bash "$p/инвентарь-aarchmrs.sh" "$source_dir" --регистры > "$build/регистры.json"
 bash "$p/проверить.sh" --vz-процессор-расширенный --дополнительные-id > "$build/снимок.json"
+image_base_id=$(shasum -a 256 < "$FUMA_A64_OUTPUT/vz-cpu.Image" | cut -d' ' -f1)
+disk_base_id=$(shasum -a 256 < "$FUMA_A64_OUTPUT/vz-cpu-1.bin" | cut -d' ' -f1)
+"${FUMA_LLVM_BIN:-/opt/homebrew/opt/llvm/bin}/llvm-objdump" -d "$FUMA_A64_OUTPUT/vz-cpu.o" |
+    awk '$3 == "mrs" && $5 ~ /^(ID_AA64|MIDR_EL1$)/ {print $5, $2}' |
+    LC_ALL=C sort -u > "$build/базовые-id.tsv"
+jq -Rn '[inputs | split(" ") | {"регистр":.[0],"слово":.[1]}]' < "$build/базовые-id.tsv" |
+    jq -e --slurpfile expected "$p/базовые-регистры-id.json" '. == $expected[0]' >/dev/null
 bash "$p/проверить.sh" --vz-процессор-расширенный --полный-снимок-id > "$build/снимок-id.json"
 image_id=$(shasum -a 256 < "$FUMA_A64_OUTPUT/vz-cpu.Image" | cut -d' ' -f1)
 disk_id=$(shasum -a 256 < "$FUMA_A64_OUTPUT/vz-cpu-1.bin" | cut -d' ' -f1)
@@ -281,6 +288,7 @@ if [[ ${2:-} == --исполнение ]]; then
         FUMA_A64_GRAPH_FORMS="$build/формы.json" bash "$p/проверить.sh" --vz-переключение-векторов-el1 --квитанция > "$build/переключения-el1.json"
         FUMA_A64_GRAPH_FORMS="$build/формы.json" bash "$p/проверить.sh" --vz-переключение-ttbr0-el1 --квитанция >> "$build/переключения-el1.json"
         FUMA_A64_GRAPH_FORMS="$build/формы.json" bash "$p/проверить.sh" --vz-переключение-ttbr1-el1 --квитанция >> "$build/переключения-el1.json"
+        bash "$p/проверить.sh" --vz-fpen-el1 --квитанция >> "$build/переключения-el1.json"
         FUMA_A64_GRAPH_FORMS="$build/формы.json" bash "$p/проверить.sh" \
             --vz-отказы-команд-отладки-el1 --квитанция > "$build/debug-instructions-el1.json"
     fi
@@ -891,6 +899,9 @@ jq -e --arg snapshotMode extra-id --argjson requireObserved "$require_observed" 
         | if ($debug | length) == 1 then . + {"проверкаОтказовКомандОтладкиEL1VZ":$debug[0]} else . end' |
     fuma_a64_timed отчёт AARCHMRS покрытие jq -e --slurpfile conditions "$build/условия.json" --slurpfile aliasForms "$build/формы.json" --slurpfile el2RegisterCases "$p/прямые-отказы-el2.json" --slurpfile atRejectionCases "$p/отказы-трансляции-alt-el.json" --slurpfile tlbiRejectionCases "$p/отказы-tlbi-alt-el.json" --slurpfile bankedRejectionCases "$p/отказы-банков-el1.json" --slurpfile registerInventory "$build/регистры.json" -f "$p/сверить-охват-форм-vz.jq" |
     jq -e --slurpfile gic "$build/gic.json" '. + {"наблюдаемыеРегистрыGIC":$gic[0]}' |
+    jq -e --arg image "$image_base_id" --arg disk "$disk_base_id" --arg mode --дополнительные-id --argjson count 17 \
+        --slurpfile inventory "$build/регистры.json" --slurpfile snapshot "$build/снимок.json" \
+        --slurpfile fixture "$p/базовые-регистры-id.json" -f "$p/сверить-чтения-id-vz.jq" |
     jq -e --arg image "$image_id" --arg disk "$disk_id" --arg mode --полный-снимок-id --argjson count 29 \
         --slurpfile inventory "$build/регистры.json" --slurpfile snapshot "$build/снимок-id.json" \
         --slurpfile fixture "$p/дополнительные-регистры-id.json" -f "$p/сверить-чтения-id-vz.jq" |

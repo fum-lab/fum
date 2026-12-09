@@ -66,8 +66,18 @@ def attachControl($catalog; $receipt; $register; $key; $scenario; $words; $effec
               else . end)
           end
       end;
-reduce $actual[] as $receipt (.; attachSwitch($catalog[0];$receipt) | attachControl($catalog[0];$receipt;"TCR_EL1";"проверкаTCR";"--vz-переключение-ttbr1-el1";
+reduce $actual[] as $receipt (.;
+  if $receipt."сценарий" == "--vz-fpen-el1" then
+    if ($receipt | del(."проверкаFPEN",."образSHA256")) !=
+        {"сценарий":"--vz-fpen-el1","уровень":1,"состояниеВосстановлено":true}
+        or ($receipt."образSHA256" | type != "string" or (test("^[0-9a-f]{64}$") | not))
+    then error("Неверный образ пробы FPEN")
+    else attachControl($catalog[0];$receipt;"CPACR_EL1";"проверкаFPEN";"--vz-fpen-el1";
+        ["d5181056","d5181054"];{"классИсключения":7,"значение":7})
+    end
+  else attachSwitch($catalog[0];$receipt) | attachControl($catalog[0];$receipt;"TCR_EL1";"проверкаTCR";"--vz-переключение-ttbr1-el1";
     ["d518205c","d518205a"];{"верхняяТрансляция":[false,true,false]})
   | attachControl($catalog[0];$receipt;"SCTLR_EL1";"проверкаSCTLR";"--vz-переключение-ttbr0-el1";
-    ["d518101b","d518101a"];{"трансляция":[true,false,true]}))
+    ["d518101b","d518101a"];{"трансляция":[true,false,true]})
+  end)
 | if ($actual|length) == 0 then . else ."проверкиПереключенийEL1VZ" = $actual end

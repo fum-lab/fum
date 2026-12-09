@@ -1925,6 +1925,23 @@ case "${1:-}" in
               "значения":$values,
               "образSHA256":$image,"контрольSHA256":$control,"подменаОтклонена":true} + $profile'
         ;;
+    --vz-fpen-el1)
+        [[ $# == 2 && $2 == --квитанция ]] || exit 2
+        build_vz
+        stem=vz-fpen-el1
+        source="$source_dir/проба-fpen-el1.S"
+        assemble_source "$stem" "$source"
+        assemble_source "$stem-control" "$source" -DFUMA_BAD_CPACR
+        expect_vz_shutdown "$output/$stem.Image" "$output/$stem.stdout"
+        expect_vz_timeout "$output/$stem-control.Image" "$output/$stem-control.stdout" "$output/$stem-control.stderr"
+        words=$("$llvm_bin/llvm-objdump" -d "$output/$stem.o" |
+            awk '$3 == "msr" && tolower($0) ~ /cpacr_el1/ && !seen[$2]++ {print $2}' | jq -Rn '[inputs]')
+        jq -cn --arg scenario "$1" --argjson words "$words" \
+            --arg image "$(shasum -a 256 < "$output/$stem.Image" | cut -d' ' -f1)" \
+            --arg control "$(shasum -a 256 < "$output/$stem-control.Image" | cut -d' ' -f1)" \
+            '{"сценарий":$scenario,"уровень":1,"образSHA256":$image,"состояниеВосстановлено":true,
+              "проверкаFPEN":{"слова":$words,"классИсключения":7,"значение":7,"контрольSHA256":$control}}'
+        ;;
     --vz-переключение-векторов-el1|--vz-переключение-ttbr0-el1|--vz-переключение-ttbr1-el1)
         [[ $# == 2 && $2 == --квитанция && -f ${FUMA_A64_GRAPH_FORMS:-} ]] || exit 2
         build_vz
@@ -1989,11 +2006,13 @@ case "${1:-}" in
         [[ $# == 2 && $2 == --квитанция && -f ${FUMA_A64_GRAPH_FORMS:-} ]] || exit 2
         build_vz
         stem=vz-system-register-writes-el1
-        count=16
+        count=18
+        read_registers='elr_el1|far_el1|spsr_el1|mair_el1|daif'
         write_flags=()
         if [[ $1 == --vz-записи-состояния-el1 ]]; then
             stem=vz-state-writes-el1
             count=12
+            read_registers='esr_el1|par_el1|dit|pan|uao'
             write_flags=(-DFUMA_STATE_WRITES)
         fi
         source="$source_dir/проба-записей-системных-регистров-el1.S"
@@ -2003,15 +2022,13 @@ case "${1:-}" in
         "$llvm_bin/llvm-objdump" -d "$output/$stem.o" |
             awk '$3 == "msr" {print $2}' | jq -Rn '[inputs]' > "$words"
         names=$(jq -cn --argjson count "$count" '[range($count) | "MSR_SR_systemmove"]')
-        if [[ $1 == --vz-записи-системных-регистров-el1 ]]; then
-            "$llvm_bin/llvm-objdump" -d "$output/$stem.o" |
-                awk '$3 == "mrs" && tolower($0) ~ /, mair_el1$/ {print $2}' |
-                jq -Rn '[inputs]' > "$output/$stem.reads.json"
-            words="$output/$stem.words.json"
-            jq -c --slurpfile reads "$output/$stem.reads.json" '. + $reads[0]' "$words" > "$output/$stem.accesses.json"
-            words="$output/$stem.accesses.json"
-            names=$(jq -c '. + ["MRS_RS_systemmove","MRS_RS_systemmove","MRS_RS_systemmove"]' <<< "$names")
-        fi
+
+        "$llvm_bin/llvm-objdump" -d "$output/$stem.o" |
+            awk -v registers="$read_registers" '$3 == "mrs" && tolower($0) ~ (", (" registers ")$") {print $2}' |
+            jq -Rn '[inputs]' > "$output/$stem.reads.json"
+        jq -c --slurpfile reads "$output/$stem.reads.json" '. + $reads[0]' "$words" > "$output/$stem.accesses.json"
+        words="$output/$stem.accesses.json"
+        names=$(jq -c '. + [range(15) | "MRS_RS_systemmove"]' <<< "$names")
         profile=$(jq -ce --argjson names "$names" --slurpfile words "$words" \
             -f "$source_dir/сверить-кодировку-a64.jq" "$FUMA_A64_GRAPH_FORMS")
         expect_vz_shutdown "$output/$stem.Image" "$output/$stem.stdout"
