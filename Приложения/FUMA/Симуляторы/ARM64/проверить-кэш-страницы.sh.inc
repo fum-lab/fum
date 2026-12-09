@@ -19,6 +19,17 @@ truncate -s $((112 * 512)) "$temp/auto-seed"
     print {$disk} $record,pack("V",crc32($record)) or die $!;
     close($disk) or die $!;
 ' -- "$temp/early" "$temp/auto-seed"
+cache_receipts="$temp/auto-receipts.jsonl"
+: > "$cache_receipts"
+record_cache_result() {
+    local variant=$1 status=$2 count=$3
+    if "$page_cache_receipt"; then
+        jq -cn --arg variant "$variant" --argjson status "$status" --argjson count "$count" \
+            --arg diskSHA256 "$(shasum -a 256 < "$disk" | cut -d' ' -f1)" '
+            {"режим":$variant,"кодВыхода":$status,"дискSHA256":$diskSHA256}
+            + (if $status == 0 then {"вычислений":$count} else {} end)' >> "$cache_receipts"
+    fi
+}
 for variant in hit absent wrong-key corrupt wrong-bytes false-hit; do
     cp "$temp/auto-seed" "$disk"
     /usr/bin/perl -MCompress::Raw::Zlib=crc32 -e '
@@ -55,9 +66,17 @@ for variant in hit absent wrong-key corrupt wrong-bytes false-hit; do
         cmp <(printf 'FUMA:VZ:PSCI:OFF\n') "$temp/auto.stdout"
     fi
     cmp "$disk" "$expected"
+    if "$page_cache_receipt"; then
+        count=8
+        if [[ $variant == hit ]]; then count=0; fi
+        record_cache_result "$variant" "$status" "$count"
+    else
     printf "Apple VM: %s — код %s\n" "$variant" "$status"
+    fi
 done
-printf 'Apple VM: попадание без вычисления; отсутствие, чужой адрес и два повреждения привели к восьми вычислениям; ложное попадание отклонено\n'
+if ! "$page_cache_receipt"; then
+    printf 'Apple VM: попадание без вычисления; отсутствие, чужой адрес и два повреждения привели к восьми вычислениям; ложное попадание отклонено\n'
+fi
 
 # Эталон полезной нагрузки и подтверждения от независимого читателя истории.
 /usr/bin/perl -MCompress::Raw::Zlib=crc32 -e '
@@ -99,5 +118,12 @@ for operation in prepare cold publish cached reject; do
         cmp <(printf 'FUMA:VZ:PSCI:OFF\n') "$temp/auto.stdout"
     fi
     cmp "$disk" "$expected"
+    record_cache_result "$operation" "$status" "$count"
 done
-printf 'Apple VM: незавершённая публикация потребовала пересчёта; после подтверждения — подкачка без вычислений; повторная публикация отклонена\n'
+if "$page_cache_receipt"; then
+    jq -es --arg imageSHA256 "$(shasum -a 256 < "$output/$page_image.Image" | cut -d' ' -f1)" '
+        {"схема":"fum.a64-vz-page-cache.1","адресСтраницы":"0x0000123456789000",
+         "адресРезультата":4120,"образSHA256":$imageSHA256,"случаи":.}' "$cache_receipts"
+else
+    printf 'Apple VM: незавершённая публикация потребовала пересчёта; после подтверждения — подкачка без вычислений; повторная публикация отклонена\n'
+fi
