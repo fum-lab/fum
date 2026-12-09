@@ -1356,6 +1356,32 @@ case "${1:-}" in
               "классИсключения":0,"слова":$words[0],
               "образSHA256":$image,"контрольSHA256":$control,"подменаОтклонена":true} + $profile'
         ;;
+    --vz-граница-слотов-отладки-el1)
+        [[ $# == 2 && $2 == --квитанция ]] || exit 2
+        build_vz
+        stem=vz-debug-slots-el1
+        source="$source_dir/проба-отказов-ctlr-nmi-el1.S"
+        assemble_source "$stem" "$source" -DFUMA_DEBUG_SLOTS
+        assemble_source "$stem-control" "$source" -DFUMA_DEBUG_SLOTS -DFUMA_BAD_SYS_AVAILABILITY
+        words=$("$llvm_bin/llvm-objdump" -d "$output/$stem.o" |
+            awk 'tolower($0) ~ /dbg[bw][vc]r/ && $2 !~ /^(d5300583|d53005a3|d53003c3|d53003e3)$/ {print $2}' |
+            jq -Rn '[inputs]')
+        expected='["d5300584","d5100584","d53005a4","d51005a4","d53003c4","d51003c4","d53003e4","d51003e4","d5300683","d510069f","d53006a3","d51006bf","d53004c3","d51004df","d53004e3","d51004ff"]'
+        jq -en --argjson actual "$words" --argjson expected "$expected" '$actual == $expected' >/dev/null
+        bounded "$output/vz" --проверить-arm64 "$output/$stem.Image" > "$output/$stem.stdout"
+        printf 'FUMA:VZ:PSCI:OFF\n' | cmp - "$output/$stem.stdout"
+        status=0
+        bounded "$output/vz" --проверить-arm64 "$output/$stem-control.Image" \
+            > "$output/$stem-control.stdout" 2> "$output/$stem-control.stderr" || status=$?
+        [[ "$status" == 4 && ! -s "$output/$stem-control.stdout" ]]
+        printf 'FUMA:VZ:TIMEOUT\n' | cmp - "$output/$stem-control.stderr"
+        jq -cn --arg scenario "$1" --argjson words "$words" \
+            --arg image "$(shasum -a 256 < "$output/$stem.Image" | cut -d' ' -f1)" \
+            --arg control "$(shasum -a 256 < "$output/$stem-control.Image" | cut -d' ' -f1)" \
+            '{"сценарий":$scenario,"уровень":1,"уровеньОбработчика":1,"классИсключения":0,
+              "BRPs":5,"WRPs":3,"словаИсполнения":$words[:8],"словаОтказа":$words[8:],
+              "значенияСохранены":true,"образSHA256":$image,"контрольSHA256":$control,"подменаОтклонена":true}'
+        ;;
     --vz-smc-el1)
         [[ $# == 2 && $2 == --квитанция && -f ${FUMA_A64_GRAPH_FORMS:-} ]] || exit 2
         build_vz

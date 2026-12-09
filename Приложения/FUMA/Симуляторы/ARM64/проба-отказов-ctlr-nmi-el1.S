@@ -18,7 +18,7 @@ start:
     mrs x0, ID_AA64PFR0_EL1
     ubfx x0, x0, #8, #8
     cbnz x0, halt
-#ifndef FUMA_DEBUG_INSTRUCTIONS
+#if !defined(FUMA_DEBUG_INSTRUCTIONS) && !defined(FUMA_DEBUG_SLOTS)
     mrs x0, ID_AA64PFR1_EL1
     ubfx x0, x0, #36, #4
     cbnz x0, halt
@@ -27,6 +27,26 @@ start:
     msr VBAR_EL1, x0
     isb
     mov x20, #0
+#ifdef FUMA_DEBUG_SLOTS
+    mrs x0, ID_AA64DFR0_EL1
+    ubfx x1, x0, #12, #4
+    cmp x1, #5
+    b.ne halt
+    ubfx x1, x0, #20, #4
+    cmp x1, #3
+    b.ne halt
+.macro verify_slot reg
+    mrs x4, \reg
+    msr \reg, x4
+    mrs x3, \reg
+    cmp x3, x4
+    b.ne halt
+.endm
+    verify_slot DBGBVR5_EL1
+    verify_slot DBGBCR5_EL1
+    verify_slot DBGWVR3_EL1
+    verify_slot DBGWCR3_EL1
+#endif
 restricted:
 #ifdef FUMA_DEBUG_INSTRUCTIONS
     dcps1 #0x51
@@ -35,6 +55,15 @@ restricted:
     drps
     hlt #0x51
     sysl x9, #0, c0, c0, #0
+#elif defined(FUMA_DEBUG_SLOTS)
+    mrs x3, DBGBVR6_EL1
+    msr DBGBVR6_EL1, xzr
+    mrs x3, DBGBCR6_EL1
+    msr DBGBCR6_EL1, xzr
+    mrs x3, DBGWVR4_EL1
+    msr DBGWVR4_EL1, xzr
+    mrs x3, DBGWCR4_EL1
+    msr DBGWCR4_EL1, xzr
 #else
     mrs x3, ACTLR_EL2
     mrs x3, S3_0_C12_C9_5
