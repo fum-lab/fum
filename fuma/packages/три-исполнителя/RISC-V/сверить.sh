@@ -223,7 +223,11 @@ while IFS= read -r name; do
                 | tojson + "\n" | halt_error(1)
               else ."машиннаяФорма" | objects end
         ' > "$output/машинная-форма.json"
-    "$probe" исполнить --определение "$own/переводчик.json" --вход текст < "$output/машинная-форма.json" |
+    translator="$own/переводчик.json"
+    if jq -e 'has("узлы")' "$output/машинная-форма.json" >/dev/null; then
+        translator="$own/переводчик-цепочки.json"
+    fi
+    "$probe" исполнить --определение "$translator" --вход текст < "$output/машинная-форма.json" |
         jq -ej '."результат"."значение" | fromjson | .rv64 | strings' > "$output/граф.S"
     /usr/bin/perl -Mutf8 -MJSON::PP -0777 -e '
         my ($quick, $file) = @ARGV;
