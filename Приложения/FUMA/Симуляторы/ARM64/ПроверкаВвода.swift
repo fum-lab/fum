@@ -2,7 +2,10 @@ import AppKit
 import os
 import Virtualization
 
-private enum ProbeError: Error { case arguments, guest, timeout, event }
+private enum ProbeError: Error {
+    case arguments, guest, timeout, event
+    case frameTimeout(expected: String, requests: Int, reports: Int, captured: Bool, stopped: Bool)
+}
 
 @available(macOS 27.0, *)
 private final class WindowInputDevice: NSObject, VZCustomVirtioDeviceConfigurationDelegate, VZCustomVirtioDeviceDelegate {
@@ -345,12 +348,19 @@ struct KeyboardProbe {
                 let folder = disk.deletingLastPathComponent()
                 func checkFrame(after batch: Int, expected: String, filename: String) async throws {
                     let capture = folder.appendingPathComponent(filename)
+                    var captured = false
                     while true {
-                        if device.requestCount > batch,
-                           let (_, image) = try FrameProbe.captureWindow(window, to: capture),
-                           FrameProbe.matchesSheet(image, expected: expected) { return }
+                        let requests = device.requestCount
+                        if requests > batch,
+                           let (_, image) = try FrameProbe.captureWindow(window, to: capture) {
+                            captured = true
+                            if FrameProbe.matchesSheet(image, expected: expected) { return }
+                        }
                         if let error = outcome.error { throw error }
-                        guard ContinuousClock.now < deadline, !outcome.stopped else { throw ProbeError.timeout }
+                        guard ContinuousClock.now < deadline, !outcome.stopped else {
+                            throw ProbeError.frameTimeout(expected: expected, requests: requests,
+                                reports: device.receivedCount, captured: captured, stopped: outcome.stopped)
+                        }
                         try await Task.sleep(for: .milliseconds(50))
                     }
                 }
