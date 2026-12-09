@@ -292,6 +292,20 @@ def assignmentDestination:
          and all(.values[]; ._type == "AST.Identifier" and (.value | type) == "string")
     then [.values[].value] | join(".")
     else null end;
+def systemTrapDetails:
+    if ._type != "AST.Function" or .parameters != [] then {}
+    else
+      (if .name == "AArch64_SystemAccessTrap" and (.arguments | length) == 2
+       then [.arguments[0] | levelAtom]
+       elif .name == "AArch64_SystemAccessTraptoEL1orEL2" and (.arguments | length) == 1
+       then ["EL1","EL2"]
+       else [] end) as $targets
+      | .arguments[-1] as $class
+      | if ($targets | length) == 0 or any($targets[]; . == null)
+           or $class._type != "AST.Integer"
+           or ($class.value | type != "number" or . < 0 or . > 63 or floor != .)
+        then {} else {"перехват":{"уровни":$targets,"классИсключения":$class.value}} end
+    end;
 def orderedAccessDecision($context):
     if type == "array" then
         [limit(1; .[] |
@@ -310,7 +324,7 @@ def orderedAccessDecision($context):
     elif ._type == "AST.Assignment" then
         {"ветвь":{"тип":._type, "имя":null, "назначение":(.var | assignmentDestination)}}
     elif ._type | IN("AST.Return", "AST.Function") then
-        {"ветвь":{"тип":._type, "имя":(.name // null)}}
+        {"ветвь":{"тип":._type, "имя":(.name // null)}} + systemTrapDetails
     else {"причина":"неизвестный-узел-правила"} end;
 def orderedAccessBranch($context):
     orderedAccessDecision($context) | ."ветвь";
