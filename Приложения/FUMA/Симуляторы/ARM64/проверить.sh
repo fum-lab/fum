@@ -1309,7 +1309,7 @@ case "${1:-}" in
         printf 'Apple VM: два кадра RAM, версии 1 → 2 → 1, по 4096 байт через VirtIO\n'
         printf 'Apple VM: обе версии по 0x0000123456789000, первые результаты FUMA %s, %s, общая страница %s\n' "${values[0]}" "${values[8]}" "${values[16]}"
         ;;
-    --vz-отказы-actlr-nmi-el1|--vz-отказы-регистров-el2-на-el1|--vz-отказы-трансляции-el1|--vz-отказы-tlbi-el1|--vz-чтение-actlr-el1-el0|--vz-запись-actlr-el1-el0|--vz-отказы-команд-отладки-el1)
+    --vz-отказы-actlr-nmi-el1|--vz-отказы-регистров-el2-на-el1|--vz-отказы-трансляции-el1|--vz-отказы-tlbi-el1|--vz-отказы-банков-el1|--vz-чтение-actlr-el1-el0|--vz-запись-actlr-el1-el0|--vz-отказы-команд-отладки-el1)
         [[ $# == 2 && $2 == --квитанция && -f ${FUMA_A64_GRAPH_FORMS:-} ]] || exit 2
         build_vz
         stem=vz-actlr-nmi-el1
@@ -1326,7 +1326,7 @@ case "${1:-}" in
             names='["DCPS1_DC_exception","DCPS2_DC_exception","DCPS3_DC_exception","DRPS_64E_branch_reg","HLT_EX_exception","SYSL_RC_systeminstrs"]'
             instruction_pattern='^(dcps[123]|drps|hlt|sysl)$'
             probe_flags=(-DFUMA_DEBUG_INSTRUCTIONS)
-        elif [[ $1 == --vz-отказы-регистров-el2-на-el1 || $1 == --vz-отказы-трансляции-el1 || $1 == --vz-отказы-tlbi-el1 ]]; then
+        elif [[ $1 == --vz-отказы-регистров-el2-на-el1 || $1 == --vz-отказы-трансляции-el1 || $1 == --vz-отказы-tlbi-el1 || $1 == --vz-отказы-банков-el1 ]]; then
             stem=vz-el2-register-rejections
             cases="$source_dir/прямые-отказы-el2.json"
             instruction_pattern='^(mrs|msr)$'
@@ -1338,6 +1338,9 @@ case "${1:-}" in
                 stem=vz-tlbi-rejections
                 cases="$source_dir/отказы-tlbi-alt-el.json"
                 instruction_pattern='^(tlbi|sys)$'
+            elif [[ $1 == --vz-отказы-банков-el1 ]]; then
+                stem=vz-banked-register-rejections
+                cases="$source_dir/отказы-банков-el1.json"
             fi
             jq -er '.[] | "    .inst 0x" + ."слово"' "$cases" > "$output/$stem.inc"
             words_pattern=$(jq -er '"^(" + (map(."слово") | join("|")) + ")$"' "$cases")

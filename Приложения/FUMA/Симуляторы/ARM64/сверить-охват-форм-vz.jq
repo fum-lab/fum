@@ -2091,6 +2091,34 @@ def compareUnavailableLevelRejections($catalog; $receipt; $scenario; $sourceCase
           end
       end;
 
+def attachESRSharedRejections($registers):
+    if ."проверкаОтказовРегистровEL2НаEL1VZ" == null then .
+    else
+      def esrFields($register; $operation):
+        [$registers."регистры"[] | select(."имя"==$register)
+         | ."доступ"[] | select(."операция"==$operation)
+         | ."кодировка"[] | select(.asmvalue=="ESR_EL2") | .encodings];
+      INDEX(."деталиСистемныхДоступов"[]
+         | select(."регистр"=="ESR_EL2" and ."именаКодировок"==["ESR_EL2"]); ."операция") as $direct
+      | ["A64.MRS","A64.MSRregister"] as $operations
+      | if any($operations[];
+            . as $op
+            | esrFields("ESR_EL1";$op) as $aliasFields
+            | ($aliasFields|length)!=1 or $aliasFields!=esrFields("ESR_EL2";$op)
+              or $direct[$op]."гостевойОтказ"."сценарий"!="--vz-отказы-регистров-el2-на-el1")
+           or ([."деталиСистемныхДоступов"[]
+                 | select(."регистр"=="ESR_EL1" and ."именаКодировок"==["ESR_EL2"])
+                 | select(."правилаПоEL".EL1."ветвь"=={"тип":"AST.Function","имя":"Undefined"})
+                 | ."операция"] | sort) != ($operations | sort)
+        then error("Свидетельство общей кодировки ESR_EL2 не соответствует каталогу")
+        else ."деталиСистемныхДоступов" |= map(
+          if ."регистр"=="ESR_EL1" and ."именаКодировок"==["ESR_EL2"]
+            then ."гостевойОтказ" = $direct[."операция"]."гостевойОтказ"
+                 | ."источникОбщейКодировки" = "ESR_EL2"
+            else . end)
+        end
+    end;
+
 def directActlrEL1($operation):
     ."регистр"=="ACTLR_EL1" and ."операция"==$operation and ."именаКодировок"==["ACTLR_EL1"];
 
@@ -2840,10 +2868,12 @@ checkSemanticTrace("проверкаСемантическихПереходов
      | compareActlrNmi
      | compareUnavailableLevelRejections($ARGS.named.aliasForms[0]; ."проверкаОтказовРегистровEL2НаEL1VZ";
          "--vz-отказы-регистров-el2-на-el1"; $ARGS.named.el2RegisterCases[0])
-     | compareUnavailableLevelRejections($ARGS.named.aliasForms[0]; ."проверкаОтказовТрансляцииEL1VZ";
+     | attachESRSharedRejections($ARGS.named.registerInventory[0])     | compareUnavailableLevelRejections($ARGS.named.aliasForms[0]; ."проверкаОтказовТрансляцииEL1VZ";
          "--vz-отказы-трансляции-el1"; $ARGS.named.atRejectionCases[0])
      | compareUnavailableLevelRejections($ARGS.named.aliasForms[0]; ."проверкаОтказовTLBIEL1VZ";
          "--vz-отказы-tlbi-el1"; $ARGS.named.tlbiRejectionCases[0])
+     | compareUnavailableLevelRejections($ARGS.named.aliasForms[0]; ."проверкаОтказовБанковEL1VZ";
+         "--vz-отказы-банков-el1"; $ARGS.named.bankedRejectionCases[0])
      | compareActlrEL1(."проверкаЧтенияActlrEL1EL0VZ"; "A64.MRS"; "d5381023";
          "--vz-чтение-actlr-el1-el0"; "MRS_RS_systemmove"; "X"; "сверкаЧтенияActlr")
      | compareActlrEL1(."проверкаЗаписиActlrEL1EL0VZ"; "A64.MSRregister"; "d5181023";
