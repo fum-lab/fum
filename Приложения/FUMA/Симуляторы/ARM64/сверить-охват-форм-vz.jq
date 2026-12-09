@@ -2074,6 +2074,18 @@ def comparePageRemap:
           end
       end;
 
+def compareInitialGicSre:
+    ."проверкаНачальногоSREEL1VZ" as $receipt
+    | if $receipt == null then .
+      elif ($receipt | del(."образSHA256",."контрольSHA256")) != {
+             "сценарий":"--vz-начальный-sre-el1","уровень":1,
+             "начальноеSRE":1,"подменаОтклонена":true}
+           or $receipt."образSHA256" == $receipt."контрольSHA256"
+           or any([$receipt."образSHA256",$receipt."контрольSHA256"][];
+                  type != "string" or (test("^[0-9a-f]{64}$") | not))
+      then error("Неверная квитанция начального SRE на EL1")
+      else . end;
+
 def compareGicPriority:
     ."проверкаПриоритетаGICEL1VZ" as $receipt
     | if $receipt == null then .
@@ -2496,6 +2508,7 @@ checkCompareSwapContention
      | compareTvalEnable
      | compareIcPublication
      | comparePageRemap
+     | compareInitialGicSre
      | compareGicPriority
      | compareGicActivePriorities
      | compareGicOrder
