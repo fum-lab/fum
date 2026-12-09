@@ -2226,6 +2226,36 @@ def compareRunningDebugRejections:
           end
       end;
 
+def compareDebugChannel:
+    ."проверкаКаналаОтладкиEL1VZ" as $receipt
+    | if $receipt == null then .
+      else
+        [["MDCCINT_EL1","A64.MRS",["d5300203","d5300204"]],
+         ["MDCCINT_EL1","A64.MSRregister",["d5100203"]],
+         ["MDCCSR_EL0","A64.MRS",["d5330105","d5330106"]]] as $records
+        | INDEX($records[]; .[0:2] | @json) as $accesses
+        | [ ."деталиСистемныхДоступов"[]
+            | select($accesses[[."регистр",."операция"] | @json] != null)] as $matched
+        | if ($receipt | del(."образSHA256",."контрольSHA256")) != {
+               "сценарий":"--vz-канал-отладки-el1","уровень":1,"Halted":false,
+               "MDCCINTСохранён":true,"MDCCSRСтабилен":true,
+               "слова":([$records[][2][]] | sort),"подменаОтклонена":true}
+             or $receipt."образSHA256" == $receipt."контрольSHA256"
+             or any([$receipt."образSHA256",$receipt."контрольSHA256"][];
+                    type != "string" or (test("^[0-9a-f]{64}$") | not))
+             or ([$matched[] | [."регистр",."операция"] | @json] | sort) != ($accesses | keys)
+             or any($matched[]; ."именаКодировок" != [."регистр"] or ."условиеНаличия" != true
+                  or ."правилаПоEL".EL1."наличиеУровня" != true)
+          then error("Неверная квитанция канала отладки на EL1")
+          else ."деталиСистемныхДоступов" |= map(
+                $accesses[[."регистр",."операция"] | @json] as $entry
+                | if $entry == null then . else
+                    . + {"гостевоеИсполнение":
+                     ($receipt | {"сценарий","уровень","Halted","образSHA256","контрольSHA256","слова":$entry[2]})}
+                  end)
+          end
+      end;
+
 def compareDebugBank:
     ."проверкаГраницОтладкиEL1VZ" as $receipt
     | if $receipt == null then .
@@ -2419,6 +2449,7 @@ checkCompareSwapContention
      | compareGicOrder
      | compareDebugBank
      | compareRunningDebugRejections
+     | compareDebugChannel
      | compareDebugEvent
      | comparePhysicalTimerRejections
      | compareVirtualTimerRejections

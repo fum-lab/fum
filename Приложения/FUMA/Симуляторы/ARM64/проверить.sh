@@ -1372,6 +1372,31 @@ case "${1:-}" in
               "слова":$words,
               "образSHA256":$image,"контрольSHA256":$control,"подменаОтклонена":true}'
         ;;
+    --vz-канал-отладки-el1)
+        [[ $# == 2 && $2 == --квитанция ]] || exit 2
+        build_vz
+        stem=vz-debug-channel-el1
+        source="$source_dir/проба-канала-отладки-el1.S"
+        assemble_source "$stem" "$source"
+        assemble_source "$stem-control" "$source" -DFUMA_BAD_DEBUG_CHANNEL
+        words=(d5100203 d5300203 d5300204 d5330105 d5330106)
+        "$llvm_bin/llvm-objdump" -d "$output/$stem.o" |
+            awk 'toupper($0) ~ /MDCCINT_EL1|MDCCSR_EL0/ {print $2}' | sort -u |
+            cmp <(printf '%s\n' "${words[@]}") -
+        bounded "$output/vz" --проверить-arm64 "$output/$stem.Image" > "$output/$stem.stdout"
+        printf 'FUMA:VZ:PSCI:OFF\n' | cmp - "$output/$stem.stdout"
+        status=0
+        bounded "$output/vz" --проверить-arm64 "$output/$stem-control.Image" \
+            > "$output/$stem-control.stdout" 2> "$output/$stem-control.stderr" || status=$?
+        [[ "$status" == 4 && ! -s "$output/$stem-control.stdout" ]]
+        printf 'FUMA:VZ:TIMEOUT\n' | cmp - "$output/$stem-control.stderr"
+        jq -cn --arg scenario "$1" --argjson words "$(printf '%s\n' "${words[@]}" | jq -Rn '[inputs]')" \
+            --arg image "$(shasum -a 256 < "$output/$stem.Image" | cut -d' ' -f1)" \
+            --arg control "$(shasum -a 256 < "$output/$stem-control.Image" | cut -d' ' -f1)" \
+            '{"сценарий":$scenario,"уровень":1,"Halted":false,"MDCCINTСохранён":true,"MDCCSRСтабилен":true,
+              "слова":$words,
+              "образSHA256":$image,"контрольSHA256":$control,"подменаОтклонена":true}'
+        ;;
     --vz-границы-отладки-el1)
         [[ $# == 2 && $2 == --квитанция ]] || exit 2
         build_vz
