@@ -5,7 +5,10 @@ def int64Text:
 def validSector64:
     (."аргументы" | type == "array" and length == 3 and all(.[]; int64Text))
     and (."значение" | int64Text)
-    and (."признакУспеха" == 1 or (."признакУспеха" == 0 and ."значение" == "0"))
+    and (if all(."аргументы"[]; ltrimstr("-") | length < 7 or (length == 7 and . <= "1000000"))
+         then (."аргументы"|map(tonumber)) as [$a,$b,$c]
+              | ."признакУспеха" == 1 and ."значение" == (($a*$c+$b)|tostring)
+         else ."признакУспеха" == 0 and ."значение" == "0" end)
     and all([."входSHA256", ."дискSHA256"][]; type == "string" and test("^[0-9a-f]{64}$"))
     and ."входSHA256" != ."дискSHA256";
 if ($receipts | length) == 0 then .
