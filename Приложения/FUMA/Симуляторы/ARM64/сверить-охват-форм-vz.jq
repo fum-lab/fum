@@ -1457,6 +1457,13 @@ def profileStatus:
     else "условие-не-определено"
     end;
 
+def checkedOperandTuples:
+    ."областьОперандов"."поля" as $fields
+    | [."квитанцииГостевогоИсполнения"[]? | ."поляКодировки" as $decoded
+       | [$fields[] | $decoded[.]]
+       | select(all(.[]; type == "string" and test("^[01]+$")))]
+    | unique | length;
+
 def formCoverage($guest; $live):
     (if ."тип" == "Instruction.Instruction" then $live[."путь" | @json] else null end) as $levels
     | [."машинныеСловаГрафов"[]?
@@ -1476,7 +1483,7 @@ def formCoverage($guest; $live):
             end),
         "уровниИсполнения": ([$executed[][], (."гостевоеИсполнение"."уровень" | numbers), $levels.success[]?, (."свидетельства"[]."уровень" | numbers)] | unique),
         "уровниОтказа": $failures
-      };
+      } + (if has("областьОперандов") then {"провереноНаборовОперандов":checkedOperandTuples} else {} end);
 
 def guestRejection($receipt; $word):
     {"сценарий":$receipt."сценарий", "уровеньОтказа":$receipt."уровеньОтказа",
