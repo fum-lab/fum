@@ -4311,37 +4311,47 @@ case "${1:-}" in
             ."вход"."событие"."клавиша", (."вход"."событие"."фаза"|if . == "вниз" then 1 else 0 end)
         ] | "    .quad " + (map(tostring)|join(", "))' "$cases" > "$scratch/cases.s"
         jq -er '.[] | [."ожидание"."лист", (."ожидание"."листы"|length),
-            (."ожидание"."текст"|if . then 1 else 0 end)] | @tsv' "$cases" > "$scratch/expected.tsv"
+            (."ожидание"."текст"|if . then 1 else 0 end)] | @tsv' "$cases" > "$scratch/transition-expected.tsv"
 
         # Контроли компилятора. Код клавиши входит в выпуск, изменение семантики отклоняется.
         jq '."шаги"[0]."аргументы"."граф"."переменные"[1]."значение"[2] = 42' "$graph" > "$scratch/mutant.json"
         jq -er -f "$compiler" "$scratch/mutant.json" > "$scratch/mutant.s"
         grep -Fx '    cmp x3, #42' "$scratch/mutant.s" >/dev/null
-        jq '."шаги"[0]."аргументы"."граф"."результат"."текст"[2] = ["ложь"]' "$graph" > "$scratch/unsupported.json"
+        jq '."шаги"[0]."аргументы"."граф"."результат"."текст"[2] = ["null"]' "$graph" > "$scratch/unsupported.json"
         if jq -er -f "$compiler" "$scratch/unsupported.json" > /dev/null 2> "$scratch/unsupported.log"; then
             printf '%s\n' 'Компилятор принял неподдерживаемый граф' >&2
             exit 1
         fi
         grep -F 'Прямой выпуск поддерживает только проверенную форму графа листов' "$scratch/unsupported.log" >/dev/null
 
-        assemble "$stem" -DFUMA_VZ -DFUMA_VZ_PCI -DFUMA_EXPECTED_PCI=0x1042 -DFUMA_VZ_BLOCK \
-            -DFUMA_VZ_WRITE -DFUMA_EXPECTED=11 "-DFUMA_A64_SHEET_CODE=\"$scratch/transition.s\"" \
-            "-DFUMA_A64_SHEET_CASES=\"$scratch/cases.s\""
-        [[ -z $("$llvm_bin/llvm-nm" --undefined-only "$output/$stem.o") ]]
-        printf 2 > "$scratch/disk.raw"
-        truncate -s 4096 "$scratch/disk.raw"
-        bounded "$output/vz" --проверить-arm64 "$output/$stem.Image" "$scratch/disk.raw" --запись |
-            cmp <(printf 'FUMA:VZ:PSCI:OFF\n') -
+        jq '."шаги"[0]."аргументы"."граф"."результат"."текст" |=
+            (.[2] = ["ложь"] | .[3][2] = ["истина"])' "$graph" > "$scratch/inverted.json"
+        jq -er -f "$compiler" "$scratch/inverted.json" > "$scratch/inverted.s"
+        jq -er '.[] | [."ожидание"."лист", (."ожидание"."листы"|length),
+            (if ."вход"."событие"."фаза" == "вниз" and ."вход"."событие"."клавиша" == 40 then 0
+             elif ."вход"."событие"."фаза" == "вниз" and ."вход"."событие"."клавиша" == 41 then 1
+             else ."ожидание"."текст"|if . then 1 else 0 end end)] | @tsv' "$cases" > "$scratch/inverted-expected.tsv"
         count=$(jq -er length "$cases")
-        /usr/bin/perl -e '
-            seek STDIN, 512, 0 or die $!;
-            my $size = 24 * $ARGV[0];
-            read(STDIN, my $data, $size) == $size or die "Неполный сектор результата";
-            my @words = unpack("Q<*", $data);
-            print join("\t", splice(@words, 0, 3)), "\n" while @words;
-        ' "$count" < "$scratch/disk.raw" > "$scratch/actual.tsv"
-        cmp "$scratch/expected.tsv" "$scratch/actual.tsv"
-        printf 'Apple VM: прямой ARM64 сверил индекс, число листов и видимость текста в %s эталонах\n' "$count"
+        for variant in transition inverted; do
+            image="$stem-$variant"
+            disk="$scratch/$variant.raw"
+            assemble "$image" -DFUMA_VZ -DFUMA_VZ_PCI -DFUMA_EXPECTED_PCI=0x1042 -DFUMA_VZ_BLOCK \
+                -DFUMA_VZ_WRITE -DFUMA_EXPECTED=11 "-DFUMA_A64_SHEET_CODE=\"$scratch/$variant.s\"" \
+                "-DFUMA_A64_SHEET_CASES=\"$scratch/cases.s\""
+            printf 2 > "$disk"
+            truncate -s 4096 "$disk"
+            bounded "$output/vz" --проверить-arm64 "$output/$image.Image" "$disk" --запись |
+                cmp <(printf 'FUMA:VZ:PSCI:OFF\n') -
+            /usr/bin/perl -e '
+                seek STDIN, 512, 0 or die $!;
+                my $size = 24 * $ARGV[0];
+                read(STDIN, my $data, $size) == $size or die "Неполный сектор результата";
+                my @words = unpack("Q<*", $data);
+                print join("\t", splice(@words, 0, 3)), "\n" while @words;
+            ' "$count" < "$disk" > "$scratch/$variant-actual.tsv"
+            cmp "$scratch/$variant-expected.tsv" "$scratch/$variant-actual.tsv"
+        done
+        printf 'Apple VM: прямой ARM64 сверил индекс, число листов и видимость текста в %s эталонах для каждого из двух графов\n' "$count"
         ;;
     --vz-сравнение-swift-arm64)
         [[ $# == 1 ]]

@@ -3,10 +3,13 @@
 def input($path): ["путь", ["переменная", "вход"]] + $path;
 def variable($name): ["переменная", $name];
 def key: type == "number" and . == floor and . >= 0 and . <= 255;
+def visibility: . == ["истина"] or . == ["ложь"];
 
 ."шаги"[0]."аргументы"."граф" as $graph
 | $graph."переменные"[1]."значение"[2] as $create
 | $graph."результат"."текст"[3][1][2] as $hide
+| $graph."результат"."текст"[2] as $createVisibility
+| $graph."результат"."текст"[3][2] as $hideVisibility
 | if ($create | key) and ($hide | key) and $create != $hide then . else
     error("Некорректные коды перехода листа")
   end
@@ -22,11 +25,12 @@ def key: type == "number" and . == floor and . >= 0 and . <= 255;
     "результат": {
       "лист": ["если", variable("новый"), ["длина", variable("листы")], input(["лист"])],
       "листы": ["если", variable("новый"), ["соединить-массивы", variable("листы"), ["массив", ""]], variable("листы")],
-      "текст": ["если", variable("новый"), ["истина"],
-        ["если", ["равно", variable("клавиша"), $hide], ["ложь"], input(["текст"])]]
+      "текст": ["если", variable("новый"), $createVisibility,
+        ["если", ["равно", variable("клавиша"), $hide], $hideVisibility, input(["текст"])]]
     }
   } as $supported
-| if $graph == $supported and (."шаги" | length) == 1
+| if ($createVisibility | visibility) and ($hideVisibility | visibility)
+     and $graph == $supported and (."шаги" | length) == 1
      and ."шаги"[0]."оператор" == "вычислить-JSON"
      and ."определения" == [] and ."правила" == []
   then
@@ -36,11 +40,12 @@ def key: type == "number" and . == floor and . >= 0 and . <= 255;
     "    b.ne .LsheetCheckHide",
     "    mov x0, x1",
     "    add x1, x1, #1",
-    "    mov x2, #1",
+    "    mov x2, #\(if $createVisibility == ["истина"] then 1 else 0 end)",
     "    ret",
     ".LsheetCheckHide:",
     "    cmp x3, #\($hide)",
-    "    csel x2, xzr, x2, eq",
+    (if $hideVisibility == ["истина"] then "    csinc x2, x2, xzr, ne"
+     else "    csel x2, xzr, x2, eq" end),
     ".LsheetReturn:",
     "    ret"
   else error("Прямой выпуск поддерживает только проверенную форму графа листов")
