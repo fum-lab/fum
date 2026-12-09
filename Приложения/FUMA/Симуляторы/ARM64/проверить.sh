@@ -1338,6 +1338,32 @@ case "${1:-}" in
               "классИсключения":0,"слова":$words[0],
               "образSHA256":$image,"контрольSHA256":$control,"подменаОтклонена":true} + $profile'
         ;;
+    --vz-smc-el1)
+        [[ $# == 2 && $2 == --квитанция && -f ${FUMA_A64_GRAPH_FORMS:-} ]] || exit 2
+        build_vz
+        stem=vz-smc-el1
+        source="$source_dir/проба-smc-el1.S"
+        assemble_source "$stem" "$source"
+        assemble_source "$stem-control" "$source" -DFUMA_BAD_SMC_RESULT
+        word=$("$llvm_bin/llvm-objdump" -d "$output/$stem.o" | awk '$3=="smc" {print $2}')
+        [[ "$word" == d4000a23 ]]
+        printf '%s\n' "$word" | jq -Rn '[inputs]' > "$output/$stem.words.json"
+        profile=$(jq -ce --argjson names '["SMC_EX_exception"]' \
+            --slurpfile words "$output/$stem.words.json" -f "$source_dir/сверить-кодировку-a64.jq" "$FUMA_A64_GRAPH_FORMS")
+        bounded "$output/vz" --проверить-arm64 "$output/$stem.Image" > "$output/$stem.stdout"
+        printf 'FUMA:VZ:PSCI:OFF\n' | cmp - "$output/$stem.stdout"
+        status=0
+        bounded "$output/vz" --проверить-arm64 "$output/$stem-control.Image" \
+            > "$output/$stem-control.stdout" 2> "$output/$stem-control.stderr" || status=$?
+        [[ "$status" == 4 && ! -s "$output/$stem-control.stdout" ]]
+        printf 'FUMA:VZ:TIMEOUT\n' | cmp - "$output/$stem-control.stderr"
+        jq -cn --arg scenario "$1" --arg word "$word" --argjson profile "$profile" \
+            --arg image "$(shasum -a 256 < "$output/$stem.Image" | cut -d' ' -f1)" \
+            --arg control "$(shasum -a 256 < "$output/$stem-control.Image" | cut -d' ' -f1)" \
+            '{"сценарий":$scenario,"уровень":1,"слово":$word,
+              "доX0":"00000000ffffffff","послеX0":"00000000ffffffff",
+              "образSHA256":$image,"контрольSHA256":$control,"подменаОтклонена":true} + $profile'
+        ;;
     --vz-переназначение-страницы-el1)
         [[ $# == 2 && $2 == --квитанция ]] || exit 2
         build_vz
