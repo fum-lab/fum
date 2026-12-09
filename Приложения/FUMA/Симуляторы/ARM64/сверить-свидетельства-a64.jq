@@ -563,6 +563,18 @@ def attach($forms; $catalog; $witnesses; $rejections; $profile; $level; $levels;
                           | orderedAccessBranch($accessContext + {control:($control + {OSLSR_EL1:{OSLK:$lock}})}))})
                        | from_entries)}
                 else . end
+              | if $el0 == true and $available == true
+                   and ([."регистр", ."операция"] | IN(
+                     ["S1_<op1>_<Cn>_<Cm>_<op2>","A64.SYS"],
+                     ["S1_<op1>_<Cn>_<Cm>_<op2>","A64.SYSL"],
+                     ["S3_<op1>_<Cn>_<Cm>_<op2>","A64.MRS"],
+                     ["S3_<op1>_<Cn>_<Cm>_<op2>","A64.MSRregister"]))
+                then ."номерЗаписи" as $accessIndex | . + {"правилаEL0ПриTIDCP":
+                     (["0","1"] | map(. as $tidcp
+                       | {key:$tidcp, value:($register."доступ"[$accessIndex]."правилаДоступа"
+                         | orderedAccessDecision($accessContext + {level:"EL0", control:($control | .SCTLR_EL1.TIDCP = $tidcp)}))})
+                       | from_entries)}
+                else . end
               | if $level == "EL1" and $available == true and ."операция"=="A64.MRS"
                    and (."регистр" | IN("CNTP_TVAL_EL0","CNTV_TVAL_EL0"))
                 then ."номерЗаписи" as $accessIndex
