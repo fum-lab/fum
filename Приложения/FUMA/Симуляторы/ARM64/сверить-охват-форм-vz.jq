@@ -1481,7 +1481,7 @@ def formCoverage($guest; $live):
             elif (."машинныеСловаГрафов" // [] | length) > 0 then "слово-получено-при-трансляции"
             else "нет-свидетельства-исполнения"
             end),
-        "уровниИсполнения": ([$executed[][], (."гостевоеИсполнение"."уровень" | numbers), $levels.success[]?, (."свидетельства"[]."уровень" | numbers)] | unique),
+        "уровниИсполнения": ([$executed[][], (."гостевоеИсполнение"."уровень" | numbers), (."квитанцииГостевогоИсполнения"[]?."уровень" | numbers), $levels.success[]?, (."свидетельства"[]."уровень" | numbers)] | unique),
         "уровниОтказа": $failures
       } + (if has("областьОперандов") then {"провереноНаборовОперандов":checkedOperandTuples} else {} end);
 
@@ -1919,6 +1919,17 @@ def attachPstateImmediateEL0:
               else . end)
           end
       end;
+
+def pstateWordExecutions:
+    {"5f":["011","010"],"9f":["000","100"],"7f":["000","011"],"bf":["000","101"]} as $operands
+    | [.["проверкаЗаписейPSTATEEL1VZ","проверкаЗаписейPSTATEEL0VZ"] | objects as $receipt | $receipt."кодировки"[]
+        | ."слово" as $word | ."поля" as $fields
+        | if [$fields.op1,$fields.op2] != $operands[$word[6:]]
+          then error("Неверные операнды гостевого слова PSTATE")
+          elif $receipt."уровень" == 1 or $word[6:] == "5f"
+          then ($receipt | {"сценарий","уровень","образSHA256","контрольSHA256"})
+               + {"слово":$word,"поляКодировки":$fields}
+          else empty end];
 
 def compareActlrNmi:
     ."проверкаОтказовActlrNmiEL1VZ" as $receipt
@@ -2523,11 +2534,6 @@ checkCompareSwapContention
          )
      | attachWideMovesAndRor
      | attachRegisterShiftAliases
-     | ."деталиФорм" |= map(. + {"границаПодтверждения": formCoverage($guest; $live)})
-     | ."границыПодтвержденияФорм" = (
-          [."деталиФорм"[]."границаПодтверждения"]
-          | group_by([."профиль", ."исполнение"])
-          | map({"профиль": .[0]."профиль", "исполнение": .[0]."исполнение", "форм": length}))
      | compareCurrentELRejection
      | compareDAIFRejection
      | compareUnprivilegedMemoryPermission
@@ -2560,5 +2566,17 @@ checkCompareSwapContention
      | attachPstateImmediateAccesses
      | attachPstateImmediateEL0
      | compareTPIDRRORejection
+     | pstateWordExecutions as $pstate
+     | if ($pstate | length) == 0 then . else
+         ."деталиФорм" |= map(
+           if ."тип" == "Instruction.Instruction" and ."путь" == ["A64","control","pstate","MSR_SI_pstate"]
+           then . + {"гостевоеИсполнение":$pstate[0],"квитанцииГостевогоИсполнения":$pstate}
+           else . end)
+       end
+     | ."деталиФорм" |= map(. + {"границаПодтверждения": formCoverage($guest; $live)})
+     | ."границыПодтвержденияФорм" = (
+          [."деталиФорм"[]."границаПодтверждения"]
+          | group_by([."профиль", ."исполнение"])
+          | map({"профиль": .[0]."профиль", "исполнение": .[0]."исполнение", "форм": length}))
      | ."метаданныеПривязок" = metadataCoverage
   end
