@@ -2022,32 +2022,33 @@ def compareTvalEnable:
           end
       end;
 
-def directIcPublicationAccess:
+def directCodePublicationAccess:
     (."регистр"|IN("IC IVAU","IC IALLU","IC IALLUIS"))
-    and ."именаКодировок"==[(."регистр"|ltrimstr("IC "))] and ."операция"=="A64.IC";
+    and ."именаКодировок"==[(."регистр"|ltrimstr("IC "))] and ."операция"=="A64.IC"
+    or (."регистр"=="DC CVAU" and ."операция"=="A64.DC" and ."именаКодировок"==["CVAU"]);
 
 def compareIcPublication:
     ."проверкаПубликацииКодаIcEL1VZ" as $receipt
     | if $receipt == null then .
       else
-        {"IC IVAU":"d50b7533","IC IALLU":"d508751f","IC IALLUIS":"d508711f"} as $words
+        {"DC CVAU":"d50b7b33","IC IVAU":"d50b7533","IC IALLU":"d508751f","IC IALLUIS":"d508711f"} as $words
         | if ($receipt | del(."образSHA256",."контрольSHA256")) != {
                "сценарий":"--vz-публикация-кода-ic-el1","уровень":1,"доЗаписи":7,"послеПубликации":11,
-               "слова":["d50b7b33",$words["IC IVAU"],$words["IC IALLU"],$words["IC IALLUIS"]],
+               "слова":[$words["DC CVAU"],$words["IC IVAU"],$words["IC IALLU"],$words["IC IALLUIS"]],
                "подменаОтклонена":true}
              or $receipt."образSHA256" == $receipt."контрольSHA256"
              or any([$receipt."образSHA256",$receipt."контрольSHA256"][]; type != "string" or (test("^[0-9a-f]{64}$") | not))
-             or ([."деталиСистемныхДоступов"[]|select(directIcPublicationAccess)|."регистр"]|sort) != ($words|keys)
+             or ([."деталиСистемныхДоступов"[]|select(directCodePublicationAccess)|."регистр"]|sort) != ($words|keys)
           then error("Неверная квитанция публикации кода после IC на EL1")
           else
             ."деталиСистемныхДоступов" |= map(
-                if directIcPublicationAccess then $words[."регистр"] as $word
+                if directCodePublicationAccess then $words[."регистр"] as $word
                 | ($receipt | {"сценарий","образSHA256","контрольSHA256","уровень","слово":$word,
                               "доЗаписи","послеПубликации"}) as $publication
                 | . + {"проверкаПубликацииКода":$publication,
                        "гостевоеИсполнение":(."гостевоеИсполнение" // $publication)}
                 else . end)
-            | ."сверкаПубликацииКодаIcEL1" = {"доступов":3,"доЗаписи":7,"послеПубликации":11}
+            | ."сверкаПубликацииКодаIcEL1" = {"доступов":($words|length),"доЗаписи":7,"послеПубликации":11}
           end
       end;
 
