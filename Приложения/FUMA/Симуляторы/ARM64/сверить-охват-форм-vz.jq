@@ -1422,7 +1422,7 @@ def checkInstructionAliases($forms):
 def instructionAliasExecution($aliases; $live):
     $aliases[."путь" | @json] as $alias
     | if $alias == null then null
-      else $live[$alias.path[:-1] | @json].wordExecutions
+      else ($live[$alias.path[:-1] | @json].wordExecutions // [])
            | {wordExecutions: map(select(."сценарий" == $alias.scenario and ($alias.word == null or ."слово" == $alias.word)))}
       end;
 
@@ -1834,7 +1834,11 @@ def attachPstateImmediateAccesses:
              or $receipt."образSHA256" == $receipt."контрольSHA256"
              or any([$receipt."образSHA256",$receipt."контрольSHA256"][]; type != "string" or (test("^[0-9a-f]{64}$") | not))
              or ($accesses | map(."регистр") | sort) != ($names | sort)
-             or any($accesses[]; ."условиеНаличия" != true or ."правилаПоEL".EL1."наличиеУровня" != true)
+             or any($accesses[]; ."регистр" as $name | ."правилаПоEL".EL1 as $rule
+                   | ."условиеНаличия" != true or $rule."наличиеУровня" != true
+                     or $rule."ветвь" != {"тип":"AST.Assignment","имя":$name,
+                       "назначение":("PSTATE."+(if $name == "SPSel" then "SP" else $name end)),
+                       "источник":"MSR-immediate"})
           then error("Неверная квитанция записи PSTATE на EL1")
           else
             ."деталиСистемныхДоступов" |= map(
@@ -1865,7 +1869,11 @@ def attachPstateImmediateEL0:
              or $receipt."образSHA256" == $receipt."контрольSHA256"
              or any([$receipt."образSHA256",$receipt."контрольSHA256"][]; type != "string" or (test("^[0-9a-f]{64}$") | not))
              or ($accesses | map(."регистр") | sort) != ($names | sort)
-             or any($accesses[]; ."условиеНаличия" != true or ."правилаПоEL".EL0."наличиеУровня" != true)
+             or any($accesses[]; ."регистр" as $name | ."правилаПоEL".EL0 as $rule
+                   | ."условиеНаличия" != true or $rule."наличиеУровня" != true
+                     or $rule."ветвь" != (if $name == "DIT" then
+                         {"тип":"AST.Assignment","имя":"DIT","назначение":"PSTATE.DIT","источник":"MSR-immediate"}
+                       else {"тип":"AST.Function","имя":"Undefined","источник":"MSR-immediate"} end))
           then error("Неверная квитанция записи PSTATE на EL0")
           else
             ."деталиСистемныхДоступов" |= map(

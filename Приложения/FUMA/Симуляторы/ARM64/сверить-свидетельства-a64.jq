@@ -356,6 +356,25 @@ def immediateDAIFBranch($name; $context):
            else null end
          end
     end;
+def immediatePstateBranch($name; $context):
+    if $name == "DAIF" then immediateDAIFBranch($name; $context)
+    elif ."операция" != "A64.MSRimmediate" or (."кодировка" | one | not) then null
+    else
+      # Sail decode_msr_imm_aarch64_instrs_system_register_cpsr.
+      {"DIT":["'011'","'010'","DIT"], "PAN":["'000'","'100'","PAN"],
+       "SPSel":["'000'","'101'","SP"], "UAO":["'000'","'011'","UAO"]}[$name] as $rule
+      | ."кодировка"[0] as $encoding
+      | if $rule == null or $encoding.asmvalue != $name or
+            ($encoding.encodings | map_values(.value)) !=
+            {"op0":"'00'", "op1":$rule[0], "CRn":"'0100'", "op2":$rule[1]}
+        then null
+        elif $context.level == "EL0" and $rule[0] == "'000'"
+        then {"тип":"AST.Function", "имя":"Undefined", "источник":"MSR-immediate"}
+        elif $context.level | IN("EL0","EL1")
+        then {"тип":"AST.Assignment", "имя":$name,
+              "назначение":("PSTATE."+$rule[2]), "источник":"MSR-immediate"}
+        else null end
+    end;
 def expectedWriteDestination:
     if ."регистр" == "DAIF" and ."операция" == "A64.MSRimmediate" then "PSTATE.DAIF"
     elif ."регистр" == "CNTV_TVAL_EL0" and ."операция" == "A64.MSRregister" then "CNTV_CVAL_EL0"
@@ -408,7 +427,7 @@ def accessRulesByLevel($name; $available; $context; $el0):
            elif $available == false then {"причина":"доступ-исключён-условием"}
            elif $available == null then {"причина":"условие-доступа-неизвестно"}
            elif $access."правилаДоступа" == null then
-               ($access | immediateDAIFBranch($name; $context + {level:$level})) as $branch
+               ($access | immediatePstateBranch($name; $context + {level:$level})) as $branch
                | if $branch == null then {"причина":"нет-правил-доступа"} else {"ветвь":$branch} end
            else $access."правилаДоступа" | orderedAccessDecision($context + {level:$level}) end) as $decision
         | {key: $level, value: ({"наличиеУровня": $present, "ветвь": null} + $decision)})
@@ -504,7 +523,7 @@ def attach($forms; $catalog; $witnesses; $rejections; $profile; $level; $levels;
               "условиеКодировки": $accessCondition,
               "условиеНаличия": $available,
               "правилаПоEL": (.value | accessRulesByLevel($name; $available; $accessContext; $el0)),
-              "выбраннаяВетвь": (if .value."правилаДоступа" == null then .value | immediateDAIFBranch($name; $accessContext)
+              "выбраннаяВетвь": (if .value."правилаДоступа" == null then .value | immediatePstateBranch($name; $accessContext)
                                  else .value."правилаДоступа" | orderedAccessBranch($accessContext) end),
               "именаКодировок": [.value."кодировка"[].asmvalue],
               "свидетельства": (($byAccess[accessKey($name; .value)] // []) | map(.[0]))
