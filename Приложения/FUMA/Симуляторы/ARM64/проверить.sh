@@ -4299,6 +4299,7 @@ case "${1:-}" in
     --vz-прямой-переход-листа)
         [[ $# == 1 ]]
         build_vz
+        build_probe
         package="$repo/fuma/packages/текстовый-буфер"
         graph="$package/листы-и-холст.json"
         cases="$package/эталоны-листов.json"
@@ -4331,6 +4332,8 @@ case "${1:-}" in
             (if ."вход"."событие"."фаза" == "вниз" and ."вход"."событие"."клавиша" == 40 then 0
              elif ."вход"."событие"."фаза" == "вниз" and ."вход"."событие"."клавиша" == 41 then 1
              else ."ожидание"."текст"|if . then 1 else 0 end end)] | @tsv' "$cases" > "$scratch/inverted-expected.tsv"
+        jq -ec '.[] | ."вход"' "$cases" > "$scratch/inputs.jsonl"
+        cp "$graph" "$scratch/transition.json"
         count=$(jq -er length "$cases")
         for variant in transition inverted; do
             image="$stem-$variant"
@@ -4350,8 +4353,14 @@ case "${1:-}" in
                 print join("\t", splice(@words, 0, 3)), "\n" while @words;
             ' "$count" < "$disk" > "$scratch/$variant-actual.tsv"
             cmp "$scratch/$variant-expected.tsv" "$scratch/$variant-actual.tsv"
+            while IFS= read -r input; do
+                printf '%s' "$input" | "$probe" исполнить --определение "$scratch/$variant.json" --вход текст |
+                    jq -er '."результат"."значение" | fromjson |
+                        [."лист", (."листы"|length), (."текст"|if . then 1 else 0 end)] | @tsv'
+            done < "$scratch/inputs.jsonl" > "$scratch/$variant-interpreter.tsv"
+            cmp "$scratch/$variant-actual.tsv" "$scratch/$variant-interpreter.tsv"
         done
-        printf 'Apple VM: прямой ARM64 сверил индекс, число листов и видимость текста в %s эталонах для каждого из двух графов\n' "$count"
+        printf 'Apple VM: интерпретатор FUMA и прямой ARM64 сверили индекс, число листов и видимость текста в %s эталонах для каждого из двух графов\n' "$count"
         ;;
     --vz-сравнение-swift-arm64)
         [[ $# == 1 ]]
