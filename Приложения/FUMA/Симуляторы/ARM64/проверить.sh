@@ -1313,9 +1313,9 @@ case "${1:-}" in
         probe_flags=()
         if [[ $1 == --vz-отказы-команд-отладки-el1 ]]; then
             stem=vz-debug-instructions-el1
-            words_pattern='^(d4a00a21|d4a00a22|d4a00a23|d6bf03e0)$'
-            names='["DCPS1_DC_exception","DCPS2_DC_exception","DCPS3_DC_exception","DRPS_64E_branch_reg"]'
-            instruction_pattern='^(dcps[123]|drps)$'
+            words_pattern='^(d4a00a21|d4a00a22|d4a00a23|d6bf03e0|d4400a20|d5280009)$'
+            names='["DCPS1_DC_exception","DCPS2_DC_exception","DCPS3_DC_exception","DRPS_64E_branch_reg","HLT_EX_exception","SYSL_RC_systeminstrs"]'
+            instruction_pattern='^(dcps[123]|drps|hlt|sysl)$'
             probe_flags=(-DFUMA_DEBUG_INSTRUCTIONS)
         elif [[ $1 == --vz-чтение-actlr-el1-el0 ]]; then
             stem=vz-actlr-el1-el0

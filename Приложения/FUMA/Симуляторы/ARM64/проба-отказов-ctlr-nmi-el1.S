@@ -1,6 +1,6 @@
 // EL1 проверяет адресные отказы чтения ACTLR_EL2 и ICC_NMIAR1_EL1.
 
-// Режим FUMA_DEBUG_INSTRUCTIONS проверяет отказы четырёх команд отладки.
+// Режим FUMA_DEBUG_INSTRUCTIONS проверяет отказы команд отладки и выбранного SYSL.
 .text
 .Limage:
     b start
@@ -33,6 +33,8 @@ restricted:
     dcps2 #0x51
     dcps3 #0x51
     drps
+    hlt #0x51
+    sysl x9, #0, c0, c0, #0
 #else
     mrs x3, ACTLR_EL2
     mrs x3, S3_0_C12_C9_5

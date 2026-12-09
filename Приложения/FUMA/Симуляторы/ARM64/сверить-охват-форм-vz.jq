@@ -87,7 +87,10 @@ def liveLevels($forms):
          | [["exception","DCPS1_DC_exception","d4a00a21"],
             ["exception","DCPS2_DC_exception","d4a00a22"],
             ["exception","DCPS3_DC_exception","d4a00a23"],
-            ["branch_reg","DRPS_64E_branch_reg","d6bf03e0"]] as $cases
+            ["branch_reg","DRPS_64E_branch_reg","d6bf03e0"],
+            ["exception","HLT_EX_exception","d4400a20"],
+            ["systeminstrs","SYSL_RC_systeminstrs","d5280009"]]
+         | (if ($probe."слова" | length) == 4 then .[:4] else . end) as $cases
          | if ($pfr0 // "")[-4:-2] != "00"
               or $probe."сценарий" != "--vz-отказы-команд-отладки-el1"
               or $probe."уровеньОтказа" != 1 or $probe."уровеньОбработчика" != 1
