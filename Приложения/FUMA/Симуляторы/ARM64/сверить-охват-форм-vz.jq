@@ -2181,7 +2181,15 @@ def compareInitialGicSre:
            or any([$receipt."образSHA256",$receipt."контрольSHA256"][];
                   type != "string" or (test("^[0-9a-f]{64}$") | not))
       then error("Неверная квитанция начального SRE на EL1")
-      else . end;
+      else
+        ($receipt."начальноеSRE"|tostring) as $sre
+        | ."деталиСистемныхДоступов" |= map(
+            if has("правилаEL1ПриSRE") then
+              ."правилаEL1ПриSRE"[$sre] as $rule
+              | if $rule == null then error("Нет правила при наблюдаемом начальном SRE")
+                else . + {"правилоEL1ПриНачальномSRE":$rule} end
+            else . end)
+      end;
 
 def compareGicPriority:
     ."проверкаПриоритетаGICEL1VZ" as $receipt
