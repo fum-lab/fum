@@ -80,6 +80,30 @@ start:
     ldr x21, =page_address
 #endif
     check_page page_first, 7
+#ifndef FUMA_TTBR1
+    mrs x26, SCTLR_EL1
+    tbz x26, #0, halt
+    bic x27, x26, #1
+    dsb sy
+    msr SCTLR_EL1, x27
+    isb
+    mrs x0, SCTLR_EL1
+    tbnz x0, #0, halt
+    at s1e1r, x21
+    isb
+    mrs x0, PAR_EL1
+#ifdef FUMA_BAD_SCTLR
+    tbnz x0, #0, halt
+#else
+    tbz x0, #0, halt
+#endif
+    msr SCTLR_EL1, x26
+    isb
+    mrs x0, SCTLR_EL1
+    cmp x0, x26
+    b.ne halt
+    check_page page_first, 7
+#endif
     mrs x24, ROOT_REGISTER
     adr x25, alternate_l0
 #ifndef FUMA_TTBR1
