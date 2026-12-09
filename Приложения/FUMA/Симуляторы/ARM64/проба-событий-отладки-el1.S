@@ -59,10 +59,11 @@ sync:
 watch:
 #ifdef FUMA_BAD_DEBUG_EVENT
     cmp x12, #0x34
+    b.eq halt
 #else
     cmp x12, #0x35
-#endif
     b.ne halt
+#endif
     tbz x11, #6, halt
     mrs x13, FAR_EL1
     cmp x13, x14

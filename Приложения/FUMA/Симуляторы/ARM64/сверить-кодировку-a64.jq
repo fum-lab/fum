@@ -16,12 +16,7 @@ $ARGS.named as $args
            or ($names | length) != ($args.words[0] | length)
            or any($names[]; type != "string" or length == 0)
         then error("Каждому слову нужно одно имя формы")
-        else matchA64Words($args.words[0])
-          | {"кодировки": (to_entries | map(
-               $names[.key] as $name | .value as $match
-               | [$match."совпадения"[] | select(."путь"[-1] == $name)]
-               | if length != 1 then error("Неоднозначная форма " + $name)
-                 else .[0] + {"слово":$match."слово","источник":$match."источник"} end))}
+        else {"кодировки":matchNamedA64Words($args.words[0];$names)}
         end
     else matchA64Words($args.words[0]) end
   elif ($args | has("path")) then decodeA64Word($args.path; $args.word)

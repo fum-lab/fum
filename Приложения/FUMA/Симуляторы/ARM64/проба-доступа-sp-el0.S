@@ -31,10 +31,11 @@ start:
     isb
 #ifdef FUMA_BAD_SPSEL
     cmp x5, x3
+    b.eq halt
 #else
     cmp x5, x4
-#endif
     b.ne halt
+#endif
     msr SPSel, #0
     isb
     mov x20, #0

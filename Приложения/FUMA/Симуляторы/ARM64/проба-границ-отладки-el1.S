@@ -77,10 +77,11 @@ watchControlMissing:
     mrs x8, DBGWCR4_EL1
 #ifdef FUMA_BAD_DEBUG_BANK
     cmp x9, #3
+    b.eq halt
 #else
     cmp x9, #4
-#endif
     b.ne halt
+#endif
     movz x0, #8
     movk x0, #0x8400, lsl #16
     hvc #0

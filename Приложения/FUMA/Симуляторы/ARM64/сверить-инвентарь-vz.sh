@@ -6,6 +6,7 @@ set -euo pipefail
 source_dir=$1
 p=Приложения/FUMA/Симуляторы/ARM64
 source "$p/замеры-vz.sh.inc"
+bash "$p/проверить-общий-обработчик-svc.sh"
 if [[ -n ${FUMA_A64_TIMINGS:-} ]]; then
     [[ "$FUMA_A64_TIMINGS" == /* ]] || { echo "Для FUMA_A64_TIMINGS нужен абсолютный путь" >&2; exit 2; }
     (set -o noclobber; printf 'этап\tсценарий\tартефакт\tсекунды\tuser\tsys\n' > "$FUMA_A64_TIMINGS")

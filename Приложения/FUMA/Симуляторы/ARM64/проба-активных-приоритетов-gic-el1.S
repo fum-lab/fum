@@ -59,10 +59,11 @@ ap1WriteMissing:
     msr ICC_AP1R1_EL1, xzr
 #ifdef FUMA_BAD_GIC_APR
     cmp x9, #3
+    b.eq halt
 #else
     cmp x9, #4
-#endif
     b.ne halt
+#endif
     movz x0, #8
     movk x0, #0x8400, lsl #16
     hvc #0

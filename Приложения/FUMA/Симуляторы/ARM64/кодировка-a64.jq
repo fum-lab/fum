@@ -89,6 +89,25 @@ def matchA64Words($words):
         | {form: ., pattern: ("^" + (."поляКодировки" | sort_by(-."смещение")
             | map(."шаблон") | join("") | gsub("x"; "[01]")) + "$")}] as $supported
     | [$words[] as $word | matchPreparedA64Word($word; $forms; $supported)];
+def matchNamedA64Words($words; $names):
+    if ($words | length) == 0 or any($words[] as $word | validWord($word); not)
+        then error("Нужны каталог форм A64 и 32-битные слова")
+    else . end
+    | ."источник" as $source
+    | INDEX($names[]; .) as $requested
+    | [."формы"[]
+        | select(."тип" == "Instruction.Instruction" and
+            ($requested[."путь"[-1]] != null) and supportedForm)]
+    | group_by(."путь"[-1])
+    | INDEX(.[]; .[0]."путь"[-1]) as $candidates
+    | [range($words | length) as $i
+        | $names[$i] as $name
+        | ($words[$i] | ascii_downcase) as $word
+        | wordBits($word) as $bits
+        | [($candidates[$name] // [])[] | select(matchesForm($bits))]
+        | if length != 1 then error("Неоднозначная форма " + $name)
+          else .[0] | decodedForm($bits) + {"слово":$word,"источник":$source} end];
+
 def matchA64Word($word):
     matchA64Words([$word])[0];
 

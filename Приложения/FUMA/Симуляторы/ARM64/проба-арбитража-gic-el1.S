@@ -72,10 +72,11 @@ start:
     mrs x12, ICC_HPPIR1_EL1
 #ifdef FUMA_BAD_GIC_ORDER
     cmp x12, #SECOND_IRQ
+    b.eq halt
 #else
     cmp x12, #FIRST_IRQ
-#endif
     b.ne halt
+#endif
     mrs x12, ICC_IAR1_EL1
     cmp x12, #FIRST_IRQ
     b.ne halt
@@ -103,10 +104,11 @@ start:
     mrs x12, ICC_IAR1_EL1
 #ifdef FUMA_BAD_GIC_THRESHOLD
     cmp x12, #SECOND_IRQ
+    b.eq halt
 #else
     cmp x12, #1023
-#endif
     b.ne halt
+#endif
     ldr w14, [x10, #0x200]
     tbz w14, #SECOND_IRQ, halt
     mov x12, #0xff
