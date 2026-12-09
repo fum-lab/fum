@@ -1433,6 +1433,8 @@ def attachCHKFEATExecution:
     | if $receipt == null then .
       else
         ["A64","control","hints","CHKFEAT_HF_hints"] as $path
+        | ."источник" as $source
+        | ($ARGS.named.conditions // []) as $conditions
         | if $receipt."сценарий" != "--vz-chkfeat-el0" or $receipt."уровень" != 0
              or $receipt."подменаОтклонена" != true
              or $receipt."слова" != ["d503251f","d503251f","d503251f"]
@@ -1443,9 +1445,15 @@ def attachCHKFEATExecution:
           then error("Неверная квитанция CHKFEAT на EL0")
           else ."деталиФорм" |= map(
               if ."путь" == $path and ."тип" == "Instruction.Instruction" then
-                  . + {"гостевоеИсполнение": {
+                  . + {"гостевоеИсполнение": ({
                       "уровень":$receipt."уровень","сценарий":$receipt."сценарий","слово":"d503251f",
-                      "значенияX16":$receipt."значения".X16,"образSHA256":$receipt."образSHA256"}}
+                      "значенияX16":$receipt."значения".X16,"образSHA256":$receipt."образSHA256"}
+                    + (if ($conditions | length) == 1
+                          and $conditions[0]."схема" == "fum.a64-form-conditions.1"
+                          and $conditions[0]."источник" == $source
+                          and $conditions[0]."признаки".FEAT_GCS == false
+                       then {"различимостьFEAT_CHK":"неразличим-без-GCS"}
+                       else {} end))}
               else . end)
           end
       end;
