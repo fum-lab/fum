@@ -83,6 +83,24 @@ def liveLevels($forms):
     | ."наблюдаемыеРегистры".ID_AA64PFR0_EL1 as $pfr0
     | INDEX($forms[] | select(."тип" == "Instruction.Instruction"); ."путь" | @json) as $catalog
     | [
+        (."проверкаОтказовКомандОтладкиEL1VZ" | select(. != null) as $probe
+         | [["exception","DCPS1_DC_exception","d4a00a21"],
+            ["exception","DCPS2_DC_exception","d4a00a22"],
+            ["exception","DCPS3_DC_exception","d4a00a23"],
+            ["branch_reg","DRPS_64E_branch_reg","d6bf03e0"]] as $cases
+         | if ($pfr0 // "")[-4:-2] != "00"
+              or $probe."сценарий" != "--vz-отказы-команд-отладки-el1"
+              or $probe."уровеньОтказа" != 1 or $probe."уровеньОбработчика" != 1
+              or $probe."классИсключения" != 0 or $probe."подменаОтклонена" != true
+              or $probe."образSHA256" == $probe."контрольSHA256"
+              or any([$probe."образSHA256",$probe."контрольSHA256"][]; type != "string" or (test("^[0-9a-f]{64}$") | not))
+              or $probe."слова" != [$cases[][2]]
+              or [$probe."кодировки"[] | [."путь",."слово"]] !=
+                 [$cases[] | [["A64","control",.[0],.[1]],.[2]]]
+           then error("Неверная квитанция отказов команд отладки на EL1") else $probe end
+         | ."кодировки"[] as $encoding
+         | {receipt: ($probe | del(."кодировки") | . + {"кодировка":$encoding,"слово":$encoding."слово"}),
+            success:null, failure:1}),
         (."проверкаSMCНаEL1VZ" | select(. != null)
          | if ($pfr0 // "")[-4:-2] != "00"
               or ."сценарий" != "--vz-smc-el1" or ."уровень" != 1
@@ -1107,7 +1125,7 @@ def liveLevels($forms):
         success: [.[].success | numbers],
         failure: [.[].failure | numbers],
         wordExecutions: [.[].wordExecution | objects],
-        wordRejections: [.[] | select(.failure != null and (.receipt."сценарий" | IN("--vz-fp16-отказы","--vz-fp16-отказы-el1","--vz-cssc-отказы-el0","--vz-hbc-отказ-el0","--vz-pauth-lr-отказы-el0","--vz-tev-отказ-el0","--vz-возвраты-исключений-el0","--vz-отказы-исключений-el0","--vz-отказы-sys-и-sysl-el0"))) | .receipt]}})
+        wordRejections: [.[] | select(.failure != null and (.receipt."сценарий" | IN("--vz-fp16-отказы","--vz-fp16-отказы-el1","--vz-cssc-отказы-el0","--vz-hbc-отказ-el0","--vz-pauth-lr-отказы-el0","--vz-tev-отказ-el0","--vz-возвраты-исключений-el0","--vz-отказы-исключений-el0","--vz-отказы-sys-и-sysl-el0","--vz-отказы-команд-отладки-el1"))) | .receipt]}})
     | from_entries;
 
 def attachBitfieldAliasExecution:
