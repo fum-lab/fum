@@ -80,8 +80,21 @@ def attachSystemAliasAccesses:
 
 def liveLevels($forms):
     ."источник" as $source
+    | ."наблюдаемыеРегистры".ID_AA64PFR0_EL1 as $pfr0
     | INDEX($forms[] | select(."тип" == "Instruction.Instruction"); ."путь" | @json) as $catalog
     | [
+        (."проверкаSMCНаEL1VZ" | select(. != null)
+         | if ($pfr0 // "")[-4:-2] != "00"
+              or ."сценарий" != "--vz-smc-el1" or ."уровень" != 1
+              or ."слово" != "d4000a23" or ."доX0" != "00000000ffffffff" or ."послеX0" != ."доX0"
+              or ."подменаОтклонена" != true or ."образSHA256" == ."контрольSHA256"
+              or any([."образSHA256",."контрольSHA256"][]; type != "string" or (test("^[0-9a-f]{64}$") | not))
+              or (."кодировки" | length) != 1
+              or ."кодировки"[0]."путь" != ["A64","control","exception","SMC_EX_exception"]
+              or ."кодировки"[0]."поля" != {op0:"110",opc:"000",imm16:"0000000001010001",op2:"000",LL:"11"}
+           then error("Неверная квитанция SMC на EL1") else . end
+         | {receipt: (. + {"кодировка": ."кодировки"[0]}), success: 1, failure: null,
+            wordExecution: (del(."кодировки") + {"поляКодировки": ."кодировки"[0]."поля"})}),
         (."проверкаCRC32VZ" | select(. != null)
          | {receipt: ., success: ."уровень", failure: null}),
         (."проверкаАтомиковVZ" | select(. != null) | . as $atomics

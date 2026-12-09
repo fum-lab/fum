@@ -84,6 +84,7 @@ jq -e '."слова" | length > 0 and
 : > "$build/семантическая-трасса.json"
 : > "$build/семантическая-трасса-три.json"
 : > "$build/кэш-страницы.json"
+: > "$build/smc-el1.json"
 : > "$build/actlr-el1-el0.json"
 : > "$build/cas.json"
 : > "$build/casp.json"
@@ -216,6 +217,10 @@ if [[ ${2:-} == --исполнение ]]; then
     bash "$p/проверить.sh" --vz-дерево-устройств --квитанция-ram > "$build/карта-ram.json"
     bash "$p/проверить.sh" --vz-подкачка-или-пересчёт --окно-fumos "$build/карта-ram.json" \
         --квитанция > "$build/кэш-страницы.json"
+    if jq -e '."регистры".ID_AA64PFR0_EL1."слово"[-4:-2]=="00"' "$build/профиль.json" >/dev/null; then
+        FUMA_A64_GRAPH_FORMS="$build/формы.json" bash "$p/проверить.sh" \
+            --vz-smc-el1 --квитанция > "$build/smc-el1.json"
+    fi
     sve_check=неприменима
     FUMA_A64_GRAPH_FORMS="$build/формы.json" bash "$p/проверить.sh" --vz-привилегии --квитанция >> "$build/привилегии.jsonl"
     if jq -e '."признаки".FEAT_SVE == false' "$build/условия.json" >/dev/null; then
@@ -769,11 +774,12 @@ jq -e --arg snapshotMode extra-id --argjson requireObserved "$require_observed" 
         | if ($cachePoU | length) == 0 then . else . + {"проверкаКэшаPoUEL0VZ":$cachePoU[0]} end
         | if ($threadRegisters | length) == 0 then . else . + {"проверкаРегистровПотокаEL0VZ":$threadRegisters[0]} end
         | if ($tpidrroRejection | length) == 0 then . else . + {"проверкаЗапретаTPIDRROEL0VZ":$tpidrroRejection[0]} end' |
-    jq -e --slurpfile el1 "$build/fp16-el1.json" --slurpfile trace "$build/семантическая-трасса.json" \
+    jq -e --slurpfile smc "$build/smc-el1.json" --slurpfile el1 "$build/fp16-el1.json" --slurpfile trace "$build/семантическая-трасса.json" \
         --slurpfile triple "$build/семантическая-трасса-три.json" --slurpfile pageCache "$build/кэш-страницы.json" '
         (if ($el1 | length) == 1 then . + {"проверкаFP16EL1VZ":$el1[0]} else . end)
         | (if ($trace | length) == 1 then . + {"проверкаСемантическихПереходовVZ":$trace[0]} else . end)
         | (if ($triple | length) == 1 then . + {"проверкаТрёхСемантическихПереходовVZ":$triple[0]} else . end)
-        | if ($pageCache | length) == 1 then . + {"проверкаКэшаСтраницыFUMOSVZ":$pageCache[0]} else . end' |
+        | (if ($pageCache | length) == 1 then . + {"проверкаКэшаСтраницыFUMOSVZ":$pageCache[0]} else . end)
+        | if ($smc | length) == 1 then . + {"проверкаSMCНаEL1VZ":$smc[0]} else . end' |
     jq -e --slurpfile conditions "$build/условия.json" -f "$p/сверить-охват-форм-vz.jq" |
     jq -e --slurpfile gic "$build/gic.json" '. + {"наблюдаемыеРегистрыGIC":$gic[0]}'
