@@ -1,6 +1,6 @@
 // EL1 проверяет адресные отказы чтения ACTLR_EL2 и ICC_NMIAR1_EL1.
 
-// Проверяет фактические отказы записи CNTFRQ_EL0 в Apple VM.
+// Режим FUMA_DEBUG_INSTRUCTIONS проверяет отказы четырёх команд отладки.
 .text
 .Limage:
     b start
@@ -18,17 +18,27 @@ start:
     mrs x0, ID_AA64PFR0_EL1
     ubfx x0, x0, #8, #8
     cbnz x0, halt
+#ifndef FUMA_DEBUG_INSTRUCTIONS
     mrs x0, ID_AA64PFR1_EL1
     ubfx x0, x0, #36, #4
     cbnz x0, halt
+#endif
     adr x0, vectors
     msr VBAR_EL1, x0
     isb
     mov x20, #0
 restricted:
+#ifdef FUMA_DEBUG_INSTRUCTIONS
+    dcps1 #0x51
+    dcps2 #0x51
+    dcps3 #0x51
+    drps
+#else
     mrs x3, ACTLR_EL2
     mrs x3, S3_0_C12_C9_5
-    cmp x20, #2
+#endif
+restricted_end:
+    cmp x20, #(restricted_end-restricted)/4
     b.ne halt
     movz x0, #8
     movk x0, #0x8400, lsl #16
@@ -46,7 +56,7 @@ trap:
     and x0, x0, #0x1e
     cmp x0, #4
     b.ne halt
-    cmp x20, #2
+    cmp x20, #(restricted_end-restricted)/4
     b.hs halt
     mrs x0, ELR_EL1
     adr x1, restricted

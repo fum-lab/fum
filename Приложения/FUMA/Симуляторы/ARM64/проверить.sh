@@ -1300,7 +1300,7 @@ case "${1:-}" in
         printf 'Apple VM: два кадра RAM, версии 1 → 2 → 1, по 4096 байт через VirtIO\n'
         printf 'Apple VM: обе версии по 0x0000123456789000, первые результаты FUMA %s, %s, общая страница %s\n' "${values[0]}" "${values[8]}" "${values[16]}"
         ;;
-    --vz-отказы-actlr-nmi-el1|--vz-чтение-actlr-el1-el0)
+    --vz-отказы-actlr-nmi-el1|--vz-чтение-actlr-el1-el0|--vz-отказы-команд-отладки-el1)
         [[ $# == 2 && $2 == --квитанция && -f ${FUMA_A64_GRAPH_FORMS:-} ]] || exit 2
         build_vz
         stem=vz-actlr-nmi-el1
@@ -1309,7 +1309,15 @@ case "${1:-}" in
         words_pattern='^(d53c1023|d538c9a3)$'
         names='["MRS_RS_systemmove","MRS_RS_systemmove"]'
         rejection_level=1
-        if [[ $1 == --vz-чтение-actlr-el1-el0 ]]; then
+        instruction_pattern='^mrs$'
+        probe_flags=()
+        if [[ $1 == --vz-отказы-команд-отладки-el1 ]]; then
+            stem=vz-debug-instructions-el1
+            words_pattern='^(d4a00a21|d4a00a22|d4a00a23|d6bf03e0)$'
+            names='["DCPS1_DC_exception","DCPS2_DC_exception","DCPS3_DC_exception","DRPS_64E_branch_reg"]'
+            instruction_pattern='^(dcps[123]|drps)$'
+            probe_flags=(-DFUMA_DEBUG_INSTRUCTIONS)
+        elif [[ $1 == --vz-чтение-actlr-el1-el0 ]]; then
             stem=vz-actlr-el1-el0
             source="$source_dir/проба-чтения-actlr-el1-el0.S"
             control=FUMA_BAD_ACTLR
@@ -1317,10 +1325,11 @@ case "${1:-}" in
             names='["MRS_RS_systemmove"]'
             rejection_level=0
         fi
-        assemble_source "$stem" "$source"
-        assemble_source "$stem-control" "$source" "-D$control"
+        assemble_source "$stem" "$source" ${probe_flags[@]+"${probe_flags[@]}"}
+        assemble_source "$stem-control" "$source" "-D$control" ${probe_flags[@]+"${probe_flags[@]}"}
         "$llvm_bin/llvm-objdump" -d "$output/$stem.o" |
-            awk -v pattern="$words_pattern" '$3=="mrs" && $2 ~ pattern && !seen[$2]++ {print $2}' |
+            awk -v pattern="$words_pattern" -v mnemonic="$instruction_pattern" \
+                '$3 ~ mnemonic && $2 ~ pattern && !seen[$2]++ {print $2}' |
             jq -Rn '[inputs]' > "$output/$stem.words.json"
         profile=$(jq -ce --argjson names "$names" \
             --slurpfile words "$output/$stem.words.json" -f "$source_dir/сверить-кодировку-a64.jq" "$FUMA_A64_GRAPH_FORMS")
