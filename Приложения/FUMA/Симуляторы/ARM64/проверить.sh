@@ -1329,9 +1329,12 @@ case "${1:-}" in
         source="$source_dir/проба-границ-отладки-el1.S"
         assemble_source "$stem" "$source"
         assemble_source "$stem-control" "$source" -DFUMA_BAD_DEBUG_BANK
+        words=(d51003c4 d51003c6 d51003e4 d51003e6 d5100583 d5100585 d51005a3 d51005a5
+               d53003c4 d53003c8 d53003e4 d53003e8 d53004c8 d53004e8
+               d5300583 d5300587 d53005a3 d53005a7 d5300687 d53006a7)
         "$llvm_bin/llvm-objdump" -d "$output/$stem.o" |
-            awk '$2 ~ /^(d51003c4|d51003c6|d5100583|d5100585|d53003c4|d53003c8|d53004c8|d5300583|d5300587|d5300687)$/ && !seen[$2]++ {print $2}' | sort |
-            cmp <(printf 'd51003c4\nd51003c6\nd5100583\nd5100585\nd53003c4\nd53003c8\nd53004c8\nd5300583\nd5300587\nd5300687\n') -
+            awk 'toupper($0) ~ /DBG[BW][CV]R[0-9]+_EL1/ {print $2}' | sort -u |
+            cmp <(printf '%s\n' "${words[@]}") -
         bounded "$output/vz" --проверить-arm64 "$output/$stem.Image" > "$output/$stem.stdout"
         printf 'FUMA:VZ:PSCI:OFF\n' | cmp - "$output/$stem.stdout"
         status=0
@@ -1339,11 +1342,11 @@ case "${1:-}" in
             > "$output/$stem-control.stdout" 2> "$output/$stem-control.stderr" || status=$?
         [[ "$status" == 4 && ! -s "$output/$stem-control.stdout" ]]
         printf 'FUMA:VZ:TIMEOUT\n' | cmp - "$output/$stem-control.stderr"
-        jq -cn --arg scenario "$1" \
+        jq -cn --arg scenario "$1" --argjson words "$(printf '%s\n' "${words[@]}" | jq -Rn '[inputs]')" \
             --arg image "$(shasum -a 256 < "$output/$stem.Image" | cut -d' ' -f1)" \
             --arg control "$(shasum -a 256 < "$output/$stem-control.Image" | cut -d' ' -f1)" \
             '{"сценарий":$scenario,"уровень":1,"точекОстанова":6,"точекНаблюдения":4,"классИсключения":0,
-              "слова":["d51003c4","d51003c6","d5100583","d5100585","d53003c4","d53003c8","d53004c8","d5300583","d5300587","d5300687"],
+              "слова":$words,
               "образSHA256":$image,"контрольSHA256":$control,"подменаОтклонена":true}'
         ;;
     --vz-события-отладки-el1)

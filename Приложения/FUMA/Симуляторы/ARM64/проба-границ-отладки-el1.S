@@ -39,6 +39,23 @@ start:
     b.ne halt
     cmp x8, x6
     b.ne halt
+    // Clear only the enable bit, then restore both control registers.
+    mrs x3, DBGBCR5_EL1
+    mrs x4, DBGWCR3_EL1
+    bic x5, x3, #1
+    bic x6, x4, #1
+    msr DBGBCR5_EL1, x5
+    msr DBGWCR3_EL1, x6
+    isb
+    mrs x7, DBGBCR5_EL1
+    mrs x8, DBGWCR3_EL1
+    msr DBGBCR5_EL1, x3
+    msr DBGWCR3_EL1, x4
+    isb
+    cmp x7, x5
+    b.ne halt
+    cmp x8, x6
+    b.ne halt
     mov x9, #0
     adr x10, breakMissing
 breakMissing:
@@ -48,10 +65,20 @@ breakMissing:
     adr x10, watchMissing
 watchMissing:
     mrs x8, DBGWVR4_EL1
-#ifdef FUMA_BAD_DEBUG_BANK
-    cmp x9, #1
-#else
     cmp x9, #2
+    b.ne halt
+    adr x10, breakControlMissing
+breakControlMissing:
+    mrs x7, DBGBCR6_EL1
+    cmp x9, #3
+    b.ne halt
+    adr x10, watchControlMissing
+watchControlMissing:
+    mrs x8, DBGWCR4_EL1
+#ifdef FUMA_BAD_DEBUG_BANK
+    cmp x9, #3
+#else
+    cmp x9, #4
 #endif
     b.ne halt
     movz x0, #8
