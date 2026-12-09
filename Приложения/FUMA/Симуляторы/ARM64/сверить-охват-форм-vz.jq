@@ -2552,12 +2552,29 @@ def checkSemanticTrace($key; $variant; $words; $cases):
         else . end
     end;
 
+def checkPageCache:
+    if has("проверкаКэшаСтраницыFUMOSVZ") | not then .
+    else
+      ."проверкаКэшаСтраницыFUMOSVZ" as $receipt
+      | if $receipt."схема" != "fum.a64-vz-page-cache.1"
+           or $receipt."адресСтраницы" != "0x0000123456789000"
+           or $receipt."адресРезультата" != 4120
+           or any(($receipt."образSHA256", $receipt."случаи"[]."дискSHA256");
+                  type != "string" or (test("^[0-9a-f]{64}$") | not))
+           or [$receipt."случаи"[] | [."режим",."кодВыхода",."вычислений"]] !=
+              [["hit",0,0],["absent",0,8],["wrong-key",0,8],["corrupt",0,8],["wrong-bytes",0,8],["false-hit",4,null],
+               ["prepare",0,8],["cold",0,8],["publish",0,8],["cached",0,0],["reject",4,null]]
+        then error("Неверная квитанция кэша страницы FUMOS")
+        else . end
+    end;
+
 checkSemanticTrace("проверкаСемантическихПереходовVZ"; "--два-перехода"; ["8a210000","ca020000"];
     [[[0,0,0],0,0], [[6,10,9],4,13], [[-1,6,0],-7,-7],
      [[-7,-1,0],0,0], [[-1,0,0],-1,-1], [[65535,255,85],65280,65365]])
 | checkSemanticTrace("проверкаТрёхСемантическихПереходовVZ"; "--три-перехода"; ["8a210000","ca020000","8a210000"];
     [[[0,0,0],0,0,0], [[6,10,9],4,5,13], [[-1,6,0],-7,-7,-7],
      [[-7,-1,0],0,0,0], [[-1,0,0],-1,-1,-1], [[65535,255,85],65280,65280,65365]])
+| checkPageCache
 | checkCompareSwapContention
 | checkLseMessage
 | ."деталиФорм" as $forms
