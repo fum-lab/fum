@@ -2226,7 +2226,32 @@ def compareGicPriority:
           end
       end;
 
+def aprIndexPredicate($index; $bits):
+    if ._type == "AST.Integer" then .value
+    elif ._type == "AST.Identifier" and .value == "m" then $index
+    elif ._type == "AST.Identifier" and .value == "NUM_GIC_PRIORITY_BITS" then $bits
+    elif ._type == "AST.BinaryOp" then
+        (.left | aprIndexPredicate($index; $bits)) as $left
+        | (.right | aprIndexPredicate($index; $bits)) as $right
+        | if .op == "==" then $left == $right
+          elif .op == "<" then $left < $right
+          elif .op == "&&" then $left and $right
+          elif .op == "||" then $left or $right
+          else error("Неизвестная операция предиката индекса APR") end
+    else error("Неизвестный узел предиката индекса APR") end;
+
+def aprIndices:
+    [."ветвиДоступа"[] | select(."тип"=="AST.Function" and ."имя"=="Undefined")
+     | ."предикаты"[-1]
+     | select(any(.. | objects; ._type=="AST.Identifier" and .value=="NUM_GIC_PRIORITY_BITS"))] as $predicates
+    | if ($predicates|length) != 2 then error("Неверные предикаты индекса APR")
+      else reduce range(5;8) as $bits ({};
+          .[$bits|tostring] = [range(0;4) as $index
+            | select(any($predicates[]; aprIndexPredicate($index; $bits))|not) | $index])
+      end;
+
 def compareGicActivePriorities:
+
     ."проверкаАктивныхПриоритетовGICEL1VZ" as $receipt
     | if $receipt == null then .
       else
@@ -2253,8 +2278,15 @@ def compareGicActivePriorities:
           else ."деталиСистемныхДоступов" |= map(
                 $accesses[[."регистр",."операция"] | @json] as $entry
                 | if $entry == null then . else
-                    . + {"проверкаАктивныхПриоритетовGIC":
-                      ($receipt | del(."слова") + {"словаДоступа":$entry[3],"словоОтказа":$entry[4]})}
+                    aprIndices as $indices
+                    | $indices[$receipt."битовПриоритета"|tostring] as $selected
+                    | if any($receipt."индексыДоступа"[]; IN($selected[])|not)
+                         or any($receipt."индексыОтказа"[]; IN($selected[]))
+                      then error("Граница индексов APR не совпадает с квитанцией VZ")
+                      else . + {"проверкаАктивныхПриоритетовGIC":
+                          ($receipt | del(."слова") + {"словаДоступа":$entry[3],"словоОтказа":$entry[4],
+                                                      "доступныеИндексыПоPRIbits":$indices})}
+                      end
                   end)
           end
       end;
