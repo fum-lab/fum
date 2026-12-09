@@ -1,3 +1,4 @@
+include "кодировка-a64" {search:"./"};
 def formKey: [."тип", ."путь"] | @json;
 def wordKey($graph; $word): [$graph, $word] | @json;
 def guestWords:
@@ -2603,7 +2604,26 @@ def attachAliasEncodingResources:
     | ."формы"."сРесурсамиБазовойКодировки" =
         ([."деталиФорм"[] | select(has("ресурсыБазовойКодировки"))]|length);
 
+def verifyEqualAliasReadWords($catalog):
+    ."деталиФорм" |= map(
+        ."равныеПоляЧтенияПсевдонима" as $pair
+        | if $pair == null then .
+          else
+            ([."квитанцииГостевогоИсполнения"[]? | ."слово"] | unique) as $words
+            | if ($words|length)==0 then .
+              else
+                ."путь"[0:-1] as $base
+                | [ $words[] as $word | ($catalog|decodeA64Word($base;$word)) as $encoding
+                    | [$pair[] as $field | $encoding."поля"[$field]] as $registers
+                    | if ($registers|length)!=2 or $registers[0]==null or $registers[0]!=$registers[1]
+                      then error("Машинное слово псевдонима нарушает равенство полей чтения")
+                      else {"слово":$word,"номерРегистраБиты":$registers[0]} end ] as $verified
+                | . + {"сверкаРавныхПолейЧтения":$verified}
+              end
+          end);
+
 def metadataCoverage:
+
 
     {
         "формы": (."деталиФорм" | {
@@ -2804,5 +2824,6 @@ checkSemanticTrace("проверкаСемантическихПереходов
           end
        else . end
      | attachAliasEncodingResources
+     | verifyEqualAliasReadWords($ARGS.named.aliasForms[0])
      | ."метаданныеПривязок" = metadataCoverage
   end

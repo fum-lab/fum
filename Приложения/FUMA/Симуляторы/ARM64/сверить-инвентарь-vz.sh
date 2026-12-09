@@ -791,5 +791,5 @@ jq -e --arg snapshotMode extra-id --argjson requireObserved "$require_observed" 
         | (if ($smc | length) == 1 then . + {"проверкаSMCНаEL1VZ":$smc[0]} else . end)
         | (if ($debugSlots | length) == 1 then . + {"проверкаГраницыСлотовОтладкиEL1VZ":$debugSlots[0]} else . end)
         | if ($debug | length) == 1 then . + {"проверкаОтказовКомандОтладкиEL1VZ":$debug[0]} else . end' |
-    jq -e --slurpfile conditions "$build/условия.json" -f "$p/сверить-охват-форм-vz.jq" |
+    jq -e --slurpfile conditions "$build/условия.json" --slurpfile aliasForms "$build/формы.json" -f "$p/сверить-охват-форм-vz.jq" |
     jq -e --slurpfile gic "$build/gic.json" '. + {"наблюдаемыеРегистрыGIC":$gic[0]}'
