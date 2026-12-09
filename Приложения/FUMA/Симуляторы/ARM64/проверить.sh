@@ -3703,9 +3703,12 @@ case "${1:-}" in
         printf 'ARM64 SHL: сдвиги 1 и 2 подтверждены по четырём элементам\n'
         ;;
     --vz-дерево-устройств)
-        [[ $# == 1 || ( $# == 2 && $2 == --квитанция-ram ) ]] || exit 2
+        [[ $# == 1 || ( $# == 2 && ( $2 == --квитанция-ram || $2 == --квитанция-gic ) ) ]] || exit 2
         fdt_flags=(-DFUMA_VZ_FDT)
-        if [[ $# == 2 ]]; then fdt_flags+=(-DFUMA_VZ_FDT_RAM_RECEIPT); fi
+        case ${2:-} in
+            --квитанция-ram) fdt_flags+=(-DFUMA_VZ_FDT_RAM_RECEIPT) ;;
+            --квитанция-gic) fdt_flags+=(-DFUMA_VZ_FDT_GIC_RECEIPT) ;;
+        esac
         build_vz
         assemble vz-fdt -DFUMA_VZ -DFUMA_VZ_PCI -DFUMA_EXPECTED_PCI=0x1042 \
             -DFUMA_VZ_BLOCK -DFUMA_VZ_WRITE -DFUMA_EXPECTED=23 "${fdt_flags[@]}"
@@ -3716,7 +3719,7 @@ case "${1:-}" in
         bounded "$output/vz" --проверить-arm64 "$output/vz-fdt.Image" "$disk" --запись |
             cmp <(printf 'FUMA:VZ:PSCI:OFF\n') -
         dd if="$disk" of="$disk.dtb" bs=512 skip=1 count=32 2>/dev/null
-        if [[ $# == 2 ]]; then
+        if [[ ${2:-} == --квитанция-ram ]]; then
             [[ $(fdtget -t u "$disk.dtb" / '#address-cells') == 2 ]]
             [[ $(fdtget -t u "$disk.dtb" / '#size-cells') == 2 ]]
             ram=$(fdtget -t u "$disk.dtb" /memory reg)
@@ -3737,6 +3740,12 @@ case "${1:-}" in
         fi
         compatible=$(fdtget -t s "$disk.dtb" /gic compatible)
         registers=$(fdtget -t x "$disk.dtb" /gic reg)
+        if [[ ${2:-} == --квитанция-gic ]]; then
+            [[ "$compatible" == arm,gic-v3 && "$registers" == '0 10000000 '* ]]
+            typer=$(od -An -v -tu4 -j 16380 -N 4 "$disk.dtb" | tr -d '[:space:]')
+            jq -en --argjson typer "$typer" '{"GICD_TYPER":$typer}'
+            exit
+        fi
         interrupts=$(fdtget -t x "$disk.dtb" /timer interrupts)
         printf 'GIC compatible: %s\nGIC reg: %s\nTimer interrupts: %s\n' \
             "$compatible" "$registers" "$interrupts"

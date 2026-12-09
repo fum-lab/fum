@@ -203,7 +203,17 @@ else
     (if $el1 then map(."условие" | evaluate({}; {})) | map(select(. != null)) | unique else [] end) as $values |
     if ($values|length) > 1 then error("Противоречивые условия признака: " + $feature)
     else {key:$feature,value:$values[0]} end
-  ) | from_entries | (if $el1 then inferGicInterface | inferAArch32Levels else . end) | closeFeatureImplications($rules[0]."следствия" // []; $rules[0]."альтернативныеПредпосылки" // [])) as $features |
+  ) | from_entries | (if $el1 then inferGicInterface | inferAArch32Levels else . end)
+    | if ($ARGS.named | has("gic")) then
+        $ARGS.named.gic as $gic
+        | $gic[0].GICD_TYPER as $typer
+        | if ($gic | length) != 1 or .FEAT_GICv3 != true
+             or ($typer | type) != "number" or $typer < 0 or $typer > 4294967295 or ($typer | floor) != $typer
+          then error("Неверная квитанция GIC для профиля Apple VM")
+          else inferredFeature("FEAT_GICv3_NMI"; ($typer / 512 | floor % 2 == 1))
+          end
+      else . end
+    | closeFeatureImplications($rules[0]."следствия" // []; $rules[0]."альтернативныеПредпосылки" // [])) as $features |
   if ($ARGS.named | has("instructionWords")) then
     $ARGS.named.instructionWords as $batch
     | if ($batch | length) != 1 or ($ARGS.named | has("instruction") or has("instructionWord"))

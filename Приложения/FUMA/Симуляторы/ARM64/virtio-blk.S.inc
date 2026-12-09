@@ -329,6 +329,13 @@
     ldr x16, [x15, #16]
     stp x15, x16, [x14, #-32]
     stp x29, x12, [x14, #-16]
+#elif defined(FUMA_VZ_FDT_GIC_RECEIPT)
+    mov w14, #16380
+    cmp w12, w14
+    b.hi .LblockError
+    mov x15, #0x10000000 // Дистрибьютор GIC Apple VM
+    ldr w16, [x15, #4] // GICD_TYPER
+    str w16, [x10, x14]
 #endif
     adr x10, .Ldesc
     mov w11, #16384

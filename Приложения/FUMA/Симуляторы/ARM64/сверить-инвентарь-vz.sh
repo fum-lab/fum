@@ -35,7 +35,9 @@ bash "$p/декодировать-профиль.sh" "$source_dir/Registers.json
 bash fuma/packages/три-исполнителя/ARM64/сверить.sh --формы "$build/формы.json" > "$build/графы.json"
 jq -e '[."машинныйКод"."формыПоСловам"[]."слово"]' "$build/графы.json" > "$build/слова.json"
 
-profile_args=(--slurpfile profile "$build/профиль.json" --slurpfile rules "$build/признаки.json")
+bash "$p/проверить.sh" --vz-дерево-устройств --квитанция-gic > "$build/gic.json"
+profile_args=(--slurpfile profile "$build/профиль.json" --slurpfile rules "$build/признаки.json"
+    --slurpfile gic "$build/gic.json")
 jq -e "${profile_args[@]}" -f "$p/сверить-профиль-a64.jq" "$build/формы.json" > "$build/условия.json"
 jq -e "${profile_args[@]}" --slurpfile instructionWords "$build/слова.json" \
     -f "$p/сверить-профиль-a64.jq" "$build/формы.json" > "$build/условия-слов.json"
@@ -248,7 +250,8 @@ if [[ ${2:-} == --исполнение ]]; then
             FUMA_A64_GRAPH_FORMS="$build/формы.json" bash "$p/проверить.sh" --vz-чтение-actlr-el1-el0 --квитанция > "$build/actlr-el1-el0.json"
         fi
         if jq -e '."регистры".ID_AA64PFR0_EL1."слово"[-4:-2]=="00" and
-            ."регистры".ID_AA64PFR1_EL1."слово"[-10:-9]=="0"' "$build/профиль.json" >/dev/null; then
+            ."регистры".ID_AA64PFR1_EL1."слово"[-10:-9]=="0"' "$build/профиль.json" >/dev/null &&
+            jq -e '."признаки" | .FEAT_GICv3_NMI == false and .FEAT_GCIE_LEGACY == false' "$build/условия.json" >/dev/null; then
             FUMA_A64_GRAPH_FORMS="$build/формы.json" bash "$p/проверить.sh" --vz-отказы-actlr-nmi-el1 --квитанция > "$build/actlr-nmi-el1.json"
         fi
         bash "$p/проверить.sh" --vz-переназначение-страницы-el1 --квитанция > "$build/page-remap-el1.json"
@@ -749,4 +752,5 @@ jq -e --arg snapshotMode extra-id --argjson requireObserved "$require_observed" 
         | if ($cachePoU | length) == 0 then . else . + {"проверкаКэшаPoUEL0VZ":$cachePoU[0]} end
         | if ($threadRegisters | length) == 0 then . else . + {"проверкаРегистровПотокаEL0VZ":$threadRegisters[0]} end
         | if ($tpidrroRejection | length) == 0 then . else . + {"проверкаЗапретаTPIDRROEL0VZ":$tpidrroRejection[0]} end' |
-    jq -e -f "$p/сверить-охват-форм-vz.jq"
+    jq -e -f "$p/сверить-охват-форм-vz.jq" |
+    jq -e --slurpfile gic "$build/gic.json" '. + {"наблюдаемыеРегистрыGIC":$gic[0]}'

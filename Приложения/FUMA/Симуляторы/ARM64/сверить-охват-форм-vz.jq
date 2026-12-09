@@ -1955,14 +1955,14 @@ def compareActlrNmi:
              or ."наблюдаемыеРегистры".ID_AA64PFR1_EL1[-10:-9] != "0"
              or ($accesses | map([."регистр",."правилаПоEL".EL1."ветвь",."правилаПоEL".EL1."причина"]) | sort) !=
                 [["ACTLR_EL2",{"тип":"AST.Function","имя":"Undefined"},null],
-                 ["ICC_NMIAR1_EL1",null,"условие-доступа-неизвестно"]]
+                 ["ICC_NMIAR1_EL1",null,"доступ-исключён-условием"]]
           then error("Неверная квитанция чтений ACTLR_EL2 и ICC_NMIAR1_EL1")
           else
             ."деталиСистемныхДоступов" |= map(
                 if ."операция"=="A64.MRS" and ."именаКодировок"==[."регистр"] and $words[."регистр"] != null
                 then . + {"гостевойОтказ":guestRejection($receipt;$words[."регистр"])}
                 else . end)
-            | ."сверкаОтказовActlrNmiEL1" = {"ACTLR_EL2":"согласуется","ICC_NMIAR1_EL1":"правило-не-определено"}
+            | ."сверкаОтказовActlrNmiEL1" = {"ACTLR_EL2":"согласуется","ICC_NMIAR1_EL1":"согласуется"}
           end
       end;
 
