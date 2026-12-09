@@ -2280,13 +2280,13 @@ def compareDebugOSLock:
         [["OSLSR_EL1","A64.MRS",["d5301183","d5301186","d530118a"]],
          ["OSLAR_EL1","A64.MSRregister",["d5101089","d510109f"]],
          ["OSECCR_EL1","A64.MRS",["d5300644","d5300645","d5300647","d5300648"]],
-         ["OSECCR_EL1","A64.MSRregister",["d5100644","d5100647"]]] as $records
+         ["OSECCR_EL1","A64.MSRregister",["d510064b"]]] as $records
         | INDEX($records[]; .[0:2] | @json) as $accesses
         | [ ."деталиСистемныхДоступов"[]
             | select($accesses[[."регистр",."операция"] | @json] != null)] as $matched
         | if ($receipt | del(."образSHA256",."контрольSHA256")) != {
                "сценарий":"--vz-блокировка-отладки-el1","уровень":1,"OSLK":[1,0,1],
-               "OSECCRСохранён":true,"слова":([$records[][2][]] | sort),"подменаОтклонена":true}
+               "OSECCRСохранён":true,"проверенныеБитыOSECCR":[0,4,16],"слова":([$records[][2][]] | sort),"подменаОтклонена":true}
              or $receipt."образSHA256" == $receipt."контрольSHA256"
              or any([$receipt."образSHA256",$receipt."контрольSHA256"][];
                     type != "string" or (test("^[0-9a-f]{64}$") | not))

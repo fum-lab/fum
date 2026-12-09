@@ -1405,7 +1405,7 @@ case "${1:-}" in
         source="$source_dir/проба-блокировки-отладки-el1.S"
         assemble_source "$stem" "$source"
         assemble_source "$stem-control" "$source" -DFUMA_BAD_OS_LOCK
-        words=(d5100644 d5100647 d5101089 d510109f d5300644 d5300645
+        words=(d510064b d5101089 d510109f d5300644 d5300645
                d5300647 d5300648 d5301183 d5301186 d530118a)
         "$llvm_bin/llvm-objdump" -d "$output/$stem.o" |
             awk 'toupper($0) ~ /OSLSR_EL1|OSLAR_EL1|OSECCR_EL1/ {print $2}' | sort -u |
@@ -1420,7 +1420,7 @@ case "${1:-}" in
         jq -cn --arg scenario "$1" --argjson words "$(printf '%s\n' "${words[@]}" | jq -Rn '[inputs]')" \
             --arg image "$(shasum -a 256 < "$output/$stem.Image" | cut -d' ' -f1)" \
             --arg control "$(shasum -a 256 < "$output/$stem-control.Image" | cut -d' ' -f1)" \
-            '{"сценарий":$scenario,"уровень":1,"OSLK":[1,0,1],"OSECCRСохранён":true,
+            '{"сценарий":$scenario,"уровень":1,"OSLK":[1,0,1],"OSECCRСохранён":true,"проверенныеБитыOSECCR":[0,4,16],
               "слова":$words,
               "образSHA256":$image,"контрольSHA256":$control,"подменаОтклонена":true}'
         ;;

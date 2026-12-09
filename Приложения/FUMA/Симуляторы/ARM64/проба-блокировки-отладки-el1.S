@@ -1,4 +1,15 @@
 .text
+.macro check_oseccr baseline, observed, failure
+    mrs \baseline, OSECCR_EL1
+    .irp mask, 1, 16, 65536
+        eor x11, \baseline, #\mask
+        msr OSECCR_EL1, x11
+        isb
+        mrs \observed, OSECCR_EL1
+        cmp \baseline, \observed
+        b.ne \failure
+    .endr
+.endm
 image:
     b start
     .long 0
@@ -19,12 +30,7 @@ start:
     isb
 mrs x3, OSLSR_EL1
 tbz x3, #1, halt
-mrs x4, OSECCR_EL1
-msr OSECCR_EL1, x4
-isb
-mrs x5, OSECCR_EL1
-cmp x4, x5
-b.ne halt
+check_oseccr x4, x5, halt
 mrs x6, OSLSR_EL1
 cmp x3, x6
 b.ne halt
@@ -32,12 +38,7 @@ b.ne halt
     isb
     mrs x10, OSLSR_EL1
     tbnz x10, #1, restoreFailure
-    mrs x7, OSECCR_EL1
-    msr OSECCR_EL1, x7
-    isb
-    mrs x8, OSECCR_EL1
-    cmp x7, x8
-    b.ne restoreFailure
+    check_oseccr x7, x8, restoreFailure
     mov x9, #1
     msr OSLAR_EL1, x9
     isb
