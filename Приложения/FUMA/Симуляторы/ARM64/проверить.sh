@@ -2013,6 +2013,35 @@ case "${1:-}" in
             '{"сценарий":$scenario,"уровень":1,"слова":$words[0],
               "состояниеВосстановлено":true,"образSHA256":$image,"контрольSHA256":$control,"подменаОтклонена":true} + $values + $profile'
         ;;
+    --vz-биты-системных-регистров-el1)
+        [[ $# == 2 && $2 == --квитанция && -f ${FUMA_A64_GRAPH_FORMS:-} ]] || exit 2
+        build_vz
+        stem=vz-system-register-bits-el1
+        source="$source_dir/проба-бита-системных-регистров-el1.S"
+        assemble_source "$stem" "$source"
+        words="$output/$stem.words.json"
+        "$llvm_bin/llvm-objdump" -d "$output/$stem.o" |
+            awk '$3 == "mrs" && $5 ~ /^(AFSR[01]_EL1|AMAIR_EL1|SPSel)$/ ||
+                 $3 == "msr" && $4 ~ /^(AFSR[01]_EL1|AMAIR_EL1|SPSel),$/ {print $2}' |
+            jq -Rn '[inputs]' > "$words"
+        names=$(jq -cn '[range(20) | if (. % 5) | IN(1,3) then "MSR_SR_systemmove" else "MRS_RS_systemmove" end]')
+        profile=$(jq -ce --argjson names "$names" --slurpfile words "$words" \
+            -f "$source_dir/сверить-кодировку-a64.jq" "$FUMA_A64_GRAPH_FORMS")
+        expect_vz_shutdown "$output/$stem.Image" "$output/$stem.stdout"
+        hashes=()
+        for index in 1 2 3 4; do
+            control="$stem-control-$index"
+            assemble_source "$control" "$source" "-DFUMA_CONTROL=$index"
+            expect_vz_timeout "$output/$control.Image" "$output/$control.stdout" "$output/$control.stderr"
+            hashes+=("$(shasum -a 256 < "$output/$control.Image" | cut -d' ' -f1)")
+        done
+        jq -cn --arg scenario "$1" --slurpfile words "$words" --argjson profile "$profile" \
+            --arg image "$(shasum -a 256 < "$output/$stem.Image" | cut -d' ' -f1)" \
+            --argjson controls "$(printf '%s\n' "${hashes[@]}" | jq -Rn '[inputs]')" \
+            '{"сценарий":$scenario,"уровень":1,"бит":0,"слова":$words[0],"образSHA256":$image,
+              "контролиSHA256":$controls,"состояниеВосстановлено":true,
+              "чтениеПослеЗаписи":{"AFSR0_EL1":"без-изменения","AFSR1_EL1":"изменилось","AMAIR_EL1":"изменилось","SPSel":"изменилось"}} + $profile'
+        ;;
     --vz-записи-системных-регистров-el1|--vz-записи-состояния-el1)
         [[ $# == 2 && $2 == --квитанция && -f ${FUMA_A64_GRAPH_FORMS:-} ]] || exit 2
         build_vz

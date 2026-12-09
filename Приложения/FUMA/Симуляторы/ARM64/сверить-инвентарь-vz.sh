@@ -139,6 +139,7 @@ jq -e '
 : > "$build/расхождения-ras-el1.json"
 : > "$build/переключения-el1.json"
 : > "$build/system-writes-el1.json"
+: > "$build/system-bits-el1.json"
 : > "$build/state-writes-el1.json"
 : > "$build/addressed-tlbi-el1.json"
 : > "$build/range-tlbi-el1.json"
@@ -343,6 +344,7 @@ if [[ ${2:-} == --исполнение ]]; then
             FUMA_A64_GRAPH_FORMS="$build/формы.json" bash "$p/проверить.sh" --vz-расхождение-rvbar-el1 --квитанция > "$build/rvbar-el1.json"
             FUMA_A64_GRAPH_FORMS="$build/формы.json" bash "$p/проверить.sh" --vz-расхождения-ras-el1 --квитанция > "$build/расхождения-ras-el1.json"
             FUMA_A64_GRAPH_FORMS="$build/формы.json" bash "$p/проверить.sh" --vz-записи-системных-регистров-el1 --квитанция > "$build/system-writes-el1.json"
+            FUMA_A64_GRAPH_FORMS="$build/формы.json" bash "$p/проверить.sh" --vz-биты-системных-регистров-el1 --квитанция > "$build/system-bits-el1.json"
             FUMA_A64_GRAPH_FORMS="$build/формы.json" bash "$p/проверить.sh" --vz-записи-состояния-el1 --квитанция > "$build/state-writes-el1.json"
             FUMA_A64_GRAPH_FORMS="$build/формы.json" bash "$p/проверить.sh" --vz-запись-actlr-el1-el0 --квитанция > "$build/actlr-write-el1-el0.json"
         fi
@@ -920,4 +922,6 @@ jq -e --arg snapshotMode extra-id --argjson requireObserved "$require_observed" 
     jq -e --arg kind asid --slurpfile actual "$build/asid-tlbi-el1.json" -f "$p/сверить-адресные-tlbi-el1.jq" |
     jq -e --slurpfile actual "$build/dc-el1.json" -f "$p/сверить-обслуживание-кэша-el1.jq" |
     jq -e --slurpfile actual "$build/переключения-el1.json" --slurpfile catalog "$build/формы.json" -f "$p/сверить-переключения-el1.jq" |
+    jq -e --slurpfile actual "$build/system-bits-el1.json" --slurpfile catalog "$build/формы.json" \
+        -f "$p/сверить-бит-системных-регистров-el1.jq" |
     jq -e -f "$p/свести-метаданные-привязок-a64.jq"
