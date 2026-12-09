@@ -2590,7 +2590,21 @@ def compareDebugEvent:
           end
       end;
 
+def attachAliasEncodingResources:
+    INDEX(."деталиФорм"[] | select(."тип"=="Instruction.Instruction" and has("ресурсыИнструкции"));
+          ."путь"|@json) as $encodings
+    | ."деталиФорм" |= map(
+        if ."тип"=="Instruction.InstructionAlias" and (has("ресурсыИнструкции")|not) then
+          $encodings[(."путь"[0:-1]|@json)] as $base
+          | if $base == null then .
+            else . + {"ресурсыБазовойКодировки":{"путь":$base."путь"}}
+            end
+        else . end)
+    | ."формы"."сРесурсамиБазовойКодировки" =
+        ([."деталиФорм"[] | select(has("ресурсыБазовойКодировки"))]|length);
+
 def metadataCoverage:
+
     {
         "формы": (."деталиФорм" | {
             "всего": length,
@@ -2789,5 +2803,6 @@ checkSemanticTrace("проверкаСемантическихПереходов
               else . end)
           end
        else . end
+     | attachAliasEncodingResources
      | ."метаданныеПривязок" = metadataCoverage
   end
