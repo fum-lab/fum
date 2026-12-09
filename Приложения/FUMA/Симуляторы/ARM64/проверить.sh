@@ -1925,6 +1925,38 @@ case "${1:-}" in
               "значения":$values,
               "образSHA256":$image,"контрольSHA256":$control,"подменаОтклонена":true} + $profile'
         ;;
+    --vz-переключение-векторов-el1|--vz-переключение-ttbr0-el1)
+        [[ $# == 2 && $2 == --квитанция && -f ${FUMA_A64_GRAPH_FORMS:-} ]] || exit 2
+        build_vz
+        stem=vz-vector-base-el1
+        source="$source_dir/проба-переключения-векторов-el1.S"
+        mutation=FUMA_BAD_VBAR
+        register=vbar_el1
+        values='{"метки":[1,2],"классИсключения":21}'
+        names='["MRS_RS_systemmove","MSR_SR_systemmove","MRS_RS_systemmove","MSR_SR_systemmove"]'
+        if [[ $1 == --vz-переключение-ttbr0-el1 ]]; then
+            stem=vz-ttbr0-el1
+            source="$source_dir/проба-переключения-ttbr0-el1.S"
+            mutation=FUMA_BAD_TTBR0
+            register=ttbr0_el1
+            values='{"значения":[7,11,7],"физическиеСтраницыСверены":true}'
+            names='["MRS_RS_systemmove","MSR_SR_systemmove","MRS_RS_systemmove","MSR_SR_systemmove","MSR_SR_systemmove"]'
+        fi
+        assemble_source "$stem" "$source"
+        assemble_source "$stem-control" "$source" "-D$mutation"
+        words="$output/$stem.words.json"
+        "$llvm_bin/llvm-objdump" -d "$output/$stem.o" |
+            awk -v reg="$register" 'tolower($0) ~ ("[[:space:],]" reg "([[:space:],]|$)") && !seen[$2]++ {print $2}' | jq -Rn '[inputs]' > "$words"
+        profile=$(jq -ce --argjson names "$names" --slurpfile words "$words" \
+            -f "$source_dir/сверить-кодировку-a64.jq" "$FUMA_A64_GRAPH_FORMS")
+        expect_vz_shutdown "$output/$stem.Image" "$output/$stem.stdout"
+        expect_vz_timeout "$output/$stem-control.Image" "$output/$stem-control.stdout" "$output/$stem-control.stderr"
+        jq -cn --arg scenario "$1" --slurpfile words "$words" --argjson profile "$profile" --argjson values "$values" \
+            --arg image "$(shasum -a 256 < "$output/$stem.Image" | cut -d' ' -f1)" \
+            --arg control "$(shasum -a 256 < "$output/$stem-control.Image" | cut -d' ' -f1)" \
+            '{"сценарий":$scenario,"уровень":1,"слова":$words[0],
+              "состояниеВосстановлено":true,"образSHA256":$image,"контрольSHA256":$control,"подменаОтклонена":true} + $values + $profile'
+        ;;
     --vz-записи-системных-регистров-el1|--vz-записи-состояния-el1)
         [[ $# == 2 && $2 == --квитанция && -f ${FUMA_A64_GRAPH_FORMS:-} ]] || exit 2
         build_vz

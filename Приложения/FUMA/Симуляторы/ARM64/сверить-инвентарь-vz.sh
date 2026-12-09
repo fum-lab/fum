@@ -126,6 +126,7 @@ jq -e '
 : > "$build/tlbi-rejections.json"
 : > "$build/banked-rejections.json"
 : > "$build/rvbar-el1.json"
+: > "$build/переключения-el1.json"
 : > "$build/system-writes-el1.json"
 : > "$build/state-writes-el1.json"
 : > "$build/addressed-tlbi-el1.json"
@@ -274,6 +275,8 @@ if [[ ${2:-} == --исполнение ]]; then
     if jq -e '."регистры".ID_AA64PFR0_EL1."слово"[-4:-2]=="00"' "$build/профиль.json" >/dev/null; then
         FUMA_A64_GRAPH_FORMS="$build/формы.json" bash "$p/проверить.sh" \
             --vz-smc-el1 --квитанция > "$build/smc-el1.json"
+        FUMA_A64_GRAPH_FORMS="$build/формы.json" bash "$p/проверить.sh" --vz-переключение-векторов-el1 --квитанция > "$build/переключения-el1.json"
+        FUMA_A64_GRAPH_FORMS="$build/формы.json" bash "$p/проверить.sh" --vz-переключение-ttbr0-el1 --квитанция >> "$build/переключения-el1.json"
         FUMA_A64_GRAPH_FORMS="$build/формы.json" bash "$p/проверить.sh" \
             --vz-отказы-команд-отладки-el1 --квитанция > "$build/debug-instructions-el1.json"
     fi
@@ -897,4 +900,5 @@ jq -e --arg snapshotMode extra-id --argjson requireObserved "$require_observed" 
     jq -e --arg kind range --slurpfile actual "$build/range-tlbi-el1.json" -f "$p/сверить-адресные-tlbi-el1.jq" |
     jq -e --arg kind asid --slurpfile actual "$build/asid-tlbi-el1.json" -f "$p/сверить-адресные-tlbi-el1.jq" |
     jq -e --slurpfile actual "$build/dc-el1.json" -f "$p/сверить-обслуживание-кэша-el1.jq" |
+    jq -e --slurpfile actual "$build/переключения-el1.json" --slurpfile catalog "$build/формы.json" -f "$p/сверить-переключения-el1.jq" |
     jq -e -f "$p/свести-метаданные-привязок-a64.jq"
