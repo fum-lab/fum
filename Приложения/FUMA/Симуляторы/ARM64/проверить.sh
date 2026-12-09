@@ -79,8 +79,17 @@ translate_arithmetic() {
     "$probe" исполнить --определение "$graphs/переводчик.json" --вход текст < "$source"
 }
 
+guest_scenario=${1:-}
+exec 9>&2
+
 bounded() {
-    /usr/bin/perl -e 'alarm 15; exec @ARGV or die $!' "$@"
+    local status=0 argument=${3:-}
+    /usr/bin/perl -e 'alarm 15; exec @ARGV or die $!' "$@" || status=$?
+    if (( status > 128 )); then
+        printf 'FUMA: гостевой запуск прерван, сценарий %s, исполняемый файл %s, аргумент %s, код %d\n' \
+            "$guest_scenario" "${1##*/}" "${argument##*/}" "$status" >&9
+    fi
+    return "$status"
 }
 
 build_vz() {
