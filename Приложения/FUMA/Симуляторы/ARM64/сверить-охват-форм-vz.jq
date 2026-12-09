@@ -2270,12 +2270,13 @@ def compareGicPriority:
       else
         [["ICC_CTLR_EL1","A64.MRS","X",["d538cc82"]],
          ["ICC_PMR_EL1","A64.MRS","X",["d5384605","d5384606"]],
-         ["ICC_PMR_EL1","A64.MSRregister","ICC_PMR_EL1",["d5184605","d5184606"]]] as $records
+         ["ICC_PMR_EL1","A64.MSRregister","ICC_PMR_EL1",["d5184605","d5184606"]],
+         ["ICC_SRE_EL1","A64.MSRregister","ICC_SRE_EL1",["d518cca1"]]] as $records
         | INDEX($records[]; .[0:2] | @json) as $accesses
         | if ($receipt | del(."образSHA256",."контрольSHA256")) != {
                "сценарий":"--vz-приоритет-gic-el1","уровень":1,
                "маскаПоPRIbits":true,"PMRВосстановлен":true,
-               "слова":[$records[][3][]],"подменаОтклонена":true}
+               "слова":([$records[][3][]] + ["d538cca1"]),"SREПослеЗаписи":1,"подменаОтклонена":true}
              or $receipt."образSHA256" == $receipt."контрольSHA256"
              or any([$receipt."образSHA256",$receipt."контрольSHA256"][];
                     type != "string" or (test("^[0-9a-f]{64}$") | not))
@@ -2284,15 +2285,17 @@ def compareGicPriority:
                  | sort) != ($accesses | keys)
              or any(."деталиСистемныхДоступов"[];
                     $accesses[[."регистр",."операция"] | @json] as $entry
-                    | $entry != null and ."ветвьПослеНастройкиGIC" !=
+                    | $entry != null and (if $entry[0]=="ICC_SRE_EL1" then ."правилаПоEL".EL1."ветвь" else ."ветвьПослеНастройкиGIC" end) !=
                       {"тип":"AST.Assignment","имя":null,"назначение":$entry[2]})
           then error("Неверная квитанция приоритета GIC на EL1")
           else
             ."деталиСистемныхДоступов" |= map(
                 $accesses[[."регистр",."операция"] | @json] as $entry
                 | if $entry == null then .
-                  else ($receipt | {"сценарий","уровень","образSHA256","контрольSHA256",
-                                    "слова":$entry[3],"маскаПоPRIbits","PMRВосстановлен"}) as $priority
+                  else ($receipt | if $entry[0]=="ICC_SRE_EL1" then
+                        {"сценарий","уровень","образSHA256","контрольSHA256","слова":$entry[3],"SREПослеЗаписи","словоЧтения":"d538cca1"}
+                        else {"сценарий","уровень","образSHA256","контрольSHA256",
+                                    "слова":$entry[3],"маскаПоPRIbits","PMRВосстановлен"} end) as $priority
                     | . + {"проверкаПриоритетаGIC":$priority,
                            "гостевоеИсполнение":(."гостевоеИсполнение" // $priority)}
                   end)

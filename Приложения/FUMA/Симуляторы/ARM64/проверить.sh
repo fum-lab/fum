@@ -1327,7 +1327,7 @@ case "${1:-}" in
         printf 'Apple VM: два кадра RAM, версии 1 → 2 → 1, по 4096 байт через VirtIO\n'
         printf 'Apple VM: обе версии по 0x0000123456789000, первые результаты FUMA %s, %s, общая страница %s\n' "${values[0]}" "${values[8]}" "${values[16]}"
         ;;
-    --vz-отказы-actlr-nmi-el1|--vz-отказы-регистров-el2-на-el1|--vz-отказы-трансляции-el1|--vz-отказы-tlbi-el1|--vz-отказы-банков-el1|--vz-расхождение-rvbar-el1|--vz-чтение-actlr-el1-el0|--vz-запись-actlr-el1-el0|--vz-отказы-команд-отладки-el1)
+    --vz-отказы-actlr-nmi-el1|--vz-отказы-регистров-el2-на-el1|--vz-отказы-трансляции-el1|--vz-отказы-tlbi-el1|--vz-отказы-банков-el1|--vz-расхождение-rvbar-el1|--vz-расхождения-ras-el1|--vz-чтение-actlr-el1-el0|--vz-запись-actlr-el1-el0|--vz-отказы-команд-отладки-el1)
         [[ $# == 2 && $2 == --квитанция && -f ${FUMA_A64_GRAPH_FORMS:-} ]] || exit 2
         build_vz
         stem=vz-actlr-nmi-el1
@@ -1338,13 +1338,14 @@ case "${1:-}" in
         rejection_level=1
         instruction_pattern='^mrs$'
         probe_flags=()
+        control_flags=()
         if [[ $1 == --vz-отказы-команд-отладки-el1 ]]; then
             stem=vz-debug-instructions-el1
             words_pattern='^(d4a00a21|d4a00a22|d4a00a23|d6bf03e0|d4400a20|d5280009)$'
             names='["DCPS1_DC_exception","DCPS2_DC_exception","DCPS3_DC_exception","DRPS_64E_branch_reg","HLT_EX_exception","SYSL_RC_systeminstrs"]'
             instruction_pattern='^(dcps[123]|drps|hlt|sysl)$'
             probe_flags=(-DFUMA_DEBUG_INSTRUCTIONS)
-        elif [[ $1 == --vz-отказы-регистров-el2-на-el1 || $1 == --vz-отказы-трансляции-el1 || $1 == --vz-отказы-tlbi-el1 || $1 == --vz-отказы-банков-el1 || $1 == --vz-расхождение-rvbar-el1 ]]; then
+        elif [[ $1 == --vz-отказы-регистров-el2-на-el1 || $1 == --vz-отказы-трансляции-el1 || $1 == --vz-отказы-tlbi-el1 || $1 == --vz-отказы-банков-el1 || $1 == --vz-расхождение-rvbar-el1 || $1 == --vz-расхождения-ras-el1 ]]; then
             stem=vz-el2-register-rejections
             cases="$source_dir/прямые-отказы-el2.json"
             instruction_pattern='^(mrs|msr)$'
@@ -1359,6 +1360,9 @@ case "${1:-}" in
             elif [[ $1 == --vz-отказы-банков-el1 ]]; then
                 stem=vz-banked-register-rejections
                 cases="$source_dir/отказы-банков-el1.json"
+            elif [[ $1 == --vz-расхождения-ras-el1 ]]; then
+                stem=vz-ras-el1
+                cases="$source_dir/расхождения-ras-el1.json"
             elif [[ $1 == --vz-расхождение-rvbar-el1 ]]; then
                 stem=vz-rvbar-el1
                 cases="$source_dir/расхождение-rvbar-el1.json"
@@ -1387,7 +1391,10 @@ case "${1:-}" in
             fi
         fi
         assemble_source "$stem" "$source" ${probe_flags[@]+"${probe_flags[@]}"}
-        assemble_source "$stem-control" "$source" "-D$control" ${probe_flags[@]+"${probe_flags[@]}"}
+        if [[ $1 == --vz-расхождения-ras-el1 ]]; then
+            control_flags=(-DFUMA_CONTROL_EXCEPTION_CLASS=0)
+        fi
+        assemble_source "$stem-control" "$source" "-D$control" ${control_flags[@]+"${control_flags[@]}"} ${probe_flags[@]+"${probe_flags[@]}"}
         "$llvm_bin/llvm-objdump" -d "$output/$stem.o" |
             awk -v pattern="$words_pattern" -v mnemonic="$instruction_pattern" \
                 '$3 ~ mnemonic && $2 ~ pattern && !seen[$2]++ {print $2}' |
@@ -1395,7 +1402,11 @@ case "${1:-}" in
         profile=$(jq -ce --argjson names "$names" \
             --slurpfile words "$output/$stem.words.json" -f "$source_dir/сверить-кодировку-a64.jq" "$FUMA_A64_GRAPH_FORMS")
         expect_vz_shutdown "$output/$stem.Image" "$output/$stem.stdout"
-        expect_vz_shutdown "$output/$stem-control.Image" "$output/$stem-control.stdout"
+        if [[ $1 == --vz-расхождения-ras-el1 ]]; then
+            expect_vz_timeout "$output/$stem-control.Image" "$output/$stem-control.stdout" "$output/$stem-control.stderr"
+        else
+            expect_vz_shutdown "$output/$stem-control.Image" "$output/$stem-control.stdout"
+        fi
         jq -cn --arg scenario "$1" --argjson rejectionLevel "$rejection_level" --slurpfile words "$output/$stem.words.json" --argjson profile "$profile" \
             --arg image "$(shasum -a 256 < "$output/$stem.Image" | cut -d' ' -f1)" \
             --arg control "$(shasum -a 256 < "$output/$stem-control.Image" | cut -d' ' -f1)" \
@@ -1543,15 +1554,15 @@ case "${1:-}" in
         assemble_source "$stem" "$source"
         assemble_source "$stem-control" "$source" -DFUMA_BAD_GIC_PRIORITY
         "$llvm_bin/llvm-objdump" -d "$output/$stem.o" |
-            awk '$2 ~ /^(d5184605|d5184606|d5384605|d5384606|d538cc82)$/ && !seen[$2]++ {print $2}' | sort |
-            cmp <(printf 'd5184605\nd5184606\nd5384605\nd5384606\nd538cc82\n') -
+            awk '$2 ~ /^(d5184605|d5184606|d518cca1|d538cca1|d5384605|d5384606|d538cc82)$/ && !seen[$2]++ {print $2}' | sort |
+            cmp <(printf 'd5184605\nd5184606\nd518cca1\nd5384605\nd5384606\nd538cc82\nd538cca1\n') -
         expect_vz_shutdown "$output/$stem.Image" "$output/$stem.stdout"
         expect_vz_timeout "$output/$stem-control.Image" "$output/$stem-control.stdout" "$output/$stem-control.stderr"
         jq -cn --arg scenario "$1" \
             --arg image "$(shasum -a 256 < "$output/$stem.Image" | cut -d' ' -f1)" \
             --arg control "$(shasum -a 256 < "$output/$stem-control.Image" | cut -d' ' -f1)" \
-            '{"сценарий":$scenario,"уровень":1,"маскаПоPRIbits":true,"PMRВосстановлен":true,
-              "слова":["d538cc82","d5384605","d5384606","d5184605","d5184606"],
+            '{"сценарий":$scenario,"уровень":1,"маскаПоPRIbits":true,"PMRВосстановлен":true,"SREПослеЗаписи":1,
+              "слова":["d538cc82","d5384605","d5384606","d5184605","d5184606","d518cca1","d538cca1"],
               "образSHA256":$image,"контрольSHA256":$control,"подменаОтклонена":true}'
         ;;
     --vz-активные-приоритеты-gic-el1)

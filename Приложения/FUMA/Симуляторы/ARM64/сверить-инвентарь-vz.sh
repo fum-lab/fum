@@ -136,6 +136,7 @@ jq -e '
 : > "$build/tlbi-rejections.json"
 : > "$build/banked-rejections.json"
 : > "$build/rvbar-el1.json"
+: > "$build/расхождения-ras-el1.json"
 : > "$build/переключения-el1.json"
 : > "$build/system-writes-el1.json"
 : > "$build/state-writes-el1.json"
@@ -340,6 +341,7 @@ if [[ ${2:-} == --исполнение ]]; then
             FUMA_A64_GRAPH_FORMS="$build/формы.json" bash "$p/проверить.sh" --vz-отказы-tlbi-el1 --квитанция > "$build/tlbi-rejections.json"
             FUMA_A64_GRAPH_FORMS="$build/формы.json" bash "$p/проверить.sh" --vz-отказы-банков-el1 --квитанция > "$build/banked-rejections.json"
             FUMA_A64_GRAPH_FORMS="$build/формы.json" bash "$p/проверить.sh" --vz-расхождение-rvbar-el1 --квитанция > "$build/rvbar-el1.json"
+            FUMA_A64_GRAPH_FORMS="$build/формы.json" bash "$p/проверить.sh" --vz-расхождения-ras-el1 --квитанция > "$build/расхождения-ras-el1.json"
             FUMA_A64_GRAPH_FORMS="$build/формы.json" bash "$p/проверить.sh" --vz-записи-системных-регистров-el1 --квитанция > "$build/system-writes-el1.json"
             FUMA_A64_GRAPH_FORMS="$build/формы.json" bash "$p/проверить.sh" --vz-записи-состояния-el1 --квитанция > "$build/state-writes-el1.json"
             FUMA_A64_GRAPH_FORMS="$build/формы.json" bash "$p/проверить.sh" --vz-запись-actlr-el1-el0 --квитанция > "$build/actlr-write-el1-el0.json"
@@ -905,9 +907,11 @@ jq -e --arg snapshotMode extra-id --argjson requireObserved "$require_observed" 
     jq -e --arg image "$image_id" --arg disk "$disk_id" --arg mode --полный-снимок-id --argjson count 29 \
         --slurpfile inventory "$build/регистры.json" --slurpfile snapshot "$build/снимок-id.json" \
         --slurpfile fixture "$p/дополнительные-регистры-id.json" -f "$p/сверить-чтения-id-vz.jq" |
-    jq -e --arg image "$image_system" --arg disk "$disk_system" --arg mode --снимок-системных-регистров-el1 --argjson count 22 \
+    jq -e --arg image "$image_system" --arg disk "$disk_system" --arg mode --снимок-системных-регистров-el1 --argjson count 24 \
         --slurpfile inventory "$build/регистры.json" --slurpfile snapshot "$build/снимок-системных.json" \
         --slurpfile fixture "$p/системные-регистры-el1.json" -f "$p/сверить-чтения-id-vz.jq" |
+    jq -e --slurpfile catalog "$build/формы.json" --slurpfile cases "$p/расхождения-ras-el1.json" \
+        --slurpfile actual "$build/расхождения-ras-el1.json" -f "$p/сверить-расхождения-ras-el1.jq" |
     jq -e --slurpfile actual "$build/rvbar-el1.json" -f "$p/сверить-расхождение-rvbar-el1.jq" |
     jq -e --argjson state false --slurpfile actual "$build/system-writes-el1.json" -f "$p/сверить-записи-системных-регистров-el1.jq" |
     jq -e --argjson state true --slurpfile actual "$build/state-writes-el1.json" -f "$p/сверить-записи-системных-регистров-el1.jq" |
