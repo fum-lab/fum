@@ -13,7 +13,7 @@
 #define FUMA_VZ_PAGE_PROBE 1
 .equ page_address, 0x123456789000
 .equ page_index, (page_address >> 12) & 511
-.macro remap target, invalidate, expected
+.macro remap target, invalidate, expected, reject=0
     stp xzr, xzr, [x20]
     dsb ishst
     tlbi \invalidate, x24
@@ -26,10 +26,18 @@
     isb
     ldr x0, [x21]
     cmp x0, #\expected
-    b.ne halt
+    .if \reject
+        b.eq halt
+    .else
+        b.ne halt
+    .endif
     ldr x0, [x25]
     cmp x0, #\expected
-    b.ne halt
+    .if \reject
+        b.eq halt
+    .else
+        b.ne halt
+    .endif
     at s1e1r, x21
     isb
     mrs x0, PAR_EL1
@@ -69,7 +77,7 @@ start:
     lsr x24, x21, #12
     orr x24, x24, #(1 << 46)
 #ifdef FUMA_BAD_TLBI_REMAP
-    remap .LpageCommon, rvae1, 7
+    remap .LpageCommon, rvae1, 7, 1
 #else
     remap .LpageCommon, rvae1, 11
 #endif

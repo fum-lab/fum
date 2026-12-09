@@ -181,6 +181,7 @@ graph_receipt() {
           "входов": $cases, "подменаОтклонена": $control}'
 }
 
+run_scenario() {
 case "${1:-}" in
     "")
         [[ $# == 0 ]]
@@ -1026,13 +1027,11 @@ case "${1:-}" in
         bounded "$output/vz" --проверить-arm64 "$output/vz-semantic.Image" |
             cmp <(printf 'FUMA:VZ:PSCI:OFF\n') -
         if [[ $# -ge 2 ]]; then
-            assemble vz-semantic-trace-control "${trace_flags[@]}" \
+            assemble vz-semantic-trace-control "${trace_flags[@]}" -DFUMA_CASES_TRACE_CONTROL \
                 "-DFUMA_GRAPH_MACHINE=\"$output/семантический-граф-контроль.bin\"" "-DFUMA_CASES=\"$cases\""
-            status=0
             bounded "$output/vz" --проверить-arm64 "$output/vz-semantic-trace-control.Image" \
-                > "$output/семантика-контроль.stdout" 2> "$output/семантика-контроль.stderr" || status=$?
-            [[ $status == 4 && ! -s "$output/семантика-контроль.stdout" ]]
-            cmp <(printf 'FUMA:VZ:TIMEOUT\n') "$output/семантика-контроль.stderr"
+                > "$output/семантика-контроль.stdout"
+            cmp <(printf 'FUMA:VZ:PSCI:OFF\n') "$output/семантика-контроль.stdout"
             if [[ ${3:-} == --квитанция ]]; then
                 jq -eRs --argjson selection "$selection" --arg variant "$2" \
                     --arg graph "$(shasum -a 256 < "$graph" | cut -d' ' -f1)" \
@@ -1464,11 +1463,8 @@ case "${1:-}" in
             cmp <(printf 'd5087815\nd508831f\nd508871f\n') -
         bounded "$output/vz" --проверить-arm64 "$output/$stem.Image" > "$output/$stem.stdout"
         printf 'FUMA:VZ:PSCI:OFF\n' | cmp - "$output/$stem.stdout"
-        status=0
-        bounded "$output/vz" --проверить-arm64 "$output/$stem-control.Image" \
-            > "$output/$stem-control.stdout" 2> "$output/$stem-control.stderr" || status=$?
-        [[ "$status" == 4 && ! -s "$output/$stem-control.stdout" ]]
-        printf 'FUMA:VZ:TIMEOUT\n' | cmp - "$output/$stem-control.stderr"
+        bounded "$output/vz" --проверить-arm64 "$output/$stem-control.Image" > "$output/$stem-control.stdout"
+        printf 'FUMA:VZ:PSCI:OFF\n' | cmp - "$output/$stem-control.stdout"
         jq -cn --arg scenario "$1" \
             --arg image "$(shasum -a 256 < "$output/$stem.Image" | cut -d' ' -f1)" \
             --arg control "$(shasum -a 256 < "$output/$stem-control.Image" | cut -d' ' -f1)" \
@@ -1503,11 +1499,8 @@ case "${1:-}" in
             -f "$source_dir/сверить-кодировку-a64.jq" "$FUMA_A64_GRAPH_FORMS")
         bounded "$output/vz" --проверить-arm64 "$output/$stem.Image" > "$output/$stem.stdout"
         printf 'FUMA:VZ:PSCI:OFF\n' | cmp - "$output/$stem.stdout"
-        status=0
-        bounded "$output/vz" --проверить-arm64 "$output/$stem-control.Image" \
-            > "$output/$stem-control.stdout" 2> "$output/$stem-control.stderr" || status=$?
-        [[ "$status" == 4 && ! -s "$output/$stem-control.stdout" ]]
-        printf 'FUMA:VZ:TIMEOUT\n' | cmp - "$output/$stem-control.stderr"
+        bounded "$output/vz" --проверить-arm64 "$output/$stem-control.Image" > "$output/$stem-control.stdout"
+        printf 'FUMA:VZ:PSCI:OFF\n' | cmp - "$output/$stem-control.stdout"
         jq -cn --arg scenario "$1" --argjson profile "$profile" --argjson geometry "$geometry" --slurpfile words "$output/$stem.words.json" \
             --arg image "$(shasum -a 256 < "$output/$stem.Image" | cut -d' ' -f1)" \
             --arg control "$(shasum -a 256 < "$output/$stem-control.Image" | cut -d' ' -f1)" \
@@ -1922,11 +1915,8 @@ case "${1:-}" in
             -f "$source_dir/сверить-кодировку-a64.jq" "$FUMA_A64_GRAPH_FORMS")
         bounded "$output/vz" --проверить-arm64 "$output/$stem.Image" > "$output/$stem.stdout"
         printf 'FUMA:VZ:PSCI:OFF\n' | cmp - "$output/$stem.stdout"
-        status=0
-        bounded "$output/vz" --проверить-arm64 "$output/$stem-control.Image" \
-            > "$output/$stem-control.stdout" 2> "$output/$stem-control.stderr" || status=$?
-        [[ "$status" == 4 && ! -s "$output/$stem-control.stdout" ]]
-        printf 'FUMA:VZ:TIMEOUT\n' | cmp - "$output/$stem-control.stderr"
+        bounded "$output/vz" --проверить-arm64 "$output/$stem-control.Image" > "$output/$stem-control.stdout"
+        printf 'FUMA:VZ:PSCI:OFF\n' | cmp - "$output/$stem-control.stdout"
         jq -cn --arg scenario "$1" --slurpfile words "$words" --argjson profile "$profile" \
             --arg image "$(shasum -a 256 < "$output/$stem.Image" | cut -d' ' -f1)" \
             --arg control "$(shasum -a 256 < "$output/$stem-control.Image" | cut -d' ' -f1)" \
@@ -1948,11 +1938,8 @@ case "${1:-}" in
             -f "$source_dir/сверить-кодировку-a64.jq" "$FUMA_A64_GRAPH_FORMS")
         bounded "$output/vz" --проверить-arm64 "$output/$stem.Image" > "$output/$stem.stdout"
         printf 'FUMA:VZ:PSCI:OFF\n' | cmp - "$output/$stem.stdout"
-        status=0
-        bounded "$output/vz" --проверить-arm64 "$output/$stem-control.Image" \
-            > "$output/$stem-control.stdout" 2> "$output/$stem-control.stderr" || status=$?
-        [[ "$status" == 4 && ! -s "$output/$stem-control.stdout" ]]
-        printf 'FUMA:VZ:TIMEOUT\n' | cmp - "$output/$stem-control.stderr"
+        bounded "$output/vz" --проверить-arm64 "$output/$stem-control.Image" > "$output/$stem-control.stdout"
+        printf 'FUMA:VZ:PSCI:OFF\n' | cmp - "$output/$stem-control.stdout"
         jq -cn --arg scenario "$1" --slurpfile words "$words" --argjson profile "$profile" \
             --arg image "$(shasum -a 256 < "$output/$stem.Image" | cut -d' ' -f1)" \
             --arg control "$(shasum -a 256 < "$output/$stem-control.Image" | cut -d' ' -f1)" \
@@ -3596,12 +3583,22 @@ case "${1:-}" in
                 /<first_access>:/ { in_body = 1 }
                 /<report>:/ { in_body = 0 }
                 (!body_only || in_body) && ($2 in wanted) { print $2 }' | cmp <(printf '%s\n' "${words[@]}") -
-        assemble_source "$stem-control" "$source" ${options[@]+"${options[@]}"} "-DFUMA_REGISTER_EXPECTED_EC=$control_ec"
-        status=0
-        bounded "$output/vz" --проверить-arm64 "$output/$stem-control.Image" \
-            > "$output/$stem-control.stdout" 2> "$output/$stem-control.stderr" || status=$?
-        [[ "$status" == 4 && ! -s "$output/$stem-control.stdout" ]]
-        printf 'FUMA:VZ:TIMEOUT\n' | cmp - "$output/$stem-control.stderr"
+        case "$1" in
+            --vz-crc-el0|--vz-extr-el0|--vz-упорядоченная-память-el0|--vz-lor-el0|--vz-flagm-el0)
+                assemble_source "$stem-control" "$source" ${options[@]+"${options[@]}"} \
+                    "-DFUMA_REGISTER_EXPECTED_EC=$expected_ec" "-DFUMA_REGISTER_CONTROL_EC=$control_ec"
+                bounded "$output/vz" --проверить-arm64 "$output/$stem-control.Image" > "$output/$stem-control.stdout"
+                printf 'FUMA:VZ:PSCI:OFF\n' | cmp - "$output/$stem-control.stdout"
+                ;;
+            *)
+                assemble_source "$stem-control" "$source" ${options[@]+"${options[@]}"} "-DFUMA_REGISTER_EXPECTED_EC=$control_ec"
+                status=0
+                bounded "$output/vz" --проверить-arm64 "$output/$stem-control.Image" \
+                    > "$output/$stem-control.stdout" 2> "$output/$stem-control.stderr" || status=$?
+                [[ "$status" == 4 && ! -s "$output/$stem-control.stdout" ]]
+                printf 'FUMA:VZ:TIMEOUT\n' | cmp - "$output/$stem-control.stderr"
+                ;;
+        esac
         if [[ $# == 2 ]]; then
             printf '%s\n' "${words[@]}" | jq -Rn --arg scenario "$1" --argjson level "$receipt_level" --argjson ec "$expected_ec" --argjson values "$values" --argjson profile "$profile" \
                 --arg image "$(shasum -a 256 < "$output/$stem.Image" | cut -d' ' -f1)" \
@@ -5065,3 +5062,5 @@ case "${1:-}" in
         cat "$output/qemu-boundary.stdout" "$output/qemu-boundary-control.stdout"
         ;;
 esac
+}
+fuma_a64_timed сценарий "$guest_scenario" проверить.sh run_scenario "$@"

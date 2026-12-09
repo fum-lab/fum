@@ -14,6 +14,11 @@ p=fuma/packages/три-исполнителя
 d=$p/ARM64
 proj=Прототипы/память-структурирующих-операторов
 build=.fum-sdk/граф-три-исполнителя
+if [[ -n ${FUMA_A64_OUTPUT:-} ]]; then
+  [[ "$FUMA_A64_OUTPUT" == /* ]] || exit 2
+  build="$FUMA_A64_OUTPUT/четыре-исполнителя"
+  mkdir -p "$build"
+fi
 if [[ -n ${FUMA_A64_GRAPH_PROBE:-} ]]; then
   run=$FUMA_A64_GRAPH_PROBE
   [[ "$run" == /* && -x "$run" ]] || exit 2
@@ -139,9 +144,20 @@ while IFS= read -r name; do
   arm=$build/$name-arm.o
   sw=$build/$name-swift.o
   armTime=$(asm | /usr/bin/time -p xcrun clang -arch arm64 -x assembler -c - -o "$arm" 2>&1 | seconds)
-  swiftTime=$(native | /usr/bin/time -p xcrun swiftc "${flags[@]}" -module-name Arithmetic -emit-object - -o "$sw" 2>&1 | seconds)
-  # Оба исходника берём из текущего перевода. Swift видит функцию в соседнем файле.
-  xcrun swiftc "${flags[@]}" -import-objc-header "$d/Вызов.h" "$d/Сравнение.swift" "$source" "$arm" -o "$build/$name-run"
+  if [[ -n $catalog ]]; then
+    map="$build/$name-swift-выходы.json"
+    jq -n --arg harness "$d/Сравнение.swift" --arg source "$source" \
+      --arg harnessObject "$build/$name-compare.o" --arg swiftObject "$sw" \
+      '{($harness):{object:$harnessObject},($source):{object:$swiftObject}}' > "$map"
+    swiftTime=$(/usr/bin/time -p xcrun swiftc "${flags[@]}" -module-name Arithmetic \
+      -output-file-map "$map" -save-temps -import-objc-header "$d/Вызов.h" \
+      "$d/Сравнение.swift" "$source" "$arm" -o "$build/$name-run" 2>&1 | seconds)
+    swiftMetric=сборкаСтендаSwift
+  else
+    swiftTime=$(native | /usr/bin/time -p xcrun swiftc "${flags[@]}" -module-name Arithmetic -emit-object - -o "$sw" 2>&1 | seconds)
+    xcrun swiftc "${flags[@]}" -import-objc-header "$d/Вызов.h" "$d/Сравнение.swift" "$source" "$arm" -o "$build/$name-run"
+    swiftMetric=сборкаSwift
+  fi
   if [[ $name == программа ]]; then
     measured=$("$build/$name-run" --измерить <<< "$cases")
   else
@@ -168,7 +184,7 @@ while IFS= read -r name; do
   wasmHash=$(jq -c .wasm <<< "$code" | sha)
   results=$(jq -cen --argjson previous "$results" --arg name "$name" --argjson cases "$cases" \
     --argjson expected "$expected" --argjson graph "$interpreted" --argjson wasm "$wasm" --argjson native "$measured" \
-    --argjson translate "$translate" --argjson armTime "$armTime" --argjson swiftTime "$swiftTime" \
+    --argjson translate "$translate" --argjson armTime "$armTime" --argjson swiftTime "$swiftTime" --arg swiftMetric "$swiftMetric" \
     --argjson armSize "$armBytes" --argjson swiftSize "$swiftBytes" \
     --arg sha "$graphHash" --arg arm "$armHash" --arg swift "$swiftHash" \
     --arg wasmHash "$wasmHash" '
@@ -176,7 +192,7 @@ while IFS= read -r name; do
        or $armSize <= 0 or $swiftSize <= 0 then error("расхождение " + $name)
     else $previous + [{"граф":$name,"примеры":$cases,"интерпретатор":$graph,"wasm":$wasm,"исполнение":$native,
       "sha256":{"граф":$sha,"arm64":$arm,"swift":$swift,"wasmJSON":$wasmHash},
-      "секунды":{"общийПеревод":$translate,"сборкаARM64":$armTime,"сборкаSwift":$swiftTime},
+      "секунды":{"общийПеревод":$translate,"сборкаARM64":$armTime,($swiftMetric):$swiftTime},
       "байтыКода":{"arm64":$armSize,"swift":$swiftSize}}] end')
   if [[ -n $catalog ]]; then
     words=$("${FUMA_LLVM_BIN:-/opt/homebrew/opt/llvm/bin}/llvm-objdump" -d "$arm" \

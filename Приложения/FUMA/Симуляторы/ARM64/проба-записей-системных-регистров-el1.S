@@ -13,7 +13,11 @@
     mov x3, x2
 #endif
     cmp x4, x3
+#ifdef FUMA_BAD_SYSTEM_WRITE
+    b.eq halt
+#else
     b.ne halt
+#endif
     cmp x5, x2
     b.ne halt
 .endm

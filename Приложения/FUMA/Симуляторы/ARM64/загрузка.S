@@ -159,6 +159,9 @@ _start:
     mov x24, #0
 .LrunCases:
 #endif
+#ifdef FUMA_CASES_TRACE_CONTROL
+    mov x26, xzr
+#endif
     adr x19, .Lcases
     adr x20, .LcasesEnd
 .LnextCase:
@@ -173,15 +176,28 @@ _start:
 #ifdef FUMA_CASES_TRACE
     ldr x21, [x19], #8
     cmp x3, x21
+#if defined(FUMA_CASES_TRACE_CONTROL) && !defined(FUMA_CASES_TRACE_SECOND)
+    cset x25, ne
+    orr x26, x26, x25
+#else
     b.ne .Lfailure
+#endif
 #endif
 #ifdef FUMA_CASES_TRACE_SECOND
     ldr x21, [x19], #8
     cmp x4, x21
+#ifdef FUMA_CASES_TRACE_CONTROL
+    cset x25, ne
+    orr x26, x26, x25
+#else
     b.ne .Lfailure
+#endif
 #endif
     cmp x19, x20
     b.lo .LnextCase
+#ifdef FUMA_CASES_TRACE_CONTROL
+    cbz x26, .Lfailure
+#endif
 #ifdef FUMA_CASES_EL0
     cbz x24, .LenterCasesEL0
     svc #FUMA_CASES_EL0

@@ -10,12 +10,16 @@
     .quad 0,0,0
     .long 0x644d5241
     .long 0
-.macro check_dc operation, operand, expected
+.macro check_dc operation, operand, expected, reject=0
     dc \operation, \operand
     dsb sy
     ldr x0, [x19]
-    cmp x0, #\expected
-    b.ne halt
+cmp x0, #\expected
+.if \reject
+b.eq halt
+.else
+b.ne halt
+.endif
 .endm
 start:
     mrs x0, CurrentEL
@@ -28,7 +32,7 @@ start:
     mov x0, #11
     str x0, [x19]
 #ifdef FUMA_BAD_DC_EL1
-    check_dc cvac, x19, 7
+    check_dc cvac, x19, 7, 1
 #else
     check_dc cvac, x19, 11
 #endif
