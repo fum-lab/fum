@@ -1309,7 +1309,7 @@ case "${1:-}" in
         printf 'Apple VM: два кадра RAM, версии 1 → 2 → 1, по 4096 байт через VirtIO\n'
         printf 'Apple VM: обе версии по 0x0000123456789000, первые результаты FUMA %s, %s, общая страница %s\n' "${values[0]}" "${values[8]}" "${values[16]}"
         ;;
-    --vz-отказы-actlr-nmi-el1|--vz-отказы-регистров-el2-на-el1|--vz-чтение-actlr-el1-el0|--vz-запись-actlr-el1-el0|--vz-отказы-команд-отладки-el1)
+    --vz-отказы-actlr-nmi-el1|--vz-отказы-регистров-el2-на-el1|--vz-отказы-трансляции-el1|--vz-чтение-actlr-el1-el0|--vz-запись-actlr-el1-el0|--vz-отказы-команд-отладки-el1)
         [[ $# == 2 && $2 == --квитанция && -f ${FUMA_A64_GRAPH_FORMS:-} ]] || exit 2
         build_vz
         stem=vz-actlr-nmi-el1
@@ -1326,15 +1326,22 @@ case "${1:-}" in
             names='["DCPS1_DC_exception","DCPS2_DC_exception","DCPS3_DC_exception","DRPS_64E_branch_reg","HLT_EX_exception","SYSL_RC_systeminstrs"]'
             instruction_pattern='^(dcps[123]|drps|hlt|sysl)$'
             probe_flags=(-DFUMA_DEBUG_INSTRUCTIONS)
-        elif [[ $1 == --vz-отказы-регистров-el2-на-el1 ]]; then
+        elif [[ $1 == --vz-отказы-регистров-el2-на-el1 || $1 == --vz-отказы-трансляции-el1 ]]; then
             stem=vz-el2-register-rejections
-            jq -er '.[] | "    .inst 0x" + ."слово"' "$source_dir/прямые-отказы-el2.json" > "$output/$stem.inc"
-            words_pattern=$(jq -er '"^(" + (map(."слово") | join("|")) + ")$"' "$source_dir/прямые-отказы-el2.json")
+            cases="$source_dir/прямые-отказы-el2.json"
+            instruction_pattern='^(mrs|msr)$'
+            if [[ $1 == --vz-отказы-трансляции-el1 ]]; then
+                stem=vz-address-translation-rejections
+                cases="$source_dir/отказы-трансляции-alt-el.json"
+                instruction_pattern='^at$'
+            fi
+            jq -er '.[] | "    .inst 0x" + ."слово"' "$cases" > "$output/$stem.inc"
+            words_pattern=$(jq -er '"^(" + (map(."слово") | join("|")) + ")$"' "$cases")
             names=$(jq -ce 'map(."операция" |
                 if . == "A64.MRS" then "MRS_RS_systemmove"
                 elif . == "A64.MSRregister" then "MSR_SR_systemmove"
-                else error("Неизвестный доступ к регистру EL2") end)' "$source_dir/прямые-отказы-el2.json")
-            instruction_pattern='^(mrs|msr)$'
+                elif . == "A64.AT" then "SYS_CR_systeminstrs"
+                else error("Неизвестная системная инструкция") end)' "$cases")
             probe_flags=("-DFUMA_EL2_REGISTER_REJECTIONS=\"$output/$stem.inc\"")
         elif [[ $1 == --vz-чтение-actlr-el1-el0 || $1 == --vz-запись-actlr-el1-el0 ]]; then
             stem=vz-actlr-el1-el0
@@ -1834,17 +1841,30 @@ case "${1:-}" in
               "значения":$values,
               "образSHA256":$image,"контрольSHA256":$control,"подменаОтклонена":true} + $profile'
         ;;
-    --vz-системные-псевдонимы-el1)
+    --vz-системные-псевдонимы-el1|--vz-права-трансляции-el1)
         [[ $# == 2 && $2 == --квитанция && -f ${FUMA_A64_GRAPH_FORMS:-} ]] || exit 2
         build_vz
         stem=vz-system-aliases-el1
         source="$source_dir/проба-системных-псевдонимов-el1.S"
-        assemble_source "$stem" "$source"
-        assemble_source "$stem-control" "$source" -DFUMA_BAD_SYS_ALIAS
-        "$llvm_bin/llvm-objdump" -d --mattr=+predres "$output/$stem.o" |
-            awk '$3 ~ /^(dc|ic|tlbi|at|cfp|dvp|cpp)$/ && !seen[$2]++ {print $2}' |
-            jq -Rn '[inputs]' > "$output/$stem.words.json"
+        mutation=-DFUMA_BAD_SYS_ALIAS
+        disassembly_flags=(--mattr=+predres)
+        instruction_pattern='^(dc|ic|tlbi|at|cfp|dvp|cpp)$'
+        values='{"обнулениеБлока":true,"соседняяПамятьСохранена":true,"тождественныйPAR":true}'
         names_json=$(jq -cn '[range(7) | "SYS_CR_systeminstrs"]')
+        if [[ $1 == --vz-права-трансляции-el1 ]]; then
+            stem=vz-at-permissions-el1
+            source="$source_dir/проба-прав-трансляции-el1.S"
+            mutation=-DFUMA_BAD_AT_PERMISSION
+            disassembly_flags=()
+            names_json=$(jq -cn '[range(6) | "SYS_CR_systeminstrs"]')
+            instruction_pattern='^at$'
+            values='{"доступовПриPAN0":6,"сбойПравПриPAN1":15}'
+        fi
+        assemble_source "$stem" "$source"
+        assemble_source "$stem-control" "$source" "$mutation"
+        "$llvm_bin/llvm-objdump" -d ${disassembly_flags[@]+"${disassembly_flags[@]}"} "$output/$stem.o" |
+            awk -v pattern="$instruction_pattern" '$3 ~ pattern && !seen[$2]++ {print $2}' |
+            jq -Rn '[inputs]' > "$output/$stem.words.json"
         profile=$(jq -ce --argjson names "$names_json" --slurpfile words "$output/$stem.words.json" \
             -f "$source_dir/сверить-кодировку-a64.jq" "$FUMA_A64_GRAPH_FORMS")
         bounded "$output/vz" --проверить-arm64 "$output/$stem.Image" > "$output/$stem.stdout"
@@ -1854,11 +1874,11 @@ case "${1:-}" in
             > "$output/$stem-control.stdout" 2> "$output/$stem-control.stderr" || status=$?
         [[ "$status" == 4 && ! -s "$output/$stem-control.stdout" ]]
         printf 'FUMA:VZ:TIMEOUT\n' | cmp - "$output/$stem-control.stderr"
-        jq -cn --arg scenario "$1" --slurpfile words "$output/$stem.words.json" --argjson profile "$profile" \
+        jq -cn --arg scenario "$1" --slurpfile words "$output/$stem.words.json" --argjson profile "$profile" --argjson values "$values" \
             --arg image "$(shasum -a 256 < "$output/$stem.Image" | cut -d' ' -f1)" \
             --arg control "$(shasum -a 256 < "$output/$stem-control.Image" | cut -d' ' -f1)" \
             '{"сценарий":$scenario,"уровень":1,"слова":$words[0],
-              "значения":{"обнулениеБлока":true,"соседняяПамятьСохранена":true,"тождественныйPAR":true},
+              "значения":$values,
               "образSHA256":$image,"контрольSHA256":$control,"подменаОтклонена":true} + $profile'
         ;;
     --vz-exclusive-ram|--vz-exclusive-pair-ram|--vz-rcpc2-ram|--vz-swp-ram|--vz-ldadd-формы-ram|--vz-lse-псевдонимы-записи-ram|--vz-lse-преобразования-ram)

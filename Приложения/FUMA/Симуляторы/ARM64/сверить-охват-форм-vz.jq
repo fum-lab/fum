@@ -2018,27 +2018,61 @@ def compareActlrNmi:
           end
       end;
 
-def directEL2RegisterKey:
-    if ."именаКодировок" == [."регистр"] then [."регистр",."операция"] | @json
-    else null end;
-
-def compareEL2RegisterRejections($catalog):
-    ."проверкаОтказовРегистровEL2НаEL1VZ" as $receipt
+def attachAddressTranslationEL1($catalog):
+    ."проверкаПравТрансляцииEL1VZ" as $receipt
     | if $receipt == null then .
       else
-        ($ARGS.named.el2RegisterCases[0] | map({
+        [["S1E1R","d5087815"],["S1E1W","d5087835"],["S1E0R","d5087855"],
+         ["S1E0W","d5087875"],["S1E1RP","d5087915"],["S1E1WP","d5087935"]] as $cases
+        | INDEX($cases[]; .[0] | "AT " + .) as $index
+        | [. "деталиСистемныхДоступов"[] | select(."операция"=="A64.AT"
+             and $index[."регистр"] != null and ."именаКодировок" == [$index[."регистр"][0]])] as $matched
+        | if $receipt."сценарий" != "--vz-права-трансляции-el1" or $receipt."уровень" != 1
+             or $receipt."подменаОтклонена" != true
+             or $receipt."значения" != {"доступовПриPAN0":6,"сбойПравПриPAN1":15}
+             or $receipt."слова" != ($cases | map(.[1]))
+             or $receipt."кодировки" != [ $cases[][1] as $word | $catalog |
+                  decodeA64Word(["A64","control","systeminstrs","SYS_CR_systeminstrs"]; $word)]
+             or $receipt."образSHA256" == $receipt."контрольSHA256"
+             or any([$receipt."образSHA256",$receipt."контрольSHA256"][];
+                    type != "string" or (test("^[0-9a-f]{64}$") | not))
+             or ($matched | map(."регистр") | sort) != ($index | keys)
+             or any($matched[]; ."правилаПоEL".EL1."ветвь" != {"тип":"AST.Function","имя":"AArch64_AT"})
+          then error("Неверная квитанция прав трансляции AT")
+          else
+            ."деталиСистемныхДоступов" |= map(
+                $index[."регистр"] as $case
+                | if ."операция"!="A64.AT" or $case==null or ."именаКодировок"!=[$case[0]] then .
+                  else ($receipt | {"сценарий","уровень","образSHA256","контрольSHA256",
+                         "слово":$case[1],"трансляцияПриPAN0":true}
+                         + (if $case[0] | IN("S1E1RP","S1E1WP") then {"сбойПравПриPAN1":15} else {} end)) as $observation
+                    | . + {"гостеваяТрансляция":$observation}
+                    | ."гостевоеИсполнение" //= $observation
+                  end)
+          end
+      end;
+
+def directUnavailableLevelKey:
+    if ."именаКодировок" == [(."регистр" | sub("^AT "; ""))] then [."регистр",."операция"] | @json
+    else null end;
+
+def compareUnavailableLevelRejections($catalog; $receipt; $scenario; $sourceCases):
+    if $receipt == null then .
+      else
+        ($sourceCases | map({
             key:([."регистр",."операция"]|@json),word:."слово",
             form:(."операция" | if . == "A64.MRS" then "MRS_RS_systemmove"
                   elif . == "A64.MSRregister" then "MSR_SR_systemmove"
-                  else error("Неизвестный доступ к регистру EL2") end)
+                  elif . == "A64.AT" then "SYS_CR_systeminstrs"
+                    else error("Неизвестная системная инструкция") end)
         })) as $cases
         | INDEX($cases[]; .key) as $byKey
-        | [ $cases[] as $case | $catalog | decodeA64Word(["A64","control","systemmove",$case.form]; $case.word) ] as $encodings
+        | [ $cases[] as $case | $catalog | decodeA64Word(["A64","control",(if $case.form=="SYS_CR_systeminstrs" then "systeminstrs" else "systemmove" end),$case.form]; $case.word) ] as $encodings
         | [."деталиСистемныхДоступов"[]
-           | directEL2RegisterKey as $key
+           | directUnavailableLevelKey as $key
            | select($key != null and $byKey[$key] != null)
            | [$key,."правилаПоEL".EL1."ветвь"]] as $accesses
-        | if $receipt."сценарий" != "--vz-отказы-регистров-el2-на-el1"
+        | if $receipt."сценарий" != $scenario
              or $receipt."уровеньОтказа" != 1 or $receipt."уровеньОбработчика" != 1
              or $receipt."классИсключения" != 0 or $receipt."подменаОтклонена" != true
              or $receipt."слова" != ($cases | map(.word))
@@ -2047,10 +2081,10 @@ def compareEL2RegisterRejections($catalog):
              or any([$receipt."образSHA256",$receipt."контрольSHA256"][]; type != "string" or (test("^[0-9a-f]{64}$") | not))
              or ."наблюдаемыеРегистры".ID_AA64PFR0_EL1[-4:-2] != "00"
              or ($accesses | sort) != ($cases | map([.key,{"тип":"AST.Function","имя":"Undefined"}]) | sort)
-          then error("Неверная квитанция отказов прямых доступов к регистрам EL2")
+          then error("Неверная квитанция системных отказов: " + $scenario)
           else
             ."деталиСистемныхДоступов" |= map(
-              directEL2RegisterKey as $key
+              directUnavailableLevelKey as $key
               | if $key != null and $byKey[$key] != null
                 then . + {"гостевойОтказ":guestRejection($receipt;$byKey[$key].word)}
                 else . end)
@@ -2804,7 +2838,10 @@ checkSemanticTrace("проверкаСемантическихПереходов
      | compareCounterRejections
      | compareCNTFRQWrite
      | compareActlrNmi
-     | compareEL2RegisterRejections($ARGS.named.aliasForms[0])
+     | compareUnavailableLevelRejections($ARGS.named.aliasForms[0]; ."проверкаОтказовРегистровEL2НаEL1VZ";
+         "--vz-отказы-регистров-el2-на-el1"; $ARGS.named.el2RegisterCases[0])
+     | compareUnavailableLevelRejections($ARGS.named.aliasForms[0]; ."проверкаОтказовТрансляцииEL1VZ";
+         "--vz-отказы-трансляции-el1"; $ARGS.named.atRejectionCases[0])
      | compareActlrEL1(."проверкаЧтенияActlrEL1EL0VZ"; "A64.MRS"; "d5381023";
          "--vz-чтение-actlr-el1-el0"; "MRS_RS_systemmove"; "X"; "сверкаЧтенияActlr")
      | compareActlrEL1(."проверкаЗаписиActlrEL1EL0VZ"; "A64.MSRregister"; "d5181023";
@@ -2832,6 +2869,7 @@ checkSemanticTrace("проверкаСемантическихПереходов
      | compareCacheMaintenanceRejections
      | compareCachePoURejections
      | attachSystemAliasAccesses
+     | attachAddressTranslationEL1($ARGS.named.aliasForms[0])
      | attachPstateImmediateAccesses
      | attachPstateImmediateEL0
      | compareTPIDRRORejection
