@@ -454,6 +454,28 @@ def accessRulesByLevel($name; $available; $context; $el0):
            else $access."правилаДоступа" | orderedAccessDecision($context + {level:$level}) end) as $decision
         | {key: $level, value: ({"наличиеУровня": $present, "ветвь": null} + $decision)})
     | from_entries;
+def commonActlrRules($catalog; $context; $el0):
+    . as $alternative
+    | {"_type":"AST.Function", "name":"ImpDefBool", "parameters":[],
+       "arguments":[{"_type":"Types.String", "value":"IMPLEMENTED_ACTLR_ELx accessor behavior"}]} as $choice
+    | if $alternative."условие" != $choice or $context.levels.EL2 != false
+         or $context.levels.EL3 != false then {}
+      else
+        [$catalog."регистры"[] | select(."имя" == "ACTLR_EL1")
+          | select((."условие" | guardValue($context)) == true)
+          | ."доступ"[] | select(."операция" == $alternative."операция"
+                               and ."кодировка" == $alternative."кодировка"
+                               and (."условие" | guardValue($context)) == true)] as $direct
+        | if ($direct | length) != 1 then {}
+          else
+            ($direct[0] | accessRulesByLevel("ACTLR_EL1"; true; $context; $el0)) as $without
+            | ($alternative | walk(if . == $choice then {"_type":"AST.Bool", "value":true} else . end)
+                | accessRulesByLevel("ACTLR_EL2"; true; $context; $el0)) as $with
+            | if $with == $without and $with.EL1."ветвь" != null
+                 and ($el0 != true or $with.EL0."ветвь" != null)
+              then {"правилаОбщейКодировки":$with} else {} end
+          end
+      end;
 def observedControl($source; $live; $profiles; $features):
     if ($profiles | length) == 0 then {}
     elif ($profiles | one | not) or $profiles[0]."схема" != "fum.arm64-register-profile.1"
@@ -568,6 +590,8 @@ def attach($forms; $catalog; $witnesses; $rejections; $profile; $level; $levels;
               "свидетельства": (($byAccess[accessKey($name; .value)] // []) | map(.[0]))
             } | if ."правилаВнеРежимаОтладки" == null then del(."правилаВнеРежимаОтладки") else . end) + (if $registerCondition == null then {"неизвестноеУсловиеРегистра":$register."условие"} else {} end)
               + (if $accessCondition == null then {"неизвестноеУсловиеКодировки":.value."условие"} else {} end)
+              + (if $name == "ACTLR_EL2" and $registerCondition == true and $accessCondition == null
+                 then .value | commonActlrRules($catalog; $accessContext; $el0) else {} end)
               | . + {"однозначнаяВетвь": (."ветвиДоступа" | uniqueAccessBranch),
                      "результатПравилДоступа": (if $available == true then ."выбраннаяВетвь" else null end)}
               | if $available == true and unresolvedGicSre
