@@ -48,7 +48,15 @@ start:
 #endif
     umov x8, v0.d[0]
     cmp x8, x10
+#ifdef FUMA_BAD_SIMD
+    .if \control
+        b.eq halt
+    .else
+        b.ne halt
+    .endif
+#else
     b.ne halt
+#endif
     umov x8, v0.d[1]
     cmp x8, x11
     b.ne halt

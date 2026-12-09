@@ -52,10 +52,11 @@ start:
     ubfx x8, x8, #27, #1
 #ifdef FUMA_BAD_SIMD_QC
     cmp x8, #(1-\qc)
+    b.eq halt
 #else
     cmp x8, #\qc
-#endif
     b.ne halt
+#endif
     .if \qc
         movi v4.16b, #0
         uqadd v3.16b, v4.16b, v4.16b

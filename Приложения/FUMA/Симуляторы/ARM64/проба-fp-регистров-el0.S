@@ -56,6 +56,7 @@ trap:
     add x1, x1, #4
     cmp x0, x1
     b.ne halt
+#include "контроль-svc-el0.S.inc"
 passed:
     movz x0, #8
     movk x0, #0x8400, lsl #16

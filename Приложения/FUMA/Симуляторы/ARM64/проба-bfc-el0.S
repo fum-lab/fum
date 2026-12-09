@@ -203,13 +203,7 @@ trap:
     add x1, x1, #4
     cmp x0, x1
     b.ne halt
-#ifdef FUMA_REGISTER_CONTROL_EC
-    // Сначала проверены класс SVC, исходный EL0 и точный адрес возврата.
-    mrs x0, ESR_EL1
-    lsr x0, x0, #26
-    cmp x0, #FUMA_REGISTER_CONTROL_EC
-    b.eq halt
-#endif
+#include "контроль-svc-el0.S.inc"
 passed:
     movz x0, #8
     movk x0, #0x8400, lsl #16

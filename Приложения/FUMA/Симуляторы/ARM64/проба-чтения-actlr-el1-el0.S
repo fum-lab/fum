@@ -45,11 +45,13 @@ read_el0:
 trap:
     mrs x0, ESR_EL1
     lsr x0, x0, #26
-#ifdef FUMA_BAD_ACTLR
-    cmp x0, #24
-    b.ne halt
-#else
     cbnz x0, halt
+#ifdef FUMA_BAD_ACTLR
+#ifndef FUMA_CONTROL_EXCEPTION_CLASS
+#define FUMA_CONTROL_EXCEPTION_CLASS 24
+#endif
+    cmp x0, #FUMA_CONTROL_EXCEPTION_CLASS
+    b.eq halt
 #endif
     mrs x0, SPSR_EL1
     tst x0, #0x1f

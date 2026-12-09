@@ -25,7 +25,7 @@ start:
     msr SPSR_EL1, x0
     isb
     eret
-.macro verify op, width, left_lo, left_hi, right_lo, right_hi, result_lo, result_hi, qc
+.macro verify op, width, left_lo, left_hi, right_lo, right_hi, result_lo, result_hi, qc, reject=0
     ldr x8, =0xa5a5a5a5a5a5a5a5
     ins v0.d[0], x8
     ldr x8, =0xa5a5a5a5a5a5a5a5
@@ -43,7 +43,11 @@ start:
     umov x8, v0.d[0]
     ldr x9, =\result_lo
     cmp x8, x9
-    b.ne halt
+    .if \reject
+        b.eq halt
+    .else
+        b.ne halt
+    .endif
     umov x8, v0.d[1]
     ldr x9, =\result_hi
     cmp x8, x9
@@ -56,7 +60,7 @@ start:
 
 first_access:
 #ifdef FUMA_BAD_SIMD_COMPARE
-    verify smax, 8b, 0x97f010200ff0380, 0x0, 0xc80020100800301, 0x0, 0xc7f020200ff0300, 0x0, 0
+    verify smax, 8b, 0x97f010200ff0380, 0x0, 0xc80020100800301, 0x0, 0xc7f020200ff0300, 0x0, 0, 1
 #else
     verify smax, 8b, 0x97f010200ff0380, 0x0, 0xc80020100800301, 0x0, 0xc7f020200ff0301, 0x0, 0
 #endif

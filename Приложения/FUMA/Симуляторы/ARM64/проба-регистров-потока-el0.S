@@ -93,6 +93,7 @@ check_svc:
     cmp x0, x1
     b.ne halt
 #endif
+#include "контроль-svc-el0.S.inc"
 passed:
     movz x0, #8
     movk x0, #0x8400, lsl #16
