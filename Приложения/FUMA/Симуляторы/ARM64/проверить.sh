@@ -894,7 +894,9 @@ case "${1:-}" in
         source "$source_dir/проверить-начальный-журнал.sh.inc"
         ;;
     --vz-форма-из-семантики)
-        [[ ( $# == 1 || ( $# == 2 && $2 == --два-перехода ) ) && -f ${FUMA_A64_GRAPH_FORMS:-} ]] || exit 2
+        [[ ( $# == 1 || ( $# == 2 && $2 == --два-перехода ) ||
+              ( $# == 3 && $2 == --два-перехода && $3 == --квитанция ) ) &&
+            -f ${FUMA_A64_GRAPH_FORMS:-} ]] || exit 2
         build_vz
         build_probe
         graph="$output/семантический-граф.json"
@@ -924,7 +926,7 @@ case "${1:-}" in
             grep -q 'Нет единственной семантической формы ARM64' "$output/$control.stderr"
         done
         words=$(choose_form "$semantics" | jq -er '."слова"|join(" ")')
-        if [[ $# == 2 ]]; then
+        if [[ ${2:-} == --два-перехода ]]; then
             [[ $words == "8a210000 ca020000" ]]
             jq 'reverse' "$semantics" > "$output/семантика-обратный-порядок.json"
             [[ $(choose_form "$output/семантика-обратный-порядок.json" | jq -er '."слова"|join(" ")') == "$words" ]]
@@ -947,7 +949,7 @@ case "${1:-}" in
             /usr/bin/perl -e 'print pack("V*", map {hex($_)} @ARGV)' -- "$@"
         }
         trace_flags=(-DFUMA_VZ -DFUMA_EXPECTED=0)
-        if [[ $# == 2 ]]; then
+        if [[ ${2:-} == --два-перехода ]]; then
             trace_flags+=(-DFUMA_CASES_TRACE)
             intermediate="$output/семантическое-промежуточное.json"
             jq '.["шаги"][0]["аргументы"]["граф"]["результат"] |= .[1]' "$definition" > "$intermediate"
@@ -965,7 +967,7 @@ case "${1:-}" in
                 jq -er '."результат"."значение" | tostring | select(test("^-?[0-9]+$"))')
             row=$(jq -nr --argjson input "$input" --arg result "$expected" '
                 ".quad " + (($input | map(tostring)) + [$result,"1"] | join(", "))')
-            if [[ $# == 2 ]]; then
+            if [[ ${2:-} == --два-перехода ]]; then
                 first=$(printf '%s' "$input" | "$probe" исполнить --определение "$intermediate" --вход текст |
                     jq -er '."результат"."значение" | tostring | select(test("^-?[0-9]+$"))')
                 row="$row, $first"
@@ -976,7 +978,7 @@ case "${1:-}" in
             "-DFUMA_GRAPH_MACHINE=\"$machine\"" "-DFUMA_CASES=\"$cases\""
         bounded "$output/vz" --проверить-arm64 "$output/vz-semantic.Image" |
             cmp <(printf 'FUMA:VZ:PSCI:OFF\n') -
-        if [[ $# == 2 ]]; then
+        if [[ ${2:-} == --два-перехода ]]; then
             assemble vz-semantic-trace-control "${trace_flags[@]}" \
                 "-DFUMA_GRAPH_MACHINE=\"$output/семантический-граф-контроль.bin\"" "-DFUMA_CASES=\"$cases\""
             status=0
@@ -984,6 +986,23 @@ case "${1:-}" in
                 > "$output/семантика-контроль.stdout" 2> "$output/семантика-контроль.stderr" || status=$?
             [[ $status == 4 && ! -s "$output/семантика-контроль.stdout" ]]
             cmp <(printf 'FUMA:VZ:TIMEOUT\n') "$output/семантика-контроль.stderr"
+            if [[ ${3:-} == --квитанция ]]; then
+                jq -eRs --arg words "$words" \
+                    --arg graph "$(shasum -a 256 < "$graph" | cut -d' ' -f1)" \
+                    --arg image "$(shasum -a 256 < "$output/vz-semantic.Image" | cut -d' ' -f1)" \
+                    --arg control "$(shasum -a 256 < "$output/vz-semantic-trace-control.Image" | cut -d' ' -f1)" \
+                    '{
+                        "схема":"fum.a64-vz-semantic-trace.1",
+                        "сценарий":"--vz-форма-из-семантики --два-перехода",
+                        "слова":($words | split(" ")),
+                        "графSHA256":$graph, "образSHA256":$image, "контрольSHA256":$control,
+                        "запоздалыйСнимокОтклонён":true,
+                        "сверенныеСлучаи": (split("\n") | map(select(length > 0) |
+                            [scan("-?[0-9]+") | tonumber] |
+                            {"вход":.[0:3],"итог":.[3],"промежуточный":.[5]}))
+                    }' "$cases"
+                exit
+            fi
             printf 'Apple VM: промежуточный переход сверён на шести входах, запоздалый снимок отклонён\n'
         fi
         printf 'Apple VM: форма из семантики %s, шесть ответов совпали с FUMA\n' "$words"
