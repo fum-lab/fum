@@ -1309,7 +1309,7 @@ case "${1:-}" in
         printf 'Apple VM: два кадра RAM, версии 1 → 2 → 1, по 4096 байт через VirtIO\n'
         printf 'Apple VM: обе версии по 0x0000123456789000, первые результаты FUMA %s, %s, общая страница %s\n' "${values[0]}" "${values[8]}" "${values[16]}"
         ;;
-    --vz-отказы-actlr-nmi-el1|--vz-отказы-регистров-el2-на-el1|--vz-отказы-трансляции-el1|--vz-отказы-tlbi-el1|--vz-отказы-банков-el1|--vz-чтение-actlr-el1-el0|--vz-запись-actlr-el1-el0|--vz-отказы-команд-отладки-el1)
+    --vz-отказы-actlr-nmi-el1|--vz-отказы-регистров-el2-на-el1|--vz-отказы-трансляции-el1|--vz-отказы-tlbi-el1|--vz-отказы-банков-el1|--vz-расхождение-rvbar-el1|--vz-чтение-actlr-el1-el0|--vz-запись-actlr-el1-el0|--vz-отказы-команд-отладки-el1)
         [[ $# == 2 && $2 == --квитанция && -f ${FUMA_A64_GRAPH_FORMS:-} ]] || exit 2
         build_vz
         stem=vz-actlr-nmi-el1
@@ -1326,7 +1326,7 @@ case "${1:-}" in
             names='["DCPS1_DC_exception","DCPS2_DC_exception","DCPS3_DC_exception","DRPS_64E_branch_reg","HLT_EX_exception","SYSL_RC_systeminstrs"]'
             instruction_pattern='^(dcps[123]|drps|hlt|sysl)$'
             probe_flags=(-DFUMA_DEBUG_INSTRUCTIONS)
-        elif [[ $1 == --vz-отказы-регистров-el2-на-el1 || $1 == --vz-отказы-трансляции-el1 || $1 == --vz-отказы-tlbi-el1 || $1 == --vz-отказы-банков-el1 ]]; then
+        elif [[ $1 == --vz-отказы-регистров-el2-на-el1 || $1 == --vz-отказы-трансляции-el1 || $1 == --vz-отказы-tlbi-el1 || $1 == --vz-отказы-банков-el1 || $1 == --vz-расхождение-rvbar-el1 ]]; then
             stem=vz-el2-register-rejections
             cases="$source_dir/прямые-отказы-el2.json"
             instruction_pattern='^(mrs|msr)$'
@@ -1341,6 +1341,9 @@ case "${1:-}" in
             elif [[ $1 == --vz-отказы-банков-el1 ]]; then
                 stem=vz-banked-register-rejections
                 cases="$source_dir/отказы-банков-el1.json"
+            elif [[ $1 == --vz-расхождение-rvbar-el1 ]]; then
+                stem=vz-rvbar-el1
+                cases="$source_dir/расхождение-rvbar-el1.json"
             fi
             jq -er '.[] | "    .inst 0x" + ."слово"' "$cases" > "$output/$stem.inc"
             words_pattern=$(jq -er '"^(" + (map(."слово") | join("|")) + ")$"' "$cases")
@@ -3965,7 +3968,7 @@ case "${1:-}" in
         ;;
     --vz-процессор|--vz-процессор-расширенный)
         [[ $# == 1 || ( $# == 2 && "$1" == --vz-процессор-расширенный &&
-            ( "$2" == --дополнительные-id || "$2" == --управляющие || "$2" == --управляющие-и-кэш || "$2" == --управляющие-и-ctr ) ) ]] || exit 2
+            ( "$2" == --дополнительные-id || "$2" == --полный-снимок-id || "$2" == --снимок-системных-регистров-el1 || "$2" == --управляющие || "$2" == --управляющие-и-кэш || "$2" == --управляющие-и-ctr ) ) ]] || exit 2
         build_vz
         registers=(CurrentEL MIDR_EL1 ID_AA64PFR0_EL1 ID_AA64ISAR0_EL1 ID_AA64ISAR1_EL1 ID_AA64MMFR0_EL1)
         magic=FUMAARM1
@@ -3975,7 +3978,7 @@ case "${1:-}" in
             magic=FUMAARM2
             cpu_flags+=(-DFUMA_VZ_CPU_EXTENDED)
             register_lists=("$source_dir/cpu-profile-extended.S.inc")
-            if [[ ${2:-} == --дополнительные-id ]]; then
+            if [[ ${2:-} == --дополнительные-id || ${2:-} == --полный-снимок-id || ${2:-} == --снимок-системных-регистров-el1 ]]; then
                 magic=FUMAARM3
                 cpu_flags+=(-DFUMA_VZ_CPU_EXTRA_ID)
                 register_lists+=("$source_dir/cpu-profile-extra-id.S.inc")
@@ -4000,8 +4003,27 @@ case "${1:-}" in
             cpu_flags+=(-DFUMA_VZ_CPU_CTR)
             registers+=(CTR_EL0)
         fi
+        if [[ ${2:-} == --полный-снимок-id || ${2:-} == --снимок-системных-регистров-el1 ]]; then
+            case_file="$source_dir/дополнительные-регистры-id.json"
+            if [[ $2 == --снимок-системных-регистров-el1 ]]; then
+                case_file="$source_dir/системные-регистры-el1.json"
+            fi
+            jq -er '.[] | "FUMA_CPU_REGISTER " + ."кодировка"' "$case_file" > "$output/vz-cpu-more-id.inc"
+            cpu_flags+=("-DFUMA_VZ_CPU_MORE_ID=\"$output/vz-cpu-more-id.inc\"")
+            id_names=$(jq -er '.[]."регистр"' "$case_file")
+            while IFS= read -r name; do
+                registers+=("$name")
+            done <<< "$id_names"
+        fi
         names=$(printf '%s\n' "${registers[@]}" | jq -eRsc 'split("\n")[:-1] | select(length <= 63 and length == (unique | length))')
         assemble vz-cpu "${cpu_flags[@]}"
+        if [[ -n ${case_file:-} ]]; then
+            jq -r '.[] | ."слово"' "$case_file" > "$output/vz-cpu-id-expected.txt"
+            "$llvm_bin/llvm-objdump" -d "$output/vz-cpu.o" |
+                awk '$3 == "mrs" {print $2}' |
+                tail -n "$(wc -l < "$output/vz-cpu-id-expected.txt" | tr -d '[:space:]')" |
+                cmp "$output/vz-cpu-id-expected.txt" -
+        fi
         disk=$(mktemp "$output/vz-cpu.XXXXXXXX")
         trap 'rm -f -- "$disk"' EXIT
         for attempt in 1 2; do

@@ -366,6 +366,9 @@
 #include "cpu-profile-extended.S.inc"
 #ifdef FUMA_VZ_CPU_EXTRA_ID
 #include "cpu-profile-extra-id.S.inc"
+#ifdef FUMA_VZ_CPU_MORE_ID
+#include FUMA_VZ_CPU_MORE_ID
+#endif
 #endif
 #ifdef FUMA_VZ_CPU_CONTROL
     FUMA_CPU_REGISTER CNTKCTL_EL1

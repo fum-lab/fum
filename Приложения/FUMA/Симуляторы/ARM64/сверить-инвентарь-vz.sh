@@ -29,6 +29,12 @@ bash "$p/сверить-кодирование-целых.sh" "$build/формы
 bash "$p/инвентарь-aarchmrs.sh" "$source_dir" --признаки > "$build/признаки.json"
 bash "$p/инвентарь-aarchmrs.sh" "$source_dir" --регистры > "$build/регистры.json"
 bash "$p/проверить.sh" --vz-процессор-расширенный --дополнительные-id > "$build/снимок.json"
+bash "$p/проверить.sh" --vz-процессор-расширенный --полный-снимок-id > "$build/снимок-id.json"
+image_id=$(shasum -a 256 < "$FUMA_A64_OUTPUT/vz-cpu.Image" | cut -d' ' -f1)
+disk_id=$(shasum -a 256 < "$FUMA_A64_OUTPUT/vz-cpu-1.bin" | cut -d' ' -f1)
+bash "$p/проверить.sh" --vz-процессор-расширенный --снимок-системных-регистров-el1 > "$build/снимок-системных.json"
+image_system=$(shasum -a 256 < "$FUMA_A64_OUTPUT/vz-cpu.Image" | cut -d' ' -f1)
+disk_system=$(shasum -a 256 < "$FUMA_A64_OUTPUT/vz-cpu-1.bin" | cut -d' ' -f1)
 bash "$p/декодировать-профиль.sh" "$source_dir/Registers.json" "$build/снимок.json" > "$build/профиль.json"
 bash "$p/проверить.sh" --vz-процессор-расширенный --управляющие-и-ctr > "$build/управляющие.json"
 bash "$p/декодировать-профиль.sh" "$source_dir/Registers.json" "$build/управляющие.json" > "$build/профиль-управляющих.json"
@@ -105,6 +111,7 @@ jq -e '
 : > "$build/at-rejections.json"
 : > "$build/tlbi-rejections.json"
 : > "$build/banked-rejections.json"
+: > "$build/rvbar-el1.json"
 : > "$build/fp16-el1.json"
 : > "$build/семантическая-трасса.json"
 : > "$build/семантическая-трасса-три.json"
@@ -297,6 +304,7 @@ if [[ ${2:-} == --исполнение ]]; then
             FUMA_A64_GRAPH_FORMS="$build/формы.json" bash "$p/проверить.sh" --vz-отказы-трансляции-el1 --квитанция > "$build/at-rejections.json"
             FUMA_A64_GRAPH_FORMS="$build/формы.json" bash "$p/проверить.sh" --vz-отказы-tlbi-el1 --квитанция > "$build/tlbi-rejections.json"
             FUMA_A64_GRAPH_FORMS="$build/формы.json" bash "$p/проверить.sh" --vz-отказы-банков-el1 --квитанция > "$build/banked-rejections.json"
+            FUMA_A64_GRAPH_FORMS="$build/формы.json" bash "$p/проверить.sh" --vz-расхождение-rvbar-el1 --квитанция > "$build/rvbar-el1.json"
             FUMA_A64_GRAPH_FORMS="$build/формы.json" bash "$p/проверить.sh" --vz-запись-actlr-el1-el0 --квитанция > "$build/actlr-write-el1-el0.json"
         fi
         if jq -e '."регистры".ID_AA64PFR0_EL1."слово"[-4:-2]=="00" and
@@ -831,4 +839,11 @@ jq -e --arg snapshotMode extra-id --argjson requireObserved "$require_observed" 
         | (if ($debugSlots | length) == 1 then . + {"проверкаГраницыСлотовОтладкиEL1VZ":$debugSlots[0]} else . end)
         | if ($debug | length) == 1 then . + {"проверкаОтказовКомандОтладкиEL1VZ":$debug[0]} else . end' |
     jq -e --slurpfile conditions "$build/условия.json" --slurpfile aliasForms "$build/формы.json" --slurpfile el2RegisterCases "$p/прямые-отказы-el2.json" --slurpfile atRejectionCases "$p/отказы-трансляции-alt-el.json" --slurpfile tlbiRejectionCases "$p/отказы-tlbi-alt-el.json" --slurpfile bankedRejectionCases "$p/отказы-банков-el1.json" --slurpfile registerInventory "$build/регистры.json" -f "$p/сверить-охват-форм-vz.jq" |
-    jq -e --slurpfile gic "$build/gic.json" '. + {"наблюдаемыеРегистрыGIC":$gic[0]}'
+    jq -e --slurpfile gic "$build/gic.json" '. + {"наблюдаемыеРегистрыGIC":$gic[0]}' |
+    jq -e --arg image "$image_id" --arg disk "$disk_id" --arg mode --полный-снимок-id --argjson count 29 \
+        --slurpfile inventory "$build/регистры.json" --slurpfile snapshot "$build/снимок-id.json" \
+        --slurpfile fixture "$p/дополнительные-регистры-id.json" -f "$p/сверить-чтения-id-vz.jq" |
+    jq -e --arg image "$image_system" --arg disk "$disk_system" --arg mode --снимок-системных-регистров-el1 --argjson count 22 \
+        --slurpfile inventory "$build/регистры.json" --slurpfile snapshot "$build/снимок-системных.json" \
+        --slurpfile fixture "$p/системные-регистры-el1.json" -f "$p/сверить-чтения-id-vz.jq" |
+    jq -e --slurpfile actual "$build/rvbar-el1.json" -f "$p/сверить-расхождение-rvbar-el1.jq"
