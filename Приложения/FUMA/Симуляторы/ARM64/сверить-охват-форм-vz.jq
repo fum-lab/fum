@@ -1070,6 +1070,14 @@ def liveLevels($forms):
           end),
         ((."проверкаFP16VZ"[]?, ."проверкаFP16EL1VZ"[]?)
           | {receipt: ., success: ."уровеньИсполнения", failure: ."уровеньОтказа"}),
+        ((."проверкаСемантическихПереходовVZ", ."проверкаТрёхСемантическихПереходовVZ")
+         | select(. != null) as $trace
+         | ($trace."кодировки" // [] | to_entries[]) as $step
+         | $step.value as $encoding
+         | {receipt: {"кодировка":$encoding,"слово":$encoding."слово"}, success:1, failure:null,
+            wordExecution: ($trace | {"сценарий","образSHA256","контрольSHA256","уровень":1,
+                                       "позицияПерехода":($step.key + 1),
+                                       "слово":$encoding."слово","поляКодировки":$encoding."поля"})}),
         (."проверкаПривилегийVZ"[]?
          | {receipt: ., success: (if ."сценарий" == "--vz-привилегии"
                                    then ."уровеньЧтенияCurrentEL" else null end),
@@ -2523,9 +2531,17 @@ def checkSemanticTrace($key; $variant; $words; $cases):
     if has($key) | not then .
     else
       .[$key] as $trace
+      | ."источник" as $source
+      | {"8a210000": ["BIC_64_log_shift", "00001", "00", "1"],
+         "ca020000": ["EOR_64_log_shift", "00010", "10", "0"]} as $forms
       | if $trace."схема" != "fum.a64-vz-semantic-trace.1"
            or $trace."сценарий" != ("--vz-форма-из-семантики " + $variant)
            or $trace."слова" != $words
+           or (($trace | has("кодировки")) and [$trace."кодировки"[]? | ."слово"] != $words)
+           or any($trace."кодировки"[]?;
+                  . as $encoding | $forms[$encoding."слово"] as [$form,$rm,$opc,$n]
+                  | ."путь" != ["A64","dpreg","log_shift",$form] or ."источник" != $source
+                    or ."поля" != {sf:"1",opc:$opc,op1:"0",Rd:"00000",Rn:"00000",Rm:$rm,shift:"00",N:$n,imm6:"000000"})
            or $trace."запоздалыйСнимокОтклонён" != true
            or $trace."образSHA256" == $trace."контрольSHA256"
            or any([$trace."графSHA256",$trace."образSHA256",$trace."контрольSHA256"][];

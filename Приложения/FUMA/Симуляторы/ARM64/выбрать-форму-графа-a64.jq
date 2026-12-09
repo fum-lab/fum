@@ -31,5 +31,5 @@ else . end
     error("Нет единственной семантической формы ARM64")
   else . as $catalog
   | [$matches[0][] as $match | $catalog | encodeA64Word($match."путь"; $match."поля")] as $encoded
-  | $encoded[0] + {"слова": [$encoded[]."слово"]}
+  | $encoded[0] + {"слова": [$encoded[]."слово"], "кодировки":$encoded}
   end

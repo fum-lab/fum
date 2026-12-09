@@ -928,7 +928,8 @@ case "${1:-}" in
             fi
             grep -q 'Нет единственной семантической формы ARM64' "$output/$control.stderr"
         done
-        words=$(choose_form "$semantics" | jq -er '."слова"|join(" ")')
+        selection=$(choose_form "$semantics")
+        words=$(jq -er '."слова"|join(" ")' <<< "$selection")
         if [[ $# -ge 2 ]]; then
             if [[ $2 == --три-перехода ]]; then
                 [[ $words == "8a210000 ca020000 8a210000" ]]
@@ -1014,14 +1015,14 @@ case "${1:-}" in
             [[ $status == 4 && ! -s "$output/семантика-контроль.stdout" ]]
             cmp <(printf 'FUMA:VZ:TIMEOUT\n') "$output/семантика-контроль.stderr"
             if [[ ${3:-} == --квитанция ]]; then
-                jq -eRs --arg words "$words" --arg variant "$2" \
+                jq -eRs --argjson selection "$selection" --arg variant "$2" \
                     --arg graph "$(shasum -a 256 < "$graph" | cut -d' ' -f1)" \
                     --arg image "$(shasum -a 256 < "$output/vz-semantic.Image" | cut -d' ' -f1)" \
                     --arg control "$(shasum -a 256 < "$output/vz-semantic-trace-control.Image" | cut -d' ' -f1)" \
                     '{
                         "схема":"fum.a64-vz-semantic-trace.1",
                         "сценарий":("--vz-форма-из-семантики " + $variant),
-                        "слова":($words | split(" ")),
+                        "слова":$selection."слова", "кодировки":$selection."кодировки",
                         "графSHA256":$graph, "образSHA256":$image, "контрольSHA256":$control,
                         "запоздалыйСнимокОтклонён":true,
                         "сверенныеСлучаи": (split("\n") | map(select(length > 0) |
