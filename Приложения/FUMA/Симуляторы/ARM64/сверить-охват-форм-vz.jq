@@ -1066,7 +1066,7 @@ def liveLevels($forms):
             {receipt: ($evidence + {"кодировка":., "уровеньОтказа":0, "классИсключения":0}), success:null, failure:0}
           else
             {receipt: {"кодировка": ., "слово": ."слово"}, success:$probe."уровень", failure:null,
-             wordExecution: ($evidence + {"уровень":$probe."уровень"})}
+             wordExecution: ($evidence + {"уровень":$probe."уровень","поляКодировки":$encoding."поля"})}
           end),
         (."проверкаFP16VZ"[]? | {receipt: ., success: ."уровеньИсполнения", failure: ."уровеньОтказа"}),
         (."проверкаПривилегийVZ"[]?
