@@ -2466,7 +2466,50 @@ def compareDebugBank:
           end
       end;
 
+def compareDebugSlots:
+    ."проверкаГраницыСлотовОтладкиEL1VZ" as $receipt
+    | if $receipt == null then .
+      else
+        [["DBGBVR",5,"d5300584","d5100584","d5300683","d510069f"],
+         ["DBGBCR",5,"d53005a4","d51005a4","d53006a3","d51006bf"],
+         ["DBGWVR",3,"d53003c4","d51003c4","d53004c3","d51004df"],
+         ["DBGWCR",3,"d53003e4","d51003e4","d53004e3","d51004ff"]] as $slots
+        | INDEX($slots[] as $slot
+                | [["A64.MRS",2,4],["A64.MSRregister",3,5]][]
+                | {register:($slot[0]+"<n>_EL1"), encoding:($slot[0]+"<m>_EL1"),
+                   operation:.[0], index:$slot[1], executed:$slot[.[1]], rejected:$slot[.[2]]};
+                [.register,.operation] | @json) as $accesses
+        | if ($receipt | del(."образSHA256",."контрольSHA256")) != {
+               "сценарий":"--vz-граница-слотов-отладки-el1","уровень":1,
+               "уровеньОбработчика":1,"классИсключения":0,"BRPs":5,"WRPs":3,
+               "словаИсполнения":[$slots[][2:4][]],"словаОтказа":[$slots[][4:6][]],
+               "значенияСохранены":true,"подменаОтклонена":true}
+             or $receipt."образSHA256" == $receipt."контрольSHA256"
+             or any([$receipt."образSHA256",$receipt."контрольSHA256"][];
+                    type != "string" or (test("^[0-9a-f]{64}$") | not))
+             or (."наблюдаемыеРегистры".ID_AA64DFR0_EL1 |
+                 type != "string" or length != 16 or .[10:11] != "3" or .[12:13] != "5")
+             or ([."деталиСистемныхДоступов"[]
+                   | [."регистр",."операция"] | @json | select($accesses[.] != null)]
+                 | sort) != ($accesses | keys)
+             or any(."деталиСистемныхДоступов"[];
+                    $accesses[[."регистр",."операция"] | @json] as $entry
+                    | $entry != null and ."именаКодировок" != [$entry.encoding])
+          then error("Неверная квитанция границы слотов отладки на EL1")
+          else
+            ."деталиСистемныхДоступов" |= map(
+                $accesses[[."регистр",."операция"] | @json] as $entry
+                | if $entry == null then .
+                  else . + {"проверкаГраницыСлотовОтладки":(
+                      $receipt | {"сценарий","уровень","образSHA256","контрольSHA256","классИсключения",
+                          "индексИсполнения":$entry.index,"индексОтказа":($entry.index+1),
+                          "словоИсполнения":$entry.executed,"словоОтказа":$entry.rejected})}
+                  end)
+          end
+      end;
+
 def compareDebugEvent:
+
     ."проверкаСобытийОтладкиEL1VZ" as $receipt
     | if $receipt == null then .
       else
@@ -2656,6 +2699,7 @@ checkSemanticTrace("проверкаСемантическихПереходов
      | compareGicActivePriorities
      | compareGicOrder
      | compareDebugBank
+     | compareDebugSlots
      | compareRunningDebugRejections
      | compareDebugChannel
      | compareDebugOSLock

@@ -74,6 +74,7 @@ jq -e '."слова" | length > 0 and
 : > "$build/gic-priority-el1.json"
 : > "$build/gic-apr-el1.json"
 : > "$build/debug-bank-el1.json"
+: > "$build/debug-slots-el1.json"
 : > "$build/debug-running-el1.json"
 : > "$build/debug-channel-el1.json"
 : > "$build/debug-oslock-el1.json"
@@ -278,6 +279,9 @@ if [[ ${2:-} == --исполнение ]]; then
         bash "$p/проверить.sh" --vz-приоритет-gic-el1 --квитанция > "$build/gic-priority-el1.json"
         bash "$p/проверить.sh" --vz-активные-приоритеты-gic-el1 --квитанция > "$build/gic-apr-el1.json"
         bash "$p/проверить.sh" --vz-границы-отладки-el1 --квитанция > "$build/debug-bank-el1.json"
+        if jq -e '."регистры".ID_AA64DFR0_EL1."слово" | strings | length == 16 and .[10:11] == "3" and .[12:13] == "5"' "$build/профиль.json" >/dev/null; then
+            bash "$p/проверить.sh" --vz-граница-слотов-отладки-el1 --квитанция > "$build/debug-slots-el1.json"
+        fi
         bash "$p/проверить.sh" --vz-отказы-dlr-dspsr-el1 --квитанция > "$build/debug-running-el1.json"
         bash "$p/проверить.sh" --vz-канал-отладки-el1 --квитанция > "$build/debug-channel-el1.json"
         bash "$p/проверить.sh" --vz-блокировка-отладки-el1 --квитанция > "$build/debug-oslock-el1.json"
@@ -777,7 +781,7 @@ jq -e --arg snapshotMode extra-id --argjson requireObserved "$require_observed" 
         | if ($cachePoU | length) == 0 then . else . + {"проверкаКэшаPoUEL0VZ":$cachePoU[0]} end
         | if ($threadRegisters | length) == 0 then . else . + {"проверкаРегистровПотокаEL0VZ":$threadRegisters[0]} end
         | if ($tpidrroRejection | length) == 0 then . else . + {"проверкаЗапретаTPIDRROEL0VZ":$tpidrroRejection[0]} end' |
-    jq -e --slurpfile debug "$build/debug-instructions-el1.json" \
+    jq -e --slurpfile debugSlots "$build/debug-slots-el1.json" --slurpfile debug "$build/debug-instructions-el1.json" \
         --slurpfile smc "$build/smc-el1.json" --slurpfile el1 "$build/fp16-el1.json" --slurpfile trace "$build/семантическая-трасса.json" \
         --slurpfile triple "$build/семантическая-трасса-три.json" --slurpfile pageCache "$build/кэш-страницы.json" '
         (if ($el1 | length) == 1 then . + {"проверкаFP16EL1VZ":$el1[0]} else . end)
@@ -785,6 +789,7 @@ jq -e --arg snapshotMode extra-id --argjson requireObserved "$require_observed" 
         | (if ($triple | length) == 1 then . + {"проверкаТрёхСемантическихПереходовVZ":$triple[0]} else . end)
         | (if ($pageCache | length) == 1 then . + {"проверкаКэшаСтраницыFUMOSVZ":$pageCache[0]} else . end)
         | (if ($smc | length) == 1 then . + {"проверкаSMCНаEL1VZ":$smc[0]} else . end)
+        | (if ($debugSlots | length) == 1 then . + {"проверкаГраницыСлотовОтладкиEL1VZ":$debugSlots[0]} else . end)
         | if ($debug | length) == 1 then . + {"проверкаОтказовКомандОтладкиEL1VZ":$debug[0]} else . end' |
     jq -e --slurpfile conditions "$build/условия.json" -f "$p/сверить-охват-форм-vz.jq" |
     jq -e --slurpfile gic "$build/gic.json" '. + {"наблюдаемыеРегистрыGIC":$gic[0]}'
