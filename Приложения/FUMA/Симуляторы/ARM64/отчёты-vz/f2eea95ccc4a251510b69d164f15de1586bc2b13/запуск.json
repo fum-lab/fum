@@ -1,0 +1,43 @@
+{
+  "схема": "fum.aarch64-vz-run.1",
+  "основа": "0d57bd4165a70ed5caa6a1ae910d19bdf42ad217",
+  "дерево": "6f0db03791c1f9f89a1f7815cf486657aa94a546",
+  "команда": [
+    "bash",
+    "Приложения/FUMA/Симуляторы/ARM64/сверить-инвентарь-vz.sh",
+    "<каталог AARCHMRS>",
+    "--исполнение"
+  ],
+  "замеры": "FUMA_A64_TIMINGS=<абсолютный путь к новому TSV>",
+  "вход": {
+    "версия": "b8b6041da4f27c5fd8974532ac8a0c40a5405450",
+    "sha256": {
+      "Features.json": "633259000ffd3da32900bd0c0c1beae4a9eea7095c278f74d62a00c846b41187",
+      "Instructions.json": "a1ad2c6538a47cd97d8762791ac5af88bce1d5f6aff096c9b77aef853e76acfe",
+      "Registers.json": "5bd76c3c3ce90322eb4fd179675dafe82df2fd1cb789beee516e5b29c471b874"
+    }
+  },
+  "среда": [
+    "ProductName:\t\tmacOS",
+    "ProductVersion:\t\t27.3",
+    "BuildVersion:\t\t26C5056a",
+    "arm64",
+    "Xcode 27.3",
+    "Build version 27C47",
+    "27.3",
+    "Apple Swift version 6.4.4 (swiftlang-6.4.4.3.6 clang-2100.5.3.3)",
+    "Target: arm64-apple-macosx27.3.0",
+    "Homebrew clang version 23.1.7",
+    "Target: arm64-apple-darwin27.3.0",
+    "Thread model: posix",
+    "Z3 version 5.5.0 - 64 bit",
+    "jq-1.7.1-apple"
+  ],
+  "библиотекиLLVM": {
+    "Z3": "путь Homebrew через DYLD_LIBRARY_PATH"
+  },
+  "профиль": "Профиль гостя и доступные возможности включены в полный JSON-отчёт.",
+  "коммит": "f2eea95ccc4a251510b69d164f15de1586bc2b13",
+  "кодЗавершения": 0,
+  "отчётSHA256": "e49072cd7f7dee1257ea0e61567d80672d065fd899761e1719b3fee6385939e7"
+}
