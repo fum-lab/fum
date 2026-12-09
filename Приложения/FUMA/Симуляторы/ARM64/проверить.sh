@@ -2455,7 +2455,7 @@ case "${1:-}" in
             -f "$source_dir/сверить-кодировку-a64.jq" "$FUMA_A64_GRAPH_FORMS")
         expect_vz_shutdown "$output/$stem.Image" "$output/$stem.stdout"
         case "$1" in
-            --vz-логика-simd-el0|--vz-арифметика-simd-el0|--vz-сравнения-simd-el0)
+            --vz-логика-simd-el0|--vz-арифметика-simd-el0|--vz-сравнения-simd-el0|--vz-ширина-simd-el0|--vz-знаковые-simd-el0|--vz-свёртки-simd-el0|--vz-накопление-simd-el0)
                 expect_vz_shutdown "$output/$stem-control.Image" "$output/$stem-control.stdout"
                 ;;
             *)

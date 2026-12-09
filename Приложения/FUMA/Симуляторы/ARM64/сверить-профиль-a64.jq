@@ -11,9 +11,14 @@ def disjunction($a; $b):
   elif $a == false and $b == false then false
   else null end;
 
-def numeric:
+def numeric($operands):
   if ._type == "AST.Integer" and (.value|type) == "number"
      and .value >= -4294967296 and .value <= 4294967296 then .value
+  elif ._type == "AST.Function" and .name == "UInt" and .parameters == []
+       and (.arguments | length) == 1 and .arguments[0]._type == "AST.Identifier" then
+    $operands[.arguments[0].value] as $bits
+    | if ($bits | type) != "string" or ($bits | test("^[01]{1,32}$") | not) then null
+      else reduce ($bits | explode[]) as $digit (0; . * 2 + ($digit - 48)) end
   elif ._type == "AST.Function" and (.name == "UInt" or .name == "SInt")
        and .parameters == [] and (.arguments|length) == 1
        and .arguments[0]._type == "Types.Field" then
@@ -54,8 +59,8 @@ def evaluate($features; $operands):
        and (.op == "==" or .op == "!=" or .op == "IN") then
     compareBitOperand($operands[.left.value])
   elif ._type == "AST.BinaryOp" and (.op == "==" or .op == "<" or .op == ">" or .op == ">=") then
-    (.left | numeric) as $left |
-    (.right | numeric) as $right |
+    (.left | numeric($operands)) as $left |
+    (.right | numeric($operands)) as $right |
     if $left == null or $right == null then null
     elif .op == "==" then $left == $right
     elif .op == "<" then $left < $right
@@ -150,7 +155,7 @@ def inferAArch32Levels:
     ({"_type":"AST.Function","name":"UInt","parameters":[],
       "arguments":[{"_type":"Types.Field",
                     "value":{"state":"AArch64","name":"ID_AA64PFR0_EL1","field":$level}}]}
-     | numeric) as $modes
+     | numeric({})) as $modes
     | if $modes | IN(1,2) then inferredFeature("FEAT_AA32" + $level; $modes == 2)
       else . end);
 
@@ -158,7 +163,7 @@ def inferGicInterface:
   ({"_type": "AST.Function", "name": "UInt", "parameters": [],
     "arguments": [{"_type": "Types.Field",
                    "value": {"state": "AArch64", "name": "ID_AA64PFR0_EL1", "field": "GIC"}}]}
-   | numeric) as $gic
+   | numeric({})) as $gic
   | if ($gic | IN(0, 1, 3)) then
       inferredFeature("FEAT_GICv3"; $gic != 0)
       | inferredFeature("FEAT_GICv4p1"; $gic == 3)

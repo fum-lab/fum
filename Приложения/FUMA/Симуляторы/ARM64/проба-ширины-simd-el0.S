@@ -25,7 +25,8 @@ start:
     msr SPSR_EL1, x0
     isb
     eret
-.macro verify op, dst, src, left_lo, left_hi, result_lo, result_hi, qc, shift
+#include "сравнение-пробы-el0.S.inc"
+.macro verify op, dst, src, left_lo, left_hi, result_lo, result_hi, qc, shift, mismatch=0
     ldr x8, =0xa5a5a5a5a5a5a5a5
     ins v0.d[0], x8
     ins v0.d[1], x8
@@ -46,7 +47,7 @@ start:
     umov x8, v0.d[0]
     ldr x9, =\result_lo
     cmp x8, x9
-    b.ne halt
+    verify_result \mismatch
     umov x8, v0.d[1]
     ldr x9, =\result_hi
     cmp x8, x9
@@ -65,7 +66,7 @@ start:
 
 first_access:
 #ifdef FUMA_BAD_SIMD_WIDTH
-    verify xtn, 8b, 8h, 0x808000ffff0000, 0x1007fff00ff0001, 0xffff018000ff01, 0x0, 0, 8
+    verify xtn, 8b, 8h, 0x808000ffff0000, 0x1007fff00ff0001, 0xffff018000ff01, 0x0, 0, 8, mismatch=1
 #else
     verify xtn, 8b, 8h, 0x808000ffff0000, 0x1007fff00ff0001, 0xffff018000ff00, 0x0, 0, 8
 #endif
