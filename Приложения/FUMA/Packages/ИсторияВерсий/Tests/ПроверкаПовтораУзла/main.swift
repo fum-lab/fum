@@ -5,10 +5,11 @@ import ИсторияВерсий
 let аргументы = CommandLine.arguments
 let вызовы = аргументы.count == 3 && аргументы[2] == "--вызовы"
 let наблюденияВызовов = аргументы.count == 3 && аргументы[2] == "--наблюдения-вызовов"
+let сравнениеВызовов = аргументы.count == 3 && аргументы[2] == "--сравнить-вызовы"
 let ветви = аргументы.count == 3 && аргументы[2] == "--ветви"
 let снимкиВетвей = аргументы.count == 3 && аргументы[2] == "--снимки-ветвей"
 let выборкиРедактора = аргументы.count == 3 && аргументы[2] == "--выборки-редактора"
-guard аргументы.count == 2 || вызовы || наблюденияВызовов || ветви || снимкиВетвей || выборкиРедактора else { exit(64) }
+guard аргументы.count == 2 || вызовы || наблюденияВызовов || сравнениеВызовов || ветви || снимкиВетвей || выборкиРедактора else { exit(64) }
 let каталог = URL(filePath: CommandLine.arguments[1], directoryHint: .isDirectory)
 let предел = 262_144
 var вход = Data()
@@ -17,6 +18,16 @@ while вход.count <= предел,
     вход.append(часть)
 }
 guard вход.count <= предел else { exit(65) }
+if сравнениеВызовов {
+    let ссылки = try JSONDecoder().decode([СсылкаНаВерсиюFUMA].self, from: вход)
+    guard ссылки.count == 2 else { exit(65) }
+    let история = try ИсторияВызововОператоровFUMA(открыть: каталог, толькоЧтение: true)
+    let сравнение = try история.сравнитьПовторы(ссылки[0], ссылки[1])
+    let кодировщик = JSONEncoder()
+    кодировщик.outputFormatting = [.sortedKeys]
+    try FileHandle.standardOutput.write(contentsOf: кодировщик.encode(сравнение))
+    exit(0)
+}
 if вызовы || наблюденияВызовов {
     let ссылки = try JSONDecoder().decode([СсылкаНаВерсиюFUMA].self, from: вход)
     guard (1...4).contains(ссылки.count) else { exit(65) }

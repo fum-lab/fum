@@ -182,6 +182,22 @@ func холодныйПовторИстории(сегмент: Data, режим
     let ответы = try холодныйПовторИстории(сегмент: байтыДоПовтора, режим: "--вызовы",
         вход: JSONEncoder().encode([первый, второй, сбой, исправление]))
     #expect(try JSONDecoder().decode([String].self, from: ответы) == ["14", "21", "переполнение-JSON", "-9223372036854775807"])
+    for (ссылки, ожидаемое) in [([первый, второй], различие), ([сбой, исправление], сравнениеСбоя)] {
+        let вывод = try холодныйПовторИстории(сегмент: байтыДоПовтора, режим: "--сравнить-вызовы",
+            вход: JSONEncoder().encode(ссылки))
+        let отчёт = try #require(JSONSerialization.jsonObject(with: вывод) as? [String: Any])
+        let нс = ["наносекундИсходного", "наносекундКандидата"]
+        for поле in нс {
+            #expect(try #require(отчёт[поле] as? Int64) > 0)
+        }
+        let кодировщик = JSONEncoder()
+        let эталон = try #require(JSONSerialization.jsonObject(with: кодировщик.encode(ожидаемое)) as? [String: Any])
+        func безВремени(_ объект: [String: Any]) throws -> Data {
+            try JSONSerialization.data(withJSONObject: объект.filter { !нс.contains($0.key) },
+                                       options: [.sortedKeys])
+        }
+        #expect(try безВремени(отчёт) == безВремени(эталон))
+    }
     #expect(try Data(contentsOf: сегмент) == байтыДоПовтора)
 
     let неполная = каталог.appendingPathComponent("нет-определения")
