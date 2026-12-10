@@ -161,7 +161,8 @@ static int build_property_page(PropertySpan source, unsigned kind, uint32_t bloc
 }
 
 static uint32_t property_page_builds, property_disk_hits;
-static const PropertyPage *property_disk_page;
+static PropertyPage property_disk_pages[2];
+static uint32_t property_disk_page_count;
 
 extern const PropertyPage *fuma_try_property_disk_page(unsigned kind, uint32_t block);
 extern int fuma_publish_property_disk_page(const PropertyPage *page);
@@ -171,13 +172,30 @@ uint32_t fuma_property_disk_hits(void) { return property_disk_hits; }
 
 int fuma_build_property_page(const unsigned char *start, const unsigned char *end,
                              unsigned kind, uint32_t block, PropertyPage *page) {
-    if (property_disk_enabled && !property_disk_page)
-        property_disk_page = fuma_try_property_disk_page(kind, block);
-    if (property_disk_page && property_disk_page->version == PROPERTY_UCD_VERSION &&
-        property_disk_page->kind == kind && property_disk_page->block == block) {
-        *page = *property_disk_page;
-        ++property_disk_hits;
-        return 0;
+    if (property_disk_enabled) {
+        const PropertyPage *cached = 0;
+        for (uint32_t index = 0; index < property_disk_page_count; ++index) {
+            const PropertyPage *candidate = &property_disk_pages[index];
+            if (candidate->kind == kind && candidate->block == block) {
+                cached = candidate;
+                break;
+            }
+        }
+        if (!cached) {
+            const PropertyPage *candidate = fuma_try_property_disk_page(kind, block);
+            if (candidate && candidate->version == PROPERTY_UCD_VERSION &&
+                candidate->kind == kind && candidate->block == block &&
+                candidate->count <= PROPERTY_BLOCK &&
+                property_disk_page_count < sizeof(property_disk_pages) / sizeof(property_disk_pages[0])) {
+                property_disk_pages[property_disk_page_count] = *candidate;
+                cached = &property_disk_pages[property_disk_page_count++];
+            }
+        }
+        if (cached) {
+            *page = *cached;
+            ++property_disk_hits;
+            return 0;
+        }
     }
     if (build_property_page((PropertySpan){start, end}, kind, block, page)) return 1;
     ++property_page_builds;

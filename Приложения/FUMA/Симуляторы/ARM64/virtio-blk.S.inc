@@ -247,7 +247,7 @@
     str w11, [x9, #0x70]
 #endif
 
-#if defined(FUMA_VZ_WRITE) || defined(FUMA_TIMER_SAVE) || defined(FUMA_TIMER_REPLAY)
+#if defined(FUMA_VZ_WRITE) || defined(FUMA_TIMER_SAVE) || defined(FUMA_TIMER_REPLAY) || defined(FUMA_A64_UCD_DISK)
     mov x27, x9
     mov x28, x16
 #endif

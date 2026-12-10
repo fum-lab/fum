@@ -144,34 +144,63 @@ _start:
 #endif
     .global fuma_try_property_disk_page
 fuma_try_property_disk_page:
-    cbnz w0, .LucdDiskMiss
-    cmp w1, #3
+    adr x9, .LucdDiskCatalog
+    adr x10, .LucdDiskCatalogEnd
+    mov w11, #1
+.LucdDiskFind:
+    cmp x9, x10
+    b.eq .LucdDiskMiss
+    ldp w12, w13, [x9]
+    cmp w0, w12
+    ccmp w1, w13, #0, eq
+    b.eq .LucdDiskFound
+    add x9, x9, #16
+    lsl w11, w11, #1
+    b .LucdDiskFind
+.LucdDiskFound:
+    adr x10, .LucdDiskAttempted
+    ldr w12, [x10]
+    tst w12, w11
     b.ne .LucdDiskMiss
-    adr x9, .LucdDiskAttempted
-    ldr w10, [x9]
-    cbnz w10, .LucdDiskMiss
-    mov w10, #1
-    str w10, [x9]
-    stp x19, x30, [sp, #-48]!
+    orr w12, w12, w11
+    str w12, [x10]
+    stp x19, x30, [sp, #-64]!
     mrs x10, SCTLR_EL1
     stp x26, x10, [sp, #16]
     stp x27, x28, [sp, #32]
+    str x9, [sp, #48]
     // Тождественная RAM остаётся доступной при обращении к MMIO.
     bic x10, x10, #1
     dsb sy
     msr SCTLR_EL1, x10
     isb
+    ldr w11, [x9, #8]
+    adr x10, .Lrequest
+    str x11, [x10, #8]
+    adr x10, .Lavail
+    ldrh w12, [x10, #2]
+    cbnz w12, .LucdDiskReadAgain
 #include "virtio-pci.S.inc"
     bl .LreadOperand
-    cbnz w0, .Lfailure
-#ifdef FUMA_A64_UCD_DISK_WRITE
     adr x9, .LucdDiskDevice
     stp x27, x28, [x9]
-#endif
+    b .LucdDiskCheck
+.LucdDiskReadAgain:
+    adr x10, .LucdDiskDevice
+    ldp x9, x16, [x10]
+    adr x10, .LrequestStatus
+    mov w11, #255
+    strb w11, [x10]
+    add w12, w12, #1
+    mov w13, #4097
+    bl .LsubmitBlock
+.LucdDiskCheck:
+    cbnz w0, .Lfailure
     adr x0, .Lsector
     mov w1, #4096
     bl .Lcrc32Bytes
-    ldr w1, .LucdDiskCRC
+    ldr x9, [sp, #48]
+    ldr w1, [x9, #12]
     cmp w0, w1
     adr x0, .Lsector
     csel x0, x0, xzr, eq
@@ -180,20 +209,23 @@ fuma_try_property_disk_page:
     msr SCTLR_EL1, x10
     isb
     ldp x27, x28, [sp, #32]
-    ldp x19, x30, [sp], #48
+    ldp x19, x30, [sp], #64
     ret
 .LucdDiskMiss:
     mov x0, xzr
     ret
 .LucdDiskAttempted:
     .word 0
-.LucdDiskCRC:
-    .word FUMA_UCD_DISK_CRC
-#ifdef FUMA_A64_UCD_DISK_WRITE
+.LucdDiskCatalog:
+    // Вид свойства, блок, сектор и CRC32 полного кадра.
+    .word 0, 3, 0, FUMA_UCD_DISK_CRC
+#ifdef FUMA_UCD_DISK_SECOND_CRC
+    .word 1, 3, 8, FUMA_UCD_DISK_SECOND_CRC
+#endif
+.LucdDiskCatalogEnd:
     .balign 8
 .LucdDiskDevice:
     .zero 16
-#endif
     .global fuma_publish_property_disk_page
 fuma_publish_property_disk_page:
 #ifdef FUMA_A64_UCD_DISK_WRITE

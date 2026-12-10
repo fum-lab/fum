@@ -66,19 +66,27 @@ perl -0777 -pe '
 perl -e 'print pack("V7",0x110000,3,0,1,0x0300,0x036f,9),"\0" x (4096-28)' > "$scratch/ucd-page.bin"
 perl -0777 -pe 'substr($_, 24, 1) = chr(0)' "$scratch/ucd-page.bin" > "$scratch/ucd-page-corrupt.bin"
 page_crc=$(perl -MCompress::Raw::Zlib=crc32 -0777 -ne 'print crc32($_)' "$scratch/ucd-page.bin")
-for variant in journal changed changed-gcb disk disk-corrupt disk-write disk-measure; do
+# U+0300..U+036F, InCB Extend.
+perl -e 'print pack("V7",0x110000,3,1,1,0x0300,0x036f,2),"\0" x (4096-28)' > "$scratch/ucd-page-incb.bin"
+incb_crc=$(perl -MCompress::Raw::Zlib=crc32 -0777 -ne 'print crc32($_)' "$scratch/ucd-page-incb.bin")
+cat "$scratch/ucd-page.bin" "$scratch/ucd-page-incb.bin" > "$scratch/disk-multi.bin"
+perl -0777 -pe 'substr($_, 4096+24, 1) = chr(0)' "$scratch/disk-multi.bin" > "$scratch/disk-multi-corrupt.bin"
+for variant in journal changed changed-gcb disk disk-corrupt disk-write disk-measure disk-multi disk-multi-corrupt; do
     stem="$scratch/$variant"
     journal="$stem.bin"
     disk_flags=()
     if [[ $variant == disk* ]]; then
         journal="$scratch/journal.bin"
         hits=0
-        if [[ $variant == disk || $variant == disk-measure ]]; then hits=2; fi
+        if [[ $variant == disk || $variant == disk-measure || $variant == disk-multi-corrupt ]]; then hits=2; fi
+        if [[ $variant == disk-multi ]]; then hits=4; fi
         disk_flags=(-DFUMA_A64_UCD_DISK "-DFUMA_UCD_DISK_CRC=$page_crc" "-DFUMA_UCD_DISK_HITS=$hits")
         if [[ $variant == disk-write ]]; then
             disk_flags+=(-DFUMA_A64_UCD_DISK_WRITE -DFUMA_UCD_DISK_REQUESTS=5)
         elif [[ $variant == disk-measure ]]; then
             disk_flags+=(-DFUMA_A64_UCD_DISK_WRITE -DFUMA_UCD_DISK_REQUESTS=3)
+        elif [[ $variant == disk-multi* ]]; then
+            disk_flags+=("-DFUMA_UCD_DISK_SECOND_CRC=$incb_crc" -DFUMA_UCD_DISK_REQUESTS=2)
         else
             disk_flags+=(-DFUMA_UCD_DISK_REQUESTS=1)
         fi
@@ -110,6 +118,11 @@ bounded "$output/vz" --проверить-arm64 "$scratch/disk-corrupt.Image" "$
 for variant in disk disk-corrupt; do
     printf 'FUMA:VZ:PSCI:OFF\n' | cmp - "$scratch/$variant.stdout"
 done
+for variant in disk-multi disk-multi-corrupt; do
+    bounded "$output/vz" --проверить-arm64 "$scratch/$variant.Image" "$scratch/$variant.bin" > "$scratch/$variant.stdout"
+    printf 'FUMA:VZ:PSCI:OFF\n' | cmp - "$scratch/$variant.stdout"
+done
+printf 'Apple VM: два адресных чтения GCB и InCB; повреждение InCB сохранило попадания GCB\n'
 # Первый гость каждой пары начинает с пустой копии, второй получает её результат.
 for repetition in 1 2 3 4 5; do
     sample="$scratch/замер-$repetition"
