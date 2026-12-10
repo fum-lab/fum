@@ -102,8 +102,8 @@ _start:
     b.ne .Lwait
 #endif
     mov x0, sp
-#ifdef FUMA_UCD_COMPOSITION_MODE
-    mov w1, #FUMA_UCD_COMPOSITION_MODE
+#ifdef FUMA_UCD_NORMALIZATION_MODE
+    mov w1, #FUMA_UCD_NORMALIZATION_MODE
     adr x2, .LinitialQueries
     adr x3, .LinitialQueryCount
     ldr x3, [x3]
@@ -256,6 +256,9 @@ fuma_try_property_disk_page:
 #ifdef FUMA_UCD_COMPOSITION_CRC
     .word 4, 0, 16, FUMA_UCD_COMPOSITION_CRC
 #endif
+#ifdef FUMA_UCD_EXPANSION_CRC
+    .word 5, 1, 24, FUMA_UCD_EXPANSION_CRC
+#endif
 .LucdDiskCatalogEnd:
     .balign 8
 .LucdDiskDevice:
@@ -268,6 +271,12 @@ fuma_publish_property_disk_page:
     ldr w9, [x0, #8]
     cmp w9, #4
     mov x9, #16
+    csel x1, x9, x1, eq
+#endif
+#ifdef FUMA_UCD_EXPANSION_CRC
+    ldr w9, [x0, #8]
+    cmp w9, #5
+    mov x9, #24
     csel x1, x9, x1, eq
 #endif
     mov w2, #4096

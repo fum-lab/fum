@@ -283,7 +283,7 @@ typedef struct { uint32_t block; Value intervals; } JournalClassPage;
 typedef struct {
     PropertySpan source;
     int compatibility;
-    uint32_t last_scalar, page_count;
+    uint32_t last_scalar, page_count, searches;
     int has_last;
     JournalDecomposition current;
     Value expansion;
@@ -299,11 +299,15 @@ static Value journal_lookup_expansion(void *context, Value key) {
     JournalExpansion *lookup = context;
     uint32_t scalar;
     if (failed || journal_lookup_number(key, &scalar)) return invalid();
-    if (lookup->has_last && lookup->last_scalar == scalar) return lookup->expansion;
-    lookup->current.count = 0;
-    lookup->page_count = 0;
-    if (journal_expand_scalar(lookup->source, scalar, lookup->compatibility, 0, &lookup->current))
-        return invalid();
+    if (!lookup->has_last || lookup->last_scalar != scalar) {
+        lookup->current.count = 0;
+        lookup->page_count = 0;
+        ++lookup->searches;
+        if (journal_expand_scalar(lookup->source, scalar, lookup->compatibility, 0, &lookup->current))
+            return invalid();
+    } else if (lookup->expansion.kind != INVALID) {
+        return lookup->expansion;
+    }
     Value expansion = {0, 0, NIL};
     if (lookup->current.count != 1 || lookup->current.scalars[0].scalar != scalar) {
         Value points = reserve(ARRAY, lookup->current.count);
@@ -354,8 +358,8 @@ static Value journal_lookup_classes(void *context, Value key) {
     return intervals;
 }
 
-static Value normalize_journal_block(PropertySpan source, const uint32_t *scalars,
-                                     uint32_t count, int compatibility, JournalComposition *composition) {
+static Value normalize_with_journal_expansion(JournalExpansion *expansion, const uint32_t *scalars,
+                                              uint32_t count, JournalComposition *composition) {
     cursor = 0;
     failed = 0;
     if (count > MAX_STRING_SCALARS) return invalid();
@@ -366,11 +370,12 @@ static Value normalize_journal_block(PropertySpan source, const uint32_t *scalar
                             UCD_KEY("конец"), UCD_KEY("состояние"), UCD_KEY("раскрытия"),
                             UCD_KEY("ccc"), UCD_KEY("пары")};
     ValueLookup pairs = {composition, journal_lookup_composition};
-    JournalExpansion expansion = {.source = source, .compatibility = compatibility};
-    ValueLookup decompositions = {&expansion, journal_lookup_expansion};
-    ValueLookup classes = {&expansion, journal_lookup_classes};
+    expansion->page_count = 0;
+    expansion->expansion = (Value){0, 0, INVALID};
+    ValueLookup decompositions = {expansion, journal_lookup_expansion};
+    ValueLookup classes = {expansion, journal_lookup_classes};
     Value input[] = {
-        UCD_KEY("17.0.0"), compatibility ? (composition ? UCD_KEY("NFKC") : UCD_KEY("NFKD")) :
+        UCD_KEY("17.0.0"), expansion->compatibility ? (composition ? UCD_KEY("NFKC") : UCD_KEY("NFKD")) :
             (composition ? UCD_KEY("NFC") : UCD_KEY("NFD")),
         points, (Value){1, 0, BOOL}, (Value){0, 0, NIL},
         (Value){(intptr_t)&decompositions, 0, LOOKUP}, (Value){(intptr_t)&classes, 0, LOOKUP},
@@ -378,6 +383,44 @@ static Value normalize_journal_block(PropertySpan source, const uint32_t *scalar
     };
     Value output = normalization_main(journal_normalization_object(labels, input, 8));
     return failed ? invalid() : path(output, UCD_KEY("выход"), 0);
+}
+
+static Value normalize_journal_block(PropertySpan source, const uint32_t *scalars,
+                                     uint32_t count, int compatibility, JournalComposition *composition) {
+    JournalExpansion expansion = {.source = source, .compatibility = compatibility};
+    return normalize_with_journal_expansion(&expansion, scalars, count, composition);
+}
+
+static int journal_load_expansion(JournalExpansion *expansion, uint32_t scalar, uint32_t source_crc) {
+    const uint32_t block = scalar / PROPERTY_BLOCK;
+    const PropertyPage *page = fuma_try_property_disk_page(UCD_EXPANSION_PAGE, block);
+    if (!page || page->version != PROPERTY_UCD_VERSION || page->kind != UCD_EXPANSION_PAGE ||
+        page->block != block || !page->count || page->count > JOURNAL_MAX_DECOMPOSITION ||
+        page->ranges[0].first != source_crc || page->ranges[0].last != scalar ||
+        page->ranges[0].value != COMPOSITION_PAGE_RECIPE) return 0;
+    for (uint32_t i = 0; i < page->count; ++i) {
+        PropertyRange entry = page->ranges[i + 1];
+        if (entry.first > 0x10ffff || (entry.first >= 0xd800 && entry.first <= 0xdfff) ||
+            entry.last > 255 || entry.value) return 0;
+        expansion->current.scalars[i] = (JournalNormalizationScalar){entry.first, entry.last};
+    }
+    expansion->current.count = page->count;
+    expansion->last_scalar = scalar;
+    expansion->has_last = 1;
+    return 1;
+}
+
+static int journal_publish_expansion(const JournalExpansion *expansion, uint32_t source_crc) {
+    if (!expansion->has_last || expansion->compatibility || !expansion->current.count) return 1;
+    uint32_t scalar = expansion->last_scalar;
+    PropertyPage page = {.version = PROPERTY_UCD_VERSION, .kind = UCD_EXPANSION_PAGE,
+                         .block = scalar / PROPERTY_BLOCK, .count = expansion->current.count};
+    page.ranges[0] = (PropertyRange){source_crc, scalar, COMPOSITION_PAGE_RECIPE};
+    for (uint32_t i = 0; i < expansion->current.count; ++i) {
+        JournalNormalizationScalar entry = expansion->current.scalars[i];
+        page.ranges[i + 1] = (PropertyRange){entry.scalar, entry.ccc, 0};
+    }
+    return fuma_publish_property_disk_page(&page);
 }
 
 static int check_recursive_journal_decomposition(PropertySpan source, const uint32_t *scalars,
@@ -419,7 +462,8 @@ enum { JOURNAL_STRING_OK, JOURNAL_STRING_FAILED, JOURNAL_STRING_REFUSED };
 
 static int journal_string_request(const PropertySpan *properties, PropertySpan unicode,
                                   const unsigned char *bytes, uint32_t length, int compatibility,
-                                  JournalComposition *composition, JournalStringResult *result) {
+                                  JournalComposition *composition, JournalExpansion *expansion,
+                                  JournalStringResult *result) {
     *result = (JournalStringResult){0};
     cursor = 0;
     failed = 0;
@@ -454,10 +498,28 @@ static int journal_string_request(const PropertySpan *properties, PropertySpan u
         result->scalar_boundaries[i] = (uint32_t)scalar.data;
         result->byte_boundaries[i] = (uint32_t)byte.data;
     }
-    result->normalized = normalize_journal_block(unicode, points, scalars.count, compatibility, composition);
+    result->normalized = expansion ? normalize_with_journal_expansion(expansion, points, scalars.count, composition) :
+        normalize_journal_block(unicode, points, scalars.count, compatibility, composition);
     if (failed || result->normalized.kind != TEXT) return JOURNAL_STRING_FAILED;
     result->count = scalar_bounds.count;
     return JOURNAL_STRING_OK;
+}
+
+static int check_journal_expansion_disk(const PropertySpan *properties, PropertySpan unicode,
+                                        unsigned mode, uint32_t source_crc) {
+    const unsigned char bytes[] = {0xc7, 0xba};
+    JournalExpansion expansion = {.source = unicode};
+    int replay = mode == COMPOSITION_DISK_REPLAY;
+    if (journal_load_expansion(&expansion, 0x01fa, source_crc) != replay) return 1;
+    for (unsigned attempt = 0; attempt < 2; ++attempt) {
+        JournalStringResult result;
+        if (journal_string_request(properties, unicode, bytes, sizeof(bytes), 0, 0, &expansion, &result) ||
+            result.count != 2 || result.scalar_boundaries[0] != 0 || result.scalar_boundaries[1] != 1 ||
+            result.byte_boundaries[0] != 0 || result.byte_boundaries[1] != 2 ||
+            !equal(result.normalized, UCD_KEY("65,778,769,")) || expansion.searches != (uint32_t)!replay)
+            return 1;
+    }
+    return replay ? 0 : journal_publish_expansion(&expansion, source_crc);
 }
 
 static int check_journal_string_request(const PropertySpan *properties, PropertySpan unicode,
@@ -466,18 +528,18 @@ static int check_journal_string_request(const PropertySpan *properties, Property
     const unsigned char nfkd[] = "\xef\xac\x83\xea\xb0\x81\xcc\x81";
     const unsigned char truncated[] = {0x41, 0xe2, 0x82};
     JournalStringResult result;
-    if (journal_string_request(properties, unicode, nfc, sizeof(nfc) - 1, 0, composition, &result) ||
+    if (journal_string_request(properties, unicode, nfc, sizeof(nfc) - 1, 0, composition, 0, &result) ||
         result.count != 3 || result.scalar_boundaries[0] != 0 || result.byte_boundaries[0] != 0 ||
         result.scalar_boundaries[1] != 3 || result.byte_boundaries[1] != 5 ||
         result.scalar_boundaries[2] != 6 || result.byte_boundaries[2] != 16 ||
         !equal(result.normalized, UCD_KEY("506,128105,8205,128187,"))) return 1;
     const uint32_t warm_builds = property_cache.builds, warm_hits = property_cache.hits;
     const uint32_t warm_searches = composition->searches, warm_pair_hits = composition->hits;
-    if (journal_string_request(properties, unicode, nfc, sizeof(nfc) - 1, 0, composition, &result) ||
+    if (journal_string_request(properties, unicode, nfc, sizeof(nfc) - 1, 0, composition, 0, &result) ||
         !equal(result.normalized, UCD_KEY("506,128105,8205,128187,")) ||
         property_cache.builds != warm_builds || property_cache.hits <= warm_hits ||
         composition->searches != warm_searches || composition->hits <= warm_pair_hits) return 1;
-    if (journal_string_request(properties, unicode, nfkd, sizeof(nfkd) - 1, 1, 0, &result) ||
+    if (journal_string_request(properties, unicode, nfkd, sizeof(nfkd) - 1, 1, 0, 0, &result) ||
         result.count != 3 || result.scalar_boundaries[0] != 0 || result.byte_boundaries[0] != 0 ||
         result.scalar_boundaries[1] != 1 || result.byte_boundaries[1] != 3 ||
         result.scalar_boundaries[2] != 3 || result.byte_boundaries[2] != 8 ||
@@ -489,13 +551,13 @@ static int check_journal_string_request(const PropertySpan *properties, Property
         long_utf8[3 * i + 1] = 0xb7;
         long_utf8[3 * i + 2] = 0xba;
     }
-    if (journal_string_request(properties, unicode, long_utf8, sizeof(long_utf8), 1, 0, &result) ||
+    if (journal_string_request(properties, unicode, long_utf8, sizeof(long_utf8), 1, 0, 0, &result) ||
         result.count != LIGATURES + 1 || check_repeated_ligature(result.normalized, LIGATURES)) return 1;
     for (uint32_t i = 0; i < result.count; ++i)
         if (result.scalar_boundaries[i] != i || result.byte_boundaries[i] != i * 3) return 1;
     const uint32_t builds = property_cache.builds, hits = property_cache.hits;
     const uint32_t searches = composition->searches, pair_hits = composition->hits;
-    return journal_string_request(properties, unicode, truncated, sizeof(truncated), 0, composition, &result)
+    return journal_string_request(properties, unicode, truncated, sizeof(truncated), 0, composition, 0, &result)
                != JOURNAL_STRING_REFUSED ||
            result.count || result.normalized.kind != NIL || !equal(result.refusal, UCD_KEY("обрыв")) ||
            !equal(result.refusal_offset, guest_int(1)) || property_cache.builds != builds ||
@@ -513,18 +575,22 @@ int fuma_check_normalization_journal(const JournalResource *sources, unsigned di
     PropertySpan exclusion_source = {sources[4].bytes, sources[4].bytes + sources[4].length};
     JournalComposition lookup = {.unicode = unicode_source, .exclusions = exclusion_source};
     PropertyRange composition_sources = {0};
-    if (disk_mode &&
-        (!journal_compose_sources(queries, query_count, &composition_sources) ||
-         journal_load_compositions(&lookup, composition_sources) != (disk_mode == COMPOSITION_DISK_REPLAY)))
+    unsigned composition_mode = disk_mode & 3, expansion_mode = disk_mode >> 2;
+    if (disk_mode && !journal_compose_sources(queries, query_count, &composition_sources)) return 1;
+    if (composition_mode &&
+        journal_load_compositions(&lookup, composition_sources) != (composition_mode == COMPOSITION_DISK_REPLAY))
         return 1;
     const uint32_t chain[] = {0x41, 0x030a, 0x0301};
     if (check_journal_composition(&lookup, chain, 3, 0, UCD_KEY("506,")) ||
-        (!lookup.searches != (disk_mode == COMPOSITION_DISK_REPLAY))) return 1;
-    if (disk_mode == COMPOSITION_DISK_COLD && journal_publish_compositions(&lookup, composition_sources))
+        ((lookup.searches == 0) != (composition_mode == COMPOSITION_DISK_REPLAY))) return 1;
+    if (composition_mode == COMPOSITION_DISK_COLD && journal_publish_compositions(&lookup, composition_sources))
         return 1;
     const uint32_t searches = lookup.searches, hits = lookup.hits;
     if (check_journal_composition(&lookup, chain, 3, 0, UCD_KEY("506,")) ||
         lookup.searches != searches || lookup.hits <= hits) return 1;
+    if (expansion_mode &&
+        check_journal_expansion_disk(properties, unicode_source, expansion_mode, composition_sources.first))
+        return 1;
     if (check_journal_composition(&lookup, (uint32_t[]){0x1100, 0x1161, 0x11a8}, 3, 0,
             UCD_KEY("44033,")) || lookup.searches != searches) return 1;
     if (check_journal_string_request(properties, unicode_source, &lookup)) return 1;
