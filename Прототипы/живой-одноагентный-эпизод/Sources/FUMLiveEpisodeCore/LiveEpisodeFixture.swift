@@ -23,12 +23,15 @@ public struct LiveEpisodeFixtureResult: Equatable, Sendable {
 
 public enum LiveEpisodeFixture {
   public static func run() throws -> LiveEpisodeFixtureResult {
-    let provider = LiveProviderIdentity(
+    try run(provider: .init(
       providerID: "fum.fixture.model-only.v1",
       interfaceID: "fum.fixture.in-memory.v1",
       modelID: "fixture-model",
       runtimeID: "FUMLiveEpisodeFixture/1"
-    )
+    ), episodeID: "episode-two-variant-fixture")
+  }
+
+  static func run(provider: LiveProviderIdentity, episodeID: String) throws -> LiveEpisodeFixtureResult {
     let reservation = LiveBudget(
       calls: 1,
       inputTokens: 8,
@@ -38,7 +41,7 @@ public enum LiveEpisodeFixture {
       moneyMicrounits: 0
     )
     let passport = LiveEpisodePassport(
-      episodeID: "episode-two-variant-fixture",
+      episodeID: episodeID,
       goal: LiveEpisodeGoal(
         goalID: "goal-compare-two-variants",
         summary: "Сравнить два model-only-варианта, не исполняя ожидающий переход."

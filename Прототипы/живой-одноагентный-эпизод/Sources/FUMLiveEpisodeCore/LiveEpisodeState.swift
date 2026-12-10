@@ -376,6 +376,7 @@ public struct LiveEpisodeState: Codable, Equatable, Sendable {
 /// Сводка двух сохранённых ответов. Текст входа и ответов в отчёт не включается.
 public struct LiveRecordedVariantComparison: Encodable, Sendable {
   public struct Side: Encodable, Sendable {
+    public let episodeID: String
     public let variantID: String
     public let requestEventID: String
     public let responseEventID: String
@@ -395,36 +396,50 @@ public struct LiveRecordedVariantComparison: Encodable, Sendable {
 }
 
 extension LiveEpisodeState {
-  /// Всегда проверяет журнал повтором чистого редуктора. Внешний адаптер не вызывается.
-  public func compareRecordedVariants(_ firstID: String, _ secondID: String) throws
-    -> LiveRecordedVariantComparison {
+  /// Проверяет архивы повтором редуктора без обращения к модельному адаптеру.
+  public func compareRecordedVariants(_ firstID: String, _ secondID: String, in other: LiveEpisodeState? = nil)
+    throws -> LiveRecordedVariantComparison {
     let checked = try LiveEpisodeReducer.replay(passport: passport, events: events)
-    func variant(_ id: String) throws -> LiveModelVariantState {
-      guard let variant = checked.model.variants.first(where: { $0.proposal.variantID == id })
+    let candidate = try other.map { try LiveEpisodeReducer.replay(passport: $0.passport, events: $0.events) }
+      ?? checked
+    func variant(_ id: String, in state: LiveEpisodeState) throws -> LiveModelVariantState {
+      guard let result = state.model.variants.first(where: { $0.proposal.variantID == id })
       else { throw LiveEpisodeError.unknownReference(id) }
-      return variant
+      return result
     }
-    let first = try variant(firstID)
-    let second = try variant(secondID)
-    guard let checkpoint = checked.model.commonCheckpoint,
-          first.proposal.parentCheckpointID == checkpoint.checkpointID,
-          second.proposal.parentCheckpointID == checkpoint.checkpointID
+    func match(_ field: String, _ expected: String, _ actual: String) throws {
+      guard expected == actual else {
+        throw LiveEpisodeError.identityMismatch(field: field, expected: expected, actual: actual)
+      }
+    }
+    let first = try variant(firstID, in: checked)
+    let second = try variant(secondID, in: candidate)
+    guard let firstCheckpoint = checked.model.commonCheckpoint,
+          first.proposal.parentCheckpointID == firstCheckpoint.checkpointID
     else { throw LiveEpisodeError.unknownReference(first.proposal.parentCheckpointID) }
-    guard first.proposal.inputSHA256 == second.proposal.inputSHA256 else {
-      throw LiveEpisodeError.identityMismatch(field: "input_sha256",
-        expected: first.proposal.inputSHA256, actual: second.proposal.inputSHA256)
-    }
-    func side(_ variant: LiveModelVariantState) throws -> LiveRecordedVariantComparison.Side {
+    guard let secondCheckpoint = candidate.model.commonCheckpoint,
+          second.proposal.parentCheckpointID == secondCheckpoint.checkpointID
+    else { throw LiveEpisodeError.unknownReference(second.proposal.parentCheckpointID) }
+
+    let moneyUnit = checked.passport.modelPolicy.moneyUnit
+    try match("ancestor_sha256", firstCheckpoint.ancestorSHA256, secondCheckpoint.ancestorSHA256)
+    try match("context_sha256", checked.passport.context.contentSHA256, candidate.passport.context.contentSHA256)
+    try match("input_sha256", first.proposal.inputSHA256, second.proposal.inputSHA256)
+    try match("purpose", first.proposal.purpose, second.proposal.purpose)
+    try match("disclosure_class", first.proposal.disclosureClass.rawValue, second.proposal.disclosureClass.rawValue)
+    try match("money_unit", moneyUnit.rawValue, candidate.passport.modelPolicy.moneyUnit.rawValue)
+
+    func side(_ variant: LiveModelVariantState, episodeID: String) throws -> LiveRecordedVariantComparison.Side {
       guard let response = variant.response, let eventID = variant.responseEventID
       else { throw LiveEpisodeError.unknownReference(variant.proposal.requestID) }
-      return .init(variantID: variant.proposal.variantID, requestEventID: variant.requestEventID,
+      return .init(episodeID: episodeID, variantID: variant.proposal.variantID, requestEventID: variant.requestEventID,
         responseEventID: eventID, providerIdentity: response.providerIdentity, status: response.status,
         outputSHA256: response.outputSHA256, charged: response.charged)
     }
-    let firstSide = try side(first)
-    let secondSide = try side(second)
-    return .init(ancestorSHA256: checkpoint.ancestorSHA256, inputSHA256: first.proposal.inputSHA256,
-      moneyUnit: checked.passport.modelPolicy.moneyUnit, first: firstSide, second: secondSide,
+    let firstSide = try side(first, episodeID: checked.passport.episodeID)
+    let secondSide = try side(second, episodeID: candidate.passport.episodeID)
+    return .init(ancestorSHA256: firstCheckpoint.ancestorSHA256, inputSHA256: first.proposal.inputSHA256,
+      moneyUnit: moneyUnit, first: firstSide, second: secondSide,
       sameResponse: firstSide.status == secondSide.status && firstSide.outputSHA256 == secondSide.outputSHA256)
   }
 }

@@ -104,6 +104,21 @@ final class LiveEpisodeFixtureTests: XCTestCase {
     XCTAssertNil(state.transition?.execution)
   }
 
+  func testArchivedComparisonPreservesDifferentExecutors() throws {
+    let first = try LiveEpisodeFixture.run()
+    let provider = LiveProviderIdentity(providerID: "fum.fixture.model-only.v1",
+      interfaceID: "fum.fixture.in-memory.v1", modelID: "fixture-model-other",
+      runtimeID: "FUMLiveEpisodeFixture/2")
+    let second = try LiveEpisodeFixture.run(provider: provider, episodeID: "episode-other-executor")
+    let report = try first.state.compareRecordedVariants("variant-a", "variant-a", in: second.state)
+    XCTAssertEqual(report.first.episodeID, first.passport.episodeID)
+    XCTAssertEqual(report.second.episodeID, second.passport.episodeID)
+    XCTAssertEqual(report.first.providerIdentity, first.passport.modelPolicy.providerIdentity)
+    XCTAssertEqual(report.second.providerIdentity, provider)
+    XCTAssertTrue(report.sameResponse)
+    XCTAssertThrowsError(try first.state.compareRecordedVariants("variant-a", "variant-b", in: second.state))
+  }
+
   func testFixtureReplaysAndRepeatsItsLastEventIdempotently() throws {
     let result = try LiveEpisodeFixture.run()
 
