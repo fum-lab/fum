@@ -19,6 +19,11 @@ public final class Сегмент {
     public var записи: [Квитанция] { снимок.группы.map(\.квитанция) }
     public var естьХвост: Bool { снимок.хвост }
 
+    public func хэшПодтверждённойЦепочки() throws -> String {
+        try проверитьПраваЧтения()
+        return строкаХэша(снимок.предыдущийХэш)
+    }
+
     public struct Прирост: Equatable, Sendable {
         public let квитанция: Квитанция
         public let байт: Int
