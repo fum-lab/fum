@@ -83,7 +83,7 @@ static Value journal_normalization_object(const Value *labels, const Value *valu
 enum { JOURNAL_MAX_DECOMPOSITION = 18 };
 typedef struct { uint32_t scalar, ccc; } JournalNormalizationScalar;
 typedef struct {
-    JournalNormalizationScalar scalars[JOURNAL_MAX_DECOMPOSITION];
+    JournalNormalizationScalar scalars[MAX_STRING_SCALARS];
     uint32_t count;
 } JournalDecomposition;
 
@@ -103,7 +103,8 @@ static int journal_find_scalar(PropertySpan source, uint32_t scalar, JournalNorm
 
 static int journal_expand_scalar(PropertySpan source, uint32_t scalar, int compatibility,
                                  unsigned depth, JournalDecomposition *result) {
-    if (depth == JOURNAL_MAX_DECOMPOSITION) return 1;
+    if (depth == JOURNAL_MAX_DECOMPOSITION || scalar > 0x10ffff ||
+        (scalar >= 0xd800 && scalar <= 0xdfff)) return 1;
     JournalNormalizationRow selected;
     int found = journal_find_scalar(source, scalar, &selected);
     if (found < 0) return 1;
@@ -135,16 +136,20 @@ static int journal_expand_scalar(PropertySpan source, uint32_t scalar, int compa
     for (uint32_t i = 0; i < count; ++i)
         if (journal_expand_scalar(source, children[i], compatibility, depth + 1, result)) return 1;
     if (count != 0) return 0;
-    if (result->count == JOURNAL_MAX_DECOMPOSITION) return 1;
+    if (result->count == MAX_STRING_SCALARS) return 1;
     result->scalars[result->count++] = (JournalNormalizationScalar){scalar, ccc};
     return 0;
 }
 
 static Value journal_decomposition_pages(const JournalDecomposition *result) {
-    Value labels[JOURNAL_MAX_DECOMPOSITION], values[JOURNAL_MAX_DECOMPOSITION];
+    Value labels[MAX_STRING_SCALARS + 1], values[MAX_STRING_SCALARS + 1];
     uint32_t pages = 0;
+    int needs_jamo = 0, has_jamo = 0;
     for (uint32_t i = 0; i < result->count; ++i) {
-        uint32_t block = result->scalars[i].scalar / PROPERTY_BLOCK;
+        uint32_t scalar = result->scalars[i].scalar;
+        uint32_t block = scalar / PROPERTY_BLOCK;
+        if (scalar >= 0xac00 && scalar <= 0xd7a3) needs_jamo = 1;
+        if (block == 0x11) has_jamo = 1;
         uint32_t first = 0;
         while (result->scalars[first].scalar / PROPERTY_BLOCK != block) ++first;
         if (first != i) continue;
@@ -172,17 +177,24 @@ static Value journal_decomposition_pages(const JournalDecomposition *result) {
         labels[pages] = decimal_text(guest_int(block));
         values[pages++] = entries;
     }
+    if (needs_jamo && !has_jamo) {
+        // Алгоритмическое раскрытие в графе выдаёт Jamo с CCC=0.
+        labels[pages] = decimal_text(guest_int(0x11));
+        values[pages++] = reserve(ARRAY, 0);
+    }
     return journal_normalization_object(labels, values, pages);
 }
 
-static int check_recursive_journal_decomposition(PropertySpan source, uint32_t scalar,
-                                                 int compatibility, Value expected) {
+static Value normalize_journal_decomposed(PropertySpan source, const uint32_t *scalars,
+                                          uint32_t count, int compatibility) {
     cursor = 0;
     failed = 0;
     JournalDecomposition decomposition = {0};
-    if (journal_expand_scalar(source, scalar, compatibility, 0, &decomposition)) return 1;
+    if (count > MAX_STRING_SCALARS) return invalid();
+    for (uint32_t i = 0; i < count; ++i)
+        if (journal_expand_scalar(source, scalars[i], compatibility, 0, &decomposition)) return invalid();
     Value points = reserve(ARRAY, decomposition.count);
-    if (failed) return 1;
+    if (failed) return invalid();
     for (uint32_t i = 0; i < decomposition.count; ++i)
         cells[points.data + i] = guest_int(decomposition.scalars[i].scalar);
     const Value labels[] = {UCD_KEY("версия"), UCD_KEY("форма"), UCD_KEY("скаляры"),
@@ -194,7 +206,13 @@ static int check_recursive_journal_decomposition(PropertySpan source, uint32_t s
         reserve(OBJECT, 0), journal_decomposition_pages(&decomposition), reserve(OBJECT, 0)
     };
     Value output = normalization_main(journal_normalization_object(labels, input, 8));
-    return failed || !equal(path(output, UCD_KEY("выход"), 0), expected);
+    return failed ? invalid() : path(output, UCD_KEY("выход"), 0);
+}
+
+static int check_recursive_journal_decomposition(PropertySpan source, const uint32_t *scalars,
+                                                 uint32_t count, int compatibility, Value expected) {
+    Value output = normalize_journal_decomposed(source, scalars, count, compatibility);
+    return failed || !equal(output, expected);
 }
 
 static int check_journal_normalization_pair(PropertySpan unicode_source, PropertySpan exclusion_source,
@@ -279,9 +297,23 @@ int fuma_check_normalization_journal(const unsigned char *unicode, uint32_t unic
                UCD_KEY("0065"), UCD_KEY("0301"), UCD_KEY("233,"), UCD_KEY("101,769,")) ||
            check_journal_normalization_pair(unicode_source, exclusion_source,
                UCD_KEY("0915"), UCD_KEY("093C"), UCD_KEY("2325,2364,"), UCD_KEY("2325,2364,")) ||
-           check_recursive_journal_decomposition(unicode_source, 0x01fa, 0, UCD_KEY("65,778,769,")) ||
-           check_recursive_journal_decomposition(unicode_source, 0x212b, 0, UCD_KEY("65,778,")) ||
-           check_recursive_journal_decomposition(unicode_source, 0x1e69, 0, UCD_KEY("115,803,775,")) ||
-           check_recursive_journal_decomposition(unicode_source, 0xfb03, 0, UCD_KEY("64259,")) ||
-           check_recursive_journal_decomposition(unicode_source, 0xfb03, 1, UCD_KEY("102,102,105,"));
+           check_recursive_journal_decomposition(unicode_source, (uint32_t[]){0x01fa}, 1, 0,
+               UCD_KEY("65,778,769,")) ||
+           check_recursive_journal_decomposition(unicode_source, (uint32_t[]){0x212b}, 1, 0,
+               UCD_KEY("65,778,")) ||
+           check_recursive_journal_decomposition(unicode_source, (uint32_t[]){0x1e69}, 1, 0,
+               UCD_KEY("115,803,775,")) ||
+           check_recursive_journal_decomposition(unicode_source, (uint32_t[]){0xfb03}, 1, 0,
+               UCD_KEY("64259,")) ||
+           check_recursive_journal_decomposition(unicode_source, (uint32_t[]){0xfb03}, 1, 1,
+               UCD_KEY("102,102,105,")) ||
+           check_recursive_journal_decomposition(unicode_source, (uint32_t[]){0x01fa, 0x0323}, 2, 0,
+               UCD_KEY("65,803,778,769,")) ||
+           check_recursive_journal_decomposition(unicode_source, (uint32_t[]){0xfb03, 0xac01, 0x0301}, 3, 1,
+               UCD_KEY("102,102,105,4352,4449,4520,769,")) ||
+           check_recursive_journal_decomposition(unicode_source, 0, 0, 0, UCD_KEY("")) ||
+           normalize_journal_decomposed(unicode_source, 0, MAX_STRING_SCALARS + 1, 0).kind != INVALID ||
+           normalize_journal_decomposed(unicode_source, (uint32_t[]){0xd800}, 1, 0).kind != INVALID ||
+           normalize_journal_decomposed(unicode_source,
+               (uint32_t[]){0xfdfa, 0xfdfa, 0xfdfa, 0xfdfa}, 4, 1).kind != INVALID;
 }
