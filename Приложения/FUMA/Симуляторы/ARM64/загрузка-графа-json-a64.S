@@ -94,9 +94,6 @@ _start:
     add x28, x28, #1
     cmp x28, #12
     b.ne .LresolveGraphemeSource
-#ifdef FUMA_A64_UCD_DISK
-    bl .LucdReadCache
-#endif
     bl .LucdEnablePaging
     ldp x0, x1, [sp]
     ldp x2, x3, [sp, #16]
@@ -105,6 +102,10 @@ _start:
     bl fuma_check_graphemes
 #ifdef FUMA_A64_UCD_DISK
     cbnz w0, .Lwait
+    adr x9, .Lavail
+    ldrh w10, [x9, #2]
+    cmp w10, #1
+    b.ne .Lwait
     bl fuma_property_disk_hits
     cmp w0, #FUMA_UCD_DISK_HITS
     b.ne .Lwait
@@ -131,9 +132,24 @@ _start:
 #ifdef FUMA_A64_UCD_DISK
 #define FUMA_VZ_BLOCK
 #define FUMA_EXPECTED_PCI 0x1042
-.LucdReadCache:
+    .global fuma_try_property_disk_page
+fuma_try_property_disk_page:
+    cbnz w0, .LucdDiskMiss
+    cmp w1, #3
+    b.ne .LucdDiskMiss
+    adr x9, .LucdDiskAttempted
+    ldr w10, [x9]
+    cbnz w10, .LucdDiskMiss
+    mov w10, #1
+    str w10, [x9]
     stp x19, x30, [sp, #-32]!
-    str x26, [sp, #16]
+    mrs x10, SCTLR_EL1
+    stp x26, x10, [sp, #16]
+    // Тождественная RAM остаётся доступной при обращении к MMIO.
+    bic x10, x10, #1
+    dsb sy
+    msr SCTLR_EL1, x10
+    isb
 #include "virtio-pci.S.inc"
     bl .LreadOperand
     cbnz w0, .Lfailure
@@ -142,19 +158,30 @@ _start:
     bl .Lcrc32Bytes
     ldr w1, .LucdDiskCRC
     cmp w0, w1
-    b.ne .LucdDiskReturn
     adr x0, .Lsector
-    bl fuma_set_property_disk_page
-.LucdDiskReturn:
-    ldr x26, [sp, #16]
+    csel x0, x0, xzr, eq
+    ldp x26, x10, [sp, #16]
+    dsb sy
+    msr SCTLR_EL1, x10
+    isb
     ldp x19, x30, [sp], #32
     ret
+.LucdDiskMiss:
+    mov x0, xzr
+    ret
+.LucdDiskAttempted:
+    .word 0
 .LucdDiskCRC:
     .word FUMA_UCD_DISK_CRC
 #include "virtio-blk.S.inc"
     .p2align 2
 #undef FUMA_EXPECTED_PCI
 #undef FUMA_VZ_BLOCK
+#else
+    .global fuma_try_property_disk_page
+fuma_try_property_disk_page:
+    mov x0, xzr
+    ret
 #endif
 #endif
 #if defined(FUMA_A64_UCD_JOURNAL) || defined(FUMA_A64_CLDR_JOURNAL)

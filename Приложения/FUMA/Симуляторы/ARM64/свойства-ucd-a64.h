@@ -160,12 +160,13 @@ static int build_property_page(PropertySpan source, unsigned kind, uint32_t bloc
 static uint32_t property_page_builds, property_disk_hits;
 static const PropertyPage *property_disk_page;
 
-void fuma_set_property_disk_page(const PropertyPage *page) { property_disk_page = page; }
+extern const PropertyPage *fuma_try_property_disk_page(unsigned kind, uint32_t block);
 
 uint32_t fuma_property_disk_hits(void) { return property_disk_hits; }
 
 int fuma_build_property_page(const unsigned char *start, const unsigned char *end,
                              unsigned kind, uint32_t block, PropertyPage *page) {
+    if (!property_disk_page) property_disk_page = fuma_try_property_disk_page(kind, block);
     if (property_disk_page && property_disk_page->version == PROPERTY_UCD_VERSION &&
         property_disk_page->kind == kind && property_disk_page->block == block) {
         *page = *property_disk_page;
