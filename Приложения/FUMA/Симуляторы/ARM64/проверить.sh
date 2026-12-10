@@ -4777,6 +4777,9 @@ case "${1:-}" in
             ${frame_flags[@]+"${frame_flags[@]}"} -DFUMA_GPU_CAPSETS=0 -DFUMA_GPU_DISPLAY_WIDTH=640 -DFUMA_GPU_RESOURCE_FORMAT=2 \
             "-DFUMA_A64_SHEET_CODE=\"$scratch/transition.s\"" "-DFUMA_GRAPH_MACHINE=\"$scratch/transition.bin\"" \
             "-DFUMA_A64_CANVAS_MACHINE=\"$scratch/canvas/transition.bin\"" "-DFUMA_A64_SHEET_FONT=\"$scratch/font.bin\""
+        if [[ -n ${FUMA_A64_GRAPH_FORMS:-} ]]; then
+            verify_sheet_image_words "$stem" "$scratch/transition.words" > "$scratch/transition.offset"
+        fi
         [[ -z $("$llvm_bin/llvm-nm" --undefined-only "$output/$stem.o") ]]
         xcrun swiftc -parse-as-library -swift-version 6 -strict-concurrency=complete -warnings-as-errors \
             -D FUMA_FRAME_HELPER "$source_dir/ПроверкаВвода.swift" "$source_dir/ПроверкаКадра.swift" \
@@ -4913,6 +4916,9 @@ case "${1:-}" in
         assemble "$stem" -DFUMA_VZ -DFUMA_VZ_PCI -DFUMA_EXPECTED_PCI=0x1042 -DFUMA_VZ_BLOCK \
             -DFUMA_VZ_WRITE -DFUMA_EXPECTED=11 -DFUMA_A64_SHEET_JOURNAL \
             "-DFUMA_A64_SHEET_CODE=\"$scratch/transition.s\"" ${display[@]+"${display[@]}"}
+        if [[ -n ${FUMA_A64_GRAPH_FORMS:-} ]]; then
+            verify_sheet_image_words "$stem" "$scratch/transition.words" > "$scratch/transition.offset"
+        fi
         [[ -z $("$llvm_bin/llvm-nm" --undefined-only "$output/$stem.o") ]]
 
         sheet_snapshot() {
