@@ -48,9 +48,14 @@ _start:
     mov x3, x28
     bl fuma_check_cldr
 #elif defined(FUMA_A64_UCD_JOURNAL)
+    sub sp, sp, #80
     mov x2, #1
-    mov x3, #0x110000
-    bl .LresolveInitialData
+    bl .LucdResolveChecked
+    stp x0, x1, [sp, #48]
+    mov x2, #12
+    bl .LucdResolveChecked
+    stp x0, x1, [sp, #64]
+    ldp x0, x1, [sp, #48]
     adrp x2, .LucdRows
     add x2, x2, :lo12:.LucdRows
     adrp x3, .LucdRowsEnd
@@ -65,32 +70,12 @@ _start:
     add x7, x7, :lo12:.LucdErrorsEnd
     bl fuma_check_ucd
     cbnz w0, .Lwait
-    sub sp, sp, #48
     mov x29, sp
     mov x28, #9
 .LresolveGraphemeSource:
     mov x2, x28
-    mov x3, #0x110000
-    bl .LresolveInitialData
-    mov x25, x0
-    mov x26, x1
-    mov x24, x21
-    adr x9, .LinitialQueries
-.LfindGcbQuery:
-    cbz x24, .Lfailure
-    ldp x10, x11, [x9], #16
-    ldp x12, x27, [x9], #16
-    sub x24, x24, #1
-    cmp x10, x2
-    b.ne .LfindGcbQuery
-    cmp x11, x3
-    b.ne .LfindGcbQuery
-    cmp x12, x26
-    b.ne .Lfailure
-    bl .Lcrc32Bytes
-    cmp x0, x27
-    b.ne .Lfailure
-    stp x25, x26, [x29], #16
+    bl .LucdResolveChecked
+    stp x0, x1, [x29], #16
     add x28, x28, #1
     cmp x28, #12
     b.ne .LresolveGraphemeSource
@@ -98,10 +83,9 @@ _start:
     ldp x0, x1, [sp]
     ldp x2, x3, [sp, #16]
     ldp x4, x5, [sp, #32]
-    add sp, sp, #48
     bl fuma_check_graphemes
-#ifdef FUMA_A64_UCD_DISK
     cbnz w0, .Lwait
+#ifdef FUMA_A64_UCD_DISK
 #ifdef FUMA_A64_UCD_DISK_WRITE
     bl fuma_property_measurements
     mov x1, #8
@@ -116,8 +100,11 @@ _start:
     bl fuma_property_disk_hits
     cmp w0, #FUMA_UCD_DISK_HITS
     b.ne .Lwait
-    mov w0, #0
 #endif
+    ldp x0, x1, [sp, #48]
+    ldp x2, x3, [sp, #64]
+    add sp, sp, #80
+    bl fuma_check_normalization_journal
 #else
     bl fuma_check_graph
 #endif
@@ -135,6 +122,32 @@ _start:
     wfe
     b .Lwait
 #ifdef FUMA_A64_UCD_JOURNAL
+.LucdResolveChecked:
+    str x30, [sp, #-16]!
+    mov x3, #0x110000
+    bl .LresolveInitialData
+    mov x13, x0
+    mov x14, x1
+    mov x15, x21
+    adr x9, .LinitialQueries
+.LucdFindQuery:
+    cbz x15, .Lfailure
+    ldp x10, x11, [x9], #16
+    ldp x12, x16, [x9], #16
+    sub x15, x15, #1
+    cmp x10, x2
+    b.ne .LucdFindQuery
+    cmp x11, x3
+    b.ne .LucdFindQuery
+    cmp x12, x14
+    b.ne .Lfailure
+    bl .Lcrc32Bytes
+    cmp x0, x16
+    b.ne .Lfailure
+    mov x0, x13
+    mov x1, x14
+    ldr x30, [sp], #16
+    ret
 #include "промах-ucd-a64.S.inc"
 #ifdef FUMA_A64_UCD_DISK
 #define FUMA_VZ_BLOCK

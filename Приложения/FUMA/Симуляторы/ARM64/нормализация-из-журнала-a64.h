@@ -47,13 +47,11 @@ static Value journal_normalization_row(PropertySpan source, Value code) {
     return invalid();
 }
 
-static Value journal_normalization_object(const char *const *labels, const Value *values, uint32_t count) {
+static Value journal_normalization_object(const Value *labels, const Value *values, uint32_t count) {
     Value object = reserve(OBJECT, count);
     if (failed) return object;
     for (uint32_t index = 0; index < count; ++index) {
-        uint32_t length = 0;
-        while (labels[index][length]) ++length;
-        cells[object.data + 2 * index] = text(labels[index], length);
+        cells[object.data + 2 * index] = labels[index];
         cells[object.data + 2 * index + 1] = values[index];
     }
     return object;
@@ -81,7 +79,7 @@ int fuma_check_normalization_journal(const unsigned char *unicode, uint32_t unic
     cells[rows.data] = journal_normalization_row(unicode_source, UCD_KEY("0041"));
     cells[rows.data + 1] = journal_normalization_row(unicode_source, UCD_KEY("030A"));
     cells[rows.data + 2] = journal_normalization_row(unicode_source, UCD_KEY("00C5"));
-    const char *table_labels[] = {"строки", "исключения"};
+    const Value table_labels[] = {UCD_KEY("строки"), UCD_KEY("исключения")};
     Value table_values[] = {rows, intervals};
     Value tables = normalization_tables_main(journal_normalization_object(table_labels, table_values, 2));
     Value mark = path(path(tables, guest_int(1), 0), UCD_KEY("класс"), 0);
@@ -100,13 +98,14 @@ int fuma_check_normalization_journal(const unsigned char *unicode, uint32_t unic
     cells[forms.data] = decomposition;
     cells[forms.data + 1] = decomposition;
     cells[composed_scalar.data] = path(pair, guest_int(2), 0);
-    const char *const labels[] = {"версия", "форма", "скаляры", "конец", "состояние",
-                                 "раскрытия", "ccc", "пары"};
+    const Value labels[] = {UCD_KEY("версия"), UCD_KEY("форма"), UCD_KEY("скаляры"),
+                            UCD_KEY("конец"), UCD_KEY("состояние"), UCD_KEY("раскрытия"),
+                            UCD_KEY("ccc"), UCD_KEY("пары")};
     Value input[] = {
         UCD_KEY("17.0.0"), UCD_KEY("NFC"), decomposition, (Value){1, 0, BOOL}, (Value){0, 0, NIL},
-        journal_normalization_object((const char *[]){"197"}, &forms, 1),
-        journal_normalization_object((const char *[]){"0", "3"}, (Value[]){reserve(ARRAY, 0), ccc}, 2),
-        journal_normalization_object((const char *[]){"65/778"}, cells + composed_scalar.data, 1)
+        journal_normalization_object((Value[]){UCD_KEY("197")}, &forms, 1),
+        journal_normalization_object((Value[]){UCD_KEY("0"), UCD_KEY("3")}, (Value[]){reserve(ARRAY, 0), ccc}, 2),
+        journal_normalization_object((Value[]){UCD_KEY("65/778")}, cells + composed_scalar.data, 1)
     };
     Value nfc = normalization_main(journal_normalization_object(labels, input, 8));
     if (failed || !equal(path(nfc, UCD_KEY("выход"), 0), UCD_KEY("197,"))) return 1;

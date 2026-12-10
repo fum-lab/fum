@@ -53,14 +53,19 @@ perl -e '
     die "expected resource 1, release 0x110000";
 ' "$scratch/changed.bin"
 
-perl -0777 -pe '
-    my $journal = $_;
-    my $count = unpack("Q<", substr($_,8,8));
-    my @matches = grep { unpack("Q<", substr($journal,16+32*$_,8)) == 9 } 0..$count-1;
-    die "expected resource 9" unless @matches == 1;
-    my $offset = unpack("Q<", substr($_,32+32*$matches[0],8));
-    substr($_,$offset,1) = chr(ord(substr($_,$offset,1)) ^ 1);
-' "$scratch/journal.bin" > "$scratch/changed-gcb.bin"
+for resource in 9 12; do
+    suffix=gcb
+    if [[ $resource == 12 ]]; then suffix=fce; fi
+    perl -0777 -pe '
+        BEGIN { $resource=shift @ARGV }
+        my $journal = $_;
+        my $count = unpack("Q<", substr($_,8,8));
+        my @matches = grep { unpack("Q<", substr($journal,16+32*$_,8)) == $resource } 0..$count-1;
+        die "expected resource $resource" unless @matches == 1;
+        my $offset = unpack("Q<", substr($_,32+32*$matches[0],8));
+        substr($_,$offset,1) = chr(ord(substr($_,$offset,1)) ^ 1);
+    ' "$resource" "$scratch/journal.bin" > "$scratch/changed-$suffix.bin"
+done
 
 # U+0300..U+036F, GCB Extend, Unicode 17.0.0.
 perl -e 'print pack("V7",0x110000,3,0,1,0x0300,0x036f,9),"\0" x (4096-28)' > "$scratch/ucd-page.bin"
@@ -71,7 +76,7 @@ perl -e 'print pack("V7",0x110000,3,1,1,0x0300,0x036f,2),"\0" x (4096-28)' > "$s
 incb_crc=$(perl -MCompress::Raw::Zlib=crc32 -0777 -ne 'print crc32($_)' "$scratch/ucd-page-incb.bin")
 cat "$scratch/ucd-page.bin" "$scratch/ucd-page-incb.bin" > "$scratch/disk-multi.bin"
 perl -0777 -pe 'substr($_, 4096+24, 1) = chr(0)' "$scratch/disk-multi.bin" > "$scratch/disk-multi-corrupt.bin"
-for variant in journal changed changed-gcb disk disk-corrupt disk-write disk-measure disk-multi disk-multi-corrupt; do
+for variant in journal changed changed-gcb changed-fce disk disk-corrupt disk-write disk-measure disk-multi disk-multi-corrupt; do
     stem="$scratch/$variant"
     journal="$stem.bin"
     disk_flags=()
@@ -106,7 +111,7 @@ for variant in journal changed changed-gcb disk disk-corrupt disk-write disk-mea
 done
 bounded "$output/vz" --проверить-arm64 "$scratch/journal.Image" > "$scratch/journal.stdout"
 printf 'FUMA:VZ:PSCI:OFF\n' | cmp - "$scratch/journal.stdout"
-for variant in changed changed-gcb; do
+for variant in changed changed-gcb changed-fce; do
     status=0
     bounded "$output/vz" --проверить-arm64 "$scratch/$variant.Image" \
         > "$scratch/$variant.stdout" 2> "$scratch/$variant.stderr" || status=$?
@@ -185,4 +190,5 @@ perl -e '
 printf 'Apple VM: гость записал и подтвердил FLUSH кадра GCB, новый гость использовал дисковую копию\n'
 printf 'Apple VM: кадр GCB прочитан с диска и использован дважды, повреждённый кадр пересчитан\n'
 printf 'Apple VM: графемы UCD: холодный запрос, попадание и сброс кэша, ZWJ и индийская конъюнкта совпали\n'
+printf 'Apple VM: NFC/NFD из UnicodeData и исключений FCE, подмена FCE отклонена\n'
 printf 'Apple VM: ресурс UCD, 40575 записей, 40555 интервалов, 20 пар через границы порций, 7+%s адресных отказов; подмена байта отклонена — %s\n' "$addressed_count" "$scratch"
