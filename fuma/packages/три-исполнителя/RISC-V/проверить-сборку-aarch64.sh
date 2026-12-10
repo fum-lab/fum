@@ -1,6 +1,13 @@
 #!/bin/bash
 set -euo pipefail
 
+semantic=false
+if [[ ${1:-} == --машинная-форма ]]; then
+    semantic=true
+    shift
+    [[ $# == 3 ]]
+fi
+
 [[ $# -ge 1 && $# -le 3 && $1 == /* && ! -e $1 ]]
 output=$1
 mkdir "$output"
@@ -12,6 +19,7 @@ qemu=${FUMA_QEMU_RISCV64:-/opt/homebrew/bin/qemu-system-riscv64}
 
 fixture="$own/рецепт-слов-aarch64.json"
 recipe="$fixture"
+cpu_options=()
 if [[ $# -ge 2 ]]; then
     forms=$2
     [[ -f $forms ]]
@@ -28,6 +36,25 @@ if [[ $# -ge 2 ]]; then
         -f "$arm64/собрать-граф-a64.jq" "$forms" > "$output/поля.jsonl"
     recipe="$output/рецепт-из-графа.json"
     jq -e --slurpfile words "$output/поля.jsonl" '."слова" = $words' "$fixture" > "$recipe"
+    if "$semantic"; then
+        ops='{"сложить":"add","вычесть":"sub","умножить":"mul","побитовое-и":"and","побитовое-или":"orr","побитовое-исключающее-или":"eor"}'
+        jq -n --argjson ops "$ops" '$ops | to_entries |
+            map({"операция":.value,"операнды":["x0","x0","x0"]})' > "$output/формы-операций.json"
+        jq -er -L "$arm64" --slurpfile program "$output/формы-операций.json" \
+            -f "$arm64/собрать-граф-a64.jq" "$forms" |
+            /usr/bin/perl -ne 'chomp; print pack("V", hex($_))' > "$output/шаблоны.bin"
+        [[ $(wc -c < "$output/шаблоны.bin") -eq 24 ]]
+        cpu_options=("-DFUMA_AARCH64_TEMPLATES=\"$output/шаблоны.bin\"")
+        jq -e --argjson ops "$ops" --slurpfile translation "$output/перевод.json" '
+            ($ops | keys_unsorted) as $names |
+            ($translation[0]."машиннаяФорма"."узлы" | if type == "array" and length >= 1 and length <= 5
+                then map([(first as $name | $names | index($name)), .[1], .[2]])
+                else error("Ожидалась нормализованная цепочка FUMA") end) as $nodes |
+            ."слова" |= if length == 18 + ($nodes|length)
+                then .[:12] + ($nodes | map({node:.})) + .[12+($nodes|length):]
+                else error("Несовместимая оболочка функции AArch64") end' "$recipe" > "$output/рецепт-цепочки.json"
+        recipe="$output/рецепт-цепочки.json"
+    fi
 fi
 jq -e '."схема" == "fum.a64-рецепт-полей.1" and (."слова"|type)=="array"' "$recipe" >/dev/null
 encode_recipe() {
@@ -40,6 +67,13 @@ encode_recipe() {
                     my $label = $word->{label};
                     die "invalid label" unless defined($label) && $label =~ /\A[0-9]+\z/ && $label <= 4294967295;
                     print pack("V2", 0, $label);
+                    next;
+                }
+                if (ref($word) eq "HASH" && exists $word->{node}) {
+                    my $node = $word->{node};
+                    die "invalid node" unless ref($node) eq "ARRAY" && @$node == 3
+                        && !grep { !defined || !/\A[0-9]+\z/ || $_ > 4294967295 } @$node;
+                    print pack("V4", 1073741824, @$node);
                     next;
                 }
                 my $fields = $word;
@@ -100,7 +134,7 @@ journal() {
 assemble_rv64() {
     local journal_path=$1 name=$2 query_address=$3 crc=$4
     assemble riscv64-none-elf "$own/сборка-слов-aarch64.S" "$name" -march=rv64im -mabi=lp64 \
-        "-DFUMA_AARCH64_JOURNAL=\"$journal_path\"" "-DFUMA_AARCH64_ADDRESS=$query_address" \
+        ${cpu_options[@]+"${cpu_options[@]}"} "-DFUMA_AARCH64_JOURNAL=\"$journal_path\"" "-DFUMA_AARCH64_ADDRESS=$query_address" \
         "-DFUMA_AARCH64_VERSION=$version" "-DFUMA_AARCH64_RECIPE_CRC=$crc"
 }
 trusted_crc=$(recipe_crc "$output/рецепт.bin")
@@ -164,6 +198,17 @@ if [[ $# -ge 2 ]]; then
     journal "$output/повтор-метки.bin" > "$output/журнал-повтор-метки.bin"
     reject_journal rv64-повтор-метки "$output/журнал-повтор-метки.bin" "$address" \
         "$(recipe_crc "$output/повтор-метки.bin")"
+    if "$semantic"; then
+        for field in 0 1; do
+            jq --argjson field "$field" '."слова" |= map(
+                if type == "object" and has("node") then .node[$field] = 9 else . end)' \
+                "$recipe" > "$output/неверный-узел.json"
+            encode_recipe "$output/неверный-узел.json" > "$output/неверный-узел.bin"
+            journal "$output/неверный-узел.bin" > "$output/журнал-неверный-узел.bin"
+            reject_journal "rv64-неверный-узел-$field" "$output/журнал-неверный-узел.bin" "$address" \
+                "$(recipe_crc "$output/неверный-узел.bin")"
+        done
+    fi
     jq -e 'select(any(."слова"[] | objects; has("registers"))) |
         ."слова" |= map(if type == "object" and has("registers") then .registers[0] = 31 else . end)' \
         "$recipe" > "$output/недопустимый-регистр.json"
@@ -188,7 +233,7 @@ guest_block() {
         -bios none -kernel "$output/rv64-с-диска.bin" </dev/null
 }
 assemble riscv64-none-elf "$own/сборка-слов-aarch64.S" rv64-с-диска \
-    -march=rv64im -mabi=lp64 -DFUMA_RV64_JOURNAL_BLOCK "-DFUMA_AARCH64_ADDRESS=$address" \
+    -march=rv64im -mabi=lp64 -DFUMA_RV64_JOURNAL_BLOCK ${cpu_options[@]+"${cpu_options[@]}"} "-DFUMA_AARCH64_ADDRESS=$address" \
     "-DFUMA_AARCH64_VERSION=$version" "-DFUMA_AARCH64_RECIPE_CRC=$trusted_crc"
 make_disk "$output/журнал.bin" "$output/носитель.raw"
 make_disk "$output/журнал-изменённое-поле.bin" "$output/носитель-подмена.raw"

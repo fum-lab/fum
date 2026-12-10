@@ -41,6 +41,10 @@
     addi s0, s0, 4           // Маркер уже проверен первым проходом.
     j .Lword
 .Lnot_label:
+#ifdef FUMA_AARCH64_TEMPLATES
+    li t0, 0x40000000
+    beq t1, t0, .Lsemantic_word
+#endif
     li s7, 0
     li s8, 0
     srli t0, t1, 31
@@ -140,6 +144,7 @@
     bnez t1, .Lfield
     li t0, 0xffffffff
     bne t4, t0, .Lfailure
+.Lemit_word:
     sw t3, 0(s2)
     addi s2, s2, 4
     addi s4, s4, -1
@@ -166,6 +171,57 @@
 .Lhalt:
     wfi
     j .Lhalt
+
+#ifdef FUMA_AARCH64_TEMPLATES
+// Узлы образуют цепочку после 12 слов проверки входа.
+// Ссылки 0–2 обозначают аргументы, остальные — уже вычисленные узлы.
+.Lsemantic_word:
+    addi t0, s0, 12
+    bgtu t0, s1, .Lfailure
+    lwu t1, 0(s0)
+    lwu t2, 4(s0)
+    lwu t3, 8(s0)
+    mv s0, t0
+    li t0, 6
+    bgeu t1, t0, .Lfailure
+    bltu s4, t0, .Lfailure
+    sub t4, s5, s4
+    addi t4, t4, -12
+    li t0, 5
+    bgeu t4, t0, .Lfailure
+    addi t0, t4, 3
+    bgeu t2, t0, .Lfailure
+    bgeu t3, t0, .Lfailure
+
+    // Аргументы остаются в x0–x2, результаты идут в x11–x14.
+    sltiu t0, t2, 3
+    xori t0, t0, 1
+    slli t0, t0, 3
+    add t2, t2, t0
+    sltiu t0, t3, 3
+    xori t0, t0, 1
+    slli t0, t0, 3
+    add t3, t3, t0
+    addi t4, t4, 11
+    li t0, 6
+    bne s4, t0, .Lsemantic_destination
+    li t4, 0
+.Lsemantic_destination:
+    lla t0, .Lsemantic_templates
+    slli t1, t1, 2
+    add t0, t0, t1
+    lwu t1, 0(t0)
+    slli t2, t2, 5
+    slli t3, t3, 16
+    or t3, t3, t2
+    or t3, t3, t4
+    or t3, t3, t1
+    j .Lemit_word
+
+.p2align 2
+.Lsemantic_templates:
+    .incbin FUMA_AARCH64_TEMPLATES
+#endif
 
 // Первый проход по рецепту. 0 отмечает маркер, затем идёт идентификатор метки.
 .Lcollect_labels:
@@ -195,6 +251,19 @@
     j .Lscan_record
 .Lscan_word:
     bgeu a0, s5, .Lfailure
+#ifdef FUMA_AARCH64_TEMPLATES
+    // Позиции тела обязаны содержать узлы, остальные — прежние поля.
+    addi t0, a0, -12
+    addi t2, s5, -17
+    sltu t0, t0, t2
+    li t2, 0x40000000
+    beqz t0, .Lscan_fields
+    bne t1, t2, .Lfailure
+    addi s0, s0, 12
+    j .Lscan_advance
+.Lscan_fields:
+    beq t1, t2, .Lfailure
+#endif
     srli t0, t1, 31
     beqz t0, .Lskip_fields
     slli t1, t1, 33
@@ -216,6 +285,7 @@
     slli t1, t1, 2
     add t0, t0, t1
     add s0, s0, t0
+.Lscan_advance:
     bgtu s0, s1, .Lfailure
     addi a0, a0, 1
     j .Lscan_record
