@@ -593,6 +593,9 @@
     ldr x11, .LpageObservationMagic
     cmp x10, x11
     b.eq .LpageReadObservation
+    ldr x11, .LpageRangesMagic
+    cmp x10, x11
+    b.eq .LpageReadExternalRanges
 #endif
     ldr x11, .LpageArchiveMagic
     cmp x10, x11
@@ -603,6 +606,9 @@
     b .LpageIndexedDataReady
 .LpageReadObservation:
     bl .LpageLoadObservation
+    b .LpageIndexedDataReady
+.LpageReadExternalRanges:
+    bl .LpageLoadExternalRanges
 .LpageIndexedDataReady:
 #endif
     adr x10, .LpageFaultIO
@@ -616,7 +622,12 @@
     ldrh w12, [x10]
     sub w12, w11, w12
     ldr w13, .LpageIndexReads
+#ifdef FUMA_PAGE_TRUSTED_TABLE
+    ldr w14, .LpageIndexedDataSectors
+    add w13, w13, w14
+#else
     add w13, w13, #(1 + page_sectors)
+#endif
     cmp w12, w13
     b.ne .Lfailure
     strh w11, [x10]
@@ -735,16 +746,19 @@
 .LpageTrustedTableFound:
     ret
 
-.LpageLoadObservation:
-    mov x26, x30
-    adr x10, .Lsector
-    ldr x12, [x10, #32]
+// x12 — адрес, x21 — банк, x1 — буфер. Заголовок уже считан.
+.LpageFetchObservation:
+    mov x17, x30
     bl .LpageFindTrustedRecipe
     ldr w11, [x10, #40]
     cmp w11, #2
     b.ne .Lfailure
     ldr w2, [x10, #32]
     adr x10, .LpageHistoryHeader
+    ldr x11, [x10]
+    ldr x13, .LpageObservationMagic
+    cmp x11, x13
+    b.ne .Lfailure
     ldr x11, [x10, #8]
     cmp x11, #page_bytes
     b.ne .Lfailure
@@ -754,12 +768,125 @@
     ldr x11, [x10, #16]
     cmp x11, x2
     b.ne .Lfailure
-    adr x10, .LpageViewChecksum
-    str w2, [x10]
     mov x0, x21
-    mov x1, x19
     bl .LpageFetch
     cbnz w0, .Lfailure
+    ret x17
+
+.LpageLoadObservation:
+    mov x26, x30
+    adr x10, .Lsector
+    ldr x12, [x10, #32]
+    bl .LpageFindTrustedRecipe
+    ldr w11, [x10, #32]
+    adr x9, .LpageViewChecksum
+    str w11, [x9]
+    mov x1, x19
+    bl .LpageFetchObservation
+    b .LpageStoredDataReady
+
+// Представление хранит ссылки. Буфер источника переиспользуется.
+.LpageLoadExternalRanges:
+    adr x10, .LpageExternalRangesState
+    str x30, [x10, #32]
+    adr x10, .Lsector
+    ldr x12, [x10, #32]
+    ldr x14, [x10, #88]
+    bl .LpageFindTrustedRecipe
+    ldr w11, [x10, #40]
+    cmp w11, #3
+    b.ne .Lfailure
+    ldr w11, [x10, #32]
+    adr x9, .LpageViewChecksum
+    str w11, [x9]
+    adr x0, .LpageHistoryHeader
+    ldp x11, x13, [x0, #8]
+    cmp x11, #page_bytes
+    b.ne .Lfailure
+    cmp x13, x12
+    b.ne .Lfailure
+    ldr x20, [x0, #24]
+    cbz x20, .Lfailure
+    cmp x20, #16
+    b.hi .Lfailure
+    add x11, x20, x20, lsl #3
+    add x11, x11, #1
+    adr x9, .LpageIndexedDataSectors
+    str w11, [x9]
+    ldr w13, .LpageIndexReads
+    add x11, x11, x13
+    cmp x11, x14
+    b.hi .Lfailure
+    adr x1, .LpageJournal
+    mov x2, #32
+    bl .LpageCopyChunks
+    adr x10, .LpageExternalRangesState
+    adr x11, .LpageJournal
+    add x11, x11, #32
+    stp x11, x20, [x10]
+    str xzr, [x10, #16]
+.LpageExternalRange:
+    ldr x9, [x10]
+    ldp x12, x13, [x9], #16
+    ldr x21, [x9], #8
+    str x9, [x10]
+    str x13, [x10, #24]
+    adr x11, .Lsector
+    ldr x11, [x11, #32]
+    cmp x12, x11
+    b.hs .Lfailure
+    cmp x21, #17
+    b.hi .Lfailure
+    cmp x21, #2
+    b.hs .LpageRangeExtraBank
+    add x0, x21, #82
+    lsl x21, x21, #5
+    add x21, x21, #56
+    b .LpageRangeReadHeader
+.LpageRangeExtraBank:
+    sub x21, x21, #2
+    add x21, x21, x21, lsl #3
+    add x21, x21, #128
+    add x0, x21, #8
+.LpageRangeReadHeader:
+    adr x10, .LpageExternalRangesState
+    str x12, [x10, #40]
+    bl .LpageReadHistoryPublication
+    cbnz w0, .Lfailure
+    adr x10, .LpageExternalRangesState
+    ldr x12, [x10, #40]
+    adr x1, .LpageArchivePayload
+    bl .LpageFetchObservation
+    adr x10, .LpageExternalRangesState
+    ldr x13, [x10, #24]
+    lsr x6, x13, #32
+    mov w5, w13
+    cbz x6, .Lfailure
+    add x11, x5, x6
+    cmp x11, #page_bytes
+    b.hi .Lfailure
+    ldr x22, [x10, #16]
+    add x11, x22, x6
+    cmp x11, #page_bytes
+    b.hi .Lfailure
+    str x11, [x10, #16]
+    adr x7, .LpageArchivePayload
+    add x7, x7, x5
+    add x9, x19, x22
+.LpageExternalRangeCopy:
+    ldrb w11, [x7], #1
+    strb w11, [x9], #1
+    subs x6, x6, #1
+    b.ne .LpageExternalRangeCopy
+    ldr x20, [x10, #8]
+    subs x20, x20, #1
+    str x20, [x10, #8]
+    b.ne .LpageExternalRange
+    ldr x11, [x10, #16]
+    cmp x11, #page_bytes
+    b.ne .Lfailure
+    ldr x26, [x10, #32]
+.LpageStoredDataReady:
     adr x10, .LpageGraphChoice
     mov w11, #2
     str w11, [x10]
@@ -771,6 +898,12 @@
     .balign 8
 .LpageObservationMagic:
     .ascii "FUMOBS01"
+.LpageRangesMagic:
+    .ascii "FUMVIE02"
+.LpageExternalRangesState:
+    .zero 48
+.LpageIndexedDataSectors:
+    .word 1 + page_sectors
 
 // Квитанция записывается только после успешной сверки и возврата из промаха.
 .LpagePersistIndexedReceipt:

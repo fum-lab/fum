@@ -16,6 +16,9 @@
     b.eq .LpagePublicationCRC
     ldr x11, .LpageObservationMagic
     cmp x10, x11
+    b.eq .LpagePublicationCRC
+    ldr x11, .LpageRangesMagic
+    cmp x10, x11
 #endif
 #endif
     b.ne .LpageBadPublication
