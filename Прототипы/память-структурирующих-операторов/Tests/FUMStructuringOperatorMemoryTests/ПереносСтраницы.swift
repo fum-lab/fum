@@ -233,15 +233,40 @@ private final class ПакетПроверкиПереноса: NSObject {}
     let хэшЛиста = String(sha256Digest(лист).dropFirst("sha256:".count))
     let путьЛиста = папка.appendingPathComponent(хэшЛиста + ".json")
     try лист.write(to: путьЛиста)
-    let кореньИндекса = try JSONSerialization.data(withJSONObject: [
-        "схема": "fum.индекс-рецептов-страниц.1",
-        "сегменты": [
-            ["начало": 4120, "конец": 8280, "sha256": String(repeating: "a", count: 64)],
-            ["начало": 12440, "конец": 12440, "sha256": хэшЛиста],
-        ],
-    ], options: [.sortedKeys])
-    try кореньИндекса.write(to: индекс)
+    let раннийЛист = try кодироватьКаталог([сегменты[0]])
+    let хэшРаннегоЛиста = String(sha256Digest(раннийЛист).dropFirst("sha256:".count))
+    try раннийЛист.write(to: папка.appendingPathComponent(хэшРаннегоЛиста + ".json"))
+    let ссылкиИндекса: [[String: Any]] = [
+        ["начало": 4120, "конец": 4120, "sha256": хэшРаннегоЛиста],
+        ["начало": 8280, "конец": 8280, "sha256": String(repeating: "a", count: 64)],
+        ["начало": 12440, "конец": 12440, "sha256": хэшЛиста],
+    ]
+    func кодироватьИндекс(_ ссылки: [[String: Any]]) throws -> Data {
+        try JSONSerialization.data(withJSONObject: [
+            "схема": "fum.индекс-рецептов-страниц.1", "сегменты": ссылки,
+        ], options: [.sortedKeys])
+    }
+    let прежнийИндекс = try кодироватьИндекс(Array(ссылкиИндекса.prefix(2)))
+    let кореньИндекса = try кодироватьИндекс(ссылкиИндекса)
     let хэшИндекса = String(sha256Digest(кореньИндекса).dropFirst("sha256:".count))
+    try прежнийИндекс.write(to: индекс)
+    try кореньИндекса.write(to: кандидат)
+    let прежнийХэшИндекса = String(sha256Digest(прежнийИндекс).dropFirst("sha256:".count))
+    func опубликоватьИндекс(_ остановка: String) throws -> ЗапускПроверки {
+        try ЗапускПроверки(инструмент, ["дописать-каталог-страниц", индекс.path,
+            прежнийХэшИндекса, кандидат.path, хэшИндекса, остановка], папка: папка)
+    }
+    try Data("{}".utf8).write(to: путьЛиста)
+    #expect(try опубликоватьИндекс("--остановить-до-замены").код == 1)
+    #expect(try Data(contentsOf: индекс) == прежнийИндекс)
+    try лист.write(to: путьЛиста)
+    try #require(try опубликоватьИндекс("--остановить-до-замены").код == 75)
+    #expect(try Data(contentsOf: индекс) == прежнийИндекс)
+    let раннийЧитатель = try ЗапускПроверки(инструмент, ["восстановить-страницу-из-каталога", папка.path,
+        индекс.path, прежнийХэшИндекса, кэш.path, "4120"], папка: папка)
+    #expect(раннийЧитатель.код == 0)
+    try #require(try опубликоватьИндекс("--остановить-после-замены").код == 75)
+    #expect(try Data(contentsOf: индекс) == кореньИндекса)
     let кэшИндекса = папка.appendingPathComponent("кэш-индекса")
     try FileManager.default.createDirectory(at: кэшИндекса, withIntermediateDirectories: false)
     func читатьИндекс(_ адрес: Int) throws -> ЗапускПроверки {
@@ -251,7 +276,7 @@ private final class ПакетПроверкиПереноса: NSObject {}
     let сИндексом = try читатьИндекс(12440)
     try #require(сИндексом.код == 0)
     #expect(try Data(contentsOf: кэшИндекса.appendingPathComponent("12440.bin")) == эталонПозднего)
-    let нетЛиста = try читатьИндекс(4120)
+    let нетЛиста = try читатьИндекс(8280)
     #expect(нетЛиста.код == 1)
     #expect(String(decoding: нетЛиста.вывод, as: UTF8.self).contains("недоступныйКаталог"))
     try Data("{}".utf8).write(to: путьЛиста)
