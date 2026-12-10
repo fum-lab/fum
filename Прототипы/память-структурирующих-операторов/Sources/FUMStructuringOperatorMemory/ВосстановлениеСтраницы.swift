@@ -118,16 +118,66 @@ public enum ВосстановлениеСтраницыFUMA {
       кэш: кэш, прочитатьГраф: прочитатьГраф)
   }
 
+  /// Секторы дискового индекса для одного пути в проверенном каталоге Unix.
+  public static func проекцияИндексаAppleVM(
+    адрес: UInt64, банк: UInt64, каталог: Data, отпечаток: String,
+    загрузить: (String) throws -> Data
+  ) throws -> [UInt64: Data] {
+    guard банк < 2 else { throw Отказ.неверныйКаталог }
+    var секторы: [UInt64: Data] = [:]
+    var текущий: UInt64 = 84
+    var свободный: UInt64 = 112
+    let запись = try выбратьСегмент(адрес: адрес, корень: каталог, отпечаток: отпечаток,
+      загрузить: загрузить) { ссылки, выбранная in
+        let далее = свободный + UInt64(ссылки.count)
+        guard ссылки.count <= 20, далее <= 128 else { throw Отказ.неверныйКаталог }
+        var поля = [UInt64(ссылки.count)]
+        for (номер, ссылка) in ссылки.enumerated() {
+          поля.append(contentsOf: [ссылка.начало, ссылка.конец, свободный + UInt64(номер)])
+        }
+        секторы[текущий] = секторИндекса("FUMIDX03", поля)
+        текущий = свободный + UInt64(выбранная)
+        свободный = далее
+      }
+    guard текущий != 84 else { throw Отказ.неверныйКаталог }
+    let профиль = try проверитьПрофиль(загрузить(запись.sha256), отпечаток: запись.sha256)
+    guard профиль.рецепты.contains(where: { $0.адресРезультата == адрес }),
+          профиль.рецепты.allSatisfy({ запись.диапазон.contains($0.адресРезультата) })
+    else { throw Отказ.неверныйПрофиль }
+    секторы[текущий] = секторИндекса("FUMLEF02", [запись.начало, запись.конец, банк])
+    return секторы
+  }
+
+  private static func секторИндекса(_ метка: String, _ поля: [UInt64]) -> Data {
+    var сектор = Data(метка.utf8)
+    for поле in поля {
+      Swift.withUnsafeBytes(of: поле.littleEndian) { сектор.append(contentsOf: $0) }
+    }
+    сектор.append(Data(repeating: 0, count: 508 - сектор.count))
+    var crc = UInt32.max
+    for байт in сектор {
+      crc ^= UInt32(байт)
+      for _ in 0..<8 {
+        crc = (crc >> 1) ^ (0xedb88320 & (0 &- (crc & 1)))
+      }
+    }
+    Swift.withUnsafeBytes(of: (~crc).littleEndian) { сектор.append(contentsOf: $0) }
+    return сектор
+  }
+
   private static func выбратьСегмент(
-    адрес: UInt64, корень: Data, отпечаток: String, загрузить: (String) throws -> Data
+    адрес: UInt64, корень: Data, отпечаток: String, загрузить: (String) throws -> Data,
+    посетитьИндекс: (([Сегмент], Int) throws -> Void)? = nil
   ) throws -> Сегмент {
     var узел = try проверитьКаталог(корень, отпечаток: отпечаток)
     for глубина in 0...пределПереходов {
-      guard let запись = узел.сегменты.first(where: { $0.диапазон.contains(адрес) })
+      guard let номер = узел.сегменты.firstIndex(where: { $0.диапазон.contains(адрес) })
       else { throw Отказ.неизвестныйАдрес }
+      let запись = узел.сегменты[номер]
       if узел.схема == .лист { return запись }
 
       guard глубина < пределПереходов else { throw Отказ.неверныйКаталог }
+      try посетитьИндекс?(узел.сегменты, номер)
       let байты: Data
       do {
         байты = try загрузить(запись.sha256)

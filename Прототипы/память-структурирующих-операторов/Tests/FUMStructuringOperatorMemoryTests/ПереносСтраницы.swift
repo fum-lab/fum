@@ -276,6 +276,21 @@ private final class ПакетПроверкиПереноса: NSObject {}
     let сИндексом = try читатьИндекс(12440)
     try #require(сИндексом.код == 0)
     #expect(try Data(contentsOf: кэшИндекса.appendingPathComponent("12440.bin")) == эталонПозднего)
+    let проекция = папка.appendingPathComponent("индекс-apple-vm.raw")
+    func вывестиПроекцию(_ хэш: String, в путь: URL) throws -> ЗапускПроверки {
+        try ЗапускПроверки(инструмент, ["проекция-индекса-apple-vm", индекс.path,
+            хэш, "12440", "1", путь.path], папка: папка)
+    }
+    try #require(try вывестиПроекцию(хэшИндекса, в: проекция).код == 0)
+    let дискИндекса = try Data(contentsOf: проекция)
+    #expect(дискИндекса.count == 128 * 512)
+    #expect(Data(дискИндекса.dropFirst(84 * 512).prefix(8)) == Data("FUMIDX03".utf8))
+    #expect(Data(дискИндекса.dropFirst(114 * 512).prefix(8)) == Data("FUMLEF02".utf8))
+    #expect(дискИндекса.dropFirst(112 * 512).prefix(2 * 512).allSatisfy { $0 == 0 })
+    let отказПроекции = папка.appendingPathComponent("неверный-индекс.raw")
+    #expect(try вывестиПроекцию(прежнийХэшИндекса, в: отказПроекции).код == 1)
+    #expect(!FileManager.default.fileExists(atPath: отказПроекции.path))
+
     let нетЛиста = try читатьИндекс(8280)
     #expect(нетЛиста.код == 1)
     #expect(String(decoding: нетЛиста.вывод, as: UTF8.self).contains("недоступныйКаталог"))

@@ -57,6 +57,29 @@ enum ВосстановлениеСтраницы {
     POSIXError(POSIXErrorCode(rawValue: errno) ?? .EIO)
   }
 
+  static func вывестиИндексAppleVM(_ аргументы: [String]) throws {
+    guard аргументы.count == 6, let адрес = UInt64(аргументы[3]), let банк = UInt64(аргументы[4])
+    else { throw CocoaError(.fileReadInvalidFileName) }
+    let каталог = URL(filePath: аргументы[1])
+    let папка = каталог.deletingLastPathComponent()
+    let байты = try КонечныйВвод.определение(каталог.path)
+    let секторы = try ВосстановлениеСтраницыFUMA.проекцияИндексаAppleVM(
+      адрес: адрес, банк: банк, каталог: байты, отпечаток: аргументы[2]
+    ) { хэш in
+      try КонечныйВвод.определение(папка.appending(path: "\(хэш).json").path)
+    }
+    // Отдельный разреженный образ. Исходный диск стенда остаётся входом.
+    let путь = URL(filePath: аргументы[5])
+    try Data().write(to: путь, options: .withoutOverwriting)
+    let файл = try FileHandle(forWritingTo: путь)
+    defer { try? файл.close() }
+    try файл.truncate(atOffset: 128 * 512)
+    for (сектор, запись) in секторы.sorted(by: { $0.key < $1.key }) {
+      try файл.seek(toOffset: сектор * 512)
+      try файл.write(contentsOf: запись)
+    }
+  }
+
   static func выполнить(_ аргументы: [String]) throws {
     guard аргументы.count == 6, let адрес = UInt64(аргументы[5])
     else { throw CocoaError(.fileReadInvalidFileName) }

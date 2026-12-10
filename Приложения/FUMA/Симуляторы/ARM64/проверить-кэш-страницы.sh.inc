@@ -90,6 +90,44 @@ if "$page_cache_provenance"; then
         "-DFUMA_PAGE_FRAMES=$frames" "$bank_code" -DFUMA_PAGE_HISTORY -DFUMA_PAGE_HISTORY_DISK -DFUMA_PAGE_AUTO \
         "-DFUMA_PAGE_TRUSTED_RECIPE=\"$trusted_recipe\"" -DFUMA_PAGE_RECIPE_ONLY -DFUMA_PAGE_ARCHIVE -DFUMA_PAGE_SEGMENT_INDEX
     [[ $(wc -c < "$output/$page_image.Image") -le 65536 ]] || exit 1
+    projection_dir="$temp/каталог-проекции"
+    mkdir "$projection_dir" "$temp/unix-cache"
+    node_digest() {
+        local digest
+        cat > "$projection_dir/узел.json"
+        digest=$(shasum -a 256 < "$projection_dir/узел.json" | cut -d' ' -f1)
+        mv "$projection_dir/узел.json" "$projection_dir/$digest.json"
+        printf '%s\n' "$digest"
+    }
+    leaf_digest() {
+        local address=$1 profile
+        profile=$(jq -e --argjson address "$address" '
+            ."рецепты" |= map(select(."адресРезультата" == $address))
+        ' "$page_recipes" | node_digest)
+        jq -n --argjson address "$address" --arg digest "$profile" '
+            {"схема":"fum.каталог-рецептов-страниц.1",
+             "сегменты":[{"начало":$address,"конец":$address,"sha256":$digest}]}
+        ' | node_digest
+    }
+    projected_early=$(leaf_digest 4120)
+    projected_late=$(leaf_digest 8280)
+    projected_branch=$(jq -n --arg digest "$projected_late" '
+        {"схема":"fum.индекс-рецептов-страниц.1",
+         "сегменты":[{"начало":8192,"конец":12287,"sha256":$digest}]}
+    ' | node_digest)
+    jq -n --arg early "$projected_early" --arg late "$projected_branch" '
+        {"схема":"fum.индекс-рецептов-страниц.1",
+         "сегменты":[{"начало":4096,"конец":8191,"sha256":$early},
+                     {"начало":8192,"конец":12287,"sha256":$late}]}
+    ' > "$projection_dir/корень.json"
+    projected_root=$(shasum -a 256 < "$projection_dir/корень.json" | cut -d' ' -f1)
+    bank=0
+    [[ $page_cache_address != 8280 ]] || bank=1
+    "$probe" восстановить-страницу-из-каталога "$repo" "$projection_dir/корень.json" \
+        "$projected_root" "$temp/unix-cache" "$page_cache_address" > "$temp/unix.json"
+    cmp "$recipe_page" "$temp/unix-cache/$page_cache_address.bin"
+    "$probe" проекция-индекса-apple-vm "$projection_dir/корень.json" "$projected_root" \
+        "$page_cache_address" "$bank" "$temp/index.raw"
     for variant in original equivalent corrupt-index leaf-outside; do
         source_variant=$variant
         case "$variant" in corrupt-index|leaf-outside) source_variant=original ;; esac
@@ -121,31 +159,25 @@ if "$page_cache_provenance"; then
                 substr($data,56*512,4096)="\0"x4096;
                 substr($data,82*512,512)="\0"x512;
             }
-            $data .= "\0"x(16*512);
-            sub index_node {
-                my (@values)=@_;
-                my $node="FUMIDX03" . pack("Q<*",scalar(@values)/3,@values);
-                return $node . "\0"x(508-length($node));
+            open(my $image,"<:raw",$ARGV[3]) or die $!;
+            my $index=<$image>;
+            close($image) or die $!;
+            die "index size" unless length($index)==128*512;
+            substr($data,84*512,512)=substr($index,84*512,512);
+            $data .= substr($index,112*512,16*512);
+            if ($variant eq "corrupt-index") {
+                my $byte=84*512+508;
+                substr($data,$byte,1)=chr(ord(substr($data,$byte,1)) ^ 1);
             }
-            sub checked_sector {
-                my ($sector,$crc_mask)=@_;
-                return $sector . pack("V", crc32($sector) ^ $crc_mask);
+            if ($variant eq "leaf-outside") {
+                my $leaf=($address == 4120 ? 112 : 114)*512;
+                substr($data,$leaf+8,8)=pack("Q<",0);
+                substr($data,$leaf+508,4)=pack("V",crc32(substr($data,$leaf,508)));
             }
-            my $index=index_node(4096,8191,112,8192,12287,113);
-            substr($data,84*512,512)=checked_sector($index,$variant eq "corrupt-index" ? 1 : 0);
-            my $bank=$address == 4120 ? 0 : 1;
-            if ($bank) {
-                my $branch=index_node(8192,12287,114);
-                substr($data,113*512,512)=checked_sector($branch,0);
-            }
-            my $leaf_start=$variant eq "leaf-outside" ? 0 : $address;
-            my $leaf="FUMLEF02" . pack("Q<3",$leaf_start,$address,$bank) . "\0"x476;
-            my $leaf_sector=$bank ? 114 : 112;
-            substr($data,$leaf_sector*512,512)=checked_sector($leaf,0);
             seek($disk,0,0) or die $!;
             print {$disk} $data or die $!;
             close($disk) or die $!;
-        ' -- "$disk" "$page_cache_address" "$variant"
+        ' -- "$disk" "$page_cache_address" "$variant" "$temp/index.raw"
         cp "$disk" "$expected"
         status=0
         guest_pages > "$temp/recipe-only.stdout" 2> "$temp/recipe-only.stderr" || status=$?

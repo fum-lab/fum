@@ -139,6 +139,10 @@ struct FUMStructuringOperatorMemoryProbe {
         try ВосстановлениеСтраницы.выполнить(arguments)
         return
       }
+      if arguments.first == "проекция-индекса-apple-vm" {
+        try ВосстановлениеСтраницы.вывестиИндексAppleVM(arguments)
+        return
+      }
       if arguments.first == "дописать-каталог-страниц" {
         try ВосстановлениеСтраницы.дописатьКаталог(arguments)
         return
