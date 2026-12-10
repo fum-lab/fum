@@ -174,6 +174,9 @@ enum ЗапускОкнаТекста {
         }
         let корень = URL(filePath: аргументы[0], directoryHint: .isDirectory)
         let каталог = URL(filePath: аргументы[1], directoryHint: .isDirectory)
+        if try !ХранилищеВерсийFUMA<СнимокТекстовогоРедактораFUMA>.продолженияКопии(в: каталог).isEmpty {
+            return (каталог, try ХранилищеВерсийFUMA(архивРедактора: каталог))
+        }
         let определение = корень.appending(path: "fuma/packages/история-версий/переход.json")
         let программа = try ОпределениеОператора.разобрать(Data(contentsOf: определение))
         let пустойТекст = ПамятьРедактораFUMA(текст: .init(номер: 0, текст: "", начало: 0, конец: 0))
