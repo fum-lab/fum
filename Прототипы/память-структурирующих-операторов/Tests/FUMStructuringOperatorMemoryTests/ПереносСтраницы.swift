@@ -228,6 +228,38 @@ private final class ПакетПроверкиПереноса: NSObject {}
         #expect(отчёт["страницаSHA256"] as? String == ожидаемый)
     }
     #expect(try Data(contentsOf: кэш.appendingPathComponent("12440.bin")) == эталонПозднего)
+    let индекс = папка.appendingPathComponent("индекс.json")
+    let лист = try кодироватьКаталог([сегменты[2]])
+    let хэшЛиста = String(sha256Digest(лист).dropFirst("sha256:".count))
+    let путьЛиста = папка.appendingPathComponent(хэшЛиста + ".json")
+    try лист.write(to: путьЛиста)
+    let кореньИндекса = try JSONSerialization.data(withJSONObject: [
+        "схема": "fum.индекс-рецептов-страниц.1",
+        "сегменты": [
+            ["начало": 4120, "конец": 8280, "sha256": String(repeating: "a", count: 64)],
+            ["начало": 12440, "конец": 12440, "sha256": хэшЛиста],
+        ],
+    ], options: [.sortedKeys])
+    try кореньИндекса.write(to: индекс)
+    let хэшИндекса = String(sha256Digest(кореньИндекса).dropFirst("sha256:".count))
+    let кэшИндекса = папка.appendingPathComponent("кэш-индекса")
+    try FileManager.default.createDirectory(at: кэшИндекса, withIntermediateDirectories: false)
+    func читатьИндекс(_ адрес: Int) throws -> ЗапускПроверки {
+        try ЗапускПроверки(инструмент, ["восстановить-страницу-из-каталога", папка.path,
+            индекс.path, хэшИндекса, кэшИндекса.path, String(адрес)], папка: папка)
+    }
+    let сИндексом = try читатьИндекс(12440)
+    try #require(сИндексом.код == 0)
+    #expect(try Data(contentsOf: кэшИндекса.appendingPathComponent("12440.bin")) == эталонПозднего)
+    let нетЛиста = try читатьИндекс(4120)
+    #expect(нетЛиста.код == 1)
+    #expect(String(decoding: нетЛиста.вывод, as: UTF8.self).contains("недоступныйКаталог"))
+    try Data("{}".utf8).write(to: путьЛиста)
+    let подменаЛиста = try читатьИндекс(12440)
+    #expect(подменаЛиста.код == 1)
+    #expect(String(decoding: подменаЛиста.вывод, as: UTF8.self).contains("неверныйКаталог"))
+    #expect(try Data(contentsOf: кэшИндекса.appendingPathComponent("12440.bin")) == эталонПозднего)
+
     let отсутствует = try прочитать(8280)
     #expect(отсутствует.код == 1)
     #expect(String(decoding: отсутствует.вывод, as: UTF8.self).contains("недоступныйСегмент(8280,"))
