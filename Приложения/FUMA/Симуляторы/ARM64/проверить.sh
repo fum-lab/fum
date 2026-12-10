@@ -4757,7 +4757,10 @@ case "${1:-}" in
         printf 'ARM64: xHCI выполнил No Op, сбросил USB-порт и выделил слот\n'
         ;;
     --vz-журнал-сеанса-из-отчётов|--vz-живой-сеанс)
-        [[ $# == 1 || ( $# == 2 && $1 == --vz-живой-сеанс && $2 == /* && -f $2 && -r $2 ) ]]
+        [[ $# == 1 ||
+            ( $# == 2 && $1 == --vz-живой-сеанс && $2 == /* && -f $2 && -r $2 ) ||
+            ( $# == 2 && $1 == --vz-журнал-сеанса-из-отчётов && $2 == --квитанция && -n ${FUMA_A64_GRAPH_FORMS:-} ) ]]
+        if [[ ${2:-} == --квитанция ]]; then exec 8>&2; else exec 8>&1; fi
         build_vz
         scratch=$(mktemp -d "$output/hid-journal.XXXXXXXX")
         stem="${scratch##*/}/hid-journal"
@@ -4834,7 +4837,7 @@ case "${1:-}" in
         cmp "$scratch/expected.raw" "$scratch/live.raw"
         cp "$scratch/seed.raw" "$scratch/replay.raw"
         dd if="$scratch/live.raw" of="$scratch/replay.raw" bs=512 count=1 conv=notrunc 2>/dev/null
-        bounded "$scratch/frame" "$output/$stem.Image" "$scratch/сеанс.png" "$scratch/replay.raw" лист-пусто
+        bounded "$scratch/frame" "$output/$stem.Image" "$scratch/сеанс.png" "$scratch/replay.raw" лист-пусто >&8
         cmp "$scratch/live.raw" "$scratch/replay.raw"
 
         cp "$scratch/seed.raw" "$scratch/empty.raw"
@@ -4863,9 +4866,9 @@ case "${1:-}" in
         cmp "$resumed/expected.raw" "$resumed/live.raw"
         cp "$scratch/live.raw" "$resumed/replay.raw"
         dd if="$resumed/live.raw" of="$resumed/replay.raw" bs=512 count=1 conv=notrunc 2>/dev/null
-        bounded "$scratch/frame" "$output/$stem.Image" "$resumed/повтор.png" "$resumed/replay.raw" лист-пусто
+        bounded "$scratch/frame" "$output/$stem.Image" "$resumed/повтор.png" "$resumed/replay.raw" лист-пусто >&8
         cmp "$resumed/live.raw" "$resumed/replay.raw"
-        printf 'Apple VM: следующий сеанс восстановил снимок и повторил только новые события\n'
+        printf 'Apple VM: следующий сеанс восстановил снимок и повторил только новые события\n' >&8
 
         cp "$scratch/seed.raw" "$scratch/full.raw"
         printf '\007' | dd of="$scratch/full.raw" bs=1 seek=520 conv=notrunc 2>/dev/null
@@ -4874,7 +4877,7 @@ case "${1:-}" in
         cp "$scratch/full.raw" "$scratch/full-expected.raw"
         dd if="$scratch/full.raw" of="$scratch/full-expected.raw" \
             bs=512 skip=1 seek=2 count=1 conv=notrunc 2>/dev/null
-        bounded "$scratch/frame" "$output/$stem.Image" "$scratch/full.png" "$scratch/full.raw" сеанс-строка
+        bounded "$scratch/frame" "$output/$stem.Image" "$scratch/full.png" "$scratch/full.raw" сеанс-строка >&8
         cmp "$scratch/full-expected.raw" "$scratch/full.raw"
 
         cp "$scratch/seed.raw" "$scratch/invalid.raw"
@@ -4887,7 +4890,18 @@ case "${1:-}" in
         [[ $status == 4 && ! -s "$scratch/invalid.stdout" ]]
         printf 'FUMA:VZ:TIMEOUT\n' | cmp - "$scratch/invalid.stderr"
         cmp "$scratch/invalid-expected.raw" "$scratch/invalid.raw"
-        printf 'Apple VM: шесть живых кадров проверены, журналы совпали побайтно. Каталог: %s\n' "$scratch"
+        if [[ $# == 2 ]]; then
+            jq -cn --arg image "$(shasum -a 256 < "$output/$stem.Image" | cut -d' ' -f1)" \
+                --arg first "$(shasum -a 256 < "$scratch/live.raw" | cut -d' ' -f1)" \
+                --arg resumed "$(shasum -a 256 < "$resumed/live.raw" | cut -d' ' -f1)" \
+                --argjson offset "$(cat "$scratch/transition.offset")" \
+                '{"сценарий":"--vz-журнал-сеанса-из-отчётов","образSHA256":$image,
+                  "смещениеПереходаВОбразе":$offset,
+                  "журналПервогоСеансаSHA256":$first,"журналСледующегоСеансаSHA256":$resumed,
+                  "повторыПобайтно":true,"пустойВводСохранилДиск":true,"неверныйВводОтклонён":true}'
+        else
+            printf 'Apple VM: шесть живых кадров проверены, журналы совпали побайтно. Каталог: %s\n' "$scratch"
+        fi
         ;;
     --vz-прямой-журнал-листов|--vz-журнал-и-графика|--vz-кадры-листов)
         [[ $# == 1 ]]
