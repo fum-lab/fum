@@ -21,6 +21,29 @@ struct ПрофильTests {
         #expect(поля["хэш_до"] as? String == поля["хэш_после"] as? String)
         #expect(поля["хэш_до"] as? String == ожидаемыйХэш)
     }
+    @Test func профильИзмеряетФизическийРостПоОкнамЗаписи() throws {
+        let путь = try СегментTests().корень()
+        defer { try? FileManager.default.removeItem(at: путь) }
+        let ответ = try ПроцессыTests().выполнить("профиль-контейнера", ["записать", путь.path, "3", "8192", "2"])
+        try #require(ответ.0 == 0)
+        let отчёт = try #require(JSONSerialization.jsonObject(with: ответ.1) as? [String: Any])
+        let окна = try #require(отчёт["окна_места"] as? [[String: Any]])
+        #expect(окна.compactMap { $0["записей"] as? Int } == [2, 1])
+        #expect(окна.compactMap { $0["полезныхБайт"] as? Int } == [16_384, 8_192])
+        #expect(окна.allSatisfy { ($0["наносекунд"] as? UInt64 ?? 0) > 0 })
+        let читатель = try Сегмент(кореньДанных: путь, запись: false)
+        let место = try читатель.состояниеМеста()
+        let начало = try #require(окна.first?["до"] as? [String: Any])
+        let подтвержденоДо = try #require(начало["подтвержденоБайт"] as? Int)
+        let выделеноДо = try #require(начало["выделеноФайлуБайт"] as? Int64)
+        let прирост = окна.compactMap { $0["приростПодтверждённыхБайт"] as? Int }
+        #expect(прирост == [читатель.рост[0].байт + читатель.рост[1].байт - подтвержденоДо, читатель.рост[2].байт])
+        let выделено = окна.compactMap { $0["приростВыделенныхБайт"] as? Int64 }
+        #expect(выделено.count == 2 && выделеноДо + выделено.reduce(0, +) == Int64(место.выделеноФайлуБайт))
+        let конец = try #require(окна.last?["после"] as? [String: Any])
+        #expect(конец["логическихБайт"] as? Int == место.логическихБайт)
+    }
+
     @Test func профильПишетИПроверяетНеизменностьВДругомПроцессе() throws {
         let путь = try СегментTests().корень()
         defer { try? FileManager.default.removeItem(at: путь) }
