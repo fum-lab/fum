@@ -108,6 +108,45 @@ struct ФорматTests {
         try отклонить(фрагменты.байты, .предел)
     }
 
+    @Test func заполненныйСегментСообщаетПределЗаписейДоЗаписи() throws {
+        let путь = try СегментTests().корень()
+        defer { try? FileManager.default.removeItem(at: путь) }
+        let файл = путь.appendingPathComponent("сегмент.fumobs")
+        var набор = НаборКадров()
+        for номер in 0..<Пределы.записи { try набор.начало(String(номер)); try набор.конец() }
+        try набор.байты.write(to: файл)
+        let писатель = try Сегмент(кореньДанных: путь, запись: true)
+        let новая = ОписаниеНаблюдения(идентификатор: "новая", тип: "байты")
+        #expect(throws: ОшибкаКонтейнера.пределСегмента(.записи)) {
+            _ = try писатель.добавить(новая, данные: Data())
+        }
+        let подтверждённая = try #require(писатель.записи.last)
+        #expect(try писатель.добавить(подтверждённая.описание, данные: Data()) == подтверждённая)
+        #expect(try Data(contentsOf: файл) == набор.байты)
+        писатель.закрыть()
+
+        let вход = путь.appendingPathComponent("пустой-вход")
+        try Data().write(to: вход)
+        let процесс = ПроцессыTests().команда("писатель-контейнера",
+            ["добавить", путь.path, "новая", "байты", вход.path])
+        let ошибки = Pipe()
+        процесс.standardError = ошибки
+        try процесс.run()
+        let сообщение = String(decoding: try ошибки.fileHandleForReading.readToEnd() ?? Data(), as: UTF8.self)
+        процесс.waitUntilExit()
+        #expect(процесс.terminationStatus == 1)
+        #expect(сообщение.contains("числу записей"))
+        #expect(сообщение.contains("новый сегмент"))
+        let продолжение = try СегментTests().корень()
+        defer { try? FileManager.default.removeItem(at: продолжение) }
+        let принятие = try ПроцессыTests().выполнить("писатель-контейнера",
+            ["добавить", продолжение.path, "новая", "байты", вход.path])
+        #expect(принятие.0 == 0)
+        let читатель = try Сегмент(кореньДанных: продолжение, запись: false)
+        #expect(читатель.записи.map(\.описание.идентификатор) == ["новая"])
+        #expect(try Data(contentsOf: файл) == набор.байты)
+    }
+
     @Test func лимитыSparseФайловИСпецификацииДоВыделенияПамяти() throws {
         let путь = try СегментTests().корень()
         defer { try? FileManager.default.removeItem(at: путь) }

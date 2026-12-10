@@ -35,9 +35,14 @@ public struct КвитанцияКопииСегмента: Encodable, Equatable
 }
 
 public enum ОшибкаКонтейнера: Error, Equatable {
+    public enum ОграничениеСегмента: Equatable, Sendable {
+        case байты, записи, фрагменты
+    }
+
     case система(Int32)
     case повреждение
     case предел
+    case пределСегмента(ОграничениеСегмента)
     case неполныйХвост
     case неверноеОкно
     case копияНеПодтверждена
