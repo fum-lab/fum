@@ -122,6 +122,7 @@ public struct CodexCLIContinuation: Sendable {
         "-m", "gpt-6.2-sol", "-c", "model_catalog_json=\(String(reflecting: profile.path))",
         "-c", "web_search=\"disabled\"", "-c", "tools.update_plan.enabled=false",
         "-c", "tools.experimental_request_user_input.enabled=false", "-c", "include_environment_context=false",
+        "-c", "project_doc_max_bytes=0",
       ] + [
         "shell_tool", "unified_exec", "view_image", "apps", "plugins", "browser_use", "browser_use_external",
         "tool_suggest", "code_mode", "code_mode_only", "multi_agent", "multi_agent_v2",
