@@ -32,6 +32,8 @@ _start:
 #ifdef FUMA_RV64_UCD_JOURNAL
     li t0, 2
     csrs mcounteren, t0
+    li t0, 1 << 13
+    csrs medeleg, t0
 #endif
     lla t0, .Lentry
     ld t0, 0(t0)
@@ -90,6 +92,7 @@ _start:
     addi s4, s4, 16
     li t0, 12
     bne s3, t0, .LverifyUCD
+    call .LucdEnablePaging
     ld a0, 0(sp)
     ld a1, 8(sp)
     ld a2, 16(sp)
@@ -98,10 +101,16 @@ _start:
     ld a5, 40(sp)
     addi sp, sp, 48
     call fuma_check_graphemes
+    bnez a0, .Lfailure
+    lla t0, .LucdFaultCount
+    lw t0, 0(t0)
+    li t1, 36                 // 15 сверок кадра и 21 запрос из сегментации.
+    bne t0, t1, .Lfailure
     tail fuma_guest_report
 .Lfailure:
     li a0, 1
     tail fuma_guest_report
+#include "промах-ucd-sv39.S.inc"
 #include "разрешить-начальный-журнал.S.inc"
 #ifdef FUMA_RV64_UCD_JOURNAL_DISK
 #include "журнал-virtio-blk.S.inc"

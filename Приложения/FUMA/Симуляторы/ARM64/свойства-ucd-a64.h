@@ -442,14 +442,8 @@ int fuma_check_graphemes(const unsigned char *gcb_source, uint32_t gcb_length,
 #endif
     const PropertySpan sources[] = {{gcb_source,gcb_source + gcb_length},
         {incb_source,incb_source + incb_length}, {emoji_source,emoji_source + emoji_length}};
-#ifdef __riscv
-    (void)check_property_pages;
-    (void)read_property_page;
-    return check_segment_requests(sources, build_property_record, 0);
-#else
     if (check_segment_requests(sources, build_property_record, 0) || check_property_pages(sources))
         return 1;
     property_disk_enabled = 1;
     return check_segment_requests(sources, read_property_page, PROPERTY_KINDS);
-#endif
 }
