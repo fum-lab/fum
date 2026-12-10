@@ -1,0 +1,35 @@
+{
+  "схема": "fum.aarch64-vz-run.1",
+  "основа": "a362da22b4703b394fa689a8bd5923dfa66ea133",
+  "дерево": "4a8d5d2fc6092dfe4e46e3616f898aee80c7a795",
+  "команда": [
+    "bash",
+    "Приложения/FUMA/Симуляторы/ARM64/сверить-инвентарь-vz.sh",
+    "<каталог AARCHMRS>",
+    "--исполнение"
+  ],
+  "замеры": "FUMA_A64_TIMINGS=<абсолютный путь к новому TSV>",
+  "вход": {
+    "версия": "b8b6041da4f27c5fd8974532ac8a0c40a5405450",
+    "sha256": {
+      "Features.json": "633259000ffd3da32900bd0c0c1beae4a9eea7095c278f74d62a00c846b41187",
+      "Instructions.json": "a1ad2c6538a47cd97d8762791ac5af88bce1d5f6aff096c9b77aef853e76acfe",
+      "Registers.json": "5bd76c3c3ce90322eb4fd179675dafe82df2fd1cb789beee516e5b29c471b874"
+    }
+  },
+  "библиотекиLLVM": {
+    "Z3": "путь Homebrew через DYLD_LIBRARY_PATH"
+  },
+  "профиль": "Профиль гостя и возможности в полном JSON-отчёте.",
+  "коммит": "9fb0ce65638dbc77cd5d5087ae50af2ffb0e838d",
+  "кодЗавершения": 0,
+  "отчётSHA256": "db2612a2d56bea1cf8becfb747a9decab3130ac9a6623c621559d0a0ee3bb617",
+  "проверенныеИсходникиSHA256": [
+    "1050c8be04c7adfdc3518d8f2879df47e8c7468022eec2283a0ea33611479d6f  Приложения/FUMA/Симуляторы/ARM64/README.md",
+    "91e09c29cd6fc3d3b19f9f7ceb9f555507393cb90b8d42def57175c0ba1cdd27  Приложения/FUMA/Симуляторы/ARM64/проба-прямых-undefined-el0.S",
+    "ac0c2eb87e367bdd11dec4f96942c6a47fd82406a81e22f7def956a27347a0f2  Приложения/FUMA/Симуляторы/ARM64/проверить.sh",
+    "0ce5c516d0290ac359c54ae64ebbf3ee41c46029c9033fc66d8362c89d1566ff  Приложения/FUMA/Симуляторы/ARM64/сверить-инвентарь-vz.sh",
+    "87cc6164383b4d32672ce22abd1a1150f75f79289a1e8cc81ccc9b783cab9ca8  Приложения/FUMA/Симуляторы/ARM64/сверить-условные-отказы-el0.jq",
+    "038f0e7b9c548862bc56c8b37dd2e1ecab06f5c424473bc0e2eb7568cb15fe53  Приложения/FUMA/Симуляторы/ARM64/условные-отказы-el0.json"
+  ]
+}
