@@ -123,8 +123,12 @@ bounded() {
     case "${argument##*/}" in
         *-control*|*-bad*|*FUMA_BAD_*) phase=гость-контроль ;;
     esac
+    local rusage=()
+    if [[ -n ${FUMA_A64_GUEST_RUSAGE:-} ]]; then
+        rusage=(/usr/bin/env LC_ALL=C /usr/bin/time -lp -o "$FUMA_A64_GUEST_RUSAGE")
+    fi
     fuma_a64_timed "$phase" "$guest_scenario" "${argument##*/}" \
-        /usr/bin/perl -e 'alarm 15; exec @ARGV or die $!' "$@" || status=$?
+        "${rusage[@]+"${rusage[@]}"}" /usr/bin/perl -e 'alarm 15; exec @ARGV or die $!' "$@" || status=$?
     if (( status > 128 )); then
         printf 'FUMA: гостевой запуск прерван, сценарий %s, исполняемый файл %s, аргумент %s, код %d\n' \
             "$guest_scenario" "${1##*/}" "${argument##*/}" "$status" >&9

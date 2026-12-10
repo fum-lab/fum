@@ -443,7 +443,8 @@ if "$page_cache_provenance"; then
                 substr($_,88,8)=pack("Q<",$address==4360 ? 21 : $address==8280 ? 12 : 11);
                 substr($_,72,4)=pack("V",0) if $address>=4280 && $address<=4360;
             ' -- "$third_address" "$temp/three-bank-disk" > "$disk"
-            guest_pages > "$temp/three-bank.stdout" 2> "$temp/three-bank.stderr"
+            FUMA_A64_GUEST_RUSAGE="$temp/three-bank.rusage" guest_pages \
+                > "$temp/three-bank.stdout" 2> "$temp/three-bank.stderr"
             [[ ! -s "$temp/three-bank.stderr" ]]
             cmp <(printf 'FUMA:VZ:PSCI:OFF\n') "$temp/three-bank.stdout"
             dd if="$disk" of="$temp/three-bank-page" bs=512 skip=40 count=8 2>/dev/null
@@ -454,7 +455,11 @@ if "$page_cache_provenance"; then
                     open(my $file,"<:raw",$_[0]) or die $!;
                     return <$file>;
                 }
-                my ($file,$seed_file,$address)=@ARGV;
+                my ($file,$seed_file,$address,$rusage_file)=@ARGV;
+                my $rusage=read_file($rusage_file);
+                my ($rss)=$rusage=~/^\s*([1-9][0-9]*)\s+maximum resident set size$/m;
+                my ($wall)=$rusage=~/^real ([0-9]+[.][0-9]+)$/m;
+                die "host rusage" unless defined($rss) && defined($wall);
                 my $disk=read_file($file);
                 my $seed=read_file($seed_file);
                 substr($seed,32,8)=pack("Q<",$address);
@@ -482,11 +487,12 @@ if "$page_cache_provenance"; then
                 die "extra write" unless $disk eq $seed;
                 print JSON::PP->new->canonical->encode({
                     address=>0+$address, ticks=>$end-$start, frequencyHz=>$hz,
+                    hostPeakRSSBytes=>0+$rss, hostWallSeconds=>0+$wall,
                     readSectors=>$reads, graphCalls=>$calls, resultFrames=>$frames,
                     logicalArchiveBytes=>$logical, encodedArchiveBytes=>$encoded,
                     archiveSectors=>27, observationSectors=>18, changedSectors=>scalar(@writes),
                 }),"\n";
-            ' -- "$disk" "$temp/three-bank-disk" "$third_address" >> "$indexed_receipts"
+            ' -- "$disk" "$temp/three-bank-disk" "$third_address" "$temp/three-bank.rusage" >> "$indexed_receipts"
             printf 'Apple VM: адрес %s восстановлен на диске с рецептами и сохранённым наблюдением\n' "$third_address"
         done
         for refusal in wrong-semantics budget missing-leaf corrupt-observation view-missing-source; do
