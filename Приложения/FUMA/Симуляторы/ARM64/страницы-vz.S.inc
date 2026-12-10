@@ -788,7 +788,7 @@
 // Представление хранит ссылки. Буфер источника переиспользуется.
 .LpageLoadExternalRanges:
     adr x10, .LpageExternalRangesState
-    str x30, [x10, #32]
+    stp x30, x19, [x10, #32]
     adr x10, .Lsector
     ldr x12, [x10, #32]
     ldr x14, [x10, #88]
@@ -797,8 +797,8 @@
     cmp w11, #3
     b.ne .Lfailure
     ldr w11, [x10, #32]
-    adr x9, .LpageViewChecksum
-    str w11, [x9]
+    adr x9, .LpageExternalRangesState
+    stp x12, x11, [x9, #56]
     adr x0, .LpageHistoryHeader
     ldp x11, x13, [x0, #8]
     cmp x11, #page_bytes
@@ -817,11 +817,11 @@
     add x11, x11, x13
     cmp x11, x14
     b.hi .Lfailure
-    adr x1, .LpageJournal
+    adr x1, .LpageExternalRangesRecord
     mov x2, #32
     bl .LpageCopyChunks
     adr x10, .LpageExternalRangesState
-    adr x11, .LpageJournal
+    adr x11, .LpageExternalRangesRecord
     add x11, x11, #32
     stp x11, x20, [x10]
     str xzr, [x10, #16]
@@ -850,13 +850,53 @@
     add x0, x21, #8
 .LpageRangeReadHeader:
     adr x10, .LpageExternalRangesState
-    str x12, [x10, #40]
+    str x12, [x10, #48]
     bl .LpageReadHistoryPublication
     cbnz w0, .Lfailure
     adr x10, .LpageExternalRangesState
-    ldr x12, [x10, #40]
+    ldr x12, [x10, #48]
+    adr x10, .LpageHistoryHeader
+    ldr x10, [x10]
+    ldr x11, .LpageArchiveMagic
+    cmp x10, x11
+    b.eq .LpageComputeRangeSource
     adr x1, .LpageArchivePayload
     bl .LpageFetchObservation
+    b .LpageRangeSourceReady
+.LpageComputeRangeSource:
+    bl .LpageLoadArchive
+    cbnz w0, .Lfailure
+    adr x10, .LpageExternalRangesState
+    ldr x12, [x10, #48]
+    adr x10, .LpageHistoryHeader
+    ldr x11, [x10, #8]
+    adds x13, x12, #40
+    b.cs .Lfailure
+    cmp x13, x11
+    b.hi .Lfailure
+    adr x10, .LpageJournal
+    ldr x11, [x10, x12]
+    ldr x13, .LpageHistoryMagic
+    cmp x11, x13
+    b.ne .Lfailure
+    adr x10, .Lsector
+    str x12, [x10, #32]
+    adr x19, .LpageArchivePayload
+    adr x10, .LpageLazyState
+    str wzr, [x10]
+    bl .LpageLazyGet
+    mov x0, x19
+    mov w1, #page_bytes
+    bl .Lcrc32Bytes
+    ldr w11, .LpageViewChecksum
+    cmp w0, w11
+    b.ne .Lfailure
+    adr x10, .LpageExternalRangesState
+    ldr x19, [x10, #40]
+    ldr x12, [x10, #56]
+    adr x10, .Lsector
+    str x12, [x10, #32]
+.LpageRangeSourceReady:
     adr x10, .LpageExternalRangesState
     ldr x13, [x10, #24]
     lsr x6, x13, #32
@@ -886,6 +926,9 @@
     cmp x11, #page_bytes
     b.ne .Lfailure
     ldr x26, [x10, #32]
+    ldr w11, [x10, #64]
+    adr x9, .LpageViewChecksum
+    str w11, [x9]
 .LpageStoredDataReady:
     adr x10, .LpageGraphChoice
     mov w11, #2
@@ -901,7 +944,10 @@
 .LpageRangesMagic:
     .ascii "FUMVIE02"
 .LpageExternalRangesState:
-    .zero 48
+    .zero 72
+    .balign 16
+.LpageExternalRangesRecord:
+    .space 512, 0
 .LpageIndexedDataSectors:
     .word 1 + page_sectors
 

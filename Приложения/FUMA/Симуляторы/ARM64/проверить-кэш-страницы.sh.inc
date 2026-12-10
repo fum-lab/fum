@@ -296,14 +296,30 @@ if "$page_cache_provenance"; then
             {"схема":"fum.каталог-рецептов-страниц.1",
              "сегменты":[{"начало":4360,"конец":4360,"sha256":$digest}]}
         ' | node_digest)
+        {
+            dd if="$recipe_page" bs=512 skip=1 count=3 2>/dev/null
+            dd if="$temp/expected-4280.bin" bs=512 skip=2 count=5 2>/dev/null
+        } > "$temp/expected-4400.bin"
+        mixed_sha=$(shasum -a 256 < "$temp/expected-4400.bin" | cut -d' ' -f1)
+        mixed_profile=$(jq -n --arg digest "$mixed_sha" '
+            {"схема":"fum.эталон-восстановления-страницы.2","размерСтраницы":4096,"рецепты":[],
+             "представления":[{"адресРезультата":4400,"страницаSHA256":$digest,"диапазоны":[
+                {"адрес":4120,"смещение":512,"длина":1536},
+                {"адрес":4280,"смещение":1024,"длина":2560}]}]}
+        ' | node_digest)
+        mixed_leaf=$(jq -n --arg digest "$mixed_profile" '
+            {"схема":"fum.каталог-рецептов-страниц.1",
+             "сегменты":[{"начало":4400,"конец":4400,"sha256":$digest}]}
+        ' | node_digest)
         jq -n --arg early "$projected_early" --arg middle "$third_leaf" --arg late "$projected_branch" \
-            --arg observation "$observation_leaf" --arg second "$second_leaf" --arg view "$view_leaf" '
+            --arg observation "$observation_leaf" --arg second "$second_leaf" --arg view "$view_leaf" --arg mixed "$mixed_leaf" '
             {"схема":"fum.индекс-рецептов-страниц.1",
              "сегменты":[{"начало":4120,"конец":4120,"sha256":$early},
                          {"начало":4200,"конец":4200,"sha256":$middle},
                          {"начало":4280,"конец":4280,"sha256":$observation},
                          {"начало":4320,"конец":4320,"sha256":$second},
                          {"начало":4360,"конец":4360,"sha256":$view},
+                         {"начало":4400,"конец":4400,"sha256":$mixed},
                          {"начало":8192,"конец":12287,"sha256":$late}]}
         ' > "$projection_dir/три-банка.json"
         third_root=$(shasum -a 256 < "$projection_dir/три-банка.json" | cut -d' ' -f1)
@@ -355,8 +371,12 @@ if "$page_cache_provenance"; then
             "$third_root" "$temp/after-cache" 4360 > "$temp/unix-view.json"
         jq -e '."вычислений" == 0 and ."прочитаноНаблюдений" == 2' "$temp/unix-view.json" >/dev/null
         cmp "$temp/expected-4360.bin" "$temp/after-cache/4360.bin"
+        "$probe" восстановить-страницу-из-каталога "$graph_dir" "$active_catalog" \
+            "$third_root" "$temp/after-cache" 4400 > "$temp/unix-mixed-view.json"
+        jq -e '."вычислений" == 8 and ."прочитаноНаблюдений" == 1' "$temp/unix-mixed-view.json" >/dev/null
+        cmp "$temp/expected-4400.bin" "$temp/after-cache/4400.bin"
         "$probe" полный-индекс-apple-vm "$active_catalog" "$third_root" \
-            2:4120 7:4200 8:4280 9:4320 10:4360 17:8280 "$temp/three-bank-index.raw"
+            2:4120 7:4200 8:4280 9:4320 10:4360 11:4400 17:8280 "$temp/three-bank-index.raw"
         translate_arithmetic "$temp/alternate.json" |
             jq -ej '."результат"."значение" | fromjson | .arm64 | strings' |
             sed -e 's/_fum_arithmetic/_fum_alternate/g' -e 's/Lrange/Lalternate_range/g' > "$temp/alternate.s"
@@ -385,9 +405,9 @@ if "$page_cache_provenance"; then
             printf ".quad 4280, 0, 0, 0, 0x%08x, 2\n.space 32, 0\n",crc32($_)
         ' "$temp/expected-4280.bin" >> "$temp/three-recipes.s"
 
-        for address in 4320 4360; do
+        for address in 4320 4360 4400; do
             graph_slot=2
-            [[ $address != 4360 ]] || graph_slot=3
+            [[ $address == 4320 ]] || graph_slot=3
             /usr/bin/perl -MCompress::Raw::Zlib=crc32 -0777 -ne '
                 BEGIN { ($address,$slot)=splice(@ARGV,0,2) }
                 printf ".quad %d, 0, 0, 0, 0x%08x, %d\n.space 32, 0\n",$address,crc32($_),$slot
@@ -417,11 +437,12 @@ if "$page_cache_provenance"; then
             }
             my ($standard,$alternate)=splice(@ARGV,0,2);
             my ($seed,$index,$third)=map { read_file($_) } @ARGV;
-            die "image sizes" unless length($seed)==272*512 && length($index)==209*512;
+            die "image sizes" unless length($seed)==272*512 && length($index)==218*512;
             substr($seed,84*512,512)=substr($index,84*512,512);
             substr($seed,112*512,16*512)=substr($index,112*512,16*512);
             substr($seed,182*512,18*512)=substr($index,182*512,18*512);
             substr($seed,208*512,512)=substr($index,208*512,512);
+            substr($seed,217*512,512)=substr($index,217*512,512);
             my $bank=128+9*(7-2);
             substr($seed,$bank*512,4096)=substr($third,56*512,4096);
             substr($seed,($bank+8)*512,512)=substr($third,82*512,512);
@@ -437,10 +458,10 @@ if "$page_cache_provenance"; then
             "$temp/three-bank-seed" "$temp/three-bank-index.raw" "$temp/third-disk" > "$temp/three-bank-disk"
         indexed_receipts="$output/vz-three-banks-замеры.jsonl"
         : > "$indexed_receipts"
-        for third_address in 4120 4200 4280 4320 4360 8280; do
+        for third_address in 4120 4200 4280 4320 4360 4400 8280; do
             /usr/bin/perl -0777 -pe 'BEGIN { $address=shift @ARGV }
                 substr($_,32,8)=pack("Q<",$address);
-                substr($_,88,8)=pack("Q<",$address==4360 ? 21 : $address==8280 ? 12 : 11);
+                substr($_,88,8)=pack("Q<",($address==4360 || $address==4400) ? 21 : $address==8280 ? 12 : 11);
                 substr($_,72,4)=pack("V",0) if $address>=4280 && $address<=4360;
             ' -- "$third_address" "$temp/three-bank-disk" > "$disk"
             FUMA_A64_GUEST_RUSAGE="$temp/three-bank.rusage" guest_pages \
@@ -463,14 +484,14 @@ if "$page_cache_provenance"; then
                 my $disk=read_file($file);
                 my $seed=read_file($seed_file);
                 substr($seed,32,8)=pack("Q<",$address);
-                substr($seed,88,8)=pack("Q<",$address==4360 ? 21 : $address==8280 ? 12 : 11);
+                substr($seed,88,8)=pack("Q<",($address==4360 || $address==4400) ? 21 : $address==8280 ? 12 : 11);
                 substr($seed,72,4)=pack("V",0) if $address>=4280 && $address<=4360;
                 my $receipt=substr($disk,87*512,512);
                 die "receipt" unless substr($receipt,0,8) eq "FUMMET02"
                     && crc32(substr($receipt,0,508))==unpack("V",substr($receipt,508,4));
                 my ($actual,$hz,$start,$end,$reads,$calls,$frames)=unpack("Q<7",substr($receipt,8,56));
                 die "metrics" unless $actual==$address && $hz>0 && $end>$start
-                    && $reads==($address==4360 ? 21 : $address==8280 ? 12 : 11)
+                    && $reads==(($address==4360 || $address==4400) ? 21 : $address==8280 ? 12 : 11)
                     && $calls==($address>=4280 && $address<=4360 ? 0 : 8) && $frames==1;
                 my ($logical,$encoded)=(0,0);
                 for my $bank (2,7,17) {
@@ -495,11 +516,11 @@ if "$page_cache_provenance"; then
             ' -- "$disk" "$temp/three-bank-disk" "$third_address" "$temp/three-bank.rusage" >> "$indexed_receipts"
             printf 'Apple VM: адрес %s восстановлен на диске с рецептами и сохранённым наблюдением\n' "$third_address"
         done
-        for refusal in wrong-semantics budget missing-leaf corrupt-observation view-missing-source; do
+        for refusal in wrong-semantics budget missing-leaf corrupt-observation view-missing-source mixed-wrong-semantics; do
             /usr/bin/perl -MCompress::Raw::Zlib=crc32 -0777 -pe 'BEGIN { $variant=shift @ARGV }
                 substr($_,32,8)=pack("Q<",8280);
                 substr($_,88,8)=pack("Q<",$variant eq "budget" ? 11 : 12);
-                substr($_,118*512,512)="\0"x512 if $variant eq "missing-leaf";
+                substr($_,119*512,512)="\0"x512 if $variant eq "missing-leaf";
                 if ($variant eq "wrong-semantics") {
                     my $header=271*512;
                     my $source=$header+48;
@@ -510,6 +531,14 @@ if "$page_cache_provenance"; then
                     substr($_,32,8)=pack("Q<",4280);
                     substr($_,72,4)=pack("V",0);
                     substr($_,182*512,1)=chr(255);
+                }
+                if ($variant eq "mixed-wrong-semantics") {
+                    substr($_,32,8)=pack("Q<",4400);
+                    substr($_,88,8)=pack("Q<",21);
+                    my $header=136*512;
+                    my $digest=$header+48;
+                    substr($_,$digest,1)=chr(ord(substr($_,$digest,1)) ^ 1);
+                    substr($_,$header+508,4)=pack("V",crc32(substr($_,$header,508)));
                 }
                 if ($variant eq "view-missing-source") {
                     substr($_,32,8)=pack("Q<",4360);
