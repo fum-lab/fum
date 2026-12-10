@@ -9,7 +9,7 @@ qemu=${FUMA_QEMU_RISCV64:-/opt/homebrew/bin/qemu-system-riscv64}
 arm64="$repo/Приложения/FUMA/Симуляторы/ARM64"
 unicode="$repo/fuma/packages/правила-unicode"
 build=${FUMA_RV64_OUTPUT:-"$repo/.fum-sdk"}
-[[ $# == 0 || ( $# == 1 && $1 == --журнал ) ]] || exit 2
+[[ $# == 0 || ( $# == 1 && ( $1 == --журнал || $1 == --диск ) ) ]] || exit 2
 mkdir -p "$build"
 output=$(mktemp -d "$build/rv64-ucd-catalog.XXXXXXXX")
 
@@ -48,23 +48,43 @@ build_guest() {
 }
 
 run_guest() {
+    local variant=$1 disk_args=()
+    if [[ $# == 2 ]]; then
+        disk_args=(-global virtio-mmio.force-legacy=false
+            -drive "if=none,id=journal,format=raw,readonly=on,file=$2" -device virtio-blk-device,drive=journal)
+    fi
     /usr/bin/perl -e 'alarm 15; exec @ARGV or die $!' "$qemu" -no-user-config -nodefaults \
         -machine virt -cpu rv64 -smp 1 -m 128M -display none -monitor none -serial stdio \
-        -bios none -kernel "$output/$1.elf" </dev/null > "$output/$1.stdout"
+        ${disk_args[@]+"${disk_args[@]}"} -bios none -kernel "$output/$variant.elf" </dev/null > "$output/$1.stdout"
 }
 
 if [[ $# == 1 ]]; then
     journal_flags=(-DFUMA_RV64_UCD_JOURNAL "-DFUMA_INITIAL_QUERIES=\"$output/queries.inc\"")
-    for variant in journal changed; do
-        build_guest "$variant" "${journal_flags[@]}" "-DFUMA_INITIAL_JOURNAL=\"$output/$variant.bin\""
-    done
-    run_guest journal
-    printf 'FUMA:OK\n' | cmp - "$output/journal.stdout"
     status=0
-    run_guest changed || status=$?
+    if [[ $1 == --диск ]]; then
+        bytes=$(wc -c < "$output/journal.bin")
+        disk_bytes=$(((bytes + 511) / 512 * 512))
+        journal_flags+=(-DFUMA_RV64_UCD_JOURNAL_DISK "-DFUMA_UCD_JOURNAL_BYTES=$bytes"
+            "-DFUMA_UCD_DISK_BYTES=$disk_bytes")
+        for variant in journal changed; do
+            truncate -s "$disk_bytes" "$output/$variant.bin"
+        done
+        build_guest journal "${journal_flags[@]}"
+        run_guest journal "$output/journal.bin"
+        printf 'FUMA:OK\n' | cmp - "$output/journal.stdout"
+        run_guest journal "$output/changed.bin" || status=$?
+        mv "$output/journal.stdout" "$output/changed.stdout"
+    else
+        for variant in journal changed; do
+            build_guest "$variant" "${journal_flags[@]}" "-DFUMA_INITIAL_JOURNAL=\"$output/$variant.bin\""
+        done
+        run_guest journal
+        printf 'FUMA:OK\n' | cmp - "$output/journal.stdout"
+        run_guest changed || status=$?
+    fi
     [[ $status == 1 ]]
     printf 'FUMA:NO\n' | cmp - "$output/changed.stdout"
-    printf 'RV64: сегментация из FUMJRN01, повторы кэша и отказ при подмене байта — %s\n' "$output"
+    printf 'RV64 %s: сегментация из FUMJRN01, повторы кэша и отказ при подмене байта — %s\n' "$1" "$output"
 else
     build_guest catalog -DFUMA_RV64_GRAPH_JSON
     run_guest catalog

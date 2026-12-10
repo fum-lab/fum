@@ -45,9 +45,15 @@ _start:
 .Lguest:
     li sp, 0x47ffd000           // Стек растёт вниз от страницы таблицы Sv39
 #ifdef FUMA_RV64_UCD_JOURNAL
+#ifdef FUMA_RV64_UCD_JOURNAL_DISK
+    call .Lread_journal
+    lla s0, .Ljournal_buffer
+    li s1, FUMA_UCD_JOURNAL_BYTES
+#else
     lla s0, .Ljournal
     lla s1, .LjournalEnd
     sub s1, s1, s0
+#endif
     lla s2, .LinitialQueries
     li s3, 9
     addi sp, sp, -48
@@ -97,12 +103,17 @@ _start:
     li a0, 1
     tail fuma_guest_report
 #include "разрешить-начальный-журнал.S.inc"
+#ifdef FUMA_RV64_UCD_JOURNAL_DISK
+#include "журнал-virtio-blk.S.inc"
+#endif
     .section .rodata
     .p2align 3
 #include FUMA_INITIAL_QUERIES
+#ifndef FUMA_RV64_UCD_JOURNAL_DISK
 .Ljournal:
     .incbin FUMA_INITIAL_JOURNAL
 .LjournalEnd:
+#endif
 #elif defined(FUMA_RV64_GRAPH_JSON)
     call fuma_check_graph
     tail fuma_guest_report

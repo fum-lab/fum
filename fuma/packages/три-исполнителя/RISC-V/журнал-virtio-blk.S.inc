@@ -1,4 +1,19 @@
-// QEMU virt, современный VirtIO MMIO. Один запрос чтения 4096 байт с сектора 0.
+// QEMU virt, современный VirtIO MMIO. Один запрос чтения с сектора 0.
+#ifdef FUMA_RV64_UCD_JOURNAL_DISK
+    .equ journal_transfer_bytes, FUMA_UCD_DISK_BYTES
+    .equ journal_dma_delta, 0x40000000
+#else
+    .equ journal_transfer_bytes, 4096
+    .equ journal_dma_delta, 0
+#endif
+.macro journal_dma destination, source, scratch
+    .if journal_dma_delta
+        li \scratch, journal_dma_delta
+        add \destination, \source, \scratch
+    .else
+        mv \destination, \source
+    .endif
+.endm
 .Lread_journal:
     li s6, 0x10001000
     li t0, 0x10009000
@@ -44,22 +59,26 @@
     sw t1, 0x38(s6)
 
     lla t0, .Lblock_descriptors
-    sw t0, 0x80(s6)
-    srli t1, t0, 32
+    journal_dma t1, t0, t3
+    sw t1, 0x80(s6)
+    srli t1, t1, 32
     sw t1, 0x84(s6)
     lla t1, .Lblock_request
+    journal_dma t1, t1, t3
     sd t1, 0(t0)
     li t1, 16
     sw t1, 8(t0)
     li t1, 0x10001          // NEXT, следующий дескриптор 1.
     sw t1, 12(t0)
     lla t1, .Ljournal_buffer
+    journal_dma t1, t1, t3
     sd t1, 16(t0)
-    li t1, 4096
+    li t1, journal_transfer_bytes
     sw t1, 24(t0)
     li t1, 0x20003          // NEXT | WRITE, следующий дескриптор 2.
     sw t1, 28(t0)
     lla t1, .Lblock_status
+    journal_dma t1, t1, t3
     sd t1, 32(t0)
     li t1, 1
     sw t1, 40(t0)
@@ -67,12 +86,14 @@
     sw t1, 44(t0)
 
     lla t0, .Lblock_available
-    sw t0, 0x90(s6)
-    srli t1, t0, 32
+    journal_dma t1, t0, t3
+    sw t1, 0x90(s6)
+    srli t1, t1, 32
     sw t1, 0x94(s6)
     lla t2, .Lblock_used
-    sw t2, 0xa0(s6)
-    srli t1, t2, 32
+    journal_dma t1, t2, t3
+    sw t1, 0xa0(s6)
+    srli t1, t1, 32
     sw t1, 0xa4(s6)
     li t1, 1
     sw t1, 0x44(s6)
@@ -90,7 +111,7 @@
     lw t0, 4(t2)
     bnez t0, .Lfailure
     lw t0, 8(t2)
-    li t1, 4097
+    li t1, journal_transfer_bytes + 1
     bne t0, t1, .Lfailure
     lla t0, .Lblock_status
     lbu t1, 0(t0)
@@ -111,6 +132,12 @@
     .space 16
 .Lblock_status:
     .byte 0xff
+#ifdef FUMA_RV64_UCD_JOURNAL_DISK
+    .pushsection .bss.journal,"aw",@nobits
+#endif
 .p2align 3
 .Ljournal_buffer:
-    .space 4096
+    .space journal_transfer_bytes
+#ifdef FUMA_RV64_UCD_JOURNAL_DISK
+    .popsection
+#endif
