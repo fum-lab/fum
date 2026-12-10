@@ -145,6 +145,11 @@ jq -e '
 : > "$build/dbgclaim-el1.json"
 : > "$build/записи-отладки-el1.json"
 : > "$build/таймерное-состояние-el1.json"
+: > "$build/dczid-dit-el0.json"
+: > "$build/прямые-undefined-mrs-el0.json"
+: > "$build/прямые-undefined-msr-el0.json"
+: > "$build/прямые-undefined-sys-el0.json"
+: > "$build/прямые-перехваты-el0.json"
 : > "$build/расхождение-rmr-el1.json"
 : > "$build/disr-el1.json"
 : > "$build/lor-регистры-el1.json"
@@ -452,6 +457,13 @@ if [[ ${2:-} == --исполнение ]]; then
     bash "$p/проверить.sh" --vz-dbgclaim-el1 --квитанция > "$build/dbgclaim-el1.json"
     bash "$p/проверить.sh" --vz-записи-отладки-el1 --квитанция > "$build/записи-отладки-el1.json"
     bash "$p/проверить.sh" --vz-таймерное-состояние-el1 --квитанция > "$build/таймерное-состояние-el1.json"
+    bash "$p/проверить.sh" --vz-прямые-undefined-mrs-el0 --квитанция > "$build/прямые-undefined-mrs-el0.json"
+    bash "$p/проверить.sh" --vz-прямые-undefined-msr-el0 --квитанция > "$build/прямые-undefined-msr-el0.json"
+    bash "$p/проверить.sh" --vz-прямые-undefined-sys-el0 --квитанция > "$build/прямые-undefined-sys-el0.json"
+    bash "$p/проверить.sh" --vz-прямые-перехваты-el0 --квитанция > "$build/прямые-перехваты-el0.json"
+    if jq -e '."признаки".FEAT_DIT == true' "$build/условия.json" >/dev/null; then
+        bash "$p/проверить.sh" --vz-dczid-dit-el0 --квитанция > "$build/dczid-dit-el0.json"
+    fi
     FUMA_A64_GRAPH_FORMS="$build/формы.json" bash "$p/проверить.sh" --vz-расхождение-rmr-el1 --квитанция > "$build/расхождение-rmr-el1.json"
     if jq -e '.LORID_EL1 == "0000000000000000"' "$build/снимок-системных.json" >/dev/null; then
         bash "$p/проверить.sh" --vz-lor-регистры-el1 --квитанция > "$build/lor-регистры-el1.json"
@@ -951,5 +963,9 @@ jq -e --arg snapshotMode extra-id --argjson requireObserved "$require_observed" 
     jq -e --slurpfile actual "$build/записи-отладки-el1.json" --slurpfile registers "$build/регистры.json" -f "$p/сверить-записи-отладки-el1.jq" |
     jq -e --arg scenario --vz-расхождение-rmr-el1 --arg field проверкаРасхожденияRMREL1VZ --slurpfile actual "$build/расхождение-rmr-el1.json" --slurpfile catalog "$build/формы.json" --slurpfile cases "$p/расхождение-rmr-el1.json" -f "$p/сверить-расхождения-регистров-el1.jq" |
     jq -e --slurpfile forms "$p/формы-зависят-от-реализации-el1.json" -f "$p/отметить-зависимые-от-реализации-el1.jq" |
+    jq -e --arg level EL0 --slurpfile forms "$p/формы-зависят-от-реализации-el1.json" -f "$p/отметить-зависимые-от-реализации-el1.jq" |
     jq -e --slurpfile actual "$build/таймерное-состояние-el1.json" --slurpfile positions "$p/позиции-таймерного-состояния-el1.json" -f "$p/сверить-таймерное-состояние-el1.jq" |
+    jq -e --slurpfile actual "$build/dczid-dit-el0.json" --slurpfile registers "$build/регистры.json" -f "$p/сверить-dczid-dit-el0.jq" |
+    jq -e --slurpfile reads "$build/прямые-undefined-mrs-el0.json" --slurpfile writes "$build/прямые-undefined-msr-el0.json" --slurpfile readCases "$p/прямые-undefined-mrs-el0.json" --slurpfile writeCases "$p/прямые-undefined-msr-el0.json" --slurpfile system "$build/прямые-undefined-sys-el0.json" --slurpfile systemCases "$p/прямые-undefined-sys-el0.json" --slurpfile trap "$build/прямые-перехваты-el0.json" --slurpfile trapCases "$p/прямые-перехваты-el0.json" -f "$p/применить-прямые-undefined-el0.jq" |
+    jq -e --slurpfile aliases "$p/псевдонимы-undefined-el0.json" -f "$p/свести-псевдонимы-undefined-el0.jq" |
     jq -e -f "$p/свести-метаданные-привязок-a64.jq"

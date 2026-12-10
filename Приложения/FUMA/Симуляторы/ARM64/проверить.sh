@@ -2095,6 +2095,57 @@ case "${1:-}" in
             '{"сценарий":"--vz-таймерное-состояние-el1","уровень":1,"слова":$words[0],"образSHA256":$image,
               "контролиSHA256":$controls,"таймерыВосстановлены":true}'
         ;;
+    --vz-прямые-undefined-mrs-el0|--vz-прямые-undefined-msr-el0|--vz-прямые-undefined-sys-el0|--vz-прямые-перехваты-el0)
+        [[ $# == 2 && $2 == --квитанция ]] || exit 2
+        build_vz
+        stem="vz-${1#--vz-}"
+        source="$source_dir/проба-прямых-undefined-el0.S"
+        cases="$source_dir/${1#--vz-}.json"
+        jq -er '.[] | "    .inst 0x" + .["слово"]' "$cases" > "$output/$stem.inc"
+        exception_class=0
+        if [[ $1 == --vz-прямые-перехваты-el0 ]]; then exception_class=24; fi
+        flags=("-DFUMA_EXPECTED_EC=$exception_class" "-DFUMA_WORDS=\"$output/$stem.inc\"")
+        assemble_source "$stem" "$source" "${flags[@]}"
+        assemble_source "$stem-control" "$source" "${flags[@]}" -DFUMA_BAD
+        words="$output/$stem.words.json"
+        "$llvm_bin/llvm-objdump" -d "$output/$stem.o" |
+            awk '/<restricted>:$/{active=1;next} /<report>:$/{active=0} active && $1 ~ /:$/ {print $2}' |
+            jq -Rn '[inputs]' > "$words"
+        jq -e --slurpfile words "$words" 'length>0 and map(.["слово"])==$words[0]' "$cases" >/dev/null
+        expect_vz_shutdown "$output/$stem.Image" "$output/$stem.stdout"
+        expect_vz_timeout "$output/$stem-control.Image" "$output/$stem-control.stdout" "$output/$stem-control.stderr"
+        jq -cn --slurpfile words "$words" --argjson ec "$exception_class" \
+            --arg image "$(shasum -a 256 < "$output/$stem.Image" | cut -d' ' -f1)" \
+            --arg control "$(shasum -a 256 < "$output/$stem-control.Image" | cut -d' ' -f1)" \
+            '{"уровеньОтказа":0,"уровеньОбработчика":1,"классИсключения":$ec,"слова":$words[0],
+              "образSHA256":$image,"контрольSHA256":$control,"подменаОтклонена":true}'
+        ;;
+    --vz-dczid-dit-el0)
+        [[ $# == 2 && $2 == --квитанция ]] || exit 2
+        build_vz
+        stem=vz-dczid-dit-el0
+        source="$source_dir/проба-dczid-dit-el0.S"
+        flags=(-march=armv8.5-a -DFUMA_REGISTER_EXPECTED_EC=21)
+        assemble_source "$stem" "$source" "${flags[@]}"
+        words="$output/$stem.words.json"
+        "$llvm_bin/llvm-objdump" -d "$output/$stem.o" |
+            awk '$3 == "mrs" && ($5 == "DIT" || ($5 == "DCZID_EL0" && $4 == "x11,")) ||
+                 $3 == "msr" && $4 == "DIT," {print $2}' |
+            jq -Rn '[inputs]' > "$words"
+        expect_vz_shutdown "$output/$stem.Image" "$output/$stem.stdout"
+        hashes=()
+        for register in DCZID DIT; do
+            control="$stem-control-$register"
+            assemble_source "$control" "$source" "${flags[@]}" "-DFUMA_BAD_$register"
+            expect_vz_timeout "$output/$control.Image" "$output/$control.stdout" "$output/$control.stderr"
+            hashes+=("$(shasum -a 256 < "$output/$control.Image" | cut -d' ' -f1)")
+        done
+        jq -cn --slurpfile words "$words" \
+            --arg image "$(shasum -a 256 < "$output/$stem.Image" | cut -d' ' -f1)" \
+            --argjson controls "$(printf '%s\n' "${hashes[@]}" | jq -Rn '[inputs]')" \
+            '{"сценарий":"--vz-dczid-dit-el0","уровень":0,"слова":$words[0],
+              "образSHA256":$image,"контролиSHA256":$controls,"DZP":1,"DITВосстановлен":true}'
+        ;;
     --vz-записи-отладки-el1)
         [[ $# == 2 && $2 == --квитанция ]] || exit 2
         build_vz

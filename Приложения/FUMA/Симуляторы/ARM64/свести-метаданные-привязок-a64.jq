@@ -18,7 +18,7 @@ def accessCoverageByLevel:
            "условнаяВетвь":($access | hasConditionalAccessRule($level)),
            "перехват":(."перехват" != null),
            "гостевоеИсполнение":($success == $level or ($level == "EL0" and $access."гостевоеИсполнениеEL0" != null)),
-           "гостевойОтказ":(($rejections | index($level)) != null),
+           "гостевойОтказ":(($rejections | index($level)) != null or ($level=="EL0" and $access."гостевойОтказEL0"!=null)),
            "ветвьПослеНастройкиGIC":($level == "EL1" and $access."ветвьПослеНастройкиGIC" != null),
            "результат": (if ."ветвь" != null then "ветвь-определена"
                         else ."причина" // "причина-не-определена" end)}]
@@ -49,7 +49,7 @@ def metadataCoverage:
             "сНаправлениемРегистровогоДоступа": (map(select(."направление" != null)) | length),
             "сРезультатомПравилНаПрофиле": (map(select(."результатПравилДоступа" != null)) | length),
             "соСвидетельством": (map(select(."свидетельства" | length > 0)) | length),
-            "сГостевымОтказом": (map(select(has("гостевойОтказ"))) | length),
+            "сГостевымОтказом": (map(select(has("гостевойОтказ") or has("гостевойОтказEL0"))) | length),
             "сГостевымИсполнением": (map(select(has("гостевоеИсполнение") or has("гостевоеИсполнениеEL0"))) | length),
             "поУровням": accessCoverageByLevel
         })
