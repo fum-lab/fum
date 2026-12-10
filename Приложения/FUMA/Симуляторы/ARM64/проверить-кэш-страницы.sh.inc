@@ -550,7 +550,8 @@ if "$page_cache_provenance"; then
             cmp <(cat "$temp/expected-4120.bin" "$temp/expected-4400.bin" "$temp/expected-4120.bin") -
         cmp <(head -c "$((272*512))" "$expected") <(head -c "$((272*512))" "$disk")
         printf 'Apple VM: один кадр, адреса 4120 → 4400 → 4120 в одном запуске\n'
-        for refusal in wrong-semantics budget missing-leaf corrupt-observation view-missing-source mixed-wrong-semantics; do
+        for refusal in wrong-semantics budget missing-leaf corrupt-observation view-missing-source mixed-wrong-semantics \
+            nested-missing-source nested-cycle nested-budget; do
             /usr/bin/perl -MCompress::Raw::Zlib=crc32 -0777 -pe 'BEGIN { $variant=shift @ARGV }
                 substr($_,32,8)=pack("Q<",8280);
                 substr($_,88,8)=pack("Q<",$variant eq "budget" ? 11 : 12);
@@ -573,6 +574,17 @@ if "$page_cache_provenance"; then
                     my $digest=$header+48;
                     substr($_,$digest,1)=chr(ord(substr($_,$digest,1)) ^ 1);
                     substr($_,$header+508,4)=pack("V",crc32(substr($_,$header,508)));
+                }
+                if ($variant =~ /^nested-/) {
+                    substr($_,32,8)=pack("Q<",4440);
+                    substr($_,88,8)=pack("Q<",$variant eq "nested-budget" ? 30 : 31);
+                    substr($_,136*512,512)="\0"x512 if $variant eq "nested-missing-source";
+                    if ($variant eq "nested-cycle") {
+                        my $header=217*512;
+                        substr($_,$header+32,8)=pack("Q<",4440);
+                        substr($_,$header+48,8)=pack("Q<",12);
+                        substr($_,$header+508,4)=pack("V",crc32(substr($_,$header,508)));
+                    }
                 }
                 if ($variant eq "view-missing-source") {
                     substr($_,32,8)=pack("Q<",4360);
