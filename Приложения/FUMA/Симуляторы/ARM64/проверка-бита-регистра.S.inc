@@ -1,9 +1,9 @@
 #ifndef FUMA_CONTROL
 #define FUMA_CONTROL 0
 #endif
-.macro check_bit reg, unchanged, index
+.macro check_bit reg, unchanged, index, mask=1
     mrs x2, \reg
-    eor x3, x2, #1
+    eor x3, x2, #\mask
     msr \reg, x3
     isb
     mrs x4, \reg

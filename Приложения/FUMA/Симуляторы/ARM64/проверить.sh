@@ -2042,28 +2042,63 @@ case "${1:-}" in
               "регистры":([("APIA","APIB","APDA","APDB","APGA") as $prefix | ("Lo","Hi") | $prefix + "Key" + . + "_EL1"]|sort),
               "образSHA256":$image,"контролиSHA256":$controls,"состояниеВосстановлено":true} + $profile'
         ;;
-    --vz-биты-системных-регистров-el1)
+    --vz-dbgclaim-el1)
+        [[ $# == 2 && $2 == --квитанция ]] || exit 2
+        build_vz
+        stem=vz-dbgclaim-el1
+        source="$source_dir/проба-dbgclaim-el1.S"
+        assemble_source "$stem" "$source"
+        assemble_source "$stem-control" "$source" -DFUMA_CLAIM_UNCHANGED
+        words="$output/$stem.words.json"
+        "$llvm_bin/llvm-objdump" -d "$output/$stem.o" |
+            awk '$3 == "msr" && $4 ~ /^DBGCLAIM(CLR|SET)_EL1,$/ {print $2}' |
+            jq -Rn '[inputs]' > "$words"
+        expect_vz_shutdown "$output/$stem.Image" "$output/$stem.stdout"
+        expect_vz_timeout "$output/$stem-control.Image" "$output/$stem-control.stdout" "$output/$stem-control.stderr"
+        jq -cn --slurpfile words "$words" \
+            --arg image "$(shasum -a 256 < "$output/$stem.Image" | cut -d' ' -f1)" \
+            --arg control "$(shasum -a 256 < "$output/$stem-control.Image" | cut -d' ' -f1)" \
+            '{"сценарий":"--vz-dbgclaim-el1","уровень":1,"слова":$words[0],"образSHA256":$image,
+              "контрольSHA256":$control,"состояниеВосстановлено":true,"подменаОтклонена":true}'
+        ;;
+    --vz-биты-системных-регистров-el1|--vz-общие-регистры-el1)
         [[ $# == 2 && $2 == --квитанция && -f ${FUMA_A64_GRAPH_FORMS:-} ]] || exit 2
         build_vz
         stem=vz-system-register-bits-el1
         source="$source_dir/проба-бита-системных-регистров-el1.S"
+        registers='AFSR[01]_EL1|AMAIR_EL1|SPSel'
+        count=4
+        if [[ $1 == --vz-общие-регистры-el1 ]]; then
+            stem=vz-shared-registers-el1
+            source="$source_dir/проба-общих-регистров-el1.S"
+            registers='FPCR|FPSR|NZCV|TPIDR_EL0|TPIDRRO_EL0'
+            count=5
+        fi
         assemble_source "$stem" "$source"
         words="$output/$stem.words.json"
         "$llvm_bin/llvm-objdump" -d "$output/$stem.o" |
-            awk '$3 == "mrs" && $5 ~ /^(AFSR[01]_EL1|AMAIR_EL1|SPSel)$/ ||
-                 $3 == "msr" && $4 ~ /^(AFSR[01]_EL1|AMAIR_EL1|SPSel),$/ {print $2}' |
+            awk -v registers="$registers" '$3 == "mrs" && $5 ~ ("^(" registers ")$") ||
+                 $3 == "msr" && $4 ~ ("^(" registers "),$") {print $2}' |
             jq -Rn '[inputs]' > "$words"
-        names=$(jq -cn '[range(20) | if (. % 5) | IN(1,3) then "MSR_SR_systemmove" else "MRS_RS_systemmove" end]')
+        names=$(jq -cn --argjson count "$((5*count))" '[range($count) | if (. % 5) | IN(1,3) then "MSR_SR_systemmove" else "MRS_RS_systemmove" end]')
         profile=$(jq -ce --argjson names "$names" --slurpfile words "$words" \
             -f "$source_dir/сверить-кодировку-a64.jq" "$FUMA_A64_GRAPH_FORMS")
         expect_vz_shutdown "$output/$stem.Image" "$output/$stem.stdout"
         hashes=()
-        for index in 1 2 3 4; do
+        for ((index=1; index<=count; index++)); do
             control="$stem-control-$index"
             assemble_source "$control" "$source" "-DFUMA_CONTROL=$index"
             expect_vz_timeout "$output/$control.Image" "$output/$control.stdout" "$output/$control.stderr"
             hashes+=("$(shasum -a 256 < "$output/$control.Image" | cut -d' ' -f1)")
         done
+        if [[ $1 == --vz-общие-регистры-el1 ]]; then
+            jq -cn --slurpfile words "$words" \
+                --arg image "$(shasum -a 256 < "$output/$stem.Image" | cut -d' ' -f1)" \
+                --argjson controls "$(printf '%s\n' "${hashes[@]}" | jq -Rn '[inputs]')" \
+                '{"уровень":1,"слова":$words[0],"образSHA256":$image,
+                  "контролиSHA256":$controls,"состояниеВосстановлено":true}'
+            exit
+        fi
         jq -cn --arg scenario "$1" --slurpfile words "$words" --argjson profile "$profile" \
             --arg image "$(shasum -a 256 < "$output/$stem.Image" | cut -d' ' -f1)" \
             --argjson controls "$(printf '%s\n' "${hashes[@]}" | jq -Rn '[inputs]')" \
