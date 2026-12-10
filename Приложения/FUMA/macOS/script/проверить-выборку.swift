@@ -1122,7 +1122,19 @@ func выполнить() throws {
             guard let снимок = лента["snapshot"] as? Объект,
                   let исходнаяРевизия = снимок["revision"] as? Объект
             else { throw ОтказПроверки.результат("исходная лента доски") }
-            _ = try сеанс.инструмент("editor_test_key", ["count": 4])
+            let ввод = try сеанс.инструмент("editor_test_key", ["count": 4])
+            let исходнаяЗапись: Int?
+            if нуженПоказ {
+                guard let кадр = ввод["frame"] as? Int else { throw ОтказПроверки.результат("кадр до отзыва чтения") }
+                try сеанс.ждатьКадр(кадр)
+                let область = try сеанс.инструмент("editor_viewport", [:])
+                guard let показ = область["presented"] as? Объект, показ["frame"] as? Int == кадр,
+                      let запись = показ["record"] as? Int
+                else { throw ОтказПроверки.результат("квитанция до отзыва чтения") }
+                исходнаяЗапись = запись
+            } else {
+                исходнаяЗапись = nil
+            }
             let доска = try сеанс.инструмент("editor_read_board", [:])
             let прошлое = try сеанс.инструмент("editor_read_board_feed", ["after": исходнаяРевизия])
             guard доска["text"] as? String == "pppp",
@@ -1143,6 +1155,21 @@ func выполнить() throws {
             try сеанс.ждатьПоверхность(подключена: false)
             try файлы.setAttributes([.posixPermissions: 0o600], ofItemAtPath: сегмент.path)
             try сеанс.ждатьПоверхность(подключена: true)
+            if let исходнаяЗапись {
+                let предел = ContinuousClock.now + .seconds(5)
+                while true {
+                    let область = try сеанс.инструмент("editor_viewport", [:])
+                    if let показ = область["presented"] as? Объект,
+                       let запись = показ["record"] as? Int, запись > исходнаяЗапись {
+                        print("После возврата чтения Metal подтвердил новую запись \(запись).")
+                        break
+                    }
+                    guard ContinuousClock.now < предел else {
+                        throw ОтказПроверки.результат("новая квитанция Metal после возврата чтения")
+                    }
+                    Thread.sleep(forTimeInterval: 0.05)
+                }
+            }
             let снова = try сеанс.инструмент("editor_read_board", [:])
             guard NSDictionary(dictionary: снова).isEqual(to: доска), try Data(contentsOf: сегмент) == байты
             else { throw ОтказПроверки.результат("восстановление права чтения доски") }
