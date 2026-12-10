@@ -13,7 +13,7 @@
 | Apple Virtualization | ARM64, FUMOS без ОС | [Журнал UCD, аппаратный промах, VirtIO Block и повтор после запуска](../../../fuma/packages/правила-unicode/сравнение-восстановления.md) |
 | QEMU virt | RV64, FUMOS без ОС | [Выбор кадра, сегментация из журнала, промах Sv39 и подкачка кадра GCB](../../../fuma/packages/правила-unicode/сравнение-восстановления.md) |
 | Apple Virtualization и QEMU virt | ARM64, минимальный Linux 6.12.120 и 7.3.7 | [Нативные вызовы, Foundation и сборка ядра](linux-7.3.7/README.md), [отдельная сверка VirtIO Block](ARM64/README.md#сверка-со-штатным-virtio-block-в-linux) |
-| QEMU virt | RV64, минимальный Linux | [Карточка сборки ядра и прогона Unix-рантайма](../../../корень/диспетчер/proveryatj-rantajm-fuma-na-linux-rv64.json) |
+| QEMU virt | RV64, минимальный Linux | [Гостевой прогон общих графов](Linux-RV64/README.md), [карточка сборки ядра и проверки журнала](../../../корень/диспетчер/proveryatj-rantajm-fuma-na-linux-rv64.json) |
 | CoreSimulator | iOS, tvOS, visionOS, watchOS | [Сверка значений SDK](значения.md) |
 | macOS | ARM64 и x86-64 через Rosetta, Unix-процесс | [Общие графы каталога и нормализации UCD](../../../fuma/packages/правила-unicode/сравнение-восстановления.md#общие-графы-в-unix-процессе) |
 | Физическая Ubuntu | x86-64, Unix-процесс | [Профиль Swift и FUMA](Ubuntu-x86_64/README.md), общий корпус UCD ещё не пройден |
@@ -131,6 +131,6 @@ codesign -s - -f --entitlements "$b/vz.plist" .fum-sdk/bin/fum-mcp
 Сервер ограничивает доступ отдельным списком. Операция Linux.getppid() без аргументов проходит через проверку конфигурации, создание и запуск VM в каталоге FUMA на Mac, затем через Glibc.getppid() в каталоге FUMA гостя. Результат содержит операцию, PID и ответ. Настройка устройств, канал ответа и наблюдение состояния реализованы на Swift. Поддерживаются также getpid, getuid, geteuid, getgid и getegid. Произвольных команд, путей и операций записи через этот интерфейс нет. Наличие нового сервера в конкретном чате проверяется по инструменту fuma_call.
 
 <!-- FUM-MD-RECENCY:BEGIN -->
-<!-- last-content-edit: 2026-12-10 23:11:46 MSK -->
-<!-- content-sha256: sha256:08b312ebc1a8109d8c2ebca2dea14c984fa37ff3c4fa581f1f56fac6a12b42ac -->
+<!-- last-content-edit: 2026-12-10 23:22:41 MSK -->
+<!-- content-sha256: sha256:eeecb4246149ea37e8daca237e7b32fb9a3b2af3c694fd91b0588e9142416f0c -->
 <!-- FUM-MD-RECENCY:END -->
