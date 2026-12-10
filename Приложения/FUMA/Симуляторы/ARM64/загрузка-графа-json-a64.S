@@ -104,7 +104,7 @@ _start:
     cbnz w0, .Lwait
     adr x9, .Lavail
     ldrh w10, [x9, #2]
-    cmp w10, #1
+    cmp w10, #FUMA_UCD_DISK_REQUESTS
     b.ne .Lwait
     bl fuma_property_disk_hits
     cmp w0, #FUMA_UCD_DISK_HITS
@@ -132,6 +132,9 @@ _start:
 #ifdef FUMA_A64_UCD_DISK
 #define FUMA_VZ_BLOCK
 #define FUMA_EXPECTED_PCI 0x1042
+#ifdef FUMA_A64_UCD_DISK_WRITE
+#define FUMA_VZ_WRITE
+#endif
     .global fuma_try_property_disk_page
 fuma_try_property_disk_page:
     cbnz w0, .LucdDiskMiss
@@ -142,9 +145,10 @@ fuma_try_property_disk_page:
     cbnz w10, .LucdDiskMiss
     mov w10, #1
     str w10, [x9]
-    stp x19, x30, [sp, #-32]!
+    stp x19, x30, [sp, #-48]!
     mrs x10, SCTLR_EL1
     stp x26, x10, [sp, #16]
+    stp x27, x28, [sp, #32]
     // Тождественная RAM остаётся доступной при обращении к MMIO.
     bic x10, x10, #1
     dsb sy
@@ -153,6 +157,10 @@ fuma_try_property_disk_page:
 #include "virtio-pci.S.inc"
     bl .LreadOperand
     cbnz w0, .Lfailure
+#ifdef FUMA_A64_UCD_DISK_WRITE
+    adr x9, .LucdDiskDevice
+    stp x27, x28, [x9]
+#endif
     adr x0, .Lsector
     mov w1, #4096
     bl .Lcrc32Bytes
@@ -164,7 +172,8 @@ fuma_try_property_disk_page:
     dsb sy
     msr SCTLR_EL1, x10
     isb
-    ldp x19, x30, [sp], #32
+    ldp x27, x28, [sp, #32]
+    ldp x19, x30, [sp], #48
     ret
 .LucdDiskMiss:
     mov x0, xzr
@@ -173,7 +182,40 @@ fuma_try_property_disk_page:
     .word 0
 .LucdDiskCRC:
     .word FUMA_UCD_DISK_CRC
+#ifdef FUMA_A64_UCD_DISK_WRITE
+    .balign 8
+.LucdDiskDevice:
+    .zero 16
+#endif
+    .global fuma_publish_property_disk_page
+fuma_publish_property_disk_page:
+#ifdef FUMA_A64_UCD_DISK_WRITE
+    stp x23, x30, [sp, #-48]!
+    mrs x10, SCTLR_EL1
+    str x10, [sp, #16]
+    stp x27, x28, [sp, #32]
+    bic x10, x10, #1
+    dsb sy
+    msr SCTLR_EL1, x10
+    isb
+    adr x9, .LucdDiskDevice
+    ldp x27, x28, [x9]
+    adr x9, .Ldesc
+    str x0, [x9, #16]
+    mov x0, #0
+    bl .LwriteSnapshotSector
+    ldr x10, [sp, #16]
+    dsb sy
+    msr SCTLR_EL1, x10
+    isb
+    ldp x27, x28, [sp, #32]
+    ldp x23, x30, [sp], #48
+#else
+    mov w0, #0
+#endif
+    ret
 #include "virtio-blk.S.inc"
+#undef FUMA_VZ_WRITE
     .p2align 2
 #undef FUMA_EXPECTED_PCI
 #undef FUMA_VZ_BLOCK
@@ -181,6 +223,10 @@ fuma_try_property_disk_page:
     .global fuma_try_property_disk_page
 fuma_try_property_disk_page:
     mov x0, xzr
+    ret
+    .global fuma_publish_property_disk_page
+fuma_publish_property_disk_page:
+    mov w0, #0
     ret
 #endif
 #endif

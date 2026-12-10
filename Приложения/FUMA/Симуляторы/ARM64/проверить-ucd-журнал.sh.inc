@@ -66,7 +66,7 @@ perl -0777 -pe '
 perl -e 'print pack("V7",0x110000,3,0,1,0x0300,0x036f,9),"\0" x (4096-28)' > "$scratch/ucd-page.bin"
 perl -0777 -pe 'substr($_, 24, 1) = chr(0)' "$scratch/ucd-page.bin" > "$scratch/ucd-page-corrupt.bin"
 page_crc=$(perl -MCompress::Raw::Zlib=crc32 -0777 -ne 'print crc32($_)' "$scratch/ucd-page.bin")
-for variant in journal changed changed-gcb disk disk-corrupt; do
+for variant in journal changed changed-gcb disk disk-corrupt disk-write; do
     stem="$scratch/$variant"
     journal="$stem.bin"
     disk_flags=()
@@ -75,6 +75,11 @@ for variant in journal changed changed-gcb disk disk-corrupt; do
         hits=0
         if [[ $variant == disk ]]; then hits=3; fi
         disk_flags=(-DFUMA_A64_UCD_DISK "-DFUMA_UCD_DISK_CRC=$page_crc" "-DFUMA_UCD_DISK_HITS=$hits")
+        if [[ $variant == disk-write ]]; then
+            disk_flags+=(-DFUMA_A64_UCD_DISK_WRITE -DFUMA_UCD_DISK_REQUESTS=3)
+        else
+            disk_flags+=(-DFUMA_UCD_DISK_REQUESTS=1)
+        fi
     fi
     "$llvm_bin/clang" --target=aarch64-none-elf -I "$source_dir" -DFUMA_A64_UCD_JOURNAL ${disk_flags[@]+"${disk_flags[@]}"} \
         "-DFUMA_INITIAL_JOURNAL=\"$journal\"" "-DFUMA_INITIAL_QUERIES=\"$scratch/queries.inc\""         "-DFUMA_UCD_ROWS=\"$scratch/rows.bin\"" "-DFUMA_UCD_INTERVALS=\"$scratch/intervals.bin\""         "-DFUMA_UCD_ERRORS=\"$scratch/errors.bin\"" \
@@ -103,6 +108,14 @@ bounded "$output/vz" --проверить-arm64 "$scratch/disk-corrupt.Image" "$
 for variant in disk disk-corrupt; do
     printf 'FUMA:VZ:PSCI:OFF\n' | cmp - "$scratch/$variant.stdout"
 done
+dd if=/dev/zero of="$scratch/ucd-page-written.bin" bs=4096 count=1 2>/dev/null
+bounded "$output/vz" --проверить-arm64 "$scratch/disk-write.Image" "$scratch/ucd-page-written.bin" --запись > "$scratch/disk-write.stdout"
+printf 'FUMA:VZ:PSCI:OFF\n' | cmp - "$scratch/disk-write.stdout"
+cmp "$scratch/ucd-page.bin" "$scratch/ucd-page-written.bin"
+bounded "$output/vz" --проверить-arm64 "$scratch/disk.Image" "$scratch/ucd-page-written.bin" > "$scratch/disk-replay.stdout"
+printf 'FUMA:VZ:PSCI:OFF\n' | cmp - "$scratch/disk-replay.stdout"
+cmp "$scratch/ucd-page.bin" "$scratch/ucd-page-written.bin"
+printf 'Apple VM: гость записал и подтвердил FLUSH кадра GCB, новый гость использовал дисковую копию\n'
 printf 'Apple VM: кадр GCB прочитан с диска и использован трижды, повреждённый кадр пересчитан\n'
 printf 'Apple VM: графемы UCD: холодный запрос, попадание и сброс кэша, ZWJ и индийская конъюнкта совпали\n'
 printf 'Apple VM: ресурс UCD, 40575 записей, 40555 интервалов, 20 пар через границы порций, 7+%s адресных отказов; подмена байта отклонена — %s\n' "$addressed_count" "$scratch"

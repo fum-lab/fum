@@ -8,7 +8,7 @@
 
 .macro block_features_low device_select, device_features, driver_select, driver_features
     str wzr, [x9, #\driver_select]
-#if defined(FUMA_TIMER_SAVE) || defined(FUMA_VZ_PAGE_PROBE)
+#if defined(FUMA_TIMER_SAVE) || defined(FUMA_VZ_PAGE_PROBE) || defined(FUMA_A64_UCD_DISK_WRITE)
     str wzr, [x9, #\device_select]
     ldr w11, [x9, #\device_features]
 #ifdef FUMA_TEST_MASK_BLOCK_FLUSH
@@ -452,7 +452,7 @@
     str x0, [x10, #8]
     adr x10, .Ldesc
     strh w11, [x10, #28]
-#if defined(FUMA_TIMER_SAVE) || defined(FUMA_VZ_PAGE_PROBE)
+#if defined(FUMA_TIMER_SAVE) || defined(FUMA_VZ_PAGE_PROBE) || defined(FUMA_A64_UCD_DISK_WRITE)
     strh w11, [x10, #14] // Цепочка записи: заголовок, сектор, статус.
 #endif
     adr x10, .LrequestStatus
@@ -462,7 +462,7 @@
     ldrh w12, [x10, #2]
     add w12, w12, #1
     mov w13, #1
-#if defined(FUMA_TIMER_SAVE) || defined(FUMA_VZ_PAGE_PROBE)
+#if defined(FUMA_TIMER_SAVE) || defined(FUMA_VZ_PAGE_PROBE) || defined(FUMA_A64_UCD_DISK_WRITE)
     mov x23, x30
     bl .LsubmitBlock
     mov x30, x23
