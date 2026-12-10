@@ -84,6 +84,22 @@ translate_arithmetic() {
     "$probe" исполнить --определение "$graphs/переводчик.json" --вход текст < "$source"
 }
 
+emit_sheet_transition() {
+    local graph=$1 scratch=$2
+    local compiler="$source_dir/выпустить-переход-листа-a64.jq"
+    if [[ -z ${FUMA_A64_GRAPH_FORMS:-} ]]; then
+        jq -er -f "$compiler" "$graph" > "$scratch/transition.s"
+    else
+        jq -e --argjson instructions true -f "$compiler" "$graph" > "$scratch/transition.json"
+        jq -er -L "$source_dir" --slurpfile program "$scratch/transition.json" \
+            -f "$source_dir/собрать-граф-a64.jq" "$FUMA_A64_GRAPH_FORMS" > "$scratch/transition.words"
+        {
+            printf '.LsheetTransition:\n'
+            awk '{print "    .inst 0x" $0}' "$scratch/transition.words"
+        } > "$scratch/transition.s"
+    fi
+}
+
 guest_scenario=${1:-}
 exec 9>&2
 
@@ -4863,7 +4879,7 @@ case "${1:-}" in
         graph="$repo/fuma/packages/текстовый-буфер/листы-и-холст.json"
         scratch=$(mktemp -d "$output/sheet-journal.XXXXXXXX")
         stem="${scratch##*/}/journal"
-        jq -er -f "$source_dir/выпустить-переход-листа-a64.jq" "$graph" > "$scratch/transition.s"
+        emit_sheet_transition "$graph" "$scratch"
         display=()
         write_mode=--запись
         if [[ $1 != --vz-прямой-журнал-листов ]]; then
@@ -4972,7 +4988,7 @@ case "${1:-}" in
         compiler="$source_dir/выпустить-переход-листа-a64.jq"
         scratch=$(mktemp -d "$output/native-sheets.XXXXXXXX")
         stem="${scratch##*/}/sheets"
-        jq -er -f "$compiler" "$graph" > "$scratch/transition.s"
+        emit_sheet_transition "$graph" "$scratch"
         jq -er '.[] | [
             ."вход"."лист", (."вход"."листы"|length), (."вход"."текст"|if . then 1 else 0 end),
             ."вход"."событие"."клавиша", (."вход"."событие"."фаза"|if . == "вниз" then 1 else 0 end)

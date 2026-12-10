@@ -4,6 +4,13 @@ def input($path): ["путь", ["переменная", "вход"]] + $path;
 def variable($name): ["переменная", $name];
 def key: type == "number" and . == floor and . >= 0 and . <= 255;
 def visibility: . == ["истина"] or . == ["ложь"];
+def instruction($op; $args): {"операция":$op, "операнды":$args};
+def instructionLabel($name): {"метка":$name};
+def assembly:
+    if has("метка") then "." + ."метка" + ":"
+    else "    " + ."операция" + (."операнды" |
+      if length == 0 then "" else " " + (map(if startswith("Lsheet") then "." + . else . end) | join(", ")) end)
+    end;
 
 ."шаги"[0]."аргументы"."граф" as $graph
 | $graph."переменные"[1]."значение"[2] as $create
@@ -34,19 +41,20 @@ def visibility: . == ["истина"] or . == ["ложь"];
      and ."шаги"[0]."оператор" == "вычислить-JSON"
      and ."определения" == [] and ."правила" == []
   then
-    ".LsheetTransition:",
-    "    cbz x4, .LsheetReturn",
-    "    cmp x3, #\($create)",
-    "    b.ne .LsheetCheckHide",
-    "    mov x0, x1",
-    "    add x1, x1, #1",
-    "    mov x2, #\(if $createVisibility == ["истина"] then 1 else 0 end)",
-    "    ret",
-    ".LsheetCheckHide:",
-    "    cmp x3, #\($hide)",
-    (if $hideVisibility == ["истина"] then "    csinc x2, x2, xzr, ne"
-     else "    csel x2, xzr, x2, eq" end),
-    ".LsheetReturn:",
-    "    ret"
+    [instructionLabel("LsheetTransition"),
+     instruction("cbz"; ["x4", "LsheetReturn"]),
+     instruction("cmp"; ["x3", "#\($create)"]),
+     instruction("b.ne"; ["LsheetCheckHide"]),
+     instruction("mov"; ["x0", "x1"]),
+     instruction("add"; ["x1", "x1", "#1"]),
+     instruction("mov"; ["x2", "#\(if $createVisibility == ["истина"] then 1 else 0 end)"]),
+     instruction("ret"; []),
+     instructionLabel("LsheetCheckHide"),
+     instruction("cmp"; ["x3", "#\($hide)"]),
+     (if $hideVisibility == ["истина"] then instruction("csinc"; ["x2", "x2", "xzr", "ne"])
+      else instruction("csel"; ["x2", "xzr", "x2", "eq"]) end),
+     instructionLabel("LsheetReturn"),
+     instruction("ret"; [])]
+    | if $ARGS.named.instructions == true then . else .[] | assembly end
   else error("Прямой выпуск поддерживает только проверенную форму графа листов")
   end

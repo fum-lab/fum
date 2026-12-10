@@ -6,6 +6,7 @@ def uint($n; $width):
     else [range($width - 1; -1; -1) | ($n / pow(2; .) | floor % 2 | tostring)] | join("")
     end;
 def reg: if test("^x([0-9]|[12][0-9]|30)$") then .[1:] | tonumber else error("Ожидался регистр X: \(.)") end;
+def regOrZero: if . == "xzr" then 31 else reg end;
 def imm:
     if test("^#[0-9]+$") then .[1:] | tonumber
     elif test("^#0x[0-9a-f]+$") then
@@ -497,6 +498,9 @@ def instruction($labels; $pc; $wordCount; $pageOffset):
         then vectorWidthChangeInstruction($op; $args)
       elif ($op|IN("rev16","rev32","rev64","cnt","rbit","not","mvn","cls","clz")) and ($args[0]|startswith("v"))
         then vectorUnaryInstruction($op; $args)
+      elif ($op|IN("add","sub")) and ($args|length) == 3 and ($args[2]|startswith("#")) then
+        [($op|ascii_upcase) + "_64_addsub_imm",
+         {Rd:uint($args[0]|reg;5), Rn:uint($args[1]|reg;5), imm12:uint($args[2]|imm;12), sh:"0"}]
       elif ($op|IN("add","sub","and","eor","orr")) and ($args|length) == 3 then
         [{add:"ADD_64_addsub_shift", sub:"SUB_64_addsub_shift",
           and:"AND_64_log_shift", eor:"EOR_64_log_shift", orr:"ORR_64_log_shift"}[$op],
@@ -531,8 +535,10 @@ def instruction($labels; $pc; $wordCount; $pageOffset):
         ["MADD_64A_dp_3src", registers($args) + {Ra:"11111"}]
       elif ($op|IN("madd","msub")) and ($args|length) == 4 then
         [($op|ascii_upcase) + "_64A_dp_3src", registers($args) + {Ra:uint($args[3]|reg;5)}]
-      elif $op == "csel" and ($args|length) == 4 then
-        ["CSEL_64_condsel", registers($args) + {cond:uint($args[3]|condition;4)}]
+      elif ($op|IN("csel","csinc")) and ($args|length) == 4 then
+        [($op|ascii_upcase) + "_64_condsel",
+         {Rd:uint($args[0]|regOrZero;5), Rn:uint($args[1]|regOrZero;5),
+          Rm:uint($args[2]|regOrZero;5), cond:uint($args[3]|condition;4)}]
       elif $op == "cset" and ($args|length) == 2 then
         ($args[1]|condition) as $cond
         | ["CSINC_64_condsel", {Rd:uint($args[0]|reg;5), Rn:"11111", Rm:"11111",
