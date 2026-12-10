@@ -2,6 +2,7 @@
 import CoreGraphics
 import Foundation
 import Metal
+import os
 
 /// Адаптер принимает только доверенную программу шейдера.
 public struct РастрMetal {
@@ -15,6 +16,17 @@ public struct РастрMetal {
     private let gpu: any MTLDevice
     private let очередь: any MTLCommandQueue
     private let конвейер: any MTLComputePipelineState
+
+    private struct КлючПлитки: Hashable {
+        let ширина, высота: Int
+        let битыРёбер: [SIMD4<UInt32>]
+    }
+
+    // Буфер публикуется только после завершения команды Metal и затем используется только для чтения.
+    private struct ЗавершённаяПлитка: @unchecked Sendable { let буфер: any MTLBuffer }
+
+    // Храним только плитки последнего успешно завершённого кадра этого конвейера.
+    private let плиткиПредыдущегоКадра = OSAllocatedUnfairLock(initialState: [КлючПлитки: ЗавершённаяПлитка]())
 
     /// Шейдер уже располагает строки маски сверху вниз, как требует источник изображения.
     public static func изображениеМаски(_ маска: [UInt8], ширина: Int, высота: Int) throws -> CGImage {
@@ -102,6 +114,7 @@ public struct РастрMetal {
         let покрытие: any MTLBuffer
         public let ширина, высота: Int
         public var устройство: any MTLDevice { покрытие.device }
+        fileprivate(set) var повторноИспользованоПлиток = 0
 
         public func прочитатьМаску() throws -> [UInt8] {
             let число = ширина * высота
@@ -184,7 +197,7 @@ public struct РастрMetal {
         guard let выход = gpu.makeBuffer(length: число * байтовПикселя, options: .storageModeShared)
         else { throw Ошибка.устройство }
         выход.contents().bindMemory(to: UInt32.self, capacity: число).initialize(repeating: 0, count: число)
-        let кадр = Кадр(покрытие: выход, ширина: ширина, высота: высота)
+        var кадр = Кадр(покрытие: выход, ширина: ширина, высота: высота)
         guard !сцена.рёбра.isEmpty else { return кадр }
 
         // Концы рёбер и контрольные точки ограничивают кривые. За их пределами покрытие равно нулю.
@@ -207,6 +220,8 @@ public struct РастрMetal {
         }
         let группа = конвейер.threadExecutionWidth
         var бюджет = 500_000_000
+        let предыдущие = плиткиПредыдущегоКадра.withLock { $0 }
+        var текущие: [КлючПлитки: ЗавершённаяПлитка] = [:]
         func записатьПлитку(лево: Int, право: Int, низ: Int, верх: Int,
                             контуры: [Сцена.Контур]) throws {
             // За границей замкнутого контура его вклад в число обходов равен нулю.
@@ -224,18 +239,28 @@ public struct РастрMetal {
             let смещение = SIMD4<Float>(Float(лево), Float(низ), Float(лево), Float(низ))
             let контрольноеСмещение = SIMD4<Float>(Float(лево), Float(низ), 0, 0)
             let данные = рёбраПлитки.flatMap { [$0.0 - смещение, $0.1 - контрольноеСмещение] }
-            let вход = данные.withUnsafeBytes { gpu.makeBuffer(bytes: $0.baseAddress!, length: $0.count, options: .storageModeShared) }
-            guard let вход, let область = gpu.makeBuffer(length: площадь * байтовПикселя, options: .storageModeShared),
-                  let вычисление = команда.makeComputeCommandEncoder() else { throw Ошибка.устройство }
-            область.contents().bindMemory(to: UInt32.self, capacity: площадь).initialize(repeating: UInt32.max, count: площадь)
-            var размер = SIMD4<UInt32>(UInt32(ширинаОбласти), UInt32(верх - низ), UInt32(рёбраПлитки.count), 0)
-            вычисление.setComputePipelineState(конвейер)
-            вычисление.setBuffer(вход, offset: 0, index: 0)
-            вычисление.setBytes(&размер, length: MemoryLayout<SIMD4<UInt32>>.stride, index: 1)
-            вычисление.setBuffer(область, offset: 0, index: 2)
-            вычисление.dispatchThreadgroups(MTLSize(width: (площадь + группа - 1) / группа, height: 1, depth: 1),
-                threadsPerThreadgroup: MTLSize(width: группа, height: 1, depth: 1))
-            вычисление.endEncoding()
+            let ключ = КлючПлитки(ширина: ширинаОбласти, высота: верх - низ,
+                битыРёбер: данные.map { SIMD4($0.x.bitPattern, $0.y.bitPattern, $0.z.bitPattern, $0.w.bitPattern) })
+            let область: any MTLBuffer
+            if let готовая = предыдущие[ключ] {
+                область = готовая.буфер
+                кадр.повторноИспользованоПлиток += 1
+            } else {
+                let вход = данные.withUnsafeBytes { gpu.makeBuffer(bytes: $0.baseAddress!, length: $0.count, options: .storageModeShared) }
+                guard let вход, let новаяОбласть = gpu.makeBuffer(length: площадь * байтовПикселя, options: .storageModeShared),
+                      let вычисление = команда.makeComputeCommandEncoder() else { throw Ошибка.устройство }
+                новаяОбласть.contents().bindMemory(to: UInt32.self, capacity: площадь).initialize(repeating: UInt32.max, count: площадь)
+                var размер = SIMD4<UInt32>(UInt32(ширинаОбласти), UInt32(верх - низ), UInt32(рёбраПлитки.count), 0)
+                вычисление.setComputePipelineState(конвейер)
+                вычисление.setBuffer(вход, offset: 0, index: 0)
+                вычисление.setBytes(&размер, length: MemoryLayout<SIMD4<UInt32>>.stride, index: 1)
+                вычисление.setBuffer(новаяОбласть, offset: 0, index: 2)
+                вычисление.dispatchThreadgroups(MTLSize(width: (площадь + группа - 1) / группа, height: 1, depth: 1),
+                    threadsPerThreadgroup: MTLSize(width: группа, height: 1, depth: 1))
+                вычисление.endEncoding()
+                область = новаяОбласть
+            }
+            if текущие.count < 128 { текущие[ключ] = .init(буфер: область) }
 
             guard let копирование = команда.makeBlitCommandEncoder() else { throw Ошибка.устройство }
             for строка in 0..<(верх - низ) {
@@ -256,6 +281,7 @@ public struct РастрMetal {
         команда.commit()
         команда.waitUntilCompleted()
         guard команда.status == .completed else { throw Ошибка.выполнение }
+        плиткиПредыдущегоКадра.withLock { [готовые = текущие] in $0 = готовые }
         return кадр
     }
 }
