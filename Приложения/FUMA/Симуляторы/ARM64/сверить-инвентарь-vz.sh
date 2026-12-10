@@ -151,6 +151,7 @@ jq -e '
 : > "$build/прямые-undefined-mrs-el0.json"
 : > "$build/условные-квитанции-el0.json"
 : > "$build/переход-листа.json"
+: > "$build/сеанс-virtio.json"
 : > "$build/прямые-undefined-msr-el0.json"
 : > "$build/прямые-undefined-sys-el0.json"
 : > "$build/прямые-перехваты-el0.json"
@@ -732,6 +733,8 @@ TIMERS
     modes=$(jq -er '.[]."режим" | strings' fuma/packages/три-исполнителя/ARM64/эталоны.json)
     FUMA_A64_GRAPH_FORMS="$build/формы.json" bash "$p/проверить.sh" \
         --vz-прямой-переход-листа --квитанция > "$build/переход-листа.json"
+    FUMA_A64_GRAPH_FORMS="$build/формы.json" bash "$p/проверить.sh" \
+        --vz-журнал-сеанса-из-отчётов --квитанция > "$build/сеанс-virtio.json"
     {
         bash "$p/проверить.sh" --графы --vz --квитанция
         while IFS= read -r mode; do
@@ -985,9 +988,5 @@ jq -e --arg snapshotMode extra-id --argjson requireObserved "$require_observed" 
     jq -e -f "$p/сверить-условные-эффекты-a64.jq" |
     jq -e -f "$p/свести-метаданные-привязок-a64.jq" |
     jq -e -L "$p" --slurpfile registers "$build/регистры.json" -f "$p/сверить-условия-профиля-el0-el1.jq" |
-    jq -e --slurpfile transition "$build/переход-листа.json" '
-      if $transition==[] then .
-      elif ($transition[0] | ."прямаяКодировка" and ."совпалоСИнтерпретатором")
-      then ."проверкаПереходаЛистаVZ"=$transition[0]
-      else error("Нет сверки прямого перехода листа с интерпретатором")
-      end'
+    jq -e --arg mode "${2:-}" --slurpfile transition "$build/переход-листа.json" \
+        --slurpfile session "$build/сеанс-virtio.json" -f "$p/сверить-сеанс-virtio-a64.jq"
