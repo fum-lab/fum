@@ -205,13 +205,15 @@ enum ЗапускОкнаТекста {
     }
 
     private static func вывестиТемпВетви(_ аргументы: [String]) throws {
-        guard аргументы.count == 4, аргументы[0].hasPrefix("/"), аргументы[1].hasPrefix("/"),
-              аргументы[2].utf8.count <= 256, let порог = Int64(аргументы[3]), порог >= 0
+        let отдельныеОпределения = аргументы.first == "--определения"
+        let вход = отдельныеОпределения ? Array(аргументы.dropFirst()) : аргументы
+        guard вход.count == 4, вход[0].hasPrefix("/"), вход[1].hasPrefix("/"),
+              вход[2].utf8.count <= 256, let порог = Int64(вход[3]), порог >= 0
         else { throw ОтказИстории.неверныйВход }
-        let адрес = try JSONDecoder().decode(СсылкаНаВерсиюFUMA.self, from: Data(аргументы[2].utf8))
-        let (_, история) = try открытьИсторию([аргументы[1]])
-        let пакет = URL(filePath: аргументы[0], directoryHint: .isDirectory)
-            .appending(path: "fuma/packages/интервал-монотонных-часов")
+        let адрес = try JSONDecoder().decode(СсылкаНаВерсиюFUMA.self, from: Data(вход[2].utf8))
+        let (_, история) = try открытьИсторию([вход[1]])
+        let каталог = URL(filePath: вход[0], directoryHint: .isDirectory)
+        let пакет = отдельныеОпределения ? каталог : каталог.appending(path: "fuma/packages/интервал-монотонных-часов")
         let интервал = try ОпределениеОператора.разобрать(Data(contentsOf: пакет.appending(path: "интервал-отметок.json")))
         let сводка = try ОпределениеОператора.разобрать(Data(contentsOf: пакет.appending(path: "темп-ветви.json")))
         let наблюдение = try история.темпТекстовойВетви(к: адрес, порогПаузы: порог, интервал: интервал, сводка: сводка)
