@@ -2,6 +2,7 @@ import AppKit
 import Carbon.HIToolbox
 import IOKit.hidsystem
 import Darwin
+import os
 import CryptoKit
 import Foundation
 import FUMStructuringOperatorMemory
@@ -156,6 +157,15 @@ final class СеансОкнаТекста: ObservableObject {
     private var ревизияОсновыKeyboard: РевизияРедактораFUMA?
     private let зеркальныеСтроки: Bool
     private let вводТекста: ВводТекстаFUMA
+    struct ЗамерЗаписиИстории {
+        var записьНс: UInt64 = 0
+        var синхронизацияНс: UInt64 = 0
+        var синхронизаций = 0
+    }
+
+    private let замерыЗаписиИстории: OSAllocatedUnfairLock<ЗамерЗаписиИстории>?
+    var замерЗаписиИстории: ЗамерЗаписиИстории? { замерыЗаписиИстории?.withLock { $0 } }
+
     private let редактор: РедакторСИсториейFUMA
     private let переносПравки: ОпределениеОператора
     private let выборУказателем: ОпределениеОператора
@@ -557,6 +567,9 @@ final class СеансОкнаТекста: ObservableObject {
         } else {
             продолжения = явныеПродолжения
         }
+        let замеры = режим == .проверкаMCP && каталог != nil && продолжения.isEmpty && новыйСегмент == nil
+            ? OSAllocatedUnfairLock(initialState: ЗамерЗаписиИстории()) : nil
+        замерыЗаписиИстории = замеры
         if let каталог, !продолжения.isEmpty || новыйСегмент != nil {
             история = try ХранилищеВерсийFUMA(архивРедактора: каталог,
                 продолжения: продолжения, новыйСегмент: новыйСегмент,
@@ -566,9 +579,27 @@ final class СеансОкнаТекста: ObservableObject {
                     }
                 }
         } else {
+            let системные = ФайловыеОперации.системные
+            let операции = замеры.map { замеры in
+                ФайловыеОперации(запись: { дескриптор, буфер in
+                    let начало = DispatchTime.now().uptimeNanoseconds
+                    let байт = try системные.запись(дескриптор, буфер)
+                    let время = DispatchTime.now().uptimeNanoseconds - начало
+                    замеры.withLock { $0.записьНс += время }
+                    return байт
+                }, синхронизация: { дескриптор in
+                    let начало = DispatchTime.now().uptimeNanoseconds
+                    try системные.синхронизация(дескриптор)
+                    let время = DispatchTime.now().uptimeNanoseconds - начало
+                    замеры.withLock {
+                        $0.синхронизацияНс += время
+                        $0.синхронизаций += 1
+                    }
+                })
+            } ?? системные
             история = try ХранилищеВерсийFUMA(программа: программа("история-версий/переход.json"),
                 основание: СнимокТекстовогоРедактораFUMA(начало),
-                профиль: потоковыйВвод ? "текстовый-буфер-unicode.1" : "текстовый-буфер.1", каталог: каталог)
+                профиль: потоковыйВвод ? "текстовый-буфер-unicode.1" : "текстовый-буфер.1", каталог: каталог, операции: операции)
         }
         guard история.снимок.профильГрафем == профильГрафем?.идентичность else {
             throw ОтказИстории.несовместимыйСегмент
