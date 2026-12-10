@@ -1,0 +1,60 @@
+--- a/codex-rs/codex-api/src/endpoint/mod.rs
++++ b/codex-rs/codex-api/src/endpoint/mod.rs
+@@ -35,3 +35,34 @@
+ pub use responses_websocket_probe::ResponsesWebsocketProbeError;
+ pub use responses_websocket_probe::ResponsesWebsocketProbeFailureStage;
+ pub use search::SearchClient;
++
++fn audit_tool_counts(transport: &str, bytes: &[u8]) {
++    let count = |value: &serde_json::Value| -> Option<usize> {
++        if value.is_null() {
++            Some(0)
++        } else {
++            value.as_array().map(Vec::len)
++        }
++    };
++    let observed = (|| {
++        let request: serde_json::Value = serde_json::from_slice(bytes).ok()?;
++        let root = request.as_object()?;
++        let top = count(&request["tools"])?;
++        let mut blocks = 0;
++        let mut nested = 0;
++        for item in root.get("input")?.as_array()? {
++            if item["type"].as_str() == Some("additional_tools") {
++                blocks += 1;
++                nested += item["tools"].as_array()?.len();
++            }
++        }
++        let warmup = request["generate"].as_bool() == Some(false);
++        Some((top, blocks, nested, warmup))
++    })();
++    match observed {
++        Some((top, blocks, nested, warmup)) => eprintln!(
++            "FUMA_TOOL_COUNTS transport={transport} top={top} blocks={blocks} nested={nested} warmup={warmup}"
++        ),
++        None => eprintln!("FUMA_TOOL_COUNTS transport={transport} invalid_shape"),
++    }
++}
+--- a/codex-rs/codex-api/src/endpoint/responses.rs
++++ b/codex-rs/codex-api/src/endpoint/responses.rs
+@@ -169,6 +169,7 @@
+         compression: Compression,
+         turn_state: Option<Arc<OnceLock<String>>>,
+     ) -> Result<ResponseStream, ApiError> {
++        super::audit_tool_counts("http", body.as_bytes());
+         let request_compression = match compression {
+             Compression::None => RequestCompression::None,
+             Compression::Zstd => RequestCompression::Zstd,
+--- a/codex-rs/codex-api/src/endpoint/responses_websocket.rs
++++ b/codex-rs/codex-api/src/endpoint/responses_websocket.rs
+@@ -567,7 +567,9 @@
+             warmup: ws_request.generate == Some(false),
+             connection_reused,
+         };
+-        let request_text = Utf8Bytes::from(serialize_websocket_request(&request)?);
++        let request_text = serialize_websocket_request(&request)?;
++        super::audit_tool_counts("websocket", request_text.as_bytes());
++        let request_text = Utf8Bytes::from(request_text);
+         on_encoded(request_text.as_ref());
+         let enriched = with_tool_results(request_text.as_str(), &ws_request.tool_results);
+         let private = enriched.is_some();

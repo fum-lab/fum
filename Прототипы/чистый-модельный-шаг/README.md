@@ -173,7 +173,31 @@ printf '%s\n' '{"schema_version":1,"invocation_id":"codex-contract-live","provid
 
 Живой синтетический прогон через авторизацию ChatGPT вернул `зелёный`, 104 байта входных сообщений и 14 байт ответа. SHA-256 запроса `e536bdf3d351f917c73af9ff7fa1eae2712cf0d1b34b90ba8418bc7ac873d469`. Шесть адресных тестов охватывают в том числе связывание ответа с запросом и отказ при другой версии CLI.
 
+### Проверка сериализованного запроса
+
+[Патч счётчиков](счётчики-запроса-codex-0.174.0.patch) применяется
+из корня исходников Codex
+[`2d42293d1d32079068f1e4ed8aa70fdbf146ec01`](https://github.com/openai/codex/tree/2d42293d1d32079068f1e4ed8aa70fdbf146ec01)
+командой `git apply` с абсолютным путём к патчу. Проба применялась к
+[архиву](https://codeload.github.com/openai/codex/tar.gz/2d42293d1d32079068f1e4ed8aa70fdbf146ec01)
+с SHA-256 `d14572948613fe6750d3a8e87bb0686d3843a5fb35496a94fa82a90511640b37`.
+Сборка в `codex-rs` использовала Rust 1.99.1 и
+`CARGO_NET_GIT_FETCH_WITH_CLI=true cargo build --locked -p codex-cli --bin codex`.
+До сборки `cargo metadata --offline --format-version 1` пересчитал
+исходный lockfile. Проверенный diff содержал только 182 замены версии
+пакетов рабочей области с `0.0.0` на `0.174.0`.
+
+Для наблюдения через адаптер передайте ему оболочку, которая пересылает
+все аргументы диагностическому бинарнику и сохраняет из его stderr только
+строки `FUMA_TOOL_COUNTS` с транспортом, числами и признаком прогрева.
+Для отдельной пробы HTTP перед сборкой замените
+`disable_websockets: AtomicBool::new(false)` на
+`disable_websockets: AtomicBool::new(true)` в
+`codex-rs/core/src/client.rs`. Встроенный провайдер и вход ChatGPT
+используются в обеих пробах. Результаты описаны в
+[контракте модельного шага](../../Документация/41-контракт-чистого-модельного-шага.md#профиль-с-явным-каталогом-модели).
+
 <!-- FUM-MD-RECENCY:BEGIN -->
-<!-- last-content-edit: 2026-12-07 05:05:27 MSK -->
-<!-- content-sha256: sha256:9b5181194bed155d3c73f435a81deb51e6677120c3f1f5d5e9d6bbbb91dc030b -->
+<!-- last-content-edit: 2026-12-10 08:14:43 MSK -->
+<!-- content-sha256: sha256:a70ec7eec05715442509159e3f3bf30ee64eb19d7d151484c9506cf23845d84a -->
 <!-- FUM-MD-RECENCY:END -->
