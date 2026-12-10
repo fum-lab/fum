@@ -972,6 +972,77 @@ func проверитьПоискДвухСлов(_ программа: URL, к�
     print("Окно нашло оба удалённых слова после открытия и вернуло «липу», сохранив «ясень».")
 }
 
+func проверитьНехваткуМеста(_ программа: URL, корень: URL, каталог: URL) throws {
+    let файлы = FileManager.default
+    let том = каталог.appending(path: "том", directoryHint: .isDirectory)
+    let копия = каталог.appending(path: "копия", directoryHint: .isDirectory)
+    let образ = каталог.appending(path: "носитель.dmg")
+    for путь in [том, копия] {
+        try файлы.createDirectory(at: путь, withIntermediateDirectories: false, attributes: [.posixPermissions: 0o700])
+    }
+    func образДиска(_ аргументы: [String]) throws {
+        let команда = Process()
+        команда.executableURL = URL(filePath: "/usr/bin/hdiutil")
+        команда.arguments = аргументы
+        команда.standardOutput = FileHandle.standardError
+        try команда.run()
+        команда.waitUntilExit()
+        guard команда.terminationStatus == 0 else { throw ОтказПроверки.результат("образ тестового носителя") }
+    }
+    try образДиска(["create", "-size", "16m", "-fs", "HFS+", "-volname", "FUM-Runtime-ENOSPC", образ.path])
+    try образДиска(["attach", "-nobrowse", "-mountpoint", том.path, образ.path])
+    do {
+        let архив = том.appending(path: "архив", directoryHint: .isDirectory)
+        try файлы.createDirectory(at: архив, withIntermediateDirectories: false)
+        let основание = try сОкном(программа, корень: корень, каталог: архив) { сеанс in
+            _ = try сеанс.инструмент("editor_test_key", [:])
+            let доска = try сеанс.инструмент("editor_read_board", [:])
+            guard доска["text"] as? String == "p", let версия = доска["version"] as? Объект
+            else { throw ОтказПроверки.результат("подтверждённая версия перед заполнением") }
+
+            let наполнитель = том.appending(path: "наполнитель")
+            try Data().write(to: наполнитель, options: .withoutOverwriting)
+            let файл = try FileHandle(forWritingTo: наполнитель)
+            defer { try? файл.close() }
+            let блок = Data(repeating: 1, count: 4096)
+            for _ in 0..<4096 {
+                do { try файл.write(contentsOf: блок) }
+                catch { break }
+            }
+            _ = try сеанс.инструмент("editor_test_key", [:], ожидаетсяОтказ: true)
+            let отказ = try сеанс.инструмент("editor_selection", ["start": 0, "end": 0])["historyWriteFailure"] as? String
+            guard let отказ, отказ.contains("Недостаточно места"), отказ.contains("--скопировать-архив-редактора")
+            else { throw ОтказПроверки.результат("диагностика исчерпания места: \(отказ ?? "нет")") }
+            let после = try сеанс.инструмент("editor_read_board", [:])
+            guard NSDictionary(dictionary: доска).isEqual(to: после)
+            else { throw ОтказПроверки.результат("редактор принял несохранённый ввод") }
+            return версия
+        }
+        let сегмент = архив.appending(path: "сегмент.fumobs")
+        let исходныеБайты = try Data(contentsOf: сегмент)
+        let данные = try прочитатьАрхив(программа, каталог: каталог,
+            ["--скопировать-архив-редактора", архив.path, копия.path], статус: 0)
+        guard let квитанция = try JSONSerialization.jsonObject(with: данные) as? Объект,
+              квитанция["записей"] as? Int == 2, let хвост = квитанция["байтХвоста"] as? Int,
+              try Data(contentsOf: сегмент) == исходныеБайты
+        else { throw ОтказПроверки.результат("подтверждённая копия переполненного архива") }
+        try сОкном(программа, корень: корень, каталог: копия) { сеанс in
+            let доска = try сеанс.инструмент("editor_read_board", [:])
+            guard доска["text"] as? String == "p", let версия = доска["version"] as? Объект,
+                  NSDictionary(dictionary: версия).isEqual(to: основание)
+            else { throw ОтказПроверки.результат("точная версия восстановленной копии") }
+            _ = try сеанс.инструмент("editor_test_key", [:])
+            guard try сеанс.инструмент("editor_read_board", [:])["text"] as? String == "pp"
+            else { throw ОтказПроверки.результат("продолжение на новом носителе") }
+        }
+        print("Редактор отклонил ввод при ENOSPC и продолжил с той же версии на новом носителе. Исключено байтов хвоста: \(хвост).")
+    } catch {
+        try? образДиска(["detach", том.path])
+        throw error
+    }
+    try образДиска(["detach", том.path])
+}
+
 func выполнить() throws {
     var аргументы = Array(CommandLine.arguments.dropFirst())
     if аргументы.count == 3, аргументы[0] == "--записать-активный-LEAP",
@@ -979,6 +1050,8 @@ func выполнить() throws {
         try записатьАктивныйLEAP(URL(filePath: аргументы[1]), каталог: URL(filePath: аргументы[2]))
         return
     }
+    let проверитьМесто = аргументы.last == "--нехватка-места"
+    if проверитьМесто { аргументы.removeLast() }
     let проверитьОтзыв = аргументы.last == "--отзыв-чтения"
     if проверитьОтзыв { аргументы.removeLast() }
     let нуженПоказ = аргументы.last != "--без-предъявления"
@@ -994,6 +1067,10 @@ func выполнить() throws {
     try файлы.getRelationship(&отношение, ofDirectoryAt: корень, toItemAt: каталог)
     guard отношение == .other, try файлы.contentsOfDirectory(atPath: каталог.path).isEmpty
     else { throw ОтказПроверки.каталог }
+    if проверитьМесто {
+        try проверитьНехваткуМеста(программа, корень: корень, каталог: каталог)
+        return
+    }
     if проверитьОтзыв {
         try сОкном(программа, корень: корень, каталог: каталог) { сеанс in
             try сеанс.ждатьПоверхность(подключена: true)
