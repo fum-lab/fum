@@ -579,7 +579,7 @@ public final class ЖурналПредъявленияFUMA {
             этапы: интервалы.mapValues(СводкаВвода.Распределение.init))
     }
 
-    public struct ПовторРазбиения: Sendable {
+    public struct ПовторРазбиения: Encodable, Sendable {
         public let кадр: Int
         public let версия: СсылкаНаВерсиюFUMA
         public let строк: Int
