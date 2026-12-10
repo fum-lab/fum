@@ -2086,20 +2086,26 @@ case "${1:-}" in
             '{"сценарий":"--vz-dbgclaim-el1","уровень":1,"слова":$words[0],"образSHA256":$image,
               "контрольSHA256":$control,"состояниеВосстановлено":true,"подменаОтклонена":true}'
         ;;
-    --vz-биты-системных-регистров-el1|--vz-общие-регистры-el1)
+    --vz-биты-системных-регистров-el1|--vz-общие-регистры-el1|--vz-запись-disr-el1)
         [[ $# == 2 && $2 == --квитанция && -f ${FUMA_A64_GRAPH_FORMS:-} ]] || exit 2
         build_vz
         stem=vz-system-register-bits-el1
         source="$source_dir/проба-бита-системных-регистров-el1.S"
         registers='AFSR[01]_EL1|AMAIR_EL1|SPSel'
         count=4
+        flags=()
         if [[ $1 == --vz-общие-регистры-el1 ]]; then
             stem=vz-shared-registers-el1
             source="$source_dir/проба-общих-регистров-el1.S"
             registers='FPCR|FPSR|NZCV|TPIDR_EL0|TPIDRRO_EL0'
             count=5
+        elif [[ $1 == --vz-запись-disr-el1 ]]; then
+            stem=vz-disr-el1
+            registers=DISR_EL1
+            count=1
+            flags=(-DFUMA_DISR)
         fi
-        assemble_source "$stem" "$source"
+        assemble_source "$stem" "$source" ${flags[@]+"${flags[@]}"}
         words="$output/$stem.words.json"
         "$llvm_bin/llvm-objdump" -d "$output/$stem.o" |
             awk -v registers="$registers" '$3 == "mrs" && $5 ~ ("^(" registers ")$") ||
@@ -2112,10 +2118,19 @@ case "${1:-}" in
         hashes=()
         for ((index=1; index<=count; index++)); do
             control="$stem-control-$index"
-            assemble_source "$control" "$source" "-DFUMA_CONTROL=$index"
+            assemble_source "$control" "$source" "-DFUMA_CONTROL=$index" ${flags[@]+"${flags[@]}"}
             expect_vz_timeout "$output/$control.Image" "$output/$control.stdout" "$output/$control.stderr"
             hashes+=("$(shasum -a 256 < "$output/$control.Image" | cut -d' ' -f1)")
         done
+        if [[ $1 == --vz-запись-disr-el1 ]]; then
+            jq -cn --slurpfile words "$words" \
+                --arg image "$(shasum -a 256 < "$output/$stem.Image" | cut -d' ' -f1)" \
+                --arg control "${hashes[0]}" \
+                '{"сценарий":"--vz-запись-disr-el1","уровень":1,"слова":$words[0],"бит":0,
+                  "чтениеПослеЗаписи":"без-изменения","состояниеВосстановлено":true,
+                  "образSHA256":$image,"контрольSHA256":$control}'
+            exit
+        fi
         if [[ $1 == --vz-общие-регистры-el1 ]]; then
             jq -cn --slurpfile words "$words" \
                 --arg image "$(shasum -a 256 < "$output/$stem.Image" | cut -d' ' -f1)" \

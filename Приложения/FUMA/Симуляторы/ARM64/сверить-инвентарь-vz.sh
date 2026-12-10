@@ -143,6 +143,7 @@ jq -e '
 : > "$build/pauth-регистры-el1.json"
 : > "$build/общие-регистры-el1.json"
 : > "$build/dbgclaim-el1.json"
+: > "$build/disr-el1.json"
 : > "$build/lor-регистры-el1.json"
 : > "$build/state-writes-el1.json"
 : > "$build/addressed-tlbi-el1.json"
@@ -444,6 +445,7 @@ if [[ ${2:-} == --исполнение ]]; then
         FUMA_A64_GRAPH_FORMS="$build/формы.json" bash "$p/проверить.sh" --vz-оставшаяся-память-el0 --квитанция > "$build/remaining-memory-el0.json"
     fi
     FUMA_A64_GRAPH_FORMS="$build/формы.json" bash "$p/проверить.sh" --vz-общие-регистры-el1 --квитанция > "$build/общие-регистры-el1.json"
+    FUMA_A64_GRAPH_FORMS="$build/формы.json" bash "$p/проверить.sh" --vz-запись-disr-el1 --квитанция > "$build/disr-el1.json"
     bash "$p/проверить.sh" --vz-dbgclaim-el1 --квитанция > "$build/dbgclaim-el1.json"
     if jq -e '.LORID_EL1 == "0000000000000000"' "$build/снимок-системных.json" >/dev/null; then
         bash "$p/проверить.sh" --vz-lor-регистры-el1 --квитанция > "$build/lor-регистры-el1.json"
@@ -939,4 +941,5 @@ jq -e --arg snapshotMode extra-id --argjson requireObserved "$require_observed" 
     jq -e --slurpfile actual "$build/общие-регистры-el1.json" --slurpfile registers "$build/регистры.json" -f "$p/сверить-общие-регистры-el1.jq" |
     jq -e --slurpfile claim "$build/dbgclaim-el1.json" --slurpfile registers "$build/регистры.json" -f "$p/сверить-dbgclaim-el1.jq" |
     jq -e --slurpfile actual "$build/lor-регистры-el1.json" --slurpfile registers "$build/регистры.json" -f "$p/сверить-lor-el1.jq" |
+    jq -e --slurpfile actual "$build/disr-el1.json" --slurpfile registers "$build/регистры.json" -f "$p/сверить-псевдонимы-регистров-el1.jq" |
     jq -e -f "$p/свести-метаданные-привязок-a64.jq"
