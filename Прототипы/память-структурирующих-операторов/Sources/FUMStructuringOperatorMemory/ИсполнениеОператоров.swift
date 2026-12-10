@@ -56,12 +56,6 @@ public enum ЗначениеОператора: Equatable, Encodable, Sendable {
   }
 }
 
-public struct СледШагаОператора: Equatable, Encodable, Sendable {
-  public let идентификатор: String
-  public let хэшВхода: String
-  public let хэшВыхода: String
-}
-
 public struct СледПравилаОператора: Equatable, Encodable, Sendable {
   public let шаг: String
   public let правило: String
@@ -395,7 +389,7 @@ extension AutomationExecutor {
         throw ОшибкаИсполнения(
           отказ.код, отказ.пояснение, позицияБайта: отказ.позицияБайта,
           началоПоследовательности: отказ.началоПоследовательности, индексШага: шаги.count,
-          идентификаторШага: определение.шаги[шаги.count].идентификатор)
+          идентификаторШага: определение.шаги[шаги.count].идентификатор, завершённыеШаги: шаги)
       }
       throw error
     }

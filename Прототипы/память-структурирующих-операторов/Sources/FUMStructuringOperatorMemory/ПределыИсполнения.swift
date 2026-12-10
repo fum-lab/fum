@@ -1,3 +1,9 @@
+public struct СледШагаОператора: Equatable, Sendable {
+  public let идентификатор: String
+  public let хэшВхода: String
+  public let хэшВыхода: String
+}
+
 public struct ОшибкаИсполнения: Error, Equatable, Sendable {
   public let код: String
   public let пояснение: String
@@ -6,6 +12,7 @@ public struct ОшибкаИсполнения: Error, Equatable, Sendable {
 
   public let индексШага: Int?
   public let идентификаторШага: String?
+  public let завершённыеШаги: [СледШагаОператора]?
 
   // Координаты нужны архиву, а равенство диагностик общее для интерпретатора и транслятора.
   public static func == (левый: Self, правый: Self) -> Bool {
@@ -16,7 +23,8 @@ public struct ОшибкаИсполнения: Error, Equatable, Sendable {
 
   init(
     _ код: String, _ пояснение: String, позицияБайта: Int? = nil,
-    началоПоследовательности: Int? = nil, индексШага: Int? = nil, идентификаторШага: String? = nil
+    началоПоследовательности: Int? = nil, индексШага: Int? = nil, идентификаторШага: String? = nil,
+    завершённыеШаги: [СледШагаОператора]? = nil
   ) {
     self.код = код
     self.пояснение = пояснение
@@ -24,10 +32,12 @@ public struct ОшибкаИсполнения: Error, Equatable, Sendable {
     self.началоПоследовательности = началоПоследовательности
     self.индексШага = индексШага
     self.идентификаторШага = идентификаторШага
+    self.завершённыеШаги = завершённыеШаги
   }
 }
 
 #if !hasFeature(Embedded)
+extension СледШагаОператора: Codable {}
 extension ОшибкаИсполнения: Encodable {
   private enum CodingKeys: String, CodingKey {
     case код, пояснение, позицияБайта, началоПоследовательности
