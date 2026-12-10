@@ -84,9 +84,12 @@ static int property_block_number(PropertySpan span) {
     return (int)(point / PROPERTY_BLOCK);
 }
 
+static uint64_t property_source_bytes;
+
 static int build_property_record(PropertySpan source, unsigned kind, uint32_t block,
                                  PropertyRange *ranges, uint32_t capacity, uint32_t *count) {
     uint32_t used = 0;
+    property_source_bytes += (uint64_t)(source.end - source.start);
     while (source.start < source.end) {
         const unsigned char *newline = separator(source, '\n');
         PropertySpan line = {source.start, newline};
@@ -322,6 +325,36 @@ static int check_property_pages(const PropertySpan *sources) {
     return build_property_page(sources[0], PROPERTY_KINDS, 0, &rejected) && rejected.version == 0 ? 0 : 1;
 }
 
+typedef struct { uint64_t ticks, source_bytes, blocks, frames, disk_hits; } PropertyMeasurement;
+typedef struct {
+    uint64_t magic, frequency;
+    PropertyMeasurement phases[2][3];
+    unsigned char padding[512 - 2 * sizeof(uint64_t) - 6 * sizeof(PropertyMeasurement)];
+} PropertyMeasurements;
+
+_Static_assert(sizeof(PropertyMeasurements) == 512, "UCD measurements sector size");
+static PropertyMeasurements property_measurements;
+
+const PropertyMeasurements *fuma_property_measurements(void) { return &property_measurements; }
+
+static uint64_t property_counter(void) {
+    uint64_t value;
+    __asm__ volatile ("isb; mrs %0, CNTVCT_EL0" : "=r"(value) :: "memory");
+    return value;
+}
+
+static int measure_ring(const PropertySpan *sources, const uint32_t *ring, PropertyReader read_property,
+                        PropertyMeasurement *measurement) {
+    const uint64_t source_bytes = property_source_bytes;
+    const uint32_t blocks = property_cache.builds, frames = property_page_builds, hits = property_disk_hits;
+    const uint64_t started = property_counter();
+    const Value result = segment_string(sources, ring, 2, read_property);
+    const uint64_t elapsed = property_counter() - started;
+    *measurement = (PropertyMeasurement){elapsed, property_source_bytes - source_bytes,
+        property_cache.builds - blocks, property_page_builds - frames, property_disk_hits - hits};
+    return one_cluster(result, 2, 3) && elapsed != 0;
+}
+
 static int check_segment_requests(const PropertySpan *sources, PropertyReader read_property,
                                   uint32_t frames_per_block) {
     const uint32_t ring[] = {0x0041, 0x030a};
@@ -330,12 +363,13 @@ static int check_segment_requests(const PropertySpan *sources, PropertyReader re
     property_cache.count = property_cache.used = property_cache.builds = property_cache.hits = 0;
     property_page_builds = 0;
     const uint32_t initial_disk_hits = property_disk_hits;
-    if (!one_cluster(segment_string(sources, ring, 2, read_property), 2, 3) ||
+    PropertyMeasurement *phases = property_measurements.phases[frames_per_block != 0];
+    if (!measure_ring(sources, ring, read_property, &phases[0]) ||
         property_cache.builds != 2 || property_cache.hits != 0 || property_page_builds + property_disk_hits - initial_disk_hits != 2 * frames_per_block) return 1;
-    if (!one_cluster(segment_string(sources, ring, 2, read_property), 2, 3) ||
+    if (!measure_ring(sources, ring, read_property, &phases[1]) ||
         property_cache.builds != 2 || property_cache.hits != 2 || property_page_builds + property_disk_hits - initial_disk_hits != property_cache.builds * frames_per_block) return 1;
     property_cache.count = property_cache.used = 0;
-    if (!one_cluster(segment_string(sources, ring, 2, read_property), 2, 3) ||
+    if (!measure_ring(sources, ring, read_property, &phases[2]) ||
         property_cache.builds != 4 || property_cache.hits != 2) return 1;
     if (!one_cluster(segment_string(sources, emoji, 3, read_property), 3, 11) ||
         !one_cluster(segment_string(sources, indic, 3, read_property), 3, 9)) return 1;
@@ -346,6 +380,8 @@ static int check_segment_requests(const PropertySpan *sources, PropertyReader re
 int fuma_check_graphemes(const unsigned char *gcb_source, uint32_t gcb_length,
                          const unsigned char *incb_source, uint32_t incb_length,
                          const unsigned char *emoji_source, uint32_t emoji_length) {
+    property_measurements.magic = 0x31304d4455435546; // FUCUDM01
+    __asm__ volatile ("mrs %0, CNTFRQ_EL0" : "=r"(property_measurements.frequency));
     const PropertySpan sources[] = {{gcb_source,gcb_source + gcb_length},
         {incb_source,incb_source + incb_length}, {emoji_source,emoji_source + emoji_length}};
     if (check_segment_requests(sources, build_property_record, 0) || check_property_pages(sources))

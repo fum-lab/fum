@@ -102,6 +102,13 @@ _start:
     bl fuma_check_graphemes
 #ifdef FUMA_A64_UCD_DISK
     cbnz w0, .Lwait
+#ifdef FUMA_A64_UCD_DISK_WRITE
+    bl fuma_property_measurements
+    mov x1, #8
+    mov w2, #512
+    bl .LucdWriteDisk
+    cbnz w0, .Lwait
+#endif
     adr x9, .Lavail
     ldrh w10, [x9, #2]
     cmp w10, #FUMA_UCD_DISK_REQUESTS
@@ -190,6 +197,9 @@ fuma_try_property_disk_page:
     .global fuma_publish_property_disk_page
 fuma_publish_property_disk_page:
 #ifdef FUMA_A64_UCD_DISK_WRITE
+    mov x1, #0
+    mov w2, #4096
+.LucdWriteDisk:
     stp x23, x30, [sp, #-48]!
     mrs x10, SCTLR_EL1
     str x10, [sp, #16]
@@ -202,7 +212,8 @@ fuma_publish_property_disk_page:
     ldp x27, x28, [x9]
     adr x9, .Ldesc
     str x0, [x9, #16]
-    mov x0, #0
+    str w2, [x9, #24]
+    mov x0, x1
     bl .LwriteSnapshotSector
     ldr x10, [sp, #16]
     dsb sy

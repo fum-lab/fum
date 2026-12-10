@@ -76,7 +76,7 @@ for variant in journal changed changed-gcb disk disk-corrupt disk-write; do
         if [[ $variant == disk ]]; then hits=3; fi
         disk_flags=(-DFUMA_A64_UCD_DISK "-DFUMA_UCD_DISK_CRC=$page_crc" "-DFUMA_UCD_DISK_HITS=$hits")
         if [[ $variant == disk-write ]]; then
-            disk_flags+=(-DFUMA_A64_UCD_DISK_WRITE -DFUMA_UCD_DISK_REQUESTS=3)
+            disk_flags+=(-DFUMA_A64_UCD_DISK_WRITE -DFUMA_UCD_DISK_REQUESTS=5)
         else
             disk_flags+=(-DFUMA_UCD_DISK_REQUESTS=1)
         fi
@@ -108,13 +108,31 @@ bounded "$output/vz" --проверить-arm64 "$scratch/disk-corrupt.Image" "$
 for variant in disk disk-corrupt; do
     printf 'FUMA:VZ:PSCI:OFF\n' | cmp - "$scratch/$variant.stdout"
 done
-dd if=/dev/zero of="$scratch/ucd-page-written.bin" bs=4096 count=1 2>/dev/null
+dd if=/dev/zero of="$scratch/ucd-page-written.bin" bs=512 count=9 2>/dev/null
 bounded "$output/vz" --проверить-arm64 "$scratch/disk-write.Image" "$scratch/ucd-page-written.bin" --запись > "$scratch/disk-write.stdout"
 printf 'FUMA:VZ:PSCI:OFF\n' | cmp - "$scratch/disk-write.stdout"
-cmp "$scratch/ucd-page.bin" "$scratch/ucd-page-written.bin"
+dd if="$scratch/ucd-page-written.bin" bs=512 count=8 2>/dev/null | cmp "$scratch/ucd-page.bin" -
 bounded "$output/vz" --проверить-arm64 "$scratch/disk.Image" "$scratch/ucd-page-written.bin" > "$scratch/disk-replay.stdout"
 printf 'FUMA:VZ:PSCI:OFF\n' | cmp - "$scratch/disk-replay.stdout"
-cmp "$scratch/ucd-page.bin" "$scratch/ucd-page-written.bin"
+dd if="$scratch/ucd-page-written.bin" bs=512 count=8 2>/dev/null | cmp "$scratch/ucd-page.bin" -
+dd if="$scratch/ucd-page-written.bin" bs=512 skip=8 count=1 2>/dev/null |
+    perl -0777 -ne '
+        die "UCD receipt size or magic" unless length($_)==512 && substr($_,0,8) eq "FUCUDM01";
+        my ($frequency,@values)=unpack("Q<31",substr($_,8));
+        die "invalid timer" unless $frequency > 0;
+        print "режим\tфаза\tнс\tбайты-источников\tблоки\tновые-кадры\tкадры-из-кэша\n";
+        for my $mode ("записи","страницы") {
+            for my $phase (0..2) {
+                my ($ticks,$bytes,$blocks,$frames,$hits)=splice(@values,0,5);
+                die "invalid UCD measurement" unless $ticks > 0 &&
+                    ($phase==1 ? !$bytes && !$blocks && !$frames && !$hits :
+                    $bytes>0 && $blocks==2 && ($mode eq "записи" ? !$frames && !$hits :
+                    $frames==6 && !$hits));
+                printf "%s\t%d\t%.0f\t%d\t%d\t%d\t%d\n",
+                    $mode,$phase,$ticks*1e9/$frequency,$bytes,$blocks,$frames,$hits;
+            }
+        }
+    ' | tee "$scratch/фазы-ucd.tsv"
 printf 'Apple VM: гость записал и подтвердил FLUSH кадра GCB, новый гость использовал дисковую копию\n'
 printf 'Apple VM: кадр GCB прочитан с диска и использован трижды, повреждённый кадр пересчитан\n'
 printf 'Apple VM: графемы UCD: холодный запрос, попадание и сброс кэша, ZWJ и индийская конъюнкта совпали\n'
