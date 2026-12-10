@@ -67,7 +67,7 @@ import Testing
             7,["сложить",9223372036854775807,1]]}}
       """#.utf8)
     let граф = try ВоспроизводимыйГраф(данные)
-    let файл = пакет.appendingPathComponent(".build/выбор-\(UUID().uuidString).json")
+    let файл = try каталогПродуктов().appendingPathComponent("выбор-\(UUID().uuidString).json")
     defer { try? FileManager.default.removeItem(at: файл) }
     #expect(throws: (any Error).self) {
       try граф.записать(#"{"выбор":true,"датчик":5}"#, в: файл)
@@ -81,7 +81,7 @@ import Testing
       .appendingPathComponent("fuma/packages/граница-записи/два-источника.json")
     let данные = try Data(contentsOf: путь)
     let граф = try ВоспроизводимыйГраф(данные)
-    let файл = пакет.appendingPathComponent(".build/сечение-\(UUID()).json")
+    let файл = try каталогПродуктов().appendingPathComponent("сечение-\(UUID()).json")
     defer { try? FileManager.default.removeItem(at: файл) }
     let вход = #"{"яркость":\#(яркость),"порог":7,"версияПризнака":"v1","прежнийВывод":9}"#
     _ = try граф.записать(вход, в: файл)
@@ -105,7 +105,7 @@ import Testing
     let исходный = try ВоспроизводимыйГраф(данные)
     let новый = try ВоспроизводимыйГраф(Data(String(decoding: данные, as: UTF8.self)
       .replacingOccurrences(of: "умножить", with: "сложить").utf8))
-    let файл = пакет.appendingPathComponent(".build/сравнение-\(UUID()).json")
+    let файл = try каталогПродуктов().appendingPathComponent("сравнение-\(UUID()).json")
     defer { try? FileManager.default.removeItem(at: файл) }
     let ширина = Int.max / 2 + 1
     _ = try исходный.записать(вход.replacingOccurrences(of: "320", with: String(ширина)), в: файл)
@@ -133,13 +133,17 @@ import Testing
 
   private final class ПакетПроверки: NSObject {}
 
-  private func проверитьОтчёт(_ команда: [String], _ образец: some Encodable) throws {
+  private func каталогПродуктов() throws -> URL {
     #if os(macOS)
     let продукт = Bundle(for: ПакетПроверки.self).bundleURL
     #else
     let продукт = try #require(Bundle.main.executableURL)
     #endif
-    let инструмент = продукт.deletingLastPathComponent().appendingPathComponent("FUMStructuringOperatorMemoryProbe")
+    return продукт.deletingLastPathComponent()
+  }
+
+  private func проверитьОтчёт(_ команда: [String], _ образец: some Encodable) throws {
+    let инструмент = try каталогПродуктов().appendingPathComponent("FUMStructuringOperatorMemoryProbe")
     let запуск = try ЗапускПроверки(инструмент, команда, папка: пакет)
     try #require(запуск.код == 0)
     let отчёт = try JSONSerialization.jsonObject(with: запуск.вывод) as? NSDictionary
@@ -150,7 +154,7 @@ import Testing
   @Test func записьПовторИПеревод() throws {
     let данные = try программа()
     let граф = try ВоспроизводимыйГраф(данные)
-    let файл = пакет.appendingPathComponent(".build/граница-\(UUID().uuidString).json")
+    let файл = try каталогПродуктов().appendingPathComponent("граница-\(UUID().uuidString).json")
     defer { try? FileManager.default.removeItem(at: файл) }
     #expect(throws: (any Error).self) { try граф.записать("{}", в: файл) }
     #expect(throws: (any Error).self) {
@@ -200,7 +204,7 @@ import Testing
       ]
       let данные = try JSONSerialization.data(withJSONObject: схема, options: [.sortedKeys])
       let граф = try ВоспроизводимыйГраф(данные)
-      let файл = пакет.appendingPathComponent(".build/согласование-\(UUID().uuidString).json")
+      let файл = try каталогПродуктов().appendingPathComponent("согласование-\(UUID().uuidString).json")
       defer { try? FileManager.default.removeItem(at: файл) }
       _ = try граф.записать(#"{"а":2,"б":4,"в":7}"#, в: файл)
       let повтор = try ВоспроизводимыйГраф.открыть(файл)
@@ -226,7 +230,7 @@ import Testing
       }
       """#.utf8)
     let граф = try ВоспроизводимыйГраф(программа)
-    let файл = пакет.appendingPathComponent(".build/отказы-ветвей-\(UUID().uuidString).json")
+    let файл = try каталогПродуктов().appendingPathComponent("отказы-ветвей-\(UUID().uuidString).json")
     defer { try? FileManager.default.removeItem(at: файл) }
     let запись = try граф.записать("{}", в: файл)
     let ограничение = ПределыИсполнения(байтовРезультата: 24)
@@ -253,7 +257,7 @@ import Testing
     результат["ширина"] = 999
     граф["результат"] = результат
     описание["граф"] = граф
-    let каталог = пакет.appendingPathComponent(".build/отказ-размера-\(UUID().uuidString)")
+    let каталог = try каталогПродуктов().appendingPathComponent("отказ-размера-\(UUID().uuidString)")
     defer { try? FileManager.default.removeItem(at: каталог) }
     let журнал = try ЖурналРазмеровFUMA(
       программа: JSONSerialization.data(withJSONObject: описание), каталог: каталог)
@@ -271,7 +275,7 @@ import Testing
   @Test func реальныйРазмерТребуетЗаписьИВоспроизводится() throws {
     let данные = try Data(contentsOf: пакет.deletingLastPathComponent().deletingLastPathComponent()
       .appendingPathComponent("fuma/packages/граница-записи/размер-поверхности.json"))
-    let каталог = пакет.appendingPathComponent(".build/размеры-\(UUID().uuidString)")
+    let каталог = try каталогПродуктов().appendingPathComponent("размеры-\(UUID().uuidString)")
     defer { try? FileManager.default.removeItem(at: каталог) }
     let журнал = try ЖурналРазмеровFUMA(программа: данные, каталог: каталог)
     let первый = try журнал.подтвердить(ширина: 1280, высота: 220, масштаб: 2)
