@@ -1,4 +1,5 @@
 import CryptoKit
+import Darwin
 import Dispatch
 import Foundation
 import FUMStructuringOperatorMemory
@@ -693,21 +694,42 @@ public final class ИсторияПарногоУзлаFUMA {
               let ожидаемая = рецепт.границыКопий[интервал],
               let замер = выбор.замеры.first(where: { $0.интервал == интервал })
         else { throw ОтказИстории.неверныйВход }
-        let префикс = каталог.appendingPathComponent("префикс", isDirectory: true)
+        let назначение = open(каталог.path, O_RDONLY | O_DIRECTORY | O_CLOEXEC | O_NOFOLLOW)
+        guard назначение >= 0 else { throw ОшибкаКонтейнера.система(errno) }
+        defer { _ = Darwin.close(назначение) }
+        let имя = String(интервал)
+        var сведения = stat()
+        guard fstatat(назначение, имя, &сведения, AT_SYMLINK_NOFOLLOW) != 0
+        else { throw ОшибкаКонтейнера.система(EEXIST) }
+        guard errno == ENOENT else { throw ОшибкаКонтейнера.система(errno) }
+
+        let подготовка = каталог.appendingPathComponent(".восстановление-" + UUID().uuidString, isDirectory: true)
+        let файлы = FileManager.default
+        try файлы.createDirectory(at: подготовка, withIntermediateDirectories: false,
+                                  attributes: [.posixPermissions: 0o700])
+        defer { try? файлы.removeItem(at: подготовка) }
+        let префикс = подготовка.appendingPathComponent("префикс", isDirectory: true)
         try FileManager.default.createDirectory(at: префикс, withIntermediateDirectories: false,
                                                 attributes: [.posixPermissions: 0o700])
         try история.скопироватьПрефикс(в: префикс, до: рецепт.префикс)
         let узел = try ИсторияПарногоУзлаFUMA(открыть: префикс, толькоЧтение: true)
         guard узел.история.ссылкаНаВерсию == выбор.опора,
               let результат = try узел.собратьЗамерыПлотности(рецепт.сценарий, интервалы: [интервал],
-                   в: каталог, пределЗамеров: рецепт.пределЗамеров).first,
+                   в: подготовка, пределЗамеров: рецепт.пределЗамеров).first,
               результат.след == замер.след, результат.приростБайт == замер.приростБайт
         else { throw ОтказИстории.неверныйВход }
-        let папка = каталог.appendingPathComponent(String(интервал))
+        let папка = подготовка.appendingPathComponent(имя)
         let копия = try Сегмент(кореньДанных: папка, запись: false, создать: false)
         guard try копия.границаПодтверждённогоПрефикса() == ожидаемая else {
             throw ОтказИстории.неверныйВход
         }
+        копия.закрыть()
+        guard renameatx_np(AT_FDCWD, папка.path, назначение, имя, UInt32(RENAME_EXCL)) == 0 else {
+            if errno == EINTR { throw ОшибкаКонтейнера.копияНеПодтверждена }
+            throw ОшибкаКонтейнера.система(errno)
+        }
+        do { try ФайловыеОперации.системные.синхронизация(назначение) }
+        catch { throw ОшибкаКонтейнера.копияНеПодтверждена }
         return результат
     }
 

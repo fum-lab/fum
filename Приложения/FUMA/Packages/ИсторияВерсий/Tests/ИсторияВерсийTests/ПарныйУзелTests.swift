@@ -201,6 +201,18 @@ private func продолжитьВНовомПроцессе(_ каталог: 
         try автономный.восстановитьИзмереннуюКопию(интервал: 3, в: изРецепта)
     }
     #expect(try FileManager.default.contentsOfDirectory(atPath: изРецепта.path).isEmpty)
+    let занятоеНазначение = каталог.appendingPathComponent("занятое-назначение")
+    let существующаяКопия = занятоеНазначение.appendingPathComponent("2")
+    try FileManager.default.createDirectory(at: существующаяКопия, withIntermediateDirectories: true)
+    let маркер = существующаяКопия.appendingPathComponent("сохранить")
+    let исходныйМаркер = Data([18, 19])
+    try исходныйМаркер.write(to: маркер)
+    #expect(throws: (any Error).self) {
+        try автономный.восстановитьИзмереннуюКопию(интервал: 2, в: занятоеНазначение)
+    }
+    #expect(try FileManager.default.contentsOfDirectory(atPath: занятоеНазначение.path) == ["2"])
+    #expect(try Data(contentsOf: маркер) == исходныйМаркер)
+
     let рабочийСегмент = безКопий.appendingPathComponent("сегмент.fumobs")
     let рабочиеБайты = try Data(contentsOf: рабочийСегмент)
     let отчётРецепта = try проверитьВНовомПроцессе(безКопий, Data(),
@@ -208,6 +220,7 @@ private func продолжитьВНовомПроцессе(_ каталог: 
     let изАрхива = try JSONDecoder().decode(Узел.ЗамерПлотности.self, from: отчётРецепта)
     #expect(изАрхива.след == сохранённыйЗамер.след)
     #expect(изАрхива.приростБайт == сохранённыйЗамер.приростБайт)
+    #expect(try FileManager.default.contentsOfDirectory(atPath: изРецепта.path) == ["2"])
     #expect(try Data(contentsOf: изРецепта.appending(path: "2/сегмент.fumobs")) == доПовтора)
     #expect(try Data(contentsOf: рабочийСегмент) == рабочиеБайты)
 
