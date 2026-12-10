@@ -53,6 +53,7 @@ struct СнимокЗначенийСцены: Codable {
         читать: "AppKit.NSSlider.maxValue(NSSlider)", писать: "AppKit.NSSlider.maxValue(NSSlider,Double) set")
     private static let изменитьРазмер = "AppKit.NSView.setFrameSize(NSView,Foundation.NSSize)"
     private static let изменитьНачало = "AppKit.NSView.setFrameOrigin(NSView,Foundation.NSPoint)"
+    static let записьЗаголовкаОкна = "AppKit.NSWindow.title(NSWindow,String) set"
     private static let рамкаВида = Поле(имя: "рамка", тип: .рамка, читать: "AppKit.NSView.frame(NSView)",
         писать: "AppKit.NSView.frame(NSView,Foundation.NSRect) set")
 
@@ -61,7 +62,7 @@ struct СнимокЗначенийСцены: Codable {
             Поле(имя: "рамка", тип: .рамка, читать: "AppKit.NSWindow.frame(NSWindow)",
                 писать: "AppKit.NSWindow.setFrame(NSWindow,Foundation.NSRect,Bool)", дополнительные: ["3": "false"]),
             Поле(имя: "заголовок", тип: .текст, читать: "AppKit.NSWindow.title(NSWindow)",
-                писать: "AppKit.NSWindow.title(NSWindow,String) set")
+                писать: записьЗаголовкаОкна)
         ],
         "AppKit.NSView.init(frame:Foundation.NSRect)": [рамкаВида],
         "AppKit.NSControl(NSControl)->NSView": [рамкаВида],
