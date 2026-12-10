@@ -372,3 +372,59 @@ public struct LiveEpisodeState: Codable, Equatable, Sendable {
     continuation = try container.decodeIfPresent(LiveContinuationState.self, forKey: .continuation)
   }
 }
+
+/// Сводка двух сохранённых ответов. Текст входа и ответов в отчёт не включается.
+public struct LiveRecordedVariantComparison: Encodable, Sendable {
+  public struct Side: Encodable, Sendable {
+    public let variantID: String
+    public let requestEventID: String
+    public let responseEventID: String
+    public let providerIdentity: LiveProviderIdentity
+    public let status: LiveModelResponseStatus
+    public let outputSHA256: String
+    public let charged: LiveBudget
+  }
+
+  public let ancestorSHA256: String
+  public let inputSHA256: String
+  public let moneyUnit: LiveMoneyUnit
+  public let first: Side
+  public let second: Side
+
+  public let sameResponse: Bool
+}
+
+extension LiveEpisodeState {
+  /// Всегда проверяет журнал повтором чистого редуктора. Внешний адаптер не вызывается.
+  public func compareRecordedVariants(_ firstID: String, _ secondID: String) throws
+    -> LiveRecordedVariantComparison {
+    let checked = try LiveEpisodeReducer.replay(passport: passport, events: events)
+    func variant(_ id: String) throws -> LiveModelVariantState {
+      guard let variant = checked.model.variants.first(where: { $0.proposal.variantID == id })
+      else { throw LiveEpisodeError.unknownReference(id) }
+      return variant
+    }
+    let first = try variant(firstID)
+    let second = try variant(secondID)
+    guard let checkpoint = checked.model.commonCheckpoint,
+          first.proposal.parentCheckpointID == checkpoint.checkpointID,
+          second.proposal.parentCheckpointID == checkpoint.checkpointID
+    else { throw LiveEpisodeError.unknownReference(first.proposal.parentCheckpointID) }
+    guard first.proposal.inputSHA256 == second.proposal.inputSHA256 else {
+      throw LiveEpisodeError.identityMismatch(field: "input_sha256",
+        expected: first.proposal.inputSHA256, actual: second.proposal.inputSHA256)
+    }
+    func side(_ variant: LiveModelVariantState) throws -> LiveRecordedVariantComparison.Side {
+      guard let response = variant.response, let eventID = variant.responseEventID
+      else { throw LiveEpisodeError.unknownReference(variant.proposal.requestID) }
+      return .init(variantID: variant.proposal.variantID, requestEventID: variant.requestEventID,
+        responseEventID: eventID, providerIdentity: response.providerIdentity, status: response.status,
+        outputSHA256: response.outputSHA256, charged: response.charged)
+    }
+    let firstSide = try side(first)
+    let secondSide = try side(second)
+    return .init(ancestorSHA256: checkpoint.ancestorSHA256, inputSHA256: first.proposal.inputSHA256,
+      moneyUnit: checked.passport.modelPolicy.moneyUnit, first: firstSide, second: secondSide,
+      sameResponse: firstSide.status == secondSide.status && firstSide.outputSHA256 == secondSide.outputSHA256)
+  }
+}

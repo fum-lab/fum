@@ -61,6 +61,49 @@ final class LiveEpisodeFixtureTests: XCTestCase {
     )
   }
 
+  func testComparisonRequiresSameInputAndPreservesRecordedCosts() throws {
+    let fixture = try LiveEpisodeFixture.run()
+    XCTAssertThrowsError(try fixture.state.compareRecordedVariants("variant-a", "variant-b"))
+    let input = try XCTUnwrap(fixture.state.model.variants.first?.proposal)
+    let events = fixture.events.prefix { event in
+      if case .budgetCheckpointCreated = event.payload { return false }
+      return true
+    }.map { event -> LiveEpisodeEvent in
+      let payload: LiveEpisodeEventPayload
+      switch event.payload {
+      case .modelRequestRecorded(let request) where request.proposal.variantID == "variant-b":
+        let second = request.proposal
+        payload = .modelRequestRecorded(.init(proposal: .init(
+          requestID: second.requestID, variantID: second.variantID,
+          parentCheckpointID: second.parentCheckpointID, inputObjectID: input.inputObjectID,
+          inputSHA256: input.inputSHA256, disclosureClass: second.disclosureClass,
+          purpose: second.purpose, reservation: second.reservation
+        )))
+      case .modelResponseRecorded(let response) where response.variantID == "variant-b":
+        payload = .modelResponseRecorded(.init(
+          responseID: response.responseID, requestID: response.requestID, variantID: response.variantID,
+          providerIdentity: response.providerIdentity, status: response.status, output: response.output,
+          outputSHA256: response.outputSHA256,
+          charged: .init(calls: 1, inputTokens: 4, outputTokens: 5, wallClockMilliseconds: 200,
+                         computeUnits: 120, moneyMicrounits: 0)
+        ))
+      default:
+        return event
+      }
+      return .init(episodeID: event.episodeID, eventID: event.eventID, sequence: event.sequence, payload: payload)
+    }
+    let state = try LiveEpisodeReducer.replay(passport: fixture.passport, events: events)
+    let comparison = try state.compareRecordedVariants("variant-a", "variant-b")
+    XCTAssertEqual(comparison.inputSHA256, input.inputSHA256)
+    XCTAssertEqual(comparison.moneyUnit, LiveMoneyUnit.none)
+    XCTAssertEqual(comparison.first.charged.wallClockMilliseconds, 100)
+    XCTAssertEqual(comparison.second.charged.wallClockMilliseconds, 200)
+    XCTAssertEqual(comparison.second.charged.outputTokens, 5)
+    XCTAssertFalse(comparison.sameResponse)
+    XCTAssertEqual(state.events, events)
+    XCTAssertNil(state.transition?.execution)
+  }
+
   func testFixtureReplaysAndRepeatsItsLastEventIdempotently() throws {
     let result = try LiveEpisodeFixture.run()
 
