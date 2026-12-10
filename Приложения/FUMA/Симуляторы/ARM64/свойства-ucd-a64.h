@@ -251,6 +251,39 @@ static int get_property_block(const PropertySpan *sources, uint32_t block, Prope
 
 static Value guest_int(uint32_t value) { return (Value){value, 0, INT}; }
 
+typedef struct { uint32_t kind, block, sector, crc; } PropertyDiskSlot;
+
+static Value property_disk_key(unsigned kind, uint32_t block) {
+    // Блоки Unicode занимают меньше 2^13. Вид занимает старшие разряды ключа.
+    return guest_int((kind << 13) | block);
+}
+
+uint32_t fuma_select_property_disk_slot(const PropertyDiskSlot *catalog, uint32_t count,
+                                        unsigned kind, uint32_t block) {
+    if (count > 32 || kind >= PROPERTY_KINDS || block > 0x10ffff / PROPERTY_BLOCK)
+        return 0;
+    cursor = 0;
+    failed = 0;
+    Value slots = reserve(ARRAY, count);
+    for (uint32_t index = 0; index < count; ++index) {
+        Value slot = reserve(OBJECT, 2);
+        if (failed) return 0;
+        cells[slot.data] = UCD_KEY("ключ");
+        cells[slot.data + 1] = property_disk_key(catalog[index].kind, catalog[index].block);
+        cells[slot.data + 2] = UCD_KEY("номер");
+        cells[slot.data + 3] = guest_int(index + 1);
+        cells[slots.data + index] = slot;
+    }
+    Value input = reserve(OBJECT, 2);
+    if (failed) return 0;
+    cells[input.data] = UCD_KEY("ключ");
+    cells[input.data + 1] = property_disk_key(kind, block);
+    cells[input.data + 2] = UCD_KEY("слоты");
+    cells[input.data + 3] = slots;
+    Value selected = path(catalog_main(input), UCD_KEY("номер"), 0);
+    return !failed && selected.kind == INT && selected.data <= count ? (uint32_t)selected.data : 0;
+}
+
 static Value block_value(const PropertyBlock *block) {
     Value object = reserve(OBJECT, PROPERTY_KINDS);
     if (failed) return object;

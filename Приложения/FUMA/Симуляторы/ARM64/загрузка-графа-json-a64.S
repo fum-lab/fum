@@ -144,20 +144,19 @@ _start:
 #endif
     .global fuma_try_property_disk_page
 fuma_try_property_disk_page:
+    mov w2, w0
+    mov w3, w1
+    adr x0, .LucdDiskCatalog
+    mov w1, #(.LucdDiskCatalogEnd - .LucdDiskCatalog) / 16
+    str x30, [sp, #-16]!
+    bl fuma_select_property_disk_slot
+    ldr x30, [sp], #16
+    cbz w0, .LucdDiskMiss
+    sub w0, w0, #1
     adr x9, .LucdDiskCatalog
-    adr x10, .LucdDiskCatalogEnd
+    add x9, x9, w0, uxtw #4
     mov w11, #1
-.LucdDiskFind:
-    cmp x9, x10
-    b.eq .LucdDiskMiss
-    ldp w12, w13, [x9]
-    cmp w0, w12
-    ccmp w1, w13, #0, eq
-    b.eq .LucdDiskFound
-    add x9, x9, #16
-    lsl w11, w11, #1
-    b .LucdDiskFind
-.LucdDiskFound:
+    lsl w11, w11, w0
     adr x10, .LucdDiskAttempted
     ldr w12, [x10]
     tst w12, w11

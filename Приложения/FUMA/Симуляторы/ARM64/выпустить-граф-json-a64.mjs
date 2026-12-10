@@ -258,6 +258,7 @@ require(streaming || graphemeProperty || (Array.isArray(cases) && cases.length >
 if (streaming || graphemeProperty) {
   if (graphemeProperty) {
     emitProgram(read(new URL('../../../../fuma/packages/правила-unicode/графемы.json', import.meta.url)), 'segment_main');
+    emitProgram(read(new URL('../../../../fuma/packages/правила-unicode/выбрать-кадр.json', import.meta.url)), 'catalog_main');
     for (const [name, values] of [['gcb_number',gcb], ['incb_number',incb]]) {
       const branches = Object.entries(values).map(([label, index]) =>
         'if (same_text(value, text(' + JSON.stringify(label) + ', ' + label.length + '))) return ' + index + ';');
