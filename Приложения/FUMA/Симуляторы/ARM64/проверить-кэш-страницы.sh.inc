@@ -549,20 +549,24 @@ if "$page_cache_provenance"; then
             ' -- "$disk" "$temp/three-bank-disk" "$third_address" "$temp/three-bank.rusage" >> "$indexed_receipts"
             printf 'Apple VM: адрес %s восстановлен на диске с рецептами и сохранённым наблюдением\n' "$third_address"
         done
-        /usr/bin/perl -0777 -pe '
-            substr($_,32,8)=pack("Q<",4120);
-            substr($_,76,4)=pack("V",0);
-            substr($_,88,24)=pack("Q<3",11,4400,21);
-            $_ .= "\0"x(24*512);
-        ' -- "$temp/three-bank-disk" > "$disk"
-        cp "$disk" "$expected"
-        guest_pages > "$temp/sequence.stdout" 2> "$temp/sequence.stderr"
-        [[ ! -s "$temp/sequence.stderr" ]]
-        cmp <(printf 'FUMA:VZ:PSCI:OFF\n') "$temp/sequence.stdout"
-        dd if="$disk" bs=512 skip=272 count=24 2>/dev/null |
-            cmp <(cat "$temp/expected-4120.bin" "$temp/expected-4400.bin" "$temp/expected-4120.bin") -
-        cmp <(head -c "$((272*512))" "$expected") <(head -c "$((272*512))" "$disk")
-        printf 'Apple VM: один кадр, адреса 4120 → 4400 → 4120 в одном запуске\n'
+        for middle in 4400 4440; do
+            middle_budget=21
+            [[ $middle == 4400 ]] || middle_budget=31
+            /usr/bin/perl -0777 -pe 'BEGIN { ($middle,$budget)=splice(@ARGV,0,2) }
+                substr($_,32,8)=pack("Q<",4120);
+                substr($_,76,4)=pack("V",0);
+                substr($_,88,24)=pack("Q<3",11,$middle,$budget);
+                $_ .= "\0"x(24*512);
+            ' -- "$middle" "$middle_budget" "$temp/three-bank-disk" > "$disk"
+            cp "$disk" "$expected"
+            guest_pages > "$temp/sequence.stdout" 2> "$temp/sequence.stderr"
+            [[ ! -s "$temp/sequence.stderr" ]]
+            cmp <(printf 'FUMA:VZ:PSCI:OFF\n') "$temp/sequence.stdout"
+            dd if="$disk" bs=512 skip=272 count=24 2>/dev/null |
+                cmp <(cat "$temp/expected-4120.bin" "$temp/expected-$middle.bin" "$temp/expected-4120.bin") -
+            cmp <(head -c "$((272*512))" "$expected") <(head -c "$((272*512))" "$disk")
+            printf 'Apple VM: один кадр, адреса 4120 → %s → 4120 в одном запуске\n' "$middle"
+        done
         for refusal in wrong-semantics budget missing-leaf corrupt-observation view-missing-source mixed-wrong-semantics \
             nested-missing-source nested-cycle nested-budget \
             nested-missing-source-receipt nested-cycle-receipt nested-budget-receipt; do
@@ -637,6 +641,29 @@ if "$page_cache_provenance"; then
                     die "rejection changed disk" unless $disk eq $before;
                     print "Apple VM: подтверждена причина $code, источник $source, глубина $depth\n";
                 ' -- "$refusal" "$disk" "$expected"
+                # Меняем команду и освобождаем сектор квитанции, не исправляя источник отказа.
+                /usr/bin/perl -0777 -pe '
+                    substr($_,32,8)=pack("Q<",4280);
+                    substr($_,72,8)=pack("V2",0,1);
+                    substr($_,88,8)=pack("Q<",11);
+                    substr($_,120,8)=pack("Q<",0);
+                    substr($_,87*512,512)="\0"x512;
+                ' -- "$disk" > "$temp/reopen-disk"
+                cp "$temp/reopen-disk" "$disk"
+                guest_pages > "$temp/reopen.stdout" 2> "$temp/reopen.stderr"
+                [[ ! -s "$temp/reopen.stderr" ]]
+                cmp <(printf 'FUMA:VZ:PSCI:OFF\n') "$temp/reopen.stdout"
+                dd if="$disk" bs=512 skip=40 count=8 2>/dev/null |
+                    cmp "$temp/expected-4280.bin" -
+                /usr/bin/perl -0777 -e '
+                    my $expected=<>;
+                    my $disk=<>;
+                    for my $lba (40..47,86,87) {
+                        substr($disk,$lba*512,512)=substr($expected,$lba*512,512);
+                    }
+                    die "reopen changed history" unless $disk eq $expected;
+                ' -- "$temp/reopen-disk" "$disk"
+                printf 'Apple VM: после %s подтверждённое наблюдение 4280 совпало с эталоном\n' "$refusal"
             else
                 [[ $status == 4 && ! -s "$temp/three-bank-refusal.stdout" ]] || exit 1
                 cmp <(printf 'FUMA:VZ:TIMEOUT\n') "$temp/three-bank-refusal.stderr"
