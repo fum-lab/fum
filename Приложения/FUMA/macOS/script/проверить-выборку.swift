@@ -6,7 +6,10 @@ import КонтейнерНаблюдений
 typealias Объект = [String: Any]
 
 enum ОтказПроверки: Error {
-    case аргументы, каталог, ответ(Int), результат(String), ожиданиеКадра(Int), квитанцияКадра(Int)
+    case аргументы, каталог, ответ(Int), результат(String), квитанцияКадра(Int)
+    case ожиданиеКадра(ожидался: Int, подготовлен: Int?, предъявлен: Int?,
+                       поверхностьПодключена: Bool?, поколениеРазмера: Int?)
+    case ожиданиеРазмера(после: Int, получено: Int?, поверхностьПодключена: Bool?)
 }
 
 func открытьИсторию(_ корень: URL, каталог: URL, толькоЧтение: Bool = false, текст: String = "x") throws
@@ -168,12 +171,19 @@ struct СеансПроверки {
 
     mutating func ждатьКадр(_ номер: Int) throws {
         let предел = ContinuousClock.now.advanced(by: .seconds(5))
+        var подготовлен: Int?
+        var предъявлен: Int?
         repeat {
             let состояние = try инструмент("editor_selection", ["start": 0, "end": 0])
-            if состояние["presentedFrame"] as? Int == номер { return }
+            подготовлен = состояние["frame"] as? Int
+            предъявлен = состояние["presentedFrame"] as? Int
+            if предъявлен == номер { return }
             Thread.sleep(forTimeInterval: 0.05)
         } while ContinuousClock.now < предел
-        throw ОтказПроверки.ожиданиеКадра(номер)
+        let поверхность = try? инструмент("editor_test_surface", [:])
+        throw ОтказПроверки.ожиданиеКадра(ожидался: номер, подготовлен: подготовлен, предъявлен: предъявлен,
+            поверхностьПодключена: поверхность?["surfaceAttached"] as? Bool,
+            поколениеРазмера: (поверхность?["size"] as? Объект)?["поколение"] as? Int)
     }
 
     mutating func ждатьПерераскладку(ширина: Int, прежняяВысота: Int, высотаМеняется: Bool, нуженПоказ: Bool)
@@ -204,16 +214,22 @@ struct СеансПроверки {
 
     mutating func ждатьРазмер(после поколения: Int) throws -> РазмерПоверхностиFUMA {
         let предел = ContinuousClock.now.advanced(by: .seconds(5))
+        var получено: Int?
+        var поверхностьПодключена: Bool?
         repeat {
             let состояние = try инструмент("editor_test_surface", [:])
+            поверхностьПодключена = состояние["surfaceAttached"] as? Bool
+            получено = nil
             if let поля = состояние["size"] as? Объект {
                 let данные = try JSONSerialization.data(withJSONObject: поля)
                 let размер = try JSONDecoder().decode(РазмерПоверхностиFUMA.self, from: данные)
+                получено = размер.поколение
                 if размер.поколение > поколения { return размер }
             }
             Thread.sleep(forTimeInterval: 0.05)
         } while ContinuousClock.now < предел
-        throw ОтказПроверки.результат("размер после поколения \(поколения)")
+        throw ОтказПроверки.ожиданиеРазмера(после: поколения, получено: получено,
+                                           поверхностьПодключена: поверхностьПодключена)
     }
 }
 
