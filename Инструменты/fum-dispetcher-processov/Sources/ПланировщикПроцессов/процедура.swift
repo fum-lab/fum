@@ -2,6 +2,28 @@ import Foundation
 
 /// Ссылка на неизменяемую инструкцию и наблюдаемое изменение для потребителя.
 package struct Процедура: Codable, Equatable {
+    package func проверитьДиалог(_ номер: String, корень: String) throws {
+        let части = путь.split(separator: "/")
+        guard части.count == 3, части[0] == "Журнал", части[2] == "отчёт.md"
+        else { throw Отказ.нуженАрхивДиалога }
+        let запрос = "Журнал/\(части[1])/запрос.md"
+        do {
+            let отчёт = try Self.изGit(путь, вклад: вклад, корень: корень)
+            let реплика = try Self.изGit(запрос, вклад: номер, корень: корень)
+            guard отчёт == self, реплика.коммит == коммит else { throw Отказ.нуженАрхивДиалога }
+            let данные = try Self.git(["cat-file", "blob", объект], корень: корень)
+            for заголовок in ["## Ответ", "## Выводы"] {
+                guard let начало = данные.range(of: "\n\(заголовок)\n"),
+                      let строка = данные[начало.upperBound...].split(whereSeparator: \.isNewline).first,
+                      !строка.hasPrefix("#"), !строка.hasPrefix("<!--"),
+                      !строка.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+                else { throw Отказ.нуженАрхивДиалога }
+            }
+            guard данные.split(whereSeparator: \.isNewline).contains("<!-- FUM-ДИАЛОГ: \(номер) -->")
+            else { throw Отказ.нуженАрхивДиалога }
+        } catch { throw Отказ.нуженАрхивДиалога }
+    }
+
     package let путь: String
     package let коммит: String
     package let объект: String
@@ -28,28 +50,10 @@ package struct Процедура: Codable, Equatable {
     /// Берём только метаданные файла из зафиксированного дерева. Сценарий не исполняется.
     package static func изGit(_ путь: String, вклад: String, корень: String) throws -> Self {
         guard допустим(путь) else { throw Отказ.нужнаПроцедура }
-        func git(_ аргументы: [String]) throws -> String {
-            let процесс = Process()
-            let вывод = Pipe()
-            процесс.executableURL = URL(fileURLWithPath: "/usr/bin/git")
-            процесс.arguments = ["-C", корень, "--literal-pathspecs"] + аргументы
-            процесс.environment = ["PATH":"/usr/bin:/bin", "LC_ALL":"C", "GIT_OPTIONAL_LOCKS":"0",
-                "GIT_NO_LAZY_FETCH":"1", "GIT_NO_REPLACE_OBJECTS":"1", "GIT_CONFIG_NOSYSTEM":"1",
-                "GIT_CONFIG_GLOBAL":"/dev/null", "GIT_ATTR_NOSYSTEM":"1"]
-            процесс.standardInput = FileHandle.nullDevice
-            процесс.standardError = FileHandle.nullDevice
-            процесс.standardOutput = вывод
-            try процесс.run()
-            let данные = вывод.fileHandleForReading.readDataToEndOfFile()
-            процесс.waitUntilExit()
-            guard процесс.terminationStatus == 0, let строка = String(data: данные, encoding: .utf8)
-            else { throw Отказ.нужнаПроцедура }
-            return строка
-        }
-        guard try git(["rev-parse","--show-prefix"]) == "\n" else { throw Отказ.нужнаПроцедура }
-        let коммит = try git(["rev-parse","--verify","HEAD^{commit}"]).trimmingCharacters(in: .newlines)
+        guard try git(["rev-parse","--show-prefix"], корень: корень) == "\n" else { throw Отказ.нужнаПроцедура }
+        let коммит = try git(["rev-parse","--verify","HEAD^{commit}"], корень: корень).trimmingCharacters(in: .newlines)
         guard идентификатор(коммит) else { throw Отказ.нужнаПроцедура }
-        let запись = try git(["ls-tree","--full-tree","-lz",коммит,"--",путь])
+        let запись = try git(["ls-tree","--full-tree","-lz",коммит,"--",путь], корень: корень)
         let части = запись.split(separator: "\t")
         guard части.count == 2, части[1].utf8.elementsEqual((путь + "\0").utf8)
         else { throw Отказ.нужнаПроцедура }
@@ -59,5 +63,24 @@ package struct Процедура: Codable, Equatable {
         let инструкция = Self(путь: путь, коммит: коммит, объект: String(поля[2]), вклад: вклад)
         try инструкция.проверить()
         return инструкция
+    }
+
+    private static func git(_ аргументы: [String], корень: String) throws -> String {
+        let процесс = Process()
+        let вывод = Pipe()
+        процесс.executableURL = URL(fileURLWithPath: "/usr/bin/git")
+        процесс.arguments = ["-C", корень, "--literal-pathspecs"] + аргументы
+        процесс.environment = ["PATH":"/usr/bin:/bin", "LC_ALL":"C", "GIT_OPTIONAL_LOCKS":"0",
+            "GIT_NO_LAZY_FETCH":"1", "GIT_NO_REPLACE_OBJECTS":"1", "GIT_CONFIG_NOSYSTEM":"1",
+            "GIT_CONFIG_GLOBAL":"/dev/null", "GIT_ATTR_NOSYSTEM":"1"]
+        процесс.standardInput = FileHandle.nullDevice
+        процесс.standardError = FileHandle.nullDevice
+        процесс.standardOutput = вывод
+        try процесс.run()
+        let данные = вывод.fileHandleForReading.readDataToEndOfFile()
+        процесс.waitUntilExit()
+        guard процесс.terminationStatus == 0, let строка = String(data: данные, encoding: .utf8)
+        else { throw Отказ.нужнаПроцедура }
+        return строка
     }
 }

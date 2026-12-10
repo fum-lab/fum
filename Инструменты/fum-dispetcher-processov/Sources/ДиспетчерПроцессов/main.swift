@@ -100,7 +100,8 @@ private func выполнить(_ аргументы: [String]) throws -> Пла
         }
         guard аргументы.count >= 4, let номер = UInt64(аргументы[2]) else { throw Отказ.невернаяКоманда }
         let запрос = try вызов(аргументы.dropFirst(3))
-        return try ИсторияДиспетчера.выполнить(аргументы[1], запрос: (запрос, номер))
+        return try ИсторияДиспетчера.выполнить(аргументы[1], запрос: (запрос, номер),
+            кореньДиалога: FileManager.default.currentDirectoryPath)
     }
     let хранилище = try ХранилищеСнимка(путь: аргументы[0])
     switch аргументы[1] {
@@ -112,7 +113,8 @@ private func выполнить(_ аргументы: [String]) throws -> Пла
     default:
         guard let поколение = UInt64(аргументы[1]), аргументы.count >= 3 else { throw Отказ.невернаяКоманда }
         let запрос = try вызов(аргументы.dropFirst(2))
-        return try хранилище.применить(запрос, поколение: поколение)
+        return try хранилище.применить(запрос, поколение: поколение,
+            кореньДиалога: FileManager.default.currentDirectoryPath)
     }
 }
 
