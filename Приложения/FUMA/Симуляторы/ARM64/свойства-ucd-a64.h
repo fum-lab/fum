@@ -57,11 +57,11 @@ static struct {
 static Value property_kind(unsigned kind) {
     if (kind == 0) return UCD_KEY("GCB");
     if (kind == 1) return UCD_KEY("InCB");
-    return UCD_KEY("ExtPict");
+    return kind == 2 ? UCD_KEY("ExtPict") : UCD_KEY("FCE");
 }
 
 static int property_number(Value value, unsigned kind) {
-    if (kind == 2) return value.kind == INT && value.data == 1 ? 1 : -1;
+    if (kind >= 2) return value.kind == INT && value.data == 1 ? 1 : -1;
     if (value.kind != TEXT) return -1;
     return kind == 0 ? gcb_number(value) : incb_number(value);
 }
@@ -447,3 +447,5 @@ int fuma_check_graphemes(const unsigned char *gcb_source, uint32_t gcb_length,
     property_disk_enabled = 1;
     return check_segment_requests(sources, read_property_page, PROPERTY_KINDS);
 }
+
+#include "нормализация-из-журнала-a64.h"

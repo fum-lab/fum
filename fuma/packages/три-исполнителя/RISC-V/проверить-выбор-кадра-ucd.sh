@@ -19,14 +19,17 @@ if [[ ${1:-} == --нормализация ]]; then
     node "$arm64/выпустить-граф-json-a64.mjs" "$definition" "$cases" > "$output/graph.c"
 elif [[ $# == 1 ]]; then
     perl "$arm64/собрать-начальный-журнал.pl" "$output/journal.bin" "$output/queries.inc"
-    perl -0777 -pe '
-        my $count = unpack("Q<", substr($_,8,8));
-        my $journal = $_;
-        my @entries = grep { unpack("Q<", substr($journal,16+32*$_,8)) == 9 } 0..$count-1;
-        die "expected resource 9" unless @entries == 1;
-        my $offset = unpack("Q<", substr($_,32+32*$entries[0],8));
-        substr($_,$offset,1) = chr(ord(substr($_,$offset,1)) ^ 1);
-    ' "$output/journal.bin" > "$output/changed.bin"
+    for resource in 9 12; do
+        perl -0777 -pe '
+            BEGIN { $resource=shift @ARGV }
+            my $count = unpack("Q<", substr($_,8,8));
+            my $journal = $_;
+            my @entries = grep { unpack("Q<", substr($journal,16+32*$_,8)) == $resource } 0..$count-1;
+            die "expected resource $resource" unless @entries == 1;
+            my $offset = unpack("Q<", substr($_,32+32*$entries[0],8));
+            substr($_,$offset,1) = chr(ord(substr($_,$offset,1)) ^ 1);
+        ' "$resource" "$output/journal.bin" > "$output/changed-$resource.bin"
+    done
     node "$arm64/выпустить-граф-json-a64.mjs" "$unicode/свойства.json" \
         --свойства-ucd-гостя > "$output/graph.c"
 else
@@ -77,20 +80,18 @@ if [[ ${1:-} == --нормализация ]]; then
     printf 'RV64: общий граф NFC/NFD прошёл, подмена ожидания отклонена — %s\n' "$output"
 elif [[ $# == 1 ]]; then
     journal_flags=(-DFUMA_RV64_UCD_JOURNAL "-DFUMA_INITIAL_QUERIES=\"$output/queries.inc\"")
-    status=0
     if [[ $1 == --диск ]]; then
         bytes=$(wc -c < "$output/journal.bin")
         disk_bytes=$(((bytes + 511) / 512 * 512))
         journal_flags+=(-DFUMA_RV64_UCD_JOURNAL_DISK "-DFUMA_UCD_JOURNAL_BYTES=$bytes"
             "-DFUMA_UCD_DISK_BYTES=$disk_bytes")
-        for variant in journal changed; do
+        for variant in journal changed-9 changed-12; do
             truncate -s "$disk_bytes" "$output/$variant.bin"
         done
         build_guest journal "${journal_flags[@]}"
         run_guest journal "$output/journal.bin"
         printf 'FUMA:OK\n' | cmp - "$output/journal.stdout"
-        run_guest journal "$output/changed.bin" || status=$?
-        mv "$output/journal.stdout" "$output/changed.stdout"
+
         perl -e 'print pack("V7",0x110000,3,0,1,0x0300,0x036f,9),"\0" x (4096-28)' > "$output/frame.bin"
         frame_crc=$(perl -MCompress::Raw::Zlib=crc32 -0777 -ne 'print crc32($_)' "$output/frame.bin")
         cat "$output/journal.bin" "$output/frame.bin" > "$output/ready.bin"
@@ -103,16 +104,24 @@ elif [[ $# == 1 ]]; then
         done
         printf 'RV64: чтение дискового кадра GCB при промахе и пересчёт подменённого кадра прошли\n'
     else
-        for variant in journal changed; do
+        for variant in journal changed-9 changed-12; do
             build_guest "$variant" "${journal_flags[@]}" "-DFUMA_INITIAL_JOURNAL=\"$output/$variant.bin\""
         done
         run_guest journal
         printf 'FUMA:OK\n' | cmp - "$output/journal.stdout"
-        run_guest changed || status=$?
     fi
-    [[ $status == 1 ]]
-    printf 'FUMA:NO\n' | cmp - "$output/changed.stdout"
-    printf 'RV64 %s: сегментация из FUMJRN01, повторы кэша и отказ при подмене байта — %s\n' "$1" "$output"
+    for variant in changed-9 changed-12; do
+        status=0
+        if [[ $1 == --диск ]]; then
+            run_guest journal "$output/$variant.bin" || status=$?
+            mv "$output/journal.stdout" "$output/$variant.stdout"
+        else
+            run_guest "$variant" || status=$?
+        fi
+        [[ $status == 1 ]]
+        printf 'FUMA:NO\n' | cmp - "$output/$variant.stdout"
+    done
+    printf 'RV64 %s: сегментация и NFC/NFD из FUMJRN01, отказ на подменах GCB и FCE — %s\n' "$1" "$output"
 else
     build_guest catalog -DFUMA_RV64_GRAPH_JSON
     run_guest catalog

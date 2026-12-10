@@ -57,10 +57,11 @@ _start:
     sub s1, s1, s0
 #endif
     lla s2, .LinitialQueries
-    li s3, 9
-    addi sp, sp, -48
+    lla s7, .LucdResourceIDs
+    addi sp, sp, -80
     mv s4, sp
 .LverifyUCD:
+    lbu s3, 0(s7)
     mv a0, s0
     mv a1, s1
     mv a2, s3
@@ -88,10 +89,10 @@ _start:
     ld s5, 24(t1)
     call .Lcrc
     bne a0, s5, .Lfailure
-    addi s3, s3, 1
+    addi s7, s7, 1
     addi s4, s4, 16
-    li t0, 12
-    bne s3, t0, .LverifyUCD
+    lla t0, .LucdResourceIDsEnd
+    bne s7, t0, .LverifyUCD
     call .LucdEnablePaging
     ld a0, 0(sp)
     ld a1, 8(sp)
@@ -99,7 +100,6 @@ _start:
     ld a3, 24(sp)
     ld a4, 32(sp)
     ld a5, 40(sp)
-    addi sp, sp, 48
     call fuma_check_graphemes
     bnez a0, .Lfailure
     lla t0, .LucdFaultCount
@@ -114,8 +114,13 @@ _start:
     call fuma_property_disk_hits
     li t0, FUMA_UCD_FRAME_HITS
     bne a0, t0, .Lfailure
-    li a0, 0
 #endif
+    ld a0, 48(sp)
+    ld a1, 56(sp)
+    ld a2, 64(sp)
+    ld a3, 72(sp)
+    addi sp, sp, 80
+    call fuma_check_normalization_journal
     tail fuma_guest_report
 .Lfailure:
     li a0, 1
@@ -126,6 +131,9 @@ _start:
 #include "журнал-virtio-blk.S.inc"
 #endif
     .section .rodata
+.LucdResourceIDs:
+    .byte 9, 10, 11, 1, 12
+.LucdResourceIDsEnd:
     .p2align 3
 #include FUMA_INITIAL_QUERIES
 #ifndef FUMA_RV64_UCD_JOURNAL_DISK
