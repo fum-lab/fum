@@ -111,6 +111,6 @@ if выборкиРедактора {
 }
 
 let узел = try ИсторияПарногоУзлаFUMA(открыть: каталог)
-let ответ = try узел.принять(вход)
+let ответ = try узел.принятьПоЦелиВетви(вход)
 guard ответ.статус == "применено" else { exit(66) }
 try FileHandle.standardOutput.write(contentsOf: JSONEncoder().encode(узел.повторитьПуть()))

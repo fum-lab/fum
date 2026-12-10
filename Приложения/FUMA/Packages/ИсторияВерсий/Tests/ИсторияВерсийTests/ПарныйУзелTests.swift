@@ -6,6 +6,32 @@ import FUMStructuringOperatorMemory
 import КонтейнерНаблюдений
 @testable import ИсторияВерсий
 
+private func продолжитьВНовомПроцессе(_ каталог: URL, _ вход: Data) throws -> [ПамятьПарногоУзла.Снимок] {
+    let программаПроверки = программаПроверкиПовтораУзла()
+    let процесс = Process()
+    процесс.executableURL = программаПроверки
+    процесс.currentDirectoryURL = каталог
+    процесс.arguments = ["."]
+    процесс.environment = [:]
+    let источник = Pipe(), приёмник = Pipe()
+    процесс.standardInput = источник
+    процесс.standardOutput = приёмник
+    let завершился = DispatchSemaphore(value: 0)
+    процесс.terminationHandler = { _ in завершился.signal() }
+    try процесс.run()
+    try источник.fileHandleForWriting.write(contentsOf: вход)
+    try источник.fileHandleForWriting.close()
+    let итог = завершился.wait(timeout: .now() + .seconds(5))
+    if итог == .timedOut {
+        kill(процесс.processIdentifier, SIGKILL)
+        процесс.waitUntilExit()
+    }
+    try #require(итог == .success, "Повтор в отдельном процессе превысил 5 секунд")
+    try #require(процесс.terminationReason == .exit && процесс.terminationStatus == 0)
+    let результат = try приёмник.fileHandleForReading.readToEnd() ?? Data()
+    return try JSONDecoder().decode([ПамятьПарногоУзла.Снимок].self, from: результат)
+}
+
 @Test func пределПересчётаВыбираетИнтервал() throws {
     typealias Режим = ИсторияПарногоУзлаFUMA.Хранение
     #expect(throws: ОтказИстории.неверныйВход) { try Режим.приПределеПересчёта(-1) }
@@ -99,29 +125,7 @@ func парныйУзелВосстанавливаетОбеВетви(пред
         #expect(try узел.перейти(.отменить) == .отменено)
         #expect(try узел.снимок() == стоТри)
     }
-    let программаПроверки = программаПроверкиПовтораУзла()
-    let процесс = Process()
-    процесс.executableURL = программаПроверки
-    процесс.currentDirectoryURL = каталог
-    процесс.arguments = ["."]
-    процесс.environment = [:]
-    let источник = Pipe(), приёмник = Pipe()
-    процесс.standardInput = источник
-    процесс.standardOutput = приёмник
-    let завершился = DispatchSemaphore(value: 0)
-    процесс.terminationHandler = { _ in завершился.signal() }
-    try процесс.run()
-    try источник.fileHandleForWriting.write(contentsOf: вход[2])
-    try источник.fileHandleForWriting.close()
-    if завершился.wait(timeout: .now() + .seconds(5)) == .timedOut {
-        kill(процесс.processIdentifier, SIGKILL)
-        процесс.waitUntilExit()
-        Issue.record("Повтор в отдельном процессе превысил 5 секунд")
-        return
-    }
-    try #require(процесс.terminationReason == .exit && процесс.terminationStatus == 0)
-    let результат = try приёмник.fileHandleForReading.readToEnd() ?? Data()
-    let снимки = try JSONDecoder().decode([ПамятьПарногоУзла.Снимок].self, from: результат)
+    let снимки = try продолжитьВНовомПроцессе(каталог, вход[2])
     #expect(снимки == [начало, стоТри, стоСемь])
     let праваяВерсия: Int
     do {
@@ -433,10 +437,10 @@ func парныйУзелВосстанавливаетОбеВетви(пред
         .replacingOccurrences(of: #""такт":6"#, with: #""такт":7"#)
         .replacingOccurrences(of: #""от":30"#, with: #""от":40"#)
         .replacingOccurrences(of: #""до":40"#, with: #""до":50"#).utf8)
-    #expect(try узел.принять(ещё, бюджетПересчётаНс: .max, пределЗамеров: 1).память.значение == 115)
-    #expect(try узел.политикаСнимков()?.пределПересчёта == 0)
+    #expect(try узел.принять(ещё, бюджетПересчётаНс: .max, пределЗамеров: 2).память.значение == 115)
+    #expect(try узел.политикаСнимков()?.пределПересчёта == 1)
     #expect(try узел.политикаСнимков()?.замерыПереходовНс?.count == 1)
-    #expect(try узел.восстановление().вычислено == 0)
+    #expect(try узел.восстановление().вычислено == 1)
     #expect(try узел.повторитьПуть().map(\.значение) == [100, 103, 107, 111, 115])
     let сегментКопии = копия.appendingPathComponent("сегмент.fumobs")
     let доОграничения = try Data(contentsOf: сегментКопии)
@@ -456,16 +460,21 @@ func парныйУзелВосстанавливаетОбеВетви(пред
     let копияСПределомЗамеров = try создатьКаталогПроверкиИстории("узел-предел-замеров-\(UUID())")
     defer { try? FileManager.default.removeItem(at: копияСПределомЗамеров) }
     _ = try узел.скопироватьПодтверждённое(в: копияСПределомЗамеров)
-    let читатель = try ИсторияПарногоУзлаFUMA(открыть: копияСПределомЗамеров, толькоЧтение: false)
-    #expect(try читатель.политикаСнимков()?.версия == 4)
-    #expect(try читатель.политикаСнимков()?.пределЗамеровПути == 1)
-    #expect(try читатель.политикаСнимков() == узел.политикаСнимков())
+    do {
+        let читатель = try ИсторияПарногоУзлаFUMA(открыть: копияСПределомЗамеров, толькоЧтение: true)
+        #expect(try читатель.политикаСнимков()?.версия == 4)
+        #expect(try читатель.политикаСнимков()?.пределЗамеровПути == 2)
+        #expect(try читатель.политикаСнимков() == узел.политикаСнимков())
+    }
     let последний = Data(String(decoding: ещё, as: UTF8.self)
         .replacingOccurrences(of: #""такт":7"#, with: #""такт":8"#)
         .replacingOccurrences(of: #""от":40"#, with: #""от":50"#)
         .replacingOccurrences(of: #""до":50"#, with: #""до":60"#).utf8)
-    #expect(try читатель.принятьПоЦелиВетви(последний).память.значение == 119)
-    #expect(try читатель.политикаСнимков()?.пределЗамеровПути == 1)
+    #expect(try продолжитьВНовомПроцессе(копияСПределомЗамеров, последний).map(\.значение)
+        == [100, 103, 107, 111, 115, 119])
+    let читатель = try ИсторияПарногоУзлаFUMA(открыть: копияСПределомЗамеров, толькоЧтение: true)
+    #expect(try читатель.политикаСнимков()?.пределЗамеровПути == 2)
+    #expect(try читатель.политикаСнимков()?.замерыПереходовНс?.count == 2)
     #expect(try читатель.восстановление().вычислено == 0)
 }
 
