@@ -4999,6 +4999,14 @@ case "${1:-}" in
         jq '."шаги"[0]."аргументы"."граф"."переменные"[1]."значение"[2] = 42' "$graph" > "$scratch/mutant.json"
         jq -er -f "$compiler" "$scratch/mutant.json" > "$scratch/mutant.s"
         grep -Fx '    cmp x3, #42' "$scratch/mutant.s" >/dev/null
+        if [[ -n ${FUMA_A64_GRAPH_FORMS:-} ]]; then
+            emit_sheet_transition "$scratch/mutant.json" "$scratch" mutant
+            # CMP X3, #40 и CMP X3, #42 кодируются как SUBS XZR, X3, imm12.
+            awk '$0 == "f100a07f" { ++count; $0 = "f100a87f" }
+                 { print } END { if (count != 1) exit 1 }' \
+                "$scratch/transition.words" > "$scratch/mutant-expected.words"
+            cmp "$scratch/mutant-expected.words" "$scratch/mutant.words"
+        fi
         jq '."шаги"[0]."аргументы"."граф"."результат"."текст"[2] = ["null"]' "$graph" > "$scratch/unsupported.json"
         if jq -er -f "$compiler" "$scratch/unsupported.json" > /dev/null 2> "$scratch/unsupported.log"; then
             printf '%s\n' 'Компилятор принял неподдерживаемый граф' >&2
