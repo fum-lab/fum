@@ -94,6 +94,7 @@ _start:
     add x28, x28, #1
     cmp x28, #12
     b.ne .LresolveGraphemeSource
+    bl .LucdEnablePaging
     ldp x0, x1, [sp]
     ldp x2, x3, [sp, #16]
     ldp x4, x5, [sp, #32]
@@ -115,6 +116,9 @@ _start:
 .Lwait:
     wfe
     b .Lwait
+#ifdef FUMA_A64_UCD_JOURNAL
+#include "промах-ucd-a64.S.inc"
+#endif
 #if defined(FUMA_A64_UCD_JOURNAL) || defined(FUMA_A64_CLDR_JOURNAL)
 #include "начальный-журнал.S.inc"
 #endif

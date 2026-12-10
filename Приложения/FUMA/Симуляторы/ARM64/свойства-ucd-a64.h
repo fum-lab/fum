@@ -157,6 +157,14 @@ static int build_property_page(PropertySpan source, unsigned kind, uint32_t bloc
     return 0;
 }
 
+int fuma_build_property_page(const unsigned char *start, const unsigned char *end,
+                             unsigned kind, uint32_t block, PropertyPage *page) {
+    return build_property_page((PropertySpan){start, end}, kind, block, page);
+}
+
+extern const PropertyPage *fuma_fault_property_page(const unsigned char *start, const unsigned char *end,
+                                                   unsigned kind, uint32_t block);
+
 static int get_property_block(const PropertySpan *sources, uint32_t block) {
     for (uint32_t index = 0; index < property_cache.count; ++index) {
         if (property_cache.blocks[index].block == block) {
@@ -254,17 +262,18 @@ static int one_cluster(Value result, uint32_t points, uint32_t bytes) {
 }
 
 static int check_property_pages(const PropertySpan *sources) {
-    static _Alignas(PROPERTY_PAGE_BYTES) PropertyPage page;
+
     for (uint32_t index = 0; index < property_cache.count; ++index) {
         const PropertyBlock *block = property_cache.blocks + index;
         for (unsigned kind = 0; kind < PROPERTY_KINDS; ++kind) {
             const PropertyRecord record = block->records[kind];
-            if (build_property_page(sources[kind], kind, block->block, &page) ||
-                page.version != PROPERTY_UCD_VERSION || page.block != block->block ||
-                page.kind != kind || page.count != record.count)
+            const PropertyPage *page = fuma_fault_property_page(sources[kind].start, sources[kind].end,
+                                                               kind, block->block);
+            if (page->version != PROPERTY_UCD_VERSION || page->block != block->block ||
+                page->kind != kind || page->count != record.count)
                 return 1;
             const unsigned char *expected = (const unsigned char *)(property_cache.ranges + record.start);
-            const unsigned char *actual = (const unsigned char *)page.ranges;
+            const unsigned char *actual = (const unsigned char *)page->ranges;
             const uint32_t bytes = record.count * sizeof(PropertyRange);
             for (uint32_t offset = 0; offset < bytes; ++offset)
                 if (actual[offset] != expected[offset]) return 1;
@@ -272,7 +281,8 @@ static int check_property_pages(const PropertySpan *sources) {
                 if (actual[offset] != 0) return 1;
         }
     }
-    return build_property_page(sources[0], PROPERTY_KINDS, 0, &page) && page.version == 0 ? 0 : 1;
+    static PropertyPage rejected;
+    return build_property_page(sources[0], PROPERTY_KINDS, 0, &rejected) && rejected.version == 0 ? 0 : 1;
 }
 
 int fuma_check_graphemes(const unsigned char *gcb_source, uint32_t gcb_length,
