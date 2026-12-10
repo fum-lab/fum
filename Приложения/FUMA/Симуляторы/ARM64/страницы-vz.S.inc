@@ -588,7 +588,7 @@
     adr x10, .LpageHistoryReads
     ldrh w12, [x10]
     sub w12, w11, w12
-    cmp w12, #(2 + page_sectors)
+    cmp w12, #(3 + page_sectors)
     b.ne .Lfailure
     strh w11, [x10]
 #endif

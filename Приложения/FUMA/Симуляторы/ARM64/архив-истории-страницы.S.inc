@@ -1,19 +1,11 @@
 #ifdef FUMA_PAGE_SEGMENT_INDEX
-// Сектор 84: FUMIDX01, два диапазона [начало, конец], затем резерв и CRC32.
-// Позиция диапазона определяет банк и сектор публикации.
+// Сектор 84: корень FUMIDX02 с двумя включительными диапазонами.
+// Секторы 85 и 87: листья FUMLEF01. Их позиция задаёт банк публикации.
 .LpageSelectHistorySegment:
     mov x17, x30
     mov x0, #84
-    adr x1, .LpageArchivePayload
-    bl .LpageReadHistorySector
+    bl .LpageReadIndexSector
     cbnz w0, .LpageSegmentInvalid
-    adr x0, .LpageArchivePayload
-    mov w1, #508
-    bl .Lcrc32Bytes
-    adr x10, .LpageArchivePayload
-    ldr w11, [x10, #508]
-    cmp w0, w11
-    b.ne .LpageSegmentInvalid
     ldr x11, [x10]
     ldr x12, .LpageSegmentMagic
     cmp x11, x12
@@ -37,22 +29,64 @@
     b.lo .LpageSegmentInvalid
     cmp x10, x14
     b.hi .LpageSegmentInvalid
+    mov x20, x13
+    mov x22, x14
     mov x21, #88
-    mov x0, #83
-    b .LpageSegmentHeader
+    mov x23, #83
+    mov x0, #87
+    b .LpageSegmentLeaf
 .LpageSegmentEarly:
+    mov x20, x11
+    mov x22, x12
     mov x21, #56
-    mov x0, #82
-.LpageSegmentHeader:
+    mov x23, #82
+    mov x0, #85
+.LpageSegmentLeaf:
+    bl .LpageReadIndexSector
+    cbnz w0, .LpageSegmentInvalid
+    ldr x11, [x10]
+    ldr x12, .LpageSegmentLeafMagic
+    cmp x11, x12
+    b.ne .LpageSegmentInvalid
+    ldp x11, x12, [x10, #8]
+    cmp x11, x20
+    b.lo .LpageSegmentInvalid
+    cmp x12, x22
+    b.hi .LpageSegmentInvalid
+    adr x10, .Lsector
+    ldr x10, [x10, #32]
+    cmp x10, x11
+    b.lo .LpageSegmentInvalid
+    cmp x10, x12
+    b.hi .LpageSegmentInvalid
+    mov x0, x23
     bl .LpageReadHistoryPublication
     ret x17
 .LpageSegmentInvalid:
     mov w0, #1
     ret x17
 
+// Успех возвращает адрес проверенного сектора в x10.
+.LpageReadIndexSector:
+    mov x15, x30
+    adr x1, .LpageArchivePayload
+    bl .LpageReadHistorySector
+    cbnz w0, .LpageIndexSectorReturn
+    adr x0, .LpageArchivePayload
+    mov w1, #508
+    bl .Lcrc32Bytes
+    adr x10, .LpageArchivePayload
+    ldr w11, [x10, #508]
+    cmp w0, w11
+    cset w0, ne
+.LpageIndexSectorReturn:
+    ret x15
+
     .balign 8
 .LpageSegmentMagic:
-    .ascii "FUMIDX01"
+    .ascii "FUMIDX02"
+.LpageSegmentLeafMagic:
+    .ascii "FUMLEF01"
 #endif
 
 // Архив хранит пары «число повторов, байт» в одной странице носителя.

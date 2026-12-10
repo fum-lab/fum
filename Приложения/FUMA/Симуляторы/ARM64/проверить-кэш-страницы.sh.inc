@@ -90,9 +90,9 @@ if "$page_cache_provenance"; then
         "-DFUMA_PAGE_FRAMES=$frames" "$bank_code" -DFUMA_PAGE_HISTORY -DFUMA_PAGE_HISTORY_DISK -DFUMA_PAGE_AUTO \
         "-DFUMA_PAGE_TRUSTED_RECIPE=\"$trusted_recipe\"" -DFUMA_PAGE_RECIPE_ONLY -DFUMA_PAGE_ARCHIVE -DFUMA_PAGE_SEGMENT_INDEX
     [[ $(wc -c < "$output/$page_image.Image") -le 65536 ]] || exit 1
-    for variant in original equivalent corrupt-index; do
+    for variant in original equivalent corrupt-index leaf-outside; do
         source_variant=$variant
-        [[ $variant != corrupt-index ]] || source_variant=original
+        case "$variant" in corrupt-index|leaf-outside) source_variant=original ;; esac
         /usr/bin/perl -MCompress::Raw::Zlib=crc32 -e '
             my ($file,$address)=@ARGV;
             open(my $input,"<:raw",$file) or die $!;
@@ -121,10 +121,14 @@ if "$page_cache_provenance"; then
                 substr($data,56*512,4096)="\0"x4096;
                 substr($data,82*512,512)="\0"x512;
             }
-            my $index="FUMIDX01" . pack("Q<4",4120,4120,8280,8280) . "\0"x468;
+            my $index="FUMIDX02" . pack("Q<4",4096,8191,8192,12287) . "\0"x468;
             my $crc=crc32($index);
             $crc ^= 1 if $variant eq "corrupt-index";
             substr($data,84*512,512)=$index . pack("V",$crc);
+            my $leaf_start=$variant eq "leaf-outside" ? 0 : $address;
+            my $leaf="FUMLEF01" . pack("Q<2",$leaf_start,$address) . "\0"x484;
+            my $leaf_sector=$address == 4120 ? 85 : 87;
+            substr($data,$leaf_sector*512,512)=$leaf . pack("V",crc32($leaf));
             seek($disk,0,0) or die $!;
             print {$disk} $data or die $!;
             close($disk) or die $!;
