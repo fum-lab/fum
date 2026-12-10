@@ -5,8 +5,12 @@ import {readFileSync, writeFileSync} from 'node:fs';
 import {fileURLToPath} from 'node:url';
 import {join} from 'node:path';
 
-const [runner, directory] = process.argv.slice(2);
-if (!runner || !directory) throw new Error('Нужны интерпретатор и каталог проверенных данных');
+const [runner, directory, profile = 'все'] = process.argv.slice(2);
+if (!runner || !directory || !['все', 'графемы', 'нормализация'].includes(profile)) {
+  throw new Error('Нужны интерпретатор, каталог проверенных данных и допустимый профиль');
+}
+const graphemes = profile !== 'нормализация';
+const normalization = profile !== 'графемы';
 const manifest = JSON.parse(readFileSync(new URL('./источники.json', import.meta.url), 'utf8'));
 const bytes = text => Array.from(text, character => character.codePointAt(0));
 const lexeme = text => ({текст: text, байты: bytes(text)});
@@ -54,16 +58,19 @@ function unicodeRow(line) {
 }
 
 const namedSources = [
-  ['GCB','auxiliary/GraphemeBreakProperty.txt'],
-  ['InCB','DerivedCoreProperties.txt'],
-  ['ExtPict','emoji/emoji-data.txt'],
-  ['FCE','DerivedNormalizationProps.txt'],
+  ...(graphemes ? [
+    ['GCB','auxiliary/GraphemeBreakProperty.txt'],
+    ['InCB','DerivedCoreProperties.txt'],
+    ['ExtPict','emoji/emoji-data.txt'],
+  ] : []),
+  ...(normalization ? [['FCE','DerivedNormalizationProps.txt']] : []),
 ];
 const propertyRequests = namedSources.flatMap(([kind, file]) => {
   const rows = lines(file).map(line => line.split('#', 1)[0].trim()).filter(Boolean).map(propertyRow);
   return batch(rows, {вид:kind});
 });
-const ranges = Object.fromEntries([...namedSources.map(([key]) => [key, []]), ['CCC', []]]);
+const ranges = Object.fromEntries(namedSources.map(([key]) => [key, []]));
+if (normalization) ranges.CCC = [];
 for (const [index, records] of run('свойства', propertyRequests).entries()) {
   const kind = propertyRequests[index].вид;
   ranges[kind].push(...records.filter(record => record !== null));
@@ -71,20 +78,23 @@ for (const [index, records] of run('свойства', propertyRequests).entries
 const names = Object.keys(ranges);
 const [badOverlap] = run('свёртка', [{интервалы:[[1,3,'A'],[3,4,'B']]}]);
 if (badOverlap.отказ !== 'пересечение-интервалов') throw new Error('Не отказано пересечение интервалов');
-run('свойства', [{вид:'GCB', строки:[propertyRow('0301..0300; Extend')]}], 'диапазон-JSON');
-run('нормализация', [{
-  исключения: [],
-  строки:[{код:bytes('0041'), класс:bytes('0'), лексемы:[lexeme('<неподдерживаемая>'),lexeme('0041')]}],
-}], 'диапазон-JSON');
-
-const input = lines('UnicodeData.txt').map(unicodeRow);
+if (graphemes) {
+  run('свойства', [{вид:'GCB', строки:[propertyRow('0301..0300; Extend')]}], 'диапазон-JSON');
+}
 const decomposition = [];
 const composition = [];
-for (const records of run('нормализация', batch(input, {исключения: ranges.FCE}))) {
-  for (const record of records) {
-    if (record.класс !== null) ranges.CCC.push(record.класс);
-    if (record.декомпозиция !== null) decomposition.push(record.декомпозиция);
-    if (record.композиция !== null) composition.push(record.композиция);
+if (normalization) {
+  run('нормализация', [{
+    исключения: [],
+    строки:[{код:bytes('0041'), класс:bytes('0'), лексемы:[lexeme('<неподдерживаемая>'),lexeme('0041')]}],
+  }], 'диапазон-JSON');
+  const input = lines('UnicodeData.txt').map(unicodeRow);
+  for (const records of run('нормализация', batch(input, {исключения: ranges.FCE}))) {
+    for (const record of records) {
+      if (record.класс !== null) ranges.CCC.push(record.класс);
+      if (record.декомпозиция !== null) decomposition.push(record.декомпозиция);
+      if (record.композиция !== null) composition.push(record.композиция);
+    }
   }
 }
 const requests = names.map(name => ({интервалы: ranges[name].sort(numericOrder)}));
