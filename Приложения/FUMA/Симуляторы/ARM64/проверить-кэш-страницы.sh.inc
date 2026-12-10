@@ -136,6 +136,10 @@ for operation in prepare cold publish cached reject; do
     cmp "$disk" "$expected"
     record_cache_result "$operation" "$status" "$count"
 done
+# После контрольного отказа на диске должна остаться ранее опубликованная страница.
+dd if="$disk" of="$temp/auto-verified-page" bs=512 skip=40 count=8 2>/dev/null
+cmp "$temp/auto-verified-page" "$temp/auto-payload" || exit 1
+cp "$temp/auto-verified-page" "$output/vz-page-$page_cache_address.bin"
 if "$page_cache_receipt"; then
     jq -es --argjson address "$page_cache_address" --arg imageSHA256 "$(shasum -a 256 < "$output/$page_image.Image" | cut -d' ' -f1)" '
         {"схема":"fum.a64-vz-page-cache.1","адресСтраницы":"0x0000123456789000",

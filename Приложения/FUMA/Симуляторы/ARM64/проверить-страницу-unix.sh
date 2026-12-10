@@ -1,8 +1,14 @@
 #!/bin/bash
 set -euo pipefail
 
-[[ $# == 1 && $1 == /* && -x $1 ]] || exit 2
+[[ $# -ge 1 && $1 == /* && -x $1 ]] || exit 2
 probe=$1
+vz_output=
+if [[ $# == 3 && $2 == --сверить-с-vz && $3 == /* && -d $3 ]]; then
+    vz_output=$3
+elif [[ $# != 1 ]]; then
+    exit 2
+fi
 source_dir=$(cd "$(dirname "$0")" && pwd -P)
 repo=$(cd "$source_dir/../../../.." && pwd -P)
 profile="$source_dir/рецепты-страницы.json"
@@ -67,5 +73,10 @@ while IFS=$'\t' read -r address graph expected; do
     cp "$profile" "$temp/changed-profile.json"
     printf '\n' >> "$temp/changed-profile.json"
     check_failure "$repo" "$temp/changed-profile.json"
+    if [[ -n "$vz_output" ]]; then
+        # Сверяем подтверждённую копию Unix, сохранённую до проверки отказов.
+        cmp "$temp/previous.bin" "$vz_output/vz-page-$address.bin" || exit 1
+        printf '%s: страница Unix побайтно совпала с опубликованной страницей Apple VM\n' "$address"
+    fi
     printf '%s: четыре чтения, четыре отказа, SHA-256 %s\n' "$address" "$expected"
 done < "$temp/inputs"
