@@ -148,20 +148,29 @@ struct СнимокЗначенийСцены: Codable {
                 else { throw Отказ.операция }
                 continue
             }
-            guard шаг.операция == "AppKit.NSView.setFrameSize(NSView,Foundation.NSSize)",
+            let меняетРазмер = шаг.операция == "AppKit.NSView.setFrameSize(NSView,Foundation.NSSize)"
+            let переносит = шаг.операция == "AppKit.NSView.setFrameOrigin(NSView,Foundation.NSPoint)"
+            guard меняетРазмер || переносит,
                   Set(аргументы.keys) == ["1", "2"],
                   let цель = аргументы["1"], цель.hasPrefix("@"),
                   let индексРамки = объекты.firstIndex(where: { $0.имя == String(цель.dropFirst()) }),
-                  let рамка = объекты[индексРамки].свойства[Self.рамкаВида.имя], let размер = аргументы["2"],
+                  let рамка = объекты[индексРамки].свойства[Self.рамкаВида.имя], let значение = аргументы["2"],
                   программа.contains(where: {
                       $0.операция == "AppKit.NSView.init(frame:Foundation.NSRect)" &&
                           $0.аргументы["сохранить"] == String(цель.dropFirst())
                   }) else { throw Отказ.операция }
-            let прежняя = try декодировщик.decode(CGRect.self, from: Data(рамка.utf8))
-            let новая = try декодировщик.decode(CGSize.self, from: Data(размер.utf8))
-            guard новая.width.isFinite, новая.height.isFinite, новая.width >= 0, новая.height >= 0
-            else { throw Отказ.вход }
-            let итог = CGRect(origin: прежняя.origin, size: новая)
+            var итог = try декодировщик.decode(CGRect.self, from: Data(рамка.utf8))
+            let байты = Data(значение.utf8)
+            if меняетРазмер {
+                let размер = try декодировщик.decode(CGSize.self, from: байты)
+                guard размер.width.isFinite, размер.height.isFinite, размер.width >= 0, размер.height >= 0
+                else { throw Отказ.вход }
+                итог.size = размер
+            } else {
+                let начало = try декодировщик.decode(CGPoint.self, from: байты)
+                guard начало.x.isFinite, начало.y.isFinite else { throw Отказ.вход }
+                итог.origin = начало
+            }
             обновить(индексРамки, Self.рамкаВида.имя, String(decoding: try кодировщик.encode(итог), as: UTF8.self))
         }
 
