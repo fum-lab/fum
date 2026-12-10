@@ -841,7 +841,7 @@ public final class ЖурналПредъявленияFUMA {
             сПробеламиПослеПоиска: послеПоиска, недоступныПослеПоиска: недоступны)
     }
 
-    private static func расположенияСеансов(_ каталоги: [URL]) throws -> [(key: UUID, value: URL)] {
+    static func расположенияСеансов(_ каталоги: [URL]) throws -> [(key: UUID, value: URL)] {
         var расположения: [UUID: URL] = [:]
         for часть in каталоги {
             for сеанс in try архивныеСеансы(часть) {
