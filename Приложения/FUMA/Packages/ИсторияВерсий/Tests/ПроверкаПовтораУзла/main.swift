@@ -6,7 +6,8 @@ let аргументы = CommandLine.arguments
 let вызовы = аргументы.count == 3 && аргументы[2] == "--вызовы"
 let ветви = аргументы.count == 3 && аргументы[2] == "--ветви"
 let снимкиВетвей = аргументы.count == 3 && аргументы[2] == "--снимки-ветвей"
-guard аргументы.count == 2 || вызовы || ветви || снимкиВетвей else { exit(64) }
+let выборкиРедактора = аргументы.count == 3 && аргументы[2] == "--выборки-редактора"
+guard аргументы.count == 2 || вызовы || ветви || снимкиВетвей || выборкиРедактора else { exit(64) }
 let каталог = URL(filePath: CommandLine.arguments[1], directoryHint: .isDirectory)
 let предел = 262_144
 var вход = Data()
@@ -68,6 +69,25 @@ if снимкиВетвей {
     let замер = Замер(снимки: состояния.map(\.снимок), переходы: состояния.map(\.вычислено),
         наносекунд: время.seconds * 1_000_000_000 + время.attoseconds / 1_000_000_000)
     try FileHandle.standardOutput.write(contentsOf: JSONEncoder().encode(замер))
+    exit(0)
+}
+
+if выборкиРедактора {
+    struct Выборка: Encodable {
+        let родитель: Int
+        let слово: String
+        let повтор: СнимокТекстовогоРедактораFUMA
+    }
+    let адреса = try JSONDecoder().decode([АдресТекстовойВыборкиFUMA].self, from: вход)
+    guard (1...4).contains(адреса.count) else { exit(65) }
+    let история = try ХранилищеВерсийFUMA<СнимокТекстовогоРедактораFUMA>(архивРедактора: каталог)
+    let выборки = try адреса.map { адрес in
+        let версия = try история.прочитатьВерсию(адрес.версия)
+        guard let родитель = версия.родитель, let повтор = try история.повторитьВвод(версии: адрес.версия)
+        else { throw ОтказИстории.невернаяЗапись(версия.номер) }
+        return Выборка(родитель: родитель, слово: try история.текстВыборки(адрес), повтор: повтор)
+    }
+    try FileHandle.standardOutput.write(contentsOf: JSONEncoder().encode(выборки))
     exit(0)
 }
 
