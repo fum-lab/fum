@@ -187,6 +187,24 @@ private func продолжитьВНовомПроцессе(_ каталог: 
     #expect(try читатель.политикаСнимков() == политика)
     #expect(try читатель.восстановление().вычислено == 0)
 
+    let безКопий = каталог.appendingPathComponent("без-измеренных-копий")
+    try FileManager.default.createDirectory(at: безКопий, withIntermediateDirectories: false)
+    _ = try читатель.скопироватьПодтверждённое(в: безКопий)
+    #expect(try FileManager.default.contentsOfDirectory(atPath: безКопий.path) == ["сегмент.fumobs"])
+    let автономный = try Узел(открыть: безКопий, толькоЧтение: true)
+    #expect(try автономный.политикаСнимков() == политика)
+    #expect(try автономный.восстановление().снимок.значение == 101)
+
+    let перенесённаяКопия = каталог.appendingPathComponent("вне-рабочего-архива")
+    try FileManager.default.moveItem(at: измереннаяКопия, to: перенесённаяКопия)
+    #expect(try Data(contentsOf: перенесённаяКопия.appendingPathComponent("сегмент.fumobs")) == доПовтора)
+    let выводПослеПереноса = try проверитьВНовомПроцессе(перенесённаяКопия,
+        JSONEncoder().encode(сохранённыйЗамер), аргументы: ["--повторить-замер-плотности"])
+    let замерПослеПереноса = try JSONDecoder().decode(Узел.ЗамерПлотности.self, from: выводПослеПереноса)
+    #expect(замерПослеПереноса.след == сохранённыйЗамер.след)
+    #expect(замерПослеПереноса.приростБайт == сохранённыйЗамер.приростБайт)
+    #expect(try Data(contentsOf: перенесённаяКопия.appendingPathComponent("сегмент.fumobs")) == доПовтора)
+
 }
 
 @Test func пределПересчётаВыбираетИнтервал() throws {
