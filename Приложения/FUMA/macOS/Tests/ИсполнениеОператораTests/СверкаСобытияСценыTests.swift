@@ -1,3 +1,5 @@
+import Darwin
+import Foundation
 import Testing
 @testable import ИсполнениеОператора
 
@@ -82,4 +84,34 @@ private let часы = "Foundation.Date.timeIntervalSinceReferenceDate()"
     let ответ = String(repeating: "ё", count: 33_000)
     #expect(ОтветШагаСцены(ответ).совпадает(ответ))
     #expect(!ОтветШагаСцены(ответ).совпадает(String(repeating: "ю", count: 33_000)))
+}
+
+@Test @MainActor func лентаСценыЧитаетПодтверждённыйПрефиксПрерванногоСобытия() throws {
+    let путь = FileManager.default.temporaryDirectory
+        .appendingPathComponent("fum-сцена-\(UUID())", isDirectory: true)
+    try FileManager.default.createDirectory(at: путь, withIntermediateDirectories: false,
+        attributes: [.posixPermissions: 0o700])
+    defer { try? FileManager.default.removeItem(at: путь) }
+    let физический = try #require(realpath(путь.path, nil))
+    defer { free(физический) }
+    let каталог = URL(fileURLWithPath: String(cString: физический), isDirectory: true)
+    let событие: UUID
+    do {
+        let журнал = try ЖурналСобытийСцены(каталог: каталог)
+        let вход = try журнал.начать(элемент: "surface", источник: "pointer", окно: nil, поля: [:],
+            программа: [.init(операция: делениеDouble, аргументы: ["1": "64", "2": "2"]),
+                        .init(операция: часы, аргументы: [:])])
+        событие = try #require(UUID(uuidString: вход.событие))
+        try журнал.сохранитьВызов(вход, номер: 1, аргументы: ["1": "64", "2": "2"])
+        try журнал.сохранитьОтвет(вход, номер: 1, ответ: ОтветШагаСцены("32"))
+        try журнал.сохранитьВызов(вход, номер: 2, аргументы: [:])
+    }
+    let файл = каталог.appendingPathComponent("сегмент.fumobs")
+    let байты = try Data(contentsOf: файл)
+    let лента = try ЖурналСобытийСцены.прочитатьЛенту(каталог: каталог, событие: событие)
+    let объект = try #require(JSONSerialization.jsonObject(with: лента) as? [String: Any])
+    let строки = try #require(объект["строки"] as? [[String: Any]])
+    #expect(строки.map { $0.keys.first } == ["вход", "шаг", "ответ", "шаг", "исход"])
+    #expect((строки.last?["исход"] as? [String: Any])?["состояние"] as? String == "исход-неизвестен")
+    #expect(try Data(contentsOf: файл) == байты)
 }

@@ -44,7 +44,7 @@ public struct ШагСобытияFUMA: Codable, Sendable, Equatable {
 
     func выполнить(_ вход: [String: String], каталог: КаталогAPI, память: ПамятьAPI,
                    передВызовом: (([String: String]) throws -> Void)? = nil,
-                   приОтвете: (String) -> Void) async throws {
+                   приОтвете: (String) throws -> Void) async throws {
         // Имена результатов живут до конца события. Ссылки на объекты сцены
         // указывают на те же объекты, которыми управляет обычный вызов MCP.
         var состояние = память
@@ -56,7 +56,7 @@ public struct ШагСобытияFUMA: Codable, Sendable, Equatable {
             try передВызовом?(аргументы)
             let результат = try await каталог.вызвать(шаг.исходник.операция, аргументы: аргументы, память: &состояние)
             результаты.append(результат)
-            приОтвете(результат)
+            try приОтвете(результат)
         }
     }
 }
