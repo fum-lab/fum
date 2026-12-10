@@ -22,7 +22,7 @@ trap 'rmdir "$base/занято"' EXIT
 # При открытом редакторе берём только подтверждённую копию.
 request=''
 if /usr/bin/pgrep -f -x "$app" >/dev/null; then
-    queue="${history%/*}/Резерв-История"
+    queue="${history%/*}/Резерв-${history##*/}"
     mkdir -p "$queue"
     [[ ! -L "$queue" && "$(stat -f %Lp "$queue")" == 700 ]]
     request="$queue/$(/usr/bin/uuidgen)"
@@ -35,14 +35,21 @@ if /usr/bin/pgrep -f -x "$app" >/dev/null; then
     [[ -f "$request/готово" && "$(cat "$request/готово")" == 'fuma.снимок-истории.1' ]] || exit 75
     history="$request/Снимок"
     [[ ! -L "$history" && "$(stat -f %Lp "$history")" == 700 ]]
-    # Полный архив должен содержать все пути последней сохранённой вершины.
-    paths=$(git_history -c core.quotePath=false ls-tree -r --name-only HEAD)
-    while IFS= read -r entry; do
-        [[ -z "$entry" || -f "$history/$entry" ]] || exit 74
-    done <<< "$paths"
 fi
-[[ -z "$(find "$history" ! -type d ! -type f -print)" ]]
-[[ -z "$(find "$history" -type f ! -name 'сегмент.fumobs' ! -name 'размер-*.json' -print)" ]]
+# Проверяем составную копию штатным читателем до изменения Git.
+unexpected=$(cd "$history" && find . ! -type d ! -type f -print) || exit 74
+[[ -z "$unexpected" ]] || exit 74
+unexpected=$(cd "$history" && find . -type f ! -name 'сегмент.fumobs' ! -name 'размер-*.json' \
+    ! -path './Продолжения/полнота' -print) || exit 74
+[[ -z "$unexpected" ]] || exit 74
+if [[ -d "$history/Продолжения" ]]; then
+    "$app" --состояние-истории "$history" >/dev/null 2>&1 || exit 74
+fi
+# Сверяем сохранённые пути и у открытого, и у закрытого источника.
+paths=$(git_history -c core.quotePath=false ls-tree -r --name-only HEAD) || exit 74
+while IFS= read -r entry; do
+    [[ -z "$entry" || -f "$history/$entry" ]] || exit 74
+done <<< "$paths"
 git_history add -f -A -- .
 first=$(git_history write-tree)
 git_history add -f -A -- .
