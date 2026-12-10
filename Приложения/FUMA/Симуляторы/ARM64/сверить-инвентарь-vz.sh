@@ -982,6 +982,7 @@ jq -e --arg snapshotMode extra-id --argjson requireObserved "$require_observed" 
     jq -e --slurpfile aliases "$p/псевдонимы-undefined-el0.json" -f "$p/свести-псевдонимы-undefined-el0.jq" |
     jq -e --slurpfile actual "$build/условные-квитанции-el0.json" --slurpfile cases "$build/условные-отказы-el0.json" -f "$p/сверить-условные-отказы-el0.jq" |
     jq -e --slurpfile forms "$build/формы.json" -f "$p/сверить-эффекты-псевдонимов-a64.jq" |
+    jq -e -f "$p/сверить-условные-эффекты-a64.jq" |
     jq -e -f "$p/свести-метаданные-привязок-a64.jq" |
     jq -e -L "$p" --slurpfile registers "$build/регистры.json" -f "$p/сверить-условия-профиля-el0-el1.jq" |
     jq -e --slurpfile transition "$build/переход-листа.json" '
