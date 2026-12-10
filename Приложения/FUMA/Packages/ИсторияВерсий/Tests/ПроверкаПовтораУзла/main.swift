@@ -4,10 +4,11 @@ import ИсторияВерсий
 
 let аргументы = CommandLine.arguments
 let вызовы = аргументы.count == 3 && аргументы[2] == "--вызовы"
+let наблюденияВызовов = аргументы.count == 3 && аргументы[2] == "--наблюдения-вызовов"
 let ветви = аргументы.count == 3 && аргументы[2] == "--ветви"
 let снимкиВетвей = аргументы.count == 3 && аргументы[2] == "--снимки-ветвей"
 let выборкиРедактора = аргументы.count == 3 && аргументы[2] == "--выборки-редактора"
-guard аргументы.count == 2 || вызовы || ветви || снимкиВетвей || выборкиРедактора else { exit(64) }
+guard аргументы.count == 2 || вызовы || наблюденияВызовов || ветви || снимкиВетвей || выборкиРедактора else { exit(64) }
 let каталог = URL(filePath: CommandLine.arguments[1], directoryHint: .isDirectory)
 let предел = 262_144
 var вход = Data()
@@ -16,10 +17,17 @@ while вход.count <= предел,
     вход.append(часть)
 }
 guard вход.count <= предел else { exit(65) }
-if вызовы {
+if вызовы || наблюденияВызовов {
     let ссылки = try JSONDecoder().decode([СсылкаНаВерсиюFUMA].self, from: вход)
     guard (1...4).contains(ссылки.count) else { exit(65) }
     let история = try ИсторияВызововОператоровFUMA(открыть: каталог, толькоЧтение: true)
+    if наблюденияВызовов {
+        let наблюдения = try ссылки.map { try история.повторить($0) }
+        let кодировщик = JSONEncoder()
+        кодировщик.outputFormatting = [.sortedKeys]
+        try FileHandle.standardOutput.write(contentsOf: кодировщик.encode(наблюдения))
+        exit(0)
+    }
     let ответы = try ссылки.map { ссылка -> String in
         do {
             guard case .текст(let текст) = try история.повторить(ссылка).результат else {
