@@ -40,6 +40,10 @@ _start:
 .section .text.start,"ax"
 .Lguest:
     li sp, 0x47ffd000           // Стек растёт вниз от страницы таблицы Sv39
+#ifdef FUMA_RV64_GRAPH_JSON
+    call fuma_check_graph
+    tail fuma_guest_report
+#else
     li a0, 0x47d00000            // Живёт отдельно от сбрасываемой арены запросов
     li a1, 0x100000
     call fuma_guest_initialize
@@ -166,3 +170,4 @@ _start:
 .p2align 3
 .Lcases:
 #include FUMA_GUEST_CASES
+#endif

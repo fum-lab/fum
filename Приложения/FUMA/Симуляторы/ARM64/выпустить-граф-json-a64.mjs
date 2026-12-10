@@ -18,6 +18,7 @@ const fixtureErrors = new Map([
   ['профиль-ascii', 'GRAPH_ASCII_PROFILE_ERROR'],
   ['диапазон-графем', 'GRAPH_RANGE_ERROR'],
   ['деление', 'GRAPH_DIVISION_ERROR'],
+  ['диапазон-JSON', 'GRAPH_REQUIRED_RANGE_ERROR'],
   ['профиль-текста-ldml', 'GRAPH_LDML_TEXT_ERROR'],
 ]);
 let number = 0;
