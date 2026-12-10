@@ -9,11 +9,15 @@ qemu=${FUMA_QEMU_RISCV64:-/opt/homebrew/bin/qemu-system-riscv64}
 arm64="$repo/Приложения/FUMA/Симуляторы/ARM64"
 unicode="$repo/fuma/packages/правила-unicode"
 build=${FUMA_RV64_OUTPUT:-"$repo/.fum-sdk"}
-[[ $# == 0 || ( $# == 1 && ( $1 == --журнал || $1 == --диск ) ) ]] || exit 2
+[[ $# == 0 || ( $# == 1 && ( $1 == --журнал || $1 == --диск || $1 == --нормализация ) ) ]] || exit 2
 mkdir -p "$build"
 output=$(mktemp -d "$build/rv64-ucd-catalog.XXXXXXXX")
 
-if [[ $# == 1 ]]; then
+if [[ ${1:-} == --нормализация ]]; then
+    definition="$unicode/поток-нормализации.json"
+    cases="$unicode/нормализация-гость-входы.json"
+    node "$arm64/выпустить-граф-json-a64.mjs" "$definition" "$cases" > "$output/graph.c"
+elif [[ $# == 1 ]]; then
     perl "$arm64/собрать-начальный-журнал.pl" "$output/journal.bin" "$output/queries.inc"
     perl -0777 -pe '
         my $count = unpack("Q<", substr($_,8,8));
@@ -58,7 +62,20 @@ run_guest() {
         ${disk_args[@]+"${disk_args[@]}"} -bios none -kernel "$output/$variant.elf" </dev/null > "$output/$1.stdout"
 }
 
-if [[ $# == 1 ]]; then
+if [[ ${1:-} == --нормализация ]]; then
+    build_guest normalize -DFUMA_RV64_GRAPH_JSON
+    run_guest normalize
+    printf 'FUMA:OK\n' | cmp - "$output/normalize.stdout"
+    jq '.[0]."ожидание"."выход" = "65,778,"' "$cases" > "$output/bad-expected.json"
+    node "$arm64/выпустить-граф-json-a64.mjs" "$definition" "$output/bad-expected.json" > "$output/graph.c"
+    "$llvm/clang" "${flags[@]}" -Wall -Wextra -Werror -I "$arm64" -c "$output/graph.c" -o "$output/graph.o"
+    build_guest bad-expected -DFUMA_RV64_GRAPH_JSON
+    result=0
+    run_guest bad-expected || result=$?
+    [[ $result == 1 ]]
+    printf 'FUMA:NO\n' | cmp - "$output/bad-expected.stdout"
+    printf 'RV64: общий граф NFC/NFD прошёл, подмена ожидания отклонена — %s\n' "$output"
+elif [[ $# == 1 ]]; then
     journal_flags=(-DFUMA_RV64_UCD_JOURNAL "-DFUMA_INITIAL_QUERIES=\"$output/queries.inc\"")
     status=0
     if [[ $1 == --диск ]]; then
