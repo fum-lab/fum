@@ -110,10 +110,15 @@ class Emitter {
       this.block('else', () => this.line(result + ' = ' + emit(args[2]) + ';'));
       return result;
     }
-    case 'путь': case 'путь-или-null': {
+    case 'путь': {
+      require(args.length >= 2 && args.length <= 10, 'Арность путь');
+      const [root, ...keys] = args.map(emit);
+      return keys.reduce((value, key) => this.value('path(' + value + ', ' + key + ', 0)'), root);
+    }
+    case 'путь-или-null': {
       arity(2);
       const [value, key] = args.map(emit);
-      return this.value('path(' + value + ', ' + key + ', ' + Number(operation === 'путь-или-null') + ')');
+      return this.value('path(' + value + ', ' + key + ', 1)');
     }
     case 'потребовать-диапазон': {
       arity(3);
