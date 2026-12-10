@@ -273,6 +273,8 @@ struct ОтладочныйMCPРедактора {
                                                         обязательные: ["start", "limit"]),
                                     "timeline": ["type": "boolean"]],
                                    обязательные: ["session", "frames", "versions"])],
+            ["name": "editor_test_continue_history", "description": "Продолжить историю в новом каталоге после отказа записи",
+             "inputSchema": объект(["destination": ["type": "string"]], обязательные: ["destination"])],
             ["name": "editor_snapshot_history", "description": "Сохранить подтверждённую историю в пустой приватный каталог",
              "inputSchema": объект(["destination": ["type": "string"]], обязательные: ["destination"])],
             ["name": "editor_restore_selection", "description": "Восстановить фрагмент из записанной версии в текущую выборку",
@@ -318,6 +320,14 @@ struct ОтладочныйMCPРедактора {
             }
             return результатИнструмента(id, "Раскладка редактора: \(сеанс.раскладка.rawValue)",
                 ["layout": сеанс.раскладка.rawValue, "previous": прежняя.rawValue])
+        case "editor_test_continue_history" where сеанс.изолированнаяПроверкаMCP:
+            do {
+                guard Set(аргументы.keys) == ["destination"],
+                      let путь = аргументы["destination"] as? String, путь.hasPrefix("/")
+                else { throw ОтказИстории.неверныйВход }
+                try сеанс.продолжитьИсторию(в: URL(filePath: путь, directoryHint: .isDirectory))
+                return результатИнструмента(id, "История продолжена", ["session": сеанс.ревизияРедактора.сеанс.uuidString])
+            } catch { return отказИнструмента(id, "Продолжение истории: \(error)") }
         case "editor_snapshot_history":
             do {
                 guard Set(аргументы.keys) == ["destination"],
@@ -509,7 +519,7 @@ struct ОтладочныйMCPРедактора {
                 try лентаДоски.начать(сеанс)
                 let текущая = сеанс.ревизияРедактора
                 let новые = лентаДоски.записи.filter {
-                    guard let после else { return false }
+                    guard let после, после.сеанс == текущая.сеанс else { return false }
                     return $0.ревизия.сеанс == после.сеанс && $0.ревизия.номер > после.номер
                 }
                 if после == текущая || (!новые.isEmpty && после?.номер == новые[0].ревизия.номер - 1) {

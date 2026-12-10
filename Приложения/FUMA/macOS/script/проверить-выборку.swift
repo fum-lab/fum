@@ -141,7 +141,7 @@ struct СеансПроверки {
             "editor_read_board", "editor_read_board_feed", "editor_read_frame_episode", "editor_read_frame_feed", "editor_read_version_feed", "editor_read_history_slice", "editor_replay_input",
             "editor_replay_input_record", "editor_read_size_feed", "editor_replay_scroll", "editor_replay_layout", "editor_measure_input",
             "editor_test_surface", "editor_test_attention", "editor_test_delayed_pointer",
-            "editor_test_pixels", "editor_test_restore_pointer", "editor_snapshot_history"]
+            "editor_test_pixels", "editor_test_restore_pointer", "editor_snapshot_history", "editor_test_continue_history"]
         else { throw ОтказПроверки.результат("список инструментов") }
     }
 
@@ -1017,7 +1017,7 @@ func проверитьПоискДвухСлов(_ программа: URL, к�
     print("Окно нашло оба удалённых слова после открытия и вернуло «липу», сохранив «ясень».")
 }
 
-func проверитьНехваткуМеста(_ программа: URL, корень: URL, каталог: URL, толькоПродолжение: Bool, нуженПоказ: Bool) throws {
+func проверитьНехваткуМеста(_ программа: URL, корень: URL, каталог: URL, толькоПродолжение: Bool, нуженПоказ: Bool, открытоеОкно: Bool) throws {
     let файлы = FileManager.default
     let том = каталог.appending(path: "том", directoryHint: .isDirectory)
     let копия = каталог.appending(path: "копия", directoryHint: .isDirectory)
@@ -1049,6 +1049,51 @@ func проверитьНехваткуМеста(_ программа: URL, к�
                 do { try файл.write(contentsOf: блок) }
                 catch { break }
             }
+        }
+        if открытоеОкно {
+            let новыйСегмент = каталог.appending(path: "продолжение-окна", directoryHint: .isDirectory)
+            let исходныйФайл = архив.appending(path: "сегмент.fumobs")
+            let (адресДо, адресПосле, байты) = try сОкном(программа, корень: корень, каталог: архив) { сеанс in
+                let аргументыПерехода = ["destination": новыйСегмент.path]
+                _ = try сеанс.инструмент("editor_test_continue_history", аргументыПерехода, ожидаетсяОтказ: true)
+                guard !файлы.fileExists(atPath: новыйСегмент.path) else {
+                    throw ОтказПроверки.результат("преждевременное создание продолжения")
+                }
+                _ = try сеанс.инструмент("editor_test_key", [:])
+                let доска = try сеанс.инструмент("editor_read_board", [:])
+                let до = try сеанс.инструмент("editor_viewport", [:])
+                guard доска["text"] as? String == "p", let перваяВерсия = доска["version"],
+                      let прежняяРевизия = доска["revision"], let прежнийСеанс = до["session"] as? String
+                else { throw ОтказПроверки.результат("окно перед ENOSPC") }
+                try заполнитьТом()
+                _ = try сеанс.инструмент("editor_test_key", [:], ожидаетсяОтказ: true)
+                let ошибка = try сеанс.инструмент("editor_selection", ["start": 1, "end": 1])
+                guard (ошибка["historyWriteFailure"] as? String)?.contains("Недостаточно места") == true
+                else { throw ОтказПроверки.результат("окно не сообщило ENOSPC") }
+                let исходныеБайты = try Data(contentsOf: исходныйФайл)
+                let ответ = try сеанс.инструмент("editor_test_continue_history", аргументыПерехода)
+                let после = try сеанс.инструмент("editor_read_board_feed", ["after": прежняяРевизия])
+                guard let новыйСеанс = ответ["session"] as? String, новыйСеанс != прежнийСеанс,
+                      (после["snapshot"] as? Объект)?["text"] as? String == "p"
+                else { throw ОтказПроверки.результат("состояние открытого окна после перехода") }
+                _ = try сеанс.инструмент("editor_test_key", [:])
+                let результат = try сеанс.инструмент("editor_read_board", [:])
+                guard результат["text"] as? String == "pp", let втораяВерсия = результат["version"]
+                else { throw ОтказПроверки.результат("первый ввод после переключения открытого окна") }
+                let декодер = JSONDecoder()
+                return (try декодер.decode(СсылкаНаВерсиюFUMA.self, from: JSONSerialization.data(withJSONObject: перваяВерсия)),
+                        try декодер.decode(СсылкаНаВерсиюFUMA.self, from: JSONSerialization.data(withJSONObject: втораяВерсия)), исходныеБайты)
+            }
+            do {
+                let история = try ХранилищеВерсийFUMA(архивРедактора: архив, продолжения: [новыйСегмент])
+                guard try история.прочитатьВерсию(адресДо).снимок.текст == "p",
+                      try история.повторитьВвод(версии: адресПосле)?.текст == "pp",
+                      try Data(contentsOf: исходныйФайл) == байты
+                else { throw ОтказПроверки.результат("архив после переключения открытого окна") }
+            }
+            print("То же окно продолжило ввод после ENOSPC. Сеанс сменился, исходный файл совпал побайтно.")
+            try образДиска(["detach", том.path])
+            return
         }
         if толькоПродолжение {
             let новыйСегмент = каталог.appending(path: "продолжение", directoryHint: .isDirectory)
@@ -1224,7 +1269,8 @@ func выполнить() throws {
     var нуженПоказ = аргументы.last != "--без-предъявления"
     if !нуженПоказ { аргументы.removeLast() }
     let толькоПродолжение = аргументы.last == "--продолжение-при-нехватке-места"
-    let проверитьМесто = толькоПродолжение || аргументы.last == "--нехватка-места"
+    let открытоеОкно = аргументы.last == "--переключить-окно-при-нехватке-места"
+    let проверитьМесто = толькоПродолжение || открытоеОкно || аргументы.last == "--нехватка-места"
     if проверитьМесто { аргументы.removeLast() }
     let проверитьОтзыв = аргументы.last == "--отзыв-чтения"
     if проверитьОтзыв { аргументы.removeLast() }
@@ -1244,7 +1290,7 @@ func выполнить() throws {
     guard отношение == .other, try файлы.contentsOfDirectory(atPath: каталог.path).isEmpty
     else { throw ОтказПроверки.каталог }
     if проверитьМесто {
-        try проверитьНехваткуМеста(программа, корень: корень, каталог: каталог, толькоПродолжение: толькоПродолжение, нуженПоказ: нуженПоказ)
+        try проверитьНехваткуМеста(программа, корень: корень, каталог: каталог, толькоПродолжение: толькоПродолжение, нуженПоказ: нуженПоказ, открытоеОкно: открытоеОкно)
         return
     }
     if проверитьОтзыв {

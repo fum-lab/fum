@@ -100,6 +100,12 @@ final class ПоверхностьТекста: NSObject, NSApplicationDelegate,
         меню.addItem(приложение)
         приложение.submenu = NSMenu()
         приложение.submenu?.addItem(withTitle: "Завершить FUMA", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
+        if сеанс.обычноеОкно {
+            let продолжение = NSMenuItem(title: "Продолжить историю в новом сегменте",
+                action: #selector(выбратьПродолжениеИстории(_:)), keyEquivalent: "")
+            продолжение.target = self
+            приложение.submenu?.addItem(продолжение)
+        }
         let вид = NSMenuItem(title: "Вид", action: nil, keyEquivalent: "")
         вид.submenu = NSMenu(title: вид.title)
         let полныйЭкран = NSMenuItem(title: "Полноэкранный режим", action: #selector(NSWindow.toggleFullScreen(_:)),
@@ -133,6 +139,22 @@ final class ПоверхностьТекста: NSObject, NSApplicationDelegate,
         Task { await сеанс.служебныйРежим() }
         Task { await сеанс.обслужитьЛокальныйРезерв() }
         if сеанс.проверкаФона { Task { await проверитьФоновыйРежим() } }
+    }
+
+    @objc private func выбратьПродолжениеИстории(_ пункт: NSMenuItem) {
+        guard сеанс.отказЗаписиИстории != nil else { return }
+        let выбор = NSSavePanel()
+        выбор.title = "Новый сегмент истории"
+        выбор.prompt = "Продолжить"
+        выбор.nameFieldStringValue = "Продолжение FUMA"
+        выбор.beginSheetModal(for: окно) { [weak self] ответ in
+            guard ответ == .OK, let self, let каталог = выбор.url else { return }
+            do {
+                try self.сеанс.продолжитьИсторию(в: каталог)
+            } catch {
+                NSAlert(error: error).beginSheetModal(for: self.окно)
+            }
+        }
     }
 
     @objc private func переключитьЧтениеДоски(_ пункт: NSMenuItem) {
