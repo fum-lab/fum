@@ -11,6 +11,12 @@
     add w23, w23, #1
     cmp w23, #17
     b.hi .LpageSegmentInvalid
+#ifdef FUMA_PAGE_TRUSTED_TABLE
+    adr x10, .Lsector
+    ldr x11, [x10, #88] // Предел чтений внутри обработчика промаха.
+    cmp x23, x11
+    b.hi .LpageSegmentInvalid
+#endif
     mov x0, x21
     bl .LpageReadIndexSector
     cbnz w0, .LpageSegmentInvalid
@@ -85,6 +91,14 @@
     b.lo .LpageSegmentInvalid
     cmp x10, x12
     b.hi .LpageSegmentInvalid
+#ifdef FUMA_PAGE_TRUSTED_TABLE
+    // До запроса заголовка резервируем заголовок и весь архив.
+    adr x10, .Lsector
+    ldr x11, [x10, #88]
+    add x12, x23, #(1 + page_sectors)
+    cmp x12, x11
+    b.hi .LpageSegmentInvalid
+#endif
     adr x10, .LpageIndexReads
     str w23, [x10]
     cmp x13, #2

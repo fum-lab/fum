@@ -324,7 +324,8 @@ if "$page_cache_provenance"; then
         : > "$indexed_receipts"
         for third_address in 4120 4200 8280; do
             /usr/bin/perl -0777 -pe 'BEGIN { $address=shift @ARGV }
-                substr($_,32,8)=pack("Q<",$address)
+                substr($_,32,8)=pack("Q<",$address);
+                substr($_,88,8)=pack("Q<",$address==8280 ? 12 : 11);
             ' -- "$third_address" "$temp/three-bank-disk" > "$disk"
             guest_pages > "$temp/three-bank.stdout" 2> "$temp/three-bank.stderr"
             [[ ! -s "$temp/three-bank.stderr" ]]
@@ -341,6 +342,7 @@ if "$page_cache_provenance"; then
                 my $disk=read_file($file);
                 my $seed=read_file($seed_file);
                 substr($seed,32,8)=pack("Q<",$address);
+                substr($seed,88,8)=pack("Q<",$address==8280 ? 12 : 11);
                 my $receipt=substr($disk,87*512,512);
                 die "receipt" unless substr($receipt,0,8) eq "FUMMET02"
                     && crc32(substr($receipt,0,508))==unpack("V",substr($receipt,508,4));
@@ -368,6 +370,20 @@ if "$page_cache_provenance"; then
                 }),"\n";
             ' -- "$disk" "$temp/three-bank-disk" "$third_address" >> "$indexed_receipts"
             printf 'Apple VM: адрес %s восстановлен на диске с тремя банками и двумя графами\n' "$third_address"
+        done
+        for refusal in budget missing-leaf; do
+            /usr/bin/perl -0777 -pe 'BEGIN { $variant=shift @ARGV }
+                substr($_,32,8)=pack("Q<",8280);
+                substr($_,88,8)=pack("Q<",$variant eq "budget" ? 11 : 12);
+                substr($_,115*512,512)="\0"x512 if $variant eq "missing-leaf";
+            ' -- "$refusal" "$temp/three-bank-disk" > "$disk"
+            cp "$disk" "$expected"
+            status=0
+            guest_pages > "$temp/three-bank-refusal.stdout" 2> "$temp/three-bank-refusal.stderr" || status=$?
+            printf 'Apple VM: отказ восстановления 8280, %s — код %s\n' "$refusal" "$status"
+            [[ $status == 4 && ! -s "$temp/three-bank-refusal.stdout" ]] || exit 1
+            cmp <(printf 'FUMA:VZ:TIMEOUT\n') "$temp/three-bank-refusal.stderr"
+            cmp "$expected" "$disk"
         done
     fi
     return 0
