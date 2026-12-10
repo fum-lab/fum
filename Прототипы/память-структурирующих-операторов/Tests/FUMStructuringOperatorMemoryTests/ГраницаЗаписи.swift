@@ -194,6 +194,39 @@ import Testing
     #expect(try Data(contentsOf: сКадром) == полныеБайты)
   }
 
+  @Test func предпросмотрУтратыРазличаетПрограммыПоСохранённымПолям() throws {
+    let каталог = пакет.deletingLastPathComponent().deletingLastPathComponent()
+      .appendingPathComponent("fuma/packages/граница-записи")
+    let камераURL = каталог.appendingPathComponent("кадр-и-датчик.json")
+    let камера = try ВоспроизводимыйГраф(Data(contentsOf: камераURL))
+    let датчикДанные = Data(#"{"схема":"fuma.воспроизводимый-граф.1","входы":{"порог":{"тип":"целое","источник":"запись"}},"граф":{"схема":"fuma.граф-JSON.2","числа":"целые64-без-дробей","переменные":[],"результат":["путь",["переменная","вход"],"порог"]}}"#.utf8)
+    let датчик = try ВоспроизводимыйГраф(датчикДанные)
+    let файл = try каталогПродуктов().appendingPathComponent("граница-утраты-\(UUID().uuidString).json")
+    let список = файл.appendingPathExtension("поля")
+    let датчикURL = файл.appendingPathExtension("датчик")
+    defer {
+      for путь in [файл, список, датчикURL] { try? FileManager.default.removeItem(at: путь) }
+    }
+    _ = try камера.записать(#"{"кадр":50,"порог":50,"прежнийВывод":9}"#, в: файл)
+    let до = try Data(contentsOf: файл)
+    let запись = try ВоспроизводимыйГраф.открыть(файл)
+    let исключения = ["кадр", "прежнийВывод"]
+    let отчёт = try запись.предпросмотрУтраты(исключения, кандидаты: [датчик])
+    #expect(отчёт.исключаются == исключения)
+    #expect(отчёт.проверки.count == 2)
+    #expect(отчёт.проверки.map(\.доступенДо) == [true, true])
+    #expect(отчёт.проверки.map(\.доступенПосле) == [false, true])
+    #expect(отчёт.проверки[0].утраченныеЧтения == ["кадр"])
+    #expect(отчёт.проверки[0].недостаётПосле == исключения)
+    #expect(отчёт.проверки[1].недостаётПосле.isEmpty)
+    #expect(throws: ОшибкаИсполнения.self) { try запись.предпросмотрУтраты(["нетВАрхиве"], кандидаты: []) }
+    try JSONEncoder().encode(исключения).write(to: список, options: .withoutOverwriting)
+    try датчикДанные.write(to: датчикURL, options: .withoutOverwriting)
+    try проверитьОтчёт(["предпросмотр-утраты", файл.path, список.path, датчикURL.path], отчёт)
+    #expect(try Data(contentsOf: файл) == до)
+    #expect(try камера.исполнить(запись) == "1")
+  }
+
   @Test func сравнениеНаЗаписиСохраняетОтказИНеПереписываетИсторию() throws {
     let данные = try программа()
     let исходный = try ВоспроизводимыйГраф(данные)
