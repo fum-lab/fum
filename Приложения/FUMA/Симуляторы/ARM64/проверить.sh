@@ -2042,6 +2042,31 @@ case "${1:-}" in
               "регистры":([("APIA","APIB","APDA","APDB","APGA") as $prefix | ("Lo","Hi") | $prefix + "Key" + . + "_EL1"]|sort),
               "образSHA256":$image,"контролиSHA256":$controls,"состояниеВосстановлено":true} + $profile'
         ;;
+    --vz-lor-регистры-el1)
+        [[ $# == 2 && $2 == --квитанция ]] || exit 2
+        build_vz
+        stem=vz-lor-registers-el1
+        source="$source_dir/проба-lor-el1.S"
+        assemble_source "$stem" "$source" -DFUMA_CONTROL=0
+        words="$output/$stem.words.json"
+        "$llvm_bin/llvm-objdump" -d "$output/$stem.o" |
+            awk '$3 == "mrs" && $5 ~ /^(LORC|LOREA|LORN|LORSA)_EL1$/ ||
+                 $3 == "msr" && $4 ~ /^(LORC|LOREA|LORN|LORSA)_EL1,$/ {print $2}' |
+            jq -Rn '[inputs]' > "$words"
+        expect_vz_shutdown "$output/$stem.Image" "$output/$stem.stdout"
+        hashes=()
+        for index in 1 2 3 4; do
+            control="$stem-control-$index"
+            assemble_source "$control" "$source" "-DFUMA_CONTROL=$index"
+            expect_vz_timeout "$output/$control.Image" "$output/$control.stdout" "$output/$control.stderr"
+            hashes+=("$(shasum -a 256 < "$output/$control.Image" | cut -d' ' -f1)")
+        done
+        jq -cn --slurpfile words "$words" \
+            --arg image "$(shasum -a 256 < "$output/$stem.Image" | cut -d' ' -f1)" \
+            --argjson controls "$(printf '%s\n' "${hashes[@]}" | jq -Rn '[inputs]')" \
+            '{"сценарий":"--vz-lor-регистры-el1","уровень":1,"LORID_EL1":"0000000000000000",
+              "проверенноеЗначение":"0000000000000000","слова":$words[0],"образSHA256":$image,"контролиSHA256":$controls}'
+        ;;
     --vz-dbgclaim-el1)
         [[ $# == 2 && $2 == --квитанция ]] || exit 2
         build_vz
