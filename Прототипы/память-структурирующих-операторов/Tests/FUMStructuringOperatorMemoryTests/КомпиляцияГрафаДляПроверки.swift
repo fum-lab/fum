@@ -76,12 +76,18 @@ final class КомпиляцияГрафаДляПроверки {
   }
 
   func повторить(_ исходник: String, _ запись: URL) throws -> String {
+    try повторить(исходник, [запись])
+  }
+
+  func повторить(_ исходник: String, _ записи: [URL]) throws -> String {
     try выполнить(исходник: исходник, запуск: """
     import Foundation
     import FUMStructuringOperatorMemory
-    let запись = try ВоспроизводимыйГраф.открыть(URL(fileURLWithPath: CommandLine.arguments[1]))
-    print(try выполнитьГраф(запись))
-    """, аргументы: [запись.path])
+    for путь in CommandLine.arguments.dropFirst() {
+      let запись = try ВоспроизводимыйГраф.открыть(URL(fileURLWithPath: путь))
+      print(try выполнитьГраф(запись))
+    }
+    """, аргументы: записи.map(\.path))
   }
 
   func выполнить(исходник: String, запуск: String, аргументы: [String]) throws -> String {

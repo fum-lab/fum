@@ -100,6 +100,50 @@ import Testing
     отказ(try JSONSerialization.data(withJSONObject: объект), "нет-записи")
   }
 
+  @Test func сечениеДвухИсточниковПовторяетОтКадра() throws {
+    let каталог = пакет.deletingLastPathComponent().deletingLastPathComponent()
+      .appendingPathComponent("fuma/packages/граница-записи")
+    let данные = try Data(contentsOf: каталог.appendingPathComponent("кадр-и-датчик.json"))
+    let граф = try ВоспроизводимыйГраф(данные)
+    let сборка = try КомпиляцияГрафаДляПроверки(пакет: пакет)
+    let исходник = try ПереводГрафаВSwift.исходникИстории(данные)
+    let варианты: [(UInt32, Int, String)] = [
+      (0xAA00_0032, 50, "1"), (0xAA00_0032, 51, "0"), (0xAA00_0031, 50, "0")
+    ]
+    let файлы = try варианты.map { _ in
+      try каталогПродуктов().appendingPathComponent("кадр-\(UUID().uuidString).json")
+    }
+    defer { for файл in файлы { try? FileManager.default.removeItem(at: файл) } }
+    var байтыАрхивов: [Data] = []
+    for ((пиксель, порог, ожидается), файл) in zip(варианты, файлы) {
+      let вход = #"{"кадр":\#(пиксель),"порог":\#(порог),"прежнийВывод":9}"#
+      _ = try граф.записать(вход, в: файл)
+      байтыАрхивов.append(try Data(contentsOf: файл))
+      let запись = try ВоспроизводимыйГраф.открыть(файл)
+      let отчёт = try запись.повторитьССечением()
+      #expect(отчёт.используются == ["кадр", "порог"])
+      #expect(отчёт.толькоЗаписаны == ["прежнийВывод"])
+      #expect(отчёт.неЗаписаны.isEmpty)
+      #expect(отчёт.пересчёт == ожидается)
+      #expect(отчёт.запись.contains(#""прежнийВывод":9"#))
+      try проверитьОтчёт(["повторить-с-сечением", файл.path], отчёт)
+    }
+    #expect(try сборка.повторить(исходник, файлы) == варианты.map { $0.2 + "\n" }.joined())
+    #expect(try файлы.map { try Data(contentsOf: $0) } == байтыАрхивов)
+    for поле in ["кадр", "порог"] {
+      var объект = try #require(JSONSerialization.jsonObject(with: данные) as? [String: Any])
+      var входы = try #require(объект["входы"] as? [String: [String: String]])
+      входы[поле]?["источник"] = "наблюдение"
+      объект["входы"] = входы
+      отказ(try JSONSerialization.data(withJSONObject: объект), "нет-записи")
+    }
+    let усечённый = try каталогПродуктов().appendingPathComponent("утраченный-вход-\(UUID().uuidString).json")
+    for вход in [#"{"порог":50,"прежнийВывод":9}"#, #"{"кадр":50,"прежнийВывод":9}"#] {
+      #expect(throws: ОшибкаИсполнения.self) { try граф.записать(вход, в: усечённый) }
+      #expect(!FileManager.default.fileExists(atPath: усечённый.path))
+    }
+  }
+
   @Test func сравнениеНаЗаписиСохраняетОтказИНеПереписываетИсторию() throws {
     let данные = try программа()
     let исходный = try ВоспроизводимыйГраф(данные)
