@@ -555,7 +555,8 @@ def instruction($labels; $pc; $wordCount; $pageOffset):
         ["MOVK_64_movewide", wide($args[0]|reg; $args[1]|imm; $args[2][4:]|imm)]
       else error("Неподдерживаемая инструкция графа: \(join(" "))") end;
 
-."формы" | map(select(."тип" == "Instruction.Instruction")) | group_by(."путь"[-1])
+."источник" as $source
+| ."формы" | map(select(."тип" == "Instruction.Instruction")) | group_by(."путь"[-1])
 | INDEX(.[]; .[0]."путь"[-1]) as $forms
 | if ($program | length) != 1 or ($program[0] | type) != "array"
   then error("Нужен массив инструкций ARM64") else . end
@@ -576,6 +577,11 @@ def instruction($labels; $pc; $wordCount; $pageOffset):
      then . else error("Неверное смещение функции внутри страницы образа") end
 | .labels as $labels
 | .instructions | length as $wordCount | to_entries[]
-| .key as $pc | .value | instruction($labels; $pc; $wordCount; $pageOffset) as [$form, $fields]
+| .key as $pc | .value as $operation
+| $operation | instruction($labels; $pc; $wordCount; $pageOffset) as [$form, $fields]
 | $forms[$form] | if length == 1 then .[0] else error("Неоднозначная или отсутствующая форма: \($form)") end
-| encodedForm($fields) | ."слово"
+| encodedForm($fields)
+| if $ARGS.named.provenance == true then
+    . + {"смещениеВФункции":($pc * 4), "операция":$operation[0],
+         "операнды":$operation[1:], "источник":$source}
+  else ."слово" end

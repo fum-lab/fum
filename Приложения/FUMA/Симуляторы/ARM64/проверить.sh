@@ -91,8 +91,9 @@ emit_sheet_transition() {
         jq -er -f "$compiler" "$graph" > "$scratch/$stem.s"
     else
         jq -e --argjson instructions true -f "$compiler" "$graph" > "$scratch/$stem.instructions.json"
-        jq -er -L "$source_dir" --slurpfile program "$scratch/$stem.instructions.json" \
-            -f "$source_dir/собрать-граф-a64.jq" "$FUMA_A64_GRAPH_FORMS" > "$scratch/$stem.words"
+        jq -ec -L "$source_dir" --argjson provenance true --slurpfile program "$scratch/$stem.instructions.json" \
+            -f "$source_dir/собрать-граф-a64.jq" "$FUMA_A64_GRAPH_FORMS" > "$scratch/$stem.words.jsonl"
+        jq -er '."слово"' "$scratch/$stem.words.jsonl" > "$scratch/$stem.words"
         {
             printf '.LsheetTransition:\n'
             awk '{print "    .inst 0x" $0}' "$scratch/$stem.words"
@@ -5053,9 +5054,12 @@ case "${1:-}" in
             jq -cn --argjson count "$count" \
                 --arg normal "$(shasum -a 256 < "$output/$stem-transition.Image" | cut -d' ' -f1)" \
                 --arg inverted "$(shasum -a 256 < "$output/$stem-inverted.Image" | cut -d' ' -f1)" \
+                --slurpfile normalWords "$scratch/transition.words.jsonl" \
+                --slurpfile invertedWords "$scratch/inverted.words.jsonl" \
                 '{"сценарий":"--vz-прямой-переход-листа","эталоновНаГраф":$count,
                   "прямаяКодировка":true,"совпалоСИнтерпретатором":true,
-                  "образSHA256":$normal,"инвертированныйОбразSHA256":$inverted}'
+                  "образSHA256":$normal,"инвертированныйОбразSHA256":$inverted,
+                  "словаПерехода":$normalWords,"словаИнвертированногоПерехода":$invertedWords}'
         else
             printf 'Apple VM: интерпретатор FUMA и прямой ARM64 сверили индекс, число листов и видимость текста в %s эталонах для каждого из двух графов\n' "$count"
         fi
