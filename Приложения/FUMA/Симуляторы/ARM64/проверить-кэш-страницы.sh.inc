@@ -320,6 +320,8 @@ if "$page_cache_provenance"; then
             substr($seed,($bank+8)*512,512)=substr($third,82*512,512);
             print $seed;
         ' -- "$temp/three-bank-seed" "$temp/three-bank-index.raw" "$temp/third-disk" > "$temp/three-bank-disk"
+        indexed_receipts="$output/vz-three-banks-замеры.jsonl"
+        : > "$indexed_receipts"
         for third_address in 4120 4200 8280; do
             /usr/bin/perl -0777 -pe 'BEGIN { $address=shift @ARGV }
                 substr($_,32,8)=pack("Q<",$address)
@@ -329,6 +331,42 @@ if "$page_cache_provenance"; then
             cmp <(printf 'FUMA:VZ:PSCI:OFF\n') "$temp/three-bank.stdout"
             dd if="$disk" of="$temp/three-bank-page" bs=512 skip=40 count=8 2>/dev/null
             cmp "$temp/expected-$third_address.bin" "$temp/three-bank-page"
+            /usr/bin/perl -MCompress::Raw::Zlib=crc32 -MJSON::PP -e '
+                local $/;
+                sub read_file {
+                    open(my $file,"<:raw",$_[0]) or die $!;
+                    return <$file>;
+                }
+                my ($file,$seed_file,$address)=@ARGV;
+                my $disk=read_file($file);
+                my $seed=read_file($seed_file);
+                substr($seed,32,8)=pack("Q<",$address);
+                my $receipt=substr($disk,87*512,512);
+                die "receipt" unless substr($receipt,0,8) eq "FUMMET02"
+                    && crc32(substr($receipt,0,508))==unpack("V",substr($receipt,508,4));
+                my ($actual,$hz,$start,$end,$reads,$calls,$frames)=unpack("Q<7",substr($receipt,8,56));
+                die "metrics" unless $actual==$address && $hz>0 && $end>$start
+                    && $reads==($address==8280 ? 12 : 11) && $calls==8 && $frames==1;
+                my ($logical,$encoded)=(0,0);
+                for my $bank (2,7,17) {
+                    my $header=substr($seed,(128+9*($bank-2)+8)*512,512);
+                    die "archive" unless substr($header,0,8) eq "FUMHIS02";
+                    $logical+=unpack("Q<",substr($header,8,8));
+                    $encoded+=unpack("Q<",substr($header,32,8));
+                }
+                my @writes=(40..47,86,87);
+                for my $lba (@writes) {
+                    die "write missing" if substr($seed,$lba*512,512) eq substr($disk,$lba*512,512);
+                    substr($disk,$lba*512,512)=substr($seed,$lba*512,512);
+                }
+                die "extra write" unless $disk eq $seed;
+                print JSON::PP->new->canonical->encode({
+                    address=>0+$address, ticks=>$end-$start, frequencyHz=>$hz,
+                    readSectors=>$reads, graphCalls=>$calls, resultFrames=>$frames,
+                    logicalArchiveBytes=>$logical, encodedArchiveBytes=>$encoded,
+                    archiveSectors=>27, changedSectors=>scalar(@writes),
+                }),"\n";
+            ' -- "$disk" "$temp/three-bank-disk" "$third_address" >> "$indexed_receipts"
             printf 'Apple VM: адрес %s восстановлен на диске с тремя банками и двумя графами\n' "$third_address"
         done
     fi

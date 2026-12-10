@@ -461,6 +461,9 @@
     cbz w12, .Lfailure
     bl .LpagePublishAutoCache
 .LpageAutoDone:
+#ifdef FUMA_PAGE_TRUSTED_TABLE
+    bl .LpagePersistIndexedReceipt
+#endif
 #endif
     b .Lstop
 
@@ -561,6 +564,11 @@
     cbnz w11, .Lfailure
     mov w11, #1
     str w11, [x10]
+#ifdef FUMA_PAGE_TRUSTED_TABLE
+    adr x10, .LpageIndexedReceipt
+    mrs x11, CNTVCT_EL0
+    str x11, [x10, #24]
+#endif
 #ifdef FUMA_PAGE_SEGMENT_INDEX
     // Дескриптор ещё не опубликован. Для MMIO нужен прежний режим SCTLR.
     adr x10, .LpageFaultIO
@@ -593,6 +601,10 @@
     cmp w12, w13
     b.ne .Lfailure
     strh w11, [x10]
+#ifdef FUMA_PAGE_TRUSTED_TABLE
+    adr x10, .LpageIndexedReceipt
+    str x12, [x10, #40]
+#endif
 #endif
     mov x17, x30
     bl .LpageLazyGet
@@ -654,6 +666,11 @@
     mrs x11, CNTVCT_EL0
     str x11, [x10, #24]
 #endif
+#ifdef FUMA_PAGE_TRUSTED_TABLE
+    adr x10, .LpageIndexedReceipt
+    mrs x11, CNTVCT_EL0
+    str x11, [x10, #32]
+#endif
     eret
 
 #ifdef FUMA_PAGE_HISTORY_DISK
@@ -664,6 +681,12 @@
     str x0, [x10, #8]
     adr x10, .Ldesc
     str x1, [x10, #16]
+    // Предыдущая запись с FLUSH могла оставить короткую цепочку.
+    mov w11, #1
+    strh w11, [x10, #14]
+    mov w11, #3
+    strh w11, [x10, #28]
+
     mov w11, #512
     str w11, [x10, #24]
     adr x10, .LrequestStatus
@@ -676,6 +699,50 @@
     add w12, w12, #1
     mov w13, #513
     b .LsubmitBlock
+
+#ifdef FUMA_PAGE_TRUSTED_TABLE
+// Квитанция записывается только после успешной сверки и возврата из промаха.
+.LpagePersistIndexedReceipt:
+    mov x26, x30
+    adr x10, .LpageIndexedReceipt
+    adr x11, .Lsector
+    ldr x12, [x11, #32]
+    mrs x13, CNTFRQ_EL0
+    cbz x13, .Lfailure
+    stp x12, x13, [x10, #8]
+    ldp x11, x12, [x10, #24]
+    cmp x12, x11
+    b.ls .Lfailure
+    ldr w11, .LpageComputeCount
+    str x11, [x10, #48]
+    mov x11, #1
+    str x11, [x10, #56] // Один целевой кадр; общая страница отображена отдельно.
+    mov x0, #87
+    adr x1, .LpageInput
+    bl .LpageReadHistorySector
+    cbnz w0, .Lfailure
+    adr x10, .LpageInput
+    mov x11, #512
+.LpageIndexedReceiptEmpty:
+    subs x11, x11, #8
+    ldr x12, [x10, x11]
+    cbnz x12, .Lfailure
+    b.ne .LpageIndexedReceiptEmpty
+    adr x0, .LpageIndexedReceipt
+    mov w1, #508
+    bl .Lcrc32Bytes
+    adr x1, .LpageIndexedReceipt
+    str w0, [x1, #508]
+    mov x0, #87
+    mov w2, #512
+    bl .LpageWrite
+    ret x26
+
+    .balign 16
+.LpageIndexedReceipt:
+    .ascii "FUMMET02"
+    .space 504, 0
+#endif
 
 #ifdef FUMA_PAGE_AUTO
 #include "кэш-страницы.S.inc"
