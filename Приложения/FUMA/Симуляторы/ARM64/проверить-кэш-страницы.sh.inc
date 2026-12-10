@@ -129,7 +129,7 @@ if "$page_cache_provenance"; then
     "$probe" проекция-индекса-apple-vm "$projection_dir/корень.json" "$projected_root" \
         "$page_cache_address" "$bank" "$temp/index.raw"
     "$probe" полный-индекс-apple-vm "$projection_dir/корень.json" "$projected_root" \
-        4120 8280 "$temp/full-index.raw"
+        2:4120 17:8280 "$temp/full-index.raw"
     extra_bank=2
     [[ $bank == 0 ]] || extra_bank=17
     "$probe" проекция-индекса-apple-vm "$projection_dir/корень.json" "$projected_root" \
@@ -185,16 +185,22 @@ if "$page_cache_provenance"; then
                 open(my $other,"<:raw",$ARGV[4]) or die $!;
                 my $bytes=<$other>;
                 close($other) or die $!;
-                my ($bank,$header) = $address == 4120 ? (88,83) : (56,82);
-                substr($data,$bank*512,4096)=substr($bytes,56*512,4096);
-                substr($data,$header*512,512)=substr($bytes,82*512,512);
+                my ($old_bank,$old_header)= $address == 4120 ? (56,82) : (88,83);
+                my ($current,$alternate) = $address == 4120 ? (128,263) : (263,128);
+                $data .= "\0"x(272*512-length($data));
+                substr($data,$current*512,4096)=substr($data,$old_bank*512,4096);
+                substr($data,($current+8)*512,512)=substr($data,$old_header*512,512);
+                substr($data,$alternate*512,4096)=substr($bytes,56*512,4096);
+                substr($data,($alternate+8)*512,512)=substr($bytes,82*512,512);
+                substr($data,$old_bank*512,4096)="\0"x4096;
+                substr($data,$old_header*512,512)="\0"x512;
             }
             open(my $image,"<:raw",$ARGV[3]) or die $!;
             my $index=<$image>;
             close($image) or die $!;
             die "index size" unless length($index)==128*512;
             substr($data,84*512,512)=substr($index,84*512,512);
-            $data .= substr($index,112*512,16*512);
+            substr($data,112*512,16*512)=substr($index,112*512,16*512);
             if ($variant eq "extra-bank") {
                 my ($old_bank,$old_header)= $address == 4120 ? (56,82) : (88,83);
                 my $bank=128+9*($ARGV[5]-2);

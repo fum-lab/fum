@@ -58,7 +58,7 @@ enum ВосстановлениеСтраницы {
   }
 
   static func вывестиИндексAppleVM(_ аргументы: [String]) throws {
-    guard аргументы.count == 6, let адрес = UInt64(аргументы[3]), let банк = UInt64(аргументы[4])
+    guard аргументы.count >= 5, let выход = аргументы.last
     else { throw CocoaError(.fileReadInvalidFileName) }
     let каталог = URL(filePath: аргументы[1])
     let папка = каталог.deletingLastPathComponent()
@@ -68,14 +68,25 @@ enum ВосстановлениеСтраницы {
     }
     let секторы: [UInt64: Data]
     if аргументы[0] == "полный-индекс-apple-vm" {
+      var размещение: [UInt64: UInt64] = [:]
+      for (номер, указание) in аргументы.dropFirst(3).dropLast().enumerated() {
+        let части = указание.split(separator: ":", omittingEmptySubsequences: false)
+        guard (1...2).contains(части.count), let адрес = части.last.flatMap({ UInt64($0) }),
+              let банк = части.count == 1 ? UInt64(номер) : UInt64(части[0]),
+              размещение[адрес] == nil
+        else { throw CocoaError(.fileReadInvalidFileName) }
+        размещение[адрес] = банк
+      }
       секторы = try ВосстановлениеСтраницыFUMA.полныйИндексAppleVM(
-        каталог: байты, отпечаток: аргументы[2], адресБанка0: адрес, адресБанка1: банк, загрузить: загрузить)
+        каталог: байты, отпечаток: аргументы[2], размещение: размещение, загрузить: загрузить)
     } else {
+      guard аргументы.count == 6, let адрес = UInt64(аргументы[3]), let банк = UInt64(аргументы[4])
+      else { throw CocoaError(.fileReadInvalidFileName) }
       секторы = try ВосстановлениеСтраницыFUMA.проекцияИндексаAppleVM(
         адрес: адрес, банк: банк, каталог: байты, отпечаток: аргументы[2], загрузить: загрузить)
     }
     // Отдельный разреженный образ. Исходный диск стенда остаётся входом.
-    let путь = URL(filePath: аргументы[5])
+    let путь = URL(filePath: выход)
     try Data().write(to: путь, options: .withoutOverwriting)
     let файл = try FileHandle(forWritingTo: путь)
     defer { try? файл.close() }

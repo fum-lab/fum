@@ -158,6 +158,7 @@ private final class ПакетПроверкиПереноса: NSObject {}
     try данныеКаталога.write(to: каталог)
     let хэшКаталога = String(sha256Digest(данныеКаталога).dropFirst("sha256:".count))
     // Три логические страницы превышают один кадр. Средний сегмент недоступен.
+    let среднийПрофиль = try Data(contentsOf: пути[1])
     try FileManager.default.removeItem(at: пути[1])
 
     let прежний = try кодироватьКаталог(Array(сегменты.prefix(2)))
@@ -335,6 +336,31 @@ private final class ПакетПроверкиПереноса: NSObject {}
     let отсутствует = try прочитать(8280)
     #expect(отсутствует.код == 1)
     #expect(String(decoding: отсутствует.вывод, as: UTF8.self).contains("недоступныйСегмент(8280,"))
+    try среднийПрофиль.write(to: пути[1])
+    let кореньТрёх = папка.appendingPathComponent("корень-трёх.json")
+    let среднийЛист = try кодироватьКаталог([сегменты[1]])
+    let хэшСреднегоЛиста = String(sha256Digest(среднийЛист).dropFirst("sha256:".count))
+    try среднийЛист.write(to: папка.appendingPathComponent(хэшСреднегоЛиста + ".json"))
+    var ссылкиТрёх = ссылкиИндекса
+    ссылкиТрёх[1]["sha256"] = хэшСреднегоЛиста
+    let каталогТрёх = try кодироватьИндекс(ссылкиТрёх)
+    try каталогТрёх.write(to: кореньТрёх)
+    let хэшТрёх = String(sha256Digest(каталогТрёх).dropFirst("sha256:".count))
+    func вывестиТриБанка(_ размещение: [String], в путь: URL) throws -> ЗапускПроверки {
+        try ЗапускПроверки(инструмент, ["полный-индекс-apple-vm", кореньТрёх.path, хэшТрёх]
+            + размещение + [путь.path], папка: папка)
+    }
+    try лист.write(to: путьЛиста)
+    let триБанка = папка.appendingPathComponent("три-банка.raw")
+    try #require(try вывестиТриБанка(["17:12440", "2:4120", "7:8280"], в: триБанка).код == 0)
+    let дискТрёх = try Data(contentsOf: триБанка)
+    for (сектор, банк) in [(112, 2), (113, 7), (114, 17)] {
+        #expect(дискТрёх[сектор * 512 + 24] == UInt8(банк))
+    }
+    let повторБанка = папка.appendingPathComponent("повтор-банка.raw")
+    #expect(try вывестиТриБанка(["17:12440", "2:4120", "2:8280"], в: повторБанка).код == 1)
+    #expect(!FileManager.default.fileExists(atPath: повторБанка.path))
+
     let старыйКэш = кэш.appendingPathComponent("4120.bin")
     let сохранённая = try Data(contentsOf: старыйКэш)
     try Data("{}".utf8).write(to: пути[0])
