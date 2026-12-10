@@ -387,14 +387,14 @@ public struct ВоспроизводимыйГраф: Sendable {
     return try Self.прочитать(файл, ожидается: данные)
   }
 
-  public static func открыть(_ файл: URL) throws -> Запись {
-    try прочитать(файл, ожидается: nil)
+  public static func открыть(_ файл: URL, отпечаток: String? = nil) throws -> Запись {
+    try прочитать(файл, ожидается: nil, отпечаток: отпечаток)
   }
 
-  private static func прочитать(_ файл: URL, ожидается: Data?) throws -> Запись {
+  private static func прочитать(_ файл: URL, ожидается: Data?, отпечаток: String? = nil) throws -> Запись {
     guard файл.isFileURL else { throw ОшибкаИсполнения("запись", "Нужен локальный файл") }
-    let создание = ожидается == nil ? 0 : O_CREAT | O_EXCL
-    let дескриптор = open(файл.path, O_RDWR | O_CLOEXEC | O_NOFOLLOW | O_NONBLOCK | создание, 0o600)
+    let доступ = ожидается == nil ? O_RDONLY : O_RDWR | O_CREAT | O_EXCL
+    let дескриптор = open(файл.path, доступ | O_CLOEXEC | O_NOFOLLOW | O_NONBLOCK, 0o600)
     guard дескриптор >= 0 else { throw POSIXError(POSIXErrorCode(rawValue: errno) ?? .EIO) }
     let носитель = FileHandle(fileDescriptor: дескриптор, closeOnDealloc: true)
     var данные = Data()
@@ -403,9 +403,11 @@ public struct ВоспроизводимыйГраф: Sendable {
       guard fstat(дескриптор, &сведения) == 0, (сведения.st_mode & S_IFMT) == S_IFREG else {
         throw ОшибкаИсполнения("запись", "Нужен обычный файл")
       }
-      if let ожидается { try носитель.write(contentsOf: ожидается) }
-      try носитель.synchronize()
-      try носитель.seek(toOffset: 0)
+      if let ожидается {
+        try носитель.write(contentsOf: ожидается)
+        try носитель.synchronize()
+        try носитель.seek(toOffset: 0)
+      }
       while данные.count <= пределЗаписи,
             let часть = try носитель.read(upToCount: пределЗаписи + 1 - данные.count), !часть.isEmpty {
         данные.append(часть)
@@ -418,6 +420,10 @@ public struct ВоспроизводимыйГраф: Sendable {
     if let ожидается, данные != ожидается {
       throw ОшибкаИсполнения("запись", "Прочитанные байты отличаются от записанных")
     }
+    let прочитанныйОтпечаток = sha256Digest(данные)
+    if let отпечаток, прочитанныйОтпечаток != отпечаток {
+      throw ОшибкаИсполнения("отпечаток-записи", "Байты записи не совпали с ожидаемым SHA-256")
+    }
     let поля = try разобрать(данные, вход: true).объект(["программа", "вход"])
     guard let программа = Data(base64Encoded: try поля["программа"]!.строка()) else {
       throw ОшибкаИсполнения("запись", "Не удалось прочитать программу")
@@ -427,6 +433,6 @@ public struct ВоспроизводимыйГраф: Sendable {
     return Запись(
       граф: граф,
       вход: String(decoding: try каноническиеДанные(поля["вход"]!), as: UTF8.self),
-      отпечатокЗаписи: sha256Digest(данные))
+      отпечатокЗаписи: прочитанныйОтпечаток)
   }
 }

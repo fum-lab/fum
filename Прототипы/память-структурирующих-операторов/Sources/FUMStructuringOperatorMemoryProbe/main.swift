@@ -207,10 +207,21 @@ struct FUMStructuringOperatorMemoryProbe {
         return
       }
       if arguments.first == "предпросмотр-утраты" {
-        guard (3...19).contains(arguments.count) else { throw CocoaError(.fileReadInvalidFileName) }
-        let запись = try ВоспроизводимыйГраф.открыть(URL(fileURLWithPath: arguments[1]))
-        let поля = try JSONDecoder().decode([String].self, from: КонечныйВвод.определение(arguments[2]))
-        let кандидаты = try arguments.dropFirst(3).map { try ВоспроизводимыйГраф(КонечныйВвод.определение($0)) }
+        var параметры = arguments.dropFirst()
+        let префикс = "--отпечаток="
+        let отпечаток: String?
+        if let флаг = параметры.first, флаг.hasPrefix(префикс) {
+          отпечаток = String(флаг.dropFirst(префикс.count))
+          параметры = параметры.dropFirst()
+        } else {
+          отпечаток = nil
+        }
+        guard (2...18).contains(параметры.count) else { throw CocoaError(.fileReadInvalidFileName) }
+        let начало = параметры.startIndex
+        let запись = try ВоспроизводимыйГраф.открыть(
+          URL(fileURLWithPath: параметры[начало]), отпечаток: отпечаток)
+        let поля = try JSONDecoder().decode([String].self, from: КонечныйВвод.определение(параметры[начало + 1]))
+        let кандидаты = try параметры.dropFirst(2).map { try ВоспроизводимыйГраф(КонечныйВвод.определение($0)) }
         try вывестиОтчёт(запись.предпросмотрУтраты(поля, кандидаты: кандидаты))
         return
       }
@@ -255,7 +266,7 @@ struct FUMStructuringOperatorMemoryProbe {
             FUMStructuringOperatorMemoryProbe повторить-параллельно <файл-записи>
             FUMStructuringOperatorMemoryProbe сравнить-графы <файл-записи> <граф-кандидат.json>
             FUMStructuringOperatorMemoryProbe сравнить-с-доступным-сечением <файл-записи> <граф-кандидат.json>
-            FUMStructuringOperatorMemoryProbe предпросмотр-утраты <файл-записи> <список-полей.json> [графы-кандидаты.json ...]
+            FUMStructuringOperatorMemoryProbe предпросмотр-утраты [--отпечаток=sha256:…] <файл-записи> <список-полей.json> [графы-кандидаты.json ...]
             FUMStructuringOperatorMemoryProbe повторить-с-сечением <файл-записи> (выводит весь сохранённый вход)
 
           The default run is local, deterministic, fixture-only, and performs no external effects.

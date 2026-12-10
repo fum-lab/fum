@@ -233,6 +233,17 @@ import Testing
     defer { try? FileManager.default.removeItem(at: файл.appendingPathExtension("другая")) }
     let другойОтчёт = try другаяЗапись.предпросмотрУтраты(исключения, кандидаты: [датчик])
     #expect(другойОтчёт.отпечатокЗаписи != отчёт.отпечатокЗаписи)
+    let флаг = "--отпечаток=\(отчёт.отпечатокЗаписи)"
+    try FileManager.default.setAttributes([.posixPermissions: 0o400], ofItemAtPath: файл.path)
+    try проверитьОтчёт(["предпросмотр-утраты", флаг, файл.path, список.path, датчикURL.path], отчёт)
+    let инструмент = try каталогПродуктов().appendingPathComponent("FUMStructuringOperatorMemoryProbe")
+    let подмена = try ЗапускПроверки(инструмент, [
+      "предпросмотр-утраты", флаг, файл.appendingPathExtension("другая").path, список.path, датчикURL.path,
+    ], папка: пакет)
+    #expect(подмена.код != 0)
+    let диагностика = try JSONSerialization.jsonObject(with: подмена.вывод) as? [String: String]
+    #expect(диагностика?["код"] == "отпечаток-записи")
+    #expect(try Data(contentsOf: файл) == до)
   }
 
   @Test func сравнениеНаЗаписиСохраняетОтказИНеПереписываетИсторию() throws {
