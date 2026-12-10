@@ -21,6 +21,10 @@ public struct СрезЖурналовРедактораFUMA: Codable, Equatable
     public let размеры: ЖурналРазмеровFUMA.Страница?
     public let внимание: ИсторияВниманияFUMA.Страница?
     public let связи: [Связь]
+
+    public var лента: ЛентаАрхиваРедактораFUMA {
+        .init(сеанс: сеансПоказа, история: версии, показ: предъявления)
+    }
 }
 
 public struct ЛентаАрхиваРедактораFUMA: Codable, Equatable, Sendable {

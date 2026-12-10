@@ -465,7 +465,7 @@ func прочитатьАрхив(_ программа: URL, каталог: URL
 func проверитьКопиюАрхива(_ программа: URL, корень: URL, каталог: URL, сеанс: UUID) throws {
     let запрос: Объект = ["session": сеанс.uuidString, "frames": ["start": 0, "limit": 1],
         "versions": ["start": 1, "limit": 2], "sizes": ["start": 1, "limit": 1],
-        "attention": ["start": 0, "limit": 16]]
+        "attention": ["start": 0, "limit": 16], "timeline": true]
     let копия = каталог.deletingLastPathComponent().appending(path: "КопияИстории-" + UUID().uuidString,
         directoryHint: .isDirectory)
     try FileManager.default.createDirectory(at: копия, withIntermediateDirectories: false,
@@ -473,6 +473,14 @@ func проверитьКопиюАрхива(_ программа: URL, кор�
     defer { try? FileManager.default.removeItem(at: копия) }
     let исходный = try сОкном(программа, корень: корень, каталог: каталог) {
         let срез = try $0.инструмент("editor_read_history_slice", запрос)
+        var безЛенты = запрос
+        безЛенты["timeline"] = false
+        let обычныйСрез = try $0.инструмент("editor_read_history_slice", безЛенты)
+        guard обычныйСрез["timeline"] == nil else {
+            throw ОтказПроверки.результат("лента без запроса")
+        }
+        безЛенты["timeline"] = 1
+        _ = try $0.инструмент("editor_read_history_slice", безЛенты, ожидаетсяОтказ: true)
         let квитанция = try $0.инструмент("editor_snapshot_history", ["destination": копия.path])
         guard квитанция["complete"] as? Bool == true else {
             throw ОтказПроверки.результат("квитанция открытого снимка")
@@ -573,7 +581,10 @@ func проверитьКопиюАрхива(_ программа: URL, кор�
     let командаЛенты = ["--лента-архива-редактора", очищенная.path, сеанс.uuidString, "0", "1", "1", "2"]
     let данныеЛенты = try командаАрхива(командаЛенты, статус: 0)
     let лента = try JSONDecoder().decode(ЛентаАрхиваРедактораFUMA.self, from: данныеЛенты)
-    guard лента.безПозиции.isEmpty, лента.внеСтраницыИстории.isEmpty,
+    guard let живаяЛента = исходный["timeline"] as? Объект,
+          let архивнаяЛента = try JSONSerialization.jsonObject(with: данныеЛенты) as? Объект,
+          NSDictionary(dictionary: живаяЛента).isEqual(to: архивнаяЛента),
+          лента.безПозиции.isEmpty, лента.внеСтраницыИстории.isEmpty,
           лента.события.count == 3,
           case .переход(let переходКадра) = лента.события[0],
           case .показ(.ответ(.подтверждён(let кадр))) = лента.события[1],

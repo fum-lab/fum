@@ -38,6 +38,7 @@ struct ОтладочныйMCPРедактора {
         let session: UUID
         let frames, versions: ЗапросЛентыПереходов
         let sizes, attention: ЗапросЛентыПереходов?
+        let timeline: Bool?
     }
 
     private struct АдресВыборки: Codable {
@@ -269,7 +270,8 @@ struct ОтладочныйMCPРедактора {
                                     "sizes": объект(["start": ["type": "integer", "minimum": 1], "limit": пределСтраницы],
                                                     обязательные: ["start", "limit"]),
                                     "attention": объект(["start": целое, "limit": пределСтраницы],
-                                                        обязательные: ["start", "limit"])],
+                                                        обязательные: ["start", "limit"]),
+                                    "timeline": ["type": "boolean"]],
                                    обязательные: ["session", "frames", "versions"])],
             ["name": "editor_snapshot_history", "description": "Сохранить подтверждённую историю в пустой приватный каталог",
              "inputSchema": объект(["destination": ["type": "string"]], обязательные: ["destination"])],
@@ -551,8 +553,9 @@ struct ОтладочныйMCPРедактора {
             do {
                 let ключи = Set(аргументы.keys)
                 let обязательные: Set<String> = ["session", "frames", "versions"]
-                guard обязательные.isSubset(of: ключи), ключи.isSubset(of: обязательные.union(["sizes", "attention"])),
-                      ключи.subtracting(["session"]).allSatisfy({ поле in
+                guard обязательные.isSubset(of: ключи), ключи.isSubset(of: обязательные.union(["sizes", "attention", "timeline"])),
+                      !(аргументы["timeline"] is NSNull),
+                      ключи.subtracting(["session", "timeline"]).allSatisfy({ поле in
                           (аргументы[поле] as? Объект).map { Set($0.keys) == ["start", "limit"] } == true
                       })
                 else { throw ОтказИстории.неверныйВход }
@@ -573,6 +576,7 @@ struct ОтладочныйMCPРедактора {
                 ]
                 if let размеры = срез.размеры { ответ["sizes"] = try сериализовать(размеры) }
                 if let внимание = срез.внимание { ответ["attention"] = try сериализовать(внимание) }
+                if запрос.timeline == true { ответ["timeline"] = try сериализовать(срез.лента) }
                 return результатИнструмента(id, "Срез журналов редактора", ответ)
             } catch { return отказИнструмента(id, "Срез журналов: \(error)") }
         case "editor_test_restore_pointer" where сеанс.изолированнаяПроверкаMCP:
