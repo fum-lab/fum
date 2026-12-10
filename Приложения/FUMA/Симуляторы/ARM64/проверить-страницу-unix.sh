@@ -1,0 +1,60 @@
+#!/bin/bash
+set -euo pipefail
+
+[[ $# == 1 && $1 == /* && -x $1 ]]
+probe=$1
+source_dir=$(cd "$(dirname "$0")" && pwd -P)
+repo=$(cd "$source_dir/../../../.." && pwd -P)
+profile="$source_dir/рецепты-страницы.json"
+temp=$(mktemp -d)
+trap 'rm -rf -- "$temp"' EXIT
+sha256() { shasum -a 256 < "$1" | cut -d' ' -f1; }
+trusted_sha=$(sha256 "$profile")
+mkdir "$temp/cache" "$temp/empty-root" "$temp/changed-root"
+jq -er '."рецепты"[] | [."адресРезультата", ."граф", ."страницаSHA256"] | @tsv' "$profile" > "$temp/inputs"
+
+read_page() {
+    "$probe" восстановить-страницу "$1" "$2" "$trusted_sha" "$temp/cache" "$address"
+}
+
+check_success() {
+    local root=$1 count=$2
+    read_page "$root" "$profile" | jq -e --arg sha "$expected" --argjson count "$count" --argjson address "$address" '
+        ."адресРезультата" == $address and ."страницаSHA256" == $sha and ."вычислений" == $count
+    ' >/dev/null
+    [[ $(sha256 "$page") == "$expected" ]]
+}
+
+check_failure() {
+    local previous
+    previous=$(sha256 "$page")
+    if read_page "$1" "$2" > "$temp/refusal" 2> "$temp/error"; then
+        printf 'Ожидался отказ для адреса %s\n' "$address" >&2
+        return 1
+    fi
+    [[ ! -s "$temp/refusal" && -s "$temp/error" && $(sha256 "$page") == "$previous" ]]
+}
+
+while IFS=$'\t' read -r address graph expected; do
+    page="$temp/cache/$address.bin"
+    check_success "$repo" 8
+    check_success "$temp/empty-root" 0
+    mv "$page" "$temp/previous.bin"
+    check_success "$repo" 8
+    cmp "$page" "$temp/previous.bin"
+    printf '\0' | dd of="$page" bs=1 seek=160 conv=notrunc 2>/dev/null
+    [[ $(wc -c < "$page") -eq 4096 && $(sha256 "$page") != "$expected" ]]
+    check_success "$repo" 8
+    printf '\0' | dd of="$page" bs=1 seek=160 conv=notrunc 2>/dev/null
+    [[ $(wc -c < "$page") -eq 4096 && $(sha256 "$page") != "$expected" ]]
+    check_failure "$temp/empty-root" "$profile"
+    mkdir -p "$temp/changed-root/$(dirname "$graph")"
+    cp "$repo/$graph" "$temp/changed-root/$graph"
+    printf '\n' >> "$temp/changed-root/$graph"
+    check_failure "$temp/changed-root" "$profile"
+    check_failure "$repo" "$temp/отсутствующий-профиль.json"
+    cp "$profile" "$temp/changed-profile.json"
+    printf '\n' >> "$temp/changed-profile.json"
+    check_failure "$repo" "$temp/changed-profile.json"
+    printf '%s: четыре чтения, четыре отказа, SHA-256 %s\n' "$address" "$expected"
+done < "$temp/inputs"
