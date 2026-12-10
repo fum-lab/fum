@@ -1,3 +1,4 @@
+import CryptoKit
 import Foundation
 import Testing
 @testable import FUMStructuringOperatorMemory
@@ -212,6 +213,8 @@ import Testing
     let запись = try ВоспроизводимыйГраф.открыть(файл)
     let исключения = ["кадр", "прежнийВывод"]
     let отчёт = try запись.предпросмотрУтраты(исключения, кандидаты: [датчик])
+    let точныйОтпечаток = "sha256:" + SHA256.hash(data: до).map { String(format: "%02x", $0) }.joined()
+    #expect(отчёт.отпечатокЗаписи == точныйОтпечаток)
     #expect(отчёт.исключаются == исключения)
     #expect(отчёт.проверки.count == 2)
     #expect(отчёт.проверки.map(\.доступенДо) == [true, true])
@@ -225,6 +228,11 @@ import Testing
     try проверитьОтчёт(["предпросмотр-утраты", файл.path, список.path, датчикURL.path], отчёт)
     #expect(try Data(contentsOf: файл) == до)
     #expect(try камера.исполнить(запись) == "1")
+    let другаяЗапись = try камера.записать(
+      #"{"кадр":51,"порог":50,"прежнийВывод":9}"#, в: файл.appendingPathExtension("другая"))
+    defer { try? FileManager.default.removeItem(at: файл.appendingPathExtension("другая")) }
+    let другойОтчёт = try другаяЗапись.предпросмотрУтраты(исключения, кандидаты: [датчик])
+    #expect(другойОтчёт.отпечатокЗаписи != отчёт.отпечатокЗаписи)
   }
 
   @Test func сравнениеНаЗаписиСохраняетОтказИНеПереписываетИсторию() throws {
