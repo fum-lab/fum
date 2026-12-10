@@ -122,7 +122,46 @@ final class СоставнойАрхивИстории: НосительИсто
         return запись
     }
 
+    func скопироватьСегменты(в назначение: URL, журналы: (URL, URL) throws -> Void)
+        throws -> КвитанцияКопииСоставногоАрхиваFUMA {
+        let файлы = FileManager.default
+        guard try файлы.contentsOfDirectory(atPath: назначение.path).isEmpty
+        else { throw ОтказИстории.неверныйВход }
+        for сегмент in сегменты {
+            let источник = сегмент.кореньДанных.resolvingSymlinksInPath()
+            let цель = назначение.resolvingSymlinksInPath()
+            var цельВИсточнике: FileManager.URLRelationship = .other
+            var источникВЦели: FileManager.URLRelationship = .other
+            try файлы.getRelationship(&цельВИсточнике, ofDirectoryAt: источник, toItemAt: цель)
+            try файлы.getRelationship(&источникВЦели, ofDirectoryAt: цель, toItemAt: источник)
+            guard цельВИсточнике == .other, источникВЦели == .other else { throw ОтказИстории.неверныйВход }
+        }
+        try проверитьПраваЧтения()
+        var пути: [String] = []
+        var квитанции: [КвитанцияКопииСегмента] = []
+        for (индекс, сегмент) in сегменты.enumerated() {
+            let цель: URL
+            if индекс == 0 {
+                цель = назначение
+            } else {
+                let путь = "Продолжения/\(индекс)"
+                цель = назначение.appending(path: путь, directoryHint: .isDirectory)
+                try файлы.createDirectory(at: цель, withIntermediateDirectories: true,
+                    attributes: [.posixPermissions: 0o700])
+                пути.append(путь)
+            }
+            квитанции.append(try сегмент.скопироватьПодтверждённое(в: цель))
+            try журналы(сегмент.кореньДанных, цель)
+        }
+        return .init(продолжения: пути, сегменты: квитанции)
+    }
+
     func скопироватьПодтверждённое(в каталог: URL) throws -> КвитанцияКопииСегмента {
         throw ОтказИстории.несовместимыйСегмент
     }
+}
+
+public struct КвитанцияКопииСоставногоАрхиваFUMA: Encodable, Sendable {
+    public let продолжения: [String]
+    public let сегменты: [КвитанцияКопииСегмента]
 }
