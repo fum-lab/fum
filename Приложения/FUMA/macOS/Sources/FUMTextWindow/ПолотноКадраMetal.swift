@@ -188,6 +188,8 @@ struct ПолотноКадраMetal {
             guard let окно = window else { return }
             NotificationCenter.default.addObserver(self, selector: #selector(видимостьОкнаИзменилась(_:)),
                 name: NSWindow.didChangeOcclusionStateNotification, object: окно)
+            // Первое изменение drawableSize может прийти до присоединения к окну.
+            (delegate as? Координатор)?.подтвердитьНаблюдаемыйРазмер(self, размер: drawableSize)
             обновитьПриВидимомОкне()
         }
 
@@ -225,7 +227,12 @@ struct ПолотноКадраMetal {
             остановитьМигание()
             запрос += 1
             разрешитьПовтор()
-            guard let окно = view.window, let ширина = Int(exactly: size.width), let высота = Int(exactly: size.height),
+            подтвердитьНаблюдаемыйРазмер(view, размер: size)
+        }
+
+        fileprivate func подтвердитьНаблюдаемыйРазмер(_ view: MTKView, размер: CGSize) {
+            guard активен, let окно = view.window,
+                  let ширина = Int(exactly: размер.width), let высота = Int(exactly: размер.height),
                   ширина > 0, высота > 0 else { return }
             do {
                 _ = try вход.подтвердитьРазмер(ширина, высота, окно.backingScaleFactor)
