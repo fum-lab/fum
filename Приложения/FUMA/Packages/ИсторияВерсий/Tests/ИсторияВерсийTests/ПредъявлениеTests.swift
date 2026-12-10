@@ -169,6 +169,34 @@ import ИсторияВерсий
     #expect(!цепочкаПоказа.достигнуты.contains("подготовка-показа:\(сеанс.uuidString):5"))
     #expect(!цепочкаПоказа.достигнуты.contains("предъявление:\(сеанс.uuidString):6"))
     #expect(цепочкаПоказа.недоступны.isEmpty)
+    let архивПодмены = каталог.appendingPathComponent("подмена-ввода")
+    let путьПодмены = архивПодмены.appendingPathComponent("Предъявление/\(сеанс.uuidString)")
+    try FileManager.default.createDirectory(at: путьПодмены, withIntermediateDirectories: true)
+    do {
+        let носитель = try Сегмент(кореньДанных: путьПодмены, запись: true)
+        let данные = try JSONEncoder().encode(наблюдения[3])
+        var ответ = try #require(JSONSerialization.jsonObject(with: данные) as? [String: Any])
+        var начало = ответ
+        var сцена = try #require(начало["сцена"] as? [String: Any])
+        var ввод = try #require(сцена["времяВвода"] as? [String: Any])
+        ввод["событие"] = 999
+        сцена["времяВвода"] = ввод
+        сцена.removeValue(forKey: "полученаКвитанция")
+        начало["сцена"] = сцена
+        начало["времяMetalСекунды"] = 0
+        начало["подготовлено"] = true
+        ответ["подготовка"] = 0
+        for (номер, запись) in [начало, ответ].enumerated() {
+            let описание = ОписаниеНаблюдения(идентификатор: "предъявление-\(номер)",
+                тип: "fuma.предъявление-metal", источник: "Metal.presentedTime", время: "порядок-\(номер)",
+                спецификация: Data("fuma.предъявление-metal.2".utf8))
+            try носитель.добавить(описание, данные: JSONSerialization.data(withJSONObject: запись, options: [.sortedKeys]))
+        }
+    }
+    let подменаВвода = try ЖурналПредъявленияFUMA.причины(каталог: архивПодмены, сеанс: сеанс,
+        запись: 1, история: повтор)
+    #expect(подменаВвода.недоступны.contains("подготовка-показа:\(сеанс.uuidString):0"))
+
     try FileManager.default.removeItem(at: путьРазмеров.appendingPathComponent("размер-2.json"))
     let утратаРазмера = try ЖурналПредъявленияFUMA.причины(каталог: каталог, сеанс: сеанс,
         запись: 2, история: повтор)
