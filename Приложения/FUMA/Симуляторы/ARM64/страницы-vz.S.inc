@@ -297,8 +297,10 @@
 #ifdef FUMA_PAGE_HISTORY_DISK
     cbnz w0, .Lfailure
 #ifdef FUMA_PAGE_SEGMENT_INDEX
-    bl .LpageSelectHistorySegment
-    cbnz w0, .Lfailure
+    adr x10, .Lused
+    ldrh w11, [x10, #2]
+    adr x10, .LpageHistoryReads
+    strh w11, [x10]
 #else
     mov x0, #83
     bl .LpageReadHistoryPublication
@@ -309,7 +311,6 @@
     bl .LpageReadHistoryPublication
     cbnz w0, .Lfailure
     mov x21, #56
-#endif
 .LpageHistorySelected:
 #ifdef FUMA_PAGE_ARCHIVE
     adr x10, .LpageHistoryHeader
@@ -347,13 +348,12 @@
     cbnz x11, .LpagePublishHistory
     b .LpageHistoryReady
 .LpageHistoryBadData:
-#ifndef FUMA_PAGE_SEGMENT_INDEX
     // Не используем частично загруженные байты. Перечитываем весь старый банк.
     cmp x21, #88
     b.eq .LpageHistoryPrevious
-#endif
     b .Lfailure
 .LpageHistoryReady:
+#endif
 #endif
 
 #ifdef FUMA_TEST_PAGE_CACHED
@@ -561,6 +561,37 @@
     cbnz w11, .Lfailure
     mov w11, #1
     str w11, [x10]
+#ifdef FUMA_PAGE_SEGMENT_INDEX
+    // Дескриптор ещё не опубликован. Для MMIO нужен прежний режим SCTLR.
+    adr x10, .LpageFaultIO
+    mrs x11, SCTLR_EL1
+    stp x25, x11, [x10]
+    dsb sy
+    msr SCTLR_EL1, x24
+    isb
+    bl .LpageSelectHistorySegment
+    cbnz w0, .Lfailure
+    adr x10, .LpageHistoryHeader
+    ldr x10, [x10]
+    ldr x11, .LpageArchiveMagic
+    cmp x10, x11
+    b.ne .Lfailure
+    bl .LpageLoadArchive
+    cbnz w0, .Lfailure
+    adr x10, .LpageFaultIO
+    ldp x25, x11, [x10]
+    dsb sy
+    msr SCTLR_EL1, x11
+    isb
+    adr x10, .Lused
+    ldrh w11, [x10, #2]
+    adr x10, .LpageHistoryReads
+    ldrh w12, [x10]
+    sub w12, w11, w12
+    cmp w12, #(2 + page_sectors)
+    b.ne .Lfailure
+    strh w11, [x10]
+#endif
     mov x17, x30
     bl .LpageLazyGet
 #ifdef FUMA_PAGE_HISTORY
@@ -678,6 +709,11 @@
     .endr
 .LpageFaultCount:
     .word 0
+#ifdef FUMA_PAGE_SEGMENT_INDEX
+    .balign 8
+.LpageFaultIO:
+    .quad 0, 0
+#endif
 #ifdef FUMA_PAGE_HISTORY
 .LpageReplayCRC:
     .word 0
