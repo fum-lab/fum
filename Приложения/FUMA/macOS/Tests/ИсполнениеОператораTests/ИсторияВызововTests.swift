@@ -18,9 +18,9 @@ import Testing
     let вход = каталог.appendingPathComponent("вход")
     try Data("7".utf8).write(to: вход)
 
-    func команда(_ действие: String, _ файл: URL, программа: URL? = nil, байтовыйВход: Bool = false) throws -> Data {
+    func команда(_ действие: String, _ файл: URL, программа: URL? = nil, типВхода: String? = nil) throws -> Data {
         let аргументы = ["--история-вызовов", действие, каталог.path, файл.path] +
-            (программа.map { [$0.path] } ?? []) + (байтовыйВход ? ["--тип-входа", "байты"] : [])
+            (программа.map { [$0.path] } ?? []) + (типВхода.map { ["--тип-входа", $0] } ?? [])
         #expect(КомандноеИсполнениеОператора.выбран(аргументы: аргументы))
         return try #require(try? КомандноеИсполнениеОператора.выполнить(аргументы: аргументы), "Действие \(действие), вход \(файл.path)")
     }
@@ -101,15 +101,15 @@ import Testing
     try FileManager.default.copyItem(at: utf32, to: источник)
     _ = try команда("сохранить", источник)
     try Data([0xD1, 0x91]).write(to: вход)
-    try команда("вызвать", вход, байтовыйВход: true).write(to: le)
+    try команда("вызвать", вход, типВхода: "байты").write(to: le)
     let другоеОпределение = try String(contentsOf: источник, encoding: .utf8)
         .replacingOccurrences(of: "\"порядок\": \"LE\"", with: "\"порядок\": \"BE\"")
         .replacingOccurrences(of: "\"версия\": 1", with: "\"версия\": 2")
     try Data(другоеОпределение.utf8).write(to: источник)
     _ = try команда("сохранить", источник)
-    try команда("вызвать", вход, байтовыйВход: true).write(to: be)
+    try команда("вызвать", вход, типВхода: "байты").write(to: be)
     try Data([0x41, 0xC2, 0x42]).write(to: вход)
-    try команда("вызвать-с-записью-отказа", вход, байтовыйВход: true).write(to: неверныйUTF8)
+    try команда("вызвать-с-записью-отказа", вход, типВхода: "байты").write(to: неверныйUTF8)
     try FileManager.default.removeItem(at: вход)
     try FileManager.default.removeItem(at: источник)
 
@@ -125,5 +125,27 @@ import Testing
     #expect(отказ["позицияБайта"] as? Int == 2)
     #expect(отказ["началоПоследовательности"] as? Int == 1)
     #expect(try Data(contentsOf: сегмент) == доПовторовБайт)
+
+    let ссылкаСкаляр = каталог.appendingPathComponent("ссылка-скаляры.json")
+    let ссылкаСуррогат = каталог.appendingPathComponent("ссылка-суррогат.json")
+    try Data(#"""
+    {"схема":"fum.определение-оператора.1","идентификатор":"сериализация-скаляров","версия":1,
+     "правила":[],"шаги":[{"идентификатор":"упаковка","оператор":"упаковать-слова",
+       "аргументы":{"ширина":4,"порядок":"LE"}}]}
+    """#.utf8).write(to: источник)
+    _ = try команда("сохранить", источник)
+    try Data("[101,769,128578]".utf8).write(to: вход)
+    try команда("вызвать", вход, типВхода: "скаляры").write(to: ссылкаСкаляр)
+    try Data("[55296]".utf8).write(to: вход)
+    try команда("вызвать-с-записью-отказа", вход, типВхода: "скаляры").write(to: ссылкаСуррогат)
+    try FileManager.default.removeItem(at: вход)
+    try FileManager.default.removeItem(at: источник)
+
+    let доПовторовСкаляров = try Data(contentsOf: сегмент)
+    let упаковка = try #require(JSONSerialization.jsonObject(with: команда("повторить", ссылкаСкаляр)) as? [String: Any])
+    let упаковано = try #require(упаковка["результат"] as? [String: Any])
+    #expect(упаковано["значение"] as? [Int] == [101, 0, 0, 0, 1, 3, 0, 0, 66, 246, 1, 0])
+    #expect(try JSONDecoder().decode(Отказ.self, from: команда("повторить", ссылкаСуррогат)).код == "скаляр")
+    #expect(try Data(contentsOf: сегмент) == доПовторовСкаляров)
 
 }

@@ -3,7 +3,7 @@ import CryptoKit
 import FUMStructuringOperatorMemory
 import КонтейнерНаблюдений
 
-/// Последовательная история текстовых и байтовых входов одного владельца сегмента.
+/// Последовательная история текстовых, байтовых и скалярных входов одного владельца сегмента.
 public final class ИсторияВызововОператоровFUMA {
     public struct ОтказВызова: Error, Codable, Equatable, Sendable {
         public let код: String
@@ -20,24 +20,36 @@ public final class ИсторияВызововОператоровFUMA {
     }
 
     private enum Вход: Codable, Equatable {
-        private struct БайтовыйВход: Codable { let байты: Data }
+        private enum Поле: String, CodingKey { case байты, скаляры }
         case текст(String)
         case байты(Data)
+        case скаляры([UInt32])
 
         init(from decoder: any Decoder) throws {
             let значение = try decoder.singleValueContainer()
             if let текст = try? значение.decode(String.self) {
                 self = .текст(текст)
-            } else {
-                self = .байты(try значение.decode(БайтовыйВход.self).байты)
+                return
+            }
+            let данные = try decoder.container(keyedBy: Поле.self)
+            switch данные.allKeys {
+            case [.байты]: self = .байты(try данные.decode(Data.self, forKey: .байты))
+            case [.скаляры]: self = .скаляры(try данные.decode([UInt32].self, forKey: .скаляры))
+            default: throw DecodingError.dataCorruptedError(in: значение, debugDescription: "Ожидался один вид входа")
             }
         }
 
         func encode(to encoder: any Encoder) throws {
-            var значение = encoder.singleValueContainer()
             switch self {
-            case .текст(let текст): try значение.encode(текст)
-            case .байты(let байты): try значение.encode(БайтовыйВход(байты: байты))
+            case .текст(let текст):
+                var значение = encoder.singleValueContainer()
+                try значение.encode(текст)
+            case .байты(let байты):
+                var данные = encoder.container(keyedBy: Поле.self)
+                try данные.encode(байты, forKey: .байты)
+            case .скаляры(let скаляры):
+                var данные = encoder.container(keyedBy: Поле.self)
+                try данные.encode(скаляры, forKey: .скаляры)
             }
         }
 
@@ -45,6 +57,7 @@ public final class ИсторияВызововОператоровFUMA {
             switch self {
             case .текст(let текст): .текст(текст)
             case .байты(let байты): .байты(Array(байты))
+            case .скаляры(let скаляры): .скаляры(скаляры)
             }
         }
     }
@@ -126,6 +139,14 @@ public final class ИсторияВызововОператоровFUMA {
 
     public func вызватьСЗаписьюОтказа(байты: Data) throws -> СсылкаНаВерсиюFUMA {
         try вызвать(.байты(байты), сохранятьОтказ: true)
+    }
+
+    public func вызвать(скаляры: [UInt32]) throws -> СсылкаНаВерсиюFUMA {
+        try вызвать(.скаляры(скаляры), сохранятьОтказ: false)
+    }
+
+    public func вызватьСЗаписьюОтказа(скаляры: [UInt32]) throws -> СсылкаНаВерсиюFUMA {
+        try вызвать(.скаляры(скаляры), сохранятьОтказ: true)
     }
 
     private func вызвать(_ вход: Вход, сохранятьОтказ: Bool) throws -> СсылкаНаВерсиюFUMA {
