@@ -5,9 +5,8 @@ import Testing
 final class СборкаЯдраДляПроверки {
     let каталог: URL
 
-    init(корень: URL) throws {
-        каталог = корень.appendingPathComponent(
-            "Прототипы/память-структурирующих-операторов/.build/самосборка-\(UUID().uuidString)")
+    init() throws {
+        каталог = FileManager.default.temporaryDirectory.appendingPathComponent("самосборка-\(UUID().uuidString)")
         try FileManager.default.createDirectory(at: каталог, withIntermediateDirectories: false)
     }
 

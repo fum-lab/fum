@@ -9,7 +9,7 @@ final class КомпиляцияГрафаДляПроверки {
   private var исполняемые: [(ОпределениеОператора, URL)] = []
 
   init(пакет: URL) throws {
-    папка = пакет.appendingPathComponent(".build/проверка-графа-\(UUID().uuidString)")
+    папка = FileManager.default.temporaryDirectory.appendingPathComponent("проверка-графа-\(UUID().uuidString)")
     граф = папка.appendingPathComponent("Sources/Проверка/Граф.swift")
     try FileManager.default.createDirectory(at: граф.deletingLastPathComponent(), withIntermediateDirectories: true)
     do {
@@ -19,7 +19,7 @@ final class КомпиляцияГрафаДляПроверки {
       let package = Package(
         name: "ПроверкаГрафа",
         platforms: [.macOS(.v14)],
-        dependencies: [.package(name: "FUMStructuringOperatorMemory", path: "../..")],
+        dependencies: [.package(name: "FUMStructuringOperatorMemory", path: \(String(reflecting: пакет.path)))],
         targets: [.executableTarget(
           name: "Проверка",
           dependencies: [.product(name: "FUMStructuringOperatorMemory", package: "FUMStructuringOperatorMemory")]

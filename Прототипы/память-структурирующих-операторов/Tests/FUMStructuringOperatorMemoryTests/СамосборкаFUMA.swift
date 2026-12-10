@@ -7,7 +7,7 @@ func самосборкаFUMAПовторяетОбразИПоведениеС�
   var корень = URL(fileURLWithPath: #filePath)
   for _ in 0..<5 { корень.deleteLastPathComponent() }
   let профиль = корень.appendingPathComponent("fuma/packages/самопоставка-ядра-с-определениями")
-  let сборка = try СборкаЯдраДляПроверки(корень: корень)
+  let сборка = try СборкаЯдраДляПроверки()
 
   func прочитать(_ путь: String) throws -> Data {
     try Data(contentsOf: профиль.appendingPathComponent(путь))
