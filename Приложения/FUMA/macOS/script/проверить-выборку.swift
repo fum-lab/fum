@@ -1080,6 +1080,26 @@ func проверитьНехваткуМеста(_ программа: URL, к�
                 let результат = try сеанс.инструмент("editor_read_board", [:])
                 guard результат["text"] as? String == "pp", let втораяВерсия = результат["version"]
                 else { throw ОтказПроверки.результат("первый ввод после переключения открытого окна") }
+                let снимок = каталог.appending(path: "снимок-открытого-окна", directoryHint: .isDirectory)
+                try файлы.createDirectory(at: снимок, withIntermediateDirectories: false,
+                    attributes: [.posixPermissions: 0o700])
+                let квитанция = try сеанс.инструмент("editor_snapshot_history", ["destination": снимок.path])
+                guard квитанция["complete"] as? Bool == true else {
+                    throw ОтказПроверки.результат("квитанция копии составной истории")
+                }
+                let перенесённыйСнимок = каталог.appending(path: "перенесённый-снимок", directoryHint: .isDirectory)
+                try файлы.moveItem(at: снимок, to: перенесённыйСнимок)
+                let копияДоски = try сОкном(программа, корень: корень, каталог: перенесённыйСнимок) {
+                    try $0.инструмент("editor_read_board", [:])
+                }
+                guard копияДоски["text"] as? String == "pp" else {
+                    throw ОтказПроверки.результат("копия составной истории из открытого окна")
+                }
+                try файлы.removeItem(at: перенесённыйСнимок.appending(path: "Продолжения/полнота"))
+                do {
+                    _ = try ХранилищеВерсийFUMA(архивРедактора: перенесённыйСнимок)
+                    throw ОтказПроверки.результат("открылась неполная составная копия")
+                } catch ОтказИстории.несовместимыйСегмент {}
                 let декодер = JSONDecoder()
                 return (try декодер.decode(СсылкаНаВерсиюFUMA.self, from: JSONSerialization.data(withJSONObject: перваяВерсия)),
                         try декодер.decode(СсылкаНаВерсиюFUMA.self, from: JSONSerialization.data(withJSONObject: втораяВерсия)), исходныеБайты)

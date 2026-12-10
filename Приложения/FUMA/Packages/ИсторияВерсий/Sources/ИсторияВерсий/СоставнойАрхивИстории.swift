@@ -1,3 +1,4 @@
+import Darwin
 import FUMStructuringOperatorMemory
 import КонтейнерНаблюдений
 import Foundation
@@ -122,6 +123,45 @@ final class СоставнойАрхивИстории: НосительИсто
         return запись
     }
 
+    private static let имяПродолжений = "Продолжения"
+    private static let имяКвитанции = "полнота"
+    private static let версияКвитанции = "fum.копия-истории.1"
+
+    static func продолженияКопии(в каталог: URL) throws -> [URL] {
+        let файлы = FileManager.default
+        let именаКорня: [String]
+        do {
+            именаКорня = try файлы.contentsOfDirectory(atPath: каталог.path)
+        } catch let ошибка as CocoaError where ошибка.code == .fileReadNoSuchFile || ошибка.code == .fileNoSuchFile {
+            return []
+        }
+        guard именаКорня.contains(имяПродолжений) else { return [] }
+        let корень = каталог.appending(path: имяПродолжений, directoryHint: .isDirectory)
+        guard try файлы.attributesOfItem(atPath: корень.path)[.type] as? FileAttributeType == .typeDirectory
+        else { throw ОтказИстории.несовместимыйСегмент }
+        let имена = try файлы.contentsOfDirectory(atPath: корень.path)
+        let число = имена.count - 1
+        guard число > 0, имена.contains(имяКвитанции) else { throw ОтказИстории.несовместимыйСегмент }
+        let квитанция = корень.appending(path: имяКвитанции)
+        let ожидается = данныеКвитанции(продолжений: число)
+        let дескриптор = open(квитанция.path, O_RDONLY | O_CLOEXEC | O_NOFOLLOW | O_NONBLOCK)
+        guard дескриптор >= 0 else { throw ОтказИстории.несовместимыйСегмент }
+        let файл = FileHandle(fileDescriptor: дескриптор, closeOnDealloc: true)
+        var сведения = stat()
+        guard fstat(дескриптор, &сведения) == 0, (сведения.st_mode & S_IFMT) == S_IFREG,
+              сведения.st_size == ожидается.count,
+              try файл.read(upToCount: ожидается.count + 1) == ожидается else {
+            throw ОтказИстории.несовместимыйСегмент
+        }
+        let номера = (1...число).map(String.init)
+        guard Set(имена) == Set(номера + [имяКвитанции]) else { throw ОтказИстории.несовместимыйСегмент }
+        return номера.map { корень.appending(path: $0, directoryHint: .isDirectory) }
+    }
+
+    private static func данныеКвитанции(продолжений число: Int) -> Data {
+        Data("\(версияКвитанции) \(число)\n".utf8)
+    }
+
     func скопироватьСегменты(в назначение: URL, журналы: (URL, URL) throws -> Void)
         throws -> КвитанцияКопииСоставногоАрхиваFUMA {
         let файлы = FileManager.default
@@ -137,6 +177,9 @@ final class СоставнойАрхивИстории: НосительИсто
             guard цельВИсточнике == .other, источникВЦели == .other else { throw ОтказИстории.неверныйВход }
         }
         try проверитьПраваЧтения()
+        let продолжения = назначение.appending(path: Self.имяПродолжений, directoryHint: .isDirectory)
+        try файлы.createDirectory(at: продолжения, withIntermediateDirectories: false,
+            attributes: [.posixPermissions: 0o700])
         var пути: [String] = []
         var квитанции: [КвитанцияКопииСегмента] = []
         for (индекс, сегмент) in сегменты.enumerated() {
@@ -144,7 +187,7 @@ final class СоставнойАрхивИстории: НосительИсто
             if индекс == 0 {
                 цель = назначение
             } else {
-                let путь = "Продолжения/\(индекс)"
+                let путь = "\(Self.имяПродолжений)/\(индекс)"
                 цель = назначение.appending(path: путь, directoryHint: .isDirectory)
                 try файлы.createDirectory(at: цель, withIntermediateDirectories: true,
                     attributes: [.posixPermissions: 0o700])
@@ -153,6 +196,8 @@ final class СоставнойАрхивИстории: НосительИсто
             квитанции.append(try сегмент.скопироватьПодтверждённое(в: цель))
             try журналы(сегмент.кореньДанных, цель)
         }
+        try Self.данныеКвитанции(продолжений: пути.count).write(
+            to: продолжения.appending(path: Self.имяКвитанции), options: .atomic)
         return .init(продолжения: пути, сегменты: квитанции)
     }
 
