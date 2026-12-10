@@ -3,7 +3,7 @@ import CryptoKit
 import FUMStructuringOperatorMemory
 import КонтейнерНаблюдений
 
-/// Последовательная история текстовых входов одного владельца сегмента.
+/// Последовательная история текстовых и байтовых входов одного владельца сегмента.
 public final class ИсторияВызововОператоровFUMA {
     public struct ОтказВызова: Error, Codable, Equatable, Sendable {
         public let код: String
@@ -19,9 +19,39 @@ public final class ИсторияВызововОператоровFUMA {
         }
     }
 
+    private enum Вход: Codable, Equatable {
+        private struct БайтовыйВход: Codable { let байты: Data }
+        case текст(String)
+        case байты(Data)
+
+        init(from decoder: any Decoder) throws {
+            let значение = try decoder.singleValueContainer()
+            if let текст = try? значение.decode(String.self) {
+                self = .текст(текст)
+            } else {
+                self = .байты(try значение.decode(БайтовыйВход.self).байты)
+            }
+        }
+
+        func encode(to encoder: any Encoder) throws {
+            var значение = encoder.singleValueContainer()
+            switch self {
+            case .текст(let текст): try значение.encode(текст)
+            case .байты(let байты): try значение.encode(БайтовыйВход(байты: байты))
+            }
+        }
+
+        var значениеОператора: ЗначениеОператора {
+            switch self {
+            case .текст(let текст): .текст(текст)
+            case .байты(let байты): .байты(Array(байты))
+            }
+        }
+    }
+
     private struct Вызов: Codable, Equatable {
         let определение: СсылкаНаВерсиюFUMA
-        let вход: String
+        let вход: Вход
         let хэшНаблюдения: String?
         let отказ: ОтказВызова?
         let предшественник: Int
@@ -83,14 +113,22 @@ public final class ИсторияВызововОператоровFUMA {
     }
 
     public func вызвать(_ вход: String) throws -> СсылкаНаВерсиюFUMA {
-        try вызвать(вход, сохранятьОтказ: false)
+        try вызвать(.текст(вход), сохранятьОтказ: false)
     }
 
     public func вызватьСЗаписьюОтказа(_ вход: String) throws -> СсылкаНаВерсиюFUMA {
-        try вызвать(вход, сохранятьОтказ: true)
+        try вызвать(.текст(вход), сохранятьОтказ: true)
     }
 
-    private func вызвать(_ вход: String, сохранятьОтказ: Bool) throws -> СсылкаНаВерсиюFUMA {
+    public func вызвать(байты: Data) throws -> СсылкаНаВерсиюFUMA {
+        try вызвать(.байты(байты), сохранятьОтказ: false)
+    }
+
+    public func вызватьСЗаписьюОтказа(байты: Data) throws -> СсылкаНаВерсиюFUMA {
+        try вызвать(.байты(байты), сохранятьОтказ: true)
+    }
+
+    private func вызвать(_ вход: Вход, сохранятьОтказ: Bool) throws -> СсылкаНаВерсиюFUMA {
         let предшественник = история.текущая
         let путь = try история.путь(к: предшественник)
         guard let версия = путь.last(where: {
@@ -193,7 +231,7 @@ public final class ИсторияВызововОператоровFUMA {
         return (вызов, данные)
     }
 
-    private func исполнить(_ данные: Data, вход: String) throws -> НаблюдениеОператора {
-        try AutomationExecutor.выполнить(ОпределениеОператора.разобрать(данные), вход: .текст(вход))
+    private func исполнить(_ данные: Data, вход: Вход) throws -> НаблюдениеОператора {
+        try AutomationExecutor.выполнить(ОпределениеОператора.разобрать(данные), вход: вход.значениеОператора)
     }
 }

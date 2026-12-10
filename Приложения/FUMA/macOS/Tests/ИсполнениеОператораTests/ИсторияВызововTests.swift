@@ -18,8 +18,9 @@ import Testing
     let вход = каталог.appendingPathComponent("вход")
     try Data("7".utf8).write(to: вход)
 
-    func команда(_ действие: String, _ файл: URL, программа: URL? = nil) throws -> Data {
-        let аргументы = ["--история-вызовов", действие, каталог.path, файл.path] + (программа.map { [$0.path] } ?? [])
+    func команда(_ действие: String, _ файл: URL, программа: URL? = nil, байтовыйВход: Bool = false) throws -> Data {
+        let аргументы = ["--история-вызовов", действие, каталог.path, файл.path] +
+            (программа.map { [$0.path] } ?? []) + (байтовыйВход ? ["--тип-входа", "байты"] : [])
         #expect(КомандноеИсполнениеОператора.выбран(аргументы: аргументы))
         return try #require(try? КомандноеИсполнениеОператора.выполнить(аргументы: аргументы), "Действие \(действие), вход \(файл.path)")
     }
@@ -91,5 +92,38 @@ import Testing
     #expect(наблюдение["версияОпределения"] as? Int == 4)
     #expect(результат["значение"] as? String == "-9223372036854775807")
     #expect(try Data(contentsOf: сегмент) == доПовторов)
+
+    let utf32 = корень.appendingPathComponent(
+        "Прототипы/память-структурирующих-операторов/Sources/FUMStructuringOperatorMemory/Определения/UTF-8-в-UTF-32LE.json")
+    let le = каталог.appendingPathComponent("ссылка-le.json")
+    let be = каталог.appendingPathComponent("ссылка-be.json")
+    let неверныйUTF8 = каталог.appendingPathComponent("ссылка-utf8-отказ.json")
+    try FileManager.default.copyItem(at: utf32, to: источник)
+    _ = try команда("сохранить", источник)
+    try Data([0xD1, 0x91]).write(to: вход)
+    try команда("вызвать", вход, байтовыйВход: true).write(to: le)
+    let другоеОпределение = try String(contentsOf: источник, encoding: .utf8)
+        .replacingOccurrences(of: "\"порядок\": \"LE\"", with: "\"порядок\": \"BE\"")
+        .replacingOccurrences(of: "\"версия\": 1", with: "\"версия\": 2")
+    try Data(другоеОпределение.utf8).write(to: источник)
+    _ = try команда("сохранить", источник)
+    try команда("вызвать", вход, байтовыйВход: true).write(to: be)
+    try Data([0x41, 0xC2, 0x42]).write(to: вход)
+    try команда("вызвать-с-записью-отказа", вход, байтовыйВход: true).write(to: неверныйUTF8)
+    try FileManager.default.removeItem(at: вход)
+    try FileManager.default.removeItem(at: источник)
+
+    let доПовторовБайт = try Data(contentsOf: сегмент)
+    for (ссылка, байты) in [(le, [81, 4, 0, 0]), (be, [0, 0, 4, 81])] {
+        let наблюдение = try #require(JSONSerialization.jsonObject(with: команда("повторить", ссылка)) as? [String: Any])
+        let результат = try #require(наблюдение["результат"] as? [String: Any])
+        #expect(результат["тип"] as? String == "байты")
+        #expect(результат["значение"] as? [Int] == байты)
+        #expect(наблюдение["скаляры"] as? [Int] == [1105])
+    }
+    let отказ = try #require(JSONSerialization.jsonObject(with: команда("повторить", неверныйUTF8)) as? [String: Any])
+    #expect(отказ["позицияБайта"] as? Int == 2)
+    #expect(отказ["началоПоследовательности"] as? Int == 1)
+    #expect(try Data(contentsOf: сегмент) == доПовторовБайт)
 
 }
