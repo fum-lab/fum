@@ -507,12 +507,25 @@ if "$page_cache_provenance"; then
                 substr($seed,88,8)=pack("Q<",$address==4440 ? 31 : ($address==4360 || $address==4400) ? 21 : $address==8280 ? 12 : 11);
                 substr($seed,72,4)=pack("V",0) if $address>=4280 && $address<=4360;
                 my $receipt=substr($disk,87*512,512);
-                die "receipt" unless substr($receipt,0,8) eq "FUMMET02"
+                die "receipt" unless substr($receipt,0,8) eq "FUMMET03"
                     && crc32(substr($receipt,0,508))==unpack("V",substr($receipt,508,4));
                 my ($actual,$hz,$start,$end,$reads,$calls,$frames)=unpack("Q<7",substr($receipt,8,56));
                 die "metrics" unless $actual==$address && $hz>0 && $end>$start
                     && $reads==($address==4440 ? 31 : ($address==4360 || $address==4400) ? 21 : $address==8280 ? 12 : 11)
                     && $calls==($address>=4280 && $address<=4360 ? 0 : 8) && $frames==1;
+                my ($count,$truncated)=unpack("Q<2",substr($receipt,64,16));
+                die "trace capacity" if $count>26 || $truncated;
+                my @trace=unpack("Q<*",substr($receipt,80,16*$count));
+                my @expected_trace =
+                    $address==4440 ? (4440,1,4400,1,4120,1,4120,2,4280,1,4280,2,4400,2,4280,1,4280,2,4440,2) :
+                    $address==4400 ? (4400,1,4120,1,4120,2,4280,1,4280,2,4400,2) :
+                    $address==4360 ? (4360,1,4320,1,4320,2,4280,1,4280,2,4360,2) : ();
+                die "range trace: @trace" unless "@trace" eq "@expected_trace";
+                my @events;
+                while (@trace) {
+                    my ($page,$event)=splice(@trace,0,2);
+                    push @events,{address=>$page,event=>$event==1 ? "request" : "ready"};
+                }
                 my ($logical,$encoded)=(0,0);
                 for my $bank (2,7,17) {
                     my $header=substr($seed,(128+9*($bank-2)+8)*512,512);
@@ -529,7 +542,7 @@ if "$page_cache_provenance"; then
                 print JSON::PP->new->canonical->encode({
                     address=>0+$address, ticks=>$end-$start, frequencyHz=>$hz,
                     hostPeakRSSBytes=>0+$rss, hostWallSeconds=>0+$wall,
-                    readSectors=>$reads, graphCalls=>$calls, resultFrames=>$frames,
+                    readSectors=>$reads, graphCalls=>$calls, resultFrames=>$frames, rangeTrace=>\@events,
                     logicalArchiveBytes=>$logical, encodedArchiveBytes=>$encoded,
                     archiveSectors=>27, observationSectors=>18, changedSectors=>scalar(@writes),
                 }),"\n";

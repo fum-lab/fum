@@ -819,12 +819,33 @@
     str w11, [x10]
     ret
 
+// x12 — логический адрес, x13 — событие (1 — запрос, 2 — завершение).
+// После 26 событий запись обрезается, обход продолжает работу.
+.LpageTraceRange:
+    adr x14, .LpageIndexedReceipt
+    ldr x15, [x14, #64]
+    cmp x15, #26
+    b.hs .LpageTraceRangeFull
+    add x9, x14, x15, lsl #4
+    stp x12, x13, [x9, #80]
+    add x15, x15, #1
+    str x15, [x14, #64]
+    ret
+.LpageTraceRangeFull:
+    mov x15, #1
+    str x15, [x14, #72]
+    ret
+
 // Представление хранит ссылки. Буфер источника переиспользуется.
 .LpageLoadExternalRanges:
     adr x10, .Lsector
     ldr x12, [x10, #32]
     adr x10, .LpageRangeRootAddress
     str x12, [x10]
+    mov x16, x30
+    mov x13, #1
+    bl .LpageTraceRange
+    mov x30, x16
     adr x10, .LpageIndexedDataSectors
     mov w11, #1
     str w11, [x10]
@@ -882,6 +903,8 @@
 .LpageRangeReadHeader:
     page_range_state
     str x12, [x10, #48]
+    mov x13, #1
+    bl .LpageTraceRange
     mov w1, #1
     bl .LpageChargeRangeReads
     bl .LpageReadHistoryPublication
@@ -958,6 +981,10 @@
     ldr x19, [x10, #40]
 .LpageRangeSourceReady:
     page_range_state
+    ldr x12, [x10, #48]
+    mov x13, #2
+    bl .LpageTraceRange
+    page_range_state
     ldr x13, [x10, #24]
     lsr x6, x13, #32
     mov w5, w13
@@ -997,6 +1024,10 @@
     ldr x26, [x10, #32]
     ret x26
 .LpageRootRangesReady:
+    ldr x12, [x10, #56]
+    mov x13, #2
+    bl .LpageTraceRange
+    page_range_state
     ldr x26, [x10, #32]
     ldr w11, [x10, #64]
     adr x9, .LpageViewChecksum
@@ -1110,7 +1141,7 @@
 
     .balign 16
 .LpageIndexedReceipt:
-    .ascii "FUMMET02"
+    .ascii "FUMMET03"
     .space 504, 0
 #endif
 
