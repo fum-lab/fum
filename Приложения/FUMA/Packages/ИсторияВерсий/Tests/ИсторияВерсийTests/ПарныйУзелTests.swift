@@ -195,6 +195,22 @@ private func продолжитьВНовомПроцессе(_ каталог: 
     #expect(try автономный.политикаСнимков() == политика)
     #expect(try автономный.восстановление().снимок.значение == 101)
 
+    let изРецепта = каталог.appendingPathComponent("из-рецепта")
+    try FileManager.default.createDirectory(at: изРецепта, withIntermediateDirectories: false)
+    #expect(throws: ОтказИстории.неверныйВход) {
+        try автономный.восстановитьИзмереннуюКопию(интервал: 3, в: изРецепта)
+    }
+    #expect(try FileManager.default.contentsOfDirectory(atPath: изРецепта.path).isEmpty)
+    let рабочийСегмент = безКопий.appendingPathComponent("сегмент.fumobs")
+    let рабочиеБайты = try Data(contentsOf: рабочийСегмент)
+    let отчётРецепта = try проверитьВНовомПроцессе(безКопий, Data(),
+        аргументы: ["--восстановить-копию-плотности", "2", изРецепта.path])
+    let изАрхива = try JSONDecoder().decode(Узел.ЗамерПлотности.self, from: отчётРецепта)
+    #expect(изАрхива.след == сохранённыйЗамер.след)
+    #expect(изАрхива.приростБайт == сохранённыйЗамер.приростБайт)
+    #expect(try Data(contentsOf: изРецепта.appending(path: "2/сегмент.fumobs")) == доПовтора)
+    #expect(try Data(contentsOf: рабочийСегмент) == рабочиеБайты)
+
     let перенесённаяКопия = каталог.appendingPathComponent("вне-рабочего-архива")
     try FileManager.default.moveItem(at: измереннаяКопия, to: перенесённаяКопия)
     #expect(try Data(contentsOf: перенесённаяКопия.appendingPathComponent("сегмент.fumobs")) == доПовтора)
