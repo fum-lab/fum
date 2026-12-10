@@ -155,6 +155,8 @@ enum РежимПроверкиСобытия: CaseIterable {
         #expect(поздняя.сохраненоСвойств == сохранённая.сохраненоСвойств)
     }
 
+    let сегмент = каталог.appendingPathComponent("сегмент.fumobs")
+    var префиксБезТочки: Data?
     let событие: UUID
     let версияДо: UUID
     let сохранённаяВерсияПосле: UUID?
@@ -217,11 +219,13 @@ enum РежимПроверкиСобытия: CaseIterable {
                 последнееСобытие = итог.событие
             }
         }
+        if режим == .длиннаяЦепочка {
+            префиксБезТочки = try Data(contentsOf: сегмент)
+        }
         сохранённаяВерсияПосле = режим == .безСнимкаПосле ? nil :
             try ответ(Квитанция.self, await новый.построение(.checkpoint)).версия
     }
 
-    let сегмент = каталог.appendingPathComponent("сегмент.fumobs")
     let байты = try Data(contentsOf: сегмент)
     let декодировщик = JSONDecoder()
     if режим == .безСнимкаПосле || режим == .соЗначениями {
@@ -260,21 +264,30 @@ enum РежимПроверкиСобытия: CaseIterable {
     }
     if режим == .длиннаяЦепочка {
         let последнееСобытие = try #require(последнееСобытие)
-        let копия = каталог.appendingPathComponent("холодный-читатель", isDirectory: true)
-        try FileManager.default.createDirectory(at: копия, withIntermediateDirectories: false,
-            attributes: [.posixPermissions: 0o700])
-        let файлКопии = копия.appendingPathComponent("сегмент.fumobs")
-        try байты.write(to: файлКопии)
+        let версияПосле = try #require(сохранённаяВерсияПосле)
+        let префикс = try #require(префиксБезТочки)
+        #expect(байты.starts(with: префикс) && байты.count > префикс.count)
+        let ожидаемый = try ЖурналСобытийСцены.снимокПослеСобытия(каталог: каталог, событие: последнееСобытие)
+        let ожидаемаяТочка = try ЖурналСобытийСцены.снимокПостроения(каталог: каталог, версия: версияПосле)
         let часы = ContinuousClock()
-        for адрес in [событие, последнееСобытие, событие, последнееСобытие, последнееСобытие] {
-            let ожидаемый = try ЖурналСобытийСцены.снимокПослеСобытия(каталог: каталог, событие: адрес)
-            let начало = часы.now
-            let ответ = try архивнаяКомандаСцены("--снимок-после-события-сцены", в: копия, [адрес])
-            let время = начало.duration(to: часы.now)
-            #expect(ответ == ожидаемый + Data([10]))
-            print("Восстановление цепочки \(адрес == событие ? 1 : длинаЦепочки): \(время), \(байты.count) байт")
+        for (имя, записи, команда, адрес, результат) in [
+            ("из-событий", префикс, "--снимок-после-события-сцены", последнееСобытие, ожидаемый),
+            ("из-точки", байты, "--снимок-сцены", версияПосле, ожидаемаяТочка)
+        ] {
+            let копия = каталог.appendingPathComponent(имя, isDirectory: true)
+            try FileManager.default.createDirectory(at: копия, withIntermediateDirectories: false,
+                attributes: [.posixPermissions: 0o700])
+            let файлКопии = копия.appendingPathComponent("сегмент.fumobs")
+            try записи.write(to: файлКопии)
+            for _ in 0..<3 {
+                let начало = часы.now
+                let ответ = try архивнаяКомандаСцены(команда, в: копия, [адрес])
+                let время = начало.duration(to: часы.now)
+                #expect(ответ == результат + Data([10]))
+                print("Плотность сцены \(имя): \(время), \(записи.count) байт")
+            }
+            #expect(try Data(contentsOf: файлКопии) == записи)
         }
-        #expect(try Data(contentsOf: файлКопии) == байты)
         #expect(try Data(contentsOf: сегмент) == байты)
         return
     }
