@@ -144,6 +144,56 @@ import Testing
     }
   }
 
+  @Test func доступноеСечениеСравниваетПрограммыБезНовогоНаблюдения() throws {
+    let каталог = пакет.deletingLastPathComponent().deletingLastPathComponent()
+      .appendingPathComponent("fuma/packages/граница-записи")
+    let кандидатURL = каталог.appendingPathComponent("кадр-и-датчик.json")
+    let данныеКандидата = try Data(contentsOf: кандидатURL)
+    let кандидат = try ВоспроизводимыйГраф(данныеКандидата)
+    let прежний = try ВоспроизводимыйГраф(Data(contentsOf: каталог.appendingPathComponent("два-источника.json")))
+    let безКадра = try каталогПродуктов().appendingPathComponent("без-кадра-\(UUID().uuidString).json")
+    defer { try? FileManager.default.removeItem(at: безКадра) }
+    _ = try прежний.записать(#"{"яркость":50,"порог":50,"версияПризнака":"v1","прежнийВывод":9}"#, в: безКадра)
+    let байты = try Data(contentsOf: безКадра)
+    let запись = try ВоспроизводимыйГраф.открыть(безКадра)
+    let пробел = try запись.сравнитьСДоступнымСечением(с: кандидат)
+    #expect(пробел.отсутствуют == ["кадр"])
+    #expect(пробел.доступны == ["порог", "прежнийВывод"])
+    #expect(пробел.несовместимы.isEmpty && пробел.сравнение == nil)
+    try проверитьОтчёт(["сравнить-с-доступным-сечением", безКадра.path, кандидатURL.path], пробел)
+    #expect(try Data(contentsOf: безКадра) == байты)
+
+    var расширенная = try #require(JSONSerialization.jsonObject(with: данныеКандидата) as? [String: Any])
+    var поля = try #require(расширенная["входы"] as? [String: [String: String]])
+    поля["версияПризнака"] = ["тип": "строка", "источник": "запись"]
+    расширенная["входы"] = поля
+    let сКадром = try каталогПродуктов().appendingPathComponent("с-кадром-\(UUID().uuidString).json")
+    defer { try? FileManager.default.removeItem(at: сКадром) }
+    let пиксель: UInt32 = 0xAA00_0032
+    let полныйГраф = try ВоспроизводимыйГраф(JSONSerialization.data(withJSONObject: расширенная))
+    _ = try полныйГраф.записать(#"{"кадр":\#(пиксель),"порог":50,"прежнийВывод":9,"версияПризнака":"v1"}"#, в: сКадром)
+    let полныеБайты = try Data(contentsOf: сКадром)
+    let полная = try ВоспроизводимыйГраф.открыть(сКадром)
+    let отчёт = try полная.сравнитьСДоступнымСечением(с: кандидат)
+    #expect(отчёт.отсутствуют.isEmpty && отчёт.несовместимы.isEmpty)
+    #expect(отчёт.внеСечения == ["версияПризнака"])
+    let пара = try #require(отчёт.сравнение)
+    #expect(пара.совпадают)
+    guard case .ответ("1") = пара.кандидат else {
+      Issue.record("Ожидалось решение из сохранённого кадра и порога")
+      return
+    }
+    #expect(throws: ОшибкаИсполнения.self) { try полная.сравнить(с: кандидат) }
+    try проверитьОтчёт(["сравнить-с-доступным-сечением", сКадром.path, кандидатURL.path], отчёт)
+    поля["прежнийВывод"]?["тип"] = "строка"
+    расширенная["входы"] = поля
+    let инойТип = try ВоспроизводимыйГраф(JSONSerialization.data(withJSONObject: расширенная))
+    let несовпадение = try полная.сравнитьСДоступнымСечением(с: инойТип)
+    #expect(несовпадение.отсутствуют.isEmpty && несовпадение.несовместимы == ["прежнийВывод"])
+    #expect(несовпадение.сравнение == nil)
+    #expect(try Data(contentsOf: сКадром) == полныеБайты)
+  }
+
   @Test func сравнениеНаЗаписиСохраняетОтказИНеПереписываетИсторию() throws {
     let данные = try программа()
     let исходный = try ВоспроизводимыйГраф(данные)
