@@ -1,15 +1,20 @@
 #!/bin/bash
 set -euo pipefail
 
-if [[ $# != 3 || $1 != /* || $2 != /* || $3 != /* ]]; then
-    echo 'Нужны абсолютные пути к интерпретатору, UCD.zip и новому каталогу проверки' >&2
+if [[ $# != 3 && $# != 4 ]] || [[ $1 != /* || $2 != /* || $3 != /* || ${4:---журнал} != --журнал ]]; then
+    echo 'Нужны абсолютные пути к интерпретатору, UCD.zip или FUMJRN01 и новому каталогу проверки. Для журнала добавьте --журнал.' >&2
     exit 2
 fi
 runner=$1
 archive=$2
 output=$3
 here=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd -P)
-bash "$here/проверить.sh" "$archive" "$output"
+if [[ $# == 4 ]]; then
+    manifest="$here/../../../Приложения/FUMA/Симуляторы/ARM64/начальные-данные/manifest.json"
+    perl "$here/извлечь-ucd-из-журнала.pl" "$manifest" "$archive" "$output"
+else
+    bash "$here/проверить.sh" "$archive" "$output"
+fi
 for name in свойства нормализация свёртка; do
     node "$here/графы-таблиц.mjs" "$name" | cmp - "$here/$name.json"
 done
