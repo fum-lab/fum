@@ -223,6 +223,9 @@ if "$page_cache_provenance"; then
             print {$disk} $data or die $!;
             close($disk) or die $!;
         ' -- "$disk" "$page_cache_address" "$variant" "$index_image" "$temp/other-disk" "$extra_bank"
+        if [[ $variant == full-index && $page_cache_address == 4120 ]]; then
+            cp "$disk" "$temp/three-bank-seed"
+        fi
         cp "$disk" "$expected"
         status=0
         guest_pages > "$temp/recipe-only.stdout" 2> "$temp/recipe-only.stderr" || status=$?
@@ -238,6 +241,66 @@ if "$page_cache_provenance"; then
         fi
         printf 'Apple VM: рецепт %s без копии, %s — код %s\n' "$page_cache_address" "$variant" "$status"
     done
+    if [[ $page_cache_address == 4120 ]]; then
+        # Третий адрес ссылается на тот же вход, но имеет собственную запись результата.
+        third_profile=$(jq -e '
+            ."рецепты" = [."рецепты"[0] | ."адресРезультата" = 4200]
+        ' "$page_recipes" | node_digest)
+        third_leaf=$(jq -n --arg digest "$third_profile" '
+            {"схема":"fum.каталог-рецептов-страниц.1",
+             "сегменты":[{"начало":4200,"конец":4200,"sha256":$digest}]}
+        ' | node_digest)
+        jq -n --arg early "$projected_early" --arg middle "$third_leaf" --arg late "$projected_branch" '
+            {"схема":"fum.индекс-рецептов-страниц.1",
+             "сегменты":[{"начало":4120,"конец":4120,"sha256":$early},
+                         {"начало":4200,"конец":4200,"sha256":$middle},
+                         {"начало":8192,"конец":12287,"sha256":$late}]}
+        ' > "$projection_dir/три-банка.json"
+        third_root=$(shasum -a 256 < "$projection_dir/три-банка.json" | cut -d' ' -f1)
+        "$probe" восстановить-страницу-из-каталога "$repo" "$projection_dir/три-банка.json" \
+            "$third_root" "$temp/unix-cache" 4200 > "$temp/third-unix.json"
+        cmp "$recipe_page" "$temp/unix-cache/4200.bin"
+        "$probe" полный-индекс-apple-vm "$projection_dir/три-банка.json" "$third_root" \
+            2:4120 7:4200 17:8280 "$temp/three-bank-index.raw"
+        sed '1s/^\.quad 4120,/.quad 4200,/' "$trusted_recipe" > "$temp/third-recipe.s"
+        page_image=vz-history-three-banks
+        assemble "$page_image" "${page_args[@]}" -DFUMA_VZ_PAGE_PAGING -DFUMA_TEST_LAZY_PAGE \
+            "-DFUMA_PAGE_FRAMES=$frames" "$bank_code" -DFUMA_PAGE_HISTORY -DFUMA_PAGE_HISTORY_DISK \
+            -DFUMA_PAGE_AUTO "-DFUMA_PAGE_TRUSTED_RECIPE=\"$temp/third-recipe.s\"" \
+            -DFUMA_PAGE_RECIPE_ONLY -DFUMA_PAGE_ARCHIVE -DFUMA_PAGE_SEGMENT_INDEX
+        [[ $(wc -c < "$output/$page_image.Image") -le 65536 ]]
+
+        /usr/bin/perl -0777 -pe '
+            die "history" unless length($_)==4160;
+            my $record=substr($_,4120,40);
+            substr($_,24,4096)="\0"x4096;
+            $_ .= "\0"x(4200-length($_)) . $record;
+        ' "$temp/early" > "$temp/third-history"
+        cp "$temp/auto-seed" "$temp/third-disk"
+        pack_page_history "$temp/third-history" "$temp/third-disk" archive
+        /usr/bin/perl -e '
+            local $/;
+            sub read_file {
+                open(my $file,"<:raw",$_[0]) or die $!;
+                return <$file>;
+            }
+            my ($seed,$index,$third)=map { read_file($_) } @ARGV;
+            die "image sizes" unless length($seed)==272*512 && length($index)==128*512;
+            substr($seed,32,8)=pack("Q<",4200);
+            substr($seed,84*512,512)=substr($index,84*512,512);
+            substr($seed,112*512,16*512)=substr($index,112*512,16*512);
+            my $bank=128+9*(7-2);
+            substr($seed,$bank*512,4096)=substr($third,56*512,4096);
+            substr($seed,($bank+8)*512,512)=substr($third,82*512,512);
+            print $seed;
+        ' -- "$temp/three-bank-seed" "$temp/three-bank-index.raw" "$temp/third-disk" > "$disk"
+        guest_pages > "$temp/three-bank.stdout" 2> "$temp/three-bank.stderr"
+        [[ ! -s "$temp/three-bank.stderr" ]]
+        cmp <(printf 'FUMA:VZ:PSCI:OFF\n') "$temp/three-bank.stdout"
+        dd if="$disk" of="$temp/three-bank-page" bs=512 skip=40 count=8 2>/dev/null
+        cmp "$temp/unix-cache/4200.bin" "$temp/three-bank-page"
+        printf 'Apple VM: адрес 4200 восстановлен из банка 7 при наличии банков 2 и 17\n'
+    fi
     return 0
 fi
 cache_receipts="$temp/auto-receipts.jsonl"
