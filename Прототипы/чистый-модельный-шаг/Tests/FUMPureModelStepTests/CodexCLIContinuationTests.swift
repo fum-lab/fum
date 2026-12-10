@@ -60,6 +60,7 @@ private struct PrefixInspectingTransport: ModelOnlyProcessTransport {
       specification.arguments.contains("gpt-6.2-sol"),
       specification.arguments.contains("include_environment_context=false"),
       zip(specification.arguments, specification.arguments.dropFirst()).contains(where: { $0 == "--disable" && $1 == "goals" }),
+      zip(specification.arguments, specification.arguments.dropFirst()).contains(where: { $0 == "--disable" && $1 == "image_generation" }),
 
       specification.arguments.contains(where: { $0.hasPrefix("model_catalog_json=") }),
       specification.environment["OPENAI_API_KEY"] == nil,

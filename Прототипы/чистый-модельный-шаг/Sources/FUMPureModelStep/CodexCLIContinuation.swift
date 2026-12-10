@@ -127,6 +127,7 @@ public struct CodexCLIContinuation: Sendable {
         "tool_suggest", "code_mode", "code_mode_only", "multi_agent", "multi_agent_v2",
         "skill_mcp_dependency_install", "sleep_tool", "request_permissions_tool",
         "send_message_to_user_async", "current_time_reminder", "deferred_executor", "token_budget", "goals",
+        "image_generation",
       ].flatMap { ["--disable", $0] } + ["--output-schema", schema.path, "--json", "-"],
       environment: environment,
       maxOutputBytes: eventLimit,
