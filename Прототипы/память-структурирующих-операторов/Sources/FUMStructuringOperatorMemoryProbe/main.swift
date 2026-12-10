@@ -134,7 +134,8 @@ struct FUMStructuringOperatorMemoryProbe {
   static func main() async {
     do {
       let arguments = Array(CommandLine.arguments.dropFirst())
-      if arguments.first == "восстановить-страницу" {
+      if let команда = arguments.first,
+         ["восстановить-страницу", "восстановить-страницу-из-каталога"].contains(команда) {
         try ВосстановлениеСтраницы.выполнить(arguments)
         return
       }

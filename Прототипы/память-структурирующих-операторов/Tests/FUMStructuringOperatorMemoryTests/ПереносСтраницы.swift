@@ -102,3 +102,92 @@ private final class ПакетПроверкиПереноса: NSObject {}
         #expect(try Data(contentsOf: файл) == образ)
     }
 }
+
+@Test func файловаяИсторияВосстанавливаетСтраницуИзОдногоСегмента() throws {
+    let инструмент = Bundle(for: ПакетПроверкиПереноса.self).bundleURL
+        .deletingLastPathComponent().appendingPathComponent("FUMStructuringOperatorMemoryProbe")
+    var корень = URL(fileURLWithPath: #filePath)
+    for _ in 0..<5 { корень.deleteLastPathComponent() }
+    let папка = FileManager.default.temporaryDirectory.appendingPathComponent("fum-сегменты-\(UUID())")
+    try FileManager.default.createDirectory(at: папка, withIntermediateDirectories: false)
+    defer { try? FileManager.default.removeItem(at: папка) }
+    let кэш = папка.appendingPathComponent("кэш")
+    try FileManager.default.createDirectory(at: кэш, withIntermediateDirectories: false)
+    let профиль = корень.appendingPathComponent("Приложения/FUMA/Симуляторы/ARM64/рецепты-страницы.json")
+    let пример = try #require(JSONSerialization.jsonObject(with: Data(contentsOf: профиль)) as? [String: Any])
+    let рецепты = try #require(пример["рецепты"] as? [[String: Any]])
+    let имяГрафа = try #require(рецепты.first?["граф"] as? String)
+    let граф = try String(contentsOf: корень.appendingPathComponent(имяГрафа), encoding: .utf8)
+    let позднийГраф = Data(граф.replacingOccurrences(of: "\"сложить\"", with: "\"вычесть\"").utf8)
+    try Data(граф.utf8).write(to: папка.appendingPathComponent("ранний.json"))
+    try позднийГраф.write(to: папка.appendingPathComponent("поздний.json"))
+    var эталонПозднего = Data()
+    for сектор in 0..<8 {
+        var слово = Int64(5 - 3 * (6 + сектор)).littleEndian
+        withUnsafeBytes(of: &слово) { эталонПозднего.append(contentsOf: $0) }
+        эталонПозднего.append(Data(repeating: UInt8(0x20 + сектор), count: 504))
+    }
+    let хэшПозднего = String(sha256Digest(эталонПозднего).dropFirst("sha256:".count))
+    var сегменты: [[String: Any]] = []
+    var пути: [URL] = []
+    for (адрес, рецепт) in zip([4120, 8280, 12440], [рецепты[0], рецепты[0], рецепты[1]]) {
+        var запись = рецепт
+        запись["адресРезультата"] = адрес
+        запись["граф"] = адрес == 12440 ? "поздний.json" : "ранний.json"
+        if адрес == 12440 {
+            запись["графSHA256"] = String(sha256Digest(позднийГраф).dropFirst("sha256:".count))
+            запись["страницаSHA256"] = хэшПозднего
+        }
+        var сегмент = пример
+        сегмент["рецепты"] = [запись]
+        let байты = try JSONSerialization.data(withJSONObject: сегмент, options: [.sortedKeys])
+        let хэш = String(sha256Digest(байты).dropFirst("sha256:".count))
+        let путь = папка.appendingPathComponent(хэш + ".json")
+        try байты.write(to: путь)
+        пути.append(путь)
+        сегменты.append(["начало": адрес, "конец": адрес, "sha256": хэш])
+    }
+
+    let каталог = папка.appendingPathComponent("каталог.json")
+    let данныеКаталога = try JSONSerialization.data(withJSONObject: [
+        "схема": "fum.каталог-рецептов-страниц.1", "сегменты": сегменты,
+    ], options: [.sortedKeys])
+    try данныеКаталога.write(to: каталог)
+    let хэшКаталога = String(sha256Digest(данныеКаталога).dropFirst("sha256:".count))
+    // Три логические страницы превышают один кадр. Средний сегмент недоступен.
+    try FileManager.default.removeItem(at: пути[1])
+    func прочитать(_ адрес: Int) throws -> ЗапускПроверки {
+        try ЗапускПроверки(инструмент, ["восстановить-страницу-из-каталога", папка.path,
+            каталог.path, хэшКаталога, кэш.path, String(адрес)], папка: папка)
+    }
+    let ожидаемыеХэши = [рецепты[0]["страницаSHA256"] as? String, хэшПозднего]
+    for (адрес, ожидаемый) in zip([4120, 12440], ожидаемыеХэши) {
+        let ответ = try прочитать(адрес)
+        try #require(ответ.код == 0)
+        let отчёт = try #require(JSONSerialization.jsonObject(with: ответ.вывод) as? [String: Any])
+        #expect(отчёт["вычислений"] as? Int == 8)
+        #expect(отчёт["страницаSHA256"] as? String == ожидаемый)
+    }
+    #expect(try Data(contentsOf: кэш.appendingPathComponent("12440.bin")) == эталонПозднего)
+    let отсутствует = try прочитать(8280)
+    #expect(отсутствует.код == 1)
+    #expect(String(decoding: отсутствует.вывод, as: UTF8.self).contains("недоступныйСегмент(8280,"))
+    let старыйКэш = кэш.appendingPathComponent("4120.bin")
+    let сохранённая = try Data(contentsOf: старыйКэш)
+    try Data("{}".utf8).write(to: пути[0])
+    let подмена = try прочитать(4120)
+    #expect(подмена.код == 1)
+    #expect(String(decoding: подмена.вывод, as: UTF8.self).contains("неверныйПрофиль"))
+    #expect(try Data(contentsOf: старыйКэш) == сохранённая)
+
+    сегменты[0]["конец"] = 8280
+    let пересечение = try JSONSerialization.data(withJSONObject: [
+        "схема": "fum.каталог-рецептов-страниц.1", "сегменты": сегменты,
+    ], options: [.sortedKeys])
+    try пересечение.write(to: каталог)
+    let хэшПересечения = String(sha256Digest(пересечение).dropFirst("sha256:".count))
+    let отказ = try ЗапускПроверки(инструмент, ["восстановить-страницу-из-каталога", папка.path,
+        каталог.path, хэшПересечения, кэш.path, "12440"], папка: папка)
+    #expect(отказ.код == 1)
+    #expect(String(decoding: отказ.вывод, as: UTF8.self).contains("неверныйКаталог"))
+}
