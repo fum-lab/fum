@@ -828,6 +828,11 @@ _fum_arithmetic:
     .include FUMA_GRAPH
 #endif
     .size _fum_arithmetic, . - _fum_arithmetic
+#ifdef FUMA_PAGE_ALTERNATE_GRAPH
+    .p2align 2
+.LcomputeAlternate:
+    .include FUMA_PAGE_ALTERNATE_GRAPH
+#endif
 #ifdef FUMA_VZ_GRAPH_RECORD
     // Не допускаем соседние процедуры и данные на странице EL0.
     .org .LrunRecordEL0 + 4096

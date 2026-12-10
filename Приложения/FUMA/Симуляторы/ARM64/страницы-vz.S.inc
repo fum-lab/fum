@@ -726,6 +726,15 @@
 .LpageTrustedRecipe:
 #include FUMA_PAGE_TRUSTED_RECIPE
 #endif
+#ifdef FUMA_PAGE_TRUSTED_TABLE
+    .balign 8
+.LpageTrustedTable:
+#include FUMA_PAGE_TRUSTED_TABLE
+.LpageTrustedTableEnd:
+.LpageGraphChoice:
+    .word 0
+    .balign 8
+#endif
 .LpageJournalReference:
     .quad 0
 .LpageHistoryMagic:
@@ -813,6 +822,35 @@
     b.hi .Lfailure
     cmp x5, #15
     b.hi .Lfailure
+#ifdef FUMA_PAGE_TRUSTED_TABLE
+    adr x10, .LpageTrustedTable
+    adr x9, .LpageTrustedTableEnd
+.LpageFindTrustedRecipe:
+    cmp x10, x9
+    b.hs .Lfailure
+    ldr x11, [x10]
+    cmp x11, x12
+    b.eq .LpageTrustedTableMatch
+    add x10, x10, #48
+    b .LpageFindTrustedRecipe
+.LpageTrustedTableMatch:
+    ldp x9, x11, [x10, #8]
+    cmp x4, x9
+    b.ne .Lfailure
+    cmp x5, x11
+    b.ne .Lfailure
+    ldr x11, [x10, #24]
+    cmp x23, x11
+    b.ne .Lfailure
+    ldr w11, [x10, #40]
+    cmp w11, #1
+    b.hi .Lfailure
+    adr x9, .LpageGraphChoice
+    str w11, [x9]
+    ldr w11, [x10, #32]
+    adr x9, .LpageViewChecksum
+    str w11, [x9]
+#endif
 #ifdef FUMA_PAGE_TRUSTED_RECIPE
     adr x10, .LpageTrustedRecipe
     ldp x9, x11, [x10]
@@ -831,10 +869,12 @@
 #ifdef FUMA_PAGE_RECIPE_ONLY
     adr x10, .LpageJournalReference
     str xzr, [x10]
+#ifndef FUMA_PAGE_TRUSTED_TABLE
     adr x10, .LpageTrustedRecipe
     ldr w11, [x10, #32]
     adr x10, .LpageViewChecksum
     str w11, [x10]
+#endif
 #else
     add x7, x8, x6
     adr x10, .LpageJournalReference
@@ -870,7 +910,17 @@
     mov x1, #3
     add x2, x21, #4
 #endif
+#ifdef FUMA_PAGE_TRUSTED_TABLE
+    ldr w10, .LpageGraphChoice
+    cbnz w10, .LpageComputeAlternate
+#endif
     bl .Lcompute
+#ifdef FUMA_PAGE_TRUSTED_TABLE
+    b .LpageComputeChecked
+.LpageComputeAlternate:
+    bl .LcomputeAlternate
+.LpageComputeChecked:
+#endif
     cmp x1, #1
     b.ne .Lfailure
     add x22, x19, x21, lsl #9
