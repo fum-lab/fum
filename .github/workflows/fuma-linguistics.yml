@@ -12,12 +12,31 @@ jobs:
     timeout-minutes: 30
     env:
       HOMEBREW_NO_AUTO_UPDATE: '1'
-      DEVELOPER_DIR: /Applications/Xcode_27.2.app/Contents/Developer
     steps:
       - name: Check out the selected revision
         uses: actions/checkout@08eba0b27e820071cde6df949e0beb9ba4906955 # v4.3.0
         with:
           persist-credentials: false
+
+      - name: Select Xcode
+        shell: bash
+        run: |
+          system_developer=$(env -u DEVELOPER_DIR xcode-select -p)
+          for developer in /Applications/Xcode_27.3.app/Contents/Developer \
+            "$system_developer" /Applications/Xcode_27.2.app/Contents/Developer; do
+            [[ -d "$developer" ]] || continue
+            if sdk=$(DEVELOPER_DIR="$developer" xcrun --sdk macosx --show-sdk-version); then
+              case "$sdk" in
+                27.3) selected="$developer"; break ;;
+                27.2) selected="${selected:-$developer}" ;;
+              esac
+            fi
+          done
+          if [[ -z "${selected:-}" ]]; then
+            printf '%s\n' 'FUMA requires a usable macOS SDK 27.2 or 27.3.' >&2
+            exit 1
+          fi
+          printf 'DEVELOPER_DIR=%s\n' "$selected" >> "$GITHUB_ENV"
 
       - name: Record source and toolchain
         shell: bash
@@ -60,10 +79,6 @@ jobs:
         shell: bash
         run: |
           receipts="$RUNNER_TEMP/fuma-receipts"
-          export DEVELOPER_DIR=/Applications/Xcode_27.3.app/Contents/Developer
-          if [[ ! -d "$DEVELOPER_DIR" ]]; then
-            DEVELOPER_DIR=$(env -u DEVELOPER_DIR xcode-select -p)
-          fi
           if [[ "$(xcrun --sdk macosx --show-sdk-version)" != 27.3 ]]; then
             printf '%s\n' 'CLI replay requires Xcode 27.3 with macOS SDK 27.3.' | tee "$receipts/replay-unavailable.txt" >&2
             exit 1
