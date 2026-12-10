@@ -170,6 +170,16 @@ public final class ХранилищеВерсийFUMA<Снимок: Codable & Eq
     private let планировщик: ПланировщикИстории
     private var сегмент: (any НосительИстории)?
     var каталогИстории: URL? { сегмент?.кореньДанных }
+
+    func каталогЖурнала(_ путьЖурнала: (URL) -> URL) throws -> URL {
+        guard let сегмент else { throw ОтказИстории.неверныйВход }
+        let каталоги = сегмент.каталогиДанных
+        if каталоги.count == 1 { return сегмент.кореньДанных }
+        try сегмент.проверитьПраваЧтения()
+        let найденные = каталоги.filter { FileManager.default.fileExists(atPath: путьЖурнала($0).path) }
+        guard найденные.count <= 1 else { throw ОтказИстории.несовместимыйСегмент }
+        return найденные.first ?? сегмент.кореньДанных
+    }
     private struct МеткаОснования: Codable {
         let профиль: String
         let программа: String
