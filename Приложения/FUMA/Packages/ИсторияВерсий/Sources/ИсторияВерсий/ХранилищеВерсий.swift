@@ -28,6 +28,11 @@ public struct СсылкаНаВерсиюFUMA: Codable, Equatable, Sendable {
     public var адрес: String { "версия:\(номер):\(хэшЗаписи)" }
 }
 
+public struct АдресЗаписиИсторииFUMA: Codable, Equatable, Sendable {
+    public let номер: Int
+    public let хэшЗаписи: String
+}
+
 public struct ПереходИсторииFUMA: Codable, Equatable, Sendable {
     public let номер: Int
     public let команда: КомандаИсторииFUMA
@@ -193,6 +198,18 @@ public final class ХранилищеВерсийFUMA<Снимок: Codable & Eq
     public var текущая: Int { выбранная.номер }
     public var происхождение: Data? { выбранная.происхождение }
     public var ссылкаНаВерсию: СсылкаНаВерсиюFUMA? { ссылкаНаВерсию(выбранная.номер) }
+    var последняяЗаписьИстории: АдресЗаписиИсторииFUMA? {
+        guard let запись = сегмент?.записи.last else { return nil }
+        return .init(номер: следующий - 1, хэшЗаписи: запись.хэш)
+    }
+    func проверитьПозициюИстории(_ адрес: АдресЗаписиИсторииFUMA?) throws {
+        guard let адрес else { return }
+        guard let сегмент else { throw ОтказИстории.несовместимыйСегмент }
+        try сегмент.проверитьПраваЧтения()
+        let записи = сегмент.записи
+        guard записи.indices.contains(адрес.номер), записи[адрес.номер].хэш == адрес.хэшЗаписи
+        else { throw ОтказИстории.невернаяЗапись(адрес.номер) }
+    }
     public var отменаДоступна: Bool { выбранная.родитель != nil }
     public var повторДоступен: Bool { предпочтения[выбранная.номер] != nil }
     public var неполныйХвост: Bool { сегмент?.естьХвост ?? false }
