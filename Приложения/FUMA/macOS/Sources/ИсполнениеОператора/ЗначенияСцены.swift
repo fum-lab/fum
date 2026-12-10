@@ -152,7 +152,7 @@ struct СнимокЗначенийСцены: Codable {
             }
             let меняетРазмер = шаг.операция == Self.изменитьРазмер
             let переносит = шаг.операция == Self.изменитьНачало
-            guard меняетРазмер || переносит,
+            guard меняетРазмер || переносит || шаг.операция == Self.рамкаВида.писать,
                   Set(аргументы.keys) == ["1", "2"],
                   let цель = аргументы["1"], цель.hasPrefix("@"),
                   let индексРамки = объекты.firstIndex(where: { $0.имя == String(цель.dropFirst()) }),
@@ -164,15 +164,16 @@ struct СнимокЗначенийСцены: Codable {
             var итог = try декодировщик.decode(CGRect.self, from: Data(рамка.utf8))
             let байты = Data(значение.utf8)
             if меняетРазмер {
-                let размер = try декодировщик.decode(CGSize.self, from: байты)
-                guard размер.width.isFinite, размер.height.isFinite, размер.width >= 0, размер.height >= 0
-                else { throw Отказ.вход }
-                итог.size = размер
+                итог.size = try декодировщик.decode(CGSize.self, from: байты)
+            } else if переносит {
+                итог.origin = try декодировщик.decode(CGPoint.self, from: байты)
             } else {
-                let начало = try декодировщик.decode(CGPoint.self, from: байты)
-                guard начало.x.isFinite, начало.y.isFinite else { throw Отказ.вход }
-                итог.origin = начало
+                итог = try декодировщик.decode(CGRect.self, from: байты)
             }
+            guard итог.origin.x.isFinite, итог.origin.y.isFinite,
+                  итог.size.width.isFinite, итог.size.height.isFinite,
+                  итог.size.width >= 0, итог.size.height >= 0
+            else { throw Отказ.вход }
             обновить(индексРамки, Self.рамкаВида.имя, String(decoding: try кодировщик.encode(итог), as: UTF8.self))
         }
 
