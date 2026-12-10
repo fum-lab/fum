@@ -121,14 +121,27 @@ if "$page_cache_provenance"; then
                 substr($data,56*512,4096)="\0"x4096;
                 substr($data,82*512,512)="\0"x512;
             }
-            my $index="FUMIDX02" . pack("Q<4",4096,8191,8192,12287) . "\0"x468;
-            my $crc=crc32($index);
-            $crc ^= 1 if $variant eq "corrupt-index";
-            substr($data,84*512,512)=$index . pack("V",$crc);
+            $data .= "\0"x(16*512);
+            sub index_node {
+                my (@values)=@_;
+                my $node="FUMIDX03" . pack("Q<*",scalar(@values)/3,@values);
+                return $node . "\0"x(508-length($node));
+            }
+            sub checked_sector {
+                my ($sector,$crc_mask)=@_;
+                return $sector . pack("V", crc32($sector) ^ $crc_mask);
+            }
+            my $index=index_node(4096,8191,112,8192,12287,113);
+            substr($data,84*512,512)=checked_sector($index,$variant eq "corrupt-index" ? 1 : 0);
+            my $bank=$address == 4120 ? 0 : 1;
+            if ($bank) {
+                my $branch=index_node(8192,12287,114);
+                substr($data,113*512,512)=checked_sector($branch,0);
+            }
             my $leaf_start=$variant eq "leaf-outside" ? 0 : $address;
-            my $leaf="FUMLEF01" . pack("Q<2",$leaf_start,$address) . "\0"x484;
-            my $leaf_sector=$address == 4120 ? 85 : 87;
-            substr($data,$leaf_sector*512,512)=$leaf . pack("V",crc32($leaf));
+            my $leaf="FUMLEF02" . pack("Q<3",$leaf_start,$address,$bank) . "\0"x476;
+            my $leaf_sector=$bank ? 114 : 112;
+            substr($data,$leaf_sector*512,512)=checked_sector($leaf,0);
             seek($disk,0,0) or die $!;
             print {$disk} $data or die $!;
             close($disk) or die $!;

@@ -1,54 +1,80 @@
 #ifdef FUMA_PAGE_SEGMENT_INDEX
-// Сектор 84: корень FUMIDX02 с двумя включительными диапазонами.
-// Секторы 85 и 87: листья FUMLEF01. Их позиция задаёт банк публикации.
+// FUMIDX03: число записей и тройки [начало, конец, сектор].
+// Корень лежит в 84, дочерние узлы — в выделенной области 112…127.
 .LpageSelectHistorySegment:
     mov x17, x30
-    mov x0, #84
+    mov x20, #0
+    mov x22, #-1
+    mov x21, #84
+    mov w23, #0
+.LpageIndexNext:
+    add w23, w23, #1
+    cmp w23, #17
+    b.hi .LpageSegmentInvalid
+    mov x0, x21
     bl .LpageReadIndexSector
     cbnz w0, .LpageSegmentInvalid
-    ldr x11, [x10]
-    ldr x12, .LpageSegmentMagic
-    cmp x11, x12
-    b.ne .LpageSegmentInvalid
-    ldp x11, x12, [x10, #8]
-    ldp x13, x14, [x10, #24]
-    cmp x11, x12
-    b.hi .LpageSegmentInvalid
+    ldr x12, [x10]
+    ldr x13, .LpageSegmentLeafMagic
     cmp x12, x13
-    b.hs .LpageSegmentInvalid
-    cmp x13, x14
-    b.hi .LpageSegmentInvalid
-
-    adr x10, .Lsector
-    ldr x10, [x10, #32]
-    cmp x10, x11
-    b.lo .LpageSegmentInvalid
-    cmp x10, x12
-    b.ls .LpageSegmentEarly
-    cmp x10, x13
-    b.lo .LpageSegmentInvalid
-    cmp x10, x14
-    b.hi .LpageSegmentInvalid
-    mov x20, x13
-    mov x22, x14
-    mov x21, #88
-    mov x23, #83
-    mov x0, #87
-    b .LpageSegmentLeaf
-.LpageSegmentEarly:
-    mov x20, x11
-    mov x22, x12
-    mov x21, #56
-    mov x23, #82
-    mov x0, #85
-.LpageSegmentLeaf:
-    bl .LpageReadIndexSector
-    cbnz w0, .LpageSegmentInvalid
-    ldr x11, [x10]
-    ldr x12, .LpageSegmentLeafMagic
-    cmp x11, x12
+    b.eq .LpageSegmentLeaf
+    ldr x13, .LpageSegmentMagic
+    cmp x12, x13
     b.ne .LpageSegmentInvalid
+    ldr x2, [x10, #8]
+    cbz x2, .LpageSegmentInvalid
+    cmp x2, #20
+    b.hi .LpageSegmentInvalid
+    add x1, x10, #16
+    adr x11, .Lsector
+    ldr x11, [x11, #32]
+    mov x4, #0
+    ldr x3, [x1]
+    b .LpageIndexFirst
+.LpageIndexRange:
+    ldr x7, [x1]
+    cmp x7, x3
+    b.ls .LpageSegmentInvalid
+.LpageIndexFirst:
+    ldp x7, x8, [x1], #16
+    ldr x9, [x1], #8
+    cmp x7, x8
+    b.hi .LpageSegmentInvalid
+    cmp x7, x20
+    b.lo .LpageSegmentInvalid
+    cmp x8, x22
+    b.hi .LpageSegmentInvalid
+    cmp x9, #112
+    b.lo .LpageSegmentInvalid
+    cmp x9, #127
+    b.hi .LpageSegmentInvalid
+    cmp x9, x21
+    b.ls .LpageSegmentInvalid
+    mov x3, x8
+    cmp x11, x7
+    b.lo .LpageIndexRangeDone
+    cmp x11, x8
+    b.hi .LpageIndexRangeDone
+    mov x4, x9
+    mov x5, x7
+    mov x6, x8
+.LpageIndexRangeDone:
+    subs x2, x2, #1
+    b.ne .LpageIndexRange
+    cbz x4, .LpageSegmentInvalid
+    mov x21, x4
+    mov x20, x5
+    mov x22, x6
+    b .LpageIndexNext
+
+// Лист хранит включительный диапазон и номер одного из двух банков.
+.LpageSegmentLeaf:
+    cmp w23, #1
+    b.eq .LpageSegmentInvalid
     ldp x11, x12, [x10, #8]
+    ldr x13, [x10, #24]
+    cmp x13, #1
+    b.hi .LpageSegmentInvalid
     cmp x11, x20
     b.lo .LpageSegmentInvalid
     cmp x12, x22
@@ -59,7 +85,11 @@
     b.lo .LpageSegmentInvalid
     cmp x10, x12
     b.hi .LpageSegmentInvalid
-    mov x0, x23
+    adr x10, .LpageIndexReads
+    str w23, [x10]
+    mov x21, #56
+    add x21, x21, x13, lsl #5
+    add x0, x13, #82
     bl .LpageReadHistoryPublication
     ret x17
 .LpageSegmentInvalid:
@@ -84,9 +114,11 @@
 
     .balign 8
 .LpageSegmentMagic:
-    .ascii "FUMIDX02"
+    .ascii "FUMIDX03"
 .LpageSegmentLeafMagic:
-    .ascii "FUMLEF01"
+    .ascii "FUMLEF02"
+.LpageIndexReads:
+    .word 0
 #endif
 
 // Архив хранит пары «число повторов, байт» в одной странице носителя.
