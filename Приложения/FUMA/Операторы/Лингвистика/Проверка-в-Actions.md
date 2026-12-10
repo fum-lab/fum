@@ -42,7 +42,20 @@
 `20261207.0423.1` пока указан SDK до 27.2.
 [Манифест выпуска](https://github.com/actions/runner-images/blob/releases/xcode-27-arm64/20261207/images/macos/xcode-27-arm64-Readme.md#xcode)
 
+В SDK из Xcode 27C47 отдельная проба компилятора подтвердила отсутствие
+`PHPickerResultThumbnailSize` и `PHPickerCapabilities.automaticModalInPresentation`.
+Оба генератора используют реестр `недоступные-символы-macOS.json`: выпуск
+пропускает перечисленные операции, а генератор чтений пропускает
+`rawValue`, если исключён исходный конструктор. Исторический снимок
+объявлений SDK сохранён.
+
+После регенерации сборка с переиспользованием результатов компиляции
+заняла 8,43 с. Новый процесс `fum` восстановил наблюдение
+`sha256:ebaac54183d7454b88e0372379a69e3f3b03ccc4840d6d9263248368f2933412`
+после удаления файлов определения и входа, префикс журнала сохранён.
+Это локальная проверка. Успешный запуск в GitHub Actions ещё не получен.
+
 <!-- FUM-MD-RECENCY:BEGIN -->
-<!-- last-content-edit: 2026-12-10 08:21:38 MSK -->
-<!-- content-sha256: sha256:799183b4aaf9fc4a530b2c8f02d8eb70022bf0bea1bed8349c0447cd3c45de01 -->
+<!-- last-content-edit: 2026-12-10 08:30:48 MSK -->
+<!-- content-sha256: sha256:deb5271a3a439332f0acbc7ad383f0b3253d3d07d04cf2854aae5fb06eccc48a -->
 <!-- FUM-MD-RECENCY:END -->

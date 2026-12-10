@@ -1294,7 +1294,10 @@ extension ПроверкаSDK.Библиотеки {
     }
 
     static func файлыКодов(_ корень: URL) throws -> [String: String] {
-        let группы = Dictionary(grouping: try новыеКоды(каталогКодов(корень)), by: { $0.чтение.модуль })
+        let профиль = корень.deletingLastPathComponent().appendingPathComponent("недоступные-символы-macOS.json")
+        let причины = try JSONDecoder().decode([String: String].self, from: прочитать(профиль))
+        let записи = try новыеКоды(каталогКодов(корень)).filter { причины[$0.создать] == nil }
+        let группы = Dictionary(grouping: записи, by: { $0.чтение.модуль })
         guard !группы.isEmpty else { throw Отказ("Нет чтений SDK") }
         var файлы = [String: String]()
         var имена: Set<String> = ["кодыsdk.swift"]

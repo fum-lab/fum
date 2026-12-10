@@ -542,7 +542,9 @@ import Testing
         #expect(Set(имена) == Set(файлы.keys))
         let карта = try JSONDecoder().decode([String: String].self, from:
             Data(contentsOf: база.appendingPathComponent("коды-исходного-выпуска.json")))
-        let ожидаются = Set(карта.filter { $0.value == "выводится" }.keys.map { ключ in
+        let исключения = try JSONDecoder().decode([String: String].self, from:
+            Data(contentsOf: база.appendingPathComponent("недоступные-символы-macOS.json")))
+        let ожидаются = Set(карта.filter { $0.value == "выводится" && исключения[$0.key] == nil }.keys.map { ключ in
             let имя = String(ключ.prefix { $0 != "(" }.dropLast(5))
             return имя + ".rawValue(" + имя.drop { $0 != "." }.dropFirst() + ")"
         })

@@ -42,7 +42,6 @@ extension ПоставщикSDK {
         добавить("PhotosUI.PHPickerAspectRatio.hashValue(PHPickerAspectRatio)", "Int", "{ $0.hashValue } as @Sendable (PHPickerAspectRatio) -> Int", { $0.hashValue } as @Sendable (PHPickerAspectRatio) -> Int)
         добавить("PhotosUI.PHPickerAspectRatio.init(CGFloat)", "PHPickerAspectRatio", "{ PHPickerAspectRatio($0) } as @Sendable (CGFloat) -> PHPickerAspectRatio", { PHPickerAspectRatio($0) } as @Sendable (CGFloat) -> PHPickerAspectRatio)
         добавить("PhotosUI.PHPickerCapabilities.!=(PHPickerCapabilities,PHPickerCapabilities)", "Bool", "{ $0 != $1 } as @Sendable (PHPickerCapabilities, PHPickerCapabilities) -> Bool", { $0 != $1 } as @Sendable (PHPickerCapabilities, PHPickerCapabilities) -> Bool)
-        добавить("PhotosUI.PHPickerCapabilities.automaticModalInPresentation()", "PHPickerCapabilities", "{ PHPickerCapabilities.automaticModalInPresentation } as @Sendable () -> PHPickerCapabilities", { PHPickerCapabilities.automaticModalInPresentation } as @Sendable () -> PHPickerCapabilities)
         добавить("PhotosUI.PHPickerCapabilities.automaticPreferredContentSize()", "PHPickerCapabilities", "{ PHPickerCapabilities.automaticPreferredContentSize } as @Sendable () -> PHPickerCapabilities", { PHPickerCapabilities.automaticPreferredContentSize } as @Sendable () -> PHPickerCapabilities)
         добавить("PhotosUI.PHPickerCapabilities.collectionNavigation()", "PHPickerCapabilities", "{ PHPickerCapabilities.collectionNavigation } as @Sendable () -> PHPickerCapabilities", { PHPickerCapabilities.collectionNavigation } as @Sendable () -> PHPickerCapabilities)
         добавить("PhotosUI.PHPickerCapabilities.contains(PHPickerCapabilities,PHPickerCapabilities)", "Bool", "{ $0.contains($1) } as @Sendable (PHPickerCapabilities, PHPickerCapabilities) -> Bool", { $0.contains($1) } as @Sendable (PHPickerCapabilities, PHPickerCapabilities) -> Bool)
@@ -64,10 +63,10 @@ extension ПоставщикSDK {
         добавить("PhotosUI.PHPickerCapabilities.sidebar()", "PHPickerCapabilities", "{ PHPickerCapabilities.sidebar } as @Sendable () -> PHPickerCapabilities", { PHPickerCapabilities.sidebar } as @Sendable () -> PHPickerCapabilities)
         добавить("PhotosUI.PHPickerCapabilities.stagingArea()", "PHPickerCapabilities", "{ PHPickerCapabilities.stagingArea } as @Sendable () -> PHPickerCapabilities", { PHPickerCapabilities.stagingArea } as @Sendable () -> PHPickerCapabilities)
         добавитьИзменение("PhotosUI.PHPickerCapabilities.subtract(PHPickerCapabilities,PHPickerCapabilities) mutating", "Void", "{ $0.subtract($1) } as @Sendable (inout PHPickerCapabilities, PHPickerCapabilities) -> Void", { $0.subtract($1) } as @Sendable (inout PHPickerCapabilities, PHPickerCapabilities) -> Void)
+        добавить("PhotosUI.PHPickerCapabilities.subtracting(PHPickerCapabilities,PHPickerCapabilities)", "PHPickerCapabilities", "{ $0.subtracting($1) } as @Sendable (PHPickerCapabilities, PHPickerCapabilities) -> PHPickerCapabilities", { $0.subtracting($1) } as @Sendable (PHPickerCapabilities, PHPickerCapabilities) -> PHPickerCapabilities)
     }
 
     private mutating func часть48() {
-        добавить("PhotosUI.PHPickerCapabilities.subtracting(PHPickerCapabilities,PHPickerCapabilities)", "PHPickerCapabilities", "{ $0.subtracting($1) } as @Sendable (PHPickerCapabilities, PHPickerCapabilities) -> PHPickerCapabilities", { $0.subtracting($1) } as @Sendable (PHPickerCapabilities, PHPickerCapabilities) -> PHPickerCapabilities)
         добавить("PhotosUI.PHPickerCapabilities.symmetricDifference(PHPickerCapabilities,PHPickerCapabilities)", "PHPickerCapabilities", "{ $0.symmetricDifference($1) } as @Sendable (PHPickerCapabilities, PHPickerCapabilities) -> PHPickerCapabilities", { $0.symmetricDifference($1) } as @Sendable (PHPickerCapabilities, PHPickerCapabilities) -> PHPickerCapabilities)
         добавить("PhotosUI.PHPickerCapabilities.union(PHPickerCapabilities,PHPickerCapabilities)", "PHPickerCapabilities", "{ $0.union($1) } as @Sendable (PHPickerCapabilities, PHPickerCapabilities) -> PHPickerCapabilities", { $0.union($1) } as @Sendable (PHPickerCapabilities, PHPickerCapabilities) -> PHPickerCapabilities)
         добавить("PhotosUI.PHPickerConfiguration.!=(PHPickerConfiguration,PHPickerConfiguration)", "Bool", "{ $0 != $1 } as @Sendable (PHPickerConfiguration, PHPickerConfiguration) -> Bool", { $0 != $1 } as @Sendable (PHPickerConfiguration, PHPickerConfiguration) -> Bool)
@@ -115,10 +114,10 @@ extension ПоставщикSDK {
         добавить("PhotosUI.PHPickerConfiguration.init()", "PHPickerConfiguration", "{ PHPickerConfiguration() } as @Sendable () -> PHPickerConfiguration", { PHPickerConfiguration() } as @Sendable () -> PHPickerConfiguration)
         добавить("PhotosUI.PHPickerConfiguration.metadataOptions(PHPickerConfiguration)", "PHPickerMetadataOptions", "{ $0.metadataOptions } as @Sendable (PHPickerConfiguration) -> PHPickerMetadataOptions", { $0.metadataOptions } as @Sendable (PHPickerConfiguration) -> PHPickerMetadataOptions)
         добавитьИзменение("PhotosUI.PHPickerConfiguration.metadataOptions(PHPickerConfiguration,PHPickerMetadataOptions) set", "Void", "{ $0.metadataOptions = $1 } as @Sendable (inout PHPickerConfiguration, PHPickerMetadataOptions) -> Void", { $0.metadataOptions = $1 } as @Sendable (inout PHPickerConfiguration, PHPickerMetadataOptions) -> Void)
+        добавить("PhotosUI.PHPickerConfiguration.minimumSelectionLimit(PHPickerConfiguration)", "Int?", "{ $0.minimumSelectionLimit } as @Sendable (PHPickerConfiguration) -> Int?", { $0.minimumSelectionLimit } as @Sendable (PHPickerConfiguration) -> Int?)
     }
 
     private mutating func часть96() {
-        добавить("PhotosUI.PHPickerConfiguration.minimumSelectionLimit(PHPickerConfiguration)", "Int?", "{ $0.minimumSelectionLimit } as @Sendable (PHPickerConfiguration) -> Int?", { $0.minimumSelectionLimit } as @Sendable (PHPickerConfiguration) -> Int?)
         добавитьИзменение("PhotosUI.PHPickerConfiguration.minimumSelectionLimit(PHPickerConfiguration,Int?) set", "Void", "{ $0.minimumSelectionLimit = $1 } as @Sendable (inout PHPickerConfiguration, Int?) -> Void", { $0.minimumSelectionLimit = $1 } as @Sendable (inout PHPickerConfiguration, Int?) -> Void)
         добавить("PhotosUI.PHPickerConfiguration.mode(PHPickerConfiguration)", "PHPickerMode", "{ $0.mode } as @Sendable (PHPickerConfiguration) -> PHPickerMode", { $0.mode } as @Sendable (PHPickerConfiguration) -> PHPickerMode)
         добавить("PhotosUI.PHPickerConfiguration.preferredAssetRepresentationMode(PHPickerConfiguration)", "PHPickerConfiguration.AssetRepresentationMode", "{ $0.preferredAssetRepresentationMode } as @Sendable (PHPickerConfiguration) -> PHPickerConfiguration.AssetRepresentationMode", { $0.preferredAssetRepresentationMode } as @Sendable (PHPickerConfiguration) -> PHPickerConfiguration.AssetRepresentationMode)
@@ -166,10 +165,10 @@ extension ПоставщикSDK {
         добавить("PhotosUI.PHPickerFilter.screenshots()", "PHPickerFilter", "{ PHPickerFilter.screenshots } as @Sendable () -> PHPickerFilter", { PHPickerFilter.screenshots } as @Sendable () -> PHPickerFilter)
         добавить("PhotosUI.PHPickerFilter.slomoVideos()", "PHPickerFilter", "{ PHPickerFilter.slomoVideos } as @Sendable () -> PHPickerFilter", { PHPickerFilter.slomoVideos } as @Sendable () -> PHPickerFilter)
         добавить("PhotosUI.PHPickerFilter.spatialMedia()", "PHPickerFilter", "{ PHPickerFilter.spatialMedia } as @Sendable () -> PHPickerFilter", { PHPickerFilter.spatialMedia } as @Sendable () -> PHPickerFilter)
+        добавить("PhotosUI.PHPickerFilter.timelapseVideos()", "PHPickerFilter", "{ PHPickerFilter.timelapseVideos } as @Sendable () -> PHPickerFilter", { PHPickerFilter.timelapseVideos } as @Sendable () -> PHPickerFilter)
     }
 
     private mutating func часть144() {
-        добавить("PhotosUI.PHPickerFilter.timelapseVideos()", "PHPickerFilter", "{ PHPickerFilter.timelapseVideos } as @Sendable () -> PHPickerFilter", { PHPickerFilter.timelapseVideos } as @Sendable () -> PHPickerFilter)
         добавить("PhotosUI.PHPickerFilter.videos()", "PHPickerFilter", "{ PHPickerFilter.videos } as @Sendable () -> PHPickerFilter", { PHPickerFilter.videos } as @Sendable () -> PHPickerFilter)
         добавить("PhotosUI.PHPickerMetadataOptions.!=(PHPickerMetadataOptions,PHPickerMetadataOptions)", "Bool", "{ $0 != $1 } as @Sendable (PHPickerMetadataOptions, PHPickerMetadataOptions) -> Bool", { $0 != $1 } as @Sendable (PHPickerMetadataOptions, PHPickerMetadataOptions) -> Bool)
         добавить("PhotosUI.PHPickerMetadataOptions.contains(PHPickerMetadataOptions,PHPickerMetadataOptions)", "Bool", "{ $0.contains($1) } as @Sendable (PHPickerMetadataOptions, PHPickerMetadataOptions) -> Bool", { $0.contains($1) } as @Sendable (PHPickerMetadataOptions, PHPickerMetadataOptions) -> Bool)
@@ -214,18 +213,13 @@ extension ПоставщикSDK {
         добавить("PhotosUI.PHPickerResult.assetIdentifier(PHPickerResult)", "String?", "{ $0.assetIdentifier } as @MainActor @Sendable (PHPickerResult) -> String?", { $0.assetIdentifier } as @MainActor @Sendable (PHPickerResult) -> String?, главныйАктор: true)
         добавить("PhotosUI.PHPickerResult.hashValue(PHPickerResult)", "Int", "{ $0.hashValue } as @MainActor @Sendable (PHPickerResult) -> Int", { $0.hashValue } as @MainActor @Sendable (PHPickerResult) -> Int, главныйАктор: true)
         добавить("PhotosUI.PHPickerResult.itemProvider(PHPickerResult)", "Foundation.NSItemProvider", "{ $0.itemProvider } as @MainActor @Sendable (PHPickerResult) -> Foundation.NSItemProvider", { $0.itemProvider } as @MainActor @Sendable (PHPickerResult) -> Foundation.NSItemProvider, главныйАктор: true)
-        добавить("PhotosUI.PHPickerResultThumbnailSize.!=(PHPickerResultThumbnailSize,PHPickerResultThumbnailSize)", "Bool", "{ $0 != $1 } as @Sendable (PHPickerResultThumbnailSize, PHPickerResultThumbnailSize) -> Bool", { $0 != $1 } as @Sendable (PHPickerResultThumbnailSize, PHPickerResultThumbnailSize) -> Bool)
-        добавить("PhotosUI.PHPickerResultThumbnailSize.hashValue(PHPickerResultThumbnailSize)", "Int", "{ $0.hashValue } as @Sendable (PHPickerResultThumbnailSize) -> Int", { $0.hashValue } as @Sendable (PHPickerResultThumbnailSize) -> Int)
-        добавить("PhotosUI.PHPickerResultThumbnailSize.init(rawValue:Int)", "PHPickerResultThumbnailSize?", "{ PHPickerResultThumbnailSize(rawValue: $0) } as @Sendable (Int) -> PHPickerResultThumbnailSize?", { PHPickerResultThumbnailSize(rawValue: $0) } as @Sendable (Int) -> PHPickerResultThumbnailSize?)
-    }
-
-    private mutating func часть192() {
-        добавить("PhotosUI.PHPickerResultThumbnailSize.small()", "PHPickerResultThumbnailSize", "{ PHPickerResultThumbnailSize.small } as @Sendable () -> PHPickerResultThumbnailSize", { PHPickerResultThumbnailSize.small } as @Sendable () -> PHPickerResultThumbnailSize)
-        добавить("PhotosUI.PHPickerResultThumbnailSize.standard()", "PHPickerResultThumbnailSize", "{ PHPickerResultThumbnailSize.standard } as @Sendable () -> PHPickerResultThumbnailSize", { PHPickerResultThumbnailSize.standard } as @Sendable () -> PHPickerResultThumbnailSize)
         добавить("PhotosUI.PHPickerSearchText.!=(PHPickerSearchText,PHPickerSearchText)", "Bool", "{ $0 != $1 } as @Sendable (PHPickerSearchText, PHPickerSearchText) -> Bool", { $0 != $1 } as @Sendable (PHPickerSearchText, PHPickerSearchText) -> Bool)
         добавить("PhotosUI.PHPickerSearchText.==(PHPickerSearchText,PHPickerSearchText)", "Bool", "{ $0 == $1 } as @Sendable (PHPickerSearchText, PHPickerSearchText) -> Bool", { $0 == $1 } as @Sendable (PHPickerSearchText, PHPickerSearchText) -> Bool)
         добавить("PhotosUI.PHPickerSearchText.hashValue(PHPickerSearchText)", "Int", "{ $0.hashValue } as @Sendable (PHPickerSearchText) -> Int", { $0.hashValue } as @Sendable (PHPickerSearchText) -> Int)
         добавить("PhotosUI.PHPickerSearchText.init(String)", "PHPickerSearchText", "{ PHPickerSearchText($0) } as @Sendable (String) -> PHPickerSearchText", { PHPickerSearchText($0) } as @Sendable (String) -> PHPickerSearchText)
+    }
+
+    private mutating func часть192() {
         добавить("PhotosUI.PHPickerSearchText.prefersAutomaticFocus(PHPickerSearchText)", "Bool", "{ $0.prefersAutomaticFocus } as @Sendable (PHPickerSearchText) -> Bool", { $0.prefersAutomaticFocus } as @Sendable (PHPickerSearchText) -> Bool)
         добавитьИзменение("PhotosUI.PHPickerSearchText.prefersAutomaticFocus(PHPickerSearchText,Bool) set", "Void", "{ $0.prefersAutomaticFocus = $1 } as @Sendable (inout PHPickerSearchText, Bool) -> Void", { $0.prefersAutomaticFocus = $1 } as @Sendable (inout PHPickerSearchText, Bool) -> Void)
         добавить("PhotosUI.PHPickerSecondaryButtonType.!=(PHPickerSecondaryButtonType,PHPickerSecondaryButtonType)", "Bool", "{ $0 != $1 } as @Sendable (PHPickerSecondaryButtonType, PHPickerSecondaryButtonType) -> Bool", { $0 != $1 } as @Sendable (PHPickerSecondaryButtonType, PHPickerSecondaryButtonType) -> Bool)

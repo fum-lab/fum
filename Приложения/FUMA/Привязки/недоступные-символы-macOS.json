@@ -55,6 +55,13 @@
   "Darwin.audit_token_to_pidversion(audit_token_t)": "_audit_token_to_pidversion",
   "Darwin.shared_region_slide_np()": "_shared_region_slide_np",
   "ExtensionFoundation.AppExtensionPoint.Scope.Restriction.!=(AppExtensionPoint.Scope.Restriction,AppExtensionPoint.Scope.Restriction)": "protocol conformance descriptor for ExtensionFoundation.AppExtensionPoint.Scope.Restriction : Swift.Equatable in ExtensionFoundation",
+  "PhotosUI.PHPickerCapabilities.automaticModalInPresentation()": "Отсутствует в macOS SDK 27.3 из Xcode 27C47",
+  "PhotosUI.PHPickerResultThumbnailSize.!=(PHPickerResultThumbnailSize,PHPickerResultThumbnailSize)": "Отсутствует в macOS SDK 27.3 из Xcode 27C47",
+  "PhotosUI.PHPickerResultThumbnailSize.hashValue(PHPickerResultThumbnailSize)": "Отсутствует в macOS SDK 27.3 из Xcode 27C47",
+  "PhotosUI.PHPickerResultThumbnailSize.init(rawValue:Int)": "Отсутствует в macOS SDK 27.3 из Xcode 27C47",
+  "PhotosUI.PHPickerResultThumbnailSize.rawAttachmentValueRepresentation(PHPickerResultThumbnailSize)": "Отсутствует в macOS SDK 27.3 из Xcode 27C47",
+  "PhotosUI.PHPickerResultThumbnailSize.small()": "Отсутствует в macOS SDK 27.3 из Xcode 27C47",
+  "PhotosUI.PHPickerResultThumbnailSize.standard()": "Отсутствует в macOS SDK 27.3 из Xcode 27C47",
   "libkern.OSKernelStackRemaining()": "_OSKernelStackRemaining",
   "libkern.OSPrintBacktrace()": "_OSPrintBacktrace",
   "rpc.rpctest_service()": "_rpctest_service"
