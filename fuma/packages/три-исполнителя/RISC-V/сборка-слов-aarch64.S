@@ -2,9 +2,15 @@
 .section .text
 .option norvc
 .option norelax
+#ifdef FUMA_RV64_JOURNAL_BLOCK
+    jal ra, .Lread_journal
+    lla a0, .Ljournal_buffer
+    li a1, 4096
+#else
     lla a0, .Ljournal
     lla a1, .Ljournal_end
     sub a1, a1, a0
+#endif
     li a2, FUMA_AARCH64_ADDRESS
     li a3, FUMA_AARCH64_VERSION
     jal ra, .Lresolve
@@ -175,10 +181,14 @@
     xor a0, t1, t0
     ret
 
+#ifdef FUMA_RV64_JOURNAL_BLOCK
+#include "журнал-virtio-blk.S.inc"
+#else
 .p2align 3
 .Ljournal:
     .incbin FUMA_AARCH64_JOURNAL
 .Ljournal_end:
+#endif
 .p2align 2
 .Loutput:
     .space 4096

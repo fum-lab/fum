@@ -1,0 +1,116 @@
+// QEMU virt, современный VirtIO MMIO. Один запрос чтения 4096 байт с сектора 0.
+.Lread_journal:
+    li s6, 0x10001000
+    li t0, 0x10009000
+    li t1, 0x74726976
+.Lmmio_next:
+    beq s6, t0, .Lfailure
+    lw t2, 0(s6)
+    bne t2, t1, .Lmmio_skip
+    lw t2, 8(s6)
+    li t3, 2                 // VirtIO Block device ID.
+    beq t2, t3, .Lmmio_found
+.Lmmio_skip:
+    li t2, 4096
+    add s6, s6, t2
+    j .Lmmio_next
+.Lmmio_found:
+    lw t2, 4(s6)
+    li t3, 2
+    bne t2, t3, .Lfailure    // Только версия транспорта 2.
+    sw zero, 0x70(s6)
+    fence iorw, iorw
+    li t0, 3
+    sw t0, 0x70(s6)
+    li t0, 1
+    sw t0, 0x14(s6)
+    lw t1, 0x10(s6)
+    andi t1, t1, 1
+    beqz t1, .Lfailure       // VIRTIO_F_VERSION_1.
+    sw zero, 0x24(s6)
+    sw zero, 0x20(s6)
+    sw t0, 0x24(s6)
+    sw t0, 0x20(s6)
+    li t0, 11
+    sw t0, 0x70(s6)
+    fence iorw, iorw
+    lw t0, 0x70(s6)
+    andi t0, t0, 8
+    beqz t0, .Lfailure
+    sw zero, 0x30(s6)
+    lw t0, 0x34(s6)
+    li t1, 8
+    bltu t0, t1, .Lfailure
+    sw t1, 0x38(s6)
+
+    lla t0, .Lblock_descriptors
+    sw t0, 0x80(s6)
+    srli t1, t0, 32
+    sw t1, 0x84(s6)
+    lla t1, .Lblock_request
+    sd t1, 0(t0)
+    li t1, 16
+    sw t1, 8(t0)
+    li t1, 0x10001          // NEXT, следующий дескриптор 1.
+    sw t1, 12(t0)
+    lla t1, .Ljournal_buffer
+    sd t1, 16(t0)
+    li t1, 4096
+    sw t1, 24(t0)
+    li t1, 0x20003          // NEXT | WRITE, следующий дескриптор 2.
+    sw t1, 28(t0)
+    lla t1, .Lblock_status
+    sd t1, 32(t0)
+    li t1, 1
+    sw t1, 40(t0)
+    li t1, 2                 // WRITE. Последний дескриптор.
+    sw t1, 44(t0)
+
+    lla t0, .Lblock_available
+    sw t0, 0x90(s6)
+    srli t1, t0, 32
+    sw t1, 0x94(s6)
+    lla t2, .Lblock_used
+    sw t2, 0xa0(s6)
+    srli t1, t2, 32
+    sw t1, 0xa4(s6)
+    li t1, 1
+    sw t1, 0x44(s6)
+    li t3, 15
+    fence iorw, iorw
+    sw t3, 0x70(s6)
+    sh t1, 2(t0)             // Элемент 0 уже указывает на дескриптор 0.
+    fence iorw, iorw
+    sw zero, 0x50(s6)
+.Lblock_wait:
+    lhu t0, 2(t2)
+    beqz t0, .Lblock_wait
+    fence iorw, iorw
+    bne t0, t1, .Lfailure
+    lw t0, 4(t2)
+    bnez t0, .Lfailure
+    lw t0, 8(t2)
+    li t1, 4097
+    bne t0, t1, .Lfailure
+    lla t0, .Lblock_status
+    lbu t1, 0(t0)
+    bnez t1, .Lfailure
+    ret
+
+.p2align 4
+.Lblock_descriptors:
+    .space 128
+.p2align 2
+.Lblock_available:
+    .space 22
+.p2align 2
+.Lblock_used:
+    .space 70
+.p2align 3
+.Lblock_request:
+    .space 16
+.Lblock_status:
+    .byte 0xff
+.p2align 3
+.Ljournal_buffer:
+    .space 4096

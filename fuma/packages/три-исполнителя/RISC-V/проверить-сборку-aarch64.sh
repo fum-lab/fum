@@ -143,6 +143,40 @@ if [[ $# == 2 ]]; then
         "$(recipe_crc "$output/цель-вне-программы.bin")"
 fi
 
+make_disk() {
+    local journal_path=$1 disk=$2
+    [[ $(wc -c < "$journal_path") -le 4096 ]]
+    cp "$journal_path" "$disk"
+    truncate -s 4096 "$disk"
+}
+guest_block() {
+    local disk=$1
+    /usr/bin/perl -e 'alarm 15; exec @ARGV or die $!' "$qemu" -no-user-config -nodefaults \
+        -machine virt -cpu rv64 -smp 1 -m 128M -display none -monitor none -serial stdio \
+        -global virtio-mmio.force-legacy=false \
+        -drive "if=none,id=journal,format=raw,readonly=on,file=$disk" -device virtio-blk-device,drive=journal \
+        -bios none -kernel "$output/rv64-с-диска.bin" </dev/null
+}
+assemble riscv64-none-elf "$own/сборка-слов-aarch64.S" rv64-с-диска \
+    -march=rv64im -mabi=lp64 -DFUMA_RV64_JOURNAL_BLOCK "-DFUMA_AARCH64_ADDRESS=$address" \
+    "-DFUMA_AARCH64_VERSION=$version" "-DFUMA_AARCH64_RECIPE_CRC=$trusted_crc"
+make_disk "$output/журнал.bin" "$output/носитель.raw"
+make_disk "$output/журнал-изменённое-поле.bin" "$output/носитель-подмена.raw"
+make_disk "$output/журнал-без-рецепта.bin" "$output/носитель-без-рецепта.raw"
+disks=("$output/носитель.raw" "$output/носитель-подмена.raw" "$output/носитель-без-рецепта.raw")
+shasum -a 256 "${disks[@]}" > "$output/носители.sha256"
+guest_block "$output/носитель.raw" > "$output/aarch64-с-диска.bin"
+cmp "$output/aarch64-с-диска.bin" "$output/эталон.bin"
+for variant in подмена без-рецепта; do
+    status=0
+    guest_block "$output/носитель-$variant.raw" > "$output/отказ-диск-$variant.stdout" || status=$?
+    [[ $status == 1 && ! -s "$output/отказ-диск-$variant.stdout" ]]
+done
+status=0
+guest_rv64 "$output/rv64-с-диска.bin" > "$output/отказ-без-устройства.stdout" || status=$?
+[[ $status == 1 && ! -s "$output/отказ-без-устройства.stdout" ]]
+shasum -a 256 -c "$output/носители.sha256" >&2
+
 if [[ $# == 2 ]]; then
     {
         for input in '[2,3,4]' '[-7,2,8]' '[7,-7,99]'; do
@@ -165,7 +199,7 @@ else
 .quad 7, -7, 99, 0, -7
 ASSEMBLY
 fi
-assemble aarch64-none-elf "$arm64/загрузка.S" внешний-код     -I "$arm64" -DFUMA_VZ -DFUMA_EXPECTED=0 "-DFUMA_CASES=\"$output/входы.S\""     "-DFUMA_GRAPH_MACHINE=\"$output/aarch64.bin\""
+assemble aarch64-none-elf "$arm64/загрузка.S" внешний-код     -I "$arm64" -DFUMA_VZ -DFUMA_EXPECTED=0 "-DFUMA_CASES=\"$output/входы.S\""     "-DFUMA_GRAPH_MACHINE=\"$output/aarch64-с-диска.bin\""
 xcrun swiftc -parse-as-library -swift-version 6 -strict-concurrency=complete -warnings-as-errors     "$arm64/../VZ/Машина.swift" -o "$output/vz"
 codesign --force --sign - --entitlements "$arm64/../vz.plist" "$output/vz"
 "$output/vz" --проверить-arm64 "$output/внешний-код.bin" > "$output/исполнение.stdout"
