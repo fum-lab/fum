@@ -396,7 +396,7 @@ func проверитьАварийныйLEAP(_ программа: URL, кор�
     guard процесс.terminationReason == .uncaughtSignal, процесс.terminationStatus == SIGKILL
     else { throw ОтказПроверки.результат("сигнал завершения писателя LEAP") }
 
-    try сОкном(программа, корень: корень, каталог: архив) { сеанс in
+    let (записьВвода, снимокMCP) = try сОкном(программа, корень: корень, каталог: архив) { сеанс in
         let ответ = try сеанс.инструмент("editor_read_version_feed", ["start": 1, "limit": 8])
         let страница = try JSONDecoder().decode(СтраницаПереходовFUMA.self,
             from: JSONSerialization.data(withJSONObject: ответ["page"] ?? NSNull(), options: [.fragmentsAllowed]))
@@ -420,8 +420,20 @@ func проверитьАварийныйLEAP(_ программа: URL, кор�
         guard NSDictionary(dictionary: ответ).isEqual(to: после) else {
             throw ОтказПроверки.результат("повтор изменил архив")
         }
+        return (номер, память)
     }
-    print("После SIGKILL восстановлены две подтверждённые клавиши активного LEAP.")
+    let сегмент = архив.appending(path: "сегмент.fumobs")
+    let байты = try Data(contentsOf: сегмент)
+    let ответ = try прочитатьАрхив(программа, каталог: архив,
+        ["--повтор-записи-ввода", архив.path, String(записьВвода)], статус: 0)
+    let безОкна = try JSONDecoder().decode(ПамятьРедактораFUMA.self, from: ответ)
+    let отсутствует = try прочитатьАрхив(программа, каталог: архив,
+        ["--повтор-записи-ввода", архив.path, String(записьВвода + 1)], статус: 0)
+    guard безОкна == снимокMCP,
+          try JSONDecoder().decode(ПамятьРедактораFUMA?.self, from: отсутствует) == nil,
+          try Data(contentsOf: сегмент) == байты
+    else { throw ОтказПроверки.результат("архивный повтор активного ввода без окна") }
+    print("После SIGKILL две клавиши активного LEAP повторены в MCP и из архива без окна.")
 }
 
 func прочитатьАрхив(_ программа: URL, каталог: URL, _ аргументы: [String], статус: Int32) throws -> Data {
