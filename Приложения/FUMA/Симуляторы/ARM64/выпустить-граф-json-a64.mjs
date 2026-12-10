@@ -2,8 +2,9 @@ import { readFileSync } from 'node:fs';
 
 const read = path => JSON.parse(readFileSync(path, 'utf8'));
 const streaming = process.argv[3] === '--поток-ucd';
+const graphemeProperty = process.argv[3] === '--свойства-ucd-гостя';
 const ldml = process.argv[3] === '--поток-ldml';
-const cases = streaming || ldml ? null : read(process.argv[3]);
+const cases = streaming || graphemeProperty || ldml ? null : read(process.argv[3]);
 const stringProfile = ldml || process.argv[4] === '--профиль-подписи-ldml' ? 'ldml' : 'ascii';
 const binary = new Map([
   ['равно', '='], ['меньше', '<'], ['побитовое-и', '&'], ['сложить', '+'], ['умножить', '*'], ['вычесть', '-'],
@@ -250,10 +251,11 @@ if (ldml) {
 }
 
 emitProgram(read(process.argv[2]), 'graph_main');
-require(streaming || (Array.isArray(cases) && cases.length > 0), 'Ожидались независимые входы и ответы');
+require(streaming || graphemeProperty || (Array.isArray(cases) && cases.length > 0),
+  'Ожидались независимые входы и ответы');
 
-if (streaming) {
-  source.push('#include "поток-ucd-a64.h"');
+if (streaming || graphemeProperty) {
+  source.push(graphemeProperty ? '#include "свойства-ucd-a64.h"' : '#include "поток-ucd-a64.h"');
   process.stdout.write(source.join('\n\n') + '\n');
   process.exit(0);
 }

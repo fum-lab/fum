@@ -64,6 +64,30 @@ _start:
     adrp x7, .LucdErrorsEnd
     add x7, x7, :lo12:.LucdErrorsEnd
     bl fuma_check_ucd
+    cbnz w0, .Lwait
+    mov x2, #9
+    mov x3, #0x110000
+    bl .LresolveInitialData
+    mov x25, x0
+    mov x26, x1
+    adr x9, .LinitialQueries
+.LfindGcbQuery:
+    cbz x24, .Lfailure
+    ldp x10, x11, [x9], #16
+    ldp x12, x27, [x9], #16
+    sub x24, x24, #1
+    cmp x10, x2
+    b.ne .LfindGcbQuery
+    cmp x11, x3
+    b.ne .LfindGcbQuery
+    cmp x12, x26
+    b.ne .Lfailure
+    bl .Lcrc32Bytes
+    cmp x0, x27
+    b.ne .Lfailure
+    mov x0, x25
+    mov x1, x26
+    bl fuma_check_gcb
 #else
     bl fuma_check_graph
 #endif
@@ -84,6 +108,7 @@ _start:
 #include "начальный-журнал.S.inc"
 #endif
 #ifdef FUMA_A64_UCD_JOURNAL
+#include "crc32-байты.S.inc"
     .section .rodata.ucd, "a"
 .LucdRows:
     .incbin FUMA_UCD_ROWS

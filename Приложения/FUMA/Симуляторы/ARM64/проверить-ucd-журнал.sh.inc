@@ -26,6 +26,10 @@ node "$source_dir/выпустить-граф-json-a64.mjs" "$package/опред
 flags=(--target=aarch64-none-elf -mgeneral-regs-only -ffreestanding -fno-builtin
     -fno-stack-protector -fpie -O2 -Wall -Wextra -Werror)
 "$llvm_bin/clang" "${flags[@]}" -fno-jump-tables -I "$source_dir"     -c "$scratch/graph.c" -o "$scratch/graph.o"
+node "$source_dir/выпустить-граф-json-a64.mjs" "$repo/fuma/packages/правила-unicode/свойства.json" \
+    --свойства-ucd-гостя > "$scratch/properties.c"
+"$llvm_bin/clang" "${flags[@]}" -fno-jump-tables -I "$source_dir" \
+    -c "$scratch/properties.c" -o "$scratch/properties.o"
 "$llvm_bin/clang" "${flags[@]}" -ffunction-sections -fdata-sections     -c "$repo/fuma/packages/три-исполнителя/среда-гостя.c" -o "$scratch/bytes.o"
 
 cp "$scratch/journal.bin" "$scratch/changed.bin"
@@ -49,11 +53,21 @@ perl -e '
     die "expected resource 1, release 0x110000";
 ' "$scratch/changed.bin"
 
-for variant in journal changed; do
+perl -0777 -pe '
+    my $journal = $_;
+    my $count = unpack("Q<", substr($_,8,8));
+    my @matches = grep { unpack("Q<", substr($journal,16+32*$_,8)) == 9 } 0..$count-1;
+    die "expected resource 9" unless @matches == 1;
+    my $offset = unpack("Q<", substr($_,32+32*$matches[0],8));
+    substr($_,$offset,1) = chr(ord(substr($_,$offset,1)) ^ 1);
+' "$scratch/journal.bin" > "$scratch/changed-gcb.bin"
+
+for variant in journal changed changed-gcb; do
     stem="$scratch/$variant"
     "$llvm_bin/clang" --target=aarch64-none-elf -I "$source_dir" -DFUMA_A64_UCD_JOURNAL         "-DFUMA_INITIAL_JOURNAL=\"$stem.bin\"" "-DFUMA_INITIAL_QUERIES=\"$scratch/queries.inc\""         "-DFUMA_UCD_ROWS=\"$scratch/rows.bin\"" "-DFUMA_UCD_INTERVALS=\"$scratch/intervals.bin\""         "-DFUMA_UCD_ERRORS=\"$scratch/errors.bin\"" \
         -c "$source_dir/загрузка-графа-json-a64.S" -o "$stem.o"
-    "${linker[@]}" -m aarch64elf --gc-sections -T "$source_dir/размещение-интерпретатора-vz.ld"         "$stem.o" "$scratch/graph.o" "$scratch/bytes.o" -o "$stem.elf"
+    "${linker[@]}" -m aarch64elf --gc-sections -T "$source_dir/размещение-интерпретатора-vz.ld" \
+        "$stem.o" "$scratch/graph.o" "$scratch/properties.o" "$scratch/bytes.o" -o "$stem.elf"
     [[ -z $("$llvm_bin/llvm-nm" --undefined-only "$stem.elf") ]]
     relocations=$("$llvm_bin/llvm-objdump" --reloc "$stem.elf")
     [[ "$relocations" != *"RELOCATION RECORDS FOR"* ]]
@@ -64,8 +78,12 @@ for variant in journal changed; do
 done
 bounded "$output/vz" --проверить-arm64 "$scratch/journal.Image" > "$scratch/journal.stdout"
 printf 'FUMA:VZ:PSCI:OFF\n' | cmp - "$scratch/journal.stdout"
-status=0
-bounded "$output/vz" --проверить-arm64 "$scratch/changed.Image"     > "$scratch/changed.stdout" 2> "$scratch/changed.stderr" || status=$?
-[[ "$status" == 4 && ! -s "$scratch/changed.stdout" ]]
-printf 'FUMA:VZ:TIMEOUT\n' | cmp - "$scratch/changed.stderr"
+for variant in changed changed-gcb; do
+    status=0
+    bounded "$output/vz" --проверить-arm64 "$scratch/$variant.Image" \
+        > "$scratch/$variant.stdout" 2> "$scratch/$variant.stderr" || status=$?
+    [[ "$status" == 4 && ! -s "$scratch/$variant.stdout" ]]
+    printf 'FUMA:VZ:TIMEOUT\n' | cmp - "$scratch/$variant.stderr"
+done
+printf 'Apple VM: два холодных запроса GCB к U+030A, попадание в кэш и U+0041 вне таблицы совпали\n'
 printf 'Apple VM: ресурс UCD, 40575 записей, 40555 интервалов, 20 пар через границы порций, 7+%s адресных отказов; подмена байта отклонена — %s\n' "$addressed_count" "$scratch"
