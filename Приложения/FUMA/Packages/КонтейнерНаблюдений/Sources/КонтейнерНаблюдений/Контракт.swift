@@ -26,6 +26,17 @@ public struct Квитанция: Codable, Equatable, Sendable {
     public let хэш: String
 }
 
+/// Адрес последней фиксации в выбранном префиксе сегмента.
+public struct ГраницаПрефиксаСегмента: Codable, Equatable, Sendable {
+    public let записей: Int
+    public let хэшЦепочки: String
+
+    public init(записей: Int, хэшЦепочки: String) {
+        self.записей = записей
+        self.хэшЦепочки = хэшЦепочки
+    }
+}
+
 public struct КвитанцияКопииСегмента: Encodable, Equatable, Sendable {
     public let схема = "fum.копия-сегмента.1"
     public let записей: Int
