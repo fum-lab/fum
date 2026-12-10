@@ -333,8 +333,10 @@ public final class ЖурналПредъявленияFUMA {
     }
 
     static func скопироватьАрхив(из архив: URL, в каталог: URL, сеанс: UUID) throws {
-        guard FileManager.default.fileExists(atPath: путь(архив, сеанс: сеанс).path) else { return }
-        let носитель = try открытьДляЧтения(архив, сеанс: сеанс)
+        let источник = путь(архив, сеанс: сеанс)
+        guard FileManager.default.fileExists(atPath: источник.path) else { return }
+        // После ENOSPC копируем только подтверждённый префикс закрытого журнала.
+        let носитель = try Сегмент(кореньДанных: источник, запись: false, создать: false)
         try скопировать(носитель, в: каталог, сеанс: сеанс)
         try ЖурналРазмеровFUMA.скопироватьАрхив(из: архив, в: каталог, сеанс: сеанс)
     }
