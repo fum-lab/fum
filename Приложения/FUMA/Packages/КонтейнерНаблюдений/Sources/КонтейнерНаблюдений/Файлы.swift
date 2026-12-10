@@ -52,6 +52,10 @@ func открытьКорень(_ путь: URL) throws -> Int32 {
 }
 
 func размерФайла(_ дескриптор: Int32) throws -> Int {
+    Int(try сведенияСегмента(дескриптор).st_size)
+}
+
+func сведенияСегмента(_ дескриптор: Int32) throws -> stat {
     var сведения = stat()
     guard fstat(дескриптор, &сведения) == 0 else { throw ОшибкаКонтейнера.система(errno) }
     guard сведения.st_mode & S_IFMT == S_IFREG, сведения.st_nlink == 1,
@@ -59,7 +63,7 @@ func размерФайла(_ дескриптор: Int32) throws -> Int {
         throw ОшибкаКонтейнера.небезопасныйПуть
     }
     guard сведения.st_size >= 0, сведения.st_size <= Пределы.сегмент else { throw ОшибкаКонтейнера.предел }
-    return Int(сведения.st_size)
+    return сведения
 }
 
 func прочитать(_ дескриптор: Int32, _ смещение: Int, _ длина: Int) throws -> Data {
