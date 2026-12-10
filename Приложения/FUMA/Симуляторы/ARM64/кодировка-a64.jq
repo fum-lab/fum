@@ -43,19 +43,24 @@ def decodeA64Word($path; $word):
     | wordBits($word) as $bits
     | if matchesForm($bits) | not then error("Слово не соответствует фиксированным битам формы") else . end
     | decodedForm($bits) + {"источник": $source, "слово": ($word | ascii_downcase)};
-def encodedForm($fields):
+def resolvedFields($fields):
     ([."поляКодировки"[]."имя" | strings]) as $names
     | if ($fields | type != "object" or (keys - $names) != [])
       then error("Поля не соответствуют форме A64") else . end
-    | ([."поляКодировки" | sort_by(-."смещение")[] |
+    | [."поляКодировки" | sort_by(-."смещение")[] |
         ."имя" as $name | ."ширина" as $width | ."шаблон" as $template
         | (if $name != null and ($fields | has($name)) then $fields[$name] else $template end) as $bits
         | if ($bits | type != "string" or length != $width or (test("^[01]+$") | not))
           then error("Нужно двоичное значение полной ширины поля A64 " + ($name // "<без имени>"))
           elif $bits | test("^" + ($template | gsub("x"; "[01]")) + "$") | not
           then error("Подмена фиксированных битов поля A64 " + ($name // "<без имени>"))
-          else $bits end] | join("")) as $bits
+          else {offset: ."смещение", width: $width, bits: $bits} end];
+def encodedForm($fields):
+    (resolvedFields($fields) | map(.bits) | join("")) as $bits
     | decodedForm($bits) + {"слово": bitsWord($bits)};
+def fieldRecipe($fields):
+    resolvedFields($fields)
+    | map([.offset, .width, (reduce (.bits | explode[]) as $bit (0; . * 2 + $bit - 48))]);
 def encodeA64Word($path; $fields):
     if ."схема" != "fum.a64-form-inventory.1" then error("Нужен каталог форм A64") else . end
     | ."источник" as $source

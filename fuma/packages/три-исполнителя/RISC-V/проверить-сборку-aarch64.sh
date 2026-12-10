@@ -1,7 +1,7 @@
 #!/bin/bash
 set -euo pipefail
 
-[[ $# == 1 && $1 == /* && ! -e $1 ]]
+[[ $# -ge 1 && $# -le 2 && $1 == /* && ! -e $1 ]]
 output=$1
 mkdir "$output"
 own=$(cd "$(dirname "$0")" && pwd -P)
@@ -10,20 +10,41 @@ arm64="$repo/Приложения/FUMA/Симуляторы/ARM64"
 llvm=${FUMA_LLVM_BIN:-/opt/homebrew/opt/llvm/bin}
 qemu=${FUMA_QEMU_RISCV64:-/opt/homebrew/bin/qemu-system-riscv64}
 
-jq -e '."схема" == "fum.a64-рецепт-полей.1" and (."слова"|type)=="array"' "$own/рецепт-слов-aarch64.json" >/dev/null
-jq -c '."слова"' "$own/рецепт-слов-aarch64.json" |
-    /usr/bin/perl -MJSON::PP -0777 -ne '
-        my $words = decode_json($_);
-        print pack("V", scalar @$words);
-        for my $fields (@$words) {
-            print pack("V", scalar @$fields);
-            for my $field (@$fields) {
-                die "invalid field" unless ref($field) eq "ARRAY" && @$field == 3
-                    && !grep { !defined || !/\A[0-9]+\z/ || $_ > 4294967295 } @$field;
-                print pack("V3", @$field);
+fixture="$own/рецепт-слов-aarch64.json"
+recipe="$fixture"
+if [[ $# == 2 ]]; then
+    forms=$2
+    [[ -f $forms ]]
+    pkg="$repo/Прототипы/память-структурирующих-операторов"
+    swift build --package-path "$pkg" --scratch-path "$output/probe" --jobs 2 \
+        --product FUMStructuringOperatorMemoryProbe >&2
+    probe="$output/probe/debug/FUMStructuringOperatorMemoryProbe"
+    graph="$own/../ARM64/произведение.json"
+    "$probe" исполнить --определение "$own/../переводчик.json" --вход текст < "$graph" |
+        jq -ce '."результат"."значение" | fromjson' > "$output/перевод.json"
+    jq -ce '."arm64Инструкции" | arrays' "$output/перевод.json" > "$output/инструкции.json"
+    jq -cer -L "$arm64" --argjson fieldRecipe true --slurpfile program "$output/инструкции.json" \
+        -f "$arm64/собрать-граф-a64.jq" "$forms" > "$output/поля.jsonl"
+    recipe="$output/рецепт-из-графа.json"
+    jq -e --slurpfile words "$output/поля.jsonl" '."слова" = $words' "$fixture" > "$recipe"
+fi
+jq -e '."схема" == "fum.a64-рецепт-полей.1" and (."слова"|type)=="array"' "$recipe" >/dev/null
+encode_recipe() {
+    jq -c '."слова"' "$1" |
+        /usr/bin/perl -MJSON::PP -0777 -ne '
+            my $words = decode_json($_);
+            print pack("V", scalar @$words);
+            for my $fields (@$words) {
+                print pack("V", scalar @$fields);
+                for my $field (@$fields) {
+                    die "invalid field" unless ref($field) eq "ARRAY" && @$field == 3
+                        && !grep { !defined || !/\A[0-9]+\z/ || $_ > 4294967295 } @$field;
+                    print pack("V3", @$field);
+                }
             }
-        }
-    ' > "$output/рецепт.bin"
+        '
+}
+encode_recipe "$recipe" > "$output/рецепт.bin"
 
 assemble() {
     local target=$1 source=$2 name=$3
@@ -40,8 +61,8 @@ guest_rv64() {
     /usr/bin/perl -e 'alarm 15; exec @ARGV or die $!' "$qemu" -no-user-config -nodefaults         -machine virt -cpu rv64 -smp 1 -m 128M -display none -monitor none -serial stdio         -bios none -kernel "$1" </dev/null
 }
 
-address=$(jq -er '."адрес" | numbers' "$own/рецепт-слов-aarch64.json")
-version=$(jq -er '."версия" | numbers' "$own/рецепт-слов-aarch64.json")
+address=$(jq -er '."адрес" | numbers' "$recipe")
+version=$(jq -er '."версия" | numbers' "$recipe")
 recipe_crc() {
     /usr/bin/perl -MCompress::Raw::Zlib=crc32 -0777 -ne 'printf "0x%08x", crc32($_)' "$1"
 }
@@ -71,20 +92,23 @@ journal "$output/рецепт.bin" > "$output/журнал.bin"
 assemble_rv64 "$output/журнал.bin" rv64 "$address" "$trusted_crc"
 guest_rv64 "$output/rv64.bin" > "$output/aarch64.bin"
 
-cat > "$output/эталон.S" <<'ASSEMBLY'
+if [[ $# == 2 ]]; then
+    jq -er '.arm64 | strings' "$output/перевод.json" > "$output/эталон.S"
+else
+    cat > "$output/эталон.S" <<'ASSEMBLY'
 .text
 add x0, x0, x1
 mul x0, x0, x2
 ret
-.balign 4096, 0
 ASSEMBLY
+fi
+printf '\n.balign 4096, 0\n' >> "$output/эталон.S"
 assemble aarch64-none-elf "$output/эталон.S" эталон
 cmp "$output/aarch64.bin" "$output/эталон.bin"
 
 # Структурный контроль проверяется с обновлённой CRC, а повреждение — со старой.
-cp "$output/рецепт.bin" "$output/подмена.bin"
-size=$(wc -c < "$output/подмена.bin")
-printf '\001' | dd of="$output/подмена.bin" bs=1 seek=$((size - 12)) conv=notrunc 2>/dev/null
+jq '."слова"[-1][-1][0] |= ((. + 1) % 32)' "$recipe" > "$output/пересечение.json"
+encode_recipe "$output/пересечение.json" > "$output/подмена.bin"
 journal "$output/подмена.bin" > "$output/журнал-подмена.bin"
 : > "$output/отсутствующий-рецепт.bin"
 journal "$output/отсутствующий-рецепт.bin" > "$output/журнал-без-рецепта.bin"
@@ -96,23 +120,40 @@ reject_journal() {
     [[ $status == 1 && ! -s "$output/$name.stdout" ]]
 }
 reject_journal rv64-пересечение "$output/журнал-подмена.bin" "$address" "$(recipe_crc "$output/подмена.bin")"
-# Меняем регистр Rm в ADD, сохраняя корректную структуру полей.
-cp "$output/рецепт.bin" "$output/изменённый-регистр.bin"
-printf '\002' | dd of="$output/изменённый-регистр.bin" bs=1 seek=28 conv=notrunc 2>/dev/null
-journal "$output/изменённый-регистр.bin" > "$output/журнал-изменённый-регистр.bin"
-reject_journal rv64-контроль-crc "$output/журнал-изменённый-регистр.bin" "$address" "$trusted_crc"
-assemble_rv64 "$output/журнал-изменённый-регистр.bin" rv64-другая-crc "$address" "$(recipe_crc "$output/изменённый-регистр.bin")"
+# Меняем младший бит одного значения, сохраняя ширину поля.
+jq '."слова"[0][0][2] |= (if . % 2 == 0 then . + 1 else . - 1 end)' "$recipe" > "$output/изменённое-поле.json"
+encode_recipe "$output/изменённое-поле.json" > "$output/изменённое-поле.bin"
+journal "$output/изменённое-поле.bin" > "$output/журнал-изменённое-поле.bin"
+reject_journal rv64-контроль-crc "$output/журнал-изменённое-поле.bin" "$address" "$trusted_crc"
+assemble_rv64 "$output/журнал-изменённое-поле.bin" rv64-другая-crc "$address" "$(recipe_crc "$output/изменённое-поле.bin")"
 guest_rv64 "$output/rv64-другая-crc.bin" > "$output/другая-страница.bin"
 [[ $(wc -c < "$output/другая-страница.bin") -eq 4096 ]]
 if cmp -s "$output/aarch64.bin" "$output/другая-страница.bin"; then exit 1; fi
 reject_journal rv64-без-рецепта "$output/журнал-без-рецепта.bin" "$address" "$trusted_crc"
 reject_journal rv64-неизвестный-адрес "$output/журнал.bin" "$((address + 8))" "$trusted_crc"
 
-cat > "$output/входы.S" <<'ASSEMBLY'
+if [[ $# == 2 ]]; then
+    {
+        for input in '[2,3,4]' '[-7,2,8]' '[7,-7,99]'; do
+            expected=$(printf '%s' "$input" | "$probe" исполнить --определение "$graph" --вход текст |
+                jq -er '."результат"."значение" | tostring | select(test("^-?[0-9]+$"))')
+            operands=${input:1:${#input}-2}
+            printf '.quad %s,%s,1\n' "$operands" "$expected"
+        done
+        status=0
+        printf '[1000001,0,0]' | "$probe" исполнить --определение "$graph" --вход текст \
+            > "$output/граница.stdout" 2> "$output/граница.stderr" || status=$?
+        [[ $status == 1 && ! -s "$output/граница.stdout" ]]
+        jq -e '."код" == "диапазон-JSON"' "$output/граница.stderr" >/dev/null
+        printf '.quad 1000001,0,0,0,0\n'
+    } > "$output/входы.S"
+else
+    cat > "$output/входы.S" <<'ASSEMBLY'
 .quad 2, 3, 4, 20, 3
 .quad -7, 2, 8, -40, 2
 .quad 7, -7, 99, 0, -7
 ASSEMBLY
+fi
 assemble aarch64-none-elf "$arm64/загрузка.S" внешний-код     -I "$arm64" -DFUMA_VZ -DFUMA_EXPECTED=0 "-DFUMA_CASES=\"$output/входы.S\""     "-DFUMA_GRAPH_MACHINE=\"$output/aarch64.bin\""
 xcrun swiftc -parse-as-library -swift-version 6 -strict-concurrency=complete -warnings-as-errors     "$arm64/../VZ/Машина.swift" -o "$output/vz"
 codesign --force --sign - --entitlements "$arm64/../vz.plist" "$output/vz"

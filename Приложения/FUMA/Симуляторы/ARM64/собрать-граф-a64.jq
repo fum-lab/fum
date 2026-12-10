@@ -580,8 +580,11 @@ def instruction($labels; $pc; $wordCount; $pageOffset):
 | .key as $pc | .value as $operation
 | $operation | instruction($labels; $pc; $wordCount; $pageOffset) as [$form, $fields]
 | $forms[$form] | if length == 1 then .[0] else error("Неоднозначная или отсутствующая форма: \($form)") end
-| encodedForm($fields)
-| if $ARGS.named.provenance == true then
-    . + {"смещениеВФункции":($pc * 4), "операция":$operation[0],
-         "операнды":$operation[1:], "источник":$source}
-  else ."слово" end
+| if $ARGS.named.fieldRecipe == true then fieldRecipe($fields)
+  else
+    encodedForm($fields)
+    | if $ARGS.named.provenance == true then
+        . + {"смещениеВФункции":($pc * 4), "операция":$operation[0],
+             "операнды":$operation[1:], "источник":$source}
+      else ."слово" end
+  end
