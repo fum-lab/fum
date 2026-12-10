@@ -2095,16 +2095,28 @@ case "${1:-}" in
             '{"сценарий":"--vz-таймерное-состояние-el1","уровень":1,"слова":$words[0],"образSHA256":$image,
               "контролиSHA256":$controls,"таймерыВосстановлены":true}'
         ;;
-    --vz-прямые-undefined-mrs-el0|--vz-прямые-undefined-msr-el0|--vz-прямые-undefined-sys-el0|--vz-прямые-перехваты-el0)
+    --vz-прямые-undefined-mrs-el0|--vz-прямые-undefined-msr-el0|--vz-прямые-undefined-sys-el0|--vz-прямые-перехваты-el0|--vz-отказы-dlr-dspsr-el0|--vz-перехваты-tdcc-el0|--vz-отказы-активных-приоритетов-el0|--vz-отказы-слотов-отладки-el0)
         [[ $# == 2 && $2 == --квитанция ]] || exit 2
         build_vz
         stem="vz-${1#--vz-}"
         source="$source_dir/проба-прямых-undefined-el0.S"
-        cases="$source_dir/${1#--vz-}.json"
-        jq -er '.[] | "    .inst 0x" + .["слово"]' "$cases" > "$output/$stem.inc"
+        fixture=${1#--vz-}
+        cases="$source_dir/$fixture.json"
         exception_class=0
-        if [[ $1 == --vz-прямые-перехваты-el0 ]]; then exception_class=24; fi
-        flags=("-DFUMA_EXPECTED_EC=$exception_class" "-DFUMA_WORDS=\"$output/$stem.inc\"")
+        flags=()
+        case "$1" in
+            --vz-прямые-перехваты-el0) exception_class=24 ;;
+            --vz-перехваты-tdcc-el0) exception_class=24; flags+=(-DFUMA_TDCC) ;;
+            --vz-отказы-активных-приоритетов-el0) flags+=(-DFUMA_GIC_AP) ;;
+            --vz-отказы-слотов-отладки-el0) flags+=(-DFUMA_DEBUG_SLOTS) ;;
+        esac
+        if [[ ! -f "$cases" ]]; then
+            cases="$output/$stem.cases.json"
+            jq -e --arg fixture "$fixture" '.[$fixture] | arrays | select(length>0)' \
+                "$source_dir/условные-отказы-el0.json" > "$cases"
+        fi
+        jq -er '.[] | "    .inst 0x" + .["слово"]' "$cases" > "$output/$stem.inc"
+        flags+=("-DFUMA_EXPECTED_EC=$exception_class" "-DFUMA_WORDS=\"$output/$stem.inc\"")
         assemble_source "$stem" "$source" "${flags[@]}"
         assemble_source "$stem-control" "$source" "${flags[@]}" -DFUMA_BAD
         words="$output/$stem.words.json"

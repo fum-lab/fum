@@ -14,6 +14,33 @@ start:
     b.ne halt
     adr x0, vectors
     msr VBAR_EL1, x0
+#if defined(FUMA_TDCC)
+    mrs x21, MDSCR_EL1
+    orr x22, x21, #0x1000
+    msr MDSCR_EL1, x22
+    isb
+    mrs x22, MDSCR_EL1
+    tbz x22, #12, halt
+#elif defined(FUMA_GIC_AP)
+    mrs x21, ICC_SRE_EL1
+    orr x22, x21, #1
+    msr ICC_SRE_EL1, x22
+    isb
+    mrs x22, ICC_SRE_EL1
+    tbz x22, #0, halt
+    mrs x22, ICC_CTLR_EL1
+    ubfx x22, x22, #8, #3
+    cmp x22, #4
+    b.ne halt
+#elif defined(FUMA_DEBUG_SLOTS)
+    mrs x22, ID_AA64DFR0_EL1
+    ubfx x23, x22, #12, #4
+    cmp x23, #5
+    b.ne halt
+    ubfx x23, x22, #20, #4
+    cmp x23, #3
+    b.ne halt
+#endif
     adr x0, restricted
     msr ELR_EL1, x0
     mov x0, #0x3c0
@@ -59,6 +86,10 @@ check_svc:
     add x2, x2, #4
     cmp x1, x2
     b.ne halt
+#if defined(FUMA_TDCC)
+    msr MDSCR_EL1, x21
+    isb
+#endif
     movz x0, #8
     movk x0, #0x8400, lsl #16
     hvc #0
