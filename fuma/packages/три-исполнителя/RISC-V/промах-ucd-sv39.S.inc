@@ -67,6 +67,34 @@ fuma_fault_property_page:
     .globl fuma_try_property_disk_page
     .globl fuma_publish_property_disk_page
 fuma_try_property_disk_page:
+#ifdef FUMA_UCD_FRAME_CRC
+    bnez a0, .LucdNoDiskFrame
+    li t0, 3
+    bne a1, t0, .LucdNoDiskFrame
+    lla t0, .Lblock_available
+    lhu t0, 2(t0)
+    li t1, 1
+    bne t0, t1, .LucdNoDiskFrame
+    addi sp, sp, -16
+    sd ra, 8(sp)
+    call .Lread_ucd_frame
+    beqz a0, .LucdDiskReturn
+    li a1, 4096
+    call .Lcrc
+    li t0, FUMA_UCD_FRAME_CRC
+    bne a0, t0, .LucdDiskCRCFailure
+    lla a0, .LucdDiskFrame
+    j .LucdDiskReturn
+.LucdDiskCRCFailure:
+    li a0, 0
+.LucdDiskReturn:
+    ld ra, 8(sp)
+    addi sp, sp, 16
+    ret
+.LucdNoDiskFrame:
+    li a0, 0
+    ret
+#endif
 fuma_publish_property_disk_page:
     li a0, 0
     ret

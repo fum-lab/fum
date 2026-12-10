@@ -30,6 +30,10 @@
     add s6, s6, t2
     j .Lmmio_next
 .Lmmio_found:
+#ifdef FUMA_UCD_FRAME_CRC
+    lla t0, .Lblock_device
+    sd s6, 0(t0)
+#endif
     lw t2, 4(s6)
     li t3, 2
     bne t2, t3, .Lfailure    // Только версия транспорта 2.
@@ -117,6 +121,59 @@
     lbu t1, 0(t0)
     bnez t1, .Lfailure
     ret
+
+#ifdef FUMA_UCD_FRAME_CRC
+.Lread_ucd_frame:
+    lla t0, .Lblock_request
+    li t1, journal_transfer_bytes / 512
+    sd t1, 8(t0)
+    lla t0, .Lblock_descriptors
+    lla t1, .LucdDiskFrame
+    journal_dma t1, t1, t3
+    sd t1, 16(t0)
+    li t1, 4096
+    sw t1, 24(t0)
+    lla t0, .Lblock_status
+    li t1, 255
+    sb t1, 0(t0)
+    lla t0, .Lblock_available
+    li t1, 2
+    fence iorw, iorw
+    sh t1, 2(t0)
+    fence iorw, iorw
+    lla t0, .Lblock_device
+    ld t0, 0(t0)
+    sw zero, 0x50(t0)
+    lla t2, .Lblock_used
+.LucdDiskWait:
+    lhu t0, 2(t2)
+    li t1, 1
+    beq t0, t1, .LucdDiskWait
+    fence iorw, iorw
+    li t1, 2
+    bne t0, t1, .Lfailure
+    lw t0, 12(t2)
+    bnez t0, .Lfailure
+    lla t0, .Lblock_status
+    lbu t1, 0(t0)
+    bnez t1, .LucdDiskNoFrame
+    lw t0, 16(t2)
+    li t1, 4097
+    bne t0, t1, .Lfailure
+    lla a0, .LucdDiskFrame
+    ret
+.LucdDiskNoFrame:
+    li a0, 0
+    ret
+
+    .pushsection .bss.journal,"aw",@nobits
+    .p2align 12
+.LucdDiskFrame:
+    .zero 4096
+.Lblock_device:
+    .zero 8
+    .popsection
+#endif
 
 .p2align 4
 .Lblock_descriptors:

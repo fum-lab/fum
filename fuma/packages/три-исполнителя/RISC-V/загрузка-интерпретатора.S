@@ -106,6 +106,16 @@ _start:
     lw t0, 0(t0)
     li t1, 36                 // 15 сверок кадра и 21 запрос из сегментации.
     bne t0, t1, .Lfailure
+#ifdef FUMA_UCD_FRAME_CRC
+    lla t0, .Lblock_available
+    lhu t0, 2(t0)
+    li t1, 2
+    bne t0, t1, .Lfailure
+    call fuma_property_disk_hits
+    li t0, FUMA_UCD_FRAME_HITS
+    bne a0, t0, .Lfailure
+    li a0, 0
+#endif
     tail fuma_guest_report
 .Lfailure:
     li a0, 1

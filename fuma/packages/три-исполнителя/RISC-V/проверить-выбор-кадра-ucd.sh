@@ -74,6 +74,17 @@ if [[ $# == 1 ]]; then
         printf 'FUMA:OK\n' | cmp - "$output/journal.stdout"
         run_guest journal "$output/changed.bin" || status=$?
         mv "$output/journal.stdout" "$output/changed.stdout"
+        perl -e 'print pack("V7",0x110000,3,0,1,0x0300,0x036f,9),"\0" x (4096-28)' > "$output/frame.bin"
+        frame_crc=$(perl -MCompress::Raw::Zlib=crc32 -0777 -ne 'print crc32($_)' "$output/frame.bin")
+        cat "$output/journal.bin" "$output/frame.bin" > "$output/ready.bin"
+        perl -0777 -pe 'substr($_, -4096+24, 1) = chr(0)' "$output/ready.bin" > "$output/bad-frame.bin"
+        build_guest ready "${journal_flags[@]}" "-DFUMA_UCD_FRAME_CRC=$frame_crc" -DFUMA_UCD_FRAME_HITS=2
+        build_guest bad-frame "${journal_flags[@]}" "-DFUMA_UCD_FRAME_CRC=$frame_crc" -DFUMA_UCD_FRAME_HITS=0
+        for variant in ready bad-frame; do
+            run_guest "$variant" "$output/$variant.bin"
+            printf 'FUMA:OK\n' | cmp - "$output/$variant.stdout"
+        done
+        printf 'RV64: чтение дискового кадра GCB при промахе и пересчёт подменённого кадра прошли\n'
     else
         for variant in journal changed; do
             build_guest "$variant" "${journal_flags[@]}" "-DFUMA_INITIAL_JOURNAL=\"$output/$variant.bin\""
