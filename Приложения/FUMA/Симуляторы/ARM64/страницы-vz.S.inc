@@ -783,6 +783,14 @@
 #endif
     adr x10, .LpageRecipeParameters
     stp x4, x5, [x10]
+#ifdef FUMA_PAGE_RECIPE_ONLY
+    adr x10, .LpageJournalReference
+    str xzr, [x10]
+    adr x10, .LpageTrustedRecipe
+    ldr w11, [x10, #32]
+    adr x10, .LpageViewChecksum
+    str w11, [x10]
+#else
     add x7, x8, x6
     adr x10, .LpageJournalReference
     str x7, [x10]
@@ -794,6 +802,7 @@
     str w11, [x10]
     ret x26
 .LpageCacheMiss:
+#endif
 #endif
 #else
     adr x10, .Lsector

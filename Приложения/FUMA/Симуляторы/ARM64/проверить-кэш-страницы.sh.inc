@@ -82,6 +82,43 @@ if "$page_cache_provenance"; then
         cmp "$temp/provenance-$variant" "$disk"
         printf 'Apple VM: рецепт %s, %s — код %s\n' "$page_cache_address" "$case_name" "$status"
     done
+    recipe_page="$temp/рецепт-эталон.bin"
+    dd if="$cache_history" of="$recipe_page" bs=1 skip="$((page_cache_address-4096))" count=4096 2>/dev/null
+    /usr/bin/perl -MCompress::Raw::Zlib=crc32 -0777 -ne 'printf ".word 0x%08x\n",crc32($_)' "$recipe_page" >> "$trusted_recipe"
+    page_image=vz-history-recipe-only
+    assemble "$page_image" "${page_args[@]}" -DFUMA_VZ_PAGE_PAGING -DFUMA_TEST_LAZY_PAGE \
+        "-DFUMA_PAGE_FRAMES=$frames" "$bank_code" -DFUMA_PAGE_HISTORY -DFUMA_PAGE_HISTORY_DISK -DFUMA_PAGE_AUTO \
+        "-DFUMA_PAGE_TRUSTED_RECIPE=\"$trusted_recipe\"" -DFUMA_PAGE_RECIPE_ONLY
+    [[ $(wc -c < "$output/$page_image.Image") -le 65536 ]] || exit 1
+    for variant in original equivalent; do
+        /usr/bin/perl -MCompress::Raw::Zlib=crc32 -e '
+            my ($file,$address)=@ARGV;
+            open(my $input,"<:raw",$file) or die $!;
+            local $/;
+            my $data=<$input>;
+            my $bank=56*512;
+            substr($data,$bank+$address-4096,4096)="\0"x4096;
+            my $header=82*512;
+            substr($data,$header+16,12)=pack("V3",map {crc32(substr($data,$bank+4096*$_,4096))} 0..2);
+            substr($data,$header+508,4)=pack("V",crc32(substr($data,$header,508)));
+            substr($data,76,4)=pack("V",1);
+            print $data;
+        ' -- "$temp/provenance-$variant" "$page_cache_address" > "$disk"
+        cp "$disk" "$expected"
+        status=0
+        guest_pages > "$temp/recipe-only.stdout" 2> "$temp/recipe-only.stderr" || status=$?
+        if [[ $variant == original ]]; then
+            [[ $status == 0 && ! -s "$temp/recipe-only.stderr" ]] || exit 1
+            cmp <(printf 'FUMA:VZ:PSCI:OFF\n') "$temp/recipe-only.stdout"
+            dd if="$disk" of="$temp/recipe-only-page" bs=512 skip=40 count=8 2>/dev/null
+            cmp "$recipe_page" "$temp/recipe-only-page"
+        else
+            [[ $status == 4 && ! -s "$temp/recipe-only.stdout" ]] || exit 1
+            cmp <(printf 'FUMA:VZ:TIMEOUT\n') "$temp/recipe-only.stderr"
+            cmp "$expected" "$disk"
+        fi
+        printf 'Apple VM: рецепт %s без копии, %s — код %s\n' "$page_cache_address" "$variant" "$status"
+    done
     return 0
 fi
 cache_receipts="$temp/auto-receipts.jsonl"
