@@ -478,10 +478,10 @@ if "$page_cache_provenance"; then
             "$temp/three-bank-seed" "$temp/three-bank-index.raw" "$temp/third-disk" > "$temp/three-bank-disk"
         indexed_receipts="$output/vz-three-banks-замеры.jsonl"
         : > "$indexed_receipts"
-        for third_address in 4120 4200 4280 4320 4360 4400 8280; do
+        for third_address in 4120 4200 4280 4320 4360 4400 4440 8280; do
             /usr/bin/perl -0777 -pe 'BEGIN { $address=shift @ARGV }
                 substr($_,32,8)=pack("Q<",$address);
-                substr($_,88,8)=pack("Q<",($address==4360 || $address==4400) ? 21 : $address==8280 ? 12 : 11);
+                substr($_,88,8)=pack("Q<",$address==4440 ? 31 : ($address==4360 || $address==4400) ? 21 : $address==8280 ? 12 : 11);
                 substr($_,72,4)=pack("V",0) if $address>=4280 && $address<=4360;
             ' -- "$third_address" "$temp/three-bank-disk" > "$disk"
             FUMA_A64_GUEST_RUSAGE="$temp/three-bank.rusage" guest_pages \
@@ -504,14 +504,14 @@ if "$page_cache_provenance"; then
                 my $disk=read_file($file);
                 my $seed=read_file($seed_file);
                 substr($seed,32,8)=pack("Q<",$address);
-                substr($seed,88,8)=pack("Q<",($address==4360 || $address==4400) ? 21 : $address==8280 ? 12 : 11);
+                substr($seed,88,8)=pack("Q<",$address==4440 ? 31 : ($address==4360 || $address==4400) ? 21 : $address==8280 ? 12 : 11);
                 substr($seed,72,4)=pack("V",0) if $address>=4280 && $address<=4360;
                 my $receipt=substr($disk,87*512,512);
                 die "receipt" unless substr($receipt,0,8) eq "FUMMET02"
                     && crc32(substr($receipt,0,508))==unpack("V",substr($receipt,508,4));
                 my ($actual,$hz,$start,$end,$reads,$calls,$frames)=unpack("Q<7",substr($receipt,8,56));
                 die "metrics" unless $actual==$address && $hz>0 && $end>$start
-                    && $reads==(($address==4360 || $address==4400) ? 21 : $address==8280 ? 12 : 11)
+                    && $reads==($address==4440 ? 31 : ($address==4360 || $address==4400) ? 21 : $address==8280 ? 12 : 11)
                     && $calls==($address>=4280 && $address<=4360 ? 0 : 8) && $frames==1;
                 my ($logical,$encoded)=(0,0);
                 for my $bank (2,7,17) {
@@ -550,7 +550,7 @@ if "$page_cache_provenance"; then
             cmp <(cat "$temp/expected-4120.bin" "$temp/expected-4400.bin" "$temp/expected-4120.bin") -
         cmp <(head -c "$((272*512))" "$expected") <(head -c "$((272*512))" "$disk")
         printf 'Apple VM: один кадр, адреса 4120 → 4400 → 4120 в одном запуске\n'
-        for refusal in wrong-semantics budget missing-leaf corrupt-observation view-missing-source mixed-wrong-semantics nested-view; do
+        for refusal in wrong-semantics budget missing-leaf corrupt-observation view-missing-source mixed-wrong-semantics; do
             /usr/bin/perl -MCompress::Raw::Zlib=crc32 -0777 -pe 'BEGIN { $variant=shift @ARGV }
                 substr($_,32,8)=pack("Q<",8280);
                 substr($_,88,8)=pack("Q<",$variant eq "budget" ? 11 : 12);
@@ -573,10 +573,6 @@ if "$page_cache_provenance"; then
                     my $digest=$header+48;
                     substr($_,$digest,1)=chr(ord(substr($_,$digest,1)) ^ 1);
                     substr($_,$header+508,4)=pack("V",crc32(substr($_,$header,508)));
-                }
-                if ($variant eq "nested-view") {
-                    substr($_,32,8)=pack("Q<",4440);
-                    substr($_,88,8)=pack("Q<",64);
                 }
                 if ($variant eq "view-missing-source") {
                     substr($_,32,8)=pack("Q<",4360);
