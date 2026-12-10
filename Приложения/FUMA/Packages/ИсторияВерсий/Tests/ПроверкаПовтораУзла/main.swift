@@ -14,13 +14,17 @@ while вход.count <= предел,
 guard вход.count <= предел else { exit(65) }
 if вызовы {
     let ссылки = try JSONDecoder().decode([СсылкаНаВерсиюFUMA].self, from: вход)
-    guard ссылки.count == 2 else { exit(65) }
+    guard (1...4).contains(ссылки.count) else { exit(65) }
     let история = try ИсторияВызововОператоровFUMA(открыть: каталог, толькоЧтение: true)
     let ответы = try ссылки.map { ссылка -> String in
-        guard case .текст(let текст) = try история.повторить(ссылка).результат else {
-            throw ОтказИстории.невернаяЗапись(ссылка.номер)
+        do {
+            guard case .текст(let текст) = try история.повторить(ссылка).результат else {
+                throw ОтказИстории.невернаяЗапись(ссылка.номер)
+            }
+            return текст
+        } catch let отказ as ИсторияВызововОператоровFUMA.ОтказВызова {
+            return отказ.код
         }
-        return текст
     }
     try FileHandle.standardOutput.write(contentsOf: JSONEncoder().encode(ответы))
     exit(0)
