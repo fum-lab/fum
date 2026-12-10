@@ -275,6 +275,12 @@ func проверитьРедактор(_ сеанс: inout СеансПрове
     let возврат = try сеанс.инструмент("editor_layout", ["layout": "dvorak"])
     guard раскладка["layout"] as? String == "qwerty", возврат["previous"] as? String == "qwerty"
     else { throw ОтказПроверки.результат("раскладка") }
+    if !нуженПоказ {
+        let поверхность = try сеанс.инструмент("editor_test_surface", [:])
+        if поверхность["size"] is NSNull {
+            _ = try сеанс.инструмент("editor_test_surface", ["width": 800, "height": 300])
+        }
+    }
     let первыйРазмер = try сеанс.ждатьРазмер(после: 0)
     guard let масштаб = первыйРазмер.масштаб else { throw ОтказПроверки.результат("масштаб поверхности") }
     let ширинаВПунктах = Double(первыйРазмер.ширина) / масштаб
