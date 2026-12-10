@@ -1,3 +1,4 @@
+import CryptoKit
 import Darwin
 import Foundation
 import КонтейнерНаблюдений
@@ -197,4 +198,59 @@ private let часы = "Foundation.Date.timeIntervalSinceReferenceDate()"
     #expect(наблюдение.исход?.ответы.first?.результат == "32")
     let сверка = try await ЖурналСобытийСцены.сверить(каталог: каталог, событие: событие)
     #expect(сверка.код == 0)
+}
+
+@Test @MainActor func сверкаСценыВосстанавливаетПромежуточныйОтветИзИстории() async throws {
+    let путь = FileManager.default.temporaryDirectory
+        .appendingPathComponent("fum-сцена-\(UUID())", isDirectory: true)
+    try FileManager.default.createDirectory(at: путь, withIntermediateDirectories: false,
+        attributes: [.posixPermissions: 0o700])
+    defer { try? FileManager.default.removeItem(at: путь) }
+    let физический = try #require(realpath(путь.path, nil))
+    defer { free(физический) }
+    let каталог = URL(fileURLWithPath: String(cString: физический), isDirectory: true)
+    func отпечаток(_ текст: String) throws -> ОтветШагаСцены {
+        let хэш = SHA256.hash(data: Data(текст.utf8)).map { String(format: "%02x", $0) }.joined()
+        let данные = try JSONSerialization.data(withJSONObject: ["байтов": текст.utf8.count, "хэш": хэш])
+        return try JSONDecoder().decode(ОтветШагаСцены.self, from: данные)
+    }
+    let программа: [ШагСобытияFUMA] = [
+        .init(операция: часы, аргументы: [:]),
+        .init(операция: делениеDouble, аргументы: ["1": "$результат:1", "2": "2"]),
+        .init(операция: делениеDouble, аргументы: ["1": "$результат:2", "2": "2"])
+    ]
+    let события: [UUID]
+    do {
+        let журнал = try ЖурналСобытийСцены(каталог: каталог)
+        события = try [ОтветШагаСцены("64"), отпечаток("64"), отпечаток("63")].map { промежуточный in
+            let вход = try журнал.начать(элемент: "surface", источник: "pointer", окно: nil,
+                поля: [:], программа: программа)
+            let ответы = [ОтветШагаСцены("128"), промежуточный, ОтветШагаСцены("32")]
+            let аргументы = [[:], ["1": "128", "2": "2"], ["1": "64", "2": "2"]]
+            for (индекс, ответ) in ответы.enumerated() {
+                try журнал.сохранитьВызов(вход, номер: индекс + 1, аргументы: аргументы[индекс])
+                try журнал.сохранитьОтвет(вход, номер: индекс + 1, ответ: ответ)
+            }
+            _ = try журнал.завершить(вход, ответы: ответы, ошибка: nil)
+            return try #require(UUID(uuidString: вход.событие))
+        }
+    }
+
+    let файл = каталог.appendingPathComponent("сегмент.fumobs")
+    let байты = try Data(contentsOf: файл)
+    for (индекс, событие) in события.enumerated() {
+        let наблюдение = try ЖурналСобытийСцены.наблюдение(каталог: каталог, событие: событие)
+        #expect(наблюдение.исход?.ответы[1].результат == (индекс == 0 ? "64" : nil))
+        let (отчёт, код) = try await СверкаСобытияСцены.выполнить(наблюдение, каталог: .общий)
+        #expect(отчёт.шаги.first?.состояние == .изИстории && отчёт.шаги.first?.текущийОтвет == nil)
+        if индекс == 2 {
+            #expect(код == 3)
+            #expect(отчёт.шаги.map(\.состояние) == [.изИстории, .расхождение, .нетВхода])
+        } else {
+            #expect(код == 0)
+            #expect(отчёт.шаги.map(\.состояние) == [.изИстории, .совпало, .совпало])
+            #expect(отчёт.шаги.last?.текущийОтвет?.результат == "32")
+        }
+    }
+    #expect(try Data(contentsOf: файл) == байты)
 }

@@ -21,7 +21,7 @@ struct ОтветШагаСцены: Codable, Equatable {
             хэш = nil
         } else {
             результат = nil
-            хэш = SHA256.hash(data: Data(ответ.utf8)).map { String(format: "%02x", $0) }.joined()
+            хэш = Self.отпечаток(ответ)
         }
     }
 }
@@ -40,7 +40,11 @@ extension ОтветШагаСцены {
         guard байтов == ответ.utf8.count else { return false }
         if let результат { return результат.utf8.elementsEqual(ответ.utf8) }
         guard let хэш else { return false }
-        return ОтветШагаСцены(ответ).хэш == хэш
+        return Self.отпечаток(ответ) == хэш
+    }
+
+    private static func отпечаток(_ ответ: String) -> String {
+        SHA256.hash(data: Data(ответ.utf8)).map { String(format: "%02x", $0) }.joined()
     }
 }
 
@@ -235,7 +239,8 @@ extension ОтветШагаСцены {
             неполныйХвост: запись.неполныйХвост, строки: строкиЛенты(запись), до: до, после: после))
     }
 
-    @MainActor static func аргументы(_ наблюдение: Наблюдение, номер: Int) throws -> [String: String] {
+    @MainActor static func аргументы(_ наблюдение: Наблюдение, номер: Int,
+                                    восстановленныеОтветы: [Int: String] = [:]) throws -> [String: String] {
         let вход = наблюдение.вход
         guard вход.программа.indices.contains(номер) else { throw ПамятьAPI.Отказ.аргументы }
         let ответы = наблюдение.исход?.ответы ?? наблюдение.след?.compactMap(\.ответ) ?? []
@@ -243,7 +248,8 @@ extension ОтветШагаСцены {
             let аргумент = try ПрограммаСобытияFUMA.Аргумент(
                 текст, предыдущих: номер, поля: Set(вход.поля.keys))
             return try аргумент.подставить(поля: вход.поля) { индекс in
-                guard ответы.indices.contains(индекс), let ответ = ответы[индекс].результат
+                guard ответы.indices.contains(индекс),
+                      let ответ = ответы[индекс].результат ?? восстановленныеОтветы[индекс]
                 else { throw ПамятьAPI.Отказ.аргументы }
                 return ответ
             }
