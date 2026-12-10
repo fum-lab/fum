@@ -34,6 +34,23 @@
     bgtu t0, s1, .Lfailure
     lwu t1, 0(s0)
     addi s0, s0, 4
+    li s7, 0
+    li s8, 0
+    srli t0, t1, 31
+    beqz t0, .Lfield_count
+    slli t1, t1, 33
+    srli t1, t1, 33
+    addi t0, s0, 4
+    bgtu t0, s1, .Lfailure
+    lwu s8, 0(s0)
+    beqz s8, .Lfailure
+    li t0, 4
+    bgtu s8, t0, .Lfailure
+    addi s7, s0, 4
+    slli t0, s8, 2
+    add s0, s7, t0
+    bgtu s0, s1, .Lfailure
+.Lfield_count:
     beqz t1, .Lfailure
     li t2, 32
     bgtu t1, t2, .Lfailure
@@ -47,7 +64,7 @@
     lwu a2, 8(s0)            // Значение без сдвига.
     addi s0, s0, 12
     srli a3, a1, 31
-    beqz a3, .Ldirect_field
+    beqz a3, .Lregister_field
     // Старший бит ширины означает знаковый индекс относительно текущего слова.
     slli a1, a1, 33
     srli a1, a1, 33
@@ -68,6 +85,20 @@
     slli a3, a3, 1
     addi a3, a3, -1
     and a2, a2, a3
+    j .Ldirect_field
+.Lregister_field:
+    srli a3, a1, 30
+    beqz a3, .Ldirect_field
+    slli a1, a1, 34
+    srli a1, a1, 34
+    li a3, 5
+    bne a1, a3, .Lfailure
+    bgeu a2, s8, .Lfailure
+    slli a3, a2, 2
+    add a3, a3, s7
+    lwu a2, 0(a3)
+    li a3, 30
+    bgtu a2, a3, .Lfailure
 .Ldirect_field:
     beqz a1, .Lfailure
     bgeu a0, t2, .Lfailure

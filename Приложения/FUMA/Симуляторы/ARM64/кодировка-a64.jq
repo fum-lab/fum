@@ -58,13 +58,18 @@ def resolvedFields($fields):
 def encodedForm($fields):
     (resolvedFields($fields) | map(.bits) | join("")) as $bits
     | decodedForm($bits) + {"слово": bitsWord($bits)};
-def fieldRecipe($fields; $relocation):
-    resolvedFields($fields)
+def fieldRecipe($fields; $relocation; $operands):
+    {Rd:0, Rn:1, Rm:2, Ra:3} as $registerFields
+    | resolvedFields($fields)
     | map(if $relocation != null and .name == $relocation.name then
             [.offset, (.width + 2147483648), $relocation.target]
+          elif .name != null and .width == 5 and $registerFields[.name] != null
+               and $registerFields[.name] < ($operands | length) then
+            [.offset, (.width + 1073741824), $registerFields[.name]]
           else
             [.offset, .width, (reduce (.bits | explode[]) as $bit (0; . * 2 + $bit - 48))]
-          end);
+          end)
+    | if ($operands | length) == 0 then . else {fields:., registers:$operands} end;
 def encodeA64Word($path; $fields):
     if ."схема" != "fum.a64-form-inventory.1" then error("Нужен каталог форм A64") else . end
     | ."источник" as $source

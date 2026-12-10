@@ -1,7 +1,7 @@
 #!/bin/bash
 set -euo pipefail
 
-[[ $# -ge 1 && $# -le 2 && $1 == /* && ! -e $1 ]]
+[[ $# -ge 1 && $# -le 3 && $1 == /* && ! -e $1 ]]
 output=$1
 mkdir "$output"
 own=$(cd "$(dirname "$0")" && pwd -P)
@@ -12,14 +12,15 @@ qemu=${FUMA_QEMU_RISCV64:-/opt/homebrew/bin/qemu-system-riscv64}
 
 fixture="$own/рецепт-слов-aarch64.json"
 recipe="$fixture"
-if [[ $# == 2 ]]; then
+if [[ $# -ge 2 ]]; then
     forms=$2
     [[ -f $forms ]]
     pkg="$repo/Прототипы/память-структурирующих-операторов"
     swift build --package-path "$pkg" --scratch-path "$output/probe" --jobs 2 \
         --product FUMStructuringOperatorMemoryProbe >&2
     probe="$output/probe/debug/FUMStructuringOperatorMemoryProbe"
-    graph="$own/../ARM64/произведение.json"
+    graph="${3:-$own/../ARM64/произведение.json}"
+    [[ -f $graph ]]
     "$probe" исполнить --определение "$own/../переводчик.json" --вход текст < "$graph" |
         jq -ce '."результат"."значение" | fromjson' > "$output/перевод.json"
     jq -ce '."arm64Инструкции" | arrays' "$output/перевод.json" > "$output/инструкции.json"
@@ -34,8 +35,17 @@ encode_recipe() {
         /usr/bin/perl -MJSON::PP -0777 -ne '
             my $words = decode_json($_);
             print pack("V", scalar @$words);
-            for my $fields (@$words) {
-                print pack("V", scalar @$fields);
+            for my $word (@$words) {
+                my $fields = $word;
+                if (ref($word) eq "HASH") {
+                    $fields = $word->{fields};
+                    my $registers = $word->{registers};
+                    die "invalid registers" unless ref($registers) eq "ARRAY" && @$registers >= 1 && @$registers <= 4
+                        && !grep { !defined || !/\A[0-9]+\z/ || $_ > 4294967295 } @$registers;
+                    print pack("V*", scalar(@$fields) + 2147483648, scalar(@$registers), @$registers);
+                } else {
+                    print pack("V", scalar @$fields);
+                }
                 for my $field (@$fields) {
                     die "invalid field" unless ref($field) eq "ARRAY" && @$field == 3
                         && !grep { !defined || !/\A[0-9]+\z/ || $_ > 4294967295 } @$field;
@@ -92,7 +102,7 @@ journal "$output/рецепт.bin" > "$output/журнал.bin"
 assemble_rv64 "$output/журнал.bin" rv64 "$address" "$trusted_crc"
 guest_rv64 "$output/rv64.bin" > "$output/aarch64.bin"
 
-if [[ $# == 2 ]]; then
+if [[ $# -ge 2 ]]; then
     jq -er '.arm64 | strings' "$output/перевод.json" > "$output/эталон.S"
 else
     cat > "$output/эталон.S" <<'ASSEMBLY'
@@ -131,16 +141,25 @@ guest_rv64 "$output/rv64-другая-crc.bin" > "$output/другая-стра�
 if cmp -s "$output/aarch64.bin" "$output/другая-страница.bin"; then exit 1; fi
 reject_journal rv64-без-рецепта "$output/журнал-без-рецепта.bin" "$address" "$trusted_crc"
 reject_journal rv64-неизвестный-адрес "$output/журнал.bin" "$((address + 8))" "$trusted_crc"
-if [[ $# == 2 ]]; then
+if [[ $# -ge 2 ]]; then
     # Цель, равная числу слов, лежит уже вне программы.
     jq -e '."слова" as $words |
-        select(any($words[][]; .[1] >= 2147483648)) |
-        ."слова" |= map(map(if .[1] >= 2147483648 then .[2] = ($words|length) else . end))' \
+        select(any($words[] | arrays | .[]; .[1] >= 2147483648)) |
+        ."слова" |= map(if type == "array" then
+          map(if .[1] >= 2147483648 then .[2] = ($words|length) else . end)
+        else . end)' \
         "$recipe" > "$output/цель-вне-программы.json"
     encode_recipe "$output/цель-вне-программы.json" > "$output/цель-вне-программы.bin"
     journal "$output/цель-вне-программы.bin" > "$output/журнал-цель-вне-программы.bin"
     reject_journal rv64-цель-вне-программы "$output/журнал-цель-вне-программы.bin" "$address" \
         "$(recipe_crc "$output/цель-вне-программы.bin")"
+    jq -e 'select(any(."слова"[]; type == "object")) |
+        ."слова" |= map(if type == "object" then .registers[0] = 31 else . end)' \
+        "$recipe" > "$output/недопустимый-регистр.json"
+    encode_recipe "$output/недопустимый-регистр.json" > "$output/недопустимый-регистр.bin"
+    journal "$output/недопустимый-регистр.bin" > "$output/журнал-недопустимый-регистр.bin"
+    reject_journal rv64-недопустимый-регистр "$output/журнал-недопустимый-регистр.bin" "$address" \
+        "$(recipe_crc "$output/недопустимый-регистр.bin")"
 fi
 
 make_disk() {
@@ -177,7 +196,7 @@ guest_rv64 "$output/rv64-с-диска.bin" > "$output/отказ-без-уст�
 [[ $status == 1 && ! -s "$output/отказ-без-устройства.stdout" ]]
 shasum -a 256 -c "$output/носители.sha256" >&2
 
-if [[ $# == 2 ]]; then
+if [[ $# -ge 2 ]]; then
     {
         for input in '[2,3,4]' '[-7,2,8]' '[7,-7,99]'; do
             expected=$(printf '%s' "$input" | "$probe" исполнить --определение "$graph" --вход текст |
