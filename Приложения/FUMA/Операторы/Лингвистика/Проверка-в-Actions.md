@@ -26,7 +26,23 @@
 
 Выпуск образа GitHub `20261123.0387.2` по-прежнему включает SDK macOS до 27.2. Приёмка в Actions ждёт доступного runner с SDK 27.3. [Манифест образа](https://github.com/actions/runner-images/blob/main/images/macos/xcode-27-arm64-Readme.md#xcode)
 
+## Повтор на текущем Xcode 27.3
+
+Чистый экспорт `182bf620e60e` подтвердил 74 фикстуры за 19,60 с с прежними
+хешами набора и определения. На машине Xcode 27.3 выбран в
+`/Applications/Xcode.app`, поэтому прежняя проверка имени каталога
+остановила CLI до сборки. Workflow теперь проверяет SDK и в системно
+выбранном Xcode, если отдельный каталог Xcode 27.3 отсутствует. Контроль
+с подставленным SDK 27.2 выдал штатную диагностику.
+
+С Xcode 27.3 (27C47) проверка WidgetKit прошла. Полная сборка остановилась
+через 110,22 с в `BindPhotosUI`: в локальном SDK не найден
+`PHPickerResultThumbnailSize`. Повтор через новый процесс до этого
+этапа не дошёл. В актуальном опубликованном манифесте runner
+`20261207.0423.1` пока указан SDK до 27.2.
+[Манифест выпуска](https://github.com/actions/runner-images/blob/releases/xcode-27-arm64/20261207/images/macos/xcode-27-arm64-Readme.md#xcode)
+
 <!-- FUM-MD-RECENCY:BEGIN -->
-<!-- last-content-edit: 2026-12-07 02:28:36 MSK -->
-<!-- content-sha256: sha256:ef9aac94ef5f2f9a690e1800df019d261b7af7348782c5bfc9342b694031c57d -->
+<!-- last-content-edit: 2026-12-10 08:21:38 MSK -->
+<!-- content-sha256: sha256:799183b4aaf9fc4a530b2c8f02d8eb70022bf0bea1bed8349c0447cd3c45de01 -->
 <!-- FUM-MD-RECENCY:END -->

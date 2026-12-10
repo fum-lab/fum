@@ -62,6 +62,9 @@ jobs:
           receipts="$RUNNER_TEMP/fuma-receipts"
           export DEVELOPER_DIR=/Applications/Xcode_27.3.app/Contents/Developer
           if [[ ! -d "$DEVELOPER_DIR" ]]; then
+            DEVELOPER_DIR=$(env -u DEVELOPER_DIR xcode-select -p)
+          fi
+          if [[ "$(xcrun --sdk macosx --show-sdk-version)" != 27.3 ]]; then
             printf '%s\n' 'CLI replay requires Xcode 27.3 with macOS SDK 27.3.' | tee "$receipts/replay-unavailable.txt" >&2
             exit 1
           fi
@@ -69,7 +72,6 @@ jobs:
             xcodebuild -version
             xcrun --sdk macosx --show-sdk-version
           } > "$receipts/cli-toolchain.txt"
-          test "$(xcrun --sdk macosx --show-sdk-version)" = 27.3
           printf '%s\n' 'import WidgetKit' 'let _: ActivityFamily.Type = ActivityFamily.self' \
             'let _: DynamicIsland.Type = DynamicIsland.self' | xcrun swiftc -typecheck -
           brew install mpv pkgconf libarchive
