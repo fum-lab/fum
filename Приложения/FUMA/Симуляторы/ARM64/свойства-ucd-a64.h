@@ -15,7 +15,7 @@ static Value property_bytes(PropertySpan span) {
     return bytes;
 }
 
-static Value property_range(PropertySpan code, PropertySpan name) {
+static Value property_range(PropertySpan code, PropertySpan name, PropertySpan field, Value kind) {
     const unsigned char *split = code.start;
     while (split < code.end && *split != '.') ++split;
     PropertySpan first = {code.start, split};
@@ -33,72 +33,214 @@ static Value property_range(PropertySpan code, PropertySpan name) {
     cells[row.data + 2] = UCD_KEY("имя");
     cells[row.data + 3] = text(name.start, (uint32_t)(name.end - name.start));
     cells[row.data + 4] = UCD_KEY("значение");
-    cells[row.data + 5] = UCD_KEY("");
+    cells[row.data + 5] = text(field.start, (uint32_t)(field.end - field.start));
     Value rows = reserve(ARRAY, 1);
     cells[rows.data] = row;
     Value input = reserve(OBJECT, 2);
     cells[input.data] = UCD_KEY("вид");
-    cells[input.data + 1] = UCD_KEY("GCB");
+    cells[input.data + 1] = kind;
     cells[input.data + 2] = UCD_KEY("строки");
     cells[input.data + 3] = rows;
     return path(graph_main(input), (Value){0, 0, INT}, 0);
 }
 
-typedef struct {
-    int ready;
-    uint32_t point;
-    Value property;
-    uint32_t builds, hits;
-} PropertyCache;
+enum { PROPERTY_KINDS = 3, MAX_STRING_SCALARS = 64, PROPERTY_BLOCK = 256 };
+// Для копирования интервала компилятор использует 64-битные обращения.
+typedef struct { uint32_t first, last, value; } PropertyRange;
+typedef struct { uint32_t start, count; } PropertyRecord;
+typedef struct { uint32_t block; PropertyRecord records[PROPERTY_KINDS]; } PropertyBlock;
+static struct {
+    PropertyBlock blocks[MAX_STRING_SCALARS];
+    PropertyRange ranges[MAX_STRING_SCALARS * PROPERTY_KINDS * PROPERTY_BLOCK];
+    uint32_t count, used, builds, hits;
+} property_cache;
 
-static int request_gcb(PropertyCache *cache, const unsigned char *source, uint32_t length,
-                       uint32_t point, Value *property) {
-    if (cache->ready && cache->point == point) {
-        ++cache->hits;
-        *property = cache->property;
-        return 0;
+static Value property_kind(unsigned kind) {
+    if (kind == 0) return UCD_KEY("GCB");
+    if (kind == 1) return UCD_KEY("InCB");
+    return UCD_KEY("ExtPict");
+}
+
+static int property_number(Value value, unsigned kind) {
+    if (kind == 2) return value.kind == INT && value.data == 1 ? 1 : -1;
+    if (value.kind != TEXT) return -1;
+    return kind == 0 ? gcb_number(value) : incb_number(value);
+}
+
+static const unsigned char *separator(PropertySpan span, unsigned char byte) {
+    const unsigned char *at = span.start;
+    while (at < span.end && *at != byte) ++at;
+    return at;
+}
+
+static int property_block_number(PropertySpan span) {
+    uint32_t point = 0;
+    if (span.end - span.start < 4 || span.end - span.start > 6) return -1;
+    while (span.start < span.end) {
+        unsigned char byte = *span.start++;
+        if (byte >= '0' && byte <= '9') point = point * 16 + byte - '0';
+        else if (byte >= 'A' && byte <= 'F') point = point * 16 + byte - 'A' + 10;
+        else return -1;
     }
-    const unsigned char *end = source + length;
-    Value found = UCD_KEY("Other");
-    while (source < end) {
-        const unsigned char *start = source;
-        while (source < end && *source != '\n') ++source;
-        const unsigned char *stop = start;
-        while (stop < source && *stop != '#') ++stop;
-        PropertySpan row = trim_property((PropertySpan){start, stop});
-        if (source < end) ++source;
+    return (int)(point / PROPERTY_BLOCK);
+}
+
+static int build_property_record(PropertySpan source, unsigned kind, uint32_t block, PropertyRecord *record) {
+    const uint32_t start = property_cache.used;
+    while (source.start < source.end) {
+        const unsigned char *newline = separator(source, '\n');
+        PropertySpan line = {source.start, newline};
+        const unsigned char *comment = separator(line, '#');
+        PropertySpan row = trim_property((PropertySpan){line.start, comment});
+        source.start = newline == source.end ? newline : newline + 1;
         if (row.start == row.end) continue;
-        const unsigned char *sep = row.start;
-        while (sep < row.end && *sep != ';') ++sep;
+        const unsigned char *sep = separator(row, ';');
         if (sep == row.end) return 1;
+        PropertySpan code = trim_property((PropertySpan){row.start, sep});
+        const unsigned char *range_sep = separator(code, '.');
+        int first_block = property_block_number((PropertySpan){code.start, range_sep});
+        int last_block = first_block;
+        if (range_sep < code.end) {
+            if (code.end - range_sep < 3 || range_sep[1] != '.') return 1;
+            last_block = property_block_number((PropertySpan){range_sep + 2, code.end});
+        }
+        if (first_block < 0 || last_block < first_block) return 1;
+        if ((int)block < first_block || (int)block > last_block) continue;
+        PropertySpan tail = {sep + 1, row.end};
+        const unsigned char *field = separator(tail, ';');
+        PropertySpan name = trim_property((PropertySpan){tail.start, field});
+        PropertySpan value = trim_property((PropertySpan){field == tail.end ? field : field + 1, tail.end});
         cursor = 0;
         failed = 0;
-        Value range = property_range(trim_property((PropertySpan){row.start, sep}),
-                                     trim_property((PropertySpan){sep + 1, row.end}));
-        if (failed || range.kind != ARRAY || range.count != 3) return 1;
-        if (cells[range.data].data <= point && point <= cells[range.data + 1].data) {
-            found = cells[range.data + 2];
-            break;
+        Value range = property_range(code, name, value, property_kind(kind));
+        if (failed) return 1;
+        if (range.kind == NIL) continue;
+        if (range.kind != ARRAY || range.count != 3) return 1;
+        const Value *values = cells + range.data;
+        if (values[0].kind != INT || values[1].kind != INT) return 1;
+        const uint32_t first = (uint32_t)values[0].data, last = (uint32_t)values[1].data;
+        if (first / PROPERTY_BLOCK > block || last / PROPERTY_BLOCK < block) continue;
+        const int number = property_number(values[2], kind);
+        if (number < 0 || property_cache.used - start == PROPERTY_BLOCK) return 1;
+        uint32_t index = property_cache.used++;
+        while (index > start && property_cache.ranges[index - 1].first > first) {
+            property_cache.ranges[index] = property_cache.ranges[index - 1];
+            --index;
         }
+        property_cache.ranges[index] = (PropertyRange){first, last, (uint32_t)number};
     }
-    // Имена значений GCB — неизменяемые строки выпущенного графа.
-    cache->point = point;
-    cache->property = found;
-    cache->ready = 1;
-    ++cache->builds;
-    *property = found;
+    *record = (PropertyRecord){start, property_cache.used - start};
     return 0;
 }
 
-int fuma_check_gcb(const unsigned char *source, uint32_t length) {
-    PropertyCache cache = {0};
-    Value property;
-    for (unsigned attempt = 0; attempt < 3; ++attempt) {
-        if (attempt == 2) cache.ready = 0;
-        if (request_gcb(&cache, source, length, 0x030a, &property) != 0 ||
-            property.kind != TEXT || !same_text(property, UCD_KEY("Extend"))) return 1;
+static int get_property_block(const PropertySpan *sources, uint32_t block) {
+    for (uint32_t index = 0; index < property_cache.count; ++index) {
+        if (property_cache.blocks[index].block == block) {
+            ++property_cache.hits;
+            return (int)index;
+        }
     }
-    if (request_gcb(&cache, source, length, 0x0041, &property) != 0 ||
-        property.kind != TEXT || !same_text(property, UCD_KEY("Other"))) return 1;
-    return cache.builds == 3 && cache.hits == 1 ? 0 : 1;
+    if (property_cache.count == MAX_STRING_SCALARS) return -1;
+    const uint32_t start = property_cache.used;
+    PropertyBlock entry = {.block = block};
+    for (unsigned kind = 0; kind < PROPERTY_KINDS; ++kind) {
+        if (build_property_record(sources[kind], kind, block, &entry.records[kind]) != 0) {
+            property_cache.used = start;
+            return -1;
+        }
+    }
+    ++property_cache.builds;
+    const uint32_t index = property_cache.count++;
+    property_cache.blocks[index] = entry;
+    return (int)index;
+}
+
+static Value guest_int(uint32_t value) { return (Value){value, 0, INT}; }
+
+static Value block_value(const PropertyBlock *block) {
+    Value object = reserve(OBJECT, PROPERTY_KINDS);
+    if (failed) return object;
+    for (unsigned kind = 0; kind < PROPERTY_KINDS; ++kind) {
+        PropertyRecord record = block->records[kind];
+        Value ranges = reserve(ARRAY, record.count);
+        if (failed) return ranges;
+        for (uint32_t index = 0; index < record.count; ++index) {
+            PropertyRange range = property_cache.ranges[record.start + index];
+            Value triple = reserve(ARRAY, 3);
+            if (failed) return triple;
+            cells[triple.data] = guest_int(range.first);
+            cells[triple.data + 1] = guest_int(range.last);
+            cells[triple.data + 2] = guest_int(range.value);
+            cells[ranges.data + index] = triple;
+        }
+        cells[object.data + 2 * kind] = property_kind(kind);
+        cells[object.data + 2 * kind + 1] = ranges;
+    }
+    return object;
+}
+
+static Value segment_string(const PropertySpan *sources, const uint32_t *points, uint32_t count) {
+    if (count > MAX_STRING_SCALARS) return invalid();
+    uint32_t indexes[MAX_STRING_SCALARS], blocks = 0;
+    for (uint32_t index = 0; index < count; ++index) {
+        if (points[index] > 0x10ffff || (points[index] >= 0xd800 && points[index] <= 0xdfff))
+            return invalid();
+        uint32_t block = points[index] / PROPERTY_BLOCK;
+        uint32_t seen = 0;
+        while (seen < blocks && property_cache.blocks[indexes[seen]].block != block) ++seen;
+        if (seen < blocks) continue;
+        const int found = get_property_block(sources, block);
+        if (found < 0) return invalid();
+        indexes[blocks++] = (uint32_t)found;
+    }
+    cursor = 0;
+    failed = 0;
+    Value scalars = reserve(ARRAY, count);
+    for (uint32_t index = 0; index < count; ++index) cells[scalars.data + index] = guest_int(points[index]);
+    Value tables = reserve(OBJECT, blocks);
+    for (uint32_t index = 0; index < blocks; ++index) {
+        const PropertyBlock *block = property_cache.blocks + indexes[index];
+        cells[tables.data + 2 * index] = decimal_text(guest_int(block->block));
+        cells[tables.data + 2 * index + 1] = block_value(block);
+        if (failed) return invalid();
+    }
+    Value input = reserve(OBJECT, 3);
+    if (failed) return input;
+    cells[input.data] = UCD_KEY("версия");
+    cells[input.data + 1] = UCD_KEY("17.0.0");
+    cells[input.data + 2] = UCD_KEY("скаляры");
+    cells[input.data + 3] = scalars;
+    cells[input.data + 4] = UCD_KEY("страницы");
+    cells[input.data + 5] = tables;
+    return segment_main(input);
+}
+
+static int one_cluster(Value result, uint32_t points, uint32_t bytes) {
+    if (failed || result.kind != OBJECT) return 0;
+    Value scalars = path(result, UCD_KEY("границы"), 0);
+    Value utf8 = path(result, UCD_KEY("границы-utf8"), 0);
+    return !failed && scalars.kind == ARRAY && scalars.count == 2 &&
+        utf8.kind == ARRAY && utf8.count == 2 &&
+        equal(cells[scalars.data], guest_int(0)) && equal(cells[scalars.data + 1], guest_int(points)) &&
+        equal(cells[utf8.data], guest_int(0)) && equal(cells[utf8.data + 1], guest_int(bytes));
+}
+
+int fuma_check_graphemes(const unsigned char *gcb_source, uint32_t gcb_length,
+                         const unsigned char *incb_source, uint32_t incb_length,
+                         const unsigned char *emoji_source, uint32_t emoji_length) {
+    const PropertySpan sources[] = {{gcb_source,gcb_source + gcb_length},
+        {incb_source,incb_source + incb_length}, {emoji_source,emoji_source + emoji_length}};
+    const uint32_t ring[] = {0x0041, 0x030a};
+    const uint32_t emoji[] = {0x1f469, 0x200d, 0x1f4bb};
+    const uint32_t indic[] = {0x0915, 0x094d, 0x0915};
+    if (!one_cluster(segment_string(sources, ring, 2), 2, 3) ||
+        property_cache.builds != 2 || property_cache.hits != 0) return 1;
+    if (!one_cluster(segment_string(sources, ring, 2), 2, 3) ||
+        property_cache.builds != 2 || property_cache.hits != 2) return 1;
+    property_cache.count = property_cache.used = 0;
+    if (!one_cluster(segment_string(sources, ring, 2), 2, 3) ||
+        property_cache.builds != 4 || property_cache.hits != 2) return 1;
+    if (!one_cluster(segment_string(sources, emoji, 3), 3, 11) ||
+        !one_cluster(segment_string(sources, indic, 3), 3, 9)) return 1;
+    return property_cache.builds == 7 ? 0 : 1;
 }

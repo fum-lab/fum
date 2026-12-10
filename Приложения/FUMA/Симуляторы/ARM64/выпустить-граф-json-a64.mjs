@@ -1,4 +1,5 @@
 import { readFileSync } from 'node:fs';
+import { gcb, incb } from '../../../../fuma/packages/правила-unicode/классы-графем.mjs';
 
 const read = path => JSON.parse(readFileSync(path, 'utf8'));
 const streaming = process.argv[3] === '--поток-ucd';
@@ -255,6 +256,14 @@ require(streaming || graphemeProperty || (Array.isArray(cases) && cases.length >
   'Ожидались независимые входы и ответы');
 
 if (streaming || graphemeProperty) {
+  if (graphemeProperty) {
+    emitProgram(read(new URL('../../../../fuma/packages/правила-unicode/графемы.json', import.meta.url)), 'segment_main');
+    for (const [name, values] of [['gcb_number',gcb], ['incb_number',incb]]) {
+      const branches = Object.entries(values).map(([label, index]) =>
+        'if (same_text(value, text(' + JSON.stringify(label) + ', ' + label.length + '))) return ' + index + ';');
+      source.push('static int ' + name + '(Value value) {\n' + branches.join('\n') + '\nreturn -1;\n}');
+    }
+  }
   source.push(graphemeProperty ? '#include "свойства-ucd-a64.h"' : '#include "поток-ucd-a64.h"');
   process.stdout.write(source.join('\n\n') + '\n');
   process.exit(0);

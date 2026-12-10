@@ -65,11 +65,16 @@ _start:
     add x7, x7, :lo12:.LucdErrorsEnd
     bl fuma_check_ucd
     cbnz w0, .Lwait
-    mov x2, #9
+    sub sp, sp, #48
+    mov x29, sp
+    mov x28, #9
+.LresolveGraphemeSource:
+    mov x2, x28
     mov x3, #0x110000
     bl .LresolveInitialData
     mov x25, x0
     mov x26, x1
+    mov x24, x21
     adr x9, .LinitialQueries
 .LfindGcbQuery:
     cbz x24, .Lfailure
@@ -85,9 +90,15 @@ _start:
     bl .Lcrc32Bytes
     cmp x0, x27
     b.ne .Lfailure
-    mov x0, x25
-    mov x1, x26
-    bl fuma_check_gcb
+    stp x25, x26, [x29], #16
+    add x28, x28, #1
+    cmp x28, #12
+    b.ne .LresolveGraphemeSource
+    ldp x0, x1, [sp]
+    ldp x2, x3, [sp, #16]
+    ldp x4, x5, [sp, #32]
+    add sp, sp, #48
+    bl fuma_check_graphemes
 #else
     bl fuma_check_graph
 #endif

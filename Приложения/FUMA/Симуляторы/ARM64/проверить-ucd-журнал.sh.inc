@@ -23,7 +23,7 @@ perl "$source_dir/эталоны-ucd-a64.pl" "$source_file"     "$scratch/rows.j
     "$scratch/errors.bin" ${addressed[@]+"${addressed[@]}"}
 
 node "$source_dir/выпустить-граф-json-a64.mjs" "$package/определение-свёртки.json" --поток-ucd > "$scratch/graph.c"
-flags=(--target=aarch64-none-elf -mgeneral-regs-only -ffreestanding -fno-builtin
+flags=(--target=aarch64-none-elf -mgeneral-regs-only -mstrict-align -ffreestanding -fno-builtin
     -fno-stack-protector -fpie -O2 -Wall -Wextra -Werror)
 "$llvm_bin/clang" "${flags[@]}" -fno-jump-tables -I "$source_dir"     -c "$scratch/graph.c" -o "$scratch/graph.o"
 node "$source_dir/выпустить-граф-json-a64.mjs" "$repo/fuma/packages/правила-unicode/свойства.json" \
@@ -85,5 +85,5 @@ for variant in changed changed-gcb; do
     [[ "$status" == 4 && ! -s "$scratch/$variant.stdout" ]]
     printf 'FUMA:VZ:TIMEOUT\n' | cmp - "$scratch/$variant.stderr"
 done
-printf 'Apple VM: два холодных запроса GCB к U+030A, попадание в кэш и U+0041 вне таблицы совпали\n'
+printf 'Apple VM: графемы UCD: холодный запрос, попадание и сброс кэша, ZWJ и индийская конъюнкта совпали\n'
 printf 'Apple VM: ресурс UCD, 40575 записей, 40555 интервалов, 20 пар через границы порций, 7+%s адресных отказов; подмена байта отклонена — %s\n' "$addressed_count" "$scratch"
