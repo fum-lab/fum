@@ -85,8 +85,9 @@ static int property_block_number(PropertySpan span) {
     return (int)(point / PROPERTY_BLOCK);
 }
 
-static int build_property_record(PropertySpan source, unsigned kind, uint32_t block, PropertyRecord *record) {
-    const uint32_t start = property_cache.used;
+static int build_property_record(PropertySpan source, unsigned kind, uint32_t block,
+                                 PropertyRange *ranges, uint32_t capacity, uint32_t *count) {
+    uint32_t used = 0;
     while (source.start < source.end) {
         const unsigned char *newline = separator(source, '\n');
         PropertySpan line = {source.start, newline};
@@ -121,15 +122,15 @@ static int build_property_record(PropertySpan source, unsigned kind, uint32_t bl
         const uint32_t first = (uint32_t)values[0].data, last = (uint32_t)values[1].data;
         if (first / PROPERTY_BLOCK > block || last / PROPERTY_BLOCK < block) continue;
         const int number = property_number(values[2], kind);
-        if (number < 0 || property_cache.used - start == PROPERTY_BLOCK) return 1;
-        uint32_t index = property_cache.used++;
-        while (index > start && property_cache.ranges[index - 1].first > first) {
-            property_cache.ranges[index] = property_cache.ranges[index - 1];
+        if (number < 0 || used == capacity) return 1;
+        uint32_t index = used++;
+        while (index > 0 && ranges[index - 1].first > first) {
+            ranges[index] = ranges[index - 1];
             --index;
         }
-        property_cache.ranges[index] = (PropertyRange){first, last, (uint32_t)number};
+        ranges[index] = (PropertyRange){first, last, (uint32_t)number};
     }
-    *record = (PropertyRecord){start, property_cache.used - start};
+    *count = used;
     return 0;
 }
 
@@ -144,10 +145,14 @@ static int get_property_block(const PropertySpan *sources, uint32_t block) {
     const uint32_t start = property_cache.used;
     PropertyBlock entry = {.block = block};
     for (unsigned kind = 0; kind < PROPERTY_KINDS; ++kind) {
-        if (build_property_record(sources[kind], kind, block, &entry.records[kind]) != 0) {
+        PropertyRecord *record = &entry.records[kind];
+        record->start = property_cache.used;
+        if (build_property_record(sources[kind], kind, block, property_cache.ranges + record->start,
+                                  PROPERTY_BLOCK, &record->count) != 0) {
             property_cache.used = start;
             return -1;
         }
+        property_cache.used += record->count;
     }
     ++property_cache.builds;
     const uint32_t index = property_cache.count++;
