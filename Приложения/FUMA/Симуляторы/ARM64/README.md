@@ -2238,6 +2238,55 @@ swift test --package-path Прототипы/память-структуриру
   --filter представлениеЧитаетсяИзРазныхСегментовИстории
 ```
 
+#### Unix-читатель в iOS и visionOS Simulator
+
+На исходниках `327606a6e` один пакет
+`FUMStructuringOperatorMemoryProbe` собран для обеих целей ARM64.
+Адреса 4120 и 8280 прошли штатную сверку с SHA-256 профиля и байтами
+Apple VM. Проверка включала чтение тёплого кэша, повторный расчёт,
+повреждение кэша и отказы источника.
+
+| Симулятор 27.3 | Сборка, с | Адресный прогон, с |
+| --- | ---: | ---: |
+| Apple Vision Pro | 20,79 | 13,26 |
+| iPhone 18 Pro | 16,46 | 15,64 |
+
+Из корня репозитория выберите уже загруженный симулятор и задайте его
+UUID в `FUMOS_SIM_ID`. Для visionOS используйте `xrsimulator` и
+`arm64-apple-xros27.0-simulator`, для iOS — `iphonesimulator` и
+`arm64-apple-ios27.0-simulator`. В `vz_output` укажите каталог ранее
+проверенного прогона Apple VM с файлами `vz-page-{4120,8280}.bin`.
+
+```bash
+sdk_path=$(xcrun --sdk "$sdk" --show-sdk-path)
+scratch=$(mktemp -d)
+swift build --jobs 3 --package-path Прототипы/память-структурирующих-операторов \
+  --scratch-path "$scratch" --triple "$triple" -Xswiftc -sdk -Xswiftc "$sdk_path" \
+  --product FUMStructuringOperatorMemoryProbe
+export FUMOS_SIM_BIN
+FUMOS_SIM_BIN=$(find "$scratch" -type f -name FUMStructuringOperatorMemoryProbe -perm -100 -print -quit)
+export FUMOS_SIM_ID
+cat > "$scratch/запуск" <<'SH'
+#!/bin/bash
+exec xcrun simctl spawn -s "$FUMOS_SIM_ID" "$FUMOS_SIM_BIN" "$@"
+SH
+chmod +x "$scratch/запуск"
+bash Приложения/FUMA/Симуляторы/ARM64/проверить-страницу-unix.sh \
+  "$scratch/запуск" --сверить-с-vz "$vz_output"
+```
+
+Отдельный прогон на обеих целях восстановил вложенную страницу 4440.
+Каталог содержал штатный рецепт 4120, нулевое наблюдение 4280 и
+представление 4400 из диапазонов 4120 (512, 1536) и 4280 (1024, 2560).
+Рецепт 4440 использовал 4400 (512, 1024) и 4280 (0, 3072).
+Эталон собран напрямую из 1024 байт страницы Apple VM 4120 со смещения
+1024 и 3072 нулевых байт. Холодный запуск дал восемь вычислений и два
+чтения наблюдения. Новый процесс прочитал кэш без вычислений. Оба
+результата совпали с эталоном побайтно.
+
+Это проверка командного процесса под SDK симулятора. Жизненный цикл
+приложения, его песочница и физические устройства требуют отдельного прогона.
+
 #### Измерение Unix-читателя
 
 Два и 320 сегментов соответствуют 8 192 и 1 310 720 байтам
@@ -3632,6 +3681,6 @@ SHA-256 квитанции `19a7e31e6d9462ff233cffb18d02d5475b30580cfcc6f8b7514d
 сценарием пока не повторён.
 
 <!-- FUM-MD-RECENCY:BEGIN -->
-<!-- last-content-edit: 2026-12-10 19:54:21 MSK -->
-<!-- content-sha256: sha256:5715318098755d3fce80ab4c0b1df61b8bb79a29715160cf4377d3c11662f26a -->
+<!-- last-content-edit: 2026-12-10 19:58:08 MSK -->
+<!-- content-sha256: sha256:ded143ea14250fe11dbf98146ac0ec1b9e9b024b6c1ee003b05489b0ada4354a -->
 <!-- FUM-MD-RECENCY:END -->
