@@ -516,6 +516,20 @@ if "$page_cache_provenance"; then
             ' -- "$disk" "$temp/three-bank-disk" "$third_address" "$temp/three-bank.rusage" >> "$indexed_receipts"
             printf 'Apple VM: адрес %s восстановлен на диске с рецептами и сохранённым наблюдением\n' "$third_address"
         done
+        /usr/bin/perl -0777 -pe '
+            substr($_,32,8)=pack("Q<",4120);
+            substr($_,76,4)=pack("V",0);
+            substr($_,88,24)=pack("Q<3",11,4400,21);
+            $_ .= "\0"x(24*512);
+        ' -- "$temp/three-bank-disk" > "$disk"
+        cp "$disk" "$expected"
+        guest_pages > "$temp/sequence.stdout" 2> "$temp/sequence.stderr"
+        [[ ! -s "$temp/sequence.stderr" ]]
+        cmp <(printf 'FUMA:VZ:PSCI:OFF\n') "$temp/sequence.stdout"
+        dd if="$disk" bs=512 skip=272 count=24 2>/dev/null |
+            cmp <(cat "$temp/expected-4120.bin" "$temp/expected-4400.bin" "$temp/expected-4120.bin") -
+        cmp <(head -c "$((272*512))" "$expected") <(head -c "$((272*512))" "$disk")
+        printf 'Apple VM: один кадр, адреса 4120 → 4400 → 4120 в одном запуске\n'
         for refusal in wrong-semantics budget missing-leaf corrupt-observation view-missing-source mixed-wrong-semantics; do
             /usr/bin/perl -MCompress::Raw::Zlib=crc32 -0777 -pe 'BEGIN { $variant=shift @ARGV }
                 substr($_,32,8)=pack("Q<",8280);

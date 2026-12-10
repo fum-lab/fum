@@ -356,6 +356,9 @@
 #endif
 #endif
 
+#ifdef FUMA_PAGE_TRUSTED_TABLE
+.LpageIndexedFaultAgain:
+#endif
 #ifdef FUMA_TEST_PAGE_CACHED
     bl .LpageReadPublished
     bl .LmapNormalRAM
@@ -454,6 +457,10 @@
     ldr w12, .LpageComputeCount
     cmp w11, w12
     b.ne .Lfailure
+#ifdef FUMA_PAGE_TRUSTED_TABLE
+    ldr x11, [x10, #96]
+    cbnz x11, .LpageIndexedSequence
+#endif
     ldr w11, [x10, #76]
     cbz w11, .LpageAutoDone
     cmp w11, #2
@@ -950,6 +957,55 @@
     .space 512, 0
 .LpageIndexedDataSectors:
     .word 1 + page_sectors
+
+// Один кадр, три промаха: исходный адрес, адрес команды, исходный адрес.
+.LpageIndexedSequence:
+    adr x10, .LpageSequenceState
+    ldr x11, [x10]
+    cmp x11, #2
+    b.hi .Lfailure
+    add x0, x11, #34
+    lsl x0, x0, #3
+    mov x1, x19
+    mov w2, #page_bytes
+    bl .LpageWrite
+    adr x10, .LpageSequenceState
+    ldr x11, [x10]
+    cmp x11, #2
+    b.eq .Lstop
+    add x11, x11, #1
+    str x11, [x10]
+    adr x12, .Lsector
+    cmp x11, #1
+    b.ne .LpageSequenceReturn
+    ldp x13, x14, [x12, #88] // Бюджет исходного адреса и средний адрес.
+    ldr x15, [x12, #32]
+    stp x15, x13, [x10, #8]
+    ldr x15, [x12, #104]
+    b .LpageSequenceSelect
+.LpageSequenceReturn:
+    ldp x14, x15, [x10, #8]
+.LpageSequenceSelect:
+    str x14, [x12, #32]
+    str x15, [x12, #88]
+    adr x10, .LpageFaultCount
+    str wzr, [x10]
+    adr x10, .LpageLazyState
+    str wzr, [x10]
+    adr x10, .LpageComputeCount
+    str wzr, [x10]
+    adr x10, .LpageIndexedDataSectors
+    mov w11, #(1 + page_sectors)
+    str w11, [x10]
+    adr x10, .Lused
+    ldrh w11, [x10, #2]
+    adr x10, .LpageHistoryReads
+    strh w11, [x10]
+    b .LpageIndexedFaultAgain
+
+    .balign 8
+.LpageSequenceState:
+    .zero 24
 
 // Квитанция записывается только после успешной сверки и возврата из промаха.
 .LpagePersistIndexedReceipt:
