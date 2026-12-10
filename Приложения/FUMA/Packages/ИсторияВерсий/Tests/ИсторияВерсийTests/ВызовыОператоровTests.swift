@@ -23,6 +23,36 @@ func создатьКаталогПроверкиИстории(_ имя: String
     return каталог
 }
 
+func холодныйПовторИстории(сегмент: Data, режим: String, вход: Data = Data()) throws -> Data {
+    let каталог = try создатьКаталогПроверкиИстории("холодный-повтор-\(UUID())")
+    defer { try? FileManager.default.removeItem(at: каталог) }
+    let архив = каталог.appendingPathComponent("сегмент.fumobs")
+    try сегмент.write(to: архив)
+    let процесс = Process()
+    процесс.executableURL = программаПроверкиПовтораУзла()
+    процесс.currentDirectoryURL = каталог
+    процесс.arguments = [".", режим]
+    процесс.environment = ["PATH": каталог.path, "HOME": каталог.path,
+                           "GIT_CEILING_DIRECTORIES": каталог.deletingLastPathComponent().path]
+    let ввод = Pipe(), вывод = Pipe()
+    процесс.standardInput = ввод
+    процесс.standardOutput = вывод
+    let завершился = DispatchSemaphore(value: 0)
+    процесс.terminationHandler = { _ in завершился.signal() }
+    try процесс.run()
+    try ввод.fileHandleForWriting.write(contentsOf: вход)
+    try ввод.fileHandleForWriting.close()
+    let итог = завершился.wait(timeout: .now() + .seconds(5))
+    if итог == .timedOut {
+        kill(процесс.processIdentifier, SIGKILL)
+        процесс.waitUntilExit()
+    }
+    try #require(итог == .success, "Повтор истории в отдельном процессе превысил 5 секунд")
+    try #require(процесс.terminationReason == .exit && процесс.terminationStatus == 0)
+    #expect(try Data(contentsOf: архив) == сегмент)
+    return try вывод.fileHandleForReading.readToEnd() ?? Data()
+}
+
 @Test func вызовыПовторяютсяПоСохранённымВерсиям() throws {
     var корень = URL(fileURLWithPath: #filePath)
     for _ in 0..<7 { корень.deleteLastPathComponent() }
@@ -119,35 +149,9 @@ func создатьКаталогПроверкиИстории(_ имя: String
 
     let сегмент = каталог.appendingPathComponent("сегмент.fumobs")
     let байтыДоПовтора = try Data(contentsOf: сегмент)
-    let помощник = программаПроверкиПовтораУзла()
-    let процесс = Process()
-    процесс.executableURL = помощник
-    let изоляция = try создатьКаталогПроверкиИстории("холодный-повтор-\(UUID())")
-    defer { try? FileManager.default.removeItem(at: изоляция) }
-    let архив = изоляция.appendingPathComponent("сегмент.fumobs")
-    try байтыДоПовтора.write(to: архив)
-    процесс.currentDirectoryURL = изоляция
-    процесс.arguments = [".", "--вызовы"]
-    процесс.environment = ["PATH": изоляция.path, "HOME": изоляция.path,
-                           "GIT_CEILING_DIRECTORIES": изоляция.deletingLastPathComponent().path]
-    let ввод = Pipe(), вывод = Pipe()
-    процесс.standardInput = ввод
-    процесс.standardOutput = вывод
-    let завершился = DispatchSemaphore(value: 0)
-    процесс.terminationHandler = { _ in завершился.signal() }
-    try процесс.run()
-    try ввод.fileHandleForWriting.write(contentsOf: JSONEncoder().encode([первый, второй, сбой, исправление]))
-    try ввод.fileHandleForWriting.close()
-    if завершился.wait(timeout: .now() + .seconds(5)) == .timedOut {
-        kill(процесс.processIdentifier, SIGKILL)
-        процесс.waitUntilExit()
-        Issue.record("Повтор вызовов в отдельном процессе превысил 5 секунд")
-        return
-    }
-    try #require(процесс.terminationReason == .exit && процесс.terminationStatus == 0)
-    let ответы = try вывод.fileHandleForReading.readToEnd() ?? Data()
+    let ответы = try холодныйПовторИстории(сегмент: байтыДоПовтора, режим: "--вызовы",
+        вход: JSONEncoder().encode([первый, второй, сбой, исправление]))
     #expect(try JSONDecoder().decode([String].self, from: ответы) == ["14", "21", "переполнение-JSON", "-9223372036854775807"])
-    #expect(try Data(contentsOf: архив) == байтыДоПовтора)
     #expect(try Data(contentsOf: сегмент) == байтыДоПовтора)
 
     let неполная = каталог.appendingPathComponent("нет-определения")

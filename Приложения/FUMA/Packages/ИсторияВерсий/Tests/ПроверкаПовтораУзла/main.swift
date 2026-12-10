@@ -1,9 +1,11 @@
 import Foundation
+import FUMStructuringOperatorMemory
 import ИсторияВерсий
 
 let аргументы = CommandLine.arguments
 let вызовы = аргументы.count == 3 && аргументы[2] == "--вызовы"
-guard аргументы.count == 2 || вызовы else { exit(64) }
+let ветви = аргументы.count == 3 && аргументы[2] == "--ветви"
+guard аргументы.count == 2 || вызовы || ветви else { exit(64) }
 let каталог = URL(filePath: CommandLine.arguments[1], directoryHint: .isDirectory)
 let предел = 262_144
 var вход = Data()
@@ -29,6 +31,26 @@ if вызовы {
     try FileHandle.standardOutput.write(contentsOf: JSONEncoder().encode(ответы))
     exit(0)
 }
+if ветви {
+    guard вход.isEmpty else { exit(65) }
+    struct Продолжение: Encodable {
+        let номер: Int
+        let вход: Data
+        let снимок: ПамятьПарногоУзла.Снимок
+        let путь: [ПамятьПарногоУзла.Снимок]
+    }
+    let читатель = try ИсторияПарногоУзлаFUMA(открыть: каталог, толькоЧтение: true)
+    let продолжения = try читатель.продолжения()
+    guard (1...4).contains(продолжения.count) else { exit(66) }
+    let пути = try продолжения.map { ветвь in
+        let путь = try читатель.повторитьПуть(к: ветвь.номер)
+        guard путь.last == ветвь.снимок else { throw ОтказИстории.невернаяЗапись(ветвь.номер) }
+        return Продолжение(номер: ветвь.номер, вход: ветвь.вход, снимок: ветвь.снимок, путь: путь)
+    }
+    try FileHandle.standardOutput.write(contentsOf: JSONEncoder().encode(пути))
+    exit(0)
+}
+
 let узел = try ИсторияПарногоУзлаFUMA(открыть: каталог)
 let ответ = try узел.принять(вход)
 guard ответ.статус == "применено" else { exit(66) }
