@@ -155,6 +155,16 @@ struct СеансПроверки {
         return данные
     }
 
+    mutating func ждатьПоверхность(подключена: Bool) throws {
+        let предел = ContinuousClock.now.advanced(by: .seconds(3))
+        repeat {
+            let состояние = try инструмент("editor_test_surface", [:])
+            if состояние["surfaceAttached"] as? Bool == подключена { return }
+            Thread.sleep(forTimeInterval: 0.05)
+        } while ContinuousClock.now < предел
+        throw ОтказПроверки.результат("состояние поверхности при изменении доступа: \(подключена)")
+    }
+
     mutating func ждатьКадр(_ номер: Int) throws {
         let предел = ContinuousClock.now.advanced(by: .seconds(5))
         repeat {
@@ -986,6 +996,7 @@ func выполнить() throws {
     else { throw ОтказПроверки.каталог }
     if проверитьОтзыв {
         try сОкном(программа, корень: корень, каталог: каталог) { сеанс in
+            try сеанс.ждатьПоверхность(подключена: true)
             let лента = try сеанс.инструмент("editor_read_board_feed", [:])
             guard let снимок = лента["snapshot"] as? Объект,
                   let исходнаяРевизия = снимок["revision"] as? Объект
@@ -1008,12 +1019,14 @@ func выполнить() throws {
                     throw ОтказПроверки.результат("отказ вернул данные доски")
                 }
             }
+            try сеанс.ждатьПоверхность(подключена: false)
             try файлы.setAttributes([.posixPermissions: 0o600], ofItemAtPath: сегмент.path)
+            try сеанс.ждатьПоверхность(подключена: true)
             let снова = try сеанс.инструмент("editor_read_board", [:])
             guard NSDictionary(dictionary: снова).isEqual(to: доска), try Data(contentsOf: сегмент) == байты
             else { throw ОтказПроверки.результат("восстановление права чтения доски") }
         }
-        print("Отзыв чтения закрыл снимок и накопленную ленту доски.")
+        print("Отзыв чтения закрыл снимок, ленту и полотно доски. После возврата прав полотно подключено.")
         return
     }
     if проверитьСлой {

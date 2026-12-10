@@ -229,6 +229,11 @@ final class СеансОкнаТекста: ObservableObject {
     private var обслуживаетMCP = false
     private var проверкаПравила: ПроверкаПравилаВвода?
     private weak var проверочнаяПоверхность: MTKView?
+    var проверочнаяПоверхностьПодключена: Bool {
+        guard let вид = проверочнаяПоверхность else { return false }
+        return вид.window != nil && !вид.isHiddenOrHasHiddenAncestor
+    }
+
     var запроситьКадр: (() -> Void)?
     var синтетическийВвод: Bool { режим.синтетическийВвод }
     var высотаПроверкиКлавиши: CGFloat? { режим.проверкаФизическойКлавиши ? CGFloat(Self.высота) : nil }

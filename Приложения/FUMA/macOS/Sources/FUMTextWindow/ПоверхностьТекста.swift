@@ -12,6 +12,9 @@ final class ПоверхностьТекста: NSObject, NSApplicationDelegate,
     private let окно: NSWindow
     private let координация: ПолотноКадраMetal.Координатор
     private let полотно: ПолотноКадраMetal.ВидКадра
+    private let сообщениеДоступа = NSTextField(labelWithString: "История недоступна для чтения")
+    private var поверхностьСодержимого: NSView?
+    private var наблюдениеДоступа: Task<Void, Never>?
     private var подписка: AnyCancellable?
     private var обновлениеЗапрошено = false
     private var ожидаетсяПолныйЭкранПриЗапуске = false
@@ -65,10 +68,15 @@ final class ПоверхностьТекста: NSObject, NSApplicationDelegate,
                     ?? полотно.bottomAnchor.constraint(equalTo: корень.bottomAnchor),
             ])
         }
+        поверхностьСодержимого = окно.contentView
+        сообщениеДоступа.alignment = .center
         полотно.setAccessibilityElement(true)
         полотно.setAccessibilityRole(.staticText)
         полотно.setAccessibilityLabel("Текст FUMA")
-        полотно.прочитатьТекст = { [weak сеанс] in сеанс?.текстДляДоступности }
+        полотно.прочитатьТекст = { [weak сеанс] in
+            guard let сеанс, (try? сеанс.проверитьЧтениеДоски()) != nil else { return nil }
+            return сеанс.текстДляДоступности
+        }
         полотно.изолированнаяПроверка = сеанс.изолированнаяПроверкаMCP
         подключитьПолотно()
         подписка = сеанс.objectWillChange.sink { [weak self] _ in
@@ -78,10 +86,10 @@ final class ПоверхностьТекста: NSObject, NSApplicationDelegate,
     }
 
     private func подключитьПолотно() {
-        координация.активен = true
+        координация.активен = !полотно.isHidden
         полотно.delegate = координация
         сеанс.запроситьКадр = { [weak self] in
-            guard let self else { return }
+            guard let self, проверитьДоступПоверхности() else { return }
             Self.вход(сеанс).обновить(полотно, координатор: координация)
         }
     }
@@ -116,6 +124,7 @@ final class ПоверхностьТекста: NSObject, NSApplicationDelegate,
             окно.orderFrontRegardless()
         }
         окно.makeKeyAndOrderFront(nil)
+        начатьНаблюдениеДоступа()
         фокусРедактора()
         ожидаетсяПолныйЭкранПриЗапуске = сеанс.открытьНаВесьЭкран
         NSApp.activate()
@@ -173,6 +182,7 @@ final class ПоверхностьТекста: NSObject, NSApplicationDelegate,
         обновить()
         if окно.isMiniaturized { окно.deminiaturize(nil) }
         окно.makeKeyAndOrderFront(nil)
+        начатьНаблюдениеДоступа()
         фокусРедактора()
         обновитьПоверхностьПослеПерехода()
         if сеанс.проверкаФона { повторныхОткрытий += 1 }
@@ -209,7 +219,7 @@ final class ПоверхностьТекста: NSObject, NSApplicationDelegate,
     func windowDidBecomeKey(_ уведомление: Notification) {
         guard !сеанс.синтетическийВвод else { return }
         клавиатура.подключить { [weak self] код, фаза, модификаторы, ожидание, времяИсточника in
-            guard let self, окно.isKeyWindow, окно.firstResponder === полотно else { return false }
+            guard let self, проверитьДоступПоверхности(), окно.isKeyWindow, окно.firstResponder === полотно else { return false }
             return сеанс.принять(клавиша: код, фаза: фаза, модификаторы: модификаторы,
                 ожиданиеAppKitНс: ожидание, времяИсточника: времяИсточника)
         }
@@ -222,6 +232,8 @@ final class ПоверхностьТекста: NSObject, NSApplicationDelegate,
 
     func windowWillClose(_ уведомление: Notification) {
         клавиатура.отключить()
+        наблюдениеДоступа?.cancel()
+        наблюдениеДоступа = nil
         сеанс.запроситьКадр = nil
         координация.приостановить()
         полотно.delegate = nil
@@ -279,8 +291,40 @@ final class ПоверхностьТекста: NSObject, NSApplicationDelegate,
 
     private func обновить() {
         обновлениеЗапрошено = false
+        guard проверитьДоступПоверхности() else { return }
         Self.вход(сеанс).обновить(полотно, координатор: координация)
     }
 
-    private func фокусРедактора() { окно.makeFirstResponder(полотно) }
+    private func начатьНаблюдениеДоступа() {
+        наблюдениеДоступа?.cancel()
+        наблюдениеДоступа = Task { @MainActor [weak self] in
+            while !Task.isCancelled {
+                _ = self?.проверитьДоступПоверхности()
+                do { try await Task.sleep(for: .milliseconds(250)) }
+                catch { return }
+            }
+        }
+    }
+
+    private func проверитьДоступПоверхности() -> Bool {
+        let доступно = (try? сеанс.проверитьЧтениеДоски()) != nil
+        if полотно.isHidden == доступно {
+            полотно.isHidden = !доступно
+            окно.contentView = доступно ? поверхностьСодержимого : сообщениеДоступа
+            if доступно {
+                координация.активен = true
+                координация.разрешитьПовтор()
+                полотно.needsDisplay = true
+                фокусРедактора()
+            } else {
+                координация.приостановить()
+                окно.makeFirstResponder(nil)
+            }
+        }
+        return доступно
+    }
+
+    private func фокусРедактора() {
+        if !полотно.isHidden { окно.makeFirstResponder(полотно) }
+    }
 }
