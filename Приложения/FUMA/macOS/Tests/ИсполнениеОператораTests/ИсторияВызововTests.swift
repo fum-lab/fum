@@ -126,6 +126,7 @@ import Testing
     #expect(отказ["началоПоследовательности"] as? Int == 1)
     #expect(try Data(contentsOf: сегмент) == доПовторовБайт)
 
+    let ссылкаНаПромежуток = каталог.appendingPathComponent("ссылка-на-промежуток.json")
     let ссылкаСкаляр = каталог.appendingPathComponent("ссылка-скаляры.json")
     let ссылкаСуррогат = каталог.appendingPathComponent("ссылка-суррогат.json")
     try Data(#"""
@@ -134,6 +135,7 @@ import Testing
        "аргументы":{"ширина":4,"порядок":"LE"}}]}
     """#.utf8).write(to: источник)
     _ = try команда("сохранить", источник)
+    try команда("вызвать", be, типВхода: "скаляры-из-вызова").write(to: ссылкаНаПромежуток)
     try Data("[101,769,128578]".utf8).write(to: вход)
     try команда("вызвать", вход, типВхода: "скаляры").write(to: ссылкаСкаляр)
     try Data("[55296]".utf8).write(to: вход)
@@ -142,6 +144,15 @@ import Testing
     try FileManager.default.removeItem(at: источник)
 
     let доПовторовСкаляров = try Data(contentsOf: сегмент)
+    let изАрхива = try #require(JSONSerialization.jsonObject(with: команда("повторить", ссылкаНаПромежуток)) as? [String: Any])
+    let собранныеБайты = try #require(изАрхива["результат"] as? [String: Any])
+    #expect(собранныеБайты["значение"] as? [Int] == [81, 4, 0, 0])
+    let причиныПромежутка = try #require(JSONSerialization.jsonObject(with: команда("причины", ссылкаНаПромежуток)) as? [String: Any])
+    let достигнуты = try #require(причиныПромежутка["достигнуты"] as? [String])
+    let исходныйАдрес = try #require(JSONSerialization.jsonObject(with: Data(contentsOf: be)) as? [String: Any])
+    let номер = try #require(исходныйАдрес["номер"] as? Int)
+    let хэш = try #require(исходныйАдрес["хэшЗаписи"] as? String)
+    #expect(достигнуты.contains("версия:\(номер):\(хэш)"))
     let упаковка = try #require(JSONSerialization.jsonObject(with: команда("повторить", ссылкаСкаляр)) as? [String: Any])
     let упаковано = try #require(упаковка["результат"] as? [String: Any])
     #expect(упаковано["значение"] as? [Int] == [101, 0, 0, 0, 1, 3, 0, 0, 66, 246, 1, 0])
