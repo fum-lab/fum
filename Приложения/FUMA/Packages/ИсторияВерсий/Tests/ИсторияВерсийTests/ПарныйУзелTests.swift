@@ -134,15 +134,25 @@ private func продолжитьВНовомПроцессе(_ каталог: 
     #expect(безМеста.замеры.count == 2)
     #expect(try Data(contentsOf: файлПрефикса) == байтыПрефикса)
 
-    let кандидаты = каталог.appendingPathComponent("измеренные-копии")
-    try FileManager.default.createDirectory(at: кандидаты, withIntermediateDirectories: false)
-    let выбор = try исходный.сравнитьПлотностиИПринятьПервыйВход(сценарий,
-        интервалы: [1, 2, 4], в: кандидаты, пределЗамеров: 2,
-        пределРостаБайт: .max, бюджетПересчётаНс: 0)
-    #expect(выбор.ответ?.память.значение == 103)
     let проверка = каталог.appendingPathComponent("выбор")
     try FileManager.default.createDirectory(at: проверка, withIntermediateDirectories: false)
     _ = try исходный.скопироватьПодтверждённое(в: проверка)
+    let кандидаты = проверка.appendingPathComponent("измеренные-копии")
+    try FileManager.default.createDirectory(at: кандидаты, withIntermediateDirectories: false)
+    let запрос: [String: Any] = [
+        "сценарий": try JSONSerialization.jsonObject(with: JSONEncoder().encode(сценарий)),
+        "интервалы": [1, 2, 4], "пределЗамеров": 2,
+        "пределРостаБайт": Int.max, "бюджетПересчётаНс": 0
+    ]
+    struct ОтветВыбора: Decodable {
+        let снимок: ПамятьПарногоУзла.Снимок?
+        let замеры: [Узел.ЗамерПлотности]
+    }
+    let выводВыбора = try проверитьВНовомПроцессе(проверка, JSONSerialization.data(withJSONObject: запрос),
+        аргументы: ["--сравнить-плотности-и-принять", "измеренные-копии"])
+    let выбор = try JSONDecoder().decode(ОтветВыбора.self, from: выводВыбора)
+    #expect(выбор.снимок?.значение == 103)
+    #expect(try Data(contentsOf: файлПрефикса) == байтыПрефикса)
     let читатель = try Узел(открыть: проверка)
     let политика = try #require(try читатель.политикаСнимков())
     #expect(политика.версия == 5)
