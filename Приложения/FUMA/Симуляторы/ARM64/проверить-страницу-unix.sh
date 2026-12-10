@@ -1,7 +1,7 @@
 #!/bin/bash
 set -euo pipefail
 
-[[ $# == 1 && $1 == /* && -x $1 ]]
+[[ $# == 1 && $1 == /* && -x $1 ]] || exit 2
 probe=$1
 source_dir=$(cd "$(dirname "$0")" && pwd -P)
 repo=$(cd "$source_dir/../../../.." && pwd -P)
@@ -33,7 +33,7 @@ check_success() {
     read_page "$root" "$profile" | jq -e --arg sha "$expected" --argjson count "$count" --argjson address "$address" '
         ."адресРезультата" == $address and ."страницаSHA256" == $sha and ."вычислений" == $count
     ' >/dev/null
-    [[ $(sha256 "$page") == "$expected" ]]
+    [[ $(sha256 "$page") == "$expected" ]] || return 1
 }
 
 check_failure() {
@@ -43,7 +43,7 @@ check_failure() {
         printf 'Ожидался отказ для адреса %s\n' "$address" >&2
         return 1
     fi
-    [[ ! -s "$temp/refusal" && -s "$temp/error" && $(sha256 "$page") == "$previous" ]]
+    [[ ! -s "$temp/refusal" && -s "$temp/error" && $(sha256 "$page") == "$previous" ]] || return 1
 }
 
 while IFS=$'\t' read -r address graph expected; do
@@ -54,10 +54,10 @@ while IFS=$'\t' read -r address graph expected; do
     check_success "$repo" 8
     cmp "$page" "$temp/previous.bin"
     printf '\0' | dd of="$page" bs=1 seek=160 conv=notrunc 2>/dev/null
-    [[ $(wc -c < "$page") -eq 4096 && $(sha256 "$page") != "$expected" ]]
+    [[ $(wc -c < "$page") -eq 4096 && $(sha256 "$page") != "$expected" ]] || exit 1
     check_success "$repo" 8
     printf '\0' | dd of="$page" bs=1 seek=160 conv=notrunc 2>/dev/null
-    [[ $(wc -c < "$page") -eq 4096 && $(sha256 "$page") != "$expected" ]]
+    [[ $(wc -c < "$page") -eq 4096 && $(sha256 "$page") != "$expected" ]] || exit 1
     check_failure "$temp/empty-root" "$profile"
     mkdir -p "$temp/changed-root/$(dirname "$graph")"
     cp "$repo/$graph" "$temp/changed-root/$graph"

@@ -1,7 +1,7 @@
 page_image=vz-history-auto
 assemble "$page_image" "${page_args[@]}" -DFUMA_VZ_PAGE_PAGING -DFUMA_TEST_LAZY_PAGE \
     "-DFUMA_PAGE_FRAMES=$frames" "$bank_code" -DFUMA_PAGE_HISTORY -DFUMA_PAGE_HISTORY_DISK -DFUMA_PAGE_AUTO
-[[ $(wc -c < "$output/$page_image.Image") -le 65536 ]]
+[[ $(wc -c < "$output/$page_image.Image") -le 65536 ]] || exit 1
 cache_history="$temp/early"
 if [[ $page_cache_address == "${history_recipes[5]}" ]]; then
     cache_history="$temp/history"
@@ -73,10 +73,10 @@ for variant in hit absent wrong-key corrupt wrong-bytes false-hit; do
     status=0
     guest_pages > "$temp/auto.stdout" 2> "$temp/auto.stderr" || status=$?
     if [[ $variant == false-hit ]]; then
-        [[ $status == 4 && ! -s "$temp/auto.stdout" ]]
+        [[ $status == 4 && ! -s "$temp/auto.stdout" ]] || exit 1
         cmp <(printf 'FUMA:VZ:TIMEOUT\n') "$temp/auto.stderr"
     else
-        [[ $status == 0 && ! -s "$temp/auto.stderr" ]]
+        [[ $status == 0 && ! -s "$temp/auto.stderr" ]] || exit 1
         cmp <(printf 'FUMA:VZ:PSCI:OFF\n') "$temp/auto.stdout"
     fi
     cmp "$disk" "$expected"
@@ -127,10 +127,10 @@ for operation in prepare cold publish cached reject; do
     status=0
     guest_pages > "$temp/auto.stdout" 2> "$temp/auto.stderr" || status=$?
     if [[ $operation == reject ]]; then
-        [[ $status == 4 && ! -s "$temp/auto.stdout" ]]
+        [[ $status == 4 && ! -s "$temp/auto.stdout" ]] || exit 1
         cmp <(printf 'FUMA:VZ:TIMEOUT\n') "$temp/auto.stderr"
     else
-        [[ $status == 0 && ! -s "$temp/auto.stderr" ]]
+        [[ $status == 0 && ! -s "$temp/auto.stderr" ]] || exit 1
         cmp <(printf 'FUMA:VZ:PSCI:OFF\n') "$temp/auto.stdout"
     fi
     cmp "$disk" "$expected"

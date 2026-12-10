@@ -1105,8 +1105,8 @@ case "${1:-}" in
             page_cache_receipt=true
             set -- "$1" "$2" "$3"
         fi
-        [[ $# == 1 || ( $# == 3 && $2 == --окно-fumos && -f $3 ) ]]
-        [[ $1 == --vz-перенос-страниц || $# == 3 ]]
+        [[ $# == 1 || ( $# == 3 && $2 == --окно-fumos && -f $3 ) ]] || exit 2
+        [[ $1 == --vz-перенос-страниц || $# == 3 ]] || exit 2
         build_vz
         build_probe
         graph="$repo/fuma/packages/три-исполнителя/ARM64/перестановка.json"
