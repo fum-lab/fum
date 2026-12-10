@@ -280,3 +280,43 @@ func парныйУзелВосстанавливаетОбеВетви(пред
     #expect(Режим(rawValue: "каждые--1") == nil)
     #expect(throws: (any Error).self) { try JSONEncoder().encode(Режим.каждые(0)) }
 }
+
+@Test func парныйУзелСохраняетПределПересчётаПоВетвям() throws {
+    var корень = URL(fileURLWithPath: #filePath)
+    for _ in 0..<7 { корень.deleteLastPathComponent() }
+    let пакеты = корень.appendingPathComponent("fuma/packages")
+    func данные(_ путь: String) throws -> Data {
+        try Data(contentsOf: пакеты.appendingPathComponent(путь))
+    }
+    let сырые = try JSONSerialization.jsonObject(with: данные("парный-узел/эпизод-истории.json"))
+    let такты = try #require(сырые as? [[String: Any]])
+    let входы = try такты.map { try JSONSerialization.data(withJSONObject: $0, options: [.sortedKeys]) }
+    let каталог = try создатьКаталогПроверкиИстории("узел-режим-\(UUID())")
+    defer { try? FileManager.default.removeItem(at: каталог) }
+    let начало = ПамятьПарногоУзла.Снимок(версия: "курс-м/1", такт: 4, момент: 10, значение: 100)
+    do {
+        let узел = try ИсторияПарногоУзлаFUMA(каталог: каталог, начало: начало,
+            план: данные("история-версий/переход.json"), решение: данные("парный-узел/определение.json"),
+            переход: данные("парный-узел/переход.json"), хранение: .входы)
+        #expect(try узел.принять(входы[0]).память.значение == 103)
+        #expect(try узел.принять(входы[1], пределПересчёта: 1).память.значение == 101)
+        #expect(try узел.восстановление().вычислено == 0)
+        try #require(узел.перейти(.отменить) == .отменено)
+        #expect(try узел.принять(входы[2]).память.значение == 107)
+        #expect(try узел.восстановление().вычислено == 2)
+    }
+    let узел = try ИсторияПарногоУзлаFUMA(открыть: каталог)
+    try #require(узел.перейти(.отменить) == .отменено)
+    let ветви = try узел.продолжения()
+    try #require(ветви.count == 2)
+    #expect(try узел.политикаСнимков(к: ветви[0].номер)?.пределПересчёта == 1)
+    #expect(try узел.политикаСнимков(к: ветви[1].номер) == nil)
+    try #require(узел.перейти(.повторить, ветвь: ветви[0].номер) == .повторено)
+    let следующий = Data(String(decoding: входы[2], as: UTF8.self)
+        .replacingOccurrences(of: #""такт":5"#, with: #""такт":6"#)
+        .replacingOccurrences(of: #""от":20"#, with: #""от":30"#)
+        .replacingOccurrences(of: #""до":30"#, with: #""до":40"#).utf8)
+    #expect(try узел.принять(следующий).память.значение == 105)
+    #expect(try узел.восстановление(предел: 1).вычислено == 1)
+    #expect(try узел.повторитьПуть().map(\.значение) == [100, 103, 101, 105])
+}

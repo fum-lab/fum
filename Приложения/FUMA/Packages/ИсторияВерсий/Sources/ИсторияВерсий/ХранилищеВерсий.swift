@@ -538,6 +538,8 @@ public final class ХранилищеВерсийFUMA<Снимок: Codable & Eq
         return итог
     }
 
+    var версииПоНомеру: [Версия] { версии.values.sorted { $0.номер < $1.номер } }
+
     func путь(к номер: Int, до остановка: (Версия) -> Bool = { _ in false }) throws -> [Версия] {
         var путь: [Версия] = []
         var курсор: Int? = номер
