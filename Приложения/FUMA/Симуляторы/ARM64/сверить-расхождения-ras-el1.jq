@@ -19,7 +19,7 @@ else
        or ([."деталиСистемныхДоступов"[]|select(direct and $mapping[key]!=null)|key]|sort) != ($mapping|keys)
        or any(."деталиСистемныхДоступов"[]; direct and $mapping[key]!=null and
             (."правилаПоEL".EL1."ветвь" != ($assignment +
-              {"назначение":(if ."операция"=="A64.MRS" then "X" else "ERRSELR_EL1" end)})))
+              {"назначение":$mapping[key]."назначение"})))
     then error("Неверная квитанция расхождений RAS на EL1")
     else ."деталиСистемныхДоступов" |= map(
       $mapping[key] as $case

@@ -140,6 +140,7 @@ jq -e '
 : > "$build/переключения-el1.json"
 : > "$build/system-writes-el1.json"
 : > "$build/system-bits-el1.json"
+: > "$build/pauth-регистры-el1.json"
 : > "$build/state-writes-el1.json"
 : > "$build/addressed-tlbi-el1.json"
 : > "$build/range-tlbi-el1.json"
@@ -440,6 +441,7 @@ if [[ ${2:-} == --исполнение ]]; then
         FUMA_A64_GRAPH_FORMS="$build/формы.json" bash "$p/проверить.sh" --vz-оставшаяся-память-el0 --квитанция > "$build/remaining-memory-el0.json"
     fi
     if jq -e '."признаки".FEAT_PAuth == true' "$build/условия.json" >/dev/null; then
+        FUMA_A64_GRAPH_FORMS="$build/формы.json" bash "$p/проверить.sh" --vz-регистры-pauth-el1 --квитанция > "$build/pauth-регистры-el1.json"
         FUMA_A64_GRAPH_FORMS="$build/формы.json" bash "$p/проверить.sh" --vz-pauth-данные-el0 --квитанция > "$build/pauth-data-el0.json"
         FUMA_A64_GRAPH_FORMS="$build/формы.json" bash "$p/проверить.sh" --vz-pac-переходы-el0 --квитанция > "$build/pac-branches-el0.json"
         FUMA_A64_GRAPH_FORMS="$build/формы.json" bash "$p/проверить.sh" --vz-возвраты-исключений-el0 --квитанция > "$build/exception-return-rejection-el0.json"
@@ -924,4 +926,6 @@ jq -e --arg snapshotMode extra-id --argjson requireObserved "$require_observed" 
     jq -e --slurpfile actual "$build/переключения-el1.json" --slurpfile catalog "$build/формы.json" -f "$p/сверить-переключения-el1.jq" |
     jq -e --slurpfile actual "$build/system-bits-el1.json" --slurpfile catalog "$build/формы.json" \
         -f "$p/сверить-бит-системных-регистров-el1.jq" |
+    jq -e --slurpfile actual "$build/pauth-регистры-el1.json" --slurpfile catalog "$build/формы.json" \
+        --slurpfile registers "$build/регистры.json" -f "$p/сверить-регистры-pauth-el1.jq" |
     jq -e -f "$p/свести-метаданные-привязок-a64.jq"

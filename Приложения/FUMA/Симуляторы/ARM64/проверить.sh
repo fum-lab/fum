@@ -2013,6 +2013,35 @@ case "${1:-}" in
             '{"сценарий":$scenario,"уровень":1,"слова":$words[0],
               "состояниеВосстановлено":true,"образSHA256":$image,"контрольSHA256":$control,"подменаОтклонена":true} + $values + $profile'
         ;;
+    --vz-регистры-pauth-el1)
+        [[ $# == 2 && $2 == --квитанция && -f ${FUMA_A64_GRAPH_FORMS:-} ]] || exit 2
+        build_vz
+        stem=vz-pauth-registers-el1
+        source="$source_dir/проба-регистров-pauth-el1.S"
+        assemble_source "$stem" "$source"
+        words="$output/$stem.words.json"
+        "$llvm_bin/llvm-objdump" -d "$output/$stem.o" |
+            awk '$3 == "mrs" && $5 ~ /^AP(IA|IB|DA|DB|GA)Key/ ||
+                 $3 == "msr" && $4 ~ /^AP(IA|IB|DA|DB|GA)Key/ {print $2}' |
+            jq -Rn '[inputs]' > "$words"
+        names=$(jq -cn '[range(50) | if (. % 5) | IN(1,3) then "MSR_SR_systemmove" else "MRS_RS_systemmove" end]')
+        profile=$(jq -ce --argjson names "$names" --slurpfile words "$words" \
+            -f "$source_dir/сверить-кодировку-a64.jq" "$FUMA_A64_GRAPH_FORMS")
+        expect_vz_shutdown "$output/$stem.Image" "$output/$stem.stdout"
+        hashes=()
+        for index in 1 10; do
+            control="$stem-control-$index"
+            assemble_source "$control" "$source" "-DFUMA_CONTROL=$index"
+            expect_vz_timeout "$output/$control.Image" "$output/$control.stdout" "$output/$control.stderr"
+            hashes+=("$(shasum -a 256 < "$output/$control.Image" | cut -d' ' -f1)")
+        done
+        jq -cn --arg scenario "$1" --slurpfile words "$words" --argjson profile "$profile" \
+            --arg image "$(shasum -a 256 < "$output/$stem.Image" | cut -d' ' -f1)" \
+            --argjson controls "$(printf '%s\n' "${hashes[@]}" | jq -Rn '[inputs]')" \
+            '{"сценарий":$scenario,"уровень":1,"бит":0,"слова":$words[0],
+              "регистры":([("APIA","APIB","APDA","APDB","APGA") as $prefix | ("Lo","Hi") | $prefix + "Key" + . + "_EL1"]|sort),
+              "образSHA256":$image,"контролиSHA256":$controls,"состояниеВосстановлено":true} + $profile'
+        ;;
     --vz-биты-системных-регистров-el1)
         [[ $# == 2 && $2 == --квитанция && -f ${FUMA_A64_GRAPH_FORMS:-} ]] || exit 2
         build_vz
