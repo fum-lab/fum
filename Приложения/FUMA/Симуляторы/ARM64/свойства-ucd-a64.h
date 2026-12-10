@@ -157,15 +157,33 @@ static int build_property_page(PropertySpan source, unsigned kind, uint32_t bloc
     return 0;
 }
 
+static uint32_t property_page_builds;
+
 int fuma_build_property_page(const unsigned char *start, const unsigned char *end,
                              unsigned kind, uint32_t block, PropertyPage *page) {
-    return build_property_page((PropertySpan){start, end}, kind, block, page);
+    if (build_property_page((PropertySpan){start, end}, kind, block, page)) return 1;
+    ++property_page_builds;
+    return 0;
 }
 
 extern const PropertyPage *fuma_fault_property_page(const unsigned char *start, const unsigned char *end,
                                                    unsigned kind, uint32_t block);
 
-static int get_property_block(const PropertySpan *sources, uint32_t block) {
+static int read_property_page(PropertySpan source, unsigned kind, uint32_t block,
+                              PropertyRange *ranges, uint32_t capacity, uint32_t *count) {
+    const PropertyPage *page = fuma_fault_property_page(source.start, source.end, kind, block);
+    if (page->version != PROPERTY_UCD_VERSION || page->block != block ||
+        page->kind != kind || page->count > capacity)
+        return 1;
+    for (uint32_t index = 0; index < page->count; ++index)
+        ranges[index] = page->ranges[index];
+    *count = page->count;
+    return 0;
+}
+
+typedef int (*PropertyReader)(PropertySpan, unsigned, uint32_t, PropertyRange *, uint32_t, uint32_t *);
+
+static int get_property_block(const PropertySpan *sources, uint32_t block, PropertyReader read_property) {
     for (uint32_t index = 0; index < property_cache.count; ++index) {
         if (property_cache.blocks[index].block == block) {
             ++property_cache.hits;
@@ -178,7 +196,7 @@ static int get_property_block(const PropertySpan *sources, uint32_t block) {
     for (unsigned kind = 0; kind < PROPERTY_KINDS; ++kind) {
         PropertyRecord *record = &entry.records[kind];
         record->start = property_cache.used;
-        if (build_property_record(sources[kind], kind, block, property_cache.ranges + record->start,
+        if (read_property(sources[kind], kind, block, property_cache.ranges + record->start,
                                   PROPERTY_BLOCK, &record->count) != 0) {
             property_cache.used = start;
             return -1;
@@ -215,7 +233,8 @@ static Value block_value(const PropertyBlock *block) {
     return object;
 }
 
-static Value segment_string(const PropertySpan *sources, const uint32_t *points, uint32_t count) {
+static Value segment_string(const PropertySpan *sources, const uint32_t *points, uint32_t count,
+                            PropertyReader read_property) {
     if (count > MAX_STRING_SCALARS) return invalid();
     uint32_t indexes[MAX_STRING_SCALARS], blocks = 0;
     for (uint32_t index = 0; index < count; ++index) {
@@ -225,7 +244,7 @@ static Value segment_string(const PropertySpan *sources, const uint32_t *points,
         uint32_t seen = 0;
         while (seen < blocks && property_cache.blocks[indexes[seen]].block != block) ++seen;
         if (seen < blocks) continue;
-        const int found = get_property_block(sources, block);
+        const int found = get_property_block(sources, block, read_property);
         if (found < 0) return invalid();
         indexes[blocks++] = (uint32_t)found;
     }
@@ -285,23 +304,32 @@ static int check_property_pages(const PropertySpan *sources) {
     return build_property_page(sources[0], PROPERTY_KINDS, 0, &rejected) && rejected.version == 0 ? 0 : 1;
 }
 
+static int check_segment_requests(const PropertySpan *sources, PropertyReader read_property,
+                                  uint32_t frames_per_block) {
+    const uint32_t ring[] = {0x0041, 0x030a};
+    const uint32_t emoji[] = {0x1f469, 0x200d, 0x1f4bb};
+    const uint32_t indic[] = {0x0915, 0x094d, 0x0915};
+    property_cache.count = property_cache.used = property_cache.builds = property_cache.hits = 0;
+    property_page_builds = 0;
+    if (!one_cluster(segment_string(sources, ring, 2, read_property), 2, 3) ||
+        property_cache.builds != 2 || property_cache.hits != 0 || property_page_builds != 2 * frames_per_block) return 1;
+    if (!one_cluster(segment_string(sources, ring, 2, read_property), 2, 3) ||
+        property_cache.builds != 2 || property_cache.hits != 2 || property_page_builds != property_cache.builds * frames_per_block) return 1;
+    property_cache.count = property_cache.used = 0;
+    if (!one_cluster(segment_string(sources, ring, 2, read_property), 2, 3) ||
+        property_cache.builds != 4 || property_cache.hits != 2) return 1;
+    if (!one_cluster(segment_string(sources, emoji, 3, read_property), 3, 11) ||
+        !one_cluster(segment_string(sources, indic, 3, read_property), 3, 9)) return 1;
+    if (property_cache.builds != 7 || property_page_builds != 7 * frames_per_block) return 1;
+    return 0;
+}
+
 int fuma_check_graphemes(const unsigned char *gcb_source, uint32_t gcb_length,
                          const unsigned char *incb_source, uint32_t incb_length,
                          const unsigned char *emoji_source, uint32_t emoji_length) {
     const PropertySpan sources[] = {{gcb_source,gcb_source + gcb_length},
         {incb_source,incb_source + incb_length}, {emoji_source,emoji_source + emoji_length}};
-    const uint32_t ring[] = {0x0041, 0x030a};
-    const uint32_t emoji[] = {0x1f469, 0x200d, 0x1f4bb};
-    const uint32_t indic[] = {0x0915, 0x094d, 0x0915};
-    if (!one_cluster(segment_string(sources, ring, 2), 2, 3) ||
-        property_cache.builds != 2 || property_cache.hits != 0) return 1;
-    if (!one_cluster(segment_string(sources, ring, 2), 2, 3) ||
-        property_cache.builds != 2 || property_cache.hits != 2) return 1;
-    property_cache.count = property_cache.used = 0;
-    if (!one_cluster(segment_string(sources, ring, 2), 2, 3) ||
-        property_cache.builds != 4 || property_cache.hits != 2) return 1;
-    if (!one_cluster(segment_string(sources, emoji, 3), 3, 11) ||
-        !one_cluster(segment_string(sources, indic, 3), 3, 9)) return 1;
-    if (property_cache.builds != 7) return 1;
-    return check_property_pages(sources);
+    if (check_segment_requests(sources, build_property_record, 0) || check_property_pages(sources))
+        return 1;
+    return check_segment_requests(sources, read_property_page, PROPERTY_KINDS);
 }
