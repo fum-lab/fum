@@ -4747,8 +4747,7 @@ case "${1:-}" in
         build_vz
         scratch=$(mktemp -d "$output/hid-journal.XXXXXXXX")
         stem="${scratch##*/}/hid-journal"
-        jq -er -f "$source_dir/выпустить-переход-листа-a64.jq" \
-            "$repo/fuma/packages/текстовый-буфер/листы-и-холст.json" > "$scratch/transition.s"
+        emit_sheet_transition "$repo/fuma/packages/текстовый-буфер/листы-и-холст.json" "$scratch"
         build_native_graph "$scratch" "$source_dir/выпустить-аккорд-a64.jq" \
             "$repo/fuma/packages/текстовый-буфер/аккорд-переноса-строки.json"
         mkdir "$scratch/canvas"
