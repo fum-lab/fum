@@ -391,7 +391,11 @@ const PropertyMeasurements *fuma_property_measurements(void) { return &property_
 
 static uint64_t property_counter(void) {
     uint64_t value;
+#ifdef __riscv
+    __asm__ volatile ("rdtime %0" : "=r"(value) :: "memory");
+#else
     __asm__ volatile ("isb; mrs %0, CNTVCT_EL0" : "=r"(value) :: "memory");
+#endif
     return value;
 }
 
@@ -433,11 +437,19 @@ int fuma_check_graphemes(const unsigned char *gcb_source, uint32_t gcb_length,
                          const unsigned char *incb_source, uint32_t incb_length,
                          const unsigned char *emoji_source, uint32_t emoji_length) {
     property_measurements.magic = 0x31304d4455435546; // FUCUDM01
+#ifndef __riscv
     __asm__ volatile ("mrs %0, CNTFRQ_EL0" : "=r"(property_measurements.frequency));
+#endif
     const PropertySpan sources[] = {{gcb_source,gcb_source + gcb_length},
         {incb_source,incb_source + incb_length}, {emoji_source,emoji_source + emoji_length}};
+#ifdef __riscv
+    (void)check_property_pages;
+    (void)read_property_page;
+    return check_segment_requests(sources, build_property_record, 0);
+#else
     if (check_segment_requests(sources, build_property_record, 0) || check_property_pages(sources))
         return 1;
     property_disk_enabled = 1;
     return check_segment_requests(sources, read_property_page, PROPERTY_KINDS);
+#endif
 }

@@ -29,6 +29,10 @@ _start:
     csrc mstatus, t0
     li t0, 0x6800                // MPP = S, FS = Dirty
     csrs mstatus, t0
+#ifdef FUMA_RV64_UCD_JOURNAL
+    li t0, 2
+    csrs mcounteren, t0
+#endif
     lla t0, .Lentry
     ld t0, 0(t0)
     csrw mepc, t0
@@ -40,7 +44,66 @@ _start:
 .section .text.start,"ax"
 .Lguest:
     li sp, 0x47ffd000           // Стек растёт вниз от страницы таблицы Sv39
-#ifdef FUMA_RV64_GRAPH_JSON
+#ifdef FUMA_RV64_UCD_JOURNAL
+    lla s0, .Ljournal
+    lla s1, .LjournalEnd
+    sub s1, s1, s0
+    lla s2, .LinitialQueries
+    li s3, 9
+    addi sp, sp, -48
+    mv s4, sp
+.LverifyUCD:
+    mv a0, s0
+    mv a1, s1
+    mv a2, s3
+    li a3, 0x110000
+    call .Lresolve
+    sd a0, 0(s4)
+    sd a1, 8(s4)
+    lla t0, .LinitialQueryCount
+    ld t0, 0(t0)
+    mv t1, s2
+.LucdQuery:
+    beqz t0, .Lfailure
+    ld t2, 0(t1)
+    ld t3, 8(t1)
+    beq t2, s3, .LucdQueryVersion
+.LucdQueryNext:
+    addi t1, t1, 32
+    addi t0, t0, -1
+    j .LucdQuery
+.LucdQueryVersion:
+    li t2, 0x110000
+    bne t3, t2, .LucdQueryNext
+    ld t2, 16(t1)
+    bne a1, t2, .Lfailure
+    ld s5, 24(t1)
+    call .Lcrc
+    bne a0, s5, .Lfailure
+    addi s3, s3, 1
+    addi s4, s4, 16
+    li t0, 12
+    bne s3, t0, .LverifyUCD
+    ld a0, 0(sp)
+    ld a1, 8(sp)
+    ld a2, 16(sp)
+    ld a3, 24(sp)
+    ld a4, 32(sp)
+    ld a5, 40(sp)
+    addi sp, sp, 48
+    call fuma_check_graphemes
+    tail fuma_guest_report
+.Lfailure:
+    li a0, 1
+    tail fuma_guest_report
+#include "разрешить-начальный-журнал.S.inc"
+    .section .rodata
+    .p2align 3
+#include FUMA_INITIAL_QUERIES
+.Ljournal:
+    .incbin FUMA_INITIAL_JOURNAL
+.LjournalEnd:
+#elif defined(FUMA_RV64_GRAPH_JSON)
     call fuma_check_graph
     tail fuma_guest_report
 #else
