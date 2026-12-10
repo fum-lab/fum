@@ -163,12 +163,14 @@ static int build_property_page(PropertySpan source, unsigned kind, uint32_t bloc
 }
 
 static uint32_t property_page_builds, property_disk_hits;
-static PropertyPage property_disk_pages[2];
+static PropertyPage property_disk_pages[2 * PROPERTY_KINDS];
 static uint32_t property_disk_page_count;
 
 extern const PropertyPage *fuma_try_property_disk_page(unsigned kind, uint32_t block);
 extern int fuma_publish_property_disk_page(const PropertyPage *page);
 static unsigned property_disk_published, property_disk_enabled;
+static uint32_t property_request_disk_block = UINT32_MAX;
+static unsigned property_request_disk_published;
 
 uint32_t fuma_property_disk_hits(void) { return property_disk_hits; }
 
@@ -201,6 +203,11 @@ int fuma_build_property_page(const unsigned char *start, const unsigned char *en
     }
     if (build_property_page((PropertySpan){start, end}, kind, block, page)) return 1;
     ++property_page_builds;
+    if (property_disk_enabled && block == property_request_disk_block &&
+        !(property_request_disk_published & (1U << kind))) {
+        if (fuma_publish_property_disk_page(page)) return 1;
+        property_request_disk_published |= 1U << kind;
+    }
     if (property_disk_enabled && kind == 0 && block == 3 && !property_disk_published) {
         if (fuma_publish_property_disk_page(page)) return 1;
         property_disk_published = 1;

@@ -102,7 +102,25 @@ perl -ne '
     END { die "missing expansion source" unless $found }
 ' "$scratch/queries.inc" > "$scratch/expansion-page.bin"
 expansion_crc=$(perl -MCompress::Raw::Zlib=crc32 -0777 -ne 'print crc32($_)' "$scratch/expansion-page.bin")
-for variant in journal changed changed-gcb changed-fce disk disk-corrupt disk-write disk-measure disk-multi disk-multi-corrupt disk-composition-write disk-composition-replay disk-composition-rebuild disk-expansion-rebuild disk-source-missing disk-source-corrupt; do
+ucd="$repo/Источники/URL/https/www.unicode.org/Public/17.0.0/ucd"
+property_inputs=("$ucd/auxiliary/GraphemeBreakProperty.txt/response.body.txt"
+    "$ucd/DerivedCoreProperties.txt/response.body.txt" "$ucd/emoji/emoji-data.txt/response.body.txt")
+property_crc=()
+for kind in 0 1 2; do
+    perl -ne '
+        BEGIN { $kind = shift @ARGV }
+        if (/^\s*([0-9A-F]+)(?:\.\.([0-9A-F]+))?\s*;\s*(\w+)/) {
+            my ($first,$last,$property) = (hex($1),hex($2 // $1),$3);
+            die "nonempty request property block" if $first <= 511 && $last >= 256 &&
+                ($kind == 0 || ($kind == 1 && $property eq "InCB") || ($kind == 2 && $property eq "Extended_Pictographic"));
+        }
+        END { print pack("V4", 0x110000, 1, $kind, 0), "\0" x (4096-16) }
+    ' "$kind" "${property_inputs[$kind]}" > "$scratch/request-property-$kind.bin"
+    property_crc+=("$(perl -MCompress::Raw::Zlib=crc32 -0777 -ne 'print crc32($_)' "$scratch/request-property-$kind.bin")")
+done
+request_property_flags=("-DFUMA_UCD_REQUEST_GCB_CRC=${property_crc[0]}"
+    "-DFUMA_UCD_REQUEST_INCB_CRC=${property_crc[1]}" "-DFUMA_UCD_REQUEST_EMOJI_CRC=${property_crc[2]}")
+for variant in journal changed changed-gcb changed-fce disk disk-corrupt disk-write disk-measure disk-multi disk-multi-corrupt disk-composition-write disk-composition-replay disk-composition-rebuild disk-expansion-rebuild disk-property-damaged disk-property-evicted disk-source-missing disk-source-corrupt; do
     stem="$scratch/$variant"
     journal="$stem.bin"
     disk_flags=()
@@ -111,24 +129,33 @@ for variant in journal changed changed-gcb changed-fce disk disk-corrupt disk-wr
         hits=0
         if [[ $variant == disk || $variant == disk-measure || $variant == disk-multi-corrupt ||
               $variant == disk-composition-replay || $variant == disk-composition-rebuild ||
-              $variant == disk-expansion-rebuild ]]; then hits=2; fi
+              $variant == disk-expansion-rebuild || $variant == disk-property-* ]]; then hits=2; fi
         if [[ $variant == disk-multi ]]; then hits=4; fi
         disk_flags=(-DFUMA_A64_UCD_DISK "-DFUMA_UCD_DISK_CRC=$page_crc" "-DFUMA_UCD_DISK_HITS=$hits")
         if [[ $variant == disk-composition-write ]]; then
             disk_flags+=(-DFUMA_A64_UCD_DISK_WRITE -DFUMA_UCD_DISK_REQUESTS=5
-                -DFUMA_UCD_NORMALIZATION_MODE=5 "-DFUMA_UCD_COMPOSITION_CRC=$composition_crc"
-                "-DFUMA_UCD_EXPANSION_CRC=$expansion_crc")
+                -DFUMA_UCD_NORMALIZATION_MODE=53 -DFUMA_UCD_REQUEST_IO=15 "-DFUMA_UCD_COMPOSITION_CRC=$composition_crc"
+                "-DFUMA_UCD_EXPANSION_CRC=$expansion_crc" "${request_property_flags[@]}")
         elif [[ $variant == disk-composition-replay ]]; then
-            disk_flags+=(-DFUMA_UCD_DISK_REQUESTS=1 -DFUMA_UCD_NORMALIZATION_MODE=10
-                "-DFUMA_UCD_COMPOSITION_CRC=$composition_crc" "-DFUMA_UCD_EXPANSION_CRC=$expansion_crc")
+            disk_flags+=(-DFUMA_UCD_DISK_REQUESTS=1 -DFUMA_UCD_NORMALIZATION_MODE=10 -DFUMA_UCD_REQUEST_IO=5
+                "-DFUMA_UCD_COMPOSITION_CRC=$composition_crc" "-DFUMA_UCD_EXPANSION_CRC=$expansion_crc"
+                "${request_property_flags[@]}")
         elif [[ $variant == disk-composition-rebuild ]]; then
             disk_flags+=(-DFUMA_A64_UCD_DISK_WRITE -DFUMA_UCD_DISK_REQUESTS=3
-                -DFUMA_UCD_NORMALIZATION_MODE=9 "-DFUMA_UCD_COMPOSITION_CRC=$composition_crc"
-                "-DFUMA_UCD_EXPANSION_CRC=$expansion_crc")
+                -DFUMA_UCD_NORMALIZATION_MODE=9 -DFUMA_UCD_REQUEST_IO=7 "-DFUMA_UCD_COMPOSITION_CRC=$composition_crc"
+                "-DFUMA_UCD_EXPANSION_CRC=$expansion_crc" "${request_property_flags[@]}")
         elif [[ $variant == disk-expansion-rebuild ]]; then
             disk_flags+=(-DFUMA_A64_UCD_DISK_WRITE -DFUMA_UCD_DISK_REQUESTS=3
-                -DFUMA_UCD_NORMALIZATION_MODE=6 "-DFUMA_UCD_COMPOSITION_CRC=$composition_crc"
-                "-DFUMA_UCD_EXPANSION_CRC=$expansion_crc")
+                -DFUMA_UCD_NORMALIZATION_MODE=6 -DFUMA_UCD_REQUEST_IO=7 "-DFUMA_UCD_COMPOSITION_CRC=$composition_crc"
+                "-DFUMA_UCD_EXPANSION_CRC=$expansion_crc" "${request_property_flags[@]}")
+        elif [[ $variant == disk-property-* ]]; then
+            mode=26
+            requests=7
+            if [[ $variant == disk-property-evicted ]]; then mode=58; requests=11; fi
+            disk_flags+=(-DFUMA_A64_UCD_DISK_WRITE -DFUMA_UCD_DISK_REQUESTS=3
+                "-DFUMA_UCD_NORMALIZATION_MODE=$mode" "-DFUMA_UCD_REQUEST_IO=$requests"
+                "-DFUMA_UCD_COMPOSITION_CRC=$composition_crc"
+                "-DFUMA_UCD_EXPANSION_CRC=$expansion_crc" "${request_property_flags[@]}")
         elif [[ $variant == disk-source-* ]]; then
             journal="$scratch/changed.bin"
             if [[ $variant == disk-source-missing ]]; then journal="$scratch/source-missing.bin"; fi
@@ -182,8 +209,11 @@ compare_normalization_disk() {
     dd if="$disk" bs=512 count=8 2>/dev/null | cmp "$scratch/ucd-page.bin" -
     dd if="$disk" bs=512 skip=16 count=8 2>/dev/null | cmp "$scratch/composition-page.bin" -
     dd if="$disk" bs=512 skip=24 count=8 2>/dev/null | cmp "$scratch/expansion-page.bin" -
+    for kind in 0 1 2; do
+        dd if="$disk" bs=512 skip=$((32 + 8 * kind)) count=8 2>/dev/null | cmp "$scratch/request-property-$kind.bin" -
+    done
 }
-dd if=/dev/zero of="$scratch/composition-written.bin" bs=512 count=32 2>/dev/null
+dd if=/dev/zero of="$scratch/composition-written.bin" bs=512 count=56 2>/dev/null
 bounded "$output/vz" --проверить-arm64 "$scratch/disk-composition-write.Image" \
     "$scratch/composition-written.bin" --запись > "$scratch/composition-write.stdout"
 printf 'FUMA:VZ:PSCI:OFF\n' | cmp - "$scratch/composition-write.stdout"
@@ -205,6 +235,14 @@ for page in composition expansion; do
         printf 'FUMA:VZ:PSCI:OFF\n' | cmp - "$scratch/$page-$variant.stdout"
         compare_normalization_disk "$scratch/$page-$variant.bin"
     done
+done
+perl -0777 -pe 'substr($_, 32*512+12, 1) ^= "\x01"' "$scratch/composition-written.bin" > "$scratch/property-damaged.bin"
+perl -0777 -pe 'substr($_, 32*512, 3*4096) = "\0" x (3*4096)' "$scratch/composition-written.bin" > "$scratch/property-evicted.bin"
+for variant in damaged evicted; do
+    bounded "$output/vz" --проверить-arm64 "$scratch/disk-property-$variant.Image" \
+        "$scratch/property-$variant.bin" --запись > "$scratch/property-$variant.stdout"
+    printf 'FUMA:VZ:PSCI:OFF\n' | cmp - "$scratch/property-$variant.stdout"
+    compare_normalization_disk "$scratch/property-$variant.bin"
 done
 printf 'Apple VM: пары NFC, раскрытие и CCC прочитаны после перезапуска и восстановлены побайтно после независимых подмен и вытеснений\n'
 for variant in missing corrupt; do

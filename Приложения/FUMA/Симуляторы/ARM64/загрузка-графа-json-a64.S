@@ -112,6 +112,13 @@ _start:
 #endif
     bl fuma_check_normalization_journal
     add sp, sp, #80
+#ifdef FUMA_UCD_REQUEST_IO
+    cbnz w0, .Lwait
+    adr x9, .Lavail
+    ldrh w10, [x9, #2]
+    cmp w10, #(FUMA_UCD_DISK_REQUESTS + FUMA_UCD_REQUEST_IO)
+    b.ne .Lwait
+#endif
 #else
     bl fuma_check_graph
 #endif
@@ -259,6 +266,11 @@ fuma_try_property_disk_page:
 #ifdef FUMA_UCD_EXPANSION_CRC
     .word 5, 1, 24, FUMA_UCD_EXPANSION_CRC
 #endif
+#ifdef FUMA_UCD_REQUEST_GCB_CRC
+    .word 0, 1, 32, FUMA_UCD_REQUEST_GCB_CRC
+    .word 1, 1, 40, FUMA_UCD_REQUEST_INCB_CRC
+    .word 2, 1, 48, FUMA_UCD_REQUEST_EMOJI_CRC
+#endif
 .LucdDiskCatalogEnd:
     .balign 8
 .LucdDiskDevice:
@@ -267,6 +279,7 @@ fuma_try_property_disk_page:
 fuma_publish_property_disk_page:
 #ifdef FUMA_A64_UCD_DISK_WRITE
     mov x1, #0
+    mov w2, #4096
 #ifdef FUMA_UCD_COMPOSITION_CRC
     ldr w9, [x0, #8]
     cmp w9, #4
@@ -279,7 +292,16 @@ fuma_publish_property_disk_page:
     mov x9, #24
     csel x1, x9, x1, eq
 #endif
-    mov w2, #4096
+#ifdef FUMA_UCD_REQUEST_GCB_CRC
+    ldr w9, [x0, #8]
+    cmp w9, #2
+    b.hi .LucdWriteDisk
+    ldr w10, [x0, #4]
+    cmp w10, #1
+    b.ne .LucdWriteDisk
+    mov x10, #32
+    add x1, x10, x9, lsl #3
+#endif
 .LucdWriteDisk:
     stp x23, x30, [sp, #-48]!
     mrs x10, SCTLR_EL1

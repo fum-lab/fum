@@ -505,21 +505,41 @@ static int journal_string_request(const PropertySpan *properties, PropertySpan u
     return JOURNAL_STRING_OK;
 }
 
-static int check_journal_expansion_disk(const PropertySpan *properties, PropertySpan unicode,
-                                        unsigned mode, uint32_t source_crc) {
+static int check_journal_request_disk(const PropertySpan *properties, JournalComposition *composition,
+                                      unsigned mode, PropertyRange sources) {
     const unsigned char bytes[] = {0xc7, 0xba};
-    JournalExpansion expansion = {.source = unicode};
-    int replay = mode == COMPOSITION_DISK_REPLAY;
-    if (journal_load_expansion(&expansion, 0x01fa, source_crc) != replay) return 1;
+    JournalExpansion expansion = {.source = composition->unicode};
+    int composition_replay = (mode & 3) == COMPOSITION_DISK_REPLAY;
+    int expansion_replay = ((mode >> 2) & 3) == COMPOSITION_DISK_REPLAY;
+    uint32_t expected_builds = mode >> 4;
+    if (journal_load_compositions(composition, sources) != composition_replay ||
+        journal_load_expansion(&expansion, 0x01fa, sources.first) != expansion_replay) return 1;
+    property_request_disk_block = 1;
+    property_cache.count = property_cache.used = 0;
+    uint32_t builds = property_page_builds, hits = property_disk_hits;
+    uint32_t pair_searches = 0, pair_hits = 0;
     for (unsigned attempt = 0; attempt < 2; ++attempt) {
         JournalStringResult result;
-        if (journal_string_request(properties, unicode, bytes, sizeof(bytes), 0, 0, &expansion, &result) ||
+        if (journal_string_request(properties, composition->unicode, bytes, sizeof(bytes), 0,
+                composition, &expansion, &result) ||
             result.count != 2 || result.scalar_boundaries[0] != 0 || result.scalar_boundaries[1] != 1 ||
             result.byte_boundaries[0] != 0 || result.byte_boundaries[1] != 2 ||
-            !equal(result.normalized, UCD_KEY("65,778,769,")) || expansion.searches != (uint32_t)!replay)
+            !equal(result.normalized, UCD_KEY("506,")) || expansion.searches != (uint32_t)!expansion_replay ||
+            property_cache.count != 1 || property_cache.blocks[0].block != 1 ||
+            property_page_builds - builds != expected_builds ||
+            property_disk_hits - hits != PROPERTY_KINDS - expected_builds)
             return 1;
+        if (attempt) {
+            if (composition->searches != pair_searches || composition->hits <= pair_hits) return 1;
+        } else {
+            pair_searches = composition->searches;
+            pair_hits = composition->hits;
+            if (pair_searches != (composition_replay ? 0U : 2U)) return 1;
+        }
     }
-    return replay ? 0 : journal_publish_expansion(&expansion, source_crc);
+    property_request_disk_block = UINT32_MAX;
+    if (!composition_replay && journal_publish_compositions(composition, sources)) return 1;
+    return expansion_replay ? 0 : journal_publish_expansion(&expansion, sources.first);
 }
 
 static int check_journal_string_request(const PropertySpan *properties, PropertySpan unicode,
@@ -575,22 +595,17 @@ int fuma_check_normalization_journal(const JournalResource *sources, unsigned di
     PropertySpan exclusion_source = {sources[4].bytes, sources[4].bytes + sources[4].length};
     JournalComposition lookup = {.unicode = unicode_source, .exclusions = exclusion_source};
     PropertyRange composition_sources = {0};
-    unsigned composition_mode = disk_mode & 3, expansion_mode = disk_mode >> 2;
-    if (disk_mode && !journal_compose_sources(queries, query_count, &composition_sources)) return 1;
-    if (composition_mode &&
-        journal_load_compositions(&lookup, composition_sources) != (composition_mode == COMPOSITION_DISK_REPLAY))
-        return 1;
     const uint32_t chain[] = {0x41, 0x030a, 0x0301};
-    if (check_journal_composition(&lookup, chain, 3, 0, UCD_KEY("506,")) ||
-        ((lookup.searches == 0) != (composition_mode == COMPOSITION_DISK_REPLAY))) return 1;
-    if (composition_mode == COMPOSITION_DISK_COLD && journal_publish_compositions(&lookup, composition_sources))
-        return 1;
-    const uint32_t searches = lookup.searches, hits = lookup.hits;
-    if (check_journal_composition(&lookup, chain, 3, 0, UCD_KEY("506,")) ||
-        lookup.searches != searches || lookup.hits <= hits) return 1;
-    if (expansion_mode &&
-        check_journal_expansion_disk(properties, unicode_source, expansion_mode, composition_sources.first))
-        return 1;
+    if (disk_mode) {
+        if (!journal_compose_sources(queries, query_count, &composition_sources) ||
+            check_journal_request_disk(properties, &lookup, disk_mode, composition_sources)) return 1;
+    } else {
+        if (check_journal_composition(&lookup, chain, 3, 0, UCD_KEY("506,")) || !lookup.searches) return 1;
+        const uint32_t searches = lookup.searches, hits = lookup.hits;
+        if (check_journal_composition(&lookup, chain, 3, 0, UCD_KEY("506,")) ||
+            lookup.searches != searches || lookup.hits <= hits) return 1;
+    }
+    const uint32_t searches = lookup.searches;
     if (check_journal_composition(&lookup, (uint32_t[]){0x1100, 0x1161, 0x11a8}, 3, 0,
             UCD_KEY("44033,")) || lookup.searches != searches) return 1;
     if (check_journal_string_request(properties, unicode_source, &lookup)) return 1;
