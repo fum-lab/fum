@@ -2,18 +2,33 @@
 # stdin содержит git archive точной ревизии из fum-lab/linux.
 set -euo pipefail
 test "$(uname -sm)" = 'Linux aarch64'
+case ${2:-arm64} in
+  arm64) serial=(SERIAL_AMBA_PL011 SERIAL_AMBA_PL011_CONSOLE) ;;
+  riscv)
+    export ARCH=riscv CROSS_COMPILE=riscv64-linux-gnu-
+    serial=(SERIAL_8250 SERIAL_8250_CONSOLE SERIAL_OF_PLATFORM)
+    ;;
+  *) printf 'Неизвестный профиль ядра: %s\n' "$2" >&2; exit 2 ;;
+esac
 mkdir ядро
 cd ядро
-tar --exclude='*.py' -xf -
+if [[ ${3:-} == --архив-github ]]; then
+  tar -z --strip-components=1 --exclude='*.py' -xf -
+else
+  tar --exclude='*.py' -xf -
+fi
 test "$(make -s kernelversion)" = "${1:-6.12.120}"
 export KBUILD_BUILD_USER=fuma KBUILD_BUILD_HOST=linux KBUILD_BUILD_TIMESTAMP='2026-12-01 00:00:00 UTC'
 export KBUILD_BUILD_VERSION=1
 make tinyconfig
-for option in PRINTK MULTIUSER TTY SERIAL_AMBA_PL011 SERIAL_AMBA_PL011_CONSOLE BLK_DEV_INITRD RD_GZIP BINFMT_ELF BINFMT_SCRIPT PROC_FS SYSFS TMPFS SHMEM DEVTMPFS FUTEX EPOLL EVENTFD SIGNALFD TIMERFD POSIX_TIMERS ADVISE_SYSCALLS FILE_LOCKING SYSCTL; do
+for option in PRINTK MULTIUSER TTY "${serial[@]}" BLK_DEV_INITRD RD_GZIP BINFMT_ELF BINFMT_SCRIPT PROC_FS SYSFS TMPFS SHMEM DEVTMPFS FUTEX EPOLL EVENTFD SIGNALFD TIMERFD POSIX_TIMERS ADVISE_SYSCALLS FILE_LOCKING SYSCTL; do
   scripts/config -e "$option"
 done
 scripts/config -d SMP -d NET -d MODULES -d BLOCK -d LOCALVERSION_AUTO --set-str LOCALVERSION "-fuma"
 scripts/config -e PCI -e PCI_HOST_GENERIC -e VIRTIO_MENU -e VIRTIO_PCI -e VIRTIO_MMIO -e VIRTIO_CONSOLE
+if [[ ${ARCH:-arm64} == riscv ]]; then
+  scripts/config -e 64BIT -e MMU -e RISCV_SBI -e NONPORTABLE -e RISCV_INTC -e RISCV_SBI_V01
+fi
 if test -f /virtio-block; then
   scripts/config -e BLOCK -e VIRTIO_BLK
 fi
@@ -28,4 +43,4 @@ if test -f /virtio-block; then
   done
 fi
 make -j6 Image
-sha256sum .config arch/arm64/boot/Image
+sha256sum .config "arch/${ARCH:-arm64}/boot/Image"
