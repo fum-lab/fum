@@ -2,6 +2,12 @@ page_image=vz-history-auto
 assemble "$page_image" "${page_args[@]}" -DFUMA_VZ_PAGE_PAGING -DFUMA_TEST_LAZY_PAGE \
     "-DFUMA_PAGE_FRAMES=$frames" "$bank_code" -DFUMA_PAGE_HISTORY -DFUMA_PAGE_HISTORY_DISK -DFUMA_PAGE_AUTO
 [[ $(wc -c < "$output/$page_image.Image") -le 65536 ]]
+cache_history="$temp/early"
+if [[ $page_cache_address == "${history_recipes[5]}" ]]; then
+    cache_history="$temp/history"
+else
+    [[ $page_cache_address == "${history_recipes[0]}" ]] || exit 2
+fi
 cp "$temp/seed" "$temp/auto-seed"
 truncate -s $((112 * 512)) "$temp/auto-seed"
 /usr/bin/perl -MCompress::Raw::Zlib=crc32 -e '
@@ -18,7 +24,7 @@ truncate -s $((112 * 512)) "$temp/auto-seed"
     seek($disk,82*512,0) or die $!;
     print {$disk} $record,pack("V",crc32($record)) or die $!;
     close($disk) or die $!;
-' -- "$temp/early" "$temp/auto-seed"
+' -- "$cache_history" "$temp/auto-seed"
 cache_receipts="$temp/auto-receipts.jsonl"
 : > "$cache_receipts"
 record_cache_result() {
@@ -33,19 +39,19 @@ record_cache_result() {
 for variant in hit absent wrong-key corrupt wrong-bytes false-hit; do
     cp "$temp/auto-seed" "$disk"
     /usr/bin/perl -MCompress::Raw::Zlib=crc32 -e '
-        my ($history,$file,$variant)=@ARGV;
+        my ($history,$file,$variant,$address)=@ARGV;
         open(my $input,"<:raw",$history) or die $!;
         local $/;
-        my $page=substr(<$input>,24,4096);
+        my $page=substr(<$input>,$address-4096,4096);
         my $candidate=$page;
         substr($candidate,160,1)=chr(ord(substr($candidate,160,1))^1)
             if $variant eq "corrupt" || $variant eq "wrong-bytes";
-        my $key=4120 + ($variant eq "wrong-key" ? 8 : 0);
+        my $key=$address + ($variant eq "wrong-key" ? 8 : 0);
         my $crc=crc32($variant eq "corrupt" ? $page : $candidate);
         my $record="FUMPGC02" . pack("Q<2 V",0x123456789000,$key,$crc) . "\0"x480;
         my $count=$variant eq "hit" || $variant eq "false-hit" ? 0 : 8;
         open(my $disk,"+<:raw",$file) or die $!;
-        print {$disk} pack("V4 Q<3",0,1,1,0,0x123456789000,0,4120),
+        print {$disk} pack("V4 Q<3",0,1,1,0,0x123456789000,0,$address),
             "\0"x32,pack("V",$count),"\0"x436 or die $!;
         seek($disk,40*512,0) or die $!;
         print {$disk} $candidate or die $!;
@@ -54,7 +60,7 @@ for variant in hit absent wrong-key corrupt wrong-bytes false-hit; do
             print {$disk} $record,pack("V",crc32($record)) or die $!;
         }
         close($disk) or die $!;
-    ' -- "$temp/early" "$disk" "$variant"
+    ' -- "$cache_history" "$disk" "$variant" "$page_cache_address"
     cp "$disk" "$expected"
     status=0
     guest_pages > "$temp/auto.stdout" 2> "$temp/auto.stderr" || status=$?
@@ -82,13 +88,14 @@ fi
 /usr/bin/perl -MCompress::Raw::Zlib=crc32 -e '
     open(my $history,"<:raw",$ARGV[0]) or die $!;
     local $/;
-    my $page=substr(<$history>,24,4096);
+    my $address=$ARGV[2];
+    my $page=substr(<$history>,$address-4096,4096);
     open(my $data,">:raw",$ARGV[1]) or die $!;
     print {$data} $page or die $!;
     close($data) or die $!;
-    my $record="FUMPGC02" . pack("Q<2 V",0x123456789000,4120,crc32($page)) . "\0"x480;
+    my $record="FUMPGC02" . pack("Q<2 V",0x123456789000,$address,crc32($page)) . "\0"x480;
     print $record,pack("V",crc32($record));
-' -- "$temp/early" "$temp/auto-payload" > "$temp/auto-publication"
+' -- "$cache_history" "$temp/auto-payload" "$page_cache_address" > "$temp/auto-publication"
 cp "$temp/auto-seed" "$disk"
 for operation in prepare cold publish cached reject; do
     case "$operation" in
@@ -99,9 +106,10 @@ for operation in prepare cold publish cached reject; do
         reject) count=0; publish=1 ;;
     esac
     /usr/bin/perl -e '
-        print pack("V4 Q<3",0,1,1,0,0x123456789000,0,4120),
-            "\0"x32,pack("V2",@ARGV),"\0"x432;
-    ' -- "$count" "$publish" > "$temp/auto-command"
+        my ($address,$count,$publish)=@ARGV;
+        print pack("V4 Q<3",0,1,1,0,0x123456789000,0,$address),
+            "\0"x32,pack("V2",$count,$publish),"\0"x432;
+    ' -- "$page_cache_address" "$count" "$publish" > "$temp/auto-command"
     dd if="$temp/auto-command" of="$disk" bs=512 count=1 conv=notrunc 2>/dev/null
     cp "$disk" "$expected"
     case "$operation" in
@@ -121,9 +129,9 @@ for operation in prepare cold publish cached reject; do
     record_cache_result "$operation" "$status" "$count"
 done
 if "$page_cache_receipt"; then
-    jq -es --arg imageSHA256 "$(shasum -a 256 < "$output/$page_image.Image" | cut -d' ' -f1)" '
+    jq -es --argjson address "$page_cache_address" --arg imageSHA256 "$(shasum -a 256 < "$output/$page_image.Image" | cut -d' ' -f1)" '
         {"схема":"fum.a64-vz-page-cache.1","адресСтраницы":"0x0000123456789000",
-         "адресРезультата":4120,"образSHA256":$imageSHA256,"случаи":.}' "$cache_receipts"
+         "адресРезультата":$address,"образSHA256":$imageSHA256,"случаи":.}' "$cache_receipts"
 else
     printf 'Apple VM: незавершённая публикация потребовала пересчёта; после подтверждения — подкачка без вычислений; повторная публикация отклонена\n'
 fi
