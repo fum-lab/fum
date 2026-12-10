@@ -2097,7 +2097,6 @@ case "${1:-}" in
         ;;
     --vz-прямые-undefined-mrs-el0|--vz-прямые-undefined-msr-el0|--vz-прямые-undefined-sys-el0|--vz-прямые-перехваты-el0|--vz-отказы-dlr-dspsr-el0|--vz-перехваты-tdcc-el0|--vz-отказы-активных-приоритетов-el0|--vz-отказы-слотов-отладки-el0)
         [[ $# == 2 && $2 == --квитанция ]] || exit 2
-        build_vz
         stem="vz-${1#--vz-}"
         source="$source_dir/проба-прямых-undefined-el0.S"
         fixture=${1#--vz-}
@@ -2110,12 +2109,19 @@ case "${1:-}" in
             --vz-отказы-активных-приоритетов-el0) flags+=(-DFUMA_GIC_AP) ;;
             --vz-отказы-слотов-отладки-el0) flags+=(-DFUMA_DEBUG_SLOTS) ;;
         esac
-        if [[ ! -f "$cases" ]]; then
+        if [[ "$fixture" != прямые-* ]]; then
+            if [[ ! -s ${FUMA_A64_CONDITIONAL_CASES:-} ]]; then
+                printf 'Укажите файл набора условных проб в FUMA_A64_CONDITIONAL_CASES\n' >&2
+                exit 2
+            fi
             cases="$output/$stem.cases.json"
             jq -e --arg fixture "$fixture" '.[$fixture] | arrays | select(length>0)' \
-                "$source_dir/условные-отказы-el0.json" > "$cases"
+                "$FUMA_A64_CONDITIONAL_CASES" > "$cases"
         fi
-        jq -er '.[] | "    .inst 0x" + .["слово"]' "$cases" > "$output/$stem.inc"
+        jq -er 'if length>0 and all(.[]."слово"; test("^[0-9a-f]{8}$"))
+                then .[] | "    .inst 0x" + ."слово"
+                else error("Неверное машинное слово пробы EL0") end' "$cases" > "$output/$stem.inc"
+        build_vz
         flags+=("-DFUMA_EXPECTED_EC=$exception_class" "-DFUMA_WORDS=\"$output/$stem.inc\"")
         assemble_source "$stem" "$source" "${flags[@]}"
         assemble_source "$stem-control" "$source" "${flags[@]}" -DFUMA_BAD

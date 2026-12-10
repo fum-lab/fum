@@ -38,6 +38,8 @@ fuma_a64_timed инвентарь AARCHMRS формы bash "$p/инвентар�
 bash "$p/сверить-кодирование-целых.sh" "$build/формы.json" >&2
 fuma_a64_timed инвентарь AARCHMRS признаки bash "$p/инвентарь-aarchmrs.sh" "$source_dir" --признаки > "$build/признаки.json"
 fuma_a64_timed инвентарь AARCHMRS регистры bash "$p/инвентарь-aarchmrs.sh" "$source_dir" --регистры > "$build/регистры.json"
+jq -ne -L "$p" --slurpfile registers "$build/регистры.json" \
+    -f "$p/породить-условные-отказы-el0.jq" > "$build/условные-отказы-el0.json"
 bash "$p/проверить.sh" --vz-процессор-расширенный --дополнительные-id > "$build/снимок.json"
 image_base_id=$(shasum -a 256 < "$FUMA_A64_OUTPUT/vz-cpu.Image" | cut -d' ' -f1)
 disk_base_id=$(shasum -a 256 < "$FUMA_A64_OUTPUT/vz-cpu-1.bin" | cut -d' ' -f1)
@@ -462,9 +464,10 @@ if [[ ${2:-} == --исполнение ]]; then
     bash "$p/проверить.sh" --vz-прямые-undefined-msr-el0 --квитанция > "$build/прямые-undefined-msr-el0.json"
     bash "$p/проверить.sh" --vz-прямые-undefined-sys-el0 --квитанция > "$build/прямые-undefined-sys-el0.json"
     bash "$p/проверить.sh" --vz-прямые-перехваты-el0 --квитанция > "$build/прямые-перехваты-el0.json"
-    jq -r 'keys[]' "$p/условные-отказы-el0.json" |
+    jq -r 'keys[]' "$build/условные-отказы-el0.json" |
         while IFS= read -r scenario; do
-            bash "$p/проверить.sh" "--vz-$scenario" --квитанция |
+            FUMA_A64_CONDITIONAL_CASES="$build/условные-отказы-el0.json" \
+                bash "$p/проверить.sh" "--vz-$scenario" --квитанция |
                 jq -ce --arg scenario "$scenario" '{($scenario):.}' || exit
         done | jq -se 'add' > "$build/условные-квитанции-el0.json"
     if jq -e '."признаки".FEAT_DIT == true' "$build/условия.json" >/dev/null; then
@@ -974,6 +977,6 @@ jq -e --arg snapshotMode extra-id --argjson requireObserved "$require_observed" 
     jq -e --slurpfile actual "$build/dczid-dit-el0.json" --slurpfile registers "$build/регистры.json" -f "$p/сверить-dczid-dit-el0.jq" |
     jq -e --slurpfile reads "$build/прямые-undefined-mrs-el0.json" --slurpfile writes "$build/прямые-undefined-msr-el0.json" --slurpfile readCases "$p/прямые-undefined-mrs-el0.json" --slurpfile writeCases "$p/прямые-undefined-msr-el0.json" --slurpfile system "$build/прямые-undefined-sys-el0.json" --slurpfile systemCases "$p/прямые-undefined-sys-el0.json" --slurpfile trap "$build/прямые-перехваты-el0.json" --slurpfile trapCases "$p/прямые-перехваты-el0.json" -f "$p/применить-прямые-undefined-el0.jq" |
     jq -e --slurpfile aliases "$p/псевдонимы-undefined-el0.json" -f "$p/свести-псевдонимы-undefined-el0.jq" |
-    jq -e --slurpfile actual "$build/условные-квитанции-el0.json" --slurpfile cases "$p/условные-отказы-el0.json" -f "$p/сверить-условные-отказы-el0.jq" |
+    jq -e --slurpfile actual "$build/условные-квитанции-el0.json" --slurpfile cases "$build/условные-отказы-el0.json" -f "$p/сверить-условные-отказы-el0.jq" |
     jq -e -f "$p/свести-метаданные-привязок-a64.jq" |
     jq -e -L "$p" --slurpfile registers "$build/регистры.json" -f "$p/сверить-условия-профиля-el0-el1.jq"

@@ -3018,7 +3018,20 @@ LOREA_EL1, LORN_EL1 и LORSA_EL1. Она требует нулевой LORID_EL1
 профиле Apple VM подтверждены все 24 позиции EL0 и все 59 позиций EL1.
 Свидетельства привязаны к условиям доступа, наблюдаемым в госте.
 
+Полный прогон строит набор проб из закреплённого AARCHMRS во временном
+каталоге. Для отдельной пробы задайте `aarchmrs` как каталог проверенного
+выпуска, а `scratch` как новый абсолютный рабочий каталог.
+
+```bash
+p=Приложения/FUMA/Симуляторы/ARM64
+bash "$p/инвентарь-aarchmrs.sh" "$aarchmrs" --регистры > "$scratch/регистры.json"
+jq -ne -L "$p" --slurpfile registers "$scratch/регистры.json" \
+    -f "$p/породить-условные-отказы-el0.jq" > "$scratch/случаи.json"
+FUMA_A64_CONDITIONAL_CASES="$scratch/случаи.json" FUMA_A64_OUTPUT="$scratch/гость" \
+    bash "$p/проверить.sh" --vz-отказы-dlr-dspsr-el0 --квитанция
+```
+
 <!-- FUM-MD-RECENCY:BEGIN -->
-<!-- last-content-edit: 2026-12-10 05:57:40 MSK -->
-<!-- content-sha256: sha256:94cb22c8308dd18011939d1e84b45bb4496d7b90c1e02f6aa09df2b8baa32457 -->
+<!-- last-content-edit: 2026-12-10 05:59:55 MSK -->
+<!-- content-sha256: sha256:3f289fa4bbdca75ac6aeaabef2f49ec84057ee5ae230fb80aa5107e3ea5af53c -->
 <!-- FUM-MD-RECENCY:END -->
