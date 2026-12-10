@@ -1327,7 +1327,7 @@ case "${1:-}" in
         printf 'Apple VM: два кадра RAM, версии 1 → 2 → 1, по 4096 байт через VirtIO\n'
         printf 'Apple VM: обе версии по 0x0000123456789000, первые результаты FUMA %s, %s, общая страница %s\n' "${values[0]}" "${values[8]}" "${values[16]}"
         ;;
-    --vz-отказы-actlr-nmi-el1|--vz-отказы-регистров-el2-на-el1|--vz-отказы-трансляции-el1|--vz-отказы-tlbi-el1|--vz-отказы-банков-el1|--vz-расхождение-rvbar-el1|--vz-расхождения-ras-el1|--vz-чтение-actlr-el1-el0|--vz-запись-actlr-el1-el0|--vz-отказы-команд-отладки-el1)
+    --vz-отказы-actlr-nmi-el1|--vz-отказы-регистров-el2-на-el1|--vz-отказы-трансляции-el1|--vz-отказы-tlbi-el1|--vz-отказы-банков-el1|--vz-расхождение-rvbar-el1|--vz-расхождения-ras-el1|--vz-расхождение-rmr-el1|--vz-чтение-actlr-el1-el0|--vz-запись-actlr-el1-el0|--vz-отказы-команд-отладки-el1)
         [[ $# == 2 && $2 == --квитанция && -f ${FUMA_A64_GRAPH_FORMS:-} ]] || exit 2
         build_vz
         stem=vz-actlr-nmi-el1
@@ -1345,7 +1345,7 @@ case "${1:-}" in
             names='["DCPS1_DC_exception","DCPS2_DC_exception","DCPS3_DC_exception","DRPS_64E_branch_reg","HLT_EX_exception","SYSL_RC_systeminstrs"]'
             instruction_pattern='^(dcps[123]|drps|hlt|sysl)$'
             probe_flags=(-DFUMA_DEBUG_INSTRUCTIONS)
-        elif [[ $1 == --vz-отказы-регистров-el2-на-el1 || $1 == --vz-отказы-трансляции-el1 || $1 == --vz-отказы-tlbi-el1 || $1 == --vz-отказы-банков-el1 || $1 == --vz-расхождение-rvbar-el1 || $1 == --vz-расхождения-ras-el1 ]]; then
+        elif [[ $1 == --vz-отказы-регистров-el2-на-el1 || $1 == --vz-отказы-трансляции-el1 || $1 == --vz-отказы-tlbi-el1 || $1 == --vz-отказы-банков-el1 || $1 == --vz-расхождение-rvbar-el1 || $1 == --vz-расхождения-ras-el1 || $1 == --vz-расхождение-rmr-el1 ]]; then
             stem=vz-el2-register-rejections
             cases="$source_dir/прямые-отказы-el2.json"
             instruction_pattern='^(mrs|msr)$'
@@ -1360,7 +1360,10 @@ case "${1:-}" in
             elif [[ $1 == --vz-отказы-банков-el1 ]]; then
                 stem=vz-banked-register-rejections
                 cases="$source_dir/отказы-банков-el1.json"
-            elif [[ $1 == --vz-расхождения-ras-el1 ]]; then
+            elif [[ $1 == --vz-расхождение-rmr-el1 ]]; then
+                stem=vz-rmr-el1
+                cases="$source_dir/расхождение-rmr-el1.json"
+            elif [[ $1 == --vz-расхождения-ras-el1 || $1 == --vz-расхождение-rmr-el1 ]]; then
                 stem=vz-ras-el1
                 cases="$source_dir/расхождения-ras-el1.json"
             elif [[ $1 == --vz-расхождение-rvbar-el1 ]]; then
@@ -1391,7 +1394,7 @@ case "${1:-}" in
             fi
         fi
         assemble_source "$stem" "$source" ${probe_flags[@]+"${probe_flags[@]}"}
-        if [[ $1 == --vz-расхождения-ras-el1 ]]; then
+        if [[ $1 == --vz-расхождения-ras-el1 || $1 == --vz-расхождение-rmr-el1 ]]; then
             control_flags=(-DFUMA_CONTROL_EXCEPTION_CLASS=0)
         fi
         assemble_source "$stem-control" "$source" "-D$control" ${control_flags[@]+"${control_flags[@]}"} ${probe_flags[@]+"${probe_flags[@]}"}
@@ -1402,7 +1405,7 @@ case "${1:-}" in
         profile=$(jq -ce --argjson names "$names" \
             --slurpfile words "$output/$stem.words.json" -f "$source_dir/сверить-кодировку-a64.jq" "$FUMA_A64_GRAPH_FORMS")
         expect_vz_shutdown "$output/$stem.Image" "$output/$stem.stdout"
-        if [[ $1 == --vz-расхождения-ras-el1 ]]; then
+        if [[ $1 == --vz-расхождения-ras-el1 || $1 == --vz-расхождение-rmr-el1 ]]; then
             expect_vz_timeout "$output/$stem-control.Image" "$output/$stem-control.stdout" "$output/$stem-control.stderr"
         else
             expect_vz_shutdown "$output/$stem-control.Image" "$output/$stem-control.stdout"
@@ -2066,6 +2069,56 @@ case "${1:-}" in
             --argjson controls "$(printf '%s\n' "${hashes[@]}" | jq -Rn '[inputs]')" \
             '{"сценарий":"--vz-lor-регистры-el1","уровень":1,"LORID_EL1":"0000000000000000",
               "проверенноеЗначение":"0000000000000000","слова":$words[0],"образSHA256":$image,"контролиSHA256":$controls}'
+        ;;
+    --vz-таймерное-состояние-el1)
+        [[ $# == 2 && $2 == --квитанция ]] || exit 2
+        build_vz
+        stem=vz-el1-timer-state
+        source="$source_dir/проба-таймерного-состояния-el1.S"
+        assemble_source "$stem" "$source" -DFUMA_CONTROL=0
+        words="$output/$stem.words.json"
+        "$llvm_bin/llvm-objdump" -d "$output/$stem.o" |
+            awk '$3 == "mrs" && $5 ~ /^(CurrentEL|CTR_EL0|CNT.*_EL0)$/ ||
+                 $3 == "msr" && ($4 ~ /^CNT.*_EL0,$/ || ($4 ~ /^DAIF(Set|Clr),$/ && $5 == "#0x2")) {print $2}' |
+            jq -Rn '[inputs]|unique' > "$words"
+        expect_vz_shutdown "$output/$stem.Image" "$output/$stem.stdout"
+        hashes=()
+        for index in 1 2 3 4; do
+            control="$stem-control-$index"
+            assemble_source "$control" "$source" "-DFUMA_CONTROL=$index"
+            expect_vz_timeout "$output/$control.Image" "$output/$control.stdout" "$output/$control.stderr"
+            hashes+=("$(shasum -a 256 < "$output/$control.Image" | cut -d' ' -f1)")
+        done
+        jq -cn --slurpfile words "$words" \
+            --arg image "$(shasum -a 256 < "$output/$stem.Image" | cut -d' ' -f1)" \
+            --argjson controls "$(printf '%s\n' "${hashes[@]}" | jq -Rn '[inputs]')" \
+            '{"сценарий":"--vz-таймерное-состояние-el1","уровень":1,"слова":$words[0],"образSHA256":$image,
+              "контролиSHA256":$controls,"таймерыВосстановлены":true}'
+        ;;
+    --vz-записи-отладки-el1)
+        [[ $# == 2 && $2 == --квитанция ]] || exit 2
+        build_vz
+        stem=vz-debug-register-writes-el1
+        source="$source_dir/проба-записей-отладки-el1.S"
+        assemble_source "$stem" "$source" -DFUMA_CONTROL=0
+        words="$output/$stem.words.json"
+        "$llvm_bin/llvm-objdump" -d "$output/$stem.o" |
+            awk '$3 == "mrs" && $5 ~ /^(DBGPRCR|OSDLR)_EL1$/ ||
+                 $3 == "msr" && $4 ~ /^(DBGPRCR|OSDLR)_EL1,$/ {print $2}' |
+            jq -Rn '[inputs]' > "$words"
+        expect_vz_shutdown "$output/$stem.Image" "$output/$stem.stdout"
+        hashes=()
+        for index in 1 2; do
+            control="$stem-control-$index"
+            assemble_source "$control" "$source" "-DFUMA_CONTROL=$index"
+            expect_vz_timeout "$output/$control.Image" "$output/$control.stdout" "$output/$control.stderr"
+            hashes+=("$(shasum -a 256 < "$output/$control.Image" | cut -d' ' -f1)")
+        done
+        jq -cn --slurpfile words "$words" \
+            --arg image "$(shasum -a 256 < "$output/$stem.Image" | cut -d' ' -f1)" \
+            --argjson controls "$(printf '%s\n' "${hashes[@]}" | jq -Rn '[inputs]')" \
+            '{"сценарий":"--vz-записи-отладки-el1","уровень":1,"слова":$words[0],"образSHA256":$image,
+              "контролиSHA256":$controls,"значениеСохранено":true}'
         ;;
     --vz-dbgclaim-el1)
         [[ $# == 2 && $2 == --квитанция ]] || exit 2

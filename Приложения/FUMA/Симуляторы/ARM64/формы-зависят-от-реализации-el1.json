@@ -1,0 +1,46 @@
+[
+  {
+    "регистр": "S1_<op1>_<Cn>_<Cm>_<op2>",
+    "операция": "A64.SYS",
+    "именаКодировок": [
+      "S1_<op1>_<Cn>_<Cm>_<op2>"
+    ],
+    "ветвь": {
+      "тип": "AST.Function",
+      "имя": "AArch64_ImpDefSysInstr"
+    }
+  },
+  {
+    "регистр": "S1_<op1>_<Cn>_<Cm>_<op2>",
+    "операция": "A64.SYSL",
+    "именаКодировок": [
+      "S1_<op1>_<Cn>_<Cm>_<op2>"
+    ],
+    "ветвь": {
+      "тип": "AST.Function",
+      "имя": "AArch64_ImpDefSysInstrWithResult"
+    }
+  },
+  {
+    "регистр": "S3_<op1>_<Cn>_<Cm>_<op2>",
+    "операция": "A64.MRS",
+    "именаКодировок": [
+      "S3_<op1>_C<Cn>_C<Cm>_<op2>"
+    ],
+    "ветвь": {
+      "тип": "AST.Function",
+      "имя": "AArch64_ImpDefSysRegRead"
+    }
+  },
+  {
+    "регистр": "S3_<op1>_<Cn>_<Cm>_<op2>",
+    "операция": "A64.MSRregister",
+    "именаКодировок": [
+      "S3_<op1>_C<Cn>_C<Cm>_<op2>"
+    ],
+    "ветвь": {
+      "тип": "AST.Function",
+      "имя": "AArch64_ImpDefSysRegWrite"
+    }
+  }
+]
