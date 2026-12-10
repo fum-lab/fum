@@ -130,6 +130,10 @@ if "$page_cache_provenance"; then
         "$page_cache_address" "$bank" "$temp/index.raw"
     "$probe" полный-индекс-apple-vm "$projection_dir/корень.json" "$projected_root" \
         4120 8280 "$temp/full-index.raw"
+    extra_bank=2
+    [[ $bank == 0 ]] || extra_bank=17
+    "$probe" проекция-индекса-apple-vm "$projection_dir/корень.json" "$projected_root" \
+        "$page_cache_address" "$extra_bank" "$temp/extra-index.raw"
     other_history="$temp/history"
     other_address=8280
     if [[ $bank == 1 ]]; then
@@ -141,11 +145,12 @@ if "$page_cache_provenance"; then
     ' -- "$other_address" "$other_history" > "$temp/other-history"
     cp "$temp/auto-seed" "$temp/other-disk"
     pack_page_history "$temp/other-history" "$temp/other-disk" archive
-    for variant in original full-index equivalent corrupt-index leaf-outside; do
+    for variant in original full-index extra-bank equivalent corrupt-index leaf-outside; do
         source_variant=$variant
         index_image="$temp/index.raw"
         case "$variant" in
             full-index) source_variant=original; index_image="$temp/full-index.raw" ;;
+            extra-bank) source_variant=original; index_image="$temp/extra-index.raw" ;;
             corrupt-index|leaf-outside) source_variant=original ;;
         esac
         /usr/bin/perl -MCompress::Raw::Zlib=crc32 -e '
@@ -190,6 +195,15 @@ if "$page_cache_provenance"; then
             die "index size" unless length($index)==128*512;
             substr($data,84*512,512)=substr($index,84*512,512);
             $data .= substr($index,112*512,16*512);
+            if ($variant eq "extra-bank") {
+                my ($old_bank,$old_header)= $address == 4120 ? (56,82) : (88,83);
+                my $bank=128+9*($ARGV[5]-2);
+                $data .= "\0"x(($bank+9)*512-length($data));
+                substr($data,$bank*512,4096)=substr($data,$old_bank*512,4096);
+                substr($data,($bank+8)*512,512)=substr($data,$old_header*512,512);
+                substr($data,$old_bank*512,4096)="\0"x4096;
+                substr($data,$old_header*512,512)="\0"x512;
+            }
             if ($variant eq "corrupt-index") {
                 my $byte=84*512+508;
                 substr($data,$byte,1)=chr(ord(substr($data,$byte,1)) ^ 1);
@@ -202,11 +216,11 @@ if "$page_cache_provenance"; then
             seek($disk,0,0) or die $!;
             print {$disk} $data or die $!;
             close($disk) or die $!;
-        ' -- "$disk" "$page_cache_address" "$variant" "$index_image" "$temp/other-disk"
+        ' -- "$disk" "$page_cache_address" "$variant" "$index_image" "$temp/other-disk" "$extra_bank"
         cp "$disk" "$expected"
         status=0
         guest_pages > "$temp/recipe-only.stdout" 2> "$temp/recipe-only.stderr" || status=$?
-        if [[ $variant == original || $variant == full-index ]]; then
+        if [[ $variant == original || $variant == full-index || $variant == extra-bank ]]; then
             [[ $status == 0 && ! -s "$temp/recipe-only.stderr" ]] || exit 1
             cmp <(printf 'FUMA:VZ:PSCI:OFF\n') "$temp/recipe-only.stdout"
             dd if="$disk" of="$temp/recipe-only-page" bs=512 skip=40 count=8 2>/dev/null

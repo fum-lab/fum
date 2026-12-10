@@ -291,6 +291,12 @@ private final class ПакетПроверкиПереноса: NSObject {}
     #expect(try вывестиПроекцию(прежнийХэшИндекса, в: отказПроекции).код == 1)
     #expect(!FileManager.default.fileExists(atPath: отказПроекции.path))
 
+    let отказБанка = папка.appendingPathComponent("неверный-банк.raw")
+    let неверныйБанк = try ЗапускПроверки(инструмент, ["проекция-индекса-apple-vm", индекс.path,
+        хэшИндекса, "12440", "18", отказБанка.path], папка: папка)
+    #expect(неверныйБанк.код == 1)
+    #expect(!FileManager.default.fileExists(atPath: отказБанка.path))
+
     let полныйКорень = папка.appendingPathComponent("корень-полного-индекса.json")
     let байтыПолногоКорня = try кодироватьИндекс([ссылкиИндекса[0], ссылкиИндекса[2]])
     try байтыПолногоКорня.write(to: полныйКорень)

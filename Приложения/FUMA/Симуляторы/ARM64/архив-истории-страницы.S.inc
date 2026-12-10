@@ -67,13 +67,13 @@
     mov x22, x6
     b .LpageIndexNext
 
-// Лист хранит включительный диапазон и номер одного из двух банков.
+// Лист хранит включительный диапазон и номер банка 0…17.
 .LpageSegmentLeaf:
     cmp w23, #1
     b.eq .LpageSegmentInvalid
     ldp x11, x12, [x10, #8]
     ldr x13, [x10, #24]
-    cmp x13, #1
+    cmp x13, #17
     b.hi .LpageSegmentInvalid
     cmp x11, x20
     b.lo .LpageSegmentInvalid
@@ -87,9 +87,20 @@
     b.hi .LpageSegmentInvalid
     adr x10, .LpageIndexReads
     str w23, [x10]
+    cmp x13, #2
+    b.hs .LpageSegmentExtraBank
     mov x21, #56
     add x21, x21, x13, lsl #5
     add x0, x13, #82
+    b .LpageSegmentPublication
+.LpageSegmentExtraBank:
+    // После области индекса каждый архив занимает восемь секторов
+    // данных и сектор публикации.
+    sub x13, x13, #2
+    add x21, x13, x13, lsl #3
+    add x21, x21, #128
+    add x0, x21, #8
+.LpageSegmentPublication:
     bl .LpageReadHistoryPublication
     ret x17
 .LpageSegmentInvalid:
