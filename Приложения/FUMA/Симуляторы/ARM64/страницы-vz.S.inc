@@ -677,6 +677,10 @@
     .balign 8
 .LpageRecipeParameters:
     .quad 0, 0
+#ifdef FUMA_PAGE_TRUSTED_RECIPE
+.LpageTrustedRecipe:
+#include FUMA_PAGE_TRUSTED_RECIPE
+#endif
 .LpageJournalReference:
     .quad 0
 .LpageHistoryMagic:
@@ -764,6 +768,19 @@
     b.hi .Lfailure
     cmp x5, #15
     b.hi .Lfailure
+#ifdef FUMA_PAGE_TRUSTED_RECIPE
+    adr x10, .LpageTrustedRecipe
+    ldp x9, x11, [x10]
+    cmp x12, x9
+    b.ne .Lfailure
+    cmp x4, x11
+    b.ne .Lfailure
+    ldp x9, x11, [x10, #16]
+    cmp x5, x9
+    b.ne .Lfailure
+    cmp x23, x11
+    b.ne .Lfailure
+#endif
     adr x10, .LpageRecipeParameters
     stp x4, x5, [x10]
     add x7, x8, x6

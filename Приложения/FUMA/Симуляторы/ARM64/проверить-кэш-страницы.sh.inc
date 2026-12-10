@@ -25,6 +25,65 @@ truncate -s $((112 * 512)) "$temp/auto-seed"
     print {$disk} $record,pack("V",crc32($record)) or die $!;
     close($disk) or die $!;
 ' -- "$cache_history" "$temp/auto-seed"
+if "$page_cache_provenance"; then
+    trusted_recipe="$temp/доверенный-рецепт.s"
+    jq -er --argjson address "$page_cache_address" '
+        ."рецепты"[] | select(."адресРезультата" == $address) |
+        [."адресРезультата", ."смещение", ."начало", ."вход"] |
+        all(.[]; type == "number" and . == floor and . >= 0) as $valid |
+        if $valid then ".quad " + (map(tostring) | join(", ")) else error("Неверный рецепт") end
+    ' "$page_recipes" > "$trusted_recipe"
+    assemble vz-history-provenance "${page_args[@]}" -DFUMA_VZ_PAGE_PAGING -DFUMA_TEST_LAZY_PAGE \
+        "-DFUMA_PAGE_FRAMES=$frames" "$bank_code" -DFUMA_PAGE_HISTORY -DFUMA_PAGE_HISTORY_DISK -DFUMA_PAGE_AUTO \
+        "-DFUMA_PAGE_TRUSTED_RECIPE=\"$trusted_recipe\""
+    [[ $(wc -c < "$output/vz-history-provenance.Image") -le 65536 ]] || exit 1
+    /usr/bin/perl -MCompress::Raw::Zlib=crc32 -e '
+        my ($file,$original,$modified,$address)=@ARGV;
+        open(my $input,"<:raw",$file) or die $!;
+        local $/;
+        my $data=<$input>;
+        sub save {
+            my ($path,$bytes)=@_;
+            open(my $disk,">:raw",$path) or die $!;
+            print {$disk} $bytes or die $!;
+            close($disk) or die $!;
+        }
+        substr($data,0,512)=pack("V4 Q<3",0,1,1,0,0x123456789000,0,$address)
+            . ("\0"x32) . pack("V",8) . ("\0"x436);
+        save($original,$data);
+        my $bank=56*512;
+        my ($params,$input_offset)=unpack("Q<2",substr($data,$bank+$address+16,16));
+        my ($bias,$start)=unpack("Q<2",substr($data,$bank+$params,16));
+        my $value=unpack("Q<",substr($data,$bank+$input_offset,8));
+        die "recipe" unless $bias >= $value && $start < 15;
+        substr($data,$bank+$params,16)=pack("Q<2",$bias-$value,$start+1);
+        my $header=82*512;
+        substr($data,$header+16,12)=pack("V3",map {crc32(substr($data,$bank+4096*$_,4096))} 0..2);
+        substr($data,$header+508,4)=pack("V",crc32(substr($data,$header,508)));
+        save($modified,$data);
+    ' -- "$temp/auto-seed" "$temp/provenance-original" "$temp/provenance-equivalent" "$page_cache_address"
+    for case_name in unpinned-equivalent pinned-original pinned-equivalent; do
+        case "$case_name" in
+            unpinned-equivalent) page_image=vz-history-auto; variant=equivalent; expected_status=0 ;;
+            pinned-original) page_image=vz-history-provenance; variant=original; expected_status=0 ;;
+            pinned-equivalent) page_image=vz-history-provenance; variant=equivalent; expected_status=4 ;;
+        esac
+        cp "$temp/provenance-$variant" "$disk"
+        status=0
+        guest_pages > "$temp/provenance.stdout" 2> "$temp/provenance.stderr" || status=$?
+        [[ $status == "$expected_status" ]] || exit 1
+        if [[ $status == 0 ]]; then
+            cmp <(printf 'FUMA:VZ:PSCI:OFF\n') "$temp/provenance.stdout"
+            [[ ! -s "$temp/provenance.stderr" ]] || exit 1
+        else
+            cmp <(printf 'FUMA:VZ:TIMEOUT\n') "$temp/provenance.stderr"
+            [[ ! -s "$temp/provenance.stdout" ]] || exit 1
+        fi
+        cmp "$temp/provenance-$variant" "$disk"
+        printf 'Apple VM: рецепт %s, %s — код %s\n' "$page_cache_address" "$case_name" "$status"
+    done
+    return 0
+fi
 cache_receipts="$temp/auto-receipts.jsonl"
 : > "$cache_receipts"
 record_cache_result() {
