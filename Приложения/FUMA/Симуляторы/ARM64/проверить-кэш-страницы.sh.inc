@@ -39,14 +39,22 @@ record_cache_result() {
 for variant in hit absent wrong-key corrupt wrong-bytes false-hit; do
     cp "$temp/auto-seed" "$disk"
     /usr/bin/perl -MCompress::Raw::Zlib=crc32 -e '
-        my ($history,$file,$variant,$address)=@ARGV;
+        my ($history,$file,$variant,$address,$first_address)=@ARGV;
         open(my $input,"<:raw",$history) or die $!;
         local $/;
-        my $page=substr(<$input>,$address-4096,4096);
+        my $bytes=<$input>;
+        my $page=substr($bytes,$address-4096,4096);
         my $candidate=$page;
         substr($candidate,160,1)=chr(ord(substr($candidate,160,1))^1)
             if $variant eq "corrupt" || $variant eq "wrong-bytes";
         my $key=$address + ($variant eq "wrong-key" ? 8 : 0);
+        my $earlier_page = $address != $first_address
+            && ($variant eq "wrong-key" || $variant eq "false-hit");
+        if ($earlier_page) {
+            $key=$first_address;
+            $candidate=substr($bytes,$key-4096,4096);
+            die "different result expected" if $candidate eq $page;
+        }
         my $crc=crc32($variant eq "corrupt" ? $page : $candidate);
         my $record="FUMPGC02" . pack("Q<2 V",0x123456789000,$key,$crc) . "\0"x480;
         my $count=$variant eq "hit" || $variant eq "false-hit" ? 0 : 8;
@@ -55,12 +63,12 @@ for variant in hit absent wrong-key corrupt wrong-bytes false-hit; do
             "\0"x32,pack("V",$count),"\0"x436 or die $!;
         seek($disk,40*512,0) or die $!;
         print {$disk} $candidate or die $!;
-        if ($variant ne "absent" && $variant ne "false-hit") {
+        if ($earlier_page || ($variant ne "absent" && $variant ne "false-hit")) {
             seek($disk,86*512,0) or die $!;
             print {$disk} $record,pack("V",crc32($record)) or die $!;
         }
         close($disk) or die $!;
-    ' -- "$cache_history" "$disk" "$variant" "$page_cache_address"
+    ' -- "$cache_history" "$disk" "$variant" "$page_cache_address" "${history_recipes[0]}"
     cp "$disk" "$expected"
     status=0
     guest_pages > "$temp/auto.stdout" 2> "$temp/auto.stderr" || status=$?
