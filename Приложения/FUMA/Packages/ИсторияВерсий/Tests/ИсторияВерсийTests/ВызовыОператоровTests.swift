@@ -34,14 +34,19 @@ func холодныйПовторИстории(сегмент: Data, режим
     процесс.arguments = [".", режим]
     процесс.environment = ["PATH": каталог.path, "HOME": каталог.path,
                            "GIT_CEILING_DIRECTORIES": каталог.deletingLastPathComponent().path]
-    let ввод = Pipe(), вывод = Pipe()
+    let путьВхода = каталог.appendingPathComponent("вход.json")
+    let путьВывода = каталог.appendingPathComponent("наблюдения.json")
+    try вход.write(to: путьВхода)
+    try Data().write(to: путьВывода)
+    let ввод = try FileHandle(forReadingFrom: путьВхода)
+    defer { try? ввод.close() }
+    let вывод = try FileHandle(forWritingTo: путьВывода)
+    defer { try? вывод.close() }
     процесс.standardInput = ввод
     процесс.standardOutput = вывод
     let завершился = DispatchSemaphore(value: 0)
     процесс.terminationHandler = { _ in завершился.signal() }
     try процесс.run()
-    try ввод.fileHandleForWriting.write(contentsOf: вход)
-    try ввод.fileHandleForWriting.close()
     let итог = завершился.wait(timeout: .now() + .seconds(5))
     if итог == .timedOut {
         kill(процесс.processIdentifier, SIGKILL)
@@ -50,7 +55,7 @@ func холодныйПовторИстории(сегмент: Data, режим
     try #require(итог == .success, "Повтор истории в отдельном процессе превысил 5 секунд")
     try #require(процесс.terminationReason == .exit && процесс.terminationStatus == 0)
     #expect(try Data(contentsOf: архив) == сегмент)
-    return try вывод.fileHandleForReading.readToEnd() ?? Data()
+    return try Data(contentsOf: путьВывода)
 }
 
 @Test func вызовыПовторяютсяПоСохранённымВерсиям() throws {
@@ -189,6 +194,7 @@ func холодныйПовторИстории(сегмент: Data, режим
     let каталог = try создатьКаталогПроверкиИстории("скаляры-соседней-ветви-\(UUID())")
     defer { try? FileManager.default.removeItem(at: каталог) }
     let сегмент = каталог.appendingPathComponent("сегмент.fumobs")
+    let количество = 8192
     let источник: СсылкаНаВерсиюFUMA
     let ссылка: СсылкаНаВерсиюFUMA
     let прямая: СсылкаНаВерсиюFUMA
@@ -196,7 +202,7 @@ func холодныйПовторИстории(сегмент: Data, режим
     do {
         let история = try ИсторияВызововОператоровFUMA(каталог: каталог, план: план)
         try история.сохранитьОпределение(Data(contentsOf: исходник))
-        источник = try история.вызвать(байты: Data([0xD1, 0x91]))
+        источник = try история.вызвать(байты: Data(String(repeating: "ё", count: количество).utf8))
         try #require(история.перейти(.отменить) == .отменено)
         try история.сохранитьОпределение(Data(#"""
         {"схема":"fum.определение-оператора.2","идентификатор":"число","версия":1,
@@ -211,7 +217,7 @@ func холодныйПовторИстории(сегмент: Data, режим
          "правила":[],"шаги":[{"идентификатор":"упаковка","оператор":"упаковать-слова",
            "аргументы":{"ширина":4,"порядок":"BE"}}]}
         """#.utf8))
-        прямая = try история.вызвать(скаляры: [1105])
+        прямая = try история.вызвать(скаляры: Array(repeating: 1105, count: количество))
         let сбой = try история.вызватьСЗаписьюОтказа(скаляры: [55296])
         let доОтказа = try Data(contentsOf: сегмент)
         let ложный = СсылкаНаВерсиюFUMA(номер: источник.номер, хэшЗаписи: прямая.хэшЗаписи)
@@ -234,7 +240,8 @@ func холодныйПовторИстории(сегмент: Data, режим
     #expect(причины.достигнуты.contains(источник.адрес))
     #expect(причины.недоступны.isEmpty)
     let повтор = try читатель.повторить(ссылка)
-    #expect(повтор.результат == .байты([0, 0, 4, 81]))
+    let ожидаемыеБайты: [UInt8] = (0..<количество).flatMap { _ in [0, 0, 4, 81] }
+    #expect(повтор.результат == .байты(ожидаемыеБайты))
     #expect(повтор == (try читатель.повторить(прямая)))
     let холодные = try холодныйПовторИстории(сегмент: доЧтения, режим: "--наблюдения-вызовов",
         вход: JSONEncoder().encode([ссылка, прямая]))
