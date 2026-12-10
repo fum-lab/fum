@@ -215,7 +215,11 @@ struct FUMStructuringOperatorMemoryProbe {
         }
         let отпечаток = снятьФлаг("--отпечаток=")
         let отпечатокОтчёта = снятьФлаг("--сверить-отчёт=")
+        let выпуск = снятьФлаг("--выпустить=")
         guard (2...18).contains(параметры.count) else { throw CocoaError(.fileReadInvalidFileName) }
+        if выпуск != nil, отпечаток == nil || отпечатокОтчёта == nil || параметры.count < 3 {
+          throw OperatorMemoryError.invalidFixture("Для выпуска нужны оба отпечатка и граф остатка первым кандидатом")
+        }
         let начало = параметры.startIndex
         let запись = try ВоспроизводимыйГраф.открыть(
           URL(fileURLWithPath: параметры[начало]), отпечаток: отпечаток)
@@ -227,6 +231,9 @@ struct FUMStructuringOperatorMemoryProbe {
           let отказ = ["код": "отпечаток-отчёта", "пояснение": "Предпросмотр утраты не совпал с ожидаемым SHA-256"]
           try FileHandle.standardError.write(contentsOf: каноническиеДанные(отказ) + Data([10]))
           exit(EXIT_FAILURE)
+        }
+        if let выпуск, let графОстатка = кандидаты.first {
+          try запись.выпуститьОстаток(исключая: поля, под: графОстатка, в: URL(fileURLWithPath: выпуск))
         }
         try FileHandle.standardOutput.write(contentsOf: байты)
         return
@@ -272,7 +279,7 @@ struct FUMStructuringOperatorMemoryProbe {
             FUMStructuringOperatorMemoryProbe повторить-параллельно <файл-записи>
             FUMStructuringOperatorMemoryProbe сравнить-графы <файл-записи> <граф-кандидат.json>
             FUMStructuringOperatorMemoryProbe сравнить-с-доступным-сечением <файл-записи> <граф-кандидат.json>
-            FUMStructuringOperatorMemoryProbe предпросмотр-утраты [--отпечаток=sha256:…] [--сверить-отчёт=sha256:…] <файл-записи> <список-полей.json> [графы-кандидаты.json ...]
+            FUMStructuringOperatorMemoryProbe предпросмотр-утраты [--отпечаток=sha256:…] [--сверить-отчёт=sha256:…] [--выпустить=путь] <файл-записи> <список-полей.json> [графы-кандидаты.json ...]
             FUMStructuringOperatorMemoryProbe повторить-с-сечением <файл-записи> (выводит весь сохранённый вход)
 
           The default run is local, deterministic, fixture-only, and performs no external effects.
