@@ -1,5 +1,6 @@
 import Darwin
 import Foundation
+import КонтейнерНаблюдений
 import Testing
 @testable import ИсполнениеОператора
 
@@ -146,4 +147,54 @@ private let часы = "Foundation.Date.timeIntervalSinceReferenceDate()"
     #expect(код == 4)
     #expect(отчёт.шаги.map(\.состояние) == [.изИстории])
     #expect(отчёт.шаги.first?.текущийОтвет == nil)
+}
+
+@Test @MainActor func сверкаСценыЧитаетИтогПоСсылкамНаОтветы() async throws {
+    let путь = FileManager.default.temporaryDirectory
+        .appendingPathComponent("fum-сцена-\(UUID())", isDirectory: true)
+    try FileManager.default.createDirectory(at: путь, withIntermediateDirectories: false,
+        attributes: [.posixPermissions: 0o700])
+    defer { try? FileManager.default.removeItem(at: путь) }
+    let физический = try #require(realpath(путь.path, nil))
+    defer { free(физический) }
+    let каталог = URL(fileURLWithPath: String(cString: физический), isDirectory: true)
+    let id: String
+    do {
+        let журнал = try ЖурналСобытийСцены(каталог: каталог)
+        let вход = try журнал.начать(элемент: "surface", источник: "pointer", окно: nil, поля: [:],
+            программа: [.init(операция: делениеDouble, аргументы: ["1": "64", "2": "2"])])
+        id = вход.событие
+        let ответ = ОтветШагаСцены("32")
+        try журнал.сохранитьВызов(вход, номер: 1, аргументы: ["1": "64", "2": "2"])
+        try журнал.сохранитьОтвет(вход, номер: 1, ответ: ответ)
+        _ = try журнал.завершить(вход, ответы: [ответ], ошибка: nil)
+    }
+
+    let безОтвета = каталог.appendingPathComponent("нет-ответа", isDirectory: true)
+    try FileManager.default.createDirectory(at: безОтвета, withIntermediateDirectories: false,
+        attributes: [.posixPermissions: 0o700])
+    let итог: Data
+    do {
+        let сегмент = try Сегмент(кореньДанных: каталог, запись: false)
+        let неполнаяКопия = try Сегмент(кореньДанных: безОтвета, запись: true)
+        итог = try сегмент.извлечь(id + ":исход")
+        for запись in сегмент.записи where запись.описание.идентификатор != id + ":ответ-1" {
+            let описание = запись.описание
+            _ = try неполнаяКопия.добавить(описание, данные: сегмент.извлечь(описание.идентификатор))
+        }
+    }
+    let поля = try #require(JSONSerialization.jsonObject(with: итог) as? [String: Any])
+    #expect(поля["ответы"] == nil)
+    #expect(поля["ответовИзШагов"] as? Int == 1)
+    let прежнийИтог = try JSONEncoder().encode(ЖурналСобытийСцены.Исход(
+        событие: id, ответы: [ОтветШагаСцены("32")], ошибка: nil))
+    #expect(итог.count < прежнийИтог.count)
+    let событие = try #require(UUID(uuidString: id))
+    #expect(throws: ОшибкаКонтейнера.повреждение) {
+        try ЖурналСобытийСцены.наблюдение(каталог: безОтвета, событие: событие)
+    }
+    let наблюдение = try ЖурналСобытийСцены.наблюдение(каталог: каталог, событие: событие)
+    #expect(наблюдение.исход?.ответы.first?.результат == "32")
+    let сверка = try await ЖурналСобытийСцены.сверить(каталог: каталог, событие: событие)
+    #expect(сверка.код == 0)
 }
