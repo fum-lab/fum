@@ -524,6 +524,7 @@ func отправить(_ запрос: Запрос, _ результат: Resu
     try обработать("освободить-значение") { try память.освободить($0) }
 }
 #if canImport(Metal)
+import CoreGraphics
 import Foundation
 import Metal
 
@@ -537,7 +538,21 @@ public struct РастрMetal {
     public let исходник: String
     public var устройство: String { gpu.name }
     private let gpu: any MTLDevice
+    private let очередь: any MTLCommandQueue
     private let конвейер: any MTLComputePipelineState
+
+    /// Шейдер уже располагает строки маски сверху вниз, как требует источник изображения.
+    public static func изображениеМаски(_ маска: [UInt8], ширина: Int, высота: Int) throws -> CGImage {
+        guard (1...2048).contains(ширина), (1...2048).contains(высота), маска.count == ширина * высота
+        else { throw Ошибка.предел }
+        guard let буфер = CGDataProvider(data: Data(маска) as CFData),
+              let изображение = CGImage(width: ширина, height: высота, bitsPerComponent: 8,
+                  bitsPerPixel: 8, bytesPerRow: ширина, space: CGColorSpaceCreateDeviceGray(),
+                  bitmapInfo: [], provider: буфер, decode: nil, shouldInterpolate: false, intent: .defaultIntent)
+        else { throw Ошибка.выполнение }
+        return изображение
+    }
+
     public static func покрытие(_ пути: [[[Int]]], _ ширина: Int, _ высота: Int, msl: String) throws -> [UInt8] {
         guard (1...64).contains(ширина), (1...64).contains(высота),
               пути.count <= 128 else { throw Ошибка.предел }
@@ -548,30 +563,41 @@ public struct РастрMetal {
     }
 
     init(msl: String) throws {
-        guard let gpu = MTLCreateSystemDefaultDevice() else { throw Ошибка.устройство }
+        guard let gpu = MTLCreateSystemDefaultDevice(), let очередь = gpu.makeCommandQueue() else {
+            throw Ошибка.устройство
+        }
 
         let библиотека = try gpu.makeLibrary(source: msl, options: nil)
         guard let функция = библиотека.makeFunction(name: "coverage") else { throw Ошибка.команда }
         конвейер = try gpu.makeComputePipelineState(function: функция)
         self.gpu = gpu
+        self.очередь = очередь
         исходник = msl
     }
 
     public struct Сцена {
+        fileprivate struct Контур {
+            let рёбра: Range<Int>
+            let минимум, максимум: SIMD2<Float>
+        }
         fileprivate var рёбра: [SIMD4<Float>] = []
+        fileprivate var контуры: [Контур] = []
         public init() {}
-        public mutating func добавить(_ команды: [[Int]], масштаб: Double, x: Double, y: Double) throws {
+        public mutating func добавить(_ команды: [[Int]], масштаб: Double, x: Double, y: Double,
+                                      зеркально: Bool = false) throws {
             guard (3...258).contains(команды.count), команды[0].first == 0, команды[0].count == 3,
                   команды.last == [3], масштаб > 0, масштаб.isFinite,
-                  рёбра.count + команды.count * 2 <= 8192 else { throw Ошибка.предел }
+                  рёбра.count + команды.count * 2 <= 262_144 else { throw Ошибка.предел }
             func точка(_ к: [Int], _ i: Int) throws -> SIMD2<Float> {
-                let a = x + Double(к[i]) * масштаб / 2, b = y + Double(к[i+1]) * масштаб / 2
+                let a = x + Double(к[i]) * (зеркально ? -масштаб : масштаб) / 2, b = y + Double(к[i+1]) * масштаб / 2
                 guard abs(a) <= 16384, abs(b) <= 16384 else { throw Ошибка.предел }
                 return SIMD2(Float(a),Float(b))
             }
             let начало = try точка(команды[0], 1)
             var p = начало
             var новые: [SIMD4<Float>] = []
+            var минимум = начало
+            var максимум = начало
             for (i, к) in команды.dropFirst().enumerated() {
                 let q, c: SIMD2<Float>
                 switch к.first {
@@ -583,42 +609,173 @@ public struct РастрMetal {
                 if p != q || c != p {
                     новые.append(SIMD4(p.x,p.y,q.x,q.y))
                     новые.append(SIMD4(c.x,c.y,к.first == 2 ? 1 : 0,0))
+                    минимум = SIMD2(min(минимум.x, q.x, c.x), min(минимум.y, q.y, c.y))
+                    максимум = SIMD2(max(максимум.x, q.x, c.x), max(максимум.y, q.y, c.y))
                 }
                 p = q
             }
-            рёбра += новые
+            if !новые.isEmpty {
+                let диапазон = рёбра.count..<(рёбра.count + новые.count)
+                контуры.append(.init(рёбра: диапазон, минимум: минимум, максимум: максимум))
+                рёбра += новые
+            }
+        }
+    }
+
+    public struct Кадр {
+        let покрытие: any MTLBuffer
+        public let ширина, высота: Int
+        public var устройство: any MTLDevice { покрытие.device }
+
+        public func прочитатьМаску() throws -> [UInt8] {
+            let число = ширина * высота
+            let указатель = покрытие.contents().bindMemory(to: UInt32.self, capacity: число)
+            return try withExtendedLifetime(покрытие) {
+                try UnsafeBufferPointer(start: указатель, count: число).map {
+                    guard let уровень = UInt8(exactly: $0) else { throw Ошибка.выполнение }
+                    return уровень
+                }
+            }
         }
     }
 
     public func маска(_ сцена: Сцена, ширина: Int, высота: Int) throws -> [UInt8] {
-        guard (1...2048).contains(ширина), (1...2048).contains(высота),
-              ширина * высота * (сцена.рёбра.count / 2) <= 500_000_000 else { throw Ошибка.предел }
-        let n = ширина * высота
-        let данные = сцена.рёбра.isEmpty ? [SIMD4<Float>.zero] : сцена.рёбра
-        let вход = данные.withUnsafeBytes { gpu.makeBuffer(bytes: $0.baseAddress!, length: $0.count, options: .storageModeShared) }
-        guard let вход, let выход = gpu.makeBuffer(length: n * 4, options: .storageModeShared),
-              let очередь = gpu.makeCommandQueue(), let команда = очередь.makeCommandBuffer(),
-              let вычисление = команда.makeComputeCommandEncoder() else { throw Ошибка.устройство }
-        let результат = выход.contents().bindMemory(to: UInt32.self, capacity: n)
-        результат.initialize(repeating: UInt32.max, count: n)
-        var размер = SIMD4<UInt32>(UInt32(ширина),UInt32(высота),UInt32(сцена.рёбра.count/2),0)
-        вычисление.setComputePipelineState(конвейер)
-        вычисление.setBuffer(вход, offset: 0, index: 0)
-        вычисление.setBytes(&размер, length: 16, index: 1)
-        вычисление.setBuffer(выход, offset: 0, index: 2)
+        try кадр(сцена, ширина: ширина, высота: высота).прочитатьМаску()
+    }
+
+    struct Заливка {
+        let x, y: Range<Int>
+    }
+
+    /// Участок заливки совпадает с целью удаления. Чёрные пиксели глифа сохраняются.
+    func выделитьУдаление(_ заливки: [Заливка], на кадр: Кадр) {
+        let пиксели = кадр.покрытие.contents().bindMemory(to: UInt32.self, capacity: кадр.ширина * кадр.высота)
+        for заливка in заливки {
+            let x = заливка.x.clamped(to: 0..<кадр.ширина)
+            let y = заливка.y.clamped(to: 0..<кадр.высота)
+            for строка in y {
+                let начало = (кадр.высота - 1 - строка) * кадр.ширина
+                for столбец in x {
+                    let индекс = начало + столбец
+                    пиксели[индекс] += ((255 - пиксели[индекс]) * 86 + 127) / 255
+                }
+            }
+        }
+    }
+
+    func наложитьМетку(_ команды: [[Int]], х: Int, зеркально: Bool,
+                      на кадр: Кадр, сохраняя заливки: [Заливка]) throws -> Кадр {
+        var сцена = Сцена()
+        try сцена.добавить(команды, масштаб: 1, x: Double(х), y: 0, зеркально: зеркально)
+        guard let контур = сцена.контуры.first else { return кадр }
+        let лево = max(0, Int(контур.минимум.x.rounded(.down)))
+        let право = min(кадр.ширина, Int(контур.максимум.x.rounded(.up)))
+        let низ = max(0, Int(контур.минимум.y.rounded(.down)))
+        let верх = min(кадр.высота, Int(контур.максимум.y.rounded(.up)))
+        guard лево < право, низ < верх else { return кадр }
+
+        var участок = Сцена()
+        try участок.добавить(команды, масштаб: 1, x: Double(х - лево), y: Double(-низ), зеркально: зеркально)
+        let ширинаМетки = право - лево
+        let высотаМетки = верх - низ
+        let маска = try self.кадр(участок, ширина: ширинаМетки, высота: высотаМетки)
+        guard let буфер = gpu.makeBuffer(bytes: кадр.покрытие.contents(), length: кадр.покрытие.length,
+                                         options: .storageModeShared) else { throw Ошибка.устройство }
+        let фон = буфер.contents().bindMemory(to: UInt32.self, capacity: кадр.ширина * кадр.высота)
+        let метка = маска.покрытие.contents().bindMemory(to: UInt32.self, capacity: ширинаМетки * высотаМетки)
+        withExtendedLifetime(маска) {
+            for y in 0..<высотаМетки {
+                let строка = (кадр.высота - верх + y) * кадр.ширина + лево
+                let занятые = заливки.filter { $0.y.contains(верх - 1 - y) }
+                for x in 0..<ширинаМетки {
+                    if занятые.contains(where: { $0.x.contains(лево + x) }) { continue }
+                    фон[строка + x] = max(фон[строка + x], метка[y * ширинаМетки + x])
+                }
+            }
+        }
+        return Кадр(покрытие: буфер, ширина: кадр.ширина, высота: кадр.высота)
+    }
+
+    public func кадр(_ сцена: Сцена, ширина: Int, высота: Int) throws -> Кадр {
+        guard (1...2048).contains(ширина), (1...2048).contains(высота) else { throw Ошибка.предел }
+        let число = ширина * высота
+        let байтовПикселя = MemoryLayout<UInt32>.stride
+        guard let выход = gpu.makeBuffer(length: число * байтовПикселя, options: .storageModeShared)
+        else { throw Ошибка.устройство }
+        выход.contents().bindMemory(to: UInt32.self, capacity: число).initialize(repeating: 0, count: число)
+        let кадр = Кадр(покрытие: выход, ширина: ширина, высота: высота)
+        guard !сцена.рёбра.isEmpty else { return кадр }
+
+        // Концы рёбер и контрольные точки ограничивают кривые. За их пределами покрытие равно нулю.
+        var минимум = SIMD2<Float>(repeating: .infinity)
+        var максимум = SIMD2<Float>(repeating: -.infinity)
+        for контур in сцена.контуры {
+            минимум = SIMD2(min(минимум.x, контур.минимум.x), min(минимум.y, контур.минимум.y))
+            максимум = SIMD2(max(максимум.x, контур.максимум.x), max(максимум.y, контур.максимум.y))
+        }
+        let слева = max(0, Int(минимум.x.rounded(.down)))
+        let снизу = max(0, Int(минимум.y.rounded(.down)))
+        let справа = min(ширина, Int(максимум.x.rounded(.up)))
+        let сверху = min(высота, Int(максимум.y.rounded(.up)))
+        guard справа > слева, сверху > снизу else { return кадр }
+        guard let команда = очередь.makeCommandBuffer() else { throw Ошибка.устройство }
+        let рёбра = stride(from: 0, to: сцена.рёбра.count, by: 2).map { индекс in
+            let ребро = сцена.рёбра[индекс]
+            let контроль = сцена.рёбра[индекс + 1]
+            return (ребро, контроль, min(ребро.y, ребро.w, контроль.y), max(ребро.y, ребро.w, контроль.y))
+        }
         let группа = конвейер.threadExecutionWidth
-        вычисление.dispatchThreadgroups(MTLSize(width: (n+группа-1)/группа, height: 1, depth: 1),
-            threadsPerThreadgroup: MTLSize(width: группа, height: 1, depth: 1))
-        вычисление.endEncoding()
+        var бюджет = 500_000_000
+        func записатьПлитку(лево: Int, право: Int, низ: Int, верх: Int,
+                            контуры: [Сцена.Контур]) throws {
+            // За границей замкнутого контура его вклад в число обходов равен нулю.
+            let пересекают = контуры.lazy.filter { $0.минимум.x < Float(право) && $0.максимум.x > Float(лево) }
+                .flatMap { рёбра[($0.рёбра.lowerBound / 2)..<($0.рёбра.upperBound / 2)] }
+                .filter { $0.2 < Float(верх) && $0.3 > Float(низ) }
+            let рёбраПлитки = Array(пересекают)
+            guard !рёбраПлитки.isEmpty else { return }
+            let ширинаОбласти = право - лево
+            let байтовСтроки = ширинаОбласти * байтовПикселя
+            let площадь = ширинаОбласти * (верх - низ)
+            let стоимость = площадь * рёбраПлитки.count
+            guard рёбраПлитки.count <= 4096, стоимость <= бюджет else { throw Ошибка.предел }
+            бюджет -= стоимость
+            let смещение = SIMD4<Float>(Float(лево), Float(низ), Float(лево), Float(низ))
+            let контрольноеСмещение = SIMD4<Float>(Float(лево), Float(низ), 0, 0)
+            let данные = рёбраПлитки.flatMap { [$0.0 - смещение, $0.1 - контрольноеСмещение] }
+            let вход = данные.withUnsafeBytes { gpu.makeBuffer(bytes: $0.baseAddress!, length: $0.count, options: .storageModeShared) }
+            guard let вход, let область = gpu.makeBuffer(length: площадь * байтовПикселя, options: .storageModeShared),
+                  let вычисление = команда.makeComputeCommandEncoder() else { throw Ошибка.устройство }
+            область.contents().bindMemory(to: UInt32.self, capacity: площадь).initialize(repeating: UInt32.max, count: площадь)
+            var размер = SIMD4<UInt32>(UInt32(ширинаОбласти), UInt32(верх - низ), UInt32(рёбраПлитки.count), 0)
+            вычисление.setComputePipelineState(конвейер)
+            вычисление.setBuffer(вход, offset: 0, index: 0)
+            вычисление.setBytes(&размер, length: MemoryLayout<SIMD4<UInt32>>.stride, index: 1)
+            вычисление.setBuffer(область, offset: 0, index: 2)
+            вычисление.dispatchThreadgroups(MTLSize(width: (площадь + группа - 1) / группа, height: 1, depth: 1),
+                threadsPerThreadgroup: MTLSize(width: группа, height: 1, depth: 1))
+            вычисление.endEncoding()
+
+            guard let копирование = команда.makeBlitCommandEncoder() else { throw Ошибка.устройство }
+            for строка in 0..<(верх - низ) {
+                let начало = ((высота - верх + строка) * ширина + лево) * байтовПикселя
+                копирование.copy(from: область, sourceOffset: строка * байтовСтроки,
+                    to: выход, destinationOffset: начало, size: байтовСтроки)
+            }
+            копирование.endEncoding()
+        }
+        for низ in stride(from: снизу, to: сверху, by: 16) {
+            let верх = min(низ + 16, сверху)
+            let контуры = сцена.контуры.filter { $0.минимум.y < Float(верх) && $0.максимум.y > Float(низ) }
+            for лево in stride(from: слева, to: справа, by: 128) {
+                try записатьПлитку(лево: лево, право: min(лево + 128, справа), низ: низ,
+                    верх: верх, контуры: контуры)
+            }
+        }
         команда.commit()
         команда.waitUntilCompleted()
         guard команда.status == .completed else { throw Ошибка.выполнение }
-        return try withExtendedLifetime(выход) {
-            try UnsafeBufferPointer(start: результат, count: n).map {
-                guard let уровень = UInt8(exactly: $0) else { throw Ошибка.выполнение }
-                return уровень
-            }
-        }
+        return кадр
     }
 }
 #endif
