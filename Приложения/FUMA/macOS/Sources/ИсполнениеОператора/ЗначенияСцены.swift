@@ -51,6 +51,8 @@ struct СнимокЗначенийСцены: Codable {
         читать: "AppKit.NSSlider.minValue(NSSlider)", писать: "AppKit.NSSlider.minValue(NSSlider,Double) set")
     private static let максимум = Поле(имя: "максимум", тип: .число,
         читать: "AppKit.NSSlider.maxValue(NSSlider)", писать: "AppKit.NSSlider.maxValue(NSSlider,Double) set")
+    private static let изменитьРазмер = "AppKit.NSView.setFrameSize(NSView,Foundation.NSSize)"
+    private static let изменитьНачало = "AppKit.NSView.setFrameOrigin(NSView,Foundation.NSPoint)"
     private static let рамкаВида = Поле(имя: "рамка", тип: .рамка, читать: "AppKit.NSView.frame(NSView)",
         писать: "AppKit.NSView.frame(NSView,Foundation.NSRect) set")
 
@@ -103,7 +105,7 @@ struct СнимокЗначенийСцены: Codable {
         guard let цель = шаг.аргументы["1"],
               let объект = объекты.first(where: { "@" + $0.имя == цель }),
               шаг.аргументы["сохранить"] == nil else { return false }
-        let операция = шаг.операция == "AppKit.NSView.setFrameSize(NSView,Foundation.NSSize)"
+        let операция = шаг.операция == Self.изменитьРазмер || шаг.операция == Self.изменитьНачало
             ? Self.рамкаВида.писать : шаг.операция
         return объект.поля.contains { поле in
             поле.писать == операция && поле.дополнительные.allSatisfy { шаг.аргументы[$0.key] == $0.value }
@@ -148,8 +150,8 @@ struct СнимокЗначенийСцены: Codable {
                 else { throw Отказ.операция }
                 continue
             }
-            let меняетРазмер = шаг.операция == "AppKit.NSView.setFrameSize(NSView,Foundation.NSSize)"
-            let переносит = шаг.операция == "AppKit.NSView.setFrameOrigin(NSView,Foundation.NSPoint)"
+            let меняетРазмер = шаг.операция == Self.изменитьРазмер
+            let переносит = шаг.операция == Self.изменитьНачало
             guard меняетРазмер || переносит,
                   Set(аргументы.keys) == ["1", "2"],
                   let цель = аргументы["1"], цель.hasPrefix("@"),

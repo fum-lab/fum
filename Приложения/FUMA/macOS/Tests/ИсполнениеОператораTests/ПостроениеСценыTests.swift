@@ -297,7 +297,14 @@ enum РежимПроверкиСобытия: CaseIterable {
         #expect(try Data(contentsOf: сегмент) == байты)
         return
     }
-    guard режим != .переносВида, let версияПосле = сохранённаяВерсияПосле else { return }
+    guard let версияПосле = сохранённаяВерсияПосле else { return }
+    if режим == .переносВида {
+        let сравнение = try await ЖурналСобытийСцены.сверитьВСцене(
+            каталог: каталог, событие: событие, версияПосле: версияПосле)
+        #expect(сравнение.код == 0)
+        #expect(try Data(contentsOf: сегмент) == байты)
+        return
+    }
     struct ЧтениеБлока: Decodable {
         let версияСцены: UUID
         let редакция: String
