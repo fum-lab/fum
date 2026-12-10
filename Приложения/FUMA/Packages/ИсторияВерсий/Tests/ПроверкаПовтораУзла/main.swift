@@ -5,7 +5,8 @@ import ИсторияВерсий
 let аргументы = CommandLine.arguments
 let вызовы = аргументы.count == 3 && аргументы[2] == "--вызовы"
 let ветви = аргументы.count == 3 && аргументы[2] == "--ветви"
-guard аргументы.count == 2 || вызовы || ветви else { exit(64) }
+let снимкиВетвей = аргументы.count == 3 && аргументы[2] == "--снимки-ветвей"
+guard аргументы.count == 2 || вызовы || ветви || снимкиВетвей else { exit(64) }
 let каталог = URL(filePath: CommandLine.arguments[1], directoryHint: .isDirectory)
 let предел = 262_144
 var вход = Data()
@@ -48,6 +49,25 @@ if ветви {
         return Продолжение(номер: ветвь.номер, вход: ветвь.вход, снимок: ветвь.снимок, путь: путь)
     }
     try FileHandle.standardOutput.write(contentsOf: JSONEncoder().encode(пути))
+    exit(0)
+}
+
+if снимкиВетвей {
+    struct Замер: Encodable {
+        let снимки: [ПамятьПарногоУзла.Снимок]
+        let переходы: [Int]
+        let наносекунд: Int64
+    }
+    let адреса = try JSONDecoder().decode([Int?].self, from: вход)
+    guard (1...4).contains(адреса.count) else { exit(65) }
+    let часы = ContinuousClock()
+    let старт = часы.now
+    let читатель = try ИсторияПарногоУзлаFUMA(открыть: каталог, толькоЧтение: true)
+    let состояния = try адреса.map { try читатель.восстановление(к: $0) }
+    let время = старт.duration(to: часы.now).components
+    let замер = Замер(снимки: состояния.map(\.снимок), переходы: состояния.map(\.вычислено),
+        наносекунд: время.seconds * 1_000_000_000 + время.attoseconds / 1_000_000_000)
+    try FileHandle.standardOutput.write(contentsOf: JSONEncoder().encode(замер))
     exit(0)
 }
 
