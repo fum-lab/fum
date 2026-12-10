@@ -1,5 +1,6 @@
 import AppKit
 import Darwin
+import Dispatch
 import Testing
 import КонтейнерНаблюдений
 @testable import ИсполнениеОператора
@@ -333,6 +334,22 @@ enum РежимПроверкиСобытия: CaseIterable {
         #expect(throws: ПроверкаСобытияВСцене.Отказ.границы) {
             _ = try ЖурналСобытийСцены.прочитатьЛенту(каталог: каталог, событие: событие, версияПосле: версияДо)
         }
+        if значенияПоСсылке {
+            let копия = каталог.appendingPathComponent("холодный-читатель", isDirectory: true)
+            try FileManager.default.createDirectory(at: копия, withIntermediateDirectories: false,
+                attributes: [.posixPermissions: 0o700])
+            let файлКопии = копия.appendingPathComponent("сегмент.fumobs")
+            try байты.write(to: файлКопии)
+            #expect(try архивнаяКомандаСцены("--лента-события-сцены", в: копия, [событие, версияПосле])
+                == соСнимками + Data([10]))
+            #expect(try архивнаяКомандаСцены("--сверить-событие-сцены", в: копия, [событие])
+                == повтор.данные + Data([10]))
+            for версия in [версияДо, версияПосле, версияДо] {
+                let снимок = try ЖурналСобытийСцены.снимокПостроения(каталог: каталог, версия: версия)
+                #expect(try архивнаяКомандаСцены("--снимок-сцены", в: копия, [версия]) == снимок + Data([10]))
+            }
+            #expect(try Data(contentsOf: файлКопии) == байты)
+        }
         let часы = ContinuousClock()
         var длительности: [Duration] = []
         for _ in 0..<5 {
@@ -394,6 +411,36 @@ enum РежимПроверкиСобытия: CaseIterable {
     #expect(свойство.объект == "круг" && свойство.имя == "рамка")
     #expect(свойство.сохранённое == "[[10,20],[99,99]]")
     #expect(свойство.наблюдённое == "[[10,20],[255,255]]")
+}
+
+private final class МестоСборкиСцены: NSObject {}
+
+private func архивнаяКомандаСцены(_ команда: String, в каталог: URL, _ адреса: [UUID]) throws -> Data {
+    let процесс = Process()
+    процесс.executableURL = Bundle(for: МестоСборкиСцены.self).bundleURL.deletingLastPathComponent()
+        .appendingPathComponent("fum-mcp")
+    процесс.currentDirectoryURL = каталог
+    процесс.arguments = [команда, каталог.path] + адреса.map(\.uuidString)
+    процесс.environment = ["PATH": каталог.path, "HOME": каталог.path,
+                           "GIT_CEILING_DIRECTORIES": каталог.deletingLastPathComponent().path]
+    let файл = каталог.appendingPathComponent("ответ")
+    try Data().write(to: файл)
+    let вывод = try FileHandle(forWritingTo: файл)
+    defer { try? вывод.close() }
+    процесс.standardInput = FileHandle.nullDevice
+    процесс.standardOutput = вывод
+    процесс.standardError = FileHandle.nullDevice
+    let завершился = DispatchSemaphore(value: 0)
+    процесс.terminationHandler = { _ in завершился.signal() }
+    try процесс.run()
+    let итог = завершился.wait(timeout: .now() + .seconds(5))
+    if итог == .timedOut {
+        kill(процесс.processIdentifier, SIGKILL)
+        процесс.waitUntilExit()
+    }
+    try #require(итог == .success, "Архивная команда превысила 5 секунд")
+    try #require(процесс.terminationReason == .exit && процесс.terminationStatus == 0, "\(команда)")
+    return try Data(contentsOf: файл)
 }
 
 @Test @MainActor func построениеСценыПроверяетВерсиюСсылочногоСнимка() throws {
