@@ -165,13 +165,14 @@ static const PropertyPage *property_disk_page;
 
 extern const PropertyPage *fuma_try_property_disk_page(unsigned kind, uint32_t block);
 extern int fuma_publish_property_disk_page(const PropertyPage *page);
-static unsigned property_disk_published;
+static unsigned property_disk_published, property_disk_enabled;
 
 uint32_t fuma_property_disk_hits(void) { return property_disk_hits; }
 
 int fuma_build_property_page(const unsigned char *start, const unsigned char *end,
                              unsigned kind, uint32_t block, PropertyPage *page) {
-    if (!property_disk_page) property_disk_page = fuma_try_property_disk_page(kind, block);
+    if (property_disk_enabled && !property_disk_page)
+        property_disk_page = fuma_try_property_disk_page(kind, block);
     if (property_disk_page && property_disk_page->version == PROPERTY_UCD_VERSION &&
         property_disk_page->kind == kind && property_disk_page->block == block) {
         *page = *property_disk_page;
@@ -180,7 +181,7 @@ int fuma_build_property_page(const unsigned char *start, const unsigned char *en
     }
     if (build_property_page((PropertySpan){start, end}, kind, block, page)) return 1;
     ++property_page_builds;
-    if (kind == 0 && block == 3 && !property_disk_published) {
+    if (property_disk_enabled && kind == 0 && block == 3 && !property_disk_published) {
         if (fuma_publish_property_disk_page(page)) return 1;
         property_disk_published = 1;
     }
@@ -386,5 +387,6 @@ int fuma_check_graphemes(const unsigned char *gcb_source, uint32_t gcb_length,
         {incb_source,incb_source + incb_length}, {emoji_source,emoji_source + emoji_length}};
     if (check_segment_requests(sources, build_property_record, 0) || check_property_pages(sources))
         return 1;
+    property_disk_enabled = 1;
     return check_segment_requests(sources, read_property_page, PROPERTY_KINDS);
 }

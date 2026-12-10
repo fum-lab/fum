@@ -66,17 +66,19 @@ perl -0777 -pe '
 perl -e 'print pack("V7",0x110000,3,0,1,0x0300,0x036f,9),"\0" x (4096-28)' > "$scratch/ucd-page.bin"
 perl -0777 -pe 'substr($_, 24, 1) = chr(0)' "$scratch/ucd-page.bin" > "$scratch/ucd-page-corrupt.bin"
 page_crc=$(perl -MCompress::Raw::Zlib=crc32 -0777 -ne 'print crc32($_)' "$scratch/ucd-page.bin")
-for variant in journal changed changed-gcb disk disk-corrupt disk-write; do
+for variant in journal changed changed-gcb disk disk-corrupt disk-write disk-measure; do
     stem="$scratch/$variant"
     journal="$stem.bin"
     disk_flags=()
     if [[ $variant == disk* ]]; then
         journal="$scratch/journal.bin"
         hits=0
-        if [[ $variant == disk ]]; then hits=3; fi
+        if [[ $variant == disk || $variant == disk-measure ]]; then hits=2; fi
         disk_flags=(-DFUMA_A64_UCD_DISK "-DFUMA_UCD_DISK_CRC=$page_crc" "-DFUMA_UCD_DISK_HITS=$hits")
         if [[ $variant == disk-write ]]; then
             disk_flags+=(-DFUMA_A64_UCD_DISK_WRITE -DFUMA_UCD_DISK_REQUESTS=5)
+        elif [[ $variant == disk-measure ]]; then
+            disk_flags+=(-DFUMA_A64_UCD_DISK_WRITE -DFUMA_UCD_DISK_REQUESTS=3)
         else
             disk_flags+=(-DFUMA_UCD_DISK_REQUESTS=1)
         fi
@@ -115,25 +117,33 @@ dd if="$scratch/ucd-page-written.bin" bs=512 count=8 2>/dev/null | cmp "$scratch
 bounded "$output/vz" --проверить-arm64 "$scratch/disk.Image" "$scratch/ucd-page-written.bin" > "$scratch/disk-replay.stdout"
 printf 'FUMA:VZ:PSCI:OFF\n' | cmp - "$scratch/disk-replay.stdout"
 dd if="$scratch/ucd-page-written.bin" bs=512 count=8 2>/dev/null | cmp "$scratch/ucd-page.bin" -
-dd if="$scratch/ucd-page-written.bin" bs=512 skip=8 count=1 2>/dev/null |
+cp "$scratch/ucd-page-written.bin" "$scratch/ucd-page-measured.bin"
+bounded "$output/vz" --проверить-arm64 "$scratch/disk-measure.Image" "$scratch/ucd-page-measured.bin" --запись > "$scratch/disk-measure.stdout"
+printf 'FUMA:VZ:PSCI:OFF\n' | cmp - "$scratch/disk-measure.stdout"
+dd if="$scratch/ucd-page-measured.bin" bs=512 count=8 2>/dev/null | cmp "$scratch/ucd-page.bin" -
+for scenario in written measured; do
+    dd if="$scratch/ucd-page-$scenario.bin" bs=512 skip=8 count=1 2>/dev/null |
     perl -0777 -ne '
         die "UCD receipt size or magic" unless length($_)==512 && substr($_,0,8) eq "FUCUDM01";
         my ($frequency,@values)=unpack("Q<31",substr($_,8));
         die "invalid timer" unless $frequency > 0;
         print "режим\tфаза\tнс\tбайты-источников\tблоки\tновые-кадры\tкадры-из-кэша\n";
+        my $ready = $ARGV[0] eq "measured";
+        @ARGV = ();
         for my $mode ("записи","страницы") {
             for my $phase (0..2) {
                 my ($ticks,$bytes,$blocks,$frames,$hits)=splice(@values,0,5);
                 die "invalid UCD measurement" unless $ticks > 0 &&
                     ($phase==1 ? !$bytes && !$blocks && !$frames && !$hits :
                     $bytes>0 && $blocks==2 && ($mode eq "записи" ? !$frames && !$hits :
-                    $frames==6 && !$hits));
+                    $frames==6-$ready && $hits==$ready));
                 printf "%s\t%d\t%.0f\t%d\t%d\t%d\t%d\n",
                     $mode,$phase,$ticks*1e9/$frequency,$bytes,$blocks,$frames,$hits;
             }
         }
-    ' | tee "$scratch/фазы-ucd.tsv"
+    ' -- - "$scenario" | tee "$scratch/фазы-ucd-$scenario.tsv"
+done
 printf 'Apple VM: гость записал и подтвердил FLUSH кадра GCB, новый гость использовал дисковую копию\n'
-printf 'Apple VM: кадр GCB прочитан с диска и использован трижды, повреждённый кадр пересчитан\n'
+printf 'Apple VM: кадр GCB прочитан с диска и использован дважды, повреждённый кадр пересчитан\n'
 printf 'Apple VM: графемы UCD: холодный запрос, попадание и сброс кэша, ZWJ и индийская конъюнкта совпали\n'
 printf 'Apple VM: ресурс UCD, 40575 записей, 40555 интервалов, 20 пар через границы порций, 7+%s адресных отказов; подмена байта отклонена — %s\n' "$addressed_count" "$scratch"
