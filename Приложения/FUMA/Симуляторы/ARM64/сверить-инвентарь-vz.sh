@@ -981,6 +981,7 @@ jq -e --arg snapshotMode extra-id --argjson requireObserved "$require_observed" 
     jq -e --slurpfile reads "$build/прямые-undefined-mrs-el0.json" --slurpfile writes "$build/прямые-undefined-msr-el0.json" --slurpfile readCases "$p/прямые-undefined-mrs-el0.json" --slurpfile writeCases "$p/прямые-undefined-msr-el0.json" --slurpfile system "$build/прямые-undefined-sys-el0.json" --slurpfile systemCases "$p/прямые-undefined-sys-el0.json" --slurpfile trap "$build/прямые-перехваты-el0.json" --slurpfile trapCases "$p/прямые-перехваты-el0.json" -f "$p/применить-прямые-undefined-el0.jq" |
     jq -e --slurpfile aliases "$p/псевдонимы-undefined-el0.json" -f "$p/свести-псевдонимы-undefined-el0.jq" |
     jq -e --slurpfile actual "$build/условные-квитанции-el0.json" --slurpfile cases "$build/условные-отказы-el0.json" -f "$p/сверить-условные-отказы-el0.jq" |
+    jq -e --slurpfile forms "$build/формы.json" -f "$p/сверить-эффекты-псевдонимов-a64.jq" |
     jq -e -f "$p/свести-метаданные-привязок-a64.jq" |
     jq -e -L "$p" --slurpfile registers "$build/регистры.json" -f "$p/сверить-условия-профиля-el0-el1.jq" |
     jq -e --slurpfile transition "$build/переход-листа.json" '
