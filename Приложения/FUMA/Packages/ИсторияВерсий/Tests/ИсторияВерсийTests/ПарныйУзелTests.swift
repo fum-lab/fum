@@ -6,12 +6,12 @@ import FUMStructuringOperatorMemory
 import КонтейнерНаблюдений
 @testable import ИсторияВерсий
 
-private func продолжитьВНовомПроцессе(_ каталог: URL, _ вход: Data) throws -> [ПамятьПарногоУзла.Снимок] {
+private func проверитьВНовомПроцессе(_ каталог: URL, _ вход: Data, аргументы: [String] = []) throws -> Data {
     let программаПроверки = программаПроверкиПовтораУзла()
     let процесс = Process()
     процесс.executableURL = программаПроверки
     процесс.currentDirectoryURL = каталог
-    процесс.arguments = ["."]
+    процесс.arguments = ["."] + аргументы
     процесс.environment = [:]
     let источник = Pipe(), приёмник = Pipe()
     процесс.standardInput = источник
@@ -28,8 +28,11 @@ private func продолжитьВНовомПроцессе(_ каталог: 
     }
     try #require(итог == .success, "Повтор в отдельном процессе превысил 5 секунд")
     try #require(процесс.terminationReason == .exit && процесс.terminationStatus == 0)
-    let результат = try приёмник.fileHandleForReading.readToEnd() ?? Data()
-    return try JSONDecoder().decode([ПамятьПарногоУзла.Снимок].self, from: результат)
+    return try приёмник.fileHandleForReading.readToEnd() ?? Data()
+}
+
+private func продолжитьВНовомПроцессе(_ каталог: URL, _ вход: Data) throws -> [ПамятьПарногоУзла.Снимок] {
+    try JSONDecoder().decode([ПамятьПарногоУзла.Снимок].self, from: проверитьВНовомПроцессе(каталог, вход))
 }
 
 @Test func выбираетПлотностьПоРостуИВремени() throws {
@@ -130,6 +133,12 @@ private func продолжитьВНовомПроцессе(_ каталог: 
     #expect(повтор.след == сохранённыйЗамер.след)
     #expect(повтор.приростБайт == сохранённыйЗамер.приростБайт)
     #expect(повтор.максимумВосстановленияНс > 0)
+    let ответПроцесса = try проверитьВНовомПроцессе(измереннаяКопия,
+        JSONEncoder().encode(сохранённыйЗамер), аргументы: ["--повторить-замер-плотности"])
+    let независимый = try JSONDecoder().decode(Узел.ЗамерПлотности.self, from: ответПроцесса)
+    #expect(независимый.след == сохранённыйЗамер.след)
+    #expect(независимый.приростБайт == сохранённыйЗамер.приростБайт)
+    #expect(независимый.максимумВосстановленияНс > 0)
     #expect(try Data(contentsOf: измеренныйСегмент) == доПовтора)
     let другаяКопия = try Узел(открыть: каталог.appendingPathComponent("4"), толькоЧтение: true)
     #expect(throws: ОтказИстории.неверныйВход) {

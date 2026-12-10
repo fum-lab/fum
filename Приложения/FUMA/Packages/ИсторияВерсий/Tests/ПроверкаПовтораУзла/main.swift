@@ -9,7 +9,9 @@ let сравнениеВызовов = аргументы.count == 3 && аргу
 let ветви = аргументы.count == 3 && аргументы[2] == "--ветви"
 let снимкиВетвей = аргументы.count == 3 && аргументы[2] == "--снимки-ветвей"
 let выборкиРедактора = аргументы.count == 3 && аргументы[2] == "--выборки-редактора"
-guard аргументы.count == 2 || вызовы || наблюденияВызовов || сравнениеВызовов || ветви || снимкиВетвей || выборкиРедактора else { exit(64) }
+let повторЗамераПлотности = аргументы.count == 3 && аргументы[2] == "--повторить-замер-плотности"
+guard аргументы.count == 2 || вызовы || наблюденияВызовов || сравнениеВызовов ||
+    ветви || снимкиВетвей || выборкиРедактора || повторЗамераПлотности else { exit(64) }
 let каталог = URL(filePath: CommandLine.arguments[1], directoryHint: .isDirectory)
 let предел = 262_144
 var вход = Data()
@@ -18,6 +20,20 @@ while вход.count <= предел,
     вход.append(часть)
 }
 guard вход.count <= предел else { exit(65) }
+if повторЗамераПлотности {
+    do {
+        let замер = try JSONDecoder().decode(ИсторияПарногоУзлаFUMA.ЗамерПлотности.self, from: вход)
+        let читатель = try ИсторияПарногоУзлаFUMA(открыть: каталог, толькоЧтение: true)
+        let повтор = try читатель.повторитьЗамерПлотности(замер, пределЗамеров: 256)
+        let кодировщик = JSONEncoder()
+        кодировщик.outputFormatting = [.sortedKeys]
+        try FileHandle.standardOutput.write(contentsOf: кодировщик.encode(повтор))
+        exit(0)
+    } catch {
+        try FileHandle.standardError.write(contentsOf: Data("Повтор замера плотности отклонён: \(error)\n".utf8))
+        exit(65)
+    }
+}
 if сравнениеВызовов {
     let ссылки = try JSONDecoder().decode([СсылкаНаВерсиюFUMA].self, from: вход)
     guard ссылки.count == 2 else { exit(65) }
