@@ -741,7 +741,7 @@
     ldr x11, [x10]
     cmp x11, x12
     b.eq .LpageTrustedTableFound
-    add x10, x10, #48
+    add x10, x10, #80
     b .LpageTrustedTableNext
 .LpageTrustedTableFound:
     ret
@@ -1103,6 +1103,16 @@
     ldr x11, [x10, #24]
     cmp x23, x11
     b.ne .Lfailure
+    adr x9, .LpageHistoryHeader
+    mov x0, #48
+.LpageCheckGraphDigest:
+    ldr x1, [x10, x0]
+    ldr x11, [x9, x0]
+    cmp x1, x11
+    b.ne .Lfailure
+    add x0, x0, #8
+    cmp x0, #80
+    b.lo .LpageCheckGraphDigest
     ldr w11, [x10, #40]
     cmp w11, #1
     b.hi .Lfailure

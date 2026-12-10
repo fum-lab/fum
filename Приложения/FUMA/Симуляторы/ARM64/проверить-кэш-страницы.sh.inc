@@ -362,9 +362,11 @@ if "$page_cache_provenance"; then
             sed -e 's/_fum_arithmetic/_fum_alternate/g' -e 's/Lrange/Lalternate_range/g' > "$temp/alternate.s"
         for third_address in 4120 4200 8280; do
             graph_slot=0
+            recipe_graph_sha=$page_graph_sha
             source_address=$third_address
             if [[ $third_address == 4200 ]]; then
                 graph_slot=1
+                recipe_graph_sha=$alternate_sha
                 source_address=4120
             fi
             recipe_fields=$(jq -er --argjson address "$source_address" '
@@ -374,9 +376,13 @@ if "$page_cache_provenance"; then
             recipe_crc=$(/usr/bin/perl -MCompress::Raw::Zlib=crc32 -0777 -ne 'printf "0x%08x",crc32($_)' \
                 "$temp/expected-$third_address.bin")
             printf '.quad %s, %s, %s, %s\n' "$third_address" "$recipe_fields" "$recipe_crc" "$graph_slot"
+            /usr/bin/perl -e '
+                die "graph digest" unless $ARGV[0]=~/^[0-9a-f]{64}$/;
+                print ".byte ",join(", ",unpack("C*",pack("H*",$ARGV[0]))),"\n";
+            ' -- "$recipe_graph_sha"
         done > "$temp/three-recipes.s"
         /usr/bin/perl -MCompress::Raw::Zlib=crc32 -0777 -ne '
-            printf ".quad 4280, 0, 0, 0, 0x%08x, 2\n",crc32($_)
+            printf ".quad 4280, 0, 0, 0, 0x%08x, 2\n.space 32, 0\n",crc32($_)
         ' "$temp/expected-4280.bin" >> "$temp/three-recipes.s"
 
         for address in 4320 4360; do
@@ -384,7 +390,7 @@ if "$page_cache_provenance"; then
             [[ $address != 4360 ]] || graph_slot=3
             /usr/bin/perl -MCompress::Raw::Zlib=crc32 -0777 -ne '
                 BEGIN { ($address,$slot)=splice(@ARGV,0,2) }
-                printf ".quad %d, 0, 0, 0, 0x%08x, %d\n",$address,crc32($_),$slot
+                printf ".quad %d, 0, 0, 0, 0x%08x, %d\n.space 32, 0\n",$address,crc32($_),$slot
             ' -- "$address" "$graph_slot" "$temp/expected-$address.bin" >> "$temp/three-recipes.s"
         done
         page_image=vz-history-three-banks
@@ -403,12 +409,13 @@ if "$page_cache_provenance"; then
         ' "$temp/early" > "$temp/third-history"
         cp "$temp/auto-seed" "$temp/third-disk"
         pack_page_history "$temp/third-history" "$temp/third-disk" archive
-        /usr/bin/perl -e '
+        /usr/bin/perl -MCompress::Raw::Zlib=crc32 -e '
             local $/;
             sub read_file {
                 open(my $file,"<:raw",$_[0]) or die $!;
                 return <$file>;
             }
+            my ($standard,$alternate)=splice(@ARGV,0,2);
             my ($seed,$index,$third)=map { read_file($_) } @ARGV;
             die "image sizes" unless length($seed)==272*512 && length($index)==209*512;
             substr($seed,84*512,512)=substr($index,84*512,512);
@@ -418,8 +425,16 @@ if "$page_cache_provenance"; then
             my $bank=128+9*(7-2);
             substr($seed,$bank*512,4096)=substr($third,56*512,4096);
             substr($seed,($bank+8)*512,512)=substr($third,82*512,512);
+            for my $placement ([2,$standard],[7,$alternate],[17,$standard]) {
+                my ($bank,$digest)=@$placement;
+                die "graph digest" unless $digest=~/^[0-9a-f]{64}$/;
+                my $header=(128+9*($bank-2)+8)*512;
+                substr($seed,$header+48,32)=pack("H*",$digest);
+                substr($seed,$header+508,4)=pack("V",crc32(substr($seed,$header,508)));
+            }
             print $seed;
-        ' -- "$temp/three-bank-seed" "$temp/three-bank-index.raw" "$temp/third-disk" > "$temp/three-bank-disk"
+        ' -- "$page_graph_sha" "$alternate_sha" \
+            "$temp/three-bank-seed" "$temp/three-bank-index.raw" "$temp/third-disk" > "$temp/three-bank-disk"
         indexed_receipts="$output/vz-three-banks-замеры.jsonl"
         : > "$indexed_receipts"
         for third_address in 4120 4200 4280 4320 4360 8280; do
@@ -474,11 +489,17 @@ if "$page_cache_provenance"; then
             ' -- "$disk" "$temp/three-bank-disk" "$third_address" >> "$indexed_receipts"
             printf 'Apple VM: адрес %s восстановлен на диске с рецептами и сохранённым наблюдением\n' "$third_address"
         done
-        for refusal in budget missing-leaf corrupt-observation view-missing-source; do
-            /usr/bin/perl -0777 -pe 'BEGIN { $variant=shift @ARGV }
+        for refusal in wrong-semantics budget missing-leaf corrupt-observation view-missing-source; do
+            /usr/bin/perl -MCompress::Raw::Zlib=crc32 -0777 -pe 'BEGIN { $variant=shift @ARGV }
                 substr($_,32,8)=pack("Q<",8280);
                 substr($_,88,8)=pack("Q<",$variant eq "budget" ? 11 : 12);
                 substr($_,118*512,512)="\0"x512 if $variant eq "missing-leaf";
+                if ($variant eq "wrong-semantics") {
+                    my $header=271*512;
+                    my $source=$header+48;
+                    substr($_,$source,1)=chr(ord(substr($_,$source,1)) ^ 1);
+                    substr($_,$header+508,4)=pack("V",crc32(substr($_,$header,508)));
+                }
                 if ($variant eq "corrupt-observation") {
                     substr($_,32,8)=pack("Q<",4280);
                     substr($_,72,4)=pack("V",0);
