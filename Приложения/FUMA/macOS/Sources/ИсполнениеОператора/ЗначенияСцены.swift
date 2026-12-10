@@ -140,11 +140,12 @@ struct СнимокЗначенийСцены: Codable {
         else { throw Отказ.вход }
         обновить(индекс, "значение", String(decoding: try кодировщик.encode(число), as: UTF8.self))
 
-        for (шаг, запись) in zip(вход.программа, след) {
+        for (индекс, (шаг, запись)) in zip(вход.программа, след).enumerated() {
             guard let текстАргументов = запись.аргументы.результат, запись.ответ != nil
             else { throw Отказ.вход }
             let аргументы = try декодировщик.decode([String: String].self, from: Data(текстАргументов.utf8))
-            if каталог.допускаетПересчёт(шаг.операция) ||
+            let записанЧистым = вход.чистыеШаги?.contains(индекс + 1) ?? true
+            if (записанЧистым && каталог.допускаетПересчёт(шаг.операция)) ||
                 шаг.операция == "CoreGraphics.CGSize.init(width:Double,height:Double)" {
                 guard аргументы["сохранить"] == nil, !аргументы.values.contains(where: { $0.hasPrefix("@") })
                 else { throw Отказ.операция }
