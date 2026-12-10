@@ -1,18 +1,28 @@
 # Общая страница и начальный каталог берутся из штатного стенда VirtIO.
 # Эталон результата вычисляется интерпретатором FUMA до запуска гостя.
-for input in 2 3; do
-    if [[ $input == 2 ]]; then bias=3 start=4; else bias=5 start=6; fi
+page_recipes="$source_dir/рецепты-страницы.json"
+page_graph_sha=$(shasum -a 256 < "$graph" | cut -d' ' -f1)
+jq -e --arg graph "${graph#"$repo/"}" --arg sha "$page_graph_sha" '
+    ."схема" == "fum.эталон-восстановления-страницы.1"
+    and ."виртуальнаяСтраница" == "0x0000123456789000" and ."размерСтраницы" == 4096
+    and (."рецепты" | length == 2 and all(."граф" == $graph and ."графSHA256" == $sha))
+' "$page_recipes" >/dev/null
+jq -er '."рецепты"[] | [."адресРезультата", ."вход", ."смещение", ."начало", ."страницаSHA256"] | @tsv' "$page_recipes" > "$temp/рецепты"
+history_recipes=()
+while IFS=$'\t' read -r address input bias start sha; do
+    history_recipes+=("$address" "$input" "$bias" "$start" "$sha")
     for ((sector=0; sector<8; ++sector)); do
         printf '[%s,%s,%s]' "$input" "$bias" "$((start+sector))" |
             "$probe" исполнить --определение "$graph" --вход текст |
             jq -er '."результат"."значение" | tostring | select(test("^-?[0-9]+$"))'
     done
-done > "$temp/результаты"
+done < "$temp/рецепты" > "$temp/результаты"
 history_values=()
 while IFS= read -r value; do history_values+=("$value"); done < "$temp/результаты"
 [[ ${#history_values[@]} == 16 ]]
-/usr/bin/perl -MCompress::Raw::Zlib=crc32 -e '
-    my ($dir, @values) = @ARGV;
+/usr/bin/perl -MDigest::SHA=sha256_hex -MCompress::Raw::Zlib=crc32 -e '
+    my ($dir, $first_address, $first_input, $first_bias, $first_start, $first_sha,
+        $second_address, $second_input, $second_bias, $second_start, $second_sha, @values) = @ARGV;
     sub save {
         my ($name, $bytes) = @_;
         open(my $file, ">:raw", "$dir/$name") or die $!;
@@ -28,8 +38,11 @@ while IFS= read -r value; do history_values+=("$value"); done < "$temp/резу�
                 "FUMRES01" . pack("Q<4", 0x123456789000, $base, $base+16, $result),
                 $result + 4096);
     }
-    my ($early, $first) = append_result("",3,4,2,@values[0..7]);
-    my ($history, $second) = append_result($early,5,6,3,@values[8..15]);
+    my ($early, $first) = append_result("",$first_bias,$first_start,$first_input,@values[0..7]);
+    my ($history, $second) = append_result($early,$second_bias,$second_start,$second_input,@values[8..15]);
+    die "result address" unless $first == $first_address && $second == $second_address;
+    die "page SHA-256" unless sha256_hex(substr($early,$first-4096,4096)) eq $first_sha
+        && sha256_hex(substr($history,$second-4096,4096)) eq $second_sha;
     save("early", $early);
     save("history", $history);
     my $bad = $history;
@@ -69,7 +82,7 @@ while IFS= read -r value; do history_values+=("$value"); done < "$temp/резу�
     $bad = $views;
     substr($bad,$address_a+20,1) = chr(ord(substr($bad,$address_a+20,1)) ^ 1);
     save("view-checksum",$bad);
-' -- "$temp" "${history_values[@]}"
+' -- "$temp" "${history_recipes[@]}" "${history_values[@]}"
 cmp "$temp/early" <(head -c "$(wc -c < "$temp/early" | tr -d '[:space:]')" "$temp/history")
 if [[ $1 == --vz-архив-истории ]]; then
     source "$source_dir/проверить-архив-истории.sh.inc"
