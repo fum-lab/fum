@@ -563,11 +563,11 @@ def registerOperands($operation):
       then [$args[] | reg]
       else [] end;
 
-def branchField($labels; $operation):
+def branchField($labelIDs; $operation):
     ($operation[0]) as $op
-    | if $op | startswith("b.") then {name:"imm19", target:$labels[$operation[1]]}
-      elif $op | IN("cbz","cbnz") then {name:"imm19", target:$labels[$operation[2]]}
-      elif $op == "tbnz" then {name:"imm14", target:$labels[$operation[3]]}
+    | if $op | startswith("b.") then {name:"imm19", target:$labelIDs[$operation[1]]}
+      elif $op | IN("cbz","cbnz") then {name:"imm19", target:$labelIDs[$operation[2]]}
+      elif $op == "tbnz" then {name:"imm14", target:$labelIDs[$operation[3]]}
       else null end;
 
 ."источник" as $source
@@ -591,11 +591,14 @@ def branchField($labels; $operation):
 | if $pageOffset == null or ($pageOffset | type == "number" and . >= 0 and . < 4096 and . == floor and . % 4 == 0)
      then . else error("Неверное смещение функции внутри страницы образа") end
 | .labels as $labels
+| ($labels | keys | to_entries | map({key:.value, value:(.key+1)}) | from_entries) as $labelIDs
 | .instructions | length as $wordCount | to_entries[]
 | .key as $pc | .value as $operation
 | $operation | instruction($labels; $pc; $wordCount; $pageOffset) as [$form, $fields]
 | $forms[$form] | if length == 1 then .[0] else error("Неоднозначная или отсутствующая форма: \($form)") end
-| if $ARGS.named.fieldRecipe == true then fieldRecipe($fields; branchField($labels; $operation); registerOperands($operation))
+| if $ARGS.named.fieldRecipe == true then
+    ($labels | to_entries[] | select(.value == $pc) | {label:$labelIDs[.key]}),
+    fieldRecipe($fields; branchField($labelIDs; $operation); registerOperands($operation))
   else
     encodedForm($fields)
     | if $ARGS.named.provenance == true then

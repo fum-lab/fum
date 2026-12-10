@@ -34,8 +34,14 @@ encode_recipe() {
     jq -c '."слова"' "$1" |
         /usr/bin/perl -MJSON::PP -0777 -ne '
             my $words = decode_json($_);
-            print pack("V", scalar @$words);
+            print pack("V", scalar grep { ref($_) ne "HASH" || !exists $_->{label} } @$words);
             for my $word (@$words) {
+                if (ref($word) eq "HASH" && exists $word->{label}) {
+                    my $label = $word->{label};
+                    die "invalid label" unless defined($label) && $label =~ /\A[0-9]+\z/ && $label <= 4294967295;
+                    print pack("V2", 0, $label);
+                    next;
+                }
                 my $fields = $word;
                 if (ref($word) eq "HASH") {
                     $fields = $word->{fields};
@@ -142,19 +148,24 @@ if cmp -s "$output/aarch64.bin" "$output/другая-страница.bin"; the
 reject_journal rv64-без-рецепта "$output/журнал-без-рецепта.bin" "$address" "$trusted_crc"
 reject_journal rv64-неизвестный-адрес "$output/журнал.bin" "$((address + 8))" "$trusted_crc"
 if [[ $# -ge 2 ]]; then
-    # Цель, равная числу слов, лежит уже вне программы.
+    # Ссылка на незарегистрированную метку и повтор маркера должны отказать.
     jq -e '."слова" as $words |
-        select(any($words[] | arrays | .[]; .[1] >= 2147483648)) |
+        select(any($words[] | arrays | .[]; .[1] >= 2684354560)) |
         ."слова" |= map(if type == "array" then
-          map(if .[1] >= 2147483648 then .[2] = ($words|length) else . end)
-        else . end)' \
-        "$recipe" > "$output/цель-вне-программы.json"
-    encode_recipe "$output/цель-вне-программы.json" > "$output/цель-вне-программы.bin"
-    journal "$output/цель-вне-программы.bin" > "$output/журнал-цель-вне-программы.bin"
-    reject_journal rv64-цель-вне-программы "$output/журнал-цель-вне-программы.bin" "$address" \
-        "$(recipe_crc "$output/цель-вне-программы.bin")"
-    jq -e 'select(any(."слова"[]; type == "object")) |
-        ."слова" |= map(if type == "object" then .registers[0] = 31 else . end)' \
+          map(if .[1] >= 2684354560 then .[2] = 1024 else . end)
+        else . end)' "$recipe" > "$output/неизвестная-метка.json"
+    encode_recipe "$output/неизвестная-метка.json" > "$output/неизвестная-метка.bin"
+    journal "$output/неизвестная-метка.bin" > "$output/журнал-неизвестная-метка.bin"
+    reject_journal rv64-неизвестная-метка "$output/журнал-неизвестная-метка.bin" "$address" \
+        "$(recipe_crc "$output/неизвестная-метка.bin")"
+    jq -e 'first(."слова"[] | objects | select(has("label"))) as $label |
+        ."слова" |= ([$label] + .)' "$recipe" > "$output/повтор-метки.json"
+    encode_recipe "$output/повтор-метки.json" > "$output/повтор-метки.bin"
+    journal "$output/повтор-метки.bin" > "$output/журнал-повтор-метки.bin"
+    reject_journal rv64-повтор-метки "$output/журнал-повтор-метки.bin" "$address" \
+        "$(recipe_crc "$output/повтор-метки.bin")"
+    jq -e 'select(any(."слова"[] | objects; has("registers"))) |
+        ."слова" |= map(if type == "object" and has("registers") then .registers[0] = 31 else . end)' \
         "$recipe" > "$output/недопустимый-регистр.json"
     encode_recipe "$output/недопустимый-регистр.json" > "$output/недопустимый-регистр.bin"
     journal "$output/недопустимый-регистр.bin" > "$output/журнал-недопустимый-регистр.bin"

@@ -62,7 +62,7 @@ def fieldRecipe($fields; $relocation; $operands):
     {Rd:0, Rn:1, Rm:2, Ra:3} as $registerFields
     | resolvedFields($fields)
     | map(if $relocation != null and .name == $relocation.name then
-            [.offset, (.width + 2147483648), $relocation.target]
+            [.offset, (.width + 2684354560), $relocation.target]
           elif .name != null and .width == 5 and $registerFields[.name] != null
                and $registerFields[.name] < ($operands | length) then
             [.offset, (.width + 1073741824), $registerFields[.name]]

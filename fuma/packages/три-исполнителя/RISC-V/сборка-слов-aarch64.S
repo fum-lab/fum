@@ -29,11 +29,18 @@
     li t0, 1024
     bgtu s4, t0, .Lfailure
     mv s5, s4
+    mv s9, s0
+    jal ra, .Lcollect_labels
+    mv s0, s9
 .Lword:
     addi t0, s0, 4
     bgtu t0, s1, .Lfailure
     lwu t1, 0(s0)
     addi s0, s0, 4
+    bnez t1, .Lnot_label
+    addi s0, s0, 4           // Маркер уже проверен первым проходом.
+    j .Lword
+.Lnot_label:
     li s7, 0
     li s8, 0
     srli t0, t1, 31
@@ -65,9 +72,22 @@
     addi s0, s0, 12
     srli a3, a1, 31
     beqz a3, .Lregister_field
-    // Старший бит ширины означает знаковый индекс относительно текущего слова.
-    slli a1, a1, 33
-    srli a1, a1, 33
+    // Бит 31 означает переход. Бит 29 указывает на ссылку по имени метки.
+    srli a3, a1, 29
+    andi a3, a3, 1
+    beqz a3, .Lbranch_index
+    beqz a2, .Lfailure
+    li a3, 1024
+    bgtu a2, a3, .Lfailure
+    slli a3, a2, 2
+    lla a4, .Llabel_table
+    add a4, a4, a3
+    lwu a2, 0(a4)
+    beqz a2, .Lfailure
+    addi a2, a2, -1
+.Lbranch_index:
+    slli a1, a1, 35
+    srli a1, a1, 35
     li a3, 14
     beq a1, a3, .Lbranch_width
     li a3, 19
@@ -147,6 +167,62 @@
     wfi
     j .Lhalt
 
+// Первый проход по рецепту. 0 отмечает маркер, затем идёт идентификатор метки.
+.Lcollect_labels:
+    li a0, 0
+    lla a5, .Llabel_table
+.Lscan_record:
+    beq s0, s1, .Lscan_done
+    addi t0, s0, 4
+    bgtu t0, s1, .Lfailure
+    lwu t1, 0(s0)
+    addi s0, s0, 4
+    bnez t1, .Lscan_word
+    bgeu a0, s5, .Lfailure
+    addi t0, s0, 4
+    bgtu t0, s1, .Lfailure
+    lwu t0, 0(s0)
+    addi s0, s0, 4
+    beqz t0, .Lfailure
+    li t1, 1024
+    bgtu t0, t1, .Lfailure
+    slli t0, t0, 2
+    add t0, t0, a5
+    lwu t1, 0(t0)
+    bnez t1, .Lfailure
+    addi t1, a0, 1
+    sw t1, 0(t0)
+    j .Lscan_record
+.Lscan_word:
+    bgeu a0, s5, .Lfailure
+    srli t0, t1, 31
+    beqz t0, .Lskip_fields
+    slli t1, t1, 33
+    srli t1, t1, 33
+    addi t0, s0, 4
+    bgtu t0, s1, .Lfailure
+    lwu t0, 0(s0)
+    beqz t0, .Lfailure
+    li t2, 4
+    bgtu t0, t2, .Lfailure
+    slli t0, t0, 2
+    addi s0, s0, 4
+    add s0, s0, t0
+.Lskip_fields:
+    beqz t1, .Lfailure
+    li t0, 32
+    bgtu t1, t0, .Lfailure
+    slli t0, t1, 3
+    slli t1, t1, 2
+    add t0, t0, t1
+    add s0, s0, t0
+    bgtu s0, s1, .Lfailure
+    addi a0, a0, 1
+    j .Lscan_record
+.Lscan_done:
+    bne a0, s5, .Lfailure
+    ret
+
 // a0: начало каталога, a1: длина, a2/a3: идентификатор и версия.
 .Lresolve:
     li t0, 16
@@ -224,3 +300,6 @@
 .Loutput:
     .space 4096
 .Loutput_end:
+.p2align 2
+.Llabel_table:
+    .space 4100
