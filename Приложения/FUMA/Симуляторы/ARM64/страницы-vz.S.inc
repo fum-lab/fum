@@ -296,6 +296,10 @@
 
 #ifdef FUMA_PAGE_HISTORY_DISK
     cbnz w0, .Lfailure
+#ifdef FUMA_PAGE_SEGMENT_INDEX
+    bl .LpageSelectHistorySegment
+    cbnz w0, .Lfailure
+#else
     mov x0, #83
     bl .LpageReadHistoryPublication
     mov x21, #88
@@ -305,6 +309,7 @@
     bl .LpageReadHistoryPublication
     cbnz w0, .Lfailure
     mov x21, #56
+#endif
 .LpageHistorySelected:
 #ifdef FUMA_PAGE_ARCHIVE
     adr x10, .LpageHistoryHeader
@@ -342,9 +347,11 @@
     cbnz x11, .LpagePublishHistory
     b .LpageHistoryReady
 .LpageHistoryBadData:
+#ifndef FUMA_PAGE_SEGMENT_INDEX
     // Не используем частично загруженные байты. Перечитываем весь старый банк.
     cmp x21, #88
     b.eq .LpageHistoryPrevious
+#endif
     b .Lfailure
 .LpageHistoryReady:
 #endif

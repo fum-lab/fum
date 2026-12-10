@@ -1,3 +1,60 @@
+#ifdef FUMA_PAGE_SEGMENT_INDEX
+// Сектор 84: FUMIDX01, два диапазона [начало, конец], затем резерв и CRC32.
+// Позиция диапазона определяет банк и сектор публикации.
+.LpageSelectHistorySegment:
+    mov x17, x30
+    mov x0, #84
+    adr x1, .LpageArchivePayload
+    bl .LpageReadHistorySector
+    cbnz w0, .LpageSegmentInvalid
+    adr x0, .LpageArchivePayload
+    mov w1, #508
+    bl .Lcrc32Bytes
+    adr x10, .LpageArchivePayload
+    ldr w11, [x10, #508]
+    cmp w0, w11
+    b.ne .LpageSegmentInvalid
+    ldr x11, [x10]
+    ldr x12, .LpageSegmentMagic
+    cmp x11, x12
+    b.ne .LpageSegmentInvalid
+    ldp x11, x12, [x10, #8]
+    ldp x13, x14, [x10, #24]
+    cmp x11, x12
+    b.hi .LpageSegmentInvalid
+    cmp x12, x13
+    b.hs .LpageSegmentInvalid
+    cmp x13, x14
+    b.hi .LpageSegmentInvalid
+
+    adr x10, .Lsector
+    ldr x10, [x10, #32]
+    cmp x10, x11
+    b.lo .LpageSegmentInvalid
+    cmp x10, x12
+    b.ls .LpageSegmentEarly
+    cmp x10, x13
+    b.lo .LpageSegmentInvalid
+    cmp x10, x14
+    b.hi .LpageSegmentInvalid
+    mov x21, #88
+    mov x0, #83
+    b .LpageSegmentHeader
+.LpageSegmentEarly:
+    mov x21, #56
+    mov x0, #82
+.LpageSegmentHeader:
+    bl .LpageReadHistoryPublication
+    ret x17
+.LpageSegmentInvalid:
+    mov w0, #1
+    ret x17
+
+    .balign 8
+.LpageSegmentMagic:
+    .ascii "FUMIDX01"
+#endif
+
 // Архив хранит пары «число повторов, байт» в одной странице носителя.
 .LpageLoadArchive:
     mov x26, x30
