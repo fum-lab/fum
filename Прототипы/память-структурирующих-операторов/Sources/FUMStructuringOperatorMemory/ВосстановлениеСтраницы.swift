@@ -147,28 +147,30 @@ public enum ВосстановлениеСтраницыFUMA {
   /// Секторы дискового индекса для одного пути в проверенном каталоге Unix.
   public static func проекцияИндексаAppleVM(
     адрес: UInt64, банк: UInt64, каталог: Data, отпечаток: String,
+    прочитатьНаблюдение: ((String) throws -> Data)? = nil,
     загрузить: (String) throws -> Data
   ) throws -> [UInt64: Data] {
     guard банк <= 17 else { throw Отказ.неверныйКаталог }
     return try спроецировать(каталог, отпечаток: отпечаток, размещение: [адрес: банк],
-      полный: false, загрузить: загрузить)
+      полный: false, загрузить: загрузить, прочитатьНаблюдение: прочитатьНаблюдение)
   }
 
   /// Выпускает все ветви. Каждый конечный профиль занимает один банк.
   public static func полныйИндексAppleVM(
     каталог: Data, отпечаток: String, размещение: [UInt64: UInt64],
+    прочитатьНаблюдение: ((String) throws -> Data)? = nil,
     загрузить: (String) throws -> Data
   ) throws -> [UInt64: Data] {
     guard !размещение.isEmpty, размещение.values.allSatisfy({ $0 <= 17 }),
           Set(размещение.values).count == размещение.count
     else { throw Отказ.неверныйКаталог }
     return try спроецировать(каталог, отпечаток: отпечаток,
-      размещение: размещение, полный: true, загрузить: загрузить)
+      размещение: размещение, полный: true, загрузить: загрузить, прочитатьНаблюдение: прочитатьНаблюдение)
   }
 
   private static func спроецировать(
     _ каталог: Data, отпечаток: String, размещение: [UInt64: UInt64], полный: Bool,
-    загрузить: (String) throws -> Data
+    загрузить: (String) throws -> Data, прочитатьНаблюдение: ((String) throws -> Data)?
   ) throws -> [UInt64: Data] {
     var секторы: [UInt64: Data] = [:]
     var свободный: UInt64 = 112
@@ -188,10 +190,23 @@ public enum ВосстановлениеСтраницыFUMA {
               размещённые.insert(адрес).inserted
         else { throw Отказ.неверныйКаталог }
         let профиль = try проверитьПрофиль(загрузить(запись.sha256), отпечаток: запись.sha256)
-        guard профиль.рецепты.contains(where: { $0.адресРезультата == адрес }),
-              профиль.рецепты.allSatisfy({ запись.диапазон.contains($0.адресРезультата) }),
+        guard профиль.адреса.contains(адрес), профиль.адреса.allSatisfy(запись.диапазон.contains),
               !полный || профиль.адреса.count == 1
         else { throw Отказ.неверныйПрофиль }
+        if let наблюдение = профиль.наблюдения?.first(where: { $0.адресРезультата == адрес }) {
+          let хэш = наблюдение.страницаSHA256
+          guard let прочитатьНаблюдение else { throw Отказ.недоступноеНаблюдение(адрес, хэш) }
+          let байты = try прочитатьНаблюдение(хэш)
+          guard байты.count == профиль.размерСтраницы, sha256Digest(байты) == "sha256:" + хэш
+          else { throw Отказ.невернаяСтраница }
+          let начало: UInt64 = банк < 2 ? 56 + банк * 32 : 128 + (банк - 2) * 9
+          let заголовок: UInt64 = банк < 2 ? 82 + банк : начало + 8
+          for смещение in 0..<8 {
+            let началоБайтов = смещение * 512
+            секторы[начало + UInt64(смещение)] = байты[началоБайтов..<(началоБайтов + 512)]
+          }
+          секторы[заголовок] = секторИндекса("FUMOBS01", [4096, UInt64(crc32(байты)), адрес])
+        }
         секторы[сектор] = секторИндекса("FUMLEF02", [запись.начало, запись.конец, банк])
         return
       }
@@ -224,15 +239,19 @@ public enum ВосстановлениеСтраницыFUMA {
       Swift.withUnsafeBytes(of: поле.littleEndian) { сектор.append(contentsOf: $0) }
     }
     сектор.append(Data(repeating: 0, count: 508 - сектор.count))
+    Swift.withUnsafeBytes(of: crc32(сектор).littleEndian) { сектор.append(contentsOf: $0) }
+    return сектор
+  }
+
+  private static func crc32(_ байты: Data) -> UInt32 {
     var crc = UInt32.max
-    for байт in сектор {
+    for байт in байты {
       crc ^= UInt32(байт)
       for _ in 0..<8 {
         crc = (crc >> 1) ^ (0xedb88320 & (0 &- (crc & 1)))
       }
     }
-    Swift.withUnsafeBytes(of: (~crc).littleEndian) { сектор.append(contentsOf: $0) }
-    return сектор
+    return ~crc
   }
 
   private static func выбратьСегмент(

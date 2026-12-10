@@ -257,10 +257,25 @@ if "$page_cache_provenance"; then
             {"схема":"fum.каталог-рецептов-страниц.1",
              "сегменты":[{"начало":4200,"конец":4200,"sha256":$digest}]}
         ' | node_digest)
-        jq -n --arg early "$projected_early" --arg middle "$third_leaf" --arg late "$projected_branch" '
+        /usr/bin/perl -e 'print join("",map {chr($_)} 0..255) x 16' > "$temp/observation-source"
+        /bin/cat "$temp/observation-source" > "$temp/expected-4280.bin"
+        mv "$temp/observation-source" "$temp/observation-source-closed"
+        observation_sha=$(shasum -a 256 < "$temp/expected-4280.bin" | cut -d' ' -f1)
+        cp "$temp/expected-4280.bin" "$projection_dir/$observation_sha.bin"
+        observation_profile=$(jq -n --arg digest "$observation_sha" '
+            {"схема":"fum.эталон-восстановления-страницы.2","размерСтраницы":4096,
+             "рецепты":[],"наблюдения":[{"адресРезультата":4280,"страницаSHA256":$digest}]}
+        ' | node_digest)
+        observation_leaf=$(jq -n --arg digest "$observation_profile" '
+            {"схема":"fum.каталог-рецептов-страниц.1",
+             "сегменты":[{"начало":4280,"конец":4280,"sha256":$digest}]}
+        ' | node_digest)
+        jq -n --arg early "$projected_early" --arg middle "$third_leaf" --arg late "$projected_branch" \
+            --arg observation "$observation_leaf" '
             {"схема":"fum.индекс-рецептов-страниц.1",
              "сегменты":[{"начало":4120,"конец":4120,"sha256":$early},
                          {"начало":4200,"конец":4200,"sha256":$middle},
+                         {"начало":4280,"конец":4280,"sha256":$observation},
                          {"начало":8192,"конец":12287,"sha256":$late}]}
         ' > "$projection_dir/три-банка.json"
         third_root=$(shasum -a 256 < "$projection_dir/три-банка.json" | cut -d' ' -f1)
@@ -304,8 +319,12 @@ if "$page_cache_provenance"; then
             check_unix_page "$third_root" "$temp/after-cache" "$third_address"
         done
         printf 'Unix: после остановок сохранился префикс 4120, 4200 и добавился 8280\n'
+        "$probe" восстановить-страницу-из-каталога "$graph_dir" "$active_catalog" \
+            "$third_root" "$temp/after-cache" 4280 > "$temp/unix-observation.json"
+        jq -e '."вычислений" == 0 and ."прочитаноНаблюдений" == 1' "$temp/unix-observation.json" >/dev/null
+        cmp "$temp/expected-4280.bin" "$temp/after-cache/4280.bin"
         "$probe" полный-индекс-apple-vm "$active_catalog" "$third_root" \
-            2:4120 7:4200 17:8280 "$temp/three-bank-index.raw"
+            2:4120 7:4200 8:4280 17:8280 "$temp/three-bank-index.raw"
         translate_arithmetic "$temp/alternate.json" |
             jq -ej '."результат"."значение" | fromjson | .arm64 | strings' |
             sed -e 's/_fum_arithmetic/_fum_alternate/g' -e 's/Lrange/Lalternate_range/g' > "$temp/alternate.s"
@@ -324,6 +343,10 @@ if "$page_cache_provenance"; then
                 "$temp/expected-$third_address.bin")
             printf '.quad %s, %s, %s, %s\n' "$third_address" "$recipe_fields" "$recipe_crc" "$graph_slot"
         done > "$temp/three-recipes.s"
+        /usr/bin/perl -MCompress::Raw::Zlib=crc32 -0777 -ne '
+            printf ".quad 4280, 0, 0, 0, 0x%08x, 2\n",crc32($_)
+        ' "$temp/expected-4280.bin" >> "$temp/three-recipes.s"
+
         page_image=vz-history-three-banks
         assemble "$page_image" "${page_args[@]}" -DFUMA_VZ_PAGE_PAGING -DFUMA_TEST_LAZY_PAGE \
             "-DFUMA_PAGE_FRAMES=$frames" "$bank_code" -DFUMA_PAGE_HISTORY -DFUMA_PAGE_HISTORY_DISK \
@@ -347,9 +370,10 @@ if "$page_cache_provenance"; then
                 return <$file>;
             }
             my ($seed,$index,$third)=map { read_file($_) } @ARGV;
-            die "image sizes" unless length($seed)==272*512 && length($index)==128*512;
+            die "image sizes" unless length($seed)==272*512 && length($index)==191*512;
             substr($seed,84*512,512)=substr($index,84*512,512);
             substr($seed,112*512,16*512)=substr($index,112*512,16*512);
+            substr($seed,182*512,9*512)=substr($index,182*512,9*512);
             my $bank=128+9*(7-2);
             substr($seed,$bank*512,4096)=substr($third,56*512,4096);
             substr($seed,($bank+8)*512,512)=substr($third,82*512,512);
@@ -357,10 +381,11 @@ if "$page_cache_provenance"; then
         ' -- "$temp/three-bank-seed" "$temp/three-bank-index.raw" "$temp/third-disk" > "$temp/three-bank-disk"
         indexed_receipts="$output/vz-three-banks-замеры.jsonl"
         : > "$indexed_receipts"
-        for third_address in 4120 4200 8280; do
+        for third_address in 4120 4200 4280 8280; do
             /usr/bin/perl -0777 -pe 'BEGIN { $address=shift @ARGV }
                 substr($_,32,8)=pack("Q<",$address);
                 substr($_,88,8)=pack("Q<",$address==8280 ? 12 : 11);
+                substr($_,72,4)=pack("V",0) if $address==4280;
             ' -- "$third_address" "$temp/three-bank-disk" > "$disk"
             guest_pages > "$temp/three-bank.stdout" 2> "$temp/three-bank.stderr"
             [[ ! -s "$temp/three-bank.stderr" ]]
@@ -378,12 +403,13 @@ if "$page_cache_provenance"; then
                 my $seed=read_file($seed_file);
                 substr($seed,32,8)=pack("Q<",$address);
                 substr($seed,88,8)=pack("Q<",$address==8280 ? 12 : 11);
+                substr($seed,72,4)=pack("V",0) if $address==4280;
                 my $receipt=substr($disk,87*512,512);
                 die "receipt" unless substr($receipt,0,8) eq "FUMMET02"
                     && crc32(substr($receipt,0,508))==unpack("V",substr($receipt,508,4));
                 my ($actual,$hz,$start,$end,$reads,$calls,$frames)=unpack("Q<7",substr($receipt,8,56));
                 die "metrics" unless $actual==$address && $hz>0 && $end>$start
-                    && $reads==($address==8280 ? 12 : 11) && $calls==8 && $frames==1;
+                    && $reads==($address==8280 ? 12 : 11) && $calls==($address==4280 ? 0 : 8) && $frames==1;
                 my ($logical,$encoded)=(0,0);
                 for my $bank (2,7,17) {
                     my $header=substr($seed,(128+9*($bank-2)+8)*512,512);
@@ -401,21 +427,26 @@ if "$page_cache_provenance"; then
                     address=>0+$address, ticks=>$end-$start, frequencyHz=>$hz,
                     readSectors=>$reads, graphCalls=>$calls, resultFrames=>$frames,
                     logicalArchiveBytes=>$logical, encodedArchiveBytes=>$encoded,
-                    archiveSectors=>27, changedSectors=>scalar(@writes),
+                    archiveSectors=>27, observationSectors=>9, changedSectors=>scalar(@writes),
                 }),"\n";
             ' -- "$disk" "$temp/three-bank-disk" "$third_address" >> "$indexed_receipts"
-            printf 'Apple VM: адрес %s восстановлен на диске с тремя банками и двумя графами\n' "$third_address"
+            printf 'Apple VM: адрес %s восстановлен на диске с рецептами и сохранённым наблюдением\n' "$third_address"
         done
-        for refusal in budget missing-leaf; do
+        for refusal in budget missing-leaf corrupt-observation; do
             /usr/bin/perl -0777 -pe 'BEGIN { $variant=shift @ARGV }
                 substr($_,32,8)=pack("Q<",8280);
                 substr($_,88,8)=pack("Q<",$variant eq "budget" ? 11 : 12);
-                substr($_,115*512,512)="\0"x512 if $variant eq "missing-leaf";
+                substr($_,116*512,512)="\0"x512 if $variant eq "missing-leaf";
+                if ($variant eq "corrupt-observation") {
+                    substr($_,32,8)=pack("Q<",4280);
+                    substr($_,72,4)=pack("V",0);
+                    substr($_,182*512,1)=chr(255);
+                }
             ' -- "$refusal" "$temp/three-bank-disk" > "$disk"
             cp "$disk" "$expected"
             status=0
             guest_pages > "$temp/three-bank-refusal.stdout" 2> "$temp/three-bank-refusal.stderr" || status=$?
-            printf 'Apple VM: отказ восстановления 8280, %s — код %s\n' "$refusal" "$status"
+            printf 'Apple VM: отказ восстановления, %s — код %s\n' "$refusal" "$status"
             [[ $status == 4 && ! -s "$temp/three-bank-refusal.stdout" ]] || exit 1
             cmp <(printf 'FUMA:VZ:TIMEOUT\n') "$temp/three-bank-refusal.stderr"
             cmp "$expected" "$disk"

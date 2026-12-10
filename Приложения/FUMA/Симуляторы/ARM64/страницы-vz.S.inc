@@ -458,7 +458,15 @@
     cbz w11, .LpageAutoDone
     cmp w11, #2
     b.hi .Lfailure
+#ifdef FUMA_PAGE_TRUSTED_TABLE
+    cbnz w12, .LpageCacheWriteAllowed
+    ldr w11, .LpageGraphChoice
+    cmp w11, #2
+    b.ne .Lfailure
+.LpageCacheWriteAllowed:
+#else
     cbz w12, .Lfailure
+#endif
     bl .LpagePublishAutoCache
 .LpageAutoDone:
 #ifdef FUMA_PAGE_TRUSTED_TABLE
@@ -581,11 +589,22 @@
     cbnz w0, .Lfailure
     adr x10, .LpageHistoryHeader
     ldr x10, [x10]
+#ifdef FUMA_PAGE_TRUSTED_TABLE
+    ldr x11, .LpageObservationMagic
+    cmp x10, x11
+    b.eq .LpageReadObservation
+#endif
     ldr x11, .LpageArchiveMagic
     cmp x10, x11
     b.ne .Lfailure
     bl .LpageLoadArchive
     cbnz w0, .Lfailure
+#ifdef FUMA_PAGE_TRUSTED_TABLE
+    b .LpageIndexedDataReady
+.LpageReadObservation:
+    bl .LpageLoadObservation
+.LpageIndexedDataReady:
+#endif
     adr x10, .LpageFaultIO
     ldp x25, x11, [x10]
     dsb sy
@@ -701,6 +720,58 @@
     b .LsubmitBlock
 
 #ifdef FUMA_PAGE_TRUSTED_TABLE
+// x12 — точный логический адрес; x10 получает запись доверенной таблицы.
+.LpageFindTrustedRecipe:
+    adr x10, .LpageTrustedTable
+    adr x9, .LpageTrustedTableEnd
+.LpageTrustedTableNext:
+    cmp x10, x9
+    b.hs .Lfailure
+    ldr x11, [x10]
+    cmp x11, x12
+    b.eq .LpageTrustedTableFound
+    add x10, x10, #48
+    b .LpageTrustedTableNext
+.LpageTrustedTableFound:
+    ret
+
+.LpageLoadObservation:
+    mov x26, x30
+    adr x10, .Lsector
+    ldr x12, [x10, #32]
+    bl .LpageFindTrustedRecipe
+    ldr w11, [x10, #40]
+    cmp w11, #2
+    b.ne .Lfailure
+    ldr w2, [x10, #32]
+    adr x10, .LpageHistoryHeader
+    ldr x11, [x10, #8]
+    cmp x11, #page_bytes
+    b.ne .Lfailure
+    ldr x11, [x10, #24]
+    cmp x11, x12
+    b.ne .Lfailure
+    ldr x11, [x10, #16]
+    cmp x11, x2
+    b.ne .Lfailure
+    adr x10, .LpageViewChecksum
+    str w2, [x10]
+    mov x0, x21
+    mov x1, x19
+    bl .LpageFetch
+    cbnz w0, .Lfailure
+    adr x10, .LpageGraphChoice
+    mov w11, #2
+    str w11, [x10]
+    adr x10, .LpageLazyState
+    mov w11, #page_sectors
+    str w11, [x10]
+    ret x26
+
+    .balign 8
+.LpageObservationMagic:
+    .ascii "FUMOBS01"
+
 // Квитанция записывается только после успешной сверки и возврата из промаха.
 .LpagePersistIndexedReceipt:
     mov x26, x30
@@ -890,17 +961,7 @@
     cmp x5, #15
     b.hi .Lfailure
 #ifdef FUMA_PAGE_TRUSTED_TABLE
-    adr x10, .LpageTrustedTable
-    adr x9, .LpageTrustedTableEnd
-.LpageFindTrustedRecipe:
-    cmp x10, x9
-    b.hs .Lfailure
-    ldr x11, [x10]
-    cmp x11, x12
-    b.eq .LpageTrustedTableMatch
-    add x10, x10, #48
-    b .LpageFindTrustedRecipe
-.LpageTrustedTableMatch:
+    bl .LpageFindTrustedRecipe
     ldp x9, x11, [x10, #8]
     cmp x4, x9
     b.ne .Lfailure

@@ -12,6 +12,11 @@
     b.eq .LpagePublicationCRC
     ldr x11, .LpageArchiveMagic
     cmp x10, x11
+#ifdef FUMA_PAGE_TRUSTED_TABLE
+    b.eq .LpagePublicationCRC
+    ldr x11, .LpageObservationMagic
+    cmp x10, x11
+#endif
 #endif
     b.ne .LpageBadPublication
 #ifdef FUMA_PAGE_ARCHIVE
