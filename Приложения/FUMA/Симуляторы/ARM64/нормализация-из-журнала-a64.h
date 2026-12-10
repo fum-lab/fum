@@ -22,21 +22,28 @@ static Value journal_normalization_tokens(PropertySpan field) {
 
 typedef struct { PropertySpan code, ccc, decomposition; } JournalNormalizationRow;
 
+static int journal_next_normalization_row(PropertySpan *source, JournalNormalizationRow *result) {
+    const unsigned char *end = separator(*source, '\n');
+    PropertySpan row = {source->start, end};
+    source->start = end == source->end ? end : end + 1;
+    PropertySpan fields[6];
+    for (unsigned index = 0; index < 6; ++index) {
+        const unsigned char *field_end = separator(row, ';');
+        if (field_end == row.end) return 1;
+        fields[index] = (PropertySpan){row.start, field_end};
+        row.start = field_end + 1;
+    }
+    *result = (JournalNormalizationRow){fields[0], fields[3], fields[5]};
+    return 0;
+}
+
 static int journal_select_rows(PropertySpan source, Value first, Value second, JournalNormalizationRow *rows) {
     unsigned found = 0;
     while (source.start < source.end && found != 7) {
-        const unsigned char *end = separator(source, '\n');
-        PropertySpan row = {source.start, end};
-        source.start = end == source.end ? end : end + 1;
-        PropertySpan fields[6];
-        for (unsigned index = 0; index < 6; ++index) {
-            const unsigned char *field_end = separator(row, ';');
-            if (field_end == row.end) return 1;
-            fields[index] = (PropertySpan){row.start, field_end};
-            row.start = field_end + 1;
-        }
-        Value code = text(fields[0].start, (uint32_t)(fields[0].end - fields[0].start));
-        PropertySpan parts = fields[5];
+        JournalNormalizationRow row;
+        if (journal_next_normalization_row(&source, &row)) return 1;
+        Value code = text(row.code.start, (uint32_t)(row.code.end - row.code.start));
+        PropertySpan parts = row.decomposition;
         const unsigned char *split = separator(parts, ' ');
         unsigned index;
         if (same_text(code, first)) index = 0;
@@ -45,7 +52,7 @@ static int journal_select_rows(PropertySpan source, Value first, Value second, J
                  same_text(text(parts.start, (uint32_t)(split - parts.start)), first) &&
                  same_text(text(split + 1, (uint32_t)(parts.end - split - 1)), second)) index = 2;
         else continue;
-        rows[index] = (JournalNormalizationRow){fields[0], fields[3], fields[5]};
+        rows[index] = row;
         found |= 1U << index;
     }
     return found == 7 ? 0 : 1;
@@ -71,6 +78,123 @@ static Value journal_normalization_object(const Value *labels, const Value *valu
         cells[object.data + 2 * index + 1] = values[index];
     }
     return object;
+}
+
+enum { JOURNAL_MAX_DECOMPOSITION = 18 };
+typedef struct { uint32_t scalar, ccc; } JournalNormalizationScalar;
+typedef struct {
+    JournalNormalizationScalar scalars[JOURNAL_MAX_DECOMPOSITION];
+    uint32_t count;
+} JournalDecomposition;
+
+static int journal_find_scalar(PropertySpan source, uint32_t scalar, JournalNormalizationRow *row) {
+    unsigned char code[6];
+    unsigned width = scalar > 0xfffff ? 6 : scalar > 0xffff ? 5 : 4;
+    for (unsigned index = width; index != 0; scalar >>= 4)
+        code[--index] = "0123456789ABCDEF"[scalar & 15];
+    Value key = text(code, width);
+    while (source.start < source.end) {
+        if (journal_next_normalization_row(&source, row)) return -1;
+        if (same_text(text(row->code.start, (uint32_t)(row->code.end - row->code.start)), key))
+            return 1;
+    }
+    return 0;
+}
+
+static int journal_expand_scalar(PropertySpan source, uint32_t scalar, int compatibility,
+                                 unsigned depth, JournalDecomposition *result) {
+    if (depth == JOURNAL_MAX_DECOMPOSITION) return 1;
+    JournalNormalizationRow selected;
+    int found = journal_find_scalar(source, scalar, &selected);
+    if (found < 0) return 1;
+    uint32_t children[JOURNAL_MAX_DECOMPOSITION];
+    uint32_t count = 0, ccc = 0;
+    if (found) {
+        uint32_t mark = cursor;
+        Value rows = reserve(ARRAY, 1);
+        if (failed) return 1;
+        cells[rows.data] = journal_normalization_row(selected);
+        const Value labels[] = {UCD_KEY("строки"), UCD_KEY("исключения")};
+        const Value values[] = {rows, reserve(ARRAY, 0)};
+        Value record = path(normalization_tables_main(journal_normalization_object(labels, values, 2)),
+                            guest_int(0), 0);
+        Value klass = path(record, UCD_KEY("класс"), 0);
+        Value decomposition = path(record, UCD_KEY("декомпозиция"), 0);
+        if (klass.kind == ARRAY) ccc = (uint32_t)path(klass, guest_int(2), 0).data;
+        if (decomposition.kind == ARRAY) {
+            Value tag = path(decomposition, guest_int(1), 0);
+            Value points = path(decomposition, guest_int(2), 0);
+            if (points.kind != ARRAY || points.count > JOURNAL_MAX_DECOMPOSITION) return 1;
+            if (compatibility || tag.kind == NIL) count = points.count;
+            for (uint32_t i = 0; i < count; ++i)
+                children[i] = (uint32_t)cells[points.data + i].data;
+        }
+        cursor = mark;
+        if (failed) return 1;
+    }
+    for (uint32_t i = 0; i < count; ++i)
+        if (journal_expand_scalar(source, children[i], compatibility, depth + 1, result)) return 1;
+    if (count != 0) return 0;
+    if (result->count == JOURNAL_MAX_DECOMPOSITION) return 1;
+    result->scalars[result->count++] = (JournalNormalizationScalar){scalar, ccc};
+    return 0;
+}
+
+static Value journal_decomposition_pages(const JournalDecomposition *result) {
+    Value labels[JOURNAL_MAX_DECOMPOSITION], values[JOURNAL_MAX_DECOMPOSITION];
+    uint32_t pages = 0;
+    for (uint32_t i = 0; i < result->count; ++i) {
+        uint32_t block = result->scalars[i].scalar / PROPERTY_BLOCK;
+        uint32_t first = 0;
+        while (result->scalars[first].scalar / PROPERTY_BLOCK != block) ++first;
+        if (first != i) continue;
+        uint32_t classes[PROPERTY_BLOCK] = {0};
+        for (uint32_t j = i; j < result->count; ++j) {
+            JournalNormalizationScalar item = result->scalars[j];
+            if (item.scalar / PROPERTY_BLOCK == block) classes[item.scalar % PROPERTY_BLOCK] = item.ccc;
+        }
+        uint32_t count = 0;
+        for (uint32_t index = 0; index < PROPERTY_BLOCK; ++index)
+            if (classes[index]) ++count;
+        Value entries = reserve(ARRAY, count);
+        if (failed) return invalid();
+        uint32_t entry = 0;
+        for (uint32_t index = 0; index < PROPERTY_BLOCK; ++index) {
+            if (!classes[index]) continue;
+            Value row = reserve(ARRAY, 3);
+            if (failed) return invalid();
+            Value point = guest_int(block * PROPERTY_BLOCK + index);
+            cells[row.data] = point;
+            cells[row.data + 1] = point;
+            cells[row.data + 2] = guest_int(classes[index]);
+            cells[entries.data + entry++] = row;
+        }
+        labels[pages] = decimal_text(guest_int(block));
+        values[pages++] = entries;
+    }
+    return journal_normalization_object(labels, values, pages);
+}
+
+static int check_recursive_journal_decomposition(PropertySpan source, uint32_t scalar,
+                                                 int compatibility, Value expected) {
+    cursor = 0;
+    failed = 0;
+    JournalDecomposition decomposition = {0};
+    if (journal_expand_scalar(source, scalar, compatibility, 0, &decomposition)) return 1;
+    Value points = reserve(ARRAY, decomposition.count);
+    if (failed) return 1;
+    for (uint32_t i = 0; i < decomposition.count; ++i)
+        cells[points.data + i] = guest_int(decomposition.scalars[i].scalar);
+    const Value labels[] = {UCD_KEY("версия"), UCD_KEY("форма"), UCD_KEY("скаляры"),
+                            UCD_KEY("конец"), UCD_KEY("состояние"), UCD_KEY("раскрытия"),
+                            UCD_KEY("ccc"), UCD_KEY("пары")};
+    Value input[] = {
+        UCD_KEY("17.0.0"), compatibility ? UCD_KEY("NFKD") : UCD_KEY("NFD"),
+        points, (Value){1, 0, BOOL}, (Value){0, 0, NIL},
+        reserve(OBJECT, 0), journal_decomposition_pages(&decomposition), reserve(OBJECT, 0)
+    };
+    Value output = normalization_main(journal_normalization_object(labels, input, 8));
+    return failed || !equal(path(output, UCD_KEY("выход"), 0), expected);
 }
 
 static int check_journal_normalization_pair(PropertySpan unicode_source, PropertySpan exclusion_source,
@@ -154,5 +278,10 @@ int fuma_check_normalization_journal(const unsigned char *unicode, uint32_t unic
            check_journal_normalization_pair(unicode_source, exclusion_source,
                UCD_KEY("0065"), UCD_KEY("0301"), UCD_KEY("233,"), UCD_KEY("101,769,")) ||
            check_journal_normalization_pair(unicode_source, exclusion_source,
-               UCD_KEY("0915"), UCD_KEY("093C"), UCD_KEY("2325,2364,"), UCD_KEY("2325,2364,"));
+               UCD_KEY("0915"), UCD_KEY("093C"), UCD_KEY("2325,2364,"), UCD_KEY("2325,2364,")) ||
+           check_recursive_journal_decomposition(unicode_source, 0x01fa, 0, UCD_KEY("65,778,769,")) ||
+           check_recursive_journal_decomposition(unicode_source, 0x212b, 0, UCD_KEY("65,778,")) ||
+           check_recursive_journal_decomposition(unicode_source, 0x1e69, 0, UCD_KEY("115,803,775,")) ||
+           check_recursive_journal_decomposition(unicode_source, 0xfb03, 0, UCD_KEY("64259,")) ||
+           check_recursive_journal_decomposition(unicode_source, 0xfb03, 1, UCD_KEY("102,102,105,"));
 }
