@@ -53,6 +53,58 @@ private func продолжитьВНовомПроцессе(_ каталог: 
     }
 }
 
+@Test func сравниваетПлотностиНаКопияхВетвящейсяИстории() throws {
+    typealias Узел = ИсторияПарногоУзлаFUMA
+    var корень = URL(fileURLWithPath: #filePath)
+    for _ in 0..<7 { корень.deleteLastPathComponent() }
+    let пакеты = корень.appendingPathComponent("fuma/packages")
+    func данные(_ путь: String) throws -> Data {
+        try Data(contentsOf: пакеты.appendingPathComponent(путь))
+    }
+    let такты = try #require(JSONSerialization.jsonObject(with: данные("парный-узел/эпизод-истории.json")) as? [[String: Any]])
+    let входы = try такты.map { try JSONSerialization.data(withJSONObject: $0, options: [.sortedKeys]) }
+    try #require(входы.count == 3)
+    let каталог = try создатьКаталогПроверкиИстории("плотность-\(UUID())")
+    defer { try? FileManager.default.removeItem(at: каталог) }
+    let префикс = try создатьКаталогПроверкиИстории("плотность-префикс-\(UUID())")
+    defer { try? FileManager.default.removeItem(at: префикс) }
+    let исходный = try Узел(каталог: префикс,
+        начало: .init(версия: "курс-м/1", такт: 4, момент: 10, значение: 100),
+        план: данные("история-версий/переход.json"), решение: данные("парный-узел/определение.json"),
+        переход: данные("парный-узел/переход.json"), хранение: .входы)
+    let файлПрефикса = префикс.appendingPathComponent("сегмент.fumobs")
+    let байтыПрефикса = try Data(contentsOf: файлПрефикса)
+
+    let замеры: [Узел.ЗамерПлотности] = try [1, 2, 4].map { интервал in
+        let копия = каталог.appendingPathComponent(String(интервал))
+        try FileManager.default.createDirectory(at: копия, withIntermediateDirectories: false)
+        _ = try исходный.скопироватьПодтверждённое(в: копия)
+        let узел = try Узел(открыть: копия)
+        for вход in входы.prefix(2) {
+            _ = try узел.принять(вход, пределПересчёта: интервал - 1)
+        }
+        try #require(узел.перейти(.отменить) == .отменено)
+        _ = try узел.принять(входы[2], пределПересчёта: интервал - 1)
+        try #require(узел.перейти(.отменить) == .отменено)
+        let ветви = try узел.продолжения()
+        try #require(ветви.count == 2)
+        let пути = try ветви.map { try узел.повторитьПуть(к: $0.номер).map(\.значение) }
+        #expect(пути == [[100, 103, 101], [100, 103, 107]])
+        let максимум = try ([1] + ветви.map(\.номер)).map { номер in
+            try узел.замерыПересчёта(к: номер, предел: 2, отСнимка: true).reduce(0, +)
+        }.max() ?? 0
+        let прирост = try узел.ростВетви(от: 0, к: 1).байт
+            + ветви.reduce(0) { try $0 + узел.ростВетви(от: 1, к: $1.номер).байт }
+        #expect(try узел.объём(к: 0).прочиеВетви == прирост)
+        print("Плотность парного узла \(интервал): \(прирост) байт, максимум \(максимум) нс")
+        return .init(интервал: интервал, приростБайт: прирост, максимумВосстановленияНс: максимум)
+    }
+    #expect(try Data(contentsOf: файлПрефикса) == байтыПрефикса)
+    #expect(try Узел.выбратьПлотность(замеры, пределРостаБайт: .max, бюджетПересчётаНс: 0)?.интервал == 1)
+    #expect(try Узел.выбратьПлотность(замеры, пределРостаБайт: .max,
+                                     бюджетПересчётаНс: .max)?.приростБайт == замеры.map(\.приростБайт).min())
+}
+
 @Test func пределПересчётаВыбираетИнтервал() throws {
     typealias Режим = ИсторияПарногоУзлаFUMA.Хранение
     #expect(throws: ОтказИстории.неверныйВход) { try Режим.приПределеПересчёта(-1) }
