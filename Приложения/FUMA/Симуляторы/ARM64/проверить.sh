@@ -38,8 +38,9 @@ assemble_image() {
 }
 
 graph_image_offset() {
+    local symbol=${2:-_fum_arithmetic}
     "$llvm_bin/llvm-nm" --defined-only --format=posix "$1" |
-        awk '$1 == "_fum_arithmetic" { if ($2 !~ /^[Tt]$/ || $3 !~ /^[0-9a-fA-F]+$/) exit 1; value=$3; ++count }
+        awk -v symbol="$symbol" '$1 == symbol { if ($2 !~ /^[Tt]$/ || $3 !~ /^[0-9a-fA-F]+$/) exit 1; value=$3; ++count }
              END { if (count != 1) exit 1; print value }'
 }
 
@@ -95,10 +96,22 @@ emit_sheet_transition() {
             -f "$source_dir/собрать-граф-a64.jq" "$FUMA_A64_GRAPH_FORMS" > "$scratch/$stem.words.jsonl"
         jq -er '."слово"' "$scratch/$stem.words.jsonl" > "$scratch/$stem.words"
         {
-            printf '.LsheetTransition:\n'
+            printf '.LsheetTransition:\nfum_sheet_transition:\n'
             awk '{print "    .inst 0x" $0}' "$scratch/$stem.words"
+            printf 'fum_sheet_transition_end:\n'
         } > "$scratch/$stem.s"
     fi
+}
+
+verify_sheet_image_words() {
+    local image=$1 words=$2 offset end
+    offset=$(graph_image_offset "$output/$image.o" fum_sheet_transition)
+    end=$(graph_image_offset "$output/$image.o" fum_sheet_transition_end)
+    /usr/bin/perl -ne 'chomp; die "Неверное слово ARM64\n" unless /\A[0-9a-f]{8}\z/; print pack("V", hex($_))' \
+        "$words" > "$words.bin"
+    dd if="$output/$image.Image" bs=1 skip="$((16#$offset))" count="$((16#$end - 16#$offset))" 2>/dev/null |
+        cmp "$words.bin" - >&2 || return 1
+    printf '%d\n' "$((16#$offset))"
 }
 
 guest_scenario=${1:-}
@@ -5031,6 +5044,9 @@ case "${1:-}" in
             assemble "$image" -DFUMA_VZ -DFUMA_VZ_PCI -DFUMA_EXPECTED_PCI=0x1042 -DFUMA_VZ_BLOCK \
                 -DFUMA_VZ_WRITE -DFUMA_EXPECTED=11 "-DFUMA_A64_SHEET_CODE=\"$scratch/$variant.s\"" \
                 "-DFUMA_A64_SHEET_CASES=\"$scratch/cases.s\""
+            if [[ -n ${FUMA_A64_GRAPH_FORMS:-} ]]; then
+                verify_sheet_image_words "$image" "$scratch/$variant.words" > "$scratch/$variant.offset"
+            fi
             printf 2 > "$disk"
             truncate -s 4096 "$disk"
             bounded "$output/vz" --проверить-arm64 "$output/$image.Image" "$disk" --запись |
@@ -5056,10 +5072,13 @@ case "${1:-}" in
                 --arg inverted "$(shasum -a 256 < "$output/$stem-inverted.Image" | cut -d' ' -f1)" \
                 --slurpfile normalWords "$scratch/transition.words.jsonl" \
                 --slurpfile invertedWords "$scratch/inverted.words.jsonl" \
+                --argjson normalOffset "$(cat "$scratch/transition.offset")" \
+                --argjson invertedOffset "$(cat "$scratch/inverted.offset")" \
                 '{"сценарий":"--vz-прямой-переход-листа","эталоновНаГраф":$count,
                   "прямаяКодировка":true,"совпалоСИнтерпретатором":true,
                   "образSHA256":$normal,"инвертированныйОбразSHA256":$inverted,
-                  "словаПерехода":$normalWords,"словаИнвертированногоПерехода":$invertedWords}'
+                  "словаПерехода":$normalWords,"словаИнвертированногоПерехода":$invertedWords,
+                  "смещениеПереходаВОбразе":$normalOffset,"смещениеИнвертированногоПереходаВОбразе":$invertedOffset}'
         else
             printf 'Apple VM: интерпретатор FUMA и прямой ARM64 сверили индекс, число листов и видимость текста в %s эталонах для каждого из двух графов\n' "$count"
         fi
