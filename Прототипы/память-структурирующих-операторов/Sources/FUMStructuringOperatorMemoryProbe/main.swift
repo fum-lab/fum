@@ -208,21 +208,27 @@ struct FUMStructuringOperatorMemoryProbe {
       }
       if arguments.first == "предпросмотр-утраты" {
         var параметры = arguments.dropFirst()
-        let префикс = "--отпечаток="
-        let отпечаток: String?
-        if let флаг = параметры.first, флаг.hasPrefix(префикс) {
-          отпечаток = String(флаг.dropFirst(префикс.count))
+        func снятьФлаг(_ префикс: String) -> String? {
+          guard let флаг = параметры.first, флаг.hasPrefix(префикс) else { return nil }
           параметры = параметры.dropFirst()
-        } else {
-          отпечаток = nil
+          return String(флаг.dropFirst(префикс.count))
         }
+        let отпечаток = снятьФлаг("--отпечаток=")
+        let отпечатокОтчёта = снятьФлаг("--сверить-отчёт=")
         guard (2...18).contains(параметры.count) else { throw CocoaError(.fileReadInvalidFileName) }
         let начало = параметры.startIndex
         let запись = try ВоспроизводимыйГраф.открыть(
           URL(fileURLWithPath: параметры[начало]), отпечаток: отпечаток)
         let поля = try JSONDecoder().decode([String].self, from: КонечныйВвод.определение(параметры[начало + 1]))
         let кандидаты = try параметры.dropFirst(2).map { try ВоспроизводимыйГраф(КонечныйВвод.определение($0)) }
-        try вывестиОтчёт(запись.предпросмотрУтраты(поля, кандидаты: кандидаты))
+        let отчёт = try запись.предпросмотрУтраты(поля, кандидаты: кандидаты)
+        let байты = try байтыОтчёта(отчёт)
+        if let отпечатокОтчёта, sha256Digest(байты) != отпечатокОтчёта {
+          let отказ = ["код": "отпечаток-отчёта", "пояснение": "Предпросмотр утраты не совпал с ожидаемым SHA-256"]
+          try FileHandle.standardError.write(contentsOf: каноническиеДанные(отказ) + Data([10]))
+          exit(EXIT_FAILURE)
+        }
+        try FileHandle.standardOutput.write(contentsOf: байты)
         return
       }
       if arguments.first == "повторить-параллельно" {
@@ -266,7 +272,7 @@ struct FUMStructuringOperatorMemoryProbe {
             FUMStructuringOperatorMemoryProbe повторить-параллельно <файл-записи>
             FUMStructuringOperatorMemoryProbe сравнить-графы <файл-записи> <граф-кандидат.json>
             FUMStructuringOperatorMemoryProbe сравнить-с-доступным-сечением <файл-записи> <граф-кандидат.json>
-            FUMStructuringOperatorMemoryProbe предпросмотр-утраты [--отпечаток=sha256:…] <файл-записи> <список-полей.json> [графы-кандидаты.json ...]
+            FUMStructuringOperatorMemoryProbe предпросмотр-утраты [--отпечаток=sha256:…] [--сверить-отчёт=sha256:…] <файл-записи> <список-полей.json> [графы-кандидаты.json ...]
             FUMStructuringOperatorMemoryProbe повторить-с-сечением <файл-записи> (выводит весь сохранённый вход)
 
           The default run is local, deterministic, fixture-only, and performs no external effects.
@@ -331,7 +337,11 @@ struct FUMStructuringOperatorMemoryProbe {
 }
 
 private func вывестиОтчёт(_ отчёт: some Encodable) throws {
+  try FileHandle.standardOutput.write(contentsOf: байтыОтчёта(отчёт))
+}
+
+private func байтыОтчёта(_ отчёт: some Encodable) throws -> Data {
   let кодировщик = JSONEncoder()
   кодировщик.outputFormatting = [.prettyPrinted, .sortedKeys, .withoutEscapingSlashes]
-  try FileHandle.standardOutput.write(contentsOf: кодировщик.encode(отчёт) + Data([10]))
+  return try кодировщик.encode(отчёт) + Data([10])
 }
