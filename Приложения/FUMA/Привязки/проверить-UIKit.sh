@@ -64,7 +64,7 @@ if [[ $os == tvos && ${3:-} == --полный ]]; then
   fi
   xcrun --sdk "$name" swiftc "${flags[@]}" "$src/КаталогAPI.swift" "$src/ПотокНативныхВызовов.swift" "$color/выборка.swift" "$main" -o "$dir/цвет"
   if [[ $name == appletvos ]]; then
-    xcrun --sdk "$name" swiftc "${flags[@]}" "$color/перевод.swift" -o "$dir/цвет-перевод"
+    xcrun --sdk "$name" swiftc "${flags[@]}" "$color/перевод-tvOS.swift" -o "$dir/цвет-перевод"
   fi
   common="$base/${target%-simulator}-common"
   (cd "$common"; shasum -a256 *.swift охват.tsv | cmp SHA256SUMS -)
@@ -107,11 +107,8 @@ case $name in
   fi
   if [[ $os == tvos && ${3:-} == --полный ]]; then
     input="$color/проверка.jsonl"
-    if [[ ! -e $color/перевод.swift ]]; then
-      (set -C; spawn цвет --перевести-вызовы-в-swift >"$color/перевод.swift")
-    fi
-    spawn цвет --перевести-вызовы-в-swift | cmp "$color/перевод.swift" -
-    xcrun --sdk "$name" swiftc "${flags[@]}" "$color/перевод.swift" -o "$dir/цвет-перевод"
+    spawn цвет --перевести-вызовы-в-swift | cmp "$color/перевод-tvOS.swift" -
+    xcrun --sdk "$name" swiftc "${flags[@]}" "$color/перевод-tvOS.swift" -o "$dir/цвет-перевод"
     spawn цвет --поток-нативных-вызовов | jq -cS 'del(."процесс")' | cmp "$color/ожидание.jsonl" -
     spawn цвет-перевод | jq -cS 'del(."процесс")' | cmp "$color/ожидание.jsonl" -
     input="$tv/проверка.jsonl"
