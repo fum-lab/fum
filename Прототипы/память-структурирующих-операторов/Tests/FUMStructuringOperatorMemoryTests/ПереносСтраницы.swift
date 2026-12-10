@@ -380,3 +380,76 @@ private final class ПакетПроверкиПереноса: NSObject {}
     #expect(отказ.код == 1)
     #expect(String(decoding: отказ.вывод, as: UTF8.self).contains("неверныйКаталог"))
 }
+
+@Test func внешнееНаблюдениеЧитаетсяИзСегментаПослеПерезапуска() throws {
+    let инструмент = Bundle(for: ПакетПроверкиПереноса.self).bundleURL
+        .deletingLastPathComponent().appendingPathComponent("FUMStructuringOperatorMemoryProbe")
+    let папка = FileManager.default.temporaryDirectory.appendingPathComponent("fum-наблюдение-\(UUID())")
+    try FileManager.default.createDirectory(at: папка, withIntermediateDirectories: false)
+    defer { try? FileManager.default.removeItem(at: папка) }
+    let источник = папка.appendingPathComponent("внешний-источник")
+    let байты = Data((0..<4096).map { UInt8(truncatingIfNeeded: $0) })
+    try байты.write(to: источник)
+    let захват = try ЗапускПроверки(URL(fileURLWithPath: "/bin/cat"), [источник.path], папка: папка)
+    try #require(захват.код == 0)
+    #expect(захват.вывод == байты)
+    let хэш = String(sha256Digest(захват.вывод).dropFirst("sha256:".count))
+    let запись = папка.appendingPathComponent(хэш + ".bin")
+    try захват.вывод.write(to: запись)
+    try FileManager.default.removeItem(at: источник)
+
+    let профиль = try JSONSerialization.data(withJSONObject: [
+        "схема": "fum.эталон-восстановления-страницы.2", "размерСтраницы": 4096,
+        "рецепты": [], "наблюдения": [["адресРезультата": 4200, "страницаSHA256": хэш]],
+    ], options: [.sortedKeys])
+    let хэшПрофиля = String(sha256Digest(профиль).dropFirst("sha256:".count))
+    try профиль.write(to: папка.appendingPathComponent(хэшПрофиля + ".json"))
+    let байтыКаталога = try JSONSerialization.data(withJSONObject: [
+        "схема": "fum.каталог-рецептов-страниц.1",
+        "сегменты": [["начало": 4200, "конец": 4200, "sha256": хэшПрофиля]],
+    ], options: [.sortedKeys])
+    let каталог = папка.appendingPathComponent("каталог.json")
+    try байтыКаталога.write(to: каталог)
+    let хэшКаталога = String(sha256Digest(байтыКаталога).dropFirst("sha256:".count))
+
+    let опубликованный = папка.appendingPathComponent("опубликованный.json")
+    let исходныйКаталог = try JSONSerialization.data(withJSONObject: [
+        "схема": "fum.каталог-рецептов-страниц.1", "сегменты": [],
+    ], options: [.sortedKeys])
+    try исходныйКаталог.write(to: опубликованный)
+    let исходныйХэш = String(sha256Digest(исходныйКаталог).dropFirst("sha256:".count))
+    func опубликовать() throws -> ЗапускПроверки {
+        try ЗапускПроверки(инструмент, ["дописать-каталог-страниц", опубликованный.path,
+            исходныйХэш, каталог.path, хэшКаталога], папка: папка)
+    }
+    try FileManager.default.removeItem(at: запись)
+    #expect(try опубликовать().код == 1)
+    #expect(try Data(contentsOf: опубликованный) == исходныйКаталог)
+    try захват.вывод.write(to: запись)
+    try #require(try опубликовать().код == 0)
+    #expect(try Data(contentsOf: опубликованный) == байтыКаталога)
+
+    func прочитать(в кэш: URL) throws -> ЗапускПроверки {
+        try FileManager.default.createDirectory(at: кэш, withIntermediateDirectories: false)
+        return try ЗапускПроверки(инструмент, ["восстановить-страницу-из-каталога", папка.path,
+            опубликованный.path, хэшКаталога, кэш.path, "4200"], папка: папка)
+    }
+    let кэш = папка.appendingPathComponent("кэш")
+    let результат = try прочитать(в: кэш)
+    try #require(результат.код == 0)
+    let отчёт = try #require(JSONSerialization.jsonObject(with: результат.вывод) as? [String: Any])
+    #expect(отчёт["вычислений"] as? Int == 0)
+    #expect(отчёт["прочитаноНаблюдений"] as? Int == 1)
+    #expect(try Data(contentsOf: кэш.appendingPathComponent("4200.bin")) == байты)
+
+    let новыйКэш = папка.appendingPathComponent("новый-кэш")
+    try Data(repeating: 0, count: 4096).write(to: запись)
+    let подмена = try прочитать(в: новыйКэш)
+    #expect(подмена.код == 1)
+    #expect(!FileManager.default.fileExists(atPath: новыйКэш.appendingPathComponent("4200.bin").path))
+    try FileManager.default.removeItem(at: запись)
+    let кэшОтказа = папка.appendingPathComponent("кэш-отказа")
+    let отсутствует = try прочитать(в: кэшОтказа)
+    #expect(отсутствует.код == 1)
+    #expect(!FileManager.default.fileExists(atPath: кэшОтказа.appendingPathComponent("4200.bin").path))
+}
