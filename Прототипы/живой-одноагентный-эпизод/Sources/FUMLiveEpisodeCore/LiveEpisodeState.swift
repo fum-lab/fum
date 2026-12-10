@@ -384,6 +384,17 @@ public struct LiveRecordedVariantComparison: Encodable, Sendable {
     public let status: LiveModelResponseStatus
     public let outputSHA256: String
     public let charged: LiveBudget
+
+    enum CodingKeys: String, CodingKey {
+      case episodeID = "episode_id"
+      case variantID = "variant_id"
+      case requestEventID = "request_event_id"
+      case responseEventID = "response_event_id"
+      case providerIdentity = "provider_identity"
+      case status
+      case outputSHA256 = "output_sha256"
+      case charged
+    }
   }
 
   public let ancestorSHA256: String
@@ -393,6 +404,14 @@ public struct LiveRecordedVariantComparison: Encodable, Sendable {
   public let second: Side
 
   public let sameResponse: Bool
+
+  enum CodingKeys: String, CodingKey {
+    case ancestorSHA256 = "ancestor_sha256"
+    case inputSHA256 = "input_sha256"
+    case moneyUnit = "money_unit"
+    case first, second
+    case sameResponse = "same_response"
+  }
 }
 
 extension LiveEpisodeState {

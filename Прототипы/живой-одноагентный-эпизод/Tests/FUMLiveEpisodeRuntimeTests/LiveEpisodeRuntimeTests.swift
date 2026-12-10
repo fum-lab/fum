@@ -844,6 +844,53 @@ final class LiveEpisodeRuntimeTests: XCTestCase {
     }
   }
 
+  func testProbeComparesOnlyPinnedArchiveGenerations() async throws {
+    try await withScratchDirectory { directory in
+      let passport = makePassport(maximumCalls: 2)
+      func archive(_ name: String, milliseconds: Int64) async throws -> (URL, String, Data) {
+        let root = directory.appendingPathComponent(name, isDirectory: true)
+        let adapter = RecordingModelAdapter(
+          modelPolicy: passport.modelPolicy,
+          result: .completed(output: name, charged: .init(
+            calls: 1, inputTokens: 1, outputTokens: 1, wallClockMilliseconds: milliseconds,
+            computeUnits: 1, moneyMicrounits: 0))
+        )
+        let runtime = LiveEpisodeRuntime(rootURL: root, modelAdapter: adapter)
+        let created = try runtime.create(.init(commandID: "compare-create", passport: passport,
+          initialEvents: [makeCheckpointEvent(passport: passport)]))
+        let finished = try await runtime.resume(.init(commandID: "compare-save",
+          expectedGenerationSHA256: created.generationSHA256,
+          action: .invokeModel(makeInvocationCommand(passport: passport))))
+        return (root, finished.generationSHA256, try Data(contentsOf: root.appendingPathComponent("CURRENT.json")))
+      }
+      let (left, firstSHA, firstCurrent) = try await archive("first-secret-fixture-answer", milliseconds: 11)
+      let (right, secondSHA, secondCurrent) = try await archive("second-secret-fixture-answer", milliseconds: 19)
+      let arguments = ["compare", left.path, firstSHA, "variant-a", right.path, secondSHA, "variant-a"]
+      let compared = try runProbe(arguments: arguments, input: Data())
+      XCTAssertEqual(compared.status, 0, String(decoding: compared.errorOutput, as: UTF8.self))
+      let object = try XCTUnwrap(JSONSerialization.jsonObject(with: compared.output) as? [String: Any])
+      XCTAssertEqual(object["first_generation_sha256"] as? String, firstSHA)
+      XCTAssertEqual(object["second_generation_sha256"] as? String, secondSHA)
+      let report = try XCTUnwrap(object["comparison"] as? [String: Any])
+      XCTAssertEqual(report["same_response"] as? Bool, false)
+      let first = try XCTUnwrap(report["first"] as? [String: Any])
+      let second = try XCTUnwrap(report["second"] as? [String: Any])
+      XCTAssertEqual((first["charged"] as? [String: Any])?["wall_clock_milliseconds"] as? Int, 11)
+      XCTAssertEqual((second["charged"] as? [String: Any])?["wall_clock_milliseconds"] as? Int, 19)
+      let output = String(decoding: compared.output, as: UTF8.self)
+      XCTAssertFalse(output.contains("secret-fixture-answer"))
+      XCTAssertFalse(output.contains("runtime input"))
+
+      var stale = arguments
+      stale[5] = firstSHA
+      let refused = try runProbe(arguments: stale, input: Data())
+      XCTAssertEqual(refused.status, 2)
+      XCTAssertTrue(refused.output.isEmpty)
+      XCTAssertEqual(try Data(contentsOf: left.appendingPathComponent("CURRENT.json")), firstCurrent)
+      XCTAssertEqual(try Data(contentsOf: right.appendingPathComponent("CURRENT.json")), secondCurrent)
+    }
+  }
+
   func testEarlierBudgetCheckpointRepeatAndGlobalCheckpointIDUniqueness() async throws {
     try await withScratchDirectory { directory in
       let passport = makePassport(maximumCalls: 1)

@@ -92,7 +92,56 @@ private func runFixture() -> Int32 {
   }
 }
 
+private struct ArchivedComparison: Encodable {
+  let firstGenerationSHA256: String
+  let secondGenerationSHA256: String
+  let comparison: LiveRecordedVariantComparison
+
+  enum CodingKeys: String, CodingKey {
+    case firstGenerationSHA256 = "first_generation_sha256"
+    case secondGenerationSHA256 = "second_generation_sha256"
+    case comparison
+  }
+}
+
+private func compareArchives(_ arguments: [String]) throws {
+  guard arguments.count == 8,
+        arguments[2].hasPrefix("/"), arguments[5].hasPrefix("/")
+  else {
+    throw LiveEpisodeRuntimeError.invalidCommand(
+      "Использование: FUMLiveEpisodeProbe compare <абсолютный-каталог> <SHA-256> <вариант> <абсолютный-каталог> <SHA-256> <вариант>."
+    )
+  }
+
+  func replay(_ path: String, pin: String) throws -> LiveEpisodeReplayOutput {
+    let runtime = LiveEpisodeRuntime(rootURL: URL(fileURLWithPath: path, isDirectory: true))
+    let snapshot = try runtime.replay(.init(commandID: "compare-archives"))
+    guard snapshot.generationSHA256 == pin else {
+      throw LiveEpisodeRuntimeError.invalidCommand("SHA-256 подтверждённого поколения не совпал.")
+    }
+    return snapshot
+  }
+
+  let first = try replay(arguments[2], pin: arguments[3])
+  let second = try replay(arguments[5], pin: arguments[6])
+  let comparison: LiveRecordedVariantComparison
+  do {
+    comparison = try first.state.compareRecordedVariants(arguments[4], arguments[7], in: second.state)
+  } catch is LiveEpisodeError {
+    throw LiveEpisodeRuntimeError.invalidCommand("В архиве отсутствует ответ или варианты несопоставимы.")
+  }
+  try writeJSON(ArchivedComparison(
+    firstGenerationSHA256: first.generationSHA256,
+    secondGenerationSHA256: second.generationSHA256,
+    comparison: comparison
+  ), to: .standardOutput)
+}
+
 private func runCommand(_ arguments: [String]) async throws {
+  if arguments.dropFirst().first == "compare" {
+    try compareArchives(arguments)
+    return
+  }
   guard arguments.count == 3 else {
     throw LiveEpisodeRuntimeError.invalidCommand(
       "Использование: FUMLiveEpisodeProbe <create|inspect|status|resume|replay> <каталог>."
