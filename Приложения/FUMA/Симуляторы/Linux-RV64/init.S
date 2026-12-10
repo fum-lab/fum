@@ -43,12 +43,9 @@ _start:
     ld a5, 40(sp)
     call fuma_check_graphemes
     bnez a0, .Lfailure
-    ld a0, 48(sp)
-    ld a1, 56(sp)
-    ld a2, 64(sp)
-    ld a3, 72(sp)
-    addi sp, sp, 80
+    mv a0, sp
     call fuma_check_normalization_journal
+    addi sp, sp, 80
     bnez a0, .Lfailure
     lla a1, .Lok
     li a2, .LokEnd - .Lok

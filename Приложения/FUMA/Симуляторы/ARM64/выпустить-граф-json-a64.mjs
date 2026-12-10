@@ -260,6 +260,7 @@ require(streaming || graphemeProperty || (Array.isArray(cases) && cases.length >
 
 if (streaming || graphemeProperty) {
   if (graphemeProperty) {
+    emitProgram(read(new URL('../../../../fuma/packages/строки-fumos/определение.json', import.meta.url)), 'utf8_main');
     emitProgram(read(new URL('../../../../fuma/packages/правила-unicode/графемы.json', import.meta.url)), 'segment_main');
     emitProgram(read(new URL('../../../../fuma/packages/правила-unicode/выбрать-кадр.json', import.meta.url)), 'catalog_main');
     emitProgram(read(new URL('../../../../fuma/packages/правила-unicode/нормализация.json', import.meta.url)), 'normalization_tables_main');

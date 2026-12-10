@@ -298,10 +298,97 @@ static int check_journal_composition(JournalComposition *lookup, const uint32_t 
     return failed || !equal(output, expected);
 }
 
-int fuma_check_normalization_journal(const unsigned char *unicode, uint32_t unicode_size,
-                                    const unsigned char *exclusions, uint32_t exclusion_size) {
-    PropertySpan unicode_source = {unicode, unicode + unicode_size};
-    PropertySpan exclusion_source = {exclusions, exclusions + exclusion_size};
+typedef struct { const unsigned char *bytes; uint64_t length; } JournalResource;
+typedef struct {
+    uint32_t count;
+    uint32_t scalar_boundaries[MAX_STRING_SCALARS + 1], byte_boundaries[MAX_STRING_SCALARS + 1];
+    Value normalized, refusal, refusal_offset;
+} JournalStringResult;
+
+enum { JOURNAL_STRING_OK, JOURNAL_STRING_FAILED, JOURNAL_STRING_REFUSED };
+
+static int journal_string_request(const PropertySpan *properties, PropertySpan unicode,
+                                  const unsigned char *bytes, uint32_t length, int compatibility,
+                                  JournalComposition *composition, JournalStringResult *result) {
+    *result = (JournalStringResult){0};
+    cursor = 0;
+    failed = 0;
+    const Value labels[] = {UCD_KEY("длина"), UCD_KEY("байты")};
+    const Value values[] = {guest_int(length), property_bytes((PropertySpan){bytes, bytes + length})};
+    Value decoded = utf8_main(journal_normalization_object(labels, values, 2));
+    if (failed) return JOURNAL_STRING_FAILED;
+    Value refusal = path(decoded, UCD_KEY("отказ"), 1);
+    if (refusal.kind == TEXT) {
+        result->refusal = refusal;
+        result->refusal_offset = path(decoded, UCD_KEY("смещение"), 0);
+        return failed ? JOURNAL_STRING_FAILED : JOURNAL_STRING_REFUSED;
+    }
+    Value scalars = path(decoded, UCD_KEY("скаляры"), 0);
+    if (scalars.kind != ARRAY || scalars.count > MAX_STRING_SCALARS) return JOURNAL_STRING_FAILED;
+    uint32_t points[MAX_STRING_SCALARS];
+    for (uint32_t i = 0; i < scalars.count; ++i) {
+        Value point = path(path(scalars, guest_int(i), 0), guest_int(0), 0);
+        if (point.kind != INT) return JOURNAL_STRING_FAILED;
+        points[i] = (uint32_t)point.data;
+    }
+    Value segmented = segment_string(properties, points, scalars.count, read_property_page);
+    Value scalar_bounds = path(segmented, UCD_KEY("границы"), 0);
+    Value byte_bounds = path(segmented, UCD_KEY("границы-utf8"), 0);
+    if (failed || scalar_bounds.kind != ARRAY || byte_bounds.kind != ARRAY ||
+        scalar_bounds.count != byte_bounds.count || scalar_bounds.count > MAX_STRING_SCALARS + 1)
+        return JOURNAL_STRING_FAILED;
+    // Нормализация начинает новую арену. Границы копируются до её запуска.
+    for (uint32_t i = 0; i < scalar_bounds.count; ++i) {
+        Value scalar = cells[scalar_bounds.data + i], byte = cells[byte_bounds.data + i];
+        if (scalar.kind != INT || byte.kind != INT) return JOURNAL_STRING_FAILED;
+        result->scalar_boundaries[i] = (uint32_t)scalar.data;
+        result->byte_boundaries[i] = (uint32_t)byte.data;
+    }
+    result->normalized = normalize_journal_block(unicode, points, scalars.count, compatibility, composition);
+    if (failed || result->normalized.kind != TEXT) return JOURNAL_STRING_FAILED;
+    result->count = scalar_bounds.count;
+    return JOURNAL_STRING_OK;
+}
+
+static int check_journal_string_request(const PropertySpan *properties, PropertySpan unicode,
+                                        JournalComposition *composition) {
+    const unsigned char nfc[] = "A\xcc\x8a\xcc\x81\xf0\x9f\x91\xa9\xe2\x80\x8d\xf0\x9f\x92\xbb";
+    const unsigned char nfkd[] = "\xef\xac\x83\xea\xb0\x81\xcc\x81";
+    const unsigned char truncated[] = {0x41, 0xe2, 0x82};
+    JournalStringResult result;
+    if (journal_string_request(properties, unicode, nfc, sizeof(nfc) - 1, 0, composition, &result) ||
+        result.count != 3 || result.scalar_boundaries[0] != 0 || result.byte_boundaries[0] != 0 ||
+        result.scalar_boundaries[1] != 3 || result.byte_boundaries[1] != 5 ||
+        result.scalar_boundaries[2] != 6 || result.byte_boundaries[2] != 16 ||
+        !equal(result.normalized, UCD_KEY("506,128105,8205,128187,"))) return 1;
+    const uint32_t warm_builds = property_cache.builds, warm_hits = property_cache.hits;
+    const uint32_t warm_searches = composition->searches, warm_pair_hits = composition->hits;
+    if (journal_string_request(properties, unicode, nfc, sizeof(nfc) - 1, 0, composition, &result) ||
+        !equal(result.normalized, UCD_KEY("506,128105,8205,128187,")) ||
+        property_cache.builds != warm_builds || property_cache.hits <= warm_hits ||
+        composition->searches != warm_searches || composition->hits <= warm_pair_hits) return 1;
+    if (journal_string_request(properties, unicode, nfkd, sizeof(nfkd) - 1, 1, 0, &result) ||
+        result.count != 3 || result.scalar_boundaries[0] != 0 || result.byte_boundaries[0] != 0 ||
+        result.scalar_boundaries[1] != 1 || result.byte_boundaries[1] != 3 ||
+        result.scalar_boundaries[2] != 3 || result.byte_boundaries[2] != 8 ||
+        !equal(result.normalized, UCD_KEY("102,102,105,4352,4449,4520,769,"))) return 1;
+    const uint32_t builds = property_cache.builds, hits = property_cache.hits;
+    const uint32_t searches = composition->searches, pair_hits = composition->hits;
+    return journal_string_request(properties, unicode, truncated, sizeof(truncated), 0, composition, &result)
+               != JOURNAL_STRING_REFUSED ||
+           result.count || result.normalized.kind != NIL || !equal(result.refusal, UCD_KEY("обрыв")) ||
+           !equal(result.refusal_offset, guest_int(1)) || property_cache.builds != builds ||
+           property_cache.hits != hits || composition->searches != searches || composition->hits != pair_hits;
+}
+
+int fuma_check_normalization_journal(const JournalResource *sources) {
+    const PropertySpan properties[] = {
+        {sources[0].bytes, sources[0].bytes + sources[0].length},
+        {sources[1].bytes, sources[1].bytes + sources[1].length},
+        {sources[2].bytes, sources[2].bytes + sources[2].length}
+    };
+    PropertySpan unicode_source = {sources[3].bytes, sources[3].bytes + sources[3].length};
+    PropertySpan exclusion_source = {sources[4].bytes, sources[4].bytes + sources[4].length};
     JournalComposition lookup = {.unicode = unicode_source, .exclusions = exclusion_source};
     const uint32_t chain[] = {0x41, 0x030a, 0x0301};
     if (check_journal_composition(&lookup, chain, 3, 0, UCD_KEY("506,")) || !lookup.searches) return 1;
@@ -310,6 +397,7 @@ int fuma_check_normalization_journal(const unsigned char *unicode, uint32_t unic
         lookup.searches != searches || lookup.hits <= hits) return 1;
     if (check_journal_composition(&lookup, (uint32_t[]){0x1100, 0x1161, 0x11a8}, 3, 0,
             UCD_KEY("44033,")) || lookup.searches != searches) return 1;
+    if (check_journal_string_request(properties, unicode_source, &lookup)) return 1;
     return check_journal_composition(&lookup, (uint32_t[]){0x41, 0x030a}, 2, 0, UCD_KEY("197,")) ||
            check_journal_composition(&lookup, (uint32_t[]){0x65, 0x0301}, 2, 0, UCD_KEY("233,")) ||
            check_journal_composition(&lookup, (uint32_t[]){0x0915, 0x093c}, 2, 0, UCD_KEY("2325,2364,")) ||

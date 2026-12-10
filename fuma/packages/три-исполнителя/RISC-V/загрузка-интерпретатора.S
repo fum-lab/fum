@@ -79,12 +79,9 @@ _start:
     li t0, FUMA_UCD_FRAME_HITS
     bne a0, t0, .Lfailure
 #endif
-    ld a0, 48(sp)
-    ld a1, 56(sp)
-    ld a2, 64(sp)
-    ld a3, 72(sp)
-    addi sp, sp, 80
+    mv a0, sp
     call fuma_check_normalization_journal
+    addi sp, sp, 80
     tail fuma_guest_report
 .Lfailure:
     li a0, 1

@@ -101,10 +101,9 @@ _start:
     cmp w0, #FUMA_UCD_DISK_HITS
     b.ne .Lwait
 #endif
-    ldp x0, x1, [sp, #48]
-    ldp x2, x3, [sp, #64]
-    add sp, sp, #80
+    mov x0, sp
     bl fuma_check_normalization_journal
+    add sp, sp, #80
 #else
     bl fuma_check_graph
 #endif
