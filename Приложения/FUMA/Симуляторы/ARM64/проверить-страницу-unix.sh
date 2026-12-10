@@ -73,6 +73,21 @@ while IFS=$'\t' read -r address graph expected; do
     cp "$profile" "$temp/changed-profile.json"
     printf '\n' >> "$temp/changed-profile.json"
     check_failure "$repo" "$temp/changed-profile.json"
+    # Одинаковые байты не подтверждают исходный рецепт.
+    jq -e --argjson address "$address" '
+        ."рецепты" |= map(if ."адресРезультата" == $address
+            then ."смещение" -= ."вход" | ."начало" += 1 else . end)
+    ' "$profile" > "$temp/равные-байты.json"
+    alternative_sha=$(sha256 "$temp/равные-байты.json")
+    [[ $alternative_sha != "$trusted_sha" ]] || exit 1
+    mkdir -p "$temp/alternative"
+    "$probe" восстановить-страницу "$repo" "$temp/равные-байты.json" "$alternative_sha" "$temp/alternative" "$address" |
+        jq -e --arg sha "$expected" '."страницаSHA256" == $sha and ."вычислений" == 8' >/dev/null
+    cmp "$temp/previous.bin" "$temp/alternative/$address.bin" || exit 1
+    check_failure "$repo" "$temp/равные-байты.json"
+    cp "$temp/previous.bin" "$page"
+    check_failure "$repo" "$temp/равные-байты.json"
+    printf '%s: равнозначный рецепт отклонён при сверке происхождения\n' "$address"
     if [[ -n "$vz_output" ]]; then
         # Сверяем подтверждённую копию Unix, сохранённую до проверки отказов.
         cmp "$temp/previous.bin" "$vz_output/vz-page-$address.bin" || exit 1
