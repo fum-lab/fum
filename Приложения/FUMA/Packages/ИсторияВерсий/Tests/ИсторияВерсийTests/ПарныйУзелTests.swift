@@ -224,6 +224,25 @@ private func продолжитьВНовомПроцессе(_ каталог: 
     #expect(try Data(contentsOf: изРецепта.appending(path: "2/сегмент.fumobs")) == доПовтора)
     #expect(try Data(contentsOf: рабочийСегмент) == рабочиеБайты)
 
+    let опубликованная = изРецепта.appendingPathComponent("2")
+    let сверкаПубликации = try проверитьВНовомПроцессе(безКопий, Data(),
+        аргументы: ["--сверить-копию-плотности", "2", опубликованная.path])
+    let публикация = try JSONDecoder().decode(Узел.ЗамерПлотности.self, from: сверкаПубликации)
+    #expect(публикация.след == сохранённыйЗамер.след)
+    #expect(публикация.приростБайт == сохранённыйЗамер.приростБайт)
+    #expect(try Data(contentsOf: опубликованная.appendingPathComponent("сегмент.fumobs")) == доПовтора)
+    #expect(try Data(contentsOf: рабочийСегмент) == рабочиеБайты)
+
+    let сХвостом = каталог.appendingPathComponent("кандидат-с-хвостом")
+    try FileManager.default.createDirectory(at: сХвостом, withIntermediateDirectories: false)
+    let файлСХвостом = сХвостом.appendingPathComponent("сегмент.fumobs")
+    let байтыСХвостом = доПовтора + Data([0x4f])
+    try байтыСХвостом.write(to: файлСХвостом)
+    #expect(throws: ОтказИстории.неверныйВход) {
+        try автономный.сверитьИзмереннуюКопию(интервал: 2, в: сХвостом)
+    }
+    #expect(try Data(contentsOf: файлСХвостом) == байтыСХвостом)
+
     let перенесённаяКопия = каталог.appendingPathComponent("вне-рабочего-архива")
     try FileManager.default.moveItem(at: измереннаяКопия, to: перенесённаяКопия)
     #expect(try Data(contentsOf: перенесённаяКопия.appendingPathComponent("сегмент.fumobs")) == доПовтора)
