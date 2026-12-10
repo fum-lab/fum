@@ -110,39 +110,65 @@ bounded "$output/vz" --проверить-arm64 "$scratch/disk-corrupt.Image" "$
 for variant in disk disk-corrupt; do
     printf 'FUMA:VZ:PSCI:OFF\n' | cmp - "$scratch/$variant.stdout"
 done
-dd if=/dev/zero of="$scratch/ucd-page-written.bin" bs=512 count=9 2>/dev/null
-bounded "$output/vz" --проверить-arm64 "$scratch/disk-write.Image" "$scratch/ucd-page-written.bin" --запись > "$scratch/disk-write.stdout"
-printf 'FUMA:VZ:PSCI:OFF\n' | cmp - "$scratch/disk-write.stdout"
-dd if="$scratch/ucd-page-written.bin" bs=512 count=8 2>/dev/null | cmp "$scratch/ucd-page.bin" -
-bounded "$output/vz" --проверить-arm64 "$scratch/disk.Image" "$scratch/ucd-page-written.bin" > "$scratch/disk-replay.stdout"
-printf 'FUMA:VZ:PSCI:OFF\n' | cmp - "$scratch/disk-replay.stdout"
-dd if="$scratch/ucd-page-written.bin" bs=512 count=8 2>/dev/null | cmp "$scratch/ucd-page.bin" -
-cp "$scratch/ucd-page-written.bin" "$scratch/ucd-page-measured.bin"
-bounded "$output/vz" --проверить-arm64 "$scratch/disk-measure.Image" "$scratch/ucd-page-measured.bin" --запись > "$scratch/disk-measure.stdout"
-printf 'FUMA:VZ:PSCI:OFF\n' | cmp - "$scratch/disk-measure.stdout"
-dd if="$scratch/ucd-page-measured.bin" bs=512 count=8 2>/dev/null | cmp "$scratch/ucd-page.bin" -
-for scenario in written measured; do
-    dd if="$scratch/ucd-page-$scenario.bin" bs=512 skip=8 count=1 2>/dev/null |
-    perl -0777 -ne '
-        die "UCD receipt size or magic" unless length($_)==512 && substr($_,0,8) eq "FUCUDM01";
-        my ($frequency,@values)=unpack("Q<31",substr($_,8));
-        die "invalid timer" unless $frequency > 0;
-        print "режим\tфаза\tнс\tбайты-источников\tблоки\tновые-кадры\tкадры-из-кэша\n";
-        my $ready = $ARGV[0] eq "measured";
-        @ARGV = ();
-        for my $mode ("записи","страницы") {
-            for my $phase (0..2) {
-                my ($ticks,$bytes,$blocks,$frames,$hits)=splice(@values,0,5);
-                die "invalid UCD measurement" unless $ticks > 0 &&
-                    ($phase==1 ? !$bytes && !$blocks && !$frames && !$hits :
-                    $bytes>0 && $blocks==2 && ($mode eq "записи" ? !$frames && !$hits :
-                    $frames==6-$ready && $hits==$ready));
-                printf "%s\t%d\t%.0f\t%d\t%d\t%d\t%d\n",
-                    $mode,$phase,$ticks*1e9/$frequency,$bytes,$blocks,$frames,$hits;
+# Первый гость каждой пары начинает с пустой копии, второй получает её результат.
+for repetition in 1 2 3 4 5; do
+    sample="$scratch/замер-$repetition"
+    mkdir "$sample"
+    dd if=/dev/zero of="$sample/ucd-page-written.bin" bs=512 count=9 2>/dev/null
+    bounded "$output/vz" --проверить-arm64 "$scratch/disk-write.Image" "$sample/ucd-page-written.bin" --запись > "$sample/disk-write.stdout"
+    printf 'FUMA:VZ:PSCI:OFF\n' | cmp - "$sample/disk-write.stdout"
+    dd if="$sample/ucd-page-written.bin" bs=512 count=8 2>/dev/null | cmp "$scratch/ucd-page.bin" -
+    bounded "$output/vz" --проверить-arm64 "$scratch/disk.Image" "$sample/ucd-page-written.bin" > "$sample/disk-replay.stdout"
+    printf 'FUMA:VZ:PSCI:OFF\n' | cmp - "$sample/disk-replay.stdout"
+    dd if="$sample/ucd-page-written.bin" bs=512 count=8 2>/dev/null | cmp "$scratch/ucd-page.bin" -
+    cp "$sample/ucd-page-written.bin" "$sample/ucd-page-measured.bin"
+    bounded "$output/vz" --проверить-arm64 "$scratch/disk-measure.Image" "$sample/ucd-page-measured.bin" --запись > "$sample/disk-measure.stdout"
+    printf 'FUMA:VZ:PSCI:OFF\n' | cmp - "$sample/disk-measure.stdout"
+    dd if="$sample/ucd-page-measured.bin" bs=512 count=8 2>/dev/null | cmp "$scratch/ucd-page.bin" -
+    for scenario in written measured; do
+        dd if="$sample/ucd-page-$scenario.bin" bs=512 skip=8 count=1 2>/dev/null |
+        perl -0777 -ne '
+            die "UCD receipt size or magic" unless length($_)==512 && substr($_,0,8) eq "FUCUDM01";
+            my ($frequency,@values)=unpack("Q<31",substr($_,8));
+            die "invalid timer" unless $frequency > 0;
+            print "режим\tфаза\tнс\tбайты-источников\tблоки\tновые-кадры\tкадры-из-кэша\n";
+            my $ready = $ARGV[0] eq "measured";
+            @ARGV = ();
+            for my $mode ("записи","страницы") {
+                for my $phase (0..2) {
+                    my ($ticks,$bytes,$blocks,$frames,$hits)=splice(@values,0,5);
+                    die "invalid UCD measurement" unless $ticks > 0 &&
+                        ($phase==1 ? !$bytes && !$blocks && !$frames && !$hits :
+                        $bytes>0 && $blocks==2 && ($mode eq "записи" ? !$frames && !$hits :
+                        $frames==6-$ready && $hits==$ready));
+                    printf "%s\t%d\t%.0f\t%d\t%d\t%d\t%d\n",
+                        $mode,$phase,$ticks*1e9/$frequency,$bytes,$blocks,$frames,$hits;
+                }
             }
-        }
-    ' -- - "$scenario" | tee "$scratch/фазы-ucd-$scenario.tsv"
+        ' -- - "$scenario" > "$sample/фазы-ucd-$scenario.tsv"
+    done
 done
+perl -e '
+    my %samples;
+    for my $path (@ARGV) {
+        my ($scenario) = $path =~ /-(written|measured)\.tsv$/;
+        die "unknown scenario" unless defined $scenario;
+        open my $input, "<", $path or die $!;
+        scalar <$input>;
+        while (<$input>) {
+            chomp;
+            my ($mode,$phase,$ns) = split /\t/;
+            push @{$samples{"$scenario\t$mode\t$phase"}}, $ns;
+        }
+    }
+    print "сценарий\tрежим\tфаза\tзамеров\tмин-нс\tмедиана-нс\tмакс-нс\n";
+    for my $key (sort keys %samples) {
+        my @sorted = sort {$a <=> $b} @{$samples{$key}};
+        die "incomplete sample series" unless @sorted == 5;
+        print join("\t", $key, scalar @sorted, $sorted[0], $sorted[2], $sorted[4]), "\n";
+    }
+    die "missing phase" unless keys(%samples)==12;
+' "$scratch"/замер-*/фазы-ucd-*.tsv | tee "$scratch/фазы-ucd-сводка.tsv"
 printf 'Apple VM: гость записал и подтвердил FLUSH кадра GCB, новый гость использовал дисковую копию\n'
 printf 'Apple VM: кадр GCB прочитан с диска и использован дважды, повреждённый кадр пересчитан\n'
 printf 'Apple VM: графемы UCD: холодный запрос, попадание и сброс кэша, ZWJ и индийская конъюнкта совпали\n'
