@@ -138,6 +138,7 @@ static int build_property_record(PropertySpan source, unsigned kind, uint32_t bl
 }
 
 enum { PROPERTY_PAGE_BYTES = 4096, PROPERTY_UCD_VERSION = 0x110000 };
+enum { UCD_COMPOSITION_PAGE = 4 };
 typedef struct {
     uint32_t version, block, kind, count;
     PropertyRange ranges[PROPERTY_BLOCK];
@@ -261,7 +262,8 @@ static Value property_disk_key(unsigned kind, uint32_t block) {
 
 uint32_t fuma_select_property_disk_slot(const PropertyDiskSlot *catalog, uint32_t count,
                                         unsigned kind, uint32_t block) {
-    if (count > 32 || kind >= PROPERTY_KINDS || block > 0x10ffff / PROPERTY_BLOCK)
+    if (count > 32 || (kind >= PROPERTY_KINDS && kind != UCD_COMPOSITION_PAGE) ||
+        block > 0x10ffff / PROPERTY_BLOCK)
         return 0;
     cursor = 0;
     failed = 0;

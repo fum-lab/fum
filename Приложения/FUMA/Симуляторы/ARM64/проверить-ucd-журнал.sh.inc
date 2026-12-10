@@ -76,17 +76,37 @@ perl -e 'print pack("V7",0x110000,3,1,1,0x0300,0x036f,2),"\0" x (4096-28)' > "$s
 incb_crc=$(perl -MCompress::Raw::Zlib=crc32 -0777 -ne 'print crc32($_)' "$scratch/ucd-page-incb.bin")
 cat "$scratch/ucd-page.bin" "$scratch/ucd-page-incb.bin" > "$scratch/disk-multi.bin"
 perl -0777 -pe 'substr($_, 4096+24, 1) = chr(0)' "$scratch/disk-multi.bin" > "$scratch/disk-multi-corrupt.bin"
-for variant in journal changed changed-gcb changed-fce disk disk-corrupt disk-write disk-measure disk-multi disk-multi-corrupt; do
+# Две пары, нужные для NFC A + U+030A + U+0301, в порядке ключей.
+perl -ne '
+    $crc{$1} = $2 if /^\s*\.quad (1|12), 1114112, [0-9]+, ([0-9]+)$/;
+    END {
+        die "missing composition sources" unless exists $crc{1} && exists $crc{12};
+        my $page = pack("V*", 0x110000, 0, 4, 2, $crc{1}, $crc{12}, 1, 65, 778, 197, 197, 769, 506);
+        print $page, "\0" x (4096-length($page));
+    }
+' "$scratch/queries.inc" > "$scratch/composition-page.bin"
+composition_crc=$(perl -MCompress::Raw::Zlib=crc32 -0777 -ne 'print crc32($_)' "$scratch/composition-page.bin")
+for variant in journal changed changed-gcb changed-fce disk disk-corrupt disk-write disk-measure disk-multi disk-multi-corrupt disk-composition-write disk-composition-replay disk-composition-rebuild; do
     stem="$scratch/$variant"
     journal="$stem.bin"
     disk_flags=()
     if [[ $variant == disk* ]]; then
         journal="$scratch/journal.bin"
         hits=0
-        if [[ $variant == disk || $variant == disk-measure || $variant == disk-multi-corrupt ]]; then hits=2; fi
+        if [[ $variant == disk || $variant == disk-measure || $variant == disk-multi-corrupt ||
+              $variant == disk-composition-replay || $variant == disk-composition-rebuild ]]; then hits=2; fi
         if [[ $variant == disk-multi ]]; then hits=4; fi
         disk_flags=(-DFUMA_A64_UCD_DISK "-DFUMA_UCD_DISK_CRC=$page_crc" "-DFUMA_UCD_DISK_HITS=$hits")
-        if [[ $variant == disk-write ]]; then
+        if [[ $variant == disk-composition-write ]]; then
+            disk_flags+=(-DFUMA_A64_UCD_DISK_WRITE -DFUMA_UCD_DISK_REQUESTS=5
+                -DFUMA_UCD_COMPOSITION_MODE=1 "-DFUMA_UCD_COMPOSITION_CRC=$composition_crc")
+        elif [[ $variant == disk-composition-replay ]]; then
+            disk_flags+=(-DFUMA_UCD_DISK_REQUESTS=1 -DFUMA_UCD_COMPOSITION_MODE=2
+                "-DFUMA_UCD_COMPOSITION_CRC=$composition_crc")
+        elif [[ $variant == disk-composition-rebuild ]]; then
+            disk_flags+=(-DFUMA_A64_UCD_DISK_WRITE -DFUMA_UCD_DISK_REQUESTS=3
+                -DFUMA_UCD_COMPOSITION_MODE=1 "-DFUMA_UCD_COMPOSITION_CRC=$composition_crc")
+        elif [[ $variant == disk-write ]]; then
             disk_flags+=(-DFUMA_A64_UCD_DISK_WRITE -DFUMA_UCD_DISK_REQUESTS=5)
         elif [[ $variant == disk-measure ]]; then
             disk_flags+=(-DFUMA_A64_UCD_DISK_WRITE -DFUMA_UCD_DISK_REQUESTS=3)
@@ -128,6 +148,25 @@ for variant in disk-multi disk-multi-corrupt; do
     printf 'FUMA:VZ:PSCI:OFF\n' | cmp - "$scratch/$variant.stdout"
 done
 printf 'Apple VM: два адресных чтения GCB и InCB; повреждение InCB сохранило попадания GCB\n'
+dd if=/dev/zero of="$scratch/composition-written.bin" bs=512 count=24 2>/dev/null
+bounded "$output/vz" --проверить-arm64 "$scratch/disk-composition-write.Image" \
+    "$scratch/composition-written.bin" --запись > "$scratch/composition-write.stdout"
+printf 'FUMA:VZ:PSCI:OFF\n' | cmp - "$scratch/composition-write.stdout"
+dd if="$scratch/composition-written.bin" bs=512 skip=16 count=8 2>/dev/null | cmp "$scratch/composition-page.bin" -
+bounded "$output/vz" --проверить-arm64 "$scratch/disk-composition-replay.Image" \
+    "$scratch/composition-written.bin" > "$scratch/composition-replay.stdout"
+printf 'FUMA:VZ:PSCI:OFF\n' | cmp - "$scratch/composition-replay.stdout"
+dd if="$scratch/composition-written.bin" bs=512 skip=16 count=8 2>/dev/null | cmp "$scratch/composition-page.bin" -
+perl -0777 -pe 'substr($_, 16*512+36, 1) = chr(0)' "$scratch/composition-written.bin" > "$scratch/composition-damaged.bin"
+perl -0777 -pe 'substr($_, 16*512, 4096) = "\0" x 4096' "$scratch/composition-written.bin" > "$scratch/composition-evicted.bin"
+for variant in damaged evicted; do
+    bounded "$output/vz" --проверить-arm64 "$scratch/disk-composition-rebuild.Image" \
+        "$scratch/composition-$variant.bin" --запись > "$scratch/composition-$variant.stdout"
+    printf 'FUMA:VZ:PSCI:OFF\n' | cmp - "$scratch/composition-$variant.stdout"
+    dd if="$scratch/composition-$variant.bin" bs=512 skip=16 count=8 2>/dev/null | cmp "$scratch/composition-page.bin" -
+    dd if="$scratch/composition-$variant.bin" bs=512 count=8 2>/dev/null | cmp "$scratch/ucd-page.bin" -
+done
+printf 'Apple VM: пары NFC прочитаны после перезапуска без поиска и восстановлены побайтно после подмены и вытеснения\n'
 # Первый гость каждой пары начинает с пустой копии, второй получает её результат.
 for repetition in 1 2 3 4 5; do
     sample="$scratch/замер-$repetition"

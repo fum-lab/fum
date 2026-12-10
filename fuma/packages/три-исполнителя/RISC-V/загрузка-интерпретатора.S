@@ -80,6 +80,7 @@ _start:
     bne a0, t0, .Lfailure
 #endif
     mv a0, sp
+    li a1, 0
     call fuma_check_normalization_journal
     addi sp, sp, 80
     tail fuma_guest_report

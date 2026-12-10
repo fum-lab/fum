@@ -141,6 +141,70 @@ typedef struct {
     uint32_t count, searches, hits;
 } JournalComposition;
 
+enum {
+    COMPOSITION_DISK_COLD = 1, COMPOSITION_DISK_REPLAY = 2,
+    COMPOSITION_PAGE_RECIPE = 1
+};
+typedef struct { uint64_t id, version, length, crc; } JournalQuery;
+
+static int journal_compose_sources(const JournalQuery *queries, uint64_t count, PropertyRange *key) {
+    unsigned found = 0;
+    key->value = COMPOSITION_PAGE_RECIPE;
+    for (uint64_t i = 0; i < count; ++i) {
+        const JournalQuery *entry = queries + i;
+        if (entry->version != PROPERTY_UCD_VERSION) continue;
+        if (entry->id == 1) {
+            key->first = (uint32_t)entry->crc;
+            found |= 1;
+        }
+        if (entry->id == 12) {
+            key->last = (uint32_t)entry->crc;
+            found |= 2;
+        }
+    }
+    return found == 3;
+}
+
+static int journal_pair_precedes(PropertyRange left, PropertyRange right) {
+    return left.first < right.first || (left.first == right.first && left.last < right.last);
+}
+
+static int journal_load_compositions(JournalComposition *lookup, PropertyRange sources) {
+    const PropertyPage *page = fuma_try_property_disk_page(UCD_COMPOSITION_PAGE, 0);
+    if (!page || page->version != PROPERTY_UCD_VERSION || page->kind != UCD_COMPOSITION_PAGE ||
+        page->block != 0 || !page->count || page->count > MAX_STRING_SCALARS ||
+        page->ranges[0].first != sources.first || page->ranges[0].last != sources.last ||
+        page->ranges[0].value != sources.value) return 0;
+    for (uint32_t i = 1; i <= page->count; ++i) {
+        PropertyRange pair = page->ranges[i];
+        if (pair.first > 0x10ffff || pair.last > 0x10ffff ||
+            (pair.value > 0x10ffff && pair.value != UINT32_MAX) ||
+            (i > 1 && !journal_pair_precedes(page->ranges[i - 1], pair))) return 0;
+        Value result = pair.value == UINT32_MAX ? (Value){0, 0, NIL} : guest_int(pair.value);
+        lookup->cached[i - 1] = (JournalCompositionPair){pair.first, pair.last, result};
+    }
+    lookup->count = page->count;
+    return 1;
+}
+
+static int journal_publish_compositions(const JournalComposition *lookup, PropertyRange sources) {
+    PropertyPage page = {.version = PROPERTY_UCD_VERSION, .kind = UCD_COMPOSITION_PAGE,
+                         .count = lookup->count};
+    page.ranges[0] = sources;
+    for (uint32_t i = 0; i < lookup->count; ++i) {
+        JournalCompositionPair item = lookup->cached[i];
+        PropertyRange pair = {item.first, item.second,
+                              item.result.kind == NIL ? UINT32_MAX : (uint32_t)item.result.data};
+        uint32_t position = i + 1;
+        while (position > 1 && journal_pair_precedes(pair, page.ranges[position - 1])) {
+            page.ranges[position] = page.ranges[position - 1];
+            --position;
+        }
+        page.ranges[position] = pair;
+    }
+    return fuma_publish_property_disk_page(&page);
+}
+
 static int journal_decimal_scalar(PropertySpan span, uint32_t *scalar) {
     if (span.start == span.end || span.end - span.start > 7) return 1;
     uint32_t result = 0;
@@ -438,7 +502,8 @@ static int check_journal_string_request(const PropertySpan *properties, Property
            property_cache.hits != hits || composition->searches != searches || composition->hits != pair_hits;
 }
 
-int fuma_check_normalization_journal(const JournalResource *sources) {
+int fuma_check_normalization_journal(const JournalResource *sources, unsigned disk_mode,
+                                     const JournalQuery *queries, uint64_t query_count) {
     const PropertySpan properties[] = {
         {sources[0].bytes, sources[0].bytes + sources[0].length},
         {sources[1].bytes, sources[1].bytes + sources[1].length},
@@ -447,8 +512,16 @@ int fuma_check_normalization_journal(const JournalResource *sources) {
     PropertySpan unicode_source = {sources[3].bytes, sources[3].bytes + sources[3].length};
     PropertySpan exclusion_source = {sources[4].bytes, sources[4].bytes + sources[4].length};
     JournalComposition lookup = {.unicode = unicode_source, .exclusions = exclusion_source};
+    PropertyRange composition_sources = {0};
+    if (disk_mode &&
+        (!journal_compose_sources(queries, query_count, &composition_sources) ||
+         journal_load_compositions(&lookup, composition_sources) != (disk_mode == COMPOSITION_DISK_REPLAY)))
+        return 1;
     const uint32_t chain[] = {0x41, 0x030a, 0x0301};
-    if (check_journal_composition(&lookup, chain, 3, 0, UCD_KEY("506,")) || !lookup.searches) return 1;
+    if (check_journal_composition(&lookup, chain, 3, 0, UCD_KEY("506,")) ||
+        (!lookup.searches != (disk_mode == COMPOSITION_DISK_REPLAY))) return 1;
+    if (disk_mode == COMPOSITION_DISK_COLD && journal_publish_compositions(&lookup, composition_sources))
+        return 1;
     const uint32_t searches = lookup.searches, hits = lookup.hits;
     if (check_journal_composition(&lookup, chain, 3, 0, UCD_KEY("506,")) ||
         lookup.searches != searches || lookup.hits <= hits) return 1;

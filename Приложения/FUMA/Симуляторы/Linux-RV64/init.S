@@ -44,6 +44,7 @@ _start:
     call fuma_check_graphemes
     bnez a0, .Lfailure
     mv a0, sp
+    li a1, 0
     call fuma_check_normalization_journal
     addi sp, sp, 80
     bnez a0, .Lfailure

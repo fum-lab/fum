@@ -102,6 +102,14 @@ _start:
     b.ne .Lwait
 #endif
     mov x0, sp
+#ifdef FUMA_UCD_COMPOSITION_MODE
+    mov w1, #FUMA_UCD_COMPOSITION_MODE
+    adr x2, .LinitialQueries
+    adr x3, .LinitialQueryCount
+    ldr x3, [x3]
+#else
+    mov w1, #0
+#endif
     bl fuma_check_normalization_journal
     add sp, sp, #80
 #else
@@ -197,6 +205,18 @@ fuma_try_property_disk_page:
     stp x27, x28, [x9]
     b .LucdDiskCheck
 .LucdDiskReadAgain:
+    // Предыдущая запись могла заменить буфер дескриптора и оставить запрос FLUSH.
+    adr x10, .Lrequest
+    str wzr, [x10]
+    adr x10, .Ldesc
+    mov w11, #1
+    strh w11, [x10, #14]
+    adr x11, .Lsector
+    str x11, [x10, #16]
+    mov w11, #4096
+    str w11, [x10, #24]
+    mov w11, #3
+    strh w11, [x10, #28]
     adr x10, .LucdDiskDevice
     ldp x9, x16, [x10]
     adr x10, .LrequestStatus
@@ -233,6 +253,9 @@ fuma_try_property_disk_page:
 #ifdef FUMA_UCD_DISK_SECOND_CRC
     .word 1, 3, 8, FUMA_UCD_DISK_SECOND_CRC
 #endif
+#ifdef FUMA_UCD_COMPOSITION_CRC
+    .word 4, 0, 16, FUMA_UCD_COMPOSITION_CRC
+#endif
 .LucdDiskCatalogEnd:
     .balign 8
 .LucdDiskDevice:
@@ -241,6 +264,12 @@ fuma_try_property_disk_page:
 fuma_publish_property_disk_page:
 #ifdef FUMA_A64_UCD_DISK_WRITE
     mov x1, #0
+#ifdef FUMA_UCD_COMPOSITION_CRC
+    ldr w9, [x0, #8]
+    cmp w9, #4
+    mov x9, #16
+    csel x1, x9, x1, eq
+#endif
     mov w2, #4096
 .LucdWriteDisk:
     stp x23, x30, [sp, #-48]!
