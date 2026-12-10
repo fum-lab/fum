@@ -5,10 +5,10 @@ import Testing
 @testable import FUMPureModelStep
 
 private let trace = """
-  {"type":"thread.started"}
+  {"type":"thread.started","thread_id":"synthetic-thread"}
   {"type":"turn.started"}
-  {"type":"item.completed","item":{"type":"agent_message","text":"{\\"suffix\\":\\"  ё🙂\\\\n\\"}"}}
-  {"type":"turn.completed"}
+  {"type":"item.completed","item":{"id":"item_0","type":"agent_message","text":"{\\"suffix\\":\\"  ё🙂\\\\n\\"}"}}
+  {"type":"turn.completed","usage":{"input_tokens":10,"cached_input_tokens":0,"cache_write_input_tokens":0,"output_tokens":5,"reasoning_output_tokens":0}}
 
   """
 
@@ -22,6 +22,11 @@ private let trace = """
     trace.replacingOccurrences(of: "agent_message", with: "command_execution"),
     trace.replacingOccurrences(of: "turn.completed", with: "turn.failed"),
     trace.replacingOccurrences(of: "turn.started", with: "thread.started"),
+    trace.replacingOccurrences(of: ",\"thread_id\":\"synthetic-thread\"", with: ""),
+    trace.replacingOccurrences(of: "\"input_tokens\":10", with: "\"input_tokens\":true"),
+    trace.replacingOccurrences(of: "\"input_tokens\":10", with: "\"input_tokens\":-1"),
+    trace.replacingOccurrences(of: "\"type\":\"turn.started\"", with: "\"type\":\"turn.started\",\"tools\":[]"),
+    trace.replacingOccurrences(of: "\"id\":\"item_0\",", with: ""),
     String(trace.dropLast()),
     trace + trace,
   ]

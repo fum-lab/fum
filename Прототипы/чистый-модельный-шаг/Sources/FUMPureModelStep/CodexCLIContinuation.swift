@@ -153,8 +153,21 @@ public struct CodexCLIContinuation: Sendable {
       else { throw Failure.invalidEventStream }
       return event
     }
-    guard let item = events[2]["item"] as? [String: Any],
+    guard Set(events[0].keys) == ["type", "thread_id"],
+      let threadID = events[0]["thread_id"] as? String, !threadID.isEmpty,
+      Set(events[1].keys) == ["type"],
+      Set(events[2].keys) == ["type", "item"],
+      Set(events[3].keys) == ["type", "usage"],
+      let item = events[2]["item"] as? [String: Any],
+      Set(item.keys) == ["id", "type", "text"],
+      let itemID = item["id"] as? String, !itemID.isEmpty,
       item["type"] as? String == "agent_message",
+      let usage = events[3]["usage"] as? [String: Any],
+      Set(usage.keys) == ["input_tokens", "cached_input_tokens", "cache_write_input_tokens",
+                          "output_tokens", "reasoning_output_tokens"],
+      let usageData = try? JSONSerialization.data(withJSONObject: usage),
+      let counts = try? JSONDecoder().decode([String: Int64].self, from: usageData),
+      counts.values.allSatisfy({ $0 >= 0 }),
       let response = item["text"] as? String,
       let object = try? JSONSerialization.jsonObject(with: Data(response.utf8)) as? [String: Any],
       object.count == 1, let suffix = object["suffix"] as? String
