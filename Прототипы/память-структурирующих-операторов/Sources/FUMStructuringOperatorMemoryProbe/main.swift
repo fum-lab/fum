@@ -139,7 +139,8 @@ struct FUMStructuringOperatorMemoryProbe {
         try ВосстановлениеСтраницы.выполнить(arguments)
         return
       }
-      if arguments.first == "проекция-индекса-apple-vm" {
+      if let команда = arguments.first,
+         ["проекция-индекса-apple-vm", "полный-индекс-apple-vm"].contains(команда) {
         try ВосстановлениеСтраницы.вывестиИндексAppleVM(arguments)
         return
       }

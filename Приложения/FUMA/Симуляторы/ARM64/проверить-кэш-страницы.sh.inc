@@ -128,9 +128,26 @@ if "$page_cache_provenance"; then
     cmp "$recipe_page" "$temp/unix-cache/$page_cache_address.bin"
     "$probe" проекция-индекса-apple-vm "$projection_dir/корень.json" "$projected_root" \
         "$page_cache_address" "$bank" "$temp/index.raw"
-    for variant in original equivalent corrupt-index leaf-outside; do
+    "$probe" полный-индекс-apple-vm "$projection_dir/корень.json" "$projected_root" \
+        4120 8280 "$temp/full-index.raw"
+    other_history="$temp/history"
+    other_address=8280
+    if [[ $bank == 1 ]]; then
+        other_history="$temp/early"
+        other_address=4120
+    fi
+    /usr/bin/perl -0777 -pe 'BEGIN { $address=shift @ARGV }
+        substr($_, $address-4096, 4096)="\0"x4096
+    ' -- "$other_address" "$other_history" > "$temp/other-history"
+    cp "$temp/auto-seed" "$temp/other-disk"
+    pack_page_history "$temp/other-history" "$temp/other-disk" archive
+    for variant in original full-index equivalent corrupt-index leaf-outside; do
         source_variant=$variant
-        case "$variant" in corrupt-index|leaf-outside) source_variant=original ;; esac
+        index_image="$temp/index.raw"
+        case "$variant" in
+            full-index) source_variant=original; index_image="$temp/full-index.raw" ;;
+            corrupt-index|leaf-outside) source_variant=original ;;
+        esac
         /usr/bin/perl -MCompress::Raw::Zlib=crc32 -e '
             my ($file,$address)=@ARGV;
             open(my $input,"<:raw",$file) or die $!;
@@ -159,6 +176,14 @@ if "$page_cache_provenance"; then
                 substr($data,56*512,4096)="\0"x4096;
                 substr($data,82*512,512)="\0"x512;
             }
+            if ($variant eq "full-index") {
+                open(my $other,"<:raw",$ARGV[4]) or die $!;
+                my $bytes=<$other>;
+                close($other) or die $!;
+                my ($bank,$header) = $address == 4120 ? (88,83) : (56,82);
+                substr($data,$bank*512,4096)=substr($bytes,56*512,4096);
+                substr($data,$header*512,512)=substr($bytes,82*512,512);
+            }
             open(my $image,"<:raw",$ARGV[3]) or die $!;
             my $index=<$image>;
             close($image) or die $!;
@@ -177,11 +202,11 @@ if "$page_cache_provenance"; then
             seek($disk,0,0) or die $!;
             print {$disk} $data or die $!;
             close($disk) or die $!;
-        ' -- "$disk" "$page_cache_address" "$variant" "$temp/index.raw"
+        ' -- "$disk" "$page_cache_address" "$variant" "$index_image" "$temp/other-disk"
         cp "$disk" "$expected"
         status=0
         guest_pages > "$temp/recipe-only.stdout" 2> "$temp/recipe-only.stderr" || status=$?
-        if [[ $variant == original ]]; then
+        if [[ $variant == original || $variant == full-index ]]; then
             [[ $status == 0 && ! -s "$temp/recipe-only.stderr" ]] || exit 1
             cmp <(printf 'FUMA:VZ:PSCI:OFF\n') "$temp/recipe-only.stdout"
             dd if="$disk" of="$temp/recipe-only-page" bs=512 skip=40 count=8 2>/dev/null
