@@ -31,9 +31,7 @@ import ИсторияВерсий
     for _ in 0..<7 { корень.deleteLastPathComponent() }
     let план = try ОпределениеОператора.разобрать(Data(contentsOf:
         корень.appendingPathComponent("fuma/packages/история-версий/переход.json")))
-    let каталог = корень.appendingPathComponent("Приложения/FUMA/Packages/ИсторияВерсий/.build/показ-\(UUID())")
-    try FileManager.default.createDirectory(at: каталог, withIntermediateDirectories: false,
-        attributes: [.posixPermissions: 0o700])
+    let каталог = try создатьКаталогПроверкиИстории("показ-\(UUID())")
     defer { try? FileManager.default.removeItem(at: каталог) }
     let сеанс = UUID()
     let сеансОпределения = UUID()

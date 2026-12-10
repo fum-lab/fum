@@ -24,9 +24,7 @@ func парныйУзелВосстанавливаетОбеВетви(пред
     func определение(_ путь: String) throws -> Data {
         try Data(contentsOf: пакеты.appendingPathComponent(путь))
     }
-    let каталог = корень.appendingPathComponent("Приложения/FUMA/Packages/ИсторияВерсий/.build/узел-\(UUID())")
-    try FileManager.default.createDirectory(at: каталог, withIntermediateDirectories: false,
-        attributes: [.posixPermissions: 0o700])
+    let каталог = try создатьКаталогПроверкиИстории("узел-\(UUID())")
     defer { try? FileManager.default.removeItem(at: каталог) }
     let начало = ПамятьПарногоУзла.Снимок(версия: "курс-м/1", такт: 4, момент: 10, значение: 100)
     let входы = try определение("парный-узел/эпизод-истории.json")
@@ -69,7 +67,7 @@ func парныйУзелВосстанавливаетОбеВетви(пред
         #expect(try узел.перейти(.отменить) == .отменено)
         #expect(try узел.снимок() == стоТри)
     }
-    let программаПроверки = каталог.deletingLastPathComponent().appendingPathComponent("debug/проверка-повтора-узла")
+    let программаПроверки = программаПроверкиПовтораУзла()
     let процесс = Process()
     процесс.executableURL = программаПроверки
     процесс.currentDirectoryURL = каталог

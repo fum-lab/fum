@@ -8,9 +8,7 @@ import Testing
     for _ in 0..<7 { корень.deleteLastPathComponent() }
     let план = try ОпределениеОператора.разобрать(Data(contentsOf:
         корень.appendingPathComponent("fuma/packages/история-версий/переход.json")))
-    let каталог = корень.appendingPathComponent("Приложения/FUMA/Packages/ИсторияВерсий/.build/выборка-\(UUID())")
-    try FileManager.default.createDirectory(at: каталог, withIntermediateDirectories: false,
-        attributes: [.posixPermissions: 0o700])
+    let каталог = try создатьКаталогПроверкиИстории("выборка-\(UUID())")
     defer { try? FileManager.default.removeItem(at: каталог) }
     func снимок(_ текст: String, позиция: Int = 0) -> СнимокТекстовогоРедактораFUMA {
         .init(.init(текст: .init(номер: 0, текст: текст, начало: позиция, конец: позиция)))
@@ -78,9 +76,7 @@ import Testing
     for _ in 0..<7 { корень.deleteLastPathComponent() }
     let план = try ОпределениеОператора.разобрать(Data(contentsOf:
         корень.appendingPathComponent("fuma/packages/история-версий/переход.json")))
-    let каталог = корень.appendingPathComponent("Приложения/FUMA/Packages/ИсторияВерсий/.build/перенос-\(UUID())")
-    try FileManager.default.createDirectory(at: каталог, withIntermediateDirectories: false,
-        attributes: [.posixPermissions: 0o700])
+    let каталог = try создатьКаталогПроверкиИстории("перенос-\(UUID())")
     defer { try? FileManager.default.removeItem(at: каталог) }
 
     func снимок(_ текст: String, позиция: Int = 0) -> СнимокТекстовогоРедактораFUMA {
@@ -126,8 +122,7 @@ import Testing
     func снимок(_ текст: String, выделение: Range<Int>) -> СнимокТекстовогоРедактораFUMA {
         .init(.init(текст: .init(номер: 0, текст: текст, начало: выделение.lowerBound, конец: выделение.upperBound)))
     }
-    let каталог = корень.appendingPathComponent("Приложения/FUMA/Packages/ИсторияВерсий/.build/отмена-\(UUID())")
-    try FileManager.default.createDirectory(at: каталог, withIntermediateDirectories: false)
+    let каталог = try создатьКаталогПроверкиИстории("отмена-\(UUID())")
     defer { try? FileManager.default.removeItem(at: каталог) }
     func открыть(толькоЧтение: Bool = false) throws -> ХранилищеВерсийFUMA<СнимокТекстовогоРедактораFUMA> {
         try .init(программа: план, основание: снимок("abcd", выделение: 0..<0), профиль: "проверка",

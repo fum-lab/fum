@@ -20,9 +20,7 @@ import ИсторияВерсий
         {"вниз":{"0":{"4":{"операция":"вставить","текст":"a"},"5":{"операция":"вставить","текст":"a"}}}}
         """#.utf8))
     let начальный = ПамятьРедактораFUMA(текст: .init(номер: 0, текст: "", начало: 0, конец: 0))
-    let каталог = корень.appendingPathComponent("Приложения/FUMA/Packages/ИсторияВерсий/.build/след-\(UUID())")
-    try FileManager.default.createDirectory(at: каталог, withIntermediateDirectories: false,
-        attributes: [.posixPermissions: 0o700])
+    let каталог = try создатьКаталогПроверкиИстории("след-\(UUID())")
     defer { try? FileManager.default.removeItem(at: каталог) }
     func открыть() throws -> ХранилищеВерсийFUMA<СнимокТекстовогоРедактораFUMA> {
         try .init(программа: план, основание: .init(начальный), профиль: "текстовый-буфер.1", каталог: каталог)

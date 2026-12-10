@@ -14,9 +14,7 @@ private struct ФикстураИстории {
         for _ in 0..<7 { корень.deleteLastPathComponent() }
         программа = try ОпределениеОператора.разобрать(Data(contentsOf:
             корень.appendingPathComponent("fuma/packages/история-версий/переход.json")))
-        каталог = корень.appendingPathComponent("Приложения/FUMA/Packages/ИсторияВерсий/.build/\(имя)-теста-\(UUID())")
-        try FileManager.default.createDirectory(at: каталог, withIntermediateDirectories: false,
-            attributes: [.posixPermissions: 0o700])
+        каталог = try создатьКаталогПроверкиИстории("\(имя)-теста-\(UUID())")
     }
 
     func открыть(операции: ФайловыеОперации = .системные) throws -> ХранилищеВерсийFUMA<Int> {

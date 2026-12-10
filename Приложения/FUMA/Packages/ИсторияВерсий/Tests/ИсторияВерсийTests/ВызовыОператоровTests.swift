@@ -6,19 +6,29 @@ import Testing
 import FUMStructuringOperatorMemory
 @testable import ИсторияВерсий
 
-private final class МестоСборкиВызовов: NSObject {}
+private final class МестоСборкиИстории: NSObject {}
+
+func программаПроверкиПовтораУзла() -> URL {
+    Bundle(for: МестоСборкиИстории.self).bundleURL.deletingLastPathComponent()
+        .appendingPathComponent("проверка-повтора-узла")
+}
+
+func создатьКаталогПроверкиИстории(_ имя: String) throws -> URL {
+    let физическийПуть = try #require(realpath(FileManager.default.temporaryDirectory.path, nil))
+    defer { free(физическийПуть) }
+    let родитель = URL(fileURLWithPath: String(cString: физическийПуть), isDirectory: true)
+    let каталог = родитель.appendingPathComponent(имя, isDirectory: true)
+    try FileManager.default.createDirectory(at: каталог, withIntermediateDirectories: false,
+        attributes: [.posixPermissions: 0o700])
+    return каталог
+}
 
 @Test func вызовыПовторяютсяПоСохранённымВерсиям() throws {
     var корень = URL(fileURLWithPath: #filePath)
     for _ in 0..<7 { корень.deleteLastPathComponent() }
     let план = try Data(contentsOf: корень.appendingPathComponent("fuma/packages/история-версий/переход.json"))
-    let временныйКаталог = FileManager.default.temporaryDirectory.appendingPathComponent("вызовы-\(UUID())")
-    try FileManager.default.createDirectory(at: временныйКаталог, withIntermediateDirectories: false,
-        attributes: [.posixPermissions: 0o700])
-    defer { try? FileManager.default.removeItem(at: временныйКаталог) }
-    let физическийПуть = try #require(realpath(временныйКаталог.path, nil))
-    defer { free(физическийПуть) }
-    let каталог = URL(fileURLWithPath: String(cString: физическийПуть), isDirectory: true)
+    let каталог = try создатьКаталогПроверкиИстории("вызовы-\(UUID())")
+    defer { try? FileManager.default.removeItem(at: каталог) }
 
     func определение(_ версия: Int, множитель: Int) -> Data {
         Data("""
@@ -84,8 +94,7 @@ private final class МестоСборкиВызовов: NSObject {}
 
     let сегмент = каталог.appendingPathComponent("сегмент.fumobs")
     let байтыДоПовтора = try Data(contentsOf: сегмент)
-    let помощник = Bundle(for: МестоСборкиВызовов.self).bundleURL.deletingLastPathComponent()
-        .appendingPathComponent("проверка-повтора-узла")
+    let помощник = программаПроверкиПовтораУзла()
     let процесс = Process()
     процесс.executableURL = помощник
     процесс.currentDirectoryURL = каталог
