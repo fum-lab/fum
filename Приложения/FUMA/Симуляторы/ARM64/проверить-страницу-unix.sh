@@ -13,6 +13,17 @@ trusted_sha=$(sha256 "$profile")
 mkdir "$temp/cache" "$temp/empty-root" "$temp/changed-root"
 jq -er '."рецепты"[] | [."адресРезультата", ."граф", ."страницаSHA256"] | @tsv' "$profile" > "$temp/inputs"
 
+packing="$repo/Прототипы/память-структурирующих-операторов/Sources/FUMStructuringOperatorMemory/Определения/сектор-страницы.json"
+check_sector() {
+    local word=$1 bytes=$2
+    printf '[%s,7]' "$word" | "$probe" исполнить --определение "$packing" --вход текст |
+        jq -e --argjson bytes "$bytes" '."результат"."значение" | fromjson |
+            length == 512 and .[0:8] == $bytes and all(.[8:][]; . == 39)' >/dev/null
+}
+check_sector -9223372036854775808 '[0,0,0,0,0,0,0,128]'
+check_sector -1 '[255,255,255,255,255,255,255,255]'
+check_sector 9223372036854775807 '[255,255,255,255,255,255,255,127]'
+
 read_page() {
     "$probe" восстановить-страницу "$1" "$2" "$trusted_sha" "$temp/cache" "$address"
 }

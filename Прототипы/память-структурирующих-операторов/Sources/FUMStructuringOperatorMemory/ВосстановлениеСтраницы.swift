@@ -65,15 +65,18 @@ public enum ВосстановлениеСтраницыFUMA {
     guard рецепт.начало <= Int64.max - 7, sha256Digest(данные) == "sha256:" + рецепт.графSHA256
     else { throw Отказ.неверныйГраф }
     let граф = try ОпределениеОператора.разобрать(данные)
+    let упаковка = try ОпределениеОператора.разобрать(РесурсыОпределений.прочитать("сектор-страницы"))
     var страница = Data(capacity: 4096)
     for сектор in 0..<8 {
       let вход = "[\(рецепт.вход),\(рецепт.смещение),\(рецепт.начало + Int64(сектор))]"
       guard case .текст(let ответ) = try AutomationExecutor.выполнить(граф, вход: .текст(вход)).результат,
-            let число = Int64(ответ)
+            let число = Int64(ответ),
+            case .текст(let байты) = try AutomationExecutor.выполнить(упаковка,
+              вход: .текст("[\(число),\(сектор)]")).результат
       else { throw Отказ.невернаяСтраница }
-      var слово = число.littleEndian
-      withUnsafeBytes(of: &слово) { страница.append(contentsOf: $0) }
-      страница.append(Data(repeating: UInt8(0x20 + сектор), count: 504))
+      let часть = try JSONDecoder().decode([UInt8].self, from: Data(байты.utf8))
+      guard часть.count == 512 else { throw Отказ.невернаяСтраница }
+      страница.append(contentsOf: часть)
     }
     return страница
   }
