@@ -227,6 +227,16 @@ enum РежимПроверкиСобытия: CaseIterable {
             let полный = try декодировщик.decode(СнимокПостроенияСцены.self, from: точка)
             #expect(полный.значения?.объекты == снимок.объекты)
         }
+        if режим == .безСнимкаПосле {
+            let копия = каталог.appendingPathComponent("холодный-читатель", isDirectory: true)
+            try FileManager.default.createDirectory(at: копия, withIntermediateDirectories: false,
+                attributes: [.posixPermissions: 0o700])
+            let файлКопии = копия.appendingPathComponent("сегмент.fumobs")
+            try байты.write(to: файлКопии)
+            #expect(try архивнаяКомандаСцены("--снимок-после-события-сцены", в: копия, [событие])
+                == данные + Data([10]))
+            #expect(try Data(contentsOf: файлКопии) == байты)
+        }
         print("Состояние после события \(режим): \(байты.count) байт")
         #expect(try Data(contentsOf: сегмент) == байты)
     }
