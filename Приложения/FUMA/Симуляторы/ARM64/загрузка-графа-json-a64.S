@@ -94,12 +94,22 @@ _start:
     add x28, x28, #1
     cmp x28, #12
     b.ne .LresolveGraphemeSource
+#ifdef FUMA_A64_UCD_DISK
+    bl .LucdReadCache
+#endif
     bl .LucdEnablePaging
     ldp x0, x1, [sp]
     ldp x2, x3, [sp, #16]
     ldp x4, x5, [sp, #32]
     add sp, sp, #48
     bl fuma_check_graphemes
+#ifdef FUMA_A64_UCD_DISK
+    cbnz w0, .Lwait
+    bl fuma_property_disk_hits
+    cmp w0, #FUMA_UCD_DISK_HITS
+    b.ne .Lwait
+    mov w0, #0
+#endif
 #else
     bl fuma_check_graph
 #endif
@@ -118,6 +128,34 @@ _start:
     b .Lwait
 #ifdef FUMA_A64_UCD_JOURNAL
 #include "промах-ucd-a64.S.inc"
+#ifdef FUMA_A64_UCD_DISK
+#define FUMA_VZ_BLOCK
+#define FUMA_EXPECTED_PCI 0x1042
+.LucdReadCache:
+    stp x19, x30, [sp, #-32]!
+    str x26, [sp, #16]
+#include "virtio-pci.S.inc"
+    bl .LreadOperand
+    cbnz w0, .Lfailure
+    adr x0, .Lsector
+    mov w1, #4096
+    bl .Lcrc32Bytes
+    ldr w1, .LucdDiskCRC
+    cmp w0, w1
+    b.ne .LucdDiskReturn
+    adr x0, .Lsector
+    bl fuma_set_property_disk_page
+.LucdDiskReturn:
+    ldr x26, [sp, #16]
+    ldp x19, x30, [sp], #32
+    ret
+.LucdDiskCRC:
+    .word FUMA_UCD_DISK_CRC
+#include "virtio-blk.S.inc"
+    .p2align 2
+#undef FUMA_EXPECTED_PCI
+#undef FUMA_VZ_BLOCK
+#endif
 #endif
 #if defined(FUMA_A64_UCD_JOURNAL) || defined(FUMA_A64_CLDR_JOURNAL)
 #include "начальный-журнал.S.inc"

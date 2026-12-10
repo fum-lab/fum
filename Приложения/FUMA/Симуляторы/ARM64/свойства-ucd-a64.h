@@ -157,10 +157,21 @@ static int build_property_page(PropertySpan source, unsigned kind, uint32_t bloc
     return 0;
 }
 
-static uint32_t property_page_builds;
+static uint32_t property_page_builds, property_disk_hits;
+static const PropertyPage *property_disk_page;
+
+void fuma_set_property_disk_page(const PropertyPage *page) { property_disk_page = page; }
+
+uint32_t fuma_property_disk_hits(void) { return property_disk_hits; }
 
 int fuma_build_property_page(const unsigned char *start, const unsigned char *end,
                              unsigned kind, uint32_t block, PropertyPage *page) {
+    if (property_disk_page && property_disk_page->version == PROPERTY_UCD_VERSION &&
+        property_disk_page->kind == kind && property_disk_page->block == block) {
+        *page = *property_disk_page;
+        ++property_disk_hits;
+        return 0;
+    }
     if (build_property_page((PropertySpan){start, end}, kind, block, page)) return 1;
     ++property_page_builds;
     return 0;
@@ -311,16 +322,17 @@ static int check_segment_requests(const PropertySpan *sources, PropertyReader re
     const uint32_t indic[] = {0x0915, 0x094d, 0x0915};
     property_cache.count = property_cache.used = property_cache.builds = property_cache.hits = 0;
     property_page_builds = 0;
+    const uint32_t initial_disk_hits = property_disk_hits;
     if (!one_cluster(segment_string(sources, ring, 2, read_property), 2, 3) ||
-        property_cache.builds != 2 || property_cache.hits != 0 || property_page_builds != 2 * frames_per_block) return 1;
+        property_cache.builds != 2 || property_cache.hits != 0 || property_page_builds + property_disk_hits - initial_disk_hits != 2 * frames_per_block) return 1;
     if (!one_cluster(segment_string(sources, ring, 2, read_property), 2, 3) ||
-        property_cache.builds != 2 || property_cache.hits != 2 || property_page_builds != property_cache.builds * frames_per_block) return 1;
+        property_cache.builds != 2 || property_cache.hits != 2 || property_page_builds + property_disk_hits - initial_disk_hits != property_cache.builds * frames_per_block) return 1;
     property_cache.count = property_cache.used = 0;
     if (!one_cluster(segment_string(sources, ring, 2, read_property), 2, 3) ||
         property_cache.builds != 4 || property_cache.hits != 2) return 1;
     if (!one_cluster(segment_string(sources, emoji, 3, read_property), 3, 11) ||
         !one_cluster(segment_string(sources, indic, 3, read_property), 3, 9)) return 1;
-    if (property_cache.builds != 7 || property_page_builds != 7 * frames_per_block) return 1;
+    if (property_cache.builds != 7 || property_page_builds + property_disk_hits - initial_disk_hits != 7 * frames_per_block) return 1;
     return 0;
 }
 

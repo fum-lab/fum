@@ -62,9 +62,22 @@ perl -0777 -pe '
     substr($_,$offset,1) = chr(ord(substr($_,$offset,1)) ^ 1);
 ' "$scratch/journal.bin" > "$scratch/changed-gcb.bin"
 
-for variant in journal changed changed-gcb; do
+# U+0300..U+036F, GCB Extend, Unicode 17.0.0.
+perl -e 'print pack("V7",0x110000,3,0,1,0x0300,0x036f,9),"\0" x (4096-28)' > "$scratch/ucd-page.bin"
+perl -0777 -pe 'substr($_, 24, 1) = chr(0)' "$scratch/ucd-page.bin" > "$scratch/ucd-page-corrupt.bin"
+page_crc=$(perl -MCompress::Raw::Zlib=crc32 -0777 -ne 'print crc32($_)' "$scratch/ucd-page.bin")
+for variant in journal changed changed-gcb disk disk-corrupt; do
     stem="$scratch/$variant"
-    "$llvm_bin/clang" --target=aarch64-none-elf -I "$source_dir" -DFUMA_A64_UCD_JOURNAL         "-DFUMA_INITIAL_JOURNAL=\"$stem.bin\"" "-DFUMA_INITIAL_QUERIES=\"$scratch/queries.inc\""         "-DFUMA_UCD_ROWS=\"$scratch/rows.bin\"" "-DFUMA_UCD_INTERVALS=\"$scratch/intervals.bin\""         "-DFUMA_UCD_ERRORS=\"$scratch/errors.bin\"" \
+    journal="$stem.bin"
+    disk_flags=()
+    if [[ $variant == disk* ]]; then
+        journal="$scratch/journal.bin"
+        hits=0
+        if [[ $variant == disk ]]; then hits=3; fi
+        disk_flags=(-DFUMA_A64_UCD_DISK "-DFUMA_UCD_DISK_CRC=$page_crc" "-DFUMA_UCD_DISK_HITS=$hits")
+    fi
+    "$llvm_bin/clang" --target=aarch64-none-elf -I "$source_dir" -DFUMA_A64_UCD_JOURNAL ${disk_flags[@]+"${disk_flags[@]}"} \
+        "-DFUMA_INITIAL_JOURNAL=\"$journal\"" "-DFUMA_INITIAL_QUERIES=\"$scratch/queries.inc\""         "-DFUMA_UCD_ROWS=\"$scratch/rows.bin\"" "-DFUMA_UCD_INTERVALS=\"$scratch/intervals.bin\""         "-DFUMA_UCD_ERRORS=\"$scratch/errors.bin\"" \
         -c "$source_dir/загрузка-графа-json-a64.S" -o "$stem.o"
     "${linker[@]}" -m aarch64elf --gc-sections -T "$source_dir/размещение-интерпретатора-vz.ld" \
         "$stem.o" "$scratch/graph.o" "$scratch/properties.o" "$scratch/bytes.o" -o "$stem.elf"
@@ -85,5 +98,11 @@ for variant in changed changed-gcb; do
     [[ "$status" == 4 && ! -s "$scratch/$variant.stdout" ]]
     printf 'FUMA:VZ:TIMEOUT\n' | cmp - "$scratch/$variant.stderr"
 done
+bounded "$output/vz" --проверить-arm64 "$scratch/disk.Image" "$scratch/ucd-page.bin" > "$scratch/disk.stdout"
+bounded "$output/vz" --проверить-arm64 "$scratch/disk-corrupt.Image" "$scratch/ucd-page-corrupt.bin" > "$scratch/disk-corrupt.stdout"
+for variant in disk disk-corrupt; do
+    printf 'FUMA:VZ:PSCI:OFF\n' | cmp - "$scratch/$variant.stdout"
+done
+printf 'Apple VM: кадр GCB прочитан с диска и использован трижды, повреждённый кадр пересчитан\n'
 printf 'Apple VM: графемы UCD: холодный запрос, попадание и сброс кэша, ZWJ и индийская конъюнкта совпали\n'
 printf 'Apple VM: ресурс UCD, 40575 записей, 40555 интервалов, 20 пар через границы порций, 7+%s адресных отказов; подмена байта отклонена — %s\n' "$addressed_count" "$scratch"

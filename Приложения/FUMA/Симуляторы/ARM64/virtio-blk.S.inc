@@ -257,7 +257,7 @@
     mov w13, #1537
 #elif defined(FUMA_VZ_PAGE_PROBE)
     mov w13, #(40 * 512 + 1)
-#elif defined(FUMA_VZ_STATE_PROGRAM) || defined(FUMA_A64_SHEET_JOURNAL)
+#elif defined(FUMA_VZ_STATE_PROGRAM) || defined(FUMA_A64_SHEET_JOURNAL) || defined(FUMA_A64_UCD_DISK)
     mov w13, #4097
 #elif defined(FUMA_VZ_EVALUATOR)
     mov w13, #1025
@@ -269,7 +269,7 @@
     mov w0, #-1
     b .LreadDone
 .LreadByte:
-#if !defined(FUMA_TIMER_SAVE) && !defined(FUMA_TIMER_REPLAY) && !defined(FUMA_VZ_GRAPH_RECORD) && !defined(FUMA_VZ_EVALUATOR) && !defined(FUMA_VZ_PAGE_PROBE) && !defined(FUMA_A64_SHEET_JOURNAL)
+#if !defined(FUMA_TIMER_SAVE) && !defined(FUMA_TIMER_REPLAY) && !defined(FUMA_VZ_GRAPH_RECORD) && !defined(FUMA_VZ_EVALUATOR) && !defined(FUMA_VZ_PAGE_PROBE) && !defined(FUMA_A64_SHEET_JOURNAL) && !defined(FUMA_A64_UCD_DISK)
     adr x10, .Lsector
     ldrb w0, [x10]
 #ifndef FUMA_VZ_SAVED_RESULT
@@ -588,7 +588,7 @@
     .long 1536
 #elif defined(FUMA_VZ_PAGE_PROBE)
     .long 40 * 512
-#elif defined(FUMA_VZ_STATE_PROGRAM) || defined(FUMA_A64_SHEET_JOURNAL)
+#elif defined(FUMA_VZ_STATE_PROGRAM) || defined(FUMA_A64_SHEET_JOURNAL) || defined(FUMA_A64_UCD_DISK)
     .long 4096
 #elif defined(FUMA_VZ_EVALUATOR)
     .long 1024
@@ -622,7 +622,7 @@
     .zero 1536
 #elif defined(FUMA_VZ_PAGE_PROBE)
     .zero 40 * 512
-#elif defined(FUMA_VZ_STATE_PROGRAM) || defined(FUMA_A64_SHEET_JOURNAL)
+#elif defined(FUMA_VZ_STATE_PROGRAM) || defined(FUMA_A64_SHEET_JOURNAL) || defined(FUMA_A64_UCD_DISK)
     .zero 4096
 #elif defined(FUMA_VZ_EVALUATOR)
     .zero 1024
