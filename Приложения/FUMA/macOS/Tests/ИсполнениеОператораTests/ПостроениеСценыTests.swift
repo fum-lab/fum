@@ -93,6 +93,8 @@ enum РежимПроверкиСобытия: CaseIterable {
         "AppKit.NSSlider.maxValue(NSSlider)", "AppKit.NSSlider.maxValue(NSSlider,Double) set",
         "AppKit.NSControl.doubleValue(NSControl)", "AppKit.NSControl.doubleValue(NSControl,Double) set"
     ]
+    let заголовокСобытия = "После / «ползунка»"
+    let аргументЗаголовка = String(decoding: try JSONEncoder().encode(заголовокСобытия), as: UTF8.self)
     let выбранная: [ШагСобытияFUMA]
     switch режим {
     case .соЗначениями, .чистыеПоОтпечатку, .значенияПоСсылке, .безСнимкаПосле:
@@ -102,7 +104,10 @@ enum РежимПроверкиСобытия: CaseIterable {
                   аргументы: ["1": "$результат:1", "2": "$результат:1"]),
             .init(операция: изменить[1].операция,
                   аргументы: ["1": "@круг", "2": "$результат:2"]),
-        ]
+        ] + (режим == .безСнимкаПосле ? [
+            .init(операция: "AppKit.NSWindow.title(NSWindow,String) set",
+                  аргументы: ["1": "@окно", "2": аргументЗаголовка])
+        ] : [])
     case .переносВида:
         выбранная = изменить + [
             .init(операция: "AppKit.NSView.setFrameOrigin(NSView,Foundation.NSPoint)",
@@ -220,6 +225,9 @@ enum РежимПроверкиСобытия: CaseIterable {
             #expect(после.ошибка == nil)
             #expect(круг.frame.size == CGSize(width: следующее, height: следующее))
         }
+        if режим == .безСнимкаПосле {
+            #expect(новоеОкно.title == заголовокСобытия)
+        }
         событие = try #require(после.событие)
         версияДо = собрана.версия
         if режим == .изменённыйСнимок {
@@ -259,6 +267,7 @@ enum РежимПроверкиСобытия: CaseIterable {
             #expect(полный.значения?.объекты == снимок.объекты)
         }
         if режим == .безСнимкаПосле {
+            #expect(снимок.объекты.first { $0.имя == "окно" }?.свойства["заголовок"] == аргументЗаголовка)
             let точка = try ЖурналСобытийСцены.снимокПостроения(каталог: каталог, версия: версияДо)
             let до = try декодировщик.decode(СнимокПостроенияСцены.self, from: точка)
             let значения = try #require(до.значения)
