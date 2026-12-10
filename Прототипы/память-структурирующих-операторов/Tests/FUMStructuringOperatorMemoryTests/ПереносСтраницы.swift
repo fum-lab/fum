@@ -560,6 +560,28 @@ private final class ПакетПроверкиПереноса: NSObject {}
     try #require(вложенныйРезультат.код == 0)
     #expect(try Data(contentsOf: холодныйКэш.appendingPathComponent("16600.bin")) == вложенныйЭталон)
 
+    let листья = try (источники + [внутреннийВид, внешнийВид]).map { запись in
+        let лист = try кодироватьКаталог([запись])
+        let sha = хэш(лист)
+        try лист.write(to: папка.appendingPathComponent(sha + ".json"))
+        var ссылка = запись
+        ссылка["sha256"] = sha
+        return ссылка
+    }
+    let кореньОбраза = try JSONSerialization.data(withJSONObject: [
+        "схема": "fum.индекс-рецептов-страниц.1", "сегменты": листья,
+    ], options: [.sortedKeys])
+    let секторы = try ВосстановлениеСтраницыFUMA.полныйИндексAppleVM(
+        каталог: кореньОбраза, отпечаток: хэш(кореньОбраза),
+        размещение: [4120: 2, 8280: 3, 12440: 4, 16600: 5],
+        прочитатьНаблюдение: { try Data(contentsOf: папка.appendingPathComponent($0 + ".bin")) },
+        загрузить: { try Data(contentsOf: папка.appendingPathComponent($0 + ".json")) })
+    let внешнийЗаголовок = try #require(секторы[163])
+    #expect(внешнийЗаголовок.prefix(8) == Data("FUMVIE02".utf8))
+    #expect(внешнийЗаголовок[32..<40].elementsEqual([152, 48, 0, 0, 0, 0, 0, 0]))
+    #expect(внешнийЗаголовок[48..<56].elementsEqual([4, 0, 0, 0, 0, 0, 0, 0]))
+    #expect(секторы[154]?.prefix(8) == Data("FUMVIE02".utf8))
+
     var обратный = диапазоны
     обратный[0]["адрес"] = 12440
     let отказ = папка.appendingPathComponent("отказ")
