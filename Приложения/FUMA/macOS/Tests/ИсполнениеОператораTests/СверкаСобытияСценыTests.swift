@@ -7,12 +7,13 @@ private let делениеDouble = "Swift.Double./(Double,Double)"
 private let часы = "Foundation.Date.timeIntervalSinceReferenceDate()"
 
 @MainActor private func запись(_ шаги: [ШагСобытияFUMA], ответы: [String]? = nil,
-                              ошибка: String? = nil) -> ЖурналСобытийСцены.Наблюдение {
+                              ошибка: String? = nil, чистыеШаги: [Int]? = nil)
+    -> ЖурналСобытийСцены.Наблюдение {
     let событие = "00000000-0000-0000-0000-000000000001"
     return ЖурналСобытийСцены.Наблюдение(неполныйХвост: false,
         состояние: ответы == nil ? "исход-неизвестен" : ошибка == nil ? "выполнено" : "отказ",
         вход: ЖурналСобытийСцены.Вход(событие: событие, элемент: "surface", источник: "pointer", окно: nil,
-            поля: ["xFraction": "0.5"], программа: шаги),
+            поля: ["xFraction": "0.5"], программа: шаги, чистыеШаги: чистыеШаги),
         исход: ответы.map { ЖурналСобытийСцены.Исход(событие: событие,
             ответы: $0.map(ОтветШагаСцены.init), ошибка: ошибка) })
 }
@@ -86,7 +87,7 @@ private let часы = "Foundation.Date.timeIntervalSinceReferenceDate()"
     #expect(!ОтветШагаСцены(ответ).совпадает(String(repeating: "ю", count: 33_000)))
 }
 
-@Test @MainActor func лентаСценыЧитаетПодтверждённыйПрефиксПрерванногоСобытия() throws {
+@Test @MainActor func лентаСценыЧитаетПодтверждённыйПрефиксПрерванногоСобытия() async throws {
     let путь = FileManager.default.temporaryDirectory
         .appendingPathComponent("fum-сцена-\(UUID())", isDirectory: true)
     try FileManager.default.createDirectory(at: путь, withIntermediateDirectories: false,
@@ -113,5 +114,36 @@ private let часы = "Foundation.Date.timeIntervalSinceReferenceDate()"
     let строки = try #require(объект["строки"] as? [[String: Any]])
     #expect(строки.map { $0.keys.first } == ["вход", "шаг", "ответ", "шаг", "исход"])
     #expect((строки.last?["исход"] as? [String: Any])?["состояние"] as? String == "исход-неизвестен")
+    let проверка = try await ЖурналСобытийСцены.сверить(каталог: каталог, событие: событие)
+    #expect(проверка.код == 4)
+    let отчёт = try #require(JSONSerialization.jsonObject(with: проверка.данные) as? [String: Any])
+    let шаги = try #require(отчёт["шаги"] as? [[String: Any]])
+    #expect(шаги.compactMap { $0["состояние"] as? String } == ["совпало", "исход-неизвестен"])
+    #expect(шаги.last?["текущийОтвет"] == nil)
     #expect(try Data(contentsOf: файл) == байты)
+}
+
+@Test @MainActor func сверкаСценыОтклоняетПодменуАргументовПриТомЖеОтвете() async throws {
+    let шаги: [ШагСобытияFUMA] = [
+        .init(операция: делениеDouble, аргументы: ["1": "64", "2": "2"]),
+        .init(операция: часы, аргументы: [:])
+    ]
+    var запись = запись(шаги, ответы: ["32", "1"])
+    запись.след = [
+        .init(аргументы: try ОтветШагаСцены(аргументы: ["1": "32", "2": "1"]), ответ: ОтветШагаСцены("32")),
+        .init(аргументы: try ОтветШагаСцены(аргументы: ["лишний": "1"]), ответ: ОтветШагаСцены("1"))
+    ]
+    let (отчёт, код) = try await СверкаСобытияСцены.выполнить(запись, каталог: .общий)
+    #expect(код == 3)
+    #expect(отчёт.шаги.map(\.состояние) == [.расхождение, .расхождение])
+    #expect(отчёт.шаги.allSatisfy { $0.текущийОтвет == nil })
+}
+
+@Test @MainActor func сверкаСценыУчитываетАрхивныйДопускПересчёта() async throws {
+    let шаг = ШагСобытияFUMA(операция: делениеDouble, аргументы: ["1": "64", "2": "2"])
+    let тоЧтоБыло = запись([шаг], ответы: ["32"], чистыеШаги: [])
+    let (отчёт, код) = try await СверкаСобытияСцены.выполнить(тоЧтоБыло, каталог: .общий)
+    #expect(код == 4)
+    #expect(отчёт.шаги.map(\.состояние) == [.изИстории])
+    #expect(отчёт.шаги.first?.текущийОтвет == nil)
 }
