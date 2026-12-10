@@ -1,4 +1,5 @@
 import CryptoKit
+import Darwin
 import Foundation
 
 /// Языковой профиль с обязательным доказательством происхождения до исполнения.
@@ -293,7 +294,18 @@ public struct ВоспроизводимыйГраф: Sendable {
       let значения = try узел.объект(Set(граф.схемаЗаписи.keys))
       let остаток = значения.filter { после[$0.key] != nil }
       let байты = байтыЗакрытогоJSON(.объект(остаток))
-      _ = try кандидат.записать(String(decoding: байты, as: UTF8.self), в: файл)
+      guard файл.isFileURL else { throw ОшибкаИсполнения("запись", "Нужен локальный файл") }
+      let менеджер = FileManager.default
+      let подготовка = файл.deletingLastPathComponent().appendingPathComponent(
+        ".остаток-\(UUID().uuidString)", isDirectory: true)
+      try менеджер.createDirectory(at: подготовка, withIntermediateDirectories: false,
+        attributes: [.posixPermissions: 0o700])
+      defer { try? менеджер.removeItem(at: подготовка) }
+      let временный = подготовка.appendingPathComponent("запись")
+      _ = try кандидат.записать(String(decoding: байты, as: UTF8.self), в: временный)
+      guard renamex_np(временный.path, файл.path, UInt32(RENAME_EXCL)) == 0 else {
+        throw POSIXError(POSIXErrorCode(rawValue: errno) ?? .EIO)
+      }
     }
 
     private func сравнить(_ кандидат: ВоспроизводимыйГраф, исходныйВход: String,
