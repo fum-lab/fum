@@ -1,4 +1,9 @@
 import Foundation
+#if canImport(Darwin)
+import Darwin
+#else
+import Glibc
+#endif
 import FUMStructuringOperatorMemory
 
 enum ВосстановлениеСтраницы {
@@ -6,6 +11,50 @@ enum ВосстановлениеСтраницы {
     let адресРезультата: UInt64
     let страницаSHA256: String
     let вычислений: Int
+  }
+
+  // Один писатель хранит опубликованные сегменты неизменяемыми.
+  static func дописатьКаталог(_ аргументы: [String]) throws {
+    let остановка = аргументы.count == 6 ? аргументы[5] : nil
+    guard аргументы.count == 5 || остановка == "--остановить-до-замены"
+      || остановка == "--остановить-после-замены"
+    else { throw CocoaError(.fileReadInvalidFileName) }
+
+    let текущий = URL(filePath: аргументы[1])
+    let папка = текущий.deletingLastPathComponent()
+    let прежний = try КонечныйВвод.определение(текущий.path)
+    let новый = try КонечныйВвод.определение(аргументы[3])
+    try ВосстановлениеСтраницыFUMA.проверитьДополнениеКаталога(
+      прежний: прежний, отпечатокПрежнего: аргументы[2],
+      новый: новый, отпечатокНового: аргументы[4]
+    ) { хэш in
+      let сегмент = папка.appending(path: "\(хэш).json")
+      let байты = try КонечныйВвод.определение(сегмент.path)
+      try синхронизировать(сегмент)
+      return байты
+    }
+
+    let временный = папка.appending(path: ".каталог-страниц-\(UUID())")
+    try новый.write(to: временный, options: .withoutOverwriting)
+    defer { try? FileManager.default.removeItem(at: временный) }
+    try синхронизировать(временный)
+    try синхронизировать(папка)
+    if остановка == "--остановить-до-замены" { _exit(75) }
+
+    guard rename(временный.path, текущий.path) == 0 else { throw ошибкаPOSIX() }
+    if остановка == "--остановить-после-замены" { _exit(75) }
+    try синхронизировать(папка)
+  }
+
+  private static func синхронизировать(_ путь: URL) throws {
+    let дескриптор = open(путь.path, O_RDONLY | O_CLOEXEC | O_NOFOLLOW)
+    guard дескриптор >= 0 else { throw ошибкаPOSIX() }
+    defer { _ = close(дескриптор) }
+    guard fsync(дескриптор) == 0 else { throw ошибкаPOSIX() }
+  }
+
+  private static func ошибкаPOSIX() -> POSIXError {
+    POSIXError(POSIXErrorCode(rawValue: errno) ?? .EIO)
   }
 
   static func выполнить(_ аргументы: [String]) throws {

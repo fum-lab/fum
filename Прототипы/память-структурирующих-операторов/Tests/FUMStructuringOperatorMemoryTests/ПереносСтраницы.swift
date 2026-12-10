@@ -149,17 +149,76 @@ private final class ПакетПроверкиПереноса: NSObject {}
     }
 
     let каталог = папка.appendingPathComponent("каталог.json")
-    let данныеКаталога = try JSONSerialization.data(withJSONObject: [
-        "схема": "fum.каталог-рецептов-страниц.1", "сегменты": сегменты,
-    ], options: [.sortedKeys])
+    func кодироватьКаталог(_ записи: [[String: Any]]) throws -> Data {
+        try JSONSerialization.data(withJSONObject: [
+            "схема": "fum.каталог-рецептов-страниц.1", "сегменты": записи,
+        ], options: [.sortedKeys])
+    }
+    let данныеКаталога = try кодироватьКаталог(сегменты)
     try данныеКаталога.write(to: каталог)
     let хэшКаталога = String(sha256Digest(данныеКаталога).dropFirst("sha256:".count))
     // Три логические страницы превышают один кадр. Средний сегмент недоступен.
     try FileManager.default.removeItem(at: пути[1])
+
+    let прежний = try кодироватьКаталог(Array(сегменты.prefix(2)))
+    let отпечатокПрежнего = String(sha256Digest(прежний).dropFirst("sha256:".count))
+    func проверитьДополнение(_ записи: [[String: Any]], загрузить: (String) throws -> Data) throws {
+        let новый = try кодироватьКаталог(записи)
+        try ВосстановлениеСтраницыFUMA.проверитьДополнениеКаталога(
+            прежний: прежний, отпечатокПрежнего: отпечатокПрежнего, новый: новый,
+            отпечатокНового: String(sha256Digest(новый).dropFirst("sha256:".count)),
+            прочитатьСегмент: загрузить)
+    }
+    var обращения: [String] = []
+    try проверитьДополнение(сегменты) { хэш in
+        обращения.append(хэш + ".json")
+        return try Data(contentsOf: папка.appendingPathComponent(хэш + ".json"))
+    }
+    #expect(обращения == [пути[2].lastPathComponent])
+    var замена = сегменты
+    замена[0]["конец"] = 4121
+    #expect(throws: (any Error).self) {
+        try проверитьДополнение(замена) { _ in
+            Issue.record("Переписанный префикс допущен к чтению сегмента")
+            return Data()
+        }
+    }
+    #expect(throws: (any Error).self) {
+        try проверитьДополнение(сегменты) { _ in try Data(contentsOf: пути[0]) }
+    }
+
     func прочитать(_ адрес: Int) throws -> ЗапускПроверки {
         try ЗапускПроверки(инструмент, ["восстановить-страницу-из-каталога", папка.path,
             каталог.path, хэшКаталога, кэш.path, String(адрес)], папка: папка)
     }
+    let кандидат = папка.appendingPathComponent("кандидат.json")
+    try данныеКаталога.write(to: кандидат)
+    try прежний.write(to: каталог)
+    func опубликовать(_ остановка: String? = nil) throws -> ЗапускПроверки {
+        try ЗапускПроверки(инструмент, ["дописать-каталог-страниц", каталог.path,
+            отпечатокПрежнего, кандидат.path, хэшКаталога] + [остановка].compactMap { $0 }, папка: папка)
+    }
+    let доЗамены = try опубликовать("--остановить-до-замены")
+    try #require(доЗамены.код == 75)
+    #expect(try Data(contentsOf: каталог) == прежний)
+    let читательПрежнего = try ЗапускПроверки(инструмент, ["восстановить-страницу-из-каталога",
+        папка.path, каталог.path, отпечатокПрежнего, кэш.path, "4120"], папка: папка)
+    #expect(читательПрежнего.код == 0)
+    try FileManager.default.removeItem(at: кэш.appendingPathComponent("4120.bin"))
+
+    let послеЗамены = try опубликовать("--остановить-после-замены")
+    try #require(послеЗамены.код == 75)
+    #expect(try Data(contentsOf: каталог) == данныеКаталога)
+    #expect(try опубликовать().код == 1)
+    #expect(try Data(contentsOf: каталог) == данныеКаталога)
+
+    let отдельныйКаталог = папка.appendingPathComponent("обычная-публикация.json")
+    try прежний.write(to: отдельныйКаталог)
+    let обычныйЗапуск = try ЗапускПроверки(инструмент, ["дописать-каталог-страниц",
+        отдельныйКаталог.path, отпечатокПрежнего, кандидат.path, хэшКаталога], папка: папка)
+    #expect(обычныйЗапуск.код == 0)
+    #expect(try Data(contentsOf: отдельныйКаталог) == данныеКаталога)
+
     let ожидаемыеХэши = [рецепты[0]["страницаSHA256"] as? String, хэшПозднего]
     for (адрес, ожидаемый) in zip([4120, 12440], ожидаемыеХэши) {
         let ответ = try прочитать(адрес)

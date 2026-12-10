@@ -139,6 +139,10 @@ struct FUMStructuringOperatorMemoryProbe {
         try ВосстановлениеСтраницы.выполнить(arguments)
         return
       }
+      if arguments.first == "дописать-каталог-страниц" {
+        try ВосстановлениеСтраницы.дописатьКаталог(arguments)
+        return
+      }
       if arguments.first == "перенос-страницы" {
         try ФайловыйПеренос.выполнить(arguments)
         return
