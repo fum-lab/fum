@@ -70,5 +70,45 @@
     "license": 4,
     "bytes": 134528,
     "sha256": "b4c7dabe4cbf83aaa7029aa9ce4d752a7919eea70f5c37be80a3da82fefc7b90"
+  },
+  {
+    "id": 9,
+    "file": "ucd/auxiliary/GraphemeBreakProperty.txt",
+    "release": "17.0.0",
+    "source": "https://www.unicode.org/Public/17.0.0/ucd/auxiliary/GraphemeBreakProperty.txt",
+    "license": 3,
+    "bytes": 99377,
+    "sha256": "d6b51d1d2ae5c33b451b7ed994b48f1f4dc62b2272a5831e7fd418514a6bae89",
+    "repositorySource": true
+  },
+  {
+    "id": 10,
+    "file": "ucd/DerivedCoreProperties.txt",
+    "release": "17.0.0",
+    "source": "https://www.unicode.org/Public/17.0.0/ucd/DerivedCoreProperties.txt",
+    "license": 3,
+    "bytes": 1134783,
+    "sha256": "24c7fed1195c482faaefd5c1e7eb821c5ee1fb6de07ecdbaa64b56a99da22c08",
+    "repositorySource": true
+  },
+  {
+    "id": 11,
+    "file": "ucd/emoji/emoji-data.txt",
+    "release": "17.0.0",
+    "source": "https://www.unicode.org/Public/17.0.0/ucd/emoji/emoji-data.txt",
+    "license": 3,
+    "bytes": 107324,
+    "sha256": "2cb2bb9455cda83e8481541ecf5b6dfda66a3bb89efa3fa7c5297eccf607b72b",
+    "repositorySource": true
+  },
+  {
+    "id": 12,
+    "file": "ucd/DerivedNormalizationProps.txt",
+    "release": "17.0.0",
+    "source": "https://www.unicode.org/Public/17.0.0/ucd/DerivedNormalizationProps.txt",
+    "license": 3,
+    "bytes": 1377582,
+    "sha256": "71fd6a206a2c0cdd41feb6b7f656aa31091db45e9cedc926985d718397f9e488",
+    "repositorySource": true
   }
 ]

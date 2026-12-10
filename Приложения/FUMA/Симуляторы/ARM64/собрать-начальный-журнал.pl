@@ -31,7 +31,7 @@ my $payload = '';
 my %seen;
 for my $record (@$records) {
     my ($file, $id, $release, $size, $sha) = @{$record}{qw(file id release bytes sha256)};
-    die "invalid path\n" unless $file =~ m{\A(?:ucd|cldr)(?:/[a-zA-Z0-9_]+(?:\.[a-zA-Z0-9_]+)?)+\z};
+    die "invalid path\n" unless $file =~ m{\A(?:ucd|cldr)(?:/[a-zA-Z0-9_-]+(?:\.[a-zA-Z0-9_]+)?)+\z};
     die "invalid id: $file\n" unless $id =~ /\A[1-9][0-9]{0,8}\z/;
     my @version = split /\./, $release, -1;
     die "invalid release: $file\n" unless @version == 3 &&
@@ -39,7 +39,14 @@ for my $record (@$records) {
     my ($major, $minor, $patch) = @version;
     my $version = ($major << 16) | ($minor << 8) | $patch;
     die "duplicate key: $file\n" if $seen{"$id:$version"}++;
-    my $bytes = read_bytes("$root/$file");
+    my $path = "$root/$file";
+    if ($record->{repositorySource}) {
+        my $relative = "www.unicode.org/Public/$release/$file";
+        die "invalid repository source: $file\n"
+            unless $file =~ m{\Aucd/} && $record->{source} eq "https://$relative";
+        $path = "$Bin/../../../../Источники/URL/https/$relative/response.body.txt";
+    }
+    my $bytes = read_bytes($path);
     die "source byte count or digest differs: $file\n"
         unless $size > 0 && length($bytes) == $size && sha256_hex($bytes) eq $sha;
     my $offset = 16 + 32 * $count + length($payload);
