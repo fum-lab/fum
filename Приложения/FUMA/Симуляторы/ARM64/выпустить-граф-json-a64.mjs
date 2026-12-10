@@ -219,7 +219,9 @@ class Emitter {
   }
 }
 
-const source = ['#include "граф-json-a64.h"'];
+const source = [];
+if (graphemeProperty) source.push('#define FUMA_GRAPH_CELL_LIMIT 262144');
+source.push('#include "граф-json-a64.h"');
 function emitProgram(program, entry) {
   require(program?.схема === 'fum.определение-оператора.2' && program.шаги?.length === 1
     && program.шаги[0].оператор === 'вычислить-JSON' && program.правила?.length === 0

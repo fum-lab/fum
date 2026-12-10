@@ -78,7 +78,7 @@ static Value journal_normalization_record(JournalNormalizationRow row, Value exc
 enum { JOURNAL_MAX_DECOMPOSITION = 18 };
 typedef struct { uint32_t scalar, ccc; } JournalNormalizationScalar;
 typedef struct {
-    JournalNormalizationScalar scalars[MAX_STRING_SCALARS];
+    JournalNormalizationScalar scalars[JOURNAL_MAX_DECOMPOSITION];
     uint32_t count;
 } JournalDecomposition;
 
@@ -129,53 +129,9 @@ static int journal_expand_scalar(PropertySpan source, uint32_t scalar, int compa
     for (uint32_t i = 0; i < count; ++i)
         if (journal_expand_scalar(source, children[i], compatibility, depth + 1, result)) return 1;
     if (count != 0) return 0;
-    if (result->count == MAX_STRING_SCALARS) return 1;
+    if (result->count == JOURNAL_MAX_DECOMPOSITION) return 1;
     result->scalars[result->count++] = (JournalNormalizationScalar){scalar, ccc};
     return 0;
-}
-
-static Value journal_decomposition_pages(const JournalDecomposition *result) {
-    Value labels[MAX_STRING_SCALARS + 1], values[MAX_STRING_SCALARS + 1];
-    uint32_t pages = 0;
-    int needs_jamo = 0, has_jamo = 0;
-    for (uint32_t i = 0; i < result->count; ++i) {
-        uint32_t scalar = result->scalars[i].scalar;
-        uint32_t block = scalar / PROPERTY_BLOCK;
-        if (scalar >= 0xac00 && scalar <= 0xd7a3) needs_jamo = 1;
-        if (block == 0x11) has_jamo = 1;
-        uint32_t first = 0;
-        while (result->scalars[first].scalar / PROPERTY_BLOCK != block) ++first;
-        if (first != i) continue;
-        uint32_t classes[PROPERTY_BLOCK] = {0};
-        for (uint32_t j = i; j < result->count; ++j) {
-            JournalNormalizationScalar item = result->scalars[j];
-            if (item.scalar / PROPERTY_BLOCK == block) classes[item.scalar % PROPERTY_BLOCK] = item.ccc;
-        }
-        uint32_t count = 0;
-        for (uint32_t index = 0; index < PROPERTY_BLOCK; ++index)
-            if (classes[index]) ++count;
-        Value entries = reserve(ARRAY, count);
-        if (failed) return invalid();
-        uint32_t entry = 0;
-        for (uint32_t index = 0; index < PROPERTY_BLOCK; ++index) {
-            if (!classes[index]) continue;
-            Value row = reserve(ARRAY, 3);
-            if (failed) return invalid();
-            Value point = guest_int(block * PROPERTY_BLOCK + index);
-            cells[row.data] = point;
-            cells[row.data + 1] = point;
-            cells[row.data + 2] = guest_int(classes[index]);
-            cells[entries.data + entry++] = row;
-        }
-        labels[pages] = decimal_text(guest_int(block));
-        values[pages++] = entries;
-    }
-    if (needs_jamo && !has_jamo) {
-        // Алгоритмическое раскрытие в графе выдаёт Jamo с CCC=0.
-        labels[pages] = decimal_text(guest_int(0x11));
-        values[pages++] = reserve(ARRAY, 0);
-    }
-    return journal_normalization_object(labels, values, pages);
 }
 
 typedef struct { uint32_t first, second; Value result; } JournalCompositionPair;
@@ -259,27 +215,101 @@ static Value journal_lookup_composition(void *context, Value key) {
     return result;
 }
 
+typedef struct { uint32_t block; Value intervals; } JournalClassPage;
+typedef struct {
+    PropertySpan source;
+    int compatibility;
+    uint32_t last_scalar, page_count;
+    int has_last;
+    JournalDecomposition current;
+    Value expansion;
+    JournalClassPage pages[JOURNAL_MAX_DECOMPOSITION];
+} JournalExpansion;
+
+static int journal_lookup_number(Value key, uint32_t *number) {
+    const unsigned char *start = (const unsigned char *)(intptr_t)key.data;
+    return journal_decimal_scalar((PropertySpan){start, start + key.count}, number);
+}
+
+static Value journal_lookup_expansion(void *context, Value key) {
+    JournalExpansion *lookup = context;
+    uint32_t scalar;
+    if (failed || journal_lookup_number(key, &scalar)) return invalid();
+    if (lookup->has_last && lookup->last_scalar == scalar) return lookup->expansion;
+    lookup->current.count = 0;
+    lookup->page_count = 0;
+    if (journal_expand_scalar(lookup->source, scalar, lookup->compatibility, 0, &lookup->current))
+        return invalid();
+    Value expansion = {0, 0, NIL};
+    if (lookup->current.count != 1 || lookup->current.scalars[0].scalar != scalar) {
+        Value points = reserve(ARRAY, lookup->current.count);
+        expansion = reserve(ARRAY, 2);
+        if (failed) return invalid();
+        for (uint32_t i = 0; i < lookup->current.count; ++i)
+            cells[points.data + i] = guest_int(lookup->current.scalars[i].scalar);
+        cells[expansion.data] = points;
+        cells[expansion.data + 1] = points;
+    }
+    lookup->has_last = 1;
+    lookup->last_scalar = scalar;
+    lookup->expansion = expansion;
+    return expansion;
+}
+
+static Value journal_lookup_classes(void *context, Value key) {
+    JournalExpansion *lookup = context;
+    uint32_t block;
+    if (failed || !lookup->has_last || journal_lookup_number(key, &block)) return invalid();
+    for (uint32_t i = 0; i < lookup->page_count; ++i)
+        if (lookup->pages[i].block == block) return lookup->pages[i].intervals;
+
+    uint32_t classes[PROPERTY_BLOCK] = {0};
+    uint32_t count = 0;
+    for (uint32_t i = 0; i < lookup->current.count; ++i) {
+        JournalNormalizationScalar item = lookup->current.scalars[i];
+        if (item.scalar / PROPERTY_BLOCK != block || !item.ccc) continue;
+        uint32_t index = item.scalar % PROPERTY_BLOCK;
+        if (!classes[index]) ++count;
+        classes[index] = item.ccc;
+    }
+    // У Jamo из алгоритмического раскрытия CCC=0, даже если их не было в строке UnicodeData.
+    Value intervals = reserve(ARRAY, count);
+    uint32_t entry = 0;
+    for (uint32_t i = 0; i < PROPERTY_BLOCK; ++i) {
+        if (!classes[i]) continue;
+        Value row = reserve(ARRAY, 3);
+        if (failed) return invalid();
+        Value point = guest_int(block * PROPERTY_BLOCK + i);
+        cells[row.data] = point;
+        cells[row.data + 1] = point;
+        cells[row.data + 2] = guest_int(classes[i]);
+        cells[intervals.data + entry++] = row;
+    }
+    if (!failed && lookup->page_count < JOURNAL_MAX_DECOMPOSITION)
+        lookup->pages[lookup->page_count++] = (JournalClassPage){block, intervals};
+    return intervals;
+}
+
 static Value normalize_journal_block(PropertySpan source, const uint32_t *scalars,
                                      uint32_t count, int compatibility, JournalComposition *composition) {
     cursor = 0;
     failed = 0;
-    JournalDecomposition decomposition = {0};
     if (count > MAX_STRING_SCALARS) return invalid();
-    for (uint32_t i = 0; i < count; ++i)
-        if (journal_expand_scalar(source, scalars[i], compatibility, 0, &decomposition)) return invalid();
-    Value points = reserve(ARRAY, decomposition.count);
+    Value points = reserve(ARRAY, count);
     if (failed) return invalid();
-    for (uint32_t i = 0; i < decomposition.count; ++i)
-        cells[points.data + i] = guest_int(decomposition.scalars[i].scalar);
+    for (uint32_t i = 0; i < count; ++i) cells[points.data + i] = guest_int(scalars[i]);
     const Value labels[] = {UCD_KEY("версия"), UCD_KEY("форма"), UCD_KEY("скаляры"),
                             UCD_KEY("конец"), UCD_KEY("состояние"), UCD_KEY("раскрытия"),
                             UCD_KEY("ccc"), UCD_KEY("пары")};
     ValueLookup pairs = {composition, journal_lookup_composition};
+    JournalExpansion expansion = {.source = source, .compatibility = compatibility};
+    ValueLookup decompositions = {&expansion, journal_lookup_expansion};
+    ValueLookup classes = {&expansion, journal_lookup_classes};
     Value input[] = {
         UCD_KEY("17.0.0"), compatibility ? (composition ? UCD_KEY("NFKC") : UCD_KEY("NFKD")) :
             (composition ? UCD_KEY("NFC") : UCD_KEY("NFD")),
         points, (Value){1, 0, BOOL}, (Value){0, 0, NIL},
-        reserve(OBJECT, 0), journal_decomposition_pages(&decomposition),
+        (Value){(intptr_t)&decompositions, 0, LOOKUP}, (Value){(intptr_t)&classes, 0, LOOKUP},
         composition ? (Value){(intptr_t)&pairs, 0, LOOKUP} : reserve(OBJECT, 0)
     };
     Value output = normalization_main(journal_normalization_object(labels, input, 8));
@@ -296,6 +326,22 @@ static int check_journal_composition(JournalComposition *lookup, const uint32_t 
                                      uint32_t count, int compatibility, Value expected) {
     Value output = normalize_journal_block(lookup->unicode, scalars, count, compatibility, lookup);
     return failed || !equal(output, expected);
+}
+
+static int check_repeated_ligature(Value output, uint32_t count) {
+    Value expected = UCD_KEY("1589,1604,1609,32,1575,1604,1604,1607,32,1593,1604,1610,1607,32,1608,1587,1604,1605,");
+    if (failed || output.kind != TEXT || output.count != count * expected.count) return 1;
+    const unsigned char *bytes = (const unsigned char *)(intptr_t)output.data;
+    for (uint32_t i = 0; i < count; ++i)
+        if (!same_text(text(bytes + i * expected.count, expected.count), expected)) return 1;
+    return 0;
+}
+
+static int check_long_journal_decomposition(PropertySpan source) {
+    uint32_t scalars[MAX_STRING_SCALARS];
+    for (uint32_t i = 0; i < MAX_STRING_SCALARS; ++i) scalars[i] = 0xfdfa;
+    Value output = normalize_journal_block(source, scalars, MAX_STRING_SCALARS, 1, 0);
+    return check_repeated_ligature(output, MAX_STRING_SCALARS);
 }
 
 typedef struct { const unsigned char *bytes; uint64_t length; } JournalResource;
@@ -372,6 +418,17 @@ static int check_journal_string_request(const PropertySpan *properties, Property
         result.scalar_boundaries[1] != 1 || result.byte_boundaries[1] != 3 ||
         result.scalar_boundaries[2] != 3 || result.byte_boundaries[2] != 8 ||
         !equal(result.normalized, UCD_KEY("102,102,105,4352,4449,4520,769,"))) return 1;
+    enum { LIGATURES = 21 };
+    unsigned char long_utf8[LIGATURES * 3];
+    for (uint32_t i = 0; i < LIGATURES; ++i) {
+        long_utf8[3 * i] = 0xef;
+        long_utf8[3 * i + 1] = 0xb7;
+        long_utf8[3 * i + 2] = 0xba;
+    }
+    if (journal_string_request(properties, unicode, long_utf8, sizeof(long_utf8), 1, 0, &result) ||
+        result.count != LIGATURES + 1 || check_repeated_ligature(result.normalized, LIGATURES)) return 1;
+    for (uint32_t i = 0; i < result.count; ++i)
+        if (result.scalar_boundaries[i] != i || result.byte_boundaries[i] != i * 3) return 1;
     const uint32_t builds = property_cache.builds, hits = property_cache.hits;
     const uint32_t searches = composition->searches, pair_hits = composition->hits;
     return journal_string_request(properties, unicode, truncated, sizeof(truncated), 0, composition, &result)
@@ -426,6 +483,5 @@ int fuma_check_normalization_journal(const JournalResource *sources) {
            check_recursive_journal_decomposition(unicode_source, 0, 0, 0, UCD_KEY("")) ||
            normalize_journal_block(unicode_source, 0, MAX_STRING_SCALARS + 1, 0, 0).kind != INVALID ||
            normalize_journal_block(unicode_source, (uint32_t[]){0xd800}, 1, 0, 0).kind != INVALID ||
-           normalize_journal_block(unicode_source,
-               (uint32_t[]){0xfdfa, 0xfdfa, 0xfdfa, 0xfdfa}, 4, 1, 0).kind != INVALID;
+           check_long_journal_decomposition(unicode_source);
 }

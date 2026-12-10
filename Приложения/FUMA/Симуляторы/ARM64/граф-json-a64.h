@@ -7,7 +7,10 @@ typedef struct {
     Value (*get)(void *context, Value key);
 } ValueLookup;
 
-enum { CELL_LIMIT = 32768 };
+#ifndef FUMA_GRAPH_CELL_LIMIT
+#define FUMA_GRAPH_CELL_LIMIT 32768
+#endif
+enum { CELL_LIMIT = FUMA_GRAPH_CELL_LIMIT };
 static Value cells[CELL_LIMIT];
 static uint32_t cursor;
 static int failed;
