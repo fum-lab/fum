@@ -482,14 +482,41 @@ private final class ПакетПроверкиПереноса: NSObject {}
         ["адрес": 8280, "смещение": 512, "длина": 2048],
         ["адрес": 4120, "смещение": 1024, "длина": 2048],
     ]
-    func прочитать(_ диапазоны: [[String: Int]], кэш: URL) throws -> ЗапускПроверки {
+    func кодироватьКаталог(_ сегменты: [[String: Any]]) throws -> Data {
+        try JSONSerialization.data(withJSONObject: [
+            "схема": "fum.каталог-рецептов-страниц.1", "сегменты": сегменты,
+        ], options: [.sortedKeys])
+    }
+    func каталогСПредставлением(_ диапазоны: [[String: Int]]) throws -> Data {
         let вид = try сегмент(12440, "представления", [
             "адресРезультата": 12440, "страницаSHA256": хэш(эталон), "диапазоны": диапазоны,
         ])
-        let данные = try JSONSerialization.data(withJSONObject: [
-            "схема": "fum.каталог-рецептов-страниц.1", "сегменты": источники + [вид],
-        ], options: [.sortedKeys])
-        let каталог = папка.appendingPathComponent("каталог.json")
+        return try кодироватьКаталог(источники + [вид])
+    }
+    let каталог = папка.appendingPathComponent("каталог.json")
+    let кандидат = папка.appendingPathComponent("кандидат.json")
+    let прежний = try кодироватьКаталог(источники)
+    try прежний.write(to: каталог)
+    func опубликовать(_ диапазоны: [[String: Int]]) throws -> ЗапускПроверки {
+        let данные = try каталогСПредставлением(диапазоны)
+        try данные.write(to: кандидат)
+        return try ЗапускПроверки(инструмент, ["дописать-каталог-страниц", каталог.path,
+            хэш(прежний), кандидат.path, хэш(данные)], папка: папка)
+    }
+    var неизвестныйИсточник = диапазоны
+    неизвестныйИсточник[0]["адрес"] = 4104
+    try #require(try опубликовать(неизвестныйИсточник).код == 1)
+    #expect(try Data(contentsOf: каталог) == прежний)
+    let поздняяЗапись = папка.appendingPathComponent(хэш(поздняя) + ".bin")
+    try FileManager.default.removeItem(at: поздняяЗапись)
+    try #require(try опубликовать(диапазоны).код == 1)
+    #expect(try Data(contentsOf: каталог) == прежний)
+    try поздняя.write(to: поздняяЗапись)
+    try #require(try опубликовать(диапазоны).код == 0)
+    #expect(try Data(contentsOf: каталог) == каталогСПредставлением(диапазоны))
+
+    func прочитать(_ диапазоны: [[String: Int]], кэш: URL) throws -> ЗапускПроверки {
+        let данные = try каталогСПредставлением(диапазоны)
         try данные.write(to: каталог)
         try FileManager.default.createDirectory(at: кэш, withIntermediateDirectories: false)
         return try ЗапускПроверки(инструмент, ["восстановить-страницу-из-каталога", папка.path,
