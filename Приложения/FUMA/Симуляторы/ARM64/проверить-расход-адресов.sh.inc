@@ -10,7 +10,29 @@ check_published_history second 0 4
 history_command first 1 "$epoch"
 cp "$disk" "$expected"
 run_history_publication 0
-/usr/bin/perl -MCompress::Raw::Zlib=crc32 -e '
+/usr/bin/perl -MCompress::Raw::Zlib=crc32 -MMath::BigInt -e '
+    sub address_window {
+        my ($old,$new,$frequency,$start,$end)=map { Math::BigInt->new("$_") } @_;
+        my $limit=Math::BigInt->new(2)->bpow(64);
+        die "invalid address window" if $old<0 || $new<$old || $new>=$limit ||
+            $frequency<=0 || $start<0 || $end<$start;
+        my $growth=$new-$old;
+        my $ticks=$end-$start;
+        die "growth without elapsed ticks" if !$ticks && $growth;
+        my $remaining=$limit-$new;
+        return ($remaining,undef) unless $growth;
+        my $seconds=$remaining*$ticks;
+        $seconds->bdiv($growth*$frequency);
+        return ($remaining,$seconds);
+    }
+    my ($empty,$empty_estimate)=address_window(4160,4160,100,10,10);
+    my ($idle,$idle_estimate)=address_window(4160,4160,100,10,110);
+    die "empty window" unless "$empty" eq "18446744073709547456" && $idle==$empty &&
+        !defined($empty_estimate) && !defined($idle_estimate);
+    my ($last,$last_estimate)=address_window("18446744073709551614","18446744073709551615",1,0,1);
+    die "address limit" unless $last==1 && $last_estimate==1;
+    die "accepted overflowing frontier" if eval { address_window(0,"18446744073709551616",1,0,1); 1 };
+    die "accepted zero-duration growth" if eval { address_window(0,1,1,0,0); 1 };
     open(my $disk,"<:raw",$ARGV[0]) or die $!;
     seek($disk,83*512,0) or die $!;
     read($disk,my $record,512)==512 or die "length";
@@ -28,6 +50,9 @@ run_history_publication 0
     open(my $out,">:raw",$ARGV[3]) or die $!;
     print {$out} $expected,pack("V",crc32($expected)) or die $!;
     close($out) or die $!;
+    my ($remaining,$estimate)=address_window($old,$new,$frequency,$start,$end);
+    die "journal remaining" unless "$remaining" eq "18446744073709543296" && defined($estimate);
+    printf "Запас адресов: %s байт; оценка при темпе окна: %s с (вниз до целых)\n", $remaining,$estimate;
     my $seconds=($end-$start)/$frequency;
     printf "Эпоха %u: логический рост %u байт (%u полезных, %u резерва, %u выравнивания); запись банка %u байт; подготовка %.9f с; %.0f логических байт/с\n",
         $epoch,$new-$old,$useful,$reserved,$alignment,$physical,$seconds,($new-$old)/$seconds;
