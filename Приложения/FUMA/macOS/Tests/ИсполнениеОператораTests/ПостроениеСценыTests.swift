@@ -227,6 +227,16 @@ enum РежимПроверкиСобытия: CaseIterable {
     }
     #expect(try Data(contentsOf: сегмент) == байты)
 
+    if режим == .отказСобытия {
+        let лента = try ЖурналСобытийСцены.прочитатьЛенту(каталог: каталог, событие: событие)
+        let объект = try #require(JSONSerialization.jsonObject(with: лента) as? [String: Any])
+        let строки = try #require(объект["строки"] as? [[String: Any]])
+        #expect(строки.map { $0.keys.first } == ["вход", "шаг", "исход"])
+        let шаг = try #require(строки.dropFirst().first?["шаг"] as? [String: Any])
+        #expect(шаг["операция"] as? String == выбранная.first?.операция)
+        #expect(шаг["аргументы"] != nil)
+        #expect((строки.last?["исход"] as? [String: Any])?["ошибка"] as? String == "неверные-аргументы")
+    }
     if режим == .соЗначениями {
         let лента = try ЖурналСобытийСцены.прочитатьЛенту(каталог: каталог, событие: событие)
         let объект = try #require(JSONSerialization.jsonObject(with: лента) as? [String: Any])
@@ -235,6 +245,15 @@ enum РежимПроверкиСобытия: CaseIterable {
         #expect(строки.compactMap { ($0["шаг"] as? [String: Any])?["вид"] as? String }
             == ["вычисление", "вызов-каталога", "вызов-каталога"])
         #expect(строки.compactMap { ($0["шаг"] as? [String: Any])?["номер"] as? Int } == [1, 2, 3])
+        let отправленные = строки.compactMap { $0["шаг"] as? [String: Any] }
+        #expect(отправленные.compactMap { $0["операция"] as? String } == выбранная.map(\.операция))
+        let вызовAppKit = try #require(отправленные.last)
+        let аргументыВызова = try #require(вызовAppKit["аргументы"] as? [String: Any])
+        let записанныеБайты = try #require(аргументыВызова["результат"] as? String)
+        let подстановка = try декодировщик.decode([String: String].self, from: Data(записанныеБайты.utf8))
+        #expect(подстановка["1"] == "@круг")
+        let размер = try #require(подстановка["2"])
+        #expect(try декодировщик.decode([Double].self, from: Data(размер.utf8)) == [255, 255])
         #expect((строки.last?["исход"] as? [String: Any])?["состояние"] as? String == "выполнено")
         let повтор = try await ЖурналСобытийСцены.сверить(каталог: каталог, событие: событие)
         #expect(повтор.код == 0)
