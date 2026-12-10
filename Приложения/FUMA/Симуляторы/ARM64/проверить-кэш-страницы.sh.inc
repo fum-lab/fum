@@ -88,7 +88,7 @@ if "$page_cache_provenance"; then
     page_image=vz-history-recipe-only
     assemble "$page_image" "${page_args[@]}" -DFUMA_VZ_PAGE_PAGING -DFUMA_TEST_LAZY_PAGE \
         "-DFUMA_PAGE_FRAMES=$frames" "$bank_code" -DFUMA_PAGE_HISTORY -DFUMA_PAGE_HISTORY_DISK -DFUMA_PAGE_AUTO \
-        "-DFUMA_PAGE_TRUSTED_RECIPE=\"$trusted_recipe\"" -DFUMA_PAGE_RECIPE_ONLY
+        "-DFUMA_PAGE_TRUSTED_RECIPE=\"$trusted_recipe\"" -DFUMA_PAGE_RECIPE_ONLY -DFUMA_PAGE_ARCHIVE
     [[ $(wc -c < "$output/$page_image.Image") -le 65536 ]] || exit 1
     for variant in original equivalent; do
         /usr/bin/perl -MCompress::Raw::Zlib=crc32 -e '
@@ -104,6 +104,9 @@ if "$page_cache_provenance"; then
             substr($data,76,4)=pack("V",1);
             print $data;
         ' -- "$temp/provenance-$variant" "$page_cache_address" > "$disk"
+        dd if="$disk" bs=512 skip=56 count=24 2>/dev/null |
+            head -c "$(wc -c < "$cache_history" | tr -d '[:space:]')" > "$temp/recipe-history"
+        pack_page_history "$temp/recipe-history" "$disk" archive
         cp "$disk" "$expected"
         status=0
         guest_pages > "$temp/recipe-only.stdout" 2> "$temp/recipe-only.stderr" || status=$?

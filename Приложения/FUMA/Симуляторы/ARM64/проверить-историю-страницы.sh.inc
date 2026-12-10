@@ -84,6 +84,38 @@ while IFS= read -r value; do history_values+=("$value"); done < "$temp/резу�
     save("view-checksum",$bad);
 ' -- "$temp" "${history_recipes[@]}" "${history_values[@]}"
 cmp "$temp/early" <(head -c "$(wc -c < "$temp/early" | tr -d '[:space:]')" "$temp/history")
+pack_page_history() {
+    /usr/bin/perl -MCompress::Raw::Zlib=crc32 -e '
+        my ($source,$target,$mode)=@ARGV;
+        open(my $history,"<:raw",$source) or die $!;
+        local $/;
+        my $data=<$history>;
+        my $length=length($data);
+        die "history size" if $length>12288;
+        my $raw=$data . "\0" x (12288-$length);
+        my @crc=map { crc32(substr($raw,4096*$_,4096)) } 0..2;
+        my $encoded="";
+        while ($data =~ /((.)\2{0,254})/gs) { $encoded .= pack("CC",length($1),ord($2)); }
+        die "archive size" unless length($encoded)>0 && length($encoded)<=4096;
+        my $expanded="";
+        while ($encoded =~ /(.)(.)/gs) { $expanded .= $2 x ord($1); }
+        die "archive bytes" unless $expanded eq substr($raw,0,$length);
+        my $packed_length=length($encoded);
+        substr($encoded,0,1)="\0" if $mode eq "bad-stream";
+        substr($encoded,1,1)=chr(ord(substr($encoded,1,1))^1) if $mode eq "bad-bytes";
+        $encoded .= "\0" x (4096-$packed_length);
+        my $record = ($mode eq "raw" ? "FUMHIS01" : "FUMHIS02") . pack("Q< V3",$length,@crc) .
+            "\0" x 4 . pack("Q< V",$packed_length,crc32($encoded)) . "\0"x464;
+        die "header size" unless length($record)==508;
+        open(my $disk,"+<:raw",$target) or die $!;
+        seek($disk,56*512,0) or die $!;
+        print {$disk} ($mode eq "raw" ? $raw : $encoded . ("\0"x8192)) or die $!;
+        seek($disk,82*512,0) or die $!;
+        print {$disk} $record,pack("V",crc32($record)) or die $!;
+        close($disk) or die $!;
+        printf "История: %u байт; архив: %u байт\n",$length,$packed_length if $mode eq "archive";
+    ' -- "$1" "$2" "$3"
+}
 if [[ $1 == --vz-архив-истории ]]; then
     source "$source_dir/проверить-архив-истории.sh.inc"
     return
