@@ -453,3 +453,64 @@ private final class ПакетПроверкиПереноса: NSObject {}
     #expect(отсутствует.код == 1)
     #expect(!FileManager.default.fileExists(atPath: кэшОтказа.appendingPathComponent("4200.bin").path))
 }
+
+@Test func представлениеЧитаетсяИзРазныхСегментовИстории() throws {
+    let инструмент = Bundle(for: ПакетПроверкиПереноса.self).bundleURL
+        .deletingLastPathComponent().appendingPathComponent("FUMStructuringOperatorMemoryProbe")
+    let папка = FileManager.default.temporaryDirectory.appendingPathComponent("fum-представление-\(UUID())")
+    try FileManager.default.createDirectory(at: папка, withIntermediateDirectories: false)
+    defer { try? FileManager.default.removeItem(at: папка) }
+
+    func хэш(_ байты: Data) -> String { String(sha256Digest(байты).dropFirst("sha256:".count)) }
+    func сегмент(_ адрес: Int, _ поле: String, _ запись: [String: Any]) throws -> [String: Any] {
+        let профиль = try JSONSerialization.data(withJSONObject: [
+            "схема": "fum.эталон-восстановления-страницы.2", "размерСтраницы": 4096,
+            "рецепты": [], поле: [запись],
+        ], options: [.sortedKeys])
+        try профиль.write(to: папка.appendingPathComponent(хэш(профиль) + ".json"))
+        return ["начало": адрес, "конец": адрес, "sha256": хэш(профиль)]
+    }
+    let ранняя = Data((0..<4096).map { UInt8(truncatingIfNeeded: $0 / 16) })
+    let поздняя = Data((0..<4096).map { UInt8(truncatingIfNeeded: 255 - $0 / 16) })
+    let источники = try [(4120, ранняя), (8280, поздняя)].map { адрес, страница in
+        let sha = хэш(страница)
+        try страница.write(to: папка.appendingPathComponent(sha + ".bin"))
+        return try сегмент(адрес, "наблюдения", ["адресРезультата": адрес, "страницаSHA256": sha])
+    }
+    let эталон = Data(поздняя[512..<2560]) + Data(ранняя[1024..<3072])
+    let диапазоны = [
+        ["адрес": 8280, "смещение": 512, "длина": 2048],
+        ["адрес": 4120, "смещение": 1024, "длина": 2048],
+    ]
+    func прочитать(_ диапазоны: [[String: Int]], кэш: URL) throws -> ЗапускПроверки {
+        let вид = try сегмент(12440, "представления", [
+            "адресРезультата": 12440, "страницаSHA256": хэш(эталон), "диапазоны": диапазоны,
+        ])
+        let данные = try JSONSerialization.data(withJSONObject: [
+            "схема": "fum.каталог-рецептов-страниц.1", "сегменты": источники + [вид],
+        ], options: [.sortedKeys])
+        let каталог = папка.appendingPathComponent("каталог.json")
+        try данные.write(to: каталог)
+        try FileManager.default.createDirectory(at: кэш, withIntermediateDirectories: false)
+        return try ЗапускПроверки(инструмент, ["восстановить-страницу-из-каталога", папка.path,
+            каталог.path, хэш(данные), кэш.path, "12440"], папка: папка)
+    }
+    let кэш = папка.appendingPathComponent("кэш")
+    let результат = try прочитать(диапазоны, кэш: кэш)
+    try #require(результат.код == 0)
+    #expect(try Data(contentsOf: кэш.appendingPathComponent("12440.bin")) == эталон)
+    let отчёт = try #require(JSONSerialization.jsonObject(with: результат.вывод) as? [String: Any])
+    #expect(отчёт["вычислений"] as? Int == 0)
+    #expect(отчёт["прочитаноНаблюдений"] as? Int == 2)
+
+    var обратный = диапазоны
+    обратный[0]["адрес"] = 12440
+    let отказ = папка.appendingPathComponent("отказ")
+    #expect(try прочитать(обратный, кэш: отказ).код == 1)
+    #expect(!FileManager.default.fileExists(atPath: отказ.appendingPathComponent("12440.bin").path))
+    var выход = диапазоны
+    выход[0]["смещение"] = 4095
+    #expect(try прочитать(выход, кэш: папка.appendingPathComponent("выход")).код == 1)
+    try FileManager.default.removeItem(at: папка.appendingPathComponent(хэш(поздняя) + ".bin"))
+    #expect(try прочитать(диапазоны, кэш: папка.appendingPathComponent("нет-источника")).код == 1)
+}
