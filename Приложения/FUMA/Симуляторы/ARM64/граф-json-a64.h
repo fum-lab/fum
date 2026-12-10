@@ -1,7 +1,11 @@
 #include <stdint.h>
 
-typedef enum { NIL, BOOL, INT, TEXT, ARRAY, OBJECT, INVALID } Kind;
+typedef enum { NIL, BOOL, INT, TEXT, ARRAY, OBJECT, INVALID, LOOKUP } Kind;
 typedef struct { int64_t data; uint32_t count; Kind kind; } Value;
+typedef struct {
+    void *context;
+    Value (*get)(void *context, Value key);
+} ValueLookup;
 
 enum { CELL_LIMIT = 32768 };
 static Value cells[CELL_LIMIT];
@@ -51,6 +55,12 @@ static int same_text(Value left, Value right) {
 }
 
 static Value path(Value value, Value key, int optional) {
+    if (value.kind == LOOKUP && key.kind == TEXT) {
+        const ValueLookup *lookup = (const ValueLookup *)(intptr_t)value.data;
+        Value result = lookup->get(lookup->context, key);
+        if (result.kind == NIL && !optional) return graph_error(GRAPH_MISSING_KEY_ERROR);
+        return result;
+    }
     if (value.kind == ARRAY && key.kind == INT) {
         if (key.data >= 0 && key.data < value.count)
             return cells[value.data + key.data];

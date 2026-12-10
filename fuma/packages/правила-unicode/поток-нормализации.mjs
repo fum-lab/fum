@@ -1,3 +1,4 @@
+import {fileURLToPath} from 'node:url';
 import {profile} from './исполнить-правила.mjs';
 import {classOf, expandPoint, hangul, pair} from './графы-нормализации.mjs';
 import {add, and, array, at, call, cat, choose, count, definition, digit, eq, equalsAny, get,
@@ -141,8 +142,8 @@ const valid = v('действителен');
 const groups = 64/groupSize;
 const result = v(`группа-${groups-1}`);
 const firstInvalid = v('первый-недопустимый');
-const graph = program('поток-нормализации-Unicode', [
-  matchesInterval, hangul, expandPoint, classOf, pair, insert, attempt, composePasses,
+export const normalizationStream = (pairDefinition = pair) => program('поток-нормализации-Unicode', [
+  matchesInterval, hangul, expandPoint, classOf, pairDefinition, insert, attempt, composePasses,
   composeMarks, step, decomposition, chunk,
 ], {
   скаляры:inputs,
@@ -187,4 +188,5 @@ const graph = program('поток-нормализации-Unicode', [
 ].reduceRight((otherwise,[condition,code]) => choose(not(v(condition)),refusal(code,nil),otherwise),
   choose(v('предел'),refusal('предел',nil),refusal('не-скаляр',add(at(cursorState,'принято'),firstInvalid))))));
 
-process.stdout.write(JSON.stringify(graph)+'\n');
+if (process.argv[1] === fileURLToPath(import.meta.url))
+  process.stdout.write(JSON.stringify(normalizationStream())+'\n');

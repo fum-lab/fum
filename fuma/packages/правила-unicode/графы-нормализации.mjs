@@ -125,17 +125,20 @@ const ordering = definition('канонически-упорядочить-UCD',
 const lead = v('левый');
 const follower = v('правый');
 const lv = v('lv');
-export const pair = definition('композиция-пары-UCD', {
+const tablePair = optional(get('пары'),cat(digit(lead),'/',digit(follower)));
+const compositionPair = lazy => definition('композиция-пары-UCD', {
   левый:get('левый'),
   правый:get('правый'),
   l:inHalfOpen(lead,LBase,LBase+LCount),
   v:inHalfOpen(follower,VBase,VBase+VCount),
   t:inHalfOpen(follower,TBase+1,TBase+TCount),
   lv:choose(isHangul(lead),eq(mod(sub(lead,SBase),TCount),0),no),
-  'табличная':optional(get('пары'),cat(digit(lead),'/',digit(follower))),
+  ...(lazy ? {} : {'табличная':tablePair}),
 }, {результат:choose(and(v('l'),v('v')),
   add(SBase,mul(add(mul(sub(lead,LBase),VCount),sub(follower,VBase)),TCount)),
-  choose(and(lv,v('t')),add(lead,sub(follower,TBase)),v('табличная')))});
+  choose(and(lv,v('t')),add(lead,sub(follower,TBase)),lazy ? tablePair : v('табличная')))});
+export const pair = compositionPair(false);
+export const lazyPair = compositionPair(true);
 
 const state = v('состояние');
 const starter = v('стартер');

@@ -113,9 +113,10 @@ static int build_property_record(PropertySpan source, unsigned kind, uint32_t bl
         const unsigned char *field = separator(tail, ';');
         PropertySpan name = trim_property((PropertySpan){tail.start, field});
         PropertySpan value = trim_property((PropertySpan){field == tail.end ? field : field + 1, tail.end});
-        cursor = 0;
+        const uint32_t mark = cursor;
         failed = 0;
         Value range = property_range(code, name, value, property_kind(kind));
+        cursor = mark;
         if (failed) return 1;
         if (range.kind == NIL) continue;
         if (range.kind != ARRAY || range.count != 3) return 1;
