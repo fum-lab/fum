@@ -45,7 +45,6 @@ static Value property_range(PropertySpan code, PropertySpan name, PropertySpan f
 }
 
 enum { PROPERTY_KINDS = 3, MAX_STRING_SCALARS = 64, PROPERTY_BLOCK = 256 };
-// Для копирования интервала компилятор использует 64-битные обращения.
 typedef struct { uint32_t first, last, value; } PropertyRange;
 typedef struct { uint32_t start, count; } PropertyRecord;
 typedef struct { uint32_t block; PropertyRecord records[PROPERTY_KINDS]; } PropertyBlock;
@@ -131,6 +130,30 @@ static int build_property_record(PropertySpan source, unsigned kind, uint32_t bl
         ranges[index] = (PropertyRange){first, last, (uint32_t)number};
     }
     *count = used;
+    return 0;
+}
+
+enum { PROPERTY_PAGE_BYTES = 4096, PROPERTY_UCD_VERSION = 0x110000 };
+typedef struct {
+    uint32_t version, block, kind, count;
+    PropertyRange ranges[PROPERTY_BLOCK];
+    unsigned char padding[PROPERTY_PAGE_BYTES - 4 * sizeof(uint32_t) -
+                          PROPERTY_BLOCK * sizeof(PropertyRange)];
+} PropertyPage;
+
+_Static_assert(sizeof(PropertyPage) == PROPERTY_PAGE_BYTES, "UCD property page size");
+
+static int build_property_page(PropertySpan source, unsigned kind, uint32_t block, PropertyPage *page) {
+    for (uint32_t index = 0; index < PROPERTY_PAGE_BYTES; ++index)
+        ((unsigned char *)page)[index] = 0;
+    uint32_t count;
+    if (kind >= PROPERTY_KINDS || block > 0x10ffff / PROPERTY_BLOCK ||
+        build_property_record(source, kind, block, page->ranges, PROPERTY_BLOCK, &count))
+        return 1;
+    page->block = block;
+    page->kind = kind;
+    page->count = count;
+    page->version = PROPERTY_UCD_VERSION;
     return 0;
 }
 
@@ -230,6 +253,28 @@ static int one_cluster(Value result, uint32_t points, uint32_t bytes) {
         equal(cells[utf8.data], guest_int(0)) && equal(cells[utf8.data + 1], guest_int(bytes));
 }
 
+static int check_property_pages(const PropertySpan *sources) {
+    static _Alignas(PROPERTY_PAGE_BYTES) PropertyPage page;
+    for (uint32_t index = 0; index < property_cache.count; ++index) {
+        const PropertyBlock *block = property_cache.blocks + index;
+        for (unsigned kind = 0; kind < PROPERTY_KINDS; ++kind) {
+            const PropertyRecord record = block->records[kind];
+            if (build_property_page(sources[kind], kind, block->block, &page) ||
+                page.version != PROPERTY_UCD_VERSION || page.block != block->block ||
+                page.kind != kind || page.count != record.count)
+                return 1;
+            const unsigned char *expected = (const unsigned char *)(property_cache.ranges + record.start);
+            const unsigned char *actual = (const unsigned char *)page.ranges;
+            const uint32_t bytes = record.count * sizeof(PropertyRange);
+            for (uint32_t offset = 0; offset < bytes; ++offset)
+                if (actual[offset] != expected[offset]) return 1;
+            for (uint32_t offset = bytes; offset < PROPERTY_PAGE_BYTES - 4 * sizeof(uint32_t); ++offset)
+                if (actual[offset] != 0) return 1;
+        }
+    }
+    return build_property_page(sources[0], PROPERTY_KINDS, 0, &page) && page.version == 0 ? 0 : 1;
+}
+
 int fuma_check_graphemes(const unsigned char *gcb_source, uint32_t gcb_length,
                          const unsigned char *incb_source, uint32_t incb_length,
                          const unsigned char *emoji_source, uint32_t emoji_length) {
@@ -247,5 +292,6 @@ int fuma_check_graphemes(const unsigned char *gcb_source, uint32_t gcb_length,
         property_cache.builds != 4 || property_cache.hits != 2) return 1;
     if (!one_cluster(segment_string(sources, emoji, 3), 3, 11) ||
         !one_cluster(segment_string(sources, indic, 3), 3, 9)) return 1;
-    return property_cache.builds == 7 ? 0 : 1;
+    if (property_cache.builds != 7) return 1;
+    return check_property_pages(sources);
 }
