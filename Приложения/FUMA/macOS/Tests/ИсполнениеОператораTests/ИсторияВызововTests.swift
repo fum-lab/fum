@@ -67,4 +67,29 @@ import Testing
         #expect(наблюдение.версияОпределения == версия)
         #expect(наблюдение.результат.значение == результат)
     }
+    let сбойное = String(decoding: исходное, as: UTF8.self)
+        .replacingOccurrences(of: "\"версия\":1", with: "\"версия\":3")
+        .replacingOccurrences(of: "\"вход\"],2", with: "\"вход\"],-2")
+    try Data(сбойное.utf8).write(to: источник)
+    let крайнийВход = Data("9223372036854775807".utf8)
+    try крайнийВход.write(to: вход)
+    _ = try команда("сохранить", источник)
+    let сбой = каталог.appendingPathComponent("ссылка-сбой.json")
+    try команда("вызвать-с-записью-отказа", вход).write(to: сбой)
+    _ = try команда("преобразовать", сбой, программа: преобразователь)
+    let исправление = каталог.appendingPathComponent("ссылка-исправление.json")
+    try команда("вызвать", вход).write(to: исправление)
+    try FileManager.default.removeItem(at: источник)
+    try FileManager.default.removeItem(at: вход)
+
+    let сегмент = каталог.appendingPathComponent("сегмент.fumobs")
+    let доПовторов = try Data(contentsOf: сегмент)
+    struct Отказ: Decodable { let код: String }
+    #expect(try JSONDecoder().decode(Отказ.self, from: команда("повторить", сбой)).код == "переполнение-JSON")
+    let наблюдение = try #require(JSONSerialization.jsonObject(with: команда("повторить", исправление)) as? [String: Any])
+    let результат = try #require(наблюдение["результат"] as? [String: Any])
+    #expect(наблюдение["версияОпределения"] as? Int == 4)
+    #expect(результат["значение"] as? String == "-9223372036854775807")
+    #expect(try Data(contentsOf: сегмент) == доПовторов)
+
 }
