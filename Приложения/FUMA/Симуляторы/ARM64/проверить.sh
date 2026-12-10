@@ -85,18 +85,18 @@ translate_arithmetic() {
 }
 
 emit_sheet_transition() {
-    local graph=$1 scratch=$2
+    local graph=$1 scratch=$2 stem=${3:-transition}
     local compiler="$source_dir/выпустить-переход-листа-a64.jq"
     if [[ -z ${FUMA_A64_GRAPH_FORMS:-} ]]; then
-        jq -er -f "$compiler" "$graph" > "$scratch/transition.s"
+        jq -er -f "$compiler" "$graph" > "$scratch/$stem.s"
     else
-        jq -e --argjson instructions true -f "$compiler" "$graph" > "$scratch/transition.json"
-        jq -er -L "$source_dir" --slurpfile program "$scratch/transition.json" \
-            -f "$source_dir/собрать-граф-a64.jq" "$FUMA_A64_GRAPH_FORMS" > "$scratch/transition.words"
+        jq -e --argjson instructions true -f "$compiler" "$graph" > "$scratch/$stem.instructions.json"
+        jq -er -L "$source_dir" --slurpfile program "$scratch/$stem.instructions.json" \
+            -f "$source_dir/собрать-граф-a64.jq" "$FUMA_A64_GRAPH_FORMS" > "$scratch/$stem.words"
         {
             printf '.LsheetTransition:\n'
-            awk '{print "    .inst 0x" $0}' "$scratch/transition.words"
-        } > "$scratch/transition.s"
+            awk '{print "    .inst 0x" $0}' "$scratch/$stem.words"
+        } > "$scratch/$stem.s"
     fi
 }
 
@@ -4978,7 +4978,7 @@ case "${1:-}" in
         printf '%s\n' 'Apple VM: два воспроизведения шести снимков ARM64 совпали побайтно, переполнение не изменило диск'
         ;;
     --vz-прямой-переход-листа)
-        [[ $# == 1 ]]
+        [[ $# == 1 || ( $# == 2 && $2 == --квитанция && -n ${FUMA_A64_GRAPH_FORMS:-} ) ]]
         build_vz
         build_probe
         package="$repo/fuma/packages/текстовый-буфер"
@@ -5008,7 +5008,7 @@ case "${1:-}" in
 
         jq '."шаги"[0]."аргументы"."граф"."результат"."текст" |=
             (.[2] = ["ложь"] | .[3][2] = ["истина"])' "$graph" > "$scratch/inverted.json"
-        jq -er -f "$compiler" "$scratch/inverted.json" > "$scratch/inverted.s"
+        emit_sheet_transition "$scratch/inverted.json" "$scratch" inverted
         jq -er '.[] | [."ожидание"."лист", (."ожидание"."листы"|length),
             (if ."вход"."событие"."фаза" == "вниз" and ."вход"."событие"."клавиша" == 40 then 0
              elif ."вход"."событие"."фаза" == "вниз" and ."вход"."событие"."клавиша" == 41 then 1
@@ -5041,7 +5041,16 @@ case "${1:-}" in
             done < "$scratch/inputs.jsonl" > "$scratch/$variant-interpreter.tsv"
             cmp "$scratch/$variant-actual.tsv" "$scratch/$variant-interpreter.tsv"
         done
-        printf 'Apple VM: интерпретатор FUMA и прямой ARM64 сверили индекс, число листов и видимость текста в %s эталонах для каждого из двух графов\n' "$count"
+        if [[ $# == 2 ]]; then
+            jq -cn --argjson count "$count" \
+                --arg normal "$(shasum -a 256 < "$output/$stem-transition.Image" | cut -d' ' -f1)" \
+                --arg inverted "$(shasum -a 256 < "$output/$stem-inverted.Image" | cut -d' ' -f1)" \
+                '{"сценарий":"--vz-прямой-переход-листа","эталоновНаГраф":$count,
+                  "прямаяКодировка":true,"совпалоСИнтерпретатором":true,
+                  "образSHA256":$normal,"инвертированныйОбразSHA256":$inverted}'
+        else
+            printf 'Apple VM: интерпретатор FUMA и прямой ARM64 сверили индекс, число листов и видимость текста в %s эталонах для каждого из двух графов\n' "$count"
+        fi
         ;;
     --vz-сравнение-swift-arm64)
         [[ $# == 1 ]]

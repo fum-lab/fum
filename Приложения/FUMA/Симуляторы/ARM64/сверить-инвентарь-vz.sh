@@ -150,6 +150,7 @@ jq -e '
 : > "$build/dczid-dit-el0.json"
 : > "$build/прямые-undefined-mrs-el0.json"
 : > "$build/условные-квитанции-el0.json"
+: > "$build/переход-листа.json"
 : > "$build/прямые-undefined-msr-el0.json"
 : > "$build/прямые-undefined-sys-el0.json"
 : > "$build/прямые-перехваты-el0.json"
@@ -729,6 +730,8 @@ TIMERS
         bash "$p/проверить.sh" --vz-запрет-tpidrro-el0 --квитанция > "$build/tpidrro-rejection-el0.json"
     fi
     modes=$(jq -er '.[]."режим" | strings' fuma/packages/три-исполнителя/ARM64/эталоны.json)
+    FUMA_A64_GRAPH_FORMS="$build/формы.json" bash "$p/проверить.sh" \
+        --vz-прямой-переход-листа --квитанция > "$build/переход-листа.json"
     {
         bash "$p/проверить.sh" --графы --vz --квитанция
         while IFS= read -r mode; do
@@ -979,4 +982,10 @@ jq -e --arg snapshotMode extra-id --argjson requireObserved "$require_observed" 
     jq -e --slurpfile aliases "$p/псевдонимы-undefined-el0.json" -f "$p/свести-псевдонимы-undefined-el0.jq" |
     jq -e --slurpfile actual "$build/условные-квитанции-el0.json" --slurpfile cases "$build/условные-отказы-el0.json" -f "$p/сверить-условные-отказы-el0.jq" |
     jq -e -f "$p/свести-метаданные-привязок-a64.jq" |
-    jq -e -L "$p" --slurpfile registers "$build/регистры.json" -f "$p/сверить-условия-профиля-el0-el1.jq"
+    jq -e -L "$p" --slurpfile registers "$build/регистры.json" -f "$p/сверить-условия-профиля-el0-el1.jq" |
+    jq -e --slurpfile transition "$build/переход-листа.json" '
+      if $transition==[] then .
+      elif ($transition[0] | ."прямаяКодировка" and ."совпалоСИнтерпретатором")
+      then ."проверкаПереходаЛистаVZ"=$transition[0]
+      else error("Нет сверки прямого перехода листа с интерпретатором")
+      end'
