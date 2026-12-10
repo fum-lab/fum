@@ -141,7 +141,7 @@ struct СнимокЗначенийСцены: Codable {
         обновить(индекс, "значение", String(decoding: try кодировщик.encode(число), as: UTF8.self))
 
         for (индекс, (шаг, запись)) in zip(вход.программа, след).enumerated() {
-            guard let текстАргументов = запись.аргументы.результат, запись.ответ != nil
+            guard let текстАргументов = запись.аргументы.результат, let ответ = запись.ответ
             else { throw Отказ.вход }
             let аргументы = try декодировщик.decode([String: String].self, from: Data(текстАргументов.utf8))
             let записанЧистым = вход.чистыеШаги?.contains(индекс + 1) ?? true
@@ -158,6 +158,7 @@ struct СнимокЗначенийСцены: Codable {
                    $0.тип == .текст && $0.писать == шаг.операция && $0.дополнительные.isEmpty
                }),
                let значение = аргументы["2"] {
+                guard ответ.совпадает("null") else { throw Отказ.вход }
                 try поле.тип.проверить(значение)
                 let заголовок = try декодировщик.decode(String.self, from: Data(значение.utf8))
                 обновить(индекс, поле.имя, String(decoding: try кодировщик.encode(заголовок), as: UTF8.self))
@@ -174,6 +175,7 @@ struct СнимокЗначенийСцены: Codable {
                       $0.операция == "AppKit.NSView.init(frame:Foundation.NSRect)" &&
                           $0.аргументы["сохранить"] == String(цель.dropFirst())
                   }) else { throw Отказ.операция }
+            guard ответ.совпадает("null") else { throw Отказ.вход }
             var итог = try декодировщик.decode(CGRect.self, from: Data(рамка.utf8))
             let байты = Data(значение.utf8)
             if меняетРазмер {
