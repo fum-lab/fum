@@ -889,6 +889,8 @@ func выполнить() throws {
         try записатьАктивныйLEAP(URL(filePath: аргументы[1]), каталог: URL(filePath: аргументы[2]))
         return
     }
+    let проверитьОтзыв = аргументы.last == "--отзыв-чтения"
+    if проверитьОтзыв { аргументы.removeLast() }
     let нуженПоказ = аргументы.last != "--без-предъявления"
     if !нуженПоказ { аргументы.removeLast() }
     let проверитьСлой = аргументы.last == "--слой-сцены"
@@ -902,6 +904,38 @@ func выполнить() throws {
     try файлы.getRelationship(&отношение, ofDirectoryAt: корень, toItemAt: каталог)
     guard отношение == .other, try файлы.contentsOfDirectory(atPath: каталог.path).isEmpty
     else { throw ОтказПроверки.каталог }
+    if проверитьОтзыв {
+        try сОкном(программа, корень: корень, каталог: каталог) { сеанс in
+            let лента = try сеанс.инструмент("editor_read_board_feed", [:])
+            guard let снимок = лента["snapshot"] as? Объект,
+                  let исходнаяРевизия = снимок["revision"] as? Объект
+            else { throw ОтказПроверки.результат("исходная лента доски") }
+            _ = try сеанс.инструмент("editor_test_key", ["count": 4])
+            let доска = try сеанс.инструмент("editor_read_board", [:])
+            let прошлое = try сеанс.инструмент("editor_read_board_feed", ["after": исходнаяРевизия])
+            guard доска["text"] as? String == "pppp",
+                  (прошлое["events"] as? [Объект])?.count == 4
+            else { throw ОтказПроверки.результат("доска перед отзывом чтения") }
+
+            let сегмент = каталог.appending(path: "сегмент.fumobs")
+            let байты = try Data(contentsOf: сегмент)
+            try файлы.setAttributes([.posixPermissions: 0], ofItemAtPath: сегмент.path)
+            defer { try? файлы.setAttributes([.posixPermissions: 0o600], ofItemAtPath: сегмент.path) }
+            for (имя, вход) in [("editor_read_board", Объект()),
+                               ("editor_read_board_feed", ["after": исходнаяРевизия])] {
+                let отказ = try сеанс.инструмент(имя, вход, ожидаетсяОтказ: true)
+                guard отказ["structuredContent"] == nil else {
+                    throw ОтказПроверки.результат("отказ вернул данные доски")
+                }
+            }
+            try файлы.setAttributes([.posixPermissions: 0o600], ofItemAtPath: сегмент.path)
+            let снова = try сеанс.инструмент("editor_read_board", [:])
+            guard NSDictionary(dictionary: снова).isEqual(to: доска), try Data(contentsOf: сегмент) == байты
+            else { throw ОтказПроверки.результат("восстановление права чтения доски") }
+        }
+        print("Отзыв чтения закрыл снимок и накопленную ленту доски.")
+        return
+    }
     if проверитьСлой {
         let вход = каталог.appending(path: "снимок-сцены.json")
         try Data(#"{"схема":"fum.снимок-кадра-сцены.1","цвет":[1,0.5,0]}"#.utf8).write(to: вход)

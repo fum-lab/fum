@@ -492,6 +492,7 @@ struct ОтладочныйMCPРедактора {
         case "editor_read_board":
             guard аргументы.isEmpty else { return отказИнструмента(id, "Снимок доски не принимает аргументов") }
             do {
+                try сеанс.проверитьЧтениеДоски()
                 return try результатИнструмента(id, "Снимок доски", [
                     "text": сеанс.текстДляДоступности, "revision": сериализовать(сеанс.ревизияРедактора),
                     "version": сериализовать(сеанс.ссылкаНаВерсию)])
@@ -502,6 +503,7 @@ struct ОтладочныйMCPРедактора {
                 guard Set(аргументы.keys).isSubset(of: ["after"]) else { throw ОтказИстории.неверныйВход }
                 let данные = try JSONSerialization.data(withJSONObject: аргументы)
                 let после = try JSONDecoder().decode(Запрос.self, from: данные).after
+                try сеанс.проверитьЧтениеДоски()
                 try лентаДоски.начать(сеанс)
                 let текущая = сеанс.ревизияРедактора
                 let новые = лентаДоски.записи.filter {
