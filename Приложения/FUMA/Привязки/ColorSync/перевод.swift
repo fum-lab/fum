@@ -525,12 +525,36 @@ func отправить(_ запрос: Запрос, _ результат: Resu
     try обработать("освободить-значение") { try память.освободить($0) }
 }
 @MainActor func часть0(_ память: inout ПамятьAPI) throws {
-    try выполнить(&память, "ColorSync.ColorSyncProfile.HeadroomAdaptiveGainCurve.ColorVolumeTransform.ToneMapping.Method.Chromaticities.displayP3()", { ColorSyncProfile.HeadroomAdaptiveGainCurve.ColorVolumeTransform.ToneMapping.Method.Chromaticities.displayP3 } as @MainActor @Sendable () -> ColorSyncProfile.HeadroomAdaptiveGainCurve.ColorVolumeTransform.ToneMapping.Method.Chromaticities)
-    try выполнить(&память, "ColorSync.ColorSyncProfile.HeadroomAdaptiveGainCurveOptions.init()", { ColorSyncProfile.HeadroomAdaptiveGainCurveOptions() } as @MainActor @Sendable () -> ColorSyncProfile.HeadroomAdaptiveGainCurveOptions)
-    try выполнить(&память, "ColorSync.ColorSyncProfile.adding(ColorSyncProfile,ColorSyncProfile.HeadroomAdaptiveGainCurve)", { $0.adding(headroomAdaptiveGainCurve: $1) } as @MainActor @Sendable (ColorSyncProfile, ColorSyncProfile.HeadroomAdaptiveGainCurve) -> ColorSyncProfile?)
-    try выполнить(&память, "ColorSync.ColorSyncProfile.adding(ColorSyncProfile,Foundation.Data,ColorSyncProfile.HeadroomAdaptiveGainCurveOptions)", { $0.adding(headroomAdaptiveGainCurveMetadata: $1, options: $2) } as @MainActor @Sendable (ColorSyncProfile, Foundation.Data, ColorSyncProfile.HeadroomAdaptiveGainCurveOptions) -> ColorSyncProfile?)
-    try выполнить(&память, "ColorSync.ColorSyncProfile.adding(ColorSyncProfile,ColorSyncProfile.HeadroomAdaptiveGainCurve)", { $0.adding(headroomAdaptiveGainCurve: $1) } as @MainActor @Sendable (ColorSyncProfile, ColorSyncProfile.HeadroomAdaptiveGainCurve) -> ColorSyncProfile?)
-    try выполнить(&память, "ColorSync.ColorSyncProfile.adding(ColorSyncProfile,Foundation.Data,ColorSyncProfile.HeadroomAdaptiveGainCurveOptions)", { $0.adding(headroomAdaptiveGainCurveMetadata: $1, options: $2) } as @MainActor @Sendable (ColorSyncProfile, Foundation.Data, ColorSyncProfile.HeadroomAdaptiveGainCurveOptions) -> ColorSyncProfile?)
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "ColorSync.ColorSyncProfile.HeadroomAdaptiveGainCurve.ColorVolumeTransform.ToneMapping.Method.Chromaticities.displayP3()", { ColorSyncProfile.HeadroomAdaptiveGainCurve.ColorVolumeTransform.ToneMapping.Method.Chromaticities.displayP3 } as @MainActor @Sendable () -> ColorSyncProfile.HeadroomAdaptiveGainCurve.ColorVolumeTransform.ToneMapping.Method.Chromaticities)
+    } else {
+        try обработать("ColorSync.ColorSyncProfile.HeadroomAdaptiveGainCurve.ColorVolumeTransform.ToneMapping.Method.Chromaticities.displayP3()") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "ColorSync.ColorSyncProfile.HeadroomAdaptiveGainCurveOptions.init()", { ColorSyncProfile.HeadroomAdaptiveGainCurveOptions() } as @MainActor @Sendable () -> ColorSyncProfile.HeadroomAdaptiveGainCurveOptions)
+    } else {
+        try обработать("ColorSync.ColorSyncProfile.HeadroomAdaptiveGainCurveOptions.init()") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "ColorSync.ColorSyncProfile.adding(ColorSyncProfile,ColorSyncProfile.HeadroomAdaptiveGainCurve)", { $0.adding(headroomAdaptiveGainCurve: $1) } as @MainActor @Sendable (ColorSyncProfile, ColorSyncProfile.HeadroomAdaptiveGainCurve) -> ColorSyncProfile?)
+    } else {
+        try обработать("ColorSync.ColorSyncProfile.adding(ColorSyncProfile,ColorSyncProfile.HeadroomAdaptiveGainCurve)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "ColorSync.ColorSyncProfile.adding(ColorSyncProfile,Foundation.Data,ColorSyncProfile.HeadroomAdaptiveGainCurveOptions)", { $0.adding(headroomAdaptiveGainCurveMetadata: $1, options: $2) } as @MainActor @Sendable (ColorSyncProfile, Foundation.Data, ColorSyncProfile.HeadroomAdaptiveGainCurveOptions) -> ColorSyncProfile?)
+    } else {
+        try обработать("ColorSync.ColorSyncProfile.adding(ColorSyncProfile,Foundation.Data,ColorSyncProfile.HeadroomAdaptiveGainCurveOptions)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "ColorSync.ColorSyncProfile.adding(ColorSyncProfile,ColorSyncProfile.HeadroomAdaptiveGainCurve)", { $0.adding(headroomAdaptiveGainCurve: $1) } as @MainActor @Sendable (ColorSyncProfile, ColorSyncProfile.HeadroomAdaptiveGainCurve) -> ColorSyncProfile?)
+    } else {
+        try обработать("ColorSync.ColorSyncProfile.adding(ColorSyncProfile,ColorSyncProfile.HeadroomAdaptiveGainCurve)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "ColorSync.ColorSyncProfile.adding(ColorSyncProfile,Foundation.Data,ColorSyncProfile.HeadroomAdaptiveGainCurveOptions)", { $0.adding(headroomAdaptiveGainCurveMetadata: $1, options: $2) } as @MainActor @Sendable (ColorSyncProfile, Foundation.Data, ColorSyncProfile.HeadroomAdaptiveGainCurveOptions) -> ColorSyncProfile?)
+    } else {
+        try обработать("ColorSync.ColorSyncProfile.adding(ColorSyncProfile,Foundation.Data,ColorSyncProfile.HeadroomAdaptiveGainCurveOptions)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
 }
 do {
     var память = ПамятьAPI()

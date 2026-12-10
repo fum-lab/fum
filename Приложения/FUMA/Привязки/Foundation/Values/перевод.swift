@@ -448,6 +448,38 @@ extension Optional: СоставнаяСсылкаAPI {
         return try Self.строка(представление)
     }
 }
+private func плоскостиНабораСимволов(_ набор: CharacterSet) -> [UInt8: Data] {
+    let биты = набор.bitmapRepresentation
+    var итог: [UInt8: Data] = [0: биты.prefix(8192)]
+    for заголовок in stride(from: 8192, to: биты.count, by: 8193) {
+        итог[биты[заголовок]] = биты.dropFirst(заголовок + 1).prefix(8192)
+    }
+    return итог
+}
+private enum СравнениеНабораСимволов: Sendable {
+    case равны, различны, часть, содержащий, строгаяЧасть, строгоСодержащий
+
+    private static func включено(_ часть: [UInt8: Data], в целое: [UInt8: Data]) -> Bool {
+        часть.allSatisfy { плоскость, биты in
+            guard let другиеБиты = целое[плоскость] else { return !биты.contains { $0 != 0 } }
+            return zip(биты, другиеБиты).allSatisfy { $0 & $1 == $0 }
+        }
+    }
+
+    func проверить(_ левый: CharacterSet, _ правый: CharacterSet) -> Bool {
+        let слева = плоскостиНабораСимволов(левый)
+        let справа = плоскостиНабораСимволов(правый)
+        let левоВПравом = Self.включено(слева, в: справа)
+        switch self {
+        case .часть: return левоВПравом
+        case .содержащий: return Self.включено(справа, в: слева)
+        case .равны: return левоВПравом && Self.включено(справа, в: слева)
+        case .различны: return !левоВПравом || !Self.включено(справа, в: слева)
+        case .строгаяЧасть: return левоВПравом && !Self.включено(справа, в: слева)
+        case .строгоСодержащий: return !левоВПравом && Self.включено(справа, в: слева)
+        }
+    }
+}
 struct Запрос: Decodable {
     let id: String
     let операция: String
@@ -3760,12 +3792,12 @@ func отправить(_ запрос: Запрос, _ результат: Resu
         try обработать("Foundation.CharacterSet.alphanumerics()") { _ in throw ПамятьAPI.Отказ.имя }
     }
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "Foundation.CharacterSet.==(CharacterSet,CharacterSet)", { $0 == $1 } as @Sendable (CharacterSet, CharacterSet) -> Bool)
+        try выполнить(&память, "Foundation.CharacterSet.==(CharacterSet,CharacterSet)", { СравнениеНабораСимволов.равны.проверить($0, $1) } as @Sendable (CharacterSet, CharacterSet) -> Bool)
     } else {
         try обработать("Foundation.CharacterSet.==(CharacterSet,CharacterSet)") { _ in throw ПамятьAPI.Отказ.имя }
     }
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "Foundation.CharacterSet.!=(CharacterSet,CharacterSet)", { $0 != $1 } as @Sendable (CharacterSet, CharacterSet) -> Bool)
+        try выполнить(&память, "Foundation.CharacterSet.!=(CharacterSet,CharacterSet)", { СравнениеНабораСимволов.различны.проверить($0, $1) } as @Sendable (CharacterSet, CharacterSet) -> Bool)
     } else {
         try обработать("Foundation.CharacterSet.!=(CharacterSet,CharacterSet)") { _ in throw ПамятьAPI.Отказ.имя }
     }
@@ -3797,12 +3829,12 @@ func отправить(_ запрос: Запрос, _ результат: Resu
         try обработать("Foundation.CharacterSet.capitalizedLetters()") { _ in throw ПамятьAPI.Отказ.имя }
     }
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "Foundation.CharacterSet.==(CharacterSet,CharacterSet)", { $0 == $1 } as @Sendable (CharacterSet, CharacterSet) -> Bool)
+        try выполнить(&память, "Foundation.CharacterSet.==(CharacterSet,CharacterSet)", { СравнениеНабораСимволов.равны.проверить($0, $1) } as @Sendable (CharacterSet, CharacterSet) -> Bool)
     } else {
         try обработать("Foundation.CharacterSet.==(CharacterSet,CharacterSet)") { _ in throw ПамятьAPI.Отказ.имя }
     }
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "Foundation.CharacterSet.!=(CharacterSet,CharacterSet)", { $0 != $1 } as @Sendable (CharacterSet, CharacterSet) -> Bool)
+        try выполнить(&память, "Foundation.CharacterSet.!=(CharacterSet,CharacterSet)", { СравнениеНабораСимволов.различны.проверить($0, $1) } as @Sendable (CharacterSet, CharacterSet) -> Bool)
     } else {
         try обработать("Foundation.CharacterSet.!=(CharacterSet,CharacterSet)") { _ in throw ПамятьAPI.Отказ.имя }
     }
@@ -3832,12 +3864,12 @@ func отправить(_ запрос: Запрос, _ результат: Resu
         try обработать("Foundation.CharacterSet.controlCharacters()") { _ in throw ПамятьAPI.Отказ.имя }
     }
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "Foundation.CharacterSet.==(CharacterSet,CharacterSet)", { $0 == $1 } as @Sendable (CharacterSet, CharacterSet) -> Bool)
+        try выполнить(&память, "Foundation.CharacterSet.==(CharacterSet,CharacterSet)", { СравнениеНабораСимволов.равны.проверить($0, $1) } as @Sendable (CharacterSet, CharacterSet) -> Bool)
     } else {
         try обработать("Foundation.CharacterSet.==(CharacterSet,CharacterSet)") { _ in throw ПамятьAPI.Отказ.имя }
     }
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "Foundation.CharacterSet.!=(CharacterSet,CharacterSet)", { $0 != $1 } as @Sendable (CharacterSet, CharacterSet) -> Bool)
+        try выполнить(&память, "Foundation.CharacterSet.!=(CharacterSet,CharacterSet)", { СравнениеНабораСимволов.различны.проверить($0, $1) } as @Sendable (CharacterSet, CharacterSet) -> Bool)
     } else {
         try обработать("Foundation.CharacterSet.!=(CharacterSet,CharacterSet)") { _ in throw ПамятьAPI.Отказ.имя }
     }
@@ -3867,12 +3899,12 @@ func отправить(_ запрос: Запрос, _ результат: Resu
         try обработать("Foundation.CharacterSet.decimalDigits()") { _ in throw ПамятьAPI.Отказ.имя }
     }
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "Foundation.CharacterSet.==(CharacterSet,CharacterSet)", { $0 == $1 } as @Sendable (CharacterSet, CharacterSet) -> Bool)
+        try выполнить(&память, "Foundation.CharacterSet.==(CharacterSet,CharacterSet)", { СравнениеНабораСимволов.равны.проверить($0, $1) } as @Sendable (CharacterSet, CharacterSet) -> Bool)
     } else {
         try обработать("Foundation.CharacterSet.==(CharacterSet,CharacterSet)") { _ in throw ПамятьAPI.Отказ.имя }
     }
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "Foundation.CharacterSet.!=(CharacterSet,CharacterSet)", { $0 != $1 } as @Sendable (CharacterSet, CharacterSet) -> Bool)
+        try выполнить(&память, "Foundation.CharacterSet.!=(CharacterSet,CharacterSet)", { СравнениеНабораСимволов.различны.проверить($0, $1) } as @Sendable (CharacterSet, CharacterSet) -> Bool)
     } else {
         try обработать("Foundation.CharacterSet.!=(CharacterSet,CharacterSet)") { _ in throw ПамятьAPI.Отказ.имя }
     }
@@ -3902,12 +3934,12 @@ func отправить(_ запрос: Запрос, _ результат: Resu
         try обработать("Foundation.CharacterSet.decomposables()") { _ in throw ПамятьAPI.Отказ.имя }
     }
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "Foundation.CharacterSet.==(CharacterSet,CharacterSet)", { $0 == $1 } as @Sendable (CharacterSet, CharacterSet) -> Bool)
+        try выполнить(&память, "Foundation.CharacterSet.==(CharacterSet,CharacterSet)", { СравнениеНабораСимволов.равны.проверить($0, $1) } as @Sendable (CharacterSet, CharacterSet) -> Bool)
     } else {
         try обработать("Foundation.CharacterSet.==(CharacterSet,CharacterSet)") { _ in throw ПамятьAPI.Отказ.имя }
     }
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "Foundation.CharacterSet.!=(CharacterSet,CharacterSet)", { $0 != $1 } as @Sendable (CharacterSet, CharacterSet) -> Bool)
+        try выполнить(&память, "Foundation.CharacterSet.!=(CharacterSet,CharacterSet)", { СравнениеНабораСимволов.различны.проверить($0, $1) } as @Sendable (CharacterSet, CharacterSet) -> Bool)
     } else {
         try обработать("Foundation.CharacterSet.!=(CharacterSet,CharacterSet)") { _ in throw ПамятьAPI.Отказ.имя }
     }
@@ -3939,12 +3971,12 @@ func отправить(_ запрос: Запрос, _ результат: Resu
         try обработать("Foundation.CharacterSet.illegalCharacters()") { _ in throw ПамятьAPI.Отказ.имя }
     }
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "Foundation.CharacterSet.==(CharacterSet,CharacterSet)", { $0 == $1 } as @Sendable (CharacterSet, CharacterSet) -> Bool)
+        try выполнить(&память, "Foundation.CharacterSet.==(CharacterSet,CharacterSet)", { СравнениеНабораСимволов.равны.проверить($0, $1) } as @Sendable (CharacterSet, CharacterSet) -> Bool)
     } else {
         try обработать("Foundation.CharacterSet.==(CharacterSet,CharacterSet)") { _ in throw ПамятьAPI.Отказ.имя }
     }
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "Foundation.CharacterSet.!=(CharacterSet,CharacterSet)", { $0 != $1 } as @Sendable (CharacterSet, CharacterSet) -> Bool)
+        try выполнить(&память, "Foundation.CharacterSet.!=(CharacterSet,CharacterSet)", { СравнениеНабораСимволов.различны.проверить($0, $1) } as @Sendable (CharacterSet, CharacterSet) -> Bool)
     } else {
         try обработать("Foundation.CharacterSet.!=(CharacterSet,CharacterSet)") { _ in throw ПамятьAPI.Отказ.имя }
     }
@@ -3974,12 +4006,12 @@ func отправить(_ запрос: Запрос, _ результат: Resu
         try обработать("Foundation.CharacterSet.letters()") { _ in throw ПамятьAPI.Отказ.имя }
     }
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "Foundation.CharacterSet.==(CharacterSet,CharacterSet)", { $0 == $1 } as @Sendable (CharacterSet, CharacterSet) -> Bool)
+        try выполнить(&память, "Foundation.CharacterSet.==(CharacterSet,CharacterSet)", { СравнениеНабораСимволов.равны.проверить($0, $1) } as @Sendable (CharacterSet, CharacterSet) -> Bool)
     } else {
         try обработать("Foundation.CharacterSet.==(CharacterSet,CharacterSet)") { _ in throw ПамятьAPI.Отказ.имя }
     }
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "Foundation.CharacterSet.!=(CharacterSet,CharacterSet)", { $0 != $1 } as @Sendable (CharacterSet, CharacterSet) -> Bool)
+        try выполнить(&память, "Foundation.CharacterSet.!=(CharacterSet,CharacterSet)", { СравнениеНабораСимволов.различны.проверить($0, $1) } as @Sendable (CharacterSet, CharacterSet) -> Bool)
     } else {
         try обработать("Foundation.CharacterSet.!=(CharacterSet,CharacterSet)") { _ in throw ПамятьAPI.Отказ.имя }
     }
@@ -4009,12 +4041,12 @@ func отправить(_ запрос: Запрос, _ результат: Resu
         try обработать("Foundation.CharacterSet.lowercaseLetters()") { _ in throw ПамятьAPI.Отказ.имя }
     }
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "Foundation.CharacterSet.==(CharacterSet,CharacterSet)", { $0 == $1 } as @Sendable (CharacterSet, CharacterSet) -> Bool)
+        try выполнить(&память, "Foundation.CharacterSet.==(CharacterSet,CharacterSet)", { СравнениеНабораСимволов.равны.проверить($0, $1) } as @Sendable (CharacterSet, CharacterSet) -> Bool)
     } else {
         try обработать("Foundation.CharacterSet.==(CharacterSet,CharacterSet)") { _ in throw ПамятьAPI.Отказ.имя }
     }
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "Foundation.CharacterSet.!=(CharacterSet,CharacterSet)", { $0 != $1 } as @Sendable (CharacterSet, CharacterSet) -> Bool)
+        try выполнить(&память, "Foundation.CharacterSet.!=(CharacterSet,CharacterSet)", { СравнениеНабораСимволов.различны.проверить($0, $1) } as @Sendable (CharacterSet, CharacterSet) -> Bool)
     } else {
         try обработать("Foundation.CharacterSet.!=(CharacterSet,CharacterSet)") { _ in throw ПамятьAPI.Отказ.имя }
     }
@@ -4044,12 +4076,12 @@ func отправить(_ запрос: Запрос, _ результат: Resu
         try обработать("Foundation.CharacterSet.newlines()") { _ in throw ПамятьAPI.Отказ.имя }
     }
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "Foundation.CharacterSet.==(CharacterSet,CharacterSet)", { $0 == $1 } as @Sendable (CharacterSet, CharacterSet) -> Bool)
+        try выполнить(&память, "Foundation.CharacterSet.==(CharacterSet,CharacterSet)", { СравнениеНабораСимволов.равны.проверить($0, $1) } as @Sendable (CharacterSet, CharacterSet) -> Bool)
     } else {
         try обработать("Foundation.CharacterSet.==(CharacterSet,CharacterSet)") { _ in throw ПамятьAPI.Отказ.имя }
     }
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "Foundation.CharacterSet.!=(CharacterSet,CharacterSet)", { $0 != $1 } as @Sendable (CharacterSet, CharacterSet) -> Bool)
+        try выполнить(&память, "Foundation.CharacterSet.!=(CharacterSet,CharacterSet)", { СравнениеНабораСимволов.различны.проверить($0, $1) } as @Sendable (CharacterSet, CharacterSet) -> Bool)
     } else {
         try обработать("Foundation.CharacterSet.!=(CharacterSet,CharacterSet)") { _ in throw ПамятьAPI.Отказ.имя }
     }
@@ -4079,12 +4111,12 @@ func отправить(_ запрос: Запрос, _ результат: Resu
         try обработать("Foundation.CharacterSet.nonBaseCharacters()") { _ in throw ПамятьAPI.Отказ.имя }
     }
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "Foundation.CharacterSet.==(CharacterSet,CharacterSet)", { $0 == $1 } as @Sendable (CharacterSet, CharacterSet) -> Bool)
+        try выполнить(&память, "Foundation.CharacterSet.==(CharacterSet,CharacterSet)", { СравнениеНабораСимволов.равны.проверить($0, $1) } as @Sendable (CharacterSet, CharacterSet) -> Bool)
     } else {
         try обработать("Foundation.CharacterSet.==(CharacterSet,CharacterSet)") { _ in throw ПамятьAPI.Отказ.имя }
     }
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "Foundation.CharacterSet.!=(CharacterSet,CharacterSet)", { $0 != $1 } as @Sendable (CharacterSet, CharacterSet) -> Bool)
+        try выполнить(&память, "Foundation.CharacterSet.!=(CharacterSet,CharacterSet)", { СравнениеНабораСимволов.различны.проверить($0, $1) } as @Sendable (CharacterSet, CharacterSet) -> Bool)
     } else {
         try обработать("Foundation.CharacterSet.!=(CharacterSet,CharacterSet)") { _ in throw ПамятьAPI.Отказ.имя }
     }
@@ -4116,12 +4148,12 @@ func отправить(_ запрос: Запрос, _ результат: Resu
         try обработать("Foundation.CharacterSet.punctuationCharacters()") { _ in throw ПамятьAPI.Отказ.имя }
     }
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "Foundation.CharacterSet.==(CharacterSet,CharacterSet)", { $0 == $1 } as @Sendable (CharacterSet, CharacterSet) -> Bool)
+        try выполнить(&память, "Foundation.CharacterSet.==(CharacterSet,CharacterSet)", { СравнениеНабораСимволов.равны.проверить($0, $1) } as @Sendable (CharacterSet, CharacterSet) -> Bool)
     } else {
         try обработать("Foundation.CharacterSet.==(CharacterSet,CharacterSet)") { _ in throw ПамятьAPI.Отказ.имя }
     }
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "Foundation.CharacterSet.!=(CharacterSet,CharacterSet)", { $0 != $1 } as @Sendable (CharacterSet, CharacterSet) -> Bool)
+        try выполнить(&память, "Foundation.CharacterSet.!=(CharacterSet,CharacterSet)", { СравнениеНабораСимволов.различны.проверить($0, $1) } as @Sendable (CharacterSet, CharacterSet) -> Bool)
     } else {
         try обработать("Foundation.CharacterSet.!=(CharacterSet,CharacterSet)") { _ in throw ПамятьAPI.Отказ.имя }
     }
@@ -4151,12 +4183,12 @@ func отправить(_ запрос: Запрос, _ результат: Resu
         try обработать("Foundation.CharacterSet.symbols()") { _ in throw ПамятьAPI.Отказ.имя }
     }
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "Foundation.CharacterSet.==(CharacterSet,CharacterSet)", { $0 == $1 } as @Sendable (CharacterSet, CharacterSet) -> Bool)
+        try выполнить(&память, "Foundation.CharacterSet.==(CharacterSet,CharacterSet)", { СравнениеНабораСимволов.равны.проверить($0, $1) } as @Sendable (CharacterSet, CharacterSet) -> Bool)
     } else {
         try обработать("Foundation.CharacterSet.==(CharacterSet,CharacterSet)") { _ in throw ПамятьAPI.Отказ.имя }
     }
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "Foundation.CharacterSet.!=(CharacterSet,CharacterSet)", { $0 != $1 } as @Sendable (CharacterSet, CharacterSet) -> Bool)
+        try выполнить(&память, "Foundation.CharacterSet.!=(CharacterSet,CharacterSet)", { СравнениеНабораСимволов.различны.проверить($0, $1) } as @Sendable (CharacterSet, CharacterSet) -> Bool)
     } else {
         try обработать("Foundation.CharacterSet.!=(CharacterSet,CharacterSet)") { _ in throw ПамятьAPI.Отказ.имя }
     }
@@ -4186,12 +4218,12 @@ func отправить(_ запрос: Запрос, _ результат: Resu
         try обработать("Foundation.CharacterSet.uppercaseLetters()") { _ in throw ПамятьAPI.Отказ.имя }
     }
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "Foundation.CharacterSet.==(CharacterSet,CharacterSet)", { $0 == $1 } as @Sendable (CharacterSet, CharacterSet) -> Bool)
+        try выполнить(&память, "Foundation.CharacterSet.==(CharacterSet,CharacterSet)", { СравнениеНабораСимволов.равны.проверить($0, $1) } as @Sendable (CharacterSet, CharacterSet) -> Bool)
     } else {
         try обработать("Foundation.CharacterSet.==(CharacterSet,CharacterSet)") { _ in throw ПамятьAPI.Отказ.имя }
     }
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "Foundation.CharacterSet.!=(CharacterSet,CharacterSet)", { $0 != $1 } as @Sendable (CharacterSet, CharacterSet) -> Bool)
+        try выполнить(&память, "Foundation.CharacterSet.!=(CharacterSet,CharacterSet)", { СравнениеНабораСимволов.различны.проверить($0, $1) } as @Sendable (CharacterSet, CharacterSet) -> Bool)
     } else {
         try обработать("Foundation.CharacterSet.!=(CharacterSet,CharacterSet)") { _ in throw ПамятьAPI.Отказ.имя }
     }
@@ -4221,12 +4253,12 @@ func отправить(_ запрос: Запрос, _ результат: Resu
         try обработать("Foundation.CharacterSet.urlFragmentAllowed()") { _ in throw ПамятьAPI.Отказ.имя }
     }
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "Foundation.CharacterSet.==(CharacterSet,CharacterSet)", { $0 == $1 } as @Sendable (CharacterSet, CharacterSet) -> Bool)
+        try выполнить(&память, "Foundation.CharacterSet.==(CharacterSet,CharacterSet)", { СравнениеНабораСимволов.равны.проверить($0, $1) } as @Sendable (CharacterSet, CharacterSet) -> Bool)
     } else {
         try обработать("Foundation.CharacterSet.==(CharacterSet,CharacterSet)") { _ in throw ПамятьAPI.Отказ.имя }
     }
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "Foundation.CharacterSet.!=(CharacterSet,CharacterSet)", { $0 != $1 } as @Sendable (CharacterSet, CharacterSet) -> Bool)
+        try выполнить(&память, "Foundation.CharacterSet.!=(CharacterSet,CharacterSet)", { СравнениеНабораСимволов.различны.проверить($0, $1) } as @Sendable (CharacterSet, CharacterSet) -> Bool)
     } else {
         try обработать("Foundation.CharacterSet.!=(CharacterSet,CharacterSet)") { _ in throw ПамятьAPI.Отказ.имя }
     }
@@ -4258,12 +4290,12 @@ func отправить(_ запрос: Запрос, _ результат: Resu
         try обработать("Foundation.CharacterSet.urlHostAllowed()") { _ in throw ПамятьAPI.Отказ.имя }
     }
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "Foundation.CharacterSet.==(CharacterSet,CharacterSet)", { $0 == $1 } as @Sendable (CharacterSet, CharacterSet) -> Bool)
+        try выполнить(&память, "Foundation.CharacterSet.==(CharacterSet,CharacterSet)", { СравнениеНабораСимволов.равны.проверить($0, $1) } as @Sendable (CharacterSet, CharacterSet) -> Bool)
     } else {
         try обработать("Foundation.CharacterSet.==(CharacterSet,CharacterSet)") { _ in throw ПамятьAPI.Отказ.имя }
     }
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "Foundation.CharacterSet.!=(CharacterSet,CharacterSet)", { $0 != $1 } as @Sendable (CharacterSet, CharacterSet) -> Bool)
+        try выполнить(&память, "Foundation.CharacterSet.!=(CharacterSet,CharacterSet)", { СравнениеНабораСимволов.различны.проверить($0, $1) } as @Sendable (CharacterSet, CharacterSet) -> Bool)
     } else {
         try обработать("Foundation.CharacterSet.!=(CharacterSet,CharacterSet)") { _ in throw ПамятьAPI.Отказ.имя }
     }
@@ -4293,12 +4325,12 @@ func отправить(_ запрос: Запрос, _ результат: Resu
         try обработать("Foundation.CharacterSet.urlPasswordAllowed()") { _ in throw ПамятьAPI.Отказ.имя }
     }
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "Foundation.CharacterSet.==(CharacterSet,CharacterSet)", { $0 == $1 } as @Sendable (CharacterSet, CharacterSet) -> Bool)
+        try выполнить(&память, "Foundation.CharacterSet.==(CharacterSet,CharacterSet)", { СравнениеНабораСимволов.равны.проверить($0, $1) } as @Sendable (CharacterSet, CharacterSet) -> Bool)
     } else {
         try обработать("Foundation.CharacterSet.==(CharacterSet,CharacterSet)") { _ in throw ПамятьAPI.Отказ.имя }
     }
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "Foundation.CharacterSet.!=(CharacterSet,CharacterSet)", { $0 != $1 } as @Sendable (CharacterSet, CharacterSet) -> Bool)
+        try выполнить(&память, "Foundation.CharacterSet.!=(CharacterSet,CharacterSet)", { СравнениеНабораСимволов.различны.проверить($0, $1) } as @Sendable (CharacterSet, CharacterSet) -> Bool)
     } else {
         try обработать("Foundation.CharacterSet.!=(CharacterSet,CharacterSet)") { _ in throw ПамятьAPI.Отказ.имя }
     }
@@ -4328,12 +4360,12 @@ func отправить(_ запрос: Запрос, _ результат: Resu
         try обработать("Foundation.CharacterSet.urlPathAllowed()") { _ in throw ПамятьAPI.Отказ.имя }
     }
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "Foundation.CharacterSet.==(CharacterSet,CharacterSet)", { $0 == $1 } as @Sendable (CharacterSet, CharacterSet) -> Bool)
+        try выполнить(&память, "Foundation.CharacterSet.==(CharacterSet,CharacterSet)", { СравнениеНабораСимволов.равны.проверить($0, $1) } as @Sendable (CharacterSet, CharacterSet) -> Bool)
     } else {
         try обработать("Foundation.CharacterSet.==(CharacterSet,CharacterSet)") { _ in throw ПамятьAPI.Отказ.имя }
     }
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "Foundation.CharacterSet.!=(CharacterSet,CharacterSet)", { $0 != $1 } as @Sendable (CharacterSet, CharacterSet) -> Bool)
+        try выполнить(&память, "Foundation.CharacterSet.!=(CharacterSet,CharacterSet)", { СравнениеНабораСимволов.различны.проверить($0, $1) } as @Sendable (CharacterSet, CharacterSet) -> Bool)
     } else {
         try обработать("Foundation.CharacterSet.!=(CharacterSet,CharacterSet)") { _ in throw ПамятьAPI.Отказ.имя }
     }
@@ -4363,12 +4395,12 @@ func отправить(_ запрос: Запрос, _ результат: Resu
         try обработать("Foundation.CharacterSet.urlQueryAllowed()") { _ in throw ПамятьAPI.Отказ.имя }
     }
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "Foundation.CharacterSet.==(CharacterSet,CharacterSet)", { $0 == $1 } as @Sendable (CharacterSet, CharacterSet) -> Bool)
+        try выполнить(&память, "Foundation.CharacterSet.==(CharacterSet,CharacterSet)", { СравнениеНабораСимволов.равны.проверить($0, $1) } as @Sendable (CharacterSet, CharacterSet) -> Bool)
     } else {
         try обработать("Foundation.CharacterSet.==(CharacterSet,CharacterSet)") { _ in throw ПамятьAPI.Отказ.имя }
     }
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "Foundation.CharacterSet.!=(CharacterSet,CharacterSet)", { $0 != $1 } as @Sendable (CharacterSet, CharacterSet) -> Bool)
+        try выполнить(&память, "Foundation.CharacterSet.!=(CharacterSet,CharacterSet)", { СравнениеНабораСимволов.различны.проверить($0, $1) } as @Sendable (CharacterSet, CharacterSet) -> Bool)
     } else {
         try обработать("Foundation.CharacterSet.!=(CharacterSet,CharacterSet)") { _ in throw ПамятьAPI.Отказ.имя }
     }
@@ -4400,12 +4432,12 @@ func отправить(_ запрос: Запрос, _ результат: Resu
         try обработать("Foundation.CharacterSet.urlUserAllowed()") { _ in throw ПамятьAPI.Отказ.имя }
     }
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "Foundation.CharacterSet.==(CharacterSet,CharacterSet)", { $0 == $1 } as @Sendable (CharacterSet, CharacterSet) -> Bool)
+        try выполнить(&память, "Foundation.CharacterSet.==(CharacterSet,CharacterSet)", { СравнениеНабораСимволов.равны.проверить($0, $1) } as @Sendable (CharacterSet, CharacterSet) -> Bool)
     } else {
         try обработать("Foundation.CharacterSet.==(CharacterSet,CharacterSet)") { _ in throw ПамятьAPI.Отказ.имя }
     }
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "Foundation.CharacterSet.!=(CharacterSet,CharacterSet)", { $0 != $1 } as @Sendable (CharacterSet, CharacterSet) -> Bool)
+        try выполнить(&память, "Foundation.CharacterSet.!=(CharacterSet,CharacterSet)", { СравнениеНабораСимволов.различны.проверить($0, $1) } as @Sendable (CharacterSet, CharacterSet) -> Bool)
     } else {
         try обработать("Foundation.CharacterSet.!=(CharacterSet,CharacterSet)") { _ in throw ПамятьAPI.Отказ.имя }
     }
@@ -4435,12 +4467,12 @@ func отправить(_ запрос: Запрос, _ результат: Resu
         try обработать("Foundation.CharacterSet.whitespaces()") { _ in throw ПамятьAPI.Отказ.имя }
     }
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "Foundation.CharacterSet.==(CharacterSet,CharacterSet)", { $0 == $1 } as @Sendable (CharacterSet, CharacterSet) -> Bool)
+        try выполнить(&память, "Foundation.CharacterSet.==(CharacterSet,CharacterSet)", { СравнениеНабораСимволов.равны.проверить($0, $1) } as @Sendable (CharacterSet, CharacterSet) -> Bool)
     } else {
         try обработать("Foundation.CharacterSet.==(CharacterSet,CharacterSet)") { _ in throw ПамятьAPI.Отказ.имя }
     }
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "Foundation.CharacterSet.!=(CharacterSet,CharacterSet)", { $0 != $1 } as @Sendable (CharacterSet, CharacterSet) -> Bool)
+        try выполнить(&память, "Foundation.CharacterSet.!=(CharacterSet,CharacterSet)", { СравнениеНабораСимволов.различны.проверить($0, $1) } as @Sendable (CharacterSet, CharacterSet) -> Bool)
     } else {
         try обработать("Foundation.CharacterSet.!=(CharacterSet,CharacterSet)") { _ in throw ПамятьAPI.Отказ.имя }
     }
@@ -4470,12 +4502,12 @@ func отправить(_ запрос: Запрос, _ результат: Resu
         try обработать("Foundation.CharacterSet.whitespacesAndNewlines()") { _ in throw ПамятьAPI.Отказ.имя }
     }
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "Foundation.CharacterSet.==(CharacterSet,CharacterSet)", { $0 == $1 } as @Sendable (CharacterSet, CharacterSet) -> Bool)
+        try выполнить(&память, "Foundation.CharacterSet.==(CharacterSet,CharacterSet)", { СравнениеНабораСимволов.равны.проверить($0, $1) } as @Sendable (CharacterSet, CharacterSet) -> Bool)
     } else {
         try обработать("Foundation.CharacterSet.==(CharacterSet,CharacterSet)") { _ in throw ПамятьAPI.Отказ.имя }
     }
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "Foundation.CharacterSet.!=(CharacterSet,CharacterSet)", { $0 != $1 } as @Sendable (CharacterSet, CharacterSet) -> Bool)
+        try выполнить(&память, "Foundation.CharacterSet.!=(CharacterSet,CharacterSet)", { СравнениеНабораСимволов.различны.проверить($0, $1) } as @Sendable (CharacterSet, CharacterSet) -> Bool)
     } else {
         try обработать("Foundation.CharacterSet.!=(CharacterSet,CharacterSet)") { _ in throw ПамятьAPI.Отказ.имя }
     }
