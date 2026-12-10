@@ -54,13 +54,17 @@ def resolvedFields($fields):
           then error("Нужно двоичное значение полной ширины поля A64 " + ($name // "<без имени>"))
           elif $bits | test("^" + ($template | gsub("x"; "[01]")) + "$") | not
           then error("Подмена фиксированных битов поля A64 " + ($name // "<без имени>"))
-          else {offset: ."смещение", width: $width, bits: $bits} end];
+          else {name: $name, offset: ."смещение", width: $width, bits: $bits} end];
 def encodedForm($fields):
     (resolvedFields($fields) | map(.bits) | join("")) as $bits
     | decodedForm($bits) + {"слово": bitsWord($bits)};
-def fieldRecipe($fields):
+def fieldRecipe($fields; $relocation):
     resolvedFields($fields)
-    | map([.offset, .width, (reduce (.bits | explode[]) as $bit (0; . * 2 + $bit - 48))]);
+    | map(if $relocation != null and .name == $relocation.name then
+            [.offset, (.width + 2147483648), $relocation.target]
+          else
+            [.offset, .width, (reduce (.bits | explode[]) as $bit (0; . * 2 + $bit - 48))]
+          end);
 def encodeA64Word($path; $fields):
     if ."схема" != "fum.a64-form-inventory.1" then error("Нужен каталог форм A64") else . end
     | ."источник" as $source

@@ -131,6 +131,17 @@ guest_rv64 "$output/rv64-другая-crc.bin" > "$output/другая-стра�
 if cmp -s "$output/aarch64.bin" "$output/другая-страница.bin"; then exit 1; fi
 reject_journal rv64-без-рецепта "$output/журнал-без-рецепта.bin" "$address" "$trusted_crc"
 reject_journal rv64-неизвестный-адрес "$output/журнал.bin" "$((address + 8))" "$trusted_crc"
+if [[ $# == 2 ]]; then
+    # Цель, равная числу слов, лежит уже вне программы.
+    jq -e '."слова" as $words |
+        select(any($words[][]; .[1] >= 2147483648)) |
+        ."слова" |= map(map(if .[1] >= 2147483648 then .[2] = ($words|length) else . end))' \
+        "$recipe" > "$output/цель-вне-программы.json"
+    encode_recipe "$output/цель-вне-программы.json" > "$output/цель-вне-программы.bin"
+    journal "$output/цель-вне-программы.bin" > "$output/журнал-цель-вне-программы.bin"
+    reject_journal rv64-цель-вне-программы "$output/журнал-цель-вне-программы.bin" "$address" \
+        "$(recipe_crc "$output/цель-вне-программы.bin")"
+fi
 
 if [[ $# == 2 ]]; then
     {

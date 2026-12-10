@@ -22,6 +22,7 @@
     beqz s4, .Lfailure
     li t0, 1024
     bgtu s4, t0, .Lfailure
+    mv s5, s4
 .Lword:
     addi t0, s0, 4
     bgtu t0, s1, .Lfailure
@@ -39,6 +40,29 @@
     lwu a1, 4(s0)            // Ширина.
     lwu a2, 8(s0)            // Значение без сдвига.
     addi s0, s0, 12
+    srli a3, a1, 31
+    beqz a3, .Ldirect_field
+    // Старший бит ширины означает знаковый индекс относительно текущего слова.
+    slli a1, a1, 33
+    srli a1, a1, 33
+    li a3, 14
+    beq a1, a3, .Lbranch_width
+    li a3, 19
+    bne a1, a3, .Lfailure
+.Lbranch_width:
+    bgeu a2, s5, .Lfailure
+    sub a3, s5, s4
+    sub a2, a2, a3
+    addi a3, a1, -1
+    li a4, 1
+    sll a3, a4, a3
+    neg a4, a3
+    blt a2, a4, .Lfailure
+    bge a2, a3, .Lfailure
+    slli a3, a3, 1
+    addi a3, a3, -1
+    and a2, a2, a3
+.Ldirect_field:
     beqz a1, .Lfailure
     bgeu a0, t2, .Lfailure
     bgtu a1, t2, .Lfailure

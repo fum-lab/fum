@@ -555,6 +555,13 @@ def instruction($labels; $pc; $wordCount; $pageOffset):
         ["MOVK_64_movewide", wide($args[0]|reg; $args[1]|imm; $args[2][4:]|imm)]
       else error("Неподдерживаемая инструкция графа: \(join(" "))") end;
 
+def branchField($labels; $operation):
+    ($operation[0]) as $op
+    | if $op | startswith("b.") then {name:"imm19", target:$labels[$operation[1]]}
+      elif $op | IN("cbz","cbnz") then {name:"imm19", target:$labels[$operation[2]]}
+      elif $op == "tbnz" then {name:"imm14", target:$labels[$operation[3]]}
+      else null end;
+
 ."источник" as $source
 | ."формы" | map(select(."тип" == "Instruction.Instruction")) | group_by(."путь"[-1])
 | INDEX(.[]; .[0]."путь"[-1]) as $forms
@@ -580,7 +587,7 @@ def instruction($labels; $pc; $wordCount; $pageOffset):
 | .key as $pc | .value as $operation
 | $operation | instruction($labels; $pc; $wordCount; $pageOffset) as [$form, $fields]
 | $forms[$form] | if length == 1 then .[0] else error("Неоднозначная или отсутствующая форма: \($form)") end
-| if $ARGS.named.fieldRecipe == true then fieldRecipe($fields)
+| if $ARGS.named.fieldRecipe == true then fieldRecipe($fields; branchField($labels; $operation))
   else
     encodedForm($fields)
     | if $ARGS.named.provenance == true then
