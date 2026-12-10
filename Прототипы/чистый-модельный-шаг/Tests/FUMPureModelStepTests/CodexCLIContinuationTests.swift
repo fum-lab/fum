@@ -83,6 +83,31 @@ private struct PrefixInspectingTransport: ModelOnlyProcessTransport {
   }
 }
 
+@Test func codexContinuationChecksGlobalInstructionMetadata() throws {
+  let files = FileManager.default
+  let home = files.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+  try files.createDirectory(at: home, withIntermediateDirectories: false)
+  defer { try? files.removeItem(at: home) }
+
+  try CodexCLIContinuation.verifyGlobalInstructions(at: home)
+  let standard = home.appendingPathComponent("AGENTS.md")
+  try Data().write(to: standard)
+  try CodexCLIContinuation.verifyGlobalInstructions(at: home)
+
+  for name in ["AGENTS.override.md", "AGENTS.md"] {
+    let path = home.appendingPathComponent(name)
+    try Data("synthetic instructions".utf8).write(to: path)
+    #expect(throws: CodexCLIContinuation.Failure.unverifiedGlobalInstructions) {
+      try CodexCLIContinuation.verifyGlobalInstructions(at: home)
+    }
+    try files.removeItem(at: path)
+  }
+  try files.createSymbolicLink(at: standard, withDestinationURL: home.appendingPathComponent("missing"))
+  #expect(throws: CodexCLIContinuation.Failure.unverifiedGlobalInstructions) {
+    try CodexCLIContinuation.verifyGlobalInstructions(at: home)
+  }
+}
+
 private let framedRequest = #"""
   {"schema_version":1,"invocation_id":"codex-contract-probe",
    "provider":{"kind":"codex-cli","id":"fum.codex-cli.model-only.v1","model":"gpt-6.2-sol","runtime":"codex-cli/0.174.0"},

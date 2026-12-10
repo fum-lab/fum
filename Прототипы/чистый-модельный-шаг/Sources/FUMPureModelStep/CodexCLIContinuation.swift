@@ -7,6 +7,7 @@ public struct CodexCLIContinuation: Sendable {
     case invalidLimits
     case unverifiedCatalog
     case unsupportedVersion
+    case unverifiedGlobalInstructions
     case invalidEventStream
     case outputLimitExceeded
     case process(ModelOnlyProcessOutcome)
@@ -85,6 +86,14 @@ public struct CodexCLIContinuation: Sendable {
     let digest = SHA256.hash(data: catalog).map { String(format: "%02x", $0) }.joined()
     guard digest == expectedCatalogSHA256 else { throw Failure.unverifiedCatalog }
 
+    let allowedEnvironment = Set(["HOME", "PATH", "TMPDIR", "CODEX_HOME"])
+    let environment = ProcessInfo.processInfo.environment.filter { allowedEnvironment.contains($0.key) }
+    let configuredHome = environment["CODEX_HOME"].flatMap { $0.isEmpty ? nil : $0 }
+    let userHome = environment["HOME"].flatMap { $0.isEmpty ? nil : $0 } ?? NSHomeDirectory()
+    let codexHome = configuredHome ?? (userHome as NSString).appendingPathComponent(".codex")
+    guard codexHome.hasPrefix("/") else { throw Failure.unverifiedGlobalInstructions }
+    try Self.verifyGlobalInstructions(at: URL(fileURLWithPath: codexHome, isDirectory: true))
+
     let workspace = FileManager.default.temporaryDirectory
       .appendingPathComponent("fum-codex-" + UUID().uuidString, isDirectory: true)
     try FileManager.default.createDirectory(
@@ -102,8 +111,6 @@ public struct CodexCLIContinuation: Sendable {
     prompt.append(payload)
     try prompt.write(to: input, options: .withoutOverwriting)
 
-    let allowedEnvironment = Set(["HOME", "PATH", "TMPDIR", "CODEX_HOME"])
-    let environment = ProcessInfo.processInfo.environment.filter { allowedEnvironment.contains($0.key) }
     let start = DispatchTime.now().uptimeNanoseconds
     let version = await transport.run(ModelOnlyProcessSpecification(
       executableURL: executable, arguments: ["--version"], environment: environment,
@@ -113,6 +120,8 @@ public struct CodexCLIContinuation: Sendable {
     let elapsed = Int((DispatchTime.now().uptimeNanoseconds - start) / 1_000_000)
     let remaining = timeoutMilliseconds - elapsed
     guard remaining > 0 else { throw Failure.process(.timedOut) }
+
+    try Self.verifyGlobalInstructions(at: URL(fileURLWithPath: codexHome, isDirectory: true))
 
     let outcome = await transport.run(ModelOnlyProcessSpecification(
       executableURL: executable,
@@ -140,6 +149,22 @@ public struct CodexCLIContinuation: Sendable {
     let suffix = try Self.parse(data)
     guard suffix.utf8.count <= maxOutputBytes else { throw Failure.outputLimitExceeded }
     return suffix
+  }
+
+  static func verifyGlobalInstructions(at home: URL) throws {
+    for name in ["AGENTS.override.md", "AGENTS.md"] {
+      do {
+        let attributes = try FileManager.default.attributesOfItem(atPath: home.appendingPathComponent(name).path)
+        guard attributes[.type] as? FileAttributeType == .typeRegular,
+          (attributes[.size] as? NSNumber)?.int64Value == 0
+        else { throw Failure.unverifiedGlobalInstructions }
+      } catch let error as NSError where error.domain == NSCocoaErrorDomain
+        && [NSFileNoSuchFileError, NSFileReadNoSuchFileError].contains(error.code) {
+        // A missing file contributes no global instructions.
+      } catch {
+        throw Failure.unverifiedGlobalInstructions
+      }
+    }
   }
 
   static func parse(_ data: Data) throws -> String {
@@ -184,6 +209,7 @@ private extension CodexCLIContinuation.Failure {
     switch self {
     case .invalidLimits: code = .providerInputUnsupported
     case .unverifiedCatalog, .unsupportedVersion: code = .providerMismatch
+    case .unverifiedGlobalInstructions: code = .providerUnconfigured
     case .invalidEventStream: code = .providerProtocolError
     case .outputLimitExceeded, .process(.outputLimitExceeded): code = .outputLimitExceeded
     case .process(.timedOut): code = .providerTimedOut
