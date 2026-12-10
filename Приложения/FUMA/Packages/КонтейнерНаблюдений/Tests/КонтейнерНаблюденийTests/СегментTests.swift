@@ -4,6 +4,22 @@ import Testing
 @testable import КонтейнерНаблюдений
 
 struct СегментTests {
+    @Test func размерГруппыСовпадаетСПриростомНаГраницеФрагмента() throws {
+        let путь = try корень()
+        defer { try? FileManager.default.removeItem(at: путь) }
+        let запись = try Сегмент(кореньДанных: путь, запись: true)
+        let файл = путь.appendingPathComponent("сегмент.fumobs")
+        for размер in [0, Пределы.фрагмент - 1, Пределы.фрагмент, Пределы.фрагмент + 1] {
+            let описание = ОписаниеНаблюдения(идентификатор: "размер-\(размер)", тип: "вход", источник: "объём")
+            let до = запись.рост
+            let начало = try Data(contentsOf: файл).count
+            let ожидаемый = try Сегмент.размерГруппы(описание, размерДанных: размер)
+            #expect(запись.рост == до)
+            _ = try запись.добавить(описание, данные: Data(repeating: 1, count: размер))
+            #expect(try Data(contentsOf: файл).count - начало == ожидаемый)
+        }
+    }
+
     @Test func ростПоИсточникам() throws {
         let путь = try корень()
         defer { try? FileManager.default.removeItem(at: путь) }
