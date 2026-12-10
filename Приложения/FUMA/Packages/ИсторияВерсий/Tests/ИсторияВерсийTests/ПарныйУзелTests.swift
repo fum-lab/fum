@@ -187,9 +187,32 @@ func парныйУзелВосстанавливаетОбеВетви(пред
             .resourceValues(forKeys: [.fileSizeKey]).fileSize
         print("Третий шаг \(хранение.rawValue): \(байты ?? -1) байт, медиана \(замеры.sorted()[4])")
     }
+    let файл = каталог.appendingPathComponent("сегмент.fumobs")
+    let доЧтения = try Data(contentsOf: файл)
+    var открытия: [Duration] = []
+    var чтения: [Duration] = []
+    for _ in 0..<9 {
+        let старт = часы.now
+        let читатель = try ИсторияПарногоУзлаFUMA(открыть: каталог, толькоЧтение: true)
+        let открыт = часы.now
+        let чтение = try читатель.восстановление()
+        let восстановлен = часы.now
+        открытия.append(старт.duration(to: открыт))
+        чтения.append(старт.duration(to: восстановлен))
+        #expect(чтение.снимок == стоПять)
+        #expect(чтение.вычислено == (хранение == .входы ? 3 : хранение == .снимки ? 0 : 1))
+    }
+
+    let читатель = try ИсторияПарногоУзлаFUMA(открыть: каталог, толькоЧтение: true)
     let носитель = try Сегмент(кореньДанных: каталог, запись: false)
-    let размерСегмента = try каталог.appendingPathComponent("сегмент.fumobs")
-        .resourceValues(forKeys: [.fileSizeKey]).fileSize
+    #expect(throws: ОшибкаКонтейнера.толькоЧтение) { try читатель.перейти(.отменить) }
+    #expect(try читатель.снимок() == стоПять)
+    #expect(try Data(contentsOf: файл) == доЧтения)
+    let размер = try файл.resourceValues(forKeys: [.fileSizeKey, .fileAllocatedSizeKey])
+    let размерСегмента = размер.fileSize
+    print("Открытие и чтение \(хранение.rawValue): \(размерСегмента ?? -1) байт, "
+        + "выделено \(размер.fileAllocatedSize ?? -1) байт, "
+        + "открытие \(открытия.sorted()[4]), до снимка \(чтения.sorted()[4])")
     #expect(носитель.рост.reduce(0) { $0 + $1.байт } == размерСегмента)
     print("Рост по записям \(хранение.rawValue) \(носитель.рост.map(\.байт))")
     let сохранённые = try носитель.записи.dropFirst().map {
