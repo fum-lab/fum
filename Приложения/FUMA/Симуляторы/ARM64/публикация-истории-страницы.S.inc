@@ -33,6 +33,11 @@
     mov w0, #1
     ret x26
 
+    .set page_history_inputs, (3 * 8)
+    .set page_history_links, (5 * 8)
+    .set page_history_sector_result, 8
+    .set page_history_sector_reserve, (512 - page_history_sector_result)
+
 // 1 — опубликовать результат, 2 — остановиться после записи данных.
 .LpagePublishHistory:
     cmp x11, #2
@@ -55,7 +60,7 @@
     ldr x20, [x10, #8]
     tst x20, #7
     b.ne .Lfailure
-    ldr x11, =(page_bytes + 64)
+    ldr x11, =(page_bytes + page_history_inputs + page_history_links)
     add x21, x20, x11
     cmp x21, #(3 * page_bytes)
     b.hi .Lfailure
@@ -73,6 +78,12 @@
     stp x20, x21, [x10, #104]
     mov x11, #(3 * page_bytes)
     str x11, [x10, #120]
+    // В журнале отдельно храним полезные данные, резерв секторов
+    // и выравнивание. Текущий писатель допускает уже выровненные начала.
+    mov x11, #(page_history_inputs + page_history_links + page_sectors * page_history_sector_result)
+    mov x12, #(page_sectors * page_history_sector_reserve)
+    stp x11, x12, [x10, #128]
+    str xzr, [x10, #144]
 #endif
     str x21, [x10, #8]
     adr x22, .LpageJournal
@@ -97,9 +108,9 @@
     bl .Lcompute
     cmp x1, #1
     b.ne .Lfailure
-    str x0, [x22], #8
+    str x0, [x22], #page_history_sector_result
     add w10, w21, #0x20
-    mov w11, #504
+    mov w11, #page_history_sector_reserve
 .LpageFillProducedSector:
     strb w10, [x22], #1
     subs w11, w11, #1
@@ -158,5 +169,5 @@
 #ifdef FUMA_PAGE_ADDRESS_TIMING
     .balign 8
 .LpageAllocationMagic:
-    .ascii "FUMALC01"
+    .ascii "FUMALC02"
 #endif
