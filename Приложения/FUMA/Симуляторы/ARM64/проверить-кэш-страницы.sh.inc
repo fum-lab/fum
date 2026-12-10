@@ -564,8 +564,9 @@ if "$page_cache_provenance"; then
         cmp <(head -c "$((272*512))" "$expected") <(head -c "$((272*512))" "$disk")
         printf 'Apple VM: один кадр, адреса 4120 → 4400 → 4120 в одном запуске\n'
         for refusal in wrong-semantics budget missing-leaf corrupt-observation view-missing-source mixed-wrong-semantics \
-            nested-missing-source nested-cycle nested-budget; do
-            /usr/bin/perl -MCompress::Raw::Zlib=crc32 -0777 -pe 'BEGIN { $variant=shift @ARGV }
+            nested-missing-source nested-cycle nested-budget \
+            nested-missing-source-receipt nested-cycle-receipt nested-budget-receipt; do
+            /usr/bin/perl -MCompress::Raw::Zlib=crc32 -0777 -pe 'BEGIN { $variant=shift @ARGV; $receipt=($variant =~ s/-receipt$//) }
                 substr($_,32,8)=pack("Q<",8280);
                 substr($_,88,8)=pack("Q<",$variant eq "budget" ? 11 : 12);
                 substr($_,119*512,512)="\0"x512 if $variant eq "missing-leaf";
@@ -589,6 +590,7 @@ if "$page_cache_provenance"; then
                     substr($_,$header+508,4)=pack("V",crc32(substr($_,$header,508)));
                 }
                 if ($variant =~ /^nested-/) {
+                    substr($_,120,8)=pack("Q<",$receipt);
                     substr($_,32,8)=pack("Q<",4440);
                     substr($_,88,8)=pack("Q<",$variant eq "nested-budget" ? 30 : 31);
                     substr($_,136*512,512)="\0"x512 if $variant eq "nested-missing-source";
@@ -610,9 +612,36 @@ if "$page_cache_provenance"; then
             status=0
             guest_pages > "$temp/three-bank-refusal.stdout" 2> "$temp/three-bank-refusal.stderr" || status=$?
             printf 'Apple VM: отказ восстановления, %s — код %s\n' "$refusal" "$status"
-            [[ $status == 4 && ! -s "$temp/three-bank-refusal.stdout" ]] || exit 1
-            cmp <(printf 'FUMA:VZ:TIMEOUT\n') "$temp/three-bank-refusal.stderr"
-            cmp "$expected" "$disk"
+            if [[ $refusal == *-receipt ]]; then
+                [[ $status == 0 && ! -s "$temp/three-bank-refusal.stderr" ]]
+                cmp <(printf 'FUMA:VZ:PSCI:OFF\n') "$temp/three-bank-refusal.stdout"
+                /usr/bin/perl -MCompress::Raw::Zlib=crc32 -e '
+                    local $/;
+                    sub read_file {
+                        open(my $file,"<:raw",$_[0]) or die $!;
+                        return <$file>;
+                    }
+                    my ($variant,$disk,$before)=@ARGV;
+                    ($disk,$before)=map { read_file($_) } ($disk,$before);
+                    my $receipt=substr($disk,87*512,512);
+                    die "rejection receipt" unless substr($receipt,0,8) eq "FUMREJ01"
+                        && crc32(substr($receipt,0,508))==unpack("V",substr($receipt,508,4));
+                    my ($root,$source,$code,$depth)=unpack("Q<4",substr($receipt,8,32));
+                    my %expected=(
+                        "nested-missing-source-receipt"=>[4120,1,1],
+                        "nested-cycle-receipt"=>[4440,2,1],
+                        "nested-budget-receipt"=>[4280,3,0]
+                    );
+                    die "rejection reason" unless $root==4440 && "@{$expected{$variant}}" eq "$source $code $depth";
+                    substr($disk,87*512,512)=substr($before,87*512,512);
+                    die "rejection changed disk" unless $disk eq $before;
+                    print "Apple VM: подтверждена причина $code, источник $source, глубина $depth\n";
+                ' -- "$refusal" "$disk" "$expected"
+            else
+                [[ $status == 4 && ! -s "$temp/three-bank-refusal.stdout" ]] || exit 1
+                cmp <(printf 'FUMA:VZ:TIMEOUT\n') "$temp/three-bank-refusal.stderr"
+                cmp "$expected" "$disk"
+            fi
         done
     fi
     return 0

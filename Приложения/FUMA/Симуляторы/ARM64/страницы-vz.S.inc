@@ -815,7 +815,7 @@
     adr x14, .Lsector
     ldr x14, [x14, #88]
     cmp x13, x14
-    b.hi .Lfailure
+    b.hi .LpageRangeBudgetRejected
     str w11, [x10]
     ret
 
@@ -886,7 +886,7 @@
     str x13, [x10, #24]
     ldr x11, [x10, #56]
     cmp x12, x11
-    b.hs .Lfailure
+    b.hs .LpageRangeOrderRejected
     cmp x21, #17
     b.hi .Lfailure
     cmp x21, #2
@@ -908,7 +908,7 @@
     mov w1, #1
     bl .LpageChargeRangeReads
     bl .LpageReadHistoryPublication
-    cbnz w0, .Lfailure
+    cbnz w0, .LpageRangeHeaderRejected
     page_range_state
     ldr x12, [x10, #48]
     adr x10, .LpageHistoryHeader
@@ -1041,7 +1041,40 @@
     str w11, [x10]
     ret x26
 
+// Квитанция отказа разрешается отдельно и не публикует кадр или кэш.
+.LpageRangeHeaderRejected:
+    page_range_state
+    ldr x12, [x10, #48]
+    mov x13, #1
+    b .LpageRejectRange
+.LpageRangeOrderRejected:
+    mov x13, #2
+    b .LpageRejectRange
+.LpageRangeBudgetRejected:
+    mov x13, #3
+.LpageRejectRange:
+    adr x10, .Lsector
+    ldr x11, [x10, #120]
+    cmp x11, #1
+    b.ne .Lfailure
+    ldr x10, .LpageRangeRootAddress
+    adr x14, .LpageIndexedReceipt
+    ldr x11, .LpageRangeRejectionMagic
+    stp x11, x10, [x14]
+    stp x12, x13, [x14, #16]
+    ldr w11, .LpageRangeDepth
+    str x11, [x14, #32]
+    ldr x0, =page_address
+    adr x10, .LpageL3
+    ubfx x11, x0, #12, #9
+    ldr x12, [x10, x11, lsl #3]
+    cbnz x12, .Lfailure
+    bl .LpageWriteIndexedReceipt
+    b .Lstop
+
     .balign 8
+.LpageRangeRejectionMagic:
+    .ascii "FUMREJ01"
 .LpageObservationMagic:
     .ascii "FUMOBS01"
 .LpageRangesMagic:
@@ -1118,6 +1151,9 @@
     str x11, [x10, #48]
     mov x11, #1
     str x11, [x10, #56] // Один целевой кадр; общая страница отображена отдельно.
+    mov x30, x26
+.LpageWriteIndexedReceipt:
+    mov x26, x30
     mov x0, #87
     adr x1, .LpageInput
     bl .LpageReadHistorySector
