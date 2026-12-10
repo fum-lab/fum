@@ -264,16 +264,51 @@ if "$page_cache_provenance"; then
                          {"начало":8192,"конец":12287,"sha256":$late}]}
         ' > "$projection_dir/три-банка.json"
         third_root=$(shasum -a 256 < "$projection_dir/три-банка.json" | cut -d' ' -f1)
-        "$probe" восстановить-страницу-из-каталога "$temp" "$projection_dir/три-банка.json" \
-            "$third_root" "$temp/unix-cache" 4200 > "$temp/third-unix.json"
-        cmp "$temp/expected-4200.bin" "$temp/unix-cache/4200.bin"
-        "$probe" полный-индекс-apple-vm "$projection_dir/три-банка.json" "$third_root" \
+        graph_dir="$temp/graphs"
+        original_relative=${graph#"$repo/"}
+        mkdir -p "$graph_dir/$(dirname "$original_relative")" "$temp/before-cache" "$temp/after-cache"
+        cp "$graph" "$graph_dir/$original_relative"
+        cp "$temp/alternate.json" "$graph_dir/alternate.json"
+        cp "$recipe_page" "$temp/expected-4120.bin"
+        dd if="$temp/history" of="$temp/expected-8280.bin" bs=1 skip=4184 count=4096 2>/dev/null
+        active_catalog="$projection_dir/опубликованный.json"
+        jq -e '."сегменты" |= .[0:2]' "$projection_dir/три-банка.json" > "$active_catalog"
+        cp "$active_catalog" "$temp/before-catalog.json"
+        before_sha=$(shasum -a 256 < "$active_catalog" | cut -d' ' -f1)
+        publish_three_banks() {
+            local rc=0
+            "$probe" дописать-каталог-страниц "$active_catalog" "$before_sha" \
+                "$projection_dir/три-банка.json" "$third_root" "$1" || rc=$?
+            [[ $rc == 75 ]]
+        }
+        check_unix_page() {
+            local sha=$1 cache=$2 address=$3
+            "$probe" восстановить-страницу-из-каталога "$graph_dir" "$active_catalog" \
+                "$sha" "$cache" "$address" > "$cache/$address.json"
+            jq -e '."вычислений" == 8' "$cache/$address.json" >/dev/null
+            cmp "$temp/expected-$address.bin" "$cache/$address.bin"
+        }
+        publish_three_banks --остановить-до-замены
+        cmp "$active_catalog" "$temp/before-catalog.json"
+        check_unix_page "$before_sha" "$temp/before-cache" 4120
+        check_unix_page "$before_sha" "$temp/before-cache" 4200
+        if "$probe" восстановить-страницу-из-каталога "$graph_dir" "$active_catalog" \
+            "$before_sha" "$temp/before-cache" 8280 > "$temp/unpublished.stdout" 2> "$temp/unpublished.stderr"; then
+            exit 1
+        fi
+        [[ ! -s "$temp/unpublished.stdout" && ! -e "$temp/before-cache/8280.bin" ]]
+        grep -q 'неизвестныйАдрес' "$temp/unpublished.stderr"
+        publish_three_banks --остановить-после-замены
+        cmp "$active_catalog" "$projection_dir/три-банка.json"
+        for third_address in 4120 4200 8280; do
+            check_unix_page "$third_root" "$temp/after-cache" "$third_address"
+        done
+        printf 'Unix: после остановок сохранился префикс 4120, 4200 и добавился 8280\n'
+        "$probe" полный-индекс-apple-vm "$active_catalog" "$third_root" \
             2:4120 7:4200 17:8280 "$temp/three-bank-index.raw"
         translate_arithmetic "$temp/alternate.json" |
             jq -ej '."результат"."значение" | fromjson | .arm64 | strings' |
             sed -e 's/_fum_arithmetic/_fum_alternate/g' -e 's/Lrange/Lalternate_range/g' > "$temp/alternate.s"
-        cp "$recipe_page" "$temp/expected-4120.bin"
-        dd if="$temp/history" of="$temp/expected-8280.bin" bs=1 skip=4184 count=4096 2>/dev/null
         for third_address in 4120 4200 8280; do
             graph_slot=0
             source_address=$third_address
