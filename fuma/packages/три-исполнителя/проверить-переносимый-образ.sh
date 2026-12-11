@@ -73,6 +73,6 @@ codesign --force --sign - --entitlements "$arm/../vz.plist" "$temp/vz"
 printf 'Один индекс %s, восстановленные 4096 байт на узел, по %s случаев в Apple VM и QEMU\n' "$index" "$rows"
 if [[ $# == 2 ]]; then
     cp -R -- "$temp/first" "$2"
-    cp -- "$temp/rv64.bin" "$temp/x86_64.bin" "$2/"
+    cp -- "$temp/aarch64.bin" "$temp/rv64.bin" "$temp/x86_64.bin" "$2/"
     printf '%s\n' "$index" > "$2/индекс"
 fi

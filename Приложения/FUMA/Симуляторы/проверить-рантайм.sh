@@ -76,11 +76,18 @@ if [[ $mode == полный ]]; then
     fi
     export FUMA_PAGE_PROFILE
     stage unix-unicode "$host/$architecture" bash "$unicode/проверить-unix.sh" "$architecture" "$output/unix" || :
+    stage unix-image "$host/$architecture" bash "$here/ARM64/проверить-образ-unix.sh" \
+        "$FUMA_PORTABLE_IMAGE" "$architecture" "$output/unix-image" || :
+    rosetta=false
     if /usr/bin/arch -x86_64 /usr/bin/true; then
+        rosetta=true
         stage unix-unicode-rosetta Darwin/x86_64-Rosetta bash "$unicode/проверить-unix.sh" \
             x86_64 "$output/unix-rosetta" || :
+        stage unix-image-rosetta Darwin/x86_64-Rosetta bash "$here/ARM64/проверить-образ-unix.sh" \
+            "$FUMA_PORTABLE_IMAGE" x86_64 "$output/unix-image-rosetta" || :
     else
         skipped unix-unicode-rosetta Darwin/x86_64-Rosetta 'Rosetta недоступна на хосте'
+        skipped unix-image-rosetta Darwin/x86_64-Rosetta 'Rosetta недоступна на хосте'
     fi
     mkdir "$output/vz"
     export FUMA_A64_OUTPUT="$output/vz"
@@ -103,8 +110,23 @@ if [[ $mode == полный ]]; then
     if stage rv-pages QEMU-RV64 bash "$backends/RISC-V/сверить.sh" --страницы "$output/rv-pages" && $pages_ok; then
         stage page-parity Unix+Apple-VM+QEMU bash "$here/ARM64/проверить-страницу-unix.sh" "$probe" \
             --сверить-порядок "$output/rv-pages" "$output/vz" || :
+        if $rosetta; then
+            package="$repo/Прототипы/память-структурирующих-операторов"
+            build=(swift build --package-path "$package" --arch x86_64 --scratch-path "$output/rosetta-build")
+            if stage rosetta-probe Darwin/x86_64-Rosetta "${build[@]}" --jobs 4 --product FUMStructuringOperatorMemoryProbe; then
+                rosetta_probe=$("${build[@]}" --show-bin-path)/FUMStructuringOperatorMemoryProbe
+                stage page-parity-rosetta Rosetta+Apple-VM+QEMU \
+                    /usr/bin/arch -x86_64 /bin/bash "$here/ARM64/проверить-страницу-unix.sh" \
+                    "$rosetta_probe" --сверить-порядок "$output/rv-pages" "$output/vz" || :
+            else
+                skipped page-parity-rosetta Rosetta+Apple-VM+QEMU 'Не собрана проба x86-64'
+            fi
+        else
+            skipped page-parity-rosetta Rosetta+Apple-VM+QEMU 'Rosetta недоступна на хосте'
+        fi
     else
         skipped page-parity Unix+Apple-VM+QEMU 'Один из гостевых прогонов страниц не прошёл'
+        skipped page-parity-rosetta Rosetta+Apple-VM+QEMU 'Один из гостевых прогонов страниц не прошёл'
     fi
     stage vz-unicode-journal Apple-VM bash "$arm" --vz-ucd-журнал || :
     FUMA_RV64_OUTPUT="$output" stage rv-unicode QEMU-RV64 bash "$backends/RISC-V/проверить-выбор-кадра-ucd.sh" --журнал || :
