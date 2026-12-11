@@ -88,7 +88,8 @@ public struct ПредъявлениеМаскиMetal {
     @discardableResult
     public func записать(_ кадр: РастрMetal.Кадр, в текстура: any MTLTexture,
                         команда: any MTLCommandBuffer, размер: РазмерПоверхностиFUMA? = nil,
-                        слойСцены: (any MTLTexture)? = nil)
+                        слойСцены: (any MTLTexture)? = nil,
+                        геометрияЛиста: ГеометрияПредъявленияFUMA? = nil)
         throws -> ГеометрияПредъявленияFUMA {
         let цель = SIMD2(размер?.ширина ?? текстура.width, размер?.высота ?? текстура.height)
         guard текстура.textureType == .type2D, текстура.pixelFormat == .bgra8Unorm,
@@ -105,13 +106,15 @@ public struct ПредъявлениеМаскиMetal {
                   слойСцены.device.registryID == конвейер.device.registryID
             else { throw РастрMetal.Ошибка.команда }
         }
+        let исходник = SIMD2(кадр.ширина, кадр.высота)
+        let геометрия = геометрияЛиста ?? ГеометрияПредъявленияFUMA(исходник: исходник, текстура: цель)
+        guard геометрия.размерИсходника == исходник, геометрия.допустима(текстура: цель)
+        else { throw РастрMetal.Ошибка.команда }
         guard let вычисление = команда.makeComputeCommandEncoder() else { throw РастрMetal.Ошибка.устройство }
         вычисление.setComputePipelineState(конвейер)
         вычисление.setBuffer(кадр.покрытие, offset: 0, index: 0)
         var размер = SIMD2(UInt32(кадр.ширина), UInt32(кадр.высота))
         вычисление.setBytes(&размер, length: MemoryLayout<SIMD2<UInt32>>.stride, index: 1)
-        let геометрия = ГеометрияПредъявленияFUMA(исходник: SIMD2(кадр.ширина, кадр.высота),
-            текстура: цель)
         var прямоугольник = геометрия.прямоугольник
         вычисление.setBytes(&прямоугольник, length: MemoryLayout<SIMD4<UInt32>>.stride, index: 2)
         вычисление.setTexture(текстура, index: 0)
