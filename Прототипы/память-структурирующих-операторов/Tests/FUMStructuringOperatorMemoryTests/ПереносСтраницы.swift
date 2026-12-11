@@ -1,6 +1,25 @@
-import FUMStructuringOperatorMemory
+@testable import FUMStructuringOperatorMemory
 import Foundation
 import Testing
+
+@Test func переводПроверкиСтраницыСовпадаетСГрафом() throws {
+    let источник = try РесурсыОпределений.прочитать("выбор-восстановления-страницы")
+    let определение = try ОпределениеОператора.разобрать(источник)
+    let выход = try ПереводГрафаВSwift.исходник(определение)
+        .replacingOccurrences(of: "import FUMStructuringOperatorMemory\n", with: "")
+        .replacingOccurrences(of: "func выполнитьГраф(", with: "func выполнитьГрафПроверкиСтраницы(")
+    let пакет = URL(fileURLWithPath: #filePath).deletingLastPathComponent()
+        .deletingLastPathComponent().deletingLastPathComponent()
+    let файл = пакет.appending(path: "Sources/FUMStructuringOperatorMemory/ГрафПроверкиСтраницы.swift")
+    #expect(try String(contentsOf: файл, encoding: .utf8) == выход)
+    for (длина, фактический, ответ) in [(4096, "abc", "true"), (4095, "abc", "false"),
+                                        (4096, "abd", "false"), (4095, "abd", "false")] {
+        let вход = #"{"длина":\#(длина),"размерСтраницы":4096,"фактическийSHA256":"\#(фактический)","ожидаемыйSHA256":"abc"}"#
+        let результат = try AutomationExecutor.выполнить(определение, вход: .текст(вход)).результат
+        #expect(результат == .текст(ответ))
+        #expect(try выполнитьГрафПроверкиСтраницы(вход) == ответ)
+    }
+}
 
 @Test func проверенныйПрофильПовторноЧитаетИПроверяетСтраницы() throws {
     let страница = Data(repeating: 0x37, count: 4096)
