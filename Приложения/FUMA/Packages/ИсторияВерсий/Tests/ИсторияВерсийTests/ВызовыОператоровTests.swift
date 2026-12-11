@@ -415,13 +415,25 @@ private func составнойИсходникПакета() -> Data {
     }
     struct Ответ: Decodable {
         let байтовПакета: Int
-        let импорт, первыйВызов, повтор: Double
+        let импорт, проверкаИАктивация, первыйВызов, повтор: Double
         let первыйОтвет, повторённыйОтвет, новыйОтвет: String
         let деактивирован: Bool
     }
     var корень = URL(fileURLWithPath: #filePath)
     for _ in 0..<7 { корень.deleteLastPathComponent() }
     let план = try Data(contentsOf: корень.appendingPathComponent("fuma/packages/история-версий/переход.json"))
+    let пакетСтрок = корень.appendingPathComponent("fuma/packages/строки-fumos")
+    let исходник = try Data(contentsOf: пакетСтрок.appendingPathComponent("определение.json"))
+    let случаи = try #require(JSONSerialization.jsonObject(with:
+        Data(contentsOf: пакетСтрок.appendingPathComponent("случаи.json"))) as? [[String: Any]])
+    func json(_ значение: Any?) throws -> String {
+        guard let объект = значение else { throw ОтказИстории.неверныйВход }
+        return try String(decoding: JSONSerialization.data(withJSONObject: объект, options: [.sortedKeys]), as: UTF8.self)
+    }
+    let проба = try json(случаи[1]["вход"])
+    let ожидание = try json(случаи[1]["ожидание"])
+    let новыйВход = try json(случаи[2]["вход"])
+    let новыйЭталон = try json(случаи[2]["ожидание"])
     let узелА = try создатьКаталогПроверкиИстории("узел-A-\(UUID())")
     let узелБ = try создатьКаталогПроверкиИстории("узел-B-\(UUID())")
     defer {
@@ -431,22 +443,27 @@ private func составнойИсходникПакета() -> Data {
     let запрос: Запрос
     do {
         let история = try ИсторияВызововОператоровFUMA(каталог: узелА, план: план)
-        let пакет = try ПакетОператораFUMA(исходник: составнойИсходникПакета())
+        let пакет = try ПакетОператораFUMA(исходник: исходник)
+        #expect(!пакет.зависимости.isEmpty)
         let ссылка = try история.сохранитьПакет(пакет)
         try история.сохранитьОпределение(пакет.исходник)
-        let вызов = try история.вызвать("7")
+        let вызов = try история.вызвать(проба)
         guard case .текст(let ответ) = try история.повторить(вызов).результат
         else { throw ОтказИстории.неверныйВход }
+        #expect(ответ == ожидание)
         запрос = Запрос(план: план, пакет: try каноническиеДанные(история.прочитатьПакет(ссылка)),
-            имя: пакет.идентификатор, проба: "7", ожидание: ответ, новыйВход: "8", путьИсточника: узелА.path)
+            имя: пакет.идентификатор, проба: проба, ожидание: ожидание, новыйВход: новыйВход, путьИсточника: узелА.path)
     }
-    let бинарник = программаПроверкиПовтораУзла()
-    let отпечаток = try sha256Digest(Data(contentsOf: бинарник))
+    let исходныйБинарник = программаПроверкиПовтораУзла()
+    let бинарник = узелБ.appendingPathComponent("проверка-повтора-узла")
+    try FileManager.default.copyItem(at: исходныйБинарник, to: бинарник)
+    let отпечаток = try sha256Digest(Data(contentsOf: исходныйБинарник))
+    #expect(try sha256Digest(Data(contentsOf: бинарник)) == отпечаток)
     let процесс = Process()
     процесс.executableURL = URL(fileURLWithPath: "/usr/bin/sandbox-exec")
     процесс.currentDirectoryURL = узелБ
     процесс.arguments = ["-p",
-        "(version 1) (allow default) (deny network*) (deny file-read* (subpath \"\(узелА.path)\"))",
+        "(version 1) (allow default) (deny network*) (deny file-read* (subpath \"\(узелА.path)\") (subpath \"\(корень.path)\"))",
         бинарник.path, ".", "--перенести-пакет"]
     процесс.environment = ["PATH": узелБ.path, "HOME": узелБ.path]
     let вход = узелБ.appendingPathComponent("запрос.json")
@@ -473,6 +490,6 @@ private func составнойИсходникПакета() -> Data {
     let ответ = try JSONDecoder().decode(Ответ.self, from: Data(contentsOf: выход))
     #expect(ответ.байтовПакета == запрос.пакет.count)
     #expect(ответ.первыйОтвет == запрос.ожидание && ответ.повторённыйОтвет == запрос.ожидание)
-    #expect(ответ.новыйОтвет == "16" && ответ.деактивирован)
-    print("Пакет A → B: \(ответ.байтовПакета) байт; импорт \(ответ.импорт) с; первый вызов \(ответ.первыйВызов) с; повтор \(ответ.повтор) с")
+    #expect(ответ.новыйОтвет == новыйЭталон && ответ.деактивирован)
+    print("Пакет A → B: \(ответ.байтовПакета) байт; импорт \(ответ.импорт) с; проверка и активация \(ответ.проверкаИАктивация) с; первый вызов \(ответ.первыйВызов) с; повтор \(ответ.повтор) с")
 }
