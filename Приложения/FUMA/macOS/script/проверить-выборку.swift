@@ -147,7 +147,7 @@ struct СеансПроверки {
             "editor_replay_input_record", "editor_read_size_feed", "editor_replay_scroll", "editor_replay_layout", "editor_measure_input",
             "editor_test_surface", "editor_test_attention", "editor_test_delayed_pointer",
             "editor_test_pixels", "editor_test_restore_pointer", "editor_snapshot_history", "editor_test_continue_history",
-            "editor_scene_state", "editor_scene_press", "editor_test_scene_click"]
+            "editor_scene_state", "editor_scene_press", "editor_test_scene_click", "editor_test_scene_accessibility"]
         else { throw ОтказПроверки.результат("список инструментов") }
     }
 
@@ -1932,6 +1932,12 @@ func выполнить() throws {
                   новый["lastPixelBGRA"] as? [Int] == снимок["lastPixelBGRA"] as? [Int]
             else { throw ОтказПроверки.результат("щелчок не изменил предъявленный слой") }
             print("Щелчок AppKit: редакция 0 → 1, кадр \(кадр) → \(следующийКадр), текстура Metal изменилась.")
+            let доступность = try сеанс.инструмент("editor_test_scene_accessibility", [:])
+            guard доступность["label"] as? String == "Сигнал", доступность["revision"] as? Int == 2,
+                  let кадрДоступности = доступность["frame"] as? Int, кадрДоступности == следующийКадр + 1
+            else { throw ОтказПроверки.результат("действие доступности кнопки") }
+            try сеанс.ждатьКадр(кадрДоступности)
+            print("Кнопка доступности «Сигнал»: редакция 1 → 2, предъявление подтверждено.")
         }
         print(нуженПоказ ? "FUMA: верхний угол белый, нижний показывает сцену."
             : "FUMA: снимок сцены загружен, ввод принят.")

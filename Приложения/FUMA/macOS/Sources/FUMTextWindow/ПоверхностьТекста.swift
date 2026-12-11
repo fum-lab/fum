@@ -73,6 +73,12 @@ final class ПоверхностьТекста: NSObject, NSApplicationDelegate,
         полотно.setAccessibilityElement(true)
         полотно.setAccessibilityRole(.staticText)
         полотно.setAccessibilityLabel("Текст FUMA")
+        if let кнопка = сеанс.кнопкаСцены {
+            полотно.опубликоватьКнопкуСцены(подпись: кнопка.подпись) { [weak self] in
+                guard let self, проверитьДоступПоверхности() else { return false }
+                return (try? сеанс.нажатьКнопкуПредъявленнойСцены(адрес: кнопка.адрес)) == true
+            }
+        }
         полотно.прочитатьТекст = { [weak сеанс] in
             guard let сеанс, (try? сеанс.проверитьЧтениеДоски()) != nil else { return nil }
             return сеанс.текстДляДоступности

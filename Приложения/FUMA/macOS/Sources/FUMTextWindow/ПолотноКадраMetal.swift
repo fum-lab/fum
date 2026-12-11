@@ -130,6 +130,45 @@ struct ПолотноКадраMetal {
             super.mouseDown(with: событие)
         }
 
+        final class ДоступнаяКнопкаСцены: NSAccessibilityElement {
+            private let рамка: @MainActor @Sendable () -> NSRect
+            private let нажать: @MainActor @Sendable () -> Bool
+
+            init(рамка: @escaping @MainActor @Sendable () -> NSRect,
+                 нажать: @escaping @MainActor @Sendable () -> Bool) {
+                self.рамка = рамка
+                self.нажать = нажать
+                super.init()
+            }
+
+            override func accessibilityFrame() -> NSRect {
+                guard Thread.isMainThread else { return .zero }
+                return MainActor.assumeIsolated(рамка)
+            }
+
+            override func accessibilityPerformPress() -> Bool {
+                guard Thread.isMainThread else { return false }
+                return MainActor.assumeIsolated(нажать)
+            }
+        }
+
+        func опубликоватьКнопкуСцены(подпись: String, нажать: @escaping @MainActor @Sendable () -> Bool) {
+            let кнопка = ДоступнаяКнопкаСцены(рамка: { [weak self] in
+                guard let self, let окно = window else { return .zero }
+                let границы = bounds
+                let верх = isFlipped ? 0.625 : 0.125
+                let область = NSRect(x: границы.minX + границы.width * 0.25,
+                    y: границы.minY + границы.height * верх,
+                    width: границы.width * 0.5, height: границы.height * 0.25)
+                return окно.convertToScreen(convert(область, to: nil))
+            }, нажать: нажать)
+            кнопка.setAccessibilityParent(self)
+            кнопка.setAccessibilityElement(true)
+            кнопка.setAccessibilityRole(.button)
+            кнопка.setAccessibilityLabel(подпись)
+            setAccessibilityChildren([кнопка])
+        }
+
         func проверочноеНажатие(x: Int, y: Int) throws {
             guard let окно = window, let поверхность = поверхность(),
                   (0..<поверхность.ширина).contains(x), (0..<поверхность.высота).contains(y)
