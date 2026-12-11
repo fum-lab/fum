@@ -151,44 +151,7 @@ final class СеансОкнаТекста: ObservableObject {
     private let журналКнопкиСцены: ЖурналКнопкиСцены?
     private(set) var редакцияСцены = 0
 
-    struct КнопкаСцены: Decodable {
-        let адрес: String
-        let подпись: String
-    }
-
-    var кнопкаСцены: КнопкаСцены? { снимокСлояСцены?.кнопка }
-
-    private struct СнимокСлояСцены: Decodable {
-        let схема: String
-        let цвет: [Double]
-        let кнопка: КнопкаСцены?
-
-        func текстура(устройство: any MTLDevice, редакция: Int = 0) throws -> any MTLTexture {
-            guard схема == "fum.снимок-кадра-сцены.1", цвет.count == 3,
-                  цвет.allSatisfy({ (0...1).contains($0) }) else { throw ОтказИстории.неверныйВход }
-            let описание = MTLTextureDescriptor.texture2DDescriptor(pixelFormat: .bgra8Unorm, width: кнопка == nil ? 1 : 4, height: кнопка == nil ? 1 : 4,
-                mipmapped: false)
-            описание.storageMode = .shared
-            описание.usage = .shaderRead
-            guard let текстура = устройство.makeTexture(descriptor: описание)
-            else { throw РастрMetal.Ошибка.устройство }
-            let пиксель = цвет.reversed().map { UInt8(($0 * 255).rounded()) } + [255]
-            let цвет = ЦветКнопкиСцены(редакция: редакция)
-            let цветКнопки = [цвет.синий, цвет.зелёный, цвет.красный, 255]
-            let сторона = описание.width
-            let пиксели = (0..<(сторона * сторона)).flatMap { индекс in
-                let x = индекс % сторона
-                let y = индекс / сторона
-                let кнопка = сторона > 1 && ГеометрияКнопкиСцены.содержитТексель(x: x, y: y, сторона: сторона)
-                return кнопка ? цветКнопки : пиксель
-            }
-            пиксели.withUnsafeBytes { байты in
-                текстура.replace(region: MTLRegionMake2D(0, 0, сторона, сторона), mipmapLevel: 0,
-                    withBytes: байты.baseAddress!, bytesPerRow: сторона * 4)
-            }
-            return текстура
-        }
-    }
+    var кнопкаСцены: СнимокСлояСцены.КнопкаСцены? { снимокСлояСцены?.кнопка }
 
     private let таблицы: [Раскладка: ТаблицаКлавишFUMA]
     private let графЛистов: ОпределениеОператора?
@@ -2214,5 +2177,31 @@ final class СеансОкнаТекста: ObservableObject {
             поле: сПолями ? полеЛиста : 0,
             запрошеннаяПерваяСтрока: запрошеннаяПерваяСтрока, меткаУдаления: меткаУдаления,
             границыUTF8: границыUTF8, профильГрафем: память.профильГрафем, зеркально: зеркально)
+    }
+}
+
+private extension СнимокСлояСцены {
+    func текстура(устройство: any MTLDevice, редакция: Int = 0) throws -> any MTLTexture {
+        let палитра: (фон: [UInt8], кнопка: [UInt8])
+        do { палитра = try цвета(редакция: редакция) }
+        catch { throw ОтказИстории.неверныйВход }
+        let описание = MTLTextureDescriptor.texture2DDescriptor(pixelFormat: .bgra8Unorm, width: кнопка == nil ? 1 : 4, height: кнопка == nil ? 1 : 4,
+            mipmapped: false)
+        описание.storageMode = .shared
+        описание.usage = .shaderRead
+        guard let текстура = устройство.makeTexture(descriptor: описание)
+        else { throw РастрMetal.Ошибка.устройство }
+        let сторона = описание.width
+        let пиксели = (0..<(сторона * сторона)).flatMap { индекс in
+            let x = индекс % сторона
+            let y = индекс / сторона
+            let кнопка = сторона > 1 && ГеометрияКнопкиСцены.содержитТексель(x: x, y: y, сторона: сторона)
+            return кнопка ? палитра.кнопка : палитра.фон
+        }
+        пиксели.withUnsafeBytes { байты in
+            текстура.replace(region: MTLRegionMake2D(0, 0, сторона, сторона), mipmapLevel: 0,
+                withBytes: байты.baseAddress!, bytesPerRow: сторона * 4)
+        }
+        return текстура
     }
 }
