@@ -1,6 +1,55 @@
 import Foundation
 import FUMStructuringOperatorMemory
 
+struct СтраницыЗаписиРедактораFUMA: Codable, Equatable {
+    struct Страница: Codable, Equatable {
+        let адрес: ЛогическийАдресFUMOS
+        let sha256: String
+    }
+
+    let длина: Int
+    let страницы: [Страница]
+
+    func прочитать(_ адрес: ЛогическийАдресFUMOS, из снимок: СнимокТекстовогоРедактораFUMA) throws -> Data {
+        guard let индекс = страницы.firstIndex(where: { $0.адрес == адрес })
+        else { throw ОтказИстории.неверныйВход }
+        let размер = СтраницыИсторииРедактораFUMA.размерСтраницы
+        let байты = try СтраницыИсторииРедактораFUMA.закодировать(снимок)
+        let начало = индекс * размер
+        guard байты.count == длина, начало < байты.count else { throw ОтказИстории.неверныйВход }
+        let профиль = try JSONSerialization.data(withJSONObject: [
+            "схема": "fum.эталон-восстановления-страницы.2", "размерСтраницы": размер, "рецепты": [],
+            "наблюдения": [["адресРезультата": адрес.смещение, "страницаSHA256": страницы[индекс].sha256]],
+        ], options: [.sortedKeys])
+        let итог = try ВосстановлениеСтраницыFUMA.прочитать(
+            адрес: адрес.смещение, профиль: профиль, отпечатокПрофиля: СтраницыИсторииРедактораFUMA.отпечаток(профиль),
+            кэш: nil, прочитатьНаблюдение: { _ in СтраницыИсторииРедактораFUMA.страница(байты, с: начало) },
+            прочитатьГраф: { _ in throw ОтказИстории.неверныйВход })
+        return итог.байты
+    }
+
+    struct Распределение {
+        // Адреса в этом пространстве действуют в пределах одного журнала.
+        private var следующий = ЛогическийАдресFUMOS(пространство: 1, смещение: 4096)
+        private var адреса: [String: ЛогическийАдресFUMOS] = [:]
+
+        mutating func разместить(_ снимок: СнимокТекстовогоРедактораFUMA) throws -> СтраницыЗаписиРедактораFUMA {
+            let байты = try СтраницыИсторииРедактораFUMA.закодировать(снимок)
+            let размер = СтраницыИсторииРедактораFUMA.размерСтраницы
+            let страницы = try stride(from: 0, to: байты.count, by: размер).map { начало in
+                let страница = СтраницыИсторииРедактораFUMA.страница(байты, с: начало)
+                let хэш = СтраницыИсторииРедактораFUMA.отпечаток(страница)
+                if let адрес = адреса[хэш] { return Страница(адрес: адрес, sha256: хэш) }
+                let адрес = следующий
+                следующий = try следующий.сдвинуть(на: UInt64(размер))
+                адреса[хэш] = адрес
+                return Страница(адрес: адрес, sha256: хэш)
+            }
+            return .init(длина: байты.count, страницы: страницы)
+        }
+    }
+}
+
 extension ХранилищеВерсийFUMA where Снимок == СнимокТекстовогоРедактораFUMA {
     private static var имяКаталогаСтраниц: String { "логические-страницы" }
     private static var имяОтпечаткаКарты: String { "карта.sha256" }
@@ -50,22 +99,22 @@ public struct СтраницыИсторииРедактораFUMA {
         let версии: [Запись]
     }
 
-    private static let размерСтраницы = 4096
+    fileprivate static let размерСтраницы = 4096
     private let каталог: URL
     private let карта: Карта
     private let читатель: ВосстановлениеСтраницыFUMA.ЧитательПрофиля
 
-    private static func отпечаток(_ байты: Data) -> String {
+    fileprivate static func отпечаток(_ байты: Data) -> String {
         String(sha256Digest(байты).dropFirst("sha256:".count))
     }
 
-    private static func закодировать(_ снимок: СнимокТекстовогоРедактораFUMA) throws -> Data {
+    fileprivate static func закодировать(_ снимок: СнимокТекстовогоРедактораFUMA) throws -> Data {
         let кодировщик = JSONEncoder()
         кодировщик.outputFormatting = [.sortedKeys]
         return try кодировщик.encode(снимок)
     }
 
-    private static func страница(_ байты: Data, с начало: Int) -> Data {
+    fileprivate static func страница(_ байты: Data, с начало: Int) -> Data {
         let длина = min(размерСтраницы, байты.count - начало)
         var страница = Data(байты[начало..<(начало + длина)])
         страница.append(Data(repeating: 0, count: размерСтраницы - длина))
