@@ -65,14 +65,7 @@ build_graph altered "$normalization" "$output/altered.json"
 perl "$own/../ARM64/собрать-начальный-журнал.pl" "$output/journal.bin" "$output/queries.inc"
 expected='FUMA:LINUX:RV64:OK'
 if [[ $# == 2 ]]; then
-    perl -0777 -i -pe '
-        my $count = unpack("Q<", substr($_,8,8));
-        my $journal = $_;
-        my @records = grep { unpack("Q<", substr($journal,16+32*$_,8)) == 9 } 0..$count-1;
-        die "missing GCB resource\n" unless @records == 1;
-        my $offset = unpack("Q<", substr($_,32+32*$records[0],8));
-        substr($_, $offset, 1) ^= "\x01";
-    ' "$output/journal.bin"
+    perl "$own/../подменить-ресурс-ucd.pl" "$output/journal.bin"
     expected='FUMA:LINUX:RV64:NO'
 fi
 journal_bytes=$(wc -c < "$output/journal.bin")

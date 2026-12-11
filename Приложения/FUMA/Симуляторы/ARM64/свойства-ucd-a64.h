@@ -403,8 +403,14 @@ static uint64_t property_counter(void) {
     uint64_t value;
 #ifdef __riscv
     __asm__ volatile ("rdtime %0" : "=r"(value) :: "memory");
-#else
+#elif defined(__aarch64__)
     __asm__ volatile ("isb; mrs %0, CNTVCT_EL0" : "=r"(value) :: "memory");
+#elif defined(__x86_64__)
+    uint32_t low, high;
+    __asm__ volatile ("lfence; rdtsc" : "=a"(low), "=d"(high) :: "memory");
+    value = ((uint64_t)high << 32) | low;
+#else
+#error Unsupported guest counter
 #endif
     return value;
 }
@@ -447,7 +453,7 @@ int fuma_check_graphemes(const unsigned char *gcb_source, uint32_t gcb_length,
                          const unsigned char *incb_source, uint32_t incb_length,
                          const unsigned char *emoji_source, uint32_t emoji_length) {
     property_measurements.magic = 0x31304d4455435546; // FUCUDM01
-#ifndef __riscv
+#if defined(__aarch64__)
     __asm__ volatile ("mrs %0, CNTFRQ_EL0" : "=r"(property_measurements.frequency));
 #endif
     const PropertySpan sources[] = {{gcb_source,gcb_source + gcb_length},
