@@ -170,7 +170,7 @@ public struct СостояниеВниманияFUMA: Codable, Sendable {
         public let свидетельство: ПредъявлениеFUMA.СвидетельствоСнимка
     }
 
-    public enum Раздел: String, CaseIterable, Sendable { case обращение, выборка, причины, снимок }
+    public enum Раздел: String, Codable, CaseIterable, Sendable { case обращение, выборка, причины, снимок }
     public enum Отказ: Error, Equatable { case нетПрава }
 
     fileprivate struct Проекция: Encodable {
@@ -225,6 +225,23 @@ public struct СостояниеВниманияFUMA: Codable, Sendable {
 public struct ДокументЧтенияВниманияFUMA: Equatable, Sendable {
     fileprivate let сеанс: UUID
     fileprivate let лист: UUID?
+}
+
+/// Подготовленные входы для потребителя в пределах одной ревизии редактора.
+public struct ПодготовленныйКонтекстВниманияFUMA: Codable, Equatable, Sendable {
+    public enum Схема: String, Codable, Sendable { case первая = "fum.контекст-внимания.1" }
+    public enum ВнешниеКаналы: String, Codable, Sendable { case неПодключены = "не-подключены" }
+
+    public struct Ответ: Codable, Equatable, Sendable {
+        public let раздел: СостояниеВниманияFUMA.Раздел
+        public let данные: Data?
+    }
+
+    public let схема: Схема
+    public let ревизия: РевизияРедактораFUMA
+    public let обращение: Int?
+    public let ответы: [Ответ]
+    public let внешниеКаналы: ВнешниеКаналы
 }
 
 /// Допуск назначает доверенная сторона, которая уже установила личность читателя.
@@ -687,19 +704,21 @@ public final class РедакторСИсториейFUMA {
         читатель: UUID, владелец: UUID, разделы: Set<СостояниеВниманияFUMA.Раздел>,
         допуск: РазрешениеЧтенияВниманияFUMA, по ожидаемой: РевизияРедактораFUMA,
         программой программа: ОпределениеОператора, журнал: ЖурналПредъявленияFUMA? = nil
-    ) throws -> [(раздел: СостояниеВниманияFUMA.Раздел, обращение: Int?, данные: Data?)] {
+    ) throws -> ПодготовленныйКонтекстВниманияFUMA {
         guard допуск.документ == документЧтения, допуск.владелец == владелец,
               допуск.читатель == читатель, разделы.isSubset(of: допуск.разделы)
         else { throw СостояниеВниманияFUMA.Отказ.нетПрава }
         guard ожидаемой == ревизия else { throw ОтказПотокаРедактораFUMA.устаревшаяРевизия }
-        guard !разделы.isEmpty else { return [] }
-        let запись = try последнееОбращение(владельца: владелец)
-        return try СостояниеВниманияFUMA.Раздел.allCases.filter { разделы.contains($0) }.map { раздел in
-            guard let запись else { return (раздел, nil, nil) }
-            let данные = try прочитатьОбращение(запись, владелец: владелец, раздел: раздел,
-                по: ожидаемой, программой: программа, журнал: журнал)
-            return (раздел, запись.номер, данные)
+        let запись = разделы.isEmpty ? nil : try последнееОбращение(владельца: владелец)
+        let ответы = try СостояниеВниманияFUMA.Раздел.allCases.filter { разделы.contains($0) }.map { раздел in
+            let данные = try запись.map {
+                try прочитатьОбращение($0, владелец: владелец, раздел: раздел,
+                    по: ожидаемой, программой: программа, журнал: журнал)
+            }
+            return ПодготовленныйКонтекстВниманияFUMA.Ответ(раздел: раздел, данные: данные)
         }
+        return .init(схема: .первая, ревизия: ожидаемой, обращение: запись?.номер,
+            ответы: ответы, внешниеКаналы: .неПодключены)
     }
 
     public func состояниеВнимания(_ внимание: ИсторияВниманияFUMA, номер: Int,
