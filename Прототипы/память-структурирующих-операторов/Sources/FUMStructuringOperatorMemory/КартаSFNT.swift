@@ -6,6 +6,32 @@ public struct КартаSFNT: Sendable {
     public let подтаблица: Range<Int>
     private let номера: [UInt16]
     private let позиции: [Int]
+    private static let программаЗаголовка = Result {
+        try ОпределениеОператора.разобрать(РесурсыОпределений.прочитать("заголовок-cmap4"))
+    }
+
+    struct ЗаголовокФормата4: Decodable {
+        let числоСегментов, резерв, началоМассива: Int
+        let столбцы: [Int]
+    }
+
+    private struct ВходЗаголовка: Encodable {
+        let префикс: [UInt8]
+        let длина: Int
+    }
+
+    static func заголовокФормата4(_ данные: ArraySlice<UInt8>, длина: Int) throws -> ЗаголовокФормата4 {
+        do {
+            let вход = try каноническиеДанные(ВходЗаголовка(префикс: Array(данные.prefix(8)), длина: длина))
+            let ответ = try AutomationExecutor.выполнить(программаЗаголовка.get(),
+                вход: .текст(String(decoding: вход, as: UTF8.self)))
+            guard case .текст(let текст) = ответ.результат else { throw Ошибка.повреждение }
+            return try JSONDecoder().decode(ЗаголовокФормата4.self, from: Data(текст.utf8))
+        } catch {
+            throw Ошибка.повреждение
+        }
+    }
+
     private static let программаСегментов = Result {
         try ОпределениеОператора.разобрать(РесурсыОпределений.прочитать("сегменты-cmap4"))
     }
@@ -40,6 +66,7 @@ public struct КартаSFNT: Sendable {
 
     private struct ПорцияСегментов: Encodable {
         let записи: [[UInt8]]
+        let резерв: [UInt8]
         let предыдущийКонец, словоСмещения, началоМассива, длина: Int
         let последняяПорция: Bool
     }
@@ -91,15 +118,13 @@ public struct КартаSFNT: Sendable {
     }
 
     init(_ байты: [UInt8], формат4 r: Range<Int>, числоГлифов: Int) throws {
-        guard r.lowerBound >= 0, r.upperBound <= байты.count, r.count >= 24,
-              r.count.isMultiple(of: 2), (1...65535).contains(числоГлифов) else { throw Ошибка.повреждение }
-        func слово(_ p: Int) -> Int {
-            Int(байты[r.lowerBound + p]) << 8 | Int(байты[r.lowerBound + p + 1])
-        }
-        let n = слово(6) / 2, массив = 16 + 8 * n
-        guard слово(0) == 4, слово(2) == r.count, n > 0, слово(6) == 2 * n,
-              массив <= r.count, слово(14 + 2 * n) == 0, слово(12 + 2 * n) == 65535
+        guard r.lowerBound >= 0, r.upperBound <= байты.count, (1...65535).contains(числоГлифов)
         else { throw Ошибка.повреждение }
+        let заголовок = try Self.заголовокФормата4(байты[r], длина: r.count)
+        let n = заголовок.числоСегментов
+        let столбцы = заголовок.столбцы
+        let резерв = r.lowerBound + заголовок.резерв
+        let байтыРезерва = Array(байты[резерв..<(резерв + 2)])
         var номера = [UInt16](repeating: 0, count: 65536)
         var позиции = [Int](repeating: -1, count: 65536)
         var сопоставления: [Сопоставление] = []
@@ -112,7 +137,6 @@ public struct КартаSFNT: Sendable {
             }
             сопоставления.removeAll(keepingCapacity: true)
         }
-        let столбцы = [14, 16 + 2 * n, 16 + 4 * n, 16 + 6 * n]
         var предыдущий = -1
         for первый in stride(from: 0, to: n, by: 128) {
             let конец = min(первый + 128, n)
@@ -122,8 +146,8 @@ public struct КартаSFNT: Sendable {
                     return байты[p..<(p + 2)]
                 }
             }
-            let вход = ПорцияСегментов(записи: записи, предыдущийКонец: предыдущий,
-                словоСмещения: столбцы[3] + 2 * первый, началоМассива: массив,
+            let вход = ПорцияСегментов(записи: записи, резерв: байтыРезерва, предыдущийКонец: предыдущий,
+                словоСмещения: столбцы[3] + 2 * первый, началоМассива: заголовок.началоМассива,
                 длина: r.count, последняяПорция: конец == n)
             let сегменты: [Сегмент]
             do {
