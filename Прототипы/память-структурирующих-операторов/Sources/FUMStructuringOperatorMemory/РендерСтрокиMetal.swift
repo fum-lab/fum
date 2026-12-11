@@ -62,6 +62,7 @@ public struct РендерСтрокиMetal {
 
     private let последняяМодель = OSAllocatedUnfairLock(initialState: Optional<МодельНабора>.none)
     private let командыКонтуров = OSAllocatedUnfairLock(initialState: [[[Int]]: [[Int]]]())
+    private let кэшСтрок = OSAllocatedUnfairLock(initialState: ЗапросРазбиенияСтрокFUMA.КэшСтрок())
     private let последниеРазмещения = OSAllocatedUnfairLock(initialState: [ЗапросРазмещения: Размещение]())
     private let поворотСтроки: Data?
     private let вписываниеЛиста: ОпределениеОператора?
@@ -177,7 +178,7 @@ public struct РендерСтрокиMetal {
             if let поворотСтроки {
                 запрос.поворот = .init(программа: поворотСтроки, левоеПоле: х,
                     правоеПоле: max(х, ширина - полеСправа), размер: размер, единицНаEm: шрифт.единицНаEm)
-                let строки = try запрос.разместить(разбиение.строки)
+                let строки = try кэшСтрок.withLock { [запрос] in try запрос.разместить(разбиение.строки, кэш: &$0) }
                 положения = строки
                 диапазоны = строки.map(\.диапазон)
             } else {
