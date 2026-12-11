@@ -37,7 +37,7 @@ public struct ПроисхождениеГлифаSFNT: Encodable, Sendable {
         public let исходнаяЗапись, цель: Range<Int>
     }
 
-    public let схема = "fum.происхождение-глифа-sfnt.1"
+    public let схема = "fum.происхождение-глифа-sfnt.2"
     public let sha256Входа: String
     public let скаляр: UInt32
     public let источникСопоставления: Range<Int>
@@ -45,6 +45,8 @@ public struct ПроисхождениеГлифаSFNT: Encodable, Sendable {
     public let определения: [String: ПроисхождениеКаталогаSFNT.Определение]
     public let тела: [Тело]
     public let ссылки: [Ссылка]
+    public let след: [СледВызоваSFNT]
+    public let пропущеноВызовов: Int
 }
 
 public struct КонтурыSFNT: Sendable {
@@ -111,7 +113,7 @@ public struct КонтурыSFNT: Sendable {
         let точки: [Int32]
     }
 
-    static func декодироватьКоординаты(_ данные: ArraySlice<UInt8>, флаги: [Int], ось: Int, диагностика: Bool = false) throws
+    static func декодироватьКоординаты(_ данные: ArraySlice<UInt8>, флаги: [Int], ось: Int, диагностика: Bool = false, след: СборщикСледаSFNT? = nil) throws
         -> (точки: [Int32], конец: Int) {
         var точки: [Int32] = []
         var позиция = данные.startIndex
@@ -124,8 +126,8 @@ public struct КонтурыSFNT: Sendable {
                 конецПорции = позиция + октеты.count
                 let вход = try каноническиеДанные(ВходКоординат(байты: октеты, флаги: группа,
                     ось: ось, предыдущая: точки.last ?? 0))
-                let ответ = try AutomationExecutor.выполнить(программаКоординат.get(),
-                    вход: .текст(String(decoding: вход, as: UTF8.self)))
+                let ответ = try СборщикСледаSFNT.выполнить(программаКоординат.get(),
+                    вход: .текст(String(decoding: вход, as: UTF8.self)), след: след, байты: [позиция..<конецПорции])
                 guard case .текст(let текст) = ответ.результат else { throw Ошибка.повреждение }
                 let порция = try JSONDecoder().decode(ПорцияКоординат.self, from: Data(текст.utf8))
                 guard (0...октеты.count).contains(порция.прочитано), порция.точки.count == группа.count + 2
@@ -154,7 +156,7 @@ public struct КонтурыSFNT: Sendable {
         let серии: [Серия]
     }
 
-    static func декодироватьФлаги(_ данные: ArraySlice<UInt8>, количество: Int, диагностика: Bool = false) throws
+    static func декодироватьФлаги(_ данные: ArraySlice<UInt8>, количество: Int, диагностика: Bool = false, след: СборщикСледаSFNT? = nil) throws
         -> (флаги: [Int], конец: Int) {
         guard (0...65536).contains(количество) else { throw Ошибка.повреждение }
         var флаги: [Int] = []
@@ -166,8 +168,8 @@ public struct КонтурыSFNT: Sendable {
                 let октеты = Array(данные[позиция...].prefix(16))
                 конецПорции = позиция + октеты.count
                 let вход = try каноническиеДанные(ВходФлагов(байты: октеты, осталось: количество - флаги.count))
-                let ответ = try AutomationExecutor.выполнить(программаФлагов.get(),
-                    вход: .текст(String(decoding: вход, as: UTF8.self)))
+                let ответ = try СборщикСледаSFNT.выполнить(программаФлагов.get(),
+                    вход: .текст(String(decoding: вход, as: UTF8.self)), след: след, байты: [позиция..<конецПорции])
                 guard case .текст(let текст) = ответ.результат else { throw Ошибка.повреждение }
                 let порция = try JSONDecoder().decode(ПорцияФлагов.self, from: Data(текст.utf8))
                 guard порция.позиция > 0, порция.позиция <= октеты.count, !порция.серии.isEmpty
@@ -192,10 +194,11 @@ public struct КонтурыSFNT: Sendable {
     }
 
     static func параметрыГлифов(head: ArraySlice<UInt8>, maxp: ArraySlice<UInt8>,
-                                hhea: ArraySlice<UInt8>) throws -> ПараметрыГлифов {
-        try прочитатьПараметрыГлифов([
-            "head": Array(head.prefix(54)), "maxp": Array(maxp.prefix(6)), "hhea": Array(hhea.prefix(36))
-        ])
+                                hhea: ArraySlice<UInt8>, след: СборщикСледаSFNT? = nil) throws -> ПараметрыГлифов {
+        let префиксы = [head.prefix(54), maxp.prefix(6), hhea.prefix(36)]
+        return try прочитатьПараметрыГлифов([
+            "head": Array(префиксы[0]), "maxp": Array(префиксы[1]), "hhea": Array(префиксы[2])
+        ], след: след, байты: префиксы.map { $0.startIndex..<$0.endIndex })
     }
 
     private struct ВходКоличестваГлифов: Encodable {
@@ -208,12 +211,12 @@ public struct КонтурыSFNT: Sendable {
     }
 
     private static func прочитатьПараметрыГлифов<Вход: Encodable, Выход: Decodable>(
-        _ запрос: Вход
+        _ запрос: Вход, след: СборщикСледаSFNT? = nil, байты: [Range<Int>] = []
     ) throws -> Выход {
         do {
             let вход = try каноническиеДанные(запрос)
-            let ответ = try AutomationExecutor.выполнить(программаПараметров.get(),
-                вход: .текст(String(decoding: вход, as: UTF8.self)))
+            let ответ = try СборщикСледаSFNT.выполнить(программаПараметров.get(),
+                вход: .текст(String(decoding: вход, as: UTF8.self)), след: след, байты: байты)
             guard case .текст(let текст) = ответ.результат else { throw Ошибка.повреждение }
             return try JSONDecoder().decode(Выход.self, from: Data(текст.utf8))
         } catch {
@@ -233,19 +236,19 @@ public struct КонтурыSFNT: Sendable {
         let записи: [[UInt8]]
     }
 
-    static func смещенияГлифов(_ данные: ArraySlice<UInt8>, формат: Int, предел: Int, диагностика: Bool = false) throws -> [Int] {
+    static func смещенияГлифов(_ данные: ArraySlice<UInt8>, формат: Int, предел: Int, диагностика: Bool = false, след: СборщикСледаSFNT? = nil) throws -> [Int] {
         guard let вид = ФорматСмещений(rawValue: формат), вид != .концыКонтуров
         else { throw Ошибка.повреждение }
-        return try разобратьСмещения(данные, формат: вид, предел: предел, стадия: диагностика ? "loca" : nil)
+        return try разобратьСмещения(данные, формат: вид, предел: предел, стадия: диагностика ? "loca" : nil, след: след)
     }
 
-    static func концыКонтуров(_ данные: ArraySlice<UInt8>, диагностика: Bool = false) throws -> [Int] {
+    static func концыКонтуров(_ данные: ArraySlice<UInt8>, диагностика: Bool = false, след: СборщикСледаSFNT? = nil) throws -> [Int] {
         if данные.isEmpty { return [] }
-        return try разобратьСмещения(данные, формат: .концыКонтуров, предел: 65535, стадия: диагностика ? "endPtsOfContours" : nil)
+        return try разобратьСмещения(данные, формат: .концыКонтуров, предел: 65535, стадия: диагностика ? "endPtsOfContours" : nil, след: след)
     }
 
     private static func разобратьСмещения(_ данные: ArraySlice<UInt8>, формат: ФорматСмещений,
-                                          предел: Int, стадия: String?) throws -> [Int] {
+                                          предел: Int, стадия: String?, след: СборщикСледаSFNT?) throws -> [Int] {
         let ширина = формат.ширина
         guard !данные.isEmpty, данные.count.isMultiple(of: ширина) else { throw Ошибка.повреждение }
         var смещения: [Int] = []
@@ -261,8 +264,8 @@ public struct КонтурыSFNT: Sendable {
                 }
                 let вход = try каноническиеДанные(ПорцияСмещений(формат: формат.rawValue, предел: предел,
                     предыдущее: смещения.last ?? формат.предыдущее, записи: записи))
-                let ответ = try AutomationExecutor.выполнить(программа,
-                    вход: .текст(String(decoding: вход, as: UTF8.self)))
+                let ответ = try СборщикСледаSFNT.выполнить(программа,
+                    вход: .текст(String(decoding: вход, as: UTF8.self)), след: след, байты: [окно])
                 guard case .текст(let текст) = ответ.результат else { throw Ошибка.повреждение }
                 let порция = try JSONDecoder().decode([Int].self, from: Data(текст.utf8))
                 guard порция.count == записи.count else { throw Ошибка.повреждение }
@@ -299,13 +302,14 @@ public struct КонтурыSFNT: Sendable {
     }
 
     static func перейтиКомпонент(_ состояние: СостояниеКомпонентов, поля: [Int],
-                                 метрики: [[Int32]], обход: ОбходКомпонента) throws -> СостояниеКомпонентов {
+                                 метрики: [[Int32]], обход: ОбходКомпонента, след: СборщикСледаSFNT? = nil,
+                                 байты: [Range<Int>] = []) throws -> СостояниеКомпонентов {
         let вход = try каноническиеДанные(ВходПереходаКомпонента(
             состояние: состояние, поля: поля, метрики: метрики, обход: обход))
         let переход: ВыходПереходаКомпонента
         do {
-            let ответ = try AutomationExecutor.выполнить(программаПереходаКомпонента.get(),
-                вход: .текст(String(decoding: вход, as: UTF8.self)))
+            let ответ = try СборщикСледаSFNT.выполнить(программаПереходаКомпонента.get(),
+                вход: .текст(String(decoding: вход, as: UTF8.self)), след: след, байты: байты)
             guard case .текст(let текст) = ответ.результат else { throw Ошибка.составной }
             переход = try JSONDecoder().decode(ВыходПереходаКомпонента.self, from: Data(текст.utf8))
         } catch {
@@ -318,11 +322,12 @@ public struct КонтурыSFNT: Sendable {
         }
     }
 
-    static func диапазонИнструкций(_ данные: ArraySlice<UInt8>) throws -> Range<Int> {
+    static func диапазонИнструкций(_ данные: ArraySlice<UInt8>, след: СборщикСледаSFNT? = nil) throws -> Range<Int> {
         let вход = try каноническиеДанные([данные.count] + данные.prefix(2).map(Int.init))
         do {
-            let ответ = try AutomationExecutor.выполнить(программаИнструкций.get(),
-                вход: .текст(String(decoding: вход, as: UTF8.self)))
+            let ответ = try СборщикСледаSFNT.выполнить(программаИнструкций.get(),
+                вход: .текст(String(decoding: вход, as: UTF8.self)), след: след,
+                байты: [данные.startIndex..<min(данные.startIndex + 2, данные.endIndex)])
             guard case .текст(let текст) = ответ.результат else { throw Ошибка.повреждение }
             let конец = try JSONDecoder().decode(Int.self, from: Data(текст.utf8))
             guard конец >= 2, конец <= данные.count else { throw Ошибка.повреждение }
@@ -332,10 +337,11 @@ public struct КонтурыSFNT: Sendable {
         }
     }
 
-    static func разобратьКомпонент(_ байты: ArraySlice<UInt8>) throws -> [Int] {
+    static func разобратьКомпонент(_ байты: ArraySlice<UInt8>, след: СборщикСледаSFNT? = nil) throws -> [Int] {
         let вход = try каноническиеДанные(Array(байты.prefix(8)))
-        let результат = try AutomationExecutor.выполнить(программаКомпонента.get(),
-            вход: .текст("[\(String(decoding: вход, as: UTF8.self)),0]"))
+        let результат = try СборщикСледаSFNT.выполнить(программаКомпонента.get(),
+            вход: .текст("[\(String(decoding: вход, as: UTF8.self)),0]"), след: след,
+            байты: [байты.startIndex..<min(байты.startIndex + 8, байты.endIndex)])
         guard case .текст(let текст) = результат.результат else { throw Ошибка.составной }
         let поля = try JSONDecoder().decode([Int].self, from: Data(текст.utf8))
         guard поля.count == 7, (6...8).contains(поля[3]), поля[3] <= байты.count
@@ -348,12 +354,13 @@ public struct КонтурыSFNT: Sendable {
     }
 
     public static func прочитатьСПроисхождением(_ байты: [UInt8], скаляр: Unicode.Scalar) throws -> ПроисхождениеГлифаSFNT {
-        try Self(байты, диагностика: true).прочитатьСПроисхождением(скаляр)
+        let след = СборщикСледаSFNT()
+        return try Self(байты, диагностика: true, след: след).прочитатьСПроисхождением(скаляр, след: след)
     }
 
-    private init(_ байты: [UInt8], диагностика: Bool) throws {
+    private init(_ байты: [UInt8], диагностика: Bool, след: СборщикСледаSFNT? = nil) throws {
         guard байты.count <= 64 * 1024 * 1024 else { throw Ошибка.предел }
-        let каталог = try ОператорРазбораSFNT.выполнить(байты, диагностика: диагностика)
+        let каталог = try ОператорРазбораSFNT.выполнить(байты, диагностика: диагностика, след: след)
         func таблица(_ тег: String, _ минимум: Int) throws -> Range<Int> {
             let запись = каталог.таблицы.first { $0.тег == тег }
             return try Self.сДиагностикой(диагностика, тег, запись.map { [$0.длина.диапазонИсходныхБайтов] } ?? []) {
@@ -366,19 +373,19 @@ public struct КонтурыSFNT: Sendable {
         let hhea = try байты[таблица("hhea", 0)].prefix(36)
         let параметры = try Self.сДиагностикой(диагностика, "параметры-глифов",
             [head.startIndex..<head.endIndex, maxp.startIndex..<maxp.endIndex, hhea.startIndex..<hhea.endIndex]) {
-            try Self.параметрыГлифов(head: head, maxp: maxp, hhea: hhea)
+            try Self.параметрыГлифов(head: head, maxp: maxp, hhea: hhea, след: след)
         }
         длинаHmtx = параметры.длинаHmtx
         hmtx = try таблица("hmtx", длинаHmtx).lowerBound
         let loca = try таблица("loca", параметры.длинаLoca).lowerBound
         let glyf = try таблица("glyf", 0)
         let смещения = try Self.смещенияГлифов(байты[loca..<(loca + параметры.длинаLoca)],
-            формат: параметры.форматLoca, предел: glyf.count, диагностика: диагностика)
+            формат: параметры.форматLoca, предел: glyf.count, диагностика: диагностика, след: след)
         let формат4 = try Self.сДиагностикой(диагностика, "каталог-cmap", [(try? таблица("cmap", 0))].compactMap { $0 }) {
-            try КартаSFNT.подтаблицаФормата4(байты, каталог: каталог)
+            try КартаSFNT.подтаблицаФормата4(байты, каталог: каталог, след: след)
         }
         карта = try Self.сДиагностикой(диагностика, "cmap4", [формат4]) {
-            try КартаSFNT(байты, формат4: формат4, числоГлифов: параметры.числоГлифов)
+            try КартаSFNT(байты, формат4: формат4, числоГлифов: параметры.числоГлифов, след: след)
         }
         self.байты = байты
         self.адреса = смещения.map { glyf.lowerBound + $0 }
@@ -400,19 +407,19 @@ public struct КонтурыSFNT: Sendable {
         let пШ, пВ: Int
     }
 
-    private func адресаМетрик(_ номера: [UInt16]) throws -> [АдресаМетрик] {
+    private func адресаМетрик(_ номера: [UInt16], след: СборщикСледаSFNT? = nil) throws -> [АдресаМетрик] {
         guard номера.allSatisfy({ Int($0) < числоГлифов }) else { throw Ошибка.отсутствует }
         let вход = ВходАдресовМетрик(число: числоГлифов, полных: полных, номера: номера)
-        let выход: [АдресаМетрик] = try Self.выполнитьГрафМетрик(вход, программа: Self.программаМетрик.get())
+        let выход: [АдресаМетрик] = try Self.выполнитьГрафМетрик(вход, программа: Self.программаМетрик.get(), след: след)
         guard выход.map(\.номер) == номера,
               выход.allSatisfy({ (0...(длинаHmtx - 2)).contains($0.пШ) && (0...(длинаHmtx - 2)).contains($0.пВ) })
         else { throw Ошибка.повреждение }
         return выход
     }
 
-    private func адресаМетрик(_ i: Int) throws -> АдресаМетрик {
+    private func адресаМетрик(_ i: Int, след: СборщикСледаSFNT? = nil) throws -> АдресаМетрик {
         guard let номер = UInt16(exactly: i) else { throw Ошибка.отсутствует }
-        guard let адреса = try адресаМетрик([номер]).first else { throw Ошибка.повреждение }
+        guard let адреса = try адресаМетрик([номер], след: след).first else { throw Ошибка.повреждение }
         return адреса
     }
 
@@ -420,11 +427,12 @@ public struct КонтурыSFNT: Sendable {
         try метрики(адресаМетрик(i))
     }
 
-    private func метрики(_ адреса: АдресаМетрик) throws -> МетрикиГлифа {
+    private func метрики(_ адреса: АдресаМетрик, след: СборщикСледаSFNT? = nil) throws -> МетрикиГлифа {
         let (w, b) = (hmtx + адреса.пШ, hmtx + адреса.пВ)
         let запись = Array(байты[w..<(w + 2)]) + байты[b..<(b + 2)]
         let вход = ВходМетрик(число: 1, полных: 1, байты: запись, номера: [0])
-        guard let ответ = try Self.вычислитьМетрики(вход, программа: Self.программаМетрик.get()).first,
+        guard let ответ = try Self.вычислитьМетрики(вход, программа: Self.программаМетрик.get(), след: след,
+            байты: [w..<(w + 2), b..<(b + 2)]).first,
               ответ.пШ == 0, ответ.пВ == 2 else { throw Ошибка.повреждение }
         return ответ.метрики
     }
@@ -437,20 +445,24 @@ public struct КонтурыSFNT: Sendable {
         return try прочитать(адреса, метрики: метрики(адреса))
     }
     public func прочитатьСПроисхождением(_ символ: Unicode.Scalar) throws -> ПроисхождениеГлифаSFNT {
+        try прочитатьСПроисхождением(символ, след: СборщикСледаSFNT())
+    }
+
+    private func прочитатьСПроисхождением(_ символ: Unicode.Scalar, след: СборщикСледаSFNT) throws -> ПроисхождениеГлифаSFNT {
         guard let номер = карта.глиф(символ), номер != 0, let слово = карта.источник(символ)
         else { throw Ошибка.отсутствует }
         let адреса = try Self.сДиагностикой(true, "адреса-hmtx", [hmtx..<(hmtx + длинаHmtx)]) {
-            try адресаМетрик(Int(номер))
+            try адресаМетрик(Int(номер), след: след)
         }
         let ширина = hmtx + адреса.пШ
         let вынос = hmtx + адреса.пВ
         let метрики = try Self.сДиагностикой(true, "метрики-ttf", [ширина..<(ширина + 2), вынос..<(вынос + 2)]) {
-            try self.метрики(адреса)
+            try self.метрики(адреса, след: след)
         }
         var тела: [ПроисхождениеГлифаSFNT.Тело] = []
         var ссылки: [ПроисхождениеГлифаSFNT.Ссылка] = []
         let запись = try прочитать(адреса, метрики: метрики,
-            тело: { тела.append($0) }, ссылка: { ссылки.append($0) })
+            тело: { тела.append($0) }, ссылка: { ссылки.append($0) }, след: след)
         let именаГрафов = [
             "каталог-sfnt", "каталог-cmap", "заголовок-cmap4", "сегменты-cmap4", "сопоставления-cmap4",
             "параметры-глифов", "метрики-ttf", "смещения-глифов", "заголовок-глифа", "составной-глиф",
@@ -464,13 +476,14 @@ public struct КонтурыSFNT: Sendable {
             return (имя, запись)
         })
         return .init(sha256Входа: sha256Hex(Data(байты)), скаляр: символ.value, источникСопоставления: слово,
-            запись: запись, определения: определения, тела: тела, ссылки: ссылки)
+            запись: запись, определения: определения, тела: тела, ссылки: ссылки,
+            след: след.вызовы, пропущеноВызовов: след.пропущено)
     }
 
     private func прочитать(
         _ поля: АдресаМетрик, метрики: МетрикиГлифа,
         тело: ((ПроисхождениеГлифаSFNT.Тело) -> Void)? = nil,
-        ссылка: ((ПроисхождениеГлифаSFNT.Ссылка) -> Void)? = nil
+        ссылка: ((ПроисхождениеГлифаSFNT.Ссылка) -> Void)? = nil, след: СборщикСледаSFNT? = nil
     ) throws -> Запись {
         let i = Int(поля.номер)
         let (w, b) = (hmtx + поля.пШ, hmtx + поля.пВ)
@@ -495,7 +508,7 @@ public struct КонтурыSFNT: Sendable {
             guard !данные.isEmpty else { сохранитьТело(); return }
             let заголовок = try Self.сДиагностикой(диагностика, "заголовок-глифа",
                 [область.lowerBound..<min(область.lowerBound + 10, область.upperBound)]) {
-                try Self.прочитатьЗаголовок(данные)
+                try Self.прочитатьЗаголовок(данные, след: след)
             }
             if тело != nil {
                 let начало = область.lowerBound
@@ -510,19 +523,20 @@ public struct КонтурыSFNT: Sendable {
                     let начало = состояние.позиция
                     let поля = try Self.сДиагностикой(диагностика, "составной-глиф",
                         [начало..<min(начало + 8, область.upperBound)]) {
-                        try Self.разобратьКомпонент(байты[начало..<область.upperBound])
+                        try Self.разобратьКомпонент(байты[начало..<область.upperBound], след: след)
                     }
                     let номер = поля[0]
                     let переход = try Self.сДиагностикой(диагностика, "переход-составного-глифа",
                         [начало..<(начало + поля[3])]) {
                         var меры: [[Int32]] = []
                         if поля[6] == 1, !состояние.занятыМетрики {
-                            let родительские = try j == i ? метрики : self.метрики(j)
-                            let дочерние = try self.метрики(номер)
+                            let родительские = try j == i ? метрики : self.метрики(адресаМетрик(j, след: след), след: след)
+                            let дочерние = try self.метрики(адресаМетрик(номер, след: след), след: след)
                             меры = [родительские, дочерние].map { [$0.ширинаПродвижения, $0.левыйБоковойВынос] }
                         }
                         return try Self.перейтиКомпонент(состояние, поля: поля, метрики: меры,
-                            обход: .init(путь: путь, числоГлифов: числоГлифов, компонентов: компоненты.count))
+                            обход: .init(путь: путь, числоГлифов: числоГлифов, компонентов: компоненты.count),
+                            след: след, байты: [начало..<(начало + поля[3])])
                     }
                     guard переход.позиция > состояние.позиция, переход.позиция <= область.upperBound
                     else { throw Ошибка.повреждение }
@@ -536,7 +550,7 @@ public struct КонтурыSFNT: Sendable {
                 if состояние.инструкции {
                     let инструкции = try Self.сДиагностикой(диагностика, "инструкции-глифа",
                         [конец..<min(конец + 2, область.upperBound)]) {
-                        try Self.диапазонИнструкций(байты[конец..<область.upperBound])
+                        try Self.диапазонИнструкций(байты[конец..<область.upperBound], след: след)
                     }
                     if тело != nil {
                         источники.append(.init(имя: "instructionLength", граф: "инструкции-глифа",
@@ -553,7 +567,7 @@ public struct КонтурыSFNT: Sendable {
                 источники.append(contentsOf: $0)
                 остаток.append(contentsOf: $1)
             }
-            for контур in try Self.разобратьПростой(данные, заголовок: заголовок, наблюдать: наблюдать) {
+            for контур in try Self.разобратьПростой(данные, заголовок: заголовок, наблюдать: наблюдать, след: след) {
                 guard контур.точки.count <= 65536 - точек else { throw Ошибка.предел }
                 let точки = контур.точки.map { t in
                     defer { точек += 1 }
@@ -584,18 +598,20 @@ public struct КонтурыSFNT: Sendable {
         }
     }
 
-    private static func вычислитьМетрики(_ вход: ВходМетрик, программа: ОпределениеОператора) throws
+    private static func вычислитьМетрики(_ вход: ВходМетрик, программа: ОпределениеОператора,
+                                         след: СборщикСледаSFNT? = nil, байты: [Range<Int>] = []) throws
         -> [ВыходМетрик] {
-        let выход: [ВыходМетрик] = try выполнитьГрафМетрик(вход, программа: программа)
+        let выход: [ВыходМетрик] = try выполнитьГрафМетрик(вход, программа: программа, след: след, байты: байты)
         guard выход.map(\.номер) == вход.номера else { throw Ошибка.повреждение }
         return выход
     }
 
     private static func выполнитьГрафМетрик<Вход: Encodable, Выход: Decodable>(
-        _ вход: Вход, программа: ОпределениеОператора
+        _ вход: Вход, программа: ОпределениеОператора, след: СборщикСледаSFNT?, байты: [Range<Int>] = []
     ) throws -> Выход {
         let данные = try каноническиеДанные(вход)
-        let итог = try AutomationExecutor.выполнить(программа, вход: .текст(String(decoding: данные, as: UTF8.self)))
+        let итог = try СборщикСледаSFNT.выполнить(программа, вход: .текст(String(decoding: данные, as: UTF8.self)),
+            след: след, байты: байты)
         guard case .текст(let текст) = итог.результат else { throw Ошибка.повреждение }
         return try JSONDecoder().decode(Выход.self, from: Data(текст.utf8))
     }
@@ -669,11 +685,12 @@ public struct КонтурыSFNT: Sendable {
         let начало, конецКонтуров: Int
     }
 
-    private static func прочитатьЗаголовок(_ данные: ArraySlice<UInt8>) throws -> ЗаголовокГлифа {
+    private static func прочитатьЗаголовок(_ данные: ArraySlice<UInt8>, след: СборщикСледаSFNT? = nil) throws -> ЗаголовокГлифа {
         do {
             let вход = try каноническиеДанные([данные.count] + данные.prefix(2).map(Int.init))
-            let ответ = try AutomationExecutor.выполнить(программаЗаголовка.get(),
-                вход: .текст(String(decoding: вход, as: UTF8.self)))
+            let ответ = try СборщикСледаSFNT.выполнить(программаЗаголовка.get(),
+                вход: .текст(String(decoding: вход, as: UTF8.self)), след: след,
+                байты: [данные.startIndex..<min(данные.startIndex + 2, данные.endIndex)])
             guard case .текст(let текст) = ответ.результат else { throw Ошибка.повреждение }
             return try JSONDecoder().decode(ЗаголовокГлифа.self, from: Data(текст.utf8))
         } catch {
@@ -690,21 +707,22 @@ public struct КонтурыSFNT: Sendable {
 
     private static func разобратьПростой(_ данные: ArraySlice<UInt8>,
         заголовок: ЗаголовокГлифа,
-        наблюдать: (([ПроисхождениеГлифаSFNT.Поле], [Range<Int>]) -> Void)? = nil
+        наблюдать: (([ПроисхождениеГлифаSFNT.Поле], [Range<Int>]) -> Void)? = nil,
+        след: СборщикСледаSFNT? = nil
     ) throws -> [КонтурГлифа] {
         let началоКонтуров = данные.startIndex + заголовок.начало
         let границаКонтуров = данные.startIndex + заголовок.конецКонтуров
         if началоКонтуров == данные.endIndex { return [] }
-        let концы = try концыКонтуров(данные[началоКонтуров..<границаКонтуров], диагностика: наблюдать != nil)
+        let концы = try концыКонтуров(данные[началоКонтуров..<границаКонтуров], диагностика: наблюдать != nil, след: след)
         let инструкции = try сДиагностикой(наблюдать != nil, "инструкции-глифа",
             [границаКонтуров..<min(границаКонтуров + 2, данные.endIndex)]) {
-            try диапазонИнструкций(данные[границаКонтуров...])
+            try диапазонИнструкций(данные[границаКонтуров...], след: след)
         }
         let началоФлагов = инструкции.upperBound
         let количество = (концы.last ?? -1) + 1
-        let (флаги, конецФлагов) = try декодироватьФлаги(данные[началоФлагов...], количество: количество, диагностика: наблюдать != nil)
-        let (x, конецX) = try декодироватьКоординаты(данные[конецФлагов...], флаги: флаги, ось: 0, диагностика: наблюдать != nil)
-        let (y, конецY) = try декодироватьКоординаты(данные[конецX...], флаги: флаги, ось: 1, диагностика: наблюдать != nil)
+        let (флаги, конецФлагов) = try декодироватьФлаги(данные[началоФлагов...], количество: количество, диагностика: наблюдать != nil, след: след)
+        let (x, конецX) = try декодироватьКоординаты(данные[конецФлагов...], флаги: флаги, ось: 0, диагностика: наблюдать != nil, след: след)
+        let (y, конецY) = try декодироватьКоординаты(данные[конецX...], флаги: флаги, ось: 1, диагностика: наблюдать != nil, след: след)
         наблюдать?([
             .init(имя: "endPtsOfContours", граф: "смещения-глифов", байты: началоКонтуров..<границаКонтуров),
             .init(имя: "instructionLength", граф: "инструкции-глифа", байты: границаКонтуров..<инструкции.lowerBound),

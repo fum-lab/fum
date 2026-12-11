@@ -24,13 +24,16 @@ public struct КартаSFNT: Sendable {
         let кандидаты: [Кандидат?]
     }
 
-    static func выбратьФормат4(_ данные: ArraySlice<UInt8>) throws -> Range<Int> {
+    static func выбратьФормат4(_ данные: ArraySlice<UInt8>, след: СборщикСледаSFNT? = nil) throws -> Range<Int> {
         let заголовок = Array(данные.prefix(4))
-        func прочитать(_ записи: [[UInt8]]) throws -> ВыходКаталога {
+        func прочитать(_ записи: [[UInt8]], начало: Int = 0) throws -> ВыходКаталога {
             do {
                 let вход = try каноническиеДанные(ВходКаталога(заголовок: заголовок, длина: данные.count, записи: записи))
-                let ответ = try AutomationExecutor.выполнить(программаКаталога.get(),
-                    вход: .текст(String(decoding: вход, as: UTF8.self)))
+                let префикс = данные.startIndex..<(данные.startIndex + заголовок.count)
+                let позиция = данные.startIndex + 4 + 8 * начало
+                let ответ = try СборщикСледаSFNT.выполнить(программаКаталога.get(),
+                    вход: .текст(String(decoding: вход, as: UTF8.self)), след: след,
+                    байты: записи.isEmpty ? [префикс] : [префикс, позиция..<(позиция + 8 * записи.count)])
                 guard case .текст(let текст) = ответ.результат else { throw Ошибка.повреждение }
                 return try JSONDecoder().decode(ВыходКаталога.self, from: Data(текст.utf8))
             } catch {
@@ -45,7 +48,7 @@ public struct КартаSFNT: Sendable {
                 let p = данные.startIndex + 4 + 8 * i
                 return Array(данные[p..<(p + 8)])
             }
-            for кандидат in try прочитать(записи).кандидаты.compactMap({ $0 }) {
+            for кандидат in try прочитать(записи, начало: первый).кандидаты.compactMap({ $0 }) {
                 guard кандидаты.indices.contains(кандидат.приоритет) else { throw Ошибка.повреждение }
                 кандидаты[кандидат.приоритет].append(кандидат.смещение)
             }
@@ -53,7 +56,7 @@ public struct КартаSFNT: Sendable {
         for смещение in кандидаты.joined() {
             guard смещение >= план.началоПодтаблиц, смещение <= данные.count - 4 else { throw Ошибка.повреждение }
             let начало = данные.startIndex + смещение
-            guard let длина = try длинаКандидата(данные[начало..<(начало + 4)], доступно: данные.count - смещение)
+            guard let длина = try длинаКандидата(данные[начало..<(начало + 4)], доступно: данные.count - смещение, след: след)
             else { continue }
             return начало..<(начало + длина)
         }
@@ -74,21 +77,23 @@ public struct КартаSFNT: Sendable {
         let кандидат: Bool
     }
 
-    static func заголовокФормата4(_ данные: ArraySlice<UInt8>, длина: Int) throws -> ЗаголовокФормата4 {
-        try прочитатьЗаголовок(данные, длина: длина, кандидат: false, как: ЗаголовокФормата4.self)
+    static func заголовокФормата4(_ данные: ArraySlice<UInt8>, длина: Int, след: СборщикСледаSFNT? = nil) throws -> ЗаголовокФормата4 {
+        try прочитатьЗаголовок(данные, длина: длина, кандидат: false, как: ЗаголовокФормата4.self, след: след)
     }
 
-    static func длинаКандидата(_ данные: ArraySlice<UInt8>, доступно: Int) throws -> Int? {
-        try прочитатьЗаголовок(данные, длина: доступно, кандидат: true, как: Int?.self)
+    static func длинаКандидата(_ данные: ArraySlice<UInt8>, доступно: Int, след: СборщикСледаSFNT? = nil) throws -> Int? {
+        try прочитатьЗаголовок(данные, длина: доступно, кандидат: true, как: Int?.self, след: след)
     }
 
     private static func прочитатьЗаголовок<Выход: Decodable>(_ данные: ArraySlice<UInt8>, длина: Int,
-                                                            кандидат: Bool, как тип: Выход.Type) throws -> Выход {
+                                                            кандидат: Bool, как тип: Выход.Type, след: СборщикСледаSFNT?) throws -> Выход {
         do {
+            let префикс = данные.prefix(кандидат ? 4 : 8)
             let вход = try каноническиеДанные(ВходЗаголовка(
-                префикс: Array(данные.prefix(кандидат ? 4 : 8)), длина: длина, кандидат: кандидат))
-            let ответ = try AutomationExecutor.выполнить(программаЗаголовка.get(),
-                вход: .текст(String(decoding: вход, as: UTF8.self)))
+                префикс: Array(префикс), длина: длина, кандидат: кандидат))
+            let ответ = try СборщикСледаSFNT.выполнить(программаЗаголовка.get(),
+                вход: .текст(String(decoding: вход, as: UTF8.self)), след: след,
+                байты: [префикс.startIndex..<префикс.endIndex])
             guard case .текст(let текст) = ответ.результат else { throw Ошибка.повреждение }
             return try JSONDecoder().decode(тип, from: Data(текст.utf8))
         } catch {
@@ -113,11 +118,12 @@ public struct КартаSFNT: Sendable {
         let числоГлифов: Int
     }
 
-    static func сопоставить(_ записи: [Сопоставление], числоГлифов: Int) throws -> [UInt16] {
+    static func сопоставить(_ записи: [Сопоставление], числоГлифов: Int, след: СборщикСледаSFNT? = nil,
+                           байты: [Range<Int>] = []) throws -> [UInt16] {
         do {
             let вход = try каноническиеДанные(ПорцияСопоставлений(записи: записи, числоГлифов: числоГлифов))
-            let ответ = try AutomationExecutor.выполнить(программаСопоставлений.get(),
-                вход: .текст(String(decoding: вход, as: UTF8.self)))
+            let ответ = try СборщикСледаSFNT.выполнить(программаСопоставлений.get(),
+                вход: .текст(String(decoding: вход, as: UTF8.self)), след: след, байты: байты)
             guard case .текст(let текст) = ответ.результат else { throw Ошибка.повреждение }
             let порция = try JSONDecoder().decode([UInt16?].self, from: Data(текст.utf8))
             let номера = порция.compactMap { $0 }
@@ -166,17 +172,17 @@ public struct КартаSFNT: Sendable {
         try self.init(байты, формат4: формат4, числоГлифов: числоГлифов)
     }
 
-    static func подтаблицаФормата4(_ байты: [UInt8], каталог: ЗаголовокSFNT) throws -> Range<Int> {
+    static func подтаблицаФормата4(_ байты: [UInt8], каталог: ЗаголовокSFNT, след: СборщикСледаSFNT? = nil) throws -> Range<Int> {
         guard let cmap = каталог.таблицы.first(where: { $0.тег == "cmap" }), cmap.длина.значение >= 4
         else { throw Ошибка.повреждение }
         let диапазон = Int(cmap.диапазонДанных.lowerBound)..<Int(cmap.диапазонДанных.upperBound)
-        return try выбратьФормат4(байты[диапазон])
+        return try выбратьФормат4(байты[диапазон], след: след)
     }
 
-    init(_ байты: [UInt8], формат4 r: Range<Int>, числоГлифов: Int) throws {
+    init(_ байты: [UInt8], формат4 r: Range<Int>, числоГлифов: Int, след: СборщикСледаSFNT? = nil) throws {
         guard r.lowerBound >= 0, r.upperBound <= байты.count, (1...65535).contains(числоГлифов)
         else { throw Ошибка.повреждение }
-        let заголовок = try Self.заголовокФормата4(байты[r], длина: r.count)
+        let заголовок = try Self.заголовокФормата4(байты[r], длина: r.count, след: след)
         let n = заголовок.числоСегментов
         let столбцы = заголовок.столбцы
         let резерв = r.lowerBound + заголовок.резерв
@@ -185,13 +191,16 @@ public struct КартаSFNT: Sendable {
         var позиции = [Int](repeating: -1, count: 65536)
         var сопоставления: [Сопоставление] = []
         сопоставления.reserveCapacity(128)
+        var словаПорции: Set<Range<Int>> = []
         func заполнитьПорцию() throws {
             guard !сопоставления.isEmpty else { return }
-            let глифы = try Self.сопоставить(сопоставления, числоГлифов: числоГлифов)
+            let глифы = try Self.сопоставить(сопоставления, числоГлифов: числоГлифов, след: след,
+                байты: словаПорции.sorted { $0.lowerBound < $1.lowerBound })
             for (сопоставление, глиф) in zip(сопоставления, глифы) {
                 номера[сопоставление.код] = глиф
             }
             сопоставления.removeAll(keepingCapacity: true)
+            словаПорции.removeAll(keepingCapacity: true)
         }
         var предыдущий = -1
         for первый in stride(from: 0, to: n, by: 128) {
@@ -208,8 +217,11 @@ public struct КартаSFNT: Sendable {
             let сегменты: [Сегмент]
             do {
                 let данные = try каноническиеДанные(вход)
-                let ответ = try AutomationExecutor.выполнить(Self.программаСегментов.get(),
-                    вход: .текст(String(decoding: данные, as: UTF8.self)))
+                let ответ = try СборщикСледаSFNT.выполнить(Self.программаСегментов.get(),
+                    вход: .текст(String(decoding: данные, as: UTF8.self)), след: след,
+                    байты: [резерв..<(резерв + 2)] + столбцы.map { столбец in
+                        (r.lowerBound + столбец + 2 * первый)..<(r.lowerBound + столбец + 2 * конец)
+                    })
                 guard case .текст(let текст) = ответ.результат else { throw Ошибка.повреждение }
                 let порция = try JSONDecoder().decode([Сегмент?].self, from: Data(текст.utf8))
                 сегменты = порция.compactMap { $0 }
@@ -227,6 +239,11 @@ public struct КартаSFNT: Sendable {
                         слово = Array(байты[p..<(p + 2)])
                     } else {
                         слово = nil
+                    }
+                    if след != nil {
+                        let адресДельты = r.lowerBound + delta
+                        словаПорции.insert(адресДельты..<(адресДельты + 2))
+                        словаПорции.insert(p..<(p + 2))
                     }
                     позиции[c] = p
                     сопоставления.append(.init(код: c, дельта: сегмент.дельта, слово: слово))
