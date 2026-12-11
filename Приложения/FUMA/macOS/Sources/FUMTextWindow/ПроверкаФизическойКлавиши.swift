@@ -82,9 +82,10 @@ struct ПроверкаФизическойКлавиши {
     }
 
     static func отправить(_ текстСистемы: String, клавиша: Int = kVK_ANSI_R,
+                          модификаторы: NSEvent.ModifierFlags = [],
                           принять: (Int, СобытиеКлавишиFUMA.Фаза, Int) -> Bool) throws {
         func событие(_ фаза: NSEvent.EventType, автоповтор: Bool = false) -> NSEvent? {
-            NSEvent.keyEvent(with: фаза, location: .zero, modifierFlags: [], timestamp: 0, windowNumber: 0,
+            NSEvent.keyEvent(with: фаза, location: .zero, modifierFlags: модификаторы, timestamp: 0, windowNumber: 0,
                 context: nil, characters: текстСистемы, charactersIgnoringModifiers: текстСистемы,
                 isARepeat: автоповтор, keyCode: UInt16(клавиша))
         }
