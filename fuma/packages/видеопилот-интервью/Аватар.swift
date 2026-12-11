@@ -1,6 +1,7 @@
 import CoreGraphics
 import CoreText
 import Foundation
+import FUMStructuringOperatorMemory
 
 private struct Реплика: Decodable {
     let номер, начало, конец: Int
@@ -13,7 +14,7 @@ private enum ОшибкаВыпуска: Error { case вход, графика }
 private enum РисованныйАватар {
     static func main() throws {
         let аргументы = CommandLine.arguments
-        guard аргументы.count == 3 else { throw ОшибкаВыпуска.вход }
+        guard аргументы.count == 4 else { throw ОшибкаВыпуска.вход }
         let pcm = try Data(contentsOf: URL(fileURLWithPath: аргументы[1]))
         let реплики = try JSONDecoder().decode([Реплика].self, from: Data(contentsOf: URL(fileURLWithPath: аргументы[2])))
         let отсчётовНаКадр = 1000  // 24 000 Гц / 24 кадра в секунду
@@ -27,21 +28,37 @@ private enum РисованныйАватар {
             bitmapInfo: CGBitmapInfo.byteOrder32Big.union(.init(rawValue: CGImageAlphaInfo.premultipliedLast.rawValue)).rawValue),
               let байты = кадр.data else { throw ОшибкаВыпуска.графика }
 
-        for номер in 0..<(pcm.count / (отсчётовНаКадр * 2)) {
+        let числоКадров = pcm.count / (отсчётовНаКадр * 2)
+        let энергии = (0..<числоКадров).map { номер in
             let начало = номер * отсчётовНаКадр
-            let окно = начало..<начало + отсчётовНаКадр
-            let сумма = окно.reduce(0.0) { сумма, i in
-                let значение = Double(Int16(bitPattern: UInt16(pcm[2 * i]) | UInt16(pcm[2 * i + 1]) << 8))
+            return (начало..<начало + отсчётовНаКадр).reduce(Int64(0)) { сумма, i in
+                let значение = Int64(Int16(bitPattern: UInt16(pcm[2 * i]) | UInt16(pcm[2 * i + 1]) << 8))
                 return сумма + значение * значение
             }
-            let уровень = min(1, sqrt(сумма / Double(отсчётовНаКадр)) / 5000)
+        }
+        let граф = try ОпределениеОператора.разобрать(Data(contentsOf: URL(fileURLWithPath: аргументы[3])))
+        var высоты: [Int] = []
+        for начало in stride(from: 0, to: числоКадров, by: 64) {
+            let блок = энергии[начало..<min(начало + 64, числоКадров)]
+            let вход = try JSONEncoder().encode(Array(блок))
+            let ответ = try AutomationExecutor.выполнить(граф, вход: .текст(String(decoding: вход, as: UTF8.self)))
+            guard case .текст(let json) = ответ.результат else { throw ОшибкаВыпуска.вход }
+            let значения = try JSONDecoder().decode([Int].self, from: Data(json.utf8))
+            guard значения.count == блок.count, значения.allSatisfy({ (3...26).contains($0) })
+            else { throw ОшибкаВыпуска.вход }
+            высоты.append(contentsOf: значения)
+        }
+
+        for (номер, высотаРта) in высоты.enumerated() {
+            let начало = номер * отсчётовНаКадр
+            let окно = начало..<начало + отсчётовНаКадр
             let реплика = реплики.first { $0.начало < окно.upperBound && окно.lowerBound < $0.конец }
-            нарисовать(кадр, рот: уровень, реплика: реплика)
+            нарисовать(кадр, высотаРта: высотаРта, реплика: реплика)
             try FileHandle.standardOutput.write(contentsOf: Data(bytes: байты, count: ширина * высота * 4))
         }
     }
 
-    private static func нарисовать(_ кадр: CGContext, рот: Double, реплика: Реплика?) {
+    private static func нарисовать(_ кадр: CGContext, высотаРта: Int, реплика: Реплика?) {
         func цвет(_ rgb: UInt32) -> CGColor {
             CGColor(red: Double(rgb >> 16 & 255) / 255, green: Double(rgb >> 8 & 255) / 255,
                     blue: Double(rgb & 255) / 255, alpha: 1)
@@ -69,7 +86,6 @@ private enum РисованныйАватар {
         панель(139, 183, 118, 62, 18, 0x22343e)
         панель(165, 212, 13, 13, 6, 0xf1ffeb)
         панель(218, 212, 13, 13, 6, 0xf1ffeb)
-        let высотаРта = 3 + Int(рот * 23)
         панель(184, 197 - высотаРта / 2, 28, высотаРта, 2, 0xffe6b2)
         панель(194, 269, 8, 22, 4, 0xffcb82)
         панель(189, 288, 18, 18, 9, 0x6ab5a5)

@@ -33,18 +33,22 @@ frames=$((samples / 1000))
 jq -e --slurpfile scenario сценарий.json --slurpfile timeline шкала.json --slurpfile voice голос.json \
     --arg source "$source_hash" --arg original "$(sha "$source_dir/декодировано.pcm")" \
     --arg hypothesis "$hypothesis_hash" --arg edits "$edits_hash" --arg script "$(sha сценарий.json)" \
-    --arg appearance "$(sha "$dir/Аватар.swift")" --arg profile "$(sha голос.json)" \
+    --arg appearance "$(sha "$dir/Аватар.swift")" --arg graph "$(sha "$dir/уровни-рта.json")" --arg profile "$(sha голос.json)" \
     --arg timeline_hash "$(sha шкала.json)" --arg speech "$(sha речь.pcm)" \
     --arg master "$(sha мастер.mkv)" --arg preview "$(sha просмотр.mp4)" \
     --argjson samples "$samples" --argjson frames "$frames" '
     $scenario[0] as $plan | $timeline[0] as $cuts
-    | .["схема"] == "fum.выпуск-видеопилота.1" and .["синтетическаяРедактура"] == true and
+    | .["синтетическаяРедактура"] == true and
       .["допуск"] == "локальная проверка" and $voice[0]["распространение"] == "не согласовано" and
       .["источникSHA256"] == $source and $plan["источникSHA256"] == $source and
       .["источникPCMSHA256"] == $original and $plan["источникPCMSHA256"] == $original and
       .["гипотезаSHA256"] == $hypothesis and $plan["гипотезаSHA256"] == $hypothesis and
       .["редактураSHA256"] == $edits and $plan["редактураSHA256"] == $edits and
-      .["сценарийSHA256"] == $script and .["внешностьSHA256"] == $appearance and
+      .["сценарийSHA256"] == $script and
+      (if .["схема"] == "fum.выпуск-видеопилота.2"
+       then .["внешностьSHA256"] == $appearance and .["графРтаSHA256"] == $graph
+       else .["схема"] == "fum.выпуск-видеопилота.1" and (has("графРтаSHA256") | not) and
+            .["внешностьSHA256"] == "ae6010bcbe888d3331e9ac58374c21125369d64bcfb2a12cac2b9e81b7df7dfe" end) and
       .["профильГолосаSHA256"] == $profile and .["шкалаSHA256"] == $timeline_hash and
       .["речьPCMSHA256"] == $speech and .["мастерSHA256"] == $master and .["копияПросмотраSHA256"] == $preview and
       .["отсчётовРечи"] == $samples and .["кадров"] == $frames and

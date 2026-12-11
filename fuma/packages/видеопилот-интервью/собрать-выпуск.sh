@@ -25,7 +25,12 @@ cp "$scenario_dir/сценарий.json" сценарий.json
 cp "$dir/голос-пилота.json" голос.json
 voice=$(jq -er '.["голос"]' голос.json)
 rate=$(jq -er '.["темп"]' голос.json)
-swiftc -parse-as-library -swift-version 6 -warnings-as-errors "$dir/Аватар.swift" -o аватар
+build_dir=$(mktemp -d)
+trap 'rm -rf -- "$build_dir"' EXIT
+build=(swift build --package-path "$dir" --scratch-path "$build_dir" --jobs 3)
+"${build[@]}" --product fum-interview-avatar >&2
+products=$("${build[@]}" --show-bin-path)
+cp "$products/fum-interview-avatar" аватар
 
 : > речь.pcm
 : > шкала.jsonl
@@ -52,7 +57,7 @@ dd if=/dev/zero bs=2 count="$pad" 2>/dev/null >> речь.pcm
 frames=$(((cursor + pad) / 1000))
 
 # RGBA поступает из рисованного слоя напрямую. Мастер сохраняет PCM без потерь.
-./аватар речь.pcm шкала.json | ffmpeg -v error \
+./аватар речь.pcm шкала.json "$dir/уровни-рта.json" | ffmpeg -v error \
     -f rawvideo -pixel_format rgba -video_size 640x360 -framerate 24 -i pipe:0 \
     -f s16le -ar 24000 -ac 1 -i речь.pcm \
     -map 0:v:0 -map 1:a:0 -map_metadata -1 -c:v ffv1 -pix_fmt bgra -threads 1 -c:a flac -fflags +bitexact мастер.mkv
@@ -67,11 +72,11 @@ done
 ffmpeg -v error -i мастер.mkv -map 0:a:0 -c:a pcm_s16le -f s16le pipe:1 | cmp речь.pcm -
 sha() { shasum -a 256 "$1" | cut -d ' ' -f1; }
 jq -S --arg scenario "$(sha сценарий.json)" --arg voice "$(sha голос.json)" \
-    --arg avatar "$(sha "$dir/Аватар.swift")" --arg timeline "$(sha шкала.json)" \
+    --arg avatar "$(sha "$dir/Аватар.swift")" --arg graph "$(sha "$dir/уровни-рта.json")" --arg timeline "$(sha шкала.json)" \
     --arg speech "$(sha речь.pcm)" --arg master "$(sha мастер.mkv)" --arg preview "$(sha просмотр.mp4)" \
     --argjson frames "$frames" --argjson samples "$((cursor + pad))" '
     {
-        "схема": "fum.выпуск-видеопилота.1",
+        "схема": "fum.выпуск-видеопилота.2",
         "синтетическаяРедактура": true,
         "допуск": "локальная проверка",
         "источникSHA256": .["источникSHA256"],
@@ -80,6 +85,7 @@ jq -S --arg scenario "$(sha сценарий.json)" --arg voice "$(sha голо�
         "редактураSHA256": .["редактураSHA256"],
         "сценарийSHA256": $scenario,
         "внешностьSHA256": $avatar,
+        "графРтаSHA256": $graph,
         "профильГолосаSHA256": $voice,
         "шкалаSHA256": $timeline,
         "речьPCMSHA256": $speech,
@@ -90,7 +96,7 @@ jq -S --arg scenario "$(sha сценарий.json)" --arg voice "$(sha голо�
     }
 ' сценарий.json > происхождение.json
 shasum -a 256 сценарий.json голос.json шкала.json происхождение.json речь.pcm фраза-*.pcm мастер.mkv просмотр.mp4 > выпуск.sha256
-shasum -a 256 "$dir/Аватар.swift" "$dir/собрать-выпуск.sh" > рецепт.sha256
+shasum -a 256 "$dir/Аватар.swift" "$dir/Package.swift" "$dir/уровни-рта.json" "$dir/собрать-выпуск.sh" > рецепт.sha256
 /usr/bin/sw_vers > macos.txt
 ffmpeg -version > ffmpeg.txt
 printf 'Озвучено реплик: %s. Кадров: %s. PCM-отсчётов: %s.\n' "$index" "$frames" "$((cursor + pad))"
