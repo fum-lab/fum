@@ -64,7 +64,39 @@ SHA-256 текстуры изменился, оба контрольных уг�
 1 → 2 и получило квитанцию следующего кадра. Проверка вызвала AppKit
 внутри тестового процесса.
 
+## Сверка отрисовки двух режимов
+
+Один и тот же оконный сценарий прошёл со штатным интерпретатором
+и со скомпилированным Swift-графом перехода. Оба прогона сохранили
+редакции 0 → 1 → 2 и одну и ту же последовательность SHA-256 трёх
+предъявленных текстур Metal. Первая и третья текстуры совпали
+между собой. Время оконных прогонов 3,59 и 3,06 с соответственно.
+
+Соберите штатный редактор и стенд по
+[рецепту Aqua](../../../Документация/история-рантайма-FUMA.md#полный-оконный-прогон-истории).
+В том же терминале и с теми же переменными `bin`, `package` и
+`scratch` соберите вариант со скомпилированным переходом:
+
+```bash
+translator=Приложения/FUMA/Операторы/Лингвистика/Транслитерация-строки/скомпилировать.sh
+bash "$translator" "$bin" "$scratch/graph" fuma/packages/переход-сцены/определение.json
+mkdir "$scratch/compiled" "$scratch/интерпретатор" "$scratch/перевод"
+for bundle in "$bin/"*.bundle; do ln -s "$bundle" "$scratch/compiled/"; done
+swiftc -swift-version 6 -strict-concurrency=complete -warnings-as-errors \
+  -D FUMA_SCENE_COMPILED -I "$bin" "$package/Sources/FUMTextWindow/"*.swift \
+  "$scratch/graph/Граф.swift" "$bin/ИсторияВерсий.o" \
+  "$bin/FUMStructuringOperatorMemory.o" "$bin/КонтейнерНаблюдений.o" \
+  "$bin/МодельГлифа.o" -o "$scratch/compiled/fum-text-window"
+bash "$package/script/проверить-выборку-в-Aqua.sh" "$scratch/проверить" \
+  "$bin/fum-text-window" "$scratch/интерпретатор" --слой-сцены > "$scratch/интерпретатор.log"
+bash "$package/script/проверить-выборку-в-Aqua.sh" "$scratch/проверить" \
+  "$scratch/compiled/fum-text-window" "$scratch/перевод" --слой-сцены > "$scratch/перевод.log"
+rg '^Сцена Metal SHA-256:' "$scratch/интерпретатор.log" > "$scratch/ожидание"
+rg '^Сцена Metal SHA-256:' "$scratch/перевод.log" > "$scratch/наблюдение"
+cmp "$scratch/ожидание" "$scratch/наблюдение"
+```
+
 <!-- FUM-MD-RECENCY:BEGIN -->
-<!-- last-content-edit: 2026-12-11 07:33:37 MSK -->
-<!-- content-sha256: sha256:05430c45d824f0691de6d593e29f6dd053da166723a5f325aa810969a4f01040 -->
+<!-- last-content-edit: 2026-12-11 07:36:44 MSK -->
+<!-- content-sha256: sha256:03037032b24488dc405d69721099679f32635b07dabcba63fd218ac5a68762f6 -->
 <!-- FUM-MD-RECENCY:END -->

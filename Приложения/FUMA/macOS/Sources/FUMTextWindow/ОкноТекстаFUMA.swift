@@ -1089,9 +1089,7 @@ final class СеансОкнаТекста: ObservableObject {
             редакцияСцены: редакцияСцены, редакцияНажатия: редакция,
             поверхностьДоступна: поверхностьДоступна ? 1 : 0)
         let данные = String(decoding: try каноническиеДанные(вход), as: UTF8.self)
-        let результат = try AutomationExecutor.выполнить(переходСцены, вход: .текст(данные)).результат
-        guard case .текст(let ответ) = результат else { throw ОтказИстории.неверныйВход }
-        let следующая = try JSONDecoder().decode(Int.self, from: Data(ответ.utf8))
+        let следующая = try вычислитьРедакциюСцены(данные, определение: переходСцены)
         guard следующая >= 0 else { return false }
         let текстура = try снимокСлояСцены.текстура(устройство: кадр.устройство, редакция: следующая)
         редакцияСцены = следующая
@@ -1099,6 +1097,16 @@ final class СеансОкнаТекста: ObservableObject {
         номерКадра += 1
         запроситьКадр?()
         return true
+    }
+
+    private func вычислитьРедакциюСцены(_ вход: String, определение: ОпределениеОператора) throws -> Int {
+#if FUMA_SCENE_COMPILED
+        let ответ = try выполнитьГраф(вход)
+#else
+        let результат = try AutomationExecutor.выполнить(определение, вход: .текст(вход)).результат
+        guard case .текст(let ответ) = результат else { throw ОтказИстории.неверныйВход }
+#endif
+        return try JSONDecoder().decode(Int.self, from: Data(ответ.utf8))
     }
 
     func указать(_ событие: СобытиеУказателяAppKitFUMA, поверхность: ПоверхностьУказателяFUMA?) {
