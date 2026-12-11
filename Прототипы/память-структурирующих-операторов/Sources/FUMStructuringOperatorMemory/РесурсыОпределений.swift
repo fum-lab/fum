@@ -3,7 +3,7 @@ import Foundation
 public enum РесурсыОпределений {
   public static func прочитать(_ имя: String) throws -> Data {
     guard ["UTF-8-в-UTF-32LE", "нормализация", "составной-глиф", "инструкции-глифа", "выбор-восстановления-страницы",
-          "сектор-страницы", "восстановление-выборки-v1"].contains(имя),
+          "переход-составного-глифа", "сектор-страницы", "восстановление-выборки-v1"].contains(имя),
       let корень = Bundle.module.resourceURL
     else { throw ОшибкаИсполнения("ресурс", "Нет сохранённого определения") }
     let адрес = корень.appendingPathComponent("Определения", isDirectory: true)
