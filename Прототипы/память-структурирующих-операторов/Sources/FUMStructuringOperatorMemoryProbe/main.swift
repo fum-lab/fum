@@ -180,6 +180,13 @@ struct FUMStructuringOperatorMemoryProbe {
         }
         return
       }
+      if arguments.first == "происхождение-глифа-sfnt" {
+        guard arguments.count == 2, arguments[1].unicodeScalars.count == 1,
+              let символ = arguments[1].unicodeScalars.first else { throw CocoaError(.fileReadInvalidFileName) }
+        let данные = try КонечныйВвод.прочитатьШрифт(.standardInput)
+        try вывестиОтчёт(КонтурыSFNT(Array(данные)).прочитатьСПроисхождением(символ))
+        return
+      }
       if arguments.first == "перенос-страницы" {
         try ФайловыйПеренос.выполнить(arguments)
         return
@@ -308,6 +315,7 @@ struct FUMStructuringOperatorMemoryProbe {
             FUMStructuringOperatorMemoryProbe --help
             FUMStructuringOperatorMemoryProbe операции-json
             FUMStructuringOperatorMemoryProbe происхождение-sfnt < шрифт.ttf
+            FUMStructuringOperatorMemoryProbe происхождение-глифа-sfnt <скаляр> < шрифт.ttf
             FUMStructuringOperatorMemoryProbe исполнить --определение <JSON> --вход байты|текст|скаляры [--профиль]
             FUMStructuringOperatorMemoryProbe повторить-параллельно <файл-записи>
             FUMStructuringOperatorMemoryProbe сравнить-графы <файл-записи> <граф-кандидат.json>
