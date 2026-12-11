@@ -1917,6 +1917,17 @@ func редакторПослеОбрываОткрываетПодтвержд�
         let восстановленное = try JSONDecoder().decode(СнимокТекстовогоРедактораFUMA.self,
             from: Data(страница.prefix(while: { $0 != 0 })))
         #expect(восстановленное == снимок)
+        let хэш = String(sha256Digest(страница).dropFirst("sha256:".count))
+        let кэш = каталог.appendingPathComponent("логические-страницы").appendingPathComponent(хэш + ".bin")
+        try страница.write(to: кэш, options: .withoutOverwriting)
+        #expect(try история.прочитатьВерсию(вершина).снимок == снимок)
+        var подмена = страница
+        подмена[0] ^= 1
+        try подмена.write(to: кэш)
+        #expect(throws: (any Error).self) { try история.прочитатьВерсию(вершина) }
+        #expect(try история.текстВыборки(липа) == "липа")
+        try FileManager.default.removeItem(at: кэш)
+        #expect(try история.прочитатьВерсию(вершина).снимок == снимок)
         #expect(throws: ОтказИстории.неверныйВход) {
             try история.прочитатьСтраницуЗаписи(адрес.сдвинуть(на: 4096), версии: вершина)
         }
