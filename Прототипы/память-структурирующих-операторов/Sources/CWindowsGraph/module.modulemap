@@ -1,0 +1,5 @@
+module CWindowsGraph [system] {
+    header "SHA256.h"
+    link "bcrypt"
+    export *
+}

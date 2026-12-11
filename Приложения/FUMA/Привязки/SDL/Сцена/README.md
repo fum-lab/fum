@@ -89,7 +89,27 @@ SDL_VIDEODRIVER=x11 xvfb-run -a bash Приложения/FUMA/Привязки/
 готового стенда Cocoa — 0,93 с. Сверка относится к программной
 отрисовке SDL и тестовым событиям её очереди.
 
+## Подготовка стенда Windows ARM64
+
+Из PowerShell 7 в среде Swift и Windows SDK запустите:
+
+```powershell
+./Приложения/FUMA/Привязки/SDL/Сцена/проверить-windows.ps1 -SdlInclude C:\SDL3\include -SdlLibrary C:\SDL3\lib\arm64 -SdlBin C:\SDL3\bin -Visible
+```
+
+Укажите каталоги с заголовками, SDL3.lib и SDL3.dll для целевой
+архитектуры. Без -Visible стенд выбирает драйвер dummy.
+Он использует тот же граф, программное полотно и очередь тестовых
+событий, что и Linux. Для SHA-256 подключается Windows BCrypt.
+Файловые операции воспроизводимого графа на Windows возвращают
+явный отказ до реализации соответствующего файлового контракта.
+
+Clang с заголовками MinGW собрал C-обёртку BCrypt в COFF для ARM64
+и x86-64 с предупреждениями как ошибками. Linux ARM64 повторно прошёл
+сборку и проверку сцены за 11,44 с, сборка редактора macOS за 12,42 с.
+Сборка Swift и запуск сцены под Windows ожидают приёмочного прогона.
+
 <!-- FUM-MD-RECENCY:BEGIN -->
-<!-- last-content-edit: 2026-12-11 08:09:45 MSK -->
-<!-- content-sha256: sha256:83577da35495293ff08de4d3b7abe9a150dbb8ae793c40bf30b9b8460fc3c075 -->
+<!-- last-content-edit: 2026-12-11 08:14:04 MSK -->
+<!-- content-sha256: sha256:d2ac04235c2750662ebf4fda158365ff2c3f15657cb0dde6e23ad6576db9d29d -->
 <!-- FUM-MD-RECENCY:END -->

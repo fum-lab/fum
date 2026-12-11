@@ -22,11 +22,13 @@ let package = Package(
   ],
   targets: [
     .systemLibrary(name: "CLinuxGraph", pkgConfig: "libcrypto", providers: [.apt(["libssl-dev"])]),
+    .systemLibrary(name: "CWindowsGraph"),
     .target(
       name: "FUMStructuringOperatorMemory",
       dependencies: [
         .product(name: "МодельГлифа", package: "МодельГлифа"),
         .target(name: "CLinuxGraph", condition: .when(platforms: [.linux])),
+        .target(name: "CWindowsGraph", condition: .when(platforms: [.windows])),
       ],
       path: "Sources/FUMStructuringOperatorMemory",
       resources: [
