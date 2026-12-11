@@ -1,0 +1,22 @@
+{
+  "схема": "fum.a64-vz-page-timing.1",
+  "образSHA256": "569c50632aa81a085a89f3cc840267dd831126458c0573ecf89af642ccb8c295",
+  "замеры": [
+    {
+      "bytes": 4096,
+      "endTicks": 33383,
+      "epoch": 101,
+      "frequencyHz": 24000000,
+      "resultAddress": 4120,
+      "startTicks": 31638
+    },
+    {
+      "bytes": 4096,
+      "endTicks": 26610,
+      "epoch": 102,
+      "frequencyHz": 24000000,
+      "resultAddress": 4120,
+      "startTicks": 24923
+    }
+  ]
+}

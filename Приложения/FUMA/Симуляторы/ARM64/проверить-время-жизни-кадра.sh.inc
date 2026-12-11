@@ -19,6 +19,8 @@ truncate -s $((112 * 512)) "$disk"
 ' -- "$temp/early" "$temp/timing-bank" > "$temp/timing-publication"
 dd if="$temp/timing-bank" of="$disk" bs=512 seek=56 conv=notrunc 2>/dev/null
 dd if="$temp/timing-publication" of="$disk" bs=512 seek=82 conv=notrunc 2>/dev/null
+timing_receipts="$temp/timing-receipts.jsonl"
+: > "$timing_receipts"
 for slot in 0 1 0; do
     epoch=$((101+slot))
     /usr/bin/perl -e '
@@ -37,7 +39,7 @@ for slot in 0 1 0; do
     else
         [[ $status == 0 && ! -s "$temp/timing.stderr" ]]
         cmp <(printf 'FUMA:VZ:PSCI:OFF\n') "$temp/timing.stdout"
-        /usr/bin/perl -MCompress::Raw::Zlib=crc32 -e '
+        /usr/bin/perl -MCompress::Raw::Zlib=crc32 -MJSON::PP -e '
             open(my $disk,"<:raw",$ARGV[0]) or die $!;
             seek($disk,(84+$ARGV[1])*512,0) or die $!;
             read($disk,my $receipt,512)==512 or die "length";
@@ -49,11 +51,26 @@ for slot in 0 1 0; do
             open(my $out, ">:raw", $ARGV[4]) or die $!;
             print {$out} $receipt or die $!;
             close($out) or die $!;
-            printf "Эпоха %u: время доступа %.9f с, снято отображение %u байт\n",$epoch,($end-$start)/$frequency,$bytes;
-        ' -- "$disk" "$slot" "$epoch" "$frames" "$temp/timing-receipt"
+            if ($ARGV[5] eq "true") {
+                open(my $samples, ">>:raw", $ARGV[6]) or die $!;
+                print {$samples} JSON::PP->new->canonical->utf8->encode({
+                    "epoch"=>$epoch,"frequencyHz"=>$frequency,"startTicks"=>$start,"endTicks"=>$end,
+                    "bytes"=>$bytes,"resultAddress"=>$address
+                }),"\n";
+                close($samples) or die $!;
+            } else {
+                printf "Эпоха %u: время доступа %.9f с, снято отображение %u байт\n",$epoch,($end-$start)/$frequency,$bytes;
+            }
+        ' -- "$disk" "$slot" "$epoch" "$frames" "$temp/timing-receipt" "$page_timing_receipt" "$timing_receipts"
         dd if="$temp/timing-receipt" of="$expected" bs=512 seek=$((84+slot)) conv=notrunc 2>/dev/null
         if [[ $slot == 1 ]]; then touch "$temp/timing-complete"; fi
     fi
     cmp "$disk" "$expected"
 done
-printf 'Apple VM: записи двух загрузок сохранены; занятый сектор не перезаписан\n'
+if "$page_timing_receipt"; then
+    jq -es --arg imageSHA256 "$(shasum -a 256 < "$output/$page_image.Image" | cut -d' ' -f1)" '
+        select(length == 2) | {"схема":"fum.a64-vz-page-timing.1","образSHA256":$imageSHA256,"замеры":.}
+    ' "$timing_receipts"
+else
+    printf 'Apple VM: записи двух загрузок сохранены; занятый сектор не перезаписан\n'
+fi

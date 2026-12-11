@@ -1098,6 +1098,11 @@ case "${1:-}" in
         printf 'Apple VM: форма из семантики %s, шесть ответов совпали с FUMA\n' "$words"
         ;;
     --vz-перенос-страниц|--vz-история-страницы|--vz-история-страницы-на-диске|--vz-учёт-кадров|--vz-подкачка-или-пересчёт|--vz-архив-истории|--vz-возврат-к-адресу|--vz-расход-адресов)
+        page_timing_receipt=false
+        if [[ $1 == --vz-учёт-кадров && $# == 4 && $4 == --квитанция ]]; then
+            page_timing_receipt=true
+            set -- "$1" "$2" "$3"
+        fi
         page_cache_receipt=false
         page_cache_provenance=false
         page_cache_address=4120
