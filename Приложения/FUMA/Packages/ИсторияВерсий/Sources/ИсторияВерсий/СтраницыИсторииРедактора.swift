@@ -14,19 +14,46 @@ struct СтраницыЗаписиРедактораFUMA: Codable, Equatable {
                    каталогКэша: URL?) throws -> Data {
         guard let индекс = страницы.firstIndex(where: { $0.адрес == адрес })
         else { throw ОтказИстории.неверныйВход }
-        return try прочитать(индексы: индекс...индекс, из: снимок, каталогКэша: каталогКэша)
+        var байты = Data()
+        try прочитать(индексы: индекс...индекс, из: снимок, каталогКэша: каталогКэша) { байты = $0.байты }
+        return байты
     }
 
     func восстановить(_ источник: СнимокТекстовогоРедактораFUMA, каталогКэша: URL?)
         throws -> СнимокТекстовогоРедактораFUMA {
-        let байты = try прочитать(индексы: страницы.indices, из: источник, каталогКэша: каталогКэша)
+        var байты = Data()
+        try прочитать(индексы: страницы.indices, из: источник, каталогКэша: каталогКэша) { байты.append($0.байты) }
         let снимок = try JSONDecoder().decode(СнимокТекстовогоРедактораFUMA.self, from: байты.prefix(длина))
         guard снимок == источник else { throw ОтказИстории.неверныйВход }
         return снимок
     }
 
+    func сохранитьКэш(_ снимок: СнимокТекстовогоРедактораFUMA, в каталог: URL) throws -> Int {
+        var адреса = Set<ЛогическийАдресFUMOS>()
+        let индексы = страницы.indices.filter { адреса.insert(страницы[$0].адрес).inserted }
+        var добавлено = 0
+        try прочитать(индексы: индексы, из: снимок, каталогКэша: каталог) { страница in
+            let файл = каталог.appendingPathComponent(страница.sha256 + ".bin")
+            do {
+                guard try Data(contentsOf: файл) == страница.байты else { throw ОтказИстории.неверныйВход }
+                return
+            } catch let ошибка as CocoaError where ошибка.code == .fileReadNoSuchFile {
+                let подготовка = каталог.appendingPathComponent(".страница-\(UUID())")
+                try страница.байты.write(to: подготовка, options: .withoutOverwriting)
+                defer { try? FileManager.default.removeItem(at: подготовка) }
+                do {
+                    try FileManager.default.linkItem(at: подготовка, to: файл)
+                    добавлено += 1
+                } catch let ошибка as CocoaError where ошибка.code == .fileWriteFileExists {
+                    guard try Data(contentsOf: файл) == страница.байты else { throw ОтказИстории.неверныйВход }
+                }
+            }
+        }
+        return добавлено
+    }
+
     private func прочитать(индексы: some Collection<Int>, из снимок: СнимокТекстовогоРедактораFUMA,
-                           каталогКэша: URL?) throws -> Data {
+                           каталогКэша: URL?, получить: (ВосстановлениеСтраницыFUMA.Результат) throws -> Void) throws {
         let размер = СтраницыИсторииРедактораFUMA.размерСтраницы
         guard длина > 0, страницы.count == (длина - 1) / размер + 1
         else { throw ОтказИстории.неверныйВход }
@@ -38,7 +65,6 @@ struct СтраницыЗаписиРедактораFUMA: Codable, Equatable {
         let читатель = try ВосстановлениеСтраницыFUMA.ЧитательПрофиля(
             профиль: профиль, отпечаток: СтраницыИсторииРедактораFUMA.отпечаток(профиль))
         var пересчёт: Data?
-        var итог = Data()
         for индекс in индексы {
             let страница = try читатель.прочитать(адрес: страницы[индекс].адрес.смещение, кэш: nil,
                 прочитатьНаблюдение: { хэш in
@@ -54,9 +80,8 @@ struct СтраницыЗаписиРедактораFUMA: Codable, Equatable {
                     пересчёт = байты
                     return СтраницыИсторииРедактораFUMA.страница(байты, с: индекс * размер)
                 }, прочитатьГраф: { _ in throw ОтказИстории.неверныйВход })
-            итог.append(страница.байты)
+            try получить(страница)
         }
-        return итог
     }
 
     struct Распределение {

@@ -1919,15 +1919,24 @@ func редакторПослеОбрываОткрываетПодтвержд�
         #expect(восстановленное == снимок)
         let хэш = String(sha256Digest(страница).dropFirst("sha256:".count))
         let кэш = каталог.appendingPathComponent("логические-страницы").appendingPathComponent(хэш + ".bin")
-        try страница.write(to: кэш, options: .withoutOverwriting)
+        let сегмент = каталог.appendingPathComponent("сегмент.fumobs")
+        let журнал = try Data(contentsOf: сегмент)
+        #expect(try история.сохранитьКэшСтраницЗаписи(вершина) == 1)
+        #expect(try Data(contentsOf: кэш) == страница)
+        #expect(try история.сохранитьКэшСтраницЗаписи(вершина) == 0)
         #expect(try история.прочитатьВерсию(вершина).снимок == снимок)
         var подмена = страница
         подмена[0] ^= 1
         try подмена.write(to: кэш)
         #expect(throws: (any Error).self) { try история.прочитатьВерсию(вершина) }
+        #expect(throws: (any Error).self) { try история.сохранитьКэшСтраницЗаписи(вершина) }
+        #expect(try Data(contentsOf: кэш) == подмена)
         #expect(try история.текстВыборки(липа) == "липа")
         try FileManager.default.removeItem(at: кэш)
         #expect(try история.прочитатьВерсию(вершина).снимок == снимок)
+        #expect(!FileManager.default.fileExists(atPath: кэш.path))
+        #expect(try история.сохранитьКэшСтраницЗаписи(вершина) == 1)
+        #expect(try Data(contentsOf: сегмент) == журнал)
         #expect(throws: ОтказИстории.неверныйВход) {
             try история.прочитатьСтраницуЗаписи(адрес.сдвинуть(на: 4096), версии: вершина)
         }
