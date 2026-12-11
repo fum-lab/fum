@@ -1900,6 +1900,11 @@ private func выделить(_ диапазон: Range<Int>, в редакто�
         let история = try ХранилищеВерсийFUMA<СнимокТекстовогоРедактораFUMA>(архивРедактора: каталог)
         _ = try история.подготовитьСтраницыРедактора(в: каталог)
         #expect(throws: (any Error).self) { try история.подготовитьСтраницыРедактора(в: каталог) }
+        let страницы = каталог.appendingPathComponent("логические-страницы")
+        for файл in try FileManager.default.contentsOfDirectory(at: страницы, includingPropertiesForKeys: [])
+            where файл.pathExtension == "bin" {
+            try FileManager.default.removeItem(at: файл)
+        }
     }
     let штатные = try JSONDecoder().decode([Выборка].self, from: штатныйОтвет)
     #expect(штатные.map(\.слово) == выборки.map(\.слово))
@@ -1907,7 +1912,6 @@ private func выделить(_ диапазон: Range<Int>, в редакто�
     #expect(штатные.map(\.повтор) == снимки)
 
     let страницы = try СтраницыИсторииРедактораFUMA(каталог: перенос, отпечатокКарты: отпечаток)
-    try исходнаяИстория.подключитьСтраницыРедактора(страницы)
     let файлыСтраниц = try FileManager.default.contentsOfDirectory(at: перенос,
         includingPropertiesForKeys: []).filter { $0.pathExtension == "bin" }
     try #require(файлыСтраниц.count == 2)
@@ -1915,6 +1919,7 @@ private func выделить(_ диапазон: Range<Int>, в редакто�
     var новыеБайты = try Data(contentsOf: повреждённая)
     новыеБайты[0] ^= 1
     try новыеБайты.write(to: повреждённая)
+    try исходнаяИстория.подключитьСтраницыРедактора(страницы)
     var прочитано = 0
     for (адрес, эталон) in zip(адреса, выборки) {
         if let строка = try? исходнаяИстория.текстВыборки(адрес) {
@@ -1923,6 +1928,11 @@ private func выделить(_ диапазон: Range<Int>, в редакто�
         }
     }
     #expect(прочитано == 1)
+    try FileManager.default.removeItem(at: повреждённая)
+    for (адрес, эталон) in zip(адреса, выборки) {
+        #expect(try исходнаяИстория.текстВыборки(адрес) == эталон.слово)
+    }
+    #expect(!FileManager.default.fileExists(atPath: повреждённая.path))
     #expect(try Data(contentsOf: файл) == байты)
 
     let копия = try создатьКаталогПроверкиИстории("редактор-отзыв-\(UUID())")

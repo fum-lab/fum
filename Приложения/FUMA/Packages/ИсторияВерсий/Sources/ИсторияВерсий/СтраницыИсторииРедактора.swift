@@ -59,6 +59,19 @@ public struct СтраницыИсторииРедактораFUMA {
         String(sha256Digest(байты).dropFirst("sha256:".count))
     }
 
+    private static func закодировать(_ снимок: СнимокТекстовогоРедактораFUMA) throws -> Data {
+        let кодировщик = JSONEncoder()
+        кодировщик.outputFormatting = [.sortedKeys]
+        return try кодировщик.encode(снимок)
+    }
+
+    private static func страница(_ байты: Data, с начало: Int) -> Data {
+        let длина = min(размерСтраницы, байты.count - начало)
+        var страница = Data(байты[начало..<(начало + длина)])
+        страница.append(Data(repeating: 0, count: размерСтраницы - длина))
+        return страница
+    }
+
     public static func сохранить(
         версии: [СсылкаНаВерсиюFUMA], из история: ХранилищеВерсийFUMA<СнимокТекстовогоРедактораFUMA>,
         в каталог: URL
@@ -71,11 +84,9 @@ public struct СтраницыИсторииРедактораFUMA {
         var смещение: UInt64 = 4096
         var наблюдения: [[String: Any]] = []
         let записи = try версии.map { версия in
-            let байты = try кодировщик.encode(история.прочитатьВерсию(версия).снимок)
+            let байты = try закодировать(история.прочитатьВерсию(версия).снимок)
             let адреса = try stride(from: 0, to: байты.count, by: размерСтраницы).map { начало in
-                let длина = min(размерСтраницы, байты.count - начало)
-                var страница = Data(байты[начало..<(начало + длина)])
-                страница.append(Data(repeating: 0, count: размерСтраницы - длина))
+                let страница = Self.страница(байты, с: начало)
                 let хэш = отпечаток(страница)
                 let файл = каталог.appendingPathComponent(хэш + ".bin")
                 if FileManager.default.fileExists(atPath: файл.path) {
@@ -111,18 +122,34 @@ public struct СтраницыИсторииРедактораFUMA {
 
     var версии: [СсылкаНаВерсиюFUMA] { карта.версии.map(\.версия) }
 
-    func снимок(_ версия: СсылкаНаВерсиюFUMA) throws -> СнимокТекстовогоРедактораFUMA? {
+    func снимок(_ версия: СсылкаНаВерсиюFUMA, источник: СнимокТекстовогоРедактораFUMA? = nil)
+        throws -> СнимокТекстовогоРедактораFUMA? {
         guard let запись = карта.версии.first(where: { $0.версия == версия }) else { return nil }
+        guard запись.длина > 0, запись.адреса.count == (запись.длина - 1) / Self.размерСтраницы + 1
+        else { throw ОтказИстории.невернаяЗапись(версия.номер) }
         var байты = Data()
-        for адрес in запись.адреса {
+        var пересчёт: Data?
+        for (номер, адрес) in запись.адреса.enumerated() {
             guard адрес.пространство == 0 else { throw ОтказИстории.неверныйВход }
             let страница = try ВосстановлениеСтраницыFUMA.прочитать(
                 адрес: адрес.смещение, профиль: карта.профиль, отпечатокПрофиля: отпечатокПрофиля, кэш: nil,
-                прочитатьНаблюдение: { try Data(contentsOf: каталог.appendingPathComponent($0 + ".bin")) },
+                прочитатьНаблюдение: { хэш in
+                    do {
+                        return try Data(contentsOf: каталог.appendingPathComponent(хэш + ".bin"))
+                    } catch let ошибка as CocoaError where ошибка.code == .fileReadNoSuchFile {
+                        guard let источник else { throw ошибка }
+                        let исходныеБайты = try пересчёт ?? Self.закодировать(источник)
+                        guard исходныеБайты.count == запись.длина
+                        else { throw ОтказИстории.невернаяЗапись(версия.номер) }
+                        пересчёт = исходныеБайты
+                        return Self.страница(исходныеБайты, с: номер * Self.размерСтраницы)
+                    }
+                },
                 прочитатьГраф: { _ in throw ОтказИстории.неверныйВход })
             байты.append(страница.байты)
         }
-        guard запись.длина > 0, запись.длина <= байты.count else { throw ОтказИстории.неверныйВход }
-        return try JSONDecoder().decode(СнимокТекстовогоРедактораFUMA.self, from: Data(байты.prefix(запись.длина)))
+        let снимок = try JSONDecoder().decode(СнимокТекстовогоРедактораFUMA.self, from: байты.prefix(запись.длина))
+        guard источник.map({ $0 == снимок }) ?? true else { throw ОтказИстории.невернаяЗапись(версия.номер) }
+        return снимок
     }
 }
