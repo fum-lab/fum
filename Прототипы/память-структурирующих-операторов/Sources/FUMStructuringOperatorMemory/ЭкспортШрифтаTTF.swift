@@ -49,10 +49,15 @@ public struct ЭкспортШрифтаTTF: Sendable {
     private let служебные: ОпределениеОператора
     private let каталог: ОпределениеОператора
 
+    public let отпечатокОпределений: String
+
     public init(каталогОпределений: URL) throws {
+        var отпечатки: [String] = []
         func граф(_ имя: String) throws -> ОпределениеОператора {
             let путь = каталогОпределений.appendingPathComponent("экспорт-" + имя + ".json")
-            return try ОпределениеОператора.разобрать(Data(contentsOf: путь))
+            let данные = try КонечныйВвод.определение(путь.path)
+            отпечатки.append(sha256Digest(данные))
+            return try ОпределениеОператора.разобрать(данные)
         }
         контуры = try ЭкспортГлифаSFNT(заголовок: граф("заголовка-glyf"), точки: граф("точек-glyf"))
         loca = try граф("loca")
@@ -61,6 +66,7 @@ public struct ЭкспортШрифтаTTF: Sendable {
         заголовки = try граф("заголовков-ttf")
         служебные = try граф("служебных-таблиц-ttf")
         каталог = try граф("каталога-sfnt")
+        отпечатокОпределений = sha256Digest(Data(отпечатки.joined(separator: "\n").utf8))
     }
 
     public func данные(_ вход: Вход) throws -> Data {

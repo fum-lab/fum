@@ -169,6 +169,10 @@ struct FUMStructuringOperatorMemoryProbe {
         try ВосстановлениеСтраницы.дописатьКаталог(arguments)
         return
       }
+      if arguments.first == "экспорт-ttf" {
+        try ВыпускTrueType.выполнить(arguments)
+        return
+      }
       if arguments.first == "происхождение-sfnt" {
         guard arguments.count == 1 else { throw CocoaError(.fileReadInvalidFileName) }
         let данные = try КонечныйВвод.прочитатьШрифт(.standardInput)
@@ -334,6 +338,7 @@ struct FUMStructuringOperatorMemoryProbe {
             FUMStructuringOperatorMemoryProbe fixture <scenario-id>
             FUMStructuringOperatorMemoryProbe --help
             FUMStructuringOperatorMemoryProbe операции-json
+            FUMStructuringOperatorMemoryProbe экспорт-ttf <графы> <sha256:снимок> <sha256:графы> <новый.ttf> < снимок.json
             FUMStructuringOperatorMemoryProbe происхождение-sfnt < шрифт.ttf
             FUMStructuringOperatorMemoryProbe происхождение-глифа-sfnt <скаляр> [--профиль] < шрифт.ttf
             FUMStructuringOperatorMemoryProbe исполнить --определение <JSON> --вход байты|текст|скаляры [--профиль]
