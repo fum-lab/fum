@@ -137,14 +137,29 @@ public struct КонтурыSFNT: Sendable {
 
     static func параметрыГлифов(head: ArraySlice<UInt8>, maxp: ArraySlice<UInt8>,
                                 hhea: ArraySlice<UInt8>) throws -> ПараметрыГлифов {
-        let вход = try каноническиеДанные([
+        try прочитатьПараметрыГлифов([
             "head": Array(head.prefix(54)), "maxp": Array(maxp.prefix(6)), "hhea": Array(hhea.prefix(36))
         ])
+    }
+
+    private struct ВходКоличестваГлифов: Encodable {
+        let maxp: [UInt8]
+        let толькоКоличество = true
+    }
+
+    static func числоГлифов(maxp: ArraySlice<UInt8>) throws -> Int {
+        try прочитатьПараметрыГлифов(ВходКоличестваГлифов(maxp: Array(maxp.prefix(6))))
+    }
+
+    private static func прочитатьПараметрыГлифов<Вход: Encodable, Выход: Decodable>(
+        _ запрос: Вход
+    ) throws -> Выход {
         do {
+            let вход = try каноническиеДанные(запрос)
             let ответ = try AutomationExecutor.выполнить(программаПараметров.get(),
                 вход: .текст(String(decoding: вход, as: UTF8.self)))
             guard case .текст(let текст) = ответ.результат else { throw Ошибка.повреждение }
-            return try JSONDecoder().decode(ПараметрыГлифов.self, from: Data(текст.utf8))
+            return try JSONDecoder().decode(Выход.self, from: Data(текст.utf8))
         } catch {
             throw Ошибка.повреждение
         }
@@ -285,7 +300,8 @@ public struct КонтурыSFNT: Sendable {
         let glyf = try таблица("glyf", 0)
         let смещения = try Self.смещенияГлифов(байты[loca..<(loca + параметры.длинаLoca)],
             формат: параметры.форматLoca, предел: glyf.count)
-        карта = try КартаSFNT(байты)
+        let формат4 = try КартаSFNT.подтаблицаФормата4(байты, каталог: каталог)
+        карта = try КартаSFNT(байты, формат4: формат4, числоГлифов: параметры.числоГлифов)
         self.байты = байты
         self.адреса = смещения.map { glyf.lowerBound + $0 }
         единицНаEm = параметры.единицНаEm
