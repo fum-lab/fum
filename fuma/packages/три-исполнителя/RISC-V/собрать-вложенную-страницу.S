@@ -4,11 +4,12 @@
 .option norvc
 .option norelax
     li sp, 0x82000000
+    li s9, 0
     li s7, 256 // Общий предел разрешений адресов.
     li a0, 4440
     li a1, 0x81000000
     li a2, 0
-    jal ra, .Lresolve
+    jal ra, .Lnested_resolve
     li s0, 0x81000000
     li s1, 4096
     li t0, 0x10000000
@@ -18,6 +19,10 @@
     addi s0, s0, 1
     addi s1, s1, -1
     bnez s1, .Lemit
+#ifdef FUMA_NESTED_RECIPE
+    addi t1, s9, '0'
+    sb t1, 0(t0)
+#endif
     li t0, 0x100000
     li t1, 0x5555
     sw t1, 0(t0)
@@ -26,7 +31,7 @@
     j .Lhalt
 
 // a0: адрес, a1: отдельный целевой буфер, a2: глубина.
-.Lresolve:
+.Lnested_resolve:
     beqz s7, .Lreject
     addi s7, s7, -1
     li t0, 16
@@ -49,13 +54,17 @@
 .Lfind:
     bgeu s3, t0, .Lreject
     ld t2, 0(s3)
-    beq t2, s0, .Lfound
+    beq t2, s0, .Lnested_found
     add s3, s3, t1
     j .Lfind
-.Lfound:
+.Lnested_found:
     ld s4, 8(s3)
     addi s3, s3, 16
     beqz s4, .Lleaf
+#ifdef FUMA_NESTED_RECIPE
+    li t0, 17
+    beq s4, t0, .Lrecipe
+#endif
     li t0, 16
     bgtu s4, t0, .Lreject
     li s5, 4096
@@ -71,7 +80,7 @@
     bgtu t1, t2, .Lreject
     add a1, s1, s5
     addi a2, s2, 1
-    jal ra, .Lresolve
+    jal ra, .Lnested_resolve
     lwu t0, 8(s3)
     add a0, s1, s5
     add a0, a0, t0
@@ -90,6 +99,56 @@
     mv a1, s1
     li a2, 4096
     jal ra, .Lcopy
+    j .Lreturn
+#ifdef FUMA_NESTED_RECIPE
+.Lrecipe:
+    bnez s9, .Lcopy_recipe
+    lla a0, .Lrecipe_journal
+    li a1, 4096
+    mv a2, s0
+    li a3, 0x10000
+    jal ra, .Lresolve
+    li t0, 24
+    bne a1, t0, .Lreject
+    andi t0, a0, 7
+    bnez t0, .Lreject
+    mv s3, a0
+    jal ra, .Lcrc
+    li t0, FUMA_NESTED_RECIPE_CRC
+    bne a0, t0, .Lreject
+    ld s4, 0(s3)
+    ld s5, 8(s3)
+    ld s6, 16(s3)
+    li s3, 0x81100000
+.Lrecipe_sector:
+    mv a0, s4
+    mv a1, s5
+    add a2, s6, s9
+    jal ra, .Lgraph
+    li t0, 1
+    bne a1, t0, .Lreject
+    sd a0, 0(s3)
+    addi t0, s9, 32
+    addi t1, s3, 8
+    addi s3, s3, 512
+.Lrecipe_fill:
+    sb t0, 0(t1)
+    addi t1, t1, 1
+    bne t1, s3, .Lrecipe_fill
+    addi s9, s9, 1
+    li t0, 8
+    bne s9, t0, .Lrecipe_sector
+    li a0, 0x81100000
+    li a1, 4096
+    jal ra, .Lcrc
+    li t0, FUMA_NESTED_PAGE_CRC
+    bne a0, t0, .Lreject
+.Lcopy_recipe:
+    li a0, 0x81100000
+    mv a1, s1
+    li a2, 4096
+    jal ra, .Lcopy
+#endif
 .Lreturn:
     ld ra, 0(sp)
     ld s0, 8(sp)
@@ -109,6 +168,7 @@
     addi a2, a2, -1
     bnez a2, .Lcopy
     ret
+.Lfailure:
 .Lreject:
     li t0, 0x100000
     li t1, 0x13333
@@ -119,3 +179,11 @@
 .Ltable:
     .incbin FUMA_NESTED_INPUT
 .Lend:
+#ifdef FUMA_NESTED_RECIPE
+#include "разрешить-начальный-журнал.S.inc"
+.Lgraph:
+#include FUMA_NESTED_GRAPH
+.balign 8
+.Lrecipe_journal:
+    .incbin FUMA_NESTED_RECIPE, 0, 4096
+#endif

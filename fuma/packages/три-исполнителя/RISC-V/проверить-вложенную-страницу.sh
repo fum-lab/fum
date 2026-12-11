@@ -4,6 +4,12 @@ set -euo pipefail
 [[ $# == 3 && $1 == /* && $2 == /* && $3 == /* && ! -e $3 && ! -L $3 ]] || exit 2
 fixture=$1
 recipe_page=$2
+computed=false
+if [[ -d $2 ]]; then
+    computed=true
+    rv_output=$2
+    recipe_page="$rv_output/rv64-page-4120.bin"
+fi
 out=$3
 source_dir=$(cd "$(dirname "$0")" && pwd -P)
 llvm=${FUMA_LLVM_BIN:-/opt/homebrew/opt/llvm/bin}
@@ -60,15 +66,35 @@ view_row() {
     ' -- "$1" "$3"
 }
 
-for variant in normal cycle missing short; do
+variants=(normal cycle missing short)
+if "$computed"; then
+    variants+=(bad-recipe)
+    recipe_dir="$rv_output/входы-страниц/4120"
+    graph="$rv_output/входы-страниц/граф.S"
+    recipe_crc=$(cut -f2 "$recipe_dir/рецепт.tsv")
+    [[ $recipe_crc =~ ^0x[0-9a-f]{8}$ ]]
+    page_crc=$(/usr/bin/perl -MCompress::Raw::Zlib=crc32 -0777 -ne 'printf "0x%08x",crc32($_)' "$recipe_page")
+fi
+for variant in "${variants[@]}"; do
+    flags=()
+    if "$computed"; then
+        recipe="$recipe_dir/journal.raw"
+        if [[ $variant == bad-recipe ]]; then recipe="$recipe_dir/corrupt.raw"; fi
+        flags=("-DFUMA_NESTED_RECIPE=\"$recipe\"" "-DFUMA_NESTED_GRAPH=\"$graph\""
+               "-DFUMA_NESTED_RECIPE_CRC=$recipe_crc" "-DFUMA_NESTED_PAGE_CRC=$page_crc")
+    fi
     {
-        leaf_row 4120 "$recipe_page"
+        if "$computed"; then
+            /usr/bin/perl -e 'print pack("Q<2",4120,17), "\0" x 4096'
+        else
+            leaf_row 4120 "$recipe_page"
+        fi
         leaf_row 4280 "$catalog/$observation.bin"
         view_row 4400 "$view_a" normal
         view_row 4440 "$view_b" "$variant"
     } > "$out/$variant.table"
     "$llvm/clang" --target=riscv64-none-elf -march=rv64im -mabi=lp64 -c \
-        "-DFUMA_NESTED_INPUT=\"$out/$variant.table\"" "$source_dir/собрать-вложенную-страницу.S" -o "$out/$variant.o"
+        ${flags[@]+"${flags[@]}"} "-DFUMA_NESTED_INPUT=\"$out/$variant.table\"" "$source_dir/собрать-вложенную-страницу.S" -o "$out/$variant.o"
     [[ -z $("$llvm/llvm-nm" --undefined-only "$out/$variant.o") ]]
     if "$llvm/llvm-objdump" --reloc "$out/$variant.o" | grep -q 'RELOCATION RECORDS'; then exit 1; fi
     "$llvm/llvm-objcopy" -O binary --only-section=.text "$out/$variant.o" "$out/$variant.bin"
@@ -79,7 +105,14 @@ for variant in normal cycle missing short; do
     [[ ! -s "$out/$variant.stderr" ]]
     if [[ $variant == normal ]]; then
         [[ $status == 0 ]]
-        cmp "$out/$variant.page" "$fixture/vz-page-4440.bin"
+        if "$computed"; then
+            [[ $(wc -c < "$out/$variant.page") == 4097 ]]
+            [[ $(tail -c 1 "$out/$variant.page") == 8 ]]
+            dd if="$out/$variant.page" of="$out/4440.bin" bs=4096 count=1 2>/dev/null
+            cmp "$out/4440.bin" "$fixture/vz-page-4440.bin"
+        else
+            cmp "$out/$variant.page" "$fixture/vz-page-4440.bin"
+        fi
     else
         [[ $status == 1 && ! -s "$out/$variant.page" ]]
     fi
