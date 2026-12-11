@@ -9,6 +9,34 @@ public struct КартаSFNT: Sendable {
     private static let программаСегментов = Result {
         try ОпределениеОператора.разобрать(РесурсыОпределений.прочитать("сегменты-cmap4"))
     }
+    private static let программаСопоставлений = Result {
+        try ОпределениеОператора.разобрать(РесурсыОпределений.прочитать("сопоставления-cmap4"))
+    }
+
+    struct Сопоставление: Encodable {
+        let код, дельта: Int
+        let слово: [UInt8]?
+    }
+
+    private struct ПорцияСопоставлений: Encodable {
+        let записи: [Сопоставление]
+        let числоГлифов: Int
+    }
+
+    static func сопоставить(_ записи: [Сопоставление], числоГлифов: Int) throws -> [UInt16] {
+        do {
+            let вход = try каноническиеДанные(ПорцияСопоставлений(записи: записи, числоГлифов: числоГлифов))
+            let ответ = try AutomationExecutor.выполнить(программаСопоставлений.get(),
+                вход: .текст(String(decoding: вход, as: UTF8.self)))
+            guard case .текст(let текст) = ответ.результат else { throw Ошибка.повреждение }
+            let порция = try JSONDecoder().decode([UInt16?].self, from: Data(текст.utf8))
+            let номера = порция.compactMap { $0 }
+            guard номера.count == записи.count else { throw Ошибка.повреждение }
+            return номера
+        } catch {
+            throw Ошибка.повреждение
+        }
+    }
 
     private struct ПорцияСегментов: Encodable {
         let записи: [[UInt8]]
@@ -74,6 +102,16 @@ public struct КартаSFNT: Sendable {
         else { throw Ошибка.повреждение }
         var номера = [UInt16](repeating: 0, count: 65536)
         var позиции = [Int](repeating: -1, count: 65536)
+        var сопоставления: [Сопоставление] = []
+        сопоставления.reserveCapacity(128)
+        func заполнитьПорцию() throws {
+            guard !сопоставления.isEmpty else { return }
+            let глифы = try Self.сопоставить(сопоставления, числоГлифов: числоГлифов)
+            for (сопоставление, глиф) in zip(сопоставления, глифы) {
+                номера[сопоставление.код] = глиф
+            }
+            сопоставления.removeAll(keepingCapacity: true)
+        }
         let столбцы = [14, 16 + 2 * n, 16 + 4 * n, 16 + 6 * n]
         var предыдущий = -1
         for первый in stride(from: 0, to: n, by: 128) {
@@ -102,19 +140,22 @@ public struct КартаSFNT: Sendable {
             for (сдвиг, сегмент) in сегменты.enumerated() {
                 let delta = столбцы[2] + 2 * (первый + сдвиг)
                 for c in сегмент.начало...сегмент.конец {
-                    var p = delta, номер = (c + сегмент.дельта) & 65535
+                    var p = r.lowerBound + delta
+                    let слово: [UInt8]?
                     if let словоМассива = сегмент.словоМассива {
-                        p = словоМассива + 2 * (c - сегмент.начало)
-                        let значение = слово(p)
-                        номер = значение == 0 ? 0 : (значение + сегмент.дельта) & 65535
+                        p = r.lowerBound + словоМассива + 2 * (c - сегмент.начало)
+                        слово = Array(байты[p..<(p + 2)])
+                    } else {
+                        слово = nil
                     }
-                    guard номер < числоГлифов else { throw Ошибка.повреждение }
-                    номера[c] = UInt16(номер)
-                    позиции[c] = r.lowerBound + p
+                    позиции[c] = p
+                    сопоставления.append(.init(код: c, дельта: сегмент.дельта, слово: слово))
+                    if сопоставления.count == 128 { try заполнитьПорцию() }
                 }
                 предыдущий = сегмент.конец
             }
         }
+        try заполнитьПорцию()
         self.номера = номера
         self.позиции = позиции
         подтаблица = r
