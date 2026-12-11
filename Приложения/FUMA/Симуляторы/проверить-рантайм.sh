@@ -66,7 +66,8 @@ skipped() {
 
 stage unix-unicode "$host/$architecture" bash "$unicode/проверить-unix.sh" "$architecture" "$output/unix" || :
 if [[ $mode == полный ]]; then
-    stage portable-image Apple-VM+QEMU bash "$backends/проверить-переносимый-образ.sh" "$probe" || :
+    stage portable-image Apple-VM+QEMU bash "$backends/проверить-переносимый-образ.sh" \
+        "$probe" "$output/portable-image" || :
     mkdir "$output/vz"
     export FUMA_A64_OUTPUT="$output/vz"
     unset FUMA_A64_GRAPH_PROBE
@@ -93,12 +94,22 @@ if [[ $mode == полный ]]; then
     fi
     stage vz-normalization Apple-VM bash "$arm" --vz-поток-нормализации || :
     FUMA_RV64_OUTPUT="$output" stage rv-unicode QEMU-RV64 bash "$backends/RISC-V/проверить-выбор-кадра-ucd.sh" --журнал || :
-    if stage linux-rv64 Linux/RV64 bash "$here/Linux-RV64/проверить-ucd.sh" "$output/linux" &&
-        [[ -d "$output/rv-pages/входы-страниц" ]]; then
-        stage linux-rv64-pages Linux/RV64 bash "$here/Linux-RV64/проверить-страницы.sh" \
-            "$output/rv-pages" "$output/linux/Image" "$output/linux-rv64-pages" || :
+    if stage linux-rv64 Linux/RV64 bash "$here/Linux-RV64/проверить-ucd.sh" "$output/linux"; then
+        if [[ -d "$output/portable-image" ]]; then
+            stage linux-rv64-image Linux/RV64 bash "$here/Linux-RV64/проверить-образ.sh" \
+                "$output/portable-image" "$output/linux/Image" "$output/linux-rv64-image" || :
+        else
+            skipped linux-rv64-image Linux/RV64 'Нет восстановленной страницы переносимого образа'
+        fi
+        if [[ -d "$output/rv-pages/входы-страниц" ]]; then
+            stage linux-rv64-pages Linux/RV64 bash "$here/Linux-RV64/проверить-страницы.sh" \
+                "$output/rv-pages" "$output/linux/Image" "$output/linux-rv64-pages" || :
+        else
+            skipped linux-rv64-pages Linux/RV64 'Нет общих входов страниц RV64'
+        fi
     else
-        skipped linux-rv64-pages Linux/RV64 'Нет проверенного ядра Linux или общих входов страниц RV64'
+        skipped linux-rv64-image Linux/RV64 'Нет проверенного ядра Linux'
+        skipped linux-rv64-pages Linux/RV64 'Нет проверенного ядра Linux'
     fi
     stage linux-rv64-tamper Linux/RV64 bash "$here/Linux-RV64/проверить-ucd.sh" "$output/linux-tamper" --подмена-журнала || :
     if [[ -n ${FUMA_X86_KERNEL_PATH:-} ]]; then

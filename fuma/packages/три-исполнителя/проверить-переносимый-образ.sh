@@ -1,7 +1,10 @@
 #!/bin/bash
 set -euo pipefail
 
-[[ $# == 1 && $1 == /* && -x $1 ]] || exit 2
+[[ $# -ge 1 && $# -le 2 && $1 == /* && -x $1 ]] || exit 2
+if [[ $# == 2 ]]; then
+    [[ $2 == /* && ! -e $2 && ! -L $2 ]] || exit 2
+fi
 probe=$1
 here=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd -P)
 repo=$(cd -- "$here/../../.." && pwd -P)
@@ -39,12 +42,7 @@ grep -Fx 'error: несовместимыйПрофиль' "$temp/отказ.std
 fixtures=$(jq -er '."варианты"[0]."входы"[-1]' "$temp/first/образ.json")
 digest=$(shasum -a 256 < "$temp/first/objects/$fixtures")
 [[ $fixtures == "sha256:${digest%% *}" ]]
-/usr/bin/perl -Mutf8 -MJSON::PP -0777 -ne '
-    for my $example (@{decode_json($_)}) {
-        my $value = $example->{"ответ"};
-        print ".quad ", join(",", @{$example->{"вход"}}, $value // 0, defined($value) ? 1 : 0), "\n";
-    }
-' "$temp/first/objects/$fixtures" > "$temp/cases-a64.S"
+/usr/bin/perl "$here/таблица-переносимого-образа.pl" < "$temp/first/objects/$fixtures" > "$temp/cases-a64.S"
 rows=$(wc -l < "$temp/cases-a64.S" | tr -d '[:space:]')
 [[ $rows -gt 0 ]]
 {
@@ -69,3 +67,8 @@ codesign --force --sign - --entitlements "$arm/../vz.plist" "$temp/vz"
     -machine virt -cpu rv64 -smp 1 -m 128M -display none -monitor none -serial stdio \
     -bios none -kernel "$temp/qemu.bin" </dev/null | cmp <(printf 'FUMA:OK\n') -
 printf 'Один индекс %s, восстановленные 4096 байт на узел, по %s случаев в Apple VM и QEMU\n' "$index" "$rows"
+if [[ $# == 2 ]]; then
+    mkdir -- "$2"
+    cp -- "$temp/first/образ.json" "$temp/rv64.bin" "$temp/first/objects/$fixtures" "$2/"
+    printf '%s\n' "$index" > "$2/индекс"
+fi
