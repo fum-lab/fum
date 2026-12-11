@@ -307,6 +307,8 @@ struct ОтладочныйMCPРедактора {
                                       обязательные: ["address", "revision"])])
             схемы.append(["name": "editor_test_attention", "description": "Проверить причины обращения в изолированном окне",
                 "inputSchema": объект(["action": ["type": "string", "enum": ["read", "view"]]], обязательные: ["action"])])
+            схемы.append(["name": "editor_test_attention_context", "description": "Получить метаданные контекста синтетического редактора по ревизии",
+                "inputSchema": объект(["revision": ["type": "object"]], обязательные: ["revision"])])
             схемы.append(["name": "editor_test_delayed_pointer", "description": "Проверить указание на архивный кадр",
                 "inputSchema": объект(["session": ["type": "string", "format": "uuid"],
                                       "record": целое, "frame": целое, "x": целое, "y": целое],
@@ -673,6 +675,17 @@ struct ОтладочныйMCPРедактора {
                 let строка = try сеанс.проверитьОбращение(добавить: действие == "view")
                 return результатИнструмента(id, строка, ["status": строка])
             } catch { return отказИнструмента(id, "Ошибка проверки обращения") }
+        case "editor_test_attention_context" where сеанс.изолированнаяПроверкаMCP:
+            do {
+                guard Set(аргументы.keys) == ["revision"], let значение = аргументы["revision"] as? Объект,
+                      Set(значение.keys) == ["сеанс", "номер"] else { throw ОтказИстории.неверныйВход }
+                let ревизия = try JSONDecoder().decode(РевизияРедактораFUMA.self,
+                    from: JSONSerialization.data(withJSONObject: значение))
+                let пакет = try сеанс.проверитьКонтекстВнимания(по: ревизия)
+                return результатИнструмента(id, "Метаданные контекста", ["context": пакет.base64EncodedString()])
+            } catch {
+                return отказИнструмента(id, "Контекст по указанной ревизии недоступен")
+            }
         case "editor_test_delayed_pointer" where сеанс.изолированнаяПроверкаMCP:
             do {
                 guard Set(аргументы.keys) == ["session", "record", "frame", "x", "y"] else {

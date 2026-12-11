@@ -145,7 +145,7 @@ struct СеансПроверки {
         guard Set(имена) == ["editor_layout", "editor_viewport", "editor_test_scroll", "editor_test_key", "editor_test_history_move", "editor_selection", "editor_restore_selection", "editor_search_history", "editor_preview_selective_undo", "editor_apply_selective_undo",
             "editor_read_board", "editor_read_board_feed", "editor_read_frame_episode", "editor_read_frame_feed", "editor_read_version_feed", "editor_read_history_slice", "editor_replay_input",
             "editor_replay_input_record", "editor_read_size_feed", "editor_replay_scroll", "editor_replay_layout", "editor_measure_input",
-            "editor_test_surface", "editor_test_attention", "editor_test_delayed_pointer",
+            "editor_test_surface", "editor_test_attention", "editor_test_attention_context", "editor_test_delayed_pointer",
             "editor_test_pixels", "editor_test_restore_pointer", "editor_test_arm_physical_pointer",
             "editor_test_physical_pointer", "editor_snapshot_history", "editor_test_continue_history",
             "editor_scene_state", "editor_scene_press", "editor_test_scene_click", "editor_test_scene_accessibility"]
@@ -297,6 +297,27 @@ func проверитьРедактор(_ сеанс: inout СеансПрове
     guard try причины("read") == "Обращений пока нет",
           try причины("view") == "Обращение 0 · достигнуто 3 · недоступно 0"
     else { throw ОтказПроверки.результат("первое обращение") }
+    let наблюдение = try сеанс.инструмент("editor_selection", ["start": 0, "end": 1])
+    guard let ревизияКонтекста = наблюдение["revision"] as? Объект else {
+        throw ОтказПроверки.результат("нет ревизии контекста")
+    }
+    let запросКонтекста: Объект = ["revision": ревизияКонтекста]
+    let контекст = try сеанс.инструмент("editor_test_attention_context", запросКонтекста)
+    let повторКонтекста = try сеанс.инструмент("editor_test_attention_context", запросКонтекста)
+    guard let base64 = контекст["context"] as? String, повторКонтекста["context"] as? String == base64,
+          let байты = Data(base64Encoded: base64) else { throw ОтказПроверки.результат("байты контекста") }
+    let пакет = try JSONDecoder().decode(ПодготовленныйКонтекстВниманияFUMA.self, from: байты)
+    let ожидаемая = try JSONDecoder().decode(РевизияРедактораFUMA.self,
+        from: JSONSerialization.data(withJSONObject: ревизияКонтекста))
+    guard пакет.ревизия == ожидаемая, пакет.обращение == 0,
+          пакет.внешниеКаналы == .неПодключены,
+          пакет.ответы.map(\.раздел) == [.обращение, .причины, .снимок] else {
+        throw ОтказПроверки.результат("метаданные контекста")
+    }
+    var чужаяРевизия = ревизияКонтекста
+    чужаяРевизия["сеанс"] = UUID().uuidString
+    _ = try сеанс.инструмент("editor_test_attention_context", ["revision": чужаяРевизия], ожидаетсяОтказ: true)
+    print("Контекст внимания повторён побайтно. Чужая ревизия отклонена.")
     let раскладка = try сеанс.инструмент("editor_layout", ["layout": "qwerty"])
     let возврат = try сеанс.инструмент("editor_layout", ["layout": "dvorak"])
     guard раскладка["layout"] as? String == "qwerty", возврат["previous"] as? String == "qwerty"
