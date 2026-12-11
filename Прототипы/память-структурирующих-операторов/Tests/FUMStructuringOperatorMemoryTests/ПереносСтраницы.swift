@@ -8,6 +8,8 @@ import Testing
     let выход = try ПереводГрафаВSwift.исходник(определение)
         .replacingOccurrences(of: "import FUMStructuringOperatorMemory\n", with: "")
         .replacingOccurrences(of: "func выполнитьГраф(", with: "func выполнитьГрафПроверкиСтраницы(")
+        .replacingOccurrences(of: "_ вход: String,", with: "_ вход: УзелОпределения,")
+        .replacingOccurrences(of: ") throws -> String {", with: ") throws -> УзелОпределения {")
     let пакет = URL(fileURLWithPath: #filePath).deletingLastPathComponent()
         .deletingLastPathComponent().deletingLastPathComponent()
     let файл = пакет.appending(path: "Sources/FUMStructuringOperatorMemory/ГрафПроверкиСтраницы.swift")
@@ -17,7 +19,11 @@ import Testing
         let вход = #"{"длина":\#(длина),"размерСтраницы":4096,"фактическийSHA256":"\#(фактический)","ожидаемыйSHA256":"abc"}"#
         let результат = try AutomationExecutor.выполнить(определение, вход: .текст(вход)).результат
         #expect(результат == .текст(ответ))
-        #expect(try выполнитьГрафПроверкиСтраницы(вход) == ответ)
+        let значения: УзелОпределения = .объект([
+            "длина": .целое(длина), "размерСтраницы": .целое(4096),
+            "фактическийSHA256": .строка(фактический), "ожидаемыйSHA256": .строка("abc"),
+        ])
+        #expect(try выполнитьГрафПроверкиСтраницы(значения) == .логическое(ответ == "true"))
     }
 }
 
