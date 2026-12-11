@@ -13,6 +13,7 @@ case "${1:-}" in
     "") [[ $# == 0 ]]; run_guest=true ;;
     --без-qemu) [[ $# == 1 ]]; run_guest=false ;;
     --api-без-qemu) [[ $# == 1 ]]; run_guest=false; api=true ;;
+    --граф) [[ $# == 3 && -f $2 && -f $3 ]]; run_guest=true; direct=true ;;
     --граф-без-qemu) [[ $# == 3 && -f $2 && -f $3 ]]; run_guest=false; direct=true ;;
     *) exit 2 ;;
 esac
