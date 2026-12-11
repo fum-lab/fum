@@ -1,4 +1,5 @@
 import CoreFoundation
+import CryptoKit
 import Foundation
 import FUMStructuringOperatorMemory
 import ИсторияВерсий
@@ -682,7 +683,9 @@ struct ОтладочныйMCPРедактора {
                 let ревизия = try JSONDecoder().decode(РевизияРедактораFUMA.self,
                     from: JSONSerialization.data(withJSONObject: значение))
                 let пакет = try сеанс.проверитьКонтекстВнимания(по: ревизия)
-                return результатИнструмента(id, "Метаданные контекста", ["context": пакет.base64EncodedString()])
+                let sha256 = SHA256.hash(data: пакет).map { String(format: "%02x", $0) }.joined()
+                return результатИнструмента(id, "Метаданные контекста",
+                    ["context": пакет.base64EncodedString(), "sha256": sha256])
             } catch {
                 return отказИнструмента(id, "Контекст по указанной ревизии недоступен")
             }

@@ -1,3 +1,4 @@
+import CryptoKit
 import Foundation
 import FUMStructuringOperatorMemory
 import ИсторияВерсий
@@ -306,6 +307,10 @@ func проверитьРедактор(_ сеанс: inout СеансПрове
     let повторКонтекста = try сеанс.инструмент("editor_test_attention_context", запросКонтекста)
     guard let base64 = контекст["context"] as? String, повторКонтекста["context"] as? String == base64,
           let байты = Data(base64Encoded: base64) else { throw ОтказПроверки.результат("байты контекста") }
+    let sha256 = SHA256.hash(data: байты).map { String(format: "%02x", $0) }.joined()
+    guard контекст["sha256"] as? String == sha256, повторКонтекста["sha256"] as? String == sha256 else {
+        throw ОтказПроверки.результат("отпечаток контекста")
+    }
     let пакет = try JSONDecoder().decode(ПодготовленныйКонтекстВниманияFUMA.self, from: байты)
     let ожидаемая = try JSONDecoder().decode(РевизияРедактораFUMA.self,
         from: JSONSerialization.data(withJSONObject: ревизияКонтекста))
@@ -317,6 +322,17 @@ func проверитьРедактор(_ сеанс: inout СеансПрове
     var чужаяРевизия = ревизияКонтекста
     чужаяРевизия["сеанс"] = UUID().uuidString
     _ = try сеанс.инструмент("editor_test_attention_context", ["revision": чужаяРевизия], ожидаетсяОтказ: true)
+    struct КвитанцияКонтекста: Encodable {
+        let тип = "fum.проверка-получения-контекста.1"
+        let ревизия: РевизияРедактораFUMA
+        let обращение: Int
+        let sha256: String
+        let байтов: Int
+        let повторСовпал = true
+        let чужаяРевизияОтклонена = true
+    }
+    let квитанция = КвитанцияКонтекста(ревизия: пакет.ревизия, обращение: 0, sha256: sha256, байтов: байты.count)
+    print(String(decoding: try каноническиеДанные(квитанция), as: UTF8.self))
     print("Контекст внимания повторён побайтно. Чужая ревизия отклонена.")
     let раскладка = try сеанс.инструмент("editor_layout", ["layout": "qwerty"])
     let возврат = try сеанс.инструмент("editor_layout", ["layout": "dvorak"])
