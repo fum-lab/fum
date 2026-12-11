@@ -23,6 +23,7 @@ resources=(
     fuma/packages/перенос-диапазона-правки/определение.json
     fuma/packages/интервал-монотонных-часов/определение.json
     fuma/packages/история-версий/чтение-состояния.json
+    fuma/packages/области-внимания-дисплея/определение.json
     fuma/packages/граница-записи/размер-поверхности.json
 )
 

@@ -52,7 +52,7 @@ enum СнимокДисплея {
         return try упаковать(изображение, запрос: запрос, область: область)
     }
 
-    private static func пиксели(_ id: UInt32) -> (Int, Int) {
+    static func пиксели(_ id: UInt32) -> (Int, Int) {
         let режим = CGDisplayCopyDisplayMode(id)
         return (режим?.pixelWidth ?? CGDisplayPixelsWide(id), режим?.pixelHeight ?? CGDisplayPixelsHigh(id))
     }

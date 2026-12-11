@@ -140,6 +140,7 @@ final class СеансОкнаТекста: ObservableObject {
     private var ожидаемыйРазмер = (ширина: 640, высота: 110)
     private var растр: РендерСтрокиMetal
     private let загрузитьРастр: (String) throws -> РендерСтрокиMetal
+    let определениеОбластейВнимания: Data
     let определениеВидимыхСтрок: Data
     let определениеРазбиения: Data
     let ожиданиеДоски: ОпределениеОператора
@@ -722,6 +723,8 @@ final class СеансОкнаТекста: ObservableObject {
         func данные(_ путь: String) throws -> Data {
             try Data(contentsOf: корень.appending(path: путь))
         }
+
+        определениеОбластейВнимания = try данные("fuma/packages/области-внимания-дисплея/определение.json")
 
         func программа(_ путь: String) throws -> ОпределениеОператора {
             try ОпределениеОператора.разобрать(данные("fuma/packages/" + путь))

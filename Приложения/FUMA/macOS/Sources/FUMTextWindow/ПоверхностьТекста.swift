@@ -4,6 +4,8 @@ import FUMStructuringOperatorMemory
 import Combine
 import MetalKit
 import ИсторияВерсий
+import КонтейнерНаблюдений
+import ПутиИсполнения
 
 @MainActor
 final class ПоверхностьТекста: NSObject, NSApplicationDelegate, NSWindowDelegate {
@@ -20,6 +22,7 @@ final class ПоверхностьТекста: NSObject, NSApplicationDelegate,
     private var ожидаетсяПолныйЭкранПриЗапуске = false
     private var повторныхОткрытий = 0
     private let читатьДоску: Bool
+    private var выполняетсяСнимок = false
     private var локальноеЧтение: ЛокальноеЧтениеДоски?
 
     init(сеанс: СеансОкнаТекста, читатьДоску: Bool = false) {
@@ -121,6 +124,10 @@ final class ПоверхностьТекста: NSObject, NSApplicationDelegate,
         полныйЭкран.target = окно
         вид.submenu?.addItem(полныйЭкран)
         if сеанс.обычноеОкно {
+            let снимок = NSMenuItem(title: "Снять весь дисплей и области внимания",
+                action: #selector(снятьДисплей), keyEquivalent: "")
+            снимок.target = self
+            вид.submenu?.addItem(снимок)
             let геометрия = NSMenuItem(title: "Сохранить геометрию сцены",
                 action: #selector(сохранитьГеометриюСцены), keyEquivalent: "")
             геометрия.target = self
@@ -152,24 +159,69 @@ final class ПоверхностьТекста: NSObject, NSApplicationDelegate,
         if сеанс.проверкаФона { Task { await проверитьФоновыйРежим() } }
     }
 
+    private func запросСнимка() throws -> СобытиеСнимкаДисплея {
+        guard проверитьДоступПоверхности(), окно.isVisible, !окно.isMiniaturized,
+              let дисплей = окно.screen?.deviceDescription[NSDeviceDescriptionKey("NSScreenNumber")] as? NSNumber
+        else { throw ОтказИстории.неверныйВход }
+        return .init(событие: UUID(), времяНс: DispatchTime.now().uptimeNanoseconds, дисплей: дисплей.uint32Value)
+    }
+
+    private func геометрияСцены(_ запрос: СобытиеСнимкаДисплея) -> ГеометрияПредъявленнойСцены? {
+        guard let экран = окно.screen,
+              (экран.deviceDescription[NSDeviceDescriptionKey("NSScreenNumber")] as? NSNumber)?.uint32Value == запрос.дисплей
+        else { return nil }
+        let границы = CGDisplayBounds(запрос.дисплей)
+        let рамка = окно.convertToScreen(полотно.convert(полотно.bounds, to: nil))
+        guard экран.frame.contains(рамка), экран.frame.size == границы.size else { return nil }
+        return сеанс.геометрияПредъявленнойСцены(запрос: запрос,
+            рамка: CGRect(x: границы.minX + рамка.minX - экран.frame.minX,
+                          y: границы.minY + экран.frame.maxY - рамка.maxY,
+                          width: рамка.width, height: рамка.height),
+            ширина: Int(полотно.drawableSize.width), высота: Int(полотно.drawableSize.height))
+    }
+
+    @objc private func снятьДисплей() {
+        guard !выполняетсяСнимок else { return }
+        выполняетсяСнимок = true
+        Task {
+            defer { выполняетсяСнимок = false }
+            do {
+                let запрос = try запросСнимка()
+                let до = геометрияСцены(запрос)
+                let растр = try await СнимокДисплея.захватить(запрос)
+                var снимок = try СнимокОбластейВнимания(растр: растр,
+                    показанияAX: РамкиОконAX.прочитать(дисплей: запрос.дисплей), определение: сеанс.определениеОбластейВнимания)
+                if let до, let после = геометрияСцены(запрос), до.кадр == после.кадр,
+                   до.рамка == после.рамка, до.ширина == после.ширина, до.высота == после.высота {
+                    снимок = try снимок.связатьДоступнуюГеометрию(до)
+                }
+                let выбор = NSOpenPanel()
+                выбор.title = "Куда сохранить локальный архив снимка"
+                выбор.canChooseDirectories = true
+                выбор.canChooseFiles = false
+                guard await выбор.beginSheetModal(for: окно) == .OK, let путь = выбор.url else { return }
+                let корень = try ПутиПриложения.внешнийКаталог(путь.path)
+                let каталог = корень.appending(path: запрос.событие.uuidString, directoryHint: .isDirectory)
+                try FileManager.default.createDirectory(at: каталог, withIntermediateDirectories: false,
+                                                         attributes: [.posixPermissions: 0o700])
+                try снимок.сохранить(в: Сегмент(кореньДанных: каталог, запись: true))
+                let сообщение = NSAlert()
+                сообщение.messageText = "Снимок дисплея сохранён"
+                let безРамки = снимок.окна.filter { $0.состояние == .окнаНедоступны || $0.состояние == .рамкаНедоступна }.count
+                сообщение.informativeText = снимок.статусAX == "ok"
+                    ? "Недоступные рамки и списки окон: \(безРамки)"
+                    : "Системный доступ к Accessibility закрыт"
+                _ = await сообщение.beginSheetModal(for: окно)
+            } catch {
+                _ = await NSAlert(error: error).beginSheetModal(for: окно)
+            }
+        }
+    }
+
     @objc private func сохранитьГеометриюСцены() {
         do {
-            guard проверитьДоступПоверхности(), окно.isVisible, !окно.isMiniaturized,
-                  let экран = окно.screen,
-                  let дисплей = экран.deviceDescription[NSDeviceDescriptionKey("NSScreenNumber")] as? NSNumber
-            else { throw ОтказИстории.неверныйВход }
-            let номерДисплея = дисплей.uint32Value
-            let границы = CGDisplayBounds(номерДисплея)
-            let рамка = окно.convertToScreen(полотно.convert(полотно.bounds, to: nil))
-            guard экран.frame.contains(рамка), экран.frame.size == границы.size,
-                  let геометрия = сеанс.геометрияПредъявленнойСцены(
-                    запрос: .init(событие: UUID(), времяНс: DispatchTime.now().uptimeNanoseconds,
-                                 дисплей: номерДисплея),
-                    рамка: CGRect(x: границы.minX + рамка.minX - экран.frame.minX,
-                                  y: границы.minY + экран.frame.maxY - рамка.maxY,
-                                  width: рамка.width, height: рамка.height),
-                    ширина: Int(полотно.drawableSize.width), высота: Int(полотно.drawableSize.height))
-            else { throw ОтказИстории.неверныйВход }
+            let запрос = try запросСнимка()
+            guard let геометрия = геометрияСцены(запрос) else { throw ОтказИстории.неверныйВход }
             let данные = try PropertyListEncoder().encode(геометрия)
             let панель = NSSavePanel()
             панель.nameFieldStringValue = "Геометрия-сцены-FUMA.plist"

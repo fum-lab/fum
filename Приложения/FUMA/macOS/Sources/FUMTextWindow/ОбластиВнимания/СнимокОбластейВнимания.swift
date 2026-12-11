@@ -84,6 +84,16 @@ struct СнимокОбластейВнимания: Codable {
         return связанный
     }
 
+    func связатьДоступнуюГеометрию(_ геометрия: ГеометрияПредъявленнойСцены) throws -> Self {
+        guard геометрия.запрос == растр.запрос else { throw Ошибка.неверныйАдрес }
+        let кандидаты = окна.compactMap { окно -> Self? in
+            guard окно.pid == геометрия.pid, let номер = окно.номер, окно.адрес != nil else { return nil }
+            return try? связатьГеометрию(геометрия, номерОкна: номер)
+        }
+        guard кандидаты.count == 1, let снимок = кандидаты.first else { return self }
+        return снимок
+    }
+
     init(растр: СнимокДисплея.Растр, показанияAX: Data, определение: Data) throws {
         let ax = try JSONDecoder().decode(СнимокAX.self, from: показанияAX)
         guard ax.schema == "fum.ax-snapshot.1", !ax.timestamp.isEmpty else { throw Ошибка.неизвестныйСнимокAX }
