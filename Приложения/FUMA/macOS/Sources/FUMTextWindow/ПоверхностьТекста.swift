@@ -121,6 +121,10 @@ final class ПоверхностьТекста: NSObject, NSApplicationDelegate,
         полныйЭкран.target = окно
         вид.submenu?.addItem(полныйЭкран)
         if сеанс.обычноеОкно {
+            let геометрия = NSMenuItem(title: "Сохранить геометрию сцены",
+                action: #selector(сохранитьГеометриюСцены), keyEquivalent: "")
+            геометрия.target = self
+            вид.submenu?.addItem(геометрия)
             let чтение = NSMenuItem(title: "Разрешить локальное чтение доски",
                 action: #selector(переключитьЧтениеДоски(_:)), keyEquivalent: "")
             чтение.target = self
@@ -146,6 +150,35 @@ final class ПоверхностьТекста: NSObject, NSApplicationDelegate,
         Task { await сеанс.служебныйРежим() }
         Task { await сеанс.обслужитьЛокальныйРезерв() }
         if сеанс.проверкаФона { Task { await проверитьФоновыйРежим() } }
+    }
+
+    @objc private func сохранитьГеометриюСцены() {
+        do {
+            guard проверитьДоступПоверхности(), окно.isVisible, !окно.isMiniaturized,
+                  let экран = окно.screen,
+                  let дисплей = экран.deviceDescription[NSDeviceDescriptionKey("NSScreenNumber")] as? NSNumber
+            else { throw ОтказИстории.неверныйВход }
+            let номерДисплея = дисплей.uint32Value
+            let границы = CGDisplayBounds(номерДисплея)
+            let рамка = окно.convertToScreen(полотно.convert(полотно.bounds, to: nil))
+            guard экран.frame.contains(рамка), экран.frame.size == границы.size,
+                  let геометрия = сеанс.геометрияПредъявленнойСцены(
+                    дисплей: номерДисплея,
+                    рамка: CGRect(x: границы.minX + рамка.minX - экран.frame.minX,
+                                  y: границы.minY + экран.frame.maxY - рамка.maxY,
+                                  width: рамка.width, height: рамка.height),
+                    ширина: Int(полотно.drawableSize.width), высота: Int(полотно.drawableSize.height))
+            else { throw ОтказИстории.неверныйВход }
+            let данные = try PropertyListEncoder().encode(геометрия)
+            let панель = NSSavePanel()
+            панель.nameFieldStringValue = "Геометрия-сцены-FUMA.plist"
+            guard панель.runModal() == .OK, let путь = панель.url else { return }
+            try данные.write(to: путь, options: .atomic)
+        } catch {
+            let сообщение = NSAlert(error: error)
+            сообщение.messageText = "Геометрия предъявленного кадра недоступна"
+            сообщение.beginSheetModal(for: окно)
+        }
     }
 
     @objc private func выбратьПродолжениеИстории(_ пункт: NSMenuItem) {
