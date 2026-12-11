@@ -134,6 +134,11 @@ struct FUMStructuringOperatorMemoryProbe {
   static func main() async {
     do {
       let arguments = Array(CommandLine.arguments.dropFirst())
+      if arguments.first == "открыть-страницу-образа" {
+        try ПереносимаяСтраница.выполнить(arguments)
+        return
+      }
+
       if arguments.first == "оценить-расход-адресов" {
         let числа = arguments.dropFirst().compactMap { UInt64($0) }
         guard arguments.count == 6, числа.count == 5, числа[3] > 0 else {
