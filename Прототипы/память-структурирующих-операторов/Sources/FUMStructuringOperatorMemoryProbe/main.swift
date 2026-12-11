@@ -184,7 +184,7 @@ struct FUMStructuringOperatorMemoryProbe {
         guard arguments.count == 2, arguments[1].unicodeScalars.count == 1,
               let символ = arguments[1].unicodeScalars.first else { throw CocoaError(.fileReadInvalidFileName) }
         let данные = try КонечныйВвод.прочитатьШрифт(.standardInput)
-        try вывестиОтчёт(КонтурыSFNT(Array(данные)).прочитатьСПроисхождением(символ))
+        try вывестиОтчёт(КонтурыSFNT.прочитатьСПроисхождением(Array(данные), скаляр: символ))
         return
       }
       if arguments.first == "перенос-страницы" {
@@ -330,6 +330,12 @@ struct FUMStructuringOperatorMemoryProbe {
       default:
         throw OperatorMemoryError.invalidFixture("unknown command")
       }
+    } catch let отказ as ДиагностикаТаблицSFNT {
+      if let данные = try? байтыОтчёта(отказ) { FileHandle.standardError.write(данные) }
+      exit(EXIT_FAILURE)
+    } catch let отказ as ДиагностикаКаталогаSFNT {
+      if let данные = try? байтыОтчёта(отказ) { FileHandle.standardError.write(данные) }
+      exit(EXIT_FAILURE)
     } catch let отказ as ОшибкаИсполнения {
       if let данные = try? каноническиеДанные(отказ) {
         FileHandle.standardError.write(данные + Data("\n".utf8))

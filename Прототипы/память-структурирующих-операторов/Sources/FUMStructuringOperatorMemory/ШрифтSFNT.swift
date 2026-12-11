@@ -105,9 +105,13 @@ public enum ОператорРазбораSFNT {
   }
 
   public static func выполнить(_ байты: [UInt8]) throws -> ЗаголовокSFNT {
+    try выполнить(байты, диагностика: false)
+  }
+
+  static func выполнить(_ байты: [UInt8], диагностика: Bool) throws -> ЗаголовокSFNT {
     do {
       return try разобратьКаталог(байты, наблюдать: nil).каталог
-    } catch let отказ as ДиагностикаКаталогаSFNT {
+    } catch let отказ as ДиагностикаКаталогаSFNT where !диагностика {
       throw отказ.причина
     }
   }
