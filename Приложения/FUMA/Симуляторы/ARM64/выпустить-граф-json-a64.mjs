@@ -7,7 +7,8 @@ const read = path => JSON.parse(readFileSync(path, 'utf8'));
 const streaming = process.argv[3] === '--поток-ucd';
 const graphemeProperty = process.argv[3] === '--свойства-ucd-гостя';
 const ldml = process.argv[3] === '--поток-ldml';
-const cases = streaming || graphemeProperty || ldml ? null : read(process.argv[3]);
+const page = process.argv[3] === '--рецепт-страницы';
+const cases = streaming || graphemeProperty || ldml || page ? null : read(process.argv[3]);
 const stringProfile = ldml || process.argv[4] === '--профиль-подписи-ldml' ? 'ldml' : 'ascii';
 const binary = new Map([
   ['равно', '='], ['меньше', '<'], ['побитовое-и', '&'], ['сложить', '+'], ['умножить', '*'], ['вычесть', '-'],
@@ -198,8 +199,8 @@ class Emitter {
     }
   }
 
-  graph(graph, inputKind = null) {
-    require(graph?.схема === 'fuma.граф-JSON.2' && graph.числа === 'целые64-без-дробей'
+  graph(graph, inputKind = null, schema = 'fuma.граф-JSON.2') {
+    require(graph?.схема === schema && graph.числа === 'целые64-без-дробей'
       && Array.isArray(graph.переменные) && Object.hasOwn(graph, 'результат'), 'Неподдерживаемая форма графа');
     if (inputKind)
       this.line('if (input.kind != ' + inputKind + ') return graph_error(GRAPH_INPUT_TYPE_ERROR);');
@@ -256,7 +257,18 @@ if (ldml) {
   process.exit(0);
 }
 
-emitProgram(read(process.argv[2]), 'graph_main');
+const program = read(process.argv[2]);
+if (page) {
+  require(program.схема === 'fum.определение-оператора.1' && program.шаги?.length === 1
+    && program.шаги[0].оператор === 'вычислить-JSON' && program.правила?.length === 0,
+    'Неподдерживаемая форма рецепта страницы');
+  source.push('static Value graph_main(Value input) {\n'
+    + new Emitter().graph(program.шаги[0].аргументы.граф, null, 'fuma.граф-JSON.1') + '\n}');
+  source.push('#include "страница-linux-x86.h"');
+  process.stdout.write(source.join('\n\n') + '\n');
+  process.exit(0);
+}
+emitProgram(program, 'graph_main');
 require(streaming || graphemeProperty || (Array.isArray(cases) && cases.length > 0),
   'Ожидались независимые входы и ответы');
 

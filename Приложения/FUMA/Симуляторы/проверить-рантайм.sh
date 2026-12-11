@@ -102,12 +102,19 @@ if [[ $mode == полный ]]; then
     fi
     stage linux-rv64-tamper Linux/RV64 bash "$here/Linux-RV64/проверить-ucd.sh" "$output/linux-tamper" --подмена-журнала || :
     if [[ -n ${FUMA_X86_KERNEL_PATH:-} ]]; then
-        stage linux-x86_64 Linux/x86_64-QEMU bash "$here/Ubuntu-x86_64/проверить-ucd-qemu.sh" "$output/linux-x86_64" || :
+        if stage linux-x86_64 Linux/x86_64-QEMU bash "$here/Ubuntu-x86_64/проверить-ucd-qemu.sh" "$output/linux-x86_64" &&
+            [[ -d "$output/rv-pages/входы-страниц" ]]; then
+            stage linux-x86_64-pages Linux/x86_64-QEMU bash "$here/Linux-RV64/проверить-страницы.sh" \
+                "$output/rv-pages" "$output/linux-x86_64/linux" "$output/linux-x86_64-pages" x86_64 || :
+        else
+            skipped linux-x86_64-pages Linux/x86_64-QEMU 'Нет проверенного ядра Linux или общих входов страниц RV64'
+        fi
         stage linux-x86_64-tamper Linux/x86_64-QEMU bash "$here/Ubuntu-x86_64/проверить-ucd-qemu.sh" \
             "$output/linux-x86_64-tamper" --подмена-журнала || :
     else
         skipped linux-x86_64 Linux/x86_64 'Укажите ядро FUMA_X86_KERNEL_PATH или запустите режим unix на целевом Linux'
         skipped linux-x86_64-tamper Linux/x86_64 'Укажите ядро FUMA_X86_KERNEL_PATH'
+        skipped linux-x86_64-pages Linux/x86_64 'Укажите ядро FUMA_X86_KERNEL_PATH'
     fi
 fi
 jq -s --arg revision "$revision" --arg mode "$mode" --arg host "$host/$architecture" '
