@@ -72,3 +72,32 @@ run_case normalize "$own/поток-нормализации.json" "$own/нор�
 jq '.[0]."ожидание"."выход" = "65,778,"' "$own/нормализация-гость-входы.json" > "$output/bad-expected.json"
 run_case bad-expected "$own/поток-нормализации.json" "$output/bad-expected.json" 1
 printf 'Unix %s: пять проверок каталога, NFC/NFD и отказ при подмене ожидания\n' "$architecture"
+
+if [[ -n ${FUMA_PORTABLE_IMAGE:-} ]]; then
+    simulators="$source_dir/.."
+    bash "$simulators/подготовить-журнал-ucd.sh" "$output/journal.bin" "$output/queries.inc"
+    awk '
+        $1 == ".quad" && NF == 5 {
+            sub(/^[[:space:]]*\.quad[[:space:]]*/, "")
+            if ($0 !~ /^[0-9]+, [0-9]+, [0-9]+, [0-9]+$/) exit 1
+            print "{" $0 "},"
+        }
+    ' "$output/queries.inc" > "$output/queries.h"
+    [[ -s "$output/queries.h" ]]
+    {
+        printf '%s\n' '#include <time.h>' '#define FUMA_HOSTED_CLOCK 1'
+        node "$source_dir/выпустить-граф-json-a64.mjs" "$own/свойства.json" --свойства-ucd-гостя
+        printf '\n%s\n' '#include "журнал-ucd.h"' '#include "журнал-unix.h"'
+    } > "$output/journal.c"
+    "${compiler[@]}" -O2 -Wall -Wextra -Werror -I "$source_dir" \
+        -I "$simulators/Ubuntu-x86_64" -I "$own" -I "$output" "$output/journal.c" -o "$output/journal"
+    "${runner[@]+"${runner[@]}"}" "$output/journal" "$output/journal.bin" > "$output/journal.stdout"
+    printf 'FUMA:UNIX:UCD:OK\n' | cmp - "$output/journal.stdout"
+    cp -- "$output/journal.bin" "$output/changed.bin"
+    perl "$simulators/подменить-ресурс-ucd.pl" "$output/changed.bin"
+    result=0
+    "${runner[@]+"${runner[@]}"}" "$output/journal" "$output/changed.bin" > "$output/changed.stdout" || result=$?
+    [[ $result == 2 ]]
+    printf 'FUMA:UNIX:UCD:CRC\n' | cmp - "$output/changed.stdout"
+    cat "$output/journal.stdout" "$output/changed.stdout"
+fi

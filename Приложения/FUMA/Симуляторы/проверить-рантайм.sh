@@ -64,7 +64,6 @@ skipped() {
     ' >> "$output/этапы.jsonl"
 }
 
-stage unix-unicode "$host/$architecture" bash "$unicode/проверить-unix.sh" "$architecture" "$output/unix" || :
 if [[ $mode == полный ]]; then
     stage portable-image Apple-VM+QEMU bash "$backends/проверить-переносимый-образ.sh" \
         "$probe" "$output/portable-image" || :
@@ -76,6 +75,13 @@ if [[ $mode == полный ]]; then
         FUMA_PAGE_PROFILE="$output/недоступный-профиль-страниц"
     fi
     export FUMA_PAGE_PROFILE
+    stage unix-unicode "$host/$architecture" bash "$unicode/проверить-unix.sh" "$architecture" "$output/unix" || :
+    if /usr/bin/arch -x86_64 /usr/bin/true; then
+        stage unix-unicode-rosetta Darwin/x86_64-Rosetta bash "$unicode/проверить-unix.sh" \
+            x86_64 "$output/unix-rosetta" || :
+    else
+        skipped unix-unicode-rosetta Darwin/x86_64-Rosetta 'Rosetta недоступна на хосте'
+    fi
     mkdir "$output/vz"
     export FUMA_A64_OUTPUT="$output/vz"
     unset FUMA_A64_GRAPH_PROBE
@@ -146,6 +152,8 @@ if [[ $mode == полный ]]; then
         skipped linux-x86_64-pages Linux/x86_64 'Укажите ядро FUMA_X86_KERNEL_PATH'
         skipped linux-x86_64-image Linux/x86_64 'Укажите ядро FUMA_X86_KERNEL_PATH'
     fi
+else
+    stage unix-unicode "$host/$architecture" bash "$unicode/проверить-unix.sh" "$architecture" "$output/unix" || :
 fi
 jq -s --arg revision "$revision" --arg mode "$mode" --arg host "$host/$architecture" '
     {"схема":"fum.приёмка-рантайма.1","коммит":$revision,"режим":$mode,"хост":$host,"этапы":.}

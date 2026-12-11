@@ -400,6 +400,11 @@ static PropertyMeasurements property_measurements;
 const PropertyMeasurements *fuma_property_measurements(void) { return &property_measurements; }
 
 static uint64_t property_counter(void) {
+#ifdef FUMA_HOSTED_CLOCK
+    struct timespec time;
+    if (clock_gettime(CLOCK_MONOTONIC, &time)) return 0;
+    return (uint64_t)time.tv_sec * 1000000000 + (uint64_t)time.tv_nsec;
+#else
     uint64_t value;
 #ifdef __riscv
     __asm__ volatile ("rdtime %0" : "=r"(value) :: "memory");
@@ -413,6 +418,7 @@ static uint64_t property_counter(void) {
 #error Unsupported guest counter
 #endif
     return value;
+#endif
 }
 
 static int measure_ring(const PropertySpan *sources, const uint32_t *ring, PropertyReader read_property,
@@ -453,7 +459,9 @@ int fuma_check_graphemes(const unsigned char *gcb_source, uint32_t gcb_length,
                          const unsigned char *incb_source, uint32_t incb_length,
                          const unsigned char *emoji_source, uint32_t emoji_length) {
     property_measurements.magic = 0x31304d4455435546; // FUCUDM01
-#if defined(__aarch64__)
+#if defined(FUMA_HOSTED_CLOCK)
+    property_measurements.frequency = 1000000000;
+#elif defined(__aarch64__)
     __asm__ volatile ("mrs %0, CNTFRQ_EL0" : "=r"(property_measurements.frequency));
 #endif
     const PropertySpan sources[] = {{gcb_source,gcb_source + gcb_length},
