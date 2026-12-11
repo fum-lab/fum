@@ -181,10 +181,30 @@ struct FUMStructuringOperatorMemoryProbe {
         return
       }
       if arguments.first == "происхождение-глифа-sfnt" {
-        guard arguments.count == 2, arguments[1].unicodeScalars.count == 1,
+        let профилировать = arguments.count == 3 && arguments[2] == "--профиль"
+        guard arguments.count == 2 || профилировать,
+              arguments[1].unicodeScalars.count == 1,
               let символ = arguments[1].unicodeScalars.first else { throw CocoaError(.fileReadInvalidFileName) }
+        var замеры: [ЗамерИсполнения] = []
+        defer {
+          for замер in замеры {
+            if let данные = try? каноническиеДанные(замер) {
+              FileHandle.standardError.write(данные + Data([10]))
+            }
+          }
+        }
+        let начало = DispatchTime.now().uptimeNanoseconds
         let данные = try КонечныйВвод.прочитатьШрифт(.standardInput)
-        try вывестиОтчёт(КонтурыSFNT.прочитатьСПроисхождением(Array(данные), скаляр: символ))
+        let байты = Array(данные)
+        let профиль: ((ЗамерИсполнения) -> Void)? = профилировать ? { замеры.append($0) } : nil
+        профиль?(.init(стадия: "загрузка-шрифта", наносекунды: DispatchTime.now().uptimeNanoseconds - начало,
+          исход: "успешно"))
+        let отчёт = try КонтурыSFNT.прочитатьСПроисхождением(байты, скаляр: символ, профиль: профиль)
+        let началоКодирования = DispatchTime.now().uptimeNanoseconds
+        let вывод = try байтыОтчёта(отчёт)
+        профиль?(.init(стадия: "кодирование-отчёта",
+          наносекунды: DispatchTime.now().uptimeNanoseconds - началоКодирования, исход: "успешно"))
+        try FileHandle.standardOutput.write(contentsOf: вывод)
         return
       }
       if arguments.first == "перенос-страницы" {
@@ -315,7 +335,7 @@ struct FUMStructuringOperatorMemoryProbe {
             FUMStructuringOperatorMemoryProbe --help
             FUMStructuringOperatorMemoryProbe операции-json
             FUMStructuringOperatorMemoryProbe происхождение-sfnt < шрифт.ttf
-            FUMStructuringOperatorMemoryProbe происхождение-глифа-sfnt <скаляр> < шрифт.ttf
+            FUMStructuringOperatorMemoryProbe происхождение-глифа-sfnt <скаляр> [--профиль] < шрифт.ttf
             FUMStructuringOperatorMemoryProbe исполнить --определение <JSON> --вход байты|текст|скаляры [--профиль]
             FUMStructuringOperatorMemoryProbe повторить-параллельно <файл-записи>
             FUMStructuringOperatorMemoryProbe сравнить-графы <файл-записи> <граф-кандидат.json>
