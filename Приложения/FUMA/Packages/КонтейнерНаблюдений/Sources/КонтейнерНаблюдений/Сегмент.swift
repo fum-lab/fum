@@ -1,5 +1,10 @@
+import CFUMArchivePOSIX
 import Foundation
+#if os(Linux)
+import Glibc
+#else
 import Darwin
+#endif
 import CryptoKit
 
 /// Один синхронный владелец. Не Sendable: вызовы одного экземпляра не перекрываются.
@@ -66,10 +71,10 @@ public final class Сегмент {
     public func состояниеМеста() throws -> СостояниеМеста {
         try проверитьДоступ(false)
         let сведения = try сведенияСегмента(дескриптор)
-        var том = statfs()
-        guard fstatfs(дескриптор, &том) == 0 else { throw ОшибкаКонтейнера.система(errno) }
+        var том = statvfs()
+        guard fstatvfs(дескриптор, &том) == 0 else { throw ОшибкаКонтейнера.система(errno) }
         guard let блокиФайла = UInt64(exactly: сведения.st_blocks),
-              let размерБлокаТома = UInt64(exactly: том.f_bsize), размерБлокаТома > 0
+              let размерБлокаТома = UInt64(exactly: том.f_frsize), размерБлокаТома > 0
         else { throw ОшибкаКонтейнера.повреждение }
         // st_blocks выражен в 512-байтовых единицах, f_bavail — в блоках файловой системы.
         let выделено = блокиФайла.multipliedReportingOverflow(by: 512)
@@ -181,11 +186,11 @@ public final class Сегмент {
             let флаги = (запись ? O_RDWR : O_RDONLY) | O_CLOEXEC | O_NOFOLLOW | O_NONBLOCK
             var создан = false
             if запись && создать {
-                дескриптор = openat(каталог, "сегмент.fumobs", флаги | O_CREAT | O_EXCL, 0o600)
+                дескриптор = fum_archive_open_at(каталог, "сегмент.fumobs", флаги | O_CREAT | O_EXCL, 0o600)
                 if дескриптор >= 0 { создан = true }
                 else if errno != EEXIST { throw ОшибкаКонтейнера.система(errno) }
             }
-            if !создан { дескриптор = openat(каталог, "сегмент.fumobs", флаги) }
+            if !создан { дескриптор = fum_archive_open_at(каталог, "сегмент.fumobs", флаги, 0) }
             guard дескриптор >= 0 else { throw ОшибкаКонтейнера.система(errno) }
             _ = try размерФайла(дескриптор)
             try заблокировать(дескриптор, запись: запись)
@@ -208,7 +213,7 @@ public final class Сегмент {
         func освободить(_ fd: Int32) {
             guard fd >= 0 else { return }
             while flock(fd, LOCK_UN) != 0 && errno == EINTR {}
-            _ = Darwin.close(fd)
+            _ = close(fd)
         }
         освободить(дескриптор); дескриптор = -1
         освободить(каталог); каталог = -1
@@ -435,7 +440,7 @@ public final class Сегмент {
         }
 
         let цель = try открытьКорень(корень)
-        defer { _ = Darwin.close(цель) }
+        defer { _ = close(цель) }
         try заблокировать(цель, запись: true)
 
         let имяСегмента = "сегмент.fumobs"
@@ -445,11 +450,11 @@ public final class Сегмент {
         guard errno == ENOENT else { throw ОшибкаКонтейнера.система(errno) }
 
         let подготовка = ".копия-сегмента-" + UUID().uuidString.lowercased()
-        let файлКопии = openat(цель, подготовка, O_RDWR | O_CREAT | O_EXCL | O_CLOEXEC | O_NOFOLLOW, 0o600)
+        let файлКопии = fum_archive_open_at(цель, подготовка, O_RDWR | O_CREAT | O_EXCL | O_CLOEXEC | O_NOFOLLOW, 0o600)
         guard файлКопии >= 0 else { throw ОшибкаКонтейнера.система(errno) }
         var опубликован = false
         defer {
-            _ = Darwin.close(файлКопии)
+            _ = close(файлКопии)
             if !опубликован { _ = unlinkat(цель, подготовка, 0) }
         }
 
@@ -462,7 +467,7 @@ public final class Сегмент {
               копия.предыдущийХэш == хэшЦепочки else { throw ОшибкаКонтейнера.повреждение }
         try повторПриСигнале { try операции.синхронизация(файлКопии) }
 
-        guard renameatx_np(цель, подготовка, цель, имяСегмента, UInt32(RENAME_EXCL)) == 0 else {
+        guard переименоватьБезЗамены(из: цель, подготовка, в: цель, имяСегмента) == 0 else {
             if errno == EINTR { throw ОшибкаКонтейнера.копияНеПодтверждена }
             throw ОшибкаКонтейнера.система(errno)
         }

@@ -1,9 +1,14 @@
+import CFUMArchivePOSIX
 import Foundation
+#if os(Linux)
+import Glibc
+#else
 import Darwin
+#endif
 
 extension ФайловыеОперации {
     public static let системные = ФайловыеОперации(запись: { дескриптор, буфер in
-        let число = Darwin.write(дескриптор, буфер.baseAddress, буфер.count)
+        let число = write(дескриптор, буфер.baseAddress, буфер.count)
         if число < 0 { throw ОшибкаКонтейнера.система(errno) }
         return число
     }, синхронизация: { дескриптор in
@@ -33,14 +38,14 @@ func открытьКорень(_ путь: URL) throws -> Int32 {
           !путь.pathComponents.contains("..") else {
         throw ОшибкаКонтейнера.небезопасныйПуть
     }
-    var дескриптор = Darwin.open("/", O_RDONLY | O_DIRECTORY | O_CLOEXEC)
+    var дескриптор = open("/", O_RDONLY | O_DIRECTORY | O_CLOEXEC)
     guard дескриптор >= 0 else { throw ОшибкаКонтейнера.система(errno) }
     do {
         for компонент in путь.pathComponents.dropFirst() {
             guard компонент != ".", !компонент.isEmpty else { throw ОшибкаКонтейнера.небезопасныйПуть }
-            let следующий = openat(дескриптор, компонент, O_RDONLY | O_DIRECTORY | O_NOFOLLOW | O_CLOEXEC)
+            let следующий = fum_archive_open_at(дескриптор, компонент, O_RDONLY | O_DIRECTORY | O_NOFOLLOW | O_CLOEXEC, 0)
             guard следующий >= 0 else { throw ОшибкаКонтейнера.система(errno) }
-            Darwin.close(дескриптор); дескриптор = следующий
+            close(дескриптор); дескриптор = следующий
         }
         var сведения = stat()
         guard fstat(дескриптор, &сведения) == 0,
@@ -48,7 +53,7 @@ func открытьКорень(_ путь: URL) throws -> Int32 {
             throw ОшибкаКонтейнера.небезопасныйПуть
         }
         return дескриптор
-    } catch { Darwin.close(дескриптор); throw error }
+    } catch { close(дескриптор); throw error }
 }
 
 func размерФайла(_ дескриптор: Int32) throws -> Int {
@@ -83,4 +88,11 @@ func прочитать(_ дескриптор: Int32, _ смещение: Int, 
         }
     }
     return данные
+}
+
+/// Атомарно переносит запись каталога с отказом при занятом назначении.
+/// При возврате −1 причина доступна через errno вызывающего потока.
+public func переименоватьБезЗамены(из источник: Int32, _ имяИсточника: String,
+                                   в назначение: Int32, _ имяНазначения: String) -> Int32 {
+    fum_archive_rename_exclusive(источник, имяИсточника, назначение, имяНазначения)
 }

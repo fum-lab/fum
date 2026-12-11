@@ -12,7 +12,8 @@ let package = Package(
         .executable(name: "профиль-контейнера", targets: ["ПрофильКонтейнера"])
     ],
     targets: [
-        .target(name: "КонтейнерНаблюдений"),
+        .target(name: "CFUMArchivePOSIX"),
+        .target(name: "КонтейнерНаблюдений", dependencies: ["CFUMArchivePOSIX"]),
         .executableTarget(name: "ПисательКонтейнера", dependencies: ["КонтейнерНаблюдений"]),
         .executableTarget(name: "ЧитательКонтейнера", dependencies: ["КонтейнерНаблюдений"]),
         .executableTarget(name: "ВосстановительКонтейнера", dependencies: ["КонтейнерНаблюдений"]),

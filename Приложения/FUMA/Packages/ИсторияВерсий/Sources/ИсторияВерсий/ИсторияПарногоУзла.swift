@@ -1,4 +1,8 @@
+#if os(Linux)
+import Glibc
+#else
 import Darwin
+#endif
 import Dispatch
 import Foundation
 import FUMStructuringOperatorMemory
@@ -845,7 +849,7 @@ public final class ИсторияПарногоУзлаFUMA {
         let (опора, рецепт, ожидаемая, замер) = try данныеИзмереннойКопии(интервал: интервал, к: номеру)
         let назначение = open(каталог.path, O_RDONLY | O_DIRECTORY | O_CLOEXEC | O_NOFOLLOW)
         guard назначение >= 0 else { throw ОшибкаКонтейнера.система(errno) }
-        defer { _ = Darwin.close(назначение) }
+        defer { _ = close(назначение) }
         let имя = String(интервал)
         var сведения = stat()
         guard fstatat(назначение, имя, &сведения, AT_SYMLINK_NOFOLLOW) != 0
@@ -873,7 +877,7 @@ public final class ИсторияПарногоУзлаFUMA {
             throw ОтказИстории.неверныйВход
         }
         копия.закрыть()
-        guard renameatx_np(AT_FDCWD, папка.path, назначение, имя, UInt32(RENAME_EXCL)) == 0 else {
+        guard переименоватьБезЗамены(из: AT_FDCWD, папка.path, в: назначение, имя) == 0 else {
             if errno == EINTR { throw ОшибкаКонтейнера.копияНеПодтверждена }
             throw ОшибкаКонтейнера.система(errno)
         }
