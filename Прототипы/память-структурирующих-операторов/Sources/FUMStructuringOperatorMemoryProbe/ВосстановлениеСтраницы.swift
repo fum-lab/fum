@@ -7,11 +7,27 @@ import Glibc
 import FUMStructuringOperatorMemory
 
 enum ВосстановлениеСтраницы {
-  private struct Отчёт: Encodable {
-    let адресРезультата: UInt64
+  private struct Отчёт<Адрес: Encodable>: Encodable {
+    let адресРезультата: Адрес
     let страницаSHA256: String
     let вычислений: Int
     let прочитаноНаблюдений: Int?
+  }
+
+  private struct КартаПространств: Decodable {
+    struct Источник: Decodable {
+      let корень: String
+      let профиль: String
+      let sha256: String
+    }
+
+    let схема: String
+    let пространства: [String: Источник]
+  }
+
+  private enum ОтказЛогическогоАдреса: Error {
+    case невернаяКартаПространств
+    case неизвестноеПространство(UInt64)
   }
 
   // Один писатель хранит опубликованные сегменты неизменяемыми.
@@ -109,39 +125,81 @@ enum ВосстановлениеСтраницы {
     guard аргументы.count == 6, let адрес = UInt64(аргументы[5])
     else { throw CocoaError(.fileReadInvalidFileName) }
     let корень = URL(filePath: аргументы[1], directoryHint: .isDirectory).resolvingSymlinksInPath()
-    let описание = try КонечныйВвод.определение(аргументы[2])
+    let профиль = URL(filePath: аргументы[2])
     let каталогКэша = URL(filePath: аргументы[4], directoryHint: .isDirectory)
+    try прочитать(адрес, отчётныйАдрес: адрес, корень: корень, профиль: профиль,
+      отпечаток: аргументы[3], каталогКэша: каталогКэша,
+      изКаталога: аргументы[0] == "восстановить-страницу-из-каталога")
+  }
+
+  static func выполнитьЛогическийАдрес(_ аргументы: [String]) throws {
+    guard аргументы.count == 6 else { throw CocoaError(.fileReadInvalidFileName) }
+    let адрес = try JSONDecoder().decode(ЛогическийАдресFUMOS.self, from: Data(аргументы[5].utf8))
+    let байтыКарты = try КонечныйВвод.определение(аргументы[2])
+    guard sha256Digest(байтыКарты) == "sha256:" + аргументы[3] else {
+      throw ОтказЛогическогоАдреса.невернаяКартаПространств
+    }
+    let карта = try JSONDecoder().decode(КартаПространств.self, from: байтыКарты)
+    guard карта.схема == "fum.пространства-страниц.1" else {
+      throw ОтказЛогическогоАдреса.невернаяКартаПространств
+    }
+    let ключ = String(адрес.пространство)
+    guard let источник = карта.пространства[ключ] else {
+      throw ОтказЛогическогоАдреса.неизвестноеПространство(адрес.пространство)
+    }
+    let основа = URL(filePath: аргументы[1], directoryHint: .isDirectory).resolvingSymlinksInPath()
+    let корень = try путьВнутри(основа, имя: источник.корень)
+    let профиль = try путьВнутри(корень, имя: источник.профиль)
+    let кэш = URL(filePath: аргументы[4], directoryHint: .isDirectory)
+    let каталогКэша = адрес.пространство == 0 ? кэш : кэш.appending(path: "пространство-" + ключ)
+    try прочитать(адрес.смещение, отчётныйАдрес: адрес, корень: корень, профиль: профиль,
+      отпечаток: источник.sha256, каталогКэша: каталогКэша, изКаталога: false, создатьКаталогКэша: true)
+  }
+
+  private static func путьВнутри(_ корень: URL, имя: String) throws -> URL {
+    let части = имя.split(separator: "/", omittingEmptySubsequences: false)
+    guard части.allSatisfy({ !$0.isEmpty && $0 != "." && $0 != ".." }) else {
+      throw CocoaError(.fileReadInvalidFileName)
+    }
+    let путь = корень.appending(path: имя).resolvingSymlinksInPath()
+    guard путь.path.hasPrefix(корень.path + "/") else { throw CocoaError(.fileReadInvalidFileName) }
+    return путь
+  }
+
+  private static func прочитать<Адрес: Encodable>(
+    _ адрес: UInt64, отчётныйАдрес: Адрес, корень: URL, профиль: URL,
+    отпечаток: String, каталогКэша: URL, изКаталога: Bool, создатьКаталогКэша: Bool = false
+  ) throws {
+    let описание = try КонечныйВвод.определение(профиль.path)
     let путьКэша = каталогКэша.appending(path: "\(адрес).bin")
     let кэш = try? КонечныйВвод.определение(путьКэша.path)
     func прочитатьГраф(_ имя: String) throws -> Data {
-      let части = имя.split(separator: "/", omittingEmptySubsequences: false)
-      guard части.allSatisfy({ !$0.isEmpty && $0 != "." && $0 != ".." })
-      else { throw CocoaError(.fileReadInvalidFileName) }
-      let путь = корень.appending(path: имя).resolvingSymlinksInPath()
-      guard путь.path.hasPrefix(корень.path + "/") else { throw CocoaError(.fileReadInvalidFileName) }
-      return try КонечныйВвод.определение(путь.path)
+      try КонечныйВвод.определение(путьВнутри(корень, имя: имя).path)
     }
-    let папкаНаблюдений = URL(filePath: аргументы[2]).deletingLastPathComponent()
+    let папкаНаблюдений = профиль.deletingLastPathComponent()
     func прочитатьНаблюдение(_ хэш: String) throws -> Data {
       try КонечныйВвод.определение(папкаНаблюдений.appending(path: "\(хэш).bin").path)
     }
     let результат: ВосстановлениеСтраницыFUMA.Результат
-    if аргументы[0] == "восстановить-страницу-из-каталога" {
-      let каталог = URL(filePath: аргументы[2]).deletingLastPathComponent()
+    if изКаталога {
+      let каталог = папкаНаблюдений
       результат = try ВосстановлениеСтраницыFUMA.прочитать(
-        адрес: адрес, каталог: описание, отпечатокКаталога: аргументы[3], кэш: кэш,
+        адрес: адрес, каталог: описание, отпечатокКаталога: отпечаток, кэш: кэш,
         прочитатьСегмент: { хэш in
           try КонечныйВвод.определение(каталог.appending(path: "\(хэш).json").path)
         }, прочитатьНаблюдение: прочитатьНаблюдение, прочитатьГраф: прочитатьГраф)
     } else {
       результат = try ВосстановлениеСтраницыFUMA.прочитать(адрес: адрес, профиль: описание,
-        отпечатокПрофиля: аргументы[3], кэш: кэш,
+        отпечатокПрофиля: отпечаток, кэш: кэш,
         прочитатьНаблюдение: прочитатьНаблюдение, прочитатьГраф: прочитатьГраф)
     }
     if результат.вычислений > 0 || результат.прочитаноНаблюдений > 0 {
+      if создатьКаталогКэша {
+        try FileManager.default.createDirectory(at: каталогКэша, withIntermediateDirectories: true)
+      }
       try результат.байты.write(to: путьКэша, options: .atomic)
     }
-    let отчёт = Отчёт(адресРезультата: адрес, страницаSHA256: результат.sha256, вычислений: результат.вычислений,
+    let отчёт = Отчёт(адресРезультата: отчётныйАдрес, страницаSHA256: результат.sha256, вычислений: результат.вычислений,
       прочитаноНаблюдений: результат.прочитаноНаблюдений > 0 ? результат.прочитаноНаблюдений : nil)
     try FileHandle.standardOutput.write(contentsOf: каноническиеДанные(отчёт) + Data([10]))
   }
