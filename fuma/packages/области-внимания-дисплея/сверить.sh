@@ -16,7 +16,7 @@ map=$(find "$scratch/archive" -path '*/GeneratedModuleMaps*/CFUMArchivePOSIX.mod
 [[ -f $map ]]
 swiftc -swift-version 6 -strict-concurrency=complete -warnings-as-errors -I "$bin" -I "$ab" -Xcc "-fmodule-map-file=$map" \
     "$dir/Сверить.swift" \
-    "$root/Приложения/FUMA/macOS/Sources/FUMTextWindow/ОбластиВнимания/"{НавигацияСнимка,ОбластьДисплея,СнимокДисплея,СнимокОбластейВнимания,СценаДляУвеличения}.swift \
+    "$root/Приложения/FUMA/macOS/Sources/FUMTextWindow/ОбластиВнимания/"{НавигацияСнимка,ОбластьДисплея,СнимокДисплея,СнимокОбластейВнимания,СценаДляУвеличения,ПросмотрОбластейВнимания}.swift \
     "$root/Приложения/FUMA/macOS/Sources/FUMTextWindow/"{СнимокСлояСцены,ГеометрияКнопкиСцены,ЦветКнопкиСцены}.swift \
     "$bin/"{FUMStructuringOperatorMemory,МодельГлифа}.o "$ab/"{КонтейнерНаблюдений,CFUMArchivePOSIX}.o -o "$scratch/сверка"
 mkdir "$scratch/растр"

@@ -3,14 +3,10 @@ import КонтейнерНаблюдений
 
 @MainActor
 struct ПросмотрОбластейВнимания: View {
-    let снимок: СнимокОбластейВнимания
-    let сегмент: Сегмент
-    let изображение: CGImage
-    @State private var выбор: Int?
-    @State private var границы: ОбластьДисплея.Адрес?
-    @State private var фрагмент: ОбластьДисплея.Адрес?
-    @State private var увеличение: CGImage?
-    @State private var сообщение = "Выберите окно в списке"
+    @ObservedObject var состояние: ВыборОбластиВнимания
+
+    private var снимок: СнимокОбластейВнимания { состояние.снимок }
+    private var изображение: CGImage { состояние.изображение }
 
     var body: some View {
         VStack(alignment: .leading) {
@@ -18,7 +14,7 @@ struct ПросмотрОбластейВнимания: View {
                 Text("Системный доступ к Accessibility закрыт")
             }
             HStack {
-                List(selection: $выбор) {
+                List(selection: $состояние.выбор) {
                     ForEach(снимок.окна.indices, id: \.self) { индекс in
                         let окно = снимок.окна[индекс]
                         VStack(alignment: .leading) {
@@ -37,19 +33,18 @@ struct ПросмотрОбластейВнимания: View {
                         }
                     }
                     .frame(minWidth: 360, minHeight: 230)
-                    if let увеличение {
+                    if let увеличение = состояние.увеличение {
                         ScrollView([.horizontal, .vertical]) {
                             Image(decorative: увеличение, scale: 1)
                                 .accessibilityLabel("Увеличенный фрагмент сцены")
                         }
                         .frame(maxHeight: 200)
                     }
-                    Text(сообщение)
+                    Text(состояние.сообщение)
                 }
             }
         }
         .padding()
-        .onChange(of: выбор) { выбратьОкно() }
     }
 
     private func полеСнимка(_ навигация: НавигацияСнимка) -> some View {
@@ -58,20 +53,53 @@ struct ПросмотрОбластейВнимания: View {
             for (индекс, окно) in снимок.окна.enumerated() {
                 guard let адрес = окно.адрес else { continue }
                 контекст.stroke(Path(навигация.показать(адрес.область)),
-                                with: .color(индекс == выбор ? .yellow : .cyan),
-                                lineWidth: индекс == выбор ? 3 : 1)
+                                with: .color(индекс == состояние.выбор ? .yellow : .cyan),
+                                lineWidth: индекс == состояние.выбор ? 3 : 1)
             }
-            if let фрагмент {
+            if let фрагмент = состояние.фрагмент {
                 контекст.stroke(Path(навигация.показать(фрагмент.область)), with: .color(.orange), lineWidth: 2)
             }
         }
         .accessibilityLabel("Снимок дисплея с рамками окон")
         .gesture(DragGesture(minimumDistance: 1).onEnded { проход in
-            guard let границы, let окно = выбранноеОкно,
-                  let область = навигация.выбрать(от: проход.startLocation, до: проход.location, в: границы.область)
-            else { return }
-            показать(.init(снимок: границы.снимок, область: область), окно: окно)
+            состояние.перетащить(навигация, от: проход.startLocation, до: проход.location)
         })
+    }
+
+    private func описание(_ состояние: СнимокОбластейВнимания.Состояние) -> String {
+        switch состояние {
+        case .область: "Рамка на снимке"
+        case .внеДисплея: "Вне дисплея"
+        case .рамкаНедоступна: "Нет доступа к рамке"
+        case .окнаНедоступны: "Нет доступа к списку окон"
+        }
+    }
+}
+
+@MainActor
+final class ВыборОбластиВнимания: ObservableObject {
+    let снимок: СнимокОбластейВнимания
+    let изображение: CGImage
+    private let сегмент: Сегмент
+
+    @Published var выбор: Int? {
+        didSet { выбратьОкно() }
+    }
+    private var границы: ОбластьДисплея.Адрес?
+    @Published private(set) var фрагмент: ОбластьДисплея.Адрес?
+    @Published private(set) var увеличение: CGImage?
+    @Published private(set) var сообщение = "Выберите окно в списке"
+
+    init(снимок: СнимокОбластейВнимания, сегмент: Сегмент) throws {
+        self.снимок = снимок
+        self.сегмент = сегмент
+        изображение = try снимок.изображениеДисплея()
+    }
+
+    func перетащить(_ навигация: НавигацияСнимка, от начала: CGPoint, до конца: CGPoint) {
+        guard let границы, let окно = выбранноеОкно,
+              let область = навигация.выбрать(от: начала, до: конца, в: границы.область) else { return }
+        показать(.init(снимок: границы.снимок, область: область), окно: окно)
     }
 
     private var выбранноеОкно: СценаДляУвеличения.Окно? {
@@ -108,15 +136,6 @@ struct ПросмотрОбластейВнимания: View {
             увеличение = nil
             фрагмент = nil
             сообщение = "Фрагмент не показан. Выберите меньшую область внутри сцены."
-        }
-    }
-
-    private func описание(_ состояние: СнимокОбластейВнимания.Состояние) -> String {
-        switch состояние {
-        case .область: "Рамка на снимке"
-        case .внеДисплея: "Вне дисплея"
-        case .рамкаНедоступна: "Нет доступа к рамке"
-        case .окнаНедоступны: "Нет доступа к списку окон"
         }
     }
 }
