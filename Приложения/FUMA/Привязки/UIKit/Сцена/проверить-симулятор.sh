@@ -2,11 +2,11 @@
 set -euo pipefail
 
 mode=${3:-}
-if [[ $# -lt 2 || $# -gt 3 || ( -n $mode && $mode != --внешнее-нажатие && $mode != --xcuitest && $mode != --рантайм-metal && $mode != --архив-рантайма ) ]]; then
-    echo "Использование: $0 ios|visionos UUID-симулятора [--внешнее-нажатие|--xcuitest|--рантайм-metal|--архив-рантайма]" >&2
+if [[ $# -lt 2 || $# -gt 3 || ( -n $mode && $mode != --внешнее-нажатие && $mode != --xcuitest && $mode != --рантайм-metal && $mode != --архив-рантайма && $mode != --обмен-архивом ) ]]; then
+    echo "Использование: $0 ios|visionos UUID-симулятора [--внешнее-нажатие|--xcuitest|--рантайм-metal|--архив-рантайма|--обмен-архивом]" >&2
     exit 64
 fi
-if [[ ( $mode == --рантайм-metal || $mode == --архив-рантайма ) && $1 != ios ]]; then
+if [[ ( $mode == --рантайм-metal || $mode == --архив-рантайма || $mode == --обмен-архивом ) && $1 != ios ]]; then
     echo "$mode доступен для ios" >&2
     exit 64
 fi
@@ -25,6 +25,7 @@ root=$(cd "$dir/../../../../.." && pwd -P)
 shared="$root/Приложения/FUMA/macOS/Sources/FUMTextWindow"
 runtime="$root/Прототипы/память-структурирующих-операторов"
 scratch=$(mktemp -d "${TMPDIR:-/tmp}/fum-scene-simulator.XXXXXXXX")
+scratch=$(cd -- "$scratch" && pwd -P)
 app="$scratch/Fixture.app"
 id="local.fum.scene-fixture.${scratch##*.}"
 if [[ $mode == --xcuitest ]]; then
@@ -50,7 +51,7 @@ compile=(xcrun --sdk "$sdk" swiftc -target "$target" -sdk "$sdk_path"
     "$dir/Проверка/Проверка.swift" \
     "$dir/Проверка/ПрофильВычисленияFUMA.swift" \
     "$bin/FUMStructuringOperatorMemory.o" "$bin/МодельГлифа.o")
-if [[ $mode == --архив-рантайма ]]; then
+if [[ $mode == --архив-рантайма || $mode == --обмен-архивом ]]; then
     archive_build=(swift build --jobs 3 --package-path "$root/Приложения/FUMA/Packages/КонтейнерНаблюдений"
         --scratch-path "$scratch/archive-build" --triple "$target" --sdk "$sdk_path")
     "${archive_build[@]}" --target КонтейнерНаблюдений
@@ -62,9 +63,26 @@ if [[ $mode == --архив-рантайма ]]; then
         "$archive_bin/КонтейнерНаблюдений.o" "$archive_bin/CFUMArchivePOSIX.o")
 fi
 "${compile[@]}" -o "$app/Fixture"
+if [[ $mode == --обмен-архивом ]]; then
+    mac_runtime=(swift build --jobs 3 --package-path "$runtime" --scratch-path "$scratch/mac-runtime")
+    mac_archive=(swift build --jobs 3 --package-path "$root/Приложения/FUMA/Packages/КонтейнерНаблюдений"
+        --scratch-path "$scratch/mac-archive")
+    "${mac_runtime[@]}" --target FUMStructuringOperatorMemory
+    "${mac_archive[@]}" --target КонтейнерНаблюдений
+    mac_bin=$("${mac_runtime[@]}" --show-bin-path)
+    mac_archive_bin=$("${mac_archive[@]}" --show-bin-path)
+    mac_map=$(find "$scratch/mac-archive" -path '*/GeneratedModuleMaps*/CFUMArchivePOSIX.modulemap' -print)
+    [[ -f "$mac_map" ]]
+    xcrun --sdk macosx swiftc -target arm64-apple-macosx14.0 -swift-version 6 \
+        -strict-concurrency=complete -warnings-as-errors -I "$mac_bin" -I "$mac_archive_bin" \
+        -Xcc "-fmodule-map-file=$mac_map" "$dir/Проверка/ПродолжитьАрхивНаУзле.swift" \
+        "$dir/Проверка/АрхивВычисленияFUMA.swift" "$dir/Проверка/ПрофильВычисленияFUMA.swift" \
+        "$shared/ЦветКнопкиСцены.swift" "$mac_bin/FUMStructuringOperatorMemory.o" "$mac_bin/МодельГлифа.o" \
+        "$mac_archive_bin/КонтейнерНаблюдений.o" "$mac_archive_bin/CFUMArchivePOSIX.o" -o "$scratch/узел-macos"
+fi
 xcrun simctl install "$device" "$app"
 trap 'xcrun simctl terminate "$device" "$id" >/dev/null 2>&1 || true' EXIT
-if [[ $mode == --архив-рантайма ]]; then
+if [[ $mode == --архив-рантайма || $mode == --обмен-архивом ]]; then
     data=$(xcrun simctl get_app_container "$device" "$id" data)
     archive_file="$data/Documents/Архив-вычисления/сегмент.fumobs"
     запустить_шаг() {
@@ -86,6 +104,36 @@ if [[ $mode == --архив-рантайма ]]; then
         return 1
     }
     запустить_шаг запись
+    if [[ $mode == --обмен-архивом ]]; then
+        mac_root="$scratch/Архив-macOS"
+        bad_root="$scratch/Архив-подмена"
+        incoming="$data/Documents/Архив-возврата"
+        mkdir -m 700 "$mac_root" "$bad_root" "$incoming"
+        original_size=$(stat -f %z "$archive_file")
+        original_sha=$(shasum -a 256 < "$archive_file")
+        cp "$archive_file" "$mac_root/сегмент.fumobs"
+        cp "$archive_file" "$bad_root/сегмент.fumobs"
+        printf 'X' | dd of="$bad_root/сегмент.fumobs" bs=1 count=1 conv=notrunc 2>/dev/null
+        bad_sha=$(shasum -a 256 < "$bad_root/сегмент.fumobs")
+        if "$scratch/узел-macos" "$bad_root" > "$scratch/подмена.json" 2> "$scratch/подмена.log"; then
+            echo 'Настольный узел принял повреждённый архив' >&2
+            exit 1
+        fi
+        grep -Fxq "Обмен архивом: повреждение" "$scratch/подмена.log"
+        [[ $(shasum -a 256 < "$bad_root/сегмент.fumobs") == "$bad_sha" ]]
+        "$scratch/узел-macos" "$mac_root" > "$scratch/обмен-macos.json"
+        head -c "$original_size" "$mac_root/сегмент.fumobs" | cmp - "$archive_file"
+        cp "$mac_root/сегмент.fumobs" "$incoming/сегмент.fumobs"
+        запустить_шаг возврат
+        cmp "$mac_root/сегмент.fumobs" "$incoming/сегмент.fumobs"
+        [[ $(shasum -a 256 < "$archive_file") == "$original_sha" ]]
+        jq -cS 'del(.pid)' "$scratch/обмен-macos.json" > "$scratch/сравнение-macos.json"
+        jq -cS 'del(.pid)' "$scratch/runtime-archive-возврат.json" > "$scratch/сравнение-ios.json"
+        cmp "$scratch/сравнение-macos.json" "$scratch/сравнение-ios.json"
+        shasum -a 256 "$archive_file" "$mac_root/сегмент.fumobs" "$scratch/сравнение-ios.json"
+        cat "$scratch/сравнение-ios.json"
+        exit 0
+    fi
     installed=$(xcrun simctl get_app_container "$device" "$id" app)
     original="$installed/FUMStructuringOperatorMemory_FUMStructuringOperatorMemory.bundle/Определения/UTF-8-в-UTF-32LE.json"
     [[ -f "$original" ]]
