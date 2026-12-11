@@ -495,6 +495,9 @@ if "$page_cache_provenance"; then
             cmp <(printf 'FUMA:VZ:PSCI:OFF\n') "$temp/three-bank.stdout"
             dd if="$disk" of="$temp/three-bank-page" bs=512 skip=40 count=8 2>/dev/null
             cmp "$temp/expected-$third_address.bin" "$temp/three-bank-page"
+            if [[ $third_address == 4440 ]]; then
+                cp "$temp/three-bank-page" "$temp/проверенная-4440.bin"
+            fi
             /usr/bin/perl -MCompress::Raw::Zlib=crc32 -MJSON::PP -e '
                 local $/;
                 sub read_file {
@@ -675,6 +678,15 @@ if "$page_cache_provenance"; then
                 cmp "$expected" "$disk"
             fi
         done
+        # Сохраняем исходники и проверенный гостевой результат для независимого холодного повтора.
+        nested_output="$output/вложенные-страницы"
+        [[ ! -e "$nested_output" && ! -L "$nested_output" ]] || exit 2
+        nested_stage=$(mktemp -d "$output/.вложенные-страницы.XXXXXX")
+        cp -R "$projection_dir" "$nested_stage/каталог"
+        cp -R "$graph_dir" "$nested_stage/графы"
+        printf '%s\n' "$third_root" > "$nested_stage/корень.sha256"
+        cp "$temp/проверенная-4440.bin" "$nested_stage/vz-page-4440.bin"
+        mv "$nested_stage" "$nested_output"
     fi
     return 0
 fi
