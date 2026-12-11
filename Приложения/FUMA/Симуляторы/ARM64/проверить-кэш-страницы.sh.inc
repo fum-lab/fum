@@ -1,3 +1,4 @@
+if "$page_cache_timing"; then page_args+=(-DFUMA_PAGE_CACHE_TIMING); fi
 page_image=vz-history-auto
 assemble "$page_image" "${page_args[@]}" -DFUMA_VZ_PAGE_PAGING -DFUMA_TEST_LAZY_PAGE \
     "-DFUMA_PAGE_FRAMES=$frames" "$bank_code" -DFUMA_PAGE_HISTORY -DFUMA_PAGE_HISTORY_DISK -DFUMA_PAGE_AUTO
@@ -684,7 +685,11 @@ record_cache_result() {
             + (if $status == 0 then {"вычислений":$count} else {} end)' >> "$cache_receipts"
     fi
 }
-for variant in hit absent wrong-key corrupt wrong-bytes false-hit; do
+cache_variants=(hit absent wrong-key corrupt wrong-bytes false-hit)
+timing_samples=1
+if "$page_cache_timing"; then cache_variants=(hit absent); timing_samples=20; fi
+for ((sample=1; sample<=timing_samples; sample++)); do
+for variant in "${cache_variants[@]}"; do
     cp "$temp/auto-seed" "$disk"
     /usr/bin/perl -MCompress::Raw::Zlib=crc32 -e '
         my ($history,$file,$variant,$address,$first_address)=@ARGV;
@@ -727,7 +732,29 @@ for variant in hit absent wrong-key corrupt wrong-bytes false-hit; do
         [[ $status == 0 && ! -s "$temp/auto.stderr" ]] || exit 1
         cmp <(printf 'FUMA:VZ:PSCI:OFF\n') "$temp/auto.stdout"
     fi
+    if "$page_cache_timing"; then
+        /usr/bin/perl -MCompress::Raw::Zlib=crc32 -MJSON::PP -e '
+            my ($file,$sample,$mode,$destination)=@ARGV;
+            open(my $disk,"<:raw",$file) or die $!;
+            seek($disk,84*512,0) or die $!;
+            read($disk,my $receipt,512)==512 or die "length";
+            my ($magic,$hz,$start,$end,$ramStart,$ramEnd,$count)=unpack("a8 Q<6",$receipt);
+            die "invalid timing receipt" unless $magic eq "FUMPTM01" && $hz>0 &&
+                $end>$start && $ramStart>=$end && $ramEnd>=$ramStart &&
+                $count==($mode eq "hit" ? 0 : 8) &&
+                crc32(substr($receipt,0,508))==unpack("V",substr($receipt,508,4));
+            open(my $expected,"+<:raw",$destination) or die $!;
+            seek($expected,84*512,0) or die $!;
+            print {$expected} $receipt or die $!;
+            close($expected) or die $!;
+            print JSON::PP->new->canonical->encode({
+                sample=>0+$sample, mode=>$mode, frequencyHz=>$hz, firstStart=>$start,
+                firstEnd=>$end, ramStart=>$ramStart, ramEnd=>$ramEnd, computations=>$count
+            }),"\n";
+        ' -- "$disk" "$sample" "$variant" "$expected" >> "$cache_receipts"
+    fi
     cmp "$disk" "$expected"
+    if "$page_cache_timing"; then continue; fi
     if "$page_cache_receipt"; then
         count=8
         if [[ $variant == hit ]]; then count=0; fi
@@ -736,6 +763,13 @@ for variant in hit absent wrong-key corrupt wrong-bytes false-hit; do
     printf "Apple VM: %s — код %s\n" "$variant" "$status"
     fi
 done
+done
+if "$page_cache_timing"; then
+    jq -es --arg imageSHA256 "$(shasum -a 256 < "$output/$page_image.Image" | cut -d' ' -f1)" '
+        select(length==40) | {schema:"fum.a64-vz-page-path-timing.1", format:"FUMPGC02", imageSHA256:$imageSHA256, samples:.}
+    ' "$cache_receipts"
+    return
+fi
 if ! "$page_cache_receipt"; then
     printf 'Apple VM: попадание без вычисления; отсутствие, чужой адрес и два повреждения привели к восьми вычислениям; ложное попадание отклонено\n'
 fi

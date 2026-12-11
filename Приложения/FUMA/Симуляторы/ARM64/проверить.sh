@@ -1104,6 +1104,12 @@ case "${1:-}" in
             set -- "$1" "$2" "$3"
         fi
         page_cache_receipt=false
+        page_cache_timing=false
+        if [[ $1 == --vz-подкачка-или-пересчёт && $# == 4 && $4 == --время-путей ]]; then
+            page_cache_timing=true
+            page_cache_receipt=true
+            set -- "$1" "$2" "$3"
+        fi
         page_cache_provenance=false
         page_cache_address=4120
         if [[ $1 == --vz-подкачка-или-пересчёт && $# == 6 && $4 == --сверить-происхождение ]]; then

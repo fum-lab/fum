@@ -384,8 +384,30 @@
     tlbi vmalle1is
     dsb ish
     isb
+#ifdef FUMA_PAGE_CACHE_TIMING
+    adr x10, .LpageCacheTiming
+    mrs x11, CNTFRQ_EL0
+    isb
+    mrs x12, CNTVCT_EL0
+    stp x11, x12, [x10, #8]
+#endif
 .LpageFaultLoad:
     ldr x9, [x0]
+#ifdef FUMA_PAGE_CACHE_TIMING
+    isb
+    mrs x12, CNTVCT_EL0
+    adr x10, .LpageCacheTiming
+    str x12, [x10, #24]
+    isb
+    mrs x11, CNTVCT_EL0
+    ldr x13, [x0]
+    isb
+    mrs x12, CNTVCT_EL0
+    cmp x9, x13
+    b.ne .Lfailure
+    stp x11, x12, [x10, #32]
+#endif
+
     adr x10, .LpageFaultCount
     ldr w11, [x10]
     cmp w11, #1
@@ -482,6 +504,18 @@
 #endif
     bl .LpagePublishAutoCache
 .LpageAutoDone:
+#ifdef FUMA_PAGE_CACHE_TIMING
+    adr x0, .LpageCacheTiming
+    ldr w11, .LpageComputeCount
+    str x11, [x0, #48]
+    mov w1, #508
+    bl .Lcrc32Bytes
+    adr x1, .LpageCacheTiming
+    str w0, [x1, #508]
+    mov x0, #84
+    mov w2, #512
+    bl .LpageWrite
+#endif
 #ifdef FUMA_PAGE_TRUSTED_TABLE
     bl .LpagePersistIndexedReceipt
 #endif
@@ -1213,6 +1247,12 @@
     b .Lfailure
     .balign 128
     .endr
+#ifdef FUMA_PAGE_CACHE_TIMING
+    .balign 16
+.LpageCacheTiming:
+    .ascii "FUMPTM01"
+    .space 504, 0
+#endif
 .LpageFaultCount:
     .word 0
 #ifdef FUMA_PAGE_SEGMENT_INDEX
