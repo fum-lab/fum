@@ -36,6 +36,7 @@ git -C "$root" archive "$revision" "$history" "$fuma/Packages/Контейнер
 COPYFILE_DISABLE=1 tar -C "$scratch" -cf - исходники.tar архив/сегмент.fumobs ссылки.json ответы.json |
     limactl shell "$instance" -- bash -c '
         set -euo pipefail
+        umask 077
         [[ $(uname -sm) == "Linux aarch64" ]]
         swift=$1
         history=$2
@@ -50,10 +51,19 @@ COPYFILE_DISABLE=1 tar -C "$scratch" -cf - исходники.tar архив/с�
         mkdir source
         tar -xf исходники.tar -C source
         "$swift" --version
-        time "$swift" build --jobs 2 --package-path "source/$history" --product проверка-повтора-узла
-        bin=$("$swift" build --package-path "source/$history" --show-bin-path)
-        time "$bin/проверка-повтора-узла" "$directory/архив" --наблюдения-вызовов < ссылки.json > ответы-linux.json
-        jq -cS . ответы-linux.json | cmp ответы.json -
+        time "$swift" build --jobs 2 -c release --package-path "source/$history" --product fum-history
+        bin=$("$swift" build -c release --package-path "source/$history" --show-bin-path)
+        install -d "$directory/prefix/bin"
+        install -m 755 "$bin/fum-history" "$directory/prefix/bin/fum-history"
+        cli="$directory/prefix/bin/fum-history"
+        file "$cli"
+        time (
+            for index in 0 1; do
+                jq -ce ".[$index]" ссылки.json > "ссылка-$index.json"
+                "$cli" --история-вызовов повторить "$directory/архив" "$directory/ссылка-$index.json" > "ответ-$index.json"
+            done
+            jq -csS . ответ-0.json ответ-1.json | cmp ответы.json -
+        )
         printf "%s  %s\n" "$digest" архив/сегмент.fumobs | sha256sum --check
         printf "%s\n" "Два наблюдения совпали, сегмент сохранил прежние байты"
     ' -- "$swift" "$history" "$digest"

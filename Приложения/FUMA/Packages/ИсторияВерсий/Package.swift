@@ -7,6 +7,7 @@ let package = Package(
     platforms: [.macOS(.v14)],
     products: [
         .library(name: "ИсторияВерсий", targets: ["ИсторияВерсий"]),
+        .executable(name: "fum-history", targets: ["FUMHistoryCLI"]),
         .executable(name: "проверка-повтора-узла", targets: ["ПроверкаПовтораУзла"]),
     ],
     dependencies: [
@@ -18,6 +19,7 @@ let package = Package(
             .product(name: "FUMStructuringOperatorMemory", package: "FUMStructuringOperatorMemory"),
             .product(name: "КонтейнерНаблюдений", package: "КонтейнерНаблюдений"),
         ]),
+        .executableTarget(name: "FUMHistoryCLI", dependencies: ["ИсторияВерсий"]),
         .testTarget(name: "FUMVersionHistoryTests", dependencies: ["ИсторияВерсий"], path: "Tests/ИсторияВерсийTests"),
         .executableTarget(name: "ПроверкаПовтораУзла", dependencies: ["ИсторияВерсий"], path: "Tests/ПроверкаПовтораУзла"),
     ],
