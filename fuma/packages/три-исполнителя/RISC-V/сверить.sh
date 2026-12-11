@@ -404,21 +404,55 @@ while IFS= read -r name; do
                 | [."адресРезультата", ."вход", ."смещение", ."начало", ."страницаSHA256"] | @tsv
             ' "$profile" > "$output/рецепты.tsv"
             [[ $(wc -l < "$output/рецепты.tsv") -eq 2 ]]
-            while IFS=$'\t' read -r address input offset start page_sha; do
-                [[ $input =~ ^[0-9]{1,6}$ && $offset =~ ^[0-9]{1,6}$ && $start =~ ^[0-9]{1,3}$ ]]
-                [[ $page_sha =~ ^[0-9a-f]{64}$ ]]
+            /usr/bin/perl -MCompress::Raw::Zlib=crc32 -e '
+                my $directory = shift;
+                my (@entries, @recipes);
+                while (<>) {
+                    chomp;
+                    my ($address, $input, $offset, $start, $sha) = split /\t/, $_, -1;
+                    $input =~ /\A[0-9]{1,6}\z/ && $offset =~ /\A[0-9]{1,6}\z/
+                        && $start =~ /\A[0-9]{1,3}\z/ && $sha =~ /\A[0-9a-f]{64}\z/
+                        or die "RV64: invalid page recipe\n";
+                    my $recipe = pack("q<3", $input, $offset, $start);
+                    push @entries, pack("Q<4", $address, 0x10000, 80 + @recipes * 24, 24);
+                    push @recipes, $recipe;
+                    printf "%d\t0x%08x\t%s\n", $address, crc32($recipe), $sha;
+                }
+                sub save_disk {
+                    my ($name, $bytes) = @_;
+                    open my $disk, ">:raw", "$directory/$name.raw" or die $!;
+                    print {$disk} $bytes, "\0" x (4096 - length($bytes)) or die $!;
+                    close $disk or die $!;
+                }
+                my $header = "FUMJRN01" . pack("Q<", scalar @entries);
+                save_disk("page-journal", join("", $header, @entries, @recipes));
+                substr($_, 0, 1) = chr(ord(substr($_, 0, 1)) ^ 1) for @recipes;
+                save_disk("page-corrupt", join("", $header, @entries, @recipes));
+                save_disk("page-missing", "FUMJRN01" . pack("Q<", 0));
+            ' "$output" "$output/рецепты.tsv" > "$output/проверки-страниц.tsv"
+            while IFS=$'\t' read -r address crc page_sha; do
                 "$llvm/clang" --target=riscv64-none-elf -march=rv64im -mabi=lp64 -mno-relax \
-                    "-DFUMA_RV64_GRAPH=\"$output/граф.S\"" "-DRECIPE_INPUT=$input" \
-                    "-DRECIPE_OFFSET=$offset" "-DRECIPE_START=$start" \
+                    "-DFUMA_RV64_GRAPH=\"$output/граф.S\"" "-DRECIPE_ADDRESS=$address" "-DRECIPE_CRC=$crc" \
                     -c "$own/пересчитать-страницу.S" -o "$output/страница.o"
                 relocations=$("$llvm/llvm-readelf" --relocations "$output/страница.o")
                 [[ "$relocations" == *"There are no relocations in this file."* ]]
                 "$llvm/llvm-objcopy" -O binary --only-section=.text "$output/страница.o" "$output/страница.bin"
                 page="$output/rv64-page-$address.bin"
-                "${guest[@]}" "$output/страница.bin" </dev/null > "$page"
+                for disk in journal corrupt missing; do
+                    status=0
+                    "${guest[@]}" "$output/страница.bin" -global virtio-mmio.force-legacy=false \
+                        -drive "if=none,id=pages,format=raw,readonly=on,file=$output/page-$disk.raw" \
+                        -device virtio-blk-device,drive=pages </dev/null > "$output/page-reply" || status=$?
+                    if [[ $disk == journal ]]; then
+                        [[ $status == 0 ]]
+                        mv "$output/page-reply" "$page"
+                    else
+                        [[ $status == 1 && ! -s "$output/page-reply" ]]
+                    fi
+                done
                 digest=$(shasum -a 256 < "$page")
                 [[ $(wc -c < "$page") -eq 4096 && ${digest%% *} == "$page_sha" ]]
-            done < "$output/рецепты.tsv"
+            done < "$output/проверки-страниц.tsv"
             mkdir -- "$page_output"
             cp -- "$output/rv64-page-4120.bin" "$output/rv64-page-8280.bin" "$page_output/"
         fi

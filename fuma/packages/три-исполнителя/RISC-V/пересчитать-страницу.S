@@ -3,15 +3,32 @@
 .text
 .option norvc
 .option norelax
+    jal ra, .Lread_journal
+    lla a0, .Ljournal_buffer
+    li a1, 4096
+    li a2, RECIPE_ADDRESS
+    li a3, 0x10000
+    jal ra, .Lresolve
+    li t0, 24
+    bne a1, t0, .Lfailure
+    andi t0, a0, 7
+    bnez t0, .Lfailure
+    mv s4, a0
+    jal ra, .Lcrc
+    li t0, RECIPE_CRC
+    bne a0, t0, .Lfailure
+    ld s5, 0(s4)
+    ld s6, 8(s4)
+    ld s7, 16(s4)
     li s0, 0
     li s1, 0x10000000
 .Lsector:
-    li a0, RECIPE_INPUT
-    li a1, RECIPE_OFFSET
-    addi a2, s0, RECIPE_START
+    mv a0, s5
+    mv a1, s6
+    add a2, s0, s7
     jal ra, .Lgraph
     li t0, 1
-    bne a1, t0, .Lfail
+    bne a1, t0, .Lfailure
     mv s3, a0
     li s2, 8
 .Lword:
@@ -35,7 +52,7 @@
 .Lhalt:
     wfi
     j .Lhalt
-.Lfail:
+.Lfailure:
     li t0, 0x100000
     li t1, 0x13333
     sw t1, 0(t0)
@@ -48,3 +65,5 @@
     ret
 .Lgraph:
 #include FUMA_RV64_GRAPH
+#include "разрешить-начальный-журнал.S.inc"
+#include "журнал-virtio-blk.S.inc"
