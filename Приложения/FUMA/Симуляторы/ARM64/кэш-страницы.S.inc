@@ -59,12 +59,27 @@
     ldrh w11, [x10, #2]
     adr x10, .LpageCacheReads
     str w11, [x10]
+#ifdef FUMA_PAGE_CACHE_LEGACY
+    mov x0, #page_cache_record
+#else
     mov x0, #page_auto_cache_record
+#endif
     adr x1, .LpageInput
     bl .LpageReadHistorySector
     cbnz w0, .LpageCacheUnavailable
     adr x0, .LpageInput
     ldp x10, x11, [x0]
+#ifdef FUMA_PAGE_CACHE_LEGACY
+    ldr x12, .LpageLegacyCacheMagic
+    cmp x10, x12
+    b.ne .LpageCacheUnavailable
+    ldr x12, =page_address
+    cmp x11, x12
+    b.ne .LpageCacheUnavailable
+    ldp w10, w2, [x0, #16]
+    cmp w10, #2
+    b.ne .LpageCacheUnavailable
+#else
     ldr x12, .LpageCacheMagic
     cmp x10, x12
     b.ne .LpageCacheUnavailable
@@ -83,6 +98,7 @@
     cmp w0, w11
     b.ne .LpageCacheUnavailable
     ldr w2, [x10, #24]
+#endif
     mov x0, #page_cache_sector
     mov x1, x19
     bl .LpageFetch
@@ -121,6 +137,10 @@
     ret x16
 
     .balign 8
+#ifdef FUMA_PAGE_CACHE_LEGACY
+.LpageLegacyCacheMagic:
+    .ascii "FUMPGC01"
+#endif
 .LpageCacheMagic:
     .ascii "FUMPGC02"
 .LpageCacheRegisters:

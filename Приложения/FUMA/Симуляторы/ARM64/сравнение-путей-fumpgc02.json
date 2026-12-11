@@ -1,0 +1,408 @@
+{
+  "schema": "fum.a64-vz-page-path-timing.1",
+  "format": "FUMPGC02",
+  "pageSHA256": "00733c570c8f6ae285cbeab85b5477006903f8ec0553023a823b4c41156f34af",
+  "imageSHA256": "078db5fafc3536da9ead1054defdd89e5f3b2fd84fb1092b61c12c9adc2cac18",
+  "samples": [
+    {
+      "computations": 0,
+      "firstEnd": 35053,
+      "firstStart": 30029,
+      "frequencyHz": 24000000,
+      "mode": "hit",
+      "ramEnd": 35053,
+      "ramStart": 35053,
+      "sample": 1
+    },
+    {
+      "computations": 8,
+      "firstEnd": 31756,
+      "firstStart": 30176,
+      "frequencyHz": 24000000,
+      "mode": "absent",
+      "ramEnd": 31756,
+      "ramStart": 31756,
+      "sample": 1
+    },
+    {
+      "computations": 0,
+      "firstEnd": 37779,
+      "firstStart": 32309,
+      "frequencyHz": 24000000,
+      "mode": "hit",
+      "ramEnd": 37779,
+      "ramStart": 37779,
+      "sample": 2
+    },
+    {
+      "computations": 8,
+      "firstEnd": 32702,
+      "firstStart": 30489,
+      "frequencyHz": 24000000,
+      "mode": "absent",
+      "ramEnd": 32702,
+      "ramStart": 32702,
+      "sample": 2
+    },
+    {
+      "computations": 0,
+      "firstEnd": 37089,
+      "firstStart": 29153,
+      "frequencyHz": 24000000,
+      "mode": "hit",
+      "ramEnd": 37089,
+      "ramStart": 37089,
+      "sample": 3
+    },
+    {
+      "computations": 8,
+      "firstEnd": 57698,
+      "firstStart": 53418,
+      "frequencyHz": 24000000,
+      "mode": "absent",
+      "ramEnd": 57699,
+      "ramStart": 57698,
+      "sample": 3
+    },
+    {
+      "computations": 0,
+      "firstEnd": 36330,
+      "firstStart": 30841,
+      "frequencyHz": 24000000,
+      "mode": "hit",
+      "ramEnd": 36331,
+      "ramStart": 36330,
+      "sample": 4
+    },
+    {
+      "computations": 8,
+      "firstEnd": 42760,
+      "firstStart": 40749,
+      "frequencyHz": 24000000,
+      "mode": "absent",
+      "ramEnd": 42760,
+      "ramStart": 42760,
+      "sample": 4
+    },
+    {
+      "computations": 0,
+      "firstEnd": 36803,
+      "firstStart": 30477,
+      "frequencyHz": 24000000,
+      "mode": "hit",
+      "ramEnd": 36803,
+      "ramStart": 36803,
+      "sample": 5
+    },
+    {
+      "computations": 8,
+      "firstEnd": 31304,
+      "firstStart": 29233,
+      "frequencyHz": 24000000,
+      "mode": "absent",
+      "ramEnd": 31304,
+      "ramStart": 31304,
+      "sample": 5
+    },
+    {
+      "computations": 0,
+      "firstEnd": 38276,
+      "firstStart": 29627,
+      "frequencyHz": 24000000,
+      "mode": "hit",
+      "ramEnd": 38276,
+      "ramStart": 38276,
+      "sample": 6
+    },
+    {
+      "computations": 8,
+      "firstEnd": 40434,
+      "firstStart": 38852,
+      "frequencyHz": 24000000,
+      "mode": "absent",
+      "ramEnd": 40434,
+      "ramStart": 40434,
+      "sample": 6
+    },
+    {
+      "computations": 0,
+      "firstEnd": 58226,
+      "firstStart": 49439,
+      "frequencyHz": 24000000,
+      "mode": "hit",
+      "ramEnd": 58227,
+      "ramStart": 58227,
+      "sample": 7
+    },
+    {
+      "computations": 8,
+      "firstEnd": 33671,
+      "firstStart": 32134,
+      "frequencyHz": 24000000,
+      "mode": "absent",
+      "ramEnd": 33672,
+      "ramStart": 33672,
+      "sample": 7
+    },
+    {
+      "computations": 0,
+      "firstEnd": 39943,
+      "firstStart": 32406,
+      "frequencyHz": 24000000,
+      "mode": "hit",
+      "ramEnd": 39944,
+      "ramStart": 39943,
+      "sample": 8
+    },
+    {
+      "computations": 8,
+      "firstEnd": 28163,
+      "firstStart": 26494,
+      "frequencyHz": 24000000,
+      "mode": "absent",
+      "ramEnd": 28163,
+      "ramStart": 28163,
+      "sample": 8
+    },
+    {
+      "computations": 0,
+      "firstEnd": 35157,
+      "firstStart": 27342,
+      "frequencyHz": 24000000,
+      "mode": "hit",
+      "ramEnd": 35158,
+      "ramStart": 35157,
+      "sample": 9
+    },
+    {
+      "computations": 8,
+      "firstEnd": 30113,
+      "firstStart": 28455,
+      "frequencyHz": 24000000,
+      "mode": "absent",
+      "ramEnd": 30114,
+      "ramStart": 30114,
+      "sample": 9
+    },
+    {
+      "computations": 0,
+      "firstEnd": 45795,
+      "firstStart": 39587,
+      "frequencyHz": 24000000,
+      "mode": "hit",
+      "ramEnd": 45795,
+      "ramStart": 45795,
+      "sample": 10
+    },
+    {
+      "computations": 8,
+      "firstEnd": 31822,
+      "firstStart": 30319,
+      "frequencyHz": 24000000,
+      "mode": "absent",
+      "ramEnd": 31823,
+      "ramStart": 31823,
+      "sample": 10
+    },
+    {
+      "computations": 0,
+      "firstEnd": 30909,
+      "firstStart": 24820,
+      "frequencyHz": 24000000,
+      "mode": "hit",
+      "ramEnd": 30910,
+      "ramStart": 30910,
+      "sample": 11
+    },
+    {
+      "computations": 8,
+      "firstEnd": 27836,
+      "firstStart": 26380,
+      "frequencyHz": 24000000,
+      "mode": "absent",
+      "ramEnd": 27837,
+      "ramStart": 27836,
+      "sample": 11
+    },
+    {
+      "computations": 0,
+      "firstEnd": 38542,
+      "firstStart": 32580,
+      "frequencyHz": 24000000,
+      "mode": "hit",
+      "ramEnd": 38543,
+      "ramStart": 38542,
+      "sample": 12
+    },
+    {
+      "computations": 8,
+      "firstEnd": 27433,
+      "firstStart": 25917,
+      "frequencyHz": 24000000,
+      "mode": "absent",
+      "ramEnd": 27434,
+      "ramStart": 27433,
+      "sample": 12
+    },
+    {
+      "computations": 0,
+      "firstEnd": 46252,
+      "firstStart": 37405,
+      "frequencyHz": 24000000,
+      "mode": "hit",
+      "ramEnd": 46253,
+      "ramStart": 46253,
+      "sample": 13
+    },
+    {
+      "computations": 8,
+      "firstEnd": 32773,
+      "firstStart": 31258,
+      "frequencyHz": 24000000,
+      "mode": "absent",
+      "ramEnd": 32773,
+      "ramStart": 32773,
+      "sample": 13
+    },
+    {
+      "computations": 0,
+      "firstEnd": 26984,
+      "firstStart": 22333,
+      "frequencyHz": 24000000,
+      "mode": "hit",
+      "ramEnd": 26984,
+      "ramStart": 26984,
+      "sample": 14
+    },
+    {
+      "computations": 8,
+      "firstEnd": 39361,
+      "firstStart": 37409,
+      "frequencyHz": 24000000,
+      "mode": "absent",
+      "ramEnd": 39361,
+      "ramStart": 39361,
+      "sample": 14
+    },
+    {
+      "computations": 0,
+      "firstEnd": 68619,
+      "firstStart": 63098,
+      "frequencyHz": 24000000,
+      "mode": "hit",
+      "ramEnd": 68619,
+      "ramStart": 68619,
+      "sample": 15
+    },
+    {
+      "computations": 8,
+      "firstEnd": 30579,
+      "firstStart": 29126,
+      "frequencyHz": 24000000,
+      "mode": "absent",
+      "ramEnd": 30580,
+      "ramStart": 30580,
+      "sample": 15
+    },
+    {
+      "computations": 0,
+      "firstEnd": 28230,
+      "firstStart": 23311,
+      "frequencyHz": 24000000,
+      "mode": "hit",
+      "ramEnd": 28231,
+      "ramStart": 28231,
+      "sample": 16
+    },
+    {
+      "computations": 8,
+      "firstEnd": 26423,
+      "firstStart": 24949,
+      "frequencyHz": 24000000,
+      "mode": "absent",
+      "ramEnd": 26424,
+      "ramStart": 26423,
+      "sample": 16
+    },
+    {
+      "computations": 0,
+      "firstEnd": 39498,
+      "firstStart": 34094,
+      "frequencyHz": 24000000,
+      "mode": "hit",
+      "ramEnd": 39499,
+      "ramStart": 39499,
+      "sample": 17
+    },
+    {
+      "computations": 8,
+      "firstEnd": 37724,
+      "firstStart": 35835,
+      "frequencyHz": 24000000,
+      "mode": "absent",
+      "ramEnd": 37725,
+      "ramStart": 37724,
+      "sample": 17
+    },
+    {
+      "computations": 0,
+      "firstEnd": 35521,
+      "firstStart": 28272,
+      "frequencyHz": 24000000,
+      "mode": "hit",
+      "ramEnd": 35522,
+      "ramStart": 35521,
+      "sample": 18
+    },
+    {
+      "computations": 8,
+      "firstEnd": 37556,
+      "firstStart": 35574,
+      "frequencyHz": 24000000,
+      "mode": "absent",
+      "ramEnd": 37557,
+      "ramStart": 37556,
+      "sample": 18
+    },
+    {
+      "computations": 0,
+      "firstEnd": 35713,
+      "firstStart": 32026,
+      "frequencyHz": 24000000,
+      "mode": "hit",
+      "ramEnd": 35713,
+      "ramStart": 35713,
+      "sample": 19
+    },
+    {
+      "computations": 8,
+      "firstEnd": 53076,
+      "firstStart": 50991,
+      "frequencyHz": 24000000,
+      "mode": "absent",
+      "ramEnd": 53077,
+      "ramStart": 53076,
+      "sample": 19
+    },
+    {
+      "computations": 0,
+      "firstEnd": 47863,
+      "firstStart": 40440,
+      "frequencyHz": 24000000,
+      "mode": "hit",
+      "ramEnd": 47863,
+      "ramStart": 47863,
+      "sample": 20
+    },
+    {
+      "computations": 8,
+      "firstEnd": 36863,
+      "firstStart": 34878,
+      "frequencyHz": 24000000,
+      "mode": "absent",
+      "ramEnd": 36863,
+      "ramStart": 36863,
+      "sample": 20
+    }
+  ]
+}

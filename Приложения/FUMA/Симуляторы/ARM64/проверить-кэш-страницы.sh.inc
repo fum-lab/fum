@@ -1,5 +1,9 @@
 if "$page_cache_timing"; then page_args+=(-DFUMA_PAGE_CACHE_TIMING); fi
 page_image=vz-history-auto
+if [[ $page_cache_format == FUMPGC01 ]]; then
+    page_args+=(-DFUMA_PAGE_CACHE_LEGACY)
+    page_image=vz-history-auto-legacy
+fi
 assemble "$page_image" "${page_args[@]}" -DFUMA_VZ_PAGE_PAGING -DFUMA_TEST_LAZY_PAGE \
     "-DFUMA_PAGE_FRAMES=$frames" "$bank_code" -DFUMA_PAGE_HISTORY -DFUMA_PAGE_HISTORY_DISK -DFUMA_PAGE_AUTO
 [[ $(wc -c < "$output/$page_image.Image") -le 65536 ]] || exit 1
@@ -692,7 +696,7 @@ for ((sample=1; sample<=timing_samples; sample++)); do
 for variant in "${cache_variants[@]}"; do
     cp "$temp/auto-seed" "$disk"
     /usr/bin/perl -MCompress::Raw::Zlib=crc32 -e '
-        my ($history,$file,$variant,$address,$first_address)=@ARGV;
+        my ($history,$file,$variant,$address,$first_address,$format)=@ARGV;
         open(my $input,"<:raw",$history) or die $!;
         local $/;
         my $bytes=<$input>;
@@ -717,11 +721,16 @@ for variant in "${cache_variants[@]}"; do
         seek($disk,40*512,0) or die $!;
         print {$disk} $candidate or die $!;
         if ($earlier_page || ($variant ne "absent" && $variant ne "false-hit")) {
-            seek($disk,86*512,0) or die $!;
-            print {$disk} $record,pack("V",crc32($record)) or die $!;
+            if ($format eq "FUMPGC01") {
+                seek($disk,48*512,0) or die $!;
+                print {$disk} "FUMPGC01",pack("Q< V2",0x123456789000,2,$crc),"\0"x488 or die $!;
+            } else {
+                seek($disk,86*512,0) or die $!;
+                print {$disk} $record,pack("V",crc32($record)) or die $!;
+            }
         }
         close($disk) or die $!;
-    ' -- "$cache_history" "$disk" "$variant" "$page_cache_address" "${history_recipes[0]}"
+    ' -- "$cache_history" "$disk" "$variant" "$page_cache_address" "${history_recipes[0]}" "$page_cache_format"
     cp "$disk" "$expected"
     status=0
     guest_pages > "$temp/auto.stdout" 2> "$temp/auto.stderr" || status=$?
@@ -765,8 +774,10 @@ for variant in "${cache_variants[@]}"; do
 done
 done
 if "$page_cache_timing"; then
-    jq -es --arg imageSHA256 "$(shasum -a 256 < "$output/$page_image.Image" | cut -d' ' -f1)" '
-        select(length==40) | {schema:"fum.a64-vz-page-path-timing.1", format:"FUMPGC02", imageSHA256:$imageSHA256, samples:.}
+    page_sha256=$(dd if="$cache_history" bs=1 skip="$((page_cache_address-4096))" count=4096 2>/dev/null |
+        shasum -a 256 | cut -d' ' -f1)
+    jq -es --arg format "$page_cache_format" --arg pageSHA256 "$page_sha256" --arg imageSHA256 "$(shasum -a 256 < "$output/$page_image.Image" | cut -d' ' -f1)" '
+        select(length==40) | {schema:"fum.a64-vz-page-path-timing.1", format:$format, pageSHA256:$pageSHA256, imageSHA256:$imageSHA256, samples:.}
     ' "$cache_receipts"
     return
 fi
