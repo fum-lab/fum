@@ -654,6 +654,9 @@ final class СеансОкнаТекста: ObservableObject {
         guard история.снимок.профильГрафем == профильГрафем?.идентичность else {
             throw ОтказИстории.несовместимыйСегмент
         }
+        if let каталог {
+            try история.подключитьПодготовленныеСтраницыРедактора(в: каталог)
+        }
         let ревизия = Bundle.main.url(forResource: "Ревизия-Git", withExtension: "txt")
             .flatMap { try? String(contentsOf: $0, encoding: .utf8) }
             .map { $0.trimmingCharacters(in: .newlines) }

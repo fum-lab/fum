@@ -24,11 +24,12 @@ func создатьКаталогПроверкиИстории(_ имя: String
 }
 
 func холодныйПовторИстории(сегмент: Data, режим: String, вход: Data = Data(),
-                           параметры: [String] = []) throws -> Data {
+                           параметры: [String] = [], подготовить: (URL) throws -> Void = { _ in }) throws -> Data {
     let каталог = try создатьКаталогПроверкиИстории("холодный-повтор-\(UUID())")
     defer { try? FileManager.default.removeItem(at: каталог) }
     let архив = каталог.appendingPathComponent("сегмент.fumobs")
     try сегмент.write(to: архив)
+    try подготовить(каталог)
     let процесс = Process()
     процесс.executableURL = программаПроверкиПовтораУзла()
     процесс.currentDirectoryURL = каталог

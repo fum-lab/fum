@@ -1,6 +1,42 @@
 import Foundation
 import FUMStructuringOperatorMemory
 
+extension ХранилищеВерсийFUMA where Снимок == СнимокТекстовогоРедактораFUMA {
+    private static var имяКаталогаСтраниц: String { "логические-страницы" }
+    private static var имяОтпечаткаКарты: String { "карта.sha256" }
+
+    /// Публикует проверенную проекцию одним переименованием каталога.
+    public func подготовитьСтраницыРедактора(в архив: URL) throws -> String {
+        let файлы = FileManager.default
+        let имя = Self.имяКаталогаСтраниц
+        guard try !файлы.contentsOfDirectory(atPath: архив.path).contains(имя)
+        else { throw ОтказИстории.неверныйВход }
+        let подготовка = архив.appendingPathComponent(".страницы-\(UUID())", isDirectory: true)
+        try файлы.createDirectory(at: подготовка, withIntermediateDirectories: false)
+        defer { try? файлы.removeItem(at: подготовка) }
+        let ссылки = версииПоНомеру.compactMap { ссылкаНаВерсию($0.номер) }
+        let отпечаток = try СтраницыИсторииРедактораFUMA.сохранить(версии: ссылки, из: self, в: подготовка)
+        let страницы = try СтраницыИсторииРедактораFUMA(каталог: подготовка, отпечатокКарты: отпечаток)
+        try проверитьСтраницыРедактора(страницы)
+        try Data(отпечаток.utf8).write(to: подготовка.appendingPathComponent(Self.имяОтпечаткаКарты),
+            options: .withoutOverwriting)
+        try файлы.moveItem(at: подготовка, to: архив.appendingPathComponent(имя, isDirectory: true))
+        return отпечаток
+    }
+
+    public func подключитьПодготовленныеСтраницыРедактора(в архив: URL) throws {
+        let имя = Self.имяКаталогаСтраниц
+        guard try FileManager.default.contentsOfDirectory(atPath: архив.path).contains(имя) else { return }
+        let каталог = архив.appendingPathComponent(имя, isDirectory: true)
+        let свойства = try каталог.resourceValues(forKeys: [.isDirectoryKey, .isSymbolicLinkKey])
+        guard свойства.isDirectory == true, свойства.isSymbolicLink == false else {
+            throw ОтказИстории.неверныйВход
+        }
+        let отпечаток = try String(contentsOf: каталог.appendingPathComponent(Self.имяОтпечаткаКарты), encoding: .utf8)
+        try подключитьСтраницыРедактора(.init(каталог: каталог, отпечатокКарты: отпечаток))
+    }
+}
+
 /// Проверенная файловая проекция снимков редактора в профиль логических страниц FUMA.
 public struct СтраницыИсторииРедактораFUMA {
     private struct Запись: Codable {
