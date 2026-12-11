@@ -317,7 +317,7 @@ struct ОтладочныйMCPРедактора {
             схемы.append(["name": "editor_test_key", "description": "Подать до восьми синтетических нажатий R изолированному окну",
                 "inputSchema": объект(["count": ["type": "integer", "minimum": 1, "maximum": 8],
                                       "queued": ["type": "boolean"], "coalesced": ["type": "boolean"],
-                                      "boundary": ["type": "string", "enum": ["enter", "escape", "up"]]])])
+                                      "boundary": ["type": "string", "enum": ["enter", "escape", "up"]], "adaptive": ["type": "boolean"]])])
             схемы.append(["name": "editor_test_history_move", "description": "Проверить отмену или повтор изолированного редактора",
                 "inputSchema": объект(["command": ["type": "string", "enum": ["отменить", "повторить"]]], обязательные: ["command"])])
             схемы.append(["name": "editor_test_scroll", "description": "Подать событие колеса изолированному окну",
@@ -377,16 +377,18 @@ struct ОтладочныйMCPРедактора {
                     let queued: Bool?
                     let coalesced: Bool?
                     let boundary: СеансОкнаТекста.ГраницаПроверочнойСерии?
+                    let adaptive: Bool?
                 }
-                guard Set(аргументы.keys).isSubset(of: ["count", "queued", "coalesced", "boundary"]) else { throw ОтказИстории.неверныйВход }
+                guard Set(аргументы.keys).isSubset(of: ["count", "queued", "coalesced", "boundary", "adaptive"]) else { throw ОтказИстории.неверныйВход }
                 let данные = try JSONSerialization.data(withJSONObject: аргументы)
                 let запрос = try JSONDecoder().decode(Запрос.self, from: данные)
                 let число = запрос.count ?? 1
                 guard (1...8).contains(число), запрос.coalesced != true || запрос.queued == true,
-                      запрос.boundary == nil || запрос.coalesced == true
+                      запрос.boundary == nil || запрос.coalesced == true,
+                      запрос.adaptive != true || (запрос.queued == true && запрос.coalesced != true)
                 else { throw ОтказИстории.неверныйВход }
                 if запрос.queued == true {
-                    let кадр = try сеанс.проверочноПоставитьКлавиши(число, объединитьКадры: запрос.coalesced == true, граница: запрос.boundary)
+                    let кадр = try сеанс.проверочноПоставитьКлавиши(число, объединитьКадры: запрос.coalesced == true, граница: запрос.boundary, штатнаяОчередь: запрос.adaptive == true)
                     return результатИнструмента(id, "События поставлены в очередь AppKit", ["frame": кадр])
                 }
                 let прежнийКадр = сеанс.номерКадра
