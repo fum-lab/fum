@@ -431,7 +431,7 @@ while IFS= read -r name; do
                 save_disk("page-missing", "FUMJRN01" . pack("Q<", 0));
             ' "$output" "$output/рецепты.tsv" > "$output/проверки-страниц.tsv"
             profile_digest=$(shasum -a 256 < "$profile")
-            mkdir "$output/unix-cache"
+            mkdir "$output/unix-cache" "$output/входы-страниц"
             : > "$output/наблюдения.tsv"
             while IFS=$'\t' read -r address crc page_sha; do
                 "$probe" восстановить-страницу "$repo" "$profile" "${profile_digest%% *}" \
@@ -468,6 +468,12 @@ while IFS= read -r name; do
                 relocations=$("$llvm/llvm-readelf" --relocations "$output/страница.o")
                 [[ "$relocations" == *"There are no relocations in this file."* ]]
                 "$llvm/llvm-objcopy" -O binary --only-section=.text "$output/страница.o" "$output/страница.bin"
+                mkdir "$output/входы-страниц/$address"
+                printf '%s\t%s\t%s\t%s\n' "$address" "$crc" "$page_crc" "$page_sha" \
+                    > "$output/входы-страниц/$address/рецепт.tsv"
+                for disk in hit journal bad-cache wrong-key corrupt missing; do
+                    cp "$output/page-$disk.raw" "$output/входы-страниц/$address/$disk.raw"
+                done
                 page="$output/rv64-page-$address.bin"
                 for disk in hit journal bad-cache wrong-key corrupt missing; do
                     status=0
@@ -495,6 +501,8 @@ while IFS= read -r name; do
             done < "$output/проверки-страниц.tsv"
             mkdir -- "$page_output"
             cp -- "$output/rv64-page-4120.bin" "$output/rv64-page-8280.bin" "$output/наблюдения.tsv" "$page_output/"
+            cp -R -- "$output/входы-страниц" "$page_output/"
+            cp -- "$output/граф.S" "$page_output/входы-страниц/граф.S"
         fi
         printf '%s: RV64 и интерпретатор совпали на %s входах, SHA-256 %s\n' "$name" "$count" "$image_digest"
     else

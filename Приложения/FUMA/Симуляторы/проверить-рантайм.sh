@@ -93,7 +93,13 @@ if [[ $mode == полный ]]; then
     fi
     stage vz-normalization Apple-VM bash "$arm" --vz-поток-нормализации || :
     FUMA_RV64_OUTPUT="$output" stage rv-unicode QEMU-RV64 bash "$backends/RISC-V/проверить-выбор-кадра-ucd.sh" --журнал || :
-    stage linux-rv64 Linux/RV64 bash "$here/Linux-RV64/проверить-ucd.sh" "$output/linux" || :
+    if stage linux-rv64 Linux/RV64 bash "$here/Linux-RV64/проверить-ucd.sh" "$output/linux" &&
+        [[ -d "$output/rv-pages/входы-страниц" ]]; then
+        stage linux-rv64-pages Linux/RV64 bash "$here/Linux-RV64/проверить-страницы.sh" \
+            "$output/rv-pages" "$output/linux/Image" "$output/linux-rv64-pages" || :
+    else
+        skipped linux-rv64-pages Linux/RV64 'Нет проверенного ядра Linux или общих входов страниц RV64'
+    fi
     stage linux-rv64-tamper Linux/RV64 bash "$here/Linux-RV64/проверить-ucd.sh" "$output/linux-tamper" --подмена-журнала || :
     if [[ -n ${FUMA_X86_KERNEL_PATH:-} ]]; then
         stage linux-x86_64 Linux/x86_64-QEMU bash "$here/Ubuntu-x86_64/проверить-ucd-qemu.sh" "$output/linux-x86_64" || :

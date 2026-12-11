@@ -3,6 +3,11 @@
 .text
 .option norvc
 .option norelax
+#ifdef FUMA_LINUX_PAGE
+    .globl _start
+_start:
+    lla s8, .Lreply
+#endif
     jal ra, .Lread_journal
     li s0, 0
     li s1, 0x10000000
@@ -76,13 +81,90 @@
     jal ra, .Lbyte
     addi a0, s0, '0'
     jal ra, .Lbyte
+#ifdef FUMA_LINUX_PAGE
+    lla a1, .Lreply
+    sub a2, s8, a1
+    li t0, 10
+    sb t0, 0(s8)
+    addi a2, a2, 1
+    j .Llinux_report
+#else
     li t0, 0x100000
     li t1, 0x5555
     sw t1, 0(t0)
 .Lhalt:
     wfi
     j .Lhalt
+#endif
 .Lfailure:
+#ifdef FUMA_LINUX_PAGE
+    lla a1, .Lrefusal
+    li a2, .Lrefusal_end - .Lrefusal
+    j .Llinux_report
+.Lio_failure:
+    lla a1, .Lio_refusal
+    li a2, .Lio_refusal_end - .Lio_refusal
+.Llinux_report:
+    mv t4, a1
+    mv t5, a2
+.Lwrite_chunk:
+    li a0, 1
+    mv a1, t4
+    mv a2, t5
+    li a7, 64 // write
+    ecall
+    blez a0, .Lpoweroff
+    add t4, t4, a0
+    sub t5, t5, a0
+    bnez t5, .Lwrite_chunk
+.Lpoweroff:
+    li a0, 0xfee1dead
+    li a1, 0x28121969
+    li a2, 0x4321fedc
+    li a3, 0
+    li a7, 142 // reboot
+    ecall
+    ebreak
+.Lread_journal:
+    li a0, -100
+    lla a1, .Ldisk_path
+    li a2, 0
+    li a3, 0
+    li a7, 56 // openat
+    ecall
+    bltz a0, .Lio_failure
+    mv t4, a0
+    lla t5, .Ljournal_buffer
+    li t6, DISK_BYTES
+.Lread_chunk:
+    mv a0, t4
+    mv a1, t5
+    mv a2, t6
+    li a7, 63 // read
+    ecall
+    blez a0, .Lio_failure
+    add t5, t5, a0
+    sub t6, t6, a0
+    bnez t6, .Lread_chunk
+    mv a0, t4
+    li a7, 57 // close
+    ecall
+    bnez a0, .Lio_failure
+    ret
+.Lbyte:
+    lla t2, .Lhex
+    srli t1, a0, 4
+    andi t1, t1, 15
+    add t1, t1, t2
+    lbu t1, 0(t1)
+    sb t1, 0(s8)
+    andi t1, a0, 15
+    add t1, t1, t2
+    lbu t1, 0(t1)
+    sb t1, 1(s8)
+    addi s8, s8, 2
+    ret
+#else
     li t0, 0x100000
     li t1, 0x13333
     sw t1, 0(t0)
@@ -93,8 +175,29 @@
     beqz t1, .Lbyte
     sb a0, 0(s1)
     ret
+#endif
 .Lgraph:
 #include FUMA_RV64_GRAPH
 #include "разрешить-начальный-журнал.S.inc"
+#ifdef FUMA_LINUX_PAGE
+.section .rodata
+.Lhex:
+    .ascii "0123456789abcdef"
+.Ldisk_path:
+    .asciz "/page.raw"
+.Lrefusal:
+    .ascii "FUMA:LINUX:RV64:PAGE:NO\n"
+.Lrefusal_end:
+.Lio_refusal:
+    .ascii "FUMA:LINUX:RV64:PAGE:IO\n"
+.Lio_refusal_end:
+.bss
+.p2align 3
+.Ljournal_buffer:
+    .zero DISK_BYTES
+.Lreply:
+    .zero 8197
+#else
 #define FUMA_RV64_PAGE_CACHE 1
 #include "журнал-virtio-blk.S.inc"
+#endif
