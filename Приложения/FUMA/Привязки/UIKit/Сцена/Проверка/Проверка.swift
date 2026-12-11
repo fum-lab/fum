@@ -70,6 +70,17 @@ final class ПроверкаСцены: UIResponder, UIWindowSceneDelegate {
         }
         precondition(сеанс.редакция == 1)
         let после = кадр(полотно)
+        if ProcessInfo.processInfo.environment["FUMA_SCENE_RUNTIME_METAL"] == "1" {
+            do {
+                let профиль = try ПрофильВычисленияFUMA.проверить(до: 0, после: сеанс.редакция)
+                try JSONEncoder().encode(профиль).write(to: URL.documentsDirectory.appending(path: "runtime-metal.json"),
+                    options: .atomic)
+            } catch {
+                try? Data(String(describing: error).utf8).write(
+                    to: URL.documentsDirectory.appending(path: "runtime-metal-error.txt"), options: .atomic)
+                return
+            }
+        }
         let ширина = Int(полотно.bounds.width.rounded(.up))
         let высота = Int(полотно.bounds.height.rounded(.up))
         let границы = границыИзменений(до: до, после: после, ширина: ширина, высота: высота)
