@@ -7,6 +7,7 @@ final class ПолотноСценыSDL {
     struct ОтказSDL: Error {
         let сообщение: String
         init() { сообщение = String(cString: SDL_GetError()) }
+        init(сообщение: String) { self.сообщение = сообщение }
     }
 
     private let окно: OpaquePointer

@@ -15,12 +15,27 @@ private func отправитьНажатие(_ окно: OpaquePointer, x: Floa
 @main
 struct ПроверкаSDL {
     @MainActor static func main() throws {
-        guard CommandLine.arguments.count == 2, SDL_Init(SDL_INIT_VIDEO)
+        let аргументы = CommandLine.arguments
+        let видимоеОкно = аргументы.last == "--окно"
+        guard аргументы.count == (видимоеОкно ? 3 : 2), SDL_Init(SDL_INIT_VIDEO)
         else { throw ПолотноСценыSDL.ОтказSDL() }
         defer { SDL_Quit() }
-        guard let окно = SDL_CreateWindow("FUMA", 400, 800, FUM_SDL_WINDOW_HIDDEN)
+        let флаги: SDL_WindowFlags = видимоеОкно ? 0 : FUM_SDL_WINDOW_HIDDEN
+        guard let окно = SDL_CreateWindow("FUMA", 400, 800, флаги)
         else { throw ПолотноСценыSDL.ОтказSDL() }
         defer { SDL_DestroyWindow(окно) }
+        if видимоеОкно {
+            let невидимо = FUM_SDL_WINDOW_HIDDEN | FUM_SDL_WINDOW_OCCLUDED
+            let предел = ContinuousClock.now.advanced(by: .seconds(3))
+            while true {
+                SDL_PumpEvents()
+                if SDL_GetWindowFlags(окно) & невидимо == 0 { break }
+                guard ContinuousClock.now < предел else {
+                    throw ПолотноСценыSDL.ОтказSDL(сообщение: "SDL не подтвердил видимое окно")
+                }
+                SDL_Delay(50)
+            }
+        }
         guard let рендерер = SDL_CreateRenderer(окно, "software"),
               let исходник = SDL_CreateSurface(1, 1, SDL_PIXELFORMAT_RGBA32)
         else { throw ПолотноСценыSDL.ОтказSDL() }
@@ -59,6 +74,7 @@ struct ПроверкаSDL {
         try полотно.предъявить()
         precondition(принято == 1 && полотно.редакция == 1)
         precondition(до == [16, 48, 96, 255] && после == [16, 144, 64, 255] && фон == [0, 0, 255, 255])
-        print("SDL: одно событие, редакция 0 → 1, кнопка изменила цвет, фон совпал.")
+        let драйвер = SDL_GetCurrentVideoDriver().map { String(cString: $0) } ?? "неизвестно"
+        print("SDL (\(драйвер)): одно событие, редакция 0 → 1, кнопка изменила цвет, фон совпал.")
     }
 }
