@@ -20,6 +20,9 @@ swiftc -swift-version 6 -strict-concurrency=complete -warnings-as-errors \
     "$r/"{FUMStructuringOperatorMemory,МодельГлифа}.o \
     "$a/"{КонтейнерНаблюдений,CFUMArchivePOSIX}.o -o "$scratch/сверка"
 "$scratch/сверка" запись "$scratch" "$dir/определение.json"
-shasum -a 256 "$scratch/"{живой,одноразовый,управление}/сегмент.fumobs > "$scratch/отпечатки"
+shasum -a 256 "$scratch/"{живой,одноразовый,управление,чужая-загрузка}/сегмент.fumobs > "$scratch/отпечатки"
+"$scratch/сверка" восстановить "$scratch"
+shasum -a 256 -c "$scratch/отпечатки"
+shasum -a 256 "$scratch/"{срок-после-перезапуска,пауза-после-перезапуска}/сегмент.fumobs >> "$scratch/отпечатки"
 "$scratch/сверка" повтор "$scratch"
 shasum -a 256 -c "$scratch/отпечатки"
