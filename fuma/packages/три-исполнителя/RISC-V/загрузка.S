@@ -2,7 +2,11 @@
 .section .text
 .option norvc
 .option norelax
+#ifdef FUMA_RV64_GRAPH_MACHINE
+.set table_offset, 8192
+#else
 .set table_offset, 1024
+#endif
 .set row_size, 40
 .set uart_base, 0x10000000
 .set uart_lsr, 5
@@ -11,8 +15,8 @@
 .if FUMA_RV64_ROW_COUNT < 1 || FUMA_RV64_ROW_COUNT > 2047
     .error "RV64 table must contain 1..2047 rows"
 .endif
-    auipc s0, 0
-    addi s0, s0, table_offset
+    auipc s0, table_offset / 4096
+    addi s0, s0, table_offset % 4096
     ld s1, 0(s0)
     addi t2, zero, FUMA_RV64_ROW_COUNT
     bne s1, t2, rv64_report_failure
@@ -52,7 +56,11 @@ rv64_report:
 
 .p2align 2
 .Lgraph:
+#ifdef FUMA_RV64_GRAPH_MACHINE
+    .incbin FUMA_RV64_GRAPH_MACHINE
+#else
 #include FUMA_RV64_GRAPH
+#endif
 .org table_offset
 .Ltable:
 #include FUMA_RV64_CASES
