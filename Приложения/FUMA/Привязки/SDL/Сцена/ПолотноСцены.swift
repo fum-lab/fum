@@ -59,10 +59,10 @@ final class ПолотноСценыSDL {
         let y = ГеометрияКнопкиСцены.поВысоте
         var кнопка = SDL_FRect(x: w * Float(x.lowerBound), y: h * Float(y.lowerBound),
             w: w * Float(x.upperBound - x.lowerBound), h: h * Float(y.upperBound - y.lowerBound))
-        let цвет: (UInt8, UInt8, UInt8) = редакция.isMultiple(of: 2) ? (16, 48, 96) : (16, 144, 64)
+        let цвет = ЦветКнопкиСцены(редакция: редакция)
         guard SDL_SetRenderDrawColor(рендерер, 255, 255, 255, 255), SDL_RenderClear(рендерер),
               SDL_RenderTexture(рендерер, изображение, nil, &областьИзображения),
-              SDL_SetRenderDrawColor(рендерер, цвет.0, цвет.1, цвет.2, 255), SDL_RenderFillRect(рендерер, &кнопка),
+              SDL_SetRenderDrawColor(рендерер, цвет.красный, цвет.зелёный, цвет.синий, 255), SDL_RenderFillRect(рендерер, &кнопка),
               SDL_SetRenderDrawColor(рендерер, 0, 0, 0, 255), SDL_RenderDebugText(рендерер, 8, 8, текст),
               SDL_SetRenderDrawColor(рендерер, 255, 255, 255, 255),
               SDL_RenderDebugText(рендерер, кнопка.x + 8, кнопка.y + 8, подпись)

@@ -33,7 +33,7 @@ cp "$root/fuma/packages/переход-сцены/определение.json" "
 cp -R "$bin/FUMStructuringOperatorMemory_FUMStructuringOperatorMemory.bundle" "$app/"
 xcrun --sdk "$sdk" swiftc -target "$target" -sdk "$sdk_path" \
     -swift-version 6 -strict-concurrency=complete -warnings-as-errors -I "$bin" \
-    "$shared/ГеометрияКнопкиСцены.swift" "$shared/ПереходКнопкиСцены.swift" \
+    "$shared/ГеометрияКнопкиСцены.swift" "$shared/ПереходКнопкиСцены.swift" "$shared/ЦветКнопкиСцены.swift" \
     "$dir/ПолотноСцены.swift" "$dir/СеансСцены.swift" "$dir/ПространственноеПолотно.swift" \
     "$dir/Проверка/Проверка.swift" \
     "$bin/FUMStructuringOperatorMemory.o" "$bin/МодельГлифа.o" -o "$app/Fixture"
@@ -44,7 +44,7 @@ data=$(xcrun simctl get_app_container "$device" "$id" data)
 for ((attempt = 0; attempt < 30; attempt++)); do
     if [[ -f "$data/Documents/result.json" ]]; then
         cp "$data/Documents/result.json" "$scratch/result.json"
-        jq -e 'select(.["редакция"] == 2)' "$scratch/result.json"
+        jq -e 'select(.["редакция"] == [2])' "$scratch/result.json"
         exit 0
     fi
     sleep 1
