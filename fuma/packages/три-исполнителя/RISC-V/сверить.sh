@@ -14,6 +14,7 @@ fi
 api=false
 direct=false
 corpus=
+benchmark=false
 case "${1:-}" in
     "") [[ $# == 0 ]]; run_guest=true ;;
     --без-qemu) [[ $# == 1 ]]; run_guest=false ;;
@@ -21,6 +22,7 @@ case "${1:-}" in
     --граф) [[ $# == 3 && -f $2 && -f $3 ]]; run_guest=true; direct=true ;;
     --граф-без-qemu) [[ $# == 3 && -f $2 && -f $3 ]]; run_guest=false; direct=true ;;
     --корпус) [[ $# == 2 && -f $2 ]]; run_guest=true; corpus=$2 ;;
+    --время-графа) [[ $# == 1 ]]; run_guest=true; benchmark=true ;;
     *) exit 2 ;;
 esac
 
@@ -190,6 +192,8 @@ if $api; then
     bash "$own/случаи-api.sh" "$repo" "$output" > "$output/api-случаи.json"
 elif $direct; then
     names=граф
+elif $benchmark; then
+    names=программа
 else
     catalog="$graphs/ARM64/эталоны.json"
     if [[ -n $corpus ]]; then
@@ -332,9 +336,11 @@ while IFS= read -r name; do
         if [[ ${#guest_timer[@]} != 0 ]]; then
             printf 'RV64 QEMU: %s (%s строк)\n' "$name" "$count" >&2
         fi
-        ${guest_timer[@]+"${guest_timer[@]}"} /usr/bin/perl -e 'alarm 15; exec @ARGV or die $!' "$qemu" -no-user-config -nodefaults \
+        guest=(/usr/bin/perl -e 'alarm 15; exec @ARGV or die $!' "$qemu" -no-user-config -nodefaults
             -machine virt -cpu rv64 -smp 1 -m 128M -display none -monitor none -serial stdio \
-            -bios none -kernel "$output/гость.bin" ${trace_args[@]+"${trace_args[@]}"} </dev/null | cmp <(printf 'FUMA:OK\n') -
+            -bios none -kernel)
+        ${guest_timer[@]+"${guest_timer[@]}"} "${guest[@]}" "$output/гость.bin" \
+            ${trace_args[@]+"${trace_args[@]}"} </dev/null | cmp <(printf 'FUMA:OK\n') -
         if [[ ${#trace_args[@]} != 0 ]]; then
             /usr/bin/perl -e '
                 my ($name, $function, $expected, $trace) = @ARGV;
@@ -364,6 +370,23 @@ while IFS= read -r name; do
                 printf STDERR "RV64 TCG: %s calls=%d instructions=%d min=%d max=%d\n",
                     $name, $calls, $total, $min, $max;
             ' "$name" "$function_address" "$count" "$output/trace"
+        fi
+        if $benchmark; then
+            "$llvm/clang" --target=riscv64-none-elf -march=rv64im_zicsr -mabi=lp64 -mno-relax \
+                "-DFUMA_RV64_GRAPH=\"$output/граф.S\"" -c "$own/замер-графа.S" -o "$output/замер.o"
+            relocations=$("$llvm/llvm-readelf" --relocations "$output/замер.o")
+            [[ "$relocations" == *"There are no relocations in this file."* ]]
+            "$llvm/llvm-objcopy" -O binary --only-section=.text "$output/замер.o" "$output/замер.bin"
+            for sample in 1 2 3; do
+                "${guest[@]}" "$output/замер.bin" </dev/null | /usr/bin/perl -e '
+                    local $/;
+                    my $receipt = <STDIN> // "";
+                    $receipt =~ /\A([0-9a-f]{16})\n([0-9a-f]{16})\n\z/ && hex($1) && hex($2)
+                        or die "RV64: invalid guest timer receipt\n";
+                    printf STDERR "RV64 rdtime: sample=%d calls=1200000 graph=%u control=%u\n",
+                        $ARGV[0], hex($1), hex($2);
+                ' "$sample"
+            done
         fi
         printf '%s: RV64 и интерпретатор совпали на %s входах, SHA-256 %s\n' "$name" "$count" "$image_digest"
     else
