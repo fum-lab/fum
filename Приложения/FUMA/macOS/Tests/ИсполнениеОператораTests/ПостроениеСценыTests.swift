@@ -409,6 +409,14 @@ enum РежимПроверкиСобытия: CaseIterable {
             try байты.write(to: файлКопии)
             #expect(try архивнаяКомандаСцены("--снимок-после-события-сцены", в: копия, [событие])
                 == данные + Data([10]))
+            let отчёт = try декодировщик.decode(СнимокСПроисхождением.self,
+                from: архивнаяКомандаСцены("--снимок-после-события-сцены", в: копия, [событие],
+                                           флаги: ["--с-происхождением"]))
+            #expect(отчёт.событие == событие.uuidString.lowercased())
+            #expect(отчёт.основание.вид == "контрольная-точка")
+            #expect(отчёт.основание.адрес == версияДо.uuidString.lowercased())
+            #expect(отчёт.воспроизведеноСобытий == 1)
+            #expect(отчёт.значения.объекты == снимок.объекты)
             #expect(try Data(contentsOf: файлКопии) == байты)
         }
         print("Состояние после события \(режим): \(байты.count) байт")
@@ -706,6 +714,14 @@ enum РежимПроверкиСобытия: CaseIterable {
             #expect(try ЖурналСобытийСцены.снимокПослеСобытия(каталог: копия, событие: событие) == снимок)
             #expect(try архивнаяКомандаСцены("--снимок-после-события-сцены", в: копия, [событие])
                 == снимок + Data([10]))
+            let отчёт = try декодировщик.decode(СнимокСПроисхождением.self,
+                from: архивнаяКомандаСцены("--снимок-после-события-сцены", в: копия, [событие],
+                                           флаги: ["--с-происхождением"]))
+            #expect(отчёт.событие == событие.uuidString.lowercased())
+            #expect(отчёт.основание.вид == "наблюдённый-снимок")
+            #expect(отчёт.основание.адрес == событие.uuidString.lowercased())
+            #expect(отчёт.воспроизведеноСобытий == 0)
+            #expect(отчёт.значения.объекты == значения.объекты)
             #expect(try Data(contentsOf: файлКопии) == байтыКопии)
         }
         #expect(try архивнаяКомандаСцены("--снимок-после-события-сцены", в: каталог, [событие])
@@ -748,12 +764,25 @@ enum РежимПроверкиСобытия: CaseIterable {
 
 private final class МестоСборкиСцены: NSObject {}
 
-private func архивнаяКомандаСцены(_ команда: String, в каталог: URL, _ адреса: [UUID]) throws -> Data {
+private struct СнимокСПроисхождением: Decodable {
+    let событие: String
+    let основание: Основание
+    let воспроизведеноСобытий: Int
+    let значения: СнимокЗначенийСцены
+
+    struct Основание: Decodable {
+        let вид: String
+        let адрес: String
+    }
+}
+
+private func архивнаяКомандаСцены(_ команда: String, в каталог: URL, _ адреса: [UUID],
+                                  флаги: [String] = []) throws -> Data {
     let процесс = Process()
     процесс.executableURL = Bundle(for: МестоСборкиСцены.self).bundleURL.deletingLastPathComponent()
         .appendingPathComponent("fum-mcp")
     процесс.currentDirectoryURL = каталог
-    процесс.arguments = [команда, каталог.path] + адреса.map(\.uuidString)
+    процесс.arguments = [команда, каталог.path] + адреса.map(\.uuidString) + флаги
     процесс.environment = ["PATH": каталог.path, "HOME": каталог.path,
                            "GIT_CEILING_DIRECTORIES": каталог.deletingLastPathComponent().path]
     let файл = каталог.appendingPathComponent("ответ")
