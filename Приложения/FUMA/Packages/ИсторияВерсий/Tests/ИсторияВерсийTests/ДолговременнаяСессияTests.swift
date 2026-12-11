@@ -242,7 +242,6 @@ private func исходникиСессии() throws -> (Data, Data) {
 
 @Test func сессияВосстанавливаетМежузловуюКвитанциюИзКопий() throws {
     typealias Сессия = ДолговременнаяСессияFUMA
-    enum Сбой: Error { case послеОтправки }
     let (план, граф) = try исходникиСессии()
     let корень = try создатьКаталогПроверкиИстории("межузловая-квитанция-\(UUID())")
     defer { try? FileManager.default.removeItem(at: корень) }
@@ -255,17 +254,34 @@ private func исходникиСессии() throws -> (Data, Data) {
     for каталог in [каталогА, каталогБ, копияА, копияБ, противоречиваяКопия] {
         try FileManager.default.createDirectory(at: каталог, withIntermediateDirectories: false)
     }
-    let отправитель = try Сессия(каталог: каталогА, план: план, граф: граф, бюджет: 1, ёмкость: 1)
     let получатель = try Сессия(каталог: каталогБ, план: план, граф: граф, бюджет: 0, ёмкость: 1)
-    try отправитель.принять(.init(идентификатор: "сообщение", стоимость: 1), в: 0)
-    try #require(отправитель.квант() == .квант)
-    let доОтправки = try #require(отправитель.ссылкаНаВерсию)
-    var отправок = 0
-
-    #expect(throws: Сбой.послеОтправки) {
+    let доОтправки: СсылкаНаВерсиюFUMA
+    do {
+        let сессия = try Сессия(каталог: каталогА, план: план, граф: граф, бюджет: 1, ёмкость: 1)
+        try сессия.принять(.init(идентификатор: "сообщение", стоимость: 1), в: 0)
+        try #require(сессия.квант() == .квант)
+        доОтправки = try #require(сессия.ссылкаНаВерсию)
+    }
+    let доставка = корень.appendingPathComponent("внешняя-доставка")
+    let процесс = Process()
+    процесс.executableURL = программаПроверкиПовтораУзла()
+    процесс.arguments = [каталогА.path, "--прервать-отправку-сессии", доставка.path]
+    процесс.standardInput = FileHandle.nullDevice
+    try процесс.run()
+    let часы = ContinuousClock()
+    let предел = часы.now.advanced(by: .seconds(10))
+    while процесс.isRunning && часы.now < предел { Thread.sleep(forTimeInterval: 0.01) }
+    let вышелВовремя = !процесс.isRunning
+    if !вышелВовремя { _ = kill(процесс.processIdentifier, SIGKILL) }
+    процесс.waitUntilExit()
+    try #require(вышелВовремя && процесс.terminationReason == .uncaughtSignal && процесс.terminationStatus == SIGKILL)
+    let отправлено = try Data(contentsOf: доставка)
+    #expect(отправлено == Data("сообщение".utf8))
+    let отправитель = try Сессия(открыть: каталогА)
+    #expect(throws: Сессия.Отказ.эффектУжеНачат) {
         try отправитель.произвестиЭффект { _ in
-            отправок += 1
-            throw Сбой.послеОтправки
+            try Data("повтор".utf8).write(to: доставка)
+            return "повтор"
         }
     }
     let причина = try Сессия.МежузловаяСсылка(узел: узелА, версия: #require(отправитель.ссылкаНаВерсию))
@@ -301,6 +317,6 @@ private func исходникиСессии() throws -> (Data, Data) {
             try Сессия.восстановитьЭффект(неверная, квитанция: квитанция, истории: истории)
         }
     }
-    #expect(отправок == 1)
+    #expect(try Data(contentsOf: доставка) == отправлено)
     #expect(историяА.состояние.эффект?.исход == .неизвестен)
 }
