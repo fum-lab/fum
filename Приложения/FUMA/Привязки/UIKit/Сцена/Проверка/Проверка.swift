@@ -16,6 +16,18 @@ final class ПроверкаСцены: UIResponder, UIWindowSceneDelegate {
 
     func scene(_ scene: UIScene, willConnectTo session: UISceneSession, options: UIScene.ConnectionOptions) {
         guard let сценаОкна = scene as? UIWindowScene else { preconditionFailure("Нет UIWindowScene") }
+#if FUMA_SCENE_ARCHIVE
+        if let строка = ProcessInfo.processInfo.environment["FUMA_SCENE_RUNTIME_ARCHIVE"],
+           let режим = АрхивВычисленияFUMA.Режим(rawValue: строка) {
+            do {
+                try АрхивВычисленияFUMA.проверить(режим, в: .documentsDirectory)
+            } catch {
+                try? Data(String(describing: error).utf8).write(
+                    to: URL.documentsDirectory.appending(path: "runtime-archive-error.txt"), options: .atomic)
+            }
+            return
+        }
+#endif
         let окно = UIWindow(windowScene: сценаОкна)
         let изображение = UIGraphicsImageRenderer(size: CGSize(width: 8, height: 8)).image { контекст in
             UIColor.blue.setFill()
