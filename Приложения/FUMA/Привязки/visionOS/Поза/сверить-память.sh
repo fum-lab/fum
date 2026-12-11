@@ -46,6 +46,7 @@ if [[ $# == 0 ]]; then
 fi
 
 device=$1
+shared="$repo_dir/Приложения/FUMA/Привязки/UIKit/Сцена"
 app="$scratch/Fixture.app"
 id="local.fum.pose-fixture.${scratch##*.}"
 mkdir "$app"
@@ -54,7 +55,7 @@ plutil -replace CFBundleIdentifier -string "$id" "$app/Info.plist"
 plutil -insert UIDeviceFamily -json '[7]' "$app/Info.plist"
 cp "$pose_dir/"{переход.json,позы.jsonl} "$app/"
 cp -R "$r/FUMStructuringOperatorMemory_FUMStructuringOperatorMemory.bundle" "$app/"
-"${compile[@]}" "$pose_dir/"{АдаптерARKit,МаркерПозы,ПроверкаСценыПозы}.swift -o "$app/Fixture"
+"${compile[@]}" "$pose_dir/"{АдаптерARKit,МаркерПозы,ПроверкаСценыПозы}.swift "$shared/Проверка/ЗапретСети.swift" -o "$app/Fixture"
 codesign --force --sign - "$app"
 xcrun simctl install "$device" "$app"
 trap 'xcrun simctl terminate "$device" "$id" >/dev/null 2>&1 || true' EXIT
@@ -74,6 +75,7 @@ run_phase() {
         if [[ -f "$documents/кадры.json" ]]; then
             xcrun simctl terminate "$device" "$id"
             mv "$documents/кадры.json" "$scratch/$phase.json"
+            mv "$documents/позы-сцены.json" "$scratch/$phase-позы.json"
             return 0
         fi
         sleep 1
@@ -86,6 +88,11 @@ hash=$(shasum -a 256 < "$segment")
 mv "$installed/переход.json" "$installed/позы.jsonl" "$scratch/"
 run_phase повтор
 cmp "$scratch/запись.json" "$scratch/повтор.json"
+source "$shared/автономный-процесс.sh"
+проверить_автономный_процесс "$device" "$installed/Fixture" "$documents" "$scratch/проверка-сети.log"
+mv "$documents/позы-автономно.json" "$scratch/автономно-позы.json"
+cmp "$scratch/запись-позы.json" "$scratch/повтор-позы.json"
+cmp "$scratch/повтор-позы.json" "$scratch/автономно-позы.json"
 [[ $(shasum -a 256 < "$segment") == "$hash" ]]
 [[ $(awk '{print $NF}' "$scratch/запись-pid.txt") != "$(awk '{print $NF}' "$scratch/повтор-pid.txt")" ]]
 cat "$scratch/повтор.json"

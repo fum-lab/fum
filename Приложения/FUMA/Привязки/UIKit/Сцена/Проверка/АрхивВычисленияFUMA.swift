@@ -1,11 +1,10 @@
-import Darwin
 import Foundation
 import FUMStructuringOperatorMemory
 import КонтейнерНаблюдений
 
 enum АрхивВычисленияFUMA {
     enum Режим: String { case запись, повтор, отказ, автономно, возврат }
-    enum Отказ: Error { case запись, несовпадение, сетьДоступна }
+    enum Отказ: Error { case запись, несовпадение }
 
     private struct Запись: Codable {
         let определение: Data
@@ -50,7 +49,7 @@ enum АрхивВычисленияFUMA {
         case .повтор:
             break
         case .автономно:
-            try проверитьЗапретСети()
+            try ЗапретСети.проверить()
         case .возврат:
             let возврат = документы.appending(path: "Архив-возврата", directoryHint: .isDirectory)
             let отчёт = try проверитьОбмен(возврат)
@@ -126,25 +125,5 @@ enum АрхивВычисленияFUMA {
               case .байты(let результат) = наблюдение.результат, результат == ожидается
         else { throw Отказ.несовпадение }
         return (запись, результат)
-    }
-
-    private static func проверитьЗапретСети() throws {
-        let дескриптор = socket(AF_INET, SOCK_STREAM, 0)
-        if дескриптор < 0 {
-            guard errno == EPERM || errno == EACCES else { throw Отказ.сетьДоступна }
-            return
-        }
-        defer { close(дескриптор) }
-        var адрес = sockaddr_in()
-        адрес.sin_len = UInt8(MemoryLayout<sockaddr_in>.size)
-        адрес.sin_family = sa_family_t(AF_INET)
-        адрес.sin_port = UInt16(1).bigEndian
-        адрес.sin_addr.s_addr = UInt32(INADDR_LOOPBACK).bigEndian
-        let результат = withUnsafePointer(to: &адрес) { указатель in
-            указатель.withMemoryRebound(to: sockaddr.self, capacity: 1) {
-                connect(дескриптор, $0, socklen_t(MemoryLayout<sockaddr_in>.size))
-            }
-        }
-        guard результат == -1, errno == EPERM || errno == EACCES else { throw Отказ.сетьДоступна }
     }
 }

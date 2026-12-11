@@ -4,7 +4,25 @@ import SwiftUI
 import simd
 
 @main
-struct ПроверкаСценыПозы: App {
+enum ЗапускСценыПозы {
+    @MainActor static func main() {
+        let аргументы = CommandLine.arguments
+        if аргументы.count == 3, аргументы[1] == "--автономный-повтор", аргументы[2].hasPrefix("/") {
+            do {
+                try ЗапретСети.проверить()
+                try ПроверкаСценыПозы.повторитьАвтономно(
+                    документы: URL(fileURLWithPath: аргументы[2], isDirectory: true))
+            } catch {
+                FileHandle.standardError.write(Data("Автономный повтор: \(error)\n".utf8))
+                exit(2)
+            }
+            return
+        }
+        ПроверкаСценыПозы.main()
+    }
+}
+
+private struct ПроверкаСценыПозы: App {
     struct Кадр: Codable, Equatable {
         let качество: НаблюдениеПозы.Качество
         let поколение: UInt64
@@ -24,10 +42,8 @@ struct ПроверкаСценыПозы: App {
                 сцена.add(маркер.сущность)
                 let документы = URL.documentsDirectory
                 do {
-                    let кадры = try проверить(маркер, документы: документы)
-                    let кодировщик = JSONEncoder()
-                    кодировщик.outputFormatting = [.sortedKeys]
-                    try кодировщик.encode(кадры).write(to: документы.appending(path: "кадры.json"), options: .atomic)
+                    try Self.записать(маркер, документы: документы,
+                        режим: ProcessInfo.processInfo.environment["FUMA_POSE_PHASE"])
                 } catch {
                     try? String(describing: error).write(
                         to: документы.appending(path: "ошибка.txt"), atomically: true, encoding: .utf8)
@@ -37,10 +53,42 @@ struct ПроверкаСценыПозы: App {
     }
 
     @MainActor
-    private func проверить(_ маркер: МаркерПозы, документы: URL) throws -> [Кадр] {
-        let каталог = документы.appending(path: "Архив-позы", directoryHint: .isDirectory)
+    static func записать(_ маркер: МаркерПозы, документы: URL, режим: String?) throws {
+        let (кадры, позы) = try проверить(маркер, документы: документы, режим: режим)
+        try записатьJSON(позы, в: документы.appending(path: "позы-сцены.json"))
+        try записатьJSON(кадры, в: документы.appending(path: "кадры.json"))
+    }
+
+    static func повторитьАвтономно(документы: URL) throws {
+        var позы: [ПозаСлоя] = []
+        try ПамятьПозыСцены.повторить(каталог: каталогАрхива(документы)) { поза, матрица in
+            позы.append(.init(поза: поза, матрица: матрица))
+        }
+        try записатьJSON(позы, в: документы.appending(path: "позы-автономно.json"))
+    }
+
+    private struct ПозаСлоя: Encodable {
+        let поза: НаблюдениеПозы
+        let матрица: [Float]?
+    }
+
+    private static func записатьJSON(_ значение: some Encodable, в путь: URL) throws {
+        let кодировщик = JSONEncoder()
+        кодировщик.outputFormatting = [.sortedKeys]
+        try кодировщик.encode(значение).write(to: путь, options: .atomic)
+    }
+
+    private static func каталогАрхива(_ документы: URL) -> URL {
+        документы.appending(path: "Архив-позы", directoryHint: .isDirectory)
+    }
+
+    @MainActor
+    private static func проверить(_ маркер: МаркерПозы, документы: URL, режим: String?) throws -> ([Кадр], [ПозаСлоя]) {
+        let каталог = каталогАрхива(документы)
         var кадры: [Кадр] = []
+        var позы: [ПозаСлоя] = []
         func предъявить(_ поза: НаблюдениеПозы, _ матрица: [Float]?) {
+            позы.append(.init(поза: поза, матрица: матрица))
             маркер.применить(матрица)
             let сущность = маркер.сущность
             let включён = сущность.isEnabled
@@ -50,7 +98,7 @@ struct ПроверкаСценыПозы: App {
                 осьX: включён ? SIMD3(столбец.x, столбец.y, столбец.z) : nil))
         }
 
-        switch ProcessInfo.processInfo.environment["FUMA_POSE_PHASE"] {
+        switch режим {
         case "запись":
             guard let граф = Bundle.main.url(forResource: "переход", withExtension: "json"),
                   let фикстура = Bundle.main.url(forResource: "позы", withExtension: "jsonl")
@@ -80,10 +128,10 @@ struct ПроверкаСценыПозы: App {
                   близко(кадр.осьX, ожидается.осьX)
             else { throw Ошибка.результат }
         }
-        return кадры
+        return (кадры, позы)
     }
 
-    private func близко(_ a: SIMD3<Float>?, _ b: SIMD3<Float>?) -> Bool {
+    private static func близко(_ a: SIMD3<Float>?, _ b: SIMD3<Float>?) -> Bool {
         guard let a, let b else { return a == b }
         return simd_distance(a, b) < 0.00001
     }

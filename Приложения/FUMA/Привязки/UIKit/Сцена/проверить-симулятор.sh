@@ -59,7 +59,7 @@ if [[ $mode == --архив-рантайма || $mode == --обмен-архив
     map=$(find "$scratch/archive-build" -path '*/GeneratedModuleMaps*/CFUMArchivePOSIX.modulemap' -print)
     [[ -f "$map" ]]
     compile+=(-D FUMA_SCENE_ARCHIVE -I "$archive_bin" -Xcc "-fmodule-map-file=$map"
-        "$dir/Проверка/АрхивВычисленияFUMA.swift"
+        "$dir/Проверка/АрхивВычисленияFUMA.swift" "$dir/Проверка/ЗапретСети.swift"
         "$archive_bin/КонтейнерНаблюдений.o" "$archive_bin/CFUMArchivePOSIX.o")
 fi
 "${compile[@]}" -o "$app/Fixture"
@@ -76,7 +76,7 @@ if [[ $mode == --обмен-архивом ]]; then
     xcrun --sdk macosx swiftc -target arm64-apple-macosx14.0 -swift-version 6 \
         -strict-concurrency=complete -warnings-as-errors -I "$mac_bin" -I "$mac_archive_bin" \
         -Xcc "-fmodule-map-file=$mac_map" "$dir/Проверка/ПродолжитьАрхивНаУзле.swift" \
-        "$dir/Проверка/АрхивВычисленияFUMA.swift" "$dir/Проверка/ПрофильВычисленияFUMA.swift" \
+        "$dir/Проверка/АрхивВычисленияFUMA.swift" "$dir/Проверка/ЗапретСети.swift" "$dir/Проверка/ПрофильВычисленияFUMA.swift" \
         "$shared/ЦветКнопкиСцены.swift" "$mac_bin/FUMStructuringOperatorMemory.o" "$mac_bin/МодельГлифа.o" \
         "$mac_archive_bin/КонтейнерНаблюдений.o" "$mac_archive_bin/CFUMArchivePOSIX.o" -o "$scratch/узел-macos"
 fi
@@ -143,21 +143,8 @@ if [[ $mode == --архив-рантайма || $mode == --обмен-архив
         запустить_шаг "$phase"
         [[ $(shasum -a 256 < "$archive_file") == "$sha" ]]
     done
-    runtime_env=()
-    for key in SIMULATOR_ROOT IPHONE_SIMULATOR_ROOT DYLD_ROOT_PATH DYLD_SHARED_CACHE_DIR \
-        CFFIXED_USER_HOME SIMULATOR_SHARED_RESOURCES_DIRECTORY; do
-        value=$(xcrun simctl getenv "$device" "$key")
-        [[ -n "$value" ]]
-        runtime_env+=("$key=$value")
-    done
-    if /usr/bin/env "${runtime_env[@]}" "$installed/Fixture" \
-        --автономный-повтор "$data/Documents" 2>"$scratch/проверка-сети.log"; then
-        echo 'Контрольный процесс неожиданно лишён сети' >&2
-        exit 1
-    fi
-    grep -Fxq 'Автономный повтор: сетьДоступна' "$scratch/проверка-сети.log"
-    /usr/bin/sandbox-exec -p '(version 1) (allow default) (deny network*)' \
-        /usr/bin/env "${runtime_env[@]}" "$installed/Fixture" --автономный-повтор "$data/Documents"
+    source "$dir/автономный-процесс.sh"
+    проверить_автономный_процесс "$device" "$installed/Fixture" "$data/Documents" "$scratch/проверка-сети.log"
     [[ $(shasum -a 256 < "$archive_file") == "$sha" ]]
     cp "$data/Documents/runtime-archive-автономно.json" "$scratch/"
     jq -es 'map(.["режим"]) == ["запись","повтор","отказ","автономно"] and (map(.pid) | unique | length) == 4 and
