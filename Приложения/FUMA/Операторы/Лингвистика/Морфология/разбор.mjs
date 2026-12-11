@@ -270,7 +270,19 @@ const pipeline = definition('морфология-и-раскладка', {
   }),
 }, { разбор: v('разбор'), границы: v('границы'), синтаксис: v('синтаксис'), раскладка: v('раскладка') });
 
+const версияРазбора = 3;
 const dictionary = Object.fromEntries(sample.map((record) => [record.заголовок, literal(record)]));
+if (process.argv[2] === '--границы') {
+  const границы = program('морфология-границы-доски', [
+    uniteSlots, word, tokenize, presentForms, analyze, morph, boundaries,
+  ], {
+    разбор: call('морфология', 'морфология-русского-текста', { текст: select('текст'), данные: dictionary, версия: release.версия }),
+  }, at(call('границы', 'запрещённые-границы-переноса', v('разбор')), 'запрещены'));
+  границы.версия = версияРазбора;
+  process.stdout.write(JSON.stringify(границы) + '\n');
+  process.exit(0);
+}
+
 const out = program('морфология-запретные-границы-раскладка', [
   uniteSlots, word, tokenize, presentForms, analyze, morph, boundaries, verbEdges, forest, atom, stdLayout, layout, pipeline,
 ], {
@@ -285,5 +297,5 @@ const out = program('морфология-запретные-границы-ра
   { отказ: 'несогласованные продвижения или перевод строки вне профиля' }),
   { отказ: 'несовместимая версия или содержимое данных' }));
 
-out.версия = 3;
+out.версия = версияРазбора;
 process.stdout.write(JSON.stringify(out) + '\n');
