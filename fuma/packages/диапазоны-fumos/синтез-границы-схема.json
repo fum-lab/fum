@@ -1,0 +1,8 @@
+{
+  "type": "object",
+  "properties": {
+    "выражение": {"type": "string"}
+  },
+  "required": ["выражение"],
+  "additionalProperties": false
+}
