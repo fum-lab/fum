@@ -206,7 +206,7 @@ final class ПоверхностьТекста: NSObject, NSApplicationDelegate,
                 выбор.canChooseDirectories = true
                 выбор.canChooseFiles = false
                 guard await выбор.beginSheetModal(for: окно) == .OK, let путь = выбор.url else { return }
-                let корень = try ПутиПриложения.внешнийКаталог(путь.path)
+                let корень = try ПутиПриложения.внешнийФизическийКаталог(путь.path)
                 let каталог = корень.appending(path: запрос.событие.uuidString, directoryHint: .isDirectory)
                 try FileManager.default.createDirectory(at: каталог, withIntermediateDirectories: false,
                                                          attributes: [.posixPermissions: 0o700])
@@ -234,7 +234,7 @@ final class ПоверхностьТекста: NSObject, NSApplicationDelegate,
     }
 
     private func открытьАрхивОбластейВнимания(_ путь: URL) throws {
-        let каталог = try ПутиПриложения.внешнийКаталог(путь.path)
+        let каталог = try ПутиПриложения.внешнийФизическийКаталог(путь.path)
         guard let событие = UUID(uuidString: каталог.lastPathComponent) else {
             throw СнимокОбластейВнимания.Ошибка.неверныйАдрес
         }

@@ -2,6 +2,8 @@ import CryptoKit
 import Foundation
 import FUMStructuringOperatorMemory
 import ИсторияВерсий
+import КонтейнерНаблюдений
+import ПутиИсполнения
 
 @main
 enum ЗапускОкнаТекста {
@@ -41,6 +43,21 @@ enum ЗапускОкнаТекста {
                     ОграниченныйЛистUnicode.выполнить(команда, аргументы: Array(аргументы.dropFirst())))
             } catch {
                 FileHandle.standardError.write(Data("Ограниченный лист Unicode: \(error)\n".utf8))
+                exit(2)
+            }
+            return
+        }
+        if аргументы.first == "--проверить-снимок-областей-внимания" {
+            do {
+                guard аргументы.count == 2 else { throw СнимокОбластейВнимания.Ошибка.неверныйАдрес }
+                let каталог = try ПутиПриложения.внешнийФизическийКаталог(аргументы[1])
+                guard let событие = UUID(uuidString: каталог.lastPathComponent)
+                else { throw СнимокОбластейВнимания.Ошибка.неверныйАдрес }
+                let сегмент = try Сегмент(кореньДанных: каталог, запись: false, создать: false)
+                let снимок = try СнимокОбластейВнимания.повторить(событие, из: сегмент)
+                try вывести(снимок.квитанцияПовтора(из: сегмент))
+            } catch {
+                FileHandle.standardError.write(Data("Снимок областей внимания: \(error)\n".utf8))
                 exit(2)
             }
             return

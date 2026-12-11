@@ -45,6 +45,16 @@ public struct ПутиПриложения: Sendable {
         return результат
     }
 
+    /// Возвращает существующий физический каталог для POSIX-открытия без symlink.
+    public static func внешнийФизическийКаталог(_ путь: String) throws -> URL {
+        let проверенный = try внешнийКаталог(путь)
+        guard let канонический = realpath(проверенный.path, nil) else {
+            throw POSIXError(POSIXErrorCode(rawValue: errno) ?? .EIO)
+        }
+        defer { free(канонический) }
+        return URL(fileURLWithPath: String(cString: канонический), isDirectory: true)
+    }
+
     /// Разрешает явный абсолютный файл или команду в абсолютных каталогах PATH; ничего не запускает.
     public static func исполняемыйФайл(
         _ имя: String, среда: [String: String] = ProcessInfo.processInfo.environment
