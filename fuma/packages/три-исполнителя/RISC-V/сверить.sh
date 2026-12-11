@@ -393,7 +393,7 @@ while IFS= read -r name; do
             done
         fi
         if [[ -n $page_output ]]; then
-            profile="$repo/Приложения/FUMA/Симуляторы/ARM64/рецепты-страницы.json"
+            profile=${FUMA_PAGE_PROFILE:-"$repo/Приложения/FUMA/Симуляторы/ARM64/рецепты-страницы.json"}
             graph_sha=$(shasum -a 256 < "$graph")
             jq -er --arg path "${graph#"$repo/"}" --arg sha "${graph_sha%% *}" '
                 select(."схема" == "fum.эталон-восстановления-страницы.1" and ."размерСтраницы" == 4096)

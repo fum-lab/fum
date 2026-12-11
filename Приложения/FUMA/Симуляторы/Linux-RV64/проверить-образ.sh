@@ -43,8 +43,10 @@ IFS=$'\t' read -r page_sha inputs_sha <<< "$selection"
     printf 'Страница %s или ссылка на эталоны не соответствует индексу\n' "$architecture" >&2
     exit 1
 }
-[[ $inputs_sha == "sha256:$(sha256 "$image/$inputs_sha")" ]]
-rows=$(jq -er 'length | select(. >= 1 and . <= 2047)' "$image/$inputs_sha")
+inputs="$image/$inputs_sha"
+if [[ -d "$image/objects" ]]; then inputs="$image/objects/$inputs_sha"; fi
+[[ $inputs_sha == "sha256:$(sha256 "$inputs")" ]]
+rows=$(jq -er 'length | select(. >= 1 and . <= 2047)' "$inputs")
 mkdir -- "$output"
 
 for scenario in normal mutation; do
@@ -58,7 +60,7 @@ for scenario in normal mutation; do
     fi
     {
         printf '.quad %s\n' "$rows"
-        /usr/bin/perl "$backends/таблица-переносимого-образа.pl" ${args[@]+"${args[@]}"} < "$image/$inputs_sha"
+        /usr/bin/perl "$backends/таблица-переносимого-образа.pl" ${args[@]+"${args[@]}"} < "$inputs"
     } > "$directory/cases.S"
     if [[ $architecture == rv64 ]]; then
         "$llvm/clang" --target=riscv64-linux-gnu -march=rv64im -mabi=lp64 -mno-relax \

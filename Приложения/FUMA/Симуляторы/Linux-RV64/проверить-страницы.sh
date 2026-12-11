@@ -32,7 +32,7 @@ if [[ $architecture == x86_64 ]]; then
     source_graph="$rv64/../ARM64/перестановка.json"
     graph_sha=$(shasum -a 256 < "$source_graph")
     jq -e --arg sha "${graph_sha%% *}" 'all(."рецепты"[]; ."графSHA256" == $sha)' \
-        "$own/../ARM64/рецепты-страницы.json" >/dev/null
+        "${FUMA_PAGE_PROFILE:-"$own/../ARM64/рецепты-страницы.json"}" >/dev/null
     node "$own/../ARM64/выпустить-граф-json-a64.mjs" "$source_graph" --рецепт-страницы > "$output/graph.c"
 fi
 : > "$output/наблюдения.tsv"

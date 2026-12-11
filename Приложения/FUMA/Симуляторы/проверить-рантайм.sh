@@ -68,6 +68,14 @@ stage unix-unicode "$host/$architecture" bash "$unicode/проверить-unix.
 if [[ $mode == полный ]]; then
     stage portable-image Apple-VM+QEMU bash "$backends/проверить-переносимый-образ.sh" \
         "$probe" "$output/portable-image" || :
+    export FUMA_PORTABLE_IMAGE="$output/portable-image"
+    if stage portable-page-recipes "$host/$architecture" bash "$backends/найти-ресурс-образа.sh" \
+        "$FUMA_PORTABLE_IMAGE" рецепты-страниц; then
+        FUMA_PAGE_PROFILE=$(cat "$output/portable-page-recipes.stdout")
+    else
+        FUMA_PAGE_PROFILE="$output/недоступный-профиль-страниц"
+    fi
+    export FUMA_PAGE_PROFILE
     mkdir "$output/vz"
     export FUMA_A64_OUTPUT="$output/vz"
     unset FUMA_A64_GRAPH_PROBE

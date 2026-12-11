@@ -38,7 +38,7 @@ build_graph catalog "$unicode/выбрать-кадр.json" "$unicode/выбра
 build_graph normalization "$normalization" "$variants"
 jq '.[0]."ожидание"."выход" = "65,778,"' "$variants" > "$out/altered.json"
 build_graph altered "$normalization" "$out/altered.json"
-perl "$arm/собрать-начальный-журнал.pl" "$out/journal.bin" "$out/queries.inc"
+bash "$own/../подготовить-журнал-ucd.sh" "$out/journal.bin" "$out/queries.inc"
 expected=FUMA:LINUX:X86:OK
 if [[ $# == 2 ]]; then
     perl "$own/../подменить-ресурс-ucd.pl" "$out/journal.bin"

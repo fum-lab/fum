@@ -1,6 +1,6 @@
 # Общая страница и начальный каталог берутся из штатного стенда VirtIO.
 # Эталон результата вычисляется интерпретатором FUMA до запуска гостя.
-page_recipes="$source_dir/рецепты-страницы.json"
+page_recipes=${FUMA_PAGE_PROFILE:-"$source_dir/рецепты-страницы.json"}
 page_graph_sha=$(shasum -a 256 < "$graph" | cut -d' ' -f1)
 jq -e --arg graph "${graph#"$repo/"}" --arg sha "$page_graph_sha" '
     ."схема" == "fum.эталон-восстановления-страницы.1"

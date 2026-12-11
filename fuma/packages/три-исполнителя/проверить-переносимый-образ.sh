@@ -72,7 +72,7 @@ codesign --force --sign - --entitlements "$arm/../vz.plist" "$temp/vz"
     -bios none -kernel "$temp/qemu.bin" </dev/null | cmp <(printf 'FUMA:OK\n') -
 printf 'Один индекс %s, восстановленные 4096 байт на узел, по %s случаев в Apple VM и QEMU\n' "$index" "$rows"
 if [[ $# == 2 ]]; then
-    mkdir -- "$2"
-    cp -- "$temp/first/образ.json" "$temp/rv64.bin" "$temp/x86_64.bin" "$temp/first/objects/$fixtures" "$2/"
+    cp -R -- "$temp/first" "$2"
+    cp -- "$temp/rv64.bin" "$temp/x86_64.bin" "$2/"
     printf '%s\n' "$index" > "$2/индекс"
 fi

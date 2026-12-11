@@ -18,7 +18,7 @@ if [[ ${1:-} == --нормализация ]]; then
     cases="$unicode/нормализация-гость-входы.json"
     node "$arm64/выпустить-граф-json-a64.mjs" "$definition" "$cases" > "$output/graph.c"
 elif [[ $# == 1 ]]; then
-    perl "$arm64/собрать-начальный-журнал.pl" "$output/journal.bin" "$output/queries.inc"
+    bash "$arm64/../подготовить-журнал-ucd.sh" "$output/journal.bin" "$output/queries.inc"
     for resource in 9 12; do
         perl -0777 -pe '
             BEGIN { $resource=shift @ARGV }

@@ -10,7 +10,7 @@ package="$repo/fuma/packages/разбор-ucd"
 source_file="$source_dir/начальные-данные/ucd/UnicodeData.txt"
 jq -n -f "$package/собрать-определение.jq" | cmp - "$package/определение-записи.json"
 jq -cf "$package/свернуть-пакет.jq" "$package/определение-записи.json" | cmp - "$package/определение-свёртки.json"
-perl "$source_dir/собрать-начальный-журнал.pl" "$scratch/journal.bin" "$scratch/queries.inc"
+bash "$source_dir/../подготовить-журнал-ucd.sh" "$scratch/journal.bin" "$scratch/queries.inc"
 perl "$package/эталон.pl" rows "$source_file" > "$scratch/rows.jsonl"
 perl "$package/эталон.pl" intervals "$source_file" > "$scratch/intervals.jsonl"
 addressed=()

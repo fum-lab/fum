@@ -62,7 +62,7 @@ cases="$unicode/нормализация-гость-входы.json"
 build_graph normalization "$normalization" "$cases"
 jq '.[0]."ожидание"."выход" = "65,778,"' "$cases" > "$output/altered.json"
 build_graph altered "$normalization" "$output/altered.json"
-perl "$own/../ARM64/собрать-начальный-журнал.pl" "$output/journal.bin" "$output/queries.inc"
+bash "$own/../подготовить-журнал-ucd.sh" "$output/journal.bin" "$output/queries.inc"
 expected='FUMA:LINUX:RV64:OK'
 if [[ $# == 2 ]]; then
     perl "$own/../подменить-ресурс-ucd.pl" "$output/journal.bin"

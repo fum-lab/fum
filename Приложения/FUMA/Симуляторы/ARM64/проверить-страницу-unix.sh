@@ -24,7 +24,7 @@ elif [[ $# != 1 ]]; then
 fi
 source_dir=$(cd "$(dirname "$0")" && pwd -P)
 repo=$(cd "$source_dir/../../../.." && pwd -P)
-profile="$source_dir/рецепты-страницы.json"
+profile=${FUMA_PAGE_PROFILE:-"$source_dir/рецепты-страницы.json"}
 temp=$(mktemp -d)
 trap 'rm -rf -- "$temp"' EXIT
 : > "$temp/unix-observations"

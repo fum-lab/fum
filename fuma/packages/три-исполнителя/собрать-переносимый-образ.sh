@@ -5,6 +5,7 @@ set -euo pipefail
 probe=$1
 destination=$2
 here=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd -P)
+arm="$here/../../../Приложения/FUMA/Симуляторы/ARM64"
 scratch=$(mktemp -d)
 trap 'rm -rf -- "$scratch"' EXIT
 mkdir "$scratch/objects"
@@ -22,6 +23,10 @@ shared=$(save_object "$here/переводчик.json")
 rv_translator=$(save_object "$here/RISC-V/переводчик.json")
 x86_translator=$(save_object "$here/машинная-форма-x86_64.jq")
 examples=$(save_object "$here/входы.json")
+perl "$arm/собрать-начальный-журнал.pl" "$scratch/journal.bin" "$scratch/queries.inc"
+journal=$(save_object "$scratch/journal.bin")
+queries=$(save_object "$scratch/queries.inc")
+recipes=$(save_object "$arm/рецепты-страницы.json")
 
 emit_variant() {
     local arch=$1 target=$2 abi=$3 features=$4 inputs=$5 recipe page
@@ -54,6 +59,9 @@ emit_variant rv64 riscv64-none-elf lp64 '["i","m"]' \
 emit_variant x86_64 x86_64-none-elf sysv '["x86-64"]' \
     "$(jq -cn --args '$ARGS.positional' "$graph" "$shared" "$x86_translator" "$examples")" \
     -march=x86-64 >> "$scratch/variants"
-jq -s '{"схема":"fum.переносимый-образ.1","варианты":.}' "$scratch/variants" > "$scratch/образ.json"
+jq -s --arg journal "$journal" --arg queries "$queries" --arg recipes "$recipes" '
+    {"схема":"fum.переносимый-образ.1","варианты":.,
+     "ресурсы":{"журнал-ucd":$journal,"запросы-ucd":$queries,"рецепты-страниц":$recipes}}
+' "$scratch/variants" > "$scratch/образ.json"
 mkdir -- "$destination"
 cp -R -- "$scratch/образ.json" "$scratch/objects" "$destination/"
