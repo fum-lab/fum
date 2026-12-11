@@ -1,0 +1,19 @@
+// !$*UTF8*$!
+{
+ archiveVersion = 1;
+ objectVersion = 56;
+ objects = {
+  A00000000000000000000001 = {isa = PBXProject; buildConfigurationList = A00000000000000000000002; compatibilityVersion = "Xcode 14.0"; developmentRegion = en; mainGroup = A00000000000000000000003; targets = (A00000000000000000000004); };
+  A00000000000000000000002 = {isa = XCConfigurationList; buildConfigurations = (A00000000000000000000005); defaultConfigurationName = Debug; };
+  A00000000000000000000003 = {isa = PBXGroup; children = (A00000000000000000000006, A00000000000000000000007); sourceTree = "<group>"; };
+  A00000000000000000000004 = {isa = PBXNativeTarget; buildConfigurationList = A00000000000000000000008; buildPhases = (A00000000000000000000009); buildRules = (); dependencies = (); name = Probe; productName = Probe; productReference = A00000000000000000000007; productType = "com.apple.product-type.bundle.ui-testing"; };
+  A00000000000000000000005 = {isa = XCBuildConfiguration; name = Debug; buildSettings = {}; };
+  A00000000000000000000006 = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Probe.swift; sourceTree = "<group>"; };
+  A00000000000000000000007 = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; path = Probe.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+  A00000000000000000000008 = {isa = XCConfigurationList; buildConfigurations = (A0000000000000000000000A); defaultConfigurationName = Debug; };
+  A00000000000000000000009 = {isa = PBXSourcesBuildPhase; buildActionMask = 2147483647; files = (A0000000000000000000000B); runOnlyForDeploymentPostprocessing = 0; };
+  A0000000000000000000000A = {isa = XCBuildConfiguration; name = Debug; buildSettings = { ALWAYS_SEARCH_USER_PATHS = NO; SUPPORTED_PLATFORMS = xrsimulator; SDKROOT = xrsimulator; XROS_DEPLOYMENT_TARGET = 27.3; TARGETED_DEVICE_FAMILY = 7; GENERATE_INFOPLIST_FILE = YES; PRODUCT_BUNDLE_IDENTIFIER = local.fum.spatial-ui-probe; PRODUCT_NAME = Probe; SWIFT_VERSION = 6.0; }; };
+  A0000000000000000000000B = {isa = PBXBuildFile; fileRef = A00000000000000000000006; };
+ };
+ rootObject = A00000000000000000000001;
+}
