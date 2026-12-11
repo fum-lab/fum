@@ -47,6 +47,11 @@ else
 fi
 trap 'xcrun simctl terminate "$device" "$id" >/dev/null 2>&1 || true' EXIT
 data=$(xcrun simctl get_app_container "$device" "$id" data)
+save_gesture() {
+    if [[ -f "$data/Documents/gesture.json" ]]; then
+        cp "$data/Documents/gesture.json" "$scratch/gesture.json"
+    fi
+}
 ready_reported=0
 for ((attempt = 0; attempt < attempts; attempt++)); do
     if [[ $ready_reported == 0 && -f "$data/Documents/ready" ]]; then
@@ -54,11 +59,13 @@ for ((attempt = 0; attempt < attempts; attempt++)); do
         ready_reported=1
     fi
     if [[ -f "$data/Documents/result.json" ]]; then
+        save_gesture
         cp "$data/Documents/"{result.json,до.rgba,после.rgba} "$scratch/"
         jq -e 'select(.["редакция"] == [2])' "$scratch/result.json"
         exit 0
     fi
     sleep 1
 done
+save_gesture
 echo "Симулятор не записал результат проверки" >&2
 exit 1

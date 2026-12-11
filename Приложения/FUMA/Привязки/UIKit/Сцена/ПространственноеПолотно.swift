@@ -4,9 +4,11 @@ import UIKit
 @MainActor
 struct ПространственноеПолотноСцены: View {
     private let полотно: ПолотноСценыUIKit
+    private let наблюдатьЖест: (CGPoint, Bool) -> Void
 
-    init(полотно: ПолотноСценыUIKit) {
+    init(полотно: ПолотноСценыUIKit, наблюдатьЖест: @escaping (CGPoint, Bool) -> Void = { _, _ in }) {
         self.полотно = полотно
+        self.наблюдатьЖест = наблюдатьЖест
         полотно.передаватьКасанияUIKit = false
     }
 
@@ -16,7 +18,8 @@ struct ПространственноеПолотноСцены: View {
                 Color.clear
                     .contentShape(Rectangle())
                     .gesture(SpatialTapGesture(coordinateSpace: .local).onEnded { событие in
-                        _ = передатьПространственноеНажатие(событие.location)
+                        let принято = передатьПространственноеНажатие(событие.location)
+                        наблюдатьЖест(событие.location, принято)
                     })
                     .accessibilityHidden(true)
             }

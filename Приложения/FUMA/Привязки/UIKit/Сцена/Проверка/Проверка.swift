@@ -30,7 +30,11 @@ final class ПроверкаСцены: UIResponder, UIWindowSceneDelegate {
         полотно.frame = CGRect(x: 0, y: 0, width: 400, height: 800)
         precondition((try? сеанс.нажать(адрес: "signal", редакцияНажатия: 0)) == false)
 #if os(visionOS)
-        let пространственная = ПространственноеПолотноСцены(полотно: полотно)
+        let пространственная = ПространственноеПолотноСцены(полотно: полотно) { точка, принято in
+            let файл = URL.documentsDirectory.appending(path: "gesture.json")
+            let запись = [Double(точка.x), Double(точка.y), принято ? 1 : 0]
+            try! JSONEncoder().encode(запись).write(to: файл, options: .atomic)
+        }
         let контроллер = UIHostingController(rootView: пространственная)
         let нажать = пространственная.передатьПространственноеНажатие
 #else
