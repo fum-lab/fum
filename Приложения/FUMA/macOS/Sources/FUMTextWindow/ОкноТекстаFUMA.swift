@@ -133,25 +133,43 @@ final class СеансОкнаТекста: ObservableObject {
     let определениеРазбиения: Data
     private let операторВремени: ОпределениеОператора
     let показ: ПредъявлениеМаскиMetal
-    let слойСцены: (any MTLTexture)?
+    private(set) var слойСцены: (any MTLTexture)?
+    private let снимокСлояСцены: СнимокСлояСцены?
+    private let переходСцены: ОпределениеОператора?
+    private(set) var редакцияСцены = 0
+
+    struct КнопкаСцены: Decodable {
+        let адрес: String
+        let подпись: String
+    }
+
+    var кнопкаСцены: КнопкаСцены? { снимокСлояСцены?.кнопка }
 
     private struct СнимокСлояСцены: Decodable {
         let схема: String
         let цвет: [Double]
+        let кнопка: КнопкаСцены?
 
-        func текстура(устройство: any MTLDevice) throws -> any MTLTexture {
+        func текстура(устройство: any MTLDevice, редакция: Int = 0) throws -> any MTLTexture {
             guard схема == "fum.снимок-кадра-сцены.1", цвет.count == 3,
                   цвет.allSatisfy({ (0...1).contains($0) }) else { throw ОтказИстории.неверныйВход }
-            let описание = MTLTextureDescriptor.texture2DDescriptor(pixelFormat: .bgra8Unorm, width: 1, height: 1,
+            let описание = MTLTextureDescriptor.texture2DDescriptor(pixelFormat: .bgra8Unorm, width: кнопка == nil ? 1 : 4, height: кнопка == nil ? 1 : 4,
                 mipmapped: false)
             описание.storageMode = .shared
             описание.usage = .shaderRead
             guard let текстура = устройство.makeTexture(descriptor: описание)
             else { throw РастрMetal.Ошибка.устройство }
             let пиксель = цвет.reversed().map { UInt8(($0 * 255).rounded()) } + [255]
-            пиксель.withUnsafeBytes { байты in
-                текстура.replace(region: MTLRegionMake2D(0, 0, 1, 1), mipmapLevel: 0,
-                    withBytes: байты.baseAddress!, bytesPerRow: 4)
+            let цветКнопки: [UInt8] = редакция.isMultiple(of: 2) ? [96, 48, 16, 255] : [64, 144, 16, 255]
+            let сторона = описание.width
+            let пиксели = (0..<(сторона * сторона)).flatMap { индекс in
+                let x = индекс % сторона
+                let y = индекс / сторона
+                return сторона == 4 && (1...2).contains(x) && (1...2).contains(y) ? цветКнопки : пиксель
+            }
+            пиксели.withUnsafeBytes { байты in
+                текстура.replace(region: MTLRegionMake2D(0, 0, сторона, сторона), mipmapLevel: 0,
+                    withBytes: байты.baseAddress!, bytesPerRow: сторона * 4)
             }
             return текстура
         }
@@ -638,6 +656,13 @@ final class СеансОкнаТекста: ObservableObject {
         строка = первый
         подтверждённыйКадр = первый
         let устройство = первый.растр.устройство
+        снимокСлояСцены = снимокСлоя
+        if let кнопка = снимокСлоя?.кнопка {
+            guard !кнопка.адрес.isEmpty, !кнопка.подпись.isEmpty else { throw ОтказИстории.неверныйВход }
+            переходСцены = try программа("переход-сцены/определение.json")
+        } else {
+            переходСцены = nil
+        }
         слойСцены = try снимокСлоя?.текстура(устройство: устройство)
         показ = try ПредъявлениеМаскиMetal(программа: программа("предъявление-маски-metal/определение.json"),
             устройство: устройство, тёмныеГлифы: true, композицияСцены: слойСцены != nil)
@@ -1028,6 +1053,31 @@ final class СеансОкнаТекста: ObservableObject {
         _ = try восстановитьВыборку(цель, из: источник, по: ревизии)
     }
 
+    func нажатьКнопкуСцены(адрес: String, редакция: Int, поверхностьДоступна: Bool) throws -> Bool {
+        guard let снимокСлояСцены, let кнопка = кнопкаСцены, let переходСцены else { return false }
+        struct Вход: Encodable {
+            let адресЭлемента: String
+            let адресНажатия: String
+            let редакцияСцены: Int
+            let редакцияНажатия: Int
+            let поверхностьДоступна: Int
+        }
+        let вход = Вход(адресЭлемента: кнопка.адрес, адресНажатия: адрес,
+            редакцияСцены: редакцияСцены, редакцияНажатия: редакция,
+            поверхностьДоступна: поверхностьДоступна ? 1 : 0)
+        let данные = String(decoding: try каноническиеДанные(вход), as: UTF8.self)
+        let результат = try AutomationExecutor.выполнить(переходСцены, вход: .текст(данные)).результат
+        guard case .текст(let ответ) = результат else { throw ОтказИстории.неверныйВход }
+        let следующая = try JSONDecoder().decode(Int.self, from: Data(ответ.utf8))
+        guard следующая >= 0 else { return false }
+        let текстура = try снимокСлояСцены.текстура(устройство: кадр.устройство, редакция: следующая)
+        редакцияСцены = следующая
+        слойСцены = текстура
+        номерКадра += 1
+        запроситьКадр?()
+        return true
+    }
+
     func указать(_ событие: СобытиеУказателяAppKitFUMA, поверхность: ПоверхностьУказателяFUMA?) {
         guard текстВиден, (!синтетическийВвод || проверочноеНажатие), поиск == nil, !отказИсторииПоказа,
               let предъявление, let версия = предъявление.версия,
@@ -1036,6 +1086,13 @@ final class СеансОкнаТекста: ObservableObject {
               let пиксель = поверхность.пиксель(в: событие.точкаВОкне)
         else { return }
         do {
+            let x = Double(пиксель.x) / Double(поверхность.ширина)
+            let y = Double(пиксель.y) / Double(поверхность.высота)
+            if let кнопка = кнопкаСцены, (0.25..<0.75).contains(x), (0.625..<0.875).contains(y) {
+                guard предъявление.квитанция.номерКадра == номерКадра else { return }
+                _ = try нажатьКнопкуСцены(адрес: кнопка.адрес, редакция: редакцияСцены, поверхностьДоступна: true)
+                return
+            }
             if версия != ссылкаНаВерсию {
                 guard let запись = предъявление.запись, let журналПоказа else { return }
                 let ссылка = ИсторияВниманияFUMA.Кадр(запись: запись, сеанс: редактор.ревизия.сеанс,

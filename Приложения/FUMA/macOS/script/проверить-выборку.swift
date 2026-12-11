@@ -146,7 +146,8 @@ struct СеансПроверки {
             "editor_read_board", "editor_read_board_feed", "editor_read_frame_episode", "editor_read_frame_feed", "editor_read_version_feed", "editor_read_history_slice", "editor_replay_input",
             "editor_replay_input_record", "editor_read_size_feed", "editor_replay_scroll", "editor_replay_layout", "editor_measure_input",
             "editor_test_surface", "editor_test_attention", "editor_test_delayed_pointer",
-            "editor_test_pixels", "editor_test_restore_pointer", "editor_snapshot_history", "editor_test_continue_history"]
+            "editor_test_pixels", "editor_test_restore_pointer", "editor_snapshot_history", "editor_test_continue_history",
+            "editor_scene_state", "editor_scene_press"]
         else { throw ОтказПроверки.результат("список инструментов") }
     }
 
@@ -1875,9 +1876,24 @@ func выполнить() throws {
     }
     if проверитьСлой {
         let вход = каталог.appending(path: "снимок-сцены.json")
-        try Data(#"{"схема":"fum.снимок-кадра-сцены.1","цвет":[1,0.5,0]}"#.utf8).write(to: вход)
+        try Data(#"{"схема":"fum.снимок-кадра-сцены.1","цвет":[1,0.5,0],"кнопка":{"адрес":"signal","подпись":"Сигнал"}}"#.utf8)
+            .write(to: вход)
         try сОкном(программа, корень: корень, каталог: каталог, аргументыОкна: ["--снимок-сцены", вход.path]) { сеанс in
             if !нуженПоказ {
+                try сеанс.ждатьПоверхность(подключена: true)
+                let сцена = try сеанс.инструмент("editor_scene_state", [:])
+                guard сцена["revision"] as? Int == 0, let кнопка = сцена["button"] as? Объект,
+                      кнопка["address"] as? String == "signal", кнопка["label"] as? String == "Сигнал"
+                else { throw ОтказПроверки.результат("адрес и подпись кнопки сцены") }
+                _ = try сеанс.инструмент("editor_scene_press", ["address": "outside", "revision": 0], ожидаетсяОтказ: true)
+                let нажатие: Объект = ["address": "signal", "revision": 0]
+                let ответ = try сеанс.инструмент("editor_scene_press", нажатие)
+                guard ответ["revision"] as? Int == 1
+                else { throw ОтказПроверки.результат("одно нажатие меняет редакцию сцены") }
+                _ = try сеанс.инструмент("editor_scene_press", нажатие, ожидаетсяОтказ: true)
+                let состояние = try сеанс.инструмент("editor_scene_state", [:])
+                guard состояние["revision"] as? Int == 1
+                else { throw ОтказПроверки.результат("повтор не меняет редакцию сцены") }
                 _ = try сеанс.инструмент("editor_test_key", [:])
                 let доска = try сеанс.инструмент("editor_read_board", [:])
                 guard доска["text"] as? String == "p"

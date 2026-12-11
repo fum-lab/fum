@@ -282,6 +282,11 @@ struct ОтладочныйMCPРедактора {
                                    обязательные: ["target", "source", "revision"])],
         ]
         if сеанс.изолированнаяПроверкаMCP {
+            схемы.append(["name": "editor_scene_state", "description": "Адрес, подпись и редакция кнопки сцены",
+                "inputSchema": объект([:])])
+            схемы.append(["name": "editor_scene_press", "description": "Нажать кнопку сцены по адресу и редакции",
+                "inputSchema": объект(["address": ["type": "string"], "revision": целое],
+                                      обязательные: ["address", "revision"])])
             схемы.append(["name": "editor_test_attention", "description": "Проверить причины обращения в изолированном окне",
                 "inputSchema": объект(["action": ["type": "string", "enum": ["read", "view"]]], обязательные: ["action"])])
             схемы.append(["name": "editor_test_delayed_pointer", "description": "Проверить указание на архивный кадр",
@@ -632,6 +637,22 @@ struct ОтладочныйMCPРедактора {
             } catch {
                 return отказИнструмента(id, "Ошибка архивного указания")
             }
+        case "editor_scene_state" where сеанс.изолированнаяПроверкаMCP:
+            guard аргументы.isEmpty, let кнопка = сеанс.кнопкаСцены
+            else { return отказИнструмента(id, "У сцены нет доступной кнопки") }
+            return результатИнструмента(id, "Кнопка сцены", ["revision": сеанс.редакцияСцены,
+                "button": ["address": кнопка.адрес, "label": кнопка.подпись]])
+        case "editor_scene_press" where сеанс.изолированнаяПроверкаMCP:
+            do {
+                guard Set(аргументы.keys) == ["address", "revision"],
+                      let адрес = аргументы["address"] as? String,
+                      let редакция = аргументы["revision"] as? Int,
+                      try сеанс.нажатьКнопкуСцены(адрес: адрес, редакция: редакция,
+                          поверхностьДоступна: сеанс.проверочнаяПоверхностьПодключена)
+                else { return отказИнструмента(id, "Нажатие кнопки отклонено") }
+                return результатИнструмента(id, "Кнопка нажата",
+                    ["revision": сеанс.редакцияСцены, "frame": сеанс.номерКадра])
+            } catch { return отказИнструмента(id, "Нажатие кнопки: \(error)") }
         case "editor_test_pixels" where сеанс.изолированнаяПроверкаMCP:
             do {
                 guard аргументы.isEmpty else { throw ОтказИстории.неверныйВход }
