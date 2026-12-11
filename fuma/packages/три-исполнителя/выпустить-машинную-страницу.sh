@@ -14,17 +14,25 @@ trap 'rm -rf -- "$scratch"' EXIT
 case $arch in
     aarch64) [[ $# == 5 ]]; target=aarch64-none-elf; flags=(-march=armv8-a) ;;
     rv64) [[ $# == 6 ]]; target=riscv64-none-elf; flags=(-march=rv64im -mabi=lp64 -mno-relax) ;;
+    x86_64) [[ $# == 6 ]]; target=x86_64-none-elf; flags=(-march=x86-64) ;;
     *) exit 2 ;;
 esac
 "$probe" исполнить --определение "$translator" --вход текст < "$graph" |
     jq -ce '."результат"."значение" | fromjson' > "$scratch/translation.json"
-if [[ $arch == aarch64 ]]; then
+case $arch in
+aarch64)
     jq -er '.arm64 | strings' "$scratch/translation.json" > "$scratch/page.S"
-else
+    ;;
+rv64)
     jq -ec '."машиннаяФорма" | objects' "$scratch/translation.json" |
         "$probe" исполнить --определение "$6" --вход текст |
         jq -er '."результат"."значение" | fromjson | .rv64 | strings' > "$scratch/page.S"
-fi
+    ;;
+x86_64)
+    jq -ec '."машиннаяФорма" | objects' "$scratch/translation.json" |
+        jq -er -f "$6" > "$scratch/page.S"
+    ;;
+esac
 printf '\n.balign 4096, 0\n' >> "$scratch/page.S"
 "$llvm/clang" --target="$target" "${flags[@]}" -c "$scratch/page.S" -o "$scratch/page.o"
 [[ -z $("$llvm/llvm-nm" --undefined-only "$scratch/page.o") ]]

@@ -20,13 +20,17 @@ save_object() {
 graph=$(save_object "$here/программа.json")
 shared=$(save_object "$here/переводчик.json")
 rv_translator=$(save_object "$here/RISC-V/переводчик.json")
+x86_translator=$(save_object "$here/машинная-форма-x86_64.jq")
 examples=$(save_object "$here/входы.json")
 
 emit_variant() {
     local arch=$1 target=$2 abi=$3 features=$4 inputs=$5 recipe page
     shift 5
     local runner=("$probe" "$arch" "$scratch/$arch.bin" "$here/программа.json" "$here/переводчик.json")
-    if [[ $arch == rv64 ]]; then runner+=("$here/RISC-V/переводчик.json"); fi
+    case $arch in
+        rv64) runner+=("$here/RISC-V/переводчик.json") ;;
+        x86_64) runner+=("$here/машинная-форма-x86_64.jq") ;;
+    esac
     bash "$here/выпустить-машинную-страницу.sh" "${runner[@]}"
 
     page=$(save_object "$scratch/$arch.bin")
@@ -47,6 +51,9 @@ emit_variant aarch64 aarch64-none-elf aapcs64 '["a64"]' \
 emit_variant rv64 riscv64-none-elf lp64 '["i","m"]' \
     "$(jq -cn --args '$ARGS.positional' "$graph" "$shared" "$rv_translator" "$examples")" \
     -march=rv64im -mabi=lp64 -mno-relax >> "$scratch/variants"
+emit_variant x86_64 x86_64-none-elf sysv '["x86-64"]' \
+    "$(jq -cn --args '$ARGS.positional' "$graph" "$shared" "$x86_translator" "$examples")" \
+    -march=x86-64 >> "$scratch/variants"
 jq -s '{"схема":"fum.переносимый-образ.1","варианты":.}' "$scratch/variants" > "$scratch/образ.json"
 mkdir -- "$destination"
 cp -R -- "$scratch/образ.json" "$scratch/objects" "$destination/"

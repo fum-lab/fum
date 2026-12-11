@@ -3,7 +3,7 @@ import Foundation
 /// Индекс исполняемых страниц с содержимым и рецептами по отпечаткам.
 public struct ПереносимыйОбразFUMOS: Codable, Sendable {
     public enum Архитектура: String, Codable, Sendable {
-        case aarch64, rv64
+        case aarch64, rv64, x86_64
     }
 
     public struct Профиль: Codable, Equatable, Sendable {
