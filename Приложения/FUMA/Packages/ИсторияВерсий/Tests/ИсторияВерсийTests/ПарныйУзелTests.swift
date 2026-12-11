@@ -103,6 +103,29 @@ private func продолжитьВНовомПроцессе(_ каталог: 
     #expect(throws: (any Error).self) {
         try измерить([1], в: каталог, правыйВход: входы[2])
     }
+    let староеРешение = каталог.appendingPathComponent("решение-без-рецепта")
+    try FileManager.default.createDirectory(at: староеРешение, withIntermediateDirectories: false)
+    _ = try исходный.скопироватьПодтверждённое(в: староеРешение)
+    do {
+        let писатель = try Узел(открыть: староеРешение)
+        try #require(try писатель.принять(входы[0], поЗамерамПлотности: замеры,
+            пределРостаБайт: Int.max, бюджетПересчётаНс: 0) != nil)
+    }
+    let старыйЧитатель = try Узел(открыть: староеРешение, толькоЧтение: true)
+    let старыйВыбор = try #require(try старыйЧитатель.политикаСнимков()?.выборПлотности)
+    #expect(старыйВыбор.рецепт == nil)
+    #expect(старыйВыбор.замеры == замеры)
+    let назначение = староеРешение.appendingPathComponent("копии")
+    try FileManager.default.createDirectory(at: назначение, withIntermediateDirectories: false)
+    #expect(throws: ОтказИстории.неверныйВход) {
+        try старыйЧитатель.восстановитьИзмереннуюКопию(интервал: 2, в: назначение)
+    }
+    #expect(try FileManager.default.contentsOfDirectory(atPath: назначение.path).isEmpty)
+    let сохранённаяКопия = try Узел(открыть: каталог.appendingPathComponent("2"), толькоЧтение: true)
+    let старыйЗамер = try #require(старыйВыбор.замеры.first { $0.интервал == 2 })
+    #expect(try сохранённаяКопия.повторитьЗамерПлотности(старыйЗамер, пределЗамеров: 2).след
+        == старыйЗамер.след)
+
     let другойВход = Data(String(decoding: входы[2], as: UTF8.self)
         .replacingOccurrences(of: #""стало":4"#, with: #""стало":7"#).utf8)
     let другаяПапка = каталог.appendingPathComponent("другой-эпизод")
