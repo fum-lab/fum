@@ -285,25 +285,47 @@ func проверитьОкно(_ программа: URL, корень: URL, к
     }
 }
 
-/// Подаёт только пакет синтетического редактора в локальный echo-профиль модельного шага.
+/// Подаёт только пакет синтетического редактора в явно выбранный профиль модельного шага.
 func проверитьМодельныйВход(_ байтыПакета: Data, отпечаток: String, проба: String) throws {
     guard проба.hasPrefix("/") else { throw ОтказПроверки.аргументы }
+    let среда = ProcessInfo.processInfo.environment
+    let codex = среда["FUMA_TEST_CONTEXT_CODEX"]
+    let каталог = среда["FUMA_TEST_CONTEXT_CODEX_CATALOG"]
+    guard (codex == nil && каталог == nil) ||
+        (codex?.hasPrefix("/") == true && каталог?.hasPrefix("/") == true)
+    else { throw ОтказПроверки.аргументы }
     let ввод = String(decoding: байтыПакета, as: UTF8.self)
+    let провайдер: [String: String]
+    let сообщения: [[String: String]]
+    let аргументы: [String]
+    if let codex, let каталог {
+        провайдер = ["kind": "codex-cli", "id": "fum.codex-cli.model-only.v1",
+                     "model": "gpt-6.2-sol", "runtime": "codex-cli/0.174.0"]
+        сообщения = [
+            ["role": "system", "content": "Из синтетического JSON-пакета возьми целое поле обращение и верни только его десятичную запись."],
+            ["role": "user", "content": ввод],
+        ]
+        аргументы = ["codex-step", codex, каталог]
+    } else {
+        провайдер = ["kind": "stub", "id": "fum.deterministic-echo.v1",
+                     "model": "deterministic-echo", "runtime": "FUMPureModelStep/1"]
+        сообщения = [["role": "user", "content": ввод]]
+        аргументы = ["stdin"]
+    }
     let запрос: Объект = [
         "schema_version": 1, "invocation_id": "fixture-attention-context",
-        "provider": ["kind": "stub", "id": "fum.deterministic-echo.v1",
-                     "model": "deterministic-echo", "runtime": "FUMPureModelStep/1"],
-        "messages": [["role": "user", "content": ввод]],
+        "provider": провайдер,
+        "messages": сообщения,
         "response_format": "text",
-        "limits": ["max_output_bytes": 8192, "timeout_milliseconds": 1000],
+        "limits": ["max_output_bytes": codex == nil ? 8192 : 64, "timeout_milliseconds": codex == nil ? 1000 : 60000],
         "capabilities": ["tools": false, "files": false, "network": false],
     ]
     let процесс = Process()
     let вход = Pipe()
     let выход = Pipe()
     процесс.executableURL = URL(filePath: проба)
-    процесс.arguments = ["stdin"]
-    процесс.environment = ["PATH": "/usr/bin:/bin", "LC_ALL": "C"]
+    процесс.arguments = аргументы
+    if codex == nil { процесс.environment = ["PATH": "/usr/bin:/bin", "LC_ALL": "C"] }
     процесс.standardInput = вход
     процесс.standardOutput = выход
     try процесс.run()
@@ -312,7 +334,7 @@ func проверитьМодельныйВход(_ байтыПакета: Data
         if процесс.isRunning { процесс.terminate() }
         процесс.waitUntilExit()
     }
-    DispatchQueue.global().asyncAfter(deadline: .now() + .seconds(5)) {
+    DispatchQueue.global().asyncAfter(deadline: .now() + .seconds(codex == nil ? 5 : 70)) {
         if процесс.isRunning { процесс.terminate() }
     }
     try вход.fileHandleForWriting.write(contentsOf: JSONSerialization.data(withJSONObject: запрос, options: [.sortedKeys]))
@@ -323,10 +345,12 @@ func проверитьМодельныйВход(_ байтыПакета: Data
           let результат = try JSONSerialization.jsonObject(with: ответ) as? Объект,
           результат["invocation_id"] as? String == "fixture-attention-context",
           let вывод = результат["output"] as? Объект,
-          let текст = вывод["content"] as? String, Data(текст.utf8) == байтыПакета,
+          let текст = вывод["content"] as? String,
+          (codex == nil ? Data(текст.utf8) == байтыПакета : текст.trimmingCharacters(in: .whitespacesAndNewlines) == "0"),
           let входнойХэш = результат["input_sha256"] as? String
     else { throw ОтказПроверки.результат("модельный вход контекста") }
-    print("Контекст синтетического редактора принят локальным модельным шагом: SHA-256 пакета \(отпечаток), SHA-256 входа \(входнойХэш).")
+    let профиль = codex == nil ? "локальный echo" : "Codex CLI"
+    print("Контекст синтетического редактора принят (\(профиль)): SHA-256 пакета \(отпечаток), SHA-256 входа \(входнойХэш).")
 }
 
 func проверитьРедактор(_ сеанс: inout СеансПроверки, архивныйСеанс: UUID,
