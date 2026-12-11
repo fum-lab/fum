@@ -61,6 +61,10 @@ final class БудильникВнимания {
         Int64(clamping: DispatchTime.now().uptimeNanoseconds)
     }
 
+    var следующийСрок: Int64? {
+        состояние.режим == 1 ? состояние.точка : nil
+    }
+
     init(каталог: URL, определение: Data, цель: Наблюдение, срок: Int64, период: Int64 = 0) throws {
         guard (0...Int64.max / 4).contains(срок), (0...Int64.max / 4).contains(период),
               !цель.тип.isEmpty, !цель.адрес.isEmpty
