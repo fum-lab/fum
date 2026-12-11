@@ -1,8 +1,8 @@
 #!/bin/bash
 set -euo pipefail
 
-if [[ $# != 2 ]]; then
-    echo "Использование: $0 ios|visionos UUID-симулятора" >&2
+if [[ $# != 2 && ! ( $# == 3 && $3 == --внешнее-нажатие ) ]]; then
+    echo "Использование: $0 ios|visionos UUID-симулятора [--внешнее-нажатие]" >&2
     exit 64
 fi
 case $1 in
@@ -38,10 +38,21 @@ xcrun --sdk "$sdk" swiftc -target "$target" -sdk "$sdk_path" \
     "$dir/Проверка/Проверка.swift" \
     "$bin/FUMStructuringOperatorMemory.o" "$bin/МодельГлифа.o" -o "$app/Fixture"
 xcrun simctl install "$device" "$app"
-xcrun simctl launch "$device" "$id"
+attempts=30
+if [[ ${3:-} == --внешнее-нажатие ]]; then
+    attempts=90
+    SIMCTL_CHILD_FUMA_SCENE_EXTERNAL_CLICK=1 xcrun simctl launch "$device" "$id"
+else
+    xcrun simctl launch "$device" "$id"
+fi
 trap 'xcrun simctl terminate "$device" "$id" >/dev/null 2>&1 || true' EXIT
 data=$(xcrun simctl get_app_container "$device" "$id" data)
-for ((attempt = 0; attempt < 30; attempt++)); do
+ready_reported=0
+for ((attempt = 0; attempt < attempts; attempt++)); do
+    if [[ $ready_reported == 0 && -f "$data/Documents/ready" ]]; then
+        echo "Полотно готово к внешнему нажатию" >&2
+        ready_reported=1
+    fi
     if [[ -f "$data/Documents/result.json" ]]; then
         cp "$data/Documents/"{result.json,до.rgba,после.rgba} "$scratch/"
         jq -e 'select(.["редакция"] == [2])' "$scratch/result.json"

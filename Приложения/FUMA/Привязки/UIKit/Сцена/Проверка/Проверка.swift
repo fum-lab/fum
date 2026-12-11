@@ -42,18 +42,28 @@ final class ПроверкаСцены: UIResponder, UIWindowSceneDelegate {
         window = окно
         окно.makeKeyAndVisible()
         контроллер.view.layoutIfNeeded()
-        DispatchQueue.main.async {
-            self.проверить(сеанс, нажать: нажать)
+        Task { @MainActor in
+            await self.проверить(сеанс, нажать: нажать)
         }
     }
 
-    private func проверить(_ сеанс: СеансСценыUIKit, нажать: (CGPoint) -> Bool) {
+    private func проверить(_ сеанс: СеансСценыUIKit, нажать: (CGPoint) -> Bool) async {
         let полотно = сеанс.полотно
         полотно.layoutIfNeeded()
         let центр = CGPoint(x: полотно.bounds.midX, y: полотно.bounds.height * 0.75)
         let точкаЦвета = CGPoint(x: полотно.bounds.width * 0.65, y: полотно.bounds.height * 0.82)
         let до = кадр(полотно)
-        precondition(нажать(центр))
+        if ProcessInfo.processInfo.environment["FUMA_SCENE_EXTERNAL_CLICK"] == "1" {
+            let готовность = URL.documentsDirectory.appending(path: "ready")
+            try! Data().write(to: готовность, options: .atomic)
+            let предел = ContinuousClock.now.advanced(by: .seconds(85))
+            while сеанс.редакция == 0 && ContinuousClock.now < предел {
+                try? await Task.sleep(for: .milliseconds(50))
+            }
+            try? await Task.sleep(for: .milliseconds(500))
+        } else {
+            precondition(нажать(центр))
+        }
         precondition(сеанс.редакция == 1)
         let после = кадр(полотно)
         let ширина = Int(полотно.bounds.width.rounded(.up))
