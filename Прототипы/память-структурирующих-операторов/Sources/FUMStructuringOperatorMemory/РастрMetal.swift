@@ -2,6 +2,7 @@
 import CoreGraphics
 import Foundation
 import Metal
+import МодельГлифа
 import os
 
 /// Адаптер принимает только доверенную программу шейдера.
@@ -70,6 +71,19 @@ public struct РастрMetal {
         fileprivate var рёбра: [SIMD4<Float>] = []
         fileprivate var контуры: [Контур] = []
         public init() {}
+        /// Строит команды контура непосредственно из глифа выбранной редакции.
+        public mutating func добавить(
+            _ глиф: Глиф, программаКонтура: ОпределениеОператора, масштаб: Double, x: Double, y: Double
+        ) throws {
+            var сцена = self
+            for контур in глиф.контурнаяМодель.контуры {
+                let точки = контур.точки.map { [Int($0.икс), Int($0.игрек), $0.наКривой ? 1 : 0] }
+                let команды = try КонтурыSFNT.команды(точки, программа: программаКонтура)
+                try сцена.добавить(команды, масштаб: масштаб, x: x, y: y)
+            }
+            self = сцена
+        }
+
         public mutating func добавить(_ команды: [[Int]], масштаб: Double, x: Double, y: Double,
                                       зеркально: Bool = false) throws {
             guard (3...258).contains(команды.count), команды[0].first == 0, команды[0].count == 3,
