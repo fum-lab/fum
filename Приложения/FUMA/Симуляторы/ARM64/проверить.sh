@@ -285,6 +285,9 @@ case "${1:-}" in
         [[ ! -e "$output/vz" && ! -e "$output/FUMStructuringOperatorMemoryProbe" ]] || exit 2
         build_vz
         build_probe
+        bundle=FUMStructuringOperatorMemory_FUMStructuringOperatorMemory.bundle
+        [[ -d "$(dirname "$probe")/$bundle" && ! -e "$output/$bundle" ]] || exit 2
+        cp -R "$(dirname "$probe")/$bundle" "$output/$bundle"
         cp "$probe" "$output/FUMStructuringOperatorMemoryProbe"
         ;;
     --таймер|--таймер-gicv3|--журнал-таймера)
