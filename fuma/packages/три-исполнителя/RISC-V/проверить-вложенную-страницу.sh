@@ -2,7 +2,12 @@
 set -euo pipefail
 
 disk_mode=false
-if [[ ${1:-} == --с-диска ]]; then
+fault_mode=false
+if [[ ${1:-} == --промах ]]; then
+    fault_mode=true
+    disk_mode=true
+    shift
+elif [[ ${1:-} == --с-диска ]]; then
     disk_mode=true
     shift
 fi
@@ -111,6 +116,7 @@ for variant in "${variants[@]}"; do
         [[ $(wc -c < "$out/$variant.raw") == 20992 ]]
         disk_crc=$(/usr/bin/perl -MCompress::Raw::Zlib=crc32 -0777 -ne 'printf "0x%08x",crc32($_)' "$out/$variant.raw")
         flags+=("-DFUMA_NESTED_DISK_CRC=$disk_crc" "-DFUMA_NESTED_DISK_BYTES=20992")
+        if "$fault_mode"; then flags+=("-DFUMA_NESTED_FAULT"); fi
         if [[ $variant == bad-disk ]]; then
             printf Z | dd of="$out/$variant.raw" bs=1 seek=32 conv=notrunc 2>/dev/null
         fi
@@ -133,8 +139,13 @@ for variant in "${variants[@]}"; do
     if [[ $variant == normal ]]; then
         [[ $status == 0 ]]
         if "$computed"; then
-            [[ $(wc -c < "$out/$variant.page") == 4097 ]]
-            [[ $(tail -c 1 "$out/$variant.page") == 8 ]]
+            if "$fault_mode"; then
+                [[ $(wc -c < "$out/$variant.page") == 4098 ]]
+                [[ $(tail -c 2 "$out/$variant.page") == 81 ]]
+            else
+                [[ $(wc -c < "$out/$variant.page") == 4097 ]]
+                [[ $(tail -c 1 "$out/$variant.page") == 8 ]]
+            fi
             dd if="$out/$variant.page" of="$out/4440.bin" bs=4096 count=1 2>/dev/null
             cmp "$out/4440.bin" "$fixture/vz-page-4440.bin"
         else

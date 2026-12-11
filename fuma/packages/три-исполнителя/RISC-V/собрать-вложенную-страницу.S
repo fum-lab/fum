@@ -4,6 +4,39 @@
 .option norvc
 .option norelax
     li sp, 0x82000000
+#ifdef FUMA_NESTED_FAULT
+    j .Lstart_sv39
+#else
+    jal ra, .Lbuild_nested
+#endif
+.Lreport:
+    li s0, 0x81000000
+    li s1, 4096
+    li t0, 0x10000000
+.Lemit:
+    lbu t1, 0(s0)
+    sb t1, 0(t0)
+    addi s0, s0, 1
+    addi s1, s1, -1
+    bnez s1, .Lemit
+#ifdef FUMA_NESTED_RECIPE
+    addi t1, s9, '0'
+    sb t1, 0(t0)
+#endif
+#ifdef FUMA_NESTED_FAULT
+    addi t1, s11, '0'
+    sb t1, 0(t0)
+#endif
+    li t0, 0x100000
+    li t1, 0x5555
+    sw t1, 0(t0)
+.Lhalt:
+    wfi
+    j .Lhalt
+
+.Lbuild_nested:
+    addi sp, sp, -16
+    sd ra, 8(sp)
 #ifdef FUMA_NESTED_DISK_CRC
     jal ra, .Lread_journal
     lla a0, .Ljournal_buffer
@@ -18,25 +51,13 @@
     li a1, 0x81000000
     li a2, 0
     jal ra, .Lnested_resolve
-    li s0, 0x81000000
-    li s1, 4096
-    li t0, 0x10000000
-.Lemit:
-    lbu t1, 0(s0)
-    sb t1, 0(t0)
-    addi s0, s0, 1
-    addi s1, s1, -1
-    bnez s1, .Lemit
-#ifdef FUMA_NESTED_RECIPE
-    addi t1, s9, '0'
-    sb t1, 0(t0)
+    ld ra, 8(sp)
+    addi sp, sp, 16
+    ret
+
+#ifdef FUMA_NESTED_FAULT
+#include "промах-вложенной-страницы-sv39.S.inc"
 #endif
-    li t0, 0x100000
-    li t1, 0x5555
-    sw t1, 0(t0)
-.Lhalt:
-    wfi
-    j .Lhalt
 
 // a0: адрес, a1: отдельный целевой буфер, a2: глубина.
 .Lnested_resolve:
