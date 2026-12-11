@@ -1,3 +1,4 @@
+import Darwin
 import Foundation
 import FUMStructuringOperatorMemory
 import Testing
@@ -77,4 +78,73 @@ import Testing
     #expect(try сессия.квант() == .бюджет)
     #expect(try сессия.квант(отмена: true) == .отмена)
     #expect(сессия.ссылкаНаВерсию == доОстановки)
+}
+
+@Test func сессияПродолжаетсяПослеАварийнойОстановкиПроцесса() throws {
+    typealias Сессия = ДолговременнаяСессияFUMA
+    var корень = URL(fileURLWithPath: #filePath)
+    for _ in 0..<7 { корень.deleteLastPathComponent() }
+    let план = try Data(contentsOf: корень.appendingPathComponent("fuma/packages/история-версий/переход.json"))
+    let граф = try Data(contentsOf: корень.appendingPathComponent("fuma/packages/долговременная-сессия/квант.json"))
+    let каталог = try создатьКаталогПроверкиИстории("холодный-повтор-\(UUID())")
+    defer { try? FileManager.default.removeItem(at: каталог) }
+
+    func подготовить(_ имя: String) throws -> Сессия {
+        try FileManager.default.createDirectory(at: каталог.appendingPathComponent(имя), withIntermediateDirectories: false)
+        let сессия = try Сессия(каталог: каталог.appendingPathComponent(имя), план: план,
+                                 граф: граф, бюджет: 6, ёмкость: 2)
+        try сессия.принять(.init(идентификатор: "a1", стоимость: 2), в: 0)
+        try сессия.принять(.init(идентификатор: "a2", стоимость: 4), в: 0)
+        try сессия.принять(.init(идентификатор: "b1", стоимость: 1), в: 1)
+        return сессия
+    }
+
+    _ = try подготовить("авария")
+    let эталон = try подготовить("непрерывно")
+    try #require(эталон.квант() == .квант)
+    let подтверждено = эталон.состояние
+    try #require(эталон.квант() == .квант)
+    try #require(эталон.квант() == .бюджет)
+
+    func запустить(_ режим: String) throws -> Process {
+        let процесс = Process()
+        процесс.executableURL = программаПроверкиПовтораУзла()
+        процесс.arguments = [каталог.appendingPathComponent("авария").path, режим]
+        процесс.standardInput = FileHandle.nullDevice
+        try процесс.run()
+        return процесс
+    }
+
+    func ждать(_ условие: () -> Bool) -> Bool {
+        let часы = ContinuousClock()
+        let предел = часы.now.advanced(by: .seconds(10))
+        while !условие() && часы.now < предел { Thread.sleep(forTimeInterval: 0.01) }
+        return условие()
+    }
+
+    func убрать(_ процесс: Process) {
+        if процесс.isRunning { _ = kill(процесс.processIdentifier, SIGKILL) }
+        процесс.waitUntilExit()
+    }
+
+    let снимок = каталог.appendingPathComponent("авария/контрольная-точка.json")
+    let первый = try запустить("--квант-сессии-и-ждать")
+    defer { убрать(первый) }
+    try #require(ждать { !первый.isRunning || FileManager.default.fileExists(atPath: снимок.path) })
+    try #require(первый.isRunning)
+    let записано = try JSONDecoder().decode(Сессия.Состояние.self, from: Data(contentsOf: снимок))
+    #expect(записано == подтверждено)
+    try #require(kill(первый.processIdentifier, SIGKILL) == 0)
+    try #require(ждать { !первый.isRunning })
+    #expect(первый.terminationReason == .uncaughtSignal)
+    #expect(первый.terminationStatus == SIGKILL)
+
+    let второй = try запустить("--продолжить-сессию")
+    defer { убрать(второй) }
+    try #require(ждать { !второй.isRunning })
+    try #require(второй.terminationStatus == 0)
+
+    let архив = try Сессия(открыть: каталог.appendingPathComponent("авария"), толькоЧтение: true)
+    #expect(архив.состояние == эталон.состояние)
+    #expect(архив.ссылкаНаВерсию?.номер == эталон.ссылкаНаВерсию?.номер)
 }
