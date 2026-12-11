@@ -43,7 +43,7 @@ trap 'xcrun simctl terminate "$device" "$id" >/dev/null 2>&1 || true' EXIT
 data=$(xcrun simctl get_app_container "$device" "$id" data)
 for ((attempt = 0; attempt < 30; attempt++)); do
     if [[ -f "$data/Documents/result.json" ]]; then
-        cp "$data/Documents/result.json" "$scratch/result.json"
+        cp "$data/Documents/"{result.json,до.rgba,после.rgba} "$scratch/"
         jq -e 'select(.["редакция"] == [2])' "$scratch/result.json"
         exit 0
     fi

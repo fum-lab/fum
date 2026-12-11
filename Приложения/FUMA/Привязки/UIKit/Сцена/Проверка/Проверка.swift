@@ -52,11 +52,16 @@ final class ПроверкаСцены: UIResponder, UIWindowSceneDelegate {
         полотно.layoutIfNeeded()
         let центр = CGPoint(x: полотно.bounds.midX, y: полотно.bounds.height * 0.75)
         let точкаЦвета = CGPoint(x: полотно.bounds.width * 0.65, y: полотно.bounds.height * 0.82)
-        let до = пиксель(полотно, в: точкаЦвета)
+        let до = кадр(полотно)
         precondition(нажать(центр))
         precondition(сеанс.редакция == 1)
-        let после = пиксель(полотно, в: точкаЦвета)
-        precondition(до == [16, 48, 96, 255] && после == [16, 144, 64, 255])
+        let после = кадр(полотно)
+        let ширина = Int(полотно.bounds.width.rounded(.up))
+        let высота = Int(полотно.bounds.height.rounded(.up))
+        let начало = (Int(точкаЦвета.y) * ширина + Int(точкаЦвета.x)) * 4
+        let цветДо = Array(до[начало..<начало + 4])
+        let цветПосле = Array(после[начало..<начало + 4])
+        precondition(цветДо == [16, 48, 96, 255] && цветПосле == [16, 144, 64, 255])
         precondition((try? сеанс.нажать(адрес: "signal", редакцияНажатия: 0)) == false)
         precondition(!нажать(.zero))
         guard let кнопка = полотно.accessibilityElements?.first as? UIAccessibilityElement else {
@@ -66,29 +71,33 @@ final class ПроверкаСцены: UIResponder, UIWindowSceneDelegate {
         precondition(кнопка.accessibilityFrameInContainerSpace.contains(центр) && кнопка.accessibilityActivate())
         precondition(сеанс.редакция == 2)
         let отчёт = URL.documentsDirectory.appending(path: "result.json")
+        try! Data(до).write(to: URL.documentsDirectory.appending(path: "до.rgba"))
+        try! Data(после).write(to: URL.documentsDirectory.appending(path: "после.rgba"))
         let кодировщик = JSONEncoder()
         кодировщик.outputFormatting = [.sortedKeys]
-        try! кодировщик.encode(["редакция": [сеанс.редакция], "доRGBA": до.map(Int.init),
-                               "послеRGBA": после.map(Int.init)]).write(to: отчёт)
+        try! кодировщик.encode(["редакция": [сеанс.редакция], "размер": [ширина, высота], "доRGBA": цветДо.map(Int.init),
+                               "послеRGBA": цветПосле.map(Int.init)]).write(to: отчёт, options: .atomic)
     }
 
-    private func пиксель(_ полотно: ПолотноСценыUIKit, в точке: CGPoint) -> [UInt8] {
+    private func кадр(_ полотно: ПолотноСценыUIKit) -> [UInt8] {
+        let ширина = Int(полотно.bounds.width.rounded(.up))
+        let высота = Int(полотно.bounds.height.rounded(.up))
+        let размер = CGSize(width: ширина, height: высота)
         let формат = UIGraphicsImageRendererFormat()
         формат.scale = 1
         формат.opaque = true
         формат.preferredRange = .standard
-        let изображение = UIGraphicsImageRenderer(size: CGSize(width: 1, height: 1), format: формат).image { контекст in
-            контекст.cgContext.translateBy(x: -точке.x, y: -точке.y)
+        let изображение = UIGraphicsImageRenderer(size: размер, format: формат).image { _ in
             полотно.draw(полотно.bounds)
         }
-        var rgba = [UInt8](repeating: 0, count: 4)
+        var rgba = [UInt8](repeating: 0, count: ширина * высота * 4)
         rgba.withUnsafeMutableBytes { байты in
             guard let cg = изображение.cgImage, let пространство = CGColorSpace(name: CGColorSpace.sRGB),
-                  let проба = CGContext(data: байты.baseAddress, width: 1, height: 1, bitsPerComponent: 8,
-                    bytesPerRow: 4, space: пространство,
+                  let проба = CGContext(data: байты.baseAddress, width: ширина, height: высота, bitsPerComponent: 8,
+                    bytesPerRow: ширина * 4, space: пространство,
                     bitmapInfo: CGBitmapInfo.byteOrder32Big.rawValue | CGImageAlphaInfo.premultipliedLast.rawValue)
-            else { preconditionFailure("Не удалось прочитать пиксель UIKit") }
-            проба.draw(cg, in: CGRect(x: 0, y: 0, width: 1, height: 1))
+            else { preconditionFailure("Не удалось прочитать кадр UIKit") }
+            проба.draw(cg, in: CGRect(origin: .zero, size: размер))
         }
         return rgba
     }
