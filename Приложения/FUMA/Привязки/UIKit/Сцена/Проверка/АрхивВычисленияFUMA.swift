@@ -1,10 +1,11 @@
+import Darwin
 import Foundation
 import FUMStructuringOperatorMemory
 import КонтейнерНаблюдений
 
 enum АрхивВычисленияFUMA {
-    enum Режим: String { case запись, повтор, отказ }
-    enum Отказ: Error { case запись, несовпадение }
+    enum Режим: String { case запись, повтор, отказ, автономно }
+    enum Отказ: Error { case запись, несовпадение, сетьДоступна }
 
     private struct Запись: Codable {
         let определение: Data
@@ -18,6 +19,7 @@ enum АрхивВычисленияFUMA {
         let записей: Int
         let хэшЦепочки: String
         let результат: [UInt8]
+        let сетьЗапрещена: Bool
     }
 
     private static let имя = "ios-utf32le-v1"
@@ -37,6 +39,8 @@ enum АрхивВычисленияFUMA {
                 данные: каноническиеДанные(запись))
         case .повтор:
             break
+        case .автономно:
+            try проверитьЗапретСети()
         case .отказ:
             let операции = ФайловыеОперации(запись: { _, _ in throw Отказ.запись },
                 синхронизация: ФайловыеОперации.системные.синхронизация)
@@ -60,8 +64,29 @@ enum АрхивВычисленияFUMA {
               результат == байтыUTF32LE, граница.записей == 1
         else { throw Отказ.несовпадение }
         let отчёт = Отчёт(режим: режим.rawValue, pid: ProcessInfo.processInfo.processIdentifier,
-            записей: граница.записей, хэшЦепочки: граница.хэшЦепочки, результат: результат)
+            записей: граница.записей, хэшЦепочки: граница.хэшЦепочки, результат: результат,
+            сетьЗапрещена: режим == .автономно)
         let путь = документы.appending(path: "runtime-archive-\(режим.rawValue).json")
         try каноническиеДанные(отчёт).write(to: путь, options: .atomic)
+    }
+
+    private static func проверитьЗапретСети() throws {
+        let дескриптор = socket(AF_INET, SOCK_STREAM, 0)
+        if дескриптор < 0 {
+            guard errno == EPERM || errno == EACCES else { throw Отказ.сетьДоступна }
+            return
+        }
+        defer { close(дескриптор) }
+        var адрес = sockaddr_in()
+        адрес.sin_len = UInt8(MemoryLayout<sockaddr_in>.size)
+        адрес.sin_family = sa_family_t(AF_INET)
+        адрес.sin_port = UInt16(1).bigEndian
+        адрес.sin_addr.s_addr = UInt32(INADDR_LOOPBACK).bigEndian
+        let результат = withUnsafePointer(to: &адрес) { указатель in
+            указатель.withMemoryRebound(to: sockaddr.self, capacity: 1) {
+                connect(дескриптор, $0, socklen_t(MemoryLayout<sockaddr_in>.size))
+            }
+        }
+        guard результат == -1, errno == EPERM || errno == EACCES else { throw Отказ.сетьДоступна }
     }
 }

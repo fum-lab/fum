@@ -2,6 +2,25 @@ import SwiftUI
 import UIKit
 
 @main
+enum ЗапускПроверкиUIKit {
+    @MainActor static func main() {
+#if FUMA_SCENE_ARCHIVE
+        let аргументы = CommandLine.arguments
+        if аргументы.count == 3, аргументы[1] == "--автономный-повтор", аргументы[2].hasPrefix("/") {
+            do {
+                try АрхивВычисленияFUMA.проверить(.автономно,
+                    в: URL(filePath: аргументы[2], directoryHint: .isDirectory))
+            } catch {
+                FileHandle.standardError.write(Data("Автономный повтор: \(error)\n".utf8))
+                exit(2)
+            }
+            return
+        }
+#endif
+        UIApplicationMain(CommandLine.argc, CommandLine.unsafeArgv, nil, NSStringFromClass(ПроверкаUIKit.self))
+    }
+}
+
 final class ПроверкаUIKit: UIResponder, UIApplicationDelegate {
     func application(_ application: UIApplication, configurationForConnecting session: UISceneSession,
                      options: UIScene.ConnectionOptions) -> UISceneConfiguration {

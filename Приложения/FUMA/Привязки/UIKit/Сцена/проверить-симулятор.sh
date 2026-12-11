@@ -95,12 +95,30 @@ if [[ $mode == --архив-рантайма ]]; then
         запустить_шаг "$phase"
         [[ $(shasum -a 256 < "$archive_file") == "$sha" ]]
     done
-    jq -es 'map(.["режим"]) == ["запись","повтор","отказ"] and (map(.pid) | unique | length) == 3 and
+    runtime_env=()
+    for key in SIMULATOR_ROOT IPHONE_SIMULATOR_ROOT DYLD_ROOT_PATH DYLD_SHARED_CACHE_DIR \
+        CFFIXED_USER_HOME SIMULATOR_SHARED_RESOURCES_DIRECTORY; do
+        value=$(xcrun simctl getenv "$device" "$key")
+        [[ -n "$value" ]]
+        runtime_env+=("$key=$value")
+    done
+    if /usr/bin/env "${runtime_env[@]}" "$installed/Fixture" \
+        --автономный-повтор "$data/Documents" 2>"$scratch/проверка-сети.log"; then
+        echo 'Контрольный процесс неожиданно лишён сети' >&2
+        exit 1
+    fi
+    grep -Fxq 'Автономный повтор: сетьДоступна' "$scratch/проверка-сети.log"
+    /usr/bin/sandbox-exec -p '(version 1) (allow default) (deny network*)' \
+        /usr/bin/env "${runtime_env[@]}" "$installed/Fixture" --автономный-повтор "$data/Documents"
+    [[ $(shasum -a 256 < "$archive_file") == "$sha" ]]
+    cp "$data/Documents/runtime-archive-автономно.json" "$scratch/"
+    jq -es 'map(.["режим"]) == ["запись","повтор","отказ","автономно"] and (map(.pid) | unique | length) == 4 and
         all(.[]; .["записей"] == 1 and .["результат"] == [65,0,0,0,81,4,0,0,66,246,1,0]) and
-        (map(.["хэшЦепочки"]) | unique | length) == 1' \
-        "$scratch/"runtime-archive-{запись,повтор,отказ}.json >/dev/null
+        (map(.["хэшЦепочки"]) | unique | length) == 1 and
+        map(.["сетьЗапрещена"]) == [false,false,false,true]' \
+        "$scratch/"runtime-archive-{запись,повтор,отказ,автономно}.json >/dev/null
     printf 'SHA-256 неизменного сегмента %s\n' "${sha%% *}"
-    jq -cs . "$scratch/"runtime-archive-{запись,повтор,отказ}.json
+    jq -cs . "$scratch/"runtime-archive-{запись,повтор,отказ,автономно}.json
     exit 0
 fi
 touch "$scratch/start"
