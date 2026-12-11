@@ -282,6 +282,8 @@ struct ОтладочныйMCPРедактора {
                                    обязательные: ["target", "source", "revision"])],
         ]
         if сеанс.изолированнаяПроверкаMCP {
+            схемы.append(["name": "editor_test_scene_click", "description": "Послать событие указателя AppKit",
+                "inputSchema": объект(["x": целое, "y": целое], обязательные: ["x", "y"])])
             схемы.append(["name": "editor_scene_state", "description": "Адрес, подпись и редакция кнопки сцены",
                 "inputSchema": объект([:])])
             схемы.append(["name": "editor_scene_press", "description": "Нажать кнопку сцены по адресу и редакции",
@@ -637,6 +639,14 @@ struct ОтладочныйMCPРедактора {
             } catch {
                 return отказИнструмента(id, "Ошибка архивного указания")
             }
+        case "editor_test_scene_click" where сеанс.изолированнаяПроверкаMCP:
+            do {
+                guard Set(аргументы.keys) == ["x", "y"], let x = аргументы["x"] as? Int,
+                      let y = аргументы["y"] as? Int else { throw ОтказИстории.неверныйВход }
+                try сеанс.проверитьЩелчокСцены(x: x, y: y)
+                return результатИнструмента(id, "Событие AppKit доставлено",
+                    ["revision": сеанс.редакцияСцены, "frame": сеанс.номерКадра])
+            } catch { return отказИнструмента(id, "Неверная точка сцены") }
         case "editor_scene_state" where сеанс.изолированнаяПроверкаMCP:
             guard аргументы.isEmpty, let кнопка = сеанс.кнопкаСцены
             else { return отказИнструмента(id, "У сцены нет доступной кнопки") }

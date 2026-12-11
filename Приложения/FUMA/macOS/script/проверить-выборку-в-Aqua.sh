@@ -1,13 +1,14 @@
 #!/bin/bash
 set -euo pipefail
 
-if [[ $# != 3 || $1 != /* || $2 != /* || $3 != /* ]]; then
-    echo "Использование: $0 /путь/к/стенду /путь/к/fum-text-window /путь/к/пустому-каталогу" >&2
+if [[ $# -lt 3 || $1 != /* || $2 != /* || $3 != /* ]]; then
+    echo "Использование: $0 /путь/к/стенду /путь/к/fum-text-window /путь/к/пустому-каталогу [аргументы стенда]" >&2
     exit 64
 fi
 checker=$1
 editor=$2
 archive=$3
+shift 3
 root=$(cd "$(dirname "$0")/../../../.." && pwd -P)
 scratch=$(mktemp -d "${TMPDIR:-/tmp}/fum-history-aqua.XXXXXXXX")
 app="$scratch/Fixture.app"
@@ -65,4 +66,4 @@ PROXY
 
 chmod 700 "$contents/MacOS/fum-history-fixture" "$scratch/proxy"
 echo "Диагностика LaunchServices: $scratch" >&2
-exec /usr/bin/time -p "$checker" "$root" "$scratch/proxy" "$archive"
+exec /usr/bin/time -p "$checker" "$root" "$scratch/proxy" "$archive" "$@"

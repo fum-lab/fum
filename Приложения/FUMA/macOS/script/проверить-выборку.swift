@@ -147,7 +147,7 @@ struct СеансПроверки {
             "editor_replay_input_record", "editor_read_size_feed", "editor_replay_scroll", "editor_replay_layout", "editor_measure_input",
             "editor_test_surface", "editor_test_attention", "editor_test_delayed_pointer",
             "editor_test_pixels", "editor_test_restore_pointer", "editor_snapshot_history", "editor_test_continue_history",
-            "editor_scene_state", "editor_scene_press"]
+            "editor_scene_state", "editor_scene_press", "editor_test_scene_click"]
         else { throw ОтказПроверки.результат("список инструментов") }
     }
 
@@ -1916,6 +1916,22 @@ func выполнить() throws {
                   снимок["firstPixelBGRA"] as? [Int] == [255, 255, 255, 255],
                   снимок["lastPixelBGRA"] as? [Int] == [0, 128, 255, 255]
             else { throw ОтказПроверки.результат("углы скомпонованного кадра: \(снимок)") }
+            guard let ширина = снимок["width"] as? Int, let высота = снимок["height"] as? Int,
+                  let прежнийХэш = снимок["sha256"] as? String, let запись = снимок["record"] as? Int
+            else { throw ОтказПроверки.результат("адрес предъявления кнопки") }
+            let щелчок = try сеанс.инструмент("editor_test_scene_click", ["x": ширина / 2, "y": высота * 3 / 4])
+            guard щелчок["revision"] as? Int == 1, let следующийКадр = щелчок["frame"] as? Int,
+                  следующийКадр == кадр + 1
+            else { throw ОтказПроверки.результат("щелчок AppKit по кнопке") }
+            try сеанс.ждатьКадр(следующийКадр)
+            let новый = try сеанс.инструмент("editor_test_pixels", [:])
+            guard новый["frame"] as? Int == следующийКадр, новый["source"] as? String == "текстураMetal",
+                  let новаяЗапись = новый["record"] as? Int, новаяЗапись > запись,
+                  let новыйХэш = новый["sha256"] as? String, новыйХэш != прежнийХэш,
+                  новый["firstPixelBGRA"] as? [Int] == снимок["firstPixelBGRA"] as? [Int],
+                  новый["lastPixelBGRA"] as? [Int] == снимок["lastPixelBGRA"] as? [Int]
+            else { throw ОтказПроверки.результат("щелчок не изменил предъявленный слой") }
+            print("Щелчок AppKit: редакция 0 → 1, кадр \(кадр) → \(следующийКадр), текстура Metal изменилась.")
         }
         print(нуженПоказ ? "FUMA: верхний угол белый, нижний показывает сцену."
             : "FUMA: снимок сцены загружен, ввод принят.")
