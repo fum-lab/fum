@@ -169,6 +169,17 @@ struct FUMStructuringOperatorMemoryProbe {
         try ВосстановлениеСтраницы.дописатьКаталог(arguments)
         return
       }
+      if arguments.first == "происхождение-sfnt" {
+        guard arguments.count == 1 else { throw CocoaError(.fileReadInvalidFileName) }
+        let данные = try КонечныйВвод.прочитатьШрифт(.standardInput)
+        do {
+          try вывестиОтчёт(ОператорРазбораSFNT.выполнитьСПроисхождением(Array(данные)))
+        } catch let отказ as ДиагностикаКаталогаSFNT {
+          try FileHandle.standardError.write(contentsOf: байтыОтчёта(отказ))
+          exit(EXIT_FAILURE)
+        }
+        return
+      }
       if arguments.first == "перенос-страницы" {
         try ФайловыйПеренос.выполнить(arguments)
         return
@@ -296,6 +307,7 @@ struct FUMStructuringOperatorMemoryProbe {
             FUMStructuringOperatorMemoryProbe fixture <scenario-id>
             FUMStructuringOperatorMemoryProbe --help
             FUMStructuringOperatorMemoryProbe операции-json
+            FUMStructuringOperatorMemoryProbe происхождение-sfnt < шрифт.ttf
             FUMStructuringOperatorMemoryProbe исполнить --определение <JSON> --вход байты|текст|скаляры [--профиль]
             FUMStructuringOperatorMemoryProbe повторить-параллельно <файл-записи>
             FUMStructuringOperatorMemoryProbe сравнить-графы <файл-записи> <граф-кандидат.json>

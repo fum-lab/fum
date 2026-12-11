@@ -1,12 +1,13 @@
 import Foundation
 
-public struct ПолеSFNT: Equatable, Sendable {
+public struct ПолеSFNT: Equatable, Encodable, Sendable {
   public let значение: UInt64
   public let диапазонИсходныхБайтов: Range<Int>
 }
 
-public struct ТаблицаSFNT: Equatable, Sendable {
+public struct ТаблицаSFNT: Equatable, Encodable, Sendable {
   public let тег: String
+  public let диапазонТега: Range<Int>
   public let контрольнаяСумма: ПолеSFNT
   public let смещение: ПолеSFNT
   public let длина: ПолеSFNT
@@ -17,7 +18,7 @@ public struct ТаблицаSFNT: Equatable, Sendable {
   }
 }
 
-public struct ЗаголовокSFNT: Equatable, Sendable {
+public struct ЗаголовокSFNT: Equatable, Encodable, Sendable {
   public let версия: ПолеSFNT
   public let числоТаблиц: ПолеSFNT
   public let таблицы: [ТаблицаSFNT]
@@ -33,10 +34,53 @@ public enum ОшибкаSFNT: Error, Equatable, Sendable {
   case повторТега(String)
 }
 
+/// Диапазоны отсчитываются в байтах от начала исходного файла.
+public struct ПроисхождениеКаталогаSFNT: Equatable, Encodable, Sendable {
+  public struct Определение: Equatable, Encodable, Sendable {
+    public let идентификатор: String
+    public let версия: Int
+    public let sha256: String
+  }
+
+  public struct Ссылка: Equatable, Encodable, Sendable {
+    public let номерЗаписи: Int
+    public let поляСсылки, данные: Range<Int>
+  }
+
+  public struct Порция: Equatable, Encodable, Sendable {
+    public let байты: Range<Int>
+    public let шаги: [СледШагаОператора]
+  }
+
+  public let схема = "fum.происхождение-каталога-sfnt.1"
+  public let sha256Входа: String
+  public let размерВхода: Int
+  public let определение: Определение
+  public let каталог: ЗаголовокSFNT
+  public let ссылки: [Ссылка]
+  public let неразобранныеДиапазоны: [Range<Int>]
+  public let порции: [Порция]
+}
+
+public struct ДиагностикаКаталогаSFNT: Error, Encodable, Sendable {
+  public enum Код: String, Encodable, Sendable {
+    case усечениеЗаголовка, невернаяПодпись, недопустимоеЧислоТаблиц, обрезанКаталог
+    case неверныйТег, повторТега, выходТаблицыЗаВход, таблицаВЗаголовке
+  }
+
+  public let код: Код
+  /// Для усечения включает требуемые байты за концом файла.
+  public let байты: Range<Int>
+  fileprivate let причина: any Error
+
+  private enum CodingKeys: String, CodingKey { case код, байты }
+}
+
 /// Разбирает только заголовок и каталог SFNT TrueType.
 public enum ОператорРазбораSFNT {
-  private static let программа = Result {
-    try ОпределениеОператора.разобрать(РесурсыОпределений.прочитать("каталог-sfnt"))
+  private static let ресурс = Result {
+    let данные = try РесурсыОпределений.прочитать("каталог-sfnt")
+    return (программа: try ОпределениеОператора.разобрать(данные), sha256: sha256Hex(данные))
   }
 
   private struct ВходЗаголовка: Encodable {
@@ -61,17 +105,51 @@ public enum ОператорРазбораSFNT {
   }
 
   public static func выполнить(_ байты: [UInt8]) throws -> ЗаголовокSFNT {
+    do {
+      return try разобратьКаталог(байты, наблюдать: nil).каталог
+    } catch let отказ as ДиагностикаКаталогаSFNT {
+      throw отказ.причина
+    }
+  }
+
+  public static func выполнитьСПроисхождением(_ байты: [UInt8]) throws -> ПроисхождениеКаталогаSFNT {
+    var порции: [ПроисхождениеКаталогаSFNT.Порция] = []
+    let (каталог, конец) = try разобратьКаталог(байты) { порции.append($0) }
+    let ресурс = try ресурс.get()
+    var остаток = [6..<12]
+    if конец < байты.count { остаток.append(конец..<байты.count) }
+    return .init(sha256Входа: sha256Hex(Data(байты)), размерВхода: байты.count,
+      определение: .init(идентификатор: ресурс.программа.идентификатор,
+        версия: ресурс.программа.версия, sha256: ресурс.sha256),
+      каталог: каталог,
+      ссылки: каталог.таблицы.enumerated().map { номер, таблица in
+        .init(номерЗаписи: номер,
+          поляСсылки: таблица.смещение.диапазонИсходныхБайтов.lowerBound..<таблица.длина.диапазонИсходныхБайтов.upperBound,
+          данные: Int(таблица.диапазонДанных.lowerBound)..<Int(таблица.диапазонДанных.upperBound))
+      },
+      неразобранныеДиапазоны: остаток, порции: порции)
+  }
+
+  private static func разобратьКаталог(
+    _ байты: [UInt8], наблюдать: ((ПроисхождениеКаталогаSFNT.Порция) -> Void)?
+  ) throws -> (каталог: ЗаголовокSFNT, конец: Int) {
+    let конецПрефикса = min(12, байты.count)
     let заголовок: Заголовок = try разобрать(
-      ВходЗаголовка(префикс: Array(байты.prefix(12)), размер: байты.count))
+      ВходЗаголовка(префикс: Array(байты.prefix(конецПрефикса)), размер: байты.count),
+      байты: 0..<конецПрефикса, наблюдать: наблюдать)
     switch заголовок.отказ {
     case 0: break
     case 1: throw ошибкаЧтения(0, 4, байты.count)
-    case 2: throw ОшибкаSFNT.невернаяПодпись
+    case 2:
+      throw ДиагностикаКаталогаSFNT(код: .невернаяПодпись, байты: 0..<4, причина: ОшибкаSFNT.невернаяПодпись)
     case 3: throw ошибкаЧтения(4, 2, байты.count)
-    case 4: throw ОшибкаSFNT.недопустимоеЧислоТаблиц(значение: заголовок.число)
+    case 4:
+      throw ДиагностикаКаталогаSFNT(код: .недопустимоеЧислоТаблиц, байты: 4..<6,
+        причина: ОшибкаSFNT.недопустимоеЧислоТаблиц(значение: заголовок.число))
     case 5: throw ошибкаЧтения(6, 6, байты.count)
     case 6:
-      throw ОшибкаSFNT.обрезанКаталог(требуетсяДоБайта: заголовок.конец, размерВхода: байты.count)
+      throw ДиагностикаКаталогаSFNT(код: .обрезанКаталог, байты: байты.count..<заголовок.конец,
+        причина: ОшибкаSFNT.обрезанКаталог(требуетсяДоБайта: заголовок.конец, размерВхода: байты.count))
     default: throw ОшибкаИсполнения("sfnt", "Неизвестный отказ заголовка")
     }
 
@@ -83,43 +161,57 @@ public enum ОператорРазбораSFNT {
         Array(байты[$0..<($0 + 16)])
       }
       let поля: [Запись] = try разобрать(
-        ВходЗаписей(записи: записи, размер: байты.count, конец: заголовок.конец))
+        ВходЗаписей(записи: записи, размер: байты.count, конец: заголовок.конец),
+        байты: началоПорции..<конецПорции, наблюдать: наблюдать)
       for (индекс, запись) in поля.enumerated() {
         let начало = началоПорции + 16 * индекс
-        guard запись.тег.allSatisfy({ (0x20...0x7e).contains($0) }),
-          let тег = String(bytes: запись.тег, encoding: .ascii)
-        else { throw ОшибкаSFNT.невернаяПодпись }
-        guard теги.insert(тег).inserted else { throw ОшибкаSFNT.повторТега(тег) }
+        if let индекс = запись.тег.firstIndex(where: { !(0x20...0x7e).contains($0) }) {
+          let позиция = начало + индекс
+          throw ДиагностикаКаталогаSFNT(код: .неверныйТег, байты: позиция..<(позиция + 1),
+            причина: ОшибкаSFNT.невернаяПодпись)
+        }
+        let тег = String(decoding: запись.тег, as: UTF8.self)
+        let диапазонТега = начало..<(начало + 4)
+        guard теги.insert(тег).inserted else {
+          throw ДиагностикаКаталогаSFNT(код: .повторТега, байты: диапазонТега, причина: ОшибкаSFNT.повторТега(тег))
+        }
         switch запись.отказ {
         case 0: break
         case 1:
-          throw ОшибкаSFNT.переполнениеТаблицы(тег: тег, смещение: запись.смещение, длина: запись.длина)
-        case 2: throw ОшибкаSFNT.таблицаВЗаголовке(тег: тег)
+          throw ДиагностикаКаталогаSFNT(код: .выходТаблицыЗаВход, байты: (начало + 8)..<(начало + 16),
+            причина: ОшибкаSFNT.переполнениеТаблицы(тег: тег, смещение: запись.смещение, длина: запись.длина))
+        case 2:
+          throw ДиагностикаКаталогаSFNT(код: .таблицаВЗаголовке, байты: (начало + 8)..<(начало + 12),
+            причина: ОшибкаSFNT.таблицаВЗаголовке(тег: тег))
         default: throw ОшибкаИсполнения("sfnt", "Неизвестный отказ записи")
         }
         таблицы.append(.init(
-          тег: тег,
+          тег: тег, диапазонТега: диапазонТега,
           контрольнаяСумма: поле(запись.контрольнаяСумма, начало + 4, 4),
           смещение: поле(запись.смещение, начало + 8, 4),
           длина: поле(запись.длина, начало + 12, 4)))
       }
     }
-    return .init(версия: поле(заголовок.версия, 0, 4), числоТаблиц: поле(заголовок.число, 4, 2),
-      таблицы: таблицы)
+    return (.init(версия: поле(заголовок.версия, 0, 4), числоТаблиц: поле(заголовок.число, 4, 2),
+      таблицы: таблицы), заголовок.конец)
   }
 
-  private static func разобрать<Вход: Encodable, Выход: Decodable>(_ вход: Вход) throws -> Выход {
+  private static func разобрать<Вход: Encodable, Выход: Decodable>(
+    _ вход: Вход, байты: Range<Int>, наблюдать: ((ПроисхождениеКаталогаSFNT.Порция) -> Void)?
+  ) throws -> Выход {
     let данные = try каноническиеДанные(вход)
-    let ответ = try AutomationExecutor.выполнить(программа.get(),
+    let ответ = try AutomationExecutor.выполнить(ресурс.get().программа,
       вход: .текст(String(decoding: данные, as: UTF8.self)))
+    наблюдать?(.init(байты: байты, шаги: ответ.шаги))
     guard case .текст(let текст) = ответ.результат else {
       throw ОшибкаИсполнения("sfnt", "Не получен ответ графа каталога")
     }
     return try JSONDecoder().decode(Выход.self, from: Data(текст.utf8))
   }
 
-  private static func ошибкаЧтения(_ смещение: Int, _ длина: Int, _ размер: Int) -> ОшибкаЧтенияБайтов {
-    .внеВхода(смещение: смещение, числоБайтов: длина, размерВхода: размер)
+  private static func ошибкаЧтения(_ смещение: Int, _ длина: Int, _ размер: Int) -> ДиагностикаКаталогаSFNT {
+    .init(код: .усечениеЗаголовка, байты: смещение..<(смещение + длина),
+      причина: ОшибкаЧтенияБайтов.внеВхода(смещение: смещение, числоБайтов: длина, размерВхода: размер))
   }
 
   private static func поле(_ значение: UInt64, _ смещение: Int, _ длина: Int) -> ПолеSFNT {
