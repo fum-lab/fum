@@ -1,4 +1,3 @@
-import CryptoKit
 import Foundation
 
 /// Закреплённое определение и данные, владеющие семантикой границ редактора.
@@ -84,7 +83,7 @@ public struct ПрофильГрафемFUMA: Sendable {
         let идентичность = Идентичность(поток: поток)
         func проверить(_ данные: Data, _ отпечаток: String, _ имя: String) throws {
             guard данные.count <= 256 * 1024 else { throw Отказ.размерВхода }
-            let sha256 = SHA256.hash(data: данные).map { String(format: "%02x", $0) }.joined()
+            let sha256 = байтыSHA256(данные).map { String(format: "%02x", $0) }.joined()
             guard sha256 == отпечаток else { throw Отказ.отпечаток(имя) }
         }
         try проверить(ресурсы.граф, идентичность.sha256Графа, поток ? "поток-графем.json" : "графемы.json")

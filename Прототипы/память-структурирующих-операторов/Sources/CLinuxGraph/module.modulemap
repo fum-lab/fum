@@ -1,0 +1,5 @@
+module CLinuxGraph [system] {
+    header "Поддержка.h"
+    link "crypto"
+    export *
+}

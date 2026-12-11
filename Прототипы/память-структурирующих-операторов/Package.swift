@@ -21,9 +21,13 @@ let package = Package(
     .package(name: "МодельГлифа", path: "../../Приложения/FUMA/Packages/МодельГлифа"),
   ],
   targets: [
+    .systemLibrary(name: "CLinuxGraph", pkgConfig: "libcrypto", providers: [.apt(["libssl-dev"])]),
     .target(
       name: "FUMStructuringOperatorMemory",
-      dependencies: [.product(name: "МодельГлифа", package: "МодельГлифа")],
+      dependencies: [
+        .product(name: "МодельГлифа", package: "МодельГлифа"),
+        .target(name: "CLinuxGraph", condition: .when(platforms: [.linux])),
+      ],
       path: "Sources/FUMStructuringOperatorMemory",
       resources: [
         .copy("Фикстуры"),

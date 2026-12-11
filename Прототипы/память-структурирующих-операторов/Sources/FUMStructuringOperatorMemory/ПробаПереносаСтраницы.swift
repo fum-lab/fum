@@ -1,4 +1,3 @@
-import CryptoKit
 import Foundation
 
 // Фикстура протокола переноса для модели и файловой пробы.
@@ -36,7 +35,7 @@ package struct ПробаПереносаСтраницы {
     }
 
     private static func отпечаток(_ данные: Data) -> Data {
-        Data(SHA256.hash(data: данные))
+        Data(байтыSHA256(данные))
     }
 
     package static let размерБлока = 4096

@@ -1,4 +1,3 @@
-import CryptoKit
 import Foundation
 
 public struct ПрофильВводаРедактораFUMA: Codable, Equatable, Sendable {
@@ -13,7 +12,7 @@ public struct ПрофильВводаРедактораFUMA: Codable, Equatable
     }
 
     public func отпечаток() throws -> String {
-        try SHA256.hash(data: каноническиеДанные(self)).map { String(format: "%02x", $0) }.joined()
+        try байтыSHA256(каноническиеДанные(self)).map { String(format: "%02x", $0) }.joined()
     }
 
     var композицияKeyboard: Data? = nil

@@ -1,5 +1,9 @@
-import CryptoKit
+#if canImport(Darwin)
 import Darwin
+#elseif os(Linux)
+import CLinuxGraph
+import Glibc
+#endif
 import Foundation
 
 /// Языковой профиль с обязательным доказательством происхождения до исполнения.
@@ -274,7 +278,7 @@ public struct ВоспроизводимыйГраф: Sendable {
         let утраченныеЧтения = было.доступны.filter { ключ in
           программа.чтения.contains(ключ) && после[ключ] == nil
         }
-        let отпечаток = SHA256.hash(data: программа.программа).map { String(format: "%02x", $0) }.joined()
+        let отпечаток = байтыSHA256(программа.программа).map { String(format: "%02x", $0) }.joined()
         return ПредпросмотрУтраты.Проверка(отпечатокГрафа: отпечаток, доступенДо: было.полное,
           доступенПосле: стало.полное, утраченныеЧтения: утраченныеЧтения,
           недостаётПосле: стало.отсутствуют, несовместимыПосле: стало.несовместимы)
@@ -303,7 +307,14 @@ public struct ВоспроизводимыйГраф: Sendable {
       defer { try? менеджер.removeItem(at: подготовка) }
       let временный = подготовка.appendingPathComponent("запись")
       _ = try кандидат.записать(String(decoding: байты, as: UTF8.self), в: временный)
-      guard renamex_np(временный.path, файл.path, UInt32(RENAME_EXCL)) == 0 else {
+#if canImport(Darwin)
+      let итогПубликации = renamex_np(временный.path, файл.path, UInt32(RENAME_EXCL))
+#elseif os(Linux)
+      let итогПубликации = временный.path.withCString { источник in
+        файл.path.withCString { цель in fum_rename_exclusive(источник, цель) }
+      }
+#endif
+      guard итогПубликации == 0 else {
         throw POSIXError(POSIXErrorCode(rawValue: errno) ?? .EIO)
       }
     }
@@ -428,7 +439,9 @@ public struct ВоспроизводимыйГраф: Sendable {
   private static func прочитать(_ файл: URL, ожидается: Data?, отпечаток: String? = nil) throws -> Запись {
     guard файл.isFileURL else { throw ОшибкаИсполнения("запись", "Нужен локальный файл") }
     let доступ = ожидается == nil ? O_RDONLY : O_RDWR | O_CREAT | O_EXCL
-    let дескриптор = open(файл.path, доступ | O_CLOEXEC | O_NOFOLLOW | O_NONBLOCK, 0o600)
+    let дескриптор = файл.path.withCString { путь in
+      open(путь, доступ | O_CLOEXEC | O_NOFOLLOW | O_NONBLOCK, mode_t(0o600))
+    }
     guard дескриптор >= 0 else { throw POSIXError(POSIXErrorCode(rawValue: errno) ?? .EIO) }
     let носитель = FileHandle(fileDescriptor: дескриптор, closeOnDealloc: true)
     var данные = Data()

@@ -1,4 +1,3 @@
-import CryptoKit
 import Foundation
 
 public enum OperatorMemoryError: Error, Equatable, Sendable {
@@ -631,7 +630,7 @@ public struct ScenarioReport: Codable, Equatable, Sendable {
 }
 
 public func sha256Digest(_ data: Data) -> String {
-  let digest = SHA256.hash(data: data)
+  let digest = байтыSHA256(data)
   return "sha256:" + digest.map { String(format: "%02x", $0) }.joined()
 }
 

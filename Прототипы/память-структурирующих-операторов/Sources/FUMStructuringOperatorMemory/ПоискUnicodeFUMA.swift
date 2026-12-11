@@ -1,4 +1,3 @@
-import CryptoKit
 import Foundation
 
 /// Поиск сравнивает NFC-ключи целых графем. Адрес относится к исходному UTF-8.
@@ -106,7 +105,7 @@ public struct ПоискUnicodeFUMA: Sendable {
             отпечатки.append((словарь, "b5eaa559d7612787517fdd7b7ca7e739a655d72bafdb1228fffd453694f709c9"))
         }
         for (данные, ожидаемый) in отпечатки {
-            let отпечаток = SHA256.hash(data: данные).map { String(format: "%02x", $0) }.joined()
+            let отпечаток = байтыSHA256(данные).map { String(format: "%02x", $0) }.joined()
             guard отпечаток == ожидаемый else {
                 throw ОшибкаИсполнения("профиль-поиска", "Отпечаток определения NFC не совпал")
             }
