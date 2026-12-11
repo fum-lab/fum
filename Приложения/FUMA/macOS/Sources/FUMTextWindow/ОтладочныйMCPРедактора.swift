@@ -117,25 +117,33 @@ struct ОтладочныйMCPРедактора {
 
     func приИзмененииДоски(_ действие: @escaping () -> Void) { лентаДоски.изменение = действие }
 
-    func прочитатьДоску(_ данные: Data, прошлоНс: Int64) throws -> Data? {
+    func прочитатьДоску(_ данные: Data, прошлоНс: Int64, отмена: Bool) throws -> Data? {
         guard let запрос = try JSONSerialization.jsonObject(with: данные) as? Объект,
               let имя = запрос["name"] as? String,
               ["editor_read_board", "editor_read_board_feed"].contains(имя),
               let аргументы = запрос["arguments"] as? Объект
         else { throw ОтказИстории.неверныйВход }
-        let результат = вызвать(1, имя: имя, аргументы: аргументы)
+        let ждать = имя == "editor_read_board_feed" && запрос["wait"] as? Bool == true
+        var результат = отмена ? результатИнструмента(1, "Ожидание отменено", [:])
+            : вызвать(1, имя: имя, аргументы: аргументы)
         let ответ = результат["result"] as? Объект
         let содержимое = ответ?["structuredContent"] as? Объект
         let события = содержимое?["events"] as? [Any]
         let вход = try JSONSerialization.data(withJSONObject: [
-            "ждать": имя == "editor_read_board_feed" && (запрос["wait"] as? Bool == true),
+            "ждать": ждать,
             "готовОтвет": ответ?["isError"] as? Bool != false || содержимое?["snapshot"] != nil || события?.isEmpty != true,
-            "прошлоНс": прошлоНс
+            "прошлоНс": прошлоНс, "отмена": отмена
         ])
         let решение = try AutomationExecutor.выполнить(сеанс.ожиданиеДоски,
             вход: .текст(String(decoding: вход, as: UTF8.self))).результат
         guard case .текст(let значение) = решение else { throw ОтказИстории.неверныйВход }
-        if try JSONDecoder().decode(Bool.self, from: Data(значение.utf8)) { return nil }
+        let состояние = try JSONDecoder().decode(String.self, from: Data(значение.utf8))
+        if состояние == "ждать" { return nil }
+        if ждать, var ответ, var содержимое {
+            содержимое["wait"] = ["elapsedNs": прошлоНс, "outcome": состояние]
+            ответ["structuredContent"] = содержимое
+            результат["result"] = ответ
+        }
         return try JSONSerialization.data(withJSONObject: результат)
     }
 
