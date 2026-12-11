@@ -1005,6 +1005,53 @@ final class СеансОкнаТекста: ObservableObject {
     }
 
     /// Изолированная проверка физического адаптера, сеанса, маски и повтора без NSWindow.
+    struct ЗамерОтложенногоВвода: Encodable {
+        let клавиш, версий, кадр: Int
+        let отложенныйПоказ: Bool
+        let p95ОбработкиНс, p95ПачкиНс, всегоНс: UInt64
+        let sha256Маски: String
+    }
+
+    static func измеритьОтложенныйВводБезОкна(_ аргументы: [String]) throws -> ЗамерОтложенногоВвода {
+        guard аргументы.count == 3, аргументы[0].hasPrefix("/"), аргументы[1].hasPrefix("/"),
+              let пачек = Int(аргументы[2]), (1...48).contains(пачек),
+              try FileManager.default.contentsOfDirectory(atPath: аргументы[1]).isEmpty
+        else { throw Отказ.проверкаВводаТребуетПустогоСеанса }
+        let сеанс = try СеансОкнаТекста(аргументы: ["fum-text-window", "--потоковый-ввод-unicode",
+            аргументы[0], "--история", аргументы[1]])
+        сеанс.раскладка = .латиница
+        let размер = сеанс.размерРаскладки
+        let начало = DispatchTime.now().uptimeNanoseconds
+        var обработка: [UInt64] = []
+        var интервалыПачек: [UInt64] = []
+        for _ in 0..<пачек {
+            let началоПачки = DispatchTime.now().uptimeNanoseconds
+            for _ in 0..<8 {
+                let приём = DispatchTime.now().uptimeNanoseconds
+                _ = сеанс.принять(клавиша: 4, фаза: .вниз, модификаторы: 0, ожиданиеAppKitНс: 30_000_000)
+                _ = сеанс.принять(клавиша: 4, фаза: .вверх, модификаторы: 0, ожиданиеAppKitНс: 30_000_000)
+                обработка.append(DispatchTime.now().uptimeNanoseconds - приём)
+            }
+            _ = try сеанс.подготовитьПоказ(ширина: размер.ширина, высота: размер.высота, масштаб: 1)
+            интервалыПачек.append(DispatchTime.now().uptimeNanoseconds - началоПачки)
+        }
+        let время = DispatchTime.now().uptimeNanoseconds - начало
+        let клавиш = пачек * 8
+        let текст = String(repeating: "a", count: клавиш)
+        guard сеанс.текстДляДоступности == текст, сеанс.отложенныйКадрВвода == nil,
+              let версия = сеанс.ссылкаНаВерсию, версия.номер == клавиш * 2,
+              try сеанс.редактор.повторитьВвод(версии: версия)?.текст == текст
+        else { throw Отказ.проверкаКоманд("Повтор записи длинного отложенного ввода") }
+        func p95(_ интервалы: [UInt64]) -> UInt64 {
+            интервалы.sorted()[(95 * интервалы.count + 99) / 100 - 1]
+        }
+        let маска = try Data(сеанс.строка.растр.прочитатьМаску())
+        let отпечаток = SHA256.hash(data: маска).map { String(format: "%02x", $0) }.joined()
+        return .init(клавиш: клавиш, версий: версия.номер, кадр: сеанс.номерКадра,
+            отложенныйПоказ: сеанс.разрешёнОтложенныйВвод, p95ОбработкиНс: p95(обработка),
+            p95ПачкиНс: p95(интервалыПачек), всегоНс: время, sha256Маски: отпечаток)
+    }
+
     static func проверитьОтложенныйВводБезОкна(_ аргументы: [String]) throws -> [String: Int] {
         guard аргументы.count == 2, аргументы.allSatisfy({ $0.hasPrefix("/") }),
               try FileManager.default.contentsOfDirectory(atPath: аргументы[1]).isEmpty
