@@ -10,11 +10,13 @@ git_read() {
 mac=Приложения/FUMA/macOS
 font=Приложения/FUMA/Операторы/Шрифт/Ресурсы
 packages=Приложения/FUMA/Packages
+font_metrics_source=Прототипы/память-структурирующих-операторов/Sources/FUMStructuringOperatorMemory/Определения/метрики-ttf.json
+font_metrics_resource=fuma/packages/метрики-ttf/определение.json
 resources=(
     "$font"/{Synthax-Regular.ttf,LICENSE-Synthax-CC0-1.0.txt,Происхождение.json,Novem.ttf,LICENSE-Novem-CC0-1.0.txt,Происхождение-Novem.json,Canada1500-Regular.ttf,Происхождение-Canada1500.json}
     fuma/packages/раскладка-клавиатуры/{определение,команды-leap,дворак,латиница,кириллица,опция-keyboard}.json
     fuma/packages/текстовый-буфер/{переход,маршрут-клавиши,поиск-leap,поиск-компонента-leap,аккорд-переноса-строки,листы-и-холст,маршрут-command-keyboard,композиция-keyboard,метки-курсора,кадр-строки,контур-метки-вставки,вертикаль-рамки-удаления,поворот-строки,граница-предъявления,разложить-строки,видимые-строки,выбор-указателем,начальное-правило-ввода,изменить-правило-ввода}.json
-    fuma/packages/{метрики-ttf,контур-ttf,растр-metal,предъявление-маски-metal}/определение.json
+    fuma/packages/{контур-ttf,растр-metal,предъявление-маски-metal}/определение.json
     fuma/packages/история-версий/переход.json
     fuma/packages/правила-unicode/{поток-графем,таблицы,раскрытия,поток-нормализации,компоненты-keyboard}.json
     fuma/packages/перенос-диапазона-правки/определение.json
@@ -47,7 +49,7 @@ if [[ ${1-} == --сравнить-входы ]]; then
     точная_ревизия "$2"
     точная_ревизия "$3"
     git_read diff --quiet --no-ext-diff "$2" "$3" -- \
-        "${sources_to_build[@]}" "${resources[@]}" "$mac/script/собрать-приложение-редактора.sh" .gitattributes
+        "${sources_to_build[@]}" "${resources[@]}" "$font_metrics_resource" "$mac/script/собрать-приложение-редактора.sh" .gitattributes
     exit
 fi
 
@@ -79,6 +81,14 @@ git_read archive --format=tar "$revision" -- "${sources_to_build[@]}" |
     /usr/bin/tar -xf - -C "$sources"
 git_read archive --format=tar "$revision" -- "${resources[@]}" |
     /usr/bin/tar -xf - -C "$contents/Resources"
+if [[ -f "$sources/$font_metrics_source" ]]; then
+    mkdir -p "$contents/Resources/$(dirname "$font_metrics_resource")"
+    cp "$sources/$font_metrics_source" "$contents/Resources/$font_metrics_resource"
+else
+    git_read archive --format=tar "$revision" -- "$font_metrics_resource" |
+        /usr/bin/tar -xf - -C "$contents/Resources"
+fi
+[[ -f "$contents/Resources/$font_metrics_resource" && ! -L "$contents/Resources/$font_metrics_resource" ]]
 for path in "${resources[@]}"; do
     [[ -f "$contents/Resources/$path" && ! -L "$contents/Resources/$path" ]]
 done

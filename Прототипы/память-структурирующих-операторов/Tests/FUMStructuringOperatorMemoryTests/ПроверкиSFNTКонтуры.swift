@@ -201,6 +201,7 @@ struct ПроверкиSFNTКонтуры {
         var корень = URL(fileURLWithPath: #filePath)
         for _ in 0..<5 { корень.deleteLastPathComponent() }
         let файл = корень.appendingPathComponent("fuma/packages/метрики-ttf/определение.json")
+        #expect(try РесурсыОпределений.прочитать("метрики-ttf") == Data(contentsOf: файл))
         let программа = try ОпределениеОператора.разобрать(Data(contentsOf: файл))
         func выполнить(_ n: Int, _ m: Int, _ байты: [Int], _ номера: [Int]) throws -> [[String:Int]] {
             let вход: [String:Any] = ["число":n, "полных":m, "байты":байты, "номера":номера]
