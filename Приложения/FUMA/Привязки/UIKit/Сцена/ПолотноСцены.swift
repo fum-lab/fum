@@ -20,6 +20,7 @@ final class ПолотноСценыUIKit: UIView {
     private var сцена: Представление?
     private lazy var кнопка = КнопкаДоступности(accessibilityContainer: self)
     private let действие: (String, Int) -> Bool
+    var передаватьКасанияUIKit = true
 
     init(действие: @escaping (String, Int) -> Bool) {
         self.действие = действие
@@ -74,7 +75,7 @@ final class ПолотноСценыUIKit: UIView {
     }
 
     override func touchesEnded(_ touches: Set<UITouch>, with event: UIEvent?) {
-        guard touches.count == 1, let touch = touches.first, передатьКасание(touch.location(in: self))
+        guard передаватьКасанияUIKit, touches.count == 1, let touch = touches.first, передатьКасание(touch.location(in: self))
         else { super.touchesEnded(touches, with: event); return }
     }
 

@@ -34,7 +34,8 @@ cp -R "$bin/FUMStructuringOperatorMemory_FUMStructuringOperatorMemory.bundle" "$
 xcrun --sdk "$sdk" swiftc -target "$target" -sdk "$sdk_path" \
     -swift-version 6 -strict-concurrency=complete -warnings-as-errors -I "$bin" \
     "$shared/ГеометрияКнопкиСцены.swift" "$shared/ПереходКнопкиСцены.swift" \
-    "$dir/ПолотноСцены.swift" "$dir/СеансСцены.swift" "$dir/Проверка/Проверка.swift" \
+    "$dir/ПолотноСцены.swift" "$dir/СеансСцены.swift" "$dir/ПространственноеПолотно.swift" \
+    "$dir/Проверка/Проверка.swift" \
     "$bin/FUMStructuringOperatorMemory.o" "$bin/МодельГлифа.o" -o "$app/Fixture"
 xcrun simctl install "$device" "$app"
 xcrun simctl launch "$device" "$id"

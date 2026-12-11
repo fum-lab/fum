@@ -1,3 +1,4 @@
+import SwiftUI
 import UIKit
 
 @main
@@ -16,7 +17,6 @@ final class ПроверкаСцены: UIResponder, UIWindowSceneDelegate {
     func scene(_ scene: UIScene, willConnectTo session: UISceneSession, options: UIScene.ConnectionOptions) {
         guard let сценаОкна = scene as? UIWindowScene else { preconditionFailure("Нет UIWindowScene") }
         let окно = UIWindow(windowScene: сценаОкна)
-        let контроллер = UIViewController()
         let изображение = UIGraphicsImageRenderer(size: CGSize(width: 8, height: 8)).image { контекст in
             UIColor.blue.setFill()
             контекст.fill(CGRect(x: 0, y: 0, width: 8, height: 8))
@@ -29,16 +29,32 @@ final class ПроверкаСцены: UIResponder, UIWindowSceneDelegate {
         let полотно = сеанс.полотно
         полотно.frame = CGRect(x: 0, y: 0, width: 400, height: 800)
         precondition((try? сеанс.нажать(адрес: "signal", редакцияНажатия: 0)) == false)
+#if os(visionOS)
+        let пространственная = ПространственноеПолотноСцены(полотно: полотно)
+        let контроллер = UIHostingController(rootView: пространственная)
+        let нажать = пространственная.передатьПространственноеНажатие
+#else
+        let контроллер = UIViewController()
         контроллер.view = полотно
+        let нажать = полотно.передатьКасание
+#endif
         окно.rootViewController = контроллер
         window = окно
         окно.makeKeyAndVisible()
+        контроллер.view.layoutIfNeeded()
+        DispatchQueue.main.async {
+            self.проверить(сеанс, нажать: нажать)
+        }
+    }
+
+    private func проверить(_ сеанс: СеансСценыUIKit, нажать: (CGPoint) -> Bool) {
+        let полотно = сеанс.полотно
         полотно.layoutIfNeeded()
         let центр = CGPoint(x: полотно.bounds.midX, y: полотно.bounds.height * 0.75)
-        precondition(полотно.передатьКасание(центр))
+        precondition(нажать(центр))
         precondition(сеанс.редакция == 1)
         precondition((try? сеанс.нажать(адрес: "signal", редакцияНажатия: 0)) == false)
-        precondition(!полотно.передатьКасание(CGPoint(x: 0, y: 0)))
+        precondition(!нажать(.zero))
         guard let кнопка = полотно.accessibilityElements?.first as? UIAccessibilityElement else {
             preconditionFailure("Нет кнопки доступности")
         }
