@@ -120,7 +120,9 @@ struct СеансПроверки {
         следующий += 1
         try записать(["jsonrpc": "2.0", "id": номер, "method": метод, "params": параметры])
         var строка = Data()
-        while строка.count < 16 * 1024, let байт = try выход.read(upToCount: 1)?.first {
+        // Объединённый срез лент кадра и версий может превышать 16 КиБ.
+        let пределОтвета = 1024 * 1024
+        while строка.count <= пределОтвета, let байт = try выход.read(upToCount: 1)?.first {
             if байт == 10 {
                 guard let ответ = try JSONSerialization.jsonObject(with: строка) as? Объект,
                       ответ["id"] as? Int == номер, let итог = ответ["result"] as? Объект
