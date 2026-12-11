@@ -169,7 +169,7 @@ struct FUMStructuringOperatorMemoryProbe {
         try ВосстановлениеСтраницы.дописатьКаталог(arguments)
         return
       }
-      if arguments.first == "экспорт-ttf" {
+      if let команда = arguments.first, ["экспорт-ttf", "экспорт-редакции-ttf"].contains(команда) {
         try ВыпускTrueType.выполнить(arguments)
         return
       }
@@ -339,6 +339,7 @@ struct FUMStructuringOperatorMemoryProbe {
             FUMStructuringOperatorMemoryProbe --help
             FUMStructuringOperatorMemoryProbe операции-json
             FUMStructuringOperatorMemoryProbe экспорт-ttf <графы> <sha256:снимок> <sha256:графы> <новый.ttf> < снимок.json
+            FUMStructuringOperatorMemoryProbe экспорт-редакции-ttf <графы> <sha256:архив> <sha256:графы> <новый.ttf> <sha256:редакция> < архив.json
             FUMStructuringOperatorMemoryProbe происхождение-sfnt < шрифт.ttf
             FUMStructuringOperatorMemoryProbe происхождение-глифа-sfnt <скаляр> [--профиль] < шрифт.ttf
             FUMStructuringOperatorMemoryProbe исполнить --определение <JSON> --вход байты|текст|скаляры [--профиль]

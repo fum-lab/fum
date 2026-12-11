@@ -9,7 +9,8 @@ enum ВыпускTrueType {
   }
 
   static func выполнить(_ аргументы: [String]) throws {
-    guard аргументы.count == 5 else {
+    let изАрхива = аргументы.first == "экспорт-редакции-ttf"
+    guard аргументы.count == (изАрхива ? 6 : 5) else {
       throw Отказ.аргументыЭкспорта
     }
     let снимок = try КонечныйВвод.прочитатьШрифт(.standardInput)
@@ -20,8 +21,14 @@ enum ВыпускTrueType {
     guard экспорт.отпечатокОпределений == аргументы[3] else {
       throw Отказ.отпечатокОпределений
     }
-    let вход = try JSONDecoder().decode(ЭкспортШрифтаTTF.Вход.self, from: снимок)
-    let байты = try экспорт.данные(вход)
+    let байты: Data
+    if изАрхива {
+      let история = try JSONDecoder().decode(ИсторияШрифтаTTF.self, from: снимок)
+      байты = try экспорт.данные(редакция: аргументы[5], история: история)
+    } else {
+      let вход = try JSONDecoder().decode(ЭкспортШрифтаTTF.Вход.self, from: снимок)
+      байты = try экспорт.данные(вход)
+    }
     let файл = URL(fileURLWithPath: аргументы[4])
     let временный = файл.deletingLastPathComponent().appendingPathComponent(".fum-ttf-" + UUID().uuidString)
     let файлы = FileManager.default

@@ -69,6 +69,10 @@ public struct ЭкспортШрифтаTTF: Sendable {
         отпечатокОпределений = sha256Digest(Data(отпечатки.joined(separator: "\n").utf8))
     }
 
+    public func данные(редакция: String, история: ИсторияШрифтаTTF) throws -> Data {
+        try данные(история.снимок(редакция))
+    }
+
     public func данные(_ вход: Вход) throws -> Data {
         guard (1...65535).contains(вход.глифы.count) else {
             throw ОшибкаИсполнения("экспорт-ttf", "Недопустимое число глифов")
