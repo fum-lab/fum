@@ -152,6 +152,10 @@
 #ifdef FUMA_NESTED_RECIPE
 .Lrecipe:
     bnez s9, .Lcopy_recipe
+#ifdef FUMA_NESTED_APPLE
+    mv a0, s0
+    jal ra, .Lapple_recipe
+#else
 #ifdef FUMA_NESTED_DISK_CRC
     lla a0, .Ljournal_buffer
 #ifdef FUMA_NESTED_INDEX
@@ -167,6 +171,7 @@
     mv a2, s0
     li a3, 0x10000
     jal ra, .Lresolve
+#endif
     li t0, 24
     bne a1, t0, .Lreject
     andi t0, a0, 7
@@ -242,6 +247,9 @@
 .Lend:
 #ifdef FUMA_NESTED_INDEX
 #include "дисковый-индекс-вложенной-страницы.S.inc"
+#endif
+#ifdef FUMA_NESTED_APPLE
+#include "история-страницы-apple-vm.S.inc"
 #endif
 #ifdef FUMA_NESTED_RECIPE
 #include "разрешить-начальный-журнал.S.inc"

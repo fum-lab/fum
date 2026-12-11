@@ -489,6 +489,9 @@ if "$page_cache_provenance"; then
                 substr($_,88,8)=pack("Q<",$address==4440 ? 31 : ($address==4360 || $address==4400) ? 21 : $address==8280 ? 12 : 11);
                 substr($_,72,4)=pack("V",0) if $address>=4280 && $address<=4360;
             ' -- "$third_address" "$temp/three-bank-disk" > "$disk"
+            if [[ $third_address == 4440 ]]; then
+                cp "$disk" "$temp/исходный-диск-4440.raw"
+            fi
             FUMA_A64_GUEST_RUSAGE="$temp/three-bank.rusage" guest_pages \
                 > "$temp/three-bank.stdout" 2> "$temp/three-bank.stderr"
             [[ ! -s "$temp/three-bank.stderr" ]]
@@ -686,6 +689,8 @@ if "$page_cache_provenance"; then
         cp -R "$graph_dir" "$nested_stage/графы"
         printf '%s\n' "$third_root" > "$nested_stage/корень.sha256"
         cp "$temp/проверенная-4440.bin" "$nested_stage/vz-page-4440.bin"
+        cp "$temp/исходный-диск-4440.raw" "$nested_stage/диск-4440.raw"
+        shasum -a 256 < "$nested_stage/диск-4440.raw" | cut -d ' ' -f1 > "$nested_stage/диск-4440.sha256"
         mv "$nested_stage" "$nested_output"
     fi
     return 0

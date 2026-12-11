@@ -4,7 +4,14 @@ set -euo pipefail
 disk_mode=false
 fault_mode=false
 index_mode=false
-if [[ ${1:-} == --индекс ]]; then
+apple_mode=false
+if [[ ${1:-} == --общий-диск ]]; then
+    apple_mode=true
+    index_mode=true
+    fault_mode=true
+    disk_mode=true
+    shift
+elif [[ ${1:-} == --индекс ]]; then
     index_mode=true
     fault_mode=true
     disk_mode=true
@@ -53,7 +60,10 @@ expected=$(jq -er '."представления"[0]."страницаSHA256"' "$
 [[ $(digest "$fixture/vz-page-4440.bin") == "$expected" ]]
 
 mkdir "$out"
-if "$index_mode"; then
+if "$apple_mode"; then
+    [[ $(digest "$fixture/диск-4440.raw") == "$(cat "$fixture/диск-4440.sha256")" ]]
+    [[ $(wc -c < "$fixture/диск-4440.raw") == 139264 ]]
+elif "$index_mode"; then
     probe=${FUMA_A64_GRAPH_PROBE:-}
     [[ "$probe" == /* && -x "$probe" ]] || exit 2
     "$probe" полный-индекс-apple-vm "$root" "$(cat "$fixture/корень.sha256")" \
@@ -124,6 +134,8 @@ for variant in "${variants[@]}"; do
     disk_args=()
     if "$disk_mode"; then
         if "$index_mode"; then
+            index="$out/индекс.raw"
+            if "$apple_mode"; then index="$fixture/диск-4440.raw"; fi
             {
                 /usr/bin/perl -MCompress::Raw::Zlib=crc32 -0777 -pe 'BEGIN { $variant=shift @ARGV }
                     my $header=226*512;
@@ -131,17 +143,27 @@ for variant in "${variants[@]}"; do
                     substr($_,$header+32,8)=pack("Q<",1) if $variant eq "missing";
                     substr($_,$header+44,4)=pack("V",1023) if $variant eq "short";
                     substr($_,$header+48,8)=pack("Q<",8) if $variant eq "wrong-bank";
+                    if ($variant eq "bad-recipe" && length($_)==272*512) {
+                        substr($_,128*512,1)=chr(ord(substr($_,128*512,1))^1);
+                    }
                     if ($variant eq "bad-header-crc") {
                         substr($_,$header+508,1)=chr(ord(substr($_,$header+508,1))^1);
                     } elsif ($variant =~ /^(cycle|missing|short|wrong-bank)$/) {
                         substr($_,$header+508,4)=pack("V",crc32(substr($_,$header,508)));
                     }
-                ' -- "$variant" "$out/индекс.raw"
-                dd if=/dev/zero bs=512 count=45 2>/dev/null
-                dd if="$recipe" bs=4096 count=1 2>/dev/null
+                ' -- "$variant" "$index"
+                if ! "$apple_mode"; then
+                    dd if=/dev/zero bs=512 count=45 2>/dev/null
+                    dd if="$recipe" bs=4096 count=1 2>/dev/null
+                fi
             } > "$out/$variant.raw"
             disk_bytes=143360
             flags+=("-DFUMA_NESTED_INDEX")
+            if "$apple_mode"; then
+                disk_bytes=139264
+                flags+=("-DFUMA_NESTED_APPLE")
+                if [[ $variant == normal ]]; then cmp "$out/$variant.raw" "$index"; fi
+            fi
         else
             [[ $(wc -c < "$out/$variant.table") == 16448 ]]
             {
