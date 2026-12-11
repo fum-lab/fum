@@ -26,6 +26,9 @@ public struct КонтурыSFNT: Sendable {
     private let байты: [UInt8]
     private let hmtx, полных, длинаHmtx: Int
     private let адреса: [Int]
+    private static let программаЗаголовка = Result {
+        try ОпределениеОператора.разобрать(РесурсыОпределений.прочитать("заголовок-глифа"))
+    }
     private static let программаКомпонента = Result {
         try ОпределениеОператора.разобрать(РесурсыОпределений.прочитать("составной-глиф"))
     }
@@ -321,8 +324,10 @@ public struct КонтурыSFNT: Sendable {
             let область = адреса[j]..<адреса[j+1]
             if путь.count > 1 { компоненты.append(область) }
             let данные = байты[область]
-            if данные.first.map({ $0 >= 128 }) == true {
-                var состояние = СостояниеКомпонентов(позиция: область.lowerBound + 10, ещё: true,
+            guard !данные.isEmpty else { return }
+            let заголовок = try Self.прочитатьЗаголовок(данные)
+            if заголовок.составной {
+                var состояние = СостояниеКомпонентов(позиция: область.lowerBound + заголовок.начало, ещё: true,
                     инструкции: false, занятыМетрики: false)
                 repeat {
                     guard состояние.позиция <= область.upperBound else { throw Ошибка.повреждение }
@@ -346,7 +351,7 @@ public struct КонтурыSFNT: Sendable {
                 }
                 return
             }
-            for контур in try Self.разобрать(данные) {
+            for контур in try Self.разобратьПростой(данные, заголовок: заголовок) {
                 guard контур.точки.count <= 65536 - точек else { throw Ошибка.предел }
                 let точки = контур.точки.map { t in
                     defer { точек += 1 }
@@ -449,16 +454,36 @@ public struct КонтурыSFNT: Sendable {
         return команды
     }
 
+    private struct ЗаголовокГлифа: Decodable {
+        let составной: Bool
+        let начало, конецКонтуров: Int
+    }
+
+    private static func прочитатьЗаголовок(_ данные: ArraySlice<UInt8>) throws -> ЗаголовокГлифа {
+        do {
+            let вход = try каноническиеДанные([данные.count] + данные.prefix(2).map(Int.init))
+            let ответ = try AutomationExecutor.выполнить(программаЗаголовка.get(),
+                вход: .текст(String(decoding: вход, as: UTF8.self)))
+            guard case .текст(let текст) = ответ.результат else { throw Ошибка.повреждение }
+            return try JSONDecoder().decode(ЗаголовокГлифа.self, from: Data(текст.utf8))
+        } catch {
+            throw Ошибка.повреждение
+        }
+    }
+
     static func разобрать(_ данные: ArraySlice<UInt8>) throws -> [КонтурГлифа] {
         if данные.isEmpty { return [] }
-        guard данные.count >= 10 else { throw Ошибка.повреждение }
-        let p = данные.startIndex + 10
-        let n = Int(Int16(bitPattern: UInt16(данные[данные.startIndex]) << 8 | UInt16(данные[данные.startIndex + 1])))
-        guard n >= 0 else { throw Ошибка.составной }
-        if n == 0 && p == данные.endIndex { return [] }
-        let границаКонтуров = p + n * 2
-        guard границаКонтуров <= данные.endIndex else { throw Ошибка.повреждение }
-        let концы = try концыКонтуров(данные[p..<границаКонтуров])
+        let заголовок = try прочитатьЗаголовок(данные)
+        guard !заголовок.составной else { throw Ошибка.составной }
+        return try разобратьПростой(данные, заголовок: заголовок)
+    }
+
+    private static func разобратьПростой(_ данные: ArraySlice<UInt8>,
+                                        заголовок: ЗаголовокГлифа) throws -> [КонтурГлифа] {
+        let началоКонтуров = данные.startIndex + заголовок.начало
+        let границаКонтуров = данные.startIndex + заголовок.конецКонтуров
+        if началоКонтуров == данные.endIndex { return [] }
+        let концы = try концыКонтуров(данные[началоКонтуров..<границаКонтуров])
         let началоФлагов = try диапазонИнструкций(данные[границаКонтуров...]).upperBound
         let количество = (концы.last ?? -1) + 1
         let (флаги, конецФлагов) = try декодироватьФлаги(данные[началоФлагов...], количество: количество)
