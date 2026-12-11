@@ -29,9 +29,13 @@ public struct РастрMetal {
     // Храним только плитки последнего успешно завершённого кадра этого конвейера.
     private let плиткиПредыдущегоКадра = OSAllocatedUnfairLock(initialState: [КлючПлитки: ЗавершённаяПлитка]())
 
+    static func допустимРазмерМаски(ширина: Int, высота: Int) -> Bool {
+        (1...2048).contains(ширина) && (1...16_384).contains(высота) && ширина * высота <= 8_388_608
+    }
+
     /// Шейдер уже располагает строки маски сверху вниз, как требует источник изображения.
     public static func изображениеМаски(_ маска: [UInt8], ширина: Int, высота: Int) throws -> CGImage {
-        guard (1...2048).contains(ширина), (1...2048).contains(высота), маска.count == ширина * высота
+        guard Self.допустимРазмерМаски(ширина: ширина, высота: высота), маска.count == ширина * высота
         else { throw Ошибка.предел }
         guard let буфер = CGDataProvider(data: Data(маска) as CFData),
               let изображение = CGImage(width: ширина, height: высота, bitsPerComponent: 8,
@@ -205,7 +209,7 @@ public struct РастрMetal {
     }
 
     public func кадр(_ сцена: Сцена, ширина: Int, высота: Int) throws -> Кадр {
-        guard (1...2048).contains(ширина), (1...2048).contains(высота) else { throw Ошибка.предел }
+        guard Self.допустимРазмерМаски(ширина: ширина, высота: высота) else { throw Ошибка.предел }
         let число = ширина * высота
         let байтовПикселя = MemoryLayout<UInt32>.stride
         guard let выход = gpu.makeBuffer(length: число * байтовПикселя, options: .storageModeShared)
