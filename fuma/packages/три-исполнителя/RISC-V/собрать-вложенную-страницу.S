@@ -50,6 +50,7 @@
     li a0, 4440
     li a1, 0x81000000
     li a2, 0
+    li a3, -1
     jal ra, .Lnested_resolve
     ld ra, 8(sp)
     addi sp, sp, 16
@@ -77,6 +78,11 @@
     mv s0, a0
     mv s1, a1
     mv s2, a2
+#ifdef FUMA_NESTED_INDEX
+    jal ra, .Lindexed_header
+    mv s3, a0
+    mv s4, a1
+#else
 #ifdef FUMA_NESTED_DISK_CRC
     lla s3, .Ljournal_buffer
     li t0, 16448
@@ -95,6 +101,7 @@
 .Lnested_found:
     ld s4, 8(s3)
     addi s3, s3, 16
+#endif
     beqz s4, .Lleaf
 #ifdef FUMA_NESTED_RECIPE
     li t0, 17
@@ -115,6 +122,9 @@
     bgtu t1, t2, .Lreject
     add a1, s1, s5
     addi a2, s2, 1
+#ifdef FUMA_NESTED_INDEX
+    ld a3, 16(s3)
+#endif
     jal ra, .Lnested_resolve
     lwu t0, 8(s3)
     add a0, s1, s5
@@ -124,7 +134,11 @@
     jal ra, .Lcopy
     sub s5, s5, s6
     add s1, s1, s6
+#ifdef FUMA_NESTED_INDEX
+    addi s3, s3, 24
+#else
     addi s3, s3, 16
+#endif
     addi s4, s4, -1
     bnez s4, .Lrange
     bnez s5, .Lreject
@@ -140,7 +154,11 @@
     bnez s9, .Lcopy_recipe
 #ifdef FUMA_NESTED_DISK_CRC
     lla a0, .Ljournal_buffer
+#ifdef FUMA_NESTED_INDEX
+    li t0, (272 * 512)
+#else
     li t0, 16448
+#endif
     add a0, a0, t0
 #else
     lla a0, .Lrecipe_journal
@@ -222,6 +240,9 @@
     .incbin FUMA_NESTED_INPUT
 #endif
 .Lend:
+#ifdef FUMA_NESTED_INDEX
+#include "дисковый-индекс-вложенной-страницы.S.inc"
+#endif
 #ifdef FUMA_NESTED_RECIPE
 #include "разрешить-начальный-журнал.S.inc"
 .Lgraph:

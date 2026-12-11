@@ -3,7 +3,13 @@ set -euo pipefail
 
 disk_mode=false
 fault_mode=false
-if [[ ${1:-} == --промах ]]; then
+index_mode=false
+if [[ ${1:-} == --индекс ]]; then
+    index_mode=true
+    fault_mode=true
+    disk_mode=true
+    shift
+elif [[ ${1:-} == --промах ]]; then
     fault_mode=true
     disk_mode=true
     shift
@@ -47,6 +53,13 @@ expected=$(jq -er '."представления"[0]."страницаSHA256"' "$
 [[ $(digest "$fixture/vz-page-4440.bin") == "$expected" ]]
 
 mkdir "$out"
+if "$index_mode"; then
+    probe=${FUMA_A64_GRAPH_PROBE:-}
+    [[ "$probe" == /* && -x "$probe" ]] || exit 2
+    "$probe" полный-индекс-apple-vm "$root" "$(cat "$fixture/корень.sha256")" \
+        2:4120 7:4200 8:4280 9:4320 10:4360 11:4400 12:4440 17:8280 "$out/индекс.raw"
+    [[ $(wc -c < "$out/индекс.raw") == 116224 ]]
+fi
 leaf_row() {
     /usr/bin/perl -e '
         my ($address, $path) = @ARGV;
@@ -87,6 +100,7 @@ if "$computed"; then
     page_crc=$(/usr/bin/perl -MCompress::Raw::Zlib=crc32 -0777 -ne 'printf "0x%08x",crc32($_)' "$recipe_page")
 fi
 if "$disk_mode"; then variants+=(bad-disk); fi
+if "$index_mode"; then variants+=(wrong-bank bad-header-crc); fi
 for variant in "${variants[@]}"; do
     flags=()
     if "$computed"; then
@@ -95,27 +109,51 @@ for variant in "${variants[@]}"; do
         flags=("-DFUMA_NESTED_RECIPE=\"$recipe\"" "-DFUMA_NESTED_GRAPH=\"$graph\""
                "-DFUMA_NESTED_RECIPE_CRC=$recipe_crc" "-DFUMA_NESTED_PAGE_CRC=$page_crc")
     fi
-    {
-        if "$computed"; then
-            /usr/bin/perl -e 'print pack("Q<2",4120,17), "\0" x 4096'
-        else
-            leaf_row 4120 "$recipe_page"
-        fi
-        leaf_row 4280 "$catalog/$observation.bin"
-        view_row 4400 "$view_a" normal
-        view_row 4440 "$view_b" "$variant"
-    } > "$out/$variant.table"
+    if ! "$index_mode"; then
+        {
+            if "$computed"; then
+                /usr/bin/perl -e 'print pack("Q<2",4120,17), "\0" x 4096'
+            else
+                leaf_row 4120 "$recipe_page"
+            fi
+            leaf_row 4280 "$catalog/$observation.bin"
+            view_row 4400 "$view_a" normal
+            view_row 4440 "$view_b" "$variant"
+        } > "$out/$variant.table"
+    fi
     disk_args=()
     if "$disk_mode"; then
-        [[ $(wc -c < "$out/$variant.table") == 16448 ]]
-        {
-            cat "$out/$variant.table"
-            dd if="$recipe" bs=4096 count=1 2>/dev/null
-            dd if=/dev/zero bs=448 count=1 2>/dev/null
-        } > "$out/$variant.raw"
-        [[ $(wc -c < "$out/$variant.raw") == 20992 ]]
+        if "$index_mode"; then
+            {
+                /usr/bin/perl -MCompress::Raw::Zlib=crc32 -0777 -pe 'BEGIN { $variant=shift @ARGV }
+                    my $header=226*512;
+                    substr($_,$header+32,8)=pack("Q<",4440) if $variant eq "cycle";
+                    substr($_,$header+32,8)=pack("Q<",1) if $variant eq "missing";
+                    substr($_,$header+44,4)=pack("V",1023) if $variant eq "short";
+                    substr($_,$header+48,8)=pack("Q<",8) if $variant eq "wrong-bank";
+                    if ($variant eq "bad-header-crc") {
+                        substr($_,$header+508,1)=chr(ord(substr($_,$header+508,1))^1);
+                    } elsif ($variant =~ /^(cycle|missing|short|wrong-bank)$/) {
+                        substr($_,$header+508,4)=pack("V",crc32(substr($_,$header,508)));
+                    }
+                ' -- "$variant" "$out/индекс.raw"
+                dd if=/dev/zero bs=512 count=45 2>/dev/null
+                dd if="$recipe" bs=4096 count=1 2>/dev/null
+            } > "$out/$variant.raw"
+            disk_bytes=143360
+            flags+=("-DFUMA_NESTED_INDEX")
+        else
+            [[ $(wc -c < "$out/$variant.table") == 16448 ]]
+            {
+                cat "$out/$variant.table"
+                dd if="$recipe" bs=4096 count=1 2>/dev/null
+                dd if=/dev/zero bs=448 count=1 2>/dev/null
+            } > "$out/$variant.raw"
+            disk_bytes=20992
+        fi
+        [[ $(wc -c < "$out/$variant.raw") == "$disk_bytes" ]]
         disk_crc=$(/usr/bin/perl -MCompress::Raw::Zlib=crc32 -0777 -ne 'printf "0x%08x",crc32($_)' "$out/$variant.raw")
-        flags+=("-DFUMA_NESTED_DISK_CRC=$disk_crc" "-DFUMA_NESTED_DISK_BYTES=20992")
+        flags+=("-DFUMA_NESTED_DISK_CRC=$disk_crc" "-DFUMA_NESTED_DISK_BYTES=$disk_bytes")
         if "$fault_mode"; then flags+=("-DFUMA_NESTED_FAULT"); fi
         if [[ $variant == bad-disk ]]; then
             printf Z | dd of="$out/$variant.raw" bs=1 seek=32 conv=notrunc 2>/dev/null
