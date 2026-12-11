@@ -46,6 +46,7 @@ struct ПолотноКадраMetal {
     let подключитьПроверочнуюПоверхность: (MTKView) -> Void
     let подтвердитьРазмер: (Int, Int, Double) throws -> РазмерПоверхностиFUMA?
     let подготовитьПоказ: (Int, Int, Double) throws -> ПодготовкаПоказаMetal
+    let удерживаетПоказ: () -> Bool
     let записатьПоказ: @MainActor @Sendable (КвитанцияПоказаMetal, СсылкаНаВерсиюFUMA, Double, Double?, Int?,
         ПредъявлениеFUMA.СценаСтроки, Int?, ПредъявлениеFUMA.СвидетельствоСнимка?, UInt64?, Int?) -> Int?
     let отказ: (String) -> Void
@@ -172,8 +173,8 @@ struct ПолотноКадраMetal {
             setAccessibilityChildren([кнопка])
         }
 
-        func проверочноеНажатие(x: Int, y: Int) throws {
-            guard let окно = window, let поверхность = поверхность(),
+        func проверочнаяТочка(x: Int, y: Int) throws -> NSPoint {
+            guard let поверхность = поверхность(),
                   (0..<поверхность.ширина).contains(x), (0..<поверхность.высота).contains(y)
             else { throw ОтказИстории.неверныйВход }
             let доляX = (Double(x) + 0.5) / Double(поверхность.ширина)
@@ -182,7 +183,12 @@ struct ПолотноКадраMetal {
             let справа = SIMD2(поверхность.справа.x, поверхность.справа.y)
             let снизу = SIMD2(поверхность.снизу.x, поверхность.снизу.y)
             let точка = начало + (справа - начало) * доляX + (снизу - начало) * доляY
-            guard let событие = NSEvent.mouseEvent(with: .leftMouseDown, location: .init(x: точка.x, y: точка.y),
+            return .init(x: точка.x, y: точка.y)
+        }
+
+        func проверочноеНажатие(x: Int, y: Int) throws {
+            let точка = try проверочнаяТочка(x: x, y: y)
+            guard let окно = window, let событие = NSEvent.mouseEvent(with: .leftMouseDown, location: точка,
                 modifierFlags: [], timestamp: ProcessInfo.processInfo.systemUptime, windowNumber: окно.windowNumber,
                 context: nil, eventNumber: 1, clickCount: 1, pressure: 1)
             else { throw ОтказИстории.неверныйВход }
@@ -330,7 +336,7 @@ struct ПолотноКадраMetal {
 
         func draw(in вид: MTKView) {
             let началоОтрисовки = DispatchTime.now().uptimeNanoseconds
-            guard активен, вид.drawableSize.width > 0, вид.drawableSize.height > 0 else { return }
+            guard активен, !вход.удерживаетПоказ(), вид.drawableSize.width > 0, вид.drawableSize.height > 0 else { return }
             guard let окно = вид.window, окно.occlusionState.contains(.visible) else {
                 вход.наблюдение?("Ожидается видимое окно")
                 return

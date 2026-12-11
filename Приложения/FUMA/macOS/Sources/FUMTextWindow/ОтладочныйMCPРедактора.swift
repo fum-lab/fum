@@ -327,6 +327,11 @@ struct ОтладочныйMCPРедактора {
             схемы.append(["name": "editor_test_restore_pointer", "description": "Восстановить текст и проверить указание по прежнему кадру",
                 "inputSchema": объект(["target": адрес, "source": адрес, "revision": ревизия],
                                       обязательные: ["target", "source", "revision"])])
+            схемы.append(["name": "editor_test_arm_physical_pointer", "description": "Восстановить текст и удержать прежний кадр для щелчка",
+                "inputSchema": объект(["target": адрес, "source": адрес, "revision": ревизия],
+                                      обязательные: ["target", "source", "revision"])])
+            схемы.append(["name": "editor_test_physical_pointer", "description": "Прочитать или отменить проверку физического щелчка",
+                "inputSchema": объект(["action": ["type": "string", "enum": ["read", "cancel"]]], обязательные: ["action"])])
         }
         return схемы
     }
@@ -645,9 +650,22 @@ struct ОтладочныйMCPРедактора {
                 if запрос.timeline == true { ответ["timeline"] = try сериализовать(срез.лента) }
                 return результатИнструмента(id, "Срез журналов редактора", ответ)
             } catch { return отказИнструмента(id, "Срез журналов: \(error)") }
-        case "editor_test_restore_pointer" where сеанс.изолированнаяПроверкаMCP:
+        case "editor_test_restore_pointer", "editor_test_arm_physical_pointer":
+            guard сеанс.изолированнаяПроверкаMCP else { return ошибка(id, -32602, "Неизвестный отладочный инструмент") }
             do { return try выполнитьВыборку(id, имя: имя, аргументы: аргументы) }
             catch { return отказИнструмента(id, "Проверка указания: \(error)") }
+        case "editor_test_physical_pointer" where сеанс.изолированнаяПроверкаMCP:
+            guard аргументы.count == 1, let действие = аргументы["action"] as? String,
+                  ["read", "cancel"].contains(действие)
+            else { return отказИнструмента(id, "Нужно read или cancel") }
+            if действие == "cancel" { сеанс.отменитьПроверкуФизическогоУказателя() }
+            do {
+                var результат: Объект = ["holding": сеанс.удерживаетПроверочныйПоказ]
+                if let указание = try сеанс.прочитатьФизическоеУказание() {
+                    try добавитьУказание(указание, в: &результат)
+                }
+                return результатИнструмента(id, "Состояние проверки указателя", результат)
+            } catch { return отказИнструмента(id, "Проверка указания: \(error)") }
         case "editor_test_attention" where сеанс.изолированнаяПроверкаMCP:
             guard аргументы.count == 1, let действие = аргументы["action"] as? String,
                   ["read", "view"].contains(действие) else { return отказИнструмента(id, "Нужно read или view") }
@@ -742,21 +760,34 @@ struct ОтладочныйMCPРедактора {
         guard Set(аргументы.keys) == ["target", "source", "revision"] else { throw ОтказИстории.неверныйВход }
         let запрос = try JSONDecoder().decode(ЗапросВосстановления.self, from: данные)
         let цель = try запрос.target.адрес()
+        if имя == "editor_test_arm_physical_pointer" {
+            let точка = try сеанс.начатьПроверкуФизическогоУказателя(цель,
+                источник: запрос.source.адрес(), ревизия: запрос.revision)
+            return try результатИнструмента(id, "Предыдущий кадр удержан", [
+                "outcome": "сохранено", "target": точка, "frame": сеанс.номерКадра,
+                "version": сериализовать(сеанс.ссылкаНаВерсию), "revision": сериализовать(сеанс.ревизияРедактора),
+            ])
+        }
         let итог = try сеанс.восстановитьВыборку(цель, из: запрос.source.адрес(), по: запрос.revision)
         var указание: Объект = [:]
         if имя == "editor_test_restore_pointer" {
             let ответ = try сеанс.проверитьУказаниеПослеПравки(цель.диапазон)
-            for (ключ, данные) in [("pointerSelection", ответ.выборка), ("pointerSnapshot", ответ.снимок),
-                                   ("pointerCauses", ответ.причины)] {
-                guard let результат = try JSONSerialization.jsonObject(with: данные) as? Объект,
-                      let значение = результат["значение"] else { throw ОтказИстории.неверныйПлан }
-                указание[ключ] = значение
-            }
+            try добавитьУказание(ответ, в: &указание)
         }
         return try результатИнструмента(id, итог.rawValue, [
             "outcome": итог.rawValue, "version": сериализовать(сеанс.ссылкаНаВерсию),
             "revision": сериализовать(сеанс.ревизияРедактора), "frame": сеанс.номерКадра,
         ].merging(указание) { исходное, _ in исходное })
+    }
+
+    private func добавитьУказание(_ ответ: (выборка: Data, снимок: Data, причины: Data),
+                                  в указание: inout Объект) throws {
+        for (ключ, данные) in [("pointerSelection", ответ.выборка), ("pointerSnapshot", ответ.снимок),
+                               ("pointerCauses", ответ.причины)] {
+            guard let результат = try JSONSerialization.jsonObject(with: данные) as? Объект,
+                  let значение = результат["значение"] else { throw ОтказИстории.неверныйПлан }
+            указание[ключ] = значение
+        }
     }
 
     nonisolated private static func диапазон(_ начало: Int, _ конец: Int) throws -> Range<Int> {

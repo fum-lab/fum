@@ -146,7 +146,8 @@ struct СеансПроверки {
             "editor_read_board", "editor_read_board_feed", "editor_read_frame_episode", "editor_read_frame_feed", "editor_read_version_feed", "editor_read_history_slice", "editor_replay_input",
             "editor_replay_input_record", "editor_read_size_feed", "editor_replay_scroll", "editor_replay_layout", "editor_measure_input",
             "editor_test_surface", "editor_test_attention", "editor_test_delayed_pointer",
-            "editor_test_pixels", "editor_test_restore_pointer", "editor_snapshot_history", "editor_test_continue_history",
+            "editor_test_pixels", "editor_test_restore_pointer", "editor_test_arm_physical_pointer",
+            "editor_test_physical_pointer", "editor_snapshot_history", "editor_test_continue_history",
             "editor_scene_state", "editor_scene_press", "editor_test_scene_click", "editor_test_scene_accessibility"]
         else { throw ОтказПроверки.результат("список инструментов") }
     }
@@ -272,16 +273,19 @@ func сОкном<Итог>(_ программа: URL, корень: URL, кат
     return итог
 }
 
-func проверитьОкно(_ программа: URL, корень: URL, каталог: URL, архивныйСеанс: UUID, нуженПоказ: Bool) throws
+func проверитьОкно(_ программа: URL, корень: URL, каталог: URL, архивныйСеанс: UUID,
+                  нуженПоказ: Bool, физическоеУказание: Bool) throws
     -> (сеанс: UUID, кадр: Int, версия: СсылкаНаВерсиюFUMA, размеры: [РазмерПоверхностиFUMA],
         снимок: (запись: Int, отпечаток: String, ширина: Int, высота: Int)?,
         указание: (ревизия: РевизияРедактораFUMA, свидетельство: Объект, причины: [String: [String]])?) {
     try сОкном(программа, корень: корень, каталог: каталог) { сеанс in
-        try проверитьРедактор(&сеанс, архивныйСеанс: архивныйСеанс, нуженПоказ: нуженПоказ)
+        try проверитьРедактор(&сеанс, архивныйСеанс: архивныйСеанс, нуженПоказ: нуженПоказ,
+                              физическоеУказание: физическоеУказание)
     }
 }
 
-func проверитьРедактор(_ сеанс: inout СеансПроверки, архивныйСеанс: UUID, нуженПоказ: Bool) throws
+func проверитьРедактор(_ сеанс: inout СеансПроверки, архивныйСеанс: UUID,
+                       нуженПоказ: Bool, физическоеУказание: Bool) throws
     -> (сеанс: UUID, кадр: Int, версия: СсылкаНаВерсиюFUMA, размеры: [РазмерПоверхностиFUMA],
         снимок: (запись: Int, отпечаток: String, ширина: Int, высота: Int)?,
         указание: (ревизия: РевизияРедактораFUMA, свидетельство: Объект, причины: [String: [String]])?) {
@@ -342,8 +346,36 @@ func проверитьРедактор(_ сеанс: inout СеансПрове
     _ = try сеанс.инструмент("editor_restore_selection",
         ["source": неверныйИсточник, "target": адресЦели, "revision": ревизия], ожидаетсяОтказ: true)
     let замена: Объект = ["source": адресИсточника, "target": адресЦели, "revision": ревизия]
+    if !нуженПоказ {
+        _ = try сеанс.инструмент("editor_test_arm_physical_pointer", замена, ожидаетсяОтказ: true)
+        let состояние = try сеанс.инструмент("editor_test_physical_pointer", ["action": "read"])
+        guard состояние["holding"] as? Bool == false, состояние["pointerSelection"] == nil
+        else { throw ОтказПроверки.результат("кадр удержан без квитанции") }
+    }
     let прежниеПиксели = нуженПоказ ? try сеанс.инструмент("editor_test_pixels", [:]) : nil
-    let итог = try сеанс.инструмент(нуженПоказ ? "editor_test_restore_pointer" : "editor_restore_selection", замена)
+    let инструментЗамены = физическоеУказание ? "editor_test_arm_physical_pointer"
+        : (нуженПоказ ? "editor_test_restore_pointer" : "editor_restore_selection")
+    var итог = try сеанс.инструмент(инструментЗамены, замена)
+    if физическоеУказание {
+        guard let точка = итог["target"] as? Объект,
+              let x = точка["windowX"] as? Int, let y = точка["windowY"] as? Int
+        else { throw ОтказПроверки.результат("цель физического щелчка") }
+        FileHandle.standardError.write(Data(
+            "Щёлкните мышью или трекпадом по «a» в прежнем кадре. Точка (\(x), \(y)) в пунктах от нижнего левого угла окна.\n".utf8))
+        let предел = ContinuousClock.now.advanced(by: .seconds(120))
+        while true {
+            let ответ = try сеанс.инструмент("editor_test_physical_pointer", ["action": "read"])
+            if ответ["pointerSelection"] != nil {
+                итог.merge(ответ) { прежнее, _ in прежнее }
+                break
+            }
+            guard ответ["holding"] as? Bool == true, ContinuousClock.now < предел else {
+                _ = try? сеанс.инструмент("editor_test_physical_pointer", ["action": "cancel"])
+                throw ОтказПроверки.результат("физический щелчок не подтверждён")
+            }
+            Thread.sleep(forTimeInterval: 0.2)
+        }
+    }
     guard итог["outcome"] as? String == "сохранено", let кадрПослеПравки = итог["frame"] as? Int, кадрПослеПравки > кадрДоПравки,
           let запись = итог["version"] else { throw ОтказПроверки.результат("восстановление: до \(кадрДоПравки), после \(итог["frame"] ?? "нет кадра"), исход \(итог["outcome"] ?? "нет исхода")") }
     let версия = try JSONDecoder().decode(СсылкаНаВерсиюFUMA.self, from: JSONSerialization.data(withJSONObject: запись))
@@ -1937,6 +1969,8 @@ func проверитьЗаписьСтраницВAqua(_ программа: UR
 
 func выполнить() throws {
     var аргументы = Array(CommandLine.arguments.dropFirst())
+    let физическоеУказание = аргументы.last == "--физическое-указание"
+    if физическоеУказание { аргументы.removeLast() }
     if аргументы.first == "--записать-активный-LEAP" {
         guard (3...4).contains(аргументы.count),
               аргументы[1].hasPrefix("/"), аргументы[2].hasPrefix("/"),
@@ -2216,7 +2250,9 @@ func выполнить() throws {
     }
     try проверитьАварийныйLEAP(программа, корень: корень, каталог: каталог)
     let архивныйСеанс = try подготовить(корень, каталог: каталог)
-    let итог = try проверитьОкно(программа, корень: корень, каталог: каталог, архивныйСеанс: архивныйСеанс, нуженПоказ: нуженПоказ)
+    guard !физическоеУказание || нуженПоказ else { throw ОтказПроверки.аргументы }
+    let итог = try проверитьОкно(программа, корень: корень, каталог: каталог, архивныйСеанс: архивныйСеанс,
+        нуженПоказ: нуженПоказ, физическоеУказание: физическоеУказание)
     let позднее = try сОкном(программа, корень: корень, каталог: каталог) {
         сеанс -> (источник: АдресТекстовойВыборкиFUMA, восстановленная: СсылкаНаВерсиюFUMA,
                   эпизод: [ЖурналПредъявленияFUMA.СтрокаЭпизода]) in
