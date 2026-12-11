@@ -4,6 +4,32 @@
 .option norvc
 .option norelax
     jal ra, .Lread_journal
+    li s1, 0x10000000
+    lla s4, .Ljournal_buffer
+    li t0, 4096
+    add s4, s4, t0
+    ld t0, 0(s4)
+    li t1, 0x31304356524d5546 // FUMRVC01
+    bne t0, t1, .Lrebuild
+    ld t0, 8(s4)
+    li t1, RECIPE_ADDRESS
+    bne t0, t1, .Lrebuild
+    addi s4, s4, 512
+    mv a0, s4
+    li a1, 4096
+    jal ra, .Lcrc
+    li t0, PAGE_CRC
+    bne a0, t0, .Lrebuild
+    li s2, 4096
+.Lcached_byte:
+    lbu a0, 0(s4)
+    jal ra, .Lbyte
+    addi s4, s4, 1
+    addi s2, s2, -1
+    bnez s2, .Lcached_byte
+    li a0, 'H'
+    j .Lsuccess
+.Lrebuild:
     lla a0, .Ljournal_buffer
     li a1, 4096
     li a2, RECIPE_ADDRESS
@@ -21,7 +47,6 @@
     ld s6, 8(s4)
     ld s7, 16(s4)
     li s0, 0
-    li s1, 0x10000000
 .Lsector:
     mv a0, s5
     mv a1, s6
@@ -46,6 +71,9 @@
     addi s0, s0, 1
     li t0, 8
     bne s0, t0, .Lsector
+    li a0, 'R'
+.Lsuccess:
+    jal ra, .Lbyte
     li t0, 0x100000
     li t1, 0x5555
     sw t1, 0(t0)
@@ -66,4 +94,5 @@
 .Lgraph:
 #include FUMA_RV64_GRAPH
 #include "разрешить-начальный-журнал.S.inc"
+#define FUMA_RV64_PAGE_CACHE 1
 #include "журнал-virtio-blk.S.inc"

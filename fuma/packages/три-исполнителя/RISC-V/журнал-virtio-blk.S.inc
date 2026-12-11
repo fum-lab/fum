@@ -2,6 +2,9 @@
 #ifdef FUMA_RV64_UCD_JOURNAL_DISK
     .equ journal_transfer_bytes, FUMA_UCD_DISK_BYTES
     .equ journal_dma_delta, 0x40000000
+#elif defined(FUMA_RV64_PAGE_CACHE)
+    .equ journal_transfer_bytes, 8704
+    .equ journal_dma_delta, 0
 #else
     .equ journal_transfer_bytes, 4096
     .equ journal_dma_delta, 0

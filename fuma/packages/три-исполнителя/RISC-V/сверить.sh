@@ -421,7 +421,7 @@ while IFS= read -r name; do
                 sub save_disk {
                     my ($name, $bytes) = @_;
                     open my $disk, ">:raw", "$directory/$name.raw" or die $!;
-                    print {$disk} $bytes, "\0" x (4096 - length($bytes)) or die $!;
+                    print {$disk} $bytes, "\0" x (8704 - length($bytes)) or die $!;
                     close $disk or die $!;
                 }
                 my $header = "FUMJRN01" . pack("Q<", scalar @entries);
@@ -430,25 +430,58 @@ while IFS= read -r name; do
                 save_disk("page-corrupt", join("", $header, @entries, @recipes));
                 save_disk("page-missing", "FUMJRN01" . pack("Q<", 0));
             ' "$output" "$output/рецепты.tsv" > "$output/проверки-страниц.tsv"
+            profile_digest=$(shasum -a 256 < "$profile")
+            mkdir "$output/unix-cache"
             while IFS=$'\t' read -r address crc page_sha; do
+                "$probe" восстановить-страницу "$repo" "$profile" "${profile_digest%% *}" \
+                    "$output/unix-cache" "$address" |
+                    jq -e --arg sha "$page_sha" '."страницаSHA256" == $sha and ."вычислений" == 8' >/dev/null
+                page_crc=$(/usr/bin/perl -MCompress::Raw::Zlib=crc32 -0777 -ne \
+                    'printf "0x%08x", crc32($_)' "$output/unix-cache/$address.bin")
+                /usr/bin/perl -e '
+                    my ($directory, $address) = @ARGV;
+                    sub read_bytes {
+                        open my $stream, "<:raw", shift or die $!;
+                        local $/;
+                        return <$stream>;
+                    }
+                    sub save_cache {
+                        my ($variant, $journal, $key, $bytes) = @_;
+                        open my $disk, ">:raw", "$directory/page-$variant.raw" or die $!;
+                        print {$disk} substr($journal, 0, 4096), "FUMRVC01", pack("Q<", $key),
+                            "\0" x 496, $bytes or die $!;
+                        close $disk or die $!;
+                    }
+                    my $page = read_bytes("$directory/unix-cache/$address.bin");
+                    length($page) == 4096 or die "RV64: invalid cache size\n";
+                    my $missing = read_bytes("$directory/page-missing.raw");
+                    my $journal = read_bytes("$directory/page-journal.raw");
+                    save_cache("hit", $missing, $address, $page);
+                    save_cache("wrong-key", $journal, $address + 8, $page);
+                    substr($page, 160, 1) = chr(ord(substr($page, 160, 1)) ^ 1);
+                    save_cache("bad-cache", $journal, $address, $page);
+                ' "$output" "$address"
                 "$llvm/clang" --target=riscv64-none-elf -march=rv64im -mabi=lp64 -mno-relax \
-                    "-DFUMA_RV64_GRAPH=\"$output/граф.S\"" "-DRECIPE_ADDRESS=$address" "-DRECIPE_CRC=$crc" \
+                    "-DFUMA_RV64_GRAPH=\"$output/граф.S\"" "-DRECIPE_ADDRESS=$address" "-DRECIPE_CRC=$crc" "-DPAGE_CRC=$page_crc" \
                     -c "$own/пересчитать-страницу.S" -o "$output/страница.o"
                 relocations=$("$llvm/llvm-readelf" --relocations "$output/страница.o")
                 [[ "$relocations" == *"There are no relocations in this file."* ]]
                 "$llvm/llvm-objcopy" -O binary --only-section=.text "$output/страница.o" "$output/страница.bin"
                 page="$output/rv64-page-$address.bin"
-                for disk in journal corrupt missing; do
+                for disk in journal hit bad-cache wrong-key corrupt missing; do
                     status=0
                     "${guest[@]}" "$output/страница.bin" -global virtio-mmio.force-legacy=false \
                         -drive "if=none,id=pages,format=raw,readonly=on,file=$output/page-$disk.raw" \
                         -device virtio-blk-device,drive=pages </dev/null > "$output/page-reply" || status=$?
-                    if [[ $disk == journal ]]; then
-                        [[ $status == 0 ]]
-                        mv "$output/page-reply" "$page"
-                    else
-                        [[ $status == 1 && ! -s "$output/page-reply" ]]
-                    fi
+                    case $disk in
+                        corrupt|missing) [[ $status == 1 && ! -s "$output/page-reply" ]]; continue ;;
+                        hit) marker=H ;;
+                        *) marker=R ;;
+                    esac
+                    [[ $status == 0 && $(wc -c < "$output/page-reply") -eq 4097 ]]
+                    [[ $(tail -c 1 "$output/page-reply") == "$marker" ]]
+                    dd if="$output/page-reply" of="$page" bs=4096 count=1 2>/dev/null
+                    cmp "$page" "$output/unix-cache/$address.bin"
                 done
                 digest=$(shasum -a 256 < "$page")
                 [[ $(wc -c < "$page") -eq 4096 && ${digest%% *} == "$page_sha" ]]
