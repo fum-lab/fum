@@ -588,7 +588,7 @@ public final class ИсторияПарногоУзлаFUMA {
         кэш = переходов == 0 ? nil : КэшПереходов(предел: переходов)
     }
 
-    public struct ЗамерКэша: Encodable {
+    public struct ЗамерКэша: Codable, Equatable {
         public let ёмкость: Int
         public let вычислено: Int
     }
