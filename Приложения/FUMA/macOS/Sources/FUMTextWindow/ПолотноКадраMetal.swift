@@ -156,10 +156,13 @@ struct ПолотноКадраMetal {
             let кнопка = ДоступнаяКнопкаСцены(рамка: { [weak self] in
                 guard let self, let окно = window else { return .zero }
                 let границы = bounds
-                let верх = isFlipped ? 0.625 : 0.125
-                let область = NSRect(x: границы.minX + границы.width * 0.25,
-                    y: границы.minY + границы.height * верх,
-                    width: границы.width * 0.5, height: границы.height * 0.25)
+                let x = ГеометрияКнопкиСцены.поШирине
+                let y = ГеометрияКнопкиСцены.поВысоте
+                let началоY = isFlipped ? y.lowerBound : 1 - y.upperBound
+                let область = NSRect(x: границы.minX + границы.width * x.lowerBound,
+                    y: границы.minY + границы.height * началоY,
+                    width: границы.width * (x.upperBound - x.lowerBound),
+                    height: границы.height * (y.upperBound - y.lowerBound))
                 return окно.convertToScreen(convert(область, to: nil))
             }, нажать: нажать)
             кнопка.setAccessibilityParent(self)
