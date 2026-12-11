@@ -15,8 +15,17 @@ extension РастрMetal {
 #endif
 
 public struct ДиагностикаТаблицSFNT: Error, Encodable, Sendable {
+    public enum Код: String, Encodable, Sendable { case повреждение, предел }
+
     public let стадия: String
     public let байты: [Range<Int>]
+    public let код: Код
+
+    init(стадия: String, байты: [Range<Int>], код: Код = .повреждение) {
+        self.стадия = стадия
+        self.байты = байты
+        self.код = код
+    }
 }
 
 public struct ПроисхождениеГлифаSFNT: Encodable, Sendable {
@@ -72,7 +81,8 @@ public struct КонтурыSFNT: Sendable {
         do { return try операция() }
         catch {
             guard включена, !(error is ДиагностикаТаблицSFNT) else { throw error }
-            throw ДиагностикаТаблицSFNT(стадия: стадия, байты: байты())
+            let код: ДиагностикаТаблицSFNT.Код = (error as? Ошибка) == .предел ? .предел : .повреждение
+            throw ДиагностикаТаблицSFNT(стадия: стадия, байты: байты(), код: код)
         }
     }
 
@@ -406,7 +416,9 @@ public struct КонтурыSFNT: Sendable {
     }
 
     private init(_ байты: [UInt8], диагностика: Bool, след: СборщикСледаSFNT? = nil) throws {
-        guard байты.count <= 64 * 1024 * 1024 else { throw Ошибка.предел }
+        try Self.сДиагностикой(диагностика, "размер-шрифта", [0..<байты.count]) {
+            guard байты.count <= 64 * 1024 * 1024 else { throw Ошибка.предел }
+        }
         let каталог = try ОператорРазбораSFNT.выполнить(байты, диагностика: диагностика, след: след)
         func таблица(_ тег: String, _ минимум: Int) throws -> Range<Int> {
             let запись = каталог.таблицы.first { $0.тег == тег }
@@ -619,7 +631,9 @@ public struct КонтурыSFNT: Sendable {
                 остаток.append(contentsOf: $1)
             }
             for контур in try Self.разобратьПростой(данные, заголовок: заголовок, наблюдать: наблюдать, след: след) {
-                guard контур.точки.count <= 65536 - точек else { throw Ошибка.предел }
+                try Self.сДиагностикой(диагностика, "точки-глифа", [область]) {
+                    guard контур.точки.count <= 65536 - точек else { throw Ошибка.предел }
+                }
                 let точки = контур.точки.map { t in
                     defer { точек += 1 }
                     return ТочкаГлифа(идентификатор: .init(UInt32(точек)),
