@@ -100,7 +100,7 @@ if [[ $mode == полный ]]; then
     else
         skipped page-parity Unix+Apple-VM+QEMU 'Один из гостевых прогонов страниц не прошёл'
     fi
-    stage vz-normalization Apple-VM bash "$arm" --vz-поток-нормализации || :
+    stage vz-unicode-journal Apple-VM bash "$arm" --vz-ucd-журнал || :
     FUMA_RV64_OUTPUT="$output" stage rv-unicode QEMU-RV64 bash "$backends/RISC-V/проверить-выбор-кадра-ucd.sh" --журнал || :
     if stage linux-rv64 Linux/RV64 bash "$here/Linux-RV64/проверить-ucd.sh" "$output/linux"; then
         if [[ -d "$output/portable-image" ]]; then
