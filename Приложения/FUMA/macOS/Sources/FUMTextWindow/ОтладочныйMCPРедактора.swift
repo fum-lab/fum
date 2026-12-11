@@ -1,5 +1,6 @@
 import CoreFoundation
 import Foundation
+import FUMStructuringOperatorMemory
 import ИсторияВерсий
 
 /// Локальный отладочный stdio-транспорт одного окна. Обработчик действует на главном акторе редактора.
@@ -116,20 +117,25 @@ struct ОтладочныйMCPРедактора {
 
     func приИзмененииДоски(_ действие: @escaping () -> Void) { лентаДоски.изменение = действие }
 
-    func прочитатьДоску(_ данные: Data, завершитьОжидание: Bool = false) throws -> Data? {
+    func прочитатьДоску(_ данные: Data, прошлоНс: Int64) throws -> Data? {
         guard let запрос = try JSONSerialization.jsonObject(with: данные) as? Объект,
               let имя = запрос["name"] as? String,
               ["editor_read_board", "editor_read_board_feed"].contains(имя),
               let аргументы = запрос["arguments"] as? Объект
         else { throw ОтказИстории.неверныйВход }
         let результат = вызвать(1, имя: имя, аргументы: аргументы)
-        if имя == "editor_read_board_feed", запрос["wait"] as? Bool == true, !завершитьОжидание,
-           let ответ = результат["result"] as? Объект,
-           ответ["isError"] as? Bool == false,
-           let содержимое = ответ["structuredContent"] as? Объект, содержимое["snapshot"] == nil,
-           let события = содержимое["events"] as? [Any], события.isEmpty {
-            return nil
-        }
+        let ответ = результат["result"] as? Объект
+        let содержимое = ответ?["structuredContent"] as? Объект
+        let события = содержимое?["events"] as? [Any]
+        let вход = try JSONSerialization.data(withJSONObject: [
+            "ждать": имя == "editor_read_board_feed" && (запрос["wait"] as? Bool == true),
+            "готовОтвет": ответ?["isError"] as? Bool != false || содержимое?["snapshot"] != nil || события?.isEmpty != true,
+            "прошлоНс": прошлоНс
+        ])
+        let решение = try AutomationExecutor.выполнить(сеанс.ожиданиеДоски,
+            вход: .текст(String(decoding: вход, as: UTF8.self))).результат
+        guard case .текст(let значение) = решение else { throw ОтказИстории.неверныйВход }
+        if try JSONDecoder().decode(Bool.self, from: Data(значение.utf8)) { return nil }
         return try JSONSerialization.data(withJSONObject: результат)
     }
 

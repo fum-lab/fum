@@ -10,6 +10,7 @@ final class ЛокальноеЧтениеДоски {
     private let чтение: ОтладочныйMCPРедактора
     private var соединение: NWConnection?
     private var ожидающийЗапрос: Data?
+    private var началоНс: UInt64 = 0
 
     init(сеанс: СеансОкнаТекста) throws {
         let каталог = "/private/tmp/fuma-board-\(geteuid())"
@@ -30,13 +31,14 @@ final class ЛокальноеЧтениеДоски {
             Task { @MainActor [weak self] in
                 guard let self, соединение == nil else { новое.cancel(); return }
                 соединение = новое
+                началоНс = DispatchTime.now().uptimeNanoseconds
                 новое.start(queue: .main)
                 принять(новое, накоплено: Data())
                 Task { @MainActor [weak self] in
                     try? await Task.sleep(for: .seconds(5))
                     guard let self, соединение === новое else { return }
                     if let ожидающийЗапрос {
-                        ответить(новое, запрос: ожидающийЗапрос, завершитьОжидание: true)
+                        ответить(новое, запрос: ожидающийЗапрос)
                     } else {
                         закрыть(новое)
                     }
@@ -75,10 +77,11 @@ final class ЛокальноеЧтениеДоски {
         }
     }
 
-    private func ответить(_ канал: NWConnection, запрос: Data, завершитьОжидание: Bool = false) {
+    private func ответить(_ канал: NWConnection, запрос: Data) {
         let ответ: Data
         do {
-            guard let результат = try чтение.прочитатьДоску(запрос, завершитьОжидание: завершитьОжидание) else {
+            let прошлоНс = Int64(clamping: DispatchTime.now().uptimeNanoseconds - началоНс)
+            guard let результат = try чтение.прочитатьДоску(запрос, прошлоНс: прошлоНс) else {
                 ожидающийЗапрос = запрос
                 return
             }
