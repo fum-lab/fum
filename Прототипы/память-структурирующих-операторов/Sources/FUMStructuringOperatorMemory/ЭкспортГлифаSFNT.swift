@@ -46,6 +46,21 @@ public struct ЭкспортГлифаSFNT: Sendable {
         return байты
     }
 
+    /// Модели передаются в порядке номеров глифов, начиная с нулевого.
+    public func таблицы(_ модели: [КонтурыГлифа], смещения: ОпределениеОператора)
+        throws -> (glyf: [UInt8], loca: [UInt8])
+    {
+        guard (1...65535).contains(модели.count) else {
+            throw ОшибкаИсполнения("экспорт-glyf", "Недопустимое число глифов")
+        }
+        let записи = try модели.map { try байты($0) }
+        let адреса: [[UInt8]] = try выполнить(смещения, записи.map(\.count))
+        guard адреса.count == записи.count + 1, адреса.allSatisfy({ $0.count == 4 }) else {
+            throw ОшибкаИсполнения("экспорт-loca", "Неверные записи смещений")
+        }
+        return (Array(записи.joined()), Array(адреса.joined()))
+    }
+
     private func выполнить<Вход: Encodable, Выход: Decodable>(
         _ программа: ОпределениеОператора, _ вход: Вход
     ) throws -> Выход {
