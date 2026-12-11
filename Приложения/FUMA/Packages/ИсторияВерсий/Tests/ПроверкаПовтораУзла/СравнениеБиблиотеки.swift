@@ -11,6 +11,7 @@ struct ЗапросСравненияБиблиотеки: Decodable {
     let исходники: [Data]
     let пробы: [Проба]
     let архивПервым: Bool
+    let разрешённоеИмя: String?
 
     struct Замер: Encodable {
         let способ: String
@@ -26,7 +27,7 @@ struct ЗапросСравненияБиблиотеки: Decodable {
         return [try файлы(в: каталог), try архив(в: каталог)]
     }
 
-    private static let имя = "диапазоны-fumos"
+    private var имя: String { разрешённоеИмя ?? "диапазоны-fumos" }
     private static let пределПакета = 262_144
 
     private func каталог(_ корень: URL, _ имя: String) throws -> URL {
@@ -61,7 +62,7 @@ struct ЗапросСравненияБиблиотеки: Decodable {
         for ссылка in ссылки {
             do {
                 for проба in пробы {
-                    принят = try история.проверитьПакет(ссылка, разрешённоеИмя: Self.имя,
+                    принят = try история.проверитьПакет(ссылка, разрешённоеИмя: имя,
                         проба: проба.вход, ожидание: проба.ожидание)
                 }
                 break
@@ -101,7 +102,7 @@ struct ЗапросСравненияБиблиотеки: Decodable {
         for файл in пути {
             let пакет = try JSONDecoder().decode(ПакетОператораFUMA.self, from: Data(contentsOf: файл))
             try пакет.проверитьЦелостность()
-            guard пакет.идентификатор.utf8.elementsEqual(Self.имя.utf8) else { throw ОтказИстории.неверныйВход }
+            guard пакет.идентификатор.utf8.elementsEqual(имя.utf8) else { throw ОтказИстории.неверныйВход }
             let кандидат = try ОпределениеОператора.разобрать(пакет.исходник)
             if try пробы.allSatisfy({ проба in
                 try AutomationExecutor.выполнить(кандидат, вход: .текст(проба.вход)).результат == .текст(проба.ожидание)

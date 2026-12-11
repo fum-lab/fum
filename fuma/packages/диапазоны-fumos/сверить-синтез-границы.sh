@@ -5,14 +5,25 @@ umask 077
 [[ $# -ge 2 && $1 == /* && -x $1 ]]
 probe=$1
 shift
-scratch=$(cd "$(mktemp -d)" && pwd -P)
+strict=false
+if [[ $1 == --строго ]]; then strict=true; shift; fi
+if [[ ${1:-} == --каталог ]]; then
+    [[ $# -ge 3 && $2 == /* && ! -e $2 ]]
+    mkdir "$2"
+    scratch=$2
+    shift 2
+else
+    scratch=$(cd "$(mktemp -d)" && pwd -P)
+fi
+[[ $# -ge 1 ]]
 printf 'Наблюдения: %s\n' "$scratch" >&2
 
 # Эти пары отсутствуют в запросе модели. jq сравнивает пары лексикографически.
-jq -cn '
+jq -cn --argjson strict "$strict" '
     [[0,0],[0,9],[0,4294967294],[1,0],[2147483648,1],[4294967295,0],[4294967295,4294967295]] as $v |
     $v[] as $end | $v[] as $limit |
-    {"вход":{"конец":$end,"граница":$limit},"ожидание":($end <= $limit)}
+    {"вход":{"конец":$end,"граница":$limit},
+     "ожидание":(if $strict then $end < $limit else $end <= $limit end)}
 ' > "$scratch/пробы.jsonl"
 
 candidate=0
