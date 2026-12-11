@@ -2,6 +2,36 @@ import FUMStructuringOperatorMemory
 import Foundation
 import Testing
 
+@Test func проверенныйПрофильПовторноЧитаетИПроверяетСтраницы() throws {
+    let страница = Data(repeating: 0x37, count: 4096)
+    let другойБайт = Data(repeating: 0x38, count: 4096)
+    let хэш = String(sha256Digest(страница).dropFirst("sha256:".count))
+    let профиль = try JSONSerialization.data(withJSONObject: [
+        "схема": "fum.эталон-восстановления-страницы.2", "размерСтраницы": 4096, "рецепты": [],
+        "наблюдения": [4096, 8192].map { ["адресРезультата": $0, "страницаSHA256": хэш] },
+    ])
+    let отпечаток = String(sha256Digest(профиль).dropFirst("sha256:".count))
+    let читатель = try ВосстановлениеСтраницыFUMA.ЧитательПрофиля(профиль: профиль, отпечаток: отпечаток)
+    #expect(throws: (any Error).self) {
+        try ВосстановлениеСтраницыFUMA.ЧитательПрофиля(профиль: профиль, отпечаток: хэш)
+    }
+    for (адрес, байты) in [(4096 as UInt64, страница), (8192, другойБайт), (8192, страница)] {
+        func прочитать() throws -> ВосстановлениеСтраницыFUMA.Результат {
+            try читатель.прочитать(адрес: адрес, кэш: nil, прочитатьНаблюдение: {
+                #expect($0 == хэш)
+                return байты
+            }, прочитатьГраф: { _ in throw CocoaError(.fileReadNoSuchFile) })
+        }
+        if байты == страница {
+            let результат = try прочитать()
+            #expect(результат.байты == страница)
+            #expect(результат.прочитаноНаблюдений == 1)
+        } else {
+            #expect(throws: (any Error).self) { try прочитать() }
+        }
+    }
+}
+
 // Модель носителя. После сбоя видны только подтверждённые записи
 // и явно подмешанные проверкой фрагменты оборванной записи.
 private struct Носитель {
