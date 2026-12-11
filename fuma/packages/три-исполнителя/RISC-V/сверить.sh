@@ -7,6 +7,10 @@ repo=$(cd "$graphs/../../.." && pwd -P)
 build="$repo/.fum-sdk/граф-три-исполнителя"
 llvm=${FUMA_LLVM_BIN:-/opt/homebrew/opt/llvm/bin}
 qemu=${FUMA_QEMU_RISCV64:-/opt/homebrew/bin/qemu-system-riscv64}
+guest_timer=()
+if [[ ${FUMA_RV64_TIMING:-0} == 1 ]]; then
+    guest_timer=(/usr/bin/time -p)
+fi
 api=false
 direct=false
 corpus=
@@ -319,7 +323,10 @@ while IFS= read -r name; do
     image_digest=$(shasum -a 256 < "$output/гость.bin")
     image_digest=${image_digest%% *}
     if $run_guest; then
-        /usr/bin/perl -e 'alarm 15; exec @ARGV or die $!' "$qemu" -no-user-config -nodefaults \
+        if [[ ${#guest_timer[@]} != 0 ]]; then
+            printf 'RV64 QEMU: %s (%s строк)\n' "$name" "$count" >&2
+        fi
+        ${guest_timer[@]+"${guest_timer[@]}"} /usr/bin/perl -e 'alarm 15; exec @ARGV or die $!' "$qemu" -no-user-config -nodefaults \
             -machine virt -cpu rv64 -smp 1 -m 128M -display none -monitor none -serial stdio \
             -bios none -kernel "$output/гость.bin" </dev/null | cmp <(printf 'FUMA:OK\n') -
         printf '%s: RV64 и интерпретатор совпали на %s входах, SHA-256 %s\n' "$name" "$count" "$image_digest"
