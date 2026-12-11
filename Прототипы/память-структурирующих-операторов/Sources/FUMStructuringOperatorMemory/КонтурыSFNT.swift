@@ -44,6 +44,47 @@ public struct КонтурыSFNT: Sendable {
     private static let программаФлагов = Result {
         try ОпределениеОператора.разобрать(РесурсыОпределений.прочитать("флаги-точек-глифа"))
     }
+    private static let программаКоординат = Result {
+        try ОпределениеОператора.разобрать(РесурсыОпределений.прочитать("координаты-глифа"))
+    }
+
+    private struct ВходКоординат: Encodable {
+        let байты: [UInt8]
+        let флаги: [Int]
+        let ось: Int
+        let предыдущая: Int32
+    }
+
+    private struct ПорцияКоординат: Decodable {
+        let прочитано: Int
+        let точки: [Int32]
+    }
+
+    static func декодироватьКоординаты(_ данные: ArraySlice<UInt8>, флаги: [Int], ось: Int) throws
+        -> (точки: [Int32], конец: Int) {
+        var точки: [Int32] = []
+        var позиция = данные.startIndex
+        точки.reserveCapacity(флаги.count)
+        do {
+            for начало in stride(from: 0, to: флаги.count, by: 128) {
+                let группа = Array(флаги[начало..<min(начало + 128, флаги.count)])
+                let октеты = Array(данные[позиция...].prefix(2 * группа.count))
+                let вход = try каноническиеДанные(ВходКоординат(байты: октеты, флаги: группа,
+                    ось: ось, предыдущая: точки.last ?? 0))
+                let ответ = try AutomationExecutor.выполнить(программаКоординат.get(),
+                    вход: .текст(String(decoding: вход, as: UTF8.self)))
+                guard case .текст(let текст) = ответ.результат else { throw Ошибка.повреждение }
+                let порция = try JSONDecoder().decode(ПорцияКоординат.self, from: Data(текст.utf8))
+                guard (0...октеты.count).contains(порция.прочитано), порция.точки.count == группа.count + 2
+                else { throw Ошибка.повреждение }
+                точки.append(contentsOf: порция.точки.dropFirst().dropLast())
+                позиция += порция.прочитано
+            }
+        } catch {
+            throw Ошибка.повреждение
+        }
+        return (точки, позиция)
+    }
 
     private struct ВходФлагов: Encodable {
         let байты: [UInt8]
@@ -397,38 +438,19 @@ public struct КонтурыSFNT: Sendable {
 
     static func разобрать(_ данные: ArraySlice<UInt8>) throws -> [КонтурГлифа] {
         if данные.isEmpty { return [] }
-        var p = данные.startIndex
-        func байт() throws -> Int {
-            guard p < данные.endIndex else { throw Ошибка.повреждение }
-            defer { p += 1 }
-            return Int(данные[p])
-        }
-        func слово() throws -> Int { try (байт() << 8) | байт() }
-        func знаковое() throws -> Int { Int(Int16(bitPattern: UInt16(try слово()))) }
-        let n = try знаковое()
         guard данные.count >= 10 else { throw Ошибка.повреждение }
+        let p = данные.startIndex + 10
+        let n = Int(Int16(bitPattern: UInt16(данные[данные.startIndex]) << 8 | UInt16(данные[данные.startIndex + 1])))
         guard n >= 0 else { throw Ошибка.составной }
-        p += 8
         if n == 0 && p == данные.endIndex { return [] }
         let границаКонтуров = p + n * 2
         guard границаКонтуров <= данные.endIndex else { throw Ошибка.повреждение }
         let концы = try концыКонтуров(данные[p..<границаКонтуров])
-        p = границаКонтуров
-        p = try диапазонИнструкций(данные[p...]).upperBound
+        let началоФлагов = try диапазонИнструкций(данные[границаКонтуров...]).upperBound
         let количество = (концы.last ?? -1) + 1
-        let (флаги, конецФлагов) = try декодироватьФлаги(данные[p...], количество: количество)
-        p = конецФлагов
-        func координаты(_ короткое: Int, _ знак: Int) throws -> [Int32] {
-            var значение = 0
-            return try флаги.map { флаг in
-                if флаг & короткое != 0 {
-                    значение += (try байт()) * (флаг & знак == 0 ? -1 : 1)
-                } else if флаг & знак == 0 { значение += try знаковое() }
-                guard Int16(exactly: значение) != nil else { throw Ошибка.повреждение }
-                return Int32(значение)
-            }
-        }
-        let x = try координаты(2, 16), y = try координаты(4, 32)
+        let (флаги, конецФлагов) = try декодироватьФлаги(данные[началоФлагов...], количество: количество)
+        let (x, конецX) = try декодироватьКоординаты(данные[конецФлагов...], флаги: флаги, ось: 0)
+        let (y, _) = try декодироватьКоординаты(данные[конецX...], флаги: флаги, ось: 1)
         var начало = 0
         return концы.enumerated().map { индекс, конец in
             defer { начало = конец + 1 }
