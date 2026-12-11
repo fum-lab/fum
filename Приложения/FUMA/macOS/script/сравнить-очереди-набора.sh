@@ -10,11 +10,32 @@ editor=$2
 output=$3
 wrapper=$(cd "$(dirname "$0")" && pwd -P)/проверить-выборку-в-Aqua.sh
 mkdir "$output"
-shasum -a 256 "$checker" "$editor" > "$output/входы.sha256"
+shasum -a 256 "$checker" "$editor" "$wrapper" > "$output/входы.sha256"
+
+снимок_ресурсов() (
+    cd "$(dirname "$editor")"
+    for bundle in ./*.bundle; do
+        if [[ -d "$bundle" ]]; then
+            find -L "$bundle" -type d -print
+            find -L "$bundle" -type f -exec shasum -a 256 {} +
+        fi
+    done
+)
+
+проверить_входы() {
+    shasum -a 256 -c "$output/входы.sha256" >/dev/null
+    снимок_ресурсов | LC_ALL=C sort > "$output/ресурсы.проверка"
+    if ! cmp -s "$output/ресурсы.sha256" "$output/ресурсы.проверка"; then
+        echo 'Состав или байты ресурсов редактора изменились.' >&2
+        return 65
+    fi
+}
+
+снимок_ресурсов | LC_ALL=C sort > "$output/ресурсы.sha256"
 common=(--очередь-appkit --с-предъявлением --рост-истории=24)
 
 for mode in исходная штатная; do
-    shasum -a 256 -c "$output/входы.sha256" >/dev/null
+    проверить_входы
     archive="$output/$mode.архив"
     mkdir "$archive"
     options=()
@@ -24,7 +45,7 @@ for mode in исходная штатная; do
     # Bash 3.2 с nounset допускает раскрытие пустого массива через +.
     bash "$wrapper" "$checker" "$editor" "$archive" ${options[@]+"${options[@]}"} "${common[@]}" \
         2>&1 | tee "$output/$mode.log"
-    shasum -a 256 -c "$output/входы.sha256" >/dev/null
+    проверить_входы
 done
 
 # Поля stdout стенда сверяются до выпуска таблицы. Включая контроль
