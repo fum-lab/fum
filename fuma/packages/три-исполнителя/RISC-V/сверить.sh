@@ -9,12 +9,14 @@ llvm=${FUMA_LLVM_BIN:-/opt/homebrew/opt/llvm/bin}
 qemu=${FUMA_QEMU_RISCV64:-/opt/homebrew/bin/qemu-system-riscv64}
 api=false
 direct=false
+corpus=
 case "${1:-}" in
     "") [[ $# == 0 ]]; run_guest=true ;;
     --без-qemu) [[ $# == 1 ]]; run_guest=false ;;
     --api-без-qemu) [[ $# == 1 ]]; run_guest=false; api=true ;;
     --граф) [[ $# == 3 && -f $2 && -f $3 ]]; run_guest=true; direct=true ;;
     --граф-без-qemu) [[ $# == 3 && -f $2 && -f $3 ]]; run_guest=false; direct=true ;;
+    --корпус) [[ $# == 2 && -f $2 ]]; run_guest=true; corpus=$2 ;;
     *) exit 2 ;;
 esac
 
@@ -186,6 +188,13 @@ elif $direct; then
     names=граф
 else
     catalog="$graphs/ARM64/эталоны.json"
+    if [[ -n $corpus ]]; then
+        translator_sha=$(shasum -a 256 < "$graphs/переводчик.json")
+        jq -e --arg sha "${translator_sha%% *}" --slurpfile expected "$catalog" '
+            ."схема" == "fuma.arm64.1" and ."переводчикSHA256" == $sha and
+            ([."прогоны"[]."граф"] == [$expected[0][]."граф"])
+        ' "$corpus" >/dev/null
+    fi
     names=$(jq -er '
         if type == "array" and length > 0
            and all(.[]; (."граф" | strings | test("^[a-zа-яё][a-zа-яё0-9-]*$")) == true)
@@ -212,6 +221,15 @@ while IFS= read -r name; do
                 quick=$(jq -er --arg name "$name" '.[] | select(."граф" == $name) | ."быстрыйОтвет" | numbers' "$catalog")
                 ;;
         esac
+    fi
+    if [[ -n $corpus ]]; then
+        graph_sha=$(shasum -a 256 < "$graph")
+        cases="$output/случаи-корпуса.json"
+        quick=
+        jq -ce --arg name "$name" --arg sha "${graph_sha%% *}" '
+            ."прогоны"[] | select(."граф" == $name and .sha256."граф" == $sha)
+            | ."примеры" | map({"вход", "ответ": (if ."ответ" == "отказ" then null else ."ответ" end)})
+        ' "$corpus" > "$cases"
     fi
     if ! $direct; then
         jq -e -L "$graphs" -f "$own/проверить-форму.jq" "$graph" >/dev/null
