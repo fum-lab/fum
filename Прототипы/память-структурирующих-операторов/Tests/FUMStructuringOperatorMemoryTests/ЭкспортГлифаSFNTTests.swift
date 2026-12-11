@@ -86,3 +86,28 @@ import Testing
         }
     }
 }
+
+@Test func экспортКонтейнераСверяетКаталогИКонтрольныеСуммы() throws {
+    var корень = URL(fileURLWithPath: #filePath)
+    for _ in 0..<5 { корень.deleteLastPathComponent() }
+    let файл = корень.appendingPathComponent("Приложения/FUMA/Операторы/Шрифт/экспорт-каталога-sfnt.json")
+    let граф = try ОпределениеОператора.разобрать(Data(contentsOf: файл))
+    var head = [UInt8](repeating: 0, count: 54)
+    head[11] = 123
+    let байты = try ЭкспортКонтейнераSFNT.собрать(["name":[1,2,3], "head":head], программа: граф)
+    #expect(байты == (try ЭкспортКонтейнераSFNT.собрать(["head":head, "name":[1,2,3]], программа: граф)))
+    let каталог = try ОператорРазбораSFNT.выполнить(байты)
+    #expect(Array(байты.prefix(12)) == [0,1,0,0,0,2,0,32,0,1,0,0])
+    #expect(каталог.таблицы.map(\.тег) == ["head","name"])
+    #expect(каталог.таблицы.map(\.диапазонДанных) == [44..<98,100..<103])
+    #expect(Array(байты[98...]) == [0,0,1,2,3,0])
+    #expect(Array(байты[16..<20]) == [0,0,0,0]) // Сумма head с нулевой поправкой.
+    #expect(Array(байты[32..<36]) == [1,2,3,0])
+    let сумма: UInt32 = байты.withUnsafeBytes { сырьё in
+        stride(from: 0, to: сырьё.count, by: 4).reduce(UInt32(0)) { итог, смещение in
+            let слово = сырьё.loadUnaligned(fromByteOffset: смещение, as: UInt32.self)
+            return итог &+ UInt32(bigEndian: слово)
+        }
+    }
+    #expect(сумма == 0xB1B0AFBA)
+}

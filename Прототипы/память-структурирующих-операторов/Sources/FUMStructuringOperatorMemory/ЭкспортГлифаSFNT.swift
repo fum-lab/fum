@@ -106,7 +106,7 @@ public struct ЭкспортГлифаSFNT: Sendable {
         return байты
     }
 
-    private static func выполнить<Вход: Encodable, Выход: Decodable>(
+    static func выполнить<Вход: Encodable, Выход: Decodable>(
         _ программа: ОпределениеОператора, _ вход: Вход
     ) throws -> Выход {
         let текст = String(decoding: try каноническиеДанные(вход), as: UTF8.self)
