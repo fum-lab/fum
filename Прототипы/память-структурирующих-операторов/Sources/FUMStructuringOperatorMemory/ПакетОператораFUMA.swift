@@ -9,6 +9,9 @@ public struct ПакетОператораFUMA: Codable, Equatable, Sendable {
         public let отпечаток: String
     }
 
+    public static let поддерживаемаяСхема = "fuma.пакет-оператора.1"
+    public static let поддерживаемаяСемантика = "fuma.граф-JSON.2"
+
     public let схема: String
     public let семантика: String
     public let идентификатор: String
@@ -28,8 +31,8 @@ public struct ПакетОператораFUMA: Codable, Equatable, Sendable {
         }
         let состав = try СоставОпределений(определение)
         try состав.проверитьКомпозицию(определение)
-        схема = "fuma.пакет-оператора.1"
-        семантика = "fuma.граф-JSON.2"
+        схема = Self.поддерживаемаяСхема
+        семантика = Self.поддерживаемаяСемантика
         идентификатор = определение.идентификатор
         версия = определение.версия
         self.исходник = исходник
@@ -46,7 +49,11 @@ public struct ПакетОператораFUMA: Codable, Equatable, Sendable {
     }
 
     public func проверитьЦелостность() throws {
-        guard try self == Self(исходник: исходник) else {
+        let эталон = try Self(исходник: исходник)
+        guard self == эталон, идентификатор.utf8.elementsEqual(эталон.идентификатор.utf8),
+              zip(зависимости, эталон.зависимости).allSatisfy({
+                  $0.идентификатор.utf8.elementsEqual($1.идентификатор.utf8)
+              }) else {
             throw ОшибкаИсполнения("пакет-оператора", "Метаданные пакета расходятся с исходным определением")
         }
     }
