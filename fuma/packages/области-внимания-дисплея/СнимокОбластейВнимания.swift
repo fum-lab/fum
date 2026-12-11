@@ -1,0 +1,142 @@
+import Foundation
+import CoreGraphics
+import ImageIO
+import КонтейнерНаблюдений
+
+@MainActor
+struct СнимокОбластейВнимания: Codable {
+    enum Состояние: String, Codable {
+        case область, внеДисплея, рамкаНедоступна, окнаНедоступны
+    }
+
+    struct Окно: Codable, Equatable {
+        let pid: Int
+        let номер: Int?
+        let состояние: Состояние
+        let адрес: ОбластьДисплея.Адрес?
+    }
+
+    enum Ошибка: Error {
+        case неизвестныйСнимокAX, несовпадениеДисплея, неверныйАдрес
+    }
+
+    private struct РамкаAX: Codable {
+        let x, y, width, height: Double
+
+        var прямоугольник: CGRect {
+            CGRect(x: x, y: y, width: width, height: height)
+        }
+    }
+
+    private struct ДисплейAX: Decodable {
+        let id: UInt32
+        let x, y, width, height: Double
+        let pixelWidth, pixelHeight: Int
+
+        var прямоугольник: CGRect {
+            CGRect(x: x, y: y, width: width, height: height)
+        }
+    }
+
+    private struct ПриложениеAX: Decodable {
+        struct ОкноAX: Decodable {
+            let frame: РамкаAX?
+        }
+        let pid: Int
+        let windowsReadable: Bool
+        let windows: [ОкноAX]
+    }
+
+    private struct СнимокAX: Decodable {
+        let schema, timestamp, status: String
+        let displays: [ДисплейAX]?
+        let applications: [ПриложениеAX]
+    }
+
+    private struct Вход: Codable {
+        let pid: Int
+        let номер: Int?
+        let рамка: РамкаAX?
+    }
+
+    let растр: СнимокДисплея.Растр
+    let статусAX: String
+    let времяAX: String
+    let окна: [Окно]
+    private let определение: Data
+    private let входы: [Вход]
+
+    static func захватить(_ запрос: СнимокДисплея.ЯвныйЗапрос, определение: Data,
+                          получитьПоказанияAX: () async throws -> Data, в сегмент: Сегмент) async throws -> Self {
+        let растр = try await СнимокДисплея.захватить(запрос)
+        let снимок = try Self(растр: растр, показанияAX: await получитьПоказанияAX(), определение: определение)
+        try снимок.сохранить(в: сегмент)
+        return снимок
+    }
+
+    init(растр: СнимокДисплея.Растр, показанияAX: Data, определение: Data) throws {
+        let ax = try JSONDecoder().decode(СнимокAX.self, from: показанияAX)
+        guard ax.schema == "fum.ax-snapshot.1", !ax.timestamp.isEmpty else { throw Ошибка.неизвестныйСнимокAX }
+        if ax.status == "ok" {
+            let дисплеи = ax.displays?.filter { $0.id == растр.запрос.дисплей } ?? []
+            guard дисплеи.count == 1, let дисплей = дисплеи.first,
+                  дисплей.прямоугольник == растр.областьДисплея,
+                  дисплей.pixelWidth == растр.ширина, дисплей.pixelHeight == растр.высота
+            else { throw Ошибка.несовпадениеДисплея }
+        }
+        self.растр = растр
+        self.определение = определение
+        времяAX = ax.timestamp
+        статусAX = ax.status
+        входы = ax.status == "ok" ? ax.applications.flatMap { приложение -> [Вход] in
+            guard приложение.windowsReadable else { return [.init(pid: приложение.pid, номер: nil, рамка: nil)] }
+            return приложение.windows.enumerated().map {
+                .init(pid: приложение.pid, номер: $0.offset, рамка: $0.element.frame)
+            }
+        } : []
+        окна = try Self.спроецировать(входы, на: растр, определение: определение)
+    }
+
+    func сохранить(в сегмент: Сегмент) throws {
+        _ = try сегмент.добавить(.init(идентификатор: растр.запрос.событие.uuidString, тип: "дисплей-и-области"),
+                                 данные: PropertyListEncoder().encode(self))
+    }
+
+    static func повторить(_ адрес: UUID, из сегмента: Сегмент) throws -> Self {
+        let снимок = try PropertyListDecoder().decode(Self.self, from: сегмента.извлечь(адрес.uuidString))
+        guard снимок.растр.запрос.событие == адрес,
+              снимок.окна == (try спроецировать(снимок.входы, на: снимок.растр, определение: снимок.определение))
+        else { throw Ошибка.неверныйАдрес }
+        return снимок
+    }
+
+    func прочитатьОбласть(_ адрес: ОбластьДисплея.Адрес) throws -> CGImage {
+        guard адрес.снимок == растр.запрос.событие, окна.contains(where: { $0.адрес == адрес }),
+              let источник = CGImageSourceCreateWithData(растр.png as CFData, nil),
+              let изображение = CGImageSourceCreateImageAtIndex(источник, 0, nil),
+              изображение.width == растр.ширина, изображение.height == растр.высота
+        else { throw Ошибка.неверныйАдрес }
+        let p = адрес.область
+        guard let область = изображение.cropping(to: CGRect(x: p.слева, y: p.сверху,
+              width: p.справа - p.слева, height: p.снизу - p.сверху))
+        else { throw Ошибка.неверныйАдрес }
+        return область
+    }
+
+    private static func спроецировать(_ входы: [Вход], на растр: СнимокДисплея.Растр,
+                                      определение: Data) throws -> [Окно] {
+        let граф = try ОбластьДисплея(определение: определение)
+        return try входы.map { вход in
+            let проекция = try граф.вычислить(вход.рамка?.прямоугольник, дисплей: растр.областьДисплея,
+                                             пикселей: .init(растр.ширина, растр.высота))
+            let состояние: Состояние
+            switch проекция {
+            case .нетДоступа: состояние = вход.номер == nil ? .окнаНедоступны : .рамкаНедоступна
+            case .внеДисплея: состояние = .внеДисплея
+            case .область: состояние = .область
+            }
+            return .init(pid: вход.pid, номер: вход.номер, состояние: состояние,
+                         адрес: проекция.адрес(снимок: растр.запрос.событие))
+        }
+    }
+}

@@ -42,8 +42,8 @@ enum СнимокДисплея {
         guard let дисплей = доступное.displays.first(where: { $0.displayID == запрос.дисплей })
         else { throw Ошибка.нетДисплея }
         let область = CGDisplayBounds(дисплей.displayID)
-        let ширина = CGDisplayPixelsWide(дисплей.displayID)
-        let высота = CGDisplayPixelsHigh(дисплей.displayID)
+        let размер = пиксели(дисплей.displayID)
+        let (ширина, высота) = размер
         guard (1...16_384).contains(ширина), (1...16_384).contains(высота) else { throw Ошибка.размер }
         let фильтр = SCContentFilter(display: дисплей, excludingWindows: [])
         let настройки = SCStreamConfiguration()
@@ -52,9 +52,13 @@ enum СнимокДисплея {
         настройки.showsCursor = false
         let изображение = try await SCScreenshotManager.captureImage(contentFilter: фильтр, configuration: настройки)
         guard CGDisplayBounds(дисплей.displayID) == область, изображение.width == ширина,
-              изображение.height == высота, CGDisplayPixelsWide(дисплей.displayID) == ширина,
-              CGDisplayPixelsHigh(дисплей.displayID) == высота else { throw Ошибка.изменилсяДисплей }
+              изображение.height == высота, пиксели(дисплей.displayID) == размер else { throw Ошибка.изменилсяДисплей }
         return try упаковать(изображение, запрос: запрос, область: область)
+    }
+
+    private static func пиксели(_ id: UInt32) -> (Int, Int) {
+        let режим = CGDisplayCopyDisplayMode(id)
+        return (режим?.pixelWidth ?? CGDisplayPixelsWide(id), режим?.pixelHeight ?? CGDisplayPixelsHigh(id))
     }
 
     static func упаковать(_ изображение: CGImage, запрос: ЯвныйЗапрос, область: CGRect) throws -> Растр {

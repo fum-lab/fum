@@ -7,7 +7,8 @@ import КонтейнерНаблюдений
 struct Сверить {
     @MainActor static func main() async throws {
         let аргументы = CommandLine.arguments
-        let оператор = try ОбластьДисплея(определение: Data(contentsOf: URL(filePath: аргументы[1])))
+        let определение = try Data(contentsOf: URL(filePath: аргументы[1]))
+        let оператор = try ОбластьДисплея(определение: определение)
         let дисплей = CGRect(x: -100, y: -50, width: 100, height: 50)
         let размер = SIMD2(200, 150)
         func область(_ x0: Int, _ y0: Int, _ x1: Int, _ y1: Int) -> ОбластьДисплея.Проекция {
@@ -38,8 +39,10 @@ struct Сверить {
 
         let контекст = CGContext(data: nil, width: размер.x, height: размер.y, bitsPerComponent: 8,
             bytesPerRow: 0, space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.noneSkipLast.rawValue)!
-        контекст.setFillColor(red: 0.5, green: 0.25, blue: 1, alpha: 1)
+        контекст.setFillColor(red: 0, green: 0, blue: 1, alpha: 1)
         контекст.fill(CGRect(x: 0, y: 0, width: размер.x, height: размер.y))
+        контекст.setFillColor(red: 1, green: 0, blue: 0, alpha: 1)
+        контекст.fill(CGRect(x: 0, y: 120, width: 20, height: 30))
         let растр = try СнимокДисплея.упаковать(контекст.makeImage()!,
             запрос: .init(событие: id, времяНс: 1, дисплей: 37), область: дисплей)
         let каталог = URL(filePath: аргументы[2], directoryHint: .isDirectory)
@@ -51,6 +54,41 @@ struct Сверить {
         let изображение = CGImageSourceCreateImageAtIndex(png, 0, nil)!
         precondition(изображение.width == размер.x && изображение.height == размер.y)
 
+        let ax = Data(#"""
+        {"schema":"fum.ax-snapshot.1","timestamp":"2026-01-01T00:00:00Z","status":"ok",
+         "displays":[{"id":37,"x":-100,"y":-50,"width":100,"height":50,"pixelWidth":200,"pixelHeight":150}],
+         "applications":[
+           {"pid":11,"windowsReadable":true,"windows":[
+             {"title":"fixture-private-title","frame":{"x":-110,"y":-55,"width":20,"height":15}},
+             {"frame":null},{"frame":{"x":10,"y":10,"width":20,"height":20}}]},
+           {"pid":12,"windowsReadable":false,"windows":[]},
+           {"pid":13,"windowsReadable":true,"windows":[]}
+         ]}
+        """#.utf8)
+        let снимок = try СнимокОбластейВнимания(растр: растр, показанияAX: ax, определение: определение)
+        precondition(снимок.окна.map(\.состояние) == [.область, .рамкаНедоступна, .внеДисплея, .окнаНедоступны])
+        let комплект = каталог.appending(path: "с-проекцией", directoryHint: .isDirectory)
+        try FileManager.default.createDirectory(at: комплект, withIntermediateDirectories: false)
+        try снимок.сохранить(в: Сегмент(кореньДанных: комплект, запись: true))
+        let читатель = try Сегмент(кореньДанных: комплект, запись: false, создать: false)
+        let сырьё = try читатель.извлечь(id.uuidString)
+        precondition(сырьё.range(of: Data("fixture-private-title".utf8)) == nil)
+        let возобновлённый = try СнимокОбластейВнимания.повторить(id, из: читатель)
+        precondition(возобновлённый.окна == снимок.окна)
+        let адрес = возобновлённый.окна[0].адрес!
+        let участок = try возобновлённый.прочитатьОбласть(адрес)
+        precondition(участок.width == 20 && участок.height == 30)
+        let образец = CGContext(data: nil, width: 1, height: 1, bitsPerComponent: 8,
+            bytesPerRow: 4, space: CGColorSpaceCreateDeviceRGB(),
+            bitmapInfo: CGImageAlphaInfo.noneSkipLast.rawValue | CGBitmapInfo.byteOrder32Big.rawValue)!
+        образец.draw(участок, in: CGRect(x: 0, y: 0, width: 1, height: 1))
+        precondition(Array(UnsafeRawBufferPointer(start: образец.data!, count: 3)) == [255, 0, 0])
+        let неверныйAX = String(decoding: ax, as: UTF8.self).replacingOccurrences(of: "\"pixelWidth\":200", with: "\"pixelWidth\":201")
+        do {
+            _ = try СнимокОбластейВнимания(растр: растр, показанияAX: Data(неверныйAX.utf8), определение: определение)
+            preconditionFailure("Принята несовместимая геометрия дисплея")
+        } catch СнимокОбластейВнимания.Ошибка.несовпадениеДисплея {}
+
         do {
             _ = try await СнимокДисплея.захватить(.init(событие: id, времяНс: 1, дисплей: .max))
             preconditionFailure("Захвачен несуществующий дисплей")
@@ -60,5 +98,6 @@ struct Сверить {
             print("Захват: дисплей не найден")
         }
         print("7 проекций, 4 адреса, отказ недопустимой геометрии, PNG совпал при чтении OBS1")
+        print("Снимок AX: 4 состояния окон, верхняя область 20×30, повтор и отказ подмены размера")
     }
 }
