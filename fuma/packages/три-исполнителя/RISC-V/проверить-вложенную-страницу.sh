@@ -1,6 +1,11 @@
 #!/bin/bash
 set -euo pipefail
 
+disk_mode=false
+if [[ ${1:-} == --с-диска ]]; then
+    disk_mode=true
+    shift
+fi
 [[ $# == 3 && $1 == /* && $2 == /* && $3 == /* && ! -e $3 && ! -L $3 ]] || exit 2
 fixture=$1
 recipe_page=$2
@@ -11,6 +16,7 @@ if [[ -d $2 ]]; then
     recipe_page="$rv_output/rv64-page-4120.bin"
 fi
 out=$3
+if "$disk_mode" && ! "$computed"; then exit 2; fi
 source_dir=$(cd "$(dirname "$0")" && pwd -P)
 llvm=${FUMA_LLVM_BIN:-/opt/homebrew/opt/llvm/bin}
 qemu=${FUMA_QEMU_RISCV64:-/opt/homebrew/bin/qemu-system-riscv64}
@@ -75,6 +81,7 @@ if "$computed"; then
     [[ $recipe_crc =~ ^0x[0-9a-f]{8}$ ]]
     page_crc=$(/usr/bin/perl -MCompress::Raw::Zlib=crc32 -0777 -ne 'printf "0x%08x",crc32($_)' "$recipe_page")
 fi
+if "$disk_mode"; then variants+=(bad-disk); fi
 for variant in "${variants[@]}"; do
     flags=()
     if "$computed"; then
@@ -93,6 +100,25 @@ for variant in "${variants[@]}"; do
         view_row 4400 "$view_a" normal
         view_row 4440 "$view_b" "$variant"
     } > "$out/$variant.table"
+    disk_args=()
+    if "$disk_mode"; then
+        [[ $(wc -c < "$out/$variant.table") == 16448 ]]
+        {
+            cat "$out/$variant.table"
+            dd if="$recipe" bs=4096 count=1 2>/dev/null
+            dd if=/dev/zero bs=448 count=1 2>/dev/null
+        } > "$out/$variant.raw"
+        [[ $(wc -c < "$out/$variant.raw") == 20992 ]]
+        disk_crc=$(/usr/bin/perl -MCompress::Raw::Zlib=crc32 -0777 -ne 'printf "0x%08x",crc32($_)' "$out/$variant.raw")
+        flags+=("-DFUMA_NESTED_DISK_CRC=$disk_crc" "-DFUMA_NESTED_DISK_BYTES=20992")
+        if [[ $variant == bad-disk ]]; then
+            printf Z | dd of="$out/$variant.raw" bs=1 seek=32 conv=notrunc 2>/dev/null
+        fi
+        disk_sha=$(digest "$out/$variant.raw")
+        disk_args=(-global virtio-mmio.force-legacy=false
+            -drive "file=$out/$variant.raw,format=raw,if=none,id=nested,readonly=on"
+            -device virtio-blk-device,drive=nested)
+    fi
     "$llvm/clang" --target=riscv64-none-elf -march=rv64im -mabi=lp64 -c \
         ${flags[@]+"${flags[@]}"} "-DFUMA_NESTED_INPUT=\"$out/$variant.table\"" "$source_dir/собрать-вложенную-страницу.S" -o "$out/$variant.o"
     [[ -z $("$llvm/llvm-nm" --undefined-only "$out/$variant.o") ]]
@@ -101,8 +127,9 @@ for variant in "${variants[@]}"; do
     status=0
     /usr/bin/perl -e 'alarm 15; exec @ARGV or die $!' "$qemu" -no-user-config -nodefaults \
         -machine virt -cpu rv64 -smp 1 -m 128M -display none -monitor none -serial stdio \
-        -bios none -kernel "$out/$variant.bin" > "$out/$variant.page" 2> "$out/$variant.stderr" || status=$?
+        -bios none -kernel "$out/$variant.bin" ${disk_args[@]+"${disk_args[@]}"} > "$out/$variant.page" 2> "$out/$variant.stderr" || status=$?
     [[ ! -s "$out/$variant.stderr" ]]
+    if "$disk_mode"; then [[ $(digest "$out/$variant.raw") == "$disk_sha" ]]; fi
     if [[ $variant == normal ]]; then
         [[ $status == 0 ]]
         if "$computed"; then

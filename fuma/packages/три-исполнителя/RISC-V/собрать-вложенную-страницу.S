@@ -4,6 +4,14 @@
 .option norvc
 .option norelax
     li sp, 0x82000000
+#ifdef FUMA_NESTED_DISK_CRC
+    jal ra, .Lread_journal
+    lla a0, .Ljournal_buffer
+    li a1, FUMA_NESTED_DISK_BYTES
+    jal ra, .Lcrc
+    li t0, FUMA_NESTED_DISK_CRC
+    bne a0, t0, .Lreject
+#endif
     li s9, 0
     li s7, 256 // Общий предел разрешений адресов.
     li a0, 4440
@@ -48,8 +56,14 @@
     mv s0, a0
     mv s1, a1
     mv s2, a2
+#ifdef FUMA_NESTED_DISK_CRC
+    lla s3, .Ljournal_buffer
+    li t0, 16448
+    add t0, s3, t0
+#else
     lla s3, .Ltable
     lla t0, .Lend
+#endif
     li t1, 4112
 .Lfind:
     bgeu s3, t0, .Lreject
@@ -103,7 +117,13 @@
 #ifdef FUMA_NESTED_RECIPE
 .Lrecipe:
     bnez s9, .Lcopy_recipe
+#ifdef FUMA_NESTED_DISK_CRC
+    lla a0, .Ljournal_buffer
+    li t0, 16448
+    add a0, a0, t0
+#else
     lla a0, .Lrecipe_journal
+#endif
     li a1, 4096
     mv a2, s0
     li a3, 0x10000
@@ -177,7 +197,9 @@
 
 .balign 8
 .Ltable:
+#ifndef FUMA_NESTED_DISK_CRC
     .incbin FUMA_NESTED_INPUT
+#endif
 .Lend:
 #ifdef FUMA_NESTED_RECIPE
 #include "разрешить-начальный-журнал.S.inc"
@@ -185,5 +207,9 @@
 #include FUMA_NESTED_GRAPH
 .balign 8
 .Lrecipe_journal:
+#ifdef FUMA_NESTED_DISK_CRC
+#include "журнал-virtio-blk.S.inc"
+#else
     .incbin FUMA_NESTED_RECIPE, 0, 4096
+#endif
 #endif
