@@ -35,6 +35,42 @@ public struct КонтурыSFNT: Sendable {
     private static let программаПереходаКомпонента = Result {
         try ОпределениеОператора.разобрать(РесурсыОпределений.прочитать("переход-составного-глифа"))
     }
+    private static let программаСмещений = Result {
+        try ОпределениеОператора.разобрать(РесурсыОпределений.прочитать("смещения-глифов"))
+    }
+
+    private struct ПорцияLoca: Encodable {
+        let формат, предел, предыдущее: Int
+        let записи: [[UInt8]]
+    }
+
+    static func смещенияГлифов(_ данные: ArraySlice<UInt8>, формат: Int, предел: Int) throws -> [Int] {
+        guard (0...1).contains(формат) else { throw Ошибка.повреждение }
+        let ширина = формат == 0 ? 2 : 4
+        guard !данные.isEmpty, данные.count.isMultiple(of: ширина) else { throw Ошибка.повреждение }
+        var смещения: [Int] = []
+        смещения.reserveCapacity(данные.count / ширина)
+        do {
+            let программа = try программаСмещений.get()
+            for начало in stride(from: данные.startIndex, to: данные.endIndex, by: 128 * ширина) {
+                let конец = min(начало + 128 * ширина, данные.endIndex)
+                let записи = stride(from: начало, to: конец, by: ширина).map {
+                    Array(данные[$0..<($0 + ширина)])
+                }
+                let вход = try каноническиеДанные(ПорцияLoca(формат: формат, предел: предел,
+                    предыдущее: смещения.last ?? 0, записи: записи))
+                let ответ = try AutomationExecutor.выполнить(программа,
+                    вход: .текст(String(decoding: вход, as: UTF8.self)))
+                guard case .текст(let текст) = ответ.результат else { throw Ошибка.повреждение }
+                let порция = try JSONDecoder().decode([Int].self, from: Data(текст.utf8))
+                guard порция.count == записи.count else { throw Ошибка.повреждение }
+                смещения.append(contentsOf: порция)
+            }
+        } catch {
+            throw Ошибка.повреждение
+        }
+        return смещения
+    }
 
     struct СостояниеКомпонентов: Codable, Equatable {
         let позиция: Int
@@ -123,17 +159,11 @@ public struct КонтурыSFNT: Sendable {
         let шаг = формат == 0 ? 2 : 4
         let loca = try таблица("loca", (n + 1) * шаг).lowerBound
         let glyf = try таблица("glyf", 0)
-        var адреса: [Int] = []
-        for i in 0...n {
-            let p = loca + шаг * i
-            let d = формат == 0 ? слово(p) * 2 : (слово(p) << 16 | слово(p+2))
-            guard d <= glyf.count, glyf.lowerBound + d >= (адреса.last ?? glyf.lowerBound)
-            else { throw Ошибка.повреждение }
-            адреса.append(glyf.lowerBound + d)
-        }
+        let смещения = try Self.смещенияГлифов(байты[loca..<(loca + (n + 1) * шаг)],
+            формат: формат, предел: glyf.count)
         карта = try КартаSFNT(байты)
         self.байты = байты
-        self.адреса = адреса
+        self.адреса = смещения.map { glyf.lowerBound + $0 }
         единицНаEm = размер
         числоГлифов = n
         полных = m
