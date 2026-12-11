@@ -1,69 +1,28 @@
-import CryptoKit
 import Darwin
 import Foundation
-import Security
 
 enum Отказ: Error {
-    case артефакт, подпись, интерфейс, загрузка, вызов, снимок, сверка
+    case артефакт, вызов, снимок, сверка
 }
-
-typealias Вызов = @convention(c) (
-    UnsafePointer<UInt8>?, UInt32, UnsafeMutablePointer<UInt8>?, UInt32
-) -> UInt64
 
 struct Библиотека {
     let версия: String
-    let адрес: UnsafeMutableRawPointer
-    let вычислить: Вызов
+    let образ: НативныйОбразABI1
+    var адрес: UnsafeMutableRawPointer { образ.адрес }
 
     static func проверить(_ url: URL, sha256: String) throws {
-        guard url.path.hasPrefix("/"), url.resolvingSymlinksInPath() == url.standardizedFileURL,
-              try отпечаток(Data(contentsOf: url)) == sha256 else { throw Отказ.артефакт }
-        var код: SecStaticCode?
-        var требование: SecRequirement?
-        let флаги = SecCSFlags(rawValue: 0)
-        guard SecStaticCodeCreateWithPath(url as CFURL, флаги, &код) == errSecSuccess, let код,
-              SecRequirementCreateWithString(
-                  "identifier \"org.fum.native-module.fixture\"" as CFString,
-                  флаги, &требование
-              ) == errSecSuccess, let требование,
-              SecStaticCodeCheckValidity(код, флаги, требование) == errSecSuccess else {
-            throw Отказ.подпись
-        }
+        try НативныйОбразABI1.проверить(url, sha256: sha256, идентификатор: "org.fum.native-module.fixture")
     }
 
     init(_ url: URL, версия: String, abi: Int, sha256: String) throws {
-        try Self.проверить(url, sha256: sha256)
-        guard abi == 1 else { throw Отказ.интерфейс }
-        guard let адрес = dlopen(url.path, RTLD_NOW | RTLD_LOCAL | RTLD_FIRST) else {
-            throw Отказ.загрузка
-        }
-        guard let символ = dlsym(адрес, "fuma_module_evaluate_v1") else {
-            dlclose(адрес)
-            throw Отказ.интерфейс
-        }
         self.версия = версия
-        self.адрес = адрес
-        self.вычислить = unsafeBitCast(символ, to: Вызов.self)
+        образ = try НативныйОбразABI1(url, abi: abi, sha256: sha256,
+            идентификатор: "org.fum.native-module.fixture")
     }
 
     func исполнить(_ вход: Data) throws -> Ответ {
-        guard (1...262_144).contains(вход.count) else { throw Отказ.вызов }
-        var выход = Data(count: 1_048_576)
-        let ёмкость = UInt32(выход.count)
-        let слово = выход.withUnsafeMutableBytes { выходБайты in
-            вход.withUnsafeBytes { входБайты in
-                вычислить(
-                    входБайты.bindMemory(to: UInt8.self).baseAddress, UInt32(вход.count),
-                    выходБайты.bindMemory(to: UInt8.self).baseAddress, ёмкость)
-            }
-        }
-        let статус = UInt32(слово >> 32)
-        let длина = Int(UInt32(truncatingIfNeeded: слово))
-        guard (статус == 0 || статус == 1), (1...выход.count).contains(длина) else {
-            throw Отказ.вызов
-        }
-        return Ответ(статус: статус, байты: Data(выход.prefix(длина)))
+        let ответ = try образ.исполнить(вход)
+        return Ответ(статус: ответ.статус, байты: ответ.байты)
     }
 }
 
@@ -104,7 +63,7 @@ struct Запись: Codable {
 }
 
 func отпечаток(_ байты: Data) -> String {
-    SHA256.hash(data: байты).map { String(format: "%02x", $0) }.joined()
+    НативныйОбразABI1.отпечаток(байты)
 }
 
 func json(_ значение: Any) throws -> Data {
@@ -171,14 +130,14 @@ func сСохранённымСнимком(_ вход: Data) throws -> Data {
 }
 
 @MainActor
-func ожидатьОтказ(_ ключ: String, _ причина: Отказ, пробныйВызов: Bool = false) throws {
+func ожидатьОтказ(_ ключ: String, _ причина: НативныйОбразABI1.Отказ, пробныйВызов: Bool = false) throws {
     let прежнийСнимок = снимок
     let прежняяВерсия = активная.версия
     do {
         let кандидат = try загрузить(ключ)
         if пробныйВызов { _ = try кандидат.исполнить(входы[0]) }
         throw Отказ.сверка
-    } catch let отказ as Отказ where отказ == причина {
+    } catch let отказ as НативныйОбразABI1.Отказ where отказ == причина {
         // Отказ соответствует именно проверяемой стадии.
     } catch {
         FileHandle.standardError.write(Data("Проба \(ключ): ожидалось \(причина), получено \(error)\n".utf8))

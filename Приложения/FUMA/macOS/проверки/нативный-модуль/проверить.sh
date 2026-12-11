@@ -58,7 +58,9 @@ hash_a=$(shasum -a 256 < "$images/A.dylib")
 hash_b=$(shasum -a 256 < "$images/B.dylib")
 [[ "$hash_a" != "$hash_b" ]]
 
-xcrun swiftc "${flags[@]}" "$here/Стенд.swift" -o "$scratch/стенд"
+cp "$here/Стенд.swift" "$scratch/main.swift"
+xcrun swiftc "${flags[@]}" "$scratch/main.swift" \
+    "$here/../../Sources/FUMTextWindow/НативныйОбразABI1.swift" -o "$scratch/стенд"
 {
     for spec in A:A.dylib B:B.dylib ABI-2:v2.dylib другой-экспорт:v2.dylib \
         неверная-длина:неверная-длина.dylib другой-идентификатор:другой-идентификатор.dylib \
