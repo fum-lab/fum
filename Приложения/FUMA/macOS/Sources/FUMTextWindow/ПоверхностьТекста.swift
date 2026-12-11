@@ -1,4 +1,5 @@
 import AppKit
+import SwiftUI
 import Carbon.HIToolbox
 import FUMStructuringOperatorMemory
 import Combine
@@ -23,6 +24,7 @@ final class ПоверхностьТекста: NSObject, NSApplicationDelegate,
     private var повторныхОткрытий = 0
     private let читатьДоску: Bool
     private var выполняетсяСнимок = false
+    private var окноОбластейВнимания: NSWindow?
     private var локальноеЧтение: ЛокальноеЧтениеДоски?
 
     init(сеанс: СеансОкнаТекста, читатьДоску: Bool = false) {
@@ -128,6 +130,10 @@ final class ПоверхностьТекста: NSObject, NSApplicationDelegate,
                 action: #selector(снятьДисплей), keyEquivalent: "")
             снимок.target = self
             вид.submenu?.addItem(снимок)
+            let просмотр = NSMenuItem(title: "Открыть архив областей внимания",
+                action: #selector(выбратьАрхивОбластейВнимания), keyEquivalent: "")
+            просмотр.target = self
+            вид.submenu?.addItem(просмотр)
             let геометрия = NSMenuItem(title: "Сохранить геометрию сцены",
                 action: #selector(сохранитьГеометриюСцены), keyEquivalent: "")
             геометрия.target = self
@@ -205,17 +211,46 @@ final class ПоверхностьТекста: NSObject, NSApplicationDelegate,
                 try FileManager.default.createDirectory(at: каталог, withIntermediateDirectories: false,
                                                          attributes: [.posixPermissions: 0o700])
                 try снимок.сохранить(в: Сегмент(кореньДанных: каталог, запись: true))
-                let сообщение = NSAlert()
-                сообщение.messageText = "Снимок дисплея сохранён"
-                let безРамки = снимок.окна.filter { $0.состояние == .окнаНедоступны || $0.состояние == .рамкаНедоступна }.count
-                сообщение.informativeText = снимок.статусAX == "ok"
-                    ? "Недоступные рамки и списки окон: \(безРамки)"
-                    : "Системный доступ к Accessibility закрыт"
-                _ = await сообщение.beginSheetModal(for: окно)
+                try открытьАрхивОбластейВнимания(каталог)
             } catch {
                 _ = await NSAlert(error: error).beginSheetModal(for: окно)
             }
         }
+    }
+
+    @objc private func выбратьАрхивОбластейВнимания() {
+        let выбор = NSOpenPanel()
+        выбор.title = "Открыть локальный архив областей внимания"
+        выбор.canChooseDirectories = true
+        выбор.canChooseFiles = false
+        выбор.beginSheetModal(for: окно) { [weak self] ответ in
+            guard ответ == .OK, let self, let путь = выбор.url else { return }
+            do {
+                try открытьАрхивОбластейВнимания(путь)
+            } catch {
+                NSAlert(error: error).beginSheetModal(for: окно)
+            }
+        }
+    }
+
+    private func открытьАрхивОбластейВнимания(_ путь: URL) throws {
+        let каталог = try ПутиПриложения.внешнийКаталог(путь.path)
+        guard let событие = UUID(uuidString: каталог.lastPathComponent) else {
+            throw СнимокОбластейВнимания.Ошибка.неверныйАдрес
+        }
+        let сегмент = try Сегмент(кореньДанных: каталог, запись: false, создать: false)
+        let снимок = try СнимокОбластейВнимания.повторить(событие, из: сегмент)
+        let просмотр = try ПросмотрОбластейВнимания(снимок: снимок, сегмент: сегмент, изображение: снимок.изображениеДисплея())
+        let окноПросмотра = NSWindow(contentRect: CGRect(x: 0, y: 0, width: 900, height: 610),
+                                    styleMask: [.titled, .closable, .resizable], backing: .buffered, defer: false)
+        окноПросмотра.title = "Области внимания FUMA"
+        окноПросмотра.isReleasedWhenClosed = false
+        окноПросмотра.delegate = self
+        окноПросмотра.contentView = NSHostingView(rootView: просмотр)
+        окноОбластейВнимания?.close()
+        окноОбластейВнимания = окноПросмотра
+        окноПросмотра.center()
+        окноПросмотра.makeKeyAndOrderFront(nil)
     }
 
     @objc private func сохранитьГеометриюСцены() {
@@ -305,14 +340,17 @@ final class ПоверхностьТекста: NSObject, NSApplicationDelegate,
     }
 
     func windowWillEnterFullScreen(_ уведомление: Notification) {
+        guard уведомление.object as? NSWindow === окно else { return }
         окно.level = .normal
     }
 
     func windowDidEnterFullScreen(_ уведомление: Notification) {
+        guard уведомление.object as? NSWindow === окно else { return }
         обновитьПоверхностьПослеПерехода()
     }
 
     func windowDidExitFullScreen(_ уведомление: Notification) {
+        guard уведомление.object as? NSWindow === окно else { return }
         окно.level = .floating
         обновитьПоверхностьПослеПерехода()
     }
@@ -328,10 +366,12 @@ final class ПоверхностьТекста: NSObject, NSApplicationDelegate,
     }
 
     func windowDidFailToEnterFullScreen(_ окно: NSWindow) {
+        guard окно === self.окно else { return }
         окно.level = .floating
     }
 
     func windowDidBecomeKey(_ уведомление: Notification) {
+        guard уведомление.object as? NSWindow === окно else { return }
         guard !сеанс.синтетическийВвод else { return }
         клавиатура.подключить { [weak self] код, фаза, модификаторы, ожидание, времяИсточника in
             guard let self, проверитьДоступПоверхности(), окно.isKeyWindow, окно.firstResponder === полотно else { return false }
@@ -341,11 +381,16 @@ final class ПоверхностьТекста: NSObject, NSApplicationDelegate,
     }
 
     func windowDidResignKey(_ уведомление: Notification) {
+        guard уведомление.object as? NSWindow === окно else { return }
         клавиатура.отключить()
         сеанс.потерянФокус()
     }
 
     func windowWillClose(_ уведомление: Notification) {
+        guard уведомление.object as? NSWindow === окно else {
+            if уведомление.object as? NSWindow === окноОбластейВнимания { окноОбластейВнимания = nil }
+            return
+        }
         клавиатура.отключить()
         наблюдениеДоступа?.cancel()
         наблюдениеДоступа = nil
