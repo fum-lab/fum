@@ -8,48 +8,30 @@
 графа перехода FUMA. Сеанс передаёт тот же формат входа и вызывает
 тот же оператор, что редактор macOS.
 
-## Проверка на iOS Simulator
+## Проверка в симуляторах iOS и visionOS
 
-В терминале из корня FUM задайте `device` как UUID загруженного
-симулятора iOS 27.3. Соберите и запустите отдельный пакет:
+Из корня FUM задайте `ios_device` и `vision_device` как UUID
+загруженных симуляторов iOS 27.3 и visionOS 27.3. Сценарий собирает
+движок и тестовое приложение в отдельном каталоге, запускает его
+с уникальным идентификатором и сохраняет `result.json`.
 
 ```bash
-dir=Приложения/FUMA/Привязки/UIKit/Сцена
-shared=Приложения/FUMA/macOS/Sources/FUMTextWindow
-runtime=Прототипы/память-структурирующих-операторов
-scratch=$(mktemp -d)
-app="$scratch/Fixture.app"
-mkdir "$app"
-sdk=$(xcrun --sdk iphonesimulator --show-sdk-path)
-target=arm64-apple-ios27.3-simulator
-swift build --package-path "$runtime" --scratch-path "$scratch/build" \
-  --triple "$target" --sdk "$sdk" --target FUMStructuringOperatorMemory
-bin=$(swift build --package-path "$runtime" --scratch-path "$scratch/build" \
-  --triple "$target" --sdk "$sdk" --show-bin-path)
-cp "$dir/Проверка/Info.plist" "$app/Info.plist"
-cp fuma/packages/переход-сцены/определение.json "$app/переход-сцены.json"
-cp -R "$bin/FUMStructuringOperatorMemory_FUMStructuringOperatorMemory.bundle" "$app/"
-xcrun --sdk iphonesimulator swiftc -target "$target" -sdk "$sdk" \
-  -swift-version 6 -strict-concurrency=complete -warnings-as-errors -I "$bin" \
-  "$shared/ГеометрияКнопкиСцены.swift" "$shared/ПереходКнопкиСцены.swift" \
-  "$dir/ПолотноСцены.swift" "$dir/СеансСцены.swift" "$dir/Проверка/Проверка.swift" \
-  "$bin/FUMStructuringOperatorMemory.o" "$bin/МодельГлифа.o" -o "$app/Fixture"
-id=local.fum.scene-uikit-fixture
-xcrun simctl install "$device" "$app"
-xcrun simctl launch "$device" "$id"
-data=$(xcrun simctl get_app_container "$device" "$id" data)
-cat "$data/Documents/result.json"
+check=Приложения/FUMA/Привязки/UIKit/Сцена/проверить-симулятор.sh
+bash "$check" ios "$ios_device"
+bash "$check" visionos "$vision_device"
 ```
 
-В симуляторе iPhone 18 Pro получено `{"редакция":2}`. Касание
-внутри области кнопки изменило редакцию 0 → 1. Действие доступности
-UIKit изменило редакцию 1 → 2. Старая редакция, точка вне кнопки и
-вызов до присоединения окна отклонены. Сценарий вызывает обработчик
-касания с заданной координатой и исследует объект доступности внутри
-приложения. Пространственный ввод и сравнение кадров
-между поверхностями остаются этапами подключения.
+Сборка и запуск заняли 26,23 с на iPhone 18 Pro и 24,95 с на
+Apple Vision Pro. В обоих симуляторах получено
+`{"редакция":2}`. Касание внутри области кнопки изменило редакцию
+0 → 1. Действие доступности UIKit изменило редакцию 1 → 2.
+Старая редакция, точка вне кнопки и вызов до присоединения окна
+отклонены. Сценарий вызывает обработчик касания с заданной координатой
+и исследует объект доступности внутри приложения. Проверка
+пространственного жеста и сравнение кадров между поверхностями
+остаются открытыми.
 
 <!-- FUM-MD-RECENCY:BEGIN -->
-<!-- last-content-edit: 2026-12-11 07:49:30 MSK -->
-<!-- content-sha256: sha256:5828b35b9d4f2457d93ad3503765a3802669c27e1a64770aea6026e08ae4ca9a -->
+<!-- last-content-edit: 2026-12-11 07:52:16 MSK -->
+<!-- content-sha256: sha256:cc7b0d64a85ff656361d22d30b9b18e589b38264e1cba19b8f19d14344c91ec9 -->
 <!-- FUM-MD-RECENCY:END -->
