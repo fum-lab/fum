@@ -95,7 +95,11 @@ if [[ $mode == полный ]]; then
     FUMA_RV64_OUTPUT="$output" stage rv-unicode QEMU-RV64 bash "$backends/RISC-V/проверить-выбор-кадра-ucd.sh" --журнал || :
     stage linux-rv64 Linux/RV64 bash "$here/Linux-RV64/проверить-ucd.sh" "$output/linux" || :
     stage linux-rv64-tamper Linux/RV64 bash "$here/Linux-RV64/проверить-ucd.sh" "$output/linux-tamper" --подмена-журнала || :
-    skipped linux-x86_64 Linux/x86_64 'Запустите режим unix на целевом Linux'
+    if [[ -n ${FUMA_X86_KERNEL_PATH:-} ]]; then
+        stage linux-x86_64 Linux/x86_64-QEMU bash "$here/Ubuntu-x86_64/проверить-ucd-qemu.sh" "$output/linux-x86_64" || :
+    else
+        skipped linux-x86_64 Linux/x86_64 'Укажите ядро FUMA_X86_KERNEL_PATH или запустите режим unix на целевом Linux'
+    fi
 fi
 jq -s --arg revision "$revision" --arg mode "$mode" --arg host "$host/$architecture" '
     {"схема":"fum.приёмка-рантайма.1","коммит":$revision,"режим":$mode,"хост":$host,"этапы":.}
