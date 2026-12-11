@@ -81,7 +81,8 @@ public struct СтраницыИсторииРедактораFUMA {
         else { throw ОтказИстории.неверныйВход }
         let кодировщик = JSONEncoder()
         кодировщик.outputFormatting = [.sortedKeys]
-        var смещение: UInt64 = 4096
+        var смещение = UInt64(размерСтраницы)
+        var адресаСтраниц: [String: ЛогическийАдресFUMOS] = [:]
         var наблюдения: [[String: Any]] = []
         let записи = try версии.map { версия in
             let байты = try закодировать(история.прочитатьВерсию(версия).снимок)
@@ -89,15 +90,16 @@ public struct СтраницыИсторииРедактораFUMA {
                 let страница = Self.страница(байты, с: начало)
                 let хэш = отпечаток(страница)
                 let файл = каталог.appendingPathComponent(хэш + ".bin")
-                if FileManager.default.fileExists(atPath: файл.path) {
+                if let сохранённый = адресаСтраниц[хэш] {
                     guard try Data(contentsOf: файл) == страница else { throw ОтказИстории.неверныйВход }
-                } else {
-                    try страница.write(to: файл, options: .withoutOverwriting)
+                    return сохранённый
                 }
                 let адрес = ЛогическийАдресFUMOS(смещение: смещение)
                 let (следующее, переполнение) = смещение.addingReportingOverflow(UInt64(размерСтраницы))
                 guard !переполнение else { throw ОтказИстории.неверныйВход }
+                try страница.write(to: файл, options: .withoutOverwriting)
                 смещение = следующее
+                адресаСтраниц[хэш] = адрес
                 наблюдения.append(["адресРезультата": адрес.смещение, "страницаSHA256": хэш])
                 return адрес
             }

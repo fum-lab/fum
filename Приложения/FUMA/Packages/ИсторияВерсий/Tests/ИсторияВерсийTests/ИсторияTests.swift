@@ -1956,9 +1956,11 @@ func страницыРедактораПереиспользуютсяПриР�
     }
     let карта = try JSONDecoder().decode(Карта.self,
         from: Data(contentsOf: каталогСтраниц.appendingPathComponent("карта.json")))
-    let ссылокНаСтраницы = карта.версии.reduce(0) { $0 + $1.адреса.count }
+    let ссылкиНаСтраницы = карта.версии.flatMap(\.адреса)
+    let ссылокНаСтраницы = ссылкиНаСтраницы.count
     #expect(страницы.count > 1)
     #expect(страницы.count < ссылокНаСтраницы)
+    #expect(Set(ссылкиНаСтраницы).count == страницы.count)
     let сДиска = try замер(соСтраницами: true)
     for страница in страницы { try FileManager.default.removeItem(at: страница) }
     let сПересчётом = try замер(соСтраницами: true)
