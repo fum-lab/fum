@@ -432,6 +432,7 @@ while IFS= read -r name; do
             ' "$output" "$output/рецепты.tsv" > "$output/проверки-страниц.tsv"
             profile_digest=$(shasum -a 256 < "$profile")
             mkdir "$output/unix-cache"
+            : > "$output/наблюдения.tsv"
             while IFS=$'\t' read -r address crc page_sha; do
                 "$probe" восстановить-страницу "$repo" "$profile" "${profile_digest%% *}" \
                     "$output/unix-cache" "$address" |
@@ -468,26 +469,32 @@ while IFS= read -r name; do
                 [[ "$relocations" == *"There are no relocations in this file."* ]]
                 "$llvm/llvm-objcopy" -O binary --only-section=.text "$output/страница.o" "$output/страница.bin"
                 page="$output/rv64-page-$address.bin"
-                for disk in journal hit bad-cache wrong-key corrupt missing; do
+                for disk in hit journal bad-cache wrong-key corrupt missing; do
                     status=0
                     "${guest[@]}" "$output/страница.bin" -global virtio-mmio.force-legacy=false \
                         -drive "if=none,id=pages,format=raw,readonly=on,file=$output/page-$disk.raw" \
                         -device virtio-blk-device,drive=pages </dev/null > "$output/page-reply" || status=$?
                     case $disk in
                         corrupt|missing) [[ $status == 1 && ! -s "$output/page-reply" ]]; continue ;;
-                        hit) marker=H ;;
-                        *) marker=R ;;
+                        hit) expected_marker=H0; observation=hit ;;
+                        journal) expected_marker=R8; observation=absent ;;
+                        bad-cache) expected_marker=R8; observation=corrupt ;;
+                        *) expected_marker=R8; observation= ;;
                     esac
-                    [[ $status == 0 && $(wc -c < "$output/page-reply") -eq 4097 ]]
-                    [[ $(tail -c 1 "$output/page-reply") == "$marker" ]]
+                    [[ $status == 0 && $(wc -c < "$output/page-reply") -eq 4098 ]]
+                    marker=$(tail -c 2 "$output/page-reply")
+                    [[ $marker == "$expected_marker" ]]
                     dd if="$output/page-reply" of="$page" bs=4096 count=1 2>/dev/null
                     cmp "$page" "$output/unix-cache/$address.bin"
+                    if [[ -n $observation ]]; then
+                        printf '%s\t%s\t%s\n' "$address" "$observation" "${marker:1}" >> "$output/наблюдения.tsv"
+                    fi
                 done
                 digest=$(shasum -a 256 < "$page")
                 [[ $(wc -c < "$page") -eq 4096 && ${digest%% *} == "$page_sha" ]]
             done < "$output/проверки-страниц.tsv"
             mkdir -- "$page_output"
-            cp -- "$output/rv64-page-4120.bin" "$output/rv64-page-8280.bin" "$page_output/"
+            cp -- "$output/rv64-page-4120.bin" "$output/rv64-page-8280.bin" "$output/наблюдения.tsv" "$page_output/"
         fi
         printf '%s: RV64 и интерпретатор совпали на %s входах, SHA-256 %s\n' "$name" "$count" "$image_digest"
     else

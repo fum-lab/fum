@@ -4,6 +4,7 @@
 .option norvc
 .option norelax
     jal ra, .Lread_journal
+    li s0, 0
     li s1, 0x10000000
     lla s4, .Ljournal_buffer
     li t0, 4096
@@ -46,7 +47,6 @@
     ld s5, 0(s4)
     ld s6, 8(s4)
     ld s7, 16(s4)
-    li s0, 0
 .Lsector:
     mv a0, s5
     mv a1, s6
@@ -73,6 +73,8 @@
     bne s0, t0, .Lsector
     li a0, 'R'
 .Lsuccess:
+    jal ra, .Lbyte
+    addi a0, s0, '0'
     jal ra, .Lbyte
     li t0, 0x100000
     li t1, 0x5555

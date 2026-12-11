@@ -4,7 +4,13 @@ set -euo pipefail
 [[ $# -ge 1 && $1 == /* && -x $1 ]] || exit 2
 probe=$1
 other_output=
-if [[ $# == 3 && ( $2 == --сверить-с-vz || $2 == --сверить-с-rv64 ) && $3 == /* && -d $3 ]]; then
+vz_receipts=
+if [[ $# == 4 && $2 == --сверить-порядок && $3 == /* && $4 == /* && -d $3 && -d $4 ]]; then
+    other_output=$3
+    vz_receipts=$4
+    prefix=rv64
+    guest=RV64
+elif [[ $# == 3 && ( $2 == --сверить-с-vz || $2 == --сверить-с-rv64 ) && $3 == /* && -d $3 ]]; then
     other_output=$3
     if [[ $2 == --сверить-с-vz ]]; then
         prefix=vz
@@ -21,6 +27,8 @@ repo=$(cd "$source_dir/../../../.." && pwd -P)
 profile="$source_dir/рецепты-страницы.json"
 temp=$(mktemp -d)
 trap 'rm -rf -- "$temp"' EXIT
+: > "$temp/unix-observations"
+: > "$temp/vz-observations"
 sha256() { shasum -a 256 < "$1" | cut -d' ' -f1; }
 trusted_sha=$(sha256 "$profile")
 mkdir "$temp/cache" "$temp/empty-root" "$temp/changed-root"
@@ -42,10 +50,13 @@ read_page() {
 }
 
 check_success() {
-    local root=$1 count=$2
-    read_page "$root" "$profile" | jq -e --arg sha "$expected" --argjson count "$count" --argjson address "$address" '
-        ."адресРезультата" == $address and ."страницаSHA256" == $sha and ."вычислений" == $count
-    ' >/dev/null
+    local root=$1 count=$2 mode=${3:-}
+    read_page "$root" "$profile" | jq -er --arg sha "$expected" --argjson count "$count" \
+        --argjson address "$address" --arg mode "$mode" '
+        select(."адресРезультата" == $address and ."страницаSHA256" == $sha and ."вычислений" == $count)
+        | [."адресРезультата", $mode, ."вычислений"] | @tsv
+    ' > "$temp/observation"
+    if [[ -n $mode ]]; then cat "$temp/observation" >> "$temp/unix-observations"; fi
     [[ $(sha256 "$page") == "$expected" ]] || return 1
 }
 
@@ -62,13 +73,13 @@ check_failure() {
 while IFS=$'\t' read -r address graph expected; do
     page="$temp/cache/$address.bin"
     check_success "$repo" 8
-    check_success "$temp/empty-root" 0
+    check_success "$temp/empty-root" 0 hit
     mv "$page" "$temp/previous.bin"
-    check_success "$repo" 8
+    check_success "$repo" 8 absent
     cmp "$page" "$temp/previous.bin"
     printf '\0' | dd of="$page" bs=1 seek=160 conv=notrunc 2>/dev/null
     [[ $(wc -c < "$page") -eq 4096 && $(sha256 "$page") != "$expected" ]] || exit 1
-    check_success "$repo" 8
+    check_success "$repo" 8 corrupt
     printf '\0' | dd of="$page" bs=1 seek=160 conv=notrunc 2>/dev/null
     [[ $(wc -c < "$page") -eq 4096 && $(sha256 "$page") != "$expected" ]] || exit 1
     check_failure "$temp/empty-root" "$profile"
@@ -100,5 +111,20 @@ while IFS=$'\t' read -r address graph expected; do
         cmp "$temp/previous.bin" "$other_output/$prefix-page-$address.bin" || exit 1
         printf '%s: страница Unix побайтно совпала со страницей %s\n' "$address" "$guest"
     fi
+    if [[ -n $vz_receipts ]]; then
+        cmp "$temp/previous.bin" "$vz_receipts/vz-page-$address.bin"
+        jq -er --argjson address "$address" '
+            select(."адресРезультата" == $address)
+            | ."случаи"[]
+            | select(."режим" == "hit" or ."режим" == "absent" or ."режим" == "corrupt")
+            | select(."кодВыхода" == 0)
+            | [$address, ."режим", ."вычислений"] | @tsv
+        ' "$vz_receipts/receipt-$address.json" >> "$temp/vz-observations"
+    fi
     printf '%s: четыре чтения, четыре отказа, SHA-256 %s\n' "$address" "$expected"
 done < "$temp/inputs"
+if [[ -n $vz_receipts ]]; then
+    cmp "$temp/unix-observations" "$other_output/наблюдения.tsv"
+    cmp "$temp/unix-observations" "$temp/vz-observations"
+    printf 'Unix, RV64 и Apple VM: совпал порядок наблюдений hit, absent, corrupt\n'
+fi
