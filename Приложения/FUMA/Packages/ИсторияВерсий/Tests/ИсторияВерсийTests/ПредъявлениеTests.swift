@@ -216,7 +216,7 @@ import КонтейнерНаблюдений
             let описание = ОписаниеНаблюдения(идентификатор: "предъявление-\(номер)",
                 тип: "fuma.предъявление-metal", источник: "Metal.presentedTime", время: "порядок-\(номер)",
                 спецификация: Data("fuma.предъявление-metal.2".utf8))
-            try носитель.добавить(описание, данные: JSONSerialization.data(withJSONObject: запись, options: [.sortedKeys]))
+            _ = try носитель.добавить(описание, данные: JSONSerialization.data(withJSONObject: запись, options: [.sortedKeys]))
         }
     }
     let подменаВвода = try ЖурналПредъявленияFUMA.причины(каталог: архивПодмены, сеанс: сеанс,
