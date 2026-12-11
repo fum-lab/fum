@@ -163,7 +163,8 @@ final class ПоверхностьТекста: NSObject, NSApplicationDelegate,
             let рамка = окно.convertToScreen(полотно.convert(полотно.bounds, to: nil))
             guard экран.frame.contains(рамка), экран.frame.size == границы.size,
                   let геометрия = сеанс.геометрияПредъявленнойСцены(
-                    дисплей: номерДисплея,
+                    запрос: .init(событие: UUID(), времяНс: DispatchTime.now().uptimeNanoseconds,
+                                 дисплей: номерДисплея),
                     рамка: CGRect(x: границы.minX + рамка.minX - экран.frame.minX,
                                   y: границы.minY + экран.frame.maxY - рамка.maxY,
                                   width: рамка.width, height: рамка.height),

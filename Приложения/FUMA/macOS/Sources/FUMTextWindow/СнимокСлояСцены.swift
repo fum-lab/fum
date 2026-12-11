@@ -21,10 +21,16 @@ struct СнимокСлояСцены: Codable {
     }
 }
 
+struct СобытиеСнимкаДисплея: Codable, Equatable, Sendable {
+    let событие: UUID
+    let времяНс: UInt64
+    let дисплей: UInt32
+}
+
 /// Геометрия подтверждённого кадра в глобальных координатах Accessibility.
 struct ГеометрияПредъявленнойСцены: Codable {
     let pid: Int
-    let дисплей: UInt32
+    let запрос: СобытиеСнимкаДисплея
     let кадр, ширина, высота: Int
     let рамка: CGRect
     let редакция: Int

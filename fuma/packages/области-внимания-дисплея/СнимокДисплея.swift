@@ -7,11 +7,7 @@ import КонтейнерНаблюдений
 
 @MainActor
 enum СнимокДисплея {
-    struct ЯвныйЗапрос: Codable, Sendable {
-        let событие: UUID
-        let времяНс: UInt64
-        let дисплей: UInt32
-    }
+    typealias ЯвныйЗапрос = СобытиеСнимкаДисплея
 
     struct Растр: Codable, Sendable {
         let запрос: ЯвныйЗапрос
