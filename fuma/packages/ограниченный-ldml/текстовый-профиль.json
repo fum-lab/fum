@@ -17,8 +17,8 @@
   },
   "метрики": {
     "путь": "fuma/packages/метрики-ttf/определение.json",
-    "версия": "метрики-ttf@1",
-    "sha256": "575e22c7993a0504a569eb24af27e3c1edaa7b860c20b20a992edcee0f768215"
+    "версия": "метрики-ttf@2",
+    "sha256": "6ee0f50b02e0bacb2221f1aea51bd3c2b37c10bd8f20deedb444d04ddc34ea89"
   },
   "контур": {
     "путь": "fuma/packages/контур-ttf/определение.json",
