@@ -137,3 +137,30 @@ import Testing
     #expect(Array(hhea[4..<18]) == [3,32,255,56,0,20,2,88,255,246,1,164,0,80])
     #expect(Array(maxp[4..<16]) == [0,2,0,2,0,1,0,0,0,0,0,1])
 }
+
+@Test func экспортСлужебныхТаблицTTFСохраняетПоля() throws {
+    var корень = URL(fileURLWithPath: #filePath)
+    for _ in 0..<5 { корень.deleteLastPathComponent() }
+    let файл = корень.appendingPathComponent("Приложения/FUMA/Операторы/Шрифт/экспорт-служебных-таблиц-ttf.json")
+    let граф = try ОпределениеОператора.разобрать(Data(contentsOf: файл))
+    let таблицы = try ЭкспортСлужебныхТаблицTTF.таблицы(
+        имена: ["Ё", "Regular", "FUMA-Test;1", "Ё Regular", "Version 1.0", "FUMA-Test"],
+        метрики: .init(средняяШирина: 500, подъём: 900, спуск: -200, интервал: 20,
+                       верхКонтура: 960, низКонтура: -250, первыйСкаляр: 65, последнийСкаляр: 1025,
+                       положениеПодчёркивания: -80, толщинаЛинии: 40, моноширинный: true),
+        программа: граф
+    )
+    let name = try #require(таблицы["name"])
+    #expect(Array(name.prefix(30)) == [
+        0,0,0,6,0,78, 0,3,0,1,4,9,0,1,0,2,0,0, 0,3,0,1,4,9,0,2,0,14,0,2,
+    ])
+    #expect(String(data: Data(name.dropFirst(78)), encoding: .utf16BigEndian) == "ЁRegularFUMA-Test;1Ё RegularVersion 1.0FUMA-Test")
+    let windows = try #require(таблицы["OS/2"])
+    #expect(windows.count == 78)
+    #expect(Array(windows[0..<10]) == [0,0,1,244,1,144,0,5,0,0])
+    #expect(Array(windows[58...]) == [70,85,77,65,0,64,0,65,4,1,3,132,255,56,0,20,3,192,0,250])
+    let post = try #require(таблицы["post"])
+    #expect(Array(post.prefix(16)) == [0,3,0,0,0,0,0,0,255,176,0,40,0,0,0,1])
+    #expect(post.count == 32)
+    #expect(post.dropFirst(16).allSatisfy { $0 == 0 })
+}
