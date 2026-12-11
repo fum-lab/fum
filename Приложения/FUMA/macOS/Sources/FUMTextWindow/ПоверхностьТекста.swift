@@ -1,5 +1,4 @@
 import AppKit
-import SwiftUI
 import Carbon.HIToolbox
 import FUMStructuringOperatorMemory
 import Combine
@@ -234,20 +233,8 @@ final class ПоверхностьТекста: NSObject, NSApplicationDelegate,
     }
 
     private func открытьАрхивОбластейВнимания(_ путь: URL) throws {
-        let каталог = try ПутиПриложения.внешнийФизическийКаталог(путь.path)
-        guard let событие = UUID(uuidString: каталог.lastPathComponent) else {
-            throw СнимокОбластейВнимания.Ошибка.неверныйАдрес
-        }
-        let сегмент = try Сегмент(кореньДанных: каталог, запись: false, создать: false)
-        let снимок = try СнимокОбластейВнимания.повторить(событие, из: сегмент)
-        let состояние = try ВыборОбластиВнимания(снимок: снимок, сегмент: сегмент)
-        let просмотр = ПросмотрОбластейВнимания(состояние: состояние)
-        let окноПросмотра = NSWindow(contentRect: CGRect(x: 0, y: 0, width: 900, height: 610),
-                                    styleMask: [.titled, .closable, .resizable], backing: .buffered, defer: false)
-        окноПросмотра.title = "Области внимания FUMA"
-        окноПросмотра.isReleasedWhenClosed = false
+        let окноПросмотра = try ОкноАрхиваОбластейВнимания.создать(путь.path)
         окноПросмотра.delegate = self
-        окноПросмотра.contentView = NSHostingView(rootView: просмотр)
         окноОбластейВнимания?.close()
         окноОбластейВнимания = окноПросмотра
         окноПросмотра.center()
