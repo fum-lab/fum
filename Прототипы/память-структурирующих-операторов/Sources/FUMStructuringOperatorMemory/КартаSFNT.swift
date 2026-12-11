@@ -6,6 +6,61 @@ public struct КартаSFNT: Sendable {
     public let подтаблица: Range<Int>
     private let номера: [UInt16]
     private let позиции: [Int]
+    private static let программаКаталога = Result {
+        try ОпределениеОператора.разобрать(РесурсыОпределений.прочитать("каталог-cmap"))
+    }
+
+    private struct ВходКаталога: Encodable {
+        let заголовок: [UInt8]
+        let длина: Int
+        let записи: [[UInt8]]
+    }
+
+    private struct ВыходКаталога: Decodable {
+        struct Кандидат: Decodable {
+            let приоритет, смещение: Int
+        }
+        let числоЗаписей, началоПодтаблиц: Int
+        let кандидаты: [Кандидат?]
+    }
+
+    static func выбратьФормат4(_ данные: ArraySlice<UInt8>) throws -> Range<Int> {
+        let заголовок = Array(данные.prefix(4))
+        func прочитать(_ записи: [[UInt8]]) throws -> ВыходКаталога {
+            do {
+                let вход = try каноническиеДанные(ВходКаталога(заголовок: заголовок, длина: данные.count, записи: записи))
+                let ответ = try AutomationExecutor.выполнить(программаКаталога.get(),
+                    вход: .текст(String(decoding: вход, as: UTF8.self)))
+                guard case .текст(let текст) = ответ.результат else { throw Ошибка.повреждение }
+                return try JSONDecoder().decode(ВыходКаталога.self, from: Data(текст.utf8))
+            } catch {
+                throw Ошибка.повреждение
+            }
+        }
+
+        let план = try прочитать([])
+        var кандидаты: [[Int]] = [[], []]
+        for первый in stride(from: 0, to: план.числоЗаписей, by: 128) {
+            let записи = (первый..<min(первый + 128, план.числоЗаписей)).map { i in
+                let p = данные.startIndex + 4 + 8 * i
+                return Array(данные[p..<(p + 8)])
+            }
+            for кандидат in try прочитать(записи).кандидаты.compactMap({ $0 }) {
+                guard кандидаты.indices.contains(кандидат.приоритет) else { throw Ошибка.повреждение }
+                кандидаты[кандидат.приоритет].append(кандидат.смещение)
+            }
+        }
+        func слово(_ p: Int) -> Int { Int(данные[p]) << 8 | Int(данные[p + 1]) }
+        for смещение in кандидаты.joined() {
+            guard смещение >= план.началоПодтаблиц, смещение <= данные.count - 4 else { throw Ошибка.повреждение }
+            let начало = данные.startIndex + смещение
+            guard слово(начало) == 4 else { continue }
+            let длина = слово(начало + 2)
+            guard длина <= данные.count - смещение else { throw Ошибка.повреждение }
+            return начало..<(начало + длина)
+        }
+        throw Ошибка.нетФормата4
+    }
     private static let программаЗаголовка = Result {
         try ОпределениеОператора.разобрать(РесурсыОпределений.прочитать("заголовок-cmap4"))
     }
@@ -89,32 +144,14 @@ public struct КартаSFNT: Sendable {
 
     public init(_ байты: [UInt8]) throws {
         let каталог = try ОператорРазбораSFNT.выполнить(байты)
-        let читатель = ЧитательБайтов(байты)
-        func число(_ p: Int, _ n: Int = 2) throws -> Int {
-            Int(try читатель.прочитатьБеззнаковое(соСмещения: p, длиной: n, порядок: .старшийПервым).значение)
-        }
         guard let maxp = каталог.таблицы.first(where: { $0.тег == "maxp" }), maxp.длина.значение >= 6,
               let cmap = каталог.таблицы.first(where: { $0.тег == "cmap" }), cmap.длина.значение >= 4
         else { throw Ошибка.повреждение }
-        let предел = try число(Int(maxp.смещение.значение) + 4)
-        let база = Int(cmap.смещение.значение), размер = Int(cmap.длина.значение)
-        let n = try число(база + 2)
-        guard try число(база) == 0, n > 0, 4 + n * 8 <= размер else { throw Ошибка.повреждение }
-        // Сначала Windows Unicode BMP, затем Unicode BMP.
-        for (платформа, кодировка) in [(3,1),(0,3)] {
-            for i in 0..<n {
-                let p = база + 4 + i * 8
-                guard try число(p) == платформа, try число(p + 2) == кодировка else { continue }
-                let d = try число(p + 4, 4)
-                guard d >= 4 + n * 8, d <= размер - 4 else { throw Ошибка.повреждение }
-                guard try число(база + d) == 4 else { continue }
-                let длина = try число(база + d + 2)
-                guard длина <= размер - d else { throw Ошибка.повреждение }
-                try self.init(байты, формат4: (база + d)..<(база + d + длина), числоГлифов: предел)
-                return
-            }
-        }
-        throw Ошибка.нетФормата4
+        let предел = try ЧитательБайтов(байты).прочитатьБеззнаковое(
+            соСмещения: Int(maxp.смещение.значение) + 4, длиной: 2, порядок: .старшийПервым).значение
+        let область = Int(cmap.диапазонДанных.lowerBound)..<Int(cmap.диапазонДанных.upperBound)
+        let формат4 = try Self.выбратьФормат4(байты[область])
+        try self.init(байты, формат4: формат4, числоГлифов: Int(предел))
     }
 
     init(_ байты: [UInt8], формат4 r: Range<Int>, числоГлифов: Int) throws {
