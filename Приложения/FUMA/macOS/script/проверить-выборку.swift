@@ -337,20 +337,27 @@ func проверитьМодельныйВход(_ байтыПакета: Data
     DispatchQueue.global().asyncAfter(deadline: .now() + .seconds(codex == nil ? 5 : 70)) {
         if процесс.isRunning { процесс.terminate() }
     }
-    try вход.fileHandleForWriting.write(contentsOf: JSONSerialization.data(withJSONObject: запрос, options: [.sortedKeys]))
+    let байтыЗапроса = try JSONSerialization.data(withJSONObject: запрос, options: [.sortedKeys, .withoutEscapingSlashes])
+    let хэшЗапроса = "sha256:" + SHA256.hash(data: байтыЗапроса).map { String(format: "%02x", $0) }.joined()
+    try вход.fileHandleForWriting.write(contentsOf: байтыЗапроса)
     try вход.fileHandleForWriting.close()
     let ответ = try выход.fileHandleForReading.readToEnd() ?? Data()
     процесс.waitUntilExit()
     guard процесс.terminationStatus == 0,
           let результат = try JSONSerialization.jsonObject(with: ответ) as? Объект,
           результат["invocation_id"] as? String == "fixture-attention-context",
+          результат["status"] as? String == "completed",
+          результат["provider"] as? [String: String] == провайдер,
           let вывод = результат["output"] as? Объект,
+          вывод["finish_reason"] as? String == "stop",
           let текст = вывод["content"] as? String,
-          (codex == nil ? Data(текст.utf8) == байтыПакета : текст.trimmingCharacters(in: .whitespacesAndNewlines) == "0"),
-          let входнойХэш = результат["input_sha256"] as? String
+          (codex == nil ? Data(текст.utf8) == байтыПакета : текст.trimmingCharacters(in: .whitespacesAndNewlines) == "0")
     else { throw ОтказПроверки.результат("модельный вход контекста") }
+    guard результат["input_sha256"] as? String == хэшЗапроса else {
+        throw ОтказПроверки.результат("отпечаток модельного запроса контекста")
+    }
     let профиль = codex == nil ? "локальный echo" : "Codex CLI"
-    print("Контекст синтетического редактора принят (\(профиль)): SHA-256 пакета \(отпечаток), SHA-256 входа \(входнойХэш).")
+    print("Контекст синтетического редактора принят (\(профиль)): SHA-256 пакета \(отпечаток), SHA-256 входа \(хэшЗапроса).")
 }
 
 func проверитьРедактор(_ сеанс: inout СеансПроверки, архивныйСеанс: UUID,
