@@ -20,6 +20,19 @@ import CoreText
 
 @Suite
 struct ПроверкиSFNTКонтуры {
+    @Test func test_КонцыКонтуровСтрогоВозрастают() throws {
+        let слова = (0...128).flatMap { [UInt8(0), UInt8($0)] }
+        #expect(try КонтурыSFNT.концыКонтуров(слова[...]) == Array(0...128))
+        var повтор = слова
+        повтор[257] = 127
+        let повреждённые: [[UInt8]] = [повтор, [0, 0, 0, 0], [0, 1, 0, 0], [0]]
+        for байты in повреждённые {
+            #expect(throws: КонтурыSFNT.Ошибка.повреждение) { try КонтурыSFNT.концыКонтуров(байты[...]) }
+        }
+        let глиф: [UInt8] = [0, 2, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0x31, 0x31]
+        #expect(try КонтурыSFNT.разобрать(глиф[...]).map { $0.точки.count } == [1, 1])
+    }
+
     @Test func test_ЗаголовкиИРазмерыТаблицГлифов() throws {
         var head = Array(repeating: UInt8(0), count: 54)
         head[18] = 4

@@ -61,14 +61,32 @@ public struct КонтурыSFNT: Sendable {
         }
     }
 
-    private struct ПорцияLoca: Encodable {
+    private enum ФорматСмещений: Int {
+        case короткийLoca, длинныйLoca, концыКонтуров
+
+        var ширина: Int { self == .длинныйLoca ? 4 : 2 }
+        var предыдущее: Int { self == .концыКонтуров ? -1 : 0 }
+    }
+
+    private struct ПорцияСмещений: Encodable {
         let формат, предел, предыдущее: Int
         let записи: [[UInt8]]
     }
 
     static func смещенияГлифов(_ данные: ArraySlice<UInt8>, формат: Int, предел: Int) throws -> [Int] {
-        guard (0...1).contains(формат) else { throw Ошибка.повреждение }
-        let ширина = формат == 0 ? 2 : 4
+        guard let вид = ФорматСмещений(rawValue: формат), вид != .концыКонтуров
+        else { throw Ошибка.повреждение }
+        return try разобратьСмещения(данные, формат: вид, предел: предел)
+    }
+
+    static func концыКонтуров(_ данные: ArraySlice<UInt8>) throws -> [Int] {
+        if данные.isEmpty { return [] }
+        return try разобратьСмещения(данные, формат: .концыКонтуров, предел: 65535)
+    }
+
+    private static func разобратьСмещения(_ данные: ArraySlice<UInt8>, формат: ФорматСмещений,
+                                          предел: Int) throws -> [Int] {
+        let ширина = формат.ширина
         guard !данные.isEmpty, данные.count.isMultiple(of: ширина) else { throw Ошибка.повреждение }
         var смещения: [Int] = []
         смещения.reserveCapacity(данные.count / ширина)
@@ -79,8 +97,8 @@ public struct КонтурыSFNT: Sendable {
                 let записи = stride(from: начало, to: конец, by: ширина).map {
                     Array(данные[$0..<($0 + ширина)])
                 }
-                let вход = try каноническиеДанные(ПорцияLoca(формат: формат, предел: предел,
-                    предыдущее: смещения.last ?? 0, записи: записи))
+                let вход = try каноническиеДанные(ПорцияСмещений(формат: формат.rawValue, предел: предел,
+                    предыдущее: смещения.last ?? формат.предыдущее, записи: записи))
                 let ответ = try AutomationExecutor.выполнить(программа,
                     вход: .текст(String(decoding: вход, as: UTF8.self)))
                 guard case .текст(let текст) = ответ.результат else { throw Ошибка.повреждение }
@@ -350,12 +368,10 @@ public struct КонтурыSFNT: Sendable {
         guard n >= 0 else { throw Ошибка.составной }
         p += 8
         if n == 0 && p == данные.endIndex { return [] }
-        var концы: [Int] = []
-        for _ in 0..<n {
-            let конец = try слово()
-            guard конец > (концы.last ?? -1) else { throw Ошибка.повреждение }
-            концы.append(конец)
-        }
+        let границаКонтуров = p + n * 2
+        guard границаКонтуров <= данные.endIndex else { throw Ошибка.повреждение }
+        let концы = try концыКонтуров(данные[p..<границаКонтуров])
+        p = границаКонтуров
         p = try диапазонИнструкций(данные[p...]).upperBound
         let количество = (концы.last ?? -1) + 1
         var флаги: [Int] = []
