@@ -58,6 +58,14 @@ final class ПроверкаСцены: UIResponder, UIWindowSceneDelegate {
         let после = кадр(полотно)
         let ширина = Int(полотно.bounds.width.rounded(.up))
         let высота = Int(полотно.bounds.height.rounded(.up))
+        let границы = границыИзменений(до: до, после: после, ширина: ширина, высота: высота)
+        let ожидаемыеГраницы = [
+            Int(floor(полотно.bounds.width * 0.25)),
+            Int(floor(полотно.bounds.height * 0.625)),
+            Int(ceil(полотно.bounds.width * 0.75)),
+            Int(ceil(полотно.bounds.height * 0.875))
+        ]
+        precondition(границы == ожидаемыеГраницы, "Изменения кадра вышли за ожидаемые границы кнопки")
         let начало = (Int(точкаЦвета.y) * ширина + Int(точкаЦвета.x)) * 4
         let цветДо = Array(до[начало..<начало + 4])
         let цветПосле = Array(после[начало..<начало + 4])
@@ -76,7 +84,26 @@ final class ПроверкаСцены: UIResponder, UIWindowSceneDelegate {
         let кодировщик = JSONEncoder()
         кодировщик.outputFormatting = [.sortedKeys]
         try! кодировщик.encode(["редакция": [сеанс.редакция], "размер": [ширина, высота], "доRGBA": цветДо.map(Int.init),
-                               "послеRGBA": цветПосле.map(Int.init)]).write(to: отчёт, options: .atomic)
+                               "послеRGBA": цветПосле.map(Int.init), "границыИзменений": границы]).write(to: отчёт, options: .atomic)
+    }
+
+    private func границыИзменений(до: [UInt8], после: [UInt8], ширина: Int, высота: Int) -> [Int] {
+        var слева = ширина
+        var сверху = высота
+        var справа = 0
+        var снизу = 0
+        for y in 0..<высота {
+            for x in 0..<ширина {
+                let начало = 4 * (y * ширина + x)
+                let пиксель = начало..<начало + 4
+                guard !до[пиксель].elementsEqual(после[пиксель]) else { continue }
+                слева = min(слева, x)
+                сверху = min(сверху, y)
+                справа = max(справа, x + 1)
+                снизу = max(снизу, y + 1)
+            }
+        }
+        return [слева, сверху, справа, снизу]
     }
 
     private func кадр(_ полотно: ПолотноСценыUIKit) -> [UInt8] {
