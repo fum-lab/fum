@@ -25,6 +25,19 @@ public struct ПроисхождениеГлифаSFNT: Encodable, Sendable {
         public let байты: Range<Int>
     }
 
+    public struct ЗначениеПараметра: Encodable, Sendable {
+        public let имя, граф: String
+        public let значение: Int
+        public let байты: Range<Int>
+    }
+
+    public struct ТаблицаПараметров: Encodable, Sendable {
+        public let тег: String
+        public let байты: Range<Int>
+        public let поля: [ЗначениеПараметра]
+        public let неразобранныеДиапазоны: [Range<Int>]
+    }
+
     public struct Тело: Encodable, Sendable {
         public let номер: Int
         public let байты, поляLoca, контуры: Range<Int>
@@ -37,12 +50,13 @@ public struct ПроисхождениеГлифаSFNT: Encodable, Sendable {
         public let исходнаяЗапись, цель: Range<Int>
     }
 
-    public let схема = "fum.происхождение-глифа-sfnt.2"
+    public let схема = "fum.происхождение-глифа-sfnt.3"
     public let sha256Входа: String
     public let скаляр: UInt32
     public let источникСопоставления: Range<Int>
     public let запись: КонтурыSFNT.Запись
     public let определения: [String: ПроисхождениеКаталогаSFNT.Определение]
+    public let таблицыПараметров: [ТаблицаПараметров]
     public let тела: [Тело]
     public let ссылки: [Ссылка]
     public let след: [СледВызоваSFNT]
@@ -73,6 +87,7 @@ public struct КонтурыSFNT: Sendable {
     private let hmtx, полных, длинаHmtx: Int
     private let адреса: [Int]
     private let началоLoca, ширинаLoca: Int
+    private let таблицыПараметров: [ПроисхождениеГлифаSFNT.ТаблицаПараметров]
     private static let программаЗаголовка = Result {
         try ОпределениеОператора.разобрать(РесурсыОпределений.прочитать("заголовок-глифа"))
     }
@@ -190,7 +205,39 @@ public struct КонтурыSFNT: Sendable {
     }
 
     struct ПараметрыГлифов: Decodable, Equatable {
+        struct Источник: Decodable, Equatable {
+            let имя, таблица: String
+            let значение: Int
+            let байты: Range<Int>
+        }
+
         let единицНаEm, форматLoca, числоГлифов, полныхМетрик, длинаLoca, длинаHmtx: Int
+        let поля: [Источник]
+    }
+
+    private static func описатьТаблицыПараметров(
+        _ таблицы: [(String, Range<Int>)], параметры: ПараметрыГлифов
+    ) throws -> [ПроисхождениеГлифаSFNT.ТаблицаПараметров] {
+        let теги = Set(таблицы.map(\.0))
+        guard параметры.поля.allSatisfy({ теги.contains($0.таблица) }) else { throw Ошибка.повреждение }
+        return try таблицы.map { тег, байты in
+            var поля: [ПроисхождениеГлифаSFNT.ЗначениеПараметра] = []
+            var остаток: [Range<Int>] = []
+            var конец = байты.lowerBound
+            let источники = параметры.поля.filter { $0.таблица == тег }
+                .sorted { $0.байты.lowerBound < $1.байты.lowerBound }
+            for поле in источники {
+                guard поле.байты.lowerBound >= 0, поле.байты.upperBound <= байты.count,
+                      !поле.байты.isEmpty else { throw Ошибка.повреждение }
+                let диапазон = (байты.lowerBound + поле.байты.lowerBound)..<(байты.lowerBound + поле.байты.upperBound)
+                guard диапазон.lowerBound >= конец else { throw Ошибка.повреждение }
+                if конец < диапазон.lowerBound { остаток.append(конец..<диапазон.lowerBound) }
+                поля.append(.init(имя: поле.имя, граф: "параметры-глифов", значение: поле.значение, байты: диапазон))
+                конец = диапазон.upperBound
+            }
+            if конец < байты.upperBound { остаток.append(конец..<байты.upperBound) }
+            return .init(тег: тег, байты: байты, поля: поля, неразобранныеДиапазоны: остаток)
+        }
     }
 
     static func параметрыГлифов(head: ArraySlice<UInt8>, maxp: ArraySlice<UInt8>,
@@ -368,13 +415,17 @@ public struct КонтурыSFNT: Sendable {
                 return Int(запись.диапазонДанных.lowerBound)..<Int(запись.диапазонДанных.upperBound)
             }
         }
-        let head = try байты[таблица("head", 0)].prefix(54)
-        let maxp = try байты[таблица("maxp", 0)].prefix(6)
-        let hhea = try байты[таблица("hhea", 0)].prefix(36)
+        let head = try таблица("head", 0)
+        let maxp = try таблица("maxp", 0)
+        let hhea = try таблица("hhea", 0)
         let параметры = try Self.сДиагностикой(диагностика, "параметры-глифов",
-            [head.startIndex..<head.endIndex, maxp.startIndex..<maxp.endIndex, hhea.startIndex..<hhea.endIndex]) {
-            try Self.параметрыГлифов(head: head, maxp: maxp, hhea: hhea, след: след)
+            [head.lowerBound..<min(head.lowerBound + 54, head.upperBound),
+             maxp.lowerBound..<min(maxp.lowerBound + 6, maxp.upperBound),
+             hhea.lowerBound..<min(hhea.lowerBound + 36, hhea.upperBound)]) {
+            try Self.параметрыГлифов(head: байты[head], maxp: байты[maxp], hhea: байты[hhea], след: след)
         }
+        таблицыПараметров = try Self.описатьТаблицыПараметров(
+            [("head", head), ("maxp", maxp), ("hhea", hhea)], параметры: параметры)
         длинаHmtx = параметры.длинаHmtx
         hmtx = try таблица("hmtx", длинаHmtx).lowerBound
         let loca = try таблица("loca", параметры.длинаLoca).lowerBound
@@ -476,7 +527,7 @@ public struct КонтурыSFNT: Sendable {
             return (имя, запись)
         })
         return .init(sha256Входа: sha256Hex(Data(байты)), скаляр: символ.value, источникСопоставления: слово,
-            запись: запись, определения: определения, тела: тела, ссылки: ссылки,
+            запись: запись, определения: определения, таблицыПараметров: таблицыПараметров, тела: тела, ссылки: ссылки,
             след: след.вызовы, пропущеноВызовов: след.пропущено)
     }
 
