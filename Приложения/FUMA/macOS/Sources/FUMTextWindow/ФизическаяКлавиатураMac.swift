@@ -11,11 +11,12 @@ final class ФизическаяКлавиатураMac {
     private var нажатые: Set<UInt16> = []
     private let доменИсточника = UUID()
 
-    func подключить(_ принять: @escaping (Int, СобытиеКлавишиFUMA.Фаза, Int, UInt64?, ОтметкаВремениFUMA?) -> Bool) {
+    func подключить(фильтр: @escaping (NSEvent) -> Bool = { _ in true },
+                    _ принять: @escaping (Int, СобытиеКлавишиFUMA.Фаза, Int, UInt64?, ОтметкаВремениFUMA?) -> Bool) {
         guard монитор == nil else { return }
         монитор = NSEvent.addLocalMonitorForEvents(matching: [.keyDown, .keyUp, .flagsChanged]) { [weak self] событие in
             let перехвачено = MainActor.assumeIsolated {
-                guard событие.window?.isKeyWindow == true else { return false }
+                guard событие.window?.isKeyWindow == true, фильтр(событие) else { return false }
                 let возраст = ProcessInfo.processInfo.systemUptime - событие.timestamp
                 let ожидание = событие.timestamp > 0 && возраст >= 0
                     ? UInt64(exactly: (возраст * 1_000_000_000).rounded()) : nil

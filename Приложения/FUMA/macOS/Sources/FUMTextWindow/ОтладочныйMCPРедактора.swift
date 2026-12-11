@@ -315,7 +315,8 @@ struct ОтладочныйMCPРедактора {
                 "inputSchema": объект(["width": ["type": "integer", "minimum": 640, "maximum": 1024],
                                       "height": ["type": "integer", "minimum": 110, "maximum": 440]])])
             схемы.append(["name": "editor_test_key", "description": "Подать до восьми синтетических нажатий R изолированному окну",
-                "inputSchema": объект(["count": ["type": "integer", "minimum": 1, "maximum": 8]])])
+                "inputSchema": объект(["count": ["type": "integer", "minimum": 1, "maximum": 8],
+                                      "queued": ["type": "boolean"]])])
             схемы.append(["name": "editor_test_history_move", "description": "Проверить отмену или повтор изолированного редактора",
                 "inputSchema": объект(["command": ["type": "string", "enum": ["отменить", "повторить"]]], обязательные: ["command"])])
             схемы.append(["name": "editor_test_scroll", "description": "Подать событие колеса изолированному окну",
@@ -370,11 +371,19 @@ struct ОтладочныйMCPРедактора {
             } catch { return отказИнструмента(id, "Видимая область текста: \(error)") }
         case "editor_test_key" where сеанс.изолированнаяПроверкаMCP:
             do {
-                struct Запрос: Decodable { let count: Int? }
-                guard Set(аргументы.keys).isSubset(of: ["count"]) else { throw ОтказИстории.неверныйВход }
+                struct Запрос: Decodable {
+                    let count: Int?
+                    let queued: Bool?
+                }
+                guard Set(аргументы.keys).isSubset(of: ["count", "queued"]) else { throw ОтказИстории.неверныйВход }
                 let данные = try JSONSerialization.data(withJSONObject: аргументы)
-                let число = try JSONDecoder().decode(Запрос.self, from: данные).count ?? 1
+                let запрос = try JSONDecoder().decode(Запрос.self, from: данные)
+                let число = запрос.count ?? 1
                 guard (1...8).contains(число) else { throw ОтказИстории.неверныйВход }
+                if запрос.queued == true {
+                    let кадр = try сеанс.проверочноПоставитьКлавиши(число)
+                    return результатИнструмента(id, "События поставлены в очередь AppKit", ["frame": кадр])
+                }
                 let прежнийКадр = сеанс.номерКадра
                 let до = сеанс.замерЗаписиИстории
                 var обработка: UInt64 = 0

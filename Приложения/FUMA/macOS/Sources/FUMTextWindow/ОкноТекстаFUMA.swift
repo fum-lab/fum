@@ -333,6 +333,45 @@ final class СеансОкнаТекста: ObservableObject {
         }
     }
 
+    private let клавиатураПроверочнойОчереди = ФизическаяКлавиатураMac()
+
+    func проверочноПоставитьКлавиши(_ число: Int) throws -> Int {
+        let клавиатура = клавиатураПроверочнойОчереди
+        guard изолированнаяПроверкаMCP, (1...8).contains(число), !клавиатура.подключена,
+              let окно = проверочнаяПоверхность?.window, окно.isKeyWindow
+        else { throw ОтказИстории.неверныйВход }
+        let начало = ProcessInfo.processInfo.systemUptime
+        let клавиша = UInt16(kVK_ANSI_R)
+        // Эти флаги переживают передачу AppKit и не входят в маску модификаторов FUMA.
+        let метка: NSEvent.ModifierFlags = [.function, .numericPad, .help]
+        let события = try (0..<число).flatMap { _ in
+            try [NSEvent.EventType.keyDown, .keyUp].map { фаза in
+                guard let событие = NSEvent.keyEvent(with: фаза, location: .zero, modifierFlags: метка,
+                    timestamp: начало, windowNumber: окно.windowNumber, context: nil,
+                    characters: "r", charactersIgnoringModifiers: "r", isARepeat: false, keyCode: клавиша)
+                else { throw ОтказИстории.неверныйВход }
+                return событие
+            }
+        }
+        let номерОкна = окно.windowNumber
+        let ожидаемыйКадр = номерКадра + число
+        var осталось = события.count
+        клавиатура.подключить(фильтр: { событие in
+            событие.windowNumber == номерОкна && событие.keyCode == клавиша
+                && событие.modifierFlags.intersection(.deviceIndependentFlagsMask) == метка
+        }) { [weak self] код, фаза, модификаторы, ожидание, источник in
+            guard let self else { return false }
+            осталось -= 1
+            if осталось == 0 {
+                DispatchQueue.main.async { [weak self] in self?.клавиатураПроверочнойОчереди.отключить() }
+            }
+            return принять(клавиша: код, фаза: фаза, модификаторы: модификаторы,
+                ожиданиеAppKitНс: ожидание, времяИсточника: источник)
+        }
+        for событие in события { NSApp.postEvent(событие, atStart: false) }
+        return ожидаемыйКадр
+    }
+
     func проверочноПрокрутить(_ шаги: Int) throws {
         guard изолированнаяПроверкаMCP, (-32...32).contains(шаги), шаги != 0,
               let вид = проверочнаяПоверхность as? ПолотноКадраMetal.ВидКадра
