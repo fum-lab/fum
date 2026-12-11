@@ -1,3 +1,8 @@
+#if canImport(CoreText)
+import CoreGraphics
+import CoreText
+#endif
+
 import Foundation
 import МодельГлифа
 import Testing
@@ -163,4 +168,76 @@ import Testing
     #expect(Array(post.prefix(16)) == [0,3,0,0,0,0,0,0,255,176,0,40,0,0,0,1])
     #expect(post.count == 32)
     #expect(post.dropFirst(16).allSatisfy { $0 == 0 })
+}
+
+@Test func экспортПолногоTTFЧитаетсяКакШрифт() throws {
+    var корень = URL(fileURLWithPath: #filePath)
+    for _ in 0..<5 { корень.deleteLastPathComponent() }
+    let графы = корень.appendingPathComponent("Приложения/FUMA/Операторы/Шрифт")
+    let экспорт = try ЭкспортШрифтаTTF(каталогОпределений: графы)
+    let пустой = Глиф(идентификатор: .init(0), метрики: .init(ширинаПродвижения: 300, левыйБоковойВынос: 0))
+    let контур = КонтурГлифа(идентификатор: .init(1), точки: [
+        .init(идентификатор: .init(1), икс: 20, игрек: 0, наКривой: true),
+        .init(идентификатор: .init(2), икс: 120, игрек: 200, наКривой: false),
+        .init(идентификатор: .init(3), икс: 220, игрек: 0, наКривой: true),
+    ])
+    let простой = Глиф(идентификатор: .init(100), метрики: .init(ширинаПродвижения: 500, левыйБоковойВынос: 20),
+                       контурнаяМодель: .init(контуры: [контур]))
+    var вход = ЭкспортШрифтаTTF.Вход(
+        глифы: [простой, пустой],
+        сопоставления: [.init(скаляр: 1025, глиф: .init(100)), .init(скаляр: 65, глиф: .init(100))],
+        имена: ["FUMA Test", "Regular", "FUMA-Test;1", "FUMA Test Regular", "Version 1.0", "FUMA-Test"],
+        единицНаEm: 1024, подъём: 800, спуск: -200, интервал: 20,
+        положениеПодчёркивания: -80, толщинаЛинии: 40
+    )
+    let данные = try экспорт.данные(вход)
+    вход.глифы.reverse()
+    вход.сопоставления.reverse()
+    #expect(try экспорт.данные(вход) == данные)
+    let байты = Array(данные)
+    let каталог = try ОператорРазбораSFNT.выполнить(байты)
+    #expect(каталог.таблицы.map(\.тег) == ["OS/2","cmap","glyf","head","hhea","hmtx","loca","maxp","name","post"])
+    func таблица(_ тег: String) throws -> ArraySlice<UInt8> {
+        let запись = try #require(каталог.таблицы.first { $0.тег == тег })
+        let диапазон = запись.диапазонДанных
+        return байты[Int(диапазон.lowerBound)..<Int(диапазон.upperBound)]
+    }
+    let glyf = try таблица("glyf")
+    let loca = try КонтурыSFNT.смещенияГлифов(таблица("loca"), формат: 1, предел: glyf.count)
+    let начало = glyf.startIndex
+    let прочитано = try КонтурыSFNT.разобрать(glyf[(начало + loca[1])..<(начало + loca[2])])
+    #expect(прочитано.flatMap(\.точки).map(\.икс) == [20,120,220])
+    #expect(прочитано.flatMap(\.точки).map(\.наКривой) == [true,false,true])
+    #expect(try Array(таблица("hmtx")) == [1,44,0,0,1,244,0,20])
+    let cmap = Array(try таблица("cmap"))
+    let карта = try КартаSFNT(cmap, формат4: 12..<cmap.count, числоГлифов: 2)
+    #expect(карта.глиф("A") == 1)
+    #expect(карта.глиф("Ё") == 1)
+    #if canImport(CoreText)
+    let источник = try #require(CGDataProvider(data: данные as CFData))
+    let шрифт = try #require(CGFont(источник))
+    #expect(шрифт.numberOfGlyphs == 2)
+    #expect(шрифт.unitsPerEm == 1024)
+    #expect(шрифт.postScriptName as String? == "FUMA-Test")
+    let coreText = CTFontCreateWithGraphicsFont(шрифт, 128, nil, nil)
+    let путь = try #require(CTFontCreatePathForGlyph(coreText, 1, nil))
+    let эталон = CGMutablePath()
+    эталон.move(to: CGPoint(x: 2.5, y: 0))
+    эталон.addQuadCurve(to: CGPoint(x: 27.5, y: 0), control: CGPoint(x: 15, y: 25))
+    эталон.closeSubpath()
+    func маска(_ путь: CGPath) throws -> Data {
+        let контекст = try #require(CGContext(data: nil, width: 32, height: 24, bitsPerComponent: 8,
+                                             bytesPerRow: 32, space: CGColorSpaceCreateDeviceGray(),
+                                             bitmapInfo: CGImageAlphaInfo.none.rawValue))
+        контекст.setFillColor(gray: 0, alpha: 1)
+        контекст.fill(CGRect(x: 0, y: 0, width: 32, height: 24))
+        контекст.setFillColor(gray: 1, alpha: 1)
+        контекст.addPath(путь)
+        контекст.fillPath()
+        return Data(bytes: try #require(контекст.data), count: 32 * 24)
+    }
+    let ожидаемаяМаска = try маска(эталон)
+    #expect(ожидаемаяМаска.contains { $0 > 0 })
+    #expect(try маска(путь) == ожидаемаяМаска)
+    #endif
 }
