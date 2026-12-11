@@ -41,6 +41,48 @@ public struct КонтурыSFNT: Sendable {
     private static let программаПараметров = Result {
         try ОпределениеОператора.разобрать(РесурсыОпределений.прочитать("параметры-глифов"))
     }
+    private static let программаФлагов = Result {
+        try ОпределениеОператора.разобрать(РесурсыОпределений.прочитать("флаги-точек-глифа"))
+    }
+
+    private struct ВходФлагов: Encodable {
+        let байты: [UInt8]
+        let осталось: Int
+    }
+
+    private struct ПорцияФлагов: Decodable {
+        struct Серия: Decodable { let флаг, длина: Int }
+        let позиция: Int
+        let серии: [Серия]
+    }
+
+    static func декодироватьФлаги(_ данные: ArraySlice<UInt8>, количество: Int) throws
+        -> (флаги: [Int], конец: Int) {
+        guard (0...65536).contains(количество) else { throw Ошибка.повреждение }
+        var флаги: [Int] = []
+        var позиция = данные.startIndex
+        флаги.reserveCapacity(количество)
+        do {
+            while флаги.count < количество {
+                let октеты = Array(данные[позиция...].prefix(16))
+                let вход = try каноническиеДанные(ВходФлагов(байты: октеты, осталось: количество - флаги.count))
+                let ответ = try AutomationExecutor.выполнить(программаФлагов.get(),
+                    вход: .текст(String(decoding: вход, as: UTF8.self)))
+                guard case .текст(let текст) = ответ.результат else { throw Ошибка.повреждение }
+                let порция = try JSONDecoder().decode(ПорцияФлагов.self, from: Data(текст.utf8))
+                guard порция.позиция > 0, порция.позиция <= октеты.count, !порция.серии.isEmpty
+                else { throw Ошибка.повреждение }
+                for серия in порция.серии {
+                    guard серия.длина > 0, серия.длина <= количество - флаги.count else { throw Ошибка.повреждение }
+                    флаги.append(contentsOf: repeatElement(серия.флаг, count: серия.длина))
+                }
+                позиция += порция.позиция
+            }
+        } catch {
+            throw Ошибка.повреждение
+        }
+        return (флаги, позиция)
+    }
 
     struct ПараметрыГлифов: Decodable, Equatable {
         let единицНаEm, форматLoca, числоГлифов, полныхМетрик, длинаLoca, длинаHmtx: Int
@@ -374,13 +416,8 @@ public struct КонтурыSFNT: Sendable {
         p = границаКонтуров
         p = try диапазонИнструкций(данные[p...]).upperBound
         let количество = (концы.last ?? -1) + 1
-        var флаги: [Int] = []
-        while флаги.count < количество {
-            let флаг = try байт()
-            let повтор = флаг & 8 == 0 ? 1 : 1 + (try байт())
-            guard флаг & 128 == 0, повтор <= количество - флаги.count else { throw Ошибка.повреждение }
-            флаги.append(contentsOf: repeatElement(флаг, count: повтор))
-        }
+        let (флаги, конецФлагов) = try декодироватьФлаги(данные[p...], количество: количество)
+        p = конецФлагов
         func координаты(_ короткое: Int, _ знак: Int) throws -> [Int32] {
             var значение = 0
             return try флаги.map { флаг in
