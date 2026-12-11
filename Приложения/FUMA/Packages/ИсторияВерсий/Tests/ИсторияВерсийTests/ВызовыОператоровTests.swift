@@ -318,8 +318,8 @@ func холодныйПовторИстории(сегмент: Data, режим
     #expect(try Data(contentsOf: сегмент) == доЧтения)
 }
 
-@Test func составнойПакетСохраняетИсходныеБайтыИЗамыкание() throws {
-    let данные = Data("""
+private func составнойИсходникПакета() -> Data {
+    Data("""
     {
       "схема":"fum.определение-оператора.2", "идентификатор":"масштаб", "версия":3,
       "правила":[], "определения":[{
@@ -333,6 +333,10 @@ func холодныйПовторИстории(сегмент: Data, режим
       }}}]
     }
     """.utf8)
+}
+
+@Test func составнойПакетСохраняетИсходныеБайтыИЗамыкание() throws {
+    let данные = составнойИсходникПакета()
     let пакет = try ПакетОператораFUMA(исходник: данные)
     #expect(пакет.исходник == данные)
     #expect(пакет.отпечатокИсходника == sha256Digest(данные))
@@ -351,6 +355,7 @@ func холодныйПовторИстории(сегмент: Data, режим
     let каталог = try создатьКаталогПроверкиИстории("переносимый-пакет-\(UUID())")
     defer { try? FileManager.default.removeItem(at: каталог) }
     let ссылка: СсылкаНаВерсиюFUMA
+    let вызов: СсылкаНаВерсиюFUMA
     do {
         let история = try ИсторияВызововОператоровFUMA(каталог: каталог, план: план)
         ссылка = try история.сохранитьПакет(пакет)
@@ -391,10 +396,83 @@ func холодныйПовторИстории(сегмент: Data, режим
             try история.проверитьПакет(конфликт, разрешённоеИмя: "масштаб", проба: "7", ожидание: "21")
         }
         #expect(throws: Отказ.устаревшаяПроверка) { try история.активироватьПакет(проверен) }
-        let вызов = try история.вызвать("8")
+        вызов = try история.вызвать("8")
         #expect(try история.определениеВызова(вызов) == активирован)
         #expect(try история.повторить(вызов).результат == .текст("16"))
+        #expect(throws: Отказ.устаревшаяПроверка) { try история.деактивироватьПакет(конфликт) }
+        try история.деактивироватьПакет(активирован)
+        #expect(throws: ОтказИстории.неверныйВход) { try история.вызвать("8") }
     }
     let история = try ИсторияВызововОператоровFUMA(открыть: каталог, толькоЧтение: true)
     #expect(try история.прочитатьПакет(ссылка) == пакет)
+    #expect(try история.повторить(вызов).результат == .текст("16"))
+}
+
+@Test func узелБПринимаетПакетБезСетиИАрхиваАвтора() throws {
+    struct Запрос: Encodable {
+        let план, пакет: Data
+        let имя, проба, ожидание, новыйВход, путьИсточника: String
+    }
+    struct Ответ: Decodable {
+        let байтовПакета: Int
+        let импорт, первыйВызов, повтор: Double
+        let первыйОтвет, повторённыйОтвет, новыйОтвет: String
+        let деактивирован: Bool
+    }
+    var корень = URL(fileURLWithPath: #filePath)
+    for _ in 0..<7 { корень.deleteLastPathComponent() }
+    let план = try Data(contentsOf: корень.appendingPathComponent("fuma/packages/история-версий/переход.json"))
+    let узелА = try создатьКаталогПроверкиИстории("узел-A-\(UUID())")
+    let узелБ = try создатьКаталогПроверкиИстории("узел-B-\(UUID())")
+    defer {
+        try? FileManager.default.removeItem(at: узелА)
+        try? FileManager.default.removeItem(at: узелБ)
+    }
+    let запрос: Запрос
+    do {
+        let история = try ИсторияВызововОператоровFUMA(каталог: узелА, план: план)
+        let пакет = try ПакетОператораFUMA(исходник: составнойИсходникПакета())
+        let ссылка = try история.сохранитьПакет(пакет)
+        try история.сохранитьОпределение(пакет.исходник)
+        let вызов = try история.вызвать("7")
+        guard case .текст(let ответ) = try история.повторить(вызов).результат
+        else { throw ОтказИстории.неверныйВход }
+        запрос = Запрос(план: план, пакет: try каноническиеДанные(история.прочитатьПакет(ссылка)),
+            имя: пакет.идентификатор, проба: "7", ожидание: ответ, новыйВход: "8", путьИсточника: узелА.path)
+    }
+    let бинарник = программаПроверкиПовтораУзла()
+    let отпечаток = try sha256Digest(Data(contentsOf: бинарник))
+    let процесс = Process()
+    процесс.executableURL = URL(fileURLWithPath: "/usr/bin/sandbox-exec")
+    процесс.currentDirectoryURL = узелБ
+    процесс.arguments = ["-p",
+        "(version 1) (allow default) (deny network*) (deny file-read* (subpath \"\(узелА.path)\"))",
+        бинарник.path, ".", "--перенести-пакет"]
+    процесс.environment = ["PATH": узелБ.path, "HOME": узелБ.path]
+    let вход = узелБ.appendingPathComponent("запрос.json")
+    let выход = узелБ.appendingPathComponent("ответ.json")
+    try каноническиеДанные(запрос).write(to: вход)
+    try Data().write(to: выход)
+    let ввод = try FileHandle(forReadingFrom: вход)
+    defer { try? ввод.close() }
+    let вывод = try FileHandle(forWritingTo: выход)
+    defer { try? вывод.close() }
+    процесс.standardInput = ввод
+    процесс.standardOutput = вывод
+    let завершился = DispatchSemaphore(value: 0)
+    процесс.terminationHandler = { _ in завершился.signal() }
+    try процесс.run()
+    let итог = завершился.wait(timeout: .now() + .seconds(10))
+    if итог == .timedOut {
+        kill(процесс.processIdentifier, SIGKILL)
+        процесс.waitUntilExit()
+    }
+    try #require(итог == .success)
+    try #require(процесс.terminationReason == .exit && процесс.terminationStatus == 0)
+    #expect(try sha256Digest(Data(contentsOf: бинарник)) == отпечаток)
+    let ответ = try JSONDecoder().decode(Ответ.self, from: Data(contentsOf: выход))
+    #expect(ответ.байтовПакета == запрос.пакет.count)
+    #expect(ответ.первыйОтвет == запрос.ожидание && ответ.повторённыйОтвет == запрос.ожидание)
+    #expect(ответ.новыйОтвет == "16" && ответ.деактивирован)
+    print("Пакет A → B: \(ответ.байтовПакета) байт; импорт \(ответ.импорт) с; первый вызов \(ответ.первыйВызов) с; повтор \(ответ.повтор) с")
 }
