@@ -5,6 +5,13 @@ public struct ЛогическийАдресFUMOS: Codable, Hashable, Sendable {
 
     public enum Отказ: Error {
         case исчерпаноПространство
+        case неверноеОкноРасхода
+    }
+
+    public enum ЗапасВремени: String, Sendable {
+        case темпНеИзмерен
+        case достаточно
+        case готовитьПереход
     }
 
     /// Пространство 0 закреплено за прежними 64-битными ссылками.
@@ -17,6 +24,23 @@ public struct ЛогическийАдресFUMOS: Codable, Hashable, Sendable {
         let (следующее, переполнение) = смещение.addingReportingOverflow(длина)
         guard !переполнение else { throw Отказ.исчерпаноПространство }
         return Self(пространство: пространство, смещение: следующее)
+    }
+
+    /// Сравнивает время до исчерпания при наблюдённом темпе со сроком подготовки.
+    public func оценитьРасход(
+        до текущая: Self, тиков: UInt64, запасТиков: UInt64
+    ) throws -> ЗапасВремени {
+        guard пространство == текущая.пространство, смещение <= текущая.смещение else {
+            throw Отказ.неверноеОкноРасхода
+        }
+        let рост = текущая.смещение - смещение
+        guard рост != 0 else { return .темпНеИзмерен }
+        guard тиков != 0 else { throw Отказ.неверноеОкноРасхода }
+        let остаток = UInt64.max - текущая.смещение + 1
+        let доИсчерпания = остаток.multipliedFullWidth(by: тиков)
+        let порог = рост.multipliedFullWidth(by: запасТиков)
+        return (доИсчерпания.high, доИсчерпания.low) <= (порог.high, порог.low)
+            ? .готовитьПереход : .достаточно
     }
 
     private enum Поле: String, CodingKey {

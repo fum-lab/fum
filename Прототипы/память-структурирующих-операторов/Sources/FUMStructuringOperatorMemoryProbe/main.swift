@@ -134,6 +134,18 @@ struct FUMStructuringOperatorMemoryProbe {
   static func main() async {
     do {
       let arguments = Array(CommandLine.arguments.dropFirst())
+      if arguments.first == "оценить-расход-адресов" {
+        let числа = arguments.dropFirst().compactMap { UInt64($0) }
+        guard arguments.count == 6, числа.count == 5, числа[3] > 0 else {
+          throw ЛогическийАдресFUMOS.Отказ.неверноеОкноРасхода
+        }
+        let (запас, переполнение) = числа[3].multipliedReportingOverflow(by: числа[4])
+        guard !переполнение else { throw ЛогическийАдресFUMOS.Отказ.неверноеОкноРасхода }
+        let прежняя = ЛогическийАдресFUMOS(смещение: числа[0])
+        let текущая = ЛогическийАдресFUMOS(смещение: числа[1])
+        print(try прежняя.оценитьРасход(до: текущая, тиков: числа[2], запасТиков: запас).rawValue)
+        return
+      }
       if arguments.first == "восстановить-логическую-страницу" {
         try ВосстановлениеСтраницы.выполнитьЛогическийАдрес(arguments)
         return

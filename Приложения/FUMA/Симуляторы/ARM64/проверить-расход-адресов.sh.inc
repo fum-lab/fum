@@ -56,7 +56,14 @@ run_history_publication 0
     my $seconds=($end-$start)/$frequency;
     printf "Эпоха %u: логический рост %u байт (%u полезных, %u резерва, %u выравнивания); запись банка %u байт; подготовка %.9f с; %.0f логических байт/с\n",
         $epoch,$new-$old,$useful,$reserved,$alignment,$physical,$seconds,($new-$old)/$seconds;
-' -- "$disk" "$epoch" "$temp/history-publication" "$temp/history-measured"
+    open(my $window, ">", $ARGV[4]) or die $!;
+    printf {$window} "%u\t%u\t%u\t%u\n", $old, $new, $end-$start, $frequency or die $!;
+    close($window) or die $!;
+' -- "$disk" "$epoch" "$temp/history-publication" "$temp/history-measured" "$temp/address-window"
+IFS=$'\t' read -r old_frontier new_frontier ticks frequency < "$temp/address-window"
+lead_seconds=${FUMA_ADDRESS_LEAD_SECONDS:-31536000}
+decision=$("$probe" оценить-расход-адресов "$old_frontier" "$new_frontier" "$ticks" "$frequency" "$lead_seconds")
+printf 'Запас на подготовку %s с: %s\n' "$lead_seconds" "$decision"
 dd if="$temp/history-measured" of="$expected" bs=512 seek=83 conv=notrunc 2>/dev/null
 cmp "$disk" "$expected"
 check_published_history first 0 0
