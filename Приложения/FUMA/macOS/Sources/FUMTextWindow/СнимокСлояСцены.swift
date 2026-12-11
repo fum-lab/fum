@@ -1,4 +1,5 @@
 import Foundation
+import FUMStructuringOperatorMemory
 
 struct СнимокСлояСцены: Codable {
     enum Ошибка: Error { case неверныйСнимок }
@@ -35,4 +36,5 @@ struct ГеометрияПредъявленнойСцены: Codable {
     let рамка: CGRect
     let редакция: Int
     let сцена: СнимокСлояСцены
+    var текст: РастрMetal.КонтурыТекста? = nil
 }

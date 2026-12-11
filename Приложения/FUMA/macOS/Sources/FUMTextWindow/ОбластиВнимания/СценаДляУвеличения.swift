@@ -1,4 +1,6 @@
 import Foundation
+import CoreGraphics
+import FUMStructuringOperatorMemory
 import КонтейнерНаблюдений
 
 /// Геометрия нижнего слоя собственной сцены FUMA в пикселях исходного снимка.
@@ -22,6 +24,7 @@ struct СценаДляУвеличения: Codable {
     let полотно: ОбластьДисплея.Пиксели
     let сцена: СнимокСлояСцены
     let редакция: Int
+    var текст: РастрMetal.КонтурыТекста? = nil
 
     private static func ключ(_ снимок: UUID, _ окно: Окно) -> String {
         "геометрия-сцены/\(снимок.uuidString)/\(окно.pid)/\(окно.номер)"
@@ -66,6 +69,65 @@ struct СценаДляУвеличения: Codable {
                 пиксели.append(contentsOf: цвет)
             }
         }
+        if let текст {
+            let маска = try маскаТекста(текст, область: область, ширина: ширина, высота: высота, масштаб: масштаб)
+            пиксели.withUnsafeMutableBytes { (байты: UnsafeMutableRawBufferPointer) in
+                for (i, тон) in маска.enumerated() where тон != 0 {
+                    for канал in 0..<3 {
+                        let j = i * 4 + канал
+                        байты[j] = UInt8((Int(байты[j]) * (255 - Int(тон)) + 127) / 255)
+                    }
+                }
+            }
+        }
         return .init(ширина: ширина, высота: высота, bgra: пиксели)
     }
+
+    private func маскаТекста(_ текст: РастрMetal.КонтурыТекста, область: ОбластьДисплея.Пиксели,
+                             ширина: Int, высота: Int, масштаб: Int) throws -> [UInt8] {
+        let рамка = текст.рамка
+        let полная = CGRect(x: 0, y: 0, width: полотно.справа - полотно.слева,
+                           height: полотно.снизу - полотно.сверху)
+        guard (1...16_384).contains(текст.ширина), (1...16_384).contains(текст.высота),
+              !рамка.isEmpty, полная.contains(рамка),
+              текст.контуры.reduce(0, { $0 + $1.count }) <= 262_144
+        else { throw Ошибка.размер }
+        let путь = CGMutablePath()
+        func точка(_ x: Float, _ y: Float) -> CGPoint {
+            CGPoint(x: рамка.minX + CGFloat(x) * рамка.width / CGFloat(текст.ширина),
+                    y: рамка.maxY - CGFloat(y) * рамка.height / CGFloat(текст.высота))
+        }
+        for контур in текст.контуры {
+            guard контур.count >= 2, контур.count.isMultiple(of: 2), контур.allSatisfy({
+                [$0.x, $0.y, $0.z, $0.w].allSatisfy { $0.isFinite && abs($0) <= 16_384 }
+            }) else { throw Ошибка.адрес }
+            путь.move(to: точка(контур[0].x, контур[0].y))
+            for i in stride(from: 0, to: контур.count, by: 2) {
+                let ребро = контур[i]
+                let управление = контур[i + 1]
+                let конец = точка(ребро.z, ребро.w)
+                if управление.z == 1 {
+                    путь.addQuadCurve(to: конец, control: точка(управление.x, управление.y))
+                } else {
+                    путь.addLine(to: конец)
+                }
+            }
+            путь.closeSubpath()
+        }
+        var маска = [UInt8](repeating: 0, count: ширина * высота)
+        try маска.withUnsafeMutableBytes { байты in
+            guard let контекст = CGContext(data: байты.baseAddress, width: ширина, height: высота,
+                bitsPerComponent: 8, bytesPerRow: ширина, space: CGColorSpaceCreateDeviceGray(),
+                bitmapInfo: CGImageAlphaInfo.none.rawValue) else { throw Ошибка.размер }
+            контекст.translateBy(x: 0, y: CGFloat(высота))
+            контекст.scaleBy(x: CGFloat(масштаб), y: -CGFloat(масштаб))
+            контекст.translateBy(x: CGFloat(полотно.слева - область.слева), y: CGFloat(полотно.сверху - область.сверху))
+            контекст.clip(to: рамка)
+            контекст.setFillColor(gray: 1, alpha: 1)
+            контекст.addPath(путь)
+            контекст.fillPath(using: .winding)
+        }
+        return маска
+    }
+
 }

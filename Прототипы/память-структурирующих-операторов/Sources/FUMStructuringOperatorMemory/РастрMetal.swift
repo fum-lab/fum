@@ -67,8 +67,8 @@ public struct РастрMetal {
         исходник = msl
     }
 
-    public struct Сцена {
-        fileprivate struct Контур {
+    public struct Сцена: Sendable {
+        fileprivate struct Контур: Sendable {
             let рёбра: Range<Int>
             let минимум, максимум: SIMD2<Float>
         }
@@ -133,12 +133,40 @@ public struct РастрMetal {
         }
     }
 
+    public struct КонтурыТекста: Codable, Sendable {
+        public let ширина, высота: Int
+        public let рамка: CGRect
+        /// По два вектора на ребро: концы, затем контрольная точка и признак кривой.
+        public let контуры: [[SIMD4<Float>]]
+
+        public init(ширина: Int, высота: Int, рамка: CGRect, контуры: [[SIMD4<Float>]]) {
+            self.ширина = ширина
+            self.высота = высота
+            self.рамка = рамка
+            self.контуры = контуры
+        }
+    }
+
+    /// Сохраняет геометрию кадра без удержания буфера Metal.
+    public struct ИсточникКонтуров: Sendable {
+        fileprivate let сцена: Сцена
+        fileprivate let ширина, высота: Int
+
+        public func снимок(_ геометрия: ГеометрияПредъявленияFUMA) -> КонтурыТекста {
+            let p = геометрия.прямоугольник
+            return .init(ширина: ширина, высота: высота,
+                         рамка: CGRect(x: Int(p.x), y: Int(p.y), width: Int(p.z), height: Int(p.w)),
+                         контуры: сцена.контуры.map { Array(сцена.рёбра[$0.рёбра]) })
+        }
+    }
+
     public struct Кадр {
         let покрытие: any MTLBuffer
         public let ширина, высота: Int
         public var устройство: any MTLDevice { покрытие.device }
         fileprivate(set) var повторноИспользованоПлиток = 0
         var логическийРазмер: SIMD2<Int>?
+        public fileprivate(set) var источникКонтуров: ИсточникКонтуров?
 
         public func прочитатьМаску() throws -> [UInt8] {
             let число = ширина * высота
@@ -213,7 +241,7 @@ public struct РастрMetal {
             }
         }
         return Кадр(покрытие: буфер, ширина: кадр.ширина, высота: кадр.высота,
-                    логическийРазмер: кадр.логическийРазмер)
+                    логическийРазмер: кадр.логическийРазмер, источникКонтуров: кадр.источникКонтуров)
     }
 
     public func кадр(_ сцена: Сцена, ширина: Int, высота: Int) throws -> Кадр {
@@ -223,7 +251,8 @@ public struct РастрMetal {
         guard let выход = gpu.makeBuffer(length: число * байтовПикселя, options: .storageModeShared)
         else { throw Ошибка.устройство }
         выход.contents().bindMemory(to: UInt32.self, capacity: число).initialize(repeating: 0, count: число)
-        var кадр = Кадр(покрытие: выход, ширина: ширина, высота: высота)
+        var кадр = Кадр(покрытие: выход, ширина: ширина, высота: высота,
+                        источникКонтуров: .init(сцена: сцена, ширина: ширина, высота: высота))
         guard !сцена.рёбра.isEmpty else { return кадр }
 
         // Концы рёбер и контрольные точки ограничивают кривые. За их пределами покрытие равно нулю.

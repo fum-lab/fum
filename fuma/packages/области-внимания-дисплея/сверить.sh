@@ -20,4 +20,4 @@ swiftc -swift-version 6 -strict-concurrency=complete -warnings-as-errors -I "$bi
     "$root/Приложения/FUMA/macOS/Sources/FUMTextWindow/"{СнимокСлояСцены,ГеометрияКнопкиСцены,ЦветКнопкиСцены}.swift \
     "$bin/"{FUMStructuringOperatorMemory,МодельГлифа}.o "$ab/"{КонтейнерНаблюдений,CFUMArchivePOSIX}.o -o "$scratch/сверка"
 mkdir "$scratch/растр"
-"$scratch/сверка" "$dir/определение.json" "$scratch/растр"
+"$scratch/сверка" "$dir/определение.json" "$scratch/растр" "$root/fuma/packages/растр-metal/определение.json"
