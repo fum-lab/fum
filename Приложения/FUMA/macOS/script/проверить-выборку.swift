@@ -241,7 +241,9 @@ func сОкном<Итог>(_ программа: URL, корень: URL, кат
     let выход = Pipe()
     окно.executableURL = программа
     окно.arguments = ["--проверка-отладочного-mcp", корень.path, "--история", каталог.path] + аргументыОкна
-    окно.environment = ["PATH": "/usr/bin:/bin", "LC_ALL": "C"]
+    var среда = ["PATH": "/usr/bin:/bin", "LC_ALL": "C"]
+    среда["FUMA_MEASURE_USER_ACTIVITY"] = ProcessInfo.processInfo.environment["FUMA_MEASURE_USER_ACTIVITY"]
+    окно.environment = среда
     окно.standardInput = вход
     окно.standardOutput = выход
     try окно.run()

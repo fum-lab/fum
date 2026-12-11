@@ -47,6 +47,15 @@ enum ОкноТекстаFUMA {
             let сеанс = try СеансОкнаТекста(аргументы: аргументы)
             let контроллер = ПоверхностьТекста(сеанс: сеанс, читатьДоску: читатьДоску)
             приложение.delegate = контроллер
+            let процесс = ProcessInfo.processInfo
+            let активность = сеанс.изолированнаяПроверкаMCP &&
+                процесс.environment["FUMA_MEASURE_USER_ACTIVITY"] == "1"
+                ? процесс.beginActivity(options: .userInitiatedAllowingIdleSystemSleep, reason: "FUMA input measurement")
+                : nil
+            defer { if let активность { процесс.endActivity(активность) } }
+            if активность != nil {
+                FileHandle.standardError.write(Data("Замер с активностью процесса\n".utf8))
+            }
             приложение.run()
             withExtendedLifetime(контроллер) {}
         } catch {
