@@ -971,6 +971,56 @@ func парныйУзелВосстанавливаетОбеВетви(пред
     #expect(try Data(contentsOf: файл) == байты)
 }
 
+@Test func парныйУзелСравниваетКэшИСнимкиНаДлинномПути() throws {
+    typealias Узел = ИсторияПарногоУзлаFUMA
+    var корень = URL(fileURLWithPath: #filePath)
+    for _ in 0..<7 { корень.deleteLastPathComponent() }
+    let пакеты = корень.appendingPathComponent("fuma/packages")
+    func данные(_ путь: String) throws -> Data {
+        try Data(contentsOf: пакеты.appendingPathComponent(путь))
+    }
+    let каталог = try создатьКаталогПроверкиИстории("узел-длинный-путь-\(UUID())")
+    defer { try? FileManager.default.removeItem(at: каталог) }
+    let чтения = [31, 30, 31, 30]
+    let ожидаемыеЗначения: [Int64] = [193, 190, 193, 190]
+    let часы = ContinuousClock()
+    for (хранение, ёмкость, замеры) in [(Узел.Хранение.входы, 32, [122, 122, 31]), (.каждые(8), 0, [26])] {
+        let папка = каталог.appendingPathComponent(String(ёмкость))
+        try FileManager.default.createDirectory(at: папка, withIntermediateDirectories: false)
+        do {
+            let писатель = try Узел(каталог: папка,
+                начало: .init(версия: "курс-м/1", такт: 4, момент: 10, значение: 100),
+                план: данные("история-версий/переход.json"), решение: данные("парный-узел/определение.json"),
+                переход: данные("парный-узел/переход.json"), хранение: хранение)
+            for шаг in 0..<32 {
+                let контекст: [String: Any] = ["версия": "курс-м/1", "такт": 4 + шаг]
+                let левый: [String: Any] = ["участник": "А", "контекст": контекст,
+                    "от": 10 + шаг * 10, "до": 20 + шаг * 10, "было": 0, "стало": 3]
+                var правый = левый
+                правый["участник"] = "Б"
+                let вход = try JSONSerialization.data(withJSONObject: [
+                    "контекст": контекст, "правило": "изменение", "левый": левый, "правый": правый
+                ], options: [.sortedKeys])
+                let ответ = try писатель.принять(вход)
+                try #require(ответ.статус == "применено" && ответ.память.значение == Int64(100 + (шаг + 1) * 3))
+            }
+        }
+        let сегмент = папка.appendingPathComponent("сегмент.fumobs")
+        let байты = try Data(contentsOf: сегмент)
+        let читатель = try Узел(открыть: папка, толькоЧтение: true)
+        let старт = часы.now
+        let выбор = try читатель.подобратьКэш(для: чтения, ёмкости: [0, 8, 32], бюджетВычислений: 31)
+        let длительность = старт.duration(to: часы.now)
+        #expect(выбор.ёмкость == ёмкость)
+        #expect(выбор.замеры.map(\.вычислено) == замеры)
+        let повтор = try чтения.map { try читатель.восстановление(к: $0) }
+        #expect(повтор.map(\.снимок.значение) == ожидаемыеЗначения)
+        #expect(повтор.map(\.вычислено).reduce(0, +) == замеры.last)
+        #expect(try Data(contentsOf: сегмент) == байты)
+        print("Длинный путь \(хранение.rawValue): \(байты.count) байт, пробы \(замеры), подбор \(длительность)")
+    }
+}
+
 @Test func парныйУзелХранитОдинаковыйСнимокПоСсылке() throws {
     var корень = URL(fileURLWithPath: #filePath)
     for _ in 0..<7 { корень.deleteLastPathComponent() }
