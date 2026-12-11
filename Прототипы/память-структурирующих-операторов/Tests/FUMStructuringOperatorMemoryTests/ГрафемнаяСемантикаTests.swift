@@ -47,6 +47,24 @@ import Testing
     }
 }
 
+@Test func потокГрафемСохраняетГраницыПриПовторныхПравкахХвоста() throws {
+    var корень = URL(fileURLWithPath: #filePath)
+    for _ in 0..<5 { корень.deleteLastPathComponent() }
+    let ресурсы = корень.appendingPathComponent("fuma/packages/правила-unicode")
+    let источник = try ПрофильГрафемFUMA.Ресурсы(
+        граф: Data(contentsOf: ресурсы.appendingPathComponent("поток-графем.json")),
+        таблицы: Data(contentsOf: ресурсы.appendingPathComponent("таблицы.json")), поискUnicode: nil)
+    let текущий = try ПрофильГрафемFUMA(ресурсы: источник)
+    let основа = String(repeating: "a", count: 63)
+    let первое = основа + "🇦"
+    let цепочка = первое + "🇧" + String(repeating: "b", count: 14) + "👩"
+    let склейка = цепочка + "\u{200D}🔬"
+    for текст in [основа, первое, цепочка, склейка, цепочка, цепочка + "\u{0301}", основа + "🇦🇧🇨"] {
+        let свежий = try ПрофильГрафемFUMA(ресурсы: источник)
+        #expect(try текущий.границы(текст) == свежий.границы(текст))
+    }
+}
+
 @Test func переносГрафемПроверяетПроисхождениеИИсполняетЗакреплённуюВерсию() throws {
     var корень = URL(fileURLWithPath: #filePath)
     for _ in 0..<5 { корень.deleteLastPathComponent() }
