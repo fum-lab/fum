@@ -74,7 +74,11 @@ public struct РастрMetal {
         }
         fileprivate var рёбра: [SIMD4<Float>] = []
         fileprivate var контуры: [Контур] = []
-        public init() {}
+        private let масштабМаски: SIMD2<Double>
+
+        public init() { масштабМаски = .init(repeating: 1) }
+
+        init(масштабМаски: SIMD2<Double>) { self.масштабМаски = масштабМаски }
         /// Строит команды контура непосредственно из глифа выбранной редакции.
         public mutating func добавить(
             _ глиф: Глиф, программаКонтура: ОпределениеОператора, масштаб: Double, x: Double, y: Double
@@ -95,7 +99,8 @@ public struct РастрMetal {
                   рёбра.count + команды.count * 2 <= 262_144 else { throw Ошибка.предел }
             let масштабX = зеркально ? -масштаб : масштаб
             func точка(_ к: [Int], _ i: Int) throws -> SIMD2<Float> {
-                let a = x + Double(к[i]) * масштабX / 2, b = y + Double(к[i+1]) * масштаб / 2
+                let a = (x + Double(к[i]) * масштабX / 2) * масштабМаски.x
+                let b = (y + Double(к[i+1]) * масштаб / 2) * масштабМаски.y
                 guard abs(a) <= 16384, abs(b) <= 16384 else { throw Ошибка.предел }
                 return SIMD2(Float(a),Float(b))
             }
@@ -133,6 +138,7 @@ public struct РастрMetal {
         public let ширина, высота: Int
         public var устройство: any MTLDevice { покрытие.device }
         fileprivate(set) var повторноИспользованоПлиток = 0
+        var логическийРазмер: SIMD2<Int>?
 
         public func прочитатьМаску() throws -> [UInt8] {
             let число = ширина * высота
@@ -171,8 +177,8 @@ public struct РастрMetal {
     }
 
     func наложитьМетку(_ команды: [[Int]], х: Int, зеркально: Bool,
-                      на кадр: Кадр) throws -> Кадр {
-        var сцена = Сцена()
+                      на кадр: Кадр, масштабМаски: SIMD2<Double> = .init(repeating: 1)) throws -> Кадр {
+        var сцена = Сцена(масштабМаски: масштабМаски)
         try сцена.добавить(команды, масштаб: 1, x: Double(х), y: 0, зеркально: зеркально)
         guard let контур = сцена.контуры.first else { return кадр }
         let лево = max(0, Int(контур.минимум.x.rounded(.down)))
@@ -181,8 +187,9 @@ public struct РастрMetal {
         let верх = min(кадр.высота, Int(контур.максимум.y.rounded(.up)))
         guard лево < право, низ < верх else { return кадр }
 
-        var участок = Сцена()
-        try участок.добавить(команды, масштаб: 1, x: Double(х - лево), y: Double(-низ), зеркально: зеркально)
+        var участок = Сцена(масштабМаски: масштабМаски)
+        try участок.добавить(команды, масштаб: 1, x: Double(х) - Double(лево) / масштабМаски.x,
+                             y: -Double(низ) / масштабМаски.y, зеркально: зеркально)
         let ширинаМетки = право - лево
         let высотаМетки = верх - низ
         let маска = try self.кадр(участок, ширина: ширинаМетки, высота: высотаМетки)
@@ -205,7 +212,8 @@ public struct РастрMetal {
                 }
             }
         }
-        return Кадр(покрытие: буфер, ширина: кадр.ширина, высота: кадр.высота)
+        return Кадр(покрытие: буфер, ширина: кадр.ширина, высота: кадр.высота,
+                    логическийРазмер: кадр.логическийРазмер)
     }
 
     public func кадр(_ сцена: Сцена, ширина: Int, высота: Int) throws -> Кадр {
