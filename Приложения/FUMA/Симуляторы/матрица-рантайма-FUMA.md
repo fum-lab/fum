@@ -26,6 +26,9 @@
 ## Один маршрут проверки
 
 ```bash
+pkg=Прототипы/память-структурирующих-операторов
+swift build --package-path "$pkg" --product FUMStructuringOperatorMemoryProbe
+probe="$(swift build --package-path "$pkg" --show-bin-path)/FUMStructuringOperatorMemoryProbe"
 FUMA_LLD="$линковщик_ELF" FUMA_RV64_KERNEL_PATH="$ядро_Linux_RV64" \
   bash Приложения/FUMA/Симуляторы/проверить-рантайм.sh "$probe" "$новый_абсолютный_каталог" полный
 ```
@@ -46,6 +49,6 @@ FUMA_LLD="$линковщик_ELF" FUMA_RV64_KERNEL_PATH="$ядро_Linux_RV64" 
 Укажите `FUMA_X86_KERNEL_PATH` при полном запуске, чтобы включить оба этапа в общую квитанцию. Эти результаты относятся к Linux x86-64 под QEMU TCG. Восстановление страниц переносимого образа остаётся отдельной проверкой.
 
 <!-- FUM-MD-RECENCY:BEGIN -->
-<!-- last-content-edit: 2026-12-11 14:07:31 MSK -->
-<!-- content-sha256: sha256:7c2da9e11921b1e84de2b41f2dd497ac7cadfc21f0d106a2f7397ebc7cb1b0af -->
+<!-- last-content-edit: 2026-12-11 14:09:40 MSK -->
+<!-- content-sha256: sha256:da565332ec8df57b6fba60360d54328fb0eb4dbb1d01eec9dc4586d7773414de -->
 <!-- FUM-MD-RECENCY:END -->
