@@ -323,12 +323,48 @@ while IFS= read -r name; do
     image_digest=$(shasum -a 256 < "$output/гость.bin")
     image_digest=${image_digest%% *}
     if $run_guest; then
+        trace_args=()
+        if [[ ${FUMA_RV64_TRACE:-0} == 1 ]]; then
+            : > "$output/trace"
+
+            trace_args=(-accel tcg,one-insn-per-tb=on -d exec,nochain -D "$output/trace")
+        fi
         if [[ ${#guest_timer[@]} != 0 ]]; then
             printf 'RV64 QEMU: %s (%s строк)\n' "$name" "$count" >&2
         fi
         ${guest_timer[@]+"${guest_timer[@]}"} /usr/bin/perl -e 'alarm 15; exec @ARGV or die $!' "$qemu" -no-user-config -nodefaults \
             -machine virt -cpu rv64 -smp 1 -m 128M -display none -monitor none -serial stdio \
-            -bios none -kernel "$output/гость.bin" </dev/null | cmp <(printf 'FUMA:OK\n') -
+            -bios none -kernel "$output/гость.bin" ${trace_args[@]+"${trace_args[@]}"} </dev/null | cmp <(printf 'FUMA:OK\n') -
+        if [[ ${#trace_args[@]} != 0 ]]; then
+            /usr/bin/perl -e '
+                my ($name, $function, $expected, $trace) = @ARGV;
+                my $entry = 0x80000000 + hex($function);
+                my $limit = 0x80000000 + 1024;
+                my ($calls, $total, $steps) = (0, 0, 0);
+                my ($min, $max);
+                open my $log, "<", $trace or die "$trace: $!";
+                while (<$log>) {
+                    next if /\AStopped execution of TB chain before /;
+
+                    /\ATrace 0: 0x[0-9a-f]+ \[[0-9a-f]+\/([0-9a-f]+)\//
+                        or die "RV64: unexpected QEMU trace record: $_";
+                    my $pc = hex($1);
+                    if ($pc >= $entry && $pc < $limit) {
+                        $steps || $pc == $entry or die "RV64: trace missed graph entry\n";
+                        ++$steps;
+                    } elsif ($steps) {
+                        ++$calls;
+                        $total += $steps;
+                        $min = $steps if !defined($min) || $steps < $min;
+                        $max = $steps if !defined($max) || $steps > $max;
+                        $steps = 0;
+                    }
+                }
+                !$steps && $calls == $expected or die "RV64: incomplete graph trace\n";
+                printf STDERR "RV64 TCG: %s calls=%d instructions=%d min=%d max=%d\n",
+                    $name, $calls, $total, $min, $max;
+            ' "$name" "$function_address" "$count" "$output/trace"
+        fi
         printf '%s: RV64 и интерпретатор совпали на %s входах, SHA-256 %s\n' "$name" "$count" "$image_digest"
     else
         printf '%s: образ RV64 без релокаций, сверено строк таблицы: %s, SHA-256 %s\n' "$name" "$count" "$image_digest"
