@@ -1866,7 +1866,7 @@ private func выделить(_ диапазон: Range<Int>, в редакто�
         снимки = [слева, СнимокТекстовогоРедактораFUMA(редактор.память)]
     }
 
-    struct Выборка: Codable {
+    struct Выборка: Decodable {
         let родитель: Int
         let слово: String
         let повтор: СнимокТекстовогоРедактораFUMA
@@ -1881,56 +1881,37 @@ private func выделить(_ диапазон: Range<Int>, в редакто�
     #expect(выборки.map(\.повтор) == снимки)
     #expect(try Data(contentsOf: файл) == байты)
 
-    // Собираем профиль наблюдений из ответа отдельного процесса старого читателя.
-    // В испытании один архив занимает отдельный каталог логических адресов.
     let перенос = try создатьКаталогПроверкиИстории("выборки-страницы-\(UUID())")
     defer { try? FileManager.default.removeItem(at: перенос) }
-    struct СтраницаВыборки: Codable {
-        let версия: СсылкаНаВерсиюFUMA
-        let адрес: ЛогическийАдресFUMOS
-        let отпечаток: String
-        let длина: Int
-    }
-    let кодировщик = JSONEncoder()
-    кодировщик.outputFormatting = [.sortedKeys]
-    let страницы = try zip(адреса, выборки).map { адрес, выборка in
-        let логический = ЛогическийАдресFUMOS(смещение: UInt64(адрес.версия.номер) * 4096)
-        let запись = try кодировщик.encode(выборка)
-        try #require(запись.count <= 4096)
-        var страница = запись
-        страница.append(Data(repeating: 0, count: 4096 - запись.count))
-        let отпечаток = String(sha256Digest(страница).dropFirst("sha256:".count))
-        try страница.write(to: перенос.appendingPathComponent(отпечаток + ".bin"), options: .withoutOverwriting)
-        return СтраницаВыборки(версия: адрес.версия, адрес: логический,
-            отпечаток: отпечаток, длина: запись.count)
-    }
-    #expect(Set(страницы.map(\.адрес)).count == 2)
-    let профиль = try JSONSerialization.data(withJSONObject: [
-        "схема": "fum.эталон-восстановления-страницы.2", "размерСтраницы": 4096,
-        "рецепты": [], "наблюдения": страницы.map {
-            ["адресРезультата": $0.адрес.смещение, "страницаSHA256": $0.отпечаток] as [String: Any]
-        },
-    ], options: [.sortedKeys])
-    let отпечатокПрофиля = String(sha256Digest(профиль).dropFirst("sha256:".count))
-    let файлПрофиля = перенос.appendingPathComponent("профиль.json")
-    let файлКарты = перенос.appendingPathComponent("карта.json")
-    try профиль.write(to: файлПрофиля, options: .withoutOverwriting)
-    try кодировщик.encode(страницы).write(to: файлКарты, options: .withoutOverwriting)
-    let карта = try JSONDecoder().decode([СтраницаВыборки].self, from: Data(contentsOf: файлКарты))
-    #expect(карта.map(\.версия) == адреса.map(\.версия))
-    let восстановленные = try карта.map { страница in
-        #expect(страница.адрес.смещение == UInt64(страница.версия.номер) * 4096)
-        let результат = try ВосстановлениеСтраницыFUMA.прочитать(
-            адрес: страница.адрес.смещение, профиль: Data(contentsOf: файлПрофиля),
-            отпечатокПрофиля: отпечатокПрофиля, кэш: nil,
-            прочитатьНаблюдение: { try Data(contentsOf: перенос.appendingPathComponent($0 + ".bin")) },
-            прочитатьГраф: { _ in throw ОтказИстории.неверныйВход })
-        #expect(результат.прочитаноНаблюдений == 1 && результат.вычислений == 0)
-        return try JSONDecoder().decode(Выборка.self, from: Data(результат.байты.prefix(страница.длина)))
-    }
-    #expect(восстановленные.map(\.слово) == ["липа", "клён"])
-    #expect(восстановленные.map(\.родитель) == [общаяВерсия, общаяВерсия])
+    let исходнаяИстория = try ХранилищеВерсийFUMA<СнимокТекстовогоРедактораFUMA>(
+        архивРедактора: фикстура.фикстура.каталог)
+    let отпечаток = try СтраницыИсторииРедактораFUMA.сохранить(
+        версии: адреса.map(\.версия), из: исходнаяИстория, в: перенос)
+    let новыйОтвет = try холодныйПовторИстории(сегмент: байты, режим: "--выборки-редактора",
+        вход: запрос, параметры: [перенос.path, отпечаток])
+    let восстановленные = try JSONDecoder().decode([Выборка].self, from: новыйОтвет)
+    #expect(восстановленные.map(\.слово) == выборки.map(\.слово))
+    #expect(восстановленные.map(\.родитель) == выборки.map(\.родитель))
     #expect(восстановленные.map(\.повтор) == снимки)
+    #expect(try Data(contentsOf: файл) == байты)
+
+    let страницы = try СтраницыИсторииРедактораFUMA(каталог: перенос, отпечатокКарты: отпечаток)
+    try исходнаяИстория.подключитьСтраницыРедактора(страницы)
+    let файлыСтраниц = try FileManager.default.contentsOfDirectory(at: перенос,
+        includingPropertiesForKeys: []).filter { $0.pathExtension == "bin" }
+    try #require(файлыСтраниц.count == 2)
+    let повреждённая = try #require(файлыСтраниц.first)
+    var новыеБайты = try Data(contentsOf: повреждённая)
+    новыеБайты[0] ^= 1
+    try новыеБайты.write(to: повреждённая)
+    var прочитано = 0
+    for (адрес, эталон) in zip(адреса, выборки) {
+        if let строка = try? исходнаяИстория.текстВыборки(адрес) {
+            #expect(строка == эталон.слово)
+            прочитано += 1
+        }
+    }
+    #expect(прочитано == 1)
     #expect(try Data(contentsOf: файл) == байты)
 
     let копия = try создатьКаталогПроверкиИстории("редактор-отзыв-\(UUID())")

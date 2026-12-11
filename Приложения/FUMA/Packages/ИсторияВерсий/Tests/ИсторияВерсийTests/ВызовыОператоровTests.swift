@@ -23,7 +23,8 @@ func создатьКаталогПроверкиИстории(_ имя: String
     return каталог
 }
 
-func холодныйПовторИстории(сегмент: Data, режим: String, вход: Data = Data()) throws -> Data {
+func холодныйПовторИстории(сегмент: Data, режим: String, вход: Data = Data(),
+                           параметры: [String] = []) throws -> Data {
     let каталог = try создатьКаталогПроверкиИстории("холодный-повтор-\(UUID())")
     defer { try? FileManager.default.removeItem(at: каталог) }
     let архив = каталог.appendingPathComponent("сегмент.fumobs")
@@ -31,7 +32,7 @@ func холодныйПовторИстории(сегмент: Data, режим
     let процесс = Process()
     процесс.executableURL = программаПроверкиПовтораУзла()
     процесс.currentDirectoryURL = каталог
-    процесс.arguments = [".", режим]
+    процесс.arguments = [".", режим] + параметры
     процесс.environment = ["PATH": каталог.path, "HOME": каталог.path,
                            "GIT_CEILING_DIRECTORIES": каталог.deletingLastPathComponent().path]
     let путьВхода = каталог.appendingPathComponent("вход.json")
