@@ -1,9 +1,9 @@
 #!/bin/bash
 set -euo pipefail
 
-[[ ( $# == 4 || $# == 5 ) && $1 == /* && $2 == /* && $3 == /* && $4 == /* &&
+[[ ( $# == 4 || $# == 5 || $# == 6 ) && $1 == /* && $2 == /* && $3 == /* && $4 == /* &&
    -x $1 && -f $2 && -d $3 && ! -e $4 && ! -L $4 ]] || {
-    echo 'Укажите абсолютные пути к whisper-cli, модели, источнику, новому каталогу результата и необязательной модели VAD.' >&2
+    echo 'Укажите абсолютные пути к whisper-cli, модели, источнику, новому каталогу результата модели VAD и детектору речевых интервалов (последние два необязательны).' >&2
     exit 2
 }
 engine=$1
@@ -21,7 +21,7 @@ model_hash=$(shasum -a 256 "$model" | cut -d ' ' -f1)
 }
 inputs=("$engine" "$model")
 vad_args=()
-if [[ $# == 5 ]]; then
+if [[ $# -ge 5 ]]; then
     vad=$5
     [[ $vad == /* && -f $vad ]]
     vad_hash=$(shasum -a 256 "$vad" | cut -d ' ' -f1)
@@ -31,6 +31,11 @@ if [[ $# == 5 ]]; then
     }
     inputs+=("$vad")
     vad_args=(--vad -vm "$vad")
+fi
+if [[ $# == 6 ]]; then
+    detector=$6
+    [[ $detector == /* && -x $detector ]]
+    inputs+=("$detector")
 fi
 (cd "$source_dir" && shasum -a 256 -c источник.sha256)
 output="$parent/$(basename "$4")"
@@ -44,10 +49,58 @@ ffmpeg -v error -i "$source_dir/источник.mkv" -map 0:a:0 -ac 1 -ar 16000
 shasum -a 256 "${inputs[@]}" "$source_dir/источник.mkv" звук-asr.wav > входы.sha256
 cp "$source_dir/интервалы.tsv" эталон.tsv
 
-# Сохраняем исходную гипотезу и stderr двигателя отдельно от сводки.
-LC_ALL=C /usr/bin/time -p "$engine" -m "$model" -f звук-asr.wav -l ru -t 4 \
-    ${vad_args[@]+"${vad_args[@]}"} -ojf -of гипотеза > гипотеза.log 2> движок.log
+# Каждый файл гипотезы движка сохраняется, даже если его метки не проходят проверку.
+if [[ $# == 6 ]]; then
+    LC_ALL=C /usr/bin/time -p "$detector" --file звук-asr.wav --vad-model "$vad" \
+        --vad-speech-pad-ms 250 --threads 4 --no-prints > детектор.log 2> детектор-время.log
 
+    # v1.8.2 печатает границы VAD в единицах по 10 мс.
+    LC_ALL=C awk '
+        BEGIN { n = 0 }
+        /^Detected [0-9]+ speech segments:$/ { count = $2; header++ }
+        /^Speech segment / {
+            if ($3 != n ":" || $4 != "start" || $5 != "=" || $6 !~ /^[0-9]+\.00,$/ ||
+                $7 != "end" || $8 != "=" || $9 !~ /^[0-9]+\.00$/) exit 2
+            start = $6 + 0
+            end = $9 + 0
+            if (start < previous || end <= start || end > 13000) exit 2
+            printf "%d\t%d\t%d\n", n++, start * 160, end * 160
+            previous = end
+        }
+        END { if (header != 1 || n != count || n == 0) exit 2 }
+    ' детектор.log > речевые-окна.tsv
+
+    mapped=()
+    while IFS=$'\t' read -r index start end; do
+        part="окно-$index"
+        ffmpeg -v error -i звук-asr.wav -af "atrim=start_sample=$start:end_sample=$end,asetpts=PTS-STARTPTS" \
+            -c:a pcm_s16le "$part.wav"
+        [[ $(ffprobe -v error -select_streams a:0 -show_entries stream=duration_ts \
+            -of default=noprint_wrappers=1:nokey=1 "$part.wav") == $((end - start)) ]]
+        LC_ALL=C /usr/bin/time -p "$engine" -m "$model" -f "$part.wav" -l ru -t 4 \
+            -ojf -of "$part" > "$part.log" 2> "$part-движок.log"
+        jq -e --argjson index "$index" --argjson start "$start" --argjson end "$end" '
+            if ((.transcription | type) == "array") and (.transcription | length > 0) and
+                all(.transcription[].offsets; (.from | type) == "number" and (.to | type) == "number"
+                    and 0 <= .from and .from < .to and .to * 16 <= ($end - $start))
+            then {transcription: [.transcription[] | {
+                text,
+                offsets: {from: ($start / 16 + .offsets.from), to: ($start / 16 + .offsets.to)},
+                "окно": $index,
+                "отсчётыASR": {"от": ($start + .offsets.from * 16), "до": ($start + .offsets.to * 16)},
+                "отсчётыИсточника": {"от": ($start * 3 / 2 + .offsets.from * 24), "до": ($start * 3 / 2 + .offsets.to * 24)}
+            }]}
+            else error("ASR segment exceeds its source window or has no transcript")
+            end
+        ' "$part.json" > "$part-шкала.json"
+        mapped+=("$part-шкала.json")
+    done < речевые-окна.tsv
+    jq -s '{transcription: [.[].transcription[]]}' "${mapped[@]}" > гипотеза.json
+    shasum -a 256 речевые-окна.tsv окно-*.wav окно-*.json > окна.sha256
+else
+    LC_ALL=C /usr/bin/time -p "$engine" -m "$model" -f звук-asr.wav -l ru -t 4 \
+        ${vad_args[@]+"${vad_args[@]}"} -ojf -of гипотеза > гипотеза.log 2> движок.log
+fi
 jq -e '.transcription | type == "array"' гипотеза.json >/dev/null
 jq -r '.transcription[] | [.offsets.from, .offsets.to, .text] | @tsv' гипотеза.json > сегменты.tsv
 jq -e '
