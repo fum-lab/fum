@@ -46,6 +46,30 @@ struct ПроверкаSDL {
         defer { SDL_DestroyTexture(изображение) }
         let граф = try Data(contentsOf: URL(filePath: CommandLine.arguments[1]))
         let полотно = try ПолотноСценыSDL(окно: окно, рендерер: рендерер, граф: граф, адрес: "signal")
+        let каталогСнимков = ProcessInfo.processInfo.environment["FUMA_SCENE_SNAPSHOT_DIR"]
+        func сохранитьКадр(_ имя: String) throws {
+            guard let каталогСнимков else { return }
+            guard let снимок = SDL_RenderReadPixels(рендерер, nil)
+            else { throw ПолотноСценыSDL.ОтказSDL() }
+            defer { SDL_DestroySurface(снимок) }
+            guard let rgba = SDL_ConvertSurface(снимок, SDL_PIXELFORMAT_RGBA32)
+            else { throw ПолотноСценыSDL.ОтказSDL() }
+            defer { SDL_DestroySurface(rgba) }
+            let поверхность = rgba.pointee
+            guard let пиксели = поверхность.pixels, поверхность.w == 400, поверхность.h == 800,
+                  поверхность.pitch >= поверхность.w * 4
+            else { throw ПолотноСценыSDL.ОтказSDL(сообщение: "Ожидается кадр 400 × 800 RGBA") }
+            let длинаСтроки = Int(поверхность.w) * 4
+            var байты = Data()
+            байты.reserveCapacity(длинаСтроки * Int(поверхность.h))
+            for строка in 0..<Int(поверхность.h) {
+                байты.append(пиксели.advanced(by: строка * Int(поверхность.pitch)).assumingMemoryBound(to: UInt8.self),
+                    count: длинаСтроки)
+            }
+            let файл = URL(filePath: каталогСнимков, directoryHint: .isDirectory).appending(path: имя)
+            try байты.write(to: файл, options: .withoutOverwriting)
+        }
+
         func пиксель(x: Int32, y: Int32) throws -> [UInt8] {
             var область = SDL_Rect(x: x, y: y, w: 1, h: 1)
             guard let снимок = SDL_RenderReadPixels(рендерер, &область)
@@ -58,6 +82,7 @@ struct ПроверкаSDL {
         }
 
         try полотно.нарисовать(текст: "FUMA", подпись: "Signal", изображение: изображение)
+        try сохранитьКадр("до.rgba")
         let до = try пиксель(x: 200, y: 600)
         try полотно.предъявить()
         try отправитьНажатие(окно, x: 8, y: 8)
@@ -69,6 +94,7 @@ struct ПроверкаSDL {
             if try полотно.принять(событие) { принято += 1 }
         }
         try полотно.нарисовать(текст: "FUMA", подпись: "Signal", изображение: изображение)
+        try сохранитьКадр("после.rgba")
         let после = try пиксель(x: 200, y: 600)
         let фон = try пиксель(x: 8, y: 750)
         try полотно.предъявить()
