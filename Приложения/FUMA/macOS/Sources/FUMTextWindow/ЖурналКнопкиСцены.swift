@@ -3,14 +3,6 @@ import CryptoKit
 import Foundation
 import ИсторияВерсий
 
-struct НажатиеКнопкиСцены: Codable {
-    let адресЭлемента: String
-    let адресНажатия: String
-    let редакцияСцены: Int
-    let редакцияНажатия: Int
-    let поверхностьДоступна: Int
-}
-
 @MainActor
 final class ЖурналКнопкиСцены {
     private static let тип = "fum.нажатие-кнопки-сцены"
