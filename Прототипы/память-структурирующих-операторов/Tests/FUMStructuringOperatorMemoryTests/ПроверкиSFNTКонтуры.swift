@@ -20,6 +20,19 @@ import CoreText
 
 @Suite
 struct ПроверкиSFNTКонтуры {
+    @Test func test_ДиапазонИнструкцийХинтинга() throws {
+        let данные: [UInt8] = [255, 0, 3, 0xB0, 0x01, 0x2F, 255]
+        #expect(try КонтурыSFNT.диапазонИнструкций(данные[1..<6]) == 3..<6)
+        #expect(try КонтурыSFNT.диапазонИнструкций(данные[1...]) == 3..<6)
+        #expect(try КонтурыSFNT.диапазонИнструкций([0, 0][...]) == 2..<2)
+        #expect(try КонтурыSFNT.диапазонИнструкций(([1, 0] + Array(repeating: 0, count: 256))[...]) == 2..<258)
+        for конец in 1...5 {
+            #expect(throws: КонтурыSFNT.Ошибка.повреждение) {
+                try КонтурыSFNT.диапазонИнструкций(данные[1..<конец])
+            }
+        }
+    }
+
     func synthax() throws -> [UInt8] {
         var путь = URL(fileURLWithPath: #filePath)
         for _ in 0..<5 { путь.deleteLastPathComponent() }

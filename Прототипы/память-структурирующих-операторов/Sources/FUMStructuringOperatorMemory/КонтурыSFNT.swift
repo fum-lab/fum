@@ -29,6 +29,23 @@ public struct КонтурыSFNT: Sendable {
     private static let программаКомпонента = Result {
         try ОпределениеОператора.разобрать(РесурсыОпределений.прочитать("составной-глиф"))
     }
+    private static let программаИнструкций = Result {
+        try ОпределениеОператора.разобрать(РесурсыОпределений.прочитать("инструкции-глифа"))
+    }
+
+    static func диапазонИнструкций(_ данные: ArraySlice<UInt8>) throws -> Range<Int> {
+        let вход = try каноническиеДанные([данные.count] + данные.prefix(2).map(Int.init))
+        do {
+            let ответ = try AutomationExecutor.выполнить(программаИнструкций.get(),
+                вход: .текст(String(decoding: вход, as: UTF8.self)))
+            guard case .текст(let текст) = ответ.результат else { throw Ошибка.повреждение }
+            let конец = try JSONDecoder().decode(Int.self, from: Data(текст.utf8))
+            guard конец >= 2, конец <= данные.count else { throw Ошибка.повреждение }
+            return (данные.startIndex + 2)..<(данные.startIndex + конец)
+        } catch {
+            throw Ошибка.повреждение
+        }
+    }
 
     static func разобратьКомпонент(_ байты: ArraySlice<UInt8>) throws -> [Int] {
         let вход = try каноническиеДанные(Array(байты.prefix(8)))
@@ -108,11 +125,6 @@ public struct КонтурыSFNT: Sendable {
             let данные = байты[область]
             if данные.first.map({ $0 >= 128 }) == true {
                 var p = область.lowerBound + 10
-                func взять(_ n: Int) throws -> Int {
-                    guard n <= область.upperBound - p else { throw Ошибка.повреждение }
-                    defer { p += n }
-                    return n == 1 ? Int(байты[p]) : Int(байты[p]) << 8 | Int(байты[p+1])
-                }
                 var ещё: Bool
                 var инструкции = false
                 var компонентМер = false
@@ -131,10 +143,7 @@ public struct КонтурыSFNT: Sendable {
                     }
                     try собрать(номер, x + Int32(поля[1]), y + Int32(поля[2]))
                 } while ещё
-                if инструкции {
-                    let длина = try взять(2)
-                    guard длина <= область.upperBound - p else { throw Ошибка.повреждение }
-                }
+                if инструкции { _ = try Self.диапазонИнструкций(байты[p..<область.upperBound]) }
                 return
             }
             for контур in try Self.разобрать(данные) {
@@ -254,9 +263,7 @@ public struct КонтурыSFNT: Sendable {
             guard конец > (концы.last ?? -1) else { throw Ошибка.повреждение }
             концы.append(конец)
         }
-        let пропуск = try слово()
-        guard пропуск <= данные.endIndex - p else { throw Ошибка.повреждение }
-        p += пропуск // Инструкции хинтинга не исполняются.
+        p = try диапазонИнструкций(данные[p...]).upperBound
         let количество = (концы.last ?? -1) + 1
         var флаги: [Int] = []
         while флаги.count < количество {
