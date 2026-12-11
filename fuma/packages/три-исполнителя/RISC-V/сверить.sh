@@ -15,6 +15,7 @@ api=false
 direct=false
 corpus=
 benchmark=false
+page_output=
 case "${1:-}" in
     "") [[ $# == 0 ]]; run_guest=true ;;
     --без-qemu) [[ $# == 1 ]]; run_guest=false ;;
@@ -23,6 +24,7 @@ case "${1:-}" in
     --граф-без-qemu) [[ $# == 3 && -f $2 && -f $3 ]]; run_guest=false; direct=true ;;
     --корпус) [[ $# == 2 && -f $2 ]]; run_guest=true; corpus=$2 ;;
     --время-графа) [[ $# == 1 ]]; run_guest=true; benchmark=true ;;
+    --страницы) [[ $# == 2 && $2 == /* && ! -e $2 && ! -L $2 ]]; run_guest=true; page_output=$2 ;;
     *) exit 2 ;;
 esac
 
@@ -187,6 +189,7 @@ verify_rejections() {
 REJECTIONS
 }
 
+catalog="$graphs/ARM64/эталоны.json"
 if $api; then
     names=минимум
     bash "$own/случаи-api.sh" "$repo" "$output" > "$output/api-случаи.json"
@@ -194,8 +197,9 @@ elif $direct; then
     names=граф
 elif $benchmark; then
     names=программа
+elif [[ -n $page_output ]]; then
+    names=перестановка
 else
-    catalog="$graphs/ARM64/эталоны.json"
     if [[ -n $corpus ]]; then
         translator_sha=$(shasum -a 256 < "$graphs/переводчик.json")
         jq -e --arg sha "${translator_sha%% *}" --slurpfile expected "$catalog" '
@@ -387,6 +391,36 @@ while IFS= read -r name; do
                         $ARGV[0], hex($1), hex($2);
                 ' "$sample"
             done
+        fi
+        if [[ -n $page_output ]]; then
+            profile="$repo/Приложения/FUMA/Симуляторы/ARM64/рецепты-страницы.json"
+            graph_sha=$(shasum -a 256 < "$graph")
+            jq -er --arg path "${graph#"$repo/"}" --arg sha "${graph_sha%% *}" '
+                select(."схема" == "fum.эталон-восстановления-страницы.1" and ."размерСтраницы" == 4096)
+                | ."рецепты"
+                | select(map(."адресРезультата") == [4120, 8280])
+                | .[]
+                | select(."граф" == $path and ."графSHA256" == $sha)
+                | [."адресРезультата", ."вход", ."смещение", ."начало", ."страницаSHA256"] | @tsv
+            ' "$profile" > "$output/рецепты.tsv"
+            [[ $(wc -l < "$output/рецепты.tsv") -eq 2 ]]
+            while IFS=$'\t' read -r address input offset start page_sha; do
+                [[ $input =~ ^[0-9]{1,6}$ && $offset =~ ^[0-9]{1,6}$ && $start =~ ^[0-9]{1,3}$ ]]
+                [[ $page_sha =~ ^[0-9a-f]{64}$ ]]
+                "$llvm/clang" --target=riscv64-none-elf -march=rv64im -mabi=lp64 -mno-relax \
+                    "-DFUMA_RV64_GRAPH=\"$output/граф.S\"" "-DRECIPE_INPUT=$input" \
+                    "-DRECIPE_OFFSET=$offset" "-DRECIPE_START=$start" \
+                    -c "$own/пересчитать-страницу.S" -o "$output/страница.o"
+                relocations=$("$llvm/llvm-readelf" --relocations "$output/страница.o")
+                [[ "$relocations" == *"There are no relocations in this file."* ]]
+                "$llvm/llvm-objcopy" -O binary --only-section=.text "$output/страница.o" "$output/страница.bin"
+                page="$output/rv64-page-$address.bin"
+                "${guest[@]}" "$output/страница.bin" </dev/null > "$page"
+                digest=$(shasum -a 256 < "$page")
+                [[ $(wc -c < "$page") -eq 4096 && ${digest%% *} == "$page_sha" ]]
+            done < "$output/рецепты.tsv"
+            mkdir -- "$page_output"
+            cp -- "$output/rv64-page-4120.bin" "$output/rv64-page-8280.bin" "$page_output/"
         fi
         printf '%s: RV64 и интерпретатор совпали на %s входах, SHA-256 %s\n' "$name" "$count" "$image_digest"
     else
