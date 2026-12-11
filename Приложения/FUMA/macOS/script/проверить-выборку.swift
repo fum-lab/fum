@@ -1907,6 +1907,27 @@ func выполнить() throws {
             let снова = try сеанс.инструмент("editor_read_board", [:])
             guard NSDictionary(dictionary: снова).isEqual(to: доска), try Data(contentsOf: сегмент) == байты
             else { throw ОтказПроверки.результат("восстановление права чтения доски") }
+
+            guard let курсор = снова["revision"] as? Объект,
+                  let номер = курсор["номер"] as? Int else {
+                throw ОтказПроверки.результат("курсор перед переполнением ленты")
+            }
+            for число in [8, 8, 1] {
+                _ = try сеанс.инструмент("editor_test_key", ["count": число])
+            }
+            let разрыв = try сеанс.инструмент("editor_read_board_feed", ["after": курсор])
+            guard (разрыв["events"] as? [Объект])?.isEmpty == true,
+                  let свежий = разрыв["snapshot"] as? Объект,
+                  свежий["text"] as? String == String(repeating: "p", count: 21),
+                  let ревизия = свежий["revision"] as? Объект,
+                  ревизия["номер"] as? Int == номер + 17
+            else { throw ОтказПроверки.результат("снимок после пропуска 17 ревизий") }
+
+            _ = try сеанс.инструмент("editor_test_key", [:])
+            let продолжение = try сеанс.инструмент("editor_read_board_feed", ["after": ревизия])
+            guard продолжение["snapshot"] == nil,
+                  let события = продолжение["events"] as? [Объект], события.count == 1
+            else { throw ОтказПроверки.результат("продолжение после снимка") }
         }
         print("Отзыв чтения закрыл снимок, ленту и полотно доски. После возврата прав полотно подключено.")
         return
