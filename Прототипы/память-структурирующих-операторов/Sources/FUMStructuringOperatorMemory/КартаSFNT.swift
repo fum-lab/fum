@@ -1,9 +1,25 @@
+import Foundation
+
 /// Ограниченная карта Unicode BMP для TrueType. Ноль означает отсутствие глифа.
 public struct КартаSFNT: Sendable {
     public enum Ошибка: Error { case повреждение, нетФормата4 }
     public let подтаблица: Range<Int>
     private let номера: [UInt16]
     private let позиции: [Int]
+    private static let программаСегментов = Result {
+        try ОпределениеОператора.разобрать(РесурсыОпределений.прочитать("сегменты-cmap4"))
+    }
+
+    private struct ПорцияСегментов: Encodable {
+        let записи: [[UInt8]]
+        let предыдущийКонец, словоСмещения, началоМассива, длина: Int
+        let последняяПорция: Bool
+    }
+
+    private struct Сегмент: Decodable {
+        let начало, конец, дельта: Int
+        let словоМассива: Int?
+    }
 
     public func глиф(_ символ: Unicode.Scalar) -> UInt16? {
         символ.value <= 65535 ? номера[Int(символ.value)] : nil
@@ -58,24 +74,45 @@ public struct КартаSFNT: Sendable {
         else { throw Ошибка.повреждение }
         var номера = [UInt16](repeating: 0, count: 65536)
         var позиции = [Int](repeating: -1, count: 65536)
+        let столбцы = [14, 16 + 2 * n, 16 + 4 * n, 16 + 6 * n]
         var предыдущий = -1
-        for i in 0..<n {
-            let конец = слово(14 + 2 * i), начало = слово(16 + 2 * n + 2 * i)
-            let delta = 16 + 4 * n + 2 * i, offset = delta + 2 * n
-            let d = слово(delta), шаг = слово(offset)
-            guard начало > предыдущий, начало <= конец, шаг.isMultiple(of: 2) else { throw Ошибка.повреждение }
-            предыдущий = конец
-            for c in начало...конец {
-                var p = delta, номер = (c + d) & 65535
-                if шаг != 0 {
-                    p = offset + шаг + 2 * (c - начало)
-                    guard p >= массив, p <= r.count - 2 else { throw Ошибка.повреждение }
-                    let значение = слово(p)
-                    номер = значение == 0 ? 0 : (значение + d) & 65535
+        for первый in stride(from: 0, to: n, by: 128) {
+            let конец = min(первый + 128, n)
+            let записи = (первый..<конец).map { i in
+                столбцы.flatMap { столбец -> ArraySlice<UInt8> in
+                    let p = r.lowerBound + столбец + 2 * i
+                    return байты[p..<(p + 2)]
                 }
-                guard номер < числоГлифов else { throw Ошибка.повреждение }
-                номера[c] = UInt16(номер)
-                позиции[c] = r.lowerBound + p
+            }
+            let вход = ПорцияСегментов(записи: записи, предыдущийКонец: предыдущий,
+                словоСмещения: столбцы[3] + 2 * первый, началоМассива: массив,
+                длина: r.count, последняяПорция: конец == n)
+            let сегменты: [Сегмент]
+            do {
+                let данные = try каноническиеДанные(вход)
+                let ответ = try AutomationExecutor.выполнить(Self.программаСегментов.get(),
+                    вход: .текст(String(decoding: данные, as: UTF8.self)))
+                guard case .текст(let текст) = ответ.результат else { throw Ошибка.повреждение }
+                let порция = try JSONDecoder().decode([Сегмент?].self, from: Data(текст.utf8))
+                сегменты = порция.compactMap { $0 }
+                guard сегменты.count == записи.count else { throw Ошибка.повреждение }
+            } catch {
+                throw Ошибка.повреждение
+            }
+            for (сдвиг, сегмент) in сегменты.enumerated() {
+                let delta = столбцы[2] + 2 * (первый + сдвиг)
+                for c in сегмент.начало...сегмент.конец {
+                    var p = delta, номер = (c + сегмент.дельта) & 65535
+                    if let словоМассива = сегмент.словоМассива {
+                        p = словоМассива + 2 * (c - сегмент.начало)
+                        let значение = слово(p)
+                        номер = значение == 0 ? 0 : (значение + сегмент.дельта) & 65535
+                    }
+                    guard номер < числоГлифов else { throw Ошибка.повреждение }
+                    номера[c] = UInt16(номер)
+                    позиции[c] = r.lowerBound + p
+                }
+                предыдущий = сегмент.конец
             }
         }
         self.номера = номера
