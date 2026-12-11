@@ -1,5 +1,4 @@
 import Foundation
-import CryptoKit
 import FUMStructuringOperatorMemory
 import КонтейнерНаблюдений
 
@@ -206,7 +205,7 @@ public final class ХранилищеВерсийFUMA<Снимок: Codable & Eq
 
     private var версии: [Int: Версия] = [:]
     private var хэшиВерсий: [Int: String] = [:]
-    private var общиеСнимки: [SHA256.Digest: СсылкаНаВерсиюFUMA] = [:]
+    private var общиеСнимки: [[UInt8]: СсылкаНаВерсиюFUMA] = [:]
     private var предпочтения: [Int: Int] = [:]
     private var выбранная: Версия
     private var следующий = 1
@@ -677,7 +676,7 @@ public final class ХранилищеВерсийFUMA<Снимок: Codable & Eq
 
     private func подготовитьЗапись(_ команда: КомандаИсторииFUMA, снимок: Снимок?, ветвь: Int?,
         ответвление: Ответвление?, решение: РешениеИстории, выбор: Версия, происхождение: Data?,
-        профилиВвода: [String: ПрофильВводаРедактораFUMA]) throws -> (Запись, SHA256.Digest?) {
+        профилиВвода: [String: ПрофильВводаРедактораFUMA]) throws -> (Запись, [UInt8]?) {
         let ключ = try снимок.flatMap { try ключСнимка($0) }
         let общий = ключ.flatMap { общиеСнимки[$0] }
         let ссылка = try общий.flatMap { адрес in
@@ -701,14 +700,14 @@ public final class ХранилищеВерсийFUMA<Снимок: Codable & Eq
         return try каноническиеДанные(состав).count < каноническиеДанные(снимок).count ? состав : nil
     }
 
-    private func ключСнимка(_ снимок: Снимок) throws -> SHA256.Digest? {
+    private func ключСнимка(_ снимок: Снимок) throws -> [UInt8]? {
         guard сегмент != nil else { return nil }
         let данные = try каноническиеДанные(снимок)
         guard данные.count >= 256 else { return nil }
-        return SHA256.hash(data: данные)
+        return байтыSHA256(данные)
     }
 
-    private func запомнитьСнимок(_ версия: Версия, ключ: SHA256.Digest?) {
+    private func запомнитьСнимок(_ версия: Версия, ключ: [UInt8]?) {
         if let ключ, общиеСнимки[ключ] == nil {
             общиеСнимки[ключ] = ссылкаНаВерсию(версия.номер)
         }

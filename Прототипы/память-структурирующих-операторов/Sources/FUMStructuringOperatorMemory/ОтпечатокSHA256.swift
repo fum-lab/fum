@@ -7,7 +7,7 @@ import CLinuxGraph
 import CWindowsGraph
 #endif
 
-func байтыSHA256(_ данные: Data) -> [UInt8] {
+public func байтыSHA256(_ данные: Data) -> [UInt8] {
 #if canImport(CryptoKit)
     return Array(SHA256.hash(data: данные))
 #elseif os(Linux)

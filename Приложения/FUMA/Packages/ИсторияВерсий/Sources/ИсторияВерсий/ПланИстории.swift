@@ -1,5 +1,4 @@
 import Foundation
-import CryptoKit
 import FUMStructuringOperatorMemory
 
 public enum КомандаИсторииFUMA: String, Codable, Sendable {
@@ -37,7 +36,7 @@ struct ПланировщикИстории {
 
     init(_ программа: ОпределениеОператора) throws {
         self.программа = программа
-        отпечаток = try SHA256.hash(data: программа.данные()).map { String(format: "%02x", $0) }.joined()
+        отпечаток = try sha256Hex(программа.данные())
     }
 
     func решить(_ запрос: ЗапросИстории) throws -> РешениеИстории {

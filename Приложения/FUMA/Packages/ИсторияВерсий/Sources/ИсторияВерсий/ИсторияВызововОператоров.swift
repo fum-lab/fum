@@ -1,5 +1,4 @@
 import Foundation
-import CryptoKit
 import FUMStructuringOperatorMemory
 import КонтейнерНаблюдений
 
@@ -392,7 +391,7 @@ public final class ИсторияВызововОператоровFUMA {
                 guard источник.номер < версия.номер else { throw ОтказИстории.невернаяЗапись(версия.номер) }
                 if !причины.contains(источник.адрес) { причины.append(источник.адрес) }
                 let данные = след.программаПреобразования
-                let хэш = SHA256.hash(data: данные).map { String(format: "%02x", $0) }.joined()
+                let хэш = sha256Hex(данные)
                 let адресПреобразователя = "программа-преобразования:\(хэш)"
                 if (try? ОпределениеОператора.разобрать(данные)) != nil {
                     преобразователи.insert(адресПреобразователя)

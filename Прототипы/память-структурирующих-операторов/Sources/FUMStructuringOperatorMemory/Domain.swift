@@ -630,8 +630,11 @@ public struct ScenarioReport: Codable, Equatable, Sendable {
 }
 
 public func sha256Digest(_ data: Data) -> String {
-  let digest = байтыSHA256(data)
-  return "sha256:" + digest.map { String(format: "%02x", $0) }.joined()
+  "sha256:" + sha256Hex(data)
+}
+
+public func sha256Hex(_ data: Data) -> String {
+  байтыSHA256(data).map { String(format: "%02x", $0) }.joined()
 }
 
 public func canonicalJSONData<T: Encodable>(_ value: T) throws -> Data {

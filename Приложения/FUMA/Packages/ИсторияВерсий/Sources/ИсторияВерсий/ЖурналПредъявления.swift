@@ -1,5 +1,4 @@
 import Foundation
-import CryptoKit
 import FUMStructuringOperatorMemory
 import КонтейнерНаблюдений
 
@@ -136,7 +135,7 @@ public struct ПредъявлениеFUMA: Codable, Equatable, Sendable {
         public var началоОтрисовки, передОтправкой, полученаКвитанция: UInt64?
 
         public static func отпечаток(_ программа: ОпределениеОператора) throws -> String {
-            try SHA256.hash(data: программа.данные()).map { String(format: "%02x", $0) }.joined()
+            try sha256Hex(программа.данные())
         }
 
         public init(геометрия: ГеометрияПредъявленияFUMA, строка: РасположениеСтрокиFUMA, отпечатокВыбора: String? = nil,
@@ -632,8 +631,8 @@ public final class ЖурналПредъявленияFUMA {
         else { return nil }
         let диапазоны = try сцена.повторитьРазбиениеСтрок()
         let байты = try каноническиеДанные(диапазоны.map { [$0.lowerBound, $0.upperBound] })
-        let программа = SHA256.hash(data: определение).map { String(format: "%02x", $0) }.joined()
-        let результат = SHA256.hash(data: байты).map { String(format: "%02x", $0) }.joined()
+        let программа = sha256Hex(определение)
+        let результат = sha256Hex(байты)
         return .init(кадр: кадр.кадр, версия: кадр.версия, строк: диапазоны.count,
                      отпечатокПрограммы: программа, отпечатокДиапазонов: результат)
     }
@@ -655,7 +654,7 @@ public final class ЖурналПредъявленияFUMA {
         let строки = try запрос.выполнить(.разобрать(определение))
         guard строки.lowerBound == прокрутка.перваяПосле, строки.count == сцена.строка.строки?.count
         else { throw ОтказИстории.невернаяЗапись(запись) }
-        let отпечаток = SHA256.hash(data: определение).map { String(format: "%02x", $0) }.joined()
+        let отпечаток = sha256Hex(определение)
         return .init(кадр: кадр.кадр, версия: кадр.версия, строки: строки, отпечатокПрограммы: отпечаток)
     }
 
