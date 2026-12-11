@@ -1,6 +1,10 @@
 import КонтейнерНаблюдений
 import Foundation
+#if os(Linux)
+import Glibc
+#else
 import Darwin
+#endif
 
 struct Перечень: Encodable {
     let схема = "fum.перечень-контейнера.1"

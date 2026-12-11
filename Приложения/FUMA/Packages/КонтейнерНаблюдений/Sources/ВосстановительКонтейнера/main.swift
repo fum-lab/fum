@@ -1,6 +1,10 @@
 import КонтейнерНаблюдений
 import Foundation
+#if os(Linux)
+import Glibc
+#else
 import Darwin
+#endif
 
 do {
     let аргументы = Array(CommandLine.arguments.dropFirst())

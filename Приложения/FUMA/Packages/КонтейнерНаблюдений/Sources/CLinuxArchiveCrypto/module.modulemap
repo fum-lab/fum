@@ -1,0 +1,5 @@
+module CLinuxArchiveCrypto [system] {
+    header "SHA256.h"
+    link "crypto"
+    export *
+}

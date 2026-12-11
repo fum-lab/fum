@@ -1,7 +1,10 @@
 import КонтейнерНаблюдений
 import Foundation
-import CryptoKit
+#if os(Linux)
+import Glibc
+#else
 import Darwin
+#endif
 
 struct ИтогЭтапа: Codable {
     let этап: String
@@ -80,22 +83,33 @@ func этапы(_ метки: [МеткаПрофиля]) -> [ИтогЭтапа
 
 func пикПамяти() throws -> Int64 {
     var сведения = rusage()
+#if os(Linux)
+    guard getrusage(Int32(RUSAGE_SELF.rawValue), &сведения) == 0 else {
+        throw ОшибкаКонтейнера.система(errno)
+    }
+    return Int64(сведения.ru_maxrss) * 1024
+#else
     guard getrusage(RUSAGE_SELF, &сведения) == 0 else { throw ОшибкаКонтейнера.система(errno) }
-    return Int64(сведения.ru_maxrss) // Darwin возвращает байты, не Linux KiB.
+    return Int64(сведения.ru_maxrss)
+#endif
 }
 
 func хэшФайла(_ файл: URL) throws -> String {
     let поток = try FileHandle(forReadingFrom: файл)
     defer { try? поток.close() }
-    var счётчик = SHA256()
-    // FileHandle может вернуть autoreleased NSData: освобождаем каждый фрагмент,
-    // чтобы диагностический hash не удерживал два полных прохода файла в памяти.
-    while try autoreleasepool(invoking: {
+    var счётчик = try ХэшSHA256()
+    func прочитатьФрагмент() throws -> Bool {
         guard let часть = try поток.read(upToCount: 1_048_576), !часть.isEmpty else { return false }
-        счётчик.update(data: часть)
+        try счётчик.добавить(часть)
         return true
-    }) {}
-    return Data(счётчик.finalize()).map { String(format: "%02x", $0) }.joined()
+    }
+#if os(Linux)
+    while try прочитатьФрагмент() {}
+#else
+    // FileHandle может вернуть autoreleased NSData.
+    while try autoreleasepool(invoking: прочитатьФрагмент) {}
+#endif
+    return try счётчик.завершить().map { String(format: "%02x", $0) }.joined()
 }
 
 do {

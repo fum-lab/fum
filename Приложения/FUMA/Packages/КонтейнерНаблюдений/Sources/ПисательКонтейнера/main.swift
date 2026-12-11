@@ -1,6 +1,10 @@
 import КонтейнерНаблюдений
 import Foundation
+#if os(Linux)
+import Glibc
+#else
 import Darwin
+#endif
 
 /// Узкая грамматика закрытого описания: дубликаты проверяются до Codable.
 private struct ЧитательОписания {

@@ -13,7 +13,11 @@ let package = Package(
     ],
     targets: [
         .target(name: "CFUMArchivePOSIX"),
-        .target(name: "КонтейнерНаблюдений", dependencies: ["CFUMArchivePOSIX"]),
+        .systemLibrary(name: "CLinuxArchiveCrypto", pkgConfig: "libcrypto", providers: [.apt(["libssl-dev"])]),
+        .target(name: "КонтейнерНаблюдений", dependencies: [
+            "CFUMArchivePOSIX",
+            .target(name: "CLinuxArchiveCrypto", condition: .when(platforms: [.linux]))
+        ]),
         .executableTarget(name: "ПисательКонтейнера", dependencies: ["КонтейнерНаблюдений"]),
         .executableTarget(name: "ЧитательКонтейнера", dependencies: ["КонтейнерНаблюдений"]),
         .executableTarget(name: "ВосстановительКонтейнера", dependencies: ["КонтейнерНаблюдений"]),
