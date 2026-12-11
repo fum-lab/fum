@@ -285,6 +285,50 @@ func проверитьОкно(_ программа: URL, корень: URL, к
     }
 }
 
+/// Подаёт только пакет синтетического редактора в локальный echo-профиль модельного шага.
+func проверитьМодельныйВход(_ байтыПакета: Data, отпечаток: String, проба: String) throws {
+    guard проба.hasPrefix("/") else { throw ОтказПроверки.аргументы }
+    let ввод = String(decoding: байтыПакета, as: UTF8.self)
+    let запрос: Объект = [
+        "schema_version": 1, "invocation_id": "fixture-attention-context",
+        "provider": ["kind": "stub", "id": "fum.deterministic-echo.v1",
+                     "model": "deterministic-echo", "runtime": "FUMPureModelStep/1"],
+        "messages": [["role": "user", "content": ввод]],
+        "response_format": "text",
+        "limits": ["max_output_bytes": 8192, "timeout_milliseconds": 1000],
+        "capabilities": ["tools": false, "files": false, "network": false],
+    ]
+    let процесс = Process()
+    let вход = Pipe()
+    let выход = Pipe()
+    процесс.executableURL = URL(filePath: проба)
+    процесс.arguments = ["stdin"]
+    процесс.environment = ["PATH": "/usr/bin:/bin", "LC_ALL": "C"]
+    процесс.standardInput = вход
+    процесс.standardOutput = выход
+    try процесс.run()
+    defer {
+        try? вход.fileHandleForWriting.close()
+        if процесс.isRunning { процесс.terminate() }
+        процесс.waitUntilExit()
+    }
+    DispatchQueue.global().asyncAfter(deadline: .now() + .seconds(5)) {
+        if процесс.isRunning { процесс.terminate() }
+    }
+    try вход.fileHandleForWriting.write(contentsOf: JSONSerialization.data(withJSONObject: запрос, options: [.sortedKeys]))
+    try вход.fileHandleForWriting.close()
+    let ответ = try выход.fileHandleForReading.readToEnd() ?? Data()
+    процесс.waitUntilExit()
+    guard процесс.terminationStatus == 0,
+          let результат = try JSONSerialization.jsonObject(with: ответ) as? Объект,
+          результат["invocation_id"] as? String == "fixture-attention-context",
+          let вывод = результат["output"] as? Объект,
+          let текст = вывод["content"] as? String, Data(текст.utf8) == байтыПакета,
+          let входнойХэш = результат["input_sha256"] as? String
+    else { throw ОтказПроверки.результат("модельный вход контекста") }
+    print("Контекст синтетического редактора принят локальным модельным шагом: SHA-256 пакета \(отпечаток), SHA-256 входа \(входнойХэш).")
+}
+
 func проверитьРедактор(_ сеанс: inout СеансПроверки, архивныйСеанс: UUID,
                        нуженПоказ: Bool, физическоеУказание: Bool) throws
     -> (сеанс: UUID, кадр: Int, версия: СсылкаНаВерсиюFUMA, размеры: [РазмерПоверхностиFUMA],
@@ -334,6 +378,9 @@ func проверитьРедактор(_ сеанс: inout СеансПрове
     let квитанция = КвитанцияКонтекста(ревизия: пакет.ревизия, обращение: 0, sha256: sha256, байтов: байты.count)
     print(String(decoding: try каноническиеДанные(квитанция), as: UTF8.self))
     print("Контекст внимания повторён побайтно. Чужая ревизия отклонена.")
+    if let проба = ProcessInfo.processInfo.environment["FUMA_TEST_MODEL_STEP_PROBE"] {
+        try проверитьМодельныйВход(байты, отпечаток: sha256, проба: проба)
+    }
     let раскладка = try сеанс.инструмент("editor_layout", ["layout": "qwerty"])
     let возврат = try сеанс.инструмент("editor_layout", ["layout": "dvorak"])
     guard раскладка["layout"] as? String == "qwerty", возврат["previous"] as? String == "qwerty"
