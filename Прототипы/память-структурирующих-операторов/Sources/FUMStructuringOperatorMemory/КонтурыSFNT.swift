@@ -24,7 +24,7 @@ public struct КонтурыSFNT: Sendable {
     public let карта: КартаSFNT
     public let единицНаEm, числоГлифов: Int
     private let байты: [UInt8]
-    private let hmtx, полных: Int
+    private let hmtx, полных, длинаHmtx: Int
     private let адреса: [Int]
     private static let программаКомпонента = Result {
         try ОпределениеОператора.разобрать(РесурсыОпределений.прочитать("составной-глиф"))
@@ -37,6 +37,28 @@ public struct КонтурыSFNT: Sendable {
     }
     private static let программаСмещений = Result {
         try ОпределениеОператора.разобрать(РесурсыОпределений.прочитать("смещения-глифов"))
+    }
+    private static let программаПараметров = Result {
+        try ОпределениеОператора.разобрать(РесурсыОпределений.прочитать("параметры-глифов"))
+    }
+
+    struct ПараметрыГлифов: Decodable, Equatable {
+        let единицНаEm, форматLoca, числоГлифов, полныхМетрик, длинаLoca, длинаHmtx: Int
+    }
+
+    static func параметрыГлифов(head: ArraySlice<UInt8>, maxp: ArraySlice<UInt8>,
+                                hhea: ArraySlice<UInt8>) throws -> ПараметрыГлифов {
+        let вход = try каноническиеДанные([
+            "head": Array(head.prefix(54)), "maxp": Array(maxp.prefix(6)), "hhea": Array(hhea.prefix(36))
+        ])
+        do {
+            let ответ = try AutomationExecutor.выполнить(программаПараметров.get(),
+                вход: .текст(String(decoding: вход, as: UTF8.self)))
+            guard case .текст(let текст) = ответ.результат else { throw Ошибка.повреждение }
+            return try JSONDecoder().decode(ПараметрыГлифов.self, from: Data(текст.utf8))
+        } catch {
+            throw Ошибка.повреждение
+        }
     }
 
     private struct ПорцияLoca: Encodable {
@@ -148,25 +170,20 @@ public struct КонтурыSFNT: Sendable {
                   t.длина.значение >= минимум else { throw Ошибка.повреждение }
             return Int(t.диапазонДанных.lowerBound)..<Int(t.диапазонДанных.upperBound)
         }
-        func слово(_ p: Int) -> Int { Int(байты[p]) << 8 | Int(байты[p+1]) }
-        let head = try таблица("head", 54).lowerBound
-        let размер = слово(head + 18), формат = слово(head + 50)
-        let n = слово(try таблица("maxp", 6).lowerBound + 4)
-        let m = слово(try таблица("hhea", 36).lowerBound + 34)
-        guard (16...16384).contains(размер), формат <= 1, слово(head + 52) == 0,
-              m > 0, m <= n else { throw Ошибка.повреждение }
-        hmtx = try таблица("hmtx", m * 4 + (n - m) * 2).lowerBound
-        let шаг = формат == 0 ? 2 : 4
-        let loca = try таблица("loca", (n + 1) * шаг).lowerBound
+        let параметры = try Self.параметрыГлифов(head: байты[таблица("head", 0)],
+            maxp: байты[таблица("maxp", 0)], hhea: байты[таблица("hhea", 0)])
+        длинаHmtx = параметры.длинаHmtx
+        hmtx = try таблица("hmtx", длинаHmtx).lowerBound
+        let loca = try таблица("loca", параметры.длинаLoca).lowerBound
         let glyf = try таблица("glyf", 0)
-        let смещения = try Self.смещенияГлифов(байты[loca..<(loca + (n + 1) * шаг)],
-            формат: формат, предел: glyf.count)
+        let смещения = try Self.смещенияГлифов(байты[loca..<(loca + параметры.длинаLoca)],
+            формат: параметры.форматLoca, предел: glyf.count)
         карта = try КартаSFNT(байты)
         self.байты = байты
         self.адреса = смещения.map { glyf.lowerBound + $0 }
-        единицНаEm = размер
-        числоГлифов = n
-        полных = m
+        единицНаEm = параметры.единицНаEm
+        числоГлифов = параметры.числоГлифов
+        полных = параметры.полныхМетрик
     }
 
     private func поля(_ i: Int) throws -> (Int, Int) {
@@ -255,9 +272,8 @@ public struct КонтурыSFNT: Sendable {
             guard let i = карта.глиф(символ), i != 0 else { throw Ошибка.отсутствует }
             return i
         }).sorted()
-        let длина = 2 * (полных + числоГлифов)
-        guard длина <= 8000 else { throw Ошибка.предел }
-        let таблица = Array(байты[hmtx..<(hmtx + длина)])
+        guard длинаHmtx <= 8000 else { throw Ошибка.предел }
+        let таблица = Array(байты[hmtx..<(hmtx + длинаHmtx)])
         var ответы: [UInt16: МетрикиГлифа] = [:]
         for i in stride(from: 0, to: номера.count, by: 32) {
             let группа = Array(номера[i..<min(i + 32, номера.count)])

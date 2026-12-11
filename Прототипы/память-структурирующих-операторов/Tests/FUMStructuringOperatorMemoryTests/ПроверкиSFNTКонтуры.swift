@@ -20,6 +20,30 @@ import CoreText
 
 @Suite
 struct ПроверкиSFNTКонтуры {
+    @Test func test_ЗаголовкиИРазмерыТаблицГлифов() throws {
+        var head = Array(repeating: UInt8(0), count: 54)
+        head[18] = 4
+        let maxp: [UInt8] = [0, 1, 0, 0, 1, 1]
+        var hhea = Array(repeating: UInt8(0), count: 36)
+        hhea[35] = 2
+        func прочитать(_ head: [UInt8], _ maxp: [UInt8], _ hhea: [UInt8]) throws -> КонтурыSFNT.ПараметрыГлифов {
+            try КонтурыSFNT.параметрыГлифов(head: head[...], maxp: maxp[...], hhea: hhea[...])
+        }
+        #expect(try прочитать(head, maxp, hhea) == .init(единицНаEm: 1024, форматLoca: 0,
+            числоГлифов: 257, полныхМетрик: 2, длинаLoca: 516, длинаHmtx: 518))
+        head[51] = 1
+        #expect(try прочитать(head, maxp, hhea).длинаLoca == 1032)
+        for (позиция, значение): (Int, UInt8) in [(18, 0), (51, 2), (53, 1)] {
+            var неверный = head
+            неверный[позиция] = значение
+            #expect(throws: КонтурыSFNT.Ошибка.повреждение) { try прочитать(неверный, maxp, hhea) }
+        }
+        var неверныеМетрики = hhea
+        неверныеМетрики[34] = 2
+        #expect(throws: КонтурыSFNT.Ошибка.повреждение) { try прочитать(head, maxp, неверныеМетрики) }
+        #expect(throws: КонтурыSFNT.Ошибка.повреждение) { try прочитать(head, Array(maxp.dropLast()), hhea) }
+    }
+
     @Test func test_СмещенияLocaИГраницаПорции() throws {
         #expect(try КонтурыSFNT.смещенияГлифов([0, 0, 0, 2, 0, 2, 1, 0][...], формат: 0, предел: 512)
             == [0, 4, 4, 512])
