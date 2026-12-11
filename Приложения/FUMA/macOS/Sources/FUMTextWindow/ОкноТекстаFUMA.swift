@@ -342,9 +342,23 @@ final class СеансОкнаТекста: ObservableObject {
     private var планПроверочнойСерии: ПланПроверочнойСерии?
 
     enum ГраницаПроверочнойСерии: String, Decodable {
-        case enter, escape
+        case enter, escape, up
 
-        var код: UInt16 { UInt16(self == .enter ? kVK_Return : kVK_Escape) }
+        var код: UInt16 {
+            switch self {
+            case .enter: UInt16(kVK_Return)
+            case .escape: UInt16(kVK_Escape)
+            case .up: UInt16(kVK_UpArrow)
+            }
+        }
+
+        var hid: Int {
+            switch self {
+            case .enter: 40
+            case .escape: 41
+            case .up: 82
+            }
+        }
     }
     private var проверочнаяГраницаЛиста = false
 
@@ -379,8 +393,8 @@ final class СеансОкнаТекста: ObservableObject {
         }) { [weak self] код, фаза, модификаторы, ожидание, источник in
             guard let self else { return false }
             осталось -= 1
-            let границаСерии = граница != nil && (код == 40 || код == 41)
-            проверочнаяГраницаЛиста = границаСерии
+            let границаСерии = код == граница?.hid
+            проверочнаяГраницаЛиста = границаСерии && (граница == .enter || граница == .escape)
             defer { проверочнаяГраницаЛиста = false }
             if границаСерии, фаза == .вниз {
                 guard предъявитьПроверочнуюСерию(кадр: кадрСерии, последняяПравка: номерСобытия - 1)

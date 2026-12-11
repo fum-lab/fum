@@ -317,7 +317,7 @@ struct ОтладочныйMCPРедактора {
             схемы.append(["name": "editor_test_key", "description": "Подать до восьми синтетических нажатий R изолированному окну",
                 "inputSchema": объект(["count": ["type": "integer", "minimum": 1, "maximum": 8],
                                       "queued": ["type": "boolean"], "coalesced": ["type": "boolean"],
-                                      "boundary": ["type": "string", "enum": ["enter", "escape"]]])])
+                                      "boundary": ["type": "string", "enum": ["enter", "escape", "up"]]])])
             схемы.append(["name": "editor_test_history_move", "description": "Проверить отмену или повтор изолированного редактора",
                 "inputSchema": объект(["command": ["type": "string", "enum": ["отменить", "повторить"]]], обязательные: ["command"])])
             схемы.append(["name": "editor_test_scroll", "description": "Подать событие колеса изолированному окну",
