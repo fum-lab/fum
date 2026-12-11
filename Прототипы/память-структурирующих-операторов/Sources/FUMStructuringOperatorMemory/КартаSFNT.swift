@@ -50,13 +50,11 @@ public struct КартаSFNT: Sendable {
                 кандидаты[кандидат.приоритет].append(кандидат.смещение)
             }
         }
-        func слово(_ p: Int) -> Int { Int(данные[p]) << 8 | Int(данные[p + 1]) }
         for смещение in кандидаты.joined() {
             guard смещение >= план.началоПодтаблиц, смещение <= данные.count - 4 else { throw Ошибка.повреждение }
             let начало = данные.startIndex + смещение
-            guard слово(начало) == 4 else { continue }
-            let длина = слово(начало + 2)
-            guard длина <= данные.count - смещение else { throw Ошибка.повреждение }
+            guard let длина = try длинаКандидата(данные[начало..<(начало + 4)], доступно: данные.count - смещение)
+            else { continue }
             return начало..<(начало + длина)
         }
         throw Ошибка.нетФормата4
@@ -73,15 +71,26 @@ public struct КартаSFNT: Sendable {
     private struct ВходЗаголовка: Encodable {
         let префикс: [UInt8]
         let длина: Int
+        let кандидат: Bool
     }
 
     static func заголовокФормата4(_ данные: ArraySlice<UInt8>, длина: Int) throws -> ЗаголовокФормата4 {
+        try прочитатьЗаголовок(данные, длина: длина, кандидат: false, как: ЗаголовокФормата4.self)
+    }
+
+    static func длинаКандидата(_ данные: ArraySlice<UInt8>, доступно: Int) throws -> Int? {
+        try прочитатьЗаголовок(данные, длина: доступно, кандидат: true, как: Int?.self)
+    }
+
+    private static func прочитатьЗаголовок<Выход: Decodable>(_ данные: ArraySlice<UInt8>, длина: Int,
+                                                            кандидат: Bool, как тип: Выход.Type) throws -> Выход {
         do {
-            let вход = try каноническиеДанные(ВходЗаголовка(префикс: Array(данные.prefix(8)), длина: длина))
+            let вход = try каноническиеДанные(ВходЗаголовка(
+                префикс: Array(данные.prefix(кандидат ? 4 : 8)), длина: длина, кандидат: кандидат))
             let ответ = try AutomationExecutor.выполнить(программаЗаголовка.get(),
                 вход: .текст(String(decoding: вход, as: UTF8.self)))
             guard case .текст(let текст) = ответ.результат else { throw Ошибка.повреждение }
-            return try JSONDecoder().decode(ЗаголовокФормата4.self, from: Data(текст.utf8))
+            return try JSONDecoder().decode(тип, from: Data(текст.utf8))
         } catch {
             throw Ошибка.повреждение
         }
