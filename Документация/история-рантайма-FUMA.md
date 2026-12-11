@@ -919,7 +919,26 @@ ENOSPC новый сегмент принял ввод, после переот�
 кадра 7. Пять замеров ввода дали 70,87–102,02 мс от события
 до квитанции Metal, медиана 81,27 мс.
 
+Для повтора из корня checkout используйте терминал активного
+графического сеанса macOS. Нужны Swift 6 и зависимости
+[пакета macOS](../Приложения/FUMA/macOS/README.md).
+Путь для сборки и каталог синтетического архива создаются заново.
+
+```bash
+scratch=$(mktemp -d)
+package=Приложения/FUMA/macOS
+mkdir "$scratch/архив"
+swift build --package-path "$package" --scratch-path "$scratch/build" --product fum-text-window
+bin=$(swift build --package-path "$package" --scratch-path "$scratch/build" --show-bin-path)
+swiftc -swift-version 6 -strict-concurrency=complete -warnings-as-errors -I "$bin" \
+  "$package/script/проверить-выборку.swift" "$bin/ИсторияВерсий.o" \
+  "$bin/FUMStructuringOperatorMemory.o" "$bin/КонтейнерНаблюдений.o" \
+  "$bin/МодельГлифа.o" -o "$scratch/проверить"
+bash "$package/script/проверить-выборку-в-Aqua.sh" \
+  "$scratch/проверить" "$bin/fum-text-window" "$scratch/архив"
+```
+
 <!-- FUM-MD-RECENCY:BEGIN -->
-<!-- last-content-edit: 2026-12-11 07:11:47 MSK -->
-<!-- content-sha256: sha256:9eb2a2ce311000ec34fe9829151a1b461e9663400b121ae5aa93e0da4ba13691 -->
+<!-- last-content-edit: 2026-12-11 07:14:34 MSK -->
+<!-- content-sha256: sha256:b827820bec8fd65ae48c92e2eb9aac8bf55f97b7e7caae3099a7431888b858b9 -->
 <!-- FUM-MD-RECENCY:END -->
