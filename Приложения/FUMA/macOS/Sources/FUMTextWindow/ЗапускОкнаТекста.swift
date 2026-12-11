@@ -13,6 +13,19 @@ enum ЗапускОкнаТекста {
 
     @MainActor static func main() {
         let аргументы = Array(CommandLine.arguments.dropFirst())
+        if аргументы.first == "--проверить-историю-нативного-перехода" {
+            do {
+                guard (аргументы.count == 2 || (аргументы.count == 3 && аргументы[2] == "--несовместимый")),
+                      аргументы[1].hasPrefix("/")
+                else { throw НативныйПереходТекста.Отказ.проба }
+                try вывести(СеансОкнаТекста.проверитьИсториюМодуля(
+                    URL(filePath: аргументы[1], directoryHint: .isDirectory), несовместимый: аргументы.count == 3))
+            } catch {
+                FileHandle.standardError.write(Data("История нативного перехода: \(error)\n".utf8))
+                exit(2)
+            }
+            return
+        }
         if аргументы == ["--проверить-нативный-переход"] {
             do {
                 try вывести(проверитьНативныйПереход())
