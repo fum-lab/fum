@@ -16,7 +16,16 @@ final class ОкноВводаFUMOS: NSWindowController, NSWindowDelegate, NSApp
     private let журнал: ЖурналВводаFUMOS?
     private let графемы: ПрофильГрафемFUMA
     private enum КомандаКаретки { case влево, вправо, удалить }
+    private let поиск: ПоискUnicodeFUMA
+    private enum Жест { case начать(Int), добавить(String), стереть, принять, отменить }
+    private struct Сеанс {
+        let направление, начало: Int
+        var шаблон = ""
+        var совпадение: Range<Int>?
+    }
+    private var сеанс: Сеанс?
     private enum Ввод {
+        case leap(Жест)
         case отчёты([(UInt64, UInt64)])
         case каретка(КомандаКаретки)
     }
@@ -34,18 +43,23 @@ final class ОкноВводаFUMOS: NSWindowController, NSWindowDelegate, NSApp
     private var задачаМодели: Task<Void, Never>?
     private var изменениеFUMA: ИзменениеFUMA?
     private var задачаИзменения: Task<Void, Never>?
-    private final class Прокрутка: NSScrollView {
-        override func scrollWheel(with event: NSEvent) {
-            guard event.hasPreciseScrollingDeltas, let документ = documentView else {
-                super.scrollWheel(with: event)
-                return
+    private final class Прокрутка: NSView {
+        override var isFlipped: Bool { true }
+        var documentView: NSView? {
+            didSet {
+                oldValue?.removeFromSuperview()
+                clipsToBounds = true
+                if let documentView { addSubview(documentView) }
             }
-            let область = contentView
-            var точка = область.bounds.origin
-            let предел = max(0, документ.frame.height - область.bounds.height)
-            точка.y = min(предел, max(0, точка.y - event.scrollingDeltaY))
-            область.scroll(to: точка)
-            reflectScrolledClipView(область)
+        }
+        func сместить(_ y: CGFloat) {
+            guard let документ = documentView else { return }
+            let предел = max(0, документ.frame.height - bounds.height)
+            документ.setFrameOrigin(.init(x: 0, y: -min(предел, max(0, y))))
+        }
+        override func scrollWheel(with event: NSEvent) {
+            guard let документ = documentView else { return }
+            сместить(-документ.frame.minY - event.scrollingDeltaY * (event.hasPreciseScrollingDeltas ? 1 : 28))
         }
     }
 
@@ -62,6 +76,7 @@ final class ОкноВводаFUMOS: NSWindowController, NSWindowDelegate, NSApp
     private var медиаХолста: Медиаресурс?
     private var таймерВоспроизведения: Timer?
     private let кадрыВидео = CIContext()
+    private var рендерВвода: РендерСтрокиMetal?
     private var рендерРезультата: РендерСтрокиMetal?
     private var рендерМодели: МодельХолстаMetal?
     private var очередь: [Ввод] = []
@@ -78,7 +93,8 @@ final class ОкноВводаFUMOS: NSWindowController, NSWindowDelegate, NSApp
         графемы = try ПрофильГрафемFUMA(ресурсы: .init(
             граф: Data(contentsOf: unicode.appending(path: "поток-графем.json")),
             таблицы: Data(contentsOf: unicode.appending(path: "таблицы.json")),
-            поискUnicode: nil))
+            поискUnicode: .изПриложения()))
+        поиск = try ПоискUnicodeFUMA(графемы: графемы)
         let опция = ресурсы.appending(path: "fuma/packages/раскладка-клавиатуры/опция-keyboard.json")
         полоса.слойОпции = try JSONDecoder().decode([Int: Полоса.Назначение].self, from: Data(contentsOf: опция))
         let окно = NSWindow(contentRect: полоса.frame,
@@ -87,31 +103,13 @@ final class ОкноВводаFUMOS: NSWindowController, NSWindowDelegate, NSApp
         окно.title = "FUMOS — Unix"
         окно.delegate = self
         окно.collectionBehavior.insert(.fullScreenPrimary)
-        полоса.isEditable = false
-        полоса.isSelectable = true
-        полоса.font = .monospacedSystemFont(ofSize: 24, weight: .regular)
-        полоса.textContainerInset = NSSize(width: 20, height: 20)
         let холст = NSView(frame: полоса.frame)
         холст.wantsLayer = true
         холст.layer?.backgroundColor = Полоса.цветХолста.cgColor
         областьВвода.frame = холст.bounds
-        полоса.isHorizontallyResizable = false
-        полоса.isVerticallyResizable = true
-        полоса.minSize = .zero
-        полоса.maxSize = .init(width: CGFloat.greatestFiniteMagnitude, height: CGFloat.greatestFiniteMagnitude)
-        полоса.textContainer?.widthTracksTextView = true
-        полоса.textContainer?.heightTracksTextView = false
-        полоса.textContainer?.containerSize.height = CGFloat.greatestFiniteMagnitude
         областьВвода.documentView = полоса
         результатХолста.imageAlignment = .alignTop
         результатХолста.imageScaling = .scaleProportionallyUpOrDown
-        for область in [прокруткаХолста, областьВвода] {
-            область.hasVerticalScroller = true
-            область.autohidesScrollers = true
-            область.scrollerStyle = .overlay
-            область.drawsBackground = false
-            область.contentView.drawsBackground = false
-        }
         прокруткаХолста.documentView = лента
         лента.addSubview(результатХолста)
         холст.addSubview(прокруткаХолста)
@@ -142,9 +140,15 @@ final class ОкноВводаFUMOS: NSWindowController, NSWindowDelegate, NSApp
             строкаCodex.topAnchor.constraint(equalTo: холст.topAnchor, constant: 12),
             строкаCodex.widthAnchor.constraint(lessThanOrEqualTo: холст.widthAnchor, constant: -32),
         ])
+        полоса.подготовить = { [weak self] полоса in
+            guard let self else { return }
+            do { _ = try кадрТекстаMetal(полоса.string, ввод: полоса) }
+            catch { window?.subtitle = "FUMA не построила кадр ввода" }
+        }
         окно.contentView = холст
         разложитьПолосу()
         окно.makeFirstResponder(полоса)
+        полоса.жест = { [weak self] in self?.поставитьВОчередь(.leap($0)) }
         полоса.принять = { [weak self] in self?.поставитьВОчередь(.отчёты($0)) }
         полоса.каретка = { [weak self] in self?.поставитьВОчередь(.каретка($0)) }
         полоса.указать = { [weak self] смещение in
@@ -223,8 +227,60 @@ final class ОкноВводаFUMOS: NSWindowController, NSWindowDelegate, NSApp
         обработка = Task { await обработатьВвод() }
     }
 
+    func windowDidResignKey(_ notification: Notification) {
+        полоса.отменитьПоиск()
+    }
+
+    private func перейти(_ жест: Жест) throws -> [(UInt64, UInt64)] {
+        guard снимок[16] != 0 else { сеанс = nil; return [] }
+        let вид = try Self.прочитатьСнимок(снимок)
+        if case .начать(let направление) = жест {
+            let адрес = снимок[468] == 0 ? Int(снимок[24]) : Int(снимок[468]) - 1
+            if let начало = try графемы.границы(вид.текст).байты.firstIndex(of: адрес) {
+                сеанс = Сеанс(направление: направление, начало: начало)
+            }
+            return []
+        }
+        guard var шаг = сеанс else { return [] }
+        switch жест {
+        case .начать: return []
+        case .отменить, .принять:
+            сеанс = nil
+            полоса.setSelectedRange(NSRange(location: вид.каретка, length: 0))
+            полоса.позицияКаретки = вид.каретка
+            if case .принять = жест, let адрес = шаг.совпадение?.lowerBound {
+                return [(3, UInt64(адрес))]
+            }
+            return []
+        case .добавить(let знак):
+            guard шаг.шаблон.utf8.count + знак.utf8.count <= 254 else { return [] }
+            шаг.шаблон += знак
+        case .стереть:
+            let границы = try графемы.границы(шаг.шаблон).байты
+            guard let конец = границы.dropLast().last else { return [] }
+            шаг.шаблон = String(decoding: шаг.шаблон.utf8.prefix(конец), as: UTF8.self)
+        }
+        if шаг.шаблон.isEmpty {
+            шаг.совпадение = nil
+            полоса.setSelectedRange(NSRange(location: вид.каретка, length: 0))
+            полоса.позицияКаретки = вид.каретка
+        } else if let цель = try поиск.найти(в: вид.текст, шаблон: шаг.шаблон,
+            от: шаг.начало, направление: шаг.направление) {
+            шаг.совпадение = цель.байты
+            func индекс(_ адрес: Int) -> Int {
+                String(decoding: вид.текст.utf8.prefix(адрес), as: UTF8.self).utf16.count
+            }
+            let начало = индекс(цель.байты.lowerBound)
+            полоса.setSelectedRange(NSRange(location: начало, length: индекс(цель.байты.upperBound) - начало))
+            полоса.позицияКаретки = начало
+        }
+        сеанс = шаг
+        return []
+    }
+
     private func отчёты(_ ввод: Ввод) throws -> [(UInt64, UInt64)] {
         switch ввод {
+        case .leap(let жест): return try перейти(жест)
         case .отчёты(let отчёты):
             return отчёты
         case .каретка(let команда):
@@ -391,6 +447,7 @@ final class ОкноВводаFUMOS: NSWindowController, NSWindowDelegate, NSApp
     private func показать(_ снимок: Data, вид: (текст: String, каретка: Int)) {
         self.снимок = снимок
         let виденТекст = снимок[16] != 0
+        полоса.выделение = NSRange(location: вид.каретка, length: 0)
         полоса.string = виденТекст ? вид.текст : ""
         полоса.позицияКаретки = виденТекст ? вид.каретка : nil
         полоса.drawsBackground = виденТекст
@@ -533,7 +590,7 @@ final class ОкноВводаFUMOS: NSWindowController, NSWindowDelegate, NSApp
         текстРезультатаХолста = кадр.текст
         редакцияХолста = редакция
         разложитьПолосу()
-        лента.scroll(.zero)
+        прокруткаХолста.сместить(0)
     }
 
     func windowDidResize(_ notification: Notification) {
@@ -552,8 +609,8 @@ final class ОкноВводаFUMOS: NSWindowController, NSWindowDelegate, NSApp
             областьВвода.frame = рамка
         }
         прокруткаХолста.frame = рамка
-        let ширина = прокруткаХолста.contentSize.width
-        let высота = прокруткаХолста.contentSize.height
+        let ширина = прокруткаХолста.bounds.size.width
+        let высота = прокруткаХолста.bounds.size.height
         var высотаКадра = высота
         if let размер = результатХолста.image?.size, размер.width > 0, размер.height > 0 {
             let масштаб = min(ширина / размер.width, высота / min(размер.height, текстРезультатаХолста == nil ? размер.height : 480))
@@ -561,6 +618,7 @@ final class ОкноВводаFUMOS: NSWindowController, NSWindowDelegate, NSApp
         }
         let запас = результатХолста.image == nil ? 0 : областьВвода.frame.maxY + 12
         лента.setFrameSize(.init(width: ширина, height: max(высота, высотаКадра + запас)))
+        прокруткаХолста.сместить(-лента.frame.minY)
         результатХолста.frame = NSRect(x: 0, y: 0, width: ширина, height: высотаКадра)
         полоса.показатьКаретку()
     }
@@ -971,23 +1029,25 @@ final class ОкноВводаFUMOS: NSWindowController, NSWindowDelegate, NSApp
     private static let форматПикселей = CGBitmapInfo.byteOrder32Little.union(
         CGBitmapInfo(rawValue: CGImageAlphaInfo.premultipliedFirst.rawValue))
 
-    private func кадрТекстаMetal(_ текст: String) throws -> NSImage {
+    private func кадрТекстаMetal(_ текст: String, ввод: Полоса? = nil) throws -> NSImage {
         guard let ресурсы = Bundle.main.resourceURL else { throw ПотокВводаFUMOS.Отказ.недоступен }
         func программа(_ путь: String) throws -> ОпределениеОператора {
             try ОпределениеОператора.разобрать(Data(contentsOf: ресурсы.appending(path: "fuma/packages/" + путь)))
         }
         let рендер: РендерСтрокиMetal
-        if let рендерРезультата {
+        if let рендерРезультата = ввод == nil ? рендерРезультата : рендерВвода {
             рендер = рендерРезультата
         } else {
             let шрифт = ресурсы.appending(path: "Приложения/FUMA/Операторы/Шрифт/Ресурсы/Synthax-Regular.ttf")
             рендер = try РендерСтрокиMetal(шрифт: Data(contentsOf: шрифт),
                 метрики: программа("метрики-ttf/определение.json"), контур: программа("контур-ttf/определение.json"),
                 размещение: программа("текстовый-буфер/кадр-строки.json"), шейдер: программа("растр-metal/определение.json"),
-                разбиение: (программа("текстовый-буфер/разложить-строки.json"), программа("текстовый-буфер/видимые-строки.json")))
-            рендерРезультата = рендер
+                разбиение: (программа("текстовый-буфер/разложить-строки.json"), программа("текстовый-буфер/видимые-строки.json")),
+                вертикальРамкиУдаления: ввод == nil ? nil : программа("текстовый-буфер/вертикаль-рамки-удаления.json"),
+                контурМеткиВставки: ввод == nil ? nil : программа("текстовый-буфер/контур-метки-вставки.json"))
+            if ввод == nil { рендерРезультата = рендер } else { рендерВвода = рендер }
         }
-        let показанныйТекст = рендер.текстДляПредъявления(текст)
+        let показанныйТекст = ввод == nil ? рендер.текстДляПредъявления(текст) : текст
         let границы = try графемы.границы(показанныйТекст).байты
         let поле = 24, шаг = 28
         func страница(_ начало: Int, _ высота: Int) throws -> РендерСтрокиMetal.КадрСтроки {
@@ -995,7 +1055,7 @@ final class ОкноВводаFUMOS: NSWindowController, NSWindowDelegate, NSApp
                 размер: 24, х: поле, база: 48, поле: поле, запрошеннаяПерваяСтрока: начало,
                 границыUTF8: границы, профильГрафем: графемы.идентичность)
         }
-        func изображениеСтрок(_ кадр: РендерСтрокиMetal.КадрСтроки) throws -> NSImage {
+        func изображениеСтрок(_ кадр: РендерСтрокиMetal.КадрСтроки, безМетки: Bool = false) throws -> NSImage {
             let размер = кадр.размерОкна
             let устройство = кадр.растр.устройство
             let описание = MTLTextureDescriptor.texture2DDescriptor(pixelFormat: .bgra8Unorm,
@@ -1006,9 +1066,56 @@ final class ОкноВводаFUMOS: NSWindowController, NSWindowDelegate, NSApp
             else { throw РастрMetal.Ошибка.устройство }
             let показ = try ПредъявлениеМаскиMetal(программа: программа("предъявление-маски-metal/определение.json"),
                 устройство: устройство)
-            try показ.записать(кадр.растр, в: текстура, команда: команда,
+            try показ.записать(безМетки ? (кадр.растрБезМеткиВставки ?? кадр.растр) : кадр.растр, в: текстура, команда: команда,
                 геометрияЛиста: кадр.геометрияЛиста(дляТекстуры: размер))
             return try Self.показатьКадрMetal(текстура, команда: команда)
+        }
+
+        if let ввод {
+            let адреса = границы
+            var вывод = "", проекция = [0], индексы = [0]
+            let байты = Array(текст.utf8)
+            for (от, до) in zip(адреса, адреса.dropFirst()) {
+                let часть = String(decoding: байты[от..<до], as: UTF8.self)
+                вывод += рендер.текстДляПредъявления(часть)
+                проекция.append(вывод.utf8.count)
+                индексы.append((индексы.last ?? 0) + часть.utf16.count)
+            }
+            let курсор = индексы.firstIndex(of: ввод.позицияКаретки ?? 0) ?? 0
+            let конец = ввод.выделение.length > 0 ? индексы.firstIndex(of: NSMaxRange(ввод.выделение)) : nil
+            let цель = курсор..<max(курсор, конец ?? курсор)
+            var первая = 0, осталось = 20
+            repeat {
+                let кадр = try рендер.кадрСтроки(вывод, выделение: цель,
+                    ширина: ввод.ширина, высота: 2 * поле + min(20, осталось) * шаг,
+                    размер: 24, х: поле, база: 48, поле: поле, запрошеннаяПерваяСтрока: первая,
+                    меткаУдаления: цель.isEmpty ? nil : цель, границыUTF8: проекция,
+                    профильГрафем: графемы.идентичность)
+                let план = кадр.расположение
+                let число = план.строки?.count ?? 1
+                guard число > 0, кадр.перваяВидимаяСтрока == первая else { throw РастрMetal.Ошибка.предел }
+                let y = первая * шаг
+                let снимок = try изображениеСтрок(кадр)
+                let второй = кадр.растрБезМеткиВставки == nil ? nil : try изображениеСтрок(кадр, безМетки: true)
+                let рамка = NSRect(x: 0, y: y, width: ввод.ширина, height: кадр.размерОкна.y)
+                ввод.кадры.append((рамка, снимок, второй))
+                func добавить(_ начало: Int, _ столбцы: [Int], _ полоса: Range<Int>) {
+                    for (i, x) in столбцы.enumerated() where адреса.indices.contains(начало + i) {
+                        let место = NSRect(x: x, y: y + полоса.lowerBound, width: 2, height: полоса.count)
+                        ввод.точки.append((адреса[начало + i], место))
+                        if начало + i == курсор { ввод.метка = место }
+                    }
+                }
+                if let строки = план.строки {
+                    for строка in строки { добавить(строка.начало, строка.границыГрафем, строка.полоса) }
+                } else { добавить(0, план.границыГрафем, план.полоса) }
+                первая += число
+                осталось = кадр.диапазоныСтрок.count - первая
+                if первая >= кадр.диапазоныСтрок.count {
+                    ввод.высотаТекста = 2 * поле + первая * шаг
+                    return снимок
+                }
+            } while true
         }
 
         let первый = try страница(0, 480)
@@ -1206,6 +1313,55 @@ final class ОкноВводаFUMOS: NSWindowController, NSWindowDelegate, NSApp
         else { throw ПотокВводаFUMOS.Отказ.неверныйОтвет }
     }
 
+    func проверитьLEAP() async throws {
+        полоса.вставить("AB AC AB")
+        поставитьВОчередь(.отчёты([(3, 3)]))
+        await обработка?.value
+        let редакция = редакцияЗапроса
+        let отказ = ПотокВводаFUMOS.Отказ.неверныйОтвет
+        func событие(_ код: UInt16, _ знак: String = "", _ нажата: Bool = true) throws {
+            let тип: NSEvent.EventType = знак.isEmpty ? .flagsChanged : .keyDown
+            guard let ввод = NSEvent.keyEvent(with: тип, location: .zero,
+                modifierFlags: нажата ? [.command, .shift] : [], timestamp: 0,
+                windowNumber: window?.windowNumber ?? 0, context: nil,
+                characters: знак, charactersIgnoringModifiers: знак, isARepeat: false, keyCode: код)
+            else { throw отказ }
+            if знак.isEmpty { полоса.flagsChanged(with: ввод) }
+            else if !полоса.performKeyEquivalent(with: ввод) { throw отказ }
+        }
+        for (код, адрес) in [(UInt16(54), 6), (UInt16(55), 0)] {
+            try событие(код)
+            try событие(0, "A")
+            try событие(6, "Z")
+            try событие(51, "\u{7f}")
+            try событие(11, "B")
+            await обработка?.value
+            guard полоса.выделение == NSRange(location: адрес, length: 2),
+                  полоса.метка != nil, полоса.кадры.first?.2 != nil else { throw отказ }
+            try событие(код, "", false)
+            await обработка?.value
+            guard Int(снимок[468]) == адрес + 1, редакцияЗапроса == редакция,
+                  полоса.string == "AB AC AB" else { throw отказ }
+        }
+        try событие(54)
+        try событие(0, "A")
+        полоса.отменитьПоиск()
+        await обработка?.value
+        guard снимок[468] == 1, сеанс == nil, полоса.выделение.length == 0,
+              редакцияЗапроса == редакция else { throw отказ }
+        полоса.вставить("xе\u{308}")
+        поставитьВОчередь(.отчёты([(3, 0)]))
+        await обработка?.value
+        let до = редакцияЗапроса
+        try событие(54)
+        try событие(50, "ё")
+        await обработка?.value
+        guard полоса.выделение == NSRange(location: 1, length: 2) else { throw отказ }
+        try событие(54, "", false)
+        await обработка?.value
+        guard снимок[468] == 2, редакцияЗапроса == до else { throw отказ }
+    }
+
     func проверитьПределПолосы() async throws {
         предъявитьРезультат((NSImage(size: .init(width: 1, height: 1)), nil, nil), редакция: 1)
         func виднаСтрока() throws {
@@ -1251,10 +1407,11 @@ final class ОкноВводаFUMOS: NSWindowController, NSWindowDelegate, NSApp
         guard window?.firstResponder === полоса else {
             throw ПотокВводаFUMOS.Отказ.неверныйОтвет
         }
-        let строки = String(repeating: "abc\n", count: 15)
+        let строки = String(repeating: "abc\n", count: 42)
         полоса.string = строки
         полоса.позицияКаретки = строки.utf16.count
         try виднаСтрока()
+        guard полоса.кадры.count == 3 else { throw ПотокВводаFUMOS.Отказ.неверныйОтвет }
         let низВвода = полоса.visibleRect.minY
         try жест(полоса, 60)
         guard полоса.visibleRect.minY < низВвода, лента.visibleRect.minY == конецХолста,
@@ -1410,7 +1567,20 @@ final class ОкноВводаFUMOS: NSWindowController, NSWindowDelegate, NSApp
         else { throw ПотокВводаFUMOS.Отказ.неверныйОтвет }
     }
 
-    private final class Полоса: NSTextView {
+    private final class Полоса: NSView {
+        override var isFlipped: Bool { true }
+        override var acceptsFirstResponder: Bool { true }
+        var string = ""
+        var drawsBackground = true { didSet { needsDisplay = true } }
+        var выделение = NSRange(location: 0, length: 0)
+        var подготовить: ((Полоса) -> Void)?
+        var кадры: [(NSRect, NSImage, NSImage?)] = []
+        var точки: [(адрес: Int, место: NSRect)] = []
+        var метка: NSRect?
+        var высотаТекста = 0
+        var ширина = 720
+        func setSelectedRange(_ диапазон: NSRange) { выделение = диапазон }
+
         static let цветХолста = NSColor(srgbRed: 24 / 255, green: 38 / 255, blue: 53 / 255, alpha: 1)
 
         struct Назначение: Decodable {
@@ -1423,15 +1593,72 @@ final class ОкноВводаFUMOS: NSWindowController, NSWindowDelegate, NSApp
         var каретка: ((КомандаКаретки) -> Void)?
         var указать: ((Int) -> Void)?
 
+        var жест: ((Жест) -> Void)?
+        private var команда: UInt16?
+
+        func отменитьПоиск() {
+            if команда != nil { жест?(.отменить) }
+            команда = nil
+            ждётПробел = false
+        }
+
+        override func flagsChanged(with event: NSEvent) {
+            let код = event.keyCode
+            guard код == 55 || код == 54 else { super.flagsChanged(with: event); return }
+            if !event.modifierFlags.contains(.command) || команда == код {
+                if команда != nil { жест?(.принять) }
+                команда = nil
+            } else if команда == nil && !ждётПробел {
+                команда = код
+                жест?(.начать(код == 55 ? -1 : 1))
+            }
+        }
+
+        override func performKeyEquivalent(with event: NSEvent) -> Bool {
+            if window?.firstResponder === self && обработатьКоманду(event) { return true }
+            return super.performKeyEquivalent(with: event)
+        }
+
+        private func обработатьКоманду(_ event: NSEvent) -> Bool {
+            guard event.type == .keyDown, event.modifierFlags.contains(.command) else { return false }
+            if ждётПробел && event.keyCode == kVK_ANSI_J &&
+                event.modifierFlags.rawValue & UInt(NX_DEVICELCMDKEYMASK) != 0 {
+                ждётПробел = false
+                переносАккордом()
+                return true
+            }
+            guard команда != nil else { return false }
+            switch Int(event.keyCode) {
+            case kVK_Return, kVK_ANSI_KeypadEnter, kVK_Escape:
+                отменитьПоиск()
+                отправитьКлавишу(event.keyCode == kVK_Escape ? 41 : 40)
+            case kVK_Delete: жест?(.стереть)
+            case kVK_ANSI_Q, kVK_ANSI_W: return false
+            default:
+                guard !event.modifierFlags.contains(.control) else { return false }
+                let знак: String
+                if event.modifierFlags.contains(.option) {
+                    guard let код = ФизическаяКлавиатураMac.кодHID(event.keyCode),
+                          let действие = слойОпции[код], действие.операция == "вставить" else { return true }
+                    знак = действие.текст
+                } else {
+                    знак = event.charactersIgnoringModifiers ?? event.characters ?? ""
+                }
+                guard let первый = знак.unicodeScalars.first, первый.value >= 32,
+                      !(0xf700...0xf8ff).contains(первый.value) else { return false }
+                жест?(.добавить(знак))
+            }
+            return true
+        }
+
         override func mouseDown(with event: NSEvent) {
+            отменитьПоиск()
             guard позицияКаретки != nil else { return }
             let точка = convert(event.locationInWindow, from: nil)
-            let индекс = characterIndexForInsertion(at: точка)
-            let текст = string
-            guard индекс >= 0, индекс <= текст.utf16.count else { return }
-            let utf16 = текст.utf16.index(текст.utf16.startIndex, offsetBy: индекс)
-            guard let utf8 = utf16.samePosition(in: текст.utf8) else { return }
-            указать?(текст.utf8.distance(from: текст.utf8.startIndex, to: utf8))
+            let строка = точки.filter { $0.место.minY <= точка.y && точка.y < $0.место.maxY }
+            if let цель = строка.min(by: { abs($0.место.minX - точка.x) < abs($1.место.minX - точка.x) }) {
+                указать?(цель.адрес)
+            }
         }
         private var ждётПробел = false
         private(set) var нарисована = false
@@ -1445,15 +1672,21 @@ final class ОкноВводаFUMOS: NSWindowController, NSWindowDelegate, NSApp
         }
 
         func показатьКаретку() {
-            guard let область = enclosingScrollView else { return }
-            let размер = область.contentSize
-            guard размер.width > 0, размер.height > 0 else { return }
-            minSize = NSSize(width: 0, height: размер.height)
-            setFrameSize(NSSize(width: размер.width, height: max(frame.height, размер.height)))
-            guard let каретка = прямоугольникКаретки(), let layoutManager, let textContainer else { return }
-            let низ = max(каретка.maxY, textContainerOrigin.y + layoutManager.usedRect(for: textContainer).maxY)
-            setFrameSize(NSSize(width: размер.width, height: max(размер.height, ceil(низ + textContainerInset.height))))
-            scrollToVisible(каретка.insetBy(dx: 0, dy: -min(16, max(0, (размер.height - каретка.height) / 2))))
+            guard let область = superview as? Прокрутка else { return }
+            ширина = min(2048, max(96, Int(область.bounds.width)))
+            высотаТекста = 0
+            кадры.removeAll()
+            точки.removeAll()
+            метка = nil
+            if позицияКаретки != nil { подготовить?(self) }
+            setFrameSize(.init(width: область.bounds.width,
+                height: max(область.bounds.height, CGFloat(высотаТекста))))
+            var y = -frame.minY
+            if let метка {
+                y = max(метка.maxY + 16 - область.bounds.height, min(y, метка.minY - 16))
+            }
+            область.сместить(y)
+            needsDisplay = true
         }
 
         override func viewDidMoveToWindow() {
@@ -1475,7 +1708,7 @@ final class ОкноВводаFUMOS: NSWindowController, NSWindowDelegate, NSApp
         private func сменитьФазуКаретки() {
             guard let каретка = прямоугольникКаретки() else { return }
             видимаКаретка.toggle()
-            setNeedsDisplay(каретка)
+            setNeedsDisplay(каретка.insetBy(dx: -48, dy: -20))
         }
 
         func проверитьРастрКаретки() throws {
@@ -1496,36 +1729,20 @@ final class ОкноВводаFUMOS: NSWindowController, NSWindowDelegate, NSApp
             else { throw ПотокВводаFUMOS.Отказ.неверныйОтвет }
         }
 
-        func прямоугольникКаретки() -> NSRect? {
-            guard let позицияКаретки, let layoutManager, let textContainer, let font
-            else { return nil }
-            layoutManager.ensureLayout(for: textContainer)
-            let начало = textContainerOrigin
-            let отступ = textContainer.lineFragmentPadding
-            let высота = layoutManager.defaultLineHeight(for: font)
-            if string.isEmpty {
-                return NSRect(x: начало.x + отступ, y: начало.y, width: 2, height: высота)
-            }
-            if позицияКаретки == string.utf16.count, layoutManager.extraLineFragmentTextContainer == textContainer {
-                let строка = layoutManager.extraLineFragmentRect
-                return NSRect(x: начало.x + строка.minX + отступ, y: начало.y + строка.minY,
-                    width: 2, height: высота)
-            }
-            let вКонце = позицияКаретки == string.utf16.count
-            let глиф = вКонце ? layoutManager.numberOfGlyphs - 1
-                : layoutManager.glyphIndexForCharacter(at: позицияКаретки)
-            let строка = layoutManager.lineFragmentRect(forGlyphAt: глиф, effectiveRange: nil)
-            let x = вКонце ? layoutManager.lineFragmentUsedRect(forGlyphAt: глиф, effectiveRange: nil).maxX
-                : строка.minX + layoutManager.location(forGlyphAt: глиф).x
-            return NSRect(x: начало.x + x, y: начало.y + строка.minY, width: 2, height: высота)
-        }
+        func прямоугольникКаретки() -> NSRect? { метка }
 
         override func draw(_ dirtyRect: NSRect) {
-            super.draw(dirtyRect)
             нарисована = true
-            guard видимаКаретка, let каретка = прямоугольникКаретки(), каретка.intersects(dirtyRect) else { return }
-            NSColor.secondaryLabelColor.setFill()
-            каретка.fill()
+            guard drawsBackground else { return }
+            NSColor.black.setFill()
+            dirtyRect.fill()
+            for (рамка, кадр, безМетки) in кадры where рамка.intersects(dirtyRect) {
+                let снимок = видимаКаретка ? кадр : (безМетки ?? кадр)
+                NSGraphicsContext.saveGraphicsState()
+                NSGraphicsContext.current?.cgContext.clip(to: рамка.insetBy(dx: 0, dy: 24))
+                снимок.draw(in: рамка, from: .zero, operation: .copy, fraction: 1, respectFlipped: true, hints: nil)
+                NSGraphicsContext.restoreGraphicsState()
+            }
         }
 
         func вставить(_ текст: String) {
@@ -1547,14 +1764,10 @@ final class ОкноВводаFUMOS: NSWindowController, NSWindowDelegate, NSApp
         }
 
         override func keyDown(with event: NSEvent) {
+            if обработатьКоманду(event) { return }
+            if команда != nil && !event.modifierFlags.contains(.command) { отменитьПоиск() }
             if event.keyCode == kVK_Space && !event.modifierFlags.contains(.command) {
                 ждётПробел = true
-                return
-            }
-            if ждётПробел && event.keyCode == kVK_ANSI_J && event.modifierFlags.contains(.command)
-                && event.modifierFlags.rawValue & UInt(NX_DEVICELCMDKEYMASK) != 0 {
-                ждётПробел = false
-                переносАккордом()
                 return
             }
             if ждётПробел {
@@ -1588,6 +1801,7 @@ final class ОкноВводаFUMOS: NSWindowController, NSWindowDelegate, NSApp
 
         override func resignFirstResponder() -> Bool {
             ждётПробел = false
+            отменитьПоиск()
             return super.resignFirstResponder()
         }
     }
