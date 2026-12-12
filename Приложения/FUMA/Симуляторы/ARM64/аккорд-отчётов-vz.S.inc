@@ -40,6 +40,10 @@
     b.eq .LwindowChordCaret
     cmp x9, #4
     b.eq .LwindowChordDeleteRange
+#ifdef FUMA_A64_EDITOR_GRAPHEMES
+    cmp x9, #5
+    b.eq .LwindowChordGrapheme
+#endif
     cmp x9, #1
     b.ne .Lfailure
 #ifdef FUMA_A64_UNIX_REPLAY
@@ -57,6 +61,95 @@
 #endif
     ldr x24, [x9, #8]
     b .LwindowChordNext
+#ifdef FUMA_A64_EDITOR_GRAPHEMES
+// Запрос 5 допустим только из живого пакета. В историю попадает
+// уже вычисленный переход 3/4 либо пустой отчёт.
+.LwindowChordGrapheme:
+    cbnz w24, .Lfailure
+    adr x9, .LfreshGraphemeInput
+    ldrb w9, [x9]
+    cbz w9, .Lfailure
+    ldr x0, [x20], #8
+    cmp x0, #42
+    b.eq .LwindowGraphemeUsageValid
+    sub x9, x0, #79
+    cmp x9, #1
+    b.hi .Lfailure
+.LwindowGraphemeUsageValid:
+    mov w23, w0
+    stp xzr, xzr, [x20, #-16]
+    ldr x9, [x19, #16]
+    cbz x9, .LwindowChordNext
+    ldr x9, [x19]
+    mov x10, #61
+    add x1, x19, #24
+    madd x1, x9, x10, x1
+    ldrb w2, [x1], #1
+    ldrb w3, [x19, #468] // Каретка снимка FUMAINP2.
+    subs w3, w3, #1
+    csel w3, w2, w3, lo
+    mov x11, sp
+    adrp x10, .LeditorGraphemeStackEnd
+    add x10, x10, :lo12:.LeditorGraphemeStackEnd
+    sub sp, x10, #80
+    str x11, [sp, #64]
+    mov x4, sp
+    str w3, [sp, #12]
+    adrp x0, .LeditorGCB
+    add x0, x0, :lo12:.LeditorGCB
+    adrp x9, .LeditorGCBEnd
+    add x9, x9, :lo12:.LeditorGCBEnd
+    stp x0, x9, [sp, #16]
+    adrp x0, .LeditorInCB
+    add x0, x0, :lo12:.LeditorInCB
+    adrp x9, .LeditorInCBEnd
+    add x9, x9, :lo12:.LeditorInCBEnd
+    stp x0, x9, [sp, #32]
+    adrp x0, .LeditorEmoji
+    add x0, x0, :lo12:.LeditorEmoji
+    adrp x9, .LeditorEmojiEnd
+    add x9, x9, :lo12:.LeditorEmojiEnd
+    stp x0, x9, [sp, #48]
+    add x0, sp, #16
+    bl fuma_editor_grapheme_bounds
+    ldp w14, w10, [sp]
+    ldp w11, w13, [sp, #8]
+    ldr x9, [sp, #64]
+    mov sp, x9
+    cbnz w0, .Lfailure
+    cmp w23, #42
+    b.eq .LwindowGraphemeDelete
+    cmp w23, #79
+    csel w0, w10, w14, eq
+    mov x9, #3
+    stp x9, x0, [x20, #-16]
+    bl .LpositionWindowCaret
+    b .LwindowChordNext
+.LwindowGraphemeDelete:
+    cbz w13, .LwindowChordNext
+    mov x9, #4
+    str x9, [x20, #-16]
+    stp w14, w11, [x20, #-8]
+    bl .LdeleteWindowRange
+    b .LwindowChordNext
+
+    .pushsection .rodata.editor_ucd,"a",@progbits
+.LeditorGCB:
+    .incbin FUMA_EDITOR_GCB
+.LeditorGCBEnd:
+.LeditorInCB:
+    .incbin FUMA_EDITOR_INCB
+.LeditorInCBEnd:
+.LeditorEmoji:
+    .incbin FUMA_EDITOR_EMOJI
+.LeditorEmojiEnd:
+    .popsection
+    .pushsection .bss.editor_graphemes,"aw",@nobits
+    .balign 16
+    .zero 65536
+.LeditorGraphemeStackEnd:
+    .popsection
+#endif
 // Адрес байта из адаптера раскладки. Сам переход фиксирует FUMOS.
 .LwindowChordCaret:
     cbnz w24, .Lfailure

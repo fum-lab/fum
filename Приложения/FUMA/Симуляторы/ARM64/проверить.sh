@@ -20,6 +20,37 @@ assemble_source() {
     fuma_a64_timed образ "${guest_scenario:-сборка}" "$1" assemble_image "$@"
 }
 
+assemble_editor_graphemes() {
+    local name=$1 scratch=$2 linker=${FUMA_LLD:?Укажите абсолютный путь к ELF-линковщику lld}
+    shift 2
+    [[ "$linker" == /* && -x "$linker" ]]
+    local ucd="$repo/Источники/URL/https/www.unicode.org/Public/17.0.0/ucd"
+    local command=("$linker")
+    [[ ${linker##*/} != lld ]] || command+=(-flavor gnu)
+    local flags=(--target=aarch64-none-elf -mgeneral-regs-only -mstrict-align -ffreestanding
+        -fno-builtin -fno-stack-protector -fpie -O2 -Wall -Wextra -Werror
+        -fno-jump-tables -ffunction-sections -fdata-sections)
+    node "$source_dir/выпустить-граф-json-a64.mjs" "$repo/fuma/packages/правила-unicode/свойства.json" \
+        --свойства-ucd-гостя > "$scratch/графемы.c"
+    "$llvm_bin/clang" "${flags[@]}" -c -I "$source_dir" "$scratch/графемы.c" -o "$scratch/графемы.o"
+    "$llvm_bin/clang" "${flags[@]}" -c "$repo/fuma/packages/три-исполнителя/среда-гостя.c" -o "$scratch/байты.o"
+    "$llvm_bin/clang" --target=aarch64-none-elf -I "$repo/fuma/packages/три-исполнителя/ARM64" -I "$source_dir" \
+        -DFUMA_A64_EDITOR_GRAPHEMES "-DFUMA_EDITOR_GCB=\"$ucd/auxiliary/GraphemeBreakProperty.txt/response.body.txt\"" \
+        "-DFUMA_EDITOR_INCB=\"$ucd/DerivedCoreProperties.txt/response.body.txt\"" \
+        "-DFUMA_EDITOR_EMOJI=\"$ucd/emoji/emoji-data.txt/response.body.txt\"" \
+        "$@" -c "$source_dir/загрузка.S" -o "$output/$name.o"
+    "${command[@]}" -m aarch64elf --gc-sections -T "$source_dir/размещение-интерпретатора-vz.ld" \
+        "$output/$name.o" "$scratch/графемы.o" "$scratch/байты.o" -o "$output/$name.elf"
+    [[ -z $("$llvm_bin/llvm-nm" --undefined-only "$output/$name.elf") ]]
+    local relocations image_size
+    relocations=$("$llvm_bin/llvm-objdump" --reloc "$output/$name.elf")
+    [[ "$relocations" != *"RELOCATION RECORDS FOR"* ]]
+    "$llvm_bin/llvm-objcopy" -O binary "$output/$name.elf" "$output/$name.Image"
+    image_size=$(od -An -tu8 -j16 -N8 "$output/$name.Image" | tr -d '[:space:]')
+    [[ "$image_size" =~ ^[0-9]+$ && "$image_size" -ge $(wc -c < "$output/$name.Image") ]]
+    truncate -s "$image_size" "$output/$name.Image"
+}
+
 assemble_image() {
     local name=$1 source=$2
     shift 2
@@ -4817,7 +4848,7 @@ case "${1:-}" in
         done
         printf 'ARM64: xHCI выполнил No Op, сбросил USB-порт и выделил слот\n'
         ;;
-    --vz-журнал-сеанса-из-отчётов|--vz-живой-сеанс|--vz-перенос-enter|--vz-первая-полоса|--vz-сверить-историю-unix|--vz-сверить-перенос-редактора)
+    --vz-журнал-сеанса-из-отчётов|--vz-живой-сеанс|--vz-графемная-правка|--vz-перенос-enter|--vz-первая-полоса|--vz-сверить-историю-unix|--vz-сверить-перенос-редактора)
         [[ ( $# == 1 && $1 != --vz-сверить-историю-unix && $1 != --vz-сверить-перенос-редактора ) ||
             ( $# == 2 && $1 == --vz-сверить-перенос-редактора && $2 == /*.app && -d $2 ) ||
             ( $# == 2 && $1 == --vz-сверить-историю-unix && $2 == /* && -d $2 ) ||
@@ -4836,7 +4867,11 @@ case "${1:-}" in
         if [[ $1 != --vz-журнал-сеанса-из-отчётов ]]; then
             frame_flags+=(-DFUMA_A64_INPUT_LF)
         fi
-        assemble "$stem" -DFUMA_VZ -DFUMA_VZ_PCI -DFUMA_EXPECTED_PCI=0x1042 -DFUMA_VZ_BLOCK \
+        editor_assemble=(assemble "$stem")
+        if [[ $1 == --vz-живой-сеанс || $1 == --vz-графемная-правка ]]; then
+            editor_assemble=(assemble_editor_graphemes "$stem" "$scratch")
+        fi
+        "${editor_assemble[@]}" -DFUMA_VZ -DFUMA_VZ_PCI -DFUMA_EXPECTED_PCI=0x1042 -DFUMA_VZ_BLOCK \
             -DFUMA_EXPECTED=11 -DFUMA_VZ_WRITE -DFUMA_A64_SHEET_JOURNAL -DFUMA_A64_HID_JOURNAL \
             -DFUMA_A64_HID_CHORD_JOURNAL -DFUMA_A64_SHEET_CHORD -DFUMA_A64_MIXED_JOURNAL \
             -DFUMA_A64_CANVAS_JOURNAL -DFUMA_VZ_GPU -DFUMA_A64_SHEET_DISPLAY -DFUMA_A64_SHEET_PIXELS \
@@ -4846,7 +4881,9 @@ case "${1:-}" in
         if [[ -n ${FUMA_A64_GRAPH_FORMS:-} ]]; then
             verify_sheet_image_words "$stem" "$scratch/transition.words" > "$scratch/transition.offset"
         fi
-        [[ -z $("$llvm_bin/llvm-nm" --undefined-only "$output/$stem.o") ]]
+        if [[ $1 != --vz-живой-сеанс && $1 != --vz-графемная-правка ]]; then
+            [[ -z $("$llvm_bin/llvm-nm" --undefined-only "$output/$stem.o") ]]
+        fi
         if [[ $1 == --vz-сверить-перенос-редактора ]]; then
             /usr/bin/codesign --verify --deep --strict "$2"
             editor="$2/Contents/MacOS/fum-text-window"
@@ -5153,6 +5190,28 @@ case "${1:-}" in
                     && substr($snapshot, 468, 3) eq pack("C3", 93, 0, 1);
             ' "$restored"
             printf 'FUMAINP2: общий снимок одной полосы расширился до 76 байт и продолжился до 92\n'
+            exit 0
+        fi
+
+        if [[ $1 == --vz-графемная-правка ]]; then
+            seed_single_text "$scratch/live.raw"
+            cp "$scratch/live.raw" "$scratch/replay.raw"
+            FUMA_A64_OPTION_LAYOUT="$repo/fuma/packages/раскладка-клавиатуры/опция-keyboard.json" \
+                bounded "$scratch/window" "$output/$stem.Image" "$scratch/live.raw" --графемная-правка |
+                cmp <(printf 'FUMA:VZ:HID:OK\n') -
+            build_unix_input_replay "$scratch" "$scratch/unix-replay"
+            dd if="$scratch/live.raw" of="$scratch/replay.raw" bs=512 count=1 conv=notrunc 2>/dev/null
+            "$scratch/unix-replay" < "$scratch/replay.raw" > "$scratch/unix.raw"
+            cmp "$scratch/live.raw" "$scratch/unix.raw"
+            /usr/bin/perl -0777 -ne '
+                my $entries = join "", map { pack("Q<2", 2, $_) } (0x41, 0x030a, 0x42);
+                $entries .= pack("Q<2", 3, 3) . pack("Q<L<2", 4, 0, 3) . pack("Q<2", 3, 1);
+                die "unexpected grapheme edit journal\n" unless
+                    substr($_, 0, 112) eq "FUMAINP2" . pack("Q<", 6) . $entries;
+                die "unexpected text/caret\n" unless substr($_, 1048, 2) eq "\x01B"
+                    && ord(substr($_, 1492, 1)) == 2;
+            ' "$scratch/live.raw"
+            printf 'FUMA:VZ:INPUT:GRAPHEME:OK\n'
             exit 0
         fi
 

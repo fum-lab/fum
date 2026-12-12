@@ -211,7 +211,16 @@
     cbz w10, .LfinishWindowSession
     bl .LappendWindowInput
     adr x19, .Lsector
+#ifdef FUMA_A64_EDITOR_GRAPHEMES
+    adr x9, .LfreshGraphemeInput
+    mov w10, #1
+    strb w10, [x9]
+#endif
     bl .LapplyWindowChordJournal
+#ifdef FUMA_A64_EDITOR_GRAPHEMES
+    adr x9, .LfreshGraphemeInput
+    strb wzr, [x9]
+#endif
     adr x10, .LhidJournal
     ldr x11, [x10, #8]
     adr x10, .LinputAppliedCount
@@ -239,6 +248,10 @@
     .zero 16
 .LinputAppliedCount:
     .quad 0
+#ifdef FUMA_A64_EDITOR_GRAPHEMES
+.LfreshGraphemeInput:
+    .long 0
+#endif
 #endif
 
     .include FUMA_A64_SHEET_CODE

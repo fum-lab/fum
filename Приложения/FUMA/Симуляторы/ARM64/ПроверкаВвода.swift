@@ -194,6 +194,13 @@ private final class InputView: NSView {
 
     private func handle(_ event: NSEvent, pressed: Bool) {
         guard keyboard else { return }
+        if optionLayout != nil, [51, 123, 124].contains(event.keyCode) {
+            guard pressed, keys.isEmpty, !command,
+                event.modifierFlags.intersection([.command, .control, .option, .shift]).isEmpty else { return }
+            let usage: UInt8 = event.keyCode == 51 ? 42 : event.keyCode == 123 ? 80 : 79
+            device.append([usage, 0, 0, 0, 0, 0, 0, 0], kind: 5, released: true)
+            return
+        }
         if let optionLayout, !command, keys.isEmpty || keys == [44], pressed, !event.isARepeat,
            !event.modifierFlags.contains(.control), !event.modifierFlags.contains(.command),
            event.keyCode != 36, event.keyCode != 76, event.keyCode != 53, event.keyCode != 49, event.keyCode != 51, event.keyCode != 123, event.keyCode != 124 {
@@ -212,9 +219,6 @@ private final class InputView: NSView {
         switch event.keyCode {
         case 36, 76: usage = 40
         case 53: usage = 41
-        case 51 where optionLayout != nil: usage = 42
-        case 124 where optionLayout != nil: usage = 79
-        case 123 where optionLayout != nil: usage = 80
         case 49: usage = 44
         case 38: usage = 13
         default: return
@@ -351,7 +355,8 @@ struct KeyboardProbe {
         let live = modeArgument == "--живой-сеанс"
         let emptySession = modeArgument == "--сеанс-без-ввода"
         let resumeSession = modeArgument == "--продолжить-сеанс"
-        let mixed = modeArgument == "--сеанс-и-экран" || live || emptySession || resumeSession
+        let graphemeCheck = modeArgument == "--графемная-правка"
+        let mixed = modeArgument == "--сеанс-и-экран" || live || graphemeCheck || emptySession || resumeSession
         let chord = modeArgument == "--аккорд" || modeArgument == "--аккорд-и-экран" || manual || mixed
         let showDisplay = modeArgument == "--аккорд-и-экран" || manual || pointer || mixed
         let mode = arguments.count == 3 || chord || pointer ? arguments[2] : nil
@@ -393,7 +398,7 @@ struct KeyboardProbe {
         } else {
             window.title = mixed ? "FUMA — проверка сеанса" : pointer ? "FUMA — проверка указателя" : "FUMA — проверка клавиатуры"
         }
-        let optionLayout = live ? try loadOptionLayout() : nil
+        let optionLayout = live || graphemeCheck ? try loadOptionLayout() : nil
         let view = InputView(device, pointer: pointer || mixed, keyboard: !pointer, optionLayout: optionLayout)
         window.contentView = view
         if showDisplay {
@@ -441,7 +446,13 @@ struct KeyboardProbe {
 
         let enter: [KeyEvent] = [(.keyDown, 36, "\r", []), (.keyUp, 36, "\r", [])]
         let escape: [KeyEvent] = [(.keyDown, 53, "\u{1b}", []), (.keyUp, 53, "\u{1b}", [])]
-        if emptySession {
+        if graphemeCheck {
+            try sendKeys([(.keyDown, 0, "A\u{030a}B", []), (.keyUp, 0, "A\u{030a}B", []),
+                (.keyDown, 123, "", []), (.keyUp, 123, "", []),
+                (.keyDown, 51, "", []), (.keyUp, 51, "", []),
+                (.keyDown, 124, "", []), (.keyUp, 124, "", [])])
+            device.finishSession()
+        } else if emptySession {
             device.finishSession()
         } else if live {
             NSApplication.shared.activate()

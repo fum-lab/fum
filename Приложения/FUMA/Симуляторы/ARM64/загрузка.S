@@ -1,6 +1,6 @@
 // Образ ARM64 с заголовком Image. После заголовка исполняется только код FUMA.
 .text
-#ifdef FUMA_VZ_EVALUATOR
+#if defined(FUMA_VZ_EVALUATOR) || defined(FUMA_A64_EDITOR_GRAPHEMES)
     .global _start
 _start:
 #endif
@@ -12,7 +12,7 @@ _start:
 #else
     .quad 0x80000
 #endif
-#ifdef FUMA_VZ_EVALUATOR
+#if defined(FUMA_VZ_EVALUATOR) || defined(FUMA_A64_EDITOR_GRAPHEMES)
     .quad image_end - .Limage
 #else
     .quad .Lend - .Limage
