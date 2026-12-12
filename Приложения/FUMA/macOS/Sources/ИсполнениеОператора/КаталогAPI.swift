@@ -209,6 +209,17 @@ struct КаталогAPI: Sendable {
         case хешДаты, форматированиеДаты, изменениеДаты, проверенныйИнтервалDate, изменениеИнтервалаDate, присваиваниеИнтервалаDate, хешИнтервалаDate, описаниеИнтервалаDate
         case изменениеКомпонентовURL, схемаURL, портURL, кодировкаURL, разборURL, созданиеФайловогоURL, рабочийКаталогURL, парыШаблонаURL, путьURL, изменениеПутиURL, списокПутиURL(изменяет: Bool), файловыйURL(изменяет: Bool)
 
+        enum ПроверкаIndexSet: String, Sendable {
+            case элемент = "индекс-вне-0..<Int.max-1"
+            case сдвиг = "недопустимый-индекс-или-сдвиг"
+            case после = "вне-startIndex..<endIndex"
+            case до = "вне-startIndex<…<=endIndex"
+            case сравнение = "разные-снимки"
+            case чтение = "чужой-снимок-или-endIndex"
+            case назад = "чужой-снимок-или-startIndex"
+        }
+        case проверкаIndexSet(ПроверкаIndexSet), проверенноеИзменениеIndexSet(ПроверкаIndexSet)
+
         var допускаетПересчёт: Bool {
             switch self {
             case .арифметика, .деление, .разборЦелого, .арифметикаВещественных, .правилоОкругления: true
@@ -217,6 +228,11 @@ struct КаталогAPI: Sendable {
         }
 
         var отказы: [String: String] {
+            switch self {
+            case .проверкаIndexSet(let правило), .проверенноеИзменениеIndexSet(let правило):
+                return ["состояние": "проверка-IndexSet", "FUMA.IndexSet.1": правило.rawValue]
+            default: break
+            }
             if self == .проверенныйИнтервалDate || self == .изменениеИнтервалаDate {
                 return ["состояние": "проверка-интервала-Date", "ERANGE": "недопустимый-интервал-Date"]
             }
@@ -301,9 +317,9 @@ struct КаталогAPI: Sendable {
                 признаки = ("чистая", "нет", "нет", "упорядоченные-пары-шаблона-URL")
             case .постоянныйКлючРесурса:
                 признаки = ("чистая", "нет", "нет", "постоянный-ключ-ресурса-URL")
-            case .значениеМножестваИндексов:
+            case .значениеМножестваИндексов, .проверкаIndexSet:
                 признаки = ("чистая", "нет", "нет", "значение-множества-индексов")
-            case .изменениеМножестваИндексов:
+            case .изменениеМножестваИндексов, .проверенноеИзменениеIndexSet:
                 признаки = ("нечистая", "нет", "изменение-первого-аргумента", "изменение-множества-индексов")
             case .хешМножестваИндексов:
                 признаки = ("нечистая", "чтение-состояния-процесса", "нет", "хеш-множества-индексов")
@@ -1745,7 +1761,7 @@ static func обзорКандидатовLinux() throws -> Data {
                 try функция(repeat Self.проверитьИндексМножества(each значения))
             }
             добавить(имя, тип, код, проверенная, импорт: импорт, зависимости: зависимости, главныйАктор: false, начинаяСMacOS: начинаяСMacOS, условиеApple: условиеApple)
-            эффекты[имя] = .значениеМножестваИндексов
+            эффекты[имя] = .проверкаIndexSet(.элемент)
             return
         }
         if let границаПоиска = Self.границыСтрогогоПоискаИндекса[имя],
@@ -1774,7 +1790,7 @@ static func обзорКандидатовLinux() throws -> Data {
                 : "view.startIndex < index, index <= view.endIndex"
             let код = #"{ view, index in guard \#(границы) else { throw NSError(domain: "FUMA.IndexSet", code: 1) }; return view.index(\#(переход.метка): index) } as @Sendable (IndexSet.RangeView, IndexSet.RangeView.Index) throws -> IndexSet.RangeView.Index"#
             добавить(имя, тип, код, проверенная, импорт: импорт, зависимости: зависимости, главныйАктор: false, начинаяСMacOS: начинаяСMacOS, условиеApple: условиеApple)
-            эффекты[имя] = .значениеМножестваИндексов
+            эффекты[имя] = .проверкаIndexSet(переход.вперёд ? .после : .до)
             return
         }
         #if FUMA_PORTABLE || FUMA_MACOS
@@ -1786,7 +1802,7 @@ static func обзорКандидатовLinux() throws -> Data {
             }
             let код = #"{ (left, right) in guard left.снимок == right.снимок else { throw NSError(domain: "FUMA.IndexSet", code: 1) }; return left.индекс \#(сравнение.знак) right.индекс } as @Sendable (КурсорIndexSet, КурсорIndexSet) throws -> Bool"#
             добавить(имя, тип, код, проверить, импорт: импорт, зависимости: зависимости, главныйАктор: false, начинаяСMacOS: начинаяСMacOS, условиеApple: условиеApple)
-            эффекты[имя] = .значениеМножестваИндексов
+            эффекты[имя] = .проверкаIndexSet(.сравнение)
             return
         }
         if имя == "Foundation.IndexSet.Index.description(IndexSet.Index)", тип == "String",
@@ -1818,7 +1834,7 @@ static func обзорКандидатовLinux() throws -> Data {
             let предел = переход.вперёд ? "endIndex" : "startIndex"
             let код = #"{ (set, cursor) in guard set == cursor.снимок, cursor.индекс != cursor.снимок.\#(предел) else { throw NSError(domain: "FUMA.IndexSet", code: 1) }; return КурсорIndexSet(снимок: cursor.снимок, индекс: cursor.снимок.index(\#(переход.метка): cursor.индекс)) } as @Sendable (IndexSet, КурсорIndexSet) throws -> КурсорIndexSet"#
             добавить(имя, тип, код, переместить, импорт: импорт, зависимости: зависимости, главныйАктор: false, начинаяСMacOS: начинаяСMacOS, условиеApple: условиеApple)
-            эффекты[имя] = .значениеМножестваИндексов
+            эффекты[имя] = .проверкаIndexSet(переход.вперёд ? .чтение : .назад)
             return
         }
         if имя == "Foundation.IndexSet.subscript(IndexSet,IndexSet.Index)", тип == "IndexSet.Element",
@@ -1830,7 +1846,7 @@ static func обзорКандидатовLinux() throws -> Data {
             }
             let код = #"{ (set, cursor) in guard set == cursor.снимок, cursor.индекс != cursor.снимок.endIndex else { throw NSError(domain: "FUMA.IndexSet", code: 1) }; return cursor.снимок[cursor.индекс] } as @Sendable (IndexSet, КурсорIndexSet) throws -> IndexSet.Element"#
             добавить(имя, тип, код, прочитать, импорт: импорт, зависимости: зависимости, главныйАктор: false, начинаяСMacOS: начинаяСMacOS, условиеApple: условиеApple)
-            эффекты[имя] = .значениеМножестваИндексов
+            эффекты[имя] = .проверкаIndexSet(.чтение)
             return
         }
         #endif
@@ -1996,7 +2012,7 @@ static func обзорКандидатовLinux() throws -> Data {
             }
             let код = #"{ (set: inout IndexSet, start: IndexSet.Element, delta: Int) in guard start >= 0, start < Int.max - 1, delta != Int.min else { throw NSError(domain: "FUMA.IndexSet", code: 1) }; guard delta != 0, let last = set.last else { return }; if delta > 0 { guard last >= start else { return }; guard delta < (Int.max - 1) - last else { throw NSError(domain: "FUMA.IndexSet", code: 1) } }; set.shift(startingAt: start, by: delta) } as @Sendable (inout IndexSet, IndexSet.Element, Int) throws -> Void"#
             добавитьИзменение(имя, тип, код, проверенная, импорт: импорт, зависимости: зависимости, главныйАктор: false, начинаяСMacOS: начинаяСMacOS, условиеApple: условиеApple)
-            эффекты[имя] = .изменениеМножестваИндексов
+            эффекты[имя] = .проверенноеИзменениеIndexSet(.сдвиг)
             return
         }
         if let действие = Self.измененияИндексаМножества[имя], тип == "IndexSet.Element?",
@@ -2009,7 +2025,7 @@ static func обзорКандидатовLinux() throws -> Data {
             }
             let код = #"{ (set: inout IndexSet, index: IndexSet.Element) in guard index >= 0, index < Int.max - 1 else { throw NSError(domain: "FUMA.IndexSet", code: 1) }; let previous = set.contains(index) ? index : nil; _ = \#(действие.выражение); return previous } as @Sendable (inout IndexSet, IndexSet.Element) throws -> IndexSet.Element?"#
             добавитьИзменение(имя, тип, код, проверенная, импорт: импорт, зависимости: зависимости, главныйАктор: false, начинаяСMacOS: начинаяСMacOS, условиеApple: условиеApple)
-            эффекты[имя] = .изменениеМножестваИндексов
+            эффекты[имя] = .проверенноеИзменениеIndexSet(.элемент)
             return
         }
         добавитьИзменение(имя, тип, выражение, функция, импорт: импорт, зависимости: зависимости, главныйАктор: false, начинаяСMacOS: начинаяСMacOS, условиеApple: условиеApple)

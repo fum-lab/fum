@@ -75,6 +75,18 @@ jq -cn --arg prefix "$prefix" --argjson keys "$keys" --argjson exact "$exact" '
       {"чистота":"нечистая","вводВывод":"чтение-состояния-процесса","состояние":"нет","основание":$reason};
     def pure($reason):
       {"чистота":"чистая","вводВывод":"нет","состояние":"нет","основание":$reason};
+    def index_failure:
+      ltrimstr("Foundation.IndexSet.") |
+      (if test("^(init[(]integer:|update[(]|remove[(])") then "индекс-вне-0..<Int.max-1"
+       elif startswith("shift(") then "недопустимый-индекс-или-сдвиг"
+       elif startswith("RangeView.index(IndexSet.RangeView,after:") then "вне-startIndex..<endIndex"
+       elif startswith("RangeView.index(IndexSet.RangeView,before:") then "вне-startIndex<…<=endIndex"
+       elif startswith("Index.") and endswith("(IndexSet.Index,IndexSet.Index)") then "разные-снимки"
+       elif startswith("index(IndexSet,before:") then "чужой-снимок-или-startIndex"
+       elif startswith("index(IndexSet,after:") or startswith("subscript(") then "чужой-снимок-или-endIndex"
+       else null end) |
+      if . == null then {"состояние":"неизвестно"}
+      else {"состояние":"проверка-IndexSet","FUMA.IndexSet.1":.} end;
     def calendar_effect:
       if test("^Foundation[.]Calendar[.](Component|Identifier)[.][a-zA-Z0-9]+[(][)]$") or
          test("^Foundation[.]Calendar[.](Component|Identifier)[.](!=|==)[(]") then
@@ -132,6 +144,7 @@ jq -cn --arg prefix "$prefix" --argjson keys "$keys" --argjson exact "$exact" '
     end) and
     ($pages | map(.["функции"][]) | (map(.["операция"]) | sort) == $keys and
       all(.[]; .["эффекты"] as $effect |
+        ($family != "IndexSet" or .["отказы"] == (.["операция"] | index_failure)) and
         if $family == "URLResourceKey" then
           $effect == (.["операция"] | ltrimstr("Foundation.URLResourceKey.") |
             if . == "hashValue(URLResourceKey)" then process_read("хеш-ключа-ресурса-URL")
