@@ -174,6 +174,7 @@ private final class InputView: NSView {
     private var keys: Set<UInt8> = []
     private var command = false
     private var spaceUsedForChord = false
+    private var textWaitingForSpaceRelease = ""
 
     override func keyDown(with event: NSEvent) { handle(event, pressed: true) }
     override func keyUp(with event: NSEvent) { handle(event, pressed: false) }
@@ -188,13 +189,16 @@ private final class InputView: NSView {
 
     private func handle(_ event: NSEvent, pressed: Bool) {
         guard keyboard else { return }
-        if let optionLayout, !command, keys.isEmpty, pressed, !event.isARepeat,
+        if let optionLayout, !command, keys.isEmpty || keys == [44], pressed, !event.isARepeat,
            !event.modifierFlags.contains(.control), !event.modifierFlags.contains(.command),
            event.keyCode != 36, event.keyCode != 76, event.keyCode != 53, event.keyCode != 49 {
-            if event.modifierFlags.contains(.option) {
-                if let text = optionLayout[event.keyCode] { device.appendText(text) }
-            } else if let text = event.characters {
-                device.appendText(text)
+            let text = event.modifierFlags.contains(.option) ? optionLayout[event.keyCode] : event.characters
+            if let text, !text.unicodeScalars.contains(where: { (0xf700...0xf8ff).contains($0.value) }) {
+                if keys.isEmpty {
+                    device.appendText(text)
+                } else if textWaitingForSpaceRelease.unicodeScalars.count + text.unicodeScalars.count <= 29 {
+                    textWaitingForSpaceRelease.append(text)
+                }
             }
             return
         }
@@ -212,17 +216,22 @@ private final class InputView: NSView {
         if optionLayout != nil {
             if usage == 44, pressed { spaceUsedForChord = command }
             if usage == 13, pressed, command, keys.contains(44) { spaceUsedForChord = true }
+            if usage == 44, !pressed, !spaceUsedForChord, !command {
+                textWaitingForSpaceRelease.insert(" ", at: textWaitingForSpaceRelease.startIndex)
+            }
         }
         emitReport()
-        if optionLayout != nil, usage == 44, !pressed, !spaceUsedForChord, keys.isEmpty, !command {
-            device.appendText(" ")
-        }
     }
 
     private func emitReport() {
         let active = keys.sorted()
+        let released = active.isEmpty && !command
         device.append([command ? 8 : 0, 0] + active + Array(repeating: 0, count: 6 - active.count),
-                      released: active.isEmpty && !command)
+                      released: released)
+        if released, !textWaitingForSpaceRelease.isEmpty {
+            device.appendText(textWaitingForSpaceRelease)
+            textWaitingForSpaceRelease.removeAll(keepingCapacity: true)
+        }
     }
 }
 
@@ -293,21 +302,28 @@ struct KeyboardProbe {
     @MainActor private static func checkTextReports() throws {
         let device = WindowInputDevice(reportCount: 0, inputTimeout: 1, waitForRelease: false, typedReports: true)
         let view = InputView(device, pointer: false, keyboard: true, optionLayout: try loadOptionLayout())
-        func key(_ code: Int, _ text: String, _ flags: NSEvent.ModifierFlags = []) throws {
-            guard let event = NSEvent.keyEvent(with: .keyDown, location: .zero, modifierFlags: flags,
+        func key(_ code: Int, _ text: String, _ flags: NSEvent.ModifierFlags = [], pressed: Bool = true) throws {
+            guard let event = NSEvent.keyEvent(with: pressed ? .keyDown : .keyUp, location: .zero, modifierFlags: flags,
                 timestamp: 0, windowNumber: 0, context: nil, characters: text,
                 charactersIgnoringModifiers: text, isARepeat: false, keyCode: UInt16(code)) else {
                 throw ProbeError.event
             }
-            view.keyDown(with: event)
+            if pressed { view.keyDown(with: event) } else { view.keyUp(with: event) }
         }
         try key(kVK_ANSI_4, "4")
         try key(kVK_ANSI_J, "∆", .option)
         try key(kVK_ANSI_F, "ё")
-        let expected = [UInt32(0x34), 0x34, 0x451].flatMap {
-            let bytes = withUnsafeBytes(of: $0.littleEndian) { Array($0) }
-            return [UInt8(2), 0, 0, 0, 0, 0, 0, 0] + bytes + [0, 0, 0, 0]
+        try key(kVK_Space, " ")
+        try key(kVK_ANSI_J, "j")
+        try key(kVK_Space, " ", pressed: false)
+        func textReport(_ scalar: UInt32) -> [UInt8] {
+            let bytes = withUnsafeBytes(of: scalar.littleEndian) { Array($0) }
+            return [2, 0, 0, 0, 0, 0, 0, 0] + bytes + [0, 0, 0, 0]
         }
+        let spaceDown: [UInt8] = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 44, 0, 0, 0, 0, 0]
+        let released = Array(repeating: UInt8(0), count: 16)
+        let expected = [0x34, 0x34, 0x451].flatMap(textReport) + spaceDown + released
+            + [0x20, 0x6a].flatMap(textReport)
         guard device.receivedReports == Data(expected) else { throw ProbeError.event }
         print("FUMA:VZ:TEXT:OK")
     }
