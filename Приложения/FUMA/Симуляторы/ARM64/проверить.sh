@@ -277,8 +277,39 @@ graph_receipt() {
           "входов": $cases, "подменаОтклонена": $control}'
 }
 
+run_live_vz_session() {
+    local session=$1 window=$2 image=$3 runner=$4 layout=$5
+    cp "$session/seed.raw" "$session/live.raw" || return
+    printf 'Каталог живого сеанса Apple VM: %s\n' "$session"
+    FUMA_A64_OPTION_LAYOUT="$layout" /usr/bin/perl -e 'alarm 310; exec @ARGV or die $!' \
+        "$window" "$image" "$session/live.raw" --живой-сеанс |
+        cmp <(printf 'FUMA:VZ:HID:OK\n') - || return
+    if ! cmp -s "$session/seed.raw" "$session/live.raw"; then
+        cp "$session/seed.raw" "$session/replay.raw" || return
+        dd if="$session/live.raw" of="$session/replay.raw" bs=512 count=1 conv=notrunc 2>/dev/null || return
+        bounded "$runner" --проверить-arm64 "$image" "$session/replay.raw" --запись-и-графика |
+            cmp <(printf 'FUMA:VZ:PSCI:OFF\n') - || return
+        cmp "$session/live.raw" "$session/replay.raw" || return
+    fi
+}
+
+live_vz_files=(window vz guest.Image seed.raw option-keyboard.json)
+
 run_scenario() {
 case "${1:-}" in
+    --vz-запустить-живой-сеанс)
+        [[ $# == 2 && $2 == /* && -d $2 ]] || exit 2
+        prepared=$(cd "$2" && pwd -P)
+        [[ -x $prepared/window && -x $prepared/vz && -f $prepared/SHA256SUMS ]] || exit 2
+        if ! (cd "$prepared" && shasum -a 256 "${live_vz_files[@]}" | cmp - SHA256SUMS); then
+            printf 'Отпечатки подготовленного сеанса Apple VM не совпали.\n' >&2
+            exit 65
+        fi
+        session=$(mktemp -d "$prepared/session.XXXXXXXX")
+        cp "$prepared/seed.raw" "$session/seed.raw"
+        run_live_vz_session "$session" "$prepared/window" "$prepared/guest.Image" "$prepared/vz" \
+            "$prepared/option-keyboard.json"
+        ;;
     --собрать-повтор-ввода-unix)
         [[ $# == 2 && $2 == /* && ! -e $2 && ! -L $2 ]]
         scratch=$(mktemp -d "$output/unix-input.XXXXXXXX")
@@ -4848,12 +4879,12 @@ case "${1:-}" in
         done
         printf 'ARM64: xHCI выполнил No Op, сбросил USB-порт и выделил слот\n'
         ;;
-    --vz-журнал-сеанса-из-отчётов|--vz-живой-сеанс|--vz-графемная-правка|--vz-перенос-enter|--vz-первая-полоса|--vz-сверить-историю-unix|--vz-сверить-перенос-редактора)
+    --vz-журнал-сеанса-из-отчётов|--vz-живой-сеанс|--vz-подготовить-живой-сеанс|--vz-графемная-правка|--vz-перенос-enter|--vz-первая-полоса|--vz-сверить-историю-unix|--vz-сверить-перенос-редактора)
         [[ ( $# == 1 && $1 != --vz-сверить-историю-unix && $1 != --vz-сверить-перенос-редактора ) ||
             ( $# == 2 && $1 == --vz-сверить-перенос-редактора && $2 == /*.app && -d $2 ) ||
             ( $# == 2 && $1 == --vz-сверить-историю-unix && $2 == /* && -d $2 ) ||
-            ( $# == 2 && $1 == --vz-живой-сеанс && $2 == /* && -f $2 && -r $2 ) ||
-            ( $# == 2 && $1 == --vz-журнал-сеанса-из-отчётов && $2 == --квитанция && -n ${FUMA_A64_GRAPH_FORMS:-} ) ]]
+            ( $# == 2 && ( $1 == --vz-живой-сеанс || $1 == --vz-подготовить-живой-сеанс ) && $2 == /* && -f $2 && -r $2 ) ||
+            ( $# == 2 && $1 == --vz-журнал-сеанса-из-отчётов && $2 == --квитанция && -n ${FUMA_A64_GRAPH_FORMS:-} ) ]] || exit 2
         if [[ ${2:-} == --квитанция ]]; then exec 8>&2; else exec 8>&1; fi
         build_vz
         scratch=$(mktemp -d "$output/hid-journal.XXXXXXXX")
@@ -4868,7 +4899,7 @@ case "${1:-}" in
             frame_flags+=(-DFUMA_A64_INPUT_LF)
         fi
         editor_assemble=(assemble "$stem")
-        if [[ $1 == --vz-живой-сеанс || $1 == --vz-графемная-правка ]]; then
+        if [[ $1 == --vz-живой-сеанс || $1 == --vz-подготовить-живой-сеанс || $1 == --vz-графемная-правка ]]; then
             editor_assemble=(assemble_editor_graphemes "$stem" "$scratch")
         fi
         "${editor_assemble[@]}" -DFUMA_VZ -DFUMA_VZ_PCI -DFUMA_EXPECTED_PCI=0x1042 -DFUMA_VZ_BLOCK \
@@ -4881,7 +4912,7 @@ case "${1:-}" in
         if [[ -n ${FUMA_A64_GRAPH_FORMS:-} ]]; then
             verify_sheet_image_words "$stem" "$scratch/transition.words" > "$scratch/transition.offset"
         fi
-        if [[ $1 != --vz-живой-сеанс && $1 != --vz-графемная-правка ]]; then
+        if [[ $1 != --vz-живой-сеанс && $1 != --vz-подготовить-живой-сеанс && $1 != --vz-графемная-правка ]]; then
             [[ -z $("$llvm_bin/llvm-nm" --undefined-only "$output/$stem.o") ]]
         fi
         if [[ $1 == --vz-сверить-перенос-редактора ]]; then
@@ -5325,25 +5356,23 @@ case "${1:-}" in
             exit 0
         fi
 
-        if [[ $1 == --vz-живой-сеанс ]]; then
+        if [[ $1 == --vz-живой-сеанс || $1 == --vz-подготовить-живой-сеанс ]]; then
             if [[ $# == 2 ]]; then
-                [[ $(wc -c < "$2") -eq 4096 ]]
+                [[ $(wc -c < "$2") -eq 4096 ]] || exit 2
                 cp -- "$2" "$scratch/seed.raw"
             else
                 seed_single_text "$scratch/seed.raw"
             fi
-            cp "$scratch/seed.raw" "$scratch/live.raw"
-            printf 'Каталог живого сеанса Apple VM: %s\n' "$scratch"
-            FUMA_A64_OPTION_LAYOUT="$repo/fuma/packages/раскладка-клавиатуры/опция-keyboard.json" \
-                /usr/bin/perl -e 'alarm 310; exec @ARGV or die $!' \
-                "$scratch/window" "$output/$stem.Image" "$scratch/live.raw" --живой-сеанс |
-                cmp <(printf 'FUMA:VZ:HID:OK\n') -
-            if ! cmp -s "$scratch/seed.raw" "$scratch/live.raw"; then
-                cp "$scratch/seed.raw" "$scratch/replay.raw"
-                dd if="$scratch/live.raw" of="$scratch/replay.raw" bs=512 count=1 conv=notrunc 2>/dev/null
-                bounded "$output/vz" --проверить-arm64 "$output/$stem.Image" "$scratch/replay.raw" --запись-и-графика |
-                    cmp <(printf 'FUMA:VZ:PSCI:OFF\n') -
-                cmp "$scratch/live.raw" "$scratch/replay.raw"
+            layout="$repo/fuma/packages/раскладка-клавиатуры/опция-keyboard.json"
+            if [[ $1 == --vz-подготовить-живой-сеанс ]]; then
+                prepared=$(mktemp -d "$output/live-session.XXXXXXXX")
+                cp "$scratch/window" "$output/vz" "$scratch/seed.raw" "$prepared/"
+                cp "$output/$stem.Image" "$prepared/guest.Image"
+                cp "$layout" "$prepared/option-keyboard.json"
+                (cd "$prepared" && shasum -a 256 "${live_vz_files[@]}" > SHA256SUMS)
+                printf '%s\n' "$prepared"
+            else
+                run_live_vz_session "$scratch" "$scratch/window" "$output/$stem.Image" "$output/vz" "$layout"
             fi
             exit 0
         fi
