@@ -320,6 +320,7 @@ struct ОтладочныйMCPРедактора {
             схемы.append(["name": "editor_test_key", "description": "Подать до восьми синтетических нажатий изолированному окну",
                 "inputSchema": объект(["count": ["type": "integer", "minimum": 1, "maximum": 8],
                                       "queued": ["type": "boolean"], "coalesced": ["type": "boolean"],
+                                      "slowPresentation": ["type": "boolean"],
                                       "keys": ["type": "string", "pattern": "^[rtn ]{1,8}$"],
                                       "boundary": ["type": "string", "enum": ["enter", "escape", "up"]], "adaptive": ["type": "boolean"]])])
             схемы.append(["name": "editor_measure_test_queue", "description": "Замер последней завершённой серии AppKit",
@@ -390,12 +391,14 @@ struct ОтладочныйMCPРедактора {
                     let boundary: СеансОкнаТекста.ГраницаПроверочнойСерии?
                     let adaptive: Bool?
                     let keys: String?
+                    let slowPresentation: Bool?
                 }
-                guard Set(аргументы.keys).isSubset(of: ["count", "queued", "coalesced", "boundary", "adaptive", "keys"]) else { throw ОтказИстории.неверныйВход }
+                guard Set(аргументы.keys).isSubset(of: ["count", "queued", "coalesced", "boundary", "adaptive", "keys", "slowPresentation"]) else { throw ОтказИстории.неверныйВход }
                 let данные = try JSONSerialization.data(withJSONObject: аргументы)
                 let запрос = try JSONDecoder().decode(Запрос.self, from: данные)
                 let число = запрос.keys?.count ?? запрос.count ?? 1
                 guard (1...8).contains(число),
+                      запрос.slowPresentation != true || запрос.adaptive == true,
                       запрос.keys == nil || (запрос.count == nil && запрос.queued == true && запрос.boundary == nil),
                       запрос.coalesced != true || запрос.queued == true,
                       запрос.boundary == nil || запрос.coalesced == true,
@@ -403,7 +406,7 @@ struct ОтладочныйMCPРедактора {
                 else { throw ОтказИстории.неверныйВход }
                 if запрос.queued == true {
                     let кадр = try сеанс.проверочноПоставитьКлавиши(число, объединитьКадры: запрос.coalesced == true, граница: запрос.boundary, штатнаяОчередь: запрос.adaptive == true,
-                        клавиши: запрос.keys)
+                        клавиши: запрос.keys, медленно: запрос.slowPresentation == true)
                     return результатИнструмента(id, "События поставлены в очередь AppKit", ["frame": кадр])
                 }
                 let прежнийКадр = сеанс.номерКадра
@@ -437,7 +440,7 @@ struct ОтладочныйMCPРедактора {
             }
             return результатИнструмента(id, "Замер серии AppKit", ["frame": замер.кадр,
                 "eventAgeNs": замер.возрастНс, "handlerNs": замер.приёмНс,
-                "presentationLogNs": замер.журналМеждуСобытиямиНс,
+                "presentationLogNs": замер.журналМеждуСобытиямиНс, "typedDuringWrite": замер.вводПриЗаписи,
                 "measuredKeys": замер.клавиш, "maskNs": замер.раскладкаНс,
                 "writeNs": замер.история.записьНс, "syncNs": замер.история.синхронизацияНс,
                 "syncCount": замер.история.синхронизаций])

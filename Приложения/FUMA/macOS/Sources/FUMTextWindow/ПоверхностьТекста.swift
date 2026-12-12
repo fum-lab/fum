@@ -108,7 +108,7 @@ final class ПоверхностьТекста: NSObject, NSApplicationDelegate,
             guard let self, проверитьДоступПоверхности() else { return }
             Self.вход(сеанс).обновить(полотно, координатор: координация)
             // При отложенной растеризации номер кадра изменится внутри draw.
-            полотно.needsDisplay = true
+            координация.запроситьПоказ(полотно)
         }
     }
 
@@ -299,6 +299,7 @@ final class ПоверхностьТекста: NSObject, NSApplicationDelegate,
     }
 
     func applicationWillTerminate(_ уведомление: Notification) {
+        сеанс.дождатьсяЗаписейПоказа()
         локальноеЧтение?.остановить()
     }
 

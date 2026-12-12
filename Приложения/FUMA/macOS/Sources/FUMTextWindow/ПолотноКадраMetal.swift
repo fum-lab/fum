@@ -15,7 +15,7 @@ struct ПодготовкаПоказаMetal {
 
 @MainActor
 private final class ЗаписьОтправкиMetal {
-    var номер: Int?
+    var задача: Task<Int?, Never>?
 }
 
 struct КвитанцияПоказаMetal: Encodable, Sendable {
@@ -48,7 +48,7 @@ struct ПолотноКадраMetal {
     let подготовитьПоказ: (Int, Int, Double) throws -> ПодготовкаПоказаMetal
     let удерживаетПоказ: () -> Bool
     let записатьПоказ: @MainActor @Sendable (КвитанцияПоказаMetal, СсылкаНаВерсиюFUMA, Double, Double?, Int?,
-        ПредъявлениеFUMA.СценаСтроки, Int?, ПредъявлениеFUMA.СвидетельствоСнимка?, UInt64?, Int?) -> Int?
+        ПредъявлениеFUMA.СценаСтроки, Int?, ПредъявлениеFUMA.СвидетельствоСнимка?, UInt64?, Int?) async -> Int?
     let отказ: (String) -> Void
     let наблюдение: ((String) -> Void)?
 
@@ -76,7 +76,7 @@ struct ПолотноКадраMetal {
         координатор.вход = self
         if прежнийНомер != номерКадра {
             координатор.разрешитьПовтор()
-            вид.needsDisplay = true
+            координатор.запроситьПоказ(вид)
         }
     }
 
@@ -257,6 +257,13 @@ struct ПолотноКадраMetal {
         private var поколениеОкна = 0
         private let очередь: (any MTLCommandQueue)?
         private var запрос = 0
+        private var готовитОтправку = false
+        private var нуженСледующийКадр = false
+
+        func запроситьПоказ(_ вид: MTKView) {
+            if готовитОтправку { нуженСледующийКадр = true }
+            else { вид.needsDisplay = true }
+        }
         private var былПовтор = false
         private var ожидаетКвитанцию: Int?
         private var времяПоследнегоПоказа: Double?
@@ -335,6 +342,7 @@ struct ПолотноКадраMetal {
         }
 
         func draw(in вид: MTKView) {
+            if готовитОтправку { нуженСледующийКадр = true; return }
             let началоОтрисовки = DispatchTime.now().uptimeNanoseconds
             guard активен, !вход.удерживаетПоказ(), вид.drawableSize.width > 0, вид.drawableSize.height > 0 else { return }
             guard let окно = вид.window, окно.occlusionState.contains(.visible) else {
@@ -410,76 +418,97 @@ struct ПолотноКадраMetal {
                 разбиениеСтрок: подготовленный.кадр.запросРазбиенияСтрок,
                 определениеРазбиения: вход.определениеРазбиения, диапазоныРазбиения: подготовленный.кадр.диапазоныСтрок,
                 времяВвода: подготовленный.времяВвода)
-            let подготовка = версия.flatMap {
-                записатьПоказ(квитанция, $0, масштаб, nil, поколениеРазмера, сцена, nil, nil, nil, nil)
-            }
-            let записьОтправки = ЗаписьОтправкиMetal()
-            let передОтправкой = DispatchTime.now().uptimeNanoseconds
+            готовитОтправку = true
             let поколение = поколениеОкна
-            кадрМигания = подготовленный
-            полотно.addPresentedHandler { [weak self, weak вид] показанное in
-                let время = показанное.presentedTime
-                let полученаКвитанция = DispatchTime.now().uptimeNanoseconds
-                Task { @MainActor in
-                    guard let self, self.активен, self.поколениеОкна == поколение else { return }
-                    if self.ожидаетКвитанцию == текущийЗапрос { self.ожидаетКвитанцию = nil }
-                    var запись: Int?
-                    if let версия, время.isFinite, время >= 0 {
-                        var снимок: ПредъявлениеFUMA.СвидетельствоСнимка?
-                        if время > 0, подготовка != nil, let копия, let данные = try? копия.текстура.прочитать() {
-                            let sha256 = SHA256.hash(data: данные.bgra).map { String(format: "%02x", $0) }.joined()
-                            снимок = .init(источник: .текстураMetal, sha256: sha256,
-                                           первыйПиксельBGRA: Array(данные.bgra.prefix(4)),
-                                           последнийПиксельBGRA: Array(данные.bgra.suffix(4)))
-                        }
-                        var сцена = сцена
-                        if время > 0, сцена.времяВвода != nil {
-                            сцена.началоОтрисовки = началоОтрисовки
-                            сцена.передОтправкой = передОтправкой
-                            сцена.полученаКвитанция = полученаКвитанция
-                        }
-                        запись = записатьПоказ(квитанция, версия, масштаб, время, поколениеРазмера, сцена,
-                            подготовка, снимок, nil, записьОтправки.номер)
+            Task { @MainActor [self, weak вид] in
+                defer {
+                    готовитОтправку = false
+                    if нуженСледующийКадр {
+                        нуженСледующийКадр = false
+                        if активен { вид?.needsDisplay = true }
                     }
-                    guard время.isFinite, время > 0 else {
-                        guard self.запрос == текущийЗапрос, self.вход.номерКадра == кадр else { return }
-                        self.вход.наблюдение?("Система пропустила кадр \(кадр)")
-                        try? await Task.sleep(for: .milliseconds(150))
-                        if let вид { self.повторитьПриОтсутствииКвитанции(вид, запрос: текущийЗапрос, кадр: кадр) }
-                        return
-                    }
-                    guard ПредъявлениеFUMA.новееПоследнего(время: время, последнего: self.времяПоследнегоПоказа)
-                    else { return }
-                    self.времяПоследнегоПоказа = время
-                    if self.запрос == текущийЗапрос {
-                        self.разрешитьПовтор()
-                        if let вид, let подготовленный = self.кадрМигания, self.вход.номерКадра == кадр {
-                            self.начатьМигание(подготовленный, в: вид)
-                        }
-                    }
-                    self.вход.предъявлено(квитанция, запись, версия, сцена, копия?.текстура, контуры)
                 }
-            }
-            команда.addCompletedHandler { [weak self] ответ in
-                guard ответ.status == .error else { return }
-                let сообщение = ответ.error.map { String(describing: $0) } ?? "Ошибка команды Metal"
-                Task { @MainActor in
-                    guard let self, self.активен, self.запрос == текущийЗапрос else { return }
-                    if self.ожидаетКвитанцию == текущийЗапрос { self.ожидаетКвитанцию = nil }
-                    self.вход.отказ(сообщение)
+                let подготовка: Int?
+                if let версия {
+                    подготовка = await записатьПоказ(квитанция, версия, масштаб, nil, поколениеРазмера,
+                        сцена, nil, nil, nil, nil)
+                } else { подготовка = nil }
+                guard активен, поколениеОкна == поколение, запрос == текущийЗапрос else { return }
+                let записьОтправки = ЗаписьОтправкиMetal()
+                let передОтправкой = DispatchTime.now().uptimeNanoseconds
+                кадрМигания = подготовленный
+                полотно.addPresentedHandler { [weak self, weak вид] показанное in
+                    let время = показанное.presentedTime
+                    let полученаКвитанция = DispatchTime.now().uptimeNanoseconds
+                    Task { @MainActor in
+                        guard let self, self.активен, self.поколениеОкна == поколение else { return }
+                        if self.ожидаетКвитанцию == текущийЗапрос { self.ожидаетКвитанцию = nil }
+                        var запись: Int?
+                        if let версия, время.isFinite, время >= 0 {
+                            var снимок: ПредъявлениеFUMA.СвидетельствоСнимка?
+                            if время > 0, подготовка != nil, let копия, let данные = try? копия.текстура.прочитать() {
+                                let sha256 = SHA256.hash(data: данные.bgra).map { String(format: "%02x", $0) }.joined()
+                                снимок = .init(источник: .текстураMetal, sha256: sha256,
+                                               первыйПиксельBGRA: Array(данные.bgra.prefix(4)),
+                                               последнийПиксельBGRA: Array(данные.bgra.suffix(4)))
+                            }
+                            var сцена = сцена
+                            if время > 0, сцена.времяВвода != nil {
+                                сцена.началоОтрисовки = началоОтрисовки
+                                сцена.передОтправкой = передОтправкой
+                                сцена.полученаКвитанция = полученаКвитанция
+                            }
+                            let отправка = await записьОтправки.задача?.value
+                            guard self.активен, self.поколениеОкна == поколение else { return }
+                            запись = await записатьПоказ(квитанция, версия, масштаб, время, поколениеРазмера, сцена,
+                                подготовка, снимок, nil, отправка)
+                            guard self.активен, self.поколениеОкна == поколение else { return }
+                        }
+                        guard время.isFinite, время > 0 else {
+                            guard self.запрос == текущийЗапрос, self.вход.номерКадра == кадр else { return }
+                            self.вход.наблюдение?("Система пропустила кадр \(кадр)")
+                            try? await Task.sleep(for: .milliseconds(150))
+                            if let вид { self.повторитьПриОтсутствииКвитанции(вид, запрос: текущийЗапрос, кадр: кадр) }
+                            return
+                        }
+                        guard ПредъявлениеFUMA.новееПоследнего(время: время, последнего: self.времяПоследнегоПоказа)
+                        else { return }
+                        self.времяПоследнегоПоказа = время
+                        if self.запрос == текущийЗапрос {
+                            self.разрешитьПовтор()
+                            if let вид, let подготовленный = self.кадрМигания, self.вход.номерКадра == кадр {
+                                self.начатьМигание(подготовленный, в: вид)
+                            }
+                        }
+                        self.вход.предъявлено(квитанция, запись, версия, сцена, копия?.текстура, контуры)
+                    }
                 }
-            }
-            ожидаетКвитанцию = текущийЗапрос
-            команда.present(полотно)
-            команда.commit()
-            if let версия, let подготовка {
-                записьОтправки.номер = записатьПоказ(квитанция, версия, масштаб, nil, поколениеРазмера,
-                    сцена, подготовка, nil, DispatchTime.now().uptimeNanoseconds, nil)
-            }
-            Task { @MainActor [weak self, weak вид] in
-                try? await Task.sleep(for: .milliseconds(350))
-                guard let self, let вид, self.ожидаетКвитанцию == текущийЗапрос else { return }
-                self.повторитьПриОтсутствииКвитанции(вид, запрос: текущийЗапрос, кадр: кадр)
+                команда.addCompletedHandler { [weak self] ответ in
+                    guard ответ.status == .error else { return }
+                    let сообщение = ответ.error.map { String(describing: $0) } ?? "Ошибка команды Metal"
+                    Task { @MainActor in
+                        guard let self, self.активен, self.запрос == текущийЗапрос else { return }
+                        if self.ожидаетКвитанцию == текущийЗапрос { self.ожидаетКвитанцию = nil }
+                        self.вход.отказ(сообщение)
+                    }
+                }
+                ожидаетКвитанцию = текущийЗапрос
+                команда.present(полотно)
+                команда.commit()
+                if let версия, let подготовка {
+                    let отправлено = DispatchTime.now().uptimeNanoseconds
+                    let задача = Task { @MainActor in
+                        await записатьПоказ(квитанция, версия, масштаб, nil, поколениеРазмера,
+                            сцена, подготовка, nil, отправлено, nil)
+                    }
+                    записьОтправки.задача = задача
+                    _ = await задача.value
+                }
+                Task { @MainActor [weak self, weak вид] in
+                    try? await Task.sleep(for: .milliseconds(350))
+                    guard let self, let вид, self.ожидаетКвитанцию == текущийЗапрос else { return }
+                    self.повторитьПриОтсутствииКвитанции(вид, запрос: текущийЗапрос, кадр: кадр)
+                }
             }
         }
 
