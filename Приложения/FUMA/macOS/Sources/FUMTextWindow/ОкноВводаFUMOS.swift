@@ -1,11 +1,18 @@
 import AppKit
 import Carbon.HIToolbox
+import FUMStructuringOperatorMemory
 
 @MainActor
 final class ОкноВводаFUMOS: NSWindowController, NSWindowDelegate, NSApplicationDelegate {
     private let полоса: Полоса
     private let поток: ПотокВводаFUMOS
     private let журнал: ЖурналВводаFUMOS?
+    private let графемы: ПрофильГрафемFUMA
+    private enum КомандаКаретки { case влево, вправо, удалить }
+    private enum Ввод {
+        case отчёты([(UInt64, UInt64)])
+        case каретка(КомандаКаретки)
+    }
     private static let пустойСнимок: Data = {
         var байты = Data(repeating: 0, count: 512)
         байты[8] = 1
@@ -13,7 +20,7 @@ final class ОкноВводаFUMOS: NSWindowController, NSWindowDelegate, NSApp
         return байты
     }()
     private var снимок = пустойСнимок
-    private var очередь: [[(UInt64, UInt64)]] = []
+    private var очередь: [Ввод] = []
     private var обработка: Task<Void, Never>?
     private var завершение = false
 
@@ -22,6 +29,11 @@ final class ОкноВводаFUMOS: NSWindowController, NSWindowDelegate, NSApp
         поток = try ПотокВводаFUMOS(исполнитель: исполнитель)
         полоса = Полоса(frame: NSRect(x: 0, y: 0, width: 720, height: 480))
         guard let ресурсы = Bundle.main.resourceURL else { throw ПотокВводаFUMOS.Отказ.недоступен }
+        let unicode = ресурсы.appending(path: "fuma/packages/правила-unicode", directoryHint: .isDirectory)
+        графемы = try ПрофильГрафемFUMA(ресурсы: .init(
+            граф: Data(contentsOf: unicode.appending(path: "поток-графем.json")),
+            таблицы: Data(contentsOf: unicode.appending(path: "таблицы.json")),
+            поискUnicode: nil))
         let опция = ресурсы.appending(path: "fuma/packages/раскладка-клавиатуры/опция-keyboard.json")
         полоса.слойОпции = try JSONDecoder().decode([Int: Полоса.Назначение].self, from: Data(contentsOf: опция))
         let окно = NSWindow(contentRect: полоса.frame,
@@ -36,14 +48,15 @@ final class ОкноВводаFUMOS: NSWindowController, NSWindowDelegate, NSApp
         полоса.autoresizingMask = [.width, .height]
         окно.contentView = полоса
         окно.makeFirstResponder(полоса)
-        полоса.принять = { [weak self] in self?.поставитьВОчередь($0) }
+        полоса.принять = { [weak self] in self?.поставитьВОчередь(.отчёты($0)) }
+        полоса.каретка = { [weak self] in self?.поставитьВОчередь(.каретка($0)) }
         полоса.указать = { [weak self] смещение in
             guard let self else { return }
             guard обработка == nil else {
                 window?.subtitle = "Дождитесь подтверждения ввода"
                 return
             }
-            поставитьВОчередь([(3, UInt64(смещение))])
+            поставитьВОчередь(.отчёты([(3, UInt64(смещение))]))
         }
     }
 
@@ -80,11 +93,34 @@ final class ОкноВводаFUMOS: NSWindowController, NSWindowDelegate, NSApp
         await поток.закрыть()
     }
 
-    private func поставитьВОчередь(_ отчёты: [(UInt64, UInt64)]) {
+    private func поставитьВОчередь(_ ввод: Ввод) {
         guard !завершение else { return }
-        очередь.append(отчёты)
+        очередь.append(ввод)
         guard обработка == nil else { return }
         обработка = Task { await обработатьВвод() }
+    }
+
+    private func отчёты(_ ввод: Ввод) throws -> [(UInt64, UInt64)] {
+        switch ввод {
+        case .отчёты(let отчёты):
+            return отчёты
+        case .каретка(let команда):
+            guard снимок[16] != 0 else { return [] }
+            let длина = Int(снимок[24])
+            let позиция = снимок[468] == 0 ? длина : Int(снимок[468]) - 1
+            let текст = try Self.прочитатьСнимок(снимок).текст
+            let границы = try графемы.границы(текст).байты
+            let слева = границы.last { $0 < позиция }
+            switch команда {
+            case .влево:
+                return слева.map { [(UInt64(3), UInt64($0))] } ?? []
+            case .вправо:
+                return границы.first { $0 > позиция }.map { [(UInt64(3), UInt64($0))] } ?? []
+            case .удалить:
+                guard let слева, let справа = границы.first(where: { $0 >= позиция }) else { return [] }
+                return [(4, UInt64(слева) | (UInt64(справа) << 32))]
+            }
+        }
     }
 
     private func обработатьВвод() async {
@@ -92,7 +128,15 @@ final class ОкноВводаFUMOS: NSWindowController, NSWindowDelegate, NSApp
         // Каждый пакет завершается отпущенными клавишами. Порция
         // создаётся в обработчике события и сохраняет порядок ввода.
         while !очередь.isEmpty {
-            let отчёты = очередь.removeFirst()
+            let ввод = очередь.removeFirst()
+            let отчёты: [(UInt64, UInt64)]
+            do {
+                отчёты = try self.отчёты(ввод)
+            } catch {
+                window?.subtitle = "FUMOS не определил границы графем"
+                continue
+            }
+            guard !отчёты.isEmpty else { continue }
             var диск = Data("FUMAINP2".utf8)
             func дописать(_ значение: UInt64) {
                 var число = значение.littleEndian
@@ -277,6 +321,14 @@ final class ОкноВводаFUMOS: NSWindowController, NSWindowDelegate, NSApp
         guard полоса.string == "A\na44" else { throw ПотокВводаFUMOS.Отказ.неверныйОтвет }
         try клавиша(kVK_Delete, "\u{7f}")
         try клавиша(kVK_Delete, "\u{7f}")
+        try клавиша(kVK_ANSI_E, "e\u{301}")
+        try клавиша(kVK_LeftArrow, "\u{f702}")
+        await обработка?.value
+        guard снимок[468] == 4 else { throw ПотокВводаFUMOS.Отказ.неверныйОтвет }
+        try клавиша(kVK_RightArrow, "\u{f703}")
+        await обработка?.value
+        guard снимок[468] == 7 else { throw ПотокВводаFUMOS.Отказ.неверныйОтвет }
+        try клавиша(kVK_Delete, "\u{7f}")
         try клавиша(kVK_ANSI_F, "ё")
         try клавиша(kVK_LeftArrow, "\u{f702}")
         await обработка?.value
@@ -319,6 +371,7 @@ final class ОкноВводаFUMOS: NSWindowController, NSWindowDelegate, NSApp
 
         var слойОпции: [Int: Назначение] = [:]
         var принять: (([(UInt64, UInt64)]) -> Void)?
+        var каретка: ((КомандаКаретки) -> Void)?
         var указать: ((Int) -> Void)?
 
         override func mouseDown(with event: NSEvent) {
@@ -446,9 +499,9 @@ final class ОкноВводаFUMOS: NSWindowController, NSWindowDelegate, NSApp
             switch event.keyCode {
             case UInt16(kVK_Return), UInt16(kVK_ANSI_KeypadEnter): отправитьКлавишу(40)
             case UInt16(kVK_Escape): отправитьКлавишу(41)
-            case UInt16(kVK_Delete) where !event.modifierFlags.contains(.command): отправитьКлавишу(42)
-            case UInt16(kVK_RightArrow) where !event.modifierFlags.contains(.command): отправитьКлавишу(79)
-            case UInt16(kVK_LeftArrow) where !event.modifierFlags.contains(.command): отправитьКлавишу(80)
+            case UInt16(kVK_Delete) where !event.modifierFlags.contains(.command): каретка?(.удалить)
+            case UInt16(kVK_RightArrow) where !event.modifierFlags.contains(.command): каретка?(.вправо)
+            case UInt16(kVK_LeftArrow) where !event.modifierFlags.contains(.command): каретка?(.влево)
             default:
                 guard event.modifierFlags.intersection([.command, .control]).isEmpty else { return }
                 if event.modifierFlags.contains(.option) {

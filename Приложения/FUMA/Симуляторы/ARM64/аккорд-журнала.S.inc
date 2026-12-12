@@ -359,6 +359,36 @@
     strb w10, [x12]
 .LdeleteDone:
     ret
+// w14 — начало, w11 — конец удаляемого диапазона.
+.LdeleteWindowRange:
+    ldr x9, [x19, #16]
+    cbz x9, .Lfailure
+    ldr x9, [x19]
+    mov x10, #61
+    add x12, x19, #24
+    madd x12, x9, x10, x12
+    ldrb w10, [x12]
+    cmp w11, w10
+    b.hi .Lfailure
+    cmp w14, w11
+    b.hs .Lfailure
+    add x13, x12, #1
+    ldrb w15, [x13, w14, uxtw]
+    and w15, w15, #0xc0
+    cmp w15, #0x80
+    b.eq .Lfailure
+    cmp w11, w10
+    b.eq .LdeleteRangeStore
+    ldrb w15, [x13, w11, uxtw]
+    and w15, w15, #0xc0
+    cmp w15, #0x80
+    b.eq .Lfailure
+.LdeleteRangeStore:
+    add x22, x19, #CHORD_OFFSET
+    sub w16, w11, w14
+    add w15, w14, #1
+    strb w15, [x22, #12]
+    b .LdeleteMoveSuffix
 #endif
 
 #ifndef FUMA_A64_UNIX_REPLAY

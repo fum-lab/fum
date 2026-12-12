@@ -38,6 +38,8 @@
     b.eq .LwindowChordScalar
     cmp x9, #3
     b.eq .LwindowChordCaret
+    cmp x9, #4
+    b.eq .LwindowChordDeleteRange
     cmp x9, #1
     b.ne .Lfailure
 #ifdef FUMA_A64_UNIX_REPLAY
@@ -68,6 +70,20 @@
     b.ne .Lfailure
     ldr x0, [x20], #8
     bl .LpositionWindowCaret
+    b .LwindowChordNext
+// Две границы UTF-8 вычисляются закреплённым графом сегментации.
+.LwindowChordDeleteRange:
+    cbnz w24, .Lfailure
+#ifdef FUMA_A64_UNIX_REPLAY
+    mov x9, x27
+#else
+    adr x9, .LhidJournal
+#endif
+    ldrb w9, [x9, #7]
+    cmp w9, #'2'
+    b.ne .Lfailure
+    ldp w14, w11, [x20], #8
+    bl .LdeleteWindowRange
     b .LwindowChordNext
 .LwindowChordScalar:
     cbnz w24, .Lfailure // Символ не входит в незавершённый аккорд.
