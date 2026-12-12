@@ -1463,6 +1463,46 @@ final class ОкноВводаFUMOS: NSWindowController, NSWindowDelegate, NSApp
         else { throw ПотокВводаFUMOS.Отказ.неверныйОтвет }
     }
 
+    func проверитьПовторГрафем() async throws {
+        let отказ = ПотокВводаFUMOS.Отказ.неверныйОтвет
+        guard let журнал else { throw отказ }
+        let повтор = журнал.количествоЗаписей > 0
+        let часть = String(repeating: "a", count: 21)
+        let основа = String(repeating: часть, count: 3)
+        let составная = основа + "е\u{308}"
+        var шаги: [(String?, String)] = [(часть, часть), (часть, часть + часть), (часть, основа)]
+        for _ in 0..<8 {
+            шаги += [("е", основа + "е"), ("\u{308}", составная), (nil, основа),
+                     ("ё", основа + "ё"), (nil, основа)]
+        }
+        шаги += [("е", основа + "е"), ("\u{308}", составная)]
+        var времена = [UInt64]()
+        for (i, шаг) in шаги.enumerated() {
+            if !повтор {
+                let начало = DispatchTime.now().uptimeNanoseconds
+                if let ввод = шаг.0 { полоса.вставить(ввод) } else { полоса.каретка?(.удалить) }
+                await обработка?.value
+                времена.append(DispatchTime.now().uptimeNanoseconds - начало)
+                guard журнал.количествоЗаписей == i + 1 else { print("Запись", i + 1, журнал.количествоЗаписей); throw отказ }
+            }
+            let кадр = Data(try журнал.прочитать(i + 1).suffix(512))
+            let длина = Int(кадр[24])
+            guard кадр[25..<(25 + длина)].elementsEqual(шаг.1.utf8),
+                  кадр[468] == 0 || Int(кадр[468]) == длина + 1 else { print("Снимок", i + 1); throw отказ }
+            if !повтор || i == шаги.count - 1 {
+                guard снимок == кадр, полоса.string.utf8.elementsEqual(шаг.1.utf8),
+                      полоса.позицияКаретки == шаг.1.utf16.count else { print("Полоса", i + 1); throw отказ }
+            }
+        }
+        guard журнал.количествоЗаписей == шаги.count,
+              try await Self.сверитьИсторию(журнал, поток: поток) == снимок else { throw отказ }
+        if !повтор {
+            времена.sort()
+            print("мкс p50/p95/max", времена[22] / 1000, времена[42] / 1000, времена[44] / 1000)
+        }
+        print("FUMA:UNIX:GRAPHEMES:\(шаги.count):\(повтор ? "REPLAY" : "INPUT"):OK")
+    }
+
     func проверитьСериюВвода(предъявление: Bool = false) async throws {
         guard let журнал, журнал.количествоЗаписей == 0 else { throw ПотокВводаFUMOS.Отказ.неверныйЗапрос }
         let отказ = ПотокВводаFUMOS.Отказ.неверныйОтвет
