@@ -162,6 +162,7 @@ final class ОкноВводаFUMOS: NSWindowController, NSWindowDelegate {
               let перенос = полоса.прямоугольникКаретки(), перенос.minY > начало.minY,
               перенос.minX == начало.minX
         else { throw ПотокВводаFUMOS.Отказ.неверныйОтвет }
+        try полоса.проверитьРастрКаретки()
         try клавиша(kVK_Escape, "\u{1b}")
         await обработка?.value
         guard полоса.string.isEmpty, снимок[16] == 0, полоса.прямоугольникКаретки() == nil
@@ -185,8 +186,50 @@ final class ОкноВводаFUMOS: NSWindowController, NSWindowDelegate {
     private final class Полоса: NSTextView {
         var принять: (([(UInt64, UInt64)]) -> Void)?
         private var ждётПробел = false
+        private var видимаКаретка = true
+        private var таймерКаретки: Timer?
         var позицияКаретки: Int? = 0 {
-            didSet { needsDisplay = true }
+            didSet { обновитьМигание() }
+        }
+
+        override func viewDidMoveToWindow() {
+            super.viewDidMoveToWindow()
+            обновитьМигание()
+        }
+
+        private func обновитьМигание() {
+            таймерКаретки?.invalidate()
+            таймерКаретки = nil
+            видимаКаретка = true
+            needsDisplay = true
+            guard window != nil, позицияКаретки != nil else { return }
+            таймерКаретки = Timer.scheduledTimer(withTimeInterval: 0.53, repeats: true) { [weak self] _ in
+                MainActor.assumeIsolated { self?.сменитьФазуКаретки() }
+            }
+        }
+
+        private func сменитьФазуКаретки() {
+            guard let каретка = прямоугольникКаретки() else { return }
+            видимаКаретка.toggle()
+            setNeedsDisplay(каретка)
+        }
+
+        func проверитьРастрКаретки() throws {
+            func растр() throws -> Data {
+                guard let снимок = bitmapImageRepForCachingDisplay(in: bounds)
+                else { throw ПотокВводаFUMOS.Отказ.неверныйОтвет }
+                cacheDisplay(in: bounds, to: снимок)
+                guard let байты = снимок.representation(using: .png, properties: [:])
+                else { throw ПотокВводаFUMOS.Отказ.неверныйОтвет }
+                return байты
+            }
+            обновитьМигание()
+            let видима = try растр()
+            сменитьФазуКаретки()
+            let скрыта = try растр()
+            сменитьФазуКаретки()
+            guard видима != скрыта, try растр() == видима
+            else { throw ПотокВводаFUMOS.Отказ.неверныйОтвет }
         }
 
         func прямоугольникКаретки() -> NSRect? {
@@ -215,7 +258,7 @@ final class ОкноВводаFUMOS: NSWindowController, NSWindowDelegate {
 
         override func draw(_ dirtyRect: NSRect) {
             super.draw(dirtyRect)
-            guard let каретка = прямоугольникКаретки(), каретка.intersects(dirtyRect) else { return }
+            guard видимаКаретка, let каретка = прямоугольникКаретки(), каретка.intersects(dirtyRect) else { return }
             NSColor.secondaryLabelColor.setFill()
             каретка.fill()
         }
