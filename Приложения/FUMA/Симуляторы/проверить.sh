@@ -299,30 +299,30 @@ fi
 portable=$(подготовитьFoundation)
 extra+=(-D FUMA_PORTABLE "$portable/ПереносимыеТипы.swift" "$src/СловариFoundation.swift" "$src/МножестваFoundation.swift")
 xcrun --sdk "$sdk" swiftc "${flags[@]}" -D FUMA_TUPLES "${extra[@]}" "$src"/{КаталогAPI,КортежиSwift,ДиапазоныТекста,ВыделениеТекста,ПотокНативныхВызовов}.swift "$b"/{ПривязкиAPI,Минимум,main}.swift -o "$dir/fum"
-if [[ -z ${2:-} || ${2:-} == --переносимые-типы ]]; then
+if [[ -z ${2:-} || ${2:-} == --переносимые-типы || ${2:-} == --эффекты-foundation ]]; then
   values=Приложения/FUMA/Привязки/Foundation/Portable
+  for family in DateInterval CharacterSet IndexSet DateComponents IndexPath Decimal URLError; do
+    bash "$values/проверить-эффекты-множеств.sh" "$dir/$program" "$family" xcrun simctl spawn -s "$id"
+    echo "$runtime $v Foundation/$family эффекты OK"
+  done
+  if [[ ${2:-} == --эффекты-foundation ]]; then exit 0; fi
+fi
+if [[ -z ${2:-} || ${2:-} == --переносимые-типы ]]; then
   check "$values/проверка.jsonl" "$values/ожидание.jsonl" "$values/переводы.json" перевод-типов 412
   bash "$values/проверить-файл.sh" "$dir/$program" "$dir/перевод-типов" xcrun simctl spawn -s "$id"
   check "$values/Время/проверка.jsonl" "$values/Время/ожидание.jsonl" "$values/Время/переводы.json" перевод-времени 707
-  bash "$values/проверить-эффекты-множеств.sh" "$dir/$program" DateInterval xcrun simctl spawn -s "$id"
   indices="$values/Индексы"
   check "$indices/проверка.jsonl" "$indices/ожидание.jsonl" "$indices/переводы.json" перевод-индексов 138 "$values/сверить-хеши.jq"
   symbols="$values/Наборы-символов"
   check "$symbols/проверка.jsonl" "$symbols/ожидание.jsonl" "$symbols/переводы.json" перевод-наборов-символов 73
-  bash "$values/проверить-эффекты-множеств.sh" "$dir/$program" CharacterSet xcrun simctl spawn -s "$id"
-  bash "$values/проверить-эффекты-множеств.sh" "$dir/$program" IndexSet xcrun simctl spawn -s "$id"
   components="$values/Компоненты-даты"
   check "$components/проверка.jsonl" "$components/ожидание.jsonl" "$components/переводы.json" перевод-компонентов-даты 271
-  bash "$components/проверить-эффекты.sh" "$dir/$program" xcrun simctl spawn -s "$id"
   paths="$values/Пути-индексов"
   check "$paths/проверка.jsonl" "$paths/ожидание.jsonl" "$paths/переводы.json" перевод-путей-индексов 47 "$values/сверить-хеши.jq"
-  bash "$values/проверить-эффекты-множеств.sh" "$dir/$program" IndexPath xcrun simctl spawn -s "$id"
   decimals="$values/Десятичные"
   check "$decimals/проверка.jsonl" "$decimals/ожидание.jsonl" "$decimals/переводы.json" перевод-десятичных 60
-  bash "$values/проверить-эффекты-множеств.sh" "$dir/$program" Decimal xcrun simctl spawn -s "$id"
   urlErrors="$values/Ошибки-URL"
   check "$urlErrors/проверка.jsonl" "$urlErrors/ожидание.jsonl" "$urlErrors/переводы.json" перевод-ошибок-URL 202 "$values/сверить-хеши.jq"
-  bash "$values/проверить-эффекты-множеств.sh" "$dir/$program" URLError xcrun simctl spawn -s "$id"
 
   for pair in Запись:записи Ресурс:ресурса; do
     folder="$values/${pair%:*}"
