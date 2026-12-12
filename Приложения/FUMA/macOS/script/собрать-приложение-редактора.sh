@@ -19,6 +19,7 @@ resources=(
     fuma/packages/{контур-ttf,растр-metal,предъявление-маски-metal}/определение.json
     Приложения/FUMA/Операторы/Лингвистика/Морфология/{границы-доски.json,README.md,образец.json}
     fuma/packages/история-версий/переход.json
+    fuma/packages/переход-сцены/результат-холста.json
     fuma/packages/правила-unicode/{поток-графем,таблицы,раскрытия,поток-нормализации,компоненты-keyboard}.json
     fuma/packages/перенос-диапазона-правки/определение.json
     fuma/packages/интервал-монотонных-часов/определение.json

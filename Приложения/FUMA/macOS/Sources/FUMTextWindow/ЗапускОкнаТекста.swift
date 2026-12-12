@@ -74,11 +74,14 @@ enum ЗапускОкнаТекста {
             return
         }
         let штатныйЗапускUnix = аргументы.isEmpty && основнойUnix
-        let командыОкнаFUMOS = ["--окно-fumos-unix", "--проверить-окно-fumos-unix", "--проверить-восстановление-fumos-unix", "--проверить-предел-полосы-fumos-unix", "--проверить-предъявление-fumos-unix"]
+        let потокРезультатов = аргументы.count == 4 && аргументы[0] == "--окно-fumos-unix"
+            && аргументы[3] == "--поток-результатов"
+        let командыОкнаFUMOS = ["--окно-fumos-unix", "--проверить-окно-fumos-unix", "--проверить-восстановление-fumos-unix", "--проверить-предел-полосы-fumos-unix", "--проверить-предъявление-fumos-unix", "--проверить-результат-fumos-unix"]
         let команда = штатныйЗапускUnix ? "--окно-fumos-unix" : аргументы.first
         if let команда, командыОкнаFUMOS.contains(команда) {
             do {
-                guard штатныйЗапускUnix || аргументы.count == 1 || (аргументы.count == 3 && аргументы[1] == "--история" &&
+                guard штатныйЗапускUnix || (аргументы.count == 1 && команда != "--проверить-результат-fumos-unix") ||
+                    ((аргументы.count == 3 || потокРезультатов) && аргументы[1] == "--история" &&
                         аргументы[2].hasPrefix("/")),
                       let исполнитель = Bundle.main.url(forAuxiliaryExecutable: "fum-replay-input")
                 else { throw ПотокВводаFUMOS.Отказ.неверныйЗапрос }
@@ -95,13 +98,17 @@ enum ЗапускОкнаТекста {
                         attributes: [.posixPermissions: 0o700])
                     каталог = история
                 } else {
-                    каталог = аргументы.count == 3 ? URL(filePath: аргументы[2], directoryHint: .isDirectory) : nil
+                    каталог = аргументы.count >= 3 ? URL(filePath: аргументы[2], directoryHint: .isDirectory) : nil
                 }
                 let окно = try ОкноВводаFUMOS(исполнитель: исполнитель, каталог: каталог)
                 try await окно.восстановить()
                 if команда == "--проверить-окно-fumos-unix" {
                     try await окно.проверить()
                     print("FUMA:UNIX:INPUT:WINDOW:OK")
+                } else if команда == "--проверить-результат-fumos-unix" {
+                    try await окно.проверить()
+                    try await окно.обслужитьРезультатыХолста()
+                    try окно.проверитьЦелевойТекст()
                 } else if команда == "--проверить-предел-полосы-fumos-unix" {
                     try await окно.проверитьПределПолосы()
                     print("FUMA:UNIX:INPUT:CAPACITY:OK 254")
@@ -121,6 +128,15 @@ enum ЗапускОкнаТекста {
                             } catch {
                                 FileHandle.standardError.write(Data("Предъявление FUMOS: \(error)\n".utf8))
                                 exit(2)
+                            }
+                        }
+                    }
+                    if потокРезультатов {
+                        Task {
+                            do {
+                                try await окно.обслужитьРезультатыХолста()
+                            } catch {
+                                FileHandle.standardError.write(Data("Поток результатов FUMOS: \(error)\n".utf8))
                             }
                         }
                     }

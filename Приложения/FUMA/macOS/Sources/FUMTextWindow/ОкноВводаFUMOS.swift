@@ -1,7 +1,9 @@
 import AppKit
 import Carbon.HIToolbox
+import CryptoKit
 import FUMStructuringOperatorMemory
 import IOKit.hidsystem
+import Metal
 
 @MainActor
 final class ОкноВводаFUMOS: NSWindowController, NSWindowDelegate, NSApplicationDelegate {
@@ -21,6 +23,11 @@ final class ОкноВводаFUMOS: NSWindowController, NSWindowDelegate, NSApp
         return байты
     }()
     private var снимок = пустойСнимок
+    private var редакцияЗапроса = 0
+    private var редакцияХолста = 0
+    private let результатХолста = NSImageView()
+    private var текстРезультатаХолста: String?
+    private var рендерРезультата: РендерСтрокиMetal?
     private var очередь: [Ввод] = []
     private var обработка: Task<Void, Never>?
     private var переходНаПолныйЭкран = false
@@ -52,6 +59,16 @@ final class ОкноВводаFUMOS: NSWindowController, NSWindowDelegate, NSApp
         холст.wantsLayer = true
         холст.layer?.backgroundColor = Полоса.цветХолста.cgColor
         полоса.autoresizingMask = [.width, .height]
+        результатХолста.imageAlignment = .alignTop
+        результатХолста.imageScaling = .scaleProportionallyUpOrDown
+        результатХолста.translatesAutoresizingMaskIntoConstraints = false
+        холст.addSubview(результатХолста)
+        NSLayoutConstraint.activate([
+            результатХолста.leadingAnchor.constraint(equalTo: холст.leadingAnchor),
+            результатХолста.trailingAnchor.constraint(equalTo: холст.trailingAnchor),
+            результатХолста.topAnchor.constraint(equalTo: холст.topAnchor),
+            результатХолста.bottomAnchor.constraint(equalTo: холст.bottomAnchor),
+        ])
         холст.addSubview(полоса)
         окно.contentView = холст
         окно.makeFirstResponder(полоса)
@@ -185,6 +202,9 @@ final class ОкноВводаFUMOS: NSWindowController, NSWindowDelegate, NSApp
                 let новыйСнимок = результат.subdata(in: 1024..<1536)
                 let вид = try Self.прочитатьСнимок(новыйСнимок)
                 try журнал?.добавить(ввод: диск.prefix(512), снимок: новыйСнимок)
+                if Data(вид.текст.utf8) != Data(try Self.прочитатьСнимок(снимок).текст.utf8) {
+                    редакцияЗапроса = журнал?.количествоЗаписей ?? редакцияЗапроса + 1
+                }
                 показать(новыйСнимок, вид: вид)
                 window?.subtitle = ""
             } catch {
@@ -200,6 +220,7 @@ final class ОкноВводаFUMOS: NSWindowController, NSWindowDelegate, NSApp
         let основание = номер > 1 ? Data(try журнал.прочитать(номер - 1).suffix(512)) : Self.пустойСнимок
         let восстановлен = try await Self.повторитьЗапись(try журнал.прочитать(номер),
             основание: основание, поток: поток)
+        редакцияЗапроса = try журнал.редакцияТекста(восстановлен)
         показать(восстановлен, вид: try Self.прочитатьСнимок(восстановлен))
     }
 
@@ -293,6 +314,152 @@ final class ОкноВводаFUMOS: NSWindowController, NSWindowDelegate, NSApp
         полоса.позицияКаретки = виденТекст ? вид.каретка : nil
         полоса.drawsBackground = виденТекст
         открытьПолноэкранныйХолст()
+    }
+
+    private struct РесурсРезультата: Codable {
+        let адрес, формат: String
+    }
+
+    private struct ПредложениеРезультата: Codable {
+        let основание, запрос: Int
+        let ресурс: РесурсРезультата
+    }
+
+    private struct ПакетРезультата: Decodable {
+        let предложение: ПредложениеРезультата
+        let текст: String?
+    }
+
+    private struct ВходПерехода: Encodable {
+        let текущаяРедакцияХолста, текущаяРедакцияЗапроса: Int
+        let предложение: ПредложениеРезультата
+    }
+
+    private struct КвитанцияРезультата: Codable {
+        var редакция: Int? = nil
+        var отказ: String? = nil
+    }
+
+    func обслужитьРезультатыХолста() async throws {
+        guard let ресурс = Bundle.main.resourceURL?.appending(path: "fuma/packages/переход-сцены/результат-холста.json")
+        else { throw ПотокВводаFUMOS.Отказ.недоступен }
+        let граф = try ОпределениеОператора.разобрать(Data(contentsOf: ресурс))
+        let декодировщик = JSONDecoder()
+        let кодировщик = JSONEncoder()
+        var строка = Data()
+        for try await байт in FileHandle.standardInput.bytes {
+            if байт != 10 {
+                guard строка.count < 8192 else { throw ПотокВводаFUMOS.Отказ.неверныйЗапрос }
+                строка.append(байт)
+                continue
+            }
+            guard !строка.isEmpty else { continue }
+            let ответ: КвитанцияРезультата
+            do {
+                let пакет = try декодировщик.decode(ПакетРезультата.self, from: строка)
+                let вход = ВходПерехода(текущаяРедакцияХолста: редакцияХолста,
+                    текущаяРедакцияЗапроса: редакцияЗапроса, предложение: пакет.предложение)
+                let данные = try кодировщик.encode(вход)
+                let результат = try AutomationExecutor.выполнить(граф,
+                    вход: .текст(String(decoding: данные, as: UTF8.self))).результат
+                guard case .текст(let json) = результат else { throw ПотокВводаFUMOS.Отказ.неверныйОтвет }
+                let переход = try декодировщик.decode(КвитанцияРезультата.self, from: Data(json.utf8))
+                if let редакция = переход.редакция {
+                    let ресурс = пакет.предложение.ресурс
+                    if ресурс.формат != "text/plain" {
+                        ответ = КвитанцияРезультата(отказ: "формат-не-предъявляется")
+                    } else if let текст = пакет.текст, Self.адресТекста(текст) == ресурс.адрес {
+                        if let изображение = try? кадрРезультатаMetal(текст) {
+                            результатХолста.image = изображение
+                            текстРезультатаХолста = текст
+                            редакцияХолста = редакция
+                            if let рамка = window?.contentView?.bounds {
+                                полоса.frame = NSRect(x: 0, y: 0, width: рамка.width, height: min(160, рамка.height))
+                                полоса.autoresizingMask = [.width, .maxYMargin]
+                            }
+                            ответ = переход
+                        } else {
+                            ответ = КвитанцияРезультата(отказ: "отказ-кадра-metal")
+                        }
+                    } else {
+                        ответ = КвитанцияРезультата(отказ: "расхождение-адреса-ресурса")
+                    }
+                } else {
+                    ответ = переход
+                }
+            } catch {
+                ответ = КвитанцияРезультата(отказ: "неверный-пакет")
+            }
+            строка.removeAll(keepingCapacity: true)
+            let квитанция = try кодировщик.encode(ответ) + Data([10])
+            try await Task.detached {
+                try FileHandle.standardOutput.write(contentsOf: квитанция)
+            }.value
+        }
+        guard строка.isEmpty else { throw ПотокВводаFUMOS.Отказ.неверныйЗапрос }
+    }
+
+    private static func адресТекста(_ текст: String) -> String {
+        "sha256:" + SHA256.hash(data: Data(текст.utf8)).map { String(format: "%02x", $0) }.joined()
+    }
+
+    private func кадрРезультатаMetal(_ текст: String) throws -> NSImage {
+        guard let ресурсы = Bundle.main.resourceURL else { throw ПотокВводаFUMOS.Отказ.недоступен }
+        func программа(_ путь: String) throws -> ОпределениеОператора {
+            try ОпределениеОператора.разобрать(Data(contentsOf: ресурсы.appending(path: "fuma/packages/" + путь)))
+        }
+        let рендер: РендерСтрокиMetal
+        if let рендерРезультата {
+            рендер = рендерРезультата
+        } else {
+            let шрифт = ресурсы.appending(path: "Приложения/FUMA/Операторы/Шрифт/Ресурсы/Synthax-Regular.ttf")
+            рендер = try РендерСтрокиMetal(шрифт: Data(contentsOf: шрифт),
+                метрики: программа("метрики-ttf/определение.json"), контур: программа("контур-ttf/определение.json"),
+                размещение: программа("текстовый-буфер/кадр-строки.json"), шейдер: программа("растр-metal/определение.json"),
+                разбиение: (программа("текстовый-буфер/разложить-строки.json"), программа("текстовый-буфер/видимые-строки.json")))
+            рендерРезультата = рендер
+        }
+        let размер = SIMD2(720, 480)
+        let кадр = try рендер.кадрСтроки(текст, выделение: 0..<0, ширина: размер.x, высота: размер.y,
+            размер: 24, х: 24, база: 48, поле: 24, границыUTF8: графемы.границы(текст).байты,
+            профильГрафем: графемы.идентичность)
+        let устройство = кадр.растр.устройство
+        let описание = MTLTextureDescriptor.texture2DDescriptor(pixelFormat: .bgra8Unorm,
+            width: размер.x, height: размер.y, mipmapped: false)
+        описание.usage = [.shaderWrite]
+        guard let текстура = устройство.makeTexture(descriptor: описание),
+              let команда = устройство.makeCommandQueue()?.makeCommandBuffer()
+        else { throw РастрMetal.Ошибка.устройство }
+        let показ = try ПредъявлениеМаскиMetal(программа: программа("предъявление-маски-metal/определение.json"),
+            устройство: устройство)
+        try показ.записать(кадр.растр, в: текстура, команда: команда,
+            геометрияЛиста: кадр.геометрияЛиста(дляТекстуры: размер))
+        let копия = try ПредъявлениеМаскиMetal.снятьТекстуру(текстура, команда: команда)
+        команда.commit()
+        команда.waitUntilCompleted()
+        let снимок = try копия.прочитать()
+        let формат = CGBitmapInfo.byteOrder32Little.union(CGBitmapInfo(rawValue: CGImageAlphaInfo.noneSkipFirst.rawValue))
+        guard let провайдер = CGDataProvider(data: снимок.bgra as CFData),
+              let изображение = CGImage(width: снимок.ширина, height: снимок.высота,
+                bitsPerComponent: 8, bitsPerPixel: 32, bytesPerRow: снимок.ширина * 4,
+                space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: формат,
+                provider: провайдер, decode: nil, shouldInterpolate: true, intent: .defaultIntent)
+        else { throw ПотокВводаFUMOS.Отказ.неверныйОтвет }
+        return NSImage(cgImage: изображение, size: NSSize(width: снимок.ширина, height: снимок.высота))
+    }
+
+    func проверитьЦелевойТекст() throws {
+        guard редакцияХолста == 2, текстРезультатаХолста == "Исправленный результат\n",
+              let растр = результатХолста.image?.cgImage(forProposedRect: nil, context: nil, hints: nil),
+              растр.width == 720, растр.height == 480,
+              let копия = растр.dataProvider?.data,
+              полоса.string == "A\na\n", редакцияЗапроса == 21,
+              результатХолста.superview === полоса.superview, полоса.frame.height == 160
+        else { throw ПотокВводаFUMOS.Отказ.неверныйОтвет }
+        let пиксели = копия as Data
+        guard stride(from: 4, to: пиксели.count, by: 4).contains(where: {
+            пиксели[$0] != пиксели[0] || пиксели[$0 + 1] != пиксели[1] || пиксели[$0 + 2] != пиксели[2]
+        }) else { throw ПотокВводаFUMOS.Отказ.неверныйОтвет }
     }
 
     func проверитьВосстановление() throws {
