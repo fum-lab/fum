@@ -39,9 +39,18 @@ public struct РендерСтрокиMetal {
         fileprivate let запросРазбиенияСтрок: ЗапросРазбиенияСтрокFUMA?
     }
 
-    private struct ЗапросРазмещения: Encodable, Hashable, Sendable {
+    private struct ЗапросРазмещения: Hashable, Sendable {
         let продвижения: [Int32]
         let единицНаEm, размер, х, база, начало, конец: Int
+
+        var узел: УзелОпределения {
+            .объект([
+                "продвижения": .массив(продвижения.map { .целое(Int($0)) }),
+                "единицНаEm": .целое(единицНаEm), "размер": .целое(размер),
+                "х": .целое(х), "база": .целое(база),
+                "начало": .целое(начало), "конец": .целое(конец),
+            ])
+        }
     }
 
     private struct Размещение: Decodable, Sendable {
@@ -422,8 +431,7 @@ public struct РендерСтрокиMetal {
         if let готовое = предыдущиеРазмещения[запрос] {
             план = готовое
         } else {
-            let вход = String(decoding: try каноническиеДанные(запрос), as: UTF8.self)
-            let ответ = try AutomationExecutor.выполнить(размещение, вход: .текст(вход)).результат
+            let ответ = try AutomationExecutor.выполнить(размещение, узелJSON: запрос.узел).результат
             guard case .текст(let json) = ответ else { throw РастрMetal.Ошибка.команда }
             план = try JSONDecoder().decode(Размещение.self, from: Data(json.utf8))
             guard план.позиции.count == глифы.count + 1, план.низ >= 0, план.верх >= план.низ
