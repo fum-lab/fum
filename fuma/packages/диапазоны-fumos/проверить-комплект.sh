@@ -13,6 +13,29 @@ case "$(uname -sm)" in
         ;;
     *) printf '%s\n' 'Нужна macOS ARM64 или Linux ARM64' >&2; exit 2 ;;
 esac
+required=(
+    Ревизия проверить-комплект.sh Проверка.md
+    bin/macos-arm64/fum-history bin/linux-arm64/fum-history
+    архив/сегмент.fumobs ссылки.json ответы.json новый-вход.json новое-ожидание.json
+)
+
+manifest_error() {
+    printf 'SHA256SUMS должен однозначно покрывать все файлы комплекта.\n' >&2
+    exit 65
+}
+
+[[ -f $bundle/SHA256SUMS && ! -L $bundle/SHA256SUMS ]] || manifest_error
+listed=$(LC_ALL=C awk '
+    length($0) < 67 || substr($0, 1, 64) !~ /^[0-9a-f]+$/ || substr($0, 65, 2) != "  " { exit 1 }
+    { print substr($0, 67) }
+' "$bundle/SHA256SUMS" | LC_ALL=C sort) || manifest_error
+[[ $listed == "$(printf '%s\n' "${required[@]}" | LC_ALL=C sort)" ]] || manifest_error
+for directory in bin bin/macos-arm64 bin/linux-arm64 архив; do
+    [[ -d $bundle/$directory && ! -L $bundle/$directory ]] || manifest_error
+done
+for name in "${required[@]}"; do
+    [[ -f $bundle/$name && ! -L $bundle/$name ]] || manifest_error
+done
 (cd "$bundle" && shasum -a 256 -c SHA256SUMS >&2)
 scratch=$(cd "$(mktemp -d)" && pwd -P)
 printf 'Каталог проверки: %s\n' "$scratch" >&2
