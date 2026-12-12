@@ -6,7 +6,37 @@ family=${1:?Нужно семейство Foundation}
 shift
 exact=false
 dir=$(dirname "$0")
+if [[ $family == --чужие-курсоры ]]; then
+    translated=${1:?Нужен перевод индексов}
+    shift
+    inputs="$dir/Индексы/проверка.jsonl"
+    expected="$dir/Индексы/ожидание.jsonl"
+    ids='["116","117","120"]'
+    if [[ $translated == --пары ]]; then
+        jq -cse --argjson ids "$ids" '
+          map(select(.id as $i | $ids|index($i))) |
+          if map(.id)==$ids then map([."операция","FUMA.IndexSet.1"]) else error("Нет сравнений курсоров") end' "$inputs"
+        exit
+    fi
+    rows=$(jq -cS --argjson ids "$ids" '
+      if .id as $i | $ids|index($i) then {id,"ошибка":"ошибка-api","сбой":{"домен":"FUMA.IndexSet","код":1}}
+      else . end' "$expected")
+    verify(){
+      jq -c --argjson ids "$ids" '
+        if .id as $i | $ids|index($i) then ."аргументы"."2"="@emptyCursor" else . end' "$inputs" |
+        "$@" | jq -cSe -s -f "$dir/сверить-хеши.jq" | cmp <(printf '%s\n' "$rows") -
+    }
+    verify "$@" "$fum" --поток-нативных-вызовов
+    verify "$@" "$translated"
+    echo "IndexSet 138/138, чужие курсоры OK"
+    exit
+fi
 if [[ $family == --все || $family == --отказы ]]; then
+    launcher=("$@")
+    if [[ ${1:-} == --по-сигнатурам ]]; then launcher=("${@:2}"); fi
+    keys=$(jq -ces --slurpfile m "$dir/ключи.json" '
+      map(."операция") | unique | map(select(.!="освободить-значение")) |
+      select(length==1122 and (map(select(startswith("Foundation.")))==($m[0]."ключи"|sort)))' "$dir"/{,*/}проверка.jsonl)
     failures=$(
       for input in "$dir"/{,*/}проверка.jsonl; do
         jq -cse --slurpfile expected "${input%/*}/ожидание.jsonl" '
@@ -16,21 +46,26 @@ if [[ $family == --все || $family == --отказы ]]; then
           else error("Расхождение идентификаторов в " + input_filename) end' "$input" || exit 1
       done | jq -cse 'if length==10 and (add|length)==33 then add else error("Изменился набор отказов Portable") end'
     )
-    jq -cn --argjson failures "$failures" '
-      ($failures|map(.[0])|unique[]) |
+    extra=$(bash "$0" "$fum" --чужие-курсоры --пары)
+    failures=$(jq -c --argjson extra "$extra" '. + $extra' <<< "$failures")
+    jq -cn --argjson keys "$keys" '
+      $keys[] |
       {id: .,"операция":"каталог-функций","аргументы":{"префикс":.,"отказы":"да","начало":"0"}}' |
-      "$@" "$fum" --поток-нативных-вызовов |
-      jq -es --argjson failures "$failures" '
-        if map(.id) != ($failures|map(.[0])|unique) then error("Расхождение ответов каталога") else . end |
+      ${launcher[@]+"${launcher[@]}"} "$fum" --поток-нативных-вызовов |
+      jq -es --argjson keys "$keys" --argjson failures "$failures" '
+        if map(.id) != $keys then error("Расхождение ответов каталога") else . end |
         map(.id as $op | ."результат"|fromjson|[."функции"[]|select(."операция"==$op)] |
           if length==1 and (.[0]|has("эффекты")|not) then .[0] else error($op) end) |
         INDEX(."операция") as $catalog |
+        [ .[] | ."операция" as $op | ."отказы" | del(."состояние") | keys[] | [$op,.] ] as $declared |
+        ($declared - $failures) as $missing |
+        if ($missing|length)>0 then error("Нет отрицательных примеров " + ($missing|tostring)) else . end |
         [$failures[] | . as [$op,$key] | $catalog[$op]."отказы" as $rule |
           select(($rule[$key] | type!="string" or length==0) or
             ($key=="FUMA.Dictionary.1" and $rule[$key]!="разные-длины-массивов") or
             ($key=="FUMA.Dictionary.2" and $rule[$key]!="повтор-ключа"))] |
         if length>0 then error("Не подтверждены отказы " + (unique|tostring))
-        else {"ответов":($failures|length),"операций":($catalog|length),"пар":($failures|unique|length)} end' >&2
+        else {"ответов":($failures|length),"операций":($failures|map(.[0])|unique|length),"пар":($failures|unique|length)} end' >&2
     if [[ $family == --отказы ]]; then exit 0; fi
 fi
 if [[ $family == --все ]]; then

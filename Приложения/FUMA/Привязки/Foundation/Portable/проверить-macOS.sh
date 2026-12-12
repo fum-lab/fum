@@ -37,6 +37,7 @@ flags=(-swift-version 6 -strict-concurrency=complete -warnings-as-errors
     fi
     xcrun swiftc "${flags[@]}" "$source" -o "$work/$family"
     "$work/$family" < "$input" | jq "${filter[@]}" | cmp "$expected" -
+    if [[ $family == Индексы ]]; then bash "$d/проверить-эффекты-множеств.sh" "$fum" --чужие-курсоры "$work/$family"; fi
     echo "Foundation/$family macOS $count/$count"
   done
 }
