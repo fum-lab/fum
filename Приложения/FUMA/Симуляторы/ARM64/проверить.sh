@@ -4859,8 +4859,14 @@ case "${1:-}" in
             [[ $(wc -c < "$scratch/экспорт.raw") -eq 4096 ]]
             disk="$scratch/гость.raw"
             cp "$scratch/экспорт.raw" "$disk"
-            /usr/bin/perl -e 'print "FUMAINP2", pack("Q<3", 1, 2, 0x451), "\0" x 480' |
-                dd of="$disk" bs=512 count=1 conv=notrunc 2>/dev/null
+            # После ё вставляем A + кольцо, ставим каретку между скалярами
+            # и удаляем всю графему по сохранённому диапазону UTF-8.
+            /usr/bin/perl -e '
+                my $input = "FUMAINP2" . pack("Q<", 5);
+                $input .= pack("Q<2", 2, $_) for (0x451, 0x41, 0x030a);
+                $input .= pack("Q<2", 3, 7) . pack("Q<L<2", 4, 6, 9);
+                print $input, "\0" x (512 - length($input));
+            ' | dd of="$disk" bs=512 count=1 conv=notrunc 2>/dev/null
             "$editor" --повторить-ввод-fumos < "$disk" > "$scratch/эталон-unix.raw"
             bounded "$output/vz" --проверить-arm64 "$output/$stem.Image" "$disk" --запись-и-графика |
                 cmp <(printf 'FUMA:VZ:PSCI:OFF\n') -
