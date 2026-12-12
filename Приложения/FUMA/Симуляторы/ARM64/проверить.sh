@@ -5004,6 +5004,23 @@ case "${1:-}" in
                 print "FUMAINP2", pack("Q<9", 4, 2, 0x78, 0, 40 << 16, 0, 0, 2, 0x79), "\0" x 432;
             ' | dd of="$disk" bs=512 count=1 conv=notrunc 2>/dev/null
             bounded "$scratch/frame" "$output/$stem.Image" "$output/полоса-с-переносом.png" "$disk" полоса-каретка-перенос
+
+            disk="$scratch/полоса-мягкий-перенос.raw"
+            /usr/bin/perl -e '
+                my $text = (" " x 72) . "x";
+                my $input = "FUMAINP2" . pack("Q<3", 1, 3, 71);
+                my $snapshot = pack("Q<3C", 0, 1, 1, length($text)) . $text;
+                $snapshot .= "\0" x (512 - length($snapshot));
+                substr($snapshot, 468, 3) = pack("C3", 1, 0, 1);
+                print $input, "\0" x (512 - length($input)), $snapshot, "\0" x 3072;
+            ' > "$disk"
+            expected="$scratch/полоса-мягкий-перенос-ожидание.raw"
+            cp "$disk" "$expected"
+            dd if="$disk" of="$expected" bs=512 skip=1 seek=2 count=1 conv=notrunc 2>/dev/null
+            printf '\110' | dd of="$expected" bs=1 seek=$((1024 + 468)) conv=notrunc 2>/dev/null
+            bounded "$scratch/frame" "$output/$stem.Image" "$output/полоса-мягкий-перенос.png" \
+                "$disk" полоса-каретка-мягкий-перенос
+            cmp "$expected" "$disk"
             exit 0
         fi
 
