@@ -264,7 +264,7 @@ struct ПолотноКадраMetal {
             if готовитОтправку { нуженСледующийКадр = true }
             else { вид.needsDisplay = true }
         }
-        private var былПовтор = false
+        private var повторы = ПредъявлениеFUMA.ПовторыПоказа()
         private var ожидаетКвитанцию: Int?
         private var времяПоследнегоПоказа: Double?
         private var мигание: Task<Void, Never>?
@@ -305,7 +305,7 @@ struct ПолотноКадраMetal {
         }
 
         func разрешитьПовтор() {
-            былПовтор = false
+            повторы = .init()
         }
 
         private func остановитьМигание() {
@@ -335,10 +335,10 @@ struct ПолотноКадраMetal {
         }
 
         private func повторитьПриОтсутствииКвитанции(_ вид: MTKView, запрос номер: Int, кадр: Int) {
-            guard активен, запрос == номер, вход.номерКадра == кадр, !былПовтор,
-                  вид.window?.occlusionState.contains(.visible) == true else { return }
-            былПовтор = true
-            вид.needsDisplay = true
+            guard активен, вход.номерКадра == кадр,
+                  вид.window?.occlusionState.contains(.visible) == true,
+                  повторы.разрешить(запрос: номер, текущий: запрос) else { return }
+            запроситьПоказ(вид)
         }
 
         func draw(in вид: MTKView) {

@@ -118,6 +118,20 @@ public struct ПредъявлениеFUMA: Codable, Equatable, Sendable {
             отправка: nil, снимок: nil, позицияИстории: позицияИстории, сцена: сцена)
     }
 
+    public struct ПовторыПоказа: Sendable {
+        private var последнийЗапрос: Int?
+        private var число = 0
+
+        public init() {}
+
+        public mutating func разрешить(запрос: Int, текущий: Int) -> Bool {
+            guard запрос == текущий, последнийЗапрос != запрос, число < 3 else { return false }
+            последнийЗапрос = запрос
+            число += 1
+            return true
+        }
+    }
+
     public static func новееПоследнего(время: Double, последнего: Double?) -> Bool {
         время.isFinite && время > (последнего ?? 0)
     }
