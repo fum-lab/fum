@@ -202,7 +202,7 @@ struct КаталогAPI: Sendable {
         case значениеПутиИндексов, изменениеПутиИндексов, хешПутиИндексов, перемешиваниеПутиИндексов
         case чтениеПоляДаты, записьПоляДаты, значениеПеречисленияКалендаря
         case десятичноеЗначение, изменениеДесятичного
-        case данныеЧасовыхПоясов, настройкиКалендаря
+        case данныеЧасовыхПоясов, настройкиКалендаря, изменениеПоясаКалендаря
         case значениеНабораСимволов, изменениеНабораСимволов
         case значениеМножестваИндексов, изменениеМножестваИндексов
         case изменениеДаты, проверенныйИнтервалDate, изменениеИнтервалаDate
@@ -318,6 +318,8 @@ struct КаталогAPI: Sendable {
                 признаки = ("нечистая", "нет", "изменение-первого-аргумента", "изменение-десятичного")
             case .данныеЧасовыхПоясов:
                 признаки = ("нечистая", "чтение-состояния-процесса", "нет", "версия-данных-часовых-поясов")
+            case .изменениеПоясаКалендаря:
+                признаки = ("нечистая", "чтение-состояния-процесса", "изменение-первого-аргумента", "настройки-календаря-процесса")
             case .настройкиКалендаря:
                 признаки = ("нечистая", "чтение-состояния-процесса", "нет", "настройки-календаря-процесса")
             case .значениеКодаОшибкиURL:
@@ -628,6 +630,50 @@ struct КаталогAPI: Sendable {
                        "{ $0.\(метод)($1) } as @Sendable (inout CharacterSet, CharacterSet) -> Void",
                        .изменениеНабораСимволов, изменяет: true)
             }
+            задать("Foundation.Date.==(Date,Date)", "Bool",
+                   "{ $0 == $1 } as @Sendable (Date, Date) -> Bool", .явныйИнтервалDate)
+            задать("Foundation.DateComponents.value(DateComponents,Calendar.Component)", "Int?",
+                   "{ $0.value(for: $1) } as @Sendable (DateComponents, Calendar.Component) -> Int?", .чтениеПоляДаты)
+            задать("Foundation.DateComponents.setValue(DateComponents,Int?,Calendar.Component) mutating", "Void",
+                   "{ $0.setValue($1, for: $2) } as @Sendable (inout DateComponents, Int?, Calendar.Component) -> Void",
+                   .записьПоляДаты, изменяет: true)
+
+            // Календарь и пояс могут следовать настройкам процесса. По одной сигнатуре
+            // нельзя отличить такой аргумент от фиксированного значения.
+            задать("Foundation.Calendar.timeZone(Calendar,TimeZone) set", "Void",
+                   "{ $0.timeZone = $1 } as @Sendable (inout Calendar, TimeZone) -> Void",
+                   .изменениеПоясаКалендаря, изменяет: true)
+            for (тип, поле, результат) in [("Calendar", "identifier", "Calendar.Identifier"),
+                                            ("Calendar", "timeZone", "TimeZone"),
+                                            ("DateComponents", "calendar", "Calendar?"),
+                                            ("DateComponents", "timeZone", "TimeZone?")] {
+                задать("Foundation.\(тип).\(поле)(\(тип))", результат,
+                       "{ $0.\(поле) } as @Sendable (\(тип)) -> \(результат)", .настройкиКалендаря)
+            }
+            for знак in ["==", "!="] {
+                задать("Foundation.DateComponents.\(знак)(DateComponents,DateComponents)", "Bool",
+                       "{ $0 \(знак) $1 } as @Sendable (DateComponents, DateComponents) -> Bool", .настройкиКалендаря)
+            }
+            let меткиДаты = ["calendar", "timeZone", "era", "year", "month", "day", "hour", "minute", "second",
+                             "nanosecond", "weekday", "weekdayOrdinal", "quarter", "weekOfMonth", "weekOfYear", "yearForWeekOfYear"]
+            let типыДаты = ["Calendar?", "TimeZone?"] + Array(repeating: "Int?", count: меткиДаты.count - 2)
+            let параметрыДаты = zip(меткиДаты, типыДаты).map { "\($0):\($1)" }.joined(separator: ",")
+            let аргументыДаты = меткиДаты.enumerated().map { "\($1): $\($0)" }.joined(separator: ", ")
+            задать("Foundation.DateComponents.init(\(параметрыДаты))", "DateComponents",
+                   "{ DateComponents(\(аргументыДаты)) } as @Sendable (\(типыДаты.joined(separator: ", "))) -> DateComponents",
+                   .настройкиКалендаря)
+            задать("Foundation.DateComponents.date(DateComponents)", "Date?",
+                   "{ $0.date } as @Sendable (DateComponents) -> Date?", .данныеЧасовыхПоясов)
+            задать("Foundation.DateComponents.isValidDate(DateComponents)", "Bool",
+                   "{ $0.isValidDate } as @Sendable (DateComponents) -> Bool", .данныеЧасовыхПоясов)
+            задать("Foundation.DateComponents.isValidDate(DateComponents,Calendar)", "Bool",
+                   "{ $0.isValidDate(in: $1) } as @Sendable (DateComponents, Calendar) -> Bool", .данныеЧасовыхПоясов)
+            задать("Foundation.TimeZone.init(secondsFromGMT:Int)", "TimeZone?",
+                   "{ TimeZone(secondsFromGMT: $0) } as @Sendable (Int) -> TimeZone?", .данныеЧасовыхПоясов)
+            задать("Foundation.TimeZone.identifier(TimeZone)", "String",
+                   "{ $0.identifier } as @Sendable (TimeZone) -> String", .данныеЧасовыхПоясов)
+            задать("Foundation.TimeZone.==(TimeZone,TimeZone)", "Bool",
+                   "{ $0 == $1 } as @Sendable (TimeZone, TimeZone) -> Bool", .данныеЧасовыхПоясов)
             задать("Foundation.TimeZone.init(identifier:String)", "TimeZone?",
                    "{ TimeZone(identifier: $0) } as @Sendable (String) -> TimeZone?", .данныеЧасовыхПоясов)
             задать("Foundation.TimeZone.secondsFromGMT(TimeZone,Date)", "Int",

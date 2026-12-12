@@ -32,17 +32,32 @@ jq -cn --arg prefix "$prefix" --argjson keys "$keys" --argjson exact "$exact" '
       if test("^Foundation[.]Calendar[.](Component|Identifier)[.][a-zA-Z0-9]+[(][)]$") or
          test("^Foundation[.]Calendar[.](Component|Identifier)[.](!=|==)[(]") then
         pure("значение-перечисления-Calendar")
-      elif startswith("Foundation.DateComponents.") and endswith(" set") then
+      elif . == "Foundation.Calendar.timeZone(Calendar,TimeZone) set" then
+        process_read("настройки-календаря-процесса") + {"состояние":"изменение-первого-аргумента"}
+      elif . == "Foundation.DateComponents.setValue(DateComponents,Int?,Calendar.Component) mutating" or
+           (startswith("Foundation.DateComponents.") and endswith(" set")) then
         {"чистота":"нечистая","вводВывод":"нет","состояние":"изменение-первого-аргумента","основание":"запись-поля-DateComponents"}
       elif test("^Foundation[.]DateComponents[.](era|year|month|day|hour|minute|second|nanosecond|weekday|weekdayOrdinal|quarter|weekOfMonth|weekOfYear|yearForWeekOfYear|dayOfYear|isLeapMonth)[(]DateComponents[)]$") then
         pure("чтение-поля-DateComponents")
-      elif endswith(" set") or endswith(" mutating") then
-        {"чистота":"нечистая","вводВывод":"неизвестно","состояние":"изменение-первого-аргумента","основание":"регистрация-inout"}
+      elif . == "Foundation.DateComponents.value(DateComponents,Calendar.Component)" then
+        pure("чтение-поля-DateComponents")
+      elif . == "Foundation.Date.==(Date,Date)" then pure("явный-интервал-Date")
+      elif startswith("Foundation.DateComponents.init(calendar:") or
+           IN("Foundation.Calendar.identifier(Calendar)", "Foundation.Calendar.timeZone(Calendar)",
+              "Foundation.DateComponents.calendar(DateComponents)", "Foundation.DateComponents.timeZone(DateComponents)",
+              "Foundation.DateComponents.==(DateComponents,DateComponents)",
+              "Foundation.DateComponents.!=(DateComponents,DateComponents)") then
+        process_read("настройки-календаря-процесса")
       elif . == "Foundation.Date.init(timeIntervalSince1970:TimeInterval)" or . == "Foundation.Date.timeIntervalSince(Date,Date)" then
         pure("явный-интервал-Date")
       elif . == "Foundation.Calendar.init(identifier:Calendar.Identifier)" then
         process_read("настройки-календаря-процесса")
-      elif IN("Foundation.Calendar.component(Calendar,Calendar.Component,Date)",
+      elif IN("Foundation.DateComponents.date(DateComponents)",
+              "Foundation.DateComponents.isValidDate(DateComponents)",
+              "Foundation.DateComponents.isValidDate(DateComponents,Calendar)",
+              "Foundation.TimeZone.init(secondsFromGMT:Int)", "Foundation.TimeZone.identifier(TimeZone)",
+              "Foundation.TimeZone.==(TimeZone,TimeZone)",
+              "Foundation.Calendar.component(Calendar,Calendar.Component,Date)",
               "Foundation.Calendar.date(Calendar,Calendar.Component,Int,Date,Bool)",
               "Foundation.Calendar.isDate(Calendar,Date,Date)",
               "Foundation.TimeZone.init(identifier:String)",
@@ -50,7 +65,7 @@ jq -cn --arg prefix "$prefix" --argjson keys "$keys" --argjson exact "$exact" '
               "Foundation.TimeZone.secondsFromGMT(TimeZone,Date)") then
         process_read("версия-данных-часовых-поясов")
       else
-        {"чистота":"неизвестно","вводВывод":"неизвестно","состояние":"неизвестно","основание":"нет-проверенного-правила"}
+        error("Нет ожидания для " + .)
       end;
     map(.["результат"] | fromjson) as $pages |
     (if $exact then
