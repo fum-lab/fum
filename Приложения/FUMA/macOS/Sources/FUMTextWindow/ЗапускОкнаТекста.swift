@@ -13,8 +13,27 @@ enum ЗапускОкнаТекста {
         let продолжения: [Int]
     }
 
-    @MainActor static func main() {
+    @MainActor static func main() async {
         let аргументы = Array(CommandLine.arguments.dropFirst())
+        if аргументы.first == "--проверить-поток-ввода-fumos" {
+            do {
+                guard аргументы.count == 4, аргументы.dropFirst().allSatisfy({ $0.hasPrefix("/") }),
+                      let исполнитель = Bundle.main.url(forAuxiliaryExecutable: "fum-replay-input")
+                else { throw ПотокВводаFUMOS.Отказ.неверныйЗапрос }
+                let диски = try аргументы.dropFirst().map { try Data(contentsOf: URL(filePath: $0)) }
+                let сеанс = try ПотокВводаFUMOS(исполнитель: исполнитель)
+                guard try await сеанс.повторить(диски[0]) == диски[2],
+                      try await сеанс.повторить(диски[1]) == nil,
+                      try await сеанс.повторить(диски[0]) == диски[2]
+                else { throw ПотокВводаFUMOS.Отказ.неверныйОтвет }
+                await сеанс.закрыть()
+                print("FUMA:UNIX:INPUT:CLIENT:OK")
+            } catch {
+                FileHandle.standardError.write(Data("Поток ввода FUMOS: \(error)\n".utf8))
+                exit(2)
+            }
+            return
+        }
         if аргументы.first == "--повторить-ввод-fumos" {
             let поток = аргументы == ["--повторить-ввод-fumos", "--поток"]
             guard аргументы.count == 1 || поток,

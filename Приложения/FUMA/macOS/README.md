@@ -76,7 +76,11 @@ env "ФУМА_ПРОГРАММА_ЖУРНАЛА=$PWD/Приложения/FUMA/m
 диск в ответе отсутствует. После отклонённого входа процесс принимает
 следующий, а оборванный вход завершает процесс с кодом 2.
 
-Окно редактора пока не направляет в него живые события.
+Команда `--проверить-поток-ввода-fumos` принимает три абсолютных
+пути, к допустимому входу, входу с отказом и ожидаемому диску.
+Клиент приложения сверяет последовательность успех, отказ, успех
+через один процесс. Окно редактора пока не направляет в клиент
+живые события.
 
 Сеанс редактора FUMOS в Apple VM открывается отдельной командой
 из корня репозитория.
@@ -281,6 +285,6 @@ OpenGL.framework явно линкуется в SwiftPM и Xcode; обычный
 Механизм зависимости описан в [документации SwiftPM](https://github.com/swiftlang/swift-package-manager/blob/main/Sources/PackageManagerDocs/Documentation.docc/Dependencies/AddingSystemLibraryDependency.md). Машинные значения Xcode передаются снаружи; [xcconfig](https://developer.apple.com/documentation/xcode/adding-a-build-configuration-file-to-your-project) самостоятельно shell-команды не исполняет.
 
 <!-- FUM-MD-RECENCY:BEGIN -->
-<!-- last-content-edit: 2026-12-12 12:59:04 MSK -->
-<!-- content-sha256: sha256:37a5febbbc8edb187b2c4d4c5bca30a5cd348b16b5c55fe601277535412556fb -->
+<!-- last-content-edit: 2026-12-12 13:01:25 MSK -->
+<!-- content-sha256: sha256:7310b17c67e0a85c28b2c380e484b9940782478c273ae334126103274685e438 -->
 <!-- FUM-MD-RECENCY:END -->
