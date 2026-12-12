@@ -1,4 +1,5 @@
 import AppKit
+import Carbon.HIToolbox
 import os
 import Virtualization
 
@@ -78,6 +79,23 @@ private final class WindowInputDevice: NSObject, VZCustomVirtioDeviceConfigurati
         if batchReady { ready.signal() }
     }
 
+    func appendText(_ text: String) {
+        let scalars = text.unicodeScalars.map(\.value)
+        guard typedReports, !scalars.isEmpty,
+              scalars.allSatisfy({ $0 >= 0x20 && !(0x7f...0x9f).contains($0) }) else { return }
+        let accepted = input.withLock { state in
+            guard !state.complete, !state.saturated,
+                  scalars.count <= 30 - state.packets.count else { return false }
+            for scalar in scalars {
+                let payload = (0..<4).map { UInt8(truncatingIfNeeded: scalar >> ($0 * 8)) }
+                state.packets.append([2, 0, 0, 0, 0, 0, 0, 0] + payload + [0, 0, 0, 0])
+            }
+            state.sealedEnds.append(state.packets.count)
+            return true
+        }
+        if accepted { ready.signal() }
+    }
+
     func configuration() -> VZCustomVirtioDeviceConfiguration {
         let device = VZCustomVirtioDeviceConfiguration()
         device.deviceID = 63
@@ -125,10 +143,12 @@ private final class InputView: NSView {
     let device: WindowInputDevice
     private let pointer: Bool
     private let keyboard: Bool
-    init(_ device: WindowInputDevice, pointer: Bool, keyboard: Bool) {
+    private let optionLayout: [UInt16: String]?
+    init(_ device: WindowInputDevice, pointer: Bool, keyboard: Bool, optionLayout: [UInt16: String]?) {
         self.device = device
         self.pointer = pointer
         self.keyboard = keyboard
+        self.optionLayout = optionLayout
         super.init(frame: .zero)
     }
 
@@ -153,6 +173,7 @@ private final class InputView: NSView {
     }
     private var keys: Set<UInt8> = []
     private var command = false
+    private var spaceUsedForChord = false
 
     override func keyDown(with event: NSEvent) { handle(event, pressed: true) }
     override func keyUp(with event: NSEvent) { handle(event, pressed: false) }
@@ -167,6 +188,16 @@ private final class InputView: NSView {
 
     private func handle(_ event: NSEvent, pressed: Bool) {
         guard keyboard else { return }
+        if let optionLayout, !command, keys.isEmpty, pressed, !event.isARepeat,
+           !event.modifierFlags.contains(.control), !event.modifierFlags.contains(.command),
+           event.keyCode != 36, event.keyCode != 76, event.keyCode != 53, event.keyCode != 49 {
+            if event.modifierFlags.contains(.option) {
+                if let text = optionLayout[event.keyCode] { device.appendText(text) }
+            } else if let text = event.characters {
+                device.appendText(text)
+            }
+            return
+        }
         let usage: UInt8
         switch event.keyCode {
         case 36, 76: usage = 40
@@ -178,7 +209,14 @@ private final class InputView: NSView {
         guard !pressed || keys.count < 2 else { return }
         let changed = pressed ? keys.insert(usage).inserted : keys.remove(usage) != nil
         guard changed else { return }
+        if optionLayout != nil {
+            if usage == 44, pressed { spaceUsedForChord = command }
+            if usage == 13, pressed, command, keys.contains(44) { spaceUsedForChord = true }
+        }
         emitReport()
+        if optionLayout != nil, usage == 44, !pressed, !spaceUsedForChord, keys.isEmpty, !command {
+            device.appendText(" ")
+        }
     }
 
     private func emitReport() {
@@ -230,9 +268,57 @@ struct KeyboardProbe {
         app.run()
     }
 
+    private static func loadOptionLayout() throws -> [UInt16: String] {
+        struct Binding: Decodable {
+            let операция: String
+            let текст: String
+        }
+        guard let path = ProcessInfo.processInfo.environment["FUMA_A64_OPTION_LAYOUT"], path.hasPrefix("/") else {
+            throw ProbeError.arguments
+        }
+        let bindings = try JSONDecoder().decode([String: Binding].self, from: Data(contentsOf: URL(fileURLWithPath: path)))
+        let letters = [
+            kVK_ANSI_A, kVK_ANSI_B, kVK_ANSI_C, kVK_ANSI_D, kVK_ANSI_E, kVK_ANSI_F,
+            kVK_ANSI_G, kVK_ANSI_H, kVK_ANSI_I, kVK_ANSI_J, kVK_ANSI_K, kVK_ANSI_L,
+            kVK_ANSI_M, kVK_ANSI_N, kVK_ANSI_O, kVK_ANSI_P, kVK_ANSI_Q, kVK_ANSI_R,
+            kVK_ANSI_S, kVK_ANSI_T, kVK_ANSI_U, kVK_ANSI_V, kVK_ANSI_W, kVK_ANSI_X, kVK_ANSI_Y, kVK_ANSI_Z,
+        ]
+        return Dictionary(uniqueKeysWithValues: letters.enumerated().compactMap { index, key in
+            guard let binding = bindings[String(index + 4)], binding.операция == "вставить" else { return nil }
+            return (UInt16(key), binding.текст)
+        })
+    }
+
+    @available(macOS 27.0, *)
+    @MainActor private static func checkTextReports() throws {
+        let device = WindowInputDevice(reportCount: 0, inputTimeout: 1, waitForRelease: false, typedReports: true)
+        let view = InputView(device, pointer: false, keyboard: true, optionLayout: try loadOptionLayout())
+        func key(_ code: Int, _ text: String, _ flags: NSEvent.ModifierFlags = []) throws {
+            guard let event = NSEvent.keyEvent(with: .keyDown, location: .zero, modifierFlags: flags,
+                timestamp: 0, windowNumber: 0, context: nil, characters: text,
+                charactersIgnoringModifiers: text, isARepeat: false, keyCode: UInt16(code)) else {
+                throw ProbeError.event
+            }
+            view.keyDown(with: event)
+        }
+        try key(kVK_ANSI_4, "4")
+        try key(kVK_ANSI_J, "∆", .option)
+        try key(kVK_ANSI_F, "ё")
+        let expected = [UInt32(0x34), 0x34, 0x451].flatMap {
+            let bytes = withUnsafeBytes(of: $0.littleEndian) { Array($0) }
+            return [UInt8(2), 0, 0, 0, 0, 0, 0, 0] + bytes + [0, 0, 0, 0]
+        }
+        guard device.receivedReports == Data(expected) else { throw ProbeError.event }
+        print("FUMA:VZ:TEXT:OK")
+    }
+
     @available(macOS 27.0, *)
     @MainActor private static func run() async throws {
         let arguments = CommandLine.arguments
+        if arguments.dropFirst().elementsEqual(["--проверить-символьные-отчёты"]) {
+            try checkTextReports()
+            return
+        }
         let modeArgument = arguments.count == 4 ? arguments[3] : nil
         let manual = modeArgument == "--ручной-аккорд"
         let pointer = modeArgument == "--указатель-и-экран"
@@ -281,7 +367,8 @@ struct KeyboardProbe {
         } else {
             window.title = mixed ? "FUMA — проверка сеанса" : pointer ? "FUMA — проверка указателя" : "FUMA — проверка клавиатуры"
         }
-        let view = InputView(device, pointer: pointer || mixed, keyboard: !pointer)
+        let optionLayout = live ? try loadOptionLayout() : nil
+        let view = InputView(device, pointer: pointer || mixed, keyboard: !pointer, optionLayout: optionLayout)
         window.contentView = view
         if showDisplay {
             let display = VZVirtualMachineView(frame: bounds)

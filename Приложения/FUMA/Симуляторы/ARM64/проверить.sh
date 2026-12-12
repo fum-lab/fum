@@ -4837,6 +4837,9 @@ case "${1:-}" in
         ' 'Первый лист' 'Второй лист' 'Третий лист' > "$scratch/seed.raw"
         printf '\003' | dd of="$scratch/seed.raw" bs=1 seek=$((512 + 468)) conv=notrunc 2>/dev/null
         if [[ $1 == --vz-перенос-enter ]]; then
+            FUMA_A64_OPTION_LAYOUT="$repo/fuma/packages/раскладка-клавиатуры/опция-keyboard.json" \
+                "$scratch/window" --проверить-символьные-отчёты |
+                cmp <(printf 'FUMA:VZ:TEXT:OK\n') -
             for version in 1 2; do
                 disk="$scratch/ввод-$version.raw"
                 cp "$scratch/seed.raw" "$disk"
@@ -4876,6 +4879,39 @@ case "${1:-}" in
             cmp <(dd if="$scratch/ввод-2.raw" bs=512 skip=1 2>/dev/null) \
                 <(dd if="$disk" bs=512 skip=1 2>/dev/null)
             printf 'FUMAINP2: Return и аккорд дали одинаковый снимок\n'
+            disk="$scratch/символы.raw"
+            cp "$scratch/seed.raw" "$disk"
+            printf '\000' | dd of="$disk" bs=1 seek=528 conv=notrunc 2>/dev/null
+            /usr/bin/perl -e '
+                print "FUMAINP2", pack("Q<", 4);
+                print pack("Q<2", 2, $_) for (0x78, 0x451, 0x20ac, 0x1f642);
+                print "\0" x 432;
+            ' | dd of="$disk" bs=512 count=1 conv=notrunc 2>/dev/null
+            expected="$scratch/символы-ожидание.raw"
+            cp "$disk" "$expected"
+            /usr/bin/perl -e '
+                my $snapshot = pack("Q<3", 0, 3, 1);
+                $snapshot .= pack("Ca60", length($_), $_) for ("Пxё€🙂ервый лист", "Второй лист", "Третий лист");
+                $snapshot .= "\0" x (512 - length($snapshot));
+                substr($snapshot, 468, 2) = pack("CC", 13, 0);
+                print $snapshot;
+            ' | dd of="$expected" bs=512 seek=2 count=1 conv=notrunc 2>/dev/null
+            bounded "$output/vz" --проверить-arm64 "$output/$stem.Image" "$disk" --запись-и-графика |
+                cmp <(printf 'FUMA:VZ:PSCI:OFF\n') -
+            cmp "$expected" "$disk"
+            printf 'FUMAINP2: символьный ввод восстановил лист и каретку\n'
+            invalid="$scratch/суррогат.raw"
+            cp "$scratch/seed.raw" "$invalid"
+            /usr/bin/perl -e 'print "FUMAINP2", pack("Q<3", 1, 2, 0xd800), "\0" x 480' |
+                dd of="$invalid" bs=512 count=1 conv=notrunc 2>/dev/null
+            cp "$invalid" "$scratch/суррогат-ожидание.raw"
+            status=0
+            bounded "$output/vz" --проверить-arm64 "$output/$stem.Image" "$invalid" --запись-и-графика \
+                > "$scratch/суррогат.stdout" 2> "$scratch/суррогат.stderr" || status=$?
+            [[ $status == 4 && ! -s "$scratch/суррогат.stdout" ]]
+            printf 'FUMA:VZ:TIMEOUT\n' | cmp - "$scratch/суррогат.stderr"
+            cmp "$scratch/суррогат-ожидание.raw" "$invalid"
+            printf 'FUMAINP2: суррогат отклонён, диск прежний\n'
             exit 0
         fi
 
@@ -4887,7 +4923,8 @@ case "${1:-}" in
             fi
             cp "$scratch/seed.raw" "$scratch/live.raw"
             printf 'Каталог живого сеанса Apple VM: %s\n' "$scratch"
-            /usr/bin/perl -e 'alarm 310; exec @ARGV or die $!' \
+            FUMA_A64_OPTION_LAYOUT="$repo/fuma/packages/раскладка-клавиатуры/опция-keyboard.json" \
+                /usr/bin/perl -e 'alarm 310; exec @ARGV or die $!' \
                 "$scratch/window" "$output/$stem.Image" "$scratch/live.raw" --живой-сеанс |
                 cmp <(printf 'FUMA:VZ:HID:OK\n') -
             if ! cmp -s "$scratch/seed.raw" "$scratch/live.raw"; then

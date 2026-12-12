@@ -24,6 +24,8 @@
 #ifdef FUMA_A64_MIXED_JOURNAL
     ldr x9, [x20], #8
     cbz x9, .LwindowChordKeyboard
+    cmp x9, #2
+    b.eq .LwindowChordScalar
     cmp x9, #1
     b.ne .Lfailure
     adr x9, .LwindowInputState
@@ -32,6 +34,15 @@
     bl .LapplyCanvasSelection
     adr x9, .LwindowInputState
     ldr x24, [x9, #8]
+    b .LwindowChordNext
+.LwindowChordScalar:
+    cbnz w24, .Lfailure // Символ не входит в незавершённый аккорд.
+    adr x9, .LhidJournal
+    ldrb w9, [x9, #7]
+    cmp w9, #'2'
+    b.ne .Lfailure
+    ldr x0, [x20], #8
+    bl .LinsertWindowScalar
     b .LwindowChordNext
 .LwindowChordKeyboard:
 #endif

@@ -106,20 +106,75 @@
 .LsheetChordInsertByte:
     cmp w9, #10
     b.ne .Lfailure
+    mov w17, #1
+    bl .LinsertSheetUTF8
+.LsheetChordDone:
+    ldr x30, [sp, #16]
+    add sp, sp, #32
+    ret
+
+#ifdef FUMA_A64_MIXED_JOURNAL
+// x0 — скаляр Unicode. w9 — байты UTF-8 от младшего к старшему, w17 — длина.
+.LinsertWindowScalar:
+    mov x10, #0x110000
+    cmp x0, x10
+    b.hs .Lfailure
+    sub w10, w0, #0xd000
+    sub w10, w10, #0x800
+    cmp w10, #0x800
+    b.lo .Lfailure // Суррогаты.
+    cmp w0, #0x20
+    b.lo .Lfailure
+    sub w10, w0, #0x7f
+    cmp w10, #0x21
+    b.lo .Lfailure // DEL и C1.
+    mov w9, w0
+    mov w17, #1
+    cmp w0, #0x80
+    b.lo .LinsertSheetUTF8
+    mov w17, #2
+    mov w10, #0xc0
+    cmp w0, #0x800
+    b.lo .LscalarTail
+    mov w17, #3
+    mov w10, #0xe0
+    cmp w0, #0x10000
+    b.lo .LscalarTail
+    mov w17, #4
+    mov w10, #0xf0
+.LscalarTail:
+    mov w11, w17
+    mov w9, #0
+.LscalarByte:
+    and w12, w0, #0x3f
+    orr w12, w12, #0x80
+    lsl w9, w9, #8
+    orr w9, w9, w12
+    lsr w0, w0, #6
+    sub w11, w11, #1
+    cmp w11, #1
+    b.hi .LscalarByte
+    lsl w9, w9, #8
+    orr w9, w9, w10
+    orr w9, w9, w0
+#endif
+.LinsertSheetUTF8:
+    add x22, x19, #CHORD_OFFSET
     ldr x10, [x19]
     mov x11, #61
     add x12, x19, #24
     madd x12, x10, x11, x12
     ldrb w10, [x12]
-    cmp w10, #60
-    b.hs .Lfailure
+    add w15, w10, w17
+    cmp w15, #60
+    b.hi .Lfailure
     ldrb w11, [x22, #12]
     subs w11, w11, #1
     csel w11, w10, w11, lo // Снимки без каретки вставляют в конец.
     cmp w11, w10
     b.hi .Lfailure
     add x13, x12, #1
-    b.eq .LsheetChordWriteLF
+    b.eq .LsheetChordWriteUTF8
     ldrb w14, [x13, x11]
     and w14, w14, #0xc0
     cmp w14, #0x80 // Нельзя разрывать многобайтовый символ UTF-8.
@@ -128,27 +183,33 @@
 .LsheetChordMoveSuffix:
     sub w15, w14, #1
     ldrb w16, [x13, x15]
-    strb w16, [x13, x14]
+    add w15, w15, w17
+    strb w16, [x13, x15]
+    sub w15, w15, w17
     mov w14, w15
     cmp w14, w11
     b.hi .LsheetChordMoveSuffix
-.LsheetChordWriteLF:
-    strb w9, [x13, x11]
-    add w10, w10, #1
+.LsheetChordWriteUTF8:
+    add w10, w10, w17
     strb w10, [x12]
-    add w11, w11, #2 // Каретка сразу после LF в формате «позиция + 1».
+    add x13, x13, x11
+    add w11, w11, w17
+    add w11, w11, #1 // Каретка после вставки в формате «позиция + 1».
     strb w11, [x22, #12]
+.LsheetChordWriteByte:
+    strb w9, [x13], #1
+    lsr w9, w9, #8
+    subs w17, w17, #1
+    b.ne .LsheetChordWriteByte
 #ifdef FUMA_A64_MIXED_JOURNAL
     adr x10, .LhidJournal
     ldrb w10, [x10, #7]
     cmp w10, #'2'
-    b.ne .LsheetChordDone
+    b.ne .LsheetInputInserted
     mov x10, #1
     str x10, [x19, #16]
+.LsheetInputInserted:
 #endif
-.LsheetChordDone:
-    ldr x30, [sp, #16]
-    add sp, sp, #32
     ret
 
     .balign 16
