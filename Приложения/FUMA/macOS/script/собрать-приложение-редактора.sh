@@ -27,7 +27,16 @@ resources=(
     fuma/packages/граница-записи/размер-поверхности.json
 )
 
+arm=Приложения/FUMA/Симуляторы/ARM64
+input_graphs=fuma/packages/текстовый-буфер
+unix_replay_sources=(
+    "$arm"/{проверить.sh,замеры-vz.sh.inc,выпустить-переход-листа-a64.jq,выпустить-аккорд-a64.jq,выпустить-выбор-холста-a64.jq,выбор-холста.json}
+    "$arm"/{повтор-ввода-unix.c,повтор-ввода-unix.S,аккорд-журнала.S.inc,аккорд-отчётов-vz.S.inc,выбор-журнала-холста.S.inc,разметка-холста.h}
+    "$input_graphs"/{листы-и-холст.json,аккорд-переноса-строки.json}
+)
+
 sources_to_build=(
+    "${unix_replay_sources[@]}"
     "$mac/Package.swift" "$mac/Sources" "$mac/Tests" "$mac/Xcode/FUM-Text-Editor-Info.plist"
     Приложения/FUMA/Выпуски/SwiftPM/arm64-apple-macos27.3/Modules
     Прототипы/память-структурирующих-операторов
@@ -99,6 +108,12 @@ build=(/usr/bin/xcrun swift build --package-path "$sources/$mac" --jobs 3)
 "${build[@]}" --product fum-text-window -Xswiftc -warnings-as-errors >&2
 products=$("${build[@]}" --show-bin-path)
 cp "$products/fum-text-window" "$contents/MacOS/fum-text-window"
+if [[ $(uname -m) == arm64 ]]; then
+    FUMA_A64_GRAPH_FORMS= FUMA_A64_OUTPUT="$work/unix-replay" \
+        /bin/bash "$sources/$arm/проверить.sh" --собрать-повтор-ввода-unix \
+        "$contents/MacOS/fum-replay-input"
+    /usr/bin/codesign --force --sign - "$contents/MacOS/fum-replay-input"
+fi
 /usr/bin/ditto "$products/FUMStructuringOperatorMemory_FUMStructuringOperatorMemory.bundle" \
     "$contents/Resources/FUMStructuringOperatorMemory_FUMStructuringOperatorMemory.bundle"
 cp "$sources/$mac/Xcode/FUM-Text-Editor-Info.plist" "$contents/Info.plist"
