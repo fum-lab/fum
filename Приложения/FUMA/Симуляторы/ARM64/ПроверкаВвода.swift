@@ -101,8 +101,11 @@ private final class WindowInputDevice: NSObject, VZCustomVirtioDeviceConfigurati
         guard typedReports, Self.acceptsText(text) else { return }
         let scalars = text.unicodeScalars.map(\.value)
         let accepted = input.withLock { state in
-            guard !state.complete, !state.saturated,
-                  scalars.count <= 30 - state.packets.count else { return false }
+            guard !state.complete, !state.saturated else { return false }
+            guard scalars.count <= 30 - state.packets.count else {
+                state.saturated = true
+                return false
+            }
             for scalar in scalars {
                 let payload = (0..<4).map { UInt8(truncatingIfNeeded: scalar >> ($0 * 8)) }
                 state.packets.append([2, 0, 0, 0, 0, 0, 0, 0] + payload + [0, 0, 0, 0])
@@ -404,6 +407,16 @@ struct KeyboardProbe {
               chord.receivedReports == Data(spaceDown + spaceCommand + allDown + spaceCommand + spaceDown + released + textReport(0x78))
         else { throw ProbeError.event }
         if let chordReports { try chord.receivedReports.write(to: chordReports, options: .withoutOverwriting) }
+        let nearCapacity = WindowInputDevice(reportCount: 0, inputTimeout: 1, waitForRelease: false, typedReports: true)
+        nearCapacity.appendText(String(repeating: "x", count: 29))
+        let accepted = nearCapacity.receivedReports
+        nearCapacity.appendText("ёz")
+        guard nearCapacity.capacityReached, nearCapacity.receivedReports == accepted else { throw ProbeError.event }
+        nearCapacity.appendText("w")
+        nearCapacity.finishSession()
+        guard nearCapacity.complete, nearCapacity.receivedReports == accepted, accepted.count == 29 * 16
+        else { throw ProbeError.event }
+
         let spaceFirst = WindowInputDevice(reportCount: 0, inputTimeout: 1, waitForRelease: false, typedReports: true)
         let spaceFirstView = InputView(spaceFirst, pointer: false, keyboard: true, optionLayout: try loadOptionLayout())
         try key(kVK_Space, " ", to: spaceFirstView)
