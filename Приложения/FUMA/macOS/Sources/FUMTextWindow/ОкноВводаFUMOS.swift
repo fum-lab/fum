@@ -1,0 +1,170 @@
+import AppKit
+import Carbon.HIToolbox
+
+@MainActor
+final class ОкноВводаFUMOS: NSWindowController, NSWindowDelegate {
+    private let полоса: Полоса
+    private let поток: ПотокВводаFUMOS
+    private var снимок = Data(repeating: 0, count: 512)
+    private var очередь: [[(UInt64, UInt64)]] = []
+    private var обработка: Task<Void, Never>?
+
+    init(исполнитель: URL) throws {
+        поток = try ПотокВводаFUMOS(исполнитель: исполнитель)
+        снимок[8] = 1
+        снимок[16] = 1
+        полоса = Полоса(frame: NSRect(x: 0, y: 0, width: 720, height: 480))
+        let окно = NSWindow(contentRect: полоса.frame,
+            styleMask: [.titled, .closable, .resizable, .miniaturizable], backing: .buffered, defer: false)
+        super.init(window: окно)
+        окно.title = "FUMOS — Unix"
+        окно.delegate = self
+        полоса.isEditable = false
+        полоса.isSelectable = true
+        полоса.font = .monospacedSystemFont(ofSize: 24, weight: .regular)
+        полоса.textContainerInset = NSSize(width: 20, height: 20)
+        полоса.autoresizingMask = [.width, .height]
+        окно.contentView = полоса
+        окно.makeFirstResponder(полоса)
+        полоса.принять = { [weak self] in self?.поставитьВОчередь($0) }
+    }
+
+    required init?(coder: NSCoder) { nil }
+
+    func windowWillClose(_ notification: Notification) {
+        NSApplication.shared.terminate(nil)
+    }
+
+    private func поставитьВОчередь(_ отчёты: [(UInt64, UInt64)]) {
+        очередь.append(отчёты)
+        guard обработка == nil else { return }
+        обработка = Task { await обработатьВвод() }
+    }
+
+    private func обработатьВвод() async {
+        defer { обработка = nil }
+        // Каждый пакет завершается отпущенными клавишами. Порция
+        // создаётся в обработчике события и сохраняет порядок ввода.
+        while !очередь.isEmpty {
+            let отчёты = очередь.removeFirst()
+            var диск = Data("FUMAINP2".utf8)
+            func дописать(_ значение: UInt64) {
+                var число = значение.littleEndian
+                withUnsafeBytes(of: &число) { диск.append(contentsOf: $0) }
+            }
+            дописать(UInt64(отчёты.count))
+            for (вид, значение) in отчёты {
+                дописать(вид)
+                дописать(значение)
+            }
+            диск.append(Data(repeating: 0, count: 512 - диск.count))
+            диск.append(снимок)
+            диск.append(Data(repeating: 0, count: 3072))
+            do {
+                guard let результат = try await поток.повторить(диск) else {
+                    window?.subtitle = "FUMOS отклонил ввод"
+                    continue
+                }
+                let новыйСнимок = результат.subdata(in: 1024..<1536)
+                let длина = Int(новыйСнимок[24])
+                guard длина <= 60, let текст = String(data: новыйСнимок.subdata(in: 25..<(25 + длина)), encoding: .utf8)
+                else { throw ПотокВводаFUMOS.Отказ.неверныйОтвет }
+                снимок = новыйСнимок
+                полоса.string = снимок[16] != 0 ? текст : ""
+                let байт = снимок[468] == 0 ? длина : Int(снимок[468]) - 1
+                if снимок[16] != 0, байт <= длина,
+                   let префикс = String(data: снимок.subdata(in: 25..<(25 + байт)), encoding: .utf8) {
+                    полоса.setSelectedRange(NSRange(location: префикс.utf16.count, length: 0))
+                }
+                window?.subtitle = ""
+            } catch {
+                window?.subtitle = "Связь с FUMOS прервана"
+                очередь.removeAll()
+            }
+        }
+    }
+
+    func проверить() async throws {
+        func клавиша(_ код: Int, _ текст: String, _ флаги: NSEvent.ModifierFlags = [], вниз: Bool = true) throws {
+            guard let событие = NSEvent.keyEvent(with: вниз ? .keyDown : .keyUp, location: .zero,
+                modifierFlags: флаги, timestamp: 0, windowNumber: 0, context: nil,
+                characters: текст, charactersIgnoringModifiers: текст, isARepeat: false, keyCode: UInt16(код))
+            else { throw ПотокВводаFUMOS.Отказ.неверныйЗапрос }
+            if вниз { полоса.keyDown(with: событие) } else { полоса.keyUp(with: событие) }
+        }
+        try клавиша(kVK_ANSI_A, "A", .shift)
+        try клавиша(kVK_Space, " ")
+        try клавиша(kVK_ANSI_J, "j", .command)
+        try клавиша(kVK_Space, " ", вниз: false)
+        await обработка?.value
+        guard полоса.string == "A\n", снимок[468] == 3 else { throw ПотокВводаFUMOS.Отказ.неверныйОтвет }
+        try клавиша(kVK_Escape, "\u{1b}")
+        await обработка?.value
+        guard полоса.string.isEmpty, снимок[16] == 0 else { throw ПотокВводаFUMOS.Отказ.неверныйОтвет }
+        try клавиша(kVK_ANSI_A, "a")
+        try клавиша(kVK_Return, "\r")
+        await обработка?.value
+        guard полоса.string == "A\na\n", снимок[16] == 1, снимок[468] == 5
+        else { throw ПотокВводаFUMOS.Отказ.неверныйОтвет }
+        await поток.закрыть()
+    }
+
+    private final class Полоса: NSTextView {
+        var принять: (([(UInt64, UInt64)]) -> Void)?
+        private var ждётПробел = false
+
+        func вставить(_ текст: String) {
+            let скаляры = текст.unicodeScalars
+            guard !скаляры.isEmpty, скаляры.count <= 30,
+                  скаляры.allSatisfy({ $0.value >= 32 && !(0x7f...0x9f).contains($0.value) &&
+                      !(0xf700...0xf8ff).contains($0.value) }) else { return }
+            принять?(скаляры.map { (2, UInt64($0.value)) })
+        }
+
+        func отправитьКлавишу(_ код: UInt64) {
+            принять?([(0, код << 16), (0, 0)])
+        }
+
+        func переносАккордом() {
+            let пробел: UInt64 = 44 << 16
+            принять?([(0, пробел), (0, пробел | 8), (0, (44 << 24) | (13 << 16) | 8),
+                      (0, пробел | 8), (0, пробел), (0, 0)])
+        }
+
+        override func keyDown(with event: NSEvent) {
+            if event.keyCode == kVK_Space && !event.modifierFlags.contains(.command) {
+                ждётПробел = true
+                return
+            }
+            if ждётПробел && event.keyCode == kVK_ANSI_J && event.modifierFlags.contains(.command) {
+                ждётПробел = false
+                переносАккордом()
+                return
+            }
+            if ждётПробел {
+                ждётПробел = false
+                вставить(" ")
+            }
+            switch event.keyCode {
+            case UInt16(kVK_Return), UInt16(kVK_ANSI_KeypadEnter): отправитьКлавишу(40)
+            case UInt16(kVK_Escape): отправитьКлавишу(41)
+            default:
+                if event.modifierFlags.intersection([.command, .control]).isEmpty {
+                    вставить(event.characters ?? "")
+                }
+            }
+        }
+
+        override func keyUp(with event: NSEvent) {
+            if event.keyCode == kVK_Space && ждётПробел {
+                ждётПробел = false
+                вставить(" ")
+            }
+        }
+
+        override func resignFirstResponder() -> Bool {
+            ждётПробел = false
+            return super.resignFirstResponder()
+        }
+    }
+}

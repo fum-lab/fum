@@ -1,3 +1,4 @@
+import AppKit
 import CryptoKit
 import Foundation
 import FUMStructuringOperatorMemory
@@ -15,6 +16,27 @@ enum ЗапускОкнаТекста {
 
     @MainActor static func main() async {
         let аргументы = Array(CommandLine.arguments.dropFirst())
+        if аргументы == ["--окно-fumos-unix"] || аргументы == ["--проверить-окно-fumos-unix"] {
+            do {
+                guard let исполнитель = Bundle.main.url(forAuxiliaryExecutable: "fum-replay-input")
+                else { throw ПотокВводаFUMOS.Отказ.недоступен }
+                let окно = try ОкноВводаFUMOS(исполнитель: исполнитель)
+                if аргументы == ["--проверить-окно-fumos-unix"] {
+                    try await окно.проверить()
+                    print("FUMA:UNIX:INPUT:WINDOW:OK")
+                } else {
+                    let приложение = NSApplication.shared
+                    приложение.setActivationPolicy(.regular)
+                    окно.showWindow(nil)
+                    приложение.activate(ignoringOtherApps: true)
+                    withExtendedLifetime(окно) { приложение.run() }
+                }
+            } catch {
+                FileHandle.standardError.write(Data("Окно FUMOS: \(error)\n".utf8))
+                exit(2)
+            }
+            return
+        }
         if аргументы.first == "--проверить-поток-ввода-fumos" {
             do {
                 guard аргументы.count == 4, аргументы.dropFirst().allSatisfy({ $0.hasPrefix("/") }),
