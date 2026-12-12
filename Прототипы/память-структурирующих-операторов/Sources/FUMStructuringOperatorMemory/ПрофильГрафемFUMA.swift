@@ -17,8 +17,6 @@ public struct ПрофильГрафемFUMA: Sendable {
         case отпечаток(String), размерВхода, таблицы, результатГрафа, граф(String)
     }
 
-    private struct ОтказГрафа: Decodable { let отказ: String }
-
     public struct Идентичность: Codable, Equatable, Sendable {
         public let версия, sha256Таблиц, sha256Графа: String
 
@@ -49,7 +47,7 @@ public struct ПрофильГрафемFUMA: Sendable {
 
     private struct Блок: Sendable {
         let конец: Int
-        let состояние: Data
+        let состояние: УзелОпределения
         let границы: Границы
     }
 
@@ -126,13 +124,13 @@ public struct ПрофильГрафемFUMA: Sendable {
         return границы
     }
 
-    private typealias Страницы = [String: [String: [[Int]]]]
+    private typealias Страницы = [String: УзелОпределения]
+    private static let пустаяСтраница = УзелОпределения.объект(["GCB": .массив([]), "InCB": .массив([]), "ExtPict": .массив([])])
 
     private static func сегментировать(_ скаляры: [Int], граф: СамостоятельныйГраф,
         версия: String, таблицы: Страницы, поток: Bool, предыдущий: ПовторноИспользуемыйПрефикс?) throws -> Расчёт {
-        let декодировщик = JSONDecoder()
         var начало = 0
-        var состояние: Any = NSNull()
+        var состояние: УзелОпределения = .пусто
         var скалярные: [Int] = []
         var байтовые: [Int] = []
         var блоки: [Блок] = []
@@ -145,7 +143,7 @@ public struct ПрофильГрафемFUMA: Sendable {
             блоки = Array(предыдущий.расчёт.блоки.prefix(предыдущий.блоков))
             if let последний = блоки.last {
                 начало = последний.конец
-                состояние = try JSONSerialization.jsonObject(with: последний.состояние)
+                состояние = последний.состояние
                 скалярные = блоки.flatMap(\.границы.границы)
                 байтовые = блоки.flatMap(\.границы.байты)
             }
@@ -154,32 +152,30 @@ public struct ПрофильГрафемFUMA: Sendable {
             let конец = поток ? min(начало + размерБлока, скаляры.count) : скаляры.count
             let блок = скаляры[начало..<конец]
             let номера = Set(блок.map { String($0 / 256) })
-            let пустаяСтраница = ["GCB": [[Int]](), "InCB": [], "ExtPict": []]
             let страницыБлока = Dictionary(uniqueKeysWithValues:
                 номера.map { ($0, таблицы[$0] ?? пустаяСтраница) })
-            var поля: [String: Any] = ["версия": версия, "скаляры": Array(блок), "страницы": страницыБлока]
+            var поля: [String: УзелОпределения] = [
+                "версия": .строка(версия), "скаляры": .массив(блок.map(УзелОпределения.целое)),
+                "страницы": .объект(страницыБлока),
+            ]
             if поток {
                 поля["состояние"] = состояние
-                поля["конец"] = конец == скаляры.count
+                поля["конец"] = .логическое(конец == скаляры.count)
             }
-            let запрос = try JSONSerialization.data(withJSONObject: поля, options: [.sortedKeys])
-            let json = try граф.выполнить(String(decoding: запрос, as: UTF8.self))
-            let данные = Data(json.utf8)
-            if let отказ = try? декодировщик.decode(ОтказГрафа.self, from: данные) {
-                throw Отказ.граф(отказ.отказ)
-            }
-            let границы = try декодировщик.decode(Границы.self, from: данные)
+            guard case .объект(let ответ) = try граф.выполнить(.объект(поля)) else { throw Отказ.результатГрафа }
+            if case .строка(let отказ)? = ответ["отказ"] { throw Отказ.граф(отказ) }
+            guard let границыСкаляров = ответ["границы"], let границыБайтов = ответ["границы-utf8"]
+            else { throw Отказ.результатГрафа }
+            let границы = try Границы(границы: границыСкаляров.массив().map { try $0.целое() },
+                байты: границыБайтов.массив().map { try $0.целое() })
             скалярные.append(contentsOf: границы.границы)
             байтовые.append(contentsOf: границы.байты)
             if поток {
-                guard let поля = try JSONSerialization.jsonObject(with: данные) as? [String: Any],
-                      let продолжение = поля["состояние"] as? [String: Any]
+                guard let продолжение = ответ["состояние"], case .объект = продолжение
                 else { throw Отказ.результатГрафа }
                 состояние = продолжение
                 if конец < скаляры.count {
-                    блоки.append(.init(конец: конец,
-                        состояние: try JSONSerialization.data(withJSONObject: продолжение, options: [.sortedKeys]),
-                        границы: границы))
+                    блоки.append(.init(конец: конец, состояние: продолжение, границы: границы))
                 }
             }
             начало = конец
@@ -198,7 +194,7 @@ public struct ПрофильГрафемFUMA: Sendable {
             "InCB": ["None", "Consonant", "Extend", "Linker"],
         ]
         let пустаяСтраница = ["GCB": [[Int]](), "InCB": [], "ExtPict": []]
-        var страницы: Страницы = [:]
+        var страницы: [String: [String: [[Int]]]] = [:]
         for имя in ["GCB", "InCB", "ExtPict"] {
             guard let таблица = интервалы[имя] else { throw Отказ.таблицы }
             for интервал in таблица {
@@ -216,6 +212,10 @@ public struct ПрофильГрафемFUMA: Sendable {
                 }
             }
         }
-        return страницы
+        return страницы.mapValues { свойства in
+            .объект(свойства.mapValues { интервалы in
+                .массив(интервалы.map { .массив($0.map(УзелОпределения.целое)) })
+            })
+        }
     }
 }
