@@ -269,7 +269,7 @@ public struct ПоискUnicodeFUMA: Sendable {
         кэш[код] = формы
     }
 
-    func нормализоватьNFC(_ текст: String) throws -> String {
+    public func нормализоватьNFC(_ текст: String) throws -> String {
         var кэш: [Int: [[Int]]] = [:]
         let коды = try нормализовать(текст.unicodeScalars.map { Int($0.value) }, раскрыто: &кэш)
         let скаляры = коды.compactMap { Unicode.Scalar($0) }

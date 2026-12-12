@@ -95,6 +95,7 @@ final class ОкноВводаFUMOS: NSWindowController, NSWindowDelegate, NSApp
         let ширина, высота, первая: Int
     }
     private var планыВвода: [(КлючПлана, РендерСтрокиMetal.ПланКадраСтроки)] = []
+    private var составныеДляПоказа = [[UInt8]: String]()
     private var повторовПлана = 0
     private var рендерВвода: РендерСтрокиMetal?
     private var рендерРезультата: РендерСтрокиMetal?
@@ -1199,7 +1200,18 @@ final class ОкноВводаFUMOS: NSWindowController, NSWindowDelegate, NSApp
             let байты = Array(текст.utf8)
             for (от, до) in zip(адреса, адреса.dropFirst()) {
                 let часть = String(decoding: байты[от..<до], as: UTF8.self)
-                вывод += рендер.текстДляПредъявления(часть)
+                var знак = часть
+                if часть.unicodeScalars.count > 1 {
+                    let ключ = Array(байты[от..<до])
+                    if let готовый = составныеДляПоказа[ключ] {
+                        знак = готовый
+                    } else if let форма = try? поиск.нормализоватьNFC(часть) {
+                        знак = форма
+                        if составныеДляПоказа.count >= 64 { составныеДляПоказа.removeAll(keepingCapacity: true) }
+                        составныеДляПоказа[ключ] = форма
+                    }
+                }
+                вывод += рендер.текстДляПредъявления(знак)
                 проекция.append(вывод.utf8.count)
                 индексы.append((индексы.last ?? 0) + часть.utf16.count)
             }
@@ -1502,6 +1514,7 @@ final class ОкноВводаFUMOS: NSWindowController, NSWindowDelegate, NSApp
         let имена = ["очередь", "исполнение", "журнал", "редакция", "до кадра",
                      "графемы", "проекция", "план", "растр", "чтение", "после кадра", "завершение"]
         var метки = [UInt64]()
+        var образец: (Data, NSRect)?
         let доПовторов = повторовПлана
         var длительности = [[UInt64]](repeating: [], count: имена.count)
         if !повтор {
@@ -1530,6 +1543,18 @@ final class ОкноВводаFUMOS: NSWindowController, NSWindowDelegate, NSApp
             if !повтор || i == шаги.count - 1 {
                 guard снимок == кадр, полоса.string.utf8.elementsEqual(шаг.1.utf8),
                       полоса.позицияКаретки == шаг.1.utf16.count else { print("Полоса", i + 1); throw отказ }
+                if длина == 67 || шаг.1.utf8.elementsEqual((основа + "ё").utf8) {
+                    guard let маска = полоса.кадры.last?.2?.cgImage(forProposedRect: nil, context: nil, hints: nil)?.dataProvider?.data,
+                          let метка = полоса.метка, полоса.точки.last?.адрес == длина,
+                          !полоса.точки.contains(where: { $0.адрес > 63 && $0.адрес < длина })
+                    else { print("Адрес графемы", i + 1); throw отказ }
+                    if let образец {
+                        guard образец.0 == маска as Data, образец.1 == метка else {
+                            print("Различие масок ё", i + 1, образец.1.minX, метка.minX)
+                            throw отказ
+                        }
+                    } else { образец = (маска as Data, метка) }
+                }
             }
         }
         guard журнал.количествоЗаписей == шаги.count,
