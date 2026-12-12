@@ -644,9 +644,25 @@ final class ОкноВводаFUMOS: NSWindowController, NSWindowDelegate, NSApp
             do {
                 try await Task.sleep(for: .milliseconds(750))
                 self?.показатьСостояниеCodex("Codex готовит ответ…")
-                let задание = try Self.запросКМодели(текст, идентификатор: UUID().uuidString.lowercased(),
-                                                        провайдер: модельХолста.provider)
-                let ответ = try await модельХолста.complete(задание)
+                @MainActor func новоеЗадание() throws -> ModelStepRequest {
+                    try Self.запросКМодели(текст, идентификатор: UUID().uuidString.lowercased(),
+                                          провайдер: модельХолста.provider)
+                }
+                var задание = try новоеЗадание()
+                let ответ: ModelStepResponse
+                do {
+                    ответ = try await модельХолста.complete(задание)
+                } catch let ошибка as ModelStepContractError where ошибка.code == ModelOnlyFailureCode.providerTimedOut.rawValue {
+                    try Task.checkCancellation()
+                    guard let self, запрос == редакцияЗапроса else { return }
+                    guard основание == редакцияХолста else {
+                        показатьСостояниеCodex(nil)
+                        return
+                    }
+                    показатьСостояниеCodex("Codex не ответил вовремя. Повтор запроса…")
+                    задание = try новоеЗадание()
+                    ответ = try await модельХолста.complete(задание)
+                }
                 try Task.checkCancellation()
                 guard let self, запрос == редакцияЗапроса else { return }
                 guard основание == редакцияХолста else {
@@ -1086,12 +1102,7 @@ final class ОкноВводаFUMOS: NSWindowController, NSWindowDelegate, NSApp
             полоса.вставить(String(правка.dropFirst()))
             await обработка?.value
             await задачаМодели?.value
-            if !повторCodex.isHidden {
-                вывестиОтказCodex()
-                повторитьЗапросCodex()
-                await задачаМодели?.value
-                вывестиОтказCodex()
-            }
+            вывестиОтказCodex()
         } else {
             guard задачаМодели == nil else { throw ПотокВводаFUMOS.Отказ.неверныйОтвет }
         }
