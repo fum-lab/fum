@@ -116,6 +116,13 @@
     and w12, w12, #0xc0
     cmp w12, #0x80
     b.eq .LsheetCaretPosition
+    cmp w10, #GPU_FRAME_WIDTH
+    b.lo .LsheetCaretAdvance
+    mov w10, #72
+    add w11, w11, #16
+    cmp w11, #(GPU_FRAME_HEIGHT - 16)
+    b.hi .LsheetDrawDone
+.LsheetCaretAdvance:
     add w10, w10, #8
     b .LsheetCaretPosition
 .LsheetCaretNextLine:
@@ -125,6 +132,9 @@
     b.ls .LsheetCaretPosition
     b .LsheetDrawDone
 .LsheetDrawCaret:
+    mov w12, #(GPU_FRAME_WIDTH - 2)
+    cmp w10, w12
+    csel w10, w10, w12, lo
     mov w12, #2
     mov w13, #16
     movz w14, #0x2635
@@ -205,6 +215,14 @@
 .LsheetASCIIGlyph:
     sub w12, w12, #0x20
 .LsheetGlyphAddress:
+    cmp w10, #GPU_FRAME_WIDTH
+    b.lo .LsheetPlaceGlyph
+    subs w23, w23, #1
+    b.eq .LsheetStringDone
+    add x22, x22, x18, lsl #4
+    mov x15, x22
+    mov w10, #72
+.LsheetPlaceGlyph:
     add x0, x17, x12, lsl #4
     mov x1, x15
     mov w13, #16
@@ -224,12 +242,14 @@
     subs w13, w13, #1
     b.ne .LsheetGlyphRow
     add x15, x15, #32
+    add w10, w10, #8
     b .LsheetNextCode
 .LsheetNewLine:
     subs w23, w23, #1
     b.eq .LsheetStringDone
     add x22, x22, x18, lsl #4
     mov x15, x22
+    mov w10, #72
 .LsheetNextCode:
     cmp x3, x4
     b.lo .LsheetReadCode

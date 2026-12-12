@@ -2,6 +2,8 @@
 #include <stdio.h>
 #include <string.h>
 
+#include "разметка-холста.h"
+
 enum { sector_size = 512, disk_size = 8 * sector_size, max_reports = 30, sheet_stride = 61 };
 
 extern int fum_replay_input(const unsigned char *journal, unsigned char *snapshot);
@@ -29,8 +31,11 @@ static int replay(unsigned char disk[disk_size]) {
     if (memcmp(disk, "FUMAINP2", 8) != 0 || reports == 0 || reports > max_reports ||
         sheets == 0 || sheets > 7 || sheet >= sheets || word(seed + 16) > 1 ||
         !zeroes(disk + 2 * sector_size, disk_size - 2 * sector_size)) return 2;
+    const unsigned extended = seed[SHEET_EXTENDED_OFFSET];
+    if (extended > 1 || (extended && sheets != 1)) return 2;
     for (size_t i = 0; i < sheets; ++i) {
-        if (seed[24 + i * sheet_stride] >= sheet_stride) return 2;
+        const unsigned limit = extended ? SHEET_EXTENDED_LIMIT : sheet_stride - 1;
+        if (seed[24 + i * sheet_stride] > limit) return 2;
     }
     unsigned char *snapshot = disk + 2 * sector_size;
     memcpy(snapshot, seed, sector_size);

@@ -80,6 +80,21 @@
     cmp x2, #1
     b.hi .Lfailure
     add x10, x20, #24
+#ifdef FUMA_A64_MIXED_JOURNAL
+    ldrb w11, [x20, #SHEET_EXTENDED_OFFSET]
+    cbz w11, .LsheetCheckShortRecords
+    cmp w11, #1
+    b.ne .Lfailure
+    cmp x1, #1
+    b.ne .Lfailure
+    ldrb w11, [x10], #1
+    cmp w11, #SHEET_EXTENDED_LIMIT
+    b.hi .Lfailure
+    add x10, x10, x11
+    add x11, x20, #CHORD_OFFSET
+    b .LsheetCheckFreeRecord
+.LsheetCheckShortRecords:
+#endif
     mov x11, x1
 .LsheetCheckRecord:
     ldrb w12, [x10]

@@ -33,7 +33,7 @@ enum ЗапускОкнаТекста {
             }
             return
         }
-        let командыОкнаFUMOS = ["--окно-fumos-unix", "--проверить-окно-fumos-unix", "--проверить-восстановление-fumos-unix"]
+        let командыОкнаFUMOS = ["--окно-fumos-unix", "--проверить-окно-fumos-unix", "--проверить-восстановление-fumos-unix", "--проверить-предел-полосы-fumos-unix"]
         if let команда = аргументы.first, командыОкнаFUMOS.contains(команда) {
             do {
                 guard аргументы.count == 1 || (аргументы.count == 3 && аргументы[1] == "--история" &&
@@ -46,6 +46,9 @@ enum ЗапускОкнаТекста {
                 if команда == "--проверить-окно-fumos-unix" {
                     try await окно.проверить()
                     print("FUMA:UNIX:INPUT:WINDOW:OK")
+                } else if команда == "--проверить-предел-полосы-fumos-unix" {
+                    try await окно.проверитьПределПолосы()
+                    print("FUMA:UNIX:INPUT:CAPACITY:OK 254")
                 } else if команда == "--проверить-восстановление-fumos-unix" {
                     try окно.проверитьВосстановление()
                     print("FUMA:UNIX:INPUT:RESTORE:OK")

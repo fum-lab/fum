@@ -5022,6 +5022,36 @@ case "${1:-}" in
             printf 'FUMAINP2' | "$scratch/unix-replay" --stream > "$scratch/unix-truncated.raw" || status=$?
             [[ $status == 2 && ! -s "$scratch/unix-truncated.raw" ]]
             printf 'FUMAINP2: Unix и Apple VM сохранили побайтно одинаковый диск\n'
+
+            extended="$scratch/длинная-полоса.raw"
+            /usr/bin/perl -e '
+                my $input = "FUMAINP2" . pack("Q<", 16) . (pack("Q<2", 2, 0x78) x 16);
+                my $seed = pack("Q<3C", 0, 1, 1, 60) . ("x" x 60);
+                print $input, "\0" x (512 - length($input)), $seed, "\0" x (3584 - length($seed));
+            ' > "$scratch/длинная-полоса-вход.raw"
+            cp "$scratch/длинная-полоса-вход.raw" "$extended"
+            "$scratch/unix-replay" < "$extended" > "$scratch/длинная-полоса-unix.raw"
+            bounded "$output/vz" --проверить-arm64 "$output/$stem.Image" "$extended" --запись-и-графика |
+                cmp <(printf 'FUMA:VZ:PSCI:OFF\n') -
+            cmp "$extended" "$scratch/длинная-полоса-unix.raw"
+            /usr/bin/perl -0777 -ne '
+                my $snapshot = substr($_, 1024, 512);
+                die "extended snapshot\n" unless substr($snapshot, 24, 77) eq pack("C", 76) . ("x" x 76)
+                    && substr($snapshot, 468, 3) eq pack("C3", 77, 0, 1);
+            ' "$extended"
+            restored="$scratch/длинная-полоса-продолжение.raw"
+            cp "$scratch/длинная-полоса-вход.raw" "$restored"
+            dd if="$extended" of="$restored" bs=512 skip=2 seek=1 count=1 conv=notrunc 2>/dev/null
+            "$scratch/unix-replay" < "$restored" > "$scratch/длинная-полоса-продолжение-unix.raw"
+            bounded "$output/vz" --проверить-arm64 "$output/$stem.Image" "$restored" --запись-и-графика |
+                cmp <(printf 'FUMA:VZ:PSCI:OFF\n') -
+            cmp "$restored" "$scratch/длинная-полоса-продолжение-unix.raw"
+            /usr/bin/perl -0777 -ne '
+                my $snapshot = substr($_, 1024, 512);
+                die "restored extended snapshot\n" unless substr($snapshot, 24, 93) eq pack("C", 92) . ("x" x 92)
+                    && substr($snapshot, 468, 3) eq pack("C3", 93, 0, 1);
+            ' "$restored"
+            printf 'FUMAINP2: общий снимок одной полосы расширился до 76 байт и продолжился до 92\n'
             exit 0
         fi
 

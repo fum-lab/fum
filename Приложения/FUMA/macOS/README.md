@@ -89,7 +89,7 @@ env "ФУМА_ПРОГРАММА_ЖУРНАЛА=$PWD/Приложения/FUMA/m
 пустую строку. На холсте текст и каретка скрыты.
 Стрелки влево и вправо перемещают каретку по границам скаляров
 Unicode. Backspace удаляет один скаляр перед кареткой на видимой
-полосе. Текущий профиль вмещает до 60 байт UTF-8. Чтобы сохранять ввод,
+полосе. Текущий профиль одной полосы вмещает до 254 байт UTF-8. Чтобы сохранять ввод,
 передайте `--история` и абсолютный путь к отдельному существующему
 каталогу. Окно добавляет запись на каждую подтверждённую порцию.
 При повторном запуске оно вычисляет последний снимок из записанного
@@ -309,6 +309,6 @@ OpenGL.framework явно линкуется в SwiftPM и Xcode; обычный
 Механизм зависимости описан в [документации SwiftPM](https://github.com/swiftlang/swift-package-manager/blob/main/Sources/PackageManagerDocs/Documentation.docc/Dependencies/AddingSystemLibraryDependency.md). Машинные значения Xcode передаются снаружи; [xcconfig](https://developer.apple.com/documentation/xcode/adding-a-build-configuration-file-to-your-project) самостоятельно shell-команды не исполняет.
 
 <!-- FUM-MD-RECENCY:BEGIN -->
-<!-- last-content-edit: 2026-12-12 13:14:32 MSK -->
-<!-- content-sha256: sha256:0746b0b19014cec157844fcadce27dbd37cfde92427fa65986d4e48aa48ac176 -->
+<!-- last-content-edit: 2026-12-12 13:17:23 MSK -->
+<!-- content-sha256: sha256:f93a67fea2fcd091d437c38bb664a1c5a2fa857a2925d3d7733ecc51c969be0a -->
 <!-- FUM-MD-RECENCY:END -->

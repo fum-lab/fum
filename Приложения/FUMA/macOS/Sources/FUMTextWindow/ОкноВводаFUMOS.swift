@@ -126,7 +126,8 @@ final class ОкноВводаFUMOS: NSWindowController, NSWindowDelegate {
     private static func прочитатьСнимок(_ снимок: Data) throws -> (текст: String, каретка: Int) {
         let длина = Int(снимок[24])
         let байт = снимок[468] == 0 ? длина : Int(снимок[468]) - 1
-        guard длина <= 60, байт <= длина,
+        let профиль = снимок[470]
+        guard профиль <= 1, длина <= (профиль == 0 ? 60 : 254), байт <= длина,
               let текст = String(data: снимок.subdata(in: 25..<(25 + длина)), encoding: .utf8),
               let префикс = String(data: снимок.subdata(in: 25..<(25 + байт)), encoding: .utf8)
         else { throw ПотокВводаFUMOS.Отказ.неверныйОтвет }
@@ -142,6 +143,19 @@ final class ОкноВводаFUMOS: NSWindowController, NSWindowDelegate {
     func проверитьВосстановление() throws {
         guard полоса.string == "A\na\n", снимок[16] == 1, снимок[468] == 5
         else { throw ПотокВводаFUMOS.Отказ.неверныйОтвет }
+    }
+
+    func проверитьПределПолосы() async throws {
+        for _ in 0..<8 { полоса.вставить(String(repeating: "x", count: 30)) }
+        полоса.вставить(String(repeating: "x", count: 14))
+        await обработка?.value
+        guard полоса.string == String(repeating: "x", count: 254), снимок[468] == 255, снимок[470] == 1
+        else { throw ПотокВводаFUMOS.Отказ.неверныйОтвет }
+        полоса.вставить("x")
+        await обработка?.value
+        guard полоса.string.utf8.count == 254, window?.subtitle == "FUMOS отклонил ввод"
+        else { throw ПотокВводаFUMOS.Отказ.неверныйОтвет }
+        await поток.закрыть()
     }
 
     func проверить() async throws {

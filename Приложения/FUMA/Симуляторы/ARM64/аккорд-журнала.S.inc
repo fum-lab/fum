@@ -173,7 +173,28 @@
     ldrb w10, [x12]
     add w15, w10, w17
     cmp w15, #60
+    b.ls .LsheetLengthAccepted
+#ifdef FUMA_A64_MIXED_JOURNAL
+    cmp w15, #SHEET_EXTENDED_LIMIT
     b.hi .Lfailure
+    ldr x10, [x19, #8]
+    cmp x10, #1
+    b.ne .Lfailure
+#ifdef FUMA_A64_UNIX_REPLAY
+    mov x10, x27
+#else
+    adr x10, .LhidJournal
+#endif
+    ldrb w10, [x10, #7]
+    cmp w10, #'2'
+    b.ne .Lfailure
+    mov w10, #1
+    strb w10, [x19, #SHEET_EXTENDED_OFFSET]
+    ldrb w10, [x12]
+#else
+    b .Lfailure
+#endif
+.LsheetLengthAccepted:
     ldrb w11, [x22, #12]
     subs w11, w11, #1
     csel w11, w10, w11, lo // Снимки без каретки вставляют в конец.
