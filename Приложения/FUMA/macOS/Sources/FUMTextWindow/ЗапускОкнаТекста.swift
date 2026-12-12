@@ -56,7 +56,7 @@ enum ЗапускОкнаТекста {
             }
             return
         }
-        let командыОкнаFUMOS = ["--окно-fumos-unix", "--проверить-окно-fumos-unix", "--проверить-восстановление-fumos-unix", "--проверить-предел-полосы-fumos-unix"]
+        let командыОкнаFUMOS = ["--окно-fumos-unix", "--проверить-окно-fumos-unix", "--проверить-восстановление-fumos-unix", "--проверить-предел-полосы-fumos-unix", "--проверить-предъявление-fumos-unix"]
         if let команда = аргументы.first, командыОкнаFUMOS.contains(команда) {
             do {
                 guard аргументы.count == 1 || (аргументы.count == 3 && аргументы[1] == "--история" &&
@@ -81,6 +81,16 @@ enum ЗапускОкнаТекста {
                     приложение.delegate = окно
                     окно.showWindow(nil)
                     приложение.activate(ignoringOtherApps: true)
+                    if команда == "--проверить-предъявление-fumos-unix" {
+                        Task {
+                            do {
+                                try await окно.проверить(предъявление: true)
+                            } catch {
+                                FileHandle.standardError.write(Data("Предъявление FUMOS: \(error)\n".utf8))
+                                exit(2)
+                            }
+                        }
+                    }
                     withExtendedLifetime(окно) { приложение.run() }
                 }
             } catch {

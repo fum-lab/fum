@@ -96,7 +96,10 @@ Backspace удаляет один скаляр перед кареткой на 
 передайте `--история` и абсолютный путь к отдельному существующему
 каталогу. Окно добавляет запись на каждую подтверждённую порцию.
 При закрытии оно сначала обрабатывает уже поставленный в очередь
-ввод, затем закрывает поток исполнителя.
+ввод, затем закрывает поток исполнителя. Оконная проба
+`--проверить-предъявление-fumos-unix --история ПУТЬ` ждёт видимого
+кадра и запрашивает закрытие сразу после постановки Return в очередь.
+Результат сверяется повторным открытием журнала.
 При повторном запуске оно вычисляет последний снимок из записанного
 ввода и предыдущего снимка и проверяет совпадение. Без аргумента
 снимки живут в пределах сеанса. Штатный редактор использует свой
@@ -355,6 +358,6 @@ OpenGL.framework явно линкуется в SwiftPM и Xcode; обычный
 Механизм зависимости описан в [документации SwiftPM](https://github.com/swiftlang/swift-package-manager/blob/main/Sources/PackageManagerDocs/Documentation.docc/Dependencies/AddingSystemLibraryDependency.md). Машинные значения Xcode передаются снаружи; [xcconfig](https://developer.apple.com/documentation/xcode/adding-a-build-configuration-file-to-your-project) самостоятельно shell-команды не исполняет.
 
 <!-- FUM-MD-RECENCY:BEGIN -->
-<!-- last-content-edit: 2026-12-12 13:27:50 MSK -->
-<!-- content-sha256: sha256:2f6c1ca8db1b8b3bee3ca992142c6324de6ad4809a8cdaf8f26f0b7c31f0acf4 -->
+<!-- last-content-edit: 2026-12-12 13:30:32 MSK -->
+<!-- content-sha256: sha256:166343d4f69f6568d82536f09dd82ab9e37aceb625418df0c73e8800a559937d -->
 <!-- FUM-MD-RECENCY:END -->

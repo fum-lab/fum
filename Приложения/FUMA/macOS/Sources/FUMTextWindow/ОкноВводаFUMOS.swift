@@ -48,7 +48,7 @@ final class ОкноВводаFUMOS: NSWindowController, NSWindowDelegate, NSApp
 
     func windowShouldClose(_ sender: NSWindow) -> Bool {
         guard обработка != nil else { return true }
-        NSApplication.shared.terminate(nil)
+        отложитьВыход(NSApplication.shared)
         return false
     }
 
@@ -57,14 +57,18 @@ final class ОкноВводаFUMOS: NSWindowController, NSWindowDelegate, NSApp
     }
 
     func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {
-        if завершение { return .terminateLater }
         guard обработка != nil else { return .terminateNow }
+        отложитьВыход(sender)
+        return .terminateCancel
+    }
+
+    private func отложитьВыход(_ приложение: NSApplication) {
+        guard !завершение else { return }
         завершение = true
         Task {
             await завершитьВвод()
-            sender.reply(toApplicationShouldTerminate: true)
+            приложение.terminate(nil)
         }
-        return .terminateLater
     }
 
     private func завершитьВвод() async {
@@ -232,7 +236,15 @@ final class ОкноВводаFUMOS: NSWindowController, NSWindowDelegate, NSApp
         await поток.закрыть()
     }
 
-    func проверить() async throws {
+    func проверить(предъявление: Bool = false) async throws {
+        if предъявление {
+            for _ in 0..<20 {
+                if window?.occlusionState.contains(.visible) == true, полоса.нарисована { break }
+                try await Task.sleep(for: .milliseconds(100))
+            }
+            guard window?.occlusionState.contains(.visible) == true, полоса.нарисована
+            else { throw ПотокВводаFUMOS.Отказ.неверныйОтвет }
+        }
         guard let начало = полоса.прямоугольникКаретки() else { throw ПотокВводаFUMOS.Отказ.неверныйОтвет }
         func клавиша(_ код: Int, _ текст: String, _ флаги: NSEvent.ModifierFlags = [], вниз: Bool = true) throws {
             guard let событие = NSEvent.keyEvent(with: вниз ? .keyDown : .keyUp, location: .zero,
@@ -280,6 +292,11 @@ final class ОкноВводаFUMOS: NSWindowController, NSWindowDelegate, NSApp
         try клавиша(kVK_Delete, "\u{7f}")
         try клавиша(kVK_Return, "\r")
         guard обработка != nil else { throw ПотокВводаFUMOS.Отказ.неверныйОтвет }
+        if предъявление, let окно = window {
+            FileHandle.standardOutput.write(Data("FUMA:UNIX:INPUT:PRESENT:OK\n".utf8))
+            окно.performClose(nil)
+            return
+        }
         await завершитьВвод()
         guard полоса.string == "A\na\n", снимок[16] == 1, снимок[468] == 5
         else { throw ПотокВводаFUMOS.Отказ.неверныйОтвет }
@@ -300,6 +317,7 @@ final class ОкноВводаFUMOS: NSWindowController, NSWindowDelegate, NSApp
             указать?(текст.utf8.distance(from: текст.utf8.startIndex, to: utf8))
         }
         private var ждётПробел = false
+        private(set) var нарисована = false
         private var видимаКаретка = true
         private var таймерКаретки: Timer?
         var позицияКаретки: Int? = 0 {
@@ -372,6 +390,7 @@ final class ОкноВводаFUMOS: NSWindowController, NSWindowDelegate, NSApp
 
         override func draw(_ dirtyRect: NSRect) {
             super.draw(dirtyRect)
+            нарисована = true
             guard видимаКаретка, let каретка = прямоугольникКаретки(), каретка.intersects(dirtyRect) else { return }
             NSColor.secondaryLabelColor.setFill()
             каретка.fill()
