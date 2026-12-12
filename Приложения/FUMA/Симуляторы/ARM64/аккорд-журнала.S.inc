@@ -222,6 +222,60 @@
 #endif
     ret
 
+#ifdef FUMA_A64_MIXED_JOURNAL
+// Удалить один скаляр перед байтовой кареткой в видимом листе.
+.LdeleteWindowScalar:
+    ldr x9, [x19, #16]
+    cbz x9, .LdeleteDone
+    ldr x9, [x19]
+    mov x10, #61
+    add x12, x19, #24
+    madd x12, x9, x10, x12
+    ldrb w10, [x12]
+    add x13, x12, #1
+    add x22, x19, #CHORD_OFFSET
+    ldrb w11, [x22, #12]
+    subs w11, w11, #1
+    csel w11, w10, w11, lo
+    cmp w11, w10
+    b.hi .Lfailure
+    cbz w11, .LdeleteDone
+    b.eq .LdeleteFindStart
+    ldrb w15, [x13, w11, uxtw]
+    and w15, w15, #0xc0
+    cmp w15, #0x80
+    b.eq .Lfailure
+.LdeleteFindStart:
+    mov w14, w11
+.LdeletePreviousByte:
+    cbz w14, .Lfailure
+    sub w14, w14, #1
+    ldrb w15, [x13, w14, uxtw]
+    and w15, w15, #0xc0
+    cmp w15, #0x80
+    b.eq .LdeletePreviousByte
+    sub w16, w11, w14
+    add w15, w14, #1
+    strb w15, [x22, #12]
+.LdeleteMoveSuffix:
+    cmp w11, w10
+    b.hs .LdeleteZeroSuffix
+    ldrb w15, [x13, w11, uxtw]
+    strb w15, [x13, w14, uxtw]
+    add w11, w11, #1
+    add w14, w14, #1
+    b .LdeleteMoveSuffix
+.LdeleteZeroSuffix:
+    strb wzr, [x13, w14, uxtw]
+    add w14, w14, #1
+    cmp w14, w10
+    b.lo .LdeleteZeroSuffix
+    sub w10, w10, w16
+    strb w10, [x12]
+.LdeleteDone:
+    ret
+#endif
+
 #ifndef FUMA_A64_UNIX_REPLAY
     .balign 16
     .zero 4096

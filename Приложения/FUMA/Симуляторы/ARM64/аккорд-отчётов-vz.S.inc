@@ -111,6 +111,25 @@
     orr w23, w23, w12
 .LwindowChordApply:
     mov w24, w10
+#ifdef FUMA_A64_MIXED_JOURNAL
+    and w12, w23, #255
+    cmp w12, #42
+    b.ne .LwindowChordApplyGraph
+#ifdef FUMA_A64_UNIX_REPLAY
+    mov x9, x27
+#else
+    adr x9, .LhidJournal
+#endif
+    ldrb w9, [x9, #7]
+    cmp w9, #'2'
+    b.ne .Lfailure
+    // Удаление выполняется только одиночным нажатием Backspace.
+    cmp w24, #32
+    b.ne .LwindowChordNext
+    bl .LdeleteWindowScalar
+    b .LwindowChordNext
+.LwindowChordApplyGraph:
+#endif
     bl .LapplySheetChord
 .LwindowChordNext:
     cmp x20, x26
@@ -134,13 +153,14 @@
     cmp w0, #227 // Command приходит только в байте модификаторов.
     b.eq .Lfailure
     adr x2, .LwindowChordUsages
+    adr x5, .LwindowChordUsagesEnd
     mov w3, #1
 .LwindowChordSearch:
     ldrb w4, [x2], #1
     cmp w4, w0
     b.eq .LwindowChordKeyFound
     lsl w3, w3, #1
-    cmp w3, #32
+    cmp x2, x5
     b.lo .LwindowChordSearch
     b .Lfailure
 .LwindowChordKeyFound:
@@ -150,6 +170,10 @@
 
 .LwindowChordUsages:
     .byte 44,227,13,40,41
+#ifdef FUMA_A64_MIXED_JOURNAL
+    .byte 42
+#endif
+.LwindowChordUsagesEnd:
     .p2align 2
 
 #if defined(FUMA_A64_MIXED_JOURNAL) && !defined(FUMA_A64_UNIX_REPLAY)

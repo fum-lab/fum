@@ -164,6 +164,8 @@ final class ОкноВводаFUMOS: NSWindowController, NSWindowDelegate {
         await обработка?.value
         guard полоса.string.isEmpty, снимок[16] == 0 else { throw ПотокВводаFUMOS.Отказ.неверныйОтвет }
         try клавиша(kVK_ANSI_A, "a")
+        try клавиша(kVK_ANSI_F, "ё")
+        try клавиша(kVK_Delete, "\u{7f}")
         try клавиша(kVK_Return, "\r")
         await обработка?.value
         guard полоса.string == "A\na\n", снимок[16] == 1, снимок[468] == 5
@@ -210,6 +212,7 @@ final class ОкноВводаFUMOS: NSWindowController, NSWindowDelegate {
             switch event.keyCode {
             case UInt16(kVK_Return), UInt16(kVK_ANSI_KeypadEnter): отправитьКлавишу(40)
             case UInt16(kVK_Escape): отправитьКлавишу(41)
+            case UInt16(kVK_Delete) where !event.modifierFlags.contains(.command): отправитьКлавишу(42)
             default:
                 if event.modifierFlags.intersection([.command, .control]).isEmpty {
                     вставить(event.characters ?? "")
