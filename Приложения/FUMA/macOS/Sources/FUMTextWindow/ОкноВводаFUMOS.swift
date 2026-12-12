@@ -11,6 +11,7 @@ import Metal
 @MainActor
 final class ОкноВводаFUMOS: NSWindowController, NSWindowDelegate, NSApplicationDelegate {
     private let полоса: Полоса
+    private let областьВвода = NSScrollView()
     private let поток: ПотокВводаFUMOS
     private let журнал: ЖурналВводаFUMOS?
     private let графемы: ПрофильГрафемFUMA
@@ -73,7 +74,17 @@ final class ОкноВводаFUMOS: NSWindowController, NSWindowDelegate, NSApp
         let холст = NSView(frame: полоса.frame)
         холст.wantsLayer = true
         холст.layer?.backgroundColor = Полоса.цветХолста.cgColor
-        полоса.autoresizingMask = [.width, .height]
+        областьВвода.frame = холст.bounds
+        областьВвода.drawsBackground = false
+        областьВвода.contentView.drawsBackground = false
+        полоса.isHorizontallyResizable = false
+        полоса.isVerticallyResizable = true
+        полоса.minSize = .zero
+        полоса.maxSize = .init(width: CGFloat.greatestFiniteMagnitude, height: CGFloat.greatestFiniteMagnitude)
+        полоса.textContainer?.widthTracksTextView = true
+        полоса.textContainer?.heightTracksTextView = false
+        полоса.textContainer?.containerSize.height = CGFloat.greatestFiniteMagnitude
+        областьВвода.documentView = полоса
         результатХолста.imageAlignment = .alignTop
         результатХолста.imageScaling = .scaleProportionallyUpOrDown
         результатХолста.translatesAutoresizingMaskIntoConstraints = false
@@ -84,7 +95,7 @@ final class ОкноВводаFUMOS: NSWindowController, NSWindowDelegate, NSApp
             результатХолста.topAnchor.constraint(equalTo: холст.topAnchor),
             результатХолста.bottomAnchor.constraint(equalTo: холст.bottomAnchor),
         ])
-        холст.addSubview(полоса)
+        холст.addSubview(областьВвода)
         кнопкаВоспроизведения.target = self
         кнопкаВоспроизведения.action = #selector(переключитьВоспроизведение)
         кнопкаВоспроизведения.isHidden = true
@@ -112,6 +123,7 @@ final class ОкноВводаFUMOS: NSWindowController, NSWindowDelegate, NSApp
             строкаCodex.widthAnchor.constraint(lessThanOrEqualTo: холст.widthAnchor, constant: -32),
         ])
         окно.contentView = холст
+        разложитьПолосу()
         окно.makeFirstResponder(полоса)
         полоса.принять = { [weak self] in self?.поставитьВОчередь(.отчёты($0)) }
         полоса.каретка = { [weak self] in self?.поставитьВОчередь(.каретка($0)) }
@@ -500,10 +512,25 @@ final class ОкноВводаFUMOS: NSWindowController, NSWindowDelegate, NSApp
         результатХолста.image = кадр.изображение
         текстРезультатаХолста = кадр.текст
         редакцияХолста = редакция
-        if let рамка = window?.contentView?.bounds {
-            полоса.frame = NSRect(x: 0, y: 0, width: рамка.width, height: min(160, рамка.height))
-            полоса.autoresizingMask = [.width, .maxYMargin]
+        разложитьПолосу()
+    }
+
+    func windowDidResize(_ notification: Notification) {
+        разложитьПолосу()
+    }
+
+    private func разложитьПолосу() {
+        guard let рамка = window?.contentView?.bounds else { return }
+        if результатХолста.image != nil {
+            let ширина = min(1200, рамка.width - min(48, рамка.width / 8))
+            let отступ = min(16, рамка.height / 12)
+            let высота = min(рамка.height - 2 * отступ, max(212, floor(рамка.height / 3)))
+            областьВвода.frame = NSRect(x: floor(рамка.midX - ширина / 2), y: отступ,
+                                        width: ширина, height: высота)
+        } else {
+            областьВвода.frame = рамка
         }
+        полоса.показатьКаретку()
     }
 
     func восстановитьХолст() async throws {
@@ -1046,7 +1073,7 @@ final class ОкноВводаFUMOS: NSWindowController, NSWindowDelegate, NSApp
               растр.width == 720, растр.height == 480,
               let копия = растр.dataProvider?.data,
               полоса.string == "A\na\n", редакцияЗапроса == 21,
-              результатХолста.superview === полоса.superview, полоса.frame.height == 160
+              результатХолста.superview === областьВвода.superview, областьВвода.frame.height == 212
         else { throw ПотокВводаFUMOS.Отказ.неверныйОтвет }
         let пиксели = копия as Data
         guard stride(from: 4, to: пиксели.count, by: 4).contains(where: {
@@ -1117,9 +1144,35 @@ final class ОкноВводаFUMOS: NSWindowController, NSWindowDelegate, NSApp
     }
 
     func проверитьПределПолосы() async throws {
+        предъявитьРезультат((NSImage(size: .init(width: 1, height: 1)), nil, nil), редакция: 1)
+        func виднаСтрока() throws {
+            guard let каретка = полоса.прямоугольникКаретки(),
+                  полоса.visibleRect.contains(каретка.insetBy(dx: 0, dy: -10)) else {
+                throw ПотокВводаFUMOS.Отказ.неверныйОтвет
+            }
+        }
+        guard областьВвода.frame.height > 160, областьВвода.frame.width < 720,
+              областьВвода.frame.midX == 360 else { throw ПотокВводаFUMOS.Отказ.неверныйОтвет }
+        let строки = String(repeating: "abc\n", count: 15)
+        полоса.string = строки
+        полоса.позицияКаретки = строки.utf16.count
+        try виднаСтрока()
+        for размер in [NSSize(width: 1728, height: 1117), NSSize(width: 500, height: 370)] {
+            window?.setContentSize(размер)
+            разложитьПолосу()
+            guard let рамка = window?.contentView?.bounds, рамка.contains(областьВвода.frame),
+                  областьВвода.frame.width <= 1200, abs(областьВвода.frame.midX - рамка.midX) < 1,
+                  областьВвода.frame.minY >= 12 else { throw ПотокВводаFUMOS.Отказ.неверныйОтвет }
+            try виднаСтрока()
+        }
+        полоса.позицияКаретки = 0
+        try виднаСтрока()
+        полоса.string = ""
+        полоса.позицияКаретки = 0
         for _ in 0..<8 { полоса.вставить(String(repeating: "x", count: 30)) }
         полоса.вставить(String(repeating: "x", count: 14))
         await обработка?.value
+        try виднаСтрока()
         guard полоса.string == String(repeating: "x", count: 254), снимок[468] == 255, снимок[470] == 1
         else { throw ПотокВводаFUMOS.Отказ.неверныйОтвет }
         полоса.вставить("x")
@@ -1269,7 +1322,22 @@ final class ОкноВводаFUMOS: NSWindowController, NSWindowDelegate, NSApp
         private var видимаКаретка = true
         private var таймерКаретки: Timer?
         var позицияКаретки: Int? = 0 {
-            didSet { обновитьМигание() }
+            didSet {
+                показатьКаретку()
+                обновитьМигание()
+            }
+        }
+
+        func показатьКаретку() {
+            guard let область = enclosingScrollView else { return }
+            let размер = область.contentSize
+            guard размер.width > 0, размер.height > 0 else { return }
+            minSize = NSSize(width: 0, height: размер.height)
+            setFrameSize(NSSize(width: размер.width, height: max(frame.height, размер.height)))
+            guard let каретка = прямоугольникКаретки(), let layoutManager, let textContainer else { return }
+            let низ = max(каретка.maxY, textContainerOrigin.y + layoutManager.usedRect(for: textContainer).maxY)
+            setFrameSize(NSSize(width: размер.width, height: max(размер.height, ceil(низ + textContainerInset.height))))
+            scrollToVisible(каретка.insetBy(dx: 0, dy: -min(16, max(0, (размер.height - каретка.height) / 2))))
         }
 
         override func viewDidMoveToWindow() {
