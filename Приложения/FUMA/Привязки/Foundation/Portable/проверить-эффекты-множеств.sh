@@ -4,7 +4,7 @@ if [[ ${2:-} == --сверить-отказы ]]; then
     [[ $# == 2 ]] || exit 2
     sha=(shasum -a 256)
     if command -v sha256sum >/dev/null; then sha=(sha256sum); fi
-    if [[ ! -f $1 || $("${sha[@]}" < "$1" | cut -d' ' -f1) != 38ebf78b6f8bbe5cf58c3eaa9f8a0cf58de7e4876a7712c8b33ef511bb380254 ]]; then
+    if [[ ! -f $1 || $("${sha[@]}" < "$1" | cut -d' ' -f1) != 4c44749f30d5a2c30b760b11f3876dc2f3df4d73d20c052e172473662844518f ]]; then
         echo "Не совпали описания отказов: $1" >&2
         exit 65
     fi
@@ -16,6 +16,31 @@ family=${1:?Нужно семейство Foundation}
 shift
 exact=false
 dir=$(dirname "$0")
+if [[ $family == --границы-url ]]; then
+    translated=${1:?Нужен перевод типов}
+    shift
+    inputs="$dir/проверка.jsonl"
+    if [[ $translated == --пары ]]; then
+        jq -cse '[.[] | select(.id=="86" or .id=="92") |
+          [."операция", (if .id=="86" then "FUMA.URLComponents.1" else "FUMA.URLComponents.2" end)]] | select(length==2)' "$inputs"
+        exit
+    fi
+    проверить_url(){
+        jq -c '
+          if .id=="86" then ."аргументы"."2"="\"1bad\""
+          elif .id=="92" then ."аргументы"."2"="-1" else . end' "$inputs" |
+          "$@" | jq -cS 'del(."процесс")' |
+          cmp - <(jq -cS '
+            if .id=="86" or .id=="92" then {id,"ошибка":"ошибка-api","сбой":{"домен":"FUMA.URLComponents","код":(if .id=="86" then 1 else 2 end)}}
+            elif .id=="87" or .id=="93" then ."результат"="null"
+            elif .id=="114" or .id=="116" then ."результат"=("//reader@example.org/%D0%81%D0%B6?q=one%20two#part%201"|tojson)
+            else . end' "$dir/ожидание.jsonl")
+    }
+    проверить_url "$@" "$fum" --поток-нативных-вызовов
+    проверить_url "$@" "$translated"
+    echo "URLComponents 412/412 OK"
+    exit
+fi
 if [[ $family == --интервалы ]]; then
     translated=${1:?Нужен перевод времени}
     shift
@@ -112,7 +137,7 @@ if [[ $family == --все || $family == --отказы ]]; then
           else error("Расхождение идентификаторов в " + input_filename) end' "$input" || exit 1
       done | jq -cse 'if length==10 and (add|length)==33 then add else error("Изменился набор отказов Portable") end'
     )
-    extra=$({ bash "$0" "$fum" --чужие-курсоры --пары && bash "$0" "$fum" --интервалы --пары; } | jq -cs add)
+    extra=$({ bash "$0" "$fum" --чужие-курсоры --пары && bash "$0" "$fum" --интервалы --пары && bash "$0" "$fum" --границы-url --пары; } | jq -cs add)
     failures=$(jq -c --argjson extra "$extra" '. + $extra' <<< "$failures")
     jq -cn --argjson keys "$keys" '
       $keys[] |

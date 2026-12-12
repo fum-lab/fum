@@ -791,7 +791,7 @@ func отправить(_ запрос: Запрос, _ результат: Resu
         try обработать("Foundation.URLComponents.debugDescription(URLComponents)") { _ in throw ПамятьAPI.Отказ.имя }
     }
     if #available(macOS 27.3, *) {
-        try выполнитьИзменение(&память, "Foundation.URLComponents.scheme(URLComponents,String?) set", { $0.scheme = $1 } as @Sendable (inout URLComponents, String?) -> Void)
+        try выполнитьИзменение(&память, "Foundation.URLComponents.scheme(URLComponents,String?) set", { if let value = $1 { let letter = { (byte: UInt8) in (65...90).contains(byte) || (97...122).contains(byte) }; guard let first = value.utf8.first, letter(first), value.utf8.dropFirst().allSatisfy({ letter($0) || (48...57).contains($0) || [43, 45, 46].contains($0) }) else { throw NSError(domain: "FUMA.URLComponents", code: 1) } }; $0.scheme = $1 } as @Sendable (inout URLComponents, String?) throws -> Void)
     } else {
         try обработать("Foundation.URLComponents.scheme(URLComponents,String?) set") { _ in throw ПамятьAPI.Отказ.имя }
     }
@@ -821,7 +821,7 @@ func отправить(_ запрос: Запрос, _ результат: Resu
         try обработать("Foundation.URLComponents.encodedHost(URLComponents)") { _ in throw ПамятьAPI.Отказ.имя }
     }
     if #available(macOS 27.3, *) {
-        try выполнитьИзменение(&память, "Foundation.URLComponents.port(URLComponents,Int?) set", { $0.port = $1 } as @Sendable (inout URLComponents, Int?) -> Void)
+        try выполнитьИзменение(&память, "Foundation.URLComponents.port(URLComponents,Int?) set", { if let value = $1, value < 0 { throw NSError(domain: "FUMA.URLComponents", code: 2) }; $0.port = $1 } as @Sendable (inout URLComponents, Int?) throws -> Void)
     } else {
         try обработать("Foundation.URLComponents.port(URLComponents,Int?) set") { _ in throw ПамятьAPI.Отказ.имя }
     }

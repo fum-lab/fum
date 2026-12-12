@@ -355,6 +355,7 @@ if [[ -z ${2:-} || ${2:-} == --переносимые-типы ]]; then
   check "$values/проверка.jsonl" "$values/ожидание.jsonl" "$values/переводы.json" перевод-типов 412
   bash "$values/проверить-файл.sh" "$dir/$program" "$dir/перевод-типов" "${launcher[@]}"
   check "$values/Время/проверка.jsonl" "$values/Время/ожидание.jsonl" "$values/Время/переводы.json" перевод-времени 707
+  bash "$values/проверить-эффекты-множеств.sh" "$dir/$program" --границы-url "$dir/перевод-типов" "${launcher[@]}"
   bash "$values/проверить-эффекты-множеств.sh" "$dir/$program" --интервалы "$dir/перевод-времени" "${launcher[@]}"
   indices="$values/Индексы"
   check "$indices/проверка.jsonl" "$indices/ожидание.jsonl" "$indices/переводы.json" перевод-индексов 138 "$values/сверить-хеши.jq"

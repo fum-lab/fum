@@ -53,6 +53,7 @@ for pair in чтение:. запись:Запись ресурс:Ресурс �
 done
 bash "$base/проверить-перевод.sh" "$fum" Foundation Portable
 bash "$d/проверить-файл.sh" "$fum" "$root/проверка-Foundation-Portable/перевод"
+bash "$d/проверить-эффекты-множеств.sh" "$fum" --границы-url "$root/проверка-Foundation-Portable/перевод"
 
 for pair in Время:707 Время/macOS:31; do
   clock="$d/${pair%:*}"

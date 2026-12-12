@@ -220,6 +220,9 @@ struct КаталогAPI: Sendable {
         }
         case проверкаIndexSet(ПроверкаIndexSet), проверенноеИзменениеIndexSet(ПроверкаIndexSet)
 
+        static let schemeURL = "{ if let value = $1 { let letter = { (byte: UInt8) in (65...90).contains(byte) || (97...122).contains(byte) }; guard let first = value.utf8.first, letter(first), value.utf8.dropFirst().allSatisfy({ letter($0) || (48...57).contains($0) || [43, 45, 46].contains($0) }) else { throw POSIXError(.EINVAL) } }; $0.scheme = $1 } as @Sendable (inout URLComponents, String?) throws -> Void"
+        static let portURL = "{ if let value = $1, value < 0 { throw POSIXError(.ERANGE) }; $0.port = $1 } as @Sendable (inout URLComponents, Int?) throws -> Void"
+        case записьСхемыURL, записьПортаURL
         case созданиеИнтервала, записьИнтервала
 
         static func защитаИнтервала(_ имя: String, _ тип: String, _ выражение: String, изменяет: Bool) -> String? {
@@ -242,6 +245,10 @@ struct КаталогAPI: Sendable {
 
         var отказы: [String: String] {
             switch self {
+            case .записьСхемыURL:
+                return ["состояние": "проверка-схемы-URL", "FUMA.URLComponents.1": "неверная-схема-URL"]
+            case .записьПортаURL:
+                return ["состояние": "проверка-порта-URL", "FUMA.URLComponents.2": "отрицательный-порт-URL"]
             case .созданиеИнтервала, .записьИнтервала:
                 return ["состояние": "проверка-интервала-Date", "FUMA.DateInterval.1": "недопустимый-интервал-Date"]
             case .словарьШаблонаURL:
@@ -406,7 +413,7 @@ struct КаталогAPI: Sendable {
                 признаки = ("чистая", "нет", "нет", "сохранённые-свойства-ресурса-URL")
             case .компонентыURL:
                 признаки = ("чистая", "нет", "нет", "явные-компоненты-URL")
-            case .изменениеКомпонентовURL, .схемаURL, .портURL, .кодировкаURL:
+            case .записьСхемыURL, .записьПортаURL, .изменениеКомпонентовURL, .схемаURL, .портURL, .кодировкаURL:
                 признаки = ("нечистая", "нет", "изменение-первого-аргумента", "изменение-компонентов-URL")
             case .разборURL:
                 признаки = ("нечистая", "условное-чтение-файловой-системы", "нет", "разрешение-файловой-ссылки-URL")
@@ -1500,7 +1507,7 @@ struct КаталогAPI: Sendable {
                        "Void", "{ \(проверка); $0.encodedHost = $1 } as @Sendable (inout URLComponents, String?) throws -> Void",
                        .кодировкаURL, изменяет: true)
             }
-            задать("FoundationEssentials.URLComponents.port(URLComponents,Int?) set", "Void", "{ if let value = $1, value < 0 { throw POSIXError(.ERANGE) }; $0.port = $1 } as @Sendable (inout URLComponents, Int?) throws -> Void", .портURL, изменяет: true)
+            задать("FoundationEssentials.URLComponents.port(URLComponents,Int?) set", "Void", portURL, .портURL, изменяет: true)
             for (имя, тип, разделители) in [
                 ("percentEncodedUser", "String?", ""), ("percentEncodedPassword", "String?", ""),
                 ("percentEncodedPath", "String", "@/"),
@@ -1515,7 +1522,7 @@ struct КаталогAPI: Sendable {
                 задать("FoundationEssentials.URLComponents.\(имя)(URLComponents,\(тип)) set",
                        "Void", выражение, .кодировкаURL, изменяет: true)
             }
-            задать("FoundationEssentials.URLComponents.scheme(URLComponents,String?) set", "Void", "{ if let value = $1 { let letter = { (byte: UInt8) in (65...90).contains(byte) || (97...122).contains(byte) }; guard let first = value.utf8.first, letter(first), value.utf8.dropFirst().allSatisfy({ letter($0) || (48...57).contains($0) || [43, 45, 46].contains($0) }) else { throw POSIXError(.EINVAL) } }; $0.scheme = $1 } as @Sendable (inout URLComponents, String?) throws -> Void", .схемаURL, изменяет: true)
+            задать("FoundationEssentials.URLComponents.scheme(URLComponents,String?) set", "Void", schemeURL, .схемаURL, изменяет: true)
             let шаблонИмени = #"\A(?:[A-Za-z0-9._~!$'()*+,;:@/?-]|%[A-Fa-f0-9]{2})*\z"#
             let шаблонЗначения = #"\A(?:[A-Za-z0-9._~!$&'()*+,;=:@/?-]|%[A-Fa-f0-9]{2})*\z"#
             let имяДопустимо = "item.name.range(of: \(String(reflecting: шаблонИмени)), options: .regularExpression) != nil"
@@ -2016,6 +2023,34 @@ static func обзорКандидатовLinux() throws -> Data {
         _ функция: @escaping @Sendable (inout Первый, repeat each Вход) throws -> Выход, импорт: String? = nil, зависимости: [String] = [],
         начинаяСMacOS: String? = nil, условиеApple: String? = nil
     ) {
+        if имя.hasPrefix("Foundation.URLComponents."), тип == "Void",
+           Эффект.определить(имя, тип, выражение, изменяет: true) == .изменениеКомпонентовURL {
+            if имя == "Foundation.URLComponents.port(URLComponents,Int?) set" {
+                let задать: @Sendable (inout URLComponents, Int?) throws -> Void = { url, порт in
+                    if let порт, порт < 0 { throw NSError(domain: "FUMA.URLComponents", code: 2) }
+                    url.port = порт
+                }
+                let код = Эффект.portURL.replacingOccurrences(of: "POSIXError(.ERANGE)", with: #"NSError(domain: "FUMA.URLComponents", code: 2)"#)
+                добавитьИзменение(имя, тип, код, задать, импорт: импорт, зависимости: зависимости, главныйАктор: false, начинаяСMacOS: начинаяСMacOS, условиеApple: условиеApple)
+                эффекты[имя] = .записьПортаURL
+                return
+            }
+            if имя == "Foundation.URLComponents.scheme(URLComponents,String?) set" {
+                let задать: @Sendable (inout URLComponents, String?) throws -> Void = { url, схема in
+                    if let схема {
+                        let буква = { (b: UInt8) in (65...90).contains(b) || (97...122).contains(b) }
+                        guard let первая = схема.utf8.first, буква(первая),
+                              схема.utf8.dropFirst().allSatisfy({ буква($0) || (48...57).contains($0) || [43, 45, 46].contains($0) })
+                        else { throw NSError(domain: "FUMA.URLComponents", code: 1) }
+                    }
+                    url.scheme = схема
+                }
+                let код = Эффект.schemeURL.replacingOccurrences(of: "POSIXError(.EINVAL)", with: #"NSError(domain: "FUMA.URLComponents", code: 1)"#)
+                добавитьИзменение(имя, тип, код, задать, импорт: импорт, зависимости: зависимости, главныйАктор: false, начинаяСMacOS: начинаяСMacOS, условиеApple: условиеApple)
+                эффекты[имя] = .записьСхемыURL
+                return
+            }
+        }
         if let код = Эффект.защитаИнтервала(имя, тип, выражение, изменяет: true) {
             if имя == "Foundation.DateInterval.duration(DateInterval,TimeInterval) set" {
                 let задать: @Sendable (inout DateInterval, TimeInterval) throws -> Void = { интервал, длина in
