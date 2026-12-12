@@ -338,7 +338,7 @@ static Value segment_input(const PropertySpan *sources, const uint32_t *points, 
         while (seen < blocks && keys[seen] != block) ++seen;
         if (seen == blocks) keys[blocks++] = block;
     }
-    if (stream && property_cache.count + blocks > MAX_STRING_SCALARS)
+    if (property_cache.count + blocks > MAX_STRING_SCALARS)
         property_cache.count = property_cache.used = 0;
     for (uint32_t index = 0; index < blocks; ++index) {
         const int found = get_property_block(sources, keys[index], read_property);
@@ -486,6 +486,22 @@ static int segment_edit_bytes(const PropertySpan *sources, const unsigned char *
     if (count > MAX_STRING_SCALARS)
         return segment_long_edit(sources, points, count, read_property, position, output);
     return segment_edit_bounds(sources, points, count, read_property, position, output);
+}
+
+// AAPCS64: x0 — три диапазона GCB/InCB/ExtPict, x1 — байты полосы,
+// w2 — длина, w3 — позиция, x4 — три выходных смещения uint32_t.
+// Диапазоны источника неизменяемы в течение жизни образа.
+int fuma_editor_grapheme_bounds(const PropertySpan *sources, const unsigned char *bytes,
+                               uint32_t length, uint32_t position, GraphemeEditBounds *output) {
+    static PropertySpan prior[PROPERTY_KINDS];
+    for (unsigned kind = 0; kind < PROPERTY_KINDS; ++kind) {
+        if (sources[kind].start != prior[kind].start || sources[kind].end != prior[kind].end) {
+            property_cache.count = property_cache.used = 0;
+            break;
+        }
+    }
+    for (unsigned kind = 0; kind < PROPERTY_KINDS; ++kind) prior[kind] = sources[kind];
+    return segment_edit_bytes(sources, bytes, length, build_property_record, position, output);
 }
 
 static int one_cluster(Value result, uint32_t points, uint32_t bytes) {
@@ -638,7 +654,11 @@ int fuma_check_graphemes(const unsigned char *gcb_source, uint32_t gcb_length,
     if (check_segment_requests(sources, build_property_record, 0) || check_property_pages(sources))
         return 1;
     property_disk_enabled = 1;
-    return check_segment_requests(sources, read_property_page, PROPERTY_KINDS);
+    if (check_segment_requests(sources, read_property_page, PROPERTY_KINDS)) return 1;
+    const unsigned char bytes[] = {'A', 0xcc, 0x8a, 'B'};
+    GraphemeEditBounds edit;
+    return fuma_editor_grapheme_bounds(sources, bytes, sizeof(bytes), 1, &edit) ||
+        edit.previous != 0 || edit.next != 3 || edit.delete_end != 3;
 }
 
 #include "нормализация-из-журнала-a64.h"

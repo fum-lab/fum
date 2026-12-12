@@ -28,9 +28,17 @@ flags=(--target=aarch64-none-elf -mgeneral-regs-only -mstrict-align -ffreestandi
 "$llvm_bin/clang" "${flags[@]}" -fno-jump-tables -I "$source_dir"     -c "$scratch/graph.c" -o "$scratch/graph.o"
 node "$source_dir/выпустить-граф-json-a64.mjs" "$repo/fuma/packages/правила-unicode/свойства.json" \
     --свойства-ucd-гостя > "$scratch/properties.c"
-"$llvm_bin/clang" "${flags[@]}" -fno-jump-tables -I "$source_dir" \
+"$llvm_bin/clang" "${flags[@]}" -fno-jump-tables -ffunction-sections -fdata-sections -I "$source_dir" \
     -c "$scratch/properties.c" -o "$scratch/properties.o"
 "$llvm_bin/clang" "${flags[@]}" -ffunction-sections -fdata-sections     -c "$repo/fuma/packages/три-исполнителя/среда-гостя.c" -o "$scratch/bytes.o"
+
+# Отдельный вход редактора должен линковаться без загрузчика журнала и MMIO.
+editor_entry=fuma_editor_grapheme_bounds
+"${linker[@]}" -m aarch64elf --gc-sections -T "$source_dir/размещение-интерпретатора-vz.ld" \
+    -e "$editor_entry" "$scratch/properties.o" "$scratch/bytes.o" -o "$scratch/grapheme-edit.elf"
+[[ -z $("$llvm_bin/llvm-nm" --undefined-only "$scratch/grapheme-edit.elf") ]]
+editor_relocations=$("$llvm_bin/llvm-objdump" --reloc "$scratch/grapheme-edit.elf")
+[[ "$editor_relocations" != *"RELOCATION RECORDS FOR"* ]]
 
 cp "$scratch/journal.bin" "$scratch/changed.bin"
 perl -e '
