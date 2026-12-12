@@ -5194,15 +5194,24 @@ case "${1:-}" in
         fi
 
         if [[ $1 == --vz-графемная-правка ]]; then
-            seed_single_text "$scratch/live.raw"
-            cp "$scratch/live.raw" "$scratch/replay.raw"
-            FUMA_A64_OPTION_LAYOUT="$repo/fuma/packages/раскладка-клавиатуры/опция-keyboard.json" \
-                bounded "$scratch/window" "$output/$stem.Image" "$scratch/live.raw" --графемная-правка |
-                cmp <(printf 'FUMA:VZ:HID:OK\n') -
             build_unix_input_replay "$scratch" "$scratch/unix-replay"
-            dd if="$scratch/live.raw" of="$scratch/replay.raw" bs=512 count=1 conv=notrunc 2>/dev/null
-            "$scratch/unix-replay" < "$scratch/replay.raw" > "$scratch/unix.raw"
-            cmp "$scratch/live.raw" "$scratch/unix.raw"
+            check_live_grapheme_edit() {
+                local profile=$1 mode=$2
+                local live="$scratch/$profile.raw" replay="$scratch/$profile-журнал.raw"
+                cp "$live" "$replay"
+                FUMA_A64_OPTION_LAYOUT="$repo/fuma/packages/раскладка-клавиатуры/опция-keyboard.json" \
+                    bounded "$scratch/window" "$output/$stem.Image" "$live" "$mode" |
+                    cmp <(printf 'FUMA:VZ:HID:OK\n') -
+                dd if="$live" of="$replay" bs=512 count=1 conv=notrunc 2>/dev/null
+                "$scratch/unix-replay" < "$replay" > "$scratch/$profile-unix.raw"
+                cmp "$live" "$scratch/$profile-unix.raw"
+                bounded "$output/vz" --проверить-arm64 "$output/$stem.Image" "$replay" --запись-и-графика |
+                    cmp <(printf 'FUMA:VZ:PSCI:OFF\n') -
+                cmp "$live" "$replay"
+            }
+
+            seed_single_text "$scratch/короткая.raw"
+            check_live_grapheme_edit короткая --графемная-правка
             /usr/bin/perl -0777 -ne '
                 my $entries = join "", map { pack("Q<2", 2, $_) } (0x41, 0x030a, 0x42);
                 $entries .= pack("Q<2", 3, 3) . pack("Q<L<2", 4, 0, 3) . pack("Q<2", 3, 1);
@@ -5210,7 +5219,36 @@ case "${1:-}" in
                     substr($_, 0, 112) eq "FUMAINP2" . pack("Q<", 6) . $entries;
                 die "unexpected text/caret\n" unless substr($_, 1048, 2) eq "\x01B"
                     && ord(substr($_, 1492, 1)) == 2;
-            ' "$scratch/live.raw"
+            ' "$scratch/короткая.raw"
+
+            /usr/bin/perl -e '
+                my $text = ("x" x 63) . "A\xcc\x8a" . ("y" x 188);
+                my $snapshot = pack("Q<3C", 0, 1, 1, length($text)) . $text;
+                $snapshot .= "\0" x (512 - length($snapshot));
+                substr($snapshot, 468, 3) = pack("C3", 68, 0, 1);
+                print "\0" x 512, $snapshot, "\0" x 3072;
+            ' > "$scratch/длинная.raw"
+            check_live_grapheme_edit длинная --графемная-правка-длинная
+            /usr/bin/perl -0777 -ne '
+                my $entries = pack("Q<2", 3, 66) . pack("Q<L<2", 4, 63, 66) . pack("Q<2", 3, 64);
+                die "unexpected long edit journal\n" unless
+                    substr($_, 0, 64) eq "FUMAINP2" . pack("Q<", 3) . $entries;
+                die "unexpected long text/caret\n" unless
+                    substr($_, 1048, 252) eq pack("C", 251) . ("x" x 63) . ("y" x 188)
+                    && substr($_, 1492, 3) eq pack("C3", 65, 0, 1);
+            ' "$scratch/длинная.raw"
+
+            seed_single_text "$scratch/подменённый-запрос.raw"
+            /usr/bin/perl -e 'print "FUMAINP2", pack("Q<3", 1, 5, 42), "\0" x 480' |
+                dd of="$scratch/подменённый-запрос.raw" bs=512 count=1 conv=notrunc 2>/dev/null
+            cp "$scratch/подменённый-запрос.raw" "$scratch/подменённый-запрос-до.raw"
+            status=0
+            bounded "$output/vz" --проверить-arm64 "$output/$stem.Image" "$scratch/подменённый-запрос.raw" \
+                --запись-и-графика > "$scratch/подмена.stdout" 2> "$scratch/подмена.stderr" || status=$?
+            [[ $status == 4 && ! -s "$scratch/подмена.stdout" ]]
+            printf 'FUMA:VZ:TIMEOUT\n' | cmp - "$scratch/подмена.stderr"
+            cmp "$scratch/подменённый-запрос-до.raw" "$scratch/подменённый-запрос.raw"
+
             printf 'FUMA:VZ:INPUT:GRAPHEME:OK\n'
             exit 0
         fi

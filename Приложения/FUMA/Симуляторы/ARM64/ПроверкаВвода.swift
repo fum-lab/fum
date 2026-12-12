@@ -355,7 +355,8 @@ struct KeyboardProbe {
         let live = modeArgument == "--живой-сеанс"
         let emptySession = modeArgument == "--сеанс-без-ввода"
         let resumeSession = modeArgument == "--продолжить-сеанс"
-        let graphemeCheck = modeArgument == "--графемная-правка"
+        let longGraphemeCheck = modeArgument == "--графемная-правка-длинная"
+        let graphemeCheck = modeArgument == "--графемная-правка" || longGraphemeCheck
         let mixed = modeArgument == "--сеанс-и-экран" || live || graphemeCheck || emptySession || resumeSession
         let chord = modeArgument == "--аккорд" || modeArgument == "--аккорд-и-экран" || manual || mixed
         let showDisplay = modeArgument == "--аккорд-и-экран" || manual || pointer || mixed
@@ -447,8 +448,10 @@ struct KeyboardProbe {
         let enter: [KeyEvent] = [(.keyDown, 36, "\r", []), (.keyUp, 36, "\r", [])]
         let escape: [KeyEvent] = [(.keyDown, 53, "\u{1b}", []), (.keyUp, 53, "\u{1b}", [])]
         if graphemeCheck {
-            try sendKeys([(.keyDown, 0, "A\u{030a}B", []), (.keyUp, 0, "A\u{030a}B", []),
-                (.keyDown, 123, "", []), (.keyUp, 123, "", []),
+            if !longGraphemeCheck {
+                try sendKeys([(.keyDown, 0, "A\u{030a}B", []), (.keyUp, 0, "A\u{030a}B", [])])
+            }
+            try sendKeys([(.keyDown, 123, "", []), (.keyUp, 123, "", []),
                 (.keyDown, 51, "", []), (.keyUp, 51, "", []),
                 (.keyDown, 124, "", []), (.keyUp, 124, "", [])])
             device.finishSession()
