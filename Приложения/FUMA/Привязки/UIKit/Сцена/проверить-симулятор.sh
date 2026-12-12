@@ -3,11 +3,22 @@ set -euo pipefail
 
 сверить_хэш_сегмента() {
     local path=$1 expected=$2 actual
-    if ! actual=$(shasum -a 256 < "$path") || [[ $actual != "$expected" ]]; then
+    if ! actual=$(shasum -a 256 < "$path") || [[ ${actual%% *} != "$expected" ]]; then
         printf 'Не совпал SHA-256 сегмента: %s\n' "$path" >&2
         exit 65
     fi
 }
+
+readonly first_sha='a88c4dfb1dbd465775b2b6b2a6ec9b1389761467bafcaac6df0851892d95eca7'
+readonly second_sha='cd39d00eb607ddee5a6f4fed2a31a7c1b67aecb901098eb5077fb0b920a3d8fe'
+if [[ ${1:-} == --сверить-архив ]]; then
+    [[ $# == 2 || $# == 3 ]] || exit 64
+    сверить_хэш_сегмента "$2" "$first_sha"
+    if [[ $# == 3 ]]; then
+        сверить_хэш_сегмента "$3" "$second_sha"
+    fi
+    exit 0
+fi
 
 mode=${3:-}
 if [[ $# -lt 2 || $# -gt 3 || ( -n $mode && $mode != --внешнее-нажатие && $mode != --xcuitest && $mode != --рантайм-metal && $mode != --архив-рантайма && $mode != --обмен-архивом ) ]]; then
@@ -108,13 +119,13 @@ if [[ $mode == --архив-рантайма || $mode == --обмен-архив
         return 1
     }
     запустить_шаг запись
+    сверить_хэш_сегмента "$archive_file" "$first_sha"
     if [[ $mode == --обмен-архивом ]]; then
         mac_root="$scratch/Архив-macOS"
         bad_root="$scratch/Архив-подмена"
         incoming="$data/Documents/Архив-возврата"
         mkdir -m 700 "$mac_root" "$bad_root" "$incoming"
         original_size=$(stat -f %z "$archive_file")
-        original_sha=$(shasum -a 256 < "$archive_file")
         cp "$archive_file" "$mac_root/сегмент.fumobs"
         cp "$archive_file" "$bad_root/сегмент.fumobs"
         printf 'X' | dd of="$bad_root/сегмент.fumobs" bs=1 count=1 conv=notrunc 2>/dev/null
@@ -124,13 +135,14 @@ if [[ $mode == --архив-рантайма || $mode == --обмен-архив
             exit 1
         fi
         grep -Fxq "Обмен архивом: повреждение" "$scratch/подмена.log"
-        сверить_хэш_сегмента "$bad_root/сегмент.fumobs" "$bad_sha"
+        сверить_хэш_сегмента "$bad_root/сегмент.fumobs" "${bad_sha%% *}"
         "$scratch/узел-macos" "$mac_root" > "$scratch/обмен-macos.json"
+        сверить_хэш_сегмента "$mac_root/сегмент.fumobs" "$second_sha"
         head -c "$original_size" "$mac_root/сегмент.fumobs" | cmp - "$archive_file"
         cp "$mac_root/сегмент.fumobs" "$incoming/сегмент.fumobs"
         запустить_шаг возврат
         cmp "$mac_root/сегмент.fumobs" "$incoming/сегмент.fumobs"
-        сверить_хэш_сегмента "$archive_file" "$original_sha"
+        сверить_хэш_сегмента "$archive_file" "$first_sha"
         jq -cS 'del(.pid)' "$scratch/обмен-macos.json" > "$scratch/сравнение-macos.json"
         jq -cS 'del(.pid)' "$scratch/runtime-archive-возврат.json" > "$scratch/сравнение-ios.json"
         cmp "$scratch/сравнение-macos.json" "$scratch/сравнение-ios.json"
@@ -142,21 +154,20 @@ if [[ $mode == --архив-рантайма || $mode == --обмен-архив
     original="$installed/FUMStructuringOperatorMemory_FUMStructuringOperatorMemory.bundle/Определения/UTF-8-в-UTF-32LE.json"
     test -f "$original"
     mv -- "$original" "$scratch/исходное-определение.json"
-    sha=$(shasum -a 256 < "$archive_file")
     for phase in повтор отказ; do
         запустить_шаг "$phase"
-        сверить_хэш_сегмента "$archive_file" "$sha"
+        сверить_хэш_сегмента "$archive_file" "$first_sha"
     done
     source "$dir/автономный-процесс.sh"
     проверить_автономный_процесс "$device" "$installed/Fixture" "$data/Documents" "$scratch/проверка-сети.log"
-    сверить_хэш_сегмента "$archive_file" "$sha"
+    сверить_хэш_сегмента "$archive_file" "$first_sha"
     cp "$data/Documents/runtime-archive-автономно.json" "$scratch/"
     jq -es 'map(.["режим"]) == ["запись","повтор","отказ","автономно"] and (map(.pid) | unique | length) == 4 and
         all(.[]; .["записей"] == 1 and .["результат"] == [65,0,0,0,81,4,0,0,66,246,1,0]) and
         (map(.["хэшЦепочки"]) | unique | length) == 1 and
         map(.["сетьЗапрещена"]) == [false,false,false,true]' \
         "$scratch/"runtime-archive-{запись,повтор,отказ,автономно}.json >/dev/null
-    printf 'SHA-256 неизменного сегмента %s\n' "${sha%% *}"
+    printf 'SHA-256 неизменного сегмента %s\n' "$first_sha"
     jq -cs . "$scratch/"runtime-archive-{запись,повтор,отказ,автономно}.json
     exit 0
 fi
