@@ -5337,6 +5337,53 @@ case "${1:-}" in
             fi
             printf 'FUMAINP2: Unix и Apple VM сохранили побайтно одинаковый диск\n'
 
+            /usr/bin/perl -e '
+                my ($scratch) = @ARGV;
+                my @steps = (
+                    ["текст",     pack("Q<V2", 1, 320, 95),      1, 0],
+                    ["esc",       pack("Q<4", 0, 41 << 16, 0, 0), 0, 0],
+                    ["карточка",  pack("Q<V2", 1, 320, 95),      0, 2],
+                    ["промежуток",pack("Q<V2", 1, 320, 115),     0, 2],
+                    ["следующий", pack("Q<V2", 1, 200, 440),     0, 3],
+                    ["край",      pack("Q<V2", 1, 240, 440),     0, 3],
+                    ["цикл",      pack("Q<V2", 1, 200, 440),     0, 1],
+                    ["return",    pack("Q<4", 0, 40 << 16, 0, 0), 1, 1],
+                );
+                sub snapshot {
+                    my ($visible, $selection, $first, $caret) = @_;
+                    my $bytes = pack("Q<3", 0, 3, $visible);
+                    $bytes .= pack("Ca60", length($_), $_) for ($first, "DEF", "GHI");
+                    $bytes .= "\0" x (512 - length($bytes));
+                    substr($bytes, 468, 2) = pack("CC", $caret, $selection);
+                    return $bytes;
+                }
+                my $seed = snapshot(1, 0, "ABC", 2);
+                my $reports = "";
+                for my $step (@steps) {
+                    my ($name, $report, $visible, $selection) = @$step;
+                    $reports .= $report;
+                    my $journal = "FUMAINP2" . pack("Q<", length($reports) / 16) . $reports;
+                    my $prefix = $journal . ("\0" x (512 - length($journal))) . $seed;
+                    my $result = $name eq "return" ? snapshot($visible, $selection, "A\nBC", 3)
+                                                 : snapshot($visible, $selection, "ABC", 2);
+                    for my $pair (["вход", "\0" x 512], ["ожидание", $result]) {
+                        open my $file, ">:raw", "$scratch/холст-$name-$pair->[0].raw" or die $!;
+                        print {$file} $prefix, $pair->[1], "\0" x 2560 or die $!;
+                        close $file or die $!;
+                    }
+                }
+            ' "$scratch"
+            for input in "$scratch"/холст-*-вход.raw; do
+                canvas="${input%-вход.raw}"
+                cp "$input" "$canvas-vz.raw"
+                bounded "$output/vz" --проверить-arm64 "$output/$stem.Image" "$canvas-vz.raw" --запись-и-графика |
+                    cmp <(printf 'FUMA:VZ:PSCI:OFF\n') -
+                "$scratch/unix-replay" < "$input" > "$canvas-unix.raw"
+                cmp "$canvas-ожидание.raw" "$canvas-vz.raw"
+                cmp "$canvas-ожидание.raw" "$canvas-unix.raw"
+            done
+            printf 'FUMAINP2: восемь префиксов выбора на холсте и возврата Return совпали в VM и Unix\n'
+
             extended="$scratch/длинная-полоса.raw"
             /usr/bin/perl -e '
                 my $input = "FUMAINP2" . pack("Q<", 16) . (pack("Q<2", 2, 0x78) x 16);
