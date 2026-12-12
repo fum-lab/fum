@@ -15,6 +15,27 @@ enum ЗапускОкнаТекста {
 
     @MainActor static func main() {
         let аргументы = Array(CommandLine.arguments.dropFirst())
+        if аргументы.first == "--повторить-ввод-fumos" {
+            guard аргументы.count == 1,
+                  let ресурс = Bundle.main.url(forAuxiliaryExecutable: "fum-replay-input")
+            else {
+                FileHandle.standardError.write(Data("Повтор FUMOS требует пакета FUMA.app для ARM64 и диска в stdin.\n".utf8))
+                exit(2)
+            }
+            do {
+                let процесс = Process()
+                процесс.executableURL = ресурс
+                процесс.standardInput = FileHandle.standardInput
+                процесс.standardOutput = FileHandle.standardOutput
+                процесс.standardError = FileHandle.standardError
+                try процесс.run()
+                процесс.waitUntilExit()
+                exit(процесс.terminationReason == .exit ? процесс.terminationStatus : 128 + процесс.terminationStatus)
+            } catch {
+                FileHandle.standardError.write(Data("Повтор FUMOS: \(error)\n".utf8))
+                exit(2)
+            }
+        }
         if аргументы.first == "--проверить-историю-нативного-перехода" {
             do {
                 guard (аргументы.count == 2 || (аргументы.count == 3 && аргументы[2] == "--несовместимый")),

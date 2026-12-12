@@ -61,6 +61,14 @@ env "ФУМА_ПРОГРАММА_ЖУРНАЛА=$PWD/Приложения/FUMA/m
 `Contents/MacOS/fum-replay-input`. Для его сборки нужны jq и LLVM
 (`FUMA_LLVM_BIN`, по умолчанию каталог Homebrew LLVM). Бинарник
 принимает диск FUMAINP2 через stdin и выдаёт новый диск через stdout.
+Входная команда пакета запускает этот исполнитель и передаёт его
+код завершения вызывающему процессу:
+
+```bash
+"$app/Contents/MacOS/fum-text-window" --повторить-ввод-fumos \
+  < "$начальный_диск" > "$выходной_диск"
+```
+
 Окно редактора пока не направляет в него живые события.
 
 Сеанс редактора FUMOS в Apple VM открывается отдельной командой
@@ -266,6 +274,6 @@ OpenGL.framework явно линкуется в SwiftPM и Xcode; обычный
 Механизм зависимости описан в [документации SwiftPM](https://github.com/swiftlang/swift-package-manager/blob/main/Sources/PackageManagerDocs/Documentation.docc/Dependencies/AddingSystemLibraryDependency.md). Машинные значения Xcode передаются снаружи; [xcconfig](https://developer.apple.com/documentation/xcode/adding-a-build-configuration-file-to-your-project) самостоятельно shell-команды не исполняет.
 
 <!-- FUM-MD-RECENCY:BEGIN -->
-<!-- last-content-edit: 2026-12-12 12:55:45 MSK -->
-<!-- content-sha256: sha256:df4c25764e9fbdb9c9a22f8c9aca8b25171bbaed8ff86d73d05e059a69638bfc -->
+<!-- last-content-edit: 2026-12-12 12:57:17 MSK -->
+<!-- content-sha256: sha256:e4b4750e46846d8877ba162480420ed8f48ec62b56d2c6d4c9e808a43990d37e -->
 <!-- FUM-MD-RECENCY:END -->
