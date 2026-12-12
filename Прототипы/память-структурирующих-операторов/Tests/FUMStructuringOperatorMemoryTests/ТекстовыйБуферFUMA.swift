@@ -905,7 +905,9 @@ func самособранныйПрофильПовторяетТекстову�
         let данные = try JSONEncoder().encode(Вход(режим: режим, графем: текст.count,
             начало: выбор.lowerBound, конец: выбор.upperBound))
         let наблюдение = try AutomationExecutor.выполнить(граф, вход: .текст(String(decoding: данные, as: UTF8.self)))
-        guard case .текст(let значение) = наблюдение.результат else { throw РастрMetal.Ошибка.команда }
+        guard case .текст(let значение) = наблюдение.результат else {
+            throw ОшибкаИсполнения("проверка-курсора", "Граф меток должен вернуть текст JSON")
+        }
         return try JSONDecoder().decode(Метки.self, from: Data(значение.utf8))
     }
     #expect(try метки("slat", 1..<1, режим: "наведение") == Метки(вставка: 1, удалить: [1, 2], указание: 1))
@@ -935,7 +937,9 @@ func самособранныйПрофильПовторяетТекстову�
             назначение: .init(действие: .init(цельУдаления: цель)))
         let данные = try JSONEncoder().encode(вход)
         let ответ = try AutomationExecutor.выполнить(переход, вход: .текст(String(decoding: данные, as: UTF8.self)))
-        guard case .текст(let результат) = ответ.результат else { throw РастрMetal.Ошибка.команда }
+        guard case .текст(let результат) = ответ.результат else {
+            throw ОшибкаИсполнения("проверка-курсора", "Граф перехода должен вернуть текст JSON")
+        }
         return try JSONDecoder().decode(ПереходТекстаFUMA.self, from: Data(результат.utf8))
     }
     let наведение = try метки("slat", 1..<1, режим: "наведение")
@@ -957,7 +961,9 @@ func самособранныйПрофильПовторяетТекстову�
                     "ширинаОкна": окно.x, "высотаОкна": окно.y]
         let байты = try JSONEncoder().encode(вход)
         let наблюдение = try AutomationExecutor.выполнить(граф, вход: .текст(String(decoding: байты, as: UTF8.self)))
-        guard case .текст(let значение) = наблюдение.результат else { throw РастрMetal.Ошибка.команда }
+        guard case .текст(let значение) = наблюдение.результат else {
+            throw ОшибкаИсполнения("проверка-курсора", "Граф геометрии должен вернуть текст JSON")
+        }
         return try JSONDecoder().decode([String: Int].self, from: Data(значение.utf8))
     }
     #expect(try прямоугольник(лист: .init(100, 50), окно: .init(201, 101))

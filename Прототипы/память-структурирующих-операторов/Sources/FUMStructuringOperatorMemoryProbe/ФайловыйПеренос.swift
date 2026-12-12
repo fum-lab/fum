@@ -1,4 +1,8 @@
+#if canImport(Darwin)
 import Darwin
+#else
+import Glibc
+#endif
 import Foundation
 import FUMStructuringOperatorMemory
 
@@ -54,7 +58,7 @@ enum ФайловыйПеренос {
     }
 
     private static func открыть(_ путь: String, флаги: Int32) throws -> FileHandle {
-        let дескриптор = Darwin.open(путь, флаги | O_NOFOLLOW | O_CLOEXEC | O_NONBLOCK, 0o600)
+        let дескриптор = open(путь, флаги | O_NOFOLLOW | O_CLOEXEC | O_NONBLOCK, 0o600)
         guard дескриптор >= 0 else { throw POSIXError(POSIXErrorCode(rawValue: errno) ?? .EIO) }
         let файл = FileHandle(fileDescriptor: дескриптор, closeOnDealloc: true)
         var сведения = stat()
