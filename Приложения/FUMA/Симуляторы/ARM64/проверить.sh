@@ -5144,6 +5144,16 @@ case "${1:-}" in
                     "$canvas-vz.raw" "$frame_mode"
                 cmp "$canvas-ожидание.raw" "$canvas-vz.raw"
             done
+            live="$scratch/холст-сеанс.raw"
+            cp "$scratch/холст-08-return-вход.raw" "$live"
+            dd if=/dev/zero of="$live" bs=512 count=1 conv=notrunc 2>/dev/null
+            bounded "$scratch/window" "$output/$stem.Image" "$live" --сеанс-холста |
+                cmp <(printf 'FUMA:VZ:HID:OK\n') -
+            cmp "$scratch/холст-08-return-ожидание.raw" "$live"
+            for frame in "$scratch"/холст-сеанс-*.png; do
+                cp "$frame" "$output/"
+            done
+            printf 'FUMAINP2: восемь переходов предъявлены одним сеансом, итоговый диск совпал\n'
             exit 0
         fi
 
