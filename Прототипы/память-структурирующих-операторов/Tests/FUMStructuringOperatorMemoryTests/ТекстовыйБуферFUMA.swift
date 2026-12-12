@@ -431,6 +431,39 @@ func дворакИспользуетФизическиеКодыANSI(клави
     #expect(результат.память.текст == ожидается)
 }
 
+private func профильДляПроверкиNFC(_ корень: URL) throws -> ПрофильГрафемFUMA {
+    let версия = корень.appending(path: "fuma/packages/правила-unicode")
+    let профиль = try ПрофильГрафемFUMA(ресурсы: .init(
+        граф: Data(contentsOf: версия.appending(path: "поток-графем.json")),
+        таблицы: Data(contentsOf: версия.appending(path: "таблицы.json")),
+        поискUnicode: .init(раскрытия: Data(contentsOf: версия.appending(path: "раскрытия.json")),
+            нормализация: Data(contentsOf: версия.appending(path: "поток-нормализации.json")))))
+    return профиль
+}
+
+@Test func завершениеNFC() throws {
+    let поиск = try ПоискUnicodeFUMA(графемы: профильДляПроверкиNFC(ПрограммыСтроки().корень))
+    func проверить(_ вход: String, _ ожидается: String, _ размеры: [Int]) throws {
+        var блоки = [Int](), концы = [Bool]()
+        let начало = DispatchTime.now().uptimeNanoseconds
+        let итог = try поиск.нормализоватьNFC(вход) { блоки.append($0); концы.append($1) }
+        let мкс = (DispatchTime.now().uptimeNanoseconds - начало) / 1000
+        print("NFC блок", вход.unicodeScalars.count, блоки, мкс, "мкс")
+        #expect(итог.utf8.elementsEqual(ожидается.utf8))
+        #expect(блоки == размеры)
+        #expect(концы.last == true && !концы.dropLast().contains(true))
+    }
+    try проверить("е\u{308}", "ё", [2])
+    try проверить("", "", [0])
+    for длина in [63, 64, 65, 128] {
+        let начало = String(repeating: "a", count: длина - 2)
+        try проверить(начало + "е\u{308}", начало + "ё", длина <= 64 ? [длина] : [64, длина - 64])
+    }
+    let хвост = String(repeating: "\u{301}", count: 127)
+    try проверить("е\u{308}" + хвост, "ё" + хвост, [64, 64, 1])
+    try проверить("\u{1100}\u{1161}\u{11a8}", "각", [3])
+}
+
 #if canImport(Metal)
 @Test func ошибочныйКонтурMetalНеРасходуетБюджетРёбер() throws {
     var сцена = РастрMetal.Сцена()
@@ -1497,12 +1530,7 @@ func фазыМеткиВставкиСохраняютЗаливкуУдале�
         }
         return меткиЦелей
     }
-    let версия = корень.appending(path: "fuma/packages/правила-unicode")
-    let профиль = try ПрофильГрафемFUMA(ресурсы: .init(
-        граф: Data(contentsOf: версия.appending(path: "поток-графем.json")),
-        таблицы: Data(contentsOf: версия.appending(path: "таблицы.json")),
-        поискUnicode: .init(раскрытия: Data(contentsOf: версия.appending(path: "раскрытия.json")),
-            нормализация: Data(contentsOf: версия.appending(path: "поток-нормализации.json")))))
+    let профиль = try профильДляПроверкиNFC(корень)
     let прежниеМетки = try проверитьПереходы(nil)
     let потоковыеМетки = try проверитьПереходы(профиль)
     #expect(потоковыеМетки.map { $0.2 } == прежниеМетки.map { $0.2 })

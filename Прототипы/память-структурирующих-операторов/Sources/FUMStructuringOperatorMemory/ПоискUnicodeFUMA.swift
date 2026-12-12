@@ -270,8 +270,12 @@ public struct ПоискUnicodeFUMA: Sendable {
     }
 
     public func нормализоватьNFC(_ текст: String) throws -> String {
+        try нормализоватьNFC(текст, наблюдать: nil)
+    }
+
+    func нормализоватьNFC(_ текст: String, наблюдать: ((Int, Bool) -> Void)?) throws -> String {
         var кэш: [Int: [[Int]]] = [:]
-        let коды = try нормализовать(текст.unicodeScalars.map { Int($0.value) }, раскрыто: &кэш)
+        let коды = try нормализовать(текст.unicodeScalars.map { Int($0.value) }, раскрыто: &кэш, наблюдать: наблюдать)
         let скаляры = коды.compactMap { Unicode.Scalar($0) }
         guard скаляры.count == коды.count else {
             throw ОшибкаИсполнения("нормализация", "Граф вернул неверный скаляр")
@@ -279,7 +283,7 @@ public struct ПоискUnicodeFUMA: Sendable {
         return String(String.UnicodeScalarView(скаляры))
     }
 
-    private func нормализовать(_ скаляры: [Int], форма: String = "NFC", раскрыто: inout [Int: [[Int]]]) throws -> [Int] {
+    private func нормализовать(_ скаляры: [Int], форма: String = "NFC", раскрыто: inout [Int: [[Int]]], наблюдать: ((Int, Bool) -> Void)? = nil) throws -> [Int] {
         // Без канонического раскрытия одиночный скаляр тождественен. Хангыль раскрывается алгоритмически.
         if скаляры.count == 1, let код = скаляры.first, !(0xac00...0xd7a3).contains(код),
            разложения[код] == nil || разложения[код]?.метка != nil { return скаляры }
@@ -308,6 +312,7 @@ public struct ПоискUnicodeFUMA: Sendable {
                 "конец": конец, "состояние": состояние, "раскрытия": отображения, "ccc": ccc, "пары": композиции,
             ]
             let данные = try JSONSerialization.data(withJSONObject: запрос, options: [.sortedKeys])
+            наблюдать?(блок.count, конец)
             let ответ = try AutomationExecutor.выполнить(нормализация, вход: .текст(String(decoding: данные, as: UTF8.self)))
             guard case .текст(let json) = ответ.результат,
                   let поля = try JSONSerialization.jsonObject(with: Data(json.utf8)) as? [String: Any],
@@ -322,9 +327,10 @@ public struct ПоискUnicodeFUMA: Sendable {
             }
         }
         for начало in stride(from: 0, to: скаляры.count, by: 64) {
-            try шаг(скаляры[начало..<min(начало + 64, скаляры.count)], конец: false)
+            let предел = min(начало + 64, скаляры.count)
+            try шаг(скаляры[начало..<предел], конец: предел == скаляры.count)
         }
-        try шаг(скаляры[скаляры.count...], конец: true)
+        if скаляры.isEmpty { try шаг(скаляры[...], конец: true) }
         return результат
     }
 
