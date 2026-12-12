@@ -67,12 +67,17 @@ jq -cn --arg prefix "$prefix" --argjson keys "$keys" --argjson exact "$exact" '
       else
         error("Нет ожидания для " + .)
       end;
+    map(.id) as $ids |
     map(.["результат"] | fromjson) as $pages |
     (if $exact then
-      ($pages | length) == ($keys | length) and
-      all(range(0; $keys | length); . as $i | $pages[$i]["функции"][0]["операция"] == $keys[$i])
-    else all($pages[]; .["всего"] == ($keys | length)) end) and
-    ($pages | map(if $exact then .["функции"][0] else .["функции"][] end) | (map(.["операция"]) | sort) == $keys and
+      $ids == $keys and
+      all($pages[]; .["всего"] == 1 and (.["функции"] | length) == 1) and
+      ($pages | map(.["функции"][0]["операция"])) == $keys
+    else
+      $ids == [range(0; $keys | length; 32) | tostring] and
+      all($pages[]; .["всего"] == ($keys | length))
+    end) and
+    ($pages | map(.["функции"][]) | (map(.["операция"]) | sort) == $keys and
       all(.[]; .["эффекты"] as $effect |
         if $family == "DateComponents" then $effect == (.["операция"] | calendar_effect)
         elif .["операция"] == "Foundation.URLError.Code.hashValue(URLError.Code)" then
