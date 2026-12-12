@@ -12,6 +12,7 @@ case "$family" in
     CharacterSet) fixture="$dir/Наборы-символов"; value=значение-набора-символов; mutation=изменение-набора-символов ;;
     Decimal) fixture="$dir/Десятичные"; value=десятичное-значение; mutation=изменение-десятичного ;;
     IndexPath) fixture="$dir/Пути-индексов"; value=значение-пути-индексов; mutation=изменение-пути-индексов ;;
+    DateSymbols) fixture="$dir/Время"; exact=true; value=символ-формата-Date; mutation= ;;
     DateInterval) fixture="$dir/Время"; exact=true; value=явный-интервал-Date; mutation=изменение-интервала-Date ;;
     DateComponents) fixture="$dir/Компоненты-даты"; exact=true; value=; mutation= ;;
     URLError) fixture="$dir/Ошибки-URL"; exact=true; value=значение-кода-ошибки-URL; mutation= ;;
@@ -19,7 +20,13 @@ case "$family" in
 esac
 prefix="Foundation.$family."
 keys=$(jq -ces 'map(.["операция"]) | unique' "$fixture/проверка.jsonl")
-if [[ $family == DateInterval ]]; then
+if [[ $family == DateSymbols ]]; then
+    keys=$(jq -ce --rawfile types "$fixture/константы.txt" '
+      ($types | split("\n") | map(select(length > 0)) | INDEX(.)) as $owners |
+      select(($owners | length) == 27) |
+      map(select(startswith("Foundation.") and $owners[split("(")[0] | split(".")[1:-1] | join(".")])) |
+      select(length == 198 and (map(select(contains(".hashValue("))) | length) == 27)' <<< "$keys")
+elif [[ $family == DateInterval ]]; then
     keys=$(jq -ce 'map(select(startswith("Foundation.DateInterval."))) | select(length == 21)' <<< "$keys")
 fi
 jq -cn --arg prefix "$prefix" --argjson keys "$keys" --argjson exact "$exact" '
@@ -83,7 +90,10 @@ jq -cn --arg prefix "$prefix" --argjson keys "$keys" --argjson exact "$exact" '
     end) and
     ($pages | map(.["функции"][]) | (map(.["операция"]) | sort) == $keys and
       all(.[]; .["эффекты"] as $effect |
-        if $family == "DateInterval" then
+        if $family == "DateSymbols" then
+          $effect == (if .["операция"] | contains(".hashValue(") then process_read("хеш-символа-формата-Date")
+                      else pure($value) end)
+        elif $family == "DateInterval" then
           .["отказы"] == {"состояние":"неизвестно"} and
           ($effect == (.["операция"] | ltrimstr("Foundation.DateInterval.") |
             if . == "init()" then

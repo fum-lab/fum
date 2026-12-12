@@ -182,7 +182,7 @@ case "${1:-}" in
       Foundation/Portable/Ошибки-URL/{проверка.jsonl,ожидание.jsonl,переводы.json} \
       Foundation/Portable/{сверить-хеши.jq,проверить-эффекты-множеств.sh} \
       Foundation/Portable/Индексы/{проверка.jsonl,ожидание.jsonl,переводы.json} \
-      Foundation/Portable/Время/{проверка.jsonl,ожидание.jsonl,переводы.json} \
+      Foundation/Portable/Время/{проверка.jsonl,ожидание.jsonl,переводы.json,константы.txt} \
       Foundation/Portable/Ресурс/{проверка.jsonl,ожидание.jsonl,переводы.json,проверить.sh,FUMA-resource-419c.txt} \
       Swift/Linux.diff Swift/{проверка.jsonl,ожидание.jsonl,перевод.swift} \
       Swift/{FullWidth,Text,UTF16,Sequence,Collection,Edits,Dictionary,Optional,Mutation,Set}/{проверка.jsonl,ожидание.jsonl,перевод.swift}
@@ -301,7 +301,7 @@ extra+=(-D FUMA_PORTABLE "$portable/ПереносимыеТипы.swift" "$src/
 xcrun --sdk "$sdk" swiftc "${flags[@]}" -D FUMA_TUPLES "${extra[@]}" "$src"/{КаталогAPI,КортежиSwift,ДиапазоныТекста,ВыделениеТекста,ПотокНативныхВызовов}.swift "$b"/{ПривязкиAPI,Минимум,main}.swift -o "$dir/fum"
 if [[ -z ${2:-} || ${2:-} == --переносимые-типы || ${2:-} == --эффекты-foundation ]]; then
   values=Приложения/FUMA/Привязки/Foundation/Portable
-  for family in DateInterval CharacterSet IndexSet DateComponents IndexPath Decimal URLError; do
+  for family in DateInterval DateSymbols CharacterSet IndexSet DateComponents IndexPath Decimal URLError; do
     bash "$values/проверить-эффекты-множеств.sh" "$dir/$program" "$family" xcrun simctl spawn -s "$id"
     echo "$runtime $v Foundation/$family эффекты OK"
   done

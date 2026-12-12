@@ -198,6 +198,7 @@ struct КаталогAPI: Sendable {
         case деление(возможенВыходЗаДиапазон: Bool), разборЦелого, арифметикаВещественных(String), изменениеВещественного, правилоОкругления, арифметикаИндексов, явныйИнтервалDate, явныйUUID, компонентыURL
         case постоянныйКлючРесурса, хешКлючаРесурса, сохранённыеСвойстваРесурса
         case значениеКлючаРесурса, ресурсКомплекта, хешМножестваИндексов
+        case символФорматаДаты, хешСимволаФорматаДаты
         case значениеКодаОшибкиURL, хешКодаОшибкиURL
         case значениеПутиИндексов, изменениеПутиИндексов, хешПутиИндексов, перемешиваниеПутиИндексов
         case чтениеПоляДаты, записьПоляДаты, значениеПеречисленияКалендаря
@@ -296,6 +297,10 @@ struct КаталогAPI: Sendable {
                 признаки = ("нечистая", "чтение-состояния-процесса", "нет", "хеш-множества-индексов")
             case .хешКлючаРесурса:
                 признаки = ("нечистая", "чтение-состояния-процесса", "нет", "хеш-ключа-ресурса-URL")
+            case .символФорматаДаты:
+                признаки = ("чистая", "нет", "нет", "символ-формата-Date")
+            case .хешСимволаФорматаДаты:
+                признаки = ("нечистая", "чтение-состояния-процесса", "нет", "хеш-символа-формата-Date")
             case .хешКодаОшибкиURL:
                 признаки = ("нечистая", "чтение-состояния-процесса", "нет", "хеш-кода-ошибки-URL")
             case .значениеНабораСимволов:
@@ -394,6 +399,68 @@ struct КаталогAPI: Sendable {
             func задать(_ имя: String, _ тип: String, _ выражение: String, _ эффект: Эффект, изменяет: Bool = false) {
                 таблица[имя] = Правило(тип: тип, выражение: выражение,
                                        изменяет: изменяет, эффект: эффект)
+            }
+            let символыДаты: [(String, [String])] = [
+                ("Date.ComponentsFormatStyle.Field", ["day", "hour", "minute", "month", "second", "week", "year"]),
+                ("Date.FormatStyle.Symbol.CyclicYear", ["abbreviated", "narrow", "omitted", "wide"]),
+                ("Date.FormatStyle.Symbol.Day", ["defaultDigits", "omitted", "ordinalOfDayInMonth", "twoDigits"]),
+                ("Date.FormatStyle.Symbol.DayOfYear", ["defaultDigits", "omitted", "threeDigits", "twoDigits"]),
+                ("Date.FormatStyle.Symbol.DayPeriod", ["omitted"]),
+                ("Date.FormatStyle.Symbol.DayPeriod.Width", ["abbreviated", "narrow", "wide"]),
+                ("Date.FormatStyle.Symbol.Era", ["abbreviated", "narrow", "omitted", "wide"]),
+                ("Date.FormatStyle.Symbol.Hour", ["omitted"]),
+                ("Date.FormatStyle.Symbol.Hour.AMPMStyle", ["abbreviated", "narrow", "omitted", "wide"]),
+                ("Date.FormatStyle.Symbol.Minute", ["defaultDigits", "omitted", "twoDigits"]),
+                ("Date.FormatStyle.Symbol.Month", ["abbreviated", "defaultDigits", "narrow", "omitted", "twoDigits", "wide"]),
+                ("Date.FormatStyle.Symbol.Quarter", ["abbreviated", "narrow", "omitted", "oneDigit", "twoDigits", "wide"]),
+                ("Date.FormatStyle.Symbol.Second", ["defaultDigits", "omitted", "twoDigits"]),
+                ("Date.FormatStyle.Symbol.SecondFraction", ["omitted"]),
+                ("Date.FormatStyle.Symbol.StandaloneMonth", ["abbreviated", "defaultDigits", "narrow", "twoDigits", "wide"]),
+                ("Date.FormatStyle.Symbol.StandaloneQuarter", ["abbreviated", "narrow", "oneDigit", "twoDigits", "wide"]),
+                ("Date.FormatStyle.Symbol.StandaloneWeekday", ["abbreviated", "narrow", "oneDigit", "short", "wide"]),
+                ("Date.FormatStyle.Symbol.TimeZone", ["exemplarLocation", "genericLocation", "omitted"]),
+                ("Date.FormatStyle.Symbol.TimeZone.Width", ["long", "short"]),
+                ("Date.FormatStyle.Symbol.VerbatimHour.Clock", ["twelveHour", "twentyFourHour"]),
+                ("Date.FormatStyle.Symbol.VerbatimHour.HourCycle", ["oneBased", "zeroBased"]),
+                ("Date.FormatStyle.Symbol.Week", ["defaultDigits", "omitted", "twoDigits", "weekOfMonth"]),
+                ("Date.FormatStyle.Symbol.Weekday", ["abbreviated", "narrow", "omitted", "oneDigit", "short", "twoDigits", "wide"]),
+                ("Date.FormatStyle.Symbol.Year", ["defaultDigits", "omitted", "twoDigits"]),
+                ("Date.FormatStyle.Symbol.YearForWeekOfYear", ["defaultDigits", "omitted", "twoDigits"]),
+                ("Date.RelativeFormatStyle.Presentation", ["named", "numeric"]),
+                ("Date.RelativeFormatStyle.UnitsStyle", ["abbreviated", "narrow", "spellOut", "wide"])
+            ]
+            for (тип, поля) in символыДаты {
+                for поле in поля {
+                    задать("Foundation.\(тип).\(поле)()", тип,
+                           "{ \(тип).\(поле) } as @Sendable () -> \(тип)", .символФорматаДаты)
+                }
+                for знак in ["==", "!="] {
+                    задать("Foundation.\(тип).\(знак)(\(тип),\(тип))", "Bool",
+                           "{ $0 \(знак) $1 } as @Sendable (\(тип), \(тип)) -> Bool", .символФорматаДаты)
+                }
+                задать("Foundation.\(тип).hashValue(\(тип))", "Int",
+                       "{ $0.hashValue } as @Sendable (\(тип)) -> Int", .хешСимволаФорматаДаты)
+            }
+            let символ = "Date.FormatStyle.Symbol."
+            let фабрики: [(String, String, String, [String])] = [
+                ("Day", "Int", "minimumLength", ["julianModified"]),
+                ("DayPeriod", символ + "DayPeriod.Width", "", ["conversational", "standard", "with12s"]),
+                ("Hour", символ + "Hour.AMPMStyle", "amPM",
+                 ["conversationalDefaultDigits", "conversationalTwoDigits", "defaultDigits", "twoDigits"]),
+                ("SecondFraction", "Int", "", ["fractional", "milliseconds"]),
+                ("TimeZone", символ + "TimeZone.Width", "", ["genericName", "identifier", "iso8601", "localizedGMT", "specificName"]),
+                ("Year", "Int", "minimumLength", ["extended", "relatedGregorian"]),
+                ("Year", "Int", "", ["padded"]),
+                ("YearForWeekOfYear", "Int", "", ["padded"])
+            ]
+            for (владелец, вход, метка, методы) in фабрики {
+                let тип = символ + владелец
+                let подпись = метка.isEmpty ? вход : метка + ":" + вход
+                let аргумент = метка.isEmpty ? "$0" : метка + ": $0"
+                for метод in методы {
+                    задать("Foundation.\(тип).\(метод)(\(подпись))", тип,
+                           "{ \(тип).\(метод)(\(аргумент)) } as @Sendable (\(вход)) -> \(тип)", .символФорматаДаты)
+                }
             }
             let поляДаты = ["era", "year", "month", "day", "dayOfYear", "hour", "minute", "second",
                             "nanosecond", "weekday", "weekdayOrdinal", "quarter", "weekOfMonth",
