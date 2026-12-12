@@ -53,6 +53,31 @@ video_address=$(import_resource "$2/history" "$2/ресурс.mp4")
 ffmpeg -v error -f lavfi -i 'sine=frequency=440:sample_rate=44100:duration=1' \
     -threads 1 -c:a flac "$2/ресурс.flac"
 audio_address=$(import_resource "$2/history" "$2/ресурс.flac")
+cat > "$2/ресурс.obj" <<'OBJ'
+v -1 -1 -1
+v 1 -1 -1
+v 1 1 -1
+v -1 1 -1
+v -1 -1 1
+v 1 -1 1
+v 1 1 1
+v -1 1 1
+f 1 2 3
+f 1 3 4
+f 5 7 6
+f 5 8 7
+f 1 5 6
+f 1 6 2
+f 2 6 7
+f 2 7 3
+f 3 7 8
+f 3 8 4
+f -5 -1 -4
+f -5 -4 -8
+OBJ
+model_address=$(import_resource "$2/history" "$2/ресурс.obj")
+printf 'v 0 0 0\nf 1 2 3\n' > "$2/неверная.obj"
+invalid_model_address=$(import_resource "$2/history" "$2/неверная.obj")
 {
     offer 0 21 text/plain 'Первый результат'
     offer 1 20 text/plain 'Запоздалый результат'
@@ -66,7 +91,11 @@ audio_address=$(import_resource "$2/history" "$2/ресурс.flac")
       {"предложение":{"основание":2,"запрос":21,"ресурс":{"адрес":$address,"формат":"video/mp4"}}}'
     jq -cn --arg address "$audio_address" '
       {"предложение":{"основание":3,"запрос":21,"ресурс":{"адрес":$address,"формат":"audio/flac"}}}'
-    offer 4 21 text/plain $'Исправленный результат\n'
+    for obj_address in "$invalid_model_address" "$model_address"; do
+        jq -cn --arg address "$obj_address" '
+          {"предложение":{"основание":4,"запрос":21,"ресурс":{"адрес":$address,"формат":"model/obj"}}}'
+    done
+    offer 5 21 text/plain $'Исправленный результат\n'
 } > "$2/предложения.jsonl"
 
 "$editor" --проверить-результат-fumos-unix --история "$2/history" \
@@ -81,7 +110,9 @@ jq -se '. == [
     {"редакция":2},
     {"редакция":3},
     {"редакция":4},
-    {"редакция":5}
+    {"отказ":"отказ-кадра-metal"},
+    {"редакция":5},
+    {"редакция":6}
 ]' "$2/квитанции.jsonl" >/dev/null
 "$editor" --сверить-историю-fumos-unix --история "$2/history" |
     cmp <(printf 'FUMA:UNIX:INPUT:HISTORY:OK 21\n') -
@@ -90,8 +121,12 @@ jq -se '. == [
 shopt -s nullglob
 revisions=("$2/history"/холст-*.json)
 graphs=("$2/history"/граф-холста-*.json)
-[[ ${#revisions[@]} == 5 && ${#graphs[@]} == 1 ]]
-cp -R "$2/history" "$2/audio-history"
+[[ ${#revisions[@]} == 6 && ${#graphs[@]} == 1 ]]
+cp -R "$2/history" "$2/model-history"
+mv "$2/model-history/$(basename "${revisions[5]}")" "$2/после-модели.json"
+"$editor" --проверить-восстановление-модели-fumos-unix --история "$2/model-history" |
+    cmp <(printf 'FUMA:UNIX:CANVAS:OBJ:RESTORE:OK\n') -
+cp -R "$2/model-history" "$2/audio-history"
 mv "$2/audio-history/$(basename "${revisions[4]}")" "$2/после-аудио.json"
 "$editor" --проверить-восстановление-аудио-fumos-unix --история "$2/audio-history" |
     cmp <(printf 'FUMA:UNIX:CANVAS:FLAC:RESTORE:OK\n') -

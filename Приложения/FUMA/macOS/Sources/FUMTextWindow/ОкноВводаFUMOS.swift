@@ -34,6 +34,7 @@ final class ОкноВводаFUMOS: NSWindowController, NSWindowDelegate, NSApp
     private var таймерВоспроизведения: Timer?
     private let кадрыВидео = CIContext()
     private var рендерРезультата: РендерСтрокиMetal?
+    private var рендерМодели: МодельХолстаMetal?
     private var очередь: [Ввод] = []
     private var обработка: Task<Void, Never>?
     private var переходНаПолныйЭкран = false
@@ -530,7 +531,7 @@ final class ОкноВводаFUMOS: NSWindowController, NSWindowDelegate, NSApp
                     запрос: редакцияЗапроса, граф: граф)
                 if let редакция = переход.редакция {
                     let ресурс = пакет.предложение.ресурс
-                    if !["text/plain", "image/png", "video/mp4", "audio/flac"].contains(ресурс.формат) {
+                    if !["text/plain", "image/png", "video/mp4", "audio/flac", "model/obj"].contains(ресурс.формат) {
                         ответ = КвитанцияРезультата(отказ: "формат-не-предъявляется")
                     } else if let байты = try? содержимоеРезультата(пакет) {
                         if let кадр = try? await кадрРезультатаMetal(формат: ресурс.формат, байты: байты) {
@@ -618,6 +619,12 @@ final class ОкноВводаFUMOS: NSWindowController, NSWindowDelegate, NSApp
         }
         if формат == "video/mp4" || формат == "audio/flac" {
             return try await подготовитьМедиа(байты, видео: формат == "video/mp4")
+        }
+        if формат == "model/obj" {
+            let рендер = try рендерМодели ?? МодельХолстаMetal()
+            рендерМодели = рендер
+            let (текстура, команда) = try рендер.кадр(байты)
+            return (try Self.показатьКадрMetal(текстура, команда: команда), nil, nil)
         }
         guard формат == "image/png", let источник = CGImageSourceCreateWithData(байты as CFData, nil),
               CGImageSourceGetType(источник) as String? == "public.png",
@@ -768,6 +775,20 @@ final class ОкноВводаFUMOS: NSWindowController, NSWindowDelegate, NSApp
         throw ПотокВводаFUMOS.Отказ.неверныйОтвет
     }
 
+    func проверитьМодельХолста() throws {
+        guard редакцияХолста == 5, текстРезультатаХолста == nil, медиаХолста == nil,
+              let кадр = результатХолста.image?.cgImage(forProposedRect: nil, context: nil, hints: nil),
+              кадр.width == 640, кадр.height == 480, let копия = кадр.dataProvider?.data,
+              полоса.string == "A\na\n", редакцияЗапроса == 21
+        else { throw ПотокВводаFUMOS.Отказ.неверныйОтвет }
+        let пиксели = копия as Data
+        let центр = (кадр.height / 2) * кадр.bytesPerRow + (кадр.width / 2) * 4
+        var оттенки = Set<UInt8>()
+        for i in stride(from: 0, to: пиксели.count, by: 4) where пиксели[i] > 80 { оттенки.insert(пиксели[i]) }
+        guard пиксели[0] == 53, пиксели[центр] > 80, оттенки.count >= 2
+        else { throw ПотокВводаFUMOS.Отказ.неверныйОтвет }
+    }
+
     func проверитьИзображениеХолста() throws {
         guard редакцияХолста == 2, текстРезультатаХолста == nil,
               let кадр = результатХолста.image?.cgImage(forProposedRect: nil, context: nil, hints: nil),
@@ -779,7 +800,7 @@ final class ОкноВводаFUMOS: NSWindowController, NSWindowDelegate, NSApp
     }
 
     func проверитьЦелевойТекст() throws {
-        guard редакцияХолста == 5, текстРезультатаХолста == "Исправленный результат\n",
+        guard редакцияХолста == 6, текстРезультатаХолста == "Исправленный результат\n",
               let растр = результатХолста.image?.cgImage(forProposedRect: nil, context: nil, hints: nil),
               растр.width == 720, растр.height == 480,
               let копия = растр.dataProvider?.data,
