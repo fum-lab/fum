@@ -29,6 +29,26 @@ if message=$(printf '%s\n' "$duplicates" | choose 2>&1); then
 fi
 [[ "$message" == *"повтор операции"* ]] || exit 1
 
+coverage() {
+  jq -en --argjson n 33 --argjson manifest "$1" -f "$filter"
+}
+sample=$(printf '%s\n' "$pages" | jq -c '
+  ."результат" |= (fromjson | ."функции"[] |= (
+    ."операция" = ("Foundation.Test." + ."операция") |
+    if has("эффекты") and ."операция" == "Foundation.Test.1" then
+      ."эффекты" += {"чистота":"нечистая","вводВывод":"неизвестно"}
+    elif has("эффекты") and ."операция" == "Foundation.Test.32" then
+      ."эффекты" += {"чистота":"неизвестно","вводВывод":"неизвестно","состояние":"неизвестно"}
+    else . end) | tojson)')
+manifest='[{"ключи":["Foundation.Test.1","Foundation.Test.10","Foundation.Test.32"]}]'
+printf '%s\n' "$sample" | coverage "$manifest" |
+  jq -e '."охват"."семейства".Test == {"полные":1,"частичные":1,"неизвестные":1,"всего":3}
+    and ."охват"."итог" == ."охват"."семейства".Test' >/dev/null
+for bad in '[]' '[{"ключи":[]}]' '[{"ключи":["Foundation.Test.1","Foundation.Test.1"]}]' '[{"ключи":["Foundation.Test.33"]}]'; do
+  if printf '%s\n' "$sample" | coverage "$bad" >/dev/null 2>&1; then exit 1; fi
+done
+if printf '%s\n' "$sample" | sed 's/Foundation.Test.32/Foundation.Test.1/g' | coverage "$manifest" >/dev/null 2>&1; then exit 1; fi
+
 reject() {
   local reason=$1 change=$2 data message
   data=$(printf '%s\n' "$pages" | jq -cs 'map(."результат" |= fromjson) | '"$change"' | .[] | ."результат" |= tojson')

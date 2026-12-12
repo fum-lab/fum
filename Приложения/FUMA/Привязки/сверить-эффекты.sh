@@ -3,9 +3,11 @@
 set -euo pipefail
 fum=${1:?Укажите исполняемый файл fum}
 [[ -x "$fum" ]] || exit 2
-basis=
+options=(--arg basis '')
 if [[ $# == 3 && $2 == --основание && -n $3 ]]; then
-  basis=$3
+  options=(--arg basis "$3")
+elif [[ $# == 2 && $2 == --переносимые-типы ]]; then
+  options=(--slurpfile manifest "$(dirname "$0")/Foundation/Portable/ключи.json")
 elif [[ $# != 1 ]]; then
   exit 2
 fi
@@ -20,4 +22,4 @@ jq -cn --argjson n "$n" '
    "операция":"каталог-функций",
    "аргументы":({"начало":($i|tostring)} + (if $extra then {"эффекты":"да"} else {} end))}' |
 "$fum" --поток-нативных-вызовов |
-jq -en --argjson n "$n" --arg basis "$basis" -f "$(dirname "$0")/сверить-страницы-эффектов.jq"
+jq -en --argjson n "$n" "${options[@]}" -f "$(dirname "$0")/сверить-страницы-эффектов.jq"
