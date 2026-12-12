@@ -83,7 +83,9 @@ env "ФУМА_ПРОГРАММА_ЖУРНАЛА=$PWD/Приложения/FUMA/m
 
 Экспериментальный запуск `--окно-fumos-unix` открывает одну полосу
 и направляет текст, Enter, Esc и аккорд Пробел + Command + J
-в Unix-процесс. Окно показывает его подтверждённый снимок.
+в Unix-процесс. Окно показывает его подтверждённый снимок и рисует серую каретку
+по подтверждённому смещению. После Return каретка переходит на
+пустую строку. На холсте текст и каретка скрыты.
 Стрелки влево и вправо перемещают каретку по границам скаляров
 Unicode. Backspace удаляет один скаляр перед кареткой на видимой
 полосе. Текущий профиль вмещает до 60 байт UTF-8. Чтобы сохранять ввод,
@@ -306,6 +308,6 @@ OpenGL.framework явно линкуется в SwiftPM и Xcode; обычный
 Механизм зависимости описан в [документации SwiftPM](https://github.com/swiftlang/swift-package-manager/blob/main/Sources/PackageManagerDocs/Documentation.docc/Dependencies/AddingSystemLibraryDependency.md). Машинные значения Xcode передаются снаружи; [xcconfig](https://developer.apple.com/documentation/xcode/adding-a-build-configuration-file-to-your-project) самостоятельно shell-команды не исполняет.
 
 <!-- FUM-MD-RECENCY:BEGIN -->
-<!-- last-content-edit: 2026-12-12 13:10:55 MSK -->
-<!-- content-sha256: sha256:434a0279831e0adfeda09a245ede7f3e5097c87f1056eac987de71290c95610d -->
+<!-- last-content-edit: 2026-12-12 13:12:48 MSK -->
+<!-- content-sha256: sha256:1ec7341065d2a2188f17069690d5c7daf5a5fc65ffd9b501288043a7bcd66996 -->
 <!-- FUM-MD-RECENCY:END -->

@@ -136,9 +136,7 @@ final class ОкноВводаFUMOS: NSWindowController, NSWindowDelegate {
     private func показать(_ снимок: Data, вид: (текст: String, каретка: Int)) {
         self.снимок = снимок
         полоса.string = снимок[16] != 0 ? вид.текст : ""
-        if снимок[16] != 0 {
-            полоса.setSelectedRange(NSRange(location: вид.каретка, length: 0))
-        }
+        полоса.позицияКаретки = снимок[16] != 0 ? вид.каретка : nil
     }
 
     func проверитьВосстановление() throws {
@@ -147,6 +145,7 @@ final class ОкноВводаFUMOS: NSWindowController, NSWindowDelegate {
     }
 
     func проверить() async throws {
+        guard let начало = полоса.прямоугольникКаретки() else { throw ПотокВводаFUMOS.Отказ.неверныйОтвет }
         func клавиша(_ код: Int, _ текст: String, _ флаги: NSEvent.ModifierFlags = [], вниз: Bool = true) throws {
             guard let событие = NSEvent.keyEvent(with: вниз ? .keyDown : .keyUp, location: .zero,
                 modifierFlags: флаги, timestamp: 0, windowNumber: 0, context: nil,
@@ -159,10 +158,14 @@ final class ОкноВводаFUMOS: NSWindowController, NSWindowDelegate {
         try клавиша(kVK_ANSI_J, "j", .command)
         try клавиша(kVK_Space, " ", вниз: false)
         await обработка?.value
-        guard полоса.string == "A\n", снимок[468] == 3 else { throw ПотокВводаFUMOS.Отказ.неверныйОтвет }
+        guard полоса.string == "A\n", снимок[468] == 3,
+              let перенос = полоса.прямоугольникКаретки(), перенос.minY > начало.minY,
+              перенос.minX == начало.minX
+        else { throw ПотокВводаFUMOS.Отказ.неверныйОтвет }
         try клавиша(kVK_Escape, "\u{1b}")
         await обработка?.value
-        guard полоса.string.isEmpty, снимок[16] == 0 else { throw ПотокВводаFUMOS.Отказ.неверныйОтвет }
+        guard полоса.string.isEmpty, снимок[16] == 0, полоса.прямоугольникКаретки() == nil
+        else { throw ПотокВводаFUMOS.Отказ.неверныйОтвет }
         try клавиша(kVK_ANSI_A, "a")
         try клавиша(kVK_ANSI_F, "ё")
         try клавиша(kVK_LeftArrow, "\u{f702}")
@@ -182,6 +185,40 @@ final class ОкноВводаFUMOS: NSWindowController, NSWindowDelegate {
     private final class Полоса: NSTextView {
         var принять: (([(UInt64, UInt64)]) -> Void)?
         private var ждётПробел = false
+        var позицияКаретки: Int? = 0 {
+            didSet { needsDisplay = true }
+        }
+
+        func прямоугольникКаретки() -> NSRect? {
+            guard let позицияКаретки, let layoutManager, let textContainer, let font
+            else { return nil }
+            layoutManager.ensureLayout(for: textContainer)
+            let начало = textContainerOrigin
+            let отступ = textContainer.lineFragmentPadding
+            let высота = layoutManager.defaultLineHeight(for: font)
+            if string.isEmpty {
+                return NSRect(x: начало.x + отступ, y: начало.y, width: 2, height: высота)
+            }
+            if позицияКаретки == string.utf16.count, layoutManager.extraLineFragmentTextContainer == textContainer {
+                let строка = layoutManager.extraLineFragmentRect
+                return NSRect(x: начало.x + строка.minX + отступ, y: начало.y + строка.minY,
+                    width: 2, height: высота)
+            }
+            let вКонце = позицияКаретки == string.utf16.count
+            let глиф = вКонце ? layoutManager.numberOfGlyphs - 1
+                : layoutManager.glyphIndexForCharacter(at: позицияКаретки)
+            let строка = layoutManager.lineFragmentRect(forGlyphAt: глиф, effectiveRange: nil)
+            let x = вКонце ? layoutManager.lineFragmentUsedRect(forGlyphAt: глиф, effectiveRange: nil).maxX
+                : строка.minX + layoutManager.location(forGlyphAt: глиф).x
+            return NSRect(x: начало.x + x, y: начало.y + строка.minY, width: 2, height: высота)
+        }
+
+        override func draw(_ dirtyRect: NSRect) {
+            super.draw(dirtyRect)
+            guard let каретка = прямоугольникКаретки(), каретка.intersects(dirtyRect) else { return }
+            NSColor.secondaryLabelColor.setFill()
+            каретка.fill()
+        }
 
         func вставить(_ текст: String) {
             let скаляры = текст.unicodeScalars
