@@ -12,7 +12,7 @@ case "$family" in
     CharacterSet) fixture="$dir/Наборы-символов"; value=значение-набора-символов; mutation=изменение-набора-символов ;;
     Decimal) fixture="$dir/Десятичные"; value=десятичное-значение; mutation=изменение-десятичного ;;
     IndexPath) fixture="$dir/Пути-индексов"; value=значение-пути-индексов; mutation=изменение-пути-индексов ;;
-    DateSymbols|ISO8601) fixture="$dir/Время"; exact=true; value=символ-формата-Date; mutation= ;;
+    DateStyle|DateSymbols|ISO8601) fixture="$dir/Время"; exact=true; value=символ-формата-Date; mutation= ;;
     Date) fixture="$dir/Время"; exact=true; value=явный-интервал-Date; mutation=изменение-Date ;;
     DateInterval) fixture="$dir/Время"; exact=true; value=явный-интервал-Date; mutation=изменение-интервала-Date ;;
     DateComponents) fixture="$dir/Компоненты-даты"; exact=true; value=; mutation= ;;
@@ -27,6 +27,8 @@ if [[ $family == DateSymbols ]]; then
       select(($owners | length) == 27) |
       map(select(startswith("Foundation.") and $owners[split("(")[0] | split(".")[1:-1] | join(".")])) |
       select(length == 198 and (map(select(contains(".hashValue("))) | length) == 27)' <<< "$keys")
+elif [[ $family == DateStyle ]]; then
+    keys=$(jq -ce 'map(select(test("^Foundation[.]Date[.]FormatStyle[.]((Attributed|DateStyle|TimeStyle|Symbol[.]VerbatimHour)[.])?[^.(]+[(]"))) | select(length == 73)' <<< "$keys")
 elif [[ $family == ISO8601 ]]; then
     keys=$(jq -ce 'map(select(startswith("Foundation.Date.ISO8601FormatStyle."))) | select(length == 54)' <<< "$keys")
 elif [[ $family == Date ]]; then
@@ -95,7 +97,12 @@ jq -cn --arg prefix "$prefix" --argjson keys "$keys" --argjson exact "$exact" '
     end) and
     ($pages | map(.["функции"][]) | (map(.["операция"]) | sort) == $keys and
       all(.[]; .["эффекты"] as $effect |
-        if $family == "Date" then
+        if $family == "DateStyle" then
+          $effect == (.["операция"] | ltrimstr("Foundation.Date.FormatStyle.") |
+            if contains("hashValue(") then process_read("хеш-символа-формата-Date")
+            elif test("^(DateStyle|TimeStyle|Symbol[.]VerbatimHour)[.]") then pure($value)
+            else process_read("форматирование-Date") end)
+        elif $family == "Date" then
           $effect == (.["операция"] | ltrimstr("Foundation.Date.") |
             if IN("init()", "init(timeIntervalSinceNow:TimeInterval)", "timeIntervalSinceNow(Date)", "timeIntervalSinceReferenceDate()") then
               {"чистота":"нечистая","вводВывод":"чтение-часов","состояние":"внешнее","основание":"текущее-время-Date"}

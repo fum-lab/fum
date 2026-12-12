@@ -451,6 +451,48 @@ struct КаталогAPI: Sendable {
             for (тип, поля) in символыДаты {
                 описатьСимвол(тип, поля, знаки: ["==", "!="])
             }
+            let формат = "Date.FormatStyle"
+            let час = "\(формат).Symbol.VerbatimHour"
+            описатьСимвол("\(формат).DateStyle", ["abbreviated", "complete", "long", "numeric", "omitted"], знаки: ["==", "!="])
+            описатьСимвол("\(формат).TimeStyle", ["complete", "omitted", "shortened", "standard"], знаки: ["==", "!="])
+            описатьСимвол(час, [], знаки: ["==", "!="])
+            for поле in ["defaultDigits", "twoDigits"] {
+                задать("Foundation.\(час).\(поле)(clock:\(час).Clock,hourCycle:\(час).HourCycle)", час,
+                       "{ \(час).\(поле)(clock: $0, hourCycle: $1) } as @Sendable (\(час).Clock, \(час).HourCycle) -> \(час)", .символФорматаДаты)
+            }
+            for (тип, результат) in [(формат, "String"), ("\(формат).Attributed", "AttributedString")] {
+                let имя = "Foundation.\(тип)"
+                for знак in ["==", "!="] {
+                    задать("\(имя).\(знак)(\(тип),\(тип))", "Bool",
+                           "{ $0 \(знак) $1 } as @Sendable (\(тип), \(тип)) -> Bool", .форматированиеДаты)
+                }
+                задать("\(имя).hashValue(\(тип))", "Int", "{ $0.hashValue } as @Sendable (\(тип)) -> Int", .хешСимволаФорматаДаты)
+                for метод in ["input", "discreteInput"] {
+                    for метка in ["before", "after"] {
+                        задать("\(имя).\(метод)(\(тип),\(метка):Date)", "Date?",
+                               "{ $0.\(метод)(\(метка): $1) } as @Sendable (\(тип), Date) -> Date?", .форматированиеДаты)
+                    }
+                }
+                for поле in ["day", "dayOfYear", "era", "hour", "minute", "month", "quarter", "second", "secondFraction",
+                             "timeZone", "week", "weekday", "year", "locale", "format"] {
+                    let символ = "\(формат).Symbol.\(поле.prefix(1).uppercased())\(поле.dropFirst())"
+                    let вход = поле == "locale" ? "Locale" : поле == "format" ? "Date" : символ
+                    let выход = поле == "format" ? результат : тип
+                    задать("\(имя).\(поле)(\(тип),\(вход))", выход,
+                           "{ $0.\(поле)($1) } as @Sendable (\(тип), \(вход)) -> \(выход)", .форматированиеДаты)
+                }
+            }
+            for (поле, тип) in [("attributedStyle", "\(формат).Attributed"), ("calendar", "Calendar"),
+                                ("capitalizationContext", "FormatStyleCapitalizationContext"), ("locale", "Locale"),
+                                ("parseStrategy", формат), ("timeZone", "TimeZone")] {
+                задать("Foundation.\(формат).\(поле)(\(формат))", тип,
+                       "{ $0.\(поле) } as @Sendable (\(формат)) -> \(тип)", .форматированиеДаты)
+            }
+            задать("Foundation.\(формат).dateTime()", формат, "{ \(формат).dateTime } as @Sendable () -> \(формат)", .форматированиеДаты)
+            задать("Foundation.\(формат).parse(\(формат),String) throws", "Date",
+                   "{ try $0.parse($1) } as @Sendable (\(формат), String) throws -> Date", .форматированиеДаты)
+            задать("Foundation.\(формат).init(date:\(формат).DateStyle?,time:\(формат).TimeStyle?,locale:Locale,calendar:Calendar,timeZone:TimeZone,capitalizationContext:FormatStyleCapitalizationContext)", формат,
+                   "{ \(формат)(date: $0, time: $1, locale: $2, calendar: $3, timeZone: $4, capitalizationContext: $5) } as @Sendable (\(формат).DateStyle?, \(формат).TimeStyle?, Locale, Calendar, TimeZone, FormatStyleCapitalizationContext) -> \(формат)", .форматированиеДаты)
             let стиль = "Date.ISO8601FormatStyle"
             func правилоISO(_ ключ: String, _ тип: String, _ входы: String, _ тело: String,
                             _ эффект: Эффект = .настройкиISO8601) {
