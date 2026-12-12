@@ -4978,6 +4978,19 @@ case "${1:-}" in
                 cmp <(printf 'FUMA:VZ:PSCI:OFF\n') -
             cmp "$disk" "$replay"
             printf 'FUMAINP2: одна полоса сохранила ввод и перенос строки; повтор совпал побайтно\n'
+            xcrun clang -arch arm64 -O2 -Wall -Wextra -Werror \
+                "-DFUMA_A64_SHEET_CODE=\"$scratch/transition.s\"" \
+                "-DFUMA_GRAPH_MACHINE=\"$scratch/transition.bin\"" \
+                "-DFUMA_A64_CANVAS_MACHINE=\"$scratch/canvas/transition.bin\"" \
+                "$source_dir/повтор-ввода-unix.c" "$source_dir/повтор-ввода-unix.S" -o "$scratch/unix-replay"
+            cp "$disk" "$scratch/unix-seed.raw"
+            dd if=/dev/zero of="$scratch/unix-seed.raw" bs=512 seek=2 count=1 conv=notrunc 2>/dev/null
+            "$scratch/unix-replay" < "$scratch/unix-seed.raw" > "$scratch/unix.raw"
+            cmp "$disk" "$scratch/unix.raw"
+            status=0
+            "$scratch/unix-replay" < "$invalid" > "$scratch/unix-invalid.raw" || status=$?
+            [[ $status == 1 && ! -s "$scratch/unix-invalid.raw" ]]
+            printf 'FUMAINP2: Unix и Apple VM сохранили побайтно одинаковый диск\n'
             exit 0
         fi
 

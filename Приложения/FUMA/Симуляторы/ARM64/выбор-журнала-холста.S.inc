@@ -41,8 +41,10 @@
     mov x3, #2
 .LcanvasRunGraph:
     ldr x24, [x19, #8]
+#ifndef FUMA_A64_UNIX_REPLAY
     adr x9, .LcanvasStackEnd
     mov sp, x9
+#endif
 #ifdef FUMA_A64_CANVAS_MACHINE
     bl .LcanvasCompute
 #else
@@ -53,9 +55,11 @@
     strb w0, [x19, #CANVAS_SELECTION_OFFSET]
     ret x25
 
+#ifndef FUMA_A64_UNIX_REPLAY
     .balign 16
     .zero 4096
 .LcanvasStackEnd:
+#endif
 
 #ifdef FUMA_A64_CANVAS_MACHINE
     .p2align 2

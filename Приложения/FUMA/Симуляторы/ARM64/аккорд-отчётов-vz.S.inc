@@ -3,19 +3,29 @@
     .p2align 2
 .LapplyWindowChordJournal:
 #ifdef FUMA_A64_MIXED_JOURNAL
+#ifdef FUMA_A64_UNIX_REPLAY
+    mov x9, x28
+#else
     adr x9, .LwindowInputState
+#endif
     str x30, [x9]
 #else
     mov x25, x30
 #endif
+#ifdef FUMA_A64_UNIX_REPLAY
+    mov x20, x27
+#else
     adr x20, .LhidJournal
+#endif
     ldr x26, [x20, #8]
     add x20, x20, #16
     add x26, x20, x26, lsl #HID_JOURNAL_SHIFT
 #ifdef FUMA_A64_MIXED_JOURNAL
+#ifndef FUMA_A64_UNIX_REPLAY
     adr x9, .LinputAppliedCount
     ldr x9, [x9]
     add x20, x20, x9, lsl #HID_JOURNAL_SHIFT
+#endif
 #endif
     mov w24, #0
     cmp x20, x26
@@ -28,16 +38,28 @@
     b.eq .LwindowChordScalar
     cmp x9, #1
     b.ne .Lfailure
+#ifdef FUMA_A64_UNIX_REPLAY
+    mov x9, x28
+#else
     adr x9, .LwindowInputState
+#endif
     str x24, [x9, #8]
     ldp w23, w24, [x20], #8
     bl .LapplyCanvasSelection
+#ifdef FUMA_A64_UNIX_REPLAY
+    mov x9, x28
+#else
     adr x9, .LwindowInputState
+#endif
     ldr x24, [x9, #8]
     b .LwindowChordNext
 .LwindowChordScalar:
     cbnz w24, .Lfailure // Символ не входит в незавершённый аккорд.
+#ifdef FUMA_A64_UNIX_REPLAY
+    mov x9, x27
+#else
     adr x9, .LhidJournal
+#endif
     ldrb w9, [x9, #7]
     cmp w9, #'2'
     b.ne .Lfailure
@@ -96,7 +118,11 @@
 .LwindowChordDone:
     cbnz w24, .Lfailure
 #ifdef FUMA_A64_MIXED_JOURNAL
+#ifdef FUMA_A64_UNIX_REPLAY
+    mov x9, x28
+#else
     adr x9, .LwindowInputState
+#endif
     ldr x30, [x9]
     ret
 #else
@@ -126,7 +152,7 @@
     .byte 44,227,13,40,41
     .p2align 2
 
-#ifdef FUMA_A64_MIXED_JOURNAL
+#if defined(FUMA_A64_MIXED_JOURNAL) && !defined(FUMA_A64_UNIX_REPLAY)
     .balign 8
 .LwindowInputState:
     .zero 16

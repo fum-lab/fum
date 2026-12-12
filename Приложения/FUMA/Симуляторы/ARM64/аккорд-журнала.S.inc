@@ -6,8 +6,10 @@
 
     .p2align 2
 .LapplySheetChord:
+#ifndef FUMA_A64_UNIX_REPLAY
     adr x9, .LsheetChordStackEnd
     mov sp, x9
+#endif
     sub sp, sp, #32
     str x30, [sp, #16]
     add x22, x19, #CHORD_OFFSET
@@ -74,7 +76,11 @@
     cmp w3, #40
     b.ne .LsheetChordLegacyLimit
     cbz w4, .LsheetChordLegacyLimit
+#ifdef FUMA_A64_UNIX_REPLAY
+    mov x10, x27
+#else
     adr x10, .LhidJournal
+#endif
     ldrb w10, [x10, #7]
     cmp w10, #'2'
     b.ne .LsheetChordLegacyLimit
@@ -202,7 +208,11 @@
     subs w17, w17, #1
     b.ne .LsheetChordWriteByte
 #ifdef FUMA_A64_MIXED_JOURNAL
+#ifdef FUMA_A64_UNIX_REPLAY
+    mov x10, x27
+#else
     adr x10, .LhidJournal
+#endif
     ldrb w10, [x10, #7]
     cmp w10, #'2'
     b.ne .LsheetInputInserted
@@ -212,6 +222,8 @@
 #endif
     ret
 
+#ifndef FUMA_A64_UNIX_REPLAY
     .balign 16
     .zero 4096
 .LsheetChordStackEnd:
+#endif
