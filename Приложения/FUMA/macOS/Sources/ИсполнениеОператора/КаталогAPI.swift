@@ -196,7 +196,7 @@ struct КаталогAPI: Sendable {
     enum Эффект: Sendable, Equatable {
         case неизвестен, арифметика, изменениеЧисла, изменение, файлы, часы, контекстПроцесса, размерСтраницы, байтыData, индексыData, изменениеПоИндексуData, смещениеData, изменениеData, удалениеData, шагИтератораData
         case деление(возможенВыходЗаДиапазон: Bool), разборЦелого, арифметикаВещественных(String), изменениеВещественного, правилоОкругления, арифметикаИндексов, явныйИнтервалDate, явныйUUID, компонентыURL
-        case постоянныйКлючРесурса, хешКлючаРесурса, сохранённыеСвойстваРесурса
+        case изменениеСвойствURL, системныйКаталогURL, чтениеРесурсаURL, записьРесурсаURL, сбросКэшаURL, постоянныйКлючРесурса, хешКлючаРесурса, сохранённыеСвойстваРесурса
         case значениеКлючаРесурса, ресурсКомплекта, хешМножестваИндексов
         case изменениеСтрокиФормата, изменениеНастроекДаты, символФорматаДаты, хешСимволаФорматаДаты, настройкиISO8601, изменениеISO8601
         case генерацияUUID, хешЗначения(String), значениеКодаОшибкиURL, хешКодаОшибкиURL
@@ -353,6 +353,16 @@ struct КаталогAPI: Sendable {
                 признаки = ("чистая", "нет", "нет", "значение-ключа-ресурса-URL")
             case .ресурсКомплекта:
                 признаки = ("нечистая", "чтение-файловой-системы", "нет", "поиск-ресурса-в-комплекте")
+            case .изменениеСвойствURL:
+                признаки = ("нечистая", "нет", "изменение-первого-аргумента", "изменение-свойств-ресурса-URL")
+            case .системныйКаталогURL:
+                признаки = ("нечистая", "условное-чтение-файловой-системы", "нет", "системный-каталог-URL")
+            case .чтениеРесурсаURL:
+                признаки = ("нечистая", "чтение-файловой-системы", "нет", "чтение-ресурса-URL")
+            case .записьРесурсаURL:
+                признаки = ("нечистая", "запись-файловой-системы", "изменение-первого-аргумента", "запись-ресурса-URL")
+            case .сбросКэшаURL:
+                признаки = ("нечистая", "нет", "изменение-первого-аргумента", "сброс-кэша-URL")
             case .сохранённыеСвойстваРесурса:
                 признаки = ("чистая", "нет", "нет", "сохранённые-свойства-ресурса-URL")
             case .компонентыURL:
@@ -1283,7 +1293,104 @@ struct КаталогAPI: Sendable {
                 задать("Foundation.\(тип).hashValue(\(тип))", "Int", "{ $0.hashValue } as @Sendable (\(тип)) -> Int", .хешЗначения(тип))
             }
             задать("Foundation.UUID.init()", "UUID", "{ UUID() } as @Sendable () -> UUID", .генерацияUUID)
+            for (тип, поля) in [
+                ("Date?", ["contentAccessDate", "contentModificationDate", "creationDate"]),
+                ("Bool?", ["hasHiddenExtension", "isExcludedFromBackup", "isHidden", "isPackage", "isUserImmutable"]),
+                ("Int?", ["labelNumber"]), ("String?", ["name", "volumeName"])
+            ] {
+                for поле in поля {
+                    задать("Foundation.URLResourceValues.\(поле)(URLResourceValues,\(тип)) set", "Void",
+                           "{ $0.\(поле) = $1 } as @MainActor @Sendable (inout URLResourceValues, \(тип)) -> Void",
+                           .изменениеСвойствURL, изменяет: true)
+                }
+            }
+            for тип in ["URL", "URL.DirectoryHint", "URL.Template", "URL.Template.Value", "URL.Template.VariableName"] {
+                задать("Foundation.\(тип).hashValue(\(тип))", "Int", "{ $0.hashValue } as @Sendable (\(тип)) -> Int", .хешЗначения("URL"))
+                if тип != "URL" {
+                    for знак in ["==", "!="] {
+                        задать("Foundation.\(тип).\(знак)(\(тип),\(тип))", "Bool",
+                               "{ $0 \(знак) $1 } as @Sendable (\(тип), \(тип)) -> Bool", .компонентыURL)
+                    }
+                }
+                if тип != "URL.DirectoryHint" {
+                    задать("Foundation.\(тип).description(\(тип))", "String", "{ $0.description } as @Sendable (\(тип)) -> String", .компонентыURL)
+                }
+            }
+            задать("Foundation.URL.Template.Value.init(stringLiteral:String)", "URL.Template.Value",
+                   "{ URL.Template.Value(stringLiteral: $0) } as @Sendable (String) -> URL.Template.Value", .компонентыURL)
+            задать("Foundation.URL.Template.Value.text(String)", "URL.Template.Value",
+                   "{ URL.Template.Value.text($0) } as @Sendable (String) -> URL.Template.Value", .компонентыURL)
+            задать("Foundation.URL.Template.VariableName.init(String)", "URL.Template.VariableName",
+                   "{ URL.Template.VariableName($0) } as @Sendable (String) -> URL.Template.VariableName", .компонентыURL)
+            задать("Foundation.URL.Template.init(String)", "URL.Template?",
+                   "{ URL.Template($0) } as @Sendable (String) -> URL.Template?", .компонентыURL)
+            задать("Foundation.URL.checkResourceIsReachable(URL) throws", "Bool",
+                   "{ try $0.checkResourceIsReachable() } as @Sendable (URL) throws -> Bool", .чтениеРесурсаURL)
+            задать("Foundation.URL.debugDescription(URL)", "String",
+                   "{ $0.debugDescription } as @Sendable (URL) -> String", .компонентыURL)
+            задать("Foundation.URL.homeDirectory()", "URL",
+                   "{ URL.homeDirectory } as @Sendable () -> URL", .системныйКаталогURL)
+            задать("Foundation.URL.homeDirectory(forUser:String)", "URL?",
+                   "{ URL.homeDirectory(forUser: $0) } as @Sendable (String) -> URL?", .системныйКаталогURL)
+            задать("Foundation.URL.init(template:URL.Template,variables:[URL.Template.VariableName : URL.Template.Value])", "URL?",
+                   "{ URL(template: $0, variables: $1) } as @Sendable (URL.Template, [URL.Template.VariableName : URL.Template.Value]) -> URL?", .разборURL)
+            задать("Foundation.URL.removeAllCachedResourceValues(URL) mutating", "Void",
+                   "{ $0.removeAllCachedResourceValues() } as @Sendable (inout URL) -> Void", .сбросКэшаURL, изменяет: true)
+            задать("Foundation.URL.removeCachedResourceValue(URL,URLResourceKey) mutating", "Void",
+                   "{ $0.removeCachedResourceValue(forKey: $1) } as @Sendable (inout URL, URLResourceKey) -> Void", .сбросКэшаURL, изменяет: true)
+            задать("Foundation.URL.resourceValues(URL,Set<URLResourceKey>) throws", "URLResourceValues",
+                   "{ try $0.resourceValues(forKeys: $1) } as @MainActor @Sendable (URL, Set<URLResourceKey>) throws -> URLResourceValues", .чтениеРесурсаURL)
+            задать("Foundation.URL.setResourceValues(URL,URLResourceValues) mutating throws", "Void",
+                   "{ try $0.setResourceValues($1) } as @MainActor @Sendable (inout URL, URLResourceValues) throws -> Void", .записьРесурсаURL, изменяет: true)
+            задать("Foundation.URL.temporaryDirectory()", "URL",
+                   "{ URL.temporaryDirectory } as @Sendable () -> URL", .системныйКаталогURL)
             func общиеКомпоненты(_ модуль: String) {
+                задать("\(модуль).URL.append(URL,[URLQueryItem]) mutating", "Void", "{ $0.append(queryItems: $1) } as @Sendable (inout URL, [URLQueryItem]) -> Void", .изменениеКомпонентовURL, изменяет: true)
+                задать("\(модуль).URL.appending(URL,[URLQueryItem])", "URL", "{ $0.appending(queryItems: $1) } as @Sendable (URL, [URLQueryItem]) -> URL", .компонентыURL)
+                задать("\(модуль).URL.absoluteString(URL)", "String", "{ $0.absoluteString } as @Sendable (URL) -> String", .компонентыURL)
+                задать("\(модуль).URL.absoluteURL(URL)", "URL", "{ $0.absoluteURL } as @Sendable (URL) -> URL", .компонентыURL)
+                задать("\(модуль).URL.baseURL(URL)", "URL?", "{ $0.baseURL } as @Sendable (URL) -> URL?", .компонентыURL)
+                задать("\(модуль).URL.fragment(URL,Bool)", "String?", "{ $0.fragment(percentEncoded: $1) } as @Sendable (URL, Bool) -> String?", .компонентыURL)
+                задать("\(модуль).URL.hasDirectoryPath(URL)", "Bool", "{ $0.hasDirectoryPath } as @Sendable (URL) -> Bool", .компонентыURL)
+                задать("\(модуль).URL.host(URL,Bool)", "String?", "{ $0.host(percentEncoded: $1) } as @Sendable (URL, Bool) -> String?", .компонентыURL)
+                задать("\(модуль).URL.dataRepresentation(URL)", "Data", "{ $0.dataRepresentation } as @Sendable (URL) -> Data", .компонентыURL)
+                задать("\(модуль).URL.init(dataRepresentation:Data,relativeTo:URL?,isAbsolute:Bool)", "URL?", "{ URL(dataRepresentation: $0, relativeTo: $1, isAbsolute: $2) } as @Sendable (Data, URL?, Bool) -> URL?", .разборURL)
+                задать("\(модуль).URL.currentDirectory()", "URL", "{ URL.currentDirectory() } as @Sendable () -> URL", .рабочийКаталогURL)
+                задать("\(модуль).URL.init(filePath:String,directoryHint:URL.DirectoryHint,relativeTo:URL?)",
+                       "URL", "{ URL(filePath: $0, directoryHint: $1, relativeTo: $2) } as @Sendable (String, URL.DirectoryHint, URL?) -> URL",
+                       .созданиеФайловогоURL)
+                задать("\(модуль).URL.init(string:String)", "URL?", "{ URL(string: $0) } as @Sendable (String) -> URL?", .разборURL)
+                задать("\(модуль).URL.init(string:String,encodingInvalidCharacters:Bool)", "URL?", "{ URL(string: $0, encodingInvalidCharacters: $1) } as @Sendable (String, Bool) -> URL?", .разборURL)
+                задать("\(модуль).URL.init(string:String,relativeTo:URL?)", "URL?", "{ URL(string: $0, relativeTo: $1) } as @Sendable (String, URL?) -> URL?", .разборURL)
+                задать("\(модуль).URL.isFileURL(URL)", "Bool", "{ $0.isFileURL } as @Sendable (URL) -> Bool", .компонентыURL)
+                задать("\(модуль).URL.lastPathComponent(URL)", "String", "{ $0.lastPathComponent } as @Sendable (URL) -> String", .компонентыURL)
+                задать("\(модуль).URL.password(URL,Bool)", "String?", "{ $0.password(percentEncoded: $1) } as @Sendable (URL, Bool) -> String?", .компонентыURL)
+                задать("\(модуль).URL.path(URL,Bool)", "String", "{ $0.path(percentEncoded: $1) } as @Sendable (URL, Bool) -> String", .компонентыURL)
+                задать("\(модуль).URL.pathComponents(URL)", "[String]", "{ $0.pathComponents } as @Sendable (URL) -> [String]", .компонентыURL)
+                задать("\(модуль).URL.pathExtension(URL)", "String", "{ $0.pathExtension } as @Sendable (URL) -> String", .компонентыURL)
+                задать("\(модуль).URL.port(URL)", "Int?", "{ $0.port } as @Sendable (URL) -> Int?", .компонентыURL)
+                задать("\(модуль).URL.query(URL,Bool)", "String?", "{ $0.query(percentEncoded: $1) } as @Sendable (URL, Bool) -> String?", .компонентыURL)
+                задать("\(модуль).URL.relativePath(URL)", "String", "{ $0.relativePath } as @Sendable (URL) -> String", .компонентыURL)
+                задать("\(модуль).URL.relativeString(URL)", "String", "{ $0.relativeString } as @Sendable (URL) -> String", .компонентыURL)
+                задать("\(модуль).URL.scheme(URL)", "String?", "{ $0.scheme } as @Sendable (URL) -> String?", .компонентыURL)
+                задать("\(модуль).URL.resolvingSymlinksInPath(URL)", "URL", "{ $0.resolvingSymlinksInPath() } as @Sendable (URL) -> URL", .файловыйURL(изменяет: false))
+                задать("\(модуль).URL.resolveSymlinksInPath(URL) mutating", "Void", "{ $0.resolveSymlinksInPath() } as @Sendable (inout URL) -> Void", .файловыйURL(изменяет: true), изменяет: true)
+                задать("\(модуль).URL.standardizedFileURL(URL)", "URL", "{ $0.standardizedFileURL } as @Sendable (URL) -> URL", .файловыйURL(изменяет: false))
+                задать("\(модуль).URL.standardize(URL) mutating", "Void", "{ $0.standardize() } as @Sendable (inout URL) -> Void", .изменениеКомпонентовURL, изменяет: true)
+                задать("\(модуль).URL.standardized(URL)", "URL", "{ $0.standardized } as @Sendable (URL) -> URL", .компонентыURL)
+                задать("\(модуль).URL.user(URL,Bool)", "String?", "{ $0.user(percentEncoded: $1) } as @Sendable (URL, Bool) -> String?", .компонентыURL)
+                задать("\(модуль).URL.!=(URL,URL)", "Bool", "{ $0 != $1 } as @Sendable (URL, URL) -> Bool", .компонентыURL)
+                задать("\(модуль).URL.==(URL,URL)", "Bool", "{ $0 == $1 } as @Sendable (URL, URL) -> Bool", .компонентыURL)
+                задать("\(модуль).URL.appendPathExtension(URL,String) mutating", "Void", "{ $0.appendPathExtension($1) } as @Sendable (inout URL, String) -> Void", .изменениеКомпонентовURL, изменяет: true)
+                задать("\(модуль).URL.appendingPathExtension(URL,String)", "URL", "{ $0.appendingPathExtension($1) } as @Sendable (URL, String) -> URL", .компонентыURL)
+                задать("\(модуль).URL.deleteLastPathComponent(URL) mutating", "Void", "{ $0.deleteLastPathComponent() } as @Sendable (inout URL) -> Void", .изменениеКомпонентовURL, изменяет: true)
+                задать("\(модуль).URL.deletePathExtension(URL) mutating", "Void", "{ $0.deletePathExtension() } as @Sendable (inout URL) -> Void", .изменениеКомпонентовURL, изменяет: true)
+                задать("\(модуль).URL.deletingLastPathComponent(URL)", "URL", "{ $0.deletingLastPathComponent() } as @Sendable (URL) -> URL", .компонентыURL)
+                задать("\(модуль).URL.deletingPathExtension(URL)", "URL", "{ $0.deletingPathExtension() } as @Sendable (URL) -> URL", .компонентыURL)
+                задать("\(модуль).URL.DirectoryHint.checkFileSystem()", "URL.DirectoryHint", "{ URL.DirectoryHint.checkFileSystem } as @Sendable () -> URL.DirectoryHint", .компонентыURL)
+                задать("\(модуль).URL.DirectoryHint.inferFromPath()", "URL.DirectoryHint", "{ URL.DirectoryHint.inferFromPath } as @Sendable () -> URL.DirectoryHint", .компонентыURL)
+                задать("\(модуль).URL.DirectoryHint.isDirectory()", "URL.DirectoryHint", "{ URL.DirectoryHint.isDirectory } as @Sendable () -> URL.DirectoryHint", .компонентыURL)
+                задать("\(модуль).URL.DirectoryHint.notDirectory()", "URL.DirectoryHint", "{ URL.DirectoryHint.notDirectory } as @Sendable () -> URL.DirectoryHint", .компонентыURL)
                 задать("\(модуль).URLComponents.!=(URLComponents,URLComponents)", "Bool", "{ $0 != $1 } as @Sendable (URLComponents, URLComponents) -> Bool", .компонентыURL)
                 задать("\(модуль).URLComponents.==(URLComponents,URLComponents)", "Bool", "{ $0 == $1 } as @Sendable (URLComponents, URLComponents) -> Bool", .компонентыURL)
                 задать("\(модуль).URLComponents.encodedHost(URLComponents)", "String?", "{ $0.encodedHost } as @Sendable (URLComponents) -> String?", .компонентыURL)
@@ -1365,8 +1472,6 @@ struct КаталогAPI: Sendable {
                        "Void", выражение, .кодировкаURL, изменяет: true)
             }
             задать("FoundationEssentials.URLComponents.scheme(URLComponents,String?) set", "Void", "{ if let value = $1 { let letter = { (byte: UInt8) in (65...90).contains(byte) || (97...122).contains(byte) }; guard let first = value.utf8.first, letter(first), value.utf8.dropFirst().allSatisfy({ letter($0) || (48...57).contains($0) || [43, 45, 46].contains($0) }) else { throw POSIXError(.EINVAL) } }; $0.scheme = $1 } as @Sendable (inout URLComponents, String?) throws -> Void", .схемаURL, изменяет: true)
-            задать("FoundationEssentials.URL.append(URL,[URLQueryItem]) mutating", "Void", "{ $0.append(queryItems: $1) } as @Sendable (inout URL, [URLQueryItem]) -> Void", .изменениеКомпонентовURL, изменяет: true)
-            задать("FoundationEssentials.URL.appending(URL,[URLQueryItem])", "URL", "{ $0.appending(queryItems: $1) } as @Sendable (URL, [URLQueryItem]) -> URL", .компонентыURL)
             let шаблонИмени = #"\A(?:[A-Za-z0-9._~!$'()*+,;:@/?-]|%[A-Fa-f0-9]{2})*\z"#
             let шаблонЗначения = #"\A(?:[A-Za-z0-9._~!$&'()*+,;=:@/?-]|%[A-Fa-f0-9]{2})*\z"#
             let имяДопустимо = "item.name.range(of: \(String(reflecting: шаблонИмени)), options: .regularExpression) != nil"
@@ -1375,53 +1480,9 @@ struct КаталогAPI: Sendable {
             задать("FoundationEssentials.URLComponents.percentEncodedQueryItems(URLComponents,[URLQueryItem]?) set",
                    "Void", "{ \(проверка); $0.percentEncodedQueryItems = $1 } as @Sendable (inout URLComponents, [URLQueryItem]?) throws -> Void",
                    .кодировкаURL, изменяет: true)
-            задать("FoundationEssentials.URL.absoluteString(URL)", "String", "{ $0.absoluteString } as @Sendable (URL) -> String", .компонентыURL)
-            задать("FoundationEssentials.URL.absoluteURL(URL)", "URL", "{ $0.absoluteURL } as @Sendable (URL) -> URL", .компонентыURL)
-            задать("FoundationEssentials.URL.baseURL(URL)", "URL?", "{ $0.baseURL } as @Sendable (URL) -> URL?", .компонентыURL)
-            задать("FoundationEssentials.URL.fragment(URL,Bool)", "String?", "{ $0.fragment(percentEncoded: $1) } as @Sendable (URL, Bool) -> String?", .компонентыURL)
-            задать("FoundationEssentials.URL.hasDirectoryPath(URL)", "Bool", "{ $0.hasDirectoryPath } as @Sendable (URL) -> Bool", .компонентыURL)
-            задать("FoundationEssentials.URL.host(URL,Bool)", "String?", "{ $0.host(percentEncoded: $1) } as @Sendable (URL, Bool) -> String?", .компонентыURL)
-            задать("FoundationEssentials.URL.dataRepresentation(URL)", "Data", "{ $0.dataRepresentation } as @Sendable (URL) -> Data", .компонентыURL)
-            задать("FoundationEssentials.URL.init(dataRepresentation:Data,relativeTo:URL?,isAbsolute:Bool)", "URL?", "{ URL(dataRepresentation: $0, relativeTo: $1, isAbsolute: $2) } as @Sendable (Data, URL?, Bool) -> URL?", .разборURL)
             задать("FoundationEssentials.URL.Template.Value.associativeList([[String]])", "URL.Template.Value",
                    "{ guard $0.allSatisfy({ $0.count == 2 }) else { throw POSIXError(.EINVAL) }; let pairs = $0.map { (key: $0[0], value: $0[1]) }; guard Set(pairs.map { $0.key }).count == pairs.count else { throw POSIXError(.EEXIST) }; return URL.Template.Value.associativeList(pairs) } as @Sendable ([[String]]) throws -> URL.Template.Value", .парыШаблонаURL)
             задать("FoundationEssentials.URL.Template.Value.list([String])", "URL.Template.Value", "{ URL.Template.Value.list($0) } as @Sendable ([String]) -> URL.Template.Value", .компонентыURL)
-            задать("FoundationEssentials.URL.currentDirectory()", "URL", "{ URL.currentDirectory() } as @Sendable () -> URL", .рабочийКаталогURL)
-            задать("FoundationEssentials.URL.init(filePath:String,directoryHint:URL.DirectoryHint,relativeTo:URL?)",
-                   "URL", "{ URL(filePath: $0, directoryHint: $1, relativeTo: $2) } as @Sendable (String, URL.DirectoryHint, URL?) -> URL",
-                   .созданиеФайловогоURL)
-            задать("FoundationEssentials.URL.init(string:String)", "URL?", "{ URL(string: $0) } as @Sendable (String) -> URL?", .разборURL)
-            задать("FoundationEssentials.URL.init(string:String,encodingInvalidCharacters:Bool)", "URL?", "{ URL(string: $0, encodingInvalidCharacters: $1) } as @Sendable (String, Bool) -> URL?", .разборURL)
-            задать("FoundationEssentials.URL.init(string:String,relativeTo:URL?)", "URL?", "{ URL(string: $0, relativeTo: $1) } as @Sendable (String, URL?) -> URL?", .разборURL)
-            задать("FoundationEssentials.URL.isFileURL(URL)", "Bool", "{ $0.isFileURL } as @Sendable (URL) -> Bool", .компонентыURL)
-            задать("FoundationEssentials.URL.lastPathComponent(URL)", "String", "{ $0.lastPathComponent } as @Sendable (URL) -> String", .компонентыURL)
-            задать("FoundationEssentials.URL.password(URL,Bool)", "String?", "{ $0.password(percentEncoded: $1) } as @Sendable (URL, Bool) -> String?", .компонентыURL)
-            задать("FoundationEssentials.URL.path(URL,Bool)", "String", "{ $0.path(percentEncoded: $1) } as @Sendable (URL, Bool) -> String", .компонентыURL)
-            задать("FoundationEssentials.URL.pathComponents(URL)", "[String]", "{ $0.pathComponents } as @Sendable (URL) -> [String]", .компонентыURL)
-            задать("FoundationEssentials.URL.pathExtension(URL)", "String", "{ $0.pathExtension } as @Sendable (URL) -> String", .компонентыURL)
-            задать("FoundationEssentials.URL.port(URL)", "Int?", "{ $0.port } as @Sendable (URL) -> Int?", .компонентыURL)
-            задать("FoundationEssentials.URL.query(URL,Bool)", "String?", "{ $0.query(percentEncoded: $1) } as @Sendable (URL, Bool) -> String?", .компонентыURL)
-            задать("FoundationEssentials.URL.relativePath(URL)", "String", "{ $0.relativePath } as @Sendable (URL) -> String", .компонентыURL)
-            задать("FoundationEssentials.URL.relativeString(URL)", "String", "{ $0.relativeString } as @Sendable (URL) -> String", .компонентыURL)
-            задать("FoundationEssentials.URL.scheme(URL)", "String?", "{ $0.scheme } as @Sendable (URL) -> String?", .компонентыURL)
-            задать("FoundationEssentials.URL.resolvingSymlinksInPath(URL)", "URL", "{ $0.resolvingSymlinksInPath() } as @Sendable (URL) -> URL", .файловыйURL(изменяет: false))
-            задать("FoundationEssentials.URL.resolveSymlinksInPath(URL) mutating", "Void", "{ $0.resolveSymlinksInPath() } as @Sendable (inout URL) -> Void", .файловыйURL(изменяет: true), изменяет: true)
-            задать("FoundationEssentials.URL.standardizedFileURL(URL)", "URL", "{ $0.standardizedFileURL } as @Sendable (URL) -> URL", .файловыйURL(изменяет: false))
-            задать("FoundationEssentials.URL.standardize(URL) mutating", "Void", "{ $0.standardize() } as @Sendable (inout URL) -> Void", .изменениеКомпонентовURL, изменяет: true)
-            задать("FoundationEssentials.URL.standardized(URL)", "URL", "{ $0.standardized } as @Sendable (URL) -> URL", .компонентыURL)
-            задать("FoundationEssentials.URL.user(URL,Bool)", "String?", "{ $0.user(percentEncoded: $1) } as @Sendable (URL, Bool) -> String?", .компонентыURL)
-            задать("FoundationEssentials.URL.!=(URL,URL)", "Bool", "{ $0 != $1 } as @Sendable (URL, URL) -> Bool", .компонентыURL)
-            задать("FoundationEssentials.URL.==(URL,URL)", "Bool", "{ $0 == $1 } as @Sendable (URL, URL) -> Bool", .компонентыURL)
-            задать("FoundationEssentials.URL.appendPathExtension(URL,String) mutating", "Void", "{ $0.appendPathExtension($1) } as @Sendable (inout URL, String) -> Void", .изменениеКомпонентовURL, изменяет: true)
-            задать("FoundationEssentials.URL.appendingPathExtension(URL,String)", "URL", "{ $0.appendingPathExtension($1) } as @Sendable (URL, String) -> URL", .компонентыURL)
-            задать("FoundationEssentials.URL.deleteLastPathComponent(URL) mutating", "Void", "{ $0.deleteLastPathComponent() } as @Sendable (inout URL) -> Void", .изменениеКомпонентовURL, изменяет: true)
-            задать("FoundationEssentials.URL.deletePathExtension(URL) mutating", "Void", "{ $0.deletePathExtension() } as @Sendable (inout URL) -> Void", .изменениеКомпонентовURL, изменяет: true)
-            задать("FoundationEssentials.URL.deletingLastPathComponent(URL)", "URL", "{ $0.deletingLastPathComponent() } as @Sendable (URL) -> URL", .компонентыURL)
-            задать("FoundationEssentials.URL.deletingPathExtension(URL)", "URL", "{ $0.deletingPathExtension() } as @Sendable (URL) -> URL", .компонентыURL)
-            задать("FoundationEssentials.URL.DirectoryHint.checkFileSystem()", "URL.DirectoryHint", "{ URL.DirectoryHint.checkFileSystem } as @Sendable () -> URL.DirectoryHint", .компонентыURL)
-            задать("FoundationEssentials.URL.DirectoryHint.inferFromPath()", "URL.DirectoryHint", "{ URL.DirectoryHint.inferFromPath } as @Sendable () -> URL.DirectoryHint", .компонентыURL)
-            задать("FoundationEssentials.URL.DirectoryHint.isDirectory()", "URL.DirectoryHint", "{ URL.DirectoryHint.isDirectory } as @Sendable () -> URL.DirectoryHint", .компонентыURL)
-            задать("FoundationEssentials.URL.DirectoryHint.notDirectory()", "URL.DirectoryHint", "{ URL.DirectoryHint.notDirectory } as @Sendable () -> URL.DirectoryHint", .компонентыURL)
             задать("FoundationEssentials.URL.append(URL,component:String,directoryHint:URL.DirectoryHint) mutating", "Void", "{ $0.append(component: $1, directoryHint: $2) } as @Sendable (inout URL, String, URL.DirectoryHint) -> Void", .изменениеПутиURL, изменяет: true)
             let подготовитьКомпоненты = "guard let last = $1.last else { throw POSIXError(.EINVAL) }; let base = $1.dropLast().reduce($0) { url, component in url.appending(component: component, directoryHint: .isDirectory) };"
             let добавитьПоследний = "base.appending(component: last, directoryHint: $2)"

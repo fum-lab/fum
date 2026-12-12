@@ -8,7 +8,7 @@ exact=false
 if [[ ${1:-} == --по-сигнатурам ]]; then exact=true; shift; fi
 dir=$(dirname "$0")
 case "$family" in
-    UUID|URLQueryItem|URLComponents) fixture="$dir"; exact=true; value=явные-компоненты-URL; mutation=изменение-компонентов-URL ;;
+    URL|URLResourceValues|UUID|URLQueryItem|URLComponents) fixture="$dir"; exact=true; value=явные-компоненты-URL; mutation=изменение-компонентов-URL ;;
     IndexSet) fixture="$dir/Индексы"; value=значение-множества-индексов; mutation=изменение-множества-индексов ;;
     CharacterSet) fixture="$dir/Наборы-символов"; value=значение-набора-символов; mutation=изменение-набора-символов ;;
     Decimal) fixture="$dir/Десятичные"; value=десятичное-значение; mutation=изменение-десятичного ;;
@@ -24,6 +24,9 @@ prefix="Foundation.$family."
 keys=$(jq -ces 'map(.["операция"]) | unique' "$fixture/проверка.jsonl")
 if [[ $fixture == "$dir" ]]; then
     case "$family" in
+        URL|URLResourceValues)
+            if [[ $family == URL ]]; then count=76; else count=93; fi
+            keys=$(jq -ces 'map(.["операция"]) | unique' "$dir"/{,Запись/,Ресурс/}проверка.jsonl) ;;
         UUID) count=12; value=явное-значение-UUID ;;
         URLQueryItem) count=8 ;;
         URLComponents) count=44 ;;
@@ -113,7 +116,27 @@ jq -cn --arg prefix "$prefix" --argjson keys "$keys" --argjson exact "$exact" '
     end) and
     ($pages | map(.["функции"][]) | (map(.["операция"]) | sort) == $keys and
       all(.[]; .["эффекты"] as $effect |
-        if ($family | IN("UUID","URLQueryItem","URLComponents")) then
+        if $family == "URLResourceValues" then
+          $effect == (if .["операция"] | endswith(" set") then
+            {"чистота":"нечистая","вводВывод":"нет","состояние":"изменение-первого-аргумента","основание":"изменение-свойств-ресурса-URL"}
+            else pure("сохранённые-свойства-ресурса-URL") end)
+        elif $family == "URL" then
+          $effect == (.["операция"] | ltrimstr("Foundation.URL.") |
+            def io($kind;$why):
+              {"чистота":"нечистая","вводВывод":$kind,"состояние":(if contains(" mutating") then "изменение-первого-аргумента" else "нет" end),"основание":$why};
+            if contains("hashValue(") then process_read("хеш-URL")
+            elif startswith("init(fileReference") then io("чтение-файловой-системы";"поиск-ресурса-в-комплекте")
+            elif startswith("init(filePath") then io("условное-чтение-файловой-системы";"путь-и-база-файлового-URL")
+            elif startswith("init(") then io("условное-чтение-файловой-системы";"разрешение-файловой-ссылки-URL")
+            elif startswith("currentDirectory(") then process_read("рабочий-каталог-URL")
+            elif test("^(temporaryDirectory|homeDirectory)[(]") then io("условное-чтение-файловой-системы";"системный-каталог-URL")
+            elif test("^(resolveSymlinksInPath|resolvingSymlinksInPath|standardizedFileURL)[(]") then io("условное-чтение-файловой-системы";"файловый-путь-URL")
+            elif test("^(resourceValues|checkResourceIsReachable)[(]") then io("чтение-файловой-системы";"чтение-ресурса-URL")
+            elif startswith("setResourceValues(") then io("запись-файловой-системы";"запись-ресурса-URL")
+            elif startswith("remove") then io("нет";"сброс-кэша-URL")
+            elif endswith(" mutating") then io("нет";$mutation)
+            else pure($value) end)
+        elif ($family | IN("UUID","URLQueryItem","URLComponents")) then
           $effect == (.["операция"] |
             if . == "Foundation.UUID.init()" then
               {"чистота":"нечистая","вводВывод":"чтение-системной-случайности","состояние":"внешнее","основание":"генерация-UUID"}
