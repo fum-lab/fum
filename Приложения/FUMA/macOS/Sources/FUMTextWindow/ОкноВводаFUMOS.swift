@@ -7,6 +7,7 @@ import FUMStructuringOperatorMemory
 import IOKit.hidsystem
 import ImageIO
 import Metal
+import QuartzCore
 
 @MainActor
 final class ОкноВводаFUMOS: NSWindowController, NSWindowDelegate, NSApplicationDelegate {
@@ -60,6 +61,7 @@ final class ОкноВводаFUMOS: NSWindowController, NSWindowDelegate, NSApp
             guard let документ = documentView else { return }
             let предел = max(0, документ.frame.height - bounds.height)
             документ.setFrameOrigin(.init(x: 0, y: -min(предел, max(0, y))))
+            if документ is Полоса { документ.needsDisplay = true }
         }
         override func scrollWheel(with event: NSEvent) {
             guard let документ = documentView else { return }
@@ -114,6 +116,7 @@ final class ОкноВводаFUMOS: NSWindowController, NSWindowDelegate, NSApp
         холст.wantsLayer = true
         холст.layer?.backgroundColor = Полоса.цветХолста.cgColor
         областьВвода.frame = холст.bounds
+        полоса.wantsLayer = true
         областьВвода.documentView = полоса
         результатХолста.imageAlignment = .alignTop
         результатХолста.imageScaling = .scaleProportionallyUpOrDown
@@ -1102,7 +1105,17 @@ final class ОкноВводаFUMOS: NSWindowController, NSWindowDelegate, NSApp
             else { throw РастрMetal.Ошибка.устройство }
             try показТекста.показ.записать(безМетки ? (кадр.растрБезМеткиВставки ?? кадр.растр) : кадр.растр, в: текстура, команда: команда,
                 геометрияЛиста: кадр.геометрияЛиста(дляТекстуры: размер))
-            return try Self.показатьКадрMetal(текстура, команда: команда)
+            let изображение = try Self.показатьКадрMetal(текстура, команда: команда)
+            if let ввод {
+                ввод.очередьПоказа = показТекста.очередь
+                if безМетки {
+                    guard let индекс = ввод.страницы.indices.last else { throw РастрMetal.Ошибка.команда }
+                    ввод.страницы[индекс].скрыта = текстура
+                } else {
+                    ввод.страницы.append((текстура, nil))
+                }
+            }
+            return изображение
         }
 
         if let ввод {
@@ -1347,9 +1360,19 @@ final class ОкноВводаFUMOS: NSWindowController, NSWindowDelegate, NSApp
         else { throw ПотокВводаFUMOS.Отказ.неверныйОтвет }
     }
 
-    func проверитьСериюВвода() async throws {
+    func проверитьСериюВвода(предъявление: Bool = false) async throws {
         guard let журнал, журнал.количествоЗаписей == 0 else { throw ПотокВводаFUMOS.Отказ.неверныйЗапрос }
         let отказ = ПотокВводаFUMOS.Отказ.неверныйОтвет
+        let коды: [UInt16] = [0, 11, 8, 2, 14, 3, 5, 4, 34, 38, 40, 37, 46, 45, 31, 35]
+        var задержки = [Double]()
+        if предъявление {
+            for _ in 0..<100 {
+                if window?.occlusionState.contains(.visible) == true && полоса.нарисована { break }
+                try await Task.sleep(for: .milliseconds(50))
+            }
+            guard window?.occlusionState.contains(.visible) == true, полоса.нарисована,
+                  window?.firstResponder === полоса else { throw отказ }
+        }
         var времена = [[UInt64]](repeating: [], count: 4)
         var кадров = 0
         замерВвода = { этап in
@@ -1367,12 +1390,35 @@ final class ОкноВводаFUMOS: NSWindowController, NSWindowDelegate, NSApp
             for знак in "abcdefghijklmnop".dropFirst(номер) + "abcdefghijklmnop".prefix(номер) {
                 ожидается.append(знак)
                 времена[0].append(DispatchTime.now().uptimeNanoseconds)
-                полоса.вставить(String(знак))
+                if предъявление {
+                    guard let ascii = знак.asciiValue, (97...112).contains(ascii), let окно = window,
+                          let событие = NSEvent.keyEvent(with: .keyDown, location: .zero,
+                        modifierFlags: [], timestamp: ProcessInfo.processInfo.systemUptime,
+                        windowNumber: окно.windowNumber, context: nil, characters: String(знак),
+                        charactersIgnoringModifiers: String(знак), isARepeat: false,
+                        keyCode: коды[Int(ascii - 97)])
+                    else { throw отказ }
+                    окно.sendEvent(событие)
+                } else { полоса.вставить(String(знак)) }
             }
             await обработка?.value
             guard полоса.string == ожидается, редакцияЗапроса == ожидается.count,
                   полоса.метка != nil, полоса.кадры.last?.2 != nil,
                   времена.allSatisfy({ $0.count == ожидается.count }) else { throw отказ }
+            if предъявление {
+                let поколение = полоса.поколение
+                for _ in 0..<500 {
+                    if полоса.показ?.номер == поколение { break }
+                    try await Task.sleep(for: .milliseconds(10))
+                }
+                guard let показ = полоса.показ, показ.номер == поколение,
+                      window?.occlusionState.contains(.visible) == true,
+                      let ввод = времена[0].last, let кадр = времена[3].last,
+                      показ.время >= кадр else { throw отказ }
+                let задержка = Double(показ.время - ввод) / 1e6
+                задержки.append(задержка)
+                print("Metal", номер + 1, "из 12, мс", задержка, "после кадра", Double(показ.время - кадр) / 1e6)
+            }
         }
         let повтор = try await Self.сверитьИсторию(журнал, поток: поток)
         guard повтор == снимок, журнал.количествоЗаписей == 192 else { throw отказ }
@@ -1381,8 +1427,14 @@ final class ОкноВводаFUMOS: NSWindowController, NSWindowDelegate, NSApp
             let ряд = мс.sorted()
             print(имя, "мс p50 p95 max первая последняя", ряд[95], ряд[182], ряд[191], мс[15], мс[191])
         }
+        let первые = stride(from: 3, to: 16, by: 4).map { Double(времена[3][$0] - времена[2][$0]) / 1e6 }
+        print("Первые четыре кадра после приёма последнего символа группы, мс", первые)
         print("Подготовок показа Metal", подготовокПоказа)
         print("Кадров серии", кадров)
+        if предъявление {
+            guard задержки.count == 12 else { throw отказ }
+            print("Metal, последние клавиши, мс p50 p95", задержки.sorted()[5], задержки.sorted()[11])
+        }
         guard подготовокПоказа == 1, кадров == 48 else { throw отказ }
     }
 
@@ -1648,6 +1700,8 @@ final class ОкноВводаFUMOS: NSWindowController, NSWindowDelegate, NSApp
         var string = ""
         var drawsBackground = true { didSet { needsDisplay = true } }
         var выделение = NSRange(location: 0, length: 0)
+        var поколение = 0
+        var показ: (номер: Int, время: UInt64)?
         var подготовить: ((Полоса) -> Void)?
         var кадры: [(NSRect, NSImage, NSImage?)] = []
         var точки: [(адрес: Int, место: NSRect)] = []
@@ -1749,7 +1803,10 @@ final class ОкноВводаFUMOS: NSWindowController, NSWindowDelegate, NSApp
         func показатьКаретку() {
             guard let область = superview as? Прокрутка else { return }
             ширина = min(2048, max(96, Int(область.bounds.width)))
+            поколение += 1
+            резервныйКадр = false
             высотаТекста = 0
+            страницы.removeAll()
             кадры.removeAll()
             точки.removeAll()
             метка = nil
@@ -1787,6 +1844,8 @@ final class ОкноВводаFUMOS: NSWindowController, NSWindowDelegate, NSApp
         }
 
         func проверитьРастрКаретки() throws {
+            снимаетсяРастр = true
+            defer { снимаетсяРастр = false }
             func растр() throws -> Data {
                 guard let снимок = bitmapImageRepForCachingDisplay(in: bounds)
                 else { throw ПотокВводаFUMOS.Отказ.неверныйОтвет }
@@ -1806,8 +1865,89 @@ final class ОкноВводаFUMOS: NSWindowController, NSWindowDelegate, NSApp
 
         func прямоугольникКаретки() -> NSRect? { метка }
 
+        private let экран = CAMetalLayer()
+        var очередьПоказа: (any MTLCommandQueue)?
+        var страницы: [(основа: any MTLTexture, скрыта: (any MTLTexture)?)] = []
+        private var запрос = 0
+        private var снимаетсяРастр = false
+        private var резервныйКадр = false
+
+        private func вывестиНаЭкран() -> Bool {
+            guard drawsBackground, let окно = window, окно.isVisible,
+                  окно.occlusionState.contains(.visible), let слой = layer,
+                  let очередь = очередьПоказа, !страницы.isEmpty, страницы.count == кадры.count
+            else { return false }
+            let область = visibleRect.integral.intersection(bounds)
+            let ширина = Int(область.width), высота = Int(область.height)
+            guard ширина > 0, высота > 0, ширина <= 16384, высота <= 16384 else { return false }
+            CATransaction.begin()
+            CATransaction.setDisableActions(true)
+            defer { CATransaction.commit() }
+            if экран.superlayer == nil {
+                экран.presentsWithTransaction = true
+                экран.framebufferOnly = false
+                экран.pixelFormat = .bgra8Unorm
+                слой.addSublayer(экран)
+            }
+            if экран.device?.registryID != очередь.device.registryID { экран.device = очередь.device }
+            экран.frame = convertToLayer(область)
+            let размер = CGSize(width: ширина, height: высота)
+            if экран.drawableSize != размер { экран.drawableSize = размер }
+            guard let полотно = экран.nextDrawable(), let команда = очередь.makeCommandBuffer(),
+                  полотно.texture.width == ширина, полотно.texture.height == высота else { return false }
+            let фон = MTLRenderPassDescriptor()
+            фон.colorAttachments[0].texture = полотно.texture
+            фон.colorAttachments[0].loadAction = .clear
+            фон.colorAttachments[0].storeAction = .store
+            фон.colorAttachments[0].clearColor = MTLClearColorMake(0, 0, 0, 1)
+            guard let очистка = команда.makeRenderCommandEncoder(descriptor: фон) else { return false }
+            очистка.endEncoding()
+            guard let перенос = команда.makeBlitCommandEncoder() else { return false }
+            for (кадр, пара) in zip(кадры, страницы) {
+                let источник = видимаКаретка ? пара.основа : (пара.скрыта ?? пара.основа)
+                let часть = кадр.0.insetBy(dx: 0, dy: 24).intersection(область)
+                guard !часть.isEmpty else { continue }
+                перенос.copy(from: источник, sourceSlice: 0, sourceLevel: 0,
+                    sourceOrigin: .init(x: Int(часть.minX), y: Int(часть.minY - кадр.0.minY), z: 0),
+                    sourceSize: .init(width: Int(часть.width), height: Int(часть.height), depth: 1),
+                    to: полотно.texture, destinationSlice: 0, destinationLevel: 0,
+                    destinationOrigin: .init(x: Int(часть.minX - область.minX), y: Int(часть.minY - область.minY), z: 0))
+            }
+            перенос.endEncoding()
+            let номер = поколение, отправка = запрос
+            полотно.addPresentedHandler { [weak self] результат in
+                let время = результат.presentedTime
+                Task { @MainActor in
+                    guard let self, self.поколение == номер else { return }
+                    guard время.isFinite, время > 0 else {
+                        if self.запрос == отправка {
+                            self.экран.isHidden = true
+                            self.резервныйКадр = true
+                            self.needsDisplay = true
+                        }
+                        return
+                    }
+                    if self.показ?.номер != номер {
+                        self.показ = (номер, UInt64(время * 1e9))
+                    }
+                }
+            }
+            экран.isHidden = false
+            команда.commit()
+            команда.waitUntilScheduled()
+            полотно.present()
+            return true
+        }
+
         override func draw(_ dirtyRect: NSRect) {
             нарисована = true
+            if !снимаетсяРастр {
+                запрос += 1
+                let резерв = резервныйКадр
+                резервныйКадр = false
+                if !резерв && вывестиНаЭкран() { return }
+                экран.isHidden = true
+            }
             guard drawsBackground else { return }
             NSColor.black.setFill()
             dirtyRect.fill()
