@@ -14,7 +14,7 @@ final class ОкноВводаFUMOS: NSWindowController, NSWindowDelegate, NSApp
         case отчёты([(UInt64, UInt64)])
         case каретка(КомандаКаретки)
     }
-    private static let пустойСнимок: Data = {
+    static let пустойСнимок: Data = {
         var байты = Data(repeating: 0, count: 512)
         байты[8] = 1
         байты[16] = 1
@@ -275,7 +275,7 @@ final class ОкноВводаFUMOS: NSWindowController, NSWindowDelegate, NSApp
         return журнал.количествоЗаписей
     }
 
-    private static func прочитатьСнимок(_ снимок: Data) throws -> (текст: String, каретка: Int) {
+    static func прочитатьСнимок(_ снимок: Data) throws -> (текст: String, каретка: Int) {
         let длина = Int(снимок[24])
         let байт = снимок[468] == 0 ? длина : Int(снимок[468]) - 1
         let профиль = снимок[470]

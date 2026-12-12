@@ -17,11 +17,7 @@ final class ЖурналВводаFUMOS {
             throw POSIXError(.EWOULDBLOCK)
         }
         do {
-            let имена = try FileManager.default.contentsOfDirectory(atPath: каталог.path)
-                .filter { $0.hasPrefix("ввод-") && $0.hasSuffix(".fum") }.sorted()
-            guard имена.enumerated().allSatisfy({ (индекс, имя) in имя == Self.имя(индекс + 1) })
-            else { throw ПотокВводаFUMOS.Отказ.неверныйОтвет }
-            номер = имена.count
+            номер = try Self.числоЗаписей(в: каталог)
             self.замок = замок
         } catch {
             close(замок)
@@ -33,15 +29,78 @@ final class ЖурналВводаFUMOS {
 
     func прочитать(_ номер: Int) throws -> Data {
         guard номер > 0, номер <= количествоЗаписей else { throw ПотокВводаFUMOS.Отказ.неверныйЗапрос }
-        let файл = каталог.appending(path: Self.имя(номер))
-        let свойства = try файл.resourceValues(forKeys: [.isRegularFileKey, .isSymbolicLinkKey])
-        guard свойства.isRegularFile == true, свойства.isSymbolicLink != true
+        return try Self.прочитатьФайл(номер, в: каталог)
+    }
+
+    private static func числоЗаписей(в каталог: URL) throws -> Int {
+        let имена = try FileManager.default.contentsOfDirectory(atPath: каталог.path)
+            .filter { $0.hasPrefix("ввод-") && $0.hasSuffix(".fum") }.sorted()
+        guard имена.enumerated().allSatisfy({ (индекс, имя) in имя == Self.имя(индекс + 1) })
         else { throw ПотокВводаFUMOS.Отказ.неверныйОтвет }
-        let канал = try FileHandle(forReadingFrom: файл)
+        return имена.count
+    }
+
+    private static func прочитатьФайл(_ номер: Int, в каталог: URL) throws -> Data {
+        let файл = каталог.appending(path: имя(номер))
+        let дескриптор = open(файл.path, O_RDONLY | O_NOFOLLOW | O_NONBLOCK)
+        guard дескриптор >= 0 else { throw POSIXError(POSIXErrorCode(rawValue: errno) ?? .EIO) }
+        let канал = FileHandle(fileDescriptor: дескриптор, closeOnDealloc: true)
         defer { try? канал.close() }
-        guard let байты = try канал.read(upToCount: 1025), байты.count == 1024
+        var свойства = stat()
+        guard fstat(дескриптор, &свойства) == 0, свойства.st_mode & S_IFMT == S_IFREG,
+              let байты = try канал.read(upToCount: 1025), байты.count == 1024
         else { throw ПотокВводаFUMOS.Отказ.неверныйОтвет }
         return байты
+    }
+
+    /// Начальное состояние и новые подтверждённые версии поля запроса.
+    /// Уведомления лишь пробуждают чтение, порядок определяется журналом.
+    @MainActor static func наблюдатьЗапрос(каталог: URL) async throws {
+        struct ВерсияЗапроса: Encodable {
+            let версия: Int
+            let текст: String
+        }
+        let fd = open(каталог.path, O_EVTONLY | O_DIRECTORY | O_NOFOLLOW)
+        guard fd >= 0 else { throw POSIXError(POSIXErrorCode(rawValue: errno) ?? .EIO) }
+        let наблюдение = DispatchSource.makeFileSystemObjectSource(fileDescriptor: fd,
+            eventMask: [.write, .delete, .rename, .revoke], queue: .main)
+        let (события, приёмник) = AsyncThrowingStream<Void, Error>.makeStream(bufferingPolicy: .bufferingNewest(1))
+        наблюдение.setCancelHandler { close(fd) }
+        наблюдение.setEventHandler { [weak наблюдение] in
+            guard let флаги = наблюдение?.data else { return }
+            if флаги.intersection([.delete, .rename, .revoke]).isEmpty {
+                приёмник.yield(())
+            } else {
+                приёмник.finish(throwing: POSIXError(.ESTALE))
+            }
+        }
+        наблюдение.activate()
+        defer { наблюдение.cancel() }
+
+        let кодировщик = JSONEncoder()
+        let вывод = FileHandle.standardOutput
+        var последнийТекст: Data?
+        func передать(_ версия: Int, снимок: Data) throws {
+            let вид = try ОкноВводаFUMOS.прочитатьСнимок(снимок)
+            let байты = Data(вид.текст.utf8)
+            guard байты != последнийТекст else { return }
+            try вывод.write(contentsOf: кодировщик.encode(ВерсияЗапроса(версия: версия, текст: вид.текст)) + Data([10]))
+            последнийТекст = байты
+        }
+
+        var версия = try числоЗаписей(в: каталог)
+        if версия == 0 {
+            try передать(0, снимок: ОкноВводаFUMOS.пустойСнимок)
+        } else {
+            try передать(версия, снимок: Data(прочитатьФайл(версия, в: каталог).suffix(512)))
+        }
+
+        for try await _ in события {
+            while FileManager.default.fileExists(atPath: каталог.appending(path: имя(версия + 1)).path) {
+                версия += 1
+                try передать(версия, снимок: Data(прочитатьФайл(версия, в: каталог).suffix(512)))
+            }
+        }
     }
 
     func добавить(ввод: Data, снимок: Data) throws {

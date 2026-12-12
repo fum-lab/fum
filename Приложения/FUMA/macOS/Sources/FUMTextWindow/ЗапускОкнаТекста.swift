@@ -16,6 +16,18 @@ enum ЗапускОкнаТекста {
 
     @MainActor static func main() async {
         let аргументы = Array(CommandLine.arguments.dropFirst())
+        if аргументы.first == "--наблюдать-запрос-fumos-unix" {
+            do {
+                guard аргументы.count == 3, аргументы[1] == "--история", аргументы[2].hasPrefix("/")
+                else { throw ПотокВводаFUMOS.Отказ.неверныйЗапрос }
+                try await ЖурналВводаFUMOS.наблюдатьЗапрос(
+                    каталог: URL(filePath: аргументы[2], directoryHint: .isDirectory))
+            } catch {
+                FileHandle.standardError.write(Data("Наблюдение запроса FUMOS: \(error)\n".utf8))
+                exit(2)
+            }
+            return
+        }
         if аргументы.first == "--принять-диск-fumos-unix" {
             do {
                 guard аргументы.count == 4, аргументы[1].hasPrefix("/"), аргументы[2] == "--история",
