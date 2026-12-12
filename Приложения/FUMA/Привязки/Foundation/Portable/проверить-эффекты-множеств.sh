@@ -29,7 +29,11 @@ jq -cn --arg prefix "$prefix" --argjson keys "$keys" --argjson exact "$exact" '
     def pure($reason):
       {"чистота":"чистая","вводВывод":"нет","состояние":"нет","основание":$reason};
     def calendar_effect:
-      if endswith(" set") or endswith(" mutating") then
+      if startswith("Foundation.DateComponents.") and endswith(" set") then
+        {"чистота":"нечистая","вводВывод":"нет","состояние":"изменение-первого-аргумента","основание":"запись-поля-DateComponents"}
+      elif test("^Foundation[.]DateComponents[.](era|year|month|day|hour|minute|second|nanosecond|weekday|weekdayOrdinal|quarter|weekOfMonth|weekOfYear|yearForWeekOfYear|dayOfYear|isLeapMonth)[(]DateComponents[)]$") then
+        pure("чтение-поля-DateComponents")
+      elif endswith(" set") or endswith(" mutating") then
         {"чистота":"нечистая","вводВывод":"неизвестно","состояние":"изменение-первого-аргумента","основание":"регистрация-inout"}
       elif . == "Foundation.Date.init(timeIntervalSince1970:TimeInterval)" or . == "Foundation.Date.timeIntervalSince(Date,Date)" then
         pure("явный-интервал-Date")
