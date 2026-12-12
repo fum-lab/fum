@@ -88,6 +88,50 @@
     mov w11, #96
     mov w23, #((GPU_FRAME_HEIGHT - 96) / 16)
     bl .LdrawSheetString
+#ifdef FUMA_A64_MIXED_JOURNAL
+    adr x0, .LhidJournal
+    ldrb w9, [x0, #7]
+    cmp w9, #'2'
+    b.ne .LsheetDrawDone
+    adr x0, .Lsector
+    ldr x7, [x0, #8]
+    cmp x7, #1
+    b.ne .LsheetDrawDone
+
+    // Смещение хранится в байтах UTF-8 плюс один.
+    ldrb w9, [x0, #SHEET_CARET_OFFSET]
+    ldrb w12, [x6], #1
+    subs w9, w9, #1
+    csel w9, w12, w9, lo
+    cmp w9, w12
+    b.hi .LsheetDrawDone
+    mov w10, #72
+    mov w11, #96
+.LsheetCaretPosition:
+    cbz w9, .LsheetDrawCaret
+    ldrb w12, [x6], #1
+    sub w9, w9, #1
+    cmp w12, #10
+    b.eq .LsheetCaretNextLine
+    and w12, w12, #0xc0
+    cmp w12, #0x80
+    b.eq .LsheetCaretPosition
+    add w10, w10, #8
+    b .LsheetCaretPosition
+.LsheetCaretNextLine:
+    mov w10, #72
+    add w11, w11, #16
+    cmp w11, #(GPU_FRAME_HEIGHT - 16)
+    b.ls .LsheetCaretPosition
+    b .LsheetDrawDone
+.LsheetDrawCaret:
+    mov w12, #2
+    mov w13, #16
+    movz w14, #0x2635
+    movk w14, #0x18, lsl #16
+    bl .LfillSheetRectangle
+.LsheetDrawDone:
+#endif
     ret x5
 
 // w10–w14: x, y, ширина, высота, BGRX. Координаты внутри 640×480.

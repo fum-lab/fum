@@ -31,7 +31,8 @@ struct FrameProbe {
         guard arguments.count == 3 || arguments.count == 5 || twoFrames else { throw ProbeFailure.usage }
         let expected = arguments.count == 5 ? arguments[4] : nil
         let modes = ["лист-текст", "лист-пусто", "холст-2", "холст-выбор-1", "холст-выбор-2", "холст-выбор-3",
-                     "сеанс-строка", "сеанс-холст", "сеанс-выбор", "перенос-из-отчёта"]
+                     "сеанс-строка", "сеанс-холст", "сеанс-выбор", "перенос-из-отчёта",
+                     "полоса-каретка-начало", "полоса-каретка-перенос"]
         if let expected, !modes.contains(expected) {
             throw ProbeFailure.usage
         }
@@ -137,6 +138,16 @@ struct FrameProbe {
         switch expected {
         case "лист-текст":
             return background > 0.9 && hasText(top: 96) && hasText(top: 112)
+        case "полоса-каретка-начало":
+            return background > 0.9 && brightness(73, 103) < 0.35
+                && brightness(76, 103) > 0.9 && brightness(72, 119) > 0.9
+        case "полоса-каретка-перенос":
+            let secondLine = (112..<128).contains { row in
+                (72..<79).contains { column in brightness(column, row) < 0.8 }
+            }
+            return background > 0.9 && glyphMask(cell: 0, top: 96).contains(true)
+                && secondLine && brightness(81, 119) < 0.35
+                && brightness(84, 119) > 0.9 && brightness(80, 103) > 0.9
         case "лист-пусто":
             return background > 0.9 && !glyphMask(cell: 0, top: 96).contains(true)
                 && brightness(320, 90) > 0.9

@@ -4849,8 +4849,15 @@ case "${1:-}" in
             expected="$scratch/первая-полоса-ожидание.raw"
             cp "$disk" "$expected"
             dd if="$disk" of="$expected" bs=512 skip=1 seek=2 count=1 conv=notrunc 2>/dev/null
-            bounded "$scratch/frame" "$output/$stem.Image" "$output/первая-полоса.png" "$disk" лист-пусто
+            bounded "$scratch/frame" "$output/$stem.Image" "$output/первая-полоса.png" "$disk" полоса-каретка-начало
             cmp "$expected" "$disk"
+
+            disk="$scratch/полоса-с-переносом.raw"
+            seed_single_text "$disk"
+            /usr/bin/perl -e '
+                print "FUMAINP2", pack("Q<9", 4, 2, 0x78, 0, 40 << 16, 0, 0, 2, 0x79), "\0" x 432;
+            ' | dd of="$disk" bs=512 count=1 conv=notrunc 2>/dev/null
+            bounded "$scratch/frame" "$output/$stem.Image" "$output/полоса-с-переносом.png" "$disk" полоса-каретка-перенос
             exit 0
         fi
 
