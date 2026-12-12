@@ -207,7 +207,7 @@ private final class InputView: NSView {
         guard command != pressed else { return }
         // Если AppKit пропустил отпускание J, передаём его до отпускания
         // Command. Гостевой журнал принимает по одному переходу в отчёте.
-        if !pressed, spaceUsedForChord, keys.remove(13) != nil { emitReport() }
+        if !pressed, spaceUsedForChord { release(13) }
         command = pressed
         emitReport()
     }
@@ -243,17 +243,33 @@ private final class InputView: NSView {
         case 38: usage = 13
         default: return
         }
-        guard !pressed || keys.count < 2 else { return }
-        let changed = pressed ? keys.insert(usage).inserted : keys.remove(usage) != nil
-        guard changed else { return }
+        guard pressed else {
+            release(usage)
+            return
+        }
+        guard keys.count < 2, keys.insert(usage).inserted else { return }
         if optionLayout != nil {
-            if usage == 44, pressed { spaceUsedForChord = command }
-            if usage == 13, pressed, command, keys.contains(44) { spaceUsedForChord = true }
-            if usage == 44, !pressed, !spaceUsedForChord, !command {
-                textWaitingForSpaceRelease.insert(" ", at: textWaitingForSpaceRelease.startIndex)
-            }
+            if usage == 44 { spaceUsedForChord = command }
+            if usage == 13, command, keys.contains(44) { spaceUsedForChord = true }
         }
         emitReport()
+    }
+
+    private func release(_ usage: UInt8) {
+        guard keys.remove(usage) != nil else { return }
+        if optionLayout != nil, usage == 44, !spaceUsedForChord, !command {
+            textWaitingForSpaceRelease.insert(" ", at: textWaitingForSpaceRelease.startIndex)
+        }
+        emitReport()
+    }
+
+    func releaseOnFocusLoss() {
+        for usage in keys.sorted() where usage != 44 { release(usage) }
+        if command {
+            command = false
+            emitReport()
+        }
+        release(44)
     }
 
     private func emitReport() {
@@ -281,16 +297,20 @@ private final class InputView: NSView {
 
 @available(macOS 27.0, *)
 @MainActor private final class SessionWindow: NSObject, NSWindowDelegate {
-    private let device: WindowInputDevice
+    private let view: InputView
     private(set) var closeDeadline: ContinuousClock.Instant?
 
-    init(device: WindowInputDevice) { self.device = device }
+    init(view: InputView) { self.view = view }
+
+    func windowDidResignKey(_ notification: Notification) {
+        if closeDeadline == nil { view.releaseOnFocusLoss() }
+    }
 
     func windowShouldClose(_ sender: NSWindow) -> Bool {
         if closeDeadline == nil {
             closeDeadline = ContinuousClock.now.advanced(by: .seconds(5))
             sender.title = "FUMA ARM64 — сохранение журнала"
-            device.finishSession()
+            view.device.finishSession()
         }
         return false
     }
@@ -400,13 +420,27 @@ struct KeyboardProbe {
         try key(kVK_ANSI_X, "x", to: chordView)
         let spaceCommand: [UInt8] = [0, 0, 0, 0, 0, 0, 0, 0, 8, 0, 44, 0, 0, 0, 0, 0]
         let allDown: [UInt8] = [0, 0, 0, 0, 0, 0, 0, 0, 8, 0, 13, 44, 0, 0, 0, 0]
-        let close = SessionWindow(device: chord)
+        let close = SessionWindow(view: chordView)
         let window = NSWindow(contentRect: .zero, styleMask: [.titled, .closable], backing: .buffered, defer: true)
         guard !close.windowShouldClose(window), let closeDeadline = close.closeDeadline,
               !close.windowShouldClose(window), close.closeDeadline == closeDeadline, chord.complete,
               chord.receivedReports == Data(spaceDown + spaceCommand + allDown + spaceCommand + spaceDown + released + textReport(0x78))
         else { throw ProbeError.event }
         if let chordReports { try chord.receivedReports.write(to: chordReports, options: .withoutOverwriting) }
+        let focus = WindowInputDevice(reportCount: 0, inputTimeout: 1, waitForRelease: false, typedReports: true)
+        let focusView = InputView(focus, pointer: false, keyboard: true, optionLayout: try loadOptionLayout())
+        let focusSession: NSWindowDelegate = SessionWindow(view: focusView)
+        try key(kVK_Space, " ", to: focusView)
+        try sendCommand(command | left, to: focusView)
+        try key(kVK_ANSI_J, "j", .command, to: focusView)
+        let focusLoss = Notification(name: NSWindow.didResignKeyNotification)
+        focusSession.windowDidResignKey?(focusLoss)
+        focusSession.windowDidResignKey?(focusLoss)
+        try key(kVK_ANSI_X, "x", to: focusView)
+        guard focus.receivedReports == Data(spaceDown + spaceCommand + allDown + spaceCommand + spaceDown + released
+                                            + textReport(0x78))
+        else { throw ProbeError.event }
+
         let nearCapacity = WindowInputDevice(reportCount: 0, inputTimeout: 1, waitForRelease: false, typedReports: true)
         nearCapacity.appendText(String(repeating: "x", count: 29))
         let accepted = nearCapacity.receivedReports
@@ -490,9 +524,6 @@ struct KeyboardProbe {
         let closable = live || closeTimeoutCheck
         let style: NSWindow.StyleMask = closable ? [.titled, .closable] : mixed ? [.borderless] : [.titled]
         let window = NSWindow(contentRect: bounds, styleMask: style, backing: .buffered, defer: false)
-        let sessionWindow = closable ? SessionWindow(device: device) : nil
-        window.delegate = sessionWindow
-        defer { withExtendedLifetime(sessionWindow) {} }
         if manual {
             window.title = "FUMA ARM64 — Пробел → левый Command → J"
         } else {
@@ -501,6 +532,9 @@ struct KeyboardProbe {
         let optionLayout = live || graphemeCheck ? try loadOptionLayout() : nil
         let view = InputView(device, pointer: pointer || mixed, keyboard: !pointer, optionLayout: optionLayout)
         window.contentView = view
+        let sessionWindow = closable ? SessionWindow(view: view) : nil
+        window.delegate = sessionWindow
+        defer { withExtendedLifetime(sessionWindow) {} }
         if showDisplay {
             let display = VZVirtualMachineView(frame: bounds)
             display.virtualMachine = machine
