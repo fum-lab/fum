@@ -39,6 +39,14 @@ import Testing
     #expect(Data(текст.utf8) == Data(ожидается.utf8))
   }
 
+  let вывод: [String] = try выполнитьСкомпилированныйГрафAPI(определение, пакет: пакет, входы: случаи.map(\.0))
+  #expect(вывод.map { Data($0.utf8) } == случаи.map { Data($0.1.utf8) })
+}
+
+private func выполнитьСкомпилированныйГрафAPI<Ответ: Decodable>(
+  _ определение: ОпределениеОператора, пакет: URL, входы: [String]
+) throws -> [Ответ] {
+  let пакеты = пакет.deletingLastPathComponent().deletingLastPathComponent().appendingPathComponent("fuma/packages")
   func загрузить(_ путь: String) throws -> Data {
     try Data(contentsOf: пакеты.appendingPathComponent(путь))
   }
@@ -51,13 +59,14 @@ import Testing
     import Foundation
     for аргумент in CommandLine.arguments.dropFirst() {
       let вход = String(decoding: Data(base64Encoded: аргумент)!, as: UTF8.self)
-      let json = try выполнитьГраф(вход)
-    let ответ = try JSONDecoder().decode(String.self, from: Data(json.utf8))
+      let ответ = try выполнитьГраф(вход)
       print(Data(ответ.utf8).base64EncodedString())
     }
-    """#, аргументы: случаи.map { Data($0.0.utf8).base64EncodedString() })
-  let ожидание = случаи.map { Data($0.1.utf8).base64EncodedString() }.joined(separator: "\n") + "\n"
-  #expect(Data(вывод.utf8) == Data(ожидание.utf8))
+    """#, аргументы: входы.map { Data($0.utf8).base64EncodedString() })
+  return try вывод.split(separator: "\n").map { строка in
+    let json = try #require(Data(base64Encoded: String(строка)))
+    return try JSONDecoder().decode(Ответ.self, from: json)
+  }
 }
 
 @Test func импортыВызоваAPIСохраняютМодульИПорядокЗависимостей() throws {
@@ -86,4 +95,6 @@ import Testing
     let наблюдение = try AutomationExecutor.выполнить(определение, вход: .текст(вход))
     #expect(try JSONDecoder().decode([String].self, from: наблюдение.результат.исходныеБайты) == ожидается)
   }
+  let вывод: [[String]] = try выполнитьСкомпилированныйГрафAPI(определение, пакет: пакет, входы: случаи.map(\.0))
+  #expect(вывод == случаи.map(\.1))
 }
