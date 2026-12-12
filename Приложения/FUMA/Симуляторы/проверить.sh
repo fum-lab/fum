@@ -105,6 +105,13 @@ case "${1:-}" in
       platforms=(rosetta)
       names='macOS ARM64, Rosetta x86-64'
       архитектуры fum
+      failures="$root/sim-$reference/отказы.jsonl"
+      expected=8d8d444a3fb8c31d5f4514c9a4ff47784a24cea2b5d5b29a0483fae6049419f2
+      if [[ ! -f $failures || $(shasum -a 256 < "$failures" | cut -d' ' -f1) != "$expected" ]]; then
+        echo "Не совпали описания отказов: $failures" >&2
+        exit 65
+      fi
+      cmp "$failures" "$root/sim-rosetta/отказы.jsonl" || exit 65
       effects="$root/sim-$reference/эффекты.jsonl"
       jq -se --slurpfile m "$values/ключи.json" 'map(.[0])==$m[0]."ключи" and all(.[]; length==2 and .[1]!=null)' "$effects" >/dev/null || exit 65
       cmp "$effects" "$root/sim-rosetta/эффекты.jsonl" || exit 65
@@ -339,7 +346,9 @@ extra+=(-D FUMA_PORTABLE "$portable/ПереносимыеТипы.swift" "$src/
 xcrun --sdk "$sdk" swiftc "${flags[@]}" -D FUMA_TUPLES "${extra[@]}" "$src"/{КаталогAPI,КортежиSwift,ДиапазоныТекста,ВыделениеТекста,ПотокНативныхВызовов}.swift "$b"/{ПривязкиAPI,Минимум,main}.swift -o "$dir/fum"
 if [[ -z ${2:-} || ${2:-} == --переносимые-типы || ${2:-} == --эффекты-foundation ]]; then
   values=Приложения/FUMA/Привязки/Foundation/Portable
-  bash "$values/проверить-эффекты-множеств.sh" "$dir/$program" --все "${launcher[@]}"
+  audit=(--все)
+  if [[ $sdk == macosx ]]; then audit+=(--сохранить-отказы "$dir/отказы.jsonl"); fi
+  bash "$values/проверить-эффекты-множеств.sh" "$dir/$program" "${audit[@]}" "${launcher[@]}"
   if [[ $sdk == macosx ]]; then
     jq -c '."ключи"[]|{id: .,"операция":"каталог-функций","аргументы":{"префикс":.,"начало":"0","эффекты":"да"}}' "$values/ключи.json"|"${launcher[@]}" "$dir/$program" --поток-нативных-вызовов|
       jq -ceS -s --slurpfile m "$values/ключи.json" 'map(.id as $k|."результат"|fromjson|."функции"[]|select(."операция"==$k)|[."операция",."эффекты"])|select(map(.[0])==$m[0]."ключи")|.[]' > "$dir/эффекты.jsonl"

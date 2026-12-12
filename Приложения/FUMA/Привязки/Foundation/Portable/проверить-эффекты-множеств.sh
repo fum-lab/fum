@@ -51,6 +51,11 @@ if [[ $family == --чужие-курсоры ]]; then
     exit
 fi
 if [[ $family == --все || $family == --отказы ]]; then
+    output=
+    if [[ ${1:-} == --сохранить-отказы ]]; then
+        output=${2:?Нужен путь для отказов}
+        shift 2
+    fi
     launcher=("$@")
     if [[ ${1:-} == --по-сигнатурам ]]; then launcher=("${@:2}"); fi
     keys=$(jq -ces --slurpfile m "$dir/ключи.json" '
@@ -71,7 +76,7 @@ if [[ $family == --все || $family == --отказы ]]; then
       $keys[] |
       {id: .,"операция":"каталог-функций","аргументы":{"префикс":.,"отказы":"да","начало":"0"}}' |
       ${launcher[@]+"${launcher[@]}"} "$fum" --поток-нативных-вызовов |
-      jq -es --argjson keys "$keys" --argjson failures "$failures" '
+      jq -cSe -s --arg output "$output" --argjson keys "$keys" --argjson failures "$failures" '
         if map(.id) != $keys then error("Расхождение ответов каталога") else . end |
         map(.id as $op | ."результат"|fromjson|[."функции"[]|select(."операция"==$op)] |
           if length==1 and (.[0]|has("эффекты")|not) then .[0] else error($op) end) |
@@ -84,7 +89,8 @@ if [[ $family == --все || $family == --отказы ]]; then
             ($key=="FUMA.Dictionary.1" and $rule[$key]!="разные-длины-массивов") or
             ($key=="FUMA.Dictionary.2" and $rule[$key]!="повтор-ключа"))] |
         if length>0 then error("Не подтверждены отказы " + (unique|tostring))
-        else {"ответов":($failures|length),"операций":($failures|map(.[0])|unique|length),"пар":($failures|unique|length)} end' >&2
+        elif $output!="" then $keys[] as $k | [$k,$catalog[$k]."отказы"]
+        else {"ответов":($failures|length),"операций":($failures|map(.[0])|unique|length),"пар":($failures|unique|length)} end' | { if [[ -n $output ]]; then cat > "$output"; else cat >&2; fi; }
     if [[ $family == --отказы ]]; then exit 0; fi
 fi
 if [[ $family == --все ]]; then
