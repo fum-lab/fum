@@ -192,20 +192,31 @@ case "${1:-}" in
   tvos) sdk=appletvsimulator; runtime=tvOS; os=tvos;;
   visionos) sdk=xrsimulator; runtime=xrOS; os=xros;;
   watchos) sdk=watchsimulator; runtime=watchOS; os=watchos;;
-  *) echo "linux | qemu | ios | tvos | visionos | watchos" >&2; exit 2;;
+  rosetta)
+    [[ $# == 2 && ( $2 == --переносимые-типы || $2 == --эффекты-foundation ) ]] || exit 2
+    sdk=macosx; runtime=Rosetta; os=rosetta ;;
+  *) echo "linux | qemu | ios | tvos | visionos | watchos | rosetta" >&2; exit 2;;
 esac
 v=$(xcrun --sdk "$sdk" --show-sdk-version)
 if [[ $os == ios && $v != 27.* ]]; then echo 'Для выпуска FUMA нужен SDK iOS 27.x' >&2; exit 2; fi
-id=$(xcrun simctl list devices available -j | jq -er --arg r "com.apple.CoreSimulator.SimRuntime.$runtime-${v//./-}" '.devices[$r][0].udid')
+if [[ $os == rosetta ]]; then
+  launcher=(/usr/bin/arch -x86_64)
+  test "$("${launcher[@]}" /usr/sbin/sysctl -n sysctl.proc_translated)" = 1
+  target=x86_64-apple-macos27.3
+else
+  id=$(xcrun simctl list devices available -j | jq -er --arg r "com.apple.CoreSimulator.SimRuntime.$runtime-${v//./-}" '.devices[$r][0].udid')
+  launcher=(xcrun simctl spawn -s "$id")
+  target="arm64-apple-${os}${v}-simulator"
+fi
 dir="$PWD/.fum-sdk/sim-$os"
 mkdir -p "$dir"
-flags=(-swift-version 6 -strict-concurrency=complete -warnings-as-errors -target "arm64-apple-${os}${v}-simulator" -sdk "$(xcrun --sdk "$sdk" --show-sdk-path)" -module-cache-path "$dir/cache")
+flags=(-swift-version 6 -strict-concurrency=complete -warnings-as-errors -target "$target" -sdk "$(xcrun --sdk "$sdk" --show-sdk-path)" -module-cache-path "$dir/cache")
 ui=Приложения/FUMA/Привязки/UIKit/Selection
 extra=(-D FUMA_EDITS "$src/Правки.swift" -D FUMA_SELECTION -D FUMA_SEQUENCE "$src/Последовательности.swift"
        -D FUMA_DATA "$src/ДанныеBase64.swift" "$src/КодировкиСтрок.swift")
-if [[ "$os" != watchos ]]; then extra+=(-D FUMA_UIKIT_SELECTION "$ui/привязки.swift"); fi
+if [[ $os != watchos && $os != rosetta ]]; then extra+=(-D FUMA_UIKIT_SELECTION "$ui/привязки.swift"); fi
 program=fum
-spawn(){ xcrun simctl spawn -s "$id" "$dir/$1" "${@:2}" < "$input"; }
+spawn(){ "${launcher[@]}" "$dir/$1" "${@:2}" < "$input"; }
 check(){
   local input=$1 expected=$2 code=$3 binary=$4 count=$5
   test "$(wc -l <"$input")" -eq "$count"
@@ -259,12 +270,12 @@ if [[ ${2:-} == --значения ]]; then
   modules=$(values модули)
   for m in $modules; do
     values поток "$m" ожидание > /dev/null
-    values поток "$m" проверка | xcrun simctl spawn -s "$id" "$dir/fum" --поток-нативных-вызовов |
+    values поток "$m" проверка | "${launcher[@]}" "$dir/fum" --поток-нативных-вызовов |
       jq -cS 'del(."процесс")' | values сверить "$m" ожидание
-    values поток "$m" проверка | xcrun simctl spawn -s "$id" "$dir/fum" --перевести-вызовы-в-swift > "$dir/$m.swift"
+    values поток "$m" проверка | "${launcher[@]}" "$dir/fum" --перевести-вызовы-в-swift > "$dir/$m.swift"
     values сверить "$m" перевод < "$dir/$m.swift"
     xcrun --sdk "$sdk" swiftc "${flags[@]}" -module-name translated "$dir/$m.swift" -o "$dir/$m"
-    values поток "$m" проверка | xcrun simctl spawn -s "$id" "$dir/$m" |
+    values поток "$m" проверка | "${launcher[@]}" "$dir/$m" |
       jq -cS 'del(."процесс")' | values сверить "$m" ожидание
     xcrun --sdk "$device" swiftc "${dev[@]}" -module-name translated "$dir/$m.swift"
     echo "$runtime $v $m OK"
@@ -301,12 +312,12 @@ extra+=(-D FUMA_PORTABLE "$portable/ПереносимыеТипы.swift" "$src/
 xcrun --sdk "$sdk" swiftc "${flags[@]}" -D FUMA_TUPLES "${extra[@]}" "$src"/{КаталогAPI,КортежиSwift,ДиапазоныТекста,ВыделениеТекста,ПотокНативныхВызовов}.swift "$b"/{ПривязкиAPI,Минимум,main}.swift -o "$dir/fum"
 if [[ -z ${2:-} || ${2:-} == --переносимые-типы || ${2:-} == --эффекты-foundation ]]; then
   values=Приложения/FUMA/Привязки/Foundation/Portable
-  bash "$values/проверить-эффекты-множеств.sh" "$dir/$program" --все xcrun simctl spawn -s "$id"
+  bash "$values/проверить-эффекты-множеств.sh" "$dir/$program" --все "${launcher[@]}"
   if [[ ${2:-} == --эффекты-foundation ]]; then exit 0; fi
 fi
 if [[ -z ${2:-} || ${2:-} == --переносимые-типы ]]; then
   check "$values/проверка.jsonl" "$values/ожидание.jsonl" "$values/переводы.json" перевод-типов 412
-  bash "$values/проверить-файл.sh" "$dir/$program" "$dir/перевод-типов" xcrun simctl spawn -s "$id"
+  bash "$values/проверить-файл.sh" "$dir/$program" "$dir/перевод-типов" "${launcher[@]}"
   check "$values/Время/проверка.jsonl" "$values/Время/ожидание.jsonl" "$values/Время/переводы.json" перевод-времени 707
   indices="$values/Индексы"
   check "$indices/проверка.jsonl" "$indices/ожидание.jsonl" "$indices/переводы.json" перевод-индексов 138 "$values/сверить-хеши.jq"
@@ -329,7 +340,7 @@ if [[ -z ${2:-} || ${2:-} == --переносимые-типы ]]; then
     spawn "$program" --перевести-вызовы-в-swift > "$source"
     test "$(shasum -a 256 < "$source" | cut -d' ' -f1)" = "$(jq -er .Simulator "$folder/переводы.json")"
     xcrun --sdk "$sdk" swiftc "${flags[@]}" "$source" -o "$dir/перевод-$label"
-    bash "$folder/проверить.sh" "$dir/$program" "$dir/перевод-$label" "$dir/проверка-$label-$$-$RANDOM" xcrun simctl spawn -s "$id"
+    bash "$folder/проверить.sh" "$dir/$program" "$dir/перевод-$label" "$dir/проверка-$label-$$-$RANDOM" "${launcher[@]}"
   done
   if [[ ${2:-} == --переносимые-типы ]]; then exit; fi
 fi
@@ -350,7 +361,7 @@ if [[ ${2:-} == --тип-содержимого || $# == 1 ]]; then
   registry=$(jq -c --slurpfile expected "$mime/ожидание.jsonl" '
       select(."операция" == "тип-содержимого") | .id as $id |
       select(any($expected[]; .id == $id and ."ошибка" != "неверные-аргументы"))
-    ' "$mime/проверка.jsonl" | xcrun simctl spawn -s "$id" "$dir/справочник-mime")
+    ' "$mime/проверка.jsonl" | "${launcher[@]}" "$dir/справочник-mime")
   expected_mime() {
     jq -cS --argjson types "$registry" '
       if .id == "min" or ."ошибка" == "неверные-аргументы" then .
