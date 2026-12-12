@@ -66,6 +66,7 @@ for pair in Время:707 Время/macOS:31; do
   xcrun swiftc "${flags[@]}" "$clock/перевод.swift" -o "$exe"
   "$fum" --поток-нативных-вызовов < "$clock/проверка.jsonl" | jq -cS 'del(."процесс")' | cmp "$clock/ожидание.jsonl" -
   "$exe" < "$clock/проверка.jsonl" | jq -cS 'del(."процесс")' | cmp "$clock/ожидание.jsonl" -
+  if [[ $count == 707 ]]; then bash "$d/проверить-эффекты-множеств.sh" "$fum" --интервалы "$exe"; fi
   echo "${pair%:*} $count OK"
 done
 

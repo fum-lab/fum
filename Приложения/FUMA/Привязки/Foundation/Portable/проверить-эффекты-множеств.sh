@@ -6,6 +6,38 @@ family=${1:?Нужно семейство Foundation}
 shift
 exact=false
 dir=$(dirname "$0")
+if [[ $family == --интервалы ]]; then
+    translated=${1:?Нужен перевод времени}
+    shift
+    inputs="$dir/Время/проверка.jsonl"
+    expected="$dir/Время/ожидание.jsonl"
+    for ids in '["42","43"]' '["63","66"]'; do
+        if [[ $translated == --пары ]]; then
+            jq -cse --argjson ids "$ids" '
+              map(select(.id as $i | $ids|index($i))) |
+              if map(.id)==$ids then map([."операция","FUMA.DateInterval.1"]) else error("Нет проб интервала") end' "$inputs"
+            continue
+        fi
+        rows=$(jq -cS --argjson ids "$ids" '
+          if .id as $i | $ids|index($i) then {id,"ошибка":"ошибка-api","сбой":{"домен":"FUMA.DateInterval","код":1}}
+          elif $ids[0]=="42" then
+            if (.id|test("^(4[4-9]|5[0-9]|6[0-9]|72|free(1[6-9]|2[0-3]))$")) then {id,"ошибка":"неизвестная-ссылка"} else . end
+          elif .id=="65" then ."результат"="0"
+          elif .id=="67" then ."результат"="10"
+          elif .id=="68" then ."результат"="true"
+          elif .id=="69" then ."результат"=({"duration":0,"start":10}|tojson)
+          else . end' "$expected")
+        verify_interval(){
+            jq -c --argjson ids "$ids" '
+              if .id as $i | $ids|index($i) then ."аргументы"."2"="-1" else . end' "$inputs" |
+              "$@" | jq -cS 'del(."процесс")' | cmp <(printf '%s\n' "$rows") -
+        }
+        verify_interval "$@" "$fum" --поток-нативных-вызовов
+        verify_interval "$@" "$translated"
+        echo "DateInterval $ids OK"
+    done
+    exit
+fi
 if [[ $family == --чужие-курсоры ]]; then
     translated=${1:?Нужен перевод индексов}
     shift
@@ -70,7 +102,7 @@ if [[ $family == --все || $family == --отказы ]]; then
           else error("Расхождение идентификаторов в " + input_filename) end' "$input" || exit 1
       done | jq -cse 'if length==10 and (add|length)==33 then add else error("Изменился набор отказов Portable") end'
     )
-    extra=$(bash "$0" "$fum" --чужие-курсоры --пары)
+    extra=$({ bash "$0" "$fum" --чужие-курсоры --пары && bash "$0" "$fum" --интервалы --пары; } | jq -cs add)
     failures=$(jq -c --argjson extra "$extra" '. + $extra' <<< "$failures")
     jq -cn --argjson keys "$keys" '
       $keys[] |
@@ -310,7 +342,9 @@ jq -cn --arg prefix "$prefix" --argjson keys "$keys" --argjson exact "$exact" '
           $effect == (if .["операция"] | contains(".hashValue(") then process_read("хеш-символа-формата-Date")
                       else pure($value) end)
         elif $family == "DateInterval" then
-          .["отказы"] == {"состояние":"неизвестно"} and
+          .["отказы"] == (if .["операция"] | contains(".init(start:") or endswith(" set")
+            then {"состояние":"проверка-интервала-Date","FUMA.DateInterval.1":"недопустимый-интервал-Date"}
+            else {"состояние":"неизвестно"} end) and
           ($effect == (.["операция"] | ltrimstr("Foundation.DateInterval.") |
             if . == "init()" then
               {"чистота":"нечистая","вводВывод":"чтение-часов","состояние":"внешнее","основание":"текущее-время-Date"}

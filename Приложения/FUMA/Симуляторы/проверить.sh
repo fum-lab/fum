@@ -106,7 +106,7 @@ case "${1:-}" in
       names='macOS ARM64, Rosetta x86-64'
       архитектуры fum
       failures="$root/sim-$reference/отказы.jsonl"
-      expected=8d8d444a3fb8c31d5f4514c9a4ff47784a24cea2b5d5b29a0483fae6049419f2
+      expected=38ebf78b6f8bbe5cf58c3eaa9f8a0cf58de7e4876a7712c8b33ef511bb380254
       if [[ ! -f $failures || $(shasum -a 256 < "$failures" | cut -d' ' -f1) != "$expected" ]]; then
         echo "Не совпали описания отказов: $failures" >&2
         exit 65
@@ -359,6 +359,7 @@ if [[ -z ${2:-} || ${2:-} == --переносимые-типы ]]; then
   check "$values/проверка.jsonl" "$values/ожидание.jsonl" "$values/переводы.json" перевод-типов 412
   bash "$values/проверить-файл.sh" "$dir/$program" "$dir/перевод-типов" "${launcher[@]}"
   check "$values/Время/проверка.jsonl" "$values/Время/ожидание.jsonl" "$values/Время/переводы.json" перевод-времени 707
+  bash "$values/проверить-эффекты-множеств.sh" "$dir/$program" --интервалы "$dir/перевод-времени" "${launcher[@]}"
   indices="$values/Индексы"
   check "$indices/проверка.jsonl" "$indices/ожидание.jsonl" "$indices/переводы.json" перевод-индексов 138 "$values/сверить-хеши.jq"
   bash "$values/проверить-эффекты-множеств.sh" "$dir/$program" --чужие-курсоры "$dir/перевод-индексов" "${launcher[@]}"

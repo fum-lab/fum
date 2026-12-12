@@ -220,6 +220,19 @@ struct КаталогAPI: Sendable {
         }
         case проверкаIndexSet(ПроверкаIndexSet), проверенноеИзменениеIndexSet(ПроверкаIndexSet)
 
+        case созданиеИнтервала, записьИнтервала
+
+        static func защитаИнтервала(_ имя: String, _ тип: String, _ выражение: String, изменяет: Bool) -> String? {
+            guard имя.hasPrefix("Foundation.DateInterval."),
+                  let правило = правила[имя], правило.тип == тип, правило.изменяет == изменяет,
+                  правило.выражение.utf8.elementsEqual(выражение.utf8),
+                  let проверка = правила["FoundationEssentials." + имя.dropFirst("Foundation.".count)],
+                  проверка.тип == тип, проверка.изменяет == изменяет,
+                  проверка.выражение.contains("throw POSIXError(.ERANGE)") else { return nil }
+            return проверка.выражение.replacingOccurrences(of: "throw POSIXError(.ERANGE)",
+                with: #"throw NSError(domain: "FUMA.DateInterval", code: 1)"#)
+        }
+
         var допускаетПересчёт: Bool {
             switch self {
             case .арифметика, .деление, .разборЦелого, .арифметикаВещественных, .правилоОкругления: true
@@ -229,6 +242,8 @@ struct КаталогAPI: Sendable {
 
         var отказы: [String: String] {
             switch self {
+            case .созданиеИнтервала, .записьИнтервала:
+                return ["состояние": "проверка-интервала-Date", "FUMA.DateInterval.1": "недопустимый-интервал-Date"]
             case .словарьШаблонаURL:
                 return ["состояние": "проверка-словаря-URL", "FUMA.Dictionary.1": "разные-длины-массивов",
                         "FUMA.Dictionary.2": "повтор-ключа"]
@@ -300,7 +315,7 @@ struct КаталогAPI: Sendable {
                 признаки = ("нечистая", "чтение-состояния-процесса", "нет", "хеш-интервала-Date")
             case .описаниеИнтервалаDate:
                 признаки = ("нечистая", "чтение-состояния-процесса", "нет", "описание-интервала-Date")
-            case .изменениеИнтервалаDate, .присваиваниеИнтервалаDate:
+            case .изменениеИнтервалаDate, .присваиваниеИнтервалаDate, .записьИнтервала:
                 признаки = ("нечистая", "нет", "изменение-первого-аргумента", "изменение-интервала-Date")
             case .хешДаты:
                 признаки = ("нечистая", "чтение-состояния-процесса", "нет", "хеш-Date")
@@ -312,7 +327,7 @@ struct КаталогAPI: Sendable {
                 признаки = ("нечистая", "чтение-состояния-процесса", "нет", "форматирование-Date")
             case .изменениеДаты:
                 признаки = ("нечистая", "нет", "изменение-первого-аргумента", "изменение-Date")
-            case .явныйИнтервалDate, .проверенныйИнтервалDate:
+            case .явныйИнтервалDate, .проверенныйИнтервалDate, .созданиеИнтервала:
                 признаки = ("чистая", "нет", "нет", "явный-интервал-Date")
             case .генерацияUUID:
                 признаки = ("нечистая", "чтение-системной-случайности", "внешнее", "генерация-UUID")
@@ -1767,6 +1782,26 @@ static func обзорКандидатовLinux() throws -> Data {
         _ функция: @escaping @Sendable (repeat each Вход) throws -> Выход, импорт: String? = nil, зависимости: [String] = [],
         начинаяСMacOS: String? = nil, условиеApple: String? = nil
     ) {
+        if имя.hasPrefix("Foundation.DateInterval.init(start:"),
+           let код = Эффект.защитаИнтервала(имя, тип, выражение, изменяет: false) {
+            if имя == "Foundation.DateInterval.init(start:Date,duration:TimeInterval)" {
+                let создать: @Sendable (Date, TimeInterval) throws -> DateInterval = { начало, длина in
+                    guard длина.isFinite, длина >= 0, (начало.timeIntervalSinceReferenceDate + длина).isFinite
+                    else { throw NSError(domain: "FUMA.DateInterval", code: 1) }
+                    return DateInterval(start: начало, duration: длина)
+                }
+                добавить(имя, тип, код, создать, импорт: импорт, зависимости: зависимости, главныйАктор: false, начинаяСMacOS: начинаяСMacOS, условиеApple: условиеApple)
+            } else {
+                let создать: @Sendable (Date, Date) throws -> DateInterval = { начало, конец in
+                    guard начало <= конец, конец.timeIntervalSince(начало).isFinite
+                    else { throw NSError(domain: "FUMA.DateInterval", code: 1) }
+                    return DateInterval(start: начало, end: конец)
+                }
+                добавить(имя, тип, код, создать, импорт: импорт, зависимости: зависимости, главныйАктор: false, начинаяСMacOS: начинаяСMacOS, условиеApple: условиеApple)
+            }
+            эффекты[имя] = .созданиеИнтервала
+            return
+        }
         if имя == "Foundation.IndexSet.init(integer:IndexSet.Element)",
            тип == "IndexSet", выражение == "{ IndexSet(integer: $0) } as @Sendable (IndexSet.Element) -> IndexSet" {
             let код = #"{ index in guard index >= 0, index < Int.max - 1 else { throw NSError(domain: "FUMA.IndexSet", code: 1) }; return IndexSet(integer: index) } as @Sendable (IndexSet.Element) throws -> IndexSet"#
@@ -1981,6 +2016,27 @@ static func обзорКандидатовLinux() throws -> Data {
         _ функция: @escaping @Sendable (inout Первый, repeat each Вход) throws -> Выход, импорт: String? = nil, зависимости: [String] = [],
         начинаяСMacOS: String? = nil, условиеApple: String? = nil
     ) {
+        if let код = Эффект.защитаИнтервала(имя, тип, выражение, изменяет: true) {
+            if имя == "Foundation.DateInterval.duration(DateInterval,TimeInterval) set" {
+                let задать: @Sendable (inout DateInterval, TimeInterval) throws -> Void = { интервал, длина in
+                    guard интервал.duration >= 0, интервал.end.timeIntervalSinceReferenceDate.isFinite,
+                          длина.isFinite, длина >= 0, (интервал.start.timeIntervalSinceReferenceDate + длина).isFinite
+                    else { throw NSError(domain: "FUMA.DateInterval", code: 1) }
+                    интервал.duration = длина
+                }
+                добавитьИзменение(имя, тип, код, задать, импорт: импорт, зависимости: зависимости, главныйАктор: false, начинаяСMacOS: начинаяСMacOS, условиеApple: условиеApple)
+            } else {
+                let задать: @Sendable (inout DateInterval, Date) throws -> Void = { интервал, конец in
+                    guard интервал.duration >= 0, интервал.end.timeIntervalSinceReferenceDate.isFinite,
+                          интервал.start <= конец, конец.timeIntervalSince(интервал.start).isFinite
+                    else { throw NSError(domain: "FUMA.DateInterval", code: 1) }
+                    интервал.end = конец
+                }
+                добавитьИзменение(имя, тип, код, задать, импорт: импорт, зависимости: зависимости, главныйАктор: false, начинаяСMacOS: начинаяСMacOS, условиеApple: условиеApple)
+            }
+            эффекты[имя] = .записьИнтервала
+            return
+        }
         if имя == "Foundation.CharacterSet.insert(CharacterSet,String) mutating", тип == "Void",
            выражение == "{ $0.insert(charactersIn: $1) } as @Sendable (inout CharacterSet, String) -> Void" {
             let вставить: @Sendable (inout CharacterSet, String) -> Void = { набор, строка in

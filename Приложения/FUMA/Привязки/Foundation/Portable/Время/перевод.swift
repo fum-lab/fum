@@ -661,12 +661,12 @@ func отправить(_ запрос: Запрос, _ результат: Resu
         try обработать("Foundation.DateInterval.init()") { _ in throw ПамятьAPI.Отказ.имя }
     }
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "Foundation.DateInterval.init(start:Date,end:Date)", { DateInterval(start: $0, end: $1) } as @Sendable (Date, Date) -> DateInterval)
+        try выполнить(&память, "Foundation.DateInterval.init(start:Date,end:Date)", { guard $0 <= $1 && $1.timeIntervalSince($0).isFinite else { throw NSError(domain: "FUMA.DateInterval", code: 1) }; return DateInterval(start: $0, end: $1) } as @Sendable (Date, Date) throws -> DateInterval)
     } else {
         try обработать("Foundation.DateInterval.init(start:Date,end:Date)") { _ in throw ПамятьAPI.Отказ.имя }
     }
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "Foundation.DateInterval.init(start:Date,duration:TimeInterval)", { DateInterval(start: $0, duration: $1) } as @Sendable (Date, TimeInterval) -> DateInterval)
+        try выполнить(&память, "Foundation.DateInterval.init(start:Date,duration:TimeInterval)", { guard $1.isFinite && $1 >= 0 && ($0.timeIntervalSinceReferenceDate + $1).isFinite else { throw NSError(domain: "FUMA.DateInterval", code: 1) }; return DateInterval(start: $0, duration: $1) } as @Sendable (Date, TimeInterval) throws -> DateInterval)
     } else {
         try обработать("Foundation.DateInterval.init(start:Date,duration:TimeInterval)") { _ in throw ПамятьAPI.Отказ.имя }
     }
@@ -768,7 +768,7 @@ func отправить(_ запрос: Запрос, _ результат: Resu
         try обработать("Foundation.DateInterval.start(DateInterval)") { _ in throw ПамятьAPI.Отказ.имя }
     }
     if #available(macOS 27.3, *) {
-        try выполнитьИзменение(&память, "Foundation.DateInterval.end(DateInterval,Date) set", { $0.end = $1 } as @Sendable (inout DateInterval, Date) -> Void)
+        try выполнитьИзменение(&память, "Foundation.DateInterval.end(DateInterval,Date) set", { guard $0.duration >= 0 && $0.end.timeIntervalSinceReferenceDate.isFinite && $0.start <= $1 && $1.timeIntervalSince($0.start).isFinite else { throw NSError(domain: "FUMA.DateInterval", code: 1) }; $0.end = $1 } as @Sendable (inout DateInterval, Date) throws -> Void)
     } else {
         try обработать("Foundation.DateInterval.end(DateInterval,Date) set") { _ in throw ПамятьAPI.Отказ.имя }
     }
@@ -783,7 +783,7 @@ func отправить(_ запрос: Запрос, _ результат: Resu
         try обработать("Foundation.DateInterval.duration(DateInterval)") { _ in throw ПамятьAPI.Отказ.имя }
     }
     if #available(macOS 27.3, *) {
-        try выполнитьИзменение(&память, "Foundation.DateInterval.duration(DateInterval,TimeInterval) set", { $0.duration = $1 } as @Sendable (inout DateInterval, TimeInterval) -> Void)
+        try выполнитьИзменение(&память, "Foundation.DateInterval.duration(DateInterval,TimeInterval) set", { guard $0.duration >= 0 && $0.end.timeIntervalSinceReferenceDate.isFinite && $1.isFinite && $1 >= 0 && ($0.start.timeIntervalSinceReferenceDate + $1).isFinite else { throw NSError(domain: "FUMA.DateInterval", code: 1) }; $0.duration = $1 } as @Sendable (inout DateInterval, TimeInterval) throws -> Void)
     } else {
         try обработать("Foundation.DateInterval.duration(DateInterval,TimeInterval) set") { _ in throw ПамятьAPI.Отказ.имя }
     }
