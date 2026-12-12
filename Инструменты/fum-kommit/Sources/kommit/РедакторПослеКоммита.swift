@@ -88,6 +88,9 @@ struct РедакторПослеКоммита {
                       try выполнить("/usr/bin/codesign", ["--verify", "--deep", "--strict", пакет.path]) == 0
                 else { throw Отказ("Подписанный профиль Codex установленного редактора не подтверждён.") }
                 аргументыСборки += ["--агент-codex", codex, профиль.path]
+                if let дерево = установленныйПакет.object(forInfoDictionaryKey: "FUMAChangeWorktree") as? String {
+                    аргументыСборки += ["--дерево-изменений", дерево]
+                }
             }
         }
         let часы = ЧасыКоммита()

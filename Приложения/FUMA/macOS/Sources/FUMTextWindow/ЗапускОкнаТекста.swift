@@ -95,9 +95,11 @@ enum ЗапускОкнаТекста {
             "--проверить-восстановление-холста-fumos-unix", "--проверить-восстановление-изображения-fumos-unix",
             "--проверить-восстановление-видео-fumos-unix", "--проверить-восстановление-аудио-fumos-unix",
             "--проверить-восстановление-модели-fumos-unix", "--проверить-агента-fumos-unix",
-            "--проверить-восстановление-агента-fumos-unix"]
+            "--проверить-восстановление-агента-fumos-unix", "--проверить-изменение-fuma", "--проверить-повтор-изменения-fuma"]
         let команда = штатныйЗапускUnix ? "--окно-fumos-unix" : аргументы.first
         let пробаМодели = команда == "--проверить-агента-fumos-unix"
+        let пробаИзменения = команда == "--проверить-изменение-fuma"
+        let пробаПовтораИзменения = команда == "--проверить-повтор-изменения-fuma"
         let пробаПовтораМодели = команда == "--проверить-восстановление-агента-fumos-unix"
         if let команда, командыОкнаFUMOS.contains(команда) {
             do {
@@ -132,7 +134,18 @@ enum ЗапускОкнаТекста {
                         catalog: try Data(contentsOf: профиль))
                     try окно.подключитьМодель(модель)
                 }
-                if пробаМодели || пробаПовтораМодели {
+                if штатныйЗапускUnix || пробаИзменения,
+                   let cli = Bundle.main.object(forInfoDictionaryKey: "FUMACodexExecutable") as? String,
+                   let дерево = Bundle.main.object(forInfoDictionaryKey: "FUMAChangeWorktree") as? String,
+                   cli.hasPrefix("/"), дерево.hasPrefix("/") {
+                    окно.подключитьИзменениеFUMA(ИзменениеFUMA(
+                        codex: URL(filePath: cli), дерево: URL(filePath: дерево, directoryHint: .isDirectory)))
+                }
+                if пробаИзменения || пробаПовтораИзменения {
+                    guard каталог != nil else { throw ПотокВводаFUMOS.Отказ.неверныйЗапрос }
+                    try await окно.проверитьИзменениеFUMA(восстановление: пробаПовтораИзменения)
+                    print("FUMA:UNIX:CANVAS:CHANGE:OK")
+                } else if пробаМодели || пробаПовтораМодели {
                     guard каталог != nil else { throw ПотокВводаFUMOS.Отказ.неверныйЗапрос }
                     try await окно.проверитьМодельныйСеанс(восстановление: пробаПовтораМодели)
                     print("FUMA:UNIX:CANVAS:CODEX:OK")
@@ -168,6 +181,7 @@ enum ЗапускОкнаТекста {
                     let приложение = NSApplication.shared
                     приложение.setActivationPolicy(.regular)
                     приложение.delegate = окно
+                    окно.добавитьМенюИзменения(приложение)
                     окно.showWindow(nil)
                     приложение.activate(ignoringOtherApps: true)
                     if команда == "--проверить-предъявление-fumos-unix" {

@@ -100,10 +100,16 @@ fi
 codex=
 model_catalog=
 if [[ ${1-} == --агент-codex ]]; then
-    [[ $# == 4 && $unix_default == true && $2 == /* && -x $2 && $3 == /* && -f $3 ]] || путь_нужен
+    [[ $# -ge 4 && $unix_default == true && $2 == /* && -x $2 && $3 == /* && -f $3 ]] || путь_нужен
     codex=$2
     model_catalog=$3
     shift 3
+fi
+change_worktree=
+if [[ ${1-} == --дерево-изменений ]]; then
+    [[ $# == 3 && -n $codex && $2 == /* && -d $2 ]] || путь_нужен
+    change_worktree=$(cd -P "$2" && pwd)
+    shift 2
 fi
 [[ $# == 1 && $1 == /*.app ]] || путь_нужен
 destination=$1
@@ -181,6 +187,9 @@ if [[ -n $codex ]]; then
     [[ ${digest%% *} == 5d685fcc3958a9536f8a8d9998b45f8eb306ebb34965b25e130b7a4eb557995e ]] ||
         { printf 'Неподтверждённый каталог модели Codex.\n' >&2; exit 2; }
     /usr/bin/plutil -insert FUMACodexExecutable -string "$codex" "$contents/Info.plist"
+    if [[ -n $change_worktree ]]; then
+        /usr/bin/plutil -insert FUMAChangeWorktree -string "$change_worktree" "$contents/Info.plist"
+    fi
 fi
 printf '%s\n' "$revision" > "$contents/Resources/Ревизия-Git.txt"
 

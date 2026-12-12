@@ -31,6 +31,8 @@ final class ОкноВводаFUMOS: NSWindowController, NSWindowDelegate, NSApp
     private var запросХолста = 0
     private var модельХолста: CodexCLIContinuation?
     private var задачаМодели: Task<Void, Never>?
+    private var изменениеFUMA: ИзменениеFUMA?
+    private var задачаИзменения: Task<Void, Never>?
     private let результатХолста = NSImageView()
     private var текстРезультатаХолста: String?
     private let кнопкаВоспроизведения = NSButton(title: "Воспроизвести", target: nil, action: nil)
@@ -127,6 +129,7 @@ final class ОкноВводаFUMOS: NSWindowController, NSWindowDelegate, NSApp
     }
 
     func windowShouldClose(_ sender: NSWindow) -> Bool {
+        guard задачаИзменения == nil else { return false }
         guard обработка != nil else { return true }
         отложитьВыход(NSApplication.shared)
         return false
@@ -140,6 +143,7 @@ final class ОкноВводаFUMOS: NSWindowController, NSWindowDelegate, NSApp
     }
 
     func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {
+        guard задачаИзменения == nil else { return .terminateCancel }
         задачаМодели?.cancel()
         guard обработка != nil else { return .terminateNow }
         отложитьВыход(sender)
@@ -563,7 +567,7 @@ final class ОкноВводаFUMOS: NSWindowController, NSWindowDelegate, NSApp
 
     private func обновитьМодель(_ текст: String) {
         задачаМодели?.cancel()
-        guard let модельХолста, редакцияЗапроса != запросХолста,
+        guard задачаИзменения == nil, let модельХолста, редакцияЗапроса != запросХолста,
               !текст.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { return }
         let запрос = редакцияЗапроса
         let основание = редакцияХолста
@@ -584,16 +588,101 @@ final class ОкноВводаFUMOS: NSWindowController, NSWindowDelegate, NSApp
                 try Task.checkCancellation()
                 guard let self, запрос == редакцияЗапроса, основание == редакцияХолста else { return }
                 let текст = ответ.output.content
-                let ресурс = РесурсРезультата(адрес: "sha256:" + ЖурналВводаFUMOS.отпечаток(Data(текст.utf8)),
-                                             формат: "text/plain")
-                let предложение = ПредложениеРезультата(основание: основание, запрос: запрос, ресурс: ресурс)
-                let квитанция = try await принятьПакетХолста(ПакетРезультата(предложение: предложение, текст: текст, байты: nil))
+                let квитанция = try await предъявитьТекстАгента(текст, основание: основание, запрос: запрос)
                 if let отказ = квитанция.отказ, запрос == редакцияЗапроса { window?.subtitle = отказ }
             } catch {
                 guard !Task.isCancelled, let self, запрос == редакцияЗапроса else { return }
                 let код = (error as? ModelStepContractError)?.code ?? "локальный-отказ"
                 window?.subtitle = "Ответ Codex не получен (\(код))"
             }
+        }
+    }
+
+    private func предъявитьТекстАгента(_ текст: String, основание: Int, запрос: Int) async throws -> КвитанцияРезультата {
+        let ресурс = РесурсРезультата(адрес: "sha256:" + ЖурналВводаFUMOS.отпечаток(Data(текст.utf8)),
+                                     формат: "text/plain")
+        let предложение = ПредложениеРезультата(основание: основание, запрос: запрос, ресурс: ресурс)
+        return try await принятьПакетХолста(ПакетРезультата(предложение: предложение, текст: текст, байты: nil))
+    }
+
+    func подключитьИзменениеFUMA(_ исполнитель: ИзменениеFUMA) {
+        изменениеFUMA = исполнитель
+    }
+
+    func добавитьМенюИзменения(_ приложение: NSApplication) {
+        guard изменениеFUMA != nil else { return }
+        let меню = приложение.mainMenu ?? NSMenu()
+        if меню.items.isEmpty {
+            let приложениеПункт = NSMenuItem()
+            let системное = NSMenu()
+            системное.addItem(withTitle: "Завершить FUMA", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
+            приложениеПункт.submenu = системное
+            меню.addItem(приложениеПункт)
+        }
+        let пункт = NSMenuItem()
+        let работа = NSMenu(title: "Агент")
+        let изменить = работа.addItem(withTitle: "Изменить FUMA",
+            action: #selector(начатьИзменениеFUMA), keyEquivalent: "")
+        изменить.target = self
+        пункт.submenu = работа
+        меню.addItem(пункт)
+        приложение.mainMenu = меню
+    }
+
+    @objc private func начатьИзменениеFUMA() {
+        guard задачаИзменения == nil, let изменениеFUMA,
+              let текст = try? Self.прочитатьСнимок(снимок).текст,
+              !текст.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty,
+              let window else { return }
+        let подтверждение = NSAlert()
+        подтверждение.messageText = "Изменить FUMA в отдельной ветке?"
+        подтверждение.informativeText = изменениеFUMA.дерево.path
+        подтверждение.addButton(withTitle: "Начать")
+        подтверждение.addButton(withTitle: "Отмена")
+        let версия = редакцияЗапроса
+        подтверждение.beginSheetModal(for: window) { [weak self] ответ in
+            guard ответ == .alertFirstButtonReturn, let self, версия == редакцияЗапроса else { return }
+            запуститьИзменениеFUMA(текст)
+        }
+    }
+
+    private func запуститьИзменениеFUMA(_ текст: String) {
+        guard задачаИзменения == nil, let изменениеFUMA else { return }
+        задачаМодели?.cancel()
+        let запрос = редакцияЗапроса
+        let основание = редакцияХолста
+        window?.subtitle = "Агент работает в отдельной ветке"
+        задачаИзменения = Task {
+            defer { задачаИзменения = nil }
+            do {
+                let результат = try await изменениеFUMA.выполнить(текст)
+                guard запрос == редакцияЗапроса, основание == редакцияХолста else {
+                    window?.subtitle = "Правки агента доступны в рабочей ветке"
+                    return
+                }
+                let итог = try await предъявитьТекстАгента(результат, основание: основание, запрос: запрос)
+                window?.subtitle = итог.отказ ?? "Правки агента доступны в рабочей ветке"
+            } catch {
+                window?.subtitle = "Изменение FUMA: \(error)"
+            }
+        }
+    }
+
+    func проверитьИзменениеFUMA(восстановление: Bool) async throws {
+        let части = ["In FUMA.txt replace the line ", "OLD with NEW. Change nothing ", "else. Verify the file."]
+        if !восстановление {
+            guard изменениеFUMA != nil else { throw ПотокВводаFUMOS.Отказ.недоступен }
+            for часть in части { полоса.вставить(часть) }
+            await обработка?.value
+            let текст = try Self.прочитатьСнимок(снимок).текст
+            guard текст == части.joined() else { throw ПотокВводаFUMOS.Отказ.неверныйОтвет }
+            запуститьИзменениеFUMA(текст)
+            await задачаИзменения?.value
+        }
+        guard редакцияХолста == 1, текстРезультатаХолста?.contains("FUMA.txt") == true,
+              результатХолста.image != nil, полоса.string == части.joined(), задачаИзменения == nil else {
+            FileHandle.standardError.write(Data(((window?.subtitle ?? "") + "\n").utf8))
+            throw ПотокВводаFUMOS.Отказ.неверныйОтвет
         }
     }
 
