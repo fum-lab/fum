@@ -277,12 +277,20 @@ private final class ModelOnlyProcessState: @unchecked Sendable {
       self?.terminated(status: process.terminationStatus)
     }
 
+    lock.lock()
+    guard !cancelled else {
+      lock.unlock()
+      finish(.cancelled)
+      return
+    }
     do {
       try process.run()
     } catch {
+      lock.unlock()
       finish(.unavailable)
       return
     }
+    lock.unlock()
 
     DispatchQueue.global(qos: .utility).asyncAfter(
       deadline: .now() + .milliseconds(specification.timeoutMilliseconds)
@@ -299,12 +307,9 @@ private final class ModelOnlyProcessState: @unchecked Sendable {
     }
     cancelled = true
     let running = process.isRunning
-    let waitingToStart = continuation != nil
     lock.unlock()
     if running {
       terminateWithFallback()
-    } else if waitingToStart {
-      finish(.cancelled)
     }
   }
 

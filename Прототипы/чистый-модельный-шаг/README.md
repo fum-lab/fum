@@ -106,6 +106,9 @@ swift format lint \
 ```
 
 Автономный набор проверяет успешный UTF-8-вызов, каноническую повторяемость, привязку `input_sha256`, строгие поля, запрет эффектных capabilities, обязательное сообщение `user`, ровно допустимый байтовый предел, лишний байт, тайм-аут, отмену, отказ, ошибку, недоступность и ненастроенность без раскрытия диагностики. Бюджетные suites дополнительно проверяют строгий authority-профиль, disclosure до provider, affordability каждого измерения, общий deadline, конкурентные reservation, same-ID reentrancy, replay между adapter, точный REST payload, redirect-отказ, byte cap, SHA-256 тела, trusted usage, точную tokenization и terminal outcomes для timeout, transport partial, invalid response, missing, negative, wire overflow и inconsistent counters.
+Отмена и запуск процесса согласованы. Если транспорт принял отмену до запуска,
+CLI не стартует. Если процесс уже запущен, транспорт завершает его и возвращает
+исход отмены после завершения процесса.
 
 ## Структура
 
@@ -198,6 +201,6 @@ printf '%s\n' '{"schema_version":1,"invocation_id":"codex-contract-live","provid
 [контракте модельного шага](../../Документация/41-контракт-чистого-модельного-шага.md#профиль-с-явным-каталогом-модели).
 
 <!-- FUM-MD-RECENCY:BEGIN -->
-<!-- last-content-edit: 2026-12-10 08:14:43 MSK -->
-<!-- content-sha256: sha256:a70ec7eec05715442509159e3f3bf30ee64eb19d7d151484c9506cf23845d84a -->
+<!-- last-content-edit: 2026-12-12 16:24:03 MSK -->
+<!-- content-sha256: sha256:d2b2cb4bc95866c09d1e8212abcb90659c14619a2ffc77a15a647a28713f7f34 -->
 <!-- FUM-MD-RECENCY:END -->
