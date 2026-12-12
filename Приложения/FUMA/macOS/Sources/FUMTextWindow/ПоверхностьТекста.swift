@@ -107,6 +107,8 @@ final class ПоверхностьТекста: NSObject, NSApplicationDelegate,
         сеанс.запроситьКадр = { [weak self] in
             guard let self, проверитьДоступПоверхности() else { return }
             Self.вход(сеанс).обновить(полотно, координатор: координация)
+            // При отложенной растеризации номер кадра изменится внутри draw.
+            полотно.needsDisplay = true
         }
     }
 
