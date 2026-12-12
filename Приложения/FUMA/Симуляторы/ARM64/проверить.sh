@@ -4887,13 +4887,16 @@ case "${1:-}" in
         if [[ $1 == --vz-сверить-перенос-редактора ]]; then
             /usr/bin/codesign --verify --deep --strict "$2"
             editor="$2/Contents/MacOS/fum-text-window"
-            [[ -x "$editor" && -x "$2/Contents/MacOS/fum-replay-input" ]]
+            [[ -x "$editor" && -x "$2/Contents/MacOS/fum-replay-input" ]] || exit 2
             mkdir "$scratch/history"
             editor_history="$scratch/history"
             "$editor" --проверить-окно-fumos-unix --история "$editor_history" |
                 cmp <(printf 'FUMA:UNIX:INPUT:WINDOW:OK\n') -
             "$editor" --экспорт-диска-fumos-unix --история "$editor_history" > "$scratch/экспорт.raw"
-            [[ $(wc -c < "$scratch/экспорт.raw") -eq 4096 ]]
+            if [[ $(wc -c < "$scratch/экспорт.raw") -ne 4096 ]]; then
+                printf 'Неверный размер диска Unix-редактора.\n' >&2
+                exit 65
+            fi
             disk="$scratch/гость.raw"
             cp "$scratch/экспорт.raw" "$disk"
             # После ё вставляем A + кольцо, ставим каретку между скалярами
@@ -4914,7 +4917,10 @@ case "${1:-}" in
             status=0
             "$editor" --принять-диск-fumos-unix "$scratch/подмена.raw" --история "$editor_history" \
                 > "$scratch/подмена.stdout" 2> "$scratch/подмена.stderr" || status=$?
-            [[ $status == 2 && ! -s "$scratch/подмена.stdout" ]]
+            if [[ $status != 2 || -s "$scratch/подмена.stdout" ]]; then
+                printf 'Импорт подменённого диска не вернул ожидаемый отказ.\n' >&2
+                exit 65
+            fi
             "$editor" --экспорт-диска-fumos-unix --история "$editor_history" |
                 cmp "$scratch/экспорт.raw" -
 

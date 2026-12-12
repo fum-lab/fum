@@ -240,6 +240,11 @@ bash Приложения/FUMA/Симуляторы/ARM64/проверить.sh 
   --vz-сверить-перенос-редактора "$app"
 ```
 
+При подмене байта каретки импорт должен вернуть код 2 без вывода в stdout,
+а последующий экспорт должен побайтно совпасть с исходным диском Unix.
+Если импорт ошибочно сообщает об успехе, сквозной прогон завершится с
+кодом 65 до выдачи итоговой квитанции.
+
 Чтобы открывать Unix-окно по умолчанию в отдельной ARM64-сборке,
 передайте флаг скрипту сборки редактора:
 
@@ -557,6 +562,6 @@ OpenGL.framework явно линкуется в SwiftPM и Xcode; обычный
 Механизм зависимости описан в [документации SwiftPM](https://github.com/swiftlang/swift-package-manager/blob/main/Sources/PackageManagerDocs/Documentation.docc/Dependencies/AddingSystemLibraryDependency.md). Машинные значения Xcode передаются снаружи; [xcconfig](https://developer.apple.com/documentation/xcode/adding-a-build-configuration-file-to-your-project) самостоятельно shell-команды не исполняет.
 
 <!-- FUM-MD-RECENCY:BEGIN -->
-<!-- last-content-edit: 2026-12-12 16:26:19 MSK -->
-<!-- content-sha256: sha256:c3c5d3ad5e008cc70fee3aa9183db0d1369fd2dc06465a4e7ffe73ab520ab488 -->
+<!-- last-content-edit: 2026-12-12 16:32:05 MSK -->
+<!-- content-sha256: sha256:80013d695408aa4094f5195d185872fbfa9d7bafc7bf056ce1b2ce2cd4843977 -->
 <!-- FUM-MD-RECENCY:END -->
