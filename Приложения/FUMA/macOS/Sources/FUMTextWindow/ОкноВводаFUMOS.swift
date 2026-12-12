@@ -23,6 +23,7 @@ final class ОкноВводаFUMOS: NSWindowController, NSWindowDelegate, NSApp
     private var снимок = пустойСнимок
     private var очередь: [Ввод] = []
     private var обработка: Task<Void, Never>?
+    private var переходНаПолныйЭкран = false
     private var завершение = false
 
     init(исполнитель: URL, каталог: URL? = nil) throws {
@@ -42,12 +43,17 @@ final class ОкноВводаFUMOS: NSWindowController, NSWindowDelegate, NSApp
         super.init(window: окно)
         окно.title = "FUMOS — Unix"
         окно.delegate = self
+        окно.collectionBehavior.insert(.fullScreenPrimary)
         полоса.isEditable = false
         полоса.isSelectable = true
         полоса.font = .monospacedSystemFont(ofSize: 24, weight: .regular)
         полоса.textContainerInset = NSSize(width: 20, height: 20)
+        let холст = NSView(frame: полоса.frame)
+        холст.wantsLayer = true
+        холст.layer?.backgroundColor = Полоса.цветХолста.cgColor
         полоса.autoresizingMask = [.width, .height]
-        окно.contentView = полоса
+        холст.addSubview(полоса)
+        окно.contentView = холст
         окно.makeFirstResponder(полоса)
         полоса.принять = { [weak self] in self?.поставитьВОчередь(.отчёты($0)) }
         полоса.каретка = { [weak self] in self?.поставитьВОчередь(.каретка($0)) }
@@ -62,6 +68,26 @@ final class ОкноВводаFUMOS: NSWindowController, NSWindowDelegate, NSApp
     }
 
     required init?(coder: NSCoder) { nil }
+
+    func windowDidBecomeKey(_ notification: Notification) {
+        открытьПолноэкранныйХолст()
+    }
+
+    func windowDidEnterFullScreen(_ notification: Notification) {
+        переходНаПолныйЭкран = false
+        window?.makeFirstResponder(полоса)
+    }
+
+    func windowDidFailToEnterFullScreen(_ window: NSWindow) {
+        переходНаПолныйЭкран = false
+    }
+
+    private func открытьПолноэкранныйХолст() {
+        guard снимок[16] == 0, !переходНаПолныйЭкран, let window, window.isVisible,
+              !window.styleMask.contains(.fullScreen) else { return }
+        переходНаПолныйЭкран = true
+        window.toggleFullScreen(nil)
+    }
 
     func windowShouldClose(_ sender: NSWindow) -> Bool {
         guard обработка != nil else { return true }
@@ -262,8 +288,11 @@ final class ОкноВводаFUMOS: NSWindowController, NSWindowDelegate, NSApp
 
     private func показать(_ снимок: Data, вид: (текст: String, каретка: Int)) {
         self.снимок = снимок
-        полоса.string = снимок[16] != 0 ? вид.текст : ""
-        полоса.позицияКаретки = снимок[16] != 0 ? вид.каретка : nil
+        let виденТекст = снимок[16] != 0
+        полоса.string = виденТекст ? вид.текст : ""
+        полоса.позицияКаретки = виденТекст ? вид.каретка : nil
+        полоса.drawsBackground = виденТекст
+        открытьПолноэкранныйХолст()
     }
 
     func проверитьВосстановление() throws {
@@ -329,13 +358,29 @@ final class ОкноВводаFUMOS: NSWindowController, NSWindowDelegate, NSApp
         try полоса.проверитьРастрКаретки()
         try клавиша(kVK_Escape, "\u{1b}")
         await обработка?.value
-        guard полоса.string.isEmpty, снимок[16] == 0, полоса.прямоугольникКаретки() == nil
+        guard полоса.string.isEmpty, снимок[16] == 0, полоса.прямоугольникКаретки() == nil,
+              !полоса.drawsBackground, let холст = window?.contentView,
+              let растрХолста = холст.bitmapImageRepForCachingDisplay(in: холст.bounds)
         else { throw ПотокВводаFUMOS.Отказ.неверныйОтвет }
+        холст.cacheDisplay(in: холст.bounds, to: растрХолста)
+        let пиксельФона = растрХолста.colorAt(x: растрХолста.pixelsWide / 2, y: растрХолста.pixelsHigh / 2)?
+            .usingColorSpace(.sRGB)
+        guard let пиксельФона, пиксельФона.redComponent < 0.2, пиксельФона.greenComponent < 0.25,
+              пиксельФона.blueComponent > пиксельФона.redComponent
+        else { throw ПотокВводаFUMOS.Отказ.неверныйОтвет }
+        if предъявление {
+            for _ in 0..<40 {
+                if переходНаПолныйЭкран == false { break }
+                try await Task.sleep(for: .milliseconds(100))
+            }
+            guard window?.styleMask.contains(.fullScreen) == true
+            else { throw ПотокВводаFUMOS.Отказ.неверныйОтвет }
+        }
         try клавиша(kVK_ANSI_A, "a")
         try клавиша(kVK_ANSI_4, "4")
         try клавиша(kVK_ANSI_J, "∆", .option)
         await обработка?.value
-        guard полоса.string == "A\na44" else { throw ПотокВводаFUMOS.Отказ.неверныйОтвет }
+        guard полоса.string == "A\na44", полоса.drawsBackground else { throw ПотокВводаFUMOS.Отказ.неверныйОтвет }
         try клавиша(kVK_Delete, "\u{7f}")
         try клавиша(kVK_Delete, "\u{7f}")
         try клавиша(kVK_ANSI_E, "e\u{301}")
@@ -381,6 +426,8 @@ final class ОкноВводаFUMOS: NSWindowController, NSWindowDelegate, NSApp
     }
 
     private final class Полоса: NSTextView {
+        static let цветХолста = NSColor(srgbRed: 24 / 255, green: 38 / 255, blue: 53 / 255, alpha: 1)
+
         struct Назначение: Decodable {
             let операция: String
             let текст: String

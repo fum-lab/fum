@@ -169,6 +169,10 @@ bash Приложения/FUMA/macOS/script/собрать-приложение-
 с его архивом. Пакеты, собранные без `--основной-unix`, сохраняют
 прежний запуск по умолчанию.
 
+Esc скрывает текстовую полосу и выводит фоновый холст на весь экран.
+Следующий ввод возвращает ту же полосу поверх холста. Оконная проверка
+сверяет пиксель фона, переход в полноэкранный режим и возврат текста.
+
 Аккорд переноса в Unix-окне использует левый Command.
 Пробел с правым Command и J оставляет обычный пробел.
 
@@ -376,6 +380,6 @@ OpenGL.framework явно линкуется в SwiftPM и Xcode; обычный
 Механизм зависимости описан в [документации SwiftPM](https://github.com/swiftlang/swift-package-manager/blob/main/Sources/PackageManagerDocs/Documentation.docc/Dependencies/AddingSystemLibraryDependency.md). Машинные значения Xcode передаются снаружи; [xcconfig](https://developer.apple.com/documentation/xcode/adding-a-build-configuration-file-to-your-project) самостоятельно shell-команды не исполняет.
 
 <!-- FUM-MD-RECENCY:BEGIN -->
-<!-- last-content-edit: 2026-12-12 14:16:42 MSK -->
-<!-- content-sha256: sha256:5d79fea4eaed076b43a58d6797e2e94d580c0738d543bdfdefcdf4a1f43b50dd -->
+<!-- last-content-edit: 2026-12-12 14:21:03 MSK -->
+<!-- content-sha256: sha256:c9ecfe9df618f7b5db4e5d5b090a050d9b5426cf5da368393e832a8b76e52230 -->
 <!-- FUM-MD-RECENCY:END -->
