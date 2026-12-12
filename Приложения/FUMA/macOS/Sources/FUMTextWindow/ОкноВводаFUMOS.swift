@@ -21,6 +21,9 @@ final class ОкноВводаFUMOS: NSWindowController, NSWindowDelegate, NSApp
         журнал = try каталог.map(ЖурналВводаFUMOS.init)
         поток = try ПотокВводаFUMOS(исполнитель: исполнитель)
         полоса = Полоса(frame: NSRect(x: 0, y: 0, width: 720, height: 480))
+        guard let ресурсы = Bundle.main.resourceURL else { throw ПотокВводаFUMOS.Отказ.недоступен }
+        let опция = ресурсы.appending(path: "fuma/packages/раскладка-клавиатуры/опция-keyboard.json")
+        полоса.слойОпции = try JSONDecoder().decode([Int: Полоса.Назначение].self, from: Data(contentsOf: опция))
         let окно = NSWindow(contentRect: полоса.frame,
             styleMask: [.titled, .closable, .resizable, .miniaturizable], backing: .buffered, defer: false)
         super.init(window: окно)
@@ -268,6 +271,12 @@ final class ОкноВводаFUMOS: NSWindowController, NSWindowDelegate, NSApp
         guard полоса.string.isEmpty, снимок[16] == 0, полоса.прямоугольникКаретки() == nil
         else { throw ПотокВводаFUMOS.Отказ.неверныйОтвет }
         try клавиша(kVK_ANSI_A, "a")
+        try клавиша(kVK_ANSI_4, "4")
+        try клавиша(kVK_ANSI_J, "∆", .option)
+        await обработка?.value
+        guard полоса.string == "A\na44" else { throw ПотокВводаFUMOS.Отказ.неверныйОтвет }
+        try клавиша(kVK_Delete, "\u{7f}")
+        try клавиша(kVK_Delete, "\u{7f}")
         try клавиша(kVK_ANSI_F, "ё")
         try клавиша(kVK_LeftArrow, "\u{f702}")
         await обработка?.value
@@ -303,6 +312,12 @@ final class ОкноВводаFUMOS: NSWindowController, NSWindowDelegate, NSApp
     }
 
     private final class Полоса: NSTextView {
+        struct Назначение: Decodable {
+            let операция: String
+            let текст: String
+        }
+
+        var слойОпции: [Int: Назначение] = [:]
         var принять: (([(UInt64, UInt64)]) -> Void)?
         var указать: ((Int) -> Void)?
 
@@ -435,7 +450,12 @@ final class ОкноВводаFUMOS: NSWindowController, NSWindowDelegate, NSApp
             case UInt16(kVK_RightArrow) where !event.modifierFlags.contains(.command): отправитьКлавишу(79)
             case UInt16(kVK_LeftArrow) where !event.modifierFlags.contains(.command): отправитьКлавишу(80)
             default:
-                if event.modifierFlags.intersection([.command, .control]).isEmpty {
+                guard event.modifierFlags.intersection([.command, .control]).isEmpty else { return }
+                if event.modifierFlags.contains(.option) {
+                    guard let код = ФизическаяКлавиатураMac.кодHID(event.keyCode),
+                          let назначение = слойОпции[код], назначение.операция == "вставить" else { return }
+                    вставить(назначение.текст)
+                } else {
                     вставить(event.characters ?? "")
                 }
             }

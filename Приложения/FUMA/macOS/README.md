@@ -83,7 +83,8 @@ env "ФУМА_ПРОГРАММА_ЖУРНАЛА=$PWD/Приложения/FUMA/m
 
 Экспериментальный запуск `--окно-fumos-unix` открывает одну полосу
 и направляет текст, Enter, Esc и аккорд Пробел + Command + J
-в Unix-процесс. Окно показывает его подтверждённый снимок и рисует серую каретку
+в Unix-процесс. Слой Option использует таблицу Keyboard из ресурсов
+пакета с привязкой к физическим кодам клавиш. Окно показывает его подтверждённый снимок и рисует серую каретку
 по подтверждённому смещению. Метка мигает в окне и сразу становится
 видимой при получении нового снимка. После Return каретка переходит на
 пустую строку. На холсте текст и каретка скрыты.
@@ -358,6 +359,6 @@ OpenGL.framework явно линкуется в SwiftPM и Xcode; обычный
 Механизм зависимости описан в [документации SwiftPM](https://github.com/swiftlang/swift-package-manager/blob/main/Sources/PackageManagerDocs/Documentation.docc/Dependencies/AddingSystemLibraryDependency.md). Машинные значения Xcode передаются снаружи; [xcconfig](https://developer.apple.com/documentation/xcode/adding-a-build-configuration-file-to-your-project) самостоятельно shell-команды не исполняет.
 
 <!-- FUM-MD-RECENCY:BEGIN -->
-<!-- last-content-edit: 2026-12-12 13:30:32 MSK -->
-<!-- content-sha256: sha256:166343d4f69f6568d82536f09dd82ab9e37aceb625418df0c73e8800a559937d -->
+<!-- last-content-edit: 2026-12-12 13:32:04 MSK -->
+<!-- content-sha256: sha256:8d200336cde45e8f9d8978506bcc933a52a4e3b343503de3fe7755714c42fbc2 -->
 <!-- FUM-MD-RECENCY:END -->

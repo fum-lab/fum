@@ -83,6 +83,8 @@ final class ФизическаяКлавиатураMac {
         (kVK_Command, NX_DEVICELCMDKEYMASK), (kVK_RightCommand, NX_DEVICERCMDKEYMASK),
     ].map { (UInt16($0.0), UInt($0.1)) })
 
+    static func кодHID(_ клавиша: UInt16) -> Int? { коды[клавиша] }
+
     private static let коды: [UInt16: Int] = {
         let буквы = [
             kVK_ANSI_A, kVK_ANSI_B, kVK_ANSI_C, kVK_ANSI_D, kVK_ANSI_E, kVK_ANSI_F,
