@@ -5064,7 +5064,7 @@ case "${1:-}" in
         if [[ $1 == --vz-перенос-enter ]]; then
             FUMA_A64_OPTION_LAYOUT="$repo/fuma/packages/раскладка-клавиатуры/опция-keyboard.json" \
                 "$scratch/window" --проверить-символьные-отчёты "$scratch/пропуск-отпускания.отчёты" \
-                2>"$scratch/символьные-отчёты.stderr" |
+                "$scratch/пробел-отпущен-первым.отчёты" 2>"$scratch/символьные-отчёты.stderr" |
                 cmp <(printf 'FUMA:VZ:TEXT:OK\n') -
             printf 'Незавершённые отчёты Apple VM при закрытии: 1. Пробел=1,Command=0,J=0\n' |
                 cmp - "$scratch/символьные-отчёты.stderr"
@@ -5119,25 +5119,26 @@ case "${1:-}" in
                 <(dd if="$disk" bs=512 skip=1 2>/dev/null)
             printf 'FUMAINP2: Return и аккорд дали одинаковый снимок\n'
 
-            lost_release="$scratch/пропуск-отпускания.raw"
-            seed_single_text "$lost_release"
-            /usr/bin/perl -0777 -ne '
-                die "unexpected report count\n" unless length($_) == 7 * 16;
-                print "FUMAINP2", pack("Q<", 7), $_, "\0" x (512 - 16 - length($_));
-            ' "$scratch/пропуск-отпускания.отчёты" |
-                dd of="$lost_release" bs=512 count=1 conv=notrunc 2>/dev/null
-            lost_release_seed="$scratch/пропуск-отпускания-вход.raw"
-            cp "$lost_release" "$lost_release_seed"
-            cp "$lost_release" "$scratch/пропуск-отпускания-ожидание.raw"
-            /usr/bin/perl -e '
-                my $snapshot = pack("Q<3", 0, 1, 1) . pack("Ca60", 2, "\nx");
-                $snapshot .= "\0" x (512 - length($snapshot));
-                substr($snapshot, 468, 1) = pack("C", 3);
-                print $snapshot;
-            ' | dd of="$scratch/пропуск-отпускания-ожидание.raw" bs=512 seek=2 count=1 conv=notrunc 2>/dev/null
-            bounded "$output/vz" --проверить-arm64 "$output/$stem.Image" "$lost_release" --запись-и-графика |
-                cmp <(printf 'FUMA:VZ:PSCI:OFF\n') -
-            cmp "$scratch/пропуск-отпускания-ожидание.raw" "$lost_release"
+            for release in пропуск-отпускания пробел-отпущен-первым; do
+                release_disk="$scratch/$release.raw"
+                seed_single_text "$release_disk"
+                /usr/bin/perl -0777 -ne '
+                    die "unexpected report count\n" unless length($_) == 7 * 16;
+                    print "FUMAINP2", pack("Q<", 7), $_, "\0" x (512 - 16 - length($_));
+                ' "$scratch/$release.отчёты" |
+                    dd of="$release_disk" bs=512 count=1 conv=notrunc 2>/dev/null
+                cp "$release_disk" "$scratch/$release-вход.raw"
+                cp "$release_disk" "$scratch/$release-ожидание.raw"
+                /usr/bin/perl -e '
+                    my $snapshot = pack("Q<3", 0, 1, 1) . pack("Ca60", 2, "\nx");
+                    $snapshot .= "\0" x (512 - length($snapshot));
+                    substr($snapshot, 468, 1) = pack("C", 3);
+                    print $snapshot;
+                ' | dd of="$scratch/$release-ожидание.raw" bs=512 seek=2 count=1 conv=notrunc 2>/dev/null
+                bounded "$output/vz" --проверить-arm64 "$output/$stem.Image" "$release_disk" --запись-и-графика |
+                    cmp <(printf 'FUMA:VZ:PSCI:OFF\n') -
+                cmp "$scratch/$release-ожидание.raw" "$release_disk"
+            done
             disk="$scratch/символы.raw"
             cp "$scratch/seed.raw" "$disk"
             printf '\000' | dd of="$disk" bs=1 seek=528 conv=notrunc 2>/dev/null
@@ -5225,9 +5226,11 @@ case "${1:-}" in
             dd if=/dev/zero of="$scratch/unix-seed.raw" bs=512 seek=2 count=1 conv=notrunc 2>/dev/null
             "$scratch/unix-replay" < "$scratch/unix-seed.raw" > "$scratch/unix.raw"
             cmp "$disk" "$scratch/unix.raw"
-            "$scratch/unix-replay" < "$lost_release_seed" > "$scratch/пропуск-отпускания-unix.raw"
-            cmp "$lost_release" "$scratch/пропуск-отпускания-unix.raw"
-            printf 'FUMAINP2: потеря отпускания J, один LF, следующий символ и одинаковый диск в VM и Unix\n'
+            for release in пропуск-отпускания пробел-отпущен-первым; do
+                "$scratch/unix-replay" < "$scratch/$release-вход.raw" > "$scratch/$release-unix.raw"
+                cmp "$scratch/$release.raw" "$scratch/$release-unix.raw"
+            done
+            printf '%s\n' 'FUMAINP2: при пропуске отпускания J и отпускании Пробела первым получены один LF и следующий символ, диски VM и Unix совпали'
             status=0
             "$scratch/unix-replay" < "$invalid" > "$scratch/unix-invalid.raw" || status=$?
             if [[ $status != 1 || -s "$scratch/unix-invalid.raw" ]]; then

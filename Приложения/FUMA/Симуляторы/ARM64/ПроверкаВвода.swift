@@ -333,7 +333,7 @@ struct KeyboardProbe {
     }
 
     @available(macOS 27.0, *)
-    @MainActor private static func checkTextReports(chordReports: URL?) throws {
+    @MainActor private static func checkTextReports(chordReports: URL?, spaceFirstReports: URL?) throws {
         let device = WindowInputDevice(reportCount: 0, inputTimeout: 1, waitForRelease: false, typedReports: true)
         let view = InputView(device, pointer: false, keyboard: true, optionLayout: try loadOptionLayout())
         func key(_ code: Int, _ text: String, _ flags: NSEvent.ModifierFlags = [], pressed: Bool = true,
@@ -381,18 +381,18 @@ struct KeyboardProbe {
 
         let chord = WindowInputDevice(reportCount: 0, inputTimeout: 1, waitForRelease: false, typedReports: true)
         let chordView = InputView(chord, pointer: false, keyboard: true, optionLayout: try loadOptionLayout())
-        func sendCommand(_ flags: UInt) throws {
+        func sendCommand(_ flags: UInt, to target: InputView) throws {
             guard let event = NSEvent.keyEvent(with: .flagsChanged, location: .zero,
                 modifierFlags: NSEvent.ModifierFlags(rawValue: flags), timestamp: 0, windowNumber: 0,
                 context: nil, characters: "", charactersIgnoringModifiers: "", isARepeat: false,
                 keyCode: UInt16(kVK_Command)) else { throw ProbeError.event }
-            chordView.flagsChanged(with: event)
+            target.flagsChanged(with: event)
         }
         try key(kVK_Space, " ", to: chordView)
-        try sendCommand(command | left)
+        try sendCommand(command | left, to: chordView)
         try key(kVK_ANSI_J, "j", .command, to: chordView)
         // AppKit иногда поглощает keyUp для Command+J.
-        try sendCommand(0)
+        try sendCommand(0, to: chordView)
         try key(kVK_Space, " ", pressed: false, to: chordView)
         try key(kVK_ANSI_X, "x", to: chordView)
         let spaceCommand: [UInt8] = [0, 0, 0, 0, 0, 0, 0, 0, 8, 0, 44, 0, 0, 0, 0, 0]
@@ -404,6 +404,21 @@ struct KeyboardProbe {
               chord.receivedReports == Data(spaceDown + spaceCommand + allDown + spaceCommand + spaceDown + released + textReport(0x78))
         else { throw ProbeError.event }
         if let chordReports { try chord.receivedReports.write(to: chordReports, options: .withoutOverwriting) }
+        let spaceFirst = WindowInputDevice(reportCount: 0, inputTimeout: 1, waitForRelease: false, typedReports: true)
+        let spaceFirstView = InputView(spaceFirst, pointer: false, keyboard: true, optionLayout: try loadOptionLayout())
+        try key(kVK_Space, " ", to: spaceFirstView)
+        try sendCommand(command | left, to: spaceFirstView)
+        try key(kVK_ANSI_J, "j", .command, to: spaceFirstView)
+        try key(kVK_Space, " ", .command, pressed: false, to: spaceFirstView)
+        try sendCommand(0, to: spaceFirstView)
+        try key(kVK_ANSI_X, "x", to: spaceFirstView)
+        let commandJ: [UInt8] = [0, 0, 0, 0, 0, 0, 0, 0, 8, 0, 13, 0, 0, 0, 0, 0]
+        guard spaceFirst.receivedReports == Data(spaceDown + spaceCommand + allDown + commandJ + leftDown + released
+                                                 + textReport(0x78))
+        else { throw ProbeError.event }
+        if let spaceFirstReports {
+            try spaceFirst.receivedReports.write(to: spaceFirstReports, options: .withoutOverwriting)
+        }
         print("FUMA:VZ:TEXT:OK")
     }
 
@@ -411,9 +426,11 @@ struct KeyboardProbe {
     @MainActor private static func run() async throws {
         let arguments = CommandLine.arguments
         if arguments.dropFirst().first == "--проверить-символьные-отчёты" {
-            guard arguments.count == 2 || (arguments.count == 3 && arguments[2].hasPrefix("/"))
-            else { throw ProbeError.arguments }
-            try checkTextReports(chordReports: arguments.count == 3 ? URL(fileURLWithPath: arguments[2]) : nil)
+            let paths = arguments.dropFirst(2)
+            guard paths.count <= 2, paths.allSatisfy({ $0.hasPrefix("/") }) else { throw ProbeError.arguments }
+            try checkTextReports(
+                chordReports: paths.first.map { URL(fileURLWithPath: $0) },
+                spaceFirstReports: paths.dropFirst().first.map { URL(fileURLWithPath: $0) })
             return
         }
         let modeArgument = arguments.count == 4 ? arguments[3] : nil
