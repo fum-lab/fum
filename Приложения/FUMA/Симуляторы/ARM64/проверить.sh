@@ -4817,8 +4817,9 @@ case "${1:-}" in
         done
         printf 'ARM64: xHCI выполнил No Op, сбросил USB-порт и выделил слот\n'
         ;;
-    --vz-журнал-сеанса-из-отчётов|--vz-живой-сеанс|--vz-перенос-enter|--vz-первая-полоса|--vz-сверить-историю-unix)
-        [[ ( $# == 1 && $1 != --vz-сверить-историю-unix ) ||
+    --vz-журнал-сеанса-из-отчётов|--vz-живой-сеанс|--vz-перенос-enter|--vz-первая-полоса|--vz-сверить-историю-unix|--vz-сверить-перенос-редактора)
+        [[ ( $# == 1 && $1 != --vz-сверить-историю-unix && $1 != --vz-сверить-перенос-редактора ) ||
+            ( $# == 2 && $1 == --vz-сверить-перенос-редактора && $2 == /*.app && -d $2 ) ||
             ( $# == 2 && $1 == --vz-сверить-историю-unix && $2 == /* && -d $2 ) ||
             ( $# == 2 && $1 == --vz-живой-сеанс && $2 == /* && -f $2 && -r $2 ) ||
             ( $# == 2 && $1 == --vz-журнал-сеанса-из-отчётов && $2 == --квитанция && -n ${FUMA_A64_GRAPH_FORMS:-} ) ]]
@@ -4846,6 +4847,47 @@ case "${1:-}" in
             verify_sheet_image_words "$stem" "$scratch/transition.words" > "$scratch/transition.offset"
         fi
         [[ -z $("$llvm_bin/llvm-nm" --undefined-only "$output/$stem.o") ]]
+        if [[ $1 == --vz-сверить-перенос-редактора ]]; then
+            /usr/bin/codesign --verify --deep --strict "$2"
+            editor="$2/Contents/MacOS/fum-text-window"
+            [[ -x "$editor" && -x "$2/Contents/MacOS/fum-replay-input" ]]
+            mkdir "$scratch/history"
+            editor_history="$scratch/history"
+            "$editor" --проверить-окно-fumos-unix --история "$editor_history" |
+                cmp <(printf 'FUMA:UNIX:INPUT:WINDOW:OK\n') -
+            "$editor" --экспорт-диска-fumos-unix --история "$editor_history" > "$scratch/экспорт.raw"
+            [[ $(wc -c < "$scratch/экспорт.raw") -eq 4096 ]]
+            disk="$scratch/гость.raw"
+            cp "$scratch/экспорт.raw" "$disk"
+            /usr/bin/perl -e 'print "FUMAINP2", pack("Q<3", 1, 2, 0x451), "\0" x 480' |
+                dd of="$disk" bs=512 count=1 conv=notrunc 2>/dev/null
+            "$editor" --повторить-ввод-fumos < "$disk" > "$scratch/эталон-unix.raw"
+            bounded "$output/vz" --проверить-arm64 "$output/$stem.Image" "$disk" --запись-и-графика |
+                cmp <(printf 'FUMA:VZ:PSCI:OFF\n') -
+            cmp "$disk" "$scratch/эталон-unix.raw"
+
+            cp "$disk" "$scratch/подмена.raw"
+            printf '\000' | dd of="$scratch/подмена.raw" bs=1 seek=$((1024 + 468)) count=1 conv=notrunc 2>/dev/null
+            status=0
+            "$editor" --принять-диск-fumos-unix "$scratch/подмена.raw" --история "$editor_history" \
+                > "$scratch/подмена.stdout" 2> "$scratch/подмена.stderr" || status=$?
+            [[ $status == 2 && ! -s "$scratch/подмена.stdout" ]]
+            "$editor" --экспорт-диска-fumos-unix --история "$editor_history" |
+                cmp "$scratch/экспорт.raw" -
+
+            "$editor" --принять-диск-fumos-unix "$disk" --история "$editor_history" > "$scratch/импорт.txt"
+            "$editor" --принять-диск-fumos-unix "$disk" --история "$editor_history" | cmp "$scratch/импорт.txt" -
+            "$editor" --экспорт-диска-fumos-unix --история "$editor_history" > "$scratch/после-импорта.raw"
+            cmp <(dd if="$disk" bs=512 skip=2 count=1 2>/dev/null) \
+                <(dd if="$scratch/после-импорта.raw" bs=512 skip=1 count=1 2>/dev/null)
+            /usr/bin/perl -0777 -ne '
+                die "unexpected text/caret\n" unless substr($_, 536, 7) eq pack("C", 6) . "A\na\nё"
+                    && ord(substr($_, 980, 1)) == 7;
+            ' "$scratch/после-импорта.raw"
+            printf 'FUMA:UNIX:VZ:EDITOR:ROUNDTRIP:OK\n'
+            exit 0
+        fi
+
         if [[ $1 == --vz-сверить-историю-unix ]]; then
             records=$(/usr/bin/perl -MFcntl=:flock,:DEFAULT -e '
                 my ($dir, $output) = @ARGV;

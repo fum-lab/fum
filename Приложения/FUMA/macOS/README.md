@@ -143,6 +143,15 @@ bash Приложения/FUMA/Симуляторы/ARM64/проверить.sh 
   "$абсолютный_путь_к_live_raw" --история "$абсолютный_каталог_истории"
 ```
 
+Сквозной прогон на подписанном пакете создаёт тестовую историю
+из событий AppKit, продолжает её в Apple VM и проверяет импорт
+обратно, повторный импорт и отклонение подмены.
+
+```bash
+bash Приложения/FUMA/Симуляторы/ARM64/проверить.sh \
+  --vz-сверить-перенос-редактора "$app"
+```
+
 Сеанс редактора FUMOS в Apple VM открывается отдельной командой
 из корня репозитория.
 
@@ -346,6 +355,6 @@ OpenGL.framework явно линкуется в SwiftPM и Xcode; обычный
 Механизм зависимости описан в [документации SwiftPM](https://github.com/swiftlang/swift-package-manager/blob/main/Sources/PackageManagerDocs/Documentation.docc/Dependencies/AddingSystemLibraryDependency.md). Машинные значения Xcode передаются снаружи; [xcconfig](https://developer.apple.com/documentation/xcode/adding-a-build-configuration-file-to-your-project) самостоятельно shell-команды не исполняет.
 
 <!-- FUM-MD-RECENCY:BEGIN -->
-<!-- last-content-edit: 2026-12-12 13:26:27 MSK -->
-<!-- content-sha256: sha256:da611e4ea6538ed9c20d2e4cdb3e395cadd3f3def55869beda6bc7beccb394f6 -->
+<!-- last-content-edit: 2026-12-12 13:27:50 MSK -->
+<!-- content-sha256: sha256:2f6c1ca8db1b8b3bee3ca992142c6324de6ad4809a8cdaf8f26f0b7c31f0acf4 -->
 <!-- FUM-MD-RECENCY:END -->
