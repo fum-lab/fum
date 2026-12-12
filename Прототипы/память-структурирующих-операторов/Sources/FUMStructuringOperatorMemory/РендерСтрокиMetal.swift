@@ -66,7 +66,7 @@ public struct РендерСтрокиMetal {
     private let растр: РастрMetal
     private struct МодельНабора: Sendable {
         let скаляры: Set<Unicode.Scalar>
-        let модель: МодельРедактированияГлифов
+        let глифы: [Unicode.Scalar: Глиф]
     }
 
     private let последняяМодель = OSAllocatedUnfairLock(initialState: Optional<МодельНабора>.none)
@@ -173,13 +173,11 @@ public struct РендерСтрокиMetal {
         let полеПоВертикали = min(поле, max(0, (высота - размер - 4) / 2))
         let высотаСтрок = высота - 2 * полеПоВертикали
         let видимые = разбиение == nil ? текст : zip(символы, переносы).compactMap { $1 ? nil : $0 }.joined()
-        let модель = try модельГлифов(видимые)
+        let глифы = try глифыПоСкалярам(видимые)
         let группы: [[Глиф]] = try zip(символы, переносы).map { графема, перенос in
             if разбиение != nil, перенос { return [] }
             return try графема.unicodeScalars.map { символ in
-                guard let номер = шрифт.карта.глиф(символ),
-                      let глиф = модель.найтиГлиф(идентификатор: .init(UInt32(номер)))
-                else { throw КонтурыSFNT.Ошибка.отсутствует }
+                guard let глиф = глифы[символ] else { throw КонтурыSFNT.Ошибка.отсутствует }
                 return глиф
             }
         }
@@ -402,15 +400,23 @@ public struct РендерСтрокиMetal {
             запросВидимыхСтрок: план.запросВидимыхСтрок, запросРазбиенияСтрок: план.запросРазбиенияСтрок)
     }
 
-    private func модельГлифов(_ текст: String) throws -> МодельРедактированияГлифов {
+    private func глифыПоСкалярам(_ текст: String) throws -> [Unicode.Scalar: Глиф] {
         guard текст.unicodeScalars.count <= 4096 else { throw КонтурыSFNT.Ошибка.предел }
         let скаляры = Set(текст.unicodeScalars)
         if let запись = последняяМодель.withLock({ $0 }), запись.скаляры == скаляры {
-            return запись.модель
+            return запись.глифы
         }
         let модель = try шрифт.модель(текст, метрики: метрики)
-        последняяМодель.withLock { $0 = .init(скаляры: скаляры, модель: модель) }
-        return модель
+        var глифы: [Unicode.Scalar: Глиф] = [:]
+        глифы.reserveCapacity(скаляры.count)
+        for символ in скаляры {
+            guard let номер = шрифт.карта.глиф(символ),
+                  let глиф = модель.найтиГлиф(идентификатор: .init(UInt32(номер)))
+            else { throw КонтурыSFNT.Ошибка.отсутствует }
+            глифы[символ] = глиф
+        }
+        последняяМодель.withLock { [глифы] in $0 = .init(скаляры: скаляры, глифы: глифы) }
+        return глифы
     }
 
     private func добавитьСтроку(_ группы: ArraySlice<[Глиф]>, начало: Int, выделение: Range<Int>,
