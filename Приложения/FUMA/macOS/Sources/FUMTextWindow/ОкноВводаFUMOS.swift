@@ -34,6 +34,8 @@ final class ОкноВводаFUMOS: NSWindowController, NSWindowDelegate, NSApp
     private var изменениеFUMA: ИзменениеFUMA?
     private var задачаИзменения: Task<Void, Never>?
     private let результатХолста = NSImageView()
+    private let состояниеCodex = NSTextField(labelWithString: "")
+    private let повторCodex = NSButton(title: "Повторить запрос", target: nil, action: nil)
     private var текстРезультатаХолста: String?
     private let кнопкаВоспроизведения = NSButton(title: "Воспроизвести", target: nil, action: nil)
     private var медиаХолста: Медиаресурс?
@@ -91,6 +93,23 @@ final class ОкноВводаFUMOS: NSWindowController, NSWindowDelegate, NSApp
         NSLayoutConstraint.activate([
             кнопкаВоспроизведения.trailingAnchor.constraint(equalTo: холст.trailingAnchor, constant: -16),
             кнопкаВоспроизведения.topAnchor.constraint(equalTo: холст.topAnchor, constant: 16),
+        ])
+        состояниеCodex.isHidden = true
+        состояниеCodex.alignment = .center
+        состояниеCodex.font = .systemFont(ofSize: 13, weight: .medium)
+        состояниеCodex.drawsBackground = true
+        состояниеCodex.backgroundColor = .windowBackgroundColor
+        повторCodex.isHidden = true
+        повторCodex.target = self
+        повторCodex.action = #selector(повторитьЗапросCodex)
+        let строкаCodex = NSStackView(views: [состояниеCodex, повторCodex])
+        строкаCodex.orientation = .horizontal
+        строкаCodex.translatesAutoresizingMaskIntoConstraints = false
+        холст.addSubview(строкаCodex)
+        NSLayoutConstraint.activate([
+            строкаCodex.centerXAnchor.constraint(equalTo: холст.centerXAnchor),
+            строкаCodex.topAnchor.constraint(equalTo: холст.topAnchor, constant: 12),
+            строкаCodex.widthAnchor.constraint(lessThanOrEqualTo: холст.widthAnchor, constant: -32),
         ])
         окно.contentView = холст
         окно.makeFirstResponder(полоса)
@@ -565,8 +584,21 @@ final class ОкноВводаFUMOS: NSWindowController, NSWindowDelegate, NSApp
         обновитьМодель(try Self.прочитатьСнимок(снимок).текст)
     }
 
+    private func показатьСостояниеCodex(_ текст: String?, можноПовторить: Bool = false) {
+        состояниеCodex.stringValue = текст ?? ""
+        состояниеCodex.isHidden = текст == nil
+        повторCodex.isHidden = !можноПовторить
+    }
+
+    @objc private func повторитьЗапросCodex() {
+        guard !повторCodex.isHidden, обработка == nil, задачаИзменения == nil,
+              let текст = try? Self.прочитатьСнимок(снимок).текст else { return }
+        обновитьМодель(текст)
+    }
+
     private func обновитьМодель(_ текст: String) {
         задачаМодели?.cancel()
+        показатьСостояниеCodex(nil)
         guard задачаИзменения == nil, let модельХолста, редакцияЗапроса != запросХолста,
               !текст.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { return }
         let запрос = редакцияЗапроса
@@ -574,6 +606,7 @@ final class ОкноВводаFUMOS: NSWindowController, NSWindowDelegate, NSApp
         задачаМодели = Task { [weak self] in
             do {
                 try await Task.sleep(for: .milliseconds(750))
+                self?.показатьСостояниеCodex("Codex готовит ответ…")
                 let вход: [String: Any] = [
                     "schema_version": 1, "invocation_id": UUID().uuidString.lowercased(),
                     "provider": ["kind": CodexCLIContinuation.descriptor.kind, "id": CodexCLIContinuation.descriptor.id,
@@ -586,14 +619,20 @@ final class ОкноВводаFUMOS: NSWindowController, NSWindowDelegate, NSApp
                 let задание = try ModelStepJSON.decodeRequest(JSONSerialization.data(withJSONObject: вход))
                 let ответ = try await модельХолста.complete(задание)
                 try Task.checkCancellation()
-                guard let self, запрос == редакцияЗапроса, основание == редакцияХолста else { return }
+                guard let self, запрос == редакцияЗапроса else { return }
+                guard основание == редакцияХолста else {
+                    показатьСостояниеCodex(nil)
+                    return
+                }
                 let текст = ответ.output.content
                 let квитанция = try await предъявитьТекстАгента(текст, основание: основание, запрос: запрос)
-                if let отказ = квитанция.отказ, запрос == редакцияЗапроса { window?.subtitle = отказ }
+                if запрос == редакцияЗапроса {
+                    показатьСостояниеCodex(квитанция.отказ.map { "Ответ Codex не показан (\($0))" }, можноПовторить: квитанция.отказ != nil)
+                }
             } catch {
                 guard !Task.isCancelled, let self, запрос == редакцияЗапроса else { return }
                 let код = (error as? ModelStepContractError)?.code ?? "локальный-отказ"
-                window?.subtitle = "Ответ Codex не получен (\(код))"
+                показатьСостояниеCodex("Ответ Codex не получен (\(код))", можноПовторить: true)
             }
         }
     }
@@ -649,6 +688,7 @@ final class ОкноВводаFUMOS: NSWindowController, NSWindowDelegate, NSApp
     private func запуститьИзменениеFUMA(_ текст: String) {
         guard задачаИзменения == nil, let изменениеFUMA else { return }
         задачаМодели?.cancel()
+        показатьСостояниеCodex(nil)
         let запрос = редакцияЗапроса
         let основание = редакцияХолста
         window?.subtitle = "Агент работает в отдельной ветке"
@@ -837,8 +877,9 @@ final class ОкноВводаFUMOS: NSWindowController, NSWindowDelegate, NSApp
             рендерРезультата = рендер
         }
         let размер = SIMD2(720, 480)
-        let кадр = try рендер.кадрСтроки(текст, выделение: 0..<0, ширина: размер.x, высота: размер.y,
-            размер: 24, х: 24, база: 48, поле: 24, границыUTF8: графемы.границы(текст).байты,
+        let показанныйТекст = рендер.текстДляПредъявления(текст)
+        let кадр = try рендер.кадрСтроки(показанныйТекст, выделение: 0..<0, ширина: размер.x, высота: размер.y,
+            размер: 24, х: 24, база: 48, поле: 24, границыUTF8: графемы.границы(показанныйТекст).байты,
             профильГрафем: графемы.идентичность)
         let устройство = кадр.растр.устройство
         let описание = MTLTextureDescriptor.texture2DDescriptor(pixelFormat: .bgra8Unorm,
@@ -964,7 +1005,7 @@ final class ОкноВводаFUMOS: NSWindowController, NSWindowDelegate, NSApp
     func проверитьМодельныйСеанс(восстановление: Bool) async throws {
         guard модельХолста != nil else { throw ПотокВводаFUMOS.Отказ.недоступен }
         let начало = "Reply exactly: ALPHA"
-        let правка = "\nNow reply just BETA."
+        let правка = "\nReply only: BETA 🙂"
         if !восстановление {
             полоса.вставить(начало)
             await обработка?.value
@@ -975,11 +1016,16 @@ final class ОкноВводаFUMOS: NSWindowController, NSWindowDelegate, NSApp
             полоса.вставить(String(правка.dropFirst()))
             await обработка?.value
             await задачаМодели?.value
+            if !повторCodex.isHidden {
+                FileHandle.standardError.write(Data((состояниеCodex.stringValue + "\n").utf8))
+                повторитьЗапросCodex()
+                await задачаМодели?.value
+            }
         } else {
             guard задачаМодели == nil else { throw ПотокВводаFUMOS.Отказ.неверныйОтвет }
         }
-        guard редакцияХолста == 2, полоса.string == начало + правка, текстРезультатаХолста == "BETA",
-              результатХолста.image != nil, запросХолста == редакцияЗапроса
+        guard редакцияХолста == 2, полоса.string == начало + правка, текстРезультатаХолста == "BETA 🙂",
+              результатХолста.image != nil, запросХолста == редакцияЗапроса, состояниеCodex.isHidden
         else { throw ПотокВводаFUMOS.Отказ.неверныйОтвет }
     }
 

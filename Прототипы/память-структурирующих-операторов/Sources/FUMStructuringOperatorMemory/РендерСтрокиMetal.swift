@@ -103,6 +103,19 @@ public struct РендерСтрокиMetal {
             размер: размер, х: х, база: база).растр
     }
 
+    /// Представление для холста с одним шрифтом. Исходные байты ответа хранит вызывающий код.
+    public func текстДляПредъявления(_ текст: String) -> String {
+        var результат = String.UnicodeScalarView()
+        for символ in текст.unicodeScalars {
+            if CharacterSet.newlines.contains(символ) || (шрифт.карта.глиф(символ) ?? 0) != 0 {
+                результат.append(символ)
+            } else {
+                результат.append(символ == "\t" ? " " : "?")
+            }
+        }
+        return String(результат)
+    }
+
     public func кадрСтроки(_ текст: String, выделение: Range<Int>, ширина: Int, высота: Int,
                           размер: Int, х: Int, база: Int, поле: Int = 0,
                           запрошеннаяПерваяСтрока: Int? = nil,

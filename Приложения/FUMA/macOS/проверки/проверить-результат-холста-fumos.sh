@@ -78,8 +78,9 @@ OBJ
 model_address=$(import_resource "$2/history" "$2/ресурс.obj")
 printf 'v 0 0 0\nf 1 2 3\n' > "$2/неверная.obj"
 invalid_model_address=$(import_resource "$2/history" "$2/неверная.obj")
+first_text=$'Первый результат 🙂.\nСледующая строка содержит табуляцию:\tтекст.\nЗдесь ответ продолжается обычными словами, чтобы проверить перенос и восстановление исходных байтов.'
 {
-    offer 0 21 text/plain 'Первый результат'
+    offer 0 21 text/plain "$first_text"
     offer 1 20 text/plain 'Запоздалый результат'
     offer 0 21 text/plain 'Результат со старым основанием'
     offer 1 21 model/gltf-binary 'Ресурс модели'
@@ -121,7 +122,15 @@ jq -se '. == [
 shopt -s nullglob
 revisions=("$2/history"/холст-*.json)
 graphs=("$2/history"/граф-холста-*.json)
-[[ ${#revisions[@]} == 6 && ${#graphs[@]} == 1 ]]
+[[ ${#revisions[@]} == 6 && ${#graphs[@]} == 1 ]] || exit 1
+jq -e --arg text "$first_text" '.["пакет"]["текст"] == $text' "${revisions[0]}" >/dev/null
+cp -R "$2/history" "$2/first-text-history"
+mkdir "$2/после-первого"
+for entry in "${revisions[@]:1}"; do
+    mv "$2/first-text-history/$(basename "$entry")" "$2/после-первого/"
+done
+"$editor" --проверить-восстановление-fumos-unix --история "$2/first-text-history" |
+    cmp <(printf 'FUMA:UNIX:INPUT:RESTORE:OK\n') -
 cp -R "$2/history" "$2/model-history"
 mv "$2/model-history/$(basename "${revisions[5]}")" "$2/после-модели.json"
 "$editor" --проверить-восстановление-модели-fumos-unix --история "$2/model-history" |
