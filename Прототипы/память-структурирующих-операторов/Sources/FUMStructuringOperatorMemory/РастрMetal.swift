@@ -106,7 +106,11 @@ public struct РастрMetal {
             }
             let начало = try точка(команды[0], 1)
             var p = начало
-            var новые: [SIMD4<Float>] = []
+            let первыеРёбра = рёбра.count
+            var принят = false
+            defer {
+                if !принят { рёбра.removeSubrange(первыеРёбра..<рёбра.count) }
+            }
             var минимум = начало
             var максимум = начало
             for (i, к) in команды.dropFirst().enumerated() {
@@ -118,18 +122,17 @@ public struct РастрMetal {
                 default: throw Ошибка.команда
                 }
                 if p != q || c != p {
-                    новые.append(SIMD4(p.x,p.y,q.x,q.y))
-                    новые.append(SIMD4(c.x,c.y,к.first == 2 ? 1 : 0,0))
+                    рёбра.append(SIMD4(p.x,p.y,q.x,q.y))
+                    рёбра.append(SIMD4(c.x,c.y,к.first == 2 ? 1 : 0,0))
                     минимум = SIMD2(min(минимум.x, q.x, c.x), min(минимум.y, q.y, c.y))
                     максимум = SIMD2(max(максимум.x, q.x, c.x), max(максимум.y, q.y, c.y))
                 }
                 p = q
             }
-            if !новые.isEmpty {
-                let диапазон = рёбра.count..<(рёбра.count + новые.count)
-                контуры.append(.init(рёбра: диапазон, минимум: минимум, максимум: максимум))
-                рёбра += новые
+            if первыеРёбра < рёбра.count {
+                контуры.append(.init(рёбра: первыеРёбра..<рёбра.count, минимум: минимум, максимум: максимум))
             }
+            принят = true
         }
     }
 
