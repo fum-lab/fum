@@ -73,6 +73,19 @@ if [[ ${1-} == --ревизия ]]; then
 else
     revision=$(git_read rev-parse --verify HEAD)
 fi
+cache=
+if [[ ${1-} == --каталог-сборки ]]; then
+    [[ ${2-} == /* && -d $2 ]] || {
+        printf 'Нужен существующий абсолютный каталог для кэша сборки.\n' >&2
+        exit 2
+    }
+    cache=$(cd -P "$2" && pwd)
+    if [[ $cache == "$root" || $cache == "$root/"* ]]; then
+        printf 'Каталог кэша должен быть вне дерева Git.\n' >&2
+        exit 2
+    fi
+    shift 2
+fi
 unix_default=false
 if [[ ${1-} == --основной-unix ]]; then
     [[ $(uname -m) == arm64 ]] || { printf 'Основной Unix-режим требует macOS ARM64.\n' >&2; exit 2; }
@@ -89,7 +102,12 @@ if [[ -e $destination || -L $destination ]]; then
 fi
 
 work=$(/usr/bin/mktemp -d "$parent/.fum-editor-build.XXXXXXXX")
-trap '/bin/rm -rf -- "$work"' EXIT
+lock=
+cleanup() {
+    /bin/rm -rf -- "$work"
+    if [[ -n $lock ]]; then /bin/rmdir -- "$lock"; fi
+}
+trap cleanup EXIT
 sources="$work/sources"
 stage="$work/FUMA.app"
 contents="$stage/Contents"
@@ -111,7 +129,24 @@ for path in "${resources[@]}"; do
     [[ -f "$contents/Resources/$path" && ! -L "$contents/Resources/$path" ]]
 done
 
-build=(/usr/bin/xcrun swift build --package-path "$sources/$mac" --jobs 3)
+build_sources=$sources
+scratch=$sources/$mac/.build
+if [[ -n $cache ]]; then
+    candidate_lock="$cache/.fum-editor-build-lock"
+    if ! /bin/mkdir "$candidate_lock"; then
+        printf 'Не удалось занять каталог кэша сборки: %s\n' "$cache" >&2
+        exit 2
+    fi
+    lock=$candidate_lock
+    build_sources="$cache/исходники-редактора"
+    scratch="$cache/swiftpm-редактор"
+    [[ ! -L $build_sources && ! -L $scratch ]] || exit 2
+    mkdir -p "$build_sources" "$scratch"
+    # Сравниваем байты, поскольку git archive меняет дату всех путей вместе.
+    # Без -t rsync сохраняет отметки времени неизменившихся файлов.
+    /usr/bin/rsync -rlpc --delete -- "$sources/" "$build_sources/"
+fi
+build=(/usr/bin/xcrun swift build --package-path "$build_sources/$mac" --scratch-path "$scratch" --jobs 3)
 "${build[@]}" --product fum-text-window -Xswiftc -warnings-as-errors >&2
 products=$("${build[@]}" --show-bin-path)
 cp "$products/fum-text-window" "$contents/MacOS/fum-text-window"

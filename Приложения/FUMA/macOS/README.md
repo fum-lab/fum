@@ -248,6 +248,19 @@ bash Приложения/FUMA/macOS/script/собрать-приложение-
   --основной-unix "$абсолютный_путь_к_FUMA_app"
 ```
 
+Для повторной упаковки используйте один выделенный каталог кэша
+вне Git. Скрипт обновляет зеркало исходников из указанной ревизии
+по содержимому, сохраняя отметки неизменённых файлов и кэш SwiftPM.
+Ресурсы и подпись собираются заново. При уже занятом каталоге
+сборка завершается отказом.
+
+```bash
+mkdir -p "$абсолютный_каталог_кэша"
+bash Приложения/FUMA/macOS/script/собрать-приложение-редактора.sh \
+  --ревизия "$oid" --каталог-сборки "$абсолютный_каталог_кэша" \
+  --основной-unix "$абсолютный_путь_к_новому_пакету"
+```
+
 Запуск без аргументов выбирает Unix-окно и отдельный каталог
 `История-FUMOS-Unix` в ~/Library/Application Support под идентификатором
 пакета. Команда `--редактор-macos` явно открывает прежний редактор
@@ -465,6 +478,6 @@ OpenGL.framework явно линкуется в SwiftPM и Xcode; обычный
 Механизм зависимости описан в [документации SwiftPM](https://github.com/swiftlang/swift-package-manager/blob/main/Sources/PackageManagerDocs/Documentation.docc/Dependencies/AddingSystemLibraryDependency.md). Машинные значения Xcode передаются снаружи; [xcconfig](https://developer.apple.com/documentation/xcode/adding-a-build-configuration-file-to-your-project) самостоятельно shell-команды не исполняет.
 
 <!-- FUM-MD-RECENCY:BEGIN -->
-<!-- last-content-edit: 2026-12-12 14:54:40 MSK -->
-<!-- content-sha256: sha256:9fa196615e459c4f11ae4f6b5b8c584b33f5dfef56076b0e90d64abd5a828146 -->
+<!-- last-content-edit: 2026-12-12 14:57:30 MSK -->
+<!-- content-sha256: sha256:384034fb4120f59741a35b6823ff6831fe9461419cd6a887bcaba070b8d1233e -->
 <!-- FUM-MD-RECENCY:END -->
