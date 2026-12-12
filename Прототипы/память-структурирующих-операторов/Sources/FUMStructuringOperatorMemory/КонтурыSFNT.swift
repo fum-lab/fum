@@ -732,7 +732,7 @@ public struct КонтурыSFNT: Sendable {
             guard let ответ = данные[номер] else { throw Ошибка.отсутствует }
             return try прочитать(ответ.0, метрики: ответ.1).глиф
         }
-        guard (2...4).contains(номера.count) else {
+        guard Self.размерыГруппы.contains(номера.count) else {
             return try собратьМодель(строка, вычислить: прочитатьГлиф)
         }
         // Ошибки извлекаются при сборке в порядке скаляров, включая проверку лимита точек.
@@ -744,10 +744,12 @@ public struct КонтурыSFNT: Sendable {
         }
     }
 
+    private static let размерыГруппы = 2...8
+
     static func группаГлифов<T: Sendable>(_ номера: [UInt16],
         вычислить: @Sendable (UInt16) throws -> T) -> [Result<T, Error>] {
         #if canImport(os)
-        if (2...4).contains(номера.count) {
+        if Self.размерыГруппы.contains(номера.count) {
             let ячейки = номера.map { _ in OSAllocatedUnfairLock(initialState: Result<T, Error>.failure(Ошибка.повреждение)) }
             DispatchQueue.concurrentPerform(iterations: номера.count) { i in
                 let ответ = Result { try вычислить(номера[i]) }
