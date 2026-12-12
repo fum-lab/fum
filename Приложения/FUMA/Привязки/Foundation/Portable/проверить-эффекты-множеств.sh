@@ -11,19 +11,38 @@ if [[ $family == --чужие-курсоры ]]; then
     shift
     inputs="$dir/Индексы/проверка.jsonl"
     expected="$dir/Индексы/ожидание.jsonl"
-    ids='["116","117","120"]'
+    # Int64 передаётся текстом без округления в jq. После входа 59 последний элемент равен 4.
+    changes='{
+      "14":{"1":"9223372036854775806"},
+      "43":{"2":"9223372036854775805"},
+      "44":{"2":"-1"},
+      "45":{"2":"9223372036854775805"},
+      "49":{"2":"9223372036854775806"},
+      "63":{"2":"9223372036854775806"},
+      "65":{"3":"9223372036854775802"},
+      "78":{"2":"-1"},
+      "79":{"2":"2"},
+      "107":{"2":"@lastCursor"},
+      "116":{"2":"@emptyCursor"},
+      "117":{"2":"@emptyCursor"},
+      "120":{"2":"@emptyCursor"}
+    }'
+    ids=$(jq -ces --argjson changes "$changes" '
+      map(select(.id as $i | $changes|has($i))) |
+      if (map(.id)|sort)==($changes|keys) then map(.id)-["43","45"]
+      else error("Нет граничных входов IndexSet") end' "$inputs")
     if [[ $translated == --пары ]]; then
         jq -cse --argjson ids "$ids" '
           map(select(.id as $i | $ids|index($i))) |
-          if map(.id)==$ids then map([."операция","FUMA.IndexSet.1"]) else error("Нет сравнений курсоров") end' "$inputs"
+          if map(.id)==$ids then map([."операция","FUMA.IndexSet.1"]) else error("Нет проб IndexSet") end' "$inputs"
         exit
     fi
     rows=$(jq -cS --argjson ids "$ids" '
       if .id as $i | $ids|index($i) then {id,"ошибка":"ошибка-api","сбой":{"домен":"FUMA.IndexSet","код":1}}
-      else . end' "$expected")
+      elif .id=="45" then ."результат"="9223372036854775805" else . end' "$expected")
     verify(){
-      jq -c --argjson ids "$ids" '
-        if .id as $i | $ids|index($i) then ."аргументы"."2"="@emptyCursor" else . end' "$inputs" |
+      jq -c --argjson changes "$changes" '
+        .id as $i | if $changes|has($i) then ."аргументы" += $changes[$i] else . end' "$inputs" |
         "$@" | jq -cSe -s -f "$dir/сверить-хеши.jq" | cmp <(printf '%s\n' "$rows") -
     }
     verify "$@" "$fum" --поток-нативных-вызовов
