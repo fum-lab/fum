@@ -143,7 +143,7 @@ struct СеансПроверки {
         try записать(["jsonrpc": "2.0", "method": "notifications/initialized"])
         let список = try запрос("tools/list")
         let имена = (список["tools"] as? [Объект] ?? []).compactMap { $0["name"] as? String }
-        guard Set(имена) == ["editor_layout", "editor_viewport", "editor_test_scroll", "editor_test_key", "editor_test_history_move", "editor_selection", "editor_restore_selection", "editor_search_history", "editor_preview_selective_undo", "editor_apply_selective_undo",
+        guard Set(имена) == ["editor_layout", "editor_viewport", "editor_test_scroll", "editor_test_key", "editor_measure_test_queue", "editor_test_history_move", "editor_selection", "editor_restore_selection", "editor_search_history", "editor_preview_selective_undo", "editor_apply_selective_undo",
             "editor_read_board", "editor_read_board_feed", "editor_read_frame_episode", "editor_read_frame_feed", "editor_read_version_feed", "editor_read_history_slice", "editor_replay_input",
             "editor_replay_input_record", "editor_read_size_feed", "editor_replay_scroll", "editor_replay_layout", "editor_measure_input",
             "editor_test_surface", "editor_test_attention", "editor_test_attention_context", "editor_test_delayed_pointer",
@@ -760,6 +760,18 @@ func проверитьРостИстории(_ программа: URL, кор�
                         "coalesced": объединитьКадры, "adaptive": штатнаяОчередь])
                     guard let кадр = ответ["frame"] as? Int else { throw ОтказПроверки.результат("кадр серии AppKit") }
                     try сеанс.ждатьКадр(кадр)
+                    let замер = try сеанс.инструмент("editor_measure_test_queue", ["frame": кадр])
+                    guard замер["measuredKeys"] as? Int == 8,
+                          let раскладкаНс = замер["maskNs"] as? Int, раскладкаНс > 0,
+                          let записьНс = замер["writeNs"] as? Int, записьНс > 0,
+                          let синхронизацияНс = замер["syncNs"] as? Int, синхронизацияНс > 0,
+                          let числоСинхронизаций = замер["syncCount"] as? Int, числоСинхронизаций >= 8 else {
+                        throw ОтказПроверки.результат("замер раскладки и записи всей пачки AppKit")
+                    }
+                    маска += раскладкаНс
+                    запись += записьНс
+                    синхронизация += синхронизацияНс
+                    синхронизаций += числоСинхронизаций
                     последнийКадр = кадр
                     continue
                 }
@@ -819,8 +831,8 @@ func проверитьРостИстории(_ программа: URL, кор�
             }
             строки.append("Окно ввода \(индекс): \(клавишВОкне) клавиш, "
                 + "\(после.разность(с: предыдущий)), доступно на томе \(после.доступноНаТоме) байт, \(длительность)."
-                + (очередьAppKit ? "" : " Маска \(маска) нс, обработка \(обработка) нс, "
-                + "запись \(запись) нс, синхронизация \(синхронизация) нс (\(синхронизаций) вызовов)."))
+                + (очередьAppKit ? " Подготовка раскладки \(маска) нс, " : " Маска \(маска) нс, обработка \(обработка) нс, ")
+                + "запись \(запись) нс, синхронизация \(синхронизация) нс (\(синхронизаций) вызовов).")
             предыдущий = после
             вывестиСерии(индекс)
         }

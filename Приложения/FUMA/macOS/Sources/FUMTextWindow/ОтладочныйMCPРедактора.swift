@@ -321,6 +321,8 @@ struct ОтладочныйMCPРедактора {
                 "inputSchema": объект(["count": ["type": "integer", "minimum": 1, "maximum": 8],
                                       "queued": ["type": "boolean"], "coalesced": ["type": "boolean"],
                                       "boundary": ["type": "string", "enum": ["enter", "escape", "up"]], "adaptive": ["type": "boolean"]])])
+            схемы.append(["name": "editor_measure_test_queue", "description": "Замер последней завершённой серии AppKit",
+                "inputSchema": объект(["frame": ["type": "integer", "minimum": 1]], обязательные: ["frame"])])
             схемы.append(["name": "editor_test_history_move", "description": "Проверить отмену или повтор изолированного редактора",
                 "inputSchema": объект(["command": ["type": "string", "enum": ["отменить", "повторить"]]], обязательные: ["command"])])
             схемы.append(["name": "editor_test_scroll", "description": "Подать событие колеса изолированному окну",
@@ -423,6 +425,15 @@ struct ОтладочныйMCPРедактора {
                 }
                 return результатИнструмента(id, "Проверочный ввод принят", ответ)
             } catch { return отказИнструмента(id, "Ввод тестовой поверхности: \(error)") }
+        case "editor_measure_test_queue" where сеанс.изолированнаяПроверкаMCP:
+            guard Set(аргументы.keys) == ["frame"], let кадр = аргументы["frame"] as? Int,
+                  let замер = сеанс.замерСерииAppKit, замер.кадр == кадр else {
+                return отказИнструмента(id, "У серии AppKit нет полного замера")
+            }
+            return результатИнструмента(id, "Замер серии AppKit", ["frame": замер.кадр,
+                "measuredKeys": замер.клавиш, "maskNs": замер.раскладкаНс,
+                "writeNs": замер.история.записьНс, "syncNs": замер.история.синхронизацияНс,
+                "syncCount": замер.история.синхронизаций])
         case "editor_test_history_move" where сеанс.изолированнаяПроверкаMCP:
             do {
                 guard Set(аргументы.keys) == ["command"], let имя = аргументы["command"] as? String,
