@@ -5,7 +5,7 @@ import os
 import Virtualization
 
 private enum ProbeError: Error {
-    case arguments, guest, timeout, event
+    case arguments, guest, timeout, event, sessionCloseTimeout
     case initialInputUnavailable(reports: Int, stopped: Bool)
     case frameTimeout(expected: String, requests: Int, reports: Int, captured: Bool, stopped: Bool)
 }
@@ -44,14 +44,25 @@ private final class WindowInputDevice: NSObject, VZCustomVirtioDeviceConfigurati
     var capacityReached: Bool { input.withLock { $0.saturated || $0.packets.count == 30 } }
 
     func finishSession() {
-        let closing = input.withLock { state in
-            guard !state.complete else { return false }
+        let discarded: [[UInt8]]? = input.withLock { state in
+            guard !state.complete else { return nil }
             state.complete = true
             let last = state.sealedEnds.last ?? 0
+            let pending = Array(state.packets[last...])
             state.packets.removeSubrange(last..<state.packets.count)
-            return true
+            return pending
         }
-        if closing { ready.signal() }
+        guard let discarded else { return }
+        ready.signal()
+        guard typedReports, !discarded.isEmpty else { return }
+        // Текстовые данные остаются вне диагностики. Нужны только состояния аккорда.
+        let chord = discarded.compactMap { report -> String? in
+            guard report.count == 16, report[0] == 0 else { return nil }
+            let keys = Array(report[10..<16])
+            return "Пробел=\(keys.contains(44) ? 1 : 0),Command=\(report[8] & 8 == 8 ? 1 : 0),J=\(keys.contains(13) ? 1 : 0)"
+        }.joined(separator: " → ")
+        FileHandle.standardError.write(Data(
+            "Незавершённые отчёты Apple VM при закрытии: \(discarded.count). \(chord)\n".utf8))
     }
 
     func append(_ packet: [UInt8], kind: UInt8 = 0, released: Bool = false) {
@@ -191,6 +202,9 @@ private final class InputView: NSView {
         let pressed = sides & UInt(NX_DEVICELCMDKEYMASK) != 0
             || (sides == 0 && event.modifierFlags.contains(.command))
         guard command != pressed else { return }
+        // Если AppKit пропустил отпускание J, передаём его до отпускания
+        // Command. Гостевой журнал принимает по одному переходу в отчёте.
+        if !pressed, spaceUsedForChord, keys.remove(13) != nil { emitReport() }
         command = pressed
         emitReport()
     }
@@ -265,12 +279,16 @@ private final class InputView: NSView {
 @available(macOS 27.0, *)
 @MainActor private final class SessionWindow: NSObject, NSWindowDelegate {
     private let device: WindowInputDevice
+    private(set) var closeDeadline: ContinuousClock.Instant?
 
     init(device: WindowInputDevice) { self.device = device }
 
     func windowShouldClose(_ sender: NSWindow) -> Bool {
-        sender.title = "FUMA ARM64 — сохранение журнала"
-        device.finishSession()
+        if closeDeadline == nil {
+            closeDeadline = ContinuousClock.now.advanced(by: .seconds(5))
+            sender.title = "FUMA ARM64 — сохранение журнала"
+            device.finishSession()
+        }
         return false
     }
 }
@@ -315,16 +333,18 @@ struct KeyboardProbe {
     }
 
     @available(macOS 27.0, *)
-    @MainActor private static func checkTextReports() throws {
+    @MainActor private static func checkTextReports(chordReports: URL?) throws {
         let device = WindowInputDevice(reportCount: 0, inputTimeout: 1, waitForRelease: false, typedReports: true)
         let view = InputView(device, pointer: false, keyboard: true, optionLayout: try loadOptionLayout())
-        func key(_ code: Int, _ text: String, _ flags: NSEvent.ModifierFlags = [], pressed: Bool = true) throws {
+        func key(_ code: Int, _ text: String, _ flags: NSEvent.ModifierFlags = [], pressed: Bool = true,
+                 to target: InputView? = nil) throws {
             guard let event = NSEvent.keyEvent(with: pressed ? .keyDown : .keyUp, location: .zero, modifierFlags: flags,
                 timestamp: 0, windowNumber: 0, context: nil, characters: text,
                 charactersIgnoringModifiers: text, isARepeat: false, keyCode: UInt16(code)) else {
                 throw ProbeError.event
             }
-            if pressed { view.keyDown(with: event) } else { view.keyUp(with: event) }
+            let receiver = target ?? view
+            if pressed { receiver.keyDown(with: event) } else { receiver.keyUp(with: event) }
         }
         try key(kVK_ANSI_4, "4")
         try key(kVK_ANSI_J, "∆", .option)
@@ -355,14 +375,45 @@ struct KeyboardProbe {
         }
         let leftDown: [UInt8] = [0, 0, 0, 0, 0, 0, 0, 0, 8, 0, 0, 0, 0, 0, 0, 0]
         guard device.receivedReports == Data(expected + leftDown + released) else { throw ProbeError.event }
+        try key(kVK_Space, " ")
+        device.finishSession()
+        guard device.receivedReports == Data(expected + leftDown + released) else { throw ProbeError.event }
+
+        let chord = WindowInputDevice(reportCount: 0, inputTimeout: 1, waitForRelease: false, typedReports: true)
+        let chordView = InputView(chord, pointer: false, keyboard: true, optionLayout: try loadOptionLayout())
+        func sendCommand(_ flags: UInt) throws {
+            guard let event = NSEvent.keyEvent(with: .flagsChanged, location: .zero,
+                modifierFlags: NSEvent.ModifierFlags(rawValue: flags), timestamp: 0, windowNumber: 0,
+                context: nil, characters: "", charactersIgnoringModifiers: "", isARepeat: false,
+                keyCode: UInt16(kVK_Command)) else { throw ProbeError.event }
+            chordView.flagsChanged(with: event)
+        }
+        try key(kVK_Space, " ", to: chordView)
+        try sendCommand(command | left)
+        try key(kVK_ANSI_J, "j", .command, to: chordView)
+        // AppKit иногда поглощает keyUp для Command+J.
+        try sendCommand(0)
+        try key(kVK_Space, " ", pressed: false, to: chordView)
+        try key(kVK_ANSI_X, "x", to: chordView)
+        let spaceCommand: [UInt8] = [0, 0, 0, 0, 0, 0, 0, 0, 8, 0, 44, 0, 0, 0, 0, 0]
+        let allDown: [UInt8] = [0, 0, 0, 0, 0, 0, 0, 0, 8, 0, 13, 44, 0, 0, 0, 0]
+        let close = SessionWindow(device: chord)
+        let window = NSWindow(contentRect: .zero, styleMask: [.titled, .closable], backing: .buffered, defer: true)
+        guard !close.windowShouldClose(window), let closeDeadline = close.closeDeadline,
+              !close.windowShouldClose(window), close.closeDeadline == closeDeadline, chord.complete,
+              chord.receivedReports == Data(spaceDown + spaceCommand + allDown + spaceCommand + spaceDown + released + textReport(0x78))
+        else { throw ProbeError.event }
+        if let chordReports { try chord.receivedReports.write(to: chordReports, options: .withoutOverwriting) }
         print("FUMA:VZ:TEXT:OK")
     }
 
     @available(macOS 27.0, *)
     @MainActor private static func run() async throws {
         let arguments = CommandLine.arguments
-        if arguments.dropFirst().elementsEqual(["--проверить-символьные-отчёты"]) {
-            try checkTextReports()
+        if arguments.dropFirst().first == "--проверить-символьные-отчёты" {
+            guard arguments.count == 2 || (arguments.count == 3 && arguments[2].hasPrefix("/"))
+            else { throw ProbeError.arguments }
+            try checkTextReports(chordReports: arguments.count == 3 ? URL(fileURLWithPath: arguments[2]) : nil)
             return
         }
         let modeArgument = arguments.count == 4 ? arguments[3] : nil
@@ -567,6 +618,10 @@ struct KeyboardProbe {
                         try device.receivedReports.write(to: reports, options: .atomic)
                     }
                 }
+            }
+            if let closeDeadline = sessionWindow?.closeDeadline, ContinuousClock.now >= closeDeadline {
+                if machine.canStop { try await machine.stop() }
+                throw ProbeError.sessionCloseTimeout
             }
             guard ContinuousClock.now < deadline else {
                 if machine.canStop { try await machine.stop() }
