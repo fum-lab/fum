@@ -38,4 +38,18 @@ jq -se '. == [
 ]' "$2/квитанции.jsonl" >/dev/null
 "$editor" --сверить-историю-fumos-unix --история "$2/history" |
     cmp <(printf 'FUMA:UNIX:INPUT:HISTORY:OK 21\n') -
+"$editor" --проверить-восстановление-холста-fumos-unix --история "$2/history" |
+    cmp <(printf 'FUMA:UNIX:CANVAS:RESTORE:OK\n') -
+shopt -s nullglob
+revisions=("$2/history"/холст-*.json)
+graphs=("$2/history"/граф-холста-*.json)
+[[ ${#revisions[@]} == 2 && ${#graphs[@]} == 1 ]]
+cp -R "$2/history" "$2/подмена"
+entry="$2/подмена/$(basename "${revisions[0]}")"
+jq '.["пакет"]["текст"] = "Подмена"' "$entry" > "$2/подмена.json"
+mv "$2/подмена.json" "$entry"
+outcome=0
+"$editor" --проверить-восстановление-холста-fumos-unix --история "$2/подмена" \
+    > "$2/подмена.stdout" 2> "$2/подмена.stderr" || outcome=$?
+[[ $outcome == 2 && ! -s "$2/подмена.stdout" ]]
 printf 'FUMA:UNIX:CANVAS:RESULT:OK\n'

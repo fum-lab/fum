@@ -325,9 +325,15 @@ final class ОкноВводаFUMOS: NSWindowController, NSWindowDelegate, NSApp
         let ресурс: РесурсРезультата
     }
 
-    private struct ПакетРезультата: Decodable {
+    private struct ПакетРезультата: Codable {
         let предложение: ПредложениеРезультата
         let текст: String?
+    }
+
+    private struct ЗаписьРезультата: Codable {
+        let редакция: Int
+        let sha256Графа: String
+        let пакет: ПакетРезультата
     }
 
     private struct ВходПерехода: Encodable {
@@ -340,10 +346,72 @@ final class ОкноВводаFUMOS: NSWindowController, NSWindowDelegate, NSApp
         var отказ: String? = nil
     }
 
-    func обслужитьРезультатыХолста() async throws {
+    private static func принять(_ предложение: ПредложениеРезультата, редакция: Int, запрос: Int,
+                               граф: ОпределениеОператора) throws -> КвитанцияРезультата {
+        let вход = ВходПерехода(текущаяРедакцияХолста: редакция,
+            текущаяРедакцияЗапроса: запрос, предложение: предложение)
+        let данные = try JSONEncoder().encode(вход)
+        let результат = try AutomationExecutor.выполнить(граф,
+            вход: .текст(String(decoding: данные, as: UTF8.self))).результат
+        guard case .текст(let json) = результат else { throw ПотокВводаFUMOS.Отказ.неверныйОтвет }
+        return try JSONDecoder().decode(КвитанцияРезультата.self, from: Data(json.utf8))
+    }
+
+    private func предъявитьРезультат(_ изображение: NSImage, текст: String, редакция: Int) {
+        результатХолста.image = изображение
+        текстРезультатаХолста = текст
+        редакцияХолста = редакция
+        if let рамка = window?.contentView?.bounds {
+            полоса.frame = NSRect(x: 0, y: 0, width: рамка.width, height: min(160, рамка.height))
+            полоса.autoresizingMask = [.width, .maxYMargin]
+        }
+    }
+
+    func восстановитьХолст() throws {
+        guard let журнал else { return }
+        let число = try журнал.редакцииХолста()
+        guard число > 0 else { return }
+        var последнийТекст = ""
+        var предыдущийЗапрос = 0
+        let определение = try Self.байтыГрафаХолста()
+        let отпечаток = Self.отпечаток(определение)
+        let архивныйГраф = try журнал.графХолста(отпечаток: отпечаток)
+        guard архивныйГраф == определение else { throw ПотокВводаFUMOS.Отказ.неверныйОтвет }
+        let граф = try ОпределениеОператора.разобрать(архивныйГраф)
+        for редакция in 1...число {
+            let запись = try JSONDecoder().decode(ЗаписьРезультата.self, from: журнал.результатХолста(редакция))
+            let предложение = запись.пакет.предложение
+            let запрос = предложение.запрос
+            guard запись.редакция == редакция, запись.sha256Графа == отпечаток,
+                  запрос >= предыдущийЗапрос, запрос <= редакцияЗапроса,
+                  предложение.ресурс.формат == "text/plain", let текст = запись.пакет.текст,
+                  предложение.ресурс.адрес == Self.адресТекста(текст)
+            else { throw ПотокВводаFUMOS.Отказ.неверныйОтвет }
+            if запрос > 0 {
+                let снимокЗапроса = Data(try журнал.прочитать(запрос).suffix(512))
+                let до = запрос > 1 ? Data(try журнал.прочитать(запрос - 1).suffix(512)) : Self.пустойСнимок
+                guard Data(try Self.прочитатьСнимок(снимокЗапроса).текст.utf8)
+                    != Data(try Self.прочитатьСнимок(до).текст.utf8)
+                else { throw ПотокВводаFUMOS.Отказ.неверныйОтвет }
+            }
+            guard try Self.принять(предложение, редакция: редакция - 1, запрос: запрос, граф: граф).редакция == редакция
+            else { throw ПотокВводаFUMOS.Отказ.неверныйОтвет }
+            предыдущийЗапрос = запрос
+            последнийТекст = текст
+        }
+        предъявитьРезультат(try кадрРезультатаMetal(последнийТекст), текст: последнийТекст, редакция: число)
+    }
+
+    private static func байтыГрафаХолста() throws -> Data {
         guard let ресурс = Bundle.main.resourceURL?.appending(path: "fuma/packages/переход-сцены/результат-холста.json")
         else { throw ПотокВводаFUMOS.Отказ.недоступен }
-        let граф = try ОпределениеОператора.разобрать(Data(contentsOf: ресурс))
+        return try Data(contentsOf: ресурс)
+    }
+
+    func обслужитьРезультатыХолста() async throws {
+        let байтыГрафа = try Self.байтыГрафаХолста()
+        let sha256Графа = Self.отпечаток(байтыГрафа)
+        let граф = try ОпределениеОператора.разобрать(байтыГрафа)
         let декодировщик = JSONDecoder()
         let кодировщик = JSONEncoder()
         var строка = Data()
@@ -357,26 +425,18 @@ final class ОкноВводаFUMOS: NSWindowController, NSWindowDelegate, NSApp
             let ответ: КвитанцияРезультата
             do {
                 let пакет = try декодировщик.decode(ПакетРезультата.self, from: строка)
-                let вход = ВходПерехода(текущаяРедакцияХолста: редакцияХолста,
-                    текущаяРедакцияЗапроса: редакцияЗапроса, предложение: пакет.предложение)
-                let данные = try кодировщик.encode(вход)
-                let результат = try AutomationExecutor.выполнить(граф,
-                    вход: .текст(String(decoding: данные, as: UTF8.self))).результат
-                guard case .текст(let json) = результат else { throw ПотокВводаFUMOS.Отказ.неверныйОтвет }
-                let переход = try декодировщик.decode(КвитанцияРезультата.self, from: Data(json.utf8))
+                let переход = try Self.принять(пакет.предложение, редакция: редакцияХолста,
+                    запрос: редакцияЗапроса, граф: граф)
                 if let редакция = переход.редакция {
                     let ресурс = пакет.предложение.ресурс
                     if ресурс.формат != "text/plain" {
                         ответ = КвитанцияРезультата(отказ: "формат-не-предъявляется")
                     } else if let текст = пакет.текст, Self.адресТекста(текст) == ресурс.адрес {
                         if let изображение = try? кадрРезультатаMetal(текст) {
-                            результатХолста.image = изображение
-                            текстРезультатаХолста = текст
-                            редакцияХолста = редакция
-                            if let рамка = window?.contentView?.bounds {
-                                полоса.frame = NSRect(x: 0, y: 0, width: рамка.width, height: min(160, рамка.height))
-                                полоса.autoresizingMask = [.width, .maxYMargin]
-                            }
+                            try журнал?.сохранитьГрафХолста(байтыГрафа, отпечаток: sha256Графа)
+                            let запись = ЗаписьРезультата(редакция: редакция, sha256Графа: sha256Графа, пакет: пакет)
+                            try журнал?.сохранитьРезультатХолста(кодировщик.encode(запись), редакция: редакция)
+                            предъявитьРезультат(изображение, текст: текст, редакция: редакция)
                             ответ = переход
                         } else {
                             ответ = КвитанцияРезультата(отказ: "отказ-кадра-metal")
@@ -400,7 +460,11 @@ final class ОкноВводаFUMOS: NSWindowController, NSWindowDelegate, NSApp
     }
 
     private static func адресТекста(_ текст: String) -> String {
-        "sha256:" + SHA256.hash(data: Data(текст.utf8)).map { String(format: "%02x", $0) }.joined()
+        "sha256:" + отпечаток(Data(текст.utf8))
+    }
+
+    private static func отпечаток(_ данные: Data) -> String {
+        SHA256.hash(data: данные).map { String(format: "%02x", $0) }.joined()
     }
 
     private func кадрРезультатаMetal(_ текст: String) throws -> NSImage {

@@ -42,13 +42,19 @@ final class ЖурналВводаFUMOS {
 
     private static func прочитатьФайл(_ номер: Int, в каталог: URL) throws -> Data {
         let файл = каталог.appending(path: имя(номер))
+        let байты = try прочитатьБайты(файл, предел: 1024)
+        guard байты.count == 1024 else { throw ПотокВводаFUMOS.Отказ.неверныйОтвет }
+        return байты
+    }
+
+    private static func прочитатьБайты(_ файл: URL, предел: Int) throws -> Data {
         let дескриптор = open(файл.path, O_RDONLY | O_NOFOLLOW | O_NONBLOCK)
         guard дескриптор >= 0 else { throw POSIXError(POSIXErrorCode(rawValue: errno) ?? .EIO) }
         let канал = FileHandle(fileDescriptor: дескриптор, closeOnDealloc: true)
         defer { try? канал.close() }
         var свойства = stat()
         guard fstat(дескриптор, &свойства) == 0, свойства.st_mode & S_IFMT == S_IFREG,
-              let байты = try канал.read(upToCount: 1025), байты.count == 1024
+              let байты = try канал.read(upToCount: предел + 1), байты.count <= предел
         else { throw ПотокВводаFUMOS.Отказ.неверныйОтвет }
         return байты
     }
@@ -128,6 +134,45 @@ final class ЖурналВводаFUMOS {
         guard !FileManager.default.fileExists(atPath: файл.path) else { throw POSIXError(.EEXIST) }
         try (ввод + снимок).write(to: файл, options: .atomic)
         номер = следующий
+    }
+
+    func результатХолста(_ редакция: Int) throws -> Data {
+        try Self.прочитатьБайты(каталог.appending(path: Self.имяРезультата(редакция)), предел: 16_384)
+    }
+
+    func редакцииХолста() throws -> Int {
+        let имена = try FileManager.default.contentsOfDirectory(atPath: каталог.path)
+            .filter { $0.hasPrefix("холст-") && $0.hasSuffix(".json") }.sorted()
+        guard имена.enumerated().allSatisfy({ (индекс, имя) in имя == Self.имяРезультата(индекс + 1) })
+        else { throw ПотокВводаFUMOS.Отказ.неверныйОтвет }
+        return имена.count
+    }
+
+    func сохранитьРезультатХолста(_ данные: Data, редакция: Int) throws {
+        let файл = каталог.appending(path: Self.имяРезультата(редакция))
+        guard !FileManager.default.fileExists(atPath: файл.path) else { throw POSIXError(.EEXIST) }
+        try данные.write(to: файл, options: .atomic)
+    }
+
+    func графХолста(отпечаток: String) throws -> Data {
+        guard отпечаток.utf8.count == 64,
+              отпечаток.utf8.allSatisfy({ (48...57).contains($0) || (97...102).contains($0) })
+        else { throw ПотокВводаFUMOS.Отказ.неверныйОтвет }
+        return try Self.прочитатьБайты(каталог.appending(path: "граф-холста-\(отпечаток).json"), предел: 65_536)
+    }
+
+    func сохранитьГрафХолста(_ данные: Data, отпечаток: String) throws {
+        do {
+            guard try графХолста(отпечаток: отпечаток) == данные
+            else { throw ПотокВводаFUMOS.Отказ.неверныйОтвет }
+        } catch let ошибка as POSIXError where ошибка.code == .ENOENT {
+            let файл = каталог.appending(path: "граф-холста-\(отпечаток).json")
+            try данные.write(to: файл, options: .atomic)
+        }
+    }
+
+    private static func имяРезультата(_ редакция: Int) -> String {
+        String(format: "холст-%020lld.json", Int64(редакция))
     }
 
     private static func имя(_ номер: Int) -> String {
