@@ -87,6 +87,12 @@ jq -cn --arg prefix "$prefix" --argjson keys "$keys" --argjson exact "$exact" '
        else null end) |
       if . == null then {"состояние":"неизвестно"}
       else {"состояние":"проверка-IndexSet","FUMA.IndexSet.1":.} end;
+    def url_failure:
+      if . == "Foundation.URL.init(fileReferenceLiteralResourceName:String)" then
+        {"состояние":"проверка-ресурса-URL","FUMA.Bundle.1":"пустое-имя-нуль-или-ресурс-не-найден"}
+      elif . == "FUMA.URLError.Code.fromKnownRawValue(Int) throws" then
+        {"состояние":"проверка-кода-ошибки-URL","FUMA.URLError.Code.1":"код-вне-известного-набора"}
+      else {"состояние":"неизвестно"} end;
     def calendar_effect:
       if test("^Foundation[.]Calendar[.](Component|Identifier)[.][a-zA-Z0-9]+[(][)]$") or
          test("^Foundation[.]Calendar[.](Component|Identifier)[.](!=|==)[(]") then
@@ -144,6 +150,7 @@ jq -cn --arg prefix "$prefix" --argjson keys "$keys" --argjson exact "$exact" '
     end) and
     ($pages | map(.["функции"][]) | (map(.["операция"]) | sort) == $keys and
       all(.[]; .["эффекты"] as $effect |
+        (($family != "URL" and $family != "URLError") or .["отказы"] == (.["операция"] | url_failure)) and
         ($family != "IndexSet" or .["отказы"] == (.["операция"] | index_failure)) and
         if $family == "URLResourceKey" then
           $effect == (.["операция"] | ltrimstr("Foundation.URLResourceKey.") |
