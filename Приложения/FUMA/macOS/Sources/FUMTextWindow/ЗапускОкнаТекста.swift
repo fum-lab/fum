@@ -125,29 +125,61 @@ enum ЗапускОкнаТекста {
                     каталог = аргументы.count >= 3 ? URL(filePath: аргументы[2], directoryHint: .isDirectory) : nil
                 }
                 let окно = try ОкноВводаFUMOS(исполнитель: исполнитель, каталог: каталог)
-                try await окно.восстановить()
-                try await окно.восстановитьХолст()
-                let имяВерсии = Bundle.main.object(forInfoDictionaryKey: "FUMACodexVersion") as? String ?? "0.174.0"
-                if штатныйЗапускUnix || пробаМодели || пробаПовтораМодели || пробаЗаменыЗапроса,
-                   let cli = Bundle.main.object(forInfoDictionaryKey: "FUMACodexExecutable") as? String,
-                   cli.hasPrefix("/"),
-                   let профиль = Bundle.main.url(forResource: "Профиль-Codex", withExtension: "json") {
-                    guard let версия = CodexCLIContinuation.Version(rawValue: имяВерсии)
-                    else { throw ПотокВводаFUMOS.Отказ.неверныйЗапрос }
-                    let модель = CodexCLIContinuation(executable: URL(filePath: cli),
-                        catalog: try Data(contentsOf: профиль), version: версия)
-                    try окно.подключитьМодель(модель)
+                func подготовитьОкно() async throws {
+                    try await окно.восстановить()
+                    try await окно.восстановитьХолст()
+                    let имяВерсии = Bundle.main.object(forInfoDictionaryKey: "FUMACodexVersion") as? String ?? "0.174.0"
+                    if штатныйЗапускUnix || пробаМодели || пробаПовтораМодели || пробаЗаменыЗапроса,
+                       let cli = Bundle.main.object(forInfoDictionaryKey: "FUMACodexExecutable") as? String,
+                       cli.hasPrefix("/"),
+                       let профиль = Bundle.main.url(forResource: "Профиль-Codex", withExtension: "json") {
+                        guard let версия = CodexCLIContinuation.Version(rawValue: имяВерсии)
+                        else { throw ПотокВводаFUMOS.Отказ.неверныйЗапрос }
+                        let модель = CodexCLIContinuation(executable: URL(filePath: cli),
+                            catalog: try Data(contentsOf: профиль), version: версия)
+                        try окно.подключитьМодель(модель)
+                    }
+                    if штатныйЗапускUnix || пробаИзменения,
+                       let cli = Bundle.main.object(forInfoDictionaryKey: "FUMACodexExecutable") as? String,
+                       let дерево = Bundle.main.object(forInfoDictionaryKey: "FUMAChangeWorktree") as? String,
+                       cli.hasPrefix("/"), дерево.hasPrefix("/") {
+                        guard let версия = CodexCLIContinuation.Version(rawValue: имяВерсии)
+                        else { throw ПотокВводаFUMOS.Отказ.неверныйЗапрос }
+                        окно.подключитьИзменениеFUMA(ИзменениеFUMA(
+                            codex: URL(filePath: cli), дерево: URL(filePath: дерево, directoryHint: .isDirectory),
+                            версия: версия))
+                    }
                 }
-                if штатныйЗапускUnix || пробаИзменения,
-                   let cli = Bundle.main.object(forInfoDictionaryKey: "FUMACodexExecutable") as? String,
-                   let дерево = Bundle.main.object(forInfoDictionaryKey: "FUMAChangeWorktree") as? String,
-                   cli.hasPrefix("/"), дерево.hasPrefix("/") {
-                    guard let версия = CodexCLIContinuation.Version(rawValue: имяВерсии)
-                    else { throw ПотокВводаFUMOS.Отказ.неверныйЗапрос }
-                    окно.подключитьИзменениеFUMA(ИзменениеFUMA(
-                        codex: URL(filePath: cli), дерево: URL(filePath: дерево, directoryHint: .isDirectory),
-                        версия: версия))
+                if команда == "--окно-fumos-unix" || команда == "--проверить-предъявление-fumos-unix" {
+                    // После await восстановление продолжается на главной очереди.
+                    // Вложенный run() там задержал бы все следующие задачи ввода.
+                    let приложение = NSApplication.shared
+                    приложение.setActivationPolicy(.regular)
+                    Task { @MainActor in
+                        do {
+                            try await подготовитьОкно()
+                            приложение.delegate = окно
+                            окно.добавитьМенюИзменения(приложение)
+                            окно.showWindow(nil)
+                            приложение.activate(ignoringOtherApps: true)
+                            if команда == "--проверить-предъявление-fumos-unix" {
+                                try await окно.проверить(предъявление: true)
+                            } else if потокРезультатов {
+                                do {
+                                    try await окно.обслужитьРезультатыХолста()
+                                } catch {
+                                    FileHandle.standardError.write(Data("Поток результатов FUMOS: \(error)\n".utf8))
+                                }
+                            }
+                        } catch {
+                            FileHandle.standardError.write(Data("Окно FUMOS: \(error)\n".utf8))
+                            exit(2)
+                        }
+                    }
+                    withExtendedLifetime(окно) { приложение.run() }
+                    return
                 }
+                try await подготовитьОкно()
                 if пробаИзменения || пробаПовтораИзменения {
                     guard каталог != nil else { throw ПотокВводаFUMOS.Отказ.неверныйЗапрос }
                     try await окно.проверитьИзменениеFUMA(восстановление: пробаПовтораИзменения)
@@ -188,33 +220,6 @@ enum ЗапускОкнаТекста {
                 } else if команда == "--проверить-восстановление-fumos-unix" {
                     try окно.проверитьВосстановление()
                     print("FUMA:UNIX:INPUT:RESTORE:OK")
-                } else {
-                    let приложение = NSApplication.shared
-                    приложение.setActivationPolicy(.regular)
-                    приложение.delegate = окно
-                    окно.добавитьМенюИзменения(приложение)
-                    окно.showWindow(nil)
-                    приложение.activate(ignoringOtherApps: true)
-                    if команда == "--проверить-предъявление-fumos-unix" {
-                        Task {
-                            do {
-                                try await окно.проверить(предъявление: true)
-                            } catch {
-                                FileHandle.standardError.write(Data("Предъявление FUMOS: \(error)\n".utf8))
-                                exit(2)
-                            }
-                        }
-                    }
-                    if потокРезультатов {
-                        Task {
-                            do {
-                                try await окно.обслужитьРезультатыХолста()
-                            } catch {
-                                FileHandle.standardError.write(Data("Поток результатов FUMOS: \(error)\n".utf8))
-                            }
-                        }
-                    }
-                    withExtendedLifetime(окно) { приложение.run() }
                 }
             } catch {
                 FileHandle.standardError.write(Data("Окно FUMOS: \(error)\n".utf8))

@@ -1201,6 +1201,20 @@ final class ОкноВводаFUMOS: NSWindowController, NSWindowDelegate, NSApp
             let получатель = цель ?? полоса
             if вниз { получатель.keyDown(with: событие) } else { получатель.keyUp(with: событие) }
         }
+        if предъявление, журнал?.количествоЗаписей ?? 0 > 0 {
+            try проверитьВосстановление()
+            guard let окно = window, окно.firstResponder === полоса,
+                  let ввод = NSEvent.keyEvent(with: .keyDown, location: .zero, modifierFlags: [],
+                    timestamp: 0, windowNumber: окно.windowNumber, context: nil,
+                    characters: "x", charactersIgnoringModifiers: "x", isARepeat: false, keyCode: UInt16(kVK_ANSI_X))
+            else { throw ПотокВводаFUMOS.Отказ.неверныйОтвет }
+            окно.sendEvent(ввод)
+            await обработка?.value
+            guard полоса.string == "A\na\nx" else { throw ПотокВводаFUMOS.Отказ.неверныйОтвет }
+            FileHandle.standardOutput.write(Data("FUMA:UNIX:INPUT:REOPEN:OK\n".utf8))
+            окно.performClose(nil)
+            return
+        }
         let проба = Полоса(frame: .zero)
         var отчётыПробелаиCommand: [(UInt64, UInt64)] = []
         проба.принять = { отчётыПробелаиCommand.append(contentsOf: $0) }
