@@ -513,6 +513,7 @@ final class ОкноВводаFUMOS: NSWindowController, NSWindowDelegate, NSApp
     private struct КвитанцияМодели: Codable {
         let идентификатор: String
         let sha256Входа: String
+        var профиль: Int? = nil
         let провайдер: ModelProviderIdentity
     }
 
@@ -675,7 +676,10 @@ final class ОкноВводаFUMOS: NSWindowController, NSWindowDelegate, NSApp
                   запрос >= предыдущийЗапрос, запрос <= редакцияЗапроса,
                   let байты = try содержимоеРезультата(запись.пакет)
             else { throw ПотокВводаFUMOS.Отказ.неверныйОтвет }
-            if запись.квитанцияМодели != nil && (запрос == 0 || предложение.ресурс.формат != "text/plain") {
+            if let вызов = запись.квитанцияМодели,
+               запрос == 0 || (вызов.профиль != nil && вызов.профиль != 1) ||
+               (предложение.ресурс.формат != "text/plain" &&
+                !(вызов.профиль == 1 && предложение.ресурс.формат == "image/png")) {
                 throw ПотокВводаFUMOS.Отказ.неверныйОтвет
             }
             if запрос > 0 {
@@ -684,7 +688,7 @@ final class ОкноВводаFUMOS: NSWindowController, NSWindowDelegate, NSApp
                 let текстЗапроса = try Self.прочитатьСнимок(снимокЗапроса).текст
                 if let квитанция = запись.квитанцияМодели {
                     let задание = try Self.запросКМодели(текстЗапроса, идентификатор: квитанция.идентификатор,
-                                                        провайдер: квитанция.провайдер)
+                                                        провайдер: квитанция.провайдер, рисунки: квитанция.профиль == 1)
                     guard try Self.отпечатокМодельногоВхода(задание) == квитанция.sha256Входа
                     else { throw ПотокВводаFUMOS.Отказ.неверныйОтвет }
                 }
@@ -762,16 +766,54 @@ final class ОкноВводаFUMOS: NSWindowController, NSWindowDelegate, NSApp
     @objc private func повторитьЗапросCodex() {
         guard !повторCodex.isHidden, обработка == nil, задачаИзменения == nil,
               let текст = try? Self.прочитатьСнимок(снимок).текст else { return }
-        обновитьМодель(текст)
+        обновитьМодель(текст, повтор: true)
+    }
+
+    private static let инструкцияРисунка = """
+    Ты создаёшь содержимое холста FUMA. Пользователь редактирует единый запрос, учитывай последнее уточнение и транслит.
+    Если просят показать, нарисовать или продемонстрировать изображение, верни сам рисунок. На вопрос о возможности
+    рисования покажи пример по теме запроса. Ответ строго FUMA1 затем пробел и компактный JSON без Markdown и пояснений.
+    Холст 720×480, чёрный фон, начало слева сверху, y вниз. JSON — массив из 1…64 белых залитых замкнутых контуров.
+    Каждый контур — массив команд с целыми координатами внутри холста. Начни с [0,x,y], затем линии [1,x,y]
+    или квадратичные кривые [2,cx,cy,x,y], в конце [3]. Линиям придай толщину замкнутым контуром.
+    Пример прямоугольника FUMA1 [[[0,100,100],[1,600,100],[1,600,400],[1,100,400],[3]]]
+    До 256 команд суммарно и 4096 байт. Для обычных текстовых задач верни готовый текст без префикса.
+    """
+
+    private static func рисунокАгента(_ строка: String) throws -> Data {
+        let отказ = ПотокВводаFUMOS.Отказ.неверныйОтвет
+        guard строка.utf8.count <= 4096, строка.hasPrefix("FUMA1 "),
+              let ресурс = Bundle.main.url(forResource: "определение", withExtension: "json",
+                  subdirectory: "fuma/packages/растр-metal") else { throw отказ }
+        let пути = try JSONDecoder().decode([[[Int]]].self, from: Data(строка.dropFirst(6).utf8))
+        guard (1...64).contains(пути.count), пути.reduce(0, { $0 + $1.count }) <= 256 else { throw отказ }
+        var сцена = РастрMetal.Сцена()
+        for путь in пути {
+            for команда in путь {
+                for (i, число) in команда.dropFirst().enumerated() {
+                    guard (0...(i.isMultiple(of: 2) ? 720 : 480)).contains(число) else { throw отказ }
+                }
+            }
+            try сцена.добавить(путь, масштаб: 2, x: 0, y: 0)
+        }
+        let программа = try ОпределениеОператора.разобрать(Data(contentsOf: ресурс))
+        let растр = try РастрMetal(программа: программа, сетка: 4)
+        let маска = try растр.маска(сцена, ширина: 720, высота: 480)
+        guard маска.contains(where: { $0 > 0 }) else { throw отказ }
+        let кадр = try РастрMetal.изображениеМаски(маска, ширина: 720, высота: 480)
+        guard let png = NSBitmapImageRep(cgImage: кадр).representation(using: .png, properties: [:]) else { throw отказ }
+        return png
     }
 
     private static func запросКМодели(_ текст: String, идентификатор: String,
-                                     провайдер: ModelProviderIdentity) throws -> ModelStepRequest {
+                                     провайдер: ModelProviderIdentity, рисунки: Bool = true) throws -> ModelStepRequest {
+        var сообщения = [["role": "user", "content": текст]]
+        if рисунки { сообщения.insert(["role": "system", "content": инструкцияРисунка], at: 0) }
         let вход: [String: Any] = [
             "schema_version": 1, "invocation_id": идентификатор,
             "provider": ["kind": провайдер.kind, "id": провайдер.id,
                          "model": провайдер.model, "runtime": провайдер.runtime],
-            "messages": [["role": "user", "content": текст]],
+            "messages": сообщения,
             "response_format": "text",
             "limits": ["max_output_bytes": 4096, "timeout_milliseconds": 60_000],
             "capabilities": ["tools": false, "files": false, "network": false],
@@ -783,10 +825,10 @@ final class ОкноВводаFUMOS: NSWindowController, NSWindowDelegate, NSApp
         "sha256:" + ЖурналВводаFUMOS.отпечаток(try ModelStepJSON.encodeRequest(задание))
     }
 
-    private func обновитьМодель(_ текст: String) {
+    private func обновитьМодель(_ текст: String, повтор: Bool = false) {
         задачаМодели?.cancel()
         показатьСостояниеCodex(nil)
-        guard задачаИзменения == nil, let модельХолста, редакцияЗапроса != запросХолста,
+        guard задачаИзменения == nil, let модельХолста, повтор || редакцияЗапроса != запросХолста,
               !текст.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { return }
         let запрос = редакцияЗапроса
         let основание = редакцияХолста
@@ -823,7 +865,7 @@ final class ОкноВводаFUMOS: NSWindowController, NSWindowDelegate, NSApp
                       ответ.invocationID == задание.invocationID, ответ.provider == задание.provider
                 else { throw ПотокВводаFUMOS.Отказ.неверныйОтвет }
                 let вызов = КвитанцияМодели(идентификатор: ответ.invocationID,
-                                            sha256Входа: ответ.inputSHA256, провайдер: ответ.provider)
+                                            sha256Входа: ответ.inputSHA256, профиль: 1, провайдер: ответ.provider)
                 let квитанция = try await предъявитьТекстАгента(ответ.output.content, основание: основание,
                                                                запрос: запрос, квитанцияМодели: вызов)
                 if запрос == редакцияЗапроса {
@@ -839,6 +881,14 @@ final class ОкноВводаFUMOS: NSWindowController, NSWindowDelegate, NSApp
 
     private func предъявитьТекстАгента(_ текст: String, основание: Int, запрос: Int,
                                        квитанцияМодели: КвитанцияМодели? = nil) async throws -> КвитанцияРезультата {
+        let ответ = текст.trimmingCharacters(in: .whitespacesAndNewlines)
+        if квитанцияМодели?.профиль == 1, ответ.hasPrefix("FUMA1 ") {
+            let png = try Self.рисунокАгента(ответ)
+            let ресурс = РесурсРезультата(адрес: ЖурналВводаFUMOS.адресРесурса(png), формат: "image/png")
+            let предложение = ПредложениеРезультата(основание: основание, запрос: запрос, ресурс: ресурс)
+            return try await принятьПакетХолста(ПакетРезультата(предложение: предложение, текст: nil, байты: png),
+                                               квитанцияМодели: квитанцияМодели)
+        }
         let ресурс = РесурсРезультата(адрес: "sha256:" + ЖурналВводаFUMOS.отпечаток(Data(текст.utf8)),
                                      формат: "text/plain")
         let предложение = ПредложениеРезультата(основание: основание, запрос: запрос, ресурс: ресурс)
@@ -851,7 +901,7 @@ final class ОкноВводаFUMOS: NSWindowController, NSWindowDelegate, NSApp
     }
 
     func добавитьМенюИзменения(_ приложение: NSApplication) {
-        guard изменениеFUMA != nil else { return }
+        guard изменениеFUMA != nil || модельХолста != nil else { return }
         let меню = приложение.mainMenu ?? NSMenu()
         if меню.items.isEmpty {
             let приложениеПункт = NSMenuItem()
@@ -862,12 +912,21 @@ final class ОкноВводаFUMOS: NSWindowController, NSWindowDelegate, NSApp
         }
         let пункт = NSMenuItem()
         let работа = NSMenu(title: "Агент")
-        let изменить = работа.addItem(withTitle: "Изменить FUMA",
-            action: #selector(начатьИзменениеFUMA), keyEquivalent: "")
-        изменить.target = self
+        if модельХолста != nil {
+            работа.addItem(withTitle: "Обновить холст", action: #selector(обновитьХолст), keyEquivalent: "").target = self
+        }
+        if изменениеFUMA != nil {
+            работа.addItem(withTitle: "Изменить FUMA", action: #selector(начатьИзменениеFUMA), keyEquivalent: "").target = self
+        }
         пункт.submenu = работа
         меню.addItem(пункт)
         приложение.mainMenu = меню
+    }
+
+    @objc private func обновитьХолст() {
+        guard обработка == nil, задачаИзменения == nil,
+              let текст = try? Self.прочитатьСнимок(снимок).текст else { return }
+        обновитьМодель(текст, повтор: true)
     }
 
     @objc private func начатьИзменениеFUMA() {
@@ -1330,6 +1389,41 @@ final class ОкноВводаFUMOS: NSWindowController, NSWindowDelegate, NSApp
               запросХолста == редакцияЗапроса, текстРезультатаХолста == "BETA 🙂",
               результатХолста.image != nil, состояниеCodex.isHidden
         else { throw ПотокВводаFUMOS.Отказ.неверныйОтвет }
+    }
+
+    func проверитьРисунокАгента(живой: Bool) async throws {
+        guard !живой || модельХолста != nil else { throw ПотокВводаFUMOS.Отказ.недоступен }
+        let отказ = ПотокВводаFUMOS.Отказ.неверныйОтвет
+        for подмена in ["FUMA1 []", "FUMA1 [[[0,0,0],[1,721,1],[3]]]", "FUMA1 [[[0,1,1],[1,3,3],[3]]]"] {
+            guard (try? Self.рисунокАгента(подмена)) == nil else { throw отказ }
+        }
+        if редакцияХолста == 0, модельХолста != nil {
+            for часть in ["Narisuj belyj pryamougoljnik ", "ot (100,100) do (600,400) ", "na chyornom fone."] {
+                полоса.вставить(часть)
+            }
+            await обработка?.value
+            await задачаМодели?.value
+            if !состояниеCodex.isHidden { print(состояниеCodex.stringValue) }
+        } else if редакцияХолста == 0 {
+            полоса.вставить("Draw a white rectangle")
+            await обработка?.value
+            let провайдер = try JSONDecoder().decode(ModelProviderIdentity.self, from:
+                Data(#"{"kind":"test","id":"fixture","model":"test","runtime":"local"}"#.utf8))
+            let id = UUID().uuidString.lowercased()
+            let вход = try Self.запросКМодели(полоса.string, идентификатор: id, провайдер: провайдер)
+            let вызов = КвитанцияМодели(идентификатор: id,
+                sha256Входа: try Self.отпечатокМодельногоВхода(вход), профиль: 1, провайдер: провайдер)
+            let ответ = try await предъявитьТекстАгента(
+                "FUMA1 [[[0,100,100],[1,600,100],[1,600,400],[1,100,400],[3]]]",
+                основание: 0, запрос: редакцияЗапроса, квитанцияМодели: вызов)
+            guard ответ.отказ == nil else { throw отказ }
+        }
+        guard редакцияХолста == 1, текстРезультатаХолста == nil,
+              let кадр = результатХолста.image?.cgImage(forProposedRect: nil, context: nil, hints: nil),
+              кадр.width == 720, кадр.height == 480, кадр.bitsPerPixel == 32,
+              let копия = кадр.dataProvider?.data else { throw отказ }
+        let данные = копия as Data
+        guard данные[0] == 0, данные[240 * кадр.bytesPerRow + 360 * 4] == 255 else { throw отказ }
     }
 
     func проверитьМодельныйСеанс(восстановление: Bool) async throws {
