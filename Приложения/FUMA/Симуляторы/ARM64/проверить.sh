@@ -4941,14 +4941,21 @@ case "${1:-}" in
             disk="$scratch/полоса.raw"
             seed_single_text "$disk"
             /usr/bin/perl -e '
-                print "FUMAINP2", pack("Q<9", 4, 2, 0x78, 0, 40 << 16, 0, 0, 2, 0x79), "\0" x 432;
+                my @reports = ([2, 0x41],
+                    map([0, $_], 44 << 16, (44 << 16) | 8,
+                        (44 << 24) | (13 << 16) | 8, (44 << 16) | 8, 44 << 16, 0,
+                        41 << 16, 0),
+                    [2, 0x61], map([0, $_], 41 << 16, 0, 8, (40 << 16) | 8, 8, 0));
+                my $input = "FUMAINP2" . pack("Q<", scalar @reports);
+                $input .= pack("Q<2", @$_) for @reports;
+                print $input, "\0" x (512 - length($input));
             ' | dd of="$disk" bs=512 count=1 conv=notrunc 2>/dev/null
             expected="$scratch/полоса-ожидание.raw"
             cp "$disk" "$expected"
             /usr/bin/perl -e '
-                my $snapshot = pack("Q<3", 0, 1, 1) . pack("Ca60", 3, "x\ny");
+                my $snapshot = pack("Q<3", 0, 1, 1) . pack("Ca60", 4, "A\na\n");
                 $snapshot .= "\0" x (512 - length($snapshot));
-                substr($snapshot, 468, 1) = pack("C", 4);
+                substr($snapshot, 468, 1) = pack("C", 5);
                 print $snapshot;
             ' | dd of="$expected" bs=512 seek=2 count=1 conv=notrunc 2>/dev/null
             bounded "$output/vz" --проверить-arm64 "$output/$stem.Image" "$disk" --запись-и-графика |
