@@ -388,7 +388,14 @@ final class ОкноВводаFUMOS: NSWindowController, NSWindowDelegate, NSApp
         }
     }
 
+    private struct КвитанцияМодели: Codable {
+        let идентификатор: String
+        let sha256Входа: String
+        let провайдер: ModelProviderIdentity
+    }
+
     private struct ЗаписьРезультата: Codable {
+        let квитанцияМодели: КвитанцияМодели?
         let редакция: Int
         let sha256Графа: String
         let пакет: ПакетРезультата
@@ -518,10 +525,20 @@ final class ОкноВводаFUMOS: NSWindowController, NSWindowDelegate, NSApp
                   запрос >= предыдущийЗапрос, запрос <= редакцияЗапроса,
                   let байты = try содержимоеРезультата(запись.пакет)
             else { throw ПотокВводаFUMOS.Отказ.неверныйОтвет }
+            if запись.квитанцияМодели != nil && (запрос == 0 || предложение.ресурс.формат != "text/plain") {
+                throw ПотокВводаFUMOS.Отказ.неверныйОтвет
+            }
             if запрос > 0 {
                 let снимокЗапроса = Data(try журнал.прочитать(запрос).suffix(512))
                 let до = запрос > 1 ? Data(try журнал.прочитать(запрос - 1).suffix(512)) : Self.пустойСнимок
-                guard Data(try Self.прочитатьСнимок(снимокЗапроса).текст.utf8)
+                let текстЗапроса = try Self.прочитатьСнимок(снимокЗапроса).текст
+                if let квитанция = запись.квитанцияМодели {
+                    let задание = try Self.запросКМодели(текстЗапроса, идентификатор: квитанция.идентификатор,
+                                                        провайдер: квитанция.провайдер)
+                    guard try Self.отпечатокМодельногоВхода(задание) == квитанция.sha256Входа
+                    else { throw ПотокВводаFUMOS.Отказ.неверныйОтвет }
+                }
+                guard Data(текстЗапроса.utf8)
                     != Data(try Self.прочитатьСнимок(до).текст.utf8)
                 else { throw ПотокВводаFUMOS.Отказ.неверныйОтвет }
             }
@@ -542,7 +559,8 @@ final class ОкноВводаFUMOS: NSWindowController, NSWindowDelegate, NSApp
         return try Data(contentsOf: ресурс)
     }
 
-    private func принятьПакетХолста(_ пакет: ПакетРезультата) async throws -> КвитанцияРезультата {
+    private func принятьПакетХолста(_ пакет: ПакетРезультата,
+                                    квитанцияМодели: КвитанцияМодели? = nil) async throws -> КвитанцияРезультата {
         let байтыГрафа = try Self.байтыГрафаХолста()
         let sha256Графа = ЖурналВводаFUMOS.отпечаток(байтыГрафа)
         let граф = try ОпределениеОператора.разобрать(байтыГрафа)
@@ -561,7 +579,8 @@ final class ОкноВводаFUMOS: NSWindowController, NSWindowDelegate, NSApp
                     if повтор.редакция == редакция {
                         try Task.checkCancellation()
                         try журнал?.сохранитьГрафХолста(байтыГрафа, отпечаток: sha256Графа)
-                        let запись = ЗаписьРезультата(редакция: редакция, sha256Графа: sha256Графа, пакет: пакет)
+                        let запись = ЗаписьРезультата(квитанцияМодели: квитанцияМодели,
+                                                     редакция: редакция, sha256Графа: sha256Графа, пакет: пакет)
                         try журнал?.сохранитьРезультатХолста(кодировщик.encode(запись), редакция: редакция)
                         предъявитьРезультат(кадр, редакция: редакция)
                         запросХолста = пакет.предложение.запрос
@@ -596,6 +615,24 @@ final class ОкноВводаFUMOS: NSWindowController, NSWindowDelegate, NSApp
         обновитьМодель(текст)
     }
 
+    private static func запросКМодели(_ текст: String, идентификатор: String,
+                                     провайдер: ModelProviderIdentity) throws -> ModelStepRequest {
+        let вход: [String: Any] = [
+            "schema_version": 1, "invocation_id": идентификатор,
+            "provider": ["kind": провайдер.kind, "id": провайдер.id,
+                         "model": провайдер.model, "runtime": провайдер.runtime],
+            "messages": [["role": "user", "content": текст]],
+            "response_format": "text",
+            "limits": ["max_output_bytes": 4096, "timeout_milliseconds": 60_000],
+            "capabilities": ["tools": false, "files": false, "network": false],
+        ]
+        return try ModelStepJSON.decodeRequest(JSONSerialization.data(withJSONObject: вход))
+    }
+
+    private static func отпечатокМодельногоВхода(_ задание: ModelStepRequest) throws -> String {
+        "sha256:" + ЖурналВводаFUMOS.отпечаток(try ModelStepJSON.encodeRequest(задание))
+    }
+
     private func обновитьМодель(_ текст: String) {
         задачаМодели?.cancel()
         показатьСостояниеCodex(nil)
@@ -607,16 +644,8 @@ final class ОкноВводаFUMOS: NSWindowController, NSWindowDelegate, NSApp
             do {
                 try await Task.sleep(for: .milliseconds(750))
                 self?.показатьСостояниеCodex("Codex готовит ответ…")
-                let вход: [String: Any] = [
-                    "schema_version": 1, "invocation_id": UUID().uuidString.lowercased(),
-                    "provider": ["kind": CodexCLIContinuation.descriptor.kind, "id": CodexCLIContinuation.descriptor.id,
-                                 "model": CodexCLIContinuation.descriptor.model, "runtime": CodexCLIContinuation.descriptor.runtime],
-                    "messages": [["role": "user", "content": текст]],
-                    "response_format": "text",
-                    "limits": ["max_output_bytes": 4096, "timeout_milliseconds": 60_000],
-                    "capabilities": ["tools": false, "files": false, "network": false],
-                ]
-                let задание = try ModelStepJSON.decodeRequest(JSONSerialization.data(withJSONObject: вход))
+                let задание = try Self.запросКМодели(текст, идентификатор: UUID().uuidString.lowercased(),
+                                                        провайдер: CodexCLIContinuation.descriptor)
                 let ответ = try await модельХолста.complete(задание)
                 try Task.checkCancellation()
                 guard let self, запрос == редакцияЗапроса else { return }
@@ -624,8 +653,13 @@ final class ОкноВводаFUMOS: NSWindowController, NSWindowDelegate, NSApp
                     показатьСостояниеCodex(nil)
                     return
                 }
-                let текст = ответ.output.content
-                let квитанция = try await предъявитьТекстАгента(текст, основание: основание, запрос: запрос)
+                guard try ответ.inputSHA256 == Self.отпечатокМодельногоВхода(задание),
+                      ответ.invocationID == задание.invocationID, ответ.provider == задание.provider
+                else { throw ПотокВводаFUMOS.Отказ.неверныйОтвет }
+                let вызов = КвитанцияМодели(идентификатор: ответ.invocationID,
+                                            sha256Входа: ответ.inputSHA256, провайдер: ответ.provider)
+                let квитанция = try await предъявитьТекстАгента(ответ.output.content, основание: основание,
+                                                               запрос: запрос, квитанцияМодели: вызов)
                 if запрос == редакцияЗапроса {
                     показатьСостояниеCodex(квитанция.отказ.map { "Ответ Codex не показан (\($0))" }, можноПовторить: квитанция.отказ != nil)
                 }
@@ -637,11 +671,13 @@ final class ОкноВводаFUMOS: NSWindowController, NSWindowDelegate, NSApp
         }
     }
 
-    private func предъявитьТекстАгента(_ текст: String, основание: Int, запрос: Int) async throws -> КвитанцияРезультата {
+    private func предъявитьТекстАгента(_ текст: String, основание: Int, запрос: Int,
+                                       квитанцияМодели: КвитанцияМодели? = nil) async throws -> КвитанцияРезультата {
         let ресурс = РесурсРезультата(адрес: "sha256:" + ЖурналВводаFUMOS.отпечаток(Data(текст.utf8)),
                                      формат: "text/plain")
         let предложение = ПредложениеРезультата(основание: основание, запрос: запрос, ресурс: ресурс)
-        return try await принятьПакетХолста(ПакетРезультата(предложение: предложение, текст: текст, байты: nil))
+        return try await принятьПакетХолста(ПакетРезультата(предложение: предложение, текст: текст, байты: nil),
+                                             квитанцияМодели: квитанцияМодели)
     }
 
     func подключитьИзменениеFUMA(_ исполнитель: ИзменениеFUMA) {

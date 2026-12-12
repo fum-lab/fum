@@ -42,6 +42,17 @@ run() {
 
 run --проверить-агента-fumos-unix ответы живые-ответы FUMA:UNIX:CANVAS:CODEX:OK
 run --проверить-восстановление-агента-fumos-unix ответы повтор-ответа FUMA:UNIX:CANVAS:CODEX:OK
+jq -es 'length == 2 and all(.[]; .["квитанцияМодели"]["sha256Входа"] | test("^sha256:[a-f0-9]{64}$"))' \
+    "$output/ответы"/холст-*.json > /dev/null
+cp -R "$output/ответы" "$output/подмена-квитанции"
+record="$output/подмена-квитанции/холст-00000000000000000001.json"
+jq '.["квитанцияМодели"]["sha256Входа"] = ("sha256:" + ("0" * 64))' "$record" > "$record.tmp"
+mv "$record.tmp" "$record"
+status=0
+"$editor" --проверить-восстановление-агента-fumos-unix --история "$output/подмена-квитанции" \
+    > "$output/подмена-квитанции.stdout" 2> "$output/подмена-квитанции.stderr" || status=$?
+[[ $status == 2 && ! -s $output/подмена-квитанции.stdout ]] || exit 1
+
 run --проверить-изменение-fuma правка живая-правка FUMA:UNIX:CANVAS:CHANGE:OK
 printf 'NEW\n' | cmp - "$worktree/FUMA.txt"
 [[ $(git_read status --porcelain=v1) == ' M FUMA.txt' ]] || exit 1

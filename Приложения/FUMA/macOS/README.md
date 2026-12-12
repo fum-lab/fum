@@ -274,6 +274,11 @@ bash Приложения/FUMA/macOS/script/собрать-приложение-
 Требуется Codex CLI 0.174.0 с выполненным входом в ChatGPT.
 Сборка проверяет SHA-256 каталога и включает его в подписанные ресурсы.
 Выбор пакета с агентом включает передачу текста запроса провайдеру.
+Вместе с принятым ответом сохраняются идентификатор вызова, профиль
+провайдера и SHA-256 канонического входа модели. При открытии журнала FUMA
+восстанавливает вход из указанной редакции запроса и сверяет отпечаток
+до показа ответа. Проверка выполняется локально. Записи прежнего формата
+читаются по прежнему контракту.
 
 ```bash
 bash Приложения/FUMA/macOS/script/собрать-приложение-редактора.sh \
@@ -538,6 +543,6 @@ OpenGL.framework явно линкуется в SwiftPM и Xcode; обычный
 Механизм зависимости описан в [документации SwiftPM](https://github.com/swiftlang/swift-package-manager/blob/main/Sources/PackageManagerDocs/Documentation.docc/Dependencies/AddingSystemLibraryDependency.md). Машинные значения Xcode передаются снаружи; [xcconfig](https://developer.apple.com/documentation/xcode/adding-a-build-configuration-file-to-your-project) самостоятельно shell-команды не исполняет.
 
 <!-- FUM-MD-RECENCY:BEGIN -->
-<!-- last-content-edit: 2026-12-12 15:57:51 MSK -->
-<!-- content-sha256: sha256:27cdb0fae46d3a21ce246e2f47438814c6fd428231127d76e21f3767a67370cb -->
+<!-- last-content-edit: 2026-12-12 16:08:10 MSK -->
+<!-- content-sha256: sha256:916a01df94cbf5c28c2ef8c7c7f9519e9e91a22748afe53aec3806182a8e0e4a -->
 <!-- FUM-MD-RECENCY:END -->
