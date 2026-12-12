@@ -264,19 +264,51 @@ expect_rejection 4f71274827a6d96a9027a5bfd007d2feec44f69303276077123a595197fab41
 set -eo pipefail
 s=Приложения/FUMA/Симуляторы/проверить.sh
 bash "$s" rosetta --переносимые-типы
-d=.fum-sdk/sim-rosetta
-test "$(xcrun lipo -archs "$d/fum")" = x86_64
-n=0
-for source in "$d"/перевод-*.swift; do
-  test "$(xcrun lipo -archs "${source%.swift}")" = x86_64
-  cmp "$source" ".fum-sdk/sim-ios/${source##*/}"
-  n=$((n+1))
-done
-test "$n" = 10
+bash "$s" macos-arm64 --переносимые-типы
+bash "$s" --сверить-переводы-macos
 ```
 
-Сравнение через cmp требует ранее проверенных переводов iOS. Основная команда независимо
-сверяет SHA-256 по профилю Simulator. Для адресной проверки доступен флаг
+Изначально обе новые команды возвращали 2. Теперь FUMA переводит вызовы и
+выдаёт эффекты в каждом рантайме. Хост запускает Swift, проверяет через lipo
+архитектуру обоих рантаймов и двадцати программ, сверяет десять исходников
+по SHA-256 профиля Simulator и побайтно между архитектурами. Сверка готовых
+файлов не запускает код из переданного каталога. Обновлять обе сборки нужно
+вместе, поскольку сама сверка не устанавливает свежесть файлов.
+
+На SDK 27.3 получено 793 505 байт переводов на платформу. Все 1 119 пар
+ключа и эффектов совпали, SHA-256 потока
+`dbf7132b1a815ef4bcf3feb005a8f4f9036e4ae20af475f8f7c78c15cf7ebecd`.
+Прогон Rosetta занял 55,4 с, ARM64 занял 55,8 с. Для четырёх подмен
+достаточно повторять только сравнение, каждая должна дать код 65.
+
+```bash
+set -e
+tmp=$(mktemp -d "$PWD/.fum-sdk/dual.XXXXXXXX")
+
+ln -s "$PWD/.fum-sdk/sim-macos-arm64" "$tmp/sim-macos-arm64"
+dst="$tmp/sim-rosetta"
+mkdir "$dst"
+for file in "$PWD"/.fum-sdk/sim-rosetta/{fum,перевод-*,эффекты.jsonl}; do ln -s "$file" "$dst/"; done
+bash "$s" --сверить-переводы-macos "$tmp"
+for file in fum перевод-типов перевод-типов.swift эффекты.jsonl; do
+  unlink "$dst/$file"
+  case $file in
+    *.swift|*.jsonl) printf '\n' > "$dst/$file";;
+    *) ln -s "$tmp/sim-macos-arm64/$file" "$dst/$file";;
+  esac
+  code=0
+  bash "$s" --сверить-переводы-macos "$tmp" || code=$?
+  test "$code" = 65
+  unlink "$dst/$file"
+  ln -s "$PWD/.fum-sdk/sim-rosetta/$file" "$dst/$file"
+done
+bash "$s" --сверить-переводы-macos "$tmp"
+for file in "$dst"/*; do test -L "$file"; unlink "$file"; done
+unlink "$tmp/sim-macos-arm64"
+rmdir "$dst" "$tmp"
+```
+
+Для адресной проверки доступен флаг
 `--эффекты-foundation`. Остальные режимы Rosetta отклоняются с кодом 2.
 Общий сценарий использует arch -x86_64 и проверяет sysctl.proc_translated.
 Рантайм и программы из переводов собираются для x86_64-apple-macos27.3 без UIKit.
@@ -957,6 +989,6 @@ macOS, симуляторы Apple и Ubuntu собирают переносим�
 На коммите `e2c511adcd0a165973531472e2e7d7c4f4624aa6` свежая сборка продукта `fum` заняла 423,77 с. Штатный macOS-прогон этого комплекта занял 89,83 с. Сверены 412 основных вызовов, 707 общих и 31 системный сценарий времени, 138 случаев IndexSet, а также чтение, запись, откат, занятый каталог и ресурсы. На тех же исходниках штатная проверка перевода дала Darwin/LongNames 222/222 за 11,38 с и Swift/Set 644/644 за 18,32 с. Оба маршрута Darwin/LongNames отклонили укороченный идентификатор.
 
 <!-- FUM-MD-RECENCY:BEGIN -->
-<!-- last-content-edit: 2026-12-13 01:54:21 MSK -->
-<!-- content-sha256: sha256:e44b6dc915247726fc117471be37b138d5d9764a65cb02871c0c702503e44389 -->
+<!-- last-content-edit: 2026-12-13 02:01:45 MSK -->
+<!-- content-sha256: sha256:0a4760e708d2a9daf8457d1f7a62f72e3664db082f513e382fa744688cc4f922 -->
 <!-- FUM-MD-RECENCY:END -->

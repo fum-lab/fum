@@ -77,7 +77,20 @@ import Glibc/'
     fi
 }
 case "${1:-}" in
-  --сверить-переводы|--сверить-переводы-watchos)
+  --сверить-переводы|--сверить-переводы-watchos|--сверить-переводы-macos)
+    reference=ios
+    архитектуры(){
+      local os arch path
+      for os in macos-arm64 rosetta; do
+        arch=arm64
+        if [[ $os == rosetta ]]; then arch=x86_64; fi
+        path="$root/sim-$os/$1"
+        if [[ ! -x $path || $(xcrun lipo -archs "$path") != "$arch" ]]; then
+          echo "Ожидается $arch у $path" >&2
+          exit 65
+        fi
+      done
+    }
     platforms=(xros tvos)
     names='iOS, visionOS, tvOS'
     if [[ $1 == --сверить-переводы-watchos ]]; then
@@ -87,12 +100,22 @@ case "${1:-}" in
     [[ $# == 1 || $# == 2 ]] || exit 2
     root=${2:-.fum-sdk}
     values=Приложения/FUMA/Привязки/Foundation/Portable
+    if [[ $1 == --сверить-переводы-macos ]]; then
+      reference=macos-arm64
+      platforms=(rosetta)
+      names='macOS ARM64, Rosetta x86-64'
+      архитектуры fum
+      effects="$root/sim-$reference/эффекты.jsonl"
+      jq -se --slurpfile m "$values/ключи.json" 'map(.[0])==$m[0]."ключи" and all(.[]; length==2 and .[1]!=null)' "$effects" >/dev/null || exit 65
+      cmp "$effects" "$root/sim-rosetta/эффекты.jsonl" || exit 65
+    fi
     bytes=0
     for pair in .:типов Время:времени Индексы:индексов Наборы-символов:наборов-символов \
       Компоненты-даты:компонентов-даты Пути-индексов:путей-индексов Десятичные:десятичных \
       Ошибки-URL:ошибок-URL Запись:записи Ресурс:ресурса; do
       file="перевод-${pair#*:}.swift"
-      source="$root/sim-ios/$file"
+      source="$root/sim-$reference/$file"
+      if [[ $reference == macos-arm64 ]]; then архитектуры "${file%.swift}"; fi
       sha=$(jq -er .Simulator "$values/${pair%:*}/переводы.json")
       actual=$(shasum -a 256 < "$source")
       if [[ ${actual%% *} != "$sha" ]]; then
@@ -192,10 +215,11 @@ case "${1:-}" in
   tvos) sdk=appletvsimulator; runtime=tvOS; os=tvos;;
   visionos) sdk=xrsimulator; runtime=xrOS; os=xros;;
   watchos) sdk=watchsimulator; runtime=watchOS; os=watchos;;
-  rosetta)
+  rosetta|macos-arm64)
     [[ $# == 2 && ( $2 == --переносимые-типы || $2 == --эффекты-foundation ) ]] || exit 2
-    sdk=macosx; runtime=Rosetta; os=rosetta ;;
-  *) echo "linux | qemu | ios | tvos | visionos | watchos | rosetta" >&2; exit 2;;
+    sdk=macosx; os=$1; runtime=Rosetta
+    if [[ $os == macos-arm64 ]]; then runtime=macOS; fi ;;
+  *) echo "linux | qemu | ios | tvos | visionos | watchos | macos-arm64 | rosetta" >&2; exit 2;;
 esac
 v=$(xcrun --sdk "$sdk" --show-sdk-version)
 if [[ $os == ios && $v != 27.* ]]; then echo 'Для выпуска FUMA нужен SDK iOS 27.x' >&2; exit 2; fi
@@ -203,6 +227,9 @@ if [[ $os == rosetta ]]; then
   launcher=(/usr/bin/arch -x86_64)
   test "$("${launcher[@]}" /usr/sbin/sysctl -n sysctl.proc_translated)" = 1
   target=x86_64-apple-macos27.3
+elif [[ $os == macos-arm64 ]]; then
+  launcher=(/usr/bin/arch -arm64)
+  target=arm64-apple-macos27.3
 else
   id=$(xcrun simctl list devices available -j | jq -er --arg r "com.apple.CoreSimulator.SimRuntime.$runtime-${v//./-}" '.devices[$r][0].udid')
   launcher=(xcrun simctl spawn -s "$id")
@@ -214,7 +241,7 @@ flags=(-swift-version 6 -strict-concurrency=complete -warnings-as-errors -target
 ui=Приложения/FUMA/Привязки/UIKit/Selection
 extra=(-D FUMA_EDITS "$src/Правки.swift" -D FUMA_SELECTION -D FUMA_SEQUENCE "$src/Последовательности.swift"
        -D FUMA_DATA "$src/ДанныеBase64.swift" "$src/КодировкиСтрок.swift")
-if [[ $os != watchos && $os != rosetta ]]; then extra+=(-D FUMA_UIKIT_SELECTION "$ui/привязки.swift"); fi
+if [[ $os != watchos && $sdk != macosx ]]; then extra+=(-D FUMA_UIKIT_SELECTION "$ui/привязки.swift"); fi
 program=fum
 spawn(){ "${launcher[@]}" "$dir/$1" "${@:2}" < "$input"; }
 check(){
@@ -313,6 +340,10 @@ xcrun --sdk "$sdk" swiftc "${flags[@]}" -D FUMA_TUPLES "${extra[@]}" "$src"/{К�
 if [[ -z ${2:-} || ${2:-} == --переносимые-типы || ${2:-} == --эффекты-foundation ]]; then
   values=Приложения/FUMA/Привязки/Foundation/Portable
   bash "$values/проверить-эффекты-множеств.sh" "$dir/$program" --все "${launcher[@]}"
+  if [[ $sdk == macosx ]]; then
+    jq -c '."ключи"[]|{id: .,"операция":"каталог-функций","аргументы":{"префикс":.,"начало":"0","эффекты":"да"}}' "$values/ключи.json"|"${launcher[@]}" "$dir/$program" --поток-нативных-вызовов|
+      jq -ceS -s --slurpfile m "$values/ключи.json" 'map(.id as $k|."результат"|fromjson|."функции"[]|select(."операция"==$k)|[."операция",."эффекты"])|select(map(.[0])==$m[0]."ключи")|.[]' > "$dir/эффекты.jsonl"
+  fi
   if [[ ${2:-} == --эффекты-foundation ]]; then exit 0; fi
 fi
 if [[ -z ${2:-} || ${2:-} == --переносимые-типы ]]; then
