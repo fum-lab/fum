@@ -1,6 +1,7 @@
 import AppKit
 import CryptoKit
 import Foundation
+import FUMPureModelStep
 import FUMStructuringOperatorMemory
 import ИсторияВерсий
 import КонтейнерНаблюдений
@@ -93,8 +94,11 @@ enum ЗапускОкнаТекста {
         let командыОкнаFUMOS = ["--окно-fumos-unix", "--проверить-окно-fumos-unix", "--проверить-восстановление-fumos-unix", "--проверить-предел-полосы-fumos-unix", "--проверить-предъявление-fumos-unix", "--проверить-результат-fumos-unix",
             "--проверить-восстановление-холста-fumos-unix", "--проверить-восстановление-изображения-fumos-unix",
             "--проверить-восстановление-видео-fumos-unix", "--проверить-восстановление-аудио-fumos-unix",
-            "--проверить-восстановление-модели-fumos-unix"]
+            "--проверить-восстановление-модели-fumos-unix", "--проверить-агента-fumos-unix",
+            "--проверить-восстановление-агента-fumos-unix"]
         let команда = штатныйЗапускUnix ? "--окно-fumos-unix" : аргументы.first
+        let пробаМодели = команда == "--проверить-агента-fumos-unix"
+        let пробаПовтораМодели = команда == "--проверить-восстановление-агента-fumos-unix"
         if let команда, командыОкнаFUMOS.contains(команда) {
             do {
                 guard штатныйЗапускUnix || (аргументы.count == 1 && команда != "--проверить-результат-fumos-unix") ||
@@ -120,7 +124,19 @@ enum ЗапускОкнаТекста {
                 let окно = try ОкноВводаFUMOS(исполнитель: исполнитель, каталог: каталог)
                 try await окно.восстановить()
                 try await окно.восстановитьХолст()
-                if команда == "--проверить-восстановление-модели-fumos-unix" {
+                if штатныйЗапускUnix || пробаМодели || пробаПовтораМодели,
+                   let cli = Bundle.main.object(forInfoDictionaryKey: "FUMACodexExecutable") as? String,
+                   cli.hasPrefix("/"),
+                   let профиль = Bundle.main.url(forResource: "Профиль-Codex", withExtension: "json") {
+                    let модель = CodexCLIContinuation(executable: URL(filePath: cli),
+                        catalog: try Data(contentsOf: профиль))
+                    try окно.подключитьМодель(модель)
+                }
+                if пробаМодели || пробаПовтораМодели {
+                    guard каталог != nil else { throw ПотокВводаFUMOS.Отказ.неверныйЗапрос }
+                    try await окно.проверитьМодельныйСеанс(восстановление: пробаПовтораМодели)
+                    print("FUMA:UNIX:CANVAS:CODEX:OK")
+                } else if команда == "--проверить-восстановление-модели-fumos-unix" {
                     try окно.проверитьМодельХолста()
                     print("FUMA:UNIX:CANVAS:OBJ:RESTORE:OK")
                 } else if команда == "--проверить-восстановление-аудио-fumos-unix" {

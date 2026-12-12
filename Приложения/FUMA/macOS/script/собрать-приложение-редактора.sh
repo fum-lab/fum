@@ -40,7 +40,7 @@ sources_to_build=(
     "${unix_replay_sources[@]}"
     "$mac/Package.swift" "$mac/Sources" "$mac/Tests" "$mac/Xcode/FUM-Text-Editor-Info.plist"
     Приложения/FUMA/Выпуски/SwiftPM/arm64-apple-macos27.3/Modules
-    Прототипы/память-структурирующих-операторов
+    Прототипы/{память-структурирующих-операторов,чистый-модельный-шаг}
     "$packages"/{АрхивныйСнимокЗадачи,СнимокАгентскойЗадачи,ИсторияВерсий,КонтейнерНаблюдений,МодельГлифа}
 )
 
@@ -96,6 +96,14 @@ if [[ ${1-} == --основной-unix ]]; then
     [[ $(uname -m) == arm64 ]] || { printf 'Основной Unix-режим требует macOS ARM64.\n' >&2; exit 2; }
     unix_default=true
     shift
+fi
+codex=
+model_catalog=
+if [[ ${1-} == --агент-codex ]]; then
+    [[ $# == 4 && $unix_default == true && $2 == /* && -x $2 && $3 == /* && -f $3 ]] || путь_нужен
+    codex=$2
+    model_catalog=$3
+    shift 3
 fi
 [[ $# == 1 && $1 == /*.app ]] || путь_нужен
 destination=$1
@@ -166,6 +174,13 @@ fi
 cp "$sources/$mac/Xcode/FUM-Text-Editor-Info.plist" "$contents/Info.plist"
 if $unix_default; then
     /usr/bin/plutil -insert FUMADefaultEditorRuntime -string unix "$contents/Info.plist"
+fi
+if [[ -n $codex ]]; then
+    cp "$model_catalog" "$contents/Resources/Профиль-Codex.json"
+    digest=$(/usr/bin/shasum -a 256 "$contents/Resources/Профиль-Codex.json")
+    [[ ${digest%% *} == 5d685fcc3958a9536f8a8d9998b45f8eb306ebb34965b25e130b7a4eb557995e ]] ||
+        { printf 'Неподтверждённый каталог модели Codex.\n' >&2; exit 2; }
+    /usr/bin/plutil -insert FUMACodexExecutable -string "$codex" "$contents/Info.plist"
 fi
 printf '%s\n' "$revision" > "$contents/Resources/Ревизия-Git.txt"
 

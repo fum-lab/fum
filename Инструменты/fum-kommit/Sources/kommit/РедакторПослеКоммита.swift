@@ -53,7 +53,8 @@ struct РедакторПослеКоммита {
             try? блокировка.close()
         }
         guard пакет.resolvingSymlinksInPath().path == пакет.path,
-              Bundle(url: пакет)?.bundleIdentifier == Self.приложение else {
+              let установленныйПакет = Bundle(url: пакет),
+              установленныйПакет.bundleIdentifier == Self.приложение else {
             throw Отказ("По пути пакета не подтверждён установленный редактор FUMA.")
         }
 
@@ -78,10 +79,20 @@ struct РедакторПослеКоммита {
         guard кэш.resolvingSymlinksInPath().path == кэш.path else {
             throw Отказ("Путь кэша сборки редактора изменён символической ссылкой.")
         }
+        var аргументыСборки = [скрипт.path, "--ревизия", текущий, "--каталог-сборки", кэш.path]
+        if установленныйПакет.object(forInfoDictionaryKey: "FUMADefaultEditorRuntime") as? String == "unix" {
+            аргументыСборки.append("--основной-unix")
+            if let codex = установленныйПакет.object(forInfoDictionaryKey: "FUMACodexExecutable") as? String {
+                guard codex.hasPrefix("/"),
+                      let профиль = установленныйПакет.url(forResource: "Профиль-Codex", withExtension: "json"),
+                      try выполнить("/usr/bin/codesign", ["--verify", "--deep", "--strict", пакет.path]) == 0
+                else { throw Отказ("Подписанный профиль Codex установленного редактора не подтверждён.") }
+                аргументыСборки += ["--агент-codex", codex, профиль.path]
+            }
+        }
         let часы = ЧасыКоммита()
         let начало = часы.сейчас
-        let итог = try выполнить("/bin/bash", [скрипт.path, "--ревизия", текущий,
-                                               "--каталог-сборки", кэш.path, кандидат.path])
+        let итог = try выполнить("/bin/bash", аргументыСборки + [кандидат.path])
         let интервал = часы.интервал(с: начало)
         print("Сборка пакета \(текущий): \(интервал.длительностьНс.map(String.init) ?? "неизвестно") нс, код \(итог).")
         if итог == 0, let собранный = try? ревизия(кандидат) {

@@ -1,3 +1,4 @@
+import FUMPureModelStep
 import AppKit
 import AVFoundation
 import CoreImage
@@ -27,6 +28,9 @@ final class ОкноВводаFUMOS: NSWindowController, NSWindowDelegate, NSApp
     private var снимок = пустойСнимок
     private var редакцияЗапроса = 0
     private var редакцияХолста = 0
+    private var запросХолста = 0
+    private var модельХолста: CodexCLIContinuation?
+    private var задачаМодели: Task<Void, Never>?
     private let результатХолста = NSImageView()
     private var текстРезультатаХолста: String?
     private let кнопкаВоспроизведения = NSButton(title: "Воспроизвести", target: nil, action: nil)
@@ -129,12 +133,14 @@ final class ОкноВводаFUMOS: NSWindowController, NSWindowDelegate, NSApp
     }
 
     func windowWillClose(_ notification: Notification) {
+        задачаМодели?.cancel()
         остановитьВоспроизведение()
         медиаХолста = nil
         NSApplication.shared.terminate(nil)
     }
 
     func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {
+        задачаМодели?.cancel()
         guard обработка != nil else { return .terminateNow }
         отложитьВыход(sender)
         return .terminateCancel
@@ -219,12 +225,14 @@ final class ОкноВводаFUMOS: NSWindowController, NSWindowDelegate, NSApp
                 }
                 let новыйСнимок = результат.subdata(in: 1024..<1536)
                 let вид = try Self.прочитатьСнимок(новыйСнимок)
+                let прежняяРедакция = редакцияЗапроса
                 try журнал?.добавить(ввод: диск.prefix(512), снимок: новыйСнимок)
                 if Data(вид.текст.utf8) != Data(try Self.прочитатьСнимок(снимок).текст.utf8) {
                     редакцияЗапроса = журнал?.количествоЗаписей ?? редакцияЗапроса + 1
                 }
                 показать(новыйСнимок, вид: вид)
                 window?.subtitle = ""
+                if прежняяРедакция != редакцияЗапроса { обновитьМодель(вид.текст) }
             } catch {
                 window?.subtitle = "Связь с FUMOS прервана"
                 очередь.removeAll()
@@ -502,6 +510,7 @@ final class ОкноВводаFUMOS: NSWindowController, NSWindowDelegate, NSApp
         guard let последнее else { return }
         let кадр = try await кадрРезультатаMetal(формат: последнее.формат, байты: последнее.байты)
         предъявитьРезультат(кадр, редакция: число)
+        запросХолста = предыдущийЗапрос
     }
 
     private static func байтыГрафаХолста() throws -> Data {
@@ -510,10 +519,85 @@ final class ОкноВводаFUMOS: NSWindowController, NSWindowDelegate, NSApp
         return try Data(contentsOf: ресурс)
     }
 
-    func обслужитьРезультатыХолста() async throws {
+    private func принятьПакетХолста(_ пакет: ПакетРезультата) async throws -> КвитанцияРезультата {
         let байтыГрафа = try Self.байтыГрафаХолста()
         let sha256Графа = ЖурналВводаFUMOS.отпечаток(байтыГрафа)
         let граф = try ОпределениеОператора.разобрать(байтыГрафа)
+        let кодировщик = JSONEncoder()
+        let ответ: КвитанцияРезультата
+        let переход = try Self.принять(пакет.предложение, редакция: редакцияХолста,
+            запрос: редакцияЗапроса, граф: граф)
+        if let редакция = переход.редакция {
+            let ресурс = пакет.предложение.ресурс
+            if !["text/plain", "image/png", "video/mp4", "audio/flac", "model/obj"].contains(ресурс.формат) {
+                ответ = КвитанцияРезультата(отказ: "формат-не-предъявляется")
+            } else if let байты = try? содержимоеРезультата(пакет) {
+                if let кадр = try? await кадрРезультатаMetal(формат: ресурс.формат, байты: байты) {
+                    let повтор = try Self.принять(пакет.предложение, редакция: редакцияХолста,
+                        запрос: редакцияЗапроса, граф: граф)
+                    if повтор.редакция == редакция {
+                        try Task.checkCancellation()
+                        try журнал?.сохранитьГрафХолста(байтыГрафа, отпечаток: sha256Графа)
+                        let запись = ЗаписьРезультата(редакция: редакция, sha256Графа: sha256Графа, пакет: пакет)
+                        try журнал?.сохранитьРезультатХолста(кодировщик.encode(запись), редакция: редакция)
+                        предъявитьРезультат(кадр, редакция: редакция)
+                        запросХолста = пакет.предложение.запрос
+                    }
+                    ответ = повтор
+                } else {
+                    ответ = КвитанцияРезультата(отказ: "отказ-кадра-metal")
+                }
+            } else {
+                ответ = КвитанцияРезультата(отказ: "расхождение-адреса-ресурса")
+            }
+        } else {
+            ответ = переход
+        }
+        return ответ
+    }
+
+    func подключитьМодель(_ модель: CodexCLIContinuation) throws {
+        модельХолста = модель
+        обновитьМодель(try Self.прочитатьСнимок(снимок).текст)
+    }
+
+    private func обновитьМодель(_ текст: String) {
+        задачаМодели?.cancel()
+        guard let модельХолста, редакцияЗапроса != запросХолста,
+              !текст.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { return }
+        let запрос = редакцияЗапроса
+        let основание = редакцияХолста
+        задачаМодели = Task { [weak self] in
+            do {
+                try await Task.sleep(for: .milliseconds(750))
+                let вход: [String: Any] = [
+                    "schema_version": 1, "invocation_id": UUID().uuidString.lowercased(),
+                    "provider": ["kind": CodexCLIContinuation.descriptor.kind, "id": CodexCLIContinuation.descriptor.id,
+                                 "model": CodexCLIContinuation.descriptor.model, "runtime": CodexCLIContinuation.descriptor.runtime],
+                    "messages": [["role": "user", "content": текст]],
+                    "response_format": "text",
+                    "limits": ["max_output_bytes": 4096, "timeout_milliseconds": 60_000],
+                    "capabilities": ["tools": false, "files": false, "network": false],
+                ]
+                let задание = try ModelStepJSON.decodeRequest(JSONSerialization.data(withJSONObject: вход))
+                let ответ = try await модельХолста.complete(задание)
+                try Task.checkCancellation()
+                guard let self, запрос == редакцияЗапроса, основание == редакцияХолста else { return }
+                let текст = ответ.output.content
+                let ресурс = РесурсРезультата(адрес: "sha256:" + ЖурналВводаFUMOS.отпечаток(Data(текст.utf8)),
+                                             формат: "text/plain")
+                let предложение = ПредложениеРезультата(основание: основание, запрос: запрос, ресурс: ресурс)
+                let квитанция = try await принятьПакетХолста(ПакетРезультата(предложение: предложение, текст: текст, байты: nil))
+                if let отказ = квитанция.отказ, запрос == редакцияЗапроса { window?.subtitle = отказ }
+            } catch {
+                guard !Task.isCancelled, let self, запрос == редакцияЗапроса else { return }
+                let код = (error as? ModelStepContractError)?.code ?? "локальный-отказ"
+                window?.subtitle = "Ответ Codex не получен (\(код))"
+            }
+        }
+    }
+
+    func обслужитьРезультатыХолста() async throws {
         let декодировщик = JSONDecoder()
         let кодировщик = JSONEncoder()
         var строка = Data()
@@ -527,32 +611,7 @@ final class ОкноВводаFUMOS: NSWindowController, NSWindowDelegate, NSApp
             let ответ: КвитанцияРезультата
             do {
                 let пакет = try декодировщик.decode(ПакетРезультата.self, from: строка)
-                let переход = try Self.принять(пакет.предложение, редакция: редакцияХолста,
-                    запрос: редакцияЗапроса, граф: граф)
-                if let редакция = переход.редакция {
-                    let ресурс = пакет.предложение.ресурс
-                    if !["text/plain", "image/png", "video/mp4", "audio/flac", "model/obj"].contains(ресурс.формат) {
-                        ответ = КвитанцияРезультата(отказ: "формат-не-предъявляется")
-                    } else if let байты = try? содержимоеРезультата(пакет) {
-                        if let кадр = try? await кадрРезультатаMetal(формат: ресурс.формат, байты: байты) {
-                            let повтор = try Self.принять(пакет.предложение, редакция: редакцияХолста,
-                                запрос: редакцияЗапроса, граф: граф)
-                            if повтор.редакция == редакция {
-                                try журнал?.сохранитьГрафХолста(байтыГрафа, отпечаток: sha256Графа)
-                                let запись = ЗаписьРезультата(редакция: редакция, sha256Графа: sha256Графа, пакет: пакет)
-                                try журнал?.сохранитьРезультатХолста(кодировщик.encode(запись), редакция: редакция)
-                                предъявитьРезультат(кадр, редакция: редакция)
-                            }
-                            ответ = повтор
-                        } else {
-                            ответ = КвитанцияРезультата(отказ: "отказ-кадра-metal")
-                        }
-                    } else {
-                        ответ = КвитанцияРезультата(отказ: "расхождение-адреса-ресурса")
-                    }
-                } else {
-                    ответ = переход
-                }
+                ответ = try await принятьПакетХолста(пакет)
             } catch {
                 ответ = КвитанцияРезультата(отказ: "неверный-пакет")
             }
@@ -811,6 +870,28 @@ final class ОкноВводаFUMOS: NSWindowController, NSWindowDelegate, NSApp
         guard stride(from: 4, to: пиксели.count, by: 4).contains(where: {
             пиксели[$0] != пиксели[0] || пиксели[$0 + 1] != пиксели[1] || пиксели[$0 + 2] != пиксели[2]
         }) else { throw ПотокВводаFUMOS.Отказ.неверныйОтвет }
+    }
+
+    func проверитьМодельныйСеанс(восстановление: Bool) async throws {
+        guard модельХолста != nil else { throw ПотокВводаFUMOS.Отказ.недоступен }
+        let начало = "Reply exactly: ALPHA"
+        let правка = "\nNow reply just BETA."
+        if !восстановление {
+            полоса.вставить(начало)
+            await обработка?.value
+            await задачаМодели?.value
+            guard редакцияХолста == 1, текстРезультатаХолста == "ALPHA"
+            else { throw ПотокВводаFUMOS.Отказ.неверныйОтвет }
+            полоса.отправитьКлавишу(40)
+            полоса.вставить(String(правка.dropFirst()))
+            await обработка?.value
+            await задачаМодели?.value
+        } else {
+            guard задачаМодели == nil else { throw ПотокВводаFUMOS.Отказ.неверныйОтвет }
+        }
+        guard редакцияХолста == 2, полоса.string == начало + правка, текстРезультатаХолста == "BETA",
+              результатХолста.image != nil, запросХолста == редакцияЗапроса
+        else { throw ПотокВводаFUMOS.Отказ.неверныйОтвет }
     }
 
     func проверитьВосстановление() throws {

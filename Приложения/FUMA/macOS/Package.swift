@@ -15,6 +15,7 @@ let package = Package(
         .executable(name: "fum-attention-loop", targets: ["FUMAttentionLoop"])
     ],
     dependencies: [
+        .package(name: "FUMPureModelStep", path: "../../../Прототипы/чистый-модельный-шаг"),
         .package(name: "FUMSDK", path: "../Выпуски/SwiftPM/arm64-apple-macos27.3/Modules"),
         .package(name: "FUMStructuringOperatorMemory", path: "../../../Прототипы/память-структурирующих-операторов"),
         .package(name: "КонтейнерНаблюдений", path: "../Packages/КонтейнерНаблюдений"),
@@ -26,6 +27,7 @@ let package = Package(
             name: "FUMTextWindow",
             dependencies: [
                 "ПутиИсполнения",
+                .product(name: "FUMPureModelStep", package: "FUMPureModelStep"),
                 .product(name: "КонтейнерНаблюдений", package: "КонтейнерНаблюдений"),
                 .product(name: "FUMStructuringOperatorMemory", package: "FUMStructuringOperatorMemory"),
                 .product(name: "ИсторияВерсий", package: "ИсторияВерсий"),
