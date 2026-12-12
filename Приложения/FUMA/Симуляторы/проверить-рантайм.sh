@@ -24,6 +24,8 @@ revision=$(git -C "$repo" rev-parse HEAD)
     cd "$repo"
     shasum -a 256 Приложения/FUMA/Симуляторы/проверить-рантайм.sh \
         Приложения/FUMA/Симуляторы/ARM64/рецепты-страницы.json \
+        Приложения/FUMA/Симуляторы/ARM64/{проверить-переход-листа-unix.sh,выпустить-переход-листа-a64.jq} \
+        fuma/packages/текстовый-буфер/{листы-и-холст,эталоны-листов}.json \
         fuma/packages/три-исполнителя/входы.json \
         fuma/packages/правила-unicode/{выбрать-кадр-входы,нормализация-гость-входы}.json
 ) > "$output/входы.sha256"
@@ -63,6 +65,13 @@ skipped() {
         {"этап":$name,"платформа":$platform,"пропуск":$reason}
     ' >> "$output/этапы.jsonl"
 }
+
+if [[ $host == Darwin && $architecture == arm64 ]]; then
+    stage unix-sheet-transition "$host/$architecture" bash "$here/ARM64/проверить-переход-листа-unix.sh" \
+        "$output/unix-sheet-transition" || :
+else
+    skipped unix-sheet-transition "$host/$architecture" 'Проверка машинного перехода требует macOS ARM64'
+fi
 
 if [[ $mode == полный ]]; then
     stage portable-image Apple-VM+QEMU bash "$backends/проверить-переносимый-образ.sh" \
