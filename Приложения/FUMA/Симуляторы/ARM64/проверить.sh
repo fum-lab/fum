@@ -185,6 +185,24 @@ build_native_graph() {
     "$llvm_bin/llvm-objcopy" -O binary --only-section=.text "$scratch/transition.o" "$scratch/transition.bin"
 }
 
+build_unix_input_replay() {
+    local scratch=$1 destination=$2
+    xcrun clang -arch arm64 -O2 -Wall -Wextra -Werror \
+        "-DFUMA_A64_SHEET_CODE=\"$scratch/transition.s\"" \
+        "-DFUMA_GRAPH_MACHINE=\"$scratch/transition.bin\"" \
+        "-DFUMA_A64_CANVAS_MACHINE=\"$scratch/canvas/transition.bin\"" \
+        "$source_dir/повтор-ввода-unix.c" "$source_dir/повтор-ввода-unix.S" -o "$destination"
+}
+
+build_input_graphs() {
+    local scratch=$1
+    local text="$repo/fuma/packages/текстовый-буфер"
+    emit_sheet_transition "$text/листы-и-холст.json" "$scratch"
+    build_native_graph "$scratch" "$source_dir/выпустить-аккорд-a64.jq" "$text/аккорд-переноса-строки.json"
+    mkdir "$scratch/canvas"
+    build_native_graph "$scratch/canvas" "$source_dir/выпустить-выбор-холста-a64.jq" "$source_dir/выбор-холста.json"
+}
+
 build_sheet_frame_probe() {
     local scratch=$1 font
     xcrun swiftc -parse-as-library -swift-version 6 -warnings-as-errors \
@@ -230,6 +248,12 @@ graph_receipt() {
 
 run_scenario() {
 case "${1:-}" in
+    --собрать-повтор-ввода-unix)
+        [[ $# == 2 && $2 == /* && ! -e $2 && ! -L $2 ]]
+        scratch=$(mktemp -d "$output/unix-input.XXXXXXXX")
+        build_input_graphs "$scratch"
+        build_unix_input_replay "$scratch" "$2"
+        ;;
     "")
         [[ $# == 0 ]]
         assemble qemu
@@ -4801,12 +4825,7 @@ case "${1:-}" in
         build_vz
         scratch=$(mktemp -d "$output/hid-journal.XXXXXXXX")
         stem="${scratch##*/}/hid-journal"
-        emit_sheet_transition "$repo/fuma/packages/текстовый-буфер/листы-и-холст.json" "$scratch"
-        build_native_graph "$scratch" "$source_dir/выпустить-аккорд-a64.jq" \
-            "$repo/fuma/packages/текстовый-буфер/аккорд-переноса-строки.json"
-        mkdir "$scratch/canvas"
-        build_native_graph "$scratch/canvas" "$source_dir/выпустить-выбор-холста-a64.jq" \
-            "$source_dir/выбор-холста.json"
+        build_input_graphs "$scratch"
         build_sheet_frame_probe "$scratch"
         frame_flags=()
         if [[ $1 == --vz-журнал-сеанса-из-отчётов || $1 == --vz-первая-полоса ]]; then
@@ -4978,11 +4997,7 @@ case "${1:-}" in
                 cmp <(printf 'FUMA:VZ:PSCI:OFF\n') -
             cmp "$disk" "$replay"
             printf 'FUMAINP2: одна полоса сохранила ввод и перенос строки; повтор совпал побайтно\n'
-            xcrun clang -arch arm64 -O2 -Wall -Wextra -Werror \
-                "-DFUMA_A64_SHEET_CODE=\"$scratch/transition.s\"" \
-                "-DFUMA_GRAPH_MACHINE=\"$scratch/transition.bin\"" \
-                "-DFUMA_A64_CANVAS_MACHINE=\"$scratch/canvas/transition.bin\"" \
-                "$source_dir/повтор-ввода-unix.c" "$source_dir/повтор-ввода-unix.S" -o "$scratch/unix-replay"
+            build_unix_input_replay "$scratch" "$scratch/unix-replay"
             cp "$disk" "$scratch/unix-seed.raw"
             dd if=/dev/zero of="$scratch/unix-seed.raw" bs=512 seek=2 count=1 conv=notrunc 2>/dev/null
             "$scratch/unix-replay" < "$scratch/unix-seed.raw" > "$scratch/unix.raw"
