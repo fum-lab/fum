@@ -92,7 +92,7 @@ if [[ ${1-} == --каталог-сборки ]]; then
     shift 2
 fi
 unix_default=false
-if [[ ${1-} == --основной-unix ]]; then
+if [[ ${1-} == --основной-unix || ${1-} == --unix-default ]]; then
     [[ $(uname -m) == arm64 ]] || { printf 'Основной Unix-режим требует macOS ARM64.\n' >&2; exit 2; }
     unix_default=true
     shift
@@ -106,7 +106,7 @@ if [[ ${1-} == --агент-codex ]]; then
     shift 3
 fi
 change_worktree=
-if [[ ${1-} == --дерево-изменений ]]; then
+if [[ ${1-} == --дерево-изменений || ${1-} == --change-worktree ]]; then
     [[ $# == 3 && -n $codex && $2 == /* && -d $2 ]] || путь_нужен
     change_worktree=$(cd -P "$2" && pwd)
     shift 2

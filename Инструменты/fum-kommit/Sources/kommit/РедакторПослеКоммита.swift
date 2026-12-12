@@ -81,7 +81,8 @@ struct РедакторПослеКоммита {
         }
         var аргументыСборки = [скрипт.path, "--ревизия", текущий, "--каталог-сборки", кэш.path]
         if установленныйПакет.object(forInfoDictionaryKey: "FUMADefaultEditorRuntime") as? String == "unix" {
-            аргументыСборки.append("--основной-unix")
+            // Foundation передаёт текст аргументов в файловой нормализации macOS.
+            аргументыСборки.append("--unix-default")
             if let codex = установленныйПакет.object(forInfoDictionaryKey: "FUMACodexExecutable") as? String {
                 guard codex.hasPrefix("/"),
                       let профиль = установленныйПакет.url(forResource: "Профиль-Codex", withExtension: "json"),
@@ -89,7 +90,7 @@ struct РедакторПослеКоммита {
                 else { throw Отказ("Подписанный профиль Codex установленного редактора не подтверждён.") }
                 аргументыСборки += ["--агент-codex", codex, профиль.path]
                 if let дерево = установленныйПакет.object(forInfoDictionaryKey: "FUMAChangeWorktree") as? String {
-                    аргументыСборки += ["--дерево-изменений", дерево]
+                    аргументыСборки += ["--change-worktree", дерево]
                 }
             }
         }
