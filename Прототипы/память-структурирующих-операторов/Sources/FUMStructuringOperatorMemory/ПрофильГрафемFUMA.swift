@@ -43,7 +43,7 @@ public struct ПрофильГрафемFUMA: Sendable {
     public let идентичность: Идентичность
     public let ресурсы: Ресурсы
     public let поток: Bool
-    private let граф: ОпределениеОператора
+    private let граф: СамостоятельныйГраф
     private let таблицы: Страницы
     private let кэш = Кэш()
 
@@ -110,7 +110,7 @@ public struct ПрофильГрафемFUMA: Sendable {
         self.идентичность = идентичность
         self.ресурсы = ресурсы
         self.поток = поток
-        граф = try .разобрать(ресурсы.граф)
+        граф = try СамостоятельныйГраф(.разобрать(ресурсы.граф))
         таблицы = try Self.страницы(ресурсы.таблицы, версия: идентичность.версия)
     }
 
@@ -128,7 +128,7 @@ public struct ПрофильГрафемFUMA: Sendable {
 
     private typealias Страницы = [String: [String: [[Int]]]]
 
-    private static func сегментировать(_ скаляры: [Int], граф: ОпределениеОператора,
+    private static func сегментировать(_ скаляры: [Int], граф: СамостоятельныйГраф,
         версия: String, таблицы: Страницы, поток: Bool, предыдущий: ПовторноИспользуемыйПрефикс?) throws -> Расчёт {
         let декодировщик = JSONDecoder()
         var начало = 0
@@ -163,7 +163,7 @@ public struct ПрофильГрафемFUMA: Sendable {
                 поля["конец"] = конец == скаляры.count
             }
             let запрос = try JSONSerialization.data(withJSONObject: поля, options: [.sortedKeys])
-            let json = try граф.выполнитьСамостоятельныйГраф(String(decoding: запрос, as: UTF8.self))
+            let json = try граф.выполнить(String(decoding: запрос, as: UTF8.self))
             let данные = Data(json.utf8)
             if let отказ = try? декодировщик.decode(ОтказГрафа.self, from: данные) {
                 throw Отказ.граф(отказ.отказ)
