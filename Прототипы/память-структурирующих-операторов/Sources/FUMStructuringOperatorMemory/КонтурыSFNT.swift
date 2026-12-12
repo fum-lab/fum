@@ -744,10 +744,20 @@ public struct КонтурыSFNT: Sendable {
         }
     }
 
-    private static let размерыГруппы = 2...8
+    static let размерыГруппы = 2...8
 
-    static func группаГлифов<T: Sendable>(_ номера: [UInt16],
-        вычислить: @Sendable (UInt16) throws -> T) -> [Result<T, Error>] {
+    static func группаКонтуров(_ линии: [[[Int]]], программа: ОпределениеОператора) -> [Result<[[Int]], Error>] {
+        let предел = размерыГруппы.upperBound
+        var итог = [Result<[[Int]], Error>]()
+        for i in stride(from: 0, to: линии.count, by: предел) {
+            let часть = Array(линии[i..<min(i + предел, линии.count)])
+            итог += группаГлифов(часть) { try команды($0, программа: программа) }
+        }
+        return итог
+    }
+
+    static func группаГлифов<Вход: Sendable, T: Sendable>(_ номера: [Вход],
+        вычислить: @Sendable (Вход) throws -> T) -> [Result<T, Error>] {
         #if canImport(os)
         if Self.размерыГруппы.contains(номера.count) {
             let ячейки = номера.map { _ in OSAllocatedUnfairLock(initialState: Result<T, Error>.failure(Ошибка.повреждение)) }

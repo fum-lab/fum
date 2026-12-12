@@ -634,12 +634,32 @@ func дворакИспользуетФизическиеКодыANSI(клави
     }
     let шрифт = try КонтурыSFNT(Array(данные("Приложения/FUMA/Операторы/Шрифт/Ресурсы/Synthax-Regular.ttf")))
     let метрики = try программа("fuma/packages/метрики-ttf/определение.json")
-    for текст in ["ба", "бабв", "бабвг"] {
+    let графКонтура = try программа("fuma/packages/контур-ttf/определение.json")
+    for текст in ["ба", "бабв", "бабвг", "abcdefgh", "ijklmnop"] {
+        let старт = DispatchTime.now().uptimeNanoseconds
         let модель = try шрифт.модель(текст, метрики: метрики)
+        let чтение = DispatchTime.now().uptimeNanoseconds - старт
+        var команды: UInt64 = 0
+        var вход = [[[Int]]]()
+        var эталон = [[[Int]]]()
         for символ in текст.unicodeScalars {
             let одиночный = try шрифт.прочитать(символ).глиф
             #expect(модель.найтиГлиф(идентификатор: одиночный.идентификатор) == одиночный)
+            for линия in одиночный.контурнаяМодель.контуры {
+                let точки = линия.точки.map { [Int($0.икс), Int($0.игрек), $0.наКривой ? 1 : 0] }
+                let до = DispatchTime.now().uptimeNanoseconds
+                let ответ = try КонтурыSFNT.команды(точки, программа: графКонтура)
+                команды += DispatchTime.now().uptimeNanoseconds - до
+                вход.append(точки)
+                эталон.append(ответ)
+                #expect(ответ.last == [3])
+            }
         }
+        let до = DispatchTime.now().uptimeNanoseconds
+        let группа = КонтурыSFNT.группаКонтуров(вход, программа: графКонтура)
+        let вместе = DispatchTime.now().uptimeNanoseconds - до
+        #expect(try группа.map { try $0.get() } == эталон)
+        print("Глифы", текст, "чтение, команды по одной и группой, мкс", чтение / 1000, команды / 1000, вместе / 1000)
     }
     let плитки = try РастрMetal(программа: программа("fuma/packages/растр-metal/определение.json"), сетка: 4)
     var кольцо = РастрMetal.Сцена()
