@@ -2,7 +2,7 @@
 # Из корня FUM. Для каждой проверки создаём новые каталоги рядом с продуктами компилятора.
 set -euo pipefail
 fum=${1:?Укажите путь к собранному fum}
-test "$#" = 1
+[[ $# == 1 || ( $# == 2 && $2 == --семейства ) ]]
 base=Приложения/FUMA/Привязки
 d="$base/Foundation/Portable"
 root=.fum-sdk/arm64-apple-macos27.3
@@ -11,6 +11,38 @@ mkdir -p "$root"
 mkdir "$work"
 flags=(-swift-version 6 -strict-concurrency=complete -warnings-as-errors
        -target arm64-apple-macos14.0 -module-cache-path "$root/проверка-Foundation-Portable/cache")
+сверить_семейства() {
+  local pair folder count input expected source family hash
+  local -a filter
+  for pair in Индексы:138 Пути-индексов:47 Наборы-символов:73 Десятичные:60 Компоненты-даты:271 Ошибки-URL:202; do
+    family=${pair%:*}
+    folder="$d/$family"
+    count=${pair#*:}
+    input="$folder/проверка.jsonl"
+    expected="$folder/ожидание.jsonl"
+    source="$work/$family.swift"
+    test "$(wc -l < "$input")" -eq "$count"
+    test "$(wc -l < "$expected")" -eq "$count"
+    case "$family" in
+      Индексы|Пути-индексов|Ошибки-URL) filter=(-cSe -s -f "$d/сверить-хеши.jq") ;;
+      *) filter=(-cSe 'del(.["процесс"])') ;;
+    esac
+    "$fum" --поток-нативных-вызовов < "$input" | jq "${filter[@]}" | cmp "$expected" -
+    "$fum" --перевести-вызовы-в-swift < "$input" > "$source"
+    hash=$(jq -er .macOSFull "$folder/переводы.json")
+    if [[ $(shasum -a 256 < "$source" | cut -d' ' -f1) != "$hash" ]]; then
+      echo "Не совпал SHA-256 перевода $family" >&2
+      return 1
+    fi
+    xcrun swiftc "${flags[@]}" "$source" -o "$work/$family"
+    "$work/$family" < "$input" | jq "${filter[@]}" | cmp "$expected" -
+    echo "Foundation/$family macOS $count/$count"
+  done
+}
+if [[ ${2:-} == --семейства ]]; then
+  сверить_семейства
+  exit
+fi
 # Сначала сверяем перевод. Старые версии могли аварийно завершаться при поиске отсутствующего файла.
 for pair in чтение:. запись:Запись ресурс:Ресурс время:Время; do
   folder="$d/${pair#*:}"
@@ -51,17 +83,5 @@ for f in main.swift часть-0.swift; do
 done
 xcrun swiftc "${flags[@]}" "$resource/раздельно/"{main,часть-0}.swift -o "$work/split"
 bash "$resource/проверить.sh" "$fum" "$work/split" "$work/части"
-indices="$d/Индексы"
-index_input="$indices/проверка.jsonl"
-index_expected="$indices/ожидание.jsonl"
-index_source="$work/IndexSet.swift"
-test "$(wc -l < "$index_input")" -eq 138
-test "$(wc -l < "$index_expected")" -eq 138
-"$fum" --поток-нативных-вызовов < "$index_input" |
-  jq -cSe -s -f "$d/сверить-хеши.jq" | cmp "$index_expected" -
-"$fum" --перевести-вызовы-в-swift < "$index_input" > "$index_source"
-test "$(shasum -a 256 < "$index_source" | cut -d' ' -f1)" = "$(jq -er .macOSFull "$indices/переводы.json")"
-xcrun swiftc "${flags[@]}" "$index_source" -o "$work/indexset"
-"$work/indexset" < "$index_input" | jq -cSe -s -f "$d/сверить-хеши.jq" | cmp "$index_expected" -
-echo "Foundation/IndexSet macOS 138/138"
+сверить_семейства
 echo "Foundation/Portable macOS OK"
