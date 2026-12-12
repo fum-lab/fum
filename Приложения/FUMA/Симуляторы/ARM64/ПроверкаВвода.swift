@@ -79,10 +79,15 @@ private final class WindowInputDevice: NSObject, VZCustomVirtioDeviceConfigurati
         if batchReady { ready.signal() }
     }
 
+    static func acceptsText(_ text: String) -> Bool {
+        !text.isEmpty && text.unicodeScalars.allSatisfy {
+            $0.value >= 0x20 && !(0x7f...0x9f).contains($0.value)
+        }
+    }
+
     func appendText(_ text: String) {
+        guard typedReports, Self.acceptsText(text) else { return }
         let scalars = text.unicodeScalars.map(\.value)
-        guard typedReports, !scalars.isEmpty,
-              scalars.allSatisfy({ $0 >= 0x20 && !(0x7f...0x9f).contains($0) }) else { return }
         let accepted = input.withLock { state in
             guard !state.complete, !state.saturated,
                   scalars.count <= 30 - state.packets.count else { return false }
@@ -193,7 +198,8 @@ private final class InputView: NSView {
            !event.modifierFlags.contains(.control), !event.modifierFlags.contains(.command),
            event.keyCode != 36, event.keyCode != 76, event.keyCode != 53, event.keyCode != 49 {
             let text = event.modifierFlags.contains(.option) ? optionLayout[event.keyCode] : event.characters
-            if let text, !text.unicodeScalars.contains(where: { (0xf700...0xf8ff).contains($0.value) }) {
+            if let text, WindowInputDevice.acceptsText(text),
+               !text.unicodeScalars.contains(where: { (0xf700...0xf8ff).contains($0.value) }) {
                 if keys.isEmpty {
                     device.appendText(text)
                 } else if textWaitingForSpaceRelease.unicodeScalars.count + text.unicodeScalars.count <= 29 {
@@ -315,6 +321,7 @@ struct KeyboardProbe {
         try key(kVK_ANSI_F, "ё")
         try key(kVK_Space, " ")
         try key(kVK_ANSI_J, "j")
+        try key(kVK_Tab, "\t")
         try key(kVK_Space, " ", pressed: false)
         func textReport(_ scalar: UInt32) -> [UInt8] {
             let bytes = withUnsafeBytes(of: scalar.littleEndian) { Array($0) }
