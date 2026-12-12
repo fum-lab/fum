@@ -4951,7 +4951,9 @@ case "${1:-}" in
                 print $input, "\0" x (512 - length($input));
             ' | dd of="$disk" bs=512 count=1 conv=notrunc 2>/dev/null
             expected="$scratch/полоса-ожидание.raw"
+            replay="$scratch/полоса-повтор.raw"
             cp "$disk" "$expected"
+            cp "$disk" "$replay"
             /usr/bin/perl -e '
                 my $snapshot = pack("Q<3", 0, 1, 1) . pack("Ca60", 4, "A\na\n");
                 $snapshot .= "\0" x (512 - length($snapshot));
@@ -4961,7 +4963,10 @@ case "${1:-}" in
             bounded "$output/vz" --проверить-arm64 "$output/$stem.Image" "$disk" --запись-и-графика |
                 cmp <(printf 'FUMA:VZ:PSCI:OFF\n') -
             cmp "$expected" "$disk"
-            printf 'FUMAINP2: одна полоса сохранила ввод и перенос строки\n'
+            bounded "$output/vz" --проверить-arm64 "$output/$stem.Image" "$replay" --запись-и-графика |
+                cmp <(printf 'FUMA:VZ:PSCI:OFF\n') -
+            cmp "$disk" "$replay"
+            printf 'FUMAINP2: одна полоса сохранила ввод и перенос строки; повтор совпал побайтно\n'
             exit 0
         fi
 
