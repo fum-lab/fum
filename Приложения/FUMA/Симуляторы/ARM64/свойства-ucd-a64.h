@@ -363,6 +363,12 @@ static int segment_edit_bounds(const PropertySpan *sources, const uint32_t *poin
                                PropertyReader read_property, uint32_t position, GraphemeEditBounds *output) {
     const Value segmented = segment_string(sources, points, count, read_property);
     if (failed || segmented.kind != OBJECT) return 1;
+    uint32_t scalar_offset = 0;
+    for (uint32_t i = 0; i < count && scalar_offset < position; ++i) {
+        const uint32_t point = points[i];
+        scalar_offset += 1 + (point >= 0x80) + (point >= 0x800) + (point >= 0x10000);
+    }
+    if (scalar_offset != position) return 1;
     const Value offsets = path(segmented, UCD_KEY("границы-utf8"), 0);
     if (failed || offsets.kind != ARRAY || offsets.count == 0) return 1;
     GraphemeEditBounds bounds = {position, position, position};
@@ -491,6 +497,7 @@ static int check_segment_requests(const PropertySpan *sources, PropertyReader re
         edit.previous != 0 || edit.next != 4 || edit.delete_end != 3 ||
         segment_edit_bounds(sources, clusters, 3, read_property, 1, &edit) ||
         edit.previous != 0 || edit.next != 3 || edit.delete_end != 3 ||
+        !segment_edit_bounds(sources, clusters, 3, read_property, 2, &edit) ||
         !segment_edit_bounds(sources, clusters, 3, read_property, 5, &edit) ||
         edit.previous != 0 || edit.next != 3 || edit.delete_end != 3)
         return 1;
