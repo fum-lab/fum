@@ -198,7 +198,7 @@ struct КаталогAPI: Sendable {
         case деление(возможенВыходЗаДиапазон: Bool), разборЦелого, арифметикаВещественных(String), изменениеВещественного, правилоОкругления, арифметикаИндексов, явныйИнтервалDate, явныйUUID, компонентыURL
         case постоянныйКлючРесурса, хешКлючаРесурса, сохранённыеСвойстваРесурса
         case значениеКлючаРесурса, ресурсКомплекта, хешМножестваИндексов
-        case символФорматаДаты, хешСимволаФорматаДаты
+        case символФорматаДаты, хешСимволаФорматаДаты, настройкиISO8601, изменениеISO8601
         case значениеКодаОшибкиURL, хешКодаОшибкиURL
         case значениеПутиИндексов, изменениеПутиИндексов, хешПутиИндексов, перемешиваниеПутиИндексов
         case чтениеПоляДаты, записьПоляДаты, значениеПеречисленияКалендаря
@@ -297,6 +297,9 @@ struct КаталогAPI: Sendable {
                 признаки = ("нечистая", "чтение-состояния-процесса", "нет", "хеш-множества-индексов")
             case .хешКлючаРесурса:
                 признаки = ("нечистая", "чтение-состояния-процесса", "нет", "хеш-ключа-ресурса-URL")
+            case .настройкиISO8601, .изменениеISO8601:
+                признаки = ("нечистая", "чтение-состояния-процесса",
+                            self == .изменениеISO8601 ? "изменение-первого-аргумента" : "нет", "настройки-ISO8601")
             case .символФорматаДаты:
                 признаки = ("чистая", "нет", "нет", "символ-формата-Date")
             case .хешСимволаФорматаДаты:
@@ -429,17 +432,71 @@ struct КаталогAPI: Sendable {
                 ("Date.RelativeFormatStyle.Presentation", ["named", "numeric"]),
                 ("Date.RelativeFormatStyle.UnitsStyle", ["abbreviated", "narrow", "spellOut", "wide"])
             ]
-            for (тип, поля) in символыДаты {
+            func описатьСимвол(_ тип: String, _ поля: [String], знаки: [String]) {
                 for поле in поля {
                     задать("Foundation.\(тип).\(поле)()", тип,
                            "{ \(тип).\(поле) } as @Sendable () -> \(тип)", .символФорматаДаты)
                 }
-                for знак in ["==", "!="] {
+                for знак in знаки {
                     задать("Foundation.\(тип).\(знак)(\(тип),\(тип))", "Bool",
                            "{ $0 \(знак) $1 } as @Sendable (\(тип), \(тип)) -> Bool", .символФорматаДаты)
                 }
                 задать("Foundation.\(тип).hashValue(\(тип))", "Int",
                        "{ $0.hashValue } as @Sendable (\(тип)) -> Int", .хешСимволаФорматаДаты)
+            }
+            for (тип, поля) in символыДаты {
+                описатьСимвол(тип, поля, знаки: ["==", "!="])
+            }
+            let стиль = "Date.ISO8601FormatStyle"
+            func правилоISO(_ ключ: String, _ тип: String, _ входы: String, _ тело: String,
+                            _ эффект: Эффект = .настройкиISO8601) {
+                let разбор = ключ.hasSuffix(" throws")
+                let форма = разбор ? " throws" : ""
+                задать("Foundation.\(стиль).\(ключ)", тип, "{ \(тело) } as @Sendable (\(входы))\(форма) -> \(тип)",
+                       эффект, изменяет: эффект == .изменениеISO8601)
+            }
+            let разделители = [("dateSeparator", ["dash", "omitted"]), ("dateTimeSeparator", ["space", "standard"]),
+                               ("timeSeparator", ["colon", "omitted"]), ("timeZoneSeparator", ["colon", "omitted"])]
+            let поляISO = разделители.map { ($0.0, стиль + "." + $0.0.prefix(1).uppercased() + $0.0.dropFirst()) }
+            for ((поле, тип), (_, значения)) in zip(поляISO, разделители) {
+                описатьСимвол(тип, значения, знаки: ["!="])
+                задать("Foundation.\(тип).init(rawValue:String)", тип + "?",
+                       "{ \(тип)(rawValue: $0) } as @Sendable (String) -> \(тип)?", .символФорматаДаты)
+                задать("Foundation.\(тип).rawValue(\(тип))", "String",
+                       "{ $0.rawValue } as @Sendable (\(тип)) -> String", .символФорматаДаты)
+                правилоISO("\(поле)(\(стиль))", тип, стиль, "$0.\(поле)", .символФорматаДаты)
+                правилоISO("\(поле)(\(стиль),\(тип))", стиль, стиль + ", " + тип, "$0.\(поле)($1)")
+            }
+            for знак in ["==", "!="] {
+                правилоISO("\(знак)(\(стиль),\(стиль))", "Bool", "\(стиль), \(стиль)", "$0 \(знак) $1")
+            }
+            правилоISO("hashValue(\(стиль))", "Int", стиль, "$0.hashValue", .хешСимволаФорматаДаты)
+            правилоISO("includingFractionalSeconds(\(стиль))", "Bool", стиль, "$0.includingFractionalSeconds", .символФорматаДаты)
+            правилоISO("format(\(стиль),Date)", "String", стиль + ", Date", "$0.format($1)", .данныеЧасовыхПоясов)
+            правилоISO("parse(\(стиль),String) throws", "Date", стиль + ", String", "try $0.parse($1)", .данныеЧасовыхПоясов)
+            правилоISO("parseStrategy(\(стиль))", стиль, стиль, "$0.parseStrategy")
+            правилоISO("timeZone(\(стиль))", "TimeZone", стиль, "$0.timeZone")
+            правилоISO("timeZone(\(стиль),TimeZone) set", "Void", "inout \(стиль), TimeZone", "$0.timeZone = $1", .изменениеISO8601)
+            правилоISO("timeZone(\(стиль),\(стиль).TimeZoneSeparator)", стиль, "\(стиль), \(стиль).TimeZoneSeparator", "$0.timeZone(separator: $1)")
+            правилоISO("time(\(стиль),Bool)", стиль, стиль + ", Bool", "$0.time(includingFractionalSeconds: $1)")
+            правилоISO("locale(\(стиль),Locale)", стиль, стиль + ", Locale", "$0.locale($1)")
+            for метод in ["day", "month", "year", "weekOfYear"] {
+                правилоISO("\(метод)(\(стиль))", стиль, стиль, "$0.\(метод)()")
+            }
+            правилоISO("iso8601()", стиль, "", стиль + ".iso8601")
+            let зона = ("timeZone", "TimeZone"), доли = ("includingFractionalSeconds", "Bool")
+            let датаISO = Array(поляISO.prefix(2))
+            let конструкторыISO: [(String, [(String, String)])] = [
+                ("init", поляISO + [доли, зона]), ("init", датаISO + [зона]),
+                ("iso8601", [зона, доли] + датаISO + [поляISO[2]]),
+                ("iso8601Date", [зона, поляISO[0]]), ("iso8601WithTimeZone", [доли] + поляISO)
+            ]
+            for (имя, параметры) in конструкторыISO {
+                let ключ = параметры.map { $0.0 + ":" + $0.1 }.joined(separator: ",")
+                let типы = параметры.map { $0.1 }.joined(separator: ", ")
+                let значения = параметры.enumerated().map { "\($0.element.0): $\($0.offset)" }.joined(separator: ", ")
+                let функция = имя == "init" ? стиль : стиль + "." + имя
+                правилоISO("\(имя)(\(ключ))", стиль, типы, "\(функция)(\(значения))")
             }
             let символ = "Date.FormatStyle.Symbol."
             let фабрики: [(String, String, String, [String])] = [

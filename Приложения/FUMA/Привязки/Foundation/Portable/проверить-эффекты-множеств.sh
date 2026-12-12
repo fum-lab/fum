@@ -12,7 +12,7 @@ case "$family" in
     CharacterSet) fixture="$dir/Наборы-символов"; value=значение-набора-символов; mutation=изменение-набора-символов ;;
     Decimal) fixture="$dir/Десятичные"; value=десятичное-значение; mutation=изменение-десятичного ;;
     IndexPath) fixture="$dir/Пути-индексов"; value=значение-пути-индексов; mutation=изменение-пути-индексов ;;
-    DateSymbols) fixture="$dir/Время"; exact=true; value=символ-формата-Date; mutation= ;;
+    DateSymbols|ISO8601) fixture="$dir/Время"; exact=true; value=символ-формата-Date; mutation= ;;
     DateInterval) fixture="$dir/Время"; exact=true; value=явный-интервал-Date; mutation=изменение-интервала-Date ;;
     DateComponents) fixture="$dir/Компоненты-даты"; exact=true; value=; mutation= ;;
     URLError) fixture="$dir/Ошибки-URL"; exact=true; value=значение-кода-ошибки-URL; mutation= ;;
@@ -26,6 +26,8 @@ if [[ $family == DateSymbols ]]; then
       select(($owners | length) == 27) |
       map(select(startswith("Foundation.") and $owners[split("(")[0] | split(".")[1:-1] | join(".")])) |
       select(length == 198 and (map(select(contains(".hashValue("))) | length) == 27)' <<< "$keys")
+elif [[ $family == ISO8601 ]]; then
+    keys=$(jq -ce 'map(select(startswith("Foundation.Date.ISO8601FormatStyle."))) | select(length == 54)' <<< "$keys")
 elif [[ $family == DateInterval ]]; then
     keys=$(jq -ce 'map(select(startswith("Foundation.DateInterval."))) | select(length == 21)' <<< "$keys")
 fi
@@ -90,7 +92,15 @@ jq -cn --arg prefix "$prefix" --argjson keys "$keys" --argjson exact "$exact" '
     end) and
     ($pages | map(.["функции"][]) | (map(.["операция"]) | sort) == $keys and
       all(.[]; .["эффекты"] as $effect |
-        if $family == "DateSymbols" then
+        if $family == "ISO8601" then
+          $effect == (.["операция"] | ltrimstr("Foundation.Date.ISO8601FormatStyle.") |
+            if contains("hashValue(") then process_read("хеш-символа-формата-Date")
+            elif test("^(Date|DateTime|Time|TimeZone)Separator[.]") then pure($value)
+            elif test("^(dateSeparator|dateTimeSeparator|timeSeparator|timeZoneSeparator|includingFractionalSeconds)[(]Date.ISO8601FormatStyle[)]$") then pure($value)
+            elif startswith("format(") or startswith("parse(") then process_read("версия-данных-часовых-поясов")
+            elif endswith(" set") then process_read("настройки-ISO8601") + {"состояние":"изменение-первого-аргумента"}
+            else process_read("настройки-ISO8601") end)
+        elif $family == "DateSymbols" then
           $effect == (if .["операция"] | contains(".hashValue(") then process_read("хеш-символа-формата-Date")
                       else pure($value) end)
         elif $family == "DateInterval" then
