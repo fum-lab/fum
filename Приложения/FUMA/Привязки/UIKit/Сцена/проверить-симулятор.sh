@@ -1,6 +1,14 @@
 #!/bin/bash
 set -euo pipefail
 
+сверить_хэш_сегмента() {
+    local path=$1 expected=$2 actual
+    if ! actual=$(shasum -a 256 < "$path") || [[ $actual != "$expected" ]]; then
+        printf 'Не совпал SHA-256 сегмента: %s\n' "$path" >&2
+        exit 65
+    fi
+}
+
 mode=${3:-}
 if [[ $# -lt 2 || $# -gt 3 || ( -n $mode && $mode != --внешнее-нажатие && $mode != --xcuitest && $mode != --рантайм-metal && $mode != --архив-рантайма && $mode != --обмен-архивом ) ]]; then
     echo "Использование: $0 ios|visionos UUID-симулятора [--внешнее-нажатие|--xcuitest|--рантайм-metal|--архив-рантайма|--обмен-архивом]" >&2
@@ -57,7 +65,7 @@ if [[ $mode == --архив-рантайма || $mode == --обмен-архив
     "${archive_build[@]}" --target КонтейнерНаблюдений
     archive_bin=$("${archive_build[@]}" --show-bin-path)
     map=$(find "$scratch/archive-build" -path '*/GeneratedModuleMaps*/CFUMArchivePOSIX.modulemap' -print)
-    [[ -f "$map" ]]
+    test -f "$map"
     compile+=(-D FUMA_SCENE_ARCHIVE -I "$archive_bin" -Xcc "-fmodule-map-file=$map"
         "$dir/Проверка/АрхивВычисленияFUMA.swift" "$dir/Проверка/ЗапретСети.swift"
         "$archive_bin/КонтейнерНаблюдений.o" "$archive_bin/CFUMArchivePOSIX.o")
@@ -72,7 +80,7 @@ if [[ $mode == --обмен-архивом ]]; then
     mac_bin=$("${mac_runtime[@]}" --show-bin-path)
     mac_archive_bin=$("${mac_archive[@]}" --show-bin-path)
     mac_map=$(find "$scratch/mac-archive" -path '*/GeneratedModuleMaps*/CFUMArchivePOSIX.modulemap' -print)
-    [[ -f "$mac_map" ]]
+    test -f "$mac_map"
     xcrun --sdk macosx swiftc -target arm64-apple-macosx14.0 -swift-version 6 \
         -strict-concurrency=complete -warnings-as-errors -I "$mac_bin" -I "$mac_archive_bin" \
         -Xcc "-fmodule-map-file=$mac_map" "$dir/Проверка/ПродолжитьАрхивНаУзле.swift" \
@@ -120,13 +128,13 @@ if [[ $mode == --архив-рантайма || $mode == --обмен-архив
             exit 1
         fi
         grep -Fxq "Обмен архивом: повреждение" "$scratch/подмена.log"
-        [[ $(shasum -a 256 < "$bad_root/сегмент.fumobs") == "$bad_sha" ]]
+        сверить_хэш_сегмента "$bad_root/сегмент.fumobs" "$bad_sha"
         "$scratch/узел-macos" "$mac_root" > "$scratch/обмен-macos.json"
         head -c "$original_size" "$mac_root/сегмент.fumobs" | cmp - "$archive_file"
         cp "$mac_root/сегмент.fumobs" "$incoming/сегмент.fumobs"
         запустить_шаг возврат
         cmp "$mac_root/сегмент.fumobs" "$incoming/сегмент.fumobs"
-        [[ $(shasum -a 256 < "$archive_file") == "$original_sha" ]]
+        сверить_хэш_сегмента "$archive_file" "$original_sha"
         jq -cS 'del(.pid)' "$scratch/обмен-macos.json" > "$scratch/сравнение-macos.json"
         jq -cS 'del(.pid)' "$scratch/runtime-archive-возврат.json" > "$scratch/сравнение-ios.json"
         cmp "$scratch/сравнение-macos.json" "$scratch/сравнение-ios.json"
@@ -136,16 +144,16 @@ if [[ $mode == --архив-рантайма || $mode == --обмен-архив
     fi
     installed=$(xcrun simctl get_app_container "$device" "$id" app)
     original="$installed/FUMStructuringOperatorMemory_FUMStructuringOperatorMemory.bundle/Определения/UTF-8-в-UTF-32LE.json"
-    [[ -f "$original" ]]
+    test -f "$original"
     mv -- "$original" "$scratch/исходное-определение.json"
     sha=$(shasum -a 256 < "$archive_file")
     for phase in повтор отказ; do
         запустить_шаг "$phase"
-        [[ $(shasum -a 256 < "$archive_file") == "$sha" ]]
+        сверить_хэш_сегмента "$archive_file" "$sha"
     done
     source "$dir/автономный-процесс.sh"
     проверить_автономный_процесс "$device" "$installed/Fixture" "$data/Documents" "$scratch/проверка-сети.log"
-    [[ $(shasum -a 256 < "$archive_file") == "$sha" ]]
+    сверить_хэш_сегмента "$archive_file" "$sha"
     cp "$data/Documents/runtime-archive-автономно.json" "$scratch/"
     jq -es 'map(.["режим"]) == ["запись","повтор","отказ","автономно"] and (map(.pid) | unique | length) == 4 and
         all(.[]; .["записей"] == 1 and .["результат"] == [65,0,0,0,81,4,0,0,66,246,1,0]) and
