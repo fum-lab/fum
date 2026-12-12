@@ -1043,20 +1043,29 @@ final class ОкноВводаFUMOS: NSWindowController, NSWindowDelegate, NSApp
         let части = ["Without a second line, reply ", "only ALPHA. Otherwise copy ", "only line 2 verbatim."]
         let начало = части.joined()
         let правка = "\nBETA 🙂"
+        func вывестиОтказCodex() {
+            if !повторCodex.isHidden {
+                FileHandle.standardError.write(Data((состояниеCodex.stringValue + "\n").utf8))
+            }
+        }
         if !восстановление {
             for часть in части { полоса.вставить(часть) }
             await обработка?.value
             await задачаМодели?.value
             guard редакцияХолста == 1, текстРезультатаХолста == "ALPHA"
-            else { throw ПотокВводаFUMOS.Отказ.неверныйОтвет }
+            else {
+                вывестиОтказCodex()
+                throw ПотокВводаFUMOS.Отказ.неверныйОтвет
+            }
             полоса.отправитьКлавишу(40)
             полоса.вставить(String(правка.dropFirst()))
             await обработка?.value
             await задачаМодели?.value
             if !повторCodex.isHidden {
-                FileHandle.standardError.write(Data((состояниеCodex.stringValue + "\n").utf8))
+                вывестиОтказCodex()
                 повторитьЗапросCodex()
                 await задачаМодели?.value
+                вывестиОтказCodex()
             }
         } else {
             guard задачаМодели == nil else { throw ПотокВводаFUMOS.Отказ.неверныйОтвет }

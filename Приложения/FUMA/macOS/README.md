@@ -298,6 +298,13 @@ bash Приложения/FUMA/macOS/script/собрать-приложение-
 Уже сохранённый результат для текущей версии повторного вызова не
 требует.
 
+При проверке живого цикла диагностическая команда выводит тип отказа
+провайдера на первом вызове, втором и при его повторе. В контрольном
+прогоне на `540e30ad0` Codex CLI выдал `thread.started` и `turn.started`,
+после чего до истечения 60 секунд не выдал ответа или завершения хода.
+Холст новой редакции не был записан. Это подтверждает ожидание внутри
+вызова CLI. Причина задержки внутри Codex этим наблюдением не установлена.
+
 Для разработки самой FUMA подготовьте отдельное чистое Git worktree
 в ветке `codex/fuma-…` или `<владелец>/<репозиторий>/codex/fuma-…`.
 Добавьте к команде упаковки перед путём пакета
@@ -543,6 +550,6 @@ OpenGL.framework явно линкуется в SwiftPM и Xcode; обычный
 Механизм зависимости описан в [документации SwiftPM](https://github.com/swiftlang/swift-package-manager/blob/main/Sources/PackageManagerDocs/Documentation.docc/Dependencies/AddingSystemLibraryDependency.md). Машинные значения Xcode передаются снаружи; [xcconfig](https://developer.apple.com/documentation/xcode/adding-a-build-configuration-file-to-your-project) самостоятельно shell-команды не исполняет.
 
 <!-- FUM-MD-RECENCY:BEGIN -->
-<!-- last-content-edit: 2026-12-12 16:08:10 MSK -->
-<!-- content-sha256: sha256:916a01df94cbf5c28c2ef8c7c7f9519e9e91a22748afe53aec3806182a8e0e4a -->
+<!-- last-content-edit: 2026-12-12 16:22:28 MSK -->
+<!-- content-sha256: sha256:588084392a86dce8ddb70f9bec5ce1b113207f64c014f58bdc1e484602eb3470 -->
 <!-- FUM-MD-RECENCY:END -->
