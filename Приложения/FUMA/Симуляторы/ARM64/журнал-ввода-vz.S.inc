@@ -117,7 +117,17 @@
     ldr x11, [x10]
     ldp x12, x13, [x19]
     cmp x11, x12
+#ifdef FUMA_A64_MIXED_JOURNAL
+    b.eq .LloadMixedInputVersion
+    // FUMAINP1 и FUMAINP2 отличаются только последним байтом.
+    eor x11, x11, #0x0300000000000000
+    cmp x11, x12
     b.ne .Lfailure
+.LloadMixedInputVersion:
+    str x12, [x10]
+#else
+    b.ne .Lfailure
+#endif
 #ifdef FUMA_A64_HID_CHORD_JOURNAL
     cmp x13, #HID_JOURNAL_COUNT
     b.lo .Lfailure
@@ -202,7 +212,11 @@
     .balign 8
 .LhidJournal:
 #ifdef FUMA_A64_MIXED_JOURNAL
+#ifdef FUMA_A64_INPUT_LF
+    .ascii "FUMAINP2"
+#else
     .ascii "FUMAINP1"
+#endif
 #elif defined(FUMA_A64_POINTER_JOURNAL)
     .ascii "FUMAPTR1"
 #else

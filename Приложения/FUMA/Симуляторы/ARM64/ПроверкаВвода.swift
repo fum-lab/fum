@@ -169,7 +169,7 @@ private final class InputView: NSView {
         guard keyboard else { return }
         let usage: UInt8
         switch event.keyCode {
-        case 36: usage = 40
+        case 36, 76: usage = 40
         case 53: usage = 41
         case 49: usage = 44
         case 38: usage = 13

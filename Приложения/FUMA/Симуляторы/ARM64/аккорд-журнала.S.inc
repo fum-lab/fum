@@ -71,7 +71,17 @@
     cmp w4, #1
     cset w4, eq
 #ifdef FUMA_A64_MIXED_JOURNAL
-    // В живом сеансе на пределе листов Enter оставляет текущий снимок.
+    cmp w3, #40
+    b.ne .LsheetChordLegacyLimit
+    cbz w4, .LsheetChordLegacyLimit
+    adr x10, .LhidJournal
+    ldrb w10, [x10, #7]
+    cmp w10, #'2'
+    b.ne .LsheetChordLegacyLimit
+    mov w9, #10
+    b .LsheetChordInsertByte
+.LsheetChordLegacyLimit:
+    // В старом журнале на пределе листов Enter оставляет текущий снимок.
     cmp x1, #SHEET_LIMIT
     b.lo .LsheetChordTransition
     cmp w3, #40
@@ -93,6 +103,7 @@
 .LsheetChordInsert:
     ldrb w9, [sp, #13]
     cbz w9, .LsheetChordDone
+.LsheetChordInsertByte:
     cmp w9, #10
     b.ne .Lfailure
     ldr x10, [x19]
@@ -127,6 +138,14 @@
     strb w10, [x12]
     add w11, w11, #2 // Каретка сразу после LF в формате «позиция + 1».
     strb w11, [x22, #12]
+#ifdef FUMA_A64_MIXED_JOURNAL
+    adr x10, .LhidJournal
+    ldrb w10, [x10, #7]
+    cmp w10, #'2'
+    b.ne .LsheetChordDone
+    mov x10, #1
+    str x10, [x19, #16]
+#endif
 .LsheetChordDone:
     ldr x30, [sp, #16]
     add sp, sp, #32

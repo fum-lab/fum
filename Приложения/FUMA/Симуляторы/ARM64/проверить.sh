@@ -4793,7 +4793,7 @@ case "${1:-}" in
         done
         printf 'ARM64: xHCI выполнил No Op, сбросил USB-порт и выделил слот\n'
         ;;
-    --vz-журнал-сеанса-из-отчётов|--vz-живой-сеанс)
+    --vz-журнал-сеанса-из-отчётов|--vz-живой-сеанс|--vz-перенос-enter)
         [[ $# == 1 ||
             ( $# == 2 && $1 == --vz-живой-сеанс && $2 == /* && -f $2 && -r $2 ) ||
             ( $# == 2 && $1 == --vz-журнал-сеанса-из-отчётов && $2 == --квитанция && -n ${FUMA_A64_GRAPH_FORMS:-} ) ]]
@@ -4809,7 +4809,11 @@ case "${1:-}" in
             "$source_dir/выбор-холста.json"
         build_sheet_frame_probe "$scratch"
         frame_flags=()
-        [[ $1 == --vz-живой-сеанс ]] || frame_flags+=(-DFUMA_GPU_HOLD_FRAME)
+        if [[ $1 == --vz-журнал-сеанса-из-отчётов ]]; then
+            frame_flags+=(-DFUMA_GPU_HOLD_FRAME)
+        else
+            frame_flags+=(-DFUMA_A64_INPUT_LF)
+        fi
         assemble "$stem" -DFUMA_VZ -DFUMA_VZ_PCI -DFUMA_EXPECTED_PCI=0x1042 -DFUMA_VZ_BLOCK \
             -DFUMA_EXPECTED=11 -DFUMA_VZ_WRITE -DFUMA_A64_SHEET_JOURNAL -DFUMA_A64_HID_JOURNAL \
             -DFUMA_A64_HID_CHORD_JOURNAL -DFUMA_A64_SHEET_CHORD -DFUMA_A64_MIXED_JOURNAL \
@@ -4832,6 +4836,49 @@ case "${1:-}" in
             print "\0" x (61 * 5 + 512 * 6);
         ' 'Первый лист' 'Второй лист' 'Третий лист' > "$scratch/seed.raw"
         printf '\003' | dd of="$scratch/seed.raw" bs=1 seek=$((512 + 468)) conv=notrunc 2>/dev/null
+        if [[ $1 == --vz-перенос-enter ]]; then
+            for version in 1 2; do
+                disk="$scratch/ввод-$version.raw"
+                cp "$scratch/seed.raw" "$disk"
+                if [[ $version == 2 ]]; then
+                    printf '\000' | dd of="$disk" bs=1 seek=528 conv=notrunc 2>/dev/null
+                fi
+                /usr/bin/perl -e '
+                    print "FUMAINP$ARGV[0]", pack("Q<5", 2, 0, 40 << 16, 0, 0), "\0" x 464;
+                ' "$version" | dd of="$disk" bs=512 count=1 conv=notrunc 2>/dev/null
+                expected="$scratch/ожидание-$version.raw"
+                cp "$disk" "$expected"
+                /usr/bin/perl -e '
+                    my $new = shift == 1;
+                    my $text = $new ? "Первый лист" : "П\nервый лист";
+                    my $snapshot = pack("Q<3", $new ? 3 : 0, $new ? 4 : 3, 1);
+                    $snapshot .= pack("Ca60", length($_), $_) for ($text, "Второй лист", "Третий лист");
+                    $snapshot .= "\0" x (512 - length($snapshot));
+                    substr($snapshot, 468, 2) = pack("CC", $new ? 1 : 4, 0);
+                    print $snapshot;
+                ' "$version" | dd of="$expected" bs=512 seek=2 count=1 conv=notrunc 2>/dev/null
+                bounded "$output/vz" --проверить-arm64 "$output/$stem.Image" "$disk" --запись-и-графика |
+                    cmp <(printf 'FUMA:VZ:PSCI:OFF\n') -
+                cmp "$expected" "$disk"
+                printf 'FUMAINP%s: подтверждён снимок и неизменность остальных секторов\n' "$version"
+            done
+            disk="$scratch/аккорд.raw"
+            cp "$scratch/seed.raw" "$disk"
+            printf '\000' | dd of="$disk" bs=1 seek=528 conv=notrunc 2>/dev/null
+            /usr/bin/perl -e '
+                print "FUMAINP2", pack("Q<", 6);
+                print pack("Q<2", 0, $_) for (44 << 16, (44 << 16) | 8,
+                    (44 << 24) | (13 << 16) | 8, (44 << 16) | 8, 44 << 16, 0);
+                print "\0" x 400;
+            ' | dd of="$disk" bs=512 count=1 conv=notrunc 2>/dev/null
+            bounded "$output/vz" --проверить-arm64 "$output/$stem.Image" "$disk" --запись-и-графика |
+                cmp <(printf 'FUMA:VZ:PSCI:OFF\n') -
+            cmp <(dd if="$scratch/ввод-2.raw" bs=512 skip=1 2>/dev/null) \
+                <(dd if="$disk" bs=512 skip=1 2>/dev/null)
+            printf 'FUMAINP2: Return и аккорд дали одинаковый снимок\n'
+            exit 0
+        fi
+
         if [[ $1 == --vz-живой-сеанс ]]; then
             printf '\003' | dd of="$scratch/seed.raw" bs=1 seek=$((512 + 468)) conv=notrunc 2>/dev/null
             if [[ $# == 2 ]]; then
