@@ -1,4 +1,6 @@
 import AppKit
+import AVFoundation
+import CoreImage
 import Carbon.HIToolbox
 import FUMStructuringOperatorMemory
 import IOKit.hidsystem
@@ -27,6 +29,10 @@ final class ОкноВводаFUMOS: NSWindowController, NSWindowDelegate, NSApp
     private var редакцияХолста = 0
     private let результатХолста = NSImageView()
     private var текстРезультатаХолста: String?
+    private let кнопкаВидео = NSButton(title: "Воспроизвести", target: nil, action: nil)
+    private var видеоХолста: Видеоклип?
+    private var таймерВидео: Timer?
+    private let кадрыВидео = CIContext()
     private var рендерРезультата: РендерСтрокиMetal?
     private var очередь: [Ввод] = []
     private var обработка: Task<Void, Never>?
@@ -70,6 +76,15 @@ final class ОкноВводаFUMOS: NSWindowController, NSWindowDelegate, NSApp
             результатХолста.bottomAnchor.constraint(equalTo: холст.bottomAnchor),
         ])
         холст.addSubview(полоса)
+        кнопкаВидео.target = self
+        кнопкаВидео.action = #selector(переключитьВидео)
+        кнопкаВидео.isHidden = true
+        кнопкаВидео.translatesAutoresizingMaskIntoConstraints = false
+        холст.addSubview(кнопкаВидео)
+        NSLayoutConstraint.activate([
+            кнопкаВидео.trailingAnchor.constraint(equalTo: холст.trailingAnchor, constant: -16),
+            кнопкаВидео.topAnchor.constraint(equalTo: холст.topAnchor, constant: 16),
+        ])
         окно.contentView = холст
         окно.makeFirstResponder(полоса)
         полоса.принять = { [weak self] in self?.поставитьВОчередь(.отчёты($0)) }
@@ -113,6 +128,8 @@ final class ОкноВводаFUMOS: NSWindowController, NSWindowDelegate, NSApp
     }
 
     func windowWillClose(_ notification: Notification) {
+        остановитьВидео()
+        видеоХолста = nil
         NSApplication.shared.terminate(nil)
     }
 
@@ -366,9 +383,76 @@ final class ОкноВводаFUMOS: NSWindowController, NSWindowDelegate, NSApp
         return try JSONDecoder().decode(КвитанцияРезультата.self, from: Data(json.utf8))
     }
 
-    private func предъявитьРезультат(_ изображение: NSImage, текст: String?, редакция: Int) {
-        результатХолста.image = изображение
-        текстРезультатаХолста = текст
+    private final class Видеоклип {
+        let каталог: URL
+        let игрок: AVPlayer
+        let вывод: AVPlayerItemVideoOutput
+
+        init(каталог: URL, ресурс: AVURLAsset) {
+            self.каталог = каталог
+            вывод = AVPlayerItemVideoOutput(pixelBufferAttributes: [
+                kCVPixelBufferPixelFormatTypeKey as String: kCVPixelFormatType_32BGRA,
+            ])
+            let элемент = AVPlayerItem(asset: ресурс)
+            элемент.add(вывод)
+            игрок = AVPlayer(playerItem: элемент)
+        }
+
+        deinit {
+            игрок.pause()
+            try? FileManager.default.removeItem(at: каталог)
+        }
+    }
+
+    private typealias КадрРезультата = (изображение: NSImage, текст: String?, видео: Видеоклип?)
+
+    @objc private func переключитьВидео() {
+        guard let видеоХолста else { return }
+        if таймерВидео != nil {
+            остановитьВидео()
+            return
+        }
+        let конец = видеоХолста.игрок.currentItem?.duration
+        if let конец, конец.isNumeric, видеоХолста.игрок.currentTime() >= конец {
+            видеоХолста.игрок.seek(to: .zero)
+        }
+        видеоХолста.игрок.play()
+        кнопкаВидео.title = "Пауза"
+        таймерВидео = Timer.scheduledTimer(withTimeInterval: 1.0 / 30, repeats: true) { [weak self] _ in
+            MainActor.assumeIsolated { self?.показатьКадрВидео() }
+        }
+    }
+
+    private func остановитьВидео() {
+        таймерВидео?.invalidate()
+        таймерВидео = nil
+        видеоХолста?.игрок.pause()
+        кнопкаВидео.title = "Воспроизвести"
+    }
+
+    private func показатьКадрВидео() {
+        guard let видеоХолста else { return }
+        let время = видеоХолста.вывод.itemTime(forHostTime: CACurrentMediaTime())
+        if видеоХолста.вывод.hasNewPixelBuffer(forItemTime: время),
+           let пиксели = видеоХолста.вывод.copyPixelBuffer(forItemTime: время, itemTimeForDisplay: nil) {
+            let ciКадр = CIImage(cvPixelBuffer: пиксели)
+            if let кадр = кадрыВидео.createCGImage(ciКадр, from: ciКадр.extent),
+               let изображение = try? Self.изображениеЧерезMetal(кадр) {
+                результатХолста.image = изображение
+            }
+        }
+        if let длительность = видеоХолста.игрок.currentItem?.duration, длительность.isNumeric,
+           видеоХолста.игрок.currentTime() >= длительность {
+            остановитьВидео()
+        }
+    }
+
+    private func предъявитьРезультат(_ кадр: КадрРезультата, редакция: Int) {
+        остановитьВидео()
+        видеоХолста = кадр.видео
+        кнопкаВидео.isHidden = кадр.видео == nil
+        результатХолста.image = кадр.изображение
+        текстРезультатаХолста = кадр.текст
         редакцияХолста = редакция
         if let рамка = window?.contentView?.bounds {
             полоса.frame = NSRect(x: 0, y: 0, width: рамка.width, height: min(160, рамка.height))
@@ -376,7 +460,7 @@ final class ОкноВводаFUMOS: NSWindowController, NSWindowDelegate, NSApp
         }
     }
 
-    func восстановитьХолст() throws {
+    func восстановитьХолст() async throws {
         guard let журнал else { return }
         let число = try журнал.редакцииХолста()
         guard число > 0 else { return }
@@ -408,8 +492,8 @@ final class ОкноВводаFUMOS: NSWindowController, NSWindowDelegate, NSApp
             последнее = (предложение.ресурс.формат, байты)
         }
         guard let последнее else { return }
-        let кадр = try кадрРезультатаMetal(формат: последнее.формат, байты: последнее.байты)
-        предъявитьРезультат(кадр.изображение, текст: кадр.текст, редакция: число)
+        let кадр = try await кадрРезультатаMetal(формат: последнее.формат, байты: последнее.байты)
+        предъявитьРезультат(кадр, редакция: число)
     }
 
     private static func байтыГрафаХолста() throws -> Data {
@@ -439,15 +523,19 @@ final class ОкноВводаFUMOS: NSWindowController, NSWindowDelegate, NSApp
                     запрос: редакцияЗапроса, граф: граф)
                 if let редакция = переход.редакция {
                     let ресурс = пакет.предложение.ресурс
-                    if !["text/plain", "image/png"].contains(ресурс.формат) {
+                    if !["text/plain", "image/png", "video/mp4"].contains(ресурс.формат) {
                         ответ = КвитанцияРезультата(отказ: "формат-не-предъявляется")
                     } else if let байты = try? содержимоеРезультата(пакет) {
-                        if let кадр = try? кадрРезультатаMetal(формат: ресурс.формат, байты: байты) {
-                            try журнал?.сохранитьГрафХолста(байтыГрафа, отпечаток: sha256Графа)
-                            let запись = ЗаписьРезультата(редакция: редакция, sha256Графа: sha256Графа, пакет: пакет)
-                            try журнал?.сохранитьРезультатХолста(кодировщик.encode(запись), редакция: редакция)
-                            предъявитьРезультат(кадр.изображение, текст: кадр.текст, редакция: редакция)
-                            ответ = переход
+                        if let кадр = try? await кадрРезультатаMetal(формат: ресурс.формат, байты: байты) {
+                            let повтор = try Self.принять(пакет.предложение, редакция: редакцияХолста,
+                                запрос: редакцияЗапроса, граф: граф)
+                            if повтор.редакция == редакция {
+                                try журнал?.сохранитьГрафХолста(байтыГрафа, отпечаток: sha256Графа)
+                                let запись = ЗаписьРезультата(редакция: редакция, sha256Графа: sha256Графа, пакет: пакет)
+                                try журнал?.сохранитьРезультатХолста(кодировщик.encode(запись), редакция: редакция)
+                                предъявитьРезультат(кадр, редакция: редакция)
+                            }
+                            ответ = повтор
                         } else {
                             ответ = КвитанцияРезультата(отказ: "отказ-кадра-metal")
                         }
@@ -478,10 +566,41 @@ final class ОкноВводаFUMOS: NSWindowController, NSWindowDelegate, NSApp
         return try журнал?.ресурсХолста(адрес: адрес)
     }
 
-    private func кадрРезультатаMetal(формат: String, байты: Data) throws -> (изображение: NSImage, текст: String?) {
-        if формат == "text/plain", let текст = String(data: байты, encoding: .utf8) {
-            return (try кадрТекстаMetal(текст), текст)
+    private func подготовитьВидео(_ байты: Data) async throws -> КадрРезультата {
+        guard байты.count >= 12, байты[4..<8].elementsEqual("ftyp".utf8)
+        else { throw ПотокВводаFUMOS.Отказ.неверныйОтвет }
+        let каталог = FileManager.default.temporaryDirectory.appending(path: "fumos-video-\(UUID().uuidString)")
+        try FileManager.default.createDirectory(at: каталог, withIntermediateDirectories: false,
+            attributes: [.posixPermissions: 0o700])
+        do {
+            let файл = каталог.appending(path: "ресурс.mp4")
+            try байты.write(to: файл, options: .withoutOverwriting)
+            let ресурс = AVURLAsset(url: файл, options: [
+                AVURLAssetReferenceRestrictionsKey: AVAssetReferenceRestrictions.forbidAll.rawValue,
+            ])
+            guard let дорожка = try await ресурс.loadTracks(withMediaType: .video).first
+            else { throw ПотокВводаFUMOS.Отказ.неверныйОтвет }
+            let размер = try await дорожка.load(.naturalSize)
+            guard (1...2048).contains(размер.width), (1...2048).contains(размер.height)
+            else { throw ПотокВводаFUMOS.Отказ.неверныйОтвет }
+            let генератор = AVAssetImageGenerator(asset: ресурс)
+            генератор.appliesPreferredTrackTransform = true
+            генератор.requestedTimeToleranceBefore = .zero
+            генератор.requestedTimeToleranceAfter = .zero
+            let первый = try await генератор.image(at: .zero).image
+            let изображение = try Self.изображениеЧерезMetal(первый)
+            return (изображение, nil, Видеоклип(каталог: каталог, ресурс: ресурс))
+        } catch {
+            try? FileManager.default.removeItem(at: каталог)
+            throw error
         }
+    }
+
+    private func кадрРезультатаMetal(формат: String, байты: Data) async throws -> КадрРезультата {
+        if формат == "text/plain", let текст = String(data: байты, encoding: .utf8) {
+            return (try кадрТекстаMetal(текст), текст, nil)
+        }
+        if формат == "video/mp4" { return try await подготовитьВидео(байты) }
         guard формат == "image/png", let источник = CGImageSourceCreateWithData(байты as CFData, nil),
               CGImageSourceGetType(источник) as String? == "public.png",
               CGImageSourceGetCount(источник) == 1,
@@ -490,15 +609,23 @@ final class ОкноВводаFUMOS: NSWindowController, NSWindowDelegate, NSApp
               let высота = свойства[kCGImagePropertyPixelHeight] as? Int,
               (1...2048).contains(ширина), (1...2048).contains(высота),
               let кадр = CGImageSourceCreateImageAtIndex(источник, 0, nil),
-              кадр.width == ширина, кадр.height == высота,
-              let устройство = MTLCreateSystemDefaultDevice()
+              кадр.width == ширина, кадр.height == высота
         else { throw ПотокВводаFUMOS.Отказ.неверныйОтвет }
+        return (try Self.изображениеЧерезMetal(кадр), nil, nil)
+    }
 
+    private static let очередьИзображенийMetal = MTLCreateSystemDefaultDevice()?.makeCommandQueue()
+
+    private static func изображениеЧерезMetal(_ кадр: CGImage) throws -> NSImage {
+        let ширина = кадр.width, высота = кадр.height
+        guard (1...2048).contains(ширина), (1...2048).contains(высота),
+              let очередь = очередьИзображенийMetal
+        else { throw ПотокВводаFUMOS.Отказ.неверныйОтвет }
         let описание = MTLTextureDescriptor.texture2DDescriptor(pixelFormat: .bgra8Unorm,
             width: ширина, height: высота, mipmapped: false)
         описание.storageMode = .shared
-        guard let текстура = устройство.makeTexture(descriptor: описание),
-              let команда = устройство.makeCommandQueue()?.makeCommandBuffer()
+        guard let текстура = очередь.device.makeTexture(descriptor: описание),
+              let команда = очередь.makeCommandBuffer()
         else { throw РастрMetal.Ошибка.устройство }
 
         let шаг = ширина * 4
@@ -514,7 +641,7 @@ final class ОкноВводаFUMOS: NSWindowController, NSWindowDelegate, NSApp
             текстура.replace(region: MTLRegionMake2D(0, 0, ширина, высота), mipmapLevel: 0,
                 withBytes: адрес, bytesPerRow: шаг)
         }
-        return (try Self.показатьКадрMetal(текстура, команда: команда), nil)
+        return try Self.показатьКадрMetal(текстура, команда: команда)
     }
 
     private static let форматПикселей = CGBitmapInfo.byteOrder32Little.union(
@@ -568,6 +695,29 @@ final class ОкноВводаFUMOS: NSWindowController, NSWindowDelegate, NSApp
         return NSImage(cgImage: изображение, size: NSSize(width: снимок.ширина, height: снимок.высота))
     }
 
+    func проверитьВидеоклипХолста() async throws {
+        func цвет() -> (синий: UInt8, красный: UInt8)? {
+            guard let кадр = результатХолста.image?.cgImage(forProposedRect: nil, context: nil, hints: nil),
+                  кадр.width == 16, кадр.height == 16, let копия = кадр.dataProvider?.data
+            else { return nil }
+            let данные = копия as Data
+            let i = (8 * кадр.bytesPerRow) + 8 * 4
+            guard данные.count > i + 2 else { return nil }
+            return (данные[i], данные[i + 2])
+        }
+        guard редакцияХолста == 3, let видеоХолста, let первый = цвет(),
+              первый.красный > 180, первый.синий < 80, полоса.string == "A\na\n"
+        else { throw ПотокВводаFUMOS.Отказ.неверныйОтвет }
+        видеоХолста.игрок.isMuted = true
+        переключитьВидео()
+        defer { остановитьВидео() }
+        for _ in 0..<80 {
+            if let кадр = цвет(), кадр.синий > 180, кадр.красный < 80 { return }
+            try await Task.sleep(for: .milliseconds(50))
+        }
+        throw ПотокВводаFUMOS.Отказ.неверныйОтвет
+    }
+
     func проверитьИзображениеХолста() throws {
         guard редакцияХолста == 2, текстРезультатаХолста == nil,
               let кадр = результатХолста.image?.cgImage(forProposedRect: nil, context: nil, hints: nil),
@@ -579,7 +729,7 @@ final class ОкноВводаFUMOS: NSWindowController, NSWindowDelegate, NSApp
     }
 
     func проверитьЦелевойТекст() throws {
-        guard редакцияХолста == 3, текстРезультатаХолста == "Исправленный результат\n",
+        guard редакцияХолста == 4, текстРезультатаХолста == "Исправленный результат\n",
               let растр = результатХолста.image?.cgImage(forProposedRect: nil, context: nil, hints: nil),
               растр.width == 720, растр.height == 480,
               let копия = растр.dataProvider?.data,

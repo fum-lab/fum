@@ -45,16 +45,23 @@ cmp "$2/адрес-1" "$2/адрес-2"
 address=$(cat "$2/адрес-1")
 [[ "$address" == "sha256:$(shasum -a 256 < "$2/ресурс.png" | cut -d' ' -f1)" ]]
 
+ffmpeg -v error -f lavfi -i 'color=c=red:s=16x16:r=4:d=1' \
+    -f lavfi -i 'color=c=blue:s=16x16:r=4:d=1' \
+    -filter_complex '[0:v][1:v]concat=n=2:v=1:a=0' -threads 1 -c:v libx264 \
+    -pix_fmt yuv420p -movflags +faststart "$2/ресурс.mp4"
+video_address=$(import_resource "$2/history" "$2/ресурс.mp4")
 {
     offer 0 21 text/plain 'Первый результат'
     offer 1 20 text/plain 'Запоздалый результат'
     offer 0 21 text/plain 'Результат со старым основанием'
-    offer 1 21 video/mp4 'Ресурс видео'
+    offer 1 21 model/gltf-binary 'Ресурс модели'
     offer 1 21 text/plain 'Ошибка адреса' sha256:0000
     offer_png 'eA=='
     jq -cn --arg address "$address" '
       {"предложение":{"основание":1,"запрос":21,"ресурс":{"адрес":$address,"формат":"image/png"}}}'
-    offer 2 21 text/plain $'Исправленный результат\n'
+    jq -cn --arg address "$video_address" '
+      {"предложение":{"основание":2,"запрос":21,"ресурс":{"адрес":$address,"формат":"video/mp4"}}}'
+    offer 3 21 text/plain $'Исправленный результат\n'
 } > "$2/предложения.jsonl"
 
 "$editor" --проверить-результат-fumos-unix --история "$2/history" \
@@ -67,7 +74,8 @@ jq -se '. == [
     {"отказ":"расхождение-адреса-ресурса"},
     {"отказ":"отказ-кадра-metal"},
     {"редакция":2},
-    {"редакция":3}
+    {"редакция":3},
+    {"редакция":4}
 ]' "$2/квитанции.jsonl" >/dev/null
 "$editor" --сверить-историю-fumos-unix --история "$2/history" |
     cmp <(printf 'FUMA:UNIX:INPUT:HISTORY:OK 21\n') -
@@ -76,8 +84,12 @@ jq -se '. == [
 shopt -s nullglob
 revisions=("$2/history"/холст-*.json)
 graphs=("$2/history"/граф-холста-*.json)
-[[ ${#revisions[@]} == 3 && ${#graphs[@]} == 1 ]]
-cp -R "$2/history" "$2/png-history"
+[[ ${#revisions[@]} == 4 && ${#graphs[@]} == 1 ]]
+cp -R "$2/history" "$2/video-history"
+mv "$2/video-history/$(basename "${revisions[3]}")" "$2/после-видео.json"
+"$editor" --проверить-восстановление-видео-fumos-unix --история "$2/video-history" |
+    cmp <(printf 'FUMA:UNIX:CANVAS:VIDEO:RESTORE:OK\n') -
+cp -R "$2/video-history" "$2/png-history"
 mv "$2/png-history/$(basename "${revisions[2]}")" "$2/после-png.json"
 "$editor" --проверить-восстановление-изображения-fumos-unix --история "$2/png-history" |
     cmp <(printf 'FUMA:UNIX:CANVAS:PNG:RESTORE:OK\n') -
