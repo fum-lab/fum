@@ -4973,7 +4973,7 @@ case "${1:-}" in
                         die "unknown gesture: $action\n" unless exists $reports{$action};
                         push @reports, @{$reports{$action}};
                         # Проба перемещения через ё и правки в середине строки.
-                        push @reports, [2, 0x451], [0, 80 << 16], [0, 0],
+                        push @reports, [2, 0x451], [3, 3],
                             [2, 0x7a], [0, 42 << 16], [0, 0],
                             [0, 79 << 16], [0, 0], [0, 42 << 16], [0, 0]
                             if $action eq "latin-a";
@@ -5021,6 +5021,17 @@ case "${1:-}" in
             status=0
             printf 'FUMAINP2' | "$scratch/unix-replay" --stream > "$scratch/unix-truncated.raw" || status=$?
             [[ $status == 2 && ! -s "$scratch/unix-truncated.raw" ]]
+            cp "$scratch/unix-seed.raw" "$scratch/неверная-каретка.raw"
+            /usr/bin/perl -0777 -i -pe '
+                my $tag = pack("Q<2", 3, 3);
+                my $offset = index($_, $tag, 16);
+                die "missing caret report
+" if $offset < 0 || $offset >= 512;
+                substr($_, $offset + 8, 8) = pack("Q<", 4);
+            ' "$scratch/неверная-каретка.raw"
+            status=0
+            "$scratch/unix-replay" < "$scratch/неверная-каретка.raw" > "$scratch/неверная-каретка-результат.raw" || status=$?
+            [[ $status == 1 && ! -s "$scratch/неверная-каретка-результат.raw" ]]
             printf 'FUMAINP2: Unix и Apple VM сохранили побайтно одинаковый диск\n'
 
             extended="$scratch/длинная-полоса.raw"

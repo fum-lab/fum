@@ -244,6 +244,27 @@
     ret
 
 #ifdef FUMA_A64_MIXED_JOURNAL
+// x0 — смещение UTF-8 в текущем видимом листе.
+.LpositionWindowCaret:
+    ldr x9, [x19, #16]
+    cbz x9, .Lfailure
+    ldr x9, [x19]
+    mov x10, #61
+    add x13, x19, #24
+    madd x13, x9, x10, x13
+    ldrb w10, [x13], #1
+    cmp x0, x10
+    b.hi .Lfailure
+    b.eq .LpositionStore
+    ldrb w9, [x13, x0]
+    and w9, w9, #0xc0
+    cmp w9, #0x80
+    b.eq .Lfailure
+.LpositionStore:
+    add w0, w0, #1
+    strb w0, [x19, #(CHORD_OFFSET + 12)]
+    ret
+
 // w12 — HID Right (79) либо Left (80).
 .LmoveWindowScalar:
     ldr x9, [x19, #16]

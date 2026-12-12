@@ -33,6 +33,14 @@ final class ОкноВводаFUMOS: NSWindowController, NSWindowDelegate {
         окно.contentView = полоса
         окно.makeFirstResponder(полоса)
         полоса.принять = { [weak self] in self?.поставитьВОчередь($0) }
+        полоса.указать = { [weak self] смещение in
+            guard let self else { return }
+            guard обработка == nil else {
+                window?.subtitle = "Дождитесь подтверждения ввода"
+                return
+            }
+            поставитьВОчередь([(3, UInt64(смещение))])
+        }
     }
 
     required init?(coder: NSCoder) { nil }
@@ -184,6 +192,20 @@ final class ОкноВводаFUMOS: NSWindowController, NSWindowDelegate {
         try клавиша(kVK_ANSI_A, "a")
         try клавиша(kVK_ANSI_F, "ё")
         try клавиша(kVK_LeftArrow, "\u{f702}")
+        await обработка?.value
+        guard снимок[468] == 4, let цель = полоса.прямоугольникКаретки()
+        else { throw ПотокВводаFUMOS.Отказ.неверныйОтвет }
+        try клавиша(kVK_RightArrow, "\u{f703}")
+        await обработка?.value
+        guard снимок[468] == 6,
+              let щелчок = NSEvent.mouseEvent(with: .leftMouseDown,
+                location: полоса.convert(NSPoint(x: цель.minX, y: цель.midY), to: nil), modifierFlags: [],
+                timestamp: 0, windowNumber: window?.windowNumber ?? 0, context: nil,
+                eventNumber: 1, clickCount: 1, pressure: 1)
+        else { throw ПотокВводаFUMOS.Отказ.неверныйОтвет }
+        полоса.mouseDown(with: щелчок)
+        await обработка?.value
+        guard снимок[468] == 4 else { throw ПотокВводаFUMOS.Отказ.неверныйОтвет }
         try клавиша(kVK_ANSI_Z, "z")
         await обработка?.value
         guard полоса.string == "A\nazё", снимок[468] == 5 else { throw ПотокВводаFUMOS.Отказ.неверныйОтвет }
@@ -199,6 +221,18 @@ final class ОкноВводаFUMOS: NSWindowController, NSWindowDelegate {
 
     private final class Полоса: NSTextView {
         var принять: (([(UInt64, UInt64)]) -> Void)?
+        var указать: ((Int) -> Void)?
+
+        override func mouseDown(with event: NSEvent) {
+            guard позицияКаретки != nil else { return }
+            let точка = convert(event.locationInWindow, from: nil)
+            let индекс = characterIndexForInsertion(at: точка)
+            let текст = string
+            guard индекс >= 0, индекс <= текст.utf16.count else { return }
+            let utf16 = текст.utf16.index(текст.utf16.startIndex, offsetBy: индекс)
+            guard let utf8 = utf16.samePosition(in: текст.utf8) else { return }
+            указать?(текст.utf8.distance(from: текст.utf8.startIndex, to: utf8))
+        }
         private var ждётПробел = false
         private var видимаКаретка = true
         private var таймерКаретки: Timer?

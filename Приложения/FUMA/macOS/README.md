@@ -88,7 +88,10 @@ env "ФУМА_ПРОГРАММА_ЖУРНАЛА=$PWD/Приложения/FUMA/m
 видимой при получении нового снимка. После Return каретка переходит на
 пустую строку. На холсте текст и каретка скрыты.
 Стрелки влево и вправо перемещают каретку по границам скаляров
-Unicode. Backspace удаляет один скаляр перед кареткой на видимой
+Unicode. Щелчок по тексту вычисляет адрес в раскладке AppKit
+и передаёт его для проверки и записи в журнал FUMOS. Пока предыдущий
+ввод ожидает подтверждения, окно просит дождаться результата.
+Backspace удаляет один скаляр перед кареткой на видимой
 полосе. Текущий профиль одной полосы вмещает до 254 байт UTF-8. Чтобы сохранять ввод,
 передайте `--история` и абсолютный путь к отдельному существующему
 каталогу. Окно добавляет запись на каждую подтверждённую порцию.
@@ -309,6 +312,6 @@ OpenGL.framework явно линкуется в SwiftPM и Xcode; обычный
 Механизм зависимости описан в [документации SwiftPM](https://github.com/swiftlang/swift-package-manager/blob/main/Sources/PackageManagerDocs/Documentation.docc/Dependencies/AddingSystemLibraryDependency.md). Машинные значения Xcode передаются снаружи; [xcconfig](https://developer.apple.com/documentation/xcode/adding-a-build-configuration-file-to-your-project) самостоятельно shell-команды не исполняет.
 
 <!-- FUM-MD-RECENCY:BEGIN -->
-<!-- last-content-edit: 2026-12-12 13:17:23 MSK -->
-<!-- content-sha256: sha256:f93a67fea2fcd091d437c38bb664a1c5a2fa857a2925d3d7733ecc51c969be0a -->
+<!-- last-content-edit: 2026-12-12 13:19:47 MSK -->
+<!-- content-sha256: sha256:2ac80c2f5a6f4f32d936536a7c92d1bad675607200c73ccebd65f94c61adde67 -->
 <!-- FUM-MD-RECENCY:END -->
