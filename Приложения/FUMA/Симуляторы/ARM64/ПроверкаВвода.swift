@@ -4,6 +4,7 @@ import Virtualization
 
 private enum ProbeError: Error {
     case arguments, guest, timeout, event
+    case initialInputUnavailable(reports: Int, stopped: Bool)
     case frameTimeout(expected: String, requests: Int, reports: Int, captured: Bool, stopped: Bool)
 }
 
@@ -295,7 +296,11 @@ struct KeyboardProbe {
         let deadline = ContinuousClock.now.advanced(by: .seconds(live ? 301 : manual ? 105 : showDisplay ? 14 : 5))
         while device.requestCount < 1 {
             if let error = outcome.error { throw error }
-            guard ContinuousClock.now < deadline, !outcome.stopped else { throw ProbeError.timeout }
+            guard ContinuousClock.now < deadline, !outcome.stopped else {
+                let stopped = outcome.stopped
+                if machine.canStop { try await machine.stop() }
+                throw ProbeError.initialInputUnavailable(reports: device.receivedCount, stopped: stopped)
+            }
             try await Task.sleep(for: .milliseconds(20))
         }
         typealias KeyEvent = (NSEvent.EventType, UInt16, String, NSEvent.ModifierFlags)
