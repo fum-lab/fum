@@ -163,8 +163,7 @@ public struct ПрофильГрафемFUMA: Sendable {
                 поля["конец"] = конец == скаляры.count
             }
             let запрос = try JSONSerialization.data(withJSONObject: поля, options: [.sortedKeys])
-            let ответ = try AutomationExecutor.выполнить(граф, вход: .текст(String(decoding: запрос, as: UTF8.self)))
-            guard case .текст(let json) = ответ.результат else { throw Отказ.результатГрафа }
+            let json = try граф.выполнитьСамостоятельныйГраф(String(decoding: запрос, as: UTF8.self))
             let данные = Data(json.utf8)
             if let отказ = try? декодировщик.decode(ОтказГрафа.self, from: данные) {
                 throw Отказ.граф(отказ.отказ)
