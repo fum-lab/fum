@@ -16,6 +16,21 @@ enum ЗапускОкнаТекста {
 
     @MainActor static func main() async {
         let аргументы = Array(CommandLine.arguments.dropFirst())
+        if аргументы.first == "--принять-диск-fumos-unix" {
+            do {
+                guard аргументы.count == 4, аргументы[1].hasPrefix("/"), аргументы[2] == "--история",
+                      аргументы[3].hasPrefix("/"),
+                      let исполнитель = Bundle.main.url(forAuxiliaryExecutable: "fum-replay-input")
+                else { throw ПотокВводаFUMOS.Отказ.неверныйЗапрос }
+                let итог = try await ОкноВводаFUMOS.принятьДискAppleVM(URL(filePath: аргументы[1]),
+                    каталог: URL(filePath: аргументы[3], directoryHint: .isDirectory), исполнитель: исполнитель)
+                print("FUMA:UNIX:INPUT:IMPORT:OK \(итог)")
+            } catch {
+                FileHandle.standardError.write(Data("Импорт диска FUMOS: \(error)\n".utf8))
+                exit(2)
+            }
+            return
+        }
         let экспорт = аргументы.first == "--экспорт-диска-fumos-unix"
         if аргументы.first == "--сверить-историю-fumos-unix" || экспорт {
             do {
