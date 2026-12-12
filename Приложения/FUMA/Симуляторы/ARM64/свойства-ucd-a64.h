@@ -267,13 +267,11 @@ static Value property_disk_key(unsigned kind, uint32_t block) {
     return guest_int((kind << 13) | block);
 }
 
-uint32_t fuma_select_property_disk_slot(const PropertyDiskSlot *catalog, uint32_t count,
+static uint32_t select_property_disk_slot(const PropertyDiskSlot *catalog, uint32_t count,
                                         unsigned kind, uint32_t block) {
     if (count > 32 || (kind >= PROPERTY_KINDS && kind != UCD_COMPOSITION_PAGE && kind != UCD_EXPANSION_PAGE) ||
         block > 0x10ffff / PROPERTY_BLOCK)
         return 0;
-    cursor = 0;
-    failed = 0;
     Value slots = reserve(ARRAY, count);
     for (uint32_t index = 0; index < count; ++index) {
         Value slot = reserve(OBJECT, 2);
@@ -292,6 +290,18 @@ uint32_t fuma_select_property_disk_slot(const PropertyDiskSlot *catalog, uint32_
     cells[input.data + 3] = slots;
     Value selected = path(catalog_main(input), UCD_KEY("номер"), 0);
     return !failed && selected.kind == INT && selected.data <= count ? (uint32_t)selected.data : 0;
+}
+
+uint32_t fuma_select_property_disk_slot(const PropertyDiskSlot *catalog, uint32_t count,
+                                        unsigned kind, uint32_t block) {
+    // Поиск может быть вызван промахом страницы посреди графемного потока.
+    const uint32_t mark = cursor;
+    const int prior_failure = failed;
+    failed = 0;
+    const uint32_t selected = select_property_disk_slot(catalog, count, kind, block);
+    cursor = mark;
+    failed = prior_failure;
+    return selected;
 }
 
 static Value block_value(const PropertyBlock *block) {
@@ -316,23 +326,25 @@ static Value block_value(const PropertyBlock *block) {
     return object;
 }
 
-static Value segment_string(const PropertySpan *sources, const uint32_t *points, uint32_t count,
-                            PropertyReader read_property) {
+static Value segment_input(const PropertySpan *sources, const uint32_t *points, uint32_t count,
+                           PropertyReader read_property, Value state, int final, int stream) {
     if (count > MAX_STRING_SCALARS) return invalid();
-    uint32_t indexes[MAX_STRING_SCALARS], blocks = 0;
+    uint32_t indexes[MAX_STRING_SCALARS], keys[MAX_STRING_SCALARS], blocks = 0;
     for (uint32_t index = 0; index < count; ++index) {
         if (points[index] > 0x10ffff || (points[index] >= 0xd800 && points[index] <= 0xdfff))
             return invalid();
         uint32_t block = points[index] / PROPERTY_BLOCK;
         uint32_t seen = 0;
-        while (seen < blocks && property_cache.blocks[indexes[seen]].block != block) ++seen;
-        if (seen < blocks) continue;
-        const int found = get_property_block(sources, block, read_property);
-        if (found < 0) return invalid();
-        indexes[blocks++] = (uint32_t)found;
+        while (seen < blocks && keys[seen] != block) ++seen;
+        if (seen == blocks) keys[blocks++] = block;
     }
-    cursor = 0;
-    failed = 0;
+    if (stream && property_cache.count + blocks > MAX_STRING_SCALARS)
+        property_cache.count = property_cache.used = 0;
+    for (uint32_t index = 0; index < blocks; ++index) {
+        const int found = get_property_block(sources, keys[index], read_property);
+        if (found < 0) return invalid();
+        indexes[index] = (uint32_t)found;
+    }
     Value scalars = reserve(ARRAY, count);
     for (uint32_t index = 0; index < count; ++index) cells[scalars.data + index] = guest_int(points[index]);
     Value tables = reserve(OBJECT, blocks);
@@ -342,7 +354,7 @@ static Value segment_string(const PropertySpan *sources, const uint32_t *points,
         cells[tables.data + 2 * index + 1] = block_value(block);
         if (failed) return invalid();
     }
-    Value input = reserve(OBJECT, 3);
+    Value input = reserve(OBJECT, stream ? 5 : 3);
     if (failed) return input;
     cells[input.data] = UCD_KEY("версия");
     cells[input.data + 1] = UCD_KEY("17.0.0");
@@ -350,7 +362,21 @@ static Value segment_string(const PropertySpan *sources, const uint32_t *points,
     cells[input.data + 3] = scalars;
     cells[input.data + 4] = UCD_KEY("страницы");
     cells[input.data + 5] = tables;
-    return segment_main(input);
+    if (stream) {
+        cells[input.data + 6] = UCD_KEY("состояние");
+        cells[input.data + 7] = state;
+        cells[input.data + 8] = UCD_KEY("конец");
+        cells[input.data + 9] = (Value){final, 0, BOOL};
+    }
+    return input;
+}
+
+static Value segment_string(const PropertySpan *sources, const uint32_t *points, uint32_t count,
+                            PropertyReader read_property) {
+    cursor = 0;
+    failed = 0;
+    Value input = segment_input(sources, points, count, read_property, (Value){0}, 0, 0);
+    return failed ? input : segment_main(input);
 }
 
 typedef struct {
@@ -359,17 +385,14 @@ typedef struct {
 
 // Выход не меняется при отказе. Смещения относятся к тому же тексту,
 // который сегментировал граф, и выражены в байтах UTF-8.
-static int segment_edit_bounds(const PropertySpan *sources, const uint32_t *points, uint32_t count,
-                               PropertyReader read_property, uint32_t position, GraphemeEditBounds *output) {
-    const Value segmented = segment_string(sources, points, count, read_property);
-    if (failed || segmented.kind != OBJECT) return 1;
+static int edit_bounds_from_offsets(Value offsets, const uint32_t *points, uint32_t count,
+                                    uint32_t position, GraphemeEditBounds *output) {
     uint32_t scalar_offset = 0;
     for (uint32_t i = 0; i < count && scalar_offset < position; ++i) {
         const uint32_t point = points[i];
         scalar_offset += 1 + (point >= 0x80) + (point >= 0x800) + (point >= 0x10000);
     }
     if (scalar_offset != position) return 1;
-    const Value offsets = path(segmented, UCD_KEY("границы-utf8"), 0);
     if (failed || offsets.kind != ARRAY || offsets.count == 0) return 1;
     GraphemeEditBounds bounds = {position, position, position};
     uint32_t previous = 0;
@@ -392,6 +415,14 @@ static int segment_edit_bounds(const PropertySpan *sources, const uint32_t *poin
     return 0;
 }
 
+static int segment_edit_bounds(const PropertySpan *sources, const uint32_t *points, uint32_t count,
+                               PropertyReader read_property, uint32_t position, GraphemeEditBounds *output) {
+    Value segmented = segment_string(sources, points, count, read_property);
+    if (failed || segmented.kind != OBJECT) return 1;
+    return edit_bounds_from_offsets(path(segmented, UCD_KEY("границы-utf8"), 0),
+                                    points, count, position, output);
+}
+
 static Value decode_string_bytes(const unsigned char *bytes, uint32_t length) {
     cursor = 0;
     failed = 0;
@@ -403,13 +434,39 @@ static Value decode_string_bytes(const unsigned char *bytes, uint32_t length) {
     return utf8_main(input);
 }
 
+enum { MAX_EDIT_BYTES = 254 };
+
+static int segment_long_edit(const PropertySpan *sources, const uint32_t *points, uint32_t count,
+                             PropertyReader read_property, uint32_t position, GraphemeEditBounds *output) {
+    cursor = 0;
+    failed = 0;
+    Value state = {0, 0, NIL};
+    Value offsets = reserve(ARRAY, count + 1);
+    uint32_t used = 0;
+    for (uint32_t start = 0; start < count;) {
+        const uint32_t block = count - start > MAX_STRING_SCALARS ? MAX_STRING_SCALARS : count - start;
+        Value input = segment_input(sources, points + start, block, read_property,
+                                    state, start + block == count, 1);
+        if (failed) return 1;
+        Value result = segment_stream_main(input);
+        state = path(result, UCD_KEY("состояние"), 0);
+        Value boundaries = path(result, UCD_KEY("границы-utf8"), 0);
+        if (failed || boundaries.kind != ARRAY || boundaries.count > offsets.count - used) return 1;
+        for (uint32_t i = 0; i < boundaries.count; ++i)
+            cells[offsets.data + used++] = cells[boundaries.data + i];
+        start += block;
+    }
+    offsets.count = used;
+    return edit_bounds_from_offsets(offsets, points, count, position, output);
+}
+
 // Декодер получает только полные скаляры. Графемы могут пересекать
 // границу порции: сегментация выполняется над собранными скалярами.
 static int segment_edit_bytes(const PropertySpan *sources, const unsigned char *bytes,
                               uint32_t length, PropertyReader read_property, uint32_t position,
                               GraphemeEditBounds *output) {
-    if (length > MAX_STRING_SCALARS * 4 || position > length) return 1;
-    uint32_t points[MAX_STRING_SCALARS], count = 0;
+    if (length > MAX_EDIT_BYTES || position > length) return 1;
+    uint32_t points[MAX_EDIT_BYTES], count = 0;
     for (uint32_t start = 0; start < length;) {
         uint32_t end = length - start > 64 ? start + 64 : length;
         while (end < length && end > start && (bytes[end] & 0xc0) == 0x80) --end;
@@ -417,7 +474,7 @@ static int segment_edit_bytes(const PropertySpan *sources, const unsigned char *
 
         Value decoded = decode_string_bytes(bytes + start, end - start);
         Value scalars = path(decoded, UCD_KEY("скаляры"), 0);
-        if (failed || scalars.kind != ARRAY || scalars.count > MAX_STRING_SCALARS - count)
+        if (failed || scalars.kind != ARRAY || scalars.count > MAX_EDIT_BYTES - count)
             return 1;
         for (uint32_t i = 0; i < scalars.count; ++i) {
             Value point = path(cells[scalars.data + i], guest_int(0), 0);
@@ -426,6 +483,8 @@ static int segment_edit_bytes(const PropertySpan *sources, const unsigned char *
         }
         start = end;
     }
+    if (count > MAX_STRING_SCALARS)
+        return segment_long_edit(sources, points, count, read_property, position, output);
     return segment_edit_bounds(sources, points, count, read_property, position, output);
 }
 
@@ -549,6 +608,15 @@ static int check_segment_requests(const PropertySpan *sources, PropertyReader re
         edit.previous != 0 || edit.next != 65 || edit.delete_end != 65 ||
         !segment_edit_bytes(sources, long_cluster, sizeof(long_cluster), read_property, 64, &edit) ||
         edit.previous != 0 || edit.next != 65 || edit.delete_end != 65)
+        return 1;
+    unsigned char full_strip[MAX_EDIT_BYTES];
+    for (uint32_t i = 0; i < sizeof(full_strip); ++i) full_strip[i] = 'A';
+    full_strip[64] = 0xcc;
+    full_strip[65] = 0x8a;
+    if (segment_edit_bytes(sources, full_strip, sizeof(full_strip), read_property, 64, &edit) ||
+        edit.previous != 63 || edit.next != 66 || edit.delete_end != 66 ||
+        segment_edit_bytes(sources, full_strip, sizeof(full_strip), read_property, 254, &edit) ||
+        edit.previous != 253 || edit.next != 254 || edit.delete_end != 254)
         return 1;
     long_cluster[64] = 'x';
     if (!segment_edit_bytes(sources, long_cluster, sizeof(long_cluster), read_property, 63, &edit))
