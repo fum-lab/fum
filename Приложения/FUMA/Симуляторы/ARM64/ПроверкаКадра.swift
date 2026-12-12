@@ -31,6 +31,7 @@ struct FrameProbe {
         guard arguments.count == 3 || arguments.count == 5 || twoFrames else { throw ProbeFailure.usage }
         let expected = arguments.count == 5 ? arguments[4] : nil
         let modes = ["лист-текст", "лист-пусто", "холст-2", "холст-выбор-1", "холст-выбор-2", "холст-выбор-3",
+                     "холст-3-выбор-0", "холст-3-выбор-1", "холст-3-выбор-2", "холст-3-выбор-3",
                      "сеанс-строка", "сеанс-холст", "сеанс-выбор", "перенос-из-отчёта",
                      "полоса-каретка-начало", "полоса-каретка-перенос", "полоса-каретка-мягкий-перенос"]
         if let expected, !modes.contains(expected) {
@@ -135,6 +136,17 @@ struct FrameProbe {
         }
 
         let background = brightness(16, 200)
+        func canvasSelectionMatches(cards: Int, selected: Int) -> Bool {
+            guard let button = color(200, 440) else { return false }
+            let cardsMatch = (1...cards).allSatisfy { row in
+                guard let card = color(320, 40 + (row - 1) * 55) else { return false }
+                if row == selected { return card.redComponent < 0.72 && card.blueComponent > 0.85 }
+                return card.redComponent > 0.8
+            }
+            return background < 0.3 && cardsMatch && button.greenComponent > button.redComponent + 0.2
+                && button.greenComponent > button.blueComponent + 0.04
+                && glyphMask(cell: 0, top: 432).contains(true)
+        }
         switch expected {
         case "лист-текст":
             return background > 0.9 && hasText(top: 96) && hasText(top: 112)
@@ -182,17 +194,13 @@ struct FrameProbe {
                 brightness(320, 40 + row * 55) > 0.8
             } && brightness(320, 205) < 0.3
         case "холст-выбор-1", "холст-выбор-2", "холст-выбор-3":
-            guard let selected = expected.last?.wholeNumberValue, let button = color(200, 440)
-            else { return false }
-            let cardCount = max(2, selected)
-            let cardsMatch = (1...cardCount).allSatisfy { row in
-                guard let card = color(320, 40 + (row - 1) * 55) else { return false }
-                if row == selected { return card.redComponent < 0.72 && card.blueComponent > 0.85 }
-                return card.redComponent > 0.8
-            }
-            return background < 0.3 && cardsMatch && button.greenComponent > button.redComponent + 0.2
-                && button.greenComponent > button.blueComponent + 0.04
-                && glyphMask(cell: 0, top: 432).contains(true)
+            guard let selected = expected.last?.wholeNumberValue else { return false }
+            return canvasSelectionMatches(cards: max(2, selected), selected: selected)
+        case "холст-3-выбор-0", "холст-3-выбор-1", "холст-3-выбор-2", "холст-3-выбор-3":
+            guard let selected = expected.last?.wholeNumberValue else { return false }
+            return canvasSelectionMatches(cards: 3, selected: selected)
+                && (0..<3).allSatisfy { hasText(top: 32 + $0 * 55) }
+                && brightness(320, 205) < 0.3
         default:
             return false
         }

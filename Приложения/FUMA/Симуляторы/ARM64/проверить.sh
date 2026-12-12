@@ -245,6 +245,53 @@ build_sheet_frame_probe() {
     codesign --force --sign - --entitlements "$source_dir/../vz.plist" "$scratch/frame"
 }
 
+build_canvas_replay_inputs() {
+    local scratch=$1
+    /usr/bin/perl -e '
+        my ($scratch) = @ARGV;
+        my @steps = (
+            ["текст",     pack("Q<V2", 1, 320, 95),      1, 0],
+            ["esc",       pack("Q<4", 0, 41 << 16, 0, 0), 0, 0],
+            ["карточка",  pack("Q<V2", 1, 320, 95),      0, 2],
+            ["промежуток",pack("Q<V2", 1, 320, 115),     0, 2],
+            ["следующий", pack("Q<V2", 1, 200, 440),     0, 3],
+            ["край",      pack("Q<V2", 1, 240, 440),     0, 3],
+            ["цикл",      pack("Q<V2", 1, 200, 440),     0, 1],
+            ["return",    pack("Q<4", 0, 40 << 16, 0, 0), 1, 1],
+        );
+        sub snapshot {
+            my ($visible, $selection, $first, $caret) = @_;
+            my $bytes = pack("Q<3", 0, 3, $visible);
+            $bytes .= pack("Ca60", length($_), $_) for ($first, "DEF", "GHI");
+            $bytes .= "\0" x (512 - length($bytes));
+            substr($bytes, 468, 2) = pack("CC", $caret, $selection);
+            return $bytes;
+        }
+        my $seed = snapshot(1, 0, "ABC", 2);
+        my $reports = "";
+        my $index = 0;
+        for my $step (@steps) {
+            my ($name, $report, $visible, $selection) = @$step;
+            my $stem = sprintf "%s/холст-%02d-%s", $scratch, ++$index, $name;
+            $reports .= $report;
+            my $journal = "FUMAINP2" . pack("Q<", length($reports) / 16) . $reports;
+            my $prefix = $journal . ("\0" x (512 - length($journal))) . $seed;
+            my $result = $name eq "return" ? snapshot($visible, $selection, "A\nBC", 3)
+                                         : snapshot($visible, $selection, "ABC", 2);
+            my $frame = $name eq "return" ? "перенос-из-отчёта"
+                      : $visible ? "сеанс-строка" : "холст-3-выбор-$selection";
+            open my $mode, ">:raw", "$stem.кадр" or die $!;
+            print {$mode} "$frame\n" or die $!;
+            close $mode or die $!;
+            for my $pair (["вход", "\0" x 512], ["ожидание", $result]) {
+                open my $file, ">:raw", "$stem-$pair->[0].raw" or die $!;
+                print {$file} $prefix, $pair->[1], "\0" x 2560 or die $!;
+                close $file or die $!;
+            }
+        }
+    ' "$scratch"
+}
+
 check_system_accesses() {
     "$llvm_bin/llvm-objdump" -d "$output/$1.o" |
         jq -eRs --arg scenario "$2" --arg variant "$3" \
@@ -4942,7 +4989,7 @@ case "${1:-}" in
         done
         printf 'ARM64: xHCI выполнил No Op, сбросил USB-порт и выделил слот\n'
         ;;
-    --vz-журнал-сеанса-из-отчётов|--vz-живой-сеанс|--vz-подготовить-живой-сеанс|--vz-графемная-правка|--vz-перенос-enter|--vz-первая-полоса|--vz-сверить-историю-unix|--vz-сверить-перенос-редактора)
+    --vz-журнал-сеанса-из-отчётов|--vz-живой-сеанс|--vz-подготовить-живой-сеанс|--vz-графемная-правка|--vz-перенос-enter|--vz-кадры-холста|--vz-первая-полоса|--vz-сверить-историю-unix|--vz-сверить-перенос-редактора)
         [[ ( $# == 1 && $1 != --vz-сверить-историю-unix && $1 != --vz-сверить-перенос-редактора ) ||
             ( $# == 2 && $1 == --vz-сверить-перенос-редактора && $2 == /*.app && -d $2 ) ||
             ( $# == 2 && $1 == --vz-сверить-историю-unix && $2 == /* && -d $2 ) ||
@@ -4955,7 +5002,7 @@ case "${1:-}" in
         build_input_graphs "$scratch"
         build_sheet_frame_probe "$scratch"
         frame_flags=()
-        if [[ $1 == --vz-журнал-сеанса-из-отчётов || $1 == --vz-первая-полоса ]]; then
+        if [[ $1 == --vz-журнал-сеанса-из-отчётов || $1 == --vz-первая-полоса || $1 == --vz-кадры-холста ]]; then
             frame_flags+=(-DFUMA_GPU_HOLD_FRAME)
         fi
         if [[ $1 != --vz-журнал-сеанса-из-отчётов ]]; then
@@ -5086,6 +5133,19 @@ case "${1:-}" in
         seed_single_text() {
             /usr/bin/perl -e 'print "\0" x 512, pack("Q<3", 0, 1, 1), "\0" x (4096 - 512 - 24)' > "$1"
         }
+
+        if [[ $1 == --vz-кадры-холста ]]; then
+            build_canvas_replay_inputs "$scratch"
+            for input in "$scratch"/холст-*-вход.raw; do
+                canvas="${input%-вход.raw}"
+                cp "$input" "$canvas-vz.raw"
+                IFS= read -r frame_mode < "$canvas.кадр"
+                bounded "$scratch/frame" "$output/$stem.Image" "$output/${canvas##*/}.png" \
+                    "$canvas-vz.raw" "$frame_mode"
+                cmp "$canvas-ожидание.raw" "$canvas-vz.raw"
+            done
+            exit 0
+        fi
 
         if [[ $1 == --vz-первая-полоса ]]; then
             disk="$scratch/первая-полоса.raw"
@@ -5337,42 +5397,7 @@ case "${1:-}" in
             fi
             printf 'FUMAINP2: Unix и Apple VM сохранили побайтно одинаковый диск\n'
 
-            /usr/bin/perl -e '
-                my ($scratch) = @ARGV;
-                my @steps = (
-                    ["текст",     pack("Q<V2", 1, 320, 95),      1, 0],
-                    ["esc",       pack("Q<4", 0, 41 << 16, 0, 0), 0, 0],
-                    ["карточка",  pack("Q<V2", 1, 320, 95),      0, 2],
-                    ["промежуток",pack("Q<V2", 1, 320, 115),     0, 2],
-                    ["следующий", pack("Q<V2", 1, 200, 440),     0, 3],
-                    ["край",      pack("Q<V2", 1, 240, 440),     0, 3],
-                    ["цикл",      pack("Q<V2", 1, 200, 440),     0, 1],
-                    ["return",    pack("Q<4", 0, 40 << 16, 0, 0), 1, 1],
-                );
-                sub snapshot {
-                    my ($visible, $selection, $first, $caret) = @_;
-                    my $bytes = pack("Q<3", 0, 3, $visible);
-                    $bytes .= pack("Ca60", length($_), $_) for ($first, "DEF", "GHI");
-                    $bytes .= "\0" x (512 - length($bytes));
-                    substr($bytes, 468, 2) = pack("CC", $caret, $selection);
-                    return $bytes;
-                }
-                my $seed = snapshot(1, 0, "ABC", 2);
-                my $reports = "";
-                for my $step (@steps) {
-                    my ($name, $report, $visible, $selection) = @$step;
-                    $reports .= $report;
-                    my $journal = "FUMAINP2" . pack("Q<", length($reports) / 16) . $reports;
-                    my $prefix = $journal . ("\0" x (512 - length($journal))) . $seed;
-                    my $result = $name eq "return" ? snapshot($visible, $selection, "A\nBC", 3)
-                                                 : snapshot($visible, $selection, "ABC", 2);
-                    for my $pair (["вход", "\0" x 512], ["ожидание", $result]) {
-                        open my $file, ">:raw", "$scratch/холст-$name-$pair->[0].raw" or die $!;
-                        print {$file} $prefix, $pair->[1], "\0" x 2560 or die $!;
-                        close $file or die $!;
-                    }
-                }
-            ' "$scratch"
+            build_canvas_replay_inputs "$scratch"
             for input in "$scratch"/холст-*-вход.raw; do
                 canvas="${input%-вход.raw}"
                 cp "$input" "$canvas-vz.raw"
