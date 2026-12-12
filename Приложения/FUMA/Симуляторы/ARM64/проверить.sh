@@ -278,18 +278,24 @@ graph_receipt() {
 }
 
 run_live_vz_session() {
-    local session=$1 window=$2 image=$3 runner=$4 layout=$5
+    local session=$1 window=$2 image=$3 runner=$4 layout=$5 unix_replay=${6:-}
     cp "$session/seed.raw" "$session/live.raw" || return
     printf 'Каталог живого сеанса Apple VM: %s\n' "$session"
     FUMA_A64_OPTION_LAYOUT="$layout" /usr/bin/perl -e 'alarm 310; exec @ARGV or die $!' \
         "$window" "$image" "$session/live.raw" --живой-сеанс |
         cmp <(printf 'FUMA:VZ:HID:OK\n') - || return
     if ! cmp -s "$session/seed.raw" "$session/live.raw"; then
-        cp "$session/seed.raw" "$session/replay.raw" || return
-        dd if="$session/live.raw" of="$session/replay.raw" bs=512 count=1 conv=notrunc 2>/dev/null || return
+        cp "$session/seed.raw" "$session/replay-input.raw" || return
+        dd if="$session/live.raw" of="$session/replay-input.raw" bs=512 count=1 conv=notrunc 2>/dev/null || return
+        cp "$session/replay-input.raw" "$session/replay.raw" || return
         bounded "$runner" --проверить-arm64 "$image" "$session/replay.raw" --запись-и-графика |
             cmp <(printf 'FUMA:VZ:PSCI:OFF\n') - || return
         cmp "$session/live.raw" "$session/replay.raw" || return
+        if [[ -n $unix_replay ]]; then
+            bounded "$unix_replay" < "$session/replay-input.raw" > "$session/unix.raw" || return
+            cmp "$session/live.raw" "$session/unix.raw" || return
+            printf 'Диски живого сеанса, повтора Apple VM и повтора Unix совпали.\n'
+        fi
     fi
 }
 
@@ -301,6 +307,12 @@ case "${1:-}" in
         [[ $# == 2 && $2 == /* && -d $2 ]] || exit 2
         prepared=$(cd "$2" && pwd -P)
         [[ -x $prepared/window && -x $prepared/vz && -f $prepared/SHA256SUMS ]] || exit 2
+        unix_replay=
+        if [[ -e $prepared/unix-replay || -L $prepared/unix-replay ]]; then
+            [[ -x $prepared/unix-replay && ! -L $prepared/unix-replay ]] || exit 2
+            unix_replay="$prepared/unix-replay"
+            live_vz_files+=(unix-replay)
+        fi
         if ! (cd "$prepared" && shasum -a 256 "${live_vz_files[@]}" | cmp - SHA256SUMS); then
             printf 'Отпечатки подготовленного сеанса Apple VM не совпали.\n' >&2
             exit 65
@@ -308,7 +320,7 @@ case "${1:-}" in
         session=$(mktemp -d "$prepared/session.XXXXXXXX")
         cp "$prepared/seed.raw" "$session/seed.raw"
         run_live_vz_session "$session" "$prepared/window" "$prepared/guest.Image" "$prepared/vz" \
-            "$prepared/option-keyboard.json"
+            "$prepared/option-keyboard.json" "$unix_replay"
         ;;
     --собрать-повтор-ввода-unix)
         [[ $# == 2 && $2 == /* && ! -e $2 && ! -L $2 ]]
@@ -5372,6 +5384,9 @@ case "${1:-}" in
                 cp "$scratch/window" "$output/vz" "$scratch/seed.raw" "$prepared/"
                 cp "$output/$stem.Image" "$prepared/guest.Image"
                 cp "$layout" "$prepared/option-keyboard.json"
+                build_unix_input_replay "$scratch" "$prepared/unix-replay"
+                codesign --force --sign - "$prepared/unix-replay"
+                live_vz_files+=(unix-replay)
                 (cd "$prepared" && shasum -a 256 "${live_vz_files[@]}" > SHA256SUMS)
                 printf '%s\n' "$prepared"
             else
