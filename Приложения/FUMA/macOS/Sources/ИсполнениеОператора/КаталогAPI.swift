@@ -205,7 +205,7 @@ struct КаталогAPI: Sendable {
         case данныеЧасовыхПоясов, настройкиКалендаря, изменениеПоясаКалендаря
         case значениеНабораСимволов, изменениеНабораСимволов
         case значениеМножестваИндексов, изменениеМножестваИндексов
-        case изменениеДаты, проверенныйИнтервалDate, изменениеИнтервалаDate
+        case изменениеДаты, проверенныйИнтервалDate, изменениеИнтервалаDate, присваиваниеИнтервалаDate, хешИнтервалаDate, описаниеИнтервалаDate
         case изменениеКомпонентовURL, схемаURL, портURL, кодировкаURL, разборURL, созданиеФайловогоURL, рабочийКаталогURL, парыШаблонаURL, путьURL, изменениеПутиURL, списокПутиURL(изменяет: Bool), файловыйURL(изменяет: Bool)
 
         var допускаетПересчёт: Bool {
@@ -272,7 +272,11 @@ struct КаталогAPI: Sendable {
                 признаки = ("нечистая", "неизвестно", "изменение-первого-аргумента", "регистрация-inout")
             case .файлы:
                 признаки = ("нечистая", "чтение-файловой-системы", "внешнее", "запрос-FileManager")
-            case .изменениеИнтервалаDate:
+            case .хешИнтервалаDate:
+                признаки = ("нечистая", "чтение-состояния-процесса", "нет", "хеш-интервала-Date")
+            case .описаниеИнтервалаDate:
+                признаки = ("нечистая", "чтение-состояния-процесса", "нет", "описание-интервала-Date")
+            case .изменениеИнтервалаDate, .присваиваниеИнтервалаDate:
                 признаки = ("нечистая", "нет", "изменение-первого-аргумента", "изменение-интервала-Date")
             case .изменениеДаты:
                 признаки = ("нечистая", "нет", "изменение-первого-аргумента", "изменение-Date")
@@ -897,13 +901,30 @@ struct КаталогAPI: Sendable {
             задать("FoundationEssentials.UUID.>=(UUID,UUID)", "Bool", "{ $0 >= $1 } as @Sendable (UUID, UUID) -> Bool", .явныйUUID)
             задать("FoundationEssentials.UUID.init(uuidString:String)", "UUID?", "{ UUID(uuidString: $0) } as @Sendable (String) -> UUID?", .явныйUUID)
             задать("FoundationEssentials.UUID.uuidString(UUID)", "String", "{ $0.uuidString } as @Sendable (UUID) -> String", .явныйUUID)
+            задать("Foundation.DateInterval.init()", "DateInterval", "{ DateInterval() } as @Sendable () -> DateInterval", .часы)
+            задать("Foundation.DateInterval.hashValue(DateInterval)", "Int",
+                   "{ $0.hashValue } as @Sendable (DateInterval) -> Int", .хешИнтервалаDate)
+            for имя in ["description", "debugDescription"] {
+                задать("Foundation.DateInterval.\(имя)(DateInterval)", "String",
+                       "{ $0.\(имя) } as @Sendable (DateInterval) -> String", .описаниеИнтервалаDate)
+            }
+            задать("Foundation.DateInterval.compare(DateInterval,DateInterval)", "ComparisonResult",
+                   "{ $0.compare($1) } as @Sendable (DateInterval, DateInterval) -> ComparisonResult", .явныйИнтервалDate)
+            for (имя, тип) in [("duration", "TimeInterval"), ("end", "Date")] {
+                задать("Foundation.DateInterval.\(имя)(DateInterval,\(тип)) set", "Void",
+                       "{ $0.\(имя) = $1 } as @Sendable (inout DateInterval, \(тип)) -> Void", .присваиваниеИнтервалаDate, изменяет: true)
+            }
             let интервал = "$0.end.timeIntervalSinceReferenceDate.isFinite && $0.duration.isFinite && $0.duration >= 0"
             let параИнтервалов = интервал + " && $1.end.timeIntervalSinceReferenceDate.isFinite && $1.duration.isFinite && $1.duration >= 0"
             for (свойство, тип) in [("start", "Date"), ("end", "Date"), ("duration", "TimeInterval")] {
+                задать("Foundation.DateInterval.\(свойство)(DateInterval)", тип,
+                       "{ $0.\(свойство) } as @Sendable (DateInterval) -> \(тип)", .явныйИнтервалDate)
                 задать("FoundationEssentials.DateInterval.\(свойство)(DateInterval)", тип,
                        "{ guard \(интервал) else { throw POSIXError(.ERANGE) }; return $0.\(свойство) } as @Sendable (DateInterval) throws -> \(тип)", .проверенныйИнтервалDate)
             }
             for знак in ["==", "!=", "<", "<=", ">", ">="] {
+                задать("Foundation.DateInterval.\(знак)(DateInterval,DateInterval)", "Bool",
+                       "{ $0 \(знак) $1 } as @Sendable (DateInterval, DateInterval) -> Bool", .явныйИнтервалDate)
                 задать("FoundationEssentials.DateInterval.\(знак)(DateInterval,DateInterval)", "Bool",
                        "{ guard \(параИнтервалов) else { throw POSIXError(.ERANGE) }; return $0 \(знак) $1 } as @Sendable (DateInterval, DateInterval) throws -> Bool", .проверенныйИнтервалDate)
             }
@@ -916,6 +937,8 @@ struct КаталогAPI: Sendable {
                 ("intersects(DateInterval,DateInterval)", "Bool", "DateInterval, DateInterval", параИнтервалов, "$0.intersects($1)"),
                 ("intersection(DateInterval,DateInterval)", "DateInterval?", "DateInterval, DateInterval", параИнтервалов, "$0.intersection(with: $1)")
             ] {
+                задать("Foundation.DateInterval.\(ключ)", тип,
+                       "{ \(вызов) } as @Sendable (\(входы)) -> \(тип)", .явныйИнтервалDate)
                 задать("FoundationEssentials.DateInterval.\(ключ)", тип,
                        "{ guard \(условие) else { throw POSIXError(.ERANGE) }; return \(вызов) } as @Sendable (\(входы)) throws -> \(тип)", .проверенныйИнтервалDate)
             }

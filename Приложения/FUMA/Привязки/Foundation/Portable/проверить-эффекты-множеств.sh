@@ -12,16 +12,20 @@ case "$family" in
     CharacterSet) fixture="$dir/Наборы-символов"; value=значение-набора-символов; mutation=изменение-набора-символов ;;
     Decimal) fixture="$dir/Десятичные"; value=десятичное-значение; mutation=изменение-десятичного ;;
     IndexPath) fixture="$dir/Пути-индексов"; value=значение-пути-индексов; mutation=изменение-пути-индексов ;;
+    DateInterval) fixture="$dir/Время"; exact=true; value=явный-интервал-Date; mutation=изменение-интервала-Date ;;
     DateComponents) fixture="$dir/Компоненты-даты"; exact=true; value=; mutation= ;;
     URLError) fixture="$dir/Ошибки-URL"; exact=true; value=значение-кода-ошибки-URL; mutation= ;;
     *) exit 2 ;;
 esac
 prefix="Foundation.$family."
 keys=$(jq -ces 'map(.["операция"]) | unique' "$fixture/проверка.jsonl")
+if [[ $family == DateInterval ]]; then
+    keys=$(jq -ce 'map(select(startswith("Foundation.DateInterval."))) | select(length == 21)' <<< "$keys")
+fi
 jq -cn --arg prefix "$prefix" --argjson keys "$keys" --argjson exact "$exact" '
   (if $exact then $keys[] else range(0; $keys | length; 32) | tostring end) |
   {"id": ., "операция":"каталог-функций",
-   "аргументы":{"префикс":(if $exact then . else $prefix end),"начало":(if $exact then "0" else . end),"эффекты":"да"}}' |
+   "аргументы":{"префикс":(if $exact then . else $prefix end),"начало":(if $exact then "0" else . end),"эффекты":"да","отказы":"да"}}' |
   "$@" "$fum" --поток-нативных-вызовов |
   jq -es --arg family "$family" --argjson keys "$keys" --argjson exact "$exact" --arg value "$value" --arg mutation "$mutation" '
     def process_read($reason):
@@ -79,7 +83,17 @@ jq -cn --arg prefix "$prefix" --argjson keys "$keys" --argjson exact "$exact" '
     end) and
     ($pages | map(.["функции"][]) | (map(.["операция"]) | sort) == $keys and
       all(.[]; .["эффекты"] as $effect |
-        if $family == "DateComponents" then $effect == (.["операция"] | calendar_effect)
+        if $family == "DateInterval" then
+          .["отказы"] == {"состояние":"неизвестно"} and
+          ($effect == (.["операция"] | ltrimstr("Foundation.DateInterval.") |
+            if . == "init()" then
+              {"чистота":"нечистая","вводВывод":"чтение-часов","состояние":"внешнее","основание":"текущее-время-Date"}
+            elif . == "hashValue(DateInterval)" then process_read("хеш-интервала-Date")
+            elif IN("description(DateInterval)", "debugDescription(DateInterval)") then process_read("описание-интервала-Date")
+            elif endswith(" set") then
+              {"чистота":"нечистая","вводВывод":"нет","состояние":"изменение-первого-аргумента","основание":$mutation}
+            else pure($value) end))
+        elif $family == "DateComponents" then $effect == (.["операция"] | calendar_effect)
         elif .["операция"] == "Foundation.URLError.Code.hashValue(URLError.Code)" then
           $effect == process_read("хеш-кода-ошибки-URL")
         elif .["операция"] == "Foundation.IndexSet.hashValue(IndexSet)" then
