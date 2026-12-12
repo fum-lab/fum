@@ -96,7 +96,7 @@ final class ФизическаяКлавиатураMac {
             kVK_ANSI_6, kVK_ANSI_7, kVK_ANSI_8, kVK_ANSI_9, kVK_ANSI_0,
         ]
         let прочие = [
-            (kVK_Return, 40), (kVK_Escape, 41), (kVK_Delete, 42), (kVK_Tab, 43), (kVK_Space, 44),
+            (kVK_Return, 40), (kVK_ANSI_KeypadEnter, 40), (kVK_Escape, 41), (kVK_Delete, 42), (kVK_Tab, 43), (kVK_Space, 44),
             (kVK_ANSI_Minus, 45), (kVK_ANSI_Equal, 46), (kVK_ANSI_LeftBracket, 47),
             (kVK_ANSI_RightBracket, 48), (kVK_ANSI_Backslash, 49), (kVK_ANSI_Semicolon, 51),
             (kVK_ANSI_Quote, 52), (kVK_ANSI_Grave, 53), (kVK_ANSI_Comma, 54),

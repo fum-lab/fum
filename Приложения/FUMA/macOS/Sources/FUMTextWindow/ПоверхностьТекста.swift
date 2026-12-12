@@ -99,6 +99,11 @@ final class ПоверхностьТекста: NSObject, NSApplicationDelegate,
     private func подключитьПолотно() {
         координация.активен = !полотно.isHidden
         полотно.delegate = координация
+        сеанс.открытьПолноэкранныйХолст = { [weak self] in
+            guard let self, !сеанс.изолированнаяПроверкаMCP, !окно.styleMask.contains(.fullScreen) else { return }
+            окно.level = .normal
+            окно.toggleFullScreen(nil)
+        }
         сеанс.запроситьКадр = { [weak self] in
             guard let self, проверитьДоступПоверхности() else { return }
             Self.вход(сеанс).обновить(полотно, координатор: координация)
@@ -383,6 +388,7 @@ final class ПоверхностьТекста: NSObject, NSApplicationDelegate,
         наблюдениеДоступа?.cancel()
         наблюдениеДоступа = nil
         сеанс.запроситьКадр = nil
+        сеанс.открытьПолноэкранныйХолст = nil
         координация.приостановить()
         полотно.delegate = nil
     }
