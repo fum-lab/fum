@@ -14,10 +14,6 @@ if [[ $# -lt 2 || $# -gt 3 || ( -n $mode && $mode != --внешнее-нажат
     echo "Использование: $0 ios|visionos UUID-симулятора [--внешнее-нажатие|--xcuitest|--рантайм-metal|--архив-рантайма|--обмен-архивом]" >&2
     exit 64
 fi
-if [[ $mode == --обмен-архивом && $1 != ios ]]; then
-    echo "$mode доступен для ios" >&2
-    exit 64
-fi
 case $1 in
     ios) sdk=iphonesimulator; target=arm64-apple-ios27.3-simulator; family=1 ;;
     visionos) sdk=xrsimulator; target=arm64-apple-xros27.3-simulator; family=7 ;;
