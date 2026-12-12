@@ -76,6 +76,9 @@ final class ОкноВводаFUMOS: NSWindowController, NSWindowDelegate, NSApp
     private var медиаХолста: Медиаресурс?
     private var таймерВоспроизведения: Timer?
     private let кадрыВидео = CIContext()
+    private var показТекста: (очередь: any MTLCommandQueue, показ: ПредъявлениеМаскиMetal)?
+    private var подготовокПоказа = 0
+    private var замерВвода: ((Int) -> Void)?
     private var рендерВвода: РендерСтрокиMetal?
     private var рендерРезультата: РендерСтрокиMetal?
     private var рендерМодели: МодельХолстаMetal?
@@ -307,6 +310,7 @@ final class ОкноВводаFUMOS: NSWindowController, NSWindowDelegate, NSApp
         // Каждый пакет завершается отпущенными клавишами. Порция
         // создаётся в обработчике события и сохраняет порядок ввода.
         while !очередь.isEmpty {
+            замерВвода?(0)
             let ввод = очередь.removeFirst()
             let отчёты: [(UInt64, UInt64)]
             do {
@@ -341,7 +345,9 @@ final class ОкноВводаFUMOS: NSWindowController, NSWindowDelegate, NSApp
                 if Data(вид.текст.utf8) != Data(try Self.прочитатьСнимок(снимок).текст.utf8) {
                     редакцияЗапроса = журнал?.количествоЗаписей ?? редакцияЗапроса + 1
                 }
+                замерВвода?(1)
                 показать(новыйСнимок, вид: вид)
+                замерВвода?(2)
                 window?.subtitle = ""
                 if прежняяРедакция != редакцияЗапроса { обновитьМодель(вид.текст) }
             } catch {
@@ -1061,12 +1067,17 @@ final class ОкноВводаFUMOS: NSWindowController, NSWindowDelegate, NSApp
             let описание = MTLTextureDescriptor.texture2DDescriptor(pixelFormat: .bgra8Unorm,
                 width: размер.x, height: размер.y, mipmapped: false)
             описание.usage = [.shaderWrite]
-            guard let текстура = устройство.makeTexture(descriptor: описание),
-                  let команда = устройство.makeCommandQueue()?.makeCommandBuffer()
+            if показТекста?.очередь.device.registryID != устройство.registryID {
+                guard let очередь = устройство.makeCommandQueue() else { throw РастрMetal.Ошибка.устройство }
+                let показ = try ПредъявлениеМаскиMetal(программа: программа("предъявление-маски-metal/определение.json"),
+                    устройство: устройство)
+                показТекста = (очередь, показ)
+                подготовокПоказа += 1
+            }
+            guard let показТекста, let команда = показТекста.очередь.makeCommandBuffer(),
+                  let текстура = устройство.makeTexture(descriptor: описание)
             else { throw РастрMetal.Ошибка.устройство }
-            let показ = try ПредъявлениеМаскиMetal(программа: программа("предъявление-маски-metal/определение.json"),
-                устройство: устройство)
-            try показ.записать(безМетки ? (кадр.растрБезМеткиВставки ?? кадр.растр) : кадр.растр, в: текстура, команда: команда,
+            try показТекста.показ.записать(безМетки ? (кадр.растрБезМеткиВставки ?? кадр.растр) : кадр.растр, в: текстура, команда: команда,
                 геометрияЛиста: кадр.геометрияЛиста(дляТекстуры: размер))
             return try Self.показатьКадрMetal(текстура, команда: команда)
         }
@@ -1311,6 +1322,35 @@ final class ОкноВводаFUMOS: NSWindowController, NSWindowDelegate, NSApp
     func проверитьВосстановление() throws {
         guard полоса.string == "A\na\n", снимок[16] == 1, снимок[468] == 5
         else { throw ПотокВводаFUMOS.Отказ.неверныйОтвет }
+    }
+
+    func проверитьСериюВвода() async throws {
+        guard let журнал, журнал.количествоЗаписей == 0 else { throw ПотокВводаFUMOS.Отказ.неверныйЗапрос }
+        let отказ = ПотокВводаFUMOS.Отказ.неверныйОтвет
+        var времена = [[UInt64]](repeating: [], count: 4)
+        замерВвода = { этап in времена[этап + 1].append(DispatchTime.now().uptimeNanoseconds) }
+        defer { замерВвода = nil }
+        var ожидается = ""
+        for номер in 0..<12 {
+            for знак in "abcdefghijklmnop".dropFirst(номер) + "abcdefghijklmnop".prefix(номер) {
+                ожидается.append(знак)
+                времена[0].append(DispatchTime.now().uptimeNanoseconds)
+                полоса.вставить(String(знак))
+            }
+            await обработка?.value
+            guard полоса.string == ожидается, редакцияЗапроса == ожидается.count,
+                  полоса.метка != nil, полоса.кадры.last?.2 != nil,
+                  времена.allSatisfy({ $0.count == ожидается.count }) else { throw отказ }
+        }
+        let повтор = try await Self.сверитьИсторию(журнал, поток: поток)
+        guard повтор == снимок, журнал.количествоЗаписей == 192 else { throw отказ }
+        for (имя, от, до) in [("очередь", 0, 1), ("приём", 1, 2), ("кадр", 2, 3), ("всего", 0, 3)] {
+            let мс = времена[0].indices.map { Double(времена[до][$0] - времена[от][$0]) / 1e6 }
+            let ряд = мс.sorted()
+            print(имя, "мс p50 p95 max первая последняя", ряд[95], ряд[182], ряд[191], мс[15], мс[191])
+        }
+        print("Подготовок показа Metal", подготовокПоказа)
+        guard подготовокПоказа == 1 else { throw отказ }
     }
 
     func проверитьLEAP() async throws {
