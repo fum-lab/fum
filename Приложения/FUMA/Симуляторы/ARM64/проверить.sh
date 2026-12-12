@@ -4817,8 +4817,9 @@ case "${1:-}" in
         done
         printf 'ARM64: xHCI выполнил No Op, сбросил USB-порт и выделил слот\n'
         ;;
-    --vz-журнал-сеанса-из-отчётов|--vz-живой-сеанс|--vz-перенос-enter|--vz-первая-полоса)
-        [[ $# == 1 ||
+    --vz-журнал-сеанса-из-отчётов|--vz-живой-сеанс|--vz-перенос-enter|--vz-первая-полоса|--vz-сверить-историю-unix)
+        [[ ( $# == 1 && $1 != --vz-сверить-историю-unix ) ||
+            ( $# == 2 && $1 == --vz-сверить-историю-unix && $2 == /* && -d $2 ) ||
             ( $# == 2 && $1 == --vz-живой-сеанс && $2 == /* && -f $2 && -r $2 ) ||
             ( $# == 2 && $1 == --vz-журнал-сеанса-из-отчётов && $2 == --квитанция && -n ${FUMA_A64_GRAPH_FORMS:-} ) ]]
         if [[ ${2:-} == --квитанция ]]; then exec 8>&2; else exec 8>&1; fi
@@ -4845,6 +4846,47 @@ case "${1:-}" in
             verify_sheet_image_words "$stem" "$scratch/transition.words" > "$scratch/transition.offset"
         fi
         [[ -z $("$llvm_bin/llvm-nm" --undefined-only "$output/$stem.o") ]]
+        if [[ $1 == --vz-сверить-историю-unix ]]; then
+            records=$(/usr/bin/perl -MFcntl=:flock,:DEFAULT -e '
+                my ($dir, $output) = @ARGV;
+                sysopen my $lock, "$dir/.fumos-unix-lock", O_RDONLY | O_NOFOLLOW or die "$!\n";
+                flock $lock, LOCK_SH | LOCK_NB or die "journal busy: $!\n";
+                opendir my $dh, $dir or die "$!\n";
+                my @files = sort grep { /^ввод-.*\.fum$/s } readdir $dh;
+                die "empty history\n" unless @files;
+                my $previous = pack("Q<3", 0, 1, 1) . ("\0" x 488);
+                my $index = 0;
+                for my $name (@files) {
+                    ++$index;
+                    die "history sequence: $name\n" unless $name eq sprintf("ввод-%020d.fum", $index);
+                    sysopen my $entry, "$dir/$name", O_RDONLY | O_NOFOLLOW or die "$!\n";
+                    die "not a regular record: $name\n" unless -f $entry;
+                    binmode $entry or die "$!\n";
+                    die "history record size: $name\n" unless read($entry, my $record, 1025) == 1024;
+                    my ($input, $snapshot) = unpack("a512a512", $record);
+                    die "history record format: $name\n" unless substr($input, 0, 8) eq "FUMAINP2";
+                    for my $file (["input", "\0" x 512], ["expected", $snapshot]) {
+                        open my $disk, ">:raw", "$output/$file->[0]-$index.raw" or die "$!\n";
+                        print {$disk} $input, $previous, $file->[1], "\0" x 2560 or die "$!\n";
+                        close $disk or die "$!\n";
+                    }
+                    $previous = $snapshot;
+                }
+                print "$index\n";
+            ' "$2" "$scratch")
+            for (( index=1; index<=records; index++ )); do
+                disk="$scratch/input-$index.raw"
+                if ! bounded "$output/vz" --проверить-arm64 "$output/$stem.Image" "$disk" --запись-и-графика |
+                    cmp <(printf 'FUMA:VZ:PSCI:OFF\n') - ||
+                    ! cmp "$scratch/expected-$index.raw" "$disk"; then
+                    printf 'Apple VM: расхождение истории FUMOS на записи %s\n' "$index" >&2
+                    exit 1
+                fi
+            done
+            printf 'FUMA:VZ:INPUT:HISTORY:OK %s\n' "$records"
+            exit 0
+        fi
+
         xcrun swiftc -parse-as-library -swift-version 6 -strict-concurrency=complete -warnings-as-errors \
             -D FUMA_FRAME_HELPER "$source_dir/ПроверкаВвода.swift" "$source_dir/ПроверкаКадра.swift" \
             -o "$scratch/window"

@@ -111,6 +111,15 @@ AppKit и сверяет текст, видимость и каретку. Её 
 При расхождении она останавливается на первой записи и сообщает
 её номер. Обычное открытие проверяет только последнюю запись.
 
+Тот же журнал можно проверить в Apple VM. Стенд снимает копию
+под общей блокировкой, затем повторяет каждую порцию в новом госте
+и сравнивает диск с ожидаемым снимком.
+
+```bash
+bash Приложения/FUMA/Симуляторы/ARM64/проверить.sh \
+  --vz-сверить-историю-unix "$абсолютный_каталог_истории"
+```
+
 Сеанс редактора FUMOS в Apple VM открывается отдельной командой
 из корня репозитория.
 
@@ -314,6 +323,6 @@ OpenGL.framework явно линкуется в SwiftPM и Xcode; обычный
 Механизм зависимости описан в [документации SwiftPM](https://github.com/swiftlang/swift-package-manager/blob/main/Sources/PackageManagerDocs/Documentation.docc/Dependencies/AddingSystemLibraryDependency.md). Машинные значения Xcode передаются снаружи; [xcconfig](https://developer.apple.com/documentation/xcode/adding-a-build-configuration-file-to-your-project) самостоятельно shell-команды не исполняет.
 
 <!-- FUM-MD-RECENCY:BEGIN -->
-<!-- last-content-edit: 2026-12-12 13:20:58 MSK -->
-<!-- content-sha256: sha256:ee8e47e183a38d2c85ea4b9351ae4012e477f404e3fd9c146fa7764b33600055 -->
+<!-- last-content-edit: 2026-12-12 13:22:42 MSK -->
+<!-- content-sha256: sha256:2b2e3b738aeaa5c58641c823be7b014c8ebec7a7f1788e97e1890bef1a85e4f0 -->
 <!-- FUM-MD-RECENCY:END -->
