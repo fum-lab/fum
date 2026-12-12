@@ -173,7 +173,7 @@ case "${1:-}" in
       -C "$PWD/Приложения/FUMA/Привязки" UniformTypeIdentifiers/{проверка.jsonl,ожидание-linux.jsonl,перевод.swift,Доступность.diff} \
       Foundation/Base64/{проверка.jsonl,ожидание.jsonl,перевод.swift,Доступность.diff} \
       Foundation/Encoding/{проверка.jsonl,ожидание.jsonl,перевод.swift,Доступность.diff} \
-      Foundation/Portable/{проверка.jsonl,ожидание.jsonl,переводы.json,проверить-файл.sh} \
+      Foundation/Portable/{ключи.json,проверка.jsonl,ожидание.jsonl,переводы.json,проверить-файл.sh} \
       Foundation/Portable/Запись/{проверка.jsonl,ожидание.jsonl,переводы.json,проверить.sh,проверить-возврат.sh} \
       Foundation/Portable/Наборы-символов/{проверка.jsonl,ожидание.jsonl,переводы.json} \
       Foundation/Portable/Пути-индексов/{проверка.jsonl,ожидание.jsonl,переводы.json} \
@@ -301,10 +301,7 @@ extra+=(-D FUMA_PORTABLE "$portable/ПереносимыеТипы.swift" "$src/
 xcrun --sdk "$sdk" swiftc "${flags[@]}" -D FUMA_TUPLES "${extra[@]}" "$src"/{КаталогAPI,КортежиSwift,ДиапазоныТекста,ВыделениеТекста,ПотокНативныхВызовов}.swift "$b"/{ПривязкиAPI,Минимум,main}.swift -o "$dir/fum"
 if [[ -z ${2:-} || ${2:-} == --переносимые-типы || ${2:-} == --эффекты-foundation ]]; then
   values=Приложения/FUMA/Привязки/Foundation/Portable
-  for family in URL URLResourceValues UUID URLQueryItem URLComponents DateFormats DateStyle Date DateInterval DateSymbols ISO8601 CharacterSet IndexSet DateComponents IndexPath Decimal URLError; do
-    bash "$values/проверить-эффекты-множеств.sh" "$dir/$program" "$family" xcrun simctl spawn -s "$id"
-    echo "$runtime $v Foundation/$family эффекты OK"
-  done
+  bash "$values/проверить-эффекты-множеств.sh" "$dir/$program" --все xcrun simctl spawn -s "$id"
   if [[ ${2:-} == --эффекты-foundation ]]; then exit 0; fi
 fi
 if [[ -z ${2:-} || ${2:-} == --переносимые-типы ]]; then

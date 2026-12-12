@@ -14,10 +14,7 @@ flags=(-swift-version 6 -strict-concurrency=complete -warnings-as-errors
 сверить_семейства() {
   local pair folder count input expected source family hash
   local -a filter
-  for family in IndexSet IndexPath CharacterSet Decimal DateComponents URLError; do
-    bash "$d/проверить-эффекты-множеств.sh" "$fum" "$family" --по-сигнатурам
-    echo "Foundation/$family эффекты OK"
-  done
+  bash "$d/проверить-эффекты-множеств.sh" "$fum" --все --по-сигнатурам
   for pair in Индексы:138 Пути-индексов:47 Наборы-символов:73 Десятичные:60 Компоненты-даты:271 Ошибки-URL:202; do
     family=${pair%:*}
     folder="$d/$family"

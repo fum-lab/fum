@@ -5,10 +5,26 @@ shift
 family=${1:?Нужно семейство Foundation}
 shift
 exact=false
-if [[ ${1:-} == --по-сигнатурам ]]; then exact=true; shift; fi
 dir=$(dirname "$0")
+if [[ $family == --все ]]; then
+    groups=(URL URLResourceKey URLResourceValues UUID URLQueryItem URLComponents DateFormats DateStyle Date DateInterval
+            DateSymbols ISO8601 CharacterSet IndexSet DateComponents IndexPath Decimal URLError)
+    for group in "${groups[@]}"; do
+        bash "$0" "$fum" "$group" --ключи "$@" || exit 1
+        echo "Foundation/$group эффекты OK" >&2
+    done | jq -es --slurpfile manifest "$dir/ключи.json" --argjson count "${#groups[@]}" '
+        (flatten | unique) as $all | "FUMA.URLError.Code.fromKnownRawValue(Int) throws" as $helper |
+        ($all - [$helper]) as $seen | ($manifest[0]["ключи"] | sort) as $expected |
+        if ($all | index($helper)) != null and length == $count and ($manifest | length) == 1 and ($expected | length) == 1119 and $seen == $expected
+        then {"групп":length,"ключей":($seen|length)}
+        else error("Расхождение охвата: " + ({"пропущены":($expected-$seen),"лишние":($seen-$expected)}|tostring)) end'
+    exit
+fi
+emit=false
+if [[ ${1:-} == --ключи ]]; then emit=true; shift; fi
+if [[ ${1:-} == --по-сигнатурам ]]; then exact=true; shift; fi
 case "$family" in
-    URL|URLResourceValues|UUID|URLQueryItem|URLComponents) fixture="$dir"; exact=true; value=явные-компоненты-URL; mutation=изменение-компонентов-URL ;;
+    URL|URLResourceKey|URLResourceValues|UUID|URLQueryItem|URLComponents) fixture="$dir"; exact=true; value=явные-компоненты-URL; mutation=изменение-компонентов-URL ;;
     IndexSet) fixture="$dir/Индексы"; value=значение-множества-индексов; mutation=изменение-множества-индексов ;;
     CharacterSet) fixture="$dir/Наборы-символов"; value=значение-набора-символов; mutation=изменение-набора-символов ;;
     Decimal) fixture="$dir/Десятичные"; value=десятичное-значение; mutation=изменение-десятичного ;;
@@ -24,8 +40,8 @@ prefix="Foundation.$family."
 keys=$(jq -ces 'map(.["операция"]) | unique' "$fixture/проверка.jsonl")
 if [[ $fixture == "$dir" ]]; then
     case "$family" in
-        URL|URLResourceValues)
-            if [[ $family == URL ]]; then count=76; else count=93; fi
+        URL|URLResourceKey|URLResourceValues)
+            case "$family" in URL) count=76 ;; URLResourceKey) count=97 ;; URLResourceValues) count=93 ;; esac
             keys=$(jq -ces 'map(.["операция"]) | unique' "$dir"/{,Запись/,Ресурс/}проверка.jsonl) ;;
         UUID) count=12; value=явное-значение-UUID ;;
         URLQueryItem) count=8 ;;
@@ -116,7 +132,13 @@ jq -cn --arg prefix "$prefix" --argjson keys "$keys" --argjson exact "$exact" '
     end) and
     ($pages | map(.["функции"][]) | (map(.["операция"]) | sort) == $keys and
       all(.[]; .["эффекты"] as $effect |
-        if $family == "URLResourceValues" then
+        if $family == "URLResourceKey" then
+          $effect == (.["операция"] | ltrimstr("Foundation.URLResourceKey.") |
+            if . == "hashValue(URLResourceKey)" then process_read("хеш-ключа-ресурса-URL")
+            elif endswith("Key()") then pure("постоянный-ключ-ресурса-URL")
+            elif IN("!=(URLResourceKey,URLResourceKey)", "init(String)", "init(rawValue:String)") then pure("значение-ключа-ресурса-URL")
+            else error("Неизвестный ключ ресурса " + .) end)
+        elif $family == "URLResourceValues" then
           $effect == (if .["операция"] | endswith(" set") then
             {"чистота":"нечистая","вводВывод":"нет","состояние":"изменение-первого-аргумента","основание":"изменение-свойств-ресурса-URL"}
             else pure("сохранённые-свойства-ресурса-URL") end)
@@ -206,3 +228,5 @@ jq -cn --arg prefix "$prefix" --argjson keys "$keys" --argjson exact "$exact" '
         else
           $effect == pure($value)
         end))' > /dev/null
+
+if $emit; then printf "%s\n" "$keys"; fi
