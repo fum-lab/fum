@@ -465,11 +465,7 @@ static int journal_string_request(const PropertySpan *properties, PropertySpan u
                                   JournalComposition *composition, JournalExpansion *expansion,
                                   JournalStringResult *result) {
     *result = (JournalStringResult){0};
-    cursor = 0;
-    failed = 0;
-    const Value labels[] = {UCD_KEY("длина"), UCD_KEY("байты")};
-    const Value values[] = {guest_int(length), property_bytes((PropertySpan){bytes, bytes + length})};
-    Value decoded = utf8_main(journal_normalization_object(labels, values, 2));
+    Value decoded = decode_string_bytes(bytes, length);
     if (failed) return JOURNAL_STRING_FAILED;
     Value refusal = path(decoded, UCD_KEY("отказ"), 1);
     if (refusal.kind == TEXT) {

@@ -392,6 +392,43 @@ static int segment_edit_bounds(const PropertySpan *sources, const uint32_t *poin
     return 0;
 }
 
+static Value decode_string_bytes(const unsigned char *bytes, uint32_t length) {
+    cursor = 0;
+    failed = 0;
+    Value input = reserve(OBJECT, 2);
+    cells[input.data] = UCD_KEY("длина");
+    cells[input.data + 1] = guest_int(length);
+    cells[input.data + 2] = UCD_KEY("байты");
+    cells[input.data + 3] = property_bytes((PropertySpan){bytes, bytes + length});
+    return utf8_main(input);
+}
+
+// Декодер получает только полные скаляры. Графемы могут пересекать
+// границу порции: сегментация выполняется над собранными скалярами.
+static int segment_edit_bytes(const PropertySpan *sources, const unsigned char *bytes,
+                              uint32_t length, PropertyReader read_property, uint32_t position,
+                              GraphemeEditBounds *output) {
+    if (length > MAX_STRING_SCALARS * 4 || position > length) return 1;
+    uint32_t points[MAX_STRING_SCALARS], count = 0;
+    for (uint32_t start = 0; start < length;) {
+        uint32_t end = length - start > 64 ? start + 64 : length;
+        while (end < length && end > start && (bytes[end] & 0xc0) == 0x80) --end;
+        if (end == start) return 1;
+
+        Value decoded = decode_string_bytes(bytes + start, end - start);
+        Value scalars = path(decoded, UCD_KEY("скаляры"), 0);
+        if (failed || scalars.kind != ARRAY || scalars.count > MAX_STRING_SCALARS - count)
+            return 1;
+        for (uint32_t i = 0; i < scalars.count; ++i) {
+            Value point = path(cells[scalars.data + i], guest_int(0), 0);
+            if (failed || point.kind != INT) return 1;
+            points[count++] = (uint32_t)point.data;
+        }
+        start = end;
+    }
+    return segment_edit_bounds(sources, points, count, read_property, position, output);
+}
+
 static int one_cluster(Value result, uint32_t points, uint32_t bytes) {
     if (failed || result.kind != OBJECT) return 0;
     Value scalars = path(result, UCD_KEY("границы"), 0);
@@ -500,6 +537,21 @@ static int check_segment_requests(const PropertySpan *sources, PropertyReader re
         !segment_edit_bounds(sources, clusters, 3, read_property, 2, &edit) ||
         !segment_edit_bounds(sources, clusters, 3, read_property, 5, &edit) ||
         edit.previous != 0 || edit.next != 3 || edit.delete_end != 3)
+        return 1;
+    unsigned char long_cluster[66];
+    long_cluster[0] = 'A';
+    for (uint32_t i = 1; i < 65; i += 2) {
+        long_cluster[i] = 0xcc;
+        long_cluster[i + 1] = 0x8a;
+    }
+    long_cluster[65] = 'B';
+    if (segment_edit_bytes(sources, long_cluster, sizeof(long_cluster), read_property, 63, &edit) ||
+        edit.previous != 0 || edit.next != 65 || edit.delete_end != 65 ||
+        !segment_edit_bytes(sources, long_cluster, sizeof(long_cluster), read_property, 64, &edit) ||
+        edit.previous != 0 || edit.next != 65 || edit.delete_end != 65)
+        return 1;
+    long_cluster[64] = 'x';
+    if (!segment_edit_bytes(sources, long_cluster, sizeof(long_cluster), read_property, 63, &edit))
         return 1;
     return 0;
 }
