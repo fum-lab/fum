@@ -1038,6 +1038,31 @@ final class ОкноВводаFUMOS: NSWindowController, NSWindowDelegate, NSApp
         }) else { throw ПотокВводаFUMOS.Отказ.неверныйОтвет }
     }
 
+    func проверитьЗаменуЗапроса(каталог: URL) async throws {
+        let отметка = каталог.appendingPathComponent("codex-started")
+        guard модельХолста != nil, редакцияЗапроса == 0,
+              !FileManager.default.fileExists(atPath: отметка.path)
+        else { throw ПотокВводаFUMOS.Отказ.неверныйЗапрос }
+        полоса.вставить("ALPHA")
+        await обработка?.value
+        guard let прежняяЗадача = задачаМодели else { throw ПотокВводаFUMOS.Отказ.неверныйОтвет }
+        defer { прежняяЗадача.cancel() }
+        for _ in 0..<100 {
+            if FileManager.default.fileExists(atPath: отметка.path) { break }
+            try await Task.sleep(for: .milliseconds(50))
+        }
+        guard FileManager.default.fileExists(atPath: отметка.path), редакцияХолста == 0
+        else { throw ПотокВводаFUMOS.Отказ.неверныйОтвет }
+        полоса.вставить(" BETA")
+        await обработка?.value
+        await задачаМодели?.value
+        await прежняяЗадача.value
+        guard прежняяЗадача.isCancelled, редакцияХолста == 1, редакцияЗапроса == 2,
+              запросХолста == редакцияЗапроса, текстРезультатаХолста == "BETA 🙂",
+              результатХолста.image != nil, состояниеCodex.isHidden
+        else { throw ПотокВводаFUMOS.Отказ.неверныйОтвет }
+    }
+
     func проверитьМодельныйСеанс(восстановление: Bool) async throws {
         guard модельХолста != nil else { throw ПотокВводаFUMOS.Отказ.недоступен }
         let части = ["Without a second line, reply ", "only ALPHA. Otherwise copy ", "only line 2 verbatim."]

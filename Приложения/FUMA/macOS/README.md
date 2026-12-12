@@ -305,6 +305,13 @@ bash Приложения/FUMA/macOS/script/собрать-приложение-
 Холст новой редакции не был записан. Это подтверждает ожидание внутри
 вызова CLI. Причина задержки внутри Codex этим наблюдением не установлена.
 
+Чтобы проверить смену редакции во время вызова, запустите
+`bash Приложения/FUMA/macOS/проверки/проверить-замену-запроса-codex.sh "$app" "$новый_абсолютный_каталог_проверки"`.
+Проверка использует подписанную копию пакета и подставной CLI без сетевых
+вызовов. Она ждёт запуска первого процесса, изменяет запрос и проверяет,
+что процесс завершён, а на холсте сохранён ровно один ответ с квитанцией
+для второй редакции.
+
 Для разработки самой FUMA подготовьте отдельное чистое Git worktree
 в ветке `codex/fuma-…` или `<владелец>/<репозиторий>/codex/fuma-…`.
 Добавьте к команде упаковки перед путём пакета
@@ -550,6 +557,6 @@ OpenGL.framework явно линкуется в SwiftPM и Xcode; обычный
 Механизм зависимости описан в [документации SwiftPM](https://github.com/swiftlang/swift-package-manager/blob/main/Sources/PackageManagerDocs/Documentation.docc/Dependencies/AddingSystemLibraryDependency.md). Машинные значения Xcode передаются снаружи; [xcconfig](https://developer.apple.com/documentation/xcode/adding-a-build-configuration-file-to-your-project) самостоятельно shell-команды не исполняет.
 
 <!-- FUM-MD-RECENCY:BEGIN -->
-<!-- last-content-edit: 2026-12-12 16:22:28 MSK -->
-<!-- content-sha256: sha256:588084392a86dce8ddb70f9bec5ce1b113207f64c014f58bdc1e484602eb3470 -->
+<!-- last-content-edit: 2026-12-12 16:26:19 MSK -->
+<!-- content-sha256: sha256:c3c5d3ad5e008cc70fee3aa9183db0d1369fd2dc06465a4e7ffe73ab520ab488 -->
 <!-- FUM-MD-RECENCY:END -->
