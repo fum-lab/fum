@@ -11,7 +11,7 @@ import Metal
 @MainActor
 final class ОкноВводаFUMOS: NSWindowController, NSWindowDelegate, NSApplicationDelegate {
     private let полоса: Полоса
-    private let областьВвода = NSScrollView()
+    private let областьВвода = Прокрутка()
     private let поток: ПотокВводаFUMOS
     private let журнал: ЖурналВводаFUMOS?
     private let графемы: ПрофильГрафемFUMA
@@ -34,6 +34,26 @@ final class ОкноВводаFUMOS: NSWindowController, NSWindowDelegate, NSApp
     private var задачаМодели: Task<Void, Never>?
     private var изменениеFUMA: ИзменениеFUMA?
     private var задачаИзменения: Task<Void, Never>?
+    private final class Прокрутка: NSScrollView {
+        override func scrollWheel(with event: NSEvent) {
+            guard event.hasPreciseScrollingDeltas, let документ = documentView else {
+                super.scrollWheel(with: event)
+                return
+            }
+            let область = contentView
+            var точка = область.bounds.origin
+            let предел = max(0, документ.frame.height - область.bounds.height)
+            точка.y = min(предел, max(0, точка.y - event.scrollingDeltaY))
+            область.scroll(to: точка)
+            reflectScrolledClipView(область)
+        }
+    }
+
+    private final class Лента: NSView {
+        override var isFlipped: Bool { true }
+    }
+    private let прокруткаХолста = Прокрутка()
+    private let лента = Лента()
     private let результатХолста = NSImageView()
     private let состояниеCodex = NSTextField(labelWithString: "")
     private let повторCodex = NSButton(title: "Повторить запрос", target: nil, action: nil)
@@ -75,8 +95,6 @@ final class ОкноВводаFUMOS: NSWindowController, NSWindowDelegate, NSApp
         холст.wantsLayer = true
         холст.layer?.backgroundColor = Полоса.цветХолста.cgColor
         областьВвода.frame = холст.bounds
-        областьВвода.drawsBackground = false
-        областьВвода.contentView.drawsBackground = false
         полоса.isHorizontallyResizable = false
         полоса.isVerticallyResizable = true
         полоса.minSize = .zero
@@ -87,14 +105,16 @@ final class ОкноВводаFUMOS: NSWindowController, NSWindowDelegate, NSApp
         областьВвода.documentView = полоса
         результатХолста.imageAlignment = .alignTop
         результатХолста.imageScaling = .scaleProportionallyUpOrDown
-        результатХолста.translatesAutoresizingMaskIntoConstraints = false
-        холст.addSubview(результатХолста)
-        NSLayoutConstraint.activate([
-            результатХолста.leadingAnchor.constraint(equalTo: холст.leadingAnchor),
-            результатХолста.trailingAnchor.constraint(equalTo: холст.trailingAnchor),
-            результатХолста.topAnchor.constraint(equalTo: холст.topAnchor),
-            результатХолста.bottomAnchor.constraint(equalTo: холст.bottomAnchor),
-        ])
+        for область in [прокруткаХолста, областьВвода] {
+            область.hasVerticalScroller = true
+            область.autohidesScrollers = true
+            область.scrollerStyle = .overlay
+            область.drawsBackground = false
+            область.contentView.drawsBackground = false
+        }
+        прокруткаХолста.documentView = лента
+        лента.addSubview(результатХолста)
+        холст.addSubview(прокруткаХолста)
         холст.addSubview(областьВвода)
         кнопкаВоспроизведения.target = self
         кнопкаВоспроизведения.action = #selector(переключитьВоспроизведение)
@@ -513,6 +533,7 @@ final class ОкноВводаFUMOS: NSWindowController, NSWindowDelegate, NSApp
         текстРезультатаХолста = кадр.текст
         редакцияХолста = редакция
         разложитьПолосу()
+        лента.scroll(.zero)
     }
 
     func windowDidResize(_ notification: Notification) {
@@ -530,6 +551,17 @@ final class ОкноВводаFUMOS: NSWindowController, NSWindowDelegate, NSApp
         } else {
             областьВвода.frame = рамка
         }
+        прокруткаХолста.frame = рамка
+        let ширина = прокруткаХолста.contentSize.width
+        let высота = прокруткаХолста.contentSize.height
+        var высотаКадра = высота
+        if let размер = результатХолста.image?.size, размер.width > 0, размер.height > 0 {
+            let масштаб = min(ширина / размер.width, высота / min(размер.height, текстРезультатаХолста == nil ? размер.height : 480))
+            высотаКадра = ceil(размер.height * масштаб)
+        }
+        let запас = результатХолста.image == nil ? 0 : областьВвода.frame.maxY + 12
+        лента.setFrameSize(.init(width: ширина, height: max(высота, высотаКадра + запас)))
+        результатХолста.frame = NSRect(x: 0, y: 0, width: ширина, height: высотаКадра)
         полоса.показатьКаретку()
     }
 
@@ -955,23 +987,54 @@ final class ОкноВводаFUMOS: NSWindowController, NSWindowDelegate, NSApp
                 разбиение: (программа("текстовый-буфер/разложить-строки.json"), программа("текстовый-буфер/видимые-строки.json")))
             рендерРезультата = рендер
         }
-        let размер = SIMD2(720, 480)
         let показанныйТекст = рендер.текстДляПредъявления(текст)
-        let кадр = try рендер.кадрСтроки(показанныйТекст, выделение: 0..<0, ширина: размер.x, высота: размер.y,
-            размер: 24, х: 24, база: 48, поле: 24, границыUTF8: графемы.границы(показанныйТекст).байты,
-            профильГрафем: графемы.идентичность)
-        let устройство = кадр.растр.устройство
-        let описание = MTLTextureDescriptor.texture2DDescriptor(pixelFormat: .bgra8Unorm,
-            width: размер.x, height: размер.y, mipmapped: false)
-        описание.usage = [.shaderWrite]
-        guard let текстура = устройство.makeTexture(descriptor: описание),
-              let команда = устройство.makeCommandQueue()?.makeCommandBuffer()
-        else { throw РастрMetal.Ошибка.устройство }
-        let показ = try ПредъявлениеМаскиMetal(программа: программа("предъявление-маски-metal/определение.json"),
-            устройство: устройство)
-        try показ.записать(кадр.растр, в: текстура, команда: команда,
-            геометрияЛиста: кадр.геометрияЛиста(дляТекстуры: размер))
-        return try Self.показатьКадрMetal(текстура, команда: команда)
+        let границы = try графемы.границы(показанныйТекст).байты
+        let поле = 24, шаг = 28
+        func страница(_ начало: Int, _ высота: Int) throws -> РендерСтрокиMetal.КадрСтроки {
+            try рендер.кадрСтроки(показанныйТекст, выделение: 0..<0, ширина: 720, высота: высота,
+                размер: 24, х: поле, база: 48, поле: поле, запрошеннаяПерваяСтрока: начало,
+                границыUTF8: границы, профильГрафем: графемы.идентичность)
+        }
+        func изображениеСтрок(_ кадр: РендерСтрокиMetal.КадрСтроки) throws -> NSImage {
+            let размер = кадр.размерОкна
+            let устройство = кадр.растр.устройство
+            let описание = MTLTextureDescriptor.texture2DDescriptor(pixelFormat: .bgra8Unorm,
+                width: размер.x, height: размер.y, mipmapped: false)
+            описание.usage = [.shaderWrite]
+            guard let текстура = устройство.makeTexture(descriptor: описание),
+                  let команда = устройство.makeCommandQueue()?.makeCommandBuffer()
+            else { throw РастрMetal.Ошибка.устройство }
+            let показ = try ПредъявлениеМаскиMetal(программа: программа("предъявление-маски-metal/определение.json"),
+                устройство: устройство)
+            try показ.записать(кадр.растр, в: текстура, команда: команда,
+                геометрияЛиста: кадр.геометрияЛиста(дляТекстуры: размер))
+            return try Self.показатьКадрMetal(текстура, команда: команда)
+        }
+
+        let первый = try страница(0, 480)
+        let строк = первый.диапазоныСтрок.count
+        let высота = 2 * поле + строк * шаг
+        if высота <= 480 { return try изображениеСтрок(первый) }
+        // Каждая текстура укладывается в предел Metal. Внутренние поля срезаются на стыках.
+        let порция = (2048 - 2 * поле) / шаг
+        var части: [(NSImage, NSRect, NSRect)] = []
+        for начало in stride(from: 0, to: строк, by: порция) {
+            let число = min(порция, строк - начало)
+            let кадр = try страница(начало, число * шаг + 2 * поле)
+            guard кадр.перваяВидимаяСтрока == начало else { throw ПотокВводаFUMOS.Отказ.неверныйОтвет }
+            let верх = начало == 0 ? 0 : поле
+            let низ = начало + число == строк ? 0 : поле
+            let длина = число * шаг + 2 * поле - верх - низ
+            let откуда = NSRect(x: 0, y: низ, width: 720, height: длина)
+            let куда = NSRect(x: 0, y: высота - начало * шаг - верх - длина, width: 720, height: длина)
+            части.append((try изображениеСтрок(кадр), откуда, куда))
+        }
+        return NSImage(size: .init(width: 720, height: высота), flipped: false) { [части] область in
+            for (снимок, откуда, куда) in части where куда.intersects(область) {
+                снимок.draw(in: куда, from: откуда, operation: .copy, fraction: 1)
+            }
+            return true
+        }
     }
 
     private static func показатьКадрMetal(_ текстура: any MTLTexture, команда: any MTLCommandBuffer) throws -> NSImage {
@@ -1073,7 +1136,7 @@ final class ОкноВводаFUMOS: NSWindowController, NSWindowDelegate, NSApp
               растр.width == 720, растр.height == 480,
               let копия = растр.dataProvider?.data,
               полоса.string == "A\na\n", редакцияЗапроса == 21,
-              результатХолста.superview === областьВвода.superview, областьВвода.frame.height == 212
+              прокруткаХолста.superview === областьВвода.superview, областьВвода.frame.height == 212
         else { throw ПотокВводаFUMOS.Отказ.неверныйОтвет }
         let пиксели = копия as Data
         guard stride(from: 4, to: пиксели.count, by: 4).contains(where: {
@@ -1153,10 +1216,49 @@ final class ОкноВводаFUMOS: NSWindowController, NSWindowDelegate, NSApp
         }
         guard областьВвода.frame.height > 160, областьВвода.frame.width < 720,
               областьВвода.frame.midX == 360 else { throw ПотокВводаFUMOS.Отказ.неверныйОтвет }
+        func жест(_ область: NSView, _ шаг: Int32) throws {
+            guard let cg = CGEvent(scrollWheelEvent2Source: nil, units: .pixel, wheelCount: 1,
+                                   wheel1: шаг, wheel2: 0, wheel3: 0),
+                  let событие = NSEvent(cgEvent: cg) else { throw ПотокВводаFUMOS.Отказ.неверныйЗапрос }
+            область.scrollWheel(with: событие)
+        }
+        let длинный = String(repeating: "abc\n", count: 76) + "xyz"
+        предъявитьРезультат((try кадрТекстаMetal(длинный), длинный, nil), редакция: 2)
+        guard лента.frame.height > 2048, лента.visibleRect.minY == 0 else {
+            throw ПотокВводаFUMOS.Отказ.неверныйОтвет
+        }
+        try жест(результатХолста, -80)
+        guard лента.visibleRect.minY > 0 else { throw ПотокВводаFUMOS.Отказ.неверныйОтвет }
+        try жест(результатХолста, -3000)
+        let конецХолста = лента.visibleRect.minY
+        guard конецХолста > 400, текстРезультатаХолста == длинный,
+              результатХолста.convert(результатХолста.bounds, to: window?.contentView).minY >= областьВвода.frame.maxY,
+              let снимокЛенты = результатХолста.image?.cgImage(forProposedRect: nil, context: nil, hints: nil),
+              результатХолста.image?.size == NSSize(width: 720, height: 2204),
+              let буфер = CGContext(data: nil, width: 720, height: 2204, bitsPerComponent: 8,
+                bytesPerRow: 720 * 4, space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: Self.форматПикселей.rawValue),
+              let данные = буфер.data
+        else { throw ПотокВводаFUMOS.Отказ.неверныйОтвет }
+        буфер.draw(снимокЛенты, in: CGRect(x: 0, y: 0, width: 720, height: 2204))
+        let пиксели = данные.assumingMemoryBound(to: UInt8.self)
+        for номер in [0, 70, 71, 76] {
+            let начало = (24 + номер * 28) * буфер.bytesPerRow
+            let конец = начало + 24 * буфер.bytesPerRow
+            guard stride(from: начало, to: конец, by: 4).contains(where: {
+                пиксели[$0] != пиксели[начало] || пиксели[$0 + 1] != пиксели[начало + 1]
+            }) else { throw ПотокВводаFUMOS.Отказ.неверныйОтвет }
+        }
+        guard window?.firstResponder === полоса else {
+            throw ПотокВводаFUMOS.Отказ.неверныйОтвет
+        }
         let строки = String(repeating: "abc\n", count: 15)
         полоса.string = строки
         полоса.позицияКаретки = строки.utf16.count
         try виднаСтрока()
+        let низВвода = полоса.visibleRect.minY
+        try жест(полоса, 60)
+        guard полоса.visibleRect.minY < низВвода, лента.visibleRect.minY == конецХолста,
+              полоса.string == строки else { throw ПотокВводаFUMOS.Отказ.неверныйОтвет }
         for размер in [NSSize(width: 1728, height: 1117), NSSize(width: 500, height: 370)] {
             window?.setContentSize(размер)
             разложитьПолосу()
