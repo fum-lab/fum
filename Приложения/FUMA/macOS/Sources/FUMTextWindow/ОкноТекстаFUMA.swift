@@ -362,21 +362,29 @@ final class СеансОкнаТекста: ObservableObject {
     private var подготовкаПроверочнойКлавишиНс: UInt64?
 
     func проверочноПоставитьКлавиши(_ число: Int, объединитьКадры: Bool,
-                                   граница: ГраницаПроверочнойСерии? = nil, штатнаяОчередь: Bool = false) throws -> Int {
+                                   граница: ГраницаПроверочнойСерии? = nil, штатнаяОчередь: Bool = false,
+                                   клавиши: String? = nil) throws -> Int {
         let клавиатура = клавиатураПроверочнойОчереди
         guard изолированнаяПроверкаMCP, текстВиден, (1...8).contains(число), !клавиатура.подключена,
               let окно = проверочнаяПоверхность?.window, окно.isKeyWindow
         else { throw ОтказИстории.неверныйВход }
         let начало = ProcessInfo.processInfo.systemUptime
-        let клавиша = UInt16(kVK_ANSI_R)
-        let коды = Array(repeating: клавиша, count: число) + (граница.map { [$0.код] } ?? [])
+        let карта: [Character: UInt16] = ["r": UInt16(kVK_ANSI_R), "t": UInt16(kVK_ANSI_T),
+                                         "n": UInt16(kVK_ANSI_N), " ": UInt16(kVK_Space)]
+        let печать = try (клавиши ?? String(repeating: "r", count: число)).map { знак -> (код: UInt16, текст: String) in
+            guard let код = карта[знак] else { throw ОтказИстории.неверныйВход }
+            return (код, String(знак))
+        }
+        guard печать.count == число else { throw ОтказИстории.неверныйВход }
+        let ввод = печать + (граница.map { [($0.код, "r")] } ?? [])
+        let коды = Set(ввод.map(\.код))
         // Эти флаги переживают передачу AppKit и не входят в маску модификаторов FUMA.
         let метка: NSEvent.ModifierFlags = [.function, .numericPad, .help]
-        let события = try коды.flatMap { код in
+        let события = try ввод.flatMap { код, текст in
             try [NSEvent.EventType.keyDown, .keyUp].map { фаза in
                 guard let событие = NSEvent.keyEvent(with: фаза, location: .zero, modifierFlags: метка,
                     timestamp: начало, windowNumber: окно.windowNumber, context: nil,
-                    characters: "r", charactersIgnoringModifiers: "r", isARepeat: false, keyCode: код)
+                    characters: текст, charactersIgnoringModifiers: текст, isARepeat: false, keyCode: код)
                 else { throw ОтказИстории.неверныйВход }
                 return событие
             }
