@@ -5031,6 +5031,17 @@ case "${1:-}" in
                 cmp <(printf 'FUMA:VZ:TEXT:OK\n') -
             printf 'Незавершённые отчёты Apple VM при закрытии: 1. Пробел=1,Command=0,J=0\n' |
                 cmp - "$scratch/символьные-отчёты.stderr"
+
+            close_disk="$scratch/тайм-аут-закрытия.raw"
+            seed_single_text "$close_disk"
+            cp "$close_disk" "$scratch/тайм-аут-закрытия-до.raw"
+            close_status=0
+            bounded "$scratch/window" "$output/$stem.Image" "$close_disk" --проверить-таймаут-закрытия \
+                >"$scratch/тайм-аут-закрытия.stdout" 2>"$scratch/тайм-аут-закрытия.stderr" || close_status=$?
+            [[ $close_status == 1 && ! -s "$scratch/тайм-аут-закрытия.stdout" ]] || exit 1
+            printf 'sessionCloseTimeout\n' | cmp - "$scratch/тайм-аут-закрытия.stderr"
+            cmp "$close_disk" "$scratch/тайм-аут-закрытия-до.raw"
+            printf 'FUMAINP2: закрытие остановило зависшего гостя, диск прежний\n'
             for version in 1 2; do
                 disk="$scratch/ввод-$version.raw"
                 cp "$scratch/seed.raw" "$disk"

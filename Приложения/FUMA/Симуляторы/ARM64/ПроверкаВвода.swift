@@ -420,11 +420,12 @@ struct KeyboardProbe {
         let manual = modeArgument == "--ручной-аккорд"
         let pointer = modeArgument == "--указатель-и-экран"
         let live = modeArgument == "--живой-сеанс"
+        let closeTimeoutCheck = modeArgument == "--проверить-таймаут-закрытия"
         let emptySession = modeArgument == "--сеанс-без-ввода"
         let resumeSession = modeArgument == "--продолжить-сеанс"
         let longGraphemeCheck = modeArgument == "--графемная-правка-длинная"
         let graphemeCheck = modeArgument == "--графемная-правка" || longGraphemeCheck
-        let mixed = modeArgument == "--сеанс-и-экран" || live || graphemeCheck || emptySession || resumeSession
+        let mixed = modeArgument == "--сеанс-и-экран" || live || graphemeCheck || emptySession || resumeSession || closeTimeoutCheck
         let chord = modeArgument == "--аккорд" || modeArgument == "--аккорд-и-экран" || manual || mixed
         let showDisplay = modeArgument == "--аккорд-и-экран" || manual || pointer || mixed
         let mode = arguments.count == 3 || chord || pointer ? arguments[2] : nil
@@ -456,9 +457,10 @@ struct KeyboardProbe {
         let outcome = Outcome()
         machine.delegate = outcome
         let bounds = NSRect(x: 0, y: 0, width: showDisplay ? 640 : 320, height: showDisplay ? 480 : 100)
-        let style: NSWindow.StyleMask = live ? [.titled, .closable] : mixed ? [.borderless] : [.titled]
+        let closable = live || closeTimeoutCheck
+        let style: NSWindow.StyleMask = closable ? [.titled, .closable] : mixed ? [.borderless] : [.titled]
         let window = NSWindow(contentRect: bounds, styleMask: style, backing: .buffered, defer: false)
-        let sessionWindow = live ? SessionWindow(device: device) : nil
+        let sessionWindow = closable ? SessionWindow(device: device) : nil
         window.delegate = sessionWindow
         defer { withExtendedLifetime(sessionWindow) {} }
         if manual {
@@ -474,7 +476,7 @@ struct KeyboardProbe {
             display.virtualMachine = machine
             view.addSubview(display)
             window.center()
-            if !manual && !live { window.orderFrontRegardless() }
+            if !manual && !closable { window.orderFrontRegardless() }
         }
         defer { window.orderOut(nil) }
         guard window.makeFirstResponder(view) else { throw ProbeError.event }
@@ -525,6 +527,10 @@ struct KeyboardProbe {
                 (.keyDown, 124, "", []), (.keyUp, 124, "", [])])
             if longGraphemeCheck { try sendClicks([(72, 112)]) }
             device.finishSession()
+        } else if closeTimeoutCheck {
+            // Неизвестный вид отчёта останавливает гостевую обработку без PSCI.
+            device.append(Array(repeating: 0, count: 8), kind: 127, released: true)
+            window.performClose(nil)
         } else if emptySession {
             device.finishSession()
         } else if live {
