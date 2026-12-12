@@ -5,11 +5,13 @@ import Carbon.HIToolbox
 final class ОкноВводаFUMOS: NSWindowController, NSWindowDelegate {
     private let полоса: Полоса
     private let поток: ПотокВводаFUMOS
+    private let журнал: ЖурналВводаFUMOS?
     private var снимок = Data(repeating: 0, count: 512)
     private var очередь: [[(UInt64, UInt64)]] = []
     private var обработка: Task<Void, Never>?
 
-    init(исполнитель: URL) throws {
+    init(исполнитель: URL, каталог: URL? = nil) throws {
+        журнал = try каталог.map(ЖурналВводаFUMOS.init)
         поток = try ПотокВводаFUMOS(исполнитель: исполнитель)
         снимок[8] = 1
         снимок[16] = 1
@@ -66,22 +68,50 @@ final class ОкноВводаFUMOS: NSWindowController, NSWindowDelegate {
                     continue
                 }
                 let новыйСнимок = результат.subdata(in: 1024..<1536)
-                let длина = Int(новыйСнимок[24])
-                guard длина <= 60, let текст = String(data: новыйСнимок.subdata(in: 25..<(25 + длина)), encoding: .utf8)
-                else { throw ПотокВводаFUMOS.Отказ.неверныйОтвет }
-                снимок = новыйСнимок
-                полоса.string = снимок[16] != 0 ? текст : ""
-                let байт = снимок[468] == 0 ? длина : Int(снимок[468]) - 1
-                if снимок[16] != 0, байт <= длина,
-                   let префикс = String(data: снимок.subdata(in: 25..<(25 + байт)), encoding: .utf8) {
-                    полоса.setSelectedRange(NSRange(location: префикс.utf16.count, length: 0))
-                }
+                let вид = try Self.прочитатьСнимок(новыйСнимок)
+                try журнал?.добавить(ввод: диск.prefix(512), снимок: новыйСнимок)
+                показать(новыйСнимок, вид: вид)
                 window?.subtitle = ""
             } catch {
                 window?.subtitle = "Связь с FUMOS прервана"
                 очередь.removeAll()
             }
         }
+    }
+
+    func восстановить() async throws {
+        guard let запись = журнал?.запись else { return }
+        var диск = Data(запись.prefix(512))
+        диск.append(журнал?.основание ?? снимок)
+        диск.append(Data(repeating: 0, count: 3072))
+        guard let результат = try await поток.повторить(диск),
+              результат.subdata(in: 1024..<1536) == запись.suffix(512)
+        else { throw ПотокВводаFUMOS.Отказ.неверныйОтвет }
+        let восстановлен = Data(запись.suffix(512))
+        показать(восстановлен, вид: try Self.прочитатьСнимок(восстановлен))
+    }
+
+    private static func прочитатьСнимок(_ снимок: Data) throws -> (текст: String, каретка: Int) {
+        let длина = Int(снимок[24])
+        let байт = снимок[468] == 0 ? длина : Int(снимок[468]) - 1
+        guard длина <= 60, байт <= длина,
+              let текст = String(data: снимок.subdata(in: 25..<(25 + длина)), encoding: .utf8),
+              let префикс = String(data: снимок.subdata(in: 25..<(25 + байт)), encoding: .utf8)
+        else { throw ПотокВводаFUMOS.Отказ.неверныйОтвет }
+        return (текст, префикс.utf16.count)
+    }
+
+    private func показать(_ снимок: Data, вид: (текст: String, каретка: Int)) {
+        self.снимок = снимок
+        полоса.string = снимок[16] != 0 ? вид.текст : ""
+        if снимок[16] != 0 {
+            полоса.setSelectedRange(NSRange(location: вид.каретка, length: 0))
+        }
+    }
+
+    func проверитьВосстановление() throws {
+        guard полоса.string == "A\na\n", снимок[16] == 1, снимок[468] == 5
+        else { throw ПотокВводаFUMOS.Отказ.неверныйОтвет }
     }
 
     func проверить() async throws {

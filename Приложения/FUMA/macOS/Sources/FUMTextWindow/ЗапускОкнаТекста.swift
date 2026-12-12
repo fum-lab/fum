@@ -16,14 +16,22 @@ enum ЗапускОкнаТекста {
 
     @MainActor static func main() async {
         let аргументы = Array(CommandLine.arguments.dropFirst())
-        if аргументы == ["--окно-fumos-unix"] || аргументы == ["--проверить-окно-fumos-unix"] {
+        let командыОкнаFUMOS = ["--окно-fumos-unix", "--проверить-окно-fumos-unix", "--проверить-восстановление-fumos-unix"]
+        if let команда = аргументы.first, командыОкнаFUMOS.contains(команда) {
             do {
-                guard let исполнитель = Bundle.main.url(forAuxiliaryExecutable: "fum-replay-input")
-                else { throw ПотокВводаFUMOS.Отказ.недоступен }
-                let окно = try ОкноВводаFUMOS(исполнитель: исполнитель)
-                if аргументы == ["--проверить-окно-fumos-unix"] {
+                guard аргументы.count == 1 || (аргументы.count == 3 && аргументы[1] == "--история" &&
+                        аргументы[2].hasPrefix("/")),
+                      let исполнитель = Bundle.main.url(forAuxiliaryExecutable: "fum-replay-input")
+                else { throw ПотокВводаFUMOS.Отказ.неверныйЗапрос }
+                let каталог = аргументы.count == 3 ? URL(filePath: аргументы[2], directoryHint: .isDirectory) : nil
+                let окно = try ОкноВводаFUMOS(исполнитель: исполнитель, каталог: каталог)
+                try await окно.восстановить()
+                if команда == "--проверить-окно-fumos-unix" {
                     try await окно.проверить()
                     print("FUMA:UNIX:INPUT:WINDOW:OK")
+                } else if команда == "--проверить-восстановление-fumos-unix" {
+                    try окно.проверитьВосстановление()
+                    print("FUMA:UNIX:INPUT:RESTORE:OK")
                 } else {
                     let приложение = NSApplication.shared
                     приложение.setActivationPolicy(.regular)
