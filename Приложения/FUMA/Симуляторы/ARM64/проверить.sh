@@ -5005,6 +5005,17 @@ case "${1:-}" in
             status=0
             "$scratch/unix-replay" < "$invalid" > "$scratch/unix-invalid.raw" || status=$?
             [[ $status == 1 && ! -s "$scratch/unix-invalid.raw" ]]
+            cat "$scratch/unix-seed.raw" "$invalid" "$scratch/unix-seed.raw" |
+                "$scratch/unix-replay" --stream > "$scratch/unix-stream.raw"
+            {
+                printf '\000'
+                cat "$disk"
+                printf '\001\000'
+                cat "$disk"
+            } | cmp - "$scratch/unix-stream.raw"
+            status=0
+            printf 'FUMAINP2' | "$scratch/unix-replay" --stream > "$scratch/unix-truncated.raw" || status=$?
+            [[ $status == 2 && ! -s "$scratch/unix-truncated.raw" ]]
             printf 'FUMAINP2: Unix и Apple VM сохранили побайтно одинаковый диск\n'
             exit 0
         fi

@@ -16,7 +16,8 @@ enum ЗапускОкнаТекста {
     @MainActor static func main() {
         let аргументы = Array(CommandLine.arguments.dropFirst())
         if аргументы.first == "--повторить-ввод-fumos" {
-            guard аргументы.count == 1,
+            let поток = аргументы == ["--повторить-ввод-fumos", "--поток"]
+            guard аргументы.count == 1 || поток,
                   let ресурс = Bundle.main.url(forAuxiliaryExecutable: "fum-replay-input")
             else {
                 FileHandle.standardError.write(Data("Повтор FUMOS требует пакета FUMA.app для ARM64 и диска в stdin.\n".utf8))
@@ -25,6 +26,7 @@ enum ЗапускОкнаТекста {
             do {
                 let процесс = Process()
                 процесс.executableURL = ресурс
+                процесс.arguments = поток ? ["--stream"] : []
                 процесс.standardInput = FileHandle.standardInput
                 процесс.standardOutput = FileHandle.standardOutput
                 процесс.standardError = FileHandle.standardError

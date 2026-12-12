@@ -69,6 +69,13 @@ env "ФУМА_ПРОГРАММА_ЖУРНАЛА=$PWD/Приложения/FUMA/m
   < "$начальный_диск" > "$выходной_диск"
 ```
 
+С дополнительным флагом `--поток` один процесс принимает несколько
+дисков по 4096 байт. На каждый полный вход он сразу пишет один байт
+статуса. После статуса 0 идут 4096 байт выходного диска. Статус 1
+означает отказ при исполнении, статус 2 — неверный вход. При отказе
+диск в ответе отсутствует. После отклонённого входа процесс принимает
+следующий, а оборванный вход завершает процесс с кодом 2.
+
 Окно редактора пока не направляет в него живые события.
 
 Сеанс редактора FUMOS в Apple VM открывается отдельной командой
@@ -274,6 +281,6 @@ OpenGL.framework явно линкуется в SwiftPM и Xcode; обычный
 Механизм зависимости описан в [документации SwiftPM](https://github.com/swiftlang/swift-package-manager/blob/main/Sources/PackageManagerDocs/Documentation.docc/Dependencies/AddingSystemLibraryDependency.md). Машинные значения Xcode передаются снаружи; [xcconfig](https://developer.apple.com/documentation/xcode/adding-a-build-configuration-file-to-your-project) самостоятельно shell-команды не исполняет.
 
 <!-- FUM-MD-RECENCY:BEGIN -->
-<!-- last-content-edit: 2026-12-12 12:57:17 MSK -->
-<!-- content-sha256: sha256:e4b4750e46846d8877ba162480420ed8f48ec62b56d2c6d4c9e808a43990d37e -->
+<!-- last-content-edit: 2026-12-12 12:59:04 MSK -->
+<!-- content-sha256: sha256:37a5febbbc8edb187b2c4d4c5bca30a5cd348b16b5c55fe601277535412556fb -->
 <!-- FUM-MD-RECENCY:END -->
