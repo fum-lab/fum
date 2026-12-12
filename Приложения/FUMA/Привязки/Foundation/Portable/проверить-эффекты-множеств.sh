@@ -2,7 +2,7 @@
 set -euo pipefail
 fum=${1:?Нужен исполняемый файл FUMA}
 shift
-family=${1:?Нужно семейство IndexSet, CharacterSet, Decimal или IndexPath}
+family=${1:?Нужно семейство Foundation}
 shift
 exact=false
 if [[ ${1:-} == --по-сигнатурам ]]; then exact=true; shift; fi
@@ -12,6 +12,8 @@ case "$family" in
     CharacterSet) fixture="$dir/Наборы-символов"; value=значение-набора-символов; mutation=изменение-набора-символов ;;
     Decimal) fixture="$dir/Десятичные"; value=десятичное-значение; mutation=изменение-десятичного ;;
     IndexPath) fixture="$dir/Пути-индексов"; value=значение-пути-индексов; mutation=изменение-пути-индексов ;;
+    DateComponents) fixture="$dir/Компоненты-даты"; exact=true; value=; mutation= ;;
+    URLError) fixture="$dir/Ошибки-URL"; exact=true; value=значение-кода-ошибки-URL; mutation= ;;
     *) exit 2 ;;
 esac
 prefix="Foundation.$family."
@@ -21,7 +23,28 @@ jq -cn --arg prefix "$prefix" --argjson keys "$keys" --argjson exact "$exact" '
   {"id": ., "операция":"каталог-функций",
    "аргументы":{"префикс":(if $exact then . else $prefix end),"начало":(if $exact then "0" else . end),"эффекты":"да"}}' |
   "$@" "$fum" --поток-нативных-вызовов |
-  jq -es --argjson keys "$keys" --argjson exact "$exact" --arg value "$value" --arg mutation "$mutation" '
+  jq -es --arg family "$family" --argjson keys "$keys" --argjson exact "$exact" --arg value "$value" --arg mutation "$mutation" '
+    def process_read($reason):
+      {"чистота":"нечистая","вводВывод":"чтение-состояния-процесса","состояние":"нет","основание":$reason};
+    def pure($reason):
+      {"чистота":"чистая","вводВывод":"нет","состояние":"нет","основание":$reason};
+    def calendar_effect:
+      if endswith(" set") or endswith(" mutating") then
+        {"чистота":"нечистая","вводВывод":"неизвестно","состояние":"изменение-первого-аргумента","основание":"регистрация-inout"}
+      elif . == "Foundation.Date.init(timeIntervalSince1970:TimeInterval)" or . == "Foundation.Date.timeIntervalSince(Date,Date)" then
+        pure("явный-интервал-Date")
+      elif . == "Foundation.Calendar.init(identifier:Calendar.Identifier)" then
+        process_read("настройки-календаря-процесса")
+      elif IN("Foundation.Calendar.component(Calendar,Calendar.Component,Date)",
+              "Foundation.Calendar.date(Calendar,Calendar.Component,Int,Date,Bool)",
+              "Foundation.Calendar.isDate(Calendar,Date,Date)",
+              "Foundation.TimeZone.init(identifier:String)",
+              "Foundation.TimeZone.isDaylightSavingTime(TimeZone,Date)",
+              "Foundation.TimeZone.secondsFromGMT(TimeZone,Date)") then
+        process_read("версия-данных-часовых-поясов")
+      else
+        {"чистота":"неизвестно","вводВывод":"неизвестно","состояние":"неизвестно","основание":"нет-проверенного-правила"}
+      end;
     map(.["результат"] | fromjson) as $pages |
     (if $exact then
       ($pages | length) == ($keys | length) and
@@ -29,12 +52,13 @@ jq -cn --arg prefix "$prefix" --argjson keys "$keys" --argjson exact "$exact" '
     else all($pages[]; .["всего"] == ($keys | length)) end) and
     ($pages | map(if $exact then .["функции"][0] else .["функции"][] end) | (map(.["операция"]) | sort) == $keys and
       all(.[]; .["эффекты"] as $effect |
-        if .["операция"] == "Foundation.IndexSet.hashValue(IndexSet)" then
-          $effect == {"чистота":"нечистая","вводВывод":"чтение-состояния-процесса",
-            "состояние":"нет","основание":"хеш-множества-индексов"}
+        if $family == "DateComponents" then $effect == (.["операция"] | calendar_effect)
+        elif .["операция"] == "Foundation.URLError.Code.hashValue(URLError.Code)" then
+          $effect == process_read("хеш-кода-ошибки-URL")
+        elif .["операция"] == "Foundation.IndexSet.hashValue(IndexSet)" then
+          $effect == process_read("хеш-множества-индексов")
         elif .["операция"] == "Foundation.IndexPath.hashValue(IndexPath)" then
-          $effect == {"чистота":"нечистая","вводВывод":"чтение-состояния-процесса",
-            "состояние":"нет","основание":"хеш-пути-индексов"}
+          $effect == process_read("хеш-пути-индексов")
         elif .["операция"] == "Foundation.IndexPath.shuffle(IndexPath) mutating" then
           $effect == {"чистота":"нечистая","вводВывод":"чтение-системной-случайности",
             "состояние":"изменение-первого-аргумента","основание":"перемешивание-пути-индексов"}
@@ -42,5 +66,5 @@ jq -cn --arg prefix "$prefix" --argjson keys "$keys" --argjson exact "$exact" '
           $effect == {"чистота":"нечистая","вводВывод":"нет",
             "состояние":"изменение-первого-аргумента","основание":$mutation}
         else
-          $effect == {"чистота":"чистая","вводВывод":"нет","состояние":"нет","основание":$value}
+          $effect == pure($value)
         end))' > /dev/null
