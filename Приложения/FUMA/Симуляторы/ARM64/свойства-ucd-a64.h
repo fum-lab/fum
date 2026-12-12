@@ -504,6 +504,51 @@ int fuma_editor_grapheme_bounds(const PropertySpan *sources, const unsigned char
     return segment_edit_bytes(sources, bytes, length, build_property_record, position, output);
 }
 
+#include "разметка-холста.h"
+
+// Координаты относятся к сетке растрового редактора. Щелчок по правой
+// половине ячейки ставит каретку после знака.
+int fuma_editor_click(const PropertySpan *sources, const unsigned char *bytes,
+                      uint32_t length, uint32_t x, uint32_t y, uint32_t *output) {
+    if (length > MAX_EDIT_BYTES || x >= SHEET_TEXT_FRAME_WIDTH || y >= SHEET_TEXT_FRAME_HEIGHT)
+        return 1;
+    const uint32_t row = y < SHEET_TEXT_Y ? 0 : (y - SHEET_TEXT_Y) / SHEET_TEXT_LINE_HEIGHT;
+    const uint32_t column = x <= SHEET_TEXT_X ? 0 :
+        (x - SHEET_TEXT_X + SHEET_TEXT_CELL_WIDTH / 2) / SHEET_TEXT_CELL_WIDTH;
+    const uint32_t columns = (SHEET_TEXT_FRAME_WIDTH - SHEET_TEXT_X) / SHEET_TEXT_CELL_WIDTH;
+    uint32_t position = 0, current_row = 0, current_column = 0;
+    while (position < length) {
+        const unsigned char first = bytes[position];
+        if (first != '\n' && current_column == columns) {
+            if (current_row == row) break;
+            ++current_row;
+            current_column = 0;
+        }
+        if (current_row == row && (current_column >= column || first == '\n')) break;
+        ++position;
+        while (position < length && (bytes[position] & 0xc0) == 0x80) ++position;
+        if (first == '\n') {
+            ++current_row;
+            current_column = 0;
+        } else {
+            ++current_column;
+        }
+    }
+
+    GraphemeEditBounds bounds;
+    if (fuma_editor_grapheme_bounds(sources, bytes, length, position, &bounds)) return 1;
+    // Внутренний стык скаляров принадлежит одной графеме. Выбираем
+    // ближайшую её границу в знакоместах, при равенстве — начало.
+    uint32_t left = 0, right = 0;
+    for (uint32_t i = bounds.previous; i < bounds.delete_end; ++i) {
+        if ((bytes[i] & 0xc0) == 0x80) continue;
+        if (i < position) ++left;
+        else ++right;
+    }
+    *output = right && left <= right ? bounds.previous : bounds.delete_end;
+    return 0;
+}
+
 static int one_cluster(Value result, uint32_t points, uint32_t bytes) {
     if (failed || result.kind != OBJECT) return 0;
     Value scalars = path(result, UCD_KEY("границы"), 0);

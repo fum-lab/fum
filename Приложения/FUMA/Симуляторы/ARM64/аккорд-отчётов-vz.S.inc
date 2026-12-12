@@ -46,6 +46,15 @@
 #endif
     cmp x9, #1
     b.ne .Lfailure
+#ifdef FUMA_A64_EDITOR_GRAPHEMES
+    cbnz w24, .LwindowChordCanvas
+    adr x9, .LfreshGraphemeInput
+    ldrb w9, [x9]
+    cbz w9, .LwindowChordCanvas
+    ldr x9, [x19, #16]
+    cbnz x9, .LwindowChordClick
+.LwindowChordCanvas:
+#endif
 #ifdef FUMA_A64_UNIX_REPLAY
     mov x9, x28
 #else
@@ -75,8 +84,14 @@
     sub x9, x0, #79
     cmp x9, #1
     b.hi .Lfailure
+    b .LwindowGraphemeUsageValid
+.LwindowChordClick:
+    mov w23, #0
+    ldp w14, w15, [x20], #8
+    b .LwindowGraphemePrepare
 .LwindowGraphemeUsageValid:
     mov w23, w0
+.LwindowGraphemePrepare:
     stp xzr, xzr, [x20, #-16]
     ldr x9, [x19, #16]
     cbz x9, .LwindowChordNext
@@ -93,6 +108,7 @@
     add x10, x10, :lo12:.LeditorGraphemeStackEnd
     sub sp, x10, #80
     str x11, [sp, #64]
+    stp w14, w15, [sp, #72]
     mov x4, sp
     str w3, [sp, #12]
     adrp x0, .LeditorGCB
@@ -111,16 +127,26 @@
     add x9, x9, :lo12:.LeditorEmojiEnd
     stp x0, x9, [sp, #48]
     add x0, sp, #16
+    cbnz w23, .LwindowGraphemeKeyCall
+    ldp w3, w4, [sp, #72]
+    mov x5, sp
+    bl fuma_editor_click
+    b .LwindowGraphemeReturn
+.LwindowGraphemeKeyCall:
     bl fuma_editor_grapheme_bounds
+.LwindowGraphemeReturn:
     ldp w14, w10, [sp]
     ldp w11, w13, [sp, #8]
     ldr x9, [sp, #64]
     mov sp, x9
     cbnz w0, .Lfailure
+    cbz w23, .LwindowGraphemePoint
     cmp w23, #42
     b.eq .LwindowGraphemeDelete
     cmp w23, #79
-    csel w0, w10, w14, eq
+    csel w14, w10, w14, eq
+.LwindowGraphemePoint:
+    mov w0, w14
     mov x9, #3
     stp x9, x0, [x20, #-16]
     bl .LpositionWindowCaret

@@ -450,10 +450,13 @@ struct KeyboardProbe {
         if graphemeCheck {
             if !longGraphemeCheck {
                 try sendKeys([(.keyDown, 0, "A\u{030a}B", []), (.keyUp, 0, "A\u{030a}B", [])])
+                try sendClicks([(80, 96)])
             }
-            try sendKeys([(.keyDown, 123, "", []), (.keyUp, 123, "", []),
+            let direction: UInt16 = longGraphemeCheck ? 123 : 124
+            try sendKeys([(.keyDown, direction, "", []), (.keyUp, direction, "", []),
                 (.keyDown, 51, "", []), (.keyUp, 51, "", []),
                 (.keyDown, 124, "", []), (.keyUp, 124, "", [])])
+            if longGraphemeCheck { try sendClicks([(72, 112)]) }
             device.finishSession()
         } else if emptySession {
             device.finishSession()

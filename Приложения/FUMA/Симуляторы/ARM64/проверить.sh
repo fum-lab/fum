@@ -5214,9 +5214,9 @@ case "${1:-}" in
             check_live_grapheme_edit короткая --графемная-правка
             /usr/bin/perl -0777 -ne '
                 my $entries = join "", map { pack("Q<2", 2, $_) } (0x41, 0x030a, 0x42);
-                $entries .= pack("Q<2", 3, 3) . pack("Q<L<2", 4, 0, 3) . pack("Q<2", 3, 1);
+                $entries .= pack("Q<2", 3, 0) . pack("Q<2", 3, 3) . pack("Q<L<2", 4, 0, 3) . pack("Q<2", 3, 1);
                 die "unexpected grapheme edit journal\n" unless
-                    substr($_, 0, 112) eq "FUMAINP2" . pack("Q<", 6) . $entries;
+                    substr($_, 0, 128) eq "FUMAINP2" . pack("Q<", 7) . $entries;
                 die "unexpected text/caret\n" unless substr($_, 1048, 2) eq "\x01B"
                     && ord(substr($_, 1492, 1)) == 2;
             ' "$scratch/короткая.raw"
@@ -5230,12 +5230,12 @@ case "${1:-}" in
             ' > "$scratch/длинная.raw"
             check_live_grapheme_edit длинная --графемная-правка-длинная
             /usr/bin/perl -0777 -ne '
-                my $entries = pack("Q<2", 3, 66) . pack("Q<L<2", 4, 63, 66) . pack("Q<2", 3, 64);
+                my $entries = pack("Q<2", 3, 66) . pack("Q<L<2", 4, 63, 66) . pack("Q<4", 3, 64, 3, 71);
                 die "unexpected long edit journal\n" unless
-                    substr($_, 0, 64) eq "FUMAINP2" . pack("Q<", 3) . $entries;
+                    substr($_, 0, 80) eq "FUMAINP2" . pack("Q<", 4) . $entries;
                 die "unexpected long text/caret\n" unless
                     substr($_, 1048, 252) eq pack("C", 251) . ("x" x 63) . ("y" x 188)
-                    && substr($_, 1492, 3) eq pack("C3", 65, 0, 1);
+                    && substr($_, 1492, 3) eq pack("C3", 72, 0, 1);
             ' "$scratch/длинная.raw"
 
             seed_single_text "$scratch/подменённый-запрос.raw"

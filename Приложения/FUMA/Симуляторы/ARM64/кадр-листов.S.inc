@@ -84,9 +84,9 @@
     mov x10, #61
     madd x6, x7, x10, x6
     mov x3, x6
-    mov w10, #72
-    mov w11, #96
-    mov w23, #((GPU_FRAME_HEIGHT - 96) / 16)
+    mov w10, #SHEET_TEXT_X
+    mov w11, #SHEET_TEXT_Y
+    mov w23, #((GPU_FRAME_HEIGHT - SHEET_TEXT_Y) / SHEET_TEXT_LINE_HEIGHT)
     bl .LdrawSheetString
 #ifdef FUMA_A64_MIXED_JOURNAL
     adr x0, .LhidJournal
@@ -101,12 +101,13 @@
     // Смещение хранится в байтах UTF-8 плюс один.
     ldrb w9, [x0, #SHEET_CARET_OFFSET]
     ldrb w12, [x6], #1
+    add x8, x6, x12
     subs w9, w9, #1
     csel w9, w12, w9, lo
     cmp w9, w12
     b.hi .LsheetDrawDone
-    mov w10, #72
-    mov w11, #96
+    mov w10, #SHEET_TEXT_X
+    mov w11, #SHEET_TEXT_Y
 .LsheetCaretPosition:
     cbz w9, .LsheetDrawCaret
     ldrb w12, [x6], #1
@@ -118,20 +119,33 @@
     b.eq .LsheetCaretPosition
     cmp w10, #GPU_FRAME_WIDTH
     b.lo .LsheetCaretAdvance
-    mov w10, #72
-    add w11, w11, #16
+    mov w10, #SHEET_TEXT_X
+    add w11, w11, #SHEET_TEXT_LINE_HEIGHT
     cmp w11, #(GPU_FRAME_HEIGHT - 16)
     b.hi .LsheetDrawDone
 .LsheetCaretAdvance:
-    add w10, w10, #8
+    add w10, w10, #SHEET_TEXT_CELL_WIDTH
     b .LsheetCaretPosition
 .LsheetCaretNextLine:
-    mov w10, #72
-    add w11, w11, #16
+    mov w10, #SHEET_TEXT_X
+    add w11, w11, #SHEET_TEXT_LINE_HEIGHT
     cmp w11, #(GPU_FRAME_HEIGHT - 16)
     b.ls .LsheetCaretPosition
     b .LsheetDrawDone
 .LsheetDrawCaret:
+    // На мягком переносе та же байтовая граница открывает новый ряд.
+    cmp w10, #GPU_FRAME_WIDTH
+    b.lo .LsheetPaintCaret
+    cmp x6, x8
+    b.hs .LsheetPaintCaret
+    ldrb w12, [x6]
+    cmp w12, #10
+    b.eq .LsheetPaintCaret
+    mov w10, #SHEET_TEXT_X
+    add w11, w11, #SHEET_TEXT_LINE_HEIGHT
+    cmp w11, #(GPU_FRAME_HEIGHT - SHEET_TEXT_LINE_HEIGHT)
+    b.hi .LsheetDrawDone
+.LsheetPaintCaret:
     mov w12, #(GPU_FRAME_WIDTH - 2)
     cmp w10, w12
     csel w10, w10, w12, lo
@@ -221,7 +235,7 @@
     b.eq .LsheetStringDone
     add x22, x22, x18, lsl #4
     mov x15, x22
-    mov w10, #72
+    mov w10, #SHEET_TEXT_X
 .LsheetPlaceGlyph:
     add x0, x17, x12, lsl #4
     mov x1, x15
@@ -242,14 +256,14 @@
     subs w13, w13, #1
     b.ne .LsheetGlyphRow
     add x15, x15, #32
-    add w10, w10, #8
+    add w10, w10, #SHEET_TEXT_CELL_WIDTH
     b .LsheetNextCode
 .LsheetNewLine:
     subs w23, w23, #1
     b.eq .LsheetStringDone
     add x22, x22, x18, lsl #4
     mov x15, x22
-    mov w10, #72
+    mov w10, #SHEET_TEXT_X
 .LsheetNextCode:
     cmp x3, x4
     b.lo .LsheetReadCode
