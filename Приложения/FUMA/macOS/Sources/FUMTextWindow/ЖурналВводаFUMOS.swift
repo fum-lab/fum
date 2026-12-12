@@ -6,8 +6,7 @@ final class ЖурналВводаFUMOS {
     private let каталог: URL
     private let замок: Int32
     private var номер: Int
-    let запись: Data?
-    let основание: Data?
+    var количествоЗаписей: Int { номер }
 
     init(каталог: URL) throws {
         self.каталог = каталог
@@ -22,19 +21,6 @@ final class ЖурналВводаFUMOS {
                 .filter { $0.hasPrefix("ввод-") && $0.hasSuffix(".fum") }.sorted()
             guard имена.enumerated().allSatisfy({ (индекс, имя) in имя == Self.имя(индекс + 1) })
             else { throw ПотокВводаFUMOS.Отказ.неверныйОтвет }
-            func прочитать(_ имя: String) throws -> Data {
-                let файл = каталог.appending(path: имя)
-                let свойства = try файл.resourceValues(forKeys: [.isRegularFileKey, .isSymbolicLinkKey])
-                guard свойства.isRegularFile == true, свойства.isSymbolicLink != true
-                else { throw ПотокВводаFUMOS.Отказ.неверныйОтвет }
-                let канал = try FileHandle(forReadingFrom: файл)
-                defer { try? канал.close() }
-                guard let байты = try канал.read(upToCount: 1025), байты.count == 1024
-                else { throw ПотокВводаFUMOS.Отказ.неверныйОтвет }
-                return байты
-            }
-            запись = try имена.last.map(прочитать)
-            основание = try имена.dropLast().last.map { try прочитать($0).suffix(512) }
             номер = имена.count
             self.замок = замок
         } catch {
@@ -44,6 +30,19 @@ final class ЖурналВводаFUMOS {
     }
 
     deinit { close(замок) }
+
+    func прочитать(_ номер: Int) throws -> Data {
+        guard номер > 0, номер <= количествоЗаписей else { throw ПотокВводаFUMOS.Отказ.неверныйЗапрос }
+        let файл = каталог.appending(path: Self.имя(номер))
+        let свойства = try файл.resourceValues(forKeys: [.isRegularFileKey, .isSymbolicLinkKey])
+        guard свойства.isRegularFile == true, свойства.isSymbolicLink != true
+        else { throw ПотокВводаFUMOS.Отказ.неверныйОтвет }
+        let канал = try FileHandle(forReadingFrom: файл)
+        defer { try? канал.close() }
+        guard let байты = try канал.read(upToCount: 1025), байты.count == 1024
+        else { throw ПотокВводаFUMOS.Отказ.неверныйОтвет }
+        return байты
+    }
 
     func добавить(ввод: Data, снимок: Data) throws {
         guard ввод.count == 512, снимок.count == 512 else { throw ПотокВводаFUMOS.Отказ.неверныйЗапрос }

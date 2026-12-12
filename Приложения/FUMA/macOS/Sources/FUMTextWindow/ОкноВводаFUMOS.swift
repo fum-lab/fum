@@ -6,15 +6,19 @@ final class ОкноВводаFUMOS: NSWindowController, NSWindowDelegate {
     private let полоса: Полоса
     private let поток: ПотокВводаFUMOS
     private let журнал: ЖурналВводаFUMOS?
-    private var снимок = Data(repeating: 0, count: 512)
+    private static let пустойСнимок: Data = {
+        var байты = Data(repeating: 0, count: 512)
+        байты[8] = 1
+        байты[16] = 1
+        return байты
+    }()
+    private var снимок = пустойСнимок
     private var очередь: [[(UInt64, UInt64)]] = []
     private var обработка: Task<Void, Never>?
 
     init(исполнитель: URL, каталог: URL? = nil) throws {
         журнал = try каталог.map(ЖурналВводаFUMOS.init)
         поток = try ПотокВводаFUMOS(исполнитель: исполнитель)
-        снимок[8] = 1
-        снимок[16] = 1
         полоса = Полоса(frame: NSRect(x: 0, y: 0, width: 720, height: 480))
         let окно = NSWindow(contentRect: полоса.frame,
             styleMask: [.titled, .closable, .resizable, .miniaturizable], backing: .buffered, defer: false)
@@ -80,15 +84,43 @@ final class ОкноВводаFUMOS: NSWindowController, NSWindowDelegate {
     }
 
     func восстановить() async throws {
-        guard let запись = журнал?.запись else { return }
+        guard let журнал, журнал.количествоЗаписей > 0 else { return }
+        let номер = журнал.количествоЗаписей
+        let основание = номер > 1 ? Data(try журнал.прочитать(номер - 1).suffix(512)) : Self.пустойСнимок
+        let восстановлен = try await Self.повторитьЗапись(try журнал.прочитать(номер),
+            основание: основание, поток: поток)
+        показать(восстановлен, вид: try Self.прочитатьСнимок(восстановлен))
+    }
+
+    private static func повторитьЗапись(_ запись: Data, основание: Data, поток: ПотокВводаFUMOS) async throws -> Data {
         var диск = Data(запись.prefix(512))
-        диск.append(журнал?.основание ?? снимок)
+        диск.append(основание)
         диск.append(Data(repeating: 0, count: 3072))
         guard let результат = try await поток.повторить(диск),
               результат.subdata(in: 1024..<1536) == запись.suffix(512)
         else { throw ПотокВводаFUMOS.Отказ.неверныйОтвет }
-        let восстановлен = Data(запись.suffix(512))
-        показать(восстановлен, вид: try Self.прочитатьСнимок(восстановлен))
+        return Data(запись.suffix(512))
+    }
+
+    struct НесовпадениеИстории: Error {
+        let номер: Int
+        let причина: any Error
+    }
+
+    static func сверитьИсторию(каталог: URL, исполнитель: URL) async throws -> Int {
+        let журнал = try ЖурналВводаFUMOS(каталог: каталог)
+        let поток = try ПотокВводаFUMOS(исполнитель: исполнитель)
+        var снимок = пустойСнимок
+        for индекс in 0..<журнал.количествоЗаписей {
+            let номер = индекс + 1
+            do {
+                снимок = try await повторитьЗапись(try журнал.прочитать(номер), основание: снимок, поток: поток)
+            } catch {
+                throw НесовпадениеИстории(номер: номер, причина: error)
+            }
+        }
+        await поток.закрыть()
+        return журнал.количествоЗаписей
     }
 
     private static func прочитатьСнимок(_ снимок: Data) throws -> (текст: String, каретка: Int) {

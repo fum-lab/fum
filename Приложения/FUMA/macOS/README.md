@@ -95,7 +95,11 @@ env "ФУМА_ПРОГРАММА_ЖУРНАЛА=$PWD/Приложения/FUMA/m
 Команда `--проверить-окно-fumos-unix` подаёт синтетические события
 AppKit и сверяет текст, видимость и каретку. Её можно запустить
 с новым каталогом истории, затем передать тот же каталог команде
-`--проверить-восстановление-fumos-unix` в отдельном процессе.
+`--проверить-восстановление-fumos-unix` в отдельном процессе. Полная
+сверка `--сверить-историю-fumos-unix --история ПУТЬ` начинает с
+пустого снимка и повторяет каждую порцию в одном Unix-процессе.
+При расхождении она останавливается на первой записи и сообщает
+её номер. Обычное открытие проверяет только последнюю запись.
 
 Сеанс редактора FUMOS в Apple VM открывается отдельной командой
 из корня репозитория.
@@ -300,6 +304,6 @@ OpenGL.framework явно линкуется в SwiftPM и Xcode; обычный
 Механизм зависимости описан в [документации SwiftPM](https://github.com/swiftlang/swift-package-manager/blob/main/Sources/PackageManagerDocs/Documentation.docc/Dependencies/AddingSystemLibraryDependency.md). Машинные значения Xcode передаются снаружи; [xcconfig](https://developer.apple.com/documentation/xcode/adding-a-build-configuration-file-to-your-project) самостоятельно shell-команды не исполняет.
 
 <!-- FUM-MD-RECENCY:BEGIN -->
-<!-- last-content-edit: 2026-12-12 13:05:39 MSK -->
-<!-- content-sha256: sha256:715ae937b000bd48f5d8bf1e60b042d835f3db0982f7a71b4c398a0a35591a61 -->
+<!-- last-content-edit: 2026-12-12 13:07:32 MSK -->
+<!-- content-sha256: sha256:0e851a063c03893e827dc268e914d4be219bf8b6f8c4f14776231cbfc74d3d76 -->
 <!-- FUM-MD-RECENCY:END -->
