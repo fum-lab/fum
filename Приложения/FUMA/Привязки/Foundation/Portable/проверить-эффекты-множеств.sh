@@ -1,5 +1,15 @@
 #!/bin/bash
 set -euo pipefail
+if [[ ${2:-} == --сверить-отказы ]]; then
+    [[ $# == 2 ]] || exit 2
+    sha=(shasum -a 256)
+    if command -v sha256sum >/dev/null; then sha=(sha256sum); fi
+    if [[ ! -f $1 || $("${sha[@]}" < "$1" | cut -d' ' -f1) != 38ebf78b6f8bbe5cf58c3eaa9f8a0cf58de7e4876a7712c8b33ef511bb380254 ]]; then
+        echo "Не совпали описания отказов: $1" >&2
+        exit 65
+    fi
+    exit 0
+fi
 fum=${1:?Нужен исполняемый файл FUMA}
 shift
 family=${1:?Нужно семейство Foundation}

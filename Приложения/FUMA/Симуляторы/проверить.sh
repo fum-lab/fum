@@ -106,11 +106,7 @@ case "${1:-}" in
       names='macOS ARM64, Rosetta x86-64'
       архитектуры fum
       failures="$root/sim-$reference/отказы.jsonl"
-      expected=38ebf78b6f8bbe5cf58c3eaa9f8a0cf58de7e4876a7712c8b33ef511bb380254
-      if [[ ! -f $failures || $(shasum -a 256 < "$failures" | cut -d' ' -f1) != "$expected" ]]; then
-        echo "Не совпали описания отказов: $failures" >&2
-        exit 65
-      fi
+      bash "$values/проверить-эффекты-множеств.sh" "$failures" --сверить-отказы
       cmp "$failures" "$root/sim-rosetta/отказы.jsonl" || exit 65
       effects="$root/sim-$reference/эффекты.jsonl"
       jq -se --slurpfile m "$values/ключи.json" 'map(.[0])==$m[0]."ключи" and all(.[]; length==2 and .[1]!=null)' "$effects" >/dev/null || exit 65
