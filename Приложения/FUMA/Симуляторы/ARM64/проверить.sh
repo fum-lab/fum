@@ -4793,7 +4793,7 @@ case "${1:-}" in
         done
         printf 'ARM64: xHCI выполнил No Op, сбросил USB-порт и выделил слот\n'
         ;;
-    --vz-журнал-сеанса-из-отчётов|--vz-живой-сеанс|--vz-перенос-enter)
+    --vz-журнал-сеанса-из-отчётов|--vz-живой-сеанс|--vz-перенос-enter|--vz-первая-полоса)
         [[ $# == 1 ||
             ( $# == 2 && $1 == --vz-живой-сеанс && $2 == /* && -f $2 && -r $2 ) ||
             ( $# == 2 && $1 == --vz-журнал-сеанса-из-отчётов && $2 == --квитанция && -n ${FUMA_A64_GRAPH_FORMS:-} ) ]]
@@ -4809,9 +4809,10 @@ case "${1:-}" in
             "$source_dir/выбор-холста.json"
         build_sheet_frame_probe "$scratch"
         frame_flags=()
-        if [[ $1 == --vz-журнал-сеанса-из-отчётов ]]; then
+        if [[ $1 == --vz-журнал-сеанса-из-отчётов || $1 == --vz-первая-полоса ]]; then
             frame_flags+=(-DFUMA_GPU_HOLD_FRAME)
-        else
+        fi
+        if [[ $1 != --vz-журнал-сеанса-из-отчётов ]]; then
             frame_flags+=(-DFUMA_A64_INPUT_LF)
         fi
         assemble "$stem" -DFUMA_VZ -DFUMA_VZ_PCI -DFUMA_EXPECTED_PCI=0x1042 -DFUMA_VZ_BLOCK \
@@ -4836,6 +4837,23 @@ case "${1:-}" in
             print "\0" x (61 * 5 + 512 * 6);
         ' 'Первый лист' 'Второй лист' 'Третий лист' > "$scratch/seed.raw"
         printf '\003' | dd of="$scratch/seed.raw" bs=1 seek=$((512 + 468)) conv=notrunc 2>/dev/null
+        seed_single_text() {
+            /usr/bin/perl -e 'print "\0" x 512, pack("Q<3", 0, 1, 1), "\0" x (4096 - 512 - 24)' > "$1"
+        }
+
+        if [[ $1 == --vz-первая-полоса ]]; then
+            disk="$scratch/первая-полоса.raw"
+            seed_single_text "$disk"
+            /usr/bin/perl -e 'print "FUMAINP2", pack("Q<3", 1, 0, 0), "\0" x 480' |
+                dd of="$disk" bs=512 count=1 conv=notrunc 2>/dev/null
+            expected="$scratch/первая-полоса-ожидание.raw"
+            cp "$disk" "$expected"
+            dd if="$disk" of="$expected" bs=512 skip=1 seek=2 count=1 conv=notrunc 2>/dev/null
+            bounded "$scratch/frame" "$output/$stem.Image" "$output/первая-полоса.png" "$disk" лист-пусто
+            cmp "$expected" "$disk"
+            exit 0
+        fi
+
         if [[ $1 == --vz-перенос-enter ]]; then
             FUMA_A64_OPTION_LAYOUT="$repo/fuma/packages/раскладка-клавиатуры/опция-keyboard.json" \
                 "$scratch/window" --проверить-символьные-отчёты |
@@ -4912,14 +4930,33 @@ case "${1:-}" in
             printf 'FUMA:VZ:TIMEOUT\n' | cmp - "$scratch/суррогат.stderr"
             cmp "$scratch/суррогат-ожидание.raw" "$invalid"
             printf 'FUMAINP2: суррогат отклонён, диск прежний\n'
+
+            disk="$scratch/полоса.raw"
+            seed_single_text "$disk"
+            /usr/bin/perl -e '
+                print "FUMAINP2", pack("Q<9", 4, 2, 0x78, 0, 40 << 16, 0, 0, 2, 0x79), "\0" x 432;
+            ' | dd of="$disk" bs=512 count=1 conv=notrunc 2>/dev/null
+            expected="$scratch/полоса-ожидание.raw"
+            cp "$disk" "$expected"
+            /usr/bin/perl -e '
+                my $snapshot = pack("Q<3", 0, 1, 1) . pack("Ca60", 3, "x\ny");
+                $snapshot .= "\0" x (512 - length($snapshot));
+                substr($snapshot, 468, 1) = pack("C", 4);
+                print $snapshot;
+            ' | dd of="$expected" bs=512 seek=2 count=1 conv=notrunc 2>/dev/null
+            bounded "$output/vz" --проверить-arm64 "$output/$stem.Image" "$disk" --запись-и-графика |
+                cmp <(printf 'FUMA:VZ:PSCI:OFF\n') -
+            cmp "$expected" "$disk"
+            printf 'FUMAINP2: одна полоса сохранила ввод и перенос строки\n'
             exit 0
         fi
 
         if [[ $1 == --vz-живой-сеанс ]]; then
-            printf '\003' | dd of="$scratch/seed.raw" bs=1 seek=$((512 + 468)) conv=notrunc 2>/dev/null
             if [[ $# == 2 ]]; then
                 [[ $(wc -c < "$2") -eq 4096 ]]
                 cp -- "$2" "$scratch/seed.raw"
+            else
+                seed_single_text "$scratch/seed.raw"
             fi
             cp "$scratch/seed.raw" "$scratch/live.raw"
             printf 'Каталог живого сеанса Apple VM: %s\n' "$scratch"
