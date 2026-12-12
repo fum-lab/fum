@@ -5136,7 +5136,10 @@ case "${1:-}" in
             status=0
             bounded "$output/vz" --проверить-arm64 "$output/$stem.Image" "$invalid" --запись-и-графика \
                 > "$scratch/суррогат.stdout" 2> "$scratch/суррогат.stderr" || status=$?
-            [[ $status == 4 && ! -s "$scratch/суррогат.stdout" ]]
+            if [[ $status != 4 || -s "$scratch/суррогат.stdout" ]]; then
+                printf '%s\n' 'Apple VM не подтвердила отказ на суррогате.' >&2
+                exit 65
+            fi
             printf 'FUMA:VZ:TIMEOUT\n' | cmp - "$scratch/суррогат.stderr"
             cmp "$scratch/суррогат-ожидание.raw" "$invalid"
             printf 'FUMAINP2: суррогат отклонён, диск прежний\n'
@@ -5196,7 +5199,10 @@ case "${1:-}" in
             printf 'FUMAINP2: потеря отпускания J, один LF, следующий символ и одинаковый диск в VM и Unix\n'
             status=0
             "$scratch/unix-replay" < "$invalid" > "$scratch/unix-invalid.raw" || status=$?
-            [[ $status == 1 && ! -s "$scratch/unix-invalid.raw" ]]
+            if [[ $status != 1 || -s "$scratch/unix-invalid.raw" ]]; then
+                printf '%s\n' 'Unix-повтор не подтвердил отказ на суррогате.' >&2
+                exit 65
+            fi
             cat "$scratch/unix-seed.raw" "$invalid" "$scratch/unix-seed.raw" |
                 "$scratch/unix-replay" --stream > "$scratch/unix-stream.raw"
             {
@@ -5207,7 +5213,10 @@ case "${1:-}" in
             } | cmp - "$scratch/unix-stream.raw"
             status=0
             printf 'FUMAINP2' | "$scratch/unix-replay" --stream > "$scratch/unix-truncated.raw" || status=$?
-            [[ $status == 2 && ! -s "$scratch/unix-truncated.raw" ]]
+            if [[ $status != 2 || -s "$scratch/unix-truncated.raw" ]]; then
+                printf '%s\n' 'Unix-повтор не подтвердил отказ на усечённом потоке.' >&2
+                exit 65
+            fi
             cp "$scratch/unix-seed.raw" "$scratch/неверная-каретка.raw"
             /usr/bin/perl -0777 -i -pe '
                 my $tag = pack("Q<2", 3, 3);
@@ -5218,7 +5227,10 @@ case "${1:-}" in
             ' "$scratch/неверная-каретка.raw"
             status=0
             "$scratch/unix-replay" < "$scratch/неверная-каретка.raw" > "$scratch/неверная-каретка-результат.raw" || status=$?
-            [[ $status == 1 && ! -s "$scratch/неверная-каретка-результат.raw" ]]
+            if [[ $status != 1 || -s "$scratch/неверная-каретка-результат.raw" ]]; then
+                printf '%s\n' 'Unix-повтор не подтвердил отказ на неверной каретке.' >&2
+                exit 65
+            fi
             printf 'FUMAINP2: Unix и Apple VM сохранили побайтно одинаковый диск\n'
 
             extended="$scratch/длинная-полоса.raw"
