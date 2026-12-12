@@ -1,0 +1,6 @@
+[
+  ["line-break-chord"],
+  ["escape"],
+  ["latin-a"],
+  ["escape", "command-keypad-enter"]
+]

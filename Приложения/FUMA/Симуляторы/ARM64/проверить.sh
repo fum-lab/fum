@@ -4940,16 +4940,27 @@ case "${1:-}" in
 
             disk="$scratch/полоса.raw"
             seed_single_text "$disk"
-            /usr/bin/perl -e '
-                my @reports = ([2, 0x41],
-                    map([0, $_], 44 << 16, (44 << 16) | 8,
-                        (44 << 24) | (13 << 16) | 8, (44 << 16) | 8, 44 << 16, 0,
-                        41 << 16, 0),
-                    [2, 0x61], map([0, $_], 41 << 16, 0, 8, (40 << 16) | 8, 8, 0));
+            /usr/bin/perl -MJSON::PP -0777 -ne '
+                my %reports = (
+                    "line-break-chord" => [map([0, $_], 44 << 16, (44 << 16) | 8,
+                        (44 << 24) | (13 << 16) | 8, (44 << 16) | 8, 44 << 16, 0)],
+                    "escape" => [[0, 41 << 16], [0, 0]],
+                    "latin-a" => [[2, 0x61]],
+                    "command-keypad-enter" => [map([0, $_], 8, (40 << 16) | 8, 8, 0)],
+                );
+                my @reports = ([2, 0x41]);
+                for my $group (@{decode_json($_)}) {
+                    for my $action (@$group) {
+                        die "unknown gesture: $action\n" unless exists $reports{$action};
+                        push @reports, @{$reports{$action}};
+                    }
+                }
+                die "input journal capacity exceeded\n" if @reports > 30;
                 my $input = "FUMAINP2" . pack("Q<", scalar @reports);
                 $input .= pack("Q<2", @$_) for @reports;
                 print $input, "\0" x (512 - length($input));
-            ' | dd of="$disk" bs=512 count=1 conv=notrunc 2>/dev/null
+            ' "$repo/fuma/packages/текстовый-буфер/проверка-жестов.json" |
+                dd of="$disk" bs=512 count=1 conv=notrunc 2>/dev/null
             expected="$scratch/полоса-ожидание.raw"
             replay="$scratch/полоса-повтор.raw"
             cp "$disk" "$expected"

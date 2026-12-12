@@ -1283,6 +1283,31 @@ final class СеансОкнаТекста: ObservableObject {
             try клавиша(код, .keyUp, command: command)
         }
 
+        let сценарий = URL(filePath: корень, directoryHint: .isDirectory)
+            .appending(path: "fuma/packages/текстовый-буфер/проверка-жестов.json")
+        let шаги = try JSONDecoder().decode([[String]].self, from: Data(contentsOf: сценарий))
+        guard шаги.count == 4 else { throw ОтказИстории.неверныйВход }
+        func выполнитьШаг(_ индекс: Int) throws {
+            for действие in шаги[индекс] {
+                switch действие {
+                case "line-break-chord":
+                    try клавиша(kVK_Space, .keyDown)
+                    try command(true)
+                    try нажать(kVK_ANSI_J, command: true)
+                    try command(false)
+                    try клавиша(kVK_Space, .keyUp)
+                case "escape":
+                    try нажать(kVK_Escape)
+                case "latin-a":
+                    try нажать(kVK_ANSI_A)
+                case "command-keypad-enter":
+                    try нажать(kVK_ANSI_KeypadEnter, command: true)
+                default:
+                    throw ОтказИстории.неверныйВход
+                }
+            }
+        }
+
         try клавиша(kVK_ANSI_A, .keyDown)
         try command(true)
         try нажать(kVK_ANSI_E, command: true)
@@ -1290,11 +1315,7 @@ final class СеансОкнаТекста: ObservableObject {
         try клавиша(kVK_ANSI_A, .keyUp)
         guard сеанс.текстДляДоступности == "A" else { throw Отказ.проверкаКоманд("Keyboard: \(сеанс.состояние)") }
 
-        try клавиша(kVK_Space, .keyDown)
-        try command(true)
-        try нажать(kVK_ANSI_J, command: true)
-        try command(false)
-        try клавиша(kVK_Space, .keyUp)
+        try выполнитьШаг(0)
         guard сеанс.текстДляДоступности == "A\n", let версияТекста = сеанс.ссылкаНаВерсию
         else { throw Отказ.проверкаКоманд("Перенос: \(сеанс.состояние)") }
 
@@ -1306,14 +1327,13 @@ final class СеансОкнаТекста: ObservableObject {
         try клавиша(kVK_Escape, .keyUp, command: true)
         try command(false)
         let версияДоХолста = сеанс.ссылкаНаВерсию
-        try нажать(kVK_Escape)
+        try выполнитьШаг(1)
         let фон = try сеанс.подготовитьПоказ(ширина: 640, высота: 110, масштаб: 1)
         guard сеанс.текстДляДоступности.isEmpty, сеанс.ссылкаНаВерсию == версияДоХолста, фон.версия == nil,
               try фон.кадр.растр.прочитатьМаску().allSatisfy({ $0 == 0 }) else { throw Отказ.проверкаКоманд("Фоновый холст: \(сеанс.состояние)") }
-        try нажать(kVK_ANSI_A)
+        try выполнитьШаг(2)
         guard сеанс.текстДляДоступности == "A\na" else { throw Отказ.проверкаКоманд("Ввод на холсте") }
-        try нажать(kVK_Escape)
-        try нажать(kVK_ANSI_KeypadEnter, command: true)
+        try выполнитьШаг(3)
         guard сеанс.текстДляДоступности == "A\na\n", let версияЛиста = сеанс.ссылкаНаВерсию, версияЛиста != версияТекста,
               try сеанс.подготовитьПоказ(ширина: 640, высота: 110, масштаб: 1).версия == версияЛиста
         else { throw Отказ.проверкаКоманд("Перенос строки с холста: \(сеанс.состояние)") }
