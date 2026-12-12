@@ -292,6 +292,7 @@ if [[ -z ${2:-} || ${2:-} == --переносимые-типы ]]; then
   bash "$values/проверить-эффекты-множеств.sh" "$dir/$program" Decimal xcrun simctl spawn -s "$id"
   urlErrors="$values/Ошибки-URL"
   check "$urlErrors/проверка.jsonl" "$urlErrors/ожидание.jsonl" "$urlErrors/переводы.json" перевод-ошибок-URL 202 "$values/сверить-хеши.jq"
+  bash "$values/проверить-эффекты-множеств.sh" "$dir/$program" URLError xcrun simctl spawn -s "$id"
 
   for pair in Запись:записи Ресурс:ресурса; do
     folder="$values/${pair%:*}"
