@@ -84,6 +84,7 @@ final class ОкноВводаFUMOS: NSWindowController, NSWindowDelegate, NSApp
     private let кадрыВидео = CIContext()
     private var показТекста: (очередь: any MTLCommandQueue, показ: ПредъявлениеМаскиMetal)?
     private var подготовокПоказа = 0
+    private var этапКадра: ((Int) -> Void)?
     private var замерВвода: ((Int) -> Void)?
     private var рендерВвода: РендерСтрокиMetal?
     private var рендерРезультата: РендерСтрокиMetal?
@@ -1080,7 +1081,10 @@ final class ОкноВводаFUMOS: NSWindowController, NSWindowDelegate, NSApp
             if ввод == nil { рендерРезультата = рендер } else { рендерВвода = рендер }
         }
         let показанныйТекст = ввод == nil ? рендер.текстДляПредъявления(текст) : текст
+        let этап = ввод == nil ? nil : этапКадра
+        этап?(0)
         let границы = try графемы.границы(показанныйТекст).байты
+        этап?(1)
         let поле = 24, шаг = 28
         func страница(_ начало: Int, _ высота: Int) throws -> РендерСтрокиMetal.КадрСтроки {
             try рендер.кадрСтроки(показанныйТекст, выделение: 0..<0, ширина: 720, высота: высота,
@@ -1133,17 +1137,22 @@ final class ОкноВводаFUMOS: NSWindowController, NSWindowDelegate, NSApp
             let цель = курсор..<max(курсор, конец ?? курсор)
             var первая = 0, осталось = 20
             repeat {
-                let кадр = try рендер.кадрСтроки(вывод, выделение: цель,
+                этап?(2)
+                let раскладка = try рендер.планКадраСтроки(вывод, выделение: цель,
                     ширина: ввод.ширина, высота: 2 * поле + min(20, осталось) * шаг,
                     размер: 24, х: поле, база: 48, поле: поле, запрошеннаяПерваяСтрока: первая,
                     меткаУдаления: цель.isEmpty ? nil : цель, границыUTF8: проекция,
                     профильГрафем: графемы.идентичность)
+                этап?(3)
+                let кадр = try рендер.растеризовать(раскладка)
+                этап?(4)
                 let план = кадр.расположение
                 let число = план.строки?.count ?? 1
                 guard число > 0, кадр.перваяВидимаяСтрока == первая else { throw РастрMetal.Ошибка.предел }
                 let y = первая * шаг
                 let снимок = try изображениеСтрок(кадр)
                 let второй = кадр.растрБезМеткиВставки == nil ? nil : try изображениеСтрок(кадр, безМетки: true)
+                этап?(5)
                 let рамка = NSRect(x: 0, y: y, width: ввод.ширина, height: кадр.размерОкна.y)
                 ввод.кадры.append((рамка, снимок, второй))
                 func добавить(_ начало: Int, _ столбцы: [Int], _ полоса: Range<Int>) {
@@ -1384,7 +1393,9 @@ final class ОкноВводаFUMOS: NSWindowController, NSWindowDelegate, NSApp
                 времена[этап + 1].append(сейчас)
             }
         }
-        defer { замерВвода = nil }
+        var отметки = [[UInt64]](repeating: [], count: 6)
+        этапКадра = { отметки[$0].append(DispatchTime.now().uptimeNanoseconds) }
+        defer { замерВвода = nil; этапКадра = nil }
         var ожидается = ""
         for номер in 0..<12 {
             for знак in "abcdefghijklmnop".dropFirst(номер) + "abcdefghijklmnop".prefix(номер) {
@@ -1402,6 +1413,18 @@ final class ОкноВводаFUMOS: NSWindowController, NSWindowDelegate, NSApp
                 } else { полоса.вставить(String(знак)) }
             }
             await обработка?.value
+            let конец = (номер + 1) * 4
+            guard отметки.allSatisfy({ $0.count == конец }) else { throw отказ }
+            var суммы = [Double]()
+            for (от, до) in zip(отметки, отметки.dropFirst()) {
+                var нс: UInt64 = 0
+                for i in (конец - 4)..<конец {
+                    guard до[i] >= от[i] else { throw отказ }
+                    нс += до[i] - от[i]
+                }
+                суммы.append(Double(нс) / 1e6)
+            }
+            print("Этапы кадра, серия", номер + 1, "графемы проекция план растр чтение, мс", суммы)
             guard полоса.string == ожидается, редакцияЗапроса == ожидается.count,
                   полоса.метка != nil, полоса.кадры.last?.2 != nil,
                   времена.allSatisfy({ $0.count == ожидается.count }) else { throw отказ }
