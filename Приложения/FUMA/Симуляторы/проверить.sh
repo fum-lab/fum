@@ -77,7 +77,13 @@ import Glibc/'
     fi
 }
 case "${1:-}" in
-  --сверить-переводы)
+  --сверить-переводы|--сверить-переводы-watchos)
+    platforms=(xros tvos)
+    names='iOS, visionOS, tvOS'
+    if [[ $1 == --сверить-переводы-watchos ]]; then
+      platforms+=(watchos)
+      names+=', watchOS'
+    fi
     [[ $# == 1 || $# == 2 ]] || exit 2
     root=${2:-.fum-sdk}
     values=Приложения/FUMA/Привязки/Foundation/Portable
@@ -93,12 +99,12 @@ case "${1:-}" in
         echo "Не совпал SHA-256: $source" >&2
         exit 65
       fi
-      for os in xros tvos; do
+      for os in "${platforms[@]}"; do
         cmp "$source" "$root/sim-$os/$file" || exit 65
       done
       bytes=$((bytes + $(wc -c < "$source")))
     done
-    echo "iOS, visionOS, tvOS: $bytes байт на платформу"
+    echo "$names: $bytes байт на платформу"
     exit ;;
   --охват-foundation) test "$#" = 1; сверитьОхватFoundation; exit ;;
   --ключи-foundation)
