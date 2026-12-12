@@ -196,7 +196,7 @@ private final class InputView: NSView {
         guard keyboard else { return }
         if let optionLayout, !command, keys.isEmpty || keys == [44], pressed, !event.isARepeat,
            !event.modifierFlags.contains(.control), !event.modifierFlags.contains(.command),
-           event.keyCode != 36, event.keyCode != 76, event.keyCode != 53, event.keyCode != 49, event.keyCode != 51 {
+           event.keyCode != 36, event.keyCode != 76, event.keyCode != 53, event.keyCode != 49, event.keyCode != 51, event.keyCode != 123, event.keyCode != 124 {
             let text = event.modifierFlags.contains(.option) ? optionLayout[event.keyCode] : event.characters
             if let text, WindowInputDevice.acceptsText(text),
                !text.unicodeScalars.contains(where: { (0xf700...0xf8ff).contains($0.value) }) {
@@ -213,6 +213,8 @@ private final class InputView: NSView {
         case 36, 76: usage = 40
         case 53: usage = 41
         case 51 where optionLayout != nil: usage = 42
+        case 124 where optionLayout != nil: usage = 79
+        case 123 where optionLayout != nil: usage = 80
         case 49: usage = 44
         case 38: usage = 13
         default: return

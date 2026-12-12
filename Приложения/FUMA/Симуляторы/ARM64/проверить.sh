@@ -4972,8 +4972,11 @@ case "${1:-}" in
                     for my $action (@$group) {
                         die "unknown gesture: $action\n" unless exists $reports{$action};
                         push @reports, @{$reports{$action}};
-                        # Отдельная проба удаления многобайтового скаляра.
-                        push @reports, [2, 0x451], [0, 42 << 16], [0, 0] if $action eq "latin-a";
+                        # Проба перемещения через ё и правки в середине строки.
+                        push @reports, [2, 0x451], [0, 80 << 16], [0, 0],
+                            [2, 0x7a], [0, 42 << 16], [0, 0],
+                            [0, 79 << 16], [0, 0], [0, 42 << 16], [0, 0]
+                            if $action eq "latin-a";
                     }
                 }
                 die "input journal capacity exceeded\n" if @reports > 30;

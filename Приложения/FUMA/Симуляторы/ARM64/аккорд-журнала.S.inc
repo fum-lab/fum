@@ -223,6 +223,49 @@
     ret
 
 #ifdef FUMA_A64_MIXED_JOURNAL
+// w12 — HID Right (79) либо Left (80).
+.LmoveWindowScalar:
+    ldr x9, [x19, #16]
+    cbz x9, .LmoveDone
+    ldr x9, [x19]
+    mov x10, #61
+    add x13, x19, #24
+    madd x13, x9, x10, x13
+    ldrb w10, [x13], #1
+    add x22, x19, #CHORD_OFFSET
+    ldrb w11, [x22, #12]
+    subs w11, w11, #1
+    csel w11, w10, w11, lo
+    cmp w11, w10
+    b.hi .Lfailure
+    cmp w12, #79
+    b.eq .LmoveRight
+    cbz w11, .LmoveDone
+.LmoveLeftByte:
+    cbz w11, .Lfailure
+    sub w11, w11, #1
+    ldrb w9, [x13, w11, uxtw]
+    and w9, w9, #0xc0
+    cmp w9, #0x80
+    b.eq .LmoveLeftByte
+    b .LmoveStore
+.LmoveRight:
+    cmp w11, w10
+    b.eq .LmoveDone
+.LmoveRightByte:
+    add w11, w11, #1
+    cmp w11, w10
+    b.eq .LmoveStore
+    ldrb w9, [x13, w11, uxtw]
+    and w9, w9, #0xc0
+    cmp w9, #0x80
+    b.eq .LmoveRightByte
+.LmoveStore:
+    add w11, w11, #1
+    strb w11, [x22, #12]
+.LmoveDone:
+    ret
+
 // Удалить один скаляр перед байтовой кареткой в видимом листе.
 .LdeleteWindowScalar:
     ldr x9, [x19, #16]

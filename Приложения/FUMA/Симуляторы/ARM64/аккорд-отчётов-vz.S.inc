@@ -114,7 +114,11 @@
 #ifdef FUMA_A64_MIXED_JOURNAL
     and w12, w23, #255
     cmp w12, #42
-    b.ne .LwindowChordApplyGraph
+    b.eq .LwindowChordEdit
+    sub w13, w12, #79
+    cmp w13, #1
+    b.hi .LwindowChordApplyGraph
+.LwindowChordEdit:
 #ifdef FUMA_A64_UNIX_REPLAY
     mov x9, x27
 #else
@@ -123,10 +127,18 @@
     ldrb w9, [x9, #7]
     cmp w9, #'2'
     b.ne .Lfailure
-    // Удаление выполняется только одиночным нажатием Backspace.
+    // Правка только одиночным нажатием: bit 5, 6 или 7.
     cmp w24, #32
+    b.lo .LwindowChordNext
+    sub w13, w24, #1
+    tst w24, w13
     b.ne .LwindowChordNext
+    cmp w12, #42
+    b.ne .LwindowChordMoveCaret
     bl .LdeleteWindowScalar
+    b .LwindowChordNext
+.LwindowChordMoveCaret:
+    bl .LmoveWindowScalar
     b .LwindowChordNext
 .LwindowChordApplyGraph:
 #endif
@@ -171,7 +183,7 @@
 .LwindowChordUsages:
     .byte 44,227,13,40,41
 #ifdef FUMA_A64_MIXED_JOURNAL
-    .byte 42
+    .byte 42,79,80
 #endif
 .LwindowChordUsagesEnd:
     .p2align 2
