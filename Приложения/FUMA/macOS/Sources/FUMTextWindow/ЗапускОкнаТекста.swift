@@ -56,14 +56,35 @@ enum ЗапускОкнаТекста {
             }
             return
         }
+        let основнойUnix = Bundle.main.object(forInfoDictionaryKey: "FUMADefaultEditorRuntime") as? String == "unix"
+        if аргументы.first == "--редактор-macos" {
+            ОкноТекстаFUMA.main(вход: Array(CommandLine.arguments.prefix(1)) + аргументы.dropFirst())
+            return
+        }
+        let штатныйЗапускUnix = аргументы.isEmpty && основнойUnix
         let командыОкнаFUMOS = ["--окно-fumos-unix", "--проверить-окно-fumos-unix", "--проверить-восстановление-fumos-unix", "--проверить-предел-полосы-fumos-unix", "--проверить-предъявление-fumos-unix"]
-        if let команда = аргументы.first, командыОкнаFUMOS.contains(команда) {
+        let команда = штатныйЗапускUnix ? "--окно-fumos-unix" : аргументы.first
+        if let команда, командыОкнаFUMOS.contains(команда) {
             do {
-                guard аргументы.count == 1 || (аргументы.count == 3 && аргументы[1] == "--история" &&
+                guard штатныйЗапускUnix || аргументы.count == 1 || (аргументы.count == 3 && аргументы[1] == "--история" &&
                         аргументы[2].hasPrefix("/")),
                       let исполнитель = Bundle.main.url(forAuxiliaryExecutable: "fum-replay-input")
                 else { throw ПотокВводаFUMOS.Отказ.неверныйЗапрос }
-                let каталог = аргументы.count == 3 ? URL(filePath: аргументы[2], directoryHint: .isDirectory) : nil
+                let каталог: URL?
+                if штатныйЗапускUnix {
+                    guard let идентификатор = Bundle.main.bundleIdentifier,
+                          !идентификатор.isEmpty, !идентификатор.contains("/")
+                    else { throw ПотокВводаFUMOS.Отказ.неверныйЗапрос }
+                    let файлы = FileManager.default
+                    let поддержка = try файлы.url(for: .applicationSupportDirectory, in: .userDomainMask,
+                        appropriateFor: nil, create: true)
+                    let история = поддержка.appending(path: идентификатор + "/История-FUMOS-Unix", directoryHint: .isDirectory)
+                    try файлы.createDirectory(at: история, withIntermediateDirectories: true,
+                        attributes: [.posixPermissions: 0o700])
+                    каталог = история
+                } else {
+                    каталог = аргументы.count == 3 ? URL(filePath: аргументы[2], directoryHint: .isDirectory) : nil
+                }
                 let окно = try ОкноВводаFUMOS(исполнитель: исполнитель, каталог: каталог)
                 try await окно.восстановить()
                 if команда == "--проверить-окно-fumos-unix" {

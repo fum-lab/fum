@@ -65,12 +65,18 @@ if [[ ${1-} == --сравнить-входы ]]; then
 fi
 
 if [[ ${1-} == --ревизия ]]; then
-    [[ $# == 3 ]] || путь_нужен
+    [[ $# -ge 3 ]] || путь_нужен
     точная_ревизия "$2"
     revision=$2
     shift 2
 else
     revision=$(git_read rev-parse --verify HEAD)
+fi
+unix_default=false
+if [[ ${1-} == --основной-unix ]]; then
+    [[ $(uname -m) == arm64 ]] || { printf 'Основной Unix-режим требует macOS ARM64.\n' >&2; exit 2; }
+    unix_default=true
+    shift
 fi
 [[ $# == 1 && $1 == /*.app ]] || путь_нужен
 destination=$1
@@ -117,6 +123,9 @@ fi
 /usr/bin/ditto "$products/FUMStructuringOperatorMemory_FUMStructuringOperatorMemory.bundle" \
     "$contents/Resources/FUMStructuringOperatorMemory_FUMStructuringOperatorMemory.bundle"
 cp "$sources/$mac/Xcode/FUM-Text-Editor-Info.plist" "$contents/Info.plist"
+if $unix_default; then
+    /usr/bin/plutil -insert FUMADefaultEditorRuntime -string unix "$contents/Info.plist"
+fi
 printf '%s\n' "$revision" > "$contents/Resources/Ревизия-Git.txt"
 
 /usr/bin/plutil -lint "$contents/Info.plist" >&2

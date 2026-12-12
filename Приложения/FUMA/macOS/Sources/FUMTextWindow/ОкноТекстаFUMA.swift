@@ -46,11 +46,11 @@ private enum РежимОкна: String {
 
 @MainActor
 enum ОкноТекстаFUMA {
-    static func main() {
+    static func main(вход: [String] = CommandLine.arguments) {
         let приложение = NSApplication.shared
         приложение.setActivationPolicy(.regular)
         do {
-            var аргументы = CommandLine.arguments
+            var аргументы = вход
             let читатьДоску = аргументы.last == "--разрешить-чтение-доски"
             if читатьДоску { аргументы.removeLast() }
             let сеанс = try СеансОкнаТекста(аргументы: аргументы)
@@ -69,7 +69,7 @@ enum ОкноТекстаFUMA {
             withExtendedLifetime(контроллер) {}
         } catch {
             let сообщение = "Ошибка запуска редактора FUMA: \(error)"
-            if РежимОкна(CommandLine.arguments) == .обычный {
+            if РежимОкна(вход) == .обычный {
                 let окно = NSAlert()
                 окно.messageText = сообщение
                 окно.runModal()

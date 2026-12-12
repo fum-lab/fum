@@ -155,6 +155,20 @@ bash Приложения/FUMA/Симуляторы/ARM64/проверить.sh 
   --vz-сверить-перенос-редактора "$app"
 ```
 
+Чтобы открывать Unix-окно по умолчанию в отдельной ARM64-сборке,
+передайте флаг скрипту сборки редактора:
+
+```bash
+bash Приложения/FUMA/macOS/script/собрать-приложение-редактора.sh \
+  --основной-unix "$абсолютный_путь_к_FUMA_app"
+```
+
+Запуск без аргументов выбирает Unix-окно и отдельный каталог
+`История-FUMOS-Unix` в ~/Library/Application Support под идентификатором
+пакета. Команда `--редактор-macos` явно открывает прежний редактор
+с его архивом. Пакеты, собранные без `--основной-unix`, сохраняют
+прежний запуск по умолчанию.
+
 Сеанс редактора FUMOS в Apple VM открывается отдельной командой
 из корня репозитория.
 
@@ -358,6 +372,6 @@ OpenGL.framework явно линкуется в SwiftPM и Xcode; обычный
 Механизм зависимости описан в [документации SwiftPM](https://github.com/swiftlang/swift-package-manager/blob/main/Sources/PackageManagerDocs/Documentation.docc/Dependencies/AddingSystemLibraryDependency.md). Машинные значения Xcode передаются снаружи; [xcconfig](https://developer.apple.com/documentation/xcode/adding-a-build-configuration-file-to-your-project) самостоятельно shell-команды не исполняет.
 
 <!-- FUM-MD-RECENCY:BEGIN -->
-<!-- last-content-edit: 2026-12-12 13:35:08 MSK -->
-<!-- content-sha256: sha256:0955b50b962883eafd59dc247ad8f42cbc7d9f219349e643817a7cf5884ccc21 -->
+<!-- last-content-edit: 2026-12-12 13:37:43 MSK -->
+<!-- content-sha256: sha256:db9f499ac8d2f51162b8b1ae449883e8d25e5030d4edf6846b3ec2485940ae38 -->
 <!-- FUM-MD-RECENCY:END -->
