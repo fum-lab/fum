@@ -2,7 +2,7 @@ import AppKit
 import Carbon.HIToolbox
 
 @MainActor
-final class ОкноВводаFUMOS: NSWindowController, NSWindowDelegate {
+final class ОкноВводаFUMOS: NSWindowController, NSWindowDelegate, NSApplicationDelegate {
     private let полоса: Полоса
     private let поток: ПотокВводаFUMOS
     private let журнал: ЖурналВводаFUMOS?
@@ -15,6 +15,7 @@ final class ОкноВводаFUMOS: NSWindowController, NSWindowDelegate {
     private var снимок = пустойСнимок
     private var очередь: [[(UInt64, UInt64)]] = []
     private var обработка: Task<Void, Never>?
+    private var завершение = false
 
     init(исполнитель: URL, каталог: URL? = nil) throws {
         журнал = try каталог.map(ЖурналВводаFUMOS.init)
@@ -45,11 +46,35 @@ final class ОкноВводаFUMOS: NSWindowController, NSWindowDelegate {
 
     required init?(coder: NSCoder) { nil }
 
+    func windowShouldClose(_ sender: NSWindow) -> Bool {
+        guard обработка != nil else { return true }
+        NSApplication.shared.terminate(nil)
+        return false
+    }
+
     func windowWillClose(_ notification: Notification) {
         NSApplication.shared.terminate(nil)
     }
 
+    func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {
+        if завершение { return .terminateLater }
+        guard обработка != nil else { return .terminateNow }
+        завершение = true
+        Task {
+            await завершитьВвод()
+            sender.reply(toApplicationShouldTerminate: true)
+        }
+        return .terminateLater
+    }
+
+    private func завершитьВвод() async {
+        завершение = true
+        await обработка?.value
+        await поток.закрыть()
+    }
+
     private func поставитьВОчередь(_ отчёты: [(UInt64, UInt64)]) {
+        guard !завершение else { return }
         очередь.append(отчёты)
         guard обработка == nil else { return }
         обработка = Task { await обработатьВвод() }
@@ -213,10 +238,10 @@ final class ОкноВводаFUMOS: NSWindowController, NSWindowDelegate {
         try клавиша(kVK_RightArrow, "\u{f703}")
         try клавиша(kVK_Delete, "\u{7f}")
         try клавиша(kVK_Return, "\r")
-        await обработка?.value
+        guard обработка != nil else { throw ПотокВводаFUMOS.Отказ.неверныйОтвет }
+        await завершитьВвод()
         guard полоса.string == "A\na\n", снимок[16] == 1, снимок[468] == 5
         else { throw ПотокВводаFUMOS.Отказ.неверныйОтвет }
-        await поток.закрыть()
     }
 
     private final class Полоса: NSTextView {

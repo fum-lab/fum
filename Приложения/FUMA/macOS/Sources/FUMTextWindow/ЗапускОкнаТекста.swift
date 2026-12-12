@@ -55,6 +55,7 @@ enum ЗапускОкнаТекста {
                 } else {
                     let приложение = NSApplication.shared
                     приложение.setActivationPolicy(.regular)
+                    приложение.delegate = окно
                     окно.showWindow(nil)
                     приложение.activate(ignoringOtherApps: true)
                     withExtendedLifetime(окно) { приложение.run() }

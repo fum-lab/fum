@@ -95,6 +95,8 @@ Backspace удаляет один скаляр перед кареткой на 
 полосе. Текущий профиль одной полосы вмещает до 254 байт UTF-8. Чтобы сохранять ввод,
 передайте `--история` и абсолютный путь к отдельному существующему
 каталогу. Окно добавляет запись на каждую подтверждённую порцию.
+При закрытии оно сначала обрабатывает уже поставленный в очередь
+ввод, затем закрывает поток исполнителя.
 При повторном запуске оно вычисляет последний снимок из записанного
 ввода и предыдущего снимка и проверяет совпадение. Без аргумента
 снимки живут в пределах сеанса. Штатный редактор использует свой
@@ -312,6 +314,6 @@ OpenGL.framework явно линкуется в SwiftPM и Xcode; обычный
 Механизм зависимости описан в [документации SwiftPM](https://github.com/swiftlang/swift-package-manager/blob/main/Sources/PackageManagerDocs/Documentation.docc/Dependencies/AddingSystemLibraryDependency.md). Машинные значения Xcode передаются снаружи; [xcconfig](https://developer.apple.com/documentation/xcode/adding-a-build-configuration-file-to-your-project) самостоятельно shell-команды не исполняет.
 
 <!-- FUM-MD-RECENCY:BEGIN -->
-<!-- last-content-edit: 2026-12-12 13:19:47 MSK -->
-<!-- content-sha256: sha256:2ac80c2f5a6f4f32d936536a7c92d1bad675607200c73ccebd65f94c61adde67 -->
+<!-- last-content-edit: 2026-12-12 13:20:58 MSK -->
+<!-- content-sha256: sha256:ee8e47e183a38d2c85ea4b9351ae4012e477f404e3fd9c146fa7764b33600055 -->
 <!-- FUM-MD-RECENCY:END -->
