@@ -353,6 +353,39 @@ static Value segment_string(const PropertySpan *sources, const uint32_t *points,
     return segment_main(input);
 }
 
+typedef struct {
+    uint32_t previous, next, delete_end;
+} GraphemeEditBounds;
+
+// Выход не меняется при отказе. Смещения относятся к тому же тексту,
+// который сегментировал граф, и выражены в байтах UTF-8.
+static int segment_edit_bounds(const PropertySpan *sources, const uint32_t *points, uint32_t count,
+                               PropertyReader read_property, uint32_t position, GraphemeEditBounds *output) {
+    const Value segmented = segment_string(sources, points, count, read_property);
+    if (failed || segmented.kind != OBJECT) return 1;
+    const Value offsets = path(segmented, UCD_KEY("границы-utf8"), 0);
+    if (failed || offsets.kind != ARRAY || offsets.count == 0) return 1;
+    GraphemeEditBounds bounds = {position, position, position};
+    uint32_t previous = 0;
+    int found_delete_end = 0;
+    for (uint32_t i = 0; i < offsets.count; ++i) {
+        const Value item = cells[offsets.data + i];
+        if (item.kind != INT || item.data < 0 || item.data > UINT32_MAX) return 1;
+        const uint32_t offset = (uint32_t)item.data;
+        if ((i == 0 && offset != 0) || (i != 0 && offset <= previous)) return 1;
+        if (offset < position) bounds.previous = offset;
+        if (!found_delete_end && offset >= position) {
+            bounds.delete_end = offset;
+            found_delete_end = 1;
+        }
+        if (offset > position && bounds.next == position) bounds.next = offset;
+        previous = offset;
+    }
+    if (position > previous) return 1;
+    *output = bounds;
+    return 0;
+}
+
 static int one_cluster(Value result, uint32_t points, uint32_t bytes) {
     if (failed || result.kind != OBJECT) return 0;
     Value scalars = path(result, UCD_KEY("границы"), 0);
@@ -452,6 +485,15 @@ static int check_segment_requests(const PropertySpan *sources, PropertyReader re
     if (!one_cluster(segment_string(sources, emoji, 3, read_property), 3, 11) ||
         !one_cluster(segment_string(sources, indic, 3, read_property), 3, 9)) return 1;
     if (property_cache.builds != 7 || property_page_builds + property_disk_hits - initial_disk_hits != 7 * frames_per_block) return 1;
+    const uint32_t clusters[] = {0x0041, 0x030a, 0x0042};
+    GraphemeEditBounds edit;
+    if (segment_edit_bounds(sources, clusters, 3, read_property, 3, &edit) ||
+        edit.previous != 0 || edit.next != 4 || edit.delete_end != 3 ||
+        segment_edit_bounds(sources, clusters, 3, read_property, 1, &edit) ||
+        edit.previous != 0 || edit.next != 3 || edit.delete_end != 3 ||
+        !segment_edit_bounds(sources, clusters, 3, read_property, 5, &edit) ||
+        edit.previous != 0 || edit.next != 3 || edit.delete_end != 3)
+        return 1;
     return 0;
 }
 
