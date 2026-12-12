@@ -199,7 +199,7 @@ struct КаталогAPI: Sendable {
         case постоянныйКлючРесурса, хешКлючаРесурса, сохранённыеСвойстваРесурса
         case значениеКлючаРесурса, ресурсКомплекта, хешМножестваИндексов
         case изменениеСтрокиФормата, изменениеНастроекДаты, символФорматаДаты, хешСимволаФорматаДаты, настройкиISO8601, изменениеISO8601
-        case значениеКодаОшибкиURL, хешКодаОшибкиURL
+        case генерацияUUID, хешЗначения(String), значениеКодаОшибкиURL, хешКодаОшибкиURL
         case значениеПутиИндексов, изменениеПутиИндексов, хешПутиИндексов, перемешиваниеПутиИндексов
         case чтениеПоляДаты, записьПоляДаты, значениеПеречисленияКалендаря
         case десятичноеЗначение, изменениеДесятичного
@@ -291,6 +291,10 @@ struct КаталогAPI: Sendable {
                 признаки = ("нечистая", "нет", "изменение-первого-аргумента", "изменение-Date")
             case .явныйИнтервалDate, .проверенныйИнтервалDate:
                 признаки = ("чистая", "нет", "нет", "явный-интервал-Date")
+            case .генерацияUUID:
+                признаки = ("нечистая", "чтение-системной-случайности", "внешнее", "генерация-UUID")
+            case .хешЗначения(let тип):
+                признаки = ("нечистая", "чтение-состояния-процесса", "нет", "хеш-\(тип)")
             case .явныйUUID:
                 признаки = ("чистая", "нет", "нет", "явное-значение-UUID")
             case .парыШаблонаURL:
@@ -1186,14 +1190,13 @@ struct КаталогAPI: Sendable {
             задать("Foundation.Data.base64EncodedData(Data,options:Data.Base64EncodingOptions)", "Data", "{ $0.base64EncodedData(options: $1) } as @Sendable (Data, Data.Base64EncodingOptions) -> Data", .байтыData)
             задать("Foundation.Data.init(base64Encoded:Data)", "Data?", "{ Data(base64Encoded: $0) } as @Sendable (Data) -> Data?", .байтыData)
             задать("Foundation.Data.init(base64Encoded:Data,options:Data.Base64DecodingOptions)", "Data?", "{ Data(base64Encoded: $0, options: $1) } as @Sendable (Data, Data.Base64DecodingOptions) -> Data?", .байтыData)
-            задать("FoundationEssentials.UUID.!=(UUID,UUID)", "Bool", "{ $0 != $1 } as @Sendable (UUID, UUID) -> Bool", .явныйUUID)
-            задать("FoundationEssentials.UUID.<(UUID,UUID)", "Bool", "{ $0 < $1 } as @Sendable (UUID, UUID) -> Bool", .явныйUUID)
-            задать("FoundationEssentials.UUID.<=(UUID,UUID)", "Bool", "{ $0 <= $1 } as @Sendable (UUID, UUID) -> Bool", .явныйUUID)
-            задать("FoundationEssentials.UUID.==(UUID,UUID)", "Bool", "{ $0 == $1 } as @Sendable (UUID, UUID) -> Bool", .явныйUUID)
-            задать("FoundationEssentials.UUID.>(UUID,UUID)", "Bool", "{ $0 > $1 } as @Sendable (UUID, UUID) -> Bool", .явныйUUID)
-            задать("FoundationEssentials.UUID.>=(UUID,UUID)", "Bool", "{ $0 >= $1 } as @Sendable (UUID, UUID) -> Bool", .явныйUUID)
-            задать("FoundationEssentials.UUID.init(uuidString:String)", "UUID?", "{ UUID(uuidString: $0) } as @Sendable (String) -> UUID?", .явныйUUID)
-            задать("FoundationEssentials.UUID.uuidString(UUID)", "String", "{ $0.uuidString } as @Sendable (UUID) -> String", .явныйUUID)
+            for модуль in ["Foundation", "FoundationEssentials"] {
+                for знак in ["!=", "<", "<=", "==", ">", ">="] {
+                    задать("\(модуль).UUID.\(знак)(UUID,UUID)", "Bool", "{ $0 \(знак) $1 } as @Sendable (UUID, UUID) -> Bool", .явныйUUID)
+                }
+                задать("\(модуль).UUID.init(uuidString:String)", "UUID?", "{ UUID(uuidString: $0) } as @Sendable (String) -> UUID?", .явныйUUID)
+                задать("\(модуль).UUID.uuidString(UUID)", "String", "{ $0.uuidString } as @Sendable (UUID) -> String", .явныйUUID)
+            }
             задать("Foundation.DateInterval.init()", "DateInterval", "{ DateInterval() } as @Sendable () -> DateInterval", .часы)
             задать("Foundation.DateInterval.hashValue(DateInterval)", "Int",
                    "{ $0.hashValue } as @Sendable (DateInterval) -> Int", .хешИнтервалаDate)
@@ -1272,36 +1275,69 @@ struct КаталогAPI: Sendable {
             задать("FoundationEssentials.Data.Iterator.next(Data.Iterator) mutating", "UInt8?", "{ $0.next() } as @Sendable (inout Data.Iterator) -> UInt8?", .шагИтератораData, изменяет: true)
             задать("FoundationEssentials.Data.makeIterator(Data)", "Data.Iterator", "{ $0.makeIterator() } as @Sendable (Data) -> Data.Iterator", .байтыData)
             #endif
+            for тип in ["UUID", "URLComponents", "URLQueryItem"] {
+                for поле in ["description", "debugDescription"] {
+                    задать("Foundation.\(тип).\(поле)(\(тип))", "String", "{ $0.\(поле) } as @Sendable (\(тип)) -> String",
+                           тип == "UUID" ? .явныйUUID : .компонентыURL)
+                }
+                задать("Foundation.\(тип).hashValue(\(тип))", "Int", "{ $0.hashValue } as @Sendable (\(тип)) -> Int", .хешЗначения(тип))
+            }
+            задать("Foundation.UUID.init()", "UUID", "{ UUID() } as @Sendable () -> UUID", .генерацияUUID)
+            func общиеКомпоненты(_ модуль: String) {
+                задать("\(модуль).URLComponents.!=(URLComponents,URLComponents)", "Bool", "{ $0 != $1 } as @Sendable (URLComponents, URLComponents) -> Bool", .компонентыURL)
+                задать("\(модуль).URLComponents.==(URLComponents,URLComponents)", "Bool", "{ $0 == $1 } as @Sendable (URLComponents, URLComponents) -> Bool", .компонентыURL)
+                задать("\(модуль).URLComponents.encodedHost(URLComponents)", "String?", "{ $0.encodedHost } as @Sendable (URLComponents) -> String?", .компонентыURL)
+                задать("\(модуль).URLComponents.fragment(URLComponents)", "String?", "{ $0.fragment } as @Sendable (URLComponents) -> String?", .компонентыURL)
+                задать("\(модуль).URLComponents.host(URLComponents)", "String?", "{ $0.host } as @Sendable (URLComponents) -> String?", .компонентыURL)
+                задать("\(модуль).URLComponents.init()", "URLComponents", "{ URLComponents() } as @Sendable () -> URLComponents", .компонентыURL)
+                задать("\(модуль).URLComponents.init(string:String)", "URLComponents?", "{ URLComponents(string: $0) } as @Sendable (String) -> URLComponents?", .компонентыURL)
+                задать("\(модуль).URLComponents.init(string:String,encodingInvalidCharacters:Bool)", "URLComponents?", "{ URLComponents(string: $0, encodingInvalidCharacters: $1) } as @Sendable (String, Bool) -> URLComponents?", .компонентыURL)
+                задать("\(модуль).URLComponents.password(URLComponents)", "String?", "{ $0.password } as @Sendable (URLComponents) -> String?", .компонентыURL)
+                задать("\(модуль).URLComponents.path(URLComponents)", "String", "{ $0.path } as @Sendable (URLComponents) -> String", .компонентыURL)
+                задать("\(модуль).URLComponents.percentEncodedFragment(URLComponents)", "String?", "{ $0.percentEncodedFragment } as @Sendable (URLComponents) -> String?", .компонентыURL)
+                задать("\(модуль).URLComponents.percentEncodedPassword(URLComponents)", "String?", "{ $0.percentEncodedPassword } as @Sendable (URLComponents) -> String?", .компонентыURL)
+                задать("\(модуль).URLComponents.percentEncodedPath(URLComponents)", "String", "{ $0.percentEncodedPath } as @Sendable (URLComponents) -> String", .компонентыURL)
+                задать("\(модуль).URLComponents.percentEncodedQuery(URLComponents)", "String?", "{ $0.percentEncodedQuery } as @Sendable (URLComponents) -> String?", .компонентыURL)
+                задать("\(модуль).URLComponents.percentEncodedUser(URLComponents)", "String?", "{ $0.percentEncodedUser } as @Sendable (URLComponents) -> String?", .компонентыURL)
+                задать("\(модуль).URLComponents.port(URLComponents)", "Int?", "{ $0.port } as @Sendable (URLComponents) -> Int?", .компонентыURL)
+                задать("\(модуль).URLComponents.query(URLComponents)", "String?", "{ $0.query } as @Sendable (URLComponents) -> String?", .компонентыURL)
+                задать("\(модуль).URLComponents.scheme(URLComponents)", "String?", "{ $0.scheme } as @Sendable (URLComponents) -> String?", .компонентыURL)
+                задать("\(модуль).URLComponents.string(URLComponents)", "String?", "{ $0.string } as @Sendable (URLComponents) -> String?", .компонентыURL)
+                задать("\(модуль).URLComponents.url(URLComponents)", "URL?", "{ $0.url } as @Sendable (URLComponents) -> URL?", .компонентыURL)
+                задать("\(модуль).URLComponents.url(URLComponents,URL?)", "URL?", "{ $0.url(relativeTo: $1) } as @Sendable (URLComponents, URL?) -> URL?", .компонентыURL)
+                задать("\(модуль).URLComponents.user(URLComponents)", "String?", "{ $0.user } as @Sendable (URLComponents) -> String?", .компонентыURL)
+                задать("\(модуль).URLComponents.fragment(URLComponents,String?) set", "Void", "{ $0.fragment = $1 } as @Sendable (inout URLComponents, String?) -> Void", .изменениеКомпонентовURL, изменяет: true)
+                задать("\(модуль).URLComponents.host(URLComponents,String?) set", "Void", "{ $0.host = $1 } as @Sendable (inout URLComponents, String?) -> Void", .изменениеКомпонентовURL, изменяет: true)
+                задать("\(модуль).URLComponents.password(URLComponents,String?) set", "Void", "{ $0.password = $1 } as @Sendable (inout URLComponents, String?) -> Void", .изменениеКомпонентовURL, изменяет: true)
+                задать("\(модуль).URLComponents.path(URLComponents,String) set", "Void", "{ $0.path = $1 } as @Sendable (inout URLComponents, String) -> Void", .изменениеКомпонентовURL, изменяет: true)
+                задать("\(модуль).URLComponents.query(URLComponents,String?) set", "Void", "{ $0.query = $1 } as @Sendable (inout URLComponents, String?) -> Void", .изменениеКомпонентовURL, изменяет: true)
+                задать("\(модуль).URLComponents.user(URLComponents,String?) set", "Void", "{ $0.user = $1 } as @Sendable (inout URLComponents, String?) -> Void", .изменениеКомпонентовURL, изменяет: true)
+                задать("\(модуль).URLComponents.init(url:URL,resolvingAgainstBaseURL:Bool)", "URLComponents?", "{ URLComponents(url: $0, resolvingAgainstBaseURL: $1) } as @Sendable (URL, Bool) -> URLComponents?", .компонентыURL)
+                задать("\(модуль).URLComponents.queryItems(URLComponents)", "[URLQueryItem]?", "{ $0.queryItems } as @Sendable (URLComponents) -> [URLQueryItem]?", .компонентыURL)
+                задать("\(модуль).URLComponents.percentEncodedQueryItems(URLComponents)", "[URLQueryItem]?", "{ $0.percentEncodedQueryItems } as @Sendable (URLComponents) -> [URLQueryItem]?", .компонентыURL)
+                задать("\(модуль).URLComponents.queryItems(URLComponents,[URLQueryItem]?) set", "Void", "{ $0.queryItems = $1 } as @Sendable (inout URLComponents, [URLQueryItem]?) -> Void", .изменениеКомпонентовURL, изменяет: true)
+                задать("\(модуль).URLQueryItem.!=(URLQueryItem,URLQueryItem)", "Bool", "{ $0 != $1 } as @Sendable (URLQueryItem, URLQueryItem) -> Bool", .компонентыURL)
+                задать("\(модуль).URLQueryItem.==(URLQueryItem,URLQueryItem)", "Bool", "{ $0 == $1 } as @Sendable (URLQueryItem, URLQueryItem) -> Bool", .компонентыURL)
+                задать("\(модуль).URLQueryItem.init(name:String,value:String?)", "URLQueryItem", "{ URLQueryItem(name: $0, value: $1) } as @Sendable (String, String?) -> URLQueryItem", .компонентыURL)
+                задать("\(модуль).URLQueryItem.name(URLQueryItem)", "String", "{ $0.name } as @Sendable (URLQueryItem) -> String", .компонентыURL)
+                задать("\(модуль).URLQueryItem.value(URLQueryItem)", "String?", "{ $0.value } as @Sendable (URLQueryItem) -> String?", .компонентыURL)
+            }
+            общиеКомпоненты("Foundation")
+            for (поле, вход) in [("encodedHost", "String?"), ("port", "Int?"), ("scheme", "String?"),
+                                 ("percentEncodedFragment", "String?"), ("percentEncodedPassword", "String?"),
+                                 ("percentEncodedPath", "String"), ("percentEncodedQuery", "String?"),
+                                 ("percentEncodedQueryItems", "[URLQueryItem]?"), ("percentEncodedUser", "String?")] {
+                задать("Foundation.URLComponents.\(поле)(URLComponents,\(вход)) set", "Void",
+                       "{ $0.\(поле) = $1 } as @Sendable (inout URLComponents, \(вход)) -> Void", .изменениеКомпонентовURL, изменяет: true)
+            }
             #if FUMA_LINUX || FUMA_CHECKED_URL_COMPONENTS
-            задать("FoundationEssentials.URLComponents.!=(URLComponents,URLComponents)", "Bool", "{ $0 != $1 } as @Sendable (URLComponents, URLComponents) -> Bool", .компонентыURL)
-            задать("FoundationEssentials.URLComponents.==(URLComponents,URLComponents)", "Bool", "{ $0 == $1 } as @Sendable (URLComponents, URLComponents) -> Bool", .компонентыURL)
-            задать("FoundationEssentials.URLComponents.encodedHost(URLComponents)", "String?", "{ $0.encodedHost } as @Sendable (URLComponents) -> String?", .компонентыURL)
-            задать("FoundationEssentials.URLComponents.fragment(URLComponents)", "String?", "{ $0.fragment } as @Sendable (URLComponents) -> String?", .компонентыURL)
-            задать("FoundationEssentials.URLComponents.host(URLComponents)", "String?", "{ $0.host } as @Sendable (URLComponents) -> String?", .компонентыURL)
-            задать("FoundationEssentials.URLComponents.init()", "URLComponents", "{ URLComponents() } as @Sendable () -> URLComponents", .компонентыURL)
-            задать("FoundationEssentials.URLComponents.init(string:String)", "URLComponents?", "{ URLComponents(string: $0) } as @Sendable (String) -> URLComponents?", .компонентыURL)
-            задать("FoundationEssentials.URLComponents.init(string:String,encodingInvalidCharacters:Bool)", "URLComponents?", "{ URLComponents(string: $0, encodingInvalidCharacters: $1) } as @Sendable (String, Bool) -> URLComponents?", .компонентыURL)
-            задать("FoundationEssentials.URLComponents.password(URLComponents)", "String?", "{ $0.password } as @Sendable (URLComponents) -> String?", .компонентыURL)
-            задать("FoundationEssentials.URLComponents.path(URLComponents)", "String", "{ $0.path } as @Sendable (URLComponents) -> String", .компонентыURL)
-            задать("FoundationEssentials.URLComponents.percentEncodedFragment(URLComponents)", "String?", "{ $0.percentEncodedFragment } as @Sendable (URLComponents) -> String?", .компонентыURL)
-            задать("FoundationEssentials.URLComponents.percentEncodedPassword(URLComponents)", "String?", "{ $0.percentEncodedPassword } as @Sendable (URLComponents) -> String?", .компонентыURL)
-            задать("FoundationEssentials.URLComponents.percentEncodedPath(URLComponents)", "String", "{ $0.percentEncodedPath } as @Sendable (URLComponents) -> String", .компонентыURL)
-            задать("FoundationEssentials.URLComponents.percentEncodedQuery(URLComponents)", "String?", "{ $0.percentEncodedQuery } as @Sendable (URLComponents) -> String?", .компонентыURL)
-            задать("FoundationEssentials.URLComponents.percentEncodedUser(URLComponents)", "String?", "{ $0.percentEncodedUser } as @Sendable (URLComponents) -> String?", .компонентыURL)
-            задать("FoundationEssentials.URLComponents.port(URLComponents)", "Int?", "{ $0.port } as @Sendable (URLComponents) -> Int?", .компонентыURL)
-            задать("FoundationEssentials.URLComponents.query(URLComponents)", "String?", "{ $0.query } as @Sendable (URLComponents) -> String?", .компонентыURL)
+            общиеКомпоненты("FoundationEssentials")
             for часть in ["Scheme", "User", "Password", "Host", "Port", "Path", "Query", "Fragment"] {
                 let название = "rangeOf" + часть
                 let выражение = "{ guard let bytes = $0.string?.utf8, let range = $0.\(название), let lower = range.lowerBound.samePosition(in: bytes), let upper = range.upperBound.samePosition(in: bytes) else { return nil }; return [bytes.distance(from: bytes.startIndex, to: lower), bytes.distance(from: bytes.startIndex, to: upper)] } as @Sendable (URLComponents) -> [Int]?"
                 задать("FoundationEssentials.URLComponents.\(название)(URLComponents)",
                        "[Int]?", выражение, .компонентыURL)
             }
-            задать("FoundationEssentials.URLComponents.scheme(URLComponents)", "String?", "{ $0.scheme } as @Sendable (URLComponents) -> String?", .компонентыURL)
-            задать("FoundationEssentials.URLComponents.string(URLComponents)", "String?", "{ $0.string } as @Sendable (URLComponents) -> String?", .компонентыURL)
-            задать("FoundationEssentials.URLComponents.url(URLComponents)", "URL?", "{ $0.url } as @Sendable (URLComponents) -> URL?", .компонентыURL)
-            задать("FoundationEssentials.URLComponents.url(URLComponents,URL?)", "URL?", "{ $0.url(relativeTo: $1) } as @Sendable (URLComponents, URL?) -> URL?", .компонентыURL)
-            задать("FoundationEssentials.URLComponents.user(URLComponents)", "String?", "{ $0.user } as @Sendable (URLComponents) -> String?", .компонентыURL)
-            задать("FoundationEssentials.URLComponents.fragment(URLComponents,String?) set", "Void", "{ $0.fragment = $1 } as @Sendable (inout URLComponents, String?) -> Void", .изменениеКомпонентовURL, изменяет: true)
             do {
                 let escape = "%[A-Fa-f0-9]{2}"
                 let name = "(?:[A-Za-z0-9._~!$&'()*+,;=-]|\(escape))*"
@@ -1313,11 +1349,7 @@ struct КаталогAPI: Sendable {
                        "Void", "{ \(проверка); $0.encodedHost = $1 } as @Sendable (inout URLComponents, String?) throws -> Void",
                        .кодировкаURL, изменяет: true)
             }
-            задать("FoundationEssentials.URLComponents.host(URLComponents,String?) set", "Void", "{ $0.host = $1 } as @Sendable (inout URLComponents, String?) -> Void", .изменениеКомпонентовURL, изменяет: true)
-            задать("FoundationEssentials.URLComponents.password(URLComponents,String?) set", "Void", "{ $0.password = $1 } as @Sendable (inout URLComponents, String?) -> Void", .изменениеКомпонентовURL, изменяет: true)
-            задать("FoundationEssentials.URLComponents.path(URLComponents,String) set", "Void", "{ $0.path = $1 } as @Sendable (inout URLComponents, String) -> Void", .изменениеКомпонентовURL, изменяет: true)
             задать("FoundationEssentials.URLComponents.port(URLComponents,Int?) set", "Void", "{ if let value = $1, value < 0 { throw POSIXError(.ERANGE) }; $0.port = $1 } as @Sendable (inout URLComponents, Int?) throws -> Void", .портURL, изменяет: true)
-            задать("FoundationEssentials.URLComponents.query(URLComponents,String?) set", "Void", "{ $0.query = $1 } as @Sendable (inout URLComponents, String?) -> Void", .изменениеКомпонентовURL, изменяет: true)
             for (имя, тип, разделители) in [
                 ("percentEncodedUser", "String?", ""), ("percentEncodedPassword", "String?", ""),
                 ("percentEncodedPath", "String", "@/"),
@@ -1333,12 +1365,8 @@ struct КаталогAPI: Sendable {
                        "Void", выражение, .кодировкаURL, изменяет: true)
             }
             задать("FoundationEssentials.URLComponents.scheme(URLComponents,String?) set", "Void", "{ if let value = $1 { let letter = { (byte: UInt8) in (65...90).contains(byte) || (97...122).contains(byte) }; guard let first = value.utf8.first, letter(first), value.utf8.dropFirst().allSatisfy({ letter($0) || (48...57).contains($0) || [43, 45, 46].contains($0) }) else { throw POSIXError(.EINVAL) } }; $0.scheme = $1 } as @Sendable (inout URLComponents, String?) throws -> Void", .схемаURL, изменяет: true)
-            задать("FoundationEssentials.URLComponents.user(URLComponents,String?) set", "Void", "{ $0.user = $1 } as @Sendable (inout URLComponents, String?) -> Void", .изменениеКомпонентовURL, изменяет: true)
             задать("FoundationEssentials.URL.append(URL,[URLQueryItem]) mutating", "Void", "{ $0.append(queryItems: $1) } as @Sendable (inout URL, [URLQueryItem]) -> Void", .изменениеКомпонентовURL, изменяет: true)
             задать("FoundationEssentials.URL.appending(URL,[URLQueryItem])", "URL", "{ $0.appending(queryItems: $1) } as @Sendable (URL, [URLQueryItem]) -> URL", .компонентыURL)
-            задать("FoundationEssentials.URLComponents.init(url:URL,resolvingAgainstBaseURL:Bool)", "URLComponents?", "{ URLComponents(url: $0, resolvingAgainstBaseURL: $1) } as @Sendable (URL, Bool) -> URLComponents?", .компонентыURL)
-            задать("FoundationEssentials.URLComponents.queryItems(URLComponents)", "[URLQueryItem]?", "{ $0.queryItems } as @Sendable (URLComponents) -> [URLQueryItem]?", .компонентыURL)
-            задать("FoundationEssentials.URLComponents.percentEncodedQueryItems(URLComponents)", "[URLQueryItem]?", "{ $0.percentEncodedQueryItems } as @Sendable (URLComponents) -> [URLQueryItem]?", .компонентыURL)
             let шаблонИмени = #"\A(?:[A-Za-z0-9._~!$'()*+,;:@/?-]|%[A-Fa-f0-9]{2})*\z"#
             let шаблонЗначения = #"\A(?:[A-Za-z0-9._~!$&'()*+,;=:@/?-]|%[A-Fa-f0-9]{2})*\z"#
             let имяДопустимо = "item.name.range(of: \(String(reflecting: шаблонИмени)), options: .regularExpression) != nil"
@@ -1347,12 +1375,6 @@ struct КаталогAPI: Sendable {
             задать("FoundationEssentials.URLComponents.percentEncodedQueryItems(URLComponents,[URLQueryItem]?) set",
                    "Void", "{ \(проверка); $0.percentEncodedQueryItems = $1 } as @Sendable (inout URLComponents, [URLQueryItem]?) throws -> Void",
                    .кодировкаURL, изменяет: true)
-            задать("FoundationEssentials.URLComponents.queryItems(URLComponents,[URLQueryItem]?) set", "Void", "{ $0.queryItems = $1 } as @Sendable (inout URLComponents, [URLQueryItem]?) -> Void", .изменениеКомпонентовURL, изменяет: true)
-            задать("FoundationEssentials.URLQueryItem.!=(URLQueryItem,URLQueryItem)", "Bool", "{ $0 != $1 } as @Sendable (URLQueryItem, URLQueryItem) -> Bool", .компонентыURL)
-            задать("FoundationEssentials.URLQueryItem.==(URLQueryItem,URLQueryItem)", "Bool", "{ $0 == $1 } as @Sendable (URLQueryItem, URLQueryItem) -> Bool", .компонентыURL)
-            задать("FoundationEssentials.URLQueryItem.init(name:String,value:String?)", "URLQueryItem", "{ URLQueryItem(name: $0, value: $1) } as @Sendable (String, String?) -> URLQueryItem", .компонентыURL)
-            задать("FoundationEssentials.URLQueryItem.name(URLQueryItem)", "String", "{ $0.name } as @Sendable (URLQueryItem) -> String", .компонентыURL)
-            задать("FoundationEssentials.URLQueryItem.value(URLQueryItem)", "String?", "{ $0.value } as @Sendable (URLQueryItem) -> String?", .компонентыURL)
             задать("FoundationEssentials.URL.absoluteString(URL)", "String", "{ $0.absoluteString } as @Sendable (URL) -> String", .компонентыURL)
             задать("FoundationEssentials.URL.absoluteURL(URL)", "URL", "{ $0.absoluteURL } as @Sendable (URL) -> URL", .компонентыURL)
             задать("FoundationEssentials.URL.baseURL(URL)", "URL?", "{ $0.baseURL } as @Sendable (URL) -> URL?", .компонентыURL)

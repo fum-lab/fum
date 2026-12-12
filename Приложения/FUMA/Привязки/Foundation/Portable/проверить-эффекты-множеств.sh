@@ -8,6 +8,7 @@ exact=false
 if [[ ${1:-} == --по-сигнатурам ]]; then exact=true; shift; fi
 dir=$(dirname "$0")
 case "$family" in
+    UUID|URLQueryItem|URLComponents) fixture="$dir"; exact=true; value=явные-компоненты-URL; mutation=изменение-компонентов-URL ;;
     IndexSet) fixture="$dir/Индексы"; value=значение-множества-индексов; mutation=изменение-множества-индексов ;;
     CharacterSet) fixture="$dir/Наборы-символов"; value=значение-набора-символов; mutation=изменение-набора-символов ;;
     Decimal) fixture="$dir/Десятичные"; value=десятичное-значение; mutation=изменение-десятичного ;;
@@ -21,7 +22,14 @@ case "$family" in
 esac
 prefix="Foundation.$family."
 keys=$(jq -ces 'map(.["операция"]) | unique' "$fixture/проверка.jsonl")
-if [[ $family == DateSymbols ]]; then
+if [[ $fixture == "$dir" ]]; then
+    case "$family" in
+        UUID) count=12; value=явное-значение-UUID ;;
+        URLQueryItem) count=8 ;;
+        URLComponents) count=44 ;;
+    esac
+    keys=$(jq -ce --arg prefix "$prefix" --argjson count "$count" 'map(select(startswith($prefix))) | select(length == $count)' <<< "$keys")
+elif [[ $family == DateSymbols ]]; then
     keys=$(jq -ce --rawfile types "$fixture/константы.txt" '
       ($types | split("\n") | map(select(length > 0)) | INDEX(.)) as $owners |
       select(($owners | length) == 27) |
@@ -105,7 +113,15 @@ jq -cn --arg prefix "$prefix" --argjson keys "$keys" --argjson exact "$exact" '
     end) and
     ($pages | map(.["функции"][]) | (map(.["операция"]) | sort) == $keys and
       all(.[]; .["эффекты"] as $effect |
-        if $family == "DateFormats" then
+        if ($family | IN("UUID","URLQueryItem","URLComponents")) then
+          $effect == (.["операция"] |
+            if . == "Foundation.UUID.init()" then
+              {"чистота":"нечистая","вводВывод":"чтение-системной-случайности","состояние":"внешнее","основание":"генерация-UUID"}
+            elif contains(".hashValue(") then process_read("хеш-" + $family)
+            elif endswith(" set") then
+              {"чистота":"нечистая","вводВывод":"нет","состояние":"изменение-первого-аргумента","основание":$mutation}
+            else pure($value) end)
+        elif $family == "DateFormats" then
           $effect == (.["операция"] | ltrimstr("Foundation.Date.") |
             if contains(".hashValue(") then process_read("хеш-символа-формата-Date")
             elif startswith("RelativeFormatStyle.format(") then
