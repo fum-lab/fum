@@ -57,7 +57,39 @@ swift test --package-path 'Прототипы/память-структурир�
 Файловая проба отдельно восстановила ожидаемые поколения образа
 после пяти точек прерывания записи.
 
+## Проверка штатного каталога на macOS
+
+На ревизии `5c133103fb8df1fc5f8d602b87289986b691cab6` собран штатный
+`fum` на macOS 27.3 ARM64 с Apple Swift 6.4.4. Сборка заняла 454 с.
+SHA-256 бинарника — `77e5aa4b3f0e8fd76364cdc0d50d276a1c93d3bdaf198786a76a9d628b626e19`.
+Для каждой группы свежий вывод транслятора совпал с сохранённым
+Swift-исходником побайтно. Штатный рантайм и исполняемые файлы Swift
+дали по 819 ответов, совпавших с закреплёнными ожиданиями после
+исключения идентификатора процесса. Среди ответов было 23 ожидаемых
+отказа. Проверены повторное чтение изменённой ячейки и продолжение потока.
+
+| Группа | Вызовы | Полный прогон без сборки `fum`, с |
+| --- | ---: | ---: |
+| Effects | 8 | 11,10 |
+| Availability | 22 | 8,16 |
+| Text | 58 | 8,13 |
+| Vector | 26 | 8,07 |
+| Mutation | 705 | 10,41 |
+
+Из корня FUM с настроенными [mpv и libarchive](../../../Приложения/FUMA/macOS/README.md#зависимости-и-сборка)
+укажите абсолютный каталог SwiftPM в `build`. Путь к продукту выводит
+`swift build --show-bin-path` с тем же каталогом сборки.
+
+```bash
+set -e
+bash Приложения/FUMA/macOS/script/собрать.sh "$build" debug fum --jobs 2
+fum="$(swift build --package-path Приложения/FUMA/macOS --scratch-path "$build" --show-bin-path)/fum"
+for группа in Effects Availability Text Vector Mutation; do
+  /usr/bin/time -p bash Приложения/FUMA/Привязки/проверить-перевод.sh "$fum" Swift "$группа"
+done
+```
+
 <!-- FUM-MD-RECENCY:BEGIN -->
-<!-- last-content-edit: 2026-12-12 17:51:40 MSK -->
-<!-- content-sha256: sha256:c18bcd4bd1f622ef39e3f83809c4892a2ce52df4d936880db6f252dcbe864011 -->
+<!-- last-content-edit: 2026-12-12 18:02:29 MSK -->
+<!-- content-sha256: sha256:fde57ec8dac708450e7429b21637d830597108d239899df015a1f5bb0ddf6e6b -->
 <!-- FUM-MD-RECENCY:END -->
