@@ -303,6 +303,57 @@ live_vz_files=(window vz guest.Image seed.raw option-keyboard.json)
 
 run_scenario() {
 case "${1:-}" in
+    --vz-проверить-аккорд-сеанса)
+        [[ $# == 2 && $2 == /* && -d $2 ]] || exit 2
+        session=$2
+        if ! cmp -s "$session/live.raw" "$session/replay.raw" ||
+           ! cmp -s "$session/live.raw" "$session/unix.raw"; then
+            printf 'Для проверки аккорда нужны три побайтно совпадающих диска.\n' >&2
+            exit 65
+        fi
+        /usr/bin/perl -e '
+            sub disk {
+                open my $file, "<:raw", shift or die "Не удалось открыть диск\n";
+                local $/;
+                my $bytes = <$file>;
+                die "Неверный размер диска\n" unless length($bytes) == 4096;
+                return $bytes;
+            }
+            my ($seed, $live) = map { disk($_) } @ARGV;
+            my $empty = ("\0" x 512) . pack("Q<3", 0, 1, 1) . ("\0" x 3560);
+            die "Нужна исходная пустая полоса\n" unless $seed eq $empty;
+            my $prefix = "FUMAINP2" . pack("Q<", 7);
+            die "Ожидалось семь отчётов аккорда и контрольного символа\n"
+                unless substr($live, 0, 16) eq $prefix;
+
+            my %mask_for;
+            for my $mask (0 .. 7) {
+                my @keys = ((($mask & 4) ? (13) : ()), (($mask & 1) ? (44) : ()));
+                my @payload = (($mask & 2) ? 8 : 0, 0, @keys, (0) x (6 - @keys));
+                $mask_for{pack("Q<C8", 0, @payload)} = $mask;
+            }
+            my @masks = map {
+                $mask_for{substr($live, 16 + 16 * $_, 16)} // die "Неверный отчёт клавиатуры\n"
+            } 0 .. 5;
+            die "Отчёты не подтверждают вход в аккорд\n"
+                unless $masks[0] == 1 && $masks[1] == 3 && $masks[2] == 7;
+            for my $index (3 .. 5) {
+                my ($old, $next) = @masks[$index - 1, $index];
+                my $removed = $old ^ $next;
+                die "Ожидалось отпускание одной клавиши\n"
+                    unless ($old & $next) == $next && ($removed == 1 || $removed == 2 || $removed == 4);
+            }
+            die "Ожидался контрольный символ x\n"
+                unless substr($live, 112, 16) eq pack("Q<2", 2, 0x78);
+
+            my $snapshot = pack("Q<3C", 0, 1, 1, 2) . "\nx" . ("\0" x 485);
+            substr($snapshot, 468, 1) = pack("C", 3);
+            my $expected = substr($live, 0, 128) . ("\0" x 384) . substr($seed, 512, 512)
+                         . $snapshot . ("\0" x 2560);
+            die "Снимок не совпадает с одним LF и символом x\n" unless $live eq $expected;
+        ' "$session/seed.raw" "$session/live.raw" || exit 65
+        printf 'FUMA:VZ:CHORD:OK\n'
+        ;;
     --vz-запустить-живой-сеанс)
         [[ $# == 2 && $2 == /* && -d $2 ]] || exit 2
         prepared=$(cd "$2" && pwd -P)
