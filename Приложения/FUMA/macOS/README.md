@@ -120,6 +120,18 @@ bash Приложения/FUMA/Симуляторы/ARM64/проверить.sh 
   --vz-сверить-историю-unix "$абсолютный_каталог_истории"
 ```
 
+Чтобы продолжить последнюю подтверждённую полосу в Apple VM,
+экспортируйте новый стартовый диск. Экспорт сверяет всю историю и
+записывает снимок во второй сектор. Apple VM работает с копией
+этого диска.
+
+```bash
+"$app/Contents/MacOS/fum-text-window" --экспорт-диска-fumos-unix \
+  --история "$абсолютный_каталог_истории" > "$новый_абсолютный_диск"
+bash Приложения/FUMA/Симуляторы/ARM64/проверить.sh \
+  --vz-живой-сеанс "$новый_абсолютный_диск"
+```
+
 Сеанс редактора FUMOS в Apple VM открывается отдельной командой
 из корня репозитория.
 
@@ -323,6 +335,6 @@ OpenGL.framework явно линкуется в SwiftPM и Xcode; обычный
 Механизм зависимости описан в [документации SwiftPM](https://github.com/swiftlang/swift-package-manager/blob/main/Sources/PackageManagerDocs/Documentation.docc/Dependencies/AddingSystemLibraryDependency.md). Машинные значения Xcode передаются снаружи; [xcconfig](https://developer.apple.com/documentation/xcode/adding-a-build-configuration-file-to-your-project) самостоятельно shell-команды не исполняет.
 
 <!-- FUM-MD-RECENCY:BEGIN -->
-<!-- last-content-edit: 2026-12-12 13:22:42 MSK -->
-<!-- content-sha256: sha256:2b2e3b738aeaa5c58641c823be7b014c8ebec7a7f1788e97e1890bef1a85e4f0 -->
+<!-- last-content-edit: 2026-12-12 13:24:10 MSK -->
+<!-- content-sha256: sha256:913c8a5cf7a176d0123ac8b858e908d1b6dc50a30d18234a30d69db10a95e48c -->
 <!-- FUM-MD-RECENCY:END -->

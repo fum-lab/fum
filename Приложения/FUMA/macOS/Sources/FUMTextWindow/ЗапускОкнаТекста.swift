@@ -16,14 +16,22 @@ enum ЗапускОкнаТекста {
 
     @MainActor static func main() async {
         let аргументы = Array(CommandLine.arguments.dropFirst())
-        if аргументы.first == "--сверить-историю-fumos-unix" {
+        let экспорт = аргументы.first == "--экспорт-диска-fumos-unix"
+        if аргументы.first == "--сверить-историю-fumos-unix" || экспорт {
             do {
                 guard аргументы.count == 3, аргументы[1] == "--история", аргументы[2].hasPrefix("/"),
                       let исполнитель = Bundle.main.url(forAuxiliaryExecutable: "fum-replay-input")
                 else { throw ПотокВводаFUMOS.Отказ.неверныйЗапрос }
                 let каталог = URL(filePath: аргументы[2], directoryHint: .isDirectory)
-                let записей = try await ОкноВводаFUMOS.сверитьИсторию(каталог: каталог, исполнитель: исполнитель)
-                print("FUMA:UNIX:INPUT:HISTORY:OK \(записей)")
+                let итог = try await ОкноВводаFUMOS.сверитьИсторию(каталог: каталог, исполнитель: исполнитель)
+                if экспорт {
+                    var диск = Data(repeating: 0, count: 512)
+                    диск.append(итог.снимок)
+                    диск.append(Data(repeating: 0, count: 3072))
+                    try FileHandle.standardOutput.write(contentsOf: диск)
+                } else {
+                    print("FUMA:UNIX:INPUT:HISTORY:OK \(итог.записей)")
+                }
             } catch let отказ as ОкноВводаFUMOS.НесовпадениеИстории {
                 FileHandle.standardError.write(Data("История FUMOS: запись \(отказ.номер), \(отказ.причина)\n".utf8))
                 exit(2)

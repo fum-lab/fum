@@ -140,7 +140,7 @@ final class ОкноВводаFUMOS: NSWindowController, NSWindowDelegate, NSApp
         let причина: any Error
     }
 
-    static func сверитьИсторию(каталог: URL, исполнитель: URL) async throws -> Int {
+    static func сверитьИсторию(каталог: URL, исполнитель: URL) async throws -> (записей: Int, снимок: Data) {
         let журнал = try ЖурналВводаFUMOS(каталог: каталог)
         let поток = try ПотокВводаFUMOS(исполнитель: исполнитель)
         var снимок = пустойСнимок
@@ -153,7 +153,7 @@ final class ОкноВводаFUMOS: NSWindowController, NSWindowDelegate, NSApp
             }
         }
         await поток.закрыть()
-        return журнал.количествоЗаписей
+        return (журнал.количествоЗаписей, снимок)
     }
 
     private static func прочитатьСнимок(_ снимок: Data) throws -> (текст: String, каретка: Int) {
