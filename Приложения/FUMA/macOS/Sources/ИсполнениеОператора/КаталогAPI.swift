@@ -198,7 +198,7 @@ struct КаталогAPI: Sendable {
         case деление(возможенВыходЗаДиапазон: Bool), разборЦелого, арифметикаВещественных(String), изменениеВещественного, правилоОкругления, арифметикаИндексов, явныйИнтервалDate, явныйUUID, компонентыURL
         case постоянныйКлючРесурса, хешКлючаРесурса, сохранённыеСвойстваРесурса
         case значениеКлючаРесурса, ресурсКомплекта, хешМножестваИндексов
-        case символФорматаДаты, хешСимволаФорматаДаты, настройкиISO8601, изменениеISO8601
+        case изменениеСтрокиФормата, изменениеНастроекДаты, символФорматаДаты, хешСимволаФорматаДаты, настройкиISO8601, изменениеISO8601
         case значениеКодаОшибкиURL, хешКодаОшибкиURL
         case значениеПутиИндексов, изменениеПутиИндексов, хешПутиИндексов, перемешиваниеПутиИндексов
         case чтениеПоляДаты, записьПоляДаты, значениеПеречисленияКалендаря
@@ -281,6 +281,10 @@ struct КаталогAPI: Sendable {
                 признаки = ("нечистая", "нет", "изменение-первого-аргумента", "изменение-интервала-Date")
             case .хешДаты:
                 признаки = ("нечистая", "чтение-состояния-процесса", "нет", "хеш-Date")
+            case .изменениеСтрокиФормата:
+                признаки = ("нечистая", "нет", "изменение-первого-аргумента", "изменение-строки-формата-Date")
+            case .изменениеНастроекДаты:
+                признаки = ("нечистая", "чтение-состояния-процесса", "изменение-первого-аргумента", "форматирование-Date")
             case .форматированиеДаты:
                 признаки = ("нечистая", "чтение-состояния-процесса", "нет", "форматирование-Date")
             case .изменениеДаты:
@@ -460,39 +464,123 @@ struct КаталогAPI: Sendable {
                 задать("Foundation.\(час).\(поле)(clock:\(час).Clock,hourCycle:\(час).HourCycle)", час,
                        "{ \(час).\(поле)(clock: $0, hourCycle: $1) } as @Sendable (\(час).Clock, \(час).HourCycle) -> \(час)", .символФорматаДаты)
             }
-            for (тип, результат) in [(формат, "String"), ("\(формат).Attributed", "AttributedString")] {
+            let дословный = "Date.VerbatimFormatStyle"
+            let опорный = "Date.AnchoredRelativeFormatStyle"
+            let относительный = "Date.RelativeFormatStyle"
+            let интервальный = "Date.IntervalFormatStyle"
+            let разбор = "Date.ParseStrategy"
+            let строка = "Date.FormatString"
+            let вставка = "\(строка).StringInterpolation"
+            let стили = [формат, "\(формат).Attributed", дословный, "\(дословный).Attributed", опорный]
+            for тип in стили + [относительный, интервальный, разбор, "Date.ComponentsFormatStyle"] {
                 let имя = "Foundation.\(тип)"
                 for знак in ["==", "!="] {
                     задать("\(имя).\(знак)(\(тип),\(тип))", "Bool",
                            "{ $0 \(знак) $1 } as @Sendable (\(тип), \(тип)) -> Bool", .форматированиеДаты)
                 }
                 задать("\(имя).hashValue(\(тип))", "Int", "{ $0.hashValue } as @Sendable (\(тип)) -> Int", .хешСимволаФорматаДаты)
+            }
+            for тип in стили {
+                let имя = "Foundation.\(тип)"
                 for метод in ["input", "discreteInput"] {
                     for метка in ["before", "after"] {
                         задать("\(имя).\(метод)(\(тип),\(метка):Date)", "Date?",
                                "{ $0.\(метод)(\(метка): $1) } as @Sendable (\(тип), Date) -> Date?", .форматированиеДаты)
                     }
                 }
-                for поле in ["day", "dayOfYear", "era", "hour", "minute", "month", "quarter", "second", "secondFraction",
-                             "timeZone", "week", "weekday", "year", "locale", "format"] {
-                    let символ = "\(формат).Symbol.\(поле.prefix(1).uppercased())\(поле.dropFirst())"
-                    let вход = поле == "locale" ? "Locale" : поле == "format" ? "Date" : символ
-                    let выход = поле == "format" ? результат : тип
-                    задать("\(имя).\(поле)(\(тип),\(вход))", выход,
-                           "{ $0.\(поле)($1) } as @Sendable (\(тип), \(вход)) -> \(выход)", .форматированиеДаты)
+            }
+            for тип in стили + [относительный, интервальный] {
+                func вызов(_ поле: String, _ вход: String, _ выход: String, _ эффект: Эффект = .форматированиеДаты) {
+                    задать("Foundation.\(тип).\(поле)(\(тип),\(вход))", выход,
+                           "{ $0.\(поле)($1) } as @Sendable (\(тип), \(вход)) -> \(выход)", эффект)
+                }
+                вызов("locale", "Locale", тип)
+                if тип != интервальный {
+                    вызов("format", "Date", тип.hasSuffix(".Attributed") ? "AttributedString" : "String",
+                          тип == относительный ? .часы : .форматированиеДаты)
+                }
+                if тип == формат || тип == "\(формат).Attributed" {
+                    for поле in ["day", "dayOfYear", "era", "hour", "minute", "month", "quarter", "second", "secondFraction",
+                                 "timeZone", "week", "weekday", "year"] {
+                        вызов(поле, "\(формат).Symbol.\(поле.prefix(1).uppercased())\(поле.dropFirst())", тип)
+                    }
                 }
             }
-            for (поле, тип) in [("attributedStyle", "\(формат).Attributed"), ("calendar", "Calendar"),
-                                ("capitalizationContext", "FormatStyleCapitalizationContext"), ("locale", "Locale"),
-                                ("parseStrategy", формат), ("timeZone", "TimeZone")] {
-                задать("Foundation.\(формат).\(поле)(\(формат))", тип,
-                       "{ $0.\(поле) } as @Sendable (\(формат)) -> \(тип)", .форматированиеДаты)
+            let контекст = "FormatStyleCapitalizationContext"
+            let календарь = ("calendar", "Calendar")
+            let зона = ("timeZone", "TimeZone")
+            let локаль = ("locale", "Locale")
+            let контекстПоля = ("capitalizationContext", контекст)
+            let оформление = [календарь, локаль, контекстПоля]
+            func свойства(_ тип: String, _ поля: [(String, String)]) {
+                for (поле, выход) in поля {
+                    задать("Foundation.\(тип).\(поле)(\(тип))", выход,
+                           "{ $0.\(поле) } as @Sendable (\(тип)) -> \(выход)", .форматированиеДаты)
+                }
             }
-            задать("Foundation.\(формат).dateTime()", формат, "{ \(формат).dateTime } as @Sendable () -> \(формат)", .форматированиеДаты)
-            задать("Foundation.\(формат).parse(\(формат),String) throws", "Date",
-                   "{ try $0.parse($1) } as @Sendable (\(формат), String) throws -> Date", .форматированиеДаты)
-            задать("Foundation.\(формат).init(date:\(формат).DateStyle?,time:\(формат).TimeStyle?,locale:Locale,calendar:Calendar,timeZone:TimeZone,capitalizationContext:FormatStyleCapitalizationContext)", формат,
-                   "{ \(формат)(date: $0, time: $1, locale: $2, calendar: $3, timeZone: $4, capitalizationContext: $5) } as @Sendable (\(формат).DateStyle?, \(формат).TimeStyle?, Locale, Calendar, TimeZone, FormatStyleCapitalizationContext) -> \(формат)", .форматированиеДаты)
+            свойства(формат, оформление + [зона, ("attributedStyle", "\(формат).Attributed"), ("parseStrategy", формат)])
+            свойства(дословный, [календарь, зона, ("locale", "Locale?"), ("attributedStyle", "\(дословный).Attributed"), ("parseStrategy", разбор)])
+            свойства(опорный, оформление + [("anchor", "Date")])
+            свойства(интервальный, [календарь, зона, локаль])
+            свойства(разбор, [календарь, зона, ("locale", "Locale?"), ("format", "String"), ("isLenient", "Bool"), ("twoDigitStartDate", "Date")])
+            let представление = [("presentation", "\(относительный).Presentation"), ("unitsStyle", "\(относительный).UnitsStyle")]
+            свойства(относительный, оформление + представление)
+            for (поле, вход) in оформление {
+                задать("Foundation.\(опорный).\(поле)(\(опорный),\(вход)) set", "Void",
+                       "{ $0.\(поле) = $1 } as @Sendable (inout \(опорный), \(вход)) -> Void", .изменениеНастроекДаты, изменяет: true)
+            }
+            for (тип, поле) in [(формат, "dateTime"), (интервальный, "interval")] {
+                задать("Foundation.\(тип).\(поле)()", тип, "{ \(тип).\(поле) } as @Sendable () -> \(тип)", .форматированиеДаты)
+            }
+            for поле in ["day", "minute", "second", "year"] {
+                задать("Foundation.\(интервальный).\(поле)(\(интервальный))", интервальный,
+                       "{ $0.\(поле)() } as @Sendable (\(интервальный)) -> \(интервальный)", .форматированиеДаты)
+            }
+            for тип in [формат, разбор] {
+                задать("Foundation.\(тип).parse(\(тип),String) throws", "Date",
+                       "{ try $0.parse($1) } as @Sendable (\(тип), String) throws -> Date", .форматированиеДаты)
+            }
+            func создание(_ тип: String, _ метод: String, _ поля: [(String, String)], _ эффект: Эффект = .форматированиеДаты) {
+                let ключ = поля.map { ($0.0.isEmpty ? "" : $0.0 + ":") + $0.1 }.joined(separator: ",")
+                let вход = поля.map { $0.1 }.joined(separator: ", ")
+                let значения = поля.enumerated().map { номер, поле in
+                    (поле.0.isEmpty ? "" : поле.0 + ": ") + "$\(номер)"
+                }.joined(separator: ", ")
+                let вызов = метод == "init" ? тип : "\(тип).\(метод)"
+                задать("Foundation.\(тип).\(метод)(\(ключ))", тип,
+                       "{ \(вызов)(\(значения)) } as @Sendable (\(вход)) -> \(тип)", эффект)
+            }
+            let дата = "\(формат).DateStyle"
+            let время = "\(формат).TimeStyle"
+            let параметры = [локаль, зона, ("calendar", "Calendar?")]
+            let шаблон = ("format", строка)
+            let язык = ("locale", "Locale?")
+            let началоВека = ("twoDigitStartDate", "Date")
+            создание(формат, "init", [("date", дата + "?"), ("time", время + "?"), локаль, календарь, зона, контекстПоля])
+            создание(относительный, "init", представление + [локаль, календарь, контекстПоля])
+            создание(относительный, "relative", представление)
+            создание(дословный, "init", [шаблон, язык, зона, календарь])
+            создание(дословный, "verbatim", [("", строка), язык, зона, календарь])
+            создание(разбор, "date", [("", дата)] + параметры)
+            создание(разбор, "date", [шаблон] + параметры + [началоВека])
+            создание(разбор, "dateTime", [("date", дата), ("time", время)] + параметры)
+            создание(разбор, "fixed", [шаблон, зона, язык])
+            создание(разбор, "init", [шаблон, язык, зона, календарь, ("isLenient", "Bool"), началоВека])
+            описатьСимвол(строка, [], знаки: ["==", "!="])
+            создание(строка, "init", [("stringLiteral", "String")], .символФорматаДаты)
+            создание(строка, "init", [("stringInterpolation", вставка)], .символФорматаДаты)
+            создание(вставка, "init", [("literalCapacity", "Int"), ("interpolationCount", "Int")], .символФорматаДаты)
+            for поле in ["String", "CyclicYear", "Day", "DayOfYear", "DayPeriod", "Era", "Minute", "Month", "Quarter",
+                         "Second", "SecondFraction", "StandaloneMonth", "StandaloneQuarter", "StandaloneWeekday",
+                         "TimeZone", "VerbatimHour", "Week", "Weekday", "Year", "YearForWeekOfYear"] {
+                let литерал = поле == "String"
+                let вход = литерал ? поле : "\(формат).Symbol.\(поле)"
+                let метод = литерал ? "appendLiteral" : "appendInterpolation"
+                let имя = поле == "VerbatimHour" ? "hour" : поле.prefix(1).lowercased() + поле.dropFirst()
+                let метка = литерал ? "" : имя + ": "
+                задать("Foundation.\(вставка).\(метод)(\(вставка),\(вход)) mutating", "Void",
+                       "{ $0.\(метод)(\(метка)$1) } as @Sendable (inout \(вставка), \(вход)) -> Void", .изменениеСтрокиФормата, изменяет: true)
+            }
             let стиль = "Date.ISO8601FormatStyle"
             func правилоISO(_ ключ: String, _ тип: String, _ входы: String, _ тело: String,
                             _ эффект: Эффект = .настройкиISO8601) {
@@ -530,7 +618,7 @@ struct КаталогAPI: Sendable {
                 правилоISO("\(метод)(\(стиль))", стиль, стиль, "$0.\(метод)()")
             }
             правилоISO("iso8601()", стиль, "", стиль + ".iso8601")
-            let зона = ("timeZone", "TimeZone"), доли = ("includingFractionalSeconds", "Bool")
+            let доли = ("includingFractionalSeconds", "Bool")
             let датаISO = Array(поляISO.prefix(2))
             let конструкторыISO: [(String, [(String, String)])] = [
                 ("init", поляISO + [доли, зона]), ("init", датаISO + [зона]),

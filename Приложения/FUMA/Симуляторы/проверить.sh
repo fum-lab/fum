@@ -301,7 +301,7 @@ extra+=(-D FUMA_PORTABLE "$portable/ПереносимыеТипы.swift" "$src/
 xcrun --sdk "$sdk" swiftc "${flags[@]}" -D FUMA_TUPLES "${extra[@]}" "$src"/{КаталогAPI,КортежиSwift,ДиапазоныТекста,ВыделениеТекста,ПотокНативныхВызовов}.swift "$b"/{ПривязкиAPI,Минимум,main}.swift -o "$dir/fum"
 if [[ -z ${2:-} || ${2:-} == --переносимые-типы || ${2:-} == --эффекты-foundation ]]; then
   values=Приложения/FUMA/Привязки/Foundation/Portable
-  for family in DateStyle Date DateInterval DateSymbols ISO8601 CharacterSet IndexSet DateComponents IndexPath Decimal URLError; do
+  for family in DateFormats DateStyle Date DateInterval DateSymbols ISO8601 CharacterSet IndexSet DateComponents IndexPath Decimal URLError; do
     bash "$values/проверить-эффекты-множеств.sh" "$dir/$program" "$family" xcrun simctl spawn -s "$id"
     echo "$runtime $v Foundation/$family эффекты OK"
   done
