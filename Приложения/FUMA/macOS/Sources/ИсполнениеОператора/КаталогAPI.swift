@@ -200,7 +200,7 @@ struct КаталогAPI: Sendable {
         case значениеКлючаРесурса, ресурсКомплекта, хешМножестваИндексов
         case значениеКодаОшибкиURL, хешКодаОшибкиURL
         case значениеПутиИндексов, изменениеПутиИндексов, хешПутиИндексов, перемешиваниеПутиИндексов
-        case чтениеПоляДаты, записьПоляДаты
+        case чтениеПоляДаты, записьПоляДаты, значениеПеречисленияКалендаря
         case десятичноеЗначение, изменениеДесятичного
         case данныеЧасовыхПоясов, настройкиКалендаря
         case значениеНабораСимволов, изменениеНабораСимволов
@@ -306,6 +306,8 @@ struct КаталогAPI: Sendable {
                 признаки = ("нечистая", "чтение-состояния-процесса", "нет", "хеш-пути-индексов")
             case .перемешиваниеПутиИндексов:
                 признаки = ("нечистая", "чтение-системной-случайности", "изменение-первого-аргумента", "перемешивание-пути-индексов")
+            case .значениеПеречисленияКалендаря:
+                признаки = ("чистая", "нет", "нет", "значение-перечисления-Calendar")
             case .чтениеПоляДаты:
                 признаки = ("чистая", "нет", "нет", "чтение-поля-DateComponents")
             case .записьПоляДаты:
@@ -387,9 +389,26 @@ struct КаталогAPI: Sendable {
                 таблица[имя] = Правило(тип: тип, выражение: выражение,
                                        изменяет: изменяет, эффект: эффект)
             }
-            for поле in ["era", "year", "month", "day", "dayOfYear", "hour", "minute", "second",
-                         "nanosecond", "weekday", "weekdayOrdinal", "quarter", "weekOfMonth",
-                         "weekOfYear", "yearForWeekOfYear", "isLeapMonth"] {
+            let поляДаты = ["era", "year", "month", "day", "dayOfYear", "hour", "minute", "second",
+                            "nanosecond", "weekday", "weekdayOrdinal", "quarter", "weekOfMonth",
+                            "weekOfYear", "yearForWeekOfYear", "isLeapMonth"]
+            let календари = ["bangla", "buddhist", "chinese", "coptic", "dangi", "ethiopicAmeteAlem",
+                             "ethiopicAmeteMihret", "gregorian", "gujarati", "hebrew", "indian", "islamic",
+                             "islamicCivil", "islamicTabular", "islamicUmmAlQura", "iso8601", "japanese",
+                             "kannada", "malayalam", "marathi", "odia", "persian", "republicOfChina",
+                             "tamil", "telugu", "vietnamese", "vikram"]
+            let компоненты = поляДаты + ["calendar", "timeZone", "isRepeatedDay"]
+            for (тип, значения) in [("Calendar.Component", компоненты), ("Calendar.Identifier", календари)] {
+                for значение in значения {
+                    задать("Foundation.\(тип).\(значение)()", тип,
+                           "{ \(тип).\(значение) } as @Sendable () -> \(тип)", .значениеПеречисленияКалендаря)
+                }
+                for знак in ["==", "!="] {
+                    задать("Foundation.\(тип).\(знак)(\(тип),\(тип))", "Bool",
+                           "{ $0 \(знак) $1 } as @Sendable (\(тип), \(тип)) -> Bool", .значениеПеречисленияКалендаря)
+                }
+            }
+            for поле in поляДаты {
                 let тип = поле == "isLeapMonth" ? "Bool?" : "Int?"
                 let имя = "Foundation.DateComponents.\(поле)"
                 задать(имя + "(DateComponents)", тип,

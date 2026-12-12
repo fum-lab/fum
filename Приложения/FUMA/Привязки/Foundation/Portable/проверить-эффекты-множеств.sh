@@ -29,7 +29,10 @@ jq -cn --arg prefix "$prefix" --argjson keys "$keys" --argjson exact "$exact" '
     def pure($reason):
       {"чистота":"чистая","вводВывод":"нет","состояние":"нет","основание":$reason};
     def calendar_effect:
-      if startswith("Foundation.DateComponents.") and endswith(" set") then
+      if test("^Foundation[.]Calendar[.](Component|Identifier)[.][a-zA-Z0-9]+[(][)]$") or
+         test("^Foundation[.]Calendar[.](Component|Identifier)[.](!=|==)[(]") then
+        pure("значение-перечисления-Calendar")
+      elif startswith("Foundation.DateComponents.") and endswith(" set") then
         {"чистота":"нечистая","вводВывод":"нет","состояние":"изменение-первого-аргумента","основание":"запись-поля-DateComponents"}
       elif test("^Foundation[.]DateComponents[.](era|year|month|day|hour|minute|second|nanosecond|weekday|weekdayOrdinal|quarter|weekOfMonth|weekOfYear|yearForWeekOfYear|dayOfYear|isLeapMonth)[(]DateComponents[)]$") then
         pure("чтение-поля-DateComponents")
