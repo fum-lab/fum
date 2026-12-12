@@ -50,6 +50,9 @@ ffmpeg -v error -f lavfi -i 'color=c=red:s=16x16:r=4:d=1' \
     -filter_complex '[0:v][1:v]concat=n=2:v=1:a=0' -threads 1 -c:v libx264 \
     -pix_fmt yuv420p -movflags +faststart "$2/ресурс.mp4"
 video_address=$(import_resource "$2/history" "$2/ресурс.mp4")
+ffmpeg -v error -f lavfi -i 'sine=frequency=440:sample_rate=44100:duration=1' \
+    -threads 1 -c:a flac "$2/ресурс.flac"
+audio_address=$(import_resource "$2/history" "$2/ресурс.flac")
 {
     offer 0 21 text/plain 'Первый результат'
     offer 1 20 text/plain 'Запоздалый результат'
@@ -61,7 +64,9 @@ video_address=$(import_resource "$2/history" "$2/ресурс.mp4")
       {"предложение":{"основание":1,"запрос":21,"ресурс":{"адрес":$address,"формат":"image/png"}}}'
     jq -cn --arg address "$video_address" '
       {"предложение":{"основание":2,"запрос":21,"ресурс":{"адрес":$address,"формат":"video/mp4"}}}'
-    offer 3 21 text/plain $'Исправленный результат\n'
+    jq -cn --arg address "$audio_address" '
+      {"предложение":{"основание":3,"запрос":21,"ресурс":{"адрес":$address,"формат":"audio/flac"}}}'
+    offer 4 21 text/plain $'Исправленный результат\n'
 } > "$2/предложения.jsonl"
 
 "$editor" --проверить-результат-fumos-unix --история "$2/history" \
@@ -75,7 +80,8 @@ jq -se '. == [
     {"отказ":"отказ-кадра-metal"},
     {"редакция":2},
     {"редакция":3},
-    {"редакция":4}
+    {"редакция":4},
+    {"редакция":5}
 ]' "$2/квитанции.jsonl" >/dev/null
 "$editor" --сверить-историю-fumos-unix --история "$2/history" |
     cmp <(printf 'FUMA:UNIX:INPUT:HISTORY:OK 21\n') -
@@ -84,8 +90,12 @@ jq -se '. == [
 shopt -s nullglob
 revisions=("$2/history"/холст-*.json)
 graphs=("$2/history"/граф-холста-*.json)
-[[ ${#revisions[@]} == 4 && ${#graphs[@]} == 1 ]]
-cp -R "$2/history" "$2/video-history"
+[[ ${#revisions[@]} == 5 && ${#graphs[@]} == 1 ]]
+cp -R "$2/history" "$2/audio-history"
+mv "$2/audio-history/$(basename "${revisions[4]}")" "$2/после-аудио.json"
+"$editor" --проверить-восстановление-аудио-fumos-unix --история "$2/audio-history" |
+    cmp <(printf 'FUMA:UNIX:CANVAS:FLAC:RESTORE:OK\n') -
+cp -R "$2/audio-history" "$2/video-history"
 mv "$2/video-history/$(basename "${revisions[3]}")" "$2/после-видео.json"
 "$editor" --проверить-восстановление-видео-fumos-unix --история "$2/video-history" |
     cmp <(printf 'FUMA:UNIX:CANVAS:VIDEO:RESTORE:OK\n') -
