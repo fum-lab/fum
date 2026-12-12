@@ -1,5 +1,6 @@
 import AppKit
 import Carbon.HIToolbox
+import IOKit.hidsystem
 import os
 import Virtualization
 
@@ -185,8 +186,10 @@ private final class InputView: NSView {
     override func keyUp(with event: NSEvent) { handle(event, pressed: false) }
 
     override func flagsChanged(with event: NSEvent) {
-        guard keyboard, event.keyCode == 55 else { return }
-        let pressed = event.modifierFlags.contains(.command)
+        guard keyboard, event.keyCode == kVK_Command else { return }
+        let sides = event.modifierFlags.rawValue & UInt(NX_DEVICELCMDKEYMASK | NX_DEVICERCMDKEYMASK)
+        let pressed = sides & UInt(NX_DEVICELCMDKEYMASK) != 0
+            || (sides == 0 && event.modifierFlags.contains(.command))
         guard command != pressed else { return }
         command = pressed
         emitReport()
@@ -339,6 +342,19 @@ struct KeyboardProbe {
         let expected = [0x34, 0x34, 0x451].flatMap(textReport) + spaceDown + released
             + [0x20, 0x6a].flatMap(textReport)
         guard device.receivedReports == Data(expected) else { throw ProbeError.event }
+
+        let command = NSEvent.ModifierFlags.command.rawValue
+        let left = UInt(NX_DEVICELCMDKEYMASK), right = UInt(NX_DEVICERCMDKEYMASK)
+        for (code, flags) in [(kVK_Command, command | left), (kVK_RightCommand, command | left | right),
+                              (kVK_Command, command | right), (kVK_RightCommand, 0)] {
+            guard let event = NSEvent.keyEvent(with: .flagsChanged, location: .zero,
+                modifierFlags: NSEvent.ModifierFlags(rawValue: flags), timestamp: 0, windowNumber: 0,
+                context: nil, characters: "", charactersIgnoringModifiers: "", isARepeat: false,
+                keyCode: UInt16(code)) else { throw ProbeError.event }
+            view.flagsChanged(with: event)
+        }
+        let leftDown: [UInt8] = [0, 0, 0, 0, 0, 0, 0, 0, 8, 0, 0, 0, 0, 0, 0, 0]
+        guard device.receivedReports == Data(expected + leftDown + released) else { throw ProbeError.event }
         print("FUMA:VZ:TEXT:OK")
     }
 
