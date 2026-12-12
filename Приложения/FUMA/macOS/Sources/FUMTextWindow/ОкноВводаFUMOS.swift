@@ -1,6 +1,5 @@
 import AppKit
 import Carbon.HIToolbox
-import CryptoKit
 import FUMStructuringOperatorMemory
 import IOKit.hidsystem
 import ImageIO
@@ -381,10 +380,10 @@ final class ОкноВводаFUMOS: NSWindowController, NSWindowDelegate, NSApp
         guard let журнал else { return }
         let число = try журнал.редакцииХолста()
         guard число > 0 else { return }
-        var последнийПакет: ПакетРезультата?
+        var последнее: (формат: String, байты: Data)?
         var предыдущийЗапрос = 0
         let определение = try Self.байтыГрафаХолста()
-        let отпечаток = Self.отпечаток(определение)
+        let отпечаток = ЖурналВводаFUMOS.отпечаток(определение)
         let архивныйГраф = try журнал.графХолста(отпечаток: отпечаток)
         guard архивныйГраф == определение else { throw ПотокВводаFUMOS.Отказ.неверныйОтвет }
         let граф = try ОпределениеОператора.разобрать(архивныйГраф)
@@ -394,8 +393,7 @@ final class ОкноВводаFUMOS: NSWindowController, NSWindowDelegate, NSApp
             let запрос = предложение.запрос
             guard запись.редакция == редакция, запись.sha256Графа == отпечаток,
                   запрос >= предыдущийЗапрос, запрос <= редакцияЗапроса,
-                  let содержимое = запись.пакет.содержимое,
-                  предложение.ресурс.адрес == Self.адресРесурса(содержимое)
+                  let байты = try содержимоеРезультата(запись.пакет)
             else { throw ПотокВводаFUMOS.Отказ.неверныйОтвет }
             if запрос > 0 {
                 let снимокЗапроса = Data(try журнал.прочитать(запрос).suffix(512))
@@ -407,10 +405,11 @@ final class ОкноВводаFUMOS: NSWindowController, NSWindowDelegate, NSApp
             guard try Self.принять(предложение, редакция: редакция - 1, запрос: запрос, граф: граф).редакция == редакция
             else { throw ПотокВводаFUMOS.Отказ.неверныйОтвет }
             предыдущийЗапрос = запрос
-            последнийПакет = запись.пакет
+            последнее = (предложение.ресурс.формат, байты)
         }
-        guard let последнийПакет else { return }
-        предъявитьРезультат(try кадрРезультатаMetal(последнийПакет), текст: последнийПакет.текст, редакция: число)
+        guard let последнее else { return }
+        let кадр = try кадрРезультатаMetal(формат: последнее.формат, байты: последнее.байты)
+        предъявитьРезультат(кадр.изображение, текст: кадр.текст, редакция: число)
     }
 
     private static func байтыГрафаХолста() throws -> Data {
@@ -421,7 +420,7 @@ final class ОкноВводаFUMOS: NSWindowController, NSWindowDelegate, NSApp
 
     func обслужитьРезультатыХолста() async throws {
         let байтыГрафа = try Self.байтыГрафаХолста()
-        let sha256Графа = Self.отпечаток(байтыГрафа)
+        let sha256Графа = ЖурналВводаFUMOS.отпечаток(байтыГрафа)
         let граф = try ОпределениеОператора.разобрать(байтыГрафа)
         let декодировщик = JSONDecoder()
         let кодировщик = JSONEncoder()
@@ -442,12 +441,12 @@ final class ОкноВводаFUMOS: NSWindowController, NSWindowDelegate, NSApp
                     let ресурс = пакет.предложение.ресурс
                     if !["text/plain", "image/png"].contains(ресурс.формат) {
                         ответ = КвитанцияРезультата(отказ: "формат-не-предъявляется")
-                    } else if let содержимое = пакет.содержимое, Self.адресРесурса(содержимое) == ресурс.адрес {
-                        if let изображение = try? кадрРезультатаMetal(пакет) {
+                    } else if let байты = try? содержимоеРезультата(пакет) {
+                        if let кадр = try? кадрРезультатаMetal(формат: ресурс.формат, байты: байты) {
                             try журнал?.сохранитьГрафХолста(байтыГрафа, отпечаток: sha256Графа)
                             let запись = ЗаписьРезультата(редакция: редакция, sha256Графа: sha256Графа, пакет: пакет)
                             try журнал?.сохранитьРезультатХолста(кодировщик.encode(запись), редакция: редакция)
-                            предъявитьРезультат(изображение, текст: пакет.текст, редакция: редакция)
+                            предъявитьРезультат(кадр.изображение, текст: кадр.текст, редакция: редакция)
                             ответ = переход
                         } else {
                             ответ = КвитанцияРезультата(отказ: "отказ-кадра-metal")
@@ -470,17 +469,20 @@ final class ОкноВводаFUMOS: NSWindowController, NSWindowDelegate, NSApp
         guard строка.isEmpty else { throw ПотокВводаFUMOS.Отказ.неверныйЗапрос }
     }
 
-    private static func адресРесурса(_ данные: Data) -> String {
-        "sha256:" + отпечаток(данные)
+    private func содержимоеРезультата(_ пакет: ПакетРезультата) throws -> Data? {
+        let адрес = пакет.предложение.ресурс.адрес
+        if let данные = пакет.содержимое {
+            return ЖурналВводаFUMOS.адресРесурса(данные) == адрес ? данные : nil
+        }
+        guard пакет.текст == nil, пакет.байты == nil else { return nil }
+        return try журнал?.ресурсХолста(адрес: адрес)
     }
 
-    private static func отпечаток(_ данные: Data) -> String {
-        SHA256.hash(data: данные).map { String(format: "%02x", $0) }.joined()
-    }
-
-    private func кадрРезультатаMetal(_ пакет: ПакетРезультата) throws -> NSImage {
-        if let текст = пакет.текст { return try кадрТекстаMetal(текст) }
-        guard let байты = пакет.байты, let источник = CGImageSourceCreateWithData(байты as CFData, nil),
+    private func кадрРезультатаMetal(формат: String, байты: Data) throws -> (изображение: NSImage, текст: String?) {
+        if формат == "text/plain", let текст = String(data: байты, encoding: .utf8) {
+            return (try кадрТекстаMetal(текст), текст)
+        }
+        guard формат == "image/png", let источник = CGImageSourceCreateWithData(байты as CFData, nil),
               CGImageSourceGetType(источник) as String? == "public.png",
               CGImageSourceGetCount(источник) == 1,
               let свойства = CGImageSourceCopyPropertiesAtIndex(источник, 0, nil) as? [CFString: Any],
@@ -512,7 +514,7 @@ final class ОкноВводаFUMOS: NSWindowController, NSWindowDelegate, NSApp
             текстура.replace(region: MTLRegionMake2D(0, 0, ширина, высота), mipmapLevel: 0,
                 withBytes: адрес, bytesPerRow: шаг)
         }
-        return try Self.показатьКадрMetal(текстура, команда: команда)
+        return (try Self.показатьКадрMetal(текстура, команда: команда), nil)
     }
 
     private static let форматПикселей = CGBitmapInfo.byteOrder32Little.union(

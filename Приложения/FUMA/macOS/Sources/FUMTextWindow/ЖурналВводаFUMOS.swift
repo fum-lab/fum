@@ -1,3 +1,4 @@
+import CryptoKit
 import Darwin
 import Foundation
 
@@ -169,6 +170,50 @@ final class ЖурналВводаFUMOS {
             let файл = каталог.appending(path: "граф-холста-\(отпечаток).json")
             try данные.write(to: файл, options: .atomic)
         }
+    }
+
+    private static let пределРесурса = 64 * 1024 * 1024
+
+    static func адресРесурса(_ данные: Data) -> String {
+        "sha256:" + отпечаток(данные)
+    }
+
+    static func отпечаток(_ данные: Data) -> String {
+        SHA256.hash(data: данные).map { String(format: "%02x", $0) }.joined()
+    }
+
+    private static func имяРесурса(_ адрес: String) throws -> String {
+        let префикс = "sha256:"
+        let отпечаток = адрес.dropFirst(префикс.count)
+        guard адрес.hasPrefix(префикс), отпечаток.utf8.count == 64,
+              отпечаток.utf8.allSatisfy({ (48...57).contains($0) || (97...102).contains($0) })
+        else { throw ПотокВводаFUMOS.Отказ.неверныйЗапрос }
+        return "ресурс-холста-\(отпечаток)"
+    }
+
+    /// Независимые импортеры публикуют один неизменяемый файл по хешу.
+    /// Журнал редакций доступен отдельно под уже существующим замком.
+    static func импортироватьРесурсХолста(_ источник: URL, каталог: URL) throws -> String {
+        let данные = try прочитатьБайты(источник, предел: пределРесурса)
+        let адрес = адресРесурса(данные)
+        let цель = каталог.appending(path: try имяРесурса(адрес))
+        let черновик = каталог.appending(path: ".ресурс-холста-\(UUID().uuidString)")
+        try данные.write(to: черновик, options: .withoutOverwriting)
+        defer { try? FileManager.default.removeItem(at: черновик) }
+        if link(черновик.path, цель.path) != 0 {
+            let код = errno
+            guard код == EEXIST else { throw POSIXError(POSIXErrorCode(rawValue: код) ?? .EIO) }
+            guard try прочитатьБайты(цель, предел: пределРесурса) == данные
+            else { throw ПотокВводаFUMOS.Отказ.неверныйОтвет }
+        }
+        return адрес
+    }
+
+    func ресурсХолста(адрес: String) throws -> Data {
+        let файл = каталог.appending(path: try Self.имяРесурса(адрес))
+        let данные = try Self.прочитатьБайты(файл, предел: Self.пределРесурса)
+        guard Self.адресРесурса(данные) == адрес else { throw ПотокВводаFUMOS.Отказ.неверныйОтвет }
+        return данные
     }
 
     private static func имяРезультата(_ редакция: Int) -> String {

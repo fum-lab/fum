@@ -25,6 +25,26 @@ offer_png() {
        "байты":$payload}'
 }
 
+# Тот же рисунок 2×2 с текстовым блоком, превышающим предел JSONL.
+printf '%s' 'iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAIAAAD91JpzAAAAEklEQVR4nGP4z8DAAMIM/4EAAB/uBfsL2WiLAAAAAElFTkSuQmCC' |
+    /usr/bin/base64 -D | /usr/bin/perl -MCompress::Raw::Zlib=crc32 -0777 -pe '
+        my $data = "tEXtComment\0" . ("x" x 9000);
+        substr($_, -12, 0) = pack("N", length($data) - 4) . $data . pack("N", crc32($data));
+    ' > "$2/ресурс.png"
+[[ $(wc -c < "$2/ресурс.png") -gt 8192 ]]
+import_resource() {
+    "$editor" --импортировать-ресурс-холста-fumos-unix "$2" --история "$1"
+}
+import_resource "$2/history" "$2/ресурс.png" > "$2/адрес-1" &
+first=$!
+import_resource "$2/history" "$2/ресурс.png" > "$2/адрес-2" &
+second=$!
+wait "$first"
+wait "$second"
+cmp "$2/адрес-1" "$2/адрес-2"
+address=$(cat "$2/адрес-1")
+[[ "$address" == "sha256:$(shasum -a 256 < "$2/ресурс.png" | cut -d' ' -f1)" ]]
+
 {
     offer 0 21 text/plain 'Первый результат'
     offer 1 20 text/plain 'Запоздалый результат'
@@ -32,7 +52,8 @@ offer_png() {
     offer 1 21 video/mp4 'Ресурс видео'
     offer 1 21 text/plain 'Ошибка адреса' sha256:0000
     offer_png 'eA=='
-    offer_png 'iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAIAAAD91JpzAAAAEklEQVR4nGP4z8DAAMIM/4EAAB/uBfsL2WiLAAAAAElFTkSuQmCC'
+    jq -cn --arg address "$address" '
+      {"предложение":{"основание":1,"запрос":21,"ресурс":{"адрес":$address,"формат":"image/png"}}}'
     offer 2 21 text/plain $'Исправленный результат\n'
 } > "$2/предложения.jsonl"
 
@@ -68,4 +89,15 @@ outcome=0
 "$editor" --проверить-восстановление-холста-fumos-unix --история "$2/подмена" \
     > "$2/подмена.stdout" 2> "$2/подмена.stderr" || outcome=$?
 [[ $outcome == 2 && ! -s "$2/подмена.stdout" ]]
+blob="$2/png-history/ресурс-холста-${address#sha256:}"
+cmp "$blob" "$2/ресурс.png"
+printf 'x' | dd of="$blob" bs=1 count=1 conv=notrunc 2>/dev/null
+outcome=0
+"$editor" --проверить-восстановление-изображения-fumos-unix --история "$2/png-history" \
+    > "$2/подмена-ресурса.stdout" 2> "$2/подмена-ресурса.stderr" || outcome=$?
+[[ $outcome == 2 && ! -s "$2/подмена-ресурса.stdout" ]]
+outcome=0
+import_resource "$2/png-history" "$2/ресурс.png" \
+    > "$2/повтор-импорта.stdout" 2> "$2/повтор-импорта.stderr" || outcome=$?
+[[ $outcome == 2 && ! -s "$2/повтор-импорта.stdout" ]]
 printf 'FUMA:UNIX:CANVAS:RESULT:OK\n'

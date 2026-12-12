@@ -16,6 +16,20 @@ enum ЗапускОкнаТекста {
 
     @MainActor static func main() async {
         let аргументы = Array(CommandLine.arguments.dropFirst())
+        if аргументы.first == "--импортировать-ресурс-холста-fumos-unix" {
+            do {
+                guard аргументы.count == 4, аргументы[1].hasPrefix("/"), аргументы[2] == "--история",
+                      аргументы[3].hasPrefix("/")
+                else { throw ПотокВводаFUMOS.Отказ.неверныйЗапрос }
+                let адрес = try ЖурналВводаFUMOS.импортироватьРесурсХолста(URL(filePath: аргументы[1]),
+                    каталог: URL(filePath: аргументы[3], directoryHint: .isDirectory))
+                print(адрес)
+            } catch {
+                FileHandle.standardError.write(Data("Импорт ресурса холста FUMOS: \(error)\n".utf8))
+                exit(2)
+            }
+            return
+        }
         if аргументы.first == "--наблюдать-запрос-fumos-unix" {
             do {
                 guard аргументы.count == 3, аргументы[1] == "--история", аргументы[2].hasPrefix("/")
