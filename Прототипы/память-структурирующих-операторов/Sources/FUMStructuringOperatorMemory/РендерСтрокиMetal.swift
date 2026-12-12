@@ -73,7 +73,8 @@ public struct РендерСтрокиMetal {
         let глифы: [Unicode.Scalar: Глиф]
     }
 
-    private let последняяМодель = OSAllocatedUnfairLock(initialState: Optional<МодельНабора>.none)
+    // Два последних разных набора. Возврат после удаления не требует повторного разбора шрифта.
+    private let моделиНабора = OSAllocatedUnfairLock(initialState: [МодельНабора]())
     private let командыКонтуров = OSAllocatedUnfairLock(initialState: [[[Int]]: [[Int]]]())
     private let кэшСтрок = OSAllocatedUnfairLock(initialState: ЗапросРазбиенияСтрокFUMA.КэшСтрок())
     private struct СтрокаКадра: Sendable {
@@ -419,15 +420,22 @@ public struct РендерСтрокиMetal {
     private func глифыПоСкалярам(_ текст: String) throws -> ([Unicode.Scalar: Глиф], Int) {
         guard текст.unicodeScalars.count <= 4096 else { throw КонтурыSFNT.Ошибка.предел }
         let скаляры = Set(текст.unicodeScalars)
-        let запись = последняяМодель.withLock { $0 }
-        if let запись, запись.скаляры == скаляры {
+        let модели = моделиНабора.withLock { кэш in
+            if кэш.count == 2, кэш[1].скаляры == скаляры { кэш.swapAt(0, 1) }
+            return кэш
+        }
+        if let запись = модели.first, запись.скаляры == скаляры {
             return (запись.глифы, запись.числоГлифов)
         }
         var повтор: [UInt16: Глиф] = [:]
-        if независимыеМетрики, let запись {
+        if независимыеМетрики {
             for символ in скаляры {
-                if let глиф = запись.глифы[символ], let номер = шрифт.карта.глиф(символ) {
-                    повтор[номер] = глиф
+                guard let номер = шрифт.карта.глиф(символ) else { continue }
+                for запись in модели {
+                    if let глиф = запись.глифы[символ] {
+                        повтор[номер] = глиф
+                        break
+                    }
                 }
             }
         }
@@ -441,7 +449,11 @@ public struct РендерСтрокиMetal {
             глифы[символ] = глиф
         }
         let число = Set(глифы.values.map { $0.идентификатор }).count
-        последняяМодель.withLock { [глифы] in $0 = .init(числоГлифов: число, скаляры: скаляры, глифы: глифы) }
+        моделиНабора.withLock { [глифы] кэш in
+            if кэш.first?.скаляры == скаляры { return }
+            if кэш.count == 2 { кэш.removeLast() }
+            кэш.insert(.init(числоГлифов: число, скаляры: скаляры, глифы: глифы), at: 0)
+        }
         return (глифы, повтор.count)
     }
 
