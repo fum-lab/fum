@@ -73,9 +73,15 @@ struct РедакторПослеКоммита {
         let имя = "FUMA-\(UUID().uuidString)"
         let кандидат = каталог.appending(path: имя + ".app", directoryHint: .isDirectory)
         let прежний = каталог.appending(path: имя + "-прежний", directoryHint: .isDirectory)
+        let кэш = каталог.appending(path: "кэш-сборки-редактора", directoryHint: .isDirectory)
+        try файлы.createDirectory(at: кэш, withIntermediateDirectories: true)
+        guard кэш.resolvingSymlinksInPath().path == кэш.path else {
+            throw Отказ("Путь кэша сборки редактора изменён символической ссылкой.")
+        }
         let часы = ЧасыКоммита()
         let начало = часы.сейчас
-        let итог = try выполнить("/bin/bash", [скрипт.path, "--ревизия", текущий, кандидат.path])
+        let итог = try выполнить("/bin/bash", [скрипт.path, "--ревизия", текущий,
+                                               "--каталог-сборки", кэш.path, кандидат.path])
         let интервал = часы.интервал(с: начало)
         print("Сборка пакета \(текущий): \(интервал.длительностьНс.map(String.init) ?? "неизвестно") нс, код \(итог).")
         if итог == 0, let собранный = try? ревизия(кандидат) {

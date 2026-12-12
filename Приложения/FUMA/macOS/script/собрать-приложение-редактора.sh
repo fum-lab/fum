@@ -81,8 +81,13 @@ if [[ ${1-} == --каталог-сборки ]]; then
     }
     cache=$(cd -P "$2" && pwd)
     if [[ $cache == "$root" || $cache == "$root/"* ]]; then
-        printf 'Каталог кэша должен быть вне дерева Git.\n' >&2
-        exit 2
+        local_cache="$mac/.build/кэш-сборки-редактора"
+        if [[ $cache != "$root/$local_cache" ]] ||
+           ! git_read check-ignore -q -- "$local_cache" ||
+           [[ -n $(git_read ls-files -- "$local_cache/") ]]; then
+            printf 'Каталог кэша должен быть вне отслеживаемых путей Git.\n' >&2
+            exit 2
+        fi
     fi
     shift 2
 fi
