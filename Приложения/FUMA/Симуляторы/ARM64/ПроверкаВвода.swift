@@ -487,7 +487,9 @@ struct KeyboardProbe {
         let closeTimeoutCheck = modeArgument == "--проверить-таймаут-закрытия"
         let emptySession = modeArgument == "--сеанс-без-ввода"
         let resumeSession = modeArgument == "--продолжить-сеанс"
-        let canvasSession = modeArgument == "--сеанс-холста"
+        let canvasCheckpoint = modeArgument == "--сохранить-холст"
+        let canvasResume = modeArgument == "--возобновить-холст"
+        let canvasSession = modeArgument == "--сеанс-холста" || canvasCheckpoint || canvasResume
         let longGraphemeCheck = modeArgument == "--графемная-правка-длинная"
         let graphemeCheck = modeArgument == "--графемная-правка" || longGraphemeCheck
         let mixed = modeArgument == "--сеанс-и-экран" || live || graphemeCheck || emptySession
@@ -638,7 +640,11 @@ struct KeyboardProbe {
                         try await Task.sleep(for: .milliseconds(50))
                     }
                 }
-                if canvasSession {
+                if canvasResume {
+                    try await checkFrame(after: 0, expected: "холст-3-выбор-1", filename: "холст-повтор-00.png")
+                    try sendKeys(enter)
+                    try await checkFrame(after: 1, expected: "перенос-из-отчёта", filename: "холст-повтор-01.png")
+                } else if canvasSession {
                     try await checkFrame(after: 0, expected: "сеанс-строка", filename: "холст-сеанс-00.png")
                     try sendClicks([(320, 95)])
                     try await checkFrame(after: 1, expected: "сеанс-строка", filename: "холст-сеанс-01.png")
@@ -650,8 +656,10 @@ struct KeyboardProbe {
                         try await checkFrame(after: index + 3, expected: "холст-3-выбор-\(selection)",
                                              filename: "холст-сеанс-0\(index + 3).png")
                     }
-                    try sendKeys(enter)
-                    try await checkFrame(after: 8, expected: "перенос-из-отчёта", filename: "холст-сеанс-08.png")
+                    if !canvasCheckpoint {
+                        try sendKeys(enter)
+                        try await checkFrame(after: 8, expected: "перенос-из-отчёта", filename: "холст-сеанс-08.png")
+                    }
                 } else if resumeSession {
                     try await checkFrame(after: 0, expected: "лист-пусто", filename: "исходный-кадр-сеанса.png")
                     try sendKeys(escape)

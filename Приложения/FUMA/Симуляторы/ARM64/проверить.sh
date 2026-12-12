@@ -5154,6 +5154,37 @@ case "${1:-}" in
                 cp "$frame" "$output/"
             done
             printf 'FUMAINP2: восемь переходов предъявлены одним сеансом, итоговый диск совпал\n'
+
+            checkpoint="$scratch/холст-сохранение"
+            mkdir "$checkpoint"
+            cp "$scratch/холст-07-цикл-вход.raw" "$checkpoint/диск.raw"
+            dd if=/dev/zero of="$checkpoint/диск.raw" bs=512 count=1 conv=notrunc 2>/dev/null
+            bounded "$scratch/window" "$output/$stem.Image" "$checkpoint/диск.raw" --сохранить-холст |
+                cmp <(printf 'FUMA:VZ:HID:OK\n') -
+            cmp "$scratch/холст-07-цикл-ожидание.raw" "$checkpoint/диск.raw"
+            cp "$checkpoint/диск.raw" "$checkpoint/продолжение.raw"
+            bounded "$scratch/window" "$output/$stem.Image" "$checkpoint/продолжение.raw" --возобновить-холст |
+                cmp <(printf 'FUMA:VZ:HID:OK\n') -
+            /usr/bin/perl -e '
+                sub disk {
+                    my $path = shift;
+                    open my $file, "<:raw", $path or die "$path: $!";
+                    local $/;
+                    return <$file>;
+                }
+                my ($before, $full) = map { disk($_) } @ARGV;
+                my $skipped = unpack("Q<", substr($before, 8, 8));
+                my $total = unpack("Q<", substr($full, 8, 8));
+                my $reports = substr($full, 16 + 16 * $skipped, 16 * ($total - $skipped));
+                my $journal = "FUMAINP2" . pack("Q<", $total - $skipped) . $reports;
+                substr($before, 0, 512) = $journal . ("\0" x (512 - length($journal)));
+                substr($before, 1536, 512) = substr($full, 1024, 512);
+                print $before;
+            ' "$scratch/холст-07-цикл-ожидание.raw" "$scratch/холст-08-return-ожидание.raw" \
+                > "$checkpoint/ожидание.raw"
+            cmp "$checkpoint/ожидание.raw" "$checkpoint/продолжение.raw"
+            cp "$checkpoint/холст-повтор-00.png" "$checkpoint/холст-повтор-01.png" "$output/"
+            printf 'FUMAINP2: новый сеанс восстановил выбор на холсте и записал только новый Return\n'
             exit 0
         fi
 
