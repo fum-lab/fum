@@ -83,5 +83,10 @@ for f in main.swift часть-0.swift; do
 done
 xcrun swiftc "${flags[@]}" "$resource/раздельно/"{main,часть-0}.swift -o "$work/split"
 bash "$resource/проверить.sh" "$fum" "$work/split" "$work/части"
+for folder in "$work/ресурс" "$work/части"; do
+  test ! -e "$folder/fum"
+  test ! -e "$folder/translated"
+  cmp "$resource/FUMA-resource-419c.txt" "$folder/FUMA-resource-419c.txt"
+done
 сверить_семейства
 echo "Foundation/Portable macOS OK"

@@ -9,8 +9,10 @@ dir=$(cd "$(dirname "$0")" && pwd -P)
 name=FUMA-resource-419c.txt
 mkdir "$work"
 work=$(cd "$work" && pwd -P)
-cp "$runtime" "$work/fum"
-cp "$compiled" "$work/translated"
+copy=(cp)
+if [[ $(uname -s) == Darwin ]]; then copy+=(-c); fi
+"${copy[@]}" "$runtime" "$work/fum"
+"${copy[@]}" "$compiled" "$work/translated"
 # Даже когда файл есть в рабочем каталоге, поиск должен зависеть от комплекта программы.
 cd "$dir"
 run(){
@@ -38,3 +40,5 @@ for mode in absent present; do
   [[ $a == "$b" ]] || exit 1
   echo "Foundation/Ресурс $mode 16 OK"
 done
+# Каталог создан этим запуском. При отказе оставляем обе копии для разбора.
+rm -f "$work/fum" "$work/translated"
