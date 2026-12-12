@@ -6,6 +6,33 @@ family=${1:?Нужно семейство Foundation}
 shift
 exact=false
 dir=$(dirname "$0")
+if [[ $family == --все || $family == --отказы ]]; then
+    failures=$(
+      for input in "$dir"/{,*/}проверка.jsonl; do
+        jq -cse --slurpfile expected "${input%/*}/ожидание.jsonl" '
+          if length > 0 and map(.id) == ($expected|map(.id)) and (map(.id)|unique|length)==length
+          then [range(length) as $i | $expected[$i]."сбой" as $e | select($e != null) |
+                [.[$i]."операция", ($e."домен" + "." + ($e."код"|tostring))]]
+          else error("Расхождение идентификаторов в " + input_filename) end' "$input" || exit 1
+      done | jq -cse 'if length==10 and (add|length)==33 then add else error("Изменился набор отказов Portable") end'
+    )
+    jq -cn --argjson failures "$failures" '
+      ($failures|map(.[0])|unique[]) |
+      {id: .,"операция":"каталог-функций","аргументы":{"префикс":.,"отказы":"да","начало":"0"}}' |
+      "$@" "$fum" --поток-нативных-вызовов |
+      jq -es --argjson failures "$failures" '
+        if map(.id) != ($failures|map(.[0])|unique) then error("Расхождение ответов каталога") else . end |
+        map(.id as $op | ."результат"|fromjson|[."функции"[]|select(."операция"==$op)] |
+          if length==1 and (.[0]|has("эффекты")|not) then .[0] else error($op) end) |
+        INDEX(."операция") as $catalog |
+        [$failures[] | . as [$op,$key] | $catalog[$op]."отказы" as $rule |
+          select(($rule[$key] | type!="string" or length==0) or
+            ($key=="FUMA.Dictionary.1" and $rule[$key]!="разные-длины-массивов") or
+            ($key=="FUMA.Dictionary.2" and $rule[$key]!="повтор-ключа"))] |
+        if length>0 then error("Не подтверждены отказы " + (unique|tostring))
+        else {"ответов":($failures|length),"операций":($catalog|length),"пар":($failures|unique|length)} end' >&2
+    if [[ $family == --отказы ]]; then exit 0; fi
+fi
 if [[ $family == --все ]]; then
     groups=(URL URLResourceKey URLResourceValues UUID URLQueryItem URLComponents DateFormats DateStyle Date DateInterval
             DateSymbols ISO8601 CharacterSet IndexSet DateComponents IndexPath Decimal URLError)
