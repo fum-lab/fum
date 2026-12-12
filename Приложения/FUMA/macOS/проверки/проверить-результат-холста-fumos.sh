@@ -17,13 +17,23 @@ offer() {
         "предложение":{"основание":$base,"запрос":$request,"ресурс":{"адрес":$address,"формат":$format}},
         "текст":$text}'
 }
+offer_png() {
+    local payload=$1 hash
+    hash=$(printf '%s' "$payload" | /usr/bin/base64 -D | shasum -a 256 | cut -d' ' -f1)
+    jq -cn --arg payload "$payload" --arg address "sha256:$hash" '
+      {"предложение":{"основание":1,"запрос":21,"ресурс":{"адрес":$address,"формат":"image/png"}},
+       "байты":$payload}'
+}
+
 {
     offer 0 21 text/plain 'Первый результат'
     offer 1 20 text/plain 'Запоздалый результат'
     offer 0 21 text/plain 'Результат со старым основанием'
-    offer 1 21 image/png 'Ресурс изображения'
+    offer 1 21 video/mp4 'Ресурс видео'
     offer 1 21 text/plain 'Ошибка адреса' sha256:0000
-    offer 1 21 text/plain $'Исправленный результат\n'
+    offer_png 'eA=='
+    offer_png 'iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAIAAAD91JpzAAAAEklEQVR4nGP4z8DAAMIM/4EAAB/uBfsL2WiLAAAAAElFTkSuQmCC'
+    offer 2 21 text/plain $'Исправленный результат\n'
 } > "$2/предложения.jsonl"
 
 "$editor" --проверить-результат-fumos-unix --история "$2/history" \
@@ -34,7 +44,9 @@ jq -se '. == [
     {"отказ":"расхождение-редакции-холста"},
     {"отказ":"формат-не-предъявляется"},
     {"отказ":"расхождение-адреса-ресурса"},
-    {"редакция":2}
+    {"отказ":"отказ-кадра-metal"},
+    {"редакция":2},
+    {"редакция":3}
 ]' "$2/квитанции.jsonl" >/dev/null
 "$editor" --сверить-историю-fumos-unix --история "$2/history" |
     cmp <(printf 'FUMA:UNIX:INPUT:HISTORY:OK 21\n') -
@@ -43,7 +55,11 @@ jq -se '. == [
 shopt -s nullglob
 revisions=("$2/history"/холст-*.json)
 graphs=("$2/history"/граф-холста-*.json)
-[[ ${#revisions[@]} == 2 && ${#graphs[@]} == 1 ]]
+[[ ${#revisions[@]} == 3 && ${#graphs[@]} == 1 ]]
+cp -R "$2/history" "$2/png-history"
+mv "$2/png-history/$(basename "${revisions[2]}")" "$2/после-png.json"
+"$editor" --проверить-восстановление-изображения-fumos-unix --история "$2/png-history" |
+    cmp <(printf 'FUMA:UNIX:CANVAS:PNG:RESTORE:OK\n') -
 cp -R "$2/history" "$2/подмена"
 entry="$2/подмена/$(basename "${revisions[0]}")"
 jq '.["пакет"]["текст"] = "Подмена"' "$entry" > "$2/подмена.json"
