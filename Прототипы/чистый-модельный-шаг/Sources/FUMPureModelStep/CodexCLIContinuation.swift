@@ -23,6 +23,17 @@ public struct CodexCLIContinuation: Sendable {
       self.init(rawValue: String(runtime.dropFirst(prefix.count)))
     }
 
+    public func verify(
+      executable: URL, environment: [String: String], transport: any ModelOnlyProcessTransport,
+      timeoutMilliseconds: Int
+    ) async throws {
+      let outcome = await transport.run(ModelOnlyProcessSpecification(
+        executableURL: executable, arguments: ["--version"], environment: environment,
+        maxOutputBytes: 512, timeoutMilliseconds: timeoutMilliseconds))
+      guard case .completed(let bytes) = outcome else { throw Failure.process(outcome) }
+      guard bytes == Data("codex-cli \(rawValue)\n".utf8) else { throw Failure.unsupportedVersion }
+    }
+
     var descriptor: ModelProviderIdentity {
       ModelProviderIdentity(kind: "codex-cli", id: "fum.codex-cli.model-only.v1",
                             model: "gpt-6.2-sol", runtime: "codex-cli/" + rawValue)
@@ -132,11 +143,8 @@ public struct CodexCLIContinuation: Sendable {
     try prompt.write(to: input, options: .withoutOverwriting)
 
     let start = DispatchTime.now().uptimeNanoseconds
-    let versionCheck = await transport.run(ModelOnlyProcessSpecification(
-      executableURL: executable, arguments: ["--version"], environment: environment,
-      maxOutputBytes: 512, timeoutMilliseconds: timeoutMilliseconds))
-    guard case .completed(let versionBytes) = versionCheck else { throw Failure.process(versionCheck) }
-    guard versionBytes == Data("codex-cli \(version.rawValue)\n".utf8) else { throw Failure.unsupportedVersion }
+    try await version.verify(executable: executable, environment: environment, transport: transport,
+                             timeoutMilliseconds: timeoutMilliseconds)
     let elapsed = Int((DispatchTime.now().uptimeNanoseconds - start) / 1_000_000)
     let remaining = timeoutMilliseconds - elapsed
     guard remaining > 0 else { throw Failure.process(.timedOut) }

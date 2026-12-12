@@ -127,11 +127,11 @@ enum ЗапускОкнаТекста {
                 let окно = try ОкноВводаFUMOS(исполнитель: исполнитель, каталог: каталог)
                 try await окно.восстановить()
                 try await окно.восстановитьХолст()
+                let имяВерсии = Bundle.main.object(forInfoDictionaryKey: "FUMACodexVersion") as? String ?? "0.174.0"
                 if штатныйЗапускUnix || пробаМодели || пробаПовтораМодели || пробаЗаменыЗапроса,
                    let cli = Bundle.main.object(forInfoDictionaryKey: "FUMACodexExecutable") as? String,
                    cli.hasPrefix("/"),
                    let профиль = Bundle.main.url(forResource: "Профиль-Codex", withExtension: "json") {
-                    let имяВерсии = Bundle.main.object(forInfoDictionaryKey: "FUMACodexVersion") as? String ?? "0.174.0"
                     guard let версия = CodexCLIContinuation.Version(rawValue: имяВерсии)
                     else { throw ПотокВводаFUMOS.Отказ.неверныйЗапрос }
                     let модель = CodexCLIContinuation(executable: URL(filePath: cli),
@@ -142,8 +142,11 @@ enum ЗапускОкнаТекста {
                    let cli = Bundle.main.object(forInfoDictionaryKey: "FUMACodexExecutable") as? String,
                    let дерево = Bundle.main.object(forInfoDictionaryKey: "FUMAChangeWorktree") as? String,
                    cli.hasPrefix("/"), дерево.hasPrefix("/") {
+                    guard let версия = CodexCLIContinuation.Version(rawValue: имяВерсии)
+                    else { throw ПотокВводаFUMOS.Отказ.неверныйЗапрос }
                     окно.подключитьИзменениеFUMA(ИзменениеFUMA(
-                        codex: URL(filePath: cli), дерево: URL(filePath: дерево, directoryHint: .isDirectory)))
+                        codex: URL(filePath: cli), дерево: URL(filePath: дерево, directoryHint: .isDirectory),
+                        версия: версия))
                 }
                 if пробаИзменения || пробаПовтораИзменения {
                     guard каталог != nil else { throw ПотокВводаFUMOS.Отказ.неверныйЗапрос }

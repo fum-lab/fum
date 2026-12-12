@@ -3,11 +3,12 @@ import FUMPureModelStep
 
 struct ИзменениеFUMA {
     enum Отказ: Error {
-        case дерево, занято, вершина, безИзменений
+        case дерево, занято, вершина, безИзменений, версияCodex
     }
 
     let codex: URL
     let дерево: URL
+    let версия: CodexCLIContinuation.Version
     private let транспорт = FoundationModelOnlyProcessTransport()
 
     func выполнить(_ запрос: String) async throws -> String {
@@ -20,6 +21,14 @@ struct ИзменениеFUMA {
         let ветка = try await git(["symbolic-ref", "HEAD"]).trimmingCharacters(in: .newlines)
         guard ветка.hasPrefix("refs/heads/codex/fuma-") || ветка.contains("/codex/fuma-")
         else { throw Отказ.дерево }
+
+        let окружение = ProcessInfo.processInfo.environment.filter {
+            ["HOME", "PATH", "TMPDIR", "CODEX_HOME"].contains($0.key)
+        }
+        do {
+            try await версия.verify(executable: codex, environment: окружение, transport: транспорт,
+                                    timeoutMilliseconds: 5_000)
+        } catch { throw Отказ.версияCodex }
 
         let блокировка = дерево.appending(path: ".build/выполнение-изменения-fuma", directoryHint: .isDirectory)
         let относительныйПуть = ".build/выполнение-изменения-fuma"
@@ -52,7 +61,7 @@ struct ИзменениеFUMA {
                         "--ignore-rules", "--ephemeral", "-C", дерево.path,
                         "-c", "web_search=\"disabled\"", "--disable", "apps", "--disable", "plugins",
                         "--output-last-message", ответ.path, "-"],
-            environment: ProcessInfo.processInfo.environment.filter { ["HOME", "PATH", "TMPDIR", "CODEX_HOME"].contains($0.key) },
+            environment: окружение,
             maxOutputBytes: 65_536, timeoutMilliseconds: 300_000, standardInputURL: ввод))
         guard try await git(["rev-parse", "HEAD"]) == основа,
               try await git(["symbolic-ref", "HEAD"]).trimmingCharacters(in: .newlines) == ветка

@@ -326,7 +326,9 @@ bash Приложения/FUMA/macOS/script/собрать-приложение-
 `--дерево-изменений "$абсолютное_рабочее_дерево"`.
 В таком пакете наберите задачу и выберите **Агент → Изменить FUMA**.
 Диалог покажет каталог перед запуском. Агент получает текущий текст
-и работает в этом дереве в режиме `workspace-write`. После выполнения
+и работает в этом дереве в режиме `workspace-write`. Перед запуском
+проверяется закреплённая версия CLI. При несовпадении редактор
+прекращает действие до записи запроса в дерево. После выполнения
 холст показывает ветку, фактические изменённые пути и ответ агента.
 Правки остаются для проверки человеком. При неполном исходе холст
 показывает обнаруженные правки с отметкой об отсутствии подтверждения.
@@ -565,6 +567,6 @@ OpenGL.framework явно линкуется в SwiftPM и Xcode; обычный
 Механизм зависимости описан в [документации SwiftPM](https://github.com/swiftlang/swift-package-manager/blob/main/Sources/PackageManagerDocs/Documentation.docc/Dependencies/AddingSystemLibraryDependency.md). Машинные значения Xcode передаются снаружи; [xcconfig](https://developer.apple.com/documentation/xcode/adding-a-build-configuration-file-to-your-project) самостоятельно shell-команды не исполняет.
 
 <!-- FUM-MD-RECENCY:BEGIN -->
-<!-- last-content-edit: 2026-12-12 16:42:48 MSK -->
-<!-- content-sha256: sha256:e89ba52ab66a62ae3d98bcfc9833a8591c6fbdb6e45fa379d163e7060291cee0 -->
+<!-- last-content-edit: 2026-12-12 16:53:25 MSK -->
+<!-- content-sha256: sha256:d5ea0eead82b7321ec901b2e6d992e5e6045cdc6a400f9a4e859a782f60fdcb5 -->
 <!-- FUM-MD-RECENCY:END -->
