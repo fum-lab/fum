@@ -77,6 +77,29 @@ import Glibc/'
     fi
 }
 case "${1:-}" in
+  --сверить-переводы)
+    [[ $# == 1 || $# == 2 ]] || exit 2
+    root=${2:-.fum-sdk}
+    values=Приложения/FUMA/Привязки/Foundation/Portable
+    bytes=0
+    for pair in .:типов Время:времени Индексы:индексов Наборы-символов:наборов-символов \
+      Компоненты-даты:компонентов-даты Пути-индексов:путей-индексов Десятичные:десятичных \
+      Ошибки-URL:ошибок-URL Запись:записи Ресурс:ресурса; do
+      file="перевод-${pair#*:}.swift"
+      source="$root/sim-ios/$file"
+      sha=$(jq -er .Simulator "$values/${pair%:*}/переводы.json")
+      actual=$(shasum -a 256 < "$source")
+      if [[ ${actual%% *} != "$sha" ]]; then
+        echo "Не совпал SHA-256: $source" >&2
+        exit 65
+      fi
+      for os in xros tvos; do
+        cmp "$source" "$root/sim-$os/$file" || exit 65
+      done
+      bytes=$((bytes + $(wc -c < "$source")))
+    done
+    echo "iOS, visionOS, tvOS: $bytes байт на платформу"
+    exit ;;
   --охват-foundation) test "$#" = 1; сверитьОхватFoundation; exit ;;
   --ключи-foundation)
     test "$#" = 1
