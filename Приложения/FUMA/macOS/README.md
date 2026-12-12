@@ -159,6 +159,31 @@ Command с Q и W оставлены окну. Return и аккорд с пре�
 В первом прогоне было 40 повторов плана, медиана 23,8 мс и p95 133,4 мс.
 Стоимость первого преобразования требует отдельного измерения.
 
+Для двусторонней сверки укажите исполняемые файлы пакетов 6b5bbaa5
+и 96d0c439 в `old` и `new`. Все каталоги синтетические.
+
+```bash
+set -eu
+work=$(mktemp -d)
+mkdir "$work/old" "$work/new"
+key=--проверить-повтор-графем-fumos-unix
+"$old" "$key" --история "$work/old"
+cp -R "$work/old" "$work/replay"
+"$new" "$key" --история "$work/replay"
+diff -qr "$work/old" "$work/replay"
+"$new" "$key" --история "$work/new"
+diff -qr "$work/old" "$work/new"
+"$old" "$key" --история "$work/new"
+diff -qr "$work/old" "$work/new"
+```
+
+Все три сравнения прошли. На 45 событиях максимум этапа проекции
+вырос со 142 до 43 734 мкс, p95 всего события с 99,58 до 131,54 мс.
+Этап включает преобразование для показа и подготовку координат.
+На отдельной серии 192 событий подписанный пакет 96d0c439 показал
+12 окончаний серий Metal за 2,62 с вместе с повтором журнала.
+Медиана показа 123,30 мс, максимум 312,41 мс.
+
 Стенд выводит p50, p95 и максимум в микросекундах по этапам каждого
 события. «Исполнение» включает подготовку ввода, вызов FUMOS и разбор
 снимка. «Журнал» измеряет добавление записи. До повторного использования
@@ -882,6 +907,6 @@ OpenGL.framework явно линкуется в SwiftPM и Xcode; обычный
 Механизм зависимости описан в [документации SwiftPM](https://github.com/swiftlang/swift-package-manager/blob/main/Sources/PackageManagerDocs/Documentation.docc/Dependencies/AddingSystemLibraryDependency.md). Машинные значения Xcode передаются снаружи; [xcconfig](https://developer.apple.com/documentation/xcode/adding-a-build-configuration-file-to-your-project) самостоятельно shell-команды не исполняет.
 
 <!-- FUM-MD-RECENCY:BEGIN -->
-<!-- last-content-edit: 2026-12-12 23:06:12 MSK -->
-<!-- content-sha256: sha256:a7c2b46cbcb7b220046bd97e8e67a56307c8783e39b2e22d589e8531fc5e45d2 -->
+<!-- last-content-edit: 2026-12-12 23:09:01 MSK -->
+<!-- content-sha256: sha256:36589d9ccbc3ce72187eba10901a654edf1c7527ab62092fc696ddeb38d790dc -->
 <!-- FUM-MD-RECENCY:END -->
