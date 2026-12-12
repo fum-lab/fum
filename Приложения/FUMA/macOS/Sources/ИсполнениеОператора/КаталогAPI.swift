@@ -206,7 +206,7 @@ struct КаталогAPI: Sendable {
         case данныеЧасовыхПоясов, настройкиКалендаря, изменениеПоясаКалендаря
         case значениеНабораСимволов, изменениеНабораСимволов
         case значениеМножестваИндексов, изменениеМножестваИндексов
-        case изменениеДаты, проверенныйИнтервалDate, изменениеИнтервалаDate, присваиваниеИнтервалаDate, хешИнтервалаDate, описаниеИнтервалаDate
+        case хешДаты, форматированиеДаты, изменениеДаты, проверенныйИнтервалDate, изменениеИнтервалаDate, присваиваниеИнтервалаDate, хешИнтервалаDate, описаниеИнтервалаDate
         case изменениеКомпонентовURL, схемаURL, портURL, кодировкаURL, разборURL, созданиеФайловогоURL, рабочийКаталогURL, парыШаблонаURL, путьURL, изменениеПутиURL, списокПутиURL(изменяет: Bool), файловыйURL(изменяет: Bool)
 
         var допускаетПересчёт: Bool {
@@ -279,6 +279,10 @@ struct КаталогAPI: Sendable {
                 признаки = ("нечистая", "чтение-состояния-процесса", "нет", "описание-интервала-Date")
             case .изменениеИнтервалаDate, .присваиваниеИнтервалаDate:
                 признаки = ("нечистая", "нет", "изменение-первого-аргумента", "изменение-интервала-Date")
+            case .хешДаты:
+                признаки = ("нечистая", "чтение-состояния-процесса", "нет", "хеш-Date")
+            case .форматированиеДаты:
+                признаки = ("нечистая", "чтение-состояния-процесса", "нет", "форматирование-Date")
             case .изменениеДаты:
                 признаки = ("нечистая", "нет", "изменение-первого-аргумента", "изменение-Date")
             case .явныйИнтервалDate, .проверенныйИнтервалDate:
@@ -758,8 +762,6 @@ struct КаталогAPI: Sendable {
                        "{ $0.\(метод)($1) } as @Sendable (inout CharacterSet, CharacterSet) -> Void",
                        .изменениеНабораСимволов, изменяет: true)
             }
-            задать("Foundation.Date.==(Date,Date)", "Bool",
-                   "{ $0 == $1 } as @Sendable (Date, Date) -> Bool", .явныйИнтервалDate)
             задать("Foundation.DateComponents.value(DateComponents,Calendar.Component)", "Int?",
                    "{ $0.value(for: $1) } as @Sendable (DateComponents, Calendar.Component) -> Int?", .чтениеПоляДаты)
             задать("Foundation.DateComponents.setValue(DateComponents,Int?,Calendar.Component) mutating", "Void",
@@ -997,15 +999,52 @@ struct КаталогAPI: Sendable {
                    "{ $0.fileExists(atPath: $1) } as @MainActor @Sendable (FileManager, String) -> Bool", .файлы)
             задать("Foundation.FileManager.contentsOfDirectory(FileManager,String) throws", "[String]",
                    "{ try $0.contentsOfDirectory(atPath: $1) } as @MainActor @Sendable (FileManager, String) throws -> [String]", .файлы)
-            задать("Foundation.Date.addingTimeInterval(Date,TimeInterval)", "Date", "{ $0.addingTimeInterval($1) } as @Sendable (Date, TimeInterval) -> Date", .явныйИнтервалDate)
-            задать("Foundation.Date.init(timeInterval:TimeInterval,since:Date)", "Date", "{ Date(timeInterval: $0, since: $1) } as @Sendable (TimeInterval, Date) -> Date", .явныйИнтервалDate)
-            задать("Foundation.Date.init(timeIntervalSince1970:TimeInterval)", "Date", "{ Date(timeIntervalSince1970: $0) } as @Sendable (TimeInterval) -> Date", .явныйИнтервалDate)
-            задать("Foundation.Date.init(timeIntervalSinceReferenceDate:TimeInterval)", "Date", "{ Date(timeIntervalSinceReferenceDate: $0) } as @Sendable (TimeInterval) -> Date", .явныйИнтервалDate)
-            задать("Foundation.Date.timeIntervalBetween1970AndReferenceDate()", "Double", "{ Date.timeIntervalBetween1970AndReferenceDate } as @Sendable () -> Double", .явныйИнтервалDate)
-            задать("FoundationEssentials.Date.timeIntervalBetween1970AndReferenceDate()", "Double", "{ Date.timeIntervalBetween1970AndReferenceDate } as @Sendable () -> Double", .явныйИнтервалDate)
-            задать("Foundation.Date.timeIntervalSince(Date,Date)", "TimeInterval", "{ $0.timeIntervalSince($1) } as @Sendable (Date, Date) -> TimeInterval", .явныйИнтервалDate)
-            задать("Foundation.Date.timeIntervalSince1970(Date)", "TimeInterval", "{ $0.timeIntervalSince1970 } as @Sendable (Date) -> TimeInterval", .явныйИнтервалDate)
-            задать("Foundation.Date.timeIntervalSinceReferenceDate(Date)", "TimeInterval", "{ $0.timeIntervalSinceReferenceDate } as @Sendable (Date) -> TimeInterval", .явныйИнтервалDate)
+            for модуль in ["Foundation", "FoundationEssentials"] {
+                for знак in ["==", "!=", "<", "<=", ">", ">="] {
+                    задать("\(модуль).Date.\(знак)(Date,Date)", "Bool",
+                           "{ $0 \(знак) $1 } as @Sendable (Date, Date) -> Bool", .явныйИнтервалDate)
+                }
+                for знак in ["+", "-"] {
+                    задать("\(модуль).Date.\(знак)(Date,TimeInterval)", "Date",
+                           "{ $0 \(знак) $1 } as @Sendable (Date, TimeInterval) -> Date", .явныйИнтервалDate)
+                    задать("\(модуль).Date.\(знак)=(Date,TimeInterval) mutating", "Void",
+                           "{ $0 \(знак)= $1 } as @Sendable (inout Date, TimeInterval) -> Void", .изменениеДаты, изменяет: true)
+                }
+                задать("\(модуль).Date.advanced(Date,TimeInterval)", "Date",
+                       "{ $0.advanced(by: $1) } as @Sendable (Date, TimeInterval) -> Date", .явныйИнтервалDate)
+                задать("\(модуль).Date.distance(Date,Date)", "TimeInterval",
+                       "{ $0.distance(to: $1) } as @Sendable (Date, Date) -> TimeInterval", .явныйИнтервалDate)
+                задать("\(модуль).Date.addingTimeInterval(Date,TimeInterval)", "Date", "{ $0.addingTimeInterval($1) } as @Sendable (Date, TimeInterval) -> Date", .явныйИнтервалDate)
+                задать("\(модуль).Date.init(timeInterval:TimeInterval,since:Date)", "Date", "{ Date(timeInterval: $0, since: $1) } as @Sendable (TimeInterval, Date) -> Date", .явныйИнтервалDate)
+                задать("\(модуль).Date.init(timeIntervalSince1970:TimeInterval)", "Date", "{ Date(timeIntervalSince1970: $0) } as @Sendable (TimeInterval) -> Date", .явныйИнтервалDate)
+                задать("\(модуль).Date.init(timeIntervalSinceReferenceDate:TimeInterval)", "Date", "{ Date(timeIntervalSinceReferenceDate: $0) } as @Sendable (TimeInterval) -> Date", .явныйИнтервалDate)
+                задать("\(модуль).Date.timeIntervalBetween1970AndReferenceDate()", "Double", "{ Date.timeIntervalBetween1970AndReferenceDate } as @Sendable () -> Double", .явныйИнтервалDate)
+                задать("\(модуль).Date.timeIntervalSince(Date,Date)", "TimeInterval", "{ $0.timeIntervalSince($1) } as @Sendable (Date, Date) -> TimeInterval", .явныйИнтервалDate)
+                задать("\(модуль).Date.timeIntervalSince1970(Date)", "TimeInterval", "{ $0.timeIntervalSince1970 } as @Sendable (Date) -> TimeInterval", .явныйИнтервалDate)
+                задать("\(модуль).Date.timeIntervalSinceReferenceDate(Date)", "TimeInterval", "{ $0.timeIntervalSinceReferenceDate } as @Sendable (Date) -> TimeInterval", .явныйИнтервалDate)
+            }
+            задать("Foundation.Date.addTimeInterval(Date,TimeInterval) mutating", "Void",
+                   "{ $0.addTimeInterval($1) } as @Sendable (inout Date, TimeInterval) -> Void", .изменениеДаты, изменяет: true)
+            задать("Foundation.Date.compare(Date,Date)", "ComparisonResult",
+                   "{ $0.compare($1) } as @Sendable (Date, Date) -> ComparisonResult", .явныйИнтервалDate)
+            for поле in ["distantFuture", "distantPast"] {
+                задать("Foundation.Date.\(поле)()", "Date", "{ Date.\(поле) } as @Sendable () -> Date", .явныйИнтервалDate)
+            }
+            задать("Foundation.Date.hashValue(Date)", "Int", "{ $0.hashValue } as @Sendable (Date) -> Int", .хешДаты)
+            for поле in ["description", "debugDescription"] {
+                задать("Foundation.Date.\(поле)(Date)", "String", "{ $0.\(поле) } as @Sendable (Date) -> String", .форматированиеДаты)
+            }
+            задать("Foundation.Date.description(Date,Locale?)", "String",
+                   "{ $0.description(with: $1) } as @Sendable (Date, Locale?) -> String", .форматированиеДаты)
+            задать("Foundation.Date.formatted(Date)", "String", "{ $0.formatted() } as @Sendable (Date) -> String", .форматированиеДаты)
+            задать("Foundation.Date.formatted(Date,Date.FormatStyle.DateStyle,Date.FormatStyle.TimeStyle)", "String",
+                   "{ $0.formatted(date: $1, time: $2) } as @Sendable (Date, Date.FormatStyle.DateStyle, Date.FormatStyle.TimeStyle) -> String", .форматированиеДаты)
+            задать("Foundation.Date.ISO8601Format(Date,Date.ISO8601FormatStyle)", "String",
+                   "{ $0.ISO8601Format($1) } as @Sendable (Date, Date.ISO8601FormatStyle) -> String", .данныеЧасовыхПоясов)
+            задать("Foundation.Date.init(timeIntervalSinceNow:TimeInterval)", "Date",
+                   "{ Date(timeIntervalSinceNow: $0) } as @Sendable (TimeInterval) -> Date", .часы)
+            задать("Foundation.Date.timeIntervalSinceNow(Date)", "TimeInterval",
+                   "{ $0.timeIntervalSinceNow } as @Sendable (Date) -> TimeInterval", .часы)
             задать("Foundation.Date.init()", "Date", "{ Date() } as @Sendable () -> Date", .часы)
             задать("Foundation.Date.timeIntervalSinceReferenceDate()", "TimeInterval",
                    "{ Date.timeIntervalSinceReferenceDate } as @Sendable () -> TimeInterval", .часы)
@@ -1070,27 +1109,6 @@ struct КаталогAPI: Sendable {
                    "{ guard $0.duration >= 0 && $0.end.timeIntervalSinceReferenceDate.isFinite && $1.isFinite && $1 >= 0 && ($0.start.timeIntervalSinceReferenceDate + $1).isFinite else { throw POSIXError(.ERANGE) }; $0.duration = $1 } as @Sendable (inout DateInterval, TimeInterval) throws -> Void", .изменениеИнтервалаDate, изменяет: true)
             задать("FoundationEssentials.DateInterval.end(DateInterval,Date) set", "Void",
                    "{ guard $0.duration >= 0 && $0.end.timeIntervalSinceReferenceDate.isFinite && $0.start <= $1 && $1.timeIntervalSince($0.start).isFinite else { throw POSIXError(.ERANGE) }; $0.end = $1 } as @Sendable (inout DateInterval, Date) throws -> Void", .изменениеИнтервалаDate, изменяет: true)
-            задать("FoundationEssentials.Date.!=(Date,Date)", "Bool", "{ $0 != $1 } as @Sendable (Date, Date) -> Bool", .явныйИнтервалDate)
-            задать("FoundationEssentials.Date.+(Date,TimeInterval)", "Date", "{ $0 + $1 } as @Sendable (Date, TimeInterval) -> Date", .явныйИнтервалDate)
-            задать("FoundationEssentials.Date.-(Date,TimeInterval)", "Date", "{ $0 - $1 } as @Sendable (Date, TimeInterval) -> Date", .явныйИнтервалDate)
-            for знак in ["+=", "-="] {
-                задать("FoundationEssentials.Date.\(знак)(Date,TimeInterval) mutating", "Void",
-                       "{ $0 \(знак) $1 } as @Sendable (inout Date, TimeInterval) -> Void", .изменениеДаты, изменяет: true)
-            }
-            задать("FoundationEssentials.Date.<(Date,Date)", "Bool", "{ $0 < $1 } as @Sendable (Date, Date) -> Bool", .явныйИнтервалDate)
-            задать("FoundationEssentials.Date.<=(Date,Date)", "Bool", "{ $0 <= $1 } as @Sendable (Date, Date) -> Bool", .явныйИнтервалDate)
-            задать("FoundationEssentials.Date.==(Date,Date)", "Bool", "{ $0 == $1 } as @Sendable (Date, Date) -> Bool", .явныйИнтервалDate)
-            задать("FoundationEssentials.Date.>(Date,Date)", "Bool", "{ $0 > $1 } as @Sendable (Date, Date) -> Bool", .явныйИнтервалDate)
-            задать("FoundationEssentials.Date.>=(Date,Date)", "Bool", "{ $0 >= $1 } as @Sendable (Date, Date) -> Bool", .явныйИнтервалDate)
-            задать("FoundationEssentials.Date.addingTimeInterval(Date,TimeInterval)", "Date", "{ $0.addingTimeInterval($1) } as @Sendable (Date, TimeInterval) -> Date", .явныйИнтервалDate)
-            задать("FoundationEssentials.Date.advanced(Date,TimeInterval)", "Date", "{ $0.advanced(by: $1) } as @Sendable (Date, TimeInterval) -> Date", .явныйИнтервалDate)
-            задать("FoundationEssentials.Date.distance(Date,Date)", "TimeInterval", "{ $0.distance(to: $1) } as @Sendable (Date, Date) -> TimeInterval", .явныйИнтервалDate)
-            задать("FoundationEssentials.Date.init(timeInterval:TimeInterval,since:Date)", "Date", "{ Date(timeInterval: $0, since: $1) } as @Sendable (TimeInterval, Date) -> Date", .явныйИнтервалDate)
-            задать("FoundationEssentials.Date.init(timeIntervalSince1970:TimeInterval)", "Date", "{ Date(timeIntervalSince1970: $0) } as @Sendable (TimeInterval) -> Date", .явныйИнтервалDate)
-            задать("FoundationEssentials.Date.init(timeIntervalSinceReferenceDate:TimeInterval)", "Date", "{ Date(timeIntervalSinceReferenceDate: $0) } as @Sendable (TimeInterval) -> Date", .явныйИнтервалDate)
-            задать("FoundationEssentials.Date.timeIntervalSince(Date,Date)", "TimeInterval", "{ $0.timeIntervalSince($1) } as @Sendable (Date, Date) -> TimeInterval", .явныйИнтервалDate)
-            задать("FoundationEssentials.Date.timeIntervalSince1970(Date)", "TimeInterval", "{ $0.timeIntervalSince1970 } as @Sendable (Date) -> TimeInterval", .явныйИнтервалDate)
-            задать("FoundationEssentials.Date.timeIntervalSinceReferenceDate(Date)", "TimeInterval", "{ $0.timeIntervalSinceReferenceDate } as @Sendable (Date) -> TimeInterval", .явныйИнтервалDate)
             #if FUMA_LINUX || FUMA_CHECKED_DATA
             задать("FoundationEssentials.Data.!=(Data,Data)", "Bool", "{ $0 != $1 } as @Sendable (Data, Data) -> Bool", .байтыData)
             задать("FoundationEssentials.Data.==(Data,Data)", "Bool", "{ $0 == $1 } as @Sendable (Data, Data) -> Bool", .байтыData)

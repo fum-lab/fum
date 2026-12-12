@@ -13,6 +13,7 @@ case "$family" in
     Decimal) fixture="$dir/Десятичные"; value=десятичное-значение; mutation=изменение-десятичного ;;
     IndexPath) fixture="$dir/Пути-индексов"; value=значение-пути-индексов; mutation=изменение-пути-индексов ;;
     DateSymbols|ISO8601) fixture="$dir/Время"; exact=true; value=символ-формата-Date; mutation= ;;
+    Date) fixture="$dir/Время"; exact=true; value=явный-интервал-Date; mutation=изменение-Date ;;
     DateInterval) fixture="$dir/Время"; exact=true; value=явный-интервал-Date; mutation=изменение-интервала-Date ;;
     DateComponents) fixture="$dir/Компоненты-даты"; exact=true; value=; mutation= ;;
     URLError) fixture="$dir/Ошибки-URL"; exact=true; value=значение-кода-ошибки-URL; mutation= ;;
@@ -28,6 +29,8 @@ if [[ $family == DateSymbols ]]; then
       select(length == 198 and (map(select(contains(".hashValue("))) | length) == 27)' <<< "$keys")
 elif [[ $family == ISO8601 ]]; then
     keys=$(jq -ce 'map(select(startswith("Foundation.Date.ISO8601FormatStyle."))) | select(length == 54)' <<< "$keys")
+elif [[ $family == Date ]]; then
+    keys=$(jq -ce 'map(select(test("^Foundation[.]Date[.][^.(]+[(]"))) | select(length == 35)' <<< "$keys")
 elif [[ $family == DateInterval ]]; then
     keys=$(jq -ce 'map(select(startswith("Foundation.DateInterval."))) | select(length == 21)' <<< "$keys")
 fi
@@ -92,7 +95,17 @@ jq -cn --arg prefix "$prefix" --argjson keys "$keys" --argjson exact "$exact" '
     end) and
     ($pages | map(.["функции"][]) | (map(.["операция"]) | sort) == $keys and
       all(.[]; .["эффекты"] as $effect |
-        if $family == "ISO8601" then
+        if $family == "Date" then
+          $effect == (.["операция"] | ltrimstr("Foundation.Date.") |
+            if IN("init()", "init(timeIntervalSinceNow:TimeInterval)", "timeIntervalSinceNow(Date)", "timeIntervalSinceReferenceDate()") then
+              {"чистота":"нечистая","вводВывод":"чтение-часов","состояние":"внешнее","основание":"текущее-время-Date"}
+            elif endswith(" mutating") then
+              {"чистота":"нечистая","вводВывод":"нет","состояние":"изменение-первого-аргумента","основание":$mutation}
+            elif . == "hashValue(Date)" then process_read("хеш-Date")
+            elif startswith("ISO8601Format(") then process_read("версия-данных-часовых-поясов")
+            elif test("^(description|debugDescription|formatted)[(]") then process_read("форматирование-Date")
+            else pure($value) end)
+        elif $family == "ISO8601" then
           $effect == (.["операция"] | ltrimstr("Foundation.Date.ISO8601FormatStyle.") |
             if contains("hashValue(") then process_read("хеш-символа-формата-Date")
             elif test("^(Date|DateTime|Time|TimeZone)Separator[.]") then pure($value)
