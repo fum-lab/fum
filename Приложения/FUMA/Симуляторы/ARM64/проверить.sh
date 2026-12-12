@@ -5167,20 +5167,27 @@ case "${1:-}" in
                 cmp "$expected" "$disk"
                 printf 'FUMAINP%s: подтверждён снимок и неизменность остальных секторов\n' "$version"
             done
-            disk="$scratch/аккорд.raw"
-            cp "$scratch/seed.raw" "$disk"
-            printf '\000' | dd of="$disk" bs=1 seek=528 conv=notrunc 2>/dev/null
-            /usr/bin/perl -e '
-                print "FUMAINP2", pack("Q<", 6);
-                print pack("Q<2", 0, $_) for (44 << 16, (44 << 16) | 8,
-                    (44 << 24) | (13 << 16) | 8, (44 << 16) | 8, 44 << 16, 0);
-                print "\0" x 400;
-            ' | dd of="$disk" bs=512 count=1 conv=notrunc 2>/dev/null
-            bounded "$output/vz" --проверить-arm64 "$output/$stem.Image" "$disk" --запись-и-графика |
-                cmp <(printf 'FUMA:VZ:PSCI:OFF\n') -
-            cmp <(dd if="$scratch/ввод-2.raw" bs=512 skip=1 2>/dev/null) \
-                <(dd if="$disk" bs=512 skip=1 2>/dev/null)
-            printf 'FUMAINP2: Return и аккорд дали одинаковый снимок\n'
+            # Биты 1, 2 и 4 обозначают Пробел, левый Command и J.
+            for order in 124 142 214 241 412 421; do
+                disk="$scratch/аккорд-$order.raw"
+                cp "$scratch/seed.raw" "$disk"
+                printf '\000' | dd of="$disk" bs=1 seek=528 conv=notrunc 2>/dev/null
+                /usr/bin/perl -e '
+                    my @masks = (1, 3, 7);
+                    push @masks, ($masks[-1] ^ $_) for split //, $ARGV[0];
+                    print "FUMAINP2", pack("Q<", scalar @masks);
+                    for my $mask (@masks) {
+                        my @keys = (($mask & 4 ? (13) : ()), ($mask & 1 ? (44) : ()));
+                        print pack("Q<C8", 0, $mask & 2 ? 8 : 0, 0, @keys, (0) x (6 - @keys));
+                    }
+                    print "\0" x (512 - 16 - 16 * @masks);
+                ' "$order" | dd of="$disk" bs=512 count=1 conv=notrunc 2>/dev/null
+                bounded "$output/vz" --проверить-arm64 "$output/$stem.Image" "$disk" --запись-и-графика |
+                    cmp <(printf 'FUMA:VZ:PSCI:OFF\n') -
+                cmp <(dd if="$scratch/ввод-2.raw" bs=512 skip=1 2>/dev/null) \
+                    <(dd if="$disk" bs=512 skip=1 2>/dev/null)
+            done
+            printf 'FUMAINP2: Return и шесть порядков отпускания аккорда дали одинаковый снимок\n'
 
             for release in пропуск-отпускания пробел-отпущен-первым; do
                 release_disk="$scratch/$release.raw"
