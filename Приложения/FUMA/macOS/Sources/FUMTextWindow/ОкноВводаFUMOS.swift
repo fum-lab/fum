@@ -1040,10 +1040,11 @@ final class ОкноВводаFUMOS: NSWindowController, NSWindowDelegate, NSApp
 
     func проверитьМодельныйСеанс(восстановление: Bool) async throws {
         guard модельХолста != nil else { throw ПотокВводаFUMOS.Отказ.недоступен }
-        let начало = "Reply exactly: ALPHA"
-        let правка = "\nReply only: BETA 🙂"
+        let части = ["Without a second line, reply ", "only ALPHA. Otherwise copy ", "only line 2 verbatim."]
+        let начало = части.joined()
+        let правка = "\nBETA 🙂"
         if !восстановление {
-            полоса.вставить(начало)
+            for часть in части { полоса.вставить(часть) }
             await обработка?.value
             await задачаМодели?.value
             guard редакцияХолста == 1, текстРезультатаХолста == "ALPHA"
