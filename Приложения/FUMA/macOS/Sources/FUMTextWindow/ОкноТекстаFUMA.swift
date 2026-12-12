@@ -451,6 +451,9 @@ final class СеансОкнаТекста: ObservableObject {
             let принято = принять(клавиша: код, фаза: фаза, модификаторы: модификаторы,
                 ожиданиеAppKitНс: ожидание, времяИсточника: источник)
             приёмНс.append(DispatchTime.now().uptimeNanoseconds - входНс)
+            if фаза == .вниз && !принято {
+                FileHandle.standardError.write(Data("Очередь AppKit отклонила нажатие, осталось событий \(осталось)\n".utf8))
+            }
             послеПриёмаНс = времяЖурналаПоказаНс
             if приЗаписи && принято && проверкаЗаписи.withLock({ $0 }) { вводПриЗаписи = true }
             if let ожидание { возрастНс.append(ожидание) }
@@ -477,6 +480,12 @@ final class СеансОкнаТекста: ObservableObject {
             return принято
         }
         for событие in события { NSApp.postEvent(событие, atStart: false) }
+        Task { @MainActor [weak self] in
+            try? await Task.sleep(for: .seconds(2))
+            guard let self, (номерПредъявленногоКадра ?? 0) < ожидаемыйКадр else { return }
+            let видимо = окно.occlusionState.contains(.visible)
+            FileHandle.standardError.write(Data("Цель \(ожидаемыйКадр) остаток \(осталось) видимо \(видимо) фокус \(окно.isKeyWindow) отложено \(отложеноПравок) таймер \(таймерКадраВвода != nil) номер \(номерКадра)\n".utf8))
+        }
         return ожидаемыйКадр
     }
 
@@ -1601,6 +1610,9 @@ final class СеансОкнаТекста: ObservableObject {
             }
             let причина = (error as? ОшибкаИсполнения)?.код ?? String(describing: type(of: error))
             состояние = "Событие \(номер) · отказ \(причина) · состояние \(память.текст.номер) · кадр \(номерКадра)"
+            if проверяетШтатнуюОчередь {
+                FileHandle.standardError.write(Data("Отказ очереди AppKit, событие \(номер), тип \(причина)\n".utf8))
+            }
             if режим == .восстановление { отказПоказа(состояние) }
             return былПоиск
         }

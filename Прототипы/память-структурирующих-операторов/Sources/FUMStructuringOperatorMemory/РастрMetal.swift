@@ -27,7 +27,10 @@ public struct РастрMetal {
     private struct ЗавершённаяПлитка: @unchecked Sendable { let буфер: any MTLBuffer }
 
     // Храним только плитки последнего успешно завершённого кадра этого конвейера.
-    private let плиткиПредыдущегоКадра = OSAllocatedUnfairLock(initialState: [КлючПлитки: ЗавершённаяПлитка]())
+    private typealias Плитки = OSAllocatedUnfairLock<[КлючПлитки: ЗавершённаяПлитка]>
+    private let плиткиПредыдущегоКадра = Плитки(initialState: [:])
+    // Вспомогательная маска каретки не вытесняет плитки текста.
+    private let плиткиМетки = Плитки(initialState: [:])
 
     static func допустимРазмерМаски(ширина: Int, высота: Int) -> Bool {
         (1...2048).contains(ширина) && (1...16_384).contains(высота) && ширина * высота <= 8_388_608
@@ -238,7 +241,7 @@ public struct РастрMetal {
                              y: -Double(низ) / масштабМаски.y, зеркально: зеркально)
         let ширинаМетки = право - лево
         let высотаМетки = верх - низ
-        let маска = try self.кадр(участок, ширина: ширинаМетки, высота: высотаМетки)
+        let маска = try self.кадр(участок, ширина: ширинаМетки, высота: высотаМетки, плитки: плиткиМетки)
         guard let буфер = gpu.makeBuffer(bytes: кадр.покрытие.contents(), length: кадр.покрытие.length,
                                          options: .storageModeShared) else { throw Ошибка.устройство }
         let фон = буфер.contents().bindMemory(to: UInt32.self, capacity: кадр.ширина * кадр.высота)
@@ -263,6 +266,10 @@ public struct РастрMetal {
     }
 
     public func кадр(_ сцена: Сцена, ширина: Int, высота: Int) throws -> Кадр {
+        try кадр(сцена, ширина: ширина, высота: высота, плитки: плиткиПредыдущегоКадра)
+    }
+
+    private func кадр(_ сцена: Сцена, ширина: Int, высота: Int, плитки: Плитки) throws -> Кадр {
         guard Self.допустимРазмерМаски(ширина: ширина, высота: высота) else { throw Ошибка.предел }
         let число = ширина * высота
         let байтовПикселя = MemoryLayout<UInt32>.stride
@@ -294,7 +301,7 @@ public struct РастрMetal {
         }
         let группа = конвейер.threadExecutionWidth
         var бюджет = 500_000_000
-        let предыдущие = плиткиПредыдущегоКадра.withLock { $0 }
+        let предыдущие = плитки.withLock { $0 }
         var текущие: [КлючПлитки: ЗавершённаяПлитка] = [:]
         func записатьПлитку(лево: Int, право: Int, низ: Int, верх: Int,
                             контуры: [Сцена.Контур]) throws {
@@ -359,7 +366,7 @@ public struct РастрMetal {
         команда.commit()
         команда.waitUntilCompleted()
         guard команда.status == .completed else { throw Ошибка.выполнение }
-        плиткиПредыдущегоКадра.withLock { [готовые = текущие] in $0 = готовые }
+        плитки.withLock { [готовые = текущие] in $0 = готовые }
         return кадр
     }
 }
