@@ -1,4 +1,7 @@
 import Foundation
+#if canImport(os)
+import os
+#endif
 import МодельГлифа
 
 #if canImport(Metal)
@@ -723,11 +726,37 @@ public struct КонтурыSFNT: Sendable {
                 ответы[запись.номер] = (поля, запись.метрики)
             }
         }
-        return try собратьМодель(строка) { номер in
+        let данные = ответы
+        @Sendable func прочитатьГлиф(_ номер: UInt16) throws -> Глиф {
             if let глиф = повтор[номер] { return глиф }
-            guard let ответ = ответы[номер] else { throw Ошибка.отсутствует }
+            guard let ответ = данные[номер] else { throw Ошибка.отсутствует }
             return try прочитать(ответ.0, метрики: ответ.1).глиф
         }
+        guard (2...4).contains(номера.count) else {
+            return try собратьМодель(строка, вычислить: прочитатьГлиф)
+        }
+        // Ошибки извлекаются при сборке в порядке скаляров, включая проверку лимита точек.
+        let результаты = Self.группаГлифов(номера, вычислить: прочитатьГлиф)
+        let новые = Dictionary(uniqueKeysWithValues: zip(номера, результаты))
+        return try собратьМодель(строка) { номер in
+            if let ответ = новые[номер] { return try ответ.get() }
+            return try прочитатьГлиф(номер)
+        }
+    }
+
+    static func группаГлифов<T: Sendable>(_ номера: [UInt16],
+        вычислить: @Sendable (UInt16) throws -> T) -> [Result<T, Error>] {
+        #if canImport(os)
+        if (2...4).contains(номера.count) {
+            let ячейки = номера.map { _ in OSAllocatedUnfairLock(initialState: Result<T, Error>.failure(Ошибка.повреждение)) }
+            DispatchQueue.concurrentPerform(iterations: номера.count) { i in
+                let ответ = Result { try вычислить(номера[i]) }
+                ячейки[i].withLock { $0 = ответ }
+            }
+            return ячейки.map { $0.withLock { $0 } }
+        }
+        #endif
+        return номера.map { номер in Result { try вычислить(номер) } }
     }
 
     public func модель(_ строка: String) throws -> МодельРедактированияГлифов {
