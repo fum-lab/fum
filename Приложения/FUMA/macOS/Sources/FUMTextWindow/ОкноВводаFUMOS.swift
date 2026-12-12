@@ -645,7 +645,7 @@ final class ОкноВводаFUMOS: NSWindowController, NSWindowDelegate, NSApp
                 try await Task.sleep(for: .milliseconds(750))
                 self?.показатьСостояниеCodex("Codex готовит ответ…")
                 let задание = try Self.запросКМодели(текст, идентификатор: UUID().uuidString.lowercased(),
-                                                        провайдер: CodexCLIContinuation.descriptor)
+                                                        провайдер: модельХолста.provider)
                 let ответ = try await модельХолста.complete(задание)
                 try Task.checkCancellation()
                 guard let self, запрос == редакцияЗапроса else { return }

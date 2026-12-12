@@ -31,6 +31,9 @@ printf '%s\n' \
 STUB
 chmod +x "$stub"
 /usr/bin/plutil -replace FUMACodexExecutable -string "$stub" "$app/Contents/Info.plist"
+if /usr/bin/plutil -extract FUMACodexVersion raw "$app/Contents/Info.plist" >/dev/null 2>&1; then
+    /usr/bin/plutil -replace FUMACodexVersion -string 0.174.0 "$app/Contents/Info.plist"
+fi
 /usr/bin/codesign --force --sign - "$app"
 /usr/bin/codesign --verify --deep --strict "$app"
 /usr/bin/time -p "$app/Contents/MacOS/fum-text-window" --проверить-замену-запроса-codex --история "$history"

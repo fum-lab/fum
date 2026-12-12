@@ -102,6 +102,11 @@ model_catalog=
 if [[ ${1-} == --агент-codex ]]; then
     [[ $# -ge 4 && $unix_default == true && $2 == /* && -x $2 && $3 == /* && -f $3 ]] || путь_нужен
     codex=$2
+    case $("$codex" --version) in
+        'codex-cli 0.174.0') codex_version=0.174.0 ;;
+        'codex-cli 0.177.1') codex_version=0.177.1 ;;
+        *) printf 'Неподтверждённая версия Codex CLI.\n' >&2; exit 2 ;;
+    esac
     model_catalog=$3
     shift 3
 fi
@@ -187,6 +192,7 @@ if [[ -n $codex ]]; then
     [[ ${digest%% *} == 5d685fcc3958a9536f8a8d9998b45f8eb306ebb34965b25e130b7a4eb557995e ]] ||
         { printf 'Неподтверждённый каталог модели Codex.\n' >&2; exit 2; }
     /usr/bin/plutil -insert FUMACodexExecutable -string "$codex" "$contents/Info.plist"
+    /usr/bin/plutil -insert FUMACodexVersion -string "$codex_version" "$contents/Info.plist"
     if [[ -n $change_worktree ]]; then
         /usr/bin/plutil -insert FUMAChangeWorktree -string "$change_worktree" "$contents/Info.plist"
     fi

@@ -131,8 +131,11 @@ enum ЗапускОкнаТекста {
                    let cli = Bundle.main.object(forInfoDictionaryKey: "FUMACodexExecutable") as? String,
                    cli.hasPrefix("/"),
                    let профиль = Bundle.main.url(forResource: "Профиль-Codex", withExtension: "json") {
+                    let имяВерсии = Bundle.main.object(forInfoDictionaryKey: "FUMACodexVersion") as? String ?? "0.174.0"
+                    guard let версия = CodexCLIContinuation.Version(rawValue: имяВерсии)
+                    else { throw ПотокВводаFUMOS.Отказ.неверныйЗапрос }
                     let модель = CodexCLIContinuation(executable: URL(filePath: cli),
-                        catalog: try Data(contentsOf: профиль))
+                        catalog: try Data(contentsOf: профиль), version: версия)
                     try окно.подключитьМодель(модель)
                 }
                 if штатныйЗапускUnix || пробаИзменения,

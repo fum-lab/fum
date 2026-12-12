@@ -13,9 +13,27 @@ public struct CodexCLIContinuation: Sendable {
     case process(ModelOnlyProcessOutcome)
   }
 
-  public static let descriptor = ModelProviderIdentity(
-    kind: "codex-cli", id: "fum.codex-cli.model-only.v1", model: "gpt-6.2-sol", runtime: "codex-cli/0.174.0")
+  public enum Version: String, Sendable {
+    case v0174 = "0.174.0"
+    case v0177 = "0.177.1"
 
+    public init?(runtime: String) {
+      let prefix = "codex-cli/"
+      guard runtime.hasPrefix(prefix) else { return nil }
+      self.init(rawValue: String(runtime.dropFirst(prefix.count)))
+    }
+
+    var descriptor: ModelProviderIdentity {
+      ModelProviderIdentity(kind: "codex-cli", id: "fum.codex-cli.model-only.v1",
+                            model: "gpt-6.2-sol", runtime: "codex-cli/" + rawValue)
+    }
+  }
+
+  public static let descriptor = Version.v0174.descriptor
+
+  public var provider: ModelProviderIdentity { version.descriptor }
+
+  private let version: Version
   private static let catalogSHA256 = "5d685fcc3958a9536f8a8d9998b45f8eb306ebb34965b25e130b7a4eb557995e"
   private let executable: URL
   private let catalog: Data
@@ -23,13 +41,15 @@ public struct CodexCLIContinuation: Sendable {
   private let transport: any ModelOnlyProcessTransport
 
   public init(
-    executable: URL, catalog: Data,
+    executable: URL, catalog: Data, version: Version = .v0174,
     transport: any ModelOnlyProcessTransport = FoundationModelOnlyProcessTransport()
   ) {
-    self.init(executable: executable, catalog: catalog, expectedCatalogSHA256: Self.catalogSHA256, transport: transport)
+    self.init(executable: executable, catalog: catalog, version: version, expectedCatalogSHA256: Self.catalogSHA256, transport: transport)
   }
 
-  init(executable: URL, catalog: Data, expectedCatalogSHA256: String, transport: any ModelOnlyProcessTransport) {
+  init(executable: URL, catalog: Data, version: Version = .v0174,
+       expectedCatalogSHA256: String, transport: any ModelOnlyProcessTransport) {
+    self.version = version
     self.executable = executable
     self.catalog = catalog
     self.expectedCatalogSHA256 = expectedCatalogSHA256
@@ -53,7 +73,7 @@ public struct CodexCLIContinuation: Sendable {
 
   public func complete(_ request: ModelStepRequest) async throws -> ModelStepResponse {
     let request = try ModelStepJSON.decodeRequest(ModelStepJSON.encodeRequest(request))
-    guard request.provider == Self.descriptor else {
+    guard request.provider == provider else {
       throw ModelStepContractError(code: "provider_mismatch", message: "Требуется закреплённый профиль Codex CLI.")
     }
     let instruction = """
@@ -70,7 +90,7 @@ public struct CodexCLIContinuation: Sendable {
     }
     return ModelStepResponse(
       schemaVersion: 1, invocationID: request.invocationID, inputSHA256: try ModelStepJSON.inputSHA256(for: request),
-      provider: Self.descriptor, status: "completed", output: ModelStepOutput(content: content, finishReason: "stop"),
+      provider: provider, status: "completed", output: ModelStepOutput(content: content, finishReason: "stop"),
       metrics: ModelStepMetrics(
         inputBytes: request.messages.reduce(0) { $0 + $1.content.utf8.count }, outputBytes: content.utf8.count))
   }
@@ -112,11 +132,11 @@ public struct CodexCLIContinuation: Sendable {
     try prompt.write(to: input, options: .withoutOverwriting)
 
     let start = DispatchTime.now().uptimeNanoseconds
-    let version = await transport.run(ModelOnlyProcessSpecification(
+    let versionCheck = await transport.run(ModelOnlyProcessSpecification(
       executableURL: executable, arguments: ["--version"], environment: environment,
       maxOutputBytes: 512, timeoutMilliseconds: timeoutMilliseconds))
-    guard case .completed(let versionBytes) = version else { throw Failure.process(version) }
-    guard versionBytes == Data("codex-cli 0.174.0\n".utf8) else { throw Failure.unsupportedVersion }
+    guard case .completed(let versionBytes) = versionCheck else { throw Failure.process(versionCheck) }
+    guard versionBytes == Data("codex-cli \(version.rawValue)\n".utf8) else { throw Failure.unsupportedVersion }
     let elapsed = Int((DispatchTime.now().uptimeNanoseconds - start) / 1_000_000)
     let remaining = timeoutMilliseconds - elapsed
     guard remaining > 0 else { throw Failure.process(.timedOut) }
@@ -146,7 +166,7 @@ public struct CodexCLIContinuation: Sendable {
     ))
     guard case .completed(let data) = outcome else { throw Failure.process(outcome) }
     guard data.count <= eventLimit else { throw Failure.outputLimitExceeded }
-    let suffix = try Self.parse(data)
+    let suffix = try Self.parse(data, version: version)
     guard suffix.utf8.count <= maxOutputBytes else { throw Failure.outputLimitExceeded }
     return suffix
   }
@@ -167,7 +187,7 @@ public struct CodexCLIContinuation: Sendable {
     }
   }
 
-  static func parse(_ data: Data) throws -> String {
+  static func parse(_ data: Data, version: Version = .v0174) throws -> String {
     let expectedTypes = ["thread.started", "turn.started", "item.completed", "turn.completed"]
     guard data.last == 10, let text = String(data: data, encoding: .utf8) else {
       throw Failure.invalidEventStream
@@ -180,13 +200,15 @@ public struct CodexCLIContinuation: Sendable {
       else { throw Failure.invalidEventStream }
       return event
     }
+    let itemKeys: Set<String> = version == .v0177 ? ["id", "type", "text", "phase"] : ["id", "type", "text"]
     guard Set(events[0].keys) == ["type", "thread_id"],
       let threadID = events[0]["thread_id"] as? String, !threadID.isEmpty,
       Set(events[1].keys) == ["type"],
       Set(events[2].keys) == ["type", "item"],
       Set(events[3].keys) == ["type", "usage"],
       let item = events[2]["item"] as? [String: Any],
-      Set(item.keys) == ["id", "type", "text"],
+      Set(item.keys) == itemKeys,
+      version != .v0177 || item["phase"] as? String == "final_answer",
       let itemID = item["id"] as? String, !itemID.isEmpty,
       item["type"] as? String == "agent_message",
       let usage = events[3]["usage"] as? [String: Any],

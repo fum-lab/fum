@@ -68,7 +68,11 @@ case _ where arguments.count == 3 && arguments[0] == "codex-step" && arguments.d
     let request = try ModelStepJSON.decodeRequest(readBoundedStandardInput())
     invocationID = request.invocationID
     let catalog = try Data(contentsOf: URL(fileURLWithPath: arguments[2]))
-    let caller = CodexCLIContinuation(executable: URL(fileURLWithPath: arguments[1]), catalog: catalog)
+    guard let version = CodexCLIContinuation.Version(runtime: request.provider.runtime) else {
+      throw ModelStepContractError(code: "provider_mismatch", message: "Требуется закреплённый профиль Codex CLI.")
+    }
+    let caller = CodexCLIContinuation(executable: URL(fileURLWithPath: arguments[1]), catalog: catalog,
+                                      version: version)
     let response = try await caller.complete(request)
     write(try ModelStepJSON.encodeResponse(response), to: .standardOutput)
     exit(0)

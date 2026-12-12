@@ -51,11 +51,41 @@ private let trace = """
   }
 }
 
+private let bundledTrace = trace.replacingOccurrences(
+  of: #""type":"agent_message""#, with: #""type":"agent_message","phase":"final_answer""#
+)
+
+@Test func codexContinuationRequiresBundledFinalAnswerPhase() throws {
+  #expect(try CodexCLIContinuation.parse(Data(bundledTrace.utf8), version: .v0177) == "  ё🙂\n")
+  for invalid in [trace, bundledTrace.replacingOccurrences(of: "final_answer", with: "commentary")] {
+    #expect(throws: CodexCLIContinuation.Failure.invalidEventStream) {
+      try CodexCLIContinuation.parse(Data(invalid.utf8), version: .v0177)
+    }
+  }
+}
+
+@Test func codexContinuationPinsBundledCLIVersion() async throws {
+  let catalog = Data("synthetic catalog".utf8)
+  let digest = SHA256.hash(data: catalog).map { String(format: "%02x", $0) }.joined()
+  let executable = URL(fileURLWithPath: "/does-not-exist")
+  let actual = PrefixInspectingTransport(expected: "x", version: .v0177)
+  let matching = CodexCLIContinuation(executable: executable, catalog: catalog, version: .v0177,
+                                      expectedCatalogSHA256: digest, transport: actual)
+  #expect(matching.provider.runtime == "codex-cli/0.177.1")
+  #expect(try await matching.complete("x") == "  ё🙂\n")
+  let mismatched = CodexCLIContinuation(executable: executable, catalog: catalog,
+                                        expectedCatalogSHA256: digest, transport: actual)
+  await #expect(throws: CodexCLIContinuation.Failure.unsupportedVersion) {
+    try await mismatched.complete("x")
+  }
+}
+
 private struct PrefixInspectingTransport: ModelOnlyProcessTransport {
   let expected: String
+  var version: CodexCLIContinuation.Version = .v0174
 
   func run(_ specification: ModelOnlyProcessSpecification) async -> ModelOnlyProcessOutcome {
-    if specification.arguments == ["--version"] { return .completed(Data("codex-cli 0.174.0\n".utf8)) }
+    if specification.arguments == ["--version"] { return .completed(Data("codex-cli \(version.rawValue)\n".utf8)) }
     guard !specification.arguments.contains(expected),
       specification.arguments.contains("gpt-6.2-sol"),
       specification.arguments.contains("include_environment_context=false"),
@@ -71,7 +101,7 @@ private struct PrefixInspectingTransport: ModelOnlyProcessTransport {
       let input = try? JSONDecoder().decode([String: String].self, from: Data(line.utf8)),
       let prefix = input["prefix"], Data(prefix.utf8) == Data(expected.utf8)
     else { return .failed }
-    return .completed(Data(trace.utf8))
+    return .completed(Data((version == .v0177 ? bundledTrace : trace).utf8))
   }
 }
 
