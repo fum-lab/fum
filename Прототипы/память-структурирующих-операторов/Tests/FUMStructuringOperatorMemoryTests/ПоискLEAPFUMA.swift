@@ -71,6 +71,31 @@ private struct ПрограммаLEAP {
     }
 }
 
+@Test func leapСегментируетПрежнийШаблонТолькоДляУдаления() throws {
+    var корень = URL(fileURLWithPath: #filePath)
+    for _ in 0..<5 { корень.deleteLastPathComponent() }
+    let граф = try ОпределениеОператора.разобрать(Data(contentsOf: корень.appending(
+        path: "fuma/packages/текстовый-буфер/поиск-leap.json")))
+    let память = ПамятьТекстаFUMA(номер: 0, текст: "ёp", начало: 0, конец: 0)
+    let активный = ПоискLEAPFUMA(направление: 1, начало: 0, конец: 0, шаблон: "е\u{0308}", совпадение: nil)
+    func вычислить(_ действие: ДействиеLEAP, поиск: ПоискLEAPFUMA?) throws -> [String] {
+        let вход = ВходПоиска(память: память, поиск: поиск, назначение: .init(номер: 1, действие: действие))
+        var сегментировано: [String] = []
+        let json = String(decoding: try каноническиеДанные(вход), as: UTF8.self)
+        _ = try AutomationExecutor.выполнить(граф, вход: .текст(json), границыГрафем: { текст in
+            сегментировано.append(текст)
+            var границы = [0]
+            for графема in текст { границы.append(границы[границы.count - 1] + String(графема).utf8.count) }
+            return границы
+        }, поискГрафем: { _, _, _, _ in nil })
+        return сегментировано
+    }
+    #expect(try вычислить(.init(операция: "вставить", текст: "p"), поиск: nil).isEmpty)
+    #expect(try вычислить(.init(операция: "вставить", текст: "p"), поиск: активный)
+        .allSatisfy { Array($0.utf8) != Array(активный.шаблон.utf8) })
+    #expect(try вычислить(.init(операция: "удалить-назад"), поиск: активный).contains(активный.шаблон))
+}
+
 @Test(arguments: [1, -1])
 func leapНаходитПрефиксИВосстанавливаетЕго(направление: Int) throws {
     let программа = try ПрограммаLEAP()
