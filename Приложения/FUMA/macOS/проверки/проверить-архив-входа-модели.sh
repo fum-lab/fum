@@ -15,8 +15,10 @@ mkdir -m 700 "$history"
 run_editor() {
     "$editor" "${2:---проверить-рисунок-агента-fumos-unix}" --история "$1"
 }
+move=1
 expected='Draw a white rectangle'
 if [[ ${3:-} == --codex ]]; then
+    move=0
     expected='Narisuj belyj pryamougoljnik ot (100,100) do (600,400) na chyornom fone.'
     run_editor "$history" --проверить-рисунок-codex > "$output/первый.stdout"
     replay="$output/Replay.app"
@@ -41,7 +43,7 @@ record=холст-00000000000000000001.json
 hash=$(jq -er '."квитанцияМодели" | select(."профиль" == 5) | ."sha256Входа" | select(test("^sha256:[0-9a-f]{64}$")) | ltrimstr("sha256:")' "$history/$record")
 resource="ресурс-холста-$hash"
 printf '%s\n' "$hash" | cmp <(shasum -a 256 "$history/$resource" | cut -d' ' -f1) -
-jq -e --arg expected "$expected" --argjson request "$(jq -er '."пакет"."предложение"."запрос"' "$history/$record")" '
+jq -e --argjson move "$move" --arg expected "$expected" --argjson request "$(jq -er '."пакет"."предложение"."запрос"' "$history/$record")" '
     .messages as $messages |
     ($messages | any(.role == "user" and .content == $expected)) and
     ($messages | map(select(.role == "system") | .content | fromjson?)
@@ -49,7 +51,7 @@ jq -e --arg expected "$expected" --argjson request "$(jq -er '."пакет"."п�
             and ."редакцияХолста" == 0 and ."форматХолста" == "пусто"
             and ."навигация"."связи" == {"редактор":"r","холст":"c","история":"h"}
             and ."навигация"."ревизия" == $request
-            and ."внимание" == "не-подключено" and ."внешниеКаналы" == "не-подключены"))
+            and ."внимание" == {"запись":($request + $move),"кареткаUTF8":(($expected|utf8bytelength) - $move)} and ."внешниеКаналы" == "не-подключены"))
 ' "$history/$resource" >/dev/null
 if [[ ${3:-} != --codex ]]; then
     jq -e '."квитанцияМодели"."путьЧтения" == ["редактор","холст"]' "$history/$record" >/dev/null
@@ -184,12 +186,15 @@ expect_refusal чужая-инструкция
 cp -R "$history" "$output/чужой-путь"
 jq '."квитанцияМодели"."путьЧтения"=["нет-связи"]' "$history/$record" > "$output/чужой-путь/$record"
 expect_refusal чужой-путь
+cp -R "$history" "$output/чужое-внимание"
+jq '."квитанцияМодели"."записьВнимания" -= 1' "$history/$record" > "$output/чужое-внимание/$record"
+expect_refusal чужое-внимание
 mkdir "$output/без-ресурсов"
 isolated="$output/без-ресурсов/fum-text-window"
 cp -c "$editor" "$isolated" || cp "$editor" "$isolated"
 "$isolated" --скопировать-историю-fumos-unix "$copy" "$output/автономная-копия"
 diff -qr "$copy" "$output/автономная-копия"
-for invalid in подмена-сцены чужой-путь чужая-инструкция чужая-ревизия чужой-запрос подмена-графа-контекста подмена-навигации; do
+for invalid in подмена-сцены чужой-путь чужое-внимание чужая-инструкция чужая-ревизия чужой-запрос подмена-графа-контекста подмена-навигации; do
     rc=0
     "$isolated" --скопировать-историю-fumos-unix "$output/$invalid" "$output/отказ-$invalid" \
         > "$output/копирование-$invalid.stdout" 2> "$output/копирование-$invalid.stderr" || rc=$?
@@ -222,7 +227,7 @@ jq -cSj 'del(.messages[1])' "$history/$resource" > "$output/прежний-вх�
 legacy=$(shasum -a 256 "$output/прежний-вход" | cut -d' ' -f1)
 for profile in 2 1; do
     jq --arg hash "sha256:$legacy" --argjson profile "$profile" \
-        '."квитанцияМодели" |= (."профиль" = $profile | ."sha256Входа" = $hash | del(."sha256ГрафаКонтекста", ."sha256Навигации", ."путьЧтения", ."адресСцены"))' \
+        '."квитанцияМодели" |= (."профиль" = $profile | ."sha256Входа" = $hash | del(."записьВнимания", ."sha256ГрафаКонтекста", ."sha256Навигации", ."путьЧтения", ."адресСцены"))' \
         "$history/$record" > "$output/прежний-профиль/$record"
     if [[ $profile == 2 ]]; then
         cp "$output/прежний-вход" "$output/прежний-профиль/ресурс-холста-$legacy"
@@ -249,7 +254,7 @@ if [[ ${3:-} == --codex ]]; then
             .messages[1] | select(.role == "system") | .content | fromjson |
             ."редакцияЗапроса" == $request and ."редакцияХолста" == $canvas and
             ."форматХолста" == (if $canvas == 0 then "пусто" else "text/plain" end) and
-            ."внимание" == "не-подключено" and ."внешниеКаналы" == "не-подключены"
+            ."внимание"."запись" == $request and ."внешниеКаналы" == "не-подключены"
         ' "$rounds/ресурс-холста-$digest" >/dev/null
     done
     shasum -a 256 "$rounds"/холст-*.json "$rounds"/ресурс-холста-* > "$output/два-запроса.sha256"
