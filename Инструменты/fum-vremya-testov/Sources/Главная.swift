@@ -82,9 +82,20 @@ import Foundation
     }
 
     private static func запуститьSwift(_ аргументы: [String], пакет: URL, корень: URL) throws -> Int32 {
+        let каталогОтчётов = аргументы.first == "test"
+            ? FileManager.default.temporaryDirectory.appending(path: UUID().uuidString, directoryHint: .isDirectory)
+            : nil
+        if let каталогОтчётов {
+            try FileManager.default.createDirectory(at: каталогОтчётов, withIntermediateDirectories: false,
+                attributes: [.posixPermissions: 0o700])
+        }
+        defer {
+            if let каталогОтчётов { try? FileManager.default.removeItem(at: каталогОтчётов) }
+        }
+        let параметрыОтчёта = каталогОтчётов.map { ["--xunit-output", $0.appending(path: "тесты.xml").path] } ?? []
         let процесс = Process()
         процесс.executableURL = URL(fileURLWithPath: "/usr/bin/xcrun")
-        процесс.arguments = ["swift"] + аргументы
+        процесс.arguments = ["swift"] + аргументы + параметрыОтчёта
         процесс.currentDirectoryURL = пакет
         процесс.environment = [
             "PATH": "/opt/homebrew/bin:/usr/bin:/bin",
@@ -97,12 +108,48 @@ import Foundation
             "GIT_ATTR_NOSYSTEM": "1",
             "ФУМА_КОРЕНЬ_ФИКСТУР_ГРАФА": корень.path,
         ]
+        let вывод = каталогОтчётов == nil ? nil : Pipe()
         процесс.standardInput = FileHandle.nullDevice
-        процесс.standardOutput = FileHandle.standardError
-        процесс.standardError = FileHandle.standardError
+        let назначение = вывод?.fileHandleForWriting ?? FileHandle.standardError
+        процесс.standardOutput = назначение
+        процесс.standardError = назначение
         try процесс.run()
+        try вывод?.fileHandleForWriting.close()
+        let выполненXCTest = вывод.map(передатьВыводТестов) ?? false
         процесс.waitUntilExit()
-        return процесс.terminationReason == .exit ? процесс.terminationStatus : 128 + процесс.terminationStatus
+        let код = процесс.terminationReason == .exit ? процесс.terminationStatus : 128 + процесс.terminationStatus
+        guard код == 0, let каталогОтчётов, !выполненXCTest else { return код }
+        for имя in ["тесты.xml", "тесты-swift-testing.xml"] {
+            let путь = каталогОтчётов.appending(path: имя)
+            guard FileManager.default.fileExists(atPath: путь.path) else { continue }
+            let отчёт = try XMLDocument(contentsOf: путь, options: [.nodeLoadExternalEntitiesNever])
+            if try !отчёт.nodes(forXPath: "//testcase[not(skipped)]").isEmpty { return 0 }
+        }
+        сообщить("Не выполнено ни одного теста.")
+        return 2
+    }
+
+    private static func передатьВыводТестов(_ канал: Pipe) -> Bool {
+        let конец = канал.fileHandleForReading
+        var остаток = Data()
+        var выполненXCTest = false
+        while true {
+            let часть = конец.availableData
+            if часть.isEmpty { return выполненXCTest }
+            FileHandle.standardError.write(часть)
+            if выполненXCTest { continue }
+            остаток.append(часть)
+            while let граница = остаток.firstIndex(of: 10) {
+                let строка = String(decoding: остаток[..<граница], as: UTF8.self)
+                остаток.removeSubrange(...граница)
+                // На macOS XCTest не пишет xUnit через SwiftPM.
+                if строка.hasPrefix("Test Case '-[") && строка.contains("]' passed (") {
+                    выполненXCTest = true
+                    остаток.removeAll()
+                    break
+                }
+            }
+        }
     }
 
     private static func сообщить(_ текст: String) {
