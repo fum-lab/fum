@@ -82,12 +82,14 @@ translator=Приложения/FUMA/Операторы/Лингвистика/�
 bash "$translator" "$bin" "$scratch/graph" fuma/packages/переход-сцены/определение.json
 mkdir "$scratch/compiled" "$scratch/интерпретатор" "$scratch/перевод"
 for bundle in "$bin/"*.bundle; do ln -s "$bundle" "$scratch/compiled/"; done
-swiftc -swift-version 6 -strict-concurrency=complete -warnings-as-errors \
+swiftc -target arm64-apple-macos26.0 -swift-version 6 -strict-concurrency=complete -warnings-as-errors \
   -D FUMA_SCENE_COMPILED -I "$bin" -Xcc "-fmodule-map-file=$modulemap" \
   "$package/Sources/FUMTextWindow/"*.swift \
+  "$package/Sources/FUMTextWindow/ОбластиВнимания/"*.swift \
   "$scratch/graph/Граф.swift" "$bin/ИсторияВерсий.o" \
   "$bin/FUMStructuringOperatorMemory.o" "$bin/КонтейнерНаблюдений.o" \
-  "$bin/МодельГлифа.o" "$bin/CFUMArchivePOSIX.o" -o "$scratch/compiled/fum-text-window"
+  "$bin/МодельГлифа.o" "$bin/CFUMArchivePOSIX.o" \
+  "$bin/ПутиИсполнения.o" "$bin/FUMPureModelStep.o" -o "$scratch/compiled/fum-text-window"
 bash "$package/script/проверить-выборку-в-Aqua.sh" "$scratch/проверить" \
   "$bin/fum-text-window" "$scratch/интерпретатор" --слой-сцены > "$scratch/интерпретатор.log"
 bash "$package/script/проверить-выборку-в-Aqua.sh" "$scratch/проверить" \
@@ -96,6 +98,11 @@ rg '^Сцена Metal SHA-256:' "$scratch/интерпретатор.log" > "$sc
 rg '^Сцена Metal SHA-256:' "$scratch/перевод.log" > "$scratch/наблюдение"
 cmp "$scratch/ожидание" "$scratch/наблюдение"
 ```
+
+На 2a5f0885 оконные прогоны дали те же три SHA-256 в обоих режимах.
+Интерпретатор прошёл за 4,28 с, скомпилированный Swift за 3,49 с.
+Оба прогона восстановили редакцию кнопки с неизменными байтами журнала.
+В сборке Swift задана цель macOS 26.0, соответствующая пакету редактора.
 
 ## Восстановление нажатий сцены
 
@@ -157,6 +164,6 @@ UIKit и SwiftUI сверены по полным кадрам sRGB, облас�
 поставки на установленной Windows ARM64.
 
 <!-- FUM-MD-RECENCY:BEGIN -->
-<!-- last-content-edit: 2026-12-13 03:52:26 MSK -->
-<!-- content-sha256: sha256:eff24706e083d562b346b0572c0d3dcb05680df237136351bbabf8f67c96b6d1 -->
+<!-- last-content-edit: 2026-12-13 03:54:07 MSK -->
+<!-- content-sha256: sha256:a718ec00f94cd22708ce896117f213cf60ef1de4364dbfbe74c293d730abd6da -->
 <!-- FUM-MD-RECENCY:END -->
