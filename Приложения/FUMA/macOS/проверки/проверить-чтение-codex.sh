@@ -243,3 +243,18 @@ rc=0
 grep -Fx 'Ответ Codex не получен (предел-чтений)' "$fixed/ответ"
 tail -n +4 "$fixed/calls" | cmp - <(printf 'редактор\nвыбор\nрезультат\n')
 ! compgen -G "$fixed/предел/холст-*.json" >/dev/null
+
+# Оба графа по отдельности корректны, но строка не подходит целому входу.
+graph="$fixed/FUMA.app/Contents/Resources/fuma/packages/обратная-связь/состояние-чтений.json"
+jq '."граф"."результат"."прочитано"="0"' "$graph" > "$graph.new"
+mv "$graph.new" "$graph"
+codesign --force --sign - "$fixed/FUMA.app"
+rmdir "$fixed/first" "$fixed/second"
+mkdir "$fixed/тип"
+rc=0
+"$fixed/FUMA.app/Contents/MacOS/fum-text-window" --проверить-рисунок-codex --история "$fixed/тип" \
+    > "$fixed/ответ-типа" 2> "$fixed/ошибка-типа" || rc=$?
+[[ $rc == 2 ]]
+grep -Fx 'Ответ Codex не получен (тип-связи)' "$fixed/ответ-типа"
+tail -n +7 "$fixed/calls" | cmp - <(printf 'редактор\n')
+! compgen -G "$fixed/тип/холст-*.json" >/dev/null

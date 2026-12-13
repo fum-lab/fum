@@ -511,7 +511,7 @@ public struct ВоспроизводимыйГраф: Sendable {
 extension ВоспроизводимыйГраф {
   /// Поля задаются от имени записываемого входа к имени результата.
   public struct Связь: Sendable {
-    fileprivate let источник: ВоспроизводимыйГраф
+    public let источник: ВоспроизводимыйГраф
     public let приёмник: ВоспроизводимыйГраф
     fileprivate let поля: [String: String]
 
