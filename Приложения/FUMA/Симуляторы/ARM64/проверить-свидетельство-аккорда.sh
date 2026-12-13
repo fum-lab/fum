@@ -8,6 +8,13 @@ check="$(cd "$(dirname "$0")" && pwd -P)/проверить.sh"
 (cd "$prepared" && shasum -a 256 window vz guest.Image seed.raw option-keyboard.json unix-replay | cmp - SHA256SUMS)
 mkdir "$output"
 
+expect_rejection() {
+    local case_dir=$1 diagnostic=$2 status=0
+    bash "$check" --vz-проверить-аккорд-сеанса "$case_dir" > "$case_dir/stdout" 2> "$case_dir/stderr" || status=$?
+    [[ $status == 65 && ! -s $case_dir/stdout ]]
+    printf '%s\n' "$diagnostic" | cmp - "$case_dir/stderr"
+}
+
 for order in 124 142 214 241 412 421 return; do
     case_dir="$output/$order"
     mkdir "$case_dir"
@@ -41,13 +48,28 @@ for order in 124 142 214 241 412 421 return; do
     cp "$case_dir/replay.raw" "$case_dir/live.raw"
     if [[ $order == return ]]; then
         cmp <(tail -c 3584 "$output/124/replay.raw") <(tail -c 3584 "$case_dir/replay.raw")
-        status=0
-        bash "$check" --vz-проверить-аккорд-сеанса "$case_dir" > "$case_dir/stdout" 2> "$case_dir/stderr" || status=$?
-        [[ $status == 65 && ! -s $case_dir/stdout ]]
-        grep -Fx 'Ожидалось семь отчётов аккорда и контрольного символа' "$case_dir/stderr"
+        expect_rejection "$case_dir" 'Ожидалось семь отчётов аккорда и контрольного символа'
     else
         bash "$check" --vz-проверить-аккорд-сеанса "$case_dir" |
             cmp <(printf 'FUMA:VZ:CHORD:OK\n') -
     fi
     printf 'FUMA:VZ:CHORD:SYNTHETIC:%s:OK\n' "$order"
+done
+
+# Сохраняем исходную последовательность HID, меняем x в снимке на y.
+for fault in разошедшийся-диск неверный-снимок; do
+    case_dir="$output/$fault"
+    mkdir "$case_dir"
+    for disk in seed live replay unix; do
+        cp "$output/124/$disk.raw" "$case_dir/$disk.raw"
+    done
+    printf y | dd of="$case_dir/live.raw" bs=1 seek=1050 conv=notrunc 2>/dev/null
+    if [[ $fault == неверный-снимок ]]; then
+        cp "$case_dir/live.raw" "$case_dir/replay.raw"
+        cp "$case_dir/live.raw" "$case_dir/unix.raw"
+        expect_rejection "$case_dir" 'Снимок не совпадает с одним LF и символом x'
+    else
+        expect_rejection "$case_dir" 'Для проверки аккорда нужны три побайтно совпадающих диска.'
+    fi
+    printf 'FUMA:VZ:CHORD:SYNTHETIC:%s:OK\n' "$fault"
 done
