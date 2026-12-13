@@ -185,7 +185,7 @@
 #endif
 
 #ifdef FUMA_RV64_LEAP_DISK
-// Кольцо уже приняло чтение. Второй запрос записывает только сектор результата.
+// Кольцо уже приняло чтение. Второй запрос записывает снимок и его продолжение.
 .Lwrite_leap_snapshot:
     lla t0, .Lblock_request
     li t1, 1                  // VIRTIO_BLK_T_OUT
@@ -198,6 +198,15 @@
     journal_dma t1, t1, t3
     sd t1, 16(t0)
     li t1, 512
+    lla t3, .Ljournal_buffer
+    lbu t4, 1494(t3)         // Профиль снимка по смещению 1024 + 470.
+    li t5, 3
+    bne t4, t5, .LleapWriteSize
+    ld t4, 1048(t3)          // Длина проверена при подготовке результата.
+    addi t4, t4, 511
+    andi t4, t4, -512
+    add t1, t1, t4
+.LleapWriteSize:
     sw t1, 24(t0)
     li t1, 0x20001           // NEXT, данные доступны устройству на чтение.
     sw t1, 28(t0)

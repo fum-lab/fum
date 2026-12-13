@@ -12,6 +12,12 @@ static uint64_t leap_disk_word(const unsigned char *bytes) {
     return value;
 }
 
+enum { LEAP_BODY = 3 * LEAP_SECTOR, LEAP_RANGE = 3 };
+
+static void leap_store_word(unsigned char *bytes, uint64_t value) {
+    for (unsigned i = 0; i < 8; ++i) bytes[i] = (unsigned char)(value >> (8 * i));
+}
+
 static int leap_disk_zeroes(const unsigned char *bytes, uint32_t length) {
     for (uint32_t i = 0; i < length; ++i) if (bytes[i]) return 0;
     return 1;
@@ -308,7 +314,9 @@ static int leap_hide_sheet(const unsigned char *seed, Value (*sheets)(Value), Va
     if (failed) return 1;
     for (uint32_t i = 0; i < state->sheet_count; ++i) {
         const unsigned char *sheet = seed + leap_sheet_offset(i);
-        cells[list.data + i] = text(sheet + 1, sheet[0]);
+        cells[list.data + i] = seed[SHEET_EXTENDED_OFFSET] == LEAP_RANGE
+            ? text(seed + (LEAP_DISK_SIZE - LEAP_SECTOR - leap_disk_word(seed + 24)), (uint32_t)leap_disk_word(seed + 24))
+            : text(sheet + 1, sheet[0]);
     }
     cells[request.data] = LEAP_KEY("событие");
     cells[request.data + 1] = event;
@@ -328,25 +336,30 @@ static int leap_hide_sheet(const unsigned char *seed, Value (*sheets)(Value), Va
 static Value replay_leap_disk(const unsigned char *disk, Value input, Value (*step)(Value), Value (*canvas)(Value),
                               Value (*chord)(Value), Value (*sheets)(Value), LeapSheetState *state) {
     uint64_t reports = leap_disk_word(disk + 8);
-    if (!same_text(text(disk, 8), LEAP_KEY("FUMAINP2")) || !reports || reports > 30 ||
-        !leap_disk_zeroes(disk + 3 * LEAP_SECTOR, LEAP_DISK_SIZE - 3 * LEAP_SECTOR)) return invalid();
+    if (!same_text(text(disk, 8), LEAP_KEY("FUMAINP2")) || !reports || reports > 30) return invalid();
 
     const unsigned char *seed = disk + LEAP_SECTOR;
     uint64_t active = leap_disk_word(seed), total = leap_disk_word(seed + 8);
     if (!total || total > CANVAS_SHEET_LIMIT || active >= total || leap_disk_word(seed + 16) > 1 ||
-        seed[SHEET_EXTENDED_OFFSET] > 1 || (seed[SHEET_EXTENDED_OFFSET] && total != 1) ||
+        (seed[SHEET_EXTENDED_OFFSET] > 1 && seed[SHEET_EXTENDED_OFFSET] != LEAP_RANGE) || (seed[SHEET_EXTENDED_OFFSET] && total != 1) ||
         seed[CANVAS_SELECTION_OFFSET] > total) return invalid();
+    int ranged = seed[SHEET_EXTENDED_OFFSET] == LEAP_RANGE;
+    uint64_t bytes = ranged ? leap_disk_word(seed + 24) : 0;
+    if (ranged && (bytes > LEAP_DISK_SIZE - LEAP_BODY || leap_disk_word(seed + 32) > bytes ||
+                   !leap_disk_zeroes(seed + 40, SHEET_CARET_OFFSET - 40) || seed[SHEET_CARET_OFFSET] ||
+                   !leap_disk_zeroes(seed + SHEET_EXTENDED_OFFSET + 1, LEAP_SECTOR - SHEET_EXTENDED_OFFSET - 1)))
+        return invalid();
     uint32_t limit = seed[SHEET_EXTENDED_OFFSET] ? SHEET_EXTENDED_LIMIT : LEAP_SHEET_STRIDE - 1;
     for (uint32_t i = 0; i < total; ++i)
-        if (seed[leap_sheet_offset(i)] > limit) return invalid();
+        if (!ranged && seed[leap_sheet_offset(i)] > limit) return invalid();
     *state = (LeapSheetState){
         .visible = seed[16], .extended = seed[SHEET_EXTENDED_OFFSET],
-        .explicit_caret = seed[SHEET_CARET_OFFSET] != 0,
+        .explicit_caret = ranged || seed[SHEET_CARET_OFFSET] != 0,
         .selection = seed[CANVAS_SELECTION_OFFSET], .sheet = (uint32_t)active, .sheet_count = (uint32_t)total,
     };
     const unsigned char *active_sheet = seed + leap_sheet_offset(state->sheet);
-    Value original = text(active_sheet + 1, active_sheet[0]);
-    state->caret_byte = seed[SHEET_CARET_OFFSET] ? (uint32_t)seed[SHEET_CARET_OFFSET] - 1 : original.count;
+    Value original = ranged ? text(disk + (LEAP_DISK_SIZE - bytes), (uint32_t)bytes) : text(active_sheet + 1, active_sheet[0]);
+    state->caret_byte = ranged ? (uint32_t)leap_disk_word(seed + 32) : seed[SHEET_CARET_OFFSET] ? (uint32_t)seed[SHEET_CARET_OFFSET] - 1 : original.count;
     Value memory = path(input, LEAP_KEY("память"), 0);
     Value events = leap_disk_events(disk, (uint32_t)reports);
     if (failed || leap_project_position(memory, original, state->caret_byte)) return invalid();
@@ -430,7 +443,7 @@ static int stage_leap_snapshot(unsigned char *disk, Value result, LeapSheetState
     Value original = path(memory, LEAP_KEY("текст"), 0);
     Value start = path(memory, LEAP_KEY("начало"), 0), end = path(memory, LEAP_KEY("конец"), 0);
     if (failed || original.kind != TEXT || start.kind != INT || end.kind != INT ||
-        original.count > SHEET_EXTENDED_LIMIT) return 1;
+        original.count > LEAP_DISK_SIZE - LEAP_BODY) return 1;
 
     uint32_t count;
     if (editor_offsets(original, 0, &count) || start.data < 0 ||
@@ -439,6 +452,32 @@ static int stage_leap_snapshot(unsigned char *disk, Value result, LeapSheetState
 
     // FUMAINP2 сохраняет каретку; полное выделение и шаблон следуют из отчётов.
     int existing = !leap_disk_zeroes(snapshot, LEAP_SECTOR);
+    const uint32_t base = LEAP_BODY;
+    uint32_t end_byte = LEAP_DISK_SIZE;
+    if (seed[SHEET_EXTENDED_OFFSET] == LEAP_RANGE) end_byte -= (uint32_t)leap_disk_word(seed + 24);
+    if (original.count > SHEET_EXTENDED_LIMIT || seed[SHEET_EXTENDED_OFFSET] == LEAP_RANGE) {
+        if (state.sheet_count != 1 || original.count > (end_byte / LEAP_SECTOR) * LEAP_SECTOR - base) return 1;
+        unsigned char header[LEAP_SECTOR] = {0};
+        header[8] = 1;
+        header[16] = (unsigned char)state.visible;
+        header[CANVAS_SELECTION_OFFSET] = (unsigned char)state.selection;
+        header[SHEET_EXTENDED_OFFSET] = LEAP_RANGE;
+        leap_store_word(header + 24, original.count);
+        leap_store_word(header + 32, state.caret_byte);
+        const unsigned char *body = (const unsigned char *)(intptr_t)original.data;
+        if (!leap_disk_zeroes(disk + base + (existing ? original.count : 0),
+                              end_byte - base - (existing ? original.count : 0))) return 1;
+        for (uint32_t i = 0; i < LEAP_SECTOR; ++i) {
+            if (existing && snapshot[i] != header[i]) return 1;
+            snapshot[i] = header[i];
+        }
+        for (uint32_t i = 0; i < original.count; ++i) {
+            if (existing && disk[base + i] != body[i]) return 1;
+            disk[base + i] = body[i];
+        }
+        return 0;
+    }
+    if (!leap_disk_zeroes(disk + base, LEAP_DISK_SIZE - base)) return 1;
     uint32_t length_byte = leap_sheet_offset(state.sheet), text_byte = length_byte + 1;
     for (uint32_t i = 0; i < LEAP_SECTOR; ++i) {
         unsigned char byte = seed[i];

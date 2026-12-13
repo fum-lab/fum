@@ -135,7 +135,32 @@ done
 perl -0777 -pe 'substr($_, 1024, 512) = substr($_, 512, 512)' \
     "$output/граница-1.raw" > "$output/граница-эталон.raw"
 FUMA_RV64_OUTPUT="$output/граница-диск" bash "$own/проверить-выбор-кадра-ucd.sh" --журнал-leap \
-    "$guest" "$output/граница-эталон.raw" "$output/граница-1.raw" "$output/граница-0.raw"
+    "$guest" "$output/граница-эталон.raw" "$output/граница-1.raw" "$output/подменённый-снимок.raw"
+
+# Длинный результат и повтор с длинным основанием на отдельном диске.
+for n in 1536 254 1023; do
+    BASE_BYTES=$n perl -0777 -pe '
+        my $n = $ENV{BASE_BYTES};
+        if ($n > 254) {
+            my $seed = pack("Q<5", 0, 1, 1, $n, $n) . ("\0" x 472);
+            substr($seed, 470, 1) = chr(3);
+            substr($_, 512, 512) = $seed;
+            substr($_, 4096 - $n, $n) = "a" x $n;
+        }
+    ' "$output/граница-0.raw" > "$output/основа-$n.raw"
+    if [[ $n == 1536 ]]; then continue; fi
+    BASE_BYTES=$n perl -0777 -pe '
+        my $n = $ENV{BASE_BYTES};
+        my $text = ("a" x $n) . pack("C5", 240, 159, 153, 130, 97);
+        my $snap = pack("Q<5", 0, 1, 1, length($text), length($text)) . ("\0" x 472);
+        substr($snap, 470, 1) = chr(3);
+        substr($_, 1024, 512) = $snap;
+        substr($_, 1536, length($text)) = $text;
+    ' "$output/основа-$n.raw" > "$output/итог-$n.raw"
+    perl -0777 -pe 'substr($_, 1536, 1) = "b"' "$output/итог-$n.raw" > "$output/подмена-$n.raw"
+    FUMA_RV64_OUTPUT="$output/длинный-$n" bash "$own/проверить-выбор-кадра-ucd.sh" --журнал-leap \
+        "$guest" "$output/итог-$n.raw" "$output/основа-$n.raw" "$output/подмена-$n.raw" "$output/основа-1536.raw"
+done
 
 # Тот же порядок правок, что в короткой полосе штатного стенда Apple VM.
 perl -e '
