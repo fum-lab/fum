@@ -231,6 +231,22 @@ done
 FUMA_RV64_OUTPUT="$output/ссылки-диск" bash "$own/проверить-выбор-кадра-ucd.sh" --журнал-leap \
     "$guest" "$output/ссылки-итог.raw" "$output/ссылки.raw" "$output"/порча-*.raw
 
+# В копию проверенной истории дописывается только очередной пакет.
+perl -0777 -pe '
+    die unless substr($_, 1536, 1024) eq ("\0" x 1024);
+    substr($_, 1536, 32) = "FUMAINP2" . pack("Q<3", 1, 2, 0x21);
+' "${middle[0]}" > "$output/цепь.raw"
+from_host=("$output/ссылки-диск"/rv64-ucd-catalog.*/повтор-сохранённого.raw)
+[[ ${#from_host[@]} == 1 && $(wc -c < "${from_host[0]}") -eq 4096 ]]
+cp "$output/цепь.raw" "$output/цепь-итог.raw"
+dd if="${from_host[0]}" of="$output/цепь-итог.raw" bs=512 skip=2 seek=4 count=1 conv=notrunc 2>/dev/null
+for offset in 1080 1536 2104; do
+    OFFSET=$offset perl -0777 -pe 'substr($_, $ENV{OFFSET}, 1) = "?"' \
+        "$output/цепь-итог.raw" > "$output/обрыв-$offset.raw"
+done
+FUMA_RV64_OUTPUT="$output/цепь-диск" bash "$own/проверить-выбор-кадра-ucd.sh" --журнал-leap \
+    "$guest" "$output/цепь-итог.raw" "$output/цепь.raw" "$output"/обрыв-*.raw
+
 # Тот же порядок правок, что в короткой полосе штатного стенда Apple VM.
 perl -e '
     my $reports = ("\0" x 16) . pack("Q<L<2", 1, 200, 30) . join("", map { pack("Q<2", 2, $_) } (0x41, 0x030a, 0x42));

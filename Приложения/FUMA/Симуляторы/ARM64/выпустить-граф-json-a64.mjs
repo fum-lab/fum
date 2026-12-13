@@ -316,7 +316,7 @@ if (editorDisk) {
   });
   const result = setup.value('replay_leap_disk(disk, ' + input + ', ' + callbacks.join(', ') + ', &state)');
   setup.line('return failed || stage_leap_snapshot(disk, ' + result + ', state);');
-  source.push('int fuma_replay_graph(unsigned char *disk) {\n    LeapSheetState state;\n'
+  source.push('static int leap_replay_one(unsigned char *disk) {\n    LeapSheetState state;\n'
     + setup.lines.join('\n') + '\n}');
   process.stdout.write(source.join('\n\n') + '\n');
   process.exit(0);

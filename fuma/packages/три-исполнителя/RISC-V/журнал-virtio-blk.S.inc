@@ -190,19 +190,24 @@
     lla t0, .Lblock_request
     li t1, 1                  // VIRTIO_BLK_T_OUT
     sw t1, 0(t0)
-    li t1, 2
+    lla t2, fuma_leap_write_sector
+    lw t2, 0(t2)
+    beqz t2, .LleapVerified
+    mv t1, t2
     sd t1, 8(t0)
     lla t0, .Lblock_descriptors
     lla t1, .Ljournal_buffer
-    addi t1, t1, 1024
+    slli t2, t2, 9
+    add t1, t1, t2
     journal_dma t1, t1, t3
     sd t1, 16(t0)
     li t1, 512
     lla t3, .Ljournal_buffer
-    lbu t4, 1494(t3)         // Профиль снимка по смещению 1024 + 470.
+    add t3, t3, t2
+    lbu t4, 470(t3)         // Профиль выбранного снимка.
     li t5, 3
     bne t4, t5, .LleapWriteSize
-    ld t4, 1048(t3)          // Длина проверена при подготовке результата.
+    ld t4, 24(t3)          // Длина проверена при подготовке результата.
     addi t4, t4, 511
     andi t4, t4, -512
     add t1, t1, t4
@@ -235,6 +240,9 @@
     bne t0, t1, .Lfailure
     lla t0, .Lblock_status
     lbu a0, 0(t0)
+    ret
+.LleapVerified:
+    li a0, 0
     ret
 #endif
 

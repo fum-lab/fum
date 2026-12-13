@@ -531,4 +531,43 @@ static int stage_leap_snapshot(unsigned char *disk, Value result, LeapSheetState
     return 0;
 }
 
+// Ноль означает проверку уже опубликованной цепочки без записи.
+uint32_t fuma_leap_write_sector;
+static int leap_replay_one(unsigned char *disk);
+
+int fuma_replay_graph(unsigned char *disk) {
+    unsigned char *previous = disk + 2 * LEAP_SECTOR;
+    fuma_leap_write_sector = 2;
+    if (previous[SHEET_EXTENDED_OFFSET] != LEAP_PATCH ||
+        !same_text(text(disk + LEAP_BODY, 8), LEAP_KEY("FUMAINP2")))
+        return leap_replay_one(disk);
+
+    const unsigned char *seed = disk + LEAP_SECTOR;
+    if (seed[SHEET_EXTENDED_OFFSET] != LEAP_RANGE && seed[SHEET_EXTENDED_OFFSET] != LEAP_PATCH)
+        return 1;
+    uint64_t size = leap_base_bytes(seed);
+    if (size > LEAP_DISK_SIZE - 5 * LEAP_SECTOR) return 1;
+    uint32_t end = LEAP_DISK_SIZE - (uint32_t)size;
+    if (!leap_disk_zeroes(disk + 5 * LEAP_SECTOR, end - 5 * LEAP_SECTOR)) return 1;
+
+    unsigned char frame[LEAP_DISK_SIZE];
+    for (uint32_t i = 0; i < LEAP_DISK_SIZE; ++i)
+        frame[i] = i < LEAP_BODY || i >= end ? disk[i] : 0;
+    if (leap_replay_one(frame)) return 1;
+
+    unsigned char *next = disk + 4 * LEAP_SECTOR;
+    int existing = !leap_disk_zeroes(next, LEAP_SECTOR);
+    for (uint32_t i = 0; i < LEAP_SECTOR; ++i) {
+        frame[i] = disk[LEAP_BODY + i];
+        frame[LEAP_SECTOR + i] = previous[i];
+        frame[2 * LEAP_SECTOR + i] = next[i];
+    }
+    leap_store_word(frame + LEAP_SECTOR + 472, size);
+    if (leap_replay_one(frame) || frame[2 * LEAP_SECTOR + SHEET_EXTENDED_OFFSET] != LEAP_PATCH) return 1;
+    if (!existing)
+        for (uint32_t i = 0; i < LEAP_SECTOR; ++i) next[i] = frame[2 * LEAP_SECTOR + i];
+    fuma_leap_write_sector = existing ? 0 : 4;
+    return 0;
+}
+
 #undef LEAP_KEY
