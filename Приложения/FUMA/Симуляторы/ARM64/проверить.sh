@@ -20,13 +20,8 @@ assemble_source() {
     fuma_a64_timed образ "${guest_scenario:-сборка}" "$1" assemble_image "$@"
 }
 
-assemble_editor_graphemes() {
-    local name=$1 scratch=$2 linker=${FUMA_LLD:?Укажите абсолютный путь к ELF-линковщику lld}
-    shift 2
-    [[ "$linker" == /* && -x "$linker" ]]
-    local ucd="$repo/Источники/URL/https/www.unicode.org/Public/17.0.0/ucd"
-    local command=("$linker")
-    [[ ${linker##*/} != lld ]] || command+=(-flavor gnu)
+build_editor_ucd() {
+    local scratch=$1
     local flags=(--target=aarch64-none-elf -mgeneral-regs-only -mstrict-align -ffreestanding
         -fno-builtin -fno-stack-protector -fpie -O2 -Wall -Wextra -Werror
         -fno-jump-tables -ffunction-sections -fdata-sections)
@@ -34,6 +29,16 @@ assemble_editor_graphemes() {
         --свойства-ucd-гостя > "$scratch/графемы.c"
     "$llvm_bin/clang" "${flags[@]}" -c -I "$source_dir" "$scratch/графемы.c" -o "$scratch/графемы.o"
     "$llvm_bin/clang" "${flags[@]}" -c "$repo/fuma/packages/три-исполнителя/среда-гостя.c" -o "$scratch/байты.o"
+}
+
+assemble_editor_graphemes() {
+    local name=$1 scratch=$2 linker=${FUMA_LLD:?Укажите абсолютный путь к ELF-линковщику lld}
+    shift 2
+    [[ "$linker" == /* && -x "$linker" ]]
+    local ucd="$repo/Источники/URL/https/www.unicode.org/Public/17.0.0/ucd"
+    local command=("$linker")
+    [[ ${linker##*/} != lld ]] || command+=(-flavor gnu)
+    build_editor_ucd "$scratch"
     "$llvm_bin/clang" --target=aarch64-none-elf -I "$repo/fuma/packages/три-исполнителя/ARM64" -I "$source_dir" \
         -DFUMA_A64_EDITOR_GRAPHEMES "-DFUMA_EDITOR_GCB=\"$ucd/auxiliary/GraphemeBreakProperty.txt/response.body.txt\"" \
         "-DFUMA_EDITOR_INCB=\"$ucd/DerivedCoreProperties.txt/response.body.txt\"" \
@@ -5926,8 +5931,11 @@ case "${1:-}" in
         build_probe
         bash "$source_dir/сравнить-swift-arm64.sh" "$probe" "$output/vz" "$output" "$llvm_bin"
         ;;
-    --vz-граф|--vz-строки-fumos|--vz-поток-нормализации|--vz-вложенный-массив-ucd|--vz-свёртка-ucd-ascii|--vz-поле-ldml-ascii|--vz-подпись-ldml)
+    --vz-длинный-leap|--vz-граф|--vz-строки-fumos|--vz-поток-нормализации|--vz-вложенный-массив-ucd|--vz-свёртка-ucd-ascii|--vz-поле-ldml-ascii|--vz-подпись-ldml)
         string_profile=()
+        editor_flags=()
+        editor_link=()
+        editor_boot=()
         if [[ $1 == --vz-граф ]]; then
             [[ $# == 4 && -r $2 && -r $3 && -r $4 ]]
             cmp -s "$3" "$4" && exit 2
@@ -5942,7 +5950,20 @@ case "${1:-}" in
         [[ ${lld##*/} != lld ]] || linker+=(-flavor gnu)
         build_vz
         scratch=$(mktemp -d "$output/utf8-graph.XXXXXXXX")
-        if [[ $1 == --vz-граф ]]; then
+        if [[ $1 == --vz-длинный-leap ]]; then
+            graph_options=()
+            source "$repo/fuma/packages/правила-unicode/профиль-редактора.sh"
+            string_profile=("${graph_options[@]}")
+            bash "$repo/fuma/packages/три-исполнителя/RISC-V/проверить-длинный-leap.sh" "$scratch/leap" --подготовить
+            definition="$scratch/leap/граф.json"
+            cp "$scratch/leap/входы.json" "$scratch/эталоны.json"
+            cp "$scratch/leap/подмена.json" "$scratch/контроль.json"
+            build_editor_ucd "$scratch"
+            editor_flags+=(-mstrict-align -ffunction-sections -fdata-sections)
+            editor_boot=(-DFUMA_EDITOR_PIE)
+            editor_link=(-pie --no-dynamic-linker --gc-sections "$scratch/графемы.o" "$scratch/байты.o")
+            message="Apple VM — LEAP, $(jq length "$scratch/эталоны.json") примеров и контроль подмены"
+        elif [[ $1 == --vz-граф ]]; then
             definition=$2
             cp "$3" "$scratch/эталоны.json"
             cp "$4" "$scratch/контроль.json"
@@ -6041,18 +6062,25 @@ case "${1:-}" in
                 ."ожидание"."скаляры"[0][0] |= . + 1' "$scratch/эталоны.json" > "$scratch/контроль.json"
             message='Apple VM: UTF-8-граф прошёл 25 эталонов, подмена скаляра отклонена'
         fi
-        "$llvm_bin/clang" --target=aarch64-none-elf -c "$source_dir/загрузка-графа-json-a64.S" -o "$scratch/boot.o"
         for variant in эталоны контроль; do
+            if [[ $1 == --vz-длинный-leap && $variant == контроль ]]; then
+                editor_boot+=(-DFUMA_GRAPH_REJECTION=1)
+            fi
+            "$llvm_bin/clang" --target=aarch64-none-elf ${editor_boot[@]+"${editor_boot[@]}"} -c "$source_dir/загрузка-графа-json-a64.S" -o "$scratch/boot.o"
             stem="$scratch/$variant"
             node "$source_dir/выпустить-граф-json-a64.mjs" "$definition" "$stem.json" ${string_profile[@]+"${string_profile[@]}"} > "$stem.c"
             "$llvm_bin/clang" --target=aarch64-none-elf -mgeneral-regs-only -ffreestanding -fno-builtin \
                 -fno-stack-protector -fno-jump-tables -fpie -O2 -Wall -Wextra -Werror \
-                -I "$source_dir" -c "$stem.c" -o "$stem.o"
+                ${editor_flags[@]+"${editor_flags[@]}"} -I "$source_dir" -c "$stem.c" -o "$stem.o"
             "${linker[@]}" -m aarch64elf -T "$source_dir/размещение-интерпретатора-vz.ld" \
-                "$scratch/boot.o" "$stem.o" -o "$stem.elf"
+                "$scratch/boot.o" "$stem.o" ${editor_link[@]+"${editor_link[@]}"} -o "$stem.elf"
             [[ -z $("$llvm_bin/llvm-nm" --undefined-only "$stem.elf") ]]
             relocations=$("$llvm_bin/llvm-readelf" --relocations "$stem.elf")
-            [[ "$relocations" != *R_AARCH64_* ]]
+            if [[ $1 == --vz-длинный-leap ]]; then
+                awk '/R_AARCH64_/ {++n; if ($3!="R_AARCH64_RELATIVE") bad=1} END {exit (n==0 || bad)}' <<< "$relocations"
+            else
+                [[ "$relocations" != *R_AARCH64_* ]]
+            fi
             "$llvm_bin/llvm-objcopy" -O binary "$stem.elf" "$stem.Image"
             image_size=$(od -An -tu8 -j16 -N8 "$stem.Image" | tr -d '[:space:]')
             [[ "$image_size" =~ ^[0-9]+$ && "$image_size" -ge $(wc -c < "$stem.Image") ]]
@@ -6060,7 +6088,12 @@ case "${1:-}" in
         done
         bounded "$output/vz" --проверить-arm64 "$scratch/эталоны.Image" |
             cmp <(printf 'FUMA:VZ:PSCI:OFF\n') -
-        expect_vz_timeout "$scratch/контроль.Image" "$scratch/контроль.stdout" "$scratch/контроль.stderr"
+        if [[ $1 == --vz-длинный-leap ]]; then
+            bounded "$output/vz" --проверить-arm64 "$scratch/контроль.Image" |
+                cmp <(printf 'FUMA:VZ:PSCI:OFF\n') -
+        else
+            expect_vz_timeout "$scratch/контроль.Image" "$scratch/контроль.stdout" "$scratch/контроль.stderr"
+        fi
         printf '%s — %s\n' "$message" "$scratch"
         ;;
     --vz-префиксы)

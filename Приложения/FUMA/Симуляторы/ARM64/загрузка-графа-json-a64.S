@@ -12,6 +12,10 @@ _start:
     .long 0x644d5241
     .long 0
 .Lentry:
+#ifdef FUMA_EDITOR_PIE
+    adr x9, _start
+#include "относительные-адреса-vz.S.inc"
+#endif
     adrp x9, .LstackEnd
     add x9, x9, :lo12:.LstackEnd
     mov sp, x9
@@ -122,7 +126,10 @@ _start:
 #else
     bl fuma_check_graph
 #endif
-#ifdef FUMA_A64_CLDR_EXPECT_REJECTION
+#ifdef FUMA_GRAPH_REJECTION
+    cmp w0, #FUMA_GRAPH_REJECTION
+    b.ne .Lwait
+#elif defined(FUMA_A64_CLDR_EXPECT_REJECTION)
     cmp w0, #FUMA_A64_CLDR_REJECTION
     b.ne .Lwait
 #else
