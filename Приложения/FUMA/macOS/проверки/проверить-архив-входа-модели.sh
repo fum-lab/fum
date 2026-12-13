@@ -55,6 +55,7 @@ if [[ ${3:-} != --codex ]]; then
     jq -e '."квитанцияМодели"."путьЧтения" == ["редактор","холст"]' "$history/$record" >/dev/null
     jq -e 'any(.messages[] | select(.role=="system") | .content | fromjson?;
         ."путьЧтения" == ["редактор","холст"] and
+        (."наблюдение" | fromjson | ."связи") == {"история":"h","сцена":"v"} and
         (."наблюдение" | fromjson | ."значение") == {"редакция":0,"формат":"пусто"})' "$history/$resource" >/dev/null
 fi
 shasum -a 256 "$history/$record" "$history/$resource" > "$output/до.sha256"
