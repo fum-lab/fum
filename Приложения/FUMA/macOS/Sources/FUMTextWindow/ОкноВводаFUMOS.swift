@@ -1425,6 +1425,13 @@ final class ОкноВводаFUMOS: NSWindowController, NSWindowDelegate, NSApp
         else { throw ПотокВводаFUMOS.Отказ.неверныйОтвет }
     }
 
+    private enum ОтказПробыРисунка: Error {
+        case нетЗаписиХолста
+        case ожидалосьИзображение720x480
+        case контрольныеПиксели
+        case изображениеНеПредъявлено
+    }
+
     func проверитьРисунокАгента(живой: Bool, предъявление: Bool = false) async throws {
         guard !живой || модельХолста != nil else { throw ПотокВводаFUMOS.Отказ.недоступен }
         let отказ = ПотокВводаFUMOS.Отказ.неверныйОтвет
@@ -1452,21 +1459,22 @@ final class ОкноВводаFUMOS: NSWindowController, NSWindowDelegate, NSApp
                 основание: 0, запрос: редакцияЗапроса, квитанцияМодели: вызов)
             guard ответ.отказ == nil else { throw отказ }
         }
-        guard редакцияХолста == 1, текстРезультатаХолста == nil,
+        guard редакцияХолста == 1 else { throw ОтказПробыРисунка.нетЗаписиХолста }
+        guard текстРезультатаХолста == nil,
               let кадр = результатХолста.image?.cgImage(forProposedRect: nil, context: nil, hints: nil),
               кадр.width == 720, кадр.height == 480, кадр.bitsPerPixel == 32,
-              let копия = кадр.dataProvider?.data else { throw отказ }
+              let копия = кадр.dataProvider?.data
+        else { throw ОтказПробыРисунка.ожидалосьИзображение720x480 }
         let данные = копия as Data
-        guard данные[0] == 0, данные[240 * кадр.bytesPerRow + 360 * 4] == 255 else { throw отказ }
+        guard данные[0] == 0, данные[240 * кадр.bytesPerRow + 360 * 4] == 255
+        else { throw ОтказПробыРисунка.контрольныеПиксели }
         if предъявление {
             for _ in 0..<40 {
-                if window?.occlusionState.contains(.visible) == true, полоса.нарисована { break }
+                if let окно = window, окно.occlusionState.contains(.visible), полоса.нарисована,
+                   результатХолста.window === окно, !результатХолста.visibleRect.isEmpty { return }
                 try await Task.sleep(for: .milliseconds(100))
             }
-            guard window?.occlusionState.contains(.visible) == true, полоса.нарисована,
-                  результатХолста.window === window,
-                  !результатХолста.visibleRect.isEmpty
-            else { throw отказ }
+            throw ОтказПробыРисунка.изображениеНеПредъявлено
         }
     }
 
