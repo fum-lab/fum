@@ -12,7 +12,7 @@ static uint64_t leap_disk_word(const unsigned char *bytes) {
     return value;
 }
 
-enum { LEAP_BODY = 3 * LEAP_SECTOR, LEAP_RANGE = 3 };
+enum { LEAP_BODY = 3 * LEAP_SECTOR, LEAP_RANGE = 3, LEAP_PATCH = 4 };
 
 static void leap_store_word(unsigned char *bytes, uint64_t value) {
     for (unsigned i = 0; i < 8; ++i) bytes[i] = (unsigned char)(value >> (8 * i));
@@ -456,7 +456,7 @@ static int stage_leap_snapshot(unsigned char *disk, Value result, LeapSheetState
     uint32_t end_byte = LEAP_DISK_SIZE;
     if (seed[SHEET_EXTENDED_OFFSET] == LEAP_RANGE) end_byte -= (uint32_t)leap_disk_word(seed + 24);
     if (original.count > SHEET_EXTENDED_LIMIT || seed[SHEET_EXTENDED_OFFSET] == LEAP_RANGE) {
-        if (state.sheet_count != 1 || original.count > (end_byte / LEAP_SECTOR) * LEAP_SECTOR - base) return 1;
+        if (state.sheet_count != 1) return 1;
         unsigned char header[LEAP_SECTOR] = {0};
         header[8] = 1;
         header[16] = (unsigned char)state.visible;
@@ -465,13 +465,31 @@ static int stage_leap_snapshot(unsigned char *disk, Value result, LeapSheetState
         leap_store_word(header + 24, original.count);
         leap_store_word(header + 32, state.caret_byte);
         const unsigned char *body = (const unsigned char *)(intptr_t)original.data;
-        if (!leap_disk_zeroes(disk + base + (existing ? original.count : 0),
-                              end_byte - base - (existing ? original.count : 0))) return 1;
+        uint32_t written = original.count;
+        if (written > (end_byte / LEAP_SECTOR) * LEAP_SECTOR - base) {
+            // Ссылки на байты основания слева и справа от изменённого участка.
+            const unsigned char *prior = disk + end_byte;
+            uint32_t size = LEAP_DISK_SIZE - end_byte;
+            uint32_t left = 0, right = size, stop = written;
+            while (left < size && left < written && prior[left] == body[left]) ++left;
+            while (right > left && stop > left && prior[right - 1] == body[stop - 1]) {
+                --right;
+                --stop;
+            }
+            if (stop - left > SHEET_CARET_OFFSET - 56) return 1;
+            header[SHEET_EXTENDED_OFFSET] = LEAP_PATCH;
+            leap_store_word(header + 40, left);
+            leap_store_word(header + 48, right);
+            for (uint32_t i = left; i < stop; ++i) header[56 + i - left] = body[i];
+            written = 0;
+        }
+        uint32_t padding = base + (existing ? written : 0);
+        if (!leap_disk_zeroes(disk + padding, end_byte - padding)) return 1;
         for (uint32_t i = 0; i < LEAP_SECTOR; ++i) {
             if (existing && snapshot[i] != header[i]) return 1;
             snapshot[i] = header[i];
         }
-        for (uint32_t i = 0; i < original.count; ++i) {
+        for (uint32_t i = 0; i < written; ++i) {
             if (existing && disk[base + i] != body[i]) return 1;
             disk[base + i] = body[i];
         }

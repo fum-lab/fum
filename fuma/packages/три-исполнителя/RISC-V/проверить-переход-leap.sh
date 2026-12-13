@@ -138,7 +138,7 @@ FUMA_RV64_OUTPUT="$output/граница-диск" bash "$own/проверить
     "$guest" "$output/граница-эталон.raw" "$output/граница-1.raw" "$output/подменённый-снимок.raw"
 
 # Длинный результат и повтор с длинным основанием на отдельном диске.
-for n in 1536 254 1023; do
+for n in 2560 254 1023; do
     BASE_BYTES=$n perl -0777 -pe '
         my $n = $ENV{BASE_BYTES};
         if ($n > 254) {
@@ -148,7 +148,7 @@ for n in 1536 254 1023; do
             substr($_, 4096 - $n, $n) = "a" x $n;
         }
     ' "$output/граница-0.raw" > "$output/основа-$n.raw"
-    if [[ $n == 1536 ]]; then continue; fi
+    if [[ $n == 2560 ]]; then continue; fi
     BASE_BYTES=$n perl -0777 -pe '
         my $n = $ENV{BASE_BYTES};
         my $text = ("a" x $n) . pack("C5", 240, 159, 153, 130, 97);
@@ -159,8 +159,56 @@ for n in 1536 254 1023; do
     ' "$output/основа-$n.raw" > "$output/итог-$n.raw"
     perl -0777 -pe 'substr($_, 1536, 1) = "b"' "$output/итог-$n.raw" > "$output/подмена-$n.raw"
     FUMA_RV64_OUTPUT="$output/длинный-$n" bash "$own/проверить-выбор-кадра-ucd.sh" --журнал-leap \
-        "$guest" "$output/итог-$n.raw" "$output/основа-$n.raw" "$output/подмена-$n.raw" "$output/основа-1536.raw"
+        "$guest" "$output/итог-$n.raw" "$output/основа-$n.raw" "$output/подмена-$n.raw" "$output/основа-2560.raw"
 done
+
+# Продолжение берёт байты из заново открытого результата.
+saved=("$output/длинный-1023"/rv64-ucd-catalog.*/повтор-сохранённого.raw)
+[[ ${#saved[@]} == 1 && -f ${saved[0]} ]]
+shasum -a 256 "${saved[0]}" > "$output/основание.sha256"
+perl -0777 -pe '
+    my $journal = "FUMAINP2" . pack("Q<3", 1, 2, 0x451);
+    my $seed = substr($_, 1024, 512);
+    my $size = unpack("Q<", substr($seed, 24, 8));
+    die unless $size == 1028;
+    my $body = substr($_, 1536, $size);
+    $_ = $journal . ("\0" x (512 - length($journal))) . $seed . ("\0" x (3072 - $size)) . $body;
+' "${saved[0]}" > "$output/правка.raw"
+perl -0777 -pe '
+    my $snap = pack("Q<7", 0, 1, 1, 1030, 1030, 1028, 1028) . "\xd1\x91" . ("\0" x 454);
+    substr($snap, 470, 1) = chr(4);
+    substr($_, 1024, 512) = $snap;
+' "$output/правка.raw" > "$output/правка-итог.raw"
+perl -0777 -pe 'substr($_, 1064, 1) = chr(5)' "$output/правка-итог.raw" > "$output/ложная-ссылка.raw"
+FUMA_RV64_OUTPUT="$output/правка-диск" bash "$own/проверить-выбор-кадра-ucd.sh" --журнал-leap \
+    "$guest" "$output/правка-итог.raw" "$output/правка.raw" "$output/ложная-ссылка.raw"
+shasum -c "$output/основание.sha256"
+
+# Следующий запуск получает основание из проверенной записи диапазонов.
+patch=("$output/правка-диск"/rv64-ucd-catalog.*/повтор-сохранённого.raw)
+[[ ${#patch[@]} == 1 && -f ${patch[0]} ]]
+perl -0777 -pe '
+    my $prior = substr($_, -1028);
+    my $snap = substr($_, 1024, 512);
+    my ($size, $caret, $left, $right) = unpack("Q<4", substr($snap, 24));
+    die unless ord(substr($snap, 470, 1)) == 4 && $left <= $right && $right <= length($prior);
+    my $added = $size - $left - (length($prior) - $right);
+    die unless $added >= 0 && $added <= 412;
+    my $body = substr($prior, 0, $left) . substr($snap, 56, $added) . substr($prior, $right);
+    die unless $body eq ("a" x 1023) . "\xf0\x9f\x99\x82a\xd1\x91";
+    my $seed = substr($snap, 0, 40) . ("\0" x 472);
+    substr($seed, 470, 1) = chr(3);
+    my $journal = "FUMAINP2" . pack("Q<5", 2, 3, 511, 2, 0x732b);
+    $_ = $journal . ("\0" x (512 - length($journal))) . $seed . ("\0" x (3072 - $size)) . $body;
+' "${patch[0]}" > "$output/середина.raw"
+perl -0777 -pe '
+    my $snap = pack("Q<7", 0, 1, 1, 1033, 514, 511, 511) . "\xe7\x8c\xab" . ("\0" x 453);
+    substr($snap, 470, 1) = chr(4);
+    substr($_, 1024, 512) = $snap;
+' "$output/середина.raw" > "$output/середина-итог.raw"
+perl -0777 -pe 'substr($_, 1072, 1) = chr(0)' "$output/середина-итог.raw" > "$output/ложный-хвост.raw"
+FUMA_RV64_OUTPUT="$output/середина-диск" bash "$own/проверить-выбор-кадра-ucd.sh" --журнал-leap \
+    "$guest" "$output/середина-итог.raw" "$output/середина.raw" "$output/ложный-хвост.raw"
 
 # Тот же порядок правок, что в короткой полосе штатного стенда Apple VM.
 perl -e '
