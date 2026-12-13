@@ -10,7 +10,8 @@ const ldml = process.argv[3] === '--поток-ldml';
 const page = process.argv[3] === '--рецепт-страницы';
 const editorDisk = process.argv[3] === '--диск-leap';
 const editor = editorDisk || process.argv[4] === '--профиль-редактора';
-const cases = streaming || graphemeProperty || ldml || page || editorDisk ? null : read(process.argv[3]);
+const unixStream = process.argv[3] === '--поток-unix';
+const cases = unixStream || streaming || graphemeProperty || ldml || page || editorDisk ? null : read(process.argv[3]);
 const stringProfile = editor ? 'editor' :
   (ldml || process.argv[4] === '--профиль-подписи-ldml' ? 'ldml' : 'ascii');
 const binary = new Map([
@@ -329,6 +330,14 @@ if (editorDisk) {
   process.exit(0);
 }
 emitProgram(program, 'graph_main');
+if (unixStream || (Array.isArray(cases) && cases.some(row => Object.hasOwn(row, 'поток'))))
+  source.push('#include "поток-целых.h"');
+if (unixStream) {
+  emitProgram(read(new URL('../../../../fuma/packages/обратная-связь/принять-событие.json', import.meta.url)), 'receive_event');
+  source.push('#include "ввод-unix.h"');
+  process.stdout.write(source.join('\n\n') + '\n');
+  process.exit(0);
+}
 require(streaming || graphemeProperty || (Array.isArray(cases) && cases.length > 0),
   'Ожидались независимые входы и ответы');
 
@@ -360,6 +369,19 @@ cases.forEach((row, index) => {
     test.line('cursor = 0;');
     test.line('failed = 0;');
     const input = test.data(row.вход);
+    if (Object.hasOwn(row, 'поток')) {
+      require(!refuses && Array.isArray(row.вход) && row.вход.every(Number.isSafeInteger) &&
+        Array.isArray(row.поток) && row.поток.every(Number.isSafeInteger), 'Нужны целые состояние и поток');
+      const stream = test.data(row.поток);
+      const i = fresh();
+      test.line('if (failed) return ' + (index + 1) + ';');
+      test.block('for (uint32_t ' + i + ' = 0; ' + i + ' < ' + stream + '.count; ++' + i + ')', () => {
+        test.line('if (stream_step(' + input + ', cells[' + stream + '.data + ' + i + '])) return ' + (index + 1) + ';');
+      });
+      const expected = test.data(row.ожидание);
+      test.line('if (failed || !equal(' + input + ', ' + expected + ')) return ' + (index + 1) + ';');
+      return;
+    }
     const result = test.value('graph_main(' + input + ')');
     if (refuses) {
       test.line('if (failed != ' + error + ' || ' + result + '.kind != INVALID) return ' + (index + 1) + ';');

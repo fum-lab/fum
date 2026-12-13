@@ -12,7 +12,7 @@ if [[ -n $scratch ]]; then
         bash "$here/../../../Приложения/FUMA/Операторы/Лингвистика/Транслитерация-строки/скомпилировать.sh" \
             "$(dirname "$probe")" "$scratch/${graph##*/}" "$graph"
     }
-    for graph in "$here/развить-журнал.json" "$here/../текстовый-буфер/границы-правки.json" "$here/продолжить-журнал.json" "$here/активация.json" "$order" "$navigation"; do
+    for graph in "$here/принять-событие.json" "$here/развить-журнал.json" "$here/../текстовый-буфер/границы-правки.json" "$here/продолжить-журнал.json" "$here/активация.json" "$order" "$navigation"; do
         compile_graph "$graph"
     done
 fi
@@ -28,6 +28,42 @@ step() {
     fi
     printf '%s\n' "$expected"
 }
+# Проверяем продолжение отдельно для каждой внешней ленты.
+stream_reader=${5:-}
+receive() {
+    local source=$1 payload=$2 request received
+    request=$(jq -cn --arg s "$source" --arg d "$payload" '{"позиция":[$s,0],"событие":{"начало":[$s,0],"данные":$d}}')
+    if [[ -n $stream_reader ]]; then
+        local bytes
+        bytes=$(printf '%s\n' "$request" | wc -c)
+        printf '%s\n' "$request" | "$stream_reader" "$source" | cmp - <(printf '[%d,%d,1,0]\n' "$bytes" "$bytes")
+    fi
+    received=$(step "$here/принять-событие.json" <<< "$request")
+    jq -e --argjson r "$request" '."запись"==$r."событие" and ."позиция"==[$r."позиция"[0],1]' <<< "$received" >/dev/null
+    for gap in 0 2; do
+        jq -c --argjson r "$received" --argjson g "$gap" '."позиция"=$r."позиция"|."событие"."начало"[1]=$g' <<< "$request" |
+            step "$here/принять-событие.json" | jq -e --argjson r "$received" '."запись"==null and ."позиция"==$r."позиция"' >/dev/null
+    done
+}
+receive Codex '{"type":"event_msg","payload":{"type":"user_message","message":"Я"}}'
+if [[ ${2:-} == --git ]]; then
+    root=$(cd "$here/../../.." && pwd -P)
+    path=fuma/packages/обратная-связь/продолжить-журнал.json
+    head_oid=$(git -C "$root" rev-parse HEAD)
+    file_hash=$(shasum -a 256 < "$root/$path" | cut -d' ' -f1)
+    blob_hash=$(git -C "$root" cat-file blob "$head_oid:$path" | shasum -a 256 | cut -d' ' -f1)
+    receive Файл "$path $file_hash"
+    receive Git "$head_oid $path $blob_hash"
+    [[ $file_hash == "$blob_hash" ]]
+    if [[ ${4:-} == --github ]]; then
+        ref=refs/heads/fum-lab/fum/master
+        [[ $(git -C "$root" remote get-url origin) == https://github.com/fum-lab/fum.git ]]
+        remote=$(git -C "$root" ls-remote --exit-code origin "$ref")
+        receive GitHub "$remote"
+        [[ $remote == "$head_oid"$'\t'"$ref" ]]
+    fi
+fi
+
 # Два края основания и конец вставки в новой версии.
 while read -r data expected; do
     actual=$(step "$here/../текстовый-буфер/границы-правки.json" <<< "$data")
