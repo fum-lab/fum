@@ -259,7 +259,7 @@ final class ОкноВводаFUMOS: NSWindowController, NSWindowDelegate, NSApp
         guard снимок[16] != 0 else { сеанс = nil; return [] }
         let вид = try Self.прочитатьСнимок(снимок)
         if case .начать(let направление) = жест {
-            let адрес = снимок[468] == 0 ? Int(снимок[24]) : Int(снимок[468]) - 1
+            let адрес = Self.позиция(снимок)
             if let начало = try графемы.границы(вид.текст).байты.firstIndex(of: адрес) {
                 сеанс = Сеанс(направление: направление, начало: начало)
             }
@@ -277,7 +277,6 @@ final class ОкноВводаFUMOS: NSWindowController, NSWindowDelegate, NSApp
             }
             return []
         case .добавить(let знак):
-            guard шаг.шаблон.utf8.count + знак.utf8.count <= 254 else { return [] }
             шаг.шаблон += знак
         case .стереть:
             let границы = try графемы.границы(шаг.шаблон).байты
@@ -309,8 +308,7 @@ final class ОкноВводаFUMOS: NSWindowController, NSWindowDelegate, NSApp
             return отчёты
         case .каретка(let команда):
             guard снимок[16] != 0 else { return [] }
-            let длина = Int(снимок[24])
-            let позиция = снимок[468] == 0 ? длина : Int(снимок[468]) - 1
+            let позиция = Self.позиция(снимок)
             let текст = try Self.прочитатьСнимок(снимок).текст
             let границы = try графемы.границы(текст).байты
             let слева = границы.last { $0 < позиция }
@@ -321,9 +319,74 @@ final class ОкноВводаFUMOS: NSWindowController, NSWindowDelegate, NSApp
                 return границы.first { $0 > позиция }.map { [(UInt64(3), UInt64($0))] } ?? []
             case .удалить:
                 guard let слева, let справа = границы.first(where: { $0 >= позиция }) else { return [] }
+                if снимок[470] == 2 && справа == позиция { return [(5, UInt64(слева))] }
                 return [(4, UInt64(слева) | (UInt64(справа) << 32))]
             }
         }
+    }
+
+    // На диске остаются две секции по 512 байт. В памяти за второй секцией
+    // следует материализованный текст. Правка адресует предыдущую ревизию.
+    private static func позиция(_ данные: Data) -> Int {
+        if данные[470] == 2 { return Int(clamping: данные.слово(24)) }
+        return данные[468] == 0 ? Int(данные[24]) : Int(данные[468]) - 1
+    }
+
+    private static func переход(_ ввод: Data, от основание: Data, поток: ПотокВводаFUMOS) async throws -> Data? {
+        let отказ = ПотокВводаFUMOS.Отказ.неверныйОтвет
+        guard ввод.count == 512, ввод.prefix(8) == Data("FUMAINP2".utf8),
+              (1...30).contains(ввод.слово(8)) else { throw отказ }
+        func выполнить(_ старт: Data) async throws -> Data? {
+            let диск = ввод + старт + Data(repeating: 0, count: 3072)
+            return try await поток.повторить(диск)?.subdata(in: 1024..<1536)
+        }
+        if основание[470] != 2, let результат = try await выполнить(основание) { return результат }
+        let текст = Data(try прочитатьСнимок(основание).текст.utf8)
+        let курсор = позиция(основание)
+        var начало = курсор, конец = курсор, новый = курсор
+        var вставка = Data()
+        var видимость = основание[16]
+        let вид = ввод.слово(16)
+        let аргумент = ввод.слово(24)
+        if вид == 3 || вид == 4 || вид == 5 {
+            guard основание[470] == 2, ввод.слово(8) == 1, видимость != 0 else { return nil }
+            if вид == 3 { новый = Int(clamping: аргумент) }
+            else {
+                начало = вид == 5 ? Int(clamping: аргумент) : Int(аргумент & 0xffffffff)
+                конец = вид == 5 ? курсор : Int(аргумент >> 32)
+                новый = начало
+            }
+        } else {
+            var пустой = пустойСнимок
+            пустой[16] = видимость
+            guard let часть = try await выполнить(пустой) else { return nil }
+            вставка = Data(try прочитатьСнимок(часть).текст.utf8)
+            guard основание[470] == 2 || текст.count + вставка.count > 254 else { return nil }
+            новый += вставка.count
+            видимость = часть[16]
+        }
+        guard начало <= конец, конец <= текст.count else { return nil }
+        guard let путь = Bundle.main.resourceURL?.appending(path: "fuma/packages/текстовый-буфер/разрез-диапазона.json")
+        else { throw отказ }
+        let оператор = try ОпределениеОператора.разобрать(Data(contentsOf: путь))
+        let вход = "[0,0,\(текст.count),\(начало),\(конец)]"
+        guard case .текст(let json) = try AutomationExecutor.выполнить(оператор, вход: .текст(вход)).результат
+        else { throw отказ }
+        let части = try JSONDecoder().decode([[Int]].self, from: Data(json.utf8))
+        guard части.count == 2, части.allSatisfy({ $0.count == 2 && $0[0] >= 0 && $0[0] <= текст.count &&
+            $0[1] >= 0 && $0[1] <= текст.count - $0[0] }), вставка.count <= 120 else { throw отказ }
+        var кадр = пустойСнимок
+        кадр[470] = 2
+        кадр[16] = видимость
+        for (i, число) in [новый, части[0][1], части[1][0], вставка.count].enumerated() {
+            withUnsafeBytes(of: UInt64(число).littleEndian) { кадр.replaceSubrange(24+i*8..<32+i*8, with: $0) }
+        }
+        кадр.replaceSubrange(56..<56+вставка.count, with: вставка)
+        let итог = текст.prefix(части[0][1]) + вставка + текст.dropFirst(части[1][0])
+        кадр.replaceSubrange(176..<208, with: Data(SHA256.hash(data: итог)))
+        кадр.append(итог)
+        _ = try прочитатьСнимок(кадр)
+        return кадр
     }
 
     private func обработатьВвод() async {
@@ -365,18 +428,15 @@ final class ОкноВводаFUMOS: NSWindowController, NSWindowDelegate, NSApp
                 дописать(значение)
             }
             диск.append(Data(repeating: 0, count: 512 - диск.count))
-            диск.append(снимок)
-            диск.append(Data(repeating: 0, count: 3072))
             do {
-                guard let результат = try await поток.повторить(диск) else {
+                guard let новыйСнимок = try await Self.переход(диск, от: снимок, поток: поток) else {
                     window?.subtitle = "FUMOS отклонил ввод"
                     continue
                 }
-                let новыйСнимок = результат.subdata(in: 1024..<1536)
                 let вид = try Self.прочитатьСнимок(новыйСнимок)
                 let прежняяРедакция = редакцияЗапроса
                 замерЖурнала?()
-                try журнал?.добавить(ввод: диск.prefix(512), снимок: новыйСнимок)
+                try журнал?.добавить(ввод: диск.prefix(512), снимок: Data(новыйСнимок.prefix(512)))
                 замерЖурнала?()
                 if Data(вид.текст.utf8) != Data(try Self.прочитатьСнимок(снимок).текст.utf8) {
                     редакцияЗапроса = журнал?.количествоЗаписей ?? редакцияЗапроса + 1
@@ -402,7 +462,7 @@ final class ОкноВводаFUMOS: NSWindowController, NSWindowDelegate, NSApp
     func восстановить() async throws {
         guard let журнал, журнал.количествоЗаписей > 0 else { return }
         let номер = журнал.количествоЗаписей
-        let основание = номер > 1 ? Data(try журнал.прочитать(номер - 1).suffix(512)) : Self.пустойСнимок
+        let основание = номер > 1 ? try журнал.снимок(номер - 1) : Self.пустойСнимок
         let восстановлен = try await Self.повторитьЗапись(try журнал.прочитать(номер),
             основание: основание, поток: поток)
         редакцияЗапроса = try журнал.редакцияТекста(восстановлен)
@@ -410,13 +470,9 @@ final class ОкноВводаFUMOS: NSWindowController, NSWindowDelegate, NSApp
     }
 
     private static func повторитьЗапись(_ запись: Data, основание: Data, поток: ПотокВводаFUMOS) async throws -> Data {
-        var диск = Data(запись.prefix(512))
-        диск.append(основание)
-        диск.append(Data(repeating: 0, count: 3072))
-        guard let результат = try await поток.повторить(диск),
-              результат.subdata(in: 1024..<1536) == запись.suffix(512)
-        else { throw ПотокВводаFUMOS.Отказ.неверныйОтвет }
-        return Data(запись.suffix(512))
+        guard let результат = try await переход(Data(запись.prefix(512)), от: основание, поток: поток),
+              результат.prefix(512) == запись.suffix(512) else { throw ПотокВводаFUMOS.Отказ.неверныйОтвет }
+        return результат
     }
 
     struct НесовпадениеИстории: Error {
@@ -456,7 +512,7 @@ final class ОкноВводаFUMOS: NSWindowController, NSWindowDelegate, NSApp
         var снимок = пустойСнимок
         if основание > 0 {
             do {
-                снимок = Data(try журнал.прочитать(основание).suffix(512))
+                снимок = try журнал.снимок(основание)
             } catch {
                 throw НесовпадениеИстории(номер: основание, причина: error)
             }
@@ -504,7 +560,7 @@ final class ОкноВводаFUMOS: NSWindowController, NSWindowDelegate, NSApp
         if естьЗапись, try журнал.прочитать(журнал.количествоЗаписей) == запись {
             // Повторный импорт той же записи не меняет историю.
             let номер = журнал.количествоЗаписей
-            let предыдущее = номер > 1 ? Data(try журнал.прочитать(номер - 1).suffix(512)) : пустойСнимок
+            let предыдущее = номер > 1 ? try журнал.снимок(номер - 1) : пустойСнимок
             guard предыдущее == основание else { throw ПотокВводаFUMOS.Отказ.неверныйЗапрос }
         } else {
             guard последний == основание else { throw ПотокВводаFUMOS.Отказ.неверныйЗапрос }
@@ -517,6 +573,15 @@ final class ОкноВводаFUMOS: NSWindowController, NSWindowDelegate, NSApp
     }
 
     static func прочитатьСнимок(_ снимок: Data) throws -> (текст: String, каретка: Int) {
+        guard снимок.count >= 512 else { throw ПотокВводаFUMOS.Отказ.неверныйОтвет }
+        if снимок[470] == 2 {
+            let адрес = позиция(снимок)
+            guard адрес <= снимок.count - 512,
+                  let текст = String(data: снимок.dropFirst(512), encoding: .utf8),
+                  let до = String(data: снимок[512..<512+адрес], encoding: .utf8)
+            else { throw ПотокВводаFUMOS.Отказ.неверныйОтвет }
+            return (текст, до.utf16.count)
+        }
         let длина = Int(снимок[24])
         let байт = снимок[468] == 0 ? длина : Int(снимок[468]) - 1
         let профиль = снимок[470]
@@ -770,8 +835,8 @@ final class ОкноВводаFUMOS: NSWindowController, NSWindowDelegate, NSApp
             throw ПотокВводаFUMOS.Отказ.неверныйОтвет
         }
         if запрос > 0 {
-            let снимокЗапроса = Data(try журнал.прочитать(запрос).suffix(512))
-            let до = запрос > 1 ? Data(try журнал.прочитать(запрос - 1).suffix(512)) : Self.пустойСнимок
+            let снимокЗапроса = try журнал.снимок(запрос)
+            let до = запрос > 1 ? try журнал.снимок(запрос - 1) : Self.пустойСнимок
             let текстЗапроса = try Self.прочитатьСнимок(снимокЗапроса).текст
             if let квитанция = запись.квитанцияМодели {
                 if квитанция.хранитВход {
@@ -980,10 +1045,12 @@ final class ОкноВводаFUMOS: NSWindowController, NSWindowDelegate, NSApp
         let пути = try JSONDecoder().decode([[[Int]]].self, from: Data(строка.dropFirst(6).utf8))
         guard (1...64).contains(пути.count), пути.reduce(0, { $0 + $1.count }) <= 256 else { throw отказ }
         var сцена = РастрMetal.Сцена()
-        for путь in пути {
-            for команда in путь {
-                for (i, число) in команда.dropFirst().enumerated() {
+        for var путь in пути {
+            for j in путь.indices {
+                for (i, число) in путь[j].dropFirst().enumerated() {
                     guard (0...(i.isMultiple(of: 2) ? 720 : 480)).contains(число) else { throw отказ }
+                    // FUMA1 отсчитывает Y от верха, сцена растеризатора Metal — от низа.
+                    if !i.isMultiple(of: 2) { путь[j][i + 1] = 480 - число }
                 }
             }
             try сцена.добавить(путь, масштаб: 2, x: 0, y: 0)
@@ -1654,6 +1721,13 @@ final class ОкноВводаFUMOS: NSWindowController, NSWindowDelegate, NSApp
     }
 
     func проверитьРисунокАгента(живой: Bool, предъявление: Bool = false) async throws {
+        let верх = try Self.рисунокАгента("FUMA1 [[[0,20,20],[1,120,20],[1,120,80],[1,20,80],[3]]]")
+        let метка = try await кадрРезультатаMetal(формат: "image/png", байты: верх)
+        guard let проба = метка.изображение.cgImage(forProposedRect: nil, context: nil, hints: nil),
+              проба.bitsPerPixel == 32, let пиксели = проба.dataProvider?.data else { throw ОтказПробыРисунка.контрольныеПиксели }
+        let карта = пиксели as Data
+        guard карта[50 * проба.bytesPerRow + 70 * 4] == 255, карта[429 * проба.bytesPerRow + 70 * 4] == 0
+        else { throw ОтказПробыРисунка.контрольныеПиксели }
         guard !живой || модельХолста != nil else { throw ПотокВводаFUMOS.Отказ.недоступен }
         let отказ = ПотокВводаFUMOS.Отказ.неверныйОтвет
         for подмена in ["FUMA1 []", "FUMA1 [[[0,0,0],[1,721,1],[3]]]", "FUMA1 [[[0,1,1],[1,3,3],[3]]]"] {
@@ -1778,7 +1852,7 @@ final class ОкноВводаFUMOS: NSWindowController, NSWindowDelegate, NSApp
                 времена.append(конец - начало)
                 guard журнал.количествоЗаписей == i + 1 else { print("Запись", i + 1, журнал.количествоЗаписей); throw отказ }
             }
-            let кадр = Data(try журнал.прочитать(i + 1).suffix(512))
+            let кадр = try журнал.снимок(i + 1)
             let длина = Int(кадр[24])
             guard кадр[25..<(25 + длина)].elementsEqual(шаг.1.utf8),
                   кадр[468] == 0 || Int(кадр[468]) == длина + 1 else { print("Снимок", i + 1); throw отказ }
@@ -2060,8 +2134,27 @@ final class ОкноВводаFUMOS: NSWindowController, NSWindowDelegate, NSApp
         полоса.вставить("y")
         полоса.вставить("x")
         await обработка?.value
-        guard полоса.string == String(repeating: "x", count: 253) + "y", window?.subtitle == "FUMOS отклонил ввод"
+        guard полоса.string == String(repeating: "x", count: 253) + "yx" else { throw ПотокВводаFUMOS.Отказ.неверныйОтвет }
+        полоса.вставить(String(repeating: "я", count: 300))
+        полоса.отправитьКлавишу(40)
+        полоса.вставить("е\u{308}")
+        await обработка?.value
+        полоса.каретка?(.удалить)
+        await обработка?.value
+        let итог = String(repeating: "x", count: 253) + "yx" + String(repeating: "я", count: 300) + "\n"
+        guard полоса.string == итог else { throw ПотокВводаFUMOS.Отказ.неверныйОтвет }
+        поставитьВОчередь(.отчёты([(3, 257)]))
+        полоса.вставить("猫")
+        await обработка?.value
+        guard полоса.string == String(repeating: "x", count: 253) + "yxя猫" + String(repeating: "я", count: 299) + "\n"
         else { throw ПотокВводаFUMOS.Отказ.неверныйОтвет }
+        полоса.каретка?(.удалить)
+        await обработка?.value
+        guard полоса.string == итог, Self.позиция(снимок) == 257 else { throw ПотокВводаFUMOS.Отказ.неверныйОтвет }
+        if let журнал {
+            let повтор = try await Self.сверитьИсторию(журнал, поток: поток)
+            guard try Self.прочитатьСнимок(повтор.снимок).текст == итог else { throw ПотокВводаFUMOS.Отказ.неверныйОтвет }
+        }
         await поток.закрыть()
     }
 
@@ -2459,10 +2552,15 @@ final class ОкноВводаFUMOS: NSWindowController, NSWindowDelegate, NSApp
 
         func вставить(_ текст: String) {
             let скаляры = текст.unicodeScalars
-            guard !скаляры.isEmpty, скаляры.count <= 30,
+            guard !скаляры.isEmpty,
                   скаляры.allSatisfy({ $0.value >= 32 && !(0x7f...0x9f).contains($0.value) &&
                       !(0xf700...0xf8ff).contains($0.value) }) else { return }
-            принять?(скаляры.map { (2, UInt64($0.value)) })
+            var пакет: [(UInt64, UInt64)] = []
+            for знак in скаляры {
+                пакет.append((2, UInt64(знак.value)))
+                if пакет.count == 30 { принять?(пакет); пакет.removeAll(keepingCapacity: true) }
+            }
+            if !пакет.isEmpty { принять?(пакет) }
         }
 
         func отправитьКлавишу(_ код: UInt64) {

@@ -94,7 +94,7 @@ final class ЖурналВводаFUMOS {
         var редакция = номер
         while редакция > 0 {
             let предыдущий = редакция == 1 ? ОкноВводаFUMOS.пустойСнимок :
-                Data(try прочитатьФайл(редакция - 1, в: каталог).suffix(512))
+                try Self.снимок(редакция - 1, в: каталог)
             let байты = Data(try ОкноВводаFUMOS.прочитатьСнимок(предыдущий).текст.utf8)
             guard байты == текст else { break }
             редакция -= 1
@@ -145,14 +145,14 @@ final class ЖурналВводаFUMOS {
         if версия == 0 {
             try передать(0, снимок: ОкноВводаFUMOS.пустойСнимок)
         } else {
-            let снимок = Data(try прочитатьФайл(версия, в: каталог).suffix(512))
+            let снимок = try Self.снимок(версия, в: каталог)
             try передать(редакцияТекста(снимок, номер: версия, в: каталог), снимок: снимок)
         }
 
         for try await _ in события {
             while FileManager.default.fileExists(atPath: каталог.appending(path: имя(версия + 1)).path) {
                 версия += 1
-                try передать(версия, снимок: Data(прочитатьФайл(версия, в: каталог).suffix(512)))
+                try передать(версия, снимок: Self.снимок(версия, в: каталог))
             }
         }
     }
@@ -259,5 +259,42 @@ final class ЖурналВводаFUMOS {
 
     private static func имя(_ номер: Int) -> String {
         String(format: "ввод-%020lld.fum", Int64(номер))
+    }
+}
+
+extension Data {
+    func слово(_ смещение: Int) -> UInt64 {
+        UInt64(littleEndian: withUnsafeBytes { $0.loadUnaligned(fromByteOffset: смещение, as: UInt64.self) })
+    }
+}
+
+extension ЖурналВводаFUMOS {
+    func снимок(_ версия: Int) throws -> Data {
+        guard версия > 0, версия <= номер else { throw ПотокВводаFUMOS.Отказ.неверныйЗапрос }
+        return try Self.снимок(версия, в: каталог)
+    }
+
+    private static func снимок(_ версия: Int, в каталог: URL) throws -> Data {
+        let отказ = ПотокВводаFUMOS.Отказ.неверныйОтвет
+        var индекс = версия
+        var кадр = Data(try прочитатьФайл(индекс, в: каталог).suffix(512))
+        guard кадр[470] == 2 else { return кадр }
+        while кадр[470] == 2 {
+            guard индекс > 1 else { throw отказ }
+            индекс -= 1
+            кадр = Data(try прочитатьФайл(индекс, в: каталог).suffix(512))
+        }
+        guard кадр[470] <= 1, кадр[24] <= (кадр[470] == 0 ? 60 : 254) else { throw отказ }
+        var текст = кадр.subdata(in: 25..<25+Int(кадр[24]))
+        for шаг in (индекс+1)...версия {
+            кадр = Data(try прочитатьФайл(шаг, в: каталог).suffix(512))
+            let лево = Int(clamping: кадр.слово(32)), право = Int(clamping: кадр.слово(40))
+            let длина = Int(clamping: кадр.слово(48))
+            guard кадр[470] == 2, лево <= право, право <= текст.count, длина <= 120 else { throw отказ }
+            текст.replaceSubrange(лево..<право, with: кадр[56..<56+длина])
+            guard кадр[176..<208].elementsEqual(SHA256.hash(data: текст)) else { throw отказ }
+        }
+        кадр.append(текст)
+        return кадр
     }
 }

@@ -112,6 +112,7 @@ enum ЗапускОкнаТекста {
                 let итог = try await ОкноВводаFUMOS.сверитьИсторию(
                     каталог: каталог, исполнитель: исполнитель, диапазон: диапазон, сКвитанцией: сКвитанцией)
                 if экспорт {
+                    guard итог.снимок.count == 512, итог.снимок[470] != 2 else { throw ПотокВводаFUMOS.Отказ.недоступен }
                     var диск = Data(repeating: 0, count: 512)
                     диск.append(итог.снимок)
                     диск.append(Data(repeating: 0, count: 3072))
@@ -293,7 +294,7 @@ enum ЗапускОкнаТекста {
                     print("FUMA:UNIX:LEAP:OK")
                 } else if команда == "--проверить-предел-полосы-fumos-unix" {
                     try await окно.проверитьПределПолосы()
-                    print("FUMA:UNIX:INPUT:CAPACITY:OK 254")
+                    print("FUMA:UNIX:INPUT:CAPACITY:OK 856")
                 } else if команда == "--проверить-восстановление-fumos-unix" {
                     try окно.проверитьВосстановление()
                     print("FUMA:UNIX:INPUT:RESTORE:OK")
