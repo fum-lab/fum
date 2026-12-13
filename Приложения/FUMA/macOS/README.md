@@ -1014,8 +1014,12 @@ OpenGL.framework явно линкуется в SwiftPM и Xcode; обычный
 запускает тот же сценарий в видимом окне, после отрисовки полосы ввода.
 В подписанной диагностической копии через LaunchServices она вернула
 FUMA:UNIX:INPUT:SCROLL:PRESENT:OK за 5,26 с.
+Чистый Unix-пакет из 3dd73181 собран за 56,93 с. Встроенный коммит
+и строгая подпись проверены. На копии изменён только идентификатор
+пакета перед повторной подписью. Проба через LaunchServices заняла
+5,48 с и вернула ту же квитанцию.
 
 <!-- FUM-MD-RECENCY:BEGIN -->
-<!-- last-content-edit: 2026-12-13 04:53:41 MSK -->
-<!-- content-sha256: sha256:902a545ff0ebf5795fc33887bcab51e07c694e7e929f511bddcebcc9b6d3edeb -->
+<!-- last-content-edit: 2026-12-13 04:55:19 MSK -->
+<!-- content-sha256: sha256:8e9491f991381cb3165faa15726aaf5fc075ba0db39c27caf25749056f0b067d -->
 <!-- FUM-MD-RECENCY:END -->
