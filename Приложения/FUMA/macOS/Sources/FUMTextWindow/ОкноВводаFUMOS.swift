@@ -2,6 +2,7 @@ import FUMPureModelStep
 import AppKit
 import AVFoundation
 import CoreImage
+import CryptoKit
 import Carbon.HIToolbox
 import FUMStructuringOperatorMemory
 import IOKit.hidsystem
@@ -422,17 +423,24 @@ final class ОкноВводаFUMOS: NSWindowController, NSWindowDelegate, NSApp
         let причина: any Error
     }
 
-    static func сверитьИсторию(каталог: URL, исполнитель: URL, диапазон: ClosedRange<Int>? = nil)
-        async throws -> (записей: Int, снимок: Data) {
+    struct КвитанцияСверкиВвода: Encodable {
+        let схема = "fumos-unix.сверка-ввода.1"
+        let основание, последняяЗапись: Int
+        let sha256Основания, sha256Записей, sha256Снимка: String
+    }
+
+    static func сверитьИсторию(каталог: URL, исполнитель: URL, диапазон: ClosedRange<Int>? = nil,
+                              сКвитанцией: Bool = false)
+        async throws -> (записей: Int, снимок: Data, квитанция: КвитанцияСверкиВвода?) {
         let журнал = try ЖурналВводаFUMOS(каталог: каталог)
         if let диапазон, диапазон.lowerBound < 1 || диапазон.upperBound > журнал.количествоЗаписей {
             throw ПотокВводаFUMOS.Отказ.неверныйЗапрос
         }
         let поток = try ПотокВводаFUMOS(исполнитель: исполнитель)
         do {
-            let снимок = try await сверитьИсторию(журнал, поток: поток, диапазон: диапазон)
+            let итог = try await сверитьИсторию(журнал, поток: поток, диапазон: диапазон, сКвитанцией: сКвитанцией)
             await поток.закрыть()
-            return (журнал.количествоЗаписей, снимок)
+            return (журнал.количествоЗаписей, итог.снимок, итог.квитанция)
         } catch {
             await поток.закрыть()
             throw error
@@ -440,26 +448,35 @@ final class ОкноВводаFUMOS: NSWindowController, NSWindowDelegate, NSApp
     }
 
     private static func сверитьИсторию(_ журнал: ЖурналВводаFUMOS, поток: ПотокВводаFUMOS,
-                                      диапазон: ClosedRange<Int>? = nil) async throws -> Data {
-        guard журнал.количествоЗаписей > 0 else { return пустойСнимок }
-        let записи = диапазон ?? (1...журнал.количествоЗаписей)
+                                      диапазон: ClosedRange<Int>? = nil, сКвитанцией: Bool = false)
+        async throws -> (снимок: Data, квитанция: КвитанцияСверкиВвода?) {
+        let основание = (диапазон?.lowerBound ?? 1) - 1
+        let последняя = диапазон?.upperBound ?? журнал.количествоЗаписей
         var снимок = пустойСнимок
-        if записи.lowerBound > 1 {
-            let основание = записи.lowerBound - 1
+        if основание > 0 {
             do {
                 снимок = Data(try журнал.прочитать(основание).suffix(512))
             } catch {
                 throw НесовпадениеИстории(номер: основание, причина: error)
             }
         }
-        for номер in записи {
+        let начальныйСнимок = снимок
+        var sha256 = SHA256()
+        for индекс in основание..<последняя {
+            let номер = индекс + 1
             do {
-                снимок = try await повторитьЗапись(try журнал.прочитать(номер), основание: снимок, поток: поток)
+                let запись = try журнал.прочитать(номер)
+                снимок = try await повторитьЗапись(запись, основание: снимок, поток: поток)
+                if сКвитанцией { sha256.update(data: запись) }
             } catch {
                 throw НесовпадениеИстории(номер: номер, причина: error)
             }
         }
-        return снимок
+        let квитанция = сКвитанцией ? КвитанцияСверкиВвода(основание: основание, последняяЗапись: последняя,
+            sha256Основания: ЖурналВводаFUMOS.отпечаток(начальныйСнимок),
+            sha256Записей: sha256.finalize().map { String(format: "%02x", $0) }.joined(),
+            sha256Снимка: ЖурналВводаFUMOS.отпечаток(снимок)) : nil
+        return (снимок, квитанция)
     }
 
     static func принятьДискAppleVM(_ адрес: URL, каталог: URL, исполнитель: URL) async throws -> Int {
@@ -480,7 +497,7 @@ final class ОкноВводаFUMOS: NSWindowController, NSWindowDelegate, NSApp
 
         let журнал = try ЖурналВводаFUMOS(каталог: каталог)
         let поток = try ПотокВводаFUMOS(исполнитель: исполнитель)
-        let последний = try await сверитьИсторию(журнал, поток: поток)
+        let последний = try await сверитьИсторию(журнал, поток: поток).снимок
         let запись = диск.prefix(512) + снимок
         let естьЗапись = журнал.количествоЗаписей > 0
         if естьЗапись, try журнал.прочитать(журнал.количествоЗаписей) == запись {
@@ -1657,7 +1674,7 @@ final class ОкноВводаFUMOS: NSWindowController, NSWindowDelegate, NSApp
             }
         }
         guard журнал.количествоЗаписей == шаги.count,
-              try await Self.сверитьИсторию(журнал, поток: поток) == снимок else { throw отказ }
+              try await Self.сверитьИсторию(журнал, поток: поток).снимок == снимок else { throw отказ }
         if !повтор {
             print("Повторов плана", повторовПлана - доПовторов)
             guard повторовПлана - доПовторов >= шаги.count - 6 else { throw отказ }
@@ -1744,7 +1761,7 @@ final class ОкноВводаFUMOS: NSWindowController, NSWindowDelegate, NSApp
                 print("Metal", номер + 1, "из 12, мс", задержка, "после кадра", Double(показ.время - кадр) / 1e6)
             }
         }
-        let повтор = try await Self.сверитьИсторию(журнал, поток: поток)
+        let повтор = try await Self.сверитьИсторию(журнал, поток: поток).снимок
         guard повтор == снимок, журнал.количествоЗаписей == 192 else { throw отказ }
         for (имя, от, до) in [("очередь", 0, 1), ("приём", 1, 2), ("после приёма до кадра", 2, 3), ("всего", 0, 3)] {
             let мс = времена[0].indices.map { Double(времена[до][$0] - времена[от][$0]) / 1e6 }

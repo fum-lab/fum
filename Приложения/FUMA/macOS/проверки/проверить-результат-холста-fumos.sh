@@ -120,12 +120,25 @@ jq -se '. == [
     cmp <(printf 'FUMA:UNIX:INPUT:HISTORY:OK 21\n') -
 "$editor" --сверить-историю-fumos-unix --история "$2/history" --записи 4 5 |
     cmp <(printf 'FUMA:UNIX:INPUT:HISTORY:OK 4 5\n') -
+record3="$2/history/ввод-00000000000000000003.fum"
+record4="$2/history/ввод-00000000000000000004.fum"
+record5="$2/history/ввод-00000000000000000005.fum"
+receipt="$2/квитанция-ввода.json"
+"$editor" --сверить-историю-fumos-unix --история "$2/history" --записи 4 5 --квитанция > "$receipt"
+jq -e --arg base "$(tail -c 512 "$record3" | shasum -a 256 | cut -d' ' -f1)" \
+    --arg records "$(cat "$record4" "$record5" | shasum -a 256 | cut -d' ' -f1)" \
+    --arg snapshot "$(tail -c 512 "$record5" | shasum -a 256 | cut -d' ' -f1)" '
+    . == {"схема":"fumos-unix.сверка-ввода.1","основание":3,"последняяЗапись":5,
+        "sha256Основания":$base,"sha256Записей":$records,"sha256Снимка":$snapshot}
+' "$receipt" >/dev/null
 "$editor" --скопировать-историю-fumos-unix "$2/history" "$2/повреждённый-ввод"
 printf 'x' | dd of="$2/повреждённый-ввод/ввод-00000000000000000002.fum" bs=1 seek=1023 conv=notrunc 2>/dev/null
 "$editor" --сверить-историю-fumos-unix --история "$2/повреждённый-ввод" --записи 4 5 |
     cmp <(printf 'FUMA:UNIX:INPUT:HISTORY:OK 4 5\n') -
+"$editor" --сверить-историю-fumos-unix --история "$2/повреждённый-ввод" --записи 4 5 --квитанция |
+    cmp "$receipt" -
 outcome=0
-"$editor" --сверить-историю-fumos-unix --история "$2/повреждённый-ввод" --записи 2 5 \
+"$editor" --сверить-историю-fumos-unix --история "$2/повреждённый-ввод" --записи 2 5 --квитанция \
     > "$2/повреждённый-ввод.stdout" 2> "$2/повреждённый-ввод.stderr" || outcome=$?
 [[ $outcome == 2 && ! -s $2/повреждённый-ввод.stdout ]]
 grep -Fx 'История FUMOS: запись 2, неверныйОтвет' "$2/повреждённый-ввод.stderr" >/dev/null
