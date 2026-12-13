@@ -247,6 +247,28 @@ done
 FUMA_RV64_OUTPUT="$output/цепь-диск" bash "$own/проверить-выбор-кадра-ucd.sh" --журнал-leap \
     "$guest" "$output/цепь-итог.raw" "$output/цепь.raw" "$output"/обрыв-*.raw
 
+# Десять следующих переходов пересекают границу кольца VirtIO из восьми мест.
+chain=("$output/цепь-диск"/rv64-ucd-catalog.*/повтор-сохранённого.raw)
+[[ ${#chain[@]} == 1 && -f ${chain[0]} ]]
+perl -0777 -pe '
+    my $tail = "\xe7\x8c\xab!";
+    for my $i (1..10) {
+        $tail .= chr(64 + $i);
+        my $journal = "FUMAINP2" . pack("Q<3", 1, 2, 64 + $i);
+        my $snap = pack("Q<7", 0, 1, 1, 1034 + $i, 515 + $i, 511, 511) . $tail;
+        $snap .= "\0" x (512 - length($snap));
+        substr($snap, 470, 1) = chr(4);
+        $_ .= $journal . ("\0" x 480) . $snap;
+    }
+    $_ .= "\0" x 2048;
+' "${chain[0]}" > "$output/серия-итог.raw"
+perl -0777 -pe 'substr($_, 27 * 512, 512) = "\0" x 512' "$output/серия-итог.raw" > "$output/серия.raw"
+perl -0777 -pe 'substr($_, 16 * 512, 1024) = "\0" x 1024' "$output/серия.raw" > "$output/пропуск.raw"
+perl -0777 -pe 'substr($_, 23 * 512 + 56, 1) = "?"' "$output/серия.raw" > "$output/порча-серии.raw"
+perl -0777 -pe 'substr($_, 25 * 512, 512) = "\0" x 512' "$output/серия.raw" > "$output/две-правки.raw"
+FUMA_RV64_OUTPUT="$output/серия-диск" bash "$own/проверить-выбор-кадра-ucd.sh" --журнал-leap \
+    "$guest" "$output/серия-итог.raw" "$output/серия.raw" "$output/пропуск.raw" "$output/порча-серии.raw" "$output/две-правки.raw"
+
 # Тот же порядок правок, что в короткой полосе штатного стенда Apple VM.
 perl -e '
     my $reports = ("\0" x 16) . pack("Q<L<2", 1, 200, 30) . join("", map { pack("Q<2", 2, $_) } (0x41, 0x030a, 0x42));

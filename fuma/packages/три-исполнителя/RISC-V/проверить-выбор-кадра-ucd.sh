@@ -18,7 +18,7 @@ if [[ ${1:-} == --журнал-leap ]]; then
     expected_disk=$3
     shift 3
     [[ -r $guest ]]
-    for disk in "$expected_disk" "$@"; do [[ $(wc -c < "$disk") -eq 4096 ]]; done
+    for disk in "$expected_disk" "$@"; do bytes=$(wc -c < "$disk"); (( bytes >= 4096 && bytes % 1024 == 0 )); done
     shasum -a 256 "$expected_disk" "$@" > "$output/диски.sha256"
     for pass in 1 2; do
         replay="$output/повтор-$pass.raw"

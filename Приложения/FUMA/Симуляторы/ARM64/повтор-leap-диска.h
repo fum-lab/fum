@@ -531,16 +531,26 @@ static int stage_leap_snapshot(unsigned char *disk, Value result, LeapSheetState
     return 0;
 }
 
-// Ноль означает проверку уже опубликованной цепочки без записи.
-uint32_t fuma_leap_write_sector;
 static int leap_replay_one(unsigned char *disk);
+extern int fuma_leap_io(volatile uint32_t *device, uint64_t sector, unsigned char *data,
+                        uint32_t bytes, uint32_t write);
 
-int fuma_replay_graph(unsigned char *disk) {
+int fuma_replay_graph(unsigned char *disk, volatile uint32_t *device) {
+    uint32_t generation = device[0xfc / 4];
+    uint64_t sectors = device[0x100 / 4];
+    sectors |= (uint64_t)device[0x104 / 4] << 32;
+    if (generation != device[0xfc / 4] || sectors < 8 || (sectors & 1)) return 1;
     unsigned char *previous = disk + 2 * LEAP_SECTOR;
-    fuma_leap_write_sector = 2;
     if (previous[SHEET_EXTENDED_OFFSET] != LEAP_PATCH ||
-        !same_text(text(disk + LEAP_BODY, 8), LEAP_KEY("FUMAINP2")))
-        return leap_replay_one(disk);
+        !same_text(text(disk + LEAP_BODY, 8), LEAP_KEY("FUMAINP2"))) {
+        int existing = !leap_disk_zeroes(previous, LEAP_SECTOR);
+        if (sectors != 8 || leap_replay_one(disk)) return 1;
+        if (existing) return 0;
+        uint32_t bytes = LEAP_SECTOR;
+        if (previous[SHEET_EXTENDED_OFFSET] == LEAP_RANGE)
+            bytes += ((uint32_t)leap_disk_word(previous + 24) + LEAP_SECTOR - 1) & ~(LEAP_SECTOR - 1);
+        return fuma_leap_io(device, 2, previous, bytes, 1);
+    }
 
     const unsigned char *seed = disk + LEAP_SECTOR;
     if (seed[SHEET_EXTENDED_OFFSET] != LEAP_RANGE && seed[SHEET_EXTENDED_OFFSET] != LEAP_PATCH)
@@ -553,21 +563,35 @@ int fuma_replay_graph(unsigned char *disk) {
     unsigned char frame[LEAP_DISK_SIZE];
     for (uint32_t i = 0; i < LEAP_DISK_SIZE; ++i)
         frame[i] = i < LEAP_BODY || i >= end ? disk[i] : 0;
+    uint32_t checkpoint = cursor;
     if (leap_replay_one(frame)) return 1;
 
-    unsigned char *next = disk + 4 * LEAP_SECTOR;
-    int existing = !leap_disk_zeroes(next, LEAP_SECTOR);
-    for (uint32_t i = 0; i < LEAP_SECTOR; ++i) {
-        frame[i] = disk[LEAP_BODY + i];
-        frame[LEAP_SECTOR + i] = previous[i];
-        frame[2 * LEAP_SECTOR + i] = next[i];
+    // Первая пара уже прочитана. Последующие пары занимают тот же буфер.
+    unsigned char *pair = disk + LEAP_BODY;
+    unsigned char *result = frame + 2 * LEAP_SECTOR;
+    uint64_t pending = 0;
+    int gap = 0;
+    for (uint64_t sector = 3; sector < sectors; sector = sector == 3 ? 8 : sector + 2) {
+        if (sector != 3 && fuma_leap_io(device, sector, pair, 2 * LEAP_SECTOR, 0)) return 1;
+        if (leap_disk_zeroes(pair, 2 * LEAP_SECTOR)) {
+            gap = 1;
+            continue;
+        }
+        if (gap || pending) return 1;
+        for (uint32_t i = 0; i < LEAP_SECTOR; ++i) {
+            frame[i] = pair[i];
+            frame[LEAP_SECTOR + i] = result[i];
+            result[i] = pair[LEAP_SECTOR + i];
+        }
+        leap_store_word(frame + LEAP_SECTOR + 472, size);
+        if (leap_disk_zeroes(result, LEAP_SECTOR)) pending = sector + 1;
+        // Предыдущая версия уже представлена байтами вне арены графа.
+        cursor = checkpoint;
+        if (leap_replay_one(frame) || result[SHEET_EXTENDED_OFFSET] != LEAP_PATCH) return 1;
     }
-    leap_store_word(frame + LEAP_SECTOR + 472, size);
-    if (leap_replay_one(frame) || frame[2 * LEAP_SECTOR + SHEET_EXTENDED_OFFSET] != LEAP_PATCH) return 1;
-    if (!existing)
-        for (uint32_t i = 0; i < LEAP_SECTOR; ++i) next[i] = frame[2 * LEAP_SECTOR + i];
-    fuma_leap_write_sector = existing ? 0 : 4;
-    return 0;
+    if (!pending) return 0;
+    for (uint32_t i = 0; i < LEAP_SECTOR; ++i) pair[i] = result[i];
+    return fuma_leap_io(device, pending, pair, LEAP_SECTOR, 1);
 }
 
 #undef LEAP_KEY

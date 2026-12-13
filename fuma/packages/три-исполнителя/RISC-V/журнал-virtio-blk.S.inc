@@ -185,64 +185,53 @@
 #endif
 
 #ifdef FUMA_RV64_LEAP_DISK
-// Кольцо уже приняло чтение. Второй запрос записывает снимок и его продолжение.
-.Lwrite_leap_snapshot:
+// Один синхронный запрос. a0 — MMIO, a1 — сектор, a2 — буфер,
+// a3 — число байтов, a4 — направление (0 чтение, 1 запись).
+.globl fuma_leap_io
+fuma_leap_io:
     lla t0, .Lblock_request
-    li t1, 1                  // VIRTIO_BLK_T_OUT
-    sw t1, 0(t0)
-    lla t2, fuma_leap_write_sector
-    lw t2, 0(t2)
-    beqz t2, .LleapVerified
-    mv t1, t2
-    sd t1, 8(t0)
+    sw a4, 0(t0)
+    sd a1, 8(t0)
     lla t0, .Lblock_descriptors
-    lla t1, .Ljournal_buffer
-    slli t2, t2, 9
-    add t1, t1, t2
-    journal_dma t1, t1, t3
+    journal_dma t1, a2, t3
     sd t1, 16(t0)
-    li t1, 512
-    lla t3, .Ljournal_buffer
-    add t3, t3, t2
-    lbu t4, 470(t3)         // Профиль выбранного снимка.
-    li t5, 3
-    bne t4, t5, .LleapWriteSize
-    ld t4, 24(t3)          // Длина проверена при подготовке результата.
-    addi t4, t4, 511
-    andi t4, t4, -512
-    add t1, t1, t4
-.LleapWriteSize:
-    sw t1, 24(t0)
-    li t1, 0x20001           // NEXT, данные доступны устройству на чтение.
+    sw a3, 24(t0)
+    li t1, 0x20003
+    beqz a4, .LleapRead
+    li t1, 0x20001
+    li a3, 0
+.LleapRead:
     sw t1, 28(t0)
     lla t0, .Lblock_status
     li t1, 255
     sb t1, 0(t0)
     lla t0, .Lblock_available
-    li t1, 2
+    lhu t3, 2(t0)
+    addi t1, t3, 1
+    slli t1, t1, 48
+    srli t1, t1, 48
     fence iorw, iorw
     sh t1, 2(t0)
     fence iorw, iorw
-    sw zero, 0x50(s6)
-
+    sw zero, 0x50(a0)
     lla t2, .Lblock_used
 .LleapDiskWait:
     lhu t0, 2(t2)
-    li t1, 1
-    beq t0, t1, .LleapDiskWait
+    beq t0, t3, .LleapDiskWait
     fence iorw, iorw
-    li t1, 2
-    bne t0, t1, .Lfailure
-    lw t0, 12(t2)
-    bnez t0, .Lfailure
-    lw t0, 16(t2)
-    li t1, 1                  // Устройство записывает только статус.
-    bne t0, t1, .Lfailure
+    li a0, 1
+    bne t0, t1, .LleapReturn
+    andi t3, t3, 7
+    slli t3, t3, 3
+    add t2, t2, t3
+    lw t0, 4(t2)
+    bnez t0, .LleapReturn
+    lw t0, 8(t2)
+    addi a3, a3, 1
+    bne t0, a3, .LleapReturn
     lla t0, .Lblock_status
     lbu a0, 0(t0)
-    ret
-.LleapVerified:
-    li a0, 0
+.LleapReturn:
     ret
 #endif
 
