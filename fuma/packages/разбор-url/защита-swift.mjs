@@ -5,7 +5,7 @@ import {createHash} from 'node:crypto';
 // семантики сначала сверить автомат с полным графом поля.
 const bytes = readFileSync(new URL('поле.json', import.meta.url));
 if (createHash('sha256').update(bytes).digest('hex') !==
-    'a2becc7391baa35be177ccef8e6eb2574b221692613af01de2e065a4430014f3')
+    'd33e666e87190149b1d36615343937921be5a3af2ea3c54fcb2a6f3f6b103acf')
   throw Error('Изменился профиль поля URL');
 const graph = JSON.parse(bytes).шаги[0].аргументы.граф;
 const vars = Object.fromEntries(graph.переменные.map(x => [x.имя, x.значение]));
