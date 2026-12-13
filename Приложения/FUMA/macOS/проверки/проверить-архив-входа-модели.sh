@@ -35,7 +35,7 @@ else
 fi
 printf 'FUMA:UNIX:CANVAS:DRAW:OK\n' | cmp - "$output/первый.stdout"
 record=холст-00000000000000000001.json
-hash=$(jq -er '."квитанцияМодели" | select(."профиль" == 4) | ."sha256Входа" | select(test("^sha256:[0-9a-f]{64}$")) | ltrimstr("sha256:")' "$history/$record")
+hash=$(jq -er '."квитанцияМодели" | select(."профиль" == 5) | ."sha256Входа" | select(test("^sha256:[0-9a-f]{64}$")) | ltrimstr("sha256:")' "$history/$record")
 resource="ресурс-холста-$hash"
 printf '%s\n' "$hash" | cmp <(shasum -a 256 "$history/$resource" | cut -d' ' -f1) -
 jq -e --arg expected "$expected" --argjson request "$(jq -er '."пакет"."предложение"."запрос"' "$history/$record")" '
@@ -145,17 +145,44 @@ mv "$output/чужая-ревизия/изменённый-вход" "$output/ч
 jq --arg hash "sha256:$changed" '."квитанцияМодели"."sha256Входа" = $hash' \
     "$history/$record" > "$output/чужая-ревизия/$record"
 expect_refusal чужая-ревизия
+cp -R "$history" "$output/чужая-инструкция"
+jq -cj '.messages[0].content="changed"' "$history/$resource" > "$output/изменённый-вход"
+changed=$(shasum -a 256 "$output/изменённый-вход" | cut -d' ' -f1)
+mv "$output/изменённый-вход" "$output/чужая-инструкция/ресурс-холста-$changed"
+jq --arg hash "sha256:$changed" '."квитанцияМодели"."sha256Входа" = $hash' \
+    "$history/$record" > "$output/чужая-инструкция/$record"
+expect_refusal чужая-инструкция
 mkdir "$output/без-ресурсов"
 isolated="$output/без-ресурсов/fum-text-window"
-cp "$editor" "$isolated"
+cp -c "$editor" "$isolated" || cp "$editor" "$isolated"
 "$isolated" --скопировать-историю-fumos-unix "$copy" "$output/автономная-копия"
 diff -qr "$copy" "$output/автономная-копия"
-for invalid in чужая-ревизия чужой-запрос подмена-графа-контекста; do
+for invalid in чужая-инструкция чужая-ревизия чужой-запрос подмена-графа-контекста; do
     rc=0
     "$isolated" --скопировать-историю-fumos-unix "$output/$invalid" "$output/отказ-$invalid" \
         > "$output/копирование-$invalid.stdout" 2> "$output/копирование-$invalid.stderr" || rc=$?
     [[ $rc == 2 && ! -e $output/отказ-$invalid && ! -s $output/копирование-$invalid.stdout ]]
 done
+
+# Порядок задаёт только архивный граф. Оба системных сообщения остаются системными.
+variant="$output/перестановка"
+cp -R "$copy" "$variant"
+jq '."шаги"[0]."аргументы"."граф"."результат".messages |= [.[0], .[2], .[1], .[3]]' \
+    "$variant/граф-холста-$context_graph.json" > "$output/другой-граф"
+other=$(shasum -a 256 "$output/другой-граф" | cut -d' ' -f1)
+mv "$output/другой-граф" "$variant/граф-холста-$other.json"
+jq --arg graph "$other" '."квитанцияМодели"."sha256ГрафаКонтекста"=$graph' "$copy/$record" > "$variant/$record"
+rc=0
+"$isolated" --скопировать-историю-fumos-unix "$variant" "$output/старый-порядок" \
+    2> "$output/старый-порядок.stderr" || rc=$?
+[[ $rc == 2 && ! -e $output/старый-порядок ]]
+jq -cj '.messages |= [.[1], .[0], .[2]]' "$copy/$resource" > "$output/новый-вход"
+changed=$(shasum -a 256 "$output/новый-вход" | cut -d' ' -f1)
+mv "$output/новый-вход" "$variant/ресурс-холста-$changed"
+jq --arg hash "sha256:$changed" '."квитанцияМодели"."sha256Входа"=$hash' "$variant/$record" > "$output/новая-запись"
+mv "$output/новая-запись" "$variant/$record"
+"$isolated" --скопировать-историю-fumos-unix "$variant" "$output/новый-порядок"
+cmp "$variant/ресурс-холста-$changed" "$output/новый-порядок/ресурс-холста-$changed"
 
 cp -R "$history" "$output/прежний-профиль"
 rm "$output/прежний-профиль/$resource"
@@ -179,7 +206,7 @@ if [[ ${3:-} == --codex ]]; then
     "$1/Contents/MacOS/fum-text-window" --проверить-агента-fumos-unix --история "$rounds" > "$output/два-запроса.stdout"
     printf 'FUMA:UNIX:CANVAS:CODEX:OK\n' | cmp - "$output/два-запроса.stdout"
     jq -es 'length == 2 and
-        all(.[]; ."квитанцияМодели"."профиль" == 4) and
+        all(.[]; ."квитанцияМодели"."профиль" == 5) and
         ([.[]."квитанцияМодели"."sha256Входа"] | unique | length) == 2' "$rounds"/холст-*.json >/dev/null
     for record in "$rounds"/холст-*.json; do
         digest=$(jq -er '."квитанцияМодели"."sha256Входа" | select(test("^sha256:[0-9a-f]{64}$")) | ltrimstr("sha256:")' "$record")
