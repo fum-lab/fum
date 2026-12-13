@@ -88,7 +88,7 @@ jobs:
               test "$(xcrun --sdk macosx --show-sdk-version)" = 27.3
               brew install mpv pkgconf libarchive
               export PKG_CONFIG_PATH="$(brew --prefix mpv)/lib/pkgconfig:$(brew --prefix libarchive)/lib/pkgconfig"
-              args+=(-Xswiftc -target -Xswiftc arm64-apple-macos27.3)
+              args=(--package-path "$package" --scratch-path "$build" --jobs 3)
               strict=()
               inputs+=("ФУМА_ПРОГРАММА_ЖУРНАЛА=$package/Операторы/сообщения-журнала-Codex.json"
                 "ФУМА_СЫРАЯ_ФИКСТУРА_ЖУРНАЛА=$package/проверки/фикстуры/срез-журнала-Codex.jsonl")
