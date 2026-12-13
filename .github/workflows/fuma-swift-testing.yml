@@ -95,10 +95,16 @@ jobs:
               ;;
           esac
 
-          env "${inputs[@]}" swift test "${args[@]}" "${strict[@]}" --enable-swift-testing 2>&1 | tee "$receipts/tests.log"
+          test_status=0
+          env "${inputs[@]}" swift test "${args[@]}" "${strict[@]}" --enable-swift-testing 2>&1 | tee "$receipts/tests.log" || test_status=$?
+          awk '/^◇ Test .+ started[.]$|^➜ Test .+ skipped/' "$receipts/tests.log" > "$receipts/discovered-during-run.log"
+
+          discovery_status=0
+          swift test "${args[@]}" --skip-build list --enable-swift-testing 2>&1 | tee "$receipts/discovery.log" || discovery_status=$?
+          if (( test_status != 0 )); then exit "$test_status"; fi
+          if (( discovery_status != 0 )); then exit "$discovery_status"; fi
           grep -Eq 'Test run with [1-9][0-9]* tests? .*passed' "$receipts/tests.log"
-          swift test "${args[@]}" --skip-build list --enable-swift-testing 2>&1 | tee "$receipts/discovery.log"
-          grep -E '^◇ Test .+ started[.]$|^➜ Test .+ skipped' "$receipts/tests.log" > "$receipts/discovered-during-run.log"
+          test -s "$receipts/discovered-during-run.log"
 
       - name: Upload verification receipts
         if: always()
