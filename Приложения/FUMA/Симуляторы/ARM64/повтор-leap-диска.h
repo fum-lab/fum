@@ -308,15 +308,13 @@ static uint32_t leap_sheet_offset(uint32_t sheet) {
     return 24 + LEAP_SHEET_STRIDE * sheet;
 }
 
-static int leap_hide_sheet(const unsigned char *seed, Value (*sheets)(Value), Value event, LeapSheetState *state) {
+static int leap_hide_sheet(const unsigned char *seed, Value original, Value (*sheets)(Value), Value event, LeapSheetState *state) {
     Value list = reserve(ARRAY, state->sheet_count);
     Value request = reserve(OBJECT, 4);
     if (failed) return 1;
     for (uint32_t i = 0; i < state->sheet_count; ++i) {
         const unsigned char *sheet = seed + leap_sheet_offset(i);
-        cells[list.data + i] = seed[SHEET_EXTENDED_OFFSET] == LEAP_RANGE
-            ? text(seed + (LEAP_DISK_SIZE - LEAP_SECTOR - leap_disk_word(seed + 24)), (uint32_t)leap_disk_word(seed + 24))
-            : text(sheet + 1, sheet[0]);
+        cells[list.data + i] = i == state->sheet ? original : text(sheet + 1, sheet[0]);
     }
     cells[request.data] = LEAP_KEY("событие");
     cells[request.data + 1] = event;
@@ -333,6 +331,30 @@ static int leap_hide_sheet(const unsigned char *seed, Value (*sheets)(Value), Va
     return 0;
 }
 
+static uint64_t leap_base_bytes(const unsigned char *seed) {
+    return leap_disk_word(seed + (seed[SHEET_EXTENDED_OFFSET] == LEAP_PATCH ? 472 : 24));
+}
+
+static Value leap_restore_range(const unsigned char *disk) {
+    const unsigned char *seed = disk + LEAP_SECTOR;
+    uint64_t size = leap_base_bytes(seed), length = leap_disk_word(seed + 24);
+    if (size > LEAP_DISK_SIZE - LEAP_BODY || length > LEAP_DISK_SIZE - LEAP_BODY ||
+        leap_disk_word(seed + 32) > length || seed[SHEET_CARET_OFFSET] || seed[471]) return invalid();
+    Value base = text(disk + (LEAP_DISK_SIZE - size), (uint32_t)size);
+    if (seed[SHEET_EXTENDED_OFFSET] == LEAP_RANGE) {
+        if (!leap_disk_zeroes(seed + 40, SHEET_CARET_OFFSET - 40) ||
+            !leap_disk_zeroes(seed + 472, LEAP_SECTOR - 472)) return invalid();
+        return base;
+    }
+    uint64_t left = leap_disk_word(seed + 40), right = leap_disk_word(seed + 48);
+    if (left > right || right > size || length < left + (size - right)) return invalid();
+    uint64_t added = length - left - (size - right);
+    if (added > SHEET_CARET_OFFSET - 56 ||
+        !leap_disk_zeroes(seed + 56 + added, SHEET_CARET_OFFSET - 56 - added) ||
+        !leap_disk_zeroes(seed + 480, LEAP_SECTOR - 480)) return invalid();
+    return splice_text(base, (uint32_t)left, (uint32_t)right, text(seed + 56, (uint32_t)added));
+}
+
 static Value replay_leap_disk(const unsigned char *disk, Value input, Value (*step)(Value), Value (*canvas)(Value),
                               Value (*chord)(Value), Value (*sheets)(Value), LeapSheetState *state) {
     uint64_t reports = leap_disk_word(disk + 8);
@@ -341,14 +363,9 @@ static Value replay_leap_disk(const unsigned char *disk, Value input, Value (*st
     const unsigned char *seed = disk + LEAP_SECTOR;
     uint64_t active = leap_disk_word(seed), total = leap_disk_word(seed + 8);
     if (!total || total > CANVAS_SHEET_LIMIT || active >= total || leap_disk_word(seed + 16) > 1 ||
-        (seed[SHEET_EXTENDED_OFFSET] > 1 && seed[SHEET_EXTENDED_OFFSET] != LEAP_RANGE) || (seed[SHEET_EXTENDED_OFFSET] && total != 1) ||
+        (seed[SHEET_EXTENDED_OFFSET] > 1 && seed[SHEET_EXTENDED_OFFSET] != LEAP_RANGE && seed[SHEET_EXTENDED_OFFSET] != LEAP_PATCH) || (seed[SHEET_EXTENDED_OFFSET] && total != 1) ||
         seed[CANVAS_SELECTION_OFFSET] > total) return invalid();
-    int ranged = seed[SHEET_EXTENDED_OFFSET] == LEAP_RANGE;
-    uint64_t bytes = ranged ? leap_disk_word(seed + 24) : 0;
-    if (ranged && (bytes > LEAP_DISK_SIZE - LEAP_BODY || leap_disk_word(seed + 32) > bytes ||
-                   !leap_disk_zeroes(seed + 40, SHEET_CARET_OFFSET - 40) || seed[SHEET_CARET_OFFSET] ||
-                   !leap_disk_zeroes(seed + SHEET_EXTENDED_OFFSET + 1, LEAP_SECTOR - SHEET_EXTENDED_OFFSET - 1)))
-        return invalid();
+    int ranged = seed[SHEET_EXTENDED_OFFSET] >= LEAP_RANGE;
     uint32_t limit = seed[SHEET_EXTENDED_OFFSET] ? SHEET_EXTENDED_LIMIT : LEAP_SHEET_STRIDE - 1;
     for (uint32_t i = 0; i < total; ++i)
         if (!ranged && seed[leap_sheet_offset(i)] > limit) return invalid();
@@ -358,7 +375,8 @@ static Value replay_leap_disk(const unsigned char *disk, Value input, Value (*st
         .selection = seed[CANVAS_SELECTION_OFFSET], .sheet = (uint32_t)active, .sheet_count = (uint32_t)total,
     };
     const unsigned char *active_sheet = seed + leap_sheet_offset(state->sheet);
-    Value original = ranged ? text(disk + (LEAP_DISK_SIZE - bytes), (uint32_t)bytes) : text(active_sheet + 1, active_sheet[0]);
+    Value original = ranged ? leap_restore_range(disk) : text(active_sheet + 1, active_sheet[0]);
+    if (failed || original.kind != TEXT) return invalid();
     state->caret_byte = ranged ? (uint32_t)leap_disk_word(seed + 32) : seed[SHEET_CARET_OFFSET] ? (uint32_t)seed[SHEET_CARET_OFFSET] - 1 : original.count;
     Value memory = path(input, LEAP_KEY("память"), 0);
     Value events = leap_disk_events(disk, (uint32_t)reports);
@@ -396,7 +414,7 @@ static Value replay_leap_disk(const unsigned char *disk, Value input, Value (*st
                 Value phase = path(forwarded, LEAP_KEY("фаза"), 0);
                 if (failed) return invalid();
                 if (key.data != 227 && key.data != 231 && same_text(phase, LEAP_KEY("вверх"))) continue;
-                if (key.data == 41 && leap_hide_sheet(seed, sheets, forwarded, state)) return invalid();
+                if (key.data == 41 && leap_hide_sheet(seed, original, sheets, forwarded, state)) return invalid();
                 Value search = path(input, LEAP_KEY("поиск"), 0);
                 if (key.data == 40 && search.kind == NIL) {
                     Value memory = path(input, LEAP_KEY("память"), 0);
@@ -454,8 +472,8 @@ static int stage_leap_snapshot(unsigned char *disk, Value result, LeapSheetState
     int existing = !leap_disk_zeroes(snapshot, LEAP_SECTOR);
     const uint32_t base = LEAP_BODY;
     uint32_t end_byte = LEAP_DISK_SIZE;
-    if (seed[SHEET_EXTENDED_OFFSET] == LEAP_RANGE) end_byte -= (uint32_t)leap_disk_word(seed + 24);
-    if (original.count > SHEET_EXTENDED_LIMIT || seed[SHEET_EXTENDED_OFFSET] == LEAP_RANGE) {
+    if (seed[SHEET_EXTENDED_OFFSET] >= LEAP_RANGE) end_byte -= (uint32_t)leap_base_bytes(seed);
+    if (original.count > SHEET_EXTENDED_LIMIT || seed[SHEET_EXTENDED_OFFSET] >= LEAP_RANGE) {
         if (state.sheet_count != 1) return 1;
         unsigned char header[LEAP_SECTOR] = {0};
         header[8] = 1;

@@ -210,6 +210,27 @@ perl -0777 -pe 'substr($_, 1072, 1) = chr(0)' "$output/середина-итог
 FUMA_RV64_OUTPUT="$output/середина-диск" bash "$own/проверить-выбор-кадра-ucd.sh" --журнал-leap \
     "$guest" "$output/середина-итог.raw" "$output/середина.raw" "$output/ложный-хвост.raw"
 
+# Гость получает ссылки и исходные байты, затем сам восстанавливает текст.
+middle=("$output/середина-диск"/rv64-ucd-catalog.*/повтор-сохранённого.raw)
+[[ ${#middle[@]} == 1 && -f ${middle[0]} ]]
+perl -0777 -pe '
+    my $journal = "FUMAINP2" . pack("Q<3", 1, 2, 0x21);
+    my $seed = substr($_, 1024, 512);
+    substr($seed, 472, 8) = substr($_, 512 + 24, 8);
+    substr($_, 0, 1536) = $journal . ("\0" x (512 - length($journal))) . $seed . ("\0" x 512);
+' "${middle[0]}" > "$output/ссылки.raw"
+perl -0777 -pe '
+    my $snap = pack("Q<7", 0, 1, 1, 1034, 515, 511, 511) . "\xe7\x8c\xab!" . ("\0" x 452);
+    substr($snap, 470, 1) = chr(4);
+    substr($_, 1024, 512) = $snap;
+' "$output/ссылки.raw" > "$output/ссылки-итог.raw"
+for offset in 24 32 40 48 472; do
+    OFFSET=$offset perl -0777 -pe 'substr($_, 512 + $ENV{OFFSET}, 8) = "\xff" x 8' \
+        "$output/ссылки.raw" > "$output/порча-$offset.raw"
+done
+FUMA_RV64_OUTPUT="$output/ссылки-диск" bash "$own/проверить-выбор-кадра-ucd.sh" --журнал-leap \
+    "$guest" "$output/ссылки-итог.raw" "$output/ссылки.raw" "$output"/порча-*.raw
+
 # Тот же порядок правок, что в короткой полосе штатного стенда Apple VM.
 perl -e '
     my $reports = ("\0" x 16) . pack("Q<L<2", 1, 200, 30) . join("", map { pack("Q<2", 2, $_) } (0x41, 0x030a, 0x42));
