@@ -66,13 +66,13 @@ static int64_t positive(const char *text) {
     return errno || *end || n <= 0 ? 0 : n;
 }
 
-static int read_entry(int fd, Entry *entry) {
-    struct stat info;
-    if (fstat(fd, &info) || !S_ISREG(info.st_mode)) return 4;
-    size_t n = info.st_size;
+enum { SLOT_BYTES = 27 };
+static const unsigned char *image;
+static int64_t count;
+static int packing;
+
+static int decode_entry(const unsigned char *bytes, size_t n, Entry *entry) {
     if (n != 1 && n != 10 && n != 26) return 4;
-    unsigned char *bytes = mmap(NULL, n, PROT_READ, MAP_SHARED, fd, 0);
-    if (bytes == MAP_FAILED) return 4;
     int bad = 0;
     *entry = (Entry){.payload = bytes[n - 1]};
     if (n > 1) {
@@ -85,18 +85,44 @@ static int read_entry(int fd, Entry *entry) {
             else *fields[j] = (int64_t)value;
         }
     }
-    if (munmap(bytes, n) || bad || entry->payload < 'A' || entry->payload > 'Z') return 4;
+    if (bad || entry->payload < 'A' || entry->payload > 'Z') return 4;
     return 0;
+}
+
+static int mapped_entry(int64_t address, Entry *entry) {
+    if (address < 1 || address > count) return 4;
+    const unsigned char *slot = image + (size_t)(address - 1) * SLOT_BYTES;
+    for (size_t i = 1u + slot[0]; i < SLOT_BYTES; ++i)
+        if (slot[i]) return 4;
+    return decode_entry(slot + 1, slot[0], entry);
+}
+
+static int read_entry(int fd, Entry *entry, int export_slot) {
+    struct stat info;
+    if (fstat(fd, &info) || !S_ISREG(info.st_mode)) return 4;
+    size_t n = info.st_size;
+    if (n != 1 && n != 10 && n != 26) return 4;
+    unsigned char *bytes = mmap(NULL, n, PROT_READ, MAP_SHARED, fd, 0);
+    if (bytes == MAP_FAILED) return 4;
+    int result = decode_entry(bytes, n, entry);
+    if (!result && export_slot) {
+        unsigned char slot[SLOT_BYTES] = {(unsigned char)n};
+        memcpy(slot + 1, bytes, n);
+        if (fwrite(slot, 1, sizeof slot, stdout) != sizeof slot) result = 4;
+    }
+    return munmap(bytes, n) ? 4 : result;
 }
 
 static int verify_cause(int64_t address, int64_t parent, int64_t cause) {
     if (!parent) return cause == 0;
     char name[32];
     snprintf(name, sizeof name, "%lld.entry", (long long)parent);
-    int fd = open(name, O_RDONLY | O_NOFOLLOW | O_NONBLOCK);
+    int fd = parent <= count ? -1 : open(name, O_RDONLY | O_NOFOLLOW | O_NONBLOCK);
     Entry entry = {0};
-    if (fd >= 0) {
-        int invalid = read_entry(fd, &entry);
+    if (parent <= count) {
+        if (mapped_entry(parent, &entry)) return 0;
+    } else if (fd >= 0) {
+        int invalid = read_entry(fd, &entry, 0);
         if (close(fd) || invalid) return 0;
     }
     int64_t fact[] = {address, parent, cause, entry.id, 0, 0};
@@ -105,7 +131,21 @@ static int verify_cause(int64_t address, int64_t parent, int64_t cause) {
 }
 
 int main(int argc, char **argv) {
-    int history = argc == 2 && !strcmp(argv[1], "--history");
+    int resume = argc == 4 && !strcmp(argv[1], "--resume");
+    if (resume || (argc == 4 && !strcmp(argv[1], "--mapped"))) {
+        count = positive(argv[3]);
+        if (!count || (uint64_t)count > PTRDIFF_MAX / SLOT_BYTES) return 2;
+        size_t size = (size_t)count * SLOT_BYTES;
+        int fd = open(argv[2], O_RDONLY | O_NOFOLLOW | O_NONBLOCK);
+        struct stat info;
+        if (fd < 0 || fstat(fd, &info) || !S_ISREG(info.st_mode) || info.st_size != (off_t)size) return 4;
+        image = mmap(NULL, size, PROT_READ, MAP_SHARED, fd, 0);
+        if (close(fd) || image == MAP_FAILED) return 4;
+        argc = 1;
+    }
+    packing = argc == 2 && !strcmp(argv[1], "--pack");
+    if (packing) argc = 1;
+    int history = image || (argc == 2 && !strcmp(argv[1], "--history"));
     if (argc > 6 || argc == 5 || (!history && argc > 1 && (strlen(argv[1]) != 1 || *argv[1] < 'A' || *argv[1] > 'Z'))) return 2;
     char temp[] = ".pending-XXXXXX";
     int writing = argc > 1 && !history;
@@ -124,13 +164,15 @@ int main(int argc, char **argv) {
     for (int64_t address = 1; address < INT64_MAX; ) {
         char name[32];
         snprintf(name, sizeof name, "%lld.entry", (long long)address);
-        int fd = open(name, O_RDONLY | O_NOFOLLOW | O_NONBLOCK);
-        if (fd < 0 && errno != ENOENT) return 4;
-        int ready = fd >= 0;
+        int mapped = address <= count;
+        int offline = image && !resume;
+        int fd = mapped || offline ? -1 : open(name, O_RDONLY | O_NOFOLLOW | O_NONBLOCK);
+        if (!mapped && !offline && fd < 0 && errno != ENOENT) return 4;
+        int ready = mapped || fd >= 0;
         if (ready) {
             Entry entry;
-            int invalid = read_entry(fd, &entry);
-            if (close(fd) || invalid) return 4;
+            int invalid = mapped ? mapped_entry(address, &entry) : read_entry(fd, &entry, packing);
+            if ((!mapped && close(fd)) || invalid) return 4;
             if (!verify_cause(address, entry.parent, entry.cause)) return 9;
             int payload = entry.payload;
             int64_t stored = entry.id;
@@ -143,7 +185,7 @@ int main(int argc, char **argv) {
                 if (failed || match.kind != INT || match.data < 0 || match.data > address) return 9;
                 found = match.data;
             }
-            if (!writing && !history && printf("%c\n", payload) < 0) return 4;
+            if (!writing && !packing && !history && printf("%c\n", payload) < 0) return 4;
         }
         cursor = 0;
         int64_t decision = state;

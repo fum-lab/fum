@@ -104,7 +104,69 @@ for bad in "A append 101" "A append 101 $b 102" "C append 103 1 999" "C append 1
 done
 [[ $(../journal C append 103 "$a" 101) == 4 ]] || exit 1
 ../journal --history | tail -1 | cmp - <(echo "103 $a 101 C")
+../journal --history > reference
+../journal --pack > packed
+../journal --mapped packed 4 | cmp - reference
+head -c 81 packed > short
+if ../journal --mapped short 4; then exit 1; else [[ $? == 4 ]] || exit 1; fi
+cp packed corrupt
+printf '\377' | dd of=corrupt bs=1 seek=27 conv=notrunc 2>/dev/null
+if ../journal --mapped corrupt 4 > partial; then exit 1; else [[ $? == 4 ]] || exit 1; fi
+cp packed sealed
+[[ $(../journal D append 104 4 103) == 5 ]] || exit 1
+../journal --history > extended
+../journal --mapped packed 4 | cmp - reference
+../journal --resume packed 4 | cmp - extended
+mkdir delta
+cp 5.entry delta/
+(
+    cd delta
+    ../../journal --resume ../packed 4 | cmp - ../extended
+)
+cmp packed sealed
 cp 2.entry 1.entry
 if ../journal --history > receipt; then exit 1; else [[ $? == 9 ]] || exit 1; fi
 [[ ! -s receipt ]] || exit 1
 echo 'FUMA: две очередности, остановка до публикации и холодное продолжение'
+if [[ ${FUMA_BENCH:-0} == 1 ]]; then
+    cd "$out"
+    mkdir long
+    cd long
+    node <<'JS'
+const fs = require('node:fs');
+for (let i = 1; i <= 4096; ++i) {
+    const record = Buffer.alloc(i === 1 ? 10 : 26);
+    record[0] = i === 1 ? 255 : 254;
+    record.writeBigInt64BE(BigInt(i), 1);
+    if (i > 1) {
+        record.writeBigInt64BE(BigInt(i - 1), 9);
+        record.writeBigInt64BE(BigInt(i - 1), 17);
+    }
+    record[record.length - 1] = 65;
+    fs.writeFileSync(i + '.entry', record, {flag:'wx'});
+}
+JS
+    awk 'BEGIN {for(i=1;i<=4096;i++) print i,i-1,i-1,"A"}' > expected
+    case $(uname) in
+        Darwin) timer=(/usr/bin/time -l) ;;
+        Linux) timer=(/usr/bin/time -v) ;;
+        *) exit 2 ;;
+    esac
+    "${timer[@]}" ../journal --pack > packed 2> pack.time
+    [[ $(wc -c < packed) -eq 110592 ]] || exit 1
+    for run in 1 2 3 4 5; do
+        for mode in history mapped; do
+            args=(--history)
+            if [[ $mode == mapped ]]; then args=(--mapped packed 4096); fi
+            "${timer[@]}" ../journal "${args[@]}" > actual 2> "$mode-$run.time"
+            cmp expected actual
+        done
+    done
+    [[ $(../journal B append 4097 4096 4096) == 4097 ]] || exit 1
+    mkdir delta
+    cp 4097.entry delta/
+    [[ $(wc -c < delta/4097.entry) -eq 26 ]] || exit 1
+    { cat expected; echo '4097 4096 4096 B'; } > extended
+    (cd delta && ../../journal --resume ../packed 4096) | cmp - extended
+    echo "$PWD"
+fi
