@@ -42,5 +42,30 @@ done
 }
 source_app=$1
 оконная_проба прокрутка --проверить-прокрутку-в-окне-fumos-unix FUMA:UNIX:INPUT:SCROLL:PRESENT:OK
+
+# Восстанавливаем именно ввод показанного окна в другом процессе.
+history_dir="$output/прокрутка/history"
+copy_dir="$output/копия"
+"$editor" --скопировать-историю-fumos-unix "$history_dir" "$copy_dir"
+diff -qr "$history_dir" "$copy_dir"
+"$editor" --проверить-предел-полосы-fumos-unix --история "$copy_dir" \
+    >"$output/повтор-полосы.stdout" 2>"$output/повтор-полосы.stderr"
+подтвердить повтор-полосы 'FUMA:UNIX:INPUT:CAPACITY:REPLAY:OK 856'
+diff -qr "$history_dir" "$copy_dir"
+
+# Повреждаем только отпечаток последнего снимка в отдельной копии.
+"$editor" --скопировать-историю-fumos-unix "$history_dir" "$output/подмена"
+records=("$output/подмена"/ввод-*.fum)
+last_record=${records[${#records[@]}-1]}
+perl -0777 -i -pe '
+    die unless length($_) == 1024 && ord(substr($_, 512+470, 1)) == 2;
+    substr($_, 512+176, 1) ^= chr(1);
+' "$last_record"
+status_code=0
+"$editor" --сверить-историю-fumos-unix --история "$output/подмена" --квитанция \
+    >"$output/подмена.stdout" 2>"$output/подмена.stderr" || status_code=$?
+[[ $status_code == 2 && ! -s "$output/подмена.stdout" ]]
+grep -F "История FUMOS: запись ${#records[@]}," "$output/подмена.stderr" >/dev/null
+
 оконная_проба серия --проверить-показ-серии-fumos-unix FUMA:UNIX:INPUT:192:PRESENT:OK
 printf 'FUMA:UNIX:INPUT:SUITE:OK\n'

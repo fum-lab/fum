@@ -301,7 +301,6 @@ enum ЗапускОкнаТекста {
                     print("FUMA:UNIX:LEAP:OK")
                 } else if команда == "--проверить-предел-полосы-fumos-unix" {
                     try await окно.проверитьПределПолосы()
-                    print("FUMA:UNIX:INPUT:CAPACITY:OK 856")
                 } else if команда == "--проверить-восстановление-fumos-unix" {
                     try окно.проверитьВосстановление()
                     print("FUMA:UNIX:INPUT:RESTORE:OK")

@@ -2288,6 +2288,16 @@ final class ОкноВводаFUMOS: NSWindowController, NSWindowDelegate, NSApp
     }
 
     func проверитьПределПолосы(предъявление: Bool = false) async throws {
+        let итог = String(repeating: "x", count: 253) + "yx" + String(repeating: "я", count: 300) + "\n"
+        if let журнал, журнал.количествоЗаписей > 0 {
+            let повтор = try await Self.сверитьИсторию(журнал, поток: поток)
+            guard !предъявление, повтор.снимок == снимок, Self.позиция(снимок) == 257,
+                  полоса.string.utf8.elementsEqual(итог.utf8)
+            else { throw ПотокВводаFUMOS.Отказ.неверныйОтвет }
+            await поток.закрыть()
+            print("FUMA:UNIX:INPUT:CAPACITY:REPLAY:OK \(итог.utf8.count)")
+            return
+        }
         if предъявление {
             for _ in 0..<40 {
                 if window?.occlusionState.contains(.visible) == true, полоса.нарисована { break }
@@ -2400,7 +2410,6 @@ final class ОкноВводаFUMOS: NSWindowController, NSWindowDelegate, NSApp
         await обработка?.value
         полоса.каретка?(.удалить)
         await обработка?.value
-        let итог = String(repeating: "x", count: 253) + "yx" + String(repeating: "я", count: 300) + "\n"
         guard полоса.string == итог else { throw ПотокВводаFUMOS.Отказ.неверныйОтвет }
         поставитьВОчередь(.отчёты([(3, 257)]))
         полоса.вставить("猫")
@@ -2412,9 +2421,10 @@ final class ОкноВводаFUMOS: NSWindowController, NSWindowDelegate, NSApp
         guard полоса.string == итог, Self.позиция(снимок) == 257 else { throw ПотокВводаFUMOS.Отказ.неверныйОтвет }
         if let журнал {
             let повтор = try await Self.сверитьИсторию(журнал, поток: поток)
-            guard try Self.прочитатьСнимок(повтор.снимок).текст == итог else { throw ПотокВводаFUMOS.Отказ.неверныйОтвет }
+            guard повтор.снимок == снимок, try Self.прочитатьСнимок(повтор.снимок).текст.utf8.elementsEqual(итог.utf8) else { throw ПотокВводаFUMOS.Отказ.неверныйОтвет }
         }
         await поток.закрыть()
+        if !предъявление { print("FUMA:UNIX:INPUT:CAPACITY:OK \(итог.utf8.count)") }
     }
 
     func проверить(предъявление: Bool = false) async throws {
