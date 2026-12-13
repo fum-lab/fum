@@ -9,7 +9,9 @@ const graphemeProperty = process.argv[3] === '--свойства-ucd-гостя'
 const ldml = process.argv[3] === '--поток-ldml';
 const page = process.argv[3] === '--рецепт-страницы';
 const cases = streaming || graphemeProperty || ldml || page ? null : read(process.argv[3]);
-const stringProfile = ldml || process.argv[4] === '--профиль-подписи-ldml' ? 'ldml' : 'ascii';
+const editor = process.argv[4] === '--профиль-редактора';
+const stringProfile = editor ? 'editor' :
+  (ldml || process.argv[4] === '--профиль-подписи-ldml' ? 'ldml' : 'ascii');
 const binary = new Map([
   ['равно', '='], ['меньше', '<'], ['побитовое-и', '&'], ['сложить', '+'], ['умножить', '*'], ['вычесть', '-'],
 ]);
@@ -23,6 +25,7 @@ const fixtureErrors = new Map([
   ['деление', 'GRAPH_DIVISION_ERROR'],
   ['диапазон-JSON', 'GRAPH_REQUIRED_RANGE_ERROR'],
   ['профиль-текста-ldml', 'GRAPH_LDML_TEXT_ERROR'],
+  ['профиль-текста-редактора', 'GRAPH_EDITOR_TEXT_ERROR'],
 ]);
 let number = 0;
 const fresh = () => 'v' + number++;
@@ -168,13 +171,26 @@ class Emitter {
       return this.value('decimal_text(' + emit(args[0]) + ')');
     case 'найти-графемы':
       arity(4);
+      if (editor) {
+        args.map(emit).forEach(value => this.line('(void)' + value + ';'));
+        return this.value('graph_error(GRAPH_EDITOR_TEXT_ERROR)');
+      }
       return this.value('find_' + stringProfile + '_graphemes(' + args.map(emit).join(', ') + ')');
     case 'число-графем':
       arity(1);
       return this.value(stringProfile + '_grapheme_count(' + emit(args[0]) + ')');
-    case 'заменить-графемы':
-      arity(4);
-      return this.value('replace_' + stringProfile + '_graphemes(' + args.map(emit).join(', ') + ')');
+    case 'заменить-графемы': case 'заменить-графемы-с-правкой': {
+      if (!editor) {
+        require(operation === 'заменить-графемы', 'Нужен профиль редактора');
+        arity(4);
+        return this.value('replace_' + stringProfile + '_graphemes(' + args.map(emit).join(', ') + ')');
+      }
+      require(args.length === 4 || args.length === 5, 'Арность замены графем');
+      const [value, start, end, insert, selection = end] = args.map(emit);
+      return this.value('replace_editor_graphemes(' + [
+        value, start, end, insert, selection, Number(args.length === 5), Number(operation === 'заменить-графемы-с-правкой'),
+      ].join(', ') + ')');
+    }
     case 'соединить': {
       const items = this.collection('ARRAY', args.map(emit), args.length);
       return this.value('join_text(text("", 0), ' + items + ')');
@@ -223,6 +239,7 @@ class Emitter {
 const source = [];
 if (graphemeProperty) source.push('#define FUMA_GRAPH_CELL_LIMIT 262144');
 source.push('#include "граф-json-a64.h"');
+if (editor) source.push('#include "графемы-редактора.h"');
 function emitProgram(program, entry) {
   require(program?.схема === 'fum.определение-оператора.2' && program.шаги?.length === 1
     && program.шаги[0].оператор === 'вычислить-JSON' && program.правила?.length === 0

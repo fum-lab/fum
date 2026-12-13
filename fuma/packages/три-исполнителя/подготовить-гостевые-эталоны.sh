@@ -75,12 +75,7 @@ while IFS=: read -r definition examples; do
     graph="$own/../текстовый-буфер/$definition.json"
     if [[ "$definition" == редактор-с-аккордом ]]; then
         linked="$output/редактор-с-аккордом.json"
-        jq -ce --slurpfile chord "$own/../текстовый-буфер/аккорд-переноса-строки.json" \
-            --slurpfile edit "$own/../текстовый-буфер/переход.json" '
-            ."определения" = ([$chord[0], $edit[0]] | map({
-                "идентификатор": ."идентификатор", "версия": ."версия",
-                "вход": "объект", "выход": "объект", "граф": ."шаги"[0]."аргументы"."граф"}))
-        ' "$graph" > "$linked"
+        bash "$own/подготовить-граф-аккорда.sh" > "$linked"
         graph=$linked
         jq -cj . "$graph" > "$output/граф-$graph_index"
     else

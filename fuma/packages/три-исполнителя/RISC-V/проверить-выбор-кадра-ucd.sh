@@ -9,12 +9,24 @@ qemu=${FUMA_QEMU_RISCV64:-/opt/homebrew/bin/qemu-system-riscv64}
 arm64="$repo/Приложения/FUMA/Симуляторы/ARM64"
 unicode="$repo/fuma/packages/правила-unicode"
 build=${FUMA_RV64_OUTPUT:-"$repo/.fum-sdk"}
-[[ ( $# == 4 && $1 == --граф ) || $# == 0 || ( $# == 1 && ( $1 == --журнал || $1 == --диск || $1 == --нормализация ) ) ]] || exit 2
+[[ ( $# == 4 && ( $1 == --граф || $1 == --граф-редактора ) ) || $# == 0 || ( $# == 1 && ( $1 == --журнал || $1 == --диск || $1 == --нормализация ) ) ]] || exit 2
 mkdir -p "$build"
 output=$(mktemp -d "$build/rv64-ucd-catalog.XXXXXXXX")
 
-if [[ ${1:-} == --нормализация || ${1:-} == --граф ]]; then
-    if [[ $1 == --граф ]]; then
+graph_options=()
+editor_flags=()
+editor_objects=()
+if [[ ${1:-} == --граф-редактора ]]; then
+    ucd="$repo/Источники/URL/https/www.unicode.org/Public/17.0.0/ucd"
+    graph_options+=(--профиль-редактора)
+    editor_flags+=("-DFUMA_EDITOR_GCB=\"$ucd/auxiliary/GraphemeBreakProperty.txt/response.body.txt\""
+        "-DFUMA_EDITOR_INCB=\"$ucd/DerivedCoreProperties.txt/response.body.txt\""
+        "-DFUMA_EDITOR_EMOJI=\"$ucd/emoji/emoji-data.txt/response.body.txt\"")
+    editor_objects+=("$output/editor-ucd.o")
+fi
+
+if [[ ${1:-} == --нормализация || ${1:-} == --граф || ${1:-} == --граф-редактора ]]; then
+    if [[ $1 == --граф || $1 == --граф-редактора ]]; then
         definition=$2
         cases=$3
         cmp -s "$cases" "$4" && exit 2
@@ -22,7 +34,7 @@ if [[ ${1:-} == --нормализация || ${1:-} == --граф ]]; then
         definition="$unicode/поток-нормализации.json"
         cases="$unicode/нормализация-гость-входы.json"
     fi
-    node "$arm64/выпустить-граф-json-a64.mjs" "$definition" "$cases" > "$output/graph.c"
+    node "$arm64/выпустить-граф-json-a64.mjs" "$definition" "$cases" ${graph_options[@]+"${graph_options[@]}"} > "$output/graph.c"
 elif [[ $# == 1 ]]; then
     bash "$arm64/../подготовить-журнал-ucd.sh" "$output/journal.bin" "$output/queries.inc"
     for resource in 9 12; do
@@ -45,7 +57,11 @@ fi
 
 flags=(--target=riscv64-none-elf -march=rv64im -mabi=lp64 -mcmodel=medlow -mno-relax
     -ffreestanding -fno-builtin -fno-stack-protector -ffunction-sections -fdata-sections -O2)
-"$llvm/clang" "${flags[@]}" -Wall -Wextra -Werror -I "$arm64" -c "$output/graph.c" -o "$output/graph.o"
+if [[ ${1:-} == --граф-редактора ]]; then
+    node "$arm64/выпустить-граф-json-a64.mjs" "$unicode/свойства.json" --свойства-ucd-гостя > "$output/editor-ucd.c"
+    "$llvm/clang" "${flags[@]}" -Wall -Wextra -Werror -I "$arm64" -c "$output/editor-ucd.c" -o "$output/editor-ucd.o"
+fi
+"$llvm/clang" "${flags[@]}" ${editor_flags[@]+"${editor_flags[@]}"} -Wall -Wextra -Werror -I "$arm64" -c "$output/graph.c" -o "$output/graph.o"
 "$llvm/clang" "${flags[@]}" -c "$own/../среда-гостя.c" -o "$output/bytes.o"
 "$llvm/clang" "${flags[@]}" -c "$own/среда-гостя.c" -o "$output/platform.o"
 
@@ -54,7 +70,7 @@ build_guest() {
     shift
     "$llvm/clang" "${flags[@]}" "$@" -c "$own/загрузка-интерпретатора.S" -o "$output/boot.o"
     "$lld" -m elf64lriscv --gc-sections -T "$own/размещение-интерпретатора.ld" \
-        "$output/boot.o" "$output/graph.o" "$output/bytes.o" "$output/platform.o" -o "$output/$variant.elf"
+        "$output/boot.o" "$output/graph.o" "$output/bytes.o" "$output/platform.o" ${editor_objects[@]+"${editor_objects[@]}"} -o "$output/$variant.elf"
     [[ -z $("$llvm/llvm-nm" --undefined-only "$output/$variant.elf") ]]
     relocations=$("$llvm/llvm-readelf" --relocations "$output/$variant.elf")
     [[ $relocations == *"There are no relocations in this file."* ]]
@@ -71,17 +87,17 @@ run_guest() {
         ${disk_args[@]+"${disk_args[@]}"} -bios none -kernel "$output/$variant.elf" </dev/null > "$output/$1.stdout"
 }
 
-if [[ ${1:-} == --нормализация || ${1:-} == --граф ]]; then
+if [[ ${1:-} == --нормализация || ${1:-} == --граф || ${1:-} == --граф-редактора ]]; then
     build_guest normalize -DFUMA_RV64_GRAPH_JSON
     run_guest normalize
     printf 'FUMA:OK\n' | cmp - "$output/normalize.stdout"
-    if [[ $1 == --граф ]]; then
+    if [[ $1 == --граф || $1 == --граф-редактора ]]; then
         cp "$4" "$output/bad-expected.json"
     else
         jq '.[0]."ожидание"."выход" = "65,778,"' "$cases" > "$output/bad-expected.json"
     fi
-    node "$arm64/выпустить-граф-json-a64.mjs" "$definition" "$output/bad-expected.json" > "$output/graph.c"
-    "$llvm/clang" "${flags[@]}" -Wall -Wextra -Werror -I "$arm64" -c "$output/graph.c" -o "$output/graph.o"
+    node "$arm64/выпустить-граф-json-a64.mjs" "$definition" "$output/bad-expected.json" ${graph_options[@]+"${graph_options[@]}"} > "$output/graph.c"
+    "$llvm/clang" "${flags[@]}" ${editor_flags[@]+"${editor_flags[@]}"} -Wall -Wextra -Werror -I "$arm64" -c "$output/graph.c" -o "$output/graph.o"
     build_guest bad-expected -DFUMA_RV64_GRAPH_JSON
     result=0
     run_guest bad-expected || result=$?

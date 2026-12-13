@@ -17,7 +17,8 @@ static int failed;
 
 enum { GRAPH_VALUE_ERROR = 1, GRAPH_INPUT_TYPE_ERROR, GRAPH_OUTPUT_TYPE_ERROR,
        GRAPH_ASCII_PROFILE_ERROR, GRAPH_RANGE_ERROR, GRAPH_MISSING_KEY_ERROR,
-       GRAPH_REQUIRED_RANGE_ERROR, GRAPH_DIVISION_ERROR, GRAPH_LDML_TEXT_ERROR };
+       GRAPH_REQUIRED_RANGE_ERROR, GRAPH_DIVISION_ERROR, GRAPH_LDML_TEXT_ERROR,
+       GRAPH_EDITOR_TEXT_ERROR };
 
 static inline Value graph_error(int code) {
     if (!failed)
@@ -287,8 +288,7 @@ static inline Value ascii_grapheme_count(Value value) {
     return (Value){value.count, 0, INT};
 }
 
-static inline Value replace_text_range(Value value, uint32_t begin_byte, uint32_t end_byte,
-                                       Value insert, int64_t position) {
+static inline Value splice_text(Value value, uint32_t begin_byte, uint32_t end_byte, Value insert) {
     const unsigned char *bytes = (const unsigned char *)(intptr_t)value.data;
     Value joined;
     if (insert.count == 0 && begin_byte == 0) {
@@ -304,6 +304,12 @@ static inline Value replace_text_range(Value value, uint32_t begin_byte, uint32_
         cells[parts.data + 2] = text(bytes + end_byte, value.count - end_byte);
         joined = join_text(text("", 0), parts);
     }
+    return joined;
+}
+
+static inline Value replace_text_range(Value value, uint32_t begin_byte, uint32_t end_byte,
+                                       Value insert, int64_t position) {
+    Value joined = splice_text(value, begin_byte, end_byte, insert);
     if (joined.kind == INVALID)
         return joined;
     Value result = reserve(OBJECT, 2);
