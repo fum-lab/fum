@@ -9,7 +9,7 @@ qemu=${FUMA_QEMU_RISCV64:-/opt/homebrew/bin/qemu-system-riscv64}
 arm64="$repo/Приложения/FUMA/Симуляторы/ARM64"
 unicode="$repo/fuma/packages/правила-unicode"
 build=${FUMA_RV64_OUTPUT:-"$repo/.fum-sdk"}
-[[ ( $# == 4 && ( $1 == --граф || $1 == --граф-редактора ) ) || ( $# -ge 5 && $1 == --журнал-leap ) || $# == 0 || ( $# == 1 && ( $1 == --журнал || $1 == --диск || $1 == --нормализация ) ) ]] || exit 2
+[[ ( $# == 4 && ( $1 == --граф || $1 == --граф-редактора ) ) || ( $# -ge 6 && $1 == --журнал-leap ) || $# == 0 || ( $# == 1 && ( $1 == --журнал || $1 == --диск || $1 == --нормализация ) ) ]] || exit 2
 mkdir -p "$build"
 output=$(mktemp -d "$build/rv64-ucd-catalog.XXXXXXXX")
 
@@ -87,8 +87,10 @@ build_guest() {
 run_guest() {
     local variant=$1 disk_args=()
     if [[ $# == 2 ]]; then
+        local disk_mode=readonly=on
+        if [[ $variant == leap-disk ]]; then disk_mode=cache=writethrough; fi
         disk_args=(-global virtio-mmio.force-legacy=false
-            -drive "if=none,id=journal,format=raw,readonly=on,file=$2" -device virtio-blk-device,drive=journal)
+            -drive "if=none,id=journal,format=raw,$disk_mode,file=$2" -device virtio-blk-device,drive=journal)
     fi
     /usr/bin/perl -e 'alarm 15; exec @ARGV or die $!' "$qemu" -no-user-config -nodefaults \
         -machine virt -cpu rv64 -smp 1 -m 128M -display none -monitor none -serial stdio \
@@ -96,21 +98,32 @@ run_guest() {
 }
 
 if [[ ${1:-} == --журнал-leap ]]; then
-    shift 3
-    for disk do [[ $(wc -c < "$disk") -eq 4096 ]]; done
-    shasum -a 256 "$@" > "$output/диски.sha256"
+    expected_disk=$4
+    shift 4
+    for disk in "$expected_disk" "$@"; do [[ $(wc -c < "$disk") -eq 4096 ]]; done
+    shasum -a 256 "$expected_disk" "$@" > "$output/диски.sha256"
     build_guest leap-disk -DFUMA_RV64_LEAP_DISK
     for pass in 1 2; do
-        run_guest leap-disk "$1"
+        replay="$output/повтор-$pass.raw"
+        cp "$1" "$replay"
+        run_guest leap-disk "$replay"
         printf 'FUMA:OK\n' | cmp - "$output/leap-disk.stdout"
-        cp "$output/leap-disk.stdout" "$output/leap-disk-$pass.stdout"
+        cmp "$expected_disk" "$replay"
     done
+    reopened="$output/повтор-сохранённого.raw"
+    cp "$output/повтор-1.raw" "$reopened"
+    run_guest leap-disk "$reopened"
+    printf 'FUMA:OK\n' | cmp - "$output/leap-disk.stdout"
+    cmp "$expected_disk" "$reopened"
     shift
     for disk do
         result=0
-        run_guest leap-disk "$disk" || result=$?
+        changed="$output/отказ.raw"
+        cp "$disk" "$changed"
+        run_guest leap-disk "$changed" || result=$?
         [[ $result == 1 ]]
         printf 'FUMA:NO\n' | cmp - "$output/leap-disk.stdout"
+        cmp "$disk" "$changed"
     done
     shasum -c "$output/диски.sha256"
     printf 'RV64: повтор LEAP из FUMAINP2 и контрпробы прошли — %s\n' "$output"

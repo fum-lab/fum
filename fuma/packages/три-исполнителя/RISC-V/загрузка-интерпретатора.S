@@ -107,6 +107,8 @@ _start:
     call .Lread_journal
     lla a0, .Ljournal_buffer
     call fuma_check_graph
+    bnez a0, .Lfailure
+    call .Lwrite_leap_snapshot
     tail fuma_guest_report
 .Lfailure:
     li a0, 1

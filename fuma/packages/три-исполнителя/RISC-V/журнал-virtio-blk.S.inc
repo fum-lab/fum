@@ -184,6 +184,51 @@
     .popsection
 #endif
 
+#ifdef FUMA_RV64_LEAP_DISK
+// Кольцо уже приняло чтение. Второй запрос записывает только сектор результата.
+.Lwrite_leap_snapshot:
+    lla t0, .Lblock_request
+    li t1, 1                  // VIRTIO_BLK_T_OUT
+    sw t1, 0(t0)
+    li t1, 2
+    sd t1, 8(t0)
+    lla t0, .Lblock_descriptors
+    lla t1, .Ljournal_buffer
+    addi t1, t1, 1024
+    journal_dma t1, t1, t3
+    sd t1, 16(t0)
+    li t1, 512
+    sw t1, 24(t0)
+    li t1, 0x20001           // NEXT, данные доступны устройству на чтение.
+    sw t1, 28(t0)
+    lla t0, .Lblock_status
+    li t1, 255
+    sb t1, 0(t0)
+    lla t0, .Lblock_available
+    li t1, 2
+    fence iorw, iorw
+    sh t1, 2(t0)
+    fence iorw, iorw
+    sw zero, 0x50(s6)
+
+    lla t2, .Lblock_used
+.LleapDiskWait:
+    lhu t0, 2(t2)
+    li t1, 1
+    beq t0, t1, .LleapDiskWait
+    fence iorw, iorw
+    li t1, 2
+    bne t0, t1, .Lfailure
+    lw t0, 12(t2)
+    bnez t0, .Lfailure
+    lw t0, 16(t2)
+    li t1, 1                  // Устройство записывает только статус.
+    bne t0, t1, .Lfailure
+    lla t0, .Lblock_status
+    lbu a0, 0(t0)
+    ret
+#endif
+
 .p2align 4
 .Lblock_descriptors:
     .space 128

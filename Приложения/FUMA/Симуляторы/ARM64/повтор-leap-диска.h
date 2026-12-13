@@ -82,7 +82,7 @@ static int leap_disk_events(const unsigned char *journal, uint32_t reports, Valu
 static int load_leap_disk_input(const unsigned char *disk, Value input) {
     uint64_t reports = leap_disk_word(disk + 8);
     if (!same_text(text(disk, 8), LEAP_KEY("FUMAINP2")) || !reports || reports > 30 ||
-        !leap_disk_zeroes(disk + 2 * LEAP_SECTOR, LEAP_DISK_SIZE - 2 * LEAP_SECTOR)) return 1;
+        !leap_disk_zeroes(disk + 3 * LEAP_SECTOR, LEAP_DISK_SIZE - 3 * LEAP_SECTOR)) return 1;
 
     const unsigned char *seed = disk + LEAP_SECTOR;
     if (leap_disk_word(seed) != 0 || leap_disk_word(seed + 8) != 1 || leap_disk_word(seed + 16) != 0 ||
@@ -100,6 +100,30 @@ static int load_leap_disk_input(const unsigned char *disk, Value input) {
     return failed || events.kind != ARRAY || leap_disk_events(disk, (uint32_t)reports, events) ||
         leap_set(memory, LEAP_KEY("текст"), original) ||
         leap_set(memory, LEAP_KEY("начало"), position) || leap_set(memory, LEAP_KEY("конец"), position);
+}
+
+static int stage_leap_snapshot(unsigned char *disk, Value result) {
+    const unsigned char *seed = disk + LEAP_SECTOR;
+    unsigned char *snapshot = disk + 2 * LEAP_SECTOR;
+    Value completion = path(result, LEAP_KEY("конец"), 0);
+    Value memory = path(completion, LEAP_KEY("память"), 0);
+    Value original = path(memory, LEAP_KEY("текст"), 0);
+    Value start = path(memory, LEAP_KEY("начало"), 0), end = path(memory, LEAP_KEY("конец"), 0);
+    if (failed || original.kind != TEXT || start.kind != INT || end.kind != INT ||
+        !same_text(original, text(seed + 25, seed[24]))) return 1;
+
+    uint32_t bounds[EDITOR_OFFSET_CAPACITY], count;
+    if (editor_offsets(original, bounds, &count) || start.data < 0 ||
+        end.data < start.data || end.data >= count) return 1;
+
+    // FUMAINP2 сохраняет каретку; полное выделение и шаблон следуют из отчётов.
+    int existing = !leap_disk_zeroes(snapshot, LEAP_SECTOR);
+    for (uint32_t i = 0; i < LEAP_SECTOR; ++i) {
+        unsigned char byte = i == SHEET_CARET_OFFSET ? (unsigned char)bounds[start.data] : seed[i];
+        if (existing && snapshot[i] != byte) return 1;
+        snapshot[i] = byte;
+    }
+    return 0;
 }
 
 #undef LEAP_KEY

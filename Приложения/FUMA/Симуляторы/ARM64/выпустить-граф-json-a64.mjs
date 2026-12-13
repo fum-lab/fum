@@ -340,8 +340,11 @@ cases.forEach((row, index) => {
     } else {
       const expected = test.data(row.ожидание);
       test.line('if (failed || !equal(' + result + ', ' + expected + ')) return ' + (index + 1) + ';');
+      if (editorDisk && index === cases.length - 1) {
+        test.line('if (stage_leap_snapshot(disk, ' + result + ')) return ' + (index + 1) + ';');
+      }
     }
   });
 });
-source.push('int fuma_check_graph(' + (editorDisk ? 'const unsigned char *disk' : 'void') + ') {\n' + test.lines.join('\n') + '\n    return 0;\n}');
+source.push('int fuma_check_graph(' + (editorDisk ? 'unsigned char *disk' : 'void') + ') {\n' + test.lines.join('\n') + '\n    return 0;\n}');
 process.stdout.write(source.join('\n\n') + '\n');

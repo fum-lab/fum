@@ -151,6 +151,17 @@ printf 0 | dd of="$output/неверная-версия.raw" bs=1 seek=7 conv=no
 cp "$output/ввод.raw" "$output/середина-скаляра.raw"
 printf '\002' | dd of="$output/середина-скаляра.raw" bs=1 seek=980 conv=notrunc 2>/dev/null
 
+perl -0777 -pe '
+    die "ожидался диск из восьми секторов" unless length($_) == 4096;
+    my $snapshot = substr($_, 512, 512);
+    substr($snapshot, 468, 1) = chr(1);
+    substr($_, 1024, 512) = $snapshot;
+' "$output/ввод.raw" > "$output/ожидаемый-диск.raw"
+
+cp "$output/ожидаемый-диск.raw" "$output/подменённый-снимок.raw"
+printf '\003' | dd of="$output/подменённый-снимок.raw" bs=1 seek=1492 conv=notrunc 2>/dev/null
+
 FUMA_RV64_OUTPUT="$output/диск" bash "$own/проверить-выбор-кадра-ucd.sh" --журнал-leap \
-    "$output/граф.json" "$output/эталоны.json" "$output/ввод.raw" \
-    "$output/иная-клавиша.raw" "$output/неверная-версия.raw" "$output/середина-скаляра.raw"
+    "$output/граф.json" "$output/эталоны.json" "$output/ожидаемый-диск.raw" "$output/ввод.raw" \
+    "$output/иная-клавиша.raw" "$output/неверная-версия.raw" "$output/середина-скаляра.raw" \
+    "$output/подменённый-снимок.raw"
