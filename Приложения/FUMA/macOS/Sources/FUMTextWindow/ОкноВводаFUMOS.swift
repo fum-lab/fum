@@ -90,6 +90,8 @@ final class ОкноВводаFUMOS: NSWindowController, NSWindowDelegate, NSApp
     private var этапКадра: ((Int) -> Void)?
     private var замерВвода: ((Int) -> Void)?
     private var замерЖурнала: (() -> Void)?
+    private var передЗаписью: (() throws -> Void)?
+    private var отложеннаяЗапись: (диск: Data, снимок: Data)?
     // Шрифт, профиль графем и размер знаков постоянны в пределах окна.
     private struct КлючПлана: Equatable {
         let байты: [UInt8]
@@ -210,7 +212,7 @@ final class ОкноВводаFUMOS: NSWindowController, NSWindowDelegate, NSApp
 
     func windowShouldClose(_ sender: NSWindow) -> Bool {
         guard задачаИзменения == nil else { return false }
-        guard обработка != nil else { return true }
+        guard обработка != nil || отложеннаяЗапись != nil else { return true }
         отложитьВыход(NSApplication.shared)
         return false
     }
@@ -225,7 +227,7 @@ final class ОкноВводаFUMOS: NSWindowController, NSWindowDelegate, NSApp
     func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {
         guard задачаИзменения == nil else { return .terminateCancel }
         задачаМодели?.cancel()
-        guard обработка != nil else { return .terminateNow }
+        guard обработка != nil || отложеннаяЗапись != nil else { return .terminateNow }
         отложитьВыход(sender)
         return .terminateCancel
     }
@@ -235,19 +237,25 @@ final class ОкноВводаFUMOS: NSWindowController, NSWindowDelegate, NSApp
         завершение = true
         Task {
             await завершитьВвод()
-            приложение.terminate(nil)
+            if завершение { приложение.terminate(nil) }
         }
     }
 
     private func завершитьВвод() async {
         завершение = true
+        if обработка == nil && отложеннаяЗапись != nil { начатьОбработку() }
         await обработка?.value
+        guard отложеннаяЗапись == nil else { завершение = false; return }
         await поток.закрыть()
     }
 
     private func поставитьВОчередь(_ ввод: Ввод) {
         guard !завершение else { return }
         очередь.append(ввод)
+        начатьОбработку()
+    }
+
+    private func начатьОбработку() {
         guard обработка == nil else { return }
         обработка = Task { await обработатьВвод() }
     }
@@ -410,36 +418,58 @@ final class ОкноВводаFUMOS: NSWindowController, NSWindowDelegate, NSApp
             замерВвода?(0)
             let ввод = очередь.removeFirst()
             if !ввод.толькоТекст { предъявить() }
-            let отчёты: [(UInt64, UInt64)]
             do {
-                отчёты = try self.отчёты(ввод)
-            } catch {
-                window?.subtitle = "FUMOS не определил границы графем"
-                continue
-            }
-            guard !отчёты.isEmpty else { continue }
-            var диск = Data("FUMAINP2".utf8)
-            func дописать(_ значение: UInt64) {
-                var число = значение.littleEndian
-                withUnsafeBytes(of: &число) { диск.append(contentsOf: $0) }
-            }
-            дописать(UInt64(отчёты.count))
-            for (вид, значение) in отчёты {
-                дописать(вид)
-                дописать(значение)
-            }
-            диск.append(Data(repeating: 0, count: 512 - диск.count))
-            do {
-                guard let новыйСнимок = try await Self.переход(диск, от: снимок, поток: поток) else {
-                    window?.subtitle = "FUMOS отклонил ввод"
-                    continue
+                var диск: Data
+                let новыйСнимок: Data
+                if let отложеннаяЗапись {
+                    диск = отложеннаяЗапись.диск
+                    новыйСнимок = отложеннаяЗапись.снимок
+                } else {
+                    let отчёты: [(UInt64, UInt64)]
+                    do {
+                        отчёты = try self.отчёты(ввод)
+                    } catch {
+                        window?.subtitle = "FUMOS не определил границы графем"
+                        continue
+                    }
+                    guard !отчёты.isEmpty else { continue }
+                    диск = Data("FUMAINP2".utf8)
+                    func дописать(_ значение: UInt64) {
+                        var число = значение.littleEndian
+                        withUnsafeBytes(of: &число) { диск.append(contentsOf: $0) }
+                    }
+                    дописать(UInt64(отчёты.count))
+                    for (вид, значение) in отчёты {
+                        дописать(вид)
+                        дописать(значение)
+                    }
+                    диск.append(Data(repeating: 0, count: 512 - диск.count))
+                    guard let результат = try await Self.переход(диск, от: снимок, поток: поток) else {
+                        window?.subtitle = "FUMOS отклонил ввод"
+                        continue
+                    }
+                    новыйСнимок = результат
                 }
                 let вид = try Self.прочитатьСнимок(новыйСнимок)
+                let изменилсяТекст = Data(вид.текст.utf8) != Data(try Self.прочитатьСнимок(снимок).текст.utf8)
                 let прежняяРедакция = редакцияЗапроса
                 замерЖурнала?()
-                try журнал?.добавить(ввод: диск.prefix(512), снимок: Data(новыйСнимок.prefix(512)))
+                do {
+                    try передЗаписью?()
+                    try журнал?.добавить(ввод: диск, снимок: Data(новыйСнимок.prefix(512)))
+                } catch {
+                    отложеннаяЗапись = (диск, новыйСнимок)
+                    очередь.insert(ввод, at: 0)
+                    предъявить()
+                    показатьСостояниеCodex(nil)
+                    return
+                }
+                if отложеннаяЗапись != nil {
+                    отложеннаяЗапись = nil
+                    показатьСостояниеCodex(nil)
+                }
                 замерЖурнала?()
-                if Data(вид.текст.utf8) != Data(try Self.прочитатьСнимок(снимок).текст.utf8) {
+                if изменилсяТекст {
                     редакцияЗапроса = журнал?.количествоЗаписей ?? редакцияЗапроса + 1
                     кареткаЗапроса = Self.позиция(новыйСнимок)
                 }
@@ -1116,12 +1146,21 @@ final class ОкноВводаFUMOS: NSWindowController, NSWindowDelegate, NSApp
     }
 
     private func показатьСостояниеCodex(_ текст: String?, можноПовторить: Bool = false) {
+        if отложеннаяЗапись != nil {
+            состояниеCodex.stringValue = "Ввод не сохранён. Проверьте место на диске."
+            состояниеCodex.isHidden = false
+            повторCodex.title = "Повторить запись"
+            повторCodex.isHidden = false
+            return
+        }
+        повторCodex.title = "Повторить запрос"
         состояниеCodex.stringValue = текст ?? ""
         состояниеCodex.isHidden = текст == nil
         повторCodex.isHidden = !можноПовторить
     }
 
     @objc private func повторитьЗапросCodex() {
+        if отложеннаяЗапись != nil { начатьОбработку(); return }
         guard !повторCodex.isHidden, обработка == nil, задачаИзменения == nil,
               let текст = try? Self.прочитатьСнимок(снимок).текст else { return }
         обновитьМодель(текст, повтор: true)
@@ -2404,7 +2443,18 @@ final class ОкноВводаFUMOS: NSWindowController, NSWindowDelegate, NSApp
         полоса.вставить("x")
         await обработка?.value
         guard полоса.string == String(repeating: "x", count: 253) + "yx" else { throw ПотокВводаFUMOS.Отказ.неверныйОтвет }
+        let основание = снимок
+        let записей = журнал?.количествоЗаписей
+        передЗаписью = { throw POSIXError(.ENOSPC) }
         полоса.вставить(String(repeating: "я", count: 300))
+        await обработка?.value
+        повторитьЗапросCodex()
+        await обработка?.value
+        await завершитьВвод()
+        guard !завершение else { throw ПотокВводаFUMOS.Отказ.неверныйОтвет }
+        передЗаписью = nil
+        guard отложеннаяЗапись != nil, !повторCodex.isHidden, снимок == основание, журнал?.количествоЗаписей == записей, !очередь.isEmpty
+        else { throw ПотокВводаFUMOS.Отказ.неверныйОтвет }
         полоса.отправитьКлавишу(40)
         полоса.вставить("е\u{308}")
         await обработка?.value
