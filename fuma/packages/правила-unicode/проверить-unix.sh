@@ -48,11 +48,13 @@ int main(void) {
 }
 C
 
+graph_options=()
+editor_flags=()
 run_case() {
     local name=$1 definition=$2 cases=$3 expected_status=$4 result=0
-    node "$source_dir/выпустить-граф-json-a64.mjs" "$definition" "$cases" > "$output/$name.c"
+    node "$source_dir/выпустить-граф-json-a64.mjs" "$definition" "$cases" ${graph_options[@]+"${graph_options[@]}"} > "$output/$name.c"
     "${compiler[@]}" -O2 -Wall -Wextra -Werror -I "$source_dir" \
-        "$output/main.c" "$output/$name.c" -o "$output/$name"
+        ${editor_flags[@]+"${editor_flags[@]}"} "$output/main.c" "$output/$name.c" -o "$output/$name"
     file -b "$output/$name" > "$output/$name.file"
     case "$architecture" in
         arm64) grep -E 'arm64|aarch64|ARM aarch64' "$output/$name.file" >/dev/null ;;
@@ -100,4 +102,18 @@ if [[ -n ${FUMA_PORTABLE_IMAGE:-} || ${FUMA_UCD_JOURNAL:-} == 1 ]]; then
     [[ $result == 2 ]]
     printf 'FUMA:UNIX:UCD:CRC\n' | cmp - "$output/changed.stdout"
     cat "$output/journal.stdout" "$output/changed.stdout"
+fi
+
+if [[ ${FUMA_EDITOR_LEAP:-} == 1 ]]; then
+    source "$own/профиль-редактора.sh"
+    cases_dir="$output/длинный-leap"
+    bash "$own/../три-исполнителя/RISC-V/проверить-длинный-leap.sh" "$cases_dir" --подготовить
+    node "$source_dir/выпустить-граф-json-a64.mjs" "$own/свойства.json" --свойства-ucd-гостя > "$output/editor-ucd.c"
+    "${compiler[@]}" -O2 -Wall -Wextra -Werror -I "$source_dir" -ffunction-sections -fdata-sections \
+        -c "$output/editor-ucd.c" -o "$output/editor-ucd.o"
+    editor_flags+=("$output/editor-ucd.o")
+    if [[ $(uname -s) == Darwin ]]; then editor_flags+=(-Wl,-dead_strip); else editor_flags+=(-Wl,--gc-sections); fi
+    run_case leap "$cases_dir/граф.json" "$cases_dir/входы.json" 0
+    run_case leap-negative "$cases_dir/граф.json" "$cases_dir/подмена.json" 1
+    printf 'Unix %s — LEAP, %s примеров и отказ при подмене\n' "$architecture" "$(jq length "$cases_dir/входы.json")"
 fi

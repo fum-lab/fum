@@ -3,15 +3,25 @@ extern int fuma_editor_grapheme_offsets(const PropertySpan *sources, const unsig
                                        uint32_t length, uint32_t *output, uint32_t capacity,
                                        uint32_t *output_count);
 
+#ifdef __APPLE__
+#define FUMA_EDITOR_SECTION ".pushsection __TEXT,__const\n"
+#define FUMA_EDITOR_PREFIX "_"
+#else
+#define FUMA_EDITOR_SECTION ".pushsection .rodata\n"
+#define FUMA_EDITOR_PREFIX ""
+#endif
 #define FUMA_EDITOR_PROPERTY(name, file) \
     extern const unsigned char name##_start[], name##_end[]; \
-    __asm__ (".pushsection .rodata\n" \
-             #name "_start:\n.incbin \"" file "\"\n" \
-             #name "_end:\n.popsection\n");
+    __asm__ (FUMA_EDITOR_SECTION \
+             FUMA_EDITOR_PREFIX #name "_start:\n.incbin \"" file "\"\n" \
+             FUMA_EDITOR_PREFIX #name "_end:\n.popsection\n");
 FUMA_EDITOR_PROPERTY(fuma_editor_gcb, FUMA_EDITOR_GCB)
 FUMA_EDITOR_PROPERTY(fuma_editor_incb, FUMA_EDITOR_INCB)
 FUMA_EDITOR_PROPERTY(fuma_editor_emoji, FUMA_EDITOR_EMOJI)
+FUMA_EDITOR_PROPERTY(editor_unicode, FUMA_EDITOR_UNICODE)
 #undef FUMA_EDITOR_PROPERTY
+#undef FUMA_EDITOR_PREFIX
+#undef FUMA_EDITOR_SECTION
 
 enum { EDITOR_OFFSET_CAPACITY = 255 };
 

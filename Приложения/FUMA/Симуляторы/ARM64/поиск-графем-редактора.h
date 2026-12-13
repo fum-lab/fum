@@ -1,9 +1,6 @@
 
 extern int fuma_editor_nfd(PropertySpan unicode, PropertySpan grapheme, unsigned char *output,
                            uint32_t capacity, uint32_t *length);
-extern const unsigned char editor_unicode_start[], editor_unicode_end[];
-__asm__ (".pushsection .rodata\neditor_unicode_start:\n.incbin \"" FUMA_EDITOR_UNICODE
-         "\"\neditor_unicode_end:\n.popsection\n");
 
 typedef struct { unsigned char *bytes; uint32_t length; } EditorNfd;
 
