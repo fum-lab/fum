@@ -1,7 +1,7 @@
 import Foundation
 
 @main enum Главная {
-    private static let справка = "Из корня FUM: swift run fum-vremya-testov [--пакет ПУТЬ] [--каталог-сборки ПУТЬ] [--фильтр REGEX] [--порог-секунд N]"
+    private static let справка = "Из корня FUM: swift run fum-vremya-testov [--пакет ПУТЬ] [--каталог-сборки ПУТЬ] [--режим готовая-сборка] [--фильтр REGEX] [--порог-секунд N]"
 
     static func main() {
         let аргументы = Array(CommandLine.arguments.dropFirst())
@@ -36,6 +36,7 @@ import Foundation
         var порог: Int?
         var пакет: String?
         var каталогСборки: String?
+        var собирает = true
         for позиция in stride(from: 0, to: аргументы.count, by: 2) {
             let значение = аргументы[позиция + 1]
             switch аргументы[позиция] {
@@ -45,13 +46,15 @@ import Foundation
                 пакет = значение
             case "--каталог-сборки" where каталогСборки == nil && !значение.isEmpty:
                 каталогСборки = значение
+            case "--режим" where собирает && значение == "готовая-сборка":
+                собирает = false
             case "--порог-секунд" where порог == nil:
                 guard let число = Int(значение), (1...86_400).contains(число) else { return nil }
                 порог = число
             default: return nil
             }
         }
-        return (ПланЗамера(фильтр: фильтр, порогСекунд: порог ?? 60), пакет, каталогСборки)
+        return (ПланЗамера(фильтр: фильтр, порогСекунд: порог ?? 60, собирает: собирает), пакет, каталогСборки)
     }
 
     private static func исполнить(_ план: ПланЗамера, пакет: URL, корень: URL, каталогСборки: String?) -> Int32 {
