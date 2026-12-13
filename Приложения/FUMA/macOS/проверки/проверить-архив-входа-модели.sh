@@ -145,6 +145,17 @@ mv "$output/чужая-ревизия/изменённый-вход" "$output/ч
 jq --arg hash "sha256:$changed" '."квитанцияМодели"."sha256Входа" = $hash' \
     "$history/$record" > "$output/чужая-ревизия/$record"
 expect_refusal чужая-ревизия
+mkdir "$output/без-ресурсов"
+isolated="$output/без-ресурсов/fum-text-window"
+cp "$editor" "$isolated"
+"$isolated" --скопировать-историю-fumos-unix "$copy" "$output/автономная-копия"
+diff -qr "$copy" "$output/автономная-копия"
+for invalid in чужая-ревизия чужой-запрос подмена-графа-контекста; do
+    rc=0
+    "$isolated" --скопировать-историю-fumos-unix "$output/$invalid" "$output/отказ-$invalid" \
+        > "$output/копирование-$invalid.stdout" 2> "$output/копирование-$invalid.stderr" || rc=$?
+    [[ $rc == 2 && ! -e $output/отказ-$invalid && ! -s $output/копирование-$invalid.stdout ]]
+done
 
 cp -R "$history" "$output/прежний-профиль"
 rm "$output/прежний-профиль/$resource"
