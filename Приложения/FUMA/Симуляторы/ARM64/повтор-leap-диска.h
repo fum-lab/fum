@@ -30,8 +30,8 @@ static int leap_set(Value object, Value key, Value value) {
     return 1;
 }
 
-static Value leap_hid_event(uint32_t number, uint32_t key, int pressed, uint32_t modifiers) {
-    Value event = reserve(OBJECT, 4);
+static Value leap_hid_event(uint32_t number, uint32_t key, int pressed, uint32_t modifiers, int single) {
+    Value event = reserve(OBJECT, 5);
     if (failed) return invalid();
     cells[event.data] = LEAP_KEY("номер");
     cells[event.data + 1] = (Value){number, 0, INT};
@@ -41,10 +41,12 @@ static Value leap_hid_event(uint32_t number, uint32_t key, int pressed, uint32_t
     cells[event.data + 5] = pressed ? LEAP_KEY("вниз") : LEAP_KEY("вверх");
     cells[event.data + 6] = LEAP_KEY("модификаторы");
     cells[event.data + 7] = (Value){modifiers, 0, INT};
+    cells[event.data + 8] = LEAP_KEY("одиночнаяКлавиша");
+    cells[event.data + 9] = (Value){single, 0, BOOL};
     return event;
 }
 
-typedef struct { int visible, extended; uint32_t selection, sheet, sheet_count, caret_byte; } LeapSheetState;
+typedef struct { int visible, extended, explicit_caret; uint32_t selection, sheet, sheet_count, caret_byte; } LeapSheetState;
 
 static Value leap_number(uint64_t number) {
     return (Value){(int64_t)number, 0, INT};
@@ -98,7 +100,8 @@ static Value leap_disk_events(const unsigned char *journal, uint32_t reports) {
             uint32_t usage = changed_command ? (changed_command == 8 ? 227 : 231) : added | drop_first | drop_second;
             int pressed = changed_command ? modifiers != 0 : added != 0;
             if (pressed || changed_command) ++number;
-            cells[events.data + count++] = leap_hid_event(number, usage, pressed, modifiers ? 8 : 0);
+            int single = !modifiers && ((first != 0) != (second != 0));
+            cells[events.data + count++] = leap_hid_event(number, usage, pressed, modifiers ? 8 : 0, single);
             if (failed) return invalid();
         }
     }
@@ -156,7 +159,25 @@ static int leap_bytes_edit(Value memory, uint32_t begin, uint32_t end, Value ins
     uint32_t caret = begin + insert.count;
     if (failed || leap_project_position(memory, changed, caret)) return 1;
     state->caret_byte = caret;
+    state->explicit_caret = 1;
     return 0;
+}
+
+static int leap_hid_scalar_edit(Value memory, uint32_t key, LeapSheetState *state) {
+    if (!state->visible) return 0;
+    Value old_text = path(memory, LEAP_KEY("текст"), 0);
+    uint32_t old = state->caret_byte;
+    if (failed || !leap_scalar_boundary(old_text, old)) return 1;
+    uint32_t next = old;
+    if (key == 79) {
+        if (next == old_text.count) return 0;
+        do { ++next; } while (!leap_scalar_boundary(old_text, next));
+    } else {
+        if (!next) return 0;
+        do { --next; } while (!leap_scalar_boundary(old_text, next));
+    }
+    if (key == 42) return leap_bytes_edit(memory, next, old, LEAP_KEY(""), state);
+    return leap_bytes_edit(memory, next, next, LEAP_KEY(""), state);
 }
 
 static int leap_canvas(Value (*canvas)(Value), uint32_t x, uint32_t y, LeapSheetState *state) {
@@ -252,6 +273,7 @@ static Value leap_apply_step(Value input, Value event, Value assignment, Value (
         if (editor_offsets(next_text, bounds, &count) || next_start.data < 0 || next_start.data >= count)
             return invalid();
         state->caret_byte = bounds[next_start.data];
+        state->explicit_caret = 1;
     }
     if (next_text.count >= LEAP_SHEET_STRIDE) {
         if (state->sheet_count != 1) return invalid();
@@ -322,8 +344,11 @@ static Value replay_leap_disk(const unsigned char *disk, Value input, Value (*st
     uint32_t limit = seed[SHEET_EXTENDED_OFFSET] ? SHEET_EXTENDED_LIMIT : LEAP_SHEET_STRIDE - 1;
     for (uint32_t i = 0; i < total; ++i)
         if (seed[leap_sheet_offset(i)] > limit) return invalid();
-    *state = (LeapSheetState){seed[16], seed[SHEET_EXTENDED_OFFSET], seed[CANVAS_SELECTION_OFFSET],
-                             (uint32_t)active, (uint32_t)total, 0};
+    *state = (LeapSheetState){
+        .visible = seed[16], .extended = seed[SHEET_EXTENDED_OFFSET],
+        .explicit_caret = seed[SHEET_CARET_OFFSET] != 0,
+        .selection = seed[CANVAS_SELECTION_OFFSET], .sheet = (uint32_t)active, .sheet_count = (uint32_t)total,
+    };
     const unsigned char *active_sheet = seed + leap_sheet_offset(state->sheet);
     Value original = text(active_sheet + 1, active_sheet[0]);
     state->caret_byte = seed[SHEET_CARET_OFFSET] ? (uint32_t)seed[SHEET_CARET_OFFSET] - 1 : original.count;
@@ -372,6 +397,13 @@ static Value replay_leap_disk(const unsigned char *disk, Value input, Value (*st
                     uint32_t number = (uint32_t)path(forwarded, LEAP_KEY("номер"), 0).data;
                     result = leap_apply_step(input, none, leap_assignment(none, number), step, state);
                     state->visible = 1;
+                } else if (search.kind == NIL && (key.data == 42 || key.data == 79 || key.data == 80)) {
+                    Value single = path(forwarded, LEAP_KEY("одиночнаяКлавиша"), 0);
+                    Value memory = path(input, LEAP_KEY("память"), 0);
+                    if (failed || single.kind != BOOL ||
+                        (single.data && leap_hid_scalar_edit(memory, (uint32_t)key.data, state))) return invalid();
+                    uint32_t number = (uint32_t)path(forwarded, LEAP_KEY("номер"), 0).data;
+                    result = leap_apply_step(input, none, leap_assignment(none, number), step, state);
                 } else {
                     result = leap_apply_step(input, forwarded, none, step, state);
                 }
@@ -418,7 +450,7 @@ static int stage_leap_snapshot(unsigned char *disk, Value result, LeapSheetState
         if (i >= text_byte && i < text_byte + original.count)
             byte = ((const unsigned char *)(intptr_t)original.data)[i - text_byte];
         if (i >= text_byte + original.count && i < text_byte + seed[length_byte]) byte = 0;
-        if (i == SHEET_CARET_OFFSET) byte = (unsigned char)(state.caret_byte + 1);
+        if (i == SHEET_CARET_OFFSET) byte = state.explicit_caret ? (unsigned char)(state.caret_byte + 1) : 0;
         if (i == CANVAS_SELECTION_OFFSET) byte = (unsigned char)state.selection;
         if (i == SHEET_EXTENDED_OFFSET) byte = (unsigned char)state.extended;
         if (existing && snapshot[i] != byte) return 1;
