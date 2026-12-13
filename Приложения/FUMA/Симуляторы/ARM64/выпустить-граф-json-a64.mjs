@@ -297,7 +297,10 @@ if (editor) {
   }).join('\n') + '\n};');
   emitProgram(read(new URL('../../../../fuma/packages/текстовый-буфер/поиск-компонента-leap.json', import.meta.url)), 'editor_component_main');
   source.push('#include "графемы-редактора.h"');
-  if (editorDisk) source.push('#include "повтор-leap-диска.h"');
+  if (editorDisk) {
+    emitProgram(read(new URL('../../../../fuma/packages/обратная-связь/продолжить-журнал.json', import.meta.url)), 'journal_next');
+    source.push('#include "повтор-leap-диска.h"');
+  }
 }
 if (editorDisk) {
   emitProgram(program, 'graph_main', true);

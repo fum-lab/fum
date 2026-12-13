@@ -569,29 +569,43 @@ int fuma_replay_graph(unsigned char *disk, volatile uint32_t *device) {
     // Первая пара уже прочитана. Последующие пары занимают тот же буфер.
     unsigned char *pair = disk + LEAP_BODY;
     unsigned char *result = frame + 2 * LEAP_SECTOR;
-    uint64_t pending = 0;
-    int gap = 0;
+    int64_t state = 0;
+    uint64_t writable = 0;
     for (uint64_t sector = 3; sector < sectors; sector = sector == 3 ? 8 : sector + 2) {
         if (sector != 3 && fuma_leap_io(device, sector, pair, 2 * LEAP_SECTOR, 0)) return 1;
-        if (leap_disk_zeroes(pair, 2 * LEAP_SECTOR)) {
-            gap = 1;
-            continue;
-        }
-        if (gap || pending) return 1;
+        cursor = checkpoint;
+        int input = !leap_disk_zeroes(pair, LEAP_SECTOR);
+        int ready = !leap_disk_zeroes(pair + LEAP_SECTOR, LEAP_SECTOR);
+        if (sector >= INT64_MAX) return 1;
+        Value request = reserve(OBJECT, 4);
+        if (failed) return 1;
+        cells[request.data] = LEAP_KEY("состояние");
+        cells[request.data + 1] = (Value){state, 0, INT};
+        cells[request.data + 2] = LEAP_KEY("ввод");
+        cells[request.data + 3] = (Value){input, 0, BOOL};
+        cells[request.data + 4] = LEAP_KEY("результат");
+        cells[request.data + 5] = (Value){ready, 0, BOOL};
+        cells[request.data + 6] = LEAP_KEY("адрес");
+        cells[request.data + 7] = leap_number(sector + 1);
+        Value decision = journal_next(request);
+        if (failed || decision.kind != INT || decision.data < -1) return 1;
+        state = decision.data;
+        if (!input) continue;
+        if (!ready) writable = sector + 1;
         for (uint32_t i = 0; i < LEAP_SECTOR; ++i) {
             frame[i] = pair[i];
             frame[LEAP_SECTOR + i] = result[i];
             result[i] = pair[LEAP_SECTOR + i];
         }
         leap_store_word(frame + LEAP_SECTOR + 472, size);
-        if (leap_disk_zeroes(result, LEAP_SECTOR)) pending = sector + 1;
         // Предыдущая версия уже представлена байтами вне арены графа.
         cursor = checkpoint;
         if (leap_replay_one(frame) || result[SHEET_EXTENDED_OFFSET] != LEAP_PATCH) return 1;
     }
-    if (!pending) return 0;
+    if (state <= 0) return writable != 0;
+    if ((uint64_t)state != writable) return 1;
     for (uint32_t i = 0; i < LEAP_SECTOR; ++i) pair[i] = result[i];
-    return fuma_leap_io(device, pending, pair, LEAP_SECTOR, 1);
+    return fuma_leap_io(device, (uint64_t)state, pair, LEAP_SECTOR, 1);
 }
 
 #undef LEAP_KEY

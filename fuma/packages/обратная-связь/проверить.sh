@@ -7,7 +7,7 @@ navigation="$here/../источники-состояния/навигация.js
 scratch=${3:-}
 if [[ -n $scratch ]]; then
     mkdir -- "$scratch"
-    for graph in "$here/активация.json" "$order" "$navigation"; do
+    for graph in "$here/продолжить-журнал.json" "$here/активация.json" "$order" "$navigation"; do
         bash "$here/../../../Приложения/FUMA/Операторы/Лингвистика/Транслитерация-строки/скомпилировать.sh" \
             "$(dirname "$probe")" "$scratch/${graph##*/}" "$graph"
     done
@@ -24,6 +24,17 @@ step() {
     fi
     printf '%s\n' "$expected"
 }
+# Состояния открытой цепи, свободного хвоста и ожидающей записи.
+for example in '0 true true 0' '0 true false 19' '0 false false -1' '0 false true -2' \
+    '-1 false false -1' '-1 true true -2' '7 false false 7' '7 true false -2' '7 true true -2' '-2 false false -2'; do
+    read -r state input result expected <<< "$example"
+    actual=$(step "$here/продолжить-журнал.json" <<EOF
+{"состояние":$state,"ввод":$input,"результат":$result,"адрес":19}
+EOF
+    )
+    [[ $actual == "$expected" ]] || { echo "Журнал: $example → $actual" >&2; exit 1; }
+done
+
 packet() {
     jq -cn --arg link "$1" --argjson source "$2" '
         {"связь":$link,"выход":($source|with_entries(.value=(.value|if type=="object" then .+{"адрес":17} else . end))),"адрес":17,"автор":"А","читатель":"Б",
