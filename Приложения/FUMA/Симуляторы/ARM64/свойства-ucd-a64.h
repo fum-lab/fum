@@ -393,6 +393,7 @@ typedef struct {
     const uint32_t *requests;
     uint32_t *answers, requested, answered;
     int to_index;
+    uint32_t first;
 } EditScan;
 
 static int scan_boundaries(Value offsets, uint32_t position, EditScan *scan) {
@@ -403,7 +404,7 @@ static int scan_boundaries(Value offsets, uint32_t position, EditScan *scan) {
         const uint32_t offset = (uint32_t)item.data;
         if (scan->boundaries ? offset <= scan->previous : offset != 0) return 1;
         while (scan->answered < scan->requested &&
-               scan->requests[scan->answered] <= (scan->to_index ? offset : scan->boundaries)) {
+               (scan->requests ? scan->requests[scan->answered] : scan->first + scan->answered) <= (scan->to_index ? offset : scan->boundaries)) {
             if (scan->boundaries > UINT32_MAX) return 1;
             scan->answers[scan->answered++] = scan->to_index ? (uint32_t)scan->boundaries : offset;
         }
@@ -615,6 +616,15 @@ int fuma_editor_grapheme_offsets(const PropertySpan *sources, const unsigned cha
 }
 
 #include "разметка-холста.h"
+
+// Рабочее окно поиска принадлежит вызывающему и отбрасывается при отказе.
+int fuma_editor_window(const PropertySpan *sources, const unsigned char *bytes,
+                       uint32_t length, uint32_t first, uint32_t size, uint32_t *offsets) {
+    if (!size || first > UINT32_MAX - (size - 1)) return 1;
+    select_editor_sources(sources);
+    EditScan scan = {.answers = offsets, .requested = size, .first = first};
+    return stream_edit_bytes(sources, bytes, length, build_property_record, 0, 0, 0, scan);
+}
 // Упорядоченные номера границ переводятся в байты, байты округляются вправо.
 // До успешного возврата рабочие ответы остаются внутри адаптера.
 int fuma_editor_project(const PropertySpan *sources, const unsigned char *bytes,

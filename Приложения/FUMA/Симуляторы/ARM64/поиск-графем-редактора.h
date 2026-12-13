@@ -15,8 +15,36 @@ static int editor_nfd(Value glyph, EditorNfd *key) {
                            key->bytes, sizeof(key->bytes), &key->length);
 }
 
-static Value editor_glyph(Value text_value, const uint32_t *bounds, uint32_t i) {
-    return text((const unsigned char *)(intptr_t)text_value.data + bounds[i], bounds[i + 1] - bounds[i]);
+extern int fuma_editor_window(const PropertySpan *, const unsigned char *, uint32_t,
+                              uint32_t, uint32_t, uint32_t *);
+
+typedef struct {
+    Value value;
+    uint32_t offsets[EDITOR_OFFSET_CAPACITY], count, first, size;
+} EditorWindow;
+
+static int editor_window_init(EditorWindow *window, Value value) {
+    window->value = value;
+    window->first = window->size = 0;
+    if (value.count >= EDITOR_OFFSET_CAPACITY) return editor_offsets(value, 0, &window->count);
+    if (editor_offsets(value, window->offsets, &window->count)) return 1;
+    window->size = window->count;
+    return 0;
+}
+
+static int editor_glyph(EditorWindow *window, uint32_t i, Value *glyph) {
+    if (i >= window->count - 1) return 1;
+    const unsigned char *bytes = (const unsigned char *)(intptr_t)window->value.data;
+    if (i < window->first || i + 1 >= window->first + window->size) {
+        window->first = i / (EDITOR_OFFSET_CAPACITY - 1) * (EDITOR_OFFSET_CAPACITY - 1);
+        window->size = window->count - window->first;
+        if (window->size > EDITOR_OFFSET_CAPACITY) window->size = EDITOR_OFFSET_CAPACITY;
+        if (fuma_editor_window(editor_sources, bytes, window->value.count,
+                               window->first, window->size, window->offsets)) return 1;
+    }
+    const uint32_t *pair = window->offsets + (i - window->first);
+    *glyph = text(bytes + pair[0], pair[1] - pair[0]);
+    return 0;
 }
 
 static const KeyboardRow *keyboard_lookup(Value glyph) {
@@ -52,7 +80,7 @@ static Value editor_range(uint32_t first, uint32_t last) {
     return range;
 }
 
-static Value editor_component_candidate(Value glyph, const uint32_t *bounds, uint32_t i,
+static Value editor_component_candidate(Value glyph, uint32_t byte, uint32_t i,
                                         uint32_t component, Value start, Value direction) {
     EditorNfd key;
     if (editor_nfd(glyph, &key)) return graph_error(GRAPH_EDITOR_TEXT_ERROR);
@@ -88,7 +116,7 @@ static Value editor_component_candidate(Value glyph, const uint32_t *bounds, uin
     cells[record.data + 2] = text("графемы", sizeof("графемы") - 1);
     cells[record.data + 3] = editor_range(i, i + 1);
     cells[record.data + 4] = text("байты", sizeof("байты") - 1);
-    cells[record.data + 5] = editor_range(bounds[i], bounds[i + 1]);
+    cells[record.data + 5] = editor_range(byte, byte + glyph.count);
     cells[records.data] = record;
     cells[input.data] = text("компонент", sizeof("компонент") - 1);
     cells[input.data + 1] = (Value){component, 0, INT};
@@ -107,9 +135,10 @@ static Value editor_component_candidate(Value glyph, const uint32_t *bounds, uin
 static inline Value find_editor_graphemes(Value subject, Value needle, Value start, Value direction) {
     if (subject.kind != TEXT || needle.kind != TEXT || start.kind != INT || direction.kind != INT)
         return invalid();
-    uint32_t bounds[EDITOR_OFFSET_CAPACITY], pattern[EDITOR_OFFSET_CAPACITY], count, pattern_count;
-    if (editor_offsets(subject, bounds, &count) || editor_offsets(needle, pattern, &pattern_count))
+    EditorWindow document, pattern;
+    if (editor_window_init(&document, subject) || editor_window_init(&pattern, needle))
         return graph_error(GRAPH_EDITOR_TEXT_ERROR);
+    const uint32_t count = document.count, pattern_count = pattern.count;
     if (start.data < 0 || start.data >= count || (direction.data != 1 && direction.data != -1))
         return graph_error(GRAPH_RANGE_ERROR);
     Value missing = {0, 0, NIL};
@@ -126,8 +155,10 @@ static inline Value find_editor_graphemes(Value subject, Value needle, Value sta
             const KeyboardRow *logical = keyboard_lookup(needle);
             if (logical && logical->count == 1) component = logical->ids[0];
             for (int64_t i = start.data + direction.data; i >= 0 && i < count - 1; i += direction.data) {
-                Value hit = editor_component_candidate(editor_glyph(subject, bounds, (uint32_t)i),
-                                                       bounds, (uint32_t)i, component, start, direction);
+                Value glyph;
+                if (editor_glyph(&document, (uint32_t)i, &glyph)) return graph_error(GRAPH_EDITOR_TEXT_ERROR);
+                Value hit = editor_component_candidate(glyph, document.offsets[(uint32_t)i - document.first],
+                                                       (uint32_t)i, component, start, direction);
                 if (hit.kind != NIL) return hit;
             }
             return missing;
@@ -138,7 +169,9 @@ static inline Value find_editor_graphemes(Value subject, Value needle, Value sta
         if (i > count - pattern_count) continue;
         uint32_t j = 0;
         for (; j + 1 < pattern_count; ++j) {
-            Value left = editor_glyph(subject, bounds, (uint32_t)i + j), right = editor_glyph(needle, pattern, j);
+            Value left, right;
+            if (editor_glyph(&document, (uint32_t)i + j, &left) || editor_glyph(&pattern, j, &right))
+                return graph_error(GRAPH_EDITOR_TEXT_ERROR);
             if (same_text(left, right)) continue;
             EditorNfd left_key;
             if (editor_nfd(left, &left_key) || editor_nfd(right, &query_key))
