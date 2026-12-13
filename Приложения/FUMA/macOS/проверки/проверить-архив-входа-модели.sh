@@ -51,6 +51,12 @@ jq -e --arg expected "$expected" --argjson request "$(jq -er '."пакет"."п�
             and ."навигация"."ревизия" == $request
             and ."внимание" == "не-подключено" and ."внешниеКаналы" == "не-подключены"))
 ' "$history/$resource" >/dev/null
+if [[ ${3:-} != --codex ]]; then
+    jq -e '."квитанцияМодели"."путьЧтения" == ["редактор","холст"]' "$history/$record" >/dev/null
+    jq -e 'any(.messages[] | select(.role=="system") | .content | fromjson?;
+        ."путьЧтения" == ["редактор","холст"] and
+        (."наблюдение" | fromjson | ."значение") == {"редакция":0,"формат":"пусто"})' "$history/$resource" >/dev/null
+fi
 shasum -a 256 "$history/$record" "$history/$resource" > "$output/до.sha256"
 run_editor "$history" > "$output/повтор.stdout"
 shasum -a 256 "$history/$record" "$history/$resource" | cmp - "$output/до.sha256"
@@ -163,12 +169,15 @@ mv "$output/изменённый-вход" "$output/чужая-инструкц�
 jq --arg hash "sha256:$changed" '."квитанцияМодели"."sha256Входа" = $hash' \
     "$history/$record" > "$output/чужая-инструкция/$record"
 expect_refusal чужая-инструкция
+cp -R "$history" "$output/чужой-путь"
+jq '."квитанцияМодели"."путьЧтения"=["нет-связи"]' "$history/$record" > "$output/чужой-путь/$record"
+expect_refusal чужой-путь
 mkdir "$output/без-ресурсов"
 isolated="$output/без-ресурсов/fum-text-window"
 cp -c "$editor" "$isolated" || cp "$editor" "$isolated"
 "$isolated" --скопировать-историю-fumos-unix "$copy" "$output/автономная-копия"
 diff -qr "$copy" "$output/автономная-копия"
-for invalid in чужая-инструкция чужая-ревизия чужой-запрос подмена-графа-контекста подмена-навигации; do
+for invalid in чужой-путь чужая-инструкция чужая-ревизия чужой-запрос подмена-графа-контекста подмена-навигации; do
     rc=0
     "$isolated" --скопировать-историю-fumos-unix "$output/$invalid" "$output/отказ-$invalid" \
         > "$output/копирование-$invalid.stdout" 2> "$output/копирование-$invalid.stderr" || rc=$?
@@ -201,7 +210,7 @@ jq -cSj 'del(.messages[1])' "$history/$resource" > "$output/прежний-вх�
 legacy=$(shasum -a 256 "$output/прежний-вход" | cut -d' ' -f1)
 for profile in 2 1; do
     jq --arg hash "sha256:$legacy" --argjson profile "$profile" \
-        '."квитанцияМодели" |= (."профиль" = $profile | ."sha256Входа" = $hash | del(."sha256ГрафаКонтекста", ."sha256Навигации"))' \
+        '."квитанцияМодели" |= (."профиль" = $profile | ."sha256Входа" = $hash | del(."sha256ГрафаКонтекста", ."sha256Навигации", ."путьЧтения"))' \
         "$history/$record" > "$output/прежний-профиль/$record"
     if [[ $profile == 2 ]]; then
         cp "$output/прежний-вход" "$output/прежний-профиль/ресурс-холста-$legacy"
