@@ -2,9 +2,26 @@
 set -euo pipefail
 probe=$1
 here=$(cd "$(dirname "$0")" && pwd -P)
+order="$here/../источники-состояния/порядок-двух-вкладов/переход.json"
+scratch=${3:-}
+if [[ -n $scratch ]]; then
+    mkdir -- "$scratch"
+    for graph in "$here/активация.json" "$order"; do
+        bash "$here/../../../Приложения/FUMA/Операторы/Лингвистика/Транслитерация-строки/скомпилировать.sh" \
+            "$(dirname "$probe")" "$scratch/${graph##*/}" "$graph"
+    done
+fi
 step() {
-    "$probe" исполнить --определение "$1" --вход текст |
-        jq -ceS '."результат"."значение"|fromjson'
+    local input expected actual
+    input=$(cat)
+    expected=$("$probe" исполнить --определение "$1" --вход текст <<< "$input" |
+        jq -ceS '."результат"."значение"|fromjson') || return 1
+    if [[ -n $scratch ]]; then
+        actual=$(jq -Rsc '[.]' <<< "$input" | "$scratch/${1##*/}/граф" |
+            jq -ceS 'select(length==1)|.[0]|fromjson') || return 1
+        [[ $expected == "$actual" ]] || { echo "Расхождение Swift для $1: $expected / $actual" >&2; return 1; }
+    fi
+    printf '%s\n' "$expected"
 }
 packet() {
     jq -cn --arg link "$1" --argjson source "$2" '
@@ -27,15 +44,27 @@ for value in 0 false 137 283; do
     send x "{\"x\":{\"значение\":$value},\"лишнее\":42}" |
         jq -e --argjson v "$value" '.=={"активен":true,"вход":$v}' >/dev/null
 done
-# Два порядка готовности дают одно решение для каждой цели.
-order="$here/../источники-состояния/порядок-двух-вкладов/переход.json"
+# Внешний цикл передаёт достигнутое значение как цель следующего запуска.
+rounds() {
+    local goal=$1 ready=$2 first next last i
+    for i in 1 2; do
+        first=$(step "$order" <<< "{\"цель\":$goal,\"готовность\":\"$ready\",\"значение\":1,\"шаг\":\"начало\"}") || return 1
+        next=$(send шаг "{\"шаг\":{\"значение\":$first}}" | jq -ce '."вход"|select(."значение"==2)') || return 1
+        last=$(step "$order" <<< "$next") || return 1
+        jq -cn --argjson a "$first" --argjson b "$last" '[$a."шаг"+$b."шаг" ,$b."значение"]' || return 1
+        if [[ $i == 1 ]]; then
+            goal=$(send итог "{\"итог\":{\"значение\":$last}}" | jq -ce '."вход"."значение"') || return 1
+        fi
+    done
+}
 for goal in 3 4; do
     for ready in АБ БА; do
-        first=$(step "$order" <<< "{\"цель\":$goal,\"готовность\":\"$ready\",\"значение\":1,\"шаг\":\"начало\"}")
-        next=$(send шаг "{\"шаг\":{\"значение\":$first}}" | jq -ce '."вход"|select(."значение"==2)')
-        last=$(step "$order" <<< "$next")
-        jq -en --argjson a "$first" --argjson b "$last" --argjson goal "$goal" '
-            $b."значение"==$goal and ($a."шаг"+$b."шаг")== (if $goal==3 then "БА" else "АБ" end)' >/dev/null
+        trace=$(rounds "$goal" "$ready")
+        replay=$(rounds "$goal" "$ready")
+        [[ $trace == "$replay" ]]
+        jq -se --argjson goal "$goal" '
+            (if $goal==3 then ["БА",3] else ["АБ",4] end) as $round |
+            .==[$round,$round]' <<< "$trace" >/dev/null
     done
 done
 # Зафиксированный граф слияния можно воспроизвести без Git.
