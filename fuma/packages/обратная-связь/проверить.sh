@@ -12,7 +12,7 @@ if [[ -n $scratch ]]; then
         bash "$here/../../../Приложения/FUMA/Операторы/Лингвистика/Транслитерация-строки/скомпилировать.sh" \
             "$(dirname "$probe")" "$scratch/${graph##*/}" "$graph"
     }
-    for graph in "$here/принять-событие.json" "$here/развить-журнал.json" "$here/../текстовый-буфер/границы-правки.json" "$here/продолжить-журнал.json" "$here/активация.json" "$order" "$navigation"; do
+    for graph in "$here/самовложение.json" "$here/делегировать.json" "$here/принять-событие.json" "$here/развить-журнал.json" "$here/../текстовый-буфер/границы-правки.json" "$here/продолжить-журнал.json" "$here/активация.json" "$order" "$navigation"; do
         compile_graph "$graph"
     done
 fi
@@ -28,6 +28,65 @@ step() {
     fi
     printf '%s\n' "$expected"
 }
+delegate() {
+    step "$here/делегировать.json" <<< "[$1,$2]"
+}
+root_state='[[1],0,7,[100,80,4,500]]'
+request='[[1],0,3,[60,40,2,300]]'
+first=$(delegate "$root_state" "$request")
+[[ $first == '[[[1],1,7,[40,40,2,200]],[[1,1],0,3,[60,40,2,300]]]' ]]
+parent=$(jq -c '.[0]' <<< "$first")
+child=$(jq -c '.[1]' <<< "$first")
+observed_step=$(delegate "$parent" "$request") || exit 1
+[[ $observed_step == "[$parent,null]" ]] || exit 1
+for ask in '[[1,1],0,4,[1,1,1,1]]' '[[1],0,1,[1,1,1,1]]' '[[1,1],0,1,[-1,1,1,1]]' \
+    '[[1,1],0,1,[61,1,1,1]]' '[[1,1],0,1,[1,41,1,1]]' '[[1,1],0,1,[1,1,3,1]]' '[[1,1],0,1,[1,1,1,301]]'; do
+    observed_step=$(delegate "$child" "$ask") || exit 1
+    [[ $observed_step == "[$child,null]" ]] || exit 1
+done
+second=$(delegate "$child" '[[1,1],0,1,[40,20,1,150]]')
+[[ $second == '[[[1,1],1,3,[20,20,1,150]],[[1,1,1],0,1,[40,20,1,150]]]' ]]
+remaining=$(jq -c '.[0]' <<< "$second")
+observed_step=$(delegate "$remaining" '[[1,1],1,1,[40,20,1,150]]') || exit 1
+[[ $observed_step == "[$remaining,null]" ]] || exit 1
+leaf=$(jq -c '.[1]' <<< "$second")
+observed_step=$(delegate "$leaf" '[[1,1,1],0,1,[40,20,1,150]]') || exit 1
+[[ $observed_step == '[[[1,1,1],1,1,[0,0,0,0]],[[1,1,1,1],0,1,[40,20,1,150]]]' ]] || exit 1
+echo 'FUMA: три уровня делегирования и отказы без списания'
+
+# Конкурирующие заявки на одну версию. В обоих порядках проходит только первая.
+other='[[1],0,1,[10,20,1,100]]'
+other_first=$(delegate "$root_state" "$other")
+[[ $other_first == '[[[1],1,7,[90,60,3,400]],[[1,1],0,1,[10,20,1,100]]]' ]]
+other_parent=$(jq -c '.[0]' <<< "$other_first")
+observed_step=$(delegate "$other_parent" "$request") || exit 1
+[[ $observed_step == "[$other_parent,null]" ]] || exit 1
+observed_step=$(delegate "$parent" "$other") || exit 1
+[[ $observed_step == "[$parent,null]" ]] || exit 1
+observed_step=$(delegate "$parent" '[[1],1,1,[10,20,1,100]]') || exit 1
+[[ $observed_step == '[[[1],2,7,[30,20,1,100]],[[1,2],0,1,[10,20,1,100]]]' ]] || exit 1
+
+transfer() {
+    step "$here/самовложение.json" <<< "[$1,$2]"
+}
+prepared="[1,42,$parent,$child,null,2]"
+confirmation="[1,2,42,$parent,$child]"
+moved=$(transfer "$prepared" "$confirmation")
+[[ $moved == "[2,null,$parent,null,[1,42,$child],0]" ]]
+observed_step=$(transfer "$moved" "$confirmation") || exit 1
+[[ $observed_step == "$moved" ]] || exit 1
+for bad in "[1,3,42,$parent,$child]" "[1,2,41,$parent,$child]" "[1,2,42,$parent,$leaf]" "[1,2,42,$other_parent,$child]"; do
+    observed_step=$(transfer "$prepared" "$bad") || exit 1
+    [[ $observed_step == "$prepared" ]] || exit 1
+done
+for pair in "$parent null" "$child $leaf" "$parent $root_state"; do
+    read -r host guest <<< "$pair"
+    denied="[1,42,$host,$guest,null,2]"
+    observed_step=$(transfer "$denied" "[1,2,42,$host,$guest]") || exit 1
+    [[ $observed_step == "$denied" ]] || exit 1
+done
+echo 'FUMA: конкуренция, самовложение и отказ без смены владельца'
+
 # Проверяем продолжение отдельно для каждой внешней ленты.
 stream_reader=${5:-}
 receive() {
