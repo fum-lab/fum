@@ -443,6 +443,9 @@
 #ifdef FUMA_PAGE_TIMING
     bl .LpageTimingRetire
 #endif
+#if defined(FUMA_TEST_PAGE_PUBLISH) && !defined(FUMA_TEST_PAGE_INTERRUPT)
+    mrs x20, SCTLR_EL1
+#endif
     dsb sy
     msr SCTLR_EL1, x24
     isb
@@ -475,6 +478,51 @@
     b.ne .Lfailure
 #ifdef FUMA_TEST_PAGE_PUBLISH
     bl .LpagePublish
+#ifndef FUMA_TEST_PAGE_INTERRUPT
+    adr x10, .Lused
+    ldrh w29, [x10, #2]
+    // Сбросить отображение и стереть кадр после обоих FLUSH.
+    ldr x0, =page_address
+    adr x10, .LpageL3
+    ubfx x11, x0, #12, #9
+    add x10, x10, x11, lsl #3
+    ldr x25, [x10]
+    str xzr, [x10]
+    dsb sy
+    tlbi vmalle1is
+    dsb sy
+    isb
+    mov x11, #page_bytes
+1:  subs x11, x11, #8
+    str xzr, [x19, x11]
+    b.ne 1b
+    adr x10, .LpageLazyState
+    str wzr, [x10]
+    dsb sy
+    msr SCTLR_EL1, x20
+    isb
+.LpageReload:
+    ldr x9, [x0]
+    mov w1, #page_bytes
+    bl .Lcrc32Bytes
+    ldr w1, [x18, #8]
+    cmp w0, w1
+    b.ne .Lfailure
+    dsb sy
+    msr SCTLR_EL1, x24
+    isb
+    // Второй промах должен получить подтверждение и восемь секторов.
+    ldr w11, .LpageFaultCount
+    cmp w11, #2
+    b.ne .Lfailure
+    adr x10, .Lused
+    ldrh w11, [x10, #2]
+    sub w11, w11, w29
+    cmp w11, #(1 + page_sectors)
+    b.ne .Lfailure
+    ldr w11, .LpageLazyState
+    cbnz w11, .Lfailure
+#endif
 #endif
 #ifdef FUMA_PAGE_TIMING
     bl .LpageTimingPersist
@@ -558,7 +606,7 @@
     ret x26
 #endif
 
-#ifdef FUMA_TEST_PAGE_CACHED
+#if defined(FUMA_TEST_PAGE_CACHED) || (defined(FUMA_TEST_PAGE_PUBLISH) && !defined(FUMA_TEST_PAGE_INTERRUPT))
 .LpageReadPublished:
     mov x26, x30
     adr x10, .Lrequest
@@ -611,6 +659,38 @@
     cmp x10, x11
     b.ne .Lfailure
     mrs x10, ELR_EL1
+#if defined(FUMA_TEST_PAGE_PUBLISH) && !defined(FUMA_TEST_PAGE_INTERRUPT)
+    adr x11, .LpageReload
+    cmp x10, x11
+    b.ne .LpageInitialFault
+    ldr w11, .LpageFaultCount
+    cmp w11, #1
+    b.ne .Lfailure
+    dsb sy
+    msr SCTLR_EL1, x24
+    isb
+    // После FLUSH вновь связать заголовок, буфер чтения и статус.
+    adr x10, .Ldesc
+    mov w11, #1
+    strh w11, [x10, #14]
+    mov w11, #3
+    strh w11, [x10, #28]
+    adr x10, .LrequestStatus
+    mov w11, #255
+    strb w11, [x10]
+    mov x17, x30
+    mov x21, x25
+    bl .LpageReadPublished
+    mov x25, x21
+    dsb sy
+    msr SCTLR_EL1, x20
+    isb
+    adr x10, .LpageFaultCount
+    mov w11, #2
+    str w11, [x10]
+    b .LpageInstallVerified
+.LpageInitialFault:
+#endif
     adr x11, .LpageFaultLoad
     cmp x10, x11
     b.ne .Lfailure
@@ -728,6 +808,7 @@
     cmp w0, w1
     b.ne .Lfailure
 #endif
+.LpageInstallVerified:
     mov x30, x17
     ldr x0, =page_address
     adr x10, .LpageL3
