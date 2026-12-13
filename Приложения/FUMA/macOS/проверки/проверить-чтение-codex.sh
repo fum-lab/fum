@@ -35,9 +35,14 @@ elif mkdir "$root/first" 2>/dev/null; then
     echo редактор >> "$root/calls"
 elif mkdir "$root/second" 2>/dev/null; then
     edge=$(printf '%s' "$input" | tr -d '\\' | grep -Eo '"связи": *\{[^}]*\}' | sed 's/.*/{&}/' | jq -esr '[.[]."связи"|select(length==1)|keys[0]]|unique|select(length==1)|first')
+    if [[ -f $root/фиксированный ]]; then edge=холст; fi
     answer=$(jq -rn --arg edge "$edge" '"FUMAREAD "+(["редактор",$edge]|tojson)')
     echo выбор >> "$root/calls"
 else
+    if [[ $input == *'нет-связи'* ]]; then
+        echo нет-связи >> "$root/calls"
+        exit 66
+    fi
     [[ $input == *'наблюдение'* && $input == *'значение'* && $input == *'пусто'* && $input == *'предыдущееЧтение'* && $input == *'байты'* ]] || exit 66
     answer='FUMA1 [[[0,100,100],[1,600,100],[1,600,400],[1,100,400],[3]],[[0,24,20],[1,84,20],[1,24,60],[3]]]'
     echo результат >> "$root/calls"
@@ -97,3 +102,52 @@ rc=0
     > "$probe/отказ.stdout" 2> "$probe/отказ.stderr" || rc=$?
 [[ $rc == 2 && ! -e $probe/отказ && ! -s $probe/отказ.stdout ]]
 printf '%s\n' "$expected" | cmp - "$probe/calls"
+
+# Меняем только связь редактора. Второй запуск получает отдельный журнал и счётчик.
+trial="$probe/вариант"
+mkdir "$trial" "$trial/live"
+ditto "$app" "$trial/FUMA.app"
+cp -p "$probe/codex" "$trial/codex"
+plutil -replace FUMACodexExecutable -string "$trial/codex" "$trial/FUMA.app/Contents/Info.plist"
+graph="$trial/FUMA.app/Contents/Resources/fuma/packages/переход-сцены/контекст-агента.json"
+jq '."шаги"[0]."аргументы"."граф"."результат"."снимок"."узлы".r."связи" |=
+    (select(.=={"холст":"c"}) | {"экран":"c"})' "$graph" > "$trial/граф"
+mv "$trial/граф" "$graph"
+codesign --force --sign - "$trial/FUMA.app"
+codesign --verify --deep --strict "$trial/FUMA.app"
+"$trial/FUMA.app/Contents/MacOS/fum-text-window" --проверить-рисунок-codex --история "$trial/live" | cmp - "$probe/stdout"
+"$editor" --проверить-рисунок-агента-fumos-unix --история "$trial/live" | cmp - "$probe/stdout"
+printf 'редактор\nвыбор\nрезультат\n' | cmp - "$trial/calls"
+printf '%s\n' "$expected" | cmp - "$probe/calls"
+
+compare_input() {
+    local history=$1 edge=$2 receipt hash
+    receipt="$history/холст-00000000000000000001.json"
+    hash=$(jq -er --arg edge "$edge" '."квитанцияМодели" |
+        select(."предыдущийПуть"==["редактор"] and ."путьЧтения"==["редактор",$edge]) |
+        ."sha256Входа"|ltrimstr("sha256:")' "$receipt")
+    jq -ceS --arg edge "$edge" '.messages | map(
+        if .role=="system" and (.content | startswith("{")) then
+          .content |= (fromjson | select(."путьЧтения"==["редактор",$edge]) |
+            ."предыдущееЧтение"."наблюдение" |= (fromjson | select(."связи"=={($edge):"c"}) | del(."связи")) |
+            del(."путьЧтения"))
+        else . end) | select(any(.[]; .content | objects | has("предыдущееЧтение")))' "$history/ресурс-холста-$hash"
+}
+compare_input "$probe/live" холст > "$probe/исходный"
+compare_input "$trial/live" экран | cmp - "$probe/исходный"
+echo 'FUMA: выбор по изменённой связи подтверждён'
+
+# Контроль с прежним именем при изменённой связи.
+fixed="$probe/контроль"
+mkdir "$fixed" "$fixed/live"
+cp -p "$trial/codex" "$fixed/codex"
+touch "$fixed/фиксированный"
+ditto "$trial/FUMA.app" "$fixed/FUMA.app"
+plutil -replace FUMACodexExecutable -string "$fixed/codex" "$fixed/FUMA.app/Contents/Info.plist"
+codesign --force --sign - "$fixed/FUMA.app"
+rc=0
+"$fixed/FUMA.app/Contents/MacOS/fum-text-window" --проверить-рисунок-codex --история "$fixed/live" \
+    > "$fixed/stdout" 2> "$fixed/stderr" || rc=$?
+[[ $rc == 2 && ! -s $fixed/stdout ]]
+printf 'редактор\nвыбор\nнет-связи\n' | cmp - "$fixed/calls"
+echo 'FUMA: прежнее имя не открыло холст'
