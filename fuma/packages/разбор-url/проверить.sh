@@ -86,14 +86,19 @@ import {execFileSync} from 'node:child_process';
 import {readFileSync} from 'node:fs';
 
 const [runner, cases] = process.argv.slice(2);
-const decoder = new TextDecoder('utf-8', {fatal: true});
+const run = (args, input) => JSON.parse(execFileSync(runner, args, {
+  encoding: 'utf8',
+  timeout: 5000,
+  input,
+}));
 const results = JSON.parse(readFileSync(cases)).map(({вход}) => {
-  const address = decoder.decode(Uint8Array.from(вход.байты));
-  return JSON.parse(execFileSync(runner, ['--разобрать-url', address], {
-    encoding: 'utf8',
-    timeout: 5000,
-  }));
+  const bytes = Buffer.from(вход.байты);
+  return run(['--разобрать-url-байты'], bytes);
 });
+const textProbe = 'https://h/p%2Fq';
+const text = run(['--разобрать-url', textProbe]);
+const raw = run(['--разобрать-url-байты'], Buffer.from(textProbe));
+if (JSON.stringify(text) !== JSON.stringify(raw)) throw Error('Разошлись текстовый и побайтовый входы');
 console.log(JSON.stringify(results));
 JS
     exit 0

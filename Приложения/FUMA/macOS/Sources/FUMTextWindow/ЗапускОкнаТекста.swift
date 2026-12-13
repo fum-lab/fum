@@ -17,13 +17,17 @@ enum ЗапускОкнаТекста {
 
     @MainActor static func main() async {
         let аргументы = Array(CommandLine.arguments.dropFirst())
-        if аргументы.first == "--разобрать-url" {
+        if let команда = аргументы.first, команда == "--разобрать-url" || команда == "--разобрать-url-байты" {
             do {
-                guard аргументы.count == 2,
+                let читаетПоток = команда == "--разобрать-url-байты"
+                guard аргументы.count == (читаетПоток ? 1 : 2),
                       let ресурс = Bundle.main.url(forResource: "адрес", withExtension: "json",
                           subdirectory: "fuma/packages/разбор-url") else { throw ОтказИстории.неверныйВход }
                 let граф = try ОпределениеОператора.разобрать(Data(contentsOf: ресурс))
-                let вход = try JSONEncoder().encode(["байты": Array(аргументы[1].utf8)])
+                let байты = читаетПоток
+                    ? try КонечныйВвод.прочитать(.standardInput, предел: ПределыИсполнения().байтовВхода)
+                    : Data(аргументы[1].utf8)
+                let вход = try JSONEncoder().encode(["байты": Array(байты)])
                 let итог = try AutomationExecutor.выполнить(граф, вход: .текст(String(decoding: вход, as: UTF8.self)))
                 guard case .текст(let ответ) = итог.результат else { throw ОтказИстории.неверныйВход }
                 print(ответ)
