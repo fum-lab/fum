@@ -105,13 +105,19 @@ case "${1:-}" in
       platforms=(rosetta)
       names='macOS ARM64, Rosetta x86-64'
       архитектуры fum
-      failures="$root/sim-$reference/отказы.jsonl"
-      bash "$values/проверить-эффекты-множеств.sh" "$failures" --сверить-отказы
-      cmp "$failures" "$root/sim-rosetta/отказы.jsonl" || exit 65
       effects="$root/sim-$reference/эффекты.jsonl"
       jq -se --slurpfile m "$values/ключи.json" 'map(.[0])==$m[0]."ключи" and all(.[]; length==2 and .[1]!=null)' "$effects" >/dev/null || exit 65
       cmp "$effects" "$root/sim-rosetta/эффекты.jsonl" || exit 65
     fi
+    failures="$root/sim-$reference/отказы.jsonl"
+    bash "$values/проверить-эффекты-множеств.sh" "$failures" --сверить-отказы
+    for os in "${platforms[@]}"; do
+      other="$root/sim-$os/отказы.jsonl"
+      if [[ ! -f $other ]] || ! cmp -s "$failures" "$other"; then
+        echo "Не совпали описания отказов: $other" >&2
+        exit 65
+      fi
+    done
     bytes=0
     for pair in .:типов Время:времени Индексы:индексов Наборы-символов:наборов-символов \
       Компоненты-даты:компонентов-даты Пути-индексов:путей-индексов Десятичные:десятичных \
