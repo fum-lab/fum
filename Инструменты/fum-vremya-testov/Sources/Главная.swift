@@ -1,7 +1,7 @@
 import Foundation
 
 @main enum Главная {
-    private static let справка = "Из корня FUM: swift run fum-vremya-testov [--фильтр REGEX] [--порог-секунд N]"
+    private static let справка = "Из корня FUM: swift run fum-vremya-testov [--пакет ПУТЬ] [--каталог-сборки ПУТЬ] [--фильтр REGEX] [--порог-секунд N]"
 
     static func main() {
         let аргументы = Array(CommandLine.arguments.dropFirst())
@@ -9,40 +9,52 @@ import Foundation
             print(справка)
             return
         }
-        guard let план = разобрать(аргументы) else {
+        guard let параметры = разобрать(аргументы) else {
             сообщить(справка)
             exit(2)
         }
 
         let корень = URL(fileURLWithPath: FileManager.default.currentDirectoryPath, isDirectory: true)
             .resolvingSymlinksInPath()
-        let пакет = корень.appendingPathComponent("Прототипы/память-структурирующих-операторов")
-        guard FileManager.default.fileExists(atPath: пакет.appendingPathComponent("Package.swift").path) else {
-            сообщить("Измеритель запускается из корня FUM.")
+        let пакет = URL(filePath: параметры.пакет ?? "Прототипы/память-структурирующих-операторов",
+            directoryHint: .isDirectory, relativeTo: корень).standardizedFileURL.resolvingSymlinksInPath()
+        guard FileManager.default.fileExists(atPath: корень.appending(path: "Package.swift").path),
+              FileManager.default.fileExists(atPath: пакет.appending(path: "Package.swift").path) else {
+            сообщить("Из корня FUM укажите каталог пакета с Package.swift.")
             exit(2)
         }
-        exit(исполнить(план, пакет: пакет, корень: корень))
+        let каталогСборки = параметры.каталогСборки.map {
+            URL(filePath: $0, directoryHint: .isDirectory, relativeTo: корень).standardizedFileURL.path
+        }
+        exit(исполнить(параметры.план, пакет: пакет, корень: корень, каталогСборки: каталогСборки))
     }
 
-    private static func разобрать(_ аргументы: [String]) -> ПланЗамера? {
+    private static func разобрать(_ аргументы: [String])
+        -> (план: ПланЗамера, пакет: String?, каталогСборки: String?)? {
         guard аргументы.count.isMultiple(of: 2) else { return nil }
         var фильтр: String?
         var порог: Int?
+        var пакет: String?
+        var каталогСборки: String?
         for позиция in stride(from: 0, to: аргументы.count, by: 2) {
             let значение = аргументы[позиция + 1]
             switch аргументы[позиция] {
             case "--фильтр" where фильтр == nil && !значение.isEmpty:
                 фильтр = значение
+            case "--пакет" where пакет == nil && !значение.isEmpty:
+                пакет = значение
+            case "--каталог-сборки" where каталогСборки == nil && !значение.isEmpty:
+                каталогСборки = значение
             case "--порог-секунд" where порог == nil:
                 guard let число = Int(значение), (1...86_400).contains(число) else { return nil }
                 порог = число
             default: return nil
             }
         }
-        return ПланЗамера(фильтр: фильтр, порогСекунд: порог ?? 60)
+        return (ПланЗамера(фильтр: фильтр, порогСекунд: порог ?? 60), пакет, каталогСборки)
     }
 
-    private static func исполнить(_ план: ПланЗамера, пакет: URL, корень: URL) -> Int32 {
+    private static func исполнить(_ план: ПланЗамера, пакет: URL, корень: URL, каталогСборки: String?) -> Int32 {
         let таймер = DispatchSource.makeTimerSource()
         таймер.schedule(deadline: .now() + .seconds(план.порогСекунд))
         таймер.setEventHandler {
@@ -52,8 +64,9 @@ import Foundation
         defer { таймер.cancel() }
 
         do {
+            let параметрыСборки = каталогСборки.map { ["--scratch-path", $0] } ?? []
             let отчёт = try измерить(план, часы: { DispatchTime.now().uptimeNanoseconds / 1_000_000 }) {
-                try запуститьSwift($0, пакет: пакет, корень: корень)
+                try запуститьSwift($0 + параметрыСборки, пакет: пакет, корень: корень)
             }
             let кодировщик = JSONEncoder()
             кодировщик.outputFormatting = [.prettyPrinted, .sortedKeys]
