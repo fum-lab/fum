@@ -73,7 +73,7 @@ jq '.[0]."ожидание"."выход" = "65,778,"' "$own/нормализац
 run_case bad-expected "$own/поток-нормализации.json" "$output/bad-expected.json" 1
 printf 'Unix %s: пять проверок каталога, NFC/NFD и отказ при подмене ожидания\n' "$architecture"
 
-if [[ -n ${FUMA_PORTABLE_IMAGE:-} ]]; then
+if [[ -n ${FUMA_PORTABLE_IMAGE:-} || ${FUMA_UCD_JOURNAL:-} == 1 ]]; then
     simulators="$source_dir/.."
     bash "$simulators/подготовить-журнал-ucd.sh" "$output/journal.bin" "$output/queries.inc"
     awk '

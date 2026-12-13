@@ -385,6 +385,31 @@ typedef struct {
 
 // Выход не меняется при отказе. Смещения относятся к тому же тексту,
 // который сегментировал граф, и выражены в байтах UTF-8.
+typedef struct {
+    GraphemeEditBounds bounds;
+    uint32_t previous;
+    int seen, found_delete_end;
+} EditScan;
+
+static int scan_boundaries(Value offsets, uint32_t position, EditScan *scan) {
+    if (failed || offsets.kind != ARRAY) return 1;
+    for (uint32_t i = 0; i < offsets.count; ++i) {
+        const Value item = cells[offsets.data + i];
+        if (item.kind != INT || item.data < 0 || item.data > UINT32_MAX) return 1;
+        const uint32_t offset = (uint32_t)item.data;
+        if (scan->seen ? offset <= scan->previous : offset != 0) return 1;
+        if (offset < position) scan->bounds.previous = offset;
+        if (!scan->found_delete_end && offset >= position) {
+            scan->bounds.delete_end = offset;
+            scan->found_delete_end = 1;
+        }
+        if (offset > position && scan->bounds.next == position) scan->bounds.next = offset;
+        scan->previous = offset;
+        scan->seen = 1;
+    }
+    return 0;
+}
+
 static int edit_bounds_from_offsets(Value offsets, const uint32_t *points, uint32_t count,
                                     uint32_t position, GraphemeEditBounds *output) {
     uint32_t scalar_offset = 0;
@@ -394,24 +419,9 @@ static int edit_bounds_from_offsets(Value offsets, const uint32_t *points, uint3
     }
     if (scalar_offset != position) return 1;
     if (failed || offsets.kind != ARRAY || offsets.count == 0) return 1;
-    GraphemeEditBounds bounds = {position, position, position};
-    uint32_t previous = 0;
-    int found_delete_end = 0;
-    for (uint32_t i = 0; i < offsets.count; ++i) {
-        const Value item = cells[offsets.data + i];
-        if (item.kind != INT || item.data < 0 || item.data > UINT32_MAX) return 1;
-        const uint32_t offset = (uint32_t)item.data;
-        if ((i == 0 && offset != 0) || (i != 0 && offset <= previous)) return 1;
-        if (offset < position) bounds.previous = offset;
-        if (!found_delete_end && offset >= position) {
-            bounds.delete_end = offset;
-            found_delete_end = 1;
-        }
-        if (offset > position && bounds.next == position) bounds.next = offset;
-        previous = offset;
-    }
-    if (position > previous) return 1;
-    *output = bounds;
+    EditScan scan = {{position, position, position}, 0, 0, 0};
+    if (scan_boundaries(offsets, position, &scan) || position > scan.previous) return 1;
+    *output = scan.bounds;
     return 0;
 }
 
@@ -493,10 +503,54 @@ static Value editor_offsets(const PropertySpan *sources, const uint32_t *points,
     return path(segmented, UCD_KEY("границы-utf8"), 0);
 }
 
+// Состояние графа версии 1 содержит скаляры, постоянные строки и пару координат.
+// Между вызовами декодер переиспользует всю арену.
+static int stream_edit_bytes(const PropertySpan *sources, const unsigned char *bytes,
+                             uint32_t length, PropertyReader read_property, uint32_t position,
+                             GraphemeEditBounds *output) {
+    if (position > length || (position < length && (bytes[position] & 0xc0) == 0x80)) return 1;
+    EditScan scan = {{position, position, position}, 0, 0, 0};
+    Value saved[22], state = {0, 0, NIL};
+    uint32_t used = 0;
+    for (uint32_t start = 0; start < length;) {
+        uint32_t end = length - start > 64 ? start + 64 : length;
+        while (end < length && end > start && (bytes[end] & 0xc0) == 0x80) --end;
+        uint32_t points[MAX_STRING_SCALARS], count;
+        if (end == start || decode_editor_points(bytes + start, end - start, points, &count)) return 1;
+        cursor = used;
+        for (uint32_t n = 0; n < used; ++n) cells[n] = saved[n];
+        Value input = segment_input(sources, points, count, read_property, state, end == length, 1);
+        if (failed) return 1;
+        Value result = segment_stream_main(input);
+        if (scan_boundaries(path(result, UCD_KEY("границы-utf8"), 0), position, &scan)) return 1;
+        start = end;
+        if (start == length) break;
+        state = path(result, UCD_KEY("состояние"), 0);
+        if (failed || state.kind != OBJECT || state.count != 10) return 1;
+        used = 2 * state.count;
+        for (uint32_t n = 0; n < 2 * state.count; ++n) {
+            Value value = cells[state.data + n];
+            if (value.kind == ARRAY) {
+                if (value.count != 2 || used != 20) return 1;
+                saved[20] = cells[value.data];
+                saved[21] = cells[value.data + 1];
+                value.data = 20;
+                used = 22;
+            } else if (value.kind > TEXT) return 1;
+            saved[n] = value;
+        }
+        state.data = 0;
+    }
+    if (!scan.seen || scan.previous != length) return 1;
+    *output = scan.bounds;
+    return 0;
+}
+
 static int segment_edit_bytes(const PropertySpan *sources, const unsigned char *bytes,
                               uint32_t length, PropertyReader read_property, uint32_t position,
                               GraphemeEditBounds *output) {
     uint32_t points[MAX_EDIT_BYTES], count;
+    if (length > MAX_EDIT_BYTES) return stream_edit_bytes(sources, bytes, length, read_property, position, output);
     if (position > length || decode_editor_points(bytes, length, points, &count)) return 1;
     Value offsets = editor_offsets(sources, points, count, read_property);
     return edit_bounds_from_offsets(offsets, points, count, position, output);
@@ -718,6 +772,21 @@ static int check_segment_requests(const PropertySpan *sources, PropertyReader re
         edit.previous != 63 || edit.next != 66 || edit.delete_end != 66 ||
         segment_edit_bytes(sources, full_strip, sizeof(full_strip), read_property, 254, &edit) ||
         edit.previous != 253 || edit.next != 254 || edit.delete_end != 254)
+        return 1;
+    unsigned char document[516];
+    for (uint32_t i = 0; i < sizeof(document); ++i) document[i] = 'A';
+    for (uint32_t i = 254; i < 514; i += 2) {
+        document[i] = 0xcc;
+        document[i + 1] = 0x8a;
+    }
+    if (segment_edit_bytes(sources, document, sizeof(document), read_property, 256, &edit) ||
+        edit.previous != 253 || edit.next != 514 || edit.delete_end != 514 ||
+        !segment_edit_bytes(sources, document, sizeof(document), read_property, 255, &edit) ||
+        segment_edit_bytes(sources, document, sizeof(document), read_property, 514, &edit) ||
+        edit.previous != 253 || edit.next != 515 || edit.delete_end != 514)
+        return 1;
+    document[515] = 0xff;
+    if (!segment_edit_bytes(sources, document, sizeof(document), read_property, 1, &edit))
         return 1;
     long_cluster[64] = 'x';
     if (!segment_edit_bytes(sources, long_cluster, sizeof(long_cluster), read_property, 63, &edit))
