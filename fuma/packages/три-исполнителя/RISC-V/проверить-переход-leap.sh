@@ -281,10 +281,49 @@ FUMA_RV64_OUTPUT="$output/продолжение-диск" bash "$own/прове
     "$output/граф-диска.json" "$output/продолжение-эталоны.json" "$output/продолжение-ожидаемый-диск.raw" \
     "$output/продолжение-ввод.raw" "$output/несуществующий-лист.raw"
 
+perl -e '
+    my $reports = pack("Q<2", 3, 1);
+    my $journal = "FUMAINP2" . pack("Q<", length($reports) / 16) . $reports;
+    my $seed = pack("Q<3Ca4", 0, 1, 1, 4, "A\xcc\x8aC");
+    print $journal, "\0" x (512 - length($journal)), $seed, "\0" x (3584 - length($seed));
+' > "$output/внутри-графемы-ввод.raw"
+perl -0777 -pe '
+    my $snapshot = substr($_, 512, 512);
+    substr($snapshot, 468, 1) = chr(2);
+    substr($_, 1024, 512) = $snapshot;
+' "$output/внутри-графемы-ввод.raw" > "$output/внутри-графемы-ожидаемый-диск.raw"
+jq '.[-1]."ожидание"."конец" = {
+    "память": {"текст": "ÅC", "номер": 1, "начало": 1, "конец": 1}, "исход": "обычный-ввод"
+} | .[-1]."ожидание"."последний" = null' "$output/эталоны.json" > "$output/внутри-графемы-эталоны.json"
+FUMA_RV64_OUTPUT="$output/внутри-графемы-диск" bash "$own/проверить-выбор-кадра-ucd.sh" --журнал-leap \
+    "$output/граф-диска.json" "$output/внутри-графемы-эталоны.json" "$output/внутри-графемы-ожидаемый-диск.raw" \
+    "$output/внутри-графемы-ввод.raw" "$output/разорванный-utf8.raw"
+
+saved=("$output/внутри-графемы-диск"/rv64-ucd-catalog.*/повтор-1.raw)
+[[ ${#saved[@]} == 1 && -f ${saved[0]} ]]
+perl -0777 -pe '
+    my $reports = pack("Q<4", 2, 0x42, 3, 2) . pack("Q<L<2", 4, 2, 4);
+    my $journal = "FUMAINP2" . pack("Q<", length($reports) / 16) . $reports;
+    my $seed = substr($_, 1024, 512);
+    $_ = $journal . ("\0" x (512 - length($journal))) . $seed . ("\0" x 3072);
+' "${saved[0]}" > "$output/скалярная-правка-ввод.raw"
+perl -0777 -pe '
+    my $snapshot = substr($_, 512, 512);
+    substr($snapshot, 24, 5) = pack("Ca4", 3, "ABC\0");
+    substr($snapshot, 468, 1) = chr(3);
+    substr($_, 1024, 512) = $snapshot;
+' "$output/скалярная-правка-ввод.raw" > "$output/скалярная-правка-ожидаемый-диск.raw"
+jq '.[-1]."ожидание"."конец" = {
+    "память": {"текст": "ABC", "номер": 3, "начало": 2, "конец": 2}, "исход": "обычный-ввод"
+} | .[-1]."ожидание"."последний" = null' "$output/эталоны.json" > "$output/скалярная-правка-эталоны.json"
+FUMA_RV64_OUTPUT="$output/скалярная-правка-диск" bash "$own/проверить-выбор-кадра-ucd.sh" --журнал-leap \
+    "$output/граф-диска.json" "$output/скалярная-правка-эталоны.json" "$output/скалярная-правка-ожидаемый-диск.raw" \
+    "$output/скалярная-правка-ввод.raw" "$output/разорванный-utf8.raw"
+
 if [[ $# == 2 ]]; then
     prepared=$2
     (cd "$prepared" && shasum -c SHA256SUMS)
-    for scenario in смешанный аккорд листы продолжение; do
+    for scenario in смешанный аккорд листы продолжение внутри-графемы скалярная-правка; do
         original="$output/$scenario-ввод.raw"
         unix="$output/$scenario-unix.raw"
         apple="$output/$scenario-apple-vm.raw"
