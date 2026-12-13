@@ -559,13 +559,27 @@ final class ОкноВводаFUMOS: NSWindowController, NSWindowDelegate, NSApp
         }
     }
 
+    private struct КонтекстМодели: Encodable {
+        let схема = "fum.контекст-агента-fumos.1"
+        let редакцияЗапроса: Int
+        let редакцияХолста: Int
+        let внешниеКаналы = "не-подключены"
+
+        func сообщение() throws -> String {
+            let кодировщик = JSONEncoder()
+            кодировщик.outputFormatting = [.sortedKeys, .withoutEscapingSlashes]
+            return String(decoding: try кодировщик.encode(self), as: UTF8.self)
+        }
+    }
+
     private struct КвитанцияМодели: Codable {
         let идентификатор: String
         let sha256Входа: String
         var профиль: Int? = nil
         let провайдер: ModelProviderIdentity
 
-        var рисунки: Bool { профиль == 1 || профиль == 2 }
+        var рисунки: Bool { профиль == 1 || хранитВход }
+        var хранитВход: Bool { профиль == 2 || профиль == 3 }
     }
 
     private struct ЗаписьРезультата: Codable {
@@ -733,7 +747,7 @@ final class ОкноВводаFUMOS: NSWindowController, NSWindowDelegate, NSApp
                     }
                     try копия.сохранитьГрафХолста(граф, отпечаток: запись.sha256Графа)
                 }
-                if let модель = запись.квитанцияМодели, модель.профиль == 2,
+                if let модель = запись.квитанцияМодели, модель.хранитВход,
                    ресурсы.insert(модель.sha256Входа).inserted {
                     try журнал.скопироватьРесурс(адрес: модель.sha256Входа, в: копия, предел: 65_536)
                 }
@@ -774,7 +788,7 @@ final class ОкноВводаFUMOS: NSWindowController, NSWindowDelegate, NSApp
                 let до = запрос > 1 ? Data(try журнал.прочитать(запрос - 1).suffix(512)) : Self.пустойСнимок
                 let текстЗапроса = try Self.прочитатьСнимок(снимокЗапроса).текст
                 if let квитанция = запись.квитанцияМодели {
-                    if квитанция.профиль == 2 {
+                    if квитанция.хранитВход {
                         let байты = try журнал.ресурсХолста(адрес: квитанция.sha256Входа, предел: 65_536)
                         let задание = try ModelStepJSON.decodeRequest(байты)
                         let сообщения = задание.messages.filter { $0.role == .user }
@@ -783,6 +797,14 @@ final class ОкноВводаFUMOS: NSWindowController, NSWindowDelegate, NSApp
                               сообщения.count == 1,
                               сообщения[0].content.utf8.elementsEqual(текстЗапроса.utf8)
                         else { throw ПотокВводаFUMOS.Отказ.неверныйОтвет }
+                        if квитанция.профиль == 3 {
+                            let контекст = try КонтекстМодели(редакцияЗапроса: запрос,
+                                                             редакцияХолста: редакция - 1).сообщение()
+                            guard задание.messages.count == 3,
+                                  задание.messages[1].role == .system,
+                                  задание.messages[1].content.utf8.elementsEqual(контекст.utf8)
+                            else { throw ПотокВводаFUMOS.Отказ.неверныйОтвет }
+                        }
                     } else {
                         let задание = try Self.запросКМодели(текстЗапроса, идентификатор: квитанция.идентификатор,
                                                             провайдер: квитанция.провайдер, рисунки: квитанция.рисунки)
@@ -912,8 +934,10 @@ final class ОкноВводаFUMOS: NSWindowController, NSWindowDelegate, NSApp
     }
 
     private static func запросКМодели(_ текст: String, идентификатор: String,
-                                     провайдер: ModelProviderIdentity, рисунки: Bool = true) throws -> ModelStepRequest {
+                                     провайдер: ModelProviderIdentity, рисунки: Bool = true,
+                                     контекст: КонтекстМодели? = nil) throws -> ModelStepRequest {
         var сообщения = [["role": "user", "content": текст]]
+        if let контекст { сообщения.insert(["role": "system", "content": try контекст.сообщение()], at: 0) }
         if рисунки { сообщения.insert(["role": "system", "content": инструкцияРисунка], at: 0) }
         let вход: [String: Any] = [
             "schema_version": 1, "invocation_id": идентификатор,
@@ -935,7 +959,7 @@ final class ОкноВводаFUMOS: NSWindowController, NSWindowDelegate, NSApp
         let байты = try ModelStepJSON.encodeRequest(запрос)
         let адрес = try журнал?.сохранитьВходМодели(байты)
         return .init(идентификатор: запрос.invocationID, sha256Входа: адрес ?? ЖурналВводаFUMOS.адресРесурса(байты),
-            профиль: адрес == nil ? 1 : 2, провайдер: запрос.provider)
+            профиль: адрес == nil ? 1 : 3, провайдер: запрос.provider)
     }
 
     private func обновитьМодель(_ текст: String, повтор: Bool = false) {
@@ -948,10 +972,12 @@ final class ОкноВводаFUMOS: NSWindowController, NSWindowDelegate, NSApp
         задачаМодели = Task { [weak self] in
             do {
                 try await Task.sleep(for: .milliseconds(750))
+                guard self?.редакцияЗапроса == запрос, self?.редакцияХолста == основание else { return }
                 self?.показатьСостояниеCodex("Codex готовит ответ…")
+                let контекст = КонтекстМодели(редакцияЗапроса: запрос, редакцияХолста: основание)
                 @MainActor func новоеЗадание() throws -> ModelStepRequest {
                     try Self.запросКМодели(текст, идентификатор: UUID().uuidString.lowercased(),
-                                          провайдер: модельХолста.provider)
+                                          провайдер: модельХолста.provider, контекст: контекст)
                 }
                 var задание = try новоеЗадание()
                 let ответ: ModelStepResponse
@@ -1550,7 +1576,8 @@ final class ОкноВводаFUMOS: NSWindowController, NSWindowDelegate, NSApp
             let провайдер = try JSONDecoder().decode(ModelProviderIdentity.self, from:
                 Data(#"{"kind":"test","id":"fixture","model":"test","runtime":"local"}"#.utf8))
             let id = UUID().uuidString.lowercased()
-            let вход = try Self.запросКМодели(полоса.string, идентификатор: id, провайдер: провайдер)
+            let вход = try Self.запросКМодели(полоса.string, идентификатор: id, провайдер: провайдер,
+                контекст: .init(редакцияЗапроса: редакцияЗапроса, редакцияХолста: редакцияХолста))
             let вызов = try сохранитьВходМодели(вход)
             let ответ = try await предъявитьТекстАгента(
                 "FUMA1 [[[0,100,100],[1,600,100],[1,600,400],[1,100,400],[3]]]",

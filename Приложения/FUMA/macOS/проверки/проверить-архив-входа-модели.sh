@@ -35,10 +35,16 @@ else
 fi
 printf 'FUMA:UNIX:CANVAS:DRAW:OK\n' | cmp - "$output/первый.stdout"
 record=холст-00000000000000000001.json
-hash=$(jq -er '."квитанцияМодели" | select(."профиль" == 2) | ."sha256Входа" | select(test("^sha256:[0-9a-f]{64}$")) | ltrimstr("sha256:")' "$history/$record")
+hash=$(jq -er '."квитанцияМодели" | select(."профиль" == 3) | ."sha256Входа" | select(test("^sha256:[0-9a-f]{64}$")) | ltrimstr("sha256:")' "$history/$record")
 resource="ресурс-холста-$hash"
 printf '%s\n' "$hash" | cmp <(shasum -a 256 "$history/$resource" | cut -d' ' -f1) -
-jq -e --arg expected "$expected" '.messages | any(.role == "user" and .content == $expected)' "$history/$resource" >/dev/null
+jq -e --arg expected "$expected" --argjson request "$(jq -er '."пакет"."предложение"."запрос"' "$history/$record")" '
+    .messages as $messages |
+    ($messages | any(.role == "user" and .content == $expected)) and
+    ($messages | map(select(.role == "system") | .content | fromjson?)
+        | any(."схема" == "fum.контекст-агента-fumos.1" and ."редакцияЗапроса" == $request
+            and ."редакцияХолста" == 0 and ."внешниеКаналы" == "не-подключены"))
+' "$history/$resource" >/dev/null
 shasum -a 256 "$history/$record" "$history/$resource" > "$output/до.sha256"
 run_editor "$history" > "$output/повтор.stdout"
 shasum -a 256 "$history/$record" "$history/$resource" | cmp - "$output/до.sha256"
@@ -124,22 +130,49 @@ jq --arg hash "sha256:$changed" '."квитанцияМодели"."sha256Вхо
     "$history/$record" > "$output/чужой-запрос/$record"
 expect_refusal чужой-запрос
 
+cp -R "$history" "$output/чужая-ревизия"
+jq -cj '.messages[1].content |= (fromjson | ."редакцияЗапроса" += 1 | tojson)' \
+    "$history/$resource" > "$output/чужая-ревизия/изменённый-вход"
+changed=$(shasum -a 256 "$output/чужая-ревизия/изменённый-вход" | cut -d' ' -f1)
+mv "$output/чужая-ревизия/изменённый-вход" "$output/чужая-ревизия/ресурс-холста-$changed"
+jq --arg hash "sha256:$changed" '."квитанцияМодели"."sha256Входа" = $hash' \
+    "$history/$record" > "$output/чужая-ревизия/$record"
+expect_refusal чужая-ревизия
+
 cp -R "$history" "$output/прежний-профиль"
 rm "$output/прежний-профиль/$resource"
-jq '."квитанцияМодели"."профиль" = 1' "$history/$record" > "$output/прежний-профиль/$record"
-run_editor "$output/прежний-профиль" > "$output/прежний-профиль.stdout"
-cmp "$output/первый.stdout" "$output/прежний-профиль.stdout"
+jq -cSj 'del(.messages[1])' "$history/$resource" > "$output/прежний-вход"
+legacy=$(shasum -a 256 "$output/прежний-вход" | cut -d' ' -f1)
+for profile in 2 1; do
+    jq --arg hash "sha256:$legacy" --argjson profile "$profile" \
+        '."квитанцияМодели" |= (."профиль" = $profile | ."sha256Входа" = $hash)' \
+        "$history/$record" > "$output/прежний-профиль/$record"
+    if [[ $profile == 2 ]]; then
+        cp "$output/прежний-вход" "$output/прежний-профиль/ресурс-холста-$legacy"
+    else
+        rm "$output/прежний-профиль/ресурс-холста-$legacy"
+    fi
+    run_editor "$output/прежний-профиль" > "$output/прежний-профиль.stdout"
+    cmp "$output/первый.stdout" "$output/прежний-профиль.stdout"
+done
 if [[ ${3:-} == --codex ]]; then
     rounds="$output/два-запроса"
     mkdir -m 700 "$rounds"
     "$1/Contents/MacOS/fum-text-window" --проверить-агента-fumos-unix --история "$rounds" > "$output/два-запроса.stdout"
     printf 'FUMA:UNIX:CANVAS:CODEX:OK\n' | cmp - "$output/два-запроса.stdout"
     jq -es 'length == 2 and
-        all(.[]; ."квитанцияМодели"."профиль" == 2) and
+        all(.[]; ."квитанцияМодели"."профиль" == 3) and
         ([.[]."квитанцияМодели"."sha256Входа"] | unique | length) == 2' "$rounds"/холст-*.json >/dev/null
     for record in "$rounds"/холст-*.json; do
         digest=$(jq -er '."квитанцияМодели"."sha256Входа" | select(test("^sha256:[0-9a-f]{64}$")) | ltrimstr("sha256:")' "$record")
         printf '%s\n' "$digest" | cmp <(shasum -a 256 "$rounds/ресурс-холста-$digest" | cut -d' ' -f1) -
+        request=$(jq -er '."пакет"."предложение"."запрос"' "$record")
+        canvas=$(jq -er '."редакция" - 1' "$record")
+        jq -e --argjson request "$request" --argjson canvas "$canvas" '
+            .messages[1] | select(.role == "system") | .content | fromjson |
+            ."редакцияЗапроса" == $request and ."редакцияХолста" == $canvas and
+            ."внешниеКаналы" == "не-подключены"
+        ' "$rounds/ресурс-холста-$digest" >/dev/null
     done
     shasum -a 256 "$rounds"/холст-*.json "$rounds"/ресурс-холста-* > "$output/два-запроса.sha256"
     "$editor" --проверить-восстановление-агента-fumos-unix --история "$rounds" > "$output/повтор-двух.stdout"
