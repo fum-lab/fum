@@ -2,7 +2,7 @@
 set -euo pipefail
 probe=$1
 empty='{}'
-graph="$(dirname "$0")/навигация.json"
+graph=${2:-"$(dirname "$0")/навигация.json"}
 state='{
   "читатель":"a","область":"doc","ревизия":12,
   "корни":{"холст":"c","исполнение":"f"},

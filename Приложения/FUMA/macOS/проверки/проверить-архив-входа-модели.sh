@@ -4,6 +4,9 @@ set -euo pipefail
 [[ $# == 2 || ( $# == 3 && $3 == --codex ) ]] || exit 64
 [[ $1 == /*.app && $2 == /* && ! -e $2 && ! -L $2 ]] || exit 64
 codesign --verify --deep --strict "$1"
+navigation="$1/Contents/Resources/fuma/packages/источники-состояния/навигация.json"
+[[ -f "$navigation" && ! -L "$navigation" ]]
+jq -e '."идентификатор" == "навигация-состояния"' "$navigation" >/dev/null
 editor="$1/Contents/MacOS/fum-text-window"
 mkdir -m 700 "$2"
 output=$(cd "$2" && pwd -P)
