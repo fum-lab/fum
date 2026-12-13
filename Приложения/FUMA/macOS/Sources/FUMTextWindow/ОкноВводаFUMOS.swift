@@ -1858,14 +1858,22 @@ final class ОкноВводаFUMOS: NSWindowController, NSWindowDelegate, NSApp
 
     func проверитьИсториюРисунка() async throws {
         if редакцияХолста == 1 {
-            for часть in [" Explain.", " Read the previous drawing."] {
+            for часть in [" Explain.", " Move only the triangle down by 60."] {
                 полоса.вставить(часть)
                 await обработка?.value
                 await задачаМодели?.value
             }
         }
-        guard редакцияХолста == 3, редакцияРисунка == 1, текстРезультатаХолста == "READ-OK",
-              запросХолста == редакцияЗапроса else { throw ПотокВводаFUMOS.Отказ.неверныйОтвет }
+        guard редакцияХолста == 3, редакцияРисунка == 3, текстРезультатаХолста == nil,
+              запросХолста == редакцияЗапроса,
+              let кадр = результатХолста.image?.cgImage(forProposedRect: nil, context: nil, hints: nil),
+              кадр.width == 720, кадр.height == 480, кадр.bitsPerPixel == 32,
+              let данные = кадр.dataProvider?.data else { throw ПотокВводаFUMOS.Отказ.неверныйОтвет }
+        let карта = данные as Data
+        guard карта[30 * кадр.bytesPerRow + 34 * 4] == 0,
+              карта[90 * кадр.bytesPerRow + 34 * 4] == 255,
+              карта[240 * кадр.bytesPerRow + 360 * 4] == 255
+        else { throw ОтказПробыРисунка.контрольныеПиксели }
     }
 
     func проверитьРисунокАгента(живой: Bool, предъявление: Bool = false) async throws {

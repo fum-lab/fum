@@ -13,14 +13,19 @@ set -euo pipefail
 if [[ $1 == --version ]]; then printf '%s\n' 'codex-cli 0.177.1'; exit; fi
 root="${0%/*}"
 input=$(cat)
-if [[ $input == *'Read the previous drawing.'* ]]; then
+if [[ $input == *'Move only the triangle down by 60.'* ]]; then
     if mkdir "$root/read" 2>/dev/null; then
         answer='FUMAREAD ["история","рисунок"]'
         echo история >> "$root/calls"
     else
         [[ $input == *'600,400'* && $input == *'100,400'* ]] || exit 67
-        answer=READ-OK
-        echo прочитан >> "$root/calls"
+        answer=$(jq -rn --arg input "$input" '
+            $input | [scan("FUMA1 [0-9,\\[\\] ]+")] |
+            map(ltrimstr("FUMA1 ") | fromjson? | select(length==2)) |
+            if length!=1 then error("scene") else .[0] end |
+            .[1] |= map(if length==3 then .[2]+=60 else . end) |
+            "FUMA1 " + tojson')
+        echo изменён >> "$root/calls"
     fi
 elif [[ $input == *'Explain.'* ]]; then
     answer=TEXT
@@ -30,7 +35,7 @@ elif mkdir "$root/first" 2>/dev/null; then
     echo выбор >> "$root/calls"
 else
     [[ $input == *'наблюдение'* && $input == *'значение'* && $input == *'пусто'* ]] || exit 66
-    answer='FUMA1 [[[0,100,100],[1,600,100],[1,600,400],[1,100,400],[3]]]'
+    answer='FUMA1 [[[0,100,100],[1,600,100],[1,600,400],[1,100,400],[3]],[[0,24,20],[1,84,20],[1,24,60],[3]]]'
     echo результат >> "$root/calls"
 fi
 printf '%s\n' '{"type":"thread.started","thread_id":"synthetic"}' '{"type":"turn.started"}'
@@ -52,8 +57,20 @@ printf 'выбор\nрезультат\n' | cmp - "$probe/calls"
 for round in live replay; do
     "$editor" --проверить-историю-рисунка-codex --история "$probe/live" > "$probe/$round.stdout"
     printf 'FUMA:UNIX:CANVAS:HISTORY:OK\n' | cmp - "$probe/$round.stdout"
-    printf 'выбор\nрезультат\nтекст\nистория\nпрочитан\n' | cmp - "$probe/calls"
+    printf 'выбор\nрезультат\nтекст\nистория\nизменён\n' | cmp - "$probe/calls"
 done
 jq -e '."квитанцияМодели"."путьЧтения" == ["история","рисунок"]' "$probe/live/холст-00000000000000000003.json"
 "$editor" --скопировать-историю-fumos-unix "$probe/live" "$probe/copy"
 diff -qr "$probe/live" "$probe/copy"
+
+scene() {
+    local address
+    address=$(jq -er '."квитанцияМодели"."адресСцены"|strings|ltrimstr("sha256:")' "$probe/live/холст-0000000000000000000$1.json")
+    jq -ce '."команды"|ltrimstr("FUMA1 ")|fromjson' "$probe/live/ресурс-холста-$address"
+}
+before=$(scene 1)
+after=$(scene 3)
+jq -en --argjson before "$before" --argjson after "$after" '
+    ($before|length)==2 and ($after|length)==2 and $before[0]==$after[0] and
+    $before[1]==[[0,24,20],[1,84,20],[1,24,60],[3]] and
+    $after[1]==[[0,24,80],[1,84,80],[1,24,120],[3]]'
