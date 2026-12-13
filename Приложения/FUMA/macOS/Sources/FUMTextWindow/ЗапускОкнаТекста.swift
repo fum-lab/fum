@@ -17,6 +17,22 @@ enum ЗапускОкнаТекста {
 
     @MainActor static func main() async {
         let аргументы = Array(CommandLine.arguments.dropFirst())
+        if аргументы.first == "--разобрать-url" {
+            do {
+                guard аргументы.count == 2,
+                      let ресурс = Bundle.main.url(forResource: "адрес", withExtension: "json",
+                          subdirectory: "fuma/packages/разбор-url") else { throw ОтказИстории.неверныйВход }
+                let граф = try ОпределениеОператора.разобрать(Data(contentsOf: ресурс))
+                let вход = try JSONEncoder().encode(["байты": Array(аргументы[1].utf8)])
+                let итог = try AutomationExecutor.выполнить(граф, вход: .текст(String(decoding: вход, as: UTF8.self)))
+                guard case .текст(let ответ) = итог.результат else { throw ОтказИстории.неверныйВход }
+                print(ответ)
+            } catch {
+                FileHandle.standardError.write(Data("Разбор URL FUMA: \(error)\n".utf8))
+                exit(2)
+            }
+            return
+        }
         if аргументы.first == "--импортировать-ресурс-холста-fumos-unix" {
             do {
                 guard аргументы.count == 4, аргументы[1].hasPrefix("/"), аргументы[2] == "--история",

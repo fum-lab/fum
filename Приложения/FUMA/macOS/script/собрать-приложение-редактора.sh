@@ -10,6 +10,7 @@ git_read() {
 mac=Приложения/FUMA/macOS
 font=Приложения/FUMA/Операторы/Шрифт/Ресурсы
 packages=Приложения/FUMA/Packages
+url_graph=fuma/packages/разбор-url
 font_metrics_source=Прототипы/память-структурирующих-операторов/Sources/FUMStructuringOperatorMemory/Определения/метрики-ttf.json
 font_metrics_resource=fuma/packages/метрики-ttf/определение.json
 resources=(
@@ -38,6 +39,7 @@ unix_replay_sources=(
 
 sources_to_build=(
     "${unix_replay_sources[@]}"
+    "$url_graph"/{адрес.mjs,поле.json}
     "$mac/Package.swift" "$mac/Sources" "$mac/Tests" "$mac/Xcode/FUM-Text-Editor-Info.plist"
     Приложения/FUMA/Выпуски/SwiftPM/arm64-apple-macos27.3/Modules
     Прототипы/{память-структурирующих-операторов,чистый-модельный-шаг}
@@ -152,6 +154,10 @@ fi
 for path in "${resources[@]}"; do
     [[ -f "$contents/Resources/$path" && ! -L "$contents/Resources/$path" ]]
 done
+
+url_resource="$contents/Resources/$url_graph"
+mkdir -p "$url_resource"
+node "$sources/$url_graph/адрес.mjs" > "$url_resource/адрес.json"
 
 build_sources=$sources
 scratch=$sources/$mac/.build

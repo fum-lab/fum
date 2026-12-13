@@ -1,11 +1,11 @@
 #!/bin/bash
 set -euo pipefail
-runner=${1:?Нужен путь к ПроверкаТранслитерации}
+runner=${1:?Нужен путь к ПроверкаТранслитерации или fum-text-window}
 work=${2:?Нужен новый каталог проверки}
 dir=$(cd "$(dirname "$0")" && pwd -P)
 mkdir "$work"
 case ${3:-поле} in
-  адрес|гости)
+  адрес|гости|пакет)
     node "$dir/адрес.mjs" > "$work/адрес.json"
     graph="$work/адрес.json"
     jq -e 'map({"вход":{"байты":(.["байты"] // (.["адрес"] | if test("^[ -~]*$") then explode else error("Нужны байты") end))}, "ожидание":.["ожидание"]})' "$dir/адреса.json" > "$work/случаи.json"
@@ -50,6 +50,24 @@ verify(){
     else [range($c|length) as $i | select($c[$i]["ожидание"]!=$a[$i]) | [$c[$i],$a[$i]]] |
     if length==0 then ($a|length) else error(.[0]|tojson) end end'
 }
+if [[ ${3:-} == пакет ]]; then
+    node --input-type=module - "$runner" "$work/случаи.json" <<'JS' | verify
+import {execFileSync} from 'node:child_process';
+import {readFileSync} from 'node:fs';
+
+const [runner, cases] = process.argv.slice(2);
+const decoder = new TextDecoder('utf-8', {fatal: true});
+const results = JSON.parse(readFileSync(cases)).map(({вход}) => {
+  const address = decoder.decode(Uint8Array.from(вход.байты));
+  return JSON.parse(execFileSync(runner, ['--разобрать-url', address], {
+    encoding: 'utf8',
+    timeout: 5000,
+  }));
+});
+console.log(JSON.stringify(results));
+JS
+    exit 0
+fi
 "$runner" FUMA "$graph" "$work/входы.json" 1 |
   jq -ce '[.["результаты"][] | .["наблюдение"]["результат"]["значение"]|fromjson]' | verify
 bash "$dir/../../../Приложения/FUMA/Операторы/Лингвистика/Транслитерация-строки/скомпилировать.sh" "$(dirname "$runner")" "$work/swift" "$graph"
