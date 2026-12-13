@@ -52,6 +52,10 @@ for order in 124 142 214 241 412 421 return; do
         cmp <(tail -c 3584 "$output/124/replay.raw") <(tail -c 3584 "$case_dir/replay.raw")
         expect_rejection "$case_dir" 'Ожидалось семь отчётов аккорда и контрольного символа'
     else
+        {
+            printf '7 '
+            dd if="$case_dir/input.raw" bs=16 skip=1 count=7 2>/dev/null | shasum -a 256 | cut -d' ' -f1
+        } > "$case_dir/live.raw.hid.sha256"
         bash "$check" --vz-проверить-аккорд-сеанса "$case_dir" ${rv64[@]+"${rv64[@]}"} |
             cmp <(printf 'FUMA:VZ:CHORD:OK\n') -
     fi
@@ -75,3 +79,13 @@ for fault in разошедшийся-диск неверный-снимок; do
     fi
     printf 'FUMA:VZ:CHORD:SYNTHETIC:%s:OK\n' "$fault"
 done
+
+case_dir="$output/неверные-отчёты-окна"
+mkdir "$case_dir"
+for disk in seed live replay unix; do
+    cp "$output/124/$disk.raw" "$case_dir/$disk.raw"
+done
+cp "$output/124/live.raw.hid.sha256" "$case_dir/live.raw.hid.sha256"
+printf '6' | dd of="$case_dir/live.raw.hid.sha256" bs=1 count=1 conv=notrunc 2>/dev/null
+expect_rejection "$case_dir" 'Отпечаток отчётов окна Apple VM не совпал с журналом гостя.'
+printf 'FUMA:VZ:CHORD:SYNTHETIC:неверные-отчёты-окна:OK\n'

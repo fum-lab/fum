@@ -1,5 +1,6 @@
 import AppKit
 import Carbon.HIToolbox
+import CryptoKit
 import IOKit.hidsystem
 import os
 import Virtualization
@@ -726,6 +727,13 @@ struct KeyboardProbe {
                 throw ProbeError.timeout
             }
             try await Task.sleep(for: .milliseconds(20))
+        }
+        if mixed, let disk {
+            let reports = device.receivedReports
+            let digest = SHA256.hash(data: reports).map { String(format: "%02x", $0) }.joined()
+            let encoded = "\(reports.count / 16) \(digest)\n"
+            let evidence = disk.appendingPathExtension("hid.sha256")
+            try Data(encoded.utf8).write(to: evidence, options: .atomic)
         }
         print("FUMA:VZ:HID:OK")
     }

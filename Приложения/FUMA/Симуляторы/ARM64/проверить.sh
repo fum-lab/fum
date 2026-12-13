@@ -346,6 +346,14 @@ run_live_vz_session() {
     fi
 }
 
+check_vz_report_fingerprint() {
+    local disk=$1 count=$2
+    {
+        printf '%s ' "$count"
+        dd if="$disk" bs=16 skip=1 count="$count" 2>/dev/null | shasum -a 256 | cut -d' ' -f1
+    } | cmp -s - "$disk.hid.sha256"
+}
+
 live_vz_files=(window vz guest.Image seed.raw option-keyboard.json)
 
 run_scenario() {
@@ -399,6 +407,13 @@ case "${1:-}" in
                          . $snapshot . ("\0" x 2560);
             die "Снимок не совпадает с одним LF и символом x\n" unless $live eq $expected;
         ' "$session/seed.raw" "$session/live.raw" || exit 65
+        evidence="$session/live.raw.hid.sha256"
+        if [[ -e $evidence || -L $evidence ]]; then
+            if ! check_vz_report_fingerprint "$session/live.raw" 7; then
+                printf 'Отпечаток отчётов окна Apple VM не совпал с журналом гостя.\n' >&2
+                exit 65
+            fi
+        fi
         if [[ $# == 3 ]]; then
             scratch=$(mktemp -d "$output/повтор-аккорда-rv64.XXXXXXXX")
             cp "$session/seed.raw" "$scratch/rv64.raw"
@@ -5689,6 +5704,9 @@ case "${1:-}" in
         [[ $status == 4 && ! -s "$scratch/invalid.stdout" ]]
         printf 'FUMA:VZ:TIMEOUT\n' | cmp - "$scratch/invalid.stderr"
         cmp "$scratch/invalid-expected.raw" "$scratch/invalid.raw"
+        check_vz_report_fingerprint "$scratch/live.raw" 13
+        check_vz_report_fingerprint "$scratch/empty.raw" 0
+        check_vz_report_fingerprint "$resumed/live.raw" 5
         if [[ $# == 2 ]]; then
             jq -cn --arg image "$(shasum -a 256 < "$output/$stem.Image" | cut -d' ' -f1)" \
                 --arg first "$(shasum -a 256 < "$scratch/live.raw" | cut -d' ' -f1)" \
