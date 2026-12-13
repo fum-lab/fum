@@ -496,6 +496,25 @@ func проверитьРедактор(_ сеанс: inout СеансПрове
           let запись = итог["version"] else { throw ОтказПроверки.результат("восстановление: до \(кадрДоПравки), после \(итог["frame"] ?? "нет кадра"), исход \(итог["outcome"] ?? "нет исхода")") }
     let версия = try JSONDecoder().decode(СсылкаНаВерсиюFUMA.self, from: JSONSerialization.data(withJSONObject: запись))
     _ = try сеанс.инструмент("editor_restore_selection", замена, ожидаетсяОтказ: true)
+    let устаревшийКонтекст = try сеанс.инструмент("editor_test_attention_context", запросКонтекста, ожидаетсяОтказ: true)
+    guard устаревшийКонтекст["structuredContent"] == nil,
+          (устаревшийКонтекст["content"] as? [Объект])?.first?["text"] as? String == "Контекст по указанной ревизии недоступен",
+          let новаяРевизия = итог["revision"] as? Объект else {
+        throw ОтказПроверки.результат("устаревшая ревизия контекста после правки")
+    }
+    let новая = try JSONDecoder().decode(РевизияРедактораFUMA.self,
+        from: JSONSerialization.data(withJSONObject: новаяРевизия))
+    let новыйКонтекст = try сеанс.инструмент("editor_test_attention_context", ["revision": новаяРевизия])
+    guard новая != ожидаемая, новая.сеанс == ожидаемая.сеанс,
+          let новыйBase64 = новыйКонтекст["context"] as? String,
+          let новыеБайты = Data(base64Encoded: новыйBase64),
+          новыеБайты != байты else { throw ОтказПроверки.результат("новая ревизия контекста") }
+    let новыйПакет = try JSONDecoder().decode(ПодготовленныйКонтекстВниманияFUMA.self, from: новыеБайты)
+    let новыйSHA256 = SHA256.hash(data: новыеБайты).map { String(format: "%02x", $0) }.joined()
+    guard новыйПакет.ревизия == новая, новыйКонтекст["sha256"] as? String == новыйSHA256,
+          новыйПакет.ответы.map(\.раздел) == пакет.ответы.map(\.раздел),
+          новыйПакет.внешниеКаналы == .неПодключены else { throw ОтказПроверки.результат("границы нового контекста") }
+    print("Контекст прежней ревизии отклонён после правки. Контекст новой ревизии прочитан.")
     var свидетельство: (Int, String, Int, Int)?
     var указаниеИзОкна: (РевизияРедактораFUMA, Объект, [String: [String]])?
     if нуженПоказ {
