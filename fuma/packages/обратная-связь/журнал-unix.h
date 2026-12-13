@@ -59,7 +59,40 @@ static int confirm(int64_t address, int64_t attempt, const char *temp, int injec
     return printf("%lld\n", (long long)address) < 0 || fflush(stdout);
 }
 
-typedef struct { int64_t id, parent, cause; int payload; } Entry;
+typedef struct { int64_t id, parent, cause; int payload, tag; uint32_t units[4]; } Entry;
+
+enum { INITIAL = 252, GRANT = 253 };
+
+static int allocate_units(uint32_t remaining[4], const uint32_t units[4], int64_t revision) {
+    cursor = 0;
+    Value input = reserve(ARRAY, 2), root = reserve(ARRAY, 1);
+    if (failed) return 5;
+    cells[root.data] = (Value){1, 0, INT};
+    for (int i = 0; i < 2; ++i) {
+        Value row = reserve(ARRAY, 4), amounts = reserve(ARRAY, 4);
+        if (failed) return 5;
+        cells[input.data + i] = row;
+        cells[row.data] = root;
+        cells[row.data + 1] = (Value){revision, 0, INT};
+        cells[row.data + 2] = (Value){i ? 1 : 7, 0, INT};
+        cells[row.data + 3] = amounts;
+        for (int j = 0; j < 4; ++j)
+            cells[amounts.data + j] = (Value){i ? units[j] : remaining[j], 0, INT};
+    }
+    Value result = delegate_budget(input);
+    if (failed || result.kind != ARRAY || result.count != 2) return 5;
+    if (cells[result.data + 1].kind == NIL) return 11;
+    Value parent = cells[result.data];
+    if (parent.kind != ARRAY || parent.count != 4) return 5;
+    Value next = cells[parent.data + 3];
+    if (next.kind != ARRAY || next.count != 4) return 5;
+    for (int i = 0; i < 4; ++i) {
+        Value v = cells[next.data + i];
+        if (v.kind != INT || v.data < 0 || v.data > remaining[i]) return 5;
+        remaining[i] = (uint32_t)v.data;
+    }
+    return 0;
+}
 
 static int64_t positive(const char *text) {
     char *end;
@@ -78,9 +111,13 @@ static int decode_entry(const unsigned char *bytes, size_t n, Entry *entry) {
     int bad = 0;
     *entry = (Entry){.payload = bytes[n - 1]};
     if (n > 1) {
-        bad = bytes[0] != (n == 10 ? 255 : 254);
+        if (n == 26 && (bytes[0] == INITIAL || bytes[0] == GRANT)) {
+            entry->tag = bytes[0];
+            for (int i = 0; i < 16; ++i)
+                entry->units[i/4] = entry->units[i/4] * 256 + bytes[9+i];
+        } else bad = bytes[0] != (n == 10 ? 255 : 254);
         int64_t *fields[] = {&entry->id, &entry->parent, &entry->cause};
-        for (size_t j = 0; j < (n - 2) / 8; ++j) {
+        for (size_t j = 0; j < (entry->tag ? 1 : (n - 2) / 8); ++j) {
             uint64_t value = 0;
             for (int i = 1; i <= 8; ++i) value = value * 256 + bytes[8 * j + i];
             if (!value || value > INT64_MAX) bad = 1;
@@ -215,19 +252,31 @@ int main(int argc, char **argv) {
         if (close(fd) || image == MAP_FAILED) return 4;
         argc -= 3;
         argv += 3;
-        if (argc > 1 && argc != 4 && argc != 6) return 2;
+        if (argc > 1 && argc != 4 && argc != 6 && argc != 8 &&
+            !(argc == 2 && !strcmp(argv[1], "--balance"))) return 2;
     }
     packing = argc == 2 && !strcmp(argv[1], "--pack");
     if (packing) argc = 1;
-    int history = (image && argc == 1) || (argc == 2 && !strcmp(argv[1], "--history"));
-    if (argc > 6 || argc == 5 || (!history && argc > 1 && (strlen(argv[1]) != 1 || *argv[1] < 'A' || *argv[1] > 'Z'))) return 2;
+    int balance = argc == 2 && !strcmp(argv[1], "--balance");
+    if (balance) argc = 1;
+    int history = (!balance && image && argc == 1) || (argc == 2 && !strcmp(argv[1], "--history"));
+    if (argc > 8 || argc == 7 || argc == 5 || (!history && argc > 1 && (strlen(argv[1]) != 1 || *argv[1] < 'A' || *argv[1] > 'Z'))) return 2;
     char temp[] = ".pending-XXXXXX";
     int writing = argc > 1 && !history;
     const char *mode = argc >= 3 ? argv[2] : "append";
+    uint32_t remaining[4] = {0}, units[4] = {0};
+    int budget = 0, init = !strcmp(mode, "init");
+    int tag = argc == 8 ? (init ? INITIAL : GRANT) : 0;
+    if (init && !tag) return 2;
+    if (tag) for (int i = 0; i < 4; ++i) {
+        int64_t value = positive(argv[4+i]);
+        if (value > UINT32_MAX || (!value && strcmp(argv[4+i], "0"))) return 2;
+        units[i] = (uint32_t)value;
+    }
     const char *wait = NULL;
     if (!strcmp(mode, "wait")) wait = argv[1];
     else if (!strcmp(mode, "wait-A") || !strcmp(mode, "wait-B")) wait = mode + 5;
-    else if (strcmp(mode, "append") && strcmp(mode, "sync-error") &&
+    else if (!init && strcmp(mode, "append") && strcmp(mode, "sync-error") &&
              strcmp(mode, "lost") && strcmp(mode, "reserved") && strcmp(mode, "stop")) return 2;
     int64_t id = argc >= 4 ? positive(argv[3]) : 0, found = 0;
     int64_t parent = argc == 6 ? positive(argv[4]) : 0;
@@ -250,18 +299,24 @@ int main(int argc, char **argv) {
             int invalid = mapped ? mapped_entry(address, &entry) : read_entry(fd, &entry, packing);
             if ((!mapped && close(fd)) || invalid) return 4;
             if (!verify_cause(address, entry.parent, entry.cause)) return 9;
+            if (address == 1 && entry.tag == INITIAL) {
+                budget = 1;
+                memcpy(remaining, entry.units, sizeof remaining);
+            } else if (budget) {
+                if (entry.tag != GRANT || allocate_units(remaining, entry.units, address - 2)) return 4;
+            } else if (entry.tag) return 4;
             int payload = entry.payload;
             int64_t stored = entry.id;
             if (history && printf("%" PRId64 " %" PRId64 " %" PRId64 " %c\n",
                                   stored, entry.parent, entry.cause, payload) < 0) return 4;
             if (writing && id) {
-                if (id == stored && (entry.parent != parent || entry.cause != cause)) return 9;
+                if (id == stored && (tag != entry.tag || memcmp(units, entry.units, sizeof units) || entry.parent != parent || entry.cause != cause)) return 9;
                 int64_t fact[] = {id, stored, *argv[1], payload, found, address};
                 Value match = apply_fact(fact, match_operation);
                 if (failed || match.kind != INT || match.data < 0 || match.data > address) return 9;
                 found = match.data;
             }
-            if (!writing && !packing && !history && printf("%c\n", payload) < 0) return 4;
+            if (!writing && !balance && !packing && !history && printf("%c\n", payload) < 0) return 4;
         }
         cursor = 0;
         int64_t decision = state;
@@ -277,16 +332,34 @@ int main(int argc, char **argv) {
             ++address;
             continue;
         }
+        if (balance) {
+            if (!budget || decision != -1) return 11;
+            return printf("%u %u %u %u\n", remaining[0], remaining[1], remaining[2], remaining[3]) < 0 || fflush(stdout);
+        }
         if (!writing) return decision != -1 || fflush(stdout);
         if (decision != address) return 5;
         if (found) return confirm(found, 0, staged ? temp : NULL, 0);
+        if (budget) {
+            if (tag != GRANT) return 11;
+            uint32_t trial[4];
+            memcpy(trial, remaining, sizeof trial);
+            int result = allocate_units(trial, units, address - 2);
+            if (result) {
+                if (staged) unlink(temp);
+                return result;
+            }
+        } else if (tag && (tag != INITIAL || address != 1)) return 11;
         if (!staged) {
             if (!verify_cause(address, parent, cause)) return 9;
             unsigned char record[26] = {parent ? 254 : 255};
-            int length = parent ? 26 : id ? 10 : 1;
+            int length = (parent || tag) ? 26 : id ? 10 : 1;
             int64_t fields[] = {id, parent, cause};
             for (int j = 0; j < (length - 1) / 8; ++j)
                 for (int i = 1; i <= 8; ++i) record[8*j+i] = (unsigned char)(fields[j] >> (8*(8-i)));
+            if (tag) {
+                record[0] = tag;
+                for (int i = 0; i < 16; ++i) record[9+i] = (unsigned char)(units[i/4] >> (24 - 8*(i%4)));
+            }
             record[length - 1] = *argv[1];
             int pending = mkstemp(temp);
             if (pending < 0 || write(pending, record, length) != length ||

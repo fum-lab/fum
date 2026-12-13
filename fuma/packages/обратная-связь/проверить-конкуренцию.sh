@@ -65,6 +65,44 @@ for first in A B; do
     [[ ! -s 8.entry && ! -e 9.entry ]] || exit 1
     cd ..
 done
+for winner in A B; do
+    mkdir "quota-$winner"
+    cd "quota-$winner"
+    ../journal R init 100 100 80 4 500 > root
+    ../journal A wait 101 60 40 2 300 > a 2> ae &
+    left=$!
+    ../journal B wait 102 50 50 3 250 > b 2> be &
+    right=$!
+    await_pair
+    if [[ $winner == A ]]; then
+        win=$left; lose=$right; expected='40 40 2 200'
+    else
+        win=$right; lose=$left; expected='50 30 1 250'
+    fi
+    touch "$winner.go"
+    wait "$win"
+    touch A.go B.go
+    if wait "$lose"; then exit 1; else [[ $? == 11 ]] || exit 1; fi
+    [[ ! -e 3.entry && $(../journal --balance) == "$expected" ]] || exit 1
+    if ../journal X append 104; then exit 1; else [[ $? == 11 ]] || exit 1; fi
+    [[ $(../journal D append 103 $expected) == 3 ]] || exit 1
+    [[ $(../journal D append 103 $expected) == 3 ]] || exit 1
+    if ../journal D append 103 1 1 1 1; then exit 1; else [[ $? == 9 ]] || exit 1; fi
+    [[ $(../journal --balance) == '0 0 0 0' && ! -e 4.entry ]] || exit 1
+    ../journal --pack > packed
+    ../journal --fork packed 3 branch
+    (
+        cd branch
+        if ../../journal --resume .base 3 E append 105 0 0 0 1; then exit 1; else [[ $? == 11 ]] || exit 1; fi
+        [[ ! -e 4.entry ]] || exit 1
+        [[ $(../../journal --resume .base 3 D append 103 $expected) == 3 ]] || exit 1
+        ../../journal --resume .base 3 --balance
+    ) | cmp - <(echo '0 0 0 0')
+    cp packed invalid
+    printf '\377' | dd of=invalid bs=1 seek=37 conv=notrunc 2>/dev/null
+    if ../journal --mapped invalid 3 > partial; then exit 1; else [[ $? == 4 ]] || exit 1; fi
+    cd ..
+done
 mkdir same
 cd same
 for actor in A B; do
