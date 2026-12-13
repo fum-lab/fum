@@ -1765,6 +1765,17 @@ final class ОкноВводаFUMOS: NSWindowController, NSWindowDelegate, NSApp
         }
         try жест(результатХолста, -80)
         guard лента.visibleRect.minY > 0 else { throw ПотокВводаFUMOS.Отказ.неверныйОтвет }
+        // CGEvent округляет пиксельные дельты. Здесь проверяем дробные значения на границе NSEvent.
+        final class ДробнаяПрокрутка: NSEvent {
+            override var hasPreciseScrollingDeltas: Bool { true }
+            override var scrollingDeltaY: CGFloat { -0.25 }
+        }
+        let положение = лента.frame.minY
+        for четверть in 1...4 {
+            результатХолста.scrollWheel(with: ДробнаяПрокрутка())
+            guard лента.frame.minY == положение - CGFloat(четверть) / 4
+            else { throw ПотокВводаFUMOS.Отказ.неверныйОтвет }
+        }
         let послеЖеста = лента.visibleRect.minY
         try жест(результатХолста, 0, поперёк: 40)
         guard лента.visibleRect.minY == послеЖеста else { throw ПотокВводаFUMOS.Отказ.неверныйОтвет }
