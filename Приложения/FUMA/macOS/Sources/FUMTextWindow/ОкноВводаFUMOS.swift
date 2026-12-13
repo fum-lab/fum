@@ -1176,10 +1176,18 @@ final class ОкноВводаFUMOS: NSWindowController, NSWindowDelegate, NSApp
         let наблюдение: String
     }
 
+    private enum ОтказЧтения: String, Error {
+        case предел = "предел-чтений"
+        case повтор = "повтор-пути"
+        case формат = "формат-пути"
+        case размер = "размер-пути"
+    }
+
     private static func путьАгента(_ строка: String) throws -> [String]? {
         let префикс = "FUMAREAD "
         guard строка.hasPrefix(префикс) else { return nil }
-        return try JSONDecoder().decode([String].self, from: Data(строка.dropFirst(префикс.count).utf8))
+        do { return try JSONDecoder().decode([String].self, from: Data(строка.dropFirst(префикс.count).utf8)) }
+        catch { throw ОтказЧтения.формат }
     }
 
     private static func сообщенияАгента(_ состояние: СостояниеДляАгента, _ текст: String,
@@ -1202,7 +1210,7 @@ final class ОкноВводаFUMOS: NSWindowController, NSWindowDelegate, NSApp
             вход.навигация = try JSONDecoder().decode(КорниАгента.self, from: Data(шаг("", "связи").utf8))
             func прочитать(_ путь: [String]) throws -> String {
                 guard (1...8).contains(путь.count), путь.allSatisfy({ (1...128).contains($0.utf8.count) })
-                else { throw ПотокВводаFUMOS.Отказ.неверныйОтвет }
+                else { throw ОтказЧтения.размер }
                 var позиция = ""
                 for имя in путь {
                     let ответ = try шаг(позиция, "перейти", имя)
@@ -1215,7 +1223,7 @@ final class ОкноВводаFUMOS: NSWindowController, NSWindowDelegate, NSApp
                 return try шаг(позиция, "читать")
             }
             if let предыдущий {
-                guard let путь, путь != предыдущий else { throw ПотокВводаFUMOS.Отказ.неверныйОтвет }
+                guard let путь, путь != предыдущий else { throw ОтказЧтения.повтор }
                 вход.предыдущееЧтение = try ЧтениеАгента(путь: предыдущий, наблюдение: прочитать(предыдущий))
             }
             вход.путьЧтения = путь
@@ -1328,7 +1336,7 @@ final class ОкноВводаFUMOS: NSWindowController, NSWindowDelegate, NSApp
                 var путь: [String]?
                 var предыдущий: [String]?
                 while let выбор = try Self.путьАгента(ответ.output.content) {
-                    guard предыдущий == nil else { throw ПотокВводаFUMOS.Отказ.неверныйОтвет }
+                    guard предыдущий == nil else { throw ОтказЧтения.предел }
                     предыдущий = путь
                     путь = выбор
                     задание = try новоеЗадание(выбор, предыдущий)
@@ -1347,7 +1355,7 @@ final class ОкноВводаFUMOS: NSWindowController, NSWindowDelegate, NSApp
                 }
             } catch {
                 guard !Task.isCancelled, let self, запрос == редакцияЗапроса else { return }
-                let код = (error as? ModelStepContractError)?.code ?? "локальный-отказ"
+                let код = (error as? ModelStepContractError)?.code ?? (error as? ОтказЧтения)?.rawValue ?? "локальный-отказ"
                 показатьСостояниеCodex("Ответ Codex не получен (\(код))", можноПовторить: true)
             }
         }

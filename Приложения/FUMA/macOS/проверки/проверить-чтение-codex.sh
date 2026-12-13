@@ -142,6 +142,7 @@ else
     fi
     [[ $input == *'наблюдение'* && $input == *'значение'* && $input == *'пусто'* && $input == *'предыдущееЧтение'* && $input == *'байты'* ]] || exit 66
     answer='FUMA1 [[[0,100,100],[1,600,100],[1,600,400],[1,100,400],[3]],[[0,24,20],[1,84,20],[1,24,60],[3]]]'
+    if [[ -f $root/третий ]]; then answer='FUMAREAD ["редактор"]'; fi
     echo результат >> "$root/calls"
 fi
 printf '%s\n' '{"type":"thread.started","thread_id":"synthetic"}' '{"type":"turn.started"}'
@@ -230,3 +231,15 @@ rc=0
 [[ $rc == 2 && ! -s $fixed/stdout ]]
 printf 'редактор\nвыбор\nнет-связи\n' | cmp - "$fixed/calls"
 echo 'FUMA: прежнее имя не открыло холст'
+
+touch "$fixed/третий"
+rm "$fixed/фиксированный"
+rmdir "$fixed/first" "$fixed/second"
+mkdir "$fixed/предел"
+rc=0
+"$fixed/FUMA.app/Contents/MacOS/fum-text-window" --проверить-рисунок-codex --история "$fixed/предел" \
+    > "$fixed/ответ" 2> "$fixed/ошибка" || rc=$?
+[[ $rc == 2 ]]
+grep -Fx 'Ответ Codex не получен (предел-чтений)' "$fixed/ответ"
+tail -n +4 "$fixed/calls" | cmp - <(printf 'редактор\nвыбор\nрезультат\n')
+! compgen -G "$fixed/предел/холст-*.json" >/dev/null
