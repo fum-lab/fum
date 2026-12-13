@@ -40,6 +40,25 @@ else
 fi
 printf 'FUMA:UNIX:CANVAS:DRAW:OK\n' | cmp - "$output/первый.stdout"
 record=холст-00000000000000000001.json
+# Вложенный JSON удваивает экранирование кавычек. Граф меньше 64 КиБ, вход больше.
+if [[ $# == 2 ]]; then
+    wide="$output/большой"
+    mkdir "$wide" "$wide/live"
+    ditto "$1" "$wide/FUMA.app"
+    context="$wide/FUMA.app/Contents/Resources/fuma/packages/переход-сцены/контекст-агента.json"
+    jq -c '."шаги"[0]."аргументы"."граф"."результат".messages[2].content."контроль" = ("\u0022"*20000)' "$context" > "$wide/граф"
+    mv "$wide/граф" "$context"
+    codesign --force --sign - "$wide/FUMA.app"
+    codesign --verify --deep --strict "$wide/FUMA.app"
+    "$wide/FUMA.app/Contents/MacOS/fum-text-window" --проверить-рисунок-агента-fumos-unix --история "$wide/live" | cmp - "$output/первый.stdout"
+    key=$(jq -er '."квитанцияМодели"."sha256Входа"|ltrimstr("sha256:")' "$wide/live/$record")
+    file="ресурс-холста-$key"
+    [[ $(wc -c < "$wide/live/$file") -gt 65536 ]]
+    jq -e 'any(.messages[].content | fromjson?; ."контроль" == ("\u0022"*20000))' "$wide/live/$file" >/dev/null
+    "$editor" --скопировать-историю-fumos-unix "$wide/live" "$wide/copy"
+    cmp "$wide/live/$file" "$wide/copy/$file"
+    run_editor "$wide/copy" | cmp - "$output/первый.stdout"
+fi
 hash=$(jq -er '."квитанцияМодели" | select(."профиль" == 5) | ."sha256Входа" | select(test("^sha256:[0-9a-f]{64}$")) | ltrimstr("sha256:")' "$history/$record")
 resource="ресурс-холста-$hash"
 printf '%s\n' "$hash" | cmp <(shasum -a 256 "$history/$resource" | cut -d' ' -f1) -
