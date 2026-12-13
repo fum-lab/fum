@@ -1,22 +1,29 @@
 #!/bin/bash
 set -euo pipefail
-[[ ( $# == 2 || ( $# == 3 && ( $3 == --codex || $3 == --выбор-codex || $3 == --цель-codex ) ) ) && $1 == /*.app && $2 == /* && ! -e $2 && ! -L $2 ]] || exit 2
+[[ ( $# == 2 || ( $# == 3 && ( $3 == --codex || $3 == --выбор-codex || $3 == --цель-codex || $3 == --значение-codex ) ) ) && $1 == /*.app && $2 == /* && ! -e $2 && ! -L $2 ]] || exit 2
 /usr/bin/codesign --verify --deep --strict "$1"
 mkdir "$2"
 probe=$(cd "$2" && pwd -P)
+scene() {
+    local address base=${2:-$probe}
+    address=$(jq -er '."квитанцияМодели"."адресСцены"|strings|ltrimstr("sha256:")' "$base/live/холст-0000000000000000000$1.json")
+    jq -ce '."команды"|ltrimstr("FUMA1 ")|fromjson' "$base/live/ресурс-холста-$address"
+}
 compare_input() {
-    local history=$1 edge=$2 receipt hash goal=${3:-}
+    local history=$1 edge=$2 receipt hash goal=${3:-} x=${4:-0}
     receipt="$history/холст-00000000000000000001.json"
     hash=$(jq -er --arg edge "$edge" '."квитанцияМодели" |
         select(."предыдущийПуть"==["редактор"] and ."путьЧтения"==["редактор",$edge]) |
         ."sha256Входа"|ltrimstr("sha256:")' "$receipt")
-    jq -ceS --arg edge "$edge" --arg goal "$goal" '.messages | map(
+    jq -ceS --argjson x "$x" --arg edge "$edge" --arg goal "$goal" '.messages | map(
         if .role=="system" and (.content | startswith("{")) then
           .content |= (fromjson | select(."путьЧтения"==["редактор",$edge]) |
             ."предыдущееЧтение"."наблюдение" |= (fromjson |
               if $goal=="" then select(."связи"=={($edge):"c"}) | del(."связи")
               else select(."связи"=={"полотно":"c","хронология":"h"}) end) |
-            if $goal=="" then . else
+            if $x!=0 then
+              ."наблюдение" |= (fromjson | select(."значение"."левыйКрай"==$x) | del(."значение"."левыйКрай"))
+            elif $goal=="" then . else
               select((."наблюдение"|fromjson|."значение") ==
                 (if $edge=="полотно" then {"редакция":0,"формат":"пусто"}
                  else {"последняяРедакцияХолста":0,"последняяРедакцияВвода":3} end)) |
@@ -24,20 +31,24 @@ compare_input() {
             del(."путьЧтения"))
         else . end) | select(any(.[]; .content | objects | has("предыдущееЧтение")))' "$history/ресурс-холста-$hash"
 }
-if [[ ${3:-} == --выбор-codex || ${3:-} == --цель-codex ]]; then
+if [[ ${3:-} == --выбор-codex || ${3:-} == --цель-codex || ${3:-} == --значение-codex ]]; then
     edges=(север запад)
     if [[ $3 == --цель-codex ]]; then edges=(полотно хронология); fi
-    for edge in "${edges[@]}"; do
+    if [[ $3 == --значение-codex ]]; then edges=(137 283); fi
+    for variant in "${edges[@]}"; do
+        edge=$variant
+        x=0
+        if [[ $3 == --значение-codex ]]; then edge=поле; x=$variant; fi
         goal=''
         case $edge in
             полотно) goal='Выбери путь к источнику формата изображения. Верни команду чтения даже если значение уже известно.' ;;
             хронология) goal='Выбери путь к источнику сведений о последовательности редакций. Верни команду чтения даже если значение уже известно.' ;;
         esac
-        trial="$probe/$edge"
+        trial="$probe/$variant"
         mkdir "$trial" "$trial/live"
         ditto "$1" "$trial/FUMA.app"
         graph="$trial/FUMA.app/Contents/Resources/fuma/packages/переход-сцены/контекст-агента.json"
-        jq -e --arg edge "$edge" --arg goal "$goal" '."шаги"[0]."аргументы"."граф"."результат" |= (
+        jq -e --argjson x "$x" --arg edge "$edge" --arg goal "$goal" '."шаги"[0]."аргументы"."граф"."результат" |= (
             ."снимок"."узлы".r."связи" = {($edge):"c"} |
             .messages[2].content."чтение" as $read |
             select($read[0]=="если" and $read[2][0]=="если") |
@@ -49,14 +60,21 @@ if [[ ${3:-} == --выбор-codex || ${3:-} == --цель-codex ]]; then
                 "Перед рисованием проверь формат по единственной связи редактора. Сначала верни только FUMAREAD [\"редактор\"]. Затем продолжи путь по имени связи из наблюдения через FUMAREAD. После второго чтения нарисуй запрошенный прямоугольник." |
             .messages[2].content."чтение"[2][3] =
                 "Верни только FUMAREAD и JSON-массив из двух имён. Добавь к предыдущему пути единственное имя из поля связи текущего наблюдения. Используй ключ, а не адрес узла." |
-            if $goal!="" then
+            if $x!=0 then
+                ."снимок"."узлы".c."значение"."левыйКрай" = $x |
+                .messages[1].content[2] =
+                    "Выведи только FUMA1 и через пробел JSON-массив контуров. Контур состоит из команд [0,x,y], затем линий [1,x,y] и замыкания [3]. Обязательная коррекция координат пользователя по данным поля. Нарисуй белый прямоугольник на чёрном фоне. Начни с левого верхнего угла, затем по часовой стрелке. Левую координату X обязательно замени, возьми из поля левыйКрай последнего наблюдения. Правая граница 600, верхняя 100, нижняя 400. Замкни командой [3]."
+            elif $goal!="" then
                 ."снимок"."узлы".r."связи" = {"полотно":"c","хронология":"h"} |
                 .messages[3].content[3][2] = $goal |
                 .messages[2].content."чтение"[3] = "Сначала верни только FUMAREAD [\"редактор\"]." |
                 .messages[2].content."чтение"[2][3] =
                     "Выбери по цели одну из связей наблюдения. Добавь её имя к пути. Верни только FUMAREAD и JSON-массив двух имён через пробел."
             else . end)' "$graph" > "$trial/граф"
-        if [[ -n $goal ]]; then
+        if [[ $x != 0 ]]; then
+            jq -ceS --argjson x "$x" '."шаги"[0]."аргументы"."граф"."результат"."снимок"."узлы".c."значение"."левыйКрай"
+                |= (select(.==$x) | 0)' "$trial/граф" > "$trial/условия"
+        elif [[ -n $goal ]]; then
             jq -ceS --arg goal "$goal" '."шаги"[0]."аргументы"."граф"."результат".messages[3].content[3][2]
                 |= (select(.==$goal) | "цель")' "$trial/граф" > "$trial/условия"
         fi
@@ -65,11 +83,20 @@ if [[ ${3:-} == --выбор-codex || ${3:-} == --цель-codex ]]; then
         codesign --verify --deep --strict "$trial/FUMA.app"
         "$trial/FUMA.app/Contents/MacOS/fum-text-window" --проверить-рисунок-codex --история "$trial/live" > "$trial/stdout"
         printf 'FUMA:UNIX:CANVAS:DRAW:OK\n' | cmp - "$trial/stdout"
-        compare_input "$trial/live" "$edge" "$goal" > "$trial/сообщения"
+        compare_input "$trial/live" "$edge" "$goal" "$x" > "$trial/сообщения"
         "$1/Contents/MacOS/fum-text-window" --проверить-рисунок-агента-fumos-unix --история "$trial/live" | cmp - "$trial/stdout"
-        echo "Codex выбрал связь $edge"
+        if [[ $x != 0 ]]; then
+            scene 1 "$trial" | jq -e --argjson x "$x" '.==[[[0,$x,100],[1,600,100],[1,600,400],[1,$x,400],[3]]]' >/dev/null
+            jq -er '."пакет"."байты"|strings' "$trial/live"/холст-*.json | base64 -D > "$trial/кадр.png"
+            echo "Codex применил X=$x"
+        else
+            echo "Codex выбрал связь $edge"
+        fi
     done
-    if [[ $3 == --цель-codex ]]; then cmp "$probe/полотно/условия" "$probe/хронология/условия"; fi
+    if [[ $3 != --выбор-codex ]]; then cmp "$probe/${edges[0]}/условия" "$probe/${edges[1]}/условия"; fi
+    if [[ $3 == --значение-codex ]]; then
+        [[ $(shasum -a 256 "$probe"/*/кадр.png | cut -d' ' -f1 | sort -u | wc -l) -eq 2 ]]
+    fi
     cmp "$probe/${edges[0]}/сообщения" "$probe/${edges[1]}/сообщения"
     exit 0
 fi
@@ -149,11 +176,6 @@ jq -e '."квитанцияМодели"."путьЧтения" == ["истор�
 "$editor" --скопировать-историю-fumos-unix "$probe/live" "$probe/copy"
 diff -qr "$probe/live" "$probe/copy"
 
-scene() {
-    local address
-    address=$(jq -er '."квитанцияМодели"."адресСцены"|strings|ltrimstr("sha256:")' "$probe/live/холст-0000000000000000000$1.json")
-    jq -ce '."команды"|ltrimstr("FUMA1 ")|fromjson' "$probe/live/ресурс-холста-$address"
-}
 before=$(scene 1)
 after=$(scene 3)
 jq -en --argjson before "$before" --argjson after "$after" '
