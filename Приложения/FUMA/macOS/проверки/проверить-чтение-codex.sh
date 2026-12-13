@@ -1,6 +1,6 @@
 #!/bin/bash
 set -euo pipefail
-[[ $# == 2 && $1 == /*.app && $2 == /* && ! -e $2 && ! -L $2 ]] || exit 2
+[[ ( $# == 2 || ( $# == 3 && $3 == --codex ) ) && $1 == /*.app && $2 == /* && ! -e $2 && ! -L $2 ]] || exit 2
 /usr/bin/codesign --verify --deep --strict "$1"
 mkdir "$2"
 probe=$(cd "$2" && pwd -P)
@@ -54,11 +54,19 @@ printf 'FUMA:UNIX:CANVAS:DRAW:OK\n' | cmp - "$probe/stdout"
 jq -e '."квитанцияМодели"."путьЧтения" == ["редактор","холст"]' "$probe/live"/холст-*.json
 "$editor" --проверить-рисунок-агента-fumos-unix --история "$probe/live" | cmp - "$probe/stdout"
 printf 'выбор\nрезультат\n' | cmp - "$probe/calls"
+"$editor" --подготовить-историю-рисунка-codex --история "$probe/live" > "$probe/text.stdout"
+expected=$'выбор\nрезультат\nтекст\nистория\nизменён'
+if [[ ${3:-} == --codex ]]; then
+    expected=$'выбор\nрезультат\nтекст'
+fi
 for round in live replay; do
-    "$editor" --проверить-историю-рисунка-codex --история "$probe/live" > "$probe/$round.stdout"
+    runner="$editor"
+    if [[ $round == live && ${3:-} == --codex ]]; then runner="$1/Contents/MacOS/fum-text-window"; fi
+    "$runner" --проверить-историю-рисунка-codex --история "$probe/live" > "$probe/$round.stdout"
     printf 'FUMA:UNIX:CANVAS:HISTORY:OK\n' | cmp - "$probe/$round.stdout"
-    printf 'выбор\nрезультат\nтекст\nистория\nизменён\n' | cmp - "$probe/calls"
+    printf '%s\n' "$expected" | cmp - "$probe/calls"
 done
+jq -e '."пакет"."предложение"."ресурс"."формат" == "text/plain"' "$probe/live/холст-00000000000000000002.json"
 jq -e '."квитанцияМодели"."путьЧтения" == ["история","рисунок"]' "$probe/live/холст-00000000000000000003.json"
 "$editor" --скопировать-историю-fumos-unix "$probe/live" "$probe/copy"
 diff -qr "$probe/live" "$probe/copy"

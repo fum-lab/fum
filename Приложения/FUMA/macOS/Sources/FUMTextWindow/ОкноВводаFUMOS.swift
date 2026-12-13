@@ -1856,12 +1856,17 @@ final class ОкноВводаFUMOS: NSWindowController, NSWindowDelegate, NSApp
         case изображениеНеПредъявлено
     }
 
-    func проверитьИсториюРисунка() async throws {
-        if редакцияХолста == 1 {
-            for часть in [" Explain.", " Move only the triangle down by 60."] {
-                полоса.вставить(часть)
-                await обработка?.value
-                await задачаМодели?.value
+    func проверитьИсториюРисунка(подготовка: Bool) async throws {
+        if подготовка || редакцияХолста == 2 {
+            guard редакцияХолста == (подготовка ? 1 : 2) else { throw ПотокВводаFUMOS.Отказ.неверныйОтвет }
+            полоса.вставить(подготовка ? " Explain." :
+                " Move only the triangle down by 60. Preserve the exact other contours from the last drawing. Return the updated drawing.")
+            await обработка?.value
+            await задачаМодели?.value
+            if подготовка {
+                guard редакцияХолста == 2, текстРезультатаХолста == "TEXT", редакцияРисунка == 1
+                else { throw ПотокВводаFUMOS.Отказ.неверныйОтвет }
+                return
             }
         }
         guard редакцияХолста == 3, редакцияРисунка == 3, текстРезультатаХолста == nil,
