@@ -87,15 +87,7 @@ while IFS=: read -r definition examples; do
         jq -cj '."шаги"[0]."аргументы"."граф"' "$graph" > "$output/граф-$graph_index"
     fi
     graph_size=$(wc -c < "$output/граф-$graph_index")
-    jq -ce --slurpfile qwerty "$own/../раскладка-клавиатуры/латиница.json" \
-        --slurpfile dvorak "$own/../раскладка-клавиатуры/дворак.json" '
-        .[] | .["раскладка"] as $name
-        | if $name == null then .
-          elif $name == "латиница" then .["вход"]["раскладка"] = $qwerty[0]
-          elif $name == "дворак" then .["вход"]["раскладка"] = $dvorak[0]
-          else error("Неизвестная раскладка эталона") end
-        | {"вход": .["вход"], "ожидание": .["ожидание"]}' \
-        "$own/../текстовый-буфер/$examples.json" > "$output/клавиши.jsonl"
+    bash "$own/подготовить-эталоны-клавиш.sh" "$own/../текстовый-буфер/$examples.json" > "$output/клавиши.jsonl"
     while IFS= read -r row; do
         input=$(jq -ce '."вход"' <<< "$row")
         expected_output=$(jq -cSe '."ожидание"' <<< "$row")

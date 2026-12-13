@@ -57,11 +57,15 @@ static int same_text(Value left, Value right) {
     return 1;
 }
 
-static Value path(Value value, Value key, int optional) {
+static Value path_step(Value value, Value key, int optional, int *missing) {
+    *missing = 0;
     if (value.kind == LOOKUP && key.kind == TEXT) {
         const ValueLookup *lookup = (const ValueLookup *)(intptr_t)value.data;
         Value result = lookup->get(lookup->context, key);
-        if (result.kind == NIL && !optional) return graph_error(GRAPH_MISSING_KEY_ERROR);
+        if (result.kind == NIL) {
+            if (!optional) return graph_error(GRAPH_MISSING_KEY_ERROR);
+            *missing = 1;
+        }
         return result;
     }
     if (value.kind == ARRAY && key.kind == INT) {
@@ -78,7 +82,23 @@ static Value path(Value value, Value key, int optional) {
     } else {
         return invalid();
     }
-    return optional ? (Value){0, 0, NIL} : invalid();
+    if (!optional) return invalid();
+    *missing = 1;
+    return (Value){0, 0, NIL};
+}
+
+static inline Value path(Value value, Value key, int optional) {
+    int missing;
+    return path_step(value, key, optional, &missing);
+}
+
+static inline Value optional_path(Value value, const Value *keys, uint32_t count) {
+    for (uint32_t i = 0; i < count; ++i) {
+        int missing;
+        value = path_step(value, keys[i], 1, &missing);
+        if (missing || value.kind == INVALID) break;
+    }
+    return value;
 }
 
 static int equal(Value left, Value right) {

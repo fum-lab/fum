@@ -122,9 +122,9 @@ class Emitter {
       return keys.reduce((value, key) => this.value('path(' + value + ', ' + key + ', 0)'), root);
     }
     case 'путь-или-null': {
-      arity(2);
-      const [value, key] = args.map(emit);
-      return this.value('path(' + value + ', ' + key + ', 1)');
+      require(args.length >= 2 && args.length <= 10, 'Арность путь-или-null');
+      const [value, ...keys] = args.map(emit);
+      return this.value('optional_path(' + value + ', (Value[]){' + keys.join(', ') + '}, ' + keys.length + ')');
     }
     case 'потребовать-диапазон': {
       arity(3);
