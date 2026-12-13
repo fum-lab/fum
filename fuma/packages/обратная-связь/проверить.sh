@@ -3,10 +3,11 @@ set -euo pipefail
 probe=$1
 here=$(cd "$(dirname "$0")" && pwd -P)
 order="$here/../источники-состояния/порядок-двух-вкладов/переход.json"
+navigation="$here/../источники-состояния/навигация.json"
 scratch=${3:-}
 if [[ -n $scratch ]]; then
     mkdir -- "$scratch"
-    for graph in "$here/активация.json" "$order"; do
+    for graph in "$here/активация.json" "$order" "$navigation"; do
         bash "$here/../../../Приложения/FUMA/Операторы/Лингвистика/Транслитерация-строки/скомпилировать.sh" \
             "$(dirname "$probe")" "$scratch/${graph##*/}" "$graph"
     done
@@ -75,6 +76,7 @@ if [[ ${2:-} == --git ]]; then
     actual=$(git -C "$root" show -s --format=%P "$merge")
     [[ $(git -C "$root" merge-base "$merge^1" "$merge^2") == 3897c39ca0cc73e70702226128c4290839b2b5a3 ]]
     jq -en --arg p "$actual" --argjson expected "$parents" '($p|split(" "))==$expected' >/dev/null
+    parents=$(jq -cn --arg p "$actual" '$p|split(" ")')
 fi
 record=$(jq -cn --arg id "$merge" --argjson p "$parents" '{"адрес":$id,"прочитано":$p}')
 for branch in А Б; do
@@ -82,3 +84,26 @@ for branch in А Б; do
         jq -e --argjson r "$record" '."активен" and ."вход"==$r' >/dev/null
 done
 echo 'FUMA: выбор выхода, два порядка вкладов, два получателя слияния'
+
+# Одна ревизия Git образует доступное только для чтения сечение памяти.
+snapshot=$(jq -cn --argjson r "$record" '
+    $r."адрес" as $m | $r."прочитано" as $p |
+    {"читатель":"агент","область":"Git","ревизия":$m,"корни":{"слияние":$m},
+     "узлы":{($m):{"значение":$r,"связи":{"А":$p[0],"Б":$p[1]}},
+       ($p[0]):{"значение":$p[0],"связи":{}},($p[1]):{"значение":$p[1],"связи":{}}}}')
+navigate() {
+    jq -cn --argjson s "$snapshot" --arg pos "$1" --arg op "$2" --arg name "$3" --arg rev "${4:-$merge}" '
+      {"снимок":$s,"позиция":$pos,"запрос":{"операция":$op,"имя":$name},
+       "допуск":{"читатель":"агент","область":"Git","ревизия":$rev}}' | step "$navigation"
+}
+start=$(navigate '' перейти слияние | jq -er '."позиция"')
+[[ $start == "$merge" ]]
+navigate "$start" перейти А старая | jq -e '.=={"пробел":"другая-ревизия"}' >/dev/null
+for index in 0 1; do
+    branch=$(jq -nr --argjson i "$index" '["А","Б"][$i]')
+    parent=$(navigate "$start" перейти "$branch" | jq -er '."позиция"')
+    observation=$(navigate "$parent" читать '')
+    send "$branch" "$(jq -cn --arg key "$branch" --argjson o "$observation" '{($key):$o}')" |
+        jq -e --argjson p "$parents" --argjson i "$index" '."активен" and ."вход"==$p[$i]' >/dev/null
+done
+echo 'FUMA: навигация Git и активация по обоим родителям'
