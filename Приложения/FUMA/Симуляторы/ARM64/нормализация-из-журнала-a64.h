@@ -358,10 +358,9 @@ static Value journal_lookup_classes(void *context, Value key) {
     return intervals;
 }
 
-static Value normalize_with_journal_expansion(JournalExpansion *expansion, const uint32_t *scalars,
-                                              uint32_t count, JournalComposition *composition) {
-    cursor = 0;
-    failed = 0;
+static Value normalize_journal_step(JournalExpansion *expansion, const uint32_t *scalars,
+                                    uint32_t count, JournalComposition *composition,
+                                    Value state, int final) {
     if (count > MAX_STRING_SCALARS) return invalid();
     Value points = reserve(ARRAY, count);
     if (failed) return invalid();
@@ -377,11 +376,18 @@ static Value normalize_with_journal_expansion(JournalExpansion *expansion, const
     Value input[] = {
         UCD_KEY("17.0.0"), expansion->compatibility ? (composition ? UCD_KEY("NFKC") : UCD_KEY("NFKD")) :
             (composition ? UCD_KEY("NFC") : UCD_KEY("NFD")),
-        points, (Value){1, 0, BOOL}, (Value){0, 0, NIL},
+        points, (Value){final, 0, BOOL}, state,
         (Value){(intptr_t)&decompositions, 0, LOOKUP}, (Value){(intptr_t)&classes, 0, LOOKUP},
         composition ? (Value){(intptr_t)&pairs, 0, LOOKUP} : reserve(OBJECT, 0)
     };
-    Value output = normalization_main(journal_normalization_object(labels, input, 8));
+    return normalization_main(journal_normalization_object(labels, input, 8));
+}
+
+static Value normalize_with_journal_expansion(JournalExpansion *expansion, const uint32_t *scalars,
+                                              uint32_t count, JournalComposition *composition) {
+    cursor = 0;
+    failed = 0;
+    Value output = normalize_journal_step(expansion, scalars, count, composition, (Value){0, 0, NIL}, 1);
     return failed ? invalid() : path(output, UCD_KEY("выход"), 0);
 }
 
@@ -638,15 +644,25 @@ int fuma_check_normalization_journal(const JournalResource *sources, unsigned di
 
 int fuma_editor_nfd(PropertySpan unicode, PropertySpan grapheme, unsigned char *output,
                     uint32_t capacity, uint32_t *length) {
-    uint32_t scalars[MAX_EDIT_BYTES], count;
+    uint32_t scalars[MAX_STRING_SCALARS], count, offset = 0, used = 0;
+    uint32_t size = (uint32_t)(grapheme.end - grapheme.start);
+    JournalExpansion expansion = {.source = unicode};
+    Value state = {0, 0, NIL};
     cursor = 0;
     failed = 0;
-    if (decode_editor_points(grapheme.start, (uint32_t)(grapheme.end - grapheme.start), scalars, &count))
-        return 1;
-    Value normalized = normalize_journal_block(unicode, scalars, count, 0, 0);
-    if (failed || normalized.kind != TEXT || normalized.count > capacity) return 1;
-    const unsigned char *bytes = (const unsigned char *)(intptr_t)normalized.data;
-    for (uint32_t i = 0; i < normalized.count; ++i) output[i] = bytes[i];
-    *length = normalized.count;
+    // Открытая последовательность знаков остаётся в арене до конца графемы.
+    do {
+        count = 0;
+        if (size && decode_editor_block(grapheme.start, size, &offset, scalars, &count)) return 1;
+        Value result = normalize_journal_step(&expansion, scalars, count, 0, state, offset == size);
+        Value part = path(result, UCD_KEY("выход"), 0);
+        if (failed || part.kind != TEXT || part.count > capacity - used) return 1;
+        const unsigned char *bytes = (const unsigned char *)(intptr_t)part.data;
+        for (uint32_t i = 0; i < part.count; ++i) output[used++] = bytes[i];
+        if (offset == size) break;
+        state = path(result, UCD_KEY("состояние"), 0);
+        if (failed || state.kind != OBJECT) return 1;
+    } while (offset < size);
+    *length = used;
     return 0;
 }

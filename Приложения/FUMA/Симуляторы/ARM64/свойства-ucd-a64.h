@@ -443,15 +443,19 @@ static int segment_edit_bounds(const PropertySpan *sources, const uint32_t *poin
                                     points, count, position, output);
 }
 
-static Value decode_string_bytes(const unsigned char *bytes, uint32_t length) {
-    cursor = 0;
-    failed = 0;
+static Value decode_string_block(const unsigned char *bytes, uint32_t length) {
     Value input = reserve(OBJECT, 2);
     cells[input.data] = UCD_KEY("длина");
     cells[input.data + 1] = guest_int(length);
     cells[input.data + 2] = UCD_KEY("байты");
     cells[input.data + 3] = property_bytes((PropertySpan){bytes, bytes + length});
     return utf8_main(input);
+}
+
+static Value decode_string_bytes(const unsigned char *bytes, uint32_t length) {
+    cursor = 0;
+    failed = 0;
+    return decode_string_block(bytes, length);
 }
 
 enum { MAX_EDIT_BYTES = 254 };
@@ -480,25 +484,37 @@ static Value segment_long_offsets(const PropertySpan *sources, const uint32_t *p
     return offsets;
 }
 
+static int decode_editor_block(const unsigned char *bytes, uint32_t length, uint32_t *offset,
+                               uint32_t *points, uint32_t *count) {
+    uint32_t start = *offset;
+    uint32_t end = length - start > MAX_STRING_SCALARS ? start + MAX_STRING_SCALARS : length;
+    while (end < length && end > start && (bytes[end] & 0xc0) == 0x80) --end;
+    if (end == start) return 1;
+    uint32_t mark = cursor;
+    Value decoded = decode_string_block(bytes + start, end - start);
+    Value scalars = path(decoded, UCD_KEY("скаляры"), 0);
+    if (failed || scalars.kind != ARRAY || scalars.count > end - start) return 1;
+    for (uint32_t i = 0; i < scalars.count; ++i) {
+        Value point = path(cells[scalars.data + i], guest_int(0), 0);
+        if (failed || point.kind != INT) return 1;
+        points[i] = (uint32_t)point.data;
+    }
+    cursor = mark;
+    *offset = end;
+    *count = scalars.count;
+    return 0;
+}
+
 static int decode_editor_points(const unsigned char *bytes, uint32_t length,
                                 uint32_t *points, uint32_t *output_count) {
     if (length > MAX_EDIT_BYTES) return 1;
-    uint32_t count = 0;
-    for (uint32_t start = 0; start < length;) {
-        uint32_t end = length - start > 64 ? start + 64 : length;
-        while (end < length && end > start && (bytes[end] & 0xc0) == 0x80) --end;
-        if (end == start) return 1;
-
-        Value decoded = decode_string_bytes(bytes + start, end - start);
-        Value scalars = path(decoded, UCD_KEY("скаляры"), 0);
-        if (failed || scalars.kind != ARRAY || scalars.count > MAX_EDIT_BYTES - count)
-            return 1;
-        for (uint32_t i = 0; i < scalars.count; ++i) {
-            Value point = path(cells[scalars.data + i], guest_int(0), 0);
-            if (failed || point.kind != INT) return 1;
-            points[count++] = (uint32_t)point.data;
-        }
-        start = end;
+    cursor = 0;
+    failed = 0;
+    uint32_t count = 0, offset = 0;
+    while (offset < length) {
+        uint32_t size;
+        if (decode_editor_block(bytes, length, &offset, points + count, &size)) return 1;
+        count += size;
     }
     *output_count = count;
     return 0;
@@ -521,19 +537,19 @@ static int stream_edit_bytes(const PropertySpan *sources, const unsigned char *b
     if (position > length || (position < length && (bytes[position] & 0xc0) == 0x80)) return 1;
     Value saved[22], state = {0, 0, NIL};
     uint32_t used = 0;
-    for (uint32_t start = 0; start < length;) {
-        uint32_t end = length - start > 64 ? start + 64 : length;
-        while (end < length && end > start && (bytes[end] & 0xc0) == 0x80) --end;
+    uint32_t end = 0;
+    while (end < length) {
         uint32_t points[MAX_STRING_SCALARS], count;
-        if (end == start || decode_editor_points(bytes + start, end - start, points, &count)) return 1;
+        cursor = 0;
+        failed = 0;
+        if (decode_editor_block(bytes, length, &end, points, &count)) return 1;
         cursor = used;
         for (uint32_t n = 0; n < used; ++n) cells[n] = saved[n];
         Value input = segment_input(sources, points, count, read_property, state, end == length, 1);
         if (failed) return 1;
         Value result = segment_stream_main(input);
         if (scan_boundaries(path(result, UCD_KEY("границы-utf8"), 0), position, &scan)) return 1;
-        start = end;
-        if (start == length) break;
+        if (end == length) break;
         state = path(result, UCD_KEY("состояние"), 0);
         if (failed || state.kind != OBJECT || state.count != 10) return 1;
         used = 2 * state.count;
