@@ -31,10 +31,14 @@ elif [[ $input == *'Explain.'* ]]; then
     answer=TEXT
     echo текст >> "$root/calls"
 elif mkdir "$root/first" 2>/dev/null; then
-    answer='FUMAREAD ["редактор","холст"]'
+    answer='FUMAREAD ["редактор"]'
+    echo редактор >> "$root/calls"
+elif mkdir "$root/second" 2>/dev/null; then
+    edge=$(printf '%s' "$input" | tr -d '\\' | grep -Eo '"связи": *\{[^}]*\}' | sed 's/.*/{&}/' | jq -esr '[.[]."связи"|select(length==1)|keys[0]]|unique|select(length==1)|first')
+    answer=$(jq -rn --arg edge "$edge" '"FUMAREAD "+(["редактор",$edge]|tojson)')
     echo выбор >> "$root/calls"
 else
-    [[ $input == *'наблюдение'* && $input == *'значение'* && $input == *'пусто'* ]] || exit 66
+    [[ $input == *'наблюдение'* && $input == *'значение'* && $input == *'пусто'* && $input == *'предыдущееЧтение'* && $input == *'байты'* ]] || exit 66
     answer='FUMA1 [[[0,100,100],[1,600,100],[1,600,400],[1,100,400],[3]],[[0,24,20],[1,84,20],[1,24,60],[3]]]'
     echo результат >> "$root/calls"
 fi
@@ -49,15 +53,15 @@ codesign --force --sign - "$app"
 codesign --verify --deep --strict "$app"
 mkdir "$probe/live"
 "$editor" --проверить-рисунок-codex --история "$probe/live" > "$probe/stdout"
-printf 'выбор\nрезультат\n' | cmp - "$probe/calls"
+printf 'редактор\nвыбор\nрезультат\n' | cmp - "$probe/calls"
 printf 'FUMA:UNIX:CANVAS:DRAW:OK\n' | cmp - "$probe/stdout"
-jq -e '."квитанцияМодели"."путьЧтения" == ["редактор","холст"]' "$probe/live"/холст-*.json
+jq -e '."квитанцияМодели"."предыдущийПуть" == ["редактор"] and ."квитанцияМодели"."путьЧтения" == ["редактор","холст"]' "$probe/live"/холст-*.json
 "$editor" --проверить-рисунок-агента-fumos-unix --история "$probe/live" | cmp - "$probe/stdout"
-printf 'выбор\nрезультат\n' | cmp - "$probe/calls"
+printf 'редактор\nвыбор\nрезультат\n' | cmp - "$probe/calls"
 "$editor" --подготовить-историю-рисунка-codex --история "$probe/live" > "$probe/text.stdout"
-expected=$'выбор\nрезультат\nтекст\nистория\nизменён'
+expected=$'редактор\nвыбор\nрезультат\nтекст\nистория\nизменён'
 if [[ ${3:-} == --codex ]]; then
-    expected=$'выбор\nрезультат\nтекст'
+    expected=$'редактор\nвыбор\nрезультат\nтекст'
 fi
 for round in live replay; do
     runner="$editor"
@@ -82,3 +86,14 @@ jq -en --argjson before "$before" --argjson after "$after" '
     ($before|length)==2 and ($after|length)==2 and $before[0]==$after[0] and
     $before[1]==[[0,24,20],[1,84,20],[1,24,60],[3]] and
     $after[1]==[[0,24,80],[1,84,80],[1,24,120],[3]]'
+
+# Изменение первого пути при неизменном втором должно нарушить повтор.
+cp -R "$probe/live" "$probe/подмена"
+first="$probe/подмена/холст-00000000000000000001.json"
+jq '."квитанцияМодели"."предыдущийПуть"=["история"]' "$first" > "$probe/запись"
+mv "$probe/запись" "$first"
+rc=0
+"$editor" --скопировать-историю-fumos-unix "$probe/подмена" "$probe/отказ" \
+    > "$probe/отказ.stdout" 2> "$probe/отказ.stderr" || rc=$?
+[[ $rc == 2 && ! -e $probe/отказ && ! -s $probe/отказ.stdout ]]
+printf '%s\n' "$expected" | cmp - "$probe/calls"

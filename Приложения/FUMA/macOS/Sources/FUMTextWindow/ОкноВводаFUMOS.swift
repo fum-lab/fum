@@ -646,6 +646,7 @@ final class ОкноВводаFUMOS: NSWindowController, NSWindowDelegate, NSApp
         var байты = 0
         var путьЧтения: [String]?
         var наблюдение: String?
+        var предыдущееЧтение: ЧтениеАгента?
         var последнийРисунок: РисунокИстории?
         var сцена: СценаАгента?
         var навигация: КорниАгента? = nil
@@ -681,6 +682,7 @@ final class ОкноВводаFUMOS: NSWindowController, NSWindowDelegate, NSApp
         var sha256ГрафаКонтекста: String? = nil
         var sha256Навигации: String? = nil
         var путьЧтения: [String]? = nil
+        var предыдущийПуть: [String]? = nil
         var адресСцены: String? = nil
         let провайдер: ModelProviderIdentity
 
@@ -916,7 +918,7 @@ final class ОкноВводаFUMOS: NSWindowController, NSWindowDelegate, NSApp
                                 let данные = try журнал.графХолста(отпечаток: адрес)
                                 guard ЖурналВводаFUMOS.отпечаток(данные) == адрес else { throw ПотокВводаFUMOS.Отказ.неверныйОтвет }
                                 return данные
-                            }, путь: квитанция.путьЧтения)
+                            }, путь: квитанция.путьЧтения, предыдущий: квитанция.предыдущийПуть)
                         let повтор = try Self.запросКМодели(сообщения, идентификатор: квитанция.идентификатор,
                                                           провайдер: квитанция.провайдер)
                         guard try ModelStepJSON.encodeRequest(повтор) == байты else { throw ПотокВводаFUMOS.Отказ.неверныйОтвет }
@@ -1141,6 +1143,11 @@ final class ОкноВводаFUMOS: NSWindowController, NSWindowDelegate, NSApp
         return png
     }
 
+    private struct ЧтениеАгента: Codable {
+        let путь: [String]
+        let наблюдение: String
+    }
+
     private static func путьАгента(_ строка: String) throws -> [String]? {
         let префикс = "FUMAREAD "
         guard строка.hasPrefix(префикс) else { return nil }
@@ -1148,7 +1155,7 @@ final class ОкноВводаFUMOS: NSWindowController, NSWindowDelegate, NSApp
     }
 
     private static func сообщенияАгента(_ состояние: СостояниеДляАгента, _ текст: String,
-                                        _ граф: Data, _ навигация: Data?, путь: [String]? = nil) throws -> [[String: String]] {
+                                        _ граф: Data, _ навигация: Data?, путь: [String]? = nil, предыдущий: [String]? = nil) throws -> [[String: String]] {
         var вход = состояние
         вход.текст = текст
         вход.инструкция = инструкцияРисунка
@@ -1165,23 +1172,27 @@ final class ОкноВводаFUMOS: NSWindowController, NSWindowDelegate, NSApp
                 return try контекстАгента(JSONSerialization.data(withJSONObject: пакет), граф: навигация, имя: "навигация-состояния")
             }
             вход.навигация = try JSONDecoder().decode(КорниАгента.self, from: Data(шаг("", "связи").utf8))
-            if let путь {
+            func прочитать(_ путь: [String]) throws -> String {
                 guard (1...8).contains(путь.count), путь.allSatisfy({ (1...128).contains($0.utf8.count) })
                 else { throw ПотокВводаFUMOS.Отказ.неверныйОтвет }
-                вход.путьЧтения = путь
                 var позиция = ""
                 for имя in путь {
                     let ответ = try шаг(позиция, "перейти", имя)
                     guard let объект = try JSONSerialization.jsonObject(with: Data(ответ.utf8)) as? [String: Any],
                           let адрес = объект["позиция"] as? String else {
-                        вход.наблюдение = ответ
-                        break
+                        return ответ
                     }
                     позиция = адрес
                 }
-                if вход.наблюдение == nil { вход.наблюдение = try шаг(позиция, "читать") }
+                return try шаг(позиция, "читать")
             }
-        } else if путь != nil {
+            if let предыдущий {
+                guard let путь, путь != предыдущий else { throw ПотокВводаFUMOS.Отказ.неверныйОтвет }
+                вход.предыдущееЧтение = try ЧтениеАгента(путь: предыдущий, наблюдение: прочитать(предыдущий))
+            }
+            вход.путьЧтения = путь
+            вход.наблюдение = try путь.map(прочитать)
+        } else if путь != nil || предыдущий != nil {
             throw ПотокВводаFUMOS.Отказ.неверныйОтвет
         }
         let json = try контекстАгента(вход, граф: граф)
@@ -1227,7 +1238,7 @@ final class ОкноВводаFUMOS: NSWindowController, NSWindowDelegate, NSApp
         "sha256:" + ЖурналВводаFUMOS.отпечаток(try ModelStepJSON.encodeRequest(задание))
     }
 
-    private func сохранитьВходМодели(_ запрос: ModelStepRequest, граф: Data, навигация: Data, путь: [String]?) throws -> КвитанцияМодели {
+    private func сохранитьВходМодели(_ запрос: ModelStepRequest, граф: Data, навигация: Data, путь: [String]?, предыдущий: [String]? = nil) throws -> КвитанцияМодели {
         let байты = try ModelStepJSON.encodeRequest(запрос)
         let адрес = try журнал?.сохранитьВходМодели(байты)
         let адресНавигации = ЖурналВводаFUMOS.отпечаток(навигация)
@@ -1236,7 +1247,7 @@ final class ОкноВводаFUMOS: NSWindowController, NSWindowDelegate, NSApp
         try журнал?.сохранитьГрафХолста(граф, отпечаток: отпечатокГрафа)
         return .init(идентификатор: запрос.invocationID, sha256Входа: адрес ?? ЖурналВводаFUMOS.адресРесурса(байты),
             профиль: адрес == nil ? 1 : 5, sha256ГрафаКонтекста: адрес == nil ? nil : отпечатокГрафа,
-            sha256Навигации: адрес == nil ? nil : адресНавигации, путьЧтения: путь, провайдер: запрос.provider)
+            sha256Навигации: адрес == nil ? nil : адресНавигации, путьЧтения: путь, предыдущийПуть: предыдущий, провайдер: запрос.provider)
     }
 
     private func обновитьМодель(_ текст: String, повтор: Bool = false) {
@@ -1255,8 +1266,8 @@ final class ОкноВводаFUMOS: NSWindowController, NSWindowDelegate, NSApp
                 let граф = try Self.графКонтекста()
                 let навигация = try Self.графКонтекста("источники-состояния/навигация")
                 let состояние = try Self.состояниеАгента(запрос, основание, формат, self?.редакцияРисунка ?? 0, self?.журнал)
-                @MainActor func новоеЗадание(_ путь: [String]? = nil) throws -> ModelStepRequest {
-                    let сообщения = try Self.сообщенияАгента(состояние, текст, граф, навигация, путь: путь)
+                @MainActor func новоеЗадание(_ путь: [String]? = nil, _ предыдущий: [String]? = nil) throws -> ModelStepRequest {
+                    let сообщения = try Self.сообщенияАгента(состояние, текст, граф, навигация, путь: путь, предыдущий: предыдущий)
                     return try Self.запросКМодели(сообщения, идентификатор: UUID().uuidString.lowercased(),
                                           провайдер: модельХолста.provider)
                 }
@@ -1284,18 +1295,21 @@ final class ОкноВводаFUMOS: NSWindowController, NSWindowDelegate, NSApp
                 guard try ответ.inputSHA256 == Self.отпечатокМодельногоВхода(задание),
                       ответ.invocationID == задание.invocationID, ответ.provider == задание.provider
                 else { throw ПотокВводаFUMOS.Отказ.неверныйОтвет }
-                let путь = try Self.путьАгента(ответ.output.content)
-                if let путь {
-                    задание = try новоеЗадание(путь)
+                var путь: [String]?
+                var предыдущий: [String]?
+                while let выбор = try Self.путьАгента(ответ.output.content) {
+                    guard предыдущий == nil else { throw ПотокВводаFUMOS.Отказ.неверныйОтвет }
+                    предыдущий = путь
+                    путь = выбор
+                    задание = try новоеЗадание(выбор, предыдущий)
                     ответ = try await модельХолста.complete(задание)
                     try Task.checkCancellation()
                     guard запрос == редакцияЗапроса, основание == редакцияХолста else { return }
                     guard try ответ.inputSHA256 == Self.отпечатокМодельногоВхода(задание),
-                          ответ.invocationID == задание.invocationID, ответ.provider == задание.provider,
-                          try Self.путьАгента(ответ.output.content) == nil
+                          ответ.invocationID == задание.invocationID, ответ.provider == задание.provider
                     else { throw ПотокВводаFUMOS.Отказ.неверныйОтвет }
                 }
-                let вызов = try сохранитьВходМодели(задание, граф: граф, навигация: навигация, путь: путь)
+                let вызов = try сохранитьВходМодели(задание, граф: граф, навигация: навигация, путь: путь, предыдущий: предыдущий)
                 let квитанция = try await предъявитьТекстАгента(ответ.output.content, основание: основание,
                                                                запрос: запрос, квитанцияМодели: вызов)
                 if запрос == редакцияЗапроса {
