@@ -404,6 +404,11 @@ static Value replay_leap_disk(const unsigned char *disk, Value input, Value (*st
                         (single.data && leap_hid_scalar_edit(memory, (uint32_t)key.data, state))) return invalid();
                     uint32_t number = (uint32_t)path(forwarded, LEAP_KEY("номер"), 0).data;
                     result = leap_apply_step(input, none, leap_assignment(none, number), step, state);
+                } else if (search.kind == NIL && (key.data == 44 || key.data == 13)) {
+                    // В FUMAINP2 эти HID-клавиши участвуют в аккорде.
+                    // Литеральный текст поступает отдельными записями скаляров.
+                    uint32_t number = (uint32_t)path(forwarded, LEAP_KEY("номер"), 0).data;
+                    result = leap_apply_step(input, none, leap_assignment(none, number), step, state);
                 } else {
                     result = leap_apply_step(input, forwarded, none, step, state);
                 }

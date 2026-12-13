@@ -340,10 +340,30 @@ FUMA_RV64_OUTPUT="$output/hid-скаляры-диск" bash "$own/провери
     "$output/граф-диска.json" "$output/hid-скаляры-эталоны.json" "$output/hid-скаляры-ожидаемый-диск.raw" \
     "$output/hid-скаляры-ввод.raw" "$output/разорванный-utf8.raw"
 
+perl -e '
+    my $reports = join "", map { pack("Q<C8", 0, 0, 0, $_, (0) x 5) . ("\0" x 16) } (44, 13);
+    $reports .= pack("Q<4", 2, 0x20, 2, 0x6a);
+    my $journal = "FUMAINP2" . pack("Q<", length($reports) / 16) . $reports;
+    my $seed = pack("Q<3Ca", 0, 1, 1, 1, "x");
+    print $journal, "\0" x (512 - length($journal)), $seed, "\0" x (3584 - length($seed));
+' > "$output/hid-и-текст-ввод.raw"
+perl -0777 -pe '
+    my $snapshot = substr($_, 512, 512);
+    substr($snapshot, 24, 4) = pack("Ca3", 3, "x j");
+    substr($snapshot, 468, 1) = chr(4);
+    substr($_, 1024, 512) = $snapshot;
+' "$output/hid-и-текст-ввод.raw" > "$output/hid-и-текст-ожидаемый-диск.raw"
+jq '.[-1]."ожидание"."конец" = {
+    "память": {"текст": "x j", "номер": 4, "начало": 3, "конец": 3}, "исход": "обычный-ввод"
+} | .[-1]."ожидание"."последний" = null' "$output/эталоны.json" > "$output/hid-и-текст-эталоны.json"
+FUMA_RV64_OUTPUT="$output/hid-и-текст-диск" bash "$own/проверить-выбор-кадра-ucd.sh" --журнал-leap \
+    "$output/граф-диска.json" "$output/hid-и-текст-эталоны.json" "$output/hid-и-текст-ожидаемый-диск.raw" \
+    "$output/hid-и-текст-ввод.raw" "$output/разорванный-utf8.raw"
+
 if [[ $# == 2 ]]; then
     prepared=$2
     (cd "$prepared" && shasum -c SHA256SUMS)
-    for scenario in смешанный аккорд листы продолжение внутри-графемы скалярная-правка hid-скаляры; do
+    for scenario in смешанный аккорд листы продолжение внутри-графемы скалярная-правка hid-скаляры hid-и-текст; do
         original="$output/$scenario-ввод.raw"
         unix="$output/$scenario-unix.raw"
         apple="$output/$scenario-apple-vm.raw"
