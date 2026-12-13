@@ -436,8 +436,8 @@ static Value decode_string_bytes(const unsigned char *bytes, uint32_t length) {
 
 enum { MAX_EDIT_BYTES = 254 };
 
-static int segment_long_edit(const PropertySpan *sources, const uint32_t *points, uint32_t count,
-                             PropertyReader read_property, uint32_t position, GraphemeEditBounds *output) {
+static Value segment_long_offsets(const PropertySpan *sources, const uint32_t *points,
+                                  uint32_t count, PropertyReader read_property) {
     cursor = 0;
     failed = 0;
     Value state = {0, 0, NIL};
@@ -447,26 +447,23 @@ static int segment_long_edit(const PropertySpan *sources, const uint32_t *points
         const uint32_t block = count - start > MAX_STRING_SCALARS ? MAX_STRING_SCALARS : count - start;
         Value input = segment_input(sources, points + start, block, read_property,
                                     state, start + block == count, 1);
-        if (failed) return 1;
+        if (failed) return invalid();
         Value result = segment_stream_main(input);
         state = path(result, UCD_KEY("состояние"), 0);
         Value boundaries = path(result, UCD_KEY("границы-utf8"), 0);
-        if (failed || boundaries.kind != ARRAY || boundaries.count > offsets.count - used) return 1;
+        if (failed || boundaries.kind != ARRAY || boundaries.count > offsets.count - used) return invalid();
         for (uint32_t i = 0; i < boundaries.count; ++i)
             cells[offsets.data + used++] = cells[boundaries.data + i];
         start += block;
     }
     offsets.count = used;
-    return edit_bounds_from_offsets(offsets, points, count, position, output);
+    return offsets;
 }
 
-// Декодер получает только полные скаляры. Графемы могут пересекать
-// границу порции: сегментация выполняется над собранными скалярами.
-static int segment_edit_bytes(const PropertySpan *sources, const unsigned char *bytes,
-                              uint32_t length, PropertyReader read_property, uint32_t position,
-                              GraphemeEditBounds *output) {
-    if (length > MAX_EDIT_BYTES || position > length) return 1;
-    uint32_t points[MAX_EDIT_BYTES], count = 0;
+static int decode_editor_points(const unsigned char *bytes, uint32_t length,
+                                uint32_t *points, uint32_t *output_count) {
+    if (length > MAX_EDIT_BYTES) return 1;
+    uint32_t count = 0;
     for (uint32_t start = 0; start < length;) {
         uint32_t end = length - start > 64 ? start + 64 : length;
         while (end < length && end > start && (bytes[end] & 0xc0) == 0x80) --end;
@@ -483,16 +480,29 @@ static int segment_edit_bytes(const PropertySpan *sources, const unsigned char *
         }
         start = end;
     }
-    if (count > MAX_STRING_SCALARS)
-        return segment_long_edit(sources, points, count, read_property, position, output);
-    return segment_edit_bounds(sources, points, count, read_property, position, output);
+    *output_count = count;
+    return 0;
 }
 
-// AAPCS64: x0 — три диапазона GCB/InCB/ExtPict, x1 — байты полосы,
-// w2 — длина, w3 — позиция, x4 — три выходных смещения uint32_t.
-// Диапазоны источника неизменяемы в течение жизни образа.
-int fuma_editor_grapheme_bounds(const PropertySpan *sources, const unsigned char *bytes,
-                               uint32_t length, uint32_t position, GraphemeEditBounds *output) {
+static Value editor_offsets(const PropertySpan *sources, const uint32_t *points,
+                            uint32_t count, PropertyReader read_property) {
+    if (count > MAX_STRING_SCALARS)
+        return segment_long_offsets(sources, points, count, read_property);
+    Value segmented = segment_string(sources, points, count, read_property);
+    if (failed || segmented.kind != OBJECT) return invalid();
+    return path(segmented, UCD_KEY("границы-utf8"), 0);
+}
+
+static int segment_edit_bytes(const PropertySpan *sources, const unsigned char *bytes,
+                              uint32_t length, PropertyReader read_property, uint32_t position,
+                              GraphemeEditBounds *output) {
+    uint32_t points[MAX_EDIT_BYTES], count;
+    if (position > length || decode_editor_points(bytes, length, points, &count)) return 1;
+    Value offsets = editor_offsets(sources, points, count, read_property);
+    return edit_bounds_from_offsets(offsets, points, count, position, output);
+}
+
+static void select_editor_sources(const PropertySpan *sources) {
     static PropertySpan prior[PROPERTY_KINDS];
     for (unsigned kind = 0; kind < PROPERTY_KINDS; ++kind) {
         if (sources[kind].start != prior[kind].start || sources[kind].end != prior[kind].end) {
@@ -501,7 +511,37 @@ int fuma_editor_grapheme_bounds(const PropertySpan *sources, const unsigned char
         }
     }
     for (unsigned kind = 0; kind < PROPERTY_KINDS; ++kind) prior[kind] = sources[kind];
+}
+
+// Диапазоны источника неизменяемы в течение жизни образа.
+int fuma_editor_grapheme_bounds(const PropertySpan *sources, const unsigned char *bytes,
+                               uint32_t length, uint32_t position, GraphemeEditBounds *output) {
+    select_editor_sources(sources);
     return segment_edit_bytes(sources, bytes, length, build_property_record, position, output);
+}
+
+// Публикует полный ряд границ UTF-8 после успешной сегментации.
+int fuma_editor_grapheme_offsets(const PropertySpan *sources, const unsigned char *bytes,
+                                uint32_t length, uint32_t *output, uint32_t capacity,
+                                uint32_t *output_count) {
+    uint32_t points[MAX_EDIT_BYTES], count;
+    select_editor_sources(sources);
+    if (decode_editor_points(bytes, length, points, &count)) return 1;
+    Value offsets = editor_offsets(sources, points, count, build_property_record);
+    if (failed || offsets.kind != ARRAY || offsets.count == 0 || offsets.count > capacity) return 1;
+    uint32_t previous = 0;
+    for (uint32_t i = 0; i < offsets.count; ++i) {
+        Value item = cells[offsets.data + i];
+        if (item.kind != INT || item.data < 0 || item.data > length ||
+            (i == 0 ? item.data != 0 : item.data <= previous))
+            return 1;
+        previous = (uint32_t)item.data;
+    }
+    if (previous != length) return 1;
+    for (uint32_t i = 0; i < offsets.count; ++i)
+        output[i] = (uint32_t)cells[offsets.data + i].data;
+    *output_count = offsets.count;
+    return 0;
 }
 
 #include "разметка-холста.h"
@@ -702,6 +742,24 @@ int fuma_check_graphemes(const unsigned char *gcb_source, uint32_t gcb_length,
     if (check_segment_requests(sources, read_property_page, PROPERTY_KINDS)) return 1;
     const unsigned char bytes[] = {'A', 0xcc, 0x8a, 'B'};
     GraphemeEditBounds edit;
+    uint32_t offsets[4] = {99, 99, 99, 99}, count = 77;
+    if (!fuma_editor_grapheme_offsets(sources, bytes, sizeof(bytes), offsets, 2, &count) ||
+        count != 77 || offsets[0] != 99 || offsets[1] != 99 ||
+        fuma_editor_grapheme_offsets(sources, bytes, sizeof(bytes), offsets, 4, &count) ||
+        count != 3 || offsets[0] != 0 || offsets[1] != 3 || offsets[2] != 4 || offsets[3] != 99)
+        return 1;
+    if (fuma_editor_grapheme_offsets(sources, bytes, 0, offsets, 4, &count) ||
+        count != 1 || offsets[0] != 0)
+        return 1;
+    unsigned char strip[MAX_EDIT_BYTES];
+    uint32_t full[MAX_EDIT_BYTES + 1];
+    for (uint32_t i = 0; i < MAX_EDIT_BYTES; ++i) strip[i] = 'x';
+    if (fuma_editor_grapheme_offsets(sources, strip, sizeof(strip), full, MAX_EDIT_BYTES + 1, &count) ||
+        count != MAX_EDIT_BYTES + 1)
+        return 1;
+    for (uint32_t i = 0; i < count; ++i)
+        if (full[i] != i) return 1;
+
     return fuma_editor_grapheme_bounds(sources, bytes, sizeof(bytes), 1, &edit) ||
         edit.previous != 0 || edit.next != 3 || edit.delete_end != 3;
 }
