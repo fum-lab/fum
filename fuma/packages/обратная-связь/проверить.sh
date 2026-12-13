@@ -159,13 +159,27 @@ if [[ -n $scratch ]]; then
     observe() {
         step "$1" <<< '{"состояние":-3,"ввод":false,"результат":false,"адрес":19}'
     }
-    observed=$(observe "$current")
-    [[ $observed == -3 ]]
-    for bound in 0 -2; do
-        original=$(jq -c "$expression" "$current")
-        proposal=$(step "$develop" <<< "{\"программа\":$original,\"отбор\":false,\"наблюдение\":$observed,\"ожидание\":-2,\"граница\":$bound}")
+    observation=$(observe "$current")
+    [[ $observation == -3 ]]
+    source_program=$current
+    original=$(jq -c "$expression" "$source_program")
+    source_hash=$(shasum -a 256 < "$source_program" | cut -d' ' -f1)
+    pool=$root_state
+    revision=0
+    clones=()
+    for serial in 0 1 2; do
+        grant=$(delegate "$pool" "[[1],$serial,1,[10,10,1,100]]")
+        pool=$(jq -c '.[0]' <<< "$grant")
+        clones+=("$(jq -ce '.[1] | select(.[2]==1)' <<< "$grant")")
+    done
+    [[ $pool == '[[1],3,7,[70,50,1,200]]' ]]
+    serial=0
+    for bound in 0 -2 -1; do
+        clone=${clones[$serial]}
+        serial=$((serial+1))
+        proposal=$(step "$develop" <<< "{\"программа\":$original,\"отбор\":false,\"наблюдение\":$observation,\"ожидание\":-2,\"граница\":$bound}")
         candidate="$scratch/исходники/вариант-$bound.json"
-        jq --argjson ast "$proposal" "$expression = \$ast" "$current" > "$candidate"
+        jq --argjson ast "$proposal" "$expression = \$ast" "$source_program" > "$candidate"
         compile_graph "$candidate"
         outcomes=()
         expectations=()
@@ -177,15 +191,38 @@ if [[ -n $scratch ]]; then
         done
         signature=$(printf '%s\n' "${outcomes[@]}" | jq -sc .)
         target=$(printf '%s\n' "${expectations[@]}" | jq -sc .)
-        chosen=$(step "$develop" <<< "{\"программа\":$original,\"кандидат\":$proposal,\"отбор\":true,\"наблюдение\":$signature,\"ожидание\":$target}")
-        if [[ $bound == 0 ]]; then
-            [[ ${outcomes[4]} == -2 && $chosen == "$original" ]]
+        active=$(jq -c "$expression" "$current")
+        digest=$(shasum -a 256 < "$current" | cut -d' ' -f1)
+        candidate_hash=$(shasum -a 256 < "$candidate" | cut -d' ' -f1)
+        selection=$(jq -cn --arg program "$digest" --arg proposal "$candidate_hash" --argjson clone "$clone" \
+            --argjson revision "$revision" --arg digest "$digest" --arg source "$source_hash" \
+            --argjson actual "$signature" --argjson target "$target" \
+            '{"программа":$program,"кандидат":$proposal,"отбор":true,"наблюдение":$actual,"ожидание":$target,
+              "клон":$clone,"снимок":[0,$source],"ревизия":$revision,"отпечаток":$digest}')
+        chosen_id=$(step "$develop" <<< "$selection")
+        if [[ $chosen_id == "\"$candidate_hash\"" ]]; then
+            chosen=$proposal
+        elif [[ $chosen_id == "\"$digest\"" ]]; then
+            chosen=$active
         else
-            [[ $chosen == "$proposal" && $chosen != "$original" && $signature == "$target" ]]
+            exit 1
         fi
-        current="$scratch/исходники/принято-$bound.json"
-        jq --argjson ast "$chosen" "$expression = \$ast" "$candidate" > "$current"
-        compile_graph "$current"
+        case $bound in
+            0) [[ ${outcomes[4]} == -2 && $chosen == "$original" ]] ;;
+            -2)
+                [[ $chosen == "$proposal" && $chosen != "$original" && $signature == "$target" ]]
+                printf '%s\n' "$selection" > "$scratch/ссылки.json"
+                jq -c --argjson a "$active" --argjson b "$proposal" '."программа"=$a|."кандидат"=$b' <<< "$selection" > "$scratch/деревья.json"
+                for tamper in '."клон"[2]=7' '."ревизия"=1' '."отпечаток"="иной"'; do
+                    denied=$(jq -c "$tamper" <<< "$selection" | step "$develop")
+                    [[ $denied == "\"$digest\"" ]] || exit 1
+                done
+                [[ $(shasum -a 256 < "$candidate" | cut -d' ' -f1) == "$candidate_hash" ]] || exit 1
+                current=$candidate
+                revision=1 ;;
+            -1) [[ $signature == "$target" && $proposal != "$active" && $chosen == "$active" ]] ;;
+        esac
+        [[ $(jq -c "$expression" "$current") == "$chosen" ]] || exit 1
         observed=$(observe "$current")
     done
     [[ $observed == -2 ]]
