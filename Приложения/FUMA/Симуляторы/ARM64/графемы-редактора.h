@@ -15,13 +15,16 @@ FUMA_EDITOR_PROPERTY(fuma_editor_emoji, FUMA_EDITOR_EMOJI)
 
 enum { EDITOR_OFFSET_CAPACITY = 255 };
 
+static const PropertySpan editor_sources[] = {
+    {fuma_editor_gcb_start, fuma_editor_gcb_end},
+    {fuma_editor_incb_start, fuma_editor_incb_end},
+    {fuma_editor_emoji_start, fuma_editor_emoji_end},
+};
+extern int fuma_editor_project(const PropertySpan *, const unsigned char *, uint32_t, int,
+                               const uint32_t *, uint32_t, uint32_t *);
+
 static int editor_offsets(Value value, uint32_t *offsets, uint32_t *count) {
-    static const PropertySpan sources[] = {
-        {fuma_editor_gcb_start, fuma_editor_gcb_end},
-        {fuma_editor_incb_start, fuma_editor_incb_end},
-        {fuma_editor_emoji_start, fuma_editor_emoji_end},
-    };
-    return value.kind != TEXT || fuma_editor_grapheme_offsets(sources,
+    return value.kind != TEXT || fuma_editor_grapheme_offsets(editor_sources,
         (const unsigned char *)(intptr_t)value.data, value.count, offsets, EDITOR_OFFSET_CAPACITY, count);
 }
 
@@ -36,23 +39,28 @@ static inline Value replace_editor_graphemes(Value value, Value start, Value end
                                              Value selection, int has_selection, int with_edit) {
     if (start.kind != INT || end.kind != INT || insert.kind != TEXT || selection.kind != INT)
         return invalid();
-    uint32_t offsets[EDITOR_OFFSET_CAPACITY], count;
-    if (editor_offsets(value, offsets, &count))
-        return graph_error(GRAPH_EDITOR_TEXT_ERROR);
-    if (start.data < 0 || end.data < start.data || selection.data < end.data || selection.data >= count)
+    if (value.kind != TEXT) return graph_error(GRAPH_EDITOR_TEXT_ERROR);
+    const uint32_t indices[] = {(uint32_t)start.data, (uint32_t)end.data, (uint32_t)selection.data};
+    uint32_t bytes[3];
+    if (start.data < 0 || end.data < start.data || selection.data < end.data || selection.data > value.count ||
+        fuma_editor_project(editor_sources, (const unsigned char *)(intptr_t)value.data,
+                            value.count, 0, indices, 3, bytes)) {
+        uint32_t count;
+        if (editor_offsets(value, 0, &count)) return graph_error(GRAPH_EDITOR_TEXT_ERROR);
         return graph_error(GRAPH_REQUIRED_RANGE_ERROR);
-
-    if (insert.count >= EDITOR_OFFSET_CAPACITY) return graph_error(GRAPH_EDITOR_TEXT_ERROR);
-
-    uint32_t begin_byte = offsets[start.data], end_byte = offsets[end.data];
-    uint32_t insert_end = begin_byte + insert.count;
-    uint32_t selection_end = insert_end + offsets[selection.data] - end_byte;
+    }
+    const uint32_t begin_byte = bytes[0], end_byte = bytes[1];
+    if (insert.count > UINT32_MAX - (value.count - (end_byte - begin_byte)))
+        return graph_error(GRAPH_EDITOR_TEXT_ERROR);
     Value joined = splice_text(value, begin_byte, end_byte, insert);
     if (joined.kind == INVALID) return joined;
-    if (editor_offsets(joined, offsets, &count)) return graph_error(GRAPH_EDITOR_TEXT_ERROR);
-    uint32_t position = 0, selection_position = 0;
-    while (offsets[position] < insert_end) ++position;
-    while (offsets[selection_position] < selection_end) ++selection_position;
+    const uint32_t insert_end = begin_byte + insert.count;
+    const uint32_t targets[] = {insert_end, insert_end + (bytes[2] - end_byte)};
+    uint32_t positions[2];
+    if (fuma_editor_project(editor_sources, (const unsigned char *)(intptr_t)joined.data,
+                            joined.count, 1, targets, 2, positions))
+        return graph_error(GRAPH_EDITOR_TEXT_ERROR);
+    const uint32_t position = positions[0], selection_position = positions[1];
 
     Value result = reserve(OBJECT, 2 + has_selection + with_edit);
     if (result.kind == INVALID) return result;

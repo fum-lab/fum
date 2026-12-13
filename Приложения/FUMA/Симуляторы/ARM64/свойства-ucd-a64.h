@@ -390,6 +390,9 @@ typedef struct {
     uint32_t previous;
     uint64_t boundaries;
     int found_delete_end;
+    const uint32_t *requests;
+    uint32_t *answers, requested, answered;
+    int to_index;
 } EditScan;
 
 static int scan_boundaries(Value offsets, uint32_t position, EditScan *scan) {
@@ -399,6 +402,11 @@ static int scan_boundaries(Value offsets, uint32_t position, EditScan *scan) {
         if (item.kind != INT || item.data < 0 || item.data > UINT32_MAX) return 1;
         const uint32_t offset = (uint32_t)item.data;
         if (scan->boundaries ? offset <= scan->previous : offset != 0) return 1;
+        while (scan->answered < scan->requested &&
+               scan->requests[scan->answered] <= (scan->to_index ? offset : scan->boundaries)) {
+            if (scan->boundaries > UINT32_MAX) return 1;
+            scan->answers[scan->answered++] = scan->to_index ? (uint32_t)scan->boundaries : offset;
+        }
         if (offset < position) scan->bounds.previous = offset;
         if (!scan->found_delete_end && offset >= position) {
             scan->bounds.delete_end = offset;
@@ -420,7 +428,7 @@ static int edit_bounds_from_offsets(Value offsets, const uint32_t *points, uint3
     }
     if (scalar_offset != position) return 1;
     if (failed || offsets.kind != ARRAY || offsets.count == 0) return 1;
-    EditScan scan = {{position, position, position}, 0, 0, 0};
+    EditScan scan = {.bounds = {position, position, position}};
     if (scan_boundaries(offsets, position, &scan) || position > scan.previous) return 1;
     *output = scan.bounds;
     return 0;
@@ -508,9 +516,8 @@ static Value editor_offsets(const PropertySpan *sources, const uint32_t *points,
 // Между вызовами декодер переиспользует всю арену.
 static int stream_edit_bytes(const PropertySpan *sources, const unsigned char *bytes,
                              uint32_t length, PropertyReader read_property, uint32_t position,
-                             GraphemeEditBounds *output, uint32_t *count_out) {
+                             GraphemeEditBounds *output, uint32_t *count_out, EditScan scan) {
     if (position > length || (position < length && (bytes[position] & 0xc0) == 0x80)) return 1;
-    EditScan scan = {{position, position, position}, 0, 0, 0};
     Value saved[22], state = {0, 0, NIL};
     uint32_t used = 0;
     for (uint32_t start = 0; start < length;) {
@@ -542,7 +549,7 @@ static int stream_edit_bytes(const PropertySpan *sources, const unsigned char *b
         }
         state.data = 0;
     }
-    if (!scan.boundaries || scan.previous != length) return 1;
+    if (!scan.boundaries || scan.previous != length || scan.answered != scan.requested) return 1;
     if (count_out) {
         if (scan.boundaries > UINT32_MAX) return 1;
         *count_out = (uint32_t)scan.boundaries;
@@ -555,7 +562,8 @@ static int segment_edit_bytes(const PropertySpan *sources, const unsigned char *
                               uint32_t length, PropertyReader read_property, uint32_t position,
                               GraphemeEditBounds *output) {
     uint32_t points[MAX_EDIT_BYTES], count;
-    if (length > MAX_EDIT_BYTES) return stream_edit_bytes(sources, bytes, length, read_property, position, output, 0);
+    if (length > MAX_EDIT_BYTES) return stream_edit_bytes(sources, bytes, length, read_property, position, output, 0,
+        (EditScan){.bounds = {position, position, position}});
     if (position > length || decode_editor_points(bytes, length, points, &count)) return 1;
     Value offsets = editor_offsets(sources, points, count, read_property);
     return edit_bounds_from_offsets(offsets, points, count, position, output);
@@ -587,7 +595,7 @@ int fuma_editor_grapheme_offsets(const PropertySpan *sources, const unsigned cha
     select_editor_sources(sources);
     // Без буфера нужен только счёт границ, включая начальную и конечную.
     if (!output && length > MAX_EDIT_BYTES)
-        return stream_edit_bytes(sources, bytes, length, build_property_record, 0, 0, output_count);
+        return stream_edit_bytes(sources, bytes, length, build_property_record, 0, 0, output_count, (EditScan){0});
     if (decode_editor_points(bytes, length, points, &count)) return 1;
     Value offsets = editor_offsets(sources, points, count, build_property_record);
     if (failed || offsets.kind != ARRAY || offsets.count == 0 || (output && offsets.count > capacity)) return 1;
@@ -607,6 +615,28 @@ int fuma_editor_grapheme_offsets(const PropertySpan *sources, const unsigned cha
 }
 
 #include "разметка-холста.h"
+// Упорядоченные номера границ переводятся в байты, байты округляются вправо.
+// До успешного возврата рабочие ответы остаются внутри адаптера.
+int fuma_editor_project(const PropertySpan *sources, const unsigned char *bytes,
+                        uint32_t length, int to_index, const uint32_t *requests,
+                        uint32_t size, uint32_t *answers) {
+    if (!size || size > 3) return 1;
+    for (uint32_t i = 1; i < size; ++i) if (requests[i] < requests[i - 1]) return 1;
+    uint32_t local[3];
+    EditScan scan = {.requests = requests, .answers = local, .requested = size, .to_index = to_index};
+    select_editor_sources(sources);
+    if (length > MAX_EDIT_BYTES) {
+        if (stream_edit_bytes(sources, bytes, length, build_property_record, 0, 0, 0, scan)) return 1;
+    } else {
+        uint32_t points[MAX_EDIT_BYTES], count;
+        if (decode_editor_points(bytes, length, points, &count)) return 1;
+        Value offsets = editor_offsets(sources, points, count, build_property_record);
+        if (scan_boundaries(offsets, 0, &scan) || !scan.boundaries || scan.previous != length ||
+            scan.answered != size) return 1;
+    }
+    for (uint32_t i = 0; i < size; ++i) answers[i] = local[i];
+    return 0;
+}
 
 // Координаты относятся к сетке растрового редактора. Щелчок по правой
 // половине ячейки ставит каретку после знака.
@@ -800,6 +830,16 @@ static int check_segment_requests(const PropertySpan *sources, PropertyReader re
                            SHEET_TEXT_Y + 4 * SHEET_TEXT_LINE_HEIGHT, &hit) || hit != 253 ||
          fuma_editor_click(sources, document, sizeof(document), SHEET_TEXT_X,
                            SHEET_TEXT_Y + 5 * SHEET_TEXT_LINE_HEIGHT, &hit) || hit != 514)) return 1;
+    if (read_property == build_property_record) {
+        const uint32_t indices[] = {253, 254, 256}, targets[] = {254, 514, 515};
+        uint32_t projected[3];
+        if (fuma_editor_project(sources, document, sizeof(document), 0, indices, 3, projected) ||
+            projected[0] != 253 || projected[1] != 514 || projected[2] != 516 ||
+            fuma_editor_project(sources, document, sizeof(document), 1, targets, 3, projected) ||
+            projected[0] != 254 || projected[1] != 254 || projected[2] != 255 ||
+            !fuma_editor_project(sources, document, sizeof(document), 0, targets, 3, projected) ||
+            projected[0] != 254 || projected[1] != 254 || projected[2] != 255) return 1;
+    }
     uint32_t total = 0;
     if (read_property == build_property_record &&
         (fuma_editor_grapheme_offsets(sources, document, sizeof(document), 0, 0, &total) || total != 257))
