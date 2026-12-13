@@ -475,5 +475,78 @@
       "отказ": "символ",
       "смещение": 2
     }
+  },
+  {
+    "адрес": "https://h/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa%2F?q#f",
+    "ожидание": {
+      "схема": [
+        0,
+        5
+      ],
+      "пользователь": null,
+      "пароль": null,
+      "хост": [
+        8,
+        9
+      ],
+      "порт": null,
+      "путь": [
+        9,
+        66
+      ],
+      "запрос": [
+        67,
+        68
+      ],
+      "фрагмент": [
+        69,
+        70
+      ]
+    }
+  },
+  {
+    "адрес": "https://h/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa%2G?q#f",
+    "ожидание": {
+      "отказ": "кодировка",
+      "смещение": 63
+    }
+  },
+  {
+    "адрес": "//h/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa%4",
+    "ожидание": {
+      "отказ": "кодировка",
+      "смещение": 128
+    }
+  },
+  {
+    "адрес": "//u%3A:p%40@h/a%3Fb?q%23r#s%2Ft",
+    "ожидание": {
+      "схема": null,
+      "пользователь": [
+        2,
+        6
+      ],
+      "пароль": [
+        7,
+        11
+      ],
+      "хост": [
+        12,
+        13
+      ],
+      "порт": null,
+      "путь": [
+        13,
+        19
+      ],
+      "запрос": [
+        20,
+        25
+      ],
+      "фрагмент": [
+        26,
+        31
+      ]
+    }
   }
 ]

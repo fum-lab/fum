@@ -34,7 +34,7 @@ jq -cn '
 esac
 if [[ ${3:-} == гости ]]; then
     work=$(cd "$work" && pwd -P)
-    jq -e 'if length == 36 and .[0]."ожидание"."путь" == [19,25]
+    jq -e 'if length > 0 and .[0]."ожидание"."путь" == [19,25]
         then .[0]."ожидание"."путь"[1] += 1 else error("Проверьте контрольный адрес") end' \
         "$work/случаи.json" > "$work/контроль.json"
     inputs=("$work/адрес.json" "$work/случаи.json" "$work/контроль.json")
