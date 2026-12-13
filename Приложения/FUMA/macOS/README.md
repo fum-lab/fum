@@ -676,6 +676,15 @@ done
 на две редакции, две записи результата и восстановление последнего
 ответа без сетевого вызова.
 
+На 7ee9e145 подписанный Unix-пакет с закреплённым профилем Codex
+собран за 52,97 с. Три проверки с синтетическими входами прошли.
+Замена запроса завершилась за 4,10 с, лента запроса за 2,44 с.
+Автоматический повтор после предельного ожидания и восстановление
+результата заняли 67,87 с. Для двух редакций зафиксированы вызовы
+ALPHA, BETA и повтор BETA, на диске остались две записи результата.
+При повторном открытии ответ восстановился из архива.
+Эти сценарии используют подставной CLI и не обращаются к модели.
+
 Для разработки самой FUMA подготовьте отдельное чистое Git worktree
 в ветке `codex/fuma-…` или `<владелец>/<репозиторий>/codex/fuma-…`.
 Добавьте к команде упаковки перед путём пакета
@@ -923,6 +932,6 @@ OpenGL.framework явно линкуется в SwiftPM и Xcode; обычный
 Механизм зависимости описан в [документации SwiftPM](https://github.com/swiftlang/swift-package-manager/blob/main/Sources/PackageManagerDocs/Documentation.docc/Dependencies/AddingSystemLibraryDependency.md). Машинные значения Xcode передаются снаружи; [xcconfig](https://developer.apple.com/documentation/xcode/adding-a-build-configuration-file-to-your-project) самостоятельно shell-команды не исполняет.
 
 <!-- FUM-MD-RECENCY:BEGIN -->
-<!-- last-content-edit: 2026-12-12 23:12:27 MSK -->
-<!-- content-sha256: sha256:52f5ea1ac332345dbaa7d726f17b5571483e1eb0fe911a13c5a36907417f34e3 -->
+<!-- last-content-edit: 2026-12-13 04:38:49 MSK -->
+<!-- content-sha256: sha256:4d7d1753cc308fd9dd9f6621ec8bd12f6e6a1e2f691b6b0c6ae33131669c2026 -->
 <!-- FUM-MD-RECENCY:END -->
