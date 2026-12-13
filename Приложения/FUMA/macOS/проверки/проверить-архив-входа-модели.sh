@@ -35,15 +35,16 @@ else
 fi
 printf 'FUMA:UNIX:CANVAS:DRAW:OK\n' | cmp - "$output/первый.stdout"
 record=холст-00000000000000000001.json
-hash=$(jq -er '."квитанцияМодели" | select(."профиль" == 3) | ."sha256Входа" | select(test("^sha256:[0-9a-f]{64}$")) | ltrimstr("sha256:")' "$history/$record")
+hash=$(jq -er '."квитанцияМодели" | select(."профиль" == 4) | ."sha256Входа" | select(test("^sha256:[0-9a-f]{64}$")) | ltrimstr("sha256:")' "$history/$record")
 resource="ресурс-холста-$hash"
 printf '%s\n' "$hash" | cmp <(shasum -a 256 "$history/$resource" | cut -d' ' -f1) -
 jq -e --arg expected "$expected" --argjson request "$(jq -er '."пакет"."предложение"."запрос"' "$history/$record")" '
     .messages as $messages |
     ($messages | any(.role == "user" and .content == $expected)) and
     ($messages | map(select(.role == "system") | .content | fromjson?)
-        | any(."схема" == "fum.контекст-агента-fumos.1" and ."редакцияЗапроса" == $request
-            and ."редакцияХолста" == 0 and ."внешниеКаналы" == "не-подключены"))
+        | any(."схема" == "fum.контекст-агента-fumos.2" and ."редакцияЗапроса" == $request
+            and ."редакцияХолста" == 0 and ."форматХолста" == "пусто"
+            and ."внимание" == "не-подключено" and ."внешниеКаналы" == "не-подключены"))
 ' "$history/$resource" >/dev/null
 shasum -a 256 "$history/$record" "$history/$resource" > "$output/до.sha256"
 run_editor "$history" > "$output/повтор.stdout"
@@ -117,6 +118,12 @@ cp -R "$history" "$output/подмена-графа"
 printf '\n' >> "$output/подмена-графа/граф-холста-$graph.json"
 expect_refusal подмена-графа
 
+context_graph=$(jq -er '."квитанцияМодели"."sha256ГрафаКонтекста" | select(test("^[0-9a-f]{64}$"))' "$history/$record")
+printf '%s\n' "$context_graph" | cmp <(shasum -a 256 "$history/граф-холста-$context_graph.json" | cut -d' ' -f1) -
+cp -R "$history" "$output/подмена-графа-контекста"
+printf '\n' >> "$output/подмена-графа-контекста/граф-холста-$context_graph.json"
+expect_refusal подмена-графа-контекста
+
 cp -R "$history" "$output/подмена-байтов"
 printf '\n' >> "$output/подмена-байтов/$resource"
 expect_refusal подмена-байтов
@@ -145,7 +152,7 @@ jq -cSj 'del(.messages[1])' "$history/$resource" > "$output/прежний-вх�
 legacy=$(shasum -a 256 "$output/прежний-вход" | cut -d' ' -f1)
 for profile in 2 1; do
     jq --arg hash "sha256:$legacy" --argjson profile "$profile" \
-        '."квитанцияМодели" |= (."профиль" = $profile | ."sha256Входа" = $hash)' \
+        '."квитанцияМодели" |= (."профиль" = $profile | ."sha256Входа" = $hash | del(."sha256ГрафаКонтекста"))' \
         "$history/$record" > "$output/прежний-профиль/$record"
     if [[ $profile == 2 ]]; then
         cp "$output/прежний-вход" "$output/прежний-профиль/ресурс-холста-$legacy"
@@ -161,7 +168,7 @@ if [[ ${3:-} == --codex ]]; then
     "$1/Contents/MacOS/fum-text-window" --проверить-агента-fumos-unix --история "$rounds" > "$output/два-запроса.stdout"
     printf 'FUMA:UNIX:CANVAS:CODEX:OK\n' | cmp - "$output/два-запроса.stdout"
     jq -es 'length == 2 and
-        all(.[]; ."квитанцияМодели"."профиль" == 3) and
+        all(.[]; ."квитанцияМодели"."профиль" == 4) and
         ([.[]."квитанцияМодели"."sha256Входа"] | unique | length) == 2' "$rounds"/холст-*.json >/dev/null
     for record in "$rounds"/холст-*.json; do
         digest=$(jq -er '."квитанцияМодели"."sha256Входа" | select(test("^sha256:[0-9a-f]{64}$")) | ltrimstr("sha256:")' "$record")
@@ -171,7 +178,8 @@ if [[ ${3:-} == --codex ]]; then
         jq -e --argjson request "$request" --argjson canvas "$canvas" '
             .messages[1] | select(.role == "system") | .content | fromjson |
             ."редакцияЗапроса" == $request and ."редакцияХолста" == $canvas and
-            ."внешниеКаналы" == "не-подключены"
+            ."форматХолста" == (if $canvas == 0 then "пусто" else "text/plain" end) and
+            ."внимание" == "не-подключено" and ."внешниеКаналы" == "не-подключены"
         ' "$rounds/ресурс-холста-$digest" >/dev/null
     done
     shasum -a 256 "$rounds"/холст-*.json "$rounds"/ресурс-холста-* > "$output/два-запроса.sha256"

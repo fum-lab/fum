@@ -44,6 +44,7 @@ final class ОкноВводаFUMOS: NSWindowController, NSWindowDelegate, NSApp
     private var снимок = пустойСнимок
     private var редакцияЗапроса = 0
     private var редакцияХолста = 0
+    private var форматХолста = "пусто"
     private var запросХолста = 0
     private var модельХолста: CodexCLIContinuation?
     private var задачаМодели: Task<Void, Never>?
@@ -572,14 +573,37 @@ final class ОкноВводаFUMOS: NSWindowController, NSWindowDelegate, NSApp
         }
     }
 
+    private struct СостояниеДляАгента: Encodable {
+        let редакцияЗапроса, редакцияХолста: Int
+        let форматХолста: String
+    }
+
+    private static func графКонтекста() throws -> Data {
+        guard let ресурс = Bundle.main.resourceURL?.appending(path: "fuma/packages/переход-сцены/контекст-агента.json")
+        else { throw ПотокВводаFUMOS.Отказ.недоступен }
+        return try Data(contentsOf: ресурс)
+    }
+
+    private static func контекстАгента(_ состояние: СостояниеДляАгента, граф: Data) throws -> String {
+        let оператор = try ОпределениеОператора.разобрать(граф)
+        guard оператор.идентификатор == "подготовить-контекст-агента", оператор.правила.isEmpty,
+              оператор.шаги.count == 1, case .вычислитьJSON = оператор.шаги[0].действие
+        else { throw ПотокВводаFUMOS.Отказ.неверныйОтвет }
+        let вход = String(decoding: try JSONEncoder().encode(состояние), as: UTF8.self)
+        let результат = try AutomationExecutor.выполнить(оператор, вход: .текст(вход)).результат
+        guard case .текст(let json) = результат else { throw ПотокВводаFUMOS.Отказ.неверныйОтвет }
+        return json
+    }
+
     private struct КвитанцияМодели: Codable {
         let идентификатор: String
         let sha256Входа: String
         var профиль: Int? = nil
+        var sha256ГрафаКонтекста: String? = nil
         let провайдер: ModelProviderIdentity
 
         var рисунки: Bool { профиль == 1 || хранитВход }
-        var хранитВход: Bool { профиль == 2 || профиль == 3 }
+        var хранитВход: Bool { профиль == 2 || профиль == 3 || профиль == 4 }
     }
 
     private struct ЗаписьРезультата: Codable {
@@ -689,13 +713,14 @@ final class ОкноВводаFUMOS: NSWindowController, NSWindowDelegate, NSApp
         }
     }
 
-    private func предъявитьРезультат(_ кадр: КадрРезультата, редакция: Int) {
+    private func предъявитьРезультат(_ кадр: КадрРезультата, редакция: Int, формат: String) {
         остановитьВоспроизведение()
         медиаХолста = кадр.медиа
         кнопкаВоспроизведения.isHidden = кадр.медиа == nil
         результатХолста.image = кадр.изображение
         текстРезультатаХолста = кадр.текст
         редакцияХолста = редакция
+        форматХолста = формат
         разложитьПолосу()
         прокруткаХолста.сместить(0)
     }
@@ -747,6 +772,11 @@ final class ОкноВводаFUMOS: NSWindowController, NSWindowDelegate, NSApp
                     }
                     try копия.сохранитьГрафХолста(граф, отпечаток: запись.sha256Графа)
                 }
+                if let адрес = запись.квитанцияМодели?.sha256ГрафаКонтекста, графы.insert(адрес).inserted {
+                    let граф = try журнал.графХолста(отпечаток: адрес)
+                    guard ЖурналВводаFUMOS.отпечаток(граф) == адрес else { throw ПотокВводаFUMOS.Отказ.неверныйОтвет }
+                    try копия.сохранитьГрафХолста(граф, отпечаток: адрес)
+                }
                 if let модель = запись.квитанцияМодели, модель.хранитВход,
                    ресурсы.insert(модель.sha256Входа).inserted {
                     try журнал.скопироватьРесурс(адрес: модель.sha256Входа, в: копия, предел: 65_536)
@@ -797,9 +827,20 @@ final class ОкноВводаFUMOS: NSWindowController, NSWindowDelegate, NSApp
                               сообщения.count == 1,
                               сообщения[0].content.utf8.elementsEqual(текстЗапроса.utf8)
                         else { throw ПотокВводаFUMOS.Отказ.неверныйОтвет }
-                        if квитанция.профиль == 3 {
-                            let контекст = try КонтекстМодели(редакцияЗапроса: запрос,
-                                                             редакцияХолста: редакция - 1).сообщение()
+                        if квитанция.профиль == 3 || квитанция.профиль == 4 {
+                            let контекст: String
+                            if квитанция.профиль == 4 {
+                                guard let адрес = квитанция.sha256ГрафаКонтекста
+                                else { throw ПотокВводаFUMOS.Отказ.неверныйОтвет }
+                                let граф = try журнал.графХолста(отпечаток: адрес)
+                                guard ЖурналВводаFUMOS.отпечаток(граф) == адрес
+                                else { throw ПотокВводаFUMOS.Отказ.неверныйОтвет }
+                                контекст = try Self.контекстАгента(.init(редакцияЗапроса: запрос,
+                                    редакцияХолста: редакция - 1, форматХолста: последнее?.формат ?? "пусто"), граф: граф)
+                            } else {
+                                контекст = try КонтекстМодели(редакцияЗапроса: запрос,
+                                                               редакцияХолста: редакция - 1).сообщение()
+                            }
                             guard задание.messages.count == 3,
                                   задание.messages[1].role == .system,
                                   задание.messages[1].content.utf8.elementsEqual(контекст.utf8)
@@ -831,7 +872,7 @@ final class ОкноВводаFUMOS: NSWindowController, NSWindowDelegate, NSApp
         }
         guard let последнее else { return }
         let кадр = try await кадрРезультатаMetal(формат: последнее.формат, байты: последнее.байты)
-        предъявитьРезультат(кадр, редакция: число)
+        предъявитьРезультат(кадр, редакция: число, формат: последнее.формат)
         запросХолста = предыдущийЗапрос
     }
 
@@ -864,7 +905,7 @@ final class ОкноВводаFUMOS: NSWindowController, NSWindowDelegate, NSApp
                         let запись = ЗаписьРезультата(квитанцияМодели: квитанцияМодели,
                                                      редакция: редакция, sha256Графа: sha256Графа, пакет: пакет)
                         try журнал?.сохранитьРезультатХолста(кодировщик.encode(запись), редакция: редакция)
-                        предъявитьРезультат(кадр, редакция: редакция)
+                        предъявитьРезультат(кадр, редакция: редакция, формат: ресурс.формат)
                         запросХолста = пакет.предложение.запрос
                     }
                     ответ = повтор
@@ -935,9 +976,9 @@ final class ОкноВводаFUMOS: NSWindowController, NSWindowDelegate, NSApp
 
     private static func запросКМодели(_ текст: String, идентификатор: String,
                                      провайдер: ModelProviderIdentity, рисунки: Bool = true,
-                                     контекст: КонтекстМодели? = nil) throws -> ModelStepRequest {
+                                     контекст: String? = nil) throws -> ModelStepRequest {
         var сообщения = [["role": "user", "content": текст]]
-        if let контекст { сообщения.insert(["role": "system", "content": try контекст.сообщение()], at: 0) }
+        if let контекст { сообщения.insert(["role": "system", "content": контекст], at: 0) }
         if рисунки { сообщения.insert(["role": "system", "content": инструкцияРисунка], at: 0) }
         let вход: [String: Any] = [
             "schema_version": 1, "invocation_id": идентификатор,
@@ -955,11 +996,14 @@ final class ОкноВводаFUMOS: NSWindowController, NSWindowDelegate, NSApp
         "sha256:" + ЖурналВводаFUMOS.отпечаток(try ModelStepJSON.encodeRequest(задание))
     }
 
-    private func сохранитьВходМодели(_ запрос: ModelStepRequest) throws -> КвитанцияМодели {
+    private func сохранитьВходМодели(_ запрос: ModelStepRequest, граф: Data) throws -> КвитанцияМодели {
         let байты = try ModelStepJSON.encodeRequest(запрос)
         let адрес = try журнал?.сохранитьВходМодели(байты)
+        let отпечатокГрафа = ЖурналВводаFUMOS.отпечаток(граф)
+        try журнал?.сохранитьГрафХолста(граф, отпечаток: отпечатокГрафа)
         return .init(идентификатор: запрос.invocationID, sha256Входа: адрес ?? ЖурналВводаFUMOS.адресРесурса(байты),
-            профиль: адрес == nil ? 1 : 3, провайдер: запрос.provider)
+            профиль: адрес == nil ? 1 : 4, sha256ГрафаКонтекста: адрес == nil ? nil : отпечатокГрафа,
+            провайдер: запрос.provider)
     }
 
     private func обновитьМодель(_ текст: String, повтор: Bool = false) {
@@ -972,9 +1016,12 @@ final class ОкноВводаFUMOS: NSWindowController, NSWindowDelegate, NSApp
         задачаМодели = Task { [weak self] in
             do {
                 try await Task.sleep(for: .milliseconds(750))
-                guard self?.редакцияЗапроса == запрос, self?.редакцияХолста == основание else { return }
+                guard self?.редакцияЗапроса == запрос, self?.редакцияХолста == основание,
+                      let формат = self?.форматХолста else { return }
                 self?.показатьСостояниеCodex("Codex готовит ответ…")
-                let контекст = КонтекстМодели(редакцияЗапроса: запрос, редакцияХолста: основание)
+                let граф = try Self.графКонтекста()
+                let контекст = try Self.контекстАгента(.init(редакцияЗапроса: запрос,
+                    редакцияХолста: основание, форматХолста: формат), граф: граф)
                 @MainActor func новоеЗадание() throws -> ModelStepRequest {
                     try Self.запросКМодели(текст, идентификатор: UUID().uuidString.lowercased(),
                                           провайдер: модельХолста.provider, контекст: контекст)
@@ -1003,7 +1050,7 @@ final class ОкноВводаFUMOS: NSWindowController, NSWindowDelegate, NSApp
                 guard try ответ.inputSHA256 == Self.отпечатокМодельногоВхода(задание),
                       ответ.invocationID == задание.invocationID, ответ.provider == задание.provider
                 else { throw ПотокВводаFUMOS.Отказ.неверныйОтвет }
-                let вызов = try сохранитьВходМодели(задание)
+                let вызов = try сохранитьВходМодели(задание, граф: граф)
                 let квитанция = try await предъявитьТекстАгента(ответ.output.content, основание: основание,
                                                                запрос: запрос, квитанцияМодели: вызов)
                 if запрос == редакцияЗапроса {
@@ -1576,9 +1623,12 @@ final class ОкноВводаFUMOS: NSWindowController, NSWindowDelegate, NSApp
             let провайдер = try JSONDecoder().decode(ModelProviderIdentity.self, from:
                 Data(#"{"kind":"test","id":"fixture","model":"test","runtime":"local"}"#.utf8))
             let id = UUID().uuidString.lowercased()
-            let вход = try Self.запросКМодели(полоса.string, идентификатор: id, провайдер: провайдер,
-                контекст: .init(редакцияЗапроса: редакцияЗапроса, редакцияХолста: редакцияХолста))
-            let вызов = try сохранитьВходМодели(вход)
+            let граф = try Self.графКонтекста()
+            let контекст = try Self.контекстАгента(.init(редакцияЗапроса: редакцияЗапроса,
+                редакцияХолста: редакцияХолста, форматХолста: форматХолста), граф: граф)
+            let вход = try Self.запросКМодели(полоса.string, идентификатор: id,
+                провайдер: провайдер, контекст: контекст)
+            let вызов = try сохранитьВходМодели(вход, граф: граф)
             let ответ = try await предъявитьТекстАгента(
                 "FUMA1 [[[0,100,100],[1,600,100],[1,600,400],[1,100,400],[3]]]",
                 основание: 0, запрос: редакцияЗапроса, квитанцияМодели: вызов)
@@ -1864,7 +1914,7 @@ final class ОкноВводаFUMOS: NSWindowController, NSWindowDelegate, NSApp
             guard window?.occlusionState.contains(.visible) == true, полоса.нарисована
             else { throw ПотокВводаFUMOS.Отказ.неверныйОтвет }
         }
-        предъявитьРезультат((NSImage(size: .init(width: 1, height: 1)), nil, nil), редакция: 1)
+        предъявитьРезультат((NSImage(size: .init(width: 1, height: 1)), nil, nil), редакция: 1, формат: "image/png")
         func виднаСтрока() throws {
             guard let каретка = полоса.прямоугольникКаретки(),
                   полоса.visibleRect.contains(каретка.insetBy(dx: 0, dy: -10)) else {
@@ -1884,7 +1934,7 @@ final class ОкноВводаFUMOS: NSWindowController, NSWindowDelegate, NSApp
             область.scrollWheel(with: событие)
         }
         let длинный = String(repeating: "abc\n", count: 76) + "xyz"
-        предъявитьРезультат((try кадрТекстаMetal(длинный), длинный, nil), редакция: 2)
+        предъявитьРезультат((try кадрТекстаMetal(длинный), длинный, nil), редакция: 2, формат: "text/plain")
         guard лента.frame.height > 2048, лента.visibleRect.minY == 0 else {
             throw ПотокВводаFUMOS.Отказ.неверныйОтвет
         }
