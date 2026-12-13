@@ -74,6 +74,17 @@ copy="$output/копия"
 for source in "$history"/ввод-*.fum "$history"/граф-холста-*.json "$history/$record" "$history/$resource"; do
     cmp "$source" "$copy/${source##*/}"
 done
+scene=$(jq -er '."квитанцияМодели"."адресСцены" | select(test("^sha256:[0-9a-f]{64}$")) | ltrimstr("sha256:")' "$history/$record")
+scene_file="ресурс-холста-$scene"
+cmp "$history/$scene_file" "$copy/$scene_file"
+jq -e --slurpfile rec "$history/$record" '
+    ."ширина"==720 and ."высота"==480 and ."осьY"=="вниз" and
+    ."запрос"==$rec[0]."пакет"."предложение"."запрос" and
+    ."png"==$rec[0]."пакет"."предложение"."ресурс"."адрес" and
+    (."команды"|startswith("FUMA1 "))' "$copy/$scene_file" >/dev/null
+cp -R "$copy" "$output/подмена-сцены"
+printf '\n' >> "$output/подмена-сцены/$scene_file"
+expect_refusal подмена-сцены
 run_editor "$copy" > "$output/повтор-копии.stdout"
 cmp "$output/первый.stdout" "$output/повтор-копии.stdout"
 rc=0
@@ -177,7 +188,7 @@ isolated="$output/без-ресурсов/fum-text-window"
 cp -c "$editor" "$isolated" || cp "$editor" "$isolated"
 "$isolated" --скопировать-историю-fumos-unix "$copy" "$output/автономная-копия"
 diff -qr "$copy" "$output/автономная-копия"
-for invalid in чужой-путь чужая-инструкция чужая-ревизия чужой-запрос подмена-графа-контекста подмена-навигации; do
+for invalid in подмена-сцены чужой-путь чужая-инструкция чужая-ревизия чужой-запрос подмена-графа-контекста подмена-навигации; do
     rc=0
     "$isolated" --скопировать-историю-fumos-unix "$output/$invalid" "$output/отказ-$invalid" \
         > "$output/копирование-$invalid.stdout" 2> "$output/копирование-$invalid.stderr" || rc=$?
@@ -210,7 +221,7 @@ jq -cSj 'del(.messages[1])' "$history/$resource" > "$output/прежний-вх�
 legacy=$(shasum -a 256 "$output/прежний-вход" | cut -d' ' -f1)
 for profile in 2 1; do
     jq --arg hash "sha256:$legacy" --argjson profile "$profile" \
-        '."квитанцияМодели" |= (."профиль" = $profile | ."sha256Входа" = $hash | del(."sha256ГрафаКонтекста", ."sha256Навигации", ."путьЧтения"))' \
+        '."квитанцияМодели" |= (."профиль" = $profile | ."sha256Входа" = $hash | del(."sha256ГрафаКонтекста", ."sha256Навигации", ."путьЧтения", ."адресСцены"))' \
         "$history/$record" > "$output/прежний-профиль/$record"
     if [[ $profile == 2 ]]; then
         cp "$output/прежний-вход" "$output/прежний-профиль/ресурс-холста-$legacy"

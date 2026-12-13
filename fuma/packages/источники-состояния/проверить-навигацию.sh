@@ -84,3 +84,23 @@ expected=$(jq -cS '."источники"' "$registry")
 actual=$(walk | jq -csS .)
 [[ "$expected" == "$actual" && $(shasum -a 256 "$registry" | cut -d' ' -f1) == "$revision" ]]
 jq -r '"FUMA: разделов \(length), полей \(map(."члены"|length)|add), явных пробелов \(map(select(has("пробел")))|length)"' <<<"$actual"
+
+# Проверяем обе стороны перехода из снимка контекста к исходной сцене.
+context="$(dirname "$graph")/../переход-сцены/контекст-агента.json"
+scene='{"команды":"FUMA1 [[[0,1,1],[1,8,1],[1,8,3],[3]]]","ширина":720,"высота":480,"осьY":"вниз","запрос":9,"png":"образец"}'
+for value in "$scene" null; do
+    state=$(jq -cn --argjson scene "$value" '
+        {"редакцияЗапроса":12,"редакцияХолста":1,"форматХолста":"image/png","байты":1,"текст":"x","инструкция":"i"}
+        + if $scene==null then {} else {"сцена":$scene} end' |
+        "$probe" исполнить --определение "$context" --вход текст |
+        jq -ce '."результат"."значение"|fromjson|select(.messages|tostring|contains("FUMA1 [[[")|not)|."снимок"')
+    grant=$(jq -c '{ "читатель":."читатель","область":."область"}' <<<"$state")
+    check '' перейти холст '{"ревизия":12,"позиция":"c"}' "$grant"
+    check c перейти сцена '{"ревизия":12,"позиция":"v"}' "$grant"
+    if [[ $value == null ]]; then
+        check v читать '' '{"ревизия":12,"пробел":"нет-команд-сцены"}' "$grant"
+    else
+        check v читать '' "$(jq -cn --argjson scene "$scene" '{"ревизия":12,"значение":$scene}')" "$grant"
+    fi
+done
+echo 'FUMA: сцена и прежний растр'

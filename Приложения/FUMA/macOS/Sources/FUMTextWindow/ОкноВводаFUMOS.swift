@@ -646,6 +646,7 @@ final class ОкноВводаFUMOS: NSWindowController, NSWindowDelegate, NSApp
         var байты = 0
         var путьЧтения: [String]?
         var наблюдение: String?
+        var сцена: СценаАгента?
         var навигация: КорниАгента? = nil
     }
 
@@ -679,10 +680,36 @@ final class ОкноВводаFUMOS: NSWindowController, NSWindowDelegate, NSApp
         var sha256ГрафаКонтекста: String? = nil
         var sha256Навигации: String? = nil
         var путьЧтения: [String]? = nil
+        var адресСцены: String? = nil
         let провайдер: ModelProviderIdentity
 
         var рисунки: Bool { профиль == 1 || хранитВход }
         var хранитВход: Bool { профиль == 2 || профиль == 3 || профиль == 4 || профиль == 5 }
+    }
+
+    private struct СценаАгента: Codable {
+        let команды, png: String
+        let запрос, ширина, высота: Int
+        let осьY: String
+    }
+
+    private static func сценаХолста(_ редакция: Int, _ журнал: ЖурналВводаFUMOS?) throws -> СценаАгента? {
+        guard редакция > 0, let журнал else { return nil }
+        let запись = try JSONDecoder().decode(ЗаписьРезультата.self, from: журнал.результатХолста(редакция))
+        guard запись.редакция == редакция else { throw ПотокВводаFUMOS.Отказ.неверныйОтвет }
+        return try прочитатьСцену(запись, журнал)
+    }
+
+    private static func прочитатьСцену(_ запись: ЗаписьРезультата, _ журнал: ЖурналВводаFUMOS) throws -> СценаАгента? {
+        guard let адрес = запись.квитанцияМодели?.адресСцены else { return nil }
+        let данные = try журнал.ресурсХолста(адрес: адрес, предел: 65_536)
+        let сцена = try JSONDecoder().decode(СценаАгента.self, from: данные)
+        let предложение = запись.пакет.предложение
+        guard предложение.ресурс.формат == "image/png", сцена.png == предложение.ресурс.адрес,
+              сцена.запрос == предложение.запрос, сцена.ширина == 720, сцена.высота == 480, сцена.осьY == "вниз"
+        else { throw ПотокВводаFUMOS.Отказ.неверныйОтвет }
+        _ = try геометрияАгента(сцена.команды)
+        return сцена
     }
 
     private struct ЗаписьРезультата: Codable {
@@ -838,6 +865,7 @@ final class ОкноВводаFUMOS: NSWindowController, NSWindowDelegate, NSApp
                                              предыдущийФормат: String) throws {
         let предложение = запись.пакет.предложение
         let запрос = предложение.запрос
+        _ = try прочитатьСцену(запись, журнал)
         let редакция = запись.редакция
         guard запрос >= 0 else { throw ПотокВводаFUMOS.Отказ.неверныйОтвет }
         if let вызов = запись.квитанцияМодели,
@@ -865,7 +893,8 @@ final class ОкноВводаFUMOS: NSWindowController, NSWindowDelegate, NSApp
                         let граф = try журнал.графХолста(отпечаток: адрес)
                         guard ЖурналВводаFUMOS.отпечаток(граф) == адрес else { throw ПотокВводаFUMOS.Отказ.неверныйОтвет }
                         let сообщения = try Self.сообщенияАгента(.init(редакцияЗапроса: запрос,
-                            редакцияХолста: редакция - 1, форматХолста: предыдущийФормат), текстЗапроса, граф, try квитанция.sha256Навигации.map { адрес in
+                            редакцияХолста: редакция - 1, форматХолста: предыдущийФормат,
+                            сцена: try сценаХолста(редакция - 1, журнал)), текстЗапроса, граф, try квитанция.sha256Навигации.map { адрес in
                                 let данные = try журнал.графХолста(отпечаток: адрес)
                                 guard ЖурналВводаFUMOS.отпечаток(данные) == адрес else { throw ПотокВводаFUMOS.Отказ.неверныйОтвет }
                                 return данные
@@ -934,6 +963,9 @@ final class ОкноВводаFUMOS: NSWindowController, NSWindowDelegate, NSApp
                 if let модель = запись.квитанцияМодели, модель.хранитВход,
                    ресурсы.insert(модель.sha256Входа).inserted {
                     try журнал.скопироватьРесурс(адрес: модель.sha256Входа, в: копия, предел: 65_536)
+                }
+                if let адрес = запись.квитанцияМодели?.адресСцены, ресурсы.insert(адрес).inserted {
+                    try журнал.скопироватьРесурс(адрес: адрес, в: копия, предел: 65_536)
                 }
                 if запись.пакет.текст == nil, запись.пакет.байты == nil {
                     let адрес = запись.пакет.предложение.ресурс.адрес
@@ -1054,11 +1086,9 @@ final class ОкноВводаFUMOS: NSWindowController, NSWindowDelegate, NSApp
     До 256 команд суммарно и 4096 байт. Для обычных текстовых задач верни готовый текст без префикса.
     """
 
-    private static func рисунокАгента(_ строка: String) throws -> Data {
+    private static func геометрияАгента(_ строка: String) throws -> РастрMetal.Сцена {
         let отказ = ПотокВводаFUMOS.Отказ.неверныйОтвет
-        guard строка.utf8.count <= 4096, строка.hasPrefix("FUMA1 "),
-              let ресурс = Bundle.main.url(forResource: "определение", withExtension: "json",
-                  subdirectory: "fuma/packages/растр-metal") else { throw отказ }
+        guard строка.utf8.count <= 4096, строка.hasPrefix("FUMA1 ") else { throw отказ }
         let пути = try JSONDecoder().decode([[[Int]]].self, from: Data(строка.dropFirst(6).utf8))
         guard (1...64).contains(пути.count), пути.reduce(0, { $0 + $1.count }) <= 256 else { throw отказ }
         var сцена = РастрMetal.Сцена()
@@ -1072,6 +1102,14 @@ final class ОкноВводаFUMOS: NSWindowController, NSWindowDelegate, NSApp
             }
             try сцена.добавить(путь, масштаб: 2, x: 0, y: 0)
         }
+        return сцена
+    }
+
+    private static func рисунокАгента(_ строка: String) throws -> Data {
+        let отказ = ПотокВводаFUMOS.Отказ.неверныйОтвет
+        let сцена = try геометрияАгента(строка)
+        guard let ресурс = Bundle.main.url(forResource: "определение", withExtension: "json",
+                  subdirectory: "fuma/packages/растр-metal") else { throw отказ }
         let программа = try ОпределениеОператора.разобрать(Data(contentsOf: ресурс))
         let растр = try РастрMetal(программа: программа, сетка: 4)
         let маска = try растр.маска(сцена, ширина: 720, высота: 480)
@@ -1194,7 +1232,8 @@ final class ОкноВводаFUMOS: NSWindowController, NSWindowDelegate, NSApp
                 self?.показатьСостояниеCodex("Codex готовит ответ…")
                 let граф = try Self.графКонтекста()
                 let навигация = try Self.графКонтекста("источники-состояния/навигация")
-                let состояние = СостояниеДляАгента(редакцияЗапроса: запрос, редакцияХолста: основание, форматХолста: формат)
+                let состояние = СостояниеДляАгента(редакцияЗапроса: запрос, редакцияХолста: основание, форматХолста: формат,
+                    сцена: try Self.сценаХолста(основание, self?.журнал))
                 @MainActor func новоеЗадание(_ путь: [String]? = nil) throws -> ModelStepRequest {
                     let сообщения = try Self.сообщенияАгента(состояние, текст, граф, навигация, путь: путь)
                     return try Self.запросКМодели(сообщения, идентификатор: UUID().uuidString.lowercased(),
@@ -1256,8 +1295,15 @@ final class ОкноВводаFUMOS: NSWindowController, NSWindowDelegate, NSApp
             let png = try Self.рисунокАгента(ответ)
             let ресурс = РесурсРезультата(адрес: ЖурналВводаFUMOS.адресРесурса(png), формат: "image/png")
             let предложение = ПредложениеРезультата(основание: основание, запрос: запрос, ресурс: ресурс)
+            var квитанция = квитанцияМодели
+            if let журнал {
+                let сцена = СценаАгента(команды: ответ, png: ресурс.адрес, запрос: запрос, ширина: 720, высота: 480, осьY: "вниз")
+                let кодер = JSONEncoder()
+                кодер.outputFormatting = [.sortedKeys, .withoutEscapingSlashes]
+                квитанция?.адресСцены = try журнал.сохранитьВходМодели(кодер.encode(сцена))
+            }
             return try await принятьПакетХолста(ПакетРезультата(предложение: предложение, текст: nil, байты: png),
-                                               квитанцияМодели: квитанцияМодели)
+                                               квитанцияМодели: квитанция)
         }
         let ресурс = РесурсРезультата(адрес: "sha256:" + ЖурналВводаFUMOS.отпечаток(Data(текст.utf8)),
                                      формат: "text/plain")
