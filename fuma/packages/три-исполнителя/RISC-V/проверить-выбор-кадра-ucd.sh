@@ -21,7 +21,8 @@ if [[ ${1:-} == --граф-редактора ]]; then
     graph_options+=(--профиль-редактора)
     editor_flags+=("-DFUMA_EDITOR_GCB=\"$ucd/auxiliary/GraphemeBreakProperty.txt/response.body.txt\""
         "-DFUMA_EDITOR_INCB=\"$ucd/DerivedCoreProperties.txt/response.body.txt\""
-        "-DFUMA_EDITOR_EMOJI=\"$ucd/emoji/emoji-data.txt/response.body.txt\"")
+        "-DFUMA_EDITOR_EMOJI=\"$ucd/emoji/emoji-data.txt/response.body.txt\""
+        "-DFUMA_EDITOR_UNICODE=\"$arm64/начальные-данные/ucd/UnicodeData.txt\"")
     editor_objects+=("$output/editor-ucd.o")
 fi
 

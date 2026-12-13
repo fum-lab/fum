@@ -171,10 +171,6 @@ class Emitter {
       return this.value('decimal_text(' + emit(args[0]) + ')');
     case 'найти-графемы':
       arity(4);
-      if (editor) {
-        args.map(emit).forEach(value => this.line('(void)' + value + ';'));
-        return this.value('graph_error(GRAPH_EDITOR_TEXT_ERROR)');
-      }
       return this.value('find_' + stringProfile + '_graphemes(' + args.map(emit).join(', ') + ')');
     case 'число-графем':
       arity(1);
@@ -239,7 +235,6 @@ class Emitter {
 const source = [];
 if (graphemeProperty) source.push('#define FUMA_GRAPH_CELL_LIMIT 262144');
 source.push('#include "граф-json-a64.h"');
-if (editor) source.push('#include "графемы-редактора.h"');
 function emitProgram(program, entry) {
   require(program?.схема === 'fum.определение-оператора.2' && program.шаги?.length === 1
     && program.шаги[0].оператор === 'вычислить-JSON' && program.правила?.length === 0
@@ -284,6 +279,23 @@ if (page) {
   source.push('#include "страница-linux-x86.h"');
   process.stdout.write(source.join('\n\n') + '\n');
   process.exit(0);
+}
+if (editor) {
+  const dictionary = read(new URL('../../../../fuma/packages/правила-unicode/компоненты-keyboard.json', import.meta.url));
+  const names = [...new Set(dictionary.строки.flatMap(([, components]) => components))].sort();
+  const ids = new Map(names.map((name, i) => [name, 0x110000 + i]));
+  const rows = dictionary.строки.filter(([, components]) =>
+    components.length && !(components.length === 1 && components[0] === 'combined'));
+  source.push('typedef struct { const char *bytes; uint32_t length, scalar, count; const uint32_t *ids; } KeyboardRow;');
+  source.push('static const KeyboardRow keyboard_rows[] = {\n' + rows.map(([key, components]) => {
+    const bytes = Buffer.from(key, 'utf8');
+    const literal = [...bytes].map(byte => '\\' + byte.toString(8).padStart(3, '0')).join('');
+    const scalar = [...key].length === 1 ? key.codePointAt(0) : 0x110000;
+    return '    {"' + literal + '", ' + bytes.length + ', ' + scalar + ', ' + components.length +
+      ', (const uint32_t[]){' + components.map(value => ids.get(value)).join(', ') + '}},';
+  }).join('\n') + '\n};');
+  emitProgram(read(new URL('../../../../fuma/packages/текстовый-буфер/поиск-компонента-leap.json', import.meta.url)), 'editor_component_main');
+  source.push('#include "графемы-редактора.h"');
 }
 emitProgram(program, 'graph_main');
 require(streaming || graphemeProperty || (Array.isArray(cases) && cases.length > 0),

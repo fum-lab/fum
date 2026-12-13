@@ -635,3 +635,18 @@ int fuma_check_normalization_journal(const JournalResource *sources, unsigned di
            normalize_journal_block(unicode_source, (uint32_t[]){0xd800}, 1, 0, 0).kind != INVALID ||
            check_long_journal_decomposition(unicode_source);
 }
+
+int fuma_editor_nfd(PropertySpan unicode, PropertySpan grapheme, unsigned char *output,
+                    uint32_t capacity, uint32_t *length) {
+    uint32_t scalars[MAX_EDIT_BYTES], count;
+    cursor = 0;
+    failed = 0;
+    if (decode_editor_points(grapheme.start, (uint32_t)(grapheme.end - grapheme.start), scalars, &count))
+        return 1;
+    Value normalized = normalize_journal_block(unicode, scalars, count, 0, 0);
+    if (failed || normalized.kind != TEXT || normalized.count > capacity) return 1;
+    const unsigned char *bytes = (const unsigned char *)(intptr_t)normalized.data;
+    for (uint32_t i = 0; i < normalized.count; ++i) output[i] = bytes[i];
+    *length = normalized.count;
+    return 0;
+}

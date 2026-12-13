@@ -79,3 +79,5 @@ static inline Value replace_editor_graphemes(Value value, Value start, Value end
     }
     return result;
 }
+
+#include "поиск-графем-редактора.h"
