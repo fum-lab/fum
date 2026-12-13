@@ -333,11 +333,13 @@ cases.forEach((row, index) => {
     const input = test.data(row.вход);
     if (editorDisk && index === cases.length - 1) {
       const entry = names.get(JSON.stringify(['проверка-перехода-leap', 1]));
-      require(entry, 'Не задан единый переход редактора для дискового повтора');
-      const actual = test.value('replay_leap_disk(disk, ' + input + ', ' + entry + ')');
+      const canvas = names.get(JSON.stringify(['выбрать-лист-на-холсте', 1]));
+      require(entry && canvas, 'Не заданы переход редактора и граф холста для дискового повтора');
+      test.line('LeapSheetState state;');
+      const actual = test.value('replay_leap_disk(disk, ' + input + ', ' + entry + ', ' + canvas + ', &state)');
       const expected = test.data(row.ожидание);
       test.line('if (check_leap_replay(' + actual + ', ' + expected + ') || stage_leap_snapshot(disk, '
-        + actual + ')) return ' + (index + 1) + ';');
+        + actual + ', state)) return ' + (index + 1) + ';');
       return;
     }
     const result = test.value('graph_main(' + input + ')');
