@@ -20,9 +20,9 @@ if [[ $family == --границы-url ]]; then
     translated=${1:?Нужен перевод типов}
     shift
     inputs="$dir/проверка.jsonl"
-    fields='["104","106","108","110","112"]'
+    fields='{"104":"ok%GG","106":"ok%","108":"/ok%A","110":"q=%0g","112":"part#1"}'
     if [[ $translated == --пары ]]; then
-        jq -cse --argjson fields "$fields" '[.[] | select(.id=="86" or .id=="92" or (.id | IN($fields[]))) |
+        jq -cse --argjson fields "$fields" '[.[] | select(.id=="86" or .id=="92" or ($fields[.id] != null)) |
           [."операция", ("FUMA.URLComponents." + (if .id=="86" then "1" elif .id=="92" then "2" else "3" end))]] |
           select(length==7)' "$inputs"
         exit
@@ -43,10 +43,10 @@ if [[ $family == --границы-url ]]; then
     проверить_кодировку(){
         jq -c --argjson fields "$fields" '
           if .id=="96" then ."аргументы"."2"=("secret"|tojson)
-          elif (.id | IN($fields[])) then ."аргументы"."2"=("ok%GG"|tojson) else . end' "$inputs" |
+          elif ($fields[.id] != null) then ."аргументы"."2"=($fields[.id]|tojson) else . end' "$inputs" |
           "$@" | jq -cS 'del(."процесс")' |
           cmp - <(jq -cS --argjson fields "$fields" '
-            if (.id | IN($fields[])) then {id,"ошибка":"ошибка-api","сбой":{"домен":"FUMA.URLComponents","код":3}}
+            if ($fields[.id] != null) then {id,"ошибка":"ошибка-api","сбой":{"домен":"FUMA.URLComponents","код":3}}
             elif .id=="97" or .id=="107" then ."результат"=("secret"|tojson)
             elif .id=="114" or .id=="116" then ."результат" |= sub("reader@";"reader:secret@")
             else . end' "$dir/ожидание.jsonl")
