@@ -1,11 +1,12 @@
 #!/bin/bash
 set -euo pipefail
-runner=${1:?Нужен путь к ПроверкаТранслитерации или fum-text-window}
+runner=${1:?Нужен путь к ПроверкаТранслитерации, fum-text-window или fum}
 work=${2:?Нужен новый каталог проверки}
 dir=$(cd "$(dirname "$0")" && pwd -P)
-mkdir "$work"
+mkdir -m 700 "$work"
+work=$(cd "$work" && pwd -P)
 case ${3:-поле} in
-  адрес|гости|пакет)
+  адрес|гости|пакет|журнал)
     node "$dir/адрес.mjs" > "$work/адрес.json"
     graph="$work/адрес.json"
     jq -e 'map({"вход":{"байты":(.["байты"] // (.["адрес"] | if test("^[ -~]*$") then explode else error("Нужны байты") end))}, "ожидание":.["ожидание"]})' "$dir/адреса.json" > "$work/случаи.json"
@@ -33,7 +34,6 @@ jq -cn '
   *) exit 2 ;;
 esac
 if [[ ${3:-} == гости ]]; then
-    work=$(cd "$work" && pwd -P)
     jq -e 'if length > 0 and .[0]."ожидание"."путь" == [19,25]
         then .[0]."ожидание"."путь"[1] += 1 else error("Проверьте контрольный адрес") end' \
         "$work/случаи.json" > "$work/контроль.json"
@@ -50,6 +50,36 @@ verify(){
     else [range($c|length) as $i | select($c[$i]["ожидание"]!=$a[$i]) | [$c[$i],$a[$i]]] |
     if length==0 then ($a|length) else error(.[0]|tojson) end end'
 }
+if [[ ${3:-} == журнал ]]; then
+    journal="$work/журнал"
+    mkdir -m 700 "$journal"
+    index=0
+    while IFS= read -r input; do
+        printf '%s' "$input" > "$work/вход.json"
+        "$runner" --выполнить-оператор --определение "$graph" --вход "$work/вход.json" \
+            --тип-входа текст --журнал "$journal" > "$work/квитанция-$index.json"
+        index=$((index + 1))
+    done < <(jq -cr '.[]."вход"' "$work/случаи.json")
+    mv "$graph" "$work/исходное-определение.json"
+    mv "$work/вход.json" "$work/последний-вход.json"
+    cp "$journal/сегмент.fumobs" "$work/до-повтора.fumobs"
+    for ((i=0; i<index; i++)); do
+        receipt="$work/квитанция-$i.json"
+        id=$(jq -er '."квитанция"."описание"."идентификатор"' "$receipt")
+        replay="$work/повтор-$i.json"
+        "$runner" --повторить-оператор "$id" --журнал "$journal" > "$replay"
+        jq -e --slurpfile original "$receipt" '
+            ."наблюдение" == $original[0]."наблюдение" and
+            ."квитанция"."хэш" == $original[0]."квитанция"."хэш" and
+            ."квитанция"."описание"."идентификатор" != $original[0]."квитанция"."описание"."идентификатор"
+        ' "$replay" >/dev/null
+        jq -ce '."наблюдение"."результат"."значение" | fromjson' "$replay"
+    done | jq -s '.' | verify
+    size=$(wc -c < "$work/до-повтора.fumobs")
+    cmp "$work/до-повтора.fumobs" <(head -c "$size" "$journal/сегмент.fumobs")
+    [[ $(wc -c < "$journal/сегмент.fumobs") -gt $size ]]
+    exit 0
+fi
 if [[ ${3:-} == пакет ]]; then
     node --input-type=module - "$runner" "$work/случаи.json" <<'JS' | verify
 import {execFileSync} from 'node:child_process';
