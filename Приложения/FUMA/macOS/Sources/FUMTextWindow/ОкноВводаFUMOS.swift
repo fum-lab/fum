@@ -2197,6 +2197,15 @@ final class ОкноВводаFUMOS: NSWindowController, NSWindowDelegate, NSApp
     }
 
     func проверитьLEAP() async throws {
+        let префикс = String(repeating: "q", count: 253) + "е\u{308}Z"
+        if let журнал, журнал.количествоЗаписей > 0 {
+            let повтор = try await Self.сверитьИсторию(журнал, поток: поток)
+            guard повтор.снимок == снимок, Self.позиция(снимок) == 257,
+                  полоса.string.utf8.elementsEqual((префикс + "xе\u{308}AB AC AB").utf8)
+            else { throw ПотокВводаFUMOS.Отказ.неверныйОтвет }
+            print("FUMA:UNIX:LEAP:REPLAY:257:OK")
+            return
+        }
         полоса.вставить("AB AC AB")
         поставитьВОчередь(.отчёты([(3, 3)]))
         await обработка?.value
@@ -2243,6 +2252,24 @@ final class ОкноВводаFUMOS: NSWindowController, NSWindowDelegate, NSApp
         try событие(54, "", false)
         await обработка?.value
         guard снимок[468] == 2, редакцияЗапроса == до else { throw отказ }
+        let хвост = полоса.string
+        поставитьВОчередь(.отчёты([(3, 0)]))
+        полоса.вставить(префикс)
+        поставитьВОчередь(.отчёты([(3, 0)]))
+        await обработка?.value
+        let версия = редакцияЗапроса
+        for (знаки, диапазон, байт) in [(["ё", "Z"], NSRange(location: 253, length: 3), 253),
+                                          (["Z"], NSRange(location: 255, length: 1), 257)] {
+            try событие(54)
+            for знак in знаки { try событие(знак == "ё" ? 50 : 6, знак) }
+            await обработка?.value
+            guard полоса.выделение == диапазон else { throw отказ }
+            try событие(54, "", false)
+            await обработка?.value
+            guard Self.позиция(снимок) == байт, редакцияЗапроса == версия,
+                  полоса.string.utf8.elementsEqual((префикс + хвост).utf8) else { throw отказ }
+        }
+        print("FUMA:UNIX:LEAP:UTF8:257:OK")
     }
 
     func проверитьПределПолосы(предъявление: Bool = false) async throws {

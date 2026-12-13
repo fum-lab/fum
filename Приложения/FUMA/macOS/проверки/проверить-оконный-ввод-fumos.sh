@@ -19,6 +19,9 @@ mkdir "$output/"{leap,графемы,прокрутка,серия}
 
 "$editor" --проверить-leap-fumos-unix --история "$output/leap" >"$output/leap.stdout" 2>"$output/leap.stderr"
 подтвердить leap FUMA:UNIX:LEAP:OK
+подтвердить leap FUMA:UNIX:LEAP:UTF8:257:OK
+"$editor" --проверить-leap-fumos-unix --история "$output/leap" >"$output/повтор-leap.stdout" 2>"$output/повтор-leap.stderr"
+подтвердить повтор-leap FUMA:UNIX:LEAP:REPLAY:257:OK
 for run in INPUT REPLAY; do
     "$editor" --проверить-повтор-графем-fumos-unix --история "$output/графемы" \
         >"$output/$run.stdout" 2>"$output/$run.stderr"
