@@ -11,7 +11,7 @@
 
 Используйте установленный SDL 3.4 и каталог `bin` сборки
 `fum-text-window`, полученный командой `swift build --show-bin-path`
-с тем же путём сборки. Из корня FUM выполните:
+с тем же путём сборки. Переменная build указывает на каталог, переданный в swift build --scratch-path. Из корня FUM выполните:
 
 ```bash
 dir=Приложения/FUMA/Привязки/SDL/Сцена
@@ -20,9 +20,11 @@ sdl=$(brew --prefix sdl3)
 scratch=$(mktemp -d)
 swiftc -swift-version 6 -strict-concurrency=complete -warnings-as-errors \
   -I "$bin" -I "$dir/CSDL3" -Xcc -I"$sdl/include" -L "$sdl/lib" \
+  -Xcc "-fmodule-map-file=$build/out/Intermediates.noindex/GeneratedModuleMaps/CFUMArchivePOSIX.modulemap" \
   "$shared/ГеометрияКнопкиСцены.swift" "$shared/ПереходКнопкиСцены.swift" "$shared/ЦветКнопкиСцены.swift" \
   "$dir/ПолотноСцены.swift" "$dir/Проверка.swift" \
-  "$bin/FUMStructuringOperatorMemory.o" "$bin/МодельГлифа.o" -o "$scratch/проверить"
+  "$bin/FUMStructuringOperatorMemory.o" "$bin/МодельГлифа.o" \
+  "$bin/КонтейнерНаблюдений.o" "$bin/CFUMArchivePOSIX.o" -o "$scratch/проверить"
 SDL_VIDEODRIVER=dummy "$scratch/проверить" fuma/packages/переход-сцены/определение.json
 ```
 
@@ -88,6 +90,13 @@ SDL_VIDEODRIVER=x11 xvfb-run -a bash Приложения/FUMA/Привязки/
 Оконная проверка Linux с новой сборкой заняла 11,95 с, запуск
 готового стенда Cocoa — 0,93 с. Сверка относится к программной
 отрисовке SDL и тестовым событиям её очереди.
+
+На 1f92c007 повтор из отслеживаемых исходников прошёл за 14,09 с
+в Ubuntu ARM64 с X11 и за 0,85 с в Cocoa после сборки стенда. Оба
+кадра снова побайтно совпали, вместе с редакцией 0 → 1 и прежними
+отпечатками. При экспорте исходников для гостя нужны также локальные
+пакеты из Приложения/FUMA/Packages. В Linux сохранились два
+предупреждения safeExec о сигналах 32 и 33.
 
 ## Подготовка стенда Windows ARM64
 
@@ -196,6 +205,6 @@ SwiftPM сгенерировал загрузчик ресурсов и ката
 на установленной Windows ARM64.
 
 <!-- FUM-MD-RECENCY:BEGIN -->
-<!-- last-content-edit: 2026-12-11 09:07:53 MSK -->
-<!-- content-sha256: sha256:c9b2839904f0fc3d00446a98b1e4f7c177ddd99c0f00458f28ffcd3d3ba38ee2 -->
+<!-- last-content-edit: 2026-12-13 03:56:03 MSK -->
+<!-- content-sha256: sha256:d2371bed84c95e109fa9ef18cade62c0872066c40054d06bcc7cba801080b69c -->
 <!-- FUM-MD-RECENCY:END -->
