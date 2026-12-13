@@ -930,10 +930,12 @@ package=Приложения/FUMA/macOS
 mkdir "$scratch/архив"
 swift build --package-path "$package" --scratch-path "$scratch/build" --product fum-text-window
 bin=$(swift build --package-path "$package" --scratch-path "$scratch/build" --show-bin-path)
+modulemap="$scratch/build/out/Intermediates.noindex/GeneratedModuleMaps/CFUMArchivePOSIX.modulemap"
 swiftc -swift-version 6 -strict-concurrency=complete -warnings-as-errors -I "$bin" \
+  -Xcc "-fmodule-map-file=$modulemap" \
   "$package/script/проверить-выборку.swift" "$bin/ИсторияВерсий.o" \
   "$bin/FUMStructuringOperatorMemory.o" "$bin/КонтейнерНаблюдений.o" \
-  "$bin/МодельГлифа.o" -o "$scratch/проверить"
+  "$bin/МодельГлифа.o" "$bin/CFUMArchivePOSIX.o" -o "$scratch/проверить"
 bash "$package/script/проверить-выборку-в-Aqua.sh" \
   "$scratch/проверить" "$bin/fum-text-window" "$scratch/архив"
 ```
@@ -1044,6 +1046,6 @@ swift test --package-path Приложения/FUMA/Packages/ИсторияВе�
 синтетического стенда, включая обработку FUMA там, где она применяется.
 
 <!-- FUM-MD-RECENCY:BEGIN -->
-<!-- last-content-edit: 2026-12-11 11:44:49 MSK -->
-<!-- content-sha256: sha256:a5bab1713e4dcfb8a155e0c8fa7ecb34b1c2354168b1983d8d67f985a851999b -->
+<!-- last-content-edit: 2026-12-13 03:52:26 MSK -->
+<!-- content-sha256: sha256:28f116bca3c0e4af84c1fc6b8aa8b477934e6e5caf254307b8715047bc3c9cd7 -->
 <!-- FUM-MD-RECENCY:END -->

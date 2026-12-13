@@ -83,10 +83,11 @@ bash "$translator" "$bin" "$scratch/graph" fuma/packages/переход-сцен
 mkdir "$scratch/compiled" "$scratch/интерпретатор" "$scratch/перевод"
 for bundle in "$bin/"*.bundle; do ln -s "$bundle" "$scratch/compiled/"; done
 swiftc -swift-version 6 -strict-concurrency=complete -warnings-as-errors \
-  -D FUMA_SCENE_COMPILED -I "$bin" "$package/Sources/FUMTextWindow/"*.swift \
+  -D FUMA_SCENE_COMPILED -I "$bin" -Xcc "-fmodule-map-file=$modulemap" \
+  "$package/Sources/FUMTextWindow/"*.swift \
   "$scratch/graph/Граф.swift" "$bin/ИсторияВерсий.o" \
   "$bin/FUMStructuringOperatorMemory.o" "$bin/КонтейнерНаблюдений.o" \
-  "$bin/МодельГлифа.o" -o "$scratch/compiled/fum-text-window"
+  "$bin/МодельГлифа.o" "$bin/CFUMArchivePOSIX.o" -o "$scratch/compiled/fum-text-window"
 bash "$package/script/проверить-выборку-в-Aqua.sh" "$scratch/проверить" \
   "$bin/fum-text-window" "$scratch/интерпретатор" --слой-сцены > "$scratch/интерпретатор.log"
 bash "$package/script/проверить-выборку-в-Aqua.sh" "$scratch/проверить" \
@@ -112,6 +113,16 @@ cmp "$scratch/ожидание" "$scratch/наблюдение"
 два нажатия (AppKit и действие доступности) и открыл редакцию 2.
 В обоих сценариях повтор старой редакции отклонён, байты сегмента
 до и после чтения совпали.
+
+На 3ab823e49 чистая сборка и проверка восстановления без предъявления
+прошли. Новый процесс восстановил редакцию кнопки, отклонил повтор
+и сверил байты сегмента за 2,36 с. Для повтора с собранным стендом
+из корня FUM выполните
+
+```bash
+archive=$(mktemp -d)
+"$scratch/проверить" "$PWD" "$bin/fum-text-window" "$archive" --слой-сцены --без-предъявления
+```
 
 ## Общая геометрия кнопки
 
@@ -146,6 +157,6 @@ UIKit и SwiftUI сверены по полным кадрам sRGB, облас�
 поставки на установленной Windows ARM64.
 
 <!-- FUM-MD-RECENCY:BEGIN -->
-<!-- last-content-edit: 2026-12-11 09:13:30 MSK -->
-<!-- content-sha256: sha256:75c44af18fa024fa11948aa529526be4e1da8e89eca2d10b860c4e3a318e3d74 -->
+<!-- last-content-edit: 2026-12-13 03:52:26 MSK -->
+<!-- content-sha256: sha256:eff24706e083d562b346b0572c0d3dcb05680df237136351bbabf8f67c96b6d1 -->
 <!-- FUM-MD-RECENCY:END -->
