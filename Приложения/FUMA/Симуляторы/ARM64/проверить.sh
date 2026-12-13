@@ -1331,14 +1331,16 @@ case "${1:-}" in
         fi
         printf 'Apple VM: форма из семантики %s, шесть ответов совпали с FUMA\n' "$words"
         ;;
-    --vz-снимок-ввода)
+    --vz-снимок-ввода|--vz-восстановить-ввод)
         [[ -n ${FUMA_A64_OUTPUT:-} && $# == 2 && $2 == /* && -f $2 ]] || exit 2
         umask 077
         bytes=$(stat -f %z "$2")
         (( bytes >= 512 )) || exit 65
+        restore_flags=()
+        if [[ $1 == --vz-восстановить-ввод ]]; then restore_flags=(-DFUMA_VZ_RESTORE_INPUT); fi
         build_vz
         assemble vz-input-snapshot -DFUMA_VZ -DFUMA_VZ_PCI -DFUMA_EXPECTED_PCI=0x1042 \
-            -DFUMA_VZ_BLOCK -DFUMA_VZ_WRITE -DFUMA_EXPECTED=0 -DFUMA_VZ_INPUT_SNAPSHOT
+            -DFUMA_VZ_BLOCK -DFUMA_VZ_WRITE -DFUMA_EXPECTED=0 -DFUMA_VZ_INPUT_SNAPSHOT ${restore_flags[@]+"${restore_flags[@]}"}
         scratch=$(mktemp -d "$output/input.XXXXXXXX")
         disk="$scratch/disk.raw"
         sectors=$(( (bytes + 511) / 512 ))
@@ -1348,11 +1350,33 @@ case "${1:-}" in
         done > "$scratch/length"
         dd if="$scratch/length" of="$scratch/header" bs=512 conv=sync 2>/dev/null
         head -c "$bytes" "$scratch/input" | cmp "$2" -
-        cat "$scratch/header" "$scratch/input" "$scratch/input" > "$scratch/expected"
+        cat "$scratch/header" "$scratch/input" > "$scratch/expected"
+        if [[ $1 == --vz-восстановить-ввод ]]; then
+            # Независимый эталон заголовка LEAP. Тело остаётся побайтно тем же.
+            /usr/bin/perl -e '
+                my $n = shift;
+                read(STDIN, my $frame, 512) == 512 or die;
+                if (ord(substr($frame, 470, 1)) == 2) {
+                    $frame = substr($frame, 0, 24) . pack("Q<", $n - 512)
+                        . substr($frame, 24, 8) . ("\0" x 430) . "\x03" . ("\0" x 41);
+                }
+                print $frame;
+                while (read(STDIN, my $part, 65536)) { print $part }
+            ' "$bytes" < "$scratch/input" >> "$scratch/expected"
+        else
+            cat "$scratch/input" >> "$scratch/expected"
+        fi
         cat "$scratch/header" "$scratch/input" > "$disk"
         LC_ALL=C tr '\000-\377' '\200-\377\000-\177' < "$scratch/input" >> "$disk"
         bounded "$output/vz" --проверить-arm64 "$output/vz-input-snapshot.Image" "$disk" --запись
-        cmp "$disk" "$scratch/expected"
+        if ! cmp "$disk" "$scratch/expected"; then
+            reason=$(od -An -tu1 -j8 -N1 "$disk" | tr -d " ")
+            case "$reason" in
+                1|2) echo "FUMA:VZ:INPUT:REJECTED $reason" >&2 ;;
+                *) exit 66 ;;
+            esac
+            exit 1
+        fi
         printf 'FUMA:VZ:INPUT:SNAPSHOT:OK %s %s\n' "$bytes" "$sectors"
         ;;
     --vz-перенос-страниц|--vz-история-страницы|--vz-история-страницы-на-диске|--vz-учёт-кадров|--vz-подкачка-или-пересчёт|--vz-архив-истории|--vz-возврат-к-адресу|--vz-расход-адресов)
