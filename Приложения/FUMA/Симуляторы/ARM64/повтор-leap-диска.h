@@ -488,12 +488,9 @@ static int stage_leap_snapshot(unsigned char *disk, Value result, LeapSheetState
             // Ссылки на байты основания слева и справа от изменённого участка.
             const unsigned char *prior = disk + end_byte;
             uint32_t size = LEAP_DISK_SIZE - end_byte;
-            uint32_t left = 0, right = size, stop = written;
-            while (left < size && left < written && prior[left] == body[left]) ++left;
-            while (right > left && stop > left && prior[right - 1] == body[stop - 1]) {
-                --right;
-                --stop;
-            }
+            uint32_t bounds[3];
+            if (edit_ranges(prior, size, body, written, bounds)) return 1;
+            uint32_t left = bounds[0], right = bounds[1], stop = bounds[2];
             if (stop - left > SHEET_CARET_OFFSET - 56) return 1;
             header[SHEET_EXTENDED_OFFSET] = LEAP_PATCH;
             leap_store_word(header + 40, left);

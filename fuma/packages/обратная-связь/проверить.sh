@@ -7,7 +7,7 @@ navigation="$here/../источники-состояния/навигация.js
 scratch=${3:-}
 if [[ -n $scratch ]]; then
     mkdir -- "$scratch"
-    for graph in "$here/продолжить-журнал.json" "$here/активация.json" "$order" "$navigation"; do
+    for graph in "$here/../текстовый-буфер/границы-правки.json" "$here/продолжить-журнал.json" "$here/активация.json" "$order" "$navigation"; do
         bash "$here/../../../Приложения/FUMA/Операторы/Лингвистика/Транслитерация-строки/скомпилировать.sh" \
             "$(dirname "$probe")" "$scratch/${graph##*/}" "$graph"
     done
@@ -24,6 +24,22 @@ step() {
     fi
     printf '%s\n' "$expected"
 }
+# Два края основания и конец вставки в новой версии.
+while read -r data expected; do
+    actual=$(step "$here/../текстовый-буфер/границы-правки.json" <<< "$data")
+    [[ "$actual" == "$expected" ]] || { echo "Правка: $data → $actual" >&2; exit 1; }
+done <<'CASES'
+[[],[]] [0,0,0]
+[[],[1,2]] [0,0,2]
+[[1,2],[]] [0,2,0]
+[[1,1],[1,1,1]] [2,2,3]
+[[1,2,3],[1,3]] [1,2,1]
+[[1,2,3],[1,2,3]] [3,3,3]
+[[208,176],[208,177]] [1,2,2]
+[[1,2,3],[1,7,8,3]] [1,2,3]
+[[1,2,3],[0,2,7]] [0,3,3]
+CASES
+
 # Состояния открытой цепи, свободного хвоста и ожидающей записи.
 for example in '0 true true 0' '0 true false 19' '0 false false -1' '0 false true -2' \
     '-1 false false -1' '-1 true true -2' '7 false false 7' '7 true false -2' '7 true true -2' '-2 false false -2'; do

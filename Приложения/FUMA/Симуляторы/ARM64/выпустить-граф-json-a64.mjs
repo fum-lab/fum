@@ -299,6 +299,8 @@ if (editor) {
   source.push('#include "графемы-редактора.h"');
   if (editorDisk) {
     emitProgram(read(new URL('../../../../fuma/packages/обратная-связь/продолжить-журнал.json', import.meta.url)), 'journal_next');
+    emitProgram(read(new URL('../../../../fuma/packages/текстовый-буфер/границы-правки.json', import.meta.url)), 'edit_bounds');
+    source.push('#include "границы-правки.h"');
     source.push('#include "повтор-leap-диска.h"');
   }
 }
