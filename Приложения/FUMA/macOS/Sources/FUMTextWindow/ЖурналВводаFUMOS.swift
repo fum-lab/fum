@@ -1,3 +1,4 @@
+import FUMPureModelStep
 import CryptoKit
 import Darwin
 import Foundation
@@ -245,7 +246,14 @@ final class ЖурналВводаFUMOS {
     }
 
     func сохранитьВходМодели(_ данные: Data) throws -> String {
-        guard данные.count <= 65_536 else { throw ПотокВводаFUMOS.Отказ.неверныйОтвет }
+        guard данные.count <= ModelStepJSON.maximumEnvelopeBytes else { throw ПотокВводаFUMOS.Отказ.неверныйОтвет }
+        return try Self.сохранитьРесурсХолста(данные, каталог: каталог)
+    }
+
+    static let пределСцены = 65_536
+
+    func сохранитьСцену(_ данные: Data) throws -> String {
+        guard данные.count <= Self.пределСцены else { throw ПотокВводаFUMOS.Отказ.неверныйОтвет }
         return try Self.сохранитьРесурсХолста(данные, каталог: каталог)
     }
 
@@ -309,6 +317,18 @@ extension ЖурналВводаFUMOS {
         try файлы.createDirectory(at: каталог, withIntermediateDirectories: false)
         defer { try? файлы.removeItem(at: каталог) }
         let журнал = try ЖурналВводаFUMOS(каталог: каталог)
+        let место = каталог.appending(path: "копия")
+        try файлы.createDirectory(at: место, withIntermediateDirectories: false)
+        let копия = try ЖурналВводаFUMOS(каталог: место)
+        let предел = ModelStepJSON.maximumEnvelopeBytes
+        let вход = Data(repeating: 97, count: предел)
+        let адрес = try журнал.сохранитьВходМодели(вход)
+        try журнал.скопироватьРесурс(адрес: адрес, в: копия, предел: предел)
+        guard try копия.ресурсХолста(адрес: адрес, предел: предел) == вход else { throw POSIXError(.EIO) }
+        do {
+            _ = try журнал.сохранитьВходМодели(вход + Data([98]))
+            throw POSIXError(.EIO)
+        } catch ПотокВводаFUMOS.Отказ.неверныйОтвет {}
         let блок = Data(repeating: 1, count: 512)
         let запись = каталог.appending(path: имя(1))
         let холст = каталог.appending(path: имяРезультата(1))
