@@ -5859,9 +5859,12 @@ case "${1:-}" in
         build_probe
         bash "$source_dir/сравнить-swift-arm64.sh" "$probe" "$output/vz" "$output" "$llvm_bin"
         ;;
-    --vz-строки-fumos|--vz-поток-нормализации|--vz-вложенный-массив-ucd|--vz-свёртка-ucd-ascii|--vz-поле-ldml-ascii|--vz-подпись-ldml)
+    --vz-граф|--vz-строки-fumos|--vz-поток-нормализации|--vz-вложенный-массив-ucd|--vz-свёртка-ucd-ascii|--vz-поле-ldml-ascii|--vz-подпись-ldml)
         string_profile=()
-        if [[ $1 == --vz-строки-fumos ]]; then
+        if [[ $1 == --vz-граф ]]; then
+            [[ $# == 4 && -r $2 && -r $3 && -r $4 ]]
+            cmp -s "$3" "$4" && exit 2
+        elif [[ $1 == --vz-строки-fumos ]]; then
             [[ $# == 3 && $2 == /* && $3 == /* && -r $2 && -r $3 ]]
         else
             [[ $# == 1 ]]
@@ -5872,7 +5875,12 @@ case "${1:-}" in
         [[ ${lld##*/} != lld ]] || linker+=(-flavor gnu)
         build_vz
         scratch=$(mktemp -d "$output/utf8-graph.XXXXXXXX")
-        if [[ $1 == --vz-вложенный-массив-ucd ]]; then
+        if [[ $1 == --vz-граф ]]; then
+            definition=$2
+            cp "$3" "$scratch/эталоны.json"
+            cp "$4" "$scratch/контроль.json"
+            message="Apple VM: общий граф прошёл, подмена ожидания отклонена"
+        elif [[ $1 == --vz-вложенный-массив-ucd ]]; then
             package="$repo/fuma/packages/разбор-ucd"
             definition="$scratch/вызов.json"
             jq -e '

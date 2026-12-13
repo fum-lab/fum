@@ -5,7 +5,7 @@ work=${2:?Нужен новый каталог проверки}
 dir=$(cd "$(dirname "$0")" && pwd -P)
 mkdir "$work"
 case ${3:-поле} in
-  адрес)
+  адрес|гости)
     node "$dir/адрес.mjs" > "$work/адрес.json"
     graph="$work/адрес.json"
     jq -e 'map({"вход":{"байты":(.["байты"] // (.["адрес"] | if test("^[ -~]*$") then explode else error("Нужны байты") end))}, "ожидание":.["ожидание"]})' "$dir/адреса.json" > "$work/случаи.json"
@@ -32,6 +32,16 @@ jq -cn '
     ;;
   *) exit 2 ;;
 esac
+if [[ ${3:-} == гости ]]; then
+    work=$(cd "$work" && pwd -P)
+    jq -e 'if length == 36 and .[0]."ожидание"."путь" == [19,25]
+        then .[0]."ожидание"."путь"[1] += 1 else error("Проверьте контрольный адрес") end' \
+        "$work/случаи.json" > "$work/контроль.json"
+    inputs=("$work/адрес.json" "$work/случаи.json" "$work/контроль.json")
+    bash "$dir/../три-исполнителя/RISC-V/проверить-выбор-кадра-ucd.sh" --граф "${inputs[@]}"
+    bash "$dir/../../../Приложения/FUMA/Симуляторы/ARM64/проверить.sh" --vz-граф "${inputs[@]}"
+    exit 0
+fi
 jq -c 'map(.["вход"]|tojson)' "$work/случаи.json" > "$work/входы.json"
 verify(){
   jq -se --slurpfile cases "$work/случаи.json" '
