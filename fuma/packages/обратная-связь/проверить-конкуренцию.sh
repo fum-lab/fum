@@ -78,4 +78,33 @@ wait "$right"
 [[ $(cat A.address) == 1 && $(cat B.address) == 1 && ! -e 2.entry ]] || exit 1
 ../journal | cmp - <(echo K)
 jq -es 'map(.[6])|sort==[1,2,3,3]' A.events B.events
+cd ..
+mkdir causal
+cd causal
+[[ $(../journal R append 100) == 1 ]] || exit 1
+for actor in A B; do
+    id=101
+    if [[ $actor == B ]]; then id=102; fi
+    ../journal "$actor" wait "$id" 1 100 > "$actor.address" 2> "$actor.events" &
+    if [[ $actor == A ]]; then left=$!; else right=$!; fi
+done
+await_pair
+../journal | cmp - <(echo R)
+touch A.go B.go
+wait "$left"
+wait "$right"
+a=$(cat A.address)
+b=$(cat B.address)
+[[ "$a$b" == 23 || "$a$b" == 32 ]] || exit 1
+../journal --history | sort | cmp - <(printf '100 0 0 R\n101 1 100 A\n102 1 100 B\n')
+[[ $(../journal A append 101 1 100) == "$a" ]] || exit 1
+for bad in "A append 101" "A append 101 $b 102" "C append 103 1 999" "C append 103 4 100"; do
+    if ../journal $bad > receipt; then exit 1; else [[ $? == 9 ]] || exit 1; fi
+    [[ ! -s receipt && ! -e 4.entry ]] || exit 1
+done
+[[ $(../journal C append 103 "$a" 101) == 4 ]] || exit 1
+../journal --history | tail -1 | cmp - <(echo "103 $a 101 C")
+cp 2.entry 1.entry
+if ../journal --history > receipt; then exit 1; else [[ $? == 9 ]] || exit 1; fi
+[[ ! -s receipt ]] || exit 1
 echo 'FUMA: две очередности, остановка до публикации и холодное продолжение'
