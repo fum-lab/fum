@@ -333,7 +333,7 @@ run_live_vz_session() {
     local session=$1 window=$2 image=$3 runner=$4 layout=$5 unix_replay=${6:-}
     cp "$session/seed.raw" "$session/live.raw" || return
     printf 'Каталог живого сеанса Apple VM: %s\n' "$session"
-    FUMA_A64_OPTION_LAYOUT="$layout" /usr/bin/perl -e 'alarm 310; exec @ARGV or die $!' \
+    FUMA_A64_OPTION_LAYOUT="$layout" \
         "$window" "$image" "$session/live.raw" --живой-сеанс |
         cmp <(printf 'FUMA:VZ:HID:OK\n') - || return
     if ! cmp -s "$session/seed.raw" "$session/live.raw"; then
@@ -5349,6 +5349,12 @@ case "${1:-}" in
                 cmp <(printf 'FUMA:VZ:TEXT:OK\n') -
             printf 'Незавершённые отчёты Apple VM при закрытии: 1. Пробел=1,Command=0,J=0\n' |
                 cmp - "$scratch/символьные-отчёты.stderr"
+            pause_disk="$scratch/пауза.raw"
+            seed_single_text "$pause_disk"
+            FUMA_A64_OPTION_LAYOUT="$repo/fuma/packages/раскладка-клавиатуры/опция-keyboard.json" \
+                bounded "$scratch/window" "$output/$stem.Image" "$pause_disk" --проверить-паузу-сеанса |
+                cmp <(printf 'FUMA:VZ:HID:OK\n') -
+            dd if="$pause_disk" bs=1 skip=1048 count=2 2>/dev/null | cmp <(printf '\001\012') -
 
             close_disk="$scratch/тайм-аут-закрытия.raw"
             seed_single_text "$close_disk"

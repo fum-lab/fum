@@ -25,11 +25,11 @@ private final class WindowInputDevice: NSObject, VZCustomVirtioDeviceConfigurati
     private let ready = DispatchSemaphore(value: 0)
     private let queue = DispatchQueue(label: "fum.vz.input-probe")
     private let reportCount: Int
-    private let inputTimeout: Int
+    private let inputTimeout: Int?
     private let waitForRelease: Bool
     private let typedReports: Bool
 
-    init(reportCount: Int, inputTimeout: Int, waitForRelease: Bool, typedReports: Bool) {
+    init(reportCount: Int, inputTimeout: Int?, waitForRelease: Bool, typedReports: Bool) {
         self.reportCount = reportCount
         self.inputTimeout = inputTimeout
         self.waitForRelease = waitForRelease
@@ -142,7 +142,7 @@ private final class WindowInputDevice: NSObject, VZCustomVirtioDeviceConfigurati
                 defer { state.requestCount += 1 }
                 return state.requestCount
             }
-            guard let index, ready.wait(timeout: .now() + .seconds(inputTimeout)) == .success else { continue }
+            guard let index, ready.wait(timeout: inputTimeout.map { .now() + .seconds($0) } ?? .distantFuture) == .success else { continue }
             let bytes = input.withLock { [typedReports] state in
                 let end = typedReports
                     ? (index < state.sealedEnds.count ? state.sealedEnds[index] : state.deliveredCount)
@@ -484,7 +484,8 @@ struct KeyboardProbe {
         let modeArgument = arguments.count == 4 ? arguments[3] : nil
         let manual = modeArgument == "--ручной-аккорд"
         let pointer = modeArgument == "--указатель-и-экран"
-        let live = modeArgument == "--живой-сеанс"
+        let pauseCheck = modeArgument == "--проверить-паузу-сеанса"
+        let live = modeArgument == "--живой-сеанс" || pauseCheck
         let closeTimeoutCheck = modeArgument == "--проверить-таймаут-закрытия"
         let emptySession = modeArgument == "--сеанс-без-ввода"
         let resumeSession = modeArgument == "--продолжить-сеанс"
@@ -501,10 +502,11 @@ struct KeyboardProbe {
         let control = mode == "--контроль"
         let disk = mode.flatMap { $0.hasPrefix("/") ? URL(fileURLWithPath: $0) : nil }
         guard arguments.count == 2 || (control && !chord) || disk != nil else { throw ProbeError.arguments }
-        if manual || live { NSApplication.shared.setActivationPolicy(.regular) }
+        if manual || (live && !pauseCheck) { NSApplication.shared.setActivationPolicy(.regular) }
         let reportCount = mixed ? 13 : chord ? 6 : pointer ? 3 : 4
-        let device = WindowInputDevice(reportCount: reportCount, inputTimeout: live ? 310 : manual ? 90 : mixed ? 8 : 3,
+        let device = WindowInputDevice(reportCount: reportCount, inputTimeout: live ? nil : manual ? 90 : mixed ? 8 : 3,
                                       waitForRelease: manual, typedReports: mixed)
+        defer { if live { device.finishSession() } }
         let config = VZVirtualMachineConfiguration()
         config.bootLoader = VZLinuxBootLoader(kernelURL: URL(fileURLWithPath: CommandLine.arguments[1]))
         config.cpuCount = 1
@@ -602,6 +604,8 @@ struct KeyboardProbe {
             window.performClose(nil)
         } else if emptySession {
             device.finishSession()
+        } else if pauseCheck {
+            // Отсчёт от старта сдвинут только для проверки работающего окна.
         } else if live {
             NSApplication.shared.activate()
             window.title = "FUMA ARM64 — закройте окно, чтобы сохранить журнал"
@@ -693,11 +697,8 @@ struct KeyboardProbe {
         }
         var received = -1
         var focused = false
-        let liveCloseDeadline = deadline.advanced(by: .seconds(-5))
+        let sessionDeadline = pauseCheck ? deadline.advanced(by: .seconds(-600)) : deadline
         while !outcome.stopped {
-            if live && ContinuousClock.now >= liveCloseDeadline {
-                device.finishSession()
-            }
             if live && device.capacityReached && !device.complete {
                 window.title = "FUMA ARM64 — журнал заполнен. Закройте окно, чтобы сохранить"
             }
@@ -718,13 +719,18 @@ struct KeyboardProbe {
                 if machine.canStop { try await machine.stop() }
                 throw ProbeError.sessionCloseTimeout
             }
-            guard ContinuousClock.now < deadline else {
+            guard live || ContinuousClock.now < sessionDeadline else {
                 if machine.canStop { try await machine.stop() }
                 if manual {
                     let info = "Отчётов: \(device.receivedCount). Фокус окна: \(focused ? "да" : "нет").\n"
                     FileHandle.standardError.write(Data(info.utf8))
                 }
                 throw ProbeError.timeout
+            }
+            if pauseCheck && sessionWindow?.closeDeadline == nil {
+                guard !device.complete else { throw ProbeError.event }
+                try sendKeys(enter)
+                window.performClose(nil)
             }
             try await Task.sleep(for: .milliseconds(20))
         }
