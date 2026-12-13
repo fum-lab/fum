@@ -25,8 +25,17 @@ resources="$fixture/Contents/Resources"
         mkdir "$run/history"
         set -- --история "$run/history"
     fi
-    open -n -W -a "$fixture" --stdout "$run/ответ.json" --stderr "$run/диагностика.log" \
-        --args "--проверка-$mode" "$resources" "$@"
+    if ! open -n -W -a "$fixture" --stdout "$run/ответ.json" --stderr "$run/диагностика.log" \
+        --args "--проверка-$mode" "$resources" "$@" 2>"$run/запуск.log"; then
+        if ! grep -q 'failed .* with error -600' "$run/запуск.log" ||
+            [[ -s "$run/ответ.json" || -s "$run/диагностика.log" ]]; then
+            cat "$run/запуск.log" >&2
+            exit 65
+        fi
+        sleep 0.5
+        open -n -W -a "$fixture" --stdout "$run/ответ.json" --stderr "$run/диагностика.log" \
+            --args "--проверка-$mode" "$resources" "$@" 2>>"$run/запуск.log"
+    fi
     if ! jq -es "length == 1 and (.[0] | ($predicate))" "$run/ответ.json" >/dev/null; then
         echo "Не прошла сверка квитанции $mode. Диагностика в $run" >&2
         exit 65
@@ -47,3 +56,33 @@ resources="$fixture/Contents/Resources"
     ."контроль" == [[0,11],[11,15],[16,27],[27,31],[32,44],[44,48]]'
 проверить восстановления-набора '
     ."восстановленнаяВерсия" == 3 and ."версияПослеEnter" == 4 and ."последнийКадр" > 0' архив
+
+проверить_фон(){
+    local run="$output/фонового-режима" waiter pid="" attempt result=0
+    mkdir -p "$run/history"
+    open -n -W -a "$fixture" --stdout "$run/ответ.json" --stderr "$run/диагностика.log" \
+        --args --проверка-фонового-режима "$resources" --история "$run/history" &
+    waiter=$!
+    for ((attempt=0; attempt<200; attempt++)); do
+        if [[ -f "$run/диагностика.log" ]]; then
+            pid=$(sed -nE 's/^окно закрыто ([0-9]+)$/\1/p' "$run/диагностика.log")
+        fi
+        if [[ "$pid" =~ ^[0-9]+$ ]]; then
+            open -a "$fixture" || result=$?
+            break
+        fi
+        kill -0 "$waiter" 2>/dev/null || break
+        sleep 0.05
+    done
+    wait "$waiter" || result=$?
+    if [[ $result != 0 || ! "$pid" =~ ^[0-9]+$ ]] ||
+        ! jq -es --arg pid "$pid" 'length == 1 and (.[0] |
+            (.pid|tostring) == $pid and ."версия" == 1 and ."текст" == "p" and
+            (."лист"|type == "string" and length > 0))' "$run/ответ.json" >/dev/null ||
+        kill -0 "$pid" 2>/dev/null; then
+        echo "Не прошла сверка фонового режима. Диагностика в $run" >&2
+        exit 65
+    fi
+    printf '%s\n' 'фонового-режима OK'
+}
+проверить_фон
