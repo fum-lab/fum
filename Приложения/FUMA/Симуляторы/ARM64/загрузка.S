@@ -481,7 +481,9 @@ _start:
 #ifdef FUMA_VZ_PCI
 #include "virtio-pci.S.inc"
 #endif
-#ifdef FUMA_VZ_PAGE_PROBE
+#ifdef FUMA_VZ_INPUT_SNAPSHOT
+#include "снимок-ввода-vz.S.inc"
+#elif defined(FUMA_VZ_PAGE_PROBE)
     b .LpageProbe
 #elif defined(FUMA_VZ_EVALUATOR)
     b .LevaluateRequest

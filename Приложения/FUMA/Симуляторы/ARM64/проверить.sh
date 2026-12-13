@@ -1331,6 +1331,30 @@ case "${1:-}" in
         fi
         printf 'Apple VM: форма из семантики %s, шесть ответов совпали с FUMA\n' "$words"
         ;;
+    --vz-снимок-ввода)
+        [[ -n ${FUMA_A64_OUTPUT:-} && $# == 2 && $2 == /* && -f $2 ]] || exit 2
+        umask 077
+        bytes=$(stat -f %z "$2")
+        (( bytes >= 512 )) || exit 65
+        build_vz
+        assemble vz-input-snapshot -DFUMA_VZ -DFUMA_VZ_PCI -DFUMA_EXPECTED_PCI=0x1042 \
+            -DFUMA_VZ_BLOCK -DFUMA_VZ_WRITE -DFUMA_EXPECTED=0 -DFUMA_VZ_INPUT_SNAPSHOT
+        scratch=$(mktemp -d "$output/input.XXXXXXXX")
+        disk="$scratch/disk.raw"
+        sectors=$(( (bytes + 511) / 512 ))
+        dd if="$2" of="$scratch/input" bs=512 conv=sync 2>/dev/null
+        for ((shiftBits = 0; shiftBits < 64; shiftBits += 8)); do
+            printf "%b" "$(printf '\\%03o' "$(( (bytes >> shiftBits) & 255 ))")"
+        done > "$scratch/length"
+        dd if="$scratch/length" of="$scratch/header" bs=512 conv=sync 2>/dev/null
+        head -c "$bytes" "$scratch/input" | cmp "$2" -
+        cat "$scratch/header" "$scratch/input" "$scratch/input" > "$scratch/expected"
+        cat "$scratch/header" "$scratch/input" > "$disk"
+        LC_ALL=C tr '\000-\377' '\200-\377\000-\177' < "$scratch/input" >> "$disk"
+        bounded "$output/vz" --проверить-arm64 "$output/vz-input-snapshot.Image" "$disk" --запись
+        cmp "$disk" "$scratch/expected"
+        printf 'FUMA:VZ:INPUT:SNAPSHOT:OK %s %s\n' "$bytes" "$sectors"
+        ;;
     --vz-перенос-страниц|--vz-история-страницы|--vz-история-страницы-на-диске|--vz-учёт-кадров|--vz-подкачка-или-пересчёт|--vz-архив-истории|--vz-возврат-к-адресу|--vz-расход-адресов)
         page_timing_receipt=false
         if [[ $1 == --vz-учёт-кадров && $# == 4 && $4 == --квитанция ]]; then

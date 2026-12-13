@@ -1,3 +1,6 @@
+#if defined(FUMA_TIMER_SAVE) || defined(FUMA_VZ_PAGE_PROBE) || defined(FUMA_A64_UCD_DISK_WRITE) || defined(FUMA_VZ_INPUT_SNAPSHOT)
+#define FUMA_BLK_FLUSH_REQUIRED
+#endif
 // Один запрос VirtIO Block. Транспорт задаёт регистры, формат очереди общий.
 .macro queue_address label, offset
     adr x10, \label
@@ -8,7 +11,7 @@
 
 .macro block_features_low device_select, device_features, driver_select, driver_features
     str wzr, [x9, #\driver_select]
-#if defined(FUMA_TIMER_SAVE) || defined(FUMA_VZ_PAGE_PROBE) || defined(FUMA_A64_UCD_DISK_WRITE)
+#ifdef FUMA_BLK_FLUSH_REQUIRED
     str wzr, [x9, #\device_select]
     ldr w11, [x9, #\device_features]
 #ifdef FUMA_TEST_MASK_BLOCK_FLUSH
@@ -269,7 +272,7 @@
     mov w0, #-1
     b .LreadDone
 .LreadByte:
-#if !defined(FUMA_TIMER_SAVE) && !defined(FUMA_TIMER_REPLAY) && !defined(FUMA_VZ_GRAPH_RECORD) && !defined(FUMA_VZ_EVALUATOR) && !defined(FUMA_VZ_PAGE_PROBE) && !defined(FUMA_A64_SHEET_JOURNAL) && !defined(FUMA_A64_UCD_DISK)
+#if !defined(FUMA_TIMER_SAVE) && !defined(FUMA_TIMER_REPLAY) && !defined(FUMA_VZ_GRAPH_RECORD) && !defined(FUMA_VZ_EVALUATOR) && !defined(FUMA_VZ_PAGE_PROBE) && !defined(FUMA_A64_SHEET_JOURNAL) && !defined(FUMA_A64_UCD_DISK) && !defined(FUMA_VZ_INPUT_SNAPSHOT)
     adr x10, .Lsector
     ldrb w0, [x10]
 #ifndef FUMA_VZ_SAVED_RESULT
@@ -452,7 +455,7 @@
     str x0, [x10, #8]
     adr x10, .Ldesc
     strh w11, [x10, #28]
-#if defined(FUMA_TIMER_SAVE) || defined(FUMA_VZ_PAGE_PROBE) || defined(FUMA_A64_UCD_DISK_WRITE)
+#ifdef FUMA_BLK_FLUSH_REQUIRED
     strh w11, [x10, #14] // Цепочка записи: заголовок, сектор, статус.
 #endif
     adr x10, .LrequestStatus
@@ -461,12 +464,20 @@
     adr x10, .Lavail
     ldrh w12, [x10, #2]
     add w12, w12, #1
+    uxth w12, w12
     mov w13, #1
-#if defined(FUMA_TIMER_SAVE) || defined(FUMA_VZ_PAGE_PROBE) || defined(FUMA_A64_UCD_DISK_WRITE)
+#ifdef FUMA_BLK_FLUSH_REQUIRED
     mov x23, x30
     bl .LsubmitBlock
     mov x30, x23
     cbnz w0, .LblockError
+#ifdef FUMA_VZ_INPUT_SNAPSHOT
+    // Сброс требуется после последнего сектора.
+    cmp x20, x21
+    b.eq .LflushInputSnapshot
+    ret
+.LflushInputSnapshot:
+#endif
     adr x10, .Lrequest
     mov w11, #4 // VIRTIO_BLK_T_FLUSH
     str w11, [x10]
@@ -478,6 +489,7 @@
     mov w11, #255
     strb w11, [x10]
     add w12, w12, #1
+    uxth w12, w12
     mov w13, #1
 #endif
 #endif
