@@ -604,7 +604,7 @@ int fuma_editor_grapheme_offsets(const PropertySpan *sources, const unsigned cha
 // половине ячейки ставит каретку после знака.
 int fuma_editor_click(const PropertySpan *sources, const unsigned char *bytes,
                       uint32_t length, uint32_t x, uint32_t y, uint32_t *output) {
-    if (length > MAX_EDIT_BYTES || x >= SHEET_TEXT_FRAME_WIDTH || y >= SHEET_TEXT_FRAME_HEIGHT)
+    if (x >= SHEET_TEXT_FRAME_WIDTH || y >= SHEET_TEXT_FRAME_HEIGHT)
         return 1;
     const uint32_t row = y < SHEET_TEXT_Y ? 0 : (y - SHEET_TEXT_Y) / SHEET_TEXT_LINE_HEIGHT;
     const uint32_t column = x <= SHEET_TEXT_X ? 0 :
@@ -785,7 +785,17 @@ static int check_segment_requests(const PropertySpan *sources, PropertyReader re
         segment_edit_bytes(sources, document, sizeof(document), read_property, 514, &edit) ||
         edit.previous != 253 || edit.next != 515 || edit.delete_end != 514)
         return 1;
+    // Пятая и шестая строки пересекают одну графему за пределом первого блока.
+    uint32_t hit = 0;
+    if (read_property == build_property_record &&
+        (fuma_editor_click(sources, document, sizeof(document), SHEET_TEXT_X,
+                           SHEET_TEXT_Y + 4 * SHEET_TEXT_LINE_HEIGHT, &hit) || hit != 253 ||
+         fuma_editor_click(sources, document, sizeof(document), SHEET_TEXT_X,
+                           SHEET_TEXT_Y + 5 * SHEET_TEXT_LINE_HEIGHT, &hit) || hit != 514)) return 1;
     document[515] = 0xff;
+    if (read_property == build_property_record &&
+        (!fuma_editor_click(sources, document, sizeof(document), SHEET_TEXT_X, SHEET_TEXT_Y, &hit) ||
+         hit != 514)) return 1;
     if (!segment_edit_bytes(sources, document, sizeof(document), read_property, 1, &edit))
         return 1;
     long_cluster[64] = 'x';
