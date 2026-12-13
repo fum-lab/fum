@@ -528,6 +528,8 @@ final class ОкноВводаFUMOS: NSWindowController, NSWindowDelegate, NSApp
         let sha256Входа: String
         var профиль: Int? = nil
         let провайдер: ModelProviderIdentity
+
+        var рисунки: Bool { профиль == 1 || профиль == 2 }
     }
 
     private struct ЗаписьРезультата: Codable {
@@ -690,9 +692,9 @@ final class ОкноВводаFUMOS: NSWindowController, NSWindowDelegate, NSApp
                   let байты = try содержимоеРезультата(запись.пакет)
             else { throw ПотокВводаFUMOS.Отказ.неверныйОтвет }
             if let вызов = запись.квитанцияМодели,
-               запрос == 0 || (вызов.профиль != nil && вызов.профиль != 1) ||
+               запрос == 0 || (вызов.профиль != nil && !вызов.рисунки) ||
                (предложение.ресурс.формат != "text/plain" &&
-                !(вызов.профиль == 1 && предложение.ресурс.формат == "image/png")) {
+                !(вызов.рисунки && предложение.ресурс.формат == "image/png")) {
                 throw ПотокВводаFUMOS.Отказ.неверныйОтвет
             }
             if запрос > 0 {
@@ -700,10 +702,21 @@ final class ОкноВводаFUMOS: NSWindowController, NSWindowDelegate, NSApp
                 let до = запрос > 1 ? Data(try журнал.прочитать(запрос - 1).suffix(512)) : Self.пустойСнимок
                 let текстЗапроса = try Self.прочитатьСнимок(снимокЗапроса).текст
                 if let квитанция = запись.квитанцияМодели {
-                    let задание = try Self.запросКМодели(текстЗапроса, идентификатор: квитанция.идентификатор,
-                                                        провайдер: квитанция.провайдер, рисунки: квитанция.профиль == 1)
-                    guard try Self.отпечатокМодельногоВхода(задание) == квитанция.sha256Входа
-                    else { throw ПотокВводаFUMOS.Отказ.неверныйОтвет }
+                    if квитанция.профиль == 2 {
+                        let байты = try журнал.ресурсХолста(адрес: квитанция.sha256Входа, предел: 65_536)
+                        let задание = try ModelStepJSON.decodeRequest(байты)
+                        let сообщения = задание.messages.filter { $0.role == .user }
+                        guard задание.invocationID == квитанция.идентификатор,
+                              задание.provider == квитанция.провайдер,
+                              сообщения.count == 1,
+                              сообщения[0].content.utf8.elementsEqual(текстЗапроса.utf8)
+                        else { throw ПотокВводаFUMOS.Отказ.неверныйОтвет }
+                    } else {
+                        let задание = try Self.запросКМодели(текстЗапроса, идентификатор: квитанция.идентификатор,
+                                                            провайдер: квитанция.провайдер, рисунки: квитанция.рисунки)
+                        guard try Self.отпечатокМодельногоВхода(задание) == квитанция.sha256Входа
+                        else { throw ПотокВводаFUMOS.Отказ.неверныйОтвет }
+                    }
                 }
                 guard Data(текстЗапроса.utf8)
                     != Data(try Self.прочитатьСнимок(до).текст.utf8)
@@ -838,6 +851,13 @@ final class ОкноВводаFUMOS: NSWindowController, NSWindowDelegate, NSApp
         "sha256:" + ЖурналВводаFUMOS.отпечаток(try ModelStepJSON.encodeRequest(задание))
     }
 
+    private func сохранитьВходМодели(_ запрос: ModelStepRequest) throws -> КвитанцияМодели {
+        let байты = try ModelStepJSON.encodeRequest(запрос)
+        let адрес = try журнал?.сохранитьВходМодели(байты)
+        return .init(идентификатор: запрос.invocationID, sha256Входа: адрес ?? ЖурналВводаFUMOS.адресРесурса(байты),
+            профиль: адрес == nil ? 1 : 2, провайдер: запрос.provider)
+    }
+
     private func обновитьМодель(_ текст: String, повтор: Bool = false) {
         задачаМодели?.cancel()
         показатьСостояниеCodex(nil)
@@ -877,8 +897,7 @@ final class ОкноВводаFUMOS: NSWindowController, NSWindowDelegate, NSApp
                 guard try ответ.inputSHA256 == Self.отпечатокМодельногоВхода(задание),
                       ответ.invocationID == задание.invocationID, ответ.provider == задание.provider
                 else { throw ПотокВводаFUMOS.Отказ.неверныйОтвет }
-                let вызов = КвитанцияМодели(идентификатор: ответ.invocationID,
-                                            sha256Входа: ответ.inputSHA256, профиль: 1, провайдер: ответ.provider)
+                let вызов = try сохранитьВходМодели(задание)
                 let квитанция = try await предъявитьТекстАгента(ответ.output.content, основание: основание,
                                                                запрос: запрос, квитанцияМодели: вызов)
                 if запрос == редакцияЗапроса {
@@ -895,7 +914,7 @@ final class ОкноВводаFUMOS: NSWindowController, NSWindowDelegate, NSApp
     private func предъявитьТекстАгента(_ текст: String, основание: Int, запрос: Int,
                                        квитанцияМодели: КвитанцияМодели? = nil) async throws -> КвитанцияРезультата {
         let ответ = текст.trimmingCharacters(in: .whitespacesAndNewlines)
-        if квитанцияМодели?.профиль == 1, ответ.hasPrefix("FUMA1 ") {
+        if квитанцияМодели?.рисунки == true, ответ.hasPrefix("FUMA1 ") {
             let png = try Self.рисунокАгента(ответ)
             let ресурс = РесурсРезультата(адрес: ЖурналВводаFUMOS.адресРесурса(png), формат: "image/png")
             let предложение = ПредложениеРезультата(основание: основание, запрос: запрос, ресурс: ресурс)
@@ -1452,8 +1471,7 @@ final class ОкноВводаFUMOS: NSWindowController, NSWindowDelegate, NSApp
                 Data(#"{"kind":"test","id":"fixture","model":"test","runtime":"local"}"#.utf8))
             let id = UUID().uuidString.lowercased()
             let вход = try Self.запросКМодели(полоса.string, идентификатор: id, провайдер: провайдер)
-            let вызов = КвитанцияМодели(идентификатор: id,
-                sha256Входа: try Self.отпечатокМодельногоВхода(вход), профиль: 1, провайдер: провайдер)
+            let вызов = try сохранитьВходМодели(вход)
             let ответ = try await предъявитьТекстАгента(
                 "FUMA1 [[[0,100,100],[1,600,100],[1,600,400],[1,100,400],[3]]]",
                 основание: 0, запрос: редакцияЗапроса, квитанцияМодели: вызов)
