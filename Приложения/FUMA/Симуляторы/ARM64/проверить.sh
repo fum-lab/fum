@@ -4992,10 +4992,13 @@ case "${1:-}" in
     --vz-журнал-сеанса-из-отчётов|--vz-живой-сеанс|--vz-подготовить-живой-сеанс|--vz-графемная-правка|--vz-перенос-enter|--vz-кадры-холста|--vz-первая-полоса|--vz-сверить-историю-unix|--vz-сверить-перенос-редактора)
         [[ ( $# == 1 && $1 != --vz-сверить-историю-unix && $1 != --vz-сверить-перенос-редактора ) ||
             ( $# == 2 && $1 == --vz-сверить-перенос-редактора && $2 == /*.app && -d $2 ) ||
-            ( $# == 2 && $1 == --vz-сверить-историю-unix && $2 == /* && -d $2 ) ||
+            ( $1 == --vz-сверить-историю-unix && ${2:-} == /* && -d $2 &&
+                ( $# == 2 || ( $# == 3 && $3 == --квитанция ) ||
+                  ( ( $# == 5 || ( $# == 6 && $6 == --квитанция ) ) &&
+                    $3 == --записи && $4 =~ ^[1-9][0-9]*$ && $5 =~ ^[1-9][0-9]*$ ) ) ) ||
             ( $# == 2 && ( $1 == --vz-живой-сеанс || $1 == --vz-подготовить-живой-сеанс ) && $2 == /* && -f $2 && -r $2 ) ||
             ( $# == 2 && $1 == --vz-журнал-сеанса-из-отчётов && $2 == --квитанция && -n ${FUMA_A64_GRAPH_FORMS:-} ) ]] || exit 2
-        if [[ ${2:-} == --квитанция ]]; then exec 8>&2; else exec 8>&1; fi
+        if [[ ${!#} == --квитанция ]]; then exec 8>&2; else exec 8>&1; fi
         build_vz
         scratch=$(mktemp -d "$output/hid-journal.XXXXXXXX")
         stem="${scratch##*/}/hid-journal"
@@ -5079,43 +5082,74 @@ case "${1:-}" in
         fi
 
         if [[ $1 == --vz-сверить-историю-unix ]]; then
-            records=$(/usr/bin/perl -MFcntl=:flock,:DEFAULT -e '
-                my ($dir, $output) = @ARGV;
+            verification=$(/usr/bin/perl -MFcntl=:flock,:DEFAULT -MDigest::SHA=sha256_hex -MEncode=encode -MJSON::PP -e '
+                use utf8;
+                my ($dir, $output, $first, $last) = @ARGV;
                 sysopen my $lock, "$dir/.fumos-unix-lock", O_RDONLY | O_NOFOLLOW or die "$!\n";
                 flock $lock, LOCK_SH | LOCK_NB or die "journal busy: $!\n";
                 opendir my $dh, $dir or die "$!\n";
-                my @files = sort grep { /^ввод-.*\.fum$/s } readdir $dh;
+                my $prefix = encode("UTF-8", "ввод-");
+                my @files = sort grep { /^\Q$prefix\E.*\.fum$/s } readdir $dh;
                 die "empty history\n" unless @files;
-                my $previous = pack("Q<3", 0, 1, 1) . ("\0" x 488);
-                my $index = 0;
-                for my $name (@files) {
-                    ++$index;
-                    die "history sequence: $name\n" unless $name eq sprintf("ввод-%020d.fum", $index);
+                $first = length $first ? 0 + $first : 1;
+                $last = length $last ? 0 + $last : scalar @files;
+                die "history range\n" unless $first >= 1 && $last >= $first && $last <= @files;
+
+                sub record {
+                    my ($index) = @_;
+                    my $name = sprintf("%s%020d.fum", $prefix, $index);
                     sysopen my $entry, "$dir/$name", O_RDONLY | O_NOFOLLOW or die "$!\n";
-                    die "not a regular record: $name\n" unless -f $entry;
+                    die "not a regular record: $index\n" unless -f $entry;
                     binmode $entry or die "$!\n";
-                    die "history record size: $name\n" unless read($entry, my $record, 1025) == 1024;
+                    die "history record size: $index\n" unless read($entry, my $record, 1025) == 1024;
+                    return $record;
+                }
+
+                for my $i (1 .. @files) {
+                    die "history sequence: $i\n" unless $files[$i - 1] eq sprintf("%s%020d.fum", $prefix, $i);
+                }
+                my $previous = $first == 1 ? pack("Q<3", 0, 1, 1) . ("\0" x 488) : substr(record($first - 1), 512);
+                my $base = sha256_hex($previous);
+                my $hash = Digest::SHA->new(256);
+                for my $index ($first .. $last) {
+                    my $record = record($index);
                     my ($input, $snapshot) = unpack("a512a512", $record);
-                    die "history record format: $name\n" unless substr($input, 0, 8) eq "FUMAINP2";
+                    die "history record format: $index\n" unless substr($input, 0, 8) eq "FUMAINP2";
                     for my $file (["input", "\0" x 512], ["expected", $snapshot]) {
                         open my $disk, ">:raw", "$output/$file->[0]-$index.raw" or die "$!\n";
                         print {$disk} $input, $previous, $file->[1], "\0" x 2560 or die "$!\n";
                         close $disk or die "$!\n";
                     }
+                    $hash->add($record);
                     $previous = $snapshot;
                 }
-                print "$index\n";
-            ' "$2" "$scratch")
-            for (( index=1; index<=records; index++ )); do
+                print "$first $last\n";
+                print JSON::PP->new->utf8->canonical->encode({
+                    схема => "fumos-unix.сверка-ввода.1",
+                    основание => $first - 1,
+                    последняяЗапись => $last,
+                    sha256Основания => $base,
+                    sha256Записей => $hash->hexdigest,
+                    sha256Снимка => sha256_hex($previous),
+                }), "\n";
+            ' "$2" "$scratch" "${4:-}" "${5:-}")
+            read -r first last <<< "$verification"
+            for (( index=first; index<=last; index++ )); do
                 disk="$scratch/input-$index.raw"
                 if ! bounded "$output/vz" --проверить-arm64 "$output/$stem.Image" "$disk" --запись-и-графика |
-                    cmp <(printf 'FUMA:VZ:PSCI:OFF\n') - ||
-                    ! cmp "$scratch/expected-$index.raw" "$disk"; then
+                    cmp <(printf 'FUMA:VZ:PSCI:OFF\n') - >&2 ||
+                    ! cmp "$scratch/expected-$index.raw" "$disk" >&2; then
                     printf 'Apple VM: расхождение истории FUMOS на записи %s\n' "$index" >&2
                     exit 1
                 fi
             done
-            printf 'FUMA:VZ:INPUT:HISTORY:OK %s\n' "$records"
+            if [[ ${!#} == --квитанция ]]; then
+                printf '%s\n' "${verification#*$'\n'}"
+            elif [[ $# == 5 ]]; then
+                printf 'FUMA:VZ:INPUT:HISTORY:OK %s %s\n' "$first" "$last"
+            else
+                printf 'FUMA:VZ:INPUT:HISTORY:OK %s\n' "$last"
+            fi
             exit 0
         fi
 
