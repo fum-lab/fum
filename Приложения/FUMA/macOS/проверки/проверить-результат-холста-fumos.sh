@@ -4,6 +4,7 @@ set -euo pipefail
 [[ $# == 2 && $1 == /*.app && $2 == /* && ! -e $2 ]] || exit 2
 editor="$1/Contents/MacOS/fum-text-window"
 [[ -x $editor ]] || exit 2
+/usr/bin/codesign --verify --deep --strict "$1"
 mkdir -p "$2/history"
 
 offer() {
