@@ -26,8 +26,8 @@ static int editor_offsets(Value value, uint32_t *offsets, uint32_t *count) {
 }
 
 static inline Value editor_grapheme_count(Value value) {
-    uint32_t offsets[EDITOR_OFFSET_CAPACITY], count;
-    if (editor_offsets(value, offsets, &count))
+    uint32_t count;
+    if (editor_offsets(value, 0, &count))
         return graph_error(GRAPH_EDITOR_TEXT_ERROR);
     return (Value){count - 1, 0, INT};
 }
