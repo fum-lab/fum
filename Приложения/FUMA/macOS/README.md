@@ -941,7 +941,15 @@ OpenGL.framework явно линкуется в SwiftPM и Xcode; обычный
 
 Механизм зависимости описан в [документации SwiftPM](https://github.com/swiftlang/swift-package-manager/blob/main/Sources/PackageManagerDocs/Documentation.docc/Dependencies/AddingSystemLibraryDependency.md). Машинные значения Xcode передаются снаружи; [xcconfig](https://developer.apple.com/documentation/xcode/adding-a-build-configuration-file-to-your-project) самостоятельно shell-команды не исполняет.
 
+На Unix-пакете из 7ee9e145 с живым Codex CLI 0.174.0 сквозная
+проверка вернула FUMA:UNIX:DEMO:OK за 39,13 с. Две редакции
+запроса сохранили ответы, повтор из архива прошёл, подмена отпечатка
+входа была отклонена. Режим изменения FUMA заменил OLD на NEW
+только в FUMA.txt синтетического дерева. Повтор результата прошёл,
+повторное поручение по изменённому дереву отклонено как занятое.
+Ветка и коммит фикстуры сохранились.
+
 <!-- FUM-MD-RECENCY:BEGIN -->
-<!-- last-content-edit: 2026-12-13 04:39:46 MSK -->
-<!-- content-sha256: sha256:8aa17754fb4b25544c9a0894d4a65e88e9ae0fd2a619769481168d4dcaad575c -->
+<!-- last-content-edit: 2026-12-13 04:41:08 MSK -->
+<!-- content-sha256: sha256:4e28ed7be80ac836dea4745ac9b4ee9b61615b83068a558258d4f4b734349666 -->
 <!-- FUM-MD-RECENCY:END -->
