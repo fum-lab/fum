@@ -1,6 +1,6 @@
 <!doctype html><html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>FUM / FUMA / FUMOS — деловой план</title>
 <style>
-*{box-sizing:border-box}body{margin:0;background:#f4f3ec;color:#112f32;font:clamp(17px,1.58vw,31px)/1.4 system-ui}main,nav{width:min(90%,58em);margin:auto}nav,footer{display:flex;align-items:center;justify-content:space-between;font-size:16px;padding:20px 0}nav{width:90%;border-bottom:1px solid #acbfba}section{padding:5vh 0 110px}small,em{font:600 .75em system-ui;color:#006c62;letter-spacing:.07em}h1{font:500 clamp(36px,4.6vw,90px)/1.05 Georgia;letter-spacing:-.03em;max-width:22em;margin:.48em 0}p{max-width:43em}article{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,13em),1fr));gap:1em;margin:1.6em 0}div,aside{padding:1.05em;border-radius:14px;background:white}div b{display:block;color:#006c62;margin-bottom:.55em}div:last-child,aside{background:#103e40;color:white}div:last-child b,aside b{color:#c6f28e}footer{position:fixed;bottom:0;padding:16px 5%;width:100%;background:#f4f3ec;border-top:1px solid #acbfba}button,input{font:inherit;border:0;border-radius:7px;padding:.5em .9em}button{background:#103e40;color:white;cursor:pointer}button:disabled{opacity:.35}input{width:100%;margin:.3em 0;background:#e8f2f0;color:#103e40}output{display:block;font-size:1.25em;margin:.4em 0}progress{accent-color:#007463;width:24vw}label{font-size:.85em} @media print{body{font-size:15pt}nav,footer{display:none}section,section[hidden]{display:block;break-after:page;padding:0}*{print-color-adjust:exact}h1{font-size:34pt}@page{size:A4 landscape;margin:12mm}}
+*{box-sizing:border-box}body{margin:0;background:#f4f3ec;color:#112f32;font:clamp(17px,1.58vw,31px)/1.4 system-ui}main,nav{width:min(90%,58em);margin:auto}nav,footer{display:flex;align-items:center;justify-content:space-between;font-size:16px;padding:20px 0}nav{width:90%;border-bottom:1px solid #acbfba}section{padding:5vh 0 110px}small,em{font:600 .75em system-ui;color:#006c62;letter-spacing:.07em}h1{font:500 clamp(36px,4.6vw,90px)/1.05 Georgia;letter-spacing:-.03em;max-width:22em;margin:.48em 0}p{max-width:43em}article{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,13em),1fr));gap:1em;margin:1.6em 0}article > div,main aside{padding:1.05em;border-radius:14px;background:white}article > div b{display:block;color:#006c62;margin-bottom:.55em}article > div:last-child,aside{background:#103e40;color:white}article > div:last-child b,aside b{color:#c6f28e}footer{position:fixed;bottom:0;padding:16px 5%;width:100%;background:#f4f3ec;border-top:1px solid #acbfba}button,input{font:inherit;border:0;border-radius:7px;padding:.5em .9em}button{background:#103e40;color:white;cursor:pointer}button:disabled{opacity:.35}input{width:100%;margin:.3em 0;background:#e8f2f0;color:#103e40}output{display:block;font-size:1.25em;margin:.4em 0}progress{accent-color:#007463;width:24vw}label{font-size:.85em} @media(max-width:520px){nav span,progress{display:none}footer{font-size:14px}nav strong{font-size:14px}section{padding-top:24px}h1{font-size:clamp(28px,7vw,36px)}article > div{min-width:0;overflow-wrap:anywhere}} @media print{body{font-size:15pt}nav,footer{display:none}section,section[hidden]{display:block;break-after:page;padding:0}*{print-color-adjust:exact}h1{font-size:34pt}@page{size:A4 landscape;margin:12mm}}
 </style>
 <nav><strong>FUM　/　FUMA　/　FUMOS</strong><span>Деловой план</span></nav><main>
 <section><small>ПРОДУКТ　 /　 ПРЕДЛОЖЕНИЕ ДЛЯ ПИЛОТА</small>
@@ -42,7 +42,8 @@
 <aside><b>Первый шаг</b>　Найти команду, готовую показать, как она готовила последний отчёт, и вместе повторить его на обезличенных данных.</aside></section>
 </main><footer><button id="back">← Назад</button><progress></progress><span id="counter"></span><button id="next">Дальше →</button></footer>
 <script>
-const all=s=>[...document.querySelectorAll(s)],pages=all('section'),[back,next]=all('button'),[bar]=all('progress'),inputs=all('input'),outputs=all('output')
+(() => {
+const all=s=>[...document.querySelectorAll(s)],pages=all('main section'),[back,next]=all('footer button'),[bar]=all('footer progress'),inputs=all('main input'),outputs=all('main output')
 let i=0
 function show(n){
  i=Math.min(pages.length-1,Math.max(0,n))
@@ -69,4 +70,5 @@ document.onkeydown=e=>{if(e.target.tagName==='INPUT')return
  if(e.key==='ArrowLeft')show(i-1)}
 update()
 show(0)
+})()
 </script></html>
