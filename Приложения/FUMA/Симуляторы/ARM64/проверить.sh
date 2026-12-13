@@ -330,35 +330,62 @@ graph_receipt() {
 }
 
 check_vz_input_stream() {
-    local prepared=$1 disk=$2 i
-    seed_single_text "$disk"
-    FUMA_A64_OPTION_LAYOUT="$prepared/option-keyboard.json" \
-        bounded "$prepared/window" "$prepared/guest.Image" "$disk" --проверить-поток-ввода |
-        cmp <(printf 'FUMA:VZ:HID:OK\n') -
-    dd if="$disk" bs=512 count=1 2>/dev/null | cmp <(/usr/bin/perl -e 'print "FUMAINP3", "\0" x 504') -
+    local prepared=$1 disk=$2 session="$2.session"
+    mkdir "$session"
+    seed_single_text "$session/seed.raw"
+    run_live_vz_session "$session" "$prepared/window" "$prepared/guest.Image" "$prepared/vz" \
+        "$prepared/option-keyboard.json" "$prepared/unix-replay" --проверить-поток-ввода >/dev/null
+    disk="$session/live.raw"
     dd if="$disk" bs=1 skip=1048 count=61 2>/dev/null |
         cmp <(/usr/bin/perl -e 'print chr(60), "x" x 28, "\n", "y" x 31') -
     /usr/bin/perl -e '
         for my $n (28, 6, 30, 1) {
             read(STDIN, my $frame, 512) == 512 or die;
             substr($frame, 0, 16) eq "FUMAINP2".pack("Q<", $n) or die;
-            print substr($frame, 16, 16*$n);
         }
         eof(STDIN) or die;
-    ' < "$disk.frames" > "$disk.reports"
-    printf '65 %s\n' "$(shasum -a 256 < "$disk.reports" | cut -d' ' -f1)" | cmp - "$disk.hid.sha256"
-    dd if="$disk" bs=512 skip=1 count=1 of="$disk.seed" 2>/dev/null
-    for i in 0 1 2 3; do
+    ' < "$disk.frames"
+    dd if="$disk.frames" of="$disk.short" bs=512 count=3 2>/dev/null
+    if verify_vz_frames "$disk.short" "$disk.hid.sha256" >/dev/null 2>&1; then
+        printf 'Принят неполный поток ввода.\n' >&2
+        return 65
+    fi
+}
+
+verify_vz_frames() {
+    /usr/bin/perl -MDigest::SHA -e '
+        my $hash = Digest::SHA->new(256);
+        my $count = 0;
+        while (!eof(STDIN)) {
+            read(STDIN, my $frame, 512) == 512 or die;
+            my ($magic, $n) = unpack("a8Q<", $frame);
+            $magic eq "FUMAINP2" && $n >= 1 && $n <= 30 or die;
+            substr($frame, 16 + 16*$n) eq "\0" x (496 - 16*$n) or die;
+            $hash->add(substr($frame, 16, 16*$n));
+            $count += $n;
+        }
+        $count > 30 or die;
+        print "$count ", $hash->hexdigest, "\n";
+    ' < "$1" | cmp - "$2"
+}
+
+replay_vz_frames() {
+    local disk=$1 image=$2 runner=$3 unix_replay=$4 i frames
+    dd if="$disk" bs=512 count=1 2>/dev/null | cmp <(/usr/bin/perl -e 'print "FUMAINP3", "\0" x 504') - || return
+    verify_vz_frames "$disk.frames" "$disk.hid.sha256" || return
+    frames=$(wc -c < "$disk.frames") || return
+    dd if="$disk" bs=512 skip=1 count=1 of="$disk.seed" 2>/dev/null || return
+    for ((i=0; i<frames/512; i++)); do
         {
-            dd if="$disk.frames" bs=512 skip="$i" count=1 2>/dev/null
-            cat "$disk.seed"
-            dd if=/dev/zero bs=512 count=6 2>/dev/null
+            dd if="$disk.frames" bs=512 skip="$i" count=1 2>/dev/null || return
+            cat "$disk.seed" || return
+            dd if=/dev/zero bs=512 count=6 2>/dev/null || return
         } > "$disk.next"
-        bounded "$prepared/unix-replay" < "$disk.next" > "$disk.unix"
-        bounded "$prepared/vz" --проверить-arm64 "$prepared/guest.Image" "$disk.next" --запись-и-графика |
-            cmp <(printf 'FUMA:VZ:PSCI:OFF\n') -
-        cmp "$disk.next" "$disk.unix"
-        dd if="$disk.unix" bs=512 skip=2 count=1 of="$disk.seed" 2>/dev/null
+        bounded "$unix_replay" < "$disk.next" > "$disk.unix" || return
+        bounded "$runner" --проверить-arm64 "$image" "$disk.next" --запись-и-графика |
+            cmp <(printf 'FUMA:VZ:PSCI:OFF\n') - || return
+        cmp "$disk.next" "$disk.unix" || return
+        dd if="$disk.unix" bs=512 skip=2 count=1 of="$disk.seed" 2>/dev/null || return
     done
     cmp "$disk.seed" <(dd if="$disk" bs=512 skip=2 count=1 2>/dev/null)
 }
@@ -368,8 +395,13 @@ run_live_vz_session() {
     cp "$session/seed.raw" "$session/live.raw" || return
     printf 'Каталог живого сеанса Apple VM: %s\n' "$session"
     FUMA_A64_OPTION_LAYOUT="$layout" \
-        "$window" "$image" "$session/live.raw" --живой-сеанс |
+        "$window" "$image" "$session/live.raw" "${7:---живой-сеанс}" |
         cmp <(printf 'FUMA:VZ:HID:OK\n') - || return
+    if [[ -e "$session/live.raw.frames" ]]; then
+        replay_vz_frames "$session/live.raw" "$image" "$runner" "$unix_replay" || return
+        printf "Поток ввода совпал в Apple VM и Unix.\n"
+        return 0
+    fi
     if ! cmp -s "$session/seed.raw" "$session/live.raw"; then
         cp "$session/seed.raw" "$session/replay-input.raw" || return
         dd if="$session/live.raw" of="$session/replay-input.raw" bs=512 count=1 conv=notrunc 2>/dev/null || return
