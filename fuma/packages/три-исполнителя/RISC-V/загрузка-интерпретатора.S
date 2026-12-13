@@ -103,6 +103,15 @@ _start:
     .incbin FUMA_INITIAL_JOURNAL
 .LjournalEnd:
 #endif
+#elif defined(FUMA_RV64_LEAP_DISK)
+    call .Lread_journal
+    lla a0, .Ljournal_buffer
+    call fuma_check_graph
+    tail fuma_guest_report
+.Lfailure:
+    li a0, 1
+    tail fuma_guest_report
+#include "журнал-virtio-blk.S.inc"
 #elif defined(FUMA_RV64_GRAPH_JSON)
     call fuma_check_graph
     tail fuma_guest_report

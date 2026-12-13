@@ -10,6 +10,7 @@ const ldml = process.argv[3] === '--поток-ldml';
 const page = process.argv[3] === '--рецепт-страницы';
 const cases = streaming || graphemeProperty || ldml || page ? null : read(process.argv[3]);
 const editor = process.argv[4] === '--профиль-редактора';
+const editorDisk = editor && process.argv[5] === '--диск-leap';
 const stringProfile = editor ? 'editor' :
   (ldml || process.argv[4] === '--профиль-подписи-ldml' ? 'ldml' : 'ascii');
 const binary = new Map([
@@ -296,6 +297,7 @@ if (editor) {
   }).join('\n') + '\n};');
   emitProgram(read(new URL('../../../../fuma/packages/текстовый-буфер/поиск-компонента-leap.json', import.meta.url)), 'editor_component_main');
   source.push('#include "графемы-редактора.h"');
+  if (editorDisk) source.push('#include "повтор-leap-диска.h"');
 }
 emitProgram(program, 'graph_main');
 require(streaming || graphemeProperty || (Array.isArray(cases) && cases.length > 0),
@@ -329,6 +331,9 @@ cases.forEach((row, index) => {
     test.line('cursor = 0;');
     test.line('failed = 0;');
     const input = test.data(row.вход);
+    if (editorDisk && index === cases.length - 1) {
+      test.line('if (load_leap_disk_input(disk, ' + input + ')) return ' + (index + 1) + ';');
+    }
     const result = test.value('graph_main(' + input + ')');
     if (refuses) {
       test.line('if (failed != ' + error + ' || ' + result + '.kind != INVALID) return ' + (index + 1) + ';');
@@ -338,5 +343,5 @@ cases.forEach((row, index) => {
     }
   });
 });
-source.push('int fuma_check_graph(void) {\n' + test.lines.join('\n') + '\n    return 0;\n}');
+source.push('int fuma_check_graph(' + (editorDisk ? 'const unsigned char *disk' : 'void') + ') {\n' + test.lines.join('\n') + '\n    return 0;\n}');
 process.stdout.write(source.join('\n\n') + '\n');

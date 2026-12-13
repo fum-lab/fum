@@ -20,14 +20,14 @@ jq -n --slurpfile leap "$buffer/поиск-leap.json" --slurpfile edit "$buffer/
         {"схема": "fuma.граф-JSON.2", "числа": "целые64-без-дробей",
          "переменные": $bindings, "результат": $result};
     def step: {"идентификатор": "проверка-перехода-leap", "версия": 1};
-    def event($number; $key; $phase; $mask; $prior):
+    def event($index; $prior):
         call(step; {
             "память": field($prior; "память"),
             "поиск": field($prior; "поиск"),
             "последний": field($prior; "последний"),
             "команды": field("вход"; "команды"),
             "раскладка": field("вход"; "раскладка"),
-            "событие": {"номер": $number, "клавиша": $key, "фаза": $phase, "модификаторы": $mask}
+            "событие": ["путь", field("вход"; "события"), $index]
         });
     def transition: graph(
             [
@@ -61,9 +61,9 @@ jq -n --slurpfile leap "$buffer/поиск-leap.json" --slurpfile edit "$buffer/
     def summary($name): {"память": field($name; "память"), "исход": field($name; "исход")};
     def sequence: graph(
         [
-            {"имя": "начало", "значение": event(1; 231; "вниз"; 8; "вход")},
-            {"имя": "ввод", "значение": event(2; 4; "вниз"; 8; "начало")},
-            {"имя": "конец", "значение": event(3; 231; "вверх"; 0; "ввод")}
+            {"имя": "начало", "значение": event(0; "вход")},
+            {"имя": "ввод", "значение": event(1; "начало")},
+            {"имя": "конец", "значение": event(2; "ввод")}
         ];
         {"начало": summary("начало"), "ввод": summary("ввод"), "конец": summary("конец"),
          "поиск": field("конец"; "поиск"), "последний": field("конец"; "последний")}
@@ -108,7 +108,12 @@ jq -n --slurpfile commands "$keyboard/команды-leap.json" --slurpfile layo
             active(1; 0; 1; "ё"; 2); null; 0; 1; "поиск-отменён"),
         {
             "вход": {"цепочка": true, "память": {"текст": "xǽﬃy", "номер": 0, "начало": 0, "конец": 0},
-                      "поиск": null, "последний": null, "команды": $commands[0], "раскладка": $layout[0]},
+                      "поиск": null, "последний": null, "команды": $commands[0], "раскладка": $layout[0],
+                      "события": [
+                          {"номер": 1, "клавиша": 231, "фаза": "вниз", "модификаторы": 8},
+                          {"номер": 2, "клавиша": 4, "фаза": "вниз", "модификаторы": 8},
+                          {"номер": 3, "клавиша": 231, "фаза": "вверх", "модификаторы": 0}
+                      ]},
             "ожидание": {
                 "начало": {"память": {"текст": "xǽﬃy", "номер": 1, "начало": 0, "конец": 0},
                             "исход": "поиск-начат"},
@@ -128,3 +133,24 @@ jq -e 'if .[-1]."ожидание"."ввод"."память"."конец" == 2
 
 FUMA_RV64_OUTPUT="$output" bash "$own/проверить-выбор-кадра-ucd.sh" --граф-редактора \
     "$output/граф.json" "$output/эталоны.json" "$output/контроль.json"
+
+# Снимок и отчёты составляются отдельно от ожидаемых значений графа.
+perl -e '
+    my $reports = join "", map { pack("Q<C8", 0, @$_, (0) x 5) }
+        ([128, 0, 0], [128, 0, 4], [128, 0, 0], [0, 0, 0]);
+    my $journal = "FUMAINP2" . pack("Q<", length($reports) / 16) . $reports;
+    my $text = pack("H*", "78c7bdefac8379");
+    my $seed = pack("Q<3C", 0, 1, 0, length($text)) . $text;
+    print $journal, "\0" x (512 - length($journal)), $seed, "\0" x (3584 - length($seed));
+' > "$output/ввод.raw"
+cp "$output/ввод.raw" "$output/иная-клавиша.raw"
+printf '\035' | dd of="$output/иная-клавиша.raw" bs=1 seek=42 conv=notrunc 2>/dev/null
+cp "$output/ввод.raw" "$output/неверная-версия.raw"
+printf 0 | dd of="$output/неверная-версия.raw" bs=1 seek=7 conv=notrunc 2>/dev/null
+
+cp "$output/ввод.raw" "$output/середина-скаляра.raw"
+printf '\002' | dd of="$output/середина-скаляра.raw" bs=1 seek=980 conv=notrunc 2>/dev/null
+
+FUMA_RV64_OUTPUT="$output/диск" bash "$own/проверить-выбор-кадра-ucd.sh" --журнал-leap \
+    "$output/граф.json" "$output/эталоны.json" "$output/ввод.raw" \
+    "$output/иная-клавиша.raw" "$output/неверная-версия.raw" "$output/середина-скаляра.raw"

@@ -9,16 +9,17 @@ qemu=${FUMA_QEMU_RISCV64:-/opt/homebrew/bin/qemu-system-riscv64}
 arm64="$repo/Приложения/FUMA/Симуляторы/ARM64"
 unicode="$repo/fuma/packages/правила-unicode"
 build=${FUMA_RV64_OUTPUT:-"$repo/.fum-sdk"}
-[[ ( $# == 4 && ( $1 == --граф || $1 == --граф-редактора ) ) || $# == 0 || ( $# == 1 && ( $1 == --журнал || $1 == --диск || $1 == --нормализация ) ) ]] || exit 2
+[[ ( $# == 4 && ( $1 == --граф || $1 == --граф-редактора ) ) || ( $# -ge 5 && $1 == --журнал-leap ) || $# == 0 || ( $# == 1 && ( $1 == --журнал || $1 == --диск || $1 == --нормализация ) ) ]] || exit 2
 mkdir -p "$build"
 output=$(mktemp -d "$build/rv64-ucd-catalog.XXXXXXXX")
 
 graph_options=()
 editor_flags=()
 editor_objects=()
-if [[ ${1:-} == --граф-редактора ]]; then
+if [[ ${1:-} == --граф-редактора || ${1:-} == --журнал-leap ]]; then
     ucd="$repo/Источники/URL/https/www.unicode.org/Public/17.0.0/ucd"
     graph_options+=(--профиль-редактора)
+    if [[ $1 == --журнал-leap ]]; then graph_options+=(--диск-leap); fi
     editor_flags+=("-DFUMA_EDITOR_GCB=\"$ucd/auxiliary/GraphemeBreakProperty.txt/response.body.txt\""
         "-DFUMA_EDITOR_INCB=\"$ucd/DerivedCoreProperties.txt/response.body.txt\""
         "-DFUMA_EDITOR_EMOJI=\"$ucd/emoji/emoji-data.txt/response.body.txt\""
@@ -26,11 +27,17 @@ if [[ ${1:-} == --граф-редактора ]]; then
     editor_objects+=("$output/editor-ucd.o")
 fi
 
-if [[ ${1:-} == --нормализация || ${1:-} == --граф || ${1:-} == --граф-редактора ]]; then
-    if [[ $1 == --граф || $1 == --граф-редактора ]]; then
+if [[ ${1:-} == --нормализация || ${1:-} == --граф || ${1:-} == --граф-редактора || ${1:-} == --журнал-leap ]]; then
+    if [[ $1 == --граф || $1 == --граф-редактора || $1 == --журнал-leap ]]; then
         definition=$2
         cases=$3
-        cmp -s "$cases" "$4" && exit 2
+        if [[ $1 == --журнал-leap ]]; then
+            jq '.[-1]."вход" |= (."память"."текст" = "" | ."события" |= map(null))' \
+                "$cases" > "$output/дисковые-эталоны.json"
+            cases="$output/дисковые-эталоны.json"
+        else
+            cmp -s "$cases" "$4" && exit 2
+        fi
     else
         definition="$unicode/поток-нормализации.json"
         cases="$unicode/нормализация-гость-входы.json"
@@ -58,7 +65,7 @@ fi
 
 flags=(--target=riscv64-none-elf -march=rv64im -mabi=lp64 -mcmodel=medlow -mno-relax
     -ffreestanding -fno-builtin -fno-stack-protector -ffunction-sections -fdata-sections -O2)
-if [[ ${1:-} == --граф-редактора ]]; then
+if [[ ${1:-} == --граф-редактора || ${1:-} == --журнал-leap ]]; then
     node "$arm64/выпустить-граф-json-a64.mjs" "$unicode/свойства.json" --свойства-ucd-гостя > "$output/editor-ucd.c"
     "$llvm/clang" "${flags[@]}" -Wall -Wextra -Werror -I "$arm64" -c "$output/editor-ucd.c" -o "$output/editor-ucd.o"
 fi
@@ -87,6 +94,28 @@ run_guest() {
         -machine virt -cpu rv64 -smp 1 -m 128M -display none -monitor none -serial stdio \
         ${disk_args[@]+"${disk_args[@]}"} -bios none -kernel "$output/$variant.elf" </dev/null > "$output/$1.stdout"
 }
+
+if [[ ${1:-} == --журнал-leap ]]; then
+    shift 3
+    for disk do [[ $(wc -c < "$disk") -eq 4096 ]]; done
+    shasum -a 256 "$@" > "$output/диски.sha256"
+    build_guest leap-disk -DFUMA_RV64_LEAP_DISK
+    for pass in 1 2; do
+        run_guest leap-disk "$1"
+        printf 'FUMA:OK\n' | cmp - "$output/leap-disk.stdout"
+        cp "$output/leap-disk.stdout" "$output/leap-disk-$pass.stdout"
+    done
+    shift
+    for disk do
+        result=0
+        run_guest leap-disk "$disk" || result=$?
+        [[ $result == 1 ]]
+        printf 'FUMA:NO\n' | cmp - "$output/leap-disk.stdout"
+    done
+    shasum -c "$output/диски.sha256"
+    printf 'RV64: повтор LEAP из FUMAINP2 и контрпробы прошли — %s\n' "$output"
+    exit 0
+fi
 
 if [[ ${1:-} == --нормализация || ${1:-} == --граф || ${1:-} == --граф-редактора ]]; then
     build_guest normalize -DFUMA_RV64_GRAPH_JSON
