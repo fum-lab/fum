@@ -10,6 +10,27 @@ node "$arm/выпустить-граф-json-a64.mjs" "$here/переход.json"
 clang -O2 -Wall -Wextra -Werror -I "$arm" -I "$here" "$out/stream.c" -o "$out/stream"
 printf '{"x":"Я"}\r\n{}\n{' | "$out/stream" Codex > "$out/result"
 printf '[12,12,1,0]\n[15,15,2,12]\n[16,15,2,-1]\n' | cmp - "$out/result"
+# Повтор всего источника после остановки между байтами одной буквы.
+printf '{}\n{"x":"Я"}\r\n{}\n' > "$out/source"
+head -c 10 "$out/source" | "$out/stream" Codex "$out/archive" > "$out/result"
+printf '[3,3,1,0]\n[10,3,1,-1]\n' | cmp - "$out/result"
+"$out/stream" Codex "$out/archive" < "$out/source" > "$out/result"
+printf '[15,15,2,3]\n[18,18,3,15]\n' | cmp - "$out/result"
+"$out/stream" Codex "$out/archive" < "$out/source" > "$out/result"
+[[ ! -s $out/result ]]
+cp "$out/archive" "$out/saved"
+for mismatch in short changed origin; do
+    name=Codex
+    case $mismatch in
+        short) head -c 9 "$out/source" > "$out/input" ;;
+        changed) sed 's/x/y/' "$out/source" > "$out/input" ;;
+        origin) name=Git; cp "$out/source" "$out/input" ;;
+    esac
+    if "$out/stream" "$name" "$out/archive" < "$out/input" > "$out/result"; then exit 1; fi
+    [[ ! -s $out/result ]]
+    cmp "$out/saved" "$out/archive"
+done
+tail -c 18 "$out/archive" | cmp - "$out/source"
 for origin in Codex Файл Git GitHub; do
     printf '{}\n{}\n' | "$out/stream" "$origin" > "$out/result"
     printf '[3,3,1,0]\n[6,6,2,3]\n' | cmp - "$out/result"
