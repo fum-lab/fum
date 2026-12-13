@@ -1748,10 +1748,14 @@ final class ОкноВводаFUMOS: NSWindowController, NSWindowDelegate, NSApp
         }
         guard областьВвода.frame.height > 160, областьВвода.frame.width < 720,
               областьВвода.frame.midX == 360 else { throw ПотокВводаFUMOS.Отказ.неверныйОтвет }
-        func жест(_ область: NSView, _ шаг: Int32) throws {
-            guard let cg = CGEvent(scrollWheelEvent2Source: nil, units: .pixel, wheelCount: 1,
-                                   wheel1: шаг, wheel2: 0, wheel3: 0),
-                  let событие = NSEvent(cgEvent: cg) else { throw ПотокВводаFUMOS.Отказ.неверныйЗапрос }
+        func жест(_ область: NSView, _ шаг: Int32, поперёк: Int32 = 0, инерция: Bool = false) throws {
+            guard let cg = CGEvent(scrollWheelEvent2Source: nil, units: .pixel, wheelCount: 2,
+                                   wheel1: шаг, wheel2: поперёк, wheel3: 0)
+            else { throw ПотокВводаFUMOS.Отказ.неверныйЗапрос }
+            if инерция { cg.setIntegerValueField(.scrollWheelEventMomentumPhase, value: 2) }
+            guard let событие = NSEvent(cgEvent: cg), событие.hasPreciseScrollingDeltas,
+                  !инерция || событие.momentumPhase == .changed
+            else { throw ПотокВводаFUMOS.Отказ.неверныйЗапрос }
             область.scrollWheel(with: событие)
         }
         let длинный = String(repeating: "abc\n", count: 76) + "xyz"
@@ -1761,8 +1765,15 @@ final class ОкноВводаFUMOS: NSWindowController, NSWindowDelegate, NSApp
         }
         try жест(результатХолста, -80)
         guard лента.visibleRect.minY > 0 else { throw ПотокВводаFUMOS.Отказ.неверныйОтвет }
+        let послеЖеста = лента.visibleRect.minY
+        try жест(результатХолста, 0, поперёк: 40)
+        guard лента.visibleRect.minY == послеЖеста else { throw ПотокВводаFUMOS.Отказ.неверныйОтвет }
+        try жест(результатХолста, -40, инерция: true)
+        guard лента.visibleRect.minY == послеЖеста + 40 else { throw ПотокВводаFUMOS.Отказ.неверныйОтвет }
         try жест(результатХолста, -3000)
         let конецХолста = лента.visibleRect.minY
+        try жест(результатХолста, -40, инерция: true)
+        guard лента.visibleRect.minY == конецХолста else { throw ПотокВводаFUMOS.Отказ.неверныйОтвет }
         guard конецХолста > 400, текстРезультатаХолста == длинный,
               результатХолста.convert(результатХолста.bounds, to: window?.contentView).minY >= областьВвода.frame.maxY,
               let снимокЛенты = результатХолста.image?.cgImage(forProposedRect: nil, context: nil, hints: nil),
