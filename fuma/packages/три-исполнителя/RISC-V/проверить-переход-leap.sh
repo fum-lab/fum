@@ -9,7 +9,8 @@ buffer="$own/../../текстовый-буфер"
 keyboard="$buffer/../раскладка-клавиатуры"
 jq -n --slurpfile leap "$buffer/поиск-leap.json" --slurpfile edit "$buffer/переход.json" \
     --slurpfile route "$buffer/маршрут-клавиши.json" --slurpfile assign "$keyboard/определение.json" \
-    --slurpfile canvas "$own/../../../../Приложения/FUMA/Симуляторы/ARM64/выбор-холста.json" '
+    --slurpfile canvas "$own/../../../../Приложения/FUMA/Симуляторы/ARM64/выбор-холста.json" \
+    --slurpfile chord "$buffer/аккорд-переноса-строки.json" '
     def definition: {
         "идентификатор": .["идентификатор"], "версия": .["версия"],
         "вход": "объект", "выход": "объект", "граф": .["шаги"][0]["аргументы"]["граф"]
@@ -74,7 +75,7 @@ jq -n --slurpfile leap "$buffer/поиск-leap.json" --slurpfile edit "$buffer/
         "правила": [],
         "определения": (([$leap[0], $edit[0], $route[0], $assign[0]] | map(definition))
             + [step + {"вход": "объект", "выход": "объект", "граф": transition},
-               ($canvas[0] | definition | .["граф"]["результат"] |= {"выбранный": .})]),
+               ($canvas[0] | definition | .["граф"]["результат"] |= {"выбранный": .}), ($chord[0] | definition)]),
         "шаги": [{"оператор": "вычислить-JSON", "аргументы": {"граф": (
             sequence | .["результат"] as $sequence | .["переменные"] as $bindings |
             graph(
@@ -88,7 +89,7 @@ jq -n --slurpfile leap "$buffer/поиск-leap.json" --slurpfile edit "$buffer/
         )}}]
     }
 ' > "$output/граф-диска.json"
-jq 'del(."определения"[-1])' "$output/граф-диска.json" > "$output/граф.json"
+jq 'del(."определения"[-2:])' "$output/граф-диска.json" > "$output/граф.json"
 
 jq -n --slurpfile commands "$keyboard/команды-leap.json" --slurpfile layout "$keyboard/латиница.json" '
     def fixture($text; $start; $end; $action; $search; $last; $left; $right; $result):
@@ -215,20 +216,46 @@ FUMA_RV64_OUTPUT="$output/смешанный-диск" bash "$own/провери
     "$output/граф-диска.json" "$output/смешанные-эталоны.json" "$output/смешанный-ожидаемый-диск.raw" \
     "$output/смешанный-ввод.raw" "$output/суррогат.raw" "$output/разорванный-utf8.raw" "$output/вне-холста.raw"
 
+perl -e '
+    my @hid = ([0, 44, 0], [8, 44, 0], [8, 44, 13],
+               [8, 13, 0], [0, 13, 0], [0, 0, 0]);
+    my $reports = join "", map { pack("Q<C8", 0, $_->[0], 0, @{$_}[1,2], (0) x 4) } @hid;
+    my $journal = "FUMAINP2" . pack("Q<", scalar @hid) . $reports;
+    my $seed = pack("Q<3Ca", 0, 1, 0, 1, "x");
+    print $journal, "\0" x (512 - length($journal)), $seed, "\0" x (3584 - length($seed));
+' > "$output/аккорд-ввод.raw"
+perl -0777 -pe '
+    substr($_, 1024, 512) = pack("Q<3Ca2", 0, 1, 1, 2, "x\n") . ("\0" x 485);
+    substr($_, 1492, 1) = chr(3);
+' "$output/аккорд-ввод.raw" > "$output/аккорд-ожидаемый-диск.raw"
+jq '.[-1]."ожидание"."конец" = {
+    "память": {"текст": "x\n", "номер": 3, "начало": 2, "конец": 2}, "исход": "обычный-ввод"
+} | .[-1]."ожидание"."последний" = null' "$output/эталоны.json" > "$output/аккорд-эталоны.json"
+cp "$output/аккорд-ввод.raw" "$output/дубликат-клавиши.raw"
+printf '\054' | dd of="$output/дубликат-клавиши.raw" bs=1 seek=59 conv=notrunc 2>/dev/null
+FUMA_RV64_OUTPUT="$output/аккорд-диск" bash "$own/проверить-выбор-кадра-ucd.sh" --журнал-leap \
+    "$output/граф-диска.json" "$output/аккорд-эталоны.json" "$output/аккорд-ожидаемый-диск.raw" \
+    "$output/аккорд-ввод.raw" "$output/дубликат-клавиши.raw"
+
 if [[ $# == 2 ]]; then
     prepared=$2
     (cd "$prepared" && shasum -c SHA256SUMS)
-    "$prepared/unix-replay" < "$output/смешанный-ввод.raw" > "$output/смешанный-unix.raw"
-    cmp "$output/смешанный-ожидаемый-диск.raw" "$output/смешанный-unix.raw"
-    cp "$output/смешанный-ввод.raw" "$output/смешанная-apple-vm.raw"
-    /usr/bin/perl -e 'alarm 20; exec @ARGV or die $!' "$prepared/vz" --проверить-arm64 \
-        "$prepared/guest.Image" "$output/смешанная-apple-vm.raw" --запись-и-графика |
-        cmp - <(printf 'FUMA:VZ:PSCI:OFF\n')
-    cmp "$output/смешанный-unix.raw" "$output/смешанная-apple-vm.raw"
-    for disk in "$output/суррогат.raw" "$output/разорванный-utf8.raw" "$output/вне-холста.raw"; do
+    for scenario in смешанный аккорд; do
+        original="$output/$scenario-ввод.raw"
+        unix="$output/$scenario-unix.raw"
+        apple="$output/$scenario-apple-vm.raw"
+        "$prepared/unix-replay" < "$original" > "$unix"
+        cmp "$output/$scenario-ожидаемый-диск.raw" "$unix"
+        cp "$original" "$apple"
+        /usr/bin/perl -e 'alarm 20; exec @ARGV or die $!' "$prepared/vz" --проверить-arm64 \
+            "$prepared/guest.Image" "$apple" --запись-и-графика |
+            cmp - <(printf 'FUMA:VZ:PSCI:OFF\n')
+        cmp "$unix" "$apple"
+        shasum -a 256 "$original" "$unix" "$apple"
+    done
+    for disk in "$output/суррогат.raw" "$output/разорванный-utf8.raw" "$output/вне-холста.raw" "$output/дубликат-клавиши.raw"; do
         status=0
         "$prepared/unix-replay" < "$disk" > "$output/отказ-unix.raw" || status=$?
         [[ $status == 1 && ! -s "$output/отказ-unix.raw" ]]
     done
-    shasum -a 256 "$output/смешанный-ввод.raw" "$output/смешанный-unix.raw" "$output/смешанная-apple-vm.raw"
 fi

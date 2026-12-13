@@ -334,9 +334,10 @@ cases.forEach((row, index) => {
     if (editorDisk && index === cases.length - 1) {
       const entry = names.get(JSON.stringify(['проверка-перехода-leap', 1]));
       const canvas = names.get(JSON.stringify(['выбрать-лист-на-холсте', 1]));
-      require(entry && canvas, 'Не заданы переход редактора и граф холста для дискового повтора');
+      const chord = names.get(JSON.stringify(['аккорд-переноса-строки', 2]));
+      require(entry && canvas && chord, 'Не заданы переходы редактора, холста и аккорда для повтора');
       test.line('LeapSheetState state;');
-      const actual = test.value('replay_leap_disk(disk, ' + input + ', ' + entry + ', ' + canvas + ', &state)');
+      const actual = test.value('replay_leap_disk(disk, ' + input + ', ' + entry + ', ' + canvas + ', ' + chord + ', &state)');
       const expected = test.data(row.ожидание);
       test.line('if (check_leap_replay(' + actual + ', ' + expected + ') || stage_leap_snapshot(disk, '
         + actual + ', state)) return ' + (index + 1) + ';');

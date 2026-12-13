@@ -50,59 +50,59 @@ static Value leap_number(uint64_t number) {
     return (Value){(int64_t)number, 0, INT};
 }
 
-static Value leap_disk_record(uint64_t kind, uint64_t payload) {
-    Value record = reserve(ARRAY, 3);
+static Value leap_disk_record(uint64_t kind, uint64_t payload, uint32_t number) {
+    Value record = reserve(ARRAY, 4);
     if (failed) return invalid();
     cells[record.data] = leap_number(kind);
     cells[record.data + 1] = leap_number((uint32_t)payload);
     cells[record.data + 2] = leap_number(payload >> 32);
+    cells[record.data + 3] = leap_number(number);
     return record;
 }
 
 static Value leap_disk_events(const unsigned char *journal, uint32_t reports) {
     Value events = reserve(ARRAY, reports);
     if (failed) return invalid();
-    uint32_t modifiers = 0, key = 0, count = 0;
+    uint32_t modifiers = 0, first = 0, second = 0, count = 0, number = 0;
     for (uint32_t i = 0; i < reports; ++i) {
         const unsigned char *report = journal + LEAP_REPORT_SIZE * (i + 1);
         uint64_t kind = leap_disk_word(report);
         if (kind) {
             uint64_t payload = leap_disk_word(report + 8);
-            if (modifiers || key || kind > 4 || ((kind == 2 || kind == 3) && payload >> 32))
+            if (modifiers || first || second || kind > 4 || ((kind == 2 || kind == 3) && payload >> 32))
                 return invalid();
-            cells[events.data + count++] = leap_disk_record(kind, payload);
+            cells[events.data + count++] = leap_disk_record(kind, payload, ++number);
             if (failed) return invalid();
             continue;
         }
-        // Профиль проверяет одиночную клавишу и любой один Command.
-        uint32_t next_modifiers = report[8], next_key = report[10];
-        if (report[9] || !leap_disk_zeroes(report + 11, 5) ||
+        uint32_t next_modifiers = report[8], next_first = report[10], next_second = report[11];
+        if (report[9] || !leap_disk_zeroes(report + 12, 4) ||
             (next_modifiers != 0 && next_modifiers != 8 && next_modifiers != 128) ||
-            (next_key && (next_key < 4 || next_key > 223))) return invalid();
+            (next_first && (next_first < 4 || next_first > 223)) ||
+            (next_second && (next_second < 4 || next_second > 223 || next_second == next_first)))
+            return invalid();
 
+        uint32_t add_first = next_first && next_first != first && next_first != second ? next_first : 0;
+        uint32_t add_second = next_second && next_second != first && next_second != second ? next_second : 0;
+        uint32_t drop_first = first && first != next_first && first != next_second ? first : 0;
+        uint32_t drop_second = second && second != next_first && second != next_second ? second : 0;
         uint32_t changed_command = modifiers ^ next_modifiers;
-        int pressed = next_key != 0;
-        uint32_t usage = 0;
-        if (changed_command) {
-            if (next_key || key || changed_command == 136) return invalid();
-            usage = changed_command == 8 ? 227 : 231;
-            pressed = next_modifiers != 0;
-        } else if (next_key != key && next_key) {
-            if (key) return invalid();
-            usage = next_key;
-        }
+        unsigned changes = (add_first != 0) + (add_second != 0) + (drop_first != 0) + (drop_second != 0)
+            + (changed_command != 0);
+        if (changes > 1 || changed_command == 136) return invalid();
         modifiers = next_modifiers;
-        key = next_key;
-
-        // Отпускание обычной клавиши и повтор HID-отчёта здесь не меняют редактор.
-        if (usage) {
-            if (count == events.count) return invalid();
-            cells[events.data + count] = leap_hid_event(count + 1, usage, pressed, modifiers ? 8 : 0);
+        first = next_first;
+        second = next_second;
+        if (changes) {
+            uint32_t added = add_first | add_second;
+            uint32_t usage = changed_command ? (changed_command == 8 ? 227 : 231) : added | drop_first | drop_second;
+            int pressed = changed_command ? modifiers != 0 : added != 0;
+            if (pressed || changed_command) ++number;
+            cells[events.data + count++] = leap_hid_event(number, usage, pressed, modifiers ? 8 : 0);
             if (failed) return invalid();
-            ++count;
         }
     }
-    if (!count || modifiers || key) return invalid();
+    if (!count || modifiers || first || second) return invalid();
     events.count = count;
     return events;
 }
@@ -164,6 +164,68 @@ static int leap_canvas(Value (*canvas)(Value), uint32_t x, uint32_t y, LeapSheet
     return 0;
 }
 
+static Value leap_assignment(Value action, uint32_t number) {
+    Value assignment = reserve(OBJECT, 2);
+    if (failed) return invalid();
+    cells[assignment.data] = LEAP_KEY("номер");
+    cells[assignment.data + 1] = leap_number(number);
+    cells[assignment.data + 2] = LEAP_KEY("действие");
+    cells[assignment.data + 3] = action;
+    return assignment;
+}
+
+static Value leap_insert(Value string) {
+    Value action = reserve(OBJECT, 2);
+    if (failed) return invalid();
+    cells[action.data] = LEAP_KEY("операция");
+    cells[action.data + 1] = LEAP_KEY("вставить");
+    cells[action.data + 2] = LEAP_KEY("текст");
+    cells[action.data + 3] = string;
+    return action;
+}
+
+static Value leap_chord_initial(void) {
+    Value state = reserve(OBJECT, 4);
+    if (failed) return invalid();
+    cells[state.data] = LEAP_KEY("буфер");
+    cells[state.data + 1] = reserve(ARRAY, 0);
+    cells[state.data + 2] = LEAP_KEY("команда");
+    cells[state.data + 3] = leap_number(0);
+    cells[state.data + 4] = LEAP_KEY("маска");
+    cells[state.data + 5] = leap_number(0);
+    cells[state.data + 6] = LEAP_KEY("буква");
+    cells[state.data + 7] = leap_number(0);
+    return state;
+}
+
+static Value leap_chord_input(Value input, Value state, Value event) {
+    Value request = reserve(OBJECT, 3);
+    if (failed) return invalid();
+    cells[request.data] = LEAP_KEY("состояние");
+    cells[request.data + 1] = state;
+    cells[request.data + 2] = LEAP_KEY("событие");
+    cells[request.data + 3] = event;
+    cells[request.data + 4] = LEAP_KEY("раскладка");
+    cells[request.data + 5] = path(input, LEAP_KEY("раскладка"), 0);
+    return request;
+}
+
+static Value leap_apply_step(Value input, Value event, Value assignment, Value (*step)(Value), LeapSheetState *state) {
+    if (leap_set(input, LEAP_KEY("событие"), event) ||
+        leap_set(input, LEAP_KEY("назначение"), assignment)) return invalid();
+    Value result = step(input);
+    if (failed ||
+        leap_set(input, LEAP_KEY("память"), path(result, LEAP_KEY("память"), 0)) ||
+        leap_set(input, LEAP_KEY("поиск"), path(result, LEAP_KEY("поиск"), 0)) ||
+        leap_set(input, LEAP_KEY("последний"), path(result, LEAP_KEY("последний"), 0)))
+        return invalid();
+    Value memory = path(result, LEAP_KEY("память"), 0);
+    Value next_text = path(memory, LEAP_KEY("текст"), 0);
+    if (failed || next_text.kind != TEXT || next_text.count > SHEET_EXTENDED_LIMIT) return invalid();
+    if (next_text.count > 60) state->extended = 1;
+    return result;
+}
+
 static Value leap_disk_assignment(Value input, Value record, uint32_t number, Value (*canvas)(Value), LeapSheetState *state) {
     Value memory = path(input, LEAP_KEY("память"), 0);
     uint32_t kind = (uint32_t)cells[record.data].data;
@@ -207,16 +269,11 @@ static Value leap_disk_assignment(Value input, Value record, uint32_t number, Va
         }
     }
 
-    Value assignment = reserve(OBJECT, 2);
-    if (failed) return invalid();
-    cells[assignment.data] = LEAP_KEY("номер");
-    cells[assignment.data + 1] = leap_number(number);
-    cells[assignment.data + 2] = LEAP_KEY("действие");
-    cells[assignment.data + 3] = action;
-    return assignment;
+    return leap_assignment(action, number);
 }
 
-static Value replay_leap_disk(const unsigned char *disk, Value input, Value (*step)(Value), Value (*canvas)(Value), LeapSheetState *state) {
+static Value replay_leap_disk(const unsigned char *disk, Value input, Value (*step)(Value), Value (*canvas)(Value),
+                              Value (*chord)(Value), LeapSheetState *state) {
     uint64_t reports = leap_disk_word(disk + 8);
     if (!same_text(text(disk, 8), LEAP_KEY("FUMAINP2")) || !reports || reports > 30 ||
         !leap_disk_zeroes(disk + 3 * LEAP_SECTOR, LEAP_DISK_SIZE - 3 * LEAP_SECTOR)) return invalid();
@@ -240,26 +297,44 @@ static Value replay_leap_disk(const unsigned char *disk, Value input, Value (*st
         leap_set(memory, LEAP_KEY("начало"), position) || leap_set(memory, LEAP_KEY("конец"), position))
         return invalid();
 
-    Value result = {0, 0, NIL};
+    const Value none = {0, 0, NIL};
+    Value result = none;
+    Value chord_state = leap_chord_initial();
     for (uint32_t i = 0; i < events.count; ++i) {
         Value event = cells[events.data + i];
         if (event.kind == ARRAY) {
-            Value none = {0, 0, NIL};
-            Value assignment = leap_disk_assignment(input, event, i + 1, canvas, state);
-            if (leap_set(input, LEAP_KEY("событие"), none) ||
-                leap_set(input, LEAP_KEY("назначение"), assignment)) return invalid();
-        } else if (leap_set(input, LEAP_KEY("событие"), event)) return invalid();
-        result = step(input);
-        if (failed ||
-            leap_set(input, LEAP_KEY("память"), path(result, LEAP_KEY("память"), 0)) ||
-            leap_set(input, LEAP_KEY("поиск"), path(result, LEAP_KEY("поиск"), 0)) ||
-            leap_set(input, LEAP_KEY("последний"), path(result, LEAP_KEY("последний"), 0)))
-            return invalid();
-        Value next_memory = path(result, LEAP_KEY("память"), 0);
-        Value next_text = path(next_memory, LEAP_KEY("текст"), 0);
-        if (failed || next_text.kind != TEXT || next_text.count > SHEET_EXTENDED_LIMIT) return invalid();
-        if (next_text.count > 60) state->extended = 1;
+            if (path(chord_state, LEAP_KEY("буфер"), 0).count ||
+                path(chord_state, LEAP_KEY("маска"), 0).data) return invalid();
+            Value assignment = leap_disk_assignment(input, event, (uint32_t)cells[event.data + 3].data, canvas, state);
+            result = leap_apply_step(input, none, assignment, step, state);
+        } else {
+            Value answer = chord(leap_chord_input(input, chord_state, event));
+            chord_state = path(answer, LEAP_KEY("состояние"), 0);
+            Value downstream = path(answer, LEAP_KEY("дальше"), 0);
+            Value insertion = path(answer, LEAP_KEY("вставка"), 0);
+            if (failed || downstream.kind != ARRAY || insertion.kind != TEXT) return invalid();
+            if (insertion.count) {
+                if (!same_text(insertion, LEAP_KEY("\n")) || downstream.count ||
+                    path(input, LEAP_KEY("поиск"), 0).kind != NIL) return invalid();
+                uint32_t number = (uint32_t)path(event, LEAP_KEY("номер"), 0).data;
+                state->visible = 1;
+                Value assignment = leap_assignment(leap_insert(insertion), number);
+                result = leap_apply_step(input, none, assignment, step, state);
+            }
+            for (uint32_t j = 0; j < downstream.count; ++j) {
+                Value forwarded = cells[downstream.data + j];
+                Value key = path(forwarded, LEAP_KEY("клавиша"), 0);
+                Value phase = path(forwarded, LEAP_KEY("фаза"), 0);
+                if (failed) return invalid();
+                if (key.data != 227 && key.data != 231 && same_text(phase, LEAP_KEY("вверх"))) continue;
+                result = leap_apply_step(input, forwarded, none, step, state);
+                if (failed) return invalid();
+            }
+        }
+        if (failed) return invalid();
     }
+    if (path(chord_state, LEAP_KEY("буфер"), 0).count || path(chord_state, LEAP_KEY("маска"), 0).data)
+        return invalid();
     return result;
 }
 
