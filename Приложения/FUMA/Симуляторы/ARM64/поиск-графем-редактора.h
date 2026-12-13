@@ -5,14 +5,16 @@ extern const unsigned char editor_unicode_start[], editor_unicode_end[];
 __asm__ (".pushsection .rodata\neditor_unicode_start:\n.incbin \"" FUMA_EDITOR_UNICODE
          "\"\neditor_unicode_end:\n.popsection\n");
 
-enum { EDITOR_NFD_BYTES = 4096 };
-typedef struct { unsigned char bytes[EDITOR_NFD_BYTES]; uint32_t length; } EditorNfd;
+typedef struct { unsigned char *bytes; uint32_t length; } EditorNfd;
 
 static int editor_nfd(Value glyph, EditorNfd *key) {
     const unsigned char *bytes = (const unsigned char *)(intptr_t)glyph.data;
     const PropertySpan source = {editor_unicode_start, editor_unicode_end};
-    return fuma_editor_nfd(source, (PropertySpan){bytes, bytes + glyph.count},
-                           key->bytes, sizeof(key->bytes), &key->length);
+    // Граф UCD работает в своей арене. Редактор занимает только фактический выход.
+    key->bytes = (unsigned char *)(cells + cursor);
+    if (fuma_editor_nfd(source, (PropertySpan){bytes, bytes + glyph.count},
+                        key->bytes, (CELL_LIMIT - cursor) * sizeof(Value), &key->length)) return 1;
+    return reserve(TEXT, (key->length + sizeof(Value) - 1) / sizeof(Value)).kind == INVALID;
 }
 
 extern int fuma_editor_window(const PropertySpan *, const unsigned char *, uint32_t,
@@ -82,10 +84,10 @@ static Value editor_range(uint32_t first, uint32_t last) {
 
 static Value editor_component_candidate(Value glyph, uint32_t byte, uint32_t i,
                                         uint32_t component, Value start, Value direction) {
+    uint32_t saved = cursor;
     EditorNfd key;
     if (editor_nfd(glyph, &key)) return graph_error(GRAPH_EDITOR_TEXT_ERROR);
     const KeyboardRow *direct = keyboard_lookup(glyph);
-    uint32_t saved = cursor;
     Value codes = reserve(ARRAY, 0);
     for (uint32_t offset = 0; offset < key.length;) {
         uint32_t scalar = editor_next_nfd_scalar(&key, &offset);
@@ -148,9 +150,11 @@ static inline Value find_editor_graphemes(Value subject, Value needle, Value sta
     const unsigned char *query = (const unsigned char *)(intptr_t)needle.data;
     uint32_t width = query[0] < 0x80 ? 1 : (query[0] < 0xe0 ? 2 : (query[0] < 0xf0 ? 3 : 4));
     if (needle.count == width) {
+        uint32_t saved = cursor;
         if (editor_nfd(needle, &query_key)) return graph_error(GRAPH_EDITOR_TEXT_ERROR);
         uint32_t offset = 0;
         uint32_t component = editor_next_nfd_scalar(&query_key, &offset);
+        cursor = saved;
         if (offset == query_key.length) {
             const KeyboardRow *logical = keyboard_lookup(needle);
             if (logical && logical->count == 1) component = logical->ids[0];
@@ -173,10 +177,13 @@ static inline Value find_editor_graphemes(Value subject, Value needle, Value sta
             if (editor_glyph(&document, (uint32_t)i + j, &left) || editor_glyph(&pattern, j, &right))
                 return graph_error(GRAPH_EDITOR_TEXT_ERROR);
             if (same_text(left, right)) continue;
+            uint32_t saved = cursor;
             EditorNfd left_key;
             if (editor_nfd(left, &left_key) || editor_nfd(right, &query_key))
                 return graph_error(GRAPH_EDITOR_TEXT_ERROR);
-            if (!same_text(text(left_key.bytes, left_key.length), text(query_key.bytes, query_key.length))) break;
+            int equal = same_text(text(left_key.bytes, left_key.length), text(query_key.bytes, query_key.length));
+            cursor = saved;
+            if (!equal) break;
         }
         if (j + 1 == pattern_count) return (Value){i, 0, INT};
     }

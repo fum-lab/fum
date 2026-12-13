@@ -14,8 +14,13 @@ jq -n '
   ("a"*253+"е\u0308"+"z"+"a"*44+"ёz") as $s |
   ("x"*260) as $q |
   ("\u0301"*130) as $marks |
+  ("\ufe0f"*690) as $wide |
 
-  [test("xе\u0308"+$marks+"z";"ё"+$marks;0;1;1),
+  [test("xё"+$wide+"z";"е\u0308"+$wide;0;1;1),
+   test("xё"+$wide+"z";"z";0;1;2),
+   test("xё"+$wide+"\ufe0ez";"е\u0308"+$wide+"\ufe0f";2;-1;null),
+   test("xё"+$wide+"z";"е";2;-1;1),
+   test("xе\u0308"+$marks+"z";"ё"+$marks;0;1;1),
    test("xе"+$marks+"\u0323z";"е\u0323"+$marks;2;-1;1),
    test("xе"+$marks+"z";"z";0;1;2),test($s;"ёz";252;1;253),test($s;"ёz";299;-1;253),
    test($s;"е";253;1;299),test($s;"е";299;-1;253),
