@@ -161,8 +161,7 @@ final class ЖурналВводаFUMOS {
         guard ввод.count == 512, снимок.count == 512 else { throw ПотокВводаFUMOS.Отказ.неверныйЗапрос }
         let следующий = номер + 1
         let файл = каталог.appending(path: Self.имя(следующий))
-        guard !FileManager.default.fileExists(atPath: файл.path) else { throw POSIXError(.EEXIST) }
-        try (ввод + снимок).write(to: файл, options: .atomic)
+        try Self.опубликовать(ввод + снимок, в: файл)
         номер = следующий
     }
 
@@ -180,8 +179,7 @@ final class ЖурналВводаFUMOS {
 
     func сохранитьРезультатХолста(_ данные: Data, редакция: Int) throws {
         let файл = каталог.appending(path: Self.имяРезультата(редакция))
-        guard !FileManager.default.fileExists(atPath: файл.path) else { throw POSIXError(.EEXIST) }
-        try данные.write(to: файл, options: .atomic)
+        try Self.опубликовать(данные, в: файл)
     }
 
     func графХолста(отпечаток: String) throws -> Data {
@@ -197,7 +195,7 @@ final class ЖурналВводаFUMOS {
             else { throw ПотокВводаFUMOS.Отказ.неверныйОтвет }
         } catch let ошибка as POSIXError where ошибка.code == .ENOENT {
             let файл = каталог.appending(path: "граф-холста-\(отпечаток).json")
-            try данные.write(to: файл, options: .atomic)
+            try Self.опубликовать(данные, в: файл, пределПовтора: 65_536)
         }
     }
 
@@ -229,16 +227,21 @@ final class ЖурналВводаFUMOS {
     private static func сохранитьРесурсХолста(_ данные: Data, каталог: URL) throws -> String {
         let адрес = адресРесурса(данные)
         let цель = каталог.appending(path: try имяРесурса(адрес))
-        let черновик = каталог.appending(path: ".ресурс-холста-\(UUID().uuidString)")
+        try опубликовать(данные, в: цель, пределПовтора: пределРесурса)
+        return адрес
+    }
+
+    /// Публикация целого файла по свободному имени. Для адреса по содержимому
+    /// допустим повтор только при побайтном совпадении.
+    private static func опубликовать(_ данные: Data, в цель: URL, пределПовтора: Int? = nil) throws {
+        let черновик = цель.deletingLastPathComponent().appending(path: ".запись-\(UUID().uuidString)")
         try данные.write(to: черновик, options: .withoutOverwriting)
         defer { try? FileManager.default.removeItem(at: черновик) }
-        if link(черновик.path, цель.path) != 0 {
-            let код = errno
-            guard код == EEXIST else { throw POSIXError(POSIXErrorCode(rawValue: код) ?? .EIO) }
-            guard try прочитатьБайты(цель, предел: пределРесурса) == данные
-            else { throw ПотокВводаFUMOS.Отказ.неверныйОтвет }
-        }
-        return адрес
+        guard link(черновик.path, цель.path) != 0 else { return }
+        let код = errno
+        guard код == EEXIST, let пределПовтора else { throw POSIXError(POSIXErrorCode(rawValue: код) ?? .EIO) }
+        guard try прочитатьБайты(цель, предел: пределПовтора) == данные
+        else { throw ПотокВводаFUMOS.Отказ.неверныйОтвет }
     }
 
     func сохранитьВходМодели(_ данные: Data) throws -> String {
@@ -296,5 +299,45 @@ extension ЖурналВводаFUMOS {
         }
         кадр.append(текст)
         return кадр
+    }
+}
+
+extension ЖурналВводаFUMOS {
+    static func проверитьНеизменяемость() throws {
+        let файлы = FileManager.default
+        let каталог = файлы.temporaryDirectory.appending(path: UUID().uuidString)
+        try файлы.createDirectory(at: каталог, withIntermediateDirectories: false)
+        defer { try? файлы.removeItem(at: каталог) }
+        let журнал = try ЖурналВводаFUMOS(каталог: каталог)
+        let блок = Data(repeating: 1, count: 512)
+        let запись = каталог.appending(path: имя(1))
+        let холст = каталог.appending(path: имяРезультата(1))
+        let отказ = ПотокВводаFUMOS.Отказ.неверныйОтвет
+        func занято(_ действие: () throws -> Void) throws {
+            do {
+                try действие()
+                throw отказ
+            } catch let ошибка as POSIXError where ошибка.code == .EEXIST {}
+        }
+        for файл in [запись, холст] {
+            try файлы.createSymbolicLink(atPath: файл.path, withDestinationPath: "нет-цели")
+        }
+        try занято { try журнал.добавить(ввод: блок, снимок: блок) }
+        try занято { try журнал.сохранитьРезультатХолста(блок, редакция: 1) }
+        guard журнал.количествоЗаписей == 0 else { throw отказ }
+        for файл in [запись, холст] {
+            guard try файлы.destinationOfSymbolicLink(atPath: файл.path) == "нет-цели" else { throw отказ }
+        }
+        let цель = каталог.appending(path: "готово")
+        try опубликовать(блок, в: цель)
+        try занято { try опубликовать(блок, в: цель) }
+        try опубликовать(блок, в: цель, пределПовтора: 512)
+        do {
+            try опубликовать(Data([2]), в: цель, пределПовтора: 512)
+            throw POSIXError(.EIO)
+        } catch ПотокВводаFUMOS.Отказ.неверныйОтвет {}
+        guard try прочитатьБайты(цель, предел: 512) == блок,
+              try !файлы.contentsOfDirectory(atPath: каталог.path).contains(where: { $0.hasPrefix(".запись-") })
+        else { throw отказ }
     }
 }
