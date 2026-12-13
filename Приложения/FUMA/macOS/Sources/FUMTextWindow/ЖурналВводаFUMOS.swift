@@ -28,6 +28,35 @@ final class ЖурналВводаFUMOS {
 
     deinit { close(замок) }
 
+    func скопировать(в назначение: URL, холст: (ЖурналВводаFUMOS) throws -> Void) throws {
+        let файлы = FileManager.default
+        let родитель = назначение.deletingLastPathComponent().resolvingSymlinksInPath()
+        let цель = родитель.appending(path: назначение.lastPathComponent, directoryHint: .isDirectory)
+        let источник = каталог.resolvingSymlinksInPath().standardizedFileURL.path
+        guard родитель.path != источник, !родитель.path.hasPrefix(источник + "/") else {
+            throw ПотокВводаFUMOS.Отказ.неверныйЗапрос
+        }
+        let черновик = родитель.appending(path: ".копия-fumos-\(UUID().uuidString)", directoryHint: .isDirectory)
+        try файлы.createDirectory(at: черновик, withIntermediateDirectories: false,
+            attributes: [.posixPermissions: 0o700])
+        defer { try? файлы.removeItem(at: черновик) }
+
+        let копия = try ЖурналВводаFUMOS(каталог: черновик)
+        for индекс in 0..<количествоЗаписей {
+            let запись = try прочитать(индекс + 1)
+            try копия.добавить(ввод: Data(запись.prefix(512)), снимок: Data(запись.suffix(512)))
+        }
+        try холст(копия)
+        guard renamex_np(черновик.path, цель.path, UInt32(RENAME_EXCL)) == 0 else {
+            throw POSIXError(POSIXErrorCode(rawValue: errno) ?? .EIO)
+        }
+    }
+
+    func скопироватьРесурс(адрес: String, в копию: ЖурналВводаFUMOS, предел: Int = ЖурналВводаFUMOS.пределРесурса) throws {
+        let байты = try ресурсХолста(адрес: адрес, предел: предел)
+        _ = try Self.сохранитьРесурсХолста(байты, каталог: копию.каталог)
+    }
+
     func прочитать(_ номер: Int) throws -> Data {
         guard номер > 0, номер <= количествоЗаписей else { throw ПотокВводаFUMOS.Отказ.неверныйЗапрос }
         return try Self.прочитатьФайл(номер, в: каталог)

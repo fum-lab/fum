@@ -37,6 +37,19 @@ enum ЗапускОкнаТекста {
             }
             return
         }
+        if аргументы.first == "--скопировать-историю-fumos-unix" {
+            do {
+                guard аргументы.count == 3, аргументы.dropFirst().allSatisfy({ $0.hasPrefix("/") })
+                else { throw ПотокВводаFUMOS.Отказ.неверныйЗапрос }
+                try ОкноВводаFUMOS.скопироватьИсторию(
+                    из: URL(filePath: аргументы[1], directoryHint: .isDirectory),
+                    в: URL(filePath: аргументы[2], directoryHint: .isDirectory))
+            } catch {
+                FileHandle.standardError.write(Data("Копирование истории FUMOS: \(error)\n".utf8))
+                exit(2)
+            }
+            return
+        }
         if аргументы.first == "--импортировать-ресурс-холста-fumos-unix" {
             do {
                 guard аргументы.count == 4, аргументы[1].hasPrefix("/"), аргументы[2] == "--история",

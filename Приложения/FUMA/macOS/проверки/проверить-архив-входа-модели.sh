@@ -49,9 +49,41 @@ expect_refusal() {
     run_editor "$output/$variant" > "$output/$variant.stdout" 2> "$output/$variant.stderr" || rc=$?
     [[ $rc == 2 && ! -s $output/$variant.stdout ]]
 }
+printf 'служебный\n' > "$history/локальный-файл"
+copy="$output/копия"
+"$editor" --скопировать-историю-fumos-unix "$history" "$copy"
+[[ ! -e $copy/локальный-файл ]]
+for source in "$history"/ввод-*.fum "$history"/граф-холста-*.json "$history/$record" "$history/$resource"; do
+    cmp "$source" "$copy/${source##*/}"
+done
+run_editor "$copy" > "$output/повтор-копии.stdout"
+cmp "$output/первый.stdout" "$output/повтор-копии.stdout"
+rc=0
+"$editor" --скопировать-историю-fumos-unix "$history" "$copy" > "$output/существующая.stdout" 2> "$output/существующая.stderr" || rc=$?
+[[ $rc == 2 && ! -s $output/существующая.stdout ]]
+cmp "$history/$resource" "$copy/$resource"
+
+external="$output/внешний-рисунок"
+"$editor" --скопировать-историю-fumos-unix "$history" "$external"
+jq -er '."пакет"."байты"' "$external/$record" | base64 -D > "$output/рисунок.png"
+address=$("$editor" --импортировать-ресурс-холста-fumos-unix "$output/рисунок.png" --история "$external")
+[[ $address == "$(jq -er '."пакет"."предложение"."ресурс"."адрес"' "$external/$record")" ]]
+jq 'del(."пакет"."байты")' "$external/$record" > "$output/внешняя-запись.json"
+mv "$output/внешняя-запись.json" "$external/$record"
+external_copy="$output/копия-внешнего-рисунка"
+"$editor" --скопировать-историю-fumos-unix "$external" "$external_copy"
+cmp "$output/рисунок.png" "$external_copy/ресурс-холста-${address#sha256:}"
+run_editor "$external_copy" > "$output/повтор-внешнего-рисунка.stdout"
+cmp "$output/первый.stdout" "$output/повтор-внешнего-рисунка.stdout"
+
 cp -R "$history" "$output/отсутствие"
 rm "$output/отсутствие/$resource"
 expect_refusal отсутствие
+rc=0
+"$editor" --скопировать-историю-fumos-unix "$output/отсутствие" "$output/неполная-копия" \
+    > "$output/неполная-копия.stdout" 2> "$output/неполная-копия.stderr" || rc=$?
+[[ $rc == 2 && ! -e $output/неполная-копия && ! -s $output/неполная-копия.stdout ]]
+
 
 cp -R "$history" "$output/подмена-байтов"
 printf '\n' >> "$output/подмена-байтов/$resource"
