@@ -103,7 +103,12 @@ for index in 0 1; do
     branch=$(jq -nr --argjson i "$index" '["А","Б"][$i]')
     parent=$(navigate "$start" перейти "$branch" | jq -er '."позиция"')
     observation=$(navigate "$parent" читать '')
-    send "$branch" "$(jq -cn --arg key "$branch" --argjson o "$observation" '{($key):$o}')" |
+    payload=$(jq -cn --arg key "$branch" --argjson o "$observation" '{($key):$o}')
+    for right in чтение запись; do
+        packet "$branch" "$payload" | jq -c --arg right "$right" 'del(."среда"[$right])' |
+            step "$here/активация.json" | jq -e '.=={"активен":false}' >/dev/null
+    done
+    send "$branch" "$payload" |
         jq -e --argjson p "$parents" --argjson i "$index" '."активен" and ."вход"==$p[$i]' >/dev/null
 done
 echo 'FUMA: навигация Git и активация по обоим родителям'
