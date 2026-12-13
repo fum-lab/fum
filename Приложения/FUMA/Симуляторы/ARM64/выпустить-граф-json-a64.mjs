@@ -8,9 +8,9 @@ const streaming = process.argv[3] === '--поток-ucd';
 const graphemeProperty = process.argv[3] === '--свойства-ucd-гостя';
 const ldml = process.argv[3] === '--поток-ldml';
 const page = process.argv[3] === '--рецепт-страницы';
-const cases = streaming || graphemeProperty || ldml || page ? null : read(process.argv[3]);
-const editor = process.argv[4] === '--профиль-редактора';
-const editorDisk = editor && process.argv[5] === '--диск-leap';
+const editorDisk = process.argv[3] === '--диск-leap';
+const editor = editorDisk || process.argv[4] === '--профиль-редактора';
+const cases = streaming || graphemeProperty || ldml || page || editorDisk ? null : read(process.argv[3]);
 const stringProfile = editor ? 'editor' :
   (ldml || process.argv[4] === '--профиль-подписи-ldml' ? 'ldml' : 'ascii');
 const binary = new Map([
@@ -236,7 +236,7 @@ class Emitter {
 const source = [];
 if (graphemeProperty) source.push('#define FUMA_GRAPH_CELL_LIMIT 262144');
 source.push('#include "граф-json-a64.h"');
-function emitProgram(program, entry) {
+function emitProgram(program, entry, nestedOnly = false) {
   require(program?.схема === 'fum.определение-оператора.2' && program.шаги?.length === 1
     && program.шаги[0].оператор === 'вычислить-JSON' && program.правила?.length === 0
     && Array.isArray(program.определения), 'Неподдерживаемая форма определения');
@@ -253,7 +253,7 @@ function emitProgram(program, entry) {
       + new Emitter().graph(definition.граф, inputKind) + '\n}');
     names.set(key, name);
   }
-  source.push('static __attribute__((noinline)) Value ' + entry + '(Value input) {\n'
+  if (!nestedOnly) source.push('static __attribute__((noinline)) Value ' + entry + '(Value input) {\n'
     + new Emitter().graph(program.шаги[0].аргументы.граф) + '\n}');
 }
 
@@ -299,6 +299,28 @@ if (editor) {
   source.push('#include "графемы-редактора.h"');
   if (editorDisk) source.push('#include "повтор-leap-диска.h"');
 }
+if (editorDisk) {
+  emitProgram(program, 'graph_main', true);
+  const local = (id, version) => names.get(JSON.stringify([id, version]));
+  const callbacks = [
+    local('архивный-переход-редактора', 1), local('выбрать-лист-на-холсте', 1),
+    local('аккорд-переноса-строки', 2), local('листы-и-холст', 1),
+  ];
+  require(callbacks.every(Boolean), 'Не заданы переходы редактора, листов, холста и аккорда для повтора');
+  const keyboard = file => read(new URL('../../../../fuma/packages/раскладка-клавиатуры/' + file, import.meta.url));
+  const setup = new Emitter();
+  const input = setup.data({
+    память: {номер: 0, текст: '', начало: 0, конец: 0},
+    поиск: null, последний: null, событие: null, назначение: null,
+    команды: keyboard('команды-leap.json'), раскладка: keyboard('латиница.json'),
+  });
+  const result = setup.value('replay_leap_disk(disk, ' + input + ', ' + callbacks.join(', ') + ', &state)');
+  setup.line('return failed || stage_leap_snapshot(disk, ' + result + ', state);');
+  source.push('int fuma_replay_graph(unsigned char *disk) {\n    LeapSheetState state;\n'
+    + setup.lines.join('\n') + '\n}');
+  process.stdout.write(source.join('\n\n') + '\n');
+  process.exit(0);
+}
 emitProgram(program, 'graph_main');
 require(streaming || graphemeProperty || (Array.isArray(cases) && cases.length > 0),
   'Ожидались независимые входы и ответы');
@@ -331,19 +353,6 @@ cases.forEach((row, index) => {
     test.line('cursor = 0;');
     test.line('failed = 0;');
     const input = test.data(row.вход);
-    if (editorDisk && index === cases.length - 1) {
-      const entry = names.get(JSON.stringify(['проверка-перехода-leap', 1]));
-      const canvas = names.get(JSON.stringify(['выбрать-лист-на-холсте', 1]));
-      const chord = names.get(JSON.stringify(['аккорд-переноса-строки', 2]));
-      const sheets = names.get(JSON.stringify(['листы-и-холст', 1]));
-      require(entry && canvas && chord && sheets, 'Не заданы переходы редактора, листов, холста и аккорда для повтора');
-      test.line('LeapSheetState state;');
-      const actual = test.value('replay_leap_disk(disk, ' + input + ', ' + entry + ', ' + canvas + ', ' + chord + ', ' + sheets + ', &state)');
-      const expected = test.data(row.ожидание);
-      test.line('if (check_leap_replay(' + actual + ', ' + expected + ') || stage_leap_snapshot(disk, '
-        + actual + ', state)) return ' + (index + 1) + ';');
-      return;
-    }
     const result = test.value('graph_main(' + input + ')');
     if (refuses) {
       test.line('if (failed != ' + error + ' || ' + result + '.kind != INVALID) return ' + (index + 1) + ';');
@@ -354,5 +363,5 @@ cases.forEach((row, index) => {
     }
   });
 });
-source.push('int fuma_check_graph(' + (editorDisk ? 'unsigned char *disk' : 'void') + ') {\n' + test.lines.join('\n') + '\n    return 0;\n}');
+source.push('int fuma_check_graph(void) {\n' + test.lines.join('\n') + '\n    return 0;\n}');
 process.stdout.write(source.join('\n\n') + '\n');

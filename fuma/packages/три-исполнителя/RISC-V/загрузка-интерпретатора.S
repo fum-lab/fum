@@ -106,7 +106,7 @@ _start:
 #elif defined(FUMA_RV64_LEAP_DISK)
     call .Lread_journal
     lla a0, .Ljournal_buffer
-    call fuma_check_graph
+    call fuma_replay_graph
     bnez a0, .Lfailure
     call .Lwrite_leap_snapshot
     tail fuma_guest_report

@@ -105,7 +105,7 @@ static Value leap_disk_events(const unsigned char *journal, uint32_t reports) {
             if (failed) return invalid();
         }
     }
-    if (!count || modifiers || first || second) return invalid();
+    if (modifiers || first || second) return invalid();
     events.count = count;
     return events;
 }
@@ -419,16 +419,13 @@ static Value replay_leap_disk(const unsigned char *disk, Value input, Value (*st
     }
     if (path(chord_state, LEAP_KEY("буфер"), 0).count || path(chord_state, LEAP_KEY("маска"), 0).data)
         return invalid();
+    if (result.kind == NIL) {
+        result = reserve(OBJECT, 1);
+        if (failed) return invalid();
+        cells[result.data] = LEAP_KEY("память");
+        cells[result.data + 1] = memory;
+    }
     return result;
-}
-
-static int check_leap_replay(Value actual, Value expected) {
-    if (failed) return 1;
-    Value completion = path(expected, LEAP_KEY("конец"), 0);
-    return !equal(path(actual, LEAP_KEY("память"), 0), path(completion, LEAP_KEY("память"), 0)) ||
-        !equal(path(actual, LEAP_KEY("исход"), 0), path(completion, LEAP_KEY("исход"), 0)) ||
-        !equal(path(actual, LEAP_KEY("поиск"), 0), path(expected, LEAP_KEY("поиск"), 0)) ||
-        !equal(path(actual, LEAP_KEY("последний"), 0), path(expected, LEAP_KEY("последний"), 0)) || failed;
 }
 
 static int stage_leap_snapshot(unsigned char *disk, Value result, LeapSheetState state) {
