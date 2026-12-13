@@ -19,6 +19,7 @@ compare_input() {
         if .role=="system" and (.content | startswith("{")) then
           .content |= (fromjson | select(."путьЧтения"==["редактор",$edge]) |
             ."предыдущееЧтение"."наблюдение" |= (fromjson |
+              select(."значение"."кареткаUTF8"==72 and ."значение"."байты"==72) |
               if $goal=="" then select(."связи"=={($edge):"c"}) | del(."связи")
               else select(."связи"=={"полотно":"c","хронология":"h"}) end) |
             if $x!=0 then
