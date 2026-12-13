@@ -351,7 +351,7 @@ live_vz_files=(window vz guest.Image seed.raw option-keyboard.json)
 run_scenario() {
 case "${1:-}" in
     --vz-проверить-аккорд-сеанса)
-        [[ $# == 2 && $2 == /* && -d $2 ]] || exit 2
+        [[ ( $# == 2 || ( $# == 3 && $3 == /* && -f $3 && -r $3 ) ) && $2 == /* && -d $2 ]] || exit 2
         session=$2
         if ! cmp -s "$session/live.raw" "$session/replay.raw" ||
            ! cmp -s "$session/live.raw" "$session/unix.raw"; then
@@ -399,6 +399,21 @@ case "${1:-}" in
                          . $snapshot . ("\0" x 2560);
             die "Снимок не совпадает с одним LF и символом x\n" unless $live eq $expected;
         ' "$session/seed.raw" "$session/live.raw" || exit 65
+        if [[ $# == 3 ]]; then
+            scratch=$(mktemp -d "$output/повтор-аккорда-rv64.XXXXXXXX")
+            cp "$session/seed.raw" "$scratch/rv64.raw"
+            dd if="$session/live.raw" of="$scratch/rv64.raw" bs=512 count=1 conv=notrunc 2>/dev/null
+            rv64="$repo/fuma/packages/три-исполнителя/RISC-V/повторить-ввод.sh"
+            if ! bash "$rv64" "$3" "$scratch/rv64.raw" > "$scratch/rv64.stdout" ||
+               ! printf 'FUMA:OK\n' | cmp -s - "$scratch/rv64.stdout"; then
+                printf 'Повтор аккорда на RV64 не завершился успешно. %s\n' "$scratch" >&2
+                exit 65
+            fi
+            if ! cmp -s "$session/live.raw" "$scratch/rv64.raw"; then
+                printf 'Диск повтора аккорда на RV64 не совпал с живым диском. %s\n' "$scratch" >&2
+                exit 65
+            fi
+        fi
         printf 'FUMA:VZ:CHORD:OK\n'
         ;;
     --vz-запустить-живой-сеанс)

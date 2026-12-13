@@ -1,7 +1,9 @@
 #!/bin/bash
 set -euo pipefail
 
-[[ $# == 2 && $1 == /* && $2 == /* ]]
+[[ ( $# == 2 || ( $# == 3 && $3 == /* && -f $3 && -r $3 ) ) && $1 == /* && $2 == /* ]]
+rv64=()
+if [[ $# == 3 ]]; then rv64+=("$3"); fi
 prepared=$1
 output=$2
 check="$(cd "$(dirname "$0")" && pwd -P)/проверить.sh"
@@ -10,7 +12,7 @@ mkdir "$output"
 
 expect_rejection() {
     local case_dir=$1 diagnostic=$2 status=0
-    bash "$check" --vz-проверить-аккорд-сеанса "$case_dir" > "$case_dir/stdout" 2> "$case_dir/stderr" || status=$?
+    bash "$check" --vz-проверить-аккорд-сеанса "$case_dir" ${rv64[@]+"${rv64[@]}"} > "$case_dir/stdout" 2> "$case_dir/stderr" || status=$?
     [[ $status == 65 && ! -s $case_dir/stdout ]]
     printf '%s\n' "$diagnostic" | cmp - "$case_dir/stderr"
 }
@@ -50,7 +52,7 @@ for order in 124 142 214 241 412 421 return; do
         cmp <(tail -c 3584 "$output/124/replay.raw") <(tail -c 3584 "$case_dir/replay.raw")
         expect_rejection "$case_dir" 'Ожидалось семь отчётов аккорда и контрольного символа'
     else
-        bash "$check" --vz-проверить-аккорд-сеанса "$case_dir" |
+        bash "$check" --vz-проверить-аккорд-сеанса "$case_dir" ${rv64[@]+"${rv64[@]}"} |
             cmp <(printf 'FUMA:VZ:CHORD:OK\n') -
     fi
     printf 'FUMA:VZ:CHORD:SYNTHETIC:%s:OK\n' "$order"
