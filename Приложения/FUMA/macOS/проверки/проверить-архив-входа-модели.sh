@@ -85,6 +85,32 @@ rc=0
 [[ $rc == 2 && ! -e $output/неполная-копия && ! -s $output/неполная-копия.stdout ]]
 
 
+graph=$(jq -er '."sha256Графа" | select(test("^[0-9a-f]{64}$"))' "$history/$record")
+prepare_graph() {
+    local variant=$1 filter=$2 new_graph
+    cp -R "$history" "$output/$variant"
+    jq "$filter" "$history/граф-холста-$graph.json" > "$output/$variant/замена-графа.json"
+    new_graph=$(shasum -a 256 "$output/$variant/замена-графа.json" | cut -d' ' -f1)
+    [[ $new_graph != "$graph" ]]
+    mv "$output/$variant/замена-графа.json" "$output/$variant/граф-холста-$new_graph.json"
+    rm "$output/$variant/граф-холста-$graph.json"
+    jq --arg hash "$new_graph" '."sha256Графа" = $hash' "$history/$record" > "$output/$variant/$record"
+}
+
+prepare_graph прежний-граф '."версия" += 1'
+run_editor "$output/прежний-граф" > "$output/прежний-граф.stdout"
+cmp "$output/первый.stdout" "$output/прежний-граф.stdout"
+
+prepare_graph отказ-правила '."шаги"[0]."аргументы"."граф"."результат" = {"отказ":"контроль"}'
+expect_refusal отказ-правила
+
+prepare_graph чужой-оператор '."шаги"[0] |= (."оператор" = "обрезать" | ."аргументы" = {})'
+expect_refusal чужой-оператор
+
+cp -R "$history" "$output/подмена-графа"
+printf '\n' >> "$output/подмена-графа/граф-холста-$graph.json"
+expect_refusal подмена-графа
+
 cp -R "$history" "$output/подмена-байтов"
 printf '\n' >> "$output/подмена-байтов/$resource"
 expect_refusal подмена-байтов
