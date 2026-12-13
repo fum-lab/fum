@@ -91,7 +91,8 @@ enum ЗапускОкнаТекста {
         let штатныйЗапускUnix = аргументы.isEmpty && основнойUnix
         let потокРезультатов = аргументы.count == 4 && аргументы[0] == "--окно-fumos-unix"
             && аргументы[3] == "--поток-результатов"
-        let командыОкнаFUMOS = ["--проверить-повтор-графем-fumos-unix", "--проверить-рисунок-codex", "--проверить-рисунок-агента-fumos-unix", "--окно-fumos-unix", "--проверить-окно-fumos-unix", "--проверить-восстановление-fumos-unix", "--проверить-показ-серии-fumos-unix", "--проверить-серию-ввода-fumos-unix", "--проверить-leap-fumos-unix", "--проверить-предел-полосы-fumos-unix", "--проверить-предъявление-fumos-unix", "--проверить-результат-fumos-unix",
+        let оконныйРисунок = аргументы.first == "--проверить-рисунок-codex-в-окне"
+        let командыОкнаFUMOS = ["--проверить-рисунок-codex-в-окне", "--проверить-повтор-графем-fumos-unix", "--проверить-рисунок-codex", "--проверить-рисунок-агента-fumos-unix", "--окно-fumos-unix", "--проверить-окно-fumos-unix", "--проверить-восстановление-fumos-unix", "--проверить-показ-серии-fumos-unix", "--проверить-серию-ввода-fumos-unix", "--проверить-leap-fumos-unix", "--проверить-предел-полосы-fumos-unix", "--проверить-предъявление-fumos-unix", "--проверить-результат-fumos-unix",
             "--проверить-восстановление-холста-fumos-unix", "--проверить-восстановление-изображения-fumos-unix",
             "--проверить-восстановление-видео-fumos-unix", "--проверить-восстановление-аудио-fumos-unix",
             "--проверить-восстановление-модели-fumos-unix", "--проверить-агента-fumos-unix", "--проверить-замену-запроса-codex",
@@ -129,7 +130,7 @@ enum ЗапускОкнаТекста {
                     try await окно.восстановить()
                     try await окно.восстановитьХолст()
                     let имяВерсии = Bundle.main.object(forInfoDictionaryKey: "FUMACodexVersion") as? String ?? "0.174.0"
-                    if штатныйЗапускUnix || команда == "--проверить-рисунок-codex" || пробаМодели || пробаПовтораМодели || пробаЗаменыЗапроса,
+                    if штатныйЗапускUnix || оконныйРисунок || команда == "--проверить-рисунок-codex" || пробаМодели || пробаПовтораМодели || пробаЗаменыЗапроса,
                        let cli = Bundle.main.object(forInfoDictionaryKey: "FUMACodexExecutable") as? String,
                        cli.hasPrefix("/"),
                        let профиль = Bundle.main.url(forResource: "Профиль-Codex", withExtension: "json") {
@@ -150,7 +151,7 @@ enum ЗапускОкнаТекста {
                             версия: версия))
                     }
                 }
-                if команда == "--окно-fumos-unix" || команда == "--проверить-предъявление-fumos-unix" || команда == "--проверить-показ-серии-fumos-unix" {
+                if оконныйРисунок || команда == "--окно-fumos-unix" || команда == "--проверить-предъявление-fumos-unix" || команда == "--проверить-показ-серии-fumos-unix" {
                     // После await восстановление продолжается на главной очереди.
                     // Вложенный run() там задержал бы все следующие задачи ввода.
                     let приложение = NSApplication.shared
@@ -162,7 +163,12 @@ enum ЗапускОкнаТекста {
                             окно.добавитьМенюИзменения(приложение)
                             окно.showWindow(nil)
                             приложение.activate(ignoringOtherApps: true)
-                            if команда == "--проверить-показ-серии-fumos-unix" {
+                            if оконныйРисунок {
+                                guard каталог != nil else { throw ПотокВводаFUMOS.Отказ.неверныйЗапрос }
+                                try await окно.проверитьРисунокАгента(живой: true, предъявление: true)
+                                FileHandle.standardOutput.write(Data("FUMA:UNIX:CANVAS:DRAW:PRESENT:OK\n".utf8))
+                                окно.window?.performClose(nil)
+                            } else if команда == "--проверить-показ-серии-fumos-unix" {
                                 try await окно.проверитьСериюВвода(предъявление: true)
                                 FileHandle.standardOutput.write(Data("FUMA:UNIX:INPUT:192:PRESENT:OK\n".utf8))
                                 окно.window?.performClose(nil)

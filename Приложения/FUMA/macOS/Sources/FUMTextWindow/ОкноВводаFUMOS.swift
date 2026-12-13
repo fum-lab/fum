@@ -1425,7 +1425,7 @@ final class ОкноВводаFUMOS: NSWindowController, NSWindowDelegate, NSApp
         else { throw ПотокВводаFUMOS.Отказ.неверныйОтвет }
     }
 
-    func проверитьРисунокАгента(живой: Bool) async throws {
+    func проверитьРисунокАгента(живой: Bool, предъявление: Bool = false) async throws {
         guard !живой || модельХолста != nil else { throw ПотокВводаFUMOS.Отказ.недоступен }
         let отказ = ПотокВводаFUMOS.Отказ.неверныйОтвет
         for подмена in ["FUMA1 []", "FUMA1 [[[0,0,0],[1,721,1],[3]]]", "FUMA1 [[[0,1,1],[1,3,3],[3]]]"] {
@@ -1458,6 +1458,16 @@ final class ОкноВводаFUMOS: NSWindowController, NSWindowDelegate, NSApp
               let копия = кадр.dataProvider?.data else { throw отказ }
         let данные = копия as Data
         guard данные[0] == 0, данные[240 * кадр.bytesPerRow + 360 * 4] == 255 else { throw отказ }
+        if предъявление {
+            for _ in 0..<40 {
+                if window?.occlusionState.contains(.visible) == true, полоса.нарисована { break }
+                try await Task.sleep(for: .milliseconds(100))
+            }
+            guard window?.occlusionState.contains(.visible) == true, полоса.нарисована,
+                  результатХолста.window === window,
+                  !результатХолста.visibleRect.isEmpty
+            else { throw отказ }
+        }
     }
 
     func проверитьМодельныйСеанс(восстановление: Bool) async throws {
