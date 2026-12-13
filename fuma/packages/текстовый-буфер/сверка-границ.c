@@ -36,6 +36,33 @@ int main(int argc, char **argv) {
                 if (edit_ranges(a,n,b,m,y) || memcmp(x,y,sizeof x)) return 1;
                 b[j] ^= 1;
             }
+        // Меняем исполнителя после каждой правки, продолжаем с восстановленных байтов.
+        static const char *states[] = {"aaa","aa","aaa","aXa","a","", "ёж","ёлка","ёлка"};
+        static const uint32_t expected[][3] = {
+            {2,3,2},{2,2,3},{1,2,2},{1,3,1},{0,1,0},{0,0,4},{3,4,8},{8,8,8}
+        };
+        for (unsigned first = 0; first < 2; ++first) {
+            memcpy(a, states[0], 3);
+            unsigned n = 3;
+            for (unsigned i = 0; i < sizeof expected / sizeof *expected; ++i) {
+                const unsigned char *next = (const unsigned char *)states[i+1];
+                unsigned m = (unsigned)strlen(states[i+1]);
+                if (((first+i)%2 ? baseline : edit_ranges)(a,n,next,m,x)
+                    || memcmp(x,expected[i],sizeof x)) return 2;
+                memmove(a+x[2],a+x[1],n-x[1]);
+                memcpy(a+x[0],next+x[0],x[2]-x[0]);
+                n = n-x[1]+x[2];
+                if (n != m || memcmp(a,next,n)) return 3;
+            }
+        }
+        cursor = CELL_LIMIT - 2;
+        if (!edit_ranges(a,3,b,3,x) || !failed || cursor != CELL_LIMIT - 2) {
+            fprintf(stderr,"Отказ оставил занятые ячейки: %u\n",cursor-(CELL_LIMIT-2));
+            return 4;
+        }
+        cursor = 0;
+        failed = 0;
+        if (edit_ranges(a,3,b,3,x) || cursor || baseline(a,3,b,3,y) || memcmp(x,y,sizeof x)) return 5;
         puts("OK");
         return 0;
     }
