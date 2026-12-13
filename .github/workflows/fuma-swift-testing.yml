@@ -98,9 +98,7 @@ jobs:
           env "${inputs[@]}" swift test "${args[@]}" "${strict[@]}" --enable-swift-testing 2>&1 | tee "$receipts/tests.log"
           grep -Eq 'Test run with [1-9][0-9]* tests? .*passed' "$receipts/tests.log"
           swift test "${args[@]}" --skip-build list --enable-swift-testing 2>&1 | tee "$receipts/discovery.log"
-          if ! grep -Eq '/[^ ]+\(' "$receipts/discovery.log"; then
-            grep -E 'Test .+ started[.]$' "$receipts/tests.log" > "$receipts/discovered-during-run.log"
-          fi
+          grep -E '^◇ Test .+ started[.]$|^➜ Test .+ skipped' "$receipts/tests.log" > "$receipts/discovered-during-run.log"
 
       - name: Upload verification receipts
         if: always()
