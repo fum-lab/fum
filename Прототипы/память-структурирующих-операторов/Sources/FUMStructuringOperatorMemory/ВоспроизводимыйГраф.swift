@@ -199,7 +199,7 @@ public struct ВоспроизводимыйГраф: Sendable {
   public struct Запись: Sendable {
     public let граф: ВоспроизводимыйГраф
     fileprivate let вход: String
-    fileprivate let отпечатокЗаписи: String
+    public let отпечатокЗаписи: String
 
     public func текст(дляПрограммы основание64: String) throws -> String {
       guard граф.программа.base64EncodedString() == основание64 else {
@@ -414,16 +414,20 @@ public struct ВоспроизводимыйГраф: Sendable {
 
   private func входДляИсполнения(_ запись: Запись, _ пределы: ПределыИсполнения) throws -> String {
     let вход = try запись.текст(дляПрограммы: программа.base64EncodedString())
+    try Self.проверитьРазмерВхода(вход, пределы)
+    return вход
+  }
+
+  private static func проверитьРазмерВхода(_ вход: String, _ пределы: ПределыИсполнения) throws {
     try пределы.проверить()
     guard вход.utf8.count <= пределы.байтовВхода else {
       throw ОшибкаИсполнения("предел-входа", "Превышен размер отдельного входа")
     }
-    return вход
   }
 
   private static let пределЗаписи = 262_144
 
-  public func записать(_ текст: String, в файл: URL) throws -> Запись {
+  private func данныеЗаписи(_ текст: String) throws -> (Data, УзелОпределения) {
     let вход = try Self.разобрать(Data(текст.utf8), вход: true)
     try проверитьВход(вход)
     let запись = УзелОпределения.объект([
@@ -435,7 +439,17 @@ public struct ВоспроизводимыйГраф: Sendable {
     }
     // Проверить пределы общего документа до создания файла, включая число узлов.
     _ = try Self.разобрать(данные, вход: true)
-    return try Self.прочитать(файл, ожидается: данные)
+    return (данные, вход)
+  }
+
+  public func записьВПамяти(_ текст: String) throws -> Запись {
+    let (данные, вход) = try данныеЗаписи(текст)
+    return Запись(граф: self, вход: String(decoding: try каноническиеДанные(вход), as: UTF8.self),
+                  отпечатокЗаписи: sha256Digest(данные))
+  }
+
+  public func записать(_ текст: String, в файл: URL) throws -> Запись {
+    try Self.прочитать(файл, ожидается: данныеЗаписи(текст).0)
   }
 
   public static func открыть(_ файл: URL, отпечаток: String? = nil) throws -> Запись {
@@ -500,6 +514,12 @@ extension ВоспроизводимыйГраф {
     fileprivate let источник: ВоспроизводимыйГраф
     public let приёмник: ВоспроизводимыйГраф
     fileprivate let поля: [String: String]
+
+    public func продолжить(_ запись: Запись, пределы: ПределыИсполнения = .init()) throws -> Запись {
+      let вход = try следующийВход(запись, пределы: пределы)
+      try ВоспроизводимыйГраф.проверитьРазмерВхода(вход, пределы)
+      return try приёмник.записьВПамяти(вход)
+    }
 
     public func следующийВход(_ запись: Запись, пределы: ПределыИсполнения = .init()) throws -> String {
       let текст = try источник.исполнить(запись, пределы: пределы)

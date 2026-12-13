@@ -550,5 +550,11 @@ extension ГраницаЗаписи {
     defer { try? FileManager.default.removeItem(at: второй) }
     #expect(try цель.исполнить(ВоспроизводимыйГраф.открыть(второй)) == #"{"x":640}"#)
     #expect(throws: ОшибкаИсполнения.self) { try связь.следующийВход(продолжение) }
+    let память = try источник.записьВПамяти(вход)
+    #expect(try память.отпечатокЗаписи == sha256Digest(Data(contentsOf: файл)))
+    let итог = try связь.продолжить(память)
+    #expect(try итог.отпечатокЗаписи == sha256Digest(Data(contentsOf: второй)))
+    #expect(try цель.исполнить(итог) == #"{"x":640}"#)
+    #expect(throws: ОшибкаИсполнения.self) { try связь.продолжить(итог) }
   }
 }
