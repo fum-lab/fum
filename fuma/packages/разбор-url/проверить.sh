@@ -4,6 +4,14 @@ runner=${1:?Нужен путь к ПроверкаТранслитерации}
 work=${2:?Нужен новый каталог проверки}
 dir=$(cd "$(dirname "$0")" && pwd -P)
 mkdir "$work"
+case ${3:-поле} in
+  адрес)
+    node "$dir/адрес.mjs" > "$work/адрес.json"
+    graph="$work/адрес.json"
+    jq -e 'map({"вход":{"байты":(.["байты"] // (.["адрес"] | if test("^[ -~]*$") then explode else error("Нужны байты") end))}, "ожидание":.["ожидание"]})' "$dir/адреса.json" > "$work/случаи.json"
+    ;;
+  поле)
+    graph="$dir/поле.json"
 jq -cn '
   def test($field;$bytes;$error):
     {"вход":{"поле":$field,"байты":$bytes},"ожидание":(if $error==null then {"начало":0,"конец":($bytes|length)} else {"отказ":$error[0],"смещение":$error[1]} end)};
@@ -21,15 +29,22 @@ jq -cn '
     (["%","%A","%GG","%0g","%g1","%%0"][]|test($f;("ab"+.|explode);["кодировка",2])),
     test($f;("%20X%g1#"|explode);["кодировка",4]),test($f;[35,37];["символ",0])),
     test("хост";[];["поле",0])] ' > "$work/случаи.json"
+    ;;
+  *) exit 2 ;;
+esac
 jq -c 'map(.["вход"]|tojson)' "$work/случаи.json" > "$work/входы.json"
 verify(){
   jq -se --slurpfile cases "$work/случаи.json" '
     .[0] as $a | $cases[0] as $c |
-    if ($a|length)!=($c|length) then error("Число ответов")
+    if length!=1 or ($c|length)==0 or ($a|length)!=($c|length) then error("Число ответов")
     else [range($c|length) as $i | select($c[$i]["ожидание"]!=$a[$i]) | [$c[$i],$a[$i]]] |
     if length==0 then ($a|length) else error(.[0]|tojson) end end'
 }
-"$runner" FUMA "$dir/поле.json" "$work/входы.json" 1 |
+"$runner" FUMA "$graph" "$work/входы.json" 1 |
   jq -ce '[.["результаты"][] | .["наблюдение"]["результат"]["значение"]|fromjson]' | verify
-bash "$dir/../../../Приложения/FUMA/Операторы/Лингвистика/Транслитерация-строки/скомпилировать.sh" "$(dirname "$runner")" "$work/swift" "$dir/поле.json"
+bash "$dir/../../../Приложения/FUMA/Операторы/Лингвистика/Транслитерация-строки/скомпилировать.sh" "$(dirname "$runner")" "$work/swift" "$graph"
 "$work/swift/граф" < "$work/входы.json" | jq -ce 'map(fromjson)' | verify
+if [[ ${3:-поле} == адрес ]]; then
+    jq 'map(select(.["ожидание"]["отказ"]==null))' "$dir/адреса.json" |
+      xcrun swift -swift-version 6 -strict-concurrency=complete -warnings-as-errors "$dir/сверка.swift"
+fi
