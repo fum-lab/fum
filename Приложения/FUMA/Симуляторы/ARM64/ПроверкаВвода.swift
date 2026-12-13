@@ -29,7 +29,10 @@ private final class WindowInputDevice: NSObject, VZCustomVirtioDeviceConfigurati
     private let waitForRelease: Bool
     private let typedReports: Bool
 
-    init(reportCount: Int, inputTimeout: Int?, waitForRelease: Bool, typedReports: Bool) {
+    let streaming: Bool
+
+    init(reportCount: Int, inputTimeout: Int?, waitForRelease: Bool, typedReports: Bool, streaming: Bool = false) {
+        self.streaming = streaming
         self.reportCount = reportCount
         self.inputTimeout = inputTimeout
         self.waitForRelease = waitForRelease
@@ -42,7 +45,7 @@ private final class WindowInputDevice: NSObject, VZCustomVirtioDeviceConfigurati
     var receivedReports: Data { input.withLock { Data($0.packets.flatMap { $0 }) } }
     var complete: Bool { input.withLock { $0.complete } }
 
-    var capacityReached: Bool { input.withLock { $0.saturated || $0.packets.count == 30 } }
+    var capacityReached: Bool { input.withLock { [streaming] in $0.saturated || (!streaming && $0.packets.count == 30) } }
 
     func finishSession() {
         let discarded: [[UInt8]]? = input.withLock { state in
@@ -68,14 +71,15 @@ private final class WindowInputDevice: NSObject, VZCustomVirtioDeviceConfigurati
 
     func append(_ packet: [UInt8], kind: UInt8 = 0, released: Bool = false) {
         let report = typedReports ? [kind, 0, 0, 0, 0, 0, 0, 0] + packet : packet
-        let batchReady = input.withLock { [reportCount, waitForRelease, typedReports] state in
+        let batchReady = input.withLock { [reportCount, waitForRelease, typedReports, streaming] state in
             guard !state.complete, !state.saturated else { return false }
             if typedReports {
-                guard state.packets.count < 30 else { return false }
+                let start = streaming ? (state.sealedEnds.last ?? 0) : 0
+                guard state.packets.count - start < 30 else { return false }
                 state.packets.append(report)
                 if released {
                     state.sealedEnds.append(state.packets.count)
-                } else if state.packets.count == 30 {
+                } else if state.packets.count - start == 30 {
                     state.saturated = true
                 }
                 return released
@@ -101,13 +105,17 @@ private final class WindowInputDevice: NSObject, VZCustomVirtioDeviceConfigurati
     func appendText(_ text: String) {
         guard typedReports, Self.acceptsText(text) else { return }
         let scalars = text.unicodeScalars.map(\.value)
-        let accepted = input.withLock { state in
+        let accepted = input.withLock { [streaming, ready] state in
             guard !state.complete, !state.saturated else { return false }
-            guard scalars.count <= 30 - state.packets.count else {
+            guard streaming || scalars.count <= 30 - state.packets.count else {
                 state.saturated = true
                 return false
             }
-            for scalar in scalars {
+            for (index, scalar) in scalars.enumerated() {
+                if index > 0 && index % 30 == 0 {
+                    state.sealedEnds.append(state.packets.count)
+                    ready.signal()
+                }
                 let payload = (0..<4).map { UInt8(truncatingIfNeeded: scalar >> ($0 * 8)) }
                 state.packets.append([2, 0, 0, 0, 0, 0, 0, 0] + payload + [0, 0, 0, 0])
             }
@@ -115,6 +123,25 @@ private final class WindowInputDevice: NSObject, VZCustomVirtioDeviceConfigurati
             return true
         }
         if accepted { ready.signal() }
+    }
+
+    func writeStream(to url: URL) throws {
+        let frames = try input.withLock { state in
+            guard state.complete, state.deliveredCount == state.packets.count else { throw ProbeError.event }
+            var frames = Data()
+            var start = 0
+            for end in state.sealedEnds {
+                guard (1...30).contains(end - start) else { throw ProbeError.event }
+                var frame = Data(repeating: 0, count: 512)
+                frame.replaceSubrange(0..<8, with: "FUMAINP2".utf8)
+                frame[8] = UInt8(end - start)
+                frame.replaceSubrange(16..<(16 + 16 * (end - start)), with: state.packets[start..<end].flatMap { $0 })
+                frames.append(frame)
+                start = end
+            }
+            return frames
+        }
+        try frames.write(to: url, options: .withoutOverwriting)
     }
 
     func configuration() -> VZCustomVirtioDeviceConfiguration {
@@ -230,7 +257,7 @@ private final class InputView: NSView {
                !text.unicodeScalars.contains(where: { (0xf700...0xf8ff).contains($0.value) }) {
                 if keys.isEmpty {
                     device.appendText(text)
-                } else if textWaitingForSpaceRelease.unicodeScalars.count + text.unicodeScalars.count <= 29 {
+                } else if device.streaming || textWaitingForSpaceRelease.unicodeScalars.count + text.unicodeScalars.count <= 29 {
                     textWaitingForSpaceRelease.append(text)
                 }
             }
@@ -484,7 +511,8 @@ struct KeyboardProbe {
         let modeArgument = arguments.count == 4 ? arguments[3] : nil
         let manual = modeArgument == "--ручной-аккорд"
         let pointer = modeArgument == "--указатель-и-экран"
-        let pauseCheck = modeArgument == "--проверить-паузу-сеанса"
+        let streamCheck = modeArgument == "--проверить-поток-ввода"
+        let pauseCheck = streamCheck || modeArgument == "--проверить-паузу-сеанса"
         let live = modeArgument == "--живой-сеанс" || pauseCheck
         let closeTimeoutCheck = modeArgument == "--проверить-таймаут-закрытия"
         let emptySession = modeArgument == "--сеанс-без-ввода"
@@ -505,7 +533,7 @@ struct KeyboardProbe {
         if manual || (live && !pauseCheck) { NSApplication.shared.setActivationPolicy(.regular) }
         let reportCount = mixed ? 13 : chord ? 6 : pointer ? 3 : 4
         let device = WindowInputDevice(reportCount: reportCount, inputTimeout: live ? nil : manual ? 90 : mixed ? 8 : 3,
-                                      waitForRelease: manual, typedReports: mixed)
+                                      waitForRelease: manual, typedReports: mixed, streaming: streamCheck)
         defer { if live { device.finishSession() } }
         let config = VZVirtualMachineConfiguration()
         config.bootLoader = VZLinuxBootLoader(kernelURL: URL(fileURLWithPath: CommandLine.arguments[1]))
@@ -585,6 +613,11 @@ struct KeyboardProbe {
             }
         }
 
+        let chordEvents: [KeyEvent] = [
+            (.keyDown, 49, " ", []), (.flagsChanged, 55, "", .command),
+            (.keyDown, 38, "j", .command), (.keyUp, 38, "j", .command),
+            (.flagsChanged, 55, "", []), (.keyUp, 49, " ", [])
+        ]
         let enter: [KeyEvent] = [(.keyDown, 36, "\r", []), (.keyUp, 36, "\r", [])]
         let escape: [KeyEvent] = [(.keyDown, 53, "\u{1b}", []), (.keyUp, 53, "\u{1b}", [])]
         if graphemeCheck {
@@ -619,11 +652,6 @@ struct KeyboardProbe {
         } else if pointer {
             try sendClicks(clicks)
         } else if chord {
-            let chordEvents: [KeyEvent] = [
-                (.keyDown, 49, " ", []), (.flagsChanged, 55, "", .command),
-                (.keyDown, 38, "j", .command), (.keyUp, 38, "j", .command),
-                (.flagsChanged, 55, "", []), (.keyUp, 49, " ", [])
-            ]
             if mixed {
                 guard let disk else { throw ProbeError.arguments }
                 let folder = disk.deletingLastPathComponent()
@@ -729,12 +757,21 @@ struct KeyboardProbe {
             }
             if pauseCheck && sessionWindow?.closeDeadline == nil {
                 guard !device.complete else { throw ProbeError.event }
-                try sendKeys(enter)
+                if streamCheck {
+                    device.appendText(String(repeating: "x", count: 28))
+                    try sendKeys(chordEvents)
+                    device.appendText(String(repeating: "y", count: 31))
+                } else {
+                    try sendKeys(enter)
+                }
                 window.performClose(nil)
             }
             try await Task.sleep(for: .milliseconds(20))
         }
         if mixed, let disk {
+            if device.streaming && device.receivedCount > 30 {
+                try device.writeStream(to: disk.appendingPathExtension("frames"))
+            }
             let reports = device.receivedReports
             let digest = SHA256.hash(data: reports).map { String(format: "%02x", $0) }.joined()
             let encoded = "\(reports.count / 16) \(digest)\n"

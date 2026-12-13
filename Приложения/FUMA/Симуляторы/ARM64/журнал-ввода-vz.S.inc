@@ -27,7 +27,24 @@
     ldr x13, [x11, #8]
     add x14, x13, x9
     cmp x14, #HID_JOURNAL_LIMIT
+#ifdef FUMA_A64_INPUT_LF
+    b.ls .LinputFits
+    cmp x9, #HID_JOURNAL_LIMIT
     b.hi .Lfailure
+    adr x12, .LinputAppliedCount
+    ldr x14, [x12]
+    cmp x14, x13
+    b.ne .Lfailure
+    str xzr, [x12]
+    adr x12, .LinputRolled
+    mov w14, #1
+    strb w14, [x12]
+    mov x13, #0
+    mov x14, x9
+.LinputFits:
+#else
+    b.hi .Lfailure
+#endif
     str x14, [x11, #8]
     adr x11, .LhidJournalPayload
     add x11, x11, x13, lsl #HID_JOURNAL_SHIFT
@@ -199,6 +216,21 @@
     adr x10, .Ldesc
     adr x11, .LhidJournal
     str x11, [x10, #16]
+#if defined(FUMA_A64_INPUT_LF) && defined(FUMA_A64_MIXED_JOURNAL)
+    adr x12, .LinputRolled
+    ldrb w12, [x12]
+    cbz w12, .LsingleInputSector
+    // Отдельный поток хранит все порции. Не выдавать хвост за полный журнал.
+    mov w12, #'3'
+    strb w12, [x11, #7]
+    mov x12, #8
+.LclearInputTail:
+    str xzr, [x11, x12]
+    add x12, x12, #8
+    cmp x12, #512
+    b.lo .LclearInputTail
+.LsingleInputSector:
+#endif
     mov x0, #0
     bl .LwriteSnapshotSector
     cbnz w0, .Lfailure
@@ -230,6 +262,8 @@
 .LhidJournalPayload:
     .zero 496
 .LhidJournalFresh:
+    .byte 0
+.LinputRolled:
     .byte 0
     .p2align 2
 

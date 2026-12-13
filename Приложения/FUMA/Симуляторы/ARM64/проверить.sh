@@ -329,6 +329,40 @@ graph_receipt() {
           "входов": $cases, "подменаОтклонена": $control}'
 }
 
+check_vz_input_stream() {
+    local prepared=$1 disk=$2 i
+    seed_single_text "$disk"
+    FUMA_A64_OPTION_LAYOUT="$prepared/option-keyboard.json" \
+        bounded "$prepared/window" "$prepared/guest.Image" "$disk" --проверить-поток-ввода |
+        cmp <(printf 'FUMA:VZ:HID:OK\n') -
+    dd if="$disk" bs=512 count=1 2>/dev/null | cmp <(/usr/bin/perl -e 'print "FUMAINP3", "\0" x 504') -
+    dd if="$disk" bs=1 skip=1048 count=61 2>/dev/null |
+        cmp <(/usr/bin/perl -e 'print chr(60), "x" x 28, "\n", "y" x 31') -
+    /usr/bin/perl -e '
+        for my $n (28, 6, 30, 1) {
+            read(STDIN, my $frame, 512) == 512 or die;
+            substr($frame, 0, 16) eq "FUMAINP2".pack("Q<", $n) or die;
+            print substr($frame, 16, 16*$n);
+        }
+        eof(STDIN) or die;
+    ' < "$disk.frames" > "$disk.reports"
+    printf '65 %s\n' "$(shasum -a 256 < "$disk.reports" | cut -d' ' -f1)" | cmp - "$disk.hid.sha256"
+    dd if="$disk" bs=512 skip=1 count=1 of="$disk.seed" 2>/dev/null
+    for i in 0 1 2 3; do
+        {
+            dd if="$disk.frames" bs=512 skip="$i" count=1 2>/dev/null
+            cat "$disk.seed"
+            dd if=/dev/zero bs=512 count=6 2>/dev/null
+        } > "$disk.next"
+        bounded "$prepared/unix-replay" < "$disk.next" > "$disk.unix"
+        bounded "$prepared/vz" --проверить-arm64 "$prepared/guest.Image" "$disk.next" --запись-и-графика |
+            cmp <(printf 'FUMA:VZ:PSCI:OFF\n') -
+        cmp "$disk.next" "$disk.unix"
+        dd if="$disk.unix" bs=512 skip=2 count=1 of="$disk.seed" 2>/dev/null
+    done
+    cmp "$disk.seed" <(dd if="$disk" bs=512 skip=2 count=1 2>/dev/null)
+}
+
 run_live_vz_session() {
     local session=$1 window=$2 image=$3 runner=$4 layout=$5 unix_replay=${6:-}
     cp "$session/seed.raw" "$session/live.raw" || return
@@ -5680,6 +5714,7 @@ case "${1:-}" in
                 cp "$layout" "$prepared/option-keyboard.json"
                 build_unix_input_replay "$scratch" "$prepared/unix-replay"
                 codesign --force --sign - "$prepared/unix-replay"
+                check_vz_input_stream "$prepared" "$scratch/поток.raw"
                 live_vz_files+=(unix-replay)
                 (cd "$prepared" && shasum -a 256 "${live_vz_files[@]}" > SHA256SUMS)
                 printf '%s\n' "$prepared"
