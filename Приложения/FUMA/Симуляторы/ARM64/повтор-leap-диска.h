@@ -129,12 +129,6 @@ static Value leap_scalar(uint32_t scalar) {
     return text(bytes, count);
 }
 
-static uint32_t leap_boundary(const uint32_t *bounds, uint32_t count, uint32_t byte) {
-    uint32_t index = 0;
-    while (index < count && bounds[index] < byte) ++index;
-    return index;
-}
-
 static int leap_scalar_boundary(Value value, uint32_t byte) {
     if (value.kind != TEXT || byte > value.count) return 0;
     const unsigned char *bytes = (const unsigned char *)(intptr_t)value.data;
@@ -142,10 +136,11 @@ static int leap_scalar_boundary(Value value, uint32_t byte) {
 }
 
 static int leap_project_position(Value memory, Value text_value, uint32_t byte) {
-    uint32_t bounds[EDITOR_OFFSET_CAPACITY], count;
-    if (!leap_scalar_boundary(text_value, byte) || editor_offsets(text_value, bounds, &count))
-        return 1;
-    Value position = leap_number(leap_boundary(bounds, count, byte));
+    uint32_t index;
+    if (!leap_scalar_boundary(text_value, byte) ||
+        fuma_editor_project(editor_sources, (const unsigned char *)(intptr_t)text_value.data,
+                            text_value.count, 1, &byte, 1, &index)) return 1;
+    Value position = leap_number(index);
     return leap_set(memory, LEAP_KEY("текст"), text_value) ||
         leap_set(memory, LEAP_KEY("начало"), position) || leap_set(memory, LEAP_KEY("конец"), position);
 }
@@ -263,16 +258,16 @@ static Value leap_apply_step(Value input, Value event, Value assignment, Value (
         return invalid();
     Value memory = path(result, LEAP_KEY("память"), 0);
     Value next_text = path(memory, LEAP_KEY("текст"), 0);
-    if (failed || next_text.kind != TEXT || next_text.count > SHEET_EXTENDED_LIMIT) return invalid();
+    if (failed || next_text.kind != TEXT) return invalid();
     Value next_start = path(memory, LEAP_KEY("начало"), 0);
     Value next_end = path(memory, LEAP_KEY("конец"), 0);
     if (failed || old_text.kind != TEXT || old_start.kind != INT || next_start.kind != INT ||
         old_end.kind != INT || next_end.kind != INT) return invalid();
     if (old_start.data != next_start.data || old_end.data != next_end.data || !same_text(old_text, next_text)) {
-        uint32_t bounds[EDITOR_OFFSET_CAPACITY], count;
-        if (editor_offsets(next_text, bounds, &count) || next_start.data < 0 || next_start.data >= count)
-            return invalid();
-        state->caret_byte = bounds[next_start.data];
+        uint32_t index = (uint32_t)next_start.data;
+        if (next_start.data < 0 || next_start.data > next_text.count ||
+            fuma_editor_project(editor_sources, (const unsigned char *)(intptr_t)next_text.data,
+                                next_text.count, 0, &index, 1, &state->caret_byte)) return invalid();
         state->explicit_caret = 1;
     }
     if (next_text.count >= LEAP_SHEET_STRIDE) {
@@ -437,8 +432,8 @@ static int stage_leap_snapshot(unsigned char *disk, Value result, LeapSheetState
     if (failed || original.kind != TEXT || start.kind != INT || end.kind != INT ||
         original.count > SHEET_EXTENDED_LIMIT) return 1;
 
-    uint32_t bounds[EDITOR_OFFSET_CAPACITY], count;
-    if (editor_offsets(original, bounds, &count) || start.data < 0 ||
+    uint32_t count;
+    if (editor_offsets(original, 0, &count) || start.data < 0 ||
         end.data < start.data || end.data >= count || !leap_scalar_boundary(original, state.caret_byte))
         return 1;
 

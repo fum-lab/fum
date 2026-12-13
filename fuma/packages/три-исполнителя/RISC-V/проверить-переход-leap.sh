@@ -119,6 +119,24 @@ FUMA_RV64_OUTPUT="$output/длинный-диск" bash "$own/проверить
     "$guest" "$output/длинный-ожидаемый-диск.raw" \
     "$output/длинный-ввод.raw" "$output/неверная-версия.raw"
 
+# Промежуточная строка длиннее поля снимка. Удаление возвращает её к 254 байтам.
+for erase in 0 1; do
+    perl -e '
+        my $events = pack("Q<2", 2, 0x1f642);
+        $events .= pack("Q<C8", 0, 0, 0, 4, (0) x 5) . ("\0" x 16);
+        $events .= (pack("Q<C8", 0, 0, 0, 42, (0) x 5) . ("\0" x 16)) x 2 if $ARGV[0];
+        my $header = "FUMAINP2" . pack("Q<", length($events) / 16) . $events;
+        my $seed = pack("Q<3C", 0, 1, 1, 254) . ("a" x 254);
+        $seed .= "\0" x (512 - length($seed));
+        substr($seed, 468, 3) = pack("C3", 255, 0, 1);
+        print $header, "\0" x (512 - length($header)), $seed, "\0" x 3072;
+    ' "$erase" > "$output/граница-$erase.raw"
+done
+perl -0777 -pe 'substr($_, 1024, 512) = substr($_, 512, 512)' \
+    "$output/граница-1.raw" > "$output/граница-эталон.raw"
+FUMA_RV64_OUTPUT="$output/граница-диск" bash "$own/проверить-выбор-кадра-ucd.sh" --журнал-leap \
+    "$guest" "$output/граница-эталон.raw" "$output/граница-1.raw" "$output/граница-0.raw"
+
 # Тот же порядок правок, что в короткой полосе штатного стенда Apple VM.
 perl -e '
     my $reports = ("\0" x 16) . pack("Q<L<2", 1, 200, 30) . join("", map { pack("Q<2", 2, $_) } (0x41, 0x030a, 0x42));
