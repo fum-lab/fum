@@ -165,3 +165,22 @@ FUMA_RV64_OUTPUT="$output/диск" bash "$own/проверить-выбор-к�
     "$output/граф.json" "$output/эталоны.json" "$output/ожидаемый-диск.raw" "$output/ввод.raw" \
     "$output/иная-клавиша.raw" "$output/неверная-версия.raw" "$output/середина-скаляра.raw" \
     "$output/подменённый-снимок.raw"
+
+# Вторая история меняет запрос и удаляет лишнюю клавишу перед совпадением.
+perl -0777 -pe '
+    my $reports = join "", map { pack("Q<C8", 0, @$_, (0) x 5) }
+        ([128, 0, 0], [128, 0, 29], [128, 0, 0], [128, 0, 42],
+         [128, 0, 0], [128, 0, 4], [128, 0, 0], [0, 0, 0]);
+    my $journal = "FUMAINP2" . pack("Q<", length($reports) / 16) . $reports;
+    substr($_, 0, 512) = $journal . "\0" x (512 - length($journal));
+' "$output/ввод.raw" > "$output/длинный-ввод.raw"
+perl -0777 -pe 'substr($_, 0, 512) = ""' "$output/ожидаемый-диск.raw" > "$output/секторы-результата.raw"
+{
+    dd if="$output/длинный-ввод.raw" bs=512 count=1 2>/dev/null
+    cat "$output/секторы-результата.raw"
+} > "$output/длинный-ожидаемый-диск.raw"
+jq '.[-1]."ожидание"."конец"."память"."номер" = 5' \
+    "$output/эталоны.json" > "$output/длинные-эталоны.json"
+FUMA_RV64_OUTPUT="$output/длинный-диск" bash "$own/проверить-выбор-кадра-ucd.sh" --журнал-leap \
+    "$output/граф.json" "$output/длинные-эталоны.json" "$output/длинный-ожидаемый-диск.raw" \
+    "$output/длинный-ввод.raw" "$output/неверная-версия.raw"

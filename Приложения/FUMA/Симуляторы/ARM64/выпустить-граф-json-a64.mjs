@@ -332,7 +332,13 @@ cases.forEach((row, index) => {
     test.line('failed = 0;');
     const input = test.data(row.вход);
     if (editorDisk && index === cases.length - 1) {
-      test.line('if (load_leap_disk_input(disk, ' + input + ')) return ' + (index + 1) + ';');
+      const entry = names.get(JSON.stringify(['проверка-перехода-leap', 1]));
+      require(entry, 'Не задан единый переход редактора для дискового повтора');
+      const actual = test.value('replay_leap_disk(disk, ' + input + ', ' + entry + ')');
+      const expected = test.data(row.ожидание);
+      test.line('if (check_leap_replay(' + actual + ', ' + expected + ') || stage_leap_snapshot(disk, '
+        + actual + ')) return ' + (index + 1) + ';');
+      return;
     }
     const result = test.value('graph_main(' + input + ')');
     if (refuses) {
@@ -340,9 +346,7 @@ cases.forEach((row, index) => {
     } else {
       const expected = test.data(row.ожидание);
       test.line('if (failed || !equal(' + result + ', ' + expected + ')) return ' + (index + 1) + ';');
-      if (editorDisk && index === cases.length - 1) {
-        test.line('if (stage_leap_snapshot(disk, ' + result + ')) return ' + (index + 1) + ';');
-      }
+
     }
   });
 });
