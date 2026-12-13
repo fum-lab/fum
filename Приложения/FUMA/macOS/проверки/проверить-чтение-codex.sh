@@ -13,7 +13,19 @@ set -euo pipefail
 if [[ $1 == --version ]]; then printf '%s\n' 'codex-cli 0.177.1'; exit; fi
 root="${0%/*}"
 input=$(cat)
-if mkdir "$root/first" 2>/dev/null; then
+if [[ $input == *'Read the previous drawing.'* ]]; then
+    if mkdir "$root/read" 2>/dev/null; then
+        answer='FUMAREAD ["история","рисунок"]'
+        echo история >> "$root/calls"
+    else
+        [[ $input == *'600,400'* && $input == *'100,400'* ]] || exit 67
+        answer=READ-OK
+        echo прочитан >> "$root/calls"
+    fi
+elif [[ $input == *'Explain.'* ]]; then
+    answer=TEXT
+    echo текст >> "$root/calls"
+elif mkdir "$root/first" 2>/dev/null; then
     answer='FUMAREAD ["редактор","холст"]'
     echo выбор >> "$root/calls"
 else
@@ -37,3 +49,11 @@ printf 'FUMA:UNIX:CANVAS:DRAW:OK\n' | cmp - "$probe/stdout"
 jq -e '."квитанцияМодели"."путьЧтения" == ["редактор","холст"]' "$probe/live"/холст-*.json
 "$editor" --проверить-рисунок-агента-fumos-unix --история "$probe/live" | cmp - "$probe/stdout"
 printf 'выбор\nрезультат\n' | cmp - "$probe/calls"
+for round in live replay; do
+    "$editor" --проверить-историю-рисунка-codex --история "$probe/live" > "$probe/$round.stdout"
+    printf 'FUMA:UNIX:CANVAS:HISTORY:OK\n' | cmp - "$probe/$round.stdout"
+    printf 'выбор\nрезультат\nтекст\nистория\nпрочитан\n' | cmp - "$probe/calls"
+done
+jq -e '."квитанцияМодели"."путьЧтения" == ["история","рисунок"]' "$probe/live/холст-00000000000000000003.json"
+"$editor" --скопировать-историю-fumos-unix "$probe/live" "$probe/copy"
+diff -qr "$probe/live" "$probe/copy"
