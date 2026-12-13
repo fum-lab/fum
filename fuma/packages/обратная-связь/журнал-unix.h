@@ -131,21 +131,40 @@ static int verify_cause(int64_t address, int64_t parent, int64_t cause) {
 }
 
 int main(int argc, char **argv) {
-    int resume = argc == 4 && !strcmp(argv[1], "--resume");
-    if (resume || (argc == 4 && !strcmp(argv[1], "--mapped"))) {
+    int branch = argc == 5 && !strcmp(argv[1], "--fork");
+    int resume = argc >= 4 && !strcmp(argv[1], "--resume");
+    struct stat pinned;
+    int bound = !lstat(".base", &pinned);
+    if (!bound && errno != ENOENT) return 4;
+    if (bound && !resume && !branch) return 4;
+    if (branch || resume || (argc == 4 && !strcmp(argv[1], "--mapped"))) {
         count = positive(argv[3]);
         if (!count || (uint64_t)count > PTRDIFF_MAX / SLOT_BYTES) return 2;
         size_t size = (size_t)count * SLOT_BYTES;
         int fd = open(argv[2], O_RDONLY | O_NOFOLLOW | O_NONBLOCK);
         struct stat info;
         if (fd < 0 || fstat(fd, &info) || !S_ISREG(info.st_mode) || info.st_size != (off_t)size) return 4;
+        if (branch) {
+            if (mkdir(argv[4], 0700)) return 4;
+            int dir = open(argv[4], O_RDONLY | O_DIRECTORY | O_NOFOLLOW);
+            struct stat linked;
+            if (dir < 0 || linkat(AT_FDCWD, argv[2], dir, ".base", 0) ||
+                fstatat(dir, ".base", &linked, AT_SYMLINK_NOFOLLOW) ||
+                linked.st_dev != info.st_dev || linked.st_ino != info.st_ino ||
+                fsync(dir) || close(dir) || close(fd)) return 4;
+            return 0;
+        }
+        if (resume && ((argc > 4 && !bound) || (bound &&
+            (pinned.st_dev != info.st_dev || pinned.st_ino != info.st_ino)))) return 4;
         image = mmap(NULL, size, PROT_READ, MAP_SHARED, fd, 0);
         if (close(fd) || image == MAP_FAILED) return 4;
-        argc = 1;
+        argc -= 3;
+        argv += 3;
+        if (argc > 1 && argc != 4 && argc != 6) return 2;
     }
     packing = argc == 2 && !strcmp(argv[1], "--pack");
     if (packing) argc = 1;
-    int history = image || (argc == 2 && !strcmp(argv[1], "--history"));
+    int history = (image && argc == 1) || (argc == 2 && !strcmp(argv[1], "--history"));
     if (argc > 6 || argc == 5 || (!history && argc > 1 && (strlen(argv[1]) != 1 || *argv[1] < 'A' || *argv[1] > 'Z'))) return 2;
     char temp[] = ".pending-XXXXXX";
     int writing = argc > 1 && !history;

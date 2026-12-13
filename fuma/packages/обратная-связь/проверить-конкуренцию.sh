@@ -123,6 +123,33 @@ cp 5.entry delta/
     cd delta
     ../../journal --resume ../packed 4 | cmp - ../extended
 )
+../journal --fork packed 4 branch
+if ../journal --fork sealed 4 branch; then exit 1; else [[ $? == 4 ]] || exit 1; fi
+(
+    cd branch
+    resume() { ../../journal --resume .base 4 "$@"; }
+    [[ .base -ef ../packed && ! -e 1.entry ]] || exit 1
+    if ../../journal --resume ../sealed 4 T append 120; then exit 1; else [[ $? == 4 ]] || exit 1; fi
+    if ../../journal T append 120; then exit 1; else [[ $? == 4 ]] || exit 1; fi
+    [[ $(resume R append 100) == 1 && ! -e 5.entry ]] || exit 1
+    resume X wait-A 110 4 103 > x 2> x.events &
+    left=$!
+    resume Y wait-B 111 4 103 > y 2> y.events &
+    right=$!
+    await_pair
+    resume | cmp - ../reference
+    touch A.go B.go
+    wait "$left"
+    wait "$right"
+    x=$(cat x)
+    y=$(cat y)
+    [[ "$x$y" == 56 || "$x$y" == 65 ]] || exit 1
+    resume | tail -2 | sort | cmp - <(printf '110 4 103 X\n111 4 103 Y\n')
+    [[ $(resume X append 110 4 103) == "$x" && ! -e 7.entry ]] || exit 1
+    if resume Z lost 112 "$x" 110; then exit 1; else [[ $? == 8 ]] || exit 1; fi
+    [[ $(resume Z append 112 "$x" 110) == 7 && ! -e 8.entry ]] || exit 1
+    resume | tail -1 | cmp - <(echo "112 $x 110 Z")
+)
 cmp packed sealed
 cp 2.entry 1.entry
 if ../journal --history > receipt; then exit 1; else [[ $? == 9 ]] || exit 1; fi
@@ -168,5 +195,24 @@ JS
     [[ $(wc -c < delta/4097.entry) -eq 26 ]] || exit 1
     { cat expected; echo '4097 4096 4096 B'; } > extended
     (cd delta && ../../journal --resume ../packed 4096) | cmp - extended
+    for variant in B C; do
+        ../journal --fork packed 4096 "$variant"
+        (
+            cd "$variant"
+            [[ .base -ef ../packed && ! -e 1.entry && ! -e 4096.entry ]] || exit 1
+            if ../../journal --resume .base 4095 "$variant" append 4097 4096 4096; then
+                exit 1
+            else
+                [[ $? == 4 && ! -e 4097.entry ]] || exit 1
+            fi
+            [[ $(../../journal --resume .base 4096 "$variant" append 4097 4096 4096) == 4097 ]] || exit 1
+            [[ $(wc -c < 4097.entry) -eq 26 ]] || exit 1
+        )
+    done
+    for variant in B C; do
+        { cat expected; echo "4097 4096 4096 $variant"; } > expected-branch
+        (cd "$variant" && ../../journal --resume .base 4096) | cmp - expected-branch
+    done
+    ../journal --mapped packed 4096 | cmp - expected
     echo "$PWD"
 fi
