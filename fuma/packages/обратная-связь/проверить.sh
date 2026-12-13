@@ -12,9 +12,11 @@ if [[ -n $scratch ]]; then
         bash "$here/../../../Приложения/FUMA/Операторы/Лингвистика/Транслитерация-строки/скомпилировать.sh" \
             "$(dirname "$probe")" "$scratch/${graph##*/}" "$graph"
     }
+    if [[ ${2:-} != --повтор ]]; then
     for graph in "$here/самовложение.json" "$here/делегировать.json" "$here/принять-событие.json" "$here/развить-журнал.json" "$here/../текстовый-буфер/границы-правки.json" "$here/продолжить-журнал.json" "$here/активация.json" "$order" "$navigation"; do
         compile_graph "$graph"
     done
+    fi
 fi
 step() {
     local input expected actual
@@ -28,6 +30,57 @@ step() {
     fi
     printf '%s\n' "$expected"
 }
+# Состояния открытой цепи, свободного хвоста и ожидающей записи.
+journal_cases=('0 true true 0' '0 true false 19' '0 false false -1' '0 false true -2' \
+    '-1 false false -1' '-1 true true -2' '7 false false 7' '7 true false -2' '7 true true -2' '-2 false false -2')
+expression='."шаги"[0]."аргументы"."граф"."результат"'
+digest_file() {
+    shasum -a 256 < "$1" | cut -d' ' -f1
+}
+check_version() {
+    local program=$1 example state input result expected actual
+    outcomes=()
+    expectations=()
+    for example in "${journal_cases[@]}" '-3 false false -2' '-99 false false -2'; do
+        read -r state input result expected <<< "$example"
+        actual=$(step "$program" <<< "{\"состояние\":$state,\"ввод\":$input,\"результат\":$result,\"адрес\":19}") || return 1
+        outcomes+=("$actual")
+        expectations+=("$expected")
+    done
+    signature=$(printf '%s\n' "${outcomes[@]}" | jq -sc .)
+    target=$(printf '%s\n' "${expectations[@]}" | jq -sc .)
+}
+if [[ ${2:-} == --повтор ]]; then
+    [[ $# == 5 && $4 == /* && $5 =~ ^[0-9a-f]{64}$ ]] || exit 2
+    record="$4/ссылки.json"
+    [[ -f $record && ! -L $record ]] || exit 3
+    cp "$record" "$scratch/квитанция.json"
+    record="$scratch/квитанция.json"
+    [[ $(digest_file "$record") == "$5" ]] || exit 3
+    source_hash=$(digest_file "$here/продолжить-журнал.json")
+    jq -e --arg h "$source_hash" '."снимок"==[0,$h] and ."программа"==$h and ."отпечаток"==$h and ."ревизия"==0 and ."отбор"==true' "$record" >/dev/null || exit 3
+    id=$(jq -er '."кандидат"' "$record")
+    [[ $id =~ ^[0-9a-f]{64}$ && $id != "$source_hash" ]] || exit 3
+    file="$4/исходники/$id.json"
+    [[ -f $file && ! -L $file ]] || exit 4
+    mkdir "$scratch/исходники"
+    restored="$scratch/исходники/восстановлено.json"
+    cp "$file" "$restored"
+    [[ $(digest_file "$restored") == "$id" ]] || exit 4
+    develop="$here/развить-журнал.json"
+    compile_graph "$develop"
+    selected=$(step "$develop" < "$record")
+    [[ $selected == "\"$id\"" ]] || exit 5
+    compile_graph "$restored"
+    check_version "$restored"
+    [[ $signature == "$target" ]] || exit 6
+    jq -e --argjson actual "$signature" '."наблюдение"==$actual and ."ожидание"==$actual' "$record" >/dev/null || exit 6
+    tree=$(jq -c "$expression" "$restored")
+    next=$(step "$develop" <<< "{\"программа\":$tree,\"отбор\":false,\"наблюдение\":$signature,\"ожидание\":$target}")
+    [[ $tree == "$next" ]] || exit 7
+    printf '%s\n' "$id"
+    exit 0
+fi
 delegate() {
     step "$here/делегировать.json" <<< "[$1,$2]"
 }
@@ -139,9 +192,6 @@ done <<'CASES'
 [[1,2,3],[0,2,7]] [0,3,3]
 CASES
 
-# Состояния открытой цепи, свободного хвоста и ожидающей записи.
-journal_cases=('0 true true 0' '0 true false 19' '0 false false -1' '0 false true -2' \
-    '-1 false false -1' '-1 true true -2' '7 false false 7' '7 true false -2' '7 true true -2' '-2 false false -2')
 for example in "${journal_cases[@]}"; do
     read -r state input result expected <<< "$example"
     actual=$(step "$here/продолжить-журнал.json" <<EOF
@@ -155,7 +205,6 @@ if [[ -n $scratch ]]; then
     mkdir "$scratch/исходники"
     develop="$here/развить-журнал.json"
     current="$here/продолжить-журнал.json"
-    expression='."шаги"[0]."аргументы"."граф"."результат"'
     observe() {
         step "$1" <<< '{"состояние":-3,"ввод":false,"результат":false,"адрес":19}'
     }
@@ -180,20 +229,13 @@ if [[ -n $scratch ]]; then
         proposal=$(step "$develop" <<< "{\"программа\":$original,\"отбор\":false,\"наблюдение\":$observation,\"ожидание\":-2,\"граница\":$bound}")
         candidate="$scratch/исходники/вариант-$bound.json"
         jq --argjson ast "$proposal" "$expression = \$ast" "$source_program" > "$candidate"
+        candidate_hash=$(digest_file "$candidate")
+        mv "$candidate" "$scratch/исходники/$candidate_hash.json"
+        candidate="$scratch/исходники/$candidate_hash.json"
         compile_graph "$candidate"
-        outcomes=()
-        expectations=()
-        for example in "${journal_cases[@]}" '-3 false false -2' '-99 false false -2'; do
-            read -r state input result expected <<< "$example"
-            actual=$(step "$candidate" <<< "{\"состояние\":$state,\"ввод\":$input,\"результат\":$result,\"адрес\":19}")
-            outcomes+=("$actual")
-            expectations+=("$expected")
-        done
-        signature=$(printf '%s\n' "${outcomes[@]}" | jq -sc .)
-        target=$(printf '%s\n' "${expectations[@]}" | jq -sc .)
+        check_version "$candidate"
         active=$(jq -c "$expression" "$current")
         digest=$(shasum -a 256 < "$current" | cut -d' ' -f1)
-        candidate_hash=$(shasum -a 256 < "$candidate" | cut -d' ' -f1)
         selection=$(jq -cn --arg program "$digest" --arg proposal "$candidate_hash" --argjson clone "$clone" \
             --argjson revision "$revision" --arg digest "$digest" --arg source "$source_hash" \
             --argjson actual "$signature" --argjson target "$target" \
@@ -228,6 +270,20 @@ if [[ -n $scratch ]]; then
     [[ $observed == -2 ]]
     repeated=$(step "$develop" <<< "{\"программа\":$chosen,\"отбор\":false,\"наблюдение\":$observed,\"ожидание\":-2,\"граница\":-2}")
     [[ $repeated == "$chosen" ]]
+    receipt_hash=$(digest_file "$scratch/ссылки.json")
+    resumed=$(bash "$here/проверить.sh" "$probe" --повтор "$scratch/повтор" "$scratch" "$receipt_hash")
+    [[ $resumed == "$(digest_file "$current")" ]] || exit 1
+    bad="$scratch/подмена"
+    mkdir -p "$bad/исходники"
+    cp "$scratch/ссылки.json" "$bad/ссылки.json"
+    cp "$source_program" "$bad/исходники/$resumed.json"
+    for status in 4 3; do
+        code=0
+        bash "$here/проверить.sh" "$probe" --повтор "$bad/запуск-$status" "$bad" "$receipt_hash" || code=$?
+        [[ $code == "$status" ]] || exit 1
+        printf ' ' >> "$bad/ссылки.json"
+    done
+    echo 'FUMA: холодный повтор и отказ при подмене программы или квитанции'
     echo 'FUMA: регрессия отклонена, исправление принято, повтор устойчив'
 fi
 
