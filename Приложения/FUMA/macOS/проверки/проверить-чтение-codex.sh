@@ -1,30 +1,43 @@
 #!/bin/bash
 set -euo pipefail
-[[ ( $# == 2 || ( $# == 3 && ( $3 == --codex || $3 == --выбор-codex ) ) ) && $1 == /*.app && $2 == /* && ! -e $2 && ! -L $2 ]] || exit 2
+[[ ( $# == 2 || ( $# == 3 && ( $3 == --codex || $3 == --выбор-codex || $3 == --цель-codex ) ) ) && $1 == /*.app && $2 == /* && ! -e $2 && ! -L $2 ]] || exit 2
 /usr/bin/codesign --verify --deep --strict "$1"
 mkdir "$2"
 probe=$(cd "$2" && pwd -P)
 compare_input() {
-    local history=$1 edge=$2 receipt hash
+    local history=$1 edge=$2 receipt hash goal=${3:-}
     receipt="$history/холст-00000000000000000001.json"
     hash=$(jq -er --arg edge "$edge" '."квитанцияМодели" |
         select(."предыдущийПуть"==["редактор"] and ."путьЧтения"==["редактор",$edge]) |
         ."sha256Входа"|ltrimstr("sha256:")' "$receipt")
-    jq -ceS --arg edge "$edge" '.messages | map(
+    jq -ceS --arg edge "$edge" --arg goal "$goal" '.messages | map(
         if .role=="system" and (.content | startswith("{")) then
           .content |= (fromjson | select(."путьЧтения"==["редактор",$edge]) |
-            ."предыдущееЧтение"."наблюдение" |= (fromjson | select(."связи"=={($edge):"c"}) | del(."связи")) |
+            ."предыдущееЧтение"."наблюдение" |= (fromjson |
+              if $goal=="" then select(."связи"=={($edge):"c"}) | del(."связи")
+              else select(."связи"=={"полотно":"c","хронология":"h"}) end) |
+            if $goal=="" then . else
+              select((."наблюдение"|fromjson|."значение") ==
+                (if $edge=="полотно" then {"редакция":0,"формат":"пусто"}
+                 else {"последняяРедакцияХолста":0,"последняяРедакцияВвода":3} end)) |
+              del(."наблюдение") end |
             del(."путьЧтения"))
         else . end) | select(any(.[]; .content | objects | has("предыдущееЧтение")))' "$history/ресурс-холста-$hash"
 }
-if [[ ${3:-} == --выбор-codex ]]; then
-    # Варианты отличаются только именем ребра в снимке. Подсказка не содержит ответа.
-    for edge in север запад; do
+if [[ ${3:-} == --выбор-codex || ${3:-} == --цель-codex ]]; then
+    edges=(север запад)
+    if [[ $3 == --цель-codex ]]; then edges=(полотно хронология); fi
+    for edge in "${edges[@]}"; do
+        goal=''
+        case $edge in
+            полотно) goal='Выбери путь к источнику формата изображения. Верни команду чтения даже если значение уже известно.' ;;
+            хронология) goal='Выбери путь к источнику сведений о последовательности редакций. Верни команду чтения даже если значение уже известно.' ;;
+        esac
         trial="$probe/$edge"
         mkdir "$trial" "$trial/live"
         ditto "$1" "$trial/FUMA.app"
         graph="$trial/FUMA.app/Contents/Resources/fuma/packages/переход-сцены/контекст-агента.json"
-        jq -e --arg edge "$edge" '."шаги"[0]."аргументы"."граф"."результат" |= (
+        jq -e --arg edge "$edge" --arg goal "$goal" '."шаги"[0]."аргументы"."граф"."результат" |= (
             ."снимок"."узлы".r."связи" = {($edge):"c"} |
             .messages[2].content."чтение" as $read |
             select($read[0]=="если" and $read[2][0]=="если") |
@@ -35,17 +48,29 @@ if [[ ${3:-} == --выбор-codex ]]; then
             .messages[2].content."чтение"[3] =
                 "Перед рисованием проверь формат по единственной связи редактора. Сначала верни только FUMAREAD [\"редактор\"]. Затем продолжи путь по имени связи из наблюдения через FUMAREAD. После второго чтения нарисуй запрошенный прямоугольник." |
             .messages[2].content."чтение"[2][3] =
-                "Верни только FUMAREAD и JSON-массив из двух имён. Добавь к предыдущему пути единственное имя из поля связи текущего наблюдения. Используй ключ, а не адрес узла.")' "$graph" > "$trial/граф"
+                "Верни только FUMAREAD и JSON-массив из двух имён. Добавь к предыдущему пути единственное имя из поля связи текущего наблюдения. Используй ключ, а не адрес узла." |
+            if $goal!="" then
+                ."снимок"."узлы".r."связи" = {"полотно":"c","хронология":"h"} |
+                .messages[3].content[3][2] = $goal |
+                .messages[2].content."чтение"[3] = "Сначала верни только FUMAREAD [\"редактор\"]." |
+                .messages[2].content."чтение"[2][3] =
+                    "Выбери по цели одну из связей наблюдения. Добавь её имя к пути. Верни только FUMAREAD и JSON-массив двух имён через пробел."
+            else . end)' "$graph" > "$trial/граф"
+        if [[ -n $goal ]]; then
+            jq -ceS --arg goal "$goal" '."шаги"[0]."аргументы"."граф"."результат".messages[3].content[3][2]
+                |= (select(.==$goal) | "цель")' "$trial/граф" > "$trial/условия"
+        fi
         mv "$trial/граф" "$graph"
         codesign --force --sign - "$trial/FUMA.app"
         codesign --verify --deep --strict "$trial/FUMA.app"
         "$trial/FUMA.app/Contents/MacOS/fum-text-window" --проверить-рисунок-codex --история "$trial/live" > "$trial/stdout"
         printf 'FUMA:UNIX:CANVAS:DRAW:OK\n' | cmp - "$trial/stdout"
-        compare_input "$trial/live" "$edge" > "$trial/сообщения"
+        compare_input "$trial/live" "$edge" "$goal" > "$trial/сообщения"
         "$1/Contents/MacOS/fum-text-window" --проверить-рисунок-агента-fumos-unix --история "$trial/live" | cmp - "$trial/stdout"
         echo "Codex выбрал связь $edge"
     done
-    cmp "$probe/север/сообщения" "$probe/запад/сообщения"
+    if [[ $3 == --цель-codex ]]; then cmp "$probe/полотно/условия" "$probe/хронология/условия"; fi
+    cmp "$probe/${edges[0]}/сообщения" "$probe/${edges[1]}/сообщения"
     exit 0
 fi
 app="$probe/FUMA.app"
