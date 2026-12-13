@@ -883,7 +883,7 @@ func отправить(_ запрос: Запрос, _ результат: Resu
         try обработать("Foundation.URLComponents.fragment(URLComponents)") { _ in throw ПамятьAPI.Отказ.имя }
     }
     if #available(macOS 27.3, *) {
-        try выполнитьИзменение(&память, "Foundation.URLComponents.percentEncodedUser(URLComponents,String?) set", { $0.percentEncodedUser = $1 } as @Sendable (inout URLComponents, String?) -> Void)
+        try выполнитьИзменение(&память, "Foundation.URLComponents.percentEncodedUser(URLComponents,String?) set", { if let value = $1, !({ (value: String, level: UInt8) -> Bool in let classes: [UInt8] = [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,0,0,1,5,1,1,1,1,1,1,1,1,1,3,2,2,2,2,2,2,2,2,2,2,1,1,0,1,0,4,3,2,2,2,2,2,2,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,0,0,0,0,1,0,2,2,2,2,2,2,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,0,0,0,1,0]; var remaining = 0; for byte in value.utf8 { guard byte < 128 else { return false }; let kind = classes[Int(byte)]; if remaining > 0 { guard kind == 2 else { return false }; remaining -= 1 } else if kind == 5 { remaining = 2 } else if kind == 0 || kind > level { return false } }; return remaining == 0 })(value, 2) { throw NSError(domain: "FUMA.URLComponents", code: 3) }; $0.percentEncodedUser = $1 } as @Sendable (inout URLComponents, String?) throws -> Void)
     } else {
         try обработать("Foundation.URLComponents.percentEncodedUser(URLComponents,String?) set") { _ in throw ПамятьAPI.Отказ.имя }
     }
@@ -893,7 +893,7 @@ func отправить(_ запрос: Запрос, _ результат: Resu
         try обработать("Foundation.URLComponents.percentEncodedUser(URLComponents)") { _ in throw ПамятьAPI.Отказ.имя }
     }
     if #available(macOS 27.3, *) {
-        try выполнитьИзменение(&память, "Foundation.URLComponents.percentEncodedPassword(URLComponents,String?) set", { $0.percentEncodedPassword = $1 } as @Sendable (inout URLComponents, String?) -> Void)
+        try выполнитьИзменение(&память, "Foundation.URLComponents.percentEncodedPassword(URLComponents,String?) set", { if let value = $1, !({ (value: String, level: UInt8) -> Bool in let classes: [UInt8] = [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,0,0,1,5,1,1,1,1,1,1,1,1,1,3,2,2,2,2,2,2,2,2,2,2,1,1,0,1,0,4,3,2,2,2,2,2,2,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,0,0,0,0,1,0,2,2,2,2,2,2,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,0,0,0,1,0]; var remaining = 0; for byte in value.utf8 { guard byte < 128 else { return false }; let kind = classes[Int(byte)]; if remaining > 0 { guard kind == 2 else { return false }; remaining -= 1 } else if kind == 5 { remaining = 2 } else if kind == 0 || kind > level { return false } }; return remaining == 0 })(value, 2) { throw NSError(domain: "FUMA.URLComponents", code: 3) }; $0.percentEncodedPassword = $1 } as @Sendable (inout URLComponents, String?) throws -> Void)
     } else {
         try обработать("Foundation.URLComponents.percentEncodedPassword(URLComponents,String?) set") { _ in throw ПамятьAPI.Отказ.имя }
     }
@@ -903,7 +903,7 @@ func отправить(_ запрос: Запрос, _ результат: Resu
         try обработать("Foundation.URLComponents.percentEncodedPassword(URLComponents)") { _ in throw ПамятьAPI.Отказ.имя }
     }
     if #available(macOS 27.3, *) {
-        try выполнитьИзменение(&память, "Foundation.URLComponents.percentEncodedPath(URLComponents,String) set", { $0.percentEncodedPath = $1 } as @Sendable (inout URLComponents, String) -> Void)
+        try выполнитьИзменение(&память, "Foundation.URLComponents.percentEncodedPath(URLComponents,String) set", { if !({ (value: String, level: UInt8) -> Bool in let classes: [UInt8] = [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,0,0,1,5,1,1,1,1,1,1,1,1,1,3,2,2,2,2,2,2,2,2,2,2,1,1,0,1,0,4,3,2,2,2,2,2,2,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,0,0,0,0,1,0,2,2,2,2,2,2,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,0,0,0,1,0]; var remaining = 0; for byte in value.utf8 { guard byte < 128 else { return false }; let kind = classes[Int(byte)]; if remaining > 0 { guard kind == 2 else { return false }; remaining -= 1 } else if kind == 5 { remaining = 2 } else if kind == 0 || kind > level { return false } }; return remaining == 0 })($1, 3) { throw NSError(domain: "FUMA.URLComponents", code: 3) }; $0.percentEncodedPath = $1 } as @Sendable (inout URLComponents, String) throws -> Void)
     } else {
         try обработать("Foundation.URLComponents.percentEncodedPath(URLComponents,String) set") { _ in throw ПамятьAPI.Отказ.имя }
     }
@@ -913,7 +913,7 @@ func отправить(_ запрос: Запрос, _ результат: Resu
         try обработать("Foundation.URLComponents.percentEncodedPath(URLComponents)") { _ in throw ПамятьAPI.Отказ.имя }
     }
     if #available(macOS 27.3, *) {
-        try выполнитьИзменение(&память, "Foundation.URLComponents.percentEncodedQuery(URLComponents,String?) set", { $0.percentEncodedQuery = $1 } as @Sendable (inout URLComponents, String?) -> Void)
+        try выполнитьИзменение(&память, "Foundation.URLComponents.percentEncodedQuery(URLComponents,String?) set", { if let value = $1, !({ (value: String, level: UInt8) -> Bool in let classes: [UInt8] = [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,0,0,1,5,1,1,1,1,1,1,1,1,1,3,2,2,2,2,2,2,2,2,2,2,1,1,0,1,0,4,3,2,2,2,2,2,2,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,0,0,0,0,1,0,2,2,2,2,2,2,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,0,0,0,1,0]; var remaining = 0; for byte in value.utf8 { guard byte < 128 else { return false }; let kind = classes[Int(byte)]; if remaining > 0 { guard kind == 2 else { return false }; remaining -= 1 } else if kind == 5 { remaining = 2 } else if kind == 0 || kind > level { return false } }; return remaining == 0 })(value, 4) { throw NSError(domain: "FUMA.URLComponents", code: 3) }; $0.percentEncodedQuery = $1 } as @Sendable (inout URLComponents, String?) throws -> Void)
     } else {
         try обработать("Foundation.URLComponents.percentEncodedQuery(URLComponents,String?) set") { _ in throw ПамятьAPI.Отказ.имя }
     }
@@ -923,7 +923,7 @@ func отправить(_ запрос: Запрос, _ результат: Resu
         try обработать("Foundation.URLComponents.percentEncodedQuery(URLComponents)") { _ in throw ПамятьAPI.Отказ.имя }
     }
     if #available(macOS 27.3, *) {
-        try выполнитьИзменение(&память, "Foundation.URLComponents.percentEncodedFragment(URLComponents,String?) set", { $0.percentEncodedFragment = $1 } as @Sendable (inout URLComponents, String?) -> Void)
+        try выполнитьИзменение(&память, "Foundation.URLComponents.percentEncodedFragment(URLComponents,String?) set", { if let value = $1, !({ (value: String, level: UInt8) -> Bool in let classes: [UInt8] = [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,0,0,1,5,1,1,1,1,1,1,1,1,1,3,2,2,2,2,2,2,2,2,2,2,1,1,0,1,0,4,3,2,2,2,2,2,2,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,0,0,0,0,1,0,2,2,2,2,2,2,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,0,0,0,1,0]; var remaining = 0; for byte in value.utf8 { guard byte < 128 else { return false }; let kind = classes[Int(byte)]; if remaining > 0 { guard kind == 2 else { return false }; remaining -= 1 } else if kind == 5 { remaining = 2 } else if kind == 0 || kind > level { return false } }; return remaining == 0 })(value, 4) { throw NSError(domain: "FUMA.URLComponents", code: 3) }; $0.percentEncodedFragment = $1 } as @Sendable (inout URLComponents, String?) throws -> Void)
     } else {
         try обработать("Foundation.URLComponents.percentEncodedFragment(URLComponents,String?) set") { _ in throw ПамятьAPI.Отказ.имя }
     }

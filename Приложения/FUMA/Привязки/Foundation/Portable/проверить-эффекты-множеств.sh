@@ -4,7 +4,7 @@ if [[ ${2:-} == --сверить-отказы ]]; then
     [[ $# == 2 ]] || exit 2
     sha=(shasum -a 256)
     if command -v sha256sum >/dev/null; then sha=(sha256sum); fi
-    if [[ ! -f $1 || $("${sha[@]}" < "$1" | cut -d' ' -f1) != 4c44749f30d5a2c30b760b11f3876dc2f3df4d73d20c052e172473662844518f ]]; then
+    if [[ ! -f $1 || $("${sha[@]}" < "$1" | cut -d' ' -f1) != 3e45917051a7e8607615ffef7c1680d28820d4d0888612a1168295728381f34d ]]; then
         echo "Не совпали описания отказов: $1" >&2
         exit 65
     fi
@@ -20,9 +20,11 @@ if [[ $family == --границы-url ]]; then
     translated=${1:?Нужен перевод типов}
     shift
     inputs="$dir/проверка.jsonl"
+    fields='["104","106","108","110","112"]'
     if [[ $translated == --пары ]]; then
-        jq -cse '[.[] | select(.id=="86" or .id=="92") |
-          [."операция", (if .id=="86" then "FUMA.URLComponents.1" else "FUMA.URLComponents.2" end)]] | select(length==2)' "$inputs"
+        jq -cse --argjson fields "$fields" '[.[] | select(.id=="86" or .id=="92" or (.id | IN($fields[]))) |
+          [."операция", ("FUMA.URLComponents." + (if .id=="86" then "1" elif .id=="92" then "2" else "3" end))]] |
+          select(length==7)' "$inputs"
         exit
     fi
     проверить_url(){
@@ -38,7 +40,20 @@ if [[ $family == --границы-url ]]; then
     }
     проверить_url "$@" "$fum" --поток-нативных-вызовов
     проверить_url "$@" "$translated"
-    echo "URLComponents 412/412 OK"
+    проверить_кодировку(){
+        jq -c --argjson fields "$fields" '
+          if .id=="96" then ."аргументы"."2"=("secret"|tojson)
+          elif (.id | IN($fields[])) then ."аргументы"."2"=("ok%GG"|tojson) else . end' "$inputs" |
+          "$@" | jq -cS 'del(."процесс")' |
+          cmp - <(jq -cS --argjson fields "$fields" '
+            if (.id | IN($fields[])) then {id,"ошибка":"ошибка-api","сбой":{"домен":"FUMA.URLComponents","код":3}}
+            elif .id=="97" or .id=="107" then ."результат"=("secret"|tojson)
+            elif .id=="114" or .id=="116" then ."результат" |= sub("reader@";"reader:secret@")
+            else . end' "$dir/ожидание.jsonl")
+    }
+    проверить_кодировку "$@" "$fum" --поток-нативных-вызовов
+    проверить_кодировку "$@" "$translated"
+    echo "URLComponents 2 × 412/412 OK"
     exit
 fi
 if [[ $family == --интервалы ]]; then

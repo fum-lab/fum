@@ -58,3 +58,34 @@ if [[ ${3:-поле} == адрес ]]; then
     jq 'map(select(.["ожидание"]["отказ"]==null))' "$dir/адреса.json" |
       xcrun swift -swift-version 6 -strict-concurrency=complete -warnings-as-errors "$dir/сверка.swift"
 fi
+if [[ ${3:-поле} == поле ]]; then
+    catalog="$dir/../../../Приложения/FUMA/macOS/Sources/ИсполнениеОператора/КаталогAPI.swift"
+    node "$dir/защита-swift.mjs" > "$work/защита.inc"
+    sed -n '/Начало выпуска защиты URL/,/Конец выпуска защиты URL/p; /Начало регистраций полей URL/,/Конец регистраций полей URL/p' "$catalog" |
+        cmp - "$work/защита.inc"
+    {
+        echo 'enum Проверка {'
+        sed -n '/private static func допускаетURL/,/^    }$/p' "$work/защита.inc"
+        cat <<'SWIFT'
+    static func проверить() {
+        var count = 0
+        while let line = readLine() {
+            let parts = line.split(separator: " ", omittingEmptySubsequences: false)
+            let bytes = parts[2].split(separator: ",").map { UInt8($0)! }
+            let value = String(decoding: bytes, as: UTF8.self)
+            precondition(допускаетURL(value, UInt8(parts[0])!) == (parts[1] == "true"), line)
+            count += 1
+        }
+        precondition(count > 0)
+        print(count)
+    }
+}
+Проверка.проверить()
+SWIFT
+    } > "$work/допуск.swift"
+    jq -r '.[] | ."вход" as $i |
+        select($i."поле"!="хост" and all($i."байты"[]; .>=0 and .<=255)) |
+        [({"пользователь":2,"пароль":2,"путь":3,"запрос":4,"фрагмент":4}[$i."поле"]),
+        (."ожидание"."отказ"==null), ($i."байты"|join(","))] | join(" ")' "$work/случаи.json" |
+        xcrun swift -swift-version 6 -strict-concurrency=complete -warnings-as-errors "$work/допуск.swift"
+fi

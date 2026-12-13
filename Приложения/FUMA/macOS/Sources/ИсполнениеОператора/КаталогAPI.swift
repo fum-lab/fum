@@ -222,7 +222,7 @@ struct КаталогAPI: Sendable {
 
         static let schemeURL = "{ if let value = $1 { let letter = { (byte: UInt8) in (65...90).contains(byte) || (97...122).contains(byte) }; guard let first = value.utf8.first, letter(first), value.utf8.dropFirst().allSatisfy({ letter($0) || (48...57).contains($0) || [43, 45, 46].contains($0) }) else { throw POSIXError(.EINVAL) } }; $0.scheme = $1 } as @Sendable (inout URLComponents, String?) throws -> Void"
         static let portURL = "{ if let value = $1, value < 0 { throw POSIXError(.ERANGE) }; $0.port = $1 } as @Sendable (inout URLComponents, Int?) throws -> Void"
-        case записьСхемыURL, записьПортаURL
+        case записьСхемыURL, записьПортаURL, записьКодировкиURL
         case созданиеИнтервала, записьИнтервала
 
         static func защитаИнтервала(_ имя: String, _ тип: String, _ выражение: String, изменяет: Bool) -> String? {
@@ -245,6 +245,8 @@ struct КаталогAPI: Sendable {
 
         var отказы: [String: String] {
             switch self {
+            case .записьКодировкиURL:
+                return ["состояние": "проверка-кодировки-URL", "FUMA.URLComponents.3": "неверная-кодировка-URL"]
             case .записьСхемыURL:
                 return ["состояние": "проверка-схемы-URL", "FUMA.URLComponents.1": "неверная-схема-URL"]
             case .записьПортаURL:
@@ -413,7 +415,7 @@ struct КаталогAPI: Sendable {
                 признаки = ("чистая", "нет", "нет", "сохранённые-свойства-ресурса-URL")
             case .компонентыURL:
                 признаки = ("чистая", "нет", "нет", "явные-компоненты-URL")
-            case .записьСхемыURL, .записьПортаURL, .изменениеКомпонентовURL, .схемаURL, .портURL, .кодировкаURL:
+            case .записьКодировкиURL, .записьСхемыURL, .записьПортаURL, .изменениеКомпонентовURL, .схемаURL, .портURL, .кодировкаURL:
                 признаки = ("нечистая", "нет", "изменение-первого-аргумента", "изменение-компонентов-URL")
             case .разборURL:
                 признаки = ("нечистая", "условное-чтение-файловой-системы", "нет", "разрешение-файловой-ссылки-URL")
@@ -2018,6 +2020,26 @@ static func обзорКандидатовLinux() throws -> Data {
         функции[имя] = { память, аргументы in try await память.ожидать(аргументы, функция, операция: имя) }
     }
 
+    // Начало выпуска защиты URL из поле.json
+    private static func допускаетURL(_ value: String, _ level: UInt8) -> Bool {
+        let classes: [UInt8] = [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,0,0,1,5,1,1,1,1,1,1,1,1,1,3,2,2,2,2,2,2,2,2,2,2,1,1,0,1,0,4,3,2,2,2,2,2,2,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,0,0,0,0,1,0,2,2,2,2,2,2,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,0,0,0,1,0];
+        var remaining = 0;
+        for byte in value.utf8 {
+            guard byte < 128 else { return false };
+            let kind = classes[Int(byte)];
+            if remaining > 0 {
+                guard kind == 2 else { return false };
+                remaining -= 1
+            } else if kind == 5 {
+                remaining = 2
+            } else if kind == 0 || kind > level {
+                return false
+            }
+        };
+        return remaining == 0
+    }
+    private static let кодПроверкиURL = #"{ (value: String, level: UInt8) -> Bool in let classes: [UInt8] = [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,0,0,1,5,1,1,1,1,1,1,1,1,1,3,2,2,2,2,2,2,2,2,2,2,1,1,0,1,0,4,3,2,2,2,2,2,2,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,0,0,0,0,1,0,2,2,2,2,2,2,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,0,0,0,1,0]; var remaining = 0; for byte in value.utf8 { guard byte < 128 else { return false }; let kind = classes[Int(byte)]; if remaining > 0 { guard kind == 2 else { return false }; remaining -= 1 } else if kind == 5 { remaining = 2 } else if kind == 0 || kind > level { return false } }; return remaining == 0 }"#
+    // Конец выпуска защиты URL
     mutating func добавитьИзменение<Первый: Sendable, each Вход: Sendable, Выход: Sendable>(
         _ имя: String, _ тип: String, _ выражение: String,
         _ функция: @escaping @Sendable (inout Первый, repeat each Вход) throws -> Выход, импорт: String? = nil, зависимости: [String] = [],
@@ -2025,6 +2047,58 @@ static func обзорКандидатовLinux() throws -> Data {
     ) {
         if имя.hasPrefix("Foundation.URLComponents."), тип == "Void",
            Эффект.определить(имя, тип, выражение, изменяет: true) == .изменениеКомпонентовURL {
+            // Начало регистраций полей URL
+            if имя == "Foundation.URLComponents.percentEncodedUser(URLComponents,String?) set" {
+                let задать: @Sendable (inout URLComponents, String?) throws -> Void = { url, value in
+                    if let value, !Self.допускаетURL(value, 2) { throw NSError(domain: "FUMA.URLComponents", code: 3) }
+                    url.percentEncodedUser = value
+                }
+                let код = "{ if let value = $1, !(\(Self.кодПроверкиURL))(value, 2) { throw NSError(domain: \"FUMA.URLComponents\", code: 3) }; $0.percentEncodedUser = $1 } as @Sendable (inout URLComponents, String?) throws -> Void"
+                добавитьИзменение(имя, тип, код, задать, импорт: импорт, зависимости: зависимости, главныйАктор: false, начинаяСMacOS: начинаяСMacOS, условиеApple: условиеApple)
+                эффекты[имя] = .записьКодировкиURL
+                return
+            }
+            if имя == "Foundation.URLComponents.percentEncodedPassword(URLComponents,String?) set" {
+                let задать: @Sendable (inout URLComponents, String?) throws -> Void = { url, value in
+                    if let value, !Self.допускаетURL(value, 2) { throw NSError(domain: "FUMA.URLComponents", code: 3) }
+                    url.percentEncodedPassword = value
+                }
+                let код = "{ if let value = $1, !(\(Self.кодПроверкиURL))(value, 2) { throw NSError(domain: \"FUMA.URLComponents\", code: 3) }; $0.percentEncodedPassword = $1 } as @Sendable (inout URLComponents, String?) throws -> Void"
+                добавитьИзменение(имя, тип, код, задать, импорт: импорт, зависимости: зависимости, главныйАктор: false, начинаяСMacOS: начинаяСMacOS, условиеApple: условиеApple)
+                эффекты[имя] = .записьКодировкиURL
+                return
+            }
+            if имя == "Foundation.URLComponents.percentEncodedPath(URLComponents,String) set" {
+                let задать: @Sendable (inout URLComponents, String) throws -> Void = { url, value in
+                    if !Self.допускаетURL(value, 3) { throw NSError(domain: "FUMA.URLComponents", code: 3) }
+                    url.percentEncodedPath = value
+                }
+                let код = "{ if !(\(Self.кодПроверкиURL))($1, 3) { throw NSError(domain: \"FUMA.URLComponents\", code: 3) }; $0.percentEncodedPath = $1 } as @Sendable (inout URLComponents, String) throws -> Void"
+                добавитьИзменение(имя, тип, код, задать, импорт: импорт, зависимости: зависимости, главныйАктор: false, начинаяСMacOS: начинаяСMacOS, условиеApple: условиеApple)
+                эффекты[имя] = .записьКодировкиURL
+                return
+            }
+            if имя == "Foundation.URLComponents.percentEncodedQuery(URLComponents,String?) set" {
+                let задать: @Sendable (inout URLComponents, String?) throws -> Void = { url, value in
+                    if let value, !Self.допускаетURL(value, 4) { throw NSError(domain: "FUMA.URLComponents", code: 3) }
+                    url.percentEncodedQuery = value
+                }
+                let код = "{ if let value = $1, !(\(Self.кодПроверкиURL))(value, 4) { throw NSError(domain: \"FUMA.URLComponents\", code: 3) }; $0.percentEncodedQuery = $1 } as @Sendable (inout URLComponents, String?) throws -> Void"
+                добавитьИзменение(имя, тип, код, задать, импорт: импорт, зависимости: зависимости, главныйАктор: false, начинаяСMacOS: начинаяСMacOS, условиеApple: условиеApple)
+                эффекты[имя] = .записьКодировкиURL
+                return
+            }
+            if имя == "Foundation.URLComponents.percentEncodedFragment(URLComponents,String?) set" {
+                let задать: @Sendable (inout URLComponents, String?) throws -> Void = { url, value in
+                    if let value, !Self.допускаетURL(value, 4) { throw NSError(domain: "FUMA.URLComponents", code: 3) }
+                    url.percentEncodedFragment = value
+                }
+                let код = "{ if let value = $1, !(\(Self.кодПроверкиURL))(value, 4) { throw NSError(domain: \"FUMA.URLComponents\", code: 3) }; $0.percentEncodedFragment = $1 } as @Sendable (inout URLComponents, String?) throws -> Void"
+                добавитьИзменение(имя, тип, код, задать, импорт: импорт, зависимости: зависимости, главныйАктор: false, начинаяСMacOS: начинаяСMacOS, условиеApple: условиеApple)
+                эффекты[имя] = .записьКодировкиURL
+                return
+            }
+            // Конец регистраций полей URL
             if имя == "Foundation.URLComponents.port(URLComponents,Int?) set" {
                 let задать: @Sendable (inout URLComponents, Int?) throws -> Void = { url, порт in
                     if let порт, порт < 0 { throw NSError(domain: "FUMA.URLComponents", code: 2) }
