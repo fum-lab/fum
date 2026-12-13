@@ -335,9 +335,10 @@ cases.forEach((row, index) => {
       const entry = names.get(JSON.stringify(['проверка-перехода-leap', 1]));
       const canvas = names.get(JSON.stringify(['выбрать-лист-на-холсте', 1]));
       const chord = names.get(JSON.stringify(['аккорд-переноса-строки', 2]));
-      require(entry && canvas && chord, 'Не заданы переходы редактора, холста и аккорда для повтора');
+      const sheets = names.get(JSON.stringify(['листы-и-холст', 1]));
+      require(entry && canvas && chord && sheets, 'Не заданы переходы редактора, листов, холста и аккорда для повтора');
       test.line('LeapSheetState state;');
-      const actual = test.value('replay_leap_disk(disk, ' + input + ', ' + entry + ', ' + canvas + ', ' + chord + ', &state)');
+      const actual = test.value('replay_leap_disk(disk, ' + input + ', ' + entry + ', ' + canvas + ', ' + chord + ', ' + sheets + ', &state)');
       const expected = test.data(row.ожидание);
       test.line('if (check_leap_replay(' + actual + ', ' + expected + ') || stage_leap_snapshot(disk, '
         + actual + ', state)) return ' + (index + 1) + ';');

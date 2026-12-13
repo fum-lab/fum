@@ -10,7 +10,8 @@ keyboard="$buffer/../раскладка-клавиатуры"
 jq -n --slurpfile leap "$buffer/поиск-leap.json" --slurpfile edit "$buffer/переход.json" \
     --slurpfile route "$buffer/маршрут-клавиши.json" --slurpfile assign "$keyboard/определение.json" \
     --slurpfile canvas "$own/../../../../Приложения/FUMA/Симуляторы/ARM64/выбор-холста.json" \
-    --slurpfile chord "$buffer/аккорд-переноса-строки.json" '
+    --slurpfile chord "$buffer/аккорд-переноса-строки.json" \
+    --slurpfile sheets "$buffer/листы-и-холст.json" '
     def definition: {
         "идентификатор": .["идентификатор"], "версия": .["версия"],
         "вход": "объект", "выход": "объект", "граф": .["шаги"][0]["аргументы"]["граф"]
@@ -75,7 +76,7 @@ jq -n --slurpfile leap "$buffer/поиск-leap.json" --slurpfile edit "$buffer/
         "правила": [],
         "определения": (([$leap[0], $edit[0], $route[0], $assign[0]] | map(definition))
             + [step + {"вход": "объект", "выход": "объект", "граф": transition},
-               ($canvas[0] | definition | .["граф"]["результат"] |= {"выбранный": .}), ($chord[0] | definition)]),
+               ($canvas[0] | definition | .["граф"]["результат"] |= {"выбранный": .}), ($chord[0] | definition), ($sheets[0] | definition)]),
         "шаги": [{"оператор": "вычислить-JSON", "аргументы": {"граф": (
             sequence | .["результат"] as $sequence | .["переменные"] as $bindings |
             graph(
@@ -89,7 +90,7 @@ jq -n --slurpfile leap "$buffer/поиск-leap.json" --slurpfile edit "$buffer/
         )}}]
     }
 ' > "$output/граф-диска.json"
-jq 'del(."определения"[-2:])' "$output/граф-диска.json" > "$output/граф.json"
+jq 'del(."определения"[-3:])' "$output/граф-диска.json" > "$output/граф.json"
 
 jq -n --slurpfile commands "$keyboard/команды-leap.json" --slurpfile layout "$keyboard/латиница.json" '
     def fixture($text; $start; $end; $action; $search; $last; $left; $right; $result):
@@ -237,10 +238,53 @@ FUMA_RV64_OUTPUT="$output/аккорд-диск" bash "$own/проверить-�
     "$output/граф-диска.json" "$output/аккорд-эталоны.json" "$output/аккорд-ожидаемый-диск.raw" \
     "$output/аккорд-ввод.raw" "$output/дубликат-клавиши.raw"
 
+perl -e '
+    my $reports = pack("Q<C8", 0, 0, 0, 41, (0) x 5) . ("\0" x 16)
+        . pack("Q<L<2", 1, 200, 145)
+        . pack("Q<C8", 0, 0, 0, 40, (0) x 5) . ("\0" x 16);
+    my $journal = "FUMAINP2" . pack("Q<", length($reports) / 16) . $reports;
+    my $seed = pack("Q<3", 1, 3, 1) . join("", map { pack("Ca", 1, $_) . ("\0" x 59) } qw(A B C));
+    print $journal, "\0" x (512 - length($journal)), $seed, "\0" x (3584 - length($seed));
+' > "$output/листы-ввод.raw"
+perl -0777 -pe '
+    my $snapshot = substr($_, 512, 512);
+    substr($snapshot, 85, 3) = pack("Ca2", 2, "B\n");
+    substr($snapshot, 468, 2) = pack("C2", 3, 3);
+    substr($_, 1024, 512) = $snapshot;
+' "$output/листы-ввод.raw" > "$output/листы-ожидаемый-диск.raw"
+jq '.[-1]."ожидание"."конец" = {
+    "память": {"текст": "B\n", "номер": 3, "начало": 2, "конец": 2}, "исход": "обычный-ввод"
+} | .[-1]."ожидание"."последний" = null' "$output/эталоны.json" > "$output/листы-эталоны.json"
+cp "$output/листы-ввод.raw" "$output/несуществующий-лист.raw"
+printf '\003' | dd of="$output/несуществующий-лист.raw" bs=1 seek=512 conv=notrunc 2>/dev/null
+FUMA_RV64_OUTPUT="$output/листы-диск" bash "$own/проверить-выбор-кадра-ucd.sh" --журнал-leap \
+    "$output/граф-диска.json" "$output/листы-эталоны.json" "$output/листы-ожидаемый-диск.raw" \
+    "$output/листы-ввод.raw" "$output/несуществующий-лист.raw"
+
+saved=("$output/листы-диск"/rv64-ucd-catalog.*/повтор-1.raw)
+[[ ${#saved[@]} == 1 && -f ${saved[0]} ]]
+perl -0777 -pe '
+    my $journal = "FUMAINP2" . pack("Q<3", 1, 2, 0x451);
+    my $seed = substr($_, 1024, 512);
+    $_ = $journal . ("\0" x (512 - length($journal))) . $seed . ("\0" x 3072);
+' "${saved[0]}" > "$output/продолжение-ввод.raw"
+perl -0777 -pe '
+    my $snapshot = substr($_, 512, 512);
+    substr($snapshot, 85, 5) = pack("Ca4", 4, "B\n\xd1\x91");
+    substr($snapshot, 468, 1) = chr(5);
+    substr($_, 1024, 512) = $snapshot;
+' "$output/продолжение-ввод.raw" > "$output/продолжение-ожидаемый-диск.raw"
+jq '.[-1]."ожидание"."конец" = {
+    "память": {"текст": "B\nё", "номер": 1, "начало": 3, "конец": 3}, "исход": "обычный-ввод"
+} | .[-1]."ожидание"."последний" = null' "$output/эталоны.json" > "$output/продолжение-эталоны.json"
+FUMA_RV64_OUTPUT="$output/продолжение-диск" bash "$own/проверить-выбор-кадра-ucd.sh" --журнал-leap \
+    "$output/граф-диска.json" "$output/продолжение-эталоны.json" "$output/продолжение-ожидаемый-диск.raw" \
+    "$output/продолжение-ввод.raw" "$output/несуществующий-лист.raw"
+
 if [[ $# == 2 ]]; then
     prepared=$2
     (cd "$prepared" && shasum -c SHA256SUMS)
-    for scenario in смешанный аккорд; do
+    for scenario in смешанный аккорд листы продолжение; do
         original="$output/$scenario-ввод.raw"
         unix="$output/$scenario-unix.raw"
         apple="$output/$scenario-apple-vm.raw"

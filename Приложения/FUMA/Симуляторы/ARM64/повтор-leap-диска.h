@@ -4,7 +4,7 @@
 
 #define LEAP_KEY(key) text(key, sizeof(key) - 1)
 
-enum { LEAP_SECTOR = 512, LEAP_REPORT_SIZE = 16, LEAP_DISK_SIZE = 8 * LEAP_SECTOR };
+enum { LEAP_SECTOR = 512, LEAP_REPORT_SIZE = 16, LEAP_DISK_SIZE = 8 * LEAP_SECTOR, LEAP_SHEET_STRIDE = 61 };
 
 static uint64_t leap_disk_word(const unsigned char *bytes) {
     uint64_t value = 0;
@@ -44,7 +44,7 @@ static Value leap_hid_event(uint32_t number, uint32_t key, int pressed, uint32_t
     return event;
 }
 
-typedef struct { int visible, extended; uint32_t selection; } LeapSheetState;
+typedef struct { int visible, extended; uint32_t selection, sheet, sheet_count; } LeapSheetState;
 
 static Value leap_number(uint64_t number) {
     return (Value){(int64_t)number, 0, INT};
@@ -151,7 +151,7 @@ static int leap_canvas(Value (*canvas)(Value), uint32_t x, uint32_t y, LeapSheet
     cells[input.data] = LEAP_KEY("текст");
     cells[input.data + 1] = (Value){state->visible, 0, BOOL};
     cells[input.data + 2] = LEAP_KEY("число");
-    cells[input.data + 3] = leap_number(1);
+    cells[input.data + 3] = leap_number(state->sheet_count);
     cells[input.data + 4] = LEAP_KEY("выбранный");
     cells[input.data + 5] = leap_number(state->selection);
     cells[input.data + 6] = LEAP_KEY("строка");
@@ -159,7 +159,7 @@ static int leap_canvas(Value (*canvas)(Value), uint32_t x, uint32_t y, LeapSheet
     cells[input.data + 8] = LEAP_KEY("действие");
     cells[input.data + 9] = leap_number(action);
     Value selected = path(canvas(input), LEAP_KEY("выбранный"), 0);
-    if (failed || selected.kind != INT || selected.data < 0 || selected.data > 1) return 1;
+    if (failed || selected.kind != INT || selected.data < 0 || selected.data > state->sheet_count) return 1;
     state->selection = (uint32_t)selected.data;
     return 0;
 }
@@ -222,7 +222,10 @@ static Value leap_apply_step(Value input, Value event, Value assignment, Value (
     Value memory = path(result, LEAP_KEY("память"), 0);
     Value next_text = path(memory, LEAP_KEY("текст"), 0);
     if (failed || next_text.kind != TEXT || next_text.count > SHEET_EXTENDED_LIMIT) return invalid();
-    if (next_text.count > 60) state->extended = 1;
+    if (next_text.count >= LEAP_SHEET_STRIDE) {
+        if (state->sheet_count != 1) return invalid();
+        state->extended = 1;
+    }
     return result;
 }
 
@@ -272,18 +275,51 @@ static Value leap_disk_assignment(Value input, Value record, uint32_t number, Va
     return leap_assignment(action, number);
 }
 
+static uint32_t leap_sheet_offset(uint32_t sheet) {
+    return 24 + LEAP_SHEET_STRIDE * sheet;
+}
+
+static int leap_hide_sheet(const unsigned char *seed, Value (*sheets)(Value), Value event, LeapSheetState *state) {
+    Value list = reserve(ARRAY, state->sheet_count);
+    Value request = reserve(OBJECT, 4);
+    if (failed) return 1;
+    for (uint32_t i = 0; i < state->sheet_count; ++i) {
+        const unsigned char *sheet = seed + leap_sheet_offset(i);
+        cells[list.data + i] = text(sheet + 1, sheet[0]);
+    }
+    cells[request.data] = LEAP_KEY("событие");
+    cells[request.data + 1] = event;
+    cells[request.data + 2] = LEAP_KEY("листы");
+    cells[request.data + 3] = list;
+    cells[request.data + 4] = LEAP_KEY("лист");
+    cells[request.data + 5] = leap_number(state->sheet);
+    cells[request.data + 6] = LEAP_KEY("текст");
+    cells[request.data + 7] = (Value){state->visible, 0, BOOL};
+    Value result = sheets(request);
+    Value visible = path(result, LEAP_KEY("текст"), 0);
+    if (failed || visible.kind != BOOL) return 1;
+    state->visible = (int)visible.data;
+    return 0;
+}
+
 static Value replay_leap_disk(const unsigned char *disk, Value input, Value (*step)(Value), Value (*canvas)(Value),
-                              Value (*chord)(Value), LeapSheetState *state) {
+                              Value (*chord)(Value), Value (*sheets)(Value), LeapSheetState *state) {
     uint64_t reports = leap_disk_word(disk + 8);
     if (!same_text(text(disk, 8), LEAP_KEY("FUMAINP2")) || !reports || reports > 30 ||
         !leap_disk_zeroes(disk + 3 * LEAP_SECTOR, LEAP_DISK_SIZE - 3 * LEAP_SECTOR)) return invalid();
 
     const unsigned char *seed = disk + LEAP_SECTOR;
-    if (leap_disk_word(seed) != 0 || leap_disk_word(seed + 8) != 1 || leap_disk_word(seed + 16) > 1 ||
-        seed[SHEET_EXTENDED_OFFSET] > 1 || (!seed[SHEET_EXTENDED_OFFSET] && seed[24] > 60)) return invalid();
-    if (seed[CANVAS_SELECTION_OFFSET] > 1) return invalid();
-    *state = (LeapSheetState){seed[16], seed[SHEET_EXTENDED_OFFSET], seed[CANVAS_SELECTION_OFFSET]};
-    Value original = text(seed + 25, seed[24]);
+    uint64_t active = leap_disk_word(seed), total = leap_disk_word(seed + 8);
+    if (!total || total > CANVAS_SHEET_LIMIT || active >= total || leap_disk_word(seed + 16) > 1 ||
+        seed[SHEET_EXTENDED_OFFSET] > 1 || (seed[SHEET_EXTENDED_OFFSET] && total != 1) ||
+        seed[CANVAS_SELECTION_OFFSET] > total) return invalid();
+    uint32_t limit = seed[SHEET_EXTENDED_OFFSET] ? SHEET_EXTENDED_LIMIT : LEAP_SHEET_STRIDE - 1;
+    for (uint32_t i = 0; i < total; ++i)
+        if (seed[leap_sheet_offset(i)] > limit) return invalid();
+    *state = (LeapSheetState){seed[16], seed[SHEET_EXTENDED_OFFSET], seed[CANVAS_SELECTION_OFFSET],
+                             (uint32_t)active, (uint32_t)total};
+    const unsigned char *active_sheet = seed + leap_sheet_offset(state->sheet);
+    Value original = text(active_sheet + 1, active_sheet[0]);
     uint32_t bounds[EDITOR_OFFSET_CAPACITY], count;
     if (editor_offsets(original, bounds, &count)) return invalid();
     uint32_t byte = seed[SHEET_CARET_OFFSET] ? (uint32_t)seed[SHEET_CARET_OFFSET] - 1 : original.count;
@@ -327,7 +363,10 @@ static Value replay_leap_disk(const unsigned char *disk, Value input, Value (*st
                 Value phase = path(forwarded, LEAP_KEY("фаза"), 0);
                 if (failed) return invalid();
                 if (key.data != 227 && key.data != 231 && same_text(phase, LEAP_KEY("вверх"))) continue;
+                if (key.data == 41 && leap_hide_sheet(seed, sheets, forwarded, state)) return invalid();
+                Value search = path(input, LEAP_KEY("поиск"), 0);
                 result = leap_apply_step(input, forwarded, none, step, state);
+                if (key.data == 40 && search.kind == NIL) state->visible = 1;
                 if (failed) return invalid();
             }
         }
@@ -362,13 +401,14 @@ static int stage_leap_snapshot(unsigned char *disk, Value result, LeapSheetState
 
     // FUMAINP2 сохраняет каретку; полное выделение и шаблон следуют из отчётов.
     int existing = !leap_disk_zeroes(snapshot, LEAP_SECTOR);
+    uint32_t length_byte = leap_sheet_offset(state.sheet), text_byte = length_byte + 1;
     for (uint32_t i = 0; i < LEAP_SECTOR; ++i) {
         unsigned char byte = seed[i];
         if (i == 16) byte = (unsigned char)state.visible;
-        if (i == 24) byte = (unsigned char)original.count;
-        if (i >= 25 && i < 25 + original.count)
-            byte = ((const unsigned char *)(intptr_t)original.data)[i - 25];
-        if (i >= 25 + original.count && i < 25 + (uint32_t)seed[24]) byte = 0;
+        if (i == length_byte) byte = (unsigned char)original.count;
+        if (i >= text_byte && i < text_byte + original.count)
+            byte = ((const unsigned char *)(intptr_t)original.data)[i - text_byte];
+        if (i >= text_byte + original.count && i < text_byte + seed[length_byte]) byte = 0;
         if (i == SHEET_CARET_OFFSET) byte = (unsigned char)(bounds[start.data] + 1);
         if (i == CANVAS_SELECTION_OFFSET) byte = (unsigned char)state.selection;
         if (i == SHEET_EXTENDED_OFFSET) byte = (unsigned char)state.extended;
