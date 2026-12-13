@@ -1730,7 +1730,15 @@ final class ОкноВводаFUMOS: NSWindowController, NSWindowDelegate, NSApp
         guard снимок[468] == 2, редакцияЗапроса == до else { throw отказ }
     }
 
-    func проверитьПределПолосы() async throws {
+    func проверитьПределПолосы(предъявление: Bool = false) async throws {
+        if предъявление {
+            for _ in 0..<40 {
+                if window?.occlusionState.contains(.visible) == true, полоса.нарисована { break }
+                try await Task.sleep(for: .milliseconds(100))
+            }
+            guard window?.occlusionState.contains(.visible) == true, полоса.нарисована
+            else { throw ПотокВводаFUMOS.Отказ.неверныйОтвет }
+        }
         предъявитьРезультат((NSImage(size: .init(width: 1, height: 1)), nil, nil), редакция: 1)
         func виднаСтрока() throws {
             guard let каретка = полоса.прямоугольникКаретки(),
