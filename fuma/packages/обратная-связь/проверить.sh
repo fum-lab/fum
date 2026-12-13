@@ -7,9 +7,13 @@ navigation="$here/../источники-состояния/навигация.js
 scratch=${3:-}
 if [[ -n $scratch ]]; then
     mkdir -- "$scratch"
-    for graph in "$here/../текстовый-буфер/границы-правки.json" "$here/продолжить-журнал.json" "$here/активация.json" "$order" "$navigation"; do
+    compile_graph() {
+        local graph=$1
         bash "$here/../../../Приложения/FUMA/Операторы/Лингвистика/Транслитерация-строки/скомпилировать.sh" \
             "$(dirname "$probe")" "$scratch/${graph##*/}" "$graph"
+    }
+    for graph in "$here/развить-журнал.json" "$here/../текстовый-буфер/границы-правки.json" "$here/продолжить-журнал.json" "$here/активация.json" "$order" "$navigation"; do
+        compile_graph "$graph"
     done
 fi
 step() {
@@ -41,8 +45,9 @@ done <<'CASES'
 CASES
 
 # Состояния открытой цепи, свободного хвоста и ожидающей записи.
-for example in '0 true true 0' '0 true false 19' '0 false false -1' '0 false true -2' \
-    '-1 false false -1' '-1 true true -2' '7 false false 7' '7 true false -2' '7 true true -2' '-2 false false -2'; do
+journal_cases=('0 true true 0' '0 true false 19' '0 false false -1' '0 false true -2' \
+    '-1 false false -1' '-1 true true -2' '7 false false 7' '7 true false -2' '7 true true -2' '-2 false false -2')
+for example in "${journal_cases[@]}"; do
     read -r state input result expected <<< "$example"
     actual=$(step "$here/продолжить-журнал.json" <<EOF
 {"состояние":$state,"ввод":$input,"результат":$result,"адрес":19}
@@ -50,6 +55,49 @@ EOF
     )
     [[ $actual == "$expected" ]] || { echo "Журнал: $example → $actual" >&2; exit 1; }
 done
+
+if [[ -n $scratch ]]; then
+    mkdir "$scratch/исходники"
+    develop="$here/развить-журнал.json"
+    current="$here/продолжить-журнал.json"
+    expression='."шаги"[0]."аргументы"."граф"."результат"'
+    observe() {
+        step "$1" <<< '{"состояние":-3,"ввод":false,"результат":false,"адрес":19}'
+    }
+    observed=$(observe "$current")
+    [[ $observed == -3 ]]
+    for bound in 0 -2; do
+        original=$(jq -c "$expression" "$current")
+        proposal=$(step "$develop" <<< "{\"программа\":$original,\"отбор\":false,\"наблюдение\":$observed,\"ожидание\":-2,\"граница\":$bound}")
+        candidate="$scratch/исходники/вариант-$bound.json"
+        jq --argjson ast "$proposal" "$expression = \$ast" "$current" > "$candidate"
+        compile_graph "$candidate"
+        outcomes=()
+        expectations=()
+        for example in "${journal_cases[@]}" '-3 false false -2' '-99 false false -2'; do
+            read -r state input result expected <<< "$example"
+            actual=$(step "$candidate" <<< "{\"состояние\":$state,\"ввод\":$input,\"результат\":$result,\"адрес\":19}")
+            outcomes+=("$actual")
+            expectations+=("$expected")
+        done
+        signature=$(printf '%s\n' "${outcomes[@]}" | jq -sc .)
+        target=$(printf '%s\n' "${expectations[@]}" | jq -sc .)
+        chosen=$(step "$develop" <<< "{\"программа\":$original,\"кандидат\":$proposal,\"отбор\":true,\"наблюдение\":$signature,\"ожидание\":$target}")
+        if [[ $bound == 0 ]]; then
+            [[ ${outcomes[4]} == -2 && $chosen == "$original" ]]
+        else
+            [[ $chosen == "$proposal" && $chosen != "$original" && $signature == "$target" ]]
+        fi
+        current="$scratch/исходники/принято-$bound.json"
+        jq --argjson ast "$chosen" "$expression = \$ast" "$candidate" > "$current"
+        compile_graph "$current"
+        observed=$(observe "$current")
+    done
+    [[ $observed == -2 ]]
+    repeated=$(step "$develop" <<< "{\"программа\":$chosen,\"отбор\":false,\"наблюдение\":$observed,\"ожидание\":-2,\"граница\":-2}")
+    [[ $repeated == "$chosen" ]]
+    echo 'FUMA: регрессия отклонена, исправление принято, повтор устойчив'
+fi
 
 packet() {
     jq -cn --arg link "$1" --argjson source "$2" '
