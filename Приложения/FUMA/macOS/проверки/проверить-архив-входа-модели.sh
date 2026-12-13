@@ -47,6 +47,8 @@ jq -e --arg expected "$expected" --argjson request "$(jq -er '."пакет"."п�
     ($messages | map(select(.role == "system") | .content | fromjson?)
         | any(."схема" == "fum.контекст-агента-fumos.2" and ."редакцияЗапроса" == $request
             and ."редакцияХолста" == 0 and ."форматХолста" == "пусто"
+            and ."навигация"."связи" == {"редактор":"r","холст":"c","история":"h"}
+            and ."навигация"."ревизия" == $request
             and ."внимание" == "не-подключено" and ."внешниеКаналы" == "не-подключены"))
 ' "$history/$resource" >/dev/null
 shasum -a 256 "$history/$record" "$history/$resource" > "$output/до.sha256"
@@ -121,11 +123,17 @@ cp -R "$history" "$output/подмена-графа"
 printf '\n' >> "$output/подмена-графа/граф-холста-$graph.json"
 expect_refusal подмена-графа
 
-context_graph=$(jq -er '."квитанцияМодели"."sha256ГрафаКонтекста" | select(test("^[0-9a-f]{64}$"))' "$history/$record")
-printf '%s\n' "$context_graph" | cmp <(shasum -a 256 "$history/граф-холста-$context_graph.json" | cut -d' ' -f1) -
-cp -R "$history" "$output/подмена-графа-контекста"
-printf '\n' >> "$output/подмена-графа-контекста/граф-холста-$context_graph.json"
-expect_refusal подмена-графа-контекста
+check_graph() {
+    local hash
+    hash=$(jq -er --arg key "$1" '."квитанцияМодели"[$key] | select(test("^[0-9a-f]{64}$"))' "$history/$record")
+    printf '%s\n' "$hash" | cmp <(shasum -a 256 "$history/граф-холста-$hash.json" | cut -d' ' -f1) -
+    cp -R "$history" "$output/$2"
+    printf '\n' >> "$output/$2/граф-холста-$hash.json"
+    expect_refusal "$2"
+}
+check_graph sha256ГрафаКонтекста подмена-графа-контекста
+check_graph sha256Навигации подмена-навигации
+context_graph=$(jq -er '."квитанцияМодели"."sha256ГрафаКонтекста"' "$history/$record")
 
 cp -R "$history" "$output/подмена-байтов"
 printf '\n' >> "$output/подмена-байтов/$resource"
@@ -160,7 +168,7 @@ isolated="$output/без-ресурсов/fum-text-window"
 cp -c "$editor" "$isolated" || cp "$editor" "$isolated"
 "$isolated" --скопировать-историю-fumos-unix "$copy" "$output/автономная-копия"
 diff -qr "$copy" "$output/автономная-копия"
-for invalid in чужая-инструкция чужая-ревизия чужой-запрос подмена-графа-контекста; do
+for invalid in чужая-инструкция чужая-ревизия чужой-запрос подмена-графа-контекста подмена-навигации; do
     rc=0
     "$isolated" --скопировать-историю-fumos-unix "$output/$invalid" "$output/отказ-$invalid" \
         > "$output/копирование-$invalid.stdout" 2> "$output/копирование-$invalid.stderr" || rc=$?
@@ -193,7 +201,7 @@ jq -cSj 'del(.messages[1])' "$history/$resource" > "$output/прежний-вх�
 legacy=$(shasum -a 256 "$output/прежний-вход" | cut -d' ' -f1)
 for profile in 2 1; do
     jq --arg hash "sha256:$legacy" --argjson profile "$profile" \
-        '."квитанцияМодели" |= (."профиль" = $profile | ."sha256Входа" = $hash | del(."sha256ГрафаКонтекста"))' \
+        '."квитанцияМодели" |= (."профиль" = $profile | ."sha256Входа" = $hash | del(."sha256ГрафаКонтекста", ."sha256Навигации"))' \
         "$history/$record" > "$output/прежний-профиль/$record"
     if [[ $profile == 2 ]]; then
         cp "$output/прежний-вход" "$output/прежний-профиль/ресурс-холста-$legacy"

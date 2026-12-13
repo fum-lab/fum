@@ -643,20 +643,28 @@ final class ОкноВводаFUMOS: NSWindowController, NSWindowDelegate, NSApp
         let форматХолста: String
         var текст: String? = nil
         var инструкция: String? = nil
+        var байты = 0
+        var навигация: КорниАгента? = nil
     }
 
-    private static func графКонтекста() throws -> Data {
-        guard let ресурс = Bundle.main.resourceURL?.appending(path: "fuma/packages/переход-сцены/контекст-агента.json")
+    private struct КорниАгента: Codable {
+        let ревизия: Int
+        let связи: [String: String]
+    }
+
+    private static func графКонтекста(_ путь: String = "переход-сцены/контекст-агента") throws -> Data {
+        guard let ресурс = Bundle.main.resourceURL?.appending(path: "fuma/packages/\(путь).json")
         else { throw ПотокВводаFUMOS.Отказ.недоступен }
         return try Data(contentsOf: ресурс)
     }
 
-    private static func контекстАгента(_ состояние: СостояниеДляАгента, граф: Data) throws -> String {
+    private static func контекстАгента(_ состояние: some Encodable, граф: Data, имя: String = "подготовить-контекст-агента") throws -> String {
         let оператор = try ОпределениеОператора.разобрать(граф)
-        guard оператор.идентификатор == "подготовить-контекст-агента", оператор.правила.isEmpty,
+        guard оператор.идентификатор == имя, оператор.правила.isEmpty,
               оператор.шаги.count == 1, case .вычислитьJSON = оператор.шаги[0].действие
         else { throw ПотокВводаFUMOS.Отказ.неверныйОтвет }
-        let вход = String(decoding: try JSONEncoder().encode(состояние), as: UTF8.self)
+        let данные = try (состояние as? Data) ?? JSONEncoder().encode(состояние)
+        let вход = String(decoding: данные, as: UTF8.self)
         let результат = try AutomationExecutor.выполнить(оператор, вход: .текст(вход)).результат
         guard case .текст(let json) = результат else { throw ПотокВводаFUMOS.Отказ.неверныйОтвет }
         return json
@@ -667,6 +675,7 @@ final class ОкноВводаFUMOS: NSWindowController, NSWindowDelegate, NSApp
         let sha256Входа: String
         var профиль: Int? = nil
         var sha256ГрафаКонтекста: String? = nil
+        var sha256Навигации: String? = nil
         let провайдер: ModelProviderIdentity
 
         var рисунки: Bool { профиль == 1 || хранитВход }
@@ -853,7 +862,11 @@ final class ОкноВводаFUMOS: NSWindowController, NSWindowDelegate, NSApp
                         let граф = try журнал.графХолста(отпечаток: адрес)
                         guard ЖурналВводаFUMOS.отпечаток(граф) == адрес else { throw ПотокВводаFUMOS.Отказ.неверныйОтвет }
                         let сообщения = try Self.сообщенияАгента(.init(редакцияЗапроса: запрос,
-                            редакцияХолста: редакция - 1, форматХолста: предыдущийФормат), текстЗапроса, граф)
+                            редакцияХолста: редакция - 1, форматХолста: предыдущийФормат), текстЗапроса, граф, try квитанция.sha256Навигации.map { адрес in
+                                let данные = try журнал.графХолста(отпечаток: адрес)
+                                guard ЖурналВводаFUMOS.отпечаток(данные) == адрес else { throw ПотокВводаFUMOS.Отказ.неверныйОтвет }
+                                return данные
+                            })
                         let повтор = try Self.запросКМодели(сообщения, идентификатор: квитанция.идентификатор,
                                                           провайдер: квитанция.провайдер)
                         guard try ModelStepJSON.encodeRequest(повтор) == байты else { throw ПотокВводаFUMOS.Отказ.неверныйОтвет }
@@ -865,7 +878,7 @@ final class ОкноВводаFUMOS: NSWindowController, NSWindowDelegate, NSApp
                             let граф = try журнал.графХолста(отпечаток: адрес)
                             guard ЖурналВводаFUMOS.отпечаток(граф) == адрес
                             else { throw ПотокВводаFUMOS.Отказ.неверныйОтвет }
-                            контекст = try Self.контекстАгента(.init(редакцияЗапроса: запрос,
+                            контекст = try Self.контекстАгента(СостояниеДляАгента(редакцияЗапроса: запрос,
                                 редакцияХолста: редакция - 1, форматХолста: предыдущийФормат), граф: граф)
                         } else {
                             контекст = try КонтекстМодели(редакцияЗапроса: запрос,
@@ -909,7 +922,8 @@ final class ОкноВводаFUMOS: NSWindowController, NSWindowDelegate, NSApp
                     }
                     try копия.сохранитьГрафХолста(граф, отпечаток: запись.sha256Графа)
                 }
-                if let адрес = запись.квитанцияМодели?.sha256ГрафаКонтекста, графы.insert(адрес).inserted {
+                for адрес in [запись.квитанцияМодели?.sha256ГрафаКонтекста, запись.квитанцияМодели?.sha256Навигации]
+                    .compactMap({ $0 }) where графы.insert(адрес).inserted {
                     let граф = try журнал.графХолста(отпечаток: адрес)
                     guard ЖурналВводаFUMOS.отпечаток(граф) == адрес else { throw ПотокВводаFUMOS.Отказ.неверныйОтвет }
                     try копия.сохранитьГрафХолста(граф, отпечаток: адрес)
@@ -1065,10 +1079,23 @@ final class ОкноВводаFUMOS: NSWindowController, NSWindowDelegate, NSApp
     }
 
     private static func сообщенияАгента(_ состояние: СостояниеДляАгента, _ текст: String,
-                                        _ граф: Data) throws -> [[String: String]] {
+                                        _ граф: Data, _ навигация: Data?) throws -> [[String: String]] {
         var вход = состояние
         вход.текст = текст
         вход.инструкция = инструкцияРисунка
+        вход.байты = текст.utf8.count
+        if let навигация {
+            let описание = try контекстАгента(вход, граф: граф)
+            guard let объект = try JSONSerialization.jsonObject(with: Data(описание.utf8)) as? [String: Any],
+                  let снимок = объект["снимок"] as? [String: Any] else { throw ПотокВводаFUMOS.Отказ.неверныйОтвет }
+            let шаг: [String: Any] = [
+                "снимок": снимок, "позиция": "", "запрос": ["операция": "связи"],
+                "допуск": ["читатель": "агент", "область": "текущий-документ", "ревизия": состояние.редакцияЗапроса] as [String: Any]
+            ]
+            let данные = try JSONSerialization.data(withJSONObject: шаг)
+            let ответ = try контекстАгента(данные, граф: навигация, имя: "навигация-состояния")
+            вход.навигация = try JSONDecoder().decode(КорниАгента.self, from: Data(ответ.utf8))
+        }
         let json = try контекстАгента(вход, граф: граф)
         let отказ = ПотокВводаFUMOS.Отказ.неверныйОтвет
         guard let пакет = try JSONSerialization.jsonObject(with: Data(json.utf8)) as? [String: Any],
@@ -1112,14 +1139,16 @@ final class ОкноВводаFUMOS: NSWindowController, NSWindowDelegate, NSApp
         "sha256:" + ЖурналВводаFUMOS.отпечаток(try ModelStepJSON.encodeRequest(задание))
     }
 
-    private func сохранитьВходМодели(_ запрос: ModelStepRequest, граф: Data) throws -> КвитанцияМодели {
+    private func сохранитьВходМодели(_ запрос: ModelStepRequest, граф: Data, навигация: Data) throws -> КвитанцияМодели {
         let байты = try ModelStepJSON.encodeRequest(запрос)
         let адрес = try журнал?.сохранитьВходМодели(байты)
+        let адресНавигации = ЖурналВводаFUMOS.отпечаток(навигация)
+        try журнал?.сохранитьГрафХолста(навигация, отпечаток: адресНавигации)
         let отпечатокГрафа = ЖурналВводаFUMOS.отпечаток(граф)
         try журнал?.сохранитьГрафХолста(граф, отпечаток: отпечатокГрафа)
         return .init(идентификатор: запрос.invocationID, sha256Входа: адрес ?? ЖурналВводаFUMOS.адресРесурса(байты),
             профиль: адрес == nil ? 1 : 5, sha256ГрафаКонтекста: адрес == nil ? nil : отпечатокГрафа,
-            провайдер: запрос.provider)
+            sha256Навигации: адрес == nil ? nil : адресНавигации, провайдер: запрос.provider)
     }
 
     private func обновитьМодель(_ текст: String, повтор: Bool = false) {
@@ -1136,8 +1165,9 @@ final class ОкноВводаFUMOS: NSWindowController, NSWindowDelegate, NSApp
                       let формат = self?.форматХолста else { return }
                 self?.показатьСостояниеCodex("Codex готовит ответ…")
                 let граф = try Self.графКонтекста()
+                let навигация = try Self.графКонтекста("источники-состояния/навигация")
                 let сообщения = try Self.сообщенияАгента(.init(редакцияЗапроса: запрос,
-                    редакцияХолста: основание, форматХолста: формат), текст, граф)
+                    редакцияХолста: основание, форматХолста: формат), текст, граф, навигация)
                 @MainActor func новоеЗадание() throws -> ModelStepRequest {
                     try Self.запросКМодели(сообщения, идентификатор: UUID().uuidString.lowercased(),
                                           провайдер: модельХолста.provider)
@@ -1166,7 +1196,7 @@ final class ОкноВводаFUMOS: NSWindowController, NSWindowDelegate, NSApp
                 guard try ответ.inputSHA256 == Self.отпечатокМодельногоВхода(задание),
                       ответ.invocationID == задание.invocationID, ответ.provider == задание.provider
                 else { throw ПотокВводаFUMOS.Отказ.неверныйОтвет }
-                let вызов = try сохранитьВходМодели(задание, граф: граф)
+                let вызов = try сохранитьВходМодели(задание, граф: граф, навигация: навигация)
                 let квитанция = try await предъявитьТекстАгента(ответ.output.content, основание: основание,
                                                                запрос: запрос, квитанцияМодели: вызов)
                 if запрос == редакцияЗапроса {
@@ -1747,11 +1777,12 @@ final class ОкноВводаFUMOS: NSWindowController, NSWindowDelegate, NSApp
                 Data(#"{"kind":"test","id":"fixture","model":"test","runtime":"local"}"#.utf8))
             let id = UUID().uuidString.lowercased()
             let граф = try Self.графКонтекста()
+            let навигация = try Self.графКонтекста("источники-состояния/навигация")
             let сообщения = try Self.сообщенияАгента(.init(редакцияЗапроса: редакцияЗапроса,
-                редакцияХолста: редакцияХолста, форматХолста: форматХолста), полоса.string, граф)
+                редакцияХолста: редакцияХолста, форматХолста: форматХолста), полоса.string, граф, навигация)
             let вход = try Self.запросКМодели(сообщения, идентификатор: id,
                 провайдер: провайдер)
-            let вызов = try сохранитьВходМодели(вход, граф: граф)
+            let вызов = try сохранитьВходМодели(вход, граф: граф, навигация: навигация)
             let ответ = try await предъявитьТекстАгента(
                 "FUMA1 [[[0,100,100],[1,600,100],[1,600,400],[1,100,400],[3]]]",
                 основание: 0, запрос: редакцияЗапроса, квитанцияМодели: вызов)
