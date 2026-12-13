@@ -276,6 +276,7 @@ const program = read(process.argv[2]);
 if (unixJournal) {
   emitProgram(program, "journal_next");
   emitProgram(read(new URL("../../../../fuma/packages/обратная-связь/исход-публикации.json", import.meta.url)), "publication_result");
+  emitProgram(read(new URL("../../../../fuma/packages/обратная-связь/найти-операцию.json", import.meta.url)), "match_operation");
   source.push('#include "решение-журнала.h"', '#include "журнал-unix.h"');
   process.stdout.write(source.join("\n") + "\n");
   process.exit(0);

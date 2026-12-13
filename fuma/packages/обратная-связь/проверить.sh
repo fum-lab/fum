@@ -13,7 +13,7 @@ if [[ -n $scratch ]]; then
             "$(dirname "$probe")" "$scratch/${graph##*/}" "$graph"
     }
     if [[ ${2:-} != --повтор ]]; then
-    for graph in "$here/исход-публикации.json" "$here/самовложение.json" "$here/делегировать.json" "$here/принять-событие.json" "$here/развить-журнал.json" "$here/../текстовый-буфер/границы-правки.json" "$here/продолжить-журнал.json" "$here/активация.json" "$order" "$navigation"; do
+    for graph in "$here/найти-операцию.json" "$here/исход-публикации.json" "$here/самовложение.json" "$here/делегировать.json" "$here/принять-событие.json" "$here/развить-журнал.json" "$here/../текстовый-буфер/границы-правки.json" "$here/продолжить-журнал.json" "$here/активация.json" "$order" "$navigation"; do
         compile_graph "$graph"
     done
     fi
@@ -86,7 +86,7 @@ delegate() {
 }
 while read -r fact expected; do
     actual=$(step "$here/исход-публикации.json" <<< "$fact")
-    [[ $actual == "$expected" ]]
+    [[ $actual == "$expected" ]] || exit 1
 done <<'OUTCOMES'
 [1,1,1,17,17,100] 1
 [2,2,1,0,17,120] 2
@@ -95,10 +95,20 @@ done <<'OUTCOMES'
 [1,1,1,5,17,-1] 0
 [1,1,3,0,17,0] 0
 OUTCOMES
+while read -r fact expected; do
+    actual=$(step "$here/найти-операцию.json" <<< "$fact")
+    [[ $actual == "$expected" ]] || exit 1
+done <<'MATCH'
+[0,0,65,65,0,1] 0
+[42,42,65,65,0,3] 3
+[42,42,65,66,0,3] -1
+[42,43,65,65,3,4] 3
+[42,42,65,65,3,4] -1
+MATCH
 root_state='[[1],0,7,[100,80,4,500]]'
 request='[[1],0,3,[60,40,2,300]]'
 first=$(delegate "$root_state" "$request")
-[[ $first == '[[[1],1,7,[40,40,2,200]],[[1,1],0,3,[60,40,2,300]]]' ]]
+[[ $first == '[[[1],1,7,[40,40,2,200]],[[1,1],0,3,[60,40,2,300]]]' ]] || exit 1
 parent=$(jq -c '.[0]' <<< "$first")
 child=$(jq -c '.[1]' <<< "$first")
 observed_step=$(delegate "$parent" "$request") || exit 1
@@ -109,7 +119,7 @@ for ask in '[[1,1],0,4,[1,1,1,1]]' '[[1],0,1,[1,1,1,1]]' '[[1,1],0,1,[-1,1,1,1]]
     [[ $observed_step == "[$child,null]" ]] || exit 1
 done
 second=$(delegate "$child" '[[1,1],0,1,[40,20,1,150]]')
-[[ $second == '[[[1,1],1,3,[20,20,1,150]],[[1,1,1],0,1,[40,20,1,150]]]' ]]
+[[ $second == '[[[1,1],1,3,[20,20,1,150]],[[1,1,1],0,1,[40,20,1,150]]]' ]] || exit 1
 remaining=$(jq -c '.[0]' <<< "$second")
 observed_step=$(delegate "$remaining" '[[1,1],1,1,[40,20,1,150]]') || exit 1
 [[ $observed_step == "[$remaining,null]" ]] || exit 1
@@ -121,7 +131,7 @@ echo 'FUMA: три уровня делегирования и отказы бе�
 # Конкурирующие заявки на одну версию. В обоих порядках проходит только первая.
 other='[[1],0,1,[10,20,1,100]]'
 other_first=$(delegate "$root_state" "$other")
-[[ $other_first == '[[[1],1,7,[90,60,3,400]],[[1,1],0,1,[10,20,1,100]]]' ]]
+[[ $other_first == '[[[1],1,7,[90,60,3,400]],[[1,1],0,1,[10,20,1,100]]]' ]] || exit 1
 other_parent=$(jq -c '.[0]' <<< "$other_first")
 observed_step=$(delegate "$other_parent" "$request") || exit 1
 [[ $observed_step == "[$other_parent,null]" ]] || exit 1
@@ -132,12 +142,12 @@ observed_step=$(delegate "$parent" '[[1],1,1,[10,20,1,100]]') || exit 1
 
 # Отложенная заявка после пересмотра в обратном порядке.
 observed_step=$(delegate "$other_parent" '[[1],1,3,[60,40,2,300]]')
-[[ $observed_step == '[[[1],2,7,[30,20,1,100]],[[1,2],0,3,[60,40,2,300]]]' ]]
+[[ $observed_step == '[[[1],2,7,[30,20,1,100]],[[1,2],0,3,[60,40,2,300]]]' ]] || exit 1
 last='[[1],9223372036854775807,7,[39,39,1,199]]'
 observed_step=$(delegate '[[1],9223372036854775806,7,[40,40,2,200]]' '[[1],9223372036854775806,1,[1,1,1,1]]')
-[[ $observed_step == "[$last,[[1,9223372036854775807],0,1,[1,1,1,1]]]" ]]
+[[ $observed_step == "[$last,[[1,9223372036854775807],0,1,[1,1,1,1]]]" ]] || exit 1
 observed_step=$(delegate "$last" '[[1],9223372036854775807,1,[1,1,1,1]]')
-[[ $observed_step == "[$last,null]" ]]
+[[ $observed_step == "[$last,null]" ]] || exit 1
 
 transfer() {
     step "$here/самовложение.json" <<< "[$1,$2]"
@@ -145,7 +155,7 @@ transfer() {
 prepared="[1,42,$parent,$child,null,2]"
 confirmation="[1,2,42,$parent,$child]"
 moved=$(transfer "$prepared" "$confirmation")
-[[ $moved == "[2,null,$parent,null,[1,42,$child],0]" ]]
+[[ $moved == "[2,null,$parent,null,[1,42,$child],0]" ]] || exit 1
 observed_step=$(transfer "$moved" "$confirmation") || exit 1
 [[ $observed_step == "$moved" ]] || exit 1
 for bad in "[1,3,42,$parent,$child]" "[1,2,41,$parent,$child]" "[1,2,42,$parent,$leaf]" "[1,2,42,$other_parent,$child]"; do
@@ -186,13 +196,13 @@ if [[ ${2:-} == --git ]]; then
     blob_hash=$(git -C "$root" cat-file blob "$head_oid:$path" | shasum -a 256 | cut -d' ' -f1)
     receive Файл "$path $file_hash"
     receive Git "$head_oid $path $blob_hash"
-    [[ $file_hash == "$blob_hash" ]]
+    [[ $file_hash == "$blob_hash" ]] || exit 1
     if [[ ${4:-} == --github ]]; then
         ref=refs/heads/fum-lab/fum/master
-        [[ $(git -C "$root" remote get-url origin) == https://github.com/fum-lab/fum.git ]]
+        [[ $(git -C "$root" remote get-url origin) == https://github.com/fum-lab/fum.git ]] || exit 1
         remote=$(git -C "$root" ls-remote --exit-code origin "$ref")
         receive GitHub "$remote"
-        [[ $remote == "$head_oid"$'\t'"$ref" ]]
+        [[ $remote == "$head_oid"$'\t'"$ref" ]] || exit 1
     fi
 fi
 
@@ -229,7 +239,7 @@ if [[ -n $scratch ]]; then
         step "$1" <<< '{"состояние":-3,"ввод":false,"результат":false,"адрес":19}'
     }
     observation=$(observe "$current")
-    [[ $observation == -3 ]]
+    [[ $observation == -3 ]] || exit 1
     source_program=$current
     original=$(jq -c "$expression" "$source_program")
     source_hash=$(shasum -a 256 < "$source_program" | cut -d' ' -f1)
@@ -241,7 +251,7 @@ if [[ -n $scratch ]]; then
         pool=$(jq -c '.[0]' <<< "$grant")
         clones+=("$(jq -ce '.[1] | select(.[2]==1)' <<< "$grant")")
     done
-    [[ $pool == '[[1],3,7,[70,50,1,200]]' ]]
+    [[ $pool == '[[1],3,7,[70,50,1,200]]' ]] || exit 1
     serial=0
     for bound in 0 -2 -1; do
         clone=${clones[$serial]}
@@ -272,7 +282,7 @@ if [[ -n $scratch ]]; then
         case $bound in
             0) [[ ${outcomes[4]} == -2 && $chosen == "$original" ]] ;;
             -2)
-                [[ $chosen == "$proposal" && $chosen != "$original" && $signature == "$target" ]]
+                [[ $chosen == "$proposal" && $chosen != "$original" && $signature == "$target" ]] || exit 1
                 printf '%s\n' "$selection" > "$scratch/ссылки.json"
                 jq -c --argjson a "$active" --argjson b "$proposal" '."программа"=$a|."кандидат"=$b' <<< "$selection" > "$scratch/деревья.json"
                 for tamper in '."клон"[2]=7' '."ревизия"=1' '."отпечаток"="иной"'; do
@@ -287,9 +297,9 @@ if [[ -n $scratch ]]; then
         [[ $(jq -c "$expression" "$current") == "$chosen" ]] || exit 1
         observed=$(observe "$current")
     done
-    [[ $observed == -2 ]]
+    [[ $observed == -2 ]] || exit 1
     repeated=$(step "$develop" <<< "{\"программа\":$chosen,\"отбор\":false,\"наблюдение\":$observed,\"ожидание\":-2,\"граница\":-2}")
-    [[ $repeated == "$chosen" ]]
+    [[ $repeated == "$chosen" ]] || exit 1
     receipt_hash=$(digest_file "$scratch/ссылки.json")
     resumed=$(bash "$here/проверить.sh" "$probe" --повтор "$scratch/повтор" "$scratch" "$receipt_hash")
     [[ $resumed == "$(digest_file "$current")" ]] || exit 1
@@ -323,7 +333,7 @@ for change in '."выход".x."адрес"=18' 'del(."среда")' '."авто
     jq -c "$change" <<< "$sample" | step "$here/активация.json" |
         jq -e '.=={"активен":false}' >/dev/null || { echo "Ошибка допуска $change" >&2; exit 1; }
 done
-[[ $(send x '{}') == '{"активен":false}' ]]
+[[ $(send x '{}') == '{"активен":false}' ]] || exit 1
 for value in 0 false 137 283; do
     send x "{\"x\":{\"значение\":$value},\"лишнее\":42}" |
         jq -e --argjson v "$value" '.=={"активен":true,"вход":$v}' >/dev/null
@@ -345,7 +355,7 @@ for goal in 3 4; do
     for ready in АБ БА; do
         trace=$(rounds "$goal" "$ready")
         replay=$(rounds "$goal" "$ready")
-        [[ $trace == "$replay" ]]
+        [[ $trace == "$replay" ]] || exit 1
         jq -se --argjson goal "$goal" '
             (if $goal==3 then ["БА",3] else ["АБ",4] end) as $round |
             .==[$round,$round]' <<< "$trace" >/dev/null
@@ -357,7 +367,7 @@ parents='["bbf72cdc825275f8e07381bbd417a47cdf099384","5d49e70b47763bfbef50ebf6dd
 if [[ ${2:-} == --git ]]; then
     root=$(cd "$here/../../.." && pwd -P)
     actual=$(git -C "$root" show -s --format=%P "$merge")
-    [[ $(git -C "$root" merge-base "$merge^1" "$merge^2") == 3897c39ca0cc73e70702226128c4290839b2b5a3 ]]
+    [[ $(git -C "$root" merge-base "$merge^1" "$merge^2") == 3897c39ca0cc73e70702226128c4290839b2b5a3 ]] || exit 1
     jq -en --arg p "$actual" --argjson expected "$parents" '($p|split(" "))==$expected' >/dev/null
     parents=$(jq -cn --arg p "$actual" '$p|split(" ")')
 fi
@@ -380,7 +390,7 @@ navigate() {
        "допуск":{"читатель":"агент","область":"Git","ревизия":$rev}}' | step "$navigation"
 }
 start=$(navigate '' перейти слияние | jq -er '."позиция"')
-[[ $start == "$merge" ]]
+[[ $start == "$merge" ]] || exit 1
 navigate "$start" перейти А старая | jq -e '.=={"пробел":"другая-ревизия"}' >/dev/null
 for index in 0 1; do
     branch=$(jq -nr --argjson i "$index" '["А","Б"][$i]')

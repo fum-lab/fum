@@ -8,20 +8,24 @@
 #include <time.h>
 #include <inttypes.h>
 
+static Value apply_fact(const int64_t fact[6], Value (*graph)(Value)) {
+    cursor = 0;
+    Value input = reserve(ARRAY, 6);
+    if (failed) return input;
+    for (unsigned i = 0; i < input.count; ++i)
+        cells[input.data + i] = (Value){fact[i], 0, INT};
+    return graph(input);
+}
+
 static int observe(int64_t address, int64_t attempt, int phase, int error, struct timespec start) {
     struct timespec end;
     int64_t ns = -1;
     if (!clock_gettime(CLOCK_MONOTONIC, &end))
         ns = (end.tv_sec - start.tv_sec) * INT64_C(1000000000) + end.tv_nsec - start.tv_nsec;
     int64_t fact[] = {address, attempt, phase, error, EEXIST, ns};
-    cursor = 0;
-    Value input = reserve(ARRAY, sizeof fact / sizeof fact[0]);
-    if (failed) return 0;
-    for (unsigned i = 0; i < input.count; ++i)
-        cells[input.data + i] = (Value){fact[i], 0, INT};
-    Value action = publication_result(input);
+    Value action = apply_fact(fact, publication_result);
     if (failed || action.kind != INT) return 0;
-    for (unsigned i = 0; i < input.count; ++i)
+    for (unsigned i = 0; i < sizeof fact / sizeof fact[0]; ++i)
         if (fprintf(stderr, "%c%" PRId64, i ? ',' : '[', fact[i]) < 0) return 0;
     if (fprintf(stderr, ",%" PRId64 "]\n", action.data) < 0 || fflush(stderr)) return 0;
     return (int)action.data;
@@ -41,16 +45,35 @@ static int barrier(const char *producer) {
     return 1;
 }
 
+static int confirm(int64_t address, int64_t attempt, const char *temp, int inject) {
+    struct timespec start;
+    if (clock_gettime(CLOCK_MONOTONIC, &start)) return 7;
+    int dir = open(".", O_RDONLY | O_DIRECTORY);
+    if (dir < 0) return 7;
+    int error = (temp && unlink(temp)) || fsync(inject ? -1 : dir) ? errno : 0;
+    if (close(dir) && !error) error = errno;
+    if (observe(address, attempt, 2, error, start) != 3 || error) return 7;
+    return printf("%lld\n", (long long)address) < 0 || fflush(stdout);
+}
+
 int main(int argc, char **argv) {
-    if (argc > 3 || (argc > 1 && (strlen(argv[1]) != 1 || *argv[1] < 'A' || *argv[1] > 'Z'))) return 2;
+    if (argc > 4 || (argc > 1 && (strlen(argv[1]) != 1 || *argv[1] < 'A' || *argv[1] > 'Z'))) return 2;
     char temp[] = ".pending-XXXXXX";
     int writing = argc > 1;
-    int wait = argc == 3 && !strcmp(argv[2], "wait");
-    if (writing) {
-        int fd = mkstemp(temp);
-        if (fd < 0 || write(fd, argv[1], 1) != 1 || fsync(fd) || close(fd)) return 3;
-        if (argc == 3 && !strcmp(argv[2], "stop")) _exit(8);
+    const char *mode = argc >= 3 ? argv[2] : "append";
+    const char *wait = NULL;
+    if (!strcmp(mode, "wait")) wait = argv[1];
+    else if (!strcmp(mode, "wait-A") || !strcmp(mode, "wait-B")) wait = mode + 5;
+    else if (strcmp(mode, "append") && strcmp(mode, "sync-error") &&
+             strcmp(mode, "lost") && strcmp(mode, "stop")) return 2;
+    int64_t id = 0, found = 0;
+    if (argc == 4) {
+        char *end;
+        errno = 0;
+        id = strtoll(argv[3], &end, 10);
+        if (errno || *end || id <= 0) return 2;
     }
+    int staged = 0;
     int64_t state = 0, attempt = 0;
     for (int64_t address = 1; address < INT64_MAX; ) {
         char name[32];
@@ -59,11 +82,26 @@ int main(int argc, char **argv) {
         if (fd < 0 && errno != ENOENT) return 4;
         int ready = fd >= 0;
         if (ready) {
-            char bytes[2];
+            unsigned char bytes[11];
             struct stat info;
-            if (fstat(fd, &info) || !S_ISREG(info.st_mode) || read(fd, bytes, 2) != 1 ||
-                close(fd) || bytes[0] < 'A' || bytes[0] > 'Z') return 4;
-            if (!writing && printf("%c\n", bytes[0]) < 0) return 4;
+            ssize_t n = read(fd, bytes, sizeof bytes);
+            if (fstat(fd, &info) || !S_ISREG(info.st_mode) || close(fd) || n != info.st_size ||
+                (n != 1 && n != 10)) return 4;
+            int64_t stored = 0;
+            if (n == 10) {
+                if (bytes[0] != 255 || bytes[1] > 127) return 4;
+                for (int i = 1; i <= 8; ++i) stored = stored * 256 + bytes[i];
+                if (!stored) return 4;
+            }
+            int payload = bytes[n - 1];
+            if (payload < 'A' || payload > 'Z') return 4;
+            if (writing && id) {
+                int64_t fact[] = {id, stored, *argv[1], payload, found, address};
+                Value match = apply_fact(fact, match_operation);
+                if (failed || match.kind != INT || match.data < 0 || match.data > address) return 9;
+                found = match.data;
+            }
+            if (!writing && printf("%c\n", payload) < 0) return 4;
         }
         cursor = 0;
         int64_t decision = state;
@@ -75,23 +113,28 @@ int main(int argc, char **argv) {
         }
         if (!writing) return decision != -1 || fflush(stdout);
         if (decision != address) return 5;
-        if (wait && barrier(argv[1])) return 6;
-        wait = 0;
+        if (found) return confirm(found, 0, staged ? temp : NULL, 0);
+        if (!staged) {
+            unsigned char record[10] = {255};
+            for (int i = 1; i <= 8; ++i) record[i] = (unsigned char)(id >> (8 * (8 - i)));
+            record[9] = *argv[1];
+            int length = id ? 10 : 1;
+            int pending = mkstemp(temp);
+            if (pending < 0 || write(pending, record + 10 - length, length) != length ||
+                fsync(pending) || close(pending)) return 3;
+            staged = 1;
+            if (!strcmp(mode, "stop")) _exit(8);
+        }
+        if (wait && barrier(wait)) return 6;
+        wait = NULL;
         struct timespec start;
         if (clock_gettime(CLOCK_MONOTONIC, &start)) return 6;
         int error = link(temp, name) ? errno : 0;
         int action = observe(address, ++attempt, 1, error, start);
         if (action == 1 && error == EEXIST) continue;
         if (action != 2 || error) return error ? 6 : 7;
-        if (clock_gettime(CLOCK_MONOTONIC, &start)) return 7;
-        int dir = open(".", O_RDONLY | O_DIRECTORY);
-        if (dir < 0) return 7;
-        int inject = argc == 3 && !strcmp(argv[2], "sync-error");
-        error = unlink(temp) || fsync(inject ? -1 : dir) ? errno : 0;
-        if (close(dir) && !error) error = errno;
-        action = observe(address, attempt, 2, error, start);
-        if (action != 3 || error) return 7;
-        return printf("%lld\n", (long long)decision) < 0 || fflush(stdout);
+        if (!strcmp(mode, "lost")) _exit(8);
+        return confirm(decision, attempt, temp, !strcmp(mode, "sync-error"));
     }
     return 5;
 }
