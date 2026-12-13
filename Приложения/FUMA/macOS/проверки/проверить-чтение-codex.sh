@@ -1,9 +1,53 @@
 #!/bin/bash
 set -euo pipefail
-[[ ( $# == 2 || ( $# == 3 && $3 == --codex ) ) && $1 == /*.app && $2 == /* && ! -e $2 && ! -L $2 ]] || exit 2
+[[ ( $# == 2 || ( $# == 3 && ( $3 == --codex || $3 == --выбор-codex ) ) ) && $1 == /*.app && $2 == /* && ! -e $2 && ! -L $2 ]] || exit 2
 /usr/bin/codesign --verify --deep --strict "$1"
 mkdir "$2"
 probe=$(cd "$2" && pwd -P)
+compare_input() {
+    local history=$1 edge=$2 receipt hash
+    receipt="$history/холст-00000000000000000001.json"
+    hash=$(jq -er --arg edge "$edge" '."квитанцияМодели" |
+        select(."предыдущийПуть"==["редактор"] and ."путьЧтения"==["редактор",$edge]) |
+        ."sha256Входа"|ltrimstr("sha256:")' "$receipt")
+    jq -ceS --arg edge "$edge" '.messages | map(
+        if .role=="system" and (.content | startswith("{")) then
+          .content |= (fromjson | select(."путьЧтения"==["редактор",$edge]) |
+            ."предыдущееЧтение"."наблюдение" |= (fromjson | select(."связи"=={($edge):"c"}) | del(."связи")) |
+            del(."путьЧтения"))
+        else . end) | select(any(.[]; .content | objects | has("предыдущееЧтение")))' "$history/ресурс-холста-$hash"
+}
+if [[ ${3:-} == --выбор-codex ]]; then
+    # Варианты отличаются только именем ребра в снимке. Подсказка не содержит ответа.
+    for edge in север запад; do
+        trial="$probe/$edge"
+        mkdir "$trial" "$trial/live"
+        ditto "$1" "$trial/FUMA.app"
+        graph="$trial/FUMA.app/Contents/Resources/fuma/packages/переход-сцены/контекст-агента.json"
+        jq -e --arg edge "$edge" '."шаги"[0]."аргументы"."граф"."результат" |= (
+            ."снимок"."узлы".r."связи" = {($edge):"c"} |
+            .messages[2].content."чтение" as $read |
+            select($read[0]=="если" and $read[2][0]=="если") |
+            .messages[3].content = ["если",$read[2][1],.messages[3].content,
+                ["если",$read[1],"Продолжи путь через единственную связь наблюдения. Ответь FUMAREAD и массивом двух имён через пробел.","Прочитай редактор. Ответь только FUMAREAD [\"редактор\"]."]] |
+            .messages[1].content = ["если",$read[2][1],.messages[1].content,
+                "Текущий шаг выполняет навигацию. Следуй полю чтение системного контекста. Единственный допустимый ответ на этом шаге — FUMAREAD и JSON-массив имён. Запрос рисунка будет исполнен после чтения."] |
+            .messages[2].content."чтение"[3] =
+                "Перед рисованием проверь формат по единственной связи редактора. Сначала верни только FUMAREAD [\"редактор\"]. Затем продолжи путь по имени связи из наблюдения через FUMAREAD. После второго чтения нарисуй запрошенный прямоугольник." |
+            .messages[2].content."чтение"[2][3] =
+                "Верни только FUMAREAD и JSON-массив из двух имён. Добавь к предыдущему пути единственное имя из поля связи текущего наблюдения. Используй ключ, а не адрес узла.")' "$graph" > "$trial/граф"
+        mv "$trial/граф" "$graph"
+        codesign --force --sign - "$trial/FUMA.app"
+        codesign --verify --deep --strict "$trial/FUMA.app"
+        "$trial/FUMA.app/Contents/MacOS/fum-text-window" --проверить-рисунок-codex --история "$trial/live" > "$trial/stdout"
+        printf 'FUMA:UNIX:CANVAS:DRAW:OK\n' | cmp - "$trial/stdout"
+        compare_input "$trial/live" "$edge" > "$trial/сообщения"
+        "$1/Contents/MacOS/fum-text-window" --проверить-рисунок-агента-fumos-unix --история "$trial/live" | cmp - "$trial/stdout"
+        echo "Codex выбрал связь $edge"
+    done
+    cmp "$probe/север/сообщения" "$probe/запад/сообщения"
+    exit 0
+fi
 app="$probe/FUMA.app"
 /usr/bin/ditto "$1" "$app"
 editor="$app/Contents/MacOS/fum-text-window"
@@ -120,19 +164,6 @@ codesign --verify --deep --strict "$trial/FUMA.app"
 printf 'редактор\nвыбор\nрезультат\n' | cmp - "$trial/calls"
 printf '%s\n' "$expected" | cmp - "$probe/calls"
 
-compare_input() {
-    local history=$1 edge=$2 receipt hash
-    receipt="$history/холст-00000000000000000001.json"
-    hash=$(jq -er --arg edge "$edge" '."квитанцияМодели" |
-        select(."предыдущийПуть"==["редактор"] and ."путьЧтения"==["редактор",$edge]) |
-        ."sha256Входа"|ltrimstr("sha256:")' "$receipt")
-    jq -ceS --arg edge "$edge" '.messages | map(
-        if .role=="system" and (.content | startswith("{")) then
-          .content |= (fromjson | select(."путьЧтения"==["редактор",$edge]) |
-            ."предыдущееЧтение"."наблюдение" |= (fromjson | select(."связи"=={($edge):"c"}) | del(."связи")) |
-            del(."путьЧтения"))
-        else . end) | select(any(.[]; .content | objects | has("предыдущееЧтение")))' "$history/ресурс-холста-$hash"
-}
 compare_input "$probe/live" холст > "$probe/исходный"
 compare_input "$trial/live" экран | cmp - "$probe/исходный"
 echo 'FUMA: выбор по изменённой связи подтверждён'
