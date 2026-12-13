@@ -150,6 +150,35 @@ if ../journal --fork sealed 4 branch; then exit 1; else [[ $? == 4 ]] || exit 1;
     [[ $(resume Z append 112 "$x" 110) == 7 && ! -e 8.entry ]] || exit 1
     resume | tail -1 | cmp - <(echo "112 $x 110 Z")
 )
+(
+    cd branch
+    for missing in 7 5; do
+        mv "$missing.entry" saved
+        for args in "" "W append 120" "R append 100"; do
+            if ../../journal --resume .base 4 $args > receipt; then exit 1; else [[ $? == 10 ]] || exit 1; fi
+            [[ ! -e "$missing.entry" && ! -e 8.entry ]] || exit 1
+        done
+        mv saved "$missing.entry"
+    done
+    ../../journal --resume .base 4 | tail -1 | grep -q '^112 '
+)
+mkdir interrupted
+(
+    cd interrupted
+    if ../../journal A reserved 1; then exit 1; else [[ $? == 8 ]] || exit 1; fi
+    if ../../journal B append 2; then exit 1; else [[ $? == 10 ]] || exit 1; fi
+    [[ ! -e 1.entry && ! -e 2.entry ]] || exit 1
+)
+mkdir gap
+(
+    cd gap
+    printf A > 1.entry
+    printf Z > 99.entry
+    for args in "--history" "--pack" "T append 120"; do
+        if ../../journal $args > receipt; then exit 1; else [[ $? == 10 ]] || exit 1; fi
+        [[ ! -e 2.entry && $(cat 99.entry) == Z ]] || exit 1
+    done
+)
 cmp packed sealed
 cp 2.entry 1.entry
 if ../journal --history > receipt; then exit 1; else [[ $? == 9 ]] || exit 1; fi

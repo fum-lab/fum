@@ -2,6 +2,8 @@
 #include <stdlib.h>
 #include <string.h>
 #include <errno.h>
+#include <dirent.h>
+#include <sys/file.h>
 #include <fcntl.h>
 #include <unistd.h>
 #include <sys/stat.h>
@@ -130,6 +132,59 @@ static int verify_cause(int64_t address, int64_t parent, int64_t cause) {
     return !failed && result.kind == INT && result.data == 1;
 }
 
+// Нижняя оценка последнего занятого адреса. После обхода допустимы новые публикации.
+static int observed_end(int64_t *last) {
+    struct stat mark;
+    if (!lstat(".issued", &mark)) {
+        if (!S_ISREG(mark.st_mode) || mark.st_nlink != 1) return 4;
+        if (mark.st_size > *last) *last = mark.st_size;
+    } else if (errno != ENOENT) return 4;
+    DIR *dir = opendir(".");
+    if (!dir) return 4;
+    int bad = 0;
+    for (;;) {
+        errno = 0;
+        struct dirent *item = readdir(dir);
+        if (!item) {
+            bad = errno != 0;
+            break;
+        }
+        const char *name = item->d_name;
+        size_t length = strlen(name);
+        if (length < 6 || strcmp(name + length - 6, ".entry")) continue;
+        char *end;
+        int64_t address = strtoll(name, &end, 10);
+        if (errno || name[0] < '1' || name[0] > '9' || end != name + length - 6) {
+            bad = 1;
+            break;
+        }
+        if (address > *last) *last = address;
+    }
+    return closedir(dir) || bad ? 4 : 0;
+}
+
+// Длина разреженного файла задаёт последнюю выдачу даже при потере данных.
+static int publish(const char *temp, const char *name, int64_t address, int interrupt) {
+    int fd = open(".issued", O_WRONLY | O_CREAT | O_NOFOLLOW | O_NONBLOCK, 0600);
+    if (fd < 0) return errno;
+    struct stat mark;
+    int error = 0;
+    if (flock(fd, LOCK_EX) || fstat(fd, &mark)) error = errno;
+    else if (!S_ISREG(mark.st_mode) || mark.st_nlink != 1) error = EINVAL;
+    else if (mark.st_size >= address) {
+        struct stat winner;
+        error = lstat(name, &winner) ? EIO : EEXIST;
+    } else {
+        ssize_t written = pwrite(fd, "1", 1, address - 1);
+        if (written != 1) error = written < 0 ? errno : EIO;
+        else if (fsync(fd)) error = errno;
+        else if (interrupt) _exit(8);
+        else if (link(temp, name)) error = errno;
+    }
+    if (close(fd) && !error) error = errno;
+    return error;
+}
+
 int main(int argc, char **argv) {
     int branch = argc == 5 && !strcmp(argv[1], "--fork");
     int resume = argc >= 4 && !strcmp(argv[1], "--resume");
@@ -173,11 +228,13 @@ int main(int argc, char **argv) {
     if (!strcmp(mode, "wait")) wait = argv[1];
     else if (!strcmp(mode, "wait-A") || !strcmp(mode, "wait-B")) wait = mode + 5;
     else if (strcmp(mode, "append") && strcmp(mode, "sync-error") &&
-             strcmp(mode, "lost") && strcmp(mode, "stop")) return 2;
+             strcmp(mode, "lost") && strcmp(mode, "reserved") && strcmp(mode, "stop")) return 2;
     int64_t id = argc >= 4 ? positive(argv[3]) : 0, found = 0;
     int64_t parent = argc == 6 ? positive(argv[4]) : 0;
     int64_t cause = argc == 6 ? positive(argv[5]) : 0;
     if ((argc >= 4 && !id) || (argc == 6 && (!parent || !cause))) return 2;
+    int64_t last = count;
+    if ((!image || resume) && observed_end(&last)) return 4;
     int staged = 0;
     int64_t state = 0, attempt = 0;
     for (int64_t address = 1; address < INT64_MAX; ) {
@@ -208,6 +265,12 @@ int main(int argc, char **argv) {
         }
         cursor = 0;
         int64_t decision = state;
+        int64_t observation[] = {address, last, ready, 0, 0, 0};
+        Value status = apply_fact(observation, address_status);
+        if (failed || status.kind != INT) return 5;
+        if (status.data == -1) return 10;
+        if (status.data != ready || (!ready && address <= last)) return 5;
+        cursor = 0;
         if (journal_decide(&decision, ready || writing, ready, address)) return 5;
         if (ready) {
             state = decision;
@@ -235,7 +298,7 @@ int main(int argc, char **argv) {
         wait = NULL;
         struct timespec start;
         if (clock_gettime(CLOCK_MONOTONIC, &start)) return 6;
-        int error = link(temp, name) ? errno : 0;
+        int error = publish(temp, name, address, !strcmp(mode, "reserved"));
         int action = observe(address, ++attempt, 1, error, start);
         if (action == 1 && error == EEXIST) continue;
         if (action != 2 || error) return error ? 6 : 7;

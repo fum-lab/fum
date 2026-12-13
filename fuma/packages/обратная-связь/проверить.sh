@@ -13,7 +13,7 @@ if [[ -n $scratch ]]; then
             "$(dirname "$probe")" "$scratch/${graph##*/}" "$graph"
     }
     if [[ ${2:-} != --повтор ]]; then
-    for graph in "$here/проверить-причину.json" "$here/найти-операцию.json" "$here/исход-публикации.json" "$here/самовложение.json" "$here/делегировать.json" "$here/принять-событие.json" "$here/развить-журнал.json" "$here/../текстовый-буфер/границы-правки.json" "$here/продолжить-журнал.json" "$here/активация.json" "$order" "$navigation"; do
+    for graph in "$here/доступность-адреса.json" "$here/проверить-причину.json" "$here/найти-операцию.json" "$here/исход-публикации.json" "$here/самовложение.json" "$here/делегировать.json" "$here/принять-событие.json" "$here/развить-журнал.json" "$here/../текстовый-буфер/границы-правки.json" "$here/продолжить-журнал.json" "$here/активация.json" "$order" "$navigation"; do
         compile_graph "$graph"
     done
     fi
@@ -116,6 +116,16 @@ done <<'CAUSE'
 [3,4,100,100,0,0] 0
 [3,1,0,0,0,0] 0
 CAUSE
+while read -r fact expected; do
+    actual=$(step "$here/доступность-адреса.json" <<< "$fact")
+    [[ $actual == "$expected" ]] || exit 1
+done <<'STATUS'
+[7,7,0,0,0,0] -1
+[5,7,0,0,0,0] -1
+[8,7,0,0,0,0] 0
+[8,7,1,0,0,0] 1
+[7,7,1,0,0,0] 1
+STATUS
 root_state='[[1],0,7,[100,80,4,500]]'
 request='[[1],0,3,[60,40,2,300]]'
 first=$(delegate "$root_state" "$request")

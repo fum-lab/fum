@@ -278,6 +278,7 @@ if (unixJournal) {
   emitProgram(read(new URL("../../../../fuma/packages/обратная-связь/исход-публикации.json", import.meta.url)), "publication_result");
   emitProgram(read(new URL("../../../../fuma/packages/обратная-связь/найти-операцию.json", import.meta.url)), "match_operation");
   emitProgram(read(new URL("../../../../fuma/packages/обратная-связь/проверить-причину.json", import.meta.url)), "check_cause");
+  emitProgram(read(new URL("../../../../fuma/packages/обратная-связь/доступность-адреса.json", import.meta.url)), "address_status");
   source.push('#include "решение-журнала.h"', '#include "журнал-unix.h"');
   process.stdout.write(source.join("\n") + "\n");
   process.exit(0);
