@@ -342,9 +342,8 @@ extra+=(-D FUMA_PORTABLE "$portable/ПереносимыеТипы.swift" "$src/
 xcrun --sdk "$sdk" swiftc "${flags[@]}" -D FUMA_TUPLES "${extra[@]}" "$src"/{КаталогAPI,КортежиSwift,ДиапазоныТекста,ВыделениеТекста,ПотокНативныхВызовов}.swift "$b"/{ПривязкиAPI,Минимум,main}.swift -o "$dir/fum"
 if [[ -z ${2:-} || ${2:-} == --переносимые-типы || ${2:-} == --эффекты-foundation ]]; then
   values=Приложения/FUMA/Привязки/Foundation/Portable
-  audit=(--все)
-  if [[ $sdk == macosx ]]; then audit+=(--сохранить-отказы "$dir/отказы.jsonl"); fi
-  bash "$values/проверить-эффекты-множеств.sh" "$dir/$program" "${audit[@]}" "${launcher[@]}"
+  bash "$values/проверить-эффекты-множеств.sh" "$dir/$program" --все --сохранить-отказы "$dir/отказы.jsonl" "${launcher[@]}"
+  bash "$values/проверить-эффекты-множеств.sh" "$dir/отказы.jsonl" --сверить-отказы
   if [[ $sdk == macosx ]]; then
     jq -c '."ключи"[]|{id: .,"операция":"каталог-функций","аргументы":{"префикс":.,"начало":"0","эффекты":"да"}}' "$values/ключи.json"|"${launcher[@]}" "$dir/$program" --поток-нативных-вызовов|
       jq -ceS -s --slurpfile m "$values/ключи.json" 'map(.id as $k|."результат"|fromjson|."функции"[]|select(."операция"==$k)|[."операция",."эффекты"])|select(map(.[0])==$m[0]."ключи")|.[]' > "$dir/эффекты.jsonl"
