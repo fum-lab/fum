@@ -1,3 +1,4 @@
+#include "решение-журнала.h"
 #define FUMA_A64_SHEET_CHORD
 #include "разметка-холста.h"
 #undef FUMA_A64_SHEET_CHORD
@@ -574,19 +575,7 @@ int fuma_replay_graph(unsigned char *disk, volatile uint32_t *device) {
         int input = !leap_disk_zeroes(pair, LEAP_SECTOR);
         int ready = !leap_disk_zeroes(pair + LEAP_SECTOR, LEAP_SECTOR);
         if (sector >= INT64_MAX) return 1;
-        Value request = reserve(OBJECT, 4);
-        if (failed) return 1;
-        cells[request.data] = LEAP_KEY("состояние");
-        cells[request.data + 1] = (Value){state, 0, INT};
-        cells[request.data + 2] = LEAP_KEY("ввод");
-        cells[request.data + 3] = (Value){input, 0, BOOL};
-        cells[request.data + 4] = LEAP_KEY("результат");
-        cells[request.data + 5] = (Value){ready, 0, BOOL};
-        cells[request.data + 6] = LEAP_KEY("адрес");
-        cells[request.data + 7] = leap_number(sector + 1);
-        Value decision = journal_next(request);
-        if (failed || decision.kind != INT || decision.data < -1) return 1;
-        state = decision.data;
+        if (journal_decide(&state, input, ready, sector + 1)) return 1;
         if (!input) continue;
         if (!ready) writable = sector + 1;
         for (uint32_t i = 0; i < LEAP_SECTOR; ++i) {

@@ -11,7 +11,8 @@ const page = process.argv[3] === '--рецепт-страницы';
 const editorDisk = process.argv[3] === '--диск-leap';
 const editor = editorDisk || process.argv[4] === '--профиль-редактора';
 const unixStream = process.argv[3] === '--поток-unix';
-const cases = unixStream || streaming || graphemeProperty || ldml || page || editorDisk ? null : read(process.argv[3]);
+const unixJournal = process.argv[3] === "--журнал-unix";
+const cases = unixJournal || unixStream || streaming || graphemeProperty || ldml || page || editorDisk ? null : read(process.argv[3]);
 const stringProfile = editor ? 'editor' :
   (ldml || process.argv[4] === '--профиль-подписи-ldml' ? 'ldml' : 'ascii');
 const binary = new Map([
@@ -272,6 +273,12 @@ if (ldml) {
 }
 
 const program = read(process.argv[2]);
+if (unixJournal) {
+  emitProgram(program, "journal_next");
+  source.push('#include "решение-журнала.h"', '#include "журнал-unix.h"');
+  process.stdout.write(source.join("\n") + "\n");
+  process.exit(0);
+}
 if (page) {
   require(program.схема === 'fum.определение-оператора.1' && program.шаги?.length === 1
     && program.шаги[0].оператор === 'вычислить-JSON' && program.правила?.length === 0,
