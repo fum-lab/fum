@@ -334,6 +334,7 @@ if (unixStream || (Array.isArray(cases) && cases.some(row => Object.hasOwn(row, 
   source.push('#include "поток-целых.h"');
 if (unixStream) {
   emitProgram(read(new URL('../../../../fuma/packages/обратная-связь/принять-событие.json', import.meta.url)), 'receive_event');
+  emitProgram(read(new URL("../../../../fuma/packages/поток-codex/измерения.json", import.meta.url)), "measure_stream");
   source.push('#include "ввод-unix.h"');
   process.stdout.write(source.join('\n\n') + '\n');
   process.exit(0);

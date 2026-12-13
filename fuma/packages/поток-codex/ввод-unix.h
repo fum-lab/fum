@@ -74,6 +74,37 @@ static int accept_range(Value source, Value state, Value position, int publish) 
     return publish && report(state);
 }
 
+#include <stdlib.h>
+#include <sys/resource.h>
+#include <time.h>
+
+static int measure(Value state, struct timespec start) {
+    struct timespec now;
+    struct rusage usage;
+    if (clock_gettime(CLOCK_MONOTONIC, &now) || getrusage(RUSAGE_SELF, &usage)) return 1;
+    int64_t ns = (now.tv_sec - start.tv_sec) * INT64_C(1000000000) + now.tv_nsec - start.tv_nsec;
+    if (ns <= 0) return 1;
+    int64_t peak = usage.ru_maxrss;
+#ifdef __linux__
+    peak *= 1024;
+#endif
+    uint32_t mark = cursor;
+    Value input = reserve(ARRAY, 4);
+    if (failed) return 1;
+    cells[input.data] = cells[state.data + 2];
+    cells[input.data + 1] = cells[state.data];
+    cells[input.data + 2] = (Value){ns, 0, INT};
+    cells[input.data + 3] = (Value){peak, 0, INT};
+    Value output = measure_stream(input);
+    if (failed || output.kind != ARRAY || output.count != 6) return 1;
+    for (unsigned i = 0; i < output.count; ++i) {
+        Value v = cells[output.data + i];
+        if (v.kind != INT || fprintf(stderr, "%c%" PRId64, i ? ',' : '[', v.data) < 0) return 1;
+    }
+    cursor = mark;
+    return fputs("]\n", stderr) == EOF;
+}
+
 int main(int argc, char **argv) {
     if ((argc != 2 && argc != 3) || !*argv[1]) return 2;
     Value source = text(argv[1], (uint32_t)strlen(argv[1]));
@@ -88,6 +119,12 @@ int main(int argc, char **argv) {
     off_t prefix = 0;
     FILE *archive = argc == 3 ? open_archive(argv[1], argv[2], &prefix) : NULL;
     if (argc == 3 && !archive) return 1;
+    const char *mode = getenv("FUMA_METRICS");
+    int measuring = !mode || strcmp(mode, "0");
+    int interval = mode && !strcmp(mode, "1") ? 1 : 1024;
+    int64_t sampled = 0;
+    struct timespec start = {0};
+    if (measuring && clock_gettime(CLOCK_MONOTONIC, &start)) return 1;
     int byte, changed = 0;
     while ((byte = getchar()) != EOF) {
         int replay = prefix > 0;
@@ -103,9 +140,14 @@ int main(int argc, char **argv) {
         if (cells[state.data + 3].data >= 0) {
             if (archive && !replay && (fflush(archive) || fsync(fileno(archive)))) return 1;
             if (accept_range(source, state, position, !replay)) return 1;
+            if (measuring && cells[state.data + 2].data % interval == 0) {
+                if (measure(state, start)) return 1;
+                sampled = cells[state.data].data;
+            }
         }
     }
     if (ferror(stdin) || prefix) return 1;
     if (archive && (fflush(archive) || fsync(fileno(archive)) || fclose(archive))) return 1;
+    if (measuring && sampled != cells[state.data].data && measure(state, start)) return 1;
     return (changed || !archive) && cells[state.data + 3].data < 0 && report(state);
 }
