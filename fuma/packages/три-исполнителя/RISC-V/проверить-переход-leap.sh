@@ -262,6 +262,25 @@ perl -0777 -pe '
     }
     $_ .= "\0" x 2048;
 ' "${chain[0]}" > "$output/серия-итог.raw"
+# Каждый новый гость читает фактический диск предшественника.
+control="$output/контроль.elf"
+FUMA_RV64_OUTPUT="$output/сборка-c" bash "$own/проверить-выбор-кадра-ucd.sh" --собрать-повтор-leap "$control" --контроль-c
+if cmp -s "$guest" "$control"; then exit 1; fi
+mixed="$output/смена.raw"
+cp "${chain[0]}" "$mixed"
+dd if=/dev/zero bs=512 count=24 >> "$mixed" 2>/dev/null
+for ((i=0; i<10; i++)); do
+    sector=$((8 + 2*i))
+    dd if="$output/серия-итог.raw" of="$mixed" bs=512 skip="$sector" seek="$sector" count=1 conv=notrunc 2>/dev/null
+    writer="$control"
+    if (( i % 2 )); then writer="$guest"; fi
+    bash "$own/повторить-ввод.sh" "$writer" "$mixed" > "$output/смена.stdout"
+    printf 'FUMA:OK\n' | cmp - "$output/смена.stdout"
+    dd if="$output/серия-итог.raw" bs=512 count=$((sector+2)) 2>/dev/null > "$output/ожидание.raw"
+    dd if=/dev/zero bs=512 count=$((30-sector)) 2>/dev/null >> "$output/ожидание.raw"
+    cmp "$output/ожидание.raw" "$mixed"
+done
+cmp "$output/серия-итог.raw" "$mixed"
 perl -0777 -pe 'substr($_, 27 * 512, 512) = "\0" x 512' "$output/серия-итог.raw" > "$output/серия.raw"
 perl -0777 -pe 'substr($_, 16 * 512, 1024) = "\0" x 1024' "$output/серия.raw" > "$output/пропуск.raw"
 perl -0777 -pe 'substr($_, 23 * 512 + 56, 1) = "?"' "$output/серия.raw" > "$output/порча-серии.raw"
