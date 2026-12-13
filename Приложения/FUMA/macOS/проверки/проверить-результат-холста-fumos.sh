@@ -118,6 +118,17 @@ jq -se '. == [
 ]' "$2/квитанции.jsonl" >/dev/null
 "$editor" --сверить-историю-fumos-unix --история "$2/history" |
     cmp <(printf 'FUMA:UNIX:INPUT:HISTORY:OK 21\n') -
+"$editor" --сверить-историю-fumos-unix --история "$2/history" --записи 4 5 |
+    cmp <(printf 'FUMA:UNIX:INPUT:HISTORY:OK 4 5\n') -
+"$editor" --скопировать-историю-fumos-unix "$2/history" "$2/повреждённый-ввод"
+printf 'x' | dd of="$2/повреждённый-ввод/ввод-00000000000000000002.fum" bs=1 seek=1023 conv=notrunc 2>/dev/null
+"$editor" --сверить-историю-fumos-unix --история "$2/повреждённый-ввод" --записи 4 5 |
+    cmp <(printf 'FUMA:UNIX:INPUT:HISTORY:OK 4 5\n') -
+outcome=0
+"$editor" --сверить-историю-fumos-unix --история "$2/повреждённый-ввод" --записи 2 5 \
+    > "$2/повреждённый-ввод.stdout" 2> "$2/повреждённый-ввод.stderr" || outcome=$?
+[[ $outcome == 2 && ! -s $2/повреждённый-ввод.stdout ]]
+grep -Fx 'История FUMOS: запись 2, неверныйОтвет' "$2/повреждённый-ввод.stderr" >/dev/null
 "$editor" --проверить-восстановление-холста-fumos-unix --история "$2/history" |
     cmp <(printf 'FUMA:UNIX:CANVAS:RESTORE:OK\n') -
 shopt -s nullglob

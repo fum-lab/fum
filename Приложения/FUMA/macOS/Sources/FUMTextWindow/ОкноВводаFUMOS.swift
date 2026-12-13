@@ -422,18 +422,37 @@ final class ОкноВводаFUMOS: NSWindowController, NSWindowDelegate, NSApp
         let причина: any Error
     }
 
-    static func сверитьИсторию(каталог: URL, исполнитель: URL) async throws -> (записей: Int, снимок: Data) {
+    static func сверитьИсторию(каталог: URL, исполнитель: URL, диапазон: ClosedRange<Int>? = nil)
+        async throws -> (записей: Int, снимок: Data) {
         let журнал = try ЖурналВводаFUMOS(каталог: каталог)
+        if let диапазон, диапазон.lowerBound < 1 || диапазон.upperBound > журнал.количествоЗаписей {
+            throw ПотокВводаFUMOS.Отказ.неверныйЗапрос
+        }
         let поток = try ПотокВводаFUMOS(исполнитель: исполнитель)
-        let снимок = try await сверитьИсторию(журнал, поток: поток)
-        await поток.закрыть()
-        return (журнал.количествоЗаписей, снимок)
+        do {
+            let снимок = try await сверитьИсторию(журнал, поток: поток, диапазон: диапазон)
+            await поток.закрыть()
+            return (журнал.количествоЗаписей, снимок)
+        } catch {
+            await поток.закрыть()
+            throw error
+        }
     }
 
-    private static func сверитьИсторию(_ журнал: ЖурналВводаFUMOS, поток: ПотокВводаFUMOS) async throws -> Data {
+    private static func сверитьИсторию(_ журнал: ЖурналВводаFUMOS, поток: ПотокВводаFUMOS,
+                                      диапазон: ClosedRange<Int>? = nil) async throws -> Data {
+        guard журнал.количествоЗаписей > 0 else { return пустойСнимок }
+        let записи = диапазон ?? (1...журнал.количествоЗаписей)
         var снимок = пустойСнимок
-        for индекс in 0..<журнал.количествоЗаписей {
-            let номер = индекс + 1
+        if записи.lowerBound > 1 {
+            let основание = записи.lowerBound - 1
+            do {
+                снимок = Data(try журнал.прочитать(основание).suffix(512))
+            } catch {
+                throw НесовпадениеИстории(номер: основание, причина: error)
+            }
+        }
+        for номер in записи {
             do {
                 снимок = try await повторитьЗапись(try журнал.прочитать(номер), основание: снимок, поток: поток)
             } catch {
