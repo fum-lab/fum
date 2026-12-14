@@ -121,6 +121,15 @@ echo ']' >> "$table"
 echo 'let следующаяПозицияВвода: [UInt8] = [' >> "$table"
 sed 's/$/,/' "$stage/page.swift.values" >> "$table"
 echo ']' >> "$table"
+compile_decision sheet выбор-ввода-холста
+echo '// Сгенерировано из выбор-ввода-холста.json.' >> "$table"
+echo 'let выборВводаХолста: [UInt8] = [' >> "$table"
+expected=(0 0 0 0 0 1 2 0 0 0 0 0 0 3 2 0)
+for ((i=0;i<16;i++)); do
+    data="[$((i&3)),$(((i>>2)&1)),$(((i>>3)&1))]"
+    check_decision sheet выбор-ввода-холста "$data" "${expected[i]}" '    %s,\n' >> "$table"
+done
+echo ']' >> "$table"
 compile_decision intent расчётная-граница-ввода
 echo 'let расчётГраницыВвода: [UInt8] = [' >> "$table"
 for ((i=0;i<32;i++)); do

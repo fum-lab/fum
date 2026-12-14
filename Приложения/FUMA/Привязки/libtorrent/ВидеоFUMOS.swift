@@ -24,7 +24,8 @@ private final class Лист: NSView {
     let пробуждение = DispatchSemaphore(value: 0)
     var такт = ТактВидео()
     var завершение = false
-    var подтверждённыйЛист: ПробаVirtIO.ЛистГостя?
+    var вводХолста = ВводХолста()
+    var запросХолста: ПробаVirtIO.ЛистГостя?
     var события = ОчередьВвода()
     override var acceptsFirstResponder: Bool { true }
     override func keyDown(with event: NSEvent) {
@@ -127,7 +128,11 @@ final class ВидеоFUMOS: NSObject, NSApplicationDelegate, NSWindowDelegate {
                     self?.окно?.title = "FUMA — сохранение ввода не подтверждено"
                     return .выход
                 }
-                вид.подтверждённыйЛист = лист
+                let свободно = вид.события.пуста && !вид.завершение
+                if !свободно || вид.запросХолста?.граница != лист.граница { вид.запросХолста = nil }
+                if let запрос = вид.вводХолста.принять(лист, свободно: свободно) {
+                    вид.запросХолста = запрос
+                }
                 if вид.завершение && вид.события.пуста { return .выход }
                 guard let полотно = self?.слой.nextDrawable(), let команда = очередь.makeCommandBuffer(),
                       let код = команда.makeComputeCommandEncoder(),

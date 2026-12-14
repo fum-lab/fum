@@ -2,6 +2,35 @@ import CryptoKit
 import Foundation
 import Virtualization
 
+// Первый кадр после запуска задаёт основу. Время поступает от адаптера.
+@available(macOS 27.0, *)
+struct ВводХолста {
+    typealias Лист = ПробаVirtIO.ЛистГостя
+    private(set) var основа: Лист?
+    private var срок: DispatchTime?
+
+    mutating func принять(_ лист: Лист, свободно: Bool, сейчас: DispatchTime = .now()) -> Лист? {
+        var индекс = 0
+        if let основа {
+            let совпадает = основа.номер == лист.номер && основа.текст.utf8.elementsEqual(лист.текст.utf8)
+            if лист.граница == основа.граница && совпадает { индекс = 1 }
+            if лист.граница > основа.граница { индекс = совпадает ? 3 : 2 }
+        }
+        if !лист.текст.isEmpty { индекс |= 4 }
+        if свободно, let срок, сейчас >= срок { индекс |= 8 }
+        if основа.map({ лист.граница > $0.граница }) ?? true { основа = лист }
+        switch выборВводаХолста[индекс] {
+        case 1: break
+        case 2: срок = сейчас + .milliseconds(750)
+        case 3:
+            срок = nil
+            return лист
+        default: срок = nil
+        }
+        return nil
+    }
+}
+
 // Часы адаптера определяют только наступление срока. Кадр выбирает гость.
 struct ТактВидео {
     private var срок: DispatchTime?
