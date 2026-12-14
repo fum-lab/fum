@@ -1032,7 +1032,11 @@ struct ПроверкаСнимков {
         try FileManager.default.copyItem(at: диск, to: обрыв)
         guard очередь.добавить(событие) else { throw Сбой.повтор }
         let ответ = try await работа.value
-        guard ответ.output.content == "Готово", очередь.завершитьВызов(ответ),
+        let конецОтвета = каталог.appendingPathComponent("конец-ответа.fumdisk")
+        try FileManager.default.copyItem(at: диск, to: конецОтвета)
+        guard let доОтвета = очередь.версияЖурнала,
+              ответ.output.content == "Готово", очередь.завершитьВызов(ответ),
+              let послеОтвета = очередь.версияЖурнала,
               очередь.передать() == событие, очередь.подтвердить(8, принято: 8),
               очередь.актуальныйОтвет == nil else { throw Сбой.повтор }
         let снимок = try Data(contentsOf: диск)
@@ -1086,6 +1090,33 @@ struct ПроверкаСнимков {
         guard let место = до.range(of: подготовка)?.lowerBound, место >= 66,
               до[место - 66] == 9, let хвост = до.range(of: запуск)?.upperBound,
               хвост + 1 < до.count else { throw Сбой.повтор }
+        guard let начало = до.range(of: доОтвета)?.upperBound,
+              let конец = до.range(of: послеОтвета)?.upperBound, конец > начало + 49,
+              до[конец - 49] == 11 else { throw Сбой.повтор }
+        let образОтвета = try FileHandle(forWritingTo: конецОтвета)
+        try образОтвета.truncate(atOffset: UInt64((конец + 4095) / 4096 * 4096))
+        try образОтвета.seek(toOffset: UInt64(начало))
+        try образОтвета.write(contentsOf: до[начало..<(конец - 49)])
+        var сохранено = Data()
+        for длина in 1..<49 {
+            сохранено = Data(до[(конец - 49)..<(конец - 49 + длина)])
+            сохранено.count = 49
+            if сохранено == до[(конец - 49)..<конец] { continue }
+            try образОтвета.seek(toOffset: UInt64(конец - 49))
+            try образОтвета.write(contentsOf: сохранено)
+            guard try ОчередьВвода.история(диск: конецОтвета, вызов: ответ.invocationID) == .исходНеизвестен(запрос)
+            else { throw Сбой.повтор }
+        }
+        try образОтвета.close()
+        let старыеБайты = try Data(contentsOf: конецОтвета).prefix(конец)
+        очередь = try ОчередьВвода(диск: конецОтвета, единый: true)
+        guard очередь.версияЖурнала == доОтвета, очередь.начатьВызов() == nil,
+              очередь.добавить(событие) else { throw Сбой.повтор }
+        очередь = ОчередьВвода()
+        guard try Data(contentsOf: конецОтвета).starts(with: старыеБайты),
+              try ОчередьВвода.история(диск: конецОтвета, вызов: ответ.invocationID) == .исходНеизвестен(запрос)
+        else { throw Сбой.повтор }
+        print("Адаптер Codex отменил оборванное завершение ответа без перезаписи")
         let фрагмент = Data([9]) + Data(repeating: 65, count: 16)
         let запись = фрагмент + Data(SHA256.hash(data: запуск + фрагмент))
         let файлОбрыва = try FileHandle(forWritingTo: обрыв)

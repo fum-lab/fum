@@ -726,8 +726,10 @@ struct ОчередьВвода {
         var срез: ИсторияВызова? = версия == основа ? .отсутствует : nil
         var выбран = false
         var оборванФрагмент = false
+        var оборванОтвет = false
         while var блок = try файл.read(upToCount: 49), !блок.isEmpty {
             guard !оборванФрагмент || блок.first == 0 else { throw CocoaError(.fileReadCorruptFile) }
+            guard !оборванОтвет || блок.first == 0 || блок.first == 12 else { throw CocoaError(.fileReadCorruptFile) }
             let метка = отметка?.конец == конец + 49 ? отметка?.событие : nil
             if let событие = резервКлавиши ?? метка {
                 let запись = Data([1]) + событие
@@ -783,6 +785,25 @@ struct ОчередьВвода {
                 break
             }
             let сумма = Data(SHA256.hash(data: цепь + блок.prefix(17)))
+            if блок[0] == 11, сумма != блок.suffix(32) {
+                // Проверяем сохранившийся префикс по конверту. Дописывание
+                // контрольной суммы здесь превратило бы обрыв в публикацию.
+                guard единый, let последний = части.lastIndex(where: { $0 != 0 }),
+                      части.count - последний <= 16,
+                      let ответ = try? JSONDecoder().decode(ModelStepResponse.self, from: части.prefix(последний + 1)),
+                      проверитьОтвет(ответ), let край = блок.lastIndex(where: { $0 != 0 }), край < 48
+                else { throw CocoaError(.fileReadCorruptFile) }
+                let ссылка = [границаЗапроса.littleEndian, UInt64(последний + 1).littleEndian].withUnsafeBytes { Data($0) }
+                let заголовок = Data([11]) + ссылка
+                let эталон = заголовок + Data(SHA256.hash(data: цепь + заголовок))
+                guard эталон.starts(with: блок.prefix(край + 1)) else { throw CocoaError(.fileReadCorruptFile) }
+                // Отмена связывает всю оборванную запись с предыдущей цепочкой.
+                цепь = Data(SHA256.hash(data: цепь + блок))
+                конец += 49
+                guard отметка?.конец != конец else { throw CocoaError(.fileReadCorruptFile) }
+                оборванОтвет = true
+                continue
+            }
             if сумма != блок.suffix(32) {
                 // Только последний неопубликованный фрагмент. Нули в данных остаются
                 // как есть, а весь пакет подлежит отмене. Чтение диск не меняет.
@@ -812,6 +833,7 @@ struct ОчередьВвода {
                 guard единый, !части.isEmpty, данные == Data(SHA256.hash(data: части).prefix(16))
                 else { throw CocoaError(.fileReadCorruptFile) }
                 части = Data()
+                оборванОтвет = false
                 continue
             }
             guard части.isEmpty || блок[0] == 8 || блок[0] == 11 else { throw CocoaError(.fileReadCorruptFile) }
