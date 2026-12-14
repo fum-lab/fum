@@ -4,19 +4,31 @@
     // Секторы 8–15 и 24–31 уже пришли в составе первого запроса VirtIO.
 #ifdef FUMA_SEED_PROGRAM
     adr x9, .Lsector
-#if defined(FUMA_AUTO_SEED) && !defined(FUMA_TEST_STEP)
-    // Непрерывная установка начинает с пустой области снимка.
-    adr x9, .Lsector + 32 * 512
-    mov x10, #5120
-    bl .LrequireBlank
-    adr x9, .Lsector
-#endif
-    // Только первая страница программ может быть уже записана.
     mov x10, #512
     bl .LrequireBlank
-    add x9, x9, #4096
+    adr x9, .Lsector + 16 * 512
+#ifdef FUMA_AUTO_SEED
+    mov x10, #320
+    bl .LrequireBlank
+    adr x9, .Lsector + 32 * 512
+    mov x10, #64
+    bl .LrequireBlank
+    adr x9, .Lsector + 34 * 512
+    mov x10, #4992
+    bl .LrequireBlank
+    // У сохранённого каталога проверим также нулевое дополнение.
+    adr x9, .Lsector + 33 * 512
+    ldr w10, [x9, #20]
+    cbnz w10, .Lfailure
+    add x9, x9, #24
+    mov x10, #60
+    bl .LrequireBlank
+    ldr w10, [x9]
+    cbnz w10, .Lfailure
+#else
     mov x10, #1024
     bl .LrequireBlank
+#endif
     adrp x0, .Lseed
     add x0, x0, :lo12:.Lseed
 #else
@@ -79,7 +91,8 @@
     bl .Lcrc32Bytes
     str w0, [x15, #508]
     adr x9, .LpublishFirst
-    str w0, [x9]
+    mov w10, #1
+    str w10, [x9]
     mov x0, x15
     mov w9, #1
 #else
@@ -116,43 +129,54 @@
     cmp w9, #1
     b.ne .Lfailure
 #ifdef FUMA_SEED_PROGRAM
-    adr x9, .Lsector
-    add x9, x9, #4096
-    ldr x10, [x9]
-    cbnz x10, 1f
+    // До первой записи проверяем весь префикс и пустоту хвоста.
+    mov w24, wzr
+    adr x9, .Lsector + 8 * 512
     mov x10, #512
-    bl .LrequireBlank
+    mov x11, x22
+    mov w14, #1
+    bl .LseedPart
+#ifdef FUMA_AUTO_SEED
+    adr x9, .Lsector + 24 * 512
+    mov x10, #512
+    add x11, x22, #4096
+    mov w14, #2
+    bl .LseedPart
+    ldr w9, .LpublishFirst
+    cbnz w9, 1f
+    orr w24, w24, #4
+1:  adr x9, .Lsector + 21 * 512
+    mov x10, #192
+    adr x11, .LcopySeed
+    mov w14, #8
+    bl .LseedPart
+    // Биты присутствия в порядке чтения: страницы, каталог, программы копий.
+    add w9, w24, #1
+    tst w24, w9
+    b.ne .Lfailure
+#endif
+    mov w26, #1
+    tbnz w24, #0, 1f
     mov x0, #8
     mov x1, x22
     mov w2, #4096
     bl .LpageWrite
-    mov w24, #5
-    b 3f
-1:  mov w24, #3
-    mov x10, #512
-    mov x11, x22
-2:  ldr x12, [x9], #8
-    ldr x13, [x11], #8
-    cmp x12, x13
-    b.ne .Lfailure
-    subs x10, x10, #1
-    b.ne 2b
-3:  mov x0, #24
+    add w26, w26, #2
+1:  tbnz w24, #1, 2f
+    mov x0, #24
     add x1, x22, #4096
     mov w2, #4096
     bl .LpageWrite
-    adr x9, .Lavail
-    ldrh w9, [x9, #2]
-    cmp w9, w24
-    b.ne .Lfailure
+    add w26, w26, #2
+2:
 #ifdef FUMA_AUTO_SEED
-    ldr w9, .LpublishFirst
-    cbz w9, 1f
+    tbnz w24, #2, 3f
     mov x0, #33
     adr x1, .Lsector + 33 * 512
     mov w2, #512
     bl .LpageWrite
-1:  // Пустота секторов 16–31 проверена до первой записи.
+    add w26, w26, #2
+3:  tbnz w24, #3, 4f
     adr x0, .LcopySeed
     adr x1, .Lsector + 21 * 512
     mov x2, #96
@@ -161,7 +185,13 @@
     adr x1, .Lsector + 21 * 512
     mov w2, #1536
     bl .LpageWrite
+    add w26, w26, #2
+4:
 #endif
+    adr x9, .Lavail
+    ldrh w9, [x9, #2]
+    cmp w9, w26
+    b.ne .Lfailure
 #endif
     adr x9, .LcycleIO
     stp x27, x28, [x9]
@@ -1640,6 +1670,20 @@
     ret
 
 #ifdef FUMA_CYCLE_DISK
+#ifdef FUMA_SEED_PROGRAM
+// Непустую часть принимаем только при полном совпадении с образом.
+.LseedPart:
+    ldr x12, [x9]
+    cbz x12, .LrequireBlank
+    orr w24, w24, w14
+1:  ldr x12, [x9], #8
+    ldr x13, [x11], #8
+    cmp x12, x13
+    b.ne .Lfailure
+    subs x10, x10, #1
+    b.ne 1b
+    ret
+#endif
 .LrequireBlank:
     ldr x11, [x9], #8
     cbnz x11, .Lfailure

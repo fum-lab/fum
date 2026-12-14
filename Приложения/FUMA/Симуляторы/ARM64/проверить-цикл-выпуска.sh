@@ -193,15 +193,35 @@ for expected in начало обрыв-начало обрыв-диск дис�
         cmp "$auto" "$output/auto-expected.raw"
         auto_boot перенос-диск
         cmp "$auto" "$output/auto-expected.raw"
+        # Воспроизводим границы четырёх подтверждённых записей установки.
+        prefix="$output/seed-prefix.raw"
+        truncate -s 1m "$prefix"
+        for part in '8 8' '24 8' '33 1' '21 3'; do
+            dd if="$output/auto-expected.raw" bs=512 skip="${part% *}" count="${part#* }" 2>/dev/null |
+                dd of="$prefix" bs=512 seek="${part% *}" conv=notrunc 2>/dev/null
+            cp "$prefix" "$auto"
+            auto_boot авто-начало
+            cmp "$auto" "$output/auto-expected.raw"
+        done
+        echo 'Восстановлены четыре префикса первичной установки'
         occupied="$output/occupied-start.raw"
-        truncate -s 1m "$occupied"
-        printf X | dd of="$occupied" bs=1 seek=57343 conv=notrunc 2>/dev/null
-        cp "$occupied" "$output/occupied-before.raw"
-        status=0
-        "$output/vz" --проверить-arm64 "$output/авто-начало.Image" "$occupied" --запись > "$output/start.out" 2> "$output/start.err" || status=$?
-        [[ $status == 4 && ! -s "$output/start.out" ]]
-        printf 'FUMA:VZ:TIMEOUT\n' | cmp - "$output/start.err"
-        cmp "$occupied" "$output/occupied-before.raw"
+        for defect in tail gap program catalog copy; do
+            cp "$prefix" "$occupied"
+            case $defect in
+                tail) printf X | dd of="$occupied" bs=1 seek=57343 conv=notrunc 2>/dev/null ;;
+                gap) dd if=/dev/zero of="$occupied" bs=512 seek=24 count=8 conv=notrunc 2>/dev/null ;;
+                program) printf X | dd of="$occupied" bs=1 seek=16383 conv=notrunc 2>/dev/null ;;
+                catalog) printf X | dd of="$occupied" bs=1 seek=17407 conv=notrunc 2>/dev/null ;;
+                copy) printf X | dd of="$occupied" bs=1 seek=12287 conv=notrunc 2>/dev/null ;;
+            esac
+            cp "$occupied" "$output/occupied-before.raw"
+            status=0
+            "$output/vz" --проверить-arm64 "$output/авто-начало.Image" "$occupied" --запись > "$output/start.out" 2> "$output/start.err" || status=$?
+            [[ $status == 4 && ! -s "$output/start.out" ]]
+            printf 'FUMA:VZ:TIMEOUT\n' | cmp - "$output/start.err"
+            cmp "$occupied" "$output/occupied-before.raw"
+        done
+        cp "$output/auto-expected.raw" "$auto"
         echo 'С пустого диска за одну загрузку опубликованы 64 версии и пять копий'
         echo 'За одну загрузку гость выполнил заявку до границы, включая повтор после обрыва'
     fi
