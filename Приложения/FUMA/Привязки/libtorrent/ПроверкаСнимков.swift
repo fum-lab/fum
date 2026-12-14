@@ -532,20 +532,33 @@ struct ПроверкаСнимков {
 
     private static let обрывыЛиста = ["до", "после", "намерение", "исполнено"]
 
+    private static func сохранёнПрефикс(_ прежний: Data, в текущем: Data) -> Bool {
+        текущем.starts(with: прежний)
+    }
+
+    private static func пары(_ папка: URL) throws -> Data {
+        let файл = try FileHandle(forReadingFrom: папка.appendingPathComponent("лист.fumdisk"))
+        defer { try? файл.close() }
+        try файл.seek(toOffset: 1024)
+        guard let данные = try файл.read(upToCount: 3072), данные.count == 3072 else { throw Сбой.снимок }
+        return данные
+    }
+
     static func проверитьСменуЛиста(_ ресурсы: URL) async throws {
         let стенд = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
         try FileManager.default.createDirectory(at: стенд, withIntermediateDirectories: false)
         defer { try? FileManager.default.removeItem(at: стенд) }
-        func пары(_ папка: URL) throws -> Data {
-            let файл = try FileHandle(forReadingFrom: папка.appendingPathComponent("лист.fumdisk"))
-            defer { try? файл.close() }
-            try файл.seek(toOffset: 1024)
-            guard let данные = try файл.read(upToCount: 3072), данные.count == 3072 else { throw Сбой.снимок }
-            return данные
-        }
         try await тактСменыЛиста(стенд, ресурсы, "непрерывно")
         let образец = try пары(стенд)
+        var подмена = образец
+        подмена[32] ^= 1
+        подмена[544] ^= 1
+        guard !сохранёнПрефикс(образец.prefix(2048), в: подмена) else {
+            print("Пропущена подмена обеих копий")
+            throw Сбой.снимок
+        }
         for обрыв in обрывыЛиста {
+            var прежние = Data()
             let папка = стенд.appendingPathComponent(обрыв)
             try FileManager.default.createDirectory(at: папка, withIntermediateDirectories: false)
             for этап in [обрыв, обрыв == "исполнено" ? "принять" : "открытие", "сверка"] {
@@ -556,7 +569,11 @@ struct ПроверкаСнимков {
                 процесс.waitUntilExit()
                 guard процесс.terminationReason == .exit, процесс.terminationStatus == (этап == обрыв ? 73 : 0)
                 else { throw Сбой.повтор }
-                if этап != обрыв, try пары(папка) != образец { throw Сбой.снимок }
+                let длина = этап == обрыв && обрыв != "исполнено" ? 2048 : 3072
+                let текущие = try пары(папка).prefix(длина)
+                guard сохранёнПрефикс(прежние, в: текущие), текущие == образец.prefix(длина)
+                else { throw Сбой.снимок }
+                прежние = текущие
             }
             print("Обрыв листа", обрыв, "— один X на втором листе, три пары совпали")
         }
@@ -584,11 +601,14 @@ struct ПроверкаСнимков {
         var связь = ПодключениеХолста(модель: модель)
         let время = DispatchTime.now()
         var шаг = повтор ? (этап == "открытие" ? 1 : 2) : 0
+        var опубликовано = Data()
         let устройство = ПробаVirtIO.медиа([ресурсы.appendingPathComponent("MacOS/import").path,
                                            имя + ".mp4", имя + ".raw"]) { _, _, _, сектор, заголовок, состояние, _ in
             guard шаг < 3, сектор == [2, 6, 8][шаг],
                   состояние.номер == (шаг == 0 ? 0 : 1),
                   состояние.текст == (шаг == 2 ? "X" : "") else { return nil }
+            guard let данные = try? пары(стенд), сохранёнПрефикс(опубликовано, в: данные) else { return nil }
+            опубликовано = данные.prefix([0, 2048, 3072][шаг])
             if (шаг == 1 && этап == "до") || (шаг == 2 && этап == "исполнено") { _exit(73) }
             guard очередь.подтвердитьГостя(сектор, заголовок: заголовок) else { return nil }
             if шаг == 1 && этап == "после" { _exit(73) }
