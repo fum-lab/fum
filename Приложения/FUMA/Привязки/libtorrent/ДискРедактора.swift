@@ -653,7 +653,7 @@ struct ОчередьВвода {
 
     private var найденныйВызов = ИсторияВызова.отсутствует
 
-    private var обрывПакета: (версия: Data, сумма: Data)?
+    private var обрывПакета: (версия: Data, сумма: Data?)?
 
     var версияЖурнала: Data? {
         guard единыйДиск != nil, журнал != nil, !сбой, началоРешения.isEmpty else { return nil }
@@ -725,10 +725,10 @@ struct ОчередьВвода {
         // Сохраняем результат только на границе пакета. Остальной журнал тоже проверяем.
         var срез: ИсторияВызова? = версия == основа ? .отсутствует : nil
         var выбран = false
-        var оборванФрагмент = false
+        var толькоНулевойХвост = false
         var оборванОтвет = false
         while var блок = try файл.read(upToCount: 49), !блок.isEmpty {
-            guard !оборванФрагмент || блок.first == 0 else { throw CocoaError(.fileReadCorruptFile) }
+            guard !толькоНулевойХвост || блок.first == 0 else { throw CocoaError(.fileReadCorruptFile) }
             guard !оборванОтвет || блок.first == 0 || блок.first == 12 else { throw CocoaError(.fileReadCorruptFile) }
             let метка = отметка?.конец == конец + 49 ? отметка?.событие : nil
             if let событие = резервКлавиши ?? метка {
@@ -784,6 +784,30 @@ struct ОчередьВвода {
                 началоРешения = блок
                 break
             }
+            обрывПакета = nil
+            if блок[0] == 12 {
+                guard единый, !части.isEmpty, let началоПакета else { throw CocoaError(.fileReadCorruptFile) }
+                let отмена = Data([12]) + Data(SHA256.hash(data: части).prefix(16))
+                let полная = отмена + Data(SHA256.hash(data: цепь + отмена))
+                if блок != полная {
+                    // Отмена однозначно выводится из предшествующих байтов.
+                    guard let край = блок.lastIndex(where: { $0 != 0 }), край < 48,
+                          полная.starts(with: блок.prefix(край + 1)), дополнитьЗапись == nil,
+                          let отметка, отметка.конец == началоПакета.конец,
+                          отметка.сумма == началоПакета.версия, !ожидается
+                    else { throw CocoaError(.fileReadCorruptFile) }
+                    дополнитьЗапись = (смещение + конец + UInt64(край + 1), Data(полная.dropFirst(край + 1)))
+                    толькоНулевойХвост = true
+                }
+                // Пока нет следующего события, видна версия до отменённого пакета.
+                обрывПакета = (началоПакета.версия, nil)
+                цепь = Data(полная.suffix(32))
+                конец += 49
+                guard отметка?.конец != конец else { throw CocoaError(.fileReadCorruptFile) }
+                части = Data()
+                оборванОтвет = false
+                continue
+            }
             let сумма = Data(SHA256.hash(data: цепь + блок.prefix(17)))
             if блок[0] == 11, сумма != блок.suffix(32) {
                 // Проверяем сохранившийся префикс по конверту. Дописывание
@@ -811,7 +835,7 @@ struct ОчередьВвода {
                 guard единый, блок[0] == 9, дополнитьЗапись == nil,
                       записано < 32, блок.suffix(32).prefix(записано) == сумма.prefix(записано)
                 else { throw CocoaError(.fileReadCorruptFile) }
-                оборванФрагмент = true
+                толькоНулевойХвост = true
                 дополнитьЗапись = (смещение + конец + UInt64(17 + записано), Data(сумма.dropFirst(записано)))
             }
             конец += 49
@@ -827,13 +851,6 @@ struct ОчередьВвода {
                 guard единый, части.count < ModelStepJSON.maximumEnvelopeBytes
                 else { throw CocoaError(.fileReadCorruptFile) }
                 части.append(данные)
-                continue
-            }
-            if блок[0] == 12 {
-                guard единый, !части.isEmpty, данные == Data(SHA256.hash(data: части).prefix(16))
-                else { throw CocoaError(.fileReadCorruptFile) }
-                части = Data()
-                оборванОтвет = false
                 continue
             }
             guard части.isEmpty || блок[0] == 8 || блок[0] == 11 else { throw CocoaError(.fileReadCorruptFile) }
@@ -1054,7 +1071,7 @@ struct ОчередьВвода {
                 }
                 // Отделяем проверенные фрагменты оборванного пакета до новой записи.
                 if let обрывПакета {
-                    добавитьБлок(12, обрывПакета.сумма)
+                    if let сумма = обрывПакета.сумма { добавитьБлок(12, сумма) }
                     self.обрывПакета = nil
                 }
                 for i in stride(from: 0, to: вход.count, by: 16) {
