@@ -1,5 +1,7 @@
 .Lcrc32Bytes:
     mov w4, #-1
+// Для продолжения в w4 передаётся инвертированный CRC префикса.
+.Lcrc32Continue:
     mov w5, w1
     movz w8, #0x8320
     movk w8, #0xedb8, lsl #16

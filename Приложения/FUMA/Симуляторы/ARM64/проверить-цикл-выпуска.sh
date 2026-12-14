@@ -143,6 +143,19 @@ for expected in начало обрыв-начало обрыв-диск дис�
             head -c 1024 "$output/repaired.raw" | cmp - "$output/expected.bin"
             if [[ $attempt == 1 ]]; then
                 cp "$output/repaired.raw" "$output/accepted.raw"
+                # Независимый эталон CRC двух исходных страниц и принятой программы.
+                {
+                    dd if="$output/repaired.raw" bs=4096 skip=1 count=1 2>/dev/null
+                    dd if="$output/repaired.raw" bs=4096 skip=3 count=1 2>/dev/null
+                    dd if="$output/repaired.raw" bs=512 skip=18 count=1 2>/dev/null
+                } | gzip -cn | tail -c 8 | head -c 4 > "$output/program.crc"
+                for record in 3 5 7; do
+                    dd if="$output/repaired.raw" bs=4 skip="$((record*128))" count=1 2>/dev/null | cmp - "$output/program.crc"
+                done
+                for record in 2 4 6; do
+                    dd if="$output/repaired.raw" bs=512 skip="$record" count=1 2>/dev/null |
+                        cmp - <(dd if="$output/occupied.raw" bs=512 skip="$record" count=1 2>/dev/null)
+                done
                 # Обрыв после сохранения программы до намерения второго поколения.
                 cp "$output/occupied.raw" "$output/resume-policy.raw"
                 dd if="$output/repaired.raw" of="$output/resume-policy.raw" bs=512 skip=18 seek=18 count=1 conv=notrunc 2>/dev/null
@@ -170,12 +183,22 @@ for expected in начало обрыв-начало обрыв-диск дис�
                 echo 'Интерпретатор и Swift сверены для двух программ на четырёх заявках'
                 cp "$output/resume-policy.raw" "$output/regression.raw"
                 dd if="$output/regression.fuma" of="$output/regression.raw" bs=512 seek=18 conv=notrunc 2>/dev/null
-                cp "$output/regression.raw" "$output/before.raw"
-                status=0
-                "$output/vz" --проверить-arm64 "$output/$expected.Image" "$output/regression.raw" --запись > "$output/regression.out" 2> "$output/regression.err" || status=$?
-                [[ $status == 4 && ! -s "$output/regression.out" ]]
-                printf 'FUMA:VZ:TIMEOUT\n' | cmp - "$output/regression.err"
-                cmp "$output/regression.raw" "$output/before.raw"
+                for fault in regression missing padding; do
+                    if [[ $fault != regression ]]; then
+                        cp "$output/accepted.raw" "$output/$fault.raw"
+                        if [[ $fault == missing ]]; then
+                            dd if=/dev/zero of="$output/$fault.raw" bs=512 seek=18 count=1 conv=notrunc 2>/dev/null
+                        else
+                            printf '\001' | dd of="$output/$fault.raw" bs=1 seek=9727 conv=notrunc 2>/dev/null
+                        fi
+                    fi
+                    cp "$output/$fault.raw" "$output/before.raw"
+                    status=0
+                    "$output/vz" --проверить-arm64 "$output/$expected.Image" "$output/$fault.raw" --запись > "$output/$fault.out" 2> "$output/$fault.err" || status=$?
+                    [[ $status == 4 && ! -s "$output/$fault.out" ]]
+                    printf 'FUMA:VZ:TIMEOUT\n' | cmp - "$output/$fault.err"
+                    cmp "$output/$fault.raw" "$output/before.raw"
+                done
                 # Этот образ останавливается при первом отказе и не умеет исправлять.
                 "$output/vz" --проверить-arm64 "$output/отказ-диск.Image" "$output/resume-policy.raw" --запись > "$output/resume-policy.out"
                 printf 'FUMA:VZ:PSCI:OFF\n' | cmp - "$output/resume-policy.out"

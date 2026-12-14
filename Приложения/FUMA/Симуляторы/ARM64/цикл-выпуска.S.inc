@@ -43,7 +43,7 @@
 2:  cmp w0, w9
     b.ne .Lfailure
     adr x9, .LverifiedCRC
-    str w0, [x9]
+    stp w0, w0, [x9]
     adr x9, .Lavail
     ldrh w9, [x9, #2]
     cmp w9, #1
@@ -575,6 +575,7 @@
 .balign 8
 .LcycleIO: .zero 24
 .LverifiedCRC: .word 0
+.LsecondCRC: .word 0
 .LrejectSlot:
 #ifdef FUMA_EXPECT_OCCUPIED
     // Контрольный образ подтверждает только отказ для пары (1, 0).
@@ -657,6 +658,14 @@
     add w21, w21, #1
     cmp w21, #4
     b.lo 1b
+    // Связываем второй корень с содержимым независимо от банка 18 или 19.
+    bl .LpolicyAddress
+    mov w1, #512
+    ldr w4, .LverifiedCRC
+    mvn w4, w4
+    bl .Lcrc32Continue
+    adr x9, .LsecondCRC
+    str w0, [x9]
     ldp x21, x30, [sp], #16
     ret
 // Вход — одна цифра в w21, ответ — целое от 0 до 99.
@@ -776,6 +785,9 @@
     lsl w1, w24, #4
     bl .Lcrc32Bytes
     ldr w2, .LverifiedCRC
+    ldr w3, .LsecondCRC
+    cmp x24, #64
+    csel w2, w3, w2, eq
     orr x2, x2, x0, lsl #32
     mov w3, w24
     mvn w4, w24
