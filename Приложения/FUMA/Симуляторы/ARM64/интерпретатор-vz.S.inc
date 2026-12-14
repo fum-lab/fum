@@ -1,5 +1,8 @@
     .p2align 2
 .LevaluateRequest:
+#ifdef FUMA_CYCLE_DISK
+    b .LevaluateSuite
+#endif
     bl .LreadOperand
     cbnz w0, .Lfailure
     adr x20, .Lsector

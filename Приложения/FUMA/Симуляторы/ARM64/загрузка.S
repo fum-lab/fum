@@ -98,7 +98,7 @@ _start:
 #ifdef FUMA_VZ_INITIAL_DATA
     b .LcheckInitialData
 #endif
-#ifdef FUMA_VZ_EVALUATOR_SUITE
+#if defined(FUMA_VZ_EVALUATOR_SUITE) && !defined(FUMA_CYCLE_DISK)
     b .LevaluateSuite
 #endif
 #ifdef FUMA_VZ_RAM_ATOMICS

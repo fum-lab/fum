@@ -1,3 +1,11 @@
+#ifdef FUMA_CYCLE_DISK
+    bl .LreadOperand
+    cbnz w0, .Lfailure
+    adr x9, .LcycleIO
+    stp x27, x28, [x9]
+    mrs x10, SCTLR_EL1
+    str x10, [x9, #16]
+#endif
     bl .LprepareEvaluator
     // До выдачи адреса отвергаем недопустимую константу.
     adr x2, .LbadInput
@@ -41,6 +49,48 @@
     add x20, x19, #8192
     mov w21, wzr
     mov w24, wzr
+#ifdef FUMA_CYCLE_DISK
+    // Секторы заняты подряд. Проверяем весь свободный хвост.
+    adr x10, .Lsector
+    ldr x11, [x10]
+    cmp x11, #0
+    cset w26, ne
+    ldr x11, [x10, #512]
+    cbz x11, 2f
+    cbz w26, .Lfailure
+    mov w26, #64
+    b .LrestoreCode
+2:  add x12, x10, x26, lsl #9
+    add x13, x10, #1024
+1:  ldr x14, [x12], #8
+    cbnz x14, .Lfailure
+    cmp x12, x13
+    b.lo 1b
+    cbz w26, .LnextVersion
+    mov w26, #32
+.LrestoreCode:
+    adr x10, .Lsector
+    add x10, x10, x24, lsl #4
+    ldp x3, x11, [x10]
+    mvn x11, x11
+    cmp x3, x11
+    b.ne .Lfailure
+    ubfx w11, w3, #10, #6
+    cmp w11, w24
+    b.ne .Lfailure
+    bl .LinstallCode
+    mov w0, #1
+    blr x20
+    mov w21, w0
+    add w24, w24, #1
+    add x20, x20, #4096
+    cmp w21, w24
+    b.ne .Lfailure
+    cmp w24, w26
+    b.lo .LrestoreCode
+    cmp w24, #64
+    b.eq .LreplayVersion
+#endif
 .LnextVersion:
     cmp w21, w24
     b.ne .Lfailure
@@ -54,6 +104,10 @@
     mov w21, w0
     add w24, w24, #1
     add x20, x20, #4096
+#ifdef FUMA_CYCLE_DISK
+    cmp w24, #32
+    b.eq .LsaveCode
+#endif
     cmp w24, #64
     b.lo .LnextVersion
     cmp w21, #64
@@ -76,7 +130,44 @@
     ldr x9, [x19]
     cmp x9, x22
     b.ne .Lfailure
+#ifdef FUMA_CYCLE_DISK
+    adr x10, .Lsector
+    ldr x11, [x10, #512]
+    cbnz x11, .Lstop
+    // Обратный обход вернул указатель к началу цепочки.
+    mov w24, #64
+    add x20, x20, #64, lsl #12
+.LsaveCode:
+    // 32 пары код/инверсия. Адрес сектора следует из номера версии.
+    lsr x0, x24, #5
+    sub x0, x0, #1
+    adr x10, .Lsector
+    sub x11, x20, #32, lsl #12
+1:  ldr x12, [x11]
+    add x11, x11, #4096
+    mvn x13, x12
+    stp x12, x13, [x10]
+    dc cvac, x10
+    add x10, x10, #16
+    cmp x11, x20
+    b.lo 1b
+    dsb sy
+    adr x9, .LcycleIO
+    ldp x27, x28, [x9]
+    ldr x10, [x9, #16]
+    msr SCTLR_EL1, x10
+    isb
+    adr x10, .Ldesc
+    mov w11, #512
+    str w11, [x10, #24]
+    bl .LwriteSnapshotRequest
+    cbnz w0, .Lfailure
+#endif
     b .Lstop
+#ifdef FUMA_CYCLE_DISK
+.balign 8
+.LcycleIO: .zero 24
+#endif
 
 // В eval_buffer: код JSON с 512, выражение с 2048, перед ним заголовок
 // графа эталонного исполнения, за ним отдельный буфер ответа интерпретатора.
@@ -231,6 +322,12 @@
     b.ne .Lfailure
     cmp x1, x2
     b.ne .Lfailure
+#ifdef FUMA_CYCLE_DISK
+    b .LcheckCode
+.LinstallCode:
+    mov x23, x30
+#endif
+.LcheckCode:
     // Разрешены только ADD W0,W0,#imm6 и RET.
     mov x8, x3
     bfc x8, #10, #6
