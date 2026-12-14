@@ -98,6 +98,14 @@ for ((i=0;i<1024;i++)); do
     esac
 done > "$stage/packet.expected"
 cmp "$stage/packet.expected" "$stage/packet.values"
+compile_decision prepared допуск-подготовки-холста
+# Восстановление, тип отметки, сумма цепи, позиция в журнале.
+for ((i=0;i<16;i++)); do
+    data="[$((i&1)),$(((i>>1)&1)),$(((i>>2)&1)),$(((i>>3)&1))]"
+    check_decision prepared допуск-подготовки-холста "$data" "$((i==0 || i==15))" '%s\n'
+done > "$stage/prepared.values"
+echo '.LmediaPrepared:' >> "$stage/admission.inc"
+sed 's/^/.byte /' "$stage/prepared.values" >> "$stage/admission.inc"
 compile_decision mirror согласование-копий-листа
 echo '.LmediaMirror:' >> "$stage/admission.inc"
 expected=(1 0 1 1)
@@ -217,6 +225,10 @@ sed -n '1,12p;257,268p;513,524p;769,780p' "$stage/packet.values" | sed 's/$/,/' 
 echo ']' >> "$table"
 echo 'let границаВерсииЖурнала: [UInt8] = [' >> "$table"
 sed 's/$/,/' "$stage/boundary.fuma.values" >> "$table"
+echo ']' >> "$table"
+echo '// Сгенерировано из допуск-подготовки-холста.fuma.' >> "$table"
+echo 'let допускПодготовкиХолста: [UInt8] = [' >> "$table"
+sed 's/$/,/' "$stage/prepared.values" >> "$table"
 echo ']' >> "$table"
 compile_decision call переход-вызова-холста
 echo '// Сгенерировано из переход-вызова-холста.json.' >> "$table"

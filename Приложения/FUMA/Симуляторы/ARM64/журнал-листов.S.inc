@@ -556,7 +556,18 @@
     ldrb w11, [x12, #17]
     cmp w11, #198
     b.hi 3f
-    isb
+    // Свободный хвост короткого листа перед метками времени.
+    cmp w11, #182
+    b.hi 5f
+    adr x13, .LmediaPrepared
+    add x14, x12, #200
+    mov x15, #0
+6:  ldrb w11, [x13, x15]
+    strb w11, [x14, x15]
+    add x15, x15, #1
+    cmp x15, #16
+    b.lo 6b
+5:  isb
     mrs x11, cntvct_el0
     str x11, [x10, #488]
     mrs x11, cntfrq_el0
