@@ -130,6 +130,115 @@
 
 #endif
 
+#ifdef FUMA_SESSION_PAGE
+    .balign 8
+.LsessionLogNext: .word 0
+.LsessionLogReads: .word 0
+// После трёх банков — записи по 17 секторов. Проверяем с конца выданного диапазона.
+// x25 — начало, x20 — запись, w26 — найдена занятая запись, x19 — рабочий каталог.
+.LsessionScanLog:
+    cmp w22, #3
+    b.ne .LsessionBadAddress
+    ldr w11, [x19, #32]
+    sub w11, w11, #2
+    cmp w11, #32
+    b.hi .LsessionBadAddress
+    cbz w11, .LsessionBadAddress
+    mov w25, #24
+    mov w20, #58
+    madd w25, w11, w25, w20
+    ldr w17, [x21, #12]
+    cbz w17, .LsessionBadAddress
+    // Индекс очереди VirtIO имеет 16 бит. Оставляем запас на промахи и FLUSH.
+    cmp w17, #3800
+    b.hi .LsessionBadAddress
+    mov w20, #17
+    madd w20, w17, w20, w25
+    mov w26, #0
+.LsessionScanSlot:
+    sub w20, w20, #17
+    mov w23, #16
+.LsessionScanSector:
+    add w0, w20, w23
+    adr x1, .LpageInput
+    bl .LpageReadHistorySector
+    cbnz w0, .LsessionBadAddress
+    adr x10, .LsessionLogReads
+    ldr w11, [x10]
+    add w11, w11, #1
+    str w11, [x10]
+    adr x15, .LpageInput
+    mov x10, #512
+1:  subs x10, x10, #8
+    ldr x11, [x15, x10]
+    cbnz x11, .LsessionOccupied
+    b.ne 1b
+    cbnz w26, .LsessionScanEarlier
+    // Прерванная запись без каталога тоже занимает место.
+    subs w23, w23, #1
+    b.pl .LsessionScanSector
+    adr x10, .LsessionLogNext
+    str w20, [x10]
+    b .LsessionScanEarlier
+.LsessionOccupied:
+    mov w26, #1
+    cmp w23, #16
+    b.ne .LsessionScanEarlier
+    mov x0, x15
+    mov w1, #508
+    bl .Lcrc32Bytes
+    ldr w11, [x15, #508]
+    cmp w0, w11
+    b.ne .LsessionScanEarlier
+    ldr w11, [x15, #180]
+    cmp w11, w20
+    b.ne .LsessionScanEarlier
+    ldp w11, w12, [x15]
+    cmp w11, #4
+    b.lo .LsessionScanEarlier
+    cmp w12, #24
+    b.ne .LsessionScanEarlier
+    ldr w12, [x15, #20]
+    cmp w12, #3
+    b.ne .LsessionScanEarlier
+    ldr w12, [x15, #32]
+    ldr w13, [x19, #32]
+    cmp w12, w13
+    b.ne .LsessionScanEarlier
+    ldr x12, [x15, #24]
+    ldr x13, [x19, #24]
+    cmp x12, x13
+    b.ne .LsessionScanEarlier
+    // Ссылка страницы должна вести к началу одного из двух кадров уже занятой записи.
+    add x12, x15, #192
+    mov w13, #17
+    mov w14, #32
+2:  ldr w0, [x12], #4
+    cbz w0, 3f
+    sub w0, w0, w25
+    sub w1, w20, w25
+    add w1, w1, #8
+    cmp w0, w1
+    b.hi .LsessionScanEarlier
+    udiv w1, w0, w13
+    msub w0, w1, w13, w0
+    cbz w0, 3f
+    cmp w0, #8
+    b.ne .LsessionScanEarlier
+3:  subs w14, w14, #1
+    b.ne 2b
+    mov w22, w11
+    mov x0, x15
+    mov x1, x19
+    mov x2, #32
+    bl .LpageCopyChunks
+    b .LsessionLogReady
+.LsessionScanEarlier:
+    cmp w20, w25
+    b.hi .LsessionScanSlot
+    b .LsessionLogReady
+#endif
+
 .LpageRecover:
     // Команда чтения задаёт допустимые слоты и независимо ожидаемое поколение.
     ldr w20, [x21, #4]
@@ -138,6 +247,7 @@
     cmp w20, #3
 #ifdef FUMA_SESSION_PAGE
     ccmp w20, #7, #4, hi
+    ccmp w20, #15, #4, ne
     b.ne .Lfailure
 #else
     b.hi .Lfailure
@@ -171,7 +281,19 @@
     .balign 8
 .LsessionCatalogError:
     .ascii "FUMCAT01"
-5:  cbz w24, .LpagePaging // Ноль разрешает выбрать последнее целое поколение.
+5:  // Старый каталог не может выдавать ссылки в новый журнал.
+    ldr w11, [x19, #180]
+    cbnz w11, .LsessionBadAddress
+    add x10, x19, #192
+    mov w12, #32
+.LsessionCheckLegacyPointers:
+    ldr w11, [x10], #4
+    cbnz w11, .LsessionBadAddress
+    subs w12, w12, #1
+    b.ne .LsessionCheckLegacyPointers
+    tbnz w20, #3, .LsessionScanLog
+.LsessionLogReady:
+    cbz w24, .LpagePaging // Ноль разрешает выбрать последнее целое поколение.
 #else
     cbz w22, .Lfailure
 #endif
@@ -327,7 +449,7 @@
     ldr w11, [x18, #176]
     ldr w13, [x18]
     cmp w13, #3
-    b.ne .LsessionNoThird
+    b.lo .LsessionNoThird
     cbz w11, .LsessionBadAddress
     sub w13, w15, #2
     lsr x11, x11, x13
@@ -366,7 +488,11 @@
     cmp w11, #1
     b.eq .LsessionAppendSlot
     cmp w11, #2
-    b.ne .LsessionBadAddress
+    b.eq .LsessionSecondAppend
+    ldr w11, .LsessionLogNext
+    cbz w11, .LsessionBadAddress
+    b .LsessionAppendSlot
+.LsessionSecondAppend:
     ldr w11, [x10, #4]
     cmp w11, #7
     b.ne .LsessionBadAddress
@@ -415,6 +541,8 @@
     cmp w13, #6
     b.ne .LsessionBadAddress
 .LsessionNextSlot:
+    cmp w11, #3
+    b.hs .LsessionSlotChecked
     add w11, w11, #1
     add x11, x10, x11, lsl #9
     mov x13, #512
@@ -554,8 +682,13 @@
 // явно означает, что производная страница не размещена на носителе.
 .LpageLazyProof:
     adr x10, .Lsector
+#ifdef FUMA_SESSION_PAGE
+    ldr w11, [x10, #4]
+    tbnz w11, #3, 5f
+#endif
     ldr w11, [x10, #12]
     cbnz w11, .Lfailure
+5:
 #ifndef FUMA_SESSION_PAGE
     ldr x11, [x10, #16]
     ldr x12, =page_address
@@ -918,6 +1051,8 @@
     ldr w11, .LpageFaultCount
     lsl w11, w11, #3
     add w11, w11, #2
+    ldr w12, .LsessionLogReads
+    add w11, w11, w12
     ldr w12, .LsessionSpills
     add w11, w11, w12, lsl #1
     cmp w10, w11
@@ -1183,6 +1318,18 @@
     add x11, x10, #28
     str w0, [x11, x22, lsl #2]
     sub w12, w22, #2
+    ldr w13, .LsessionLogNext
+    cbz w13, .LsessionFixedBank
+    ldr w14, .LsessionAppendRange
+    sub w14, w22, w14, lsr #12
+    cmp w14, #1
+    b.hi .Lfailure
+    add w0, w13, w14, lsl #3
+    add x11, x10, #192
+    str w0, [x11, x12, lsl #2]
+    mov w2, #page_bytes
+    b .LpageWrite
+.LsessionFixedBank:
     mov w13, #1
     lsl w13, w13, w12
     ldr w11, .LsessionPages
@@ -1217,8 +1364,10 @@
     mov w11, #32
     mov w12, #page_old_sector
     cmp w10, #3
-    csel w11, w12, w11, eq
+    csel w11, w12, w11, hs
     stp w10, w11, [x0]
+    ldr w11, .LsessionLogNext
+    str w11, [x0, #180]
     adr x10, .LsessionNextCRC
     ldp w11, w12, [x10]
     str w11, [x0, #8]
@@ -1229,8 +1378,12 @@
     bl .Lcrc32Bytes
     adr x1, .LpageInput
     str w0, [x1, #508]
-    ldr w0, [x1]
-    mov w2, #512
+    ldr w0, [x1, #180]
+    cbz w0, 1f
+    add w0, w0, #16
+    b 2f
+1:  ldr w0, [x1]
+2:  mov w2, #512
     bl .LpageWrite
     b .Lstop
 #endif
@@ -1444,6 +1597,15 @@
     and x1, x21, #-4096
     add x2, x18, #28
     ldr w2, [x2, x10, lsl #2]
+    ldr w12, [x18, #180]
+    ldr w13, .LsessionLogNext
+    orr w12, w12, w13
+    cbz w12, .LsessionReadBank
+    add x12, x18, #192
+    sub w13, w10, #2
+    ldr w0, [x12, x13, lsl #2]
+    cbnz w0, 5f
+.LsessionReadBank:
     // После двух поколений, с сектора 58 для индекса 2.
     mov x0, #(58 - 2 * page_sectors)
     add x0, x0, x10, lsl #3
@@ -1667,7 +1829,7 @@
 #endif
     eret
 
-#ifdef FUMA_PAGE_HISTORY_DISK
+#if defined(FUMA_PAGE_HISTORY_DISK) || defined(FUMA_SESSION_PAGE)
 // x0 — сектор, x1 — адрес буфера размером 512 байт.
 .LpageReadHistorySector:
     adr x10, .Lrequest
@@ -1693,7 +1855,9 @@
     add w12, w12, #1
     mov w13, #513
     b .LsubmitBlock
+#endif
 
+#ifdef FUMA_PAGE_HISTORY_DISK
 #ifdef FUMA_PAGE_TRUSTED_TABLE
 // x12 — точный логический адрес; x10 получает запись доверенной таблицы.
 .LpageFindTrustedRecipe:
