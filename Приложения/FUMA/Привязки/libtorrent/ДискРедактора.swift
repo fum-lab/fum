@@ -652,26 +652,31 @@ struct ОчередьВвода {
 
     private var найденныйВызов = ИсторияВызова.отсутствует
 
+    var версияЖурнала: Data? {
+        guard единыйДиск != nil, журнал != nil, !сбой, началоРешения.isEmpty else { return nil }
+        return цепь
+    }
+
     // Читаем остановленный сеанс до конца, включая проверку цепочки после ответа.
-    static func история(диск: URL, вызов: String) throws -> ИсторияВызова {
-        try Self(диск: диск, создать: false, единый: true, поиск: вызов).найденныйВызов
+    static func история(диск: URL, вызов: String, версия: Data? = nil) throws -> ИсторияВызова {
+        try Self(диск: диск, создать: false, единый: true, поиск: вызов, версия: версия).найденныйВызов
     }
 
     init(диск: URL, создать: Bool = true, единый: Bool = false) throws {
         try self.init(диск: диск, создать: создать, единый: единый, поиск: nil)
     }
 
-    func история(вызов: String) throws -> ИсторияВызова {
+    func история(вызов: String, версия: Data? = nil) throws -> ИсторияВызова {
         guard let диск = единыйДиск, let владелец, let журнал else {
             throw CocoaError(.fileReadNoSuchFile)
         }
         return try withExtendedLifetime(владелец) {
-            try Self(диск: диск, создать: false, единый: true, поиск: вызов,
+            try Self(диск: диск, создать: false, единый: true, поиск: вызов, версия: версия,
                      писатель: журнал).найденныйВызов
         }
     }
 
-    private init(диск: URL, создать: Bool, единый: Bool, поиск: String?, писатель: FileHandle? = nil) throws {
+    private init(диск: URL, создать: Bool, единый: Bool, поиск: String?, версия: Data? = nil, писатель: FileHandle? = nil) throws {
         guard единый == (диск.pathExtension == "fumdisk") else { throw CocoaError(.fileReadCorruptFile) }
         var образ = stat()
         guard lstat(диск.path, &образ) == 0, образ.st_mode & S_IFMT == S_IFREG else {
@@ -713,6 +718,8 @@ struct ОчередьВвода {
         var намерение: Data?
         var части = Data()
         var резервКлавиши: Data?
+        // Сохраняем результат только на границе пакета. Остальной журнал тоже проверяем.
+        var срез: ИсторияВызова? = версия == основа ? .отсутствует : nil
         var выбран = false
         while var блок = try файл.read(upToCount: 49), !блок.isEmpty {
             let метка = отметка?.конец == конец + 49 ? отметка?.событие : nil
@@ -778,6 +785,7 @@ struct ОчередьВвода {
             if блок[0] == 5 {
                 guard намерение == данные else { throw CocoaError(.fileReadCorruptFile) }
                 намерение = nil
+                if версия == цепь { срез = найденныйВызов }
                 continue
             }
             намерение = nil
@@ -862,6 +870,13 @@ struct ОчередьВвода {
                 ожидается = false
             default: throw CocoaError(.fileReadCorruptFile)
             }
+            if версия == цепь, блок[0] != 2, блок[0] != 6, блок[0] != 7 {
+                срез = найденныйВызов
+            }
+        }
+        if версия != nil {
+            guard let срез else { throw CocoaError(.fileReadNoSuchFile) }
+            найденныйВызов = срез
         }
         guard части.isEmpty, резервКлавиши == nil else { throw CocoaError(.fileReadCorruptFile) }
         // После подтверждения или разрешения повтора мог исчезнуть весь
