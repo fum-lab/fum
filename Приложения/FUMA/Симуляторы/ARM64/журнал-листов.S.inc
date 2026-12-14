@@ -159,7 +159,7 @@
     ldrb w15, [x10, x15]
     cbz w15, .LmediaSkip
     cmp w15, #3
-    b.hs .Lfailure
+    b.hs .Lstop
     adr x10, .LmediaNext
     ldr x12, [x10]
     add x11, x21, x15
@@ -244,15 +244,23 @@
     b .LsheetCheckFreeRecord
 .LsheetInvalid:
 #ifdef FUMA_MEDIA_EDITOR
-    // Контрольная сумма подтверждает байты, но не корректность полей листа.
-    cmp x21, #1
-    b.hi .LmediaSkip
-    b .Lstop
+    mov w13, #0
+    b .LmediaStructure
 #else
     b .Lfailure
 #endif
 .LsheetRestored:
 #ifdef FUMA_MEDIA_EDITOR
+    mov w13, #2
+.LmediaStructure:
+    // Индекс таблицы FUMA: младший бит — основа, следующий — структура верна.
+    cmp x21, #1
+    cinc w13, w13, eq
+    adr x10, .LmediaRecovery
+    ldrb w13, [x10, x13]
+    cbz w13, .LmediaSkip
+    cmp w13, #1
+    b.ne .Lstop
     adr x10, .LmediaNext
     ldr x21, [x10]
 #endif

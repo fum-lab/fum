@@ -24,17 +24,30 @@ done > "$stage/frames.inc"
 xcrun swiftc -parse-as-library -swift-version 6 -strict-concurrency=complete -warnings-as-errors "$dir/ИмпортКадров.swift" -o "$stage/import"
 # Два младших бита задают формат, далее признаки заголовка и целостности.
 modules=$(dirname "$probe")
-admission="$repo/fuma/packages/обратная-связь/допуск-снимка-редактора.json"
-bash "$repo/Приложения/FUMA/Операторы/Лингвистика/Транслитерация-строки/скомпилировать.sh" \
-    "$modules" "$stage/admission" "$admission"
-expected=(0 0 0 0 3 0 0 0 0 0 0 0 1 1 2 0)
+operators="$repo/fuma/packages/обратная-связь"
+compile_decision() {
+    bash "$repo/Приложения/FUMA/Операторы/Лингвистика/Транслитерация-строки/скомпилировать.sh" \
+        "$modules" "$stage/$1" "$operators/$2.json"
+}
+check_decision() {
+    local actual compiled
+    actual=$("$probe" исполнить --определение "$operators/$2.json" --вход текст <<< "$3" | jq -er '."результат"."значение"')
+    compiled=$(jq -cn --arg data "$3" '[$data]' | "$stage/$1/граф" | jq -er '.[0]')
+    [[ $actual == "$compiled" && $actual == "$4" ]] || { echo "$2 $3: $actual / $compiled, ожидалось $4" >&2; exit 1; }
+    printf "$5" "$actual"
+}
+compile_decision admission допуск-снимка-редактора
+compile_decision recovery продолжение-поиска-снимка
+expected=(0 0 0 0 0 0 0 0 0 0 0 0 1 1 2 0)
 for ((i=0;i<16;i++)); do
     data="[$((i&3)),$(((i>>2)&1)),$(((i>>3)&1))]"
-    actual=$("$probe" исполнить --определение "$admission" --вход текст <<< "$data" | jq -er '."результат"."значение"')
-    compiled=$(jq -cn --arg data "$data" '[$data]' | "$stage/admission/граф" | jq -er '.[0]')
-    [[ $actual == "$compiled" && $actual == "${expected[i]}" ]] || { echo "Снимок $data: $actual / $compiled" >&2; exit 1; }
-    printf '.byte %d\n' "$actual"
+    check_decision admission допуск-снимка-редактора "$data" "${expected[i]}" '.byte %d\n'
 done > "$stage/admission.inc"
+echo '.LmediaRecovery:' >> "$stage/admission.inc"
+expected=(0 2 1 1)
+for ((i=0;i<4;i++)); do
+    check_decision recovery продолжение-поиска-снимка "[$((i&1)),$(((i>>1)&1))]" "${expected[i]}" '.byte %d\n'
+done >> "$stage/admission.inc"
 scratch=$stage
 output=$stage
 source_dir="$arm"
@@ -68,19 +81,14 @@ if [[ ${FUMA_COMPARE_VIDEO:-0} == 1 ]]; then
     cmp "$stage/reference.raw" "$stage/hardware.raw"
 fi
 cp "$stage/import" "$app/Contents/MacOS/import"
-reserve="$repo/fuma/packages/обратная-связь/резерв-редактора.json"
-bash "$repo/Приложения/FUMA/Операторы/Лингвистика/Транслитерация-строки/скомпилировать.sh" \
-    "$modules" "$stage/reserve" "$reserve"
+compile_decision reserve резерв-редактора
 # Все восемь входов решения FUMA вычисляются при сборке.
 table="$stage/Резерв.swift"
 echo '// Сгенерировано из резерв-редактора.json. Не редактировать.' > "$table"
 echo 'let выдачаРедактора: [UInt64] = [' >> "$table"
 for ((i=0;i<8;i++)); do
     data="[$((i&1)),$(((i>>1)&1)),$(((i>>2)&1))]"
-    actual=$("$probe" исполнить --определение "$reserve" --вход текст <<< "$data" | jq -er '."результат"."значение"')
-    compiled=$(jq -cn --arg data "$data" '[$data]' | "$stage/reserve/граф" | jq -er '.[0]')
-    [[ $actual == "$compiled" && $actual == "$((i==0 ? 0 : 67108864))" ]] || exit 1
-    printf '    %s,\n' "$actual" >> "$table"
+    check_decision reserve резерв-редактора "$data" "$((i==0 ? 0 : 67108864))" '    %s,\n' >> "$table"
 done
 echo ']' >> "$table"
 xcrun swiftc -parse-as-library -swift-version 6 -strict-concurrency=complete -warnings-as-errors \

@@ -193,6 +193,16 @@ struct ПроверкаСнимков {
                 try файл.synchronize()
                 try файл.close()
             }
+            if шаг == 3 {
+                // От старого снимка осталась полезная нагрузка без счётчика листов.
+                let файл = try FileHandle(forUpdating: диск)
+                let сектор = 2 + 2 * записано + пропущено
+                try файл.seek(toOffset: UInt64(сектор * 512 + 25))
+                try файл.write(contentsOf: Data([65]))
+                try файл.synchronize()
+                try файл.close()
+                пропущено += 1
+            }
             if шаг == 18 {
                 // Три страницы с верными CRC, но недопустимыми полями листа.
                 let файл = try FileHandle(forUpdating: диск)
