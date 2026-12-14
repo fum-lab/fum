@@ -387,7 +387,17 @@
 .LmediaEditorTable:
 #include FUMA_MEDIA_TABLE
 .LmediaEditorPoll:
+    // Следующий сектор меняется только после записи пары и успешного FLUSH.
+    adr x11, .LinputDiskContext
+    ldr x12, [x11, #16]
+    lsr x11, x12, #48
+    cbnz x11, .Lfailure
     adr x10, .LinputRequest
+    strh w12, [x10, #10]
+    lsr x12, x12, #16
+    strh w12, [x10, #12]
+    lsr x12, x12, #16
+    strh w12, [x10, #14]
     mov w11, #4
     strb w11, [x10, #8]
 #endif

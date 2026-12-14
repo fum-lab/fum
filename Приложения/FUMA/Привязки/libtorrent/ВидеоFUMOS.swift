@@ -22,19 +22,19 @@ private final class Лист: NSView {
         обновитьРазмер()
     }
     var завершение = false
-    var события = [Data]()
+    var события = ОчередьВвода()
     override var acceptsFirstResponder: Bool { true }
     override func keyDown(with event: NSEvent) {
         guard !завершение, event.modifierFlags.intersection([.command, .control]).isEmpty else { return }
         if event.keyCode == 51 {
-            события.append(Data([5] + Array(repeating: 0, count: 7) + [42] + Array(repeating: 0, count: 7)))
+            события.добавить(Data([5] + Array(repeating: 0, count: 7) + [42] + Array(repeating: 0, count: 7)))
             return
         }
         for символ in (event.characters ?? "").unicodeScalars where символ.value >= 32 && символ.value < 0xf700 {
             var запись = Data(repeating: 0, count: 16)
             запись[0] = 2
             withUnsafeBytes(of: символ.value.littleEndian) { запись.replaceSubrange(8..<12, with: $0) }
-            события.append(запись)
+            события.добавить(запись)
         }
     }
 }
@@ -102,10 +102,14 @@ final class ВидеоFUMOS: NSObject, NSApplicationDelegate, NSWindowDelegate {
         конфигурация.graphicsDevices = [экран]
         let размер = NSRect(x: 0, y: 0, width: 800, height: 570)
         let вид = Лист(frame: размер)
-        let устройство = ПробаVirtIO.медиа(пути) { @Sendable [weak self] кадры, номер, текст in
+        let устройство = ПробаVirtIO.медиа(пути) { @Sendable [weak self] кадры, номер, текст, сектор in
             Thread.sleep(forTimeInterval: 1.0 / 12)
             return DispatchQueue.main.sync {
-                if вид.завершение && вид.события.isEmpty { return Data(repeating: 0, count: 512) }
+                guard вид.события.подтвердить(сектор) else {
+                    self?.окно?.title = "FUMA — сохранение ввода не подтверждено"
+                    return Data(repeating: 0, count: 512)
+                }
+                if вид.завершение && вид.события.пуста { return Data(repeating: 0, count: 512) }
                 guard let полотно = self?.слой.nextDrawable(), let команда = очередь.makeCommandBuffer(),
                       let код = команда.makeComputeCommandEncoder(),
                       let маска = текст.withUnsafeBytes({ gpu.makeBuffer(bytes: $0.baseAddress!, length: $0.count) }),
@@ -118,9 +122,9 @@ final class ВидеоFUMOS: NSObject, NSApplicationDelegate, NSWindowDelegate {
                 команда.commit()
                 var ответ = Data(repeating: 0, count: 512)
                 ответ[0] = вид.завершение ? 0 : 255
-                if !вид.события.isEmpty {
+                if let запись = вид.события.передать() {
                     ответ[0] = 1
-                    ответ.replaceSubrange(1..<17, with: вид.события.removeFirst())
+                    ответ.replaceSubrange(1..<17, with: запись)
                 }
                 return ответ
             }
@@ -158,18 +162,27 @@ final class ВидеоFUMOS: NSObject, NSApplicationDelegate, NSWindowDelegate {
     }
 
     func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {
-        guard let машина, машина.state == .running, let лист = окно?.contentView as? Лист else { return .terminateNow }
+        guard let лист = окно?.contentView as? Лист else { return .terminateNow }
+        guard let машина, машина.state == .running else {
+            if лист.события.пуста { return .terminateNow }
+            let предупреждение = NSAlert()
+            предупреждение.messageText = "FUMOS не подтвердила сохранение ввода"
+            предупреждение.informativeText = "При выходе часть набранного текста может потеряться."
+            предупреждение.addButton(withTitle: "Оставить окно открытым")
+            предупреждение.addButton(withTitle: "Выйти")
+            return предупреждение.runModal() == .alertSecondButtonReturn ? .terminateNow : .terminateCancel
+        }
         лист.завершение = true
         Task {
             let срок = ContinuousClock.now.advanced(by: .seconds(5))
             while машина.state != .stopped && машина.state != .error && ContinuousClock.now < срок {
                 try? await Task.sleep(for: .milliseconds(25))
             }
-            if машина.state != .stopped {
+            if машина.state != .stopped || !лист.события.пуста {
                 лист.завершение = false
                 окно?.title = "FUMA — сохранение не подтверждено"
             }
-            sender.reply(toApplicationShouldTerminate: машина.state == .stopped)
+            sender.reply(toApplicationShouldTerminate: машина.state == .stopped && лист.события.пуста)
         }
         return .terminateLater
     }

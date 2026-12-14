@@ -60,11 +60,12 @@ final class ПробаVirtIO: NSObject, VZCustomVirtioDeviceConfigurationDelegat
     }
     #endif
 
-    static func медиа(_ видео: [String], показать: ((Data, Int, Data) -> Data?)? = nil) -> ПробаVirtIO {
+    static func медиа(_ видео: [String], показать: ((Data, Int, Data, UInt64) -> Data?)? = nil) -> ПробаVirtIO {
         var кадры: Data?
         return ПробаVirtIO(принятьВидео: { данные in
-            if данные.count == 384001, let показать, let кадры {
-                return показать(кадры, Int(данные[0]), Data(данные.dropFirst()))
+            if данные.count == 384007, let показать, let кадры {
+                let сектор = данные[1..<7].reversed().reduce(UInt64(0)) { ($0 << 8) | UInt64($1) }
+                return показать(кадры, Int(данные[0]), Data(данные.dropFirst(7)), сектор)
             }
             guard кадры == nil, SHA256.hash(data: данные).map({ String(format: "%02x", $0) }).joined()
                     == "ee8d62314134bad16c8a7d660171d7ccdad1198ddeb58be5ca781efe6273047e" else { return nil }
@@ -111,8 +112,7 @@ final class ПробаVirtIO: NSObject, VZCustomVirtioDeviceConfigurationDelegat
                 if запрос.readBuffersByteCount == 384016, запрос.writeBuffersByteCount == 513,
                    let блок = try? запрос.readBytes(withExactLength: 384016),
                    блок.prefix(8).allSatisfy({ $0 == 0 }), блок[8] == 4, блок[9] < 12,
-                   блок[10..<16].allSatisfy({ $0 == 0 }),
-                   var ответ = принятьВидео(Data([блок[9]]) + блок.dropFirst(16)) {
+                   var ответ = принятьВидео(Data(блок.dropFirst(9))) {
                     ответ.append(0)
                     try? запрос.write(ответ)
                     continue

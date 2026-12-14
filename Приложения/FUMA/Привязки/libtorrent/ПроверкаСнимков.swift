@@ -98,6 +98,25 @@ struct ПроверкаСнимков {
     }
 
     static func проверить() async throws {
+        var поток = ОчередьВвода()
+        guard поток.подтвердить(2) else { throw Сбой.снимок }
+        for i in 0..<1024 {
+            поток.добавить(Data(repeating: UInt8(truncatingIfNeeded: i), count: 16))
+        }
+        for i in 0..<1024 {
+            guard поток.передать() == Data(repeating: UInt8(truncatingIfNeeded: i), count: 16),
+                  !поток.пуста, поток.подтвердить(UInt64(4 + 2 * i)) else { throw Сбой.повтор }
+        }
+        guard поток.пуста else { throw Сбой.повтор }
+        var проба = ОчередьВвода()
+        let событие = Data(repeating: 2, count: 16)
+        проба.добавить(событие)
+        guard !проба.подтвердить(0), проба.передать() == nil,
+              проба.подтвердить(2), проба.передать() == событие,
+              !проба.подтвердить(2), !проба.подтвердить(6),
+              !проба.пуста, проба.передать() == nil,
+              проба.подтвердить(4), проба.пуста, проба.подтвердить(4)
+        else { throw Сбой.повтор }
         let каталог = URL(fileURLWithPath: CommandLine.arguments[1])
         let ресурсы = URL(fileURLWithPath: CommandLine.arguments[2])
         let диск = каталог.appendingPathComponent("live.raw")
@@ -243,17 +262,33 @@ struct ПроверкаСнимков {
             let экран = VZVirtioGraphicsDeviceConfiguration()
             экран.scanouts = [VZVirtioGraphicsScanoutConfiguration(widthInPixels: 640, heightInPixels: 480)]
             настройки.graphicsDevices = [экран]
-            let имя = каталог.appendingPathComponent(String(шаг)).path
+            let кадры = каталог.appendingPathComponent(UUID().uuidString)
+            try FileManager.default.createDirectory(at: кадры, withIntermediateDirectories: false)
+            defer { try? FileManager.default.removeItem(at: кадры) }
+            let имя = кадры.appendingPathComponent(String(шаг)).path
             let прервать = [0, 6, 14, 16].contains(шаг)
             let порция = шаг == 16 ? 40 : ((0..<ввод).contains(шаг) ? 1 : 0)
             var началоВвода: UInt64?
+            var очередь = ОчередьВвода()
+            for _ in 0..<порция {
+                var событие = Data(repeating: 0, count: 16)
+                событие[0] = 2
+                событие[8] = UInt8(65 + шаг)
+                очередь.добавить(событие)
+            }
             var отправлено = 0
+            var основа: UInt64?
+            var сбойПодтверждения = false
             let готов = DispatchSemaphore(value: 0)
             var моментМаски: UInt64?
             var первый: Data?
             var последний: Data?
             let устройство = ПробаVirtIO.медиа([ресурсы.appendingPathComponent("MacOS/import").path,
-                                                  имя + ".mp4", имя + ".raw"]) { _, _, текст in
+                                                  имя + ".mp4", имя + ".raw"]) { _, _, текст, сектор in
+                if основа == nil { основа = сектор }
+                if !очередь.подтвердить(сектор) || сектор != (основа ?? 0) + UInt64(2 * отправлено) {
+                    сбойПодтверждения = true
+                }
                 var ответ = Data(repeating: 0, count: 512)
                 if let начало = началоВвода {
                     замеры.append((DispatchTime.now().uptimeNanoseconds - начало, шаг, отправлено))
@@ -263,10 +298,9 @@ struct ПроверкаСнимков {
                     моментМаски = DispatchTime.now().uptimeNanoseconds
                     первый = текст
                 }
-                if отправлено < порция {
+                if let событие = очередь.передать() {
                     ответ[0] = 1
-                    ответ[1] = 2
-                    ответ[9] = UInt8(65 + шаг)
+                    ответ.replaceSubrange(1..<17, with: событие)
                     отправлено += 1
                     началоВвода = DispatchTime.now().uptimeNanoseconds
                 } else if порция > 0 {
@@ -293,6 +327,10 @@ struct ПроверкаСнимков {
                     break
                 }
                 try await Task.sleep(for: .milliseconds(10))
+            }
+            if сбойПодтверждения || !очередь.пуста {
+                print("Неверная граница подтверждения ввода", шаг, String(describing: основа), отправлено)
+                throw Сбой.снимок
             }
             if невернаяГраница || шаг == -1 {
                 if гость.canStop { try await гость.stop(); throw Сбой.загрузка }

@@ -69,3 +69,39 @@ final class ДискРедактора {
         устройство.blockDeviceIdentifier = String(format: "FUM1%016llx", предел)
     }
 }
+
+// Транспорт окна держит единственное отправленное событие до подтверждения пары.
+struct ОчередьВвода {
+    private var записи = ArraySlice<Data>()
+    private var граница: UInt64?
+    private var ожидается = false
+    var пуста: Bool { записи.isEmpty }
+
+    mutating func добавить(_ запись: Data) {
+        записи.append(запись)
+    }
+
+    mutating func подтвердить(_ сектор: UInt64) -> Bool {
+        guard сектор >= 2, сектор < 1 << 48 else { return false }
+        if let граница {
+            guard сектор == граница + (ожидается ? 2 : 0) else { return false }
+        }
+        if ожидается {
+            записи.removeFirst()
+            if записи.isEmpty {
+                записи = []
+            } else if записи.startIndex >= 256 && записи.startIndex >= записи.count {
+                записи = ArraySlice(Array(записи))
+            }
+            ожидается = false
+        }
+        граница = сектор
+        return true
+    }
+
+    mutating func передать() -> Data? {
+        guard граница != nil, !ожидается, let запись = записи.first else { return nil }
+        ожидается = true
+        return запись
+    }
+}
