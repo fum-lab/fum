@@ -114,6 +114,7 @@ final class ДискРедактора {
             try выход.write(contentsOf: блок)
             остаток -= UInt64(n)
         }
+        try очередь.дополнитьКопию(выход, сдвиг: новое - начало)
         try выход.synchronize()
         try выход.close()
         guard rename(копия.path, путь.path) == 0 else {
@@ -357,6 +358,7 @@ struct ОчередьВвода {
             return try создатьКаталог(сеанс, единый: true) { копия in
                 try FileManager.default.copyItem(at: исходный, to: копия)
                 let файл = try FileHandle(forUpdating: копия)
+                try источник.дополнитьКопию(файл)
                 try файл.synchronize()
                 try файл.close()
                 let чтение = try ОчередьВвода(диск: копия, создать: false, единый: true)
@@ -588,6 +590,13 @@ struct ОчередьВвода {
         журнал = файл
     }
 
+    // До публикации копии все восстановленные события должны быть в самом образе.
+    fileprivate func дополнитьКопию(_ файл: FileHandle, сдвиг: UInt64 = 0) throws {
+        guard let ремонт = дополнитьЗапись else { return }
+        try файл.seek(toOffset: ремонт.позиция + сдвиг)
+        try файл.write(contentsOf: ремонт.блок)
+    }
+
     private mutating func сохранить(_ тип: UInt8, _ данные: Data) -> Bool {
         if let ожидаемыйТип = началоРешения.first, тип != ожидаемыйТип {
             if тип == 1 { сбой = true }
@@ -597,10 +606,9 @@ struct ОчередьВвода {
         guard let журнал else { return true }
         do {
             // Чтение и перенос не меняют источник. До замены отметки восстанавливаем журнал.
-            if let ремонт = дополнитьЗапись {
+            if дополнитьЗапись != nil {
                 let конец = try журнал.offset()
-                try журнал.seek(toOffset: ремонт.позиция)
-                try журнал.write(contentsOf: ремонт.блок)
+                try дополнитьКопию(журнал)
                 try журнал.synchronize()
                 try журнал.seek(toOffset: конец)
                 дополнитьЗапись = nil

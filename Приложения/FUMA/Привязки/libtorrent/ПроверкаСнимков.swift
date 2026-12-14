@@ -188,8 +188,18 @@ struct ПроверкаСнимков {
         }
         if единый && шаг == 1 {
             let исходный = каталог.appendingPathComponent("FUMOS/live.fumdisk")
-            guard try Data(contentsOf: исходный, options: .alwaysMapped) == Data(contentsOf: диск, options: .alwaysMapped)
-            else { throw Сбой.снимок }
+            let до = try Data(contentsOf: исходный, options: .alwaysMapped)
+            let после = try Data(contentsOf: диск, options: .alwaysMapped)
+            if сохранено == 0 {
+                let i = до.count - 4096 + 98
+                guard removexattr(диск.path, "org.fum-lab.fumos.input-intent-v1", 0) == 0,
+                      до.count == после.count, до[..<i] == после[..<i],
+                      до[i..<(i + 49)] == Data(count: 49), после[i] == 1, после[i + 9] == 67,
+                      до[(i + 49)...] == после[(i + 49)...] else {
+                    print("Ошибка переноса последней клавиши без атрибута")
+                    throw Сбой.снимок
+                }
+            } else if до != после { throw Сбой.снимок }
         }
         let тесный = шаг == 1 && сохранено == 25 ? try Data(contentsOf: диск) : nil
         let файл = try ДискРедактора(диск, единый: единый)
