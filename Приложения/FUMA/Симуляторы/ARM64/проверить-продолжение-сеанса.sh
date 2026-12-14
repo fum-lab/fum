@@ -11,26 +11,20 @@ verify_log() (
     check_receipt() {
         local fields
         fields=$(perl -MCompress::Raw::Zlib=crc32 -0777 -ne '
-            BEGIN { $expected=shift }
-            my ($tag,$ticket,$anchor,$old,$lba)=unpack("a8V4",substr($_,3072,24));
+            BEGIN { ($expected,$offset,$parent,$prior)=splice @ARGV,0,4 }
+            my ($tag,$ticket,$anchor,$old,$lba)=unpack("a8V4",substr($_,$offset,24));
             die unless $tag eq "FUMGRT01";
-            my $size=unpack("V",substr($_,12,4));
-            my $root=unpack("V",substr($_,2044,4));
-            my $stored=unpack("V",substr($_,3580,4));
-            my $actual=crc32(substr($_,3072,508));
+            my $size=$prior || unpack("V",substr($_,12,4));
+            my $root=unpack("V",substr($_,$parent+508,4));
+            my $stored=unpack("V",substr($_,$offset+508,4));
+            my $actual=crc32(substr($_,$offset,508));
             print "[$size,$old,$ticket,$anchor,$root,$lba,$expected,$stored,$actual]"
-        ' "$sector" "$disk")
+        ' "$sector" "$((${2:-6}*512))" "$((${3:-3}*512))" "${4:-0}" "$disk")
         check_graph "$root/fuma/packages/обратная-связь/допуск-журнала.json" "$fields" "$1" "${FUMA_RECEIPT_SWIFT:-}" >/dev/null
     }
     # На одноразовом образе сектор 4 принадлежит гостю, сектор 5 — среде.
-    live_grant() (
-        local mode=$1 live="$disk.$1" request capacity_now pages ticket offered pid
-        cp "$disk" "$live"
-        perl -0777 -i -pe 'substr($_,36,4)=pack("V",12345); substr($_,12,4)=pack("V",5)' "$live"
-        if [[ $mode == occupied ]]; then
-            printf X | dd of="$live" bs=1 seek=$(((sector+16)*512+511)) conv=notrunc 2>/dev/null
-        fi
-        cp "$live" "$live.before"
+    exchange() {
+        local mode=$1 live=$2 request pages capacity_now pid
         "$images/vz" --проверить-arm64 "$images/vz-paging-fumos-session.Image" "$live" --запись > "$live.status" &
         pid=$!
         request=$(perl -e '
@@ -43,7 +37,7 @@ verify_log() (
                 select undef,undef,undef,0.001;
             }
         ' "$live")
-        if [[ $request != "12345 $n 5" ]]; then
+        if [[ $request != "$3 $n $4" ]]; then
             wait "$pid" || true
             echo "Нет ожидаемого запроса VirtIO ($request)" >&2
             exit 1
@@ -59,6 +53,94 @@ verify_log() (
             dd of="$live" bs=512 seek=5 conv=notrunc 2>/dev/null
         wait "$pid"
         cmp <(printf 'FUMA:VZ:PSCI:OFF\n') "$live.status"
+    }
+    expected_append() {
+        perl -MCompress::Raw::Zlib=crc32 -0777 -pe '
+            BEGIN { ($n,$prev,$lba,$phase)=splice @ARGV,0,4 }
+            my $c=substr($_,$prev*512,512);
+            my $length=unpack("V",substr($c,168,4));
+            my $p=substr($_,8192,4096);
+            substr($p,$length-1,5)=substr($_,56,5);
+            substr($_,$lba*512,4096)=$p;
+            substr($c,0,4)=pack("V",1+unpack("V",$c));
+            substr($c,168,4)=pack("V",$length+5);
+            substr($c,180,4)=pack("V",$lba);
+            substr($c,192+4*($n-3),4)=pack("V",$lba);
+            substr($c,28+4*($n-1),4)=pack("V",crc32($p));
+            substr($c,508,4)=pack("V",crc32(substr($c,0,508)));
+            substr($_,($lba+16)*512,512)=$c if $phase==3;
+        ' "$n" "$previous" "$sector" "$phase" "$disk" > "$disk.expected"
+    }
+    successive_grants() (
+        local live="$disk.chain" receipt anchor last prior_ticket=0 ticket offered
+        local chain="$root/fuma/packages/обратная-связь/место-квитанции.json"
+        cp "$disk" "$live"
+        disk=$live
+        capacity=8
+        dd if=/dev/zero bs=512 count=37 >> "$disk" 2>/dev/null
+        last=$(check_graph "$graph" "[$n,8,7]" "$((base+17*7))" "${FUMA_ALLOC_SWIFT:-}")
+        for data in "[$last,5,8,8,12347,12348]" "[$last,5,8,7,12346,12346]" "[$last,5,3501,5,0,1]"; do
+            check_graph "$chain" "$data" 0 "${FUMA_CHAIN_SWIFT:-}" >/dev/null
+        done
+        for slot in 5 6 7; do
+            sector=$(check_graph "$graph" "[$n,$capacity,$slot]" "$((base+17*slot))" "${FUMA_ALLOC_SWIFT:-}")
+            receipt=$(check_graph "$chain" "[$last,5,8,$slot,$prior_ticket,$((12340+slot))]" \
+                "$((base+17*capacity+slot-5))" "${FUMA_CHAIN_SWIFT:-}")
+            prior_ticket=$((12340+slot))
+            anchor=$((receipt-1))
+            if [[ $slot == 5 ]]; then anchor=3; fi
+            perl -0777 -i -pe '
+                BEGIN { $slot=shift }
+                substr($_,4,4)=pack("V",31);
+                substr($_,12,4)=pack("v2",5,8);
+                substr($_,32,16)=pack("V4",3,12340+$slot,1,6);
+                substr($_,56,5)="step".$slot;
+                substr($_,2048,1024)="\0"x1024
+            ' "$slot" "$disk"
+            expected_append
+            perl -MCompress::Raw::Zlib=crc32 -0777 -i -pe '
+                BEGIN { ($n,$slot,$lba,$receipt,$anchor)=splice @ARGV,0,5 }
+                my $ticket=12340+$slot;
+                substr($_,2048,20)=pack("a8V3","FUMREQ01",$ticket,$n,$slot);
+                substr($_,2560,8)=pack("V2",$ticket,$lba);
+                my $root=unpack("V",substr($_,$anchor*512+508,4));
+                my $body=pack("a8V4","FUMGRT01",$ticket,$root,$slot,$lba).("\0"x484);
+                substr($_,$receipt*512,512)=$body.pack("V",crc32($body))
+            ' "$n" "$slot" "$sector" "$receipt" "$anchor" "$disk.expected"
+            exchange granted "$disk" "$((12340+slot))" "$slot"
+            check_receipt "$((slot+1))" "$receipt" "$anchor" "$slot"
+            cmp "$disk" "$disk.expected"
+            previous=$((sector+16))
+            perl -0777 -i -pe 'substr($_,32,16)=pack("V4",0,0,1,0)' "$disk"
+            perl -0777 -pe 'BEGIN {$lba=shift} substr($_,8192,4096)=substr($_,$lba*512,4096)' "$sector" "$disk" > "$disk.expected"
+            compare_disk
+        done
+        # Ошибки цепочки с пересчитанной CRC последней квитанции.
+        local fault
+        for fault in gap anchor repeated full; do
+            disk="$live.$fault"
+            perl -MCompress::Raw::Zlib=crc32 -0777 -pe '
+                BEGIN { ($fault,$lba)=splice @ARGV,0,2 }
+                my $pos=512*$lba;
+                substr($_,2048,1024)="\0"x1024;
+                substr($_,$pos-512,512)="\0"x512 if $fault eq "gap";
+                substr($_,$pos+12,1)^="\x01" if $fault eq "anchor";
+                substr($_,$pos+8,4)=pack("V",12346) if $fault eq "repeated";
+                substr($_,$pos+508,4)=pack("V",crc32(substr($_,$pos,508)));
+                substr($_,32,16)=pack("V4",3,12348,1,6) if $fault eq "full"
+            ' "$fault" "$receipt" "$live" > "$disk"
+            reject_disk
+        done
+    )
+    live_grant() (
+        local mode=$1 live="$disk.$1" ticket offered
+        cp "$disk" "$live"
+        perl -0777 -i -pe 'substr($_,36,4)=pack("V",12345); substr($_,12,4)=pack("V",5)' "$live"
+        if [[ $mode == occupied ]]; then
+            printf X | dd of="$live" bs=1 seek=$(((sector+16)*512+511)) conv=notrunc 2>/dev/null
+        fi
+        cp "$live" "$live.before"
+        exchange "$mode" "$live" 12345 5
         if [[ $mode != granted ]]; then
             perl -0777 -pe '
                 BEGIN { ($lba,$ticket)=splice @ARGV,0,2 }
@@ -154,27 +236,14 @@ verify_log() (
                 printf '\006' | dd of="$disk" bs=1 seek=12 conv=notrunc 2>/dev/null
             fi
             sector=$(check_graph "$graph" "[$n,$capacity,$slot]" "$((base+17*slot))" "${FUMA_ALLOC_SWIFT:-}")
-            perl -MCompress::Raw::Zlib=crc32 -0777 -pe '
-                BEGIN { ($n,$prev,$lba,$phase)=splice @ARGV,0,4 }
-                my $c=substr($_,$prev*512,512);
-                my $length=unpack("V",substr($c,168,4));
-                my $p=substr($_,8192,4096);
-                substr($p,$length-1,5)=substr($_,56,5);
-                substr($_,$lba*512,4096)=$p;
-                substr($c,0,4)=pack("V",1+unpack("V",$c));
-                substr($c,168,4)=pack("V",$length+5);
-                substr($c,180,4)=pack("V",$lba);
-                substr($c,192+4*($n-3),4)=pack("V",$lba);
-                substr($c,28+4*($n-1),4)=pack("V",crc32($p));
-                substr($c,508,4)=pack("V",crc32(substr($c,0,508)));
-                substr($_,($lba+16)*512,512)=$c if $phase==3;
-            ' "$n" "$previous" "$sector" "$phase" "$disk" > "$disk.expected"
+            expected_append
             if [[ $slot == 5 ]]; then
                 live_grant wrong
                 live_grant denied
                 live_grant stale
                 live_grant occupied
                 live_grant granted
+                successive_grants
             fi
             compare_disk
             # Повреждённую публикацию пропускаем, как и данные без каталога.

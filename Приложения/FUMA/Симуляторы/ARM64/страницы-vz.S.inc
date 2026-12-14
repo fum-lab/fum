@@ -135,7 +135,9 @@
 .LsessionLogNext: .word 0
 .LsessionLogReads: .word 0
 .LsessionAnchorCRC: .word 0
-.LsessionReceiptUsed: .word 0
+.LsessionReceiptNext: .word 0
+.LsessionCapacity: .word 0
+.LsessionTicket: .word 0
 .LsessionReceiptTag: .ascii "FUMGRT01"
 // После трёх банков — записи по 17 секторов. Проверяем с конца выданного диапазона.
 // x25 — начало, x20 — запись, w26 — найдена занятая запись, x19 — рабочий каталог.
@@ -151,20 +153,38 @@
     mov w20, #58
     madd w25, w11, w25, w20
     ldr w17, [x21, #12]
+    // Маска 15 сохраняет прежний сектор 6. Для маски 31 за областью
+    // данных идут квитанции по одной на каждое возможное расширение.
+    mov w26, #6
+    mov w23, #7
+    ldr w11, [x21, #4]
+    tbz w11, #4, .LsessionSingleReceipt
+    lsr w23, w17, #16
+    uxth w17, w17
+    // Включая чтение всех квитанций, удерживаем индекс очереди в 16 битах.
+    cmp w23, #3500
+    b.hi .LsessionBadAddress
+    cmp w23, w17
+    b.ls .LsessionBadAddress
+    mov w11, #17
+    madd w26, w23, w11, w25
+    sub w23, w23, w17
+    add w23, w26, w23
+.LsessionSingleReceipt:
     cbz w17, .LsessionBadAddress
-    // Индекс очереди VirtIO имеет 16 бит. Оставляем запас на промахи и FLUSH.
     cmp w17, #3800
     b.hi .LsessionBadAddress
-    // Сектор 6 сохраняет единственное расширение этого профиля диска.
     ldr w11, [x19, #508]
     adr x10, .LsessionAnchorCRC
     str w11, [x10]
-    mov w0, #6
+.LsessionReadReceipt:
+    mov w0, w26
     adr x1, .LpageInput
     bl .LpageReadHistorySector
     cbnz w0, .LsessionBadAddress
     adr x10, .LsessionLogReads
-    mov w11, #1
+    ldr w11, [x10]
+    add w11, w11, #1
     str w11, [x10]
     adr x15, .LpageInput
     mov x10, #512
@@ -172,8 +192,15 @@
     ldr x11, [x15, x10]
     cbnz x11, .LsessionVerifyReceipt
     b.ne 1b
-    b .LsessionCapacityReady
+    adr x10, .LsessionReceiptNext
+    ldr w11, [x10]
+    cbnz w11, .LsessionNextReceipt
+    str w26, [x10]
+    b .LsessionNextReceipt
 .LsessionVerifyReceipt:
+    ldr w11, .LsessionReceiptNext
+    cbnz w11, .LsessionBadAddress // Запись за пустым местом.
+
     mov x0, x15
     mov w1, #508
     bl .Lcrc32Bytes
@@ -185,7 +212,11 @@
     cmp x10, x11
     b.ne .LsessionBadAddress
     ldp w10, w11, [x15, #8]
-    cbz w10, .LsessionBadAddress
+    adr x12, .LsessionTicket
+    ldr w13, [x12]
+    cmp w10, w13
+    b.ls .LsessionBadAddress
+    str w10, [x12]
     ldr w12, .LsessionAnchorCRC
     cmp w11, w12
     b.ne .LsessionBadAddress
@@ -197,14 +228,23 @@
     madd w12, w10, w12, w25
     cmp w11, w12
     b.ne .LsessionBadAddress
-    // Принимаем исходный либо уже обновлённый размер команды.
+    ldr w12, [x21, #4]
+    tbz w12, #4, 1f
+    cmp w17, w10
+    b.ne .LsessionBadAddress
+1:  // Для старого формата допускается также обновлённый размер.
     sub w12, w17, w10
     cmp w12, #1
     b.hi .LsessionBadAddress
     add w17, w10, #1
-    adr x10, .LsessionReceiptUsed
+    adr x10, .LsessionAnchorCRC
+    str w0, [x10]
+.LsessionNextReceipt:
+    add w26, w26, #1
+    cmp w26, w23
+    b.lo .LsessionReadReceipt
+    adr x10, .LsessionCapacity
     str w17, [x10]
-.LsessionCapacityReady:
     mov w20, #17
     madd w20, w17, w20, w25
     mov w26, #0
@@ -301,6 +341,7 @@
 #ifdef FUMA_SESSION_PAGE
     ccmp w20, #7, #4, hi
     ccmp w20, #15, #4, ne
+    ccmp w20, #31, #4, ne
     b.ne .Lfailure
 #else
     b.hi .Lfailure
@@ -631,14 +672,13 @@
     b.lo .LsessionGrantDone
     ldr w11, .LsessionLogNext
     cbnz w11, .LsessionGrantDone
-    ldr w11, [x10, #4]
-    cmp w11, #15
-    b.ne .LsessionBadAddress
-    ldr w11, .LsessionReceiptUsed
-    cbnz w11, .LsessionBadAddress
+    ldr w11, .LsessionReceiptNext
+    cbz w11, .LsessionBadAddress
     ldr w20, [x10, #36]
-    cbz w20, .LsessionBadAddress
-    ldr w22, [x10, #12]
+    ldr w11, .LsessionTicket
+    cmp w20, w11
+    b.ls .LsessionBadAddress
+    ldr w22, .LsessionCapacity
     cmp w22, #3800
     b.hs .LsessionBadAddress
     mov x26, x23
@@ -709,20 +749,19 @@
     str x11, [x15]
     ldr w11, .LsessionAnchorCRC
     stp w20, w11, [x15, #8]
-    adr x10, .Lsector
-    ldr w11, [x10, #12]
+    ldr w11, .LsessionCapacity
     stp w11, w22, [x15, #16]
     mov x0, x15
     mov w1, #508
     bl .Lcrc32Bytes
     str w0, [x15, #508]
     mov w20, w0
-    mov w0, #6
+    ldr w0, .LsessionReceiptNext
     mov x1, x15
     mov w2, #512
     bl .LpageWrite
     // Восстанавливаем цепочку чтения после FLUSH и сверяем квитанцию.
-    mov w0, #6
+    ldr w0, .LsessionReceiptNext
     adr x1, .LpageInput
     bl .LpageReadHistorySector
     cbnz w0, .LsessionBadAddress
