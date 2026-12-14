@@ -49,8 +49,24 @@ if [[ ${FUMA_COMPARE_VIDEO:-0} == 1 ]]; then
     cmp "$stage/reference.raw" "$stage/hardware.raw"
 fi
 cp "$stage/import" "$app/Contents/MacOS/import"
+modules=$(dirname "$probe")
+reserve="$repo/fuma/packages/обратная-связь/резерв-редактора.json"
+bash "$repo/Приложения/FUMA/Операторы/Лингвистика/Транслитерация-строки/скомпилировать.sh" \
+    "$modules" "$stage/reserve" "$reserve"
+# Все восемь входов решения FUMA вычисляются при сборке.
+table="$stage/Резерв.swift"
+echo '// Сгенерировано из резерв-редактора.json. Не редактировать.' > "$table"
+echo 'let выдачаРедактора: [UInt64] = [' >> "$table"
+for ((i=0;i<8;i++)); do
+    data="[$((i&1)),$(((i>>1)&1)),$(((i>>2)&1))]"
+    actual=$("$probe" исполнить --определение "$reserve" --вход текст <<< "$data" | jq -er '."результат"."значение"')
+    compiled=$(jq -cn --arg data "$data" '[$data]' | "$stage/reserve/граф" | jq -er '.[0]')
+    [[ $actual == "$compiled" && $actual == "$((i==0 ? 0 : 67108864))" ]] || exit 1
+    printf '    %s,\n' "$actual" >> "$table"
+done
+echo ']' >> "$table"
 xcrun swiftc -parse-as-library -swift-version 6 -strict-concurrency=complete -warnings-as-errors \
-    -D FUMA_MEDIA_WINDOW "$arm/../VZ/Машина.swift" "$dir/ДискРедактора.swift" "$dir/ВидеоFUMOS.swift" -o "$app/Contents/MacOS/FUMA"
+    -D FUMA_MEDIA_WINDOW "$table" "$arm/../VZ/Машина.swift" "$dir/ДискРедактора.swift" "$dir/ВидеоFUMOS.swift" -o "$app/Contents/MacOS/FUMA"
 plutil -create xml1 "$app/Contents/Info.plist"
 plutil -insert CFBundleExecutable -string FUMA "$app/Contents/Info.plist"
 plutil -insert CFBundleName -string FUMA "$app/Contents/Info.plist"
@@ -62,7 +78,7 @@ if [[ ${FUMA_CHECK_SNAPSHOTS:-0} == 1 ]]; then
     mkdir "$stage/snapshots"
     cp "$stage/live.raw" "$stage/snapshots/live.raw"
     xcrun swiftc -parse-as-library -swift-version 6 -strict-concurrency=complete -warnings-as-errors \
-        -D FUMA_MEDIA_WINDOW "$arm/../VZ/Машина.swift" "$dir/ДискРедактора.swift" \
+        -D FUMA_MEDIA_WINDOW "$table" "$arm/../VZ/Машина.swift" "$dir/ДискРедактора.swift" \
         "$dir/ПроверкаСнимков.swift" -o "$stage/check"
     codesign --sign - --entitlements "$arm/../vz.plist" "$stage/check"
     "$stage/check" "$stage/snapshots" "$app/Contents"

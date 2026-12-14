@@ -1,7 +1,7 @@
 import Foundation
 import Virtualization
 
-// Среда предоставляет гостю ещё одну страницу перед подключением VirtIO.
+// Среда предоставляет гостю разреженный резерв перед подключением VirtIO.
 final class ДискРедактора {
     let устройство: VZVirtioBlockDeviceConfiguration
 
@@ -18,9 +18,23 @@ final class ДискРедактора {
         guard let хвост = try файл.read(upToCount: 512), хвост.count == 512 else {
             throw CocoaError(.fileReadCorruptFile)
         }
-        if хвост.contains(where: { $0 != 0 }) {
-            guard хвост[8..<16].contains(where: { $0 != 0 }) else { throw CocoaError(.fileReadCorruptFile) }
-            try файл.truncate(atOffset: размер + 4096)
+        // Резерв пополняется при подключении. Пустая область не требует записи нулей.
+        let резерв = выдачаРедактора[1]
+        var индекс = размер < резерв ? 1 : 0
+        if размер >= резерв {
+            try файл.seek(toOffset: размер - резерв / 2)
+            guard let граница = try файл.read(upToCount: 512), граница.count == 512 else {
+                throw CocoaError(.fileReadCorruptFile)
+            }
+            if граница.contains(where: { $0 != 0 }) { индекс |= 2 }
+        }
+        let полный = хвост.contains(where: { $0 != 0 })
+        if полный && !хвост[8..<16].contains(where: { $0 != 0 }) { throw CocoaError(.fileReadCorruptFile) }
+        if полный { индекс |= 4 }
+        let итог = размер + выдачаРедактора[индекс]
+        guard итог <= Int64.max else { throw CocoaError(.fileReadTooLarge) }
+        if итог > размер {
+            try файл.truncate(atOffset: итог)
             try файл.synchronize()
         }
         try файл.close()

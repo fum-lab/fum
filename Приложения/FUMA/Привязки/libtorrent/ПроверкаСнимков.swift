@@ -23,11 +23,12 @@ struct ПроверкаСнимков {
         } catch CocoaError.fileReadCorruptFile {}
         guard try Data(contentsOf: обрыв) == повреждение else { throw Сбой.снимок }
         var прошлыйКадр: Data?
-        let ввод = 16
+        let ввод = 17
+        var записано = 0
         for шаг in 0...ввод {
             // VZ освобождает дескриптор предыдущей машины асинхронно.
             if шаг > 0 { try await Task.sleep(for: .milliseconds(100)) }
-            let до = try Data(contentsOf: диск)
+            let до = Data(try Data(contentsOf: диск, options: .alwaysMapped).prefix(32768))
             let настройки = VZVirtualMachineConfiguration()
             настройки.bootLoader = VZLinuxBootLoader(kernelURL: ресурсы.appendingPathComponent("Resources/FUMOS.Image"))
             настройки.cpuCount = 1
@@ -39,19 +40,28 @@ struct ПроверкаСнимков {
             экран.scanouts = [VZVirtioGraphicsScanoutConfiguration(widthInPixels: 640, heightInPixels: 480)]
             настройки.graphicsDevices = [экран]
             let имя = каталог.appendingPathComponent(String(шаг)).path
+            let прервать = [0, 6, 14, 16].contains(шаг)
+            let порция = шаг == 16 ? 40 : (шаг < ввод ? 1 : 0)
+            var отправлено = 0
+            let готов = DispatchSemaphore(value: 0)
             var первый: Data?
             var последний: Data?
             let устройство = ПробаVirtIO.медиа([ресурсы.appendingPathComponent("MacOS/import").path,
                                                   имя + ".mp4", имя + ".raw"]) { _, _, текст in
                 var ответ = Data(repeating: 0, count: 512)
-                if первый == nil {
-                    первый = текст
-                    if шаг < ввод {
-                        ответ[0] = 1
-                        ответ[1] = 2
-                        ответ[9] = UInt8(65 + шаг)
+                if первый == nil { первый = текст }
+                if отправлено < порция {
+                    ответ[0] = 1
+                    ответ[1] = 2
+                    ответ[9] = UInt8(65 + шаг)
+                    отправлено += 1
+                } else if порция > 0 {
+                    if последний == nil {
+                        последний = текст
+                        if прервать { готов.signal() }
                     }
-                } else { последний = текст }
+                    if прервать { ответ[0] = 255 }
+                }
                 return ответ
             }
             настройки.customVirtioDevices = [устройство.подключить()]
@@ -60,25 +70,36 @@ struct ПроверкаСнимков {
             defer { withExtendedLifetime(устройство) {} }
             try await гость.start()
             let срок = ContinuousClock.now.advanced(by: .seconds(5))
+            var остановлен = false
             while гость.state == .running && ContinuousClock.now < срок {
+                if прервать && готов.wait(timeout: .now()) == .success {
+                    try await гость.stop()
+                    остановлен = true
+                    break
+                }
                 try await Task.sleep(for: .milliseconds(10))
             }
-            guard гость.state == .stopped, let первый else {
+            guard гость.state == .stopped, остановлен == прервать, let первый else {
                 if гость.canStop { try await гость.stop() }
                 throw Сбой.загрузка
             }
             if let прошлыйКадр, прошлыйКадр != первый { throw Сбой.повтор }
-            let после = try Data(contentsOf: диск)
-            guard после.count == 4096 * (1 + (шаг + 2) / 8) else { throw Сбой.снимок }
+            let после = try Data(contentsOf: диск, options: .alwaysMapped)
+            guard после.count == 4096 + 64 * 1024 * 1024 else { throw Сбой.снимок }
             if шаг < ввод {
-                let смещение = (2 + шаг) * 512
-                guard let последний, последний != первый, после.count >= смещение + 512,
-                      после[512..<смещение] == до[512..<смещение],
-                      после[смещение + 8] == 1,
-                      после[(смещение + 512)...].allSatisfy({ $0 == 0 }) else { throw Сбой.снимок }
+                let начало = (2 + записано) * 512
+                guard let последний, последний != первый,
+                      после[..<начало] == до[..<начало] else { throw Сбой.снимок }
+                for _ in 0..<порция {
+                    let позиция = (2 + записано) * 512
+                    записано += 1
+                    guard после[позиция + 8] == 1, после[позиция + 24] == записано,
+                          после[позиция + 24 + записано] == UInt8(65 + шаг) else { throw Сбой.снимок }
+                }
+                guard после[((2 + записано) * 512)..<32768].allSatisfy({ $0 == 0 }) else { throw Сбой.снимок }
                 прошлыйКадр = последний
-            } else if до != после { throw Сбой.снимок }
-            print("FUMOS", шаг, после.count)
+            } else if до != после.prefix(32768) { throw Сбой.снимок }
+            print("FUMOS", шаг, записано, остановлен, после.count)
         }
     }
 }

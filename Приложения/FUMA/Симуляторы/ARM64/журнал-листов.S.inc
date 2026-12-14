@@ -68,21 +68,7 @@
     b.ne 1b
     adr x20, .LmediaPage
     add x25, x20, #4096
-    adr x10, .Lrequest
-    str x21, [x10, #8]
-    adr x10, .Ldesc
-    str x20, [x10, #16]
-    adr x10, .LrequestStatus
-    mov w11, #255
-    strb w11, [x10]
-    mov x9, x27
-    mov x16, x28
-    adr x10, .Lavail
-    ldrh w12, [x10, #2]
-    add w12, w12, #1
-    uxth w12, w12
-    mov w13, #4097
-    bl .LsubmitBlock
+    bl .LmediaReadPage
     cbnz w0, .Lfailure
 .LsheetInspectSlot:
 #else
@@ -308,6 +294,34 @@
     ldr x11, [x10, #8]
     adr x10, .LinputAppliedCount
     str x11, [x10]
+#ifdef FUMA_MEDIA_EDITOR
+    // Публикуем результат перехода до выдачи новой маски текста.
+    adr x10, .LinputDiskContext
+    ldp x27, x28, [x10]
+    ldr x21, [x10, #16]
+    // Начальную страницу уже проверил поиск свободного места.
+    // На каждой следующей границе читаем и проверяем новую страницу.
+    tst x21, #7
+    b.ne .LmediaAppend
+    bl .LmediaReadPage
+    cbnz w0, .Lfailure
+    adr x10, .LmediaPage
+    mov x11, #4096
+1:  subs x11, x11, #8
+    ldr x12, [x10, x11]
+    cbnz x12, .Lfailure
+    b.ne 1b
+.LmediaAppend:
+    adr x10, .Ldesc
+    adr x11, .Lsector
+    str x11, [x10, #16]
+    mov x0, x21
+    bl .LwriteSnapshotSector
+    cbnz w0, .Lfailure
+    adr x10, .LinputDiskContext
+    add x21, x21, #1
+    str x21, [x10, #16]
+#endif
     bl .LdrawSheetSnapshot
     adr x10, .LinputGraphicsContext
     ldp x16, x21, [x10]
@@ -321,6 +335,9 @@
 #endif
 
 .LfinishWindowSession:
+#ifdef FUMA_MEDIA_EDITOR
+    b .Lstop
+#else
     adr x10, .LhidJournal
     ldr x10, [x10, #8]
     cbz x10, .Lstop
@@ -329,9 +346,35 @@
     ldr x21, [x10, #16]
     bl .LsaveSessionSnapshot
     b .Lstop
+#endif
 
     .balign 8
 #ifdef FUMA_MEDIA_EDITOR
+.LmediaReadPage:
+    adr x10, .Lrequest
+    str wzr, [x10]
+    str x21, [x10, #8]
+    adr x10, .Ldesc
+    adr x11, .LmediaPage
+    str x11, [x10, #16]
+    mov w11, #4096
+    str w11, [x10, #24]
+    mov w11, #1
+    strh w11, [x10, #14]
+    mov w11, #3
+    strh w11, [x10, #28]
+    adr x10, .LrequestStatus
+    mov w11, #255
+    strb w11, [x10]
+    mov x9, x27
+    mov x16, x28
+    adr x10, .Lavail
+    ldrh w12, [x10, #2]
+    add w12, w12, #1
+    uxth w12, w12
+    mov w13, #4097
+    b .LsubmitBlock
+    .balign 8
 .LmediaPrevious:
     .zero 512
 .LmediaPage:
