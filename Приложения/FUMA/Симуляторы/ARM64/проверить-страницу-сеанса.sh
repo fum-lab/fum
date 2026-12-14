@@ -8,15 +8,52 @@ disk="$3/диск.raw"
 make_disk() {
     /usr/bin/perl -MCompress::Raw::Zlib=crc32 -e '
         read(STDIN, my $page, 4096) == 4096 && eof(STDIN) or die;
+        my $next = "\0" x 4096;
+        if (length($ARGV[1])) {
+            open(my $f,"<:raw",$ARGV[1]) or die $!;
+            read($f,$next,4096)==4096 && eof($f) or die;
+        }
         my $va = hex($ARGV[0]);
         my $address = $va || 0x123456789000;
         my $crc = crc32($page);
-        my $catalog = pack("V6 Q<",1,24,$crc,0,crc32("\0" x 4096),0,$va) . "\0" x 476;
-        print pack("V4 Q< V2",0,1,1,0,$va ? 0 : $address,2,2), "\0" x 480,
-              $catalog, pack("V",crc32($catalog)), "\0" x (38*512),
+        my $catalog = pack("V6 Q<",1,24,$crc,0,crc32($next),0,$va) . "\0" x 476;
+        print pack("V4 Q< V5",0,1,1,0,$va ? 0 : $address,2,2,0,0,length($ARGV[1]) ? 1 : 0), "\0" x 468,
+              $catalog, pack("V",crc32($catalog)), "\0" x (22*512), $next, "\0" x 4096,
               $page, "FUMPGC01", pack("Q< V2",$address,2,$crc), "\0" x 488;
-    ' "${3:-0}" < "$1" > "$2"
+    ' "${3:-0}" "${4:-}" < "$1" > "$2"
 }
+# Вход — копия диска после ПроверкаСнимков.swift. Проверяем весь префикс
+# стенда, включая разрывы и повреждённые записи, как непрозрачные страницы.
+if [[ ${4:-} == --редактор ]]; then
+    [[ $(stat -f %z "$1") -ge 81920 ]]
+    head -c 81920 "$1" > "$3/исходный.raw"
+    # Последняя пара стенда должна быть полной. Нулевой диск дал бы ложное совпадение.
+    /usr/bin/perl -MCompress::Raw::Zlib=crc32 -e '
+        local $/; my $d=<STDIN>;
+        while (length($d) && substr($d,-512) eq "\0"x512) { substr($d,-512)=""; }
+        my $n=length($d)/512;
+        $n>144 or die "missing editor tail";
+        for my $tag (1,2) {
+            my $p=substr($d,($n-$tag)*512,512);
+            my @h=unpack("V6",$p);
+            substr($p,20,4)="\0"x4;
+            $h[1]==$tag && $h[3]==$n-$tag && crc32($p)==$h[5] or die "invalid editor tail";
+        }
+    ' < "$3/исходный.raw"
+    for ((i=0; i<20; i+=2)); do
+        dd if="$3/исходный.raw" of="$3/первая.raw" bs=4096 skip="$i" count=1 2>/dev/null
+        dd if="$3/исходный.raw" of="$3/вторая.raw" bs=4096 skip=$((i+1)) count=1 2>/dev/null
+        make_disk "$3/первая.raw" "$disk" "$(printf '%x' $((0x123456789000 + i*4096)))" "$3/вторая.raw"
+        cp "$disk" "$3/ожидание.raw"
+        dd if="$3/исходный.raw" of="$3/ожидание.raw" bs=4096 skip="$i" seek=1 count=2 conv=notrunc 2>/dev/null
+        "$2/vz" --проверить-arm64 "$2/vz-paging-fumos-session.Image" "$disk" --запись |
+            cmp <(printf 'FUMA:VZ:PSCI:OFF\n') -
+        cmp "$disk" "$3/ожидание.raw"
+        dd if="$disk" bs=4096 skip=1 count=2 2>/dev/null >> "$3/live.raw"
+    done
+    cmp "$3/исходный.raw" "$3/live.raw"
+    exit 0
+fi
 # Формат относится только к сеансу. Журнал использует тот же путь страницы.
 head -c 8 "$1" | grep -Eq '^FUMAINP[23]$'
 make_disk "$1" "$disk"
