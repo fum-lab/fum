@@ -137,6 +137,20 @@ for expected in начало обрыв-начало обрыв-диск дис�
                 printf 'FUMA:VZ:PSCI:OFF\n' | cmp - "$output/one.out"
                 cmp "$disk" "$output/one.raw"
                 echo 'После обрыва между страницами восстановлен эталонный диск'
+                cp "$disk" "$output/seed-only.raw"
+                dd if=/dev/zero of="$output/seed-only.raw" bs=4096 count=1 conv=notrunc 2>/dev/null
+                cp "$output/seed-only.raw" "$output/stray.raw"
+                printf '\001' | dd of="$output/stray.raw" bs=1 seek=4087 conv=notrunc 2>/dev/null
+                cp "$output/stray.raw" "$output/before.raw"
+                status=0
+                "$output/vz" --проверить-arm64 "$output/диск.Image" "$output/stray.raw" --запись > "$output/stray.out" 2> "$output/stray.err" || status=$?
+                [[ $status == 4 && ! -s "$output/stray.out" ]]
+                printf 'FUMA:VZ:TIMEOUT\n' | cmp - "$output/stray.err"
+                cmp "$output/before.raw" "$output/stray.raw"
+                "$output/vz" --проверить-arm64 "$output/диск.Image" "$output/seed-only.raw" --запись > "$output/seed-only.out"
+                printf 'FUMA:VZ:PSCI:OFF\n' | cmp - "$output/seed-only.out"
+                cmp "$disk" "$output/seed-only.raw"
+                echo 'Первое поколение восстановлено после записи обеих страниц до намерения'
             fi
             for ((k=start; k<start+32; k++)); do
                 byte=$((4*k))

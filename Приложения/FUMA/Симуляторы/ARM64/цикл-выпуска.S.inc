@@ -140,8 +140,15 @@
     ldr x10, [x1, #1024]
     cbnz x10, .LintentOnly
     cmp x24, #32
-    b.eq .Lfailure
-    bl .LemptySecond
+    b.ne 9f
+    // Обе страницы уже проверены. До первого намерения журнал должен быть пуст.
+    // Отложенный фрагмент мог скрыть занятые байты основного сектора.
+    ldr x10, .Lfragment
+    cbnz x10, .Lfailure
+    adr x9, .Lsector
+    mov x10, #512
+    bl .LrequireBlank
+9:  bl .LemptySecond
     b 3f
 .LintentOnly:
     cmp x24, #32
@@ -1040,7 +1047,7 @@
     mov w0, w11
     ret
 
-#ifdef FUMA_SEED_PROGRAM
+#ifdef FUMA_CYCLE_DISK
 .LrequireBlank:
     ldr x11, [x9], #8
     cbnz x11, .Lfailure
