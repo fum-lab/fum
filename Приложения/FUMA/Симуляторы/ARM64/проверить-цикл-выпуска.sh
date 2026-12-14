@@ -5,6 +5,23 @@ source_dir=$(cd "$(dirname "$0")" && pwd -P)
 repo=$(cd "$source_dir/../../../.." && pwd -P)
 output=$(mktemp -d "${1:?Каталог сборки}/cycle.XXXXXXXX")
 echo "$output"
+package="$repo/Прототипы/память-структурирующих-операторов"
+swift build --package-path "$package" --scratch-path "$output/modules" --jobs 3 \
+    --product FUMStructuringOperatorMemoryProbe > "$output/swift-build.log"
+# Проверяем байты гостя, добавляя только оболочку определения оператора.
+check_slot_program() {
+    local name=$1 scratch="$output/swift-$1" definition="$output/operator-$1.fuma"
+    local modules="$output/modules/debug"
+    {
+        printf '%s' '{"схема":"fum.определение-оператора.2","идентификатор":"сектор-кода","версия":1,"правила":[],"определения":[],"шаги":[{"идентификатор":"адрес","оператор":"вычислить-JSON","аргументы":{"граф":'
+        cat "$output/$name.fuma"
+        printf '%s\n' '}}]}'
+    } > "$definition"
+    bash "$repo/Приложения/FUMA/Операторы/Лингвистика/Транслитерация-строки/скомпилировать.sh" \
+        "$modules" "$scratch" "$definition" "$repo/Приложения/FUMA/Привязки/libtorrent/СверкаГрафа.swift"
+    printf '0\n1\n2\n3\n' | "$scratch/граф" "$definition" > "$scratch/values"
+    printf '%s\n' 0 1 16 "$2" | cmp - "$scratch/values"
+}
 llvm_bin=${FUMA_LLVM_BIN:-/opt/homebrew/opt/llvm/bin}
 graph="$repo/fuma/packages/обратная-связь/выпустить-сумму-arm64.fuma"
 # Общие команды сборки исполнителя и линковки берём из того же профиля VZ.
@@ -135,6 +152,22 @@ for expected in начало обрыв-начало обрыв-диск дис�
                     head -c "$(wc -c < "$slots" | tr -d ' ')" > "$output/candidate.fuma"
                 sed 's/16,17/16,16/' "$output/candidate.fuma" > "$output/regression.fuma"
                 if cmp -s "$output/candidate.fuma" "$output/regression.fuma"; then exit 1; fi
+                for n in 7 103 207; do
+                    cp "$output/occupied.raw" "$output/partial.raw"
+                    head -c "$n" "$output/candidate.fuma" | dd of="$output/partial.raw" bs=512 seek=18 conv=notrunc 2>/dev/null
+                    cp "$output/repaired.raw" "$output/expected-recovery.raw"
+                    dd if="$output/partial.raw" of="$output/expected-recovery.raw" bs=512 skip=18 seek=18 count=1 conv=notrunc 2>/dev/null
+                    dd if="$output/repaired.raw" of="$output/expected-recovery.raw" bs=512 skip=18 seek=19 count=1 conv=notrunc 2>/dev/null
+                    for boot in исправление-диск отказ-диск; do
+                        "$output/vz" --проверить-arm64 "$output/$boot.Image" "$output/partial.raw" --запись > "$output/partial.out"
+                        printf 'FUMA:VZ:PSCI:OFF\n' | cmp - "$output/partial.out"
+                        cmp "$output/partial.raw" "$output/expected-recovery.raw"
+                    done
+                    echo "Программа восстановлена с сохранением первых $n байт"
+                done
+                check_slot_program candidate 17
+                check_slot_program regression 16
+                echo 'Интерпретатор и Swift сверены для двух программ на четырёх заявках'
                 cp "$output/resume-policy.raw" "$output/regression.raw"
                 dd if="$output/regression.fuma" of="$output/regression.raw" bs=512 seek=18 conv=notrunc 2>/dev/null
                 cp "$output/regression.raw" "$output/before.raw"

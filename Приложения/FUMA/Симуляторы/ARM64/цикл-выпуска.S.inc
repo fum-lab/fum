@@ -89,12 +89,25 @@
     .if FUMA_SLOT_SIZE > 512
     .error "Граф выбора не помещается в сектор"
     .endif
-    // Сектор 18 пуст либо содержит отдельную версию программы выбора.
+    // Если запись оборвалась, сохраняем префикс в 18 и продолжаем в 19.
     adr x9, .Lsector + 18 * 512
+    ldrb w10, [x9, #(FUMA_SLOT_SIZE - 1)]
+    cbnz w10, 4f
+    ldrb w10, [x9]
+    cbnz w10, 6f
+    mov x10, #128
+    bl .LrequireBlank
+    b 5f
+6:  adr x10, .LpolicyBank
+    mov w11, #19
+    str w11, [x10]
+    add x9, x9, #512
     ldrb w10, [x9]
     cbnz w10, 4f
     mov x10, #64
     bl .LrequireBlank
+    // До первой публикации программы второго поколения его журнал пуст.
+    bl .LemptySecond
     b 5f
 4:  bl .LtestPolicy
 5:
@@ -485,7 +498,7 @@
     cmp x9, x24
     b.ne .Lfailure
     orr w21, w21, #2
-7:  adr x0, .Lsector + 18 * 512
+7:  bl .LpolicyAddress
     ldrb w9, [x0]
     cbnz w9, 6f
     adrp x0, .Lslots
@@ -520,8 +533,9 @@
     bl .LrestoreIO
     ldr w9, .LnewPolicy
     cbz w9, 6f
-    mov x0, #18
-    adr x1, .Lsector + 18 * 512
+    bl .LpolicyAddress
+    mov x1, x0
+    ldr w0, .LpolicyBank
     mov w2, #512
     bl .LpageWrite
 6:  ldr w9, .LpendingCount
@@ -580,11 +594,12 @@
     bl .LnumericPair
     cmp w0, #1
     b.ne .Lfailure
-    adr x19, .Lsector + 18 * 512
+    mov w8, w0
+    bl .LpolicyAddress
+    mov x19, x0
     ldrb w9, [x19]
     cbnz w9, .Lfailure
     sub sp, sp, #16
-    mov w8, w0
     bl .Lformat
     adrp x0, .Lbuilder
     add x0, x0, :lo12:.Lbuilder
@@ -614,11 +629,24 @@
     b .LcheckSlot
 #endif
 .LnewPolicy: .word 0
+.LpolicyBank: .word 18
+.LpolicyAddress:
+    ldr w9, .LpolicyBank
+    adr x0, .Lsector
+    add x0, x0, x9, lsl #9
+    ret
 // Проверяем каждую заявку по разметке диска независимо от исходной таблицы.
 .LtestPolicy:
     stp x21, x30, [sp, #-16]!
     mov w21, wzr
-1:  adr x0, .Lsector + 18 * 512
+    bl .LpolicyAddress
+    ldr w9, .LpolicyBank
+    cmp w9, #19
+    b.ne 1f
+    mov x15, x0
+    sub x14, x0, #512
+    bl .LmatchPrefix
+1:  bl .LpolicyAddress
     mov x1, #FUMA_SLOT_SIZE
     bl .Ldecision
     and w9, w21, #1
