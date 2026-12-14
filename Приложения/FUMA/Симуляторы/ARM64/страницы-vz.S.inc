@@ -11,6 +11,25 @@
     .set page_cache_sector, 40
     .set page_cache_record, 48
 
+.macro loadPageAddress reg
+#ifdef FUMA_SESSION_PAGE
+    ldr \reg, .LsessionAddress
+#else
+    ldr \reg, =page_address
+#endif
+.endm
+#ifdef FUMA_SESSION_PAGE
+    .balign 8
+.LsessionAddress:
+    .quad 0
+.LsessionAddressError:
+    .ascii "FUMADR01"
+.LsessionBadAddress:
+    adr x10, .LsessionAddressError
+    mov w23, #0
+    mov w0, #0
+    b .LsessionReject
+#endif
     .p2align 2
 .LpageProbe:
     bl .LreadOperand
@@ -300,9 +319,31 @@
     ldr w11, [x10, #12]
     cbnz w11, .Lfailure
     ldr x11, [x10, #16]
+#ifdef FUMA_SESSION_PAGE
+    // Адрес из проверенного каталога. Нулевое поле сохраняет старый формат.
+    ldr x12, [x18, #24]
+    cbnz x12, 1f
+    ldr x12, =page_address
+    b 2f
+1:  tst x12, #4095
+    b.ne .LsessionBadAddress
+    lsr x13, x12, #39
+    cbz x13, .LsessionBadAddress // L0[0] занят тождественной RAM.
+    cmp x13, #512
+    b.hs .LsessionBadAddress
+    ubfx x13, x12, #12, #9
+    cmp x13, #511
+    b.eq .LsessionBadAddress // Общая страница должна поместиться в ту же L3.
+    cbz x11, 3f
+2:  cmp x11, x12
+    b.ne .LsessionBadAddress
+3:  adr x13, .LsessionAddress
+    str x12, [x13]
+#else
     ldr x12, =page_address
     cmp x11, x12
     b.ne .Lfailure
+#endif
 #ifdef FUMA_PAGE_HISTORY
     ldr x11, [x10, #24]
     cbnz x11, .Lfailure // Версию и вход выбирает адрес записи результата.
@@ -394,7 +435,7 @@
     msr VBAR_EL1, x10
     isb
     bl .LmapNormalRAM
-    ldr x0, =page_address
+    loadPageAddress x0
     adr x10, .LpageL3
     ubfx x11, x0, #12, #9
     add x10, x10, x11, lsl #3
@@ -434,7 +475,7 @@
     cmp w11, #1
     b.ne .Lfailure
 #endif
-    ldr x0, =page_address
+    loadPageAddress x0
     mov w1, #page_bytes
     bl .Lcrc32Bytes
 #ifdef FUMA_PAGE_HISTORY
@@ -448,7 +489,7 @@
 #ifndef FUMA_TEST_PAGE_CACHED
     bl .LpageLazyGet
 #endif
-    ldr x0, =page_address
+    loadPageAddress x0
     mov w1, #page_bytes
     bl .Lcrc32Bytes
 #ifdef FUMA_PAGE_HISTORY
@@ -513,7 +554,7 @@
     adr x10, .Lused
     ldrh w29, [x10, #2]
     // Сбросить отображение и стереть кадр после обоих FLUSH.
-    ldr x0, =page_address
+    loadPageAddress x0
     adr x10, .LpageL3
     ubfx x11, x0, #12, #9
     add x10, x10, x11, lsl #3
@@ -657,6 +698,9 @@
     b.ne 1b
     adr x11, .LpageCacheRecord
     ldp x12, x13, [x11]
+#ifdef FUMA_SESSION_PAGE
+    loadPageAddress x13
+#endif
     stp x12, x13, [x10]
     ldr w12, [x11, #16]
     stp w12, w14, [x10, #16]
@@ -728,8 +772,14 @@
     ldp x14, x15, [x11]
     cmp x12, x14
     b.ne .Lfailure
+#ifdef FUMA_SESSION_PAGE
+    loadPageAddress x15
+    cmp x13, x15
+    b.ne .LsessionBadAddress
+#else
     cmp x13, x15
     b.ne .Lfailure
+#endif
     ldp w12, w13, [x10, #16]
     ldr w14, [x11, #16]
     cmp w12, w14
@@ -753,7 +803,7 @@
     cmp x11, #7
     b.ne .Lfailure
     mrs x10, FAR_EL1
-    ldr x11, =page_address
+    loadPageAddress x11
     cmp x10, x11
     b.ne .Lfailure
     mrs x10, ELR_EL1
@@ -923,7 +973,7 @@
 #endif
 .LpageInstallVerified:
     mov x30, x17
-    ldr x0, =page_address
+    loadPageAddress x0
     adr x10, .LpageL3
     ubfx x11, x0, #12, #9
     add x10, x10, x11, lsl #3
@@ -1292,7 +1342,7 @@
     stp x12, x13, [x14, #16]
     ldr w11, .LpageRangeDepth
     str x11, [x14, #32]
-    ldr x0, =page_address
+    loadPageAddress x0
     adr x10, .LpageL3
     ubfx x11, x0, #12, #9
     ldr x12, [x10, x11, lsl #3]
@@ -1530,7 +1580,7 @@
     ldr x11, .LpageHistoryMagic
     cmp x10, x11
     b.ne .Lfailure
-    ldr x11, =page_address
+    loadPageAddress x11
     cmp x14, x11
     b.ne .Lfailure
     ldp x4, x5, [x9, #16] // Рецепт и вход.
@@ -1826,7 +1876,7 @@
 #else
     bl .LmapNormalRAM
 #endif
-    ldr x25, =page_address
+    loadPageAddress x25
     mov x0, x25
     mov w1, #page_bytes
     bl .Lcrc32Bytes

@@ -8,13 +8,14 @@ disk="$3/диск.raw"
 make_disk() {
     /usr/bin/perl -MCompress::Raw::Zlib=crc32 -e '
         read(STDIN, my $page, 4096) == 4096 && eof(STDIN) or die;
-        my $address = 0x123456789000;
+        my $va = hex($ARGV[0]);
+        my $address = $va || 0x123456789000;
         my $crc = crc32($page);
-        my $catalog = pack("V5",1,24,$crc,0,crc32("\0" x 4096)) . "\0" x 488;
-        print pack("V4 Q< V2",0,1,1,0,$address,2,2), "\0" x 480,
+        my $catalog = pack("V6 Q<",1,24,$crc,0,crc32("\0" x 4096),0,$va) . "\0" x 476;
+        print pack("V4 Q< V2",0,1,1,0,$va ? 0 : $address,2,2), "\0" x 480,
               $catalog, pack("V",crc32($catalog)), "\0" x (38*512),
               $page, "FUMPGC01", pack("Q< V2",$address,2,$crc), "\0" x 488;
-    ' < "$1" > "$2"
+    ' "${3:-0}" < "$1" > "$2"
 }
 # Формат относится только к сеансу. Журнал использует тот же путь страницы.
 head -c 8 "$1" | grep -Eq '^FUMAINP[23]$'
@@ -48,6 +49,24 @@ check_crc_rejection() {
 scratch=$3
 images=$2
 check_crc_rejection "$bad" 520 40
+# Невыровненный адрес, RAM, выход из L3 и из 48 бит отсекаются до установки таблиц.
+for va in 8000000001 40000000 80001ff000 1000000000000 request record; do
+    trial="$3/адрес-$va.raw"
+    case $va in
+        request|record)
+            make_disk "$1" "$trial" 8000000000
+            offset=16
+            if [[ $va == record ]]; then offset=$((48 * 512 + 8)); fi
+            /usr/bin/perl -e 'print pack("Q<",0x9000000000)' |
+                dd of="$trial" bs=1 seek="$offset" conv=notrunc 2>/dev/null ;;
+        *) make_disk "$1" "$trial" "$va" ;;
+    esac
+    cp "$trial" "$trial.expected"
+    printf 'FUMADR01' | dd of="$trial.expected" bs=512 seek=4 conv=notrunc 2>/dev/null
+    "$2/vz" --проверить-arm64 "$2/vz-paging-fumos-session.Image" "$trial" --запись |
+        cmp <(printf 'FUMA:VZ:PSCI:OFF\n') -
+    cmp "$trial" "$trial.expected"
+done
 if [[ $# == 4 ]]; then
     root=$(cd "$(dirname "$0")/../../../.." && pwd -P)
     probe=${FUMA_PROBE:-"$root/Прототипы/память-структурирующих-операторов/.build/debug/FUMStructuringOperatorMemoryProbe"}
@@ -98,11 +117,12 @@ if [[ $# == 4 ]]; then
             open my $next, "<:raw", $ARGV[0] or die;
             read($next, my $page, 4096) == 4096 && eof($next) or die;
             my $crc = crc32($page);
-            my $catalog = pack("V5",2,32,$crc,0,crc32("\0" x 4096)) . "\0" x 488;
+            my $va = unpack("Q<",substr($base,512+24,8));
+            my $catalog = pack("V6 Q<",2,32,$crc,0,crc32("\0" x 4096),0,$va) . "\0" x 476;
             substr($base,4,8) = pack("V2",3,0);
             substr($base,1024,512) = $catalog . pack("V",crc32($catalog));
             substr($base,4096,4096) = "\0" x 4096;
-            print $base, $page, "FUMPGC01", pack("Q< V2",0x123456789000,2,$crc), "\0" x 488;
+            print $base, $page, "FUMPGC01", pack("Q< V2",$va || 0x123456789000,2,$crc), "\0" x 488;
         ' "$3/возврат.raw" < "$disk" > "$pair"
         # Хост подаёт только следующую страницу и команду. Каталог строит сам гость.
         for phase in 1 2 3; do
@@ -211,7 +231,9 @@ if [[ $# == 4 ]]; then
                 print $entries, "\0" x (4080-$len), "FUMJNL01", pack("V2",$len,$len/27);
             ' < "$dir/$packed.pack" > "$page"
         done
-        make_disk "$dir/first.raw" "$dir/диск.raw"
+        address=008000000000
+        if [[ $first == B ]]; then address=ffffffffe000; fi
+        make_disk "$dir/first.raw" "$dir/диск.raw" "$address"
         publish_pages "$dir/first.raw" "$2" "$dir"
         for phase in 1 2 3; do
             restored="$dir/холодный-$phase"

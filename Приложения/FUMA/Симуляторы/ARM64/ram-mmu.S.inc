@@ -57,11 +57,15 @@
 #endif
 #ifdef FUMA_VZ_PAGE_PROBE
     // 48-битный TTBR0, тождественная RAM в L0[0], отдельная ветвь
-    // таблиц для двух фиксированных виртуальных страниц.
+    // таблиц для двух соседних виртуальных страниц.
     adr x3, .LpageL0
     orr x2, x0, #3
     str x2, [x3]
+#ifdef FUMA_SESSION_PAGE
+    loadPageAddress x4
+#else
     ldr x4, =page_address
+#endif
     adr x5, .LpageL1
     orr x2, x5, #3
     ubfx x6, x4, #39, #9
