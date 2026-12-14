@@ -284,6 +284,15 @@ for ((i=0;i<16;i++)); do
     check_decision history история-внешнего-вызова "$data" "${expected[i]}" '    %s,\n' >> "$table"
 done
 echo ']' >> "$table"
+compile_decision split граница-листа
+echo '// Сгенерировано из граница-листа.fuma.' >> "$table"
+echo 'let границаЛиста: [Int] = [' >> "$table"
+expected=(4 1 2 1 3 1 2 1)
+for ((i=0;i<8;i++)); do
+    data="[$((i&1)),$(((i>>1)&1)),$(((i>>2)&1))]"
+    check_decision split граница-листа "$data" "${expected[i]}" '    %s,\n' >> "$table"
+done
+echo ']' >> "$table"
 compile_decision rebind переподключение-холста
 echo '// Сгенерировано из переподключение-холста.fuma.' >> "$table"
 echo 'let переподключениеХолста: [UInt8] = [' >> "$table"

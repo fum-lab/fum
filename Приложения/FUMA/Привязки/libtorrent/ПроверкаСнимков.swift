@@ -523,6 +523,42 @@ struct ПроверкаСнимков {
         событий % 8 == 3 || событий == 256
     }
 
+    static func проверитьСменуЛиста(_ ресурсы: URL) async throws {
+        let стенд = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        try FileManager.default.createDirectory(at: стенд, withIntermediateDirectories: false)
+        defer { try? FileManager.default.removeItem(at: стенд) }
+        let диск = стенд.appendingPathComponent("лист.fumdisk")
+        try ДискРедактора.создатьЕдиный(диск, основа: Data(contentsOf: ресурсы.appendingPathComponent("Resources/seed.raw")))
+        let носитель = try ДискРедактора(диск, единый: true)
+        var очередь = try ОчередьВвода(диск: диск, единый: true)
+        guard let лист = ОчередьВвода.возврат(код: 36, сдвиг: true) else { throw Сбой.повтор }
+        var x = Data(count: 16)
+        x[0] = 2
+        x[8] = 88
+        guard очередь.добавитьГруппу([x, лист, x]) else { throw Сбой.повтор }
+        let настройки = конфигурация(ресурсы, носитель)
+        let имя = стенд.appendingPathComponent("ввод").path
+        var шаг = 0
+        let устройство = ПробаVirtIO.медиа([ресурсы.appendingPathComponent("MacOS/import").path,
+                                           имя + ".mp4", имя + ".raw"]) { _, _, _, сектор, заголовок, состояние, _ in
+            guard шаг < 3, сектор == [2, 6, 8][шаг],
+                  очередь.подтвердитьГостя(сектор, заголовок: заголовок),
+                  состояние.номер == (шаг == 0 ? 0 : 1),
+                  состояние.текст == (шаг == 2 ? "X" : "") else { return nil }
+            defer { шаг += 1 }
+            if шаг == 2 { return очередь.пуста ? Data(count: 512) : nil }
+            guard var пакет = очередь.передатьСтраницу(группировать: true),
+                  пакет.count == (шаг == 0 ? 4608 : 512), пакет[4] == (шаг == 0 ? 1 : 0) else { return nil }
+            пакет[3] = 1
+            return пакет
+        }
+        defer { withExtendedLifetime((устройство, носитель)) {} }
+        настройки.customVirtioDevices = [устройство.подключить()]
+        try await дождатьсяОстановки(настройки)
+        guard шаг == 3 else { throw Сбой.повтор }
+        print("VirtIO X, Shift+Return, X — пустой лист подтверждён перед X, одна страница")
+    }
+
     static func проверитьТактГрупп(_ каталог: URL, _ ресурсы: URL, группировать: Bool, поОдной: Bool = false, обрыв: Bool = false) async throws -> Data {
         let имяРежима = обрыв ? "такт-обрыв" : группировать ? "такт-групп" : "такт-одиночный"
         let стенд = каталог.appendingPathComponent(имяРежима + (поОдной ? "-по-одной" : ""))
@@ -1566,6 +1602,19 @@ struct ПроверкаСнимков {
         let модель = CodexCLIContinuation(executable: каталог.appendingPathComponent("нет-cli"), catalog: профиль,
             version: .v0177, expectedCatalogSHA256: SHA256.hash(data: профиль).map { String(format: "%02x", $0) }.joined(),
             transport: Транспорт())
+        guard let лист = ОчередьВвода.возврат(код: 36, сдвиг: true),
+              let строка = ОчередьВвода.возврат(код: 36, сдвиг: false) else { throw Сбой.повтор }
+        for (i, пара) in [([лист, событие], 1), ([строка, событие], 2),
+                          ([событие, лист, событие], 2), ([строка, событие, лист, событие], 3),
+                          ([лист, лист, событие], 1)].enumerated() {
+            let копия = каталог.appendingPathComponent("лист-\(i).fumdisk")
+            try FileManager.default.copyItem(at: диск, to: копия)
+            var ввод = try ОчередьВвода(диск: копия, единый: true)
+            guard ввод.подтвердить(8, принято: 8), ввод.добавитьГруппу(пара.0),
+                  let пакет = ввод.передатьСтраницу(группировать: true),
+                  Int(пакет[4]) + 1 == пара.1, Int(пакет[2]) + 1 == пара.0.count
+            else { throw Сбой.проверкаСнимка(строка: #line) }
+        }
         var связь = ПодключениеХолста(модель: nil)
         var проверок = 0
         let время = DispatchTime.now()
@@ -1971,6 +2020,10 @@ struct ПроверкаСнимков {
 #endif
 
     static func проверить() async throws {
+        if CommandLine.arguments.count == 3, CommandLine.arguments[1] == "--смена-листа" {
+            try await проверитьСменуЛиста(URL(fileURLWithPath: CommandLine.arguments[2]))
+            return
+        }
         if CommandLine.arguments.count == 6, CommandLine.arguments[1] == "--группы-vm" {
             let каталог = URL(fileURLWithPath: CommandLine.arguments[2])
             let ресурсы = URL(fileURLWithPath: CommandLine.arguments[3])
@@ -2176,6 +2229,7 @@ struct ПроверкаСнимков {
         var диск = каталог.appendingPathComponent("live.raw")
         try проверитьОбрывХоста(каталог, ресурсы, доРазрешения: false, потерятьЗаписей: 0, сохранено: 25, единый: true, рисунок: true)
         try await проверитьОтказОкна(каталог, ресурсы)
+        try await проверитьСменуЛиста(ресурсы)
         let одиночные = try отдельныйХостГрупп(каталог, ресурсы, группировать: false)
         let групповые = try отдельныйХостГрупп(каталог, ресурсы, группировать: true)
         guard одиночные == групповые else {
