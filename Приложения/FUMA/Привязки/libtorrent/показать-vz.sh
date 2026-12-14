@@ -136,40 +136,42 @@ timing_flag=-UFUMA_GUEST_TIMING
 if [[ ${FUMA_GUEST_TIMING:-0} == 1 ]]; then
     [[ ${FUMA_BUILD_ONLY:-0} == 1 && ${FUMA_CHECK_SNAPSHOTS:-0} == 1 ]] || exit 2
     timing_flag=-DFUMA_GUEST_TIMING
-    compile_decision size размер-группы
-    : > "$stage/size.expected"
-    for ((ready=0;ready<=4;ready++)); do
-        for ((sector=0;sector<8;sector++)); do
-            printf '[%d,%d]\n' "$ready" "$sector"
-            capacity=$(((8-sector)/2))
-            ((capacity>0)) || capacity=1
-            echo "$((ready<capacity ? ready : capacity))" >> "$stage/size.expected"
-        done
-    done > "$stage/size.inputs"
-    "$stage/size/граф" "$stage/size.fuma" < "$stage/size.inputs" > "$stage/size.actual"
-    cmp "$stage/size.expected" "$stage/size.actual"
-    compile_decision group подтверждение-группы
-    # Режимы проверки — до FLUSH, после FLUSH, холодное восстановление.
-    # Значения 0 — ждать, 1..5 — длина принятого префикса плюс один, 6 — отказ.
-    : > "$stage/group.expected"
-    for ((n=1;n<=4;n++)); do
-        for ((bits=0;bits<16;bits++)); do
-            for ((mode=0;mode<3;mode++)); do
-                printf '[%d,%d,%d]\n' "$n" "$bits" "$mode"
-                prefix=0
-                while ((prefix<n && (bits & (1<<prefix)))); do prefix=$((prefix+1)); done
-                result=6
-                if ((bits == (1<<prefix)-1)); then
-                    if ((mode==0)); then result=0
-                    elif ((mode==2 || prefix==n)); then result=$((prefix+1))
-                    fi
+fi
+compile_decision size размер-группы
+: > "$stage/size.expected"
+for ((ready=0;ready<=4;ready++)); do
+    for ((sector=0;sector<8;sector++)); do
+        printf '[%d,%d]\n' "$ready" "$sector"
+        capacity=$(((8-sector)/2))
+        ((capacity>0)) || capacity=1
+        echo "$((ready<capacity ? ready : capacity))" >> "$stage/size.expected"
+    done
+done > "$stage/size.inputs"
+"$stage/size/граф" "$stage/size.fuma" < "$stage/size.inputs" > "$stage/size.actual"
+cmp "$stage/size.expected" "$stage/size.actual"
+compile_decision group подтверждение-группы
+# Режимы проверки — до FLUSH, после FLUSH, холодное восстановление.
+# Значения 0 — ждать, 1..5 — длина принятого префикса плюс один, 6 — отказ.
+: > "$stage/group.expected"
+for ((n=1;n<=4;n++)); do
+    for ((bits=0;bits<16;bits++)); do
+        for ((mode=0;mode<3;mode++)); do
+            printf '[%d,%d,%d]\n' "$n" "$bits" "$mode"
+            prefix=0
+            while ((prefix<n && (bits & (1<<prefix)))); do prefix=$((prefix+1)); done
+            result=6
+            if ((bits == (1<<prefix)-1)); then
+                if ((mode==0)); then result=0
+                elif ((mode==2 || prefix==n)); then result=$((prefix+1))
                 fi
-                echo "$result" >> "$stage/group.expected"
-            done
+            fi
+            echo "$result" >> "$stage/group.expected"
         done
-    done > "$stage/group.inputs"
-    "$stage/group/граф" "$stage/group.fuma" < "$stage/group.inputs" > "$stage/group.actual"
-    cmp "$stage/group.expected" "$stage/group.actual"
+    done
+done > "$stage/group.inputs"
+"$stage/group/граф" "$stage/group.fuma" < "$stage/group.inputs" > "$stage/group.actual"
+cmp "$stage/group.expected" "$stage/group.actual"
+if [[ ${FUMA_GUEST_TIMING:-0} == 1 ]]; then
     compile_decision flush доля-сброса
     printf '%s\n' '[0,10,50]' '[5,10,50]' '[89,100,90]' '[90,100,90]' '[100,100,100]' '[270000000,271000000,90]' > "$stage/flush.inputs"
     "$stage/flush/граф" "$stage/flush.fuma" < "$stage/flush.inputs" > "$stage/flush.values"
@@ -194,6 +196,12 @@ compile_decision reserve резерв-редактора
 # Все восемь входов решения FUMA вычисляются при сборке.
 table="$stage/Резерв.swift"
 echo '// Сгенерировано из резерв-редактора.json. Не редактировать.' > "$table"
+for policy in size group; do
+    echo "// Сгенерировано из $policy.fuma" >> "$table"
+    echo "let ${policy}Policy: [Int] = [" >> "$table"
+    sed 's/$/,/' "$stage/$policy.actual" >> "$table"
+    echo ']' >> "$table"
+done
 echo 'let выдачаРедактора: [UInt64] = [' >> "$table"
 for ((i=0;i<8;i++)); do
     data="[$((i&1)),$(((i>>1)&1)),$(((i>>2)&1))]"
@@ -273,15 +281,6 @@ fi
 codesign --force --sign - --entitlements "$arm/../vz.plist" "$app"
 codesign --verify --strict "$app"
 if [[ ${FUMA_CHECK_SNAPSHOTS:-0} == 1 ]]; then
-    # Таблицы только для проверки на трассе, вне приложения.
-    for policy in size group; do
-        echo "// Сгенерировано из $policy.fuma" >> "$table"
-        echo "let ${policy}Policy: [Int] = [" >> "$table"
-        if [[ ${FUMA_GUEST_TIMING:-0} == 1 ]]; then
-            sed 's/$/,/' "$stage/$policy.actual" >> "$table"
-        fi
-        echo ']' >> "$table"
-    done
     mkdir "$stage/snapshots"
     cp "$app/Contents/Resources/seed.raw" "$stage/snapshots/live.raw"
     xcrun swiftc -parse-as-library -swift-version 6 -strict-concurrency=complete -warnings-as-errors \

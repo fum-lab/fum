@@ -286,6 +286,7 @@ struct ОчередьВвода {
     private var записи = ArraySlice<Data>()
     private var граница: UInt64?
     private var ожидается = false
+    private var выданоВГруппе = 1
     private var естьОпора = false
     private var расчётнаяГраница = false
     var пуста: Bool { записи.isEmpty }
@@ -964,7 +965,12 @@ struct ОчередьВвода {
                     throw CocoaError(.fileReadCorruptFile)
                 }
                 естьОпора = true
-                граница = данные.withUnsafeBytes { UInt64(littleEndian: $0.loadUnaligned(as: UInt64.self)) }
+                let поле = данные.withUnsafeBytes { UInt64(littleEndian: $0.loadUnaligned(as: UInt64.self)) }
+                let размер = Int(поле >> 48) + 1
+                граница = поле & 0x0000_ffff_ffff_ffff
+                guard размер == 1 || (единый && размер <= 4 && размер <= записи.count &&
+                    Int(поле & 7) + размер * 2 <= 8) else { throw CocoaError(.fileReadCorruptFile) }
+                if блок[0] == 2 { выданоВГруппе = размер }
                 принятоРанее = данные.withUnsafeBytes { UInt64(littleEndian: $0.loadUnaligned(fromByteOffset: 8, as: UInt64.self)) }
                 guard let граница, граница < 1 << 48, принятоРанее >= 2, принятоРанее <= граница
                 else { throw CocoaError(.fileReadCorruptFile) }
@@ -980,11 +986,15 @@ struct ОчередьВвода {
                     }
                     // Подтверждение гостя продолжает проверенную отметку намерения.
                     if отметка?.конец == конец - 49 { послеОтметки = конец }
-                    записи.removeFirst()
-                    граница = начало + 2
-                    принятоРанее = начало + 2
+                    let число = Int(данные[0]) + 1
+                    guard число <= выданоВГруппе, данные.dropFirst().allSatisfy({ $0 == 0 }),
+                          начало + UInt64(2 * число) < 1 << 48 else { throw CocoaError(.fileReadCorruptFile) }
+                    записи.removeFirst(число)
+                    граница = начало + UInt64(2 * число)
+                    принятоРанее = начало + UInt64(2 * число)
                 }
                 ожидается = false
+                выданоВГруппе = 1
             default: throw CocoaError(.fileReadCorruptFile)
             }
             if допуск & 1 != 0, версия == цепь {
@@ -1196,7 +1206,7 @@ struct ОчередьВвода {
     }
 
     mutating func подтвердить(_ сектор: UInt64, принято: UInt64) -> Bool {
-        guard !сбой, принято >= 2, принято <= сектор, сектор < 1 << 48 else { return false }
+        guard выданоВГруппе == 1, !сбой, принято >= 2, принято <= сектор, сектор < 1 << 48 else { return false }
         if ожидается, let граница {
             var индекс = восстановить ? 1 : 0
             if граница == сектор && принятоРанее == принято { индекс |= 2 }
@@ -1332,6 +1342,41 @@ struct ОчередьВвода {
         вызовНачат = false
         ответХолста = nil
         границаЗапроса = лист.граница
+        return true
+    }
+
+    // Старшие 16 бит номера сектора в намерении хранят размер минус один.
+    // Ноль сохраняет формат одиночной выдачи. Группа не пересекает страницу.
+    mutating func выдатьГруппу(готово: Int) -> [Data]? {
+        guard !сбой, смещение >= 4096, let граница, !восстановить, !ожидается,
+              готово >= 2, !расчётнаяГраница else { return nil }
+        let число = sizePolicy[min(4, готово, записи.count) * 8 + Int(граница & 7)]
+        guard число >= 2, граница + UInt64(2 * число) <= (смещение - 4096) / 512,
+              записатьНамерение(граница | (UInt64(число - 1) << 48)) else { return nil }
+        выданоВГруппе = число
+        ожидается = true
+        return Array(записи.prefix(число))
+    }
+
+    // Вызывать только после успешного FLUSH либо проверки всех пар при подключении.
+    // Повреждение не является пустой парой и не представимо этой маской.
+    mutating func принятьГруппу(маска: Int) -> Bool {
+        guard !сбой, ожидается, выданоВГруппе > 1, let начало = граница,
+              (0...15).contains(маска) else { return false }
+        let индекс = ((выданоВГруппе - 1) * 16 + маска) * 3
+        let число = groupPolicy[индекс + (восстановить ? 2 : 1)] - 1
+        guard (0...выданоВГруппе).contains(число) else { return false }
+        var решение = Data(count: 16)
+        if число > 0 { решение[0] = UInt8(число - 1) }
+        guard сохранить(число == 0 ? 4 : 3, решение) else { return false }
+        if число > 0 {
+            записи.removeFirst(число)
+            принятоРанее = начало + UInt64(2 * число)
+            граница = принятоРанее
+        }
+        ожидается = false
+        восстановить = false
+        выданоВГруппе = 1
         return true
     }
 
