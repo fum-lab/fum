@@ -1718,13 +1718,38 @@ struct ПроверкаСнимков {
     }
 
 #if FUMA_DISK_PROFILE
+    static func памятьОткрытия(_ диск: URL, вызов: String) throws {
+        func память() throws -> mach_task_basic_info_data_t {
+            var сведения = mach_task_basic_info_data_t()
+            let размер = MemoryLayout<mach_task_basic_info_data_t>.size / MemoryLayout<integer_t>.size
+            var длина = mach_msg_type_number_t(размер)
+            let код = withUnsafeMutablePointer(to: &сведения) { p in
+                p.withMemoryRebound(to: integer_t.self, capacity: размер) {
+                    task_info(mach_task_self_, task_flavor_t(MACH_TASK_BASIC_INFO), $0, &длина)
+                }
+            }
+            guard код == KERN_SUCCESS, длина == размер else { throw Сбой.снимок }
+            return сведения
+        }
+        let до = try память()
+        let начало = DispatchTime.now().uptimeNanoseconds
+        let очередь = try ОчередьВвода(диск: диск, создать: false, единый: true)
+        let время = DispatchTime.now().uptimeNanoseconds - начало
+        let после = try память()
+        guard очередь.ответХолста?.invocationID == вызов, очередь.пуста else { throw Сбой.повтор }
+        print("Память открытия", диск.lastPathComponent, "нс", время, "чтения", очередь.чтенийЖурнала,
+              "адреса", до.virtual_size, после.virtual_size, "резидентно", до.resident_size, после.resident_size,
+              "пик", после.resident_size_max)
+        guard очередь.чтенийЖурнала > 0, очередь.чтенийЖурнала < 100 else { throw Сбой.повтор }
+    }
+
     static func профильЦепочки() throws {
         let вызовы = (0..<32).map { _ in UUID().uuidString.lowercased() }
         func серия(_ полный: Bool) throws -> (Int64, [Data]) {
             let каталог = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
             try FileManager.default.createDirectory(at: каталог, withIntermediateDirectories: false)
             defer { try? FileManager.default.removeItem(at: каталог) }
-            let диск = каталог.appendingPathComponent("цепочка.fumdisk")
+            let диск = каталог.appendingPathComponent(полный ? "полный.fumdisk" : "ссылки.fumdisk")
             try ДискРедактора.создатьЕдиный(диск, основа: Data(count: 4096))
             var очередь = try ОчередьВвода(диск: диск, единый: true)
             var до = stat(), после = stat()
@@ -1756,6 +1781,12 @@ struct ПроверкаСнимков {
             очередь = ОчередьВвода()
             let записано = DispatchTime.now().uptimeNanoseconds
             guard stat(диск.path, &после) == 0 else { throw Сбой.снимок }
+            let процесс = Process()
+            процесс.executableURL = Bundle.main.executableURL
+            процесс.arguments = ["--память-открытия", диск.path, вызовы[вызовы.count - 1]]
+            try процесс.run()
+            процесс.waitUntilExit()
+            guard процесс.terminationReason == .exit, процесс.terminationStatus == 0 else { throw Сбой.повтор }
             let чтение = DispatchTime.now().uptimeNanoseconds
             очередь = try ОчередьВвода(диск: диск, создать: false, единый: true)
             let открытие = DispatchTime.now().uptimeNanoseconds - чтение
@@ -1778,6 +1809,10 @@ struct ПроверкаСнимков {
 
     static func проверить() async throws {
 #if FUMA_DISK_PROFILE
+        if CommandLine.arguments.count == 4, CommandLine.arguments[1] == "--память-открытия" {
+            try памятьОткрытия(URL(fileURLWithPath: CommandLine.arguments[2]), вызов: CommandLine.arguments[3])
+            return
+        }
         if CommandLine.arguments.dropFirst().elementsEqual(["--профиль-цепочки"]) {
             try профильЦепочки()
             return

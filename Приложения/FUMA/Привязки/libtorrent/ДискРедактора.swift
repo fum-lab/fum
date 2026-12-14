@@ -301,6 +301,7 @@ struct ОчередьВвода {
 
     private var журнал: FileHandle?
 #if FUMA_DISK_PROFILE
+    private(set) var чтенийЖурнала = 0
     var пробаЗапроса: (вызов: String, полный: Bool)?
 #endif
     private var смещение: UInt64 = 0
@@ -730,7 +731,8 @@ struct ОчередьВвода {
             смещение = try файл.offset()
         }
         let отметка = try Self.прочитатьОтметку(fd)
-        guard (отметка?.конец ?? 0) <= UInt64(сведения.st_size) - смещение else {
+        guard сведения.st_size >= 0, UInt64(сведения.st_size) >= смещение,
+              (отметка?.конец ?? 0) <= UInt64(сведения.st_size) - смещение else {
             throw CocoaError(.fileReadCorruptFile)
         }
         var конец: UInt64 = 0
@@ -745,7 +747,26 @@ struct ОчередьВвода {
         // До первой отметки опорой служит проверенный заголовок единого диска.
         var послеОтметки = отметка?.конец ?? 0
         var оборванЗаголовок = false
-        while var блок = try файл.read(upToCount: 49), !блок.isEmpty {
+        // Граница чтения фиксируется при открытии. Конец принятого префикса
+        // ведём отдельно от позиции дескриптора, опережающей разбор.
+        var буфер = Data()
+        var позиция = 0
+        var осталось = UInt64(сведения.st_size) - смещение
+        while позиция < буфер.count || осталось > 0 {
+            if позиция == буфер.count {
+                let объём = Int(min(осталось, 256 * 49))
+                guard let порция = try файл.read(upToCount: объём), порция.count == объём
+                else { throw CocoaError(.fileReadCorruptFile) }
+#if FUMA_DISK_PROFILE
+                чтенийЖурнала += 1
+#endif
+                буфер = порция
+                позиция = 0
+                осталось -= UInt64(объём)
+            }
+            let крайБлока = min(позиция + 49, буфер.count)
+            var блок = Data(буфер[позиция..<крайБлока])
+            позиция = крайБлока
             guard !толькоНулевойХвост || блок.first == 0 else { throw CocoaError(.fileReadCorruptFile) }
             guard !оборванЗаголовок || блок.first == 0 || блок.first == 12 else { throw CocoaError(.fileReadCorruptFile) }
             let метка = отметка?.конец == конец + 49 ? отметка?.событие : nil
@@ -794,11 +815,17 @@ struct ОчередьВвода {
                       остаток <= 4096 || отметка != nil || конец == 0 || началоПакета?.конец == 0 && (!части.isEmpty || обрывПакета != nil),
                       блок.allSatisfy({ $0 == 0 }), (отметка?.конец ?? 0) <= конец
                 else { throw CocoaError(.fileReadCorruptFile) }
-                var проверить = остаток - UInt64(блок.count)
+                let хвост = буфер.dropFirst(позиция)
+                guard остаток == UInt64(блок.count + хвост.count) + осталось,
+                      хвост.allSatisfy({ $0 == 0 }) else { throw CocoaError(.fileReadCorruptFile) }
+                var проверить = осталось
                 while проверить > 0 {
                     let объём = Int(min(проверить, 65536))
                     guard let часть = try файл.read(upToCount: объём), часть.count == объём,
                           часть.allSatisfy({ $0 == 0 }) else { throw CocoaError(.fileReadCorruptFile) }
+#if FUMA_DISK_PROFILE
+                    чтенийЖурнала += 1
+#endif
                     проверить -= UInt64(объём)
                 }
                 try файл.seek(toOffset: смещение + конец)
