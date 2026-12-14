@@ -27,6 +27,10 @@
     .balign 8
 .LsessionNextCRC:
     .word 0, 0
+.LsessionTableLimit:
+    .quad 0
+.LsessionRAMError:
+    .ascii "FUMRAM01"
 .LsessionAddressError:
     .ascii "FUMADR01"
 .LsessionBadAddress:
@@ -245,6 +249,46 @@
 .LpagePaging:
     mov x18, x19 // Выбранный каталог остаётся в буфере метаданных.
     mrs x24, SCTLR_EL1
+#ifdef FUMA_SESSION_PAGE
+    adr x10, .Lsector
+    ldr x11, [x10, #16]
+    // Адрес из проверенного каталога. Нулевое поле сохраняет старый формат.
+    ldr x12, [x18, #24]
+    cbnz x12, 1f
+    ldr x12, =page_address
+    b 2f
+1:  tst x12, #4095
+    b.ne .LsessionBadAddress
+    lsr x13, x12, #39
+    cbz x13, .LsessionBadAddress // L0[0] занят тождественной RAM.
+    cmp x13, #512
+    b.hs .LsessionBadAddress
+    add x13, x12, #page_bytes
+    lsr x13, x13, #48
+    cbnz x13, .LsessionBadAddress
+    cbz x11, 3f
+2:  cmp x11, x12
+    b.ne .LsessionBadAddress
+3:  adr x13, .LsessionAddress
+    str x12, [x13]
+    // Один путь L0–L3 и дополнительная таблица на каждый изменившийся префикс.
+    add x13, x12, #page_bytes
+    eor x13, x13, x12
+    mov w23, #4
+    .irp shift, 21, 30, 39
+    lsr x14, x13, #\shift
+    cmp x14, #0
+    cinc w23, w23, ne
+    .endr
+    adr x10, .Lsector
+    ldr w0, [x10, #48]
+    cbz w0, 4f
+    cmp w0, w23
+    b.hs 4f
+    adr x10, .LsessionRAMError
+    b .LsessionReject
+4:
+#endif
 #ifdef FUMA_PAGE_FRAMES
     ldr x19, =FUMA_PAGE_FRAMES
     tst x19, #(page_bytes - 1)
@@ -253,6 +297,11 @@
     // Два отображаемых кадра и 16 пар рабочих страниц для обхода.
     ldr x9, =(34 * page_bytes)
     adds x9, x19, x9
+#elif defined(FUMA_SESSION_PAGE)
+    add x9, x23, #2
+    adds x9, x19, x9, lsl #12
+    adr x10, .LsessionTableLimit
+    str x9, [x10]
 #else
     adds x9, x19, #(2 * page_bytes)
 #endif
@@ -330,28 +379,8 @@
     adr x10, .Lsector
     ldr w11, [x10, #12]
     cbnz w11, .Lfailure
+#ifndef FUMA_SESSION_PAGE
     ldr x11, [x10, #16]
-#ifdef FUMA_SESSION_PAGE
-    // Адрес из проверенного каталога. Нулевое поле сохраняет старый формат.
-    ldr x12, [x18, #24]
-    cbnz x12, 1f
-    ldr x12, =page_address
-    b 2f
-1:  tst x12, #4095
-    b.ne .LsessionBadAddress
-    lsr x13, x12, #39
-    cbz x13, .LsessionBadAddress // L0[0] занят тождественной RAM.
-    cmp x13, #512
-    b.hs .LsessionBadAddress
-    add x13, x12, #page_bytes
-    lsr x13, x13, #48
-    cbnz x13, .LsessionBadAddress
-    cbz x11, 3f
-2:  cmp x11, x12
-    b.ne .LsessionBadAddress
-3:  adr x13, .LsessionAddress
-    str x12, [x13]
-#else
     ldr x12, =page_address
     cmp x11, x12
     b.ne .Lfailure

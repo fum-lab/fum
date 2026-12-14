@@ -100,10 +100,57 @@ done
 if [[ $# == 4 ]]; then
     root=$(cd "$(dirname "$0")/../../../.." && pwd -P)
     probe=${FUMA_PROBE:-"$root/Прототипы/память-структурирующих-операторов/.build/debug/FUMStructuringOperatorMemoryProbe"}
+    check_graph() {
+        local graph="$1" data="$2" expected="$3" binary="$4" chosen compiled
+        chosen=$("$probe" исполнить --определение "$graph" --вход текст <<< "$data" |
+            jq -er '."результат"."значение"|fromjson')
+        [[ $chosen == "$expected" ]] || { echo "Результат FUMA $chosen, ожидалось $expected" >&2; exit 1; }
+        if [[ -n $binary ]]; then
+            compiled=$(jq -cn --arg data "$data" '[$data]' | "$binary" |
+                jq -er 'select(length==1)|.[0]|fromjson')
+            [[ $compiled == "$chosen" ]] || exit 1
+        fi
+        printf '%s\n' "$chosen"
+    }
+    table_budget() {
+        check_graph "$root/fuma/packages/обратная-связь/таблицы-страниц.json" "[$1,$2]" "$3" "${FUMA_TABLE_SWIFT:-}"
+    }
+    # Непрерывные диапазоны страниц, включая обе границы.
+    table_budget 134217728 134479871 515 >/dev/null
+    table_budget 134217728 268435455 262658 >/dev/null
+    table_budget 134217727 134217728 0 >/dev/null
+    table_budget 134217729 134217728 0 >/dev/null
+    table_budget 68719476735 68719476736 0 >/dev/null
+fi
+# Бюджет таблиц включает корень L0. Проверяем точное число и нехватку одной страницы.
+for layout in 8000000000:4 80001ff000:5 803ffff000:6 fffffff000:7; do
+    need=${layout#*:}
+    if [[ $# == 4 ]]; then
+        start=$((16#${layout%:*} / 4096))
+        need=$(table_budget "$start" "$((start+1))" "$need")
+    fi
+    for grant in "$((need-1))" "$need"; do
+        trial="$3/банк-$layout-$grant.raw"
+        make_disk "$1" "$trial" "${layout%:*}"
+        /usr/bin/perl -e 'print pack("V",$ARGV[0])' "$grant" |
+            dd of="$trial" bs=1 seek=48 conv=notrunc 2>/dev/null
+        cp "$trial" "$trial.expected"
+        if [[ $grant == "$need" ]]; then
+            dd if="$1" of="$trial.expected" bs=512 seek=8 conv=notrunc 2>/dev/null
+        else
+            /usr/bin/perl -e 'print "FUMRAM01",pack("V2",@ARGV)' "$need" "$grant" |
+                dd of="$trial.expected" bs=512 seek=4 conv=notrunc 2>/dev/null
+        fi
+        "$2/vz" --проверить-arm64 "$2/vz-paging-fumos-session.Image" "$trial" --запись |
+            cmp <(printf 'FUMA:VZ:PSCI:OFF\n') -
+        cmp "$trial" "$trial.expected"
+    done
+done
+if [[ $# == 4 ]]; then
     graph="$root/fuma/packages/обратная-связь/корень-снимка.json"
     # Адаптер читает оба каталога до запуска VM. Выбор выполняет граф.
     check_root() {
-        local data chosen compiled
+        local data
         data=$(/usr/bin/perl -MCompress::Raw::Zlib=crc32 -e '
             read(STDIN,my $d,1536)==1536 or die;
             my (@fields,@inherit);
@@ -114,15 +161,7 @@ if [[ $# == 4 ]]; then
             }
             print "[",join(",",@fields,@inherit),"]";
         ' < "$1")
-        chosen=$("$probe" исполнить --определение "$graph" --вход текст <<< "$data" |
-            jq -er '."результат"."значение"|fromjson')
-        printf '%s\n' "$chosen" > "$1.root"
-        [[ $chosen == "$2" ]] || { echo "Корень FUMA $chosen, ожидалось $2" >&2; exit 1; }
-        if [[ -n ${FUMA_ROOT_SWIFT:-} ]]; then
-            compiled=$(jq -cn --arg data "$data" '[$data]' | "$FUMA_ROOT_SWIFT" |
-                jq -er 'select(length==1)|.[0]|fromjson')
-            [[ $compiled == "$chosen" ]] || exit 1
-        fi
+        check_graph "$graph" "$data" "$2" "${FUMA_ROOT_SWIFT:-}" > "$1.root"
     }
     # Две независимые VM получают одинаковое первое действие после открытия.
     for source in "$1" "$3/live.raw"; do
