@@ -154,7 +154,7 @@ for expected in начало обрыв-начало обрыв-диск дис�
     if [[ $expected == пропуск ]]; then
         [[ $status == 0 ]]
         printf 'FUMA:VZ:PSCI:OFF\n' | cmp - "$output/$expected.out"
-        echo 'Пропуск первой страницы отклонён до записи кода'
+        echo 'Отклонены адреса до области и за её концом, смещение на 8 байт и пропуск страницы'
     elif [[ $expected == 10 ]]; then
         [[ $status == 0 ]]
         printf 'FUMA:VZ:PSCI:OFF\n' | cmp - "$output/$expected.out"

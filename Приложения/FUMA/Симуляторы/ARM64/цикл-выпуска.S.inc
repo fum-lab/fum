@@ -166,7 +166,20 @@
     add x19, x19, :lo12:.LversionA
     mov x20, x19
 #ifdef FUMA_SKIP_PAGE
-    add x20, x20, #4096
+    // Один контрольный образ проверяет обе границы и внутреннее смещение.
+    sub x20, x19, #4096
+    bl .LvalidateDestination
+    cmp w0, #1
+    b.ne .Lfailure
+    add x20, x19, #66, lsl #12
+    bl .LvalidateDestination
+    cmp w0, #1
+    b.ne .Lfailure
+    add x20, x19, #8
+    bl .LvalidateDestination
+    cmp w0, #2
+    b.ne .Lfailure
+    add x20, x19, #4096
 #endif
     mov w21, #2
     bl .LpublishVersion
@@ -174,6 +187,10 @@
     b .Lfailure
 #endif
     ldr x22, [x19]
+    // Даже корректный адрес занят после первой публикации.
+    bl .LvalidateDestination
+    cmp w0, #4
+    b.ne .Lfailure
     mov w0, #3
     blr x19
     cmp w0, #5
@@ -684,21 +701,17 @@
     movk x9, #0xd65f, lsl #48
     cmp x8, x9
     b.ne .Lfailure
-    // Сверяем границы и выравнивание до чтения целевого адреса.
-    adrp x9, .LversionA
-    add x9, x9, :lo12:.LversionA
-    sub x8, x20, x9
-    cmp x8, #((.LversionsEnd - .LversionA) / 4096), lsl #12
-    b.hs .Lfailure
-    tst x8, #4095
+    bl .LvalidateDestination
+#ifdef FUMA_SKIP_PAGE
+    cmp w0, #3
     b.ne .Lfailure
-    // При последовательном выпуске ненулевой предшественник обязателен.
-    cbz x8, 1f
-    sub x10, x20, #4096
-    ldr x10, [x10]
-    cbz x10, .LmissingPredecessor
-1:  ldr x8, [x20]
-    cbnz x8, .Lfailure
+    cmp x8, #4096
+    b.ne .Lfailure
+    ldr x10, [x20]
+    cbnz x10, .Lfailure
+    b .Lstop
+#endif
+    cbnz w0, .Lfailure
     str x3, [x20]
     dc cvau, x20
     dsb ish
@@ -706,16 +719,30 @@
     dsb ish
     isb
     ret x23
-.LmissingPredecessor:
-#ifdef FUMA_SKIP_PAGE
-    cmp x8, #4096
-    b.ne .Lfailure
-    ldr x10, [x20]
-    cbnz x10, .Lfailure
-    b .Lstop
-#else
-    b .Lfailure
-#endif
+
+// w0 возвращает причину отказа, x20 и код в x3 сохраняются.
+.LvalidateDestination:
+    mov w0, #1
+    // Сверяем границы и выравнивание до чтения целевого адреса.
+    adrp x9, .LversionA
+    add x9, x9, :lo12:.LversionA
+    sub x8, x20, x9
+    cmp x8, #((.LversionsEnd - .LversionA) / 4096), lsl #12
+    b.hs 2f
+    mov w0, #2
+    tst x8, #4095
+    b.ne 2f
+    mov w0, #3
+    // При последовательном выпуске ненулевой предшественник обязателен.
+    cbz x8, 1f
+    sub x10, x20, #4096
+    ldr x10, [x10]
+    cbz x10, 2f
+1:  ldr x8, [x20]
+    mov w0, #4
+    cbnz x8, 2f
+    mov w0, wzr
+2:  ret
 
 .section .rodata.cases, "a"
 .Lprefix:
