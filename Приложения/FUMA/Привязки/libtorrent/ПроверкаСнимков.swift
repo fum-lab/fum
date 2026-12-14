@@ -464,29 +464,39 @@ struct ПроверкаСнимков {
         try выполнить("продолжение")
         let итог = try прочитать(имя + "-холодный", до: 518)
         guard итог.prefix(пары.count) == пары else { throw Сбой.повтор }
+        if обрыв {
+            for длина in 0..<4 {
+                try выполнить("префикс-\(длина)")
+                let повтор = try прочитать(имя + "-холодный-\(длина)", до: 518)
+                guard повтор == итог else {
+                    print("Ошибка повторной записи", длина, zip(повтор, итог).prefix(while: { $0 == $1 }).count)
+                    throw Сбой.повтор
+                }
+            }
+        }
         return итог
     }
 
-    static func продолжитьПослеГрупп(_ стенд: URL, _ ресурсы: URL, обрыв: Bool) async throws {
+    static func продолжитьПослеГрупп(_ стенд: URL, _ ресурсы: URL, сохранено: Int) async throws {
         let диск = стенд.appendingPathComponent("группы.fumdisk")
         let носитель = try ДискРедактора(диск, единый: true)
         var очередь = try ОчередьВвода(диск: диск, единый: true)
         let настройки = конфигурация(ресурсы, носитель)
         let имя = стенд.appendingPathComponent("повтор").path
-        var шаг = обрыв ? -2 : 0
+        var шаг = сохранено - 257
         let устройство = ПробаVirtIO.медиа([ресурсы.appendingPathComponent("MacOS/import").path,
                                            имя + ".mp4", имя + ".raw"]) { _, _, _, сектор, заголовок, лист, _ in
             guard шаг < 2, сектор == UInt64(516 + шаг * 2),
                   очередь.подтвердитьГостя(сектор, заголовок: заголовок), очередь.пуста == (шаг >= 0),
-                  лист.текст == (шаг == -1 ? "" : шаг == 1 ? "XY" : "X") else {
+                  лист.текст == (шаг == 1 ? "XY" : шаг.isMultiple(of: 2) ? "X" : "") else {
                 print("Ошибка повторного запуска групп", шаг, сектор, заголовок, лист.текст)
                 return nil
             }
             шаг += 1
             if шаг <= 0 {
                 guard var пакет = очередь.передатьСтраницу(группировать: false) else { return nil }
-                // Как в непрерывном прогоне, кадр меняется на событии 256, но не 255.
-                if шаг == -1 { пакет[3] = 1 }
+                // При повторе сохраняем тот же видеотакт, что при первой выдаче.
+                if !сменитьКадр(после: 256 + шаг) { пакет[3] = 1 }
                 return пакет
             }
             if шаг == 2 { return Data(count: 512) }
@@ -503,6 +513,10 @@ struct ПроверкаСнимков {
         guard шаг == 2, образ.count >= 520 * 512,
               образ[(518 * 512)..<(520 * 512)].allSatisfy({ $0 == 0 }) else { throw Сбой.повтор }
         print("Холодный запуск групп", стенд.lastPathComponent, "X → XY")
+    }
+
+    static func сменитьКадр(после событий: Int) -> Bool {
+        событий % 8 == 3 || событий == 256
     }
 
     static func проверитьТактГрупп(_ каталог: URL, _ ресурсы: URL, группировать: Bool, поОдной: Bool = false, обрыв: Bool = false) async throws -> Data {
@@ -563,7 +577,7 @@ struct ПроверкаСнимков {
                   (пакет.count == 4608) == (поОдной || событий == 0 || событий == 256) else { return nil }
             if пакет.count == 4608 { страниц += 1 }
             // Один и тот же поток видеотактов для обоих вариантов выдачи.
-            if событий % 8 == 3 || событий == 256 { ожидаемый = (ожидаемый + 1) % 12 }
+            if сменитьКадр(после: событий) { ожидаемый = (ожидаемый + 1) % 12 }
             else { пакет[3] = 1 }
             событий += n
             групп += 1
@@ -1883,14 +1897,24 @@ struct ПроверкаСнимков {
             switch CommandLine.arguments[5] {
             case "запись":
                 _ = try await проверитьТактГрупп(каталог, ресурсы, группировать: имя != "такт-одиночный", обрыв: имя == "такт-обрыв")
-            case "продолжение":
-                let стенд = каталог.appendingPathComponent(имя + "-холодный")
+            case "продолжение", "префикс-0", "префикс-1", "префикс-2", "префикс-3":
+                let длина = Int(CommandLine.arguments[5].suffix(1)) ?? 4
+                guard длина == 4 || имя == "такт-обрыв" else { throw Сбой.загрузка }
+                let стенд = каталог.appendingPathComponent(имя + "-холодный" + (длина == 4 ? "" : "-\(длина)"))
                 let фс = FileManager.default
                 try фс.createDirectory(at: стенд, withIntermediateDirectories: false)
                 try фс.copyItem(at: каталог.appendingPathComponent(имя).appendingPathComponent("группы.fumdisk"),
                                 to: стенд.appendingPathComponent("группы.fumdisk"))
                 guard try фс.contentsOfDirectory(atPath: стенд.path) == ["группы.fumdisk"] else { throw Сбой.снимок }
-                try await продолжитьПослеГрупп(стенд, ресурсы, обрыв: имя == "такт-обрыв")
+                let сохранено = имя == "такт-обрыв" ? 251 + длина : 257
+                if длина < 4 {
+                    let файл = try FileHandle(forWritingTo: стенд.appendingPathComponent("группы.fumdisk"))
+                    try файл.seek(toOffset: UInt64(сохранено + 1) * 1024)
+                    try файл.write(contentsOf: Data(count: (4 - длина) * 1024))
+                    try файл.synchronize()
+                    try файл.close()
+                }
+                try await продолжитьПослеГрупп(стенд, ресурсы, сохранено: сохранено)
             default: throw Сбой.загрузка
             }
             return
