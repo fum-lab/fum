@@ -786,6 +786,22 @@ struct ПроверкаСнимков {
                         } catch let ошибка as POSIXError where ошибка.code.rawValue == EWOULDBLOCK {}
                     }
                     guard try Data(contentsOf: проба) == тесный else { throw Сбой.снимок }
+                    var подмена = false
+                    do {
+                        _ = try ДискРедактора(проба, единый: true) { этап in
+                            guard case .подготовка(let адрес) = этап else { return }
+                            do {
+                                let файл = try FileHandle(forWritingTo: адрес)
+                                try файл.write(contentsOf: Data([тесный[0] ^ 1]))
+                                try файл.close()
+                                подмена = true
+                            } catch { return }
+                        }
+                        print("Ошибка роста — подменённая страница опубликована")
+                        throw Сбой.снимок
+                    } catch CocoaError.fileReadCorruptFile {}
+                    guard подмена, try Data(contentsOf: проба) == тесный else { throw Сбой.снимок }
+                    print("Перенос отклонён при подмене страницы копии")
                     var порча = тесный
                     порча[8 * 4096 + 17] ^= 1
                     try порча.write(to: проба)
@@ -994,7 +1010,9 @@ struct ПроверкаСнимков {
         try FileManager.default.createDirectory(at: каталог, withIntermediateDirectories: false)
         defer { try? FileManager.default.removeItem(at: каталог) }
         let диск = каталог.appendingPathComponent("live.fumdisk")
-        try ДискРедактора.создатьЕдиный(диск, основа: Data(count: 4096))
+        var основа = Data(count: 4096)
+        основа[0] = 1 // Непустая гостевая страница для поиска границы при росте.
+        try ДискРедактора.создатьЕдиный(диск, основа: основа)
         let профиль = Data("{}".utf8)
         let модель = CodexCLIContinuation(executable: каталог.appendingPathComponent("нет-cli"), catalog: профиль,
             version: .v0177, expectedCatalogSHA256: SHA256.hash(data: профиль).map { String(format: "%02x", $0) }.joined(),
@@ -1054,6 +1072,14 @@ struct ПроверкаСнимков {
                 }
             }
         }
+        let компактный = до.prefix(4096) + до.dropFirst(Int(ДискРедактора.разделВвода))
+        try компактный.write(to: диск)
+        _ = try ДискРедактора(диск, единый: true)
+        guard try Data(contentsOf: диск) == до,
+              try ОчередьВвода.история(диск: диск, вызов: ответ.invocationID, версия: запуск) == .исходНеизвестен(запрос),
+              try ОчередьВвода.история(диск: диск, вызов: ответ.invocationID) == история
+        else { throw Сбой.снимок }
+        print("Перенос сохранил раннюю и текущую версии вызова")
         // Предыдущий блок перед заголовком запроса содержит только часть конверта.
         guard let место = до.range(of: подготовка)?.lowerBound, место >= 66,
               до[место - 66] == 9, let хвост = до.range(of: запуск)?.upperBound,

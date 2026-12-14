@@ -219,6 +219,7 @@ final class ДискРедактора {
         }
         try очередь.дополнитьКопию(выход, сдвиг: новое - начало)
         try выход.synchronize()
+        try очередь.проверитьРост(файл, выход, начало: начало, новое: новое, конец: конец)
         try выход.close()
         наблюдать(.до)
         guard rename(копия.path, путь.path) == 0 else {
@@ -910,6 +911,37 @@ struct ОчередьВвода {
         if !ожидается && !единый { граница = nil }
         восстановить = граница != nil
         журнал = файл
+    }
+
+    fileprivate func проверитьРост(_ источник: FileHandle, _ копия: FileHandle,
+                                   начало: UInt64, новое: UInt64, конец: UInt64) throws {
+        let а = try Self.прочитатьОтметку(источник.fileDescriptor)
+        let б = try Self.прочитатьОтметку(копия.fileDescriptor)
+        guard а?.конец == б?.конец, а?.сумма == б?.сумма, а?.событие == б?.событие,
+              try копия.seekToEnd() == новое + (конец - начало)
+        else { throw CocoaError(.fileReadCorruptFile) }
+        try источник.seek(toOffset: 0)
+        try копия.seek(toOffset: 0)
+        func сверить(_ длина: UInt64, нули: Bool = false) throws {
+            var остаток = длина
+            while остаток > 0 {
+                let n = Int(min(остаток, 1 << 20))
+                let эталон = нули ? Data(count: n) : try источник.read(upToCount: n)
+                guard let эталон, эталон.count == n, try копия.read(upToCount: n) == эталон
+                else { throw CocoaError(.fileReadCorruptFile) }
+                остаток -= UInt64(n)
+            }
+        }
+        try сверить(начало)
+        try сверить(новое - начало, нули: true)
+        if let ремонт = дополнитьЗапись {
+            try сверить(ремонт.позиция - начало)
+            guard try копия.read(upToCount: ремонт.блок.count) == ремонт.блок
+            else { throw CocoaError(.fileReadCorruptFile) }
+            try источник.seek(toOffset: ремонт.позиция + UInt64(ремонт.блок.count))
+        }
+        let позиция = try источник.offset()
+        try сверить(конец - позиция)
     }
 
     // До публикации копии все восстановленные события должны быть в самом образе.
