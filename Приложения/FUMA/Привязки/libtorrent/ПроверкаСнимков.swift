@@ -121,7 +121,18 @@ struct ПроверкаСнимков {
         let конец = UInt64(2 + 2 * ввод.count)
         let единый = CommandLine.arguments[7] == "1"
         let диск = каталог.appendingPathComponent(единый ? "live.fumdisk" : "live.raw")
+        let тесный = шаг == 1 && сохранено == 25 ? try Data(contentsOf: диск) : nil
         let файл = try ДискРедактора(диск, единый: единый)
+        if let тесный {
+            let новый = try Data(contentsOf: диск, options: .alwaysMapped)
+            let граница = 7 * 4096
+            let сдвиг = Int(выдачаРедактора[1])
+            guard новый.count == тесный.count + сдвиг,
+                  новый.prefix(граница) == тесный.prefix(граница),
+                  новый[граница..<(граница + сдвиг)].allSatisfy({ $0 == 0 }),
+                  новый.dropFirst(граница + сдвиг) == тесный.dropFirst(граница)
+            else { throw Сбой.снимок }
+        }
         var очередь = try ОчередьВвода(диск: диск, создать: шаг == 0, единый: единый)
         if шаг == 0 {
             for код in ввод {
@@ -200,7 +211,9 @@ struct ПроверкаСнимков {
             let ввод = сохранено == 25 ? длинныйВвод : Array("ABC".utf8)
             let число = шаг == 0 ? сохранено : ввод.count
             if сохранено == 25 {
-                let страницы = (данные.count - Int(ДискРедактора.разделВвода) - 4096) / 4096
+                let начало = шаг == 0 ? 4096 : 7 * 4096
+                let раздел = начало + Int(выдачаРедактора[1])
+                let страницы = (данные.count - раздел - 4096) / 4096
                 guard страницы == (шаг == 0 ? 2 : 3) else { throw Сбой.снимок }
                 print("Рост журнала VM", шаг, страницы, число)
             }
@@ -220,7 +233,36 @@ struct ПроверкаСнимков {
                 // Новый inode без расширенных атрибутов и без файлов экспорта.
                 var исходный = stat()
                 guard lstat(диск.path, &исходный) == 0 else { throw Сбой.снимок }
-                try данные.write(to: диск, options: .atomic)
+                if шаг == 0 && сохранено == 25 {
+                    // Сжимаем только нулевой резерв на копии. Для продолжения уже не хватит места.
+                    let граница = Int(ДискРедактора.разделВвода)
+                    guard данные[(7 * 4096)..<граница].allSatisfy({ $0 == 0 }) else { throw Сбой.снимок }
+                    let тесный = данные.prefix(7 * 4096) + данные.dropFirst(граница)
+                    let проба = стенд.appendingPathComponent("занятый.fumdisk")
+                    try тесный.write(to: проба)
+                    try FileManager.default.setAttributes([.posixPermissions: 0o600], ofItemAtPath: проба.path)
+                    do {
+                        let писатель = try ОчередьВвода(диск: проба, единый: true)
+                        defer { withExtendedLifetime(писатель) {} }
+                        do {
+                            _ = try ДискРедактора(проба, единый: true)
+                            throw Сбой.повтор
+                        } catch let ошибка as POSIXError where ошибка.code.rawValue == EWOULDBLOCK {}
+                    }
+                    guard try Data(contentsOf: проба) == тесный else { throw Сбой.снимок }
+                    var порча = тесный
+                    порча[8 * 4096 + 17] ^= 1
+                    try порча.write(to: проба)
+                    do {
+                        _ = try ДискРедактора(проба, единый: true)
+                        throw Сбой.снимок
+                    } catch CocoaError.fileReadCorruptFile {}
+                    guard try Data(contentsOf: проба) == порча else { throw Сбой.снимок }
+                    print("Рост отклонён при занятом каталоге и повреждении очереди")
+                    try тесный.write(to: диск, options: .atomic)
+                } else {
+                    try данные.write(to: диск, options: .atomic)
+                }
                 try FileManager.default.setAttributes([.posixPermissions: 0o600], ofItemAtPath: диск.path)
                 var атрибут = stat()
                 guard lstat(диск.path, &атрибут) == 0, исходный.st_ino != атрибут.st_ino,
@@ -228,7 +270,7 @@ struct ПроверкаСнимков {
                       errno == ENOATTR else { throw Сбой.снимок }
                 if шаг == 2 && сохранено == 25 {
                     let обрезка = стенд.appendingPathComponent("короткий.fumdisk")
-                    let раздел = Int(ДискРедактора.разделВвода)
+                    let раздел = 7 * 4096 + Int(выдачаРедактора[1])
                     for длина in [4096, раздел + 4096, данные.count - 1] {
                         try данные.prefix(длина).write(to: обрезка)
                         do {

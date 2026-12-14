@@ -55,28 +55,71 @@ final class ДискРедактора {
 
     fileprivate static func добавитьРаздел(_ файл: FileHandle) throws {
         let длина = try файл.seekToEnd()
-        guard длина >= 4096, длина % 4096 == 0, длина <= разделВвода else {
+        guard длина >= 4096, длина % 4096 == 0, длина <= UInt64(Int64.max) - 8192 else {
             throw CocoaError(.fileReadCorruptFile)
         }
         var страница = формат + Data(UUID().uuidString.utf8)
         страница.count = 4064
         страница.append(contentsOf: SHA256.hash(data: страница))
-        try файл.seek(toOffset: разделВвода)
+        let начало = max(разделВвода, длина)
+        try файл.seek(toOffset: начало)
         try файл.write(contentsOf: страница)
-        try файл.truncate(atOffset: разделВвода + 8192)
+        try файл.truncate(atOffset: начало + 8192)
     }
 
     static func опора(_ файл: FileHandle) throws -> Data {
         let размер = try файл.seekToEnd()
-        guard размер >= разделВвода + 8192, размер % 4096 == 0 else {
-            throw CocoaError(.fileReadCorruptFile)
+        guard размер >= 3 * 4096, размер % 4096 == 0 else { throw CocoaError(.fileReadCorruptFile) }
+        // Последняя страница принадлежит журналу. Граница листов не зависит от версии графа.
+        var конец = размер - 4096
+        while конец > 4096 {
+            let объём = Int(min(конец - 4096, 1 << 20))
+            конец -= UInt64(объём)
+            try файл.seek(toOffset: конец)
+            guard let блок = try файл.read(upToCount: объём), блок.count == объём else {
+                throw CocoaError(.fileReadCorruptFile)
+            }
+            for i in stride(from: объём - 4096, through: 0, by: -4096) {
+                guard блок[i..<(i + 8)].elementsEqual(формат) else { continue }
+                let страница = блок[i..<(i + 4096)]
+                guard Data(SHA256.hash(data: страница.prefix(4064))) == страница.suffix(32)
+                else { throw CocoaError(.fileReadCorruptFile) }
+                try файл.seek(toOffset: конец + UInt64(i + 4096))
+                return Data(страница.suffix(32))
+            }
         }
-        try файл.seek(toOffset: разделВвода)
-        guard let страница = try файл.read(upToCount: 4096), страница.count == 4096,
-              страница.prefix(8) == формат,
-              Data(SHA256.hash(data: страница.prefix(4064))) == страница.suffix(32)
-        else { throw CocoaError(.fileReadCorruptFile) }
-        return Data(страница.suffix(32))
+        throw CocoaError(.fileReadCorruptFile)
+    }
+
+    private static func расширить(_ путь: URL, _ файл: FileHandle, _ начало: UInt64, _ новое: UInt64) throws {
+        // Проверка цепочки также удерживает блокировку каталога до замены.
+        let очередь = try ОчередьВвода(диск: путь, создать: false, единый: true)
+        defer { withExtendedLifetime(очередь) {} }
+        let конец = try файл.seekToEnd()
+        guard конец - начало <= UInt64(Int64.max) - новое else { throw CocoaError(.fileWriteOutOfSpace) }
+        let копия = путь.deletingLastPathComponent().appendingPathComponent(".fum-" + UUID().uuidString)
+        try FileManager.default.copyItem(at: путь, to: копия)
+        var готов = false
+        defer { if !готов { unlink(копия.path) } }
+        let выход = try FileHandle(forUpdating: копия)
+        try выход.truncate(atOffset: начало)
+        try выход.seek(toOffset: новое)
+        try файл.seek(toOffset: начало)
+        var остаток = конец - начало
+        while остаток > 0 {
+            let n = Int(min(остаток, 1 << 20))
+            guard let блок = try файл.read(upToCount: n), блок.count == n else {
+                throw CocoaError(.fileReadCorruptFile)
+            }
+            try выход.write(contentsOf: блок)
+            остаток -= UInt64(n)
+        }
+        try выход.synchronize()
+        try выход.close()
+        guard rename(копия.path, путь.path) == 0 else {
+            throw POSIXError(POSIXErrorCode(rawValue: errno) ?? .EIO)
+        }
+        готов = true
     }
 
     init(_ путь: URL, единый: Bool = false) throws {
@@ -93,7 +136,7 @@ final class ДискРедактора {
             guard !FileManager.default.fileExists(atPath: путь.appendingPathExtension("input").path)
             else { throw CocoaError(.fileReadCorruptFile) }
             _ = try Self.опора(файл)
-            размер = Self.разделВвода
+            размер = try файл.offset() - 4096
         }
         let предел = try Self.границаЧтения(файл, размер)
         let длина = min(Int(размер), 8192)
@@ -117,7 +160,9 @@ final class ДискРедактора {
         if конец.contains(where: { $0 != 0 }) { индекс |= 4 }
         let итог = размер + выдачаРедактора[индекс]
         guard итог <= Int64.max else { throw CocoaError(.fileReadTooLarge) }
-        if !единый && итог > размер {
+        if единый && итог > размер {
+            try Self.расширить(путь, файл, размер, итог)
+        } else if итог > размер {
             try файл.truncate(atOffset: итог)
             try файл.synchronize()
         }
@@ -597,7 +642,7 @@ struct ОчередьВвода {
     }
 
     mutating func передать() -> Data? {
-        if смещение != 0, let граница, граница + 2 > ДискРедактора.разделВвода / 512 {
+        if смещение != 0, let граница, граница + 2 > (смещение - 4096) / 512 {
             сбой = true
             return nil
         }
