@@ -1,13 +1,82 @@
 # Подключается проверкой страницы сеанса с общим исполнителем графов.
+compare_disk() {
+    "$images/vz" --проверить-arm64 "$images/vz-paging-fumos-session.Image" "$disk" --запись |
+        cmp <(printf 'FUMA:VZ:PSCI:OFF\n') -
+    cmp "$disk" "$disk.expected"
+}
+expected_append() {
+    perl -MCompress::Raw::Zlib=crc32 -0777 -pe '
+        BEGIN { ($n,$prev,$lba,$phase)=splice @ARGV,0,4 }
+        my $c=substr($_,$prev*512,512);
+        my $length=unpack("V",substr($c,168,4));
+        my $p=substr($_,8192,4096);
+        my $size=unpack("V",substr($_,52,4));
+        die unless $size && $size<=456 && $length && $length+$size<=4097;
+        substr($p,$length-1,$size)=substr($_,56,$size);
+        substr($_,$lba*512,4096)=$p;
+        substr($c,0,4)=pack("V",1+unpack("V",$c));
+        substr($c,168,4)=pack("V",$length+$size);
+        substr($c,180,4)=pack("V",$lba);
+        substr($c,192+4*($n-3),4)=pack("V",$lba);
+        substr($c,28+4*($n-1),4)=pack("V",crc32($p));
+        substr($c,508,4)=pack("V",crc32(substr($c,0,508)));
+        substr($_,($lba+16)*512,512)=$c if $phase==3;
+    ' "$n" "$previous" "$sector" "$phase" "$disk" > "$disk.expected"
+}
+verify_editor_retry() (
+    set -eo pipefail
+    local images=$2 disk="$1/повтор.raw" n=21 capacity=2 previous=3
+    local graph="$root/fuma/packages/обратная-связь/место-поколения.json"
+    local slot sector phase suffix base action
+    base=$(($(wc -c < "$disk") / 512))
+    dd if=/dev/zero bs=512 count=34 >> "$disk" 2>/dev/null
+    for slot in 0 1; do
+        suffix=$(editor_step "$disk" apply)
+        [[ $suffix == "$3" ]]
+        phase=4
+        if [[ $slot == 1 ]]; then phase=3; fi
+        sector=$(check_graph "$graph" "[$n,$capacity,$slot]" "$((base+17*slot))" "${FUMA_ALLOC_SWIFT:-}")
+        perl -e '
+            my ($file,$phase,$tail)=@ARGV;
+            open my $f,"+<:raw",$file or die;
+            seek($f,4,0) or die;
+            print $f pack("V3",15,0,2);
+            seek($f,32,0) or die;
+            print $f pack("V6",$phase,0,1,6,34,length($tail)).$tail;
+            close $f or die;
+        ' "$disk" "$phase" "$suffix"
+        expected_append
+        compare_disk
+        if [[ $slot == 0 ]]; then
+            dd if="$disk" of="$disk.interrupted" bs=512 skip="$base" count=17 2>/dev/null
+        fi
+        # Холодный запуск без команды и без прежнего ответа в секторе 16.
+        perl -e '
+            open my $f,"+<:raw",shift or die;
+            seek($f,32,0) or die;
+            print $f pack("V4",0,0,1,0);
+            seek($f,52,0) or die;
+            print $f "\0"x460;
+            seek($f,8192,0) or die;
+            print $f "\0"x4096;
+            close $f or die;
+        ' "$disk"
+        cp "$disk" "$disk.expected"
+        if [[ $phase == 3 ]]; then
+            dd if="$disk" of="$disk.expected" bs=512 skip="$sector" seek=16 count=8 conv=notrunc 2>/dev/null
+        else
+            dd if="$disk.cold" of="$disk.expected" bs=512 skip=16 seek=16 count=8 conv=notrunc 2>/dev/null
+        fi
+        compare_disk
+    done
+    dd if="$disk" bs=512 skip="$base" count=17 2>/dev/null | cmp "$disk.interrupted" -
+    action=$(editor_step "$disk" skip)
+    [[ $action == "$3" ]]
+)
 verify_log() (
     set -eo pipefail
     local dir=$1 images=$2 graph="$root/fuma/packages/обратная-связь/место-поколения.json"
     local capacity n base disk offset slot suffix phase previous sector data
-    compare_disk() {
-        "$images/vz" --проверить-arm64 "$images/vz-paging-fumos-session.Image" "$disk" --запись |
-            cmp <(printf 'FUMA:VZ:PSCI:OFF\n') -
-        cmp "$disk" "$disk.expected"
-    }
     check_receipt() {
         local fields
         fields=$(perl -MCompress::Raw::Zlib=crc32 -0777 -ne '
@@ -53,23 +122,6 @@ verify_log() (
             dd of="$live" bs=512 seek=5 conv=notrunc 2>/dev/null
         wait "$pid"
         cmp <(printf 'FUMA:VZ:PSCI:OFF\n') "$live.status"
-    }
-    expected_append() {
-        perl -MCompress::Raw::Zlib=crc32 -0777 -pe '
-            BEGIN { ($n,$prev,$lba,$phase)=splice @ARGV,0,4 }
-            my $c=substr($_,$prev*512,512);
-            my $length=unpack("V",substr($c,168,4));
-            my $p=substr($_,8192,4096);
-            substr($p,$length-1,5)=substr($_,56,5);
-            substr($_,$lba*512,4096)=$p;
-            substr($c,0,4)=pack("V",1+unpack("V",$c));
-            substr($c,168,4)=pack("V",$length+5);
-            substr($c,180,4)=pack("V",$lba);
-            substr($c,192+4*($n-3),4)=pack("V",$lba);
-            substr($c,28+4*($n-1),4)=pack("V",crc32($p));
-            substr($c,508,4)=pack("V",crc32(substr($c,0,508)));
-            substr($_,($lba+16)*512,512)=$c if $phase==3;
-        ' "$n" "$previous" "$sector" "$phase" "$disk" > "$disk.expected"
     }
     successive_grants() (
         local live="$disk.chain" receipt anchor last prior_ticket=0 ticket offered

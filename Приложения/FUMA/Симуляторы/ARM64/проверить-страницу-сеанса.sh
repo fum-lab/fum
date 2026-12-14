@@ -161,6 +161,7 @@ check_root() {
     ' < "$1")
     check_graph "$graph" "$data" "$2" "${FUMA_ROOT_SWIFT:-}" > "$1.root"
 }
+source "$(dirname "$0")/проверить-продолжение-сеанса.sh"
 make_third() {
     /usr/bin/perl -MCompress::Raw::Zlib=crc32 -e '
         local $/; my $d=<STDIN>;
@@ -262,6 +263,7 @@ if [[ ${4:-} == --редактор ]]; then
             die unless $kind==2;
             my $saved=substr($_,8208,4080);
             $saved =~ s/\0+$//;
+            $saved =~ s/.*\n//;
             # Последний снимок тестового журнала в странице 18, сектор 149.
             my $p=substr($_,(58+16*8+5)*512,512);
             die unless unpack("V",substr($p,12,4))==149;
@@ -270,6 +272,10 @@ if [[ ${4:-} == --редактор ]]; then
         ' "$1" | jq -Rsc 'split("\n") | {"событие":{"начало":[1,0],"код":(.[0]|tonumber)},
             "память":(if .[2]=="" then {"текст":.[1],"начало":(.[1]|length),"конец":(.[1]|length),"номер":0}
                     else (.[2]|fromjson) end)} | ."позиция"=[1,."память"."номер"]')
+        if [[ $2 == initial ]]; then
+            jq -c '."память"' <<< "$data"
+            return
+        fi
         accepted=$("$probe" исполнить --определение "$root/fuma/packages/обратная-связь/принять-событие.json" --вход текст <<< "$data" |
             jq -ec '."результат"."значение"|fromjson')
         if [[ $(jq -r '."запись"==null' <<< "$accepted") == true ]]; then
@@ -296,6 +302,11 @@ if [[ ${4:-} == --редактор ]]; then
         resumed=$(editor_step "$trial" "$action")
         [[ $resumed == "$result" ]]
     done
+    # Третья публикация фиксирует исходное состояние до обработки события.
+    initial=$(editor_step "$3/ввод-3.raw" initial)
+    make_third "$3/повтор.raw" 21 3 "$initial"$'\n' < "$3/ввод-3.raw"
+    verify_publication "$3/повтор.raw" 3 "$2" 1
+    verify_editor_retry "$3" "$2" "$result"
     # Независимая побайтная проверка каждой пары.
     for ((i=0; i<20; i+=2)); do
         dd if="$3/исходный.raw" of="$3/первая.raw" bs=4096 skip="$i" count=1 2>/dev/null
@@ -532,7 +543,6 @@ if [[ $# == 4 ]]; then
         done
       done
     done
-    source "$(dirname "$0")/проверить-продолжение-сеанса.sh"
     verify_log "$3" "$2"
     # Остановка сразу после первого FLUSH при вытеснении. Успела лишь последняя страница.
     trial="$3/первая-выгрузка.raw"
