@@ -546,6 +546,31 @@
     subs w13, w13, #1
     b.ne 1b
 2:
+#ifdef FUMA_GUEST_TIMING
+    adr x10, .LinputResponse
+    ldrb w11, [x10, #504]
+    cmp w11, #0xa7
+    b.ne 3f
+    strb wzr, [x10, #504]
+    adr x12, .LinputRequest
+    ldrb w11, [x12, #17]
+    cmp w11, #198
+    b.hi 3f
+    isb
+    mrs x11, cntvct_el0
+    str x11, [x10, #488]
+    mrs x11, cntfrq_el0
+    str x11, [x10, #496]
+    mov x13, #0
+    add x10, x10, #448
+    add x12, x12, #216
+4:  ldr x11, [x10, x13]
+    str x11, [x12, x13]
+    add x13, x13, #8
+    cmp x13, #56
+    b.lo 4b
+3:
+#endif
 #endif
     bl .LreadWindowInput
     cbnz w0, .Lfailure
@@ -619,6 +644,12 @@
     cmp w10, #1
     b.ne .Lfailure
 .LmediaInputEvent:
+#ifdef FUMA_GUEST_TIMING
+    adr x10, .LinputResponse
+    isb
+    mrs x11, cntvct_el0
+    str x11, [x10, #448]
+#endif
     adr x11, .LinputResponse
     adr x12, .LinputRemaining
     ldrh w13, [x12]
@@ -655,6 +686,12 @@
     adr x10, .LinputAppliedCount
     str x11, [x10]
 #ifdef FUMA_MEDIA_EDITOR
+#ifdef FUMA_GUEST_TIMING
+    adr x10, .LinputResponse
+    isb
+    mrs x11, cntvct_el0
+    str x11, [x10, #456]
+#endif
     // Публикуем результат перехода до выдачи новой маски текста.
     adr x10, .LinputDiskContext
     ldp x27, x28, [x10]
@@ -716,8 +753,20 @@
     adr x11, .LmediaPrevious
     str x11, [x10, #16]
     sub x0, x21, #2
+#ifdef FUMA_GUEST_TIMING
+    adr x10, .LinputResponse
+    isb
+    mrs x11, cntvct_el0
+    str x11, [x10, #464]
+#endif
     bl .LwriteSnapshotPair
     cbnz w0, .Lfailure
+#ifdef FUMA_GUEST_TIMING
+    adr x10, .LinputResponse
+    isb
+    mrs x11, cntvct_el0
+    str x11, [x10, #480]
+#endif
     adr x10, .LinputDiskContext
     str x21, [x10, #16]
     adr x10, .LmediaAccepted

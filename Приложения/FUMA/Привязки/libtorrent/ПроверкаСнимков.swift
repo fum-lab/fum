@@ -977,6 +977,12 @@ struct ПроверкаСнимков {
         }
     }
 
+    nonisolated static func прочитатьМетки(_ блок: Data) -> [UInt64] {
+        блок.withUnsafeBytes { байты in
+            (0..<7).map { UInt64(littleEndian: байты.loadUnaligned(fromByteOffset: 216 + 8 * $0, as: UInt64.self)) }
+        }
+    }
+
     static func проверитьПервыйЗапрос(_ событие: Data) throws {
         for адрес: UInt64 in [2, 5] {
             let каталог = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
@@ -1792,6 +1798,8 @@ struct ПроверкаСнимков {
             let имя = кадры.appendingPathComponent(String(шаг)).path
             let прервать = [0, 6, 14, 16].contains(шаг)
             let порция = [6: доОбрыва, 7: послеОбрыва, 16: 40, 18: 257, 21: 7][шаг] ?? ((0..<ввод).contains(шаг) ? 1 : 0)
+            let профильГостя = шаг == 18 && ProcessInfo.processInfo.environment["FUMA_GUEST_TIMING"] == "1"
+            var меткиГостя = [[UInt64]]()
             var началоВвода: UInt64?
             var выдано: UInt64?
             var принятЗапрос: UInt64?
@@ -1924,6 +1932,7 @@ struct ПроверкаСнимков {
                             guard очередь.добавить(Data(пакет[512..<528])) else { return nil }
                         }
                     }
+                    if профильГостя { ответ[504] = 0xa7 }
                     началоВвода = DispatchTime.now().uptimeNanoseconds
                 } else if порция > 0 {
                     if последний == nil {
@@ -1933,6 +1942,13 @@ struct ПроверкаСнимков {
                     if прервать { ответ[0] = 255 }
                 }
                 return ответ
+            }
+            if профильГостя {
+                устройство.извлечьМетки = { блок in
+                    guard началоВвода != nil, блок[17] <= 198 else { return }
+                    меткиГостя.append(прочитатьМетки(блок))
+                    блок.resetBytes(in: 216..<272)
+                }
             }
             устройство.границаМаски = { получен in
                 guard началоВвода != nil else { return }
@@ -1959,6 +1975,19 @@ struct ПроверкаСнимков {
             if шаг == 6 || шаг == 7 {
                 guard страницВвода == 1 else { throw Сбой.повтор }
                 print("Ввод до и после потери страницы", шаг, отправлено)
+            }
+            if профильГостя {
+                let вводы = замеры.filter { $0.шаг == шаг }
+                guard меткиГостя.count == порция, вводы.count == порция else { throw Сбой.повтор }
+                let максимум = вводы.map(\.ожидание).max()
+                for (замер, ряд) in zip(вводы, меткиГостя) {
+                    guard ряд[6] > 0, ряд[0] > 0, ряд.prefix(6).elementsEqual(ряд.prefix(6).sorted())
+                    else { throw Сбой.повтор }
+                    let этапы = (1...5).map { (ряд[$0] - ряд[$0 - 1]) * 1_000_000_000 / ряд[6] }
+                    if замер.ожидание == максимум || замер.ожидание > 100_000_000 {
+                        print("Этап ввода гость", замер.ввод, "ожидание", замер.ожидание, "нс", этапы)
+                    }
+                }
             }
             if шаг == 16 || шаг == 18 {
                 print("Страниц ввода", страницВвода, "за событий", порция)

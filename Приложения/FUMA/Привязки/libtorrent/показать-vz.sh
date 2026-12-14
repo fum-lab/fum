@@ -132,7 +132,12 @@ case ${FUMA_MEDIA_CRC:-auto} in
     software) crc_flag=-DFUMA_MEDIA_CRC_SOFTWARE ;;
     *) echo 'FUMA_MEDIA_CRC допускает auto, hardware или software' >&2; exit 1 ;;
 esac
-assemble_editor_graphemes media "$stage" "$crc_flag" -DFUMA_MEDIA_EDITOR "-DFUMA_MEDIA_ADMISSION=\"$stage/admission.inc\"" "-DFUMA_MEDIA_TABLE=\"$stage/frames.inc\"" "-DFUMA_EDITOR_MP4=\"$video\"" \
+timing_flag=-UFUMA_GUEST_TIMING
+if [[ ${FUMA_GUEST_TIMING:-0} == 1 ]]; then
+    [[ ${FUMA_BUILD_ONLY:-0} == 1 && ${FUMA_CHECK_SNAPSHOTS:-0} == 1 ]] || exit 2
+    timing_flag=-DFUMA_GUEST_TIMING
+fi
+assemble_editor_graphemes media "$stage" "$crc_flag" "$timing_flag" -DFUMA_MEDIA_EDITOR "-DFUMA_MEDIA_ADMISSION=\"$stage/admission.inc\"" "-DFUMA_MEDIA_TABLE=\"$stage/frames.inc\"" "-DFUMA_EDITOR_MP4=\"$video\"" \
     -DFUMA_VZ -DFUMA_VZ_PCI -DFUMA_EXPECTED_PCI=0x1042 -DFUMA_VZ_BLOCK -DFUMA_A64_INPUT_LF \
     -DFUMA_EXPECTED=11 -DFUMA_VZ_WRITE -DFUMA_A64_SHEET_JOURNAL -DFUMA_A64_HID_JOURNAL \
     -DFUMA_A64_HID_CHORD_JOURNAL -DFUMA_A64_SHEET_CHORD -DFUMA_A64_MIXED_JOURNAL \

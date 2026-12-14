@@ -10,6 +10,7 @@ import CLT
 final class ПробаVirtIO: NSObject, VZCustomVirtioDeviceConfigurationDelegate, VZCustomVirtioDeviceDelegate {
     // Стенд подключает наблюдатель до создания устройства. Обе границы
     // измеряются на последовательной очереди того же устройства.
+    var извлечьМетки: ((inout Data) -> Void)?
     var границаМаски: ((Bool) -> Void)?
     private let очередь = DispatchQueue(label: "fum.vz.probe")
     private let принятьВидео: ((Data) -> Data?)?
@@ -148,9 +149,10 @@ final class ПробаVirtIO: NSObject, VZCustomVirtioDeviceConfigurationDelegat
                 let размер = запрос.readBuffersByteCount
                 if размер == 384272 || размер == 1216272,
                    запрос.writeBuffersByteCount == 513 || запрос.writeBuffersByteCount == 4609,
-                   let блок = try? запрос.readBytes(withExactLength: размер),
-                   блок[8] == (размер == 384272 ? 4 : 5), блок[9] < 12,
-                   var ответ = принятьВидео(блок) {
+                   var блок = try? запрос.readBytes(withExactLength: размер),
+                   блок[8] == (размер == 384272 ? 4 : 5), блок[9] < 12 {
+                    if размер == 384272 { извлечьМетки?(&блок) }
+                    guard var ответ = принятьВидео(блок) else { continue }
                     if ответ.count == 512 && ответ[0] != 1 && запрос.writeBuffersByteCount == 4609 {
                         ответ.count = 4608
                     }

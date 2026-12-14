@@ -538,6 +538,13 @@
 .LflushInputSnapshot:
 #endif
     adr x10, .Lrequest
+#ifdef FUMA_GUEST_TIMING
+    adr x10, .LinputResponse
+    isb
+    mrs x11, cntvct_el0
+    str x11, [x10, #472]
+    adr x10, .Lrequest
+#endif
     mov w11, #4 // VIRTIO_BLK_T_FLUSH
     str w11, [x10]
     str xzr, [x10, #8]
