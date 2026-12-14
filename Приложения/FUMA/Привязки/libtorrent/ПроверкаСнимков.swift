@@ -43,6 +43,13 @@ struct ПроверкаСнимков {
         try FileManager.default.createDirectory(at: местный, withIntermediateDirectories: false)
         let проба = местный.appendingPathComponent("live.fumdisk")
         try ДискРедактора.создатьЕдиный(проба, основа: основа)
+        // Оставляем место ровно до конца страницы группы.
+        let раздел = Int(адрес * 512) + 4096
+        let образ = try Data(contentsOf: проба, options: .alwaysMapped)
+        guard раздел < ДискРедактора.разделВвода else { throw Сбой.снимок }
+        var тесный = Data(образ.prefix(раздел))
+        тесный.append(образ.dropFirst(Int(ДискРедактора.разделВвода)))
+        try тесный.write(to: проба, options: .atomic)
         var журнал = try ОчередьВвода(диск: проба, единый: true)
         guard журнал.подтвердить(адрес, принято: адрес), журнал.добавитьГруппу(события) else { throw Сбой.повтор }
         if одиночная {
@@ -70,6 +77,22 @@ struct ПроверкаСнимков {
             рабочий = try ОчередьВвода.дискОкна(каталог, ресурсы: каталог, хранилище: цель)
             guard рабочий == цель.appendingPathComponent("live.fumdisk"),
                   FileManager.default.contentsEqual(atPath: проба.path, andPath: рабочий.path)
+            else { throw Сбой.снимок }
+        }
+        let доРоста = try Data(contentsOf: рабочий)
+        if принято == nil {
+            do {
+                _ = try ДискРедактора(рабочий, единый: true)
+                print("Ошибка роста с повреждённой выдачей")
+                throw Сбой.снимок
+            } catch CocoaError.fileReadCorruptFile {}
+            guard try Data(contentsOf: рабочий) == доРоста else { throw Сбой.снимок }
+        } else {
+            _ = try ДискРедактора(рабочий, единый: true)
+            let послеРоста = try Data(contentsOf: рабочий, options: .alwaysMapped)
+            guard послеРоста.count > доРоста.count,
+                  послеРоста.prefix(раздел) == доРоста.prefix(раздел),
+                  послеРоста.suffix(доРоста.count - раздел) == доРоста.dropFirst(раздел)
             else { throw Сбой.снимок }
         }
         журнал = try ОчередьВвода(диск: рабочий, создать: false, единый: true)
