@@ -62,6 +62,116 @@ make_range() {
         print $d;
     ' "$1" "$2" "${3:-}"
 }
+make_publication() {
+    /usr/bin/perl -MCompress::Raw::Zlib=crc32 -e '
+        local $/; my $d=<STDIN>;
+        my ($file,$phase,$mode,$n)=@ARGV;
+        my %cases=(split=>[4094,1], full=>[4096,1], reserve=>[4094,2], editor=>[0,0]);
+        my ($used,$reserve)=@{$cases{$mode} || [4091,0]};
+        $mode=6 if exists $cases{$mode};
+        substr($d,4,8)=pack("V2",3,0);
+        substr($d,32,16)=pack("V4",$phase,0,1,$mode);
+        $d.="\0"x(($n-2)*4096);
+        # Смещение 168 в каталоге хранит длину хвоста плюс один.
+        my $suffix=$ARGV[2] eq "editor" ? pack("V4",2,0,84,0) : "FUM\0\xff";
+        my $tail=$n-1-$reserve;
+        my $end=$used+length($suffix);
+        if ($mode==6) {
+            substr($d,52,4+length($suffix))=pack("V",length($suffix)).$suffix;
+            substr($d,512+168,8)=pack("V2",$used+1,$reserve);
+            substr($d,1020,4)=pack("V",crc32(substr($d,512,508)));
+        }
+        print $d;
+        my $c=substr($d,512,508);
+        substr($c,0,8)=pack("V2",2,32);
+        substr($c,20,4)=pack("V",$mode==1 ? 0 : 3);
+        my $mask=0;
+        my $last=58+8*($n-3);
+        my $bank=8*($n-2);
+        for my $i (0..$n-1) {
+            my $from=$i<2 ? (40,24)[$i] : 58+8*($i-2);
+            my $to=$i<2 ? (49,32)[$i] : $from+$bank;
+            my $p=substr($d,$from*512,4096);
+            my $start=($i-$tail)*4096;
+            if ($mode==1 || ($mode==5 && $i==$n-1) ||
+                ($mode==6 && $start<$end && $start+4096>$used)) {
+                if ($mode==6) {
+                    for my $j (0..length($suffix)-1) {
+                        my $at=$used+$j-$start;
+                        substr($p,$at,1)=substr($suffix,$j,1) if $at>=0 && $at<4096;
+                    }
+                    my $advance=int(($end-1)/4096);
+                    substr($c,168,8)=pack("V2",$end-4096*$advance+1,$reserve-$advance);
+                } else {
+                    substr($p,128,1)^="\xff";
+                }
+                substr($d,$to*512,4096)=$p;
+                my $crc=crc32($p);
+                substr($c,($i==0 ? 8 : $i==1 ? 16 : 28+4*$i),4)=pack("V",$crc);
+                $mask|=1<<($i-2) if $i>=2;
+                substr($d,57*512,24)="FUMPGC01".pack("Q< V2",0xffffffe000,2,$crc) if !$i;
+            }
+        }
+        substr($c,$n==34 ? 164 : 160,4)=pack("V",$mask);
+        substr($d,1024,512)=$c.pack("V",crc32($c)) if $phase==3;
+        open my $f,">:raw","$file.expected" or die;
+        print $f $d; close $f or die;
+        substr($d,32,16)=pack("V4",0,0,1,0);
+        substr($d,4096,4096)=substr($d,($phase==3 && $mode==1 ? 49 : 40)*512,4096);
+        substr($d,8192,4096)=substr($d,($phase==3 && ($mask & (1<<($n-3))) ? $last+$bank : $last)*512,4096);
+        open $f,">:raw","$file.cold" or die;
+        print $f $d; close $f or die;
+    ' "$@" > "$1"
+}
+root=$(cd "$(dirname "$0")/../../../.." && pwd -P)
+probe=${FUMA_PROBE:-"$root/Прототипы/память-структурирующих-операторов/.build/debug/FUMStructuringOperatorMemoryProbe"}
+check_graph() {
+    local graph="$1" data="$2" expected="$3" binary="$4" chosen compiled
+    chosen=$("$probe" исполнить --определение "$graph" --вход текст <<< "$data" |
+        jq -er '."результат"."значение"|fromjson')
+    [[ $chosen == "$expected" ]] || { echo "Результат FUMA $chosen, ожидалось $expected" >&2; exit 1; }
+    if [[ -n $binary ]]; then
+        compiled=$(jq -cn --arg data "$data" '[$data]' | "$binary" |
+            jq -er 'select(length==1)|.[0]|fromjson')
+        [[ $compiled == "$chosen" ]] || exit 1
+    fi
+    printf '%s\n' "$chosen"
+}
+append_end() {
+    check_graph "$root/fuma/packages/обратная-связь/граница-дописывания.json" \
+        "$1" "$2" "${FUMA_APPEND_SWIFT:-}" >/dev/null
+}
+graph="$root/fuma/packages/обратная-связь/корень-снимка.json"
+# Адаптер читает оба каталога до запуска VM. Выбор выполняет граф.
+check_root() {
+    local data
+    data=$(/usr/bin/perl -MCompress::Raw::Zlib=crc32 -e '
+        read(STDIN,my $d,2048)==2048 or die;
+        my (@fields,@inherit);
+        for my $i (1,2) {
+            my $c=substr($d,$i*512,512);
+            push @inherit, unpack("V",substr($c,20,4));
+            push @fields, unpack("V2",$c), unpack("V",substr($c,508)), crc32(substr($c,0,508));
+        }
+        if (unpack("V",substr($d,4,4))==7) {
+            my $c=substr($d,1536,512);
+            push @inherit, unpack("V2",$c), unpack("V",substr($c,508)), crc32(substr($c,0,508)), unpack("V",substr($c,20,4));
+        }
+        print "[",join(",",@fields,@inherit),"]";
+    ' < "$1")
+    check_graph "$graph" "$data" "$2" "${FUMA_ROOT_SWIFT:-}" > "$1.root"
+}
+verify_publication() {
+    local trial=$1 phase=$2 images=$3
+    "$images/vz" --проверить-arm64 "$images/vz-paging-fumos-session.Image" "$trial" --запись |
+        cmp <(printf 'FUMA:VZ:PSCI:OFF\n') -
+    cmp "$trial" "$trial.expected"
+    dd if="$trial.cold" of="$trial" bs=1 skip=32 seek=32 count=16 conv=notrunc 2>/dev/null
+    check_root "$trial" "$(( (phase == 3 ? 2 : 1) + ${4:-0} ))"
+    "$images/vz" --проверить-arm64 "$images/vz-paging-fumos-session.Image" "$trial" --запись |
+        cmp <(printf 'FUMA:VZ:PSCI:OFF\n') -
+    cmp "$trial" "$trial.cold"
+}
 # Вход — копия диска после ПроверкаСнимков.swift. Проверяем весь префикс
 # стенда, включая разрывы и повреждённые записи, как непрозрачные страницы.
 if [[ ${4:-} == --редактор ]]; then
@@ -84,18 +194,28 @@ if [[ ${4:-} == --редактор ]]; then
     head -c 4096 "$3/исходный.raw" > "$3/первая.raw"
     dd if="$3/исходный.raw" of="$3/вторая.raw" bs=4096 skip=1 count=1 2>/dev/null
     make_disk "$3/первая.raw" "$disk" 123456789000 "$3/вторая.raw"
-    root="$3/корень.raw"
-    make_range 20 34 "$3/исходный.raw" < "$disk" > "$root"
-    cp "$root" "$3/середина.raw"
+    editor_root="$3/корень.raw"
+    make_range 20 34 "$3/исходный.raw" < "$disk" > "$editor_root"
+    cp "$editor_root" "$3/середина.raw"
     # Страница 10 расположена в секторе 58 + 8 × (10 − 2).
     printf '\377' | dd of="$3/середина.raw" bs=512 seek=122 conv=notrunc 2>/dev/null
     check_crc_rejection "$3/середина.raw" 580 122
-    cp "$root" "$3/ожидание.raw"
+    cp "$editor_root" "$3/ожидание.raw"
     dd if="$3/первая.raw" of="$3/ожидание.raw" bs=4096 seek=1 conv=notrunc 2>/dev/null
     tail -c 4096 "$3/исходный.raw" | dd of="$3/ожидание.raw" bs=4096 seek=2 conv=notrunc 2>/dev/null
-    "$2/vz" --проверить-arm64 "$2/vz-paging-fumos-session.Image" "$root" --запись |
+    "$2/vz" --проверить-arm64 "$2/vz-paging-fumos-session.Image" "$editor_root" --запись |
         cmp <(printf 'FUMA:VZ:PSCI:OFF\n') -
-    cmp "$root" "$3/ожидание.raw"
+    cmp "$editor_root" "$3/ожидание.raw"
+    # За журналом — отдельная страница событий. Ввод T в формате ВидеоFUMOS.
+    cp "$3/исходный.raw" "$3/с-очередью.raw"
+    dd if=/dev/zero bs=4096 count=1 2>/dev/null >> "$3/с-очередью.raw"
+    make_range 21 34 "$3/с-очередью.raw" < "$disk" > "$3/очередь.raw"
+    append_end '[21,0,1,16]' 81936
+    for phase in 4 3; do
+        trial="$3/ввод-$phase.raw"
+        make_publication "$trial" "$phase" editor 21 < "$3/очередь.raw"
+        verify_publication "$trial" "$phase" "$2"
+    done
     # Независимая побайтная проверка каждой пары.
     for ((i=0; i<20; i+=2)); do
         dd if="$3/исходный.raw" of="$3/первая.raw" bs=4096 skip="$i" count=1 2>/dev/null
@@ -187,24 +307,6 @@ for va in 8000000001 40000000 fffffffff000 1000000000000 request record overflow
     cmp "$trial" "$trial.expected"
 done
 if [[ $# == 4 ]]; then
-    root=$(cd "$(dirname "$0")/../../../.." && pwd -P)
-    probe=${FUMA_PROBE:-"$root/Прототипы/память-структурирующих-операторов/.build/debug/FUMStructuringOperatorMemoryProbe"}
-    check_graph() {
-        local graph="$1" data="$2" expected="$3" binary="$4" chosen compiled
-        chosen=$("$probe" исполнить --определение "$graph" --вход текст <<< "$data" |
-            jq -er '."результат"."значение"|fromjson')
-        [[ $chosen == "$expected" ]] || { echo "Результат FUMA $chosen, ожидалось $expected" >&2; exit 1; }
-        if [[ -n $binary ]]; then
-            compiled=$(jq -cn --arg data "$data" '[$data]' | "$binary" |
-                jq -er 'select(length==1)|.[0]|fromjson')
-            [[ $compiled == "$chosen" ]] || exit 1
-        fi
-        printf '%s\n' "$chosen"
-    }
-    append_end() {
-        check_graph "$root/fuma/packages/обратная-связь/граница-дописывания.json" \
-            "$1" "$2" "${FUMA_APPEND_SWIFT:-}" >/dev/null
-    }
     append_end '[3,0,1,456]' 8648
     append_end '[8,1,4097,456]' 29128
     append_end '[34,0,4092,5]' 139264
@@ -277,101 +379,12 @@ if [[ $# == 4 ]]; then
             cmp <(printf 'FUMA:VZ:PSCI:OFF\n') -
         cmp "$trial.in" "$trial.expected"
     done
-    graph="$root/fuma/packages/обратная-связь/корень-снимка.json"
-    # Адаптер читает оба каталога до запуска VM. Выбор выполняет граф.
-    check_root() {
-        local data
-        data=$(/usr/bin/perl -MCompress::Raw::Zlib=crc32 -e '
-            read(STDIN,my $d,2048)==2048 or die;
-            my (@fields,@inherit);
-            for my $i (1,2) {
-                my $c=substr($d,$i*512,512);
-                push @inherit, unpack("V",substr($c,20,4));
-                push @fields, unpack("V2",$c), unpack("V",substr($c,508)), crc32(substr($c,0,508));
-            }
-            if (unpack("V",substr($d,4,4))==7) {
-                my $c=substr($d,1536,512);
-                push @inherit, unpack("V2",$c), unpack("V",substr($c,508)), crc32(substr($c,0,508)), unpack("V",substr($c,20,4));
-            }
-            print "[",join(",",@fields,@inherit),"]";
-        ' < "$1")
-        check_graph "$graph" "$data" "$2" "${FUMA_ROOT_SWIFT:-}" > "$1.root"
-    }
-    verify_publication() {
-        local trial=$1 phase=$2 images=$3
-        "$images/vz" --проверить-arm64 "$images/vz-paging-fumos-session.Image" "$trial" --запись |
-            cmp <(printf 'FUMA:VZ:PSCI:OFF\n') -
-        cmp "$trial" "$trial.expected"
-        dd if="$trial.cold" of="$trial" bs=1 skip=32 seek=32 count=16 conv=notrunc 2>/dev/null
-        check_root "$trial" "$(( (phase == 3 ? 2 : 1) + ${4:-0} ))"
-        "$images/vz" --проверить-arm64 "$images/vz-paging-fumos-session.Image" "$trial" --запись |
-            cmp <(printf 'FUMA:VZ:PSCI:OFF\n') -
-        cmp "$trial" "$trial.cold"
-    }
     # Второй банк хранит только изменённые страницы продолжения.
     for count in 8 34; do
       for phase in 4 3; do
         for mode in split full reserve 6 5 4 1; do
             trial="$3/запись-$count-$phase-$mode.raw"
-            /usr/bin/perl -MCompress::Raw::Zlib=crc32 -e '
-                local $/; my $d=<STDIN>;
-                my ($file,$phase,$mode,$n)=@ARGV;
-                my %cases=(split=>[4094,1], full=>[4096,1], reserve=>[4094,2]);
-                my ($used,$reserve)=@{$cases{$mode} || [4091,0]};
-                $mode=6 if exists $cases{$mode};
-                substr($d,4,8)=pack("V2",3,0);
-                substr($d,32,16)=pack("V4",$phase,0,1,$mode);
-                $d.="\0"x(($n-2)*4096);
-                # Смещение 168 в каталоге хранит длину хвоста плюс один.
-                my $suffix="FUM\0\xff";
-                my $tail=$n-1-$reserve;
-                my $end=$used+length($suffix);
-                if ($mode==6) {
-                    substr($d,52,4+length($suffix))=pack("V",length($suffix)).$suffix;
-                    substr($d,512+168,8)=pack("V2",$used+1,$reserve);
-                    substr($d,1020,4)=pack("V",crc32(substr($d,512,508)));
-                }
-                print $d;
-                my $c=substr($d,512,508);
-                substr($c,0,8)=pack("V2",2,32);
-                substr($c,20,4)=pack("V",$mode==1 ? 0 : 3);
-                my $mask=0;
-                my $last=58+8*($n-3);
-                my $bank=8*($n-2);
-                for my $i (0..$n-1) {
-                    my $from=$i<2 ? (40,24)[$i] : 58+8*($i-2);
-                    my $to=$i<2 ? (49,32)[$i] : $from+$bank;
-                    my $p=substr($d,$from*512,4096);
-                    my $start=($i-$tail)*4096;
-                    if ($mode==1 || ($mode==5 && $i==$n-1) ||
-                        ($mode==6 && $start<$end && $start+4096>$used)) {
-                        if ($mode==6) {
-                            for my $j (0..length($suffix)-1) {
-                                my $at=$used+$j-$start;
-                                substr($p,$at,1)=substr($suffix,$j,1) if $at>=0 && $at<4096;
-                            }
-                            my $advance=int(($end-1)/4096);
-                            substr($c,168,8)=pack("V2",$end-4096*$advance+1,$reserve-$advance);
-                        } else {
-                            substr($p,128,1)^="\xff";
-                        }
-                        substr($d,$to*512,4096)=$p;
-                        my $crc=crc32($p);
-                        substr($c,($i==0 ? 8 : $i==1 ? 16 : 28+4*$i),4)=pack("V",$crc);
-                        $mask|=1<<($i-2) if $i>=2;
-                        substr($d,57*512,24)="FUMPGC01".pack("Q< V2",0xffffffe000,2,$crc) if !$i;
-                    }
-                }
-                substr($c,$n==34 ? 164 : 160,4)=pack("V",$mask);
-                substr($d,1024,512)=$c.pack("V",crc32($c)) if $phase==3;
-                open my $f,">:raw","$file.expected" or die;
-                print $f $d; close $f or die;
-                substr($d,32,16)=pack("V4",0,0,1,0);
-                substr($d,4096,4096)=substr($d,($phase==3 && $mode==1 ? 49 : 40)*512,4096);
-                substr($d,8192,4096)=substr($d,($phase==3 && ($mask & (1<<($n-3))) ? $last+$bank : $last)*512,4096);
-                open $f,">:raw","$file.cold" or die;
-                print $f $d; close $f or die;
-            ' "$trial" "$phase" "$mode" "$count" < "$3/диапазон-$count.raw" > "$trial"
+            make_publication "$trial" "$phase" "$mode" "$count" < "$3/диапазон-$count.raw"
             if [[ $mode == 6 && $phase == 3 && $count == 34 ]]; then
                 # В последней странице свободно пять байт. При отказе меняется только квитанция.
                 for malformed in 52:0 52:6 52:457 52:4294967295 44:0 44:1 44:5; do
