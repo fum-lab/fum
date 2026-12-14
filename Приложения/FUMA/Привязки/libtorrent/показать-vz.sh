@@ -14,7 +14,21 @@ stage=$(mktemp -d "$out/show.XXXXXXXX")
 app="$stage/FUMA.app"
 mkdir -p "$app/Contents/"{MacOS,Resources}
 probe=${FUMA_A64_GRAPH_PROBE:-"$repo/Прототипы/память-структурирующих-операторов/.build/debug/FUMStructuringOperatorMemoryProbe"}
-graph="$repo/fuma/packages/видеопереход/определение.json"
+graph_source() {
+    local stem=$1 candidate selected=
+    for candidate in "$stem.fuma" "$stem.json"; do
+        if [[ -e $candidate || -L $candidate ]]; then
+            [[ -f $candidate && ! -L $candidate && -z $selected ]] || {
+                echo "Неоднозначный или недопустимый исходник $stem" >&2
+                return 1
+            }
+            selected=$candidate
+        fi
+    done
+    [[ -n $selected ]] || { echo "Нет исходника $stem" >&2; return 1; }
+    printf '%s\n' "$selected"
+}
+graph=$(graph_source "$repo/fuma/packages/видеопереход/определение")
 test -x "$probe"
 modules=$(dirname "$probe")
 translator="$repo/Приложения/FUMA/Операторы/Лингвистика/Транслитерация-строки/скомпилировать.sh"
@@ -29,11 +43,14 @@ xcrun swiftc -parse-as-library -swift-version 6 -strict-concurrency=complete -wa
 # Два младших бита задают формат, далее признаки заголовка и целостности.
 operators="$repo/fuma/packages/обратная-связь"
 compile_decision() {
-    bash "$translator" "$modules" "$stage/$1" "$operators/$2.json" "$dir/СверкаГрафа.swift"
+    local source
+    source=$(graph_source "$operators/$2")
+    cp "$source" "$stage/$1.fuma"
+    bash "$translator" "$modules" "$stage/$1" "$stage/$1.fuma" "$dir/СверкаГрафа.swift"
 }
 check_decision() {
     local actual
-    actual=$("$stage/$1/граф" "$operators/$2.json" <<< "$3")
+    actual=$("$stage/$1/граф" "$stage/$1.fuma" <<< "$3")
     [[ $actual == "$4" ]] || { echo "$2 $3: $actual, ожидалось $4" >&2; exit 1; }
     printf "$5" "$actual"
 }
@@ -56,12 +73,15 @@ byte_table() {
         if [[ $count == 256 ]]; then printf '[%d]\n' "$i"
         else printf '[%d,%d]\n' "$((i%256))" "$((i/256))"; fi
     done > "$stage/$name.inputs"
-    "$stage/$name/граф" "$operators/$graph_name.json" < "$stage/$name.inputs" > "$stage/$name.fuma.values"
+    "$stage/$name/граф" "$stage/$name.fuma" < "$stage/$name.inputs" > "$stage/$name.fuma.values"
     for ((i=0;i<count;i++)); do echo "$((expected))"; done > "$stage/$name.expected"
     cmp "$stage/$name.expected" "$stage/$name.fuma.values"
+    if [[ -z $label ]]; then return 0; fi
     echo "$label:" >> "$stage/admission.inc"
     sed 's/^/.byte /' "$stage/$name.fuma.values" >> "$stage/admission.inc"
 }
+# Биты 0, 1, 2 — версия, отметка единого диска, отметка прежнего журнала.
+byte_table boundary граница-версии-журнала '' 'i==5 ? 7 : i==2 ? 6 : (i==1 || i==8 || i==10 || i==11) ? 3 : (i==3 || i==4) ? 1 : 0'
 compile_decision mirror согласование-копий-листа
 echo '.LmediaMirror:' >> "$stage/admission.inc"
 expected=(1 0 1 1)
@@ -123,6 +143,10 @@ done
 echo ']' >> "$table"
 echo 'let следующаяПозицияВвода: [UInt8] = [' >> "$table"
 sed 's/$/,/' "$stage/page.fuma.values" >> "$table"
+echo ']' >> "$table"
+echo '// Сгенерировано из граница-версии-журнала.fuma.' >> "$table"
+echo 'let границаВерсииЖурнала: [UInt8] = [' >> "$table"
+sed 's/$/,/' "$stage/boundary.fuma.values" >> "$table"
 echo ']' >> "$table"
 compile_decision call переход-вызова-холста
 echo '// Сгенерировано из переход-вызова-холста.json.' >> "$table"

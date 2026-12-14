@@ -769,8 +769,9 @@ struct ОчередьВвода {
             let сумма = Data(SHA256.hash(data: цепь + блок.prefix(17)))
             guard сумма == блок.suffix(32) else { throw CocoaError(.fileReadCorruptFile) }
             конец += 49
+            let допуск = границаВерсииЖурнала[Int(блок[0])]
             if let отметка, конец == отметка.конец {
-                guard блок[0] == 2 || блок[0] == 5 || (единый && ([1, 8, 10, 11].contains(блок[0]))),
+                guard допуск & (единый ? 2 : 4) != 0,
                       сумма == отметка.сумма else { throw CocoaError(.fileReadCorruptFile) }
             }
             цепь = сумма
@@ -786,7 +787,7 @@ struct ОчередьВвода {
             if блок[0] == 5 {
                 guard намерение == данные else { throw CocoaError(.fileReadCorruptFile) }
                 намерение = nil
-                if версия == цепь { срез = найденныйВызов }
+                if допуск & 1 != 0, версия == цепь { срез = найденныйВызов }
                 continue
             }
             намерение = nil
@@ -871,7 +872,7 @@ struct ОчередьВвода {
                 ожидается = false
             default: throw CocoaError(.fileReadCorruptFile)
             }
-            if версия == цепь, блок[0] != 2, блок[0] != 6, блок[0] != 7 {
+            if допуск & 1 != 0, версия == цепь {
                 срез = найденныйВызов
             }
         }
