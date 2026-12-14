@@ -173,15 +173,12 @@ if [[ -n ${FUMA_CODEX_EXECUTABLE:-} || -n ${FUMA_CODEX_CATALOG:-} ]]; then
     cli=${FUMA_CODEX_EXECUTABLE:?Нужен путь к Codex CLI}
     catalog=${FUMA_CODEX_CATALOG:?Нужен профиль Codex}
     [[ $cli == /* && -x $cli && $catalog == /* && -f $catalog ]] || exit 2
-    version=$("$cli" --version)
-    case "$version" in
-        'codex-cli 0.174.0'|'codex-cli 0.177.1') ;;
-        *) echo "Неподтверждённая версия Codex CLI" >&2; exit 2 ;;
-    esac
     cp "$catalog" "$app/Contents/Resources/Профиль-Codex.json"
-    echo "5d685fcc3958a9536f8a8d9998b45f8eb306ebb34965b25e130b7a4eb557995e  $app/Contents/Resources/Профиль-Codex.json" | shasum -c -
+    version=$(xcrun swift run --package-path "$repo/Прототипы/чистый-модельный-шаг" \
+        --scratch-path "$stage/profile-build" --jobs 3 FUMModelStepProbe codex-profile \
+        "$cli" "$app/Contents/Resources/Профиль-Codex.json")
     plutil -insert FUMACodexExecutable -string "$cli" "$app/Contents/Info.plist"
-    plutil -insert FUMACodexVersion -string "${version#codex-cli }" "$app/Contents/Info.plist"
+    plutil -insert FUMACodexVersion -string "$version" "$app/Contents/Info.plist"
 fi
 codesign --force --sign - --entitlements "$arm/../vz.plist" "$app"
 codesign --verify --strict "$app"

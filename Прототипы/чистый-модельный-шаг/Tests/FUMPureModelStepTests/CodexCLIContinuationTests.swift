@@ -188,3 +188,15 @@ private struct ContractInspectingTransport: ModelOnlyProcessTransport {
   let refusal = await #expect(throws: ModelStepContractError.self) { try await caller.complete(request) }
   #expect(refusal?.code == "provider_mismatch")
 }
+
+@Test func codexBuildAndRuntimeUseTheSameVersionBytes() throws {
+  for version in CodexCLIContinuation.Version.allCases {
+    let line = Data("codex-cli \(version.rawValue)\n".utf8)
+    #expect(try CodexCLIContinuation.Version.detect(line) == version)
+    for invalid in [line + line, Data(line.dropLast()), line + Data([0]), Data("codex-cli 99.0.0\n".utf8)] {
+      #expect(throws: CodexCLIContinuation.Failure.unsupportedVersion) {
+        try CodexCLIContinuation.Version.detect(invalid)
+      }
+    }
+  }
+}

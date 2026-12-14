@@ -13,7 +13,13 @@ public struct CodexCLIContinuation: Sendable {
     case process(ModelOnlyProcessOutcome)
   }
 
-  public enum Version: String, Sendable {
+  public enum Version: String, Sendable, CaseIterable {
+    static func detect(_ bytes: Data) throws -> Self {
+      guard let match = allCases.first(where: { bytes == Data("codex-cli \($0.rawValue)\n".utf8) })
+      else { throw Failure.unsupportedVersion }
+      return match
+    }
+
     case v0174 = "0.174.0"
     case v0177 = "0.177.1"
 
@@ -27,17 +33,41 @@ public struct CodexCLIContinuation: Sendable {
       executable: URL, environment: [String: String], transport: any ModelOnlyProcessTransport,
       timeoutMilliseconds: Int
     ) async throws {
+      guard try await Self.probe(executable: executable, environment: environment, transport: transport,
+                                 timeoutMilliseconds: timeoutMilliseconds) == self
+      else { throw Failure.unsupportedVersion }
+    }
+
+    fileprivate static func probe(
+      executable: URL, environment: [String: String], transport: any ModelOnlyProcessTransport,
+      timeoutMilliseconds: Int
+    ) async throws -> Self {
       let outcome = await transport.run(ModelOnlyProcessSpecification(
         executableURL: executable, arguments: ["--version"], environment: environment,
         maxOutputBytes: 512, timeoutMilliseconds: timeoutMilliseconds))
       guard case .completed(let bytes) = outcome else { throw Failure.process(outcome) }
-      guard bytes == Data("codex-cli \(rawValue)\n".utf8) else { throw Failure.unsupportedVersion }
+      return try detect(bytes)
     }
 
     var descriptor: ModelProviderIdentity {
       ModelProviderIdentity(kind: "codex-cli", id: "fum.codex-cli.model-only.v1",
                             model: "gpt-6.2-sol", runtime: "codex-cli/" + rawValue)
     }
+  }
+
+  private static var processEnvironment: [String: String] {
+    ProcessInfo.processInfo.environment.filter { ["HOME", "PATH", "TMPDIR", "CODEX_HOME"].contains($0.key) }
+  }
+
+  private static func checkCatalog(_ bytes: Data, expected: String) throws {
+    let digest = SHA256.hash(data: bytes).map { String(format: "%02x", $0) }.joined()
+    guard digest == expected else { throw Failure.unverifiedCatalog }
+  }
+
+  public static func buildProfile(executable: URL, catalog: Data) async throws -> Version {
+    try checkCatalog(catalog, expected: catalogSHA256)
+    return try await Version.probe(executable: executable, environment: processEnvironment,
+                                   transport: FoundationModelOnlyProcessTransport(), timeoutMilliseconds: 5000)
   }
 
   public static let descriptor = Version.v0174.descriptor
@@ -114,11 +144,8 @@ public struct CodexCLIContinuation: Sendable {
       (1...300_000).contains(timeoutMilliseconds)
     else { throw Failure.invalidLimits }
 
-    let digest = SHA256.hash(data: catalog).map { String(format: "%02x", $0) }.joined()
-    guard digest == expectedCatalogSHA256 else { throw Failure.unverifiedCatalog }
-
-    let allowedEnvironment = Set(["HOME", "PATH", "TMPDIR", "CODEX_HOME"])
-    let environment = ProcessInfo.processInfo.environment.filter { allowedEnvironment.contains($0.key) }
+    try Self.checkCatalog(catalog, expected: expectedCatalogSHA256)
+    let environment = Self.processEnvironment
     let configuredHome = environment["CODEX_HOME"].flatMap { $0.isEmpty ? nil : $0 }
     let userHome = environment["HOME"].flatMap { $0.isEmpty ? nil : $0 } ?? NSHomeDirectory()
     let codexHome = configuredHome ?? (userHome as NSString).appendingPathComponent(".codex")

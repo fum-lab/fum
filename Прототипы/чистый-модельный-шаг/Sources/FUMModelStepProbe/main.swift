@@ -25,10 +25,11 @@ private let fixture = """
 private func printUsage() {
   print(
     """
-    Использование: FUMModelStepProbe [fixture | stdin | (codex-prefix | codex-step) <путь-к-codex> <путь-к-каталогу> | --help]
+    Использование: FUMModelStepProbe [fixture | stdin | (codex-profile | codex-prefix | codex-step) <путь-к-codex> <путь-к-каталогу> | --help]
 
     Без аргументов или с fixture выполняет встроенную детерминированную фикстуру.
     stdin читает один JSON-запрос версии 1 из стандартного ввода.
+    codex-profile проверяет каталог и версию без вызова модели.
     codex-prefix читает префикс UTF-8 и записывает точные байты суффикса.
     codex-step читает один JSON-запрос версии 1 и выдаёт связанный с ним JSON-ответ.
     """
@@ -58,6 +59,16 @@ let arguments = Array(CommandLine.arguments.dropFirst())
 let input: Data
 
 switch arguments {
+case _ where arguments.count == 3 && arguments[0] == "codex-profile" && arguments.dropFirst().allSatisfy({ $0.hasPrefix("/") }):
+  do {
+    let version = try await CodexCLIContinuation.buildProfile(
+      executable: URL(fileURLWithPath: arguments[1]), catalog: Data(contentsOf: URL(fileURLWithPath: arguments[2])))
+    print(version.rawValue)
+    exit(0)
+  } catch {
+    write(Data("Проверка профиля Codex CLI не пройдена (\(error)).".utf8), to: .standardError)
+    exit(2)
+  }
 case [], ["fixture"]:
   input = Data(fixture.utf8)
 case ["stdin"]:
