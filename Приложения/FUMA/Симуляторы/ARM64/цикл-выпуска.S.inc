@@ -1,28 +1,35 @@
 #ifdef FUMA_CYCLE_DISK
     bl .LreadOperand
     cbnz w0, .Lfailure
-    // Секторы 8–15 уже пришли в составе первого запроса VirtIO.
+    // Секторы 8–15 и 24–31 уже пришли в составе первого запроса VirtIO.
 #ifdef FUMA_SEED_PROGRAM
     adr x9, .Lsector
-    mov x10, #(9216 / 8)
-1:  ldr x11, [x9], #8
-    cbnz x11, .Lfailure
-    subs x10, x10, #1
-    b.ne 1b
+    // Только первая страница программ может быть уже записана.
+    mov x10, #512
+    bl .LrequireBlank
+    add x9, x9, #4096
+    mov x10, #1024
+    bl .LrequireBlank
     adrp x0, .Lseed
     add x0, x0, :lo12:.Lseed
 #else
     adr x0, .Lsector
     add x0, x0, #4096
 #endif
-    // Отделяем проверяемую страницу от рабочего буфера устройства.
+    // Отделяем обе страницы от рабочего буфера устройства.
     adrp x22, .LprogramFrame
     add x22, x22, :lo12:.LprogramFrame
     mov x1, x22
     mov x2, #256
     bl .LpageCopyChunks
+#ifndef FUMA_SEED_PROGRAM
+    // Пропускаем резервные секторы кода и зазор до следующей страницы.
+    add x0, x0, #4096
+#endif
+    mov x2, #256
+    bl .LpageCopyChunks
     mov x0, x22
-    mov w1, #4096
+    mov w1, #8192
     bl .Lcrc32Bytes
     ldr w9, =FUMA_PROGRAM_CRC
     cmp w0, w9
@@ -32,10 +39,35 @@
     cmp w9, #1
     b.ne .Lfailure
 #ifdef FUMA_SEED_PROGRAM
+    adr x9, .Lsector
+    add x9, x9, #4096
+    ldr x10, [x9]
+    cbnz x10, 1f
+    mov x10, #512
+    bl .LrequireBlank
     mov x0, #8
     mov x1, x22
     mov w2, #4096
     bl .LpageWrite
+    mov w24, #5
+    b 3f
+1:  mov w24, #3
+    mov x10, #512
+    mov x11, x22
+2:  ldr x12, [x9], #8
+    ldr x13, [x11], #8
+    cmp x12, x13
+    b.ne .Lfailure
+    subs x10, x10, #1
+    b.ne 2b
+3:  mov x0, #24
+    add x1, x22, #4096
+    mov w2, #4096
+    bl .LpageWrite
+    adr x9, .Lavail
+    ldrh w9, [x9, #2]
+    cmp w9, w24
+    b.ne .Lfailure
 #endif
     adr x9, .LcycleIO
     stp x27, x28, [x9]
@@ -941,6 +973,14 @@
     mov w0, w11
     ret
 
+#ifdef FUMA_SEED_PROGRAM
+.LrequireBlank:
+    ldr x11, [x9], #8
+    cbnz x11, .Lfailure
+    subs x10, x10, #1
+    b.ne .LrequireBlank
+    ret
+#endif
 .Lobservations: .ascii ",0,0"
 .balign 4
 
@@ -963,8 +1003,9 @@
     .incbin FUMA_RECOVERY
     .incbin FUMA_SLOTS
     .incbin FUMA_PERMIT
-    .incbin FUMA_SPLIT
     .zero 4096 - (. - .Lseed)
+    .incbin FUMA_SPLIT
+    .zero 8192 - (. - .Lseed)
 #endif
 .section .bss.probe, "aw", %nobits
 .balign 4096
@@ -977,9 +1018,10 @@
 .Lslots: .space FUMA_SLOT_SIZE
 .Lpermit: .space FUMA_PERMIT_SIZE
 .LpermitEnd:
+    .space 4096 - (. - .LprogramFrame)
 .Lsplit: .space FUMA_SPLIT_SIZE
 .LsplitEnd:
-    .space 4096 - (. - .LprogramFrame)
+    .space 8192 - (. - .LprogramFrame)
 #else
 .Ltranslator:
     .incbin FUMA_CYCLE_GRAPH

@@ -28,16 +28,19 @@ for name in graph next recover slots permit split; do
     plutil -extract шаги.0.аргументы.граф json -o "$output/$name.fuma" "${!name}"
     printf -v "$name" '%s' "$output/$name.fuma"
 done
+cp "$split" "$output/delegation.page"
+[[ $(wc -c < "$output/delegation.page") -le 4096 ]]
+truncate -s 4096 "$output/delegation.page"
 for expected in начало обрыв-начало обрыв-диск диск отказ-начало отказ-диск пропуск запрет 10 11 расхождение; do
     if [[ $expected == отказ-начало ]]; then
         sed 's/0,1,16,17/0,0,16,17/' "$slots" > "$output/занято.fuma"
         slots="$output/занято.fuma"
     fi
     if [[ $expected == начало || $expected == отказ-начало ]]; then
-        cat "$graph" "$next" "$recover" "$slots" "$permit" "$split" > "$output/program.page"
+        cat "$graph" "$next" "$recover" "$slots" "$permit" > "$output/program.page"
         [[ $(wc -c < "$output/program.page") -le 4096 ]]
         truncate -s 4096 "$output/program.page"
-        crc=$(gzip -cn "$output/program.page" | tail -c 8 | od -An -tu4 -N4 | tr -d '[:space:]')
+        crc=$(cat "$output/program.page" "$output/delegation.page" | gzip -cn | tail -c 8 | od -An -tu4 -N4 | tr -d '[:space:]')
     fi
     extra=()
     control=-DFUMA_CYCLE_EXPECTED="$expected"
@@ -98,7 +101,16 @@ for expected in начало обрыв-начало обрыв-диск дис�
             dd if="$output/interrupted.raw" bs=512 skip="$((2+start/32))" count=1 2>/dev/null | cmp - <(head -c 512 /dev/zero)
             "$output/vz" --проверить-arm64 "$boot" "$disk" --запись > "$output/$start.out"
             printf 'FUMA:VZ:PSCI:OFF\n' | cmp - "$output/$start.out"
+            dd if="$disk" bs=4096 skip=3 count=1 2>/dev/null | cmp - "$output/delegation.page"
             dd if="$disk" bs=4096 skip=1 count=1 2>/dev/null | cmp - "$output/program.page"
+            if [[ $start == 0 ]]; then
+                truncate -s 1m "$output/one.raw"
+                dd if="$output/program.page" of="$output/one.raw" bs=4096 seek=1 conv=notrunc 2>/dev/null
+                "$output/vz" --проверить-arm64 "$boot" "$output/one.raw" --запись > "$output/one.out"
+                printf 'FUMA:VZ:PSCI:OFF\n' | cmp - "$output/one.out"
+                cmp "$disk" "$output/one.raw"
+                echo 'После обрыва между страницами восстановлен эталонный диск'
+            fi
             for ((k=start; k<start+32; k++)); do
                 byte=$((4*k))
                 printf "\\000$(printf '\\%03o' "$byte")\\000\\021\\300\\003\\137\\326"
@@ -138,7 +150,7 @@ for expected in начало обрыв-начало обрыв-диск дис�
             printf 'FUMA:VZ:PSCI:OFF\n' | cmp - "$output/intent.out"
             cmp "$disk" "$output/intent.raw"
             echo "По намерению восстановлены $((start+32)) версии"
-            offsets=(496 4096 0 1024 2048)
+            offsets=(496 4096 12288 0 1024 2048)
             if [[ $start == 32 ]]; then offsets=(512 1536 2560); fi
             for offset in "${offsets[@]}"; do
                 cp "$disk" "$output/bad.raw"
