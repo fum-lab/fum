@@ -94,8 +94,9 @@ final class ВидеоFUMOS: NSObject, NSApplicationDelegate, NSWindowDelegate {
         let конвейер = try await КомпозицияMetal.создать(gpu)
         let пути = [импорт.path, каталог.appendingPathComponent("guest.mp4").path,
                     каталог.appendingPathComponent("video.raw").path]
-        let диск = Bundle.main.bundleURL.deletingLastPathComponent().appendingPathComponent("live.raw")
-        let файл = try ДискРедактора(диск)
+        let диск = try ОчередьВвода.дискОкна(Bundle.main.bundleURL.deletingLastPathComponent(),
+                                           ресурсы: Bundle.main.bundleURL.appendingPathComponent("Contents"))
+        let файл = try ДискРедактора(диск, единый: true)
         носитель = файл
         конфигурация.storageDevices = [файл.устройство]
         let экран = VZVirtioGraphicsDeviceConfiguration()
@@ -103,7 +104,7 @@ final class ВидеоFUMOS: NSObject, NSApplicationDelegate, NSWindowDelegate {
         конфигурация.graphicsDevices = [экран]
         let размер = NSRect(x: 0, y: 0, width: 800, height: 570)
         let вид = Лист(frame: размер)
-        вид.события = try ОчередьВвода(диск: диск)
+        вид.события = try ОчередьВвода(диск: диск, создать: false, единый: true)
         let устройство = ПробаVirtIO.медиа(пути) { @Sendable [weak self] кадры, номер, текст, сектор, заголовок in
             Thread.sleep(forTimeInterval: 1.0 / 12)
             return DispatchQueue.main.sync {

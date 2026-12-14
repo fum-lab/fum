@@ -109,6 +109,39 @@ struct ПроверкаСнимков {
         return настройки
     }
 
+    static func проверитьОтказОкна(_ каталог: URL, _ ресурсы: URL) throws {
+        let стенд = каталог.appendingPathComponent("отказ-окна")
+        let сеанс = стенд.appendingPathComponent("FUMOS")
+        let старый = стенд.appendingPathComponent("live.raw")
+        try FileManager.default.createDirectory(at: стенд, withIntermediateDirectories: false)
+        defer { try? FileManager.default.removeItem(at: стенд) }
+        let основа = try Data(contentsOf: каталог.appendingPathComponent("live.raw"))
+        var битый = основа
+        битый[0] ^= 1
+        try битый.write(to: старый)
+        do {
+            _ = try ОчередьВвода.дискОкна(стенд, ресурсы: ресурсы)
+            throw Сбой.повтор
+        } catch CocoaError.fileReadCorruptFile {}
+        guard !FileManager.default.fileExists(atPath: сеанс.path),
+              try Data(contentsOf: старый) == битый else { throw Сбой.снимок }
+        try основа.write(to: старый)
+        try FileManager.default.createDirectory(at: сеанс, withIntermediateDirectories: false)
+        let диск = сеанс.appendingPathComponent("live.fumdisk")
+        for отсутствует in [true, false] {
+            if !отсутствует { try битый.write(to: диск) }
+            do {
+                let путь = try ОчередьВвода.дискОкна(стенд, ресурсы: ресурсы)
+                _ = try ДискРедактора(путь, единый: true)
+                throw Сбой.повтор
+            } catch CocoaError.fileReadCorruptFile {}
+            guard FileManager.default.fileExists(atPath: диск.path) != отсутствует,
+                  try Data(contentsOf: старый) == основа else { throw Сбой.снимок }
+        }
+        guard try Data(contentsOf: диск) == битый else { throw Сбой.снимок }
+        print("Окно отклонило неполный перенос и возврат к прежнему диску")
+    }
+
     private static let длинныйВвод = Array("ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuv".utf8)
 
     static func запуститьХост() async throws {
@@ -120,7 +153,8 @@ struct ПроверкаСнимков {
         let ввод = сохранено == 25 ? длинныйВвод : Array("ABC".utf8)
         let конец = UInt64(2 + 2 * ввод.count)
         let единый = CommandLine.arguments[7] == "1"
-        let диск = каталог.appendingPathComponent(единый ? "live.fumdisk" : "live.raw")
+        let диск = единый ? try ОчередьВвода.дискОкна(каталог, ресурсы: ресурсы)
+                           : каталог.appendingPathComponent("live.raw")
         let тесный = шаг == 1 && сохранено == 25 ? try Data(contentsOf: диск) : nil
         let файл = try ДискРедактора(диск, единый: единый)
         if let тесный {
@@ -184,11 +218,12 @@ struct ПроверкаСнимков {
         let стенд = каталог.appendingPathComponent("хост")
         try FileManager.default.createDirectory(at: стенд, withIntermediateDirectories: false)
         defer { try? FileManager.default.removeItem(at: стенд) }
-        let диск = стенд.appendingPathComponent(единый ? "live.fumdisk" : "live.raw")
+        let диск = стенд.appendingPathComponent("live.raw")
         let исходник = каталог.appendingPathComponent("live.raw")
         if единый {
             let основа = try Data(contentsOf: исходник)
-            try ДискРедактора.создатьЕдиный(диск, основа: основа)
+            if доРазрешения { try FileManager.default.copyItem(at: исходник, to: диск) }
+            let диск = try ОчередьВвода.дискОкна(стенд, ресурсы: ресурсы)
             do {
                 try ДискРедактора.создатьЕдиный(диск, основа: основа)
                 throw Сбой.повтор
@@ -198,11 +233,11 @@ struct ПроверкаСнимков {
         }
         for шаг in 0...2 {
             let единый = единый || (перенос && шаг > 0)
-            let сеанс = перенос && шаг > 0 ? стенд.appendingPathComponent("перенос") : стенд
+            let сеанс = единый ? стенд.appendingPathComponent("FUMOS") : стенд
             let диск = сеанс.appendingPathComponent(единый ? "live.fumdisk" : "live.raw")
             let процесс = Process()
             процесс.executableURL = Bundle.main.executableURL
-            процесс.arguments = ["--хост-vm", сеанс.path, ресурсы.path, String(шаг), доРазрешения ? "1" : "0", String(сохранено), единый ? "1" : "0"]
+            процесс.arguments = ["--хост-vm", стенд.path, ресурсы.path, String(шаг), доРазрешения ? "1" : "0", String(сохранено), единый ? "1" : "0"]
             try процесс.run()
             процесс.waitUntilExit()
             guard процесс.terminationReason == .exit, процесс.terminationStatus == (шаг == 0 ? (доРазрешения ? 72 : 71) : 0)
@@ -324,8 +359,8 @@ struct ПроверкаСнимков {
                 guard журнал.count == типы.count * 49,
                       типы.indices.allSatisfy({ журнал[$0 * 49] == типы[$0] }) else { throw Сбой.повтор }
                 if перенос {
-                    let цель = стенд.appendingPathComponent("перенос")
-                    let результат = try ОчередьВвода.снимок(остановленныйДиск: диск, каталог: цель, единый: true)
+                    let цель = стенд.appendingPathComponent("FUMOS")
+                    let результат = try ОчередьВвода.дискОкна(стенд, ресурсы: ресурсы)
                     guard результат.pathExtension == "fumdisk",
                           try FileManager.default.contentsOfDirectory(atPath: цель.path) == ["live.fumdisk"],
                           try Data(contentsOf: результат).prefix(данные.count) == данные,
@@ -394,6 +429,7 @@ struct ПроверкаСнимков {
         let каталог = URL(fileURLWithPath: CommandLine.arguments[1])
         let ресурсы = URL(fileURLWithPath: CommandLine.arguments[2])
         var диск = каталог.appendingPathComponent("live.raw")
+        try проверитьОтказОкна(каталог, ресурсы)
         for доРазрешения in [false, true] {
             try проверитьОбрывХоста(каталог, ресурсы, доРазрешения: доРазрешения,
                                     потерятьЗаписей: 0, перенос: true)

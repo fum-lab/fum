@@ -324,7 +324,47 @@ struct ОчередьВвода {
     }
 
 
-    // Вызывать после остановки VM. Публикуем оба файла одной операцией.
+    static func дискОкна(_ каталог: URL, ресурсы: URL) throws -> URL {
+        let сеанс = каталог.appendingPathComponent("FUMOS")
+        let диск = сеанс.appendingPathComponent("live.fumdisk")
+        let прежний = каталог.appendingPathComponent("live.raw")
+        func есть(_ путь: URL, тип: mode_t) throws -> Bool {
+            var сведения = stat()
+            if lstat(путь.path, &сведения) != 0 {
+                if errno == ENOENT { return false }
+                throw POSIXError(POSIXErrorCode(rawValue: errno) ?? .EIO)
+            }
+            guard сведения.st_mode & S_IFMT == тип, сведения.st_uid == geteuid() else {
+                throw CocoaError(.fileReadCorruptFile)
+            }
+            return true
+        }
+        // Каталог публикуется целиком. Его наличие исключает возврат к старой паре.
+        if try есть(сеанс, тип: S_IFDIR) {
+            guard try есть(диск, тип: S_IFREG) else { throw CocoaError(.fileReadCorruptFile) }
+            return диск
+        }
+        let естьДиск = try есть(прежний, тип: S_IFREG)
+        if try есть(прежний.appendingPathExtension("input"), тип: S_IFREG) {
+            guard естьДиск else { throw CocoaError(.fileReadCorruptFile) }
+            return try снимок(остановленныйДиск: прежний, каталог: сеанс, единый: true)
+        }
+        let основа = try Data(contentsOf: ресурсы.appendingPathComponent("Resources/seed.raw"))
+        guard основа.count == 4096 else { throw CocoaError(.fileReadCorruptFile) }
+        if естьДиск {
+            let fd = open(прежний.path, O_RDONLY | O_CLOEXEC | O_NOFOLLOW | O_EXLOCK | O_NONBLOCK)
+            guard fd >= 0 else { throw POSIXError(POSIXErrorCode(rawValue: errno) ?? .EIO) }
+            let файл = FileHandle(fileDescriptor: fd, closeOnDealloc: true)
+            guard try файл.read(upToCount: 4097) == основа else { throw CocoaError(.fileReadCorruptFile) }
+        }
+        return try опубликовать(сеанс, единый: true) { копия in
+            try основа.write(to: копия, options: .withoutOverwriting)
+            try FileManager.default.setAttributes([.posixPermissions: 0o600], ofItemAtPath: копия.path)
+            return ОчередьВвода()
+        }
+    }
+
+    // Вызывать после остановки VM. Публикуем каталог одной операцией.
     static func снимок(остановленныйДиск диск: URL, каталог: URL, единый: Bool = false) throws -> URL {
         let номер = open(диск.path, O_RDONLY | O_CLOEXEC | O_NOFOLLOW | O_EXLOCK | O_NONBLOCK)
         guard номер >= 0 else { throw POSIXError(POSIXErrorCode(rawValue: errno) ?? .EIO) }

@@ -70,7 +70,7 @@ cp "$graphs/"{transition.s,transition.bin} "$stage/"
 xcrun swiftc -parse-as-library -swift-version 6 -warnings-as-errors -D FUMA_MEDIA_EDITOR "$arm/ПодготовкаШрифта.swift" -o "$stage/font"
 "$stage/font" "$repo/Приложения/FUMA/Операторы/Шрифт/Ресурсы/Canada1500-Regular.ttf" "$stage/font.bin"
 cp "$graphs/canvas/transition.bin" "$stage/canvas/"
-cp "$graphs/seed.raw" "$stage/live.raw"
+cp "$graphs/seed.raw" "$app/Contents/Resources/seed.raw"
 case ${FUMA_MEDIA_CRC:-auto} in
     auto) crc_flag=-DFUMA_MEDIA_CRC_AUTO ;;
     hardware) crc_flag=-DFUMA_MEDIA_CRC_REQUIRED ;;
@@ -125,7 +125,7 @@ codesign --force --sign - --entitlements "$arm/../vz.plist" "$app"
 codesign --verify --strict "$app"
 if [[ ${FUMA_CHECK_SNAPSHOTS:-0} == 1 ]]; then
     mkdir "$stage/snapshots"
-    cp "$stage/live.raw" "$stage/snapshots/live.raw"
+    cp "$app/Contents/Resources/seed.raw" "$stage/snapshots/live.raw"
     xcrun swiftc -parse-as-library -swift-version 6 -strict-concurrency=complete -warnings-as-errors \
         -D FUMA_MEDIA_WINDOW "$table" "$arm/../VZ/Машина.swift" "$dir/КомпозицияMetal.swift" "$dir/ДискРедактора.swift" \
         "$dir/ПроверкаСнимков.swift" -o "$stage/check"
