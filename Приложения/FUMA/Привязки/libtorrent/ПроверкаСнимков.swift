@@ -836,6 +836,39 @@ struct ПроверкаСнимков {
             let эталон = каталог.appendingPathComponent("маска-стенда")
             if шаг == 1 { try маскаОтвета.write(to: эталон, options: .withoutOverwriting) }
             else { guard try Data(contentsOf: эталон) == маскаОтвета else { throw Сбой.повтор } }
+            if шаг == 2 {
+                let исходный = String(decoding: ввод, as: UTF8.self)
+                guard let результат = очередь.ответХолста else { throw Сбой.повтор }
+                for i in 0...4 {
+                    let копия = каталог.appendingPathComponent("контекст-\(i).fumdisk")
+                    try FileManager.default.copyItem(at: диск, to: копия)
+                    var ветка = try ОчередьВвода(диск: копия, единый: true)
+                    let клавиша = Data([2] + Array(repeating: 0, count: 7) + [65] + Array(repeating: 0, count: 7))
+                    let вводВетки = i == 2 ? ОчередьВвода.возврат(код: 36, сдвиг: true)! :
+                        i == 3 ? Data([5] + Array(repeating: 0, count: 7) + [42] + Array(repeating: 0, count: 7)) : клавиша
+                    guard ветка.подтвердить(конец, принято: конец), ветка.добавить(вводВетки),
+                          ветка.передать() == вводВетки, ветка.подтвердить(конец + 2, принято: конец + 2)
+                    else { throw Сбой.снимок }
+                    ветка = ОчередьВвода()
+                    ветка = try ОчередьВвода(диск: копия, единый: true)
+                    let новый = i == 4 ? "Иной запрос" : исходный + "A"
+                    guard ветка.подтвердить(конец + 2, принято: конец + 2),
+                          ветка.отметитьЗапрос(.init(граница: конец + 2, номер: i == 1 ? 1 : 0, текст: новый)),
+                          let данные = ветка.входХолста else { throw Сбой.снимок }
+                    let следующий = try ModelStepJSON.decodeRequest(данные)
+                    let сообщения = следующий.messages
+                    guard сообщения.map(\.role) == (i == 0 ? [.system, .user, .assistant, .user] : [.system, .user]),
+                          сообщения.last?.content == новый,
+                          i != 0 || (сообщения[1].content == исходный && сообщения[2].content == результат.output.content),
+                          следующий.invocationID != результат.invocationID,
+                          try ветка.история(вызов: следующий.invocationID) == .подготовлен(следующий)
+                    else {
+                        print("Ошибка контекста", i, сообщения.count)
+                        throw Сбой.повтор
+                    }
+                }
+                print("Контекст восстановлен", рисунок, 5)
+            }
             print("Холст гостя после ответа", шаг)
         }
         guard завершено, отправлено == (шаг == 1 ? ввод.count - сохранено : ввод.count - восстановлено) else { throw Сбой.повтор }

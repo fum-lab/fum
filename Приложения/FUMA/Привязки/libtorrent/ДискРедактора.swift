@@ -953,6 +953,7 @@ struct ОчередьВвода {
                       части.dropFirst(длина).allSatisfy({ $0 == 0 }) else { throw CocoaError(.fileReadCorruptFile) }
                 // В прежнем формате сохранялась только ссылка на лист.
                 запросИзЖурнала = true
+                безОтмены = true
                 листЗапроса = nil
                 входХолста = nil
                 выбран = false
@@ -973,7 +974,7 @@ struct ОчередьВвода {
             case 7:
                 guard единый else { throw CocoaError(.fileReadCorruptFile) }
                 резервКлавиши = данные
-            case 1: записи.append(данные)
+            case 1: принятьКлавишу(данные)
             case 2, 6:
                 guard !ожидается, !пуста, блок[0] == 2 || !естьОпора else {
                     throw CocoaError(.fileReadCorruptFile)
@@ -1207,7 +1208,7 @@ struct ОчередьВвода {
               группа.count == 1 || смещение != 0,
               группа.allSatisfy({ $0.count == 16 }),
               сохранить(1, последняя, перед: группа.dropLast()) else { return false }
-        записи.append(contentsOf: группа)
+        for запись in группа { принятьКлавишу(запись) }
         return true
     }
 
@@ -1295,6 +1296,15 @@ struct ОчередьВвода {
     }
 
     private var запросИзЖурнала = false
+    // Один и тот же переход для живого ввода и воспроизведения журнала.
+    private var безОтмены = false
+    private mutating func принятьКлавишу(_ данные: Data) {
+        записи.append(данные)
+        if данные.first != 2 && !(данные.first == 6 && данные[данные.startIndex + 8] == 0) {
+            безОтмены = false
+        }
+    }
+
     private var листЗапроса: ПробаVirtIO.ЛистГостя?
 
     func пакетХолста(для лист: ПробаVirtIO.ЛистГостя) -> Data? {
@@ -1415,9 +1425,20 @@ struct ОчередьВвода {
         guard смещение != 0, !восстановить, !ожидается, пуста,
               лист.граница == принятоРанее, лист.граница == граница,
               лист.граница > границаЗапроса, лист.номер < 7, !лист.текст.isEmpty else { return false }
+        var сообщения = [ModelMessage(role: .system, content: ИнструкцияХолста.рисунок)]
+        if let ранее = листЗапроса, let ответ = ответХолста, !ответ.output.content.isEmpty {
+            var индекс = ранее.номер == лист.номер ? 1 : 0
+            if лист.текст.utf8.count > ранее.текст.utf8.count && лист.текст.utf8.starts(with: ранее.текст.utf8) { индекс |= 2 }
+            if безОтмены { индекс |= 4 }
+            if ответ.provider == провайдер { индекс |= 8 }
+            if контекстУточнения[индекс] == 1 {
+                сообщения.append(.init(role: .user, content: ранее.текст))
+                сообщения.append(.init(role: .assistant, content: ответ.output.content))
+            }
+        }
+        сообщения.append(.init(role: .user, content: лист.текст))
         let запрос = ModelStepRequest(schemaVersion: 1, invocationID: UUID().uuidString.lowercased(),
-            provider: провайдер,
-            messages: [.init(role: .system, content: ИнструкцияХолста.рисунок), .init(role: .user, content: лист.текст)],
+            provider: провайдер, messages: сообщения,
             responseFormat: "text", limits: .init(maxOutputBytes: 4096, timeoutMilliseconds: 60_000),
             capabilities: .init(tools: false, files: false, network: false))
         guard let байты = try? ModelStepJSON.encodeRequest(запрос),
@@ -1429,6 +1450,7 @@ struct ОчередьВвода {
         вызовНачат = false
         ответХолста = nil
         запросИзЖурнала = false
+        безОтмены = true
         листЗапроса = лист
         границаЗапроса = лист.граница
         return true
