@@ -64,6 +64,16 @@ byte_table() {
 }
 byte_table page позиция-страницы-ввода .LmediaInputNext '(i+1)%256'
 byte_table frame допуск-кадра-снимка .LmediaFrameAdmission 'i<12'
+compile_decision resume продолжить-кадр-снимка
+{
+    echo '.LmediaResumeFrame:'
+    for ((i=0;i<24;i++)); do
+        check_decision resume продолжить-кадр-снимка "[$((i%12)),$((i/12))]" "$((i<12 ? 0 : i-12))" '.byte %d\n'
+    done
+    echo '.balign 8'
+    echo '.LmediaMovieDigest:'
+    shasum -a 256 "$video" | awk '{for(i=1;i<=64;i+=2) print ".byte 0x" substr($1,i,2)}'
+} >> "$stage/admission.inc"
 scratch=$stage
 output=$stage
 source_dir="$arm"

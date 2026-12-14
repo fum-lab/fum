@@ -283,6 +283,20 @@
 1:  ldrb w11, [x20, #471]
     cmp x21, #1
     csel w11, wzr, w11, eq
+    // Другая запись видео не отменяет лист. Вторую половину таблицы
+    // продолжения FUMA выбираем только при полном совпадении SHA-256.
+    adr x10, .LmediaMovieDigest
+    add x12, x20, #472
+    mov x13, #32
+2:  sub x13, x13, #8
+    ldr x14, [x10, x13]
+    ldr x15, [x12, x13]
+    cmp x14, x15
+    b.ne 3f
+    cbnz x13, 2b
+    add w11, w11, #12
+3:  adr x10, .LmediaResumeFrame
+    ldrb w11, [x10, x11]
     adr x10, .LinputRequest
     strb w11, [x10, #9]
     adr x10, .LmediaNext
@@ -524,6 +538,13 @@
     ldrb w12, [x10, #9]
     adr x10, .Lsector
     strb w12, [x10, #471]
+    adr x11, .LmediaMovieDigest
+    add x10, x10, #472
+    mov x12, #32
+1:  subs x12, x12, #8
+    ldr x13, [x11, x12]
+    str x13, [x10, x12]
+    b.ne 1b
     mov x15, #2
     adr x11, .LmediaPrevious
 .LmediaWriteCopy:

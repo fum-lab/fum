@@ -317,7 +317,8 @@ struct ПроверкаСнимков {
         var завершено = false
         let устройство = ПробаVirtIO.медиа([ресурсы.appendingPathComponent("MacOS/import").path,
                                               имя + ".mp4", имя + ".raw"]) { _, кадр, _, сектор, заголовок in
-            let ожидаемыйКадр = ([0, сохранено, ввод.count][шаг] + отправлено) % 12
+            let смена = единый && шаг == 2 && сохранено == 0 && доРазрешения
+            let ожидаемыйКадр = смена ? 0 : ([0, сохранено, ввод.count][шаг] + отправлено) % 12
             guard кадр == ожидаемыйКадр else {
                 print("Ошибка кадра после запуска", шаг, кадр, "ожидался", ожидаемыйКадр)
                 return Data(count: 512)
@@ -380,6 +381,20 @@ struct ПроверкаСнимков {
                 try Data([42]).write(to: новая.appendingPathComponent("live.raw"))
             }
             let диск = сеанс.appendingPathComponent(единый ? "live.fumdisk" : "live.raw")
+            if единый && шаг == 2 && сохранено == 0 && доРазрешения {
+                // Последний снимок ABC принадлежит другому ролику, предыдущая копия — текущему.
+                let файл = try FileHandle(forUpdating: диск)
+                try файл.seek(toOffset: 7 * 512)
+                guard var запись = try файл.read(upToCount: 512), запись.count == 512 else { throw Сбой.снимок }
+                запись[503] ^= 1
+                запись.resetBytes(in: 20..<24)
+                let сумма = запись.withUnsafeBytes { UInt32(crc32(0, $0.bindMemory(to: UInt8.self).baseAddress, 512)) }
+                withUnsafeBytes(of: сумма.littleEndian) { запись.replaceSubrange(20..<24, with: $0) }
+                try файл.seek(toOffset: 7 * 512)
+                try файл.write(contentsOf: запись)
+                try файл.synchronize()
+                try файл.close()
+            }
             let процесс = Process()
             процесс.executableURL = Bundle.main.executableURL
             процесс.arguments = ["--хост-vm", стенд.path, ресурсы.path, String(шаг), доРазрешения ? "1" : "0", String(сохранено), единый ? "1" : "0"]
@@ -406,6 +421,11 @@ struct ПроверкаСнимков {
                 for j in 0...1 {
                     let p = (2 * i + j) * 512
                     try проверитьЗаголовок(данные, p, j == 0 ? 2 : 1)
+                    if !(единый && шаг == 2 && сохранено == 0 && доРазрешения && p == 7 * 512) {
+                        let сумма = данные[(p+472)..<(p+504)].map { String(format: "%02x", $0) }.joined()
+                        guard сумма == "ee8d62314134bad16c8a7d660171d7ccdad1198ddeb58be5ca781efe6273047e"
+                        else { throw Сбой.снимок }
+                    }
                     guard данные[p+471] == i % 12 else {
                         print("Ошибка кадра снимка", i, j, данные[p+471])
                         throw Сбой.снимок
