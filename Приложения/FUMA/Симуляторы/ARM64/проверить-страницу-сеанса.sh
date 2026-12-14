@@ -161,6 +161,44 @@ check_root() {
     ' < "$1")
     check_graph "$graph" "$data" "$2" "${FUMA_ROOT_SWIFT:-}" > "$1.root"
 }
+make_third() {
+    /usr/bin/perl -MCompress::Raw::Zlib=crc32 -e '
+        local $/; my $d=<STDIN>;
+        my ($file,$n,$phase,$suffix)=@ARGV;
+        my $editor=defined $suffix;
+        $suffix //= "third";
+        my $size=length($suffix);
+        die unless $size>0 && $size<=456;
+        my $bank=4096*($n-2);
+        die unless length($d)==58*512+2*$bank;
+        $d.="\0"x$bank;
+        substr($d,4,4)=pack("V",7);
+        substr($d,32,4)=pack("V",$phase);
+        substr($d,44,4)=pack("V",6);
+        substr($d,52,4+$size)=pack("V",$size).$suffix;
+        print $d;
+        my $c=substr($d,1024,508);
+        my ($len,$reserve)=unpack("V2",substr($c,168,8));
+        die unless $len==($editor ? 17 : 4);
+        my $i=$n-1-$reserve;
+        my $src=58*512+$bank+4096*($i-2);
+        my $page=substr($d,$src,4096);
+        die unless $editor || substr($page,0,3) eq "M\0\xff";
+        substr($page,$len-1,$size)=$suffix;
+        substr($d,$src+$bank,4096)=$page;
+        substr($c,0,8)=pack("V2",3,24);
+        substr($c,28+4*$i,4)=pack("V",crc32($page));
+        substr($c,168,4)=pack("V",$len+$size);
+        substr($c,176,4)=pack("V",1<<($i-2));
+        substr($d,1536,512)=$c.pack("V",crc32($c)) if $phase==3;
+        open my $f,">:raw","$file.expected" or die;
+        print $f $d; close $f or die;
+        substr($d,32,16)=pack("V4",0,0,1,0);
+        substr($d,8192,4096)=$page if !$reserve && $phase==3;
+        open $f,">:raw","$file.cold" or die;
+        print $f $d; close $f or die;
+    ' "$@" > "$1"
+}
 verify_publication() {
     local trial=$1 phase=$2 images=$3
     "$images/vz" --проверить-arm64 "$images/vz-paging-fumos-session.Image" "$trial" --запись |
@@ -215,6 +253,48 @@ if [[ ${4:-} == --редактор ]]; then
         trial="$3/ввод-$phase.raw"
         make_publication "$trial" "$phase" editor 21 < "$3/очередь.raw"
         verify_publication "$trial" "$phase" "$2"
+    done
+    # На стенде один источник и одно событие. Читаем ответ гостя после холодной загрузки.
+    editor_step() {
+        local data accepted
+        data=$(perl -0777 -ne '
+            my ($kind,$code)=unpack("Q<Q<",substr($_,8192,16));
+            die unless $kind==2;
+            my $saved=substr($_,8208,4080);
+            $saved =~ s/\0+$//;
+            # Последний снимок тестового журнала в странице 18, сектор 149.
+            my $p=substr($_,(58+16*8+5)*512,512);
+            die unless unpack("V",substr($p,12,4))==149;
+            my $text=substr($p,25,ord(substr($p,24,1)));
+            print "$code\n$text\n$saved\n";
+        ' "$1" | jq -Rsc 'split("\n") | {"событие":{"начало":[1,0],"код":(.[0]|tonumber)},
+            "память":(if .[2]=="" then {"текст":.[1],"начало":(.[1]|length),"конец":(.[1]|length),"номер":0}
+                    else (.[2]|fromjson) end)} | ."позиция"=[1,."память"."номер"]')
+        accepted=$("$probe" исполнить --определение "$root/fuma/packages/обратная-связь/принять-событие.json" --вход текст <<< "$data" |
+            jq -ec '."результат"."значение"|fromjson')
+        if [[ $(jq -r '."запись"==null' <<< "$accepted") == true ]]; then
+            [[ $2 == skip ]] || return 1
+            jq -c '."память"' <<< "$data"
+            return
+        fi
+        [[ $2 == apply ]] || return 1
+        jq -c --argjson a "$accepted" '{"память":."память","назначение":{"номер":$a."позиция"[1],
+            "действие":{"операция":"вставить","текст":([$a."запись"."код"]|implode)}}}' <<< "$data" |
+            "$probe" исполнить --определение "$root/fuma/packages/текстовый-буфер/переход.json" --вход текст |
+            jq -ec '."результат"."значение"|fromjson|select(."изменилось")|."память"'
+    }
+    result=$(editor_step "$3/ввод-3.raw" apply)
+    size=$(printf %s "$result" | wc -c | tr -d " ")
+    append_end "[21,0,17,$size]" "$((81936+size))"
+    jq -e '."номер"==1 and ."начало"==59 and ."конец"==59 and ."текст"==("ZBCDEFGHIJKLMNOP"+("Q"*40)+"RST")' <<< "$result" >/dev/null
+    for phase in 4 3; do
+        trial="$3/результат-$phase.raw"
+        make_third "$trial" 21 "$phase" "$result" < "$3/ввод-3.raw"
+        verify_publication "$trial" "$phase" "$2" 1
+        action=apply
+        if [[ $phase == 3 ]]; then action=skip; fi
+        resumed=$(editor_step "$trial" "$action")
+        [[ $resumed == "$result" ]]
     done
     # Независимая побайтная проверка каждой пары.
     for ((i=0; i<20; i+=2)); do
@@ -422,38 +502,7 @@ if [[ $# == 4 ]]; then
       for layout in split reserve; do
         for phase in 4 3; do
             trial="$3/третье-$count-$layout-$phase.raw"
-            /usr/bin/perl -MCompress::Raw::Zlib=crc32 -e '
-                local $/; my $d=<STDIN>;
-                my ($file,$n,$phase)=@ARGV;
-                my $bank=4096*($n-2);
-                die unless length($d)==58*512+2*$bank;
-                $d.="\0"x$bank;
-                substr($d,4,4)=pack("V",7);
-                substr($d,32,4)=pack("V",$phase);
-                substr($d,44,4)=pack("V",6);
-                substr($d,52,9)=pack("V",5)."third";
-                print $d;
-                my $c=substr($d,1024,508);
-                my ($len,$reserve)=unpack("V2",substr($c,168,8));
-                die unless $len==4;
-                my $i=$n-1-$reserve;
-                my $src=58*512+$bank+4096*($i-2);
-                my $page=substr($d,$src,4096);
-                die unless substr($page,0,3) eq "M\0\xff";
-                substr($page,3,5)="third";
-                substr($d,$src+$bank,4096)=$page;
-                substr($c,0,8)=pack("V2",3,24);
-                substr($c,28+4*$i,4)=pack("V",crc32($page));
-                substr($c,168,4)=pack("V",9);
-                substr($c,176,4)=pack("V",1<<($i-2));
-                substr($d,1536,512)=$c.pack("V",crc32($c)) if $phase==3;
-                open my $f,">:raw","$file.expected" or die;
-                print $f $d; close $f or die;
-                substr($d,32,16)=pack("V4",0,0,1,0);
-                substr($d,8192,4096)=$page if !$reserve && $phase==3;
-                open $f,">:raw","$file.cold" or die;
-                print $f $d; close $f or die;
-            ' "$trial" "$count" "$phase" < "$3/запись-$count-3-$layout.raw" > "$trial"
+            make_third "$trial" "$count" "$phase" < "$3/запись-$count-3-$layout.raw"
             verify_publication "$trial" "$phase" "$2" 1
             if [[ $phase == 3 && $layout == split ]]; then
                 bad="$trial.bad"
