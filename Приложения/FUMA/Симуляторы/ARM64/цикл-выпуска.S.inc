@@ -297,7 +297,7 @@
     and w9, w0, #1
     orr w9, w9, w0, lsr #3
     cmp w9, w21
-    b.ne .Lfailure
+    b.ne .LrejectSlot
     tst w0, #14
     b.ne .Lfailure
     mov w26, w0
@@ -353,6 +353,16 @@
 #ifdef FUMA_CYCLE_DISK
 .balign 8
 .LcycleIO: .zero 24
+.LrejectSlot:
+#ifdef FUMA_EXPECT_OCCUPIED
+    // Контрольный образ подтверждает только отказ для пары (1, 0).
+    cmp w21, #1
+    b.ne .Lfailure
+    cbnz w0, .Lfailure
+    b .Lstop
+#else
+    b .Lfailure
+#endif
 // Вход — одна цифра в w21, ответ — целое от 0 до 99.
 .Ldecision:
     str x30, [sp, #-16]!

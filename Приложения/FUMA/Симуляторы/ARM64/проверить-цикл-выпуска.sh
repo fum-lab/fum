@@ -21,18 +21,24 @@ codesign --sign - --entitlements "$source_dir/../vz.plist" "$output/vz"
 next="$(dirname "$graph")/следующая-сумма.fuma"
 recover="$(dirname "$graph")/восстановить-публикацию.fuma"
 slots="$(dirname "$graph")/сектор-кода.fuma"
-cat "$graph" "$next" "$recover" "$slots" > "$output/program.page"
-[[ $(wc -c < "$output/program.page") -le 4096 ]]
-truncate -s 4096 "$output/program.page"
-# Первые четыре байта хвоста gzip содержат CRC32 исходных данных.
-crc=$(gzip -cn "$output/program.page" | tail -c 8 | od -An -tu4 -N4 | tr -d '[:space:]')
-for expected in начало обрыв-начало обрыв-диск диск 10 11 расхождение; do
+for expected in начало обрыв-начало обрыв-диск диск отказ-начало отказ-диск 10 11 расхождение; do
+    if [[ $expected == отказ-начало ]]; then
+        sed 's/0,1,16,17/0,0,16,17/' "$slots" > "$output/занято.fuma"
+        slots="$output/занято.fuma"
+    fi
+    if [[ $expected == начало || $expected == отказ-начало ]]; then
+        cat "$graph" "$next" "$recover" "$slots" > "$output/program.page"
+        [[ $(wc -c < "$output/program.page") -le 4096 ]]
+        truncate -s 4096 "$output/program.page"
+        crc=$(gzip -cn "$output/program.page" | tail -c 8 | od -An -tu4 -N4 | tr -d '[:space:]')
+    fi
     extra=()
     control=-DFUMA_CYCLE_EXPECTED="$expected"
     if [[ $expected == *диск || $expected == *начало ]]; then
         extra+=("-DFUMA_SLOT_SIZE=$(wc -c < "$slots" | tr -d ' ')" "-DFUMA_RECOVERY_SIZE=$(wc -c < "$recover" | tr -d ' ')" "-DFUMA_PROGRAM_CRC=$crc" "-DFUMA_TRANSLATOR_SIZE=$(wc -c < "$graph" | tr -d ' ')" "-DFUMA_NEXT_SIZE=$(wc -c < "$next" | tr -d ' ')")
         if [[ $expected == *начало ]]; then extra+=("-DFUMA_SLOTS=\"$slots\"" -DFUMA_SEED_PROGRAM "-DFUMA_RECOVERY=\"$recover\""); fi
         if [[ $expected == обрыв-* ]]; then extra+=(-DFUMA_BREAK_AFTER_DATA); fi
+        if [[ $expected == отказ-диск ]]; then extra+=(-DFUMA_EXPECT_OCCUPIED); fi
         control=-DFUMA_CYCLE_EXPECTED=10
         extra+=(-DFUMA_CYCLE_DISK -DFUMA_BLK_FLUSH_REQUIRED)
     elif [[ $expected == расхождение ]]; then
@@ -48,7 +54,19 @@ for expected in начало обрыв-начало обрыв-диск дис�
         "$control" -c "$source_dir/загрузка.S" -o "$output/vz-evaluator-boot.o"
     source "$output/link.sh"
     mv "$image" "$output/$expected.Image"
-    if [[ $expected == начало || $expected == обрыв-* ]]; then continue; fi
+    if [[ $expected == *начало || $expected == обрыв-* ]]; then continue; fi
+    if [[ $expected == отказ-диск ]]; then
+        truncate -s 1m "$output/occupied.raw"
+        "$output/vz" --проверить-arm64 "$output/отказ-начало.Image" "$output/occupied.raw" --запись > "$output/seed.out"
+        printf 'FUMA:VZ:PSCI:OFF\n' | cmp - "$output/seed.out"
+        head -c 512 "$output/occupied.raw" | cmp - <(head -c 512 "$output/expected.bin")
+        cp "$output/occupied.raw" "$output/before.raw"
+        "$output/vz" --проверить-arm64 "$output/$expected.Image" "$output/occupied.raw" --запись > "$output/occupied.out"
+        printf 'FUMA:VZ:PSCI:OFF\n' | cmp - "$output/occupied.out"
+        cmp "$output/occupied.raw" "$output/before.raw"
+        echo 'Гость отклонил повторный выбор сектора 0 до записи намерения'
+        continue
+    fi
     if [[ $expected == диск ]]; then
         disk="$output/cycle.raw"
         truncate -s 1m "$disk"
