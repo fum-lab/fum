@@ -32,7 +32,45 @@ final class ДискРедактора {
     static var разделВвода: UInt64 { 4096 + выдачаРедактора[1] }
     private static let формат = Data("FUMOSIN1".utf8)
 
+    // Только явное создание из начальной страницы. Существующий диск не заменяем.
+    static func создатьЕдиный(_ путь: URL, основа: Data) throws {
+        guard путь.pathExtension == "fumdisk", основа.count == 4096 else {
+            throw CocoaError(.fileWriteInvalidFileName)
+        }
+        let временный = путь.deletingLastPathComponent().appendingPathComponent(".fum-" + UUID().uuidString)
+        let fd = open(временный.path, O_WRONLY | O_CREAT | O_EXCL | O_CLOEXEC, 0o600)
+        guard fd >= 0 else { throw POSIXError(POSIXErrorCode(rawValue: errno) ?? .EIO) }
+        let файл = FileHandle(fileDescriptor: fd, closeOnDealloc: true)
+        var готов = false
+        defer { if !готов { unlink(временный.path) } }
+        try файл.write(contentsOf: основа)
+        try добавитьРаздел(файл)
+        try файл.synchronize()
+        try файл.close()
+        guard renamex_np(временный.path, путь.path, UInt32(RENAME_EXCL)) == 0 else {
+            throw POSIXError(POSIXErrorCode(rawValue: errno) ?? .EIO)
+        }
+        готов = true
+    }
+
+    fileprivate static func добавитьРаздел(_ файл: FileHandle) throws {
+        let длина = try файл.seekToEnd()
+        guard длина >= 4096, длина % 4096 == 0, длина <= разделВвода else {
+            throw CocoaError(.fileReadCorruptFile)
+        }
+        var страница = формат + Data(UUID().uuidString.utf8)
+        страница.count = 4064
+        страница.append(contentsOf: SHA256.hash(data: страница))
+        try файл.seek(toOffset: разделВвода)
+        try файл.write(contentsOf: страница)
+        try файл.truncate(atOffset: разделВвода + 8192)
+    }
+
     static func опора(_ файл: FileHandle) throws -> Data {
+        let размер = try файл.seekToEnd()
+        guard размер >= разделВвода + 8192, размер % 4096 == 0 else {
+            throw CocoaError(.fileReadCorruptFile)
+        }
         try файл.seek(toOffset: разделВвода)
         guard let страница = try файл.read(upToCount: 4096), страница.count == 4096,
               страница.prefix(8) == формат,
@@ -54,15 +92,6 @@ final class ДискРедактора {
         if единый {
             guard !FileManager.default.fileExists(atPath: путь.appendingPathExtension("input").path)
             else { throw CocoaError(.fileReadCorruptFile) }
-            if размер == 4096 {
-                var страница = Self.формат + Data(UUID().uuidString.utf8)
-                страница.count = 4064
-                страница.append(contentsOf: SHA256.hash(data: страница))
-                try файл.seek(toOffset: Self.разделВвода)
-                try файл.write(contentsOf: страница)
-                try файл.truncate(atOffset: Self.разделВвода + 8192)
-                try файл.synchronize()
-            }
             _ = try Self.опора(файл)
             размер = Self.разделВвода
         }
@@ -251,14 +280,14 @@ struct ОчередьВвода {
 
 
     // Вызывать после остановки VM. Публикуем оба файла одной операцией.
-    static func снимок(остановленныйДиск диск: URL, каталог: URL) throws -> URL {
+    static func снимок(остановленныйДиск диск: URL, каталог: URL, единый: Bool = false) throws -> URL {
         let номер = open(диск.path, O_RDONLY | O_CLOEXEC | O_NOFOLLOW | O_EXLOCK | O_NONBLOCK)
         guard номер >= 0 else { throw POSIXError(POSIXErrorCode(rawValue: errno) ?? .EIO) }
         defer { close(номер) }
         let источник = try ОчередьВвода(диск: диск, создать: false)
         defer { withExtendedLifetime(источник) {} }
         guard источник.началоРешения.isEmpty else { throw CocoaError(.fileReadCorruptFile) }
-        return try опубликовать(каталог) { копия in
+        return try опубликовать(каталог, единый: единый) { копия in
             try FileManager.default.copyItem(at: диск, to: копия)
             let файл = try FileHandle(forUpdating: копия)
             try файл.synchronize()
@@ -267,16 +296,23 @@ struct ОчередьВвода {
         }
     }
 
-    private static func опубликовать(_ каталог: URL, подготовить: (URL) throws -> ОчередьВвода) throws -> URL {
+    private static func опубликовать(_ каталог: URL, единый: Bool = false, подготовить: (URL) throws -> ОчередьВвода) throws -> URL {
         let временный = каталог.deletingLastPathComponent().appendingPathComponent(".fum-" + UUID().uuidString)
         let менеджер = FileManager.default
         try менеджер.createDirectory(at: временный, withIntermediateDirectories: false,
                                     attributes: [.posixPermissions: 0o700])
         var опубликовано = false
         defer { if !опубликовано { try? менеджер.removeItem(at: временный) } }
-        let копия = временный.appendingPathComponent("live.raw")
+        let имя = единый ? "live.fumdisk" : "live.raw"
+        let копия = временный.appendingPathComponent(имя)
         let источник = try подготовить(копия)
-        var новая = try ОчередьВвода(диск: копия)
+        if единый {
+            let файл = try FileHandle(forUpdating: копия)
+            try ДискРедактора.добавитьРаздел(файл)
+            try файл.synchronize()
+            try файл.close()
+        }
+        var новая = try ОчередьВвода(диск: копия, единый: единый)
         for запись in источник.записи {
             guard новая.добавить(запись) else { throw CocoaError(.fileWriteUnknown) }
         }
@@ -287,7 +323,8 @@ struct ОчередьВвода {
         }
         try новая.журнал?.synchronize()
         try новая.журнал?.close()
-        let проверка = try ОчередьВвода(диск: копия, создать: false)
+        try новая.владелец?.close()
+        let проверка = try ОчередьВвода(диск: копия, создать: false, единый: единый)
         guard проверка.записи == источник.записи, проверка.ожидается == источник.ожидается,
               проверка.граница == источник.граница,
               !источник.ожидается || проверка.принятоРанее == источник.принятоРанее
@@ -296,7 +333,7 @@ struct ОчередьВвода {
             throw POSIXError(POSIXErrorCode(rawValue: errno) ?? .EIO)
         }
         опубликовано = true
-        return каталог.appendingPathComponent("live.raw")
+        return каталог.appendingPathComponent(имя)
     }
 
     // Независимая от длины файла отметка последнего разрешённого намерения.
