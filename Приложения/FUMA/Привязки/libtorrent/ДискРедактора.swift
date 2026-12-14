@@ -2,6 +2,28 @@ import CryptoKit
 import Foundation
 import Virtualization
 
+// Часы адаптера определяют только наступление срока. Кадр выбирает гость.
+struct ТактВидео {
+    private var срок: DispatchTime?
+
+    mutating func ожидание(ввод: Bool, сейчас: DispatchTime = .now()) -> DispatchTime {
+        if срок == nil { срок = сейчас + .nanoseconds(1_000_000_000 / 12) }
+        return ввод ? сейчас : срок ?? сейчас
+    }
+
+    mutating func ответ(_ пакет: Data?, завершение: Bool, сейчас: DispatchTime = .now()) -> Data {
+        if var пакет, let срок, сейчас < срок {
+            пакет[3] = 1
+            return пакет
+        }
+        срок = nil
+        if let пакет { return пакет }
+        var ответ = Data(count: 512)
+        ответ[0] = завершение ? 0 : 255
+        return ответ
+    }
+}
+
 // Среда предоставляет гостю разреженный резерв перед подключением VirtIO.
 final class ДискРедактора {
     let устройство: VZVirtioBlockDeviceConfiguration

@@ -21,11 +21,17 @@ private final class Лист: NSView {
         super.viewDidChangeBackingProperties()
         обновитьРазмер()
     }
+    let пробуждение = DispatchSemaphore(value: 0)
+    var такт = ТактВидео()
     var завершение = false
     var события = ОчередьВвода()
     override var acceptsFirstResponder: Bool { true }
     override func keyDown(with event: NSEvent) {
-        defer { if события.сбой { window?.title = "FUMA — ошибка записи ввода" } }
+        let пусто = события.пуста
+        defer {
+            if пусто && !события.пуста { пробуждение.signal() }
+            if события.сбой { window?.title = "FUMA — ошибка записи ввода" }
+        }
         guard !завершение, event.modifierFlags.intersection([.command, .control]).isEmpty else { return }
         if event.keyCode == 51 {
             события.добавить(Data([5] + Array(repeating: 0, count: 7) + [42] + Array(repeating: 0, count: 7)))
@@ -108,28 +114,37 @@ final class ВидеоFUMOS: NSObject, NSApplicationDelegate, NSWindowDelegate {
         let размер = NSRect(x: 0, y: 0, width: 800, height: 570)
         let вид = Лист(frame: размер)
         вид.события = try ОчередьВвода(диск: диск, создать: false, единый: true)
+        let сигнал = вид.пробуждение
         let устройство = ПробаVirtIO.медиа(пути) { @Sendable [weak self] кадры, номер, текст, сектор, заголовок in
-            Thread.sleep(forTimeInterval: 1.0 / 12)
-            return DispatchQueue.main.sync {
+            enum Ожидание { case выход, сбой, срок(DispatchTime) }
+            let ожидание: Ожидание = DispatchQueue.main.sync {
                 guard вид.события.подтвердитьГостя(сектор, заголовок: заголовок) else {
                     self?.окно?.title = "FUMA — сохранение ввода не подтверждено"
-                    return Data(repeating: 0, count: 512)
+                    return .выход
                 }
-                if вид.завершение && вид.события.пуста { return Data(repeating: 0, count: 512) }
+                if вид.завершение && вид.события.пуста { return .выход }
                 guard let полотно = self?.слой.nextDrawable(), let команда = очередь.makeCommandBuffer(),
                       let код = команда.makeComputeCommandEncoder(),
                       let маска = текст.withUnsafeBytes({ gpu.makeBuffer(bytes: $0.baseAddress!, length: $0.count) }),
                       let данные = кадры.withUnsafeBytes({ адрес in
                           gpu.makeBuffer(bytes: адрес.baseAddress!.advanced(by: номер * 1228800),
                                          length: 1228800, options: .storageModeShared)
-                      }) else { return nil }
+                      }) else { return .сбой }
                 КомпозицияMetal.наложить(код, конвейер, данные, маска, полотно.texture)
                 команда.present(полотно)
                 команда.commit()
-                if let пакет = вид.события.передатьСтраницу() { return пакет }
-                var ответ = Data(repeating: 0, count: 512)
-                ответ[0] = вид.завершение ? 0 : 255
-                return ответ
+                // На главном потоке снимаем прежний сигнал до проверки очереди.
+                while сигнал.wait(timeout: .now()) == .success {}
+                return .срок(вид.такт.ожидание(ввод: !вид.события.пуста || вид.завершение))
+            }
+            switch ожидание {
+            case .выход: return Data(count: 512)
+            case .сбой: return nil
+            case .срок(let срок): _ = сигнал.wait(timeout: срок)
+            }
+            return DispatchQueue.main.sync {
+                let пакет = вид.события.передатьСтраницу()
+                return вид.такт.ответ(пакет, завершение: вид.завершение)
             }
         }
         адаптер = устройство
@@ -176,6 +191,7 @@ final class ВидеоFUMOS: NSObject, NSApplicationDelegate, NSWindowDelegate {
             return предупреждение.runModal() == .alertSecondButtonReturn ? .terminateNow : .terminateCancel
         }
         лист.завершение = true
+        лист.пробуждение.signal()
         Task {
             let срок = ContinuousClock.now.advanced(by: .seconds(5))
             while машина.state != .stopped && машина.state != .error && ContinuousClock.now < срок {

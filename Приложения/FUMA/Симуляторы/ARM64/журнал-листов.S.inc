@@ -463,7 +463,15 @@
     adr x10, .LinputResponse
     ldrb w10, [x10]
 #ifdef FUMA_MEDIA_EDITOR
-    adr x11, .LinputRequest
+    // Событие ввода до срока нового кадра оставляет позицию ролика прежней.
+    cmp w10, #1
+    b.ne 1f
+    adr x11, .LinputResponse
+    ldrb w12, [x11, #3]
+    cmp w12, #1
+    b.hi .Lfailure
+    b.eq .LmediaInputEvent
+1:  adr x11, .LinputRequest
     ldrb w12, [x11, #9]
     adr x13, .LmediaEditorTable
     ldrb w12, [x13, x12]
@@ -475,6 +483,7 @@
     cbz w10, .LfinishWindowSession
     cmp w10, #1
     b.ne .Lfailure
+.LmediaInputEvent:
     adr x11, .LinputResponse
     adr x12, .LinputRemaining
     ldrh w13, [x12]
