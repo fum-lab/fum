@@ -492,12 +492,20 @@
 #else
     mov x0, #1
 #endif
+#ifdef FUMA_MEDIA_EDITOR
+.LwriteSnapshotPair:
+    adr x10, .Ldesc
+    mov w11, #1024
+    str w11, [x10, #24]
+    b .LwriteSnapshotRequest
+#endif
 .LwriteSnapshotSector:
 #ifdef FUMA_A64_SHEET_JOURNAL
     adr x10, .Ldesc
     mov w11, #512
     str w11, [x10, #24]
 #endif
+.LwriteSnapshotRequest:
     mov x9, x27
     mov x16, x28
     adr x10, .Lrequest

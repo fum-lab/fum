@@ -122,7 +122,11 @@
     cbz w10, .LmediaLegacy
     lsr x11, x21, #32
     lsl x11, x11, #8
-    orr x11, x11, #1
+    and w15, w10, #255
+    sub w12, w15, #1
+    cmp w12, #1
+    b.hi .LmediaSkip
+    orr x11, x11, x15
     cmp x10, x11
     b.ne .LmediaSkip
     ldr w10, [x20, #12]
@@ -135,6 +139,10 @@
     bl .Lcrc32Bytes
     cmp w0, w14
     b.ne .LmediaSkip
+    // Версия 2 резервирует следующий сектор даже после потери копии.
+    adr x10, .LmediaNext
+    add x11, x21, x15
+    str x11, [x10]
     str wzr, [x20, #4]
     str wzr, [x20, #12]
     b .LmediaRemember
@@ -389,12 +397,18 @@
     adr x10, .LinputDiskContext
     ldp x27, x28, [x10]
     ldr x21, [x10, #16]
-    // Начальную страницу уже проверил поиск свободного места.
-    // На каждой следующей границе читаем и проверяем новую страницу.
-    tst x21, #7
+    // Сначала версия 2 с резервом, затем самостоятельная копия версии 1.
+    // Проверяем новую страницу и при переходе границы внутри пары.
+    and x10, x21, #7
+    cbz x10, .LmediaCheckPage
+    cmp x10, #7
     b.ne .LmediaAppend
+    add x21, x21, #1
+.LmediaCheckPage:
     bl .LmediaReadPage
     cbnz w0, .Lfailure
+    adr x10, .LinputDiskContext
+    ldr x21, [x10, #16]
     adr x10, .LmediaPage
     mov x11, #4096
 1:  subs x11, x11, #8
@@ -402,9 +416,10 @@
     cbnz x12, .Lfailure
     b.ne 1b
 .LmediaAppend:
-    // Формат 1. В дисковой копии заголовка храним версию, сектор и CRC32.
-    adr x10, .Lsector
+    mov x15, #2
     adr x11, .LmediaPrevious
+.LmediaWriteCopy:
+    adr x10, .Lsector
     mov x12, #512
 1:  subs x12, x12, #8
     ldr x13, [x10, x12]
@@ -412,7 +427,7 @@
     b.ne 1b
     lsr x12, x21, #32
     lsl x12, x12, #8
-    orr x12, x12, #1
+    orr x12, x12, x15
     str w12, [x11, #4]
     str w21, [x11, #12]
     str wzr, [x11, #20]
@@ -420,13 +435,17 @@
     mov w1, #512
     bl .Lcrc32Bytes
     str w0, [x11, #20]
+    add x11, x11, #512
+    add x21, x21, #1
+    subs x15, x15, #1
+    b.ne .LmediaWriteCopy
     adr x10, .Ldesc
+    adr x11, .LmediaPrevious
     str x11, [x10, #16]
-    mov x0, x21
-    bl .LwriteSnapshotSector
+    sub x0, x21, #2
+    bl .LwriteSnapshotPair
     cbnz w0, .Lfailure
     adr x10, .LinputDiskContext
-    add x21, x21, #1
     str x21, [x10, #16]
 #endif
     bl .LdrawSheetSnapshot
@@ -487,7 +506,7 @@
 .LmediaNext:
     .quad 0, 0
 .LmediaPrevious:
-    .zero 512
+    .zero 1024
 .LmediaPage:
     .zero 4096
 #endif
