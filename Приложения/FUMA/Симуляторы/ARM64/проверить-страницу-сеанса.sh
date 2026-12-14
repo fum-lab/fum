@@ -230,25 +230,28 @@ if [[ $# == 4 ]]; then
         cmp "$trial" "$trial.cold"
     }
     # Второй банк хранит только изменённые страницы продолжения.
-    for phase in 4 3; do
+    for count in 8 34; do
+      for phase in 4 3; do
         for mode in 5 4 1; do
-            trial="$3/запись-$phase-$mode.raw"
+            trial="$3/запись-$count-$phase-$mode.raw"
             /usr/bin/perl -MCompress::Raw::Zlib=crc32 -e '
                 local $/; my $d=<STDIN>;
-                my ($file,$phase,$mode)=@ARGV;
+                my ($file,$phase,$mode,$n)=@ARGV;
                 substr($d,4,8)=pack("V2",3,0);
                 substr($d,32,16)=pack("V4",$phase,0,1,$mode);
-                $d.="\0"x(6*4096);
+                $d.="\0"x(($n-2)*4096);
                 print $d;
                 my $c=substr($d,512,508);
                 substr($c,0,8)=pack("V2",2,32);
                 substr($c,20,4)=pack("V",$mode==1 ? 0 : 3);
                 my $mask=0;
-                for my $i (0..7) {
-                    my $from=(40,24,58,66,74,82,90,98)[$i];
-                    my $to=(49,32,106,114,122,130,138,146)[$i];
+                my $last=58+8*($n-3);
+                my $bank=8*($n-2);
+                for my $i (0..$n-1) {
+                    my $from=$i<2 ? (40,24)[$i] : 58+8*($i-2);
+                    my $to=$i<2 ? (49,32)[$i] : $from+$bank;
                     my $p=substr($d,$from*512,4096);
-                    if ($mode==1 || ($mode==5 && $i==7)) {
+                    if ($mode==1 || ($mode==5 && $i==$n-1)) {
                         substr($p,128,1)^="\xff";
                         substr($d,$to*512,4096)=$p;
                         my $crc=crc32($p);
@@ -257,35 +260,47 @@ if [[ $# == 4 ]]; then
                         substr($d,57*512,24)="FUMPGC01".pack("Q< V2",0xffffffe000,2,$crc) if !$i;
                     }
                 }
-                substr($c,160,4)=pack("V",$mask);
+                substr($c,$n==34 ? 164 : 160,4)=pack("V",$mask);
                 substr($d,1024,512)=$c.pack("V",crc32($c)) if $phase==3;
                 open my $f,">:raw","$file.expected" or die;
                 print $f $d; close $f or die;
                 substr($d,32,16)=pack("V4",0,0,1,0);
                 substr($d,4096,4096)=substr($d,($phase==3 && $mode==1 ? 49 : 40)*512,4096);
-                substr($d,8192,4096)=substr($d,($phase==3 && $mask ? 146 : 98)*512,4096);
+                substr($d,8192,4096)=substr($d,($phase==3 && $mask ? $last+$bank : $last)*512,4096);
                 open $f,">:raw","$file.cold" or die;
                 print $f $d; close $f or die;
-            ' "$trial" "$phase" "$mode" < "$3/диапазон-8.raw" > "$trial"
+            ' "$trial" "$phase" "$mode" "$count" < "$3/диапазон-$count.raw" > "$trial"
             verify_publication "$trial" "$phase" "$2"
         done
+      done
     done
+    # Остановка сразу после первого FLUSH при вытеснении. Успела лишь последняя страница.
+    trial="$3/первая-выгрузка.raw"
+    cp "$3/запись-34-4-1.raw.expected" "$trial"
+    dd if=/dev/zero of="$trial" bs=512 seek=32 count=8 conv=notrunc 2>/dev/null
+    dd if=/dev/zero of="$trial" bs=512 seek=49 count=9 conv=notrunc 2>/dev/null
+    dd if=/dev/zero of="$trial" bs=512 seek=314 count=256 conv=notrunc 2>/dev/null
+    printf '\005' | dd of="$trial" bs=1 seek=32 conv=notrunc 2>/dev/null
+    cp "$3/запись-34-4-5.raw.expected" "$trial.expected"
+    dd if="$trial" of="$trial.expected" bs=512 count=1 conv=notrunc 2>/dev/null
+    cp "$3/запись-34-4-5.raw.cold" "$trial.cold"
+    verify_publication "$trial" 5 "$2"
     # В смешанном снимке проверяем данные из обоих банков и потерю нового корня.
     for sector in 74 146; do
         bad="$3/порча-$sector.raw"
-        cp "$3/запись-3-5.raw.expected" "$bad"
-        dd if="$3/запись-3-5.raw.cold" of="$bad" bs=512 count=1 conv=notrunc 2>/dev/null
+        cp "$3/запись-8-3-5.raw.expected" "$bad"
+        dd if="$3/запись-8-3-5.raw.cold" of="$bad" bs=512 count=1 conv=notrunc 2>/dev/null
         printf '\377' | dd of="$bad" bs=512 seek="$sector" conv=notrunc 2>/dev/null
         if [[ $sector == 74 ]]; then index=4; else index=7; fi
         check_crc_rejection "$bad" "$((1024+28+4*index))" "$sector"
     done
     trial="$3/откат-диапазона.raw"
-    cp "$3/запись-3-5.raw.expected" "$trial"
-    dd if="$3/запись-3-5.raw.cold" of="$trial" bs=512 count=1 conv=notrunc 2>/dev/null
+    cp "$3/запись-8-3-5.raw.expected" "$trial"
+    dd if="$3/запись-8-3-5.raw.cold" of="$trial" bs=512 count=1 conv=notrunc 2>/dev/null
     printf '\377' | dd of="$trial" bs=1 seek=1184 conv=notrunc 2>/dev/null
     check_root "$trial" 1
     cp "$trial" "$trial.expected"
-    dd if="$3/запись-4-5.raw.cold" of="$trial.expected" bs=512 skip=8 seek=8 count=16 conv=notrunc 2>/dev/null
+    dd if="$3/запись-8-4-5.raw.cold" of="$trial.expected" bs=512 skip=8 seek=8 count=16 conv=notrunc 2>/dev/null
     "$2/vz" --проверить-arm64 "$2/vz-paging-fumos-session.Image" "$trial" --запись |
         cmp <(printf 'FUMA:VZ:PSCI:OFF\n') -
     cmp "$trial" "$trial.expected"

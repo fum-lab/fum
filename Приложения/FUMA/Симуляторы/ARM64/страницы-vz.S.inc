@@ -34,6 +34,7 @@
 .LsessionOwners: .space 34 * 8, 0
 .LsessionFrames: .word 2
 .LsessionReload: .word 0
+.LsessionSpills: .word 0
 .LsessionPages: .word 2
 .LsessionInherited:
     .word 0
@@ -338,8 +339,13 @@
     adr x10, .Lsector
     ldr w11, [x10, #32]
     ldr w12, [x10, #44]
-    orr w11, w11, w12
-    cbnz w11, 6f
+    cbz w11, 8f
+    cmp w11, #3
+    b.lo 6f
+    cbz w12, 6f
+    b 9f
+8:  cbnz w12, 6f
+9:
     mov w9, #34
 5:  sub w11, w9, w23
     adr x10, .LsessionFrames
@@ -595,6 +601,22 @@
     add x0, x0, #page_bytes
     b .LsessionTouchCommon
 .LsessionChecked:
+    // Свободный слот проверяется до первой возможной выгрузки.
+    adr x10, .Lsector
+    ldr w11, [x10, #32]
+    cbz w11, 6f
+    cmp w11, #5
+    b.hi .Lfailure
+    ldr w12, [x18]
+    cmp w12, #1
+    b.ne .Lfailure
+    add x12, x10, #1024
+    mov x13, #512
+1:  subs x13, x13, #8
+    ldr x14, [x12, x13]
+    cbnz x14, .Lfailure
+    b.ne 1b
+6:
     // Контрольный обход с конца. Каждую страницу открывает только промах MMU.
     ldr w11, .LsessionPages
     cmp w11, #2
@@ -617,7 +639,24 @@
     b.ne .Lfailure
     ldr w12, .LsessionReload
     cbnz w12, .LsessionTailReady
-    mov x0, x16
+    adr x12, .Lsector
+    ldr w13, [x12, #44]
+    cmp w13, #1
+    b.eq 7f
+    cmp w13, #5
+    b.ne 8f
+    ldr w12, .LsessionPages
+    sub w12, w12, #1
+    cmp w11, w12
+    b.ne 8f
+7:  ldrb w14, [x16, #128]
+    eor w14, w14, #255
+.LsessionTailStore:
+    strb w14, [x16, #128]
+    loadPageAddress x11
+    sub x11, x16, x11
+    lsr x11, x11, #12
+8:  mov x0, x16
     cmp x11, #2
     b.hi .LsessionTailNext
     // При переполнении банка последняя страница уже вытеснена. Читаем снова.
@@ -687,17 +726,15 @@
     ldr w11, [x10, #40]
     cbz w11, .Lfailure
     loadPageAddress x12
-    ldr w13, .LsessionPages
+    mov w13, #2
 2:  cmp w3, #1
     b.eq 4f
     cmp w3, #5
     b.ne 5f
-    cmp w13, #1
-    b.eq 4f
     b 3f
 5:  cmp w3, #4
     b.eq 3f
-    ldr w2, .LsessionPages
+    mov w2, #2
     sub w2, w2, w13
     add w2, w2, #2
     cmp w3, w2
@@ -748,6 +785,8 @@
     ldr w11, .LpageFaultCount
     lsl w11, w11, #3
     add w11, w11, #2
+    ldr w12, .LsessionSpills
+    add w11, w11, w12, lsl #1
     cmp w10, w11
 #else
     cmp w10, #(2 + 2 * page_sectors)
@@ -898,17 +937,8 @@
 #ifdef FUMA_SESSION_PAGE
 // Стенд выделяет свободный второй слот. Публикация одноразовая.
 .LsessionPublish:
-    cmp w11, #4
-    b.hi .Lfailure
-    ldr w12, [x18]
-    cmp w12, #1
-    b.ne .Lfailure
-    add x12, x10, #1024
-    mov x13, #512
-1:  subs x13, x13, #8
-    ldr x14, [x12, x13]
-    cbnz x14, .Lfailure
-    b.ne 1b
+    cmp w11, #5
+    b.eq .Lfailure
     ldr w11, [x10, #44]
     cbnz w11, 2f
     ldr w2, [x10, #36]
@@ -993,10 +1023,6 @@
     mov w2, #page_bytes
     bl .LpageWrite
 .LsessionSkipCommon:
-    mov x0, x18
-    adr x1, .LpageInput
-    mov x2, #32
-    bl .LpageCopyChunks
     // Бит защиты PTE снят обработчиком только при фактической записи.
     mov x22, #2
 .LsessionSaveTail:
@@ -1007,10 +1033,20 @@
     ldr x10, [x10, x22, lsl #3]
     ldr x10, [x10]
     tbnz x10, #7, 1f
-    add x0, x19, x22, lsl #12
+    cbz x10, 1f
+    bl .LsessionWriteFrame
+1:  add x22, x22, #1
+    b .LsessionSaveTail
+// x22 — номер страницы, x10 — действительная запись таблицы.
+// До публикации меняется только рабочая копия каталога в RAM.
+.LsessionWriteFrame:
+    mov x15, x30
+    and x0, x10, #-4096
     mov w1, #page_bytes
     bl .Lcrc32Bytes
-    adr x10, .LpageInput
+    mov x30, x15
+    and x1, x10, #-4096
+    mov x10, x18
     add x11, x10, #28
     str w0, [x11, x22, lsl #2]
     sub w12, w22, #2
@@ -1024,12 +1060,13 @@
     add x11, x11, x22
     mov x0, #(58 - 4 * page_sectors)
     add x0, x0, x11, lsl #3
-    add x1, x19, x22, lsl #12
     mov w2, #page_bytes
-    bl .LpageWrite
-1:  add x22, x22, #1
-    b .LsessionSaveTail
+    b .LpageWrite
 .LsessionFlushDone:
+    mov x0, x18
+    adr x1, .LpageInput
+    mov x2, #32
+    bl .LpageCopyChunks
     // Публикуем каталог только после FLUSH всех изменённых страниц.
     adr x10, .Lsector
     ldr w11, [x10, #32]
@@ -1131,7 +1168,11 @@
     mrs x10, ELR_EL1
     adr x11, .LsessionStore
     cmp x10, x11
+    b.eq 2f
+    adr x11, .LsessionTailStore
+    cmp x10, x11
     b.ne .Lfailure
+2:
     mrs x10, FAR_EL1
     loadPageAddress x11
     sub x11, x10, x11
@@ -1193,17 +1234,55 @@
     adr x12, .LsessionOwners
     ldr x13, [x12, x14, lsl #3]
     cbz x13, .LsessionClaim
+    mov x22, x13
+    adr x13, .LsessionSlots
+    ldr x13, [x13, x22, lsl #3]
     ldr x15, [x13]
-    tbz x15, #7, .Lfailure // Изменённую страницу нельзя потерять.
+    tbnz x15, #7, .LsessionUnmap
+    // Выгрузка с FLUSH до повторного использования кадра.
+    mov x17, x30
+    mrs x20, SCTLR_EL1
+    dsb sy
+    msr SCTLR_EL1, x24
+    isb
+    mov x10, x15
+    bl .LsessionWriteFrame
+    adr x10, .Lsector
+    ldr w11, [x10, #32]
+    cmp w11, #5
+    b.eq .Lstop
+    adr x10, .Ldesc
+    mov w11, #1
+    strh w11, [x10, #14]
+    mov w11, #3
+    strh w11, [x10, #28]
+    adr x10, .LsessionSpills
+    ldr w11, [x10]
+    add w11, w11, #1
+    str w11, [x10]
+    dsb sy
+    msr SCTLR_EL1, x20
+    isb
+    mov x30, x17
+    mrs x10, FAR_EL1
+    loadPageAddress x11
+    sub x10, x10, x11
+    lsr x10, x10, #12
+    adr x13, .LsessionSlots
+    ldr x13, [x13, x22, lsl #3]
+    ldr x14, [x13]
+    and x14, x14, #-4096
+    sub x14, x14, x19
+    lsr x14, x14, #12
+    adr x12, .LsessionOwners
+.LsessionUnmap:
     str xzr, [x13]
     dsb ishst
     tlbi vmalle1is
     dsb ish
     isb
 .LsessionClaim:
-    adr x13, .LsessionSlots
-    ldr x13, [x13, x10, lsl #3]
-    str x13, [x12, x14, lsl #3]
+    str x10, [x12, x14, lsl #3]
 .LsessionFrameReady:
     add x21, x19, x14, lsl #12
     orr x21, x21, #0x700
