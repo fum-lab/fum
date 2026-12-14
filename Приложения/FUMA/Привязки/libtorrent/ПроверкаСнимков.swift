@@ -200,6 +200,18 @@ struct ПроверкаСнимков {
             let новыйВвод = запуск == .ввод
             let путь = try ОчередьВвода.дискОкна(стенд, ресурсы: ресурсы, хранилище: перенос)
             guard путь == путьПереноса else { throw Сбой.снимок }
+            // VZ может удерживать образ после перехода в stopped. Ждём только
+            // освобождения блокировки стенда до создания следующего устройства.
+            let предел = ContinuousClock.now.advanced(by: .seconds(2))
+            while true {
+                let fd = open(путь.path, O_RDONLY | O_NOFOLLOW | O_EXLOCK | O_NONBLOCK | O_CLOEXEC)
+                if fd >= 0 { close(fd); break }
+                let код = errno
+                guard код == EWOULDBLOCK, ContinuousClock.now < предел else {
+                    throw POSIXError(POSIXErrorCode(rawValue: код) ?? .EIO)
+                }
+                try await Task.sleep(for: .milliseconds(10))
+            }
             let носитель = try ДискРедактора(путь, единый: true)
             var очередь = try ОчередьВвода(диск: путь, создать: false, единый: true)
             // Обработчик VirtIO может пережить остановку гостя и удерживать каталог.
@@ -934,6 +946,34 @@ struct ПроверкаСнимков {
         }
     }
 
+    static func проверитьПервыйЗапрос(_ событие: Data) throws {
+        for адрес: UInt64 in [2, 5] {
+            let каталог = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+            try FileManager.default.createDirectory(at: каталог, withIntermediateDirectories: false)
+            defer { try? FileManager.default.removeItem(at: каталог) }
+            let диск = каталог.appendingPathComponent("live.fumdisk")
+            try ДискРедактора.создатьЕдиный(диск, основа: Data(count: 4096))
+            let лист = ПробаVirtIO.ЛистГостя(граница: адрес, номер: 0, текст: "До ввода")
+            var очередь = try ОчередьВвода(диск: диск, единый: true)
+            guard очередь.подтвердить(адрес, принято: адрес),
+                  очередь.отметитьЗапрос(лист), let запрос = очередь.начатьВызов()
+            else { throw Сбой.повтор }
+            очередь = ОчередьВвода()
+            guard try ОчередьВвода.история(диск: диск, вызов: запрос.invocationID) == .исходНеизвестен(запрос)
+            else { throw Сбой.повтор }
+            очередь = try ОчередьВвода(диск: диск, создать: false, единый: true)
+            guard !очередь.подтвердить(адрес + 2, принято: адрес + 2),
+                  очередь.подтвердить(адрес, принято: адрес),
+                  очередь.начатьВызов() == nil, !очередь.отметитьЗапрос(лист),
+                  очередь.добавить(событие), очередь.передать() == событие,
+                  очередь.подтвердить(адрес + 2, принято: адрес + 2) else { throw Сбой.повтор }
+            очередь = ОчередьВвода()
+            var итог = try ОчередьВвода(диск: диск, создать: false, единый: true)
+            guard итог.пуста, итог.подтвердить(адрес + 2, принято: адрес + 2) else { throw Сбой.снимок }
+            print("Первый запрос до ввода", адрес, "без повтора")
+        }
+    }
+
     static func проверитьАдаптер(_ событие: Data) async throws {
         let каталог = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
         try FileManager.default.createDirectory(at: каталог, withIntermediateDirectories: false)
@@ -999,6 +1039,7 @@ struct ПроверкаСнимков {
                   очередь.передать() == образец, очередь.добавить(образец) else { throw Сбой.повтор }
             _exit(70)
         }
+        try проверитьПервыйЗапрос(образец)
         try await проверитьАдаптер(образец)
         var поток = ОчередьВвода()
         guard поток.подтвердить(2, принято: 2) else { throw Сбой.снимок }
