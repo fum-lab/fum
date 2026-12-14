@@ -91,7 +91,10 @@ final class ДискРедактора {
         throw CocoaError(.fileReadCorruptFile)
     }
 
-    private static func расширить(_ путь: URL, _ файл: FileHandle, _ начало: UInt64, _ новое: UInt64) throws {
+    enum ЭтапЗамены { case до, после }
+
+    private static func расширить(_ путь: URL, _ файл: FileHandle, _ начало: UInt64, _ новое: UInt64,
+                                  наблюдать: (ЭтапЗамены) -> Void) throws {
         // Проверка цепочки также удерживает блокировку каталога до замены.
         let очередь = try ОчередьВвода(диск: путь, создать: false, единый: true)
         defer { withExtendedLifetime(очередь) {} }
@@ -117,13 +120,15 @@ final class ДискРедактора {
         try очередь.дополнитьКопию(выход, сдвиг: новое - начало)
         try выход.synchronize()
         try выход.close()
+        наблюдать(.до)
         guard rename(копия.path, путь.path) == 0 else {
             throw POSIXError(POSIXErrorCode(rawValue: errno) ?? .EIO)
         }
+        наблюдать(.после)
         готов = true
     }
 
-    init(_ путь: URL, единый: Bool = false) throws {
+    init(_ путь: URL, единый: Bool = false, наблюдать: (ЭтапЗамены) -> Void = { _ in }) throws {
         guard единый == (путь.pathExtension == "fumdisk") else { throw CocoaError(.fileReadCorruptFile) }
         let номер = open(путь.path, O_RDWR | O_CLOEXEC | O_NOFOLLOW | O_EXLOCK | O_NONBLOCK)
         guard номер >= 0 else { throw POSIXError(POSIXErrorCode(rawValue: errno) ?? .EIO) }
@@ -162,7 +167,7 @@ final class ДискРедактора {
         let итог = размер + выдачаРедактора[индекс]
         guard итог <= Int64.max else { throw CocoaError(.fileReadTooLarge) }
         if единый && итог > размер {
-            try Self.расширить(путь, файл, размер, итог)
+            try Self.расширить(путь, файл, размер, итог, наблюдать: наблюдать)
         } else if итог > размер {
             try файл.truncate(atOffset: итог)
             try файл.synchronize()

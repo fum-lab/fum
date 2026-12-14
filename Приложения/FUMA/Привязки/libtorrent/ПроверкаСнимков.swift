@@ -214,6 +214,18 @@ struct ПроверкаСнимков {
                     try образ.truncate(atOffset: 12288)
                     try образ.synchronize()
                     try образ.close()
+                    let малый = try Data(contentsOf: диск)
+                    for (фаза, код) in [("до", Int32(74)), ("после", Int32(75))] {
+                        let процесс = Process()
+                        процесс.executableURL = Bundle.main.executableURL
+                        процесс.arguments = ["--обрыв-замены", диск.path, фаза]
+                        try процесс.run()
+                        процесс.waitUntilExit()
+                        guard процесс.terminationReason == .exit, процесс.terminationStatus == код,
+                              try Data(contentsOf: диск, options: .alwaysMapped) == (фаза == "до" ? малый : после)
+                        else { print("Ошибка обрыва замены", фаза, процесс.terminationStatus); throw Сбой.снимок }
+                        print("Рост, обрыв", фаза, "rename", код)
+                    }
                 }
             } else if до != после { throw Сбой.снимок }
         }
@@ -529,6 +541,17 @@ struct ПроверкаСнимков {
     }
 
     static func проверить() async throws {
+        if CommandLine.arguments.count == 4 && CommandLine.arguments[1] == "--обрыв-замены" {
+            let путь = URL(fileURLWithPath: CommandLine.arguments[2])
+            _ = try ДискРедактора(путь, единый: true) { этап in
+                switch (этап, CommandLine.arguments[3]) {
+                case (.до, "до"): _exit(74)
+                case (.после, "после"): _exit(75)
+                default: break
+                }
+            }
+            throw Сбой.снимок
+        }
         if CommandLine.arguments.count == 8 && CommandLine.arguments[1] == "--хост-vm" {
             try await запуститьХост()
             return
