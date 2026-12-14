@@ -232,7 +232,7 @@ if [[ $# == 4 ]]; then
     # Второй банк хранит только изменённые страницы продолжения.
     for count in 8 34; do
       for phase in 4 3; do
-        for mode in 5 4 1; do
+        for mode in 6 5 4 1; do
             trial="$3/запись-$count-$phase-$mode.raw"
             /usr/bin/perl -MCompress::Raw::Zlib=crc32 -e '
                 local $/; my $d=<STDIN>;
@@ -240,6 +240,14 @@ if [[ $# == 4 ]]; then
                 substr($d,4,8)=pack("V2",3,0);
                 substr($d,32,16)=pack("V4",$phase,0,1,$mode);
                 $d.="\0"x(($n-2)*4096);
+                # Смещение 168 в каталоге хранит длину хвоста плюс один.
+                my $suffix="FUM\0\xff";
+                my $used=4096-length($suffix);
+                if ($mode==6) {
+                    substr($d,52,4+length($suffix))=pack("V",length($suffix)).$suffix;
+                    substr($d,512+168,4)=pack("V",$used+1);
+                    substr($d,1020,4)=pack("V",crc32(substr($d,512,508)));
+                }
                 print $d;
                 my $c=substr($d,512,508);
                 substr($c,0,8)=pack("V2",2,32);
@@ -251,8 +259,13 @@ if [[ $# == 4 ]]; then
                     my $from=$i<2 ? (40,24)[$i] : 58+8*($i-2);
                     my $to=$i<2 ? (49,32)[$i] : $from+$bank;
                     my $p=substr($d,$from*512,4096);
-                    if ($mode==1 || ($mode==5 && $i==$n-1)) {
-                        substr($p,128,1)^="\xff";
+                    if ($mode==1 || ($mode>=5 && $i==$n-1)) {
+                        if ($mode==6) {
+                            substr($p,$used)=$suffix;
+                            substr($c,168,4)=pack("V",4097);
+                        } else {
+                            substr($p,128,1)^="\xff";
+                        }
                         substr($d,$to*512,4096)=$p;
                         my $crc=crc32($p);
                         substr($c,($i==0 ? 8 : $i==1 ? 16 : 28+4*$i),4)=pack("V",$crc);
@@ -270,6 +283,20 @@ if [[ $# == 4 ]]; then
                 open $f,">:raw","$file.cold" or die;
                 print $f $d; close $f or die;
             ' "$trial" "$phase" "$mode" "$count" < "$3/диапазон-$count.raw" > "$trial"
+            if [[ $mode == 6 && $phase == 3 && $count == 34 ]]; then
+                # В последней странице свободно пять байт. При отказе меняется только квитанция.
+                for malformed in 52:0 52:6 52:457 52:4294967295 44:0 44:1 44:5; do
+                    bad="$3/отказ-${malformed%:*}-${malformed#*:}.raw"
+                    cp "$trial" "$bad"
+                    /usr/bin/perl -e 'print pack("V",$ARGV[0])' "${malformed#*:}" |
+                        dd of="$bad" bs=1 seek="${malformed%:*}" conv=notrunc 2>/dev/null
+                    cp "$bad" "$bad.expected"
+                    printf FUMADR01 | dd of="$bad.expected" bs=512 seek=4 conv=notrunc 2>/dev/null
+                    "$2/vz" --проверить-arm64 "$2/vz-paging-fumos-session.Image" "$bad" --запись |
+                        cmp <(printf 'FUMA:VZ:PSCI:OFF\n') -
+                    cmp "$bad" "$bad.expected"
+                done
+            fi
             verify_publication "$trial" "$phase" "$2"
         done
       done

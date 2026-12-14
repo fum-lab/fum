@@ -302,6 +302,42 @@
     adr x13, .LsessionPages
     str w15, [x13]
 5:  ldr w15, .LsessionPages
+    // Длина занятого префикса последней страницы плюс один. Ноль — старый формат.
+    ldr w13, [x18, #168]
+    sub w14, w13, #1
+    cbz w13, .LsessionCheckAppend
+    cmp w14, #page_bytes
+    b.hi .LsessionBadAddress
+    cmp w15, #3
+    b.lo .LsessionBadAddress
+.LsessionCheckAppend:
+    adr x10, .Lsector
+    ldr w11, [x10, #44]
+    cmp w11, #6
+    b.eq .LsessionAppendRequest
+    cbz w13, .LsessionAppendChecked
+    // Каталог с границей допускает только чтение или дописывание.
+    cbnz w11, .LsessionBadAddress
+    ldr w11, [x10, #32]
+    cbnz w11, .LsessionBadAddress
+    b .LsessionAppendChecked
+.LsessionAppendRequest:
+    cbz w13, .LsessionBadAddress
+    ldr w11, [x10, #32]
+    sub w11, w11, #3
+    cmp w11, #1
+    b.hi .LsessionBadAddress
+    ldr w11, [x10, #40]
+    cmp w11, #1
+    b.ne .LsessionBadAddress
+    ldr w11, [x10, #52]
+    cbz w11, .LsessionBadAddress
+    cmp w11, #(512 - 56)
+    b.hi .LsessionBadAddress
+    add w11, w11, w14
+    cmp w11, #page_bytes
+    b.hi .LsessionBadAddress
+.LsessionAppendChecked:
     sub w15, w15, #1
     // Один путь L0–L3 и дополнительная таблица на каждый изменившийся префикс.
     add x13, x12, x15, lsl #12
@@ -644,15 +680,34 @@
     cmp w13, #1
     b.eq 7f
     cmp w13, #5
-    b.ne 8f
+    b.lo 8f
     ldr w12, .LsessionPages
     sub w12, w12, #1
     cmp w11, w12
     b.ne 8f
+    cmp w13, #6
+    b.ne 7f
+    // Пишем через виртуальный адрес. При первом STRB MMU отметит кадр.
+    ldr w1, [x18, #168]
+    sub w1, w1, #1
+    adr x12, .Lsector
+    ldr w2, [x12, #52]
+    add x3, x12, #56
+.LsessionAppendNext:
+    ldrb w14, [x3], #1
+.LsessionAppendStore:
+    strb w14, [x16, x1]
+    add w1, w1, #1
+    subs w2, w2, #1
+    b.ne .LsessionAppendNext
+    add w1, w1, #1
+    str w1, [x18, #168]
+    b .LsessionTailChanged
 7:  ldrb w14, [x16, #128]
     eor w14, w14, #255
 .LsessionTailStore:
     strb w14, [x16, #128]
+.LsessionTailChanged:
     loadPageAddress x11
     sub x11, x16, x11
     lsr x11, x11, #12
@@ -718,7 +773,7 @@
     adr x10, .Lsector
     ldr w11, [x10, #44]
     cbz w11, 1f
-    cmp w11, #5
+    cmp w11, #6
     b.hi .Lfailure
     mov w3, w11
     ldr w11, [x10, #32]
@@ -729,11 +784,8 @@
     mov w13, #2
 2:  cmp w3, #1
     b.eq 4f
-    cmp w3, #5
-    b.ne 5f
-    b 3f
-5:  cmp w3, #4
-    b.eq 3f
+    cmp w3, #4
+    b.hs 3f
     mov w2, #2
     sub w2, w2, w13
     add w2, w2, #2
@@ -1170,6 +1222,9 @@
     cmp x10, x11
     b.eq 2f
     adr x11, .LsessionTailStore
+    cmp x10, x11
+    b.eq 2f
+    adr x11, .LsessionAppendStore
     cmp x10, x11
     b.ne .Lfailure
 2:
