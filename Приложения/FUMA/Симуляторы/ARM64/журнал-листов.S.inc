@@ -54,28 +54,70 @@
     add x20, x19, #1024
     add x25, x19, #4096
     mov x21, #2
+#ifdef FUMA_MEDIA_EDITOR
+    sub x20, x20, #512
+    sub x21, x21, #1
+    b .LmediaRemember
+#endif
 .LsheetFindFree:
     cmp x20, x25
 #ifdef FUMA_MEDIA_EDITOR
     b.lo .LsheetInspectSlot
-    // Переносим последний снимок перед буфером следующей страницы.
-    sub x10, x25, #512
-    adr x11, .LmediaPrevious
-    mov x12, #512
-1:  subs x12, x12, #8
-    ldr x13, [x10, x12]
-    str x13, [x11, x12]
-    b.ne 1b
     adr x20, .LmediaPage
     add x25, x20, #4096
     bl .LmediaReadPage
     cbnz w0, .Lfailure
 .LsheetInspectSlot:
+    // Свободен только полностью нулевой сектор. Сохраняем даже обрывки.
+    mov x10, #512
+1:  subs x10, x10, #8
+    ldr x11, [x20, x10]
+    cbnz x11, .LmediaOccupied
+    b.ne 1b
+    b .LsheetCheckTail
+.LmediaOccupied:
+    ldr w10, [x20, #4]
+    cbz w10, .LmediaLegacy
+    lsr x11, x21, #32
+    lsl x11, x11, #8
+    orr x11, x11, #1
+    cmp x10, x11
+    b.ne .LmediaSkip
+    ldr w10, [x20, #12]
+    cmp w10, w21
+    b.ne .LmediaSkip
+    ldr w14, [x20, #20]
+    str wzr, [x20, #20]
+    mov x0, x20
+    mov w1, #512
+    bl .Lcrc32Bytes
+    cmp w0, w14
+    b.ne .LmediaSkip
+    str wzr, [x20, #4]
+    str wzr, [x20, #12]
+    b .LmediaRemember
+.LmediaLegacy:
+    // У старых снимков три старшие половины полей заголовка нулевые.
+    ldr w10, [x20, #12]
+    ldr w11, [x20, #20]
+    orr w10, w10, w11
+    cbnz w10, .LmediaSkip
+    ldr x10, [x20, #8]
+    cbz x10, .Lfailure
+.LmediaRemember:
+    adr x11, .LmediaPrevious
+    mov x12, #512
+1:  subs x12, x12, #8
+    ldr x13, [x20, x12]
+    str x13, [x11, x12]
+    b.ne 1b
+    b .LmediaSkip
 #else
     b.hs .Lfailure
-#endif
     ldr x10, [x20, #8]
     cbz x10, .LsheetCheckTail
+#endif
+.LmediaSkip:
     add x20, x20, #512
     add x21, x21, #1
     b .LsheetFindFree
@@ -87,7 +129,11 @@
     cmp x10, x25
     b.lo .LsheetTailWord
 
+#ifdef FUMA_MEDIA_EDITOR
+    adr x20, .LmediaPrevious
+#else
     sub x20, x20, #512
+#endif
     ldp x0, x1, [x20]
     ldr x2, [x20, #16]
     cmp x1, #SHEET_LIMIT
@@ -312,8 +358,25 @@
     cbnz x12, .Lfailure
     b.ne 1b
 .LmediaAppend:
+    // Формат 1. В дисковой копии заголовка храним версию, сектор и CRC32.
+    adr x10, .Lsector
+    adr x11, .LmediaPrevious
+    mov x12, #512
+1:  subs x12, x12, #8
+    ldr x13, [x10, x12]
+    str x13, [x11, x12]
+    b.ne 1b
+    lsr x12, x21, #32
+    lsl x12, x12, #8
+    orr x12, x12, #1
+    str w12, [x11, #4]
+    str w21, [x11, #12]
+    str wzr, [x11, #20]
+    mov x0, x11
+    mov w1, #512
+    bl .Lcrc32Bytes
+    str w0, [x11, #20]
     adr x10, .Ldesc
-    adr x11, .Lsector
     str x11, [x10, #16]
     mov x0, x21
     bl .LwriteSnapshotSector
@@ -350,6 +413,7 @@
 
     .balign 8
 #ifdef FUMA_MEDIA_EDITOR
+#include "crc32-байты.S.inc"
 .LmediaReadPage:
     adr x10, .Lrequest
     str wzr, [x10]
