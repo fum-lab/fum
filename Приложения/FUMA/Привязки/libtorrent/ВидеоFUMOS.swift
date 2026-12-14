@@ -121,6 +121,7 @@ final class ВидеоFUMOS: NSObject, NSApplicationDelegate, NSWindowDelegate {
         let диск = try ОчередьВвода.дискОкна(Bundle.main.bundleURL.deletingLastPathComponent(),
                                            ресурсы: Bundle.main.bundleURL.appendingPathComponent("Contents"),
                                            хранилище: поддержка.appendingPathComponent("org.fum-lab.fuma.vz.video"))
+        try ОчередьВвода.восстановитьЗеркало(диск)
         let файл = try ДискРедактора(диск, единый: true)
         носитель = файл
         конфигурация.storageDevices = [файл.устройство]

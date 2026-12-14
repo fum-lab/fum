@@ -467,6 +467,7 @@ struct ПроверкаСнимков {
         if обрыв {
             for сектор in 0..<8 {
                 try выполнить("сектор-\(сектор)")
+                guard try прочитать(имя + "-холодный-сектор-\(сектор)", до: 518) == итог else { throw Сбой.повтор }
             }
             for длина in 0..<4 {
                 try выполнить("префикс-\(длина)")
@@ -1931,7 +1932,31 @@ struct ПроверкаСнимков {
                         throw Сбой.повтор
                     } catch CocoaError.fileReadCorruptFile {}
                     guard try Data(contentsOf: диск) == до else { throw Сбой.снимок }
-                    print("Отклонена неполная пара без записи", 504 + потеря)
+                    let p = (504 + потеря) * 512
+                    // Ненулевая цель и повреждённый источник требуют отказа без записи.
+                    for адрес in [p + 25, начало + 20] {
+                        let проба = стенд.appendingPathComponent("порча-\(адрес).fumdisk")
+                        try фс.copyItem(at: диск, to: проба)
+                        let порча = try FileHandle(forWritingTo: проба)
+                        try порча.seek(toOffset: UInt64(адрес))
+                        try порча.write(contentsOf: Data([до[адрес] ^ 1]))
+                        try порча.close()
+                        let снимок = try Data(contentsOf: проба)
+                        do {
+                            try ОчередьВвода.восстановитьЗеркало(проба)
+                            throw Сбой.повтор
+                        } catch CocoaError.fileReadCorruptFile {}
+                        guard try Data(contentsOf: проба) == снимок else { throw Сбой.снимок }
+                    }
+                    try ОчередьВвода.восстановитьЗеркало(диск)
+                    let после = try Data(contentsOf: диск)
+                    let эталон = try Data(contentsOf: каталог.appendingPathComponent(имя).appendingPathComponent("группы.fumdisk"), options: .alwaysMapped)
+                    guard до.prefix(p) == после.prefix(p), до.dropFirst(p + 512) == после.dropFirst(p + 512),
+                          после[p..<(p + 512)] == эталон[p..<(p + 512)] else { throw Сбой.снимок }
+                    try ОчередьВвода.восстановитьЗеркало(диск)
+                    guard try Data(contentsOf: диск) == после else { throw Сбой.снимок }
+                    try await продолжитьПослеГрупп(стенд, ресурсы, сохранено: 252 + пара)
+                    print("Восстановлен сектор", 504 + потеря)
                     return
                 }
                 let сохранено = имя == "такт-обрыв" ? 251 + длина : 257

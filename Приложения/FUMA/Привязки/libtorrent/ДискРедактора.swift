@@ -696,7 +696,7 @@ struct ОчередьВвода {
         }
     }
 
-    private init(диск: URL, создать: Bool, единый: Bool, поиск: String?, версия: Data? = nil, писатель: FileHandle? = nil) throws {
+    private init(диск: URL, создать: Bool, единый: Bool, поиск: String?, версия: Data? = nil, писатель: FileHandle? = nil, зеркало: Bool = false) throws {
         guard единый == (диск.pathExtension == "fumdisk") else { throw CocoaError(.fileReadCorruptFile) }
         var образ = stat()
         guard lstat(диск.path, &образ) == 0, образ.st_mode & S_IFMT == S_IFREG else {
@@ -711,7 +711,7 @@ struct ОчередьВвода {
             владелец = FileHandle(fileDescriptor: каталог, closeOnDealloc: true)
         }
         let путь = единый ? диск : диск.appendingPathExtension("input")
-        let fd = open(путь.path, (поиск == nil ? O_RDWR : O_RDONLY) | (создать && !единый ? O_CREAT : 0) | O_NOFOLLOW | (единый ? 0 : O_EXLOCK) | O_NONBLOCK | O_CLOEXEC, 0o600)
+        let fd = open(путь.path, (поиск == nil ? O_RDWR : O_RDONLY) | (создать && !единый ? O_CREAT : 0) | O_NOFOLLOW | (единый && !зеркало ? 0 : O_EXLOCK) | O_NONBLOCK | O_CLOEXEC, 0o600)
         guard fd >= 0 else { throw POSIXError(POSIXErrorCode(rawValue: errno) ?? .EIO) }
         let файл = FileHandle(fileDescriptor: fd, closeOnDealloc: true)
         var сведения = stat()
@@ -1088,6 +1088,13 @@ struct ОчередьВвода {
         if !ожидается && !единый { граница = nil }
         восстановить = граница != nil
         журнал = файл
+        if зеркало && ожидается {
+            guard сведения.st_dev == образ.st_dev, сведения.st_ino == образ.st_ino,
+                  let граница, смещение >= 4096,
+                  граница + UInt64(2 * выданоВГруппе) <= (смещение - 4096) / 512
+            else { throw CocoaError(.fileReadCorruptFile) }
+            try дополнитьЗеркало(файл, сектор: граница)
+        }
         if единый { try проверитьПарыВыдачи() }
     }
 
@@ -1602,6 +1609,46 @@ struct ОчередьВвода {
         else { throw CocoaError(.fileReadCorruptFile) }
         guard let другой = копия.журнал else { throw CocoaError(.fileReadCorruptFile) }
         try проверитьПарыВыдачи(другой)
+    }
+
+    // Только до подключения VZ, под блокировками каталога и самого диска.
+    static func восстановитьЗеркало(_ диск: URL) throws {
+        _ = try Self(диск: диск, создать: false, единый: true, поиск: nil, зеркало: true)
+    }
+
+    private func дополнитьЗеркало(_ файл: FileHandle, сектор: UInt64) throws {
+        guard let исходный = Self.прочитатьПары(файл, сектор: сектор, число: выданоВГруппе)
+        else { throw CocoaError(.fileReadCorruptFile) }
+        for i in 0..<выданоВГруппе {
+            let база = i * 1024
+            let пустоА = исходный[база..<(база + 512)].allSatisfy { $0 == 0 }
+            let пустоБ = исходный[(база + 512)..<(база + 1024)].allSatisfy { $0 == 0 }
+            if пустоА == пустоБ { continue }
+            let j = пустоА ? 0 : 1
+            let p = база + j * 512
+            let q = база + (1 - j) * 512
+            let номер = сектор + UInt64(p / 512)
+            var копия = Data(исходный[q..<(q + 512)])
+            func слово(_ k: Int, _ значение: UInt32) {
+                withUnsafeBytes(of: значение.littleEndian) { копия.replaceSubrange(k..<(k + 4), with: $0) }
+            }
+            слово(4, UInt32(номер >> 32) << 8 | UInt32(2 - j))
+            слово(12, UInt32(truncatingIfNeeded: номер))
+            слово(20, 0)
+            let crc = копия.withUnsafeBytes { UInt32(crc32(0, $0.bindMemory(to: UInt8.self).baseAddress, 512)) }
+            слово(20, crc)
+            var кандидат = исходный
+            кандидат.replaceSubrange(p..<(p + 512), with: копия)
+            // Проверяем также исходную копию и все остальные пары до первой записи.
+            guard let маска = Self.маскаПар(кандидат, сектор: сектор),
+                  длинаПрефикса(маска: маска) == i + 1,
+                  Self.прочитатьПары(файл, сектор: сектор, число: выданоВГруппе) == исходный
+            else { throw CocoaError(.fileReadCorruptFile) }
+            let n = копия.withUnsafeBytes { pwrite(файл.fileDescriptor, $0.baseAddress, $0.count, off_t(номер * 512)) }
+            guard n == 512 else { throw POSIXError(.EIO) }
+            try файл.synchronize()
+            return
+        }
     }
 
     private func проверитьПарыВыдачи(_ другой: FileHandle? = nil) throws {
