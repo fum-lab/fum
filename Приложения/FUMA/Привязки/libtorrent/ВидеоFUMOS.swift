@@ -90,16 +90,10 @@ final class ВидеоFUMOS: NSObject, NSApplicationDelegate, NSWindowDelegate {
         guard let образ = Bundle.main.url(forResource: "FUMOS", withExtension: "Image") else {
             throw CocoaError(.fileNoSuchFile)
         }
-        let модель: CodexCLIContinuation?
-        if let путь = Bundle.main.object(forInfoDictionaryKey: "FUMACodexExecutable") as? String {
-            guard путь.hasPrefix("/"), FileManager.default.isExecutableFile(atPath: путь),
-                  let имя = Bundle.main.object(forInfoDictionaryKey: "FUMACodexVersion") as? String,
-                  let версия = CodexCLIContinuation.Version(rawValue: имя),
-                  let профиль = Bundle.main.url(forResource: "Профиль-Codex", withExtension: "json")
-            else { throw CodexCLIContinuation.Failure.unverifiedCatalog }
-            модель = CodexCLIContinuation(executable: URL(fileURLWithPath: путь),
-                catalog: try Data(contentsOf: профиль), version: версия)
-        } else { модель = nil }
+        let путьCLI = Bundle.main.object(forInfoDictionaryKey: "FUMACodexExecutable") as? String
+        let модель = CodexCLIContinuation.подключить(путь: путьCLI,
+            версия: Bundle.main.object(forInfoDictionaryKey: "FUMACodexVersion") as? String,
+            профиль: Bundle.main.url(forResource: "Профиль-Codex", withExtension: "json"))
         let конфигурация = VZVirtualMachineConfiguration()
         конфигурация.bootLoader = VZLinuxBootLoader(kernelURL: образ)
         конфигурация.cpuCount = 1
@@ -154,12 +148,8 @@ final class ВидеоFUMOS: NSObject, NSApplicationDelegate, NSWindowDelegate {
                             }
                         }
                     } else if вид.события.сбой { return .выход }
-                    else if модель?.isCatalogVerified == false {
-                        self?.окно?.title = "FUMA — каталог моделей Codex не прошёл проверку, запрос не отправлен"
-                    }
-                } else if let запрос = вид.вводХолста.принять(лист, свободно: свободно) {
-                    let профиль = модель?.provider ?? CodexCLIContinuation.descriptor
-                    if вид.события.отметитьЗапрос(запрос, провайдер: профиль), модель != nil {
+                } else if let модель, let запрос = вид.вводХолста.принять(лист, свободно: свободно) {
+                    if вид.события.отметитьЗапрос(запрос, провайдер: модель.provider) {
                         return .допуск(вид.события.запросДопуска())
                     } else if вид.события.сбой {
                         self?.окно?.title = "FUMA — не удалось сохранить запрос холста"
@@ -210,6 +200,9 @@ final class ВидеоFUMOS: NSObject, NSApplicationDelegate, NSWindowDelegate {
         новое.title = безОтвета == 0
             ? "FUMA — FUMOS · Apple VM · Squirrel / RFART419 · CC0"
             : "FUMA — при открытии запусков без сохранённого ответа: \(безОтвета)"
+        if путьCLI != nil && модель == nil {
+            новое.title += " · Codex недоступен, ввод сохраняется локально"
+        }
         новое.contentAspectRatio = размер.size
         новое.contentView = вид
         новое.makeFirstResponder(вид)

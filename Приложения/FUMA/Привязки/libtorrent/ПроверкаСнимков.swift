@@ -1543,6 +1543,21 @@ struct ПроверкаСнимков {
         let каталог = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
         try FileManager.default.createDirectory(at: каталог, withIntermediateDirectories: false)
         defer { try? FileManager.default.removeItem(at: каталог) }
+        let отсутствует = каталог.appendingPathComponent("нет-cli")
+        let программа = URL(fileURLWithPath: CommandLine.arguments[0]).path
+        let ссылка = каталог.appendingPathComponent("cli")
+        try FileManager.default.createSymbolicLink(atPath: ссылка.path, withDestinationPath: программа)
+        guard CodexCLIContinuation.исполняемыйФайл(ссылка.path),
+              !CodexCLIContinuation.исполняемыйФайл(каталог.path),
+              !CodexCLIContinuation.исполняемыйФайл("cli") else { throw Сбой.проверкаСнимка(строка: #line) }
+        let версия = CodexCLIContinuation.Version.v0177.rawValue
+        let неверный = каталог.appendingPathComponent("profile.json")
+        try Data("{}".utf8).write(to: неверный)
+        for (путь, имя, профиль) in [(программа, версия, неверный), (отсутствует.path, версия, неверный), (программа, версия, отсутствует),
+                                     (программа, "?", неверный), (каталог.path, версия, неверный)] {
+            guard CodexCLIContinuation.подключить(путь: путь, версия: имя, профиль: профиль) == nil
+            else { throw Сбой.проверкаСнимка(строка: #line) }
+        }
         let диск = каталог.appendingPathComponent("live.fumdisk")
         var основа = Data(count: 4096)
         основа[0] = 1 // Непустая гостевая страница для поиска границы при росте.

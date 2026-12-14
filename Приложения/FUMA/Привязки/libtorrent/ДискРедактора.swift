@@ -3,6 +3,23 @@ import zlib
 import Foundation
 import Virtualization
 
+extension CodexCLIContinuation {
+    static func исполняемыйФайл(_ путь: String) -> Bool {
+        путь.hasPrefix("/") && FileManager.default.isExecutableFile(atPath: путь) &&
+            (try? URL(fileURLWithPath: путь).resolvingSymlinksInPath()
+                .resourceValues(forKeys: [.isRegularFileKey]))?.isRegularFile == true
+    }
+
+    static func подключить(путь: String?, версия: String?, профиль: URL?) -> CodexCLIContinuation? {
+        guard let путь, исполняемыйФайл(путь), let версия, let выпуск = Version(rawValue: версия),
+              let профиль, (try? профиль.resourceValues(forKeys: [.isRegularFileKey]))?.isRegularFile == true,
+              let данные = try? Data(contentsOf: профиль)
+        else { return nil }
+        let модель = CodexCLIContinuation(executable: URL(fileURLWithPath: путь), catalog: данные, version: выпуск)
+        return модель.isCatalogVerified ? модель : nil
+    }
+}
+
 @available(macOS 27.0, *)
 extension ПробаVirtIO.ЛистГостя {
     func совпадаетСодержимое(_ другой: Self) -> Bool {
