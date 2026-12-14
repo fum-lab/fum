@@ -15,7 +15,8 @@
     bl .LrequireBlank
     adr x9, .Lsector + 34 * 512
     mov x10, #4992
-    bl .LrequireBlank
+    mov w14, #16
+    bl .LseedBlank
     // У сохранённого каталога проверим также нулевое дополнение.
     adr x9, .Lsector + 33 * 512
     ldr w10, [x9, #20]
@@ -99,10 +100,10 @@
     b 4f
 #endif
 3:  cmp w9, #1
-    b.ne .Lfailure
+    b.ne .LinvalidFirstCatalog
     bl .LpageCatalog
     cmp w0, #1
-    b.ne .Lfailure
+    b.ne .LinvalidFirstCatalog
     // Не включаем собственную CRC каталога в продолжение CRC программы.
     add x0, x21, #512
     mov w1, #508
@@ -153,7 +154,12 @@
     // Биты присутствия в порядке чтения: страницы, каталог, программы копий.
     add w9, w24, #1
     tst w24, w9
-    b.ne .Lfailure
+    mov w14, #32
+    b.ne .LseedRejected
+#ifdef FUMA_EXPECT_SEED_REJECTION
+    // Контроль отказа никогда не начинает установку.
+    b .Lfailure
+#endif
 #endif
     mov w26, #1
     tbnz w24, #0, 1f
@@ -1674,21 +1680,32 @@
 // Непустую часть принимаем только при полном совпадении с образом.
 .LseedPart:
     ldr x12, [x9]
-    cbz x12, .LrequireBlank
+    cbz x12, .LseedBlank
     orr w24, w24, w14
 1:  ldr x12, [x9], #8
     ldr x13, [x11], #8
     cmp x12, x13
-    b.ne .Lfailure
+    b.ne .LseedRejected
     subs x10, x10, #1
     b.ne 1b
     ret
 #endif
+.LinvalidFirstCatalog:
+    mov w14, #4
+.LseedRejected:
+#ifdef FUMA_EXPECT_SEED_REJECTION
+    // 1, 2, 4, 8 — часть установки, 16 — занятый хвост, 32 — пропуск.
+    cmp w14, #FUMA_EXPECT_SEED_REJECTION
+    b.eq .Lstop
+#endif
+    b .Lfailure
 .LrequireBlank:
+    mov w14, wzr
+.LseedBlank:
     ldr x11, [x9], #8
-    cbnz x11, .Lfailure
+    cbnz x11, .LseedRejected
     subs x10, x10, #1
-    b.ne .LrequireBlank
+    b.ne .LseedBlank
     ret
 #endif
 .Lobservations: .ascii ",0,0"

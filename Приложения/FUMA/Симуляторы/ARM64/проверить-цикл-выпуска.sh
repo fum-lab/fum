@@ -84,7 +84,7 @@ reference_copy() {
             gzip -cn < "$output/header" | tail -c8 | head -c4
         } | dd of="$chain" bs=512 seek="$((32+generation))" conv=notrunc 2>/dev/null
 }
-for expected in начало обрыв-начало обрыв-диск диск перенос-диск шаг-начало авто-начало группы-начало отказ-начало отказ-диск исправление-диск пропуск запрет глубина 10 11 расхождение; do
+for expected in начало обрыв-начало обрыв-диск диск перенос-диск шаг-начало отказ1-начало отказ2-начало отказ4-начало отказ8-начало отказ16-начало отказ32-начало авто-начало группы-начало отказ-начало отказ-диск исправление-диск пропуск запрет глубина 10 11 расхождение; do
     if [[ $expected == отказ-начало ]]; then
         sed 's/0,1,16,17/0,0,16,17/' "$slots" > "$output/занято.fuma"
         slots="$output/занято.fuma"
@@ -104,7 +104,11 @@ for expected in начало обрыв-начало обрыв-диск дис�
         if [[ $expected == *начало ]]; then extra+=("-DFUMA_PERMIT=\"$permit\"" "-DFUMA_SELECTOR=\"$selector\"" "-DFUMA_BUILDER=\"$builder\"" "-DFUMA_REPAIR=\"$repair\"" "-DFUMA_SLOTS=\"$slots\"" -DFUMA_SEED_PROGRAM "-DFUMA_RECOVERY=\"$recover\""); fi
         if [[ $expected == обрыв-* ]]; then extra+=(-DFUMA_BREAK_AFTER_DATA); fi
         if [[ $expected == шаг-начало ]]; then extra+=(-DFUMA_TEST_STEP); fi
-        if [[ $expected == авто-начало || $expected == шаг-начало ]]; then extra+=("-DFUMA_AUTO_SEED=\"$output/copy.seed\""); fi
+        if [[ $expected == отказ[0-9]*-начало ]]; then
+            reason=${expected#отказ}
+            extra+=("-DFUMA_EXPECT_SEED_REJECTION=${reason%-начало}")
+        fi
+        if [[ $expected == авто-начало || $expected == шаг-начало || $expected == отказ[0-9]*-начало ]]; then extra+=("-DFUMA_AUTO_SEED=\"$output/copy.seed\""); fi
         extra+=("-DFUMA_GOAL_SIZE=$goal_size" "-DFUMA_COPY_SEED_CRC=$seed_crc")
         extra+=("-DFUMA_MIRROR_SIZE=$copy_size" "-DFUMA_MIRROR_CRC=$copy_crc")
         if [[ $expected == перенос-диск ]]; then extra+=(-DFUMA_TEST_LAST_CATALOG); fi
@@ -205,22 +209,49 @@ for expected in начало обрыв-начало обрыв-диск дис�
         done
         echo 'Восстановлены четыре префикса первичной установки'
         occupied="$output/occupied-start.raw"
-        for defect in tail gap program catalog copy; do
+        confirm_rejection() {
+            cp "$occupied" "$output/occupied-before.raw"
+            "$output/vz" --проверить-arm64 "$output/отказ$1-начало.Image" "$occupied" --запись > "$output/rejection.out"
+            printf 'FUMA:VZ:PSCI:OFF\n' | cmp - "$output/rejection.out"
+            cmp "$occupied" "$output/occupied-before.raw"
+        }
+        for mask in 2 4 5 6 8 9 10 11 12 13 14; do
+            truncate -s 0 "$occupied"
+            truncate -s 1m "$occupied"
+            bit=1
+            for part in '8 8' '24 8' '33 1' '21 3'; do
+                if ((mask & bit)); then
+                    dd if="$prefix" bs=512 skip="${part% *}" count="${part#* }" 2>/dev/null |
+                        dd of="$occupied" bs=512 seek="${part% *}" conv=notrunc 2>/dev/null
+                fi
+                bit=$((bit*2))
+            done
+            confirm_rejection 32
+        done
+        for defect in tail gap first program catalog copy; do
             cp "$prefix" "$occupied"
             case $defect in
-                tail) printf X | dd of="$occupied" bs=1 seek=57343 conv=notrunc 2>/dev/null ;;
-                gap) dd if=/dev/zero of="$occupied" bs=512 seek=24 count=8 conv=notrunc 2>/dev/null ;;
-                program) printf X | dd of="$occupied" bs=1 seek=16383 conv=notrunc 2>/dev/null ;;
-                catalog) printf X | dd of="$occupied" bs=1 seek=17407 conv=notrunc 2>/dev/null ;;
-                copy) printf X | dd of="$occupied" bs=1 seek=12287 conv=notrunc 2>/dev/null ;;
+                first) reason=1; printf X | dd of="$occupied" bs=1 seek=8191 conv=notrunc 2>/dev/null ;;
+                tail) reason=16; printf X | dd of="$occupied" bs=1 seek=57343 conv=notrunc 2>/dev/null ;;
+                gap) reason=32; dd if=/dev/zero of="$occupied" bs=512 seek=24 count=8 conv=notrunc 2>/dev/null ;;
+                program) reason=2; printf X | dd of="$occupied" bs=1 seek=16383 conv=notrunc 2>/dev/null ;;
+                catalog) reason=4; printf X | dd of="$occupied" bs=1 seek=17407 conv=notrunc 2>/dev/null ;;
+                copy) reason=8; printf X | dd of="$occupied" bs=1 seek=12287 conv=notrunc 2>/dev/null ;;
             esac
-            cp "$occupied" "$output/occupied-before.raw"
+            confirm_rejection "$reason"
             status=0
             "$output/vz" --проверить-arm64 "$output/авто-начало.Image" "$occupied" --запись > "$output/start.out" 2> "$output/start.err" || status=$?
             [[ $status == 4 && ! -s "$output/start.out" ]]
             printf 'FUMA:VZ:TIMEOUT\n' | cmp - "$output/start.err"
             cmp "$occupied" "$output/occupied-before.raw"
         done
+        # Неверный код причины не должен давать подтверждения.
+        status=0
+        "$output/vz" --проверить-arm64 "$output/отказ32-начало.Image" "$occupied" --запись > "$output/start.out" 2> "$output/start.err" || status=$?
+        [[ $status == 4 && ! -s "$output/start.out" ]]
+        printf 'FUMA:VZ:TIMEOUT\n' | cmp - "$output/start.err"
+        cmp "$occupied" "$output/occupied-before.raw"
+        echo 'Подтверждены шесть причин отказа и все 11 пропусков установки'
         cp "$output/auto-expected.raw" "$auto"
         echo 'С пустого диска за одну загрузку опубликованы 64 версии и пять копий'
         echo 'За одну загрузку гость выполнил заявку до границы, включая повтор после обрыва'
