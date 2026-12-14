@@ -8,6 +8,20 @@ verify_log() (
             cmp <(printf 'FUMA:VZ:PSCI:OFF\n') -
         cmp "$disk" "$disk.expected"
     }
+    check_receipt() {
+        local fields
+        fields=$(perl -MCompress::Raw::Zlib=crc32 -0777 -ne '
+            BEGIN { $expected=shift }
+            my ($tag,$ticket,$anchor,$old,$lba)=unpack("a8V4",substr($_,3072,24));
+            die unless $tag eq "FUMGRT01";
+            my $size=unpack("V",substr($_,12,4));
+            my $root=unpack("V",substr($_,2044,4));
+            my $stored=unpack("V",substr($_,3580,4));
+            my $actual=crc32(substr($_,3072,508));
+            print "[$size,$old,$ticket,$anchor,$root,$lba,$expected,$stored,$actual]"
+        ' "$sector" "$disk")
+        check_graph "$root/fuma/packages/обратная-связь/допуск-журнала.json" "$fields" "$1" "${FUMA_RECEIPT_SWIFT:-}" >/dev/null
+    }
     # На одноразовом образе сектор 4 принадлежит гостю, сектор 5 — среде.
     live_grant() (
         local mode=$1 live="$disk.$1" request capacity_now pages ticket offered pid
@@ -54,19 +68,47 @@ verify_log() (
             cmp "$live" "$live.expected"
             exit 0
         fi
-        perl -0777 -pe '
+        perl -MCompress::Raw::Zlib=crc32 -0777 -pe '
             BEGIN { ($n,$lba)=splice @ARGV,0,2 }
             substr($_,36,4)=pack("V",12345);
             substr($_,12,4)=pack("V",5);
             substr($_,2048,20)=pack("a8V3","FUMREQ01",12345,$n,5);
-            substr($_,2560,8)=pack("V2",12345,$lba)
+            substr($_,2560,8)=pack("V2",12345,$lba);
+            my $root=unpack("V",substr($_,2044,4));
+            my $receipt=pack("a8V4","FUMGRT01",12345,$root,5,$lba).("\0"x484);
+            substr($_,3072,512)=$receipt.pack("V",crc32($receipt))
         ' "$n" "$sector" "$disk.expected" > "$live.expected"
         cmp "$live" "$live.expected"
-        # Среда сохраняет увеличенный допуск для следующей загрузки.
+        # Холодный запуск получает прежнюю ёмкость без подсказки стенда.
         disk=$live
-        perl -0777 -i -pe 'substr($_,12,4)=pack("V",6); substr($_,32,16)=pack("V4",0,0,1,0)' "$disk"
+        perl -0777 -i -pe 'substr($_,32,16)=pack("V4",0,0,1,0)' "$disk"
         perl -0777 -pe 'BEGIN {$lba=shift} substr($_,8192,4096)=substr($_,$lba*512,4096)' "$sector" "$disk" > "$disk.expected"
+        check_receipt 6
         compare_disk
+        # После FLUSH квитанции до публикации остаётся видимым поколение 6.
+        disk="$live.unpublished"
+        cp "$live" "$disk"
+        dd if=/dev/zero of="$disk" bs=512 seek="$sector" count=17 conv=notrunc 2>/dev/null
+        dd if="$live.before" of="$disk" bs=512 skip=16 seek=16 count=8 conv=notrunc 2>/dev/null
+        cp "$disk" "$disk.expected"
+        compare_disk
+        disk="$live.updated"
+        perl -0777 -pe 'substr($_,12,4)=pack("V",6)' "$live" > "$disk"
+        cp "$disk" "$disk.expected"
+        check_receipt 6
+        compare_disk
+        local damage
+        for damage in 508 12 20; do
+            disk="$live.bad-$damage"
+            perl -MCompress::Raw::Zlib=crc32 -0777 -pe '
+                BEGIN { $pos=shift }
+                substr($_,3072+$pos,1)^="\x01";
+                substr($_,3580,4)=pack("V",crc32(substr($_,3072,508))) if $pos!=508;
+                substr($_,2048,512)="\0"x512
+            ' "$damage" "$live" > "$disk"
+            check_receipt 0
+            reject_disk
+        done
     )
     reject_disk() {
         cp "$disk" "$disk.expected"
