@@ -333,6 +333,7 @@ check_vz_input_stream() {
     local prepared=$1 disk=$2 session="$2.session"
     mkdir "$session"
     seed_single_text "$session/seed.raw"
+    printf '\001' | dd of="$session/seed.raw" bs=1 seek=982 conv=notrunc 2>/dev/null
     run_live_vz_session "$session" "$prepared/window" "$prepared/guest.Image" "$prepared/vz" \
         "$prepared/option-keyboard.json" "$prepared/unix-replay" --проверить-поток-ввода >/dev/null
     disk="$session/live.raw"
@@ -350,10 +351,22 @@ check_vz_input_stream() {
         printf 'Принят неполный поток ввода.\n' >&2
         return 65
     fi
+    mkdir "$session/second"
+    cp "$disk" "$session/second/seed.raw"
+    run_live_vz_session "$session/second" "$prepared/window" "$prepared/guest.Image" "$prepared/vz" \
+        "$prepared/option-keyboard.json" "$prepared/unix-replay" --проверить-поток-ввода >/dev/null
+    dd if="$session/second/live.raw" bs=1 skip=1560 count=121 2>/dev/null |
+        cmp <(/usr/bin/perl -e 'print chr(120), ("x" x 28 . "\n" . "y" x 31) x 2') -
+    mkdir "$session/third"
+    cp "$session/second/live.raw" "$session/third/seed.raw"
+    run_live_vz_session "$session/third" "$prepared/window" "$prepared/guest.Image" "$prepared/vz" \
+        "$prepared/option-keyboard.json" "$prepared/unix-replay" --проверить-паузу-сеанса >/dev/null
+    dd if="$session/third/live.raw" bs=1 skip=2072 count=122 2>/dev/null |
+        cmp <(/usr/bin/perl -e 'print chr(121), ("x" x 28 . "\n" . "y" x 31) x 2, "\n"') -
 }
 
 verify_vz_frames() {
-    /usr/bin/perl -MDigest::SHA -e '
+    MIN_REPORTS=${3:-31} /usr/bin/perl -MDigest::SHA -e '
         my $hash = Digest::SHA->new(256);
         my $count = 0;
         while (!eof(STDIN)) {
@@ -364,20 +377,37 @@ verify_vz_frames() {
             $hash->add(substr($frame, 16, 16*$n));
             $count += $n;
         }
-        $count > 30 or die;
+        $count >= $ENV{MIN_REPORTS} or die;
         print "$count ", $hash->hexdigest, "\n";
     ' < "$1" | cmp - "$2"
 }
 
 replay_vz_frames() {
-    local disk=$1 image=$2 runner=$3 unix_replay=$4 i frames
-    dd if="$disk" bs=512 count=1 2>/dev/null | cmp <(/usr/bin/perl -e 'print "FUMAINP3", "\0" x 504') - || return
-    verify_vz_frames "$disk.frames" "$disk.hid.sha256" || return
-    frames=$(wc -c < "$disk.frames") || return
-    dd if="$disk" bs=512 skip=1 count=1 of="$disk.seed" 2>/dev/null || return
+    local disk=$1 image=$2 runner=$3 unix_replay=$4 i frames source="$1.frames"
+    if [[ -e "$source" ]]; then
+        dd if="$disk" bs=512 count=1 2>/dev/null | cmp <(/usr/bin/perl -e 'print "FUMAINP3", "\0" x 504') - || return
+        verify_vz_frames "$disk.frames" "$disk.hid.sha256" || return
+    else
+        source=$disk
+        dd if="$disk" bs=512 count=1 2>/dev/null | verify_vz_frames /dev/stdin "$disk.hid.sha256" 1 || return
+    fi
+    frames=$(wc -c < "$source") || return
+    if [[ $source == "$disk" ]]; then frames=512; fi
+    local original="${disk%/*}/seed.raw" slot
+    slot=$(/usr/bin/perl -e '
+        read(STDIN, my $seed, 4096) == 4096 && eof(STDIN) or die;
+        for my $i (2..7) {
+            next if unpack("Q<", substr($seed, 512*$i+8, 8));
+            substr($seed, 512*$i) eq "\0" x (512*(8-$i)) or die;
+            print $i;
+            exit;
+        }
+        die;
+    ' < "$original") || return
+    dd if="$original" bs=512 skip=$((slot-1)) count=1 of="$disk.seed" 2>/dev/null || return
     for ((i=0; i<frames/512; i++)); do
         {
-            dd if="$disk.frames" bs=512 skip="$i" count=1 2>/dev/null || return
+            dd if="$source" bs=512 skip="$i" count=1 2>/dev/null || return
             cat "$disk.seed" || return
             dd if=/dev/zero bs=512 count=6 2>/dev/null || return
         } > "$disk.next"
@@ -387,7 +417,10 @@ replay_vz_frames() {
         cmp "$disk.next" "$disk.unix" || return
         dd if="$disk.unix" bs=512 skip=2 count=1 of="$disk.seed" 2>/dev/null || return
     done
-    cmp "$disk.seed" <(dd if="$disk" bs=512 skip=2 count=1 2>/dev/null)
+    cp "$original" "$disk.expected" || return
+    dd if="$disk" of="$disk.expected" bs=512 count=1 conv=notrunc 2>/dev/null || return
+    dd if="$disk.seed" of="$disk.expected" bs=512 seek="$slot" count=1 conv=notrunc 2>/dev/null || return
+    cmp "$disk.expected" "$disk"
 }
 
 run_live_vz_session() {
@@ -395,7 +428,7 @@ run_live_vz_session() {
     cp "$session/seed.raw" "$session/live.raw" || return
     printf 'Каталог живого сеанса Apple VM: %s\n' "$session"
     FUMA_A64_OPTION_LAYOUT="$layout" \
-        "$window" "$image" "$session/live.raw" "${7:---живой-сеанс}" |
+        "$window" "$image" "$session/live.raw" --живой-сеанс "${@:7}" |
         cmp <(printf 'FUMA:VZ:HID:OK\n') - || return
     if [[ -e "$session/live.raw.frames" ]]; then
         replay_vz_frames "$session/live.raw" "$image" "$runner" "$unix_replay" || return
@@ -410,9 +443,8 @@ run_live_vz_session() {
             cmp <(printf 'FUMA:VZ:PSCI:OFF\n') - || return
         cmp "$session/live.raw" "$session/replay.raw" || return
         if [[ -n $unix_replay ]]; then
-            bounded "$unix_replay" < "$session/replay-input.raw" > "$session/unix.raw" || return
-            cmp "$session/live.raw" "$session/unix.raw" || return
-            printf 'Диски живого сеанса, повтора Apple VM и повтора Unix совпали.\n'
+            replay_vz_frames "$session/live.raw" "$image" "$runner" "$unix_replay" || return
+            printf "Диски живого сеанса, повтора Apple VM и повтора Unix совпали.\n"
         fi
     fi
 }
@@ -5752,7 +5784,9 @@ case "${1:-}" in
                 (cd "$prepared" && shasum -a 256 "${live_vz_files[@]}" > SHA256SUMS)
                 printf '%s\n' "$prepared"
             else
-                run_live_vz_session "$scratch" "$scratch/window" "$output/$stem.Image" "$output/vz" "$layout"
+                build_unix_input_replay "$scratch" "$scratch/unix-replay"
+                codesign --force --sign - "$scratch/unix-replay"
+                run_live_vz_session "$scratch" "$scratch/window" "$output/$stem.Image" "$output/vz" "$layout" "$scratch/unix-replay"
             fi
             exit 0
         fi

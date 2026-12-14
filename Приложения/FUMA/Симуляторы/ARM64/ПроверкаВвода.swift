@@ -508,11 +508,13 @@ struct KeyboardProbe {
                 spaceFirstReports: paths.dropFirst().first.map { URL(fileURLWithPath: $0) })
             return
         }
-        let modeArgument = arguments.count == 4 ? arguments[3] : nil
+        let scriptedLive = arguments.count == 5 && arguments[3] == "--живой-сеанс"
+            && ["--проверить-поток-ввода", "--проверить-паузу-сеанса"].contains(arguments[4])
+        let modeArgument = arguments.count == 4 || scriptedLive ? arguments[3] : nil
         let manual = modeArgument == "--ручной-аккорд"
         let pointer = modeArgument == "--указатель-и-экран"
         let streamCheck = modeArgument == "--проверить-поток-ввода"
-        let pauseCheck = streamCheck || modeArgument == "--проверить-паузу-сеанса"
+        let pauseCheck = scriptedLive || streamCheck || modeArgument == "--проверить-паузу-сеанса"
         let live = modeArgument == "--живой-сеанс" || pauseCheck
         let closeTimeoutCheck = modeArgument == "--проверить-таймаут-закрытия"
         let emptySession = modeArgument == "--сеанс-без-ввода"
@@ -533,7 +535,7 @@ struct KeyboardProbe {
         if manual || (live && !pauseCheck) { NSApplication.shared.setActivationPolicy(.regular) }
         let reportCount = mixed ? 13 : chord ? 6 : pointer ? 3 : 4
         let device = WindowInputDevice(reportCount: reportCount, inputTimeout: live ? nil : manual ? 90 : mixed ? 8 : 3,
-                                      waitForRelease: manual, typedReports: mixed, streaming: streamCheck)
+                                      waitForRelease: manual, typedReports: mixed, streaming: live)
         defer { if live { device.finishSession() } }
         let config = VZVirtualMachineConfiguration()
         config.bootLoader = VZLinuxBootLoader(kernelURL: URL(fileURLWithPath: CommandLine.arguments[1]))
@@ -757,7 +759,7 @@ struct KeyboardProbe {
             }
             if pauseCheck && sessionWindow?.closeDeadline == nil {
                 guard !device.complete else { throw ProbeError.event }
-                if streamCheck {
+                if streamCheck || (scriptedLive && arguments[4] == "--проверить-поток-ввода") {
                     device.appendText(String(repeating: "x", count: 28))
                     try sendKeys(chordEvents)
                     device.appendText(String(repeating: "y", count: 31))
