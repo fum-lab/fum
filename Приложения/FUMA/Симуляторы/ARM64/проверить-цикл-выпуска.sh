@@ -18,10 +18,16 @@ grep -q 'truncate -s' "$output/link.sh"
 xcrun swiftc -parse-as-library -swift-version 6 -strict-concurrency=complete -warnings-as-errors \
     "$source_dir/../VZ/Машина.swift" -o "$output/vz"
 codesign --sign - --entitlements "$source_dir/../vz.plist" "$output/vz"
-for expected in 10 11; do
+for expected in 10 11 расхождение; do
+    control=-DFUMA_CYCLE_EXPECTED="$expected"
+    if [[ $expected == расхождение ]]; then
+        control=-DFUMA_CYCLE_EXPECTED=10
+        guest_args+=(-DFUMA_BAD_LAST_COMPARE)
+    fi
     "$llvm_bin/clang" --target=aarch64-none-elf -I "$shared/ARM64" -I "$source_dir" \
         "${guest_args[@]}" -DFUMA_VZ_EVALUATOR_SUITE "-DFUMA_CYCLE_GRAPH=\"$graph\"" \
-        -DFUMA_CYCLE_EXPECTED="$expected" -c "$source_dir/загрузка.S" -o "$output/vz-evaluator-boot.o"
+        "-DFUMA_NEXT_SUM=\"$(dirname "$graph")/следующая-сумма.fuma\"" \
+        "$control" -c "$source_dir/загрузка.S" -o "$output/vz-evaluator-boot.o"
     source "$output/link.sh"
     mv "$image" "$output/$expected.Image"
     status=0
@@ -29,10 +35,10 @@ for expected in 10 11; do
     if [[ $expected == 10 ]]; then
         [[ $status == 0 ]]
         printf 'FUMA:VZ:PSCI:OFF\n' | cmp - "$output/$expected.out"
-        echo 'A(3)=5, B(5)=10, A(7)=9'
+        echo 'A(3)=5, B(5)=10, A(7)=9, 64 версии, 128 сравнений с FUMA, 128 повторных вызовов'
     else
         [[ $status == 4 && ! -s "$output/$expected.out" ]]
         printf 'FUMA:VZ:TIMEOUT\n' | cmp - "$output/$expected.err"
-        echo 'Контроль B(5)=11 не прошёл'
+        echo "Контроль $expected завершился без подтверждения"
     fi
 done
