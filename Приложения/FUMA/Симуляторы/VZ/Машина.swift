@@ -8,6 +8,9 @@ import CLT
 
 @available(macOS 27.0, *)
 final class ПробаVirtIO: NSObject, VZCustomVirtioDeviceConfigurationDelegate, VZCustomVirtioDeviceDelegate {
+    // Стенд подключает наблюдатель до создания устройства. Обе границы
+    // измеряются на последовательной очереди того же устройства.
+    var границаМаски: ((Bool) -> Void)?
     private let очередь = DispatchQueue(label: "fum.vz.probe")
     private let принятьВидео: ((Data) -> Data?)?
     private let вычислить: (UInt8) -> Data?
@@ -135,7 +138,12 @@ final class ПробаVirtIO: NSObject, VZCustomVirtioDeviceConfigurationDelegat
 
     func customVirtioDevice(_ device: VZCustomVirtioDevice, didReceiveNotificationFor queue: VZVirtioQueue) {
         while let запрос = queue.nextElement() {
-            defer { запрос.returnToQueue() }
+            let наблюдать = границаМаски != nil && запрос.readBuffersByteCount == 384272 ? границаМаски : nil
+            наблюдать?(true)
+            defer {
+                запрос.returnToQueue()
+                наблюдать?(false)
+            }
             if let принятьВидео {
                 let размер = запрос.readBuffersByteCount
                 if размер == 384272 || размер == 1216272,
