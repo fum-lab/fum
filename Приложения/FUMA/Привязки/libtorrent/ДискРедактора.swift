@@ -850,7 +850,7 @@ struct ОчередьВвода {
                 let адрес: UInt64
                 let поле: UInt64
                 if блок[0] == 8 {
-                    guard пуста, !ожидается, блок[9] < 7, (try? ModelStepJSON.decodeRequest(конверт)) != nil
+                    guard пуста, !ожидается, блок[9] < 7, (try? ModelStepJSON.decodeRequest(Self.раскрытьЗапрос(конверт, после: входХолста))) != nil
                     else { throw CocoaError(.fileReadCorruptFile) }
                     if началоПакета?.конец == 0, граница == nil {
                         // Неполный адрес нужен только для сверки префикса. Позицию задаст гость.
@@ -955,10 +955,11 @@ struct ОчередьВвода {
                 запросИзЖурнала = true
                 безОтмены = true
                 листЗапроса = nil
+                let основаЗапроса = входХолста
                 входХолста = nil
                 выбран = false
                 if длина > 0 {
-                    let байты = Data(части.prefix(длина))
+                    let байты = try Self.раскрытьЗапрос(Data(части.prefix(длина)), после: основаЗапроса)
                     let запрос = try ModelStepJSON.decodeRequest(байты)
                     if let поиск {
                         выбран = запрос.invocationID == поиск
@@ -1418,6 +1419,53 @@ struct ОчередьВвода {
         ответХолста = ответ
         return true
     }
+    // Тип 8. Полный JSON либо FF 01, начало и длина совпадения (UInt32 LE),
+    // SHA-256 результата, оставшиеся байты и ненулевой конец для разбора обрыва.
+    static func сжатьЗапрос(_ вход: Data, после основы: Data?) -> Data {
+        guard let основы, вход.count <= ModelStepJSON.maximumEnvelopeBytes else { return вход }
+        var участок = 0..<0
+        var начало = 0
+        основы.withUnsafeBytes { (a: UnsafeRawBufferPointer) in
+            вход.withUnsafeBytes { (b: UnsafeRawBufferPointer) in
+                for i in 0..<min(a.count, b.count) {
+                    if a[i] != b[i] { начало = i + 1 }
+                    else if i + 1 - начало > участок.count { участок = начало..<(i + 1) }
+                }
+            }
+        }
+        // Даже при округлении гарантированно экономим хотя бы один блок.
+        guard участок.count >= 43 + 16 else { return вход }
+        var запись = Data([0xff, 1])
+        for значение in [участок.lowerBound, участок.count] {
+            withUnsafeBytes(of: UInt32(значение).littleEndian) { запись.append(contentsOf: $0) }
+        }
+        запись.append(contentsOf: SHA256.hash(data: вход))
+        запись.append(вход.prefix(участок.lowerBound))
+        запись.append(вход.dropFirst(участок.upperBound))
+        запись.append(1)
+        return запись
+    }
+
+    static func раскрытьЗапрос(_ запись: Data, после основы: Data?) throws -> Data {
+        guard запись.first == 0xff else { return запись }
+        guard let основы, запись.count >= 43, запись.dropFirst().first == 1, запись.last == 1
+        else { throw CocoaError(.fileReadCorruptFile) }
+        func число(_ i: Int) -> Int {
+            запись.withUnsafeBytes { Int(UInt32(littleEndian: $0.loadUnaligned(fromByteOffset: i, as: UInt32.self))) }
+        }
+        let начало = число(2), длина = число(6)
+        guard начало <= запись.count - 43, длина > 0, начало + длина <= основы.count,
+              запись.count - 43 + длина <= ModelStepJSON.maximumEnvelopeBytes
+        else { throw CocoaError(.fileReadCorruptFile) }
+        let части = запись.dropFirst(42).dropLast()
+        var вход = Data(части.prefix(начало))
+        вход.append(основы.dropFirst(начало).prefix(длина))
+        вход.append(части.dropFirst(начало))
+        guard SHA256.hash(data: вход).elementsEqual(запись.dropFirst(10).prefix(32))
+        else { throw CocoaError(.fileReadCorruptFile) }
+        return вход
+    }
+
     // Сохраняем максимальный хвост полных пар, который принимает контракт адаптера.
     // Единственный идентификатор создаётся до подбора. На диск уходит только итог.
     static func упаковатьУточнение(_ сообщения: [ModelMessage], провайдер: ModelProviderIdentity) -> Data? {
@@ -1478,9 +1526,10 @@ struct ОчередьВвода {
             сбой = true
             return false
         }
-        let поле = UInt64(лист.номер) | UInt64(байты.count) << 8
+        let запись = Self.сжатьЗапрос(байты, после: входХолста)
+        let поле = UInt64(лист.номер) | UInt64(запись.count) << 8
         let ссылка = [лист.граница.littleEndian, поле.littleEndian].withUnsafeBytes { Data($0) }
-        guard сохранить(8, ссылка, вход: байты) else { return false }
+        guard сохранить(8, ссылка, вход: запись) else { return false }
         входХолста = байты
         вызовНачат = false
         ответХолста = nil
