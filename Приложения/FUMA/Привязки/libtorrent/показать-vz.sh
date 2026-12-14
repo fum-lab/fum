@@ -327,7 +327,7 @@ if [[ ${FUMA_CHECK_SNAPSHOTS:-0} == 1 ]]; then
         while read -r a && read -r b; do
             half=$((half+a)); high=$((high+b)); count=$((count+1))
         done < "$stage/flush.actual"
-        [[ $count == 257 ]]
+        [[ $count == 577 ]]
         echo "Доля FLUSH по FUMA из $count, от 50% $half, от 90% $high"
     fi
 fi
