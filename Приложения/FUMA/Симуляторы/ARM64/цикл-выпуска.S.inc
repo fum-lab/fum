@@ -175,6 +175,12 @@
     bl .LvalidateDestination
     cmp w0, #1
     b.ne .Lfailure
+    // При усечении до 32 бит это смещение выглядело бы как ноль.
+    mov x20, #0x100000000
+    add x20, x19, x20
+    bl .LvalidateDestination
+    cmp w0, #1
+    b.ne .Lfailure
     add x20, x19, #8
     bl .LvalidateDestination
     cmp w0, #2
@@ -599,16 +605,17 @@
 
 .Lformat:
     add x2, sp, #16
+.LformatAt:
     mov w9, #10
     mov x3, #0
 .Ldecimal:
-    udiv w10, w8, w9
-    msub w11, w10, w9, w8
+    udiv x10, x8, x9
+    msub x11, x10, x9, x8
     add w11, w11, #48
     strb w11, [x2, #-1]!
     add x3, x3, #1
-    mov w8, w10
-    cbnz w8, .Ldecimal
+    mov x8, x10
+    cbnz x8, .Ldecimal
     ret
 
 .LpublishVersion:
@@ -722,14 +729,14 @@
 
 // w0 возвращает причину отказа, x20 и код в x3 сохраняются.
 .LvalidateDestination:
-    // Наблюдения среды в порядке границы, выравнивание, предшественник, пустота.
-    // Недоступные наблюдения остаются нулями. Сравниваем два независимых решения.
-    stp x3, x30, [sp, #-48]!
+    // [знаковое смещение, есть предшественник или начало, цель пуста].
+    // Недоступные наблюдения остаются нулями.
+    stp x3, x30, [sp, #-64]!
     adr x10, .Lobservations
-    ldr x11, [x10]
-    str x11, [sp, #32]
+    ldr w11, [x10]
+    str w11, [sp, #56]
     mov w11, #93
-    strb w11, [sp, #40]
+    strb w11, [sp, #60]
     mov w11, #49
     mov w0, #1
     // Сверяем границы и выравнивание до чтения целевого адреса.
@@ -738,29 +745,37 @@
     sub x8, x20, x9
     cmp x8, #((.LversionsEnd - .LversionA) / 4096), lsl #12
     b.hs 2f
-    strb w11, [sp, #33]
     mov w0, #2
     tst x8, #4095
     b.ne 2f
-    strb w11, [sp, #35]
     mov w0, #3
     // При последовательном выпуске ненулевой предшественник обязателен.
     cbz x8, 1f
     sub x10, x20, #4096
     ldr x10, [x10]
     cbz x10, 2f
-1:  strb w11, [sp, #37]
-    ldr x8, [x20]
+1:  strb w11, [sp, #57]
+    ldr x10, [x20]
     mov w0, #4
-    cbnz x8, 2f
-    strb w11, [sp, #39]
+    cbnz x10, 2f
+    strb w11, [sp, #59]
     mov w0, wzr
 2:  stp x0, x8, [sp, #16]
+    add x2, sp, #56
+    cmp x8, #0
+    cneg x8, x8, mi
+    bl .LformatAt
+    ldr x10, [sp, #24]
+    tbz x10, #63, 3f
+    mov w11, #45
+    strb w11, [x2, #-1]!
+3:  mov w11, #91
+    strb w11, [x2, #-1]!
+    add x3, sp, #61
+    sub x3, x3, x2
     adrp x0, .Lpermit
     add x0, x0, :lo12:.Lpermit
     mov x1, #(.LpermitEnd - .Lpermit)
-    add x2, sp, #32
-    mov x3, #9
     // Не затираем выражение для независимого сравнения на смещении 2048.
     adrp x6, eval_buffer
     add x6, x6, :lo12:eval_buffer
@@ -773,7 +788,7 @@
     ldrb w0, [x9, #1024]
     sub w0, w0, #48
     ldp x10, x8, [sp, #16]
-    ldp x3, x30, [sp], #48
+    ldp x3, x30, [sp], #64
     cmp w0, w10
     b.ne .LpermissionMismatch
     ret
@@ -790,7 +805,7 @@
 #else
     b .Lfailure
 #endif
-.Lobservations: .ascii "[0,0,0,0"
+.Lobservations: .ascii ",0,0"
 .balign 4
 
 .section .rodata.cases, "a"
