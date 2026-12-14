@@ -324,8 +324,9 @@ struct ОчередьВвода {
     }
 
 
-    static func дискОкна(_ каталог: URL, ресурсы: URL) throws -> URL {
-        let сеанс = каталог.appendingPathComponent("FUMOS")
+    static func дискОкна(_ каталог: URL, ресурсы: URL, хранилище: URL? = nil) throws -> URL {
+        let местный = каталог.appendingPathComponent("FUMOS")
+        let сеанс = хранилище ?? местный
         let диск = сеанс.appendingPathComponent("live.fumdisk")
         let прежний = каталог.appendingPathComponent("live.raw")
         func есть(_ путь: URL, тип: mode_t) throws -> Bool {
@@ -343,6 +344,24 @@ struct ОчередьВвода {
         if try есть(сеанс, тип: S_IFDIR) {
             guard try есть(диск, тип: S_IFREG) else { throw CocoaError(.fileReadCorruptFile) }
             return диск
+        }
+        if хранилище != nil, try есть(местный, тип: S_IFDIR) {
+            let исходный = местный.appendingPathComponent("live.fumdisk")
+            guard try есть(исходный, тип: S_IFREG) else { throw CocoaError(.fileReadCorruptFile) }
+            let fd = open(исходный.path, O_RDONLY | O_CLOEXEC | O_NOFOLLOW | O_EXLOCK | O_NONBLOCK)
+            guard fd >= 0 else { throw POSIXError(POSIXErrorCode(rawValue: errno) ?? .EIO) }
+            defer { close(fd) }
+            let источник = try ОчередьВвода(диск: исходный, создать: false, единый: true)
+            defer { withExtendedLifetime(источник) {} }
+            return try создатьКаталог(сеанс, единый: true) { копия in
+                try FileManager.default.copyItem(at: исходный, to: копия)
+                let файл = try FileHandle(forUpdating: копия)
+                try файл.synchronize()
+                try файл.close()
+                let чтение = try ОчередьВвода(диск: копия, создать: false, единый: true)
+                guard чтение.цепь == источник.цепь, чтение.смещение == источник.смещение,
+                      чтение.записи == источник.записи else { throw CocoaError(.fileReadCorruptFile) }
+            }
         }
         let естьДиск = try есть(прежний, тип: S_IFREG)
         if try есть(прежний.appendingPathExtension("input"), тип: S_IFREG) {
@@ -382,6 +401,35 @@ struct ОчередьВвода {
     }
 
     private static func опубликовать(_ каталог: URL, единый: Bool = false, подготовить: (URL) throws -> ОчередьВвода) throws -> URL {
+        try создатьКаталог(каталог, единый: единый) { копия in
+            let источник = try подготовить(копия)
+            if единый {
+                let файл = try FileHandle(forUpdating: копия)
+                try ДискРедактора.добавитьРаздел(файл)
+                try файл.synchronize()
+                try файл.close()
+            }
+            var новая = try ОчередьВвода(диск: копия, единый: единый)
+            for запись in источник.записи {
+                guard новая.добавить(запись) else { throw CocoaError(.fileWriteUnknown) }
+            }
+            if источник.ожидается {
+                guard let сектор = источник.граница,
+                      новая.подтвердить(сектор, принято: источник.принятоРанее),
+                      новая.передать() == источник.записи.first else { throw CocoaError(.fileWriteUnknown) }
+            }
+            try новая.журнал?.synchronize()
+            try новая.журнал?.close()
+            try новая.владелец?.close()
+            let проверка = try ОчередьВвода(диск: копия, создать: false, единый: единый)
+            guard проверка.записи == источник.записи, проверка.ожидается == источник.ожидается,
+                  проверка.граница == источник.граница,
+                  !источник.ожидается || проверка.принятоРанее == источник.принятоРанее
+            else { throw CocoaError(.fileReadCorruptFile) }
+        }
+    }
+
+    private static func создатьКаталог(_ каталог: URL, единый: Bool, заполнить: (URL) throws -> Void) throws -> URL {
         let временный = каталог.deletingLastPathComponent().appendingPathComponent(".fum-" + UUID().uuidString)
         let менеджер = FileManager.default
         try менеджер.createDirectory(at: временный, withIntermediateDirectories: false,
@@ -390,30 +438,7 @@ struct ОчередьВвода {
         defer { if !опубликовано { try? менеджер.removeItem(at: временный) } }
         let имя = единый ? "live.fumdisk" : "live.raw"
         let копия = временный.appendingPathComponent(имя)
-        let источник = try подготовить(копия)
-        if единый {
-            let файл = try FileHandle(forUpdating: копия)
-            try ДискРедактора.добавитьРаздел(файл)
-            try файл.synchronize()
-            try файл.close()
-        }
-        var новая = try ОчередьВвода(диск: копия, единый: единый)
-        for запись in источник.записи {
-            guard новая.добавить(запись) else { throw CocoaError(.fileWriteUnknown) }
-        }
-        if источник.ожидается {
-            guard let сектор = источник.граница,
-                  новая.подтвердить(сектор, принято: источник.принятоРанее),
-                  новая.передать() == источник.записи.first else { throw CocoaError(.fileWriteUnknown) }
-        }
-        try новая.журнал?.synchronize()
-        try новая.журнал?.close()
-        try новая.владелец?.close()
-        let проверка = try ОчередьВвода(диск: копия, создать: false, единый: единый)
-        guard проверка.записи == источник.записи, проверка.ожидается == источник.ожидается,
-              проверка.граница == источник.граница,
-              !источник.ожидается || проверка.принятоРанее == источник.принятоРанее
-        else { throw CocoaError(.fileReadCorruptFile) }
+        try заполнить(копия)
         guard renamex_np(временный.path, каталог.path, UInt32(RENAME_EXCL)) == 0 else {
             throw POSIXError(POSIXErrorCode(rawValue: errno) ?? .EIO)
         }

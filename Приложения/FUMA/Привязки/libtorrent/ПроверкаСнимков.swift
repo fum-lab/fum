@@ -139,7 +139,31 @@ struct ПроверкаСнимков {
                   try Data(contentsOf: старый) == основа else { throw Сбой.снимок }
         }
         guard try Data(contentsOf: диск) == битый else { throw Сбой.снимок }
-        print("Окно отклонило неполный перенос и возврат к прежнему диску")
+        let постоянный = стенд.appendingPathComponent("поддержка")
+        try FileManager.default.setAttributes([.posixPermissions: 0o600], ofItemAtPath: диск.path)
+        do {
+            _ = try ОчередьВвода.дискОкна(стенд, ресурсы: ресурсы, хранилище: постоянный)
+            throw Сбой.повтор
+        } catch CocoaError.fileReadCorruptFile {}
+        guard !FileManager.default.fileExists(atPath: постоянный.path) else { throw Сбой.снимок }
+        try FileManager.default.removeItem(at: диск)
+        try ДискРедактора.создатьЕдиный(диск, основа: основа)
+        do {
+            let владелец = try ОчередьВвода(диск: диск, единый: true)
+            defer { withExtendedLifetime(владелец) {} }
+            do {
+                _ = try ОчередьВвода.дискОкна(стенд, ресурсы: ресурсы, хранилище: постоянный)
+                throw Сбой.повтор
+            } catch let ошибка as POSIXError where ошибка.code.rawValue == EWOULDBLOCK {}
+        }
+        guard !FileManager.default.fileExists(atPath: постоянный.path) else { throw Сбой.снимок }
+        try FileManager.default.createDirectory(at: постоянный, withIntermediateDirectories: false)
+        do {
+            _ = try ОчередьВвода.дискОкна(стенд, ресурсы: ресурсы, хранилище: постоянный)
+            throw Сбой.повтор
+        } catch CocoaError.fileReadCorruptFile {}
+        guard try FileManager.default.contentsOfDirectory(atPath: постоянный.path).isEmpty else { throw Сбой.снимок }
+        print("Окно отклонило повреждённый и занятый источники и возврат к прежнему диску")
     }
 
     private static let длинныйВвод = Array("ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuv".utf8)
@@ -153,8 +177,20 @@ struct ПроверкаСнимков {
         let ввод = сохранено == 25 ? длинныйВвод : Array("ABC".utf8)
         let конец = UInt64(2 + 2 * ввод.count)
         let единый = CommandLine.arguments[7] == "1"
-        let диск = единый ? try ОчередьВвода.дискОкна(каталог, ресурсы: ресурсы)
+        let сборка = шаг == 2 ? каталог.appendingPathComponent("новая-сборка") : каталог
+        let постоянный = каталог.appendingPathComponent("поддержка")
+        let диск = единый ? try ОчередьВвода.дискОкна(сборка, ресурсы: ресурсы,
+                                                        хранилище: шаг == 0 ? nil : постоянный)
                            : каталог.appendingPathComponent("live.raw")
+        if единый && шаг > 0 && диск != постоянный.appendingPathComponent("live.fumdisk") {
+            print("Ошибка привязки к сборке")
+            throw Сбой.снимок
+        }
+        if единый && шаг == 1 {
+            let исходный = каталог.appendingPathComponent("FUMOS/live.fumdisk")
+            guard try Data(contentsOf: исходный, options: .alwaysMapped) == Data(contentsOf: диск, options: .alwaysMapped)
+            else { throw Сбой.снимок }
+        }
         let тесный = шаг == 1 && сохранено == 25 ? try Data(contentsOf: диск) : nil
         let файл = try ДискРедактора(диск, единый: единый)
         if let тесный {
@@ -233,7 +269,12 @@ struct ПроверкаСнимков {
         }
         for шаг in 0...2 {
             let единый = единый || (перенос && шаг > 0)
-            let сеанс = единый ? стенд.appendingPathComponent("FUMOS") : стенд
+            let сеанс = единый ? стенд.appendingPathComponent(шаг == 0 ? "FUMOS" : "поддержка") : стенд
+            if шаг == 2 && единый {
+                let новая = стенд.appendingPathComponent("новая-сборка")
+                try FileManager.default.createDirectory(at: новая, withIntermediateDirectories: false)
+                try Data([42]).write(to: новая.appendingPathComponent("live.raw"))
+            }
             let диск = сеанс.appendingPathComponent(единый ? "live.fumdisk" : "live.raw")
             let процесс = Process()
             процесс.executableURL = Bundle.main.executableURL

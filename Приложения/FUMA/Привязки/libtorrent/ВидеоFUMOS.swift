@@ -94,8 +94,11 @@ final class ВидеоFUMOS: NSObject, NSApplicationDelegate, NSWindowDelegate {
         let конвейер = try await КомпозицияMetal.создать(gpu)
         let пути = [импорт.path, каталог.appendingPathComponent("guest.mp4").path,
                     каталог.appendingPathComponent("video.raw").path]
+        let поддержка = try FileManager.default.url(for: .applicationSupportDirectory, in: .userDomainMask,
+                                                     appropriateFor: nil, create: true)
         let диск = try ОчередьВвода.дискОкна(Bundle.main.bundleURL.deletingLastPathComponent(),
-                                           ресурсы: Bundle.main.bundleURL.appendingPathComponent("Contents"))
+                                           ресурсы: Bundle.main.bundleURL.appendingPathComponent("Contents"),
+                                           хранилище: поддержка.appendingPathComponent("org.fum-lab.fuma.vz.video"))
         let файл = try ДискРедактора(диск, единый: true)
         носитель = файл
         конфигурация.storageDevices = [файл.устройство]
