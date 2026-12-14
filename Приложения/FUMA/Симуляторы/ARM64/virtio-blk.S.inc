@@ -272,6 +272,38 @@
     mov w0, #-1
     b .LreadDone
 .LreadByte:
+#ifdef FUMA_MEDIA_WINDOW
+    adr x10, .Lsector
+    ldrb w11, [x10]
+    cmp w11, #49
+    b.ne .Lfailure
+    ldrb w20, [x10, #1]
+    cmp w20, #12
+    b.ne .Lfailure
+    adr x10, .Ldesc
+    mov w11, #16
+    str w11, [x10, #8]
+    mov w22, #0
+.LpresentMedia:
+    adr x10, .Lrequest
+    mov w11, #4
+    orr w11, w11, w22, lsl #8
+    str w11, [x10, #8]
+    adr x10, .LrequestStatus
+    mov w11, #255
+    strb w11, [x10]
+    adr x10, .Lavail
+    ldrh w12, [x10, #2]
+    add w12, w12, #1
+    uxth w12, w12
+    mov w13, #513
+    bl .LsubmitBlock
+    cbnz w0, .Lfailure
+    add w22, w22, #1
+    cmp w22, w20
+    csel w22, wzr, w22, eq
+    b .LpresentMedia
+#endif
 #if !defined(FUMA_TIMER_SAVE) && !defined(FUMA_TIMER_REPLAY) && !defined(FUMA_VZ_GRAPH_RECORD) && !defined(FUMA_VZ_EVALUATOR) && !defined(FUMA_VZ_PAGE_PROBE) && !defined(FUMA_A64_SHEET_JOURNAL) && !defined(FUMA_A64_UCD_DISK) && !defined(FUMA_VZ_INPUT_SNAPSHOT)
     adr x10, .Lsector
     ldrb w0, [x10]
