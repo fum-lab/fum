@@ -972,7 +972,7 @@ struct ОчередьВвода {
                       разрешёнПереход(ответ: false), let входХолста,
                       данные == Data(SHA256.hash(data: входХолста).prefix(16))
                 else { throw CocoaError(.fileReadCorruptFile) }
-                вызовНачат = true
+                принятьЗапуск()
                 if поиск != nil { try найденныйВызов.принять(выбран ? .запуск : .другойВызов) }
             case 11:
                 let адрес = данные.withUnsafeBytes { UInt64(littleEndian: $0.loadUnaligned(as: UInt64.self)) }
@@ -981,7 +981,7 @@ struct ОчередьВвода {
                       части.count - Int(длина) < 16, части.dropFirst(Int(длина)).allSatisfy({ $0 == 0 }),
                       let ответ = try? JSONDecoder().decode(ModelStepResponse.self, from: части.prefix(Int(длина))),
                       проверитьОтвет(ответ) else { throw CocoaError(.fileReadCorruptFile) }
-                ответХолста = ответ
+                принятьОтвет(ответ)
                 if let поиск {
                     try найденныйВызов.принять(ответ.invocationID == поиск ? .ответ(ответ) : .другойВызов)
                 }
@@ -1346,6 +1346,26 @@ struct ОчередьВвода {
     }
 
     // Ссылка на принятую пару листов. Подготовка не подтверждает внешний вызов.
+    // Считаем только зафиксированные переходы FUMA. Начало не доказывает доставку.
+    struct УчётХолста: Equatable {
+        fileprivate(set) var запусков: UInt64 = 0
+        fileprivate(set) var ответов: UInt64 = 0
+        fileprivate(set) var байтовОтветов: UInt64 = 0
+        var безОтвета: UInt64 { запусков - ответов }
+    }
+    private(set) var учётХолста = УчётХолста()
+
+    private mutating func принятьЗапуск() {
+        вызовНачат = true
+        учётХолста.запусков += 1
+    }
+
+    private mutating func принятьОтвет(_ ответ: ModelStepResponse) {
+        ответХолста = ответ
+        учётХолста.ответов += 1
+        учётХолста.байтовОтветов += UInt64(ответ.metrics.outputBytes)
+    }
+
     private(set) var вызовНачат = false
     private(set) var ответХолста: ModelStepResponse?
     private(set) var входХолста: Data?
@@ -1454,7 +1474,7 @@ struct ОчередьВвода {
               разрешёнПереход(ответ: false), let входХолста,
               let запрос = try? ModelStepJSON.decodeRequest(входХолста),
               допускПодготовкиХолста[индексПодготовки()] == 1, сохранить(10, Data(SHA256.hash(data: входХолста).prefix(16))) else { return nil }
-        вызовНачат = true
+        принятьЗапуск()
         return запрос
     }
 
@@ -1475,7 +1495,7 @@ struct ОчередьВвода {
               байты.count <= ModelStepJSON.maximumEnvelopeBytes else { return false }
         let ссылка = [границаЗапроса.littleEndian, UInt64(байты.count).littleEndian].withUnsafeBytes { Data($0) }
         guard сохранить(11, ссылка, вход: байты) else { return false }
-        ответХолста = ответ
+        принятьОтвет(ответ)
         return true
     }
     // Тип 8. Полный JSON либо FF 01, начало и длина совпадения (UInt32 LE),

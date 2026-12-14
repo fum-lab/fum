@@ -203,7 +203,10 @@ final class ВидеоFUMOS: NSObject, NSApplicationDelegate, NSWindowDelegate {
         окно = новое
         новое.isReleasedWhenClosed = false
         новое.delegate = self
-        новое.title = "FUMA — FUMOS · Apple VM · Squirrel / RFART419 · CC0"
+        let безОтвета = вид.события.учётХолста.безОтвета
+        новое.title = безОтвета == 0
+            ? "FUMA — FUMOS · Apple VM · Squirrel / RFART419 · CC0"
+            : "FUMA — при открытии запусков без сохранённого ответа: \(безОтвета)"
         новое.contentAspectRatio = размер.size
         новое.contentView = вид
         новое.makeFirstResponder(вид)
