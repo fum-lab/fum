@@ -136,6 +136,10 @@ timing_flag=-UFUMA_GUEST_TIMING
 if [[ ${FUMA_GUEST_TIMING:-0} == 1 ]]; then
     [[ ${FUMA_BUILD_ONLY:-0} == 1 && ${FUMA_CHECK_SNAPSHOTS:-0} == 1 ]] || exit 2
     timing_flag=-DFUMA_GUEST_TIMING
+    compile_decision flush доля-сброса
+    printf '%s\n' '[0,10,50]' '[5,10,50]' '[89,100,90]' '[90,100,90]' '[100,100,100]' '[270000000,271000000,90]' > "$stage/flush.inputs"
+    "$stage/flush/граф" "$stage/flush.fuma" < "$stage/flush.inputs" > "$stage/flush.values"
+    printf '0\n1\n0\n1\n1\n1\n' | cmp - "$stage/flush.values"
 fi
 assemble_editor_graphemes media "$stage" "$crc_flag" "$timing_flag" -DFUMA_MEDIA_EDITOR "-DFUMA_MEDIA_ADMISSION=\"$stage/admission.inc\"" "-DFUMA_MEDIA_TABLE=\"$stage/frames.inc\"" "-DFUMA_EDITOR_MP4=\"$video\"" \
     -DFUMA_VZ -DFUMA_VZ_PCI -DFUMA_EXPECTED_PCI=0x1042 -DFUMA_VZ_BLOCK -DFUMA_A64_INPUT_LF \
@@ -242,6 +246,16 @@ if [[ ${FUMA_CHECK_SNAPSHOTS:-0} == 1 ]]; then
         "$dir/ПроверкаСнимков.swift" -o "$stage/check"
     codesign --sign - --entitlements "$arm/../vz.plist" "$stage/check"
     "$stage/check" "$stage/snapshots" "$app/Contents"
+    if [[ ${FUMA_GUEST_TIMING:-0} == 1 ]]; then
+        "$stage/flush/граф" "$stage/flush.fuma" < "$stage/snapshots/flush.inputs" > "$stage/flush.actual"
+        cmp "$stage/snapshots/flush.expected" "$stage/flush.actual"
+        half=0 high=0 count=0
+        while read -r a && read -r b; do
+            half=$((half+a)); high=$((high+b)); count=$((count+1))
+        done < "$stage/flush.actual"
+        [[ $count == 257 ]]
+        echo "Доля FLUSH по FUMA из $count, от 50% $half, от 90% $high"
+    fi
 fi
 echo "$app"
 if [[ ${FUMA_BUILD_ONLY:-0} != 1 ]]; then open "$app"; fi
