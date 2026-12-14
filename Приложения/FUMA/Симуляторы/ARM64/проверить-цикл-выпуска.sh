@@ -173,7 +173,7 @@ for expected in начало обрыв-начало обрыв-диск дис�
     elif [[ $expected == пропуск ]]; then
         [[ $status == 0 ]]
         printf 'FUMA:VZ:PSCI:OFF\n' | cmp - "$output/$expected.out"
-        echo 'Отклонены смещения −4096, 270336, 4294967296, 8 и пропуск страницы'
+        echo 'Отклонены смещения −4096, 270336, 4294967296, 8, пропуск страницы и выходы в обе соседние области'
     elif [[ $expected == 10 ]]; then
         [[ $status == 0 ]]
         printf 'FUMA:VZ:PSCI:OFF\n' | cmp - "$output/$expected.out"

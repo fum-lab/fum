@@ -165,6 +165,7 @@
     adrp x19, .LversionA
     add x19, x19, :lo12:.LversionA
     mov x20, x19
+    adr x25, .LinitialGrant
 #ifdef FUMA_SKIP_PAGE
     // Один контрольный образ проверяет обе границы и внутреннее смещение.
     sub x20, x19, #4096
@@ -185,7 +186,17 @@
     bl .LvalidateDestination
     cmp w0, #2
     b.ne .Lfailure
+    // Соседние страницы внутри родителя запрещены в обоих направлениях.
+    add x20, x19, #8192
+    bl .LvalidateDestination
+    cmp w0, #1
+    b.ne .Lfailure
+    adr x25, .LchainGrant
     add x20, x19, #4096
+    bl .LvalidateDestination
+    cmp w0, #1
+    b.ne .Lfailure
+    adr x25, .LinitialGrant
 #endif
     mov w21, #2
     bl .LpublishVersion
@@ -216,6 +227,7 @@
     cmp w0, #9
     b.ne .Lfailure
     // Предыдущая функция на единице определяет программу следующей страницы.
+    adr x25, .LchainGrant
     add x20, x19, #8192
     mov w21, wzr
     mov w24, wzr
@@ -265,10 +277,12 @@
     cmp w21, w24
     b.ne .Lfailure
     bl .LpublishVersion
+    str x25, [sp, #-16]!
     mov w25, #17
     bl .Lcompare
     mov w25, #256
     bl .Lcompare
+    ldr x25, [sp], #16
     mov w0, #1
     blr x20
     mov w21, w0
@@ -729,20 +743,25 @@
 
 // w0 возвращает причину отказа, x20 и код в x3 сохраняются.
 .LvalidateDestination:
-    // [знаковое смещение, есть предшественник или начало, цель пуста].
+    // [смещение, начало, конец, есть предшественник или начало, цель пуста].
     // Недоступные наблюдения остаются нулями.
-    stp x3, x30, [sp, #-64]!
+    stp x3, x30, [sp, #-80]!
     adr x10, .Lobservations
     ldr w11, [x10]
-    str w11, [sp, #56]
+    str w11, [sp, #72]
     mov w11, #93
-    strb w11, [sp, #60]
+    strb w11, [sp, #76]
     mov w11, #49
     mov w0, #1
     // Сверяем границы и выравнивание до чтения целевого адреса.
     adrp x9, .LversionA
     add x9, x9, :lo12:.LversionA
     sub x8, x20, x9
+    ldp w12, w13, [x25]
+    cmp x8, x12
+    b.lo 2f
+    cmp x8, x13
+    b.hs 2f
     cmp x8, #((.LversionsEnd - .LversionA) / 4096), lsl #12
     b.hs 2f
     mov w0, #2
@@ -750,18 +769,28 @@
     b.ne 2f
     mov w0, #3
     // При последовательном выпуске ненулевой предшественник обязателен.
-    cbz x8, 1f
+    cmp x8, x12
+    b.eq 1f
     sub x10, x20, #4096
     ldr x10, [x10]
     cbz x10, 2f
-1:  strb w11, [sp, #57]
+1:  strb w11, [sp, #73]
     ldr x10, [x20]
     mov w0, #4
     cbnz x10, 2f
-    strb w11, [sp, #59]
+    strb w11, [sp, #75]
     mov w0, wzr
 2:  stp x0, x8, [sp, #16]
-    add x2, sp, #56
+    add x2, sp, #72
+    mov x8, x13
+    bl .LformatAt
+    mov w11, #44
+    strb w11, [x2, #-1]!
+    mov x8, x12
+    bl .LformatAt
+    mov w11, #44
+    strb w11, [x2, #-1]!
+    ldr x8, [sp, #24]
     cmp x8, #0
     cneg x8, x8, mi
     bl .LformatAt
@@ -771,7 +800,7 @@
     strb w11, [x2, #-1]!
 3:  mov w11, #91
     strb w11, [x2, #-1]!
-    add x3, sp, #61
+    add x3, sp, #77
     sub x3, x3, x2
     adrp x0, .Lpermit
     add x0, x0, :lo12:.Lpermit
@@ -788,7 +817,7 @@
     ldrb w0, [x9, #1024]
     sub w0, w0, #48
     ldp x10, x8, [sp, #16]
-    ldp x3, x30, [sp], #64
+    ldp x3, x30, [sp], #80
     cmp w0, w10
     b.ne .LpermissionMismatch
     ret
@@ -805,6 +834,8 @@
 #else
     b .Lfailure
 #endif
+.LinitialGrant: .word 0, 8192
+.LchainGrant: .word 8192, (.LversionsEnd - .LversionA)
 .Lobservations: .ascii ",0,0"
 .balign 4
 
