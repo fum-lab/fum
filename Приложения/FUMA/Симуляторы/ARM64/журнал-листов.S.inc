@@ -163,6 +163,8 @@
     adr x10, .LmediaNext
     ldr x12, [x10]
     add x11, x21, x15
+    adr x13, .LmediaAccepted
+    str x11, [x13]
     cmp x11, x12
     csel x11, x11, x12, hi
     str x11, [x10]
@@ -261,7 +263,13 @@
     cbz w13, .LmediaSkip
     cmp w13, #1
     b.ne .Lstop
-    adr x10, .LmediaNext
+    // При откате до основы не подтверждаем забракованные кандидаты.
+    cmp x21, #1
+    b.ne 1f
+    adr x10, .LmediaAccepted
+    mov x11, #2
+    str x11, [x10]
+1:  adr x10, .LmediaNext
     ldr x21, [x10]
 #endif
 #if defined(FUMA_A64_HID_JOURNAL) && !defined(FUMA_A64_HID_CHORD_JOURNAL) && !defined(FUMA_A64_POINTER_JOURNAL)
@@ -393,6 +401,9 @@
     lsr x11, x12, #48
     cbnz x11, .Lfailure
     adr x10, .LinputRequest
+    // Свободное место после обрыва может быть дальше принятого снимка.
+    ldr x11, .LmediaAccepted
+    str x11, [x10]
     strh w12, [x10, #10]
     lsr x12, x12, #16
     strh w12, [x10, #12]
@@ -487,6 +498,8 @@
     cbnz w0, .Lfailure
     adr x10, .LinputDiskContext
     str x21, [x10, #16]
+    adr x10, .LmediaAccepted
+    str x21, [x10]
 #endif
     bl .LdrawSheetSnapshot
     adr x10, .LinputGraphicsContext
@@ -562,6 +575,8 @@
 #include FUMA_MEDIA_ADMISSION
     .balign 8
 .LmediaNext:
+    .quad 0
+.LmediaAccepted:
     .quad 0
 .LmediaPrevious:
     .zero 1024

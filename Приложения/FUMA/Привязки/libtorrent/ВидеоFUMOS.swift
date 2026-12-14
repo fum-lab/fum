@@ -102,10 +102,10 @@ final class ВидеоFUMOS: NSObject, NSApplicationDelegate, NSWindowDelegate {
         конфигурация.graphicsDevices = [экран]
         let размер = NSRect(x: 0, y: 0, width: 800, height: 570)
         let вид = Лист(frame: размер)
-        let устройство = ПробаVirtIO.медиа(пути) { @Sendable [weak self] кадры, номер, текст, сектор in
+        let устройство = ПробаVirtIO.медиа(пути) { @Sendable [weak self] кадры, номер, текст, сектор, принято in
             Thread.sleep(forTimeInterval: 1.0 / 12)
             return DispatchQueue.main.sync {
-                guard вид.события.подтвердить(сектор) else {
+                guard вид.события.подтвердить(сектор, принято: принято) else {
                     self?.окно?.title = "FUMA — сохранение ввода не подтверждено"
                     return Data(repeating: 0, count: 512)
                 }

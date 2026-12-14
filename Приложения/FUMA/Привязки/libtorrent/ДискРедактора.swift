@@ -81,8 +81,9 @@ struct ОчередьВвода {
         записи.append(запись)
     }
 
-    mutating func подтвердить(_ сектор: UInt64) -> Bool {
-        guard сектор >= 2, сектор < 1 << 48 else { return false }
+    mutating func подтвердить(_ сектор: UInt64, принято: UInt64) -> Bool {
+        guard принято >= 2, принято <= сектор, сектор < 1 << 48,
+              !ожидается || принято == сектор else { return false }
         if let граница {
             guard сектор == граница + (ожидается ? 2 : 0) else { return false }
         }
