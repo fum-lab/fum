@@ -431,6 +431,36 @@ struct ОчередьВвода {
     }
 
 
+    // До отдельной очереди окно сохраняло отчёты и последовательные снимки
+    // одного листа. Сектор 0 остаётся историей, ввод заново не отправляем.
+    private static func прежняяСтраница(_ данные: Data, основа: Data) -> Bool {
+        guard данные.count == 4096, данные.prefix(8) == Data("FUMAINP2".utf8),
+              данные[512..<1024] == основа[512..<1024] else { return false }
+        func число(_ i: Int) -> UInt64 {
+            данные.withUnsafeBytes { UInt64(littleEndian: $0.loadUnaligned(fromByteOffset: i, as: UInt64.self)) }
+        }
+        let отчёты = число(8)
+        guard (1...30).contains(отчёты),
+              данные[(16 + 16 * Int(отчёты))..<512].allSatisfy({ $0 == 0 }) else { return false }
+        var конец = false
+        for i in stride(from: 1024, to: 4096, by: 512) {
+            if данные[i..<(i + 512)].allSatisfy({ $0 == 0 }) {
+                if i == 1024 { return false }
+                конец = true
+                continue
+            }
+            let n = Int(данные[i + 24])
+            guard !конец, n <= 60, данные[i..<(i + 24)] == основа[512..<536],
+                  let строка = String(bytes: данные[(i + 25)..<(i + 25 + n)], encoding: .utf8),
+                  данные[(i + 25 + n)..<(i + 468)].allSatisfy({ $0 == 0 }),
+                  данные[(i + 469)..<(i + 512)].allSatisfy({ $0 == 0 }) else { return false }
+            let позиция = Int(данные[i + 468])
+            guard позиция > 0, позиция <= n + 1,
+                  String(bytes: строка.utf8.prefix(позиция - 1), encoding: .utf8) != nil else { return false }
+        }
+        return true
+    }
+
     static func дискОкна(_ каталог: URL, ресурсы: URL, хранилище: URL? = nil) throws -> URL {
         let местный = каталог.appendingPathComponent("FUMOS")
         let сеанс = хранилище ?? местный
@@ -478,14 +508,21 @@ struct ОчередьВвода {
         }
         let основа = try Data(contentsOf: ресурсы.appendingPathComponent("Resources/seed.raw"))
         guard основа.count == 4096 else { throw CocoaError(.fileReadCorruptFile) }
+        var страница = основа
+        var блокировка: FileHandle?
+        defer { try? блокировка?.close() }
         if естьДиск {
             let fd = open(прежний.path, O_RDONLY | O_CLOEXEC | O_NOFOLLOW | O_EXLOCK | O_NONBLOCK)
             guard fd >= 0 else { throw POSIXError(POSIXErrorCode(rawValue: errno) ?? .EIO) }
             let файл = FileHandle(fileDescriptor: fd, closeOnDealloc: true)
-            guard try файл.read(upToCount: 4097) == основа else { throw CocoaError(.fileReadCorruptFile) }
+            блокировка = файл
+            guard let исходная = try файл.read(upToCount: 4097),
+                  исходная == основа || прежняяСтраница(исходная, основа: основа)
+            else { throw CocoaError(.fileReadCorruptFile) }
+            страница = исходная
         }
         return try опубликовать(сеанс, единый: true) { копия in
-            try основа.write(to: копия, options: .withoutOverwriting)
+            try страница.write(to: копия, options: .withoutOverwriting)
             try FileManager.default.setAttributes([.posixPermissions: 0o600], ofItemAtPath: копия.path)
             return ОчередьВвода()
         }

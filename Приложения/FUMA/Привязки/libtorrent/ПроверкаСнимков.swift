@@ -141,7 +141,19 @@ struct ПроверкаСнимков {
         return настройки
     }
 
-    static func проверитьОтказОкна(_ каталог: URL, _ ресурсы: URL) throws {
+    static func дождатьсяОстановки(_ настройки: VZVirtualMachineConfiguration) async throws {
+        try настройки.validate()
+        let гость = VZVirtualMachine(configuration: настройки)
+        try await гость.start()
+        let срок = ContinuousClock.now.advanced(by: .seconds(10))
+        while гость.state == .running && ContinuousClock.now < срок {
+            try await Task.sleep(for: .milliseconds(10))
+        }
+        if гость.canStop { try await гость.stop(); throw Сбой.загрузка }
+        guard гость.state == .stopped else { throw Сбой.повтор }
+    }
+
+    static func проверитьОтказОкна(_ каталог: URL, _ ресурсы: URL) async throws {
         let стенд = каталог.appendingPathComponent("отказ-окна")
         let сеанс = стенд.appendingPathComponent("FUMOS")
         let старый = стенд.appendingPathComponent("live.raw")
@@ -157,6 +169,46 @@ struct ПроверкаСнимков {
         } catch CocoaError.fileReadCorruptFile {}
         guard !FileManager.default.fileExists(atPath: сеанс.path),
               try Data(contentsOf: старый) == битый else { throw Сбой.снимок }
+        var страница = основа
+        страница.replaceSubrange(0..<8, with: "FUMAINP2".utf8)
+        страница[8] = 1
+        страница[16] = 2
+        страница[24] = 65
+        страница[1024..<1536] = основа[512..<1024]
+        страница[1048] = 1
+        страница[1049] = 65
+        страница[1492] = 2
+        let перенос = стенд.appendingPathComponent("перенос")
+        for позиция in [8, 1048, 1049, 1492, 4095] {
+            var обрыв = страница
+            обрыв[позиция] = 255
+            try обрыв.write(to: старый)
+            do {
+                _ = try ОчередьВвода.дискОкна(стенд, ресурсы: ресурсы, хранилище: перенос)
+                throw Сбой.повтор
+            } catch CocoaError.fileReadCorruptFile {}
+            guard !FileManager.default.fileExists(atPath: перенос.path) else { throw Сбой.снимок }
+        }
+        try страница.write(to: старый)
+        let путьПереноса = try ОчередьВвода.дискОкна(стенд, ресурсы: ресурсы, хранилище: перенос)
+        let чтение = try FileHandle(forReadingFrom: путьПереноса)
+        guard try чтение.read(upToCount: 4096) == страница,
+              try Data(contentsOf: старый) == страница else { throw Сбой.снимок }
+        try чтение.close()
+        let носитель = try ДискРедактора(путьПереноса, единый: true)
+        let настройки = конфигурация(ресурсы, носитель)
+        var восстановлено = false
+        let устройство = ПробаVirtIO.медиа([ресурсы.appendingPathComponent("MacOS/import").path,
+            стенд.appendingPathComponent("перенос.mp4").path, стенд.appendingPathComponent("перенос.raw").path]) {
+            _, _, _, сектор, _, лист, _ in
+            восстановлено = сектор == 3 && лист.номер == 0 && лист.текст == "A"
+            return Data(count: 512)
+        }
+        defer { withExtendedLifetime((устройство, носитель)) {} }
+        настройки.customVirtioDevices = [устройство.подключить()]
+        try await дождатьсяОстановки(настройки)
+        guard восстановлено else { throw Сбой.снимок }
+        print("Перенос FUMAINP2 подтверждён")
         try основа.write(to: старый)
         try FileManager.default.createDirectory(at: сеанс, withIntermediateDirectories: false)
         let диск = сеанс.appendingPathComponent("live.fumdisk")
@@ -435,14 +487,7 @@ struct ПроверкаСнимков {
         }
         defer { withExtendedLifetime((устройство, файл)) {} }
         настройки.customVirtioDevices = [устройство.подключить()]
-        try настройки.validate()
-        let гость = VZVirtualMachine(configuration: настройки)
-        try await гость.start()
-        let срок = ContinuousClock.now.advanced(by: .seconds(10))
-        while гость.state == .running && ContinuousClock.now < срок {
-            try await Task.sleep(for: .milliseconds(10))
-        }
-        if гость.canStop { try await гость.stop(); throw Сбой.загрузка }
+        try await дождатьсяОстановки(настройки)
         if единый && сохранено == 25 && !доРазрешения {
             guard let маскаОтвета, маскаОтвета.count == 1600 * 760, маскаОтвета.contains(where: { $0 > 200 }),
                   маскаОтвета.dropFirst(40 * 1600).allSatisfy({ $0 == 0 }) else { throw Сбой.контраст }
@@ -452,7 +497,7 @@ struct ПроверкаСнимков {
             else { guard try Data(contentsOf: эталон) == маскаОтвета else { throw Сбой.повтор } }
             print("Холст гостя после ответа", шаг)
         }
-        guard завершено, гость.state == .stopped, отправлено == (шаг == 1 ? ввод.count - сохранено : 0) else { throw Сбой.повтор }
+        guard завершено, отправлено == (шаг == 1 ? ввод.count - сохранено : 0) else { throw Сбой.повтор }
     }
 
     static func проверитьОбрывХоста(_ каталог: URL, _ ресурсы: URL, доРазрешения: Bool, потерятьЗаписей: Int, сохранено: Int = 2, единый: Bool = false, перенос: Bool = false) throws {
@@ -915,7 +960,7 @@ struct ПроверкаСнимков {
         let каталог = URL(fileURLWithPath: CommandLine.arguments[1])
         let ресурсы = URL(fileURLWithPath: CommandLine.arguments[2])
         var диск = каталог.appendingPathComponent("live.raw")
-        try проверитьОтказОкна(каталог, ресурсы)
+        try await проверитьОтказОкна(каталог, ресурсы)
         for доРазрешения in [false, true] {
             try проверитьОбрывХоста(каталог, ресурсы, доРазрешения: доРазрешения,
                                     потерятьЗаписей: 0, сохранено: 0, единый: true)
