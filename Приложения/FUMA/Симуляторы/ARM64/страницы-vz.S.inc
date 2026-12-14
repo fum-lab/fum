@@ -590,28 +590,39 @@
     movz w1, #0x5546
     movk w1, #0x514d, lsl #16 // FUMQ
     cmp w11, w1
-    b.ne .LqueueCheckOffer
-    cbz w0, .LsessionBadAddress
+    cset w2, eq
+    cbz w0, .LqueueNotExhausted
     cmp w0, w9
-    b.ne .LsessionBadAddress
+    b.ne .LqueueNotExhausted
     cmp w14, #page_bytes
+    b.ne .LqueueNotExhausted
+    // При исчерпании выдачи обычный пакет сам инициирует запрос.
+    cbnz w2, .LqueueRequest
+    cbz w11, .LsessionBadAddress
+    tst w11, #15
     b.ne .LsessionBadAddress
+    adr x1, .LeditorCapacity
+    ldrb w1, [x1]
+    cmp w11, w1, lsl #4
+    b.hi .LsessionBadAddress
+    ldr w1, [x10, #40]
+    cmp w1, #2
+    b.eq .LqueueCheckOffer
+    cmp w1, #1
+    b.ne .LsessionBadAddress
+    ldr w1, [x10, #32]
+    cmp w1, #3
+    b.ne .LsessionBadAddress
+.LqueueRequest:
     sub w23, w15, w9
     ldr w0, [x18, #508]
     adr x10, .LsessionQueueRequest
     b .LsessionReject
+.LqueueNotExhausted:
+    cbnz w2, .LsessionBadAddress
+    b .LqueueOfferDone
 .LqueueCheckOffer:
-    ldr w1, [x10, #40]
-    cmp w1, #2
-    b.ne .LqueueOfferDone
     // Одну соседнюю страницу можно выдать только вместе с её первым пакетом.
-    cbz w0, .LsessionBadAddress
-    cmp w0, w9
-    b.ne .LsessionBadAddress
-    cmp w14, #page_bytes
-    b.ne .LsessionBadAddress
-    cmp w11, #448
-    b.hi .LsessionBadAddress
     ldr w1, [x10, #508]
     ldr w2, [x18, #508]
     cmp w1, w2

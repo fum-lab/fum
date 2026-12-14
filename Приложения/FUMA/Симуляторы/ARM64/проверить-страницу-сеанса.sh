@@ -80,6 +80,7 @@ make_publication() {
         if ($mode==6) {
             substr($d,52,4+length($suffix))=pack("V",length($suffix)).$suffix;
             substr($d,512+168,8)=pack("V2",$used+1,$reserve);
+            substr($d,512+188,4)=pack("V",$ARGV[6]) if defined $ARGV[6];
             substr($d,1020,4)=pack("V",crc32(substr($d,512,508)));
         }
         print $d;
@@ -332,11 +333,13 @@ if [[ ${4:-} == --редактор ]]; then
     dd if=/dev/zero bs=4096 count=1 2>/dev/null >> "$3/с-очередью.raw"
     make_range 22 34 "$3/с-очередью.raw" < "$disk" > "$3/резерв-ввода.raw"
     codes="$(seq 32 58 | paste -sd, -),1077"
-    make_publication "$3/начало.raw" 3 editor 22 "$codes" 1 < "$3/резерв-ввода.raw"
-    verify_publication "$3/начало.raw" 3 "$2"
-    make_third "$3/старт.raw" 22 3 --guest-event "$codes" < "$3/начало.raw"
-    verify_publication "$3/старт.raw" 3 "$2" 1
-    verify_editor_batches "$3" "$2" 22
+    for held in 0 1; do
+        make_publication "$3/начало-$held.raw" 3 editor 22 "$codes" 1 "$held" < "$3/резерв-ввода.raw"
+        verify_publication "$3/начало-$held.raw" 3 "$2"
+        make_third "$3/старт-$held.raw" 22 3 --guest-event "$codes" < "$3/начало-$held.raw"
+        verify_publication "$3/старт-$held.raw" 3 "$2" 1
+        verify_editor_batches "$3" "$2" 22 "$held"
+    done
     # При повторе запроса после публикации допускается только квитанция отказа.
     duplicate="$3/повтор-команды.raw"
     cp "$3/гость-3.raw" "$duplicate"

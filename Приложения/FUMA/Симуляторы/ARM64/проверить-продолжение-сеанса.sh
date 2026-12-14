@@ -54,23 +54,14 @@ prepare_cold_read() {
     ' "$disk"
     cp "$disk" "$disk.expected"
 }
-# Ветвь с одной ещё не выданной страницей. Исходный диск остаётся контрольным.
+# Первой попыткой служит исходная команда ввода без явного запроса.
 verify_queue_grant() (
-    local disk="$disk.выдача" attempt grant=0
-    cp "${disk%.выдача}" "$disk"
-    # Начальное условие отдельной ветви. Среда удерживает последнюю страницу.
-    perl -MCompress::Raw::Zlib=crc32 -0777 -i -pe '
-        BEGIN { $offset=512*shift }
-        my $c=substr($_,$offset,508);
-        die unless unpack("V",substr($c,172,4))==1;
-        substr($c,188,4)=pack("V",1);
-        substr($_,$offset,512)=$c.pack("V",crc32($c));
-    ' "$previous" "$disk"
-    check_graph "$batch" '[128,0,1]' 0 "${FUMA_BATCH_SWIFT:-}" >/dev/null
-    for attempt in запрос без-выдачи устарела обрыв выдача; do
+    local attempt grant=0
+    for attempt in ввод запрос неполное лишнее устарела обрыв выдача; do
         phase=3
         if [[ $attempt == обрыв ]]; then phase=4; fi
-        perl -0777 -i -pe '
+        if [[ $attempt != ввод ]]; then
+            perl -0777 -i -pe '
             BEGIN { ($crc,$mode,$phase)=splice @ARGV,0,3 }
             substr($_,32,4)=pack("V",$phase);
             substr($_,2048,512)="\0"x512;
@@ -79,15 +70,18 @@ verify_queue_grant() (
             if ($mode eq "запрос") {
                 substr($_,52,4)="FUMQ";
             } else {
-                substr($_,52,4)=pack("V",16);
-                if ($mode ne "без-выдачи") {
+                my $bytes=$mode eq "неполное" ? 15 : $mode eq "лишнее" ? 464 : 16;
+                substr($_,52,4)=pack("V",$bytes);
+                die unless substr($_,56,16) eq pack("Q<Q<",2,1071);
+                if ($mode =~ /^(устарела|обрыв|выдача)$/) {
                     substr($_,40,4)=pack("V",2);
                     substr($_,508,4)=pack("V",$crc ^ ($mode eq "устарела" ? 1 : 0));
                 }
             }
-        ' "$grant" "$attempt" "$phase" "$disk"
+            ' "$grant" "$attempt" "$phase" "$disk"
+        fi
         case $attempt in
-            запрос)
+            запрос|ввод)
                 perl -0777 -pe '
                     BEGIN { $offset=512*shift }
                     substr($_,2048,16)="FUMQRE01".pack("V",21).substr($_,$offset+508,4)
@@ -100,7 +94,7 @@ verify_queue_grant() (
                 printf FUMADR01 | dd of="$disk.expected" bs=512 seek=4 conv=notrunc 2>/dev/null ;;
         esac
         compare_disk
-        if [[ $attempt == запрос ]]; then
+        if [[ $attempt == ввод ]]; then
             grant=$(perl -0777 -ne '
                 my ($tag,$index,$crc)=unpack("a8V2",substr($_,2048,16));
                 die unless $tag eq "FUMQRE01" && $index==21;
@@ -131,7 +125,8 @@ verify_editor_batches() (
     set -eo pipefail
     local images=$2 disk="$1/пакеты.raw" n=21 capacity=6 previous=3 start="$1/очередь-32.raw.3"
     local graph="$root/fuma/packages/обратная-связь/место-поколения.json"
-    local base sector slot phase codes output used reserve position count sample
+    local base sector slot phase codes output used reserve position count sample pending
+    local withheld=${4:-0}
     local batch="$root/fuma/packages/обратная-связь/пакет-ввода.json"
     local stream=( $(seq 1024 1120) 1071 )
     local sizes=(28 28 28 13 1)
@@ -141,8 +136,8 @@ verify_editor_batches() (
     if [[ $3 == 22 ]]; then
         n=22
         capacity=16
-        disk="$1/переход.raw"
-        start="$1/старт.raw"
+        disk="$1/переход-$withheld.raw"
+        start="$1/старт-$withheld.raw"
     fi
     cp "$start" "$disk"
     base=$(($(wc -c < "$disk") / 512))
@@ -160,16 +155,19 @@ verify_editor_batches() (
         if (( slot >= 5 )); then
             # Выбираем следующий срез единого потока по опубликованному каталогу.
             if (( slot % 2 )); then
-                read -r used reserve position < <(perl -e '
+                read -r used reserve position pending < <(perl -e '
                     open my $f,"<:raw",$ARGV[0] or die;
                     seek($f,$ARGV[1]*512+168,0) or die;
-                    read($f,my $c,20)==20 or die;
-                    my ($len,$reserve,$position)=unpack("V2x8V",$c);
+                    read($f,my $c,24)==24 or die;
+                    my ($len,$reserve,$position,$held)=unpack("V2x8V2",$c);
                     die unless $len && ($len-1)%32==0;
-                    print join(" ",($len-1)/32,$reserve,$position),"\n";
+                    print join(" ",($len-1)/32,$reserve,$position,$held),"\n";
                 ' "$disk" "$previous")
-                count=$(check_graph "$batch" "[$used,$reserve,$((31+${#stream[@]}-position))]" \
-                    "${sizes[(slot-5)/2]}" "${FUMA_BATCH_SWIFT:-}")
+                [[ $pending == "$withheld" ]]
+                count=$(check_graph "$batch" "[$used,$((reserve-pending)),$((31+${#stream[@]}-position))]" \
+                    "$((slot == 13 && pending ? 0 : sizes[(slot-5)/2]))" "${FUMA_BATCH_SWIFT:-}")
+                # При нулевой выдаче передаём одно ожидающее событие для запроса.
+                if (( count == 0 )); then count=1; fi
                 codes=$(IFS=,; echo "${stream[*]:position-31:count}")
                 output=""
             else
@@ -188,7 +186,10 @@ verify_editor_batches() (
             print $f ($guest ? "FUME".("\0"x456) : pack("V",length($events)).$events);
             close $f or die;
         ' "$disk" "$phase" "$codes" "$output" "$capacity"
-        if (( slot == 13 )); then verify_queue_grant; fi
+        if (( slot == 13 && withheld )); then
+            verify_queue_grant
+            return
+        fi
         expected_append "$output"
         compare_disk
         if [[ $phase == 3 ]]; then previous=$((sector+16)); fi
