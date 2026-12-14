@@ -148,7 +148,11 @@ if [[ $# == 4 ]]; then
             read($next, my $page, 4096) == 4096 && eof($next) or die;
             my $crc = crc32($page);
             my $va = unpack("Q<",substr($base,512+24,8));
-            my $catalog = pack("V6 Q<",2,32,$crc,0,crc32("\0" x 4096),0,$va) . "\0" x 476;
+            my $shared = pack("C*",0..255) x 16;
+            substr($base,24*512,8192)=$shared.$shared;
+            substr($base,528,4)=pack("V",crc32($shared));
+            substr($base,1020,4)=pack("V",crc32(substr($base,512,508)));
+            my $catalog = pack("V6 Q<",2,32,$crc,0,crc32($shared),0,$va) . "\0" x 476;
             substr($base,4,8) = pack("V2",3,0);
             substr($base,1024,512) = $catalog . pack("V",crc32($catalog));
             substr($base,4096,4096) = "\0" x 4096;
@@ -163,6 +167,7 @@ if [[ $# == 4 ]]; then
                 substr($d,32,8) = pack("V2",$ARGV[0],crc32($p));
                 substr($d,4096,4096) = $p;
                 substr($d,1024,512) = "\0" x 512;
+                substr($d,32*512,4096) = "\0" x 4096;
                 substr($d,49*512) = "\0" x (9*512);
                 print $d;
             ' "$phase" < "$pair" > "$trial"
@@ -171,10 +176,15 @@ if [[ $# == 4 ]]; then
                 cp "$trial" "$bad"
                 printf '\000' | dd of="$bad" bs=512 seek=8 conv=notrunc 2>/dev/null
                 check_crc_rejection "$bad" 36 8
+                bad="$3/повреждение-переноса.raw"
+                cp "$trial" "$bad"
+                printf 'X' | dd of="$bad" bs=512 seek=24 conv=notrunc 2>/dev/null
+                check_crc_rejection "$bad" 528 24
             fi
             cp "$trial" "$trial.expected"
             dd if="$pair" of="$trial.expected" bs=512 skip=49 seek=49 count=$((phase==1 ? 8 : 9)) conv=notrunc 2>/dev/null
             if [[ $phase == 3 ]]; then
+                dd if="$pair" of="$trial.expected" bs=512 skip=32 seek=32 count=8 conv=notrunc 2>/dev/null
                 dd if="$pair" of="$trial.expected" bs=512 skip=2 seek=2 count=1 conv=notrunc 2>/dev/null
             fi
             "$2/vz" --проверить-arm64 "$2/vz-paging-fumos-session.Image" "$trial" --запись |
@@ -195,6 +205,49 @@ if [[ $# == 4 ]]; then
     }
     publish_pages "$1" "$2" "$3"
     pair="$3/поколения.raw"
+    # Гость меняет обе страницы через виртуальные адреса. Входные секторы пусты.
+    for phase in 1 2 4 3; do
+        trial="$3/совместно-$phase.raw"
+        /usr/bin/perl -MCompress::Raw::Zlib=crc32 -e '
+            read(STDIN,my $d,58*512)==58*512 or die;
+            my ($phase,$file)=@ARGV;
+            my $common = pack("C*",0..255) x 16;
+            my $page = substr($d,40*512,4096);
+            substr($d,32,16)=pack("V4",$phase,0,2,1);
+            substr($d,1024,512)="\0" x 512;
+            substr($d,49*512)="\0" x (9*512);
+            substr($d,32*512,4096)="\0" x 4096;
+            print $d;
+            my $old=$page.$common;
+            for ($page,$common) { substr($_,128,1) ^= "\xff"; }
+            my $crc=crc32($page);
+            substr($d,49*512,4096)=$page;
+            if ($phase!=1) {
+                substr($d,57*512,24)="FUMPGC01".pack("Q< V2",0x123456789000,2,$crc);
+            }
+            if ($phase>=3) { substr($d,32*512,4096)=$common; }
+            if ($phase==3) {
+                my $c=pack("V5",2,32,$crc,0,crc32($common))."\0" x 488;
+                substr($d,1024,512)=$c.pack("V",crc32($c));
+            }
+            open my $f, ">:raw", "$file.expected" or die;
+            print {$f} $d or die;
+            close $f or die;
+            substr($d,32,16)=pack("V4",0,0,1,0);
+            substr($d,4096,8192)=($phase==3 ? $page.$common : $old);
+            open $f, ">:raw", "$file.cold" or die;
+            print {$f} $d or die;
+            close $f or die;
+        ' "$phase" "$trial" < "$pair" > "$trial"
+        "$2/vz" --проверить-arm64 "$2/vz-paging-fumos-session.Image" "$trial" --запись |
+            cmp <(printf 'FUMA:VZ:PSCI:OFF\n') -
+        cmp "$trial" "$trial.expected"
+        dd if="$trial.cold" of="$trial" bs=1 skip=32 seek=32 count=16 conv=notrunc 2>/dev/null
+        check_root "$trial" "$((phase == 3 ? 2 : 1))"
+        "$2/vz" --проверить-arm64 "$2/vz-paging-fumos-session.Image" "$trial" --запись |
+            cmp <(printf 'FUMA:VZ:PSCI:OFF\n') -
+        cmp "$trial" "$trial.cold"
+    done
     for state in latest old_bad fallback invalid misplaced wrong_sector; do
         trial="$3/$state.raw"
         cp "$pair" "$trial"

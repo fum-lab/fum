@@ -22,6 +22,8 @@
     .balign 8
 .LsessionAddress:
     .quad 0
+.LsessionNextCRC:
+    .word 0, 0
 .LsessionAddressError:
     .ascii "FUMADR01"
 .LsessionBadAddress:
@@ -542,6 +544,27 @@
 #endif
     cmp w0, w1
     b.ne .Lfailure
+#ifdef FUMA_SESSION_PAGE
+    // Контрольное изменение через обе виртуальные страницы до снятия MMU.
+    adr x10, .Lsector
+    ldr w11, [x10, #44]
+    cbz w11, 1f
+    cmp w11, #1
+    b.ne .Lfailure
+    ldr w11, [x10, #32]
+    cbz w11, .Lfailure
+    ldr w11, [x10, #40]
+    cbz w11, .Lfailure
+    loadPageAddress x12
+    mov w13, #2
+2:  ldrb w14, [x12, #128]
+    eor w14, w14, #255
+    strb w14, [x12, #128]
+    add x12, x12, #page_bytes
+    subs w13, w13, #1
+    b.ne 2b
+1:
+#endif
 #ifdef FUMA_PAGE_REUSE
     bl .LpageReplayNext
 #endif
@@ -712,7 +735,7 @@
 #ifdef FUMA_SESSION_PAGE
 // Стенд выделяет свободный второй слот. Публикация одноразовая.
 .LsessionPublish:
-    cmp w11, #3
+    cmp w11, #4
     b.hi .Lfailure
     ldr w12, [x18]
     cmp w12, #1
@@ -723,11 +746,29 @@
     ldr x14, [x12, x13]
     cbnz x14, .Lfailure
     b.ne 1b
+    ldr w11, [x10, #44]
+    cbnz w11, 2f
     ldr w2, [x10, #36]
     mov x0, #page_first_sector
     mov x1, x19
     bl .LpageFetch
-    mov x0, #(page_cache_record + 1)
+2:  mov x0, x19
+    mov w1, #page_bytes
+    bl .Lcrc32Bytes
+    adr x10, .LsessionNextCRC
+    str w0, [x10]
+    adr x10, .Lsector
+    ldr w11, [x10, #32]
+    cmp w11, #3
+    b.lo 1f
+    // Если соседняя страница ещё не востребована, проверяем её перед переносом.
+    ldr w11, [x10, #40]
+    cbnz w11, 1f
+    ldr w0, [x18, #4]
+    ldr w2, [x18, #16]
+    add x1, x19, #page_bytes
+    bl .LpageFetch
+1:  mov x0, #(page_cache_record + 1)
 #else
 .LpagePublish:
     mov x26, x30
@@ -742,7 +783,7 @@
     ldr w11, [x10, #32]
     cmp w11, #1
     b.eq .Lstop
-    ldr w14, [x10, #36]
+    ldr w14, .LsessionNextCRC
     mov x0, #(page_cache_record + page_sectors + 1)
 #else
     ldr w14, [x18, #8]
@@ -769,7 +810,20 @@
     ldr w11, [x10, #32]
     cmp w11, #2
     b.eq .Lstop
-    // Общая страница неизменна. Каталог становится видимым последним.
+    add x0, x19, #page_bytes
+    mov w1, #page_bytes
+    bl .Lcrc32Bytes
+    adr x10, .LsessionNextCRC
+    str w0, [x10, #4]
+    mov x0, #page_new_sector
+    add x1, x19, #page_bytes
+    mov w2, #page_bytes
+    bl .LpageWrite
+    adr x10, .Lsector
+    ldr w11, [x10, #32]
+    cmp w11, #4
+    b.eq .Lstop
+    // Публикуем каталог только после FLUSH обеих страниц и подтверждения.
     mov x0, x18
     adr x1, .LpageInput
     mov x2, #32
@@ -778,9 +832,10 @@
     mov w10, #2
     mov w11, #32
     stp w10, w11, [x0]
-    adr x10, .Lsector
-    ldr w11, [x10, #36]
+    adr x10, .LsessionNextCRC
+    ldp w11, w12, [x10]
     str w11, [x0, #8]
+    str w12, [x0, #16]
     mov w1, #508
     bl .Lcrc32Bytes
     adr x1, .LpageInput
