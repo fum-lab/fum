@@ -161,7 +161,7 @@ final class ВидеоFUMOS: NSObject, NSApplicationDelegate, NSWindowDelegate {
                     }
                 }
                 if вид.завершение && вид.события.пуста { return .выход }
-                let ответ = вид.события.актуальныйОтвет == nil ? nil : холст
+                let ответ = вид.события.актуальныйОтвет(для: лист) == nil ? nil : холст
                 guard let полотно = self?.слой.nextDrawable(), let команда = очередь.makeCommandBuffer(),
                       let код = команда.makeComputeCommandEncoder(),
                       let маска = текст.withUnsafeBytes({ gpu.makeBuffer(bytes: $0.baseAddress!, length: $0.count) }),
@@ -182,7 +182,7 @@ final class ВидеоFUMOS: NSObject, NSApplicationDelegate, NSWindowDelegate {
             case .срок(let срок): _ = сигнал.wait(timeout: срок)
             }
             return DispatchQueue.main.sync {
-                if холст == nil && !вид.завершение, let ответ = вид.события.пакетХолста() { return ответ }
+                if холст == nil && !вид.завершение, let ответ = вид.события.пакетХолста(для: лист) { return ответ }
                 let пакет = вид.события.передатьСтраницу(группировать: true)
                 return вид.такт.ответ(пакет, завершение: вид.завершение)
             }
