@@ -443,7 +443,31 @@ struct ПроверкаСнимков {
 
     private static let длинныйВвод = Array("ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuv".utf8)
 
-    static func продолжитьПослеГрупп(_ стенд: URL, _ ресурсы: URL, пары: Data) async throws {
+    static func отдельныйХостГрупп(_ каталог: URL, _ ресурсы: URL, группировать: Bool) throws -> Data {
+        let имя = группировать ? "такт-групп" : "такт-одиночный"
+        func выполнить(_ действие: String) throws {
+            let процесс = Process()
+            процесс.executableURL = Bundle.main.executableURL
+            процесс.arguments = ["--группы-vm", каталог.path, ресурсы.path, имя, действие]
+            try процесс.run()
+            процесс.waitUntilExit()
+            guard процесс.terminationReason == .exit, процесс.terminationStatus == 0 else { throw Сбой.повтор }
+        }
+        try выполнить("запись")
+        func прочитать(_ папка: String, до: Int) throws -> Data {
+            let файл = каталог.appendingPathComponent(папка).appendingPathComponent("группы.fumdisk")
+            let данные = try Data(contentsOf: файл, options: .alwaysMapped)
+            guard данные.count >= до * 512 else { throw Сбой.снимок }
+            return Data(данные[1024..<(до * 512)])
+        }
+        let пары = try прочитать(имя, до: 516)
+        try выполнить("продолжение")
+        let итог = try прочитать(имя + "-холодный", до: 518)
+        guard итог.prefix(пары.count) == пары else { throw Сбой.повтор }
+        return итог
+    }
+
+    static func продолжитьПослеГрупп(_ стенд: URL, _ ресурсы: URL) async throws {
         let диск = стенд.appendingPathComponent("группы.fumdisk")
         let носитель = try ДискРедактора(диск, единый: true)
         var очередь = try ОчередьВвода(диск: диск, единый: true)
@@ -471,7 +495,6 @@ struct ПроверкаСнимков {
         try await дождатьсяОстановки(настройки)
         let образ = try Data(contentsOf: диск, options: .alwaysMapped)
         guard шаг == 2, образ.count >= 520 * 512,
-              образ[1024..<(516 * 512)] == пары,
               образ[(518 * 512)..<(520 * 512)].allSatisfy({ $0 == 0 }) else { throw Сбой.повтор }
         print("Холодный запуск групп", стенд.lastPathComponent, "X → XY")
     }
@@ -1841,6 +1864,26 @@ struct ПроверкаСнимков {
 #endif
 
     static func проверить() async throws {
+        if CommandLine.arguments.count == 6, CommandLine.arguments[1] == "--группы-vm" {
+            let каталог = URL(fileURLWithPath: CommandLine.arguments[2])
+            let ресурсы = URL(fileURLWithPath: CommandLine.arguments[3])
+            let имя = CommandLine.arguments[4]
+            guard ["такт-одиночный", "такт-групп"].contains(имя) else { throw Сбой.загрузка }
+            switch CommandLine.arguments[5] {
+            case "запись":
+                _ = try await проверитьТактГрупп(каталог, ресурсы, группировать: имя == "такт-групп")
+            case "продолжение":
+                let стенд = каталог.appendingPathComponent(имя + "-холодный")
+                let фс = FileManager.default
+                try фс.createDirectory(at: стенд, withIntermediateDirectories: false)
+                try фс.copyItem(at: каталог.appendingPathComponent(имя).appendingPathComponent("группы.fumdisk"),
+                                to: стенд.appendingPathComponent("группы.fumdisk"))
+                guard try фс.contentsOfDirectory(atPath: стенд.path) == ["группы.fumdisk"] else { throw Сбой.снимок }
+                try await продолжитьПослеГрупп(стенд, ресурсы)
+            default: throw Сбой.загрузка
+            }
+            return
+        }
 #if FUMA_DISK_PROFILE
         if CommandLine.arguments.count == 4, CommandLine.arguments[1] == "--память-открытия" {
             try памятьОткрытия(URL(fileURLWithPath: CommandLine.arguments[2]), вызов: CommandLine.arguments[3])
@@ -1964,18 +2007,16 @@ struct ПроверкаСнимков {
         var диск = каталог.appendingPathComponent("live.raw")
         try проверитьОбрывХоста(каталог, ресурсы, доРазрешения: false, потерятьЗаписей: 0, сохранено: 25, единый: true, рисунок: true)
         try await проверитьОтказОкна(каталог, ресурсы)
-        let одиночные = try await проверитьТактГрупп(каталог, ресурсы, группировать: false)
-        let групповые = try await проверитьТактГрупп(каталог, ресурсы, группировать: true)
+        let одиночные = try отдельныйХостГрупп(каталог, ресурсы, группировать: false)
+        let групповые = try отдельныйХостГрупп(каталог, ресурсы, группировать: true)
         guard одиночные == групповые else {
             print("Ошибка совпадения пар VirtIO", zip(одиночные, групповые).prefix(while: { $0 == $1 }).count)
             throw Сбой.повтор
         }
-        for имя in ["такт-одиночный", "такт-групп"] {
-            try await продолжитьПослеГрупп(каталог.appendingPathComponent(имя), ресурсы, пары: одиночные)
-        }
+
         for режим in [true, false] {
             let поОдной = try await проверитьТактГрупп(каталог, ресурсы, группировать: режим, поОдной: true)
-            guard поОдной == одиночные else { throw Сбой.повтор }
+            guard поОдной == одиночные.prefix(257 * 1024) else { throw Сбой.повтор }
         }
         print("Совпадение пар VirtIO", групповые.count)
         for префикс in 0..<3 {
