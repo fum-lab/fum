@@ -1434,6 +1434,7 @@ struct ОчередьВвода {
     // Один и тот же переход для живого ввода и воспроизведения журнала.
     private var безОтмены = false
     private mutating func принятьКлавишу(_ данные: Data) {
+        запрошенДопуск = false
         записи.append(данные)
         if данные.first != 2 && !(данные.first == 6 && данные[данные.startIndex + 8] == 0) {
             безОтмены = false
@@ -1509,6 +1510,8 @@ struct ОчередьВвода {
     }
 
     mutating func запустить(_ модель: CodexCLIContinuation, после лист: ПробаVirtIO.ЛистГостя) -> Task<ModelStepResponse, Error>? {
+        // Один ответ завершает обмен, в том числе при отказе или несовпадении листа.
+        defer { запрошенДопуск = false }
         guard let входХолста, let вход = try? ModelStepJSON.decodeRequest(входХолста) else { return nil }
         var индекс = запросИзЖурнала ? 1 : 0
         if запрошенДопуск { индекс |= 2 }
