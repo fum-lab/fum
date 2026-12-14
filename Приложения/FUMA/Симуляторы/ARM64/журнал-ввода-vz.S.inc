@@ -303,6 +303,9 @@
     .quad 0
 .LinputRequest:
     .zero 16
+#ifdef FUMA_MEDIA_EDITOR
+    .zero 256
+#endif
 .LinputResponse:
     .zero 512
 #ifdef FUMA_MEDIA_EDITOR

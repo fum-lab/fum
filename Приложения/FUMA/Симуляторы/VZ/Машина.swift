@@ -60,13 +60,24 @@ final class ПробаVirtIO: NSObject, VZCustomVirtioDeviceConfigurationDelegat
     }
     #endif
 
-    static func медиа(_ видео: [String], показать: ((Data, Int, Data, UInt64, UInt64) -> Data?)? = nil) -> ПробаVirtIO {
+    struct ЛистГостя: Sendable {
+        let граница: UInt64
+        let номер: UInt8
+        let текст: String
+    }
+
+    static func медиа(_ видео: [String], показать: ((Data, Int, Data, UInt64, UInt64, ЛистГостя) -> Data?)? = nil) -> ПробаVirtIO {
         var кадры: Data?
         return ПробаVirtIO(принятьВидео: { данные in
-            if данные.count == 384016, let показать, let кадры {
+            if данные.count == 384272, let показать, let кадры {
                 let сектор = данные[10..<16].reversed().reduce(UInt64(0)) { ($0 << 8) | UInt64($1) }
                 let принято = данные.withUnsafeBytes { UInt64(littleEndian: $0.loadUnaligned(as: UInt64.self)) }
-                return показать(кадры, Int(данные[9]), Data(данные.dropFirst(16)), сектор, принято)
+                let длина = Int(данные[17])
+                guard данные[16] < 7, длина <= 254,
+                      данные[(18 + длина)..<272].allSatisfy({ $0 == 0 }),
+                      let строка = String(data: данные[18..<(18 + длина)], encoding: .utf8) else { return nil }
+                let лист = ЛистГостя(граница: принято & 0x0000_ffff_ffff_ffff, номер: данные[16], текст: строка)
+                return показать(кадры, Int(данные[9]), Data(данные.dropFirst(272)), сектор, принято, лист)
             }
             guard кадры == nil, SHA256.hash(data: данные).map({ String(format: "%02x", $0) }).joined()
                     == "ee8d62314134bad16c8a7d660171d7ccdad1198ddeb58be5ca781efe6273047e" else { return nil }
@@ -110,9 +121,9 @@ final class ПробаVirtIO: NSObject, VZCustomVirtioDeviceConfigurationDelegat
         while let запрос = queue.nextElement() {
             defer { запрос.returnToQueue() }
             if let принятьВидео {
-                if запрос.readBuffersByteCount == 384016,
+                if запрос.readBuffersByteCount == 384272,
                    запрос.writeBuffersByteCount == 513 || запрос.writeBuffersByteCount == 4609,
-                   let блок = try? запрос.readBytes(withExactLength: 384016),
+                   let блок = try? запрос.readBytes(withExactLength: 384272),
                    блок[8] == 4, блок[9] < 12,
                    var ответ = принятьВидео(блок) {
                     if ответ.count == 512 && ответ[0] != 1 && запрос.writeBuffersByteCount == 4609 {

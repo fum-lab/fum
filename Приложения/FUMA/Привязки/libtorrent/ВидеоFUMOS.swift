@@ -24,6 +24,7 @@ private final class Лист: NSView {
     let пробуждение = DispatchSemaphore(value: 0)
     var такт = ТактВидео()
     var завершение = false
+    var подтверждённыйЛист: ПробаVirtIO.ЛистГостя?
     var события = ОчередьВвода()
     override var acceptsFirstResponder: Bool { true }
     override func keyDown(with event: NSEvent) {
@@ -119,13 +120,14 @@ final class ВидеоFUMOS: NSObject, NSApplicationDelegate, NSWindowDelegate {
         let вид = Лист(frame: размер)
         вид.события = try ОчередьВвода(диск: диск, создать: false, единый: true)
         let сигнал = вид.пробуждение
-        let устройство = ПробаVirtIO.медиа(пути) { @Sendable [weak self] кадры, номер, текст, сектор, заголовок in
+        let устройство = ПробаVirtIO.медиа(пути) { @Sendable [weak self] кадры, номер, текст, сектор, заголовок, лист in
             enum Ожидание { case выход, сбой, срок(DispatchTime) }
             let ожидание: Ожидание = DispatchQueue.main.sync {
                 guard вид.события.подтвердитьГостя(сектор, заголовок: заголовок) else {
                     self?.окно?.title = "FUMA — сохранение ввода не подтверждено"
                     return .выход
                 }
+                вид.подтверждённыйЛист = лист
                 if вид.завершение && вид.события.пуста { return .выход }
                 guard let полотно = self?.слой.nextDrawable(), let команда = очередь.makeCommandBuffer(),
                       let код = команда.makeComputeCommandEncoder(),

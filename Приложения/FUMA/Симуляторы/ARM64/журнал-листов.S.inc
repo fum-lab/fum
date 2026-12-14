@@ -409,7 +409,7 @@
     adr x10, .LinputDesc
     adr x11, .LinputRequest
     str x11, [x10]
-    mov w12, #16
+    mov w12, #272
     str w12, [x10, #8]
     mov w12, #3
     strh w12, [x10, #14]
@@ -457,6 +457,31 @@
     strh w12, [x10, #14]
     mov w11, #4
     strb w11, [x10, #8]
+    // Только активный лист принятого снимка. Не раскрываем остаток после удаления.
+    add x11, x10, #16
+    mov w12, #16
+1:  stp xzr, xzr, [x11], #16
+    subs w12, w12, #1
+    b.ne 1b
+    adr x11, .Lsector
+    ldrb w12, [x11]
+    cmp w12, #7
+    b.hs .Lfailure
+    strb w12, [x10, #16]
+    add x11, x11, #24
+    mov x13, #61
+    madd x11, x12, x13, x11
+    ldrb w13, [x11], #1
+    cmp w13, #254
+    b.hi .Lfailure
+    strb w13, [x10, #17]
+    add x10, x10, #18
+    cbz w13, 2f
+1:  ldrb w12, [x11], #1
+    strb w12, [x10], #1
+    subs w13, w13, #1
+    b.ne 1b
+2:
 #endif
     bl .LreadWindowInput
     cbnz w0, .Lfailure
