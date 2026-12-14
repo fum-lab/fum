@@ -1567,11 +1567,12 @@ case "${1:-}" in
                 "-DFUMA_PAGE_FRAMES=$frames" "$bank_code" -DFUMA_TEST_PAGE_BANK
             assemble vz-paging-fumos-lazy "${page_args[@]}" -DFUMA_VZ_PAGE_PAGING \
                 "-DFUMA_PAGE_FRAMES=$frames" "$bank_code" -DFUMA_TEST_LAZY_PAGE
-            for variant in publish interrupt cached; do
+            for variant in publish interrupt cached session; do
                 case "$variant" in
                     publish) cache_args=(-DFUMA_TEST_PAGE_PUBLISH) ;;
                     interrupt) cache_args=(-DFUMA_TEST_PAGE_PUBLISH -DFUMA_TEST_PAGE_INTERRUPT) ;;
                     cached) cache_args=(-DFUMA_TEST_PAGE_CACHED) ;;
+                    session) cache_args=(-DFUMA_TEST_PAGE_CACHED -DFUMA_SESSION_PAGE) ;;
                 esac
                 assemble "vz-paging-fumos-$variant" "${page_args[@]}" -DFUMA_VZ_PAGE_PAGING -DFUMA_TEST_LAZY_PAGE \
                     "-DFUMA_PAGE_FRAMES=$frames" "$bank_code" "${cache_args[@]}"

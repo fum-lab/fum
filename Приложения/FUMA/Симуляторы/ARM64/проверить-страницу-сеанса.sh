@@ -1,0 +1,52 @@
+#!/bin/bash
+set -euo pipefail
+umask 077
+[[ ( $# == 3 || $# == 4 ) && -f $1 && -d $2 && $3 == /* ]] || exit 2
+mkdir "$3"
+# Сеанс занимает одну страницу. Сектор 8 оставляем пустым для ответа гостя.
+disk="$3/диск.raw"
+/usr/bin/perl -MCompress::Raw::Zlib=crc32 -e '
+    read(STDIN, my $page, 4096) == 4096 && eof(STDIN) or die;
+    substr($page,0,8) =~ /^FUMAINP[23]$/ or die;
+    my $address = 0x123456789000;
+    my $crc = crc32($page);
+    my $catalog = pack("V5",1,24,$crc,0,crc32("\0" x 4096)) . "\0" x 488;
+    print pack("V4 Q< V2",0,1,1,0,$address,2,2), "\0" x 480,
+          $catalog, pack("V",crc32($catalog)), "\0" x (38*512),
+          $page, "FUMPGC01", pack("Q< V2",$address,2,$crc), "\0" x 488;
+' < "$1" > "$disk"
+cp "$disk" "$3/повреждение.raw"
+cp "$disk" "$3/ожидание.raw"
+dd if="$1" of="$3/ожидание.raw" bs=512 seek=8 conv=notrunc 2>/dev/null
+"$2/vz" --проверить-arm64 "$2/vz-paging-fumos-session.Image" "$disk" --запись |
+    cmp <(printf 'FUMA:VZ:PSCI:OFF\n') -
+cmp "$disk" "$3/ожидание.raw"
+dd if="$disk" of="$3/live.raw" bs=512 skip=8 count=8 2>/dev/null
+cmp "$1" "$3/live.raw"
+# Искажаем только первый байт данных. Каталог и подтверждение остаются прежними.
+bad="$3/повреждение.raw"
+printf '\000' | dd of="$bad" bs=512 seek=40 conv=notrunc 2>/dev/null
+cp "$bad" "$3/до.raw"
+rc=0
+"$2/vz" --проверить-arm64 "$2/vz-paging-fumos-session.Image" "$bad" --запись \
+    > "$3/вывод" 2> "$3/ошибка" || rc=$?
+[[ $rc == 4 && ! -s "$3/вывод" ]]
+cmp <(printf 'FUMA:VZ:TIMEOUT\n') "$3/ошибка"
+cmp "$bad" "$3/до.raw"
+if [[ $# == 4 ]]; then
+    # Две независимые VM получают одинаковое первое действие после открытия.
+    for source in "$1" "$3/live.raw"; do
+        if [[ $source == "$1" ]]; then name=исходный; else name=возврат; fi
+        next="$3/$name.raw"
+        cp "$source" "$next"
+        FUMA_A64_OPTION_LAYOUT="$4/option-keyboard.json" \
+            "$4/window" "$4/guest.Image" "$next" --живой-сеанс --проверить-паузу-сеанса |
+            cmp <(printf 'FUMA:VZ:HID:OK\n') -
+        if cmp -s "$source" "$next"; then exit 65; fi
+    done
+    cmp "$3/исходный.raw" "$3/возврат.raw"
+    cmp "$3/исходный.raw.hid.sha256" "$3/возврат.raw.hid.sha256"
+    # Эталон третьего сеанса содержит 121 байт. Следующий Return дописывает LF.
+    dd if="$3/возврат.raw" bs=1 skip=2584 count=123 2>/dev/null |
+        cmp <(/usr/bin/perl -e 'print chr(122), ("x" x 28 . "\n" . "y" x 31) x 2, "\n\n"') -
+fi

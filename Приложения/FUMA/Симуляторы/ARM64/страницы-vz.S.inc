@@ -74,7 +74,7 @@
 
 #endif
 
-#if !defined(FUMA_VZ_PAGE_PAGING) || defined(FUMA_TEST_PAGE_PUBLISH) || defined(FUMA_PAGE_HISTORY_DISK)
+#if !defined(FUMA_VZ_PAGE_PAGING) || defined(FUMA_TEST_PAGE_PUBLISH) || defined(FUMA_PAGE_HISTORY_DISK) || defined(FUMA_SESSION_PAGE)
 // x0 — сектор, x1 — буфер, w2 — длина. Ожидаем запись и отдельный FLUSH.
 .LpageWrite:
     mov x25, x30
@@ -365,7 +365,7 @@
 #ifdef FUMA_PAGE_TRUSTED_TABLE
 .LpageIndexedFaultAgain:
 #endif
-#ifdef FUMA_TEST_PAGE_CACHED
+#if defined(FUMA_TEST_PAGE_CACHED) && !defined(FUMA_SESSION_PAGE)
     bl .LpageReadPublished
     bl .LmapNormalRAM
 #else
@@ -476,6 +476,13 @@
 #endif
 #endif
     b.ne .Lfailure
+#ifdef FUMA_SESSION_PAGE
+    // Контрольный образ возвращает проверенные байты для сравнения с сеансом.
+    mov x0, #page_first_sector
+    mov x1, x19
+    mov w2, #page_bytes
+    bl .LpageWrite
+#endif
 #ifdef FUMA_TEST_PAGE_PUBLISH
     bl .LpagePublish
 #ifndef FUMA_TEST_PAGE_INTERRUPT
@@ -645,7 +652,7 @@
     ret x26
 #endif
 
-#ifndef FUMA_TEST_PAGE_CACHED
+#if !defined(FUMA_TEST_PAGE_CACHED) || defined(FUMA_SESSION_PAGE)
 .LpageDataAbort:
     mrs x11, ESR_EL1
     lsr x10, x11, #26
@@ -699,6 +706,21 @@
     cbnz w11, .Lfailure
     mov w11, #1
     str w11, [x10]
+#ifdef FUMA_SESSION_PAGE
+    // При первом обращении читаем подтверждение и страницу через VirtIO.
+    mov x17, x30
+    mov x21, x25
+    mrs x20, SCTLR_EL1
+    dsb sy
+    msr SCTLR_EL1, x24
+    isb
+    bl .LpageReadPublished
+    mov x25, x21
+    dsb sy
+    msr SCTLR_EL1, x20
+    isb
+    b .LpageInstallVerified
+#endif
 #ifdef FUMA_PAGE_TRUSTED_TABLE
     adr x10, .LpageIndexedReceipt
     mrs x11, CNTVCT_EL0
