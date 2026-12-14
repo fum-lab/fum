@@ -443,15 +443,15 @@ struct ПроверкаСнимков {
 
     private static let длинныйВвод = Array("ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuv".utf8)
 
-    static func отдельныйХостГрупп(_ каталог: URL, _ ресурсы: URL, группировать: Bool) throws -> Data {
-        let имя = группировать ? "такт-групп" : "такт-одиночный"
+    static func отдельныйХостГрупп(_ каталог: URL, _ ресурсы: URL, группировать: Bool, обрыв: Bool = false) throws -> Data {
+        let имя = обрыв ? "такт-обрыв" : группировать ? "такт-групп" : "такт-одиночный"
         func выполнить(_ действие: String) throws {
             let процесс = Process()
             процесс.executableURL = Bundle.main.executableURL
             процесс.arguments = ["--группы-vm", каталог.path, ресурсы.path, имя, действие]
             try процесс.run()
             процесс.waitUntilExit()
-            guard процесс.terminationReason == .exit, процесс.terminationStatus == 0 else { throw Сбой.повтор }
+            guard процесс.terminationReason == .exit, процесс.terminationStatus == (обрыв && действие == "запись" ? 73 : 0) else { throw Сбой.повтор }
         }
         try выполнить("запись")
         func прочитать(_ папка: String, до: Int) throws -> Data {
@@ -460,29 +460,35 @@ struct ПроверкаСнимков {
             guard данные.count >= до * 512 else { throw Сбой.снимок }
             return Data(данные[1024..<(до * 512)])
         }
-        let пары = try прочитать(имя, до: 516)
+        let пары = try прочитать(имя, до: обрыв ? 512 : 516)
         try выполнить("продолжение")
         let итог = try прочитать(имя + "-холодный", до: 518)
         guard итог.prefix(пары.count) == пары else { throw Сбой.повтор }
         return итог
     }
 
-    static func продолжитьПослеГрупп(_ стенд: URL, _ ресурсы: URL) async throws {
+    static func продолжитьПослеГрупп(_ стенд: URL, _ ресурсы: URL, обрыв: Bool) async throws {
         let диск = стенд.appendingPathComponent("группы.fumdisk")
         let носитель = try ДискРедактора(диск, единый: true)
         var очередь = try ОчередьВвода(диск: диск, единый: true)
         let настройки = конфигурация(ресурсы, носитель)
         let имя = стенд.appendingPathComponent("повтор").path
-        var шаг = 0
+        var шаг = обрыв ? -2 : 0
         let устройство = ПробаVirtIO.медиа([ресурсы.appendingPathComponent("MacOS/import").path,
                                            имя + ".mp4", имя + ".raw"]) { _, _, _, сектор, заголовок, лист, _ in
             guard шаг < 2, сектор == UInt64(516 + шаг * 2),
-                  очередь.подтвердитьГостя(сектор, заголовок: заголовок), очередь.пуста,
-                  лист.текст == (шаг == 0 ? "X" : "XY") else {
+                  очередь.подтвердитьГостя(сектор, заголовок: заголовок), очередь.пуста == (шаг >= 0),
+                  лист.текст == (шаг == -1 ? "" : шаг == 1 ? "XY" : "X") else {
                 print("Ошибка повторного запуска групп", шаг, сектор, заголовок, лист.текст)
                 return nil
             }
             шаг += 1
+            if шаг <= 0 {
+                guard var пакет = очередь.передатьСтраницу(группировать: false) else { return nil }
+                // Как в непрерывном прогоне, кадр меняется на событии 256, но не 255.
+                if шаг == -1 { пакет[3] = 1 }
+                return пакет
+            }
             if шаг == 2 { return Data(count: 512) }
             var ввод = Data(count: 16)
             ввод[0] = 2
@@ -499,8 +505,8 @@ struct ПроверкаСнимков {
         print("Холодный запуск групп", стенд.lastPathComponent, "X → XY")
     }
 
-    static func проверитьТактГрупп(_ каталог: URL, _ ресурсы: URL, группировать: Bool, поОдной: Bool = false) async throws -> Data {
-        let имяРежима = группировать ? "такт-групп" : "такт-одиночный"
+    static func проверитьТактГрупп(_ каталог: URL, _ ресурсы: URL, группировать: Bool, поОдной: Bool = false, обрыв: Bool = false) async throws -> Data {
+        let имяРежима = обрыв ? "такт-обрыв" : группировать ? "такт-групп" : "такт-одиночный"
         let стенд = каталог.appendingPathComponent(имяРежима + (поОдной ? "-по-одной" : ""))
         try FileManager.default.createDirectory(at: стенд, withIntermediateDirectories: false)
         let диск = стенд.appendingPathComponent("группы.fumdisk")
@@ -528,6 +534,11 @@ struct ПроверкаСнимков {
         var готово = false
         let устройство = ПробаVirtIO.медиа([ресурсы.appendingPathComponent("MacOS/import").path,
                                            имя + ".mp4", имя + ".raw"]) { _, кадр, _, сектор, заголовок, лист, _ in
+            // Гость уже сбросил четыре пары. Хост ещё не записал подтверждение.
+            if обрыв && событий == 255 {
+                guard сектор == 512, лист.текст == "X", групп == 64 else { return nil }
+                _exit(73)
+            }
             if событий == 0 { начало = DispatchTime.now().uptimeNanoseconds }
             guard кадр == ожидаемый, сектор == UInt64(2 + 2 * событий),
                   очередь.подтвердитьГостя(сектор, заголовок: заголовок) else { return nil }
@@ -1868,10 +1879,10 @@ struct ПроверкаСнимков {
             let каталог = URL(fileURLWithPath: CommandLine.arguments[2])
             let ресурсы = URL(fileURLWithPath: CommandLine.arguments[3])
             let имя = CommandLine.arguments[4]
-            guard ["такт-одиночный", "такт-групп"].contains(имя) else { throw Сбой.загрузка }
+            guard ["такт-одиночный", "такт-групп", "такт-обрыв"].contains(имя) else { throw Сбой.загрузка }
             switch CommandLine.arguments[5] {
             case "запись":
-                _ = try await проверитьТактГрупп(каталог, ресурсы, группировать: имя == "такт-групп")
+                _ = try await проверитьТактГрупп(каталог, ресурсы, группировать: имя != "такт-одиночный", обрыв: имя == "такт-обрыв")
             case "продолжение":
                 let стенд = каталог.appendingPathComponent(имя + "-холодный")
                 let фс = FileManager.default
@@ -1879,7 +1890,7 @@ struct ПроверкаСнимков {
                 try фс.copyItem(at: каталог.appendingPathComponent(имя).appendingPathComponent("группы.fumdisk"),
                                 to: стенд.appendingPathComponent("группы.fumdisk"))
                 guard try фс.contentsOfDirectory(atPath: стенд.path) == ["группы.fumdisk"] else { throw Сбой.снимок }
-                try await продолжитьПослеГрупп(стенд, ресурсы)
+                try await продолжитьПослеГрупп(стенд, ресурсы, обрыв: имя == "такт-обрыв")
             default: throw Сбой.загрузка
             }
             return
@@ -2014,6 +2025,9 @@ struct ПроверкаСнимков {
             throw Сбой.повтор
         }
 
+        let послеОбрываГруппы = try отдельныйХостГрупп(каталог, ресурсы, группировать: true, обрыв: true)
+        guard послеОбрываГруппы == одиночные else { throw Сбой.повтор }
+        print("Обрыв до подтверждения группы, совпало байтов", послеОбрываГруппы.count)
         for режим in [true, false] {
             let поОдной = try await проверитьТактГрупп(каталог, ресурсы, группировать: режим, поОдной: true)
             guard поОдной == одиночные.prefix(257 * 1024) else { throw Сбой.повтор }
