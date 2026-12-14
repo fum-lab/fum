@@ -446,7 +446,7 @@ struct ОчередьВвода {
         return каталог.appendingPathComponent(имя)
     }
 
-    // Независимая от длины файла отметка последнего разрешённого намерения.
+    // Отметка последнего намерения или принятого в единый диск события.
     private static let отметка = "org.fum-lab.fumos.input-intent-v1"
     private static func прочитатьОтметку(_ fd: Int32) throws -> (конец: UInt64, сумма: Data)? {
         var блок = Data(count: 40)
@@ -520,7 +520,8 @@ struct ОчередьВвода {
             guard сумма == блок.suffix(32) else { throw CocoaError(.fileReadCorruptFile) }
             конец += 49
             if let отметка, конец == отметка.конец {
-                guard блок[0] == 2 || блок[0] == 5, сумма == отметка.сумма else { throw CocoaError(.fileReadCorruptFile) }
+                guard блок[0] == 2 || блок[0] == 5 || (единый && блок[0] == 1),
+                      сумма == отметка.сумма else { throw CocoaError(.fileReadCorruptFile) }
             }
             цепь = сумма
             let данные = Data(блок[1..<17])
@@ -612,13 +613,14 @@ struct ОчередьВвода {
                     началоРешения = Data()
                 }
             }
-            if тип == 2 {
+            // Событие должно пережить выход ещё до первого запроса гостя.
+            if тип == 2 || (тип == 1 && смещение != 0) {
                 let конец = try журнал.offset() - смещение
                 let блок = withUnsafeBytes(of: конец.littleEndian) { Data($0) } + цепь
                 let код = блок.withUnsafeBytes {
                     fsetxattr(журнал.fileDescriptor, Self.отметка, $0.baseAddress, $0.count, 0, 0)
                 }
-                // При отсутствии поддержки атрибутов остаётся пара записей в журнале.
+                // Без атрибутов сохраняется синхронизация, но потеря целого хвоста может быть незаметна.
                 guard код == 0 || errno == ENOTSUP else { throw CocoaError(.fileWriteUnknown) }
                 try журнал.synchronize()
             }

@@ -212,6 +212,8 @@ struct ПроверкаСнимков {
                 guard очередь.добавить(событие) else { throw Сбой.снимок }
             }
         }
+        // Ещё нет ни одной выдачи, виртуальная машина не запущена.
+        if шаг == 0 && единый && сохранено == 0 { _exit(73) }
         let настройки = конфигурация(ресурсы, файл)
         let имя = каталог.appendingPathComponent(String(шаг)).path
         var отправлено = 0
@@ -281,7 +283,9 @@ struct ПроверкаСнимков {
             процесс.arguments = ["--хост-vm", стенд.path, ресурсы.path, String(шаг), доРазрешения ? "1" : "0", String(сохранено), единый ? "1" : "0"]
             try процесс.run()
             процесс.waitUntilExit()
-            guard процесс.terminationReason == .exit, процесс.terminationStatus == (шаг == 0 ? (доРазрешения ? 72 : 71) : 0)
+            let доЗапуска = единый && сохранено == 0 && шаг == 0
+            let код: Int32 = доЗапуска ? 73 : (шаг == 0 ? (доРазрешения ? 72 : 71) : 0)
+            guard процесс.terminationReason == .exit, процесс.terminationStatus == код
             else { throw Сбой.загрузка }
             let данные = try Data(contentsOf: диск, options: .alwaysMapped)
             let ввод = сохранено == 25 ? длинныйВвод : Array("ABC".utf8)
@@ -306,6 +310,27 @@ struct ПроверкаСнимков {
             if единый {
                 guard !FileManager.default.fileExists(atPath: диск.appendingPathExtension("input").path)
                 else { print("Остался отдельный журнал ввода"); throw Сбой.снимок }
+                if доЗапуска {
+                    // Полная потеря последнего события внутри уже выделенной страницы.
+                    let файл = try FileHandle(forUpdating: диск)
+                    let начало = UInt64(данные.count - 4096 + 2 * 49)
+                    let конец = начало + 49
+                    let запись = Data(данные[Int(начало)..<Int(конец)])
+                    guard запись[0] == 1, запись[9] == 67 else { throw Сбой.снимок }
+                    try файл.seek(toOffset: начало)
+                    try файл.write(contentsOf: Data(count: 49))
+                    try файл.synchronize()
+                    do {
+                        _ = try ОчередьВвода(диск: диск, создать: false, единый: true)
+                        print("Ошибка потери C до запуска VM")
+                        throw Сбой.повтор
+                    } catch CocoaError.fileReadCorruptFile {}
+                    try файл.seek(toOffset: начало)
+                    try файл.write(contentsOf: запись)
+                    try файл.synchronize()
+                    try файл.close()
+                    print("Окно обнаружило потерю C до запуска VM")
+                }
                 // Новый inode без расширенных атрибутов и без файлов экспорта.
                 var исходный = stat()
                 guard lstat(диск.path, &исходный) == 0 else { throw Сбой.снимок }
@@ -376,9 +401,15 @@ struct ПроверкаСнимков {
                             _ = try ОчередьВвода(диск: диск, единый: true)
                             throw Сбой.повтор
                         } catch let ошибка as POSIXError where ошибка.code.rawValue == EWOULDBLOCK {}
+                        var задержки = [UInt64]()
                         for событие in события {
+                            let начало = DispatchTime.now().uptimeNanoseconds
                             guard одна.добавить(событие) else { throw Сбой.снимок }
+                            задержки.append(DispatchTime.now().uptimeNanoseconds - начало)
                         }
+                        задержки.sort()
+                        print("Единый диск, запись клавиши, нс", задержки.count, "p50", задержки[128],
+                              "p95", задержки[244], "max", задержки[256])
                     }
                     var снова = try ОчередьВвода(диск: диск, единый: true)
                     guard снова.подтвердить(8, принято: 8) else { throw Сбой.повтор }
@@ -471,6 +502,8 @@ struct ПроверкаСнимков {
         let ресурсы = URL(fileURLWithPath: CommandLine.arguments[2])
         var диск = каталог.appendingPathComponent("live.raw")
         try проверитьОтказОкна(каталог, ресурсы)
+        try проверитьОбрывХоста(каталог, ресурсы, доРазрешения: false,
+                                потерятьЗаписей: 0, сохранено: 0, единый: true)
         for доРазрешения in [false, true] {
             try проверитьОбрывХоста(каталог, ресурсы, доРазрешения: доРазрешения,
                                     потерятьЗаписей: 0, перенос: true)
