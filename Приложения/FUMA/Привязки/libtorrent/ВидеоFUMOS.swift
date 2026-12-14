@@ -132,17 +132,15 @@ final class ВидеоFUMOS: NSObject, NSApplicationDelegate, NSWindowDelegate {
         вид.события = try ОчередьВвода(диск: диск, создать: false, единый: true)
         let сигнал = вид.пробуждение
         let устройство = ПробаVirtIO.медиа(пути) { @Sendable [weak self] кадры, номер, текст, сектор, заголовок, лист, холст in
-            enum Ожидание { case выход, сбой, срок(DispatchTime) }
+            enum Ожидание { case выход, сбой, срок(DispatchTime), допуск(Data) }
             let ожидание: Ожидание = DispatchQueue.main.sync {
                 guard вид.события.подтвердитьГостя(сектор, заголовок: заголовок) else {
                     self?.окно?.title = "FUMA — сохранение ввода не подтверждено"
                     return .выход
                 }
                 let свободно = вид.события.пуста && !вид.завершение && !вид.выполняетсяВызов
-                if let запрос = вид.вводХолста.принять(лист, свободно: свободно) {
-                    let профиль = модель?.provider ?? CodexCLIContinuation.descriptor
-                    if вид.события.отметитьЗапрос(запрос, провайдер: профиль), let модель,
-                       let работа = вид.события.запустить(модель) {
+                if лист.допускПодготовки != nil {
+                    if свободно, let модель, let работа = вид.события.запустить(модель, после: лист) {
                         вид.выполняетсяВызов = true
                         Task { @MainActor [weak self] in
                             defer { вид.выполняетсяВызов = false }
@@ -155,6 +153,11 @@ final class ВидеоFUMOS: NSObject, NSApplicationDelegate, NSWindowDelegate {
                                 self?.окно?.title = "FUMA — исход вызова Codex неизвестен"
                             }
                         }
+                    } else if вид.события.сбой { return .выход }
+                } else if let запрос = вид.вводХолста.принять(лист, свободно: свободно) {
+                    let профиль = модель?.provider ?? CodexCLIContinuation.descriptor
+                    if вид.события.отметитьЗапрос(запрос, провайдер: профиль), модель != nil {
+                        return .допуск(вид.события.запросДопуска())
                     } else if вид.события.сбой {
                         self?.окно?.title = "FUMA — не удалось сохранить запрос холста"
                         return .выход
@@ -177,6 +180,7 @@ final class ВидеоFUMOS: NSObject, NSApplicationDelegate, NSWindowDelegate {
                 return .срок(вид.такт.ожидание(ввод: !вид.события.пуста || вид.завершение))
             }
             switch ожидание {
+            case .допуск(let пакет): return пакет
             case .выход: return Data(count: 512)
             case .сбой: return nil
             case .срок(let срок): _ = сигнал.wait(timeout: срок)

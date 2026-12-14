@@ -583,12 +583,27 @@
 3:
 #endif
 #endif
+.LmediaReadDecision:
     bl .LreadWindowInput
     cbnz w0, .Lfailure
     adr x10, .LinputResponse
     ldrb w10, [x10]
 #ifdef FUMA_MEDIA_EDITOR
-    cmp w10, #2
+    cmp w10, #6
+    b.ne 7f
+    // Ответ в байте вида запроса. Лист, такт и позиция ввода неизменны.
+    adr x11, .LinputResponse
+    ldrb w12, [x11, #1]
+    cmp w12, #16
+    b.hs .Lfailure
+    adr x13, .LmediaPrepared
+    ldrb w14, [x13, x12]
+    orr w14, w14, w12, lsl #1
+    orr w14, w14, #0x80
+    adr x11, .LinputRequest
+    strb w14, [x11, #8]
+    b .LmediaReadDecision
+7:  cmp w10, #2
     b.ne .LmediaOrdinaryInput
     // Отдельная страница ответа только между страницами клавиш.
     adr x10, .LinputRemaining

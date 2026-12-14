@@ -1316,14 +1316,26 @@ struct ОчередьВвода {
         return ответХолста
     }
 
-    mutating func запустить(_ модель: CodexCLIContinuation) -> Task<ModelStepResponse, Error>? {
+    func запросДопуска() -> Data {
+        Data([6, UInt8(индексПодготовки())]) + Data(count: 510)
+    }
+
+    func разрешилГость(_ лист: ПробаVirtIO.ЛистГостя) -> Bool {
+        guard let код = лист.допускПодготовки, let листЗапроса,
+              лист.граница == листЗапроса.граница, листЗапроса.совпадаетСодержимое(лист),
+              код == UInt8(индексПодготовки() * 2 + 1) else { return false }
+        return true
+    }
+
+    mutating func запустить(_ модель: CodexCLIContinuation, после лист: ПробаVirtIO.ЛистГостя) -> Task<ModelStepResponse, Error>? {
+        guard разрешилГость(лист) else { return nil }
         guard let входХолста, let вход = try? ModelStepJSON.decodeRequest(входХолста),
               вход.provider == модель.provider, let запрос = начатьВызов() else { return nil }
         return Task { try await модель.complete(запрос) }
     }
 
     // Утрата всего хвоста запуска неотличима от подготовки без внешней отметки.
-    private func подтвержденаПодготовка() -> Bool {
+    private func индексПодготовки() -> Int {
         var индекс = запросИзЖурнала ? 1 : 0
         if запросИзЖурнала, let журнал,
            let метка = try? Self.прочитатьОтметку(журнал.fileDescriptor) {
@@ -1332,14 +1344,14 @@ struct ОчередьВвода {
             if let позиция = try? журнал.offset(), позиция >= смещение,
                метка.конец == позиция - смещение { индекс |= 8 }
         }
-        return допускПодготовкиХолста[индекс] == 1
+        return индекс
     }
 
     mutating func начатьВызов() -> ModelStepRequest? {
         guard !восстановить, !ожидается, пуста, границаЗапроса == принятоРанее,
               разрешёнПереход(ответ: false), let входХолста,
               let запрос = try? ModelStepJSON.decodeRequest(входХолста),
-              подтвержденаПодготовка(), сохранить(10, Data(SHA256.hash(data: входХолста).prefix(16))) else { return nil }
+              допускПодготовкиХолста[индексПодготовки()] == 1, сохранить(10, Data(SHA256.hash(data: входХолста).prefix(16))) else { return nil }
         вызовНачат = true
         return запрос
     }
