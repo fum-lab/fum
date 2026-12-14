@@ -21,13 +21,19 @@ codesign --sign - --entitlements "$source_dir/../vz.plist" "$output/vz"
 next="$(dirname "$graph")/следующая-сумма.fuma"
 recover="$(dirname "$graph")/восстановить-публикацию.fuma"
 slots="$(dirname "$graph")/сектор-кода.fuma"
-for expected in начало обрыв-начало обрыв-диск диск отказ-начало отказ-диск пропуск 10 11 расхождение; do
+permit="$(dirname "$graph")/допуск-страницы.fuma"
+# Упаковываем только исполняемые графы. Обёртки операторов остаются на хосте.
+for name in graph next recover slots permit; do
+    plutil -extract шаги.0.аргументы.граф json -o "$output/$name.fuma" "${!name}"
+    printf -v "$name" '%s' "$output/$name.fuma"
+done
+for expected in начало обрыв-начало обрыв-диск диск отказ-начало отказ-диск пропуск запрет 10 11 расхождение; do
     if [[ $expected == отказ-начало ]]; then
         sed 's/0,1,16,17/0,0,16,17/' "$slots" > "$output/занято.fuma"
         slots="$output/занято.fuma"
     fi
     if [[ $expected == начало || $expected == отказ-начало ]]; then
-        cat "$graph" "$next" "$recover" "$slots" > "$output/program.page"
+        cat "$graph" "$next" "$recover" "$slots" "$permit" > "$output/program.page"
         [[ $(wc -c < "$output/program.page") -le 4096 ]]
         truncate -s 4096 "$output/program.page"
         crc=$(gzip -cn "$output/program.page" | tail -c 8 | od -An -tu4 -N4 | tr -d '[:space:]')
@@ -35,12 +41,16 @@ for expected in начало обрыв-начало обрыв-диск дис�
     extra=()
     control=-DFUMA_CYCLE_EXPECTED="$expected"
     if [[ $expected == *диск || $expected == *начало ]]; then
-        extra+=("-DFUMA_SLOT_SIZE=$(wc -c < "$slots" | tr -d ' ')" "-DFUMA_RECOVERY_SIZE=$(wc -c < "$recover" | tr -d ' ')" "-DFUMA_PROGRAM_CRC=$crc" "-DFUMA_TRANSLATOR_SIZE=$(wc -c < "$graph" | tr -d ' ')" "-DFUMA_NEXT_SIZE=$(wc -c < "$next" | tr -d ' ')")
-        if [[ $expected == *начало ]]; then extra+=("-DFUMA_SLOTS=\"$slots\"" -DFUMA_SEED_PROGRAM "-DFUMA_RECOVERY=\"$recover\""); fi
+        extra+=("-DFUMA_PERMIT_SIZE=$(wc -c < "$permit" | tr -d ' ')" "-DFUMA_SLOT_SIZE=$(wc -c < "$slots" | tr -d ' ')" "-DFUMA_RECOVERY_SIZE=$(wc -c < "$recover" | tr -d ' ')" "-DFUMA_PROGRAM_CRC=$crc" "-DFUMA_TRANSLATOR_SIZE=$(wc -c < "$graph" | tr -d ' ')" "-DFUMA_NEXT_SIZE=$(wc -c < "$next" | tr -d ' ')")
+        if [[ $expected == *начало ]]; then extra+=("-DFUMA_PERMIT=\"$permit\"" "-DFUMA_SLOTS=\"$slots\"" -DFUMA_SEED_PROGRAM "-DFUMA_RECOVERY=\"$recover\""); fi
         if [[ $expected == обрыв-* ]]; then extra+=(-DFUMA_BREAK_AFTER_DATA); fi
         if [[ $expected == отказ-диск ]]; then extra+=(-DFUMA_EXPECT_OCCUPIED); fi
         control=-DFUMA_CYCLE_EXPECTED=10
         extra+=(-DFUMA_CYCLE_DISK -DFUMA_BLK_FLUSH_REQUIRED)
+    elif [[ $expected == запрет ]]; then
+        control=-DFUMA_CYCLE_EXPECTED=10
+        sed 's/],0,4]/],4,4]/' "$permit" > "$output/veto.fuma"
+        extra+=(-DFUMA_EXPECT_VETO)
     elif [[ $expected == пропуск ]]; then
         control=-DFUMA_CYCLE_EXPECTED=10
         extra+=(-DFUMA_SKIP_PAGE)
@@ -51,6 +61,11 @@ for expected in начало обрыв-начало обрыв-диск дис�
     # Восстанавливающий образ собирается без путей к графам.
     if [[ $expected != *диск ]]; then
         extra+=("-DFUMA_CYCLE_GRAPH=\"$graph\"" "-DFUMA_NEXT_SUM=\"$next\"")
+    fi
+    if [[ $expected == запрет ]]; then
+        extra+=("-DFUMA_PERMIT=\"$output/veto.fuma\"")
+    elif [[ $expected != *начало && $expected != *диск ]]; then
+        extra+=("-DFUMA_PERMIT=\"$permit\"")
     fi
     "$llvm_bin/clang" --target=aarch64-none-elf -I "$shared/ARM64" -I "$source_dir" \
         "${guest_args[@]}" ${extra[@]+"${extra[@]}"} -DFUMA_VZ_EVALUATOR_SUITE \
@@ -151,7 +166,11 @@ for expected in начало обрыв-начало обрыв-диск дис�
     fi
     status=0
     "$output/vz" --проверить-arm64 "$output/$expected.Image" > "$output/$expected.out" 2> "$output/$expected.err" || status=$?
-    if [[ $expected == пропуск ]]; then
+    if [[ $expected == запрет ]]; then
+        [[ $status == 0 ]]
+        printf 'FUMA:VZ:PSCI:OFF\n' | cmp - "$output/$expected.out"
+        echo 'Запрет графа FUMA остановил публикацию в свободную страницу'
+    elif [[ $expected == пропуск ]]; then
         [[ $status == 0 ]]
         printf 'FUMA:VZ:PSCI:OFF\n' | cmp - "$output/$expected.out"
         echo 'Отклонены адреса до области и за её концом, смещение на 8 байт и пропуск страницы'

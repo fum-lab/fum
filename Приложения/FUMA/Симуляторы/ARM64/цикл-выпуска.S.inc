@@ -183,7 +183,7 @@
 #endif
     mov w21, #2
     bl .LpublishVersion
-#ifdef FUMA_SKIP_PAGE
+#if defined(FUMA_SKIP_PAGE) || defined(FUMA_EXPECT_VETO)
     b .Lfailure
 #endif
     ldr x22, [x19]
@@ -722,6 +722,15 @@
 
 // w0 возвращает причину отказа, x20 и код в x3 сохраняются.
 .LvalidateDestination:
+    // Наблюдения среды в порядке границы, выравнивание, предшественник, пустота.
+    // Недоступные наблюдения остаются нулями. Сравниваем два независимых решения.
+    stp x3, x30, [sp, #-48]!
+    adr x10, .Lobservations
+    ldr x11, [x10]
+    str x11, [sp, #32]
+    mov w11, #93
+    strb w11, [sp, #40]
+    mov w11, #49
     mov w0, #1
     // Сверяем границы и выравнивание до чтения целевого адреса.
     adrp x9, .LversionA
@@ -729,20 +738,60 @@
     sub x8, x20, x9
     cmp x8, #((.LversionsEnd - .LversionA) / 4096), lsl #12
     b.hs 2f
+    strb w11, [sp, #33]
     mov w0, #2
     tst x8, #4095
     b.ne 2f
+    strb w11, [sp, #35]
     mov w0, #3
     // При последовательном выпуске ненулевой предшественник обязателен.
     cbz x8, 1f
     sub x10, x20, #4096
     ldr x10, [x10]
     cbz x10, 2f
-1:  ldr x8, [x20]
+1:  strb w11, [sp, #37]
+    ldr x8, [x20]
     mov w0, #4
     cbnz x8, 2f
+    strb w11, [sp, #39]
     mov w0, wzr
-2:  ret
+2:  stp x0, x8, [sp, #16]
+    adrp x0, .Lpermit
+    add x0, x0, :lo12:.Lpermit
+    mov x1, #(.LpermitEnd - .Lpermit)
+    add x2, sp, #32
+    mov x3, #9
+    // Не затираем выражение для независимого сравнения на смещении 2048.
+    adrp x6, eval_buffer
+    add x6, x6, :lo12:eval_buffer
+    add x6, x6, #1024
+    bl .Levaluate
+    cmp x0, #1
+    b.ne .Lfailure
+    adrp x9, eval_buffer
+    add x9, x9, :lo12:eval_buffer
+    ldrb w0, [x9, #1024]
+    sub w0, w0, #48
+    ldp x10, x8, [sp, #16]
+    ldp x3, x30, [sp], #48
+    cmp w0, w10
+    b.ne .LpermissionMismatch
+    ret
+.LpermissionMismatch:
+#ifdef FUMA_EXPECT_VETO
+    cbnz w10, .Lfailure
+    cmp w0, #4
+    b.ne .Lfailure
+    cmp x20, x19
+    b.ne .Lfailure
+    ldr x10, [x20]
+    cbnz x10, .Lfailure
+    b .Lstop
+#else
+    b .Lfailure
+#endif
+.Lobservations: .ascii "[0,0,0,0"
+.balign 4
 
 .section .rodata.cases, "a"
 .Lprefix:
@@ -762,6 +811,7 @@
     .incbin FUMA_NEXT_SUM
     .incbin FUMA_RECOVERY
     .incbin FUMA_SLOTS
+    .incbin FUMA_PERMIT
     .zero 4096 - (. - .Lseed)
 #endif
 .section .bss.probe, "aw", %nobits
@@ -773,6 +823,8 @@
 .LnextSumEnd:
 .Lrecovery: .space FUMA_RECOVERY_SIZE
 .Lslots: .space FUMA_SLOT_SIZE
+.Lpermit: .space FUMA_PERMIT_SIZE
+.LpermitEnd:
     .space 4096 - (. - .LprogramFrame)
 #else
 .Ltranslator:
@@ -781,6 +833,9 @@
 .LnextSum:
     .incbin FUMA_NEXT_SUM
 .LnextSumEnd:
+.Lpermit:
+    .incbin FUMA_PERMIT
+.LpermitEnd:
 #endif
 .section .bss.probe, "aw", %nobits
 .balign 4096
