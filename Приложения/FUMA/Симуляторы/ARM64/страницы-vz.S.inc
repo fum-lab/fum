@@ -489,8 +489,6 @@
     b.eq .LsessionAppendSlot
     cmp w11, #2
     b.eq .LsessionSecondAppend
-    ldr w11, .LsessionLogNext
-    cbz w11, .LsessionBadAddress
     b .LsessionAppendSlot
 .LsessionSecondAppend:
     ldr w11, [x10, #4]
@@ -571,6 +569,93 @@
     adr x10, .LsessionRAMError
     b .LsessionReject
 4:
+    // При полном журнале среда может выдать ещё одну запись в резерве диска.
+    ldr w11, [x10, #44]
+    cmp w11, #6
+    b.ne .LsessionGrantDone
+    ldr w11, [x18]
+    cmp w11, #3
+    b.lo .LsessionGrantDone
+    ldr w11, .LsessionLogNext
+    cbnz w11, .LsessionGrantDone
+    ldr w11, [x10, #4]
+    cmp w11, #15
+    b.ne .LsessionBadAddress
+    ldr w20, [x10, #36]
+    cbz w20, .LsessionBadAddress
+    ldr w22, [x10, #12]
+    cmp w22, #3800
+    b.hs .LsessionBadAddress
+    mov x26, x23
+    adr x1, .LpageInput
+    ldr x11, .LsessionRequestTag
+    str x11, [x1]
+    ldr w14, .LsessionPages
+    stp w20, w14, [x1, #8]
+    str w22, [x1, #16]
+    mov x11, #20
+1:  str wzr, [x1, x11]
+    add x11, x11, #4
+    cmp x11, #512
+    b.lo 1b
+    mov w0, #4
+    mov w2, #512
+    bl .LpageWrite
+    // Два дескриптора очереди за запись с FLUSH. До 512 чтений ответа.
+    mov w19, #512
+.LsessionAwaitGrant:
+    mov w0, #5
+    adr x1, .LpageInput
+    bl .LpageReadHistorySector
+    cbnz w0, .LsessionBadAddress
+    adr x1, .LpageInput
+    ldp w11, w14, [x1]
+    cmp w11, w20
+    b.eq .LsessionCheckGrant
+    subs w19, w19, #1
+    b.eq .LsessionBadAddress
+    mrs x11, cntfrq_el0
+    mrs x12, cntvct_el0
+    add x12, x12, x11, lsr #10
+1:  mrs x11, cntvct_el0
+    cmp x11, x12
+    b.lo 1b
+    b .LsessionAwaitGrant
+    .balign 8
+.LsessionRequestTag: .ascii "FUMREQ01"
+.LsessionCheckGrant:
+    // Не доверяем смещению из ответа. Принимаем только соседний пустой слот.
+    ldr w11, .LsessionPages
+    mov w12, #24
+    mov w13, #10
+    madd w11, w11, w12, w13
+    mov w12, #17
+    madd w22, w22, w12, w11
+    cmp w14, w22
+    b.ne .LsessionBadAddress
+    mov w23, #17
+.LsessionCheckReserve:
+    sub w23, w23, #1
+    add w0, w22, w23
+    adr x1, .LpageInput
+    bl .LpageReadHistorySector
+    cbnz w0, .LsessionBadAddress
+    adr x1, .LpageInput
+    mov x11, #512
+1:  subs x11, x11, #8
+    ldr x12, [x1, x11]
+    cbnz x12, .LsessionBadAddress
+    b.ne 1b
+    cbnz w23, .LsessionCheckReserve
+    adr x10, .LsessionLogNext
+    str w22, [x10]
+    adr x10, .LsessionLogReads
+    ldr w11, [x10]
+    add w11, w11, #(513 + 2 + 17)
+    sub w11, w11, w19
+    str w11, [x10]
+    mov x23, x26
+.LsessionGrantDone:
 #endif
 #ifdef FUMA_PAGE_FRAMES
     ldr x19, =FUMA_PAGE_FRAMES

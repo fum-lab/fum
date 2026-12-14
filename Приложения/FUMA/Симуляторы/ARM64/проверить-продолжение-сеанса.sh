@@ -8,6 +8,66 @@ verify_log() (
             cmp <(printf 'FUMA:VZ:PSCI:OFF\n') -
         cmp "$disk" "$disk.expected"
     }
+    # На одноразовом образе сектор 4 принадлежит гостю, сектор 5 — среде.
+    live_grant() (
+        local mode=$1 live="$disk.$1" request capacity_now pages ticket offered pid
+        cp "$disk" "$live"
+        perl -0777 -i -pe 'substr($_,36,4)=pack("V",12345); substr($_,12,4)=pack("V",5)' "$live"
+        if [[ $mode == occupied ]]; then
+            printf X | dd of="$live" bs=1 seek=$(((sector+16)*512+511)) conv=notrunc 2>/dev/null
+        fi
+        cp "$live" "$live.before"
+        "$images/vz" --проверить-arm64 "$images/vz-paging-fumos-session.Image" "$live" --запись > "$live.status" &
+        pid=$!
+        request=$(perl -e '
+            open my $f,"<",$ARGV[0] or die;
+            for (1..2000) {
+                sysseek($f,2048,0) or die;
+                sysread($f,my $buf,20)==20 or die;
+                my ($tag,@args)=unpack("a8V3",$buf);
+                if ($tag eq "FUMREQ01") { print "@args"; exit }
+                select undef,undef,undef,0.001;
+            }
+        ' "$live")
+        if [[ $request != "12345 $n 5" ]]; then
+            wait "$pid" || true
+            echo "Нет ожидаемого запроса VirtIO ($request)" >&2
+            exit 1
+        fi
+        read -r ticket pages capacity_now <<< "$request"
+        offered=$(check_graph "$graph" "[$pages,$capacity,$capacity_now]" "$sector" "${FUMA_ALLOC_SWIFT:-}")
+        case $mode in
+            wrong) offered=$((sector-17)) ;;
+            denied) offered=0 ;;
+            stale) ticket=$((ticket-1)) ;;
+        esac
+        perl -e 'print pack("V2",$ARGV[0],$ARGV[1])' "$ticket" "$offered" |
+            dd of="$live" bs=512 seek=5 conv=notrunc 2>/dev/null
+        wait "$pid"
+        cmp <(printf 'FUMA:VZ:PSCI:OFF\n') "$live.status"
+        if [[ $mode != granted ]]; then
+            perl -0777 -pe '
+                BEGIN { ($lba,$ticket)=splice @ARGV,0,2 }
+                substr($_,2048,8)="FUMADR01";
+                substr($_,2560,8)=pack("V2",$ticket,$lba)
+            ' "$offered" "$ticket" "$live.before" > "$live.expected"
+            cmp "$live" "$live.expected"
+            exit 0
+        fi
+        perl -0777 -pe '
+            BEGIN { ($n,$lba)=splice @ARGV,0,2 }
+            substr($_,36,4)=pack("V",12345);
+            substr($_,12,4)=pack("V",5);
+            substr($_,2048,20)=pack("a8V3","FUMREQ01",12345,$n,5);
+            substr($_,2560,8)=pack("V2",12345,$lba)
+        ' "$n" "$sector" "$disk.expected" > "$live.expected"
+        cmp "$live" "$live.expected"
+        # Среда сохраняет увеличенный допуск для следующей загрузки.
+        disk=$live
+        perl -0777 -i -pe 'substr($_,12,4)=pack("V",6); substr($_,32,16)=pack("V4",0,0,1,0)' "$disk"
+        perl -0777 -pe 'BEGIN {$lba=shift} substr($_,8192,4096)=substr($_,$lba*512,4096)' "$sector" "$disk" > "$disk.expected"
+        compare_disk
+    )
     reject_disk() {
         cp "$disk" "$disk.expected"
         printf FUMADR01 | dd of="$disk.expected" bs=512 seek=4 conv=notrunc 2>/dev/null
@@ -67,6 +127,13 @@ verify_log() (
                 substr($c,508,4)=pack("V",crc32(substr($c,0,508)));
                 substr($_,($lba+16)*512,512)=$c if $phase==3;
             ' "$n" "$previous" "$sector" "$phase" "$disk" > "$disk.expected"
+            if [[ $slot == 5 ]]; then
+                live_grant wrong
+                live_grant denied
+                live_grant stale
+                live_grant occupied
+                live_grant granted
+            fi
             compare_disk
             # Повреждённую публикацию пропускаем, как и данные без каталога.
             if [[ $slot == 3 ]]; then
