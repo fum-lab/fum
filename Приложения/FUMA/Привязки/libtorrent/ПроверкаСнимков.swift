@@ -7,11 +7,31 @@ import Virtualization
 // Запускает образ приложения без окна на отдельном диске стенда.
 @main @MainActor
 struct ПроверкаСнимков {
-    enum Сбой: Error { case загрузка, снимок, повтор, контраст }
-    static func main() async {
-        do { try проверитьВыборЛиста(); try await проверить() }
-        catch { print(error); exit(1) }
+    enum Сбой: Error {
+        case загрузка, снимок, повтор, контраст
+        case проверкаСнимка(строка: Int)
+        case заголовок(строка: Int, сектор: Int, версия: UInt32, доступно: Int)
     }
+    static var текущийШаг: Int?
+    static func main() async {
+        do { try проверитьДиагностику(); try проверитьВыборЛиста(); try await проверить() }
+        catch {
+            if let текущийШаг { print("Сбой стенда на шаге", текущийШаг) }
+            print(error)
+            exit(1)
+        }
+    }
+    static func проверитьДиагностику() throws {
+        for размер in [512, 511] {
+            do {
+                try проверитьЗаголовок(Data(count: размер), 0, 2, сектор: 19)
+                throw Сбой.повтор
+            } catch Сбой.заголовок(let строка, 19, 2, let доступно) {
+                guard строка > 0, доступно == размер else { throw Сбой.повтор }
+            }
+        }
+    }
+
     static func проверитьВыборЛиста() throws {
         typealias Лист = ПробаVirtIO.ЛистГостя
         var выбор = ВводХолста()
@@ -124,10 +144,17 @@ struct ПроверкаСнимков {
         guard журнал.пуста else { throw Сбой.повтор }
     }
 
-    static func проверитьЗаголовок(_ данные: Data, _ начало: Int, _ версия: UInt32, сектор: Int? = nil) throws {
+    static func проверитьЗаголовок(_ данные: Data, _ начало: Int, _ версия: UInt32, сектор: Int? = nil,
+                                        строка: Int = #line) throws {
+        let номер = сектор ?? начало / 512
+        let доступно = начало >= данные.startIndex && начало <= данные.endIndex ? данные.endIndex - начало : 0
+        guard доступно >= 512 else {
+            throw Сбой.заголовок(строка: строка, сектор: номер, версия: версия, доступно: доступно)
+        }
+        let сдвиг = начало - данные.startIndex
         func слово(_ смещение: Int) -> UInt32 {
             данные.withUnsafeBytes {
-                UInt32(littleEndian: $0.loadUnaligned(fromByteOffset: начало + смещение, as: UInt32.self))
+                UInt32(littleEndian: $0.loadUnaligned(fromByteOffset: сдвиг + смещение, as: UInt32.self))
             }
         }
         var сумма = UInt32.max
@@ -137,7 +164,9 @@ struct ПроверкаСнимков {
                 сумма = (сумма >> 1) ^ (сумма & 1 == 0 ? 0 : 0xedb88320)
             }
         }
-        guard слово(4) == версия, слово(12) == (сектор ?? начало / 512), слово(20) == ~сумма else { throw Сбой.снимок }
+        guard слово(4) == версия, слово(12) == номер, слово(20) == ~сумма else {
+            throw Сбой.заголовок(строка: строка, сектор: номер, версия: версия, доступно: доступно)
+        }
     }
 
     static func проверитьMetal(_ маска: Data, масштаб: Int, ответ: Data? = nil) async throws {
@@ -1907,6 +1936,7 @@ struct ПроверкаСнимков {
         основа[512] = 255
         try основа.write(to: безОсновы, options: .withoutOverwriting)
         for шаг in -5...(ввод + 1 + повторы) {
+            текущийШаг = шаг
             let неверныйПакет = шаг < -1
             var запросовПакета = 0
             let невернаяГраница = шаг == ввод + 1
@@ -1919,10 +1949,10 @@ struct ПроверкаСнимков {
                 let образ = каталог.appendingPathComponent("состояние.fumos")
                 try ОчередьВвода.сохранитьОбраз(остановленныйДиск: исходный, в: образ)
                 let размер = try FileHandle(forReadingFrom: образ).seekToEnd()
-                guard размер % 4096 == 0 else { throw Сбой.снимок }
+                guard размер % 4096 == 0 else { throw Сбой.проверкаСнимка(строка: #line) }
                 let корень = try FileHandle(forReadingFrom: образ)
                 try корень.seek(toOffset: размер - 4096 + 16)
-                guard let поля = try корень.read(upToCount: 24), поля.count == 24 else { throw Сбой.снимок }
+                guard let поля = try корень.read(upToCount: 24), поля.count == 24 else { throw Сбой.проверкаСнимка(строка: #line) }
                 try корень.close()
                 let граница = UInt64(2 + 2 * записано + пропущено)
                 let намерение = доРазрешения ? граница : граница - 2
@@ -1936,7 +1966,7 @@ struct ПроверкаСнимков {
                     try FileManager.default.copyItem(at: образ, to: битый)
                     let файл = try FileHandle(forUpdating: битый)
                     try файл.seek(toOffset: позиция)
-                    guard let байт = try файл.read(upToCount: 1)?.first else { throw Сбой.снимок }
+                    guard let байт = try файл.read(upToCount: 1)?.first else { throw Сбой.проверкаСнимка(строка: #line) }
                     try файл.seek(toOffset: позиция)
                     try файл.write(contentsOf: Data([байт ^ 1]))
                     try файл.close()
@@ -1949,9 +1979,9 @@ struct ПроверкаСнимков {
                 диск = try ОчередьВвода.восстановитьОбраз(образ, каталог: копия)
                 for путь in [образ, диск] {
                     var данные = stat()
-                    guard stat(путь.path, &данные) == 0 else { throw Сбой.снимок }
+                    guard stat(путь.path, &данные) == 0 else { throw Сбой.проверкаСнимка(строка: #line) }
                     print("Физический объём", путь.lastPathComponent, данные.st_blocks * 512)
-                    guard данные.st_blocks * 512 < данные.st_size / 2 else { throw Сбой.снимок }
+                    guard данные.st_blocks * 512 < данные.st_size / 2 else { throw Сбой.проверкаСнимка(строка: #line) }
                 }
                 guard FileManager.default.contentsEqual(atPath: исходный.path, andPath: диск.path),
                       !(try ОчередьВвода(диск: исходный)).пуста,
@@ -1976,7 +2006,7 @@ struct ПроверкаСнимков {
                 // Дописываем снимок старого формата с отличимым текстом ZB.
                 let файл = try FileHandle(forUpdating: диск)
                 try файл.seek(toOffset: UInt64((1 + 2 * записано + пропущено) * 512))
-                guard var прежний = try файл.read(upToCount: 512), прежний.count == 512 else { throw Сбой.снимок }
+                guard var прежний = try файл.read(upToCount: 512), прежний.count == 512 else { throw Сбой.проверкаСнимка(строка: #line) }
                 for i in [4, 12, 20] { прежний.resetBytes(in: i..<(i + 4)) }
                 стараяГраница = UInt64(3 + 2 * записано + пропущено)
                 прежний[25] = 90
@@ -1998,9 +2028,9 @@ struct ПроверкаСнимков {
                 // На копии диска имитируем повтор сектора и обрывы через границу страницы.
                 let файл = try FileHandle(forUpdating: диск)
                 try файл.seek(toOffset: UInt64((1 + 2 * записано + пропущено) * 512))
-                guard let образец = try файл.read(upToCount: 512), образец.count == 512 else { throw Сбой.снимок }
+                guard let образец = try файл.read(upToCount: 512), образец.count == 512 else { throw Сбой.проверкаСнимка(строка: #line) }
                 try файл.seek(toOffset: 1024)
-                guard let повтор = try файл.read(upToCount: 512), повтор.count == 512 else { throw Сбой.снимок }
+                guard let повтор = try файл.read(upToCount: 512), повтор.count == 512 else { throw Сбой.проверкаСнимка(строка: #line) }
                 for длина in [512, 5, 12, 24, 32, 63] {
                     var обрывок = образец
                     let сектор = 2 + 2 * записано + пропущено
@@ -2032,7 +2062,7 @@ struct ПроверкаСнимков {
                 let файл = try FileHandle(forUpdating: диск)
                 let начало = 2 + 2 * записано + пропущено
                 try файл.seek(toOffset: UInt64((начало - 1) * 512))
-                guard let основа = try файл.read(upToCount: 512), основа.count == 512 else { throw Сбой.снимок }
+                guard let основа = try файл.read(upToCount: 512), основа.count == 512 else { throw Сбой.проверкаСнимка(строка: #line) }
                 for номер in начало..<(начало + 24) {
                     var запись = основа
                     withUnsafeBytes(of: UInt32(номер).littleEndian) { запись.replaceSubrange(12..<16, with: $0) }
@@ -2109,7 +2139,7 @@ struct ПроверкаСнимков {
                     else { событие[0] = 5; событие[8] = 42 }
                 }
                 if шаг == 18 { клавишиГруппы.append(событие) }
-                guard очередь.добавить(событие) else { throw Сбой.снимок }
+                guard очередь.добавить(событие) else { throw Сбой.проверкаСнимка(строка: #line) }
             }
             var отправлено = 0
             var страницВвода = 0
@@ -2325,13 +2355,13 @@ struct ПроверкаСнимков {
             }
             if сбойПодтверждения || очередь.пуста != (шаг != 6) || отправлено != порция {
                 print("Неверная граница подтверждения ввода", шаг, String(describing: основа), отправлено)
-                throw Сбой.снимок
+                throw Сбой.проверкаСнимка(строка: #line)
             }
             if невернаяГраница || шаг == -1 || неверныйПакет {
                 if гость.canStop { try await гость.stop(); throw Сбой.загрузка }
                 let итог = try Data(contentsOf: источник, options: .alwaysMapped)
                 guard гость.state == .stopped, первый == nil, итог.prefix(до.count) == до,
-                      итог.dropFirst(до.count).allSatisfy({ $0 == 0 }) else { throw Сбой.снимок }
+                      итог.dropFirst(до.count).allSatisfy({ $0 == 0 }) else { throw Сбой.проверкаСнимка(строка: #line) }
                 if неверныйПакет {
                     guard запросовПакета == 1 else { throw Сбой.повтор }
                     if шаг <= -4 { print("FUMOS отклонил Return без записи", шаг == -5 ? 256 : 2) }
@@ -2349,13 +2379,13 @@ struct ПроверкаСнимков {
                 throw Сбой.загрузка
             }
             let журнал = try Data(contentsOf: носитель, options: .alwaysMapped)
-            guard !версии.isEmpty else { throw Сбой.снимок }
+            guard !версии.isEmpty else { throw Сбой.проверкаСнимка(строка: #line) }
             for лист in версии {
                 if лист.граница == 2 {
-                    guard лист.номер == 0, лист.текст.isEmpty else { throw Сбой.снимок }
+                    guard лист.номер == 0, лист.текст.isEmpty else { throw Сбой.проверкаСнимка(строка: #line) }
                     continue
                 }
-                guard лист.граница >= 4, лист.граница <= журнал.count / 512 else { throw Сбой.снимок }
+                guard лист.граница >= 4, лист.граница <= журнал.count / 512 else { throw Сбой.проверкаСнимка(строка: #line) }
                 // Проверяем ту копию, которая пережила обрыв записи.
                 var начало = (Int(лист.граница) - 1) * 512
                 if лист.граница != стараяГраница {
@@ -2368,7 +2398,7 @@ struct ПроверкаСнимков {
                 let поле = начало + 24 + 61 * Int(лист.номер)
                 guard журнал[начало] == лист.номер, журнал[поле] == лист.текст.utf8.count,
                       журнал[(поле + 1)..<(поле + 1 + лист.текст.utf8.count)].elementsEqual(лист.текст.utf8)
-                else { print("Ошибка текста VirtIO", шаг, лист.граница); throw Сбой.снимок }
+                else { print("Ошибка текста VirtIO", шаг, лист.граница); throw Сбой.проверкаСнимка(строка: #line) }
             }
             print("Листы VirtIO", шаг, версии.count)
             if let прошлыйКадр, (прошлыйКадр != первый) != (шаг == 2) { throw Сбой.повтор }
@@ -2384,11 +2414,11 @@ struct ПроверкаСнимков {
                 }
             }
             let после = try Data(contentsOf: диск, options: .alwaysMapped)
-            guard после.count == 4096 + 64 * 1024 * 1024 else { throw Сбой.снимок }
+            guard после.count == 4096 + 64 * 1024 * 1024 else { throw Сбой.проверкаСнимка(строка: #line) }
             if шаг < ввод {
                 let начало = (2 + 2 * записано + пропущено) * 512
                 guard let последний, последний != первый,
-                      после[..<начало] == до[..<начало] else { throw Сбой.снимок }
+                      после[..<начало] == до[..<начало] else { throw Сбой.проверкаСнимка(строка: #line) }
                 if шаг == 18 {
                     let файл = try FileHandle(forReadingFrom: диск)
                     defer { try? файл.close() }
@@ -2397,11 +2427,11 @@ struct ПроверкаСнимков {
                     while осталось > 0 {
                         let n = sizePolicy[min(4, осталось) * 8 + Int(номер & 7)]
                         guard ОчередьВвода.маскаПар(файл, сектор: номер, число: n) == (1 << n) - 1
-                        else { throw Сбой.снимок }
+                        else { throw Сбой.проверкаСнимка(строка: #line) }
                         номер += UInt64(n * 2)
                         осталось -= n
                     }
-                    guard try файл.offset() == 17 else { throw Сбой.снимок }
+                    guard try файл.offset() == 17 else { throw Сбой.проверкаСнимка(строка: #line) }
                     let база = (начало + 4095) / 4096 * 4096
                     let страница = Data(после[база..<(база + 4096)])
                     let адрес = UInt64(база / 512)
@@ -2415,17 +2445,17 @@ struct ПроверкаСнимков {
                         var обрыв = страница
                         обрыв.resetBytes(in: (длина * 1024)..<4096)
                         try проверить(обрыв, длина)
-                        guard ОчередьВвода.маскаПар(обрыв, сектор: адрес) == (1 << длина) - 1 else { throw Сбой.снимок }
+                        guard ОчередьВвода.маскаПар(обрыв, сектор: адрес) == (1 << длина) - 1 else { throw Сбой.проверкаСнимка(строка: #line) }
                     }
                     var разрыв = страница
                     разрыв.resetBytes(in: 1024..<2048)
                     guard ОчередьВвода.маскаПар(разрыв, сектор: адрес) == 13,
                           groupPolicy[(3 * 16 + 13) * 3 + 2] == 6,
-                          ОчередьВвода.маскаПар(страница, сектор: адрес + 8) == nil else { throw Сбой.снимок }
+                          ОчередьВвода.маскаПар(страница, сектор: адрес + 8) == nil else { throw Сбой.проверкаСнимка(строка: #line) }
                     for байт in [0, 511, 512, 2047, 4095] {
                         var порча = страница
                         порча[байт] ^= 1
-                        guard ОчередьВвода.маскаПар(порча, сектор: адрес) == nil else { throw Сбой.снимок }
+                        guard ОчередьВвода.маскаПар(порча, сектор: адрес) == nil else { throw Сбой.проверкаСнимка(строка: #line) }
                     }
                     var разные = страница
                     разные[25] ^= 1
@@ -2433,7 +2463,7 @@ struct ПроверкаСнимков {
                     let crc = разные.withUnsafeBytes { UInt32(crc32(0, $0.bindMemory(to: UInt8.self).baseAddress, 512)) }
                     withUnsafeBytes(of: crc.littleEndian) { разные.replaceSubrange(20..<24, with: $0) }
                     try проверитьЗаголовок(разные, 0, 2, сектор: база / 512)
-                    guard ОчередьВвода.маскаПар(разные, сектор: адрес) == nil else { throw Сбой.снимок }
+                    guard ОчередьВвода.маскаПар(разные, сектор: адрес) == nil else { throw Сбой.проверкаСнимка(строка: #line) }
                     try проверить(разные, nil)
                     try проверить(разрыв, nil)
                     try проверить(Data(страница.prefix(1536)), nil)
@@ -2454,7 +2484,7 @@ struct ПроверкаСнимков {
                     for часть in [0..<4, 8..<12, 16..<20, 24..<512] {
                         let a = позиция + часть.lowerBound
                         let b = позиция + часть.upperBound
-                        guard после[a..<b] == после[(a + 512)..<(b + 512)] else { throw Сбой.снимок }
+                        guard после[a..<b] == после[(a + 512)..<(b + 512)] else { throw Сбой.проверкаСнимка(строка: #line) }
                     }
                     записано += 1
                     if шаг == 21 {
@@ -2463,18 +2493,18 @@ struct ПроверкаСнимков {
                         guard после[позиция] == листов - 1, после[позиция + 8] == листов,
                               после[позиция + 24 + 61 * (листов - 1)] == (i == 6 ? 1 : 0),
                               после[позиция + 25] == (i < 5 ? 90 : (i == 5 ? 0 : 86))
-                        else { throw Сбой.снимок }
+                        else { throw Сбой.проверкаСнимка(строка: #line) }
                         if i == 6 { print("Shift+Return после семи листов и ввод V") }
                         continue
                     }
-                    guard после[позиция + 25] == (шаг >= 2 ? 90 : 65) else { throw Сбой.снимок }
+                    guard после[позиция + 25] == (шаг >= 2 ? 90 : 65) else { throw Сбой.проверкаСнимка(строка: #line) }
                     if шаг >= 19 {
                         guard после[позиция] == 1, после[позиция + 8] == 2,
                               после[позиция + 24] == строка.count,
                               после[(позиция + 25)..<(позиция + 25 + строка.count)].elementsEqual(строка),
                               после[позиция + 85] == шаг - 19,
                               после[позиция + 86] == (шаг == 19 ? 0 : 85)
-                        else { throw Сбой.снимок }
+                        else { throw Сбой.проверкаСнимка(строка: #line) }
                         print("Return и Shift+Return", шаг)
                         continue
                     }
@@ -2486,10 +2516,10 @@ struct ПроверкаСнимков {
                     guard после[позиция + 8] == 1, после[позиция + 24] == строка.count,
                           после[(позиция + 25)..<(позиция + 25 + строка.count)].elementsEqual(строка) else {
                         print("Расхождение листа", шаг, i, после[позиция + 24])
-                        throw Сбой.снимок
+                        throw Сбой.проверкаСнимка(строка: #line)
                     }
                 }
-                guard после[((2 + 2 * записано + пропущено) * 512)..<областьПроверки].allSatisfy({ $0 == 0 }) else { throw Сбой.снимок }
+                guard после[((2 + 2 * записано + пропущено) * 512)..<областьПроверки].allSatisfy({ $0 == 0 }) else { throw Сбой.проверкаСнимка(строка: #line) }
                 if шаг == 0 {
                     // Первая ячейка A без каретки, которая сама даёт непрозрачные пиксели.
                     guard последний.count == 1600 * 240 else { throw Сбой.контраст }
@@ -2500,9 +2530,10 @@ struct ПроверкаСнимков {
                           буква.contains(where: { $0 > 0 && $0 < 255 }) else { throw Сбой.контраст }
                 }
                 прошлыйКадр = последний
-            } else if до != после.prefix(областьПроверки) { throw Сбой.снимок }
+            } else if до != после.prefix(областьПроверки) { throw Сбой.проверкаСнимка(строка: #line) }
             print("FUMOS", шаг, записано, остановлен, после.count)
         }
+        текущийШаг = nil
         guard замеры.allSatisfy({ $0.выдача + $0.ожидание + $0.чтение == $0.маска }),
               замеры.allSatisfy({ $0.маска + $0.проверка + $0.подтверждение == $0.нс }),
               замеры.count == записано, let пик = замеры.max(by: { $0.нс < $1.нс }) else { throw Сбой.повтор }
