@@ -490,6 +490,9 @@
 #endif
     b.ne .Lfailure
 #ifdef FUMA_SESSION_PAGE
+    adr x10, .Lsector
+    ldr w11, [x10, #32]
+    cbnz w11, .LsessionPublish
     // Контрольный образ возвращает проверенные байты для сравнения с сеансом.
     mov x0, #page_first_sector
     mov x1, x19
@@ -599,14 +602,46 @@
     .word 2
 #endif
 
-#ifdef FUMA_TEST_PAGE_PUBLISH
+#if defined(FUMA_TEST_PAGE_PUBLISH) || defined(FUMA_SESSION_PAGE)
+#ifdef FUMA_SESSION_PAGE
+// Стенд выделяет свободный второй слот. Публикация одноразовая.
+.LsessionPublish:
+    cmp w11, #3
+    b.hi .Lfailure
+    ldr w12, [x18]
+    cmp w12, #1
+    b.ne .Lfailure
+    add x12, x10, #1024
+    mov x13, #512
+1:  subs x13, x13, #8
+    ldr x14, [x12, x13]
+    cbnz x14, .Lfailure
+    b.ne 1b
+    ldr w2, [x10, #36]
+    mov x0, #page_first_sector
+    mov x1, x19
+    bl .LpageFetch
+    mov x0, #(page_cache_record + 1)
+#else
 .LpagePublish:
     mov x26, x30
     mov x0, #page_cache_sector
+#endif
     mov x1, x19
     mov w2, #page_bytes
     bl .LpageWrite
 #ifndef FUMA_TEST_PAGE_INTERRUPT
+#ifdef FUMA_SESSION_PAGE
+    adr x10, .Lsector
+    ldr w11, [x10, #32]
+    cmp w11, #1
+    b.eq .Lstop
+    ldr w14, [x10, #36]
+    mov x0, #(page_cache_record + page_sectors + 1)
+#else
+    ldr w14, [x18, #8]
+    mov x0, #page_cache_record
+#endif
     adr x10, .LpageInput
     mov x11, #512
 1:  subs x11, x11, #8
@@ -616,12 +651,36 @@
     ldp x12, x13, [x11]
     stp x12, x13, [x10]
     ldr w12, [x11, #16]
-    ldr w13, [x18, #8]
-    stp w12, w13, [x10, #16]
-    mov x0, #page_cache_record
+    stp w12, w14, [x10, #16]
     mov x1, x10
     mov w2, #512
     bl .LpageWrite
+#ifdef FUMA_SESSION_PAGE
+    adr x10, .Lsector
+    ldr w11, [x10, #32]
+    cmp w11, #2
+    b.eq .Lstop
+    // Общая страница неизменна. Каталог становится видимым последним.
+    mov x0, x18
+    adr x1, .LpageInput
+    mov x2, #32
+    bl .LpageCopyChunks
+    adr x0, .LpageInput
+    mov w10, #2
+    mov w11, #32
+    stp w10, w11, [x0]
+    adr x10, .Lsector
+    ldr w11, [x10, #36]
+    str w11, [x0, #8]
+    mov w1, #508
+    bl .Lcrc32Bytes
+    adr x1, .LpageInput
+    str w0, [x1, #508]
+    mov x0, #2
+    mov w2, #512
+    bl .LpageWrite
+    b .Lstop
+#endif
 #endif
     ret x26
 #endif

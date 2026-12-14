@@ -26,18 +26,24 @@ cmp "$1" "$3/live.raw"
 # Искажаем только первый байт данных. Каталог и подтверждение остаются прежними.
 bad="$3/повреждение.raw"
 printf '\000' | dd of="$bad" bs=512 seek=40 conv=notrunc 2>/dev/null
-cp "$bad" "$3/до.raw"
-# Единственная допустимая запись при отказе — квитанция в секторе 4.
-/usr/bin/perl -MCompress::Raw::Zlib=crc32 -e '
-    read(STDIN, my $disk, 49*512) == 49*512 or die;
-    my $expected = unpack("V", substr($disk, 520, 4));
-    my $actual = crc32(substr($disk, 40*512, 4096));
-    $expected != $actual or die;
-    print "FUMCRC01", pack("V2", $expected, $actual), "\0" x 496;
-' < "$bad" | dd of="$3/до.raw" bs=512 seek=4 conv=notrunc 2>/dev/null
-"$2/vz" --проверить-arm64 "$2/vz-paging-fumos-session.Image" "$bad" --запись |
-    cmp <(printf 'FUMA:VZ:PSCI:OFF\n') -
-cmp "$bad" "$3/до.raw"
+check_crc_rejection() {
+    local bad=$1
+    cp "$bad" "$scratch/до.raw"
+    # Единственная допустимая запись при отказе — квитанция в секторе 4.
+    /usr/bin/perl -MCompress::Raw::Zlib=crc32 -e '
+        read(STDIN, my $disk, 49*512) == 49*512 or die;
+        my $expected = unpack("V", substr($disk, $ARGV[0], 4));
+        my $actual = crc32(substr($disk, $ARGV[1]*512, 4096));
+        $expected != $actual or die;
+        print "FUMCRC01", pack("V2", $expected, $actual), "\0" x 496;
+    ' "$2" "$3" < "$bad" | dd of="$scratch/до.raw" bs=512 seek=4 conv=notrunc 2>/dev/null
+    "$images/vz" --проверить-arm64 "$images/vz-paging-fumos-session.Image" "$bad" --запись |
+        cmp <(printf 'FUMA:VZ:PSCI:OFF\n') -
+    cmp "$bad" "$scratch/до.raw"
+}
+scratch=$3
+images=$2
+check_crc_rejection "$bad" 520 40
 if [[ $# == 4 ]]; then
     # Две независимые VM получают одинаковое первое действие после открытия.
     for source in "$1" "$3/live.raw"; do
@@ -67,6 +73,43 @@ if [[ $# == 4 ]]; then
         substr($base,4096,4096) = "\0" x 4096;
         print $base, $page, "FUMPGC01", pack("Q< V2",0x123456789000,2,$crc), "\0" x 488;
     ' "$3/возврат.raw" < "$disk" > "$pair"
+    # Хост подаёт только следующую страницу и команду. Каталог строит сам гость.
+    for phase in 1 2 3; do
+        trial="$3/публикация-$phase.raw"
+        /usr/bin/perl -MCompress::Raw::Zlib=crc32 -e '
+            read(STDIN,my $d,58*512)==58*512 or die;
+            my $p = substr($d,49*512,4096);
+            substr($d,32,8) = pack("V2",$ARGV[0],crc32($p));
+            substr($d,4096,4096) = $p;
+            substr($d,1024,512) = "\0" x 512;
+            substr($d,49*512) = "\0" x (9*512);
+            print $d;
+        ' "$phase" < "$pair" > "$trial"
+        if [[ $phase == 3 ]]; then
+            bad="$3/повреждение-входа.raw"
+            cp "$trial" "$bad"
+            printf '\\000' | dd of="$bad" bs=512 seek=8 conv=notrunc 2>/dev/null
+            check_crc_rejection "$bad" 36 8
+        fi
+        cp "$trial" "$trial.expected"
+        dd if="$pair" of="$trial.expected" bs=512 skip=49 seek=49 count=$((phase==1 ? 8 : 9)) conv=notrunc 2>/dev/null
+        if [[ $phase == 3 ]]; then
+            dd if="$pair" of="$trial.expected" bs=512 skip=2 seek=2 count=1 conv=notrunc 2>/dev/null
+        fi
+        "$2/vz" --проверить-arm64 "$2/vz-paging-fumos-session.Image" "$trial" --запись |
+            cmp <(printf 'FUMA:VZ:PSCI:OFF\n') -
+        cmp "$trial" "$trial.expected"
+        # Снимаем команду и стираем вход. Загружаем результат в новой VM.
+        dd if=/dev/zero of="$trial" bs=1 seek=32 count=8 conv=notrunc 2>/dev/null
+        dd if=/dev/zero of="$trial" bs=512 seek=8 count=8 conv=notrunc 2>/dev/null
+        cp "$trial" "$trial.expected"
+        input="$1"
+        if [[ $phase == 3 ]]; then input="$3/возврат.raw"; fi
+        dd if="$input" of="$trial.expected" bs=512 seek=8 conv=notrunc 2>/dev/null
+        "$2/vz" --проверить-arm64 "$2/vz-paging-fumos-session.Image" "$trial" --запись |
+            cmp <(printf 'FUMA:VZ:PSCI:OFF\n') -
+        cmp "$trial" "$trial.expected"
+    done
     for state in latest old_bad fallback invalid; do
         trial="$3/$state.raw"
         cp "$pair" "$trial"
