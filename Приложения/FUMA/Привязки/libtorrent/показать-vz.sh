@@ -66,7 +66,7 @@ for ((i=0;i<8;i++)); do
 done
 echo ']' >> "$table"
 xcrun swiftc -parse-as-library -swift-version 6 -strict-concurrency=complete -warnings-as-errors \
-    -D FUMA_MEDIA_WINDOW "$table" "$arm/../VZ/Машина.swift" "$dir/ДискРедактора.swift" "$dir/ВидеоFUMOS.swift" -o "$app/Contents/MacOS/FUMA"
+    -D FUMA_MEDIA_WINDOW "$table" "$arm/../VZ/Машина.swift" "$dir/КомпозицияMetal.swift" "$dir/ДискРедактора.swift" "$dir/ВидеоFUMOS.swift" -o "$app/Contents/MacOS/FUMA"
 plutil -create xml1 "$app/Contents/Info.plist"
 plutil -insert CFBundleExecutable -string FUMA "$app/Contents/Info.plist"
 plutil -insert CFBundleName -string FUMA "$app/Contents/Info.plist"
@@ -78,7 +78,7 @@ if [[ ${FUMA_CHECK_SNAPSHOTS:-0} == 1 ]]; then
     mkdir "$stage/snapshots"
     cp "$stage/live.raw" "$stage/snapshots/live.raw"
     xcrun swiftc -parse-as-library -swift-version 6 -strict-concurrency=complete -warnings-as-errors \
-        -D FUMA_MEDIA_WINDOW "$table" "$arm/../VZ/Машина.swift" "$dir/ДискРедактора.swift" \
+        -D FUMA_MEDIA_WINDOW "$table" "$arm/../VZ/Машина.swift" "$dir/КомпозицияMetal.swift" "$dir/ДискРедактора.swift" \
         "$dir/ПроверкаСнимков.swift" -o "$stage/check"
     codesign --sign - --entitlements "$arm/../vz.plist" "$stage/check"
     "$stage/check" "$stage/snapshots" "$app/Contents"

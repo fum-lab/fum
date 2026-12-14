@@ -1,4 +1,5 @@
 import Foundation
+import Metal
 import Virtualization
 
 // Запускает образ приложения без окна на отдельном диске стенда.
@@ -9,6 +10,43 @@ struct ПроверкаСнимков {
         do { try await проверить() }
         catch { print(error); exit(1) }
     }
+    static func проверитьMetal(_ маска: Data) async throws {
+        guard let gpu = MTLCreateSystemDefaultDevice(), let очередь = gpu.makeCommandQueue(),
+              let команда = очередь.makeCommandBuffer(),
+              let видео = gpu.makeBuffer(length: 640 * 480 * 4),
+              let текст = маска.withUnsafeBytes({ gpu.makeBuffer(bytes: $0.baseAddress!, length: $0.count) })
+        else { throw Сбой.контраст }
+        let описание = MTLTextureDescriptor.texture2DDescriptor(pixelFormat: .bgra8Unorm,
+            width: 1600, height: 1140, mipmapped: false)
+        описание.storageMode = .shared
+        описание.usage = .shaderWrite
+        let конвейер = try await КомпозицияMetal.создать(gpu)
+        guard let холст = gpu.makeTexture(descriptor: описание),
+              let код = команда.makeComputeCommandEncoder() else { throw Сбой.контраст }
+        КомпозицияMetal.наложить(код, конвейер, видео, текст, холст)
+        let готово = await withCheckedContinuation { продолжение in
+            команда.addCompletedHandler { результат in
+                продолжение.resume(returning: результат.status == .completed)
+            }
+            команда.commit()
+        }
+        guard готово else { throw Сбой.контраст }
+        var пиксели = [UInt8](repeating: 0, count: 20 * 240 * 4)
+        холст.getBytes(&пиксели, bytesPerRow: 80, from: MTLRegionMake2D(180, 900, 20, 240), mipmapLevel: 0)
+        var тёмные = 0
+        for i in 0..<(20 * 240) {
+            let покрытие = Int(маска[i / 20 * 1600 + 180 + i % 20])
+            for (канал, цвет) in [53, 38, 24].enumerated() {
+                let образец = 250 - ((250 - цвет) * покрытие + 127) / 255
+                guard abs(Int(пиксели[i * 4 + канал]) - образец) <= 1 else { throw Сбой.контраст }
+            }
+            guard пиксели[i * 4 + 3] == 255 else { throw Сбой.контраст }
+            if пиксели[i * 4 + 2] <= 25 { тёмные += 1 }
+        }
+        guard тёмные > 0 else { throw Сбой.контраст }
+        print("Metal", gpu.name, "тёмных пикселей A", тёмные)
+    }
+
     static func проверить() async throws {
         let каталог = URL(fileURLWithPath: CommandLine.arguments[1])
         let ресурсы = URL(fileURLWithPath: CommandLine.arguments[2])
@@ -91,6 +129,7 @@ struct ПроверкаСнимков {
                 throw Сбой.загрузка
             }
             if let прошлыйКадр, прошлыйКадр != первый { throw Сбой.повтор }
+            if шаг == 1 { try await проверитьMetal(первый) }
             let после = try Data(contentsOf: диск, options: .alwaysMapped)
             guard после.count == 4096 + 64 * 1024 * 1024 else { throw Сбой.снимок }
             if шаг < ввод {
