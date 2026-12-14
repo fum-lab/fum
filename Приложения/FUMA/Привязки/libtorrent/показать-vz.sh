@@ -153,6 +153,23 @@ if [[ ${FUMA_GUEST_TIMING:-0} == 1 ]]; then
     [[ ${FUMA_BUILD_ONLY:-0} == 1 && ${FUMA_CHECK_SNAPSHOTS:-0} == 1 ]] || exit 2
     timing_flag=-DFUMA_GUEST_TIMING
 fi
+compile_decision repair дополнение-зеркала
+# Младший бит соответствует первому сектору. Независимый эталон ищет первую дыру.
+: > "$stage/repair.expected"
+for ((mask=0;mask<256;mask++)); do
+    printf '[%d,%d,%d,%d]\n' "$((mask&3))" "$(((mask>>2)&3))" "$(((mask>>4)&3))" "$((mask>>6))"
+    first=0
+    while ((mask & (1<<first))); do first=$((first+1)); done
+    result=9
+    if ((mask == (1<<first)-1)); then
+        result=$((first%2 ? first+1 : 0))
+    elif ((first%2==0 && mask == (1<<first)-1+(2<<first))); then
+        result=$((first+1))
+    fi
+    echo "$result" >> "$stage/repair.expected"
+done > "$stage/repair.inputs"
+"$stage/repair/граф" "$stage/repair.fuma" < "$stage/repair.inputs" > "$stage/repair.actual"
+cmp "$stage/repair.expected" "$stage/repair.actual"
 compile_decision size размер-группы
 : > "$stage/size.expected"
 for ((ready=0;ready<=4;ready++)); do
@@ -212,7 +229,7 @@ compile_decision reserve резерв-редактора
 # Все восемь входов решения FUMA вычисляются при сборке.
 table="$stage/Резерв.swift"
 echo '// Сгенерировано из резерв-редактора.json. Не редактировать.' > "$table"
-for policy in size group; do
+for policy in size group repair; do
     echo "// Сгенерировано из $policy.fuma" >> "$table"
     echo "let ${policy}Policy: [Int] = [" >> "$table"
     sed 's/$/,/' "$stage/$policy.actual" >> "$table"

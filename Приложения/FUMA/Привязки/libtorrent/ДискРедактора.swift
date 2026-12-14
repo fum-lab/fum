@@ -1619,36 +1619,42 @@ struct ОчередьВвода {
     private func дополнитьЗеркало(_ файл: FileHandle, сектор: UInt64) throws {
         guard let исходный = Self.прочитатьПары(файл, сектор: сектор, число: выданоВГруппе)
         else { throw CocoaError(.fileReadCorruptFile) }
-        for i in 0..<выданоВГруппе {
-            let база = i * 1024
-            let пустоА = исходный[база..<(база + 512)].allSatisfy { $0 == 0 }
-            let пустоБ = исходный[(база + 512)..<(база + 1024)].allSatisfy { $0 == 0 }
-            if пустоА == пустоБ { continue }
-            let j = пустоА ? 0 : 1
-            let p = база + j * 512
-            let q = база + (1 - j) * 512
-            let номер = сектор + UInt64(p / 512)
-            var копия = Data(исходный[q..<(q + 512)])
-            func слово(_ k: Int, _ значение: UInt32) {
-                withUnsafeBytes(of: значение.littleEndian) { копия.replaceSubrange(k..<(k + 4), with: $0) }
+        var маскаСекторов = 0
+        for номер in 0..<(2 * выданоВГруппе) {
+            let начало = номер * 512
+            if исходный[начало..<(начало + 512)].contains(where: { $0 != 0 }) {
+                маскаСекторов |= 1 << номер
             }
-            слово(4, UInt32(номер >> 32) << 8 | UInt32(2 - j))
-            слово(12, UInt32(truncatingIfNeeded: номер))
-            слово(20, 0)
-            let crc = копия.withUnsafeBytes { UInt32(crc32(0, $0.bindMemory(to: UInt8.self).baseAddress, 512)) }
-            слово(20, crc)
-            var кандидат = исходный
-            кандидат.replaceSubrange(p..<(p + 512), with: копия)
-            // Проверяем также исходную копию и все остальные пары до первой записи.
-            guard let маска = Self.маскаПар(кандидат, сектор: сектор),
-                  длинаПрефикса(маска: маска) == i + 1,
-                  Self.прочитатьПары(файл, сектор: сектор, число: выданоВГруппе) == исходный
-            else { throw CocoaError(.fileReadCorruptFile) }
-            let n = копия.withUnsafeBytes { pwrite(файл.fileDescriptor, $0.baseAddress, $0.count, off_t(номер * 512)) }
-            guard n == 512 else { throw POSIXError(.EIO) }
-            try файл.synchronize()
-            return
         }
+        let решение = repairPolicy[маскаСекторов]
+        if решение == 0 { return }
+        guard (1...(2 * выданоВГруппе)).contains(решение) else { throw CocoaError(.fileReadCorruptFile) }
+        let i = (решение - 1) / 2
+        let j = (решение - 1) % 2
+        let база = i * 1024
+        let p = база + j * 512
+        let q = база + (1 - j) * 512
+        let номер = сектор + UInt64(p / 512)
+        var копия = Data(исходный[q..<(q + 512)])
+        func слово(_ k: Int, _ значение: UInt32) {
+            withUnsafeBytes(of: значение.littleEndian) { копия.replaceSubrange(k..<(k + 4), with: $0) }
+        }
+        слово(4, UInt32(номер >> 32) << 8 | UInt32(2 - j))
+        слово(12, UInt32(truncatingIfNeeded: номер))
+        слово(20, 0)
+        let crc = копия.withUnsafeBytes { UInt32(crc32(0, $0.bindMemory(to: UInt8.self).baseAddress, 512)) }
+        слово(20, crc)
+        var кандидат = исходный
+        кандидат.replaceSubrange(p..<(p + 512), with: копия)
+        // Проверяем также исходную копию и все остальные пары до первой записи.
+        guard исходный[p..<(p + 512)].allSatisfy({ $0 == 0 }),
+              let маска = Self.маскаПар(кандидат, сектор: сектор),
+              длинаПрефикса(маска: маска) == i + 1,
+              Self.прочитатьПары(файл, сектор: сектор, число: выданоВГруппе) == исходный
+        else { throw CocoaError(.fileReadCorruptFile) }
+        let n = копия.withUnsafeBytes { pwrite(файл.fileDescriptor, $0.baseAddress, $0.count, off_t(номер * 512)) }
+        guard n == 512 else { throw POSIXError(.EIO) }
+        try файл.synchronize()
     }
 
     private func проверитьПарыВыдачи(_ другой: FileHandle? = nil) throws {
