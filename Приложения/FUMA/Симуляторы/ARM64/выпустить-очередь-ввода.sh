@@ -8,6 +8,12 @@ run_graph() {
         jq -ec '."результат"."значение"|fromjson'
 }
 echo '// @generated FUMA · bash выпустить-очередь-ввода.sh > очередь-ввода.S.inc'
+echo '.LeditorCapacity:'
+# Число пар, которое поместится при неограниченном входе и без резерва.
+for ((used=0; used<=128; used++)); do
+    printf '[%d,0,129]\n' "$used" | run_graph обратная-связь/пакет-ввода |
+        jq -er 'select(. >= 0 and . <= 28)'
+done | paste -sd, - | sed 's/^/    .byte /'
 echo '.LeditorPosition:'
 for ((pos=0; pos<(512-56)/16; pos++)); do
     printf '{"позиция":[1,%d],"событие":{"начало":[1,%d]}}\n' "$pos" "$pos" |

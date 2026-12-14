@@ -57,7 +57,13 @@ verify_editor_batches() (
     set -eo pipefail
     local images=$2 disk="$1/пакеты.raw" n=21 capacity=6 previous=3 start="$1/очередь-32.raw.3"
     local graph="$root/fuma/packages/обратная-связь/место-поколения.json"
-    local base sector slot phase codes output
+    local base sector slot phase codes output used reserve position count sample
+    local batch="$root/fuma/packages/обратная-связь/пакет-ввода.json"
+    local stream=( $(seq 1024 1120) 1071 )
+    local sizes=(28 28 28 13 1)
+    for sample in '[128,0,1]' '[129,1,1]' '[-1,1,1]' '[0,-1,1]' '[0,32,1]' '[0,0,0]' '[0,0,-1]'; do
+        check_graph "$batch" "$sample" 0 "${FUMA_BATCH_SWIFT:-}" >/dev/null
+    done
     if [[ $3 == 22 ]]; then
         n=22
         capacity=16
@@ -70,8 +76,7 @@ verify_editor_batches() (
     # В первом пакете 28 событий, последнее — е. Следующий начинается с диерезиса.
     for ((slot=0; slot<capacity-1; slot++)); do
         phase=3
-        codes=776,128578
-        output=$codes
+        if (( slot < 5 )); then codes=776,128578; output=$codes; fi
         case $slot in
             0) output="" ;;
             1) phase=4 ;;
@@ -79,14 +84,23 @@ verify_editor_batches() (
             4) codes=90; output=90 ;;
         esac
         if (( slot >= 5 )); then
-            # 31 + 25 + 25 + 25 + 22 = 128. Следующая пара открывает страницу.
-            case $slot in
-                11|12) codes=$(seq 65 86 | paste -sd, -) ;;
-                13|14) codes=1071 ;;
-                *) codes=$(seq 65 89 | paste -sd, -) ;;
-            esac
-            output=""
-            if (( slot % 2 == 0 )); then output=$codes; fi
+            # Выбираем следующий срез единого потока по опубликованному каталогу.
+            if (( slot % 2 )); then
+                read -r used reserve position < <(perl -e '
+                    open my $f,"<:raw",$ARGV[0] or die;
+                    seek($f,$ARGV[1]*512+168,0) or die;
+                    read($f,my $c,20)==20 or die;
+                    my ($len,$reserve,$position)=unpack("V2x8V",$c);
+                    die unless $len && ($len-1)%32==0;
+                    print join(" ",($len-1)/32,$reserve,$position),"\n";
+                ' "$disk" "$previous")
+                count=$(check_graph "$batch" "[$used,$reserve,$((31+${#stream[@]}-position))]" \
+                    "${sizes[(slot-5)/2]}" "${FUMA_BATCH_SWIFT:-}")
+                codes=$(IFS=,; echo "${stream[*]:position-31:count}")
+                output=""
+            else
+                output=$codes
+            fi
         fi
         sector=$(check_graph "$graph" "[$n,$capacity,$slot]" "$((base+17*slot))" "${FUMA_ALLOC_SWIFT:-}")
         perl -e '
@@ -109,6 +123,25 @@ verify_editor_batches() (
         fi
         compare_disk
     done
+    if [[ $n == 22 ]]; then
+        # Независимо от срезов стенда читаем обе страницы по последнему каталогу.
+        perl -0777 -ne '
+            BEGIN { $sector=shift }
+            my $c=substr($_,$sector*512,512);
+            die unless unpack("V",substr($c,184,4))==129;
+            my ($a,$b)=unpack("V2",substr($c,192+4*18,8));
+            my $page=substr($_,$a*512,4096);
+            my $pos=31;
+            for my $length (28,28,28,13) {
+                for my $j (1..$length) {
+                    my $expected=pack("Q<Q<",$pos+$j,1023+$pos+$j-31);
+                    die unless substr($page,32*$pos+16*($length+$j-1),16) eq $expected;
+                }
+                $pos+=$length;
+            }
+            die unless substr($_,$b*512,32) eq pack("Q<4",2,1071,129,1071);
+        ' "$previous" "$disk"
+    fi
     # Повтор без новых событий не должен создавать очередное поколение.
     perl -e '
         open my $f,"+<:raw",shift or die;

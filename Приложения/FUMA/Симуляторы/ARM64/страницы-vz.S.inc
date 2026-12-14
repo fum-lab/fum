@@ -609,9 +609,11 @@
     b.ls .LsessionBadAddress
     tst w0, #15
     b.ne .LsessionBadAddress
-    // Пакет с результатами должен целиком поместиться на той же странице.
-    add w10, w14, w0
-    cmp w10, #page_bytes
+    // Таблица FUMA ограничивает пакет вместимостью команды и страницы пар.
+    adr x10, .LeditorCapacity
+    and w1, w11, #127
+    ldrb w10, [x10, w1, uxtw]
+    cmp w0, w10, lsl #4
     b.hi .LsessionBadAddress
     adr x10, .LsessionEditor
     stp w0, w11, [x10]
