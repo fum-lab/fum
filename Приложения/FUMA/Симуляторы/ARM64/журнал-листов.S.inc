@@ -182,11 +182,26 @@
 .LmediaRemember:
     // Байт 471 в медиаснимке — продолжение видеоперехода FUMA.
     // Для исходного сектора 1 начальная позиция всегда нулевая.
-    ldrb w10, [x20, #471]
     cmp x21, #1
     b.eq 1f
-    adr x11, .LmediaFrameAdmission
-    ldrb w10, [x11, x10]
+    ldrb w11, [x20, #471]
+    // Другая запись видео не отменяет лист. Вторую половину таблицы
+    // продолжения FUMA выбираем только при полном совпадении SHA-256.
+    adr x10, .LmediaMovieDigest
+    add x12, x20, #472
+    mov x13, #32
+2:  sub x13, x13, #8
+    ldr x14, [x10, x13]
+    ldr x15, [x12, x13]
+    cmp x14, x15
+    b.ne 3f
+    cbnz x13, 2b
+    add w11, w11, #256
+3:  adr x10, .LmediaResumeFrame
+    ldrb w11, [x10, x11]
+    adr x10, .LmediaFrameAdmission
+    ldrb w10, [x10, x11]
+    strb w11, [x20, #471]
     cbz w10, .LmediaSkip
 1:
     // До проверки структуры x21 остаётся номером кандидата.
@@ -283,20 +298,6 @@
 1:  ldrb w11, [x20, #471]
     cmp x21, #1
     csel w11, wzr, w11, eq
-    // Другая запись видео не отменяет лист. Вторую половину таблицы
-    // продолжения FUMA выбираем только при полном совпадении SHA-256.
-    adr x10, .LmediaMovieDigest
-    add x12, x20, #472
-    mov x13, #32
-2:  sub x13, x13, #8
-    ldr x14, [x10, x13]
-    ldr x15, [x12, x13]
-    cmp x14, x15
-    b.ne 3f
-    cbnz x13, 2b
-    add w11, w11, #12
-3:  adr x10, .LmediaResumeFrame
-    ldrb w11, [x10, x11]
     adr x10, .LinputRequest
     strb w11, [x10, #9]
     adr x10, .LmediaNext

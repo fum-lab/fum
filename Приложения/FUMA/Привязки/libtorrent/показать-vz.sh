@@ -49,14 +49,17 @@ for ((i=0;i<4;i++)); do
     check_decision recovery продолжение-поиска-снимка "[$((i&1)),$(((i>>1)&1))]" "${expected[i]}" '.byte %d\n'
 done >> "$stage/admission.inc"
 byte_table() {
-    local name=$1 graph_name=$2 label=$3 expected=$4 i
+    local name=$1 graph_name=$2 label=$3 expected=$4 count=${5:-256} i=0 data
     compile_decision "$name" "$graph_name"
-    jq -cn '[range(256) | [.] | tojson]' | "$stage/$name/граф" | jq -er '.[]' > "$stage/$name.swift.values"
-    for ((i=0;i<256;i++)); do
+    jq -cn --argjson count "$count" 'range($count) | if $count == 256 then [.] else [.%256, (./256|floor)] end' > "$stage/$name.inputs"
+    jq -Rsc 'split("\n")[:-1]' "$stage/$name.inputs" | "$stage/$name/граф" | jq -er '.[]' > "$stage/$name.swift.values"
+    while IFS= read -r data; do
         echo "$((expected))"
-        "$probe" исполнить --определение "$operators/$graph_name.json" --вход текст <<< "[$i]" |
+        i=$((i+1))
+        "$probe" исполнить --определение "$operators/$graph_name.json" --вход текст <<< "$data" |
             jq -er '."результат"."значение"' >> "$stage/$name.fuma.values"
-    done > "$stage/$name.expected"
+    done < "$stage/$name.inputs" > "$stage/$name.expected"
+    test "$i" = "$count"
     cmp "$stage/$name.expected" "$stage/$name.swift.values"
     cmp "$stage/$name.expected" "$stage/$name.fuma.values"
     echo "$label:" >> "$stage/admission.inc"
@@ -64,12 +67,8 @@ byte_table() {
 }
 byte_table page позиция-страницы-ввода .LmediaInputNext '(i+1)%256'
 byte_table frame допуск-кадра-снимка .LmediaFrameAdmission 'i<12'
-compile_decision resume продолжить-кадр-снимка
+byte_table resume продолжить-кадр-снимка .LmediaResumeFrame 'i<256 ? 0 : i-256' 512
 {
-    echo '.LmediaResumeFrame:'
-    for ((i=0;i<24;i++)); do
-        check_decision resume продолжить-кадр-снимка "[$((i%12)),$((i/12))]" "$((i<12 ? 0 : i-12))" '.byte %d\n'
-    done
     echo '.balign 8'
     echo '.LmediaMovieDigest:'
     shasum -a 256 "$video" | awk '{for(i=1;i<=64;i+=2) print ".byte 0x" substr($1,i,2)}'
