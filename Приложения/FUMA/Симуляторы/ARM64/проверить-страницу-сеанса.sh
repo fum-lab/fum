@@ -5,16 +5,20 @@ umask 077
 mkdir "$3"
 # Сеанс занимает одну страницу. Сектор 8 оставляем пустым для ответа гостя.
 disk="$3/диск.raw"
-/usr/bin/perl -MCompress::Raw::Zlib=crc32 -e '
-    read(STDIN, my $page, 4096) == 4096 && eof(STDIN) or die;
-    substr($page,0,8) =~ /^FUMAINP[23]$/ or die;
-    my $address = 0x123456789000;
-    my $crc = crc32($page);
-    my $catalog = pack("V5",1,24,$crc,0,crc32("\0" x 4096)) . "\0" x 488;
-    print pack("V4 Q< V2",0,1,1,0,$address,2,2), "\0" x 480,
-          $catalog, pack("V",crc32($catalog)), "\0" x (38*512),
-          $page, "FUMPGC01", pack("Q< V2",$address,2,$crc), "\0" x 488;
-' < "$1" > "$disk"
+make_disk() {
+    /usr/bin/perl -MCompress::Raw::Zlib=crc32 -e '
+        read(STDIN, my $page, 4096) == 4096 && eof(STDIN) or die;
+        my $address = 0x123456789000;
+        my $crc = crc32($page);
+        my $catalog = pack("V5",1,24,$crc,0,crc32("\0" x 4096)) . "\0" x 488;
+        print pack("V4 Q< V2",0,1,1,0,$address,2,2), "\0" x 480,
+              $catalog, pack("V",crc32($catalog)), "\0" x (38*512),
+              $page, "FUMPGC01", pack("Q< V2",$address,2,$crc), "\0" x 488;
+    ' < "$1" > "$2"
+}
+# Формат относится только к сеансу. Журнал использует тот же путь страницы.
+head -c 8 "$1" | grep -Eq '^FUMAINP[23]$'
+make_disk "$1" "$disk"
 cp "$disk" "$3/повреждение.raw"
 cp "$disk" "$3/ожидание.raw"
 dd if="$1" of="$3/ожидание.raw" bs=512 seek=8 conv=notrunc 2>/dev/null
@@ -62,6 +66,7 @@ if [[ $# == 4 ]]; then
         ' < "$1")
         chosen=$("$probe" исполнить --определение "$graph" --вход текст <<< "$data" |
             jq -er '."результат"."значение"|fromjson')
+        printf '%s\n' "$chosen" > "$1.root"
         [[ $chosen == "$2" ]] || { echo "Корень FUMA $chosen, ожидалось $2" >&2; exit 1; }
         if [[ -n ${FUMA_ROOT_SWIFT:-} ]]; then
             compiled=$(jq -cn --arg data "$data" '[$data]' | "$FUMA_ROOT_SWIFT" |
@@ -85,56 +90,61 @@ if [[ $# == 4 ]]; then
     dd if="$3/возврат.raw" bs=1 skip=2584 count=123 2>/dev/null |
         cmp <(/usr/bin/perl -e 'print chr(122), ("x" x 28 . "\n" . "y" x 31) x 2, "\n\n"') -
     # Второй снимок получен из первого синтетическим Return. Выбор поколения делает гость.
-    pair="$3/поколения.raw"
-    /usr/bin/perl -MCompress::Raw::Zlib=crc32 -e '
-        read(STDIN, my $base, 49*512) == 49*512 or die;
-        open my $next, "<:raw", $ARGV[0] or die;
-        read($next, my $page, 4096) == 4096 && eof($next) or die;
-        my $crc = crc32($page);
-        my $catalog = pack("V5",2,32,$crc,0,crc32("\0" x 4096)) . "\0" x 488;
-        substr($base,4,8) = pack("V2",3,0);
-        substr($base,1024,512) = $catalog . pack("V",crc32($catalog));
-        substr($base,4096,4096) = "\0" x 4096;
-        print $base, $page, "FUMPGC01", pack("Q< V2",0x123456789000,2,$crc), "\0" x 488;
-    ' "$3/возврат.raw" < "$disk" > "$pair"
-    # Хост подаёт только следующую страницу и команду. Каталог строит сам гость.
-    for phase in 1 2 3; do
-        trial="$3/публикация-$phase.raw"
+    publish_pages() {
+        local disk="$3/диск.raw" pair trial input phase bad
+        pair="$3/поколения.raw"
         /usr/bin/perl -MCompress::Raw::Zlib=crc32 -e '
-            read(STDIN,my $d,58*512)==58*512 or die;
-            my $p = substr($d,49*512,4096);
-            substr($d,32,8) = pack("V2",$ARGV[0],crc32($p));
-            substr($d,4096,4096) = $p;
-            substr($d,1024,512) = "\0" x 512;
-            substr($d,49*512) = "\0" x (9*512);
-            print $d;
-        ' "$phase" < "$pair" > "$trial"
-        if [[ $phase == 3 ]]; then
-            bad="$3/повреждение-входа.raw"
-            cp "$trial" "$bad"
-            printf '\\000' | dd of="$bad" bs=512 seek=8 conv=notrunc 2>/dev/null
-            check_crc_rejection "$bad" 36 8
-        fi
-        cp "$trial" "$trial.expected"
-        dd if="$pair" of="$trial.expected" bs=512 skip=49 seek=49 count=$((phase==1 ? 8 : 9)) conv=notrunc 2>/dev/null
-        if [[ $phase == 3 ]]; then
-            dd if="$pair" of="$trial.expected" bs=512 skip=2 seek=2 count=1 conv=notrunc 2>/dev/null
-        fi
-        "$2/vz" --проверить-arm64 "$2/vz-paging-fumos-session.Image" "$trial" --запись |
-            cmp <(printf 'FUMA:VZ:PSCI:OFF\n') -
-        cmp "$trial" "$trial.expected"
-        # Снимаем команду и стираем вход. Загружаем результат в новой VM.
-        dd if=/dev/zero of="$trial" bs=1 seek=32 count=8 conv=notrunc 2>/dev/null
-        dd if=/dev/zero of="$trial" bs=512 seek=8 count=8 conv=notrunc 2>/dev/null
-        cp "$trial" "$trial.expected"
-        check_root "$trial" "$((phase == 3 ? 2 : 1))"
-        input="$1"
-        if [[ $phase == 3 ]]; then input="$3/возврат.raw"; fi
-        dd if="$input" of="$trial.expected" bs=512 seek=8 conv=notrunc 2>/dev/null
-        "$2/vz" --проверить-arm64 "$2/vz-paging-fumos-session.Image" "$trial" --запись |
-            cmp <(printf 'FUMA:VZ:PSCI:OFF\n') -
-        cmp "$trial" "$trial.expected"
-    done
+            read(STDIN, my $base, 49*512) == 49*512 or die;
+            open my $next, "<:raw", $ARGV[0] or die;
+            read($next, my $page, 4096) == 4096 && eof($next) or die;
+            my $crc = crc32($page);
+            my $catalog = pack("V5",2,32,$crc,0,crc32("\0" x 4096)) . "\0" x 488;
+            substr($base,4,8) = pack("V2",3,0);
+            substr($base,1024,512) = $catalog . pack("V",crc32($catalog));
+            substr($base,4096,4096) = "\0" x 4096;
+            print $base, $page, "FUMPGC01", pack("Q< V2",0x123456789000,2,$crc), "\0" x 488;
+        ' "$3/возврат.raw" < "$disk" > "$pair"
+        # Хост подаёт только следующую страницу и команду. Каталог строит сам гость.
+        for phase in 1 2 3; do
+            trial="$3/публикация-$phase.raw"
+            /usr/bin/perl -MCompress::Raw::Zlib=crc32 -e '
+                read(STDIN,my $d,58*512)==58*512 or die;
+                my $p = substr($d,49*512,4096);
+                substr($d,32,8) = pack("V2",$ARGV[0],crc32($p));
+                substr($d,4096,4096) = $p;
+                substr($d,1024,512) = "\0" x 512;
+                substr($d,49*512) = "\0" x (9*512);
+                print $d;
+            ' "$phase" < "$pair" > "$trial"
+            if [[ $phase == 3 ]]; then
+                bad="$3/повреждение-входа.raw"
+                cp "$trial" "$bad"
+                printf '\000' | dd of="$bad" bs=512 seek=8 conv=notrunc 2>/dev/null
+                check_crc_rejection "$bad" 36 8
+            fi
+            cp "$trial" "$trial.expected"
+            dd if="$pair" of="$trial.expected" bs=512 skip=49 seek=49 count=$((phase==1 ? 8 : 9)) conv=notrunc 2>/dev/null
+            if [[ $phase == 3 ]]; then
+                dd if="$pair" of="$trial.expected" bs=512 skip=2 seek=2 count=1 conv=notrunc 2>/dev/null
+            fi
+            "$2/vz" --проверить-arm64 "$2/vz-paging-fumos-session.Image" "$trial" --запись |
+                cmp <(printf 'FUMA:VZ:PSCI:OFF\n') -
+            cmp "$trial" "$trial.expected"
+            # Снимаем команду и стираем вход. Загружаем результат в новой VM.
+            dd if=/dev/zero of="$trial" bs=1 seek=32 count=8 conv=notrunc 2>/dev/null
+            dd if=/dev/zero of="$trial" bs=512 seek=8 count=8 conv=notrunc 2>/dev/null
+            cp "$trial" "$trial.expected"
+            check_root "$trial" "$((phase == 3 ? 2 : 1))"
+            input="$1"
+            if [[ $phase == 3 ]]; then input="$3/возврат.raw"; fi
+            dd if="$input" of="$trial.expected" bs=512 seek=8 conv=notrunc 2>/dev/null
+            "$2/vz" --проверить-arm64 "$2/vz-paging-fumos-session.Image" "$trial" --запись |
+                cmp <(printf 'FUMA:VZ:PSCI:OFF\n') -
+            cmp "$trial" "$trial.expected"
+        done
+    }
+    publish_pages "$1" "$2" "$3"
+    pair="$3/поколения.raw"
     for state in latest old_bad fallback invalid misplaced wrong_sector; do
         trial="$3/$state.raw"
         cp "$pair" "$trial"
@@ -181,5 +191,54 @@ if [[ $# == 4 ]]; then
         "$2/vz" --проверить-arm64 "$2/vz-paging-fumos-session.Image" "$trial" --запись |
             cmp <(printf 'FUMA:VZ:PSCI:OFF\n') -
         cmp "$trial" "$trial.expected"
+    done
+    # Писатели конкурируют за один адрес. После остановки читаем только байты из VM.
+    work="$3/писатели"
+    bash "$root/fuma/packages/обратная-связь/проверить-конкуренцию.sh" "$work" > "$3/конкуренция.out" 2> "$3/конкуренция.err"
+    for first in A B; do
+        dir="$work/$first"
+        other=A
+        if [[ $first == A ]]; then other=B; fi
+        for packed in first both; do
+            page="$dir/$packed.raw"
+            if [[ $packed == both ]]; then page="$dir/возврат.raw"; fi
+            # Последние 16 байт связывают длину и число записей с CRC страницы.
+            /usr/bin/perl -e '
+                local $/;
+                my $entries = <STDIN>;
+                my $len = length($entries);
+                $len && $len <= 4080 && $len % 27 == 0 or die;
+                print $entries, "\0" x (4080-$len), "FUMJNL01", pack("V2",$len,$len/27);
+            ' < "$dir/$packed.pack" > "$page"
+        done
+        make_disk "$dir/first.raw" "$dir/диск.raw"
+        publish_pages "$dir/first.raw" "$2" "$dir"
+        for phase in 1 2 3; do
+            restored="$dir/холодный-$phase"
+            mkdir "$restored"
+            (
+                cd "$restored"
+                trial="../публикация-$phase.raw"
+                count=$(dd if="$trial" bs=512 skip=8 count=8 2>/dev/null |
+                    /usr/bin/perl -e '
+                        read(STDIN,my $p,4096)==4096 or die;
+                        my ($magic,$len,$n)=unpack("a8V2",substr($p,4080));
+                        $magic eq "FUMJNL01" && $n && $len == $n*27 && $len <= 4080 or die;
+                        open my $f, ">:raw", "base" or die;
+                        print {$f} substr($p,0,$len) or die;
+                        close $f or die;
+                        print $n;
+                    ') || exit 1
+                [[ $count == "$(cat "$trial.root")" ]] || exit 1
+                printf '0 0 0 %s\n' "$first" > expected
+                if [[ $count == 2 ]]; then printf '0 0 0 %s\n' "$other" >> expected; fi
+                ../../journal --mapped base "$count" | cmp - expected
+                ../../journal --fork base "$count" branch
+                cd branch
+                [[ $(../../../journal --resume .base "$count" D append 44 2>events) == $((count + 1)) ]] || exit 1
+                echo '44 0 0 D' >> ../expected
+                ../../../journal --resume .base "$count" | cmp - ../expected
+            )
+        done
     done
 fi

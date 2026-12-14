@@ -29,6 +29,7 @@ for first in A B; do
     touch "$first.go"
     wait "$winner"
     ../journal | cmp - "$first.expected"
+    ../journal --pack > first.pack
     touch A.go B.go
     wait "$loser"
     [[ $(cat "$first.address") == 1 ]] || exit 1
@@ -37,6 +38,7 @@ for first in A B; do
     if [[ $first == A ]]; then other=B; fi
     jq -es 'map([.[0],.[1],.[2],.[6]])==[[1,1,1,1],[2,2,1,2],[2,2,2,3]] and
         .[0][3]==.[0][4] and .[0][3]>0 and all(.[]; .[5]>=0)' "$other.events"
+    ../journal --pack > both.pack
     ../journal > after
     printf 'A\nB\n' | cmp - <(sort after)
     cp after prefix
