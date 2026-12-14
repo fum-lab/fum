@@ -10,7 +10,8 @@ echo "4ae193dddad20d32c5181bed7f71a64d68b46eb2  $video" | shasum -c -
 stage=$(mktemp -d "$out/show.XXXXXXXX")
 app="$stage/FUMA.app"
 mkdir -p "$app/Contents/"{MacOS,Resources}
-ffmpeg -v error -i "$video" -an -vf 'scale=640:360,pad=640:480:0:60' -pix_fmt bgra -f rawvideo "$stage/video.raw"
+xcrun swiftc -parse-as-library -swift-version 6 -strict-concurrency=complete -warnings-as-errors "$dir/ИмпортКадров.swift" -o "$stage/import"
+"$stage/import" "$video" "$stage/video.raw"
 test "$(stat -f %z "$stage/video.raw")" = 14745600
 "$llvm/clang" --target=aarch64-none-elf -I "$repo/fuma/packages/три-исполнителя/ARM64" -I "$arm" \
     -DFUMA_VZ -DFUMA_VZ_PCI -DFUMA_EXPECTED_PCI=0x1050 -DFUMA_EXPECTED=11 \
