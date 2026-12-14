@@ -202,6 +202,8 @@ struct ПроверкаСнимков {
             guard путь == путьПереноса else { throw Сбой.снимок }
             let носитель = try ДискРедактора(путь, единый: true)
             var очередь = try ОчередьВвода(диск: путь, создать: false, единый: true)
+            // Обработчик VirtIO может пережить остановку гостя и удерживать каталог.
+            defer { очередь = ОчередьВвода() }
             guard очередь.пуста == (запуск != .сверка) else { throw Сбой.повтор }
             let настройки = конфигурация(ресурсы, носитель)
             var кадры = 0
@@ -229,6 +231,45 @@ struct ПроверкаСнимков {
                   try Data(contentsOf: старый) == страница else { throw Сбой.снимок }
         }
         print("Перенос FUMAINP2, Return без подтверждения и два холодных запуска проверены")
+        // Две корректные CRC не доказывают согласованность текста.
+        for (начало, расходятся) in [(3, true), (7, true), (7, false)] {
+            let имя = "пара-\(начало)-\(расходятся)"
+            let спор = стенд.appendingPathComponent(имя + ".fumdisk")
+            try FileManager.default.copyItem(at: путьПереноса, to: спор)
+            let изменение = try FileHandle(forUpdating: спор)
+            try изменение.seek(toOffset: 3 * 512)
+            guard let пара = try изменение.read(upToCount: 1024), пара.count == 1024 else { throw Сбой.снимок }
+            try изменение.seek(toOffset: UInt64(начало * 512))
+            for i in 0...1 {
+                var запись = Data(пара[(512*i)..<(512*i+512)])
+                if расходятся && i == 1 { запись[25] = 66 }
+                let номер = начало + i
+                withUnsafeBytes(of: UInt32(номер).littleEndian) { запись.replaceSubrange(12..<16, with: $0) }
+                запись.resetBytes(in: 20..<24)
+                let сумма = запись.withUnsafeBytes { UInt32(crc32(0, $0.bindMemory(to: UInt8.self).baseAddress, 512)) }
+                withUnsafeBytes(of: сумма.littleEndian) { запись.replaceSubrange(20..<24, with: $0) }
+                try проверитьЗаголовок(запись, 0, i == 0 ? 2 : 1, сектор: номер)
+                try изменение.write(contentsOf: запись)
+            }
+            try изменение.synchronize()
+            try изменение.close()
+            let конфликт = try ДискРедактора(спор, единый: true)
+            let параметры = конфигурация(ресурсы, конфликт)
+            var ответы = [ПробаVirtIO.ЛистГостя]()
+            let канал = ПробаVirtIO.медиа([ресурсы.appendingPathComponent("MacOS/import").path,
+                стенд.appendingPathComponent(имя + ".mp4").path, стенд.appendingPathComponent(имя + ".raw").path]) {
+                _, _, _, _, _, лист, _ in
+                ответы.append(лист)
+                return Data(count: 512)
+            }
+            defer { withExtendedLifetime((канал, конфликт)) {} }
+            параметры.customVirtioDevices = [канал.подключить()]
+            try await дождатьсяОстановки(параметры)
+            guard расходятся ? ответы.isEmpty :
+                    (ответы.count == 1 && ответы[0].граница == UInt64(начало + 2) && ответы[0].текст == "A\n")
+            else { print("Ошибка проверки пары", имя); throw Сбой.снимок }
+            print("Копии листа", имя, "ответов", ответы.count)
+        }
         try основа.write(to: старый)
         try FileManager.default.createDirectory(at: сеанс, withIntermediateDirectories: false)
         let диск = сеанс.appendingPathComponent("live.fumdisk")

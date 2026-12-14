@@ -162,6 +162,69 @@
     cbz w15, .LmediaSkip
     cmp w15, #3
     b.hs .Lstop
+    ldrb w10, [x20, #4]
+    cmp w10, #1
+    b.ne .LmediaPairDone
+    // Вторая копия пригодна. Проверяем первую, включая стык страниц.
+    cmp x21, #2
+    b.ls .LmediaSingle
+    sub x11, x20, #512
+    tst x21, #7
+    b.ne .LmediaPairHeader
+    adr x10, .Lrequest
+    str wzr, [x10]
+    sub x12, x21, #1
+    str x12, [x10, #8]
+    mov w13, #512
+    adr x11, .LmediaPrevious
+    bl .LmediaReadTarget
+    cbnz w0, .Lfailure
+    adr x11, .LmediaPrevious
+.LmediaPairHeader:
+    sub x12, x21, #1
+    ldr w10, [x11, #12]
+    cmp w10, w12
+    b.ne .LmediaSingle
+    lsr x12, x12, #32
+    lsl x12, x12, #8
+    orr x12, x12, #2
+    ldr w10, [x11, #4]
+    cmp x10, x12
+    b.ne .LmediaSingle
+    ldr w14, [x11, #20]
+    str wzr, [x11, #20]
+    mov x0, x11
+    bl .LmediaSectorCRC
+    str w14, [x11, #20]
+    cmp w0, w14
+    b.ne .LmediaSingle
+    // Сравниваем лист и каретку. Идентификатор ролика и кадр проверяются отдельно.
+    mov w12, #1
+    mov x10, #0
+1:  ldr w13, [x11, x10]
+    ldr w14, [x20, x10]
+    cmp w13, w14
+    b.ne .LmediaMirrorDecision
+    add x10, x10, #8
+    cmp x10, #24
+    b.lo 1b
+2:  ldrb w13, [x11, x10]
+    ldrb w14, [x20, x10]
+    cmp w13, w14
+    b.ne .LmediaMirrorDecision
+    add x10, x10, #1
+    cmp x10, #471
+    b.lo 2b
+    mov w12, #3
+    b .LmediaMirrorDecision
+.LmediaSingle:
+    mov w12, #0
+.LmediaMirrorDecision:
+    adr x10, .LmediaMirror
+    ldrb w10, [x10, x12]
+    cbz w10, .Lstop
+    mov w15, #1
+.LmediaPairDone:
     adr x10, .LmediaNext
     ldr x12, [x10]
     add x11, x21, x15
@@ -716,8 +779,9 @@
     str x21, [x10, #8]
     mov w13, #4096
 .LmediaReadBuffer:
-    adr x10, .Ldesc
     adr x11, .LmediaPage
+.LmediaReadTarget:
+    adr x10, .Ldesc
     str x11, [x10, #16]
     str w13, [x10, #24]
     mov w11, #1
