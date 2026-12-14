@@ -120,6 +120,13 @@ echo ']' >> "$table"
 echo 'let следующаяПозицияВвода: [UInt8] = [' >> "$table"
 sed 's/$/,/' "$stage/page.swift.values" >> "$table"
 echo ']' >> "$table"
+compile_decision intent расчётная-граница-ввода
+echo 'let расчётГраницыВвода: [UInt8] = [' >> "$table"
+for ((i=0;i<16;i++)); do
+    data="[$((i&1)),$(((i>>1)&1)),$(((i>>2)&1)),$(((i>>3)&1))]"
+    check_decision intent расчётная-граница-ввода "$data" "$((i == 6))" '    %s,\n' >> "$table"
+done
+echo ']' >> "$table"
 compile_decision input восстановить-ввод
 echo '// Сгенерировано из восстановить-ввод.json.' >> "$table"
 echo 'let решениеВвода: [UInt8] = [' >> "$table"
