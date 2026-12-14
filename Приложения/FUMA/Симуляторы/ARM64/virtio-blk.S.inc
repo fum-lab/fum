@@ -299,10 +299,16 @@
     mov w13, #513
     bl .LsubmitBlock
     cbnz w0, .Lfailure
-    add w22, w22, #1
+    adr x10, .LmediaTransitions
+    ldrb w22, [x10, x22]
     cmp w22, w20
-    csel w22, wzr, w22, eq
-    b .LpresentMedia
+    b.lo .LpresentMedia
+    b .Lfailure
+.LmediaTransitions:
+#include FUMA_MEDIA_TABLE
+    .if (. - .LmediaTransitions) != 12
+    .error "Неверная длина таблицы видеопереходов FUMA"
+    .endif
 #endif
 #if !defined(FUMA_TIMER_SAVE) && !defined(FUMA_TIMER_REPLAY) && !defined(FUMA_VZ_GRAPH_RECORD) && !defined(FUMA_VZ_EVALUATOR) && !defined(FUMA_VZ_PAGE_PROBE) && !defined(FUMA_A64_SHEET_JOURNAL) && !defined(FUMA_A64_UCD_DISK) && !defined(FUMA_VZ_INPUT_SNAPSHOT)
     adr x10, .Lsector

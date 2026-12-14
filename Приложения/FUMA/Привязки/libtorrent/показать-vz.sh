@@ -10,9 +10,19 @@ echo "4ae193dddad20d32c5181bed7f71a64d68b46eb2  $video" | shasum -c -
 stage=$(mktemp -d "$out/show.XXXXXXXX")
 app="$stage/FUMA.app"
 mkdir -p "$app/Contents/"{MacOS,Resources}
+probe=${FUMA_A64_GRAPH_PROBE:-"$repo/Прототипы/память-структурирующих-операторов/.build/debug/FUMStructuringOperatorMemoryProbe"}
+graph="$repo/fuma/packages/видеопереход/определение.json"
+test -x "$probe"
+for ((i=0;i<12;i++)); do
+    next=$(printf '{"число":12,"номер":%d}' "$i" |
+        "$probe" исполнить --определение "$graph" --вход текст |
+        jq -er '."результат"."значение"|fromjson|."следующий"')
+    test "$next" = "$(((i+1)%12))"
+    printf '.byte %d\n' "$next"
+done > "$stage/frames.inc"
 xcrun swiftc -parse-as-library -swift-version 6 -strict-concurrency=complete -warnings-as-errors "$dir/ИмпортКадров.swift" -o "$stage/import"
 "$llvm/clang" --target=aarch64-none-elf -I "$repo/fuma/packages/три-исполнителя/ARM64" -I "$arm" \
-    -DFUMA_MEDIA_WINDOW -DFUMA_VZ -DFUMA_VZ_PCI -DFUMA_EXPECTED_PCI=0x107f -DFUMA_VZ_BLOCK \
+    "-DFUMA_MEDIA_TABLE=\"$stage/frames.inc\"" -DFUMA_MEDIA_WINDOW -DFUMA_VZ -DFUMA_VZ_PCI -DFUMA_EXPECTED_PCI=0x107f -DFUMA_VZ_BLOCK \
     "-DFUMA_MEDIA_MP4=\"$video\"" -DFUMA_METAL_PROBE_INPUT=3 -DFUMA_EXPECTED=7 -c "$arm/загрузка.S" -o "$stage/media.o"
 test -z "$("$llvm/llvm-nm" --undefined-only "$stage/media.o")"
 "$llvm/llvm-objcopy" -O binary --only-section=.text "$stage/media.o" "$app/Contents/Resources/FUMOS.Image"
