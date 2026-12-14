@@ -98,6 +98,13 @@ struct ПроверкаСнимков {
     }
 
     static func проверить() async throws {
+        let образец = Data([2] + Array(repeating: 0, count: 7) + [65] + Array(repeating: 0, count: 7))
+        if CommandLine.arguments.count == 3 && CommandLine.arguments[1] == "--обрыв-ввода" {
+            var очередь = try ОчередьВвода(диск: URL(fileURLWithPath: CommandLine.arguments[2]))
+            guard очередь.подтвердить(2, принято: 2), очередь.добавить(образец),
+                  очередь.передать() == образец, очередь.добавить(образец) else { throw Сбой.повтор }
+            _exit(70)
+        }
         var поток = ОчередьВвода()
         guard поток.подтвердить(2, принято: 2) else { throw Сбой.снимок }
         for i in 0..<1024 {
@@ -121,6 +128,43 @@ struct ПроверкаСнимков {
         let каталог = URL(fileURLWithPath: CommandLine.arguments[1])
         let ресурсы = URL(fileURLWithPath: CommandLine.arguments[2])
         let диск = каталог.appendingPathComponent("live.raw")
+        let стенд = каталог.appendingPathComponent("очередь.raw")
+        try Data().write(to: стенд, options: .withoutOverwriting)
+        let ребёнок = Process()
+        ребёнок.executableURL = Bundle.main.executableURL
+        ребёнок.arguments = ["--обрыв-ввода", стенд.path]
+        try ребёнок.run()
+        ребёнок.waitUntilExit()
+        guard ребёнок.terminationStatus == 70 else { throw Сбой.повтор }
+        do {
+            var восстановлено = try ОчередьВвода(диск: стенд)
+            guard !восстановлено.подтвердить(4, принято: 2),
+                  восстановлено.подтвердить(2, принято: 2), восстановлено.передать() == образец,
+                  восстановлено.подтвердить(4, принято: 4), восстановлено.передать() == образец,
+                  восстановлено.подтвердить(6, принято: 6), восстановлено.пуста else { throw Сбой.повтор }
+        }
+        guard try ОчередьВвода(диск: стенд).пуста else { throw Сбой.повтор }
+        let хвост = стенд.appendingPathExtension("input")
+        do {
+            var первая = try ОчередьВвода(диск: стенд)
+            guard первая.добавить(образец) else { throw Сбой.снимок }
+            do {
+                _ = try ОчередьВвода(диск: стенд)
+                throw Сбой.повтор
+            } catch let ошибка as POSIXError where ошибка.code.rawValue == EWOULDBLOCK {}
+            withExtendedLifetime(первая) {}
+        }
+        let запись = try Data(contentsOf: хвост)
+        var порча = запись
+        порча[8] ^= 1
+        for вариант in [порча, Data(запись.dropLast())] {
+            try вариант.write(to: хвост)
+            do {
+                _ = try ОчередьВвода(диск: стенд)
+                throw Сбой.повтор
+            } catch CocoaError.fileReadCorruptFile {}
+            guard try Data(contentsOf: хвост) == вариант else { throw Сбой.снимок }
+        }
         let обрыв = каталог.appendingPathComponent("обрыв.raw")
         var повреждение = try Data(contentsOf: диск)
         повреждение[4095] = 1
@@ -145,7 +189,6 @@ struct ПроверкаСнимков {
         try проверка.seek(toOffset: размер - 8192)
         guard try проверка.read(upToCount: 1) == Data([1]) else { throw Сбой.снимок }
         try проверка.close()
-        var очередь = ОчередьВвода()
         var прошлыйКадр: Data?
         let ввод = 19
         var пропущено = 0
@@ -271,13 +314,14 @@ struct ПроверкаСнимков {
             let прервать = [0, 6, 14, 16].contains(шаг)
             let порция = шаг == 16 ? 40 : ((0..<ввод).contains(шаг) ? 1 : 0)
             var началоВвода: UInt64?
-            // После потери ответа продолжаем той же очередью, включая следующий ввод.
-            if шаг != 7 { очередь = ОчередьВвода() }
+            // Каждый запуск восстанавливает очередь только с диска.
+            var очередь = try ОчередьВвода(диск: источник)
+            guard очередь.пуста == (шаг != 7) else { throw Сбой.повтор }
             for _ in 0..<порция {
                 var событие = Data(repeating: 0, count: 16)
                 событие[0] = 2
                 событие[8] = UInt8(65 + шаг)
-                очередь.добавить(событие)
+                guard очередь.добавить(событие) else { throw Сбой.снимок }
             }
             var отправлено = 0
             var основа: UInt64?

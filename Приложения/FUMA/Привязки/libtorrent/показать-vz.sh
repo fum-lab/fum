@@ -91,6 +91,15 @@ for ((i=0;i<8;i++)); do
     check_decision reserve резерв-редактора "$data" "$((i==0 ? 0 : 67108864))" '    %s,\n' >> "$table"
 done
 echo ']' >> "$table"
+compile_decision input восстановить-ввод
+echo '// Сгенерировано из восстановить-ввод.json.' >> "$table"
+echo 'let решениеВвода: [UInt8] = [' >> "$table"
+expected=(0 0 0 2 1 1 0 0)
+for ((i=0;i<8;i++)); do
+    data="[$((i&1)),$(((i>>1)&1)),$(((i>>2)&1))]"
+    check_decision input восстановить-ввод "$data" "${expected[i]}" '    %s,\n' >> "$table"
+done
+echo ']' >> "$table"
 xcrun swiftc -parse-as-library -swift-version 6 -strict-concurrency=complete -warnings-as-errors \
     -D FUMA_MEDIA_WINDOW "$table" "$arm/../VZ/Машина.swift" "$dir/КомпозицияMetal.swift" "$dir/ДискРедактора.swift" "$dir/ВидеоFUMOS.swift" -o "$app/Contents/MacOS/FUMA"
 plutil -create xml1 "$app/Contents/Info.plist"

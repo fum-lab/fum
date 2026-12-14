@@ -25,6 +25,7 @@ private final class Лист: NSView {
     var события = ОчередьВвода()
     override var acceptsFirstResponder: Bool { true }
     override func keyDown(with event: NSEvent) {
+        defer { if события.сбой { window?.title = "FUMA — ошибка записи ввода" } }
         guard !завершение, event.modifierFlags.intersection([.command, .control]).isEmpty else { return }
         if event.keyCode == 51 {
             события.добавить(Data([5] + Array(repeating: 0, count: 7) + [42] + Array(repeating: 0, count: 7)))
@@ -102,6 +103,7 @@ final class ВидеоFUMOS: NSObject, NSApplicationDelegate, NSWindowDelegate {
         конфигурация.graphicsDevices = [экран]
         let размер = NSRect(x: 0, y: 0, width: 800, height: 570)
         let вид = Лист(frame: размер)
+        вид.события = try ОчередьВвода(диск: диск)
         let устройство = ПробаVirtIO.медиа(пути) { @Sendable [weak self] кадры, номер, текст, сектор, принято in
             Thread.sleep(forTimeInterval: 1.0 / 12)
             return DispatchQueue.main.sync {
