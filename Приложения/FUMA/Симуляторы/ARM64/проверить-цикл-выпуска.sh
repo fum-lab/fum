@@ -45,10 +45,14 @@ policy="$(dirname "$graph")/следующая-заявка.fuma"
 repair="$(dirname "$graph")/исправить-сектор.fuma"
 builder="$(dirname "$graph")/выпустить-выбор-сектора.fuma"
 selector="$(dirname "$graph")/источник-кода.fuma"
-for name in graph next recover slots permit split policy repair builder selector; do
+copy_graph="$(dirname "$graph")/следующая-копия.fuma"
+for name in graph next recover slots permit split policy repair builder selector copy_graph; do
     plutil -extract шаги.0.аргументы.граф json -o "$output/$name.fuma" "${!name}"
     printf -v "$name" '%s' "$output/$name.fuma"
 done
+copy_size=$(wc -c < "$copy_graph" | tr -d ' ')
+[[ $copy_size -gt 0 && $copy_size -le 1536 ]]
+copy_crc=$(gzip -cn < "$copy_graph" | tail -c8 | od -An -tu4 -N4 | tr -d '[:space:]')
 cat "$split" "$policy" "$repair" "$builder" "$selector" > "$output/delegation.page"
 [[ $(wc -c < "$output/delegation.page") -lt 4096 ]]
 truncate -s 4095 "$output/delegation.page"
@@ -58,7 +62,7 @@ printf '\040' >> "$output/delegation.page"
 for page in "$output/deep.page" "$output/delegation.page"; do
     [[ $(wc -c < "$page") -eq 4096 ]]
 done
-for expected in начало обрыв-начало обрыв-диск диск копия-диск перенос-диск группы-начало отказ-начало отказ-диск исправление-диск пропуск запрет глубина 10 11 расхождение; do
+for expected in начало обрыв-начало обрыв-диск диск перенос-диск группы-начало отказ-начало отказ-диск исправление-диск пропуск запрет глубина 10 11 расхождение; do
     if [[ $expected == отказ-начало ]]; then
         sed 's/0,1,16,17/0,0,16,17/' "$slots" > "$output/занято.fuma"
         slots="$output/занято.fuma"
@@ -77,7 +81,7 @@ for expected in начало обрыв-начало обрыв-диск дис�
         extra+=("-DFUMA_SELECTOR_SIZE=$(wc -c < "$selector" | tr -d ' ')" "-DFUMA_BUILDER_SIZE=$(wc -c < "$builder" | tr -d ' ')" "-DFUMA_REPAIR_SIZE=$(wc -c < "$repair" | tr -d ' ')" "-DFUMA_DEEP_CRC=$deep_crc" "-DFUMA_POLICY_SIZE=$(wc -c < "$policy" | tr -d ' ')" "-DFUMA_SPLIT_SIZE=$(wc -c < "$split" | tr -d ' ')" "-DFUMA_PERMIT_SIZE=$(wc -c < "$permit" | tr -d ' ')" "-DFUMA_SLOT_SIZE=$(wc -c < "$slots" | tr -d ' ')" "-DFUMA_RECOVERY_SIZE=$(wc -c < "$recover" | tr -d ' ')" "-DFUMA_PROGRAM_CRC=$crc" "-DFUMA_TRANSLATOR_SIZE=$(wc -c < "$graph" | tr -d ' ')" "-DFUMA_NEXT_SIZE=$(wc -c < "$next" | tr -d ' ')")
         if [[ $expected == *начало ]]; then extra+=("-DFUMA_PERMIT=\"$permit\"" "-DFUMA_SELECTOR=\"$selector\"" "-DFUMA_BUILDER=\"$builder\"" "-DFUMA_REPAIR=\"$repair\"" "-DFUMA_SLOTS=\"$slots\"" -DFUMA_SEED_PROGRAM "-DFUMA_RECOVERY=\"$recover\""); fi
         if [[ $expected == обрыв-* ]]; then extra+=(-DFUMA_BREAK_AFTER_DATA); fi
-        if [[ $expected == копия-диск ]]; then extra+=(-DFUMA_COPY_NEXT); fi
+        extra+=("-DFUMA_MIRROR_SIZE=$copy_size" "-DFUMA_MIRROR_CRC=$copy_crc")
         if [[ $expected == перенос-диск ]]; then extra+=(-DFUMA_TEST_LAST_CATALOG); fi
         if [[ $expected == отказ-диск ]]; then extra+=(-DFUMA_EXPECT_OCCUPIED); fi
         control=-DFUMA_CYCLE_EXPECTED=10
@@ -110,7 +114,6 @@ for expected in начало обрыв-начало обрыв-диск дис�
         "$control" -c "$source_dir/загрузка.S" -o "$output/vz-evaluator-boot.o"
     source "$output/link.sh"
     mv "$image" "$output/$expected.Image"
-    if [[ $expected == копия-диск ]]; then continue; fi
     if [[ $expected == группы-начало ]]; then
         deep="$output/deep.raw"
         truncate -s 1m "$deep"
@@ -131,11 +134,19 @@ for expected in начало обрыв-начало обрыв-диск дис�
         chain="$output/chain.raw"
         cp "$output/page-only.raw" "$chain"
         guest="$output/guest.raw"
+        request_copy() {
+            printf "FUMA\\$(printf '%03o' "$2")\\$(printf '%03o' "$((255-$2))")" |
+                dd of="$1" bs=512 seek=20 conv=notrunc 2>/dev/null
+            dd if="$copy_graph" of="$1" bs=512 seek=21 conv=notrunc 2>/dev/null
+        }
         cp "$chain" "$guest"
+        request_copy "$guest" 7
         mirror() {
-            "$output/vz" --проверить-arm64 "$output/копия-диск.Image" "$guest" --запись > "$output/guest.out"
+            "$output/vz" --проверить-arm64 "$output/диск.Image" "$guest" --запись > "$output/guest.out"
             printf 'FUMA:VZ:PSCI:OFF\n' | cmp - "$output/guest.out"
-            cmp "$chain" "$guest"
+            cp "$chain" "$output/expected.raw"
+            request_copy "$output/expected.raw" 7
+            cmp "$output/expected.raw" "$guest"
         }
         for generation in 3 4 5 6 7; do
             sector=$((16+8*generation))
@@ -165,13 +176,31 @@ for expected in начало обрыв-начало обрыв-диск дис�
             cmp "$output/chain-before.raw" "$chain"
         done
         mirror
-        for fault in gap parent occupied; do
-            boot=диск
+        for target in 2 4 8; do
+            cp "$output/page-only.raw" "$guest"
+            request_copy "$guest" "$target"
+            for step in 1 2 3; do
+                cp "$guest" "$output/expected.raw"
+                if [[ $target == 4 && $step -lt 3 ]]; then
+                    for part in "$((34+step)) 1" "$((64+8*step)) 8"; do
+                        dd if="$chain" bs=512 skip="${part% *}" count="${part#* }" 2>/dev/null |
+                            dd of="$output/expected.raw" bs=512 seek="${part% *}" conv=notrunc 2>/dev/null
+                    done
+                fi
+                "$output/vz" --проверить-arm64 "$output/диск.Image" "$guest" --запись > "$output/guest.out"
+                printf 'FUMA:VZ:PSCI:OFF\n' | cmp - "$output/guest.out"
+                cmp "$output/expected.raw" "$guest"
+            done
+        done
+        for fault in gap parent occupied graph target; do
             cp "$chain" "$output/broken.raw"
-            if [[ $fault == occupied ]]; then
-                boot=копия-диск
+            if [[ $fault == occupied || $fault == graph || $fault == target ]]; then
                 cp "$output/page-only.raw" "$output/broken.raw"
-                printf X | dd of="$output/broken.raw" bs=1 seek=40959 conv=notrunc 2>/dev/null
+                request_copy "$output/broken.raw" 7
+                offset=40959
+                if [[ $fault == graph ]]; then offset=10752; fi
+                if [[ $fault == target ]]; then offset=10245; fi
+                printf X | dd of="$output/broken.raw" bs=1 seek="$offset" conv=notrunc 2>/dev/null
             elif [[ $fault == gap ]]; then
                 dd if=/dev/zero of="$output/broken.raw" bs=512 seek=36 count=1 conv=notrunc 2>/dev/null
             else
@@ -183,7 +212,7 @@ for expected in начало обрыв-начало обрыв-диск дис�
             fi
             cp "$output/broken.raw" "$output/chain-before.raw"
             status=0
-            "$output/vz" --проверить-arm64 "$output/$boot.Image" "$output/broken.raw" --запись > "$output/chain.out" 2> "$output/chain.err" || status=$?
+            "$output/vz" --проверить-arm64 "$output/диск.Image" "$output/broken.raw" --запись > "$output/chain.out" 2> "$output/chain.err" || status=$?
             [[ $status == 4 && ! -s "$output/chain.out" ]]
             printf 'FUMA:VZ:TIMEOUT\n' | cmp - "$output/chain.err"
             cmp "$output/chain-before.raw" "$output/broken.raw"

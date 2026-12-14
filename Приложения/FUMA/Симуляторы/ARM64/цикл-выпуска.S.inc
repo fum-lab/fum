@@ -612,16 +612,43 @@
 #ifdef FUMA_CYCLE_DISK
     adr x10, .Lsector
     ldr x11, [x10, #512]
-#ifdef FUMA_COPY_NEXT
-    cbz x11, .Lfailure
+    cbz x11, .LsaveAfterReplay
+    // Неизменяемая заявка в секторе 20, граф в секторах 21–23.
+    adr x9, .Lsector + 20 * 512
+    ldr w10, [x9]
+    cbz w10, .Lstop
+    movz w11, #0x5546
+    movk w11, #0x414d, lsl #16
+    cmp w10, w11
+    b.ne .Lfailure
+    ldrb w22, [x9, #4]
+    ldrb w10, [x9, #5]
+    eor w10, w10, w22
+    cmp w10, #255
+    b.ne .Lfailure
+    adr x0, .Lsector + 21 * 512
+    mov w1, #FUMA_MIRROR_SIZE
+    bl .Lcrc32Bytes
+    ldr w9, =FUMA_MIRROR_CRC
+    cmp w0, w9
+    b.ne .Lfailure
     ldr w19, .LcodeSector
     cmp w19, #64
     b.lo .Lfailure
     cmp w19, #104
-    b.eq .Lstop
     b.hi .Lfailure
-    lsr w21, w19, #3
-    sub w21, w21, #5
+    lsr w12, w19, #3
+    sub w12, w12, #6
+    mov w8, w22
+    adr x0, .Lsector + 21 * 512
+    mov x1, #FUMA_MIRROR_SIZE
+    bl .LnumericPair
+    cbz w0, .Lstop
+    cmp w22, #7
+    b.hi .Lfailure
+    cmp w0, w22
+    b.hi .Lfailure
+    mov w21, w0
     mov w12, w21
     mov w8, #1
     adrp x0, .Lselector
@@ -674,8 +701,7 @@
     mov w2, #512
     bl .LpageWrite
     b .Lstop
-#endif
-    cbnz x11, .Lstop
+.LsaveAfterReplay:
     // Обратный обход вернул указатель к началу цепочки.
     mov w24, #64
     add x20, x20, #64, lsl #12
