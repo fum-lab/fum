@@ -1450,7 +1450,7 @@ struct ОчередьВвода {
     }
 
     mutating func запустить(_ модель: CodexCLIContinuation, после лист: ПробаVirtIO.ЛистГостя) -> Task<ModelStepResponse, Error>? {
-        guard разрешилГость(лист) else { return nil }
+        guard модель.isCatalogVerified, разрешилГость(лист) else { return nil }
         guard let входХолста, let вход = try? ModelStepJSON.decodeRequest(входХолста),
               вход.provider == модель.provider, let запрос = начатьВызов() else { return nil }
         return Task { try await модель.complete(запрос) }

@@ -78,7 +78,7 @@ public struct CodexCLIContinuation: Sendable {
   private static let catalogSHA256 = "5d685fcc3958a9536f8a8d9998b45f8eb306ebb34965b25e130b7a4eb557995e"
   private let executable: URL
   private let catalog: Data
-  private let expectedCatalogSHA256: String
+  public let isCatalogVerified: Bool
   private let transport: any ModelOnlyProcessTransport
 
   public init(
@@ -93,7 +93,7 @@ public struct CodexCLIContinuation: Sendable {
     self.version = version
     self.executable = executable
     self.catalog = catalog
-    self.expectedCatalogSHA256 = expectedCatalogSHA256
+    self.isCatalogVerified = (try? Self.checkCatalog(catalog, expected: expectedCatalogSHA256)) != nil
     self.transport = transport
   }
 
@@ -144,7 +144,7 @@ public struct CodexCLIContinuation: Sendable {
       (1...300_000).contains(timeoutMilliseconds)
     else { throw Failure.invalidLimits }
 
-    try Self.checkCatalog(catalog, expected: expectedCatalogSHA256)
+    guard isCatalogVerified else { throw Failure.unverifiedCatalog }
     let environment = Self.processEnvironment
     let configuredHome = environment["CODEX_HOME"].flatMap { $0.isEmpty ? nil : $0 }
     let userHome = environment["HOME"].flatMap { $0.isEmpty ? nil : $0 } ?? NSHomeDirectory()

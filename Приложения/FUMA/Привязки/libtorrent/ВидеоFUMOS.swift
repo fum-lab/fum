@@ -154,6 +154,9 @@ final class ВидеоFUMOS: NSObject, NSApplicationDelegate, NSWindowDelegate {
                             }
                         }
                     } else if вид.события.сбой { return .выход }
+                    else if модель?.isCatalogVerified == false {
+                        self?.окно?.title = "FUMA — каталог моделей Codex не прошёл проверку, запрос не отправлен"
+                    }
                 } else if let запрос = вид.вводХолста.принять(лист, свободно: свободно) {
                     let профиль = модель?.provider ?? CodexCLIContinuation.descriptor
                     if вид.события.отметитьЗапрос(запрос, провайдер: профиль), модель != nil {

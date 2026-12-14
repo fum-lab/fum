@@ -1564,6 +1564,10 @@ struct ПроверкаСнимков {
               очередь.запустить(модель, после: .init(граница: 6, номер: 0, текст: "Проба холста", допускПодготовки: 0)) == nil,
               очередь.версияЖурнала == подготовка else { throw Сбой.повтор }
         let разрешение = ПробаVirtIO.ЛистГостя(граница: 6, номер: 0, текст: "Проба холста", допускПодготовки: 1)
+        let чужойКаталог = CodexCLIContinuation(executable: каталог.appendingPathComponent("нет-cli"), catalog: профиль,
+            version: .v0177, expectedCatalogSHA256: String(repeating: "0", count: 64), transport: Транспорт())
+        guard чужойКаталог.provider == модель.provider, очередь.запустить(чужойКаталог, после: разрешение) == nil,
+              очередь.версияЖурнала == подготовка else { throw Сбой.проверкаСнимка(строка: #line) }
         guard let работа = очередь.запустить(модель, после: разрешение), очередь.запустить(модель, после: разрешение) == nil,
               let запуск = очередь.версияЖурнала else { throw Сбой.повтор }
         let обрыв = каталог.appendingPathComponent("обрыв.fumdisk")
@@ -2043,6 +2047,10 @@ struct ПроверкаСнимков {
             return
         }
         let образец = Data([2] + Array(repeating: 0, count: 7) + [65] + Array(repeating: 0, count: 7))
+        if CommandLine.arguments.dropFirst().elementsEqual(["--проверка-адаптера"]) {
+            try await проверитьАдаптер(образец)
+            return
+        }
         if CommandLine.arguments.count == 3 && CommandLine.arguments[1] == "--обрыв-ввода" {
             var очередь = try ОчередьВвода(диск: URL(fileURLWithPath: CommandLine.arguments[2]))
             guard очередь.подтвердить(2, принято: 2), очередь.добавить(образец),
