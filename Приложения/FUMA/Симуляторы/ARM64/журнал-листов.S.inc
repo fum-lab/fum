@@ -631,9 +631,7 @@
     cbz w12, .Lstop
     cmp w12, #1
     b.eq .LmediaInputEvent
-1:  b .LmediaNextTick
-.LmediaNextTick:
-    adr x11, .LinputRequest
+1:  adr x11, .LinputRequest
     ldrb w12, [x11, #9]
     adr x13, .LmediaEditorTable
     ldrb w12, [x13, x12]
@@ -645,9 +643,6 @@
     cbz w10, .LfinishWindowSession
     cmp w10, #1
     b.ne .Lfailure
-    adr x11, .LmediaGroupIndex
-    ldrb w11, [x11]
-    cbnz w11, .LmediaGroupEvent
 .LmediaInputEvent:
     adr x10, .LmediaGroupIndex
     strb wzr, [x10]
@@ -793,7 +788,7 @@
     ldrb w11, [x12, x11]
     strb w11, [x10]
     mov w10, #1
-    b .LmediaNextTick // Следующий такт редактора.
+    b .LmediaGroupEvent // Вся выдача относится к одному такту видео.
 .LmediaGroupWrite:
     adr x10, .Ldesc
     adr x11, .LmediaPrevious

@@ -183,7 +183,7 @@ final class ВидеоFUMOS: NSObject, NSApplicationDelegate, NSWindowDelegate {
             }
             return DispatchQueue.main.sync {
                 if холст == nil && !вид.завершение, let ответ = вид.события.пакетХолста() { return ответ }
-                let пакет = вид.события.передатьСтраницу()
+                let пакет = вид.события.передатьСтраницу(группировать: true)
                 return вид.такт.ответ(пакет, завершение: вид.завершение)
             }
         }
