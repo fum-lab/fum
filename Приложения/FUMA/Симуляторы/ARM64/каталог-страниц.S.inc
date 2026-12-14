@@ -30,6 +30,13 @@
     b.ne 1f
     cbnz w9, .LpageInvalid
 1:
+#elif defined(FUMA_CYCLE_DISK)
+    sub w9, w12, #1
+    cmp w9, #6
+    b.hi .LpageInvalid
+    sub x9, x15, x21
+    cmp x9, x12, lsl #9
+    b.ne .LpageInvalid
 #else
     cmp w12, #1
     b.eq 5f

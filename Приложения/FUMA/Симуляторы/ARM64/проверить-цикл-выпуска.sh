@@ -58,7 +58,7 @@ printf '\040' >> "$output/delegation.page"
 for page in "$output/deep.page" "$output/delegation.page"; do
     [[ $(wc -c < "$page") -eq 4096 ]]
 done
-for expected in начало обрыв-начало обрыв-диск диск группы-начало отказ-начало отказ-диск исправление-диск пропуск запрет глубина 10 11 расхождение; do
+for expected in начало обрыв-начало обрыв-диск диск перенос-диск группы-начало отказ-начало отказ-диск исправление-диск пропуск запрет глубина 10 11 расхождение; do
     if [[ $expected == отказ-начало ]]; then
         sed 's/0,1,16,17/0,0,16,17/' "$slots" > "$output/занято.fuma"
         slots="$output/занято.fuma"
@@ -77,6 +77,7 @@ for expected in начало обрыв-начало обрыв-диск дис�
         extra+=("-DFUMA_SELECTOR_SIZE=$(wc -c < "$selector" | tr -d ' ')" "-DFUMA_BUILDER_SIZE=$(wc -c < "$builder" | tr -d ' ')" "-DFUMA_REPAIR_SIZE=$(wc -c < "$repair" | tr -d ' ')" "-DFUMA_DEEP_CRC=$deep_crc" "-DFUMA_POLICY_SIZE=$(wc -c < "$policy" | tr -d ' ')" "-DFUMA_SPLIT_SIZE=$(wc -c < "$split" | tr -d ' ')" "-DFUMA_PERMIT_SIZE=$(wc -c < "$permit" | tr -d ' ')" "-DFUMA_SLOT_SIZE=$(wc -c < "$slots" | tr -d ' ')" "-DFUMA_RECOVERY_SIZE=$(wc -c < "$recover" | tr -d ' ')" "-DFUMA_PROGRAM_CRC=$crc" "-DFUMA_TRANSLATOR_SIZE=$(wc -c < "$graph" | tr -d ' ')" "-DFUMA_NEXT_SIZE=$(wc -c < "$next" | tr -d ' ')")
         if [[ $expected == *начало ]]; then extra+=("-DFUMA_PERMIT=\"$permit\"" "-DFUMA_SELECTOR=\"$selector\"" "-DFUMA_BUILDER=\"$builder\"" "-DFUMA_REPAIR=\"$repair\"" "-DFUMA_SLOTS=\"$slots\"" -DFUMA_SEED_PROGRAM "-DFUMA_RECOVERY=\"$recover\""); fi
         if [[ $expected == обрыв-* ]]; then extra+=(-DFUMA_BREAK_AFTER_DATA); fi
+        if [[ $expected == перенос-диск ]]; then extra+=(-DFUMA_TEST_LAST_CATALOG); fi
         if [[ $expected == отказ-диск ]]; then extra+=(-DFUMA_EXPECT_OCCUPIED); fi
         control=-DFUMA_CYCLE_EXPECTED=10
         extra+=(-DFUMA_CYCLE_DISK -DFUMA_BLK_FLUSH_REQUIRED)
@@ -124,6 +125,51 @@ for expected in начало обрыв-начало обрыв-диск дис�
         echo 'Общий образ восстановил четыре группы по 16 страниц без изменения диска'
     fi
     if [[ $expected == *начало || $expected == обрыв-* ]]; then continue; fi
+    if [[ $expected == перенос-диск ]]; then
+        chain="$output/chain.raw"
+        cp "$output/page-only.raw" "$chain"
+        for generation in 3 4 5 6 7; do
+            sector=$((16+8*generation))
+            dd if="$chain" bs=512 skip=64 count=8 2>/dev/null |
+                dd of="$chain" bs=512 seek="$((32+sector))" conv=notrunc 2>/dev/null
+            {
+                printf "\\$(printf '%03o' "$generation")\\000\\000\\000\\$(printf '%03o' "$sector")\\000\\000\\000"
+                dd if="$chain" bs=4 skip=$((34*128+2)) count=3 2>/dev/null
+                dd if="$chain" bs=4 skip=$(((32+generation)*128-1)) count=1 2>/dev/null
+            } > "$output/header"
+            truncate -s 508 "$output/header"
+            {
+                cat "$output/header"
+                gzip -cn < "$output/header" | tail -c8 | head -c4
+            } | dd of="$chain" bs=512 seek="$((32+generation))" conv=notrunc 2>/dev/null
+            cp "$chain" "$output/chain-before.raw"
+            boot=диск
+            if [[ $generation == 7 ]]; then boot=перенос-диск; fi
+            "$output/vz" --проверить-arm64 "$output/$boot.Image" "$chain" --запись > "$output/chain.out"
+            printf 'FUMA:VZ:PSCI:OFF\n' | cmp - "$output/chain.out"
+            cmp "$output/chain-before.raw" "$chain"
+        done
+        for fault in gap parent; do
+            cp "$chain" "$output/broken.raw"
+            if [[ $fault == gap ]]; then
+                dd if=/dev/zero of="$output/broken.raw" bs=512 seek=36 count=1 conv=notrunc 2>/dev/null
+            else
+                dd if=/dev/zero of="$output/header" bs=4 seek=5 count=1 conv=notrunc 2>/dev/null
+                {
+                    cat "$output/header"
+                    gzip -cn < "$output/header" | tail -c8 | head -c4
+                } | dd of="$output/broken.raw" bs=512 seek=39 conv=notrunc 2>/dev/null
+            fi
+            cp "$output/broken.raw" "$output/chain-before.raw"
+            status=0
+            "$output/vz" --проверить-arm64 "$output/диск.Image" "$output/broken.raw" --запись > "$output/chain.out" 2> "$output/chain.err" || status=$?
+            [[ $status == 4 && ! -s "$output/chain.out" ]]
+            printf 'FUMA:VZ:TIMEOUT\n' | cmp - "$output/chain.err"
+            cmp "$output/chain-before.raw" "$output/broken.raw"
+        done
+        echo 'Проверены каталоги 3–7, разрыв и неверная ссылка с верной CRC'
+        continue
+    fi
     if [[ $expected == отказ-диск ]]; then
         truncate -s 1m "$output/occupied.raw"
         "$output/vz" --проверить-arm64 "$output/отказ-начало.Image" "$output/occupied.raw" --запись > "$output/seed.out"

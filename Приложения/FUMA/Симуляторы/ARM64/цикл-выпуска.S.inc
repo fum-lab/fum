@@ -150,9 +150,42 @@
     ldr w9, [x9]
     cbz w9, 6f
     bl .LbindCatalog
-6:  // Граф выбирает опубликованную страницу либо прежний журнал.
-    adr x9, .Lsector + 34 * 512
-    ldr w12, [x9]
+6:  // Каталоги 3–7 переносят ту же страницу кода. Ссылка на CRC
+    // предыдущего каталога хранится по смещению 20.
+    adr x21, .Lsector + 32 * 512
+    ldr w16, [x21, #1024]
+    mov w9, #3
+.LnextCatalog:
+    add x0, x21, x9, lsl #9
+    ldr w10, [x0]
+    cbz w10, .LcatalogTail
+    add w11, w16, #1
+    cmp w11, w9
+    b.ne .Lfailure
+    ldur w11, [x0, #-4]
+    ldr w10, [x0, #20]
+    cmp w10, w11
+    b.ne .Lfailure
+    ldr w10, [x0, #16]
+    ldr w11, [x21, #1040]
+    cmp w10, w11
+    b.ne .Lfailure
+    bl .LpageCatalog
+    cbz w0, .Lfailure
+    mov w16, w0
+    add w9, w0, #1
+    cmp w9, #8
+    b.lo .LnextCatalog
+    b .LchooseCatalog
+.LcatalogTail:
+    mov x10, #8
+    sub x10, x10, x9
+    lsl x10, x10, #6
+    mov x9, x0
+    bl .LrequireBlank
+.LchooseCatalog:
+    mov w21, w16
+    mov w12, w16
     adr x9, .Lsector + 7 * 512
     ldr w8, [x9, #8]
     cmp w8, #64
@@ -162,15 +195,29 @@
     mov x1, #FUMA_SELECTOR_SIZE
     bl .LnumericPair
     cbz w0, 7f
-    cmp w0, #64
+    cmp w21, #2
+    b.lo .Lfailure
+    adr x9, .Lsector + 32 * 512
+    add x9, x9, x21, lsl #9
+    ldr w10, [x9, #4]
+    cmp w0, w10
     b.ne .Lfailure
-    adr x9, .Lsector + 34 * 512
-    ldr w10, [x9]
-    cmp w10, #2
-    b.ne .Lfailure
+    add w0, w0, #32
     adr x9, .LcodeSector
     str w0, [x9]
 7:
+#ifdef FUMA_TEST_LAST_CATALOG
+    ldr w9, .LcodeSector
+    cmp w9, #104
+    b.ne .Lfailure
+    // Портим только старые копии в RAM после проверки цепочки.
+    adr x9, .Lsector + 64 * 512
+    mov w10, #5
+1:  str xzr, [x9]
+    add x9, x9, #4096
+    subs w10, w10, #1
+    b.ne 1b
+#endif
     // Два сектора данных и два корня. До исполнения проверяем весь префикс.
     mov x24, #32
 1:  adr x14, .Lsector
