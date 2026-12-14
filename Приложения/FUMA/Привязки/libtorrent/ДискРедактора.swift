@@ -605,7 +605,25 @@ struct ОчередьВвода {
         return (конец, Data(блок[8..<40]), n == 56 ? Data(блок[40..<56]) : nil)
     }
 
+    enum ИсторияВызова: Equatable {
+        case отсутствует
+        case подготовлен(ModelStepRequest)
+        case исходНеизвестен(ModelStepRequest)
+        case завершён(ModelStepRequest, ModelStepResponse)
+    }
+
+    private var найденныйВызов = ИсторияВызова.отсутствует
+
+    // Читаем остановленный сеанс до конца, включая проверку цепочки после ответа.
+    static func история(диск: URL, вызов: String) throws -> ИсторияВызова {
+        try Self(диск: диск, создать: false, единый: true, поиск: вызов).найденныйВызов
+    }
+
     init(диск: URL, создать: Bool = true, единый: Bool = false) throws {
+        try self.init(диск: диск, создать: создать, единый: единый, поиск: nil)
+    }
+
+    private init(диск: URL, создать: Bool, единый: Bool, поиск: String?) throws {
         guard единый == (диск.pathExtension == "fumdisk") else { throw CocoaError(.fileReadCorruptFile) }
         var образ = stat()
         guard lstat(диск.path, &образ) == 0, образ.st_mode & S_IFMT == S_IFREG else {
@@ -620,7 +638,7 @@ struct ОчередьВвода {
             владелец = FileHandle(fileDescriptor: каталог, closeOnDealloc: true)
         }
         let путь = единый ? диск : диск.appendingPathExtension("input")
-        let fd = open(путь.path, O_RDWR | (создать && !единый ? O_CREAT : 0) | O_NOFOLLOW | (единый ? 0 : O_EXLOCK) | O_NONBLOCK | O_CLOEXEC, 0o600)
+        let fd = open(путь.path, (поиск == nil ? O_RDWR : O_RDONLY) | (создать && !единый ? O_CREAT : 0) | O_NOFOLLOW | (единый ? 0 : O_EXLOCK) | O_NONBLOCK | O_CLOEXEC, 0o600)
         guard fd >= 0 else { throw POSIXError(POSIXErrorCode(rawValue: errno) ?? .EIO) }
         let файл = FileHandle(fileDescriptor: fd, closeOnDealloc: true)
         var сведения = stat()
@@ -640,6 +658,7 @@ struct ОчередьВвода {
         var намерение: Data?
         var части = Data()
         var резервКлавиши: Data?
+        var выбран = false
         while var блок = try файл.read(upToCount: 49), !блок.isEmpty {
             let метка = отметка?.конец == конец + 49 ? отметка?.событие : nil
             if let событие = резервКлавиши ?? метка {
@@ -714,6 +733,9 @@ struct ОчередьВвода {
                       данные == Data(SHA256.hash(data: входХолста).prefix(16))
                 else { throw CocoaError(.fileReadCorruptFile) }
                 вызовНачат = true
+                if выбран, case .подготовлен(let запрос) = найденныйВызов {
+                    найденныйВызов = .исходНеизвестен(запрос)
+                }
             case 11:
                 let адрес = данные.withUnsafeBytes { UInt64(littleEndian: $0.loadUnaligned(as: UInt64.self)) }
                 let длина = данные.withUnsafeBytes { UInt64(littleEndian: $0.loadUnaligned(fromByteOffset: 8, as: UInt64.self)) }
@@ -722,6 +744,10 @@ struct ОчередьВвода {
                       let ответ = try? JSONDecoder().decode(ModelStepResponse.self, from: части.prefix(Int(длина))),
                       проверитьОтвет(ответ) else { throw CocoaError(.fileReadCorruptFile) }
                 ответХолста = ответ
+                if ответ.invocationID == поиск {
+                    guard case .исходНеизвестен(let запрос) = найденныйВызов else { throw CocoaError(.fileReadCorruptFile) }
+                    найденныйВызов = .завершён(запрос, ответ)
+                }
                 части = Data()
             case 8:
                 вызовНачат = false
@@ -735,9 +761,15 @@ struct ОчередьВвода {
                       части.dropFirst(длина).allSatisfy({ $0 == 0 }) else { throw CocoaError(.fileReadCorruptFile) }
                 // В прежнем формате сохранялась только ссылка на лист.
                 входХолста = nil
+                выбран = false
                 if длина > 0 {
                     let байты = Data(части.prefix(длина))
-                    _ = try ModelStepJSON.decodeRequest(байты)
+                    let запрос = try ModelStepJSON.decodeRequest(байты)
+                    if запрос.invocationID == поиск {
+                        guard найденныйВызов == .отсутствует else { throw CocoaError(.fileReadCorruptFile) }
+                        выбран = true
+                        найденныйВызов = .подготовлен(запрос)
+                    }
                     входХолста = байты
                 }
                 части = Data()
@@ -778,6 +810,7 @@ struct ОчередьВвода {
         // следующий пакет намерения. До ответа гостя выдача закрыта.
         // Проверенная отметка последней клавиши исключает последующую выдачу.
         // Метка внутри журнала не отменяет записанное после неё намерение.
+        if поиск != nil { return }
         var признаки = ожидается ? 1 : 0
         if !пуста { признаки |= 2 }
         if граница != nil { признаки |= 4 }
