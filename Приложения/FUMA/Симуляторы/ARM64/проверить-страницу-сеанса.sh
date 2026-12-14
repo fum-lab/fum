@@ -180,6 +180,7 @@ if [[ $# == 4 ]]; then
             print $d;
         ' "$count" "$need" < "$trial" > "$trial.in"
         cp "$trial.in" "$trial.expected"
+        cp "$trial.in" "$trial"
         if [[ $count == 28 ]]; then
             /usr/bin/perl -e 'print "FUMRAM01",pack("V2",35,34)' |
                 dd of="$trial.expected" bs=512 seek=4 conv=notrunc 2>/dev/null
@@ -212,6 +213,77 @@ if [[ $# == 4 ]]; then
         ' < "$1")
         check_graph "$graph" "$data" "$2" "${FUMA_ROOT_SWIFT:-}" > "$1.root"
     }
+    verify_publication() {
+        local trial=$1 phase=$2 images=$3
+        "$images/vz" --проверить-arm64 "$images/vz-paging-fumos-session.Image" "$trial" --запись |
+            cmp <(printf 'FUMA:VZ:PSCI:OFF\n') -
+        cmp "$trial" "$trial.expected"
+        dd if="$trial.cold" of="$trial" bs=1 skip=32 seek=32 count=16 conv=notrunc 2>/dev/null
+        check_root "$trial" "$((phase == 3 ? 2 : 1))"
+        "$images/vz" --проверить-arm64 "$images/vz-paging-fumos-session.Image" "$trial" --запись |
+            cmp <(printf 'FUMA:VZ:PSCI:OFF\n') -
+        cmp "$trial" "$trial.cold"
+    }
+    # Второй банк хранит только изменённые страницы продолжения.
+    for phase in 4 3; do
+        for mode in 5 4 1; do
+            trial="$3/запись-$phase-$mode.raw"
+            /usr/bin/perl -MCompress::Raw::Zlib=crc32 -e '
+                local $/; my $d=<STDIN>;
+                my ($file,$phase,$mode)=@ARGV;
+                substr($d,4,8)=pack("V2",3,0);
+                substr($d,32,16)=pack("V4",$phase,0,1,$mode);
+                $d.="\0"x(6*4096);
+                print $d;
+                my $c=substr($d,512,508);
+                substr($c,0,8)=pack("V2",2,32);
+                substr($c,20,4)=pack("V",$mode==1 ? 0 : 3);
+                my $mask=0;
+                for my $i (0..7) {
+                    my $from=(40,24,58,66,74,82,90,98)[$i];
+                    my $to=(49,32,106,114,122,130,138,146)[$i];
+                    my $p=substr($d,$from*512,4096);
+                    if ($mode==1 || ($mode==5 && $i==7)) {
+                        substr($p,128,1)^="\xff";
+                        substr($d,$to*512,4096)=$p;
+                        my $crc=crc32($p);
+                        substr($c,($i==0 ? 8 : $i==1 ? 16 : 28+4*$i),4)=pack("V",$crc);
+                        $mask|=1<<($i-2) if $i>=2;
+                        substr($d,57*512,24)="FUMPGC01".pack("Q< V2",0xffffffe000,2,$crc) if !$i;
+                    }
+                }
+                substr($c,160,4)=pack("V",$mask);
+                substr($d,1024,512)=$c.pack("V",crc32($c)) if $phase==3;
+                open my $f,">:raw","$file.expected" or die;
+                print $f $d; close $f or die;
+                substr($d,32,16)=pack("V4",0,0,1,0);
+                substr($d,4096,4096)=substr($d,($phase==3 && $mode==1 ? 49 : 40)*512,4096);
+                substr($d,8192,4096)=substr($d,($phase==3 && $mask ? 146 : 98)*512,4096);
+                open $f,">:raw","$file.cold" or die;
+                print $f $d; close $f or die;
+            ' "$trial" "$phase" "$mode" < "$3/диапазон-8.raw" > "$trial"
+            verify_publication "$trial" "$phase" "$2"
+        done
+    done
+    # В смешанном снимке проверяем данные из обоих банков и потерю нового корня.
+    for sector in 74 146; do
+        bad="$3/порча-$sector.raw"
+        cp "$3/запись-3-5.raw.expected" "$bad"
+        dd if="$3/запись-3-5.raw.cold" of="$bad" bs=512 count=1 conv=notrunc 2>/dev/null
+        printf '\377' | dd of="$bad" bs=512 seek="$sector" conv=notrunc 2>/dev/null
+        if [[ $sector == 74 ]]; then index=4; else index=7; fi
+        check_crc_rejection "$bad" "$((1024+28+4*index))" "$sector"
+    done
+    trial="$3/откат-диапазона.raw"
+    cp "$3/запись-3-5.raw.expected" "$trial"
+    dd if="$3/запись-3-5.raw.cold" of="$trial" bs=512 count=1 conv=notrunc 2>/dev/null
+    printf '\377' | dd of="$trial" bs=1 seek=1184 conv=notrunc 2>/dev/null
+    check_root "$trial" 1
+    cp "$trial" "$trial.expected"
+    dd if="$3/запись-4-5.raw.cold" of="$trial.expected" bs=512 skip=8 seek=8 count=16 conv=notrunc 2>/dev/null
+    "$2/vz" --проверить-arm64 "$2/vz-paging-fumos-session.Image" "$trial" --запись |
+        cmp <(printf 'FUMA:VZ:PSCI:OFF\n') -
+    cmp "$trial" "$trial.expected"
     # Две независимые VM получают одинаковое первое действие после открытия.
     for source in "$1" "$3/live.raw"; do
         if [[ $source == "$1" ]]; then name=исходный; else name=возврат; fi
@@ -339,14 +411,7 @@ if [[ $# == 4 ]]; then
             print {$f} $d or die;
             close $f or die;
         ' "$phase" "$trial" "${mode%-*}" "${scenario%%-*}" < "$pair" > "$trial"
-        "$2/vz" --проверить-arm64 "$2/vz-paging-fumos-session.Image" "$trial" --запись |
-            cmp <(printf 'FUMA:VZ:PSCI:OFF\n') -
-        cmp "$trial" "$trial.expected"
-        dd if="$trial.cold" of="$trial" bs=1 skip=32 seek=32 count=16 conv=notrunc 2>/dev/null
-        check_root "$trial" "$((phase == 3 ? 2 : 1))"
-        "$2/vz" --проверить-arm64 "$2/vz-paging-fumos-session.Image" "$trial" --запись |
-            cmp <(printf 'FUMA:VZ:PSCI:OFF\n') -
-        cmp "$trial" "$trial.cold"
+        verify_publication "$trial" "$phase" "$2"
     done
     for state in latest old_bad fallback invalid misplaced wrong_sector wrong_mask self; do
         trial="$3/$state.raw"

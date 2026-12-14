@@ -269,17 +269,22 @@
     b.ne .LsessionBadAddress
 3:  adr x13, .LsessionAddress
     str x12, [x13]
-    // Ноль обозначает старый каталог пары. Расширение пока только для чтения.
+    // Ноль обозначает старый каталог пары. Биты по смещению 160 выбирают второй банк.
     ldr w15, [x18, #32]
     cbz w15, 5f
     cmp w15, #2
     b.lo .LsessionBadAddress
     cmp w15, #34
     b.hi .LsessionBadAddress
-    ldr w14, [x10, #32]
-    cbnz w14, .LsessionBadAddress
-    ldr w14, [x10, #44]
-    cbnz w14, .LsessionBadAddress
+    ldr w14, [x18, #160]
+    cbz w14, 6f
+    ldr w13, [x18]
+    cmp w13, #2
+    b.ne .LsessionBadAddress
+    sub w13, w15, #2
+    lsr x14, x14, x13
+    cbnz x14, .LsessionBadAddress
+6:
     adr x13, .LsessionPages
     str w15, [x13]
 5:  ldr w15, .LsessionPages
@@ -633,11 +638,11 @@
     cmp w0, w1
     b.ne .Lfailure
 #ifdef FUMA_SESSION_PAGE
-    // Контрольное изменение через обе виртуальные страницы до снятия MMU.
+    // Контрольное изменение через виртуальные адреса до снятия MMU.
     adr x10, .Lsector
     ldr w11, [x10, #44]
     cbz w11, 1f
-    cmp w11, #4
+    cmp w11, #5
     b.hi .Lfailure
     mov w3, w11
     ldr w11, [x10, #32]
@@ -645,14 +650,20 @@
     ldr w11, [x10, #40]
     cbz w11, .Lfailure
     loadPageAddress x12
-    mov w13, #2
-2:  cmp w3, #4
-    b.eq 3f
-    mov w2, #4
-    sub w2, w2, w13
-    cmp w3, w2
+    ldr w13, .LsessionPages
+2:  cmp w3, #1
     b.eq 4f
-    cmp w3, #1
+    cmp w3, #5
+    b.ne 5f
+    cmp w13, #1
+    b.eq 4f
+    b 3f
+5:  cmp w3, #4
+    b.eq 3f
+    ldr w2, .LsessionPages
+    sub w2, w2, w13
+    add w2, w2, #2
+    cmp w3, w2
     b.ne 3f
 4:  ldrb w14, [x12, #128]
     eor w14, w14, #255
@@ -942,15 +953,47 @@
     mov w2, #page_bytes
     bl .LpageWrite
 .LsessionSkipCommon:
-    adr x10, .Lsector
-    ldr w11, [x10, #32]
-    cmp w11, #4
-    b.eq .Lstop
-    // Публикуем каталог только после FLUSH обеих страниц и подтверждения.
     mov x0, x18
     adr x1, .LpageInput
     mov x2, #32
     bl .LpageCopyChunks
+    // Бит защиты PTE снят обработчиком только при фактической записи.
+    mov x22, #2
+.LsessionSaveTail:
+    ldr w11, .LsessionPages
+    cmp x22, x11
+    b.hs .LsessionFlushDone
+    adr x10, .LsessionSlots
+    ldr x10, [x10, x22, lsl #3]
+    ldr x10, [x10]
+    tbnz x10, #7, 1f
+    add x0, x19, x22, lsl #12
+    mov w1, #page_bytes
+    bl .Lcrc32Bytes
+    adr x10, .LpageInput
+    add x11, x10, #28
+    str w0, [x11, x22, lsl #2]
+    sub w12, w22, #2
+    mov w13, #1
+    lsl w13, w13, w12
+    ldr w14, [x10, #160]
+    orr w14, w14, w13
+    str w14, [x10, #160]
+    ldr w11, .LsessionPages
+    add x11, x11, x22
+    mov x0, #(58 - 4 * page_sectors)
+    add x0, x0, x11, lsl #3
+    add x1, x19, x22, lsl #12
+    mov w2, #page_bytes
+    bl .LpageWrite
+1:  add x22, x22, #1
+    b .LsessionSaveTail
+.LsessionFlushDone:
+    // Публикуем каталог только после FLUSH всех изменённых страниц.
+    adr x10, .Lsector
+    ldr w11, [x10, #32]
+    cmp w11, #4
+    b.eq .Lstop
     adr x0, .LpageInput
     mov w10, #2
     mov w11, #32
@@ -1051,9 +1094,10 @@
     mrs x10, FAR_EL1
     loadPageAddress x11
     sub x11, x10, x11
-    cmp x11, #8192
-    b.hs .Lfailure
     lsr x11, x11, #12
+    ldr w10, .LsessionPages
+    cmp x11, x10
+    b.hs .Lfailure
     adr x10, .LsessionSlots
     ldr x11, [x10, x11, lsl #3]
     ldr x10, [x11]
@@ -1110,7 +1154,14 @@
     // После двух поколений, с сектора 58 для индекса 2.
     mov x0, #(58 - 2 * page_sectors)
     add x0, x0, x10, lsl #3
-    bl .LpageFetch
+    ldr w12, [x18, #160]
+    sub w13, w10, #2
+    lsr w12, w12, w13
+    tbz w12, #0, 5f
+    ldr w12, .LsessionPages
+    sub w12, w12, #2
+    add x0, x0, x12, lsl #3
+5:  bl .LpageFetch
     b 2f
 4:  cbnz x10, 1f
     bl .LpageReadPublished
