@@ -25,11 +25,12 @@ permit="$(dirname "$graph")/допуск-страницы.fuma"
 # Упаковываем только исполняемые графы. Обёртки операторов остаются на хосте.
 split="$(dirname "$graph")/разделить-страницы.fuma"
 policy="$(dirname "$graph")/следующая-заявка.fuma"
-for name in graph next recover slots permit split policy; do
+repair="$(dirname "$graph")/исправить-сектор.fuma"
+for name in graph next recover slots permit split policy repair; do
     plutil -extract шаги.0.аргументы.граф json -o "$output/$name.fuma" "${!name}"
     printf -v "$name" '%s' "$output/$name.fuma"
 done
-cat "$split" "$policy" > "$output/delegation.page"
+cat "$split" "$policy" "$repair" > "$output/delegation.page"
 [[ $(wc -c < "$output/delegation.page") -lt 4096 ]]
 truncate -s 4095 "$output/delegation.page"
 cp "$output/delegation.page" "$output/deep.page"
@@ -38,7 +39,7 @@ printf '\040' >> "$output/delegation.page"
 for page in "$output/deep.page" "$output/delegation.page"; do
     [[ $(wc -c < "$page") -eq 4096 ]]
 done
-for expected in начало обрыв-начало обрыв-диск диск группы-начало отказ-начало отказ-диск пропуск запрет глубина 10 11 расхождение; do
+for expected in начало обрыв-начало обрыв-диск диск группы-начало отказ-начало отказ-диск исправление-диск пропуск запрет глубина 10 11 расхождение; do
     if [[ $expected == отказ-начало ]]; then
         sed 's/0,1,16,17/0,0,16,17/' "$slots" > "$output/занято.fuma"
         slots="$output/занято.fuma"
@@ -54,8 +55,8 @@ for expected in начало обрыв-начало обрыв-диск дис�
     control=-DFUMA_CYCLE_EXPECTED="$expected"
     if [[ $expected == *диск || $expected == *начало ]]; then
         if [[ $expected == группы-начало ]]; then extra+=(-DFUMA_GROUP_16); fi
-        extra+=("-DFUMA_DEEP_CRC=$deep_crc" "-DFUMA_POLICY_SIZE=$(wc -c < "$policy" | tr -d ' ')" "-DFUMA_SPLIT_SIZE=$(wc -c < "$split" | tr -d ' ')" "-DFUMA_PERMIT_SIZE=$(wc -c < "$permit" | tr -d ' ')" "-DFUMA_SLOT_SIZE=$(wc -c < "$slots" | tr -d ' ')" "-DFUMA_RECOVERY_SIZE=$(wc -c < "$recover" | tr -d ' ')" "-DFUMA_PROGRAM_CRC=$crc" "-DFUMA_TRANSLATOR_SIZE=$(wc -c < "$graph" | tr -d ' ')" "-DFUMA_NEXT_SIZE=$(wc -c < "$next" | tr -d ' ')")
-        if [[ $expected == *начало ]]; then extra+=("-DFUMA_PERMIT=\"$permit\"" "-DFUMA_SLOTS=\"$slots\"" -DFUMA_SEED_PROGRAM "-DFUMA_RECOVERY=\"$recover\""); fi
+        extra+=("-DFUMA_REPAIR_SIZE=$(wc -c < "$repair" | tr -d ' ')" "-DFUMA_DEEP_CRC=$deep_crc" "-DFUMA_POLICY_SIZE=$(wc -c < "$policy" | tr -d ' ')" "-DFUMA_SPLIT_SIZE=$(wc -c < "$split" | tr -d ' ')" "-DFUMA_PERMIT_SIZE=$(wc -c < "$permit" | tr -d ' ')" "-DFUMA_SLOT_SIZE=$(wc -c < "$slots" | tr -d ' ')" "-DFUMA_RECOVERY_SIZE=$(wc -c < "$recover" | tr -d ' ')" "-DFUMA_PROGRAM_CRC=$crc" "-DFUMA_TRANSLATOR_SIZE=$(wc -c < "$graph" | tr -d ' ')" "-DFUMA_NEXT_SIZE=$(wc -c < "$next" | tr -d ' ')")
+        if [[ $expected == *начало ]]; then extra+=("-DFUMA_PERMIT=\"$permit\"" "-DFUMA_REPAIR=\"$repair\"" "-DFUMA_SLOTS=\"$slots\"" -DFUMA_SEED_PROGRAM "-DFUMA_RECOVERY=\"$recover\""); fi
         if [[ $expected == обрыв-* ]]; then extra+=(-DFUMA_BREAK_AFTER_DATA); fi
         if [[ $expected == отказ-диск ]]; then extra+=(-DFUMA_EXPECT_OCCUPIED); fi
         control=-DFUMA_CYCLE_EXPECTED=10
@@ -114,6 +115,21 @@ for expected in начало обрыв-начало обрыв-диск дис�
         printf 'FUMA:VZ:PSCI:OFF\n' | cmp - "$output/occupied.out"
         cmp "$output/occupied.raw" "$output/before.raw"
         echo 'Гость отклонил повторный выбор сектора 0 до записи намерения'
+        continue
+    fi
+    if [[ $expected == исправление-диск ]]; then
+        cp "$output/occupied.raw" "$output/repaired.raw"
+        for attempt in 1 2; do
+            "$output/vz" --проверить-arm64 "$output/$expected.Image" "$output/repaired.raw" --запись > "$output/repaired.out"
+            printf 'FUMA:VZ:PSCI:OFF\n' | cmp - "$output/repaired.out"
+            head -c 1024 "$output/repaired.raw" | cmp - "$output/expected.bin"
+            if [[ $attempt == 1 ]]; then
+                cp "$output/repaired.raw" "$output/accepted.raw"
+            else
+                cmp "$output/repaired.raw" "$output/accepted.raw"
+            fi
+        done
+        echo 'После отказа FUMA исправила сектор и восстановила 64 версии без изменения диска при повторной загрузке'
         continue
     fi
     if [[ $expected == диск ]]; then

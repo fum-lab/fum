@@ -477,6 +477,8 @@
     add x0, x0, :lo12:.Lslots
     mov x1, #FUMA_SLOT_SIZE
     bl .Ldecision
+    mov w26, #0
+.LcheckSlot:
     // Допуск ограничен своим поколением и свободным банком.
     and w9, w0, #1
     orr w9, w9, w0, lsr #3
@@ -546,7 +548,16 @@
     cbnz w0, .Lfailure
     b .Lstop
 #else
-    b .Lfailure
+    // Исправляем только предложение адреса до намерения и внешней записи.
+    cbnz w26, .Lfailure
+    mov w26, #1
+    mov w8, w0
+    mov w12, w21
+    adrp x0, .Lrepair
+    add x0, x0, :lo12:.Lrepair
+    mov x1, #FUMA_REPAIR_SIZE
+    bl .LnumericPair
+    b .LcheckSlot
 #endif
 // Вход — одна цифра в w21, ответ — целое от 0 до 99.
 .Ldecision:
@@ -1011,6 +1022,10 @@
     add x0, x0, :lo12:.Lsplit
     mov x1, #(.LsplitEnd - .Lsplit)
 .LpairDecision:
+    ldp w12, w9, [x25]
+    sub w12, w9, w12
+    lsr w12, w12, #12
+.LnumericPair:
     str x30, [sp, #-32]!
     add x2, sp, #31
     mov w9, #93
@@ -1018,9 +1033,7 @@
     bl .LformatAt
     mov w9, #44
     strb w9, [x2, #-1]!
-    ldp w8, w9, [x25]
-    sub w8, w9, w8
-    lsr w8, w8, #12
+    mov w8, w12
     bl .LformatAt
     mov w9, #91
     strb w9, [x2, #-1]!
@@ -1080,6 +1093,7 @@
     .zero 4096 - (. - .Lseed)
     .incbin FUMA_SPLIT
     .incbin FUMA_POLICY
+    .incbin FUMA_REPAIR
     .zero 8191 - (. - .Lseed)
 #ifdef FUMA_GROUP_16
     .byte 16
@@ -1103,6 +1117,7 @@
 .LsplitEnd:
 .Lpolicy: .space FUMA_POLICY_SIZE
 .LpolicyEnd:
+.Lrepair: .space FUMA_REPAIR_SIZE
     .space 8191 - (. - .LprogramFrame)
 .LgroupSize: .space 1
 #else
