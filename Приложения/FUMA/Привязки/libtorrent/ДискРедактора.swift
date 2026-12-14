@@ -266,6 +266,20 @@ struct ОчередьВвода {
         return каталог.appendingPathComponent("live.raw")
     }
 
+    // Независимая от длины файла отметка последнего разрешённого намерения.
+    private static let отметка = "org.fum-lab.fumos.input-intent-v1"
+    private static func прочитатьОтметку(_ fd: Int32) throws -> (конец: UInt64, сумма: Data)? {
+        var блок = Data(count: 40)
+        let n = блок.withUnsafeMutableBytes {
+            fgetxattr(fd, отметка, $0.baseAddress, $0.count, 0, 0)
+        }
+        if n == -1 && errno == ENOATTR { return nil }
+        guard n == 40 else { throw CocoaError(.fileReadCorruptFile) }
+        let конец = блок.withUnsafeBytes { UInt64(littleEndian: $0.loadUnaligned(as: UInt64.self)) }
+        guard конец > 0, конец % 49 == 0 else { throw CocoaError(.fileReadCorruptFile) }
+        return (конец, Data(блок.suffix(32)))
+    }
+
     init(диск: URL, создать: Bool = true) throws {
         var образ = stat()
         guard lstat(диск.path, &образ) == 0, образ.st_mode & S_IFMT == S_IFREG else {
@@ -281,6 +295,11 @@ struct ОчередьВвода {
         guard fstat(fd, &сведения) == 0, сведения.st_mode & S_IFMT == S_IFREG,
               сведения.st_nlink == 1, сведения.st_uid == geteuid(), сведения.st_mode & 0o077 == 0
         else { throw CocoaError(.fileReadCorruptFile) }
+        let отметка = try Self.прочитатьОтметку(fd)
+        guard (отметка?.конец ?? 0) <= UInt64(сведения.st_size) else {
+            throw CocoaError(.fileReadCorruptFile)
+        }
+        var конец: UInt64 = 0
         while let блок = try файл.read(upToCount: 49), !блок.isEmpty {
             if блок.count < 49 {
                 // Префикс сам по себе не разрешает повтор или снятие события.
@@ -297,6 +316,10 @@ struct ОчередьВвода {
             }
             let сумма = Data(SHA256.hash(data: цепь + блок.prefix(17)))
             guard сумма == блок.suffix(32) else { throw CocoaError(.fileReadCorruptFile) }
+            конец += 49
+            if let отметка, конец == отметка.конец {
+                guard блок[0] == 2, сумма == отметка.сумма else { throw CocoaError(.fileReadCorruptFile) }
+            }
             цепь = сумма
             let данные = Data(блок[1..<17])
             switch блок[0] {
@@ -327,6 +350,11 @@ struct ОчередьВвода {
         guard let журнал else { return true }
         do {
             if тип == 3 && записи.count == 1 {
+                // Гость уже подтвердил последнюю запись. Старый полный журнал
+                // при обрыве между снятием отметки и очисткой допускает сверку.
+                if fremovexattr(журнал.fileDescriptor, Self.отметка, 0) != 0 && errno != ENOATTR {
+                    throw CocoaError(.fileWriteUnknown)
+                }
                 try журнал.truncate(atOffset: 0)
                 try журнал.seek(toOffset: 0)
                 цепь = основа
@@ -339,7 +367,15 @@ struct ОчередьВвода {
                     началоРешения = Data()
                 }
             }
-            if тип == 2 { try журнал.synchronize() }
+            if тип == 2 {
+                let конец = try журнал.offset()
+                let блок = withUnsafeBytes(of: конец.littleEndian) { Data($0) } + цепь
+                let код = блок.withUnsafeBytes {
+                    fsetxattr(журнал.fileDescriptor, Self.отметка, $0.baseAddress, $0.count, 0, 0)
+                }
+                guard код == 0 else { throw CocoaError(.fileWriteUnknown) }
+                try журнал.synchronize()
+            }
             return true
         } catch {
             сбой = true

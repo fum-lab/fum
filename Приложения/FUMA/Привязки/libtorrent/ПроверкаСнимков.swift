@@ -237,6 +237,54 @@ struct ПроверкаСнимков {
         for доРазрешения in [false, true] {
             try проверитьОбрывХоста(каталог, ресурсы, доРазрешения: доРазрешения)
         }
+        let потеря = каталог.appendingPathComponent("потеря.raw")
+        try Data().write(to: потеря, options: .withoutOverwriting)
+        let журналПотери = потеря.appendingPathExtension("input")
+        do {
+            var очередь = try ОчередьВвода(диск: потеря)
+            guard очередь.подтвердить(2, принято: 2), очередь.добавить(образец),
+                  очередь.передать() == образец else { throw Сбой.повтор }
+        }
+        let прежнийЖурнал = try Data(contentsOf: журналПотери)
+        do {
+            var очередь = try ОчередьВвода(диск: потеря)
+            guard очередь.подтвердить(4, принято: 4), очередь.пуста, очередь.добавить(образец),
+                  очередь.передать() == образец else { throw Сбой.повтор }
+        }
+        let целый = try Data(contentsOf: журналПотери)
+        guard целый.count == 98 else { throw Сбой.снимок }
+        guard прежнийЖурнал.count == целый.count, прежнийЖурнал != целый else { throw Сбой.повтор }
+        for i in 0...49 {
+            var вариант = целый
+            if i == 49 { вариант = прежнийЖурнал } else { вариант[i] ^= 1 }
+            let файл = try FileHandle(forUpdating: журналПотери)
+            try файл.write(contentsOf: вариант)
+            try файл.close()
+            do {
+                _ = try ОчередьВвода(диск: потеря)
+                throw Сбой.повтор
+            } catch CocoaError.fileReadCorruptFile {}
+            guard try Data(contentsOf: журналПотери) == вариант else { throw Сбой.снимок }
+        }
+        let вернуть = try FileHandle(forUpdating: журналПотери)
+        try вернуть.write(contentsOf: целый)
+        try вернуть.close()
+        guard !(try ОчередьВвода(диск: потеря)).пуста else { throw Сбой.повтор }
+        print("Отклонены 49 повреждений клавиши и прежний журнал той же длины")
+        for длина in [49, 0] {
+            let файл = try FileHandle(forUpdating: журналПотери)
+            try файл.truncate(atOffset: UInt64(длина))
+            try файл.close()
+            do {
+                var очередь = try ОчередьВвода(диск: потеря)
+                if очередь.подтвердить(6, принято: 6), очередь.передать() == образец {
+                    print("Ошибка повторной отправки после потери намерения")
+                }
+                throw Сбой.повтор
+            } catch CocoaError.fileReadCorruptFile {}
+            guard try Data(contentsOf: журналПотери) == целый.prefix(длина) else { throw Сбой.снимок }
+        }
+        print("Потеря целых блоков обнаружена без повтора")
         let стенд = каталог.appendingPathComponent("очередь.raw")
         try Data().write(to: стенд, options: .withoutOverwriting)
         let ребёнок = Process()
