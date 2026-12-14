@@ -203,6 +203,7 @@
 .LdrawSheetString:
     ldrb w12, [x3], #1
     cbz w12, .LsheetStringDone
+.LdrawSheetBytes:
     add x4, x3, x12
     adr x17, .LsheetFont
     adr x15, .LgpuPixels
@@ -306,10 +307,15 @@
     mov x2, #2560
     udiv x9, x1, x2
     msub x1, x9, x2, x1
+    adr x2, .LinputRequest
+    ldrb w2, [x2, #8]
+    cmp w2, #5
+    b.eq .LcoveragePosition
     sub x9, x9, #80
     cmp x9, #80
     b.hi .LcoverageDone
     add x0, x0, #441, lsl #12
+.LcoveragePosition:
     mov x2, #4000
     madd x0, x9, x2, x0
     add x1, x1, x1, lsl #2

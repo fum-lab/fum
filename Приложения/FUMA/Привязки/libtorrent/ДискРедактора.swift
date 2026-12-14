@@ -946,6 +946,18 @@ struct ОчередьВвода {
         return переходВызоваХолста[индекс] == (ответ ? 2 : 1)
     }
 
+    func пакетХолста() -> Data? {
+        guard let текст = актуальныйОтвет?.output.content, !текст.hasPrefix("FUMA1 "),
+              !текст.isEmpty, текст.utf8.count <= 4096 else { return nil }
+        var пакет = Data(count: 512)
+        пакет[0] = 2
+        пакет[2] = UInt8(truncatingIfNeeded: текст.utf8.count)
+        пакет[3] = UInt8(текст.utf8.count >> 8)
+        пакет.append(contentsOf: текст.utf8)
+        пакет.count = 4608
+        return пакет
+    }
+
     var актуальныйОтвет: ModelStepResponse? {
         guard пуста, !сбой, !ожидается, !восстановить, принятоРанее == границаЗапроса else { return nil }
         return ответХолста

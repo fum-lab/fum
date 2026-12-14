@@ -131,7 +131,7 @@ final class ВидеоFUMOS: NSObject, NSApplicationDelegate, NSWindowDelegate {
         let вид = Лист(frame: размер)
         вид.события = try ОчередьВвода(диск: диск, создать: false, единый: true)
         let сигнал = вид.пробуждение
-        let устройство = ПробаVirtIO.медиа(пути) { @Sendable [weak self] кадры, номер, текст, сектор, заголовок, лист in
+        let устройство = ПробаVirtIO.медиа(пути) { @Sendable [weak self] кадры, номер, текст, сектор, заголовок, лист, холст in
             enum Ожидание { case выход, сбой, срок(DispatchTime) }
             let ожидание: Ожидание = DispatchQueue.main.sync {
                 guard вид.события.подтвердитьГостя(сектор, заголовок: заголовок) else {
@@ -161,14 +161,15 @@ final class ВидеоFUMOS: NSObject, NSApplicationDelegate, NSWindowDelegate {
                     }
                 }
                 if вид.завершение && вид.события.пуста { return .выход }
+                let ответ = вид.события.актуальныйОтвет == nil ? nil : холст
                 guard let полотно = self?.слой.nextDrawable(), let команда = очередь.makeCommandBuffer(),
                       let код = команда.makeComputeCommandEncoder(),
                       let маска = текст.withUnsafeBytes({ gpu.makeBuffer(bytes: $0.baseAddress!, length: $0.count) }),
-                      let данные = кадры.withUnsafeBytes({ адрес in
-                          gpu.makeBuffer(bytes: адрес.baseAddress!.advanced(by: номер * 1228800),
-                                         length: 1228800, options: .storageModeShared)
+                      let данные = (ответ ?? кадры).withUnsafeBytes({ адрес in
+                          gpu.makeBuffer(bytes: адрес.baseAddress!.advanced(by: ответ == nil ? номер * 1228800 : 0),
+                                         length: ответ?.count ?? 1228800, options: .storageModeShared)
                       }) else { return .сбой }
-                КомпозицияMetal.наложить(код, конвейер, данные, маска, полотно.texture)
+                КомпозицияMetal.наложить(код, конвейер, данные, маска, полотно.texture, ответ: ответ != nil)
                 команда.present(полотно)
                 команда.commit()
                 // На главном потоке снимаем прежний сигнал до проверки очереди.
@@ -181,6 +182,7 @@ final class ВидеоFUMOS: NSObject, NSApplicationDelegate, NSWindowDelegate {
             case .срок(let срок): _ = сигнал.wait(timeout: срок)
             }
             return DispatchQueue.main.sync {
+                if холст == nil && !вид.завершение, let ответ = вид.события.пакетХолста() { return ответ }
                 let пакет = вид.события.передатьСтраницу()
                 return вид.такт.ответ(пакет, завершение: вид.завершение)
             }

@@ -66,9 +66,16 @@ final class ПробаVirtIO: NSObject, VZCustomVirtioDeviceConfigurationDelegat
         let текст: String
     }
 
-    static func медиа(_ видео: [String], показать: ((Data, Int, Data, UInt64, UInt64, ЛистГостя) -> Data?)? = nil) -> ПробаVirtIO {
+    static func медиа(_ видео: [String], показать: ((Data, Int, Data, UInt64, UInt64, ЛистГостя, Data?) -> Data?)? = nil) -> ПробаVirtIO {
         var кадры: Data?
+        var маскаХолста: Data?
+        var заголовокХолста: Data?
         return ПробаVirtIO(принятьВидео: { данные in
+            if данные.count == 1216272 {
+                guard данные.prefix(272) == заголовокХолста else { return nil }
+                маскаХолста = Data(данные.dropFirst(272))
+                return Data([3]) + Data(count: 511)
+            }
             if данные.count == 384272, let показать, let кадры {
                 let сектор = данные[10..<16].reversed().reduce(UInt64(0)) { ($0 << 8) | UInt64($1) }
                 let принято = данные.withUnsafeBytes { UInt64(littleEndian: $0.loadUnaligned(as: UInt64.self)) }
@@ -77,7 +84,16 @@ final class ПробаVirtIO: NSObject, VZCustomVirtioDeviceConfigurationDelegat
                       данные[(18 + длина)..<272].allSatisfy({ $0 == 0 }),
                       let строка = String(data: данные[18..<(18 + длина)], encoding: .utf8) else { return nil }
                 let лист = ЛистГостя(граница: принято & 0x0000_ffff_ffff_ffff, номер: данные[16], текст: строка)
-                return показать(кадры, Int(данные[9]), Data(данные.dropFirst(272)), сектор, принято, лист)
+                var ключ = Data(данные.prefix(272))
+                ключ[8] = 5
+                if let прежний = заголовокХолста {
+                    ключ[9] = прежний[9]
+                    if прежний != ключ { маскаХолста = nil }
+                    ключ[9] = данные[9]
+                }
+                let ответ = показать(кадры, Int(данные[9]), Data(данные.dropFirst(272)), сектор, принято, лист, маскаХолста)
+                if ответ?.first == 2 { заголовокХолста = ключ }
+                return ответ
             }
             guard кадры == nil, SHA256.hash(data: данные).map({ String(format: "%02x", $0) }).joined()
                     == "ee8d62314134bad16c8a7d660171d7ccdad1198ddeb58be5ca781efe6273047e" else { return nil }
@@ -121,10 +137,11 @@ final class ПробаVirtIO: NSObject, VZCustomVirtioDeviceConfigurationDelegat
         while let запрос = queue.nextElement() {
             defer { запрос.returnToQueue() }
             if let принятьВидео {
-                if запрос.readBuffersByteCount == 384272,
+                let размер = запрос.readBuffersByteCount
+                if размер == 384272 || размер == 1216272,
                    запрос.writeBuffersByteCount == 513 || запрос.writeBuffersByteCount == 4609,
-                   let блок = try? запрос.readBytes(withExactLength: 384272),
-                   блок[8] == 4, блок[9] < 12,
+                   let блок = try? запрос.readBytes(withExactLength: размер),
+                   блок[8] == (размер == 384272 ? 4 : 5), блок[9] < 12,
                    var ответ = принятьВидео(блок) {
                     if ответ.count == 512 && ответ[0] != 1 && запрос.writeBuffersByteCount == 4609 {
                         ответ.count = 4608

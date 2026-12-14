@@ -413,6 +413,7 @@
     str w12, [x10, #8]
     mov w12, #3
     strh w12, [x10, #14]
+.LmediaEditorMask:
     adr x11, .LgpuPixels
     add x11, x11, #441, lsl #12
     str x11, [x10, #48]
@@ -488,6 +489,49 @@
     adr x10, .LinputResponse
     ldrb w10, [x10]
 #ifdef FUMA_MEDIA_EDITOR
+    cmp w10, #2
+    b.ne .LmediaOrdinaryInput
+    // Отдельная страница ответа только между страницами клавиш.
+    adr x10, .LinputRemaining
+    ldrh w11, [x10]
+    cbnz w11, .Lfailure
+    adr x10, .LinputResponse
+    ldrh w12, [x10, #2]
+    cbz w12, .Lfailure
+    cmp w12, #4096
+    b.hi .Lfailure
+    adr x10, .LinputRequest
+    mov w11, #5
+    strb w11, [x10, #8]
+    // 19 строк по 40 пикселей помещаются в кадровом буфере гостя.
+    adr x10, .LgpuPixels
+    mov w11, #38000
+1:  stp xzr, xzr, [x10], #16
+    stp xzr, xzr, [x10], #16
+    subs w11, w11, #1
+    b.ne 1b
+    adr x3, .LinputPage
+    mov w10, #SHEET_TEXT_X
+    mov w11, #0
+    mov w23, #19
+    bl .LdrawSheetBytes
+    adr x10, .LinputDesc
+    adr x11, .LgpuPixels
+    str x11, [x10, #48]
+    mov w11, #19000
+    lsl w11, w11, #6
+    str w11, [x10, #56]
+    mov w11, #512
+    str w11, [x10, #24]
+    bl .LreadWindowInput
+    cbnz w0, .Lfailure
+    adr x10, .LinputResponse
+    ldrb w11, [x10]
+    cmp w11, #3
+    b.ne .Lfailure
+    adr x10, .LinputDesc
+    b .LmediaEditorMask
+.LmediaOrdinaryInput:
     // Событие ввода до срока нового кадра оставляет позицию ролика прежней.
     cmp w10, #1
     b.ne 1f

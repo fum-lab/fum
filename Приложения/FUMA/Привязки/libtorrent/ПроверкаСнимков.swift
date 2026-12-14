@@ -51,7 +51,7 @@ struct ПроверкаСнимков {
         guard слово(4) == версия, слово(12) == (сектор ?? начало / 512), слово(20) == ~сумма else { throw Сбой.снимок }
     }
 
-    static func проверитьMetal(_ маска: Data, масштаб: Int) async throws {
+    static func проверитьMetal(_ маска: Data, масштаб: Int, ответ: Data? = nil) async throws {
         guard let gpu = MTLCreateSystemDefaultDevice(), let очередь = gpu.makeCommandQueue(),
               let команда = очередь.makeCommandBuffer(),
               let видео = gpu.makeBuffer(length: 640 * 480 * 4),
@@ -64,7 +64,8 @@ struct ПроверкаСнимков {
         let конвейер = try await КомпозицияMetal.создать(gpu)
         guard let холст = gpu.makeTexture(descriptor: описание),
               let код = команда.makeComputeCommandEncoder() else { throw Сбой.контраст }
-        КомпозицияMetal.наложить(код, конвейер, видео, текст, холст)
+        if let ответ { ответ.copyBytes(to: видео.contents().assumingMemoryBound(to: UInt8.self), count: ответ.count) }
+        КомпозицияMetal.наложить(код, конвейер, видео, текст, холст, ответ: ответ != nil)
         let готово = await withCheckedContinuation { продолжение in
             команда.addCompletedHandler { результат in
                 продолжение.resume(returning: результат.status == .completed)
@@ -72,6 +73,13 @@ struct ПроверкаСнимков {
             команда.commit()
         }
         guard готово else { throw Сбой.контраст }
+        if let ответ {
+            guard let i = ответ.firstIndex(where: { $0 > 200 }) else { throw Сбой.контраст }
+            var пиксель: UInt32 = 0
+            холст.getBytes(&пиксель, bytesPerRow: 4, from: MTLRegionMake2D(i % 1600, 70 + i / 1600, 1, 1), mipmapLevel: 0)
+            guard пиксель & 255 < 110 else { throw Сбой.контраст }
+            return
+        }
         if масштаб != 20 {
             let высота = 12 * масштаб
             var ячейка = [UInt8](repeating: 0, count: масштаб * высота * 4)
@@ -352,8 +360,15 @@ struct ПроверкаСнимков {
         let имя = каталог.appendingPathComponent(String(шаг)).path
         var отправлено = 0
         var завершено = false
+        var маскаОтвета: Data?
+        var ждёмХолст = false
         let устройство = ПробаVirtIO.медиа([ресурсы.appendingPathComponent("MacOS/import").path,
-                                              имя + ".mp4", имя + ".raw"]) { _, кадр, _, сектор, заголовок, лист in
+                                              имя + ".mp4", имя + ".raw"]) { _, кадр, _, сектор, заголовок, лист, холст in
+            if ждёмХолст {
+                маскаОтвета = холст
+                завершено = холст != nil && сектор == конец
+                return Data(count: 512)
+            }
             let смена = единый && шаг == 2 && сохранено != 25 && доРазрешения
             let быстрыйВвод = сохранено == 25 && доРазрешения
             let событий = [0, сохранено, ввод.count][шаг] + отправлено
@@ -410,6 +425,10 @@ struct ПроверкаСнимков {
                       очередь.вызовНачат,
                       очередь.ответХолста?.output.content == (доРазрешения ? nil : текст) else { return nil }
                 print("Вызов холста", шаг, доРазрешения ? "исход неизвестен" : "ответ сохранён")
+                if let пакет = очередь.пакетХолста() {
+                    ждёмХолст = true
+                    return пакет
+                }
             }
             завершено = очередь.пуста && сектор == конец
             return Data(count: 512)
@@ -424,6 +443,15 @@ struct ПроверкаСнимков {
             try await Task.sleep(for: .milliseconds(10))
         }
         if гость.canStop { try await гость.stop(); throw Сбой.загрузка }
+        if единый && сохранено == 25 && !доРазрешения {
+            guard let маскаОтвета, маскаОтвета.count == 1600 * 760, маскаОтвета.contains(where: { $0 > 200 }),
+                  маскаОтвета.dropFirst(40 * 1600).allSatisfy({ $0 == 0 }) else { throw Сбой.контраст }
+            try await проверитьMetal(Data(count: 384000), масштаб: 20, ответ: маскаОтвета)
+            let эталон = каталог.appendingPathComponent("маска-стенда")
+            if шаг == 1 { try маскаОтвета.write(to: эталон, options: .withoutOverwriting) }
+            else { guard try Data(contentsOf: эталон) == маскаОтвета else { throw Сбой.повтор } }
+            print("Холст гостя после ответа", шаг)
+        }
         guard завершено, гость.state == .stopped, отправлено == (шаг == 1 ? ввод.count - сохранено : 0) else { throw Сбой.повтор }
     }
 
@@ -1335,7 +1363,7 @@ struct ПроверкаСнимков {
             var первый: Data?
             var последний: Data?
             let устройство = ПробаVirtIO.медиа([ресурсы.appendingPathComponent("MacOS/import").path,
-                                                  имя + ".mp4", имя + ".raw"]) { _, кадр, текст, сектор, заголовок, лист in
+                                                  имя + ".mp4", имя + ".raw"]) { _, кадр, текст, сектор, заголовок, лист, _ in
                 версии.append(лист)
                 if неверныйПакет {
                     запросовПакета += 1
