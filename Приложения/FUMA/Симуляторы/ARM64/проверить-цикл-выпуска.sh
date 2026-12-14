@@ -77,6 +77,14 @@ for expected in начало обрыв-начало обрыв-диск дис�
             printf 'FUMA:VZ:PSCI:OFF\n' | cmp - "$output/confirm.out"
             cmp "$disk" "$output/pending.raw"
             echo "Восстановлена публикация $((start+32)) версий"
+            cp "$output/interrupted.raw" "$output/intent.raw"
+            for sector in 0 2 6; do
+                dd if=/dev/zero of="$output/intent.raw" bs=512 count=1 seek="$((sector+start/32))" conv=notrunc 2>/dev/null
+            done
+            "$output/vz" --проверить-arm64 "$output/диск.Image" "$output/intent.raw" --запись > "$output/intent.out"
+            printf 'FUMA:VZ:PSCI:OFF\n' | cmp - "$output/intent.out"
+            cmp "$disk" "$output/intent.raw"
+            echo "По намерению восстановлены $((start+32)) версии"
             offsets=(496 4096 0 1024 2048)
             if [[ $start == 32 ]]; then offsets=(512 1536 2560); fi
             for offset in "${offsets[@]}"; do

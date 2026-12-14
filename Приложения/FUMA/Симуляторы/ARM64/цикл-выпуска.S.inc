@@ -48,6 +48,32 @@
     // Два сектора данных и два корня. До исполнения проверяем весь префикс.
     mov x24, #32
 1:  bl .LcycleRoot
+    sub x9, x1, #1024
+    ldr x10, [x9]
+    cbnz x10, .LdataPresent
+    // Пустой сектор допустим только без корня и квитанции.
+    mov x19, #-1024
+    bl .LcheckRecord
+    cbnz x10, .Lfailure
+    mov x19, #0
+    bl .LcheckRecord
+    cbnz x10, .Lfailure
+    mov x19, #2048
+    bl .LcheckRecord
+    cbnz x10, .Lfailure
+    ldr x10, [x1, #1024]
+    cbnz x10, .LintentOnly
+    cmp x24, #32
+    b.eq .Lfailure
+    bl .LemptySecond
+    b 3f
+.LintentOnly:
+    cmp x24, #32
+    b.ne 8f
+    bl .LemptySecond
+8:  mov w21, #4
+    b .LdecideRecovery
+.LdataPresent:
     // Сначала проверяем намерение, затем корень и квитанцию.
     mov x19, #1024
     bl .LcheckRecord
@@ -59,6 +85,7 @@
     bl .LcheckRecord
     // Бит 0 — корень, бит 1 — квитанция. Граф выбирает число записей.
     orr w21, w20, w10, lsl #1
+.LdecideRecovery:
     sub sp, sp, #16
     add w9, w21, #48
     strb w9, [sp]
@@ -75,7 +102,14 @@
     add x9, x9, :lo12:eval_buffer
     ldrb w20, [x9, #2048]
     sub w20, w20, #48
-    cmp w20, #2
+    cmp w21, #4
+    b.ne 8f
+    cmp w20, #3
+    b.ne .Lfailure
+    adr x9, .LpendingCount
+    str w24, [x9]
+    b 3f
+8:  cmp w20, #2
     b.hi .Lfailure
     // Защита опубликованных секторов от неверного решения графа.
     cbz w20, 7f
@@ -88,10 +122,7 @@
     cmp x24, #64
     b.eq 3f
     mov x24, #64
-    adr x10, .Lsector
-    ldr x11, [x10, #512]
-    cbnz x11, 1b
-    bl .LemptySecond
+    b 1b
 3:
 #endif
     // До выдачи адреса отвергаем недопустимую константу.
@@ -241,8 +272,19 @@
     b.lo 1b
     dsb sy
     bl .LrestoreIO
-    mov x19, #2
+    ldr w9, .LpendingCount
+    cbz w9, 8f
+    cmp w9, w24
+    b.ne .Lfailure
+    // Сверяем восстановленный код с намерением до первой записи.
+    bl .LcycleRoot
+    mov x19, #1024
+    bl .LcheckRecord
+    cbz x10, .Lfailure
+    b 9f
+8:  mov x19, #2
     bl .LwriteRecord
+9:
     lsr x0, x24, #5
     sub x0, x0, #1
     adr x1, .Lsector
@@ -258,6 +300,7 @@
 #ifdef FUMA_CYCLE_DISK
 .balign 8
 .LcycleIO: .zero 24
+.LpendingCount: .word 0
 .LrestoreIO:
     adr x9, .LcycleIO
     ldp x27, x28, [x9]
