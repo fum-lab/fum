@@ -69,20 +69,21 @@ final class ПробаVirtIO: NSObject, VZCustomVirtioDeviceConfigurationDelegat
         let номер: UInt8
         let текст: String
         var допускПодготовки: UInt8? = nil
+        var байтДопуска = 0
     }
 
     static func медиа(_ видео: [String], показать: ((Data, Int, Data, UInt64, UInt64, ЛистГостя, Data?) -> Data?)? = nil) -> ПробаVirtIO {
         var кадры: Data?
         var маскаХолста: Data?
         var заголовокХолста: Data?
-        var ожидаемыйДопуск: Data?
+        var ожидаемыйДопуск: (заголовок: Data, маска: Data)?
         return ПробаVirtIO(принятьВидео: { данные in
             if данные.count == 1216272 {
                 guard данные.prefix(272) == заголовокХолста else { return nil }
                 маскаХолста = Data(данные.dropFirst(272))
                 return Data([3]) + Data(count: 511)
             }
-            if данные.count == 384272, let показать, let кадры {
+            if данные.count == 384272 || данные.count == 272, let показать, let кадры {
                 let сектор = данные[10..<16].reversed().reduce(UInt64(0)) { ($0 << 8) | UInt64($1) }
                 let принято = данные.withUnsafeBytes { UInt64(littleEndian: $0.loadUnaligned(as: UInt64.self)) }
                 let длина = Int(данные[17])
@@ -90,14 +91,22 @@ final class ПробаVirtIO: NSObject, VZCustomVirtioDeviceConfigurationDelegat
                       данные[(18 + длина)..<272].allSatisfy({ $0 == 0 }),
                       let строка = String(data: данные[18..<(18 + длина)], encoding: .utf8) else { return nil }
                 let код = данные[8]
+                let маска: Data
                 if let ожидаемый = ожидаемыйДопуск {
                     ожидаемыйДопуск = nil
                     var сверка = Data(данные.prefix(272))
                     сверка[8] &= 0xfe
-                    guard сверка == ожидаемый else { return nil }
-                } else if код != 4 { return nil }
+                    guard данные.count == 272, сверка == ожидаемый.заголовок else { return nil }
+                    маска = ожидаемый.маска
+                } else {
+                    guard код == 4, данные.count == 384272 else { return nil }
+                    маска = Data(данные.dropFirst(272))
+                }
                 var лист = ЛистГостя(граница: принято & 0x0000_ffff_ffff_ffff, номер: данные[16], текст: строка)
-                if код != 4 { лист.допускПодготовки = код & 0x1f }
+                if код != 4 {
+                    лист.допускПодготовки = код & 0x1f
+                    лист.байтДопуска = данные.count
+                }
                 var ключ = Data(данные.prefix(272))
                 ключ[8] = 5
                 if let прежний = заголовокХолста {
@@ -105,11 +114,11 @@ final class ПробаVirtIO: NSObject, VZCustomVirtioDeviceConfigurationDelegat
                     if прежний != ключ { маскаХолста = nil }
                     ключ[9] = данные[9]
                 }
-                let ответ = показать(кадры, Int(данные[9]), Data(данные.dropFirst(272)), сектор, принято, лист, маскаХолста)
+                let ответ = показать(кадры, Int(данные[9]), маска, сектор, принято, лист, маскаХолста)
                 if let ответ, ответ.first == 6 {
                     guard ответ.count == 512, ответ[1] < 16 else { return nil }
                     ключ[8] = 0x80 | (ответ[1] << 1)
-                    ожидаемыйДопуск = ключ
+                    ожидаемыйДопуск = (ключ, маска)
                 }
                 if ответ?.first == 2 { заголовокХолста = ключ }
                 return ответ
@@ -162,10 +171,14 @@ final class ПробаVirtIO: NSObject, VZCustomVirtioDeviceConfigurationDelegat
             }
             if let принятьВидео {
                 let размер = запрос.readBuffersByteCount
-                if размер == 384272 || размер == 1216272,
+                if размер == 272 || размер == 384272 || размер == 1216272,
                    запрос.writeBuffersByteCount == 513 || запрос.writeBuffersByteCount == 4609,
                    var блок = try? запрос.readBytes(withExactLength: размер),
-                   (размер == 384272 ? (блок[8] == 4 || (0x80...0x9f).contains(блок[8])) : блок[8] == 5), блок[9] < 12 {
+                   блок[9] < 12 {
+                    switch (размер, блок[8]) {
+                    case (272, 0x80...0x9f), (384272, 4), (1216272, 5): break
+                    default: continue
+                    }
                     if размер == 384272 { извлечьМетки?(&блок) }
                     guard var ответ = принятьВидео(блок) else { continue }
                     if ответ.count == 512 && ответ[0] != 1 && запрос.writeBuffersByteCount == 4609 {

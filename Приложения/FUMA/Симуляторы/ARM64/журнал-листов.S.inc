@@ -602,8 +602,16 @@
     orr w14, w14, #0x80
     adr x11, .LinputRequest
     strb w14, [x11, #8]
+    // Для решения цепочка идёт от заголовка сразу к буферу ответа.
+    adr x11, .LinputDesc
+    mov w12, #1
+    strh w12, [x11, #14]
     b .LmediaReadDecision
-7:  cmp w10, #2
+7:  // Вернуть маску перед следующим кадром или передачей холста.
+    adr x11, .LinputDesc
+    mov w12, #3
+    strh w12, [x11, #14]
+    cmp w10, #2
     b.ne .LmediaOrdinaryInput
     // Отдельная страница ответа только между страницами клавиш.
     adr x10, .LinputRemaining
