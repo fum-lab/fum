@@ -26,11 +26,12 @@ permit="$(dirname "$graph")/допуск-страницы.fuma"
 split="$(dirname "$graph")/разделить-страницы.fuma"
 policy="$(dirname "$graph")/следующая-заявка.fuma"
 repair="$(dirname "$graph")/исправить-сектор.fuma"
-for name in graph next recover slots permit split policy repair; do
+builder="$(dirname "$graph")/выпустить-выбор-сектора.fuma"
+for name in graph next recover slots permit split policy repair builder; do
     plutil -extract шаги.0.аргументы.граф json -o "$output/$name.fuma" "${!name}"
     printf -v "$name" '%s' "$output/$name.fuma"
 done
-cat "$split" "$policy" "$repair" > "$output/delegation.page"
+cat "$split" "$policy" "$repair" "$builder" > "$output/delegation.page"
 [[ $(wc -c < "$output/delegation.page") -lt 4096 ]]
 truncate -s 4095 "$output/delegation.page"
 cp "$output/delegation.page" "$output/deep.page"
@@ -55,8 +56,8 @@ for expected in начало обрыв-начало обрыв-диск дис�
     control=-DFUMA_CYCLE_EXPECTED="$expected"
     if [[ $expected == *диск || $expected == *начало ]]; then
         if [[ $expected == группы-начало ]]; then extra+=(-DFUMA_GROUP_16); fi
-        extra+=("-DFUMA_REPAIR_SIZE=$(wc -c < "$repair" | tr -d ' ')" "-DFUMA_DEEP_CRC=$deep_crc" "-DFUMA_POLICY_SIZE=$(wc -c < "$policy" | tr -d ' ')" "-DFUMA_SPLIT_SIZE=$(wc -c < "$split" | tr -d ' ')" "-DFUMA_PERMIT_SIZE=$(wc -c < "$permit" | tr -d ' ')" "-DFUMA_SLOT_SIZE=$(wc -c < "$slots" | tr -d ' ')" "-DFUMA_RECOVERY_SIZE=$(wc -c < "$recover" | tr -d ' ')" "-DFUMA_PROGRAM_CRC=$crc" "-DFUMA_TRANSLATOR_SIZE=$(wc -c < "$graph" | tr -d ' ')" "-DFUMA_NEXT_SIZE=$(wc -c < "$next" | tr -d ' ')")
-        if [[ $expected == *начало ]]; then extra+=("-DFUMA_PERMIT=\"$permit\"" "-DFUMA_REPAIR=\"$repair\"" "-DFUMA_SLOTS=\"$slots\"" -DFUMA_SEED_PROGRAM "-DFUMA_RECOVERY=\"$recover\""); fi
+        extra+=("-DFUMA_BUILDER_SIZE=$(wc -c < "$builder" | tr -d ' ')" "-DFUMA_REPAIR_SIZE=$(wc -c < "$repair" | tr -d ' ')" "-DFUMA_DEEP_CRC=$deep_crc" "-DFUMA_POLICY_SIZE=$(wc -c < "$policy" | tr -d ' ')" "-DFUMA_SPLIT_SIZE=$(wc -c < "$split" | tr -d ' ')" "-DFUMA_PERMIT_SIZE=$(wc -c < "$permit" | tr -d ' ')" "-DFUMA_SLOT_SIZE=$(wc -c < "$slots" | tr -d ' ')" "-DFUMA_RECOVERY_SIZE=$(wc -c < "$recover" | tr -d ' ')" "-DFUMA_PROGRAM_CRC=$crc" "-DFUMA_TRANSLATOR_SIZE=$(wc -c < "$graph" | tr -d ' ')" "-DFUMA_NEXT_SIZE=$(wc -c < "$next" | tr -d ' ')")
+        if [[ $expected == *начало ]]; then extra+=("-DFUMA_PERMIT=\"$permit\"" "-DFUMA_BUILDER=\"$builder\"" "-DFUMA_REPAIR=\"$repair\"" "-DFUMA_SLOTS=\"$slots\"" -DFUMA_SEED_PROGRAM "-DFUMA_RECOVERY=\"$recover\""); fi
         if [[ $expected == обрыв-* ]]; then extra+=(-DFUMA_BREAK_AFTER_DATA); fi
         if [[ $expected == отказ-диск ]]; then extra+=(-DFUMA_EXPECT_OCCUPIED); fi
         control=-DFUMA_CYCLE_EXPECTED=10
@@ -125,6 +126,27 @@ for expected in начало обрыв-начало обрыв-диск дис�
             head -c 1024 "$output/repaired.raw" | cmp - "$output/expected.bin"
             if [[ $attempt == 1 ]]; then
                 cp "$output/repaired.raw" "$output/accepted.raw"
+                # Обрыв после сохранения программы до намерения второго поколения.
+                cp "$output/occupied.raw" "$output/resume-policy.raw"
+                dd if="$output/repaired.raw" of="$output/resume-policy.raw" bs=512 skip=18 seek=18 count=1 conv=notrunc 2>/dev/null
+                if cmp -s "$output/occupied.raw" "$output/resume-policy.raw"; then exit 1; fi
+                # Регрессия вне текущей заявки должна остановить запись.
+                dd if="$output/resume-policy.raw" bs=512 skip=18 count=1 2>/dev/null |
+                    head -c "$(wc -c < "$slots" | tr -d ' ')" > "$output/candidate.fuma"
+                sed 's/16,17/16,16/' "$output/candidate.fuma" > "$output/regression.fuma"
+                if cmp -s "$output/candidate.fuma" "$output/regression.fuma"; then exit 1; fi
+                cp "$output/resume-policy.raw" "$output/regression.raw"
+                dd if="$output/regression.fuma" of="$output/regression.raw" bs=512 seek=18 conv=notrunc 2>/dev/null
+                cp "$output/regression.raw" "$output/before.raw"
+                status=0
+                "$output/vz" --проверить-arm64 "$output/$expected.Image" "$output/regression.raw" --запись > "$output/regression.out" 2> "$output/regression.err" || status=$?
+                [[ $status == 4 && ! -s "$output/regression.out" ]]
+                printf 'FUMA:VZ:TIMEOUT\n' | cmp - "$output/regression.err"
+                cmp "$output/regression.raw" "$output/before.raw"
+                # Этот образ останавливается при первом отказе и не умеет исправлять.
+                "$output/vz" --проверить-arm64 "$output/отказ-диск.Image" "$output/resume-policy.raw" --запись > "$output/resume-policy.out"
+                printf 'FUMA:VZ:PSCI:OFF\n' | cmp - "$output/resume-policy.out"
+                cmp "$output/repaired.raw" "$output/resume-policy.raw"
             else
                 cmp "$output/repaired.raw" "$output/accepted.raw"
             fi

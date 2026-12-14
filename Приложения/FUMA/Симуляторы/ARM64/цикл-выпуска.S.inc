@@ -86,6 +86,18 @@
 #endif
     bl .LprepareEvaluator
 #if defined(FUMA_CYCLE_DISK) && !defined(FUMA_SEED_PROGRAM)
+    .if FUMA_SLOT_SIZE > 512
+    .error "Граф выбора не помещается в сектор"
+    .endif
+    // Сектор 18 пуст либо содержит отдельную версию программы выбора.
+    adr x9, .Lsector + 18 * 512
+    ldrb w10, [x9]
+    cbnz w10, 4f
+    mov x10, #64
+    bl .LrequireBlank
+    b 5f
+4:  bl .LtestPolicy
+5:
     // Два сектора данных и два корня. До исполнения проверяем весь префикс.
     mov x24, #32
 1:  adr x14, .Lsector
@@ -473,9 +485,12 @@
     cmp x9, x24
     b.ne .Lfailure
     orr w21, w21, #2
-7:  adrp x0, .Lslots
+7:  adr x0, .Lsector + 18 * 512
+    ldrb w9, [x0]
+    cbnz w9, 6f
+    adrp x0, .Lslots
     add x0, x0, :lo12:.Lslots
-    mov x1, #FUMA_SLOT_SIZE
+6:  mov x1, #FUMA_SLOT_SIZE
     bl .Ldecision
     mov w26, #0
 .LcheckSlot:
@@ -503,7 +518,13 @@
     b.lo 1b
     dsb sy
     bl .LrestoreIO
-    ldr w9, .LpendingCount
+    ldr w9, .LnewPolicy
+    cbz w9, 6f
+    mov x0, #18
+    adr x1, .Lsector + 18 * 512
+    mov w2, #512
+    bl .LpageWrite
+6:  ldr w9, .LpendingCount
     cbz w9, 8f
     cmp w9, w24
     b.ne .Lfailure
@@ -557,8 +578,59 @@
     add x0, x0, :lo12:.Lrepair
     mov x1, #FUMA_REPAIR_SIZE
     bl .LnumericPair
+    cmp w0, #1
+    b.ne .Lfailure
+    adr x19, .Lsector + 18 * 512
+    ldrb w9, [x19]
+    cbnz w9, .Lfailure
+    sub sp, sp, #16
+    mov w8, w0
+    bl .Lformat
+    adrp x0, .Lbuilder
+    add x0, x0, :lo12:.Lbuilder
+    mov x1, #FUMA_BUILDER_SIZE
+    bl .LrunGraph
+    add sp, sp, #16
+    cmp x0, #(FUMA_SLOT_SIZE - (.LprefixEnd - .Lprefix) - 1)
+    b.ne .Lfailure
+    mov x0, x19
+    adr x1, .Lprefix
+    mov x2, #(.LprefixEnd - .Lprefix)
+    bl memcpy
+    add x0, x19, #(.LprefixEnd - .Lprefix)
+    adrp x1, eval_buffer
+    add x1, x1, :lo12:eval_buffer
+    add x1, x1, #2048
+    mov x2, #(FUMA_SLOT_SIZE - (.LprefixEnd - .Lprefix) - 1)
+    bl memcpy
+    mov w9, #125
+    strb w9, [x19, #(FUMA_SLOT_SIZE - 1)]
+    bl .LtestPolicy
+    adr x9, .LnewPolicy
+    str w26, [x9]
+    mov x0, x19
+    mov x1, #FUMA_SLOT_SIZE
+    bl .Ldecision
     b .LcheckSlot
 #endif
+.LnewPolicy: .word 0
+// Проверяем каждую заявку по разметке диска независимо от исходной таблицы.
+.LtestPolicy:
+    stp x21, x30, [sp, #-16]!
+    mov w21, wzr
+1:  adr x0, .Lsector + 18 * 512
+    mov x1, #FUMA_SLOT_SIZE
+    bl .Ldecision
+    and w9, w21, #1
+    and w10, w21, #2
+    orr w9, w9, w10, lsl #3
+    cmp w0, w9
+    b.ne .Lfailure
+    add w21, w21, #1
+    cmp w21, #4
+    b.lo 1b
+    ldp x21, x30, [sp], #16
+    ret
 // Вход — одна цифра в w21, ответ — целое от 0 до 99.
 .Ldecision:
     str x30, [sp, #-16]!
@@ -1094,6 +1166,7 @@
     .incbin FUMA_SPLIT
     .incbin FUMA_POLICY
     .incbin FUMA_REPAIR
+    .incbin FUMA_BUILDER
     .zero 8191 - (. - .Lseed)
 #ifdef FUMA_GROUP_16
     .byte 16
@@ -1118,6 +1191,7 @@
 .Lpolicy: .space FUMA_POLICY_SIZE
 .LpolicyEnd:
 .Lrepair: .space FUMA_REPAIR_SIZE
+.Lbuilder: .space FUMA_BUILDER_SIZE
     .space 8191 - (. - .LprogramFrame)
 .LgroupSize: .space 1
 #else
