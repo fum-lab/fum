@@ -165,7 +165,30 @@
     adrp x19, .LversionA
     add x19, x19, :lo12:.LversionA
     mov x20, x19
-    adr x25, .LinitialGrant
+#ifdef FUMA_SKIP_PAGE
+    mov w8, #67
+    bl .LsplitPages
+    cbnz w0, .Lfailure
+    mov w8, #63
+    bl .LsplitPages
+    cmp w0, #3
+    b.ne .Lfailure
+#else
+    mov w8, #64
+    bl .LsplitPages
+#endif
+    // Две исходные функции и запрошенная цепочка должны поместиться.
+    cmp w0, #2
+    b.lo .Lfailure
+    add w9, w0, w21
+    cmp w9, #((.LversionsEnd - .LversionA) / 4096)
+    b.ne .Lfailure
+    lsl w10, w0, #12
+    lsl w9, w9, #12
+    adrp x25, .LinitialGrant
+    add x25, x25, :lo12:.LinitialGrant
+    stp wzr, w10, [x25]
+    stp w10, w9, [x25, #8]
 #ifdef FUMA_SKIP_PAGE
     // Один контрольный образ проверяет обе границы и внутреннее смещение.
     sub x20, x19, #4096
@@ -187,16 +210,19 @@
     cmp w0, #2
     b.ne .Lfailure
     // Соседние страницы внутри родителя запрещены в обоих направлениях.
+    add x20, x19, #12288
+    bl .LvalidateDestination
+    cmp w0, #1
+    b.ne .Lfailure
+    adrp x25, .LchainGrant
+    add x25, x25, :lo12:.LchainGrant
     add x20, x19, #8192
     bl .LvalidateDestination
     cmp w0, #1
     b.ne .Lfailure
-    adr x25, .LchainGrant
+    adrp x25, .LinitialGrant
+    add x25, x25, :lo12:.LinitialGrant
     add x20, x19, #4096
-    bl .LvalidateDestination
-    cmp w0, #1
-    b.ne .Lfailure
-    adr x25, .LinitialGrant
 #endif
     mov w21, #2
     bl .LpublishVersion
@@ -227,8 +253,10 @@
     cmp w0, #9
     b.ne .Lfailure
     // Предыдущая функция на единице определяет программу следующей страницы.
-    adr x25, .LchainGrant
-    add x20, x19, #8192
+    adrp x25, .LchainGrant
+    add x25, x25, :lo12:.LchainGrant
+    ldr w9, [x25]
+    add x20, x19, x9
     mov w21, wzr
     mov w24, wzr
 #ifdef FUMA_CYCLE_DISK
@@ -415,23 +443,7 @@
     mov x3, #1
     bl .LrunGraph
     ldr x30, [sp], #16
-    sub x9, x0, #1
-    cmp x9, #1
-    b.hi .Lfailure
-    adrp x9, eval_buffer
-    add x9, x9, :lo12:eval_buffer
-    add x9, x9, #2048
-    mov w10, #10
-    mov w11, #0
-1:  ldrb w12, [x9], #1
-    sub w12, w12, #48
-    cmp w12, #9
-    b.hi .Lfailure
-    madd w11, w11, w10, w12
-    subs x0, x0, #1
-    b.ne 1b
-    mov w0, w11
-    ret
+    b .LparseDecision
 .LpendingCount: .word 0
 .balign 8
 .Lfragment: .quad 0
@@ -834,8 +846,46 @@
 #else
     b .Lfailure
 #endif
-.LinitialGrant: .word 0, 8192
-.LchainGrant: .word 8192, (.LversionsEnd - .LversionA)
+// Вход w8 — запрос цепочки, выход w0 — граница, w21 — исходный запрос.
+.LsplitPages:
+    str x30, [sp, #-32]!
+    mov w21, w8
+    add x2, sp, #31
+    mov w9, #93
+    strb w9, [x2]
+    bl .LformatAt
+    mov w9, #44
+    strb w9, [x2, #-1]!
+    mov x8, #((.LversionsEnd - .LversionA) / 4096)
+    bl .LformatAt
+    mov w9, #91
+    strb w9, [x2, #-1]!
+    add x3, sp, #32
+    sub x3, x3, x2
+    adrp x0, .Lsplit
+    add x0, x0, :lo12:.Lsplit
+    mov x1, #(.LsplitEnd - .Lsplit)
+    bl .LrunGraph
+    ldr x30, [sp], #32
+.LparseDecision:
+    sub x9, x0, #1
+    cmp x9, #1
+    b.hi .Lfailure
+    adrp x9, eval_buffer
+    add x9, x9, :lo12:eval_buffer
+    add x9, x9, #2048
+    mov w10, #10
+    mov w11, #0
+1:  ldrb w12, [x9], #1
+    sub w12, w12, #48
+    cmp w12, #9
+    b.hi .Lfailure
+    madd w11, w11, w10, w12
+    subs x0, x0, #1
+    b.ne 1b
+    mov w0, w11
+    ret
+
 .Lobservations: .ascii ",0,0"
 .balign 4
 
@@ -858,6 +908,7 @@
     .incbin FUMA_RECOVERY
     .incbin FUMA_SLOTS
     .incbin FUMA_PERMIT
+    .incbin FUMA_SPLIT
     .zero 4096 - (. - .Lseed)
 #endif
 .section .bss.probe, "aw", %nobits
@@ -871,6 +922,8 @@
 .Lslots: .space FUMA_SLOT_SIZE
 .Lpermit: .space FUMA_PERMIT_SIZE
 .LpermitEnd:
+.Lsplit: .space FUMA_SPLIT_SIZE
+.LsplitEnd:
     .space 4096 - (. - .LprogramFrame)
 #else
 .Ltranslator:
@@ -882,8 +935,14 @@
 .Lpermit:
     .incbin FUMA_PERMIT
 .LpermitEnd:
+.Lsplit:
+    .incbin FUMA_SPLIT
+.LsplitEnd:
 #endif
 .section .bss.probe, "aw", %nobits
+.balign 8
+.LinitialGrant: .space 8
+.LchainGrant: .space 8
 .balign 4096
 .LversionA:
     .space 66 * 4096
