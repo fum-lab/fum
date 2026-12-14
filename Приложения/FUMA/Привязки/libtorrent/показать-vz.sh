@@ -123,6 +123,14 @@ echo ']' >> "$table"
 echo 'let следующаяПозицияВвода: [UInt8] = [' >> "$table"
 sed 's/$/,/' "$stage/page.swift.values" >> "$table"
 echo ']' >> "$table"
+compile_decision call переход-вызова-холста
+echo '// Сгенерировано из переход-вызова-холста.json.' >> "$table"
+echo 'let переходВызоваХолста: [UInt8] = [' >> "$table"
+for ((i=0;i<8;i++)); do
+    data="[$((i&1)),$(((i>>1)&1)),$(((i>>2)&1))]"
+    check_decision call переход-вызова-холста "$data" "$((i==0 ? 1 : i==5 ? 2 : 0))" '    %s,\n' >> "$table"
+done
+echo ']' >> "$table"
 compile_decision sheet выбор-ввода-холста
 echo '// Сгенерировано из выбор-ввода-холста.json.' >> "$table"
 echo 'let выборВводаХолста: [UInt8] = [' >> "$table"

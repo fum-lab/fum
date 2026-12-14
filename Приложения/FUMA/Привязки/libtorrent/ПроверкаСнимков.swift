@@ -390,7 +390,25 @@ struct ПроверкаСнимков {
                       запрос.messages.last?.content.utf8.elementsEqual(ввод) == true,
                       запрос.provider == CodexCLIContinuation.descriptor,
                       (try? ModelStepJSON.encodeRequest(запрос)) == байты else { return nil }
-                print("Намерение холста", шаг, конец, байты.count)
+                let текст = "Ответ тестового адаптера"
+                if шаг == 1 {
+                    guard очередь.начатьВызов() == запрос else { return nil }
+                    if !доРазрешения {
+                        func ответ(_ хеш: String) -> ModelStepResponse {
+                            .init(schemaVersion: 1, invocationID: запрос.invocationID, inputSHA256: хеш,
+                                  provider: запрос.provider, status: "completed", output: .init(content: текст, finishReason: "stop"),
+                                  metrics: .init(inputBytes: запрос.messages.reduce(0) { $0 + $1.content.utf8.count }, outputBytes: текст.utf8.count))
+                        }
+                        guard let хеш = try? ModelStepJSON.inputSHA256(for: запрос),
+                              !очередь.завершитьВызов(ответ("чужой")),
+                              очередь.завершитьВызов(ответ(хеш)),
+                              !очередь.завершитьВызов(ответ(хеш)) else { return nil }
+                    }
+                }
+                guard очередь.начатьВызов() == nil,
+                      очередь.вызовНачат,
+                      очередь.ответХолста?.output.content == (доРазрешения ? nil : текст) else { return nil }
+                print("Вызов холста", шаг, доРазрешения ? "исход неизвестен" : "ответ сохранён")
             }
             завершено = очередь.пуста && сектор == конец
             return Data(count: 512)
@@ -482,8 +500,20 @@ struct ПроверкаСнимков {
                         guard (0..<3).map({ данные[повтор + 49 * $0] }) == [4, 2, 5] else { throw Сбой.повтор }
                     }
                     let блоков = 5 * число + 2 + (длина + 15) / 16 + (доРазрешения ? 3 : 0)
-                    guard длина > 0, конец + 49 == журнал + блоков * 49,
-                          страницы == (блоков * 49 + 4095) / 4096 else {
+                    let вызов = конец + 49
+                    guard вызов + 49 <= данные.count, данные[вызов] == 10 else { throw Сбой.снимок }
+                    var всего = блоков + 1
+                    if !доРазрешения {
+                        guard let ответ = stride(from: вызов + 49, through: данные.count - 49, by: 49).first(where: { данные[$0] == 11 })
+                        else { throw Сбой.снимок }
+                        let размер = данные.withUnsafeBytes { UInt64(littleEndian: $0.loadUnaligned(fromByteOffset: ответ + 9, as: UInt64.self)) }
+                        guard размер > 0, размер <= ModelStepJSON.maximumEnvelopeBytes else { throw Сбой.снимок }
+                        всего += (Int(размер) + 15) / 16 + 1
+                        guard ответ + 49 == журнал + всего * 49 else { throw Сбой.снимок }
+                    }
+                    guard длина > 0, вызов == журнал + блоков * 49,
+                          данные.count == журнал + ((всего * 49 + 4095) / 4096) * 4096,
+                          данные[(журнал + всего * 49)...].allSatisfy({ $0 == 0 }) else {
                         print("Ошибка размера запроса", длина, страницы, (конец - журнал) / 49)
                         throw Сбой.снимок
                     }
