@@ -21,7 +21,7 @@ codesign --sign - --entitlements "$source_dir/../vz.plist" "$output/vz"
 next="$(dirname "$graph")/следующая-сумма.fuma"
 recover="$(dirname "$graph")/восстановить-публикацию.fuma"
 slots="$(dirname "$graph")/сектор-кода.fuma"
-for expected in начало обрыв-начало обрыв-диск диск отказ-начало отказ-диск 10 11 расхождение; do
+for expected in начало обрыв-начало обрыв-диск диск отказ-начало отказ-диск пропуск 10 11 расхождение; do
     if [[ $expected == отказ-начало ]]; then
         sed 's/0,1,16,17/0,0,16,17/' "$slots" > "$output/занято.fuma"
         slots="$output/занято.fuma"
@@ -41,6 +41,9 @@ for expected in начало обрыв-начало обрыв-диск дис�
         if [[ $expected == отказ-диск ]]; then extra+=(-DFUMA_EXPECT_OCCUPIED); fi
         control=-DFUMA_CYCLE_EXPECTED=10
         extra+=(-DFUMA_CYCLE_DISK -DFUMA_BLK_FLUSH_REQUIRED)
+    elif [[ $expected == пропуск ]]; then
+        control=-DFUMA_CYCLE_EXPECTED=10
+        extra+=(-DFUMA_SKIP_PAGE)
     elif [[ $expected == расхождение ]]; then
         control=-DFUMA_CYCLE_EXPECTED=10
         guest_args+=(-DFUMA_BAD_LAST_COMPARE)
@@ -148,7 +151,11 @@ for expected in начало обрыв-начало обрыв-диск дис�
     fi
     status=0
     "$output/vz" --проверить-arm64 "$output/$expected.Image" > "$output/$expected.out" 2> "$output/$expected.err" || status=$?
-    if [[ $expected == 10 ]]; then
+    if [[ $expected == пропуск ]]; then
+        [[ $status == 0 ]]
+        printf 'FUMA:VZ:PSCI:OFF\n' | cmp - "$output/$expected.out"
+        echo 'Пропуск первой страницы отклонён до записи кода'
+    elif [[ $expected == 10 ]]; then
         [[ $status == 0 ]]
         printf 'FUMA:VZ:PSCI:OFF\n' | cmp - "$output/$expected.out"
         echo 'A(3)=5, B(5)=10, A(7)=9, 64 версии, 128 сравнений с FUMA, 128 повторных вызовов'

@@ -165,8 +165,14 @@
     adrp x19, .LversionA
     add x19, x19, :lo12:.LversionA
     mov x20, x19
+#ifdef FUMA_SKIP_PAGE
+    add x20, x20, #4096
+#endif
     mov w21, #2
     bl .LpublishVersion
+#ifdef FUMA_SKIP_PAGE
+    b .Lfailure
+#endif
     ldr x22, [x19]
     mov w0, #3
     blr x19
@@ -678,7 +684,20 @@
     movk x9, #0xd65f, lsl #48
     cmp x8, x9
     b.ne .Lfailure
-    ldr x8, [x20]
+    // Сверяем границы и выравнивание до чтения целевого адреса.
+    adrp x9, .LversionA
+    add x9, x9, :lo12:.LversionA
+    sub x8, x20, x9
+    cmp x8, #((.LversionsEnd - .LversionA) / 4096), lsl #12
+    b.hs .Lfailure
+    tst x8, #4095
+    b.ne .Lfailure
+    // При последовательном выпуске ненулевой предшественник обязателен.
+    cbz x8, 1f
+    sub x10, x20, #4096
+    ldr x10, [x10]
+    cbz x10, .LmissingPredecessor
+1:  ldr x8, [x20]
     cbnz x8, .Lfailure
     str x3, [x20]
     dc cvau, x20
@@ -687,6 +706,16 @@
     dsb ish
     isb
     ret x23
+.LmissingPredecessor:
+#ifdef FUMA_SKIP_PAGE
+    cmp x8, #4096
+    b.ne .Lfailure
+    ldr x10, [x20]
+    cbnz x10, .Lfailure
+    b .Lstop
+#else
+    b .Lfailure
+#endif
 
 .section .rodata.cases, "a"
 .Lprefix:
@@ -730,4 +759,5 @@
 .balign 4096
 .LversionA:
     .space 66 * 4096
+.LversionsEnd:
 .text
