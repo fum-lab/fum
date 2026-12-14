@@ -26,6 +26,9 @@ do {
 SWIFT
 swiftc -swift-version 6 -I "$modules" "$scratch/перевод.swift" "${link[@]}" -o "$scratch/перевод"
 "$scratch/перевод" "$definition" > "$scratch/Граф.swift"
+if [[ $# == 4 ]]; then
+    cp "$4" "$scratch/main.swift"
+else
 cat > "$scratch/main.swift" <<'SWIFT'
 import Foundation
 import FUMStructuringOperatorMemory
@@ -41,5 +44,6 @@ for input in inputs {
 }
 FileHandle.standardOutput.write(try JSONEncoder().encode(results))
 SWIFT
+fi
 swiftc -j 1 -swift-version 6 -strict-concurrency=complete -warnings-as-errors -I "$modules" \
     "$scratch/Граф.swift" "$scratch/main.swift" "${link[@]}" -o "$scratch/граф"

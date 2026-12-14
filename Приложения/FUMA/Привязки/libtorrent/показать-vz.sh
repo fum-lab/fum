@@ -16,26 +16,25 @@ mkdir -p "$app/Contents/"{MacOS,Resources}
 probe=${FUMA_A64_GRAPH_PROBE:-"$repo/Прототипы/память-структурирующих-операторов/.build/debug/FUMStructuringOperatorMemoryProbe"}
 graph="$repo/fuma/packages/видеопереход/определение.json"
 test -x "$probe"
+modules=$(dirname "$probe")
+translator="$repo/Приложения/FUMA/Операторы/Лингвистика/Транслитерация-строки/скомпилировать.sh"
+bash "$translator" "$modules" "$stage/movie" "$graph" "$dir/СверкаГрафа.swift"
 for ((i=0;i<12;i++)); do
     next=$(printf '{"число":12,"номер":%d}' "$i" |
-        "$probe" исполнить --определение "$graph" --вход текст |
-        jq -er '."результат"."значение"|fromjson|."следующий"')
+        "$stage/movie/граф" "$graph" кадр)
     test "$next" = "$(((i+1)%12))"
     printf '.byte %d\n' "$next"
 done > "$stage/frames.inc"
 xcrun swiftc -parse-as-library -swift-version 6 -strict-concurrency=complete -warnings-as-errors "$dir/ИмпортКадров.swift" -o "$stage/import"
 # Два младших бита задают формат, далее признаки заголовка и целостности.
-modules=$(dirname "$probe")
 operators="$repo/fuma/packages/обратная-связь"
 compile_decision() {
-    bash "$repo/Приложения/FUMA/Операторы/Лингвистика/Транслитерация-строки/скомпилировать.sh" \
-        "$modules" "$stage/$1" "$operators/$2.json"
+    bash "$translator" "$modules" "$stage/$1" "$operators/$2.json" "$dir/СверкаГрафа.swift"
 }
 check_decision() {
-    local actual compiled
-    actual=$("$probe" исполнить --определение "$operators/$2.json" --вход текст <<< "$3" | jq -er '."результат"."значение"')
-    compiled=$(jq -cn --arg data "$3" '[$data]' | "$stage/$1/граф" | jq -er '.[0]')
-    [[ $actual == "$compiled" && $actual == "$4" ]] || { echo "$2 $3: $actual / $compiled, ожидалось $4" >&2; exit 1; }
+    local actual
+    actual=$("$stage/$1/граф" "$operators/$2.json" <<< "$3")
+    [[ $actual == "$4" ]] || { echo "$2 $3: $actual, ожидалось $4" >&2; exit 1; }
     printf "$5" "$actual"
 }
 compile_decision admission допуск-снимка-редактора
@@ -51,18 +50,14 @@ for ((i=0;i<4;i++)); do
     check_decision recovery продолжение-поиска-снимка "[$((i&1)),$(((i>>1)&1))]" "${expected[i]}" '.byte %d\n'
 done >> "$stage/admission.inc"
 byte_table() {
-    local name=$1 graph_name=$2 label=$3 expected=$4 count=${5:-256} i=0 data
+    local name=$1 graph_name=$2 label=$3 expected=$4 count=${5:-256} i=0
     compile_decision "$name" "$graph_name"
-    jq -cn --argjson count "$count" 'range($count) | if $count == 256 then [.] else [.%256, (./256|floor)] end' > "$stage/$name.inputs"
-    jq -Rsc 'split("\n")[:-1]' "$stage/$name.inputs" | "$stage/$name/граф" | jq -er '.[]' > "$stage/$name.swift.values"
-    while IFS= read -r data; do
-        echo "$((expected))"
-        i=$((i+1))
-        "$probe" исполнить --определение "$operators/$graph_name.json" --вход текст <<< "$data" |
-            jq -er '."результат"."значение"' >> "$stage/$name.fuma.values"
-    done < "$stage/$name.inputs" > "$stage/$name.expected"
-    test "$i" = "$count"
-    cmp "$stage/$name.expected" "$stage/$name.swift.values"
+    for ((i=0;i<count;i++)); do
+        if [[ $count == 256 ]]; then printf '[%d]\n' "$i"
+        else printf '[%d,%d]\n' "$((i%256))" "$((i/256))"; fi
+    done > "$stage/$name.inputs"
+    "$stage/$name/граф" "$operators/$graph_name.json" < "$stage/$name.inputs" > "$stage/$name.fuma.values"
+    for ((i=0;i<count;i++)); do echo "$((expected))"; done > "$stage/$name.expected"
     cmp "$stage/$name.expected" "$stage/$name.fuma.values"
     echo "$label:" >> "$stage/admission.inc"
     sed 's/^/.byte /' "$stage/$name.fuma.values" >> "$stage/admission.inc"
@@ -127,7 +122,7 @@ for ((i=0;i<8;i++)); do
 done
 echo ']' >> "$table"
 echo 'let следующаяПозицияВвода: [UInt8] = [' >> "$table"
-sed 's/$/,/' "$stage/page.swift.values" >> "$table"
+sed 's/$/,/' "$stage/page.fuma.values" >> "$table"
 echo ']' >> "$table"
 compile_decision call переход-вызова-холста
 echo '// Сгенерировано из переход-вызова-холста.json.' >> "$table"
