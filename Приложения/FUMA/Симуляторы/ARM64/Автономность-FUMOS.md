@@ -16,6 +16,8 @@
 
 ## 2. Гарантии и расширение языка
 
+- [x] [Продолжение делегирования на FUMA](../../../../Журнал/sohranyatj-adresnoye-prostranstvo-fumos-na-ssd-20261214/отчёт.md#продолжение-делегирования-на-fuma) для групп по 32 и 16 страниц.
+
 - [x] [Два уровня делегирования](../../../../Журнал/sohranyatj-adresnoye-prostranstvo-fumos-na-ssd-20261214/отчёт.md#два-уровня-делегирования) при выпуске и восстановлении двух поколений кода в Apple VM.
 
 - [x] [Разделение по заявке на FUMA](../../../../Журнал/sohranyatj-adresnoye-prostranstvo-fumos-na-ssd-20261214/отчёт.md#разделение-по-заявке-на-fuma) при загрузке гостя, две области внутри 66 страниц.
@@ -72,6 +74,6 @@
 - [ ] Использовать внутренний цикл в основной FUMA.app с сохранением Git-памяти FUM.
 
 <!-- FUM-MD-RECENCY:BEGIN -->
-<!-- last-content-edit: 2026-12-15 01:08:04 MSK -->
-<!-- content-sha256: sha256:6b7d4d5c602f9e2a4341448d34cd93640d28b70a1ab24f1b7ffdf3a1e2839f63 -->
+<!-- last-content-edit: 2026-12-15 01:11:56 MSK -->
+<!-- content-sha256: sha256:4f9f102c40f352e67359d1264418c4e2f9d44c84cc5c0adea7efc6107de8abcc -->
 <!-- FUM-MD-RECENCY:END -->

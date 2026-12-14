@@ -24,14 +24,15 @@ slots="$(dirname "$graph")/сектор-кода.fuma"
 permit="$(dirname "$graph")/допуск-страницы.fuma"
 # Упаковываем только исполняемые графы. Обёртки операторов остаются на хосте.
 split="$(dirname "$graph")/разделить-страницы.fuma"
-for name in graph next recover slots permit split; do
+policy="$(dirname "$graph")/следующая-заявка.fuma"
+for name in graph next recover slots permit split policy; do
     plutil -extract шаги.0.аргументы.граф json -o "$output/$name.fuma" "${!name}"
     printf -v "$name" '%s' "$output/$name.fuma"
 done
-cp "$split" "$output/delegation.page"
+cat "$split" "$policy" > "$output/delegation.page"
 [[ $(wc -c < "$output/delegation.page") -le 4096 ]]
 truncate -s 4096 "$output/delegation.page"
-for expected in начало обрыв-начало обрыв-диск диск отказ-начало отказ-диск пропуск запрет 10 11 расхождение; do
+for expected in начало обрыв-начало обрыв-диск диск отказ-начало отказ-диск пропуск запрет глубина 10 11 расхождение; do
     if [[ $expected == отказ-начало ]]; then
         sed 's/0,1,16,17/0,0,16,17/' "$slots" > "$output/занято.fuma"
         slots="$output/занято.fuma"
@@ -45,12 +46,15 @@ for expected in начало обрыв-начало обрыв-диск дис�
     extra=()
     control=-DFUMA_CYCLE_EXPECTED="$expected"
     if [[ $expected == *диск || $expected == *начало ]]; then
-        extra+=("-DFUMA_SPLIT_SIZE=$(wc -c < "$split" | tr -d ' ')" "-DFUMA_PERMIT_SIZE=$(wc -c < "$permit" | tr -d ' ')" "-DFUMA_SLOT_SIZE=$(wc -c < "$slots" | tr -d ' ')" "-DFUMA_RECOVERY_SIZE=$(wc -c < "$recover" | tr -d ' ')" "-DFUMA_PROGRAM_CRC=$crc" "-DFUMA_TRANSLATOR_SIZE=$(wc -c < "$graph" | tr -d ' ')" "-DFUMA_NEXT_SIZE=$(wc -c < "$next" | tr -d ' ')")
+        extra+=("-DFUMA_POLICY_SIZE=$(wc -c < "$policy" | tr -d ' ')" "-DFUMA_SPLIT_SIZE=$(wc -c < "$split" | tr -d ' ')" "-DFUMA_PERMIT_SIZE=$(wc -c < "$permit" | tr -d ' ')" "-DFUMA_SLOT_SIZE=$(wc -c < "$slots" | tr -d ' ')" "-DFUMA_RECOVERY_SIZE=$(wc -c < "$recover" | tr -d ' ')" "-DFUMA_PROGRAM_CRC=$crc" "-DFUMA_TRANSLATOR_SIZE=$(wc -c < "$graph" | tr -d ' ')" "-DFUMA_NEXT_SIZE=$(wc -c < "$next" | tr -d ' ')")
         if [[ $expected == *начало ]]; then extra+=("-DFUMA_PERMIT=\"$permit\"" "-DFUMA_SLOTS=\"$slots\"" -DFUMA_SEED_PROGRAM "-DFUMA_RECOVERY=\"$recover\""); fi
         if [[ $expected == обрыв-* ]]; then extra+=(-DFUMA_BREAK_AFTER_DATA); fi
         if [[ $expected == отказ-диск ]]; then extra+=(-DFUMA_EXPECT_OCCUPIED); fi
         control=-DFUMA_CYCLE_EXPECTED=10
         extra+=(-DFUMA_CYCLE_DISK -DFUMA_BLK_FLUSH_REQUIRED)
+    elif [[ $expected == глубина ]]; then
+        control=-DFUMA_CYCLE_EXPECTED=10
+        extra+=(-DFUMA_GROUP_16)
     elif [[ $expected == запрет ]]; then
         control=-DFUMA_CYCLE_EXPECTED=10
         sed 's/],0,4]/],4,4]/' "$permit" > "$output/veto.fuma"
@@ -64,7 +68,7 @@ for expected in начало обрыв-начало обрыв-диск дис�
     fi
     # Восстанавливающий образ собирается без путей к графам.
     if [[ $expected != *диск ]]; then
-        extra+=("-DFUMA_SPLIT=\"$split\"" "-DFUMA_CYCLE_GRAPH=\"$graph\"" "-DFUMA_NEXT_SUM=\"$next\"")
+        extra+=("-DFUMA_POLICY=\"$policy\"" "-DFUMA_SPLIT=\"$split\"" "-DFUMA_CYCLE_GRAPH=\"$graph\"" "-DFUMA_NEXT_SUM=\"$next\"")
     fi
     if [[ $expected == запрет ]]; then
         extra+=("-DFUMA_PERMIT=\"$output/veto.fuma\"")
@@ -188,7 +192,8 @@ for expected in начало обрыв-начало обрыв-диск дис�
         printf 'FUMA:VZ:PSCI:OFF\n' | cmp - "$output/$expected.out"
         echo 'Проверены заявки 63 и 67 страниц, отказ 64 из 63 и вложенное разделение на 31 и 32'
         echo 'Отклонены смещения −4096, 270336, 4294967296, 8, пропуск страницы и выходы в обе соседние области'
-    elif [[ $expected == 10 ]]; then
+    elif [[ $expected == 10 || $expected == глубина ]]; then
+        if [[ $expected == глубина ]]; then echo "Проверка четырёх групп по 16 страниц"; fi
         [[ $status == 0 ]]
         printf 'FUMA:VZ:PSCI:OFF\n' | cmp - "$output/$expected.out"
         echo 'A(3)=5, B(5)=10, A(7)=9, 64 версии, 128 сравнений с FUMA, 128 повторных вызовов'

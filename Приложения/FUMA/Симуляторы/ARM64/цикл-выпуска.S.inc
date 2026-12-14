@@ -200,33 +200,64 @@
     adr x25, .LrootGrant
     adrp x26, .LinitialGrant
     add x26, x26, :lo12:.LinitialGrant
+    mov w24, wzr
+.LplanGrant:
+#ifdef FUMA_GROUP_16
+    mov w8, #16
+#else
+    mov w8, #32
+#endif
+    adrp x0, .Lpolicy
+    add x0, x0, :lo12:.Lpolicy
+    mov x1, #(.LpolicyEnd - .Lpolicy)
+    bl .LpairDecision
+    cbz w0, .LgrantsReady
+    cmp w24, #65
+    b.hs .Lfailure
+    mov w8, w0
 #ifdef FUMA_SKIP_PAGE
+    // Отдельная проба неравных областей и отказа до записи.
+    cbnz w24, 1f
     mov w8, #67
     bl .Ldelegate
     cbnz w0, .Lfailure
     mov w8, #63
-#else
-    mov w8, #64
-#endif
-    bl .Ldelegate
-    cmp w0, #2
-    b.lo .Lfailure
-    add x25, x26, #8
-    add x26, x26, #16
-#ifdef FUMA_SKIP_PAGE
-    // 64 помещается в корне, но превышает выданные 63 страницы.
-    mov w8, #64
+    b 2f
+1:  mov w8, #64
     bl .Ldelegate
     cbnz w0, .Lfailure
     ldp x9, x10, [x26]
     orr x9, x9, x10
     cbnz x9, .Lfailure
-#endif
     mov w8, #32
+2:
+#endif
     bl .Ldelegate
     cbz w0, .Lfailure
+    cbnz w24, 3f
+    cmp w0, #2
 #ifdef FUMA_SKIP_PAGE
-    cmp w0, #31
+    b.lo .Lfailure
+#else
+    b.ne .Lfailure
+#endif
+3:  add x25, x26, #8
+    add x26, x26, #16
+    add w24, w24, #1
+    b .LplanGrant
+.LgrantsReady:
+    cbz w24, .Lfailure
+#ifdef FUMA_GROUP_16
+    cmp w24, #4
+    b.ne .Lfailure
+#endif
+    adrp x26, .LgenerationGrants
+    add x26, x26, :lo12:.LgenerationGrants
+#ifdef FUMA_SKIP_PAGE
+    cmp w24, #2
+    b.ne .Lfailure
+    ldr w9, [x26, #4]
+    cmp w9, #34, lsl #12
     b.ne .Lfailure
     // Вложенные области [3,34) и [34,66) в страницах.
     mov x25, x26
@@ -304,9 +335,19 @@
     blr x19
     cmp w0, #9
     b.ne .Lfailure
+#ifdef FUMA_GROUP_16
+    adrp x9, .LgenerationGrants
+    add x9, x9, :lo12:.LgenerationGrants
+    ldr w10, [x9, #44]
+    cmp w10, #66, lsl #12
+    b.ne .Lfailure
+    ldr w10, [x9, #40]
+    cmp w10, #50, lsl #12
+    b.ne .Lfailure
+#endif
     // Предыдущая функция на единице определяет программу следующей страницы.
-    adrp x25, .LgenerationGrants
-    add x25, x25, :lo12:.LgenerationGrants
+    adrp x25, .LchainGrant
+    add x25, x25, :lo12:.LchainGrant
     ldr w9, [x25]
     add x20, x19, x9
     mov w21, wzr
@@ -906,8 +947,21 @@
     b.hs .Lfailure
     adrp x25, .LgenerationGrants
     add x25, x25, :lo12:.LgenerationGrants
-    lsr w9, w24, #5
-    add x25, x25, x9, lsl #3
+    // Если граф сразу остановился, действует вся область цепочки.
+    ldr w10, [x25, #4]
+    cbnz w10, 3f
+    sub x25, x25, #8
+    ret
+3:  ldr w9, [x25]
+    add x9, x9, x24, lsl #12
+1:  ldr w10, [x25, #4]
+    cmp x9, x10
+    b.lo 2f
+    ldr w10, [x25, #20]
+    add x25, x25, #16
+    cbnz w10, 1b
+    sub x25, x25, #8
+2:
     ret
 
 .balign 8
@@ -934,6 +988,10 @@
 1:  ret
 
 .LsplitPages:
+    adrp x0, .Lsplit
+    add x0, x0, :lo12:.Lsplit
+    mov x1, #(.LsplitEnd - .Lsplit)
+.LpairDecision:
     str x30, [sp, #-32]!
     add x2, sp, #31
     mov w9, #93
@@ -949,9 +1007,6 @@
     strb w9, [x2, #-1]!
     add x3, sp, #32
     sub x3, x3, x2
-    adrp x0, .Lsplit
-    add x0, x0, :lo12:.Lsplit
-    mov x1, #(.LsplitEnd - .Lsplit)
     bl .LrunGraph
     ldr x30, [sp], #32
 .LparseDecision:
@@ -1005,6 +1060,7 @@
     .incbin FUMA_PERMIT
     .zero 4096 - (. - .Lseed)
     .incbin FUMA_SPLIT
+    .incbin FUMA_POLICY
     .zero 8192 - (. - .Lseed)
 #endif
 .section .bss.probe, "aw", %nobits
@@ -1021,6 +1077,8 @@
     .space 4096 - (. - .LprogramFrame)
 .Lsplit: .space FUMA_SPLIT_SIZE
 .LsplitEnd:
+.Lpolicy: .space FUMA_POLICY_SIZE
+.LpolicyEnd:
     .space 8192 - (. - .LprogramFrame)
 #else
 .Ltranslator:
@@ -1035,12 +1093,15 @@
 .Lsplit:
     .incbin FUMA_SPLIT
 .LsplitEnd:
+.Lpolicy:
+    .incbin FUMA_POLICY
+.LpolicyEnd:
 #endif
 .section .bss.probe, "aw", %nobits
 .balign 8
 .LinitialGrant: .space 8
 .LchainGrant: .space 8
-.LgenerationGrants: .space 16
+.LgenerationGrants: .space 65 * 16
 .balign 4096
 .LversionA:
     .space 66 * 4096
