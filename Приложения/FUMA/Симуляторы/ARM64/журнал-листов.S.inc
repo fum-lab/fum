@@ -136,8 +136,7 @@
     ldr w14, [x20, #20]
     str wzr, [x20, #20]
     mov x0, x20
-    mov w1, #512
-    bl .Lcrc32Bytes
+    bl .LmediaSectorCRC
     cmp w0, w14
     cset w13, eq
     b .LmediaDecision
@@ -443,8 +442,7 @@
     str w21, [x11, #12]
     str wzr, [x11, #20]
     mov x0, x11
-    mov w1, #512
-    bl .Lcrc32Bytes
+    bl .LmediaSectorCRC
     str w0, [x11, #20]
     add x11, x11, #512
     add x21, x21, #1
@@ -487,6 +485,21 @@
 
     .balign 8
 #ifdef FUMA_MEDIA_EDITOR
+.LmediaSectorCRC:
+#ifndef FUMA_MEDIA_CRC_SOFTWARE
+    mrs x4, ID_AA64ISAR0_EL1
+    ubfx x4, x4, #16, #4
+    cmp x4, #1
+    b.eq .Lcrc32SectorHardware
+#ifdef FUMA_MEDIA_CRC_REQUIRED
+    b .Lstop
+#endif
+#endif
+    mov w1, #512
+    b .Lcrc32Bytes
+#ifndef FUMA_MEDIA_CRC_SOFTWARE
+#include "crc32-сектор.S.inc"
+#endif
 #include "crc32-байты.S.inc"
 .LmediaReadPage:
     adr x10, .Lrequest

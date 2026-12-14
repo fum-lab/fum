@@ -47,7 +47,13 @@ xcrun swiftc -parse-as-library -swift-version 6 -warnings-as-errors -D FUMA_MEDI
 "$stage/font" "$repo/Приложения/FUMA/Операторы/Шрифт/Ресурсы/Canada1500-Regular.ttf" "$stage/font.bin"
 cp "$graphs/canvas/transition.bin" "$stage/canvas/"
 cp "$graphs/seed.raw" "$stage/live.raw"
-assemble_editor_graphemes media "$stage" -DFUMA_MEDIA_EDITOR "-DFUMA_MEDIA_ADMISSION=\"$stage/admission.inc\"" "-DFUMA_MEDIA_TABLE=\"$stage/frames.inc\"" "-DFUMA_EDITOR_MP4=\"$video\"" \
+case ${FUMA_MEDIA_CRC:-auto} in
+    auto) crc_flag=-DFUMA_MEDIA_CRC_AUTO ;;
+    hardware) crc_flag=-DFUMA_MEDIA_CRC_REQUIRED ;;
+    software) crc_flag=-DFUMA_MEDIA_CRC_SOFTWARE ;;
+    *) echo 'FUMA_MEDIA_CRC допускает auto, hardware или software' >&2; exit 1 ;;
+esac
+assemble_editor_graphemes media "$stage" "$crc_flag" -DFUMA_MEDIA_EDITOR "-DFUMA_MEDIA_ADMISSION=\"$stage/admission.inc\"" "-DFUMA_MEDIA_TABLE=\"$stage/frames.inc\"" "-DFUMA_EDITOR_MP4=\"$video\"" \
     -DFUMA_VZ -DFUMA_VZ_PCI -DFUMA_EXPECTED_PCI=0x1042 -DFUMA_VZ_BLOCK -DFUMA_A64_INPUT_LF \
     -DFUMA_EXPECTED=11 -DFUMA_VZ_WRITE -DFUMA_A64_SHEET_JOURNAL -DFUMA_A64_HID_JOURNAL \
     -DFUMA_A64_HID_CHORD_JOURNAL -DFUMA_A64_SHEET_CHORD -DFUMA_A64_MIXED_JOURNAL \
