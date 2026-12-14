@@ -195,20 +195,40 @@ struct ПроверкаСнимков {
         guard try чтение.read(upToCount: 4096) == страница,
               try Data(contentsOf: старый) == страница else { throw Сбой.снимок }
         try чтение.close()
-        let носитель = try ДискРедактора(путьПереноса, единый: true)
-        let настройки = конфигурация(ресурсы, носитель)
-        var восстановлено = false
-        let устройство = ПробаVirtIO.медиа([ресурсы.appendingPathComponent("MacOS/import").path,
-            стенд.appendingPathComponent("перенос.mp4").path, стенд.appendingPathComponent("перенос.raw").path]) {
-            _, _, _, сектор, _, лист, _ in
-            восстановлено = сектор == 3 && лист.номер == 0 && лист.текст == "A"
-            return Data(count: 512)
+        enum Запуск: String, CaseIterable { case ввод, сверка, повтор }
+        for запуск in Запуск.allCases {
+            let новыйВвод = запуск == .ввод
+            let путь = try ОчередьВвода.дискОкна(стенд, ресурсы: ресурсы, хранилище: перенос)
+            guard путь == путьПереноса else { throw Сбой.снимок }
+            let носитель = try ДискРедактора(путь, единый: true)
+            var очередь = try ОчередьВвода(диск: путь, создать: false, единый: true)
+            guard очередь.пуста == (запуск != .сверка) else { throw Сбой.повтор }
+            let настройки = конфигурация(ресурсы, носитель)
+            var кадры = 0
+            let имя = стенд.appendingPathComponent(запуск.rawValue).path
+            let устройство = ПробаVirtIO.медиа([ресурсы.appendingPathComponent("MacOS/import").path,
+                имя + ".mp4", имя + ".raw"]) { _, _, _, сектор, заголовок, лист, _ in
+                let первый = новыйВвод && кадры == 0
+                guard сектор == (первый ? 3 : 5), лист.номер == 0,
+                      лист.текст == (первый ? "A" : "A\n") else { return nil }
+                кадры += 1
+                // После FLUSH пропускаем подтверждение. Следующий гость увидит старое намерение.
+                if новыйВвод && !первый { return Data(count: 512) }
+                guard очередь.подтвердитьГостя(сектор, заголовок: заголовок) else { return nil }
+                if первый {
+                    guard let событие = ОчередьВвода.возврат(код: 36, сдвиг: false),
+                          очередь.добавить(событие) else { return nil }
+                    return очередь.передатьСтраницу()
+                }
+                return Data(count: 512)
+            }
+            defer { withExtendedLifetime((устройство, носитель)) {} }
+            настройки.customVirtioDevices = [устройство.подключить()]
+            try await дождатьсяОстановки(настройки)
+            guard кадры == (новыйВвод ? 2 : 1), очередь.пуста == !новыйВвод,
+                  try Data(contentsOf: старый) == страница else { throw Сбой.снимок }
         }
-        defer { withExtendedLifetime((устройство, носитель)) {} }
-        настройки.customVirtioDevices = [устройство.подключить()]
-        try await дождатьсяОстановки(настройки)
-        guard восстановлено else { throw Сбой.снимок }
-        print("Перенос FUMAINP2 подтверждён")
+        print("Перенос FUMAINP2, Return без подтверждения и два холодных запуска проверены")
         try основа.write(to: старый)
         try FileManager.default.createDirectory(at: сеанс, withIntermediateDirectories: false)
         let диск = сеанс.appendingPathComponent("live.fumdisk")
