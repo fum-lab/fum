@@ -37,7 +37,7 @@
 .LsessionSpills: .word 0
 .LsessionPages: .word 2
 .LsessionAppendRange: .word 0, 0
-.LsessionEditor: .word 0
+.LsessionEditor: .word 0, 0
 #include "очередь-ввода.S.inc"
 .LsessionInherited:
     .word 0
@@ -588,15 +588,29 @@
     cmp w11, w0
     b.ne 1f
     cbnz w9, .LsessionBadAddress
-    // Граница пакета определяется длиной префикса второго поколения.
-    cbz w14, .LsessionBadAddress
-    tst w14, #15
-    b.ne .LsessionBadAddress
+    // На каждое принятое событие приходится 16 байт входа и 16 байт результата.
+    // Курсор входит в CRC каталога и публикуется вместе с новой страницей.
+    ldr w11, [x18, #184]
+    cmp w11, #128
+    b.hs .LsessionBadAddress
     ldr w0, [x18]
     cmp w0, #2
+    b.lo .LsessionBadAddress
+    b.eq .LeditorFirstBatch
+    cbz w11, .LsessionBadAddress
+    b .LeditorPending
+.LeditorFirstBatch:
+    cbnz w11, .LsessionBadAddress
+.LeditorPending:
+    subs w0, w14, w11, lsl #5
+    b.ls .LsessionBadAddress
+    tst w0, #15
     b.ne .LsessionBadAddress
-    adr x0, .LsessionEditor
-    str w14, [x0]
+    adr x10, .LsessionEditor
+    stp w0, w11, [x10]
+    add w11, w11, w0, lsr #4
+    str w11, [x18, #184]
+    adr x10, .Lsector
 1:
     ldr w11, [x18]
     cmp w11, #1
@@ -1131,7 +1145,9 @@
     // До первой записи в страницу проверяем весь пакет в буфере команды.
     mov x0, #0
 .LsessionEditorNext:
-    add x4, x16, x0
+    ldr w4, .LsessionEditor+4
+    add x4, x16, x4, lsl #5
+    add x4, x4, x0
     ldp x3, x2, [x4]
     cmp x3, #2
     b.ne .LsessionEditorReject
@@ -1155,6 +1171,8 @@
     adr x3, .LeditorPosition
     lsr x4, x0, #4
     ldrb w3, [x3, x4]
+    ldr w4, .LsessionEditor+4
+    add w3, w3, w4
     add x4, x12, x0
     stp x3, x2, [x4, #56]
     add x0, x0, #16

@@ -74,6 +74,7 @@ make_publication() {
         $d.="\0"x(($n-2)*4096);
         # Смещение 168 в каталоге хранит длину хвоста плюс один.
         my $suffix=$ARGV[2] eq "editor" ? join("",map { pack("Q<Q<",2,$_) } split /,/,($ARGV[4] // 84)) : "FUM\0\xff";
+        die if length($suffix)>456;
         my $tail=$n-1-$reserve;
         my $end=$used+length($suffix);
         if ($mode==6) {
@@ -196,6 +197,7 @@ make_third() {
         substr($c,0,8)=pack("V2",3,24);
         substr($c,28+4*$i,4)=pack("V",crc32($page));
         substr($c,168,4)=pack("V",$len+$size);
+        substr($c,184,4)=pack("V",$size/16) if $guest;
         substr($c,176,4)=pack("V",1<<($i-2));
         substr($d,1536,512)=$c.pack("V",crc32($c)) if $phase==3;
         open my $f,">:raw","$file.expected" or die;
@@ -316,7 +318,7 @@ if [[ ${4:-} == --редактор ]]; then
         verify_publication "$trial" "$phase" "$2" 1
     done
     # Скалярные позиции сохраняются и для нескольких кодов одной графемы.
-    for codes in 1055,1077,776,128578,126 "$(seq -s, 32 59)" 55295,57344,1114111; do
+    for codes in 1055,1077,776,128578,126 "$(seq 32 58 | paste -sd, -),1077" 55295,57344,1114111; do
         batch="$3/очередь-${codes%%,*}.raw"
         make_publication "$batch" 3 editor 21 "$codes" < "$3/очередь.raw"
         verify_publication "$batch" 3 "$2"
@@ -325,6 +327,7 @@ if [[ ${4:-} == --редактор ]]; then
             verify_publication "$batch.$phase" "$phase" "$2" 1
         done
     done
+    verify_editor_batches "$3" "$2"
     # При повторе запроса после публикации допускается только квитанция отказа.
     duplicate="$3/повтор-команды.raw"
     cp "$3/гость-3.raw" "$duplicate"
