@@ -1108,8 +1108,22 @@ struct ПроверкаСнимков {
         } catch let ошибка as CocoaError where ошибка.code == .fileReadCorruptFile {}
         let очистка = try FileHandle(forWritingTo: обрыв)
         try очистка.truncate(atOffset: UInt64(префикс.count))
-        try очистка.truncate(atOffset: UInt64((префикс.count + 4095) / 4096 * 4096))
+        let резерв = UInt64((префикс.count + 4095) / 4096 + 17) * 4096
+        try очистка.truncate(atOffset: резерв)
+        try очистка.seek(toOffset: резерв - 1)
+        try очистка.write(contentsOf: Data([1]))
         try очистка.close()
+        do {
+            _ = try ОчередьВвода.история(диск: обрыв, вызов: ответ.invocationID)
+            throw Сбой.повтор
+        } catch let ошибка as CocoaError where ошибка.code == .fileReadCorruptFile {}
+        let сброс = try FileHandle(forWritingTo: обрыв)
+        try сброс.seek(toOffset: резерв - 1)
+        try сброс.write(contentsOf: Data([0]))
+        try сброс.close()
+        guard try ОчередьВвода.история(диск: обрыв, вызов: ответ.invocationID) == .исходНеизвестен(запрос),
+              try Data(contentsOf: обрыв).count == Int(резерв) else { throw Сбой.повтор }
+        print("Адаптер Codex проверил резерв из 17 дополнительных страниц до последнего байта")
         очередь = try ОчередьВвода(диск: обрыв, единый: true)
         guard очередь.версияЖурнала == запуск, очередь.начатьВызов() == nil,
               очередь.добавить(событие) else { throw Сбой.повтор }

@@ -749,9 +749,20 @@ struct ОчередьВвода {
             резервКлавиши = nil
             if единый && блок.first == 0 {
                 let остаток = UInt64(сведения.st_size) - смещение - конец
-                guard остаток <= 4096, блок.allSatisfy({ $0 == 0 }),
-                      (try файл.readToEnd() ?? Data()).allSatisfy({ $0 == 0 }),
-                      (отметка?.конец ?? 0) <= конец else { throw CocoaError(.fileReadCorruptFile) }
+                // Запись резервирует страницы сразу для всего пакета. В предел входят
+                // фрагменты, завершение пакета, отмена предыдущего и выравнивание.
+                let блоков = (ModelStepJSON.maximumEnvelopeBytes + 15) / 16 + 2
+                guard остаток <= UInt64(блоков * 49 + 4095),
+                      остаток <= 4096 || отметка != nil,
+                      блок.allSatisfy({ $0 == 0 }), (отметка?.конец ?? 0) <= конец
+                else { throw CocoaError(.fileReadCorruptFile) }
+                var проверить = остаток - UInt64(блок.count)
+                while проверить > 0 {
+                    let объём = Int(min(проверить, 65536))
+                    guard let часть = try файл.read(upToCount: объём), часть.count == объём,
+                          часть.allSatisfy({ $0 == 0 }) else { throw CocoaError(.fileReadCorruptFile) }
+                    проверить -= UInt64(объём)
+                }
                 try файл.seek(toOffset: смещение + конец)
                 break
             }
