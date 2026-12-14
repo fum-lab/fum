@@ -30,9 +30,15 @@ for name in graph next recover slots permit split policy; do
     printf -v "$name" '%s' "$output/$name.fuma"
 done
 cat "$split" "$policy" > "$output/delegation.page"
-[[ $(wc -c < "$output/delegation.page") -le 4096 ]]
-truncate -s 4096 "$output/delegation.page"
-for expected in начало обрыв-начало обрыв-диск диск отказ-начало отказ-диск пропуск запрет глубина 10 11 расхождение; do
+[[ $(wc -c < "$output/delegation.page") -lt 4096 ]]
+truncate -s 4095 "$output/delegation.page"
+cp "$output/delegation.page" "$output/deep.page"
+printf '\020' >> "$output/deep.page"
+printf '\040' >> "$output/delegation.page"
+for page in "$output/deep.page" "$output/delegation.page"; do
+    [[ $(wc -c < "$page") -eq 4096 ]]
+done
+for expected in начало обрыв-начало обрыв-диск диск группы-начало отказ-начало отказ-диск пропуск запрет глубина 10 11 расхождение; do
     if [[ $expected == отказ-начало ]]; then
         sed 's/0,1,16,17/0,0,16,17/' "$slots" > "$output/занято.fuma"
         slots="$output/занято.fuma"
@@ -41,12 +47,14 @@ for expected in начало обрыв-начало обрыв-диск дис�
         cat "$graph" "$next" "$recover" "$slots" "$permit" > "$output/program.page"
         [[ $(wc -c < "$output/program.page") -le 4096 ]]
         truncate -s 4096 "$output/program.page"
+        deep_crc=$(cat "$output/program.page" "$output/deep.page" | gzip -cn | tail -c 8 | od -An -tu4 -N4 | tr -d '[:space:]')
         crc=$(cat "$output/program.page" "$output/delegation.page" | gzip -cn | tail -c 8 | od -An -tu4 -N4 | tr -d '[:space:]')
     fi
     extra=()
     control=-DFUMA_CYCLE_EXPECTED="$expected"
     if [[ $expected == *диск || $expected == *начало ]]; then
-        extra+=("-DFUMA_POLICY_SIZE=$(wc -c < "$policy" | tr -d ' ')" "-DFUMA_SPLIT_SIZE=$(wc -c < "$split" | tr -d ' ')" "-DFUMA_PERMIT_SIZE=$(wc -c < "$permit" | tr -d ' ')" "-DFUMA_SLOT_SIZE=$(wc -c < "$slots" | tr -d ' ')" "-DFUMA_RECOVERY_SIZE=$(wc -c < "$recover" | tr -d ' ')" "-DFUMA_PROGRAM_CRC=$crc" "-DFUMA_TRANSLATOR_SIZE=$(wc -c < "$graph" | tr -d ' ')" "-DFUMA_NEXT_SIZE=$(wc -c < "$next" | tr -d ' ')")
+        if [[ $expected == группы-начало ]]; then extra+=(-DFUMA_GROUP_16); fi
+        extra+=("-DFUMA_DEEP_CRC=$deep_crc" "-DFUMA_POLICY_SIZE=$(wc -c < "$policy" | tr -d ' ')" "-DFUMA_SPLIT_SIZE=$(wc -c < "$split" | tr -d ' ')" "-DFUMA_PERMIT_SIZE=$(wc -c < "$permit" | tr -d ' ')" "-DFUMA_SLOT_SIZE=$(wc -c < "$slots" | tr -d ' ')" "-DFUMA_RECOVERY_SIZE=$(wc -c < "$recover" | tr -d ' ')" "-DFUMA_PROGRAM_CRC=$crc" "-DFUMA_TRANSLATOR_SIZE=$(wc -c < "$graph" | tr -d ' ')" "-DFUMA_NEXT_SIZE=$(wc -c < "$next" | tr -d ' ')")
         if [[ $expected == *начало ]]; then extra+=("-DFUMA_PERMIT=\"$permit\"" "-DFUMA_SLOTS=\"$slots\"" -DFUMA_SEED_PROGRAM "-DFUMA_RECOVERY=\"$recover\""); fi
         if [[ $expected == обрыв-* ]]; then extra+=(-DFUMA_BREAK_AFTER_DATA); fi
         if [[ $expected == отказ-диск ]]; then extra+=(-DFUMA_EXPECT_OCCUPIED); fi
@@ -80,6 +88,21 @@ for expected in начало обрыв-начало обрыв-диск дис�
         "$control" -c "$source_dir/загрузка.S" -o "$output/vz-evaluator-boot.o"
     source "$output/link.sh"
     mv "$image" "$output/$expected.Image"
+    if [[ $expected == группы-начало ]]; then
+        deep="$output/deep.raw"
+        truncate -s 1m "$deep"
+        for boot in группы-начало диск диск; do
+            "$output/vz" --проверить-arm64 "$output/$boot.Image" "$deep" --запись > "$output/deep.out"
+            printf 'FUMA:VZ:PSCI:OFF\n' | cmp - "$output/deep.out"
+            dd if="$deep" bs=4096 skip=3 count=1 2>/dev/null | cmp - "$output/deep.page"
+            if [[ $boot == диск ]]; then
+                head -c 1024 "$deep" | cmp - "$output/expected.bin"
+                if [[ -e "$output/deep-full.raw" ]]; then cmp "$deep" "$output/deep-full.raw"; fi
+                cp "$deep" "$output/deep-full.raw"
+            fi
+        done
+        echo 'Общий образ восстановил четыре группы по 16 страниц без изменения диска'
+    fi
     if [[ $expected == *начало || $expected == обрыв-* ]]; then continue; fi
     if [[ $expected == отказ-диск ]]; then
         truncate -s 1m "$output/occupied.raw"
@@ -154,11 +177,13 @@ for expected in начало обрыв-начало обрыв-диск дис�
             printf 'FUMA:VZ:PSCI:OFF\n' | cmp - "$output/intent.out"
             cmp "$disk" "$output/intent.raw"
             echo "По намерению восстановлены $((start+32)) версии"
-            offsets=(496 4096 12288 0 1024 2048)
+            offsets=(496 4096 12288 16383 0 1024 2048)
             if [[ $start == 32 ]]; then offsets=(512 1536 2560); fi
             for offset in "${offsets[@]}"; do
                 cp "$disk" "$output/bad.raw"
-                if ((offset < 3072 && offset % 512 == 0)); then
+                if ((offset == 16383)); then
+                    printf '\020' | dd of="$output/bad.raw" bs=1 seek="$offset" conv=notrunc 2>/dev/null
+                elif ((offset < 3072 && offset % 512 == 0)); then
                     dd if=/dev/zero of="$output/bad.raw" bs=512 count=1 seek="$((offset/512))" conv=notrunc 2>/dev/null
                 else
                     printf '\001' | dd of="$output/bad.raw" bs=1 seek="$offset" conv=notrunc 2>/dev/null

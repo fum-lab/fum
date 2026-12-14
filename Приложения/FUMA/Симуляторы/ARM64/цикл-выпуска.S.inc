@@ -31,9 +31,19 @@
     mov x0, x22
     mov w1, #8192
     bl .Lcrc32Bytes
-    ldr w9, =FUMA_PROGRAM_CRC
-    cmp w0, w9
+    add x10, x22, #4096
+    ldrb w10, [x10, #4095]
+    cmp w10, #16
+    b.eq 1f
+    cmp w10, #32
     b.ne .Lfailure
+    ldr w9, =FUMA_PROGRAM_CRC
+    b 2f
+1:  ldr w9, =FUMA_DEEP_CRC
+2:  cmp w0, w9
+    b.ne .Lfailure
+    adr x9, .LverifiedCRC
+    str w0, [x9]
     adr x9, .Lavail
     ldrh w9, [x9, #2]
     cmp w9, #1
@@ -202,11 +212,8 @@
     add x26, x26, :lo12:.LinitialGrant
     mov w24, wzr
 .LplanGrant:
-#ifdef FUMA_GROUP_16
-    mov w8, #16
-#else
-    mov w8, #32
-#endif
+    adrp x8, .LgroupSize
+    ldrb w8, [x8, :lo12:.LgroupSize]
     adrp x0, .Lpolicy
     add x0, x0, :lo12:.Lpolicy
     mov x1, #(.LpolicyEnd - .Lpolicy)
@@ -247,10 +254,11 @@
     b .LplanGrant
 .LgrantsReady:
     cbz w24, .Lfailure
-#ifdef FUMA_GROUP_16
-    cmp w24, #4
+    adrp x9, .LgroupSize
+    ldrb w9, [x9, :lo12:.LgroupSize]
+    mul w10, w24, w9
+    cmp w10, #64
     b.ne .Lfailure
-#endif
     adrp x26, .LgenerationGrants
     add x26, x26, :lo12:.LgenerationGrants
 #ifdef FUMA_SKIP_PAGE
@@ -335,7 +343,10 @@
     blr x19
     cmp w0, #9
     b.ne .Lfailure
-#ifdef FUMA_GROUP_16
+    adrp x9, .LgroupSize
+    ldrb w9, [x9, :lo12:.LgroupSize]
+    cmp w9, #16
+    b.ne 1f
     adrp x9, .LgenerationGrants
     add x9, x9, :lo12:.LgenerationGrants
     ldr w10, [x9, #44]
@@ -344,7 +355,7 @@
     ldr w10, [x9, #40]
     cmp w10, #50, lsl #12
     b.ne .Lfailure
-#endif
+1:
     // Предыдущая функция на единице определяет программу следующей страницы.
     adrp x25, .LchainGrant
     add x25, x25, :lo12:.LchainGrant
@@ -519,6 +530,7 @@
 #ifdef FUMA_CYCLE_DISK
 .balign 8
 .LcycleIO: .zero 24
+.LverifiedCRC: .word 0
 .LrejectSlot:
 #ifdef FUMA_EXPECT_OCCUPIED
     // Контрольный образ подтверждает только отказ для пары (1, 0).
@@ -645,7 +657,7 @@
     adr x0, .Lsector
     lsl w1, w24, #4
     bl .Lcrc32Bytes
-    ldr w2, =FUMA_PROGRAM_CRC
+    ldr w2, .LverifiedCRC
     orr x2, x2, x0, lsl #32
     mov w3, w24
     mvn w4, w24
@@ -1061,7 +1073,12 @@
     .zero 4096 - (. - .Lseed)
     .incbin FUMA_SPLIT
     .incbin FUMA_POLICY
-    .zero 8192 - (. - .Lseed)
+    .zero 8191 - (. - .Lseed)
+#ifdef FUMA_GROUP_16
+    .byte 16
+#else
+    .byte 32
+#endif
 #endif
 .section .bss.probe, "aw", %nobits
 .balign 4096
@@ -1079,7 +1096,8 @@
 .LsplitEnd:
 .Lpolicy: .space FUMA_POLICY_SIZE
 .LpolicyEnd:
-    .space 8192 - (. - .LprogramFrame)
+    .space 8191 - (. - .LprogramFrame)
+.LgroupSize: .space 1
 #else
 .Ltranslator:
     .incbin FUMA_CYCLE_GRAPH
@@ -1096,6 +1114,12 @@
 .Lpolicy:
     .incbin FUMA_POLICY
 .LpolicyEnd:
+.LgroupSize:
+#ifdef FUMA_GROUP_16
+    .byte 16
+#else
+    .byte 32
+#endif
 #endif
 .section .bss.probe, "aw", %nobits
 .balign 8
