@@ -91,7 +91,7 @@ final class ДискРедактора {
         throw CocoaError(.fileReadCorruptFile)
     }
 
-    enum ЭтапЗамены { case до, после }
+    enum ЭтапЗамены { case подготовка(URL), до, после }
 
     // Повторная попытка под блокировками диска и каталога занимает тот же путь.
     private static let меткаРоста = "org.fum-lab.fumos.growth-v1"
@@ -132,16 +132,28 @@ final class ДискРедактора {
         let источник = try ключФайла(файл.fileDescriptor)
         let копия = путь.deletingLastPathComponent().appendingPathComponent(".fum-growth-" + источник)
         try освободитьКопию(копия, источник: источник)
-        try FileManager.default.copyItem(at: путь, to: копия)
-        var готов = false
-        defer { if !готов { unlink(копия.path) } }
-        let выход = try FileHandle(forUpdating: копия)
+        // До установки метки сбой не должен занимать рабочее имя в каталоге сеанса.
+        let каталог = try FileManager.default.url(for: .itemReplacementDirectory,
+                                                  in: .userDomainMask, appropriateFor: путь, create: true)
+        let подготовка = каталог.appendingPathComponent("growth.fumdisk")
+        defer {
+            unlink(подготовка.path)
+            rmdir(каталог.path)
+        }
+        try FileManager.default.copyItem(at: путь, to: подготовка)
+        наблюдать(.подготовка(подготовка))
+        let выход = try FileHandle(forUpdating: подготовка)
         let ключ = try ключФайла(выход.fileDescriptor)
         let метка = Data((источник + "/" + ключ).utf8)
         let код = метка.withUnsafeBytes {
             fsetxattr(выход.fileDescriptor, меткаРоста, $0.baseAddress, $0.count, 0, 0)
         }
         guard код == 0 else { throw CocoaError(.fileWriteUnknown) }
+        guard renamex_np(подготовка.path, копия.path, UInt32(RENAME_EXCL)) == 0 else {
+            throw POSIXError(POSIXErrorCode(rawValue: errno) ?? .EIO)
+        }
+        var готов = false
+        defer { if !готов { unlink(копия.path) } }
         try выход.truncate(atOffset: начало)
         try выход.seek(toOffset: новое)
         try файл.seek(toOffset: начало)

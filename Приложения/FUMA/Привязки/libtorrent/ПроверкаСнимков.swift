@@ -222,15 +222,35 @@ struct ПроверкаСнимков {
                         Set(try FileManager.default.contentsOfDirectory(atPath: каталогДиска.path))
                     }
                     let исходные = try состав()
-                    for (фаза, код) in [("до", Int32(74)), ("до", Int32(74)), ("после", Int32(75))] {
+                    var прерванная: URL?
+                    defer {
+                        if let файл = прерванная {
+                            unlink(файл.path)
+                            rmdir(файл.deletingLastPathComponent().path)
+                        }
+                    }
+                    for (фаза, код) in [("подготовка", Int32(76)), ("до", Int32(74)), ("до", Int32(74)), ("после", Int32(75))] {
                         let процесс = Process()
                         процесс.executableURL = Bundle.main.executableURL
                         процесс.arguments = ["--обрыв-замены", диск.path, фаза]
+                        let канал = Pipe()
+                        if код == 76 { процесс.standardOutput = канал }
                         try процесс.run()
                         процесс.waitUntilExit()
                         guard процесс.terminationReason == .exit, процесс.terminationStatus == код,
-                              try Data(contentsOf: диск, options: .alwaysMapped) == (фаза == "до" ? малый : после)
+                              try Data(contentsOf: диск, options: .alwaysMapped) == (фаза == "после" ? после : малый)
                         else { print("Ошибка обрыва замены", фаза, процесс.terminationStatus); throw Сбой.снимок }
+                        if код == 76 {
+                            let адрес = try канал.fileHandleForReading.readToEnd() ?? Data()
+                            let файл = URL(fileURLWithPath: String(decoding: адрес, as: UTF8.self))
+                            guard файл.lastPathComponent == "growth.fumdisk",
+                                  try Data(contentsOf: файл) == малый else {
+                                print("Ошибка подготовки, занято рабочее имя")
+                                throw Сбой.снимок
+                            }
+                            прерванная = файл
+                            guard try состав() == исходные else { throw Сбой.снимок }
+                        }
                         let имена = try состав()
                         let остаток = имена.subtracting(исходные)
                         print("Рост, обрыв", фаза, "rename", код, "временных копий", остаток.count)
@@ -578,6 +598,9 @@ struct ПроверкаСнимков {
             let путь = URL(fileURLWithPath: CommandLine.arguments[2])
             _ = try ДискРедактора(путь, единый: true) { этап in
                 switch (этап, CommandLine.arguments[3]) {
+                case (.подготовка(let копия), "подготовка"):
+                    FileHandle.standardOutput.write(Data(копия.path.utf8))
+                    _exit(76)
                 case (.до, "до"): _exit(74)
                 case (.после, "после"): _exit(75)
                 default: break
