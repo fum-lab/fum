@@ -1,26 +1,23 @@
 #ifdef FUMA_CYCLE_DISK
     bl .LreadOperand
     cbnz w0, .Lfailure
-    // Сначала проверяем страницу до включения MMU и запуска интерпретатора.
-    mov x0, #8
-    adrp x1, .LprogramFrame
-    add x1, x1, :lo12:.LprogramFrame
+    // Секторы 8–15 уже пришли в составе первого запроса VirtIO.
 #ifdef FUMA_SEED_PROGRAM
     adr x9, .Lsector
-    mov x10, #1152
+    mov x10, #(9216 / 8)
 1:  ldr x11, [x9], #8
     cbnz x11, .Lfailure
     subs x10, x10, #1
     b.ne 1b
-    ldr w2, =0xc71c0011 // CRC32 нулевой страницы.
-    bl .LpageFetch
-    mov x10, #512
-1:  subs x10, x10, #1
-    ldr x11, [x22, x10, lsl #3]
-    cbnz x11, .Lfailure
-    b.ne 1b
     adrp x0, .Lseed
     add x0, x0, :lo12:.Lseed
+#else
+    adr x0, .Lsector
+    add x0, x0, #4096
+#endif
+    // Отделяем проверяемую страницу от рабочего буфера устройства.
+    adrp x22, .LprogramFrame
+    add x22, x22, :lo12:.LprogramFrame
     mov x1, x22
     mov x2, #256
     bl .LpageCopyChunks
@@ -30,13 +27,15 @@
     ldr w9, =FUMA_PROGRAM_CRC
     cmp w0, w9
     b.ne .Lfailure
+    adr x9, .Lavail
+    ldrh w9, [x9, #2]
+    cmp w9, #1
+    b.ne .Lfailure
+#ifdef FUMA_SEED_PROGRAM
     mov x0, #8
     mov x1, x22
     mov w2, #4096
     bl .LpageWrite
-#else
-    ldr w2, =FUMA_PROGRAM_CRC
-    bl .LpageFetch
 #endif
     adr x9, .LcycleIO
     stp x27, x28, [x9]
@@ -459,15 +458,10 @@
     adr x1, .Lsector
     add x1, x1, x0, lsl #9
     ret x17
-    .set page_bytes, 4096
-    .set page_sectors, 8
 #include "запись-страницы-vz.S.inc"
-#include "чтение-страницы-vz.S.inc"
 #include "копирование-страницы-vz.S.inc"
 #include "crc32-байты.S.inc"
     .ltorg
-    .balign 16
-.LpageInput: .zero 512
 #endif
 
 // В eval_buffer: код JSON с 512, выражение с 2048, перед ним заголовок
