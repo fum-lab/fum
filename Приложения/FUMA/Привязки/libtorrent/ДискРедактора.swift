@@ -81,6 +81,7 @@ struct ОчередьВвода {
     private var журнал: FileHandle?
     private var цепь = Data()
     private var основа = Data()
+    private var началоПодтверждения = 0
     private var восстановить = false
     private var принятоРанее: UInt64 = 0
     private(set) var сбой = false
@@ -104,7 +105,17 @@ struct ОчередьВвода {
               сведения.st_nlink == 1, сведения.st_uid == geteuid(), сведения.st_mode & 0o077 == 0
         else { throw CocoaError(.fileReadCorruptFile) }
         while let блок = try файл.read(upToCount: 49), !блок.isEmpty {
-            guard блок.count == 49 else { throw CocoaError(.fileReadCorruptFile) }
+            if блок.count < 49 {
+                // Частичное подтверждение дописываем только после сверки с гостем.
+                let часть = Data([3] + Array(repeating: UInt8(0), count: 16))
+                let полная = часть + Data(SHA256.hash(data: цепь + часть))
+                guard ожидается, записи.count > 1, полная.starts(with: блок),
+                      try файл.offset() == UInt64(сведения.st_size) else {
+                    throw CocoaError(.fileReadCorruptFile)
+                }
+                началоПодтверждения = блок.count
+                break
+            }
             let сумма = Data(SHA256.hash(data: цепь + блок.prefix(17)))
             guard сумма == блок.suffix(32) else { throw CocoaError(.fileReadCorruptFile) }
             цепь = сумма
@@ -129,6 +140,10 @@ struct ОчередьВвода {
     }
 
     private mutating func сохранить(_ тип: UInt8, _ данные: Data) -> Bool {
+        if началоПодтверждения > 0 && тип != 3 {
+            if тип == 1 { сбой = true }
+            return false
+        }
         guard !сбой, данные.count == 16 else { return false }
         guard let журнал else { return true }
         do {
@@ -139,7 +154,11 @@ struct ОчередьВвода {
             } else {
                 let блок = Data([тип]) + данные
                 цепь = Data(SHA256.hash(data: цепь + блок))
-                try журнал.write(contentsOf: блок + цепь)
+                try журнал.write(contentsOf: (блок + цепь).dropFirst(началоПодтверждения))
+                if началоПодтверждения > 0 {
+                    try журнал.synchronize()
+                    началоПодтверждения = 0
+                }
             }
             if тип == 2 { try журнал.synchronize() }
             return true
