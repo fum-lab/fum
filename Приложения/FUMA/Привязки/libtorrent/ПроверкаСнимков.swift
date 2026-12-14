@@ -1027,8 +1027,10 @@ struct ПроверкаСнимков {
               очередь.отметитьЗапрос(.init(граница: 6, номер: 0, текст: "Проба холста"), провайдер: модель.provider),
               let подготовка = очередь.версияЖурнала,
               let работа = очередь.запустить(модель), очередь.запустить(модель) == nil,
-              let запуск = очередь.версияЖурнала,
-              очередь.добавить(событие) else { throw Сбой.повтор }
+              let запуск = очередь.версияЖурнала else { throw Сбой.повтор }
+        let обрыв = каталог.appendingPathComponent("обрыв.fumdisk")
+        try FileManager.default.copyItem(at: диск, to: обрыв)
+        guard очередь.добавить(событие) else { throw Сбой.повтор }
         let ответ = try await работа.value
         guard ответ.output.content == "Готово", очередь.завершитьВызов(ответ),
               очередь.передать() == событие, очередь.подтвердить(8, принято: 8),
@@ -1084,6 +1086,38 @@ struct ПроверкаСнимков {
         guard let место = до.range(of: подготовка)?.lowerBound, место >= 66,
               до[место - 66] == 9, let хвост = до.range(of: запуск)?.upperBound,
               хвост + 1 < до.count else { throw Сбой.повтор }
+        let фрагмент = Data([9]) + Data(repeating: 65, count: 16)
+        let запись = фрагмент + Data(SHA256.hash(data: запуск + фрагмент))
+        let файлОбрыва = try FileHandle(forWritingTo: обрыв)
+        try файлОбрыва.truncate(atOffset: UInt64((хвост + 49 + 4095) / 4096 * 4096))
+        try файлОбрыва.seek(toOffset: UInt64(хвост))
+        try файлОбрыва.write(contentsOf: запись)
+        try файлОбрыва.close()
+        let префикс = try Data(contentsOf: обрыв).prefix(хвост + 49)
+        // Цепочка корректна, но отметка отмены ссылается на другие фрагменты.
+        let ложная = Data([12]) + Data(repeating: 0, count: 16)
+        let подмена = ложная + Data(SHA256.hash(data: Data(запись.suffix(32)) + ложная))
+        let файлПодмены = try FileHandle(forWritingTo: обрыв)
+        try файлПодмены.seek(toOffset: UInt64(префикс.count))
+        try файлПодмены.write(contentsOf: подмена)
+        try файлПодмены.truncate(atOffset: UInt64((префикс.count + 49 + 4095) / 4096 * 4096))
+        try файлПодмены.close()
+        do {
+            _ = try ОчередьВвода.история(диск: обрыв, вызов: ответ.invocationID)
+            throw Сбой.повтор
+        } catch let ошибка as CocoaError where ошибка.code == .fileReadCorruptFile {}
+        let очистка = try FileHandle(forWritingTo: обрыв)
+        try очистка.truncate(atOffset: UInt64(префикс.count))
+        try очистка.truncate(atOffset: UInt64((префикс.count + 4095) / 4096 * 4096))
+        try очистка.close()
+        очередь = try ОчередьВвода(диск: обрыв, единый: true)
+        guard очередь.версияЖурнала == запуск, очередь.начатьВызов() == nil,
+              очередь.добавить(событие) else { throw Сбой.повтор }
+        очередь = ОчередьВвода()
+        guard try Data(contentsOf: обрыв).starts(with: префикс),
+              try ОчередьВвода.история(диск: обрыв, вызов: ответ.invocationID) == .исходНеизвестен(запрос)
+        else { throw Сбой.повтор }
+        print("Адаптер Codex пережил обрыв ответа без повтора и перезаписи")
         let неполная = Data(до[(место - 49)..<(место - 17)])
         do {
             _ = try ОчередьВвода.история(диск: диск, вызов: ответ.invocationID, версия: неполная)
