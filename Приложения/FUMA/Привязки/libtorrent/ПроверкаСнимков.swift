@@ -39,7 +39,9 @@ struct ПроверкаСнимков {
                                        события: [Data], принято: Int?) throws {
         let каталог = диск.deletingLastPathComponent().appendingPathComponent(UUID().uuidString)
         try FileManager.default.createDirectory(at: каталог, withIntermediateDirectories: false)
-        let проба = каталог.appendingPathComponent("группа.fumdisk")
+        let местный = каталог.appendingPathComponent("FUMOS")
+        try FileManager.default.createDirectory(at: местный, withIntermediateDirectories: false)
+        let проба = местный.appendingPathComponent("live.fumdisk")
         try ДискРедактора.создатьЕдиный(проба, основа: основа)
         var журнал = try ОчередьВвода(диск: проба, единый: true)
         guard журнал.подтвердить(адрес, принято: адрес), журнал.добавитьГруппу(события),
@@ -50,13 +52,29 @@ struct ПроверкаСнимков {
         try файл.write(contentsOf: блок)
         try файл.synchronize()
         try файл.close()
-        журнал = try ОчередьВвода(диск: проба, создать: false, единый: true)
+        let цель = каталог.appendingPathComponent("перенос")
+        let рабочий: URL
+        if принято == nil {
+            do {
+                _ = try ОчередьВвода.дискОкна(каталог, ресурсы: каталог, хранилище: цель)
+                print("Ошибка переноса повреждённой группы")
+                throw Сбой.снимок
+            } catch CocoaError.fileReadCorruptFile {}
+            guard !FileManager.default.fileExists(atPath: цель.path) else { throw Сбой.снимок }
+            рабочий = проба
+        } else {
+            рабочий = try ОчередьВвода.дискОкна(каталог, ресурсы: каталог, хранилище: цель)
+            guard рабочий == цель.appendingPathComponent("live.fumdisk"),
+                  FileManager.default.contentsEqual(atPath: проба.path, andPath: рабочий.path)
+            else { throw Сбой.снимок }
+        }
+        журнал = try ОчередьВвода(диск: рабочий, создать: false, единый: true)
         let конец = адрес + UInt64(2 * (принято ?? 4))
         guard !журнал.сверитьГруппу(сектор: конец + 2, принято: конец),
               журнал.сверитьГруппу(сектор: конец, принято: конец) == (принято != nil)
         else { throw Сбой.повтор }
         журнал = ОчередьВвода()
-        журнал = try ОчередьВвода(диск: проба, создать: false, единый: true)
+        журнал = try ОчередьВвода(диск: рабочий, создать: false, единый: true)
         if let принято {
             guard журнал.подтвердить(конец, принято: конец) else { throw Сбой.повтор }
             for i in принято..<4 {
