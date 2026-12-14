@@ -650,7 +650,7 @@ struct ОчередьВвода {
             guard сумма == блок.suffix(32) else { throw CocoaError(.fileReadCorruptFile) }
             конец += 49
             if let отметка, конец == отметка.конец {
-                guard блок[0] == 2 || блок[0] == 5 || (единый && блок[0] == 1),
+                guard блок[0] == 2 || блок[0] == 5 || (единый && (блок[0] == 1 || блок[0] == 8)),
                       сумма == отметка.сумма else { throw CocoaError(.fileReadCorruptFile) }
             }
             цепь = сумма
@@ -663,6 +663,12 @@ struct ОчередьВвода {
             }
             намерение = nil
             switch блок[0] {
+            case 8:
+                let адрес = данные.withUnsafeBytes { UInt64(littleEndian: $0.loadUnaligned(as: UInt64.self)) }
+                guard единый, !ожидается, пуста, адрес == принятоРанее, адрес == граница,
+                      адрес > границаЗапроса, данные[8] < 7, данные.dropFirst(9).allSatisfy({ $0 == 0 })
+                else { throw CocoaError(.fileReadCorruptFile) }
+                границаЗапроса = адрес
             case 7:
                 guard единый else { throw CocoaError(.fileReadCorruptFile) }
                 резервКлавиши = данные
@@ -789,7 +795,7 @@ struct ОчередьВвода {
                 }
             }
             // Событие должно пережить выход ещё до первого запроса гостя.
-            if тип == 2 || (тип == 1 && смещение != 0) {
+            if тип == 2 || тип == 8 || (тип == 1 && смещение != 0) {
                 let конец = try журнал.offset() - смещение
                 var блок = withUnsafeBytes(of: конец.littleEndian) { Data($0) } + цепь
                 if тип == 1 { блок.append(данные) }
@@ -886,6 +892,20 @@ struct ОчередьВвода {
         }
         остатокСтраницы -= 1
         return ответ
+    }
+
+    // Ссылка на принятую пару листов. Подготовка не подтверждает внешний вызов.
+    private(set) var границаЗапроса: UInt64 = 0
+
+    @available(macOS 27.0, *)
+    mutating func отметитьЗапрос(_ лист: ПробаVirtIO.ЛистГостя) -> Bool {
+        guard смещение != 0, !восстановить, !ожидается, пуста,
+              лист.граница == принятоРанее, лист.граница == граница,
+              лист.граница > границаЗапроса, лист.номер < 7, !лист.текст.isEmpty else { return false }
+        let ссылка = [лист.граница.littleEndian, UInt64(лист.номер).littleEndian].withUnsafeBytes { Data($0) }
+        guard сохранить(8, ссылка) else { return false }
+        границаЗапроса = лист.граница
+        return true
     }
 
     private mutating func записатьНамерение(_ сектор: UInt64) -> Bool {
