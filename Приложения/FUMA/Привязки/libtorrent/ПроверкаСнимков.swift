@@ -361,20 +361,28 @@ struct ПроверкаСнимков {
 
     private static let длинныйВвод = Array("ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuv".utf8)
 
-    static func проверитьТактГрупп(_ каталог: URL, _ ресурсы: URL, группировать: Bool) async throws -> Data {
-        let стенд = каталог.appendingPathComponent(группировать ? "такт-групп" : "такт-одиночный")
+    static func проверитьТактГрупп(_ каталог: URL, _ ресурсы: URL, группировать: Bool, поОдной: Bool = false) async throws -> Data {
+        let имяРежима = группировать ? "такт-групп" : "такт-одиночный"
+        let стенд = каталог.appendingPathComponent(имяРежима + (поОдной ? "-по-одной" : ""))
         try FileManager.default.createDirectory(at: стенд, withIntermediateDirectories: false)
         let диск = стенд.appendingPathComponent("группы.fumdisk")
         try ДискРедактора.создатьЕдиный(диск, основа: Data(contentsOf: каталог.appendingPathComponent("live.raw")))
         let носитель = try ДискРедактора(диск, единый: true)
         var очередь = try ОчередьВвода(диск: диск, единый: true)
         defer { очередь = ОчередьВвода() }
-        for i in 0..<257 {
+        let вход = (0..<257).map { i in
             var запись = Data(count: 16)
             запись[0] = i.isMultiple(of: 2) ? 2 : 5
             запись[8] = i.isMultiple(of: 2) ? 88 : 42
-            guard очередь.добавить(запись) else { throw Сбой.снимок }
+            return запись
         }
+        if !поОдной {
+            for запись in вход {
+                guard очередь.добавить(запись) else { throw Сбой.снимок }
+            }
+        }
+        var задержки = [UInt64]()
+        var стартКлавиши: UInt64 = 0
         let настройки = конфигурация(ресурсы, носитель)
         let имя = стенд.appendingPathComponent("ввод").path
         var событий = 0, групп = 0, страниц = 0, ожидаемый = 0
@@ -385,15 +393,25 @@ struct ПроверкаСнимков {
             if событий == 0 { начало = DispatchTime.now().uptimeNanoseconds }
             guard кадр == ожидаемый, сектор == UInt64(2 + 2 * событий),
                   очередь.подтвердитьГостя(сектор, заголовок: заголовок) else { return nil }
+            let подтверждение = DispatchTime.now().uptimeNanoseconds
+            if поОдной && событий > 0 {
+                guard очередь.пуста, стартКлавиши > 0, лист.текст == (событий.isMultiple(of: 2) ? "" : "X")
+                else { return nil }
+                задержки.append(подтверждение - стартКлавиши)
+            }
             if событий == 257 {
-                конец = DispatchTime.now().uptimeNanoseconds
+                конец = подтверждение
                 готово = очередь.пуста && лист.текст == "X"
                 return Data(count: 512)
             }
+            if поОдной {
+                стартКлавиши = DispatchTime.now().uptimeNanoseconds
+                guard очередь.добавить(вход[событий]) else { return nil }
+            }
             guard var пакет = очередь.передатьСтраницу(группировать: группировать) else { return nil }
             let n = Int(пакет[4]) + 1
-            guard n == (!группировать ? 1 : событий == 0 ? 3 : событий >= 255 ? 1 : 4),
-                  (пакет.count == 4608) == (событий == 0 || событий == 256) else { return nil }
+            guard n == (поОдной || !группировать ? 1 : событий == 0 ? 3 : событий >= 255 ? 1 : 4),
+                  (пакет.count == 4608) == (поОдной || событий == 0 || событий == 256) else { return nil }
             if пакет.count == 4608 { страниц += 1 }
             // Один и тот же поток видеотактов для обоих вариантов выдачи.
             if событий % 8 == 3 || событий == 256 { ожидаемый = (ожидаемый + 1) % 12 }
@@ -406,12 +424,18 @@ struct ПроверкаСнимков {
         настройки.customVirtioDevices = [устройство.подключить()]
         try await дождатьсяОстановки(настройки)
         var сведения = stat()
-        guard готово, групп == (группировать ? 66 : 257), страниц == 2, конец > начало,
+        guard готово, групп == (группировать && !поОдной ? 66 : 257), страниц == (поОдной ? 257 : 2), конец > начало,
               stat(диск.path, &сведения) == 0 else { throw Сбой.повтор }
         let образ = try Data(contentsOf: диск, options: .alwaysMapped)
         let граница = 1024 + событий * 1024
         guard образ.count >= граница + 1024, образ[граница..<(граница + 1024)].allSatisfy({ $0 == 0 })
         else { throw Сбой.снимок }
+        if поОдной {
+            guard задержки.count == вход.count else { throw Сбой.повтор }
+            задержки.sort()
+            print("Клавиша VirtIO группировка", группировать, "нс p50", задержки[128],
+                  "p95", задержки[244], "max", задержки[256])
+        }
         print("Такт групп VirtIO", событий, групп, страниц, "нс", конец - начало,
               "длина", сведения.st_size, "выделено", сведения.st_blocks * 512)
         return Data(образ[1024..<граница])
@@ -1551,6 +1575,10 @@ struct ПроверкаСнимков {
         guard одиночные == групповые else {
             print("Ошибка совпадения пар VirtIO", zip(одиночные, групповые).prefix(while: { $0 == $1 }).count)
             throw Сбой.повтор
+        }
+        for режим in [true, false] {
+            let поОдной = try await проверитьТактГрупп(каталог, ресурсы, группировать: режим, поОдной: true)
+            guard поОдной == одиночные else { throw Сбой.повтор }
         }
         print("Совпадение пар VirtIO", групповые.count)
         for префикс in 0..<3 {
