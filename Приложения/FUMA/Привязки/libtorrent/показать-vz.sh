@@ -65,6 +65,7 @@ byte_table() {
     echo "$label:" >> "$stage/admission.inc"
     sed 's/^/.byte /' "$stage/$name.fuma.values" >> "$stage/admission.inc"
 }
+byte_table enter действие-возврата .LmediaReturnAction 'i%256==0 ? 1 : (i%256==1 ? 2+i/256 : 0)' 512
 byte_table tick такт-видеоперехода .LmediaTick 'i==0 ? 2 : (i==1 ? 1 : 0)'
 byte_table page позиция-страницы-ввода .LmediaInputNext '(i+1)%256'
 byte_table frame допуск-кадра-снимка .LmediaFrameAdmission 'i<12'

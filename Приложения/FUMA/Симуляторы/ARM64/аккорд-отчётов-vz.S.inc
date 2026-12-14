@@ -212,20 +212,26 @@
 .LmediaReturn:
     cbnz w24, .Lfailure
     ldr x9, [x20], #8
-    cbnz x9, .LmediaNewSheet
+    cmp x9, #255
+    b.hi .Lstop
+    ldp x0, x1, [x19]
+    ldr x2, [x19, #16]
+    ldrb w10, [x19, #SHEET_EXTENDED_OFFSET]
+    cmp x1, #CANVAS_SHEET_LIMIT
+    cset w11, hs
+    orr w10, w10, w11
+    add x9, x9, x10, lsl #8
+    adr x10, .LmediaReturnAction
+    ldrb w9, [x10, x9]
+    // 0 — отказ, 1 — строка, 2 — лист, 3 — лист в новой группе.
+    cbz w9, .Lstop
+    cmp w9, #2
+    b.eq .LmediaAddSheet
+    b.hi .LmediaRollSheets
     mov w9, #10
     mov w17, #1
     bl .LinsertSheetUTF8
     b .LwindowChordNext
-.LmediaNewSheet:
-    cmp x9, #1
-    b.ne .Lfailure
-    ldp x0, x1, [x19]
-    ldr x2, [x19, #16]
-    ldrb w9, [x19, #SHEET_EXTENDED_OFFSET]
-    cbnz w9, .LmediaRollSheets
-    cmp x1, #CANVAS_SHEET_LIMIT
-    b.lo .LmediaAddSheet
 .LmediaRollSheets:
     // Предыдущий снимок уже опубликован в журнале. Начинаем следующую группу.
     add x9, x19, #24
