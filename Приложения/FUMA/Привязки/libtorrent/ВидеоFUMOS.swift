@@ -29,6 +29,7 @@ final class ВидеоFUMOS: NSObject, NSApplicationDelegate, NSWindowDelegate {
     private var временныйКаталог: URL?
     private var адаптер: ПробаVirtIO?
     private var окно: NSWindow?
+    private var носитель: ДискРедактора?
     private var машина: VZVirtualMachine?
 
     static func main() {
@@ -94,8 +95,9 @@ final class ВидеоFUMOS: NSObject, NSApplicationDelegate, NSWindowDelegate {
         let пути = [импорт.path, каталог.appendingPathComponent("guest.mp4").path,
                     каталог.appendingPathComponent("video.raw").path]
         let диск = Bundle.main.bundleURL.deletingLastPathComponent().appendingPathComponent("live.raw")
-        let файл = try VZDiskImageStorageDeviceAttachment(url: диск, readOnly: false, cachingMode: .automatic, synchronizationMode: .full)
-        конфигурация.storageDevices = [VZVirtioBlockDeviceConfiguration(attachment: файл)]
+        let файл = try ДискРедактора(диск)
+        носитель = файл
+        конфигурация.storageDevices = [файл.устройство]
         let экран = VZVirtioGraphicsDeviceConfiguration()
         экран.scanouts = [VZVirtioGraphicsScanoutConfiguration(widthInPixels: 640, heightInPixels: 480)]
         конфигурация.graphicsDevices = [экран]

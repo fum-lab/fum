@@ -56,7 +56,38 @@
     mov x21, #2
 .LsheetFindFree:
     cmp x20, x25
+#ifdef FUMA_MEDIA_EDITOR
+    b.lo .LsheetInspectSlot
+    // Переносим последний снимок перед буфером следующей страницы.
+    sub x10, x25, #512
+    adr x11, .LmediaPrevious
+    mov x12, #512
+1:  subs x12, x12, #8
+    ldr x13, [x10, x12]
+    str x13, [x11, x12]
+    b.ne 1b
+    adr x20, .LmediaPage
+    add x25, x20, #4096
+    adr x10, .Lrequest
+    str x21, [x10, #8]
+    adr x10, .Ldesc
+    str x20, [x10, #16]
+    adr x10, .LrequestStatus
+    mov w11, #255
+    strb w11, [x10]
+    mov x9, x27
+    mov x16, x28
+    adr x10, .Lavail
+    ldrh w12, [x10, #2]
+    add w12, w12, #1
+    uxth w12, w12
+    mov w13, #4097
+    bl .LsubmitBlock
+    cbnz w0, .Lfailure
+.LsheetInspectSlot:
+#else
     b.hs .Lfailure
+#endif
     ldr x10, [x20, #8]
     cbz x10, .LsheetCheckTail
     add x20, x20, #512
@@ -300,6 +331,12 @@
     b .Lstop
 
     .balign 8
+#ifdef FUMA_MEDIA_EDITOR
+.LmediaPrevious:
+    .zero 512
+.LmediaPage:
+    .zero 4096
+#endif
 .LinputDiskContext:
     .zero 32
 .LinputGraphicsContext:

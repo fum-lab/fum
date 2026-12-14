@@ -1,4 +1,4 @@
-#if defined(FUMA_TIMER_SAVE) || defined(FUMA_VZ_PAGE_PROBE) || defined(FUMA_A64_UCD_DISK_WRITE) || defined(FUMA_VZ_INPUT_SNAPSHOT)
+#if defined(FUMA_TIMER_SAVE) || defined(FUMA_VZ_PAGE_PROBE) || defined(FUMA_A64_UCD_DISK_WRITE) || defined(FUMA_VZ_INPUT_SNAPSHOT) || defined(FUMA_MEDIA_EDITOR)
 #define FUMA_BLK_FLUSH_REQUIRED
 #endif
 // Один запрос VirtIO Block. Транспорт задаёт регистры, формат очереди общий.
@@ -139,7 +139,18 @@
     str w10, [x9]
     ldr w11, [x9, #4]
     tbz w11, #0, .LblockError
+#ifdef FUMA_MEDIA_EDITOR
+    cmp x6, #2
+    b.ne .LmediaBlockFeatures
+    str wzr, [x9, #8]
+    str wzr, [x9, #0xc]
+    b .LmediaFeaturesReady
+.LmediaBlockFeatures:
+#endif
     block_features_low 0, 4, 8, 0xc
+#ifdef FUMA_MEDIA_EDITOR
+.LmediaFeaturesReady:
+#endif
     str w10, [x9, #8]
     str w10, [x9, #0xc]
     mov w10, #11

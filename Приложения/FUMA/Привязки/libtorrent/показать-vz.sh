@@ -1,5 +1,6 @@
 #!/bin/bash
 set -euo pipefail
+umask 077
 dir=$(cd "$(dirname "$0")" && pwd -P)
 arm="$dir/../../Симуляторы/ARM64"
 repo=$(cd "$dir/../../../.." && pwd -P)
@@ -49,7 +50,7 @@ if [[ ${FUMA_COMPARE_VIDEO:-0} == 1 ]]; then
 fi
 cp "$stage/import" "$app/Contents/MacOS/import"
 xcrun swiftc -parse-as-library -swift-version 6 -strict-concurrency=complete -warnings-as-errors \
-    -D FUMA_MEDIA_WINDOW "$arm/../VZ/Машина.swift" "$dir/ВидеоFUMOS.swift" -o "$app/Contents/MacOS/FUMA"
+    -D FUMA_MEDIA_WINDOW "$arm/../VZ/Машина.swift" "$dir/ДискРедактора.swift" "$dir/ВидеоFUMOS.swift" -o "$app/Contents/MacOS/FUMA"
 plutil -create xml1 "$app/Contents/Info.plist"
 plutil -insert CFBundleExecutable -string FUMA "$app/Contents/Info.plist"
 plutil -insert CFBundleName -string FUMA "$app/Contents/Info.plist"
@@ -57,5 +58,14 @@ plutil -insert CFBundlePackageType -string APPL "$app/Contents/Info.plist"
 plutil -insert CFBundleIdentifier -string org.fum-lab.fuma.vz.video "$app/Contents/Info.plist"
 codesign --force --sign - --entitlements "$arm/../vz.plist" "$app"
 codesign --verify --strict "$app"
+if [[ ${FUMA_CHECK_SNAPSHOTS:-0} == 1 ]]; then
+    mkdir "$stage/snapshots"
+    cp "$stage/live.raw" "$stage/snapshots/live.raw"
+    xcrun swiftc -parse-as-library -swift-version 6 -strict-concurrency=complete -warnings-as-errors \
+        -D FUMA_MEDIA_WINDOW "$arm/../VZ/Машина.swift" "$dir/ДискРедактора.swift" \
+        "$dir/ПроверкаСнимков.swift" -o "$stage/check"
+    codesign --sign - --entitlements "$arm/../vz.plist" "$stage/check"
+    "$stage/check" "$stage/snapshots" "$app/Contents"
+fi
 echo "$app"
 if [[ ${FUMA_BUILD_ONLY:-0} != 1 ]]; then open "$app"; fi
