@@ -55,6 +55,8 @@
     add x25, x19, #4096
     mov x21, #2
 #ifdef FUMA_MEDIA_EDITOR
+    adr x10, .LmediaNext
+    str x21, [x10]
     sub x20, x20, #512
     sub x21, x21, #1
     b .LmediaRemember
@@ -63,6 +65,12 @@
     cmp x20, x25
 #ifdef FUMA_MEDIA_EDITOR
     b.lo .LsheetInspectSlot
+    // Ищем не менее 16 нулевых секторов подряд до границы страницы.
+    adr x10, .LmediaNext
+    ldr x11, [x10]
+    sub x12, x21, x11
+    cmp x12, #16
+    b.hs .LmediaTail
     adr x20, .LmediaPage
     add x25, x20, #4096
     bl .LmediaReadPage
@@ -74,8 +82,12 @@
     ldr x11, [x20, x10]
     cbnz x11, .LmediaOccupied
     b.ne 1b
-    b .LsheetCheckTail
+    b .LmediaSkip
 .LmediaOccupied:
+    // Повреждённая запись тоже занимает место. Нулевые разрывы не заполняем.
+    adr x10, .LmediaNext
+    add x11, x21, #1
+    str x11, [x10]
     ldr w10, [x20, #4]
     cbz w10, .LmediaLegacy
     lsr x11, x21, #32
@@ -121,6 +133,11 @@
     add x20, x20, #512
     add x21, x21, #1
     b .LsheetFindFree
+#ifdef FUMA_MEDIA_EDITOR
+.LmediaTail:
+    mov x21, x11
+    adr x20, .LmediaPrevious
+#else
 .LsheetCheckTail:
     mov x10, x20
 .LsheetTailWord:
@@ -129,9 +146,6 @@
     cmp x10, x25
     b.lo .LsheetTailWord
 
-#ifdef FUMA_MEDIA_EDITOR
-    adr x20, .LmediaPrevious
-#else
     sub x20, x20, #512
 #endif
     ldp x0, x1, [x20]
@@ -439,6 +453,8 @@
     mov w13, #4097
     b .LsubmitBlock
     .balign 8
+.LmediaNext:
+    .quad 0
 .LmediaPrevious:
     .zero 512
 .LmediaPage:

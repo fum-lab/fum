@@ -88,6 +88,21 @@ struct ПроверкаСнимков {
             throw Сбой.снимок
         } catch CocoaError.fileReadCorruptFile {}
         guard try Data(contentsOf: обрыв) == повреждение else { throw Сбой.снимок }
+        // Последний сектор свободен, но двух страниц для поиска конца уже нет.
+        let край = каталог.appendingPathComponent("край.raw")
+        try Data().write(to: край, options: .withoutOverwriting)
+        let размер = выдачаРедактора[1]
+        let файлКрая = try FileHandle(forUpdating: край)
+        try файлКрая.truncate(atOffset: размер)
+        try файлКрая.seek(toOffset: размер - 8192)
+        try файлКрая.write(contentsOf: Data([1]))
+        try файлКрая.close()
+        _ = try ДискРедактора(край)
+        let проверка = try FileHandle(forReadingFrom: край)
+        guard try проверка.seekToEnd() == размер * 2 else { throw Сбой.снимок }
+        try проверка.seek(toOffset: размер - 8192)
+        guard try проверка.read(upToCount: 1) == Data([1]) else { throw Сбой.снимок }
+        try проверка.close()
         var прошлыйКадр: Data?
         let ввод = 18
         var пропущено = 0
@@ -109,6 +124,14 @@ struct ПроверкаСнимков {
                 пропущено += 1
             }
             if шаг == 17 {
+                // На тестовом диске теряем одиночный сектор, конец страницы и целую страницу.
+                let порча = try FileHandle(forUpdating: диск)
+                for диапазон in [5..<6, 15..<16, 32..<40] {
+                    try порча.seek(toOffset: UInt64(диапазон.lowerBound * 512))
+                    try порча.write(contentsOf: Data(repeating: 0, count: диапазон.count * 512))
+                }
+                try порча.synchronize()
+                try порча.close()
                 // На копии диска имитируем повтор сектора и обрывы через границу страницы.
                 let файл = try FileHandle(forUpdating: диск)
                 try файл.seek(toOffset: UInt64((1 + записано + пропущено) * 512))

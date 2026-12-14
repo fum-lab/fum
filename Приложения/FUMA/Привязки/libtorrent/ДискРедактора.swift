@@ -14,8 +14,10 @@ final class ДискРедактора {
               сведения.st_nlink == 1, сведения.st_size >= 4096, сведения.st_size % 4096 == 0
         else { throw CocoaError(.fileReadCorruptFile) }
         let размер = UInt64(сведения.st_size)
-        try файл.seek(toOffset: размер - 512)
-        guard let хвост = try файл.read(upToCount: 512), хвост.count == 512 else {
+        // Для поиска конца журнала гостю нужны две свободные страницы.
+        let длина = min(Int(размер), 8192)
+        try файл.seek(toOffset: размер - UInt64(длина))
+        guard let конец = try файл.read(upToCount: длина), конец.count == длина else {
             throw CocoaError(.fileReadCorruptFile)
         }
         // Резерв пополняется при подключении. Пустая область не требует записи нулей.
@@ -28,9 +30,10 @@ final class ДискРедактора {
             }
             if граница.contains(where: { $0 != 0 }) { индекс |= 2 }
         }
+        let хвост = Data(конец.suffix(512))
         let полный = хвост.contains(where: { $0 != 0 })
         if полный && !хвост[8..<16].contains(where: { $0 != 0 }) { throw CocoaError(.fileReadCorruptFile) }
-        if полный { индекс |= 4 }
+        if конец.contains(where: { $0 != 0 }) { индекс |= 4 }
         let итог = размер + выдачаРедактора[индекс]
         guard итог <= Int64.max else { throw CocoaError(.fileReadTooLarge) }
         if итог > размер {
