@@ -487,6 +487,8 @@ struct ПроверкаСнимков {
         (носитель, очередь) = try ДискРедактора.подключитьОкно(диск)
         let настройки = конфигурация(ресурсы, носитель)
         let имя = стенд.appendingPathComponent("повтор").path
+        let модель = модельСтенда(стенд)
+        var связь = ПодключениеХолста(модель: модель)
         var шаг = сохранено - 257
         let устройство = ПробаVirtIO.медиа([ресурсы.appendingPathComponent("MacOS/import").path,
                                            имя + ".mp4", имя + ".raw"]) { _, _, _, сектор, заголовок, лист, _ in
@@ -496,6 +498,11 @@ struct ПроверкаСнимков {
                 print("Ошибка повторного запуска групп", шаг, сектор, заголовок, лист.текст)
                 return nil
             }
+            let время = DispatchTime.now()
+            guard связь.принять(лист, свободно: очередь.пуста, изЖурнала: очередь.кадрИзЖурнала,
+                               сейчас: время, подключить: { модель }) == nil else { return nil }
+            let запрос = связь.принять(лист, свободно: очередь.пуста, сейчас: время + .seconds(1)) { модель }
+            guard шаг == 1 ? запрос?.текст == "XY" : запрос == nil else { return nil }
             шаг += 1
             if шаг <= 0 {
                 guard var пакет = очередь.передатьСтраницу(группировать: false) else { return nil }
@@ -573,6 +580,9 @@ struct ПроверкаСнимков {
         }
         let настройки = конфигурация(ресурсы, носитель)
         let имя = стенд.appendingPathComponent(этап).path
+        let модель = модельСтенда(стенд)
+        var связь = ПодключениеХолста(модель: модель)
+        let время = DispatchTime.now()
         var шаг = повтор ? (этап == "открытие" ? 1 : 2) : 0
         let устройство = ПробаVirtIO.медиа([ресурсы.appendingPathComponent("MacOS/import").path,
                                            имя + ".mp4", имя + ".raw"]) { _, _, _, сектор, заголовок, состояние, _ in
@@ -583,7 +593,15 @@ struct ПроверкаСнимков {
             guard очередь.подтвердитьГостя(сектор, заголовок: заголовок) else { return nil }
             if шаг == 1 && этап == "после" { _exit(73) }
             defer { шаг += 1 }
-            if шаг == 2 { return очередь.пуста ? Data(count: 512) : nil }
+            _ = связь.принять(состояние, свободно: очередь.пуста, изЖурнала: очередь.кадрИзЖурнала, сейчас: время) { модель }
+            if шаг == 2 {
+                let запрос = связь.принять(состояние, свободно: true, сейчас: время + .seconds(1)) { модель }
+                guard очередь.пуста, повтор ? запрос == nil : запрос?.текст == "X" else {
+                    print("Неверный допуск после восстановления", этап, запрос != nil)
+                    return nil
+                }
+                return Data(count: 512)
+            }
             guard var пакет = очередь.передатьСтраницу(группировать: true),
                   пакет.count == (шаг == 0 || повтор ? 4608 : 512), пакет[4] == (шаг == 0 ? 1 : 0) else { return nil }
             if шаг == 1 && этап == "намерение" { _exit(73) }
@@ -1613,6 +1631,13 @@ struct ПроверкаСнимков {
         }
     }
 
+    private static func модельСтенда(_ каталог: URL) -> CodexCLIContinuation {
+        let профиль = Data("{}".utf8)
+        return CodexCLIContinuation(executable: каталог.appendingPathComponent("нет-cli"), catalog: профиль,
+            version: .v0177, expectedCatalogSHA256: SHA256.hash(data: профиль).map { String(format: "%02x", $0) }.joined(),
+            transport: Транспорт())
+    }
+
     static func проверитьАдаптер(_ событие: Data) async throws {
         let каталог = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
         try FileManager.default.createDirectory(at: каталог, withIntermediateDirectories: false)
@@ -1637,9 +1662,7 @@ struct ПроверкаСнимков {
         основа[0] = 1 // Непустая гостевая страница для поиска границы при росте.
         try ДискРедактора.создатьЕдиный(диск, основа: основа)
         let профиль = Data("{}".utf8)
-        let модель = CodexCLIContinuation(executable: каталог.appendingPathComponent("нет-cli"), catalog: профиль,
-            version: .v0177, expectedCatalogSHA256: SHA256.hash(data: профиль).map { String(format: "%02x", $0) }.joined(),
-            transport: Транспорт())
+        let модель = модельСтенда(каталог)
         guard let лист = ОчередьВвода.возврат(код: 36, сдвиг: true),
               let строка = ОчередьВвода.возврат(код: 36, сдвиг: false) else { throw Сбой.повтор }
         for (i, пара) in [([лист, событие], 1), ([строка, событие], 2),
