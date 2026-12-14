@@ -291,6 +291,7 @@ struct ОчередьВвода {
 
     private var журнал: FileHandle?
     private var смещение: UInt64 = 0
+    private var единыйДиск: URL?
     private var владелец: FileHandle?
     private var цепь = Data()
     private var основа = Data()
@@ -623,7 +624,17 @@ struct ОчередьВвода {
         try self.init(диск: диск, создать: создать, единый: единый, поиск: nil)
     }
 
-    private init(диск: URL, создать: Bool, единый: Bool, поиск: String?) throws {
+    func история(вызов: String) throws -> ИсторияВызова {
+        guard let диск = единыйДиск, let владелец, let журнал else {
+            throw CocoaError(.fileReadNoSuchFile)
+        }
+        return try withExtendedLifetime(владелец) {
+            try Self(диск: диск, создать: false, единый: true, поиск: вызов,
+                     писатель: журнал).найденныйВызов
+        }
+    }
+
+    private init(диск: URL, создать: Bool, единый: Bool, поиск: String?, писатель: FileHandle? = nil) throws {
         guard единый == (диск.pathExtension == "fumdisk") else { throw CocoaError(.fileReadCorruptFile) }
         var образ = stat()
         guard lstat(диск.path, &образ) == 0, образ.st_mode & S_IFMT == S_IFREG else {
@@ -631,7 +642,7 @@ struct ОчередьВвода {
         }
         основа = Data("FUMQ1/\(образ.st_dev)/\(образ.st_ino)/\(образ.st_birthtimespec.tv_sec)/\(образ.st_birthtimespec.tv_nsec)".utf8)
         цепь = основа
-        if единый {
+        if единый && писатель == nil {
             // VZ самостоятельно блокирует образ. Писатель очереди занимает каталог сеанса.
             let каталог = open(диск.deletingLastPathComponent().path, O_RDONLY | O_DIRECTORY | O_NOFOLLOW | O_EXLOCK | O_NONBLOCK | O_CLOEXEC)
             guard каталог >= 0 else { throw POSIXError(POSIXErrorCode(rawValue: errno) ?? .EIO) }
@@ -646,6 +657,13 @@ struct ОчередьВвода {
               сведения.st_nlink == 1, сведения.st_uid == geteuid(), сведения.st_mode & 0o077 == 0
         else { throw CocoaError(.fileReadCorruptFile) }
         if единый {
+            if let писатель {
+                var открыт = stat()
+                guard поиск != nil, fstat(писатель.fileDescriptor, &открыт) == 0,
+                      открыт.st_dev == сведения.st_dev, открыт.st_ino == сведения.st_ino
+                else { throw CocoaError(.fileReadCorruptFile) }
+            }
+            единыйДиск = диск
             основа = try ДискРедактора.опора(файл)
             цепь = основа
             смещение = try файл.offset()
