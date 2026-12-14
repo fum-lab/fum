@@ -33,6 +33,10 @@ private final class Лист: NSView {
             if события.сбой { window?.title = "FUMA — ошибка записи ввода" }
         }
         guard !завершение, event.modifierFlags.intersection([.command, .control]).isEmpty else { return }
+        if let запись = ОчередьВвода.возврат(код: event.keyCode, сдвиг: event.modifierFlags.contains(.shift)) {
+            события.добавить(запись)
+            return
+        }
         if event.keyCode == 51 {
             события.добавить(Data([5] + Array(repeating: 0, count: 7) + [42] + Array(repeating: 0, count: 7)))
             return

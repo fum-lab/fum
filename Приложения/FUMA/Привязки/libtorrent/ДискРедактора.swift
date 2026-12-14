@@ -778,6 +778,15 @@ struct ОчередьВвода {
         }
     }
 
+    // Return и Enter цифрового блока передают гостю одно нажатие с признаком Shift.
+    static func возврат(код: UInt16, сдвиг: Bool) -> Data? {
+        guard код == 36 || код == 76 else { return nil }
+        var запись = Data(count: 16)
+        запись[0] = 6
+        запись[8] = сдвиг ? 1 : 0
+        return запись
+    }
+
     @discardableResult
     mutating func добавить(_ запись: Data) -> Bool {
         guard сохранить(1, запись) else { return false }

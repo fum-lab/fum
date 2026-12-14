@@ -34,6 +34,10 @@
 #ifdef FUMA_A64_MIXED_JOURNAL
     ldr x9, [x20], #8
     cbz x9, .LwindowChordKeyboard
+#ifdef FUMA_MEDIA_EDITOR
+    cmp x9, #6
+    b.eq .LmediaReturn
+#endif
     cmp x9, #2
     b.eq .LwindowChordScalar
     cmp x9, #3
@@ -204,6 +208,43 @@
     ldp w14, w11, [x20], #8
     bl .LdeleteWindowRange
     b .LwindowChordNext
+#ifdef FUMA_MEDIA_EDITOR
+.LmediaReturn:
+    cbnz w24, .Lfailure
+    ldr x9, [x20], #8
+    cbnz x9, .LmediaNewSheet
+    mov w9, #10
+    mov w17, #1
+    bl .LinsertSheetUTF8
+    b .LwindowChordNext
+.LmediaNewSheet:
+    cmp x9, #1
+    b.ne .Lfailure
+    ldp x0, x1, [x19]
+    ldr x2, [x19, #16]
+    ldrb w9, [x19, #SHEET_EXTENDED_OFFSET]
+    cbnz w9, .LmediaRollSheets
+    cmp x1, #CANVAS_SHEET_LIMIT
+    b.lo .LmediaAddSheet
+.LmediaRollSheets:
+    // Предыдущий снимок уже опубликован в журнале. Начинаем следующую группу.
+    add x9, x19, #24
+    add x10, x19, #456 // Начало аккорда
+1:  str xzr, [x9], #8
+    cmp x9, x10
+    b.lo 1b
+    strb wzr, [x19, #SHEET_EXTENDED_OFFSET]
+    mov x1, #0
+.LmediaAddSheet:
+    mov x3, #40
+    mov x4, #1
+    bl .LsheetTransition
+    stp x0, x1, [x19]
+    str x2, [x19, #16]
+    mov w9, #1
+    strb w9, [x19, #SHEET_CARET_OFFSET]
+    b .LwindowChordNext
+#endif
 .LwindowChordScalar:
     cbnz w24, .Lfailure // Символ не входит в незавершённый аккорд.
 #ifdef FUMA_A64_UNIX_REPLAY
