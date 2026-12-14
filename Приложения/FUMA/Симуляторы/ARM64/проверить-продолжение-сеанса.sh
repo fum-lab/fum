@@ -2,7 +2,7 @@
 verify_log() (
     set -eo pipefail
     local dir=$1 images=$2 graph="$root/fuma/packages/обратная-связь/место-поколения.json"
-    local n base disk offset slot suffix phase previous sector data
+    local capacity n base disk offset slot suffix phase previous sector data
     compare_disk() {
         "$images/vz" --проверить-arm64 "$images/vz-paging-fumos-session.Image" "$disk" --запись |
             cmp <(printf 'FUMA:VZ:PSCI:OFF\n') -
@@ -32,6 +32,7 @@ verify_log() (
         dd if=/dev/zero bs=512 count=85 >> "$disk" 2>/dev/null
         previous=3
         slot=0
+        capacity=5
         for suffix in four! lost! five! six!! seven extra; do
             phase=3
             if [[ $slot == 1 ]]; then phase=4; fi
@@ -42,8 +43,15 @@ verify_log() (
                 substr($_,32,16)=pack("V4",$phase,0,1,6);
                 substr($_,52,9)=pack("V",5).$tail
             ' "$phase" "$suffix" "$disk"
-            if [[ $slot == 5 ]]; then reject_disk; break; fi
-            sector=$(check_graph "$graph" "[$n,5,$slot]" "$((base+17*slot))" "${FUMA_ALLOC_SWIFT:-}")
+            if [[ $slot == 5 ]]; then
+                reject_disk
+                # Среда добавляет одну запись и очищает только квитанцию отказа.
+                dd if=/dev/zero bs=512 count=17 >> "$disk" 2>/dev/null
+                dd if=/dev/zero of="$disk" bs=8 seek=256 count=1 conv=notrunc 2>/dev/null
+                capacity=6
+                printf '\006' | dd of="$disk" bs=1 seek=12 conv=notrunc 2>/dev/null
+            fi
+            sector=$(check_graph "$graph" "[$n,$capacity,$slot]" "$((base+17*slot))" "${FUMA_ALLOC_SWIFT:-}")
             perl -MCompress::Raw::Zlib=crc32 -0777 -pe '
                 BEGIN { ($n,$prev,$lba,$phase)=splice @ARGV,0,4 }
                 my $c=substr($_,$prev*512,512);
@@ -72,5 +80,5 @@ verify_log() (
             slot=$((slot+1))
         done
     done
-    echo 'Apple VM: журнал 8 и 34 страниц, прерывание, повреждение, исчерпание и холодное чтение'
+    echo 'Apple VM: журнал 8 и 34 страниц, прерывание, повреждение, исчерпание, расширение и холодное чтение'
 )
