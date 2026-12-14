@@ -18,28 +18,43 @@ grep -q 'truncate -s' "$output/link.sh"
 xcrun swiftc -parse-as-library -swift-version 6 -strict-concurrency=complete -warnings-as-errors \
     "$source_dir/../VZ/Машина.swift" -o "$output/vz"
 codesign --sign - --entitlements "$source_dir/../vz.plist" "$output/vz"
-for expected in диск 10 11 расхождение; do
+next="$(dirname "$graph")/следующая-сумма.fuma"
+cat "$graph" "$next" > "$output/program.page"
+[[ $(wc -c < "$output/program.page") -le 4096 ]]
+truncate -s 4096 "$output/program.page"
+# Первые четыре байта хвоста gzip содержат CRC32 исходных данных.
+crc=$(gzip -cn "$output/program.page" | tail -c 8 | od -An -tu4 -N4 | tr -d '[:space:]')
+for expected in начало диск 10 11 расхождение; do
     extra=()
     control=-DFUMA_CYCLE_EXPECTED="$expected"
-    if [[ $expected == диск ]]; then
+    if [[ $expected == диск || $expected == начало ]]; then
+        extra+=("-DFUMA_PROGRAM_CRC=$crc" "-DFUMA_TRANSLATOR_SIZE=$(wc -c < "$graph" | tr -d ' ')" "-DFUMA_NEXT_SIZE=$(wc -c < "$next" | tr -d ' ')")
+        if [[ $expected == начало ]]; then extra+=(-DFUMA_SEED_PROGRAM); fi
         control=-DFUMA_CYCLE_EXPECTED=10
         extra+=(-DFUMA_CYCLE_DISK -DFUMA_BLK_FLUSH_REQUIRED)
     elif [[ $expected == расхождение ]]; then
         control=-DFUMA_CYCLE_EXPECTED=10
         guest_args+=(-DFUMA_BAD_LAST_COMPARE)
     fi
+    # Восстанавливающий образ собирается без путей к графам.
+    if [[ $expected != диск ]]; then
+        extra+=("-DFUMA_CYCLE_GRAPH=\"$graph\"" "-DFUMA_NEXT_SUM=\"$next\"")
+    fi
     "$llvm_bin/clang" --target=aarch64-none-elf -I "$shared/ARM64" -I "$source_dir" \
-        "${guest_args[@]}" ${extra[@]+"${extra[@]}"} -DFUMA_VZ_EVALUATOR_SUITE "-DFUMA_CYCLE_GRAPH=\"$graph\"" \
-        "-DFUMA_NEXT_SUM=\"$(dirname "$graph")/следующая-сумма.fuma\"" \
+        "${guest_args[@]}" ${extra[@]+"${extra[@]}"} -DFUMA_VZ_EVALUATOR_SUITE \
         "$control" -c "$source_dir/загрузка.S" -o "$output/vz-evaluator-boot.o"
     source "$output/link.sh"
     mv "$image" "$output/$expected.Image"
+    if [[ $expected == начало ]]; then continue; fi
     if [[ $expected == диск ]]; then
         disk="$output/cycle.raw"
         truncate -s 1m "$disk"
         for start in 0 32; do
-            "$output/vz" --проверить-arm64 "$output/$expected.Image" "$disk" --запись > "$output/$start.out"
+            boot="$output/диск.Image"
+            if [[ $start == 0 ]]; then boot="$output/начало.Image"; fi
+            "$output/vz" --проверить-arm64 "$boot" "$disk" --запись > "$output/$start.out"
             printf 'FUMA:VZ:PSCI:OFF\n' | cmp - "$output/$start.out"
+            dd if="$disk" bs=4096 skip=1 count=1 2>/dev/null | cmp - "$output/program.page"
             for ((k=start; k<start+32; k++)); do
                 byte=$((4*k))
                 printf "\\000$(printf '\\%03o' "$byte")\\000\\021\\300\\003\\137\\326"
@@ -47,15 +62,18 @@ for expected in диск 10 11 расхождение; do
             done >> "$output/expected.bin"
             head -c "$((512 + start*16))" "$disk" | cmp - "$output/expected.bin"
             if [[ $start == 0 ]]; then
-                cp "$disk" "$output/bad.raw"
-                printf '\001' | dd of="$output/bad.raw" bs=1 seek=496 conv=notrunc 2>/dev/null
-                cp "$output/bad.raw" "$output/before.raw"
-                status=0
-                "$output/vz" --проверить-arm64 "$output/$expected.Image" "$output/bad.raw" --запись > "$output/bad.out" 2> "$output/bad.err" || status=$?
-                [[ $status == 4 && ! -s "$output/bad.out" ]]
-                printf 'FUMA:VZ:TIMEOUT\n' | cmp - "$output/bad.err"
-                cmp "$output/before.raw" "$output/bad.raw"
-                echo 'Повреждённая версия 31 не получила продолжения'
+                for offset in 496 4096; do
+                    cp "$disk" "$output/bad.raw"
+                    printf '\001' | dd of="$output/bad.raw" bs=1 seek="$offset" conv=notrunc 2>/dev/null
+                    if cmp -s "$disk" "$output/bad.raw"; then exit 1; fi
+                    cp "$output/bad.raw" "$output/before.raw"
+                    status=0
+                    "$output/vz" --проверить-arm64 "$output/$expected.Image" "$output/bad.raw" --запись > "$output/$offset.out" 2> "$output/$offset.err" || status=$?
+                    [[ $status == 4 && ! -s "$output/$offset.out" ]]
+                    printf 'FUMA:VZ:TIMEOUT\n' | cmp - "$output/$offset.err"
+                    cmp "$output/before.raw" "$output/bad.raw"
+                    echo "Диск с повреждением по смещению $offset остался неизменным"
+                done
             fi
             echo "На диске проверены $((start+32)) версии"
         done

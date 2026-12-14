@@ -101,7 +101,7 @@
 #endif
 #ifdef FUMA_VZ_EVALUATOR_SUITE
 .LevaluateSuite:
-#ifdef FUMA_CYCLE_GRAPH
+#if defined(FUMA_CYCLE_GRAPH) || defined(FUMA_CYCLE_DISK)
 #include "цикл-выпуска.S.inc"
 #else
     bl .LprepareEvaluator

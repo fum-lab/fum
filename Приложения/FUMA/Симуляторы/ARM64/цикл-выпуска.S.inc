@@ -1,6 +1,43 @@
 #ifdef FUMA_CYCLE_DISK
     bl .LreadOperand
     cbnz w0, .Lfailure
+    // Сначала проверяем страницу до включения MMU и запуска интерпретатора.
+    mov x0, #8
+    adrp x1, .LprogramFrame
+    add x1, x1, :lo12:.LprogramFrame
+#ifdef FUMA_SEED_PROGRAM
+    adr x9, .Lsector
+    mov x10, #128
+1:  ldr x11, [x9], #8
+    cbnz x11, .Lfailure
+    subs x10, x10, #1
+    b.ne 1b
+    ldr w2, =0xc71c0011 // CRC32 нулевой страницы.
+    bl .LpageFetch
+    mov x10, #512
+1:  subs x10, x10, #1
+    ldr x11, [x22, x10, lsl #3]
+    cbnz x11, .Lfailure
+    b.ne 1b
+    adrp x0, .Lseed
+    add x0, x0, :lo12:.Lseed
+    mov x1, x22
+    mov x2, #256
+    bl .LpageCopyChunks
+    mov x0, x22
+    mov w1, #4096
+    bl .Lcrc32Bytes
+    ldr w9, =FUMA_PROGRAM_CRC
+    cmp w0, w9
+    b.ne .Lfailure
+    mov x0, #8
+    mov x1, x22
+    mov w2, #4096
+    bl .LpageWrite
+#else
+    ldr w2, =FUMA_PROGRAM_CRC
+    bl .LpageFetch
+#endif
     adr x9, .LcycleIO
     stp x27, x28, [x9]
     mrs x10, SCTLR_EL1
@@ -157,16 +194,23 @@
     ldr x10, [x9, #16]
     msr SCTLR_EL1, x10
     isb
-    adr x10, .Ldesc
-    mov w11, #512
-    str w11, [x10, #24]
-    bl .LwriteSnapshotRequest
-    cbnz w0, .Lfailure
+    adr x1, .Lsector
+    mov w2, #512
+    bl .LpageWrite
 #endif
     b .Lstop
 #ifdef FUMA_CYCLE_DISK
 .balign 8
 .LcycleIO: .zero 24
+    .set page_bytes, 4096
+    .set page_sectors, 8
+#include "запись-страницы-vz.S.inc"
+#include "чтение-страницы-vz.S.inc"
+#include "копирование-страницы-vz.S.inc"
+#include "crc32-байты.S.inc"
+    .ltorg
+    .balign 16
+.LpageInput: .zero 512
 #endif
 
 // В eval_buffer: код JSON с 512, выражение с 2048, перед ним заголовок
@@ -350,18 +394,36 @@
 .Lprefix:
     .ascii "{\"схема\":\"fuma.граф-JSON.2\",\"числа\":\"целые64-без-дробей\",\"переменные\":[],\"результат\":"
 .LprefixEnd:
-.Ltranslator:
-    .incbin FUMA_CYCLE_GRAPH
-.LtranslatorEnd:
 .LbadInput:
     .ascii "[\"сложить\",[\"переменная\",\"вход\"],64]"
 .LbadEnd:
 .LrangeError:
     .ascii "диапазон-JSON"
 .LerrorEnd:
+#ifdef FUMA_CYCLE_DISK
+#ifdef FUMA_SEED_PROGRAM
+.balign 16
+.Lseed:
+    .incbin FUMA_CYCLE_GRAPH
+    .incbin FUMA_NEXT_SUM
+    .zero 4096 - (. - .Lseed)
+#endif
+.section .bss.probe, "aw", %nobits
+.balign 4096
+.LprogramFrame:
+.Ltranslator: .space FUMA_TRANSLATOR_SIZE
+.LtranslatorEnd:
+.LnextSum: .space FUMA_NEXT_SIZE
+.LnextSumEnd:
+    .space 4096 - (. - .LprogramFrame)
+#else
+.Ltranslator:
+    .incbin FUMA_CYCLE_GRAPH
+.LtranslatorEnd:
 .LnextSum:
     .incbin FUMA_NEXT_SUM
 .LnextSumEnd:
+#endif
 .section .bss.probe, "aw", %nobits
 .balign 4096
 .LversionA:
