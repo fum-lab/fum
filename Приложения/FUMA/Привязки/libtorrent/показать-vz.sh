@@ -137,7 +137,10 @@ llvm_bin="$llvm"
 eval "$(sed -n '/^build_editor_ucd() {/,/^}/p; /^assemble_editor_graphemes() {/,/^}/p' "$arm/проверить.sh")"
 graphs=${FUMA_EDITOR_GRAPHS:?Каталог графов живого сеанса}
 mkdir "$stage/canvas"
-cp "$graphs/"{transition.s,transition.bin} "$stage/"
+# Вставляем только результат проверенного графа, без повторного чтения исходника.
+compile_decision registers регистровый-переход-листа
+"$stage/registers/граф" "$stage/registers.fuma" регистры < "$graphs/transition.s" > "$stage/transition.s"
+cp "$graphs/transition.bin" "$stage/"
 xcrun swiftc -parse-as-library -swift-version 6 -warnings-as-errors -D FUMA_MEDIA_EDITOR "$arm/ПодготовкаШрифта.swift" -o "$stage/font"
 "$stage/font" "$repo/Приложения/FUMA/Операторы/Шрифт/Ресурсы/Canada1500-Regular.ttf" "$stage/font.bin"
 cp "$graphs/canvas/transition.bin" "$stage/canvas/"
