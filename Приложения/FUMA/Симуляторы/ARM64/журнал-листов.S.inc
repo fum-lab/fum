@@ -178,6 +178,14 @@
     sub x20, x20, #512
     b .LsheetInspectSlot
 .LmediaRemember:
+    // Байт 471 в медиаснимке — продолжение видеоперехода FUMA.
+    // Для исходного сектора 1 начальная позиция всегда нулевая.
+    ldrb w10, [x20, #471]
+    cmp x21, #1
+    b.eq 1f
+    cmp w10, #12
+    b.hs .LmediaSkip
+1:
     // До проверки структуры x21 остаётся номером кандидата.
 #else
 .LsheetFindFree:
@@ -269,7 +277,12 @@
     adr x10, .LmediaAccepted
     mov x11, #2
     str x11, [x10]
-1:  adr x10, .LmediaNext
+1:  ldrb w11, [x20, #471]
+    cmp x21, #1
+    csel w11, wzr, w11, eq
+    adr x10, .LinputRequest
+    strb w11, [x10, #9]
+    adr x10, .LmediaNext
     ldr x21, [x10]
 #endif
 #if defined(FUMA_A64_HID_JOURNAL) && !defined(FUMA_A64_HID_CHORD_JOURNAL) && !defined(FUMA_A64_POINTER_JOURNAL)
@@ -503,6 +516,11 @@
     cbnz x12, .Lfailure
     b.ne 1b
 .LmediaAppend:
+    // Следующий кадр входит в обе копии под CRC до подтверждения ввода.
+    adr x10, .LinputRequest
+    ldrb w12, [x10, #9]
+    adr x10, .Lsector
+    strb w12, [x10, #471]
     mov x15, #2
     adr x11, .LmediaPrevious
 .LmediaWriteCopy:
