@@ -48,6 +48,7 @@
     .quad 0
 .LsessionRAMError:
     .ascii "FUMRAM01"
+.LsessionQueueRequest: .ascii "FUMQRE01"
 .LsessionAddressError:
     .ascii "FUMADR01"
 .LsessionBadAddress:
@@ -581,6 +582,45 @@
 .LsessionAppendRequest:
     cbz w13, .LsessionBadAddress
     // x12 хранит базу диапазона до .LsessionSlotChecked.
+    // Из физического резерва w9 последние [188] страниц ещё не выданы.
+    ldr w0, [x18, #188]
+    cmp w0, w9
+    b.hi .LsessionBadAddress
+    ldr w11, [x10, #52]
+    movz w1, #0x5546
+    movk w1, #0x514d, lsl #16 // FUMQ
+    cmp w11, w1
+    b.ne .LqueueCheckOffer
+    cbz w0, .LsessionBadAddress
+    cmp w0, w9
+    b.ne .LsessionBadAddress
+    cmp w14, #page_bytes
+    b.ne .LsessionBadAddress
+    sub w23, w15, w9
+    ldr w0, [x18, #508]
+    adr x10, .LsessionQueueRequest
+    b .LsessionReject
+.LqueueCheckOffer:
+    ldr w1, [x10, #40]
+    cmp w1, #2
+    b.ne .LqueueOfferDone
+    // Одну соседнюю страницу можно выдать только вместе с её первым пакетом.
+    cbz w0, .LsessionBadAddress
+    cmp w0, w9
+    b.ne .LsessionBadAddress
+    cmp w14, #page_bytes
+    b.ne .LsessionBadAddress
+    cmp w11, #448
+    b.hi .LsessionBadAddress
+    ldr w1, [x10, #508]
+    ldr w2, [x18, #508]
+    cmp w1, w2
+    b.ne .LsessionBadAddress
+    sub w0, w0, #1
+    str w0, [x18, #188]
+    mov w1, #1
+    str w1, [x10, #40]
+.LqueueOfferDone:
     // FUME — пакет событий на последней странице и столько же результатов.
     ldr w11, [x10, #52]
     movz w0, #0x5546
@@ -664,6 +704,9 @@
     add w14, w14, #2
     sub w9, w15, #1
     sub w9, w9, w11, lsr #12
+    ldr w0, [x18, #188]
+    cmp w9, w0
+    b.lo .LsessionBadAddress
     stp w14, w9, [x18, #168]
 .LsessionAppendChecked:
     adr x10, .Lsector

@@ -12,6 +12,7 @@ expected_append() {
         my $reserve=unpack("V",substr($c,172,4));
         my $i=$n-1-$reserve;
         if ($length==4097 && $reserve) {
+            substr($c,188,4)=pack("V",0) if unpack("V",substr($_,40,4))==2;
             ++$i;
             substr($c,172,4)=pack("V",--$reserve);
             $length=1;
@@ -53,6 +54,79 @@ prepare_cold_read() {
     ' "$disk"
     cp "$disk" "$disk.expected"
 }
+# Ветвь с одной ещё не выданной страницей. Исходный диск остаётся контрольным.
+verify_queue_grant() (
+    local disk="$disk.выдача" attempt grant=0
+    cp "${disk%.выдача}" "$disk"
+    # Начальное условие отдельной ветви. Среда удерживает последнюю страницу.
+    perl -MCompress::Raw::Zlib=crc32 -0777 -i -pe '
+        BEGIN { $offset=512*shift }
+        my $c=substr($_,$offset,508);
+        die unless unpack("V",substr($c,172,4))==1;
+        substr($c,188,4)=pack("V",1);
+        substr($_,$offset,512)=$c.pack("V",crc32($c));
+    ' "$previous" "$disk"
+    check_graph "$batch" '[128,0,1]' 0 "${FUMA_BATCH_SWIFT:-}" >/dev/null
+    for attempt in запрос без-выдачи устарела обрыв выдача; do
+        phase=3
+        if [[ $attempt == обрыв ]]; then phase=4; fi
+        perl -0777 -i -pe '
+            BEGIN { ($crc,$mode,$phase)=splice @ARGV,0,3 }
+            substr($_,32,4)=pack("V",$phase);
+            substr($_,2048,512)="\0"x512;
+            substr($_,40,4)=pack("V",1);
+            substr($_,508,4)="\0"x4;
+            if ($mode eq "запрос") {
+                substr($_,52,4)="FUMQ";
+            } else {
+                substr($_,52,4)=pack("V",16);
+                if ($mode ne "без-выдачи") {
+                    substr($_,40,4)=pack("V",2);
+                    substr($_,508,4)=pack("V",$crc ^ ($mode eq "устарела" ? 1 : 0));
+                }
+            }
+        ' "$grant" "$attempt" "$phase" "$disk"
+        case $attempt in
+            запрос)
+                perl -0777 -pe '
+                    BEGIN { $offset=512*shift }
+                    substr($_,2048,16)="FUMQRE01".pack("V",21).substr($_,$offset+508,4)
+                ' "$previous" "$disk" > "$disk.expected" ;;
+            обрыв|выдача)
+                check_graph "$batch" '[128,1,1]' 1 "${FUMA_BATCH_SWIFT:-}" >/dev/null
+                expected_append ;;
+            *)
+                cp "$disk" "$disk.expected"
+                printf FUMADR01 | dd of="$disk.expected" bs=512 seek=4 conv=notrunc 2>/dev/null ;;
+        esac
+        compare_disk
+        if [[ $attempt == запрос ]]; then
+            grant=$(perl -0777 -ne '
+                my ($tag,$index,$crc)=unpack("a8V2",substr($_,2048,16));
+                die unless $tag eq "FUMQRE01" && $index==21;
+                print $crc;
+            ' "$disk")
+        elif [[ $attempt == обрыв ]]; then
+            prepare_cold_read
+            compare_disk
+            sector=$(check_graph "$graph" "[$n,$capacity,14]" "$((base+17*14))" "${FUMA_ALLOC_SWIFT:-}")
+            # Внешний источник всё ещё хранит событие до подтверждения публикации.
+            perl -0777 -i -pe 'substr($_,44,4)=pack("V",6); substr($_,56,16)=pack("Q<Q<",2,1071)' "$disk"
+        fi
+    done
+    prepare_cold_read
+    dd if="$disk" of="$disk.expected" bs=512 skip="$sector" seek=16 count=8 conv=notrunc 2>/dev/null
+    compare_disk
+    previous=$((sector+16))
+    sector=$(check_graph "$graph" "[$n,$capacity,15]" "$((base+17*15))" "${FUMA_ALLOC_SWIFT:-}")
+    perl -0777 -i -pe 'substr($_,32,24)=pack("V5",3,0,1,6,34)."FUME"' "$disk"
+    expected_append 1071
+    compare_disk
+    prepare_cold_read
+    dd if="$disk" of="$disk.expected" bs=512 skip="$sector" seek=16 count=8 conv=notrunc 2>/dev/null
+    compare_disk
+    perl -0777 -ne 'die unless substr($_,8192,32) eq pack("Q<4",2,1071,129,1071)' "$disk"
+)
 verify_editor_batches() (
     set -eo pipefail
     local images=$2 disk="$1/пакеты.raw" n=21 capacity=6 previous=3 start="$1/очередь-32.raw.3"
@@ -114,6 +188,7 @@ verify_editor_batches() (
             print $f ($guest ? "FUME".("\0"x456) : pack("V",length($events)).$events);
             close $f or die;
         ' "$disk" "$phase" "$codes" "$output" "$capacity"
+        if (( slot == 13 )); then verify_queue_grant; fi
         expected_append "$output"
         compare_disk
         if [[ $phase == 3 ]]; then previous=$((sector+16)); fi
