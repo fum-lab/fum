@@ -1410,6 +1410,7 @@ struct ОчередьВвода {
     private(set) var учётХолста = УчётХолста()
 
     private mutating func принятьЗапуск() {
+        запрошенДопуск = false
         вызовНачат = true
         учётХолста.запусков += 1
     }
@@ -1492,8 +1493,12 @@ struct ОчередьВвода {
         return ответХолста
     }
 
-    func запросДопуска() -> Data {
-        Data([6, UInt8(индексПодготовки())]) + Data(count: 510)
+    // Состояние обмена с гостем не переносится через открытие диска.
+    private var запрошенДопуск = false
+
+    mutating func запросДопуска() -> Data {
+        запрошенДопуск = true
+        return Data([6, UInt8(индексПодготовки())]) + Data(count: 510)
     }
 
     func разрешилГость(_ лист: ПробаVirtIO.ЛистГостя) -> Bool {
@@ -1504,9 +1509,12 @@ struct ОчередьВвода {
     }
 
     mutating func запустить(_ модель: CodexCLIContinuation, после лист: ПробаVirtIO.ЛистГостя) -> Task<ModelStepResponse, Error>? {
-        guard модель.isCatalogVerified, разрешилГость(лист) else { return nil }
-        guard let входХолста, let вход = try? ModelStepJSON.decodeRequest(входХолста),
-              вход.provider == модель.provider, let запрос = начатьВызов() else { return nil }
+        guard let входХолста, let вход = try? ModelStepJSON.decodeRequest(входХолста) else { return nil }
+        var индекс = запросИзЖурнала ? 1 : 0
+        if запрошенДопуск { индекс |= 2 }
+        if разрешилГость(лист) { индекс |= 4 }
+        if модель.isCatalogVerified && вход.provider == модель.provider { индекс |= 8 }
+        guard полномочиеВызоваХолста[индекс] == 1, let запрос = начатьВызов() else { return nil }
         return Task { try await модель.complete(запрос) }
     }
 
@@ -1676,6 +1684,7 @@ struct ОчередьВвода {
         входХолста = байты
         вызовНачат = false
         ответХолста = nil
+        запрошенДопуск = false
         запросИзЖурнала = false
         безОтмены = true
         листЗапроса = лист

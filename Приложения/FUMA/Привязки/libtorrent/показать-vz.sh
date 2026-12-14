@@ -259,6 +259,14 @@ echo '// Сгенерировано из переход-контура.fuma.' >>
 echo 'let переходКонтура: [UInt8] = [' >> "$table"
 sed 's/$/,/' "$stage/contour.values" >> "$table"
 echo ']' >> "$table"
+compile_decision authority полномочие-вызова-холста
+echo '// Сгенерировано из полномочие-вызова-холста.fuma.' >> "$table"
+echo 'let полномочиеВызоваХолста: [UInt8] = [' >> "$table"
+for ((i=0;i<16;i++)); do
+    data="[$((i&1)),$(((i>>1)&1)),$(((i>>2)&1)),$(((i>>3)&1))]"
+    check_decision authority полномочие-вызова-холста "$data" "$((i==14))" '    %s,\n' >> "$table"
+done
+echo ']' >> "$table"
 compile_decision followup контекст-уточнения
 echo '// Сгенерировано из контекст-уточнения.fuma.' >> "$table"
 echo 'let контекстУточнения: [UInt8] = [' >> "$table"
