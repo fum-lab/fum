@@ -54,4 +54,44 @@ if [[ $# == 4 ]]; then
     # Эталон третьего сеанса содержит 121 байт. Следующий Return дописывает LF.
     dd if="$3/возврат.raw" bs=1 skip=2584 count=123 2>/dev/null |
         cmp <(/usr/bin/perl -e 'print chr(122), ("x" x 28 . "\n" . "y" x 31) x 2, "\n\n"') -
+    # Второй снимок получен из первого синтетическим Return. Выбор поколения делает гость.
+    pair="$3/поколения.raw"
+    /usr/bin/perl -MCompress::Raw::Zlib=crc32 -e '
+        read(STDIN, my $base, 49*512) == 49*512 or die;
+        open my $next, "<:raw", $ARGV[0] or die;
+        read($next, my $page, 4096) == 4096 && eof($next) or die;
+        my $crc = crc32($page);
+        my $catalog = pack("V5",2,32,$crc,0,crc32("\0" x 4096)) . "\0" x 488;
+        substr($base,4,8) = pack("V2",3,0);
+        substr($base,1024,512) = $catalog . pack("V",crc32($catalog));
+        substr($base,4096,4096) = "\0" x 4096;
+        print $base, $page, "FUMPGC01", pack("Q< V2",0x123456789000,2,$crc), "\0" x 488;
+    ' "$3/возврат.raw" < "$disk" > "$pair"
+    for state in latest old_bad fallback invalid; do
+        trial="$3/$state.raw"
+        cp "$pair" "$trial"
+        /usr/bin/perl -e '
+            open my $f, "+<:raw", $ARGV[0] or die;
+            for my $slot (1,2) {
+                next if $ARGV[1] eq "latest" || ($slot == 1 && $ARGV[1] eq "fallback")
+                    || ($slot == 2 && $ARGV[1] eq "old_bad");
+                my $offset = $slot * 512 + 508;
+                seek($f,$offset,0) && read($f,my $byte,1)==1 or die;
+                seek($f,$offset,0) or die;
+                print {$f} chr(ord($byte)^1) or die;
+            }
+            close $f or die;
+        ' "$trial" "$state"
+        cp "$trial" "$trial.expected"
+        if [[ $state == invalid ]]; then
+            printf 'FUMCAT01' | dd of="$trial.expected" bs=512 seek=4 conv=notrunc 2>/dev/null
+        else
+            input="$1"
+            if [[ $state != fallback ]]; then input="$3/возврат.raw"; fi
+            dd if="$input" of="$trial.expected" bs=512 seek=8 conv=notrunc 2>/dev/null
+        fi
+        "$2/vz" --проверить-arm64 "$2/vz-paging-fumos-session.Image" "$trial" --запись |
+            cmp <(printf 'FUMA:VZ:PSCI:OFF\n') -
+        cmp "$trial" "$trial.expected"
+    done
 fi

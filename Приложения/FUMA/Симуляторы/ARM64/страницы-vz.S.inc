@@ -107,7 +107,20 @@
     cmp w0, w22
     csel x19, x1, x19, hi
     csel w22, w0, w22, hi
-4:  cbz w22, .Lfailure
+4:
+#ifdef FUMA_SESSION_PAGE
+    cbnz w22, 5f
+    adr x10, .LsessionCatalogError
+    mov w23, #0
+    mov w0, #0
+    b .LsessionReject
+    .balign 8
+.LsessionCatalogError:
+    .ascii "FUMCAT01"
+5:  cbz w24, .LpagePaging // Ноль разрешает выбрать последнее целое поколение.
+#else
+    cbz w22, .Lfailure
+#endif
     cmp w22, w24
     b.ne .Lfailure
 
@@ -614,11 +627,22 @@
 #endif
 
 #if defined(FUMA_TEST_PAGE_CACHED) || (defined(FUMA_TEST_PAGE_PUBLISH) && !defined(FUMA_TEST_PAGE_INTERRUPT))
+// Каждое поколение сеанса занимает восемь секторов и одно подтверждение.
+.macro pageCacheLocation dest, base
+    mov \dest, #\base
+#ifdef FUMA_SESSION_PAGE
+    ldr w12, [x18]
+    cmp w12, #2
+    b.ne 1f
+    add \dest, \dest, #(page_sectors + 1)
+1:
+#endif
+.endm
 .LpageReadPublished:
     mov x26, x30
     adr x10, .Lrequest
     str wzr, [x10]
-    mov x11, #page_cache_record
+    pageCacheLocation x11, page_cache_record
     str x11, [x10, #8]
     adr x10, .Ldesc
     adr x11, .LpageInput
@@ -646,7 +670,7 @@
     ldr w2, [x18, #8]
     cmp w13, w2
     b.ne .Lfailure
-    mov x0, #page_cache_sector
+    pageCacheLocation x0, page_cache_sector
     mov x1, x19
     bl .LpageFetch
     ret x26
@@ -1665,8 +1689,9 @@
     // Отказ при загрузке страницы сеанса. Не устанавливаем дескриптор.
 8:  cmp x22, x19
     b.ne .Lfailure
-    adr x1, .LpageInput
     adr x10, .LsessionCRC
+.LsessionReject:
+    adr x1, .LpageInput
     ldr x10, [x10]
     str x10, [x1]
     stp w23, w0, [x1, #8]
