@@ -124,6 +124,17 @@ if [[ $# == 4 ]]; then
         fi
         printf '%s\n' "$chosen"
     }
+    append_end() {
+        check_graph "$root/fuma/packages/обратная-связь/граница-дописывания.json" \
+            "$1" "$2" "${FUMA_APPEND_SWIFT:-}" >/dev/null
+    }
+    append_end '[3,0,1,456]' 8648
+    append_end '[8,1,4097,456]' 29128
+    append_end '[34,0,4092,5]' 139264
+    for invalid in '[2,0,1,1]' '[35,0,1,1]' '[8,6,1,1]' '[8,-1,1,1]' \
+        '[8,0,0,1]' '[8,0,4098,1]' '[8,0,4092,6]' '[8,1,1,457]' '[8,1,1,0]'; do
+        append_end "$invalid" 0
+    done
     table_budget() {
         check_graph "$root/fuma/packages/обратная-связь/таблицы-страниц.json" "[$1,$2]" "$3" "${FUMA_TABLE_SWIFT:-}"
     }
@@ -232,20 +243,24 @@ if [[ $# == 4 ]]; then
     # Второй банк хранит только изменённые страницы продолжения.
     for count in 8 34; do
       for phase in 4 3; do
-        for mode in 6 5 4 1; do
+        for mode in split full reserve 6 5 4 1; do
             trial="$3/запись-$count-$phase-$mode.raw"
             /usr/bin/perl -MCompress::Raw::Zlib=crc32 -e '
                 local $/; my $d=<STDIN>;
                 my ($file,$phase,$mode,$n)=@ARGV;
+                my %cases=(split=>[4094,1], full=>[4096,1], reserve=>[4094,2]);
+                my ($used,$reserve)=@{$cases{$mode} || [4091,0]};
+                $mode=6 if exists $cases{$mode};
                 substr($d,4,8)=pack("V2",3,0);
                 substr($d,32,16)=pack("V4",$phase,0,1,$mode);
                 $d.="\0"x(($n-2)*4096);
                 # Смещение 168 в каталоге хранит длину хвоста плюс один.
                 my $suffix="FUM\0\xff";
-                my $used=4096-length($suffix);
+                my $tail=$n-1-$reserve;
+                my $end=$used+length($suffix);
                 if ($mode==6) {
                     substr($d,52,4+length($suffix))=pack("V",length($suffix)).$suffix;
-                    substr($d,512+168,4)=pack("V",$used+1);
+                    substr($d,512+168,8)=pack("V2",$used+1,$reserve);
                     substr($d,1020,4)=pack("V",crc32(substr($d,512,508)));
                 }
                 print $d;
@@ -259,10 +274,16 @@ if [[ $# == 4 ]]; then
                     my $from=$i<2 ? (40,24)[$i] : 58+8*($i-2);
                     my $to=$i<2 ? (49,32)[$i] : $from+$bank;
                     my $p=substr($d,$from*512,4096);
-                    if ($mode==1 || ($mode>=5 && $i==$n-1)) {
+                    my $start=($i-$tail)*4096;
+                    if ($mode==1 || ($mode==5 && $i==$n-1) ||
+                        ($mode==6 && $start<$end && $start+4096>$used)) {
                         if ($mode==6) {
-                            substr($p,$used)=$suffix;
-                            substr($c,168,4)=pack("V",4097);
+                            for my $j (0..length($suffix)-1) {
+                                my $at=$used+$j-$start;
+                                substr($p,$at,1)=substr($suffix,$j,1) if $at>=0 && $at<4096;
+                            }
+                            my $advance=int(($end-1)/4096);
+                            substr($c,168,8)=pack("V2",$end-4096*$advance+1,$reserve-$advance);
                         } else {
                             substr($p,128,1)^="\xff";
                         }
@@ -279,7 +300,7 @@ if [[ $# == 4 ]]; then
                 print $f $d; close $f or die;
                 substr($d,32,16)=pack("V4",0,0,1,0);
                 substr($d,4096,4096)=substr($d,($phase==3 && $mode==1 ? 49 : 40)*512,4096);
-                substr($d,8192,4096)=substr($d,($phase==3 && $mask ? $last+$bank : $last)*512,4096);
+                substr($d,8192,4096)=substr($d,($phase==3 && ($mask & (1<<($n-3))) ? $last+$bank : $last)*512,4096);
                 open $f,">:raw","$file.cold" or die;
                 print $f $d; close $f or die;
             ' "$trial" "$phase" "$mode" "$count" < "$3/диапазон-$count.raw" > "$trial"
@@ -298,6 +319,20 @@ if [[ $# == 4 ]]; then
                 done
             fi
             verify_publication "$trial" "$phase" "$2"
+            case "$mode" in
+                split|full|reserve|6)
+                    # Сопоставляем исходный каталог и опубликованную границу гостя.
+                    read -r input end < <(/usr/bin/perl -e '
+                        read(STDIN,my $d,1536)==1536 or die;
+                        my $n=unpack("V",substr($d,544,4));
+                        my ($len,$reserve)=unpack("V2",substr($d,680,8));
+                        my $size=unpack("V",substr($d,52,4));
+                        my ($new,$left)=unpack("V2",substr($d,1192,8));
+                        my $end=$ARGV[0]==3 ? ($n-1-$left)*4096+$new-1 : ($n-1-$reserve)*4096+$len-1+$size;
+                        print "[$n,$reserve,$len,$size] $end\n";
+                    ' "$phase" < "$trial")
+                    append_end "$input" "$end" ;;
+            esac
         done
       done
     done

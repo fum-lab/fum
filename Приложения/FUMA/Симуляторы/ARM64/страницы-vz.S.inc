@@ -36,6 +36,7 @@
 .LsessionReload: .word 0
 .LsessionSpills: .word 0
 .LsessionPages: .word 2
+.LsessionAppendRange: .word 0, 0
 .LsessionInherited:
     .word 0
     .balign 8
@@ -302,14 +303,19 @@
     adr x13, .LsessionPages
     str w15, [x13]
 5:  ldr w15, .LsessionPages
-    // Длина занятого префикса последней страницы плюс один. Ноль — старый формат.
+    // Длина занятого префикса текущей страницы плюс один. Ноль — старый формат.
     ldr w13, [x18, #168]
     sub w14, w13, #1
-    cbz w13, .LsessionCheckAppend
+    ldr w9, [x18, #172] // Число зарезервированных страниц за концом записи.
+    cbnz w13, .LsessionCheckTail
+    cbnz w9, .LsessionBadAddress
+    b .LsessionCheckAppend
+.LsessionCheckTail:
     cmp w14, #page_bytes
     b.hi .LsessionBadAddress
-    cmp w15, #3
-    b.lo .LsessionBadAddress
+    sub w11, w15, #2
+    cmp w9, w11
+    b.hs .LsessionBadAddress
 .LsessionCheckAppend:
     adr x10, .Lsector
     ldr w11, [x10, #44]
@@ -334,9 +340,22 @@
     cbz w11, .LsessionBadAddress
     cmp w11, #(512 - 56)
     b.hi .LsessionBadAddress
+    // [начало, конец) относительно базы сеанса. Число страниц уже ограничено.
+    sub w13, w15, w9
+    sub w13, w13, #1
+    add w14, w14, w13, lsl #12
     add w11, w11, w14
-    cmp w11, #page_bytes
+    cmp w11, w15, lsl #12
     b.hi .LsessionBadAddress
+    adr x10, .LsessionAppendRange
+    stp w14, w11, [x10]
+    // Непустую полную страницу обозначаем длиной 4096.
+    sub w11, w11, #1
+    and w14, w11, #4095
+    add w14, w14, #2
+    sub w9, w15, #1
+    sub w9, w9, w11, lsr #12
+    stp w14, w9, [x18, #168]
 .LsessionAppendChecked:
     sub w15, w15, #1
     // Один путь L0–L3 и дополнительная таблица на каждый изменившийся префикс.
@@ -679,20 +698,34 @@
     ldr w13, [x12, #44]
     cmp w13, #1
     b.eq 7f
+    cmp w13, #6
+    b.eq .LsessionAppendPage
     cmp w13, #5
-    b.lo 8f
+    b.ne 8f
     ldr w12, .LsessionPages
     sub w12, w12, #1
     cmp w11, w12
-    b.ne 8f
-    cmp w13, #6
-    b.ne 7f
-    // Пишем через виртуальный адрес. При первом STRB MMU отметит кадр.
-    ldr w1, [x18, #168]
-    sub w1, w1, #1
-    adr x12, .Lsector
-    ldr w2, [x12, #52]
-    add x3, x12, #56
+    b.eq 7f
+    b 8f
+.LsessionAppendPage:
+    // Обход идёт с конца. Пересекаем диапазон команды с текущей страницей.
+    adr x10, .LsessionAppendRange
+    ldp w1, w2, [x10]
+    lsl w4, w11, #12
+    cmp w4, w2
+    b.hs 8f
+    add w10, w4, #page_bytes
+    cmp w10, w1
+    b.ls 8f
+    cmp w10, w2
+    csel w2, w10, w2, lo
+    cmp w4, w1
+    csel w10, w4, w1, hi
+    sub w2, w2, w10
+    sub w3, w10, w1
+    add x3, x12, x3
+    add x3, x3, #56
+    sub w1, w10, w4
 .LsessionAppendNext:
     ldrb w14, [x3], #1
 .LsessionAppendStore:
@@ -700,8 +733,6 @@
     add w1, w1, #1
     subs w2, w2, #1
     b.ne .LsessionAppendNext
-    add w1, w1, #1
-    str w1, [x18, #168]
     b .LsessionTailChanged
 7:  ldrb w14, [x16, #128]
     eor w14, w14, #255
