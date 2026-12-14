@@ -215,7 +215,14 @@ struct ПроверкаСнимков {
                     try образ.synchronize()
                     try образ.close()
                     let малый = try Data(contentsOf: диск)
-                    for (фаза, код) in [("до", Int32(74)), ("после", Int32(75))] {
+                    let каталогДиска = диск.deletingLastPathComponent()
+                    let чужой = каталогДиска.appendingPathComponent(".fum-" + UUID().uuidString)
+                    try Data([42]).write(to: чужой, options: .withoutOverwriting)
+                    func состав() throws -> Set<String> {
+                        Set(try FileManager.default.contentsOfDirectory(atPath: каталогДиска.path))
+                    }
+                    let исходные = try состав()
+                    for (фаза, код) in [("до", Int32(74)), ("до", Int32(74)), ("после", Int32(75))] {
                         let процесс = Process()
                         процесс.executableURL = Bundle.main.executableURL
                         процесс.arguments = ["--обрыв-замены", диск.path, фаза]
@@ -224,7 +231,33 @@ struct ПроверкаСнимков {
                         guard процесс.terminationReason == .exit, процесс.terminationStatus == код,
                               try Data(contentsOf: диск, options: .alwaysMapped) == (фаза == "до" ? малый : после)
                         else { print("Ошибка обрыва замены", фаза, процесс.terminationStatus); throw Сбой.снимок }
-                        print("Рост, обрыв", фаза, "rename", код)
+                        let имена = try состав()
+                        let остаток = имена.subtracting(исходные)
+                        print("Рост, обрыв", фаза, "rename", код, "временных копий", остаток.count)
+                        guard исходные.isSubset(of: имена), try Data(contentsOf: чужой) == Data([42]),
+                              остаток.count == (фаза == "до" ? 1 : 0) else { throw Сбой.снимок }
+                        if let имя = остаток.first {
+                            let путь = каталогДиска.appendingPathComponent(имя)
+                            let резерв = каталогДиска.appendingPathComponent(UUID().uuidString)
+                            let фм = FileManager.default
+                            try фм.moveItem(at: путь, to: резерв)
+                            try фм.copyItem(at: резерв, to: путь)
+                            let подмена = try FileHandle(forUpdating: путь)
+                            try подмена.truncate(atOffset: 17)
+                            try подмена.close()
+                            let байты = try Data(contentsOf: путь)
+                            guard getxattr(путь.path, "org.fum-lab.fumos.growth-v1", nil, 0, 0, 0) > 0
+                            else { throw Сбой.снимок }
+                            do {
+                                _ = try ДискРедактора(диск, единый: true)
+                                throw Сбой.снимок
+                            } catch CocoaError.fileWriteFileExists {}
+                            guard try Data(contentsOf: путь) == байты, try Data(contentsOf: диск) == малый
+                            else { throw Сбой.снимок }
+                            try фм.removeItem(at: путь)
+                            try фм.moveItem(at: резерв, to: путь)
+                            print("Рост отклонил подмену с перенесённой меткой")
+                        }
                     }
                 }
             } else if до != после { throw Сбой.снимок }
@@ -1114,6 +1147,9 @@ struct ПроверкаСнимков {
                 continue
             }
             guard гость.state == .stopped, остановлен == прервать, let первый else {
+                print("Ошибка завершения VM, шаг", шаг, "состояние", гость.state.rawValue,
+                      "остановка", остановлен, "ожидалась", прервать, "маска", первый != nil,
+                      "срок истёк", ContinuousClock.now >= срок)
                 if гость.canStop { try await гость.stop() }
                 throw Сбой.загрузка
             }

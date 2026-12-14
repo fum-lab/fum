@@ -93,6 +93,35 @@ final class ДискРедактора {
 
     enum ЭтапЗамены { case до, после }
 
+    // Повторная попытка под блокировками диска и каталога занимает тот же путь.
+    private static let меткаРоста = "org.fum-lab.fumos.growth-v1"
+
+    private static func ключФайла(_ fd: Int32) throws -> String {
+        var файл = stat()
+        guard fstat(fd, &файл) == 0, файл.st_mode & S_IFMT == S_IFREG,
+              файл.st_nlink == 1, файл.st_uid == geteuid(), файл.st_mode & 0o077 == 0
+        else { throw CocoaError(.fileWriteFileExists) }
+        return "\(файл.st_dev)-\(файл.st_ino)-\(файл.st_birthtimespec.tv_sec)-\(файл.st_birthtimespec.tv_nsec)"
+    }
+
+    private static func освободитьКопию(_ путь: URL, источник: String) throws {
+        let fd = open(путь.path, O_RDONLY | O_CLOEXEC | O_NOFOLLOW | O_EXLOCK | O_NONBLOCK)
+        if fd < 0 && errno == ENOENT { return }
+        guard fd >= 0 else { throw CocoaError(.fileWriteFileExists) }
+        defer { close(fd) }
+        let ключ = try ключФайла(fd)
+        let ожидается = Data((источник + "/" + ключ).utf8)
+        var метка = Data(count: ожидается.count)
+        let размер = метка.withUnsafeMutableBytes {
+            fgetxattr(fd, меткаРоста, $0.baseAddress, $0.count, 0, 0)
+        }
+        var имя = stat(), открыт = stat()
+        guard размер == ожидается.count, метка == ожидается,
+              lstat(путь.path, &имя) == 0, fstat(fd, &открыт) == 0,
+              имя.st_dev == открыт.st_dev, имя.st_ino == открыт.st_ino, имя.st_nlink == 1,
+              unlink(путь.path) == 0 else { throw CocoaError(.fileWriteFileExists) }
+    }
+
     private static func расширить(_ путь: URL, _ файл: FileHandle, _ начало: UInt64, _ новое: UInt64,
                                   наблюдать: (ЭтапЗамены) -> Void) throws {
         // Проверка цепочки также удерживает блокировку каталога до замены.
@@ -100,11 +129,19 @@ final class ДискРедактора {
         defer { withExtendedLifetime(очередь) {} }
         let конец = try файл.seekToEnd()
         guard конец - начало <= UInt64(Int64.max) - новое else { throw CocoaError(.fileWriteOutOfSpace) }
-        let копия = путь.deletingLastPathComponent().appendingPathComponent(".fum-" + UUID().uuidString)
+        let источник = try ключФайла(файл.fileDescriptor)
+        let копия = путь.deletingLastPathComponent().appendingPathComponent(".fum-growth-" + источник)
+        try освободитьКопию(копия, источник: источник)
         try FileManager.default.copyItem(at: путь, to: копия)
         var готов = false
         defer { if !готов { unlink(копия.path) } }
         let выход = try FileHandle(forUpdating: копия)
+        let ключ = try ключФайла(выход.fileDescriptor)
+        let метка = Data((источник + "/" + ключ).utf8)
+        let код = метка.withUnsafeBytes {
+            fsetxattr(выход.fileDescriptor, меткаРоста, $0.baseAddress, $0.count, 0, 0)
+        }
+        guard код == 0 else { throw CocoaError(.fileWriteUnknown) }
         try выход.truncate(atOffset: начало)
         try выход.seek(toOffset: новое)
         try файл.seek(toOffset: начало)
