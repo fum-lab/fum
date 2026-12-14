@@ -2,10 +2,13 @@ import CryptoKit
 import Foundation
 import Metal
 import Virtualization
+#if FUMA_VZ_TORRENT
+import CLT
+#endif
 
 @available(macOS 27.0, *)
-private final class ПробаMetalVirtIO: NSObject, VZCustomVirtioDeviceConfigurationDelegate, VZCustomVirtioDeviceDelegate {
-    private let очередь = DispatchQueue(label: "fum.vz.metal")
+private final class ПробаVirtIO: NSObject, VZCustomVirtioDeviceConfigurationDelegate, VZCustomVirtioDeviceDelegate {
+    private let очередь = DispatchQueue(label: "fum.vz.probe")
     private let вычислить: (UInt8) -> Data?
 
     init(вычислить: @escaping (UInt8) -> Data?) {
@@ -168,7 +171,7 @@ struct Машина {
         }
     }
 
-    @MainActor private static func проверитьARM64(_ путь: String, диск: String?, запись: Bool = false, графика: Bool = false, клавиатура: Bool = false, шейдер: String? = nil, vulkan: Bool = false, vCPU: Int = 1) async throws {
+    @MainActor private static func проверитьARM64(_ путь: String, диск: String?, запись: Bool = false, графика: Bool = false, клавиатура: Bool = false, шейдер: String? = nil, vulkan: Bool = false, торрент: Bool = false, видео: [String] = [], vCPU: Int = 1) async throws {
         guard путь.hasPrefix("/"), FileManager.default.isReadableFile(atPath: путь)
         else { throw Отказ.аргументы }
         guard VZVirtualMachine.isSupported else { throw Отказ.нетВиртуализации }
@@ -188,35 +191,59 @@ struct Машина {
         if клавиатура {
             подключитьКлавиатуру(к: конфигурация)
         }
-        let пробаMetal: AnyObject?
-        if let шейдер {
+        let пробаУстройства: AnyObject?
+        if торрент {
+            #if FUMA_VZ_TORRENT
+            guard #available(macOS 27.0, *) else { throw Отказ.машина }
+            let проба = ПробаVirtIO { @Sendable операция in
+                if операция == 2, видео.count == 2 {
+                    let итог = fum_lt_sample(видео[0], видео[1])
+                    FileHandle.standardError.write(Data("torrent status=\(итог)\n".utf8))
+                    var ответ = Data(repeating: 0, count: 512)
+                    ответ[0] = итог >= 4 ? 49 : 48
+                    return ответ
+                }
+                guard операция == 1, видео.isEmpty else { return nil }
+                let узлы = fum_lt_dht_nodes()
+                FileHandle.standardError.write(Data("DHT nodes=\(узлы)\n".utf8))
+                var ответ = Data(repeating: 0, count: 512)
+                ответ[0] = узлы > 0 ? 49 : 48
+                withUnsafeBytes(of: узлы.littleEndian) { ответ.replaceSubrange(4..<8, with: $0) }
+                return ответ
+            }
+            конфигурация.customVirtioDevices = [проба.подключить()]
+            пробаУстройства = проба
+            #else
+            throw Отказ.аргументы
+            #endif
+        } else if let шейдер {
             guard #available(macOS 27.0, *) else { throw Отказ.машина }
             let url = URL(fileURLWithPath: шейдер)
-            let проба: ПробаMetalVirtIO
+            let проба: ПробаVirtIO
             if vulkan {
                 #if FUMA_VZ_VULKAN
-                проба = try ПробаMetalVirtIO(модульVulkan: Data(contentsOf: url))
+                проба = try ПробаVirtIO(модульVulkan: Data(contentsOf: url))
                 #else
                 throw Отказ.аргументы
                 #endif
             } else {
                 guard let устройство = MTLCreateSystemDefaultDevice() else { throw Отказ.машина }
                 let исходник = try String(contentsOf: url, encoding: .utf8)
-                проба = try ПробаMetalVirtIO(устройство, исходник: исходник)
+                проба = try ПробаVirtIO(устройство, исходник: исходник)
             }
             конфигурация.customVirtioDevices = [проба.подключить()]
-            пробаMetal = проба
+            пробаУстройства = проба
         } else {
-            пробаMetal = nil
+            пробаУстройства = nil
         }
-        defer { withExtendedLifetime(пробаMetal) {} }
+        defer { withExtendedLifetime(пробаУстройства) {} }
         try конфигурация.validate()
 
         let машина = VZVirtualMachine(configuration: конфигурация)
         let исход = ИсходГостя()
         машина.delegate = исход
         try await машина.start()
-        let срок = ContinuousClock.now.advanced(by: .seconds(5))
+        let срок = ContinuousClock.now.advanced(by: .seconds(торрент ? 75 : 5))
         while !исход.остановился {
             if let ошибка = исход.ошибка { throw ошибка }
             if ContinuousClock.now >= срок {
@@ -231,6 +258,18 @@ struct Машина {
     }
 
     @MainActor static func выполнить(_ пути: [String]) async throws {
+        #if FUMA_VZ_TORRENT
+        if пути.count == 5, пути[0] == "--проверить-arm64", пути[2] == "--torrent" {
+            let metadata = try Data(contentsOf: URL(fileURLWithPath: пути[3]))
+            guard Insecure.SHA1.hash(data: metadata).map({String(format: "%02x", $0)}).joined() == "6d161deec9e8dba11644b484373bc9d3160c922c",
+                  пути[4].hasPrefix("/"), !FileManager.default.fileExists(atPath: пути[4]) else { throw Отказ.аргументы }
+            try FileManager.default.createDirectory(atPath: пути[4], withIntermediateDirectories: false)
+            return try await проверитьARM64(пути[1], диск: nil, торрент: true, видео: Array(пути.suffix(2)))
+        }
+        if пути.count == 3, пути[0] == "--проверить-arm64", пути[2] == "--dht" {
+            return try await проверитьARM64(пути[1], диск: nil, торрент: true)
+        }
+        #endif
         if пути.count == 4, пути[0] == "--проверить-arm64",
            ["--metal", "--vulkan"].contains(пути[2]), пути[3].hasPrefix("/") {
             return try await проверитьARM64(пути[1], диск: nil, шейдер: пути[3], vulkan: пути[2] == "--vulkan")

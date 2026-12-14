@@ -958,6 +958,13 @@ _fum_arithmetic:
     .balign 4096
 .LgpuPixels:
     .zero GPU_FRAME_BYTES
+#ifdef FUMA_VIDEO_FRAMES
+.LvideoPixels:
+    .incbin FUMA_VIDEO_PATH
+    .if (. - .LvideoPixels) != (GPU_FRAME_BYTES * FUMA_VIDEO_FRAMES)
+    .error "Неверное число байтов кадров"
+    .endif
+#endif
 #endif
 #ifdef FUMA_VZ
     .balign 4096, 0

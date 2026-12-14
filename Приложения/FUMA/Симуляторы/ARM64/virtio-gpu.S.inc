@@ -122,6 +122,38 @@
     mov w1, #48
     bl .LgpuSubmit2D
 
+#ifdef FUMA_VIDEO_FRAMES
+    // Декодированные кадры идут за буфером VirtIO GPU в образе.
+    adr x23, .LgpuPixels
+    mov x24, #(GPU_FRAME_BYTES / 4096)
+    lsl x24, x24, #12
+    add x25, x23, x24
+    mov x26, #FUMA_VIDEO_FRAMES
+    mrs x27, cntfrq_el0
+    mov x10, #FUMA_VIDEO_FPS
+    udiv x27, x27, x10
+    mrs x22, cntvct_el0
+.LvideoNext:
+    mov x10, x23
+    mov x11, x24
+.LvideoCopy:
+    ldp x12, x13, [x25], #16
+    stp x12, x13, [x10], #16
+    subs x11, x11, #16
+    b.ne .LvideoCopy
+    bl .LgpuPresent
+    add x22, x22, x27
+.LvideoWait:
+    isb
+    mrs x10, cntvct_el0
+    cmp x10, x22
+    b.lo .LvideoWait
+    subs x26, x26, #1
+    b.ne .LvideoNext
+    add x25, x23, x24
+    mov x26, #FUMA_VIDEO_FRAMES
+    b .LvideoNext
+#endif
     bl .LgpuPresent
 #ifdef FUMA_GPU_TWO_FRAMES
     mov x0, #3
