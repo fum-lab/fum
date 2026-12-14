@@ -44,11 +44,12 @@ split="$(dirname "$graph")/разделить-страницы.fuma"
 policy="$(dirname "$graph")/следующая-заявка.fuma"
 repair="$(dirname "$graph")/исправить-сектор.fuma"
 builder="$(dirname "$graph")/выпустить-выбор-сектора.fuma"
-for name in graph next recover slots permit split policy repair builder; do
+selector="$(dirname "$graph")/источник-кода.fuma"
+for name in graph next recover slots permit split policy repair builder selector; do
     plutil -extract шаги.0.аргументы.граф json -o "$output/$name.fuma" "${!name}"
     printf -v "$name" '%s' "$output/$name.fuma"
 done
-cat "$split" "$policy" "$repair" "$builder" > "$output/delegation.page"
+cat "$split" "$policy" "$repair" "$builder" "$selector" > "$output/delegation.page"
 [[ $(wc -c < "$output/delegation.page") -lt 4096 ]]
 truncate -s 4095 "$output/delegation.page"
 cp "$output/delegation.page" "$output/deep.page"
@@ -73,8 +74,8 @@ for expected in начало обрыв-начало обрыв-диск дис�
     control=-DFUMA_CYCLE_EXPECTED="$expected"
     if [[ $expected == *диск || $expected == *начало ]]; then
         if [[ $expected == группы-начало ]]; then extra+=(-DFUMA_GROUP_16); fi
-        extra+=("-DFUMA_BUILDER_SIZE=$(wc -c < "$builder" | tr -d ' ')" "-DFUMA_REPAIR_SIZE=$(wc -c < "$repair" | tr -d ' ')" "-DFUMA_DEEP_CRC=$deep_crc" "-DFUMA_POLICY_SIZE=$(wc -c < "$policy" | tr -d ' ')" "-DFUMA_SPLIT_SIZE=$(wc -c < "$split" | tr -d ' ')" "-DFUMA_PERMIT_SIZE=$(wc -c < "$permit" | tr -d ' ')" "-DFUMA_SLOT_SIZE=$(wc -c < "$slots" | tr -d ' ')" "-DFUMA_RECOVERY_SIZE=$(wc -c < "$recover" | tr -d ' ')" "-DFUMA_PROGRAM_CRC=$crc" "-DFUMA_TRANSLATOR_SIZE=$(wc -c < "$graph" | tr -d ' ')" "-DFUMA_NEXT_SIZE=$(wc -c < "$next" | tr -d ' ')")
-        if [[ $expected == *начало ]]; then extra+=("-DFUMA_PERMIT=\"$permit\"" "-DFUMA_BUILDER=\"$builder\"" "-DFUMA_REPAIR=\"$repair\"" "-DFUMA_SLOTS=\"$slots\"" -DFUMA_SEED_PROGRAM "-DFUMA_RECOVERY=\"$recover\""); fi
+        extra+=("-DFUMA_SELECTOR_SIZE=$(wc -c < "$selector" | tr -d ' ')" "-DFUMA_BUILDER_SIZE=$(wc -c < "$builder" | tr -d ' ')" "-DFUMA_REPAIR_SIZE=$(wc -c < "$repair" | tr -d ' ')" "-DFUMA_DEEP_CRC=$deep_crc" "-DFUMA_POLICY_SIZE=$(wc -c < "$policy" | tr -d ' ')" "-DFUMA_SPLIT_SIZE=$(wc -c < "$split" | tr -d ' ')" "-DFUMA_PERMIT_SIZE=$(wc -c < "$permit" | tr -d ' ')" "-DFUMA_SLOT_SIZE=$(wc -c < "$slots" | tr -d ' ')" "-DFUMA_RECOVERY_SIZE=$(wc -c < "$recover" | tr -d ' ')" "-DFUMA_PROGRAM_CRC=$crc" "-DFUMA_TRANSLATOR_SIZE=$(wc -c < "$graph" | tr -d ' ')" "-DFUMA_NEXT_SIZE=$(wc -c < "$next" | tr -d ' ')")
+        if [[ $expected == *начало ]]; then extra+=("-DFUMA_PERMIT=\"$permit\"" "-DFUMA_SELECTOR=\"$selector\"" "-DFUMA_BUILDER=\"$builder\"" "-DFUMA_REPAIR=\"$repair\"" "-DFUMA_SLOTS=\"$slots\"" -DFUMA_SEED_PROGRAM "-DFUMA_RECOVERY=\"$recover\""); fi
         if [[ $expected == обрыв-* ]]; then extra+=(-DFUMA_BREAK_AFTER_DATA); fi
         if [[ $expected == отказ-диск ]]; then extra+=(-DFUMA_EXPECT_OCCUPIED); fi
         control=-DFUMA_CYCLE_EXPECTED=10
@@ -243,6 +244,13 @@ for expected in начало обрыв-начало обрыв-диск дис�
             if [[ -e "$output/full-joined.raw" ]]; then cmp "$joined" "$output/full-joined.raw"; fi
             if [[ $boot == диск ]]; then cp "$joined" "$output/full-joined.raw"; fi
         done
+        cp "$joined" "$output/page-only.raw"
+        dd if=/dev/zero of="$output/page-only.raw" bs=1024 count=1 conv=notrunc 2>/dev/null
+        cp "$output/page-only.raw" "$output/before.raw"
+        "$output/vz" --проверить-arm64 "$output/диск.Image" "$output/page-only.raw" --запись > "$output/page-only.out"
+        printf 'FUMA:VZ:PSCI:OFF\n' | cmp - "$output/page-only.out"
+        cmp "$output/page-only.raw" "$output/before.raw"
+        echo 'Восстановлены 64 версии из страницы без обоих секторов кода'
         for count in 8 9; do
             cp "$output/first-joined.raw" "$output/resume-joined.raw"
             dd if="$joined" of="$output/resume-joined.raw" bs=512 skip=64 seek=64 count=8 conv=notrunc 2>/dev/null
@@ -253,9 +261,11 @@ for expected in начало обрыв-начало обрыв-диск дис�
             printf 'FUMA:VZ:PSCI:OFF\n' | cmp - "$output/resume-joined.out"
             cmp "$joined" "$output/resume-joined.raw"
         done
-        for fault in page catalog codepage published-zero; do
+        for fault in page catalog codepage published-zero disagreement; do
             cp "$joined" "$output/mixed.raw"
-            if [[ $fault == published-zero ]]; then
+            if [[ $fault == disagreement ]]; then
+                printf 'X' | dd of="$output/mixed.raw" bs=1 seek=77 conv=notrunc 2>/dev/null
+            elif [[ $fault == published-zero ]]; then
                 cp "$output/first-joined.raw" "$output/mixed.raw"
                 dd if="$joined" bs=512 skip=34 count=1 2>/dev/null | head -c 508 > "$output/zero.header"
                 head -c 4096 /dev/zero | gzip -cn | tail -c 8 | head -c 4 |

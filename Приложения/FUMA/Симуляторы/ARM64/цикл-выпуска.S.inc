@@ -150,7 +150,27 @@
     ldr w9, [x9]
     cbz w9, 6f
     bl .LbindCatalog
-6:
+6:  // Граф выбирает опубликованную страницу либо прежний журнал.
+    adr x9, .Lsector + 34 * 512
+    ldr w12, [x9]
+    adr x9, .Lsector + 7 * 512
+    ldr w8, [x9, #8]
+    cmp w8, #64
+    cset w8, eq
+    adrp x0, .Lselector
+    add x0, x0, :lo12:.Lselector
+    mov x1, #FUMA_SELECTOR_SIZE
+    bl .LnumericPair
+    cbz w0, 7f
+    cmp w0, #64
+    b.ne .Lfailure
+    adr x9, .Lsector + 34 * 512
+    ldr w10, [x9]
+    cmp w10, #2
+    b.ne .Lfailure
+    adr x9, .LcodeSector
+    str w0, [x9]
+7:
     // Два сектора данных и два корня. До исполнения проверяем весь префикс.
     mov x24, #32
 1:  adr x14, .Lsector
@@ -170,7 +190,19 @@
     bl .LpageCopyChunks
     bl .LcycleRoot
     b .LdataPresent
-7:  bl .LcycleRoot
+7:  ldr w9, .LcodeSector
+    cbz w9, 9f
+    // Восполняем только полностью пустую копию в RAM до сверки корней.
+    mov x10, #512
+8:  subs x10, x10, #8
+    ldr x11, [x14, x10]
+    cbnz x11, 9f
+    b.ne 8b
+    add x0, x14, x9, lsl #9
+    mov x1, x14
+    mov x2, #32
+    bl .LpageCopyChunks
+9:  bl .LcycleRoot
     sub x9, x1, #1024
     ldr x10, [x9]
     cbz x10, 8f
@@ -231,7 +263,11 @@
     mov x20, x10
     mov x19, #2048
     bl .LcheckRecord
-    // Бит 0 — корень, бит 1 — квитанция. Граф выбирает число записей.
+    ldr w9, .LcodeSector
+    cbz w9, 9f
+    cbz w20, .Lfailure
+    cbz x10, .Lfailure
+9:  // Бит 0 — корень, бит 1 — квитанция. Граф выбирает число записей.
     orr w21, w20, w10, lsl #1
 .LdecideRecovery:
     adrp x0, .Lrecovery
@@ -458,7 +494,13 @@
     bl .LselectGrant
     adr x10, .Lsector
     add x10, x10, x24, lsl #4
-    ldp x3, x11, [x10]
+    ldr w9, .LcodeSector
+    add x12, x10, x9, lsl #9
+    ldp x3, x11, [x12]
+    ldp x13, x14, [x10]
+    cmp x3, x13
+    ccmp x11, x14, #0, eq
+    b.ne .Lfailure
     mvn x11, x11
     cmp x3, x11
     b.ne .Lfailure
@@ -677,6 +719,7 @@
 .LcycleIO: .zero 24
 .LverifiedCRC: .word 0
 .LsecondCRC: .word 0
+.LcodeSector: .word 0
 .LbindCatalog:
     mov x17, x30
     adr x0, .Lsector + 34 * 512
@@ -1322,6 +1365,7 @@
     .incbin FUMA_POLICY
     .incbin FUMA_REPAIR
     .incbin FUMA_BUILDER
+    .incbin FUMA_SELECTOR
     .zero 8191 - (. - .Lseed)
 #ifdef FUMA_GROUP_16
     .byte 16
@@ -1347,6 +1391,7 @@
 .LpolicyEnd:
 .Lrepair: .space FUMA_REPAIR_SIZE
 .Lbuilder: .space FUMA_BUILDER_SIZE
+.Lselector: .space FUMA_SELECTOR_SIZE
     .space 8191 - (. - .LprogramFrame)
 .LgroupSize: .space 1
 #else
