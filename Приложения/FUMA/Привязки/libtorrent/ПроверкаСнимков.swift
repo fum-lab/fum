@@ -866,6 +866,32 @@ struct ПроверкаСнимков {
                         print("Ошибка контекста", i, сообщения.count)
                         throw Сбой.повтор
                     }
+                    if i == 0 {
+                        let уточнение = "Второй ответ"
+                        let второй = ModelStepResponse(schemaVersion: 1, invocationID: следующий.invocationID,
+                            inputSHA256: try ModelStepJSON.inputSHA256(for: следующий), provider: следующий.provider,
+                            status: "completed", output: .init(content: уточнение, finishReason: "stop"),
+                            metrics: .init(inputBytes: сообщения.reduce(0) { $0 + $1.content.utf8.count },
+                                           outputBytes: уточнение.utf8.count))
+                        guard ветка.начатьВызов() == следующий, ветка.завершитьВызов(второй),
+                              ветка.добавить(клавиша), ветка.передать() == клавиша,
+                              ветка.подтвердить(конец + 4, принято: конец + 4) else { throw Сбой.снимок }
+                        ветка = ОчередьВвода()
+                        ветка = try ОчередьВвода(диск: копия, единый: true)
+                        guard ветка.подтвердить(конец + 4, принято: конец + 4),
+                              ветка.отметитьЗапрос(.init(граница: конец + 4, номер: 0, текст: новый + "A")),
+                              let вход = ветка.входХолста else { throw Сбой.снимок }
+                        let третий = try ModelStepJSON.decodeRequest(вход)
+                        guard третий.messages == сообщения + [.init(role: .assistant, content: уточнение),
+                                                               .init(role: .user, content: новый + "A")],
+                              try ветка.история(вызов: следующий.invocationID) == .завершён(следующий, второй),
+                              try ветка.история(вызов: третий.invocationID) == .подготовлен(третий)
+                        else {
+                            print("Ошибка цепочки", третий.messages.count)
+                            throw Сбой.повтор
+                        }
+                        print("Цепочка холста", рисунок, третий.messages.count)
+                    }
                 }
                 print("Контекст восстановлен", рисунок, 5)
             }
@@ -1712,6 +1738,26 @@ struct ПроверкаСнимков {
                        "[[[0,0,0],[2,0,481,4,4],[3]]]", "[[[0,0,0],[1,4,4]]]",
                        "[[[0,0,0],[1,1,1],[3],[3]]]", "[[[1,0,0],[1,4,4],[3]]]"] {
             guard ОчередьВвода.командыРисунка("FUMA1 " + ошибка) == nil else { throw Сбой.повтор }
+        }
+        let инструкция = ModelMessage(role: .system, content: "Инструкция")
+        let текущий = ModelMessage(role: .user, content: "Последнее уточнение")
+        var пары = [ModelMessage]()
+        for i in 0..<64 {
+            пары.append(.init(role: .user, content: "Вопрос \(i)"))
+            пары.append(.init(role: .assistant, content: "Ответ \(i)"))
+        }
+        for пропустить in [1, 2, 64] {
+            var история = пары
+            if пропустить > 1 {
+                история[2 * пропустить - 1] = .init(role: .assistant,
+                    content: String(repeating: "я", count: ModelStepJSON.maximumEnvelopeBytes / 2))
+            }
+            guard let данные = ОчередьВвода.упаковатьУточнение([инструкция] + история + [текущий],
+                                                              провайдер: CodexCLIContinuation.descriptor),
+                  try ModelStepJSON.decodeRequest(данные).messages ==
+                    [инструкция] + Array(история.dropFirst(2 * пропустить)) + [текущий]
+            else { throw Сбой.повтор }
+            print("Пропущено пар", пропустить)
         }
         try проверитьПервыйЗапрос(образец)
         try await проверитьАдаптер(образец)

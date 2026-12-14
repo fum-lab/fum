@@ -1418,6 +1418,38 @@ struct ОчередьВвода {
         ответХолста = ответ
         return true
     }
+    // Сохраняем максимальный хвост полных пар, который принимает контракт адаптера.
+    // Единственный идентификатор создаётся до подбора. На диск уходит только итог.
+    static func упаковатьУточнение(_ сообщения: [ModelMessage], провайдер: ModelProviderIdentity) -> Data? {
+        guard let инструкция = сообщения.first, инструкция.role == .system,
+              let ввод = сообщения.last, ввод.role == .user, сообщения.count.isMultiple(of: 2) else { return nil }
+        let вызов = UUID().uuidString.lowercased()
+        func пакет(_ пар: Int) -> Data? {
+            let состав = [инструкция] + сообщения.suffix(2 * пар + 1)
+            let запрос = ModelStepRequest(schemaVersion: 1, invocationID: вызов,
+                provider: провайдер, messages: Array(состав),
+                responseFormat: "text", limits: .init(maxOutputBytes: 4096, timeoutMilliseconds: 60_000),
+                capabilities: .init(tools: false, files: false, network: false))
+            guard let байты = try? ModelStepJSON.encodeRequest(запрос),
+                  (try? ModelStepJSON.decodeRequest(байты)) == запрос else { return nil }
+            return байты
+        }
+        var верх = (сообщения.count - 2) / 2
+        if let все = пакет(верх) { return все }
+        var низ = 0
+        var итог: Data?
+        while низ < верх {
+            let середина = (низ + верх) / 2
+            if let данные = пакет(середина) {
+                итог = данные
+                низ = середина + 1
+            } else {
+                верх = середина
+            }
+        }
+        return итог
+    }
+
     private(set) var границаЗапроса: UInt64 = 0
 
     @available(macOS 27.0, *)
@@ -1431,18 +1463,21 @@ struct ОчередьВвода {
             if лист.текст.utf8.count > ранее.текст.utf8.count && лист.текст.utf8.starts(with: ранее.текст.utf8) { индекс |= 2 }
             if безОтмены { индекс |= 4 }
             if ответ.provider == провайдер { индекс |= 8 }
-            if контекстУточнения[индекс] == 1 {
-                сообщения.append(.init(role: .user, content: ранее.текст))
+            if контекстУточнения[индекс] == 1, let входХолста,
+               let прошлый = try? ModelStepJSON.decodeRequest(входХолста),
+               прошлый.messages.first?.role == .system, прошлый.messages.count.isMultiple(of: 2),
+               прошлый.messages.dropFirst().enumerated().allSatisfy({
+                   $0.element.role == ($0.offset.isMultiple(of: 2) ? .user : .assistant)
+               }) {
+                сообщения.append(contentsOf: прошлый.messages.dropFirst())
                 сообщения.append(.init(role: .assistant, content: ответ.output.content))
             }
         }
         сообщения.append(.init(role: .user, content: лист.текст))
-        let запрос = ModelStepRequest(schemaVersion: 1, invocationID: UUID().uuidString.lowercased(),
-            provider: провайдер, messages: сообщения,
-            responseFormat: "text", limits: .init(maxOutputBytes: 4096, timeoutMilliseconds: 60_000),
-            capabilities: .init(tools: false, files: false, network: false))
-        guard let байты = try? ModelStepJSON.encodeRequest(запрос),
-              (try? ModelStepJSON.decodeRequest(байты)) == запрос else { сбой = true; return false }
+        guard let байты = Self.упаковатьУточнение(сообщения, провайдер: провайдер) else {
+            сбой = true
+            return false
+        }
         let поле = UInt64(лист.номер) | UInt64(байты.count) << 8
         let ссылка = [лист.граница.littleEndian, поле.littleEndian].withUnsafeBytes { Data($0) }
         guard сохранить(8, ссылка, вход: байты) else { return false }
