@@ -122,12 +122,9 @@ final class ВидеоFUMOS: NSObject, NSApplicationDelegate, NSWindowDelegate {
                 КомпозицияMetal.наложить(код, конвейер, данные, маска, полотно.texture)
                 команда.present(полотно)
                 команда.commit()
+                if let пакет = вид.события.передатьСтраницу() { return пакет }
                 var ответ = Data(repeating: 0, count: 512)
                 ответ[0] = вид.завершение ? 0 : 255
-                if let запись = вид.события.передать() {
-                    ответ[0] = 1
-                    ответ.replaceSubrange(1..<17, with: запись)
-                }
                 return ответ
             }
         }

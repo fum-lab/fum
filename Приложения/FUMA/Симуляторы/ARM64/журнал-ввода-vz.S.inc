@@ -22,6 +22,12 @@
 .LappendWindowInput:
     adr x10, .LinputResponse
     ldrb w9, [x10], #1
+#ifdef FUMA_MEDIA_EDITOR
+    adr x10, .LinputPage
+    adr x11, .LmediaInputSlot
+    ldrb w11, [x11]
+    add x10, x10, x11, lsl #4
+#endif
     cbz w9, .Lfailure
     adr x11, .LhidJournal
     ldr x13, [x11, #8]
@@ -123,7 +129,13 @@
     ldrh w12, [x10, #2]
     add w12, w12, #1
     uxth w12, w12
+#ifdef FUMA_MEDIA_EDITOR
+    adr x13, .LinputDesc
+    ldr w13, [x13, #24]
+    add w13, w13, #1
+#else
     mov w13, #513
+#endif
     b .LsubmitInput
 
 .LloadHIDJournal:
@@ -293,6 +305,12 @@
     .zero 16
 .LinputResponse:
     .zero 512
+#ifdef FUMA_MEDIA_EDITOR
+.LinputPage:
+    .zero 4096
+.LinputRemaining:
+    .short 0
+#endif
 .LinputStatus:
     .byte 0xff
     .p2align 2

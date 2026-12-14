@@ -110,10 +110,15 @@ final class ПробаVirtIO: NSObject, VZCustomVirtioDeviceConfigurationDelegat
         while let запрос = queue.nextElement() {
             defer { запрос.returnToQueue() }
             if let принятьВидео {
-                if запрос.readBuffersByteCount == 384016, запрос.writeBuffersByteCount == 513,
+                if запрос.readBuffersByteCount == 384016,
+                   запрос.writeBuffersByteCount == 513 || запрос.writeBuffersByteCount == 4609,
                    let блок = try? запрос.readBytes(withExactLength: 384016),
                    блок[8] == 4, блок[9] < 12,
                    var ответ = принятьВидео(блок) {
+                    if ответ.count == 512 && ответ[0] != 1 && запрос.writeBuffersByteCount == 4609 {
+                        ответ.count = 4608
+                    }
+                    guard ответ.count + 1 == запрос.writeBuffersByteCount else { continue }
                     ответ.append(0)
                     try? запрос.write(ответ)
                     continue

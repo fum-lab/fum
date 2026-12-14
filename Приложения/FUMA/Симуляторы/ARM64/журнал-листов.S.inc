@@ -395,6 +395,15 @@
 .LmediaEditorTable:
 #include FUMA_MEDIA_TABLE
 .LmediaEditorPoll:
+    // Запрашиваем страницу только при исчерпании предыдущей.
+    adr x10, .LinputRemaining
+    ldrh w11, [x10]
+    cmp w11, #0
+    mov w11, #512
+    mov w12, #4608
+    csel w11, w12, w11, eq
+    adr x10, .LinputDesc
+    str w11, [x10, #24]
     // Следующий сектор меняется только после записи пары и успешного FLUSH.
     adr x11, .LinputDiskContext
     ldr x12, [x11, #16]
@@ -407,7 +416,7 @@
     adr x13, .LmediaInputSlot
     ldrb w13, [x13]
     bfi x11, x13, #48, #8
-    mov w13, #0x51
+    mov w13, #0x52
     bfi x11, x13, #56, #8
     str x11, [x10]
     strh w12, [x10, #10]
@@ -432,6 +441,26 @@
     strb w12, [x11, #9]
     cmp w10, #255
     b.eq .LmediaEditorPoll
+    cbz w10, .LfinishWindowSession
+    cmp w10, #1
+    b.ne .Lfailure
+    adr x11, .LinputResponse
+    adr x12, .LinputRemaining
+    ldrh w13, [x12]
+    adr x14, .LmediaInputSlot
+    ldrb w14, [x14]
+    cbnz w13, .LmediaInputReady
+    ldrb w15, [x11, #1]
+    cmp w15, w14
+    b.ne .Lfailure
+    ldrb w13, [x11, #2]
+    add w13, w13, #1
+    add w15, w14, w13
+    cmp w15, #256
+    b.hi .Lfailure
+.LmediaInputReady:
+    sub w13, w13, #1
+    strh w13, [x12]
 #endif
     cbz w10, .LfinishWindowSession
     bl .LappendWindowInput
