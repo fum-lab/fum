@@ -73,7 +73,7 @@ make_publication() {
         substr($d,32,16)=pack("V4",$phase,0,1,$mode);
         $d.="\0"x(($n-2)*4096);
         # Смещение 168 в каталоге хранит длину хвоста плюс один.
-        my $suffix=$ARGV[2] eq "editor" ? pack("V4",2,0,84,0) : "FUM\0\xff";
+        my $suffix=$ARGV[2] eq "editor" ? pack("V4",2,0,$ARGV[4] // 84,0) : "FUM\0\xff";
         my $tail=$n-1-$reserve;
         my $end=$used+length($suffix);
         if ($mode==6) {
@@ -167,6 +167,8 @@ make_third() {
         local $/; my $d=<STDIN>;
         my ($file,$n,$phase,$suffix)=@ARGV;
         my $editor=defined $suffix;
+        my $guest=defined($suffix) && $suffix eq "--guest-event";
+        $suffix=pack("Q<Q<",1,84) if $guest;
         $suffix //= "third";
         my $size=length($suffix);
         die unless $size>0 && $size<=456;
@@ -177,6 +179,7 @@ make_third() {
         substr($d,32,4)=pack("V",$phase);
         substr($d,44,4)=pack("V",6);
         substr($d,52,4+$size)=pack("V",$size).$suffix;
+        substr($d,52,460)="FUME".("\0"x456) if $guest;
         print $d;
         my $c=substr($d,1024,508);
         my ($len,$reserve)=unpack("V2",substr($c,168,8));
@@ -301,6 +304,26 @@ if [[ ${4:-} == --редактор ]]; then
         if [[ $phase == 3 ]]; then action=skip; fi
         resumed=$(editor_step "$trial" "$action")
         [[ $resumed == "$result" ]]
+    done
+    bash "$(dirname "$0")/выпустить-очередь-ввода.sh" | cmp - "$(dirname "$0")/очередь-ввода.S.inc"
+    # Команда без полезной нагрузки. Событие находится только на странице очереди.
+    for phase in 4 3; do
+        trial="$3/гость-$phase.raw"
+        make_third "$trial" 21 "$phase" --guest-event < "$3/ввод-3.raw"
+        verify_publication "$trial" "$phase" "$2" 1
+    done
+    # При повторе запроса после публикации допускается только квитанция отказа.
+    duplicate="$3/повтор-команды.raw"
+    cp "$3/гость-3.raw" "$duplicate"
+    dd if="$3/гость-3.raw.expected" of="$duplicate" bs=1 skip=32 seek=32 count=16 conv=notrunc 2>/dev/null
+    invalid="$3/непечатный.raw"
+    make_publication "$invalid.event" 3 editor 21 31 < "$3/очередь.raw"
+    verify_publication "$invalid.event" 3 "$2"
+    make_third "$invalid" 21 3 --guest-event < "$invalid.event"
+    for rejected in "$duplicate" "$invalid"; do
+        cp "$rejected" "$rejected.expected"
+        printf FUMADR01 | dd of="$rejected.expected" bs=512 seek=4 conv=notrunc 2>/dev/null
+        (disk="$rejected"; compare_disk)
     done
     # Третья публикация фиксирует исходное состояние до обработки события.
     initial=$(editor_step "$3/ввод-3.raw" initial)

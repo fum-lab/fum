@@ -37,6 +37,8 @@
 .LsessionSpills: .word 0
 .LsessionPages: .word 2
 .LsessionAppendRange: .word 0, 0
+.LsessionEditor: .word 0
+#include "очередь-ввода.S.inc"
 .LsessionInherited:
     .word 0
     .balign 8
@@ -578,6 +580,30 @@
     b .LsessionAppendChecked
 .LsessionAppendRequest:
     cbz w13, .LsessionBadAddress
+    // x12 хранит базу диапазона до .LsessionSlotChecked.
+    // FUME — одно событие на последней странице, затем одна запись результата.
+    ldr w11, [x10, #52]
+    movz w0, #0x5546
+    movk w0, #0x454d, lsl #16
+    cmp w11, w0
+    b.ne 1f
+    cbnz w9, .LsessionBadAddress
+    // Длина префикса задаёт позицию потока: событие или событие с результатом.
+    sub w11, w14, #16
+    tst w11, #15
+    b.ne .LsessionBadAddress
+    cmp w11, #16
+    b.hi .LsessionBadAddress
+    lsr w11, w11, #4
+    adr x0, .LeditorPosition
+    ldrb w11, [x0, w11, uxtw]
+    cbz w11, .LsessionBadAddress
+    ldr w0, [x18]
+    cmp w0, #2
+    b.ne .LsessionBadAddress
+    adr x0, .LsessionEditor
+    str w11, [x0]
+1:
     ldr w11, [x18]
     cmp w11, #1
     b.eq .LsessionAppendSlot
@@ -600,7 +626,10 @@
     cmp w11, #1
     b.ne .LsessionBadAddress
     ldr w11, [x10, #52]
-    cbz w11, .LsessionBadAddress
+    ldr w0, .LsessionEditor
+    cbz w0, 1f
+    mov w11, #16
+1:  cbz w11, .LsessionBadAddress
     cmp w11, #(512 - 56)
     b.hi .LsessionBadAddress
     // [начало, конец) относительно базы сеанса. Число страниц уже ограничено.
@@ -1102,6 +1131,28 @@
     b.eq 7f
     b 8f
 .LsessionAppendPage:
+    // После проверки CRC читаем событие непосредственно по виртуальному адресу.
+    ldr w1, .LsessionEditor
+    cbz w1, .LsessionAppendBounds
+    ldp x3, x2, [x16]
+    cmp x3, #2
+    b.ne .LsessionEditorReject
+    sub x3, x2, #32
+    cmp x3, #94
+    b.hi .LsessionEditorReject
+    adr x2, .LeditorInsert
+    ldrb w2, [x2, x3]
+    stp x1, x2, [x12, #56]
+    adr x1, .LsessionEditor
+    str wzr, [x1]
+    b .LsessionAppendBounds
+.LsessionEditorReject:
+    // Возвращаем физическую адресацию перед записью квитанции VirtIO.
+    dsb sy
+    msr SCTLR_EL1, x24
+    isb
+    b .LsessionBadAddress
+.LsessionAppendBounds:
     // Обход идёт с конца. Пересекаем диапазон команды с текущей страницей.
     adr x10, .LsessionAppendRange
     ldp w1, w2, [x10]
