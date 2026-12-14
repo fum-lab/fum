@@ -631,7 +631,9 @@
     cbz w12, .Lstop
     cmp w12, #1
     b.eq .LmediaInputEvent
-1:  adr x11, .LinputRequest
+1:  b .LmediaNextTick
+.LmediaNextTick:
+    adr x11, .LinputRequest
     ldrb w12, [x11, #9]
     adr x13, .LmediaEditorTable
     ldrb w12, [x13, x12]
@@ -643,7 +645,13 @@
     cbz w10, .LfinishWindowSession
     cmp w10, #1
     b.ne .Lfailure
+    adr x11, .LmediaGroupIndex
+    ldrb w11, [x11]
+    cbnz w11, .LmediaGroupEvent
 .LmediaInputEvent:
+    adr x10, .LmediaGroupIndex
+    strb wzr, [x10]
+.LmediaGroupEvent:
 #ifdef FUMA_GUEST_TIMING
     adr x10, .LinputResponse
     isb
@@ -665,6 +673,14 @@
     cmp w15, #256
     b.hi .Lfailure
 .LmediaInputReady:
+    ldrb w15, [x11, #4]
+    cmp w15, #3
+    b.hi .Lfailure
+    adr x14, .LmediaGroupIndex
+    ldrb w14, [x14]
+    sub w15, w15, w14
+    cmp w15, w13
+    b.hs .Lfailure
     sub w13, w13, #1
     strh w13, [x12]
 #endif
@@ -698,8 +714,18 @@
     ldr x21, [x10, #16]
     // Сначала версия 2 с резервом, затем самостоятельная копия версии 1.
     // Проверяем новую страницу и при переходе границы внутри пары.
+    adr x10, .LmediaGroupIndex
+    ldrb w10, [x10]
+    add x21, x21, x10, lsl #1
+    cbnz x10, .LmediaAppend
     and x10, x21, #7
-    cbz x10, .LmediaCheckPage
+    adr x11, .LinputResponse
+    ldrb w11, [x11, #4]
+    cbz w11, 2f
+    add x11, x10, x11, lsl #1
+    cmp x11, #6
+    b.hi .Lfailure
+2:  cbz x10, .LmediaCheckPage
     cmp x10, #7
     b.ne .LmediaAppend
     add x21, x21, #1
@@ -729,6 +755,9 @@
     b.ne 1b
     mov x15, #2
     adr x11, .LmediaPrevious
+    adr x10, .LmediaGroupIndex
+    ldrb w10, [x10]
+    add x11, x11, x10, lsl #10
 .LmediaWriteCopy:
     adr x10, .Lsector
     mov x12, #512
@@ -749,17 +778,38 @@
     add x21, x21, #1
     subs x15, x15, #1
     b.ne .LmediaWriteCopy
+    adr x10, .LmediaGroupIndex
+    ldrb w11, [x10]
+    adr x12, .LinputResponse
+    ldrb w12, [x12, #4]
+    cmp w11, w12
+    b.eq .LmediaGroupWrite
+    add w11, w11, #1
+    strb w11, [x10]
+    // Внутренний курсор до FLUSH хосту не виден.
+    adr x10, .LmediaInputSlot
+    ldrb w11, [x10]
+    adr x12, .LmediaInputNext
+    ldrb w11, [x12, x11]
+    strb w11, [x10]
+    mov w10, #1
+    b .LmediaNextTick // Следующий такт редактора.
+.LmediaGroupWrite:
     adr x10, .Ldesc
     adr x11, .LmediaPrevious
     str x11, [x10, #16]
-    sub x0, x21, #2
+    adr x11, .LinputDiskContext
+    ldr x0, [x11, #16]
+    sub x11, x21, x0
+    lsl w11, w11, #9
+    str w11, [x10, #24]
 #ifdef FUMA_GUEST_TIMING
     adr x10, .LinputResponse
     isb
     mrs x11, cntvct_el0
     str x11, [x10, #464]
 #endif
-    bl .LwriteSnapshotPair
+    bl .LwriteSnapshotRequest
     cbnz w0, .Lfailure
 #ifdef FUMA_GUEST_TIMING
     adr x10, .LinputResponse
@@ -771,7 +821,9 @@
     str x21, [x10, #16]
     adr x10, .LmediaAccepted
     str x21, [x10]
-    // Переход FUMA только после успешной записи пары и FLUSH.
+    adr x10, .LmediaGroupIndex
+    strb wzr, [x10]
+    // Публикация позиции только после записи всей группы и FLUSH.
     adr x10, .LmediaInputSlot
     ldrb w11, [x10]
     adr x12, .LmediaInputNext
@@ -851,6 +903,8 @@
     .balign 8
 .LmediaAdmission:
 #include FUMA_MEDIA_ADMISSION
+.LmediaGroupIndex:
+    .byte 0
 .LmediaInputSlot:
     .byte 0
     .balign 8
@@ -859,7 +913,7 @@
 .LmediaAccepted:
     .quad 0
 .LmediaPrevious:
-    .zero 1024
+    .zero 4096
 .LmediaPage:
     .zero 4096
 #endif
