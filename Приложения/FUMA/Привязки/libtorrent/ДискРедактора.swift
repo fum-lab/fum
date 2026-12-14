@@ -182,9 +182,9 @@ final class ДискРедактора {
     }
 
     private static func расширить(_ путь: URL, _ файл: FileHandle, _ начало: UInt64, _ новое: UInt64,
-                                  наблюдать: (ЭтапЗамены) -> Void) throws {
+                                  подготовленная: ОчередьВвода?, наблюдать: (ЭтапЗамены) -> Void) throws {
         // Проверка цепочки также удерживает блокировку каталога до замены.
-        let очередь = try ОчередьВвода(диск: путь, создать: false, единый: true)
+        let очередь = try подготовленная ?? ОчередьВвода(диск: путь, создать: false, единый: true)
         defer { withExtendedLifetime(очередь) {} }
         let конец = try файл.seekToEnd()
         guard конец - начало <= UInt64(Int64.max) - новое else { throw CocoaError(.fileWriteOutOfSpace) }
@@ -237,7 +237,21 @@ final class ДискРедактора {
         готов = true
     }
 
-    init(_ путь: URL, единый: Bool = false, наблюдать: (ЭтапЗамены) -> Void = { _ in }) throws {
+    static func подключитьОкно(_ путь: URL) throws -> (ДискРедактора, ОчередьВвода) {
+        var очередь: ОчередьВвода?
+        let диск = try ДискРедактора(путь, единый: true, окно: true, очередь: &очередь, наблюдать: { _ in })
+        if let очередь { return (диск, очередь) }
+        // После расширения прежний дескриптор относится к заменённому файлу.
+        return (диск, try ОчередьВвода(диск: путь, создать: false, единый: true))
+    }
+
+    convenience init(_ путь: URL, единый: Bool = false, наблюдать: (ЭтапЗамены) -> Void = { _ in }) throws {
+        var очередь: ОчередьВвода?
+        try self.init(путь, единый: единый, окно: false, очередь: &очередь, наблюдать: наблюдать)
+    }
+
+    private init(_ путь: URL, единый: Bool, окно: Bool, очередь: inout ОчередьВвода?,
+                 наблюдать: (ЭтапЗамены) -> Void) throws {
         guard единый == (путь.pathExtension == "fumdisk") else { throw CocoaError(.fileReadCorruptFile) }
         let номер = open(путь.path, O_RDWR | O_CLOEXEC | O_NOFOLLOW | O_EXLOCK | O_NONBLOCK)
         guard номер >= 0 else { throw POSIXError(POSIXErrorCode(rawValue: errno) ?? .EIO) }
@@ -253,6 +267,7 @@ final class ДискРедактора {
             _ = try Self.опора(файл)
             размер = try файл.offset() - 4096
         }
+        if окно { очередь = try ОчередьВвода.подготовитьОкно(путь, блокировка: файл) }
         let предел = try Self.границаЧтения(файл, размер)
         let длина = min(Int(размер), 8192)
         try файл.seek(toOffset: размер - UInt64(длина))
@@ -276,7 +291,8 @@ final class ДискРедактора {
         let итог = размер + выдачаРедактора[индекс]
         guard итог <= Int64.max else { throw CocoaError(.fileReadTooLarge) }
         if единый && итог > размер {
-            try Self.расширить(путь, файл, размер, итог, наблюдать: наблюдать)
+            try Self.расширить(путь, файл, размер, итог, подготовленная: очередь, наблюдать: наблюдать)
+            очередь = nil
         } else if итог > размер {
             try файл.truncate(atOffset: итог)
             try файл.synchronize()
@@ -696,7 +712,7 @@ struct ОчередьВвода {
         }
     }
 
-    private init(диск: URL, создать: Bool, единый: Bool, поиск: String?, версия: Data? = nil, писатель: FileHandle? = nil, зеркало: Bool = false) throws {
+    private init(диск: URL, создать: Bool, единый: Bool, поиск: String?, версия: Data? = nil, писатель: FileHandle? = nil, зеркало: Bool = false, блокировка: FileHandle? = nil) throws {
         guard единый == (диск.pathExtension == "fumdisk") else { throw CocoaError(.fileReadCorruptFile) }
         var образ = stat()
         guard lstat(диск.path, &образ) == 0, образ.st_mode & S_IFMT == S_IFREG else {
@@ -711,13 +727,19 @@ struct ОчередьВвода {
             владелец = FileHandle(fileDescriptor: каталог, closeOnDealloc: true)
         }
         let путь = единый ? диск : диск.appendingPathExtension("input")
-        let fd = open(путь.path, (поиск == nil ? O_RDWR : O_RDONLY) | (создать && !единый ? O_CREAT : 0) | O_NOFOLLOW | (единый && !зеркало ? 0 : O_EXLOCK) | O_NONBLOCK | O_CLOEXEC, 0o600)
+        let fd = open(путь.path, (поиск == nil ? O_RDWR : O_RDONLY) | (создать && !единый ? O_CREAT : 0) | O_NOFOLLOW | (единый && (!зеркало || блокировка != nil) ? 0 : O_EXLOCK) | O_NONBLOCK | O_CLOEXEC, 0o600)
         guard fd >= 0 else { throw POSIXError(POSIXErrorCode(rawValue: errno) ?? .EIO) }
         let файл = FileHandle(fileDescriptor: fd, closeOnDealloc: true)
         var сведения = stat()
         guard fstat(fd, &сведения) == 0, сведения.st_mode & S_IFMT == S_IFREG,
               сведения.st_nlink == 1, сведения.st_uid == geteuid(), сведения.st_mode & 0o077 == 0
         else { throw CocoaError(.fileReadCorruptFile) }
+        if let блокировка {
+            var занят = stat()
+            guard fstat(блокировка.fileDescriptor, &занят) == 0,
+                  занят.st_dev == сведения.st_dev, занят.st_ino == сведения.st_ino
+            else { throw CocoaError(.fileReadCorruptFile) }
+        }
         if единый {
             if let писатель {
                 var открыт = stat()
@@ -1612,6 +1634,10 @@ struct ОчередьВвода {
     }
 
     // Только до подключения VZ, под блокировками каталога и самого диска.
+    fileprivate static func подготовитьОкно(_ диск: URL, блокировка: FileHandle) throws -> Self {
+        try Self(диск: диск, создать: false, единый: true, поиск: nil, зеркало: true, блокировка: блокировка)
+    }
+
     static func восстановитьЗеркало(_ диск: URL) throws {
         _ = try Self(диск: диск, создать: false, единый: true, поиск: nil, зеркало: true)
     }

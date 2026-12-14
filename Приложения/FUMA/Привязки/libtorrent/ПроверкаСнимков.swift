@@ -108,7 +108,7 @@ struct ПроверкаСнимков {
             } catch CocoaError.fileReadCorruptFile {}
             guard try Data(contentsOf: рабочий) == доРоста else { throw Сбой.снимок }
         } else {
-            _ = try ДискРедактора(рабочий, единый: true)
+            (_, журнал) = try ДискРедактора.подключитьОкно(рабочий)
             let послеРоста = try Data(contentsOf: рабочий, options: .alwaysMapped)
             guard послеРоста.count > доРоста.count,
                   послеРоста.prefix(раздел) == доРоста.prefix(раздел),
@@ -124,7 +124,6 @@ struct ПроверкаСнимков {
             guard try Data(contentsOf: рабочий) == доРоста else { throw Сбой.снимок }
             return
         }
-        журнал = try ОчередьВвода(диск: рабочий, создать: false, единый: true)
         let конец = адрес + UInt64(2 * принято)
         if одиночная {
             guard журнал.подтвердить(конец, принято: конец) else { throw Сбой.повтор }
@@ -483,8 +482,9 @@ struct ПроверкаСнимков {
 
     static func продолжитьПослеГрупп(_ стенд: URL, _ ресурсы: URL, сохранено: Int) async throws {
         let диск = стенд.appendingPathComponent("группы.fumdisk")
-        let носитель = try ДискРедактора(диск, единый: true)
-        var очередь = try ОчередьВвода(диск: диск, единый: true)
+        let носитель: ДискРедактора
+        var очередь: ОчередьВвода
+        (носитель, очередь) = try ДискРедактора.подключитьОкно(диск)
         let настройки = конфигурация(ресурсы, носитель)
         let имя = стенд.appendingPathComponent("повтор").path
         var шаг = сохранено - 257
@@ -1835,7 +1835,11 @@ struct ПроверкаСнимков {
             try FileManager.default.createDirectory(at: каталог, withIntermediateDirectories: false)
             defer { try? FileManager.default.removeItem(at: каталог) }
             let диск = каталог.appendingPathComponent(полный ? "полный.fumdisk" : "ссылки.fumdisk")
-            try ДискРедактора.создатьЕдиный(диск, основа: Data(count: 4096))
+            // Начальный лист в секторе 1, как в seed.raw для Apple VM.
+            var основа = Data(count: 4096)
+            основа[520] = 1
+            основа[528] = 1
+            try ДискРедактора.создатьЕдиный(диск, основа: основа)
             var очередь = try ОчередьВвода(диск: диск, единый: true)
             var до = stat(), после = stat()
             guard очередь.подтвердить(2, принято: 2), stat(диск.path, &до) == 0 else { throw Сбой.снимок }
@@ -1882,6 +1886,33 @@ struct ПроверкаСнимков {
             print("Профиль цепочки", полный ? "полный" : "ссылки", пакеты.count,
                   "рост", прирост, "выделено", (после.st_blocks - до.st_blocks) * 512,
                   "запись нс", записано - старт, "открытие нс", открытие)
+            очередь = ОчередьВвода()
+            // Прогрев одновременно отделяет рост образа от повторных открытий.
+            _ = try ДискРедактора(диск, единый: true)
+            func подключение(_ вместе: Bool) throws -> UInt64 {
+                let начало = DispatchTime.now().uptimeNanoseconds
+                let носитель: ДискРедактора
+                let ввод: ОчередьВвода
+                if вместе {
+                    (носитель, ввод) = try ДискРедактора.подключитьОкно(диск)
+                } else {
+                    try ОчередьВвода.восстановитьЗеркало(диск)
+                    носитель = try ДискРедактора(диск, единый: true)
+                    ввод = try ОчередьВвода(диск: диск, создать: false, единый: true)
+                }
+                defer { withExtendedLifetime(носитель) {} }
+                let время = DispatchTime.now().uptimeNanoseconds - начало
+                guard ввод.пуста, ввод.ответХолста == последний, ввод.входХолста == пакеты.last
+                else { throw Сбой.повтор }
+                return время
+            }
+            var отдельно = [UInt64](), вместе = [UInt64]()
+            for i in 0..<5 {
+                if i.isMultiple(of: 2) { отдельно.append(try подключение(false)) }
+                вместе.append(try подключение(true))
+                if !i.isMultiple(of: 2) { отдельно.append(try подключение(false)) }
+            }
+            print("Подключение окна", полный, "медиана нс отдельно", отдельно.sorted()[2], "вместе", вместе.sorted()[2])
             return (прирост, пакеты)
         }
         let сначалаСсылки = ProcessInfo.processInfo.environment["FUMA_PROFILE_LINKS_FIRST"] == "1"
@@ -1948,7 +1979,7 @@ struct ПроверкаСнимков {
                         } catch CocoaError.fileReadCorruptFile {}
                         guard try Data(contentsOf: проба) == снимок else { throw Сбой.снимок }
                     }
-                    try ОчередьВвода.восстановитьЗеркало(диск)
+                    _ = try ДискРедактора.подключитьОкно(диск)
                     let после = try Data(contentsOf: диск)
                     let эталон = try Data(contentsOf: каталог.appendingPathComponent(имя).appendingPathComponent("группы.fumdisk"), options: .alwaysMapped)
                     guard до.prefix(p) == после.prefix(p), до.dropFirst(p + 512) == после.dropFirst(p + 512),

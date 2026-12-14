@@ -121,8 +121,7 @@ final class ВидеоFUMOS: NSObject, NSApplicationDelegate, NSWindowDelegate {
         let диск = try ОчередьВвода.дискОкна(Bundle.main.bundleURL.deletingLastPathComponent(),
                                            ресурсы: Bundle.main.bundleURL.appendingPathComponent("Contents"),
                                            хранилище: поддержка.appendingPathComponent("org.fum-lab.fuma.vz.video"))
-        try ОчередьВвода.восстановитьЗеркало(диск)
-        let файл = try ДискРедактора(диск, единый: true)
+        let (файл, очередьВвода) = try ДискРедактора.подключитьОкно(диск)
         носитель = файл
         конфигурация.storageDevices = [файл.устройство]
         let экран = VZVirtioGraphicsDeviceConfiguration()
@@ -130,7 +129,7 @@ final class ВидеоFUMOS: NSObject, NSApplicationDelegate, NSWindowDelegate {
         конфигурация.graphicsDevices = [экран]
         let размер = NSRect(x: 0, y: 0, width: 800, height: 570)
         let вид = Лист(frame: размер)
-        вид.события = try ОчередьВвода(диск: диск, создать: false, единый: true)
+        вид.события = очередьВвода
         let сигнал = вид.пробуждение
         let устройство = ПробаVirtIO.медиа(пути) { @Sendable [weak self] кадры, номер, текст, сектор, заголовок, лист, холст in
             enum Ожидание { case выход, сбой, срок(DispatchTime), допуск(Data) }
