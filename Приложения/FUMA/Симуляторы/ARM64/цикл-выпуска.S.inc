@@ -612,6 +612,69 @@
 #ifdef FUMA_CYCLE_DISK
     adr x10, .Lsector
     ldr x11, [x10, #512]
+#ifdef FUMA_COPY_NEXT
+    cbz x11, .Lfailure
+    ldr w19, .LcodeSector
+    cmp w19, #64
+    b.lo .Lfailure
+    cmp w19, #104
+    b.eq .Lstop
+    b.hi .Lfailure
+    lsr w21, w19, #3
+    sub w21, w21, #5
+    mov w12, w21
+    mov w8, #1
+    adrp x0, .Lselector
+    add x0, x0, :lo12:.Lselector
+    mov x1, #FUMA_SELECTOR_SIZE
+    bl .LnumericPair
+    add w20, w0, #32
+    add w9, w19, #8
+    cmp x20, x9
+    b.ne .Lfailure
+    adr x9, .Lsector
+    add x22, x9, x19, lsl #9
+    add x10, x9, x20, lsl #9
+    add x19, x21, #32
+    add x24, x9, x19, lsl #9
+    // Допускаем пустую страницу или точную копию после обрыва.
+    mov x11, #4096
+    mov x12, xzr
+    mov x13, xzr
+1:  sub x11, x11, #8
+    ldr x14, [x10, x11]
+    ldr x15, [x22, x11]
+    orr x12, x12, x14
+    eor x14, x14, x15
+    orr x13, x13, x14
+    cbnz x11, 1b
+    cbz x12, 2f
+    cbnz x13, .Lfailure
+2:  mov x26, x12
+    // Пустой хвост каталогов проверен до выбора источника.
+    stp w21, w0, [x24]
+    sub x9, x24, #512
+    ldr x10, [x9, #8]
+    str x10, [x24, #8]
+    ldr w10, [x9, #16]
+    ldr w11, [x9, #508]
+    stp w10, w11, [x24, #16]
+    mov x0, x24
+    mov w1, #508
+    bl .Lcrc32Bytes
+    str w0, [x24, #508]
+    bl .LrestoreIO
+    cbnz x26, 3f
+    mov x0, x20
+    mov x1, x22
+    mov w2, #4096
+    bl .LpageWrite
+3:  mov x0, x19
+    mov x1, x24
+    mov w2, #512
+    bl .LpageWrite
+    b .Lstop
+#endif
     cbnz x11, .Lstop
     // Обратный обход вернул указатель к началу цепочки.
     mov w24, #64
