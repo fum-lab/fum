@@ -1,4 +1,5 @@
 import CryptoKit
+import zlib
 import Foundation
 import Virtualization
 
@@ -1356,6 +1357,57 @@ struct ОчередьВвода {
         выданоВГруппе = число
         ожидается = true
         return Array(записи.prefix(число))
+    }
+
+    // Позиционное чтение сохраняет курсор дописывания журнала.
+    static func маскаПар(_ файл: FileHandle, сектор: UInt64, число: Int) -> Int? {
+        guard (1...4).contains(число), сектор >= 2, сектор < 1 << 48 else { return nil }
+        var буфер = Data(count: число * 1024)
+        let n = буфер.withUnsafeMutableBytes {
+            pread(файл.fileDescriptor, $0.baseAddress, $0.count, off_t(сектор * 512))
+        }
+        guard n == буфер.count else { return nil }
+        return маскаПар(буфер, сектор: сектор)
+    }
+
+    static func маскаПар(_ блок: Data, сектор: UInt64) -> Int? {
+        guard блок.startIndex == 0, (1024...4096).contains(блок.count), блок.count % 1024 == 0,
+              сектор >= 2, сектор < 1 << 48, сектор + UInt64(блок.count / 512) < 1 << 48 else { return nil }
+        var маска = 0
+        for i in 0..<(блок.count / 1024) {
+            let база = i * 1024
+            if блок[база..<(база + 1024)].allSatisfy({ $0 == 0 }) { continue }
+            var первая = Data()
+            for j in 0...1 {
+                let p = база + j * 512
+                var копия = Data(блок[p..<(p + 512)])
+                func слово(_ k: Int) -> UInt32 {
+                    копия.withUnsafeBytes { UInt32(littleEndian: $0.loadUnaligned(fromByteOffset: k, as: UInt32.self)) }
+                }
+                let номер = сектор + UInt64(i * 2 + j)
+                let сумма = слово(20)
+                guard слово(4) == UInt32(номер >> 32) << 8 | UInt32(2 - j),
+                      слово(12) == UInt32(truncatingIfNeeded: номер) else { return nil }
+                копия.resetBytes(in: 20..<24)
+                let crc = копия.withUnsafeBytes { UInt32(crc32(0, $0.bindMemory(to: UInt8.self).baseAddress, 512)) }
+                guard crc == сумма else { return nil }
+                копия.resetBytes(in: 4..<8)
+                копия.resetBytes(in: 12..<16)
+                if j == 0 { первая = копия }
+                else if копия != первая { return nil }
+            }
+            маска |= 1 << i
+        }
+        return маска
+    }
+
+    // Гость независимо проверяет структуру листа и сообщает обе границы.
+    mutating func сверитьГруппу(сектор: UInt64, принято: UInt64) -> Bool {
+        guard ожидается, выданоВГруппе > 1, let начало = граница, let журнал,
+              let маска = Self.маскаПар(журнал, сектор: начало, число: выданоВГруппе),
+              сектор == начало + UInt64(2 * маска.nonzeroBitCount),
+              принято == (маска == 0 ? принятоРанее : сектор) else { return false }
+        return принятьГруппу(маска: маска)
     }
 
     // Вызывать только после успешного FLUSH либо проверки всех пар при подключении.
