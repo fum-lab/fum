@@ -1091,6 +1091,27 @@ struct ПроверкаСнимков {
         let файлОбрыва = try FileHandle(forWritingTo: обрыв)
         try файлОбрыва.truncate(atOffset: UInt64((хвост + 49 + 4095) / 4096 * 4096))
         try файлОбрыва.seek(toOffset: UInt64(хвост))
+        for длина in 1..<49 {
+            var остаток = Data(запись.prefix(длина))
+            остаток.count = 49
+            try файлОбрыва.seek(toOffset: UInt64(хвост))
+            try файлОбрыва.write(contentsOf: остаток)
+            guard try ОчередьВвода.история(диск: обрыв, вызов: ответ.invocationID) == .исходНеизвестен(запрос),
+                  try Data(contentsOf: обрыв)[хвост..<(хвост + 49)] == остаток
+            else { throw Сбой.повтор }
+        }
+        var неверная = запись
+        неверная[17] ^= 1
+        неверная[18] = 1
+        неверная.replaceSubrange(19..<49, with: Data(count: 30))
+        try файлОбрыва.seek(toOffset: UInt64(хвост))
+        try файлОбрыва.write(contentsOf: неверная)
+        do {
+            _ = try ОчередьВвода.история(диск: обрыв, вызов: ответ.invocationID)
+            throw Сбой.повтор
+        } catch let ошибка as CocoaError where ошибка.code == .fileReadCorruptFile {}
+        print("Адаптер Codex проверил 48 обрывов фрагмента и подмену суммы")
+        try файлОбрыва.seek(toOffset: UInt64(хвост))
         try файлОбрыва.write(contentsOf: запись)
         try файлОбрыва.close()
         let префикс = try Data(contentsOf: обрыв).prefix(хвост + 49)
@@ -1124,6 +1145,10 @@ struct ПроверкаСнимков {
         guard try ОчередьВвода.история(диск: обрыв, вызов: ответ.invocationID) == .исходНеизвестен(запрос),
               try Data(contentsOf: обрыв).count == Int(резерв) else { throw Сбой.повтор }
         print("Адаптер Codex проверил резерв из 17 дополнительных страниц до последнего байта")
+        let недописано = try FileHandle(forWritingTo: обрыв)
+        try недописано.seek(toOffset: UInt64(хвост + 25))
+        try недописано.write(contentsOf: Data(count: 24))
+        try недописано.close()
         очередь = try ОчередьВвода(диск: обрыв, единый: true)
         guard очередь.версияЖурнала == запуск, очередь.начатьВызов() == nil,
               очередь.добавить(событие) else { throw Сбой.повтор }
