@@ -186,23 +186,45 @@ struct ПроверкаСнимков {
             print("Ошибка привязки к сборке")
             throw Сбой.снимок
         }
+        var эталонРоста: Data?
         if единый && шаг == 1 {
             let исходный = каталог.appendingPathComponent("FUMOS/live.fumdisk")
             let до = try Data(contentsOf: исходный, options: .alwaysMapped)
             let после = try Data(contentsOf: диск, options: .alwaysMapped)
             if сохранено == 0 {
                 let i = до.count - 4096 + 98
-                guard removexattr(диск.path, "org.fum-lab.fumos.input-intent-v1", 0) == 0,
+                guard доРазрешения || removexattr(диск.path, "org.fum-lab.fumos.input-intent-v1", 0) == 0,
                       до.count == после.count, до[..<i] == после[..<i],
                       до[i..<(i + 49)] == Data(count: 49), после[i] == 1, после[i + 9] == 67,
                       до[(i + 49)...] == после[(i + 49)...] else {
                     print("Ошибка переноса последней клавиши без атрибута")
                     throw Сбой.снимок
                 }
+                if доРазрешения {
+                    // Второй обрыв уже на перенесённом диске перед подключением VZ.
+                    эталонРоста = try Data(contentsOf: диск)
+                    let раздел = Int(ДискРедактора.разделВвода)
+                    guard после.count == раздел + 8192,
+                          после[4096..<раздел].allSatisfy({ $0 == 0 }) else { throw Сбой.снимок }
+                    var хвост = Data(после[раздел...])
+                    хвост.replaceSubrange((i - раздел)..<(i - раздел + 49), with: Data(count: 49))
+                    let образ = try FileHandle(forUpdating: диск)
+                    try образ.seek(toOffset: 4096)
+                    try образ.write(contentsOf: хвост)
+                    try образ.truncate(atOffset: 12288)
+                    try образ.synchronize()
+                    try образ.close()
+                }
             } else if до != после { throw Сбой.снимок }
         }
         let тесный = шаг == 1 && сохранено == 25 ? try Data(contentsOf: диск) : nil
         let файл = try ДискРедактора(диск, единый: единый)
+        if let эталонРоста {
+            guard removexattr(диск.path, "org.fum-lab.fumos.input-intent-v1", 0) == 0,
+                  try Data(contentsOf: диск, options: .alwaysMapped) == эталонРоста
+            else { print("Ошибка восстановления C при росте диска"); throw Сбой.снимок }
+            print("Рост с обрывом C, весь образ совпал без атрибута", эталонРоста.count)
+        }
         if let тесный {
             let новый = try Data(contentsOf: диск, options: .alwaysMapped)
             let граница = 7 * 4096
@@ -542,9 +564,9 @@ struct ПроверкаСнимков {
         let ресурсы = URL(fileURLWithPath: CommandLine.arguments[2])
         var диск = каталог.appendingPathComponent("live.raw")
         try проверитьОтказОкна(каталог, ресурсы)
-        try проверитьОбрывХоста(каталог, ресурсы, доРазрешения: false,
-                                потерятьЗаписей: 0, сохранено: 0, единый: true)
         for доРазрешения in [false, true] {
+            try проверитьОбрывХоста(каталог, ресурсы, доРазрешения: доРазрешения,
+                                    потерятьЗаписей: 0, сохранено: 0, единый: true)
             try проверитьОбрывХоста(каталог, ресурсы, доРазрешения: доРазрешения,
                                     потерятьЗаписей: 0, перенос: true)
             try проверитьОбрывХоста(каталог, ресурсы, доРазрешения: доРазрешения,
