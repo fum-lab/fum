@@ -127,7 +127,7 @@ struct ПроверкаСнимков {
         else { throw Сбой.повтор }
         let каталог = URL(fileURLWithPath: CommandLine.arguments[1])
         let ресурсы = URL(fileURLWithPath: CommandLine.arguments[2])
-        let диск = каталог.appendingPathComponent("live.raw")
+        var диск = каталог.appendingPathComponent("live.raw")
         let стенд = каталог.appendingPathComponent("очередь.raw")
         try Data().write(to: стенд, options: .withoutOverwriting)
         let ребёнок = Process()
@@ -231,6 +231,19 @@ struct ПроверкаСнимков {
             let профиль = шаг > ввод + 1
             // VZ освобождает дескриптор предыдущей машины асинхронно.
             if шаг > 0 { try await Task.sleep(for: .milliseconds(100)) }
+            if шаг == 7 {
+                let копия = каталог.appendingPathComponent("перенос")
+                let исходный = диск
+                диск = try ОчередьВвода.снимок(остановленныйДиск: исходный, каталог: копия)
+                guard FileManager.default.contentsEqual(atPath: исходный.path, andPath: диск.path),
+                      !(try ОчередьВвода(диск: исходный)).пуста,
+                      !(try ОчередьВвода(диск: диск)).пуста else { throw Сбой.повтор }
+                do {
+                    _ = try ОчередьВвода.снимок(остановленныйДиск: исходный, каталог: копия)
+                    throw Сбой.повтор
+                } catch let ошибка as POSIXError where ошибка.code == .EEXIST {}
+                print("Холодный перенос диска с неподтверждённым вводом")
+            }
             if шаг == 1 || шаг == 4 || шаг == 5 {
                 // На копии теряем крайний сектор, первую копию другой пары и всё после заголовка второй копии третьей пары.
                 let утрата = try FileHandle(forUpdating: диск)

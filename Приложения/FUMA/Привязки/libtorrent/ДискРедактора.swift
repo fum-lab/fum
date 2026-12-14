@@ -89,7 +89,49 @@ struct ОчередьВвода {
     init() {}
 
     // Журнал транспорта принадлежит одному образу и одному процессу.
-    init(диск: URL) throws {
+    // Вызывать после остановки VM. Публикуем оба файла одной операцией.
+    static func снимок(остановленныйДиск диск: URL, каталог: URL) throws -> URL {
+        let номер = open(диск.path, O_RDONLY | O_CLOEXEC | O_NOFOLLOW | O_EXLOCK | O_NONBLOCK)
+        guard номер >= 0 else { throw POSIXError(POSIXErrorCode(rawValue: errno) ?? .EIO) }
+        defer { close(номер) }
+        let источник = try ОчередьВвода(диск: диск, создать: false)
+        defer { withExtendedLifetime(источник) {} }
+        guard источник.началоПодтверждения == 0 else { throw CocoaError(.fileReadCorruptFile) }
+        let временный = каталог.deletingLastPathComponent().appendingPathComponent(".fum-" + UUID().uuidString)
+        let менеджер = FileManager.default
+        try менеджер.createDirectory(at: временный, withIntermediateDirectories: false,
+                                    attributes: [.posixPermissions: 0o700])
+        var опубликовано = false
+        defer { if !опубликовано { try? менеджер.removeItem(at: временный) } }
+        let копия = временный.appendingPathComponent("live.raw")
+        try менеджер.copyItem(at: диск, to: копия)
+        let файл = try FileHandle(forUpdating: копия)
+        try файл.synchronize()
+        try файл.close()
+        var новая = try ОчередьВвода(диск: копия)
+        for запись in источник.записи {
+            guard новая.добавить(запись) else { throw CocoaError(.fileWriteUnknown) }
+        }
+        if источник.ожидается {
+            guard let сектор = источник.граница,
+                  новая.подтвердить(сектор, принято: источник.принятоРанее),
+                  новая.передать() == источник.записи.first else { throw CocoaError(.fileWriteUnknown) }
+        }
+        try новая.журнал?.synchronize()
+        try новая.журнал?.close()
+        let проверка = try ОчередьВвода(диск: копия, создать: false)
+        guard проверка.записи == источник.записи, проверка.ожидается == источник.ожидается,
+              проверка.граница == источник.граница,
+              !источник.ожидается || проверка.принятоРанее == источник.принятоРанее
+        else { throw CocoaError(.fileReadCorruptFile) }
+        guard renamex_np(временный.path, каталог.path, UInt32(RENAME_EXCL)) == 0 else {
+            throw POSIXError(POSIXErrorCode(rawValue: errno) ?? .EIO)
+        }
+        опубликовано = true
+        return каталог.appendingPathComponent("live.raw")
+    }
+
+    init(диск: URL, создать: Bool = true) throws {
         var образ = stat()
         guard lstat(диск.path, &образ) == 0, образ.st_mode & S_IFMT == S_IFREG else {
             throw CocoaError(.fileReadCorruptFile)
@@ -97,7 +139,7 @@ struct ОчередьВвода {
         основа = Data("FUMQ1/\(образ.st_dev)/\(образ.st_ino)/\(образ.st_birthtimespec.tv_sec)/\(образ.st_birthtimespec.tv_nsec)".utf8)
         цепь = основа
         let путь = диск.appendingPathExtension("input")
-        let fd = open(путь.path, O_RDWR | O_CREAT | O_NOFOLLOW | O_EXLOCK | O_NONBLOCK | O_CLOEXEC, 0o600)
+        let fd = open(путь.path, O_RDWR | (создать ? O_CREAT : 0) | O_NOFOLLOW | O_EXLOCK | O_NONBLOCK | O_CLOEXEC, 0o600)
         guard fd >= 0 else { throw POSIXError(POSIXErrorCode(rawValue: errno) ?? .EIO) }
         let файл = FileHandle(fileDescriptor: fd, closeOnDealloc: true)
         var сведения = stat()
