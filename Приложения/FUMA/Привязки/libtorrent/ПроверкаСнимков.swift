@@ -1717,7 +1717,72 @@ struct ПроверкаСнимков {
         print("Адаптер Codex восстановил первый ответ, второй исход неизвестен, диск неизменён")
     }
 
+#if FUMA_DISK_PROFILE
+    static func профильЦепочки() throws {
+        let вызовы = (0..<32).map { _ in UUID().uuidString.lowercased() }
+        func серия(_ полный: Bool) throws -> (Int64, [Data]) {
+            let каталог = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+            try FileManager.default.createDirectory(at: каталог, withIntermediateDirectories: false)
+            defer { try? FileManager.default.removeItem(at: каталог) }
+            let диск = каталог.appendingPathComponent("цепочка.fumdisk")
+            try ДискРедактора.создатьЕдиный(диск, основа: Data(count: 4096))
+            var очередь = try ОчередьВвода(диск: диск, единый: true)
+            var до = stat(), после = stat()
+            guard очередь.подтвердить(2, принято: 2), stat(диск.path, &до) == 0 else { throw Сбой.снимок }
+            var адрес: UInt64 = 2
+            let клавиша = Data([2] + Array(repeating: 0, count: 7) + [65] + Array(repeating: 0, count: 7))
+            var пакеты = [Data]()
+            let старт = DispatchTime.now().uptimeNanoseconds
+            for (i, вызов) in вызовы.enumerated() {
+                очередь.пробаЗапроса = (вызов, полный)
+                адрес += 2
+                let текст = String(repeating: "A", count: i + 1)
+                guard очередь.добавить(клавиша), очередь.передать() == клавиша,
+                      очередь.подтвердить(адрес, принято: адрес),
+                      очередь.отметитьЗапрос(.init(граница: адрес, номер: 0, текст: текст)),
+                      let вход = очередь.входХолста, let запрос = очередь.начатьВызов(),
+                      запрос.invocationID == вызов, запрос.messages.count == 2 * (i + 1)
+                else { throw Сбой.снимок }
+                let результат = "Ответ \(i) " + String(repeating: "Б", count: 128)
+                let ответ = ModelStepResponse(schemaVersion: 1, invocationID: вызов,
+                    inputSHA256: try ModelStepJSON.inputSHA256(for: запрос), provider: запрос.provider,
+                    status: "completed", output: .init(content: результат, finishReason: "stop"),
+                    metrics: .init(inputBytes: запрос.messages.reduce(0) { $0 + $1.content.utf8.count },
+                                   outputBytes: результат.utf8.count))
+                guard очередь.завершитьВызов(ответ) else { throw Сбой.повтор }
+                пакеты.append(вход)
+            }
+            let последний = очередь.ответХолста
+            очередь = ОчередьВвода()
+            let записано = DispatchTime.now().uptimeNanoseconds
+            guard stat(диск.path, &после) == 0 else { throw Сбой.снимок }
+            let чтение = DispatchTime.now().uptimeNanoseconds
+            очередь = try ОчередьВвода(диск: диск, создать: false, единый: true)
+            let открытие = DispatchTime.now().uptimeNanoseconds - чтение
+            guard очередь.подтвердить(адрес, принято: адрес), очередь.входХолста == пакеты.last,
+                  последний != nil, очередь.ответХолста == последний, очередь.начатьВызов() == nil
+            else { throw Сбой.повтор }
+            let прирост = после.st_size - до.st_size
+            print("Профиль цепочки", полный ? "полный" : "ссылки", пакеты.count,
+                  "рост", прирост, "выделено", (после.st_blocks - до.st_blocks) * 512,
+                  "запись нс", записано - старт, "открытие нс", открытие)
+            return (прирост, пакеты)
+        }
+        let сначалаСсылки = ProcessInfo.processInfo.environment["FUMA_PROFILE_LINKS_FIRST"] == "1"
+        let первая = try серия(!сначалаСсылки)
+        let вторая = try серия(сначалаСсылки)
+        let (полный, ссылки) = сначалаСсылки ? (вторая, первая) : (первая, вторая)
+        guard полный.1 == ссылки.1, ссылки.0 < полный.0 else { throw Сбой.повтор }
+    }
+#endif
+
     static func проверить() async throws {
+#if FUMA_DISK_PROFILE
+        if CommandLine.arguments.dropFirst().elementsEqual(["--профиль-цепочки"]) {
+            try профильЦепочки()
+            return
+        }
+#endif
         if CommandLine.arguments.count == 4 && CommandLine.arguments[1] == "--обрыв-замены" {
             let путь = URL(fileURLWithPath: CommandLine.arguments[2])
             _ = try ДискРедактора(путь, единый: true) { этап in
@@ -1787,6 +1852,9 @@ struct ПроверкаСнимков {
             else { throw Сбой.снимок }
         }
         print("Проверены обрывы ссылки", ссылка.count - 1)
+#if FUMA_DISK_PROFILE
+        if ProcessInfo.processInfo.environment["FUMA_PROFILE_REPLAY"] == "1" { try профильЦепочки() }
+#endif
         try проверитьПервыйЗапрос(образец)
         try await проверитьАдаптер(образец)
         var поток = ОчередьВвода()

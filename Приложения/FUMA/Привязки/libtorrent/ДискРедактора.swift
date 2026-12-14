@@ -300,6 +300,9 @@ struct ОчередьВвода {
     var пуста: Bool { записи.isEmpty }
 
     private var журнал: FileHandle?
+#if FUMA_DISK_PROFILE
+    var пробаЗапроса: (вызов: String, полный: Bool)?
+#endif
     private var смещение: UInt64 = 0
     private var единыйДиск: URL?
     private var владелец: FileHandle?
@@ -1468,10 +1471,10 @@ struct ОчередьВвода {
 
     // Сохраняем максимальный хвост полных пар, который принимает контракт адаптера.
     // Единственный идентификатор создаётся до подбора. На диск уходит только итог.
-    static func упаковатьУточнение(_ сообщения: [ModelMessage], провайдер: ModelProviderIdentity) -> Data? {
+    static func упаковатьУточнение(_ сообщения: [ModelMessage], провайдер: ModelProviderIdentity,
+                                   вызов: String = UUID().uuidString.lowercased()) -> Data? {
         guard let инструкция = сообщения.first, инструкция.role == .system,
               let ввод = сообщения.last, ввод.role == .user, сообщения.count.isMultiple(of: 2) else { return nil }
-        let вызов = UUID().uuidString.lowercased()
         func пакет(_ пар: Int) -> Data? {
             let состав = [инструкция] + сообщения.suffix(2 * пар + 1)
             let запрос = ModelStepRequest(schemaVersion: 1, invocationID: вызов,
@@ -1522,11 +1525,18 @@ struct ОчередьВвода {
             }
         }
         сообщения.append(.init(role: .user, content: лист.текст))
-        guard let байты = Self.упаковатьУточнение(сообщения, провайдер: провайдер) else {
+#if FUMA_DISK_PROFILE
+        let вызов = пробаЗапроса?.вызов ?? UUID().uuidString.lowercased()
+        let основа = пробаЗапроса?.полный == true ? nil : входХолста
+#else
+        let вызов = UUID().uuidString.lowercased()
+        let основа = входХолста
+#endif
+        guard let байты = Self.упаковатьУточнение(сообщения, провайдер: провайдер, вызов: вызов) else {
             сбой = true
             return false
         }
-        let запись = Self.сжатьЗапрос(байты, после: входХолста)
+        let запись = Self.сжатьЗапрос(байты, после: основа)
         let поле = UInt64(лист.номер) | UInt64(запись.count) << 8
         let ссылка = [лист.граница.littleEndian, поле.littleEndian].withUnsafeBytes { Data($0) }
         guard сохранить(8, ссылка, вход: запись) else { return false }
