@@ -273,7 +273,7 @@ struct ОчередьВвода {
         let n = блок.withUnsafeMutableBytes {
             fgetxattr(fd, отметка, $0.baseAddress, $0.count, 0, 0)
         }
-        if n == -1 && errno == ENOATTR { return nil }
+        if n == -1 && (errno == ENOATTR || errno == ENOTSUP) { return nil }
         guard n == 40 else { throw CocoaError(.fileReadCorruptFile) }
         let конец = блок.withUnsafeBytes { UInt64(littleEndian: $0.loadUnaligned(as: UInt64.self)) }
         guard конец > 0, конец % 49 == 0 else { throw CocoaError(.fileReadCorruptFile) }
@@ -300,6 +300,7 @@ struct ОчередьВвода {
             throw CocoaError(.fileReadCorruptFile)
         }
         var конец: UInt64 = 0
+        var намерение: Data?
         while let блок = try файл.read(upToCount: 49), !блок.isEmpty {
             if блок.count < 49 {
                 // Префикс сам по себе не разрешает повтор или снятие события.
@@ -318,14 +319,22 @@ struct ОчередьВвода {
             guard сумма == блок.suffix(32) else { throw CocoaError(.fileReadCorruptFile) }
             конец += 49
             if let отметка, конец == отметка.конец {
-                guard блок[0] == 2, сумма == отметка.сумма else { throw CocoaError(.fileReadCorruptFile) }
+                guard блок[0] == 2 || блок[0] == 5, сумма == отметка.сумма else { throw CocoaError(.fileReadCorruptFile) }
             }
             цепь = сумма
             let данные = Data(блок[1..<17])
+            // Старый журнал допускает одиночное намерение. Новая пара должна совпасть.
+            if блок[0] == 5 {
+                guard намерение == данные else { throw CocoaError(.fileReadCorruptFile) }
+                намерение = nil
+                continue
+            }
+            намерение = nil
             switch блок[0] {
             case 1: записи.append(данные)
             case 2:
                 guard !ожидается, !пуста else { throw CocoaError(.fileReadCorruptFile) }
+                намерение = данные
                 граница = данные.withUnsafeBytes { UInt64(littleEndian: $0.loadUnaligned(as: UInt64.self)) }
                 принятоРанее = данные.withUnsafeBytes { UInt64(littleEndian: $0.loadUnaligned(fromByteOffset: 8, as: UInt64.self)) }
                 ожидается = true
@@ -352,7 +361,7 @@ struct ОчередьВвода {
             if тип == 3 && записи.count == 1 {
                 // Гость уже подтвердил последнюю запись. Старый полный журнал
                 // при обрыве между снятием отметки и очисткой допускает сверку.
-                if fremovexattr(журнал.fileDescriptor, Self.отметка, 0) != 0 && errno != ENOATTR {
+                if fremovexattr(журнал.fileDescriptor, Self.отметка, 0) != 0 && errno != ENOATTR && errno != ENOTSUP {
                     throw CocoaError(.fileWriteUnknown)
                 }
                 try журнал.truncate(atOffset: 0)
@@ -361,7 +370,15 @@ struct ОчередьВвода {
             } else {
                 let блок = Data([тип]) + данные
                 цепь = Data(SHA256.hash(data: цепь + блок))
-                try журнал.write(contentsOf: (блок + цепь).dropFirst(началоРешения.count))
+                var пакет = блок + цепь
+                if тип == 2 {
+                    // Потеря последней записи оставляет проверяемую пару позиций для графа FUMA.
+                    let копия = Data([5]) + данные
+                    цепь = Data(SHA256.hash(data: цепь + копия))
+                    пакет.append(копия)
+                    пакет.append(цепь)
+                }
+                try журнал.write(contentsOf: пакет.dropFirst(началоРешения.count))
                 if !началоРешения.isEmpty {
                     try журнал.synchronize()
                     началоРешения = Data()
@@ -373,7 +390,8 @@ struct ОчередьВвода {
                 let код = блок.withUnsafeBytes {
                     fsetxattr(журнал.fileDescriptor, Self.отметка, $0.baseAddress, $0.count, 0, 0)
                 }
-                guard код == 0 else { throw CocoaError(.fileWriteUnknown) }
+                // При отсутствии поддержки атрибутов остаётся пара записей в журнале.
+                guard код == 0 || errno == ENOTSUP else { throw CocoaError(.fileWriteUnknown) }
                 try журнал.synchronize()
             }
             return true

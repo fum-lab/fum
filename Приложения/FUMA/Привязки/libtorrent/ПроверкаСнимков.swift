@@ -163,7 +163,7 @@ struct ПроверкаСнимков {
         guard завершено, гость.state == .stopped, отправлено == 2 - шаг else { throw Сбой.повтор }
     }
 
-    static func проверитьОбрывХоста(_ каталог: URL, _ ресурсы: URL, доРазрешения: Bool) throws {
+    static func проверитьОбрывХоста(_ каталог: URL, _ ресурсы: URL, доРазрешения: Bool, удалитьХвост: Bool) throws {
         let стенд = каталог.appendingPathComponent("хост")
         try FileManager.default.createDirectory(at: стенд, withIntermediateDirectories: false)
         defer { try? FileManager.default.removeItem(at: стенд) }
@@ -191,9 +191,19 @@ struct ПроверкаСнимков {
                   try ОчередьВвода(диск: диск, создать: false).пуста == (шаг != 0) else { throw Сбой.повтор }
             let журнал = try Data(contentsOf: диск.appendingPathExtension("input"))
             if шаг == 0 {
-                let типы: [UInt8] = доРазрешения ? [1,1,1,2,3,2,3,2] : [1,1,1,2,3,2]
+                let типы: [UInt8] = доРазрешения ? [1,1,1,2,5,3,2,5,3,2,5] : [1,1,1,2,5,3,2,5]
                 guard журнал.count == типы.count * 49,
                       типы.indices.allSatisfy({ журнал[$0 * 49] == типы[$0] }) else { throw Сбой.повтор }
+                if удалитьХвост {
+                    // Потеря последней записи вместе с метаданными ФС на копии стенда.
+                    let файл = try FileHandle(forUpdating: диск.appendingPathExtension("input"))
+                    guard fremovexattr(файл.fileDescriptor, "org.fum-lab.fumos.input-intent-v1", 0) == 0
+                    else { throw Сбой.снимок }
+                    try файл.truncate(atOffset: UInt64(журнал.count - 49))
+                    try файл.synchronize()
+                    try файл.close()
+                    print("Утрачены запись и атрибут перед новым процессом")
+                }
             } else if !журнал.isEmpty { throw Сбой.повтор }
             print("Хост VM", шаг, "сохранено", число, "журнал", журнал.count)
         }
@@ -235,7 +245,9 @@ struct ПроверкаСнимков {
         let ресурсы = URL(fileURLWithPath: CommandLine.arguments[2])
         var диск = каталог.appendingPathComponent("live.raw")
         for доРазрешения in [false, true] {
-            try проверитьОбрывХоста(каталог, ресурсы, доРазрешения: доРазрешения)
+            for удалитьХвост in [false, true] {
+                try проверитьОбрывХоста(каталог, ресурсы, доРазрешения: доРазрешения, удалитьХвост: удалитьХвост)
+            }
         }
         let потеря = каталог.appendingPathComponent("потеря.raw")
         try Data().write(to: потеря, options: .withoutOverwriting)
@@ -252,7 +264,7 @@ struct ПроверкаСнимков {
                   очередь.передать() == образец else { throw Сбой.повтор }
         }
         let целый = try Data(contentsOf: журналПотери)
-        guard целый.count == 98 else { throw Сбой.снимок }
+        guard целый.count == 147 else { throw Сбой.снимок }
         guard прежнийЖурнал.count == целый.count, прежнийЖурнал != целый else { throw Сбой.повтор }
         for i in 0...49 {
             var вариант = целый
@@ -271,7 +283,7 @@ struct ПроверкаСнимков {
         try вернуть.close()
         guard !(try ОчередьВвода(диск: потеря)).пуста else { throw Сбой.повтор }
         print("Отклонены 49 повреждений клавиши и прежний журнал той же длины")
-        for длина in [49, 0] {
+        for длина in [98, 49, 0] {
             let файл = try FileHandle(forUpdating: журналПотери)
             try файл.truncate(atOffset: UInt64(длина))
             try файл.close()
@@ -332,9 +344,9 @@ struct ПроверкаСнимков {
                   очередь.подтвердить(4, принято: 4) else { throw Сбой.повтор }
         }
         let полная = try Data(contentsOf: хвост)
-        guard полная.count == 4 * 49 else { throw Сбой.снимок }
+        guard полная.count == 5 * 49 else { throw Сбой.снимок }
         for длина in 1..<49 {
-            let часть = Data(полная.prefix(3 * 49 + длина))
+            let часть = Data(полная.prefix(4 * 49 + длина))
             try часть.write(to: хвост)
             do {
                 var очередь = try ОчередьВвода(диск: стенд)
@@ -350,15 +362,15 @@ struct ПроверкаСнимков {
         print("Подтверждение ввода восстановлено на всех 48 границах")
         let обрыв = каталог.appendingPathComponent("обрыв.raw")
         // Второй обрыв во время фиксации решения FUMA повторить событие.
-        try Data(полная.prefix(3 * 49)).write(to: хвост)
+        try Data(полная.prefix(4 * 49)).write(to: хвост)
         do {
             var очередь = try ОчередьВвода(диск: стенд)
             guard очередь.подтвердить(2, принято: 2) else { throw Сбой.повтор }
         }
         let повтор = try Data(contentsOf: хвост)
-        guard повтор.count == 4 * 49, повтор[147] == 4 else { throw Сбой.снимок }
+        guard повтор.count == 5 * 49, повтор[196] == 4 else { throw Сбой.снимок }
         for длина in 1..<49 {
-            let часть = Data(повтор.prefix(147 + длина))
+            let часть = Data(повтор.prefix(196 + длина))
             try часть.write(to: хвост)
             do {
                 var очередь = try ОчередьВвода(диск: стенд)
@@ -375,7 +387,7 @@ struct ПроверкаСнимков {
         // Повреждение данных или контрольной суммы исключает автоматическое дополнение.
         for смещение in 1..<48 {
             var повреждённый = Data(повтор.dropLast())
-            повреждённый[147 + смещение] ^= 1
+            повреждённый[196 + смещение] ^= 1
             try повреждённый.write(to: хвост)
             do {
                 _ = try ОчередьВвода(диск: стенд)
