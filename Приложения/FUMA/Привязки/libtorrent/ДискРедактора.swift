@@ -76,6 +76,7 @@ struct ОчередьВвода {
     private var записи = ArraySlice<Data>()
     private var граница: UInt64?
     private var ожидается = false
+    private var естьОпора = false
     private var расчётнаяГраница = false
     var пуста: Bool { записи.isEmpty }
 
@@ -333,12 +334,19 @@ struct ОчередьВвода {
             намерение = nil
             switch блок[0] {
             case 1: записи.append(данные)
-            case 2:
-                guard !ожидается, !пуста else { throw CocoaError(.fileReadCorruptFile) }
-                намерение = данные
+            case 2, 6:
+                guard !ожидается, !пуста, блок[0] == 2 || !естьОпора else {
+                    throw CocoaError(.fileReadCorruptFile)
+                }
+                естьОпора = true
                 граница = данные.withUnsafeBytes { UInt64(littleEndian: $0.loadUnaligned(as: UInt64.self)) }
                 принятоРанее = данные.withUnsafeBytes { UInt64(littleEndian: $0.loadUnaligned(fromByteOffset: 8, as: UInt64.self)) }
-                ожидается = true
+                guard let граница, граница < 1 << 48, принятоРанее >= 2, принятоРанее <= граница
+                else { throw CocoaError(.fileReadCorruptFile) }
+                if блок[0] == 2 {
+                    намерение = данные
+                    ожидается = true
+                }
             case 3, 4:
                 guard ожидается else { throw CocoaError(.fileReadCorruptFile) }
                 if блок[0] == 3 {
@@ -379,17 +387,18 @@ struct ОчередьВвода {
                 try журнал.truncate(atOffset: 0)
                 try журнал.seek(toOffset: 0)
                 цепь = основа
+                естьОпора = false
             } else {
-                let блок = Data([тип]) + данные
-                цепь = Data(SHA256.hash(data: цепь + блок))
-                var пакет = блок + цепь
-                if тип == 2 {
-                    // Потеря последней записи оставляет проверяемую пару позиций для графа FUMA.
-                    let копия = Data([5]) + данные
-                    цепь = Data(SHA256.hash(data: цепь + копия))
-                    пакет.append(копия)
+                // Опора фиксирует позицию гостя перед первой выдачей этой очереди.
+                var пакет = Data()
+                let типы: [UInt8] = тип == 2 ? (естьОпора ? [2, 5] : [6, 2, 5]) : [тип]
+                for код in типы {
+                    let блок = Data([код]) + данные
+                    цепь = Data(SHA256.hash(data: цепь + блок))
+                    пакет.append(блок)
                     пакет.append(цепь)
                 }
+                if тип == 2 { естьОпора = true }
                 try журнал.write(contentsOf: пакет.dropFirst(началоРешения.count))
                 if !началоРешения.isEmpty {
                     try журнал.synchronize()

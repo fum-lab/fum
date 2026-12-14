@@ -114,6 +114,7 @@ struct ПроверкаСнимков {
         let ресурсы = URL(fileURLWithPath: CommandLine.arguments[3])
         guard let шаг = Int(CommandLine.arguments[4]), (0...2).contains(шаг) else { throw Сбой.загрузка }
         let доРазрешения = CommandLine.arguments[5] == "1"
+        guard let сохранено = Int(CommandLine.arguments[6]), (0...2).contains(сохранено) else { throw Сбой.загрузка }
         let диск = каталог.appendingPathComponent("live.raw")
         var очередь = try ОчередьВвода(диск: диск, создать: шаг == 0)
         if шаг == 0 {
@@ -131,18 +132,18 @@ struct ПроверкаСнимков {
         var завершено = false
         let устройство = ПробаVirtIO.медиа([ресурсы.appendingPathComponent("MacOS/import").path,
                                               имя + ".mp4", имя + ".raw"]) { _, _, _, сектор, заголовок in
-            let начало: UInt64 = [2, 6, 8][шаг]
+            let начало: UInt64 = [2, UInt64(2 + 2 * сохранено), 8][шаг]
             guard сектор == начало + UInt64(2 * отправлено),
                   заголовок == (UInt64(0x52) << 56 | UInt64(отправлено) << 48 | сектор)
             else { return nil }
-            // Процесс с работающей VM исчезает после FLUSH буквы B, до подтверждения хостом.
-            if шаг == 0 && отправлено == 2 && !доРазрешения { _exit(71) }
+            // Процесс с работающей VM исчезает после FLUSH буквы A или B, до подтверждения хостом.
+            if шаг == 0 && отправлено == сохранено && !доРазрешения { _exit(71) }
             guard очередь.подтвердитьГостя(сектор, заголовок: заголовок) else { return nil }
             if let пакет = очередь.передатьСтраницу() {
-                // Альтернативный обрыв после записи намерения C, до разрешения гостю.
-                if шаг == 0 && отправлено == 2 && доРазрешения && пакет.count == 512 { _exit(72) }
-                if шаг == 1 {
-                    guard пакет.count == 4608, пакет[1] == 0, пакет[2] == 0, пакет[520] == 67 else { return nil }
+                // Альтернативный обрыв после записи намерения A или C, до разрешения гостю.
+                if шаг == 0 && отправлено == сохранено && доРазрешения && пакет.count == (сохранено == 0 ? 4608 : 512) { _exit(72) }
+                if шаг == 1 && отправлено == 0 {
+                    guard пакет.count == 4608, пакет[1] == 0, пакет[2] == UInt8(2 - сохранено), пакет[520] == UInt8(65 + сохранено) else { return nil }
                 }
                 отправлено += 1
                 return пакет
@@ -160,10 +161,10 @@ struct ПроверкаСнимков {
             try await Task.sleep(for: .milliseconds(10))
         }
         if гость.canStop { try await гость.stop(); throw Сбой.загрузка }
-        guard завершено, гость.state == .stopped, отправлено == 2 - шаг else { throw Сбой.повтор }
+        guard завершено, гость.state == .stopped, отправлено == (шаг == 1 ? 3 - сохранено : 0) else { throw Сбой.повтор }
     }
 
-    static func проверитьОбрывХоста(_ каталог: URL, _ ресурсы: URL, доРазрешения: Bool, потерятьЗаписей: Int) throws {
+    static func проверитьОбрывХоста(_ каталог: URL, _ ресурсы: URL, доРазрешения: Bool, потерятьЗаписей: Int, сохранено: Int = 2) throws {
         let стенд = каталог.appendingPathComponent("хост")
         try FileManager.default.createDirectory(at: стенд, withIntermediateDirectories: false)
         defer { try? FileManager.default.removeItem(at: стенд) }
@@ -172,14 +173,14 @@ struct ПроверкаСнимков {
         for шаг in 0...2 {
             let процесс = Process()
             процесс.executableURL = Bundle.main.executableURL
-            процесс.arguments = ["--хост-vm", стенд.path, ресурсы.path, String(шаг), доРазрешения ? "1" : "0"]
+            процесс.arguments = ["--хост-vm", стенд.path, ресурсы.path, String(шаг), доРазрешения ? "1" : "0", String(сохранено)]
             try процесс.run()
             процесс.waitUntilExit()
             guard процесс.terminationReason == .exit, процесс.terminationStatus == (шаг == 0 ? (доРазрешения ? 72 : 71) : 0)
             else { throw Сбой.загрузка }
             let данные = try Data(contentsOf: диск, options: .alwaysMapped)
-            let число = шаг == 0 ? 2 : 3
-            for i in 1...число {
+            let число = шаг == 0 ? сохранено : 3
+            for i in 1..<(число + 1) {
                 for j in 0...1 {
                     let p = (2 * i + j) * 512
                     try проверитьЗаголовок(данные, p, j == 0 ? 2 : 1)
@@ -191,7 +192,8 @@ struct ПроверкаСнимков {
                   try ОчередьВвода(диск: диск, создать: false).пуста == (шаг != 0) else { throw Сбой.повтор }
             let журнал = try Data(contentsOf: диск.appendingPathExtension("input"))
             if шаг == 0 {
-                let типы: [UInt8] = доРазрешения ? [1,1,1,2,5,3,2,5,3,2,5] : [1,1,1,2,5,3,2,5]
+                let подтверждено = сохранено - (доРазрешения ? 0 : 1)
+                let типы: [UInt8] = [1,1,1,6] + Array(repeating: [2,5,3], count: подтверждено).flatMap { $0 } + [2,5]
                 guard журнал.count == типы.count * 49,
                       типы.indices.allSatisfy({ журнал[$0 * 49] == типы[$0] }) else { throw Сбой.повтор }
                 if потерятьЗаписей > 0 {
@@ -204,7 +206,7 @@ struct ПроверкаСнимков {
                     try файл.close()
                     if потерятьЗаписей == 2 {
                         var очередь = try ОчередьВвода(диск: диск)
-                        let начало: UInt64 = доРазрешения ? 6 : 4
+                        let начало = UInt64(2 + 2 * подтверждено)
                         guard очередь.передать() == nil,
                               !очередь.подтвердить(начало + 4, принято: начало + 4),
                               !очередь.подтвердить(начало + 2, принято: начало),
@@ -220,7 +222,7 @@ struct ПроверкаСнимков {
     }
 
     static func проверить() async throws {
-        if CommandLine.arguments.count == 6 && CommandLine.arguments[1] == "--хост-vm" {
+        if CommandLine.arguments.count == 7 && CommandLine.arguments[1] == "--хост-vm" {
             try await запуститьХост()
             return
         }
@@ -255,6 +257,8 @@ struct ПроверкаСнимков {
         let ресурсы = URL(fileURLWithPath: CommandLine.arguments[2])
         var диск = каталог.appendingPathComponent("live.raw")
         for доРазрешения in [false, true] {
+            try проверитьОбрывХоста(каталог, ресурсы, доРазрешения: доРазрешения,
+                                    потерятьЗаписей: 2, сохранено: доРазрешения ? 0 : 1)
             for потерятьЗаписей in 0...2 {
                 try проверитьОбрывХоста(каталог, ресурсы, доРазрешения: доРазрешения, потерятьЗаписей: потерятьЗаписей)
             }
@@ -274,7 +278,7 @@ struct ПроверкаСнимков {
                   очередь.передать() == образец else { throw Сбой.повтор }
         }
         let целый = try Data(contentsOf: журналПотери)
-        guard целый.count == 147 else { throw Сбой.снимок }
+        guard целый.count == 196 else { throw Сбой.снимок }
         guard прежнийЖурнал.count == целый.count, прежнийЖурнал != целый else { throw Сбой.повтор }
         for i in 0...49 {
             var вариант = целый
@@ -293,7 +297,7 @@ struct ПроверкаСнимков {
         try вернуть.close()
         guard !(try ОчередьВвода(диск: потеря)).пуста else { throw Сбой.повтор }
         print("Отклонены 49 повреждений клавиши и прежний журнал той же длины")
-        for длина in [98, 49, 0] {
+        for длина in [147, 98, 49, 0] {
             let файл = try FileHandle(forUpdating: журналПотери)
             try файл.truncate(atOffset: UInt64(длина))
             try файл.close()
@@ -354,9 +358,9 @@ struct ПроверкаСнимков {
                   очередь.подтвердить(4, принято: 4) else { throw Сбой.повтор }
         }
         let полная = try Data(contentsOf: хвост)
-        guard полная.count == 5 * 49 else { throw Сбой.снимок }
+        guard полная.count == 6 * 49 else { throw Сбой.снимок }
         for длина in 1..<49 {
-            let часть = Data(полная.prefix(4 * 49 + длина))
+            let часть = Data(полная.prefix(5 * 49 + длина))
             try часть.write(to: хвост)
             do {
                 var очередь = try ОчередьВвода(диск: стенд)
@@ -372,15 +376,15 @@ struct ПроверкаСнимков {
         print("Подтверждение ввода восстановлено на всех 48 границах")
         let обрыв = каталог.appendingPathComponent("обрыв.raw")
         // Второй обрыв во время фиксации решения FUMA повторить событие.
-        try Data(полная.prefix(4 * 49)).write(to: хвост)
+        try Data(полная.prefix(5 * 49)).write(to: хвост)
         do {
             var очередь = try ОчередьВвода(диск: стенд)
             guard очередь.подтвердить(2, принято: 2) else { throw Сбой.повтор }
         }
         let повтор = try Data(contentsOf: хвост)
-        guard повтор.count == 5 * 49, повтор[196] == 4 else { throw Сбой.снимок }
+        guard повтор.count == 6 * 49, повтор[245] == 4 else { throw Сбой.снимок }
         for длина in 1..<49 {
-            let часть = Data(повтор.prefix(196 + длина))
+            let часть = Data(повтор.prefix(245 + длина))
             try часть.write(to: хвост)
             do {
                 var очередь = try ОчередьВвода(диск: стенд)
@@ -397,7 +401,7 @@ struct ПроверкаСнимков {
         // Повреждение данных или контрольной суммы исключает автоматическое дополнение.
         for смещение in 1..<48 {
             var повреждённый = Data(повтор.dropLast())
-            повреждённый[196 + смещение] ^= 1
+            повреждённый[245 + смещение] ^= 1
             try повреждённый.write(to: хвост)
             do {
                 _ = try ОчередьВвода(диск: стенд)
