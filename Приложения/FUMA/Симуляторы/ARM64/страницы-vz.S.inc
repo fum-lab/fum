@@ -581,28 +581,22 @@
 .LsessionAppendRequest:
     cbz w13, .LsessionBadAddress
     // x12 хранит базу диапазона до .LsessionSlotChecked.
-    // FUME — одно событие на последней странице, затем одна запись результата.
+    // FUME — пакет событий на последней странице и столько же результатов.
     ldr w11, [x10, #52]
     movz w0, #0x5546
     movk w0, #0x454d, lsl #16
     cmp w11, w0
     b.ne 1f
     cbnz w9, .LsessionBadAddress
-    // Длина префикса задаёт позицию потока: событие или событие с результатом.
-    sub w11, w14, #16
-    tst w11, #15
+    // Граница пакета определяется длиной префикса второго поколения.
+    cbz w14, .LsessionBadAddress
+    tst w14, #15
     b.ne .LsessionBadAddress
-    cmp w11, #16
-    b.hi .LsessionBadAddress
-    lsr w11, w11, #4
-    adr x0, .LeditorPosition
-    ldrb w11, [x0, w11, uxtw]
-    cbz w11, .LsessionBadAddress
     ldr w0, [x18]
     cmp w0, #2
     b.ne .LsessionBadAddress
     adr x0, .LsessionEditor
-    str w11, [x0]
+    str w14, [x0]
 1:
     ldr w11, [x18]
     cmp w11, #1
@@ -628,7 +622,7 @@
     ldr w11, [x10, #52]
     ldr w0, .LsessionEditor
     cbz w0, 1f
-    mov w11, #16
+    mov w11, w0
 1:  cbz w11, .LsessionBadAddress
     cmp w11, #(512 - 56)
     b.hi .LsessionBadAddress
@@ -1134,15 +1128,38 @@
     // После проверки CRC читаем событие непосредственно по виртуальному адресу.
     ldr w1, .LsessionEditor
     cbz w1, .LsessionAppendBounds
-    ldp x3, x2, [x16]
+    // До первой записи в страницу проверяем весь пакет в буфере команды.
+    mov x0, #0
+.LsessionEditorNext:
+    add x4, x16, x0
+    ldp x3, x2, [x4]
     cmp x3, #2
     b.ne .LsessionEditorReject
     sub x3, x2, #32
     cmp x3, #94
-    b.hi .LsessionEditorReject
+    b.hi .LsessionEditorUnicode
     adr x2, .LeditorInsert
     ldrb w2, [x2, x3]
-    stp x1, x2, [x12, #56]
+    b .LsessionEditorStore
+.LsessionEditorUnicode:
+    // Исключаем C0, DEL, C1, суррогаты и значения за пределами Unicode.
+    cmp x2, #160
+    b.lo .LsessionEditorReject
+    cmp x2, #0x110, lsl #12
+    b.hs .LsessionEditorReject
+    mov x3, #0xd800
+    sub x3, x2, x3
+    cmp x3, #0x800
+    b.lo .LsessionEditorReject
+.LsessionEditorStore:
+    adr x3, .LeditorPosition
+    lsr x4, x0, #4
+    ldrb w3, [x3, x4]
+    add x4, x12, x0
+    stp x3, x2, [x4, #56]
+    add x0, x0, #16
+    cmp x0, x1
+    b.lo .LsessionEditorNext
     adr x1, .LsessionEditor
     str wzr, [x1]
     b .LsessionAppendBounds

@@ -73,7 +73,7 @@ make_publication() {
         substr($d,32,16)=pack("V4",$phase,0,1,$mode);
         $d.="\0"x(($n-2)*4096);
         # Смещение 168 в каталоге хранит длину хвоста плюс один.
-        my $suffix=$ARGV[2] eq "editor" ? pack("V4",2,0,$ARGV[4] // 84,0) : "FUM\0\xff";
+        my $suffix=$ARGV[2] eq "editor" ? join("",map { pack("Q<Q<",2,$_) } split /,/,($ARGV[4] // 84)) : "FUM\0\xff";
         my $tail=$n-1-$reserve;
         my $end=$used+length($suffix);
         if ($mode==6) {
@@ -168,7 +168,10 @@ make_third() {
         my ($file,$n,$phase,$suffix)=@ARGV;
         my $editor=defined $suffix;
         my $guest=defined($suffix) && $suffix eq "--guest-event";
-        $suffix=pack("Q<Q<",1,84) if $guest;
+        if ($guest) {
+            my $position=0;
+            $suffix=join("",map { pack("Q<Q<",++$position,$_) } split /,/,($ARGV[4] // 84));
+        }
         $suffix //= "third";
         my $size=length($suffix);
         die unless $size>0 && $size<=456;
@@ -183,7 +186,7 @@ make_third() {
         print $d;
         my $c=substr($d,1024,508);
         my ($len,$reserve)=unpack("V2",substr($c,168,8));
-        die unless $len==($editor ? 17 : 4);
+        die unless $len==($guest ? $size+1 : $editor ? 17 : 4);
         my $i=$n-1-$reserve;
         my $src=58*512+$bank+4096*($i-2);
         my $page=substr($d,$src,4096);
@@ -312,15 +315,28 @@ if [[ ${4:-} == --редактор ]]; then
         make_third "$trial" 21 "$phase" --guest-event < "$3/ввод-3.raw"
         verify_publication "$trial" "$phase" "$2" 1
     done
+    # Скалярные позиции сохраняются и для нескольких кодов одной графемы.
+    for codes in 1055,1077,776,128578,126 "$(seq -s, 32 59)" 55295,57344,1114111; do
+        batch="$3/очередь-${codes%%,*}.raw"
+        make_publication "$batch" 3 editor 21 "$codes" < "$3/очередь.raw"
+        verify_publication "$batch" 3 "$2"
+        for phase in 4 3; do
+            make_third "$batch.$phase" 21 "$phase" --guest-event "$codes" < "$batch"
+            verify_publication "$batch.$phase" "$phase" "$2" 1
+        done
+    done
     # При повторе запроса после публикации допускается только квитанция отказа.
     duplicate="$3/повтор-команды.raw"
     cp "$3/гость-3.raw" "$duplicate"
     dd if="$3/гость-3.raw.expected" of="$duplicate" bs=1 skip=32 seek=32 count=16 conv=notrunc 2>/dev/null
-    invalid="$3/непечатный.raw"
-    make_publication "$invalid.event" 3 editor 21 31 < "$3/очередь.raw"
-    verify_publication "$invalid.event" 3 "$2"
-    make_third "$invalid" 21 3 --guest-event < "$invalid.event"
-    for rejected in "$duplicate" "$invalid"; do
+    for codes in duplicate 31 84,55296 84,57343 84,1114112 84,4294967380; do
+        rejected="$duplicate"
+        if [[ $codes != duplicate ]]; then
+            rejected="$3/отказ-$codes.raw"
+            make_publication "$rejected.event" 3 editor 21 "$codes" < "$3/очередь.raw"
+            verify_publication "$rejected.event" 3 "$2"
+            make_third "$rejected" 21 3 --guest-event "$codes" < "$rejected.event"
+        fi
         cp "$rejected" "$rejected.expected"
         printf FUMADR01 | dd of="$rejected.expected" bs=512 seek=4 conv=notrunc 2>/dev/null
         (disk="$rejected"; compare_disk)
