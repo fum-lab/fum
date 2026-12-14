@@ -37,6 +37,14 @@
 #else
     ldr w2, =FUMA_PROGRAM_CRC
     bl .LpageFetch
+#endif
+    adr x9, .LcycleIO
+    stp x27, x28, [x9]
+    mrs x10, SCTLR_EL1
+    str x10, [x9, #16]
+#endif
+    bl .LprepareEvaluator
+#if defined(FUMA_CYCLE_DISK) && !defined(FUMA_SEED_PROGRAM)
     // Два сектора данных и два корня. До исполнения проверяем весь префикс.
     mov x24, #32
 1:  bl .LcycleRoot
@@ -49,8 +57,34 @@
     mov x20, x10
     mov x19, #2048
     bl .LcheckRecord
-    cbz x10, .LresumePublication
-    cbz x20, .Lfailure
+    // Бит 0 — корень, бит 1 — квитанция. Граф выбирает число записей.
+    orr w21, w20, w10, lsl #1
+    sub sp, sp, #16
+    add w9, w21, #48
+    strb w9, [sp]
+    mov x2, sp
+    mov x3, #1
+    adrp x0, .Lrecovery
+    add x0, x0, :lo12:.Lrecovery
+    mov x1, #FUMA_RECOVERY_SIZE
+    bl .LrunGraph
+    add sp, sp, #16
+    cmp x0, #1
+    b.ne .Lfailure
+    adrp x9, eval_buffer
+    add x9, x9, :lo12:eval_buffer
+    ldrb w20, [x9, #2048]
+    sub w20, w20, #48
+    cmp w20, #2
+    b.hi .Lfailure
+    // Защита опубликованных секторов от неверного решения графа.
+    cbz w20, 7f
+    add w9, w20, w21
+    cmp w9, #2
+    b.ne .Lfailure
+    b .LresumePublication
+7:  cmp w21, #3
+    b.ne .Lfailure
     cmp x24, #64
     b.eq 3f
     mov x24, #64
@@ -60,12 +94,6 @@
     bl .LemptySecond
 3:
 #endif
-    adr x9, .LcycleIO
-    stp x27, x28, [x9]
-    mrs x10, SCTLR_EL1
-    str x10, [x9, #16]
-#endif
-    bl .LprepareEvaluator
     // До выдачи адреса отвергаем недопустимую константу.
     adr x2, .LbadInput
     mov x3, #(.LbadEnd - .LbadInput)
@@ -212,11 +240,7 @@
     cmp x11, x20
     b.lo 1b
     dsb sy
-    adr x9, .LcycleIO
-    ldp x27, x28, [x9]
-    ldr x10, [x9, #16]
-    msr SCTLR_EL1, x10
-    isb
+    bl .LrestoreIO
     mov x19, #2
     bl .LwriteRecord
     lsr x0, x24, #5
@@ -234,6 +258,14 @@
 #ifdef FUMA_CYCLE_DISK
 .balign 8
 .LcycleIO: .zero 24
+.LrestoreIO:
+    adr x9, .LcycleIO
+    ldp x27, x28, [x9]
+    ldr x10, [x9, #16]
+    dsb sy
+    msr SCTLR_EL1, x10
+    isb
+    ret
 // Запись либо полностью пуста, либо точно совпадает с вычисленным корнем.
 .LcheckRecord:
     add x12, x1, x19
@@ -268,9 +300,11 @@
     cmp x24, #64
     b.eq 5f
     bl .LemptySecond
-5:  adr x9, .Lavail
+5:  bl .LrestoreIO
+    adr x9, .Lavail
     ldrh w22, [x9, #2]
-    cbnz x20, 6f
+    cmp w20, #1
+    b.eq 6f
     mov x19, #0
     bl .LwriteRecord
     add w22, w22, #2
@@ -517,6 +551,7 @@
 .Lseed:
     .incbin FUMA_CYCLE_GRAPH
     .incbin FUMA_NEXT_SUM
+    .incbin FUMA_RECOVERY
     .zero 4096 - (. - .Lseed)
 #endif
 .section .bss.probe, "aw", %nobits
@@ -526,6 +561,7 @@
 .LtranslatorEnd:
 .LnextSum: .space FUMA_NEXT_SIZE
 .LnextSumEnd:
+.Lrecovery: .space FUMA_RECOVERY_SIZE
     .space 4096 - (. - .LprogramFrame)
 #else
 .Ltranslator:
