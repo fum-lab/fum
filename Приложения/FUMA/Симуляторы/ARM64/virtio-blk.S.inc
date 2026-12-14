@@ -593,7 +593,11 @@
 .balign 16
 .Ldesc:
     .quad 0
+#ifdef FUMA_MEDIA_MP4
+    .long .LmediaEnd - .Lrequest
+#else
     .long 16
+#endif
     .short 1, 1
     .quad 0
 #ifdef FUMA_VZ_PAGE_PAGING
@@ -626,6 +630,11 @@
     .quad 1
 #else
     .quad 0
+#endif
+#ifdef FUMA_MEDIA_MP4
+    .incbin FUMA_MEDIA_MP4
+.LmediaEnd:
+    .balign 8
 #endif
 .Lsector:
 #ifdef FUMA_VZ_FDT

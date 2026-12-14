@@ -15,10 +15,11 @@ xcrun swiftc -parse-as-library -swift-version 6 -strict-concurrency=complete -wa
 codesign --force --sign - --entitlements "$arm/../vz.plist" "$stage/media-vz"
 "$llvm/clang" --target=aarch64-none-elf -I "$repo/fuma/packages/три-исполнителя/ARM64" -I "$arm" \
     -DFUMA_VZ -DFUMA_VZ_PCI -DFUMA_EXPECTED_PCI=0x107f -DFUMA_VZ_BLOCK \
-    -DFUMA_METAL_PROBE_INPUT=3 -DFUMA_EXPECTED=7 -c "$arm/загрузка.S" -o "$stage/media.o"
+    "-DFUMA_MEDIA_MP4=\"$video\"" -DFUMA_METAL_PROBE_INPUT=3 -DFUMA_EXPECTED=7 -c "$arm/загрузка.S" -o "$stage/media.o"
 test -z "$("$llvm/llvm-nm" --undefined-only "$stage/media.o")"
 "$llvm/llvm-objcopy" -O binary --only-section=.text "$stage/media.o" "$stage/media.Image"
-"$stage/media-vz" --проверить-arm64 "$stage/media.Image" --media-engine "$stage/import" "$video" "$stage/video.raw" | cmp <(printf "FUMA:VZ:PSCI:OFF\n") -
+"$stage/media-vz" --проверить-arm64 "$stage/media.Image" --media-engine "$stage/import" "$stage/guest.mp4" "$stage/video.raw" | cmp <(printf "FUMA:VZ:PSCI:OFF\n") -
+cmp "$video" "$stage/guest.mp4"
 if [[ ${FUMA_COMPARE_VIDEO:-0} == 1 ]]; then
     "$stage/import" "$video" "$stage/reference.raw"
     cmp "$stage/reference.raw" "$stage/video.raw"

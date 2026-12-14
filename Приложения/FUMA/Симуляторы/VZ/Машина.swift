@@ -9,9 +9,11 @@ import CLT
 @available(macOS 27.0, *)
 private final class ПробаVirtIO: NSObject, VZCustomVirtioDeviceConfigurationDelegate, VZCustomVirtioDeviceDelegate {
     private let очередь = DispatchQueue(label: "fum.vz.probe")
+    private let принятьВидео: ((Data) -> Data?)?
     private let вычислить: (UInt8) -> Data?
 
-    init(вычислить: @escaping (UInt8) -> Data?) {
+    init(принятьВидео: ((Data) -> Data?)? = nil, вычислить: @escaping (UInt8) -> Data?) {
+        self.принятьВидео = принятьВидео
         self.вычислить = вычислить
         super.init()
     }
@@ -75,6 +77,16 @@ private final class ПробаVirtIO: NSObject, VZCustomVirtioDeviceConfiguratio
     func customVirtioDevice(_ device: VZCustomVirtioDevice, didReceiveNotificationFor queue: VZVirtioQueue) {
         while let запрос = queue.nextElement() {
             defer { запрос.returnToQueue() }
+            if let принятьВидео {
+                guard запрос.readBuffersByteCount == 576881, запрос.writeBuffersByteCount == 513,
+                      let пакет = try? запрос.readBytes(withExactLength: 576881),
+                      пакет.prefix(8).allSatisfy({ $0 == 0 }), пакет[8] == 3,
+                      пакет[9..<16].allSatisfy({ $0 == 0 }),
+                      var ответ = принятьВидео(Data(пакет.dropFirst(16))) else { continue }
+                ответ.append(0)
+                try? запрос.write(ответ)
+                continue
+            }
             guard запрос.readBuffersByteCount == 16, запрос.writeBuffersByteCount == 513,
                   let заголовок = try? запрос.readBytes(withExactLength: 16),
                   заголовок.prefix(8).allSatisfy({ $0 == 0 }), заголовок[8] < 9,
@@ -194,8 +206,9 @@ struct Машина {
         let пробаУстройства: AnyObject?
         if !торрент, видео.count == 3 {
             guard #available(macOS 27.0, *) else { throw Отказ.машина }
-            let проба = ПробаVirtIO { @Sendable операция in
-                guard операция == 3 else { return nil }
+            let проба = ПробаVirtIO(принятьВидео: { @Sendable данные in
+                guard SHA256.hash(data: данные).map({ String(format: "%02x", $0) }).joined()
+                        == "ee8d62314134bad16c8a7d660171d7ccdad1198ddeb58be5ca781efe6273047e" else { return nil }
                 let процесс = Process()
                 процесс.executableURL = URL(fileURLWithPath: видео[0])
                 процесс.arguments = [видео[1], видео[2], "--hardware"]
@@ -203,6 +216,7 @@ struct Машина {
                 var ответ = Data(repeating: 0, count: 512)
                 ответ[0] = 48
                 do {
+                    try данные.write(to: URL(fileURLWithPath: видео[1]), options: .withoutOverwriting)
                     try процесс.run()
                     процесс.waitUntilExit()
                     guard процесс.terminationStatus == 0,
@@ -213,7 +227,7 @@ struct Машина {
                     ответ.replaceSubrange(2..<34, with: Data(SHA256.hash(data: кадры)))
                 } catch { return ответ }
                 return ответ
-            }
+            }, вычислить: { _ in nil })
             конфигурация.customVirtioDevices = [проба.подключить()]
             пробаУстройства = проба
         } else if торрент {
