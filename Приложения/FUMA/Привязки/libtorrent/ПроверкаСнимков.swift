@@ -128,7 +128,7 @@ struct ПроверкаСнимков {
         var прошлыйКадр: Data?
         let ввод = 19
         var пропущено = 0
-        var задержки = [UInt64]()
+        var замеры = [(нс: UInt64, шаг: Int, ввод: Int)]()
         var записано = 0
         let повторы = ProcessInfo.processInfo.environment["FUMA_PROFILE_REPLAY"] == "1" ? 5 : 0
         let длинный = каталог.appendingPathComponent("длинный.raw")
@@ -141,12 +141,13 @@ struct ПроверкаСнимков {
             let профиль = шаг > ввод + 1
             // VZ освобождает дескриптор предыдущей машины асинхронно.
             if шаг > 0 { try await Task.sleep(for: .milliseconds(100)) }
-            if шаг == 1 || шаг == 4 {
-                // На копии теряем крайний сектор, затем первую запись другой пары.
+            if шаг == 1 || шаг == 4 || шаг == 5 {
+                // На копии теряем крайний сектор, первую копию другой пары и всё после заголовка второй копии третьей пары.
                 let утрата = try FileHandle(forUpdating: диск)
-                let сектор = 2 + 2 * записано + пропущено - (шаг == 1 ? 1 : 2)
-                try утрата.seek(toOffset: UInt64(сектор * 512))
-                try утрата.write(contentsOf: Data(repeating: 0, count: 512))
+                let сектор = 2 + 2 * записано + пропущено - (шаг == 4 ? 2 : 1)
+                let оставить = шаг == 5 ? 24 : 0
+                try утрата.seek(toOffset: UInt64(сектор * 512 + оставить))
+                try утрата.write(contentsOf: Data(repeating: 0, count: 512 - оставить))
                 try утрата.synchronize()
                 try утрата.close()
             }
@@ -255,7 +256,7 @@ struct ПроверкаСнимков {
                                                   имя + ".mp4", имя + ".raw"]) { _, _, текст in
                 var ответ = Data(repeating: 0, count: 512)
                 if let начало = началоВвода {
-                    задержки.append(DispatchTime.now().uptimeNanoseconds - начало)
+                    замеры.append((DispatchTime.now().uptimeNanoseconds - начало, шаг, отправлено))
                     началоВвода = nil
                 }
                 if первый == nil {
@@ -351,9 +352,10 @@ struct ПроверкаСнимков {
             } else if до != после.prefix(81920) { throw Сбой.снимок }
             print("FUMOS", шаг, записано, остановлен, после.count)
         }
-        guard задержки.count == записано else { throw Сбой.повтор }
-        задержки.sort()
+        guard замеры.count == записано, let пик = замеры.max(by: { $0.нс < $1.нс }) else { throw Сбой.повтор }
+        let задержки = замеры.map(\.нс).sorted()
         print("Ввод → маска, нс", записано, "p50", задержки[(записано - 1) / 2],
-              "p95", задержки[(95 * записано - 1) / 100], "max", задержки[записано - 1])
+              "p95", задержки[(95 * записано - 1) / 100], "max", пик.нс,
+              "шаг", пик.шаг, "ввод в запуске", пик.ввод)
     }
 }
