@@ -22,6 +22,19 @@ for ((i=0;i<12;i++)); do
     printf '.byte %d\n' "$next"
 done > "$stage/frames.inc"
 xcrun swiftc -parse-as-library -swift-version 6 -strict-concurrency=complete -warnings-as-errors "$dir/ИмпортКадров.swift" -o "$stage/import"
+# Два младших бита задают формат, далее признаки заголовка и целостности.
+modules=$(dirname "$probe")
+admission="$repo/fuma/packages/обратная-связь/допуск-снимка-редактора.json"
+bash "$repo/Приложения/FUMA/Операторы/Лингвистика/Транслитерация-строки/скомпилировать.sh" \
+    "$modules" "$stage/admission" "$admission"
+expected=(0 0 0 0 3 0 0 0 0 0 0 0 1 1 2 0)
+for ((i=0;i<16;i++)); do
+    data="[$((i&3)),$(((i>>2)&1)),$(((i>>3)&1))]"
+    actual=$("$probe" исполнить --определение "$admission" --вход текст <<< "$data" | jq -er '."результат"."значение"')
+    compiled=$(jq -cn --arg data "$data" '[$data]' | "$stage/admission/граф" | jq -er '.[0]')
+    [[ $actual == "$compiled" && $actual == "${expected[i]}" ]] || { echo "Снимок $data: $actual / $compiled" >&2; exit 1; }
+    printf '.byte %d\n' "$actual"
+done > "$stage/admission.inc"
 scratch=$stage
 output=$stage
 source_dir="$arm"
@@ -34,7 +47,7 @@ xcrun swiftc -parse-as-library -swift-version 6 -warnings-as-errors -D FUMA_MEDI
 "$stage/font" "$repo/Приложения/FUMA/Операторы/Шрифт/Ресурсы/Canada1500-Regular.ttf" "$stage/font.bin"
 cp "$graphs/canvas/transition.bin" "$stage/canvas/"
 cp "$graphs/seed.raw" "$stage/live.raw"
-assemble_editor_graphemes media "$stage" -DFUMA_MEDIA_EDITOR "-DFUMA_MEDIA_TABLE=\"$stage/frames.inc\"" "-DFUMA_EDITOR_MP4=\"$video\"" \
+assemble_editor_graphemes media "$stage" -DFUMA_MEDIA_EDITOR "-DFUMA_MEDIA_ADMISSION=\"$stage/admission.inc\"" "-DFUMA_MEDIA_TABLE=\"$stage/frames.inc\"" "-DFUMA_EDITOR_MP4=\"$video\"" \
     -DFUMA_VZ -DFUMA_VZ_PCI -DFUMA_EXPECTED_PCI=0x1042 -DFUMA_VZ_BLOCK -DFUMA_A64_INPUT_LF \
     -DFUMA_EXPECTED=11 -DFUMA_VZ_WRITE -DFUMA_A64_SHEET_JOURNAL -DFUMA_A64_HID_JOURNAL \
     -DFUMA_A64_HID_CHORD_JOURNAL -DFUMA_A64_SHEET_CHORD -DFUMA_A64_MIXED_JOURNAL \
@@ -49,7 +62,6 @@ if [[ ${FUMA_COMPARE_VIDEO:-0} == 1 ]]; then
     cmp "$stage/reference.raw" "$stage/hardware.raw"
 fi
 cp "$stage/import" "$app/Contents/MacOS/import"
-modules=$(dirname "$probe")
 reserve="$repo/fuma/packages/обратная-связь/резерв-редактора.json"
 bash "$repo/Приложения/FUMA/Операторы/Лингвистика/Транслитерация-строки/скомпилировать.sh" \
     "$modules" "$stage/reserve" "$reserve"

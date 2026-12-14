@@ -123,37 +123,48 @@
     lsr x11, x21, #32
     lsl x11, x11, #8
     and w15, w10, #255
-    sub w12, w15, #1
-    cmp w12, #1
-    b.hi .LmediaSkip
     orr x11, x11, x15
     cmp x10, x11
-    b.ne .LmediaSkip
     ldr w10, [x20, #12]
-    cmp w10, w21
-    b.ne .LmediaSkip
+    ccmp w10, w21, #0, eq
+    cset w12, eq
+    // Неизвестный тег, включая нулевой байт при ненулевом старшем адресе.
+    sub w11, w15, #1
+    cmp w11, #1
+    mov w11, #3
+    csel w15, w15, w11, ls
     ldr w14, [x20, #20]
     str wzr, [x20, #20]
     mov x0, x20
     mov w1, #512
     bl .Lcrc32Bytes
     cmp w0, w14
-    b.ne .LmediaSkip
-    // Версия 2 резервирует следующий сектор даже после потери копии.
+    cset w13, eq
+    b .LmediaDecision
+.LmediaLegacy:
+    // В старом формате проверяем свободные слова и наличие листов.
+    ldr w10, [x20, #12]
+    ldr w11, [x20, #20]
+    orr w10, w10, w11
+    cmp w10, #0
+    cset w12, eq
+    ldr x10, [x20, #8]
+    cmp x10, #0
+    cset w13, ne
+    mov w15, #0
+.LmediaDecision:
+    orr w15, w15, w12, lsl #2
+    orr w15, w15, w13, lsl #3
+    adr x10, .LmediaAdmission
+    ldrb w15, [x10, x15]
+    cbz w15, .LmediaSkip
+    cmp w15, #3
+    b.hs .Lfailure
     adr x10, .LmediaNext
     add x11, x21, x15
     str x11, [x10]
     str wzr, [x20, #4]
     str wzr, [x20, #12]
-    b .LmediaRemember
-.LmediaLegacy:
-    // У старых снимков три старшие половины полей заголовка нулевые.
-    ldr w10, [x20, #12]
-    ldr w11, [x20, #20]
-    orr w10, w10, w11
-    cbnz w10, .LmediaSkip
-    ldr x10, [x20, #8]
-    cbz x10, .Lfailure
 .LmediaRemember:
     adr x11, .LmediaPrevious
     mov x12, #512
@@ -502,6 +513,9 @@
     uxth w12, w12
     add w13, w13, #1
     b .LsubmitBlock
+    .balign 8
+.LmediaAdmission:
+#include FUMA_MEDIA_ADMISSION
     .balign 8
 .LmediaNext:
     .quad 0, 0
