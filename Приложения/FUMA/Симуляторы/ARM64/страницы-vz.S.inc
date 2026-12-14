@@ -160,11 +160,19 @@
     cmp w0, w9
     b.ne .LpageInvalid
     ldp w12, w13, [x15]
+#ifdef FUMA_SESSION_PAGE
+    // Поколение привязано к слоту каталога и соответствующей странице.
+    sub x9, x15, x21
+    cmp x9, x12, lsl #9
+    b.ne .LpageInvalid
+#else
     cmp w12, #1
     b.eq 5f
     cmp w12, #2
     b.ne .LpageInvalid
-5:  add w9, w12, #2
+5:
+#endif
+    add w9, w12, #2
     lsl w9, w9, #3
     cmp w9, w13
     b.ne .LpageInvalid

@@ -45,6 +45,30 @@ scratch=$3
 images=$2
 check_crc_rejection "$bad" 520 40
 if [[ $# == 4 ]]; then
+    root=$(cd "$(dirname "$0")/../../../.." && pwd -P)
+    probe=${FUMA_PROBE:-"$root/Прототипы/память-структурирующих-операторов/.build/debug/FUMStructuringOperatorMemoryProbe"}
+    graph="$root/fuma/packages/обратная-связь/корень-снимка.json"
+    # Адаптер читает оба каталога до запуска VM. Выбор выполняет граф.
+    check_root() {
+        local data chosen compiled
+        data=$(/usr/bin/perl -MCompress::Raw::Zlib=crc32 -e '
+            read(STDIN,my $d,1536)==1536 or die;
+            my @fields;
+            for my $i (1,2) {
+                my $c=substr($d,$i*512,512);
+                push @fields, unpack("V2",$c), unpack("V",substr($c,508)), crc32(substr($c,0,508));
+            }
+            print "[",join(",",@fields),"]";
+        ' < "$1")
+        chosen=$("$probe" исполнить --определение "$graph" --вход текст <<< "$data" |
+            jq -er '."результат"."значение"|fromjson')
+        [[ $chosen == "$2" ]] || { echo "Корень FUMA $chosen, ожидалось $2" >&2; exit 1; }
+        if [[ -n ${FUMA_ROOT_SWIFT:-} ]]; then
+            compiled=$(jq -cn --arg data "$data" '[$data]' | "$FUMA_ROOT_SWIFT" |
+                jq -er 'select(length==1)|.[0]|fromjson')
+            [[ $compiled == "$chosen" ]] || exit 1
+        fi
+    }
     # Две независимые VM получают одинаковое первое действие после открытия.
     for source in "$1" "$3/live.raw"; do
         if [[ $source == "$1" ]]; then name=исходный; else name=возврат; fi
@@ -103,6 +127,7 @@ if [[ $# == 4 ]]; then
         dd if=/dev/zero of="$trial" bs=1 seek=32 count=8 conv=notrunc 2>/dev/null
         dd if=/dev/zero of="$trial" bs=512 seek=8 count=8 conv=notrunc 2>/dev/null
         cp "$trial" "$trial.expected"
+        check_root "$trial" "$((phase == 3 ? 2 : 1))"
         input="$1"
         if [[ $phase == 3 ]]; then input="$3/возврат.raw"; fi
         dd if="$input" of="$trial.expected" bs=512 seek=8 conv=notrunc 2>/dev/null
@@ -110,11 +135,26 @@ if [[ $# == 4 ]]; then
             cmp <(printf 'FUMA:VZ:PSCI:OFF\n') -
         cmp "$trial" "$trial.expected"
     done
-    for state in latest old_bad fallback invalid; do
+    for state in latest old_bad fallback invalid misplaced wrong_sector; do
         trial="$3/$state.raw"
         cp "$pair" "$trial"
         /usr/bin/perl -e '
+            use Compress::Raw::Zlib qw(crc32);
             open my $f, "+<:raw", $ARGV[0] or die;
+            if ($ARGV[1] eq "misplaced" || $ARGV[1] eq "wrong_sector") {
+                seek($f,1024,0) && read($f,my $c,512)==512 or die;
+                if ($ARGV[1] eq "misplaced") {
+                    seek($f,512,0) or die;
+                    print {$f} $c, "\0" x 512 or die;
+                } else {
+                    substr($c,4,4)=pack("V",24);
+                    substr($c,508,4)=pack("V",crc32(substr($c,0,508)));
+                    seek($f,1024,0) or die;
+                    print {$f} $c or die;
+                }
+                close $f or die;
+                exit;
+            }
             for my $slot (1,2) {
                 next if $ARGV[1] eq "latest" || ($slot == 1 && $ARGV[1] eq "fallback")
                     || ($slot == 2 && $ARGV[1] eq "old_bad");
@@ -126,11 +166,16 @@ if [[ $# == 4 ]]; then
             close $f or die;
         ' "$trial" "$state"
         cp "$trial" "$trial.expected"
-        if [[ $state == invalid ]]; then
+        case $state in
+            invalid|misplaced) check_root "$trial" 0 ;;
+            fallback|wrong_sector) check_root "$trial" 1 ;;
+            *) check_root "$trial" 2 ;;
+        esac
+        if [[ $state == invalid || $state == misplaced ]]; then
             printf 'FUMCAT01' | dd of="$trial.expected" bs=512 seek=4 conv=notrunc 2>/dev/null
         else
             input="$1"
-            if [[ $state != fallback ]]; then input="$3/возврат.raw"; fi
+            if [[ $state != fallback && $state != wrong_sector ]]; then input="$3/возврат.raw"; fi
             dd if="$input" of="$trial.expected" bs=512 seek=8 conv=notrunc 2>/dev/null
         fi
         "$2/vz" --проверить-arm64 "$2/vz-paging-fumos-session.Image" "$trial" --запись |
