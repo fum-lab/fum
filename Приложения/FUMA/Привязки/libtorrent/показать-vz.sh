@@ -82,6 +82,22 @@ byte_table() {
 }
 # Биты 0, 1, 2 — версия, отметка единого диска, отметка прежнего журнала.
 byte_table boundary граница-версии-журнала '' 'i==5 ? 7 : i==2 ? 6 : (i==1 || i==8 || i==10 || i==11) ? 3 : (i==3 || i==4) ? 1 : 0'
+# Признаки входа — единый диск и уже записанная опора.
+compile_decision packet пакет-записи-журнала
+for ((i=0;i<1024;i++)); do
+    printf '[%d,%d]\n' "$((i%256))" "$((i/256))"
+done > "$stage/packet.inputs"
+"$stage/packet/граф" "$stage/packet.fuma" пакет < "$stage/packet.inputs" > "$stage/packet.values"
+for ((i=0;i<1024;i++)); do
+    case $((i%256)) in
+        1) if ((i&256)); then echo '[7,1]'; else echo '[1]'; fi ;;
+        2) if ((i&512)); then echo '[2,5]'; else echo '[6,2,5]'; fi ;;
+        3|4) echo "[$((i%256))]" ;;
+        8|10|11) if ((i&256)); then echo "[$((i%256))]"; else echo '[]'; fi ;;
+        *) echo '[]' ;;
+    esac
+done > "$stage/packet.expected"
+cmp "$stage/packet.expected" "$stage/packet.values"
 compile_decision mirror согласование-копий-листа
 echo '.LmediaMirror:' >> "$stage/admission.inc"
 expected=(1 0 1 1)
@@ -145,6 +161,9 @@ echo 'let следующаяПозицияВвода: [UInt8] = [' >> "$table"
 sed 's/$/,/' "$stage/page.fuma.values" >> "$table"
 echo ']' >> "$table"
 echo '// Сгенерировано из граница-версии-журнала.fuma.' >> "$table"
+echo 'let пакетыЖурнала: [[UInt8]] = [' >> "$table"
+sed -n '1,12p;257,268p;513,524p;769,780p' "$stage/packet.values" | sed 's/$/,/' >> "$table"
+echo ']' >> "$table"
 echo 'let границаВерсииЖурнала: [UInt8] = [' >> "$table"
 sed 's/$/,/' "$stage/boundary.fuma.values" >> "$table"
 echo ']' >> "$table"

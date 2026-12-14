@@ -19,8 +19,14 @@ do {
             exit(1)
         }
         if параметры.count == 3 {
-            guard параметры[2] == "кадр" else { throw CocoaError(.fileReadInvalidFileName) }
-            print(try JSONDecoder().decode(Кадр.self, from: Data(ответ.utf8)).следующий)
+            switch параметры[2] {
+            case "кадр":
+                print(try JSONDecoder().decode(Кадр.self, from: Data(ответ.utf8)).следующий)
+            case "пакет":
+                let коды = try JSONDecoder().decode([UInt8].self, from: Data(ответ.utf8))
+                print(String(decoding: try JSONEncoder().encode(коды), as: UTF8.self))
+            default: throw CocoaError(.fileReadInvalidFileName)
+            }
         } else {
             guard let число = Int(ответ), String(число) == ответ else { throw CocoaError(.fileReadCorruptFile) }
             print(число)
