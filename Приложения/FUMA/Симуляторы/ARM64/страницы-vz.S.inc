@@ -343,9 +343,9 @@
     cbz x13, .LsessionBadAddress // L0[0] занят тождественной RAM.
     cmp x13, #512
     b.hs .LsessionBadAddress
-    ubfx x13, x12, #12, #9
-    cmp x13, #511
-    b.eq .LsessionBadAddress // Общая страница должна поместиться в ту же L3.
+    add x13, x12, #page_bytes
+    lsr x13, x13, #48
+    cbnz x13, .LsessionBadAddress
     cbz x11, 3f
 2:  cmp x11, x12
     b.ne .LsessionBadAddress
@@ -584,11 +584,10 @@
     subs w13, w13, #1
     b.ne 2b
     // Только фактические разрешения MMU определяют набор унаследованных страниц.
-    loadPageAddress x12
-    ubfx x12, x12, #12, #9
-    adr x10, .LpageL3
-    add x10, x10, x12, lsl #3
+    adr x10, .LsessionSlots
     ldp x11, x12, [x10]
+    ldr x11, [x11]
+    ldr x12, [x12]
     ubfx x11, x11, #7, #1
     ubfx x12, x12, #7, #1
     orr x11, x11, x12, lsl #1
@@ -972,9 +971,9 @@
     sub x11, x10, x11
     cmp x11, #8192
     b.hs .Lfailure
-    ubfx x10, x10, #12, #9
-    adr x11, .LpageL3
-    add x11, x11, x10, lsl #3
+    lsr x11, x11, #12
+    adr x10, .LsessionSlots
+    ldr x11, [x10, x11, lsl #3]
     ldr x10, [x11]
     tbz x10, #7, .Lfailure
     bic x10, x10, #0x80
@@ -1191,12 +1190,17 @@
 #ifdef FUMA_SESSION_PAGE
     mrs x0, FAR_EL1
     and x0, x0, #-4096
+    loadPageAddress x11
+    sub x11, x0, x11
+    lsr x11, x11, #12
+    adr x10, .LsessionSlots
+    ldr x10, [x10, x11, lsl #3]
 #else
     loadPageAddress x0
-#endif
     adr x10, .LpageL3
     ubfx x11, x0, #12, #9
     add x10, x10, x11, lsl #3
+#endif
     str x25, [x10]
     dsb ishst
     tlbi vmalle1is

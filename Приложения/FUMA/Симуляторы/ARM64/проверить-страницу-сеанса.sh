@@ -79,8 +79,8 @@ for order in 1 2 0; do
         cmp <(printf 'FUMA:VZ:PSCI:OFF\n') -
     cmp "$trial" "$trial.expected"
 done
-# Невыровненный адрес, RAM, выход из L3 и из 48 бит отсекаются до установки таблиц.
-for va in 8000000001 40000000 80001ff000 1000000000000 request record; do
+# Проверяем выравнивание, пересечение с RAM и выход любой страницы за 48 бит.
+for va in 8000000001 40000000 fffffffff000 1000000000000 request record; do
     trial="$3/адрес-$va.raw"
     case $va in
         request|record)
@@ -207,13 +207,21 @@ if [[ $# == 4 ]]; then
     publish_pages "$1" "$2" "$3"
     pair="$3/поколения.raw"
     # Гость меняет обе страницы через виртуальные адреса. Входные секторы пусты.
-    for scenario in 1-1 1-2 1-4 1-3 3-1 3-2 2-3 3-3 4-3 2-4 3-4; do
-        phase=${scenario#*-}
+    for scenario in {legacy,boundary}-{1-1,1-2,1-4,1-3,3-1,3-2,2-3,3-3,4-3,2-4,3-4}; do
+        phase=${scenario##*-}
+        mode=${scenario#*-}
         trial="$3/совместно-$scenario.raw"
         /usr/bin/perl -MCompress::Raw::Zlib=crc32 -e '
             read(STDIN,my $d,58*512)==58*512 or die;
-            my ($phase,$file,$mode)=@ARGV;
+            my ($phase,$file,$mode,$layout)=@ARGV;
             my $inherit=(0,0,2,1,3)[$mode];
+            # Начало пары за одну страницу до границы 2 МиБ, 1 ГиБ или 512 ГиБ.
+            my $va=(0,0x80001ff000,0x803ffff000,0xfffffff000,0xffffffffe000)[$mode];
+            $va=0 if $layout eq "legacy";
+            substr($d,16,8)=pack("Q<",0) if $va;
+            substr($d,536,8)=pack("Q<",$va);
+            substr($d,1020,4)=pack("V",crc32(substr($d,512,508)));
+            substr($d,48*512+8,8)=pack("Q<",$va) if $va;
             my $common = pack("C*",0..255) x 16;
             my $page = substr($d,40*512,4096);
             substr($d,32,16)=pack("V4",$phase,0,2,$mode);
@@ -227,11 +235,11 @@ if [[ $# == 4 ]]; then
             my $crc=crc32($page);
             substr($d,49*512,4096)=$page unless $inherit & 1;
             if ($phase!=1 && !($inherit & 1)) {
-                substr($d,57*512,24)="FUMPGC01".pack("Q< V2",0x123456789000,2,$crc);
+                substr($d,57*512,24)="FUMPGC01".pack("Q< V2",$va || 0x123456789000,2,$crc);
             }
             if ($phase>=3 && !($inherit & 2)) { substr($d,32*512,4096)=$common; }
             if ($phase==3) {
-                my $c=pack("V6",2,32,$crc,0,crc32($common),$inherit)."\0" x 484;
+                my $c=pack("V6 Q<",2,32,$crc,0,crc32($common),$inherit,$va)."\0" x 476;
                 substr($d,1024,512)=$c.pack("V",crc32($c));
             }
             open my $f, ">:raw", "$file.expected" or die;
@@ -242,7 +250,7 @@ if [[ $# == 4 ]]; then
             open $f, ">:raw", "$file.cold" or die;
             print {$f} $d or die;
             close $f or die;
-        ' "$phase" "$trial" "${scenario%-*}" < "$pair" > "$trial"
+        ' "$phase" "$trial" "${mode%-*}" "${scenario%%-*}" < "$pair" > "$trial"
         "$2/vz" --проверить-arm64 "$2/vz-paging-fumos-session.Image" "$trial" --запись |
             cmp <(printf 'FUMA:VZ:PSCI:OFF\n') -
         cmp "$trial" "$trial.expected"

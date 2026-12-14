@@ -63,9 +63,35 @@
     str x2, [x3]
 #ifdef FUMA_SESSION_PAGE
     loadPageAddress x4
+    adr x5, .LpageL1
+    adr x6, .LsessionTableEnd
+    adr x7, .LsessionSlots
+    mov x8, #2
+1:  mov x9, x3
+    mov x10, #39
+2:  lsr x11, x4, x10
+    and x11, x11, #511
+    add x11, x9, x11, lsl #3
+    ldr x9, [x11]
+    cbnz x9, 3f
+    cmp x5, x6
+    b.hs .Lfailure
+    orr x9, x5, #3
+    str x9, [x11]
+    add x5, x5, #4096
+3:  and x9, x9, #-4096
+    sub x10, x10, #9
+    cmp x10, #12
+    b.hi 2b
+    ubfx x11, x4, #12, #9
+    add x11, x9, x11, lsl #3
+    str xzr, [x11]
+    str x11, [x7], #8
+    add x4, x4, #4096
+    subs x8, x8, #1
+    b.ne 1b
 #else
     ldr x4, =page_address
-#endif
     adr x5, .LpageL1
     orr x2, x5, #3
     ubfx x6, x4, #39, #9
@@ -80,10 +106,6 @@
     str x2, [x7, x6, lsl #3]
     ubfx x6, x4, #12, #9
     add x5, x5, x6, lsl #3
-#ifdef FUMA_SESSION_PAGE
-    // Оба дескриптора остаются пустыми до обращения и проверки CRC.
-    stp xzr, xzr, [x5]
-#else
     orr x2, x19, #0x700
     orr x2, x2, #3
     str x2, [x5]
@@ -140,6 +162,12 @@
 .LpageL1: .space 4096, 0
 .LpageL2: .space 4096, 0
 .LpageL3: .space 4096, 0
+#ifdef FUMA_SESSION_PAGE
+    // Две страницы могут иметь только общий корень.
+    .space 3 * 4096, 0
+.LsessionTableEnd:
+.LsessionSlots: .quad 0, 0
+#endif
 #endif
 
 #ifdef FUMA_VZ_GRAPH_RECORD
