@@ -218,12 +218,16 @@ if [[ $# == 4 ]]; then
     check_root() {
         local data
         data=$(/usr/bin/perl -MCompress::Raw::Zlib=crc32 -e '
-            read(STDIN,my $d,1536)==1536 or die;
+            read(STDIN,my $d,2048)==2048 or die;
             my (@fields,@inherit);
             for my $i (1,2) {
                 my $c=substr($d,$i*512,512);
                 push @inherit, unpack("V",substr($c,20,4));
                 push @fields, unpack("V2",$c), unpack("V",substr($c,508)), crc32(substr($c,0,508));
+            }
+            if (unpack("V",substr($d,4,4))==7) {
+                my $c=substr($d,1536,512);
+                push @inherit, unpack("V2",$c), unpack("V",substr($c,508)), crc32(substr($c,0,508)), unpack("V",substr($c,20,4));
             }
             print "[",join(",",@fields,@inherit),"]";
         ' < "$1")
@@ -235,7 +239,7 @@ if [[ $# == 4 ]]; then
             cmp <(printf 'FUMA:VZ:PSCI:OFF\n') -
         cmp "$trial" "$trial.expected"
         dd if="$trial.cold" of="$trial" bs=1 skip=32 seek=32 count=16 conv=notrunc 2>/dev/null
-        check_root "$trial" "$((phase == 3 ? 2 : 1))"
+        check_root "$trial" "$(( (phase == 3 ? 2 : 1) + ${4:-0} ))"
         "$images/vz" --проверить-arm64 "$images/vz-paging-fumos-session.Image" "$trial" --запись |
             cmp <(printf 'FUMA:VZ:PSCI:OFF\n') -
         cmp "$trial" "$trial.cold"
@@ -333,6 +337,72 @@ if [[ $# == 4 ]]; then
                     ' "$phase" < "$trial")
                     append_end "$input" "$end" ;;
             esac
+        done
+      done
+    done
+    # Повторное дописывание в страницу из второго банка, без повторного использования секторов.
+    for count in 8 34; do
+      for layout in split reserve; do
+        for phase in 4 3; do
+            trial="$3/третье-$count-$layout-$phase.raw"
+            /usr/bin/perl -MCompress::Raw::Zlib=crc32 -e '
+                local $/; my $d=<STDIN>;
+                my ($file,$n,$phase)=@ARGV;
+                my $bank=4096*($n-2);
+                die unless length($d)==58*512+2*$bank;
+                $d.="\0"x$bank;
+                substr($d,4,4)=pack("V",7);
+                substr($d,32,4)=pack("V",$phase);
+                substr($d,44,4)=pack("V",6);
+                substr($d,52,9)=pack("V",5)."third";
+                print $d;
+                my $c=substr($d,1024,508);
+                my ($len,$reserve)=unpack("V2",substr($c,168,8));
+                die unless $len==4;
+                my $i=$n-1-$reserve;
+                my $src=58*512+$bank+4096*($i-2);
+                my $page=substr($d,$src,4096);
+                die unless substr($page,0,3) eq "M\0\xff";
+                substr($page,3,5)="third";
+                substr($d,$src+$bank,4096)=$page;
+                substr($c,0,8)=pack("V2",3,24);
+                substr($c,28+4*$i,4)=pack("V",crc32($page));
+                substr($c,168,4)=pack("V",9);
+                substr($c,176,4)=pack("V",1<<($i-2));
+                substr($d,1536,512)=$c.pack("V",crc32($c)) if $phase==3;
+                open my $f,">:raw","$file.expected" or die;
+                print $f $d; close $f or die;
+                substr($d,32,16)=pack("V4",0,0,1,0);
+                substr($d,8192,4096)=$page if !$reserve && $phase==3;
+                open $f,">:raw","$file.cold" or die;
+                print $f $d; close $f or die;
+            ' "$trial" "$count" "$phase" < "$3/запись-$count-3-$layout.raw" > "$trial"
+            verify_publication "$trial" "$phase" "$2" 1
+            if [[ $phase == 3 && $layout == split ]]; then
+                bad="$trial.bad"
+                cp "$trial" "$bad"
+                # Меняем ровно один бит CRC третьего каталога.
+                /usr/bin/perl -e 'open my $f,"+<",$ARGV[0] or die; seek($f,2044,0) or die;
+                    read($f,my $b,1)==1 or die; seek($f,2044,0) or die;
+                    print $f chr(ord($b)^1); close $f or die' "$bad"
+                cp "$bad" "$bad.expected"
+                dd if="$3/запись-$count-3-$layout.raw" of="$bad.expected" bs=512 skip=16 seek=16 count=8 conv=notrunc 2>/dev/null
+                check_root "$bad" 2
+                "$2/vz" --проверить-arm64 "$2/vz-paging-fumos-session.Image" "$bad" --запись |
+                    cmp <(printf 'FUMA:VZ:PSCI:OFF\n') -
+                cmp "$bad" "$bad.expected"
+                # И занятый повреждённый слот, и отсутствие четвёртого слота требуют отказа.
+                for source in "$bad" "$trial"; do
+                    cp "$source" "$source.retry"
+                    printf '\003' | dd of="$source.retry" bs=1 seek=32 conv=notrunc 2>/dev/null
+                    printf '\006' | dd of="$source.retry" bs=1 seek=44 conv=notrunc 2>/dev/null
+                    cp "$source.retry" "$source.reject"
+                    printf FUMADR01 | dd of="$source.reject" bs=512 seek=4 conv=notrunc 2>/dev/null
+                    "$2/vz" --проверить-arm64 "$2/vz-paging-fumos-session.Image" "$source.retry" --запись |
+                        cmp <(printf 'FUMA:VZ:PSCI:OFF\n') -
+                    cmp "$source.retry" "$source.reject"
+                done
+            fi
         done
       done
     done

@@ -1,4 +1,4 @@
-// Секторы 0–3: команда, два каталога, шаблон нового каталога.
+// Секторы 0–3: команда, два каталога и шаблон. В сеансе сектор 3 — третий каталог.
 // Версии размещаются в секторах 8–15 и 16–23, общая страница в 24–31
 // до переноса и в 32–39 после него.
     .set page_address, 0x0000123456789000
@@ -136,7 +136,12 @@
     ldr w24, [x21, #8]
     cbz w20, .Lfailure
     cmp w20, #3
+#ifdef FUMA_SESSION_PAGE
+    ccmp w20, #7, #4, hi
+    b.ne .Lfailure
+#else
     b.hi .Lfailure
+#endif
     mov w22, #0
     mov x19, #0
     tbz w20, #0, 3f
@@ -152,7 +157,13 @@
     csel w22, w0, w22, hi
 4:
 #ifdef FUMA_SESSION_PAGE
-    cbnz w22, 5f
+    tbz w20, #2, 6f
+    add x0, x21, #1536
+    bl .LpageCatalog
+    cmp w0, w22
+    csel x19, x1, x19, hi
+    csel w22, w0, w22, hi
+6:  cbnz w22, 5f
     adr x10, .LsessionCatalogError
     mov w23, #0
     mov w0, #0
@@ -211,6 +222,15 @@
     ldr w9, [x15, #20]
     cmp w9, #3
     b.hi .LpageInvalid
+    cmp w12, #3
+    b.ne 2f
+    // Третий корень наследует обе начальные страницы из первого банка.
+    cmp w9, #3
+    b.ne .LpageInvalid
+    cmp w13, #page_old_sector
+    b.ne .LpageInvalid
+    b .LpageCatalogReady
+2:
     cmp w12, #1
     b.ne 1f
     cbnz w9, .LpageInvalid
@@ -227,6 +247,7 @@
     cmp w9, w13
     b.ne .LpageInvalid
 #ifdef FUMA_VZ_PAGE_PAGING
+.LpageCatalogReady:
     mov x14, x15
 #else
     add x14, x21, x13, lsl #9
@@ -295,7 +316,7 @@
     cbz w14, 6f
     ldr w13, [x18]
     cmp w13, #2
-    b.ne .LsessionBadAddress
+    b.lo .LsessionBadAddress
     sub w13, w15, #2
     lsr x14, x14, x13
     cbnz x14, .LsessionBadAddress
@@ -303,6 +324,18 @@
     adr x13, .LsessionPages
     str w15, [x13]
 5:  ldr w15, .LsessionPages
+    ldr w11, [x18, #176]
+    ldr w13, [x18]
+    cmp w13, #3
+    b.ne .LsessionNoThird
+    cbz w11, .LsessionBadAddress
+    sub w13, w15, #2
+    lsr x11, x11, x13
+    cbnz x11, .LsessionBadAddress
+    b .LsessionBanksChecked
+.LsessionNoThird:
+    cbnz w11, .LsessionBadAddress
+.LsessionBanksChecked:
     // Длина занятого префикса текущей страницы плюс один. Ноль — старый формат.
     ldr w13, [x18, #168]
     sub w14, w13, #1
@@ -329,6 +362,18 @@
     b .LsessionAppendChecked
 .LsessionAppendRequest:
     cbz w13, .LsessionBadAddress
+    ldr w11, [x18]
+    cmp w11, #1
+    b.eq .LsessionAppendSlot
+    cmp w11, #2
+    b.ne .LsessionBadAddress
+    ldr w11, [x10, #4]
+    cmp w11, #7
+    b.ne .LsessionBadAddress
+    ldr w11, [x18, #20]
+    cmp w11, #3
+    b.ne .LsessionBadAddress
+.LsessionAppendSlot:
     ldr w11, [x10, #32]
     sub w11, w11, #3
     cmp w11, #1
@@ -357,6 +402,27 @@
     sub w9, w9, w11, lsr #12
     stp w14, w9, [x18, #168]
 .LsessionAppendChecked:
+    adr x10, .Lsector
+    // Проверяем слот до включения MMU. Даже повреждённый каталог остаётся занят.
+    ldr w11, [x10, #32]
+    cbz w11, .LsessionSlotChecked
+    cmp w11, #5
+    b.hi .LsessionBadAddress
+    ldr w11, [x18]
+    cmp w11, #1
+    b.eq .LsessionNextSlot
+    ldr w13, [x10, #44]
+    cmp w13, #6
+    b.ne .LsessionBadAddress
+.LsessionNextSlot:
+    add w11, w11, #1
+    add x11, x10, x11, lsl #9
+    mov x13, #512
+1:  subs x13, x13, #8
+    ldr x14, [x11, x13]
+    cbnz x14, .LsessionBadAddress
+    b.ne 1b
+.LsessionSlotChecked:
     sub w15, w15, #1
     // Один путь L0–L3 и дополнительная таблица на каждый изменившийся префикс.
     add x13, x12, x15, lsl #12
@@ -656,22 +722,6 @@
     add x0, x0, #page_bytes
     b .LsessionTouchCommon
 .LsessionChecked:
-    // Свободный слот проверяется до первой возможной выгрузки.
-    adr x10, .Lsector
-    ldr w11, [x10, #32]
-    cbz w11, 6f
-    cmp w11, #5
-    b.hi .Lfailure
-    ldr w12, [x18]
-    cmp w12, #1
-    b.ne .Lfailure
-    add x12, x10, #1024
-    mov x13, #512
-1:  subs x13, x13, #8
-    ldr x14, [x12, x13]
-    cbnz x14, .Lfailure
-    b.ne 1b
-6:
     // Контрольный обход с конца. Каждую страницу открывает только промах MMU.
     ldr w11, .LsessionPages
     cmp w11, #2
@@ -1018,7 +1068,7 @@
 
 #if defined(FUMA_TEST_PAGE_PUBLISH) || defined(FUMA_SESSION_PAGE)
 #ifdef FUMA_SESSION_PAGE
-// Стенд выделяет свободный второй слот. Публикация одноразовая.
+// Публикация в следующий свободный слот без перезаписи прежних каталогов.
 .LsessionPublish:
     cmp w11, #5
     b.eq .Lfailure
@@ -1137,7 +1187,13 @@
     lsl w13, w13, w12
     ldr w11, .LsessionPages
     sessionMaskAddress x12, x10, w11
-    ldr w14, [x12]
+    ldr w15, [x10]
+    cmp w15, #2
+    b.ne 6f
+    add x12, x10, #176
+    sub w15, w11, #2
+    add w11, w11, w15
+6:  ldr w14, [x12]
     orr w14, w14, w13
     str w14, [x12]
     add x11, x11, x22
@@ -1156,8 +1212,12 @@
     cmp w11, #4
     b.eq .Lstop
     adr x0, .LpageInput
-    mov w10, #2
+    ldr w10, [x18]
+    add w10, w10, #1
     mov w11, #32
+    mov w12, #page_old_sector
+    cmp w10, #3
+    csel w11, w12, w11, eq
     stp w10, w11, [x0]
     adr x10, .LsessionNextCRC
     ldp w11, w12, [x10]
@@ -1169,7 +1229,7 @@
     bl .Lcrc32Bytes
     adr x1, .LpageInput
     str w0, [x1, #508]
-    mov x0, #2
+    ldr w0, [x1]
     mov w2, #512
     bl .LpageWrite
     b .Lstop
@@ -1392,7 +1452,14 @@
     ldr w12, [x12]
     sub w13, w10, #2
     lsr w12, w12, w13
-    tbz w12, #0, 5f
+    ldr w14, [x18, #176]
+    lsr w14, w14, w13
+    tbz w14, #0, 6f
+    ldr w12, .LsessionPages
+    sub w12, w12, #2
+    add x0, x0, x12, lsl #4
+    b 5f
+6:  tbz w12, #0, 5f
     ldr w12, .LsessionPages
     sub w12, w12, #2
     add x0, x0, x12, lsl #3
