@@ -142,6 +142,8 @@
     cset w13, eq
     b .LmediaDecision
 .LmediaLegacy:
+    // В формате без CRC байт 471 не определён. Меняем только буфер чтения.
+    strb wzr, [x20, #471]
     // В старом формате проверяем свободные слова и наличие листов.
     ldr w10, [x20, #12]
     ldr w11, [x20, #20]
@@ -183,8 +185,9 @@
     ldrb w10, [x20, #471]
     cmp x21, #1
     b.eq 1f
-    cmp w10, #12
-    b.hs .LmediaSkip
+    adr x11, .LmediaFrameAdmission
+    ldrb w10, [x11, x10]
+    cbz w10, .LmediaSkip
 1:
     // До проверки структуры x21 остаётся номером кандидата.
 #else

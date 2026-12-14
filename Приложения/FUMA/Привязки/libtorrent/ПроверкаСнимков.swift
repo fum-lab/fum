@@ -957,6 +957,7 @@ struct ПроверкаСнимков {
                 guard var прежний = try файл.read(upToCount: 512), прежний.count == 512 else { throw Сбой.снимок }
                 for i in [4, 12, 20] { прежний.resetBytes(in: i..<(i + 4)) }
                 прежний[25] = 90
+                прежний[471] = 255 // До появления CRC позиция ролика не определена.
                 try файл.write(contentsOf: прежний)
                 try файл.synchronize()
                 try файл.close()
@@ -1012,7 +1013,11 @@ struct ПроверкаСнимков {
                 for номер in начало..<(начало + 24) {
                     var запись = основа
                     withUnsafeBytes(of: UInt32(номер).littleEndian) { запись.replaceSubrange(12..<16, with: $0) }
-                    запись[[0, 8, 16, 24][номер % 4]] = 255
+                    switch номер - начало {
+                    case 22: запись[471] = 12
+                    case 23: запись[471] = 255
+                    default: запись[[0, 8, 16, 24][номер % 4]] = 255
+                    }
                     запись.resetBytes(in: 20..<24)
                     let сумма = запись.withUnsafeBytes { UInt32(crc32(0, $0.bindMemory(to: UInt8.self).baseAddress, 512)) }
                     withUnsafeBytes(of: сумма.littleEndian) { запись.replaceSubrange(20..<24, with: $0) }
@@ -1078,7 +1083,12 @@ struct ПроверкаСнимков {
             var первый: Data?
             var последний: Data?
             let устройство = ПробаVirtIO.медиа([ресурсы.appendingPathComponent("MacOS/import").path,
-                                                  имя + ".mp4", имя + ".raw"]) { _, _, текст, сектор, заголовок in
+                                                  имя + ".mp4", имя + ".raw"]) { _, кадр, текст, сектор, заголовок in
+                if шаг == 2 && основа == nil && кадр != 0 {
+                    print("Ошибка начального кадра старого снимка", кадр)
+                    сбойПодтверждения = true
+                    return Data(count: 512)
+                }
                 let принято = заголовок & 0x0000_ffff_ffff_ffff
                 let позиция = UInt8(truncatingIfNeeded: заголовок >> 48)
                 guard заголовок >> 56 == 0x52, позиция == UInt8(отправлено % 256) else {

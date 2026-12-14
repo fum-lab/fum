@@ -48,17 +48,22 @@ expected=(0 2 1 1)
 for ((i=0;i<4;i++)); do
     check_decision recovery продолжение-поиска-снимка "[$((i&1)),$(((i>>1)&1))]" "${expected[i]}" '.byte %d\n'
 done >> "$stage/admission.inc"
-compile_decision page позиция-страницы-ввода
-jq -cn '[range(256) | [.] | tojson]' | "$stage/page/граф" | jq -er '.[]' > "$stage/page.swift.values"
-for ((i=0;i<256;i++)); do
-    echo "$(((i+1)%256))"
-    "$probe" исполнить --определение "$operators/позиция-страницы-ввода.json" --вход текст <<< "[$i]" |
-        jq -er '."результат"."значение"' >> "$stage/page.fuma.values"
-done > "$stage/page.expected"
-cmp "$stage/page.expected" "$stage/page.swift.values"
-cmp "$stage/page.expected" "$stage/page.fuma.values"
-echo '.LmediaInputNext:' >> "$stage/admission.inc"
-sed 's/^/.byte /' "$stage/page.fuma.values" >> "$stage/admission.inc"
+byte_table() {
+    local name=$1 graph_name=$2 label=$3 expected=$4 i
+    compile_decision "$name" "$graph_name"
+    jq -cn '[range(256) | [.] | tojson]' | "$stage/$name/граф" | jq -er '.[]' > "$stage/$name.swift.values"
+    for ((i=0;i<256;i++)); do
+        echo "$((expected))"
+        "$probe" исполнить --определение "$operators/$graph_name.json" --вход текст <<< "[$i]" |
+            jq -er '."результат"."значение"' >> "$stage/$name.fuma.values"
+    done > "$stage/$name.expected"
+    cmp "$stage/$name.expected" "$stage/$name.swift.values"
+    cmp "$stage/$name.expected" "$stage/$name.fuma.values"
+    echo "$label:" >> "$stage/admission.inc"
+    sed 's/^/.byte /' "$stage/$name.fuma.values" >> "$stage/admission.inc"
+}
+byte_table page позиция-страницы-ввода .LmediaInputNext '(i+1)%256'
+byte_table frame допуск-кадра-снимка .LmediaFrameAdmission 'i<12'
 scratch=$stage
 output=$stage
 source_dir="$arm"
