@@ -1659,7 +1659,30 @@
     mov w1, #page_bytes
     bl .Lcrc32Bytes
     cmp w0, w23
-#ifdef FUMA_PAGE_HISTORY_DISK
+#ifdef FUMA_SESSION_PAGE
+    b.ne 8f
+    ret x25
+    // Отказ при загрузке страницы сеанса. Не устанавливаем дескриптор.
+8:  cmp x22, x19
+    b.ne .Lfailure
+    adr x1, .LpageInput
+    adr x10, .LsessionCRC
+    ldr x10, [x10]
+    str x10, [x1]
+    stp w23, w0, [x1, #8]
+    mov x10, #16
+7:  str xzr, [x1, x10]
+    add x10, x10, #8
+    cmp x10, #512
+    b.lo 7b
+    mov x0, #4
+    mov w2, #512
+    bl .LpageWrite
+    b .Lstop
+    .balign 8
+.LsessionCRC:
+    .ascii "FUMCRC01"
+#elif defined(FUMA_PAGE_HISTORY_DISK)
     b.ne .LpageFetchBad
     mov w0, #0
     ret x25

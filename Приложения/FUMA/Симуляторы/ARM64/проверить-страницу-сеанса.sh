@@ -27,11 +27,16 @@ cmp "$1" "$3/live.raw"
 bad="$3/повреждение.raw"
 printf '\000' | dd of="$bad" bs=512 seek=40 conv=notrunc 2>/dev/null
 cp "$bad" "$3/до.raw"
-rc=0
-"$2/vz" --проверить-arm64 "$2/vz-paging-fumos-session.Image" "$bad" --запись \
-    > "$3/вывод" 2> "$3/ошибка" || rc=$?
-[[ $rc == 4 && ! -s "$3/вывод" ]]
-cmp <(printf 'FUMA:VZ:TIMEOUT\n') "$3/ошибка"
+# Единственная допустимая запись при отказе — квитанция в секторе 4.
+/usr/bin/perl -MCompress::Raw::Zlib=crc32 -e '
+    read(STDIN, my $disk, 49*512) == 49*512 or die;
+    my $expected = unpack("V", substr($disk, 520, 4));
+    my $actual = crc32(substr($disk, 40*512, 4096));
+    $expected != $actual or die;
+    print "FUMCRC01", pack("V2", $expected, $actual), "\0" x 496;
+' < "$bad" | dd of="$3/до.raw" bs=512 seek=4 conv=notrunc 2>/dev/null
+"$2/vz" --проверить-arm64 "$2/vz-paging-fumos-session.Image" "$bad" --запись |
+    cmp <(printf 'FUMA:VZ:PSCI:OFF\n') -
 cmp "$bad" "$3/до.raw"
 if [[ $# == 4 ]]; then
     # Две независимые VM получают одинаковое первое действие после открытия.
