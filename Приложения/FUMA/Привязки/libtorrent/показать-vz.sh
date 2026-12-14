@@ -11,7 +11,18 @@ stage=$(mktemp -d "$out/show.XXXXXXXX")
 app="$stage/FUMA.app"
 mkdir -p "$app/Contents/"{MacOS,Resources}
 xcrun swiftc -parse-as-library -swift-version 6 -strict-concurrency=complete -warnings-as-errors "$dir/ИмпортКадров.swift" -o "$stage/import"
-"$stage/import" "$video" "$stage/video.raw"
+xcrun swiftc -parse-as-library -swift-version 6 -strict-concurrency=complete -warnings-as-errors -D FUMA_VZ_MEDIA "$arm/../VZ/Машина.swift" -o "$stage/media-vz"
+codesign --force --sign - --entitlements "$arm/../vz.plist" "$stage/media-vz"
+"$llvm/clang" --target=aarch64-none-elf -I "$repo/fuma/packages/три-исполнителя/ARM64" -I "$arm" \
+    -DFUMA_VZ -DFUMA_VZ_PCI -DFUMA_EXPECTED_PCI=0x107f -DFUMA_VZ_BLOCK \
+    -DFUMA_METAL_PROBE_INPUT=3 -DFUMA_EXPECTED=7 -c "$arm/загрузка.S" -o "$stage/media.o"
+test -z "$("$llvm/llvm-nm" --undefined-only "$stage/media.o")"
+"$llvm/llvm-objcopy" -O binary --only-section=.text "$stage/media.o" "$stage/media.Image"
+"$stage/media-vz" --проверить-arm64 "$stage/media.Image" --media-engine "$stage/import" "$video" "$stage/video.raw" | cmp <(printf "FUMA:VZ:PSCI:OFF\n") -
+if [[ ${FUMA_COMPARE_VIDEO:-0} == 1 ]]; then
+    "$stage/import" "$video" "$stage/reference.raw"
+    cmp "$stage/reference.raw" "$stage/video.raw"
+fi
 test "$(stat -f %z "$stage/video.raw")" = 14745600
 "$llvm/clang" --target=aarch64-none-elf -I "$repo/fuma/packages/три-исполнителя/ARM64" -I "$arm" \
     -DFUMA_VZ -DFUMA_VZ_PCI -DFUMA_EXPECTED_PCI=0x1050 -DFUMA_EXPECTED=11 \

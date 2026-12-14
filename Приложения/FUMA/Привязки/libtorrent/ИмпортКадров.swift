@@ -1,20 +1,78 @@
 import AVFoundation
 import Metal
+import VideoToolbox
+import Synchronization
 
 // Проверочный профиль ролика CC0. Вход BGRA 1280×720, выход 640×480 с полями.
 @main
 enum ИмпортКадров {
-    enum Отказ: Error { case параметры, дорожка, геометрия, металл, длительность }
+    enum Отказ: Error { case параметры, декодер, дорожка, геометрия, металл, длительность }
 
     static func ожидать(_ команда: any MTLCommandBuffer) { команда.waitUntilCompleted() }
 
-    static func main() async throws {
+    static func аппаратнаяСессия(_ формат: CMFormatDescription) throws -> VTDecompressionSession {
+        var сеанс: VTDecompressionSession?
+        let статус = VTDecompressionSessionCreate(
+            allocator: nil, formatDescription: формат,
+            decoderSpecification: [kVTVideoDecoderSpecification_RequireHardwareAcceleratedVideoDecoder: true] as CFDictionary,
+            imageBufferAttributes: [kCVPixelBufferPixelFormatTypeKey: kCVPixelFormatType_32BGRA] as CFDictionary,
+            outputCallback: nil, decompressionSessionOut: &сеанс)
+        guard статус == noErr, let сеанс else { throw Отказ.декодер }
+        return сеанс
+    }
+
+    static func декодировать(_ буфер: CMSampleBuffer, _ сеанс: VTDecompressionSession) throws -> Data {
+        let результат = Mutex<Data?>(nil)
+        let метка = буфер.presentationTimeStamp
+        let статус = VTDecompressionSessionDecodeFrame(сеанс, sampleBuffer: буфер, flags: [],
+                                                       infoFlagsOut: nil, outputHandler: { код, признаки, изображение, время, _ in
+            guard код == noErr, !признаки.contains(.frameDropped), время == метка,
+                  let изображение, let данные = try? пиксели(изображение) else { return }
+            результат.withLock { $0 = данные }
+        })
+        var флаг: CFTypeRef?
+        guard статус == noErr,
+              withUnsafeMutablePointer(to: &флаг, { VTSessionCopyProperty(сеанс, key: kVTDecompressionPropertyKey_UsingHardwareAcceleratedVideoDecoder,
+                                    allocator: nil, valueOut: $0) }) == noErr,
+              флаг as? Bool == true, let данные = результат.withLock({ $0 }) else { throw Отказ.декодер }
+        return данные
+    }
+
+    static func пиксели(_ кадр: CVPixelBuffer) throws -> Data {
+        guard CVPixelBufferGetWidth(кадр) == 1280,
+              CVPixelBufferGetHeight(кадр) == 720,
+              CVPixelBufferGetPixelFormatType(кадр) == kCVPixelFormatType_32BGRA,
+              CVPixelBufferLockBaseAddress(кадр, .readOnly) == kCVReturnSuccess else { throw Отказ.геометрия }
+        defer { CVPixelBufferUnlockBaseAddress(кадр, .readOnly) }
+        guard let начало = CVPixelBufferGetBaseAddress(кадр) else { throw Отказ.геометрия }
+        var данные = Data(count: 720 * 5120)
+        данные.withUnsafeMutableBytes { (адрес: UnsafeMutableRawBufferPointer) in
+            for y in 0..<720 {
+                адрес.baseAddress!.advanced(by: y * 5120).copyMemory(
+                    from: начало.advanced(by: y * CVPixelBufferGetBytesPerRow(кадр)), byteCount: 5120)
+            }
+        }
+        return данные
+    }
+
+    static func main() async {
+        do { try await выполнить() } catch {
+            FileHandle.standardError.write(Data("Ошибка импорта: \(error)\n".utf8))
+            exit(1)
+        }
+    }
+
+    static func выполнить() async throws {
         let пути = CommandLine.arguments
-        guard пути.count == 3 else { throw Отказ.параметры }
+        let аппаратно = пути.count == 4 && пути[3] == "--hardware"
+        guard пути.count == 3 || аппаратно else { throw Отказ.параметры }
         let ресурс = AVURLAsset(url: URL(fileURLWithPath: пути[1]))
         guard let видео = try await ресурс.loadTracks(withMediaType: .video).first else { throw Отказ.дорожка }
+        guard let формат = try await видео.load(.formatDescriptions).first else { throw Отказ.дорожка }
+        let сеанс = аппаратно ? try аппаратнаяСессия(формат) : nil
+        defer { if let сеанс { VTDecompressionSessionInvalidate(сеанс) } }
         let чтение = try AVAssetReader(asset: ресурс)
-        let поток = AVAssetReaderTrackOutput(track: видео, outputSettings: [
+        let поток = AVAssetReaderTrackOutput(track: видео, outputSettings: аппаратно ? nil : [
             kCVPixelBufferPixelFormatTypeKey as String: kCVPixelFormatType_32BGRA
         ])
         guard чтение.canAdd(поток) else { throw Отказ.дорожка }
@@ -42,20 +100,15 @@ enum ИмпортКадров {
         var номер = 0
         var время = 0.0
         while let образец = try await источник.next() {
+            if аппаратно && образец.withUnsafeSampleBuffer({ $0.numSamples == 0 && $0.totalSampleSize == 0 }) { continue }
             guard номер < 12, abs(образец.presentationTimeStamp.seconds - Double(номер) / 12) < 0.001
             else { throw Отказ.длительность }
-            try образец.withUnsafeSampleBuffer { буфер in
-                guard let кадр = буфер.imageBuffer, CVPixelBufferGetWidth(кадр) == 1280,
-                      CVPixelBufferGetHeight(кадр) == 720,
-                      CVPixelBufferGetPixelFormatType(кадр) == kCVPixelFormatType_32BGRA,
-                      CVPixelBufferLockBaseAddress(кадр, .readOnly) == kCVReturnSuccess else { throw Отказ.геометрия }
-                defer { CVPixelBufferUnlockBaseAddress(кадр, .readOnly) }
-                guard let начало = CVPixelBufferGetBaseAddress(кадр) else { throw Отказ.геометрия }
-                for y in 0..<720 {
-                    вход.contents().advanced(by: y * 5120).copyMemory(
-                        from: начало.advanced(by: y * CVPixelBufferGetBytesPerRow(кадр)), byteCount: 5120)
-                }
+            let данные = try образец.withUnsafeSampleBuffer { буфер in
+                if let сеанс { return try декодировать(буфер, сеанс) }
+                guard let кадр = буфер.imageBuffer else { throw Отказ.геометрия }
+                return try пиксели(кадр)
             }
+            данные.copyBytes(to: вход.contents().assumingMemoryBound(to: UInt8.self), count: вход.length)
             guard let команда = очередь.makeCommandBuffer(), let код = команда.makeComputeCommandEncoder()
             else { throw Отказ.металл }
             код.setComputePipelineState(конвейер)
@@ -74,6 +127,6 @@ enum ИмпортКадров {
         }
         guard чтение.status == .completed, номер == 12 else { throw Отказ.длительность }
         try кадры.write(to: URL(fileURLWithPath: пути[2]), options: .withoutOverwriting)
-        print("Metal", gpu.name, номер, кадры.count, время)
+        print(аппаратно ? "VideoToolbox HW" : "AVFoundation", "Metal", gpu.name, номер, кадры.count, время)
     }
 }

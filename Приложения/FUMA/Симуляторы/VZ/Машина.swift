@@ -192,7 +192,31 @@ struct Машина {
             подключитьКлавиатуру(к: конфигурация)
         }
         let пробаУстройства: AnyObject?
-        if торрент {
+        if !торрент, видео.count == 3 {
+            guard #available(macOS 27.0, *) else { throw Отказ.машина }
+            let проба = ПробаVirtIO { @Sendable операция in
+                guard операция == 3 else { return nil }
+                let процесс = Process()
+                процесс.executableURL = URL(fileURLWithPath: видео[0])
+                процесс.arguments = [видео[1], видео[2], "--hardware"]
+                процесс.standardOutput = FileHandle.standardError
+                var ответ = Data(repeating: 0, count: 512)
+                ответ[0] = 48
+                do {
+                    try процесс.run()
+                    процесс.waitUntilExit()
+                    guard процесс.terminationStatus == 0,
+                          let кадры = try? Data(contentsOf: URL(fileURLWithPath: видео[2]), options: .mappedIfSafe),
+                          кадры.count == 14_745_600 else { return ответ }
+                    ответ[0] = 49
+                    ответ[1] = 12
+                    ответ.replaceSubrange(2..<34, with: Data(SHA256.hash(data: кадры)))
+                } catch { return ответ }
+                return ответ
+            }
+            конфигурация.customVirtioDevices = [проба.подключить()]
+            пробаУстройства = проба
+        } else if торрент {
             #if FUMA_VZ_TORRENT
             guard #available(macOS 27.0, *) else { throw Отказ.машина }
             let проба = ПробаVirtIO { @Sendable операция in
@@ -258,6 +282,12 @@ struct Машина {
     }
 
     @MainActor static func выполнить(_ пути: [String]) async throws {
+        #if FUMA_VZ_MEDIA
+        if пути.count == 6, пути[0] == "--проверить-arm64", пути[2] == "--media-engine",
+           пути.suffix(3).allSatisfy({ $0.hasPrefix("/") }), !FileManager.default.fileExists(atPath: пути[5]) {
+            return try await проверитьARM64(пути[1], диск: nil, видео: Array(пути.suffix(3)))
+        }
+        #endif
         #if FUMA_VZ_TORRENT
         if пути.count == 5, пути[0] == "--проверить-arm64", пути[2] == "--torrent" {
             let metadata = try Data(contentsOf: URL(fileURLWithPath: пути[3]))
