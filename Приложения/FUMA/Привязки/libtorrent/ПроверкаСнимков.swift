@@ -926,11 +926,13 @@ struct ПроверкаСнимков {
         var основа = try Data(contentsOf: диск)
         основа[512] = 255
         try основа.write(to: безОсновы, options: .withoutOverwriting)
-        for шаг in -1...(ввод + 1 + повторы) {
+        for шаг in -3...(ввод + 1 + повторы) {
+            let неверныйТакт = шаг < -1
+            var запросовТакта = 0
             let невернаяГраница = шаг == ввод + 1
             let профиль = шаг > ввод + 1
             // VZ освобождает дескриптор предыдущей машины асинхронно.
-            if шаг > 0 { try await Task.sleep(for: .milliseconds(100)) }
+            if шаг > 0 || шаг == -2 { try await Task.sleep(for: .milliseconds(100)) }
             if шаг == 7 {
                 let копия = каталог.appendingPathComponent("перенос")
                 let исходный = диск
@@ -1124,6 +1126,16 @@ struct ПроверкаСнимков {
             var последний: Data?
             let устройство = ПробаVirtIO.медиа([ресурсы.appendingPathComponent("MacOS/import").path,
                                                   имя + ".mp4", имя + ".raw"]) { _, кадр, текст, сектор, заголовок in
+                if неверныйТакт {
+                    запросовТакта += 1
+                    guard запросовТакта == 1 else { return Data(count: 512) }
+                    var пакет = Data(count: 4608)
+                    пакет[0] = 1
+                    пакет[3] = шаг == -3 ? 255 : 2
+                    пакет[512] = 2
+                    пакет[520] = 65
+                    return пакет
+                }
                 if шаг == 2 && основа == nil && кадр != 0 {
                     print("Ошибка начального кадра старого снимка", кадр)
                     сбойПодтверждения = true
@@ -1220,11 +1232,16 @@ struct ПроверкаСнимков {
                 print("Неверная граница подтверждения ввода", шаг, String(describing: основа), отправлено)
                 throw Сбой.снимок
             }
-            if невернаяГраница || шаг == -1 {
+            if невернаяГраница || шаг == -1 || неверныйТакт {
                 if гость.canStop { try await гость.stop(); throw Сбой.загрузка }
                 let итог = try Data(contentsOf: источник, options: .alwaysMapped)
                 guard гость.state == .stopped, первый == nil, итог.prefix(до.count) == до,
                       итог.dropFirst(до.count).allSatisfy({ $0 == 0 }) else { throw Сбой.снимок }
+                if неверныйТакт {
+                    guard запросовТакта == 1 else { throw Сбой.повтор }
+                    print("FUMOS отклонил такт без записи", шаг == -3 ? 255 : 2)
+                    continue
+                }
                 print(шаг == -1 ? "FUMOS отклонил повреждённую основу без записи" : "FUMOS отклонил границу 9 без записи")
                 continue
             }

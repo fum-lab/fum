@@ -468,8 +468,11 @@
     b.ne 1f
     adr x11, .LinputResponse
     ldrb w12, [x11, #3]
+    // Таблица FUMA: 0 — отказ, 1 — удержание, 2 — переход.
+    adr x13, .LmediaTick
+    ldrb w12, [x13, x12]
+    cbz w12, .Lstop
     cmp w12, #1
-    b.hi .Lfailure
     b.eq .LmediaInputEvent
 1:  adr x11, .LinputRequest
     ldrb w12, [x11, #9]
