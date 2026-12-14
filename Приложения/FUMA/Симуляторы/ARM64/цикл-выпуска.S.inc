@@ -120,22 +120,11 @@
     // Бит 0 — корень, бит 1 — квитанция. Граф выбирает число записей.
     orr w21, w20, w10, lsl #1
 .LdecideRecovery:
-    sub sp, sp, #16
-    add w9, w21, #48
-    strb w9, [sp]
-    mov x2, sp
-    mov x3, #1
     adrp x0, .Lrecovery
     add x0, x0, :lo12:.Lrecovery
     mov x1, #FUMA_RECOVERY_SIZE
-    bl .LrunGraph
-    add sp, sp, #16
-    cmp x0, #1
-    b.ne .Lfailure
-    adrp x9, eval_buffer
-    add x9, x9, :lo12:eval_buffer
-    ldrb w20, [x9, #2048]
-    sub w20, w20, #48
+    bl .Ldecision
+    mov w20, w0
     cmp w21, #4
     b.ne 8f
     cmp w20, #3
@@ -290,7 +279,29 @@
     mov w24, #64
     add x20, x20, #64, lsl #12
 .LsaveCode:
-    // 32 пары код/инверсия. Адрес сектора следует из номера версии.
+    // Бит 0 — поколение, бит 1 — основной сектор занят фрагментом.
+    lsr w21, w24, #5
+    sub w21, w21, #1
+    cmp w21, #1
+    b.hi .Lfailure
+    ldr x9, .Lfragment
+    cbz x9, 7f
+    cmp x9, x24
+    b.ne .Lfailure
+    orr w21, w21, #2
+7:  adrp x0, .Lslots
+    add x0, x0, :lo12:.Lslots
+    mov x1, #FUMA_SLOT_SIZE
+    bl .Ldecision
+    // Допуск ограничен своим поколением и свободным банком.
+    and w9, w0, #1
+    orr w9, w9, w0, lsr #3
+    cmp w9, w21
+    b.ne .Lfailure
+    tst w0, #14
+    b.ne .Lfailure
+    mov w26, w0
+    // Рабочий буфер индексируется логическим номером поколения.
     lsr x0, x24, #5
     sub x0, x0, #1
     adr x10, .Lsector
@@ -330,8 +341,8 @@
     mov x15, x1
     add x14, x1, #8192
     bl .LmatchPrefix
-    add x0, x0, #16
-8:  mov w2, #512
+8:  mov x0, x26
+    mov w2, #512
     bl .LpageWrite
 #ifdef FUMA_BREAK_AFTER_DATA
     b .Lstop
@@ -342,6 +353,32 @@
 #ifdef FUMA_CYCLE_DISK
 .balign 8
 .LcycleIO: .zero 24
+// Вход — одна цифра в w21, ответ — целое от 0 до 99.
+.Ldecision:
+    str x30, [sp, #-16]!
+    add w9, w21, #48
+    strb w9, [sp, #8]
+    add x2, sp, #8
+    mov x3, #1
+    bl .LrunGraph
+    ldr x30, [sp], #16
+    sub x9, x0, #1
+    cmp x9, #1
+    b.hi .Lfailure
+    adrp x9, eval_buffer
+    add x9, x9, :lo12:eval_buffer
+    add x9, x9, #2048
+    mov w10, #10
+    mov w11, #0
+1:  ldrb w12, [x9], #1
+    sub w12, w12, #48
+    cmp w12, #9
+    b.hi .Lfailure
+    madd w11, w11, w10, w12
+    subs x0, x0, #1
+    b.ne 1b
+    mov w0, w11
+    ret
 .LpendingCount: .word 0
 .balign 8
 .Lfragment: .quad 0
@@ -658,6 +695,7 @@
     .incbin FUMA_CYCLE_GRAPH
     .incbin FUMA_NEXT_SUM
     .incbin FUMA_RECOVERY
+    .incbin FUMA_SLOTS
     .zero 4096 - (. - .Lseed)
 #endif
 .section .bss.probe, "aw", %nobits
@@ -668,6 +706,7 @@
 .LnextSum: .space FUMA_NEXT_SIZE
 .LnextSumEnd:
 .Lrecovery: .space FUMA_RECOVERY_SIZE
+.Lslots: .space FUMA_SLOT_SIZE
     .space 4096 - (. - .LprogramFrame)
 #else
 .Ltranslator:

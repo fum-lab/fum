@@ -20,7 +20,8 @@ xcrun swiftc -parse-as-library -swift-version 6 -strict-concurrency=complete -wa
 codesign --sign - --entitlements "$source_dir/../vz.plist" "$output/vz"
 next="$(dirname "$graph")/следующая-сумма.fuma"
 recover="$(dirname "$graph")/восстановить-публикацию.fuma"
-cat "$graph" "$next" "$recover" > "$output/program.page"
+slots="$(dirname "$graph")/сектор-кода.fuma"
+cat "$graph" "$next" "$recover" "$slots" > "$output/program.page"
 [[ $(wc -c < "$output/program.page") -le 4096 ]]
 truncate -s 4096 "$output/program.page"
 # Первые четыре байта хвоста gzip содержат CRC32 исходных данных.
@@ -29,8 +30,8 @@ for expected in начало обрыв-начало обрыв-диск дис�
     extra=()
     control=-DFUMA_CYCLE_EXPECTED="$expected"
     if [[ $expected == *диск || $expected == *начало ]]; then
-        extra+=("-DFUMA_RECOVERY_SIZE=$(wc -c < "$recover" | tr -d ' ')" "-DFUMA_PROGRAM_CRC=$crc" "-DFUMA_TRANSLATOR_SIZE=$(wc -c < "$graph" | tr -d ' ')" "-DFUMA_NEXT_SIZE=$(wc -c < "$next" | tr -d ' ')")
-        if [[ $expected == *начало ]]; then extra+=(-DFUMA_SEED_PROGRAM "-DFUMA_RECOVERY=\"$recover\""); fi
+        extra+=("-DFUMA_SLOT_SIZE=$(wc -c < "$slots" | tr -d ' ')" "-DFUMA_RECOVERY_SIZE=$(wc -c < "$recover" | tr -d ' ')" "-DFUMA_PROGRAM_CRC=$crc" "-DFUMA_TRANSLATOR_SIZE=$(wc -c < "$graph" | tr -d ' ')" "-DFUMA_NEXT_SIZE=$(wc -c < "$next" | tr -d ' ')")
+        if [[ $expected == *начало ]]; then extra+=("-DFUMA_SLOTS=\"$slots\"" -DFUMA_SEED_PROGRAM "-DFUMA_RECOVERY=\"$recover\""); fi
         if [[ $expected == обрыв-* ]]; then extra+=(-DFUMA_BREAK_AFTER_DATA); fi
         control=-DFUMA_CYCLE_EXPECTED=10
         extra+=(-DFUMA_CYCLE_DISK -DFUMA_BLK_FLUSH_REQUIRED)
