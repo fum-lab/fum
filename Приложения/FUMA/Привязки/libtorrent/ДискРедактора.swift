@@ -1298,13 +1298,45 @@ struct ОчередьВвода {
     private var листЗапроса: ПробаVirtIO.ЛистГостя?
 
     func пакетХолста(для лист: ПробаVirtIO.ЛистГостя) -> Data? {
-        guard let текст = актуальныйОтвет(для: лист)?.output.content, !текст.hasPrefix("FUMA1 "),
+        guard let текст = актуальныйОтвет(для: лист)?.output.content,
               !текст.isEmpty, текст.utf8.count <= 4096 else { return nil }
+        if текст.hasPrefix("FUMA1 ") { return Self.командыРисунка(текст) }
         var пакет = Data(count: 512)
         пакет[0] = 2
         пакет[2] = UInt8(truncatingIfNeeded: текст.utf8.count)
         пакет[3] = UInt8(текст.utf8.count >> 8)
         пакет.append(contentsOf: текст.utf8)
+        пакет.count = 4608
+        return пакет
+    }
+
+    // Страница VirtIO. По пять UInt16 на команду, координаты от верхнего левого угла.
+    static func командыРисунка(_ текст: String) -> Data? {
+        guard текст.hasPrefix("FUMA1 "), текст.utf8.count <= 4096,
+              let пути = try? JSONDecoder().decode([[[Int]]].self, from: Data(текст.utf8.dropFirst(6))),
+              (1...64).contains(пути.count), пути.reduce(0, { $0 + $1.count }) <= 256 else { return nil }
+        var пакет = Data(count: 512)
+        пакет[0] = 2
+        пакет[1] = 1
+        for путь in пути {
+            guard !путь.isEmpty else { return nil }
+            var состояние = 0
+            for (i, команда) in путь.enumerated() {
+                guard let код = команда.first, (0...3).contains(код),
+                      команда.count == [3, 3, 5, 1][код] else { return nil }
+                состояние = Int(переходКонтура[состояние * 4 + код])
+                guard состояние != 0, (состояние == 3) == (i == путь.count - 1) else { return nil }
+                for j in 0..<5 {
+                    let число = j < команда.count ? команда[j] : 0
+                    guard (0...(j.isMultiple(of: 2) ? 480 : 720)).contains(число) else { return nil }
+                    пакет.append(UInt8(truncatingIfNeeded: число))
+                    пакет.append(UInt8(число >> 8))
+                }
+            }
+        }
+        let длина = пакет.count - 512
+        пакет[2] = UInt8(truncatingIfNeeded: длина)
+        пакет[3] = UInt8(длина >> 8)
         пакет.count = 4608
         return пакет
     }

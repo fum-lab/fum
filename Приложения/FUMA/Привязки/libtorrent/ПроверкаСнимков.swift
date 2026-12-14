@@ -527,6 +527,7 @@ struct ПроверкаСнимков {
         let каталог = URL(fileURLWithPath: CommandLine.arguments[2])
         let ресурсы = URL(fileURLWithPath: CommandLine.arguments[3])
         guard let шаг = Int(CommandLine.arguments[4]), (0...2).contains(шаг) else { throw Сбой.загрузка }
+        let рисунок = CommandLine.arguments.last == "FUMA1"
         let доРазрешения = CommandLine.arguments[5] == "1"
         guard let сохранено = Int(CommandLine.arguments[6]), [0, 1, 2, 25].contains(сохранено) else { throw Сбой.загрузка }
         let ввод = сохранено == 25 ? длинныйВвод : Array("ABC".utf8)
@@ -746,7 +747,9 @@ struct ПроверкаСнимков {
                       запрос.messages.last?.content.utf8.elementsEqual(ввод) == true,
                       запрос.provider == CodexCLIContinuation.descriptor,
                       (try? ModelStepJSON.encodeRequest(запрос)) == байты else { return nil }
-                let текст = "Ответ тестового адаптера"
+                let текст = рисунок
+                    ? "FUMA1 [[[0,20,20],[1,120,20],[1,120,80],[1,20,80],[3]],[[0,200,200],[2,300,0,400,200],[3]]]"
+                    : "Ответ тестового адаптера"
                 if шаг == 1 {
                     if проверкаДопуска == 0 { маскаДоДопуска = маска }
                     if проверкаДопуска > 0 {
@@ -821,8 +824,14 @@ struct ПроверкаСнимков {
         настройки.customVirtioDevices = [устройство.подключить()]
         try await дождатьсяОстановки(настройки)
         if единый && сохранено == 25 && !доРазрешения {
-            guard let маскаОтвета, маскаОтвета.count == 1600 * 760, маскаОтвета.contains(where: { $0 > 200 }),
-                  маскаОтвета.dropFirst(40 * 1600).allSatisfy({ $0 == 0 }) else { throw Сбой.контраст }
+            guard let маскаОтвета, маскаОтвета.count == 1600 * 760, маскаОтвета.contains(where: { $0 > 200 }) else { throw Сбой.контраст }
+            if рисунок {
+                func точка(_ x: Int, _ y: Int) -> UInt8 { маскаОтвета[(140 + y) * 1600 + 440 + x] }
+                guard точка(20, 20) == 255, точка(119, 79) == 255, точка(120, 79) == 0,
+                      точка(20, 80) == 0, точка(300, 99) == 0, точка(300, 110) == 255,
+                      точка(300, 201) == 0, точка(20, 440) == 0 else { throw Сбой.контраст }
+                print("Контуры FUMA1 в госте", шаг)
+            } else if !маскаОтвета.dropFirst(40 * 1600).allSatisfy({ $0 == 0 }) { throw Сбой.контраст }
             try await проверитьMetal(Data(count: 384000), масштаб: 20, ответ: маскаОтвета)
             let эталон = каталог.appendingPathComponent("маска-стенда")
             if шаг == 1 { try маскаОтвета.write(to: эталон, options: .withoutOverwriting) }
@@ -832,7 +841,7 @@ struct ПроверкаСнимков {
         guard завершено, отправлено == (шаг == 1 ? ввод.count - сохранено : ввод.count - восстановлено) else { throw Сбой.повтор }
     }
 
-    static func проверитьОбрывХоста(_ каталог: URL, _ ресурсы: URL, доРазрешения: Bool, потерятьЗаписей: Int, сохранено: Int = 2, единый: Bool = false, перенос: Bool = false, префиксABC: Int = 3) throws {
+    static func проверитьОбрывХоста(_ каталог: URL, _ ресурсы: URL, доРазрешения: Bool, потерятьЗаписей: Int, сохранено: Int = 2, единый: Bool = false, перенос: Bool = false, префиксABC: Int = 3, рисунок: Bool = false) throws {
         let стенд = каталог.appendingPathComponent("хост")
         try FileManager.default.createDirectory(at: стенд, withIntermediateDirectories: false)
         defer { try? FileManager.default.removeItem(at: стенд) }
@@ -884,7 +893,7 @@ struct ПроверкаСнимков {
             }
             let процесс = Process()
             процесс.executableURL = Bundle.main.executableURL
-            процесс.arguments = ["--хост-vm", стенд.path, ресурсы.path, String(шаг), доРазрешения ? "1" : "0", String(сохранено), единый ? "1" : "0", String(префиксABC)]
+            процесс.arguments = ["--хост-vm", стенд.path, ресурсы.path, String(шаг), доРазрешения ? "1" : "0", String(сохранено), единый ? "1" : "0", String(префиксABC), рисунок ? "FUMA1" : "текст"]
             try процесс.run()
             процесс.waitUntilExit()
             let доЗапуска = единый && сохранено == 0 && шаг == 0
@@ -1655,7 +1664,7 @@ struct ПроверкаСнимков {
             }
             throw Сбой.снимок
         }
-        if CommandLine.arguments.count == 9 && CommandLine.arguments[1] == "--хост-vm" {
+        if CommandLine.arguments.count == 10 && CommandLine.arguments[1] == "--хост-vm" {
             try await запуститьХост()
             return
         }
@@ -1665,6 +1674,11 @@ struct ПроверкаСнимков {
             guard очередь.подтвердить(2, принято: 2), очередь.добавить(образец),
                   очередь.передать() == образец, очередь.добавить(образец) else { throw Сбой.повтор }
             _exit(70)
+        }
+        for ошибка in ["[]", "[[]]", "[[[0,0,0],[3]]]", "[[[0,0,0],[1,721,0],[3]]]",
+                       "[[[0,0,0],[2,0,481,4,4],[3]]]", "[[[0,0,0],[1,4,4]]]",
+                       "[[[0,0,0],[1,1,1],[3],[3]]]", "[[[1,0,0],[1,4,4],[3]]]"] {
+            guard ОчередьВвода.командыРисунка("FUMA1 " + ошибка) == nil else { throw Сбой.повтор }
         }
         try проверитьПервыйЗапрос(образец)
         try await проверитьАдаптер(образец)
@@ -1705,6 +1719,7 @@ struct ПроверкаСнимков {
         let каталог = URL(fileURLWithPath: CommandLine.arguments[1])
         let ресурсы = URL(fileURLWithPath: CommandLine.arguments[2])
         var диск = каталог.appendingPathComponent("live.raw")
+        try проверитьОбрывХоста(каталог, ресурсы, доРазрешения: false, потерятьЗаписей: 0, сохранено: 25, единый: true, рисунок: true)
         try await проверитьОтказОкна(каталог, ресурсы)
         let одиночные = try await проверитьТактГрупп(каталог, ресурсы, группировать: false)
         let групповые = try await проверитьТактГрупп(каталог, ресурсы, группировать: true)

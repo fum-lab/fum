@@ -633,10 +633,154 @@
     subs w11, w11, #1
     b.ne 1b
     adr x3, .LinputPage
+    adr x10, .LinputResponse
+    ldrb w10, [x10, #1]
+    cbz w10, .LcanvasText
+    cmp w10, #1
+    b.ne .Lfailure
+    // FUMA1. Команды по 10 байт, за ними рабочая строка пересечений.
+    cmp w12, #2560
+    b.hi .Lfailure
+    add x1, x3, x12
+    add x2, x3, #2560
+    mov w11, #45
+1:  stp xzr, xzr, [x2], #16
+    subs w11, w11, #1
+    b.ne 1b
+    sub x2, x2, #720
+    adr x3, .LgpuPixels
+    mov w11, #1600
+    mov w4, #140
+    madd x3, x4, x11, x3
+    add x3, x3, #440
+    mov w4, #0
+.LvectorRow:
+    adr x0, .LinputPage
+    mov w18, #0
+.LvectorOp:
+    add x11, x0, #10
+    cmp x11, x1
+    b.hi .Lfailure
+    ldrh w11, [x0]
+    cmp w11, #3
+    b.hi .Lfailure
+    add w12, w11, w18, lsl #2
+    adr x13, .LmediaContour
+    ldrb w18, [x13, x12]
+    cbz w18, .Lfailure
+    ldrh w9, [x0, #2]
+    ldrh w10, [x0, #4]
+    cmp w9, #720
+    b.hi .Lfailure
+    cmp w10, #480
+    b.hi .Lfailure
+    cbnz w11, .LvectorContinue
+    mov w5, w9
+    mov w6, w10
+    mov w7, w9
+    mov w8, w10
+    b .LvectorNext
+.LvectorContinue:
+    mov w15, #0
+    cmp w11, #1
+    b.eq .LvectorEdge
+    cmp w11, #3
+    b.eq .LvectorClose
+    cmp w11, #2
+    b.ne .Lfailure
+    ldrh w11, [x0, #6]
+    ldrh w12, [x0, #8]
+    cmp w11, #720
+    b.hi .Lfailure
+    cmp w12, #480
+    b.hi .Lfailure
+    mov w16, w7
+    mov w17, w8
+    mov w15, #1
+.LvectorQuad:
+    // Квадратичная кривая, 32 хорды. Веса в сумме дают 1024.
+    mov w11, #32
+    sub w11, w11, w15
+    mul w12, w11, w15
+    lsl w12, w12, #1
+    mul w11, w11, w11
+    mul w13, w15, w15
+    ldrh w9, [x0, #2]
+    ldrh w10, [x0, #4]
+    mul w9, w9, w12
+    mul w10, w10, w12
+    madd w9, w16, w11, w9
+    madd w10, w17, w11, w10
+    ldrh w11, [x0, #6]
+    ldrh w12, [x0, #8]
+    madd w9, w11, w13, w9
+    madd w10, w12, w13, w10
+    add w9, w9, #512
+    add w10, w10, #512
+    lsr w9, w9, #10
+    lsr w10, w10, #10
+    b .LvectorEdge
+.LvectorClose:
+    mov w9, w5
+    mov w10, w6
+.LvectorEdge:
+    // Полуоткрытый интервал Y учитывает общую вершину один раз.
+    cmp w4, w8
+    cset w11, lo
+    cmp w4, w10
+    cset w12, lo
+    cmp w11, w12
+    b.eq .LvectorAdvance
+    sub w11, w9, w7
+    sub w12, w4, w8
+    mul w11, w11, w12
+    sub w12, w10, w8
+    sdiv w11, w11, w12
+    add w11, w11, w7
+    cmp w11, #720
+    b.hs .LvectorAdvance
+    ldrb w12, [x2, x11]
+    eor w12, w12, #1
+    strb w12, [x2, x11]
+.LvectorAdvance:
+    mov w7, w9
+    mov w8, w10
+    cbz w15, .LvectorEndEdge
+    add w15, w15, #1
+    cmp w15, #32
+    b.ls .LvectorQuad
+.LvectorEndEdge:
+    cmp w18, #3
+    b.ne .LvectorNext
+    mov w18, #0
+    mov w11, #0
+    mov w12, #0
+    mov w14, #255
+.LvectorFill:
+    ldrb w13, [x2, x11]
+    strb wzr, [x2, x11]
+    eor w12, w12, w13
+    cbz w12, 1f
+    strb w14, [x3, x11]
+1:  add w11, w11, #1
+    cmp w11, #720
+    b.lo .LvectorFill
+.LvectorNext:
+    add x0, x0, #10
+    cmp x0, x1
+    b.lo .LvectorOp
+    cbnz w18, .Lfailure
+    add x3, x3, #1600
+    add w4, w4, #1
+    cmp w4, #480
+    b.lo .LvectorRow
+    b .LcanvasReady
+.LcanvasText:
     mov w10, #SHEET_TEXT_X
     mov w11, #0
     mov w23, #19
     bl .LdrawSheetBytes
+.LcanvasReady:
     adr x10, .LinputDesc
     adr x11, .LgpuPixels
     str x11, [x10, #48]

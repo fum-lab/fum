@@ -106,6 +106,14 @@ for ((i=0;i<16;i++)); do
 done > "$stage/prepared.values"
 echo '.LmediaPrepared:' >> "$stage/admission.inc"
 sed 's/^/.byte /' "$stage/prepared.values" >> "$stage/admission.inc"
+# Строки — начало, точка, есть ребро. Столбцы — переход, линия, кривая, замыкание.
+compile_decision contour переход-контура
+expected=(1 0 0 0  0 2 2 0  0 2 2 3)
+for ((i=0;i<12;i++)); do
+    check_decision contour переход-контура "[$((i/4)),$((i%4))]" "${expected[i]}" '%s\n'
+done > "$stage/contour.values"
+echo '.LmediaContour:' >> "$stage/admission.inc"
+sed 's/^/.byte /' "$stage/contour.values" >> "$stage/admission.inc"
 compile_decision mirror согласование-копий-листа
 echo '.LmediaMirror:' >> "$stage/admission.inc"
 expected=(1 0 1 1)
@@ -229,6 +237,10 @@ echo ']' >> "$table"
 echo '// Сгенерировано из допуск-подготовки-холста.fuma.' >> "$table"
 echo 'let допускПодготовкиХолста: [UInt8] = [' >> "$table"
 sed 's/$/,/' "$stage/prepared.values" >> "$table"
+echo ']' >> "$table"
+echo '// Сгенерировано из переход-контура.fuma.' >> "$table"
+echo 'let переходКонтура: [UInt8] = [' >> "$table"
+sed 's/$/,/' "$stage/contour.values" >> "$table"
 echo ']' >> "$table"
 compile_decision call переход-вызова-холста
 echo '// Сгенерировано из переход-вызова-холста.json.' >> "$table"
