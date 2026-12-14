@@ -443,6 +443,39 @@ struct ПроверкаСнимков {
 
     private static let длинныйВвод = Array("ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuv".utf8)
 
+    static func продолжитьПослеГрупп(_ стенд: URL, _ ресурсы: URL, пары: Data) async throws {
+        let диск = стенд.appendingPathComponent("группы.fumdisk")
+        let носитель = try ДискРедактора(диск, единый: true)
+        var очередь = try ОчередьВвода(диск: диск, единый: true)
+        let настройки = конфигурация(ресурсы, носитель)
+        let имя = стенд.appendingPathComponent("повтор").path
+        var шаг = 0
+        let устройство = ПробаVirtIO.медиа([ресурсы.appendingPathComponent("MacOS/import").path,
+                                           имя + ".mp4", имя + ".raw"]) { _, _, _, сектор, заголовок, лист, _ in
+            guard шаг < 2, сектор == UInt64(516 + шаг * 2),
+                  очередь.подтвердитьГостя(сектор, заголовок: заголовок), очередь.пуста,
+                  лист.текст == (шаг == 0 ? "X" : "XY") else {
+                print("Ошибка повторного запуска групп", шаг, сектор, заголовок, лист.текст)
+                return nil
+            }
+            шаг += 1
+            if шаг == 2 { return Data(count: 512) }
+            var ввод = Data(count: 16)
+            ввод[0] = 2
+            ввод[8] = 89
+            guard очередь.добавить(ввод) else { return nil }
+            return очередь.передатьСтраницу(группировать: true)
+        }
+        defer { withExtendedLifetime((устройство, носитель)) {} }
+        настройки.customVirtioDevices = [устройство.подключить()]
+        try await дождатьсяОстановки(настройки)
+        let образ = try Data(contentsOf: диск, options: .alwaysMapped)
+        guard шаг == 2, образ.count >= 520 * 512,
+              образ[1024..<(516 * 512)] == пары,
+              образ[(518 * 512)..<(520 * 512)].allSatisfy({ $0 == 0 }) else { throw Сбой.повтор }
+        print("Холодный запуск групп", стенд.lastPathComponent, "X → XY")
+    }
+
     static func проверитьТактГрупп(_ каталог: URL, _ ресурсы: URL, группировать: Bool, поОдной: Bool = false) async throws -> Data {
         let имяРежима = группировать ? "такт-групп" : "такт-одиночный"
         let стенд = каталог.appendingPathComponent(имяРежима + (поОдной ? "-по-одной" : ""))
@@ -1936,6 +1969,9 @@ struct ПроверкаСнимков {
         guard одиночные == групповые else {
             print("Ошибка совпадения пар VirtIO", zip(одиночные, групповые).prefix(while: { $0 == $1 }).count)
             throw Сбой.повтор
+        }
+        for имя in ["такт-одиночный", "такт-групп"] {
+            try await продолжитьПослеГрупп(каталог.appendingPathComponent(имя), ресурсы, пары: одиночные)
         }
         for режим in [true, false] {
             let поОдной = try await проверитьТактГрупп(каталог, ресурсы, группировать: режим, поОдной: true)
