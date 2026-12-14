@@ -989,8 +989,11 @@ struct ПроверкаСнимков {
             let копия = каталог.appendingPathComponent("первый.fumdisk")
             try FileManager.default.copyItem(at: диск, to: копия)
             guard let основа = очередь.версияЖурнала, очередь.подтвердить(адрес, принято: адрес),
-                  очередь.отметитьЗапрос(лист), let версия = очередь.версияЖурнала,
-                  let запрос = очередь.начатьВызов()
+                  очередь.отметитьЗапрос(лист), let версия = очередь.версияЖурнала
+            else { throw Сбой.повтор }
+            let пуск = каталог.appendingPathComponent("пуск.fumdisk")
+            if адрес == 2 { try FileManager.default.copyItem(at: диск, to: пуск) }
+            guard let запрос = очередь.начатьВызов(), let запущен = очередь.версияЖурнала
             else { throw Сбой.повтор }
             очередь = ОчередьВвода()
             let журнал = try Data(contentsOf: диск)
@@ -998,6 +1001,30 @@ struct ПроверкаСнимков {
                   let начало = журнал.range(of: основа)?.upperBound,
                   конец > начало + 49, журнал[начало] == 9, журнал[конец - 49] == 8
             else { throw Сбой.повтор }
+            if адрес == 5 { try FileManager.default.copyItem(at: диск, to: пуск) }
+            let записьПуска = Data(журнал[конец..<(конец + 49)])
+            guard записьПуска.first == 10 else { throw Сбой.повтор }
+            let файлПуска = try FileHandle(forWritingTo: пуск)
+            try файлПуска.truncate(atOffset: UInt64(журнал.count))
+            for длина in ((адрес == 2 ? 1 : 0)...48).reversed() {
+                var часть = Data(записьПуска.prefix(длина))
+                часть.count = 49
+                try файлПуска.seek(toOffset: UInt64(конец))
+                try файлПуска.write(contentsOf: часть)
+                guard try ОчередьВвода.история(диск: пуск, вызов: запрос.invocationID) == .исходНеизвестен(запрос),
+                      try Data(contentsOf: пуск)[конец..<(конец + 49)] == часть else { throw Сбой.повтор }
+                очередь = try ОчередьВвода(диск: пуск, единый: true)
+                guard очередь.версияЖурнала == запущен, очередь.начатьВызов() == nil else { throw Сбой.повтор }
+                очередь = ОчередьВвода()
+            }
+            try файлПуска.close()
+            очередь = try ОчередьВвода(диск: пуск, единый: true)
+            guard очередь.добавить(событие) else { throw Сбой.повтор }
+            очередь = ОчередьВвода()
+            guard try Data(contentsOf: пуск).starts(with: журнал.prefix(конец + 49)),
+                  try ОчередьВвода.история(диск: пуск, вызов: запрос.invocationID) == .исходНеизвестен(запрос)
+            else { throw Сбой.повтор }
+            print("Первый запрос пережил обрыв запуска", адрес)
             let файл = try FileHandle(forWritingTo: копия)
             try файл.truncate(atOffset: UInt64((конец + 4095) / 4096 + 2) * 4096)
             try файл.seek(toOffset: UInt64(начало))
