@@ -81,6 +81,21 @@ for expected in начало обрыв-начало обрыв-диск дис�
             for sector in 0 2 6; do
                 dd if=/dev/zero of="$output/intent.raw" bs=512 count=1 seek="$((sector+start/32))" conv=notrunc 2>/dev/null
             done
+            slot=$((start/32))
+            for prefix in 7 257 511; do
+                cp "$output/intent.raw" "$output/torn.raw"
+                dd if="$disk" of="$output/torn.raw" bs=1 skip="$((slot*512))" seek="$((slot*512))" count="$prefix" conv=notrunc 2>/dev/null
+                cp "$disk" "$output/reference.raw"
+                dd if="$disk" of="$output/reference.raw" bs=512 skip="$slot" seek="$((16+slot))" count=1 conv=notrunc 2>/dev/null
+                dd if="$output/torn.raw" of="$output/reference.raw" bs=512 skip="$slot" seek="$slot" count=1 conv=notrunc 2>/dev/null
+                "$output/vz" --проверить-arm64 "$output/диск.Image" "$output/torn.raw" --запись > "$output/torn.out"
+                printf 'FUMA:VZ:PSCI:OFF\n' | cmp - "$output/torn.out"
+                cmp "$output/reference.raw" "$output/torn.raw"
+                "$output/vz" --проверить-arm64 "$output/диск.Image" "$output/torn.raw" --запись > "$output/reopen.out"
+                printf 'FUMA:VZ:PSCI:OFF\n' | cmp - "$output/reopen.out"
+                if ((slot == 1)); then cmp "$output/reference.raw" "$output/torn.raw"; fi
+                echo "Сектор $slot восстановлен после $prefix байтов"
+            done
             "$output/vz" --проверить-arm64 "$output/диск.Image" "$output/intent.raw" --запись > "$output/intent.out"
             printf 'FUMA:VZ:PSCI:OFF\n' | cmp - "$output/intent.out"
             cmp "$disk" "$output/intent.raw"

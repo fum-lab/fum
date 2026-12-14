@@ -7,7 +7,7 @@
     add x1, x1, :lo12:.LprogramFrame
 #ifdef FUMA_SEED_PROGRAM
     adr x9, .Lsector
-    mov x10, #512
+    mov x10, #1152
 1:  ldr x11, [x9], #8
     cbnz x11, .Lfailure
     subs x10, x10, #1
@@ -47,8 +47,43 @@
 #if defined(FUMA_CYCLE_DISK) && !defined(FUMA_SEED_PROGRAM)
     // Два сектора данных и два корня. До исполнения проверяем весь префикс.
     mov x24, #32
-1:  bl .LcycleRoot
+1:  adr x14, .Lsector
+    sub x15, x24, #32
+    add x14, x14, x15, lsl #4
+    add x15, x14, #8192
+    mov x16, #512
+5:  subs x16, x16, #8
+    ldr x10, [x15, x16]
+    cbnz x10, 6f
+    b.ne 5b
+    b 7f
+6:  bl .LmatchPrefix
+    mov x0, x15
+    mov x1, x14
+    mov x2, #32
+    bl .LpageCopyChunks
+    bl .LcycleRoot
+    b .LdataPresent
+7:  bl .LcycleRoot
     sub x9, x1, #1024
+    ldr x10, [x9]
+    cbz x10, 8f
+    ldr x10, [x1, #1024]
+    cmp x10, x2
+    b.eq .LdataPresent
+    // Отложить фрагмент в свободном буфере RAM до сверки пересчёта.
+    adr x10, .Lfragment
+    str x24, [x10]
+    mov x0, x9
+    add x1, x9, #8192
+    mov x2, #32
+    bl .LpageCopyChunks
+    mov x10, #512
+5:  subs x10, x10, #8
+    str xzr, [x9, x10]
+    b.ne 5b
+    bl .LcycleRoot
+8:  sub x9, x1, #1024
     ldr x10, [x9]
     cbnz x10, .LdataPresent
     // Пустой сектор допустим только без корня и квитанции.
@@ -289,7 +324,15 @@
     sub x0, x0, #1
     adr x1, .Lsector
     add x1, x1, x0, lsl #9
-    mov w2, #512
+    ldr x9, .Lfragment
+    cbz x9, 8f
+    cmp x9, x24
+    b.ne .Lfailure
+    mov x15, x1
+    add x14, x1, #8192
+    bl .LmatchPrefix
+    add x0, x0, #16
+8:  mov w2, #512
     bl .LpageWrite
 #ifdef FUMA_BREAK_AFTER_DATA
     b .Lstop
@@ -301,6 +344,25 @@
 .balign 8
 .LcycleIO: .zero 24
 .LpendingCount: .word 0
+.balign 8
+.Lfragment: .quad 0
+// x14 — исходный сектор, x15 — полная версия. Допустим только
+// совпадающий непустой префикс с полностью нулевым хвостом.
+.LmatchPrefix:
+    mov x16, #512
+5:  subs x16, x16, #1
+    b.eq .Lfailure
+    ldrb w9, [x14, x16]
+    cbz w9, 5b
+    cmp x16, #511
+    b.eq .Lfailure
+6:  ldrb w9, [x14, x16]
+    ldrb w10, [x15, x16]
+    cmp w9, w10
+    b.ne .Lfailure
+    subs x16, x16, #1
+    b.pl 6b
+    ret
 .LrestoreIO:
     adr x9, .LcycleIO
     ldp x27, x28, [x9]
@@ -328,6 +390,13 @@
     ret
 .LemptySecond:
     adr x10, .Lsector
+    add x11, x10, #8192
+    mov x12, #512
+7:  subs x12, x12, #8
+    ldr x13, [x11, #512]
+    cbnz x13, .Lfailure
+    add x11, x11, #8
+    b.ne 7b
     add x10, x10, #512
     mov x12, #4
 5:  mov x13, #64
