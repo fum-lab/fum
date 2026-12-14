@@ -211,6 +211,46 @@ for expected in начало обрыв-начало обрыв-диск дис�
         continue
     fi
     if [[ $expected == диск ]]; then
+        # Снимок из трёх страниц с относительными адресами 8, 16, 24.
+        for variant in original other; do
+            snapshot="$output/$variant.snapshot"
+            truncate -s 16384 "$snapshot"
+            printf '%s' "$variant" | dd of="$snapshot" bs=512 seek=24 conv=notrunc 2>/dev/null
+            {
+                printf '\001\000\000\000\030\000\000\000'
+                for page in 1 2 3; do
+                    dd if="$snapshot" bs=4096 skip="$page" count=1 2>/dev/null | gzip -cn | tail -c 8 | head -c 4
+                done
+            } > "$output/catalog"
+            truncate -s 508 "$output/catalog"
+            gzip -cn < "$output/catalog" | tail -c 8 | head -c 4 > "$output/catalog.crc"
+            cat "$output/catalog" "$output/catalog.crc" | dd of="$snapshot" bs=512 seek=1 conv=notrunc 2>/dev/null
+        done
+        joined="$output/joined.raw"
+        truncate -s 1m "$joined"
+        dd if="$output/original.snapshot" of="$joined" bs=512 seek=32 conv=notrunc 2>/dev/null
+        for boot in начало диск диск; do
+            "$output/vz" --проверить-arm64 "$output/$boot.Image" "$joined" --запись > "$output/joined.out"
+            printf 'FUMA:VZ:PSCI:OFF\n' | cmp - "$output/joined.out"
+            dd if="$joined" bs=512 skip=32 count=32 2>/dev/null | cmp - "$output/original.snapshot"
+            if [[ -e "$output/full-joined.raw" ]]; then cmp "$joined" "$output/full-joined.raw"; fi
+            if [[ $boot == диск ]]; then cp "$joined" "$output/full-joined.raw"; fi
+        done
+        for fault in page catalog; do
+            cp "$joined" "$output/mixed.raw"
+            if [[ $fault == page ]]; then
+                printf 'X' | dd of="$output/mixed.raw" bs=512 seek=56 conv=notrunc 2>/dev/null
+            else
+                dd if="$output/other.snapshot" of="$output/mixed.raw" bs=512 seek=32 conv=notrunc 2>/dev/null
+            fi
+            cp "$output/mixed.raw" "$output/before.raw"
+            status=0
+            "$output/vz" --проверить-arm64 "$output/диск.Image" "$output/mixed.raw" --запись > "$output/mixed.out" 2> "$output/mixed.err" || status=$?
+            [[ $status == 4 && ! -s "$output/mixed.out" ]]
+            printf 'FUMA:VZ:TIMEOUT\n' | cmp - "$output/mixed.err"
+            cmp "$output/mixed.raw" "$output/before.raw"
+        done
+        echo 'Два поколения связаны с каталогом трёх страниц'
         disk="$output/cycle.raw"
         truncate -s 1m "$disk"
         for start in 0 32; do

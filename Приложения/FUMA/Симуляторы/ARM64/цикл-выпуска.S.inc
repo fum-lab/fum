@@ -44,6 +44,30 @@
     b.ne .Lfailure
     adr x9, .LverifiedCRC
     stp w0, w0, [x9]
+    // Снимок памяти начинается с сектора 32. Принимаем первый каталог.
+    mov x16, x21 // До .LprepareEvaluator стек ещё не назначен.
+    adr x21, .Lsector + 32 * 512
+    add x0, x21, #512
+    ldr w9, [x0]
+    cbnz w9, 3f
+    mov x9, x0
+    mov x10, #64
+    bl .LrequireBlank
+    b 4f
+3:  cmp w9, #1
+    b.ne .Lfailure
+    bl .LpageCatalog
+    cmp w0, #1
+    b.ne .Lfailure
+    // Не включаем собственную CRC каталога в продолжение CRC программы.
+    add x0, x21, #512
+    mov w1, #508
+    ldr w4, .LverifiedCRC
+    mvn w4, w4
+    bl .Lcrc32Continue
+    adr x9, .LverifiedCRC
+    stp w0, w0, [x9]
+4:  mov x21, x16
     adr x9, .Lavail
     ldrh w9, [x9, #2]
     cmp w9, #1
@@ -799,6 +823,10 @@
     ret x17
 #include "запись-страницы-vz.S.inc"
 #include "копирование-страницы-vz.S.inc"
+    .set page_bytes, 4096
+    .set page_first_sector, 8
+    .set page_second_sector, 16
+#include "каталог-страниц.S.inc"
 #include "crc32-байты.S.inc"
     .ltorg
 #endif
