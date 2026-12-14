@@ -108,7 +108,8 @@ struct ПроверкаСнимков {
         var пропущено = 0
         var задержки = [UInt64]()
         var записано = 0
-        for шаг in 0...ввод {
+        for шаг in 0...(ввод + 1) {
+            let невернаяГраница = шаг > ввод
             // VZ освобождает дескриптор предыдущей машины асинхронно.
             if шаг > 0 { try await Task.sleep(for: .milliseconds(100)) }
             if шаг == 2 {
@@ -126,7 +127,7 @@ struct ПроверкаСнимков {
             if шаг == 17 {
                 // На тестовом диске теряем одиночный сектор, конец страницы и целую страницу.
                 let порча = try FileHandle(forUpdating: диск)
-                for диапазон in [5..<6, 15..<16, 32..<40] {
+                for диапазон in [5..<6, 15..<16, 24..<48] {
                     try порча.seek(toOffset: UInt64(диапазон.lowerBound * 512))
                     try порча.write(contentsOf: Data(repeating: 0, count: диапазон.count * 512))
                 }
@@ -161,6 +162,9 @@ struct ПроверкаСнимков {
             настройки.memorySize = 256 * 1024 * 1024
             let файл = try ДискРедактора(диск)
             defer { withExtendedLifetime(файл) {} }
+            if невернаяГраница {
+                файл.устройство.blockDeviceIdentifier = "FUM10000000000000009"
+            }
             настройки.storageDevices = [файл.устройство]
             let экран = VZVirtioGraphicsDeviceConfiguration()
             экран.scanouts = [VZVirtioGraphicsScanoutConfiguration(widthInPixels: 640, heightInPixels: 480)]
@@ -210,6 +214,14 @@ struct ПроверкаСнимков {
                     break
                 }
                 try await Task.sleep(for: .milliseconds(10))
+            }
+            if невернаяГраница {
+                if гость.canStop { try await гость.stop(); throw Сбой.загрузка }
+                let итог = try Data(contentsOf: диск, options: .alwaysMapped)
+                guard гость.state == .stopped, первый == nil, итог.prefix(до.count) == до,
+                      итог.dropFirst(до.count).allSatisfy({ $0 == 0 }) else { throw Сбой.снимок }
+                print("FUMOS отклонил границу 9 без записи")
+                continue
             }
             guard гость.state == .stopped, остановлен == прервать, let первый else {
                 if гость.canStop { try await гость.stop() }

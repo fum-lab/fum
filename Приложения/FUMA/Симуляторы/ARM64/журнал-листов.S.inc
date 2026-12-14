@@ -55,8 +55,40 @@
     add x25, x19, #4096
     mov x21, #2
 #ifdef FUMA_MEDIA_EDITOR
+    // VIRTIO_BLK_T_GET_ID: FUM1 и 16 цифр верхней границы в секторах.
+    adr x10, .Lrequest
+    mov w11, #8
+    str w11, [x10]
+    str xzr, [x10, #8]
+    mov w13, #20
+    bl .LmediaReadBuffer
+    cbnz w0, .Lstop
+    adr x10, .LmediaPage
+    ldr w11, [x10], #4
+    movz w12, #0x5546
+    movk w12, #0x314d, lsl #16
+    cmp w11, w12
+    b.ne .Lstop
+    mov x11, #0
+    mov w12, #16
+1:  ldrb w13, [x10], #1
+    sub w13, w13, #48
+    cmp w13, #9
+    b.ls 2f
+    sub w13, w13, #49
+    cmp w13, #5
+    b.hi .Lstop
+    add w13, w13, #10
+2:  orr x11, x13, x11, lsl #4
+    subs w12, w12, #1
+    b.ne 1b
+    cbz x11, .Lstop
+    tst x11, #7
+    b.ne .Lstop
+    lsr x12, x11, #54
+    cbnz x12, .Lstop
     adr x10, .LmediaNext
-    str x21, [x10]
+    stp x21, x11, [x10]
     sub x20, x20, #512
     sub x21, x21, #1
     b .LmediaRemember
@@ -65,12 +97,10 @@
     cmp x20, x25
 #ifdef FUMA_MEDIA_EDITOR
     b.lo .LsheetInspectSlot
-    // Ищем не менее 16 нулевых секторов подряд до границы страницы.
     adr x10, .LmediaNext
-    ldr x11, [x10]
-    sub x12, x21, x11
-    cmp x12, #16
-    b.hs .LmediaTail
+    ldp x11, x12, [x10]
+    cmp x21, x12
+    b.eq .LmediaTail
     adr x20, .LmediaPage
     add x25, x20, #4096
     bl .LmediaReadPage
@@ -432,11 +462,12 @@
     adr x10, .Lrequest
     str wzr, [x10]
     str x21, [x10, #8]
+    mov w13, #4096
+.LmediaReadBuffer:
     adr x10, .Ldesc
     adr x11, .LmediaPage
     str x11, [x10, #16]
-    mov w11, #4096
-    str w11, [x10, #24]
+    str w13, [x10, #24]
     mov w11, #1
     strh w11, [x10, #14]
     mov w11, #3
@@ -450,11 +481,11 @@
     ldrh w12, [x10, #2]
     add w12, w12, #1
     uxth w12, w12
-    mov w13, #4097
+    add w13, w13, #1
     b .LsubmitBlock
     .balign 8
 .LmediaNext:
-    .quad 0
+    .quad 0, 0
 .LmediaPrevious:
     .zero 512
 .LmediaPage:
