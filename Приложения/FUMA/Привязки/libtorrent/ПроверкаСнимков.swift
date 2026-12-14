@@ -465,6 +465,9 @@ struct ПроверкаСнимков {
         let итог = try прочитать(имя + "-холодный", до: 518)
         guard итог.prefix(пары.count) == пары else { throw Сбой.повтор }
         if обрыв {
+            for сектор in 0..<8 {
+                try выполнить("сектор-\(сектор)")
+            }
             for длина in 0..<4 {
                 try выполнить("префикс-\(длина)")
                 let повтор = try прочитать(имя + "-холодный-\(длина)", до: 518)
@@ -1897,15 +1900,40 @@ struct ПроверкаСнимков {
             switch CommandLine.arguments[5] {
             case "запись":
                 _ = try await проверитьТактГрупп(каталог, ресурсы, группировать: имя != "такт-одиночный", обрыв: имя == "такт-обрыв")
-            case "продолжение", "префикс-0", "префикс-1", "префикс-2", "префикс-3":
-                let длина = Int(CommandLine.arguments[5].suffix(1)) ?? 4
-                guard длина == 4 || имя == "такт-обрыв" else { throw Сбой.загрузка }
-                let стенд = каталог.appendingPathComponent(имя + "-холодный" + (длина == 4 ? "" : "-\(длина)"))
+            case let действие:
+                let потеря = (0..<8).first { действие == "сектор-\($0)" }
+                let префикс = (0..<4).first { действие == "префикс-\($0)" }
+                guard действие == "продолжение" || (имя == "такт-обрыв" && (потеря != nil || префикс != nil))
+                else { throw Сбой.загрузка }
+                let длина = префикс ?? 4
+                let суффикс = потеря.map { "-сектор-\($0)" } ?? префикс.map { "-\($0)" } ?? ""
+                let стенд = каталог.appendingPathComponent(имя + "-холодный" + суффикс)
                 let фс = FileManager.default
                 try фс.createDirectory(at: стенд, withIntermediateDirectories: false)
                 try фс.copyItem(at: каталог.appendingPathComponent(имя).appendingPathComponent("группы.fumdisk"),
                                 to: стенд.appendingPathComponent("группы.fumdisk"))
                 guard try фс.contentsOfDirectory(atPath: стенд.path) == ["группы.fumdisk"] else { throw Сбой.снимок }
+                if let потеря {
+                    let диск = стенд.appendingPathComponent("группы.fumdisk")
+                    let файл = try FileHandle(forWritingTo: диск)
+                    let пара = потеря / 2
+                    try файл.seek(toOffset: UInt64(504 + потеря) * 512)
+                    try файл.write(contentsOf: Data(count: 512))
+                    try файл.seek(toOffset: UInt64(253 + пара) * 1024)
+                    try файл.write(contentsOf: Data(count: (3 - пара) * 1024))
+                    try файл.synchronize()
+                    try файл.close()
+                    let до = try Data(contentsOf: диск)
+                    let начало = (504 + (потеря ^ 1)) * 512
+                    guard !до[начало..<(начало + 512)].allSatisfy({ $0 == 0 }) else { throw Сбой.снимок }
+                    do {
+                        _ = try ОчередьВвода(диск: диск, создать: false, единый: true)
+                        throw Сбой.повтор
+                    } catch CocoaError.fileReadCorruptFile {}
+                    guard try Data(contentsOf: диск) == до else { throw Сбой.снимок }
+                    print("Отклонена неполная пара без записи", 504 + потеря)
+                    return
+                }
                 let сохранено = имя == "такт-обрыв" ? 251 + длина : 257
                 if длина < 4 {
                     let файл = try FileHandle(forWritingTo: стенд.appendingPathComponent("группы.fumdisk"))
@@ -1915,7 +1943,6 @@ struct ПроверкаСнимков {
                     try файл.close()
                 }
                 try await продолжитьПослеГрупп(стенд, ресурсы, сохранено: сохранено)
-            default: throw Сбой.загрузка
             }
             return
         }
