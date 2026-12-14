@@ -9,7 +9,16 @@ expected_append() {
         BEGIN { ($n,$prev,$lba,$phase,$codes)=splice @ARGV,0,5 }
         my $c=substr($_,$prev*512,512);
         my $length=unpack("V",substr($c,168,4));
-        my $p=substr($_,8192,4096);
+        my $reserve=unpack("V",substr($c,172,4));
+        my $i=$n-1-$reserve;
+        if ($length==4097 && $reserve) {
+            ++$i;
+            substr($c,172,4)=pack("V",--$reserve);
+            $length=1;
+        }
+        my $source=unpack("V",substr($c,192+4*($i-2),4));
+        $source ||= 58+8*($i-2)+16*($n-2);
+        my $p=$reserve ? substr($_,512*$source,4096) : substr($_,8192,4096);
         my $size=unpack("V",substr($_,52,4));
         my $suffix=substr($_,56,$size);
         if (length($codes)) {
@@ -24,8 +33,8 @@ expected_append() {
         substr($c,0,4)=pack("V",1+unpack("V",$c));
         substr($c,168,4)=pack("V",$length+$size);
         substr($c,180,4)=pack("V",$lba);
-        substr($c,192+4*($n-3),4)=pack("V",$lba);
-        substr($c,28+4*($n-1),4)=pack("V",crc32($p));
+        substr($c,192+4*($i-2),4)=pack("V",$lba);
+        substr($c,28+4*$i,4)=pack("V",crc32($p));
         substr($c,508,4)=pack("V",crc32(substr($c,0,508)));
         substr($_,($lba+16)*512,512)=$c if $phase==3;
     ' "$n" "$previous" "$sector" "$phase" "${1:-}" "$disk" > "$disk.expected"
@@ -46,14 +55,20 @@ prepare_cold_read() {
 }
 verify_editor_batches() (
     set -eo pipefail
-    local images=$2 disk="$1/пакеты.raw" n=21 capacity=6 previous=3
+    local images=$2 disk="$1/пакеты.raw" n=21 capacity=6 previous=3 start="$1/очередь-32.raw.3"
     local graph="$root/fuma/packages/обратная-связь/место-поколения.json"
     local base sector slot phase codes output
-    cp "$1/очередь-32.raw.3" "$disk"
+    if [[ $3 == 22 ]]; then
+        n=22
+        capacity=16
+        disk="$1/переход.raw"
+        start="$1/старт.raw"
+    fi
+    cp "$start" "$disk"
     base=$(($(wc -c < "$disk") / 512))
     dd if=/dev/zero bs=512 count=$((17*capacity)) >> "$disk" 2>/dev/null
     # В первом пакете 28 событий, последнее — е. Следующий начинается с диерезиса.
-    for slot in 0 1 2 3 4; do
+    for ((slot=0; slot<capacity-1; slot++)); do
         phase=3
         codes=776,128578
         output=$codes
@@ -63,23 +78,35 @@ verify_editor_batches() (
             3) codes=90; output="" ;;
             4) codes=90; output=90 ;;
         esac
+        if (( slot >= 5 )); then
+            # 31 + 25 + 25 + 25 + 22 = 128. Следующая пара открывает страницу.
+            case $slot in
+                11|12) codes=$(seq 65 86 | paste -sd, -) ;;
+                13|14) codes=1071 ;;
+                *) codes=$(seq 65 89 | paste -sd, -) ;;
+            esac
+            output=""
+            if (( slot % 2 == 0 )); then output=$codes; fi
+        fi
         sector=$(check_graph "$graph" "[$n,$capacity,$slot]" "$((base+17*slot))" "${FUMA_ALLOC_SWIFT:-}")
         perl -e '
-            my ($file,$phase,$codes,$guest)=@ARGV;
+            my ($file,$phase,$codes,$guest,$capacity)=@ARGV;
             my $events=join("",map {pack("Q<Q<",2,$_)} split /,/,$codes);
             open my $f,"+<:raw",$file or die;
             seek($f,4,0) or die;
-            print $f pack("V3",15,0,6);
+            print $f pack("V3",15,0,$capacity);
             seek($f,32,0) or die;
             print $f pack("V5",$phase,0,1,6,34);
             print $f ($guest ? "FUME".("\0"x456) : pack("V",length($events)).$events);
             close $f or die;
-        ' "$disk" "$phase" "$codes" "$output"
+        ' "$disk" "$phase" "$codes" "$output" "$capacity"
         expected_append "$output"
         compare_disk
         if [[ $phase == 3 ]]; then previous=$((sector+16)); fi
         prepare_cold_read
-        dd if="$disk" of="$disk.expected" bs=512 skip=$((previous-16)) seek=16 count=8 conv=notrunc 2>/dev/null
+        if (( n == 21 || slot >= 13 )); then
+            dd if="$disk" of="$disk.expected" bs=512 skip=$((previous-16)) seek=16 count=8 conv=notrunc 2>/dev/null
+        fi
         compare_disk
     done
     # Повтор без новых событий не должен создавать очередное поколение.

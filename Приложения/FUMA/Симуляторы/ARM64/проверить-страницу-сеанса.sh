@@ -66,7 +66,7 @@ make_publication() {
     /usr/bin/perl -MCompress::Raw::Zlib=crc32 -e '
         local $/; my $d=<STDIN>;
         my ($file,$phase,$mode,$n)=@ARGV;
-        my %cases=(split=>[4094,1], full=>[4096,1], reserve=>[4094,2], editor=>[0,0]);
+        my %cases=(split=>[4094,1], full=>[4096,1], reserve=>[4094,2], editor=>[0,$ARGV[5] // 0]);
         my ($used,$reserve)=@{$cases{$mode} || [4091,0]};
         $mode=6 if exists $cases{$mode};
         substr($d,4,8)=pack("V2",3,0);
@@ -327,7 +327,16 @@ if [[ ${4:-} == --редактор ]]; then
             verify_publication "$batch.$phase" "$phase" "$2" 1
         done
     done
-    verify_editor_batches "$3" "$2"
+    verify_editor_batches "$3" "$2" 21
+    # Две страницы очереди после журнала редактора.
+    dd if=/dev/zero bs=4096 count=1 2>/dev/null >> "$3/с-очередью.raw"
+    make_range 22 34 "$3/с-очередью.raw" < "$disk" > "$3/резерв-ввода.raw"
+    codes="$(seq 32 58 | paste -sd, -),1077"
+    make_publication "$3/начало.raw" 3 editor 22 "$codes" 1 < "$3/резерв-ввода.raw"
+    verify_publication "$3/начало.raw" 3 "$2"
+    make_third "$3/старт.raw" 22 3 --guest-event "$codes" < "$3/начало.raw"
+    verify_publication "$3/старт.raw" 3 "$2" 1
+    verify_editor_batches "$3" "$2" 22
     # При повторе запроса после публикации допускается только квитанция отказа.
     duplicate="$3/повтор-команды.raw"
     cp "$3/гость-3.raw" "$duplicate"

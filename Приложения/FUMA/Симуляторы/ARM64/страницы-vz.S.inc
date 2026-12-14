@@ -587,12 +587,14 @@
     movk w0, #0x454d, lsl #16
     cmp w11, w0
     b.ne 1f
-    cbnz w9, .LsessionBadAddress
     // На каждое принятое событие приходится 16 байт входа и 16 байт результата.
     // Курсор входит в CRC каталога и публикуется вместе с новой страницей.
     ldr w11, [x18, #184]
-    cmp w11, #128
-    b.hs .LsessionBadAddress
+    // Целые страницы очереди должны помещаться перед текущей страницей хвоста.
+    sub w0, w15, w9
+    sub w0, w0, #3
+    cmp w0, w11, lsr #7
+    b.lo .LsessionBadAddress
     ldr w0, [x18]
     cmp w0, #2
     b.lo .LsessionBadAddress
@@ -602,10 +604,15 @@
 .LeditorFirstBatch:
     cbnz w11, .LsessionBadAddress
 .LeditorPending:
-    subs w0, w14, w11, lsl #5
+    and w0, w11, #127
+    subs w0, w14, w0, lsl #5
     b.ls .LsessionBadAddress
     tst w0, #15
     b.ne .LsessionBadAddress
+    // Пакет с результатами должен целиком поместиться на той же странице.
+    add w10, w14, w0
+    cmp w10, #page_bytes
+    b.hi .LsessionBadAddress
     adr x10, .LsessionEditor
     stp w0, w11, [x10]
     add w11, w11, w0, lsr #4
@@ -1142,10 +1149,15 @@
     // После проверки CRC читаем событие непосредственно по виртуальному адресу.
     ldr w1, .LsessionEditor
     cbz w1, .LsessionAppendBounds
+    // Пропускаем резерв, который обход с конца встречает раньше событий.
+    ldr w4, .LsessionAppendRange
+    cmp w11, w4, lsr #12
+    b.ne .LsessionAppendBounds
     // До первой записи в страницу проверяем весь пакет в буфере команды.
     mov x0, #0
 .LsessionEditorNext:
     ldr w4, .LsessionEditor+4
+    and w4, w4, #127
     add x4, x16, x4, lsl #5
     add x4, x4, x0
     ldp x3, x2, [x4]
