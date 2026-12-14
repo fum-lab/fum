@@ -289,6 +289,9 @@ struct ПроверкаСнимков {
             else { throw Сбой.загрузка }
             let данные = try Data(contentsOf: диск, options: .alwaysMapped)
             let ввод = сохранено == 25 ? длинныйВвод : Array("ABC".utf8)
+            if единый && шаг == 1 && сохранено == 0 {
+                print("Окно восстановило ввод до первой выдачи", ввод.count)
+            }
             let число = шаг == 0 ? сохранено : ввод.count
             if сохранено == 25 {
                 let начало = шаг == 0 ? 4096 : 7 * 4096
@@ -317,19 +320,46 @@ struct ПроверкаСнимков {
                     let конец = начало + 49
                     let запись = Data(данные[Int(начало)..<Int(конец)])
                     guard запись[0] == 1, запись[9] == 67 else { throw Сбой.снимок }
+                    let fd = файл.fileDescriptor
+                    let ключ = "org.fum-lab.fumos.input-intent-v1"
+                    var копия = Data(count: 56)
+                    let размер = копия.withUnsafeMutableBytes { fgetxattr(fd, ключ, $0.baseAddress, $0.count, 0, 0) }
+                    guard размер == 56 else { throw Сбой.снимок }
+                    func отметить(_ блок: Data) throws {
+                        let код = блок.withUnsafeBytes { fsetxattr(fd, ключ, $0.baseAddress, $0.count, 0, 0) }
+                        guard код == 0 else { throw Сбой.снимок }
+                    }
+                    func проверитьОтказ() throws {
+                        do {
+                            _ = try ОчередьВвода(диск: диск, создать: false, единый: true)
+                            throw Сбой.снимок
+                        } catch CocoaError.fileReadCorruptFile {}
+                    }
+                    for i in 40..<56 {
+                        var порча = копия
+                        порча[i] ^= 1
+                        try отметить(порча)
+                        try проверитьОтказ()
+                    }
+                    try отметить(копия)
+                    try файл.seek(toOffset: начало + 9)
+                    try файл.write(contentsOf: Data([68]))
+                    try проверитьОтказ()
+                    for n in 1..<49 {
+                        let часть = запись.prefix(n) + Data(count: 49 - n)
+                        try файл.seek(toOffset: начало)
+                        try файл.write(contentsOf: часть)
+                        let очередь = try ОчередьВвода(диск: диск, создать: false, единый: true)
+                        try файл.seek(toOffset: начало)
+                        guard !очередь.пуста, try файл.read(upToCount: 49) == часть else { throw Сбой.снимок }
+                    }
+                    print("Единый диск, 48 обрывов последней клавиши, 17 повреждений отклонены")
                     try файл.seek(toOffset: начало)
                     try файл.write(contentsOf: Data(count: 49))
                     try файл.synchronize()
-                    do {
-                        _ = try ОчередьВвода(диск: диск, создать: false, единый: true)
-                        print("Ошибка потери C до запуска VM")
-                        throw Сбой.повтор
-                    } catch CocoaError.fileReadCorruptFile {}
-                    try файл.seek(toOffset: начало)
-                    try файл.write(contentsOf: запись)
-                    try файл.synchronize()
                     try файл.close()
-                    print("Окно обнаружило потерю C до запуска VM")
+                    print("Окно потеряло C до запуска VM, следующий процесс восстанавливает ввод")
+                    continue
                 }
                 // Новый inode без расширенных атрибутов и без файлов экспорта.
                 var исходный = stat()

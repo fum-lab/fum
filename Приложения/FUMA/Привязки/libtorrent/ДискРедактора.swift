@@ -189,6 +189,7 @@ struct ОчередьВвода {
     private var цепь = Data()
     private var основа = Data()
     private var началоРешения = Data()
+    private var дополнитьЗапись: (позиция: UInt64, блок: Data)?
     private var восстановить = false
     private var принятоРанее: UInt64 = 0
     private(set) var сбой = false
@@ -448,16 +449,16 @@ struct ОчередьВвода {
 
     // Отметка последнего намерения или принятого в единый диск события.
     private static let отметка = "org.fum-lab.fumos.input-intent-v1"
-    private static func прочитатьОтметку(_ fd: Int32) throws -> (конец: UInt64, сумма: Data)? {
-        var блок = Data(count: 40)
+    private static func прочитатьОтметку(_ fd: Int32) throws -> (конец: UInt64, сумма: Data, событие: Data?)? {
+        var блок = Data(count: 56)
         let n = блок.withUnsafeMutableBytes {
             fgetxattr(fd, отметка, $0.baseAddress, $0.count, 0, 0)
         }
         if n == -1 && (errno == ENOATTR || errno == ENOTSUP) { return nil }
-        guard n == 40 else { throw CocoaError(.fileReadCorruptFile) }
+        guard n == 40 || n == 56 else { throw CocoaError(.fileReadCorruptFile) }
         let конец = блок.withUnsafeBytes { UInt64(littleEndian: $0.loadUnaligned(as: UInt64.self)) }
         guard конец > 0, конец % 49 == 0 else { throw CocoaError(.fileReadCorruptFile) }
-        return (конец, Data(блок.suffix(32)))
+        return (конец, Data(блок[8..<40]), n == 56 ? Data(блок[40..<56]) : nil)
     }
 
     init(диск: URL, создать: Bool = true, единый: Bool = false) throws {
@@ -493,7 +494,24 @@ struct ОчередьВвода {
         }
         var конец: UInt64 = 0
         var намерение: Data?
-        while let блок = try файл.read(upToCount: 49), !блок.isEmpty {
+        while var блок = try файл.read(upToCount: 49), !блок.isEmpty {
+            if let отметка, let событие = отметка.событие, конец + 49 == отметка.конец {
+                let запись = Data([1]) + событие
+                let полная = запись + отметка.сумма
+                guard единый, блок.count == 49,
+                      Data(SHA256.hash(data: цепь + запись)) == отметка.сумма else {
+                    throw CocoaError(.fileReadCorruptFile)
+                }
+                if блок != полная {
+                    // Допускается только потеря хвоста, включая обрыв самого восстановления.
+                    let длина = блок.lastIndex(where: { $0 != 0 }).map { $0 + 1 } ?? 0
+                    guard блок.prefix(длина) == полная.prefix(длина) else {
+                        throw CocoaError(.fileReadCorruptFile)
+                    }
+                    дополнитьЗапись = (смещение + конец, полная)
+                    блок = полная
+                }
+            }
             if единый && блок.first == 0 {
                 let остаток = UInt64(сведения.st_size) - смещение - конец
                 guard остаток <= 4096, блок.allSatisfy({ $0 == 0 }),
@@ -578,6 +596,15 @@ struct ОчередьВвода {
         guard !сбой, данные.count == 16 else { return false }
         guard let журнал else { return true }
         do {
+            // Чтение и перенос не меняют источник. До замены отметки восстанавливаем журнал.
+            if let ремонт = дополнитьЗапись {
+                let конец = try журнал.offset()
+                try журнал.seek(toOffset: ремонт.позиция)
+                try журнал.write(contentsOf: ремонт.блок)
+                try журнал.synchronize()
+                try журнал.seek(toOffset: конец)
+                дополнитьЗапись = nil
+            }
             if смещение == 0 && тип == 3 && записи.count == 1 {
                 // Гость уже подтвердил последнюю запись. Старый полный журнал
                 // при обрыве между снятием отметки и очисткой допускает сверку.
@@ -616,7 +643,8 @@ struct ОчередьВвода {
             // Событие должно пережить выход ещё до первого запроса гостя.
             if тип == 2 || (тип == 1 && смещение != 0) {
                 let конец = try журнал.offset() - смещение
-                let блок = withUnsafeBytes(of: конец.littleEndian) { Data($0) } + цепь
+                var блок = withUnsafeBytes(of: конец.littleEndian) { Data($0) } + цепь
+                if тип == 1 { блок.append(данные) }
                 let код = блок.withUnsafeBytes {
                     fsetxattr(журнал.fileDescriptor, Self.отметка, $0.baseAddress, $0.count, 0, 0)
                 }
