@@ -4,6 +4,13 @@
     // Секторы 8–15 и 24–31 уже пришли в составе первого запроса VirtIO.
 #ifdef FUMA_SEED_PROGRAM
     adr x9, .Lsector
+#if defined(FUMA_AUTO_SEED) && !defined(FUMA_TEST_STEP)
+    // Непрерывная установка начинает с пустой области снимка.
+    adr x9, .Lsector + 32 * 512
+    mov x10, #5120
+    bl .LrequireBlank
+    adr x9, .Lsector
+#endif
     // Только первая страница программ может быть уже записана.
     mov x10, #512
     bl .LrequireBlank
@@ -146,8 +153,12 @@
     mov w2, #512
     bl .LpageWrite
 1:  // Пустота секторов 16–31 проверена до первой записи.
+    adr x0, .LcopySeed
+    adr x1, .Lsector + 21 * 512
+    mov x2, #96
+    bl .LpageCopyChunks
     mov x0, #21
-    adr x1, .LcopySeed
+    adr x1, .Lsector + 21 * 512
     mov w2, #1536
     bl .LpageWrite
 #endif
@@ -832,6 +843,14 @@
     mov w24, #64
     add x20, x20, #64, lsl #12
 .LsaveCode:
+#if defined(FUMA_AUTO_SEED) && !defined(FUMA_TEST_STEP)
+    // Сохраняем продолжение до переключения отображения для VirtIO.
+    stp x19, x20, [sp, #-32]!
+    stp x21, x22, [sp, #16]
+    mrs x10, SCTLR_EL1
+    adr x9, .LsavedControl
+    str x10, [x9]
+#endif
     // Бит 0 — поколение, бит 1 — основной сектор занят фрагментом.
     lsr w21, w24, #5
     sub w21, w21, #1
@@ -984,6 +1003,8 @@
 .LcodeSector: .word 0
 #ifdef FUMA_AUTO_SEED
 .LpublishFirst: .word 0
+.balign 8
+.LsavedControl: .quad 0
 #endif
 .LbindCatalog:
     mov x17, x30
@@ -1185,7 +1206,30 @@
     mov x19, #0
     bl .LwriteRecord
     bl .LconfirmRoot
+#if defined(FUMA_AUTO_SEED) && !defined(FUMA_TEST_STEP)
+    ldr x21, .LsavedControl
+    bl .LresumeCopies
+    ldp x21, x22, [sp, #16]
+    ldp x19, x20, [sp], #32
+    cmp w24, #32
+    b.eq .LnextVersion
+    cmp w24, #64
+    b.ne .Lfailure
+    // Повторно проверяем опубликованную страницу перед планированием.
+    adr x21, .Lsector + 32 * 512
+    add x0, x21, #1024
+    bl .LpageCatalog
+    cmp w0, #2
+    b.ne .Lfailure
+    adr x9, .Lsector
+    sub x10, x1, x9
+    lsr x10, x10, #9
+    adr x9, .LcodeSector
+    str w10, [x9]
+    b .LcopyRequest
+#else
     b .Lstop
+#endif
 .LconfirmRoot:
     mov x19, #4
 .LwriteRecord:

@@ -84,7 +84,7 @@ reference_copy() {
             gzip -cn < "$output/header" | tail -c8 | head -c4
         } | dd of="$chain" bs=512 seek="$((32+generation))" conv=notrunc 2>/dev/null
 }
-for expected in начало обрыв-начало обрыв-диск диск перенос-диск авто-начало группы-начало отказ-начало отказ-диск исправление-диск пропуск запрет глубина 10 11 расхождение; do
+for expected in начало обрыв-начало обрыв-диск диск перенос-диск шаг-начало авто-начало группы-начало отказ-начало отказ-диск исправление-диск пропуск запрет глубина 10 11 расхождение; do
     if [[ $expected == отказ-начало ]]; then
         sed 's/0,1,16,17/0,0,16,17/' "$slots" > "$output/занято.fuma"
         slots="$output/занято.fuma"
@@ -103,7 +103,8 @@ for expected in начало обрыв-начало обрыв-диск дис�
         extra+=("-DFUMA_SELECTOR_SIZE=$(wc -c < "$selector" | tr -d ' ')" "-DFUMA_BUILDER_SIZE=$(wc -c < "$builder" | tr -d ' ')" "-DFUMA_REPAIR_SIZE=$(wc -c < "$repair" | tr -d ' ')" "-DFUMA_DEEP_CRC=$deep_crc" "-DFUMA_POLICY_SIZE=$(wc -c < "$policy" | tr -d ' ')" "-DFUMA_SPLIT_SIZE=$(wc -c < "$split" | tr -d ' ')" "-DFUMA_PERMIT_SIZE=$(wc -c < "$permit" | tr -d ' ')" "-DFUMA_SLOT_SIZE=$(wc -c < "$slots" | tr -d ' ')" "-DFUMA_RECOVERY_SIZE=$(wc -c < "$recover" | tr -d ' ')" "-DFUMA_PROGRAM_CRC=$crc" "-DFUMA_TRANSLATOR_SIZE=$(wc -c < "$graph" | tr -d ' ')" "-DFUMA_NEXT_SIZE=$(wc -c < "$next" | tr -d ' ')")
         if [[ $expected == *начало ]]; then extra+=("-DFUMA_PERMIT=\"$permit\"" "-DFUMA_SELECTOR=\"$selector\"" "-DFUMA_BUILDER=\"$builder\"" "-DFUMA_REPAIR=\"$repair\"" "-DFUMA_SLOTS=\"$slots\"" -DFUMA_SEED_PROGRAM "-DFUMA_RECOVERY=\"$recover\""); fi
         if [[ $expected == обрыв-* ]]; then extra+=(-DFUMA_BREAK_AFTER_DATA); fi
-        if [[ $expected == авто-начало ]]; then extra+=("-DFUMA_AUTO_SEED=\"$output/copy.seed\""); fi
+        if [[ $expected == шаг-начало ]]; then extra+=(-DFUMA_TEST_STEP); fi
+        if [[ $expected == авто-начало || $expected == шаг-начало ]]; then extra+=("-DFUMA_AUTO_SEED=\"$output/copy.seed\""); fi
         extra+=("-DFUMA_GOAL_SIZE=$goal_size" "-DFUMA_COPY_SEED_CRC=$seed_crc")
         extra+=("-DFUMA_MIRROR_SIZE=$copy_size" "-DFUMA_MIRROR_CRC=$copy_crc")
         if [[ $expected == перенос-диск ]]; then extra+=(-DFUMA_TEST_LAST_CATALOG); fi
@@ -145,7 +146,7 @@ for expected in начало обрыв-начало обрыв-диск дис�
             "$output/vz" --проверить-arm64 "$output/$1.Image" "$auto" --запись > "$output/auto.out"
             printf 'FUMA:VZ:PSCI:OFF\n' | cmp - "$output/auto.out"
         }
-        auto_boot авто-начало
+        auto_boot шаг-начало
         {
             printf '\001\000\000\000\030\000\000\000'
             for page in 1 2 3; do
@@ -186,6 +187,22 @@ for expected in начало обрыв-начало обрыв-диск дис�
             dd of="$auto" bs=512 seek=88 conv=notrunc 2>/dev/null
         auto_boot диск
         cmp "$auto" "$output/auto-expected.raw"
+        truncate -s 0 "$auto"
+        truncate -s 1m "$auto"
+        auto_boot авто-начало
+        cmp "$auto" "$output/auto-expected.raw"
+        auto_boot перенос-диск
+        cmp "$auto" "$output/auto-expected.raw"
+        occupied="$output/occupied-start.raw"
+        truncate -s 1m "$occupied"
+        printf X | dd of="$occupied" bs=1 seek=57343 conv=notrunc 2>/dev/null
+        cp "$occupied" "$output/occupied-before.raw"
+        status=0
+        "$output/vz" --проверить-arm64 "$output/авто-начало.Image" "$occupied" --запись > "$output/start.out" 2> "$output/start.err" || status=$?
+        [[ $status == 4 && ! -s "$output/start.out" ]]
+        printf 'FUMA:VZ:TIMEOUT\n' | cmp - "$output/start.err"
+        cmp "$occupied" "$output/occupied-before.raw"
+        echo 'С пустого диска за одну загрузку опубликованы 64 версии и пять копий'
         echo 'За одну загрузку гость выполнил заявку до границы, включая повтор после обрыва'
     fi
     if [[ $expected == группы-начало ]]; then
