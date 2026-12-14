@@ -726,7 +726,8 @@ struct ОчередьВвода {
         var срез: ИсторияВызова? = версия == основа ? .отсутствует : nil
         var выбран = false
         var толькоНулевойХвост = false
-        var послеОтметки = отметка?.конец
+        // До первой отметки опорой служит проверенный заголовок единого диска.
+        var послеОтметки = отметка?.конец ?? 0
         var оборванЗаголовок = false
         while var блок = try файл.read(upToCount: 49), !блок.isEmpty {
             guard !толькоНулевойХвост || блок.first == 0 else { throw CocoaError(.fileReadCorruptFile) }
@@ -758,7 +759,7 @@ struct ОчередьВвода {
                 // фрагменты, завершение пакета, отмена предыдущего и выравнивание.
                 let блоков = (ModelStepJSON.maximumEnvelopeBytes + 15) / 16 + 2
                 guard остаток <= UInt64(блоков * 49 + 4095),
-                      остаток <= 4096 || отметка != nil,
+                      остаток <= 4096 || отметка != nil || конец == 0 || началоПакета?.конец == 0 && (!части.isEmpty || обрывПакета != nil),
                       блок.allSatisfy({ $0 == 0 }), (отметка?.конец ?? 0) <= конец
                 else { throw CocoaError(.fileReadCorruptFile) }
                 var проверить = остаток - UInt64(блок.count)
@@ -820,10 +821,18 @@ struct ОчередьВвода {
                 let адрес: UInt64
                 let поле: UInt64
                 if блок[0] == 8 {
-                    guard пуста, !ожидается, граница == принятоРанее, принятоРанее > границаЗапроса,
-                          блок[9] < 7, (try? ModelStepJSON.decodeRequest(конверт)) != nil
+                    guard пуста, !ожидается, блок[9] < 7, (try? ModelStepJSON.decodeRequest(конверт)) != nil
                     else { throw CocoaError(.fileReadCorruptFile) }
-                    адрес = принятоРанее
+                    if началоПакета?.конец == 0, граница == nil {
+                        // Неполный адрес нужен только для сверки префикса. Позицию задаст гость.
+                        адрес = блок.withUnsafeBytes { UInt64(littleEndian: $0.loadUnaligned(fromByteOffset: 1, as: UInt64.self)) }
+                        guard адрес < 1 << 48, адрес <= (смещение - 4096) / 512,
+                              край < 9 || адрес >= 2 else { throw CocoaError(.fileReadCorruptFile) }
+                    } else {
+                        guard граница == принятоРанее, принятоРанее > границаЗапроса
+                        else { throw CocoaError(.fileReadCorruptFile) }
+                        адрес = принятоРанее
+                    }
                     поле = UInt64(блок[9]) | UInt64(конверт.count) << 8
                 } else {
                     guard let ответ = try? JSONDecoder().decode(ModelStepResponse.self, from: конверт),
