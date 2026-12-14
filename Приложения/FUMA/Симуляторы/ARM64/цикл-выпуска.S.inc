@@ -51,7 +51,7 @@
     ldr w9, [x0]
     cbnz w9, 3f
     mov x9, x0
-    mov x10, #64
+    mov x10, #128
     bl .LrequireBlank
     b 4f
 3:  cmp w9, #1
@@ -67,6 +67,18 @@
     bl .Lcrc32Continue
     adr x9, .LverifiedCRC
     stp w0, w0, [x9]
+    add x0, x21, #1024
+    ldr w9, [x0]
+    cbnz w9, 6f
+    mov x9, x0
+    mov x10, #64
+    bl .LrequireBlank
+    b 4f
+6:  cmp w9, #2
+    b.ne .Lfailure
+    bl .LpageCatalog
+    cmp w0, #2
+    b.ne .Lfailure
 4:  mov x21, x16
     adr x9, .Lavail
     ldrh w9, [x9, #2]
@@ -134,7 +146,11 @@
     bl .LemptySecond
     b 5f
 4:  bl .LtestPolicy
-5:
+5:  adr x9, .Lsector + 34 * 512
+    ldr w9, [x9]
+    cbz w9, 6f
+    bl .LbindCatalog
+6:
     // Два сектора данных и два корня. До исполнения проверяем весь префикс.
     mov x24, #32
 1:  adr x14, .Lsector
@@ -562,7 +578,68 @@
     ldr w0, .LpolicyBank
     mov w2, #512
     bl .LpageWrite
-6:  ldr w9, .LpendingCount
+6:  cmp w24, #64
+    b.ne .LcheckPending
+    adr x9, .Lsector + 33 * 512
+    ldr w9, [x9]
+    cbz w9, .LcheckPending
+    // Публикуем копию двух секторов кода как новую общую страницу.
+    // После обрыва допустимы только пустое место или полный точный повтор.
+    // Даже целиком нулевая опубликованная страница занята.
+    adr x9, .Lsector + 34 * 512
+    ldr w10, [x9]
+    cbnz w10, 2f
+    adr x9, .Lsector + 64 * 512
+    mov x10, #512
+1:  ldr x11, [x9], #8
+    cbnz x11, 2f
+    subs x10, x10, #1
+    b.ne 1b
+    adr x0, .Lsector
+    adr x1, .Lsector + 64 * 512
+    mov x2, #64
+    bl .LpageCopyChunks
+    mov x0, #64
+    adr x1, .Lsector + 64 * 512
+    mov w2, #4096
+    bl .LpageWrite
+    b 4f
+2:  adr x9, .Lsector + 64 * 512
+    adr x10, .Lsector
+    mov x11, #128
+3:  ldr x12, [x9], #8
+    ldr x13, [x10], #8
+    cmp x12, x13
+    b.ne .Lfailure
+    subs x11, x11, #1
+    b.ne 3b
+    mov x10, #384
+    bl .LrequireBlank
+4:  adr x9, .Lsector + 34 * 512
+    ldr w10, [x9]
+    cbnz w10, .LcheckPending
+    mov w10, #2
+    mov w11, #32
+    stp w10, w11, [x9]
+    adr x10, .Lsector + 33 * 512
+    ldr x11, [x10, #8]
+    str x11, [x9, #8]
+    adr x0, .Lsector + 64 * 512
+    mov w1, #4096
+    bl .Lcrc32Bytes
+    adr x9, .Lsector + 34 * 512
+    str w0, [x9, #16]
+    mov x0, x9
+    mov w1, #508
+    bl .Lcrc32Bytes
+    adr x1, .Lsector + 34 * 512
+    str w0, [x1, #508]
+    mov x0, #34
+    mov w2, #512
+    bl .LpageWrite
+    bl .LbindCatalog
+.LcheckPending:
+    ldr w9, .LpendingCount
     cbz w9, 8f
     cmp w9, w24
     b.ne .Lfailure
@@ -600,6 +677,16 @@
 .LcycleIO: .zero 24
 .LverifiedCRC: .word 0
 .LsecondCRC: .word 0
+.LbindCatalog:
+    mov x17, x30
+    adr x0, .Lsector + 34 * 512
+    mov w1, #508
+    ldr w4, .LsecondCRC
+    mvn w4, w4
+    bl .Lcrc32Continue
+    adr x9, .LsecondCRC
+    str w0, [x9]
+    ret x17
 .LrejectSlot:
 #ifdef FUMA_EXPECT_OCCUPIED
     // Контрольный образ подтверждает только отказ для пары (1, 0).

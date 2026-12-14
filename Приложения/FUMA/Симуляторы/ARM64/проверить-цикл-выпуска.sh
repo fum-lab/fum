@@ -232,13 +232,41 @@ for expected in начало обрыв-начало обрыв-диск дис�
         for boot in начало диск диск; do
             "$output/vz" --проверить-arm64 "$output/$boot.Image" "$joined" --запись > "$output/joined.out"
             printf 'FUMA:VZ:PSCI:OFF\n' | cmp - "$output/joined.out"
-            dd if="$joined" bs=512 skip=32 count=32 2>/dev/null | cmp - "$output/original.snapshot"
+            if [[ $boot == начало ]]; then
+                dd if="$joined" bs=512 skip=32 count=32 2>/dev/null | cmp - "$output/original.snapshot"
+                cp "$joined" "$output/first-joined.raw"
+            else
+                dd if="$joined" bs=512 skip=34 count=1 2>/dev/null | head -c 8 | cmp - <(printf '\002\000\000\000\040\000\000\000')
+                dd if="$joined" bs=512 skip=64 count=2 2>/dev/null | cmp - <(head -c 1024 "$joined")
+                dd if="$joined" bs=512 skip=33 count=1 2>/dev/null | cmp - <(dd if="$output/original.snapshot" bs=512 skip=1 count=1 2>/dev/null)
+            fi
             if [[ -e "$output/full-joined.raw" ]]; then cmp "$joined" "$output/full-joined.raw"; fi
             if [[ $boot == диск ]]; then cp "$joined" "$output/full-joined.raw"; fi
         done
-        for fault in page catalog; do
+        for count in 8 9; do
+            cp "$output/first-joined.raw" "$output/resume-joined.raw"
+            dd if="$joined" of="$output/resume-joined.raw" bs=512 skip=64 seek=64 count=8 conv=notrunc 2>/dev/null
+            if [[ $count == 9 ]]; then
+                dd if="$joined" of="$output/resume-joined.raw" bs=512 skip=34 seek=34 count=1 conv=notrunc 2>/dev/null
+            fi
+            "$output/vz" --проверить-arm64 "$output/диск.Image" "$output/resume-joined.raw" --запись > "$output/resume-joined.out"
+            printf 'FUMA:VZ:PSCI:OFF\n' | cmp - "$output/resume-joined.out"
+            cmp "$joined" "$output/resume-joined.raw"
+        done
+        for fault in page catalog codepage published-zero; do
             cp "$joined" "$output/mixed.raw"
-            if [[ $fault == page ]]; then
+            if [[ $fault == published-zero ]]; then
+                cp "$output/first-joined.raw" "$output/mixed.raw"
+                dd if="$joined" bs=512 skip=34 count=1 2>/dev/null | head -c 508 > "$output/zero.header"
+                head -c 4096 /dev/zero | gzip -cn | tail -c 8 | head -c 4 |
+                    dd of="$output/zero.header" bs=1 seek=16 conv=notrunc 2>/dev/null
+                {
+                    cat "$output/zero.header"
+                    gzip -cn < "$output/zero.header" | tail -c 8 | head -c 4
+                } | dd of="$output/mixed.raw" bs=512 seek=34 conv=notrunc 2>/dev/null
+            elif [[ $fault == codepage ]]; then
+                printf 'X' | dd of="$output/mixed.raw" bs=512 seek=64 conv=notrunc 2>/dev/null
+            elif [[ $fault == page ]]; then
                 printf 'X' | dd of="$output/mixed.raw" bs=512 seek=56 conv=notrunc 2>/dev/null
             else
                 dd if="$output/other.snapshot" of="$output/mixed.raw" bs=512 seek=32 conv=notrunc 2>/dev/null
