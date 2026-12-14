@@ -3,7 +3,6 @@ import zlib
 import Foundation
 import Virtualization
 
-// Первый кадр после запуска задаёт основу. Время поступает от адаптера.
 @available(macOS 27.0, *)
 extension ПробаVirtIO.ЛистГостя {
     func совпадаетСодержимое(_ другой: Self) -> Bool {
@@ -11,6 +10,8 @@ extension ПробаVirtIO.ЛистГостя {
     }
 }
 
+// Первый кадр после запуска задаёт основу. Время поступает от адаптера.
+@available(macOS 27.0, *)
 struct ВводХолста {
     typealias Лист = ПробаVirtIO.ЛистГостя
     private(set) var основа: Лист?
@@ -951,6 +952,7 @@ struct ОчередьВвода {
                 guard длина <= части.count, части.count - длина < 16,
                       части.dropFirst(длина).allSatisfy({ $0 == 0 }) else { throw CocoaError(.fileReadCorruptFile) }
                 // В прежнем формате сохранялась только ссылка на лист.
+                запросИзЖурнала = true
                 листЗапроса = nil
                 входХолста = nil
                 выбран = false
@@ -1292,6 +1294,7 @@ struct ОчередьВвода {
         return переходВызоваХолста[индекс] == (ответ ? 2 : 1)
     }
 
+    private var запросИзЖурнала = false
     private var листЗапроса: ПробаVirtIO.ЛистГостя?
 
     func пакетХолста(для лист: ПробаVirtIO.ЛистГостя) -> Data? {
@@ -1319,11 +1322,21 @@ struct ОчередьВвода {
         return Task { try await модель.complete(запрос) }
     }
 
+    // Утрата всего хвоста запуска неотличима от подготовки без внешней отметки.
+    private func подтвержденаПодготовка() -> Bool {
+        guard запросИзЖурнала else { return true }
+        guard let журнал, let метка = try? Self.прочитатьОтметку(журнал.fileDescriptor),
+              метка.событие == nil, метка.сумма == цепь,
+              let позиция = try? журнал.offset(), позиция >= смещение,
+              метка.конец == позиция - смещение else { return false }
+        return true
+    }
+
     mutating func начатьВызов() -> ModelStepRequest? {
         guard !восстановить, !ожидается, пуста, границаЗапроса == принятоРанее,
               разрешёнПереход(ответ: false), let входХолста,
               let запрос = try? ModelStepJSON.decodeRequest(входХолста),
-              сохранить(10, Data(SHA256.hash(data: входХолста).prefix(16))) else { return nil }
+              подтвержденаПодготовка(), сохранить(10, Data(SHA256.hash(data: входХолста).prefix(16))) else { return nil }
         вызовНачат = true
         return запрос
     }
@@ -1368,6 +1381,7 @@ struct ОчередьВвода {
         входХолста = байты
         вызовНачат = false
         ответХолста = nil
+        запросИзЖурнала = false
         листЗапроса = лист
         границаЗапроса = лист.граница
         return true

@@ -1237,6 +1237,24 @@ struct ПроверкаСнимков {
                   очередь.отметитьЗапрос(лист), let версия = очередь.версияЖурнала
             else { throw Сбой.повтор }
             let пуск = каталог.appendingPathComponent("пуск.fumdisk")
+            let безМетки = каталог.appendingPathComponent("без-метки.fumdisk")
+            try FileManager.default.copyItem(at: диск, to: безМетки)
+            очередь = ОчередьВвода()
+            очередь = try ОчередьВвода(диск: безМетки, создать: false, единый: true)
+            guard очередь.подтвердить(адрес, принято: адрес),
+                  removexattr(безМетки.path, "org.fum-lab.fumos.input-intent-v1", 0) == 0
+            else { throw Сбой.снимок }
+            let до = try Data(contentsOf: безМетки)
+            guard очередь.начатьВызов() == nil, !очередь.вызовНачат,
+                  try Data(contentsOf: безМетки) == до else {
+                print("Ошибка запуска после потери отметки", адрес)
+                throw Сбой.повтор
+            }
+            очередь = ОчередьВвода()
+            очередь = try ОчередьВвода(диск: диск, создать: false, единый: true)
+            guard очередь.подтвердить(адрес, принято: адрес), очередь.версияЖурнала == версия
+            else { throw Сбой.повтор }
+            print("Запрет запуска без отметки", адрес)
             if адрес == 2 { try FileManager.default.copyItem(at: диск, to: пуск) }
             guard let запрос = очередь.начатьВызов(), let запущен = очередь.версияЖурнала
             else { throw Сбой.повтор }
