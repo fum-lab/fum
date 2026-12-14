@@ -36,7 +36,7 @@ check_crc_rejection() {
     cp "$bad" "$scratch/до.raw"
     # Единственная допустимая запись при отказе — квитанция в секторе 4.
     /usr/bin/perl -MCompress::Raw::Zlib=crc32 -e '
-        read(STDIN, my $disk, 49*512) == 49*512 or die;
+        local $/; my $disk=<STDIN>; length($disk) >= 49*512 or die;
         my $expected = unpack("V", substr($disk, $ARGV[0], 4));
         my $actual = crc32(substr($disk, $ARGV[1]*512, 4096));
         $expected != $actual or die;
@@ -80,9 +80,21 @@ for order in 1 2 0; do
     cmp "$trial" "$trial.expected"
 done
 # Проверяем выравнивание, пересечение с RAM и выход любой страницы за 48 бит.
-for va in 8000000001 40000000 fffffffff000 1000000000000 request record; do
+for va in 8000000001 40000000 fffffffff000 1000000000000 request record overflow short oversized; do
     trial="$3/адрес-$va.raw"
     case $va in
+        overflow|short|oversized)
+            make_disk "$1" "$trial" ffffffffe000
+            /usr/bin/perl -MCompress::Raw::Zlib=crc32 -e '
+                open my $f,"+<",$ARGV[0] or die;
+                seek($f,512,0) or die;
+                read($f,my $catalog,508)==508 or die;
+                my %counts=(overflow=>3,short=>1,oversized=>4294967295);
+                substr($catalog,32,4)=pack("V",$counts{$ARGV[1]});
+                seek($f,512,0) or die;
+                print $f $catalog,pack("V",crc32($catalog));
+                close $f or die;
+            ' "$trial" "$va" ;;
         request|record)
             make_disk "$1" "$trial" 8000000000
             offset=16
@@ -147,6 +159,43 @@ for layout in 8000000000:4 80001ff000:5 803ffff000:6 fffffff000:7; do
     done
 done
 if [[ $# == 4 ]]; then
+    # Последние две страницы перед границей 1 ТиБ и продолжение за ней.
+    for count in 3 8 27 28; do
+        start=$((16#ffffffe000 / 4096))
+        need=$(table_budget "$start" "$((start+count-1))" 7)
+        trial="$3/диапазон-$count.raw"
+        make_disk "$1" "$trial" ffffffe000
+        /usr/bin/perl -MCompress::Raw::Zlib=crc32 -e '
+            local $/; my $d=<STDIN>;
+            $d .= "\0" x (9*512);
+            substr($d,48,4)=pack("V",$ARGV[1]);
+            substr($d,40,4)=pack("V",1) if $ARGV[0]==27;
+            substr($d,544,4)=pack("V",$ARGV[0]);
+            for my $i (2..$ARGV[0]-1) {
+                my $p=pack("V",$i) x 1024;
+                substr($d,540+4*$i,4)=pack("V",crc32($p));
+                $d.=$p;
+            }
+            substr($d,1020,4)=pack("V",crc32(substr($d,512,508)));
+            print $d;
+        ' "$count" "$need" < "$trial" > "$trial.in"
+        cp "$trial.in" "$trial.expected"
+        if [[ $count == 28 ]]; then
+            /usr/bin/perl -e 'print "FUMRAM01",pack("V2",35,34)' |
+                dd of="$trial.expected" bs=512 seek=4 conv=notrunc 2>/dev/null
+        else
+            dd if="$1" of="$trial.expected" bs=512 seek=8 conv=notrunc 2>/dev/null
+            tail -c 4096 "$trial.in" | dd of="$trial.expected" bs=512 seek=16 conv=notrunc 2>/dev/null
+        fi
+        if [[ $count == 8 ]]; then
+            cp "$trial.in" "$trial.bad"
+            printf '\000' | dd of="$trial.bad" bs=512 seek=74 conv=notrunc 2>/dev/null
+            check_crc_rejection "$trial.bad" 556 74
+        fi
+        "$2/vz" --проверить-arm64 "$2/vz-paging-fumos-session.Image" "$trial.in" --запись |
+            cmp <(printf 'FUMA:VZ:PSCI:OFF\n') -
+        cmp "$trial.in" "$trial.expected"
+    done
     graph="$root/fuma/packages/обратная-связь/корень-снимка.json"
     # Адаптер читает оба каталога до запуска VM. Выбор выполняет граф.
     check_root() {

@@ -22,6 +22,7 @@
     .balign 8
 .LsessionAddress:
     .quad 0
+.LsessionPages: .word 2
 .LsessionInherited:
     .word 0
     .balign 8
@@ -263,16 +264,30 @@
     cbz x13, .LsessionBadAddress // L0[0] занят тождественной RAM.
     cmp x13, #512
     b.hs .LsessionBadAddress
-    add x13, x12, #page_bytes
-    lsr x13, x13, #48
-    cbnz x13, .LsessionBadAddress
     cbz x11, 3f
 2:  cmp x11, x12
     b.ne .LsessionBadAddress
 3:  adr x13, .LsessionAddress
     str x12, [x13]
+    // Ноль обозначает старый каталог пары. Расширение пока только для чтения.
+    ldr w15, [x18, #32]
+    cbz w15, 5f
+    cmp w15, #2
+    b.lo .LsessionBadAddress
+    cmp w15, #34
+    b.hi .LsessionBadAddress
+    ldr w14, [x10, #32]
+    cbnz w14, .LsessionBadAddress
+    ldr w14, [x10, #44]
+    cbnz w14, .LsessionBadAddress
+    adr x13, .LsessionPages
+    str w15, [x13]
+5:  ldr w15, .LsessionPages
+    sub w15, w15, #1
     // Один путь L0–L3 и дополнительная таблица на каждый изменившийся префикс.
-    add x13, x12, #page_bytes
+    add x13, x12, x15, lsl #12
+    lsr x14, x13, #48
+    cbnz x14, .LsessionBadAddress
     eor x13, x13, x12
     mov w23, #4
     .irp shift, 21, 30, 39
@@ -298,7 +313,15 @@
     ldr x9, =(34 * page_bytes)
     adds x9, x19, x9
 #elif defined(FUMA_SESSION_PAGE)
-    add x9, x23, #2
+    ldr w9, .LsessionPages
+    add x9, x23, x9
+    cmp x9, #34
+    b.ls 5f
+    mov w23, w9
+    mov w0, #34
+    adr x10, .LsessionRAMError
+    b .LsessionReject
+5:
     adds x9, x19, x9, lsl #12
     adr x10, .LsessionTableLimit
     str x9, [x10]
@@ -545,11 +568,37 @@
     add x0, x0, #page_bytes
     b .LsessionTouchCommon
 .LsessionChecked:
+    // Контрольный обход с конца. Каждую страницу открывает только промах MMU.
+    ldr w11, .LsessionPages
+    cmp w11, #2
+    b.eq .LsessionTailReady
+    loadPageAddress x0
+    add x0, x0, x11, lsl #12
+.LsessionTailNext:
+    sub x0, x0, #page_bytes
+.LsessionTailLoad:
+    ldr x9, [x0, #128]
+    mov x16, x0
+    mov w1, #page_bytes
+    bl .Lcrc32Bytes
+    loadPageAddress x11
+    sub x11, x16, x11
+    lsr x11, x11, #12
+    add x12, x18, #28
+    ldr w12, [x12, x11, lsl #2]
+    cmp w0, w12
+    b.ne .Lfailure
+    mov x0, x16
+    cmp x11, #2
+    b.hi .LsessionTailNext
+.LsessionTailReady:
     adr x10, .Lsector
     ldr w11, [x10, #40]
     cmp w11, #0
     cinc w12, wzr, ne
-    add w12, w12, #1
+    ldr w11, .LsessionPages
+    sub w11, w11, #1
+    add w12, w12, w11
     ldr w11, .LpageFaultCount
     cmp w11, w12
 #else
@@ -675,9 +724,13 @@
     ldr w11, [x10, #32]
     cbnz w11, .LsessionPublish
     ldr w11, [x10, #40]
+    ldr w12, .LsessionPages
+    sub w12, w12, #1
+    cmp w12, #1
+    b.hi 2f
     cbz w11, 1f
-    mov x0, #page_second_sector
-    add x1, x19, #page_bytes
+2:  mov x0, #page_second_sector
+    add x1, x19, x12, lsl #12
     mov w2, #page_bytes
     bl .LpageWrite
 1:
@@ -1021,19 +1074,23 @@
 #ifdef FUMA_SESSION_PAGE
     sub x10, x10, x11
     lsr x10, x10, #12
-    cmp x10, #1
-    b.hi .Lfailure
+    ldr w15, .LsessionPages
+    cmp x10, x15
+    b.hs .Lfailure
     mrs x12, ELR_EL1
     adr x13, .LsessionTouchCommon
     adr x14, .LpageFaultLoad
     cmp x10, #0
     csel x13, x13, x14, ne
+    adr x14, .LsessionTailLoad
+    cmp x10, #2
+    csel x13, x14, x13, hs
     cmp x12, x13
     b.ne .Lfailure
     adr x12, .LpageFaultCount
     ldr w13, [x12]
     add w13, w13, #1
-    cmp w13, #2
+    cmp w13, w15
     b.hi .Lfailure
     str w13, [x12]
     add x21, x19, x10, lsl #12
@@ -1045,7 +1102,17 @@
     dsb sy
     msr SCTLR_EL1, x24
     isb
-    cbnz x10, 1f
+    cmp x10, #2
+    b.lo 4f
+    add x1, x19, x10, lsl #12
+    add x2, x18, #28
+    ldr w2, [x2, x10, lsl #2]
+    // После двух поколений, с сектора 58 для индекса 2.
+    mov x0, #(58 - 2 * page_sectors)
+    add x0, x0, x10, lsl #3
+    bl .LpageFetch
+    b 2f
+4:  cbnz x10, 1f
     bl .LpageReadPublished
     b 2f
 1:  ldr w0, [x18, #4]

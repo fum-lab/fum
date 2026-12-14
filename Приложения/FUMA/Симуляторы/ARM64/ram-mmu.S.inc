@@ -57,10 +57,11 @@
 #endif
 #ifdef FUMA_VZ_PAGE_PROBE
     // 48-битный TTBR0, тождественная RAM в L0[0], отдельная ветвь
-    // таблиц для двух соседних виртуальных страниц.
+    // таблиц для соседних виртуальных страниц.
 #ifdef FUMA_SESSION_PAGE
-    // За двумя кадрами данных следует проверенный диапазон таблиц.
-    add x3, x19, #8192
+    // За кадрами данных следует проверенный диапазон таблиц.
+    ldr w8, .LsessionPages
+    add x3, x19, x8, lsl #12
     ldr x6, .LsessionTableLimit
     mov x5, x3
 1:  stp xzr, xzr, [x5], #16
@@ -75,7 +76,7 @@
     loadPageAddress x4
     add x5, x3, #4096
     adr x7, .LsessionSlots
-    mov x8, #2
+    ldr w8, .LsessionPages
 1:  mov x9, x3
     mov x10, #39
 2:  lsr x11, x4, x10
@@ -170,7 +171,7 @@
     .ltorg
 #ifdef FUMA_SESSION_PAGE
     .balign 8
-.LsessionSlots: .quad 0, 0
+.LsessionSlots: .space 34 * 8, 0
 #else
     .balign 4096, 0
 .LpageL0: .space 4096, 0
