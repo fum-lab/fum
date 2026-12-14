@@ -726,10 +726,11 @@ struct ОчередьВвода {
         var срез: ИсторияВызова? = версия == основа ? .отсутствует : nil
         var выбран = false
         var толькоНулевойХвост = false
-        var оборванОтвет = false
+        var послеОтметки = отметка?.конец
+        var оборванЗаголовок = false
         while var блок = try файл.read(upToCount: 49), !блок.isEmpty {
             guard !толькоНулевойХвост || блок.first == 0 else { throw CocoaError(.fileReadCorruptFile) }
-            guard !оборванОтвет || блок.first == 0 || блок.first == 12 else { throw CocoaError(.fileReadCorruptFile) }
+            guard !оборванЗаголовок || блок.first == 0 || блок.first == 12 else { throw CocoaError(.fileReadCorruptFile) }
             let метка = отметка?.конец == конец + 49 ? отметка?.событие : nil
             if let событие = резервКлавиши ?? метка {
                 let запись = Data([1]) + событие
@@ -793,8 +794,7 @@ struct ОчередьВвода {
                     // Отмена однозначно выводится из предшествующих байтов.
                     guard let край = блок.lastIndex(where: { $0 != 0 }), край < 48,
                           полная.starts(with: блок.prefix(край + 1)), дополнитьЗапись == nil,
-                          let отметка, отметка.конец == началоПакета.конец,
-                          отметка.сумма == началоПакета.версия, !ожидается
+                          послеОтметки == началоПакета.конец, !ожидается
                     else { throw CocoaError(.fileReadCorruptFile) }
                     дополнитьЗапись = (смещение + конец + UInt64(край + 1), Data(полная.dropFirst(край + 1)))
                     толькоНулевойХвост = true
@@ -805,27 +805,41 @@ struct ОчередьВвода {
                 конец += 49
                 guard отметка?.конец != конец else { throw CocoaError(.fileReadCorruptFile) }
                 части = Data()
-                оборванОтвет = false
+                оборванЗаголовок = false
                 continue
             }
             let сумма = Data(SHA256.hash(data: цепь + блок.prefix(17)))
-            if блок[0] == 11, сумма != блок.suffix(32) {
+            if (блок[0] == 8 || блок[0] == 11), сумма != блок.suffix(32) {
                 // Проверяем сохранившийся префикс по конверту. Дописывание
                 // контрольной суммы здесь превратило бы обрыв в публикацию.
                 guard единый, let последний = части.lastIndex(where: { $0 != 0 }),
                       части.count - последний <= 16,
-                      let ответ = try? JSONDecoder().decode(ModelStepResponse.self, from: части.prefix(последний + 1)),
-                      проверитьОтвет(ответ), let край = блок.lastIndex(where: { $0 != 0 }), край < 48
+                      let край = блок.lastIndex(where: { $0 != 0 }), край < 48
                 else { throw CocoaError(.fileReadCorruptFile) }
-                let ссылка = [границаЗапроса.littleEndian, UInt64(последний + 1).littleEndian].withUnsafeBytes { Data($0) }
-                let заголовок = Data([11]) + ссылка
+                let конверт = Data(части.prefix(последний + 1))
+                let адрес: UInt64
+                let поле: UInt64
+                if блок[0] == 8 {
+                    guard пуста, !ожидается, граница == принятоРанее, принятоРанее > границаЗапроса,
+                          блок[9] < 7, (try? ModelStepJSON.decodeRequest(конверт)) != nil
+                    else { throw CocoaError(.fileReadCorruptFile) }
+                    адрес = принятоРанее
+                    поле = UInt64(блок[9]) | UInt64(конверт.count) << 8
+                } else {
+                    guard let ответ = try? JSONDecoder().decode(ModelStepResponse.self, from: конверт),
+                          проверитьОтвет(ответ) else { throw CocoaError(.fileReadCorruptFile) }
+                    адрес = границаЗапроса
+                    поле = UInt64(конверт.count)
+                }
+                let ссылка = [адрес.littleEndian, поле.littleEndian].withUnsafeBytes { Data($0) }
+                let заголовок = Data([блок[0]]) + ссылка
                 let эталон = заголовок + Data(SHA256.hash(data: цепь + заголовок))
                 guard эталон.starts(with: блок.prefix(край + 1)) else { throw CocoaError(.fileReadCorruptFile) }
                 // Отмена связывает всю оборванную запись с предыдущей цепочкой.
                 цепь = Data(SHA256.hash(data: цепь + блок))
                 конец += 49
                 guard отметка?.конец != конец else { throw CocoaError(.fileReadCorruptFile) }
-                оборванОтвет = true
+                оборванЗаголовок = true
                 continue
             }
             if сумма != блок.suffix(32) {
@@ -936,6 +950,8 @@ struct ОчередьВвода {
                     guard let начало = граница, начало < (1 << 48) - 2 else {
                         throw CocoaError(.fileReadCorruptFile)
                     }
+                    // Подтверждение гостя продолжает проверенную отметку намерения.
+                    if отметка?.конец == конец - 49 { послеОтметки = конец }
                     записи.removeFirst()
                     граница = начало + 2
                     принятоРанее = начало + 2
@@ -952,8 +968,7 @@ struct ОчередьВвода {
             найденныйВызов = срез
         }
         if !части.isEmpty {
-            guard let началоПакета, let отметка, отметка.конец == началоПакета.конец,
-                  отметка.сумма == началоПакета.версия, !ожидается
+            guard let началоПакета, послеОтметки == началоПакета.конец, !ожидается
             else { throw CocoaError(.fileReadCorruptFile) }
             обрывПакета = (началоПакета.версия, Data(SHA256.hash(data: части).prefix(16)))
         }
