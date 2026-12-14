@@ -106,12 +106,13 @@ if [[ $# == 4 ]]; then
         local data chosen compiled
         data=$(/usr/bin/perl -MCompress::Raw::Zlib=crc32 -e '
             read(STDIN,my $d,1536)==1536 or die;
-            my @fields;
+            my (@fields,@inherit);
             for my $i (1,2) {
                 my $c=substr($d,$i*512,512);
+                push @inherit, unpack("V",substr($c,20,4));
                 push @fields, unpack("V2",$c), unpack("V",substr($c,508)), crc32(substr($c,0,508));
             }
-            print "[",join(",",@fields),"]";
+            print "[",join(",",@fields,@inherit),"]";
         ' < "$1")
         chosen=$("$probe" исполнить --определение "$graph" --вход текст <<< "$data" |
             jq -er '."результат"."значение"|fromjson')
@@ -206,28 +207,31 @@ if [[ $# == 4 ]]; then
     publish_pages "$1" "$2" "$3"
     pair="$3/поколения.raw"
     # Гость меняет обе страницы через виртуальные адреса. Входные секторы пусты.
-    for phase in 1 2 4 3; do
-        trial="$3/совместно-$phase.raw"
+    for scenario in 1-1 1-2 1-4 1-3 3-1 3-2 2-3 3-3 4-3 2-4 3-4; do
+        phase=${scenario#*-}
+        trial="$3/совместно-$scenario.raw"
         /usr/bin/perl -MCompress::Raw::Zlib=crc32 -e '
             read(STDIN,my $d,58*512)==58*512 or die;
-            my ($phase,$file)=@ARGV;
+            my ($phase,$file,$mode)=@ARGV;
+            my $inherit=(0,0,2,1,3)[$mode];
             my $common = pack("C*",0..255) x 16;
             my $page = substr($d,40*512,4096);
-            substr($d,32,16)=pack("V4",$phase,0,2,1);
+            substr($d,32,16)=pack("V4",$phase,0,2,$mode);
             substr($d,1024,512)="\0" x 512;
             substr($d,49*512)="\0" x (9*512);
             substr($d,32*512,4096)="\0" x 4096;
             print $d;
             my $old=$page.$common;
-            for ($page,$common) { substr($_,128,1) ^= "\xff"; }
+            substr($page,128,1) ^= "\xff" unless $inherit & 1;
+            substr($common,128,1) ^= "\xff" unless $inherit & 2;
             my $crc=crc32($page);
-            substr($d,49*512,4096)=$page;
-            if ($phase!=1) {
+            substr($d,49*512,4096)=$page unless $inherit & 1;
+            if ($phase!=1 && !($inherit & 1)) {
                 substr($d,57*512,24)="FUMPGC01".pack("Q< V2",0x123456789000,2,$crc);
             }
-            if ($phase>=3) { substr($d,32*512,4096)=$common; }
+            if ($phase>=3 && !($inherit & 2)) { substr($d,32*512,4096)=$common; }
             if ($phase==3) {
-                my $c=pack("V5",2,32,$crc,0,crc32($common))."\0" x 488;
+                my $c=pack("V6",2,32,$crc,0,crc32($common),$inherit)."\0" x 484;
                 substr($d,1024,512)=$c.pack("V",crc32($c));
             }
             open my $f, ">:raw", "$file.expected" or die;
@@ -238,7 +242,7 @@ if [[ $# == 4 ]]; then
             open $f, ">:raw", "$file.cold" or die;
             print {$f} $d or die;
             close $f or die;
-        ' "$phase" "$trial" < "$pair" > "$trial"
+        ' "$phase" "$trial" "${scenario%-*}" < "$pair" > "$trial"
         "$2/vz" --проверить-arm64 "$2/vz-paging-fumos-session.Image" "$trial" --запись |
             cmp <(printf 'FUMA:VZ:PSCI:OFF\n') -
         cmp "$trial" "$trial.expected"
@@ -248,21 +252,23 @@ if [[ $# == 4 ]]; then
             cmp <(printf 'FUMA:VZ:PSCI:OFF\n') -
         cmp "$trial" "$trial.cold"
     done
-    for state in latest old_bad fallback invalid misplaced wrong_sector; do
+    for state in latest old_bad fallback invalid misplaced wrong_sector wrong_mask self; do
         trial="$3/$state.raw"
         cp "$pair" "$trial"
         /usr/bin/perl -e '
             use Compress::Raw::Zlib qw(crc32);
             open my $f, "+<:raw", $ARGV[0] or die;
-            if ($ARGV[1] eq "misplaced" || $ARGV[1] eq "wrong_sector") {
-                seek($f,1024,0) && read($f,my $c,512)==512 or die;
+            if ($ARGV[1] =~ /^(misplaced|wrong_sector|wrong_mask|self)$/) {
+                my $start = $ARGV[1] eq "self" ? 512 : 1024;
+                seek($f,$start,0) && read($f,my $c,512)==512 or die;
                 if ($ARGV[1] eq "misplaced") {
                     seek($f,512,0) or die;
                     print {$f} $c, "\0" x 512 or die;
                 } else {
-                    substr($c,4,4)=pack("V",24);
+                    if ($ARGV[1] eq "wrong_sector") { substr($c,4,4)=pack("V",24); }
+                    else { substr($c,20,4)=pack("V",$start==512 ? 1 : 4); }
                     substr($c,508,4)=pack("V",crc32(substr($c,0,508)));
-                    seek($f,1024,0) or die;
+                    seek($f,$start,0) or die;
                     print {$f} $c or die;
                 }
                 close $f or die;
@@ -281,14 +287,14 @@ if [[ $# == 4 ]]; then
         cp "$trial" "$trial.expected"
         case $state in
             invalid|misplaced) check_root "$trial" 0 ;;
-            fallback|wrong_sector) check_root "$trial" 1 ;;
+            fallback|wrong_sector|wrong_mask) check_root "$trial" 1 ;;
             *) check_root "$trial" 2 ;;
         esac
         if [[ $state == invalid || $state == misplaced ]]; then
             printf 'FUMCAT01' | dd of="$trial.expected" bs=512 seek=4 conv=notrunc 2>/dev/null
         else
             input="$1"
-            if [[ $state != fallback && $state != wrong_sector ]]; then input="$3/возврат.raw"; fi
+            if [[ $state != fallback && $state != wrong_sector && $state != wrong_mask ]]; then input="$3/возврат.raw"; fi
             dd if="$input" of="$trial.expected" bs=512 seek=8 conv=notrunc 2>/dev/null
         fi
         "$2/vz" --проверить-arm64 "$2/vz-paging-fumos-session.Image" "$trial" --запись |

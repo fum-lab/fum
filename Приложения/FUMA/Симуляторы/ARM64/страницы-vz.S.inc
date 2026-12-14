@@ -22,6 +22,9 @@
     .balign 8
 .LsessionAddress:
     .quad 0
+.LsessionInherited:
+    .word 0
+    .balign 8
 .LsessionNextCRC:
     .word 0, 0
 .LsessionAddressError:
@@ -186,6 +189,13 @@
     sub x9, x15, x21
     cmp x9, x12, lsl #9
     b.ne .LpageInvalid
+    ldr w9, [x15, #20]
+    cmp w9, #3
+    b.hi .LpageInvalid
+    cmp w12, #1
+    b.ne 1f
+    cbnz w9, .LpageInvalid
+1:
 #else
     cmp w12, #1
     b.eq 5f
@@ -549,20 +559,41 @@
     adr x10, .Lsector
     ldr w11, [x10, #44]
     cbz w11, 1f
-    cmp w11, #1
-    b.ne .Lfailure
+    cmp w11, #4
+    b.hi .Lfailure
+    mov w3, w11
     ldr w11, [x10, #32]
     cbz w11, .Lfailure
     ldr w11, [x10, #40]
     cbz w11, .Lfailure
     loadPageAddress x12
     mov w13, #2
-2:  ldrb w14, [x12, #128]
+2:  cmp w3, #4
+    b.eq 3f
+    mov w2, #4
+    sub w2, w2, w13
+    cmp w3, w2
+    b.eq 4f
+    cmp w3, #1
+    b.ne 3f
+4:  ldrb w14, [x12, #128]
     eor w14, w14, #255
+.LsessionStore:
     strb w14, [x12, #128]
-    add x12, x12, #page_bytes
+3:  add x12, x12, #page_bytes
     subs w13, w13, #1
     b.ne 2b
+    // Только фактические разрешения MMU определяют набор унаследованных страниц.
+    loadPageAddress x12
+    ubfx x12, x12, #12, #9
+    adr x10, .LpageL3
+    add x10, x10, x12, lsl #3
+    ldp x11, x12, [x10]
+    ubfx x11, x11, #7, #1
+    ubfx x12, x12, #7, #1
+    orr x11, x11, x12, lsl #1
+    adr x10, .LsessionInherited
+    str w11, [x10]
 1:
 #endif
 #ifdef FUMA_PAGE_REUSE
@@ -768,7 +799,14 @@
     ldr w2, [x18, #16]
     add x1, x19, #page_bytes
     bl .LpageFetch
-1:  mov x0, #(page_cache_record + 1)
+1:  ldr w11, .LsessionInherited
+    tbz w11, #0, 2f
+    adr x10, .Lsector
+    ldr w11, [x10, #32]
+    cmp w11, #3
+    b.lo .Lstop
+    b .LsessionSkipFirst
+2:  mov x0, #(page_cache_record + 1)
 #else
 .LpagePublish:
     mov x26, x30
@@ -810,15 +848,19 @@
     ldr w11, [x10, #32]
     cmp w11, #2
     b.eq .Lstop
+.LsessionSkipFirst:
     add x0, x19, #page_bytes
     mov w1, #page_bytes
     bl .Lcrc32Bytes
     adr x10, .LsessionNextCRC
     str w0, [x10, #4]
+    ldr w11, .LsessionInherited
+    tbnz w11, #1, .LsessionSkipCommon
     mov x0, #page_new_sector
     add x1, x19, #page_bytes
     mov w2, #page_bytes
     bl .LpageWrite
+.LsessionSkipCommon:
     adr x10, .Lsector
     ldr w11, [x10, #32]
     cmp w11, #4
@@ -836,6 +878,8 @@
     ldp w11, w12, [x10]
     str w11, [x0, #8]
     str w12, [x0, #16]
+    ldr w11, .LsessionInherited
+    str w11, [x0, #20]
     mov w1, #508
     bl .Lcrc32Bytes
     adr x1, .LpageInput
@@ -854,6 +898,8 @@
 .macro pageCacheLocation dest, base
     mov \dest, #\base
 #ifdef FUMA_SESSION_PAGE
+    ldr w12, [x18, #20]
+    tbnz w12, #0, 1f
     ldr w12, [x18]
     cmp w12, #2
     b.ne 1f
@@ -914,6 +960,32 @@
     cmp x10, #0x25
     b.ne .Lfailure
     and x11, x11, #0x7f
+#ifdef FUMA_SESSION_PAGE
+    cmp x11, #0x4f // Запись в защищённую страницу уровня 3.
+    b.ne 1f
+    mrs x10, ELR_EL1
+    adr x11, .LsessionStore
+    cmp x10, x11
+    b.ne .Lfailure
+    mrs x10, FAR_EL1
+    loadPageAddress x11
+    sub x11, x10, x11
+    cmp x11, #8192
+    b.hs .Lfailure
+    ubfx x10, x10, #12, #9
+    adr x11, .LpageL3
+    add x11, x11, x10, lsl #3
+    ldr x10, [x11]
+    tbz x10, #7, .Lfailure
+    bic x10, x10, #0x80
+    str x10, [x11]
+    dsb ishst
+    tlbi vmalle1is
+    dsb ish
+    isb
+    eret
+1:
+#endif
     cmp x11, #7
     b.ne .Lfailure
     mrs x10, FAR_EL1
@@ -939,6 +1011,7 @@
     add x21, x19, x10, lsl #12
     orr x21, x21, #0x700
     orr x21, x21, #3
+    orr x21, x21, #0x80 // До первой записи допускается только чтение.
     mov x17, x30
     mrs x20, SCTLR_EL1
     dsb sy
@@ -948,7 +1021,10 @@
     bl .LpageReadPublished
     b 2f
 1:  ldr w0, [x18, #4]
-    ldr w2, [x18, #16]
+    ldr w11, [x18, #20]
+    tbz w11, #1, 3f
+    mov w0, #page_old_sector
+3:  ldr w2, [x18, #16]
     add x1, x19, #page_bytes
     bl .LpageFetch
 2:  mov x25, x21
