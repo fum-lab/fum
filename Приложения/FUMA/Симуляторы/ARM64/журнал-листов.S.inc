@@ -403,6 +403,12 @@
     adr x10, .LinputRequest
     // Свободное место после обрыва может быть дальше принятого снимка.
     ldr x11, .LmediaAccepted
+    // Два старших байта — позиция в странице ввода и версия протокола.
+    adr x13, .LmediaInputSlot
+    ldrb w13, [x13]
+    bfi x11, x13, #48, #8
+    mov w13, #0x51
+    bfi x11, x13, #56, #8
     str x11, [x10]
     strh w12, [x10, #10]
     lsr x12, x12, #16
@@ -500,6 +506,12 @@
     str x21, [x10, #16]
     adr x10, .LmediaAccepted
     str x21, [x10]
+    // Переход FUMA только после успешной записи пары и FLUSH.
+    adr x10, .LmediaInputSlot
+    ldrb w11, [x10]
+    adr x12, .LmediaInputNext
+    ldrb w11, [x12, x11]
+    strb w11, [x10]
 #endif
     bl .LdrawSheetSnapshot
     adr x10, .LinputGraphicsContext
@@ -573,6 +585,8 @@
     .balign 8
 .LmediaAdmission:
 #include FUMA_MEDIA_ADMISSION
+.LmediaInputSlot:
+    .byte 0
     .balign 8
 .LmediaNext:
     .quad 0

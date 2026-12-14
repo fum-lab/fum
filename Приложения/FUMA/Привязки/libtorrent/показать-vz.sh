@@ -48,6 +48,17 @@ expected=(0 2 1 1)
 for ((i=0;i<4;i++)); do
     check_decision recovery продолжение-поиска-снимка "[$((i&1)),$(((i>>1)&1))]" "${expected[i]}" '.byte %d\n'
 done >> "$stage/admission.inc"
+compile_decision page позиция-страницы-ввода
+jq -cn '[range(256) | [.] | tojson]' | "$stage/page/граф" | jq -er '.[]' > "$stage/page.swift.values"
+for ((i=0;i<256;i++)); do
+    echo "$(((i+1)%256))"
+    "$probe" исполнить --определение "$operators/позиция-страницы-ввода.json" --вход текст <<< "[$i]" |
+        jq -er '."результат"."значение"' >> "$stage/page.fuma.values"
+done > "$stage/page.expected"
+cmp "$stage/page.expected" "$stage/page.swift.values"
+cmp "$stage/page.expected" "$stage/page.fuma.values"
+echo '.LmediaInputNext:' >> "$stage/admission.inc"
+sed 's/^/.byte /' "$stage/page.fuma.values" >> "$stage/admission.inc"
 scratch=$stage
 output=$stage
 source_dir="$arm"
@@ -90,6 +101,9 @@ for ((i=0;i<8;i++)); do
     data="[$((i&1)),$(((i>>1)&1)),$(((i>>2)&1))]"
     check_decision reserve резерв-редактора "$data" "$((i==0 ? 0 : 67108864))" '    %s,\n' >> "$table"
 done
+echo ']' >> "$table"
+echo 'let следующаяПозицияВвода: [UInt8] = [' >> "$table"
+sed 's/$/,/' "$stage/page.swift.values" >> "$table"
 echo ']' >> "$table"
 compile_decision input восстановить-ввод
 echo '// Сгенерировано из восстановить-ввод.json.' >> "$table"

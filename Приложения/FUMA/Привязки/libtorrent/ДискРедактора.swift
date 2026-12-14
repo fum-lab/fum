@@ -109,9 +109,11 @@ struct ОчередьВвода {
         var хеш = SHA256()
         try перенести(длина, вход, выход, &хеш)
         var лист = Data()
+        var позиция: UInt8 = 0
         for запись in очередь.записи {
             лист.append(запись)
-            if лист.count == 4096 {
+            позиция = следующаяПозицияВвода[Int(позиция)]
+            if позиция == 0 {
                 хеш.update(data: лист)
                 try выход.write(contentsOf: лист)
                 лист.removeAll(keepingCapacity: true)
@@ -347,6 +349,17 @@ struct ОчередьВвода {
     mutating func добавить(_ запись: Data) -> Bool {
         guard сохранить(1, запись) else { return false }
         записи.append(запись)
+        return true
+    }
+
+    // Счётчик относится к текущему подключению, дисковую границу проверяем отдельно.
+    private var позицияГостя: UInt8 = 0
+    mutating func подтвердитьГостя(_ сектор: UInt64, заголовок: UInt64) -> Bool {
+        guard заголовок >> 56 == 0x51 else { return false }
+        let следующая = ожидается && !восстановить ? следующаяПозицияВвода[Int(позицияГостя)] : позицияГостя
+        guard UInt8(truncatingIfNeeded: заголовок >> 48) == следующая,
+              подтвердить(сектор, принято: заголовок & 0x0000_ffff_ffff_ffff) else { return false }
+        позицияГостя = следующая
         return true
     }
 
