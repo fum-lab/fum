@@ -650,6 +650,7 @@
     adr x10, .Lsector
     ldr x11, [x10, #512]
     cbz x11, .LsaveAfterReplay
+.LcopyRequest:
     // Неизменяемая заявка в секторе 20, граф в секторах 21–23.
     adr x9, .Lsector + 20 * 512
     ldr w10, [x9]
@@ -664,12 +665,16 @@
     cmp w10, #255
     b.ne .Lfailure
     adr x0, .Lsector + 21 * 512
-    mov w1, #FUMA_MIRROR_SIZE
+    ldrb w9, [x0, #FUMA_MIRROR_SIZE]
+    cbz w9, 1f
+    bl .LverifyCopySeed
+    b 2f
+1:  mov w1, #FUMA_MIRROR_SIZE
     bl .Lcrc32Bytes
     ldr w9, =FUMA_MIRROR_CRC
     cmp w0, w9
     b.ne .Lfailure
-    ldr w19, .LcodeSector
+2:  ldr w19, .LcodeSector
     cmp w19, #64
     b.lo .Lfailure
     cmp w19, #104
@@ -727,6 +732,7 @@
     mov w1, #508
     bl .Lcrc32Bytes
     str w0, [x24, #508]
+    mrs x21, SCTLR_EL1
     bl .LrestoreIO
     cbnz x26, 3f
     mov x0, x20
@@ -737,7 +743,32 @@
     mov x1, x24
     mov w2, #512
     bl .LpageWrite
-    b .Lstop
+    // Только подтверждённый каталог становится источником следующего шага.
+    bl .LresumeCopies
+    adr x9, .Lsector + 21 * 512
+    ldrb w9, [x9, #FUMA_MIRROR_SIZE]
+    cbz w9, .Lstop
+    mov x0, x22
+    adr x1, .Lsector
+    add x1, x1, x20, lsl #9
+    mov x2, #256
+    bl .LpageCopyChunks
+    adr x9, .LcodeSector
+    str w20, [x9]
+    b .LcopyRequest
+.LresumeCopies:
+    dsb sy
+    msr SCTLR_EL1, x21
+    isb
+    ret
+.LverifyCopySeed:
+    mov x15, x30
+    mov w1, #1536
+    bl .Lcrc32Bytes
+    ldr w9, =FUMA_COPY_SEED_CRC
+    cmp w0, w9
+    b.ne .Lfailure
+    ret x15
 .LplanCopies:
     ldr w9, .LcodeSector
     cbz w9, .Lstop
@@ -745,11 +776,7 @@
     adr x0, .Lsector + 21 * 512
     ldrb w9, [x0, #FUMA_MIRROR_SIZE]
     cbz w9, .Lstop
-    mov w1, #1536
-    bl .Lcrc32Bytes
-    ldr w9, =FUMA_COPY_SEED_CRC
-    cmp w0, w9
-    b.ne .Lfailure
+    bl .LverifyCopySeed
     adr x9, .Lsector + 20 * 512
     mov x10, #64
     bl .LrequireBlank
@@ -793,11 +820,13 @@
     strb w0, [x1, #4]
     mvn w9, w0
     strb w9, [x1, #5]
+    mrs x21, SCTLR_EL1
     bl .LrestoreIO
     mov x0, #20
     mov w2, #512
     bl .LpageWrite
-    b .Lstop
+    bl .LresumeCopies
+    b .LcopyRequest
 .LsaveAfterReplay:
     // Обратный обход вернул указатель к началу цепочки.
     mov w24, #64

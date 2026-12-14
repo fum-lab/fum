@@ -169,17 +169,24 @@ for expected in начало обрыв-начало обрыв-диск дис�
             if [[ $limit -gt 2 ]]; then
                 request_copy "$output/auto-expected.raw" "$limit"
             fi
-            auto_boot диск
-            cmp "$auto" "$output/auto-expected.raw"
             for ((n=3;n<=limit;n++)); do
                 reference_copy "$output/auto-expected.raw" "$n"
-                auto_boot диск
-                cmp "$auto" "$output/auto-expected.raw"
+                if [[ $limit == 7 && $n == 4 ]]; then
+                    cp "$output/auto-expected.raw" "$output/auto-cut.raw"
+                fi
             done
             auto_boot диск
             cmp "$auto" "$output/auto-expected.raw"
+            auto_boot диск
+            cmp "$auto" "$output/auto-expected.raw"
         done
-        echo 'Гость сформировал заявку по свободным страницам и остановился на границе'
+        # После сброса пятой страницы каталог ещё не опубликован.
+        cp "$output/auto-cut.raw" "$auto"
+        dd if="$output/auto-expected.raw" bs=512 skip=88 count=8 2>/dev/null |
+            dd of="$auto" bs=512 seek=88 conv=notrunc 2>/dev/null
+        auto_boot диск
+        cmp "$auto" "$output/auto-expected.raw"
+        echo 'За одну загрузку гость выполнил заявку до границы, включая повтор после обрыва'
     fi
     if [[ $expected == группы-начало ]]; then
         deep="$output/deep.raw"
