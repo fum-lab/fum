@@ -4,7 +4,7 @@ import Virtualization
 // Запускает образ приложения без окна на отдельном диске стенда.
 @main @MainActor
 struct ПроверкаСнимков {
-    enum Сбой: Error { case загрузка, снимок, повтор }
+    enum Сбой: Error { case загрузка, снимок, повтор, контраст }
     static func main() async {
         do { try await проверить() }
         catch { print(error); exit(1) }
@@ -24,6 +24,7 @@ struct ПроверкаСнимков {
         guard try Data(contentsOf: обрыв) == повреждение else { throw Сбой.снимок }
         var прошлыйКадр: Data?
         let ввод = 17
+        var задержки = [UInt64]()
         var записано = 0
         for шаг in 0...ввод {
             // VZ освобождает дескриптор предыдущей машины асинхронно.
@@ -42,6 +43,7 @@ struct ПроверкаСнимков {
             let имя = каталог.appendingPathComponent(String(шаг)).path
             let прервать = [0, 6, 14, 16].contains(шаг)
             let порция = шаг == 16 ? 40 : (шаг < ввод ? 1 : 0)
+            var началоВвода: UInt64?
             var отправлено = 0
             let готов = DispatchSemaphore(value: 0)
             var первый: Data?
@@ -49,12 +51,17 @@ struct ПроверкаСнимков {
             let устройство = ПробаVirtIO.медиа([ресурсы.appendingPathComponent("MacOS/import").path,
                                                   имя + ".mp4", имя + ".raw"]) { _, _, текст in
                 var ответ = Data(repeating: 0, count: 512)
+                if let начало = началоВвода {
+                    задержки.append(DispatchTime.now().uptimeNanoseconds - начало)
+                    началоВвода = nil
+                }
                 if первый == nil { первый = текст }
                 if отправлено < порция {
                     ответ[0] = 1
                     ответ[1] = 2
                     ответ[9] = UInt8(65 + шаг)
                     отправлено += 1
+                    началоВвода = DispatchTime.now().uptimeNanoseconds
                 } else if порция > 0 {
                     if последний == nil {
                         последний = текст
@@ -97,9 +104,22 @@ struct ПроверкаСнимков {
                           после[позиция + 24 + записано] == UInt8(65 + шаг) else { throw Сбой.снимок }
                 }
                 guard после[((2 + записано) * 512)..<32768].allSatisfy({ $0 == 0 }) else { throw Сбой.снимок }
+                if шаг == 0 {
+                    // Первая ячейка A без каретки, которая сама даёт непрозрачные пиксели.
+                    guard последний.count == 1600 * 240 else { throw Сбой.контраст }
+                    let буква = stride(from: 180, to: последний.count, by: 1600).flatMap {
+                        последний[$0..<($0 + 20)]
+                    }
+                    guard буква.contains(255), буква.contains(0),
+                          буква.contains(where: { $0 > 0 && $0 < 255 }) else { throw Сбой.контраст }
+                }
                 прошлыйКадр = последний
             } else if до != после.prefix(32768) { throw Сбой.снимок }
             print("FUMOS", шаг, записано, остановлен, после.count)
         }
+        guard задержки.count == записано else { throw Сбой.повтор }
+        задержки.sort()
+        print("Ввод → маска, нс", записано, "p50", задержки[(записано - 1) / 2],
+              "p95", задержки[(95 * записано - 1) / 100], "max", задержки[записано - 1])
     }
 }
