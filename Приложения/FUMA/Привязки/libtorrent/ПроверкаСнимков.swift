@@ -115,8 +115,10 @@ struct ПроверкаСнимков {
         guard let шаг = Int(CommandLine.arguments[4]), (0...2).contains(шаг) else { throw Сбой.загрузка }
         let доРазрешения = CommandLine.arguments[5] == "1"
         guard let сохранено = Int(CommandLine.arguments[6]), (0...2).contains(сохранено) else { throw Сбой.загрузка }
-        let диск = каталог.appendingPathComponent("live.raw")
-        var очередь = try ОчередьВвода(диск: диск, создать: шаг == 0)
+        let единый = CommandLine.arguments[7] == "1"
+        let диск = каталог.appendingPathComponent(единый ? "live.fumdisk" : "live.raw")
+        let файл = try ДискРедактора(диск, единый: единый)
+        var очередь = try ОчередьВвода(диск: диск, создать: шаг == 0, единый: единый)
         if шаг == 0 {
             for код in "ABC".utf8 {
                 var событие = Data(count: 16)
@@ -125,7 +127,6 @@ struct ПроверкаСнимков {
                 guard очередь.добавить(событие) else { throw Сбой.снимок }
             }
         }
-        let файл = try ДискРедактора(диск)
         let настройки = конфигурация(ресурсы, файл)
         let имя = каталог.appendingPathComponent(String(шаг)).path
         var отправлено = 0
@@ -164,16 +165,16 @@ struct ПроверкаСнимков {
         guard завершено, гость.state == .stopped, отправлено == (шаг == 1 ? 3 - сохранено : 0) else { throw Сбой.повтор }
     }
 
-    static func проверитьОбрывХоста(_ каталог: URL, _ ресурсы: URL, доРазрешения: Bool, потерятьЗаписей: Int, сохранено: Int = 2) throws {
+    static func проверитьОбрывХоста(_ каталог: URL, _ ресурсы: URL, доРазрешения: Bool, потерятьЗаписей: Int, сохранено: Int = 2, единый: Bool = false) throws {
         let стенд = каталог.appendingPathComponent("хост")
         try FileManager.default.createDirectory(at: стенд, withIntermediateDirectories: false)
         defer { try? FileManager.default.removeItem(at: стенд) }
-        let диск = стенд.appendingPathComponent("live.raw")
+        let диск = стенд.appendingPathComponent(единый ? "live.fumdisk" : "live.raw")
         try FileManager.default.copyItem(at: каталог.appendingPathComponent("live.raw"), to: диск)
         for шаг in 0...2 {
             let процесс = Process()
             процесс.executableURL = Bundle.main.executableURL
-            процесс.arguments = ["--хост-vm", стенд.path, ресурсы.path, String(шаг), доРазрешения ? "1" : "0", String(сохранено)]
+            процесс.arguments = ["--хост-vm", стенд.path, ресурсы.path, String(шаг), доРазрешения ? "1" : "0", String(сохранено), единый ? "1" : "0"]
             try процесс.run()
             процесс.waitUntilExit()
             guard процесс.terminationReason == .exit, процесс.terminationStatus == (шаг == 0 ? (доРазрешения ? 72 : 71) : 0)
@@ -189,7 +190,44 @@ struct ПроверкаСнимков {
                 }
             }
             guard данные[((число + 1)*1024)..<((число + 2)*1024)].allSatisfy({ $0 == 0 }),
-                  try ОчередьВвода(диск: диск, создать: false).пуста == (шаг != 0) else { throw Сбой.повтор }
+                  try ОчередьВвода(диск: диск, создать: false, единый: единый).пуста == (шаг != 0) else { throw Сбой.повтор }
+            if единый {
+                guard !FileManager.default.fileExists(atPath: диск.appendingPathExtension("input").path)
+                else { print("Остался отдельный журнал ввода"); throw Сбой.снимок }
+                // Новый inode без расширенных атрибутов и без файлов экспорта.
+                var исходный = stat()
+                guard lstat(диск.path, &исходный) == 0 else { throw Сбой.снимок }
+                try данные.write(to: диск, options: .atomic)
+                try FileManager.default.setAttributes([.posixPermissions: 0o600], ofItemAtPath: диск.path)
+                var атрибут = stat()
+                guard lstat(диск.path, &атрибут) == 0, исходный.st_ino != атрибут.st_ino,
+                      getxattr(диск.path, "org.fum-lab.fumos.input-intent-v1", nil, 0, 0, 0) == -1,
+                      errno == ENOATTR else { throw Сбой.снимок }
+                if шаг == 2 {
+                    let события = (0..<257).map { Data(repeating: UInt8(truncatingIfNeeded: $0), count: 16) }
+                    do {
+                        var одна = try ОчередьВвода(диск: диск, единый: true)
+                        do {
+                            _ = try ОчередьВвода(диск: диск, единый: true)
+                            throw Сбой.повтор
+                        } catch let ошибка as POSIXError where ошибка.code.rawValue == EWOULDBLOCK {}
+                        for событие in события {
+                            guard одна.добавить(событие) else { throw Сбой.снимок }
+                        }
+                    }
+                    var снова = try ОчередьВвода(диск: диск, единый: true)
+                    guard снова.подтвердить(8, принято: 8) else { throw Сбой.повтор }
+                    for (i, событие) in события.enumerated() {
+                        let сектор = UInt64(10 + 2 * i)
+                        guard снова.передать() == событие, снова.подтвердить(сектор, принято: сектор)
+                        else { throw Сбой.повтор }
+                    }
+                    guard снова.пуста else { throw Сбой.повтор }
+                    print("Единый диск, один писатель, 257 событий на стенде адаптера")
+                }
+                print("Единый диск", шаг, число)
+                continue
+            }
             let журнал = try Data(contentsOf: диск.appendingPathExtension("input"))
             if шаг == 0 {
                 let подтверждено = сохранено - (доРазрешения ? 0 : 1)
@@ -222,7 +260,7 @@ struct ПроверкаСнимков {
     }
 
     static func проверить() async throws {
-        if CommandLine.arguments.count == 7 && CommandLine.arguments[1] == "--хост-vm" {
+        if CommandLine.arguments.count == 8 && CommandLine.arguments[1] == "--хост-vm" {
             try await запуститьХост()
             return
         }
@@ -257,6 +295,8 @@ struct ПроверкаСнимков {
         let ресурсы = URL(fileURLWithPath: CommandLine.arguments[2])
         var диск = каталог.appendingPathComponent("live.raw")
         for доРазрешения in [false, true] {
+            try проверитьОбрывХоста(каталог, ресурсы, доРазрешения: доРазрешения,
+                                    потерятьЗаписей: 0, единый: true)
             try проверитьОбрывХоста(каталог, ресурсы, доРазрешения: доРазрешения,
                                     потерятьЗаписей: 2, сохранено: доРазрешения ? 0 : 1)
             for потерятьЗаписей in 0...2 {

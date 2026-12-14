@@ -28,7 +28,21 @@ final class ДискРедактора {
         throw CocoaError(.fileReadCorruptFile)
     }
 
-    init(_ путь: URL) throws {
+    // Для нового образа FUMOS раздел ввода начинается после резерва листов.
+    static var разделВвода: UInt64 { 4096 + выдачаРедактора[1] }
+    private static let формат = Data("FUMOSIN1".utf8)
+
+    static func опора(_ файл: FileHandle) throws -> Data {
+        try файл.seek(toOffset: разделВвода)
+        guard let страница = try файл.read(upToCount: 4096), страница.count == 4096,
+              страница.prefix(8) == формат,
+              Data(SHA256.hash(data: страница.prefix(4064))) == страница.suffix(32)
+        else { throw CocoaError(.fileReadCorruptFile) }
+        return Data(страница.suffix(32))
+    }
+
+    init(_ путь: URL, единый: Bool = false) throws {
+        guard единый == (путь.pathExtension == "fumdisk") else { throw CocoaError(.fileReadCorruptFile) }
         let номер = open(путь.path, O_RDWR | O_CLOEXEC | O_NOFOLLOW | O_EXLOCK | O_NONBLOCK)
         guard номер >= 0 else { throw POSIXError(POSIXErrorCode(rawValue: errno) ?? .EIO) }
         let файл = FileHandle(fileDescriptor: номер, closeOnDealloc: true)
@@ -36,7 +50,22 @@ final class ДискРедактора {
         guard fstat(номер, &сведения) == 0, сведения.st_mode & S_IFMT == S_IFREG,
               сведения.st_nlink == 1, сведения.st_size >= 4096, сведения.st_size % 4096 == 0
         else { throw CocoaError(.fileReadCorruptFile) }
-        let размер = UInt64(сведения.st_size)
+        var размер = UInt64(сведения.st_size)
+        if единый {
+            guard !FileManager.default.fileExists(atPath: путь.appendingPathExtension("input").path)
+            else { throw CocoaError(.fileReadCorruptFile) }
+            if размер == 4096 {
+                var страница = Self.формат + Data(UUID().uuidString.utf8)
+                страница.count = 4064
+                страница.append(contentsOf: SHA256.hash(data: страница))
+                try файл.seek(toOffset: Self.разделВвода)
+                try файл.write(contentsOf: страница)
+                try файл.truncate(atOffset: Self.разделВвода + 8192)
+                try файл.synchronize()
+            }
+            _ = try Self.опора(файл)
+            размер = Self.разделВвода
+        }
         let предел = try Self.границаЧтения(файл, размер)
         let длина = min(Int(размер), 8192)
         try файл.seek(toOffset: размер - UInt64(длина))
@@ -59,7 +88,7 @@ final class ДискРедактора {
         if конец.contains(where: { $0 != 0 }) { индекс |= 4 }
         let итог = размер + выдачаРедактора[индекс]
         guard итог <= Int64.max else { throw CocoaError(.fileReadTooLarge) }
-        if итог > размер {
+        if !единый && итог > размер {
             try файл.truncate(atOffset: итог)
             try файл.synchronize()
         }
@@ -81,6 +110,8 @@ struct ОчередьВвода {
     var пуста: Bool { записи.isEmpty }
 
     private var журнал: FileHandle?
+    private var смещение: UInt64 = 0
+    private var владелец: FileHandle?
     private var цепь = Data()
     private var основа = Data()
     private var началоРешения = Data()
@@ -282,29 +313,50 @@ struct ОчередьВвода {
         return (конец, Data(блок.suffix(32)))
     }
 
-    init(диск: URL, создать: Bool = true) throws {
+    init(диск: URL, создать: Bool = true, единый: Bool = false) throws {
+        guard единый == (диск.pathExtension == "fumdisk") else { throw CocoaError(.fileReadCorruptFile) }
         var образ = stat()
         guard lstat(диск.path, &образ) == 0, образ.st_mode & S_IFMT == S_IFREG else {
             throw CocoaError(.fileReadCorruptFile)
         }
         основа = Data("FUMQ1/\(образ.st_dev)/\(образ.st_ino)/\(образ.st_birthtimespec.tv_sec)/\(образ.st_birthtimespec.tv_nsec)".utf8)
         цепь = основа
-        let путь = диск.appendingPathExtension("input")
-        let fd = open(путь.path, O_RDWR | (создать ? O_CREAT : 0) | O_NOFOLLOW | O_EXLOCK | O_NONBLOCK | O_CLOEXEC, 0o600)
+        if единый {
+            // VZ самостоятельно блокирует образ. Писатель очереди занимает каталог сеанса.
+            let каталог = open(диск.deletingLastPathComponent().path, O_RDONLY | O_DIRECTORY | O_NOFOLLOW | O_EXLOCK | O_NONBLOCK | O_CLOEXEC)
+            guard каталог >= 0 else { throw POSIXError(POSIXErrorCode(rawValue: errno) ?? .EIO) }
+            владелец = FileHandle(fileDescriptor: каталог, closeOnDealloc: true)
+        }
+        let путь = единый ? диск : диск.appendingPathExtension("input")
+        let fd = open(путь.path, O_RDWR | (создать && !единый ? O_CREAT : 0) | O_NOFOLLOW | (единый ? 0 : O_EXLOCK) | O_NONBLOCK | O_CLOEXEC, 0o600)
         guard fd >= 0 else { throw POSIXError(POSIXErrorCode(rawValue: errno) ?? .EIO) }
         let файл = FileHandle(fileDescriptor: fd, closeOnDealloc: true)
         var сведения = stat()
         guard fstat(fd, &сведения) == 0, сведения.st_mode & S_IFMT == S_IFREG,
               сведения.st_nlink == 1, сведения.st_uid == geteuid(), сведения.st_mode & 0o077 == 0
         else { throw CocoaError(.fileReadCorruptFile) }
+        if единый {
+            основа = try ДискРедактора.опора(файл)
+            цепь = основа
+            смещение = try файл.offset()
+        }
         let отметка = try Self.прочитатьОтметку(fd)
-        guard (отметка?.конец ?? 0) <= UInt64(сведения.st_size) else {
+        guard (отметка?.конец ?? 0) <= UInt64(сведения.st_size) - смещение else {
             throw CocoaError(.fileReadCorruptFile)
         }
         var конец: UInt64 = 0
         var намерение: Data?
         while let блок = try файл.read(upToCount: 49), !блок.isEmpty {
+            if единый && блок.first == 0 {
+                let остаток = UInt64(сведения.st_size) - смещение - конец
+                guard остаток <= 4096, блок.allSatisfy({ $0 == 0 }),
+                      (try файл.readToEnd() ?? Data()).allSatisfy({ $0 == 0 }),
+                      (отметка?.конец ?? 0) <= конец else { throw CocoaError(.fileReadCorruptFile) }
+                try файл.seek(toOffset: смещение + конец)
+                break
+            }
             if блок.count < 49 {
+                guard !единый else { throw CocoaError(.fileReadCorruptFile) }
                 // Префикс сам по себе не разрешает повтор или снятие события.
                 guard ожидается, блок[0] == 4 || (блок[0] == 3 && записи.count > 1)
                 else { throw CocoaError(.fileReadCorruptFile) }
@@ -378,7 +430,7 @@ struct ОчередьВвода {
         guard !сбой, данные.count == 16 else { return false }
         guard let журнал else { return true }
         do {
-            if тип == 3 && записи.count == 1 {
+            if смещение == 0 && тип == 3 && записи.count == 1 {
                 // Гость уже подтвердил последнюю запись. Старый полный журнал
                 // при обрыве между снятием отметки и очисткой допускает сверку.
                 if fremovexattr(журнал.fileDescriptor, Self.отметка, 0) != 0 && errno != ENOATTR && errno != ENOTSUP {
@@ -399,6 +451,14 @@ struct ОчередьВвода {
                     пакет.append(цепь)
                 }
                 if тип == 2 { естьОпора = true }
+                if смещение != 0 {
+                    let позиция = try журнал.offset()
+                    let конец = позиция + UInt64(пакет.count)
+                    if (позиция + 4095) / 4096 < (конец + 4095) / 4096 {
+                        try журнал.truncate(atOffset: (конец + 4095) / 4096 * 4096)
+                        try журнал.seek(toOffset: позиция)
+                    }
+                }
                 try журнал.write(contentsOf: пакет.dropFirst(началоРешения.count))
                 if !началоРешения.isEmpty {
                     try журнал.synchronize()
@@ -406,7 +466,7 @@ struct ОчередьВвода {
                 }
             }
             if тип == 2 {
-                let конец = try журнал.offset()
+                let конец = try журнал.offset() - смещение
                 let блок = withUnsafeBytes(of: конец.littleEndian) { Data($0) } + цепь
                 let код = блок.withUnsafeBytes {
                     fsetxattr(журнал.fileDescriptor, Self.отметка, $0.baseAddress, $0.count, 0, 0)
@@ -500,6 +560,10 @@ struct ОчередьВвода {
     }
 
     mutating func передать() -> Data? {
+        if смещение != 0, let граница, граница + 2 > ДискРедактора.разделВвода / 512 {
+            сбой = true
+            return nil
+        }
         guard let граница, !ожидается, let запись = записи.first else { return nil }
         guard записатьНамерение(граница) else { return nil }
         ожидается = true
