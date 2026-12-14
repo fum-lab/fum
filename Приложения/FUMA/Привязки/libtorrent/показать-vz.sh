@@ -140,10 +140,11 @@ mkdir "$stage/canvas"
 # Вставляем только результат проверенного графа, без повторного чтения исходника.
 compile_decision registers регистровый-переход-листа
 "$stage/registers/граф" "$stage/registers.fuma" регистры < "$graphs/transition.s" > "$stage/transition.s"
-cp "$graphs/transition.bin" "$stage/"
+compile_decision words допуск-слова-arm64
+"$stage/words/граф" "$stage/words.fuma" ввод < "$graphs/transition.bin" > "$stage/transition.bin"
+"$stage/words/граф" "$stage/words.fuma" холст < "$graphs/canvas/transition.bin" > "$stage/canvas/transition.bin"
 xcrun swiftc -parse-as-library -swift-version 6 -warnings-as-errors -D FUMA_MEDIA_EDITOR "$arm/ПодготовкаШрифта.swift" -o "$stage/font"
 "$stage/font" "$repo/Приложения/FUMA/Операторы/Шрифт/Ресурсы/Canada1500-Regular.ttf" "$stage/font.bin"
-cp "$graphs/canvas/transition.bin" "$stage/canvas/"
 cp "$graphs/seed.raw" "$app/Contents/Resources/seed.raw"
 case ${FUMA_MEDIA_CRC:-auto} in
     auto) crc_flag=-DFUMA_MEDIA_CRC_AUTO ;;
