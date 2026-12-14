@@ -22,6 +22,18 @@
     .balign 8
 .LsessionAddress:
     .quad 0
+// В прежних каталогах до 33 страниц карта находится по смещению 160.
+// При 34 страницах это поле занимает последняя CRC.
+.macro sessionMaskAddress dst, base, count
+    add \dst, \base, #160
+    cmp \count, #34
+    b.ne 9f
+    add \dst, \dst, #4
+9:
+.endm
+.LsessionOwners: .space 34 * 8, 0
+.LsessionFrames: .word 2
+.LsessionReload: .word 0
 .LsessionPages: .word 2
 .LsessionInherited:
     .word 0
@@ -269,14 +281,15 @@
     b.ne .LsessionBadAddress
 3:  adr x13, .LsessionAddress
     str x12, [x13]
-    // Ноль обозначает старый каталог пары. Биты по смещению 160 выбирают второй банк.
+    // Ноль обозначает старый каталог пары. Биты карты выбирают второй банк.
     ldr w15, [x18, #32]
     cbz w15, 5f
     cmp w15, #2
     b.lo .LsessionBadAddress
     cmp w15, #34
     b.hi .LsessionBadAddress
-    ldr w14, [x18, #160]
+    sessionMaskAddress x13, x18, w15
+    ldr w14, [x13]
     cbz w14, 6f
     ldr w13, [x18]
     cmp w13, #2
@@ -322,12 +335,21 @@
     add x9, x23, x9
     cmp x9, #34
     b.ls 5f
-    mov w23, w9
+    adr x10, .Lsector
+    ldr w11, [x10, #32]
+    ldr w12, [x10, #44]
+    orr w11, w11, w12
+    cbnz w11, 6f
+    mov w9, #34
+5:  sub w11, w9, w23
+    adr x10, .LsessionFrames
+    str w11, [x10]
+    b 7f
+6:  mov w23, w9
     mov w0, #34
     adr x10, .LsessionRAMError
     b .LsessionReject
-5:
-    adds x9, x19, x9, lsl #12
+7:  adds x9, x19, x9, lsl #12
     adr x10, .LsessionTableLimit
     str x9, [x10]
 #else
@@ -593,9 +615,22 @@
     ldr w12, [x12, x11, lsl #2]
     cmp w0, w12
     b.ne .Lfailure
+    ldr w12, .LsessionReload
+    cbnz w12, .LsessionTailReady
     mov x0, x16
     cmp x11, #2
     b.hi .LsessionTailNext
+    // При переполнении банка последняя страница уже вытеснена. Читаем снова.
+    ldr w11, .LsessionPages
+    ldr w12, .LsessionFrames
+    cmp w11, w12
+    b.ls .LsessionTailReady
+    adr x12, .LsessionReload
+    mov w13, #1
+    str w13, [x12]
+    loadPageAddress x0
+    add x0, x0, x11, lsl #12
+    b .LsessionTailNext
 .LsessionTailReady:
     adr x10, .Lsector
     ldr w11, [x10, #40]
@@ -603,6 +638,8 @@
     cinc w12, wzr, ne
     ldr w11, .LsessionPages
     sub w11, w11, #1
+    add w12, w12, w11
+    ldr w11, .LsessionReload
     add w12, w12, w11
     ldr w11, .LpageFaultCount
     cmp w11, w12
@@ -741,7 +778,10 @@
     b.hi 2f
     cbz w11, 1f
 2:  mov x0, #page_second_sector
-    add x1, x19, x12, lsl #12
+    adr x1, .LsessionSlots
+    ldr x1, [x1, x12, lsl #3]
+    ldr x1, [x1]
+    and x1, x1, #-4096
     mov w2, #page_bytes
     bl .LpageWrite
 1:
@@ -976,10 +1016,11 @@
     sub w12, w22, #2
     mov w13, #1
     lsl w13, w13, w12
-    ldr w14, [x10, #160]
-    orr w14, w14, w13
-    str w14, [x10, #160]
     ldr w11, .LsessionPages
+    sessionMaskAddress x12, x10, w11
+    ldr w14, [x12]
+    orr w14, w14, w13
+    str w14, [x12]
     add x11, x11, x22
     mov x0, #(58 - 4 * page_sectors)
     add x0, x0, x11, lsl #3
@@ -1134,10 +1175,37 @@
     adr x12, .LpageFaultCount
     ldr w13, [x12]
     add w13, w13, #1
+    ldr w14, .LsessionReload
+    add w15, w15, w14
     cmp w13, w15
     b.hi .Lfailure
     str w13, [x12]
-    add x21, x19, x10, lsl #12
+    // Пара сеанса закреплена. Остальные страницы делят свободные кадры.
+    mov x14, x10
+    cmp x10, #2
+    b.lo .LsessionFrameReady
+    ldr w15, .LsessionFrames
+    sub x15, x15, #2
+    sub x14, x10, #2
+    udiv x13, x14, x15
+    msub x14, x13, x15, x14
+    add x14, x14, #2
+    adr x12, .LsessionOwners
+    ldr x13, [x12, x14, lsl #3]
+    cbz x13, .LsessionClaim
+    ldr x15, [x13]
+    tbz x15, #7, .Lfailure // Изменённую страницу нельзя потерять.
+    str xzr, [x13]
+    dsb ishst
+    tlbi vmalle1is
+    dsb ish
+    isb
+.LsessionClaim:
+    adr x13, .LsessionSlots
+    ldr x13, [x13, x10, lsl #3]
+    str x13, [x12, x14, lsl #3]
+.LsessionFrameReady:
+    add x21, x19, x14, lsl #12
     orr x21, x21, #0x700
     orr x21, x21, #3
     orr x21, x21, #0x80 // До первой записи допускается только чтение.
@@ -1148,13 +1216,15 @@
     isb
     cmp x10, #2
     b.lo 4f
-    add x1, x19, x10, lsl #12
+    and x1, x21, #-4096
     add x2, x18, #28
     ldr w2, [x2, x10, lsl #2]
     // После двух поколений, с сектора 58 для индекса 2.
     mov x0, #(58 - 2 * page_sectors)
     add x0, x0, x10, lsl #3
-    ldr w12, [x18, #160]
+    ldr w13, .LsessionPages
+    sessionMaskAddress x12, x18, w13
+    ldr w12, [x12]
     sub w13, w10, #2
     lsr w12, w12, w13
     tbz w12, #0, 5f

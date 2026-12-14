@@ -160,7 +160,7 @@ for layout in 8000000000:4 80001ff000:5 803ffff000:6 fffffff000:7; do
 done
 if [[ $# == 4 ]]; then
     # Последние две страницы перед границей 1 ТиБ и продолжение за ней.
-    for count in 3 8 27 28; do
+    for count in 3 8 27 28 34; do
         start=$((16#ffffffe000 / 4096))
         need=$(table_budget "$start" "$((start+count-1))" 7)
         trial="$3/диапазон-$count.raw"
@@ -169,7 +169,7 @@ if [[ $# == 4 ]]; then
             local $/; my $d=<STDIN>;
             $d .= "\0" x (9*512);
             substr($d,48,4)=pack("V",$ARGV[1]);
-            substr($d,40,4)=pack("V",1) if $ARGV[0]==27;
+            substr($d,40,4)=pack("V",1) if $ARGV[0]>=27;
             substr($d,544,4)=pack("V",$ARGV[0]);
             for my $i (2..$ARGV[0]-1) {
                 my $p=pack("V",$i) x 1024;
@@ -181,12 +181,17 @@ if [[ $# == 4 ]]; then
         ' "$count" "$need" < "$trial" > "$trial.in"
         cp "$trial.in" "$trial.expected"
         cp "$trial.in" "$trial"
+        dd if="$1" of="$trial.expected" bs=512 seek=8 conv=notrunc 2>/dev/null
+        tail -c 4096 "$trial.in" | dd of="$trial.expected" bs=512 seek=16 conv=notrunc 2>/dev/null
         if [[ $count == 28 ]]; then
+            # До поддержки выгрузки изменённой страницы запрещаем запись сверх банка.
+            printf '\003' | dd of="$trial" bs=1 seek=32 conv=notrunc 2>/dev/null
+            cp "$trial" "$trial.reject"
             /usr/bin/perl -e 'print "FUMRAM01",pack("V2",35,34)' |
-                dd of="$trial.expected" bs=512 seek=4 conv=notrunc 2>/dev/null
-        else
-            dd if="$1" of="$trial.expected" bs=512 seek=8 conv=notrunc 2>/dev/null
-            tail -c 4096 "$trial.in" | dd of="$trial.expected" bs=512 seek=16 conv=notrunc 2>/dev/null
+                dd of="$trial.reject" bs=512 seek=4 conv=notrunc 2>/dev/null
+            "$2/vz" --проверить-arm64 "$2/vz-paging-fumos-session.Image" "$trial" --запись |
+                cmp <(printf 'FUMA:VZ:PSCI:OFF\n') -
+            cmp "$trial" "$trial.reject"
         fi
         if [[ $count == 8 ]]; then
             cp "$trial.in" "$trial.bad"

@@ -60,7 +60,7 @@
     // таблиц для соседних виртуальных страниц.
 #ifdef FUMA_SESSION_PAGE
     // За кадрами данных следует проверенный диапазон таблиц.
-    ldr w8, .LsessionPages
+    ldr w8, .LsessionFrames
     add x3, x19, x8, lsl #12
     ldr x6, .LsessionTableLimit
     mov x5, x3
