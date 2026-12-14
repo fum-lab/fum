@@ -98,6 +98,9 @@
 #endif
 #ifdef FUMA_VZ_EVALUATOR_SUITE
 .LevaluateSuite:
+#ifdef FUMA_CYCLE_GRAPH
+#include "цикл-выпуска.S.inc"
+#else
     bl .LprepareEvaluator
     adrp x19, .Lcases
     add x19, x19, :lo12:.Lcases
@@ -135,6 +138,7 @@
     .balign 8
 .Lcases:
 #include FUMA_GUEST_CASES
+#endif
     .text
 #endif
 

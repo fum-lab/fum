@@ -1,0 +1,38 @@
+#!/bin/bash
+set -euo pipefail
+umask 077
+source_dir=$(cd "$(dirname "$0")" && pwd -P)
+repo=$(cd "$source_dir/../../../.." && pwd -P)
+output=$(mktemp -d "${1:?Каталог сборки}/cycle.XXXXXXXX")
+echo "$output"
+llvm_bin=${FUMA_LLVM_BIN:-/opt/homebrew/opt/llvm/bin}
+graph="$repo/fuma/packages/обратная-связь/выпустить-сумму-arm64.fuma"
+# Общие команды сборки исполнителя и линковки берём из того же профиля VZ.
+profile="$source_dir/проверить.sh"
+sed -n '/^    --vz-интерпретатор|/,/^        if .*--vz-интерпретатор-эталоны.*then/p' "$profile" |
+    sed '1,2d; /build_vz$/d; /build_probe$/d; $d' > "$output/core.sh"
+grep -q 'vz-evaluator-core.o' "$output/core.sh"
+source "$output/core.sh"
+sed -n '/^        elf=.*vz-evaluator.elf/,/^        truncate -s .*image_size/p' "$profile" > "$output/link.sh"
+grep -q 'truncate -s' "$output/link.sh"
+xcrun swiftc -parse-as-library -swift-version 6 -strict-concurrency=complete -warnings-as-errors \
+    "$source_dir/../VZ/Машина.swift" -o "$output/vz"
+codesign --sign - --entitlements "$source_dir/../vz.plist" "$output/vz"
+for expected in 10 11; do
+    "$llvm_bin/clang" --target=aarch64-none-elf -I "$shared/ARM64" -I "$source_dir" \
+        "${guest_args[@]}" -DFUMA_VZ_EVALUATOR_SUITE "-DFUMA_CYCLE_GRAPH=\"$graph\"" \
+        -DFUMA_CYCLE_EXPECTED="$expected" -c "$source_dir/загрузка.S" -o "$output/vz-evaluator-boot.o"
+    source "$output/link.sh"
+    mv "$image" "$output/$expected.Image"
+    status=0
+    "$output/vz" --проверить-arm64 "$output/$expected.Image" > "$output/$expected.out" 2> "$output/$expected.err" || status=$?
+    if [[ $expected == 10 ]]; then
+        [[ $status == 0 ]]
+        printf 'FUMA:VZ:PSCI:OFF\n' | cmp - "$output/$expected.out"
+        echo 'A(3)=5, B(5)=10, A(7)=9'
+    else
+        [[ $status == 4 && ! -s "$output/$expected.out" ]]
+        printf 'FUMA:VZ:TIMEOUT\n' | cmp - "$output/$expected.err"
+        echo 'Контроль B(5)=11 не прошёл'
+    fi
+done
