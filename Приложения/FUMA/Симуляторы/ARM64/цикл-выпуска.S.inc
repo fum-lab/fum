@@ -165,30 +165,50 @@
     adrp x19, .LversionA
     add x19, x19, :lo12:.LversionA
     mov x20, x19
+    adr x25, .LrootGrant
+    adrp x26, .LinitialGrant
+    add x26, x26, :lo12:.LinitialGrant
 #ifdef FUMA_SKIP_PAGE
     mov w8, #67
-    bl .LsplitPages
+    bl .Ldelegate
     cbnz w0, .Lfailure
     mov w8, #63
-    bl .LsplitPages
-    cmp w0, #3
-    b.ne .Lfailure
 #else
     mov w8, #64
-    bl .LsplitPages
 #endif
-    // Две исходные функции и запрошенная цепочка должны поместиться.
+    bl .Ldelegate
     cmp w0, #2
     b.lo .Lfailure
-    add w9, w0, w21
-    cmp w9, #((.LversionsEnd - .LversionA) / 4096)
+    add x25, x26, #8
+    add x26, x26, #16
+#ifdef FUMA_SKIP_PAGE
+    // 64 помещается в корне, но превышает выданные 63 страницы.
+    mov w8, #64
+    bl .Ldelegate
+    cbnz w0, .Lfailure
+    ldp x9, x10, [x26]
+    orr x9, x9, x10
+    cbnz x9, .Lfailure
+#endif
+    mov w8, #32
+    bl .Ldelegate
+    cbz w0, .Lfailure
+#ifdef FUMA_SKIP_PAGE
+    cmp w0, #31
     b.ne .Lfailure
-    lsl w10, w0, #12
-    lsl w9, w9, #12
-    adrp x25, .LinitialGrant
-    add x25, x25, :lo12:.LinitialGrant
-    stp wzr, w10, [x25]
-    stp w10, w9, [x25, #8]
+    // Вложенные области [3,34) и [34,66) в страницах.
+    mov x25, x26
+    add x20, x19, #34, lsl #12
+    bl .LvalidateDestination
+    cmp w0, #1
+    b.ne .Lfailure
+    add x25, x26, #8
+    add x20, x19, #33, lsl #12
+    bl .LvalidateDestination
+    cmp w0, #1
+    b.ne .Lfailure
+#endif
+    sub x25, x26, #16
 #ifdef FUMA_SKIP_PAGE
     // Один контрольный образ проверяет обе границы и внутреннее смещение.
     sub x20, x19, #4096
@@ -253,8 +273,8 @@
     cmp w0, #9
     b.ne .Lfailure
     // Предыдущая функция на единице определяет программу следующей страницы.
-    adrp x25, .LchainGrant
-    add x25, x25, :lo12:.LchainGrant
+    adrp x25, .LgenerationGrants
+    add x25, x25, :lo12:.LgenerationGrants
     ldr w9, [x25]
     add x20, x19, x9
     mov w21, wzr
@@ -279,6 +299,7 @@
     cbz w26, .LnextVersion
     mov w26, #32
 .LrestoreCode:
+    bl .LselectGrant
     adr x10, .Lsector
     add x10, x10, x24, lsl #4
     ldp x3, x11, [x10]
@@ -302,6 +323,7 @@
     b.eq .LreplayVersion
 #endif
 .LnextVersion:
+    bl .LselectGrant
     cmp w21, w24
     b.ne .Lfailure
     bl .LpublishVersion
@@ -846,17 +868,50 @@
 #else
     b .Lfailure
 #endif
-// Вход w8 — запрос цепочки, выход w0 — граница, w21 — исходный запрос.
+// Выбор по номеру версии, независимо от запрошенного адреса.
+.LselectGrant:
+    cmp w24, #64
+    b.hs .Lfailure
+    adrp x25, .LgenerationGrants
+    add x25, x25, :lo12:.LgenerationGrants
+    lsr w9, w24, #5
+    add x25, x25, x9, lsl #3
+    ret
+
+.balign 8
+.LrootGrant: .word 0, (.LversionsEnd - .LversionA)
+// x25 — родитель, x26 — два новых дескриптора, w8 — размер хвоста.
+.Ldelegate:
+    stp x8, x30, [sp, #-16]!
+    bl .LsplitPages
+    ldp x8, x30, [sp], #16
+    cbz w0, 1f
+    cbz w8, .Lfailure
+    ldp w9, w10, [x25]
+    add x11, x9, x0, lsl #12
+    cmp x11, x10
+    b.hs .Lfailure
+    add x12, x11, x8, lsl #12
+    cmp x12, x10
+    b.ne .Lfailure
+    ldp x12, x13, [x26]
+    orr x12, x12, x13
+    cbnz x12, .Lfailure
+    stp w9, w11, [x26]
+    stp w11, w10, [x26, #8]
+1:  ret
+
 .LsplitPages:
     str x30, [sp, #-32]!
-    mov w21, w8
     add x2, sp, #31
     mov w9, #93
     strb w9, [x2]
     bl .LformatAt
     mov w9, #44
     strb w9, [x2, #-1]!
-    mov x8, #((.LversionsEnd - .LversionA) / 4096)
+    ldp w8, w9, [x25]
+    sub w8, w9, w8
+    lsr w8, w8, #12
     bl .LformatAt
     mov w9, #91
     strb w9, [x2, #-1]!
@@ -943,6 +998,7 @@
 .balign 8
 .LinitialGrant: .space 8
 .LchainGrant: .space 8
+.LgenerationGrants: .space 16
 .balign 4096
 .LversionA:
     .space 66 * 4096
