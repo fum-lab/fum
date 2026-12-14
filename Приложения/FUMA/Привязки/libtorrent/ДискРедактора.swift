@@ -88,7 +88,133 @@ struct ОчередьВвода {
 
     init() {}
 
-    // Журнал транспорта принадлежит одному образу и одному процессу.
+    // Снимок остановленной VM. Последняя страница связывает диск и очередь.
+    static func сохранитьОбраз(остановленныйДиск диск: URL, в цель: URL) throws {
+        let номер = open(диск.path, O_RDONLY | O_CLOEXEC | O_NOFOLLOW | O_EXLOCK | O_NONBLOCK)
+        guard номер >= 0 else { throw POSIXError(POSIXErrorCode(rawValue: errno) ?? .EIO) }
+        let вход = FileHandle(fileDescriptor: номер, closeOnDealloc: true)
+        let очередь = try ОчередьВвода(диск: диск, создать: false)
+        defer { withExtendedLifetime(очередь) {} }
+        let длина = try вход.seekToEnd()
+        guard длина > 0, длина % 4096 == 0, очередь.началоПодтверждения == 0 else {
+            throw CocoaError(.fileReadCorruptFile)
+        }
+        try вход.seek(toOffset: 0)
+        let путь = цель.deletingLastPathComponent().appendingPathComponent(".fum-" + UUID().uuidString)
+        let fd = open(путь.path, O_WRONLY | O_CREAT | O_EXCL | O_CLOEXEC, 0o600)
+        guard fd >= 0 else { throw POSIXError(POSIXErrorCode(rawValue: errno) ?? .EIO) }
+        let выход = FileHandle(fileDescriptor: fd, closeOnDealloc: true)
+        var готов = false
+        defer { if !готов { unlink(путь.path) } }
+        var хеш = SHA256()
+        try перенести(длина, вход, выход, &хеш)
+        var лист = Data()
+        for запись in очередь.записи {
+            лист.append(запись)
+            if лист.count == 4096 {
+                хеш.update(data: лист)
+                try выход.write(contentsOf: лист)
+                лист.removeAll(keepingCapacity: true)
+            }
+        }
+        if !лист.isEmpty {
+            лист.count = 4096
+            хеш.update(data: лист)
+            try выход.write(contentsOf: лист)
+        }
+        let сектор = очередь.ожидается ? очередь.граница ?? 0 : 0
+        let принято = очередь.ожидается ? очередь.принятоРанее : 0
+        var корень = Data("FUMOSQ01".utf8)
+        for число in [длина, UInt64(очередь.записи.count), сектор, принято] {
+            корень.append(withUnsafeBytes(of: число.littleEndian) { Data($0) })
+        }
+        корень.count = 4096 - 32
+        хеш.update(data: корень)
+        корень.append(contentsOf: хеш.finalize())
+        try выход.write(contentsOf: корень)
+        try выход.synchronize()
+        try выход.close()
+        if renamex_np(путь.path, цель.path, UInt32(RENAME_EXCL)) != 0 {
+            throw POSIXError(POSIXErrorCode(rawValue: errno) ?? .EIO)
+        }
+        готов = true
+    }
+
+    private static func перенести(_ размер: UInt64, _ вход: FileHandle, _ выход: FileHandle,
+                                  _ хеш: inout SHA256) throws {
+        let нули = [UInt8](repeating: 0, count: 4096)
+        var осталось = размер
+        while осталось > 0 {
+            let объём = Int(min(осталось, 1 << 20))
+            guard let блок = try вход.read(upToCount: объём), блок.count == объём else {
+                throw CocoaError(.fileReadCorruptFile)
+            }
+            хеш.update(data: блок)
+            // Хеш покрывает и нулевые страницы. На SSD пишем только непустые серии.
+            var начало: Int?
+            for i in stride(from: 0, through: объём, by: 4096) {
+                let пусто = i == объём || блок.withUnsafeBytes {
+                    memcmp($0.baseAddress!.advanced(by: i), нули, 4096) == 0
+                }
+                if пусто, let от = начало {
+                    try выход.seek(toOffset: размер - осталось + UInt64(от))
+                    try выход.write(contentsOf: блок[от..<i])
+                    начало = nil
+                } else if !пусто && начало == nil {
+                    начало = i
+                }
+            }
+            осталось -= UInt64(объём)
+        }
+        try выход.truncate(atOffset: размер)
+        try выход.seek(toOffset: размер)
+    }
+
+    static func восстановитьОбраз(_ образ: URL, каталог: URL) throws -> URL {
+        let вход = try FileHandle(forReadingFrom: образ)
+        let размер = try вход.seekToEnd()
+        let ошибка = CocoaError(.fileReadCorruptFile)
+        guard размер >= 8192, размер % 4096 == 0 else { throw ошибка }
+        try вход.seek(toOffset: размер - 4096)
+        guard let корень = try вход.read(upToCount: 4096), корень.count == 4096,
+              корень.prefix(8) == Data("FUMOSQ01".utf8),
+              корень[40..<4064].allSatisfy({ $0 == 0 }) else { throw ошибка }
+        func поле(_ i: Int) -> UInt64 {
+            корень.withUnsafeBytes { UInt64(littleEndian: $0.loadUnaligned(fromByteOffset: i, as: UInt64.self)) }
+        }
+        let длина = поле(8), число = поле(16), сектор = поле(24), принято = поле(32)
+        guard длина >= 4096, длина % 4096 == 0, длина <= размер - 4096,
+              число <= размер / 16, (число + 255) / 256 == (размер - длина - 4096) / 4096,
+              сектор == 0 ? принято == 0 : (число > 0 && сектор <= длина / 512) else { throw ошибка }
+        try вход.seek(toOffset: 0)
+        return try опубликовать(каталог) { копия in
+            let fd = open(копия.path, O_WRONLY | O_CREAT | O_EXCL | O_CLOEXEC, 0o600)
+            guard fd >= 0 else { throw CocoaError(.fileWriteUnknown) }
+            let выход = FileHandle(fileDescriptor: fd, closeOnDealloc: true)
+            var хеш = SHA256()
+            try перенести(длина, вход, выход, &хеш)
+            try выход.synchronize()
+            try выход.close()
+            var очередь = ОчередьВвода()
+            var остаток = число
+            while остаток > 0 {
+                guard let лист = try вход.read(upToCount: 4096), лист.count == 4096 else { throw ошибка }
+                хеш.update(data: лист)
+                let n = Int(min(остаток, 256))
+                guard лист.dropFirst(n * 16).allSatisfy({ $0 == 0 }) else { throw ошибка }
+                for i in 0..<n { очередь.записи.append(Data(лист[(16*i)..<(16*i+16)])) }
+                остаток -= UInt64(n)
+            }
+            хеш.update(data: корень.prefix(4064))
+            guard Data(хеш.finalize()) == корень.suffix(32) else { throw ошибка }
+            if сектор != 0 {
+                guard очередь.подтвердить(сектор, принято: принято), очередь.передать() != nil else { throw ошибка }
+            }
+            return очередь
+        }
+    }
+
+
     // Вызывать после остановки VM. Публикуем оба файла одной операцией.
     static func снимок(остановленныйДиск диск: URL, каталог: URL) throws -> URL {
         let номер = open(диск.path, O_RDONLY | O_CLOEXEC | O_NOFOLLOW | O_EXLOCK | O_NONBLOCK)
@@ -97,6 +223,16 @@ struct ОчередьВвода {
         let источник = try ОчередьВвода(диск: диск, создать: false)
         defer { withExtendedLifetime(источник) {} }
         guard источник.началоПодтверждения == 0 else { throw CocoaError(.fileReadCorruptFile) }
+        return try опубликовать(каталог) { копия in
+            try FileManager.default.copyItem(at: диск, to: копия)
+            let файл = try FileHandle(forUpdating: копия)
+            try файл.synchronize()
+            try файл.close()
+            return источник
+        }
+    }
+
+    private static func опубликовать(_ каталог: URL, подготовить: (URL) throws -> ОчередьВвода) throws -> URL {
         let временный = каталог.deletingLastPathComponent().appendingPathComponent(".fum-" + UUID().uuidString)
         let менеджер = FileManager.default
         try менеджер.createDirectory(at: временный, withIntermediateDirectories: false,
@@ -104,10 +240,7 @@ struct ОчередьВвода {
         var опубликовано = false
         defer { if !опубликовано { try? менеджер.removeItem(at: временный) } }
         let копия = временный.appendingPathComponent("live.raw")
-        try менеджер.copyItem(at: диск, to: копия)
-        let файл = try FileHandle(forUpdating: копия)
-        try файл.synchronize()
-        try файл.close()
+        let источник = try подготовить(копия)
         var новая = try ОчередьВвода(диск: копия)
         for запись in источник.записи {
             guard новая.добавить(запись) else { throw CocoaError(.fileWriteUnknown) }

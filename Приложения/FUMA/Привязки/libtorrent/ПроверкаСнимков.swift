@@ -192,6 +192,36 @@ struct ПроверкаСнимков {
         }
         print("Подтверждение ввода восстановлено на всех 48 границах")
         let обрыв = каталог.appendingPathComponent("обрыв.raw")
+        let много = каталог.appendingPathComponent("много.raw")
+        try FileManager.default.copyItem(at: диск, to: много)
+        do {
+            var очередь = try ОчередьВвода(диск: много)
+            for i in 0..<257 {
+                guard очередь.добавить(Data(repeating: UInt8(i % 251), count: 16)) else { throw Сбой.повтор }
+            }
+        }
+        let страницы = каталог.appendingPathComponent("страницы.fumos")
+        try ОчередьВвода.сохранитьОбраз(остановленныйДиск: много, в: страницы)
+        let цель = каталог.appendingPathComponent("две-страницы")
+        let новый = try ОчередьВвода.восстановитьОбраз(страницы, каталог: цель)
+        do {
+            var ввод = try ОчередьВвода(диск: новый)
+            guard ввод.подтвердить(2, принято: 2) else { throw Сбой.повтор }
+            for i in 0..<257 {
+                let конец = UInt64(4 + i * 2)
+                guard ввод.передать() == Data(repeating: UInt8(i % 251), count: 16),
+                      ввод.подтвердить(конец, принято: конец) else { throw Сбой.повтор }
+            }
+            guard ввод.пуста else { throw Сбой.повтор }
+        }
+        let обрезка = try FileHandle(forUpdating: страницы)
+        try обрезка.truncate(atOffset: обрезка.seekToEnd() - 1)
+        try обрезка.close()
+        do {
+            _ = try ОчередьВвода.восстановитьОбраз(страницы, каталог: каталог.appendingPathComponent("обрезка"))
+            throw Сбой.повтор
+        } catch CocoaError.fileReadCorruptFile {}
+        print("Две страницы очереди, 257 событий по порядку, обрыв отвергнут")
         var повреждение = try Data(contentsOf: диск)
         повреждение[4095] = 1
         try повреждение.write(to: обрыв, options: .withoutOverwriting)
@@ -234,7 +264,32 @@ struct ПроверкаСнимков {
             if шаг == 7 {
                 let копия = каталог.appendingPathComponent("перенос")
                 let исходный = диск
-                диск = try ОчередьВвода.снимок(остановленныйДиск: исходный, каталог: копия)
+                let образ = каталог.appendingPathComponent("состояние.fumos")
+                try ОчередьВвода.сохранитьОбраз(остановленныйДиск: исходный, в: образ)
+                let размер = try FileHandle(forReadingFrom: образ).seekToEnd()
+                guard размер % 4096 == 0 else { throw Сбой.снимок }
+                for позиция in [UInt64(512), размер - 8192, размер - 1] {
+                    let битый = каталог.appendingPathComponent("повреждение-\(позиция)")
+                    try FileManager.default.copyItem(at: образ, to: битый)
+                    let файл = try FileHandle(forUpdating: битый)
+                    try файл.seek(toOffset: позиция)
+                    guard let байт = try файл.read(upToCount: 1)?.first else { throw Сбой.снимок }
+                    try файл.seek(toOffset: позиция)
+                    try файл.write(contentsOf: Data([байт ^ 1]))
+                    try файл.close()
+                    do {
+                        _ = try ОчередьВвода.восстановитьОбраз(битый, каталог: копия)
+                        throw Сбой.повтор
+                    } catch CocoaError.fileReadCorruptFile {}
+                    guard !FileManager.default.fileExists(atPath: копия.path) else { throw Сбой.повтор }
+                }
+                диск = try ОчередьВвода.восстановитьОбраз(образ, каталог: копия)
+                for путь in [образ, диск] {
+                    var данные = stat()
+                    guard stat(путь.path, &данные) == 0 else { throw Сбой.снимок }
+                    print("Физический объём", путь.lastPathComponent, данные.st_blocks * 512)
+                    guard данные.st_blocks * 512 < данные.st_size / 2 else { throw Сбой.снимок }
+                }
                 guard FileManager.default.contentsEqual(atPath: исходный.path, andPath: диск.path),
                       !(try ОчередьВвода(диск: исходный)).пуста,
                       !(try ОчередьВвода(диск: диск)).пуста else { throw Сбой.повтор }
