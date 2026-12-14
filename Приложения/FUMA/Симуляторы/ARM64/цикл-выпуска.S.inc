@@ -7,7 +7,7 @@
     add x1, x1, :lo12:.LprogramFrame
 #ifdef FUMA_SEED_PROGRAM
     adr x9, .Lsector
-    mov x10, #256
+    mov x10, #512
 1:  ldr x11, [x9], #8
     cbnz x11, .Lfailure
     subs x10, x10, #1
@@ -40,29 +40,24 @@
     // Два сектора данных и два корня. До исполнения проверяем весь префикс.
     mov x24, #32
 1:  bl .LcycleRoot
-    ldp x10, x11, [x1]
-    cmp x10, x2
-    b.ne .Lfailure
-    cmp x11, x3
-    b.ne .Lfailure
-    add x1, x1, #16
-    mov x12, #62
-2:  ldr x10, [x1], #8
-    cbnz x10, .Lfailure
-    subs x12, x12, #1
-    b.ne 2b
+    // Сначала проверяем намерение, затем корень и квитанцию.
+    mov x19, #1024
+    bl .LcheckRecord
+    cbz x10, .Lfailure
+    mov x19, #0
+    bl .LcheckRecord
+    mov x20, x10
+    mov x19, #2048
+    bl .LcheckRecord
+    cbz x10, .LresumePublication
+    cbz x20, .Lfailure
     cmp x24, #64
     b.eq 3f
     mov x24, #64
     adr x10, .Lsector
     ldr x11, [x10, #512]
     cbnz x11, 1b
-    add x10, x10, #1536
-    mov x12, #64
-4:  ldr x11, [x10], #8
-    cbnz x11, .Lfailure
-    subs x12, x12, #1
-    b.ne 4b
+    bl .LemptySecond
 3:
 #endif
     adr x9, .LcycleIO
@@ -222,20 +217,86 @@
     ldr x10, [x9, #16]
     msr SCTLR_EL1, x10
     isb
+    mov x19, #2
+    bl .LwriteRecord
+    lsr x0, x24, #5
+    sub x0, x0, #1
     adr x1, .Lsector
     add x1, x1, x0, lsl #9
     mov w2, #512
     bl .LpageWrite
-    // Публикация после FLUSH кода в отдельном свободном секторе.
-    bl .LcycleRoot
-    stp x2, x3, [x1]
-    mov w2, #512
-    bl .LpageWrite
+#ifdef FUMA_BREAK_AFTER_DATA
+    b .Lstop
+#endif
+    b .LpublishRoot
 #endif
     b .Lstop
 #ifdef FUMA_CYCLE_DISK
 .balign 8
 .LcycleIO: .zero 24
+// Запись либо полностью пуста, либо точно совпадает с вычисленным корнем.
+.LcheckRecord:
+    add x12, x1, x19
+    ldp x10, x11, [x12], #16
+    orr x13, x10, x11
+    cbz x13, 5f
+    cmp x10, x2
+    b.ne .Lfailure
+    cmp x11, x3
+    b.ne .Lfailure
+    mov x10, #1
+5:  mov x13, #62
+6:  ldr x11, [x12], #8
+    cbnz x11, .Lfailure
+    subs x13, x13, #1
+    b.ne 6b
+    ret
+.LemptySecond:
+    adr x10, .Lsector
+    add x10, x10, #512
+    mov x12, #4
+5:  mov x13, #64
+6:  ldr x11, [x10], #8
+    cbnz x11, .Lfailure
+    subs x13, x13, #1
+    b.ne 6b
+    add x10, x10, #512
+    subs x12, x12, #1
+    b.ne 5b
+    ret
+.LresumePublication:
+    cmp x24, #64
+    b.eq 5f
+    bl .LemptySecond
+5:  adr x9, .Lavail
+    ldrh w22, [x9, #2]
+    cbnz x20, 6f
+    mov x19, #0
+    bl .LwriteRecord
+    add w22, w22, #2
+6:  bl .LconfirmRoot
+    adr x9, .Lavail
+    ldrh w10, [x9, #2]
+    add w22, w22, #2
+    cmp w10, w22
+    b.ne .Lfailure
+    b .Lstop
+.LpublishRoot:
+    mov x19, #0
+    bl .LwriteRecord
+    bl .LconfirmRoot
+    b .Lstop
+.LconfirmRoot:
+    mov x19, #4
+.LwriteRecord:
+    mov x21, x30
+    bl .LcycleRoot
+    add x0, x0, x19
+    add x1, x1, x19, lsl #9
+    stp x2, x3, [x1]
+    mov w2, #512
+    bl .LpageWrite
+    ret x21
 // x24 — число версий. Возвращаем сектор, буфер и пару слов корня.
 .LcycleRoot:
     mov x17, x30

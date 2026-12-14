@@ -24,12 +24,13 @@ cat "$graph" "$next" > "$output/program.page"
 truncate -s 4096 "$output/program.page"
 # Первые четыре байта хвоста gzip содержат CRC32 исходных данных.
 crc=$(gzip -cn "$output/program.page" | tail -c 8 | od -An -tu4 -N4 | tr -d '[:space:]')
-for expected in начало диск 10 11 расхождение; do
+for expected in начало обрыв-начало обрыв-диск диск 10 11 расхождение; do
     extra=()
     control=-DFUMA_CYCLE_EXPECTED="$expected"
-    if [[ $expected == диск || $expected == начало ]]; then
+    if [[ $expected == *диск || $expected == *начало ]]; then
         extra+=("-DFUMA_PROGRAM_CRC=$crc" "-DFUMA_TRANSLATOR_SIZE=$(wc -c < "$graph" | tr -d ' ')" "-DFUMA_NEXT_SIZE=$(wc -c < "$next" | tr -d ' ')")
-        if [[ $expected == начало ]]; then extra+=(-DFUMA_SEED_PROGRAM); fi
+        if [[ $expected == *начало ]]; then extra+=(-DFUMA_SEED_PROGRAM); fi
+        if [[ $expected == обрыв-* ]]; then extra+=(-DFUMA_BREAK_AFTER_DATA); fi
         control=-DFUMA_CYCLE_EXPECTED=10
         extra+=(-DFUMA_CYCLE_DISK -DFUMA_BLK_FLUSH_REQUIRED)
     elif [[ $expected == расхождение ]]; then
@@ -37,7 +38,7 @@ for expected in начало диск 10 11 расхождение; do
         guest_args+=(-DFUMA_BAD_LAST_COMPARE)
     fi
     # Восстанавливающий образ собирается без путей к графам.
-    if [[ $expected != диск ]]; then
+    if [[ $expected != *диск ]]; then
         extra+=("-DFUMA_CYCLE_GRAPH=\"$graph\"" "-DFUMA_NEXT_SUM=\"$next\"")
     fi
     "$llvm_bin/clang" --target=aarch64-none-elf -I "$shared/ARM64" -I "$source_dir" \
@@ -45,13 +46,17 @@ for expected in начало диск 10 11 расхождение; do
         "$control" -c "$source_dir/загрузка.S" -o "$output/vz-evaluator-boot.o"
     source "$output/link.sh"
     mv "$image" "$output/$expected.Image"
-    if [[ $expected == начало ]]; then continue; fi
+    if [[ $expected == начало || $expected == обрыв-* ]]; then continue; fi
     if [[ $expected == диск ]]; then
         disk="$output/cycle.raw"
         truncate -s 1m "$disk"
         for start in 0 32; do
             boot="$output/диск.Image"
             if [[ $start == 0 ]]; then boot="$output/начало.Image"; fi
+            cp "$disk" "$output/interrupted.raw"
+            "$output/vz" --проверить-arm64 "$output/обрыв-${boot##*/}" "$output/interrupted.raw" --запись > "$output/break.out"
+            printf 'FUMA:VZ:PSCI:OFF\n' | cmp - "$output/break.out"
+            dd if="$output/interrupted.raw" bs=512 skip="$((2+start/32))" count=1 2>/dev/null | cmp - <(head -c 512 /dev/zero)
             "$output/vz" --проверить-arm64 "$boot" "$disk" --запись > "$output/$start.out"
             printf 'FUMA:VZ:PSCI:OFF\n' | cmp - "$output/$start.out"
             dd if="$disk" bs=4096 skip=1 count=1 2>/dev/null | cmp - "$output/program.page"
@@ -61,11 +66,21 @@ for expected in начало диск 10 11 расхождение; do
                 printf "\\377$(printf '\\%03o' "$((255-byte))")\\377\\356\\077\\374\\240\\051"
             done >> "$output/expected.bin"
             head -c "$((512 + start*16))" "$disk" | cmp - "$output/expected.bin"
-            offsets=(496 4096 0 1024)
-            if [[ $start == 32 ]]; then offsets=(512 1536); fi
+            head -c "$((512 + start*16))" "$output/interrupted.raw" | cmp - "$output/expected.bin"
+            "$output/vz" --проверить-arm64 "$output/диск.Image" "$output/interrupted.raw" --запись > "$output/recover.out"
+            printf 'FUMA:VZ:PSCI:OFF\n' | cmp - "$output/recover.out"
+            cmp "$disk" "$output/interrupted.raw"
+            cp "$disk" "$output/pending.raw"
+            dd if=/dev/zero of="$output/pending.raw" bs=512 count=1 seek="$((6+start/32))" conv=notrunc 2>/dev/null
+            "$output/vz" --проверить-arm64 "$output/диск.Image" "$output/pending.raw" --запись > "$output/confirm.out"
+            printf 'FUMA:VZ:PSCI:OFF\n' | cmp - "$output/confirm.out"
+            cmp "$disk" "$output/pending.raw"
+            echo "Восстановлена публикация $((start+32)) версий"
+            offsets=(496 4096 0 1024 2048)
+            if [[ $start == 32 ]]; then offsets=(512 1536 2560); fi
             for offset in "${offsets[@]}"; do
                 cp "$disk" "$output/bad.raw"
-                if ((offset < 2048 && offset % 512 == 0)); then
+                if ((offset < 3072 && offset % 512 == 0)); then
                     dd if=/dev/zero of="$output/bad.raw" bs=512 count=1 seek="$((offset/512))" conv=notrunc 2>/dev/null
                 else
                     printf '\001' | dd of="$output/bad.raw" bs=1 seek="$offset" conv=notrunc 2>/dev/null
