@@ -7,7 +7,7 @@
     add x1, x1, :lo12:.LprogramFrame
 #ifdef FUMA_SEED_PROGRAM
     adr x9, .Lsector
-    mov x10, #128
+    mov x10, #256
 1:  ldr x11, [x9], #8
     cbnz x11, .Lfailure
     subs x10, x10, #1
@@ -37,6 +37,33 @@
 #else
     ldr w2, =FUMA_PROGRAM_CRC
     bl .LpageFetch
+    // Два сектора данных и два корня. До исполнения проверяем весь префикс.
+    mov x24, #32
+1:  bl .LcycleRoot
+    ldp x10, x11, [x1]
+    cmp x10, x2
+    b.ne .Lfailure
+    cmp x11, x3
+    b.ne .Lfailure
+    add x1, x1, #16
+    mov x12, #62
+2:  ldr x10, [x1], #8
+    cbnz x10, .Lfailure
+    subs x12, x12, #1
+    b.ne 2b
+    cmp x24, #64
+    b.eq 3f
+    mov x24, #64
+    adr x10, .Lsector
+    ldr x11, [x10, #512]
+    cbnz x11, 1b
+    add x10, x10, #1536
+    mov x12, #64
+4:  ldr x11, [x10], #8
+    cbnz x11, .Lfailure
+    subs x12, x12, #1
+    b.ne 4b
+3:
 #endif
     adr x9, .LcycleIO
     stp x27, x28, [x9]
@@ -179,6 +206,7 @@
     lsr x0, x24, #5
     sub x0, x0, #1
     adr x10, .Lsector
+    add x10, x10, x0, lsl #9
     sub x11, x20, #32, lsl #12
 1:  ldr x12, [x11]
     add x11, x11, #4096
@@ -195,6 +223,12 @@
     msr SCTLR_EL1, x10
     isb
     adr x1, .Lsector
+    add x1, x1, x0, lsl #9
+    mov w2, #512
+    bl .LpageWrite
+    // Публикация после FLUSH кода в отдельном свободном секторе.
+    bl .LcycleRoot
+    stp x2, x3, [x1]
     mov w2, #512
     bl .LpageWrite
 #endif
@@ -202,6 +236,22 @@
 #ifdef FUMA_CYCLE_DISK
 .balign 8
 .LcycleIO: .zero 24
+// x24 — число версий. Возвращаем сектор, буфер и пару слов корня.
+.LcycleRoot:
+    mov x17, x30
+    adr x0, .Lsector
+    lsl w1, w24, #4
+    bl .Lcrc32Bytes
+    ldr w2, =FUMA_PROGRAM_CRC
+    orr x2, x2, x0, lsl #32
+    mov w3, w24
+    mvn w4, w24
+    orr x3, x3, x4, lsl #32
+    lsr x0, x24, #5
+    add x0, x0, #1
+    adr x1, .Lsector
+    add x1, x1, x0, lsl #9
+    ret x17
     .set page_bytes, 4096
     .set page_sectors, 8
 #include "запись-страницы-vz.S.inc"

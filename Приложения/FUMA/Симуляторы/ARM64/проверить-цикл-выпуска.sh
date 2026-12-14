@@ -61,20 +61,24 @@ for expected in начало диск 10 11 расхождение; do
                 printf "\\377$(printf '\\%03o' "$((255-byte))")\\377\\356\\077\\374\\240\\051"
             done >> "$output/expected.bin"
             head -c "$((512 + start*16))" "$disk" | cmp - "$output/expected.bin"
-            if [[ $start == 0 ]]; then
-                for offset in 496 4096; do
-                    cp "$disk" "$output/bad.raw"
+            offsets=(496 4096 0 1024)
+            if [[ $start == 32 ]]; then offsets=(512 1536); fi
+            for offset in "${offsets[@]}"; do
+                cp "$disk" "$output/bad.raw"
+                if ((offset < 2048 && offset % 512 == 0)); then
+                    dd if=/dev/zero of="$output/bad.raw" bs=512 count=1 seek="$((offset/512))" conv=notrunc 2>/dev/null
+                else
                     printf '\001' | dd of="$output/bad.raw" bs=1 seek="$offset" conv=notrunc 2>/dev/null
-                    if cmp -s "$disk" "$output/bad.raw"; then exit 1; fi
-                    cp "$output/bad.raw" "$output/before.raw"
-                    status=0
-                    "$output/vz" --проверить-arm64 "$output/$expected.Image" "$output/bad.raw" --запись > "$output/$offset.out" 2> "$output/$offset.err" || status=$?
-                    [[ $status == 4 && ! -s "$output/$offset.out" ]]
-                    printf 'FUMA:VZ:TIMEOUT\n' | cmp - "$output/$offset.err"
-                    cmp "$output/before.raw" "$output/bad.raw"
-                    echo "Диск с повреждением по смещению $offset остался неизменным"
-                done
-            fi
+                fi
+                if cmp -s "$disk" "$output/bad.raw"; then exit 1; fi
+                cp "$output/bad.raw" "$output/before.raw"
+                status=0
+                "$output/vz" --проверить-arm64 "$output/$expected.Image" "$output/bad.raw" --запись > "$output/$offset.out" 2> "$output/$offset.err" || status=$?
+                [[ $status == 4 && ! -s "$output/$offset.out" ]]
+                printf 'FUMA:VZ:TIMEOUT\n' | cmp - "$output/$offset.err"
+                cmp "$output/before.raw" "$output/bad.raw"
+                echo "Диск с повреждением по смещению $offset остался неизменным"
+            done
             echo "На диске проверены $((start+32)) версии"
         done
         cp "$disk" "$output/full.raw"

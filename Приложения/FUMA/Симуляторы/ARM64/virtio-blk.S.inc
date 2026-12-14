@@ -273,7 +273,7 @@
     mov w13, #1537
 #elif defined(FUMA_VZ_PAGE_PROBE)
     mov w13, #(40 * 512 + 1)
-#elif defined(FUMA_VZ_STATE_PROGRAM) || defined(FUMA_A64_SHEET_JOURNAL) || defined(FUMA_A64_UCD_DISK)
+#elif defined(FUMA_CYCLE_DISK) || defined(FUMA_VZ_STATE_PROGRAM) || defined(FUMA_A64_SHEET_JOURNAL) || defined(FUMA_A64_UCD_DISK)
     mov w13, #4097
 #elif defined(FUMA_VZ_EVALUATOR)
     mov w13, #1025
@@ -672,7 +672,7 @@
     .long 1536
 #elif defined(FUMA_VZ_PAGE_PROBE)
     .long 40 * 512
-#elif defined(FUMA_VZ_STATE_PROGRAM) || defined(FUMA_A64_SHEET_JOURNAL) || defined(FUMA_A64_UCD_DISK)
+#elif defined(FUMA_CYCLE_DISK) || defined(FUMA_VZ_STATE_PROGRAM) || defined(FUMA_A64_SHEET_JOURNAL) || defined(FUMA_A64_UCD_DISK)
     .long 4096
 #elif defined(FUMA_VZ_EVALUATOR)
     .long 1024
@@ -713,7 +713,7 @@
     .zero 1536
 #elif defined(FUMA_VZ_PAGE_PROBE)
     .zero 40 * 512
-#elif defined(FUMA_VZ_STATE_PROGRAM) || defined(FUMA_A64_SHEET_JOURNAL) || defined(FUMA_A64_UCD_DISK)
+#elif defined(FUMA_CYCLE_DISK) || defined(FUMA_VZ_STATE_PROGRAM) || defined(FUMA_A64_SHEET_JOURNAL) || defined(FUMA_A64_UCD_DISK)
     .zero 4096
 #elif defined(FUMA_VZ_EVALUATOR)
     .zero 1024
