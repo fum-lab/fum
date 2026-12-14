@@ -53,7 +53,31 @@
     mov x9, x0
     mov x10, #128
     bl .LrequireBlank
+#ifdef FUMA_AUTO_SEED
+    // Пустой диск. Все три исходные страницы нулевые и имеют одну CRC.
+    mov x9, x21
+    mov x10, #2048
+    bl .LrequireBlank
+    add x0, x21, #4096
+    mov w1, #4096
+    bl .Lcrc32Bytes
+    add x15, x21, #512
+    mov w9, #1
+    mov w10, #24
+    stp w9, w10, [x15]
+    stp w0, w0, [x15, #8]
+    str w0, [x15, #16]
+    mov x0, x15
+    mov w1, #508
+    bl .Lcrc32Bytes
+    str w0, [x15, #508]
+    adr x9, .LpublishFirst
+    str w0, [x9]
+    mov x0, x15
+    mov w9, #1
+#else
     b 4f
+#endif
 3:  cmp w9, #1
     b.ne .Lfailure
     bl .LpageCatalog
@@ -114,6 +138,19 @@
     ldrh w9, [x9, #2]
     cmp w9, w24
     b.ne .Lfailure
+#ifdef FUMA_AUTO_SEED
+    ldr w9, .LpublishFirst
+    cbz w9, 1f
+    mov x0, #33
+    adr x1, .Lsector + 33 * 512
+    mov w2, #512
+    bl .LpageWrite
+1:  // Пустота секторов 16–31 проверена до первой записи.
+    mov x0, #21
+    adr x1, .LcopySeed
+    mov w2, #1536
+    bl .LpageWrite
+#endif
 #endif
     adr x9, .LcycleIO
     stp x27, x28, [x9]
@@ -616,7 +653,7 @@
     // Неизменяемая заявка в секторе 20, граф в секторах 21–23.
     adr x9, .Lsector + 20 * 512
     ldr w10, [x9]
-    cbz w10, .Lstop
+    cbz w10, .LplanCopies
     movz w11, #0x5546
     movk w11, #0x414d, lsl #16
     cmp w10, w11
@@ -698,6 +735,66 @@
     bl .LpageWrite
 3:  mov x0, x19
     mov x1, x24
+    mov w2, #512
+    bl .LpageWrite
+    b .Lstop
+.LplanCopies:
+    ldr w9, .LcodeSector
+    cbz w9, .Lstop
+    // Наличие второй программы включает автономную заявку.
+    adr x0, .Lsector + 21 * 512
+    ldrb w9, [x0, #FUMA_MIRROR_SIZE]
+    cbz w9, .Lstop
+    mov w1, #1536
+    bl .Lcrc32Bytes
+    ldr w9, =FUMA_COPY_SEED_CRC
+    cmp w0, w9
+    b.ne .Lfailure
+    adr x9, .Lsector + 20 * 512
+    mov x10, #64
+    bl .LrequireBlank
+    ldr w19, .LcodeSector
+    cmp w19, #64
+    b.lo .Lfailure
+    cmp w19, #104
+    b.hi .Lfailure
+    adr x9, .Lsector
+    add x9, x9, x19, lsl #9
+    add x9, x9, #4096
+    adr x10, .Lsector + 112 * 512
+    mov w8, wzr
+.LscanCopyPage:
+    cmp x9, x10
+    b.hs .LcopyBudget
+    mov w11, #512
+1:  ldr x12, [x9], #8
+    cbnz x12, .LcopyBudget
+    subs w11, w11, #1
+    b.ne 1b
+    add w8, w8, #1
+    b .LscanCopyPage
+.LcopyBudget:
+    lsr w20, w19, #3
+    sub w20, w20, #6
+    add w21, w20, w8
+    mov w12, w20
+    adr x0, .Lsector + 21 * 512 + FUMA_MIRROR_SIZE
+    mov x1, #FUMA_GOAL_SIZE
+    bl .LnumericPair
+    cbz w0, .Lstop
+    cmp w0, w20
+    b.ls .Lfailure
+    cmp w0, w21
+    b.hi .Lfailure
+    adr x1, .Lsector + 20 * 512
+    movz w9, #0x5546
+    movk w9, #0x414d, lsl #16
+    str w9, [x1]
+    strb w0, [x1, #4]
+    mvn w9, w0
+    strb w9, [x1, #5]
+    bl .LrestoreIO
+    mov x0, #20
     mov w2, #512
     bl .LpageWrite
     b .Lstop
@@ -856,6 +953,9 @@
 .LverifiedCRC: .word 0
 .LsecondCRC: .word 0
 .LcodeSector: .word 0
+#ifdef FUMA_AUTO_SEED
+.LpublishFirst: .word 0
+#endif
 .LbindCatalog:
     mov x17, x30
     adr x0, .Lsector + 34 * 512
@@ -1490,6 +1590,10 @@
 #ifdef FUMA_CYCLE_DISK
 #ifdef FUMA_SEED_PROGRAM
 .balign 16
+#ifdef FUMA_AUTO_SEED
+.LcopySeed:
+    .incbin FUMA_AUTO_SEED
+#endif
 .Lseed:
     .incbin FUMA_CYCLE_GRAPH
     .incbin FUMA_NEXT_SUM

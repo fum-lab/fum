@@ -46,13 +46,19 @@ repair="$(dirname "$graph")/исправить-сектор.fuma"
 builder="$(dirname "$graph")/выпустить-выбор-сектора.fuma"
 selector="$(dirname "$graph")/источник-кода.fuma"
 copy_graph="$(dirname "$graph")/следующая-копия.fuma"
-for name in graph next recover slots permit split policy repair builder selector copy_graph; do
+goal_graph="$(dirname "$graph")/цель-копирования.fuma"
+for name in graph next recover slots permit split policy repair builder selector copy_graph goal_graph; do
     plutil -extract шаги.0.аргументы.граф json -o "$output/$name.fuma" "${!name}"
     printf -v "$name" '%s' "$output/$name.fuma"
 done
 copy_size=$(wc -c < "$copy_graph" | tr -d ' ')
 [[ $copy_size -gt 0 && $copy_size -le 1536 ]]
 copy_crc=$(gzip -cn < "$copy_graph" | tail -c8 | od -An -tu4 -N4 | tr -d '[:space:]')
+goal_size=$(wc -c < "$goal_graph" | tr -d ' ')
+[[ $goal_size -gt 0 && $((copy_size+goal_size)) -le 1536 ]]
+cat "$copy_graph" "$goal_graph" > "$output/copy.seed"
+truncate -s 1536 "$output/copy.seed"
+seed_crc=$(gzip -cn < "$output/copy.seed" | tail -c8 | od -An -tu4 -N4 | tr -d '[:space:]')
 cat "$split" "$policy" "$repair" "$builder" "$selector" > "$output/delegation.page"
 [[ $(wc -c < "$output/delegation.page") -lt 4096 ]]
 truncate -s 4095 "$output/delegation.page"
@@ -62,7 +68,23 @@ printf '\040' >> "$output/delegation.page"
 for page in "$output/deep.page" "$output/delegation.page"; do
     [[ $(wc -c < "$page") -eq 4096 ]]
 done
-for expected in начало обрыв-начало обрыв-диск диск перенос-диск группы-начало отказ-начало отказ-диск исправление-диск пропуск запрет глубина 10 11 расхождение; do
+reference_copy() {
+    local chain=$1 generation=$2 sector
+        sector=$((16+8*generation))
+        dd if="$chain" bs=512 skip=64 count=8 2>/dev/null |
+            dd of="$chain" bs=512 seek="$((32+sector))" conv=notrunc 2>/dev/null
+        {
+            printf "\\$(printf '%03o' "$generation")\\000\\000\\000\\$(printf '%03o' "$sector")\\000\\000\\000"
+            dd if="$chain" bs=4 skip=$((34*128+2)) count=3 2>/dev/null
+            dd if="$chain" bs=4 skip=$(((32+generation)*128-1)) count=1 2>/dev/null
+        } > "$output/header"
+        truncate -s 508 "$output/header"
+        {
+            cat "$output/header"
+            gzip -cn < "$output/header" | tail -c8 | head -c4
+        } | dd of="$chain" bs=512 seek="$((32+generation))" conv=notrunc 2>/dev/null
+}
+for expected in начало обрыв-начало обрыв-диск диск перенос-диск авто-начало группы-начало отказ-начало отказ-диск исправление-диск пропуск запрет глубина 10 11 расхождение; do
     if [[ $expected == отказ-начало ]]; then
         sed 's/0,1,16,17/0,0,16,17/' "$slots" > "$output/занято.fuma"
         slots="$output/занято.fuma"
@@ -81,6 +103,8 @@ for expected in начало обрыв-начало обрыв-диск дис�
         extra+=("-DFUMA_SELECTOR_SIZE=$(wc -c < "$selector" | tr -d ' ')" "-DFUMA_BUILDER_SIZE=$(wc -c < "$builder" | tr -d ' ')" "-DFUMA_REPAIR_SIZE=$(wc -c < "$repair" | tr -d ' ')" "-DFUMA_DEEP_CRC=$deep_crc" "-DFUMA_POLICY_SIZE=$(wc -c < "$policy" | tr -d ' ')" "-DFUMA_SPLIT_SIZE=$(wc -c < "$split" | tr -d ' ')" "-DFUMA_PERMIT_SIZE=$(wc -c < "$permit" | tr -d ' ')" "-DFUMA_SLOT_SIZE=$(wc -c < "$slots" | tr -d ' ')" "-DFUMA_RECOVERY_SIZE=$(wc -c < "$recover" | tr -d ' ')" "-DFUMA_PROGRAM_CRC=$crc" "-DFUMA_TRANSLATOR_SIZE=$(wc -c < "$graph" | tr -d ' ')" "-DFUMA_NEXT_SIZE=$(wc -c < "$next" | tr -d ' ')")
         if [[ $expected == *начало ]]; then extra+=("-DFUMA_PERMIT=\"$permit\"" "-DFUMA_SELECTOR=\"$selector\"" "-DFUMA_BUILDER=\"$builder\"" "-DFUMA_REPAIR=\"$repair\"" "-DFUMA_SLOTS=\"$slots\"" -DFUMA_SEED_PROGRAM "-DFUMA_RECOVERY=\"$recover\""); fi
         if [[ $expected == обрыв-* ]]; then extra+=(-DFUMA_BREAK_AFTER_DATA); fi
+        if [[ $expected == авто-начало ]]; then extra+=("-DFUMA_AUTO_SEED=\"$output/copy.seed\""); fi
+        extra+=("-DFUMA_GOAL_SIZE=$goal_size" "-DFUMA_COPY_SEED_CRC=$seed_crc")
         extra+=("-DFUMA_MIRROR_SIZE=$copy_size" "-DFUMA_MIRROR_CRC=$copy_crc")
         if [[ $expected == перенос-диск ]]; then extra+=(-DFUMA_TEST_LAST_CATALOG); fi
         if [[ $expected == отказ-диск ]]; then extra+=(-DFUMA_EXPECT_OCCUPIED); fi
@@ -114,6 +138,49 @@ for expected in начало обрыв-начало обрыв-диск дис�
         "$control" -c "$source_dir/загрузка.S" -o "$output/vz-evaluator-boot.o"
     source "$output/link.sh"
     mv "$image" "$output/$expected.Image"
+    if [[ $expected == авто-начало ]]; then
+        auto="$output/auto.raw"
+        truncate -s 1m "$auto"
+        auto_boot() {
+            "$output/vz" --проверить-arm64 "$output/$1.Image" "$auto" --запись > "$output/auto.out"
+            printf 'FUMA:VZ:PSCI:OFF\n' | cmp - "$output/auto.out"
+        }
+        auto_boot авто-начало
+        {
+            printf '\001\000\000\000\030\000\000\000'
+            for page in 1 2 3; do
+                dd if=/dev/zero bs=4096 count=1 2>/dev/null | gzip -cn | tail -c8 | head -c4
+            done
+        } > "$output/initial"
+        truncate -s 508 "$output/initial"
+        {
+            cat "$output/initial"
+            gzip -cn < "$output/initial" | tail -c8 | head -c4
+        } | cmp - <(dd if="$auto" bs=512 skip=33 count=1 2>/dev/null)
+        auto_boot диск
+        dd if="$auto" bs=512 skip=21 count=3 2>/dev/null | cmp - "$output/copy.seed"
+        cp "$auto" "$output/auto-base.raw"
+        for limit in 2 4 7; do
+            cp "$output/auto-base.raw" "$auto"
+            if [[ $limit -lt 7 ]]; then
+                printf X | dd of="$auto" bs=1 seek=$(((limit+8)*4096-1)) conv=notrunc 2>/dev/null
+            fi
+            cp "$auto" "$output/auto-expected.raw"
+            if [[ $limit -gt 2 ]]; then
+                request_copy "$output/auto-expected.raw" "$limit"
+            fi
+            auto_boot диск
+            cmp "$auto" "$output/auto-expected.raw"
+            for ((n=3;n<=limit;n++)); do
+                reference_copy "$output/auto-expected.raw" "$n"
+                auto_boot диск
+                cmp "$auto" "$output/auto-expected.raw"
+            done
+            auto_boot диск
+            cmp "$auto" "$output/auto-expected.raw"
+        done
+        echo 'Гость сформировал заявку по свободным страницам и остановился на границе'
+    fi
     if [[ $expected == группы-начало ]]; then
         deep="$output/deep.raw"
         truncate -s 1m "$deep"
@@ -149,19 +216,7 @@ for expected in начало обрыв-начало обрыв-диск дис�
             cmp "$output/expected.raw" "$guest"
         }
         for generation in 3 4 5 6 7; do
-            sector=$((16+8*generation))
-            dd if="$chain" bs=512 skip=64 count=8 2>/dev/null |
-                dd of="$chain" bs=512 seek="$((32+sector))" conv=notrunc 2>/dev/null
-            {
-                printf "\\$(printf '%03o' "$generation")\\000\\000\\000\\$(printf '%03o' "$sector")\\000\\000\\000"
-                dd if="$chain" bs=4 skip=$((34*128+2)) count=3 2>/dev/null
-                dd if="$chain" bs=4 skip=$(((32+generation)*128-1)) count=1 2>/dev/null
-            } > "$output/header"
-            truncate -s 508 "$output/header"
-            {
-                cat "$output/header"
-                gzip -cn < "$output/header" | tail -c8 | head -c4
-            } | dd of="$chain" bs=512 seek="$((32+generation))" conv=notrunc 2>/dev/null
+            reference_copy "$chain" "$generation"
             if [[ $generation == 5 ]]; then
                 # Обрыв после FLUSH страницы до публикации каталога.
                 dd if="$chain" bs=512 skip=88 count=8 2>/dev/null |
