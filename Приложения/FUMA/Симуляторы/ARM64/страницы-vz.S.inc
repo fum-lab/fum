@@ -357,10 +357,12 @@
     b.hi .Lfailure
 #endif
 
+#ifndef FUMA_SESSION_PAGE
     ldr w0, [x18, #4]
     ldr w2, [x18, #16]
     add x1, x19, #page_bytes
     bl .LpageFetch
+#endif
 
 #ifdef FUMA_PAGE_HISTORY_DISK
     cbnz w0, .Lfailure
@@ -436,6 +438,29 @@
     isb
     bl .LmapNormalRAM
     loadPageAddress x0
+#ifdef FUMA_SESSION_PAGE
+    adr x10, .Lsector
+    ldr w11, [x10, #40]
+    cmp w11, #2
+    b.hi .Lfailure
+    b.ne .LpageFaultLoad
+    add x0, x0, #page_bytes
+.LsessionTouchCommon:
+    ldr x9, [x0, #128]
+    mov w1, #page_bytes
+    bl .Lcrc32Bytes
+    ldr w1, [x18, #16]
+    cmp w0, w1
+    b.ne .Lfailure
+    adr x10, .Lsector
+    ldr w11, [x10, #40]
+    cmp w11, #2
+    b.eq .LsessionFirst
+    b .LsessionChecked
+.LsessionFirst:
+    loadPageAddress x0
+    b .LpageFaultLoad
+#else
     adr x10, .LpageL3
     ubfx x11, x0, #12, #9
     add x10, x10, x11, lsl #3
@@ -452,6 +477,7 @@
     isb
     mrs x12, CNTVCT_EL0
     stp x11, x12, [x10, #8]
+#endif
 #endif
 .LpageFaultLoad:
     ldr x9, [x0]
@@ -470,9 +496,26 @@
     stp x11, x12, [x10, #32]
 #endif
 
+#ifdef FUMA_SESSION_PAGE
+    adr x10, .Lsector
+    ldr w11, [x10, #40]
+    cmp w11, #1
+    b.ne .LsessionChecked
+    add x0, x0, #page_bytes
+    b .LsessionTouchCommon
+.LsessionChecked:
+    adr x10, .Lsector
+    ldr w11, [x10, #40]
+    cmp w11, #0
+    cinc w12, wzr, ne
+    add w12, w12, #1
+    ldr w11, .LpageFaultCount
+    cmp w11, w12
+#else
     adr x10, .LpageFaultCount
     ldr w11, [x10]
     cmp w11, #1
+#endif
     b.ne .Lfailure
 #endif
     loadPageAddress x0
@@ -522,7 +565,14 @@
     adr x9, .Lused
     ldrh w10, [x9, #2]
 #ifdef FUMA_TEST_PAGE_CACHED
+#ifdef FUMA_SESSION_PAGE
+    ldr w11, .LpageFaultCount
+    lsl w11, w11, #3
+    add w11, w11, #2
+    cmp w10, w11
+#else
     cmp w10, #(2 + 2 * page_sectors)
+#endif
 #else
 #ifdef FUMA_PAGE_HISTORY_DISK
     // Промах и повтор страницы работают по уже проверенной истории в RAM.
@@ -542,6 +592,13 @@
     adr x10, .Lsector
     ldr w11, [x10, #32]
     cbnz w11, .LsessionPublish
+    ldr w11, [x10, #40]
+    cbz w11, 1f
+    mov x0, #page_second_sector
+    add x1, x19, #page_bytes
+    mov w2, #page_bytes
+    bl .LpageWrite
+1:
     // Контрольный образ возвращает проверенные байты для сравнения с сеансом.
     mov x0, #page_first_sector
     mov x1, x19
@@ -756,6 +813,8 @@
     pageCacheLocation x11, page_cache_record
     str x11, [x10, #8]
     adr x10, .Ldesc
+    mov w11, #512
+    str w11, [x10, #24]
     adr x11, .LpageInput
     str x11, [x10, #16]
     mov x9, x27
@@ -804,6 +863,45 @@
     b.ne .Lfailure
     mrs x10, FAR_EL1
     loadPageAddress x11
+#ifdef FUMA_SESSION_PAGE
+    sub x10, x10, x11
+    lsr x10, x10, #12
+    cmp x10, #1
+    b.hi .Lfailure
+    mrs x12, ELR_EL1
+    adr x13, .LsessionTouchCommon
+    adr x14, .LpageFaultLoad
+    cmp x10, #0
+    csel x13, x13, x14, ne
+    cmp x12, x13
+    b.ne .Lfailure
+    adr x12, .LpageFaultCount
+    ldr w13, [x12]
+    add w13, w13, #1
+    cmp w13, #2
+    b.hi .Lfailure
+    str w13, [x12]
+    add x21, x19, x10, lsl #12
+    orr x21, x21, #0x700
+    orr x21, x21, #3
+    mov x17, x30
+    mrs x20, SCTLR_EL1
+    dsb sy
+    msr SCTLR_EL1, x24
+    isb
+    cbnz x10, 1f
+    bl .LpageReadPublished
+    b 2f
+1:  ldr w0, [x18, #4]
+    ldr w2, [x18, #16]
+    add x1, x19, #page_bytes
+    bl .LpageFetch
+2:  mov x25, x21
+    dsb sy
+    msr SCTLR_EL1, x20
+    isb
+    b .LpageInstallVerified
+#else
     cmp x10, x11
     b.ne .Lfailure
     mrs x10, ELR_EL1
@@ -847,20 +945,6 @@
     cbnz w11, .Lfailure
     mov w11, #1
     str w11, [x10]
-#ifdef FUMA_SESSION_PAGE
-    // При первом обращении читаем подтверждение и страницу через VirtIO.
-    mov x17, x30
-    mov x21, x25
-    mrs x20, SCTLR_EL1
-    dsb sy
-    msr SCTLR_EL1, x24
-    isb
-    bl .LpageReadPublished
-    mov x25, x21
-    dsb sy
-    msr SCTLR_EL1, x20
-    isb
-    b .LpageInstallVerified
 #endif
 #ifdef FUMA_PAGE_TRUSTED_TABLE
     adr x10, .LpageIndexedReceipt
@@ -973,7 +1057,12 @@
 #endif
 .LpageInstallVerified:
     mov x30, x17
+#ifdef FUMA_SESSION_PAGE
+    mrs x0, FAR_EL1
+    and x0, x0, #-4096
+#else
     loadPageAddress x0
+#endif
     adr x10, .LpageL3
     ubfx x11, x0, #12, #9
     add x10, x10, x11, lsl #3
@@ -1804,9 +1893,7 @@
     b.ne 8f
     ret x25
     // Отказ при загрузке страницы сеанса. Не устанавливаем дескриптор.
-8:  cmp x22, x19
-    b.ne .Lfailure
-    adr x10, .LsessionCRC
+8:  adr x10, .LsessionCRC
 .LsessionReject:
     adr x1, .LpageInput
     ldr x10, [x10]

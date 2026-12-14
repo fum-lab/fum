@@ -80,6 +80,10 @@
     str x2, [x7, x6, lsl #3]
     ubfx x6, x4, #12, #9
     add x5, x5, x6, lsl #3
+#ifdef FUMA_SESSION_PAGE
+    // Оба дескриптора остаются пустыми до обращения и проверки CRC.
+    stp xzr, xzr, [x5]
+#else
     orr x2, x19, #0x700
     orr x2, x2, #3
     str x2, [x5]
@@ -91,6 +95,7 @@
     orr x2, x2, #0x700
     orr x2, x2, #3
     str x2, [x5, #8]
+#endif
     mov x0, x3
 #endif
 .LactivateNormalRAM:

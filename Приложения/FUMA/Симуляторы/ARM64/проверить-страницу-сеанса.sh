@@ -49,6 +49,36 @@ check_crc_rejection() {
 scratch=$3
 images=$2
 check_crc_rejection "$bad" 520 40
+# Две разные страницы. Порядок задаёт только последовательность загрузок в госте.
+for order in 1 2 0; do
+    trial="$3/пара-$order.raw"
+    /usr/bin/perl -MCompress::Raw::Zlib=crc32 -e '
+        read(STDIN,my $d,49*512)==49*512 or die;
+        my $common = pack("C*",0..255) x 16;
+        substr($d,40,4)=pack("V",$ARGV[0]);
+        substr($d,24*512,4096)=$common;
+        substr($d,528,4)=pack("V",crc32($common));
+        substr($d,1020,4)=pack("V",crc32(substr($d,512,508)));
+        substr($d,4096,4096)="\0" x 4096;
+        print $d;
+    ' "$order" < "$disk" > "$trial"
+    cp "$trial" "$trial.bad"
+    printf 'X' | dd of="$trial.bad" bs=512 seek=24 conv=notrunc 2>/dev/null
+    if [[ $order == 0 ]]; then
+        # Без обращения к соседней странице её порча не влияет на чтение.
+        trial="$trial.bad"
+    else
+        check_crc_rejection "$trial.bad" 528 24
+    fi
+    cp "$trial" "$trial.expected"
+    dd if="$1" of="$trial.expected" bs=512 seek=8 conv=notrunc 2>/dev/null
+    if [[ $order != 0 ]]; then
+        dd if="$trial" of="$trial.expected" bs=512 skip=24 seek=16 count=8 conv=notrunc 2>/dev/null
+    fi
+    "$2/vz" --проверить-arm64 "$2/vz-paging-fumos-session.Image" "$trial" --запись |
+        cmp <(printf 'FUMA:VZ:PSCI:OFF\n') -
+    cmp "$trial" "$trial.expected"
+done
 # Невыровненный адрес, RAM, выход из L3 и из 48 бит отсекаются до установки таблиц.
 for va in 8000000001 40000000 80001ff000 1000000000000 request record; do
     trial="$3/адрес-$va.raw"
