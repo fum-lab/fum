@@ -137,6 +137,15 @@ for ((i=0;i<8;i++)); do
     check_decision call переход-вызова-холста "$data" "$((i==0 ? 1 : i==5 ? 2 : 0))" '    %s,\n' >> "$table"
 done
 echo ']' >> "$table"
+compile_decision history история-внешнего-вызова
+echo '// Сгенерировано из история-внешнего-вызова.json.' >> "$table"
+echo 'let историяВнешнегоВызова: [UInt8] = [' >> "$table"
+expected=(0 1 4 4  1 4 2 4  2 4 4 3  3 4 4 4)
+for ((i=0;i<16;i++)); do
+    data="[$((i/4)),$((i%4))]"
+    check_decision history история-внешнего-вызова "$data" "${expected[i]}" '    %s,\n' >> "$table"
+done
+echo ']' >> "$table"
 compile_decision sheet выбор-ввода-холста
 echo '// Сгенерировано из выбор-ввода-холста.json.' >> "$table"
 echo 'let выборВводаХолста: [UInt8] = [' >> "$table"

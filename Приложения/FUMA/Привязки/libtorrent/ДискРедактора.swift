@@ -611,6 +611,43 @@ struct ОчередьВвода {
         case подготовлен(ModelStepRequest)
         case исходНеизвестен(ModelStepRequest)
         case завершён(ModelStepRequest, ModelStepResponse)
+
+        private var код: Int {
+            switch self {
+            case .отсутствует: 0
+            case .подготовлен: 1
+            case .исходНеизвестен: 2
+            case .завершён: 3
+            }
+        }
+
+        enum Событие {
+            case другойВызов, запрос(ModelStepRequest), запуск, ответ(ModelStepResponse)
+
+            var код: Int {
+                switch self {
+                case .другойВызов: 0
+                case .запрос: 1
+                case .запуск: 2
+                case .ответ: 3
+                }
+            }
+        }
+
+        mutating func принять(_ событие: Событие) throws {
+            let результат = историяВнешнегоВызова[код * 4 + событие.код]
+            switch (результат, событие) {
+            case (_, .другойВызов) where Int(результат) == код: return
+            case (1, .запрос(let запрос)): self = .подготовлен(запрос)
+            case (2, .запуск):
+                guard case .подготовлен(let запрос) = self else { throw CocoaError(.fileReadCorruptFile) }
+                self = .исходНеизвестен(запрос)
+            case (3, .ответ(let ответ)):
+                guard case .исходНеизвестен(let запрос) = self else { throw CocoaError(.fileReadCorruptFile) }
+                self = .завершён(запрос, ответ)
+            default: throw CocoaError(.fileReadCorruptFile)
+            }
+        }
     }
 
     private var найденныйВызов = ИсторияВызова.отсутствует
@@ -751,9 +788,7 @@ struct ОчередьВвода {
                       данные == Data(SHA256.hash(data: входХолста).prefix(16))
                 else { throw CocoaError(.fileReadCorruptFile) }
                 вызовНачат = true
-                if выбран, case .подготовлен(let запрос) = найденныйВызов {
-                    найденныйВызов = .исходНеизвестен(запрос)
-                }
+                if поиск != nil { try найденныйВызов.принять(выбран ? .запуск : .другойВызов) }
             case 11:
                 let адрес = данные.withUnsafeBytes { UInt64(littleEndian: $0.loadUnaligned(as: UInt64.self)) }
                 let длина = данные.withUnsafeBytes { UInt64(littleEndian: $0.loadUnaligned(fromByteOffset: 8, as: UInt64.self)) }
@@ -762,9 +797,8 @@ struct ОчередьВвода {
                       let ответ = try? JSONDecoder().decode(ModelStepResponse.self, from: части.prefix(Int(длина))),
                       проверитьОтвет(ответ) else { throw CocoaError(.fileReadCorruptFile) }
                 ответХолста = ответ
-                if ответ.invocationID == поиск {
-                    guard case .исходНеизвестен(let запрос) = найденныйВызов else { throw CocoaError(.fileReadCorruptFile) }
-                    найденныйВызов = .завершён(запрос, ответ)
+                if let поиск {
+                    try найденныйВызов.принять(ответ.invocationID == поиск ? .ответ(ответ) : .другойВызов)
                 }
                 части = Data()
             case 8:
@@ -790,10 +824,9 @@ struct ОчередьВвода {
                 if длина > 0 {
                     let байты = Data(части.prefix(длина))
                     let запрос = try ModelStepJSON.decodeRequest(байты)
-                    if запрос.invocationID == поиск {
-                        guard найденныйВызов == .отсутствует else { throw CocoaError(.fileReadCorruptFile) }
-                        выбран = true
-                        найденныйВызов = .подготовлен(запрос)
+                    if let поиск {
+                        выбран = запрос.invocationID == поиск
+                        try найденныйВызов.принять(выбран ? .запрос(запрос) : .другойВызов)
                     }
                     входХолста = байты
                 }
