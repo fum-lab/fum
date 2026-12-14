@@ -1639,19 +1639,22 @@ struct ОчередьВвода {
               лист.граница == принятоРанее, лист.граница == граница,
               лист.граница > границаЗапроса, лист.номер < 7, !лист.текст.isEmpty else { return false }
         var сообщения = [ModelMessage(role: .system, content: ИнструкцияХолста.рисунок)]
-        if let ранее = листЗапроса, let ответ = ответХолста, !ответ.output.content.isEmpty {
+        if let ранее = листЗапроса, let входХолста, let прошлый = try? ModelStepJSON.decodeRequest(входХолста) {
             var индекс = ранее.номер == лист.номер ? 1 : 0
             if лист.текст.utf8.count > ранее.текст.utf8.count && лист.текст.utf8.starts(with: ранее.текст.utf8) { индекс |= 2 }
             if безОтмены { индекс |= 4 }
-            if ответ.provider == провайдер { индекс |= 8 }
-            if контекстУточнения[индекс] == 1, let входХолста,
-               let прошлый = try? ModelStepJSON.decodeRequest(входХолста),
+            if прошлый.provider == провайдер { индекс |= 8 }
+            if контекстУточнения[индекс] == 1,
                прошлый.messages.first?.role == .system, прошлый.messages.count.isMultiple(of: 2),
                прошлый.messages.dropFirst().enumerated().allSatisfy({
                    $0.element.role == ($0.offset.isMultiple(of: 2) ? .user : .assistant)
                }) {
-                сообщения.append(contentsOf: прошлый.messages.dropFirst())
-                сообщения.append(.init(role: .assistant, content: ответ.output.content))
+                // Последний вопрос переносим только вместе с проверенным ответом.
+                сообщения.append(contentsOf: прошлый.messages.dropFirst().dropLast())
+                if let ответ = ответХолста, !ответ.output.content.isEmpty, let вопрос = прошлый.messages.last {
+                    сообщения.append(вопрос)
+                    сообщения.append(.init(role: .assistant, content: ответ.output.content))
+                }
             }
         }
         сообщения.append(.init(role: .user, content: лист.текст))

@@ -1631,6 +1631,35 @@ struct ПроверкаСнимков {
         }
     }
 
+    private static func проверитьНезавершённоеУточнение(_ диск: URL, _ профиль: ModelProviderIdentity,
+                                                       _ событие: Data) throws {
+        for режим in 0..<6 {
+            let каталог = диск.deletingLastPathComponent().appendingPathComponent("контекст-\(режим)")
+            try FileManager.default.createDirectory(at: каталог, withIntermediateDirectories: false)
+            let копия = каталог.appendingPathComponent("лист.fumdisk")
+            try FileManager.default.copyItem(at: диск, to: копия)
+            var ввод = try ОчередьВвода(диск: копия, создать: false, единый: true)
+            guard ввод.подтвердить(8, принято: 8), ввод.отметитьЗапрос(.init(граница: 8, номер: 0, текст: "Проба холста!"), провайдер: профиль),
+                  let данные = ввод.входХолста, try ModelStepJSON.decodeRequest(данные).messages.count == 4
+            else { throw Сбой.проверкаСнимка(строка: #line) }
+            if режим != 0 && ввод.начатьВызов() == nil { throw Сбой.повтор }
+            if режим != 1 {
+                ввод = ОчередьВвода()
+                ввод = try ОчередьВвода(диск: копия, создать: false, единый: true)
+            }
+            let клавиша = режим == 4 ? Data([5] + Array(repeating: 0, count: 15)) : событие
+            let текст = "Проба холста!?"
+            guard ввод.подтвердить(8, принято: 8), ввод.добавить(клавиша), ввод.передать() == клавиша, ввод.подтвердить(10, принято: 10),
+                  ввод.отметитьЗапрос(.init(граница: 10, номер: режим == 3 ? 1 : 0, текст: текст),
+                      провайдер: режим == 5 ? CodexCLIContinuation.descriptor : профиль),
+                  let следующий = ввод.входХолста else { throw Сбой.повтор }
+            let сообщения = try ModelStepJSON.decodeRequest(следующий).messages
+            guard сообщения.dropFirst().map(\.content) == (режим < 3 ? ["Проба холста", "Готово", текст] : [текст])
+            else { throw Сбой.проверкаСнимка(строка: #line) }
+        }
+        print("Уточнение после незавершённого запроса — шесть сценариев")
+    }
+
     private static func модельСтенда(_ каталог: URL) -> CodexCLIContinuation {
         let профиль = Data("{}".utf8)
         return CodexCLIContinuation(executable: каталог.appendingPathComponent("нет-cli"), catalog: профиль,
@@ -1730,6 +1759,7 @@ struct ПроверкаСнимков {
               try Data(contentsOf: диск) == снимок,
               (try? ОчередьВвода.история(диск: диск, вызов: ответ.invocationID)) == nil
         else { throw Сбой.повтор }
+        try проверитьНезавершённоеУточнение(диск, модель.provider, событие)
         let повторныйЛист = ПробаVirtIO.ЛистГостя(граница: 8, номер: 0, текст: "Проба холста")
         let обрывЗапроса = каталог.appendingPathComponent("запрос.fumdisk")
         try FileManager.default.copyItem(at: диск, to: обрывЗапроса)
