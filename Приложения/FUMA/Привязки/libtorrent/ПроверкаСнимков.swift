@@ -192,8 +192,8 @@ struct ПроверкаСнимков {
             let до = try Data(contentsOf: исходный, options: .alwaysMapped)
             let после = try Data(contentsOf: диск, options: .alwaysMapped)
             if сохранено == 0 {
-                let i = до.count - 4096 + 98
-                guard доРазрешения || removexattr(диск.path, "org.fum-lab.fumos.input-intent-v1", 0) == 0,
+                let i = до.count - 4096 + 5 * 49
+                guard доРазрешения || (getxattr(диск.path, "org.fum-lab.fumos.input-intent-v1", nil, 0, 0, 0) == -1 && errno == ENOATTR),
                       до.count == после.count, до[..<i] == после[..<i],
                       до[i..<(i + 49)] == Data(count: 49), после[i] == 1, после[i + 9] == 67,
                       до[(i + 49)...] == после[(i + 49)...] else {
@@ -431,7 +431,7 @@ struct ПроверкаСнимков {
                 let начало = шаг == 0 ? 4096 : 7 * 4096
                 let раздел = начало + Int(выдачаРедактора[1])
                 let страницы = (данные.count - раздел - 4096) / 4096
-                guard страницы == (шаг == 0 ? 2 : 3) else { throw Сбой.снимок }
+                guard страницы == 3 else { throw Сбой.снимок }
                 print("Рост журнала VM", шаг, страницы, число)
             }
             for i in 1..<(число + 1) {
@@ -461,7 +461,7 @@ struct ПроверкаСнимков {
                 if доЗапуска {
                     // Полная потеря последнего события внутри уже выделенной страницы.
                     let файл = try FileHandle(forUpdating: диск)
-                    let начало = UInt64(данные.count - 4096 + 2 * 49)
+                    let начало = UInt64(данные.count - 4096 + 5 * 49)
                     let конец = начало + 49
                     let запись = Data(данные[Int(начало)..<Int(конец)])
                     guard запись[0] == 1, запись[9] == 67 else { throw Сбой.снимок }
@@ -487,6 +487,18 @@ struct ПроверкаСнимков {
                         try проверитьОтказ()
                     }
                     try отметить(копия)
+                    if !доРазрешения {
+                        guard fremovexattr(fd, ключ, 0) == 0 else { throw Сбой.снимок }
+                        try файл.seek(toOffset: начало - 49)
+                        guard let резерв = try файл.read(upToCount: 49), резерв.count == 49,
+                              резерв[0] == 7, резерв[1..<17] == запись[1..<17] else { throw Сбой.снимок }
+                        try файл.seek(toOffset: начало - 49 + 9)
+                        try файл.write(contentsOf: Data([68]))
+                        try проверитьОтказ()
+                        try файл.seek(toOffset: начало - 49)
+                        try файл.write(contentsOf: резерв)
+                        print("Единый диск, повреждение резерва отклонено, потеря C и атрибута")
+                    }
                     try файл.seek(toOffset: начало + 9)
                     try файл.write(contentsOf: Data([68]))
                     try проверитьОтказ()
@@ -539,11 +551,11 @@ struct ПроверкаСнимков {
                 } else if шаг == 0 && сохранено == 2 && !доРазрешения {
                     // Гость уже записал B. Теряем обе копии намерения B и атрибут.
                     let хвост = данные.count - 4096
-                    guard (0..<9).map({ данные[хвост + 49 * $0] }) == [1, 1, 1, 6, 2, 5, 3, 2, 5],
-                          данные[(хвост + 9 * 49)...].allSatisfy({ $0 == 0 })
+                    guard (0..<12).map({ данные[хвост + 49 * $0] }) == [7, 1, 7, 1, 7, 1, 6, 2, 5, 3, 2, 5],
+                          данные[(хвост + 12 * 49)...].allSatisfy({ $0 == 0 })
                     else { throw Сбой.снимок }
                     var потеря = данные
-                    потеря.replaceSubrange((хвост + 7 * 49)..<(хвост + 9 * 49), with: Data(count: 98))
+                    потеря.replaceSubrange((хвост + 10 * 49)..<(хвост + 12 * 49), with: Data(count: 98))
                     try потеря.write(to: диск, options: .atomic)
                     print("Единый диск без намерения B после записи гостем")
                 } else {
