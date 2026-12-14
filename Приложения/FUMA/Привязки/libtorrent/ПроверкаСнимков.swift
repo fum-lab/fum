@@ -97,7 +97,113 @@ struct ПроверкаСнимков {
         try файл.close()
     }
 
+    static func конфигурация(_ ресурсы: URL, _ файл: ДискРедактора) -> VZVirtualMachineConfiguration {
+        let настройки = VZVirtualMachineConfiguration()
+        настройки.bootLoader = VZLinuxBootLoader(kernelURL: ресурсы.appendingPathComponent("Resources/FUMOS.Image"))
+        настройки.cpuCount = 1
+        настройки.memorySize = 256 * 1024 * 1024
+        настройки.storageDevices = [файл.устройство]
+        let экран = VZVirtioGraphicsDeviceConfiguration()
+        экран.scanouts = [VZVirtioGraphicsScanoutConfiguration(widthInPixels: 640, heightInPixels: 480)]
+        настройки.graphicsDevices = [экран]
+        return настройки
+    }
+
+    static func запуститьХост() async throws {
+        let каталог = URL(fileURLWithPath: CommandLine.arguments[2])
+        let ресурсы = URL(fileURLWithPath: CommandLine.arguments[3])
+        guard let шаг = Int(CommandLine.arguments[4]), (0...2).contains(шаг) else { throw Сбой.загрузка }
+        let доРазрешения = CommandLine.arguments[5] == "1"
+        let диск = каталог.appendingPathComponent("live.raw")
+        var очередь = try ОчередьВвода(диск: диск, создать: шаг == 0)
+        if шаг == 0 {
+            for код in "ABC".utf8 {
+                var событие = Data(count: 16)
+                событие[0] = 2
+                событие[8] = код
+                guard очередь.добавить(событие) else { throw Сбой.снимок }
+            }
+        }
+        let файл = try ДискРедактора(диск)
+        let настройки = конфигурация(ресурсы, файл)
+        let имя = каталог.appendingPathComponent(String(шаг)).path
+        var отправлено = 0
+        var завершено = false
+        let устройство = ПробаVirtIO.медиа([ресурсы.appendingPathComponent("MacOS/import").path,
+                                              имя + ".mp4", имя + ".raw"]) { _, _, _, сектор, заголовок in
+            let начало: UInt64 = [2, 6, 8][шаг]
+            guard сектор == начало + UInt64(2 * отправлено),
+                  заголовок == (UInt64(0x52) << 56 | UInt64(отправлено) << 48 | сектор)
+            else { return nil }
+            // Процесс с работающей VM исчезает после FLUSH буквы B, до подтверждения хостом.
+            if шаг == 0 && отправлено == 2 && !доРазрешения { _exit(71) }
+            guard очередь.подтвердитьГостя(сектор, заголовок: заголовок) else { return nil }
+            if let пакет = очередь.передатьСтраницу() {
+                // Альтернативный обрыв после записи намерения C, до разрешения гостю.
+                if шаг == 0 && отправлено == 2 && доРазрешения && пакет.count == 512 { _exit(72) }
+                if шаг == 1 {
+                    guard пакет.count == 4608, пакет[1] == 0, пакет[2] == 0, пакет[520] == 67 else { return nil }
+                }
+                отправлено += 1
+                return пакет
+            }
+            завершено = очередь.пуста && сектор == 8
+            return Data(count: 512)
+        }
+        defer { withExtendedLifetime((устройство, файл)) {} }
+        настройки.customVirtioDevices = [устройство.подключить()]
+        try настройки.validate()
+        let гость = VZVirtualMachine(configuration: настройки)
+        try await гость.start()
+        let срок = ContinuousClock.now.advanced(by: .seconds(10))
+        while гость.state == .running && ContinuousClock.now < срок {
+            try await Task.sleep(for: .milliseconds(10))
+        }
+        if гость.canStop { try await гость.stop(); throw Сбой.загрузка }
+        guard завершено, гость.state == .stopped, отправлено == 2 - шаг else { throw Сбой.повтор }
+    }
+
+    static func проверитьОбрывХоста(_ каталог: URL, _ ресурсы: URL, доРазрешения: Bool) throws {
+        let стенд = каталог.appendingPathComponent("хост")
+        try FileManager.default.createDirectory(at: стенд, withIntermediateDirectories: false)
+        defer { try? FileManager.default.removeItem(at: стенд) }
+        let диск = стенд.appendingPathComponent("live.raw")
+        try FileManager.default.copyItem(at: каталог.appendingPathComponent("live.raw"), to: диск)
+        for шаг in 0...2 {
+            let процесс = Process()
+            процесс.executableURL = Bundle.main.executableURL
+            процесс.arguments = ["--хост-vm", стенд.path, ресурсы.path, String(шаг), доРазрешения ? "1" : "0"]
+            try процесс.run()
+            процесс.waitUntilExit()
+            guard процесс.terminationReason == .exit, процесс.terminationStatus == (шаг == 0 ? (доРазрешения ? 72 : 71) : 0)
+            else { throw Сбой.загрузка }
+            let данные = try Data(contentsOf: диск, options: .alwaysMapped)
+            let число = шаг == 0 ? 2 : 3
+            for i in 1...число {
+                for j in 0...1 {
+                    let p = (2 * i + j) * 512
+                    try проверитьЗаголовок(данные, p, j == 0 ? 2 : 1)
+                    guard данные[p+24] == i, данные[(p+25)..<(p+25+i)].elementsEqual("ABC".utf8.prefix(i))
+                    else { throw Сбой.повтор }
+                }
+            }
+            guard данные[((число + 1)*1024)..<((число + 2)*1024)].allSatisfy({ $0 == 0 }),
+                  try ОчередьВвода(диск: диск, создать: false).пуста == (шаг != 0) else { throw Сбой.повтор }
+            let журнал = try Data(contentsOf: диск.appendingPathExtension("input"))
+            if шаг == 0 {
+                let типы: [UInt8] = доРазрешения ? [1,1,1,2,3,2,3,2] : [1,1,1,2,3,2]
+                guard журнал.count == типы.count * 49,
+                      типы.indices.allSatisfy({ журнал[$0 * 49] == типы[$0] }) else { throw Сбой.повтор }
+            } else if !журнал.isEmpty { throw Сбой.повтор }
+            print("Хост VM", шаг, "сохранено", число, "журнал", журнал.count)
+        }
+    }
+
     static func проверить() async throws {
+        if CommandLine.arguments.count == 6 && CommandLine.arguments[1] == "--хост-vm" {
+            try await запуститьХост()
+            return
+        }
         let образец = Data([2] + Array(repeating: 0, count: 7) + [65] + Array(repeating: 0, count: 7))
         if CommandLine.arguments.count == 3 && CommandLine.arguments[1] == "--обрыв-ввода" {
             var очередь = try ОчередьВвода(диск: URL(fileURLWithPath: CommandLine.arguments[2]))
@@ -128,6 +234,9 @@ struct ПроверкаСнимков {
         let каталог = URL(fileURLWithPath: CommandLine.arguments[1])
         let ресурсы = URL(fileURLWithPath: CommandLine.arguments[2])
         var диск = каталог.appendingPathComponent("live.raw")
+        for доРазрешения in [false, true] {
+            try проверитьОбрывХоста(каталог, ресурсы, доРазрешения: доРазрешения)
+        }
         let стенд = каталог.appendingPathComponent("очередь.raw")
         try Data().write(to: стенд, options: .withoutOverwriting)
         let ребёнок = Process()
@@ -407,19 +516,12 @@ struct ПроверкаСнимков {
                 try длинныйЖурнал(диск, длинный, (2 * записано + пропущено) * 512)
             }
             let подключение = DispatchTime.now().uptimeNanoseconds
-            let настройки = VZVirtualMachineConfiguration()
-            настройки.bootLoader = VZLinuxBootLoader(kernelURL: ресурсы.appendingPathComponent("Resources/FUMOS.Image"))
-            настройки.cpuCount = 1
-            настройки.memorySize = 256 * 1024 * 1024
             let файл = try ДискРедактора(профиль ? длинный : источник)
             defer { withExtendedLifetime(файл) {} }
             if невернаяГраница {
                 файл.устройство.blockDeviceIdentifier = "FUM10000000000000009"
             }
-            настройки.storageDevices = [файл.устройство]
-            let экран = VZVirtioGraphicsDeviceConfiguration()
-            экран.scanouts = [VZVirtioGraphicsScanoutConfiguration(widthInPixels: 640, heightInPixels: 480)]
-            настройки.graphicsDevices = [экран]
+            let настройки = конфигурация(ресурсы, файл)
             let кадры = каталог.appendingPathComponent(UUID().uuidString)
             try FileManager.default.createDirectory(at: кадры, withIntermediateDirectories: false)
             defer { try? FileManager.default.removeItem(at: кадры) }
