@@ -24,7 +24,7 @@ private final class Лист: NSView {
     let пробуждение = DispatchSemaphore(value: 0)
     var такт = ТактВидео()
     var завершение = false
-    var вводХолста = ВводХолста()
+    var связь = ПодключениеХолста(модель: nil, настроен: false)
     var выполняетсяВызов = false
     var события = ОчередьВвода()
     override var acceptsFirstResponder: Bool { true }
@@ -91,9 +91,12 @@ final class ВидеоFUMOS: NSObject, NSApplicationDelegate, NSWindowDelegate {
             throw CocoaError(.fileNoSuchFile)
         }
         let путьCLI = Bundle.main.object(forInfoDictionaryKey: "FUMACodexExecutable") as? String
-        let модель = CodexCLIContinuation.подключить(путь: путьCLI,
-            версия: Bundle.main.object(forInfoDictionaryKey: "FUMACodexVersion") as? String,
-            профиль: Bundle.main.url(forResource: "Профиль-Codex", withExtension: "json"))
+        let версияCLI = Bundle.main.object(forInfoDictionaryKey: "FUMACodexVersion") as? String
+        let профильCLI = Bundle.main.url(forResource: "Профиль-Codex", withExtension: "json")
+        let подключить: @Sendable () -> CodexCLIContinuation? = {
+            CodexCLIContinuation.подключить(путь: путьCLI, версия: версияCLI, профиль: профильCLI)
+        }
+        let недоступен = " · Codex недоступен, ввод сохраняется локально"
         let конфигурация = VZVirtualMachineConfiguration()
         конфигурация.bootLoader = VZLinuxBootLoader(kernelURL: образ)
         конфигурация.cpuCount = 1
@@ -124,6 +127,7 @@ final class ВидеоFUMOS: NSObject, NSApplicationDelegate, NSWindowDelegate {
         let размер = NSRect(x: 0, y: 0, width: 800, height: 570)
         let вид = Лист(frame: размер)
         вид.события = очередьВвода
+        вид.связь = ПодключениеХолста(модель: подключить(), настроен: путьCLI != nil)
         let сигнал = вид.пробуждение
         let устройство = ПробаVirtIO.медиа(пути) { @Sendable [weak self] кадры, номер, текст, сектор, заголовок, лист, холст in
             enum Ожидание { case выход, сбой, срок(DispatchTime), допуск(Data) }
@@ -134,7 +138,7 @@ final class ВидеоFUMOS: NSObject, NSApplicationDelegate, NSWindowDelegate {
                 }
                 let свободно = вид.события.пуста && !вид.завершение && !вид.выполняетсяВызов
                 if лист.допускПодготовки != nil {
-                    if свободно, let модель, let работа = вид.события.запустить(модель, после: лист) {
+                    if свободно, let модель = вид.связь.модель, let работа = вид.события.запустить(модель, после: лист) {
                         вид.выполняетсяВызов = true
                         Task { @MainActor [weak self] in
                             defer { вид.выполняетсяВызов = false }
@@ -148,12 +152,20 @@ final class ВидеоFUMOS: NSObject, NSApplicationDelegate, NSWindowDelegate {
                             }
                         }
                     } else if вид.события.сбой { return .выход }
-                } else if let модель, let запрос = вид.вводХолста.принять(лист, свободно: свободно) {
+                } else if let запрос = вид.связь.принять(лист, свободно: свободно, подключить: подключить),
+                          let модель = вид.связь.модель {
                     if вид.события.отметитьЗапрос(запрос, провайдер: модель.provider) {
                         return .допуск(вид.события.запросДопуска())
                     } else if вид.события.сбой {
                         self?.окно?.title = "FUMA — не удалось сохранить запрос холста"
                         return .выход
+                    }
+                }
+                if вид.связь.настроен, let окно = self?.окно {
+                    if вид.связь.модель == nil {
+                        if !окно.title.hasSuffix(недоступен) { окно.title += недоступен }
+                    } else if окно.title.hasSuffix(недоступен) {
+                        окно.title.removeLast(недоступен.count)
                     }
                 }
                 if вид.завершение && вид.события.пуста { return .выход }
@@ -200,8 +212,8 @@ final class ВидеоFUMOS: NSObject, NSApplicationDelegate, NSWindowDelegate {
         новое.title = безОтвета == 0
             ? "FUMA — FUMOS · Apple VM · Squirrel / RFART419 · CC0"
             : "FUMA — при открытии запусков без сохранённого ответа: \(безОтвета)"
-        if путьCLI != nil && модель == nil {
-            новое.title += " · Codex недоступен, ввод сохраняется локально"
+        if вид.связь.настроен && вид.связь.модель == nil {
+            новое.title += недоступен
         }
         новое.contentAspectRatio = размер.size
         новое.contentView = вид

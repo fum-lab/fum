@@ -27,6 +27,28 @@ extension ПробаVirtIO.ЛистГостя {
     }
 }
 
+@available(macOS 27.0, *)
+struct ПодключениеХолста {
+    private(set) var модель: CodexCLIContinuation?
+    private var ввод = ВводХолста()
+    let настроен: Bool
+
+    init(модель: CodexCLIContinuation?, настроен: Bool = true) {
+        self.модель = модель
+        self.настроен = настроен
+    }
+
+    mutating func принять(_ лист: ВводХолста.Лист, свободно: Bool, сейчас: DispatchTime = .now(),
+                          подключить: () -> CodexCLIContinuation?) -> ВводХолста.Лист? {
+        var индекс = настроен ? 1 : 0
+        if let основа = ввод.основа, лист.граница > основа.граница { индекс |= 2 }
+        if лист.текст.isEmpty { индекс |= 4 }
+        if переподключениеХолста[индекс] == 1 { модель = подключить() }
+        guard let запрос = ввод.принять(лист, свободно: свободно, сейчас: сейчас), модель != nil else { return nil }
+        return запрос
+    }
+}
+
 // Первый кадр после запуска задаёт основу. Время поступает от адаптера.
 @available(macOS 27.0, *)
 struct ВводХолста {
