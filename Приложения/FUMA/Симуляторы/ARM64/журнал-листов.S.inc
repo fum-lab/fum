@@ -88,24 +88,22 @@
     lsr x12, x11, #54
     cbnz x12, .Lstop
     adr x10, .LmediaNext
-    stp x21, x11, [x10]
-    sub x20, x20, #512
-    sub x21, x21, #1
-    b .LmediaRemember
-#endif
-.LsheetFindFree:
-    cmp x20, x25
-#ifdef FUMA_MEDIA_EDITOR
-    b.lo .LsheetInspectSlot
-    adr x10, .LmediaNext
-    ldp x11, x12, [x10]
-    cmp x21, x12
-    b.eq .LmediaTail
-    adr x20, .LmediaPage
-    add x25, x20, #4096
+    str x21, [x10]
+    mov x21, x11
+    // Снимки полные. Идём от исключающей границы к последнему пригодному.
+.LmediaPreviousPage:
+    sub x21, x21, #8
+    mov x20, x19
+    cbz x21, .LmediaPageLoaded
     bl .LmediaReadPage
     cbnz w0, .Lfailure
+    adr x20, .LmediaPage
+.LmediaPageLoaded:
+    add x20, x20, #3584
+    add x21, x21, #7
 .LsheetInspectSlot:
+    cmp x21, #1
+    b.eq .LmediaRemember
     // Свободен только полностью нулевой сектор. Сохраняем даже обрывки.
     mov x10, #512
 1:  subs x10, x10, #8
@@ -116,7 +114,10 @@
 .LmediaOccupied:
     // Повреждённая запись тоже занимает место. Нулевые разрывы не заполняем.
     adr x10, .LmediaNext
+    ldr x12, [x10]
     add x11, x21, #1
+    cmp x11, x12
+    csel x11, x11, x12, hi
     str x11, [x10]
     ldr w10, [x20, #4]
     cbz w10, .LmediaLegacy
@@ -160,32 +161,33 @@
     cmp w15, #3
     b.hs .Lfailure
     adr x10, .LmediaNext
+    ldr x12, [x10]
     add x11, x21, x15
+    cmp x11, x12
+    csel x11, x11, x12, hi
     str x11, [x10]
     str wzr, [x20, #4]
     str wzr, [x20, #12]
+    b .LmediaRemember
+.LmediaSkip:
+    tst x21, #7
+    b.eq .LmediaPreviousPage
+    sub x21, x21, #1
+    sub x20, x20, #512
+    b .LsheetInspectSlot
 .LmediaRemember:
-    adr x11, .LmediaPrevious
-    mov x12, #512
-1:  subs x12, x12, #8
-    ldr x13, [x20, x12]
-    str x13, [x11, x12]
-    b.ne 1b
-    b .LmediaSkip
+    adr x10, .LmediaNext
+    ldr x21, [x10]
+    // x20 указывает на выбранный сектор до копирования в состояние редактора.
 #else
+.LsheetFindFree:
+    cmp x20, x25
     b.hs .Lfailure
     ldr x10, [x20, #8]
     cbz x10, .LsheetCheckTail
-#endif
-.LmediaSkip:
     add x20, x20, #512
     add x21, x21, #1
     b .LsheetFindFree
-#ifdef FUMA_MEDIA_EDITOR
-.LmediaTail:
-    mov x21, x11
-    adr x20, .LmediaPrevious
-#else
 .LsheetCheckTail:
     mov x10, x20
 .LsheetTailWord:
@@ -531,7 +533,7 @@
 #include FUMA_MEDIA_ADMISSION
     .balign 8
 .LmediaNext:
-    .quad 0, 0
+    .quad 0
 .LmediaPrevious:
     .zero 1024
 .LmediaPage:

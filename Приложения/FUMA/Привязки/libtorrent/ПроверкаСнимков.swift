@@ -1,4 +1,5 @@
 import Foundation
+import zlib
 import Metal
 import Virtualization
 
@@ -75,6 +76,27 @@ struct ПроверкаСнимков {
         print("Metal", gpu.name, "тёмных пикселей A", тёмные)
     }
 
+    // Синтетическая история. Только последняя пара содержит итоговый текст.
+    static func длинныйЖурнал(_ исходный: URL, _ цель: URL, _ последняяПара: Int) throws {
+        let источник = try Data(contentsOf: исходный, options: .alwaysMapped)
+        var журнал = Data(источник.prefix(1024))
+        for номер in 2..<16386 {
+            let начало = номер >= 16384 ? последняяПара : 1024
+            var сектор = Data(источник[начало..<(начало + 512)])
+            сектор[4] = номер.isMultiple(of: 2) ? 2 : 1
+            withUnsafeBytes(of: UInt32(номер).littleEndian) { сектор.replaceSubrange(12..<16, with: $0) }
+            сектор.resetBytes(in: 20..<24)
+            let сумма = сектор.withUnsafeBytes { UInt32(crc32(0, $0.bindMemory(to: UInt8.self).baseAddress, 512)) }
+            withUnsafeBytes(of: сумма.littleEndian) { сектор.replaceSubrange(20..<24, with: $0) }
+            журнал.append(сектор)
+        }
+        try журнал.write(to: цель, options: .withoutOverwriting)
+        let файл = try FileHandle(forUpdating: цель)
+        try файл.truncate(atOffset: UInt64(источник.count))
+        try файл.synchronize()
+        try файл.close()
+    }
+
     static func проверить() async throws {
         let каталог = URL(fileURLWithPath: CommandLine.arguments[1])
         let ресурсы = URL(fileURLWithPath: CommandLine.arguments[2])
@@ -108,8 +130,11 @@ struct ПроверкаСнимков {
         var пропущено = 0
         var задержки = [UInt64]()
         var записано = 0
-        for шаг in 0...(ввод + 1) {
-            let невернаяГраница = шаг > ввод
+        let повторы = ProcessInfo.processInfo.environment["FUMA_PROFILE_REPLAY"] == "1" ? 5 : 0
+        let длинный = каталог.appendingPathComponent("длинный.raw")
+        for шаг in 0...(ввод + 1 + повторы) {
+            let невернаяГраница = шаг == ввод + 1
+            let профиль = шаг > ввод + 1
             // VZ освобождает дескриптор предыдущей машины асинхронно.
             if шаг > 0 { try await Task.sleep(for: .milliseconds(100)) }
             if шаг == 1 || шаг == 4 {
@@ -165,11 +190,15 @@ struct ПроверкаСнимков {
                 try файл.close()
             }
             let до = Data(try Data(contentsOf: диск, options: .alwaysMapped).prefix(69632))
+            if шаг == ввод + 2 {
+                try длинныйЖурнал(диск, длинный, (2 * записано + пропущено) * 512)
+            }
+            let подключение = DispatchTime.now().uptimeNanoseconds
             let настройки = VZVirtualMachineConfiguration()
             настройки.bootLoader = VZLinuxBootLoader(kernelURL: ресурсы.appendingPathComponent("Resources/FUMOS.Image"))
             настройки.cpuCount = 1
             настройки.memorySize = 256 * 1024 * 1024
-            let файл = try ДискРедактора(диск)
+            let файл = try ДискРедактора(профиль ? длинный : диск)
             defer { withExtendedLifetime(файл) {} }
             if невернаяГраница {
                 файл.устройство.blockDeviceIdentifier = "FUM10000000000000009"
@@ -184,6 +213,7 @@ struct ПроверкаСнимков {
             var началоВвода: UInt64?
             var отправлено = 0
             let готов = DispatchSemaphore(value: 0)
+            var моментМаски: UInt64?
             var первый: Data?
             var последний: Data?
             let устройство = ПробаVirtIO.медиа([ресурсы.appendingPathComponent("MacOS/import").path,
@@ -193,7 +223,10 @@ struct ПроверкаСнимков {
                     задержки.append(DispatchTime.now().uptimeNanoseconds - начало)
                     началоВвода = nil
                 }
-                if первый == nil { первый = текст }
+                if первый == nil {
+                    моментМаски = DispatchTime.now().uptimeNanoseconds
+                    первый = текст
+                }
                 if отправлено < порция {
                     ответ[0] = 1
                     ответ[1] = 2
@@ -213,6 +246,7 @@ struct ПроверкаСнимков {
             try настройки.validate()
             let гость = VZVirtualMachine(configuration: настройки)
             defer { withExtendedLifetime(устройство) {} }
+            let запуск = DispatchTime.now().uptimeNanoseconds
             try await гость.start()
             let срок = ContinuousClock.now.advanced(by: .seconds(5))
             var остановлен = false
@@ -237,6 +271,12 @@ struct ПроверкаСнимков {
                 throw Сбой.загрузка
             }
             if let прошлыйКадр, (прошлыйКадр != первый) != (шаг == 2) { throw Сбой.повтор }
+            if профиль {
+                guard let моментМаски else { throw Сбой.загрузка }
+                print("Восстановление", шаг, "подключение и настройка, нс", запуск - подключение,
+                      "запуск до маски, нс", моментМаски - запуск)
+                continue
+            }
             if шаг == 1 {
                 for масштаб in [20, 26, 10] {
                     try await проверитьMetal(первый, масштаб: масштаб)
