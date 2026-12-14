@@ -4,6 +4,8 @@ umask 077
 dir=$(cd "$(dirname "$0")" && pwd -P)
 arm="$dir/../../Симуляторы/ARM64"
 repo=$(cd "$dir/../../../.." && pwd -P)
+model="$repo/Прототипы/чистый-модельный-шаг/Sources/FUMPureModelStep"
+contract=("$model/ModelStepContract.swift" "$model/CodexCLIContinuation.swift" "$model/LMStudioModelOnlyAdapter.swift" "$repo/Приложения/FUMA/macOS/Sources/FUMTextWindow/ИнструкцияХолста.swift")
 out=${1:?Каталог проверки libtorrent}
 llvm=${FUMA_LLVM_BIN:-/opt/homebrew/opt/llvm/bin}
 video="$out/download/squirrel_202601/Squirrel.mp4"
@@ -147,7 +149,7 @@ for ((i=0;i<8;i++)); do
 done
 echo ']' >> "$table"
 xcrun swiftc -parse-as-library -swift-version 6 -strict-concurrency=complete -warnings-as-errors \
-    -D FUMA_MEDIA_WINDOW "$table" "$arm/../VZ/Машина.swift" "$dir/КомпозицияMetal.swift" "$dir/ДискРедактора.swift" "$dir/ВидеоFUMOS.swift" -o "$app/Contents/MacOS/FUMA"
+    -D FUMA_MEDIA_WINDOW "${contract[@]}" "$table" "$arm/../VZ/Машина.swift" "$dir/КомпозицияMetal.swift" "$dir/ДискРедактора.swift" "$dir/ВидеоFUMOS.swift" -o "$app/Contents/MacOS/FUMA"
 plutil -create xml1 "$app/Contents/Info.plist"
 plutil -insert CFBundleExecutable -string FUMA "$app/Contents/Info.plist"
 plutil -insert CFBundleName -string FUMA "$app/Contents/Info.plist"
@@ -159,7 +161,7 @@ if [[ ${FUMA_CHECK_SNAPSHOTS:-0} == 1 ]]; then
     mkdir "$stage/snapshots"
     cp "$app/Contents/Resources/seed.raw" "$stage/snapshots/live.raw"
     xcrun swiftc -parse-as-library -swift-version 6 -strict-concurrency=complete -warnings-as-errors \
-        -D FUMA_MEDIA_WINDOW "$table" "$arm/../VZ/Машина.swift" "$dir/КомпозицияMetal.swift" "$dir/ДискРедактора.swift" \
+        -D FUMA_MEDIA_WINDOW "${contract[@]}" "$table" "$arm/../VZ/Машина.swift" "$dir/КомпозицияMetal.swift" "$dir/ДискРедактора.swift" \
         "$dir/ПроверкаСнимков.swift" -o "$stage/check"
     codesign --sign - --entitlements "$arm/../vz.plist" "$stage/check"
     "$stage/check" "$stage/snapshots" "$app/Contents"

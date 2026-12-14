@@ -384,7 +384,13 @@ struct ПроверкаСнимков {
                       очередь.отметитьЗапрос(лист) == (шаг == 1),
                       очередь.границаЗапроса == конец,
                       !очередь.отметитьЗапрос(лист) else { return nil }
-                print("Намерение холста", шаг, конец)
+                guard let байты = очередь.входХолста,
+                      let запрос = try? ModelStepJSON.decodeRequest(байты),
+                      запрос.messages.map(\.role) == [.system, .user],
+                      запрос.messages.last?.content.utf8.elementsEqual(ввод) == true,
+                      запрос.provider == CodexCLIContinuation.descriptor,
+                      (try? ModelStepJSON.encodeRequest(запрос)) == байты else { return nil }
+                print("Намерение холста", шаг, конец, байты.count)
             }
             завершено = очередь.пуста && сектор == конец
             return Data(count: 512)
@@ -462,7 +468,26 @@ struct ПроверкаСнимков {
                 let начало = шаг == 0 ? 4096 : 7 * 4096
                 let раздел = начало + Int(выдачаРедактора[1])
                 let страницы = (данные.count - раздел - 4096) / 4096
-                guard страницы == 3 else { throw Сбой.снимок }
+                if шаг == 0 {
+                    guard страницы == 3 else { throw Сбой.снимок }
+                } else {
+                    let журнал = раздел + 4096
+                    guard let конец = stride(from: журнал, through: данные.count - 49, by: 49).first(where: { данные[$0] == 8 })
+                    else { throw Сбой.снимок }
+                    let длина = данные.withUnsafeBytes { Int(UInt32(littleEndian: $0.loadUnaligned(fromByteOffset: конец + 10, as: UInt32.self))) }
+                    // На клавишу пять блоков, ещё по одному на опору и завершение запроса.
+                    // Обрыв до разрешения оставляет ещё одно решение и новую пару намерения.
+                    if доРазрешения {
+                        let повтор = журнал + (2 * число + 1 + 3 * сохранено + 2) * 49
+                        guard (0..<3).map({ данные[повтор + 49 * $0] }) == [4, 2, 5] else { throw Сбой.повтор }
+                    }
+                    let блоков = 5 * число + 2 + (длина + 15) / 16 + (доРазрешения ? 3 : 0)
+                    guard длина > 0, конец + 49 == журнал + блоков * 49,
+                          страницы == (блоков * 49 + 4095) / 4096 else {
+                        print("Ошибка размера запроса", длина, страницы, (конец - журнал) / 49)
+                        throw Сбой.снимок
+                    }
+                }
                 print("Рост журнала VM", шаг, страницы, число)
             }
             for i in 1..<(число + 1) {
@@ -611,7 +636,24 @@ struct ПроверкаСнимков {
                     let журнал = раздел + 4096
                     let адреса = stride(from: журнал, through: данные.count - 49, by: 49).filter { данные[$0] == 8 }
                     guard адреса.count == 1, let адрес = адреса.first else { throw Сбой.повтор }
-                    for позиция in [раздел + 8, журнал + 17, адрес, адрес + 1, адрес + 9, адрес + 48, данные.count - 1] {
+                    let куски = stride(from: журнал, to: адрес, by: 49).filter { данные[$0] == 9 }
+                    guard let первый = куски.first, первый + куски.count * 49 == адрес else { throw Сбой.снимок }
+                    let длина = данные.withUnsafeBytes { Int(UInt32(littleEndian: $0.loadUnaligned(fromByteOffset: адрес + 10, as: UInt32.self))) }
+                    let байты = Data(куски.flatMap { данные[($0 + 1)..<($0 + 17)] }.prefix(длина))
+                    let запрос = try ModelStepJSON.decodeRequest(байты)
+                    guard запрос.messages.first?.content == ИнструкцияХолста.рисунок,
+                          запрос.messages.last?.content.utf8.elementsEqual(ввод) == true,
+                          try ModelStepJSON.encodeRequest(запрос) == байты else { throw Сбой.снимок }
+                    var обрыв = данные
+                    обрыв.resetBytes(in: адрес..<(адрес + 49))
+                    try обрыв.write(to: обрезка)
+                    try FileManager.default.setAttributes([.posixPermissions: 0o600], ofItemAtPath: обрезка.path)
+                    do {
+                        _ = try ОчередьВвода(диск: обрезка, единый: true)
+                        throw Сбой.снимок
+                    } catch CocoaError.fileReadCorruptFile {}
+                    print("Неполный вход холста отклонён", длина)
+                    for позиция in [раздел + 8, журнал + 17, первый + 1, адрес - 1, адрес, адрес + 1, адрес + 9, адрес + 48, данные.count - 1] {
                         var порча = данные
                         порча[позиция] ^= 1
                         try порча.write(to: обрезка)

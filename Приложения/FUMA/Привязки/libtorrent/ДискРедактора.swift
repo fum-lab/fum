@@ -601,6 +601,7 @@ struct ОчередьВвода {
         }
         var конец: UInt64 = 0
         var намерение: Data?
+        var части = Data()
         var резервКлавиши: Data?
         while var блок = try файл.read(upToCount: 49), !блок.isEmpty {
             let метка = отметка?.конец == конец + 49 ? отметка?.событие : nil
@@ -655,6 +656,13 @@ struct ОчередьВвода {
             }
             цепь = сумма
             let данные = Data(блок[1..<17])
+            if блок[0] == 9 {
+                guard единый, пуста, !ожидается, части.count < ModelStepJSON.maximumEnvelopeBytes
+                else { throw CocoaError(.fileReadCorruptFile) }
+                части.append(данные)
+                continue
+            }
+            guard части.isEmpty || блок[0] == 8 else { throw CocoaError(.fileReadCorruptFile) }
             // Старый журнал допускает одиночное намерение. Новая пара должна совпасть.
             if блок[0] == 5 {
                 guard намерение == данные else { throw CocoaError(.fileReadCorruptFile) }
@@ -666,8 +674,19 @@ struct ОчередьВвода {
             case 8:
                 let адрес = данные.withUnsafeBytes { UInt64(littleEndian: $0.loadUnaligned(as: UInt64.self)) }
                 guard единый, !ожидается, пуста, адрес == принятоРанее, адрес == граница,
-                      адрес > границаЗапроса, данные[8] < 7, данные.dropFirst(9).allSatisfy({ $0 == 0 })
+                      адрес > границаЗапроса, данные[8] < 7, данные.dropFirst(13).allSatisfy({ $0 == 0 })
                 else { throw CocoaError(.fileReadCorruptFile) }
+                let длина = данные.withUnsafeBytes { Int(UInt32(littleEndian: $0.loadUnaligned(fromByteOffset: 9, as: UInt32.self))) }
+                guard длина <= части.count, части.count - длина < 16,
+                      части.dropFirst(длина).allSatisfy({ $0 == 0 }) else { throw CocoaError(.fileReadCorruptFile) }
+                // В прежнем формате сохранялась только ссылка на лист.
+                входХолста = nil
+                if длина > 0 {
+                    let байты = Data(части.prefix(длина))
+                    _ = try ModelStepJSON.decodeRequest(байты)
+                    входХолста = байты
+                }
+                части = Data()
                 границаЗапроса = адрес
             case 7:
                 guard единый else { throw CocoaError(.fileReadCorruptFile) }
@@ -700,7 +719,7 @@ struct ОчередьВвода {
             default: throw CocoaError(.fileReadCorruptFile)
             }
         }
-        guard резервКлавиши == nil else { throw CocoaError(.fileReadCorruptFile) }
+        guard части.isEmpty, резервКлавиши == nil else { throw CocoaError(.fileReadCorruptFile) }
         // После подтверждения или разрешения повтора мог исчезнуть весь
         // следующий пакет намерения. До ответа гостя выдача закрыта.
         // Проверенная отметка последней клавиши исключает последующую выдачу.
@@ -740,7 +759,7 @@ struct ОчередьВвода {
         try файл.write(contentsOf: ремонт.блок)
     }
 
-    private mutating func сохранить(_ тип: UInt8, _ данные: Data) -> Bool {
+    private mutating func сохранить(_ тип: UInt8, _ данные: Data, вход: Data = Data()) -> Bool {
         if let ожидаемыйТип = началоРешения.first, тип != ожидаемыйТип {
             if тип == 1 { сбой = true }
             return false
@@ -773,12 +792,18 @@ struct ОчередьВвода {
                 if тип == 1 && смещение != 0 { типы = [7, 1] }
                 else if тип == 2 { типы = естьОпора ? [2, 5] : [6, 2, 5] }
                 else { типы = [тип] }
-                for код in типы {
-                    let блок = Data([код]) + данные
+                func добавитьБлок(_ код: UInt8, _ часть: Data) {
+                    let блок = Data([код]) + часть
                     цепь = Data(SHA256.hash(data: цепь + блок))
                     пакет.append(блок)
                     пакет.append(цепь)
                 }
+                for i in stride(from: 0, to: вход.count, by: 16) {
+                    var часть = Data(вход[i..<min(i + 16, вход.count)])
+                    часть.count = 16
+                    добавитьБлок(9, часть)
+                }
+                for код in типы { добавитьБлок(код, данные) }
                 if тип == 2 { естьОпора = true }
                 if смещение != 0 {
                     let позиция = try журнал.offset()
@@ -895,6 +920,7 @@ struct ОчередьВвода {
     }
 
     // Ссылка на принятую пару листов. Подготовка не подтверждает внешний вызов.
+    private(set) var входХолста: Data?
     private(set) var границаЗапроса: UInt64 = 0
 
     @available(macOS 27.0, *)
@@ -902,8 +928,17 @@ struct ОчередьВвода {
         guard смещение != 0, !восстановить, !ожидается, пуста,
               лист.граница == принятоРанее, лист.граница == граница,
               лист.граница > границаЗапроса, лист.номер < 7, !лист.текст.isEmpty else { return false }
-        let ссылка = [лист.граница.littleEndian, UInt64(лист.номер).littleEndian].withUnsafeBytes { Data($0) }
-        guard сохранить(8, ссылка) else { return false }
+        let запрос = ModelStepRequest(schemaVersion: 1, invocationID: UUID().uuidString.lowercased(),
+            provider: CodexCLIContinuation.descriptor,
+            messages: [.init(role: .system, content: ИнструкцияХолста.рисунок), .init(role: .user, content: лист.текст)],
+            responseFormat: "text", limits: .init(maxOutputBytes: 4096, timeoutMilliseconds: 60_000),
+            capabilities: .init(tools: false, files: false, network: false))
+        guard let байты = try? ModelStepJSON.encodeRequest(запрос),
+              (try? ModelStepJSON.decodeRequest(байты)) == запрос else { сбой = true; return false }
+        let поле = UInt64(лист.номер) | UInt64(байты.count) << 8
+        let ссылка = [лист.граница.littleEndian, поле.littleEndian].withUnsafeBytes { Data($0) }
+        guard сохранить(8, ссылка, вход: байты) else { return false }
+        входХолста = байты
         границаЗапроса = лист.граница
         return true
     }
