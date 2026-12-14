@@ -557,8 +557,11 @@ struct ОчередьВвода {
                 try файл.close()
             }
             var новая = try ОчередьВвода(диск: копия, единый: единый)
-            for запись in источник.записи {
-                guard новая.добавить(запись) else { throw CocoaError(.fileWriteUnknown) }
+            var остаток = источник.записи
+            while !остаток.isEmpty {
+                let группа = Array(остаток.prefix(единый ? 4 : 1))
+                guard новая.добавитьГруппу(группа) else { throw CocoaError(.fileWriteUnknown) }
+                остаток = остаток.dropFirst(группа.count)
             }
             if источник.ожидается {
                 guard let сектор = источник.граница,
@@ -1069,7 +1072,7 @@ struct ОчередьВвода {
         try файл.write(contentsOf: ремонт.блок)
     }
 
-    private mutating func сохранить(_ тип: UInt8, _ данные: Data, вход: Data = Data()) -> Bool {
+    private mutating func сохранить(_ тип: UInt8, _ данные: Data, вход: Data = Data(), перед: ArraySlice<Data> = []) -> Bool {
         if let ожидаемыйТип = началоРешения.first, тип != ожидаемыйТип {
             if тип == 1 { сбой = true }
             return false
@@ -1119,6 +1122,10 @@ struct ОчередьВвода {
                     часть.count = 16
                     добавитьБлок(9, часть)
                 }
+                // Каждая клавиша сохраняет свою пару и звено цепи. Отметка относится к последней.
+                for клавиша in перед {
+                    for код in типы { добавитьБлок(код, клавиша) }
+                }
                 for код in типы { добавитьБлок(код, данные) }
                 if тип == 2 { естьОпора = true }
                 if смещение != 0 {
@@ -1165,8 +1172,15 @@ struct ОчередьВвода {
 
     @discardableResult
     mutating func добавить(_ запись: Data) -> Bool {
-        guard сохранить(1, запись) else { return false }
-        записи.append(запись)
+        добавитьГруппу([запись])
+    }
+
+    mutating func добавитьГруппу(_ группа: [Data]) -> Bool {
+        guard let последняя = группа.last, группа.count <= 4,
+              группа.count == 1 || смещение != 0,
+              группа.allSatisfy({ $0.count == 16 }),
+              сохранить(1, последняя, перед: группа.dropLast()) else { return false }
+        записи.append(contentsOf: группа)
         return true
     }
 
