@@ -204,10 +204,62 @@
 .LcontinueWindowSession:
     adr x10, .LinputGraphicsContext
     stp x16, x21, [x10]
+#ifdef FUMA_MEDIA_EDITOR
+    adr x10, .LinputDesc
+    adr x11, .LgpuPixels
+    add x11, x11, #300, lsl #12
+    str x11, [x10]
+    mov w11, #0xcd71
+    movk w11, #8, lsl #16
+    str w11, [x10, #8]
+    bl .LreadWindowInput
+    cbnz w0, .Lfailure
+    adr x10, .LinputResponse
+    ldrb w11, [x10]
+    cmp w11, #49
+    b.ne .Lfailure
+    ldrb w11, [x10, #1]
+    cmp w11, #12
+    b.ne .Lfailure
+    adr x10, .LinputDesc
+    adr x11, .LinputRequest
+    str x11, [x10]
+    mov w12, #16
+    str w12, [x10, #8]
+    mov w12, #3
+    strh w12, [x10, #14]
+    adr x11, .LgpuPixels
+    add x11, x11, #441, lsl #12
+    str x11, [x10, #48]
+    mov w11, #375
+    lsl w11, w11, #10
+    str w11, [x10, #56]
+    mov w11, #1
+    strh w11, [x10, #60]
+    strh w11, [x10, #62]
+    b .LmediaEditorPoll
+.LmediaEditorTable:
+#include FUMA_MEDIA_TABLE
+.LmediaEditorPoll:
+    adr x10, .LinputRequest
+    mov w11, #4
+    strb w11, [x10, #8]
+#endif
     bl .LreadWindowInput
     cbnz w0, .Lfailure
     adr x10, .LinputResponse
     ldrb w10, [x10]
+#ifdef FUMA_MEDIA_EDITOR
+    adr x11, .LinputRequest
+    ldrb w12, [x11, #9]
+    adr x13, .LmediaEditorTable
+    ldrb w12, [x13, x12]
+    cmp w12, #12
+    b.hs .Lfailure
+    strb w12, [x11, #9]
+    cmp w10, #255
+    b.eq .LmediaEditorPoll
+#endif
     cbz w10, .LfinishWindowSession
     bl .LappendWindowInput
     adr x19, .Lsector
@@ -229,7 +281,13 @@
     adr x10, .LinputGraphicsContext
     ldp x16, x21, [x10]
     bl .LgpuPresent
+#ifdef FUMA_MEDIA_EDITOR
+    adr x10, .LinputGraphicsContext
+    stp x16, x21, [x10]
+    b .LmediaEditorPoll
+#else
     b .LcontinueWindowSession
+#endif
 
 .LfinishWindowSession:
     adr x10, .LhidJournal

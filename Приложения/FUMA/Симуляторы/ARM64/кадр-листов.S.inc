@@ -2,6 +2,15 @@
 
 // Отображение строк UTF-8 из снимка журнала.
 .LdrawSheetSnapshot:
+#ifdef FUMA_MEDIA_EDITOR
+    adr x10, .LgpuPixels
+    add x10, x10, #441, lsl #12
+    mov w11, #24000
+.LclearCoverage:
+    stp xzr, xzr, [x10], #16
+    subs w11, w11, #1
+    b.ne .LclearCoverage
+#endif
     mov x5, x30
     adr x6, .Lsector
     ldr x7, [x6, #16]
@@ -146,6 +155,18 @@
     cmp w11, #(GPU_FRAME_HEIGHT - SHEET_TEXT_LINE_HEIGHT)
     b.hi .LsheetDrawDone
 .LsheetPaintCaret:
+#ifdef FUMA_MEDIA_EDITOR
+    mov w12, #638
+    cmp w10, w12
+    csel w10, w10, w12, lo
+    adr x15, .LgpuPixels
+    mov w12, #2560
+    madd x15, x11, x12, x15
+    add x15, x15, x10, lsl #2
+    mov w12, #191
+    bl .LpaintCoverage
+    b .LsheetDrawDone
+#endif
     mov w12, #(GPU_FRAME_WIDTH - 2)
     cmp w10, w12
     csel w10, w10, w12, lo
@@ -237,6 +258,11 @@
     mov x15, x22
     mov w10, #SHEET_TEXT_X
 .LsheetPlaceGlyph:
+#ifdef FUMA_MEDIA_EDITOR
+    mov x14, x30
+    bl .LpaintCoverage
+    mov x30, x14
+#else
     add x0, x17, x12, lsl #4
     mov x1, x15
     mov w13, #16
@@ -255,6 +281,8 @@
     add x1, x1, x18
     subs w13, w13, #1
     b.ne .LsheetGlyphRow
+
+#endif
     add x15, x15, #32
     add w10, w10, #SHEET_TEXT_CELL_WIDTH
     b .LsheetNextCode
@@ -270,10 +298,56 @@
 .LsheetStringDone:
     ret
 
+#ifdef FUMA_MEDIA_EDITOR
+// Перевод координат гостя в полосу 1600×240 с покрытием 8 бит.
+.LpaintCoverage:
+    adr x0, .LgpuPixels
+    sub x1, x15, x0
+    mov x2, #2560
+    udiv x9, x1, x2
+    msub x1, x9, x2, x1
+    sub x9, x9, #80
+    cmp x9, #80
+    b.hi .LcoverageDone
+    add x0, x0, #441, lsl #12
+    mov x2, #4000
+    madd x0, x9, x2, x0
+    add x1, x1, x1, lsl #2
+    add x0, x0, x1, lsr #3
+    mov x2, #1600
+    mov w9, #40
+    cmp w12, #191
+    b.eq .LcoverageCaret
+    mov x1, #800
+    madd x1, x12, x1, x17
+.LcoverageRow:
+    .rept 5
+    ldr w7, [x1], #4
+    str w7, [x0], #4
+    .endr
+    sub x0, x0, #20
+    add x0, x0, x2
+    subs w9, w9, #1
+    b.ne .LcoverageRow
+    ret
+.LcoverageCaret:
+    mov w7, #65535
+.LcoverageLine:
+    strh w7, [x0]
+    add x0, x0, x2
+    subs w9, w9, #1
+    b.ne .LcoverageLine
+.LcoverageDone:
+    ret
+#endif
 .LsheetFont:
     .incbin FUMA_A64_SHEET_FONT
 .LsheetFontEnd:
+#ifdef FUMA_MEDIA_EDITOR
+    .if .LsheetFontEnd - .LsheetFont != 191 * 800
+#else
     .if .LsheetFontEnd - .LsheetFont != (95 + 96) * 16
+#endif
     .error "Неверный размер атласа глифов"
     .endif
     .p2align 2

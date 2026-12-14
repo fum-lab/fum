@@ -958,6 +958,13 @@ _fum_arithmetic:
     .balign 4096
 .LgpuPixels:
     .zero GPU_FRAME_BYTES
+#ifdef FUMA_MEDIA_EDITOR
+    .quad 0, 3
+    .incbin FUMA_EDITOR_MP4
+    .balign 4096
+.LeditorCoverage:
+    .zero 384000
+#endif
 #ifdef FUMA_VIDEO_FRAMES
 .LvideoPixels:
     .incbin FUMA_VIDEO_PATH

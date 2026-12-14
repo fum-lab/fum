@@ -21,11 +21,27 @@ for ((i=0;i<12;i++)); do
     printf '.byte %d\n' "$next"
 done > "$stage/frames.inc"
 xcrun swiftc -parse-as-library -swift-version 6 -strict-concurrency=complete -warnings-as-errors "$dir/ИмпортКадров.swift" -o "$stage/import"
-"$llvm/clang" --target=aarch64-none-elf -I "$repo/fuma/packages/три-исполнителя/ARM64" -I "$arm" \
-    "-DFUMA_MEDIA_TABLE=\"$stage/frames.inc\"" -DFUMA_MEDIA_WINDOW -DFUMA_VZ -DFUMA_VZ_PCI -DFUMA_EXPECTED_PCI=0x107f -DFUMA_VZ_BLOCK \
-    "-DFUMA_MEDIA_MP4=\"$video\"" -DFUMA_METAL_PROBE_INPUT=3 -DFUMA_EXPECTED=7 -c "$arm/загрузка.S" -o "$stage/media.o"
-test -z "$("$llvm/llvm-nm" --undefined-only "$stage/media.o")"
-"$llvm/llvm-objcopy" -O binary --only-section=.text "$stage/media.o" "$app/Contents/Resources/FUMOS.Image"
+scratch=$stage
+output=$stage
+source_dir="$arm"
+llvm_bin="$llvm"
+eval "$(sed -n '/^build_editor_ucd() {/,/^}/p; /^assemble_editor_graphemes() {/,/^}/p' "$arm/проверить.sh")"
+graphs=${FUMA_EDITOR_GRAPHS:?Каталог графов живого сеанса}
+mkdir "$stage/canvas"
+cp "$graphs/"{transition.s,transition.bin} "$stage/"
+xcrun swiftc -parse-as-library -swift-version 6 -warnings-as-errors -D FUMA_MEDIA_EDITOR "$arm/ПодготовкаШрифта.swift" -o "$stage/font"
+"$stage/font" "$repo/Приложения/FUMA/Операторы/Шрифт/Ресурсы/Canada1500-Regular.ttf" "$stage/font.bin"
+cp "$graphs/canvas/transition.bin" "$stage/canvas/"
+cp "$graphs/seed.raw" "$stage/live.raw"
+assemble_editor_graphemes media "$stage" -DFUMA_MEDIA_EDITOR "-DFUMA_MEDIA_TABLE=\"$stage/frames.inc\"" "-DFUMA_EDITOR_MP4=\"$video\"" \
+    -DFUMA_VZ -DFUMA_VZ_PCI -DFUMA_EXPECTED_PCI=0x1042 -DFUMA_VZ_BLOCK -DFUMA_A64_INPUT_LF \
+    -DFUMA_EXPECTED=11 -DFUMA_VZ_WRITE -DFUMA_A64_SHEET_JOURNAL -DFUMA_A64_HID_JOURNAL \
+    -DFUMA_A64_HID_CHORD_JOURNAL -DFUMA_A64_SHEET_CHORD -DFUMA_A64_MIXED_JOURNAL \
+    -DFUMA_A64_CANVAS_JOURNAL -DFUMA_VZ_GPU -DFUMA_A64_SHEET_DISPLAY -DFUMA_A64_SHEET_PIXELS \
+    -DFUMA_GPU_CAPSETS=0 -DFUMA_GPU_DISPLAY_WIDTH=640 -DFUMA_GPU_RESOURCE_FORMAT=2 \
+    "-DFUMA_A64_SHEET_CODE=\"$scratch/transition.s\"" "-DFUMA_GRAPH_MACHINE=\"$scratch/transition.bin\"" \
+    "-DFUMA_A64_CANVAS_MACHINE=\"$scratch/canvas/transition.bin\"" "-DFUMA_A64_SHEET_FONT=\"$scratch/font.bin\""
+cp "$stage/media.Image" "$app/Contents/Resources/FUMOS.Image"
 if [[ ${FUMA_COMPARE_VIDEO:-0} == 1 ]]; then
     "$stage/import" "$video" "$stage/reference.raw"
     "$stage/import" "$video" "$stage/hardware.raw" --hardware
@@ -42,4 +58,4 @@ plutil -insert CFBundleIdentifier -string org.fum-lab.fuma.vz.video "$app/Conten
 codesign --force --sign - --entitlements "$arm/../vz.plist" "$app"
 codesign --verify --strict "$app"
 echo "$app"
-open -n "$app"
+if [[ ${FUMA_BUILD_ONLY:-0} != 1 ]]; then open "$app"; fi
