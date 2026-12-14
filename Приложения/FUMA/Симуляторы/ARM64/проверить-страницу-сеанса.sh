@@ -22,6 +22,46 @@ make_disk() {
               $page, "FUMPGC01", pack("Q< V2",$address,2,$crc), "\0" x 488;
     ' "${3:-0}" "${4:-}" < "$1" > "$2"
 }
+check_crc_rejection() {
+    local bad=$1
+    cp "$bad" "$scratch/до.raw"
+    # Единственная допустимая запись при отказе — квитанция в секторе 4.
+    /usr/bin/perl -MCompress::Raw::Zlib=crc32 -e '
+        local $/; my $disk=<STDIN>; length($disk) >= 49*512 or die;
+        my $expected = unpack("V", substr($disk, $ARGV[0], 4));
+        my $actual = crc32(substr($disk, $ARGV[1]*512, 4096));
+        $expected != $actual or die;
+        print "FUMCRC01", pack("V2", $expected, $actual), "\0" x 496;
+    ' "$2" "$3" < "$bad" | dd of="$scratch/до.raw" bs=512 seek=4 conv=notrunc 2>/dev/null
+    "$images/vz" --проверить-arm64 "$images/vz-paging-fumos-session.Image" "$bad" --запись |
+        cmp <(printf 'FUMA:VZ:PSCI:OFF\n') -
+    cmp "$bad" "$scratch/до.raw"
+}
+scratch=$3
+images=$2
+make_range() {
+    /usr/bin/perl -MCompress::Raw::Zlib=crc32 -e '
+        local $/; my $d=<STDIN>;
+        $d .= "\0" x (9*512);
+        substr($d,48,4)=pack("V",$ARGV[1]);
+        substr($d,40,4)=pack("V",1) if $ARGV[0]>=27;
+        substr($d,544,4)=pack("V",$ARGV[0]);
+        if (length($ARGV[2])) {
+            open(PAGES,"<:raw",$ARGV[2]) or die $!;
+            seek(PAGES,8192,0) or die;
+        }
+        for my $i (2..$ARGV[0]-1) {
+            my $p=pack("V",$i) x 1024;
+            if (length($ARGV[2])) {
+                read(PAGES,$p,4096)==4096 or die;
+            }
+            substr($d,540+4*$i,4)=pack("V",crc32($p));
+            $d.=$p;
+        }
+        substr($d,1020,4)=pack("V",crc32(substr($d,512,508)));
+        print $d;
+    ' "$1" "$2" "${3:-}"
+}
 # Вход — копия диска после ПроверкаСнимков.swift. Проверяем весь префикс
 # стенда, включая разрывы и повреждённые записи, как непрозрачные страницы.
 if [[ ${4:-} == --редактор ]]; then
@@ -40,6 +80,23 @@ if [[ ${4:-} == --редактор ]]; then
             $h[1]==$tag && $h[3]==$n-$tag && crc32($p)==$h[5] or die "invalid editor tail";
         }
     ' < "$3/исходный.raw"
+    # Один каталог. Гость проверяет CRC всех страниц и возвращает края диапазона.
+    head -c 4096 "$3/исходный.raw" > "$3/первая.raw"
+    dd if="$3/исходный.raw" of="$3/вторая.raw" bs=4096 skip=1 count=1 2>/dev/null
+    make_disk "$3/первая.raw" "$disk" 123456789000 "$3/вторая.raw"
+    root="$3/корень.raw"
+    make_range 20 34 "$3/исходный.raw" < "$disk" > "$root"
+    cp "$root" "$3/середина.raw"
+    # Страница 10 расположена в секторе 58 + 8 × (10 − 2).
+    printf '\377' | dd of="$3/середина.raw" bs=512 seek=122 conv=notrunc 2>/dev/null
+    check_crc_rejection "$3/середина.raw" 580 122
+    cp "$root" "$3/ожидание.raw"
+    dd if="$3/первая.raw" of="$3/ожидание.raw" bs=4096 seek=1 conv=notrunc 2>/dev/null
+    tail -c 4096 "$3/исходный.raw" | dd of="$3/ожидание.raw" bs=4096 seek=2 conv=notrunc 2>/dev/null
+    "$2/vz" --проверить-arm64 "$2/vz-paging-fumos-session.Image" "$root" --запись |
+        cmp <(printf 'FUMA:VZ:PSCI:OFF\n') -
+    cmp "$root" "$3/ожидание.raw"
+    # Независимая побайтная проверка каждой пары.
     for ((i=0; i<20; i+=2)); do
         dd if="$3/исходный.raw" of="$3/первая.raw" bs=4096 skip="$i" count=1 2>/dev/null
         dd if="$3/исходный.raw" of="$3/вторая.raw" bs=4096 skip=$((i+1)) count=1 2>/dev/null
@@ -68,23 +125,6 @@ cmp "$1" "$3/live.raw"
 # Искажаем только первый байт данных. Каталог и подтверждение остаются прежними.
 bad="$3/повреждение.raw"
 printf '\000' | dd of="$bad" bs=512 seek=40 conv=notrunc 2>/dev/null
-check_crc_rejection() {
-    local bad=$1
-    cp "$bad" "$scratch/до.raw"
-    # Единственная допустимая запись при отказе — квитанция в секторе 4.
-    /usr/bin/perl -MCompress::Raw::Zlib=crc32 -e '
-        local $/; my $disk=<STDIN>; length($disk) >= 49*512 or die;
-        my $expected = unpack("V", substr($disk, $ARGV[0], 4));
-        my $actual = crc32(substr($disk, $ARGV[1]*512, 4096));
-        $expected != $actual or die;
-        print "FUMCRC01", pack("V2", $expected, $actual), "\0" x 496;
-    ' "$2" "$3" < "$bad" | dd of="$scratch/до.raw" bs=512 seek=4 conv=notrunc 2>/dev/null
-    "$images/vz" --проверить-arm64 "$images/vz-paging-fumos-session.Image" "$bad" --запись |
-        cmp <(printf 'FUMA:VZ:PSCI:OFF\n') -
-    cmp "$bad" "$scratch/до.raw"
-}
-scratch=$3
-images=$2
 check_crc_rejection "$bad" 520 40
 # Две разные страницы. Порядок задаёт только последовательность загрузок в госте.
 for order in 1 2 0; do
@@ -213,20 +253,7 @@ if [[ $# == 4 ]]; then
         need=$(table_budget "$start" "$((start+count-1))" 7)
         trial="$3/диапазон-$count.raw"
         make_disk "$1" "$trial" ffffffe000
-        /usr/bin/perl -MCompress::Raw::Zlib=crc32 -e '
-            local $/; my $d=<STDIN>;
-            $d .= "\0" x (9*512);
-            substr($d,48,4)=pack("V",$ARGV[1]);
-            substr($d,40,4)=pack("V",1) if $ARGV[0]>=27;
-            substr($d,544,4)=pack("V",$ARGV[0]);
-            for my $i (2..$ARGV[0]-1) {
-                my $p=pack("V",$i) x 1024;
-                substr($d,540+4*$i,4)=pack("V",crc32($p));
-                $d.=$p;
-            }
-            substr($d,1020,4)=pack("V",crc32(substr($d,512,508)));
-            print $d;
-        ' "$count" "$need" < "$trial" > "$trial.in"
+        make_range "$count" "$need" < "$trial" > "$trial.in"
         cp "$trial.in" "$trial.expected"
         cp "$trial.in" "$trial"
         dd if="$1" of="$trial.expected" bs=512 seek=8 conv=notrunc 2>/dev/null
