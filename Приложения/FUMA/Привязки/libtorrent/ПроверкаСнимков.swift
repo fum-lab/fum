@@ -523,32 +523,70 @@ struct ПроверкаСнимков {
         событий % 8 == 3 || событий == 256
     }
 
+    private static let обрывыЛиста = ["до", "после", "намерение", "исполнено"]
+
     static func проверитьСменуЛиста(_ ресурсы: URL) async throws {
         let стенд = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
         try FileManager.default.createDirectory(at: стенд, withIntermediateDirectories: false)
         defer { try? FileManager.default.removeItem(at: стенд) }
+        func пары(_ папка: URL) throws -> Data {
+            let файл = try FileHandle(forReadingFrom: папка.appendingPathComponent("лист.fumdisk"))
+            defer { try? файл.close() }
+            try файл.seek(toOffset: 1024)
+            guard let данные = try файл.read(upToCount: 3072), данные.count == 3072 else { throw Сбой.снимок }
+            return данные
+        }
+        try await тактСменыЛиста(стенд, ресурсы, "непрерывно")
+        let образец = try пары(стенд)
+        for обрыв in обрывыЛиста {
+            let папка = стенд.appendingPathComponent(обрыв)
+            try FileManager.default.createDirectory(at: папка, withIntermediateDirectories: false)
+            for этап in [обрыв, обрыв == "исполнено" ? "принять" : "открытие", "сверка"] {
+                let процесс = Process()
+                процесс.executableURL = Bundle.main.executableURL
+                процесс.arguments = ["--лист-vm", папка.path, ресурсы.path, этап]
+                try процесс.run()
+                процесс.waitUntilExit()
+                guard процесс.terminationReason == .exit, процесс.terminationStatus == (этап == обрыв ? 73 : 0)
+                else { throw Сбой.повтор }
+                if этап != обрыв, try пары(папка) != образец { throw Сбой.снимок }
+            }
+            print("Обрыв листа", обрыв, "— один X на втором листе, три пары совпали")
+        }
+    }
+
+    static func тактСменыЛиста(_ стенд: URL, _ ресурсы: URL, _ этап: String) async throws {
         let диск = стенд.appendingPathComponent("лист.fumdisk")
-        try ДискРедактора.создатьЕдиный(диск, основа: Data(contentsOf: ресурсы.appendingPathComponent("Resources/seed.raw")))
-        let носитель = try ДискРедактора(диск, единый: true)
-        var очередь = try ОчередьВвода(диск: диск, единый: true)
-        guard let лист = ОчередьВвода.возврат(код: 36, сдвиг: true) else { throw Сбой.повтор }
-        var x = Data(count: 16)
-        x[0] = 2
-        x[8] = 88
-        guard очередь.добавитьГруппу([x, лист, x]) else { throw Сбой.повтор }
+        let повтор = этап == "открытие" || этап == "сверка" || этап == "принять"
+        if !повтор {
+            try ДискРедактора.создатьЕдиный(диск, основа: Data(contentsOf: ресурсы.appendingPathComponent("Resources/seed.raw")))
+        }
+        let носитель: ДискРедактора
+        var очередь: ОчередьВвода
+        (носитель, очередь) = try ДискРедактора.подключитьОкно(диск)
+        if !повтор {
+            guard let лист = ОчередьВвода.возврат(код: 36, сдвиг: true) else { throw Сбой.повтор }
+            var x = Data(count: 16)
+            x[0] = 2
+            x[8] = 88
+            guard очередь.добавитьГруппу([x, лист, x]) else { throw Сбой.повтор }
+        }
         let настройки = конфигурация(ресурсы, носитель)
-        let имя = стенд.appendingPathComponent("ввод").path
-        var шаг = 0
+        let имя = стенд.appendingPathComponent(этап).path
+        var шаг = повтор ? (этап == "открытие" ? 1 : 2) : 0
         let устройство = ПробаVirtIO.медиа([ресурсы.appendingPathComponent("MacOS/import").path,
                                            имя + ".mp4", имя + ".raw"]) { _, _, _, сектор, заголовок, состояние, _ in
             guard шаг < 3, сектор == [2, 6, 8][шаг],
-                  очередь.подтвердитьГостя(сектор, заголовок: заголовок),
                   состояние.номер == (шаг == 0 ? 0 : 1),
                   состояние.текст == (шаг == 2 ? "X" : "") else { return nil }
+            if (шаг == 1 && этап == "до") || (шаг == 2 && этап == "исполнено") { _exit(73) }
+            guard очередь.подтвердитьГостя(сектор, заголовок: заголовок) else { return nil }
+            if шаг == 1 && этап == "после" { _exit(73) }
             defer { шаг += 1 }
             if шаг == 2 { return очередь.пуста ? Data(count: 512) : nil }
             guard var пакет = очередь.передатьСтраницу(группировать: true),
-                  пакет.count == (шаг == 0 ? 4608 : 512), пакет[4] == (шаг == 0 ? 1 : 0) else { return nil }
+                  пакет.count == (шаг == 0 || повтор ? 4608 : 512), пакет[4] == (шаг == 0 ? 1 : 0) else { return nil }
+            if шаг == 1 && этап == "намерение" { _exit(73) }
             пакет[3] = 1
             return пакет
         }
@@ -556,7 +594,7 @@ struct ПроверкаСнимков {
         настройки.customVirtioDevices = [устройство.подключить()]
         try await дождатьсяОстановки(настройки)
         guard шаг == 3 else { throw Сбой.повтор }
-        print("VirtIO X, Shift+Return, X — пустой лист подтверждён перед X, одна страница")
+        if !повтор { print("VirtIO X, Shift+Return, X — пустой лист подтверждён перед X, одна страница") }
     }
 
     static func проверитьТактГрупп(_ каталог: URL, _ ресурсы: URL, группировать: Bool, поОдной: Bool = false, обрыв: Bool = false) async throws -> Data {
@@ -2020,6 +2058,13 @@ struct ПроверкаСнимков {
 #endif
 
     static func проверить() async throws {
+        if CommandLine.arguments.count == 5, CommandLine.arguments[1] == "--лист-vm" {
+            let этап = CommandLine.arguments[4]
+            guard обрывыЛиста.contains(этап) || ["открытие", "принять", "сверка"].contains(этап) else { throw Сбой.загрузка }
+            try await тактСменыЛиста(URL(fileURLWithPath: CommandLine.arguments[2]),
+                                    URL(fileURLWithPath: CommandLine.arguments[3]), этап)
+            return
+        }
         if CommandLine.arguments.count == 3, CommandLine.arguments[1] == "--смена-листа" {
             try await проверитьСменуЛиста(URL(fileURLWithPath: CommandLine.arguments[2]))
             return
