@@ -5,6 +5,22 @@ import Virtualization
 
 @MainActor
 private final class Лист: NSView {
+    func обновитьРазмер() {
+        guard let слой = layer as? CAMetalLayer, let окно = window else { return }
+        let размер = convertToBacking(bounds).size
+        guard размер.width > 0, размер.height > 0 else { return }
+        слой.contentsScale = окно.backingScaleFactor
+        let пиксели = CGSize(width: размер.width.rounded(), height: размер.height.rounded())
+        if слой.drawableSize != пиксели { слой.drawableSize = пиксели }
+    }
+    override func layout() {
+        super.layout()
+        обновитьРазмер()
+    }
+    override func viewDidChangeBackingProperties() {
+        super.viewDidChangeBackingProperties()
+        обновитьРазмер()
+    }
     var завершение = false
     var события = [Data]()
     override var acceptsFirstResponder: Bool { true }
@@ -126,7 +142,7 @@ final class ВидеоFUMOS: NSObject, NSApplicationDelegate, NSWindowDelegate {
         новое.contentView = вид
         новое.makeFirstResponder(вид)
         новое.center()
-        слой.drawableSize = CGSize(width: 1600, height: 1140)
+        вид.обновитьРазмер()
         try await гость.start()
         новое.makeKeyAndOrderFront(nil)
         NSApp.activate()

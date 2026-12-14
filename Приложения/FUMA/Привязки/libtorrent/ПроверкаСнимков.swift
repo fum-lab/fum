@@ -10,14 +10,14 @@ struct ПроверкаСнимков {
         do { try await проверить() }
         catch { print(error); exit(1) }
     }
-    static func проверитьMetal(_ маска: Data) async throws {
+    static func проверитьMetal(_ маска: Data, масштаб: Int) async throws {
         guard let gpu = MTLCreateSystemDefaultDevice(), let очередь = gpu.makeCommandQueue(),
               let команда = очередь.makeCommandBuffer(),
               let видео = gpu.makeBuffer(length: 640 * 480 * 4),
               let текст = маска.withUnsafeBytes({ gpu.makeBuffer(bytes: $0.baseAddress!, length: $0.count) })
         else { throw Сбой.контраст }
         let описание = MTLTextureDescriptor.texture2DDescriptor(pixelFormat: .bgra8Unorm,
-            width: 1600, height: 1140, mipmapped: false)
+            width: 80 * масштаб, height: 57 * масштаб, mipmapped: false)
         описание.storageMode = .shared
         описание.usage = .shaderWrite
         let конвейер = try await КомпозицияMetal.создать(gpu)
@@ -31,6 +31,18 @@ struct ПроверкаСнимков {
             команда.commit()
         }
         guard готово else { throw Сбой.контраст }
+        if масштаб != 20 {
+            let высота = 12 * масштаб
+            var ячейка = [UInt8](repeating: 0, count: масштаб * высота * 4)
+            холст.getBytes(&ячейка, bytesPerRow: масштаб * 4,
+                from: MTLRegionMake2D(9 * масштаб, 45 * масштаб, масштаб, высота), mipmapLevel: 0)
+            let красный = stride(from: 2, to: ячейка.count, by: 4).map { ячейка[$0] }
+            guard красный.contains(where: { $0 < 100 }), красный.contains(250),
+                  stride(from: 3, to: ячейка.count, by: 4).allSatisfy({ ячейка[$0] == 255 })
+            else { throw Сбой.контраст }
+            print("Metal", холст.width, холст.height, "контраст A")
+            return
+        }
         var пиксели = [UInt8](repeating: 0, count: 20 * 240 * 4)
         холст.getBytes(&пиксели, bytesPerRow: 80, from: MTLRegionMake2D(180, 900, 20, 240), mipmapLevel: 0)
         var тёмные = 0
@@ -129,7 +141,11 @@ struct ПроверкаСнимков {
                 throw Сбой.загрузка
             }
             if let прошлыйКадр, прошлыйКадр != первый { throw Сбой.повтор }
-            if шаг == 1 { try await проверитьMetal(первый) }
+            if шаг == 1 {
+                for масштаб in [20, 26, 10] {
+                    try await проверитьMetal(первый, масштаб: масштаб)
+                }
+            }
             let после = try Data(contentsOf: диск, options: .alwaysMapped)
             guard после.count == 4096 + 64 * 1024 * 1024 else { throw Сбой.снимок }
             if шаг < ввод {
