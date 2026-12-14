@@ -25,7 +25,7 @@ private final class Лист: NSView {
     var такт = ТактВидео()
     var завершение = false
     var вводХолста = ВводХолста()
-    var запросХолста: ПробаVirtIO.ЛистГостя?
+    var выполняетсяВызов = false
     var события = ОчередьВвода()
     override var acceptsFirstResponder: Bool { true }
     override func keyDown(with event: NSEvent) {
@@ -90,6 +90,16 @@ final class ВидеоFUMOS: NSObject, NSApplicationDelegate, NSWindowDelegate {
         guard let образ = Bundle.main.url(forResource: "FUMOS", withExtension: "Image") else {
             throw CocoaError(.fileNoSuchFile)
         }
+        let модель: CodexCLIContinuation?
+        if let путь = Bundle.main.object(forInfoDictionaryKey: "FUMACodexExecutable") as? String {
+            guard путь.hasPrefix("/"), FileManager.default.isExecutableFile(atPath: путь),
+                  let имя = Bundle.main.object(forInfoDictionaryKey: "FUMACodexVersion") as? String,
+                  let версия = CodexCLIContinuation.Version(rawValue: имя),
+                  let профиль = Bundle.main.url(forResource: "Профиль-Codex", withExtension: "json")
+            else { throw CodexCLIContinuation.Failure.unverifiedCatalog }
+            модель = CodexCLIContinuation(executable: URL(fileURLWithPath: путь),
+                catalog: try Data(contentsOf: профиль), version: версия)
+        } else { модель = nil }
         let конфигурация = VZVirtualMachineConfiguration()
         конфигурация.bootLoader = VZLinuxBootLoader(kernelURL: образ)
         конфигурация.cpuCount = 1
@@ -128,11 +138,23 @@ final class ВидеоFUMOS: NSObject, NSApplicationDelegate, NSWindowDelegate {
                     self?.окно?.title = "FUMA — сохранение ввода не подтверждено"
                     return .выход
                 }
-                let свободно = вид.события.пуста && !вид.завершение
-                if !свободно || вид.запросХолста?.граница != лист.граница { вид.запросХолста = nil }
+                let свободно = вид.события.пуста && !вид.завершение && !вид.выполняетсяВызов
                 if let запрос = вид.вводХолста.принять(лист, свободно: свободно) {
-                    if вид.события.отметитьЗапрос(запрос) {
-                        вид.запросХолста = запрос
+                    let профиль = модель?.provider ?? CodexCLIContinuation.descriptor
+                    if вид.события.отметитьЗапрос(запрос, провайдер: профиль), let модель,
+                       let работа = вид.события.запустить(модель) {
+                        вид.выполняетсяВызов = true
+                        Task { @MainActor [weak self] in
+                            defer { вид.выполняетсяВызов = false }
+                            do {
+                                let ответ = try await работа.value
+                                if !вид.события.завершитьВызов(ответ) {
+                                    self?.окно?.title = "FUMA — ответ не сохранён"
+                                }
+                            } catch {
+                                self?.окно?.title = "FUMA — исход вызова Codex неизвестен"
+                            }
+                        }
                     } else if вид.события.сбой {
                         self?.окно?.title = "FUMA — не удалось сохранить запрос холста"
                         return .выход

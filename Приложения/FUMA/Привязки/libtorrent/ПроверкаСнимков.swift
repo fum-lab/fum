@@ -1,5 +1,6 @@
 import Foundation
 import zlib
+import CryptoKit
 import Metal
 import Virtualization
 
@@ -784,6 +785,44 @@ struct ПроверкаСнимков {
         }
     }
 
+    struct Транспорт: ModelOnlyProcessTransport {
+        func run(_ запуск: ModelOnlyProcessSpecification) async -> ModelOnlyProcessOutcome {
+            if запуск.arguments == ["--version"] { return .completed(Data("codex-cli 0.177.1\n".utf8)) }
+            guard let файл = запуск.standardInputURL, let вход = try? String(contentsOf: файл, encoding: .utf8),
+                  вход.contains("Проба холста") else { return .refused }
+            let поток = #"""
+            {"type":"thread.started","thread_id":"test"}
+            {"type":"turn.started"}
+            {"type":"item.completed","item":{"id":"1","type":"agent_message","phase":"final_answer","text":"{\"suffix\":\"Готово\"}"}}
+            {"type":"turn.completed","usage":{"input_tokens":1,"cached_input_tokens":0,"cache_write_input_tokens":0,"output_tokens":1,"reasoning_output_tokens":0}}
+            """#
+            return .completed(Data((поток + "\n").utf8))
+        }
+    }
+
+    static func проверитьАдаптер(_ событие: Data) async throws {
+        let каталог = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        try FileManager.default.createDirectory(at: каталог, withIntermediateDirectories: false)
+        defer { try? FileManager.default.removeItem(at: каталог) }
+        let диск = каталог.appendingPathComponent("live.fumdisk")
+        try ДискРедактора.создатьЕдиный(диск, основа: Data(count: 4096))
+        let профиль = Data("{}".utf8)
+        let модель = CodexCLIContinuation(executable: каталог.appendingPathComponent("нет-cli"), catalog: профиль,
+            version: .v0177, expectedCatalogSHA256: SHA256.hash(data: профиль).map { String(format: "%02x", $0) }.joined(),
+            transport: Транспорт())
+        var очередь = try ОчередьВвода(диск: диск, единый: true)
+        guard очередь.подтвердить(2, принято: 2), очередь.добавить(событие), очередь.передать() == событие,
+              очередь.подтвердить(4, принято: 4),
+              очередь.отметитьЗапрос(.init(граница: 4, номер: 0, текст: "Проба холста"), провайдер: модель.provider),
+              let работа = очередь.запустить(модель), очередь.запустить(модель) == nil,
+              очередь.добавить(событие) else { throw Сбой.повтор }
+        let ответ = try await работа.value
+        guard ответ.output.content == "Готово", очередь.завершитьВызов(ответ),
+              очередь.передать() == событие, очередь.подтвердить(6, принято: 6),
+              очередь.актуальныйОтвет == nil else { throw Сбой.повтор }
+        print("Адаптер Codex принял тестовый поток, устаревший ответ скрыт")
+    }
+
     static func проверить() async throws {
         if CommandLine.arguments.count == 4 && CommandLine.arguments[1] == "--обрыв-замены" {
             let путь = URL(fileURLWithPath: CommandLine.arguments[2])
@@ -810,6 +849,7 @@ struct ПроверкаСнимков {
                   очередь.передать() == образец, очередь.добавить(образец) else { throw Сбой.повтор }
             _exit(70)
         }
+        try await проверитьАдаптер(образец)
         var поток = ОчередьВвода()
         guard поток.подтвердить(2, принято: 2) else { throw Сбой.снимок }
         for i in 0..<1024 {

@@ -946,6 +946,17 @@ struct ОчередьВвода {
         return переходВызоваХолста[индекс] == (ответ ? 2 : 1)
     }
 
+    var актуальныйОтвет: ModelStepResponse? {
+        guard пуста, !сбой, !ожидается, !восстановить, принятоРанее == границаЗапроса else { return nil }
+        return ответХолста
+    }
+
+    mutating func запустить(_ модель: CodexCLIContinuation) -> Task<ModelStepResponse, Error>? {
+        guard let входХолста, let вход = try? ModelStepJSON.decodeRequest(входХолста),
+              вход.provider == модель.provider, let запрос = начатьВызов() else { return nil }
+        return Task { try await модель.complete(запрос) }
+    }
+
     mutating func начатьВызов() -> ModelStepRequest? {
         guard !восстановить, !ожидается, пуста, границаЗапроса == принятоРанее,
               разрешёнПереход(ответ: false), let входХолста,
@@ -978,12 +989,12 @@ struct ОчередьВвода {
     private(set) var границаЗапроса: UInt64 = 0
 
     @available(macOS 27.0, *)
-    mutating func отметитьЗапрос(_ лист: ПробаVirtIO.ЛистГостя) -> Bool {
+    mutating func отметитьЗапрос(_ лист: ПробаVirtIO.ЛистГостя, провайдер: ModelProviderIdentity = CodexCLIContinuation.descriptor) -> Bool {
         guard смещение != 0, !восстановить, !ожидается, пуста,
               лист.граница == принятоРанее, лист.граница == граница,
               лист.граница > границаЗапроса, лист.номер < 7, !лист.текст.isEmpty else { return false }
         let запрос = ModelStepRequest(schemaVersion: 1, invocationID: UUID().uuidString.lowercased(),
-            provider: CodexCLIContinuation.descriptor,
+            provider: провайдер,
             messages: [.init(role: .system, content: ИнструкцияХолста.рисунок), .init(role: .user, content: лист.текст)],
             responseFormat: "text", limits: .init(maxOutputBytes: 4096, timeoutMilliseconds: 60_000),
             capabilities: .init(tools: false, files: false, network: false))
