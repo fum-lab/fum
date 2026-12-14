@@ -176,9 +176,7 @@
     sub x20, x20, #512
     b .LsheetInspectSlot
 .LmediaRemember:
-    adr x10, .LmediaNext
-    ldr x21, [x10]
-    // x20 указывает на выбранный сектор до копирования в состояние редактора.
+    // До проверки структуры x21 остаётся номером кандидата.
 #else
 .LsheetFindFree:
     cmp x20, x25
@@ -201,22 +199,22 @@
     ldp x0, x1, [x20]
     ldr x2, [x20, #16]
     cmp x1, #SHEET_LIMIT
-    b.hi .Lfailure
+    b.hi .LsheetInvalid
     cmp x0, x1 // Также отклоняет снимок с нулевым числом листов.
-    b.hs .Lfailure
+    b.hs .LsheetInvalid
     cmp x2, #1
-    b.hi .Lfailure
+    b.hi .LsheetInvalid
     add x10, x20, #24
 #ifdef FUMA_A64_MIXED_JOURNAL
     ldrb w11, [x20, #SHEET_EXTENDED_OFFSET]
     cbz w11, .LsheetCheckShortRecords
     cmp w11, #1
-    b.ne .Lfailure
+    b.ne .LsheetInvalid
     cmp x1, #1
-    b.ne .Lfailure
+    b.ne .LsheetInvalid
     ldrb w11, [x10], #1
     cmp w11, #SHEET_EXTENDED_LIMIT
-    b.hi .Lfailure
+    b.hi .LsheetInvalid
     add x10, x10, x11
     add x11, x20, #CHORD_OFFSET
     b .LsheetCheckFreeRecord
@@ -226,7 +224,7 @@
 .LsheetCheckRecord:
     ldrb w12, [x10]
     cmp w12, #60
-    b.hi .Lfailure
+    b.hi .LsheetInvalid
     add x10, x10, #61
     subs x11, x11, #1
     b.ne .LsheetCheckRecord
@@ -242,9 +240,22 @@
     cmp x10, x11
     b.hs .LsheetRestored
     ldrb w12, [x10], #1
-    cbnz w12, .Lfailure
+    cbnz w12, .LsheetInvalid
     b .LsheetCheckFreeRecord
+.LsheetInvalid:
+#ifdef FUMA_MEDIA_EDITOR
+    // Контрольная сумма подтверждает байты, но не корректность полей листа.
+    cmp x21, #1
+    b.hi .LmediaSkip
+    b .Lstop
+#else
+    b .Lfailure
+#endif
 .LsheetRestored:
+#ifdef FUMA_MEDIA_EDITOR
+    adr x10, .LmediaNext
+    ldr x21, [x10]
+#endif
 #if defined(FUMA_A64_HID_JOURNAL) && !defined(FUMA_A64_HID_CHORD_JOURNAL) && !defined(FUMA_A64_POINTER_JOURNAL)
     bl .LapplyHIDJournal
     cmp x1, #SHEET_LIMIT
