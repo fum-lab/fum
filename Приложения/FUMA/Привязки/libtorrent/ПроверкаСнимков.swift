@@ -163,7 +163,7 @@ struct ПроверкаСнимков {
         guard завершено, гость.state == .stopped, отправлено == 2 - шаг else { throw Сбой.повтор }
     }
 
-    static func проверитьОбрывХоста(_ каталог: URL, _ ресурсы: URL, доРазрешения: Bool, удалитьХвост: Bool) throws {
+    static func проверитьОбрывХоста(_ каталог: URL, _ ресурсы: URL, доРазрешения: Bool, потерятьЗаписей: Int) throws {
         let стенд = каталог.appendingPathComponent("хост")
         try FileManager.default.createDirectory(at: стенд, withIntermediateDirectories: false)
         defer { try? FileManager.default.removeItem(at: стенд) }
@@ -194,15 +194,25 @@ struct ПроверкаСнимков {
                 let типы: [UInt8] = доРазрешения ? [1,1,1,2,5,3,2,5,3,2,5] : [1,1,1,2,5,3,2,5]
                 guard журнал.count == типы.count * 49,
                       типы.indices.allSatisfy({ журнал[$0 * 49] == типы[$0] }) else { throw Сбой.повтор }
-                if удалитьХвост {
-                    // Потеря последней записи вместе с метаданными ФС на копии стенда.
+                if потерятьЗаписей > 0 {
+                    // Потеря хвоста вместе с метаданными ФС на копии стенда.
                     let файл = try FileHandle(forUpdating: диск.appendingPathExtension("input"))
                     guard fremovexattr(файл.fileDescriptor, "org.fum-lab.fumos.input-intent-v1", 0) == 0
                     else { throw Сбой.снимок }
-                    try файл.truncate(atOffset: UInt64(журнал.count - 49))
+                    try файл.truncate(atOffset: UInt64(журнал.count - 49 * потерятьЗаписей))
                     try файл.synchronize()
                     try файл.close()
-                    print("Утрачены запись и атрибут перед новым процессом")
+                    if потерятьЗаписей == 2 {
+                        var очередь = try ОчередьВвода(диск: диск)
+                        let начало: UInt64 = доРазрешения ? 6 : 4
+                        guard очередь.передать() == nil,
+                              !очередь.подтвердить(начало + 4, принято: начало + 4),
+                              !очередь.подтвердить(начало + 2, принято: начало),
+                              очередь.передать() == nil,
+                              try Data(contentsOf: диск.appendingPathExtension("input")) == журнал.dropLast(98)
+                        else { throw Сбой.повтор }
+                    }
+                    print("Утрачены атрибут и записи перед новым процессом", потерятьЗаписей)
                 }
             } else if !журнал.isEmpty { throw Сбой.повтор }
             print("Хост VM", шаг, "сохранено", число, "журнал", журнал.count)
@@ -245,8 +255,8 @@ struct ПроверкаСнимков {
         let ресурсы = URL(fileURLWithPath: CommandLine.arguments[2])
         var диск = каталог.appendingPathComponent("live.raw")
         for доРазрешения in [false, true] {
-            for удалитьХвост in [false, true] {
-                try проверитьОбрывХоста(каталог, ресурсы, доРазрешения: доРазрешения, удалитьХвост: удалитьХвост)
+            for потерятьЗаписей in 0...2 {
+                try проверитьОбрывХоста(каталог, ресурсы, доРазрешения: доРазрешения, потерятьЗаписей: потерятьЗаписей)
             }
         }
         let потеря = каталог.appendingPathComponent("потеря.raw")

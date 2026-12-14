@@ -76,6 +76,7 @@ struct ОчередьВвода {
     private var записи = ArraySlice<Data>()
     private var граница: UInt64?
     private var ожидается = false
+    private var расчётнаяГраница = false
     var пуста: Bool { записи.isEmpty }
 
     private var журнал: FileHandle?
@@ -340,11 +341,22 @@ struct ОчередьВвода {
                 ожидается = true
             case 3, 4:
                 guard ожидается else { throw CocoaError(.fileReadCorruptFile) }
-                if блок[0] == 3 { записи.removeFirst() }
+                if блок[0] == 3 {
+                    guard let начало = граница, начало < (1 << 48) - 2 else {
+                        throw CocoaError(.fileReadCorruptFile)
+                    }
+                    записи.removeFirst()
+                    граница = начало + 2
+                    принятоРанее = начало + 2
+                }
                 ожидается = false
             default: throw CocoaError(.fileReadCorruptFile)
             }
         }
+        // После подтверждения или разрешения повтора мог исчезнуть весь
+        // следующий пакет намерения. До ответа гостя выдача закрыта.
+        расчётнаяГраница = !ожидается && !пуста && граница != nil
+        if расчётнаяГраница { ожидается = true }
         восстановить = ожидается
         if !ожидается { граница = nil }
         журнал = файл
@@ -426,9 +438,10 @@ struct ОчередьВвода {
             if граница == сектор && принятоРанее == принято { индекс |= 2 }
             if сектор == граница + 2 && принято == сектор { индекс |= 4 }
             switch решениеВвода[индекс] {
-            case 1: break
+            case 1:
+                if расчётнаяГраница && !записатьНамерение(граница) { return false }
             case 2:
-                guard сохранить(4, Data(repeating: 0, count: 16)) else { return false }
+                guard расчётнаяГраница || сохранить(4, Data(repeating: 0, count: 16)) else { return false }
                 ожидается = false
             default: return false
             }
@@ -445,6 +458,7 @@ struct ОчередьВвода {
             }
             ожидается = false
         }
+        расчётнаяГраница = false
         восстановить = false
         принятоРанее = принято
         граница = сектор
@@ -471,10 +485,14 @@ struct ОчередьВвода {
         return ответ
     }
 
+    private mutating func записатьНамерение(_ сектор: UInt64) -> Bool {
+        let пара = [сектор.littleEndian, принятоРанее.littleEndian].withUnsafeBytes { Data($0) }
+        return сохранить(2, пара)
+    }
+
     mutating func передать() -> Data? {
         guard let граница, !ожидается, let запись = записи.first else { return nil }
-        let пара = [граница.littleEndian, принятоРанее.littleEndian].withUnsafeBytes { Data($0) }
-        guard сохранить(2, пара) else { return nil }
+        guard записатьНамерение(граница) else { return nil }
         ожидается = true
         return запись
     }
