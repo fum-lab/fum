@@ -178,7 +178,9 @@ final class ПробаVirtIO: NSObject, VZCustomVirtioDeviceConfigurationDelegat
                 (сообщение.starts(with: "FUMA:CHOICE:01".utf8) &&
                  (49...54).contains(сообщение[14]) && сообщение.last == 10) ||
                 (сообщение.starts(with: "FUMA:CHOICE:02".utf8) &&
-                 (49...57).contains(сообщение[14]) && сообщение.last == 10) {
+                 (49...57).contains(сообщение[14]) && сообщение.last == 10) ||
+                сообщение == Data("FUMA:CHOICE:030\n".utf8) ||
+                сообщение == Data("FUMA:CHOICE:031\n".utf8) {
                 FileHandle.standardOutput.write(сообщение)
                 try? запрос.write(Data([1]))
                 continue

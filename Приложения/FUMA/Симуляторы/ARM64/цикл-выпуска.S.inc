@@ -1111,7 +1111,18 @@
     ret
 // x0 — длина результата или ошибка исполнителя, x21 — длина родителя.
 .LadmitReduction:
-    cmp x0, #4096
+    // Только успешный ответ содержит длину кандидата в младшем слове.
+    lsr x9, x0, #32
+    cbz x9, 1f
+    cmp x9, #2
+    b.hi .Lfailure
+#ifdef FUMA_CYCLE_DIAGNOSTICS
+    add w0, w9, #29
+    b .LchoiceFault
+#else
+    b .Lstop
+#endif
+1:  cmp x0, #4096
     b.hi .Lfailure
     stp x0, x30, [sp, #-16]!
     mov w12, w0
@@ -1334,19 +1345,25 @@
 #ifdef FUMA_CYCLE_DIAGNOSTICS
 #ifdef FUMA_SUB_DISK
     sub w9, w0, #21
-    cmp w9, #8
+    cmp w9, #10
 #else
     sub w9, w0, #11
     cmp w9, #5
 #endif
     b.hi .Lfailure
-    add w19, w9, #49
+    mov w19, w0
     bl .LrestoreIO
     adr x9, .LchoiceMessage
     ldp x10, x11, [x9]
     adr x9, .LtxMessage
     stp x10, x11, [x9]
-    strb w19, [x9, #14]
+    mov w12, #10
+    udiv w10, w19, w12
+    msub w11, w10, w12, w19
+    add w10, w10, #48
+    add w11, w11, #48
+    strb w10, [x9, #13]
+    strb w11, [x9, #14]
     mov x6, #1
     b .LselectVirtioPCI
 #else

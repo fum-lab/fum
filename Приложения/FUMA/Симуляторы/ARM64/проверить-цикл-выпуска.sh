@@ -615,24 +615,34 @@ for expected in начало обрыв-начало обрыв-диск дис�
         sed 's/,65\],"имя":"верх"/,["массив","если",["массив","равно",["массив","переменная","аргумент"],2049],65,64]],"имя":"верх"/;s/"аргумент"/"a"/g' "$output/wrong-high.fuma" > "$output/wrong-inner.fuma"
         grep -Fq ',2049],65,64]' "$output/wrong-inner.fuma"
         sed 's/"a"/"аргумент"/g' "$output/wrong-inner.fuma" > "$output/oversize.fuma"
-        for fault in wrong-op wrong-high wrong-inner equal oversize; do
-            code=28
-            if [[ $fault == oversize || $fault == equal ]]; then code=29; fi
+        # Обе пробы проходят через тот же вызов вычислителя с выходом 4096 байт.
+        step_fixture() {
+            printf '{"схема":"fuma.граф-JSON.2","числа":"целые64-без-дробей","переменные":[],"результат":%s}' "$1"
+        }
+        step_fixture '["потребовать-диапазон",2,0,1]' > "$output/evaluation.fuma"
+        step_fixture '["массив",["переменная","вход"],["переменная","вход"],["переменная","вход"]]' > "$output/capacity.fuma"
+        for fault in evaluation capacity wrong-op wrong-high wrong-inner equal oversize; do
+            case "$fault" in
+                evaluation) code=30 ;;
+                capacity) code=31 ;;
+                oversize|equal) code=29 ;;
+                *) code=28 ;;
+            esac
             build_cycle_image отказ-шага "-DFUMA_SUB_EVOLVE=\"$optimizer\"" "-DFUMA_SUB_STEP=\"$output/$fault.fuma\""
             cp "$inherited" "$output/rejected-step.raw"
-            "$output/vz" --проверить-arm64 "$output/отказ-шага.Image" "$output/rejected-step.raw" --запись > "$output/rejected-step.out"
+            "$output/vz" --проверить-arm64 "$output/отказ-шага.Image" "$output/rejected-step.raw" --запись > "$output/rejected-$fault.out"
             if (( ${#diagnostic[@]} )); then
-                printf 'FUMA:CHOICE:0%d\nFUMA:VZ:PSCI:OFF\n' "$code" | cmp - "$output/rejected-step.out"
+                printf 'FUMA:CHOICE:0%d\nFUMA:VZ:PSCI:OFF\n' "$code" | cmp - "$output/rejected-$fault.out"
             else
-                printf 'FUMA:VZ:PSCI:OFF\n' | cmp - "$output/rejected-step.out"
+                printf 'FUMA:VZ:PSCI:OFF\n' | cmp - "$output/rejected-$fault.out"
             fi
             cmp "$inherited" "$output/rejected-step.raw"
+            for generation in 3 4; do
+                "$output/vz" --проверить-arm64 "$output/развитие.Image" "$output/rejected-step.raw" --запись > "$output/retry.out"
+                printf 'FUMA:VZ:PSCI:OFF\n' | cmp - "$output/retry.out"
+            done
+            cmp "$extended" "$output/rejected-step.raw"
         done
-        for generation in 3 4; do
-            "$output/vz" --проверить-arm64 "$output/развитие.Image" "$output/rejected-step.raw" --запись > "$output/retry.out"
-            printf 'FUMA:VZ:PSCI:OFF\n' | cmp - "$output/retry.out"
-        done
-        cmp "$extended" "$output/rejected-step.raw"
         for generation in 1 2; do
             if ((generation == 1)); then
                 cp "$output/legacy-sub.raw" "$chain"
