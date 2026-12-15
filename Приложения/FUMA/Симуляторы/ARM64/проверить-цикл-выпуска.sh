@@ -30,12 +30,12 @@ check_slot_program() {
 llvm_bin=${FUMA_LLVM_BIN:-/opt/homebrew/opt/llvm/bin}
 graph="$repo/fuma/packages/обратная-связь/выпустить-сумму-arm64.fuma"
 # Общие команды сборки исполнителя и линковки берём из того же профиля VZ.
-profile="$source_dir/проверить.sh"
-sed -n '/^    --vz-интерпретатор|/,/^        if .*--vz-интерпретатор-эталоны.*then/p' "$profile" |
+readonly vz_profile="$source_dir/проверить.sh"
+sed -n '/^    --vz-интерпретатор|/,/^        if .*--vz-интерпретатор-эталоны.*then/p' "$vz_profile" |
     sed '1,2d; /build_vz$/d; /build_probe$/d; $d' > "$output/core.sh"
 grep -q 'vz-evaluator-core.o' "$output/core.sh"
 source "$output/core.sh"
-sed -n '/^        elf=.*vz-evaluator.elf/,/^        truncate -s .*image_size/p' "$profile" > "$output/link.sh"
+sed -n '/^        elf=.*vz-evaluator.elf/,/^        truncate -s .*image_size/p' "$vz_profile" > "$output/link.sh"
 grep -q 'truncate -s' "$output/link.sh"
 release=$(sw_vers -productVersion)
 diagnostic=()
@@ -1000,7 +1000,7 @@ for expected in начало обрыв-начало обрыв-диск дис�
         "$llvm_bin/clang" -std=c11 -O2 -Wall -Wextra -Werror "$source_dir/проверка-банка-ram-fdt.c" \
             "$source_dir/банк-ram-fdt.c" -o "$output/test-fdt"
         "$output/test-fdt"
-        grep -B7 '^            bank_code=.*FUMA_PAGE_BANK_CODE' "$profile" > "$output/frame-bank.sh"
+        grep -B7 '^            bank_code=.*FUMA_PAGE_BANK_CODE' "$vz_profile" > "$output/frame-bank.sh"
         grep -q 'банк-ram-fdt.c' "$output/frame-bank.sh"
         source "$output/frame-bank.sh"
         advance_flags=("$bank_code" -DFUMA_AUTO_ADVANCE "-DFUMA_BANK_RULE=\"$output/bank.fuma\"" "${release_flags[@]}")
