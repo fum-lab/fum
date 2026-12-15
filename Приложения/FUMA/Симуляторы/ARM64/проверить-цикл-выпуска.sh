@@ -1042,7 +1042,10 @@ for expected in начало обрыв-начало обрыв-диск дис�
             cmp "$output/rollback5-reference.raw" "$output/rollback5.raw"
         done
         # Последнее имя раскрывается самим правилом. Готовой TRF3 на входе нет.
-        sed 's/}],"результат":\(\["если",\["допустимый-граф-JSON".*\]\)}/},{"имя":"итог","значение":\1}],"результат":["переменная","итог"]}/' "$output/result-rule.fuma" > "$output/result-seed.fuma"
+        result_seed() {
+            sed 's/}],"результат":\(\["если",\["допустимый-граф-JSON".*\]\)}/},{"имя":"итог","значение":\1}],"результат":["переменная","итог"]}/' "$1"
+        }
+        result_seed "$output/result-rule.fuma" > "$output/result-seed.fuma"
         wrap_graph result-seed
         "$output/swift-result-seed/граф" "$output/operator-result-seed.fuma" граф < "$output/result-seed.fuma" > "$output/generated-rule.fuma"
         [[ $(wc -c < "$output/generated-rule.fuma") -lt $(wc -c < "$output/result-seed.fuma") ]]
@@ -1060,6 +1063,40 @@ for expected in начало обрыв-начало обрыв-диск дис�
             "$output/vz" --проверить-arm64 "$output/выпуск5.Image" "$output/generate5.raw" --запись > "$output/generate5-$boot.out"
             printf 'FUMA:VZ:PSCI:OFF\n' | cmp - "$output/generate5-$boot.out"
             cmp "$output/generate5-reference.raw" "$output/generate5.raw"
+        done
+        # Сохранённая TRF3 строит TRF4 из исходника с дополнительной ссылкой.
+        result_seed "$output/fusion.fuma" > "$output/fusion-seed.fuma"
+        "$output/swift-generated-rule/граф" "$output/operator-generated-rule.fuma" граф < "$output/fusion-seed.fuma" > "$output/generated-fusion.fuma"
+        [[ $(wc -c < "$output/generated-fusion.fuma") -lt $(wc -c < "$output/fusion-seed.fuma") ]]
+        make_transform_page "$output/fusion-seed.fuma" "$output/fusion-seed.page" TRF1
+        make_transform_page "$output/generated-fusion.fuma" "$output/generated-fusion.page" TRF4
+        cp "$output/generate5.raw" "$output/generate6.raw"
+        write_transform_page "$output/generate6.raw" "$output/fusion-seed.page" 1104
+        cp "$output/generate6.raw" "$output/generate6-reference.raw"
+        write_transform_page "$output/generate6-reference.raw" "$output/generated-fusion.page" 1088
+        dd if="$output/compiler.raw" of="$output/generate6-reference.raw" bs=512 skip=719 seek=719 count=9 conv=notrunc 2>/dev/null
+        for boot in generate restart; do
+            "$output/vz" --проверить-arm64 "$output/выпуск5.Image" "$output/generate6.raw" --запись > "$output/generate6-$boot.out"
+            printf 'FUMA:VZ:PSCI:OFF\n' | cmp - "$output/generate6-$boot.out"
+            cmp "$output/generate6-reference.raw" "$output/generate6.raw"
+        done
+        for variant in prefix builder source conflict; do
+            cp "$output/generate5.raw" "$output/continue6.raw"
+            write_transform_page "$output/continue6.raw" "$output/fusion-seed.page" 1104
+            case "$variant" in
+                prefix) dd if="$output/generated-fusion.page" of="$output/continue6.raw" bs=512 count=2 seek=1088 conv=notrunc 2>/dev/null ;;
+                builder) printf X | dd of="$output/continue6.raw" bs=1 seek=$((1056*512)) conv=notrunc 2>/dev/null ;;
+                source) printf X | dd of="$output/continue6.raw" bs=1 seek=$((1104*512)) conv=notrunc 2>/dev/null ;;
+                conflict) printf X | dd of="$output/continue6.raw" bs=1 seek=$((1088*512+7)) conv=notrunc 2>/dev/null ;;
+            esac
+            cp "$output/continue6.raw" "$output/continue6-reference.raw"
+            "$output/vz" --проверить-arm64 "$output/выпуск5.Image" "$output/continue6.raw" --запись > "$output/continue6-$variant.out"
+            printf 'FUMA:VZ:PSCI:OFF\n' | cmp - "$output/continue6-$variant.out"
+            if [[ "$variant" == prefix ]]; then
+                cmp "$output/generate6-reference.raw" "$output/continue6.raw"
+            else
+                cmp "$output/continue6-reference.raw" "$output/continue6.raw"
+            fi
         done
         # Повторный выпуск по сохранённой TRF3 без исходной программы.
         cp "$output/branch.raw" "$output/reuse5.raw"

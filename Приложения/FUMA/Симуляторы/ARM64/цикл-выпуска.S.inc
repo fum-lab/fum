@@ -1007,12 +1007,33 @@
     ldr x9, [x9]
     cbz x9, .LtransformStep
     cmp x9, #1088
+    b.ne .LselfRule
+    cmp w11, #3
     b.eq .LstepSelected
-    // TRF1 в отдельном окне строит TRF3 самоприменением.
+    // Для исходника TRF4 загружаем принятый построитель TRF3 в свободное окно.
+    cmp w11, #2
+    b.eq .LapplyPreviousRule
+    sub x25, x25, #20480
+    mov x0, #1056
+    bl .LreadRulePage
+    adr x9, .LruleVersion
+    mov w10, #3
+    str w10, [x9]
+    b .LverifyRule
+.LapplyPreviousRule:
+    add x25, x25, #20480
+    mov x2, x25
+    ldr w3, [x25, #4100]
+    adr x9, .LruleVersion
+    mov w10, #1
+    str w10, [x9]
+    b .LbuildResultRule
+.LselfRule:
     cmp w11, #2
     b.eq .LstepSelected
     mov x2, x0
     mov x3, x1
+.LbuildResultRule:
     // Сохраняем прочитанный префикс до сверки с независимым вычислением.
     add x6, x25, #8192
     mov x9, #4608
@@ -1046,6 +1067,12 @@
 2:  str w0, [x25, #4100]
     movz w9, #0x5254
     movk w9, #0x3346, lsl #16
+    adr x10, .LresultSector
+    ldr x10, [x10]
+    cmp x10, #1088
+    mov w10, #0x1000000
+    csel w10, w10, wzr, eq
+    add w9, w9, w10
     str w9, [x25, #4096]
     mov x1, x0
     mov x0, x25
@@ -1258,19 +1285,7 @@
     add x25, x25, :lo12:eval_buffer
     add x25, x25, #40960
     mov x0, x10
-    mov x1, x25
-    mov w2, #3584
-    bl .LreadWindow
-    adr x9, .LresultSector
-    ldr x0, [x9]
-    add x0, x0, #8
-    add x1, x25, #3584
-    mov w2, #1024
-    bl .LreadWindow
-    adr x9, .LresultSector
-    ldr x9, [x9]
-    cmp x9, #1088
-    b.eq .LexistingResultRule
+    bl .LreadRulePage
     // Любой непустой заголовок требует проверки опубликованной версии.
     mov x9, #4608
 1:  sub x9, x9, #8
@@ -1279,14 +1294,10 @@
     cmp x9, #4096
     b.hi 1b
     add x25, x25, #8192
-    mov x0, #1072
-    mov x1, x25
-    mov w2, #3584
-    bl .LreadWindow
-    mov x0, #1080
-    add x1, x25, #3584
-    mov w2, #1024
-    bl .LreadWindow
+    adr x9, .LresultSector
+    ldr x0, [x9]
+    add x0, x0, #16
+    bl .LreadRulePage
     adr x9, .LruleVersion
     mov w10, #1
     str w10, [x9]
@@ -1300,6 +1311,16 @@
     cinc w10, w10, eq
     str w10, [x9]
     b .LverifyRule
+.LreadRulePage:
+    stp x0, x30, [sp, #-16]!
+    mov x1, x25
+    mov w2, #3584
+    bl .LreadWindow
+    ldp x0, x30, [sp], #16
+    add x0, x0, #8
+    add x1, x25, #3584
+    mov w2, #1024
+    b .LreadWindow
 .LstepSelected:
 #endif
     mov x2, x20
@@ -2548,8 +2569,15 @@
 #ifdef FUMA_RESULT_RULE
     adr x9, .LsubPending
     ldr x9, [x9]
-    cmp x9, #703
+    adr x10, .LresultSector
+    ldr x21, [x10]
+    cmp x21, #1088
+    mov x10, #703
+    mov x11, #719
+    csel x10, x11, x10, eq
+    cmp x9, x10
     b.ne .LwriteStepRecord
+    cbz x21, .LwriteStepRecord
     adr x9, .LruleVersion
     ldr w9, [x9]
     cmp w9, #1
@@ -2559,7 +2587,6 @@
     add x19, x19, #57344
     adr x9, .LresultOffset
     ldr x20, [x9]
-    mov x21, #1056
     b .LwriteRulePage
 .LwriteStepRecord:
 #endif
@@ -2620,9 +2647,9 @@
     bl .Lcrc32Bytes
     str w0, [x19, #4104]
 #ifdef FUMA_RESULT_RULE
-    // За концом TRF3 нули уже сверены. Не отправляем их повторно в VirtIO.
-    cmp x21, #1056
-    b.ne .LwriteFullRule
+    // За концом TRF3 и TRF4 нули уже сверены.
+    cmp x21, #1040
+    b.eq .LwriteFullRule
     ldr w2, [x19, #4100]
     add w2, w2, #511
     and w2, w2, #-512
