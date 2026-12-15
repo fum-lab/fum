@@ -1,3 +1,5 @@
+import AppKit
+import QuartzCore
 import os
 import Foundation
 import zlib
@@ -652,6 +654,72 @@ struct ПроверкаСнимков {
         if !повтор { print("VirtIO X, Shift+Return, X — пустой лист подтверждён перед X, одна страница") }
     }
 
+    @MainActor private final class ПробаОкна {
+        let окно: NSWindow
+        let слой = CAMetalLayer()
+        let очередь: MTLCommandQueue
+        let конвейер: MTLComputePipelineState
+        let фон: MTLBuffer
+        var основа: MTLBuffer?
+        var начало = 0.0
+        var подтверждение = 0.0
+        let показ = OSAllocatedUnfairLock(initialState: [Int: Double]())
+
+        init() async throws {
+            guard NSApplication.shared.activationPolicy() == .accessory || NSApplication.shared.setActivationPolicy(.accessory),
+                  let gpu = MTLCreateSystemDefaultDevice(), let команды = gpu.makeCommandQueue(),
+                  let видео = gpu.makeBuffer(length: 1228800) else { throw Сбой.контраст }
+            очередь = команды
+            фон = видео
+            конвейер = try await КомпозицияMetal.создать(gpu)
+            окно = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 800, height: 570),
+                            styleMask: [.titled], backing: .buffered, defer: false)
+            окно.title = "FUMOS — проверка первого штриха"
+            окно.isReleasedWhenClosed = false
+            слой.device = gpu
+            слой.pixelFormat = .bgra8Unorm
+            слой.framebufferOnly = false
+            окно.contentView?.layer = слой
+            окно.contentView?.wantsLayer = true
+            окно.center()
+            окно.orderFrontRegardless()
+            слой.drawableSize = CGSize(width: 1600, height: 1140)
+            CATransaction.flush()
+            // Прогрев слоя до запуска гостя, вне измеряемого ввода.
+            кадр(Data(count: 384000), проба: false)
+            основа = nil
+            try await Task.sleep(for: .milliseconds(150))
+        }
+
+        func кадр(_ текст: Data, проба: Bool) {
+            guard подтверждение == 0 else { return }
+            let номер = проба ? 1 : основа == nil ? 0 : 2
+            if номер == 1 { начало = CACurrentMediaTime() }
+            if номер == 2 { подтверждение = CACurrentMediaTime() }
+            guard let полотно = слой.nextDrawable(), let команда = очередь.makeCommandBuffer(),
+                  let код = команда.makeComputeCommandEncoder(),
+                  let маска = текст.withUnsafeBytes({ очередь.device.makeBuffer(bytes: $0.baseAddress!, length: $0.count) })
+            else { return }
+            КомпозицияMetal.наложить(код, конвейер, фон, маска, полотно.texture, сохранено: проба ? основа : nil)
+            if номер == 0 { основа = маска }
+            полотно.addPresentedHandler { [показ] кадр in
+                let момент = кадр.presentedTime
+                показ.withLock { $0[номер] = момент }
+            }
+            команда.present(полотно)
+            команда.commit()
+        }
+
+        func проверить() throws {
+            let времена = показ.withLock { $0 }
+            print("Метки окна", времена, начало, подтверждение)
+            guard let серый = времена[1], let тёмный = времена[2],
+                  начало > 0, серый >= начало,
+                  подтверждение > начало, тёмный >= подтверждение, тёмный > серый else { throw Сбой.контраст }
+            print("Metal окно мс от получения маски до серого, подтверждения и тёмного",
+                  [серый, подтверждение, тёмный].map { ($0 - начало) * 1000 })
+        }
+    }
     static func проверитьТактГрупп(_ каталог: URL, _ ресурсы: URL, группировать: Bool, поОдной: Bool = false, обрыв: Bool = false, параллельно: URL? = nil) async throws -> Data {
         let имяРежима = обрыв ? "такт-обрыв" : группировать ? "такт-групп" : "такт-одиночный"
         let стенд = каталог.appendingPathComponent(имяРежима + (поОдной ? "-по-одной" : ""))
@@ -674,6 +742,9 @@ struct ПроверкаСнимков {
         }
         let профиль = поОдной && ProcessInfo.processInfo.environment["FUMA_GUEST_TIMING"] == "1"
         let пробаМаски = профиль && ProcessInfo.processInfo.environment["FUMA_PREVIEW"] == "1"
+        let окно = пробаМаски && ProcessInfo.processInfo.environment["FUMA_WINDOW_PROBE"] == "1"
+            ? try await ПробаОкна() : nil
+        defer { окно?.окно.close() }
         let черновик = OSAllocatedUnfairLock(initialState: (маска: Data(), начало: UInt64(0), интервалы: [UInt64](), ошибка: false))
         let границы = OSAllocatedUnfairLock(initialState: [UInt64]())
         let ряды = OSAllocatedUnfairLock(initialState: [[UInt64]]())
@@ -744,6 +815,7 @@ struct ПроверкаСнимков {
         if профиль {
             if пробаМаски {
                 устройство.черновик = { @Sendable маска in
+                    if let окно, черновик.withLock({ $0.интервалы.isEmpty }) { DispatchQueue.main.sync { окно.кадр(маска, проба: true) } }
                     черновик.withLock { запись in
                         if !запись.маска.isEmpty { запись.ошибка = true }
                         запись.маска = маска
@@ -758,6 +830,7 @@ struct ПроверкаСнимков {
             устройство.извлечьМетки = { @Sendable блок in
                 if пробаМаски {
                     let покрытие = блок.dropFirst(272)
+                    if let окно, черновик.withLock({ $0.интервалы.isEmpty }) { DispatchQueue.main.sync { окно.кадр(Data(покрытие), проба: false) } }
                     черновик.withLock { запись in
                         guard !запись.маска.isEmpty else { return }
                         if запись.маска != покрытие { запись.ошибка = true }
@@ -774,6 +847,7 @@ struct ПроверкаСнимков {
         defer { withExtendedLifetime((устройство, носитель)) {} }
         настройки.customVirtioDevices = [устройство.подключить()]
         try await дождатьсяОстановки(настройки)
+        try окно?.проверить()
         if пробаМаски {
             let итог = черновик.withLock { $0 }
             guard итог.маска.isEmpty, !итог.ошибка, итог.интервалы.count == групп else { throw Сбой.повтор }
