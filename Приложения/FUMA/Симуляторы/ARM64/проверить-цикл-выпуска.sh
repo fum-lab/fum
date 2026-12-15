@@ -1109,7 +1109,7 @@ for expected in начало обрыв-начало обрыв-диск дис�
         write_transform_page "$output/continuous.raw" "$output/result-seed.page" 1072
         write_transform_page "$output/continuous.raw" "$output/fusion-seed.page" 1104
         cp "$output/continuous.raw" "$output/auto.raw"
-        for grant in '' BNK0X BNK10 BNK17 BNK11X BNK221 BNK217 BNK201 BNK216X; do
+        for grant in '' BNK0X BNK10 BNK17 BNK11X BNK221 BNK217 BNK201 BNK216X BNK366 $'BNK366\205' $'BNK366\002X'; do
             cp "$output/auto.raw" "$output/denied.raw"
             printf '%s' "$grant" | dd of="$output/denied.raw" bs=512 seek=2047 conv=notrunc 2>/dev/null
             cp "$output/denied.raw" "$output/denied-reference.raw"
@@ -1226,13 +1226,15 @@ for expected in начало обрыв-начало обрыв-диск дис�
                 printf 'FUMA:%s:028\nFUMA:VZ:PSCI:OFF\n' "$replay_status" | cmp - "$output/$probe.out"
                 cmp "$output/restore-ref.raw" "$output/restore-check.raw"
             done
-            for mismatch in parent torn gap last full; do
+            for mismatch in parent torn gap last full extend boundary; do
                 cp "$output/restore-ref.raw" "$output/mismatch.raw"
                 case "$mismatch" in
                     parent|torn) next_slot=2045 ;;
                     gap) next_slot=2043 ;;
                     last) next_slot=2040 ;;
                     full) next_slot=0 ;;
+                    extend) next_slot=2039 ;;
+                    boundary) next_slot=1123 ;;
                 esac
                 dd if="$output/restore-ref.raw" of="$output/mismatch.raw" bs=512 skip=703 seek=2046 count=1 conv=notrunc 2>/dev/null
                 case "$mismatch" in
@@ -1240,6 +1242,13 @@ for expected in начало обрыв-начало обрыв-диск дис�
                         dd if="$output/restore-ref.raw" of="$output/mismatch.raw" bs=512 skip=719 seek=2046 count=1 conv=notrunc 2>/dev/null
                         printf '\000' | dd of="$output/mismatch.raw" bs=1 seek=$((2046*512+511)) conv=notrunc 2>/dev/null ;;
                     gap) printf X | dd of="$output/mismatch.raw" bs=512 seek=2044 conv=notrunc 2>/dev/null ;;
+                    extend|boundary)
+                        if [[ "$mismatch" == extend ]]; then
+                            printf 'BNK366\002'
+                        else
+                            printf 'BNK366\204'
+                        fi | dd of="$output/mismatch.raw" bs=512 seek=2047 conv=notrunc 2>/dev/null
+                        printf X | dd of="$output/mismatch.raw" bs=512 seek=$((next_slot+1)) conv=notrunc 2>/dev/null ;;
                     last|full)
                         for ((slot=2045; slot>=2040 && slot>next_slot; --slot)); do
                             printf X | dd of="$output/mismatch.raw" bs=512 seek="$slot" conv=notrunc 2>/dev/null

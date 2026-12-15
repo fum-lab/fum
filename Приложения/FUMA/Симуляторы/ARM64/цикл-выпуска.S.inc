@@ -290,14 +290,28 @@
     ldr w11, =0x314b4e42 // BNK1
     cmp w10, w11
     b.eq .LfixedBankGrant
-    ldr w11, =0x324b4e42 // BNK2
-    cmp w10, w11
+    mov x11, #6
+    ldr w12, =0x324b4e42 // BNK2
+    cmp w10, w12
+    b.eq .LvariableBankGrant
+    ldr w12, =0x334b4e42 // BNK3 добавляет число окон истории (u8).
+    cmp w10, w12
     b.ne .LbadBankGrant
+    ldrb w12, [x9, #6]
+    cbz w12, .LbadBankGrant
+    // Ниже 1120 находятся программы TRF. Окно содержит семь секторов.
+    cmp w12, #((2047 - 1120) / 7)
+    b.hi .LbadBankGrant
+    lsl w11, w12, #3
+    sub w12, w11, w12
+    adr x11, .LdecisionLimit
+    str w12, [x11]
+    mov x11, #7
+.LvariableBankGrant:
     ldrb w13, [x9, #5]
     sub w13, w13, #'1'
     cmp w13, #FUMA_CODE_BANKS
     b.hs .LbadBankGrant
-    mov x11, #6
     b .LinitialBankGrant
 .LfixedBankGrant:
     ldrb w13, [x9, #4]
@@ -2311,8 +2325,7 @@
 #endif
 #endif
 #ifdef FUMA_AUTO_ADVANCE
-    // История растёт от прежнего сектора 2046 вниз до 2040 перед BNK.
-    // Последняя полная запись SUB заканчивается не позднее 2039.
+    // BNK1 и BNK2 сохраняют одно окно. BNK3 расширяет его вниз в веточном профиле.
     ldr x9, .LlastPublished
     cbnz x9, .LdecisionDone
     ldr x9, .LparentLength
@@ -2321,14 +2334,17 @@
     cbnz w9, .LdecisionDone
     ldr x9, .LsubPending
     cbnz x9, .LdecisionDone
-    mov x0, #2040
+    mov w20, #0
+    mov w21, #0
+.LreadDecisionWindow:
+    mov w0, #2040
+    sub w0, w0, w21
     adrp x1, eval_buffer
     add x1, x1, :lo12:eval_buffer
     add x1, x1, #40960
     mov w2, #3584
     bl .LreadWindow
     mov w19, #0
-    mov w20, #0
 .LscanDecisions:
     add w19, w19, #1
     adrp x1, eval_buffer
@@ -2344,7 +2360,7 @@
     b .LnextDecision
 .LcheckDecision:
     // Повреждённые записи занимают место. Пропуски не заполняем.
-    mov w20, w19
+    add w20, w21, w19
     adr x0, .LdecisionHeader
     mov x2, #512
     bl memcmp
@@ -2354,15 +2370,19 @@
 .LnextDecision:
     cmp w19, #7
     b.lo .LscanDecisions
+    add w21, w21, #7
+    ldr w8, .LdecisionLimit
+    cmp w21, w8
+    b.lo .LreadDecisionWindow
     // Индекс 0 означает пустую историю или отказ в выдаче.
     mov w12, w20
-    mov w8, #8
+    add w8, w8, #1
     bl .LchooseBank
     cbz w0, .LdecisionDone
     add w20, w20, #1
     cmp x0, x20
     b.ne .Lfailure
-    cmp x0, #7
+    cmp x0, x21
     b.hi .Lfailure
     mov w10, #2047
     sub w10, w10, w0
@@ -3172,6 +3192,7 @@
 .LlastPublished: .quad 0
 .LparentLength: .quad 0
 .LsaveDecision: .word 0
+.LdecisionLimit: .word 7
 .balign 16
 .LdecisionHeader: .zero 512
 .LexpectedRead: .word 1
