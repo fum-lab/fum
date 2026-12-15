@@ -935,6 +935,44 @@ for expected in начало обрыв-начало обрыв-диск дис�
         "$output/vz" --проверить-arm64 "$output/регрессия.Image" "$output/regression.raw" --запись > "$output/resumed.out"
         printf 'FUMA:VZ:PSCI:OFF\n' | cmp - "$output/resumed.out"
         cmp "$output/resumed-reference.raw" "$output/regression.raw"
+        result_rule="$definition/встроить-результат.fuma"
+        compile_graph result-rule "$result_rule"
+        plutil -extract шаги.0.аргументы.граф json -o "$output/result-rule.fuma" "$result_rule"
+        dd if="$output/branch-reference.raw" bs=512 skip=688 count=8 2>/dev/null | tr -d '\000' > "$output/compiler4.json"
+        sed 's/,{"значение":\(\["опубликовать-область",\["переменная","возврат"\]\]\),"имя":"результат"}\],"результат":\["переменная","результат"\]/],"результат":\1/' "$output/compiler4.json" > "$output/compiler5.json"
+        if cmp -s "$output/compiler4.json" "$output/compiler5.json"; then exit 1; fi
+        for n in 4 5; do
+            "$output/result-rule/граф" "$result_rule" граф < "$output/compiler$n.json" | cmp - "$output/compiler5.json"
+        done
+        build_cycle_image выпуск5 "-DFUMA_RESULT_RULE=\"$output/result-rule.fuma\"" "-DFUMA_BRANCH_COST=\"$output/cost.fuma\"" "$fold_flag" "${branch_flags[@]}"
+        cp "$output/branch.raw" "$output/compiler.raw"
+        cp "$output/branch-reference.raw" "$output/compiler-reference.raw"
+        cp "$output/compiler5.json" "$output/compiler5.page"
+        truncate -s 4096 "$output/compiler5.page"
+        {
+            printf SUBN
+            gzip -cn < "$output/compiler5.json" | tail -c4
+            gzip -cn < "$output/compiler5.page" | tail -c8 | head -c4
+            printf '\005\000\000\000'
+            dd if="$output/branch-reference.raw" bs=512 skip=687 count=1 2>/dev/null | head -c32 | tail -c16
+            dd if="$output/branch-reference.raw" bs=512 skip=687 count=1 2>/dev/null | head -c12 | tail -c8
+            dd if=/dev/zero bs=471 count=1 2>/dev/null
+            printf '\245'
+            cat "$output/compiler5.page"
+        } | dd of="$output/compiler-reference.raw" bs=512 seek=703 conv=notrunc 2>/dev/null
+        for boot in publish restart; do
+            "$output/vz" --проверить-arm64 "$output/выпуск5.Image" "$output/compiler.raw" --запись > "$output/compiler-$boot.out"
+            printf 'FUMA:VZ:PSCI:OFF\n' | cmp - "$output/compiler-$boot.out"
+            cmp "$output/compiler-reference.raw" "$output/compiler.raw"
+        done
+        dd if="$output/compiler.raw" bs=512 skip=704 count=8 2>/dev/null | tr -d '\000' > "$output/compiler5.fuma"
+        wrap_graph compiler5
+        for ((operand=0; operand<4096; operand++)); do
+            printf '{"переменные":[],"результат":["вычесть",["переменная","вход"],%d],"схема":"fuma.граф-JSON.2","числа":"целые64-без-дробей"}\n' "$operand"
+        done | "$output/swift-compiler5/граф" "$output/operator-compiler5.fuma" графы > "$output/compiler5.codes"
+        for ((operand=0; operand<4096; operand++)); do
+            printf '[0,%d,%d,81,192,3,95,214]\n' "$((operand%64*4))" "$((operand/64))"
+        done | cmp - "$output/compiler5.codes"
         cp "$output/self.raw" "$output/branch-busy.raw"
         printf X | dd of="$output/branch-busy.raw" bs=1 seek=$((728*512+7)) conv=notrunc 2>/dev/null
         cp "$output/branch-busy.raw" "$output/branch-busy-reference.raw"

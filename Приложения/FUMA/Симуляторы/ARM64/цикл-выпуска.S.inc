@@ -1180,6 +1180,17 @@
 7:
 #endif
 .LapplyStep:
+#ifdef FUMA_RESULT_RULE
+    // Новое правило действует только на потомка SUB4 в дочерней ветке.
+    cmp x24, #5
+    b.ne .LstepSelected
+    adr x9, .LbranchOffset
+    ldr x9, [x9]
+    cbz x9, .LstepSelected
+    adr x0, .LresultRule
+    mov x1, #(.LresultRuleEnd - .LresultRule)
+.LstepSelected:
+#endif
     mov x2, x20
     mov x3, x21
     adrp x6, eval_buffer
@@ -3931,6 +3942,10 @@
 .LfoldRuleEnd:
 .LcostPolicy: .incbin FUMA_BRANCH_COST
 .LcostPolicyEnd:
+#ifdef FUMA_RESULT_RULE
+.LresultRule: .incbin FUMA_RESULT_RULE
+.LresultRuleEnd:
+#endif
 #endif
 #endif
 #endif
