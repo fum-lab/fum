@@ -974,6 +974,21 @@
     b .Lfailure
 #endif
 .LloadChild:
+#ifdef FUMA_AUTO_ADVANCE
+    // До первой публикации кэш свободен. Удерживаем проверенного родителя.
+    ldr x9, .LlastPublished
+    cbnz x9, .LcopyChild
+    cmp x24, #3
+    b.lo .LcopyChild
+    adr x9, .LparentLength
+    str x21, [x9]
+    adrp x0, .LverifiedPage
+    add x0, x0, :lo12:.LverifiedPage
+    mov x1, x20
+    mov x2, #4096
+    bl memcpy
+.LcopyChild:
+#endif
     adrp x0, .LsubCandidate
     add x0, x0, :lo12:.LsubCandidate
     add x1, x19, #512
@@ -1961,6 +1976,12 @@
     cmp w0, w9
     b.ne .Lfailure
     ret
+#ifdef FUMA_SUB_RETRY
+.LchooseRetry:
+    adr x0, .LretryRule
+    mov x1, #(.LretryRuleEnd - .LretryRule)
+    b .LnumericPair
+#endif
 .LrejectReduction:
     mov w0, #29
 .LretryStep:
@@ -1998,9 +2019,7 @@
     ldr w8, [x9]
     stp x0, x8, [sp, #-16]!
     mov w12, w0
-    adr x0, .LretryRule
-    mov x1, #(.LretryRuleEnd - .LretryRule)
-    bl .LnumericPair
+    bl .LchooseRetry
     mov w9, w0
     ldp x0, x8, [sp], #16
     cbz w9, 8f
@@ -3065,6 +3084,7 @@
 .LframeBankAllows: .incbin FUMA_PAGE_BANK_CODE
 .balign 8
 .LlastPublished: .quad 0
+.LparentLength: .quad 0
 .LexpectedRead: .word 1
 .LbankLimit: .word 0
 .LbankCount: .word 0
@@ -4215,6 +4235,10 @@
     cbnz x25, 9f
     cmp x21, #4095
     b.ne 9f
+#ifndef FUMA_TEST_BAD_PARENT
+    ldr w9, .Lattempt
+    cbnz w9, 9f
+#endif
     eor x3, x3, #1024
 9:
 #endif
@@ -4240,11 +4264,60 @@
 #endif
     adr x9, .LsubPending
     ldr x9, [x9]
-#if defined(FUMA_AUTO_ADVANCE) && defined(FUMA_CYCLE_DIAGNOSTICS)
-    cbnz x9, 9f
+#ifdef FUMA_AUTO_ADVANCE
+    cbnz x9, .LrejectPending
+    // До размещения кода допускается один переход к родителю по решению FUMA.
+    cbnz x20, .LrejectRestored
+    ldr x9, .LlastPublished
+    cbnz x9, .LrejectRestored
+    ldr x9, .LparentLength
+    cbz x9, .LrejectRestored
+    ldr w8, .Lattempt
+    mov w12, #28
+    bl .LchooseRetry
+    cmp w0, #1
+    b.ne .LrejectRestored
+    adr x9, .Lattempt
+    ldr w10, [x9]
+    cbnz w10, .LrejectRestored
+    mov w10, #28
+    stp w0, w10, [x9]
+    adrp x0, .LsubCandidate
+    add x0, x0, :lo12:.LsubCandidate
+    adrp x1, .LverifiedPage
+    add x1, x1, :lo12:.LverifiedPage
+    mov x2, #4096
+    bl memcpy
+#ifdef FUMA_TEST_RESTORED_IMM12
+    // Независимое чтение SUB5 из контрольного диска после выбора родителя.
+    mov x0, #703
+    adrp x1, eval_buffer
+    add x1, x1, :lo12:eval_buffer
+    add x1, x1, #40960
+    mov w2, #4608
+    bl .LreadWindow
+    adrp x1, eval_buffer
+    add x1, x1, :lo12:eval_buffer
+    add x1, x1, #40960
+    ldr w9, [x1, #4]
+    ldr x10, .LparentLength
+    cmp x9, x10
+    b.ne .Lfailure
+    add x1, x1, #512
+    adrp x0, .LsubCandidate
+    add x0, x0, :lo12:.LsubCandidate
+    mov x2, #4096
+    bl memcmp
+    cbnz w0, .Lfailure
+#endif
+    ldr x21, .LparentLength
+    adrp x9, .LsubCandidateSize
+    str x21, [x9, :lo12:.LsubCandidateSize]
+    b .LnewChoice
+.LrejectRestored:
     mov w0, #28
     b .LchoiceFault
-9:
+.LrejectPending:
 #else
     cbz x9, .Lfailure
 #endif

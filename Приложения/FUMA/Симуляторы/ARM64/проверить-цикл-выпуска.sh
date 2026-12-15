@@ -967,6 +967,7 @@ for expected in начало обрыв-начало обрыв-диск дис�
         build_cycle_image автономный "${advance_flags[@]}"
         build_cycle_image отказ-кадра -DFUMA_TEST_PAGE_BANK "${advance_flags[@]}"
         build_cycle_image занятая-область -DFUMA_TEST_BANK_OWNER "${advance_flags[@]}"
+        build_cycle_image отказ-родителя -DFUMA_TEST_BAD_PARENT -DFUMA_TEST_RESTORED_IMM12 "${advance_flags[@]}"
         build_cycle_image проверка-восстановления -DFUMA_TEST_RESTORED_IMM12 "${advance_flags[@]}"
         build_cycle_image защита-кода -DFUMA_TEST_SEALED_STORE "${advance_flags[@]}"
         cp "$output/branch.raw" "$output/compiler.raw"
@@ -1214,9 +1215,13 @@ for expected in начало обрыв-начало обрыв-диск дис�
             cmp "$output/restore-ref.raw" "$output/restore-check.raw"
         done
         if (( ${#diagnostic[@]} )); then
-            "$output/vz" --проверить-arm64 "$output/проверка-восстановления.Image" "$output/restore-check.raw" --запись > "$output/restore-check.out"
-            printf 'FUMA:CHOICE:028\nFUMA:VZ:PSCI:OFF\n' | cmp - "$output/restore-check.out"
-            cmp "$output/restore-ref.raw" "$output/restore-check.raw"
+            for probe in проверка-восстановления отказ-родителя; do
+                replay_status=REPLAY
+                if [[ "$probe" == отказ-родителя ]]; then replay_status=CHOICE; fi
+                "$output/vz" --проверить-arm64 "$output/$probe.Image" "$output/restore-check.raw" --запись > "$output/$probe.out"
+                printf 'FUMA:%s:028\nFUMA:VZ:PSCI:OFF\n' "$replay_status" | cmp - "$output/$probe.out"
+                cmp "$output/restore-ref.raw" "$output/restore-check.raw"
+            done
         fi
         for variant in prefix builder source conflict; do
             cp "$output/generate5.raw" "$output/continue6.raw"
