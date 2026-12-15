@@ -239,11 +239,40 @@ for expected in начало обрыв-начало обрыв-диск дис�
         build_cycle_image восстановить-разность -DFUMA_NO_REOPTIMIZE
         build_cycle_image улучшить-разность -DFUMA_NO_REOPTIMIZE "-DFUMA_SUB_EVOLVE=\"$optimizer\""
         build_cycle_image отклонить-разность -DFUMA_NO_REOPTIMIZE -DFUMA_EXPECT_REJECTION "-DFUMA_SUB_EVOLVE=\"$output/bad-mask.fuma\""
-        for profile in разность-диск восстановить-разность улучшить-разность отклонить-разность; do
+        build_cycle_image наследовать-разность -DFUMA_NO_REOPTIMIZE -DFUMA_SUB_INHERIT
+        for profile in разность-диск восстановить-разность отклонить-разность; do
             "$output/vz" --проверить-arm64 "$output/$profile.Image" "$selected" --запись > "$output/$profile.out"
             printf 'FUMA:VZ:PSCI:OFF\n' | cmp - "$output/$profile.out"
             cmp "$output/expected-sub.raw" "$selected"
         done
+        inherited="$output/inherited.raw"
+        cp "$selected" "$inherited"
+        for profile in улучшить-разность наследовать-разность; do
+            "$output/vz" --проверить-arm64 "$output/$profile.Image" "$inherited" --запись > "$output/$profile.out"
+            printf 'FUMA:VZ:PSCI:OFF\n' | cmp - "$output/$profile.out"
+            if [[ $profile == улучшить-разность ]]; then
+                dd if="$inherited" bs=512 skip=144 count=8 2>/dev/null | tr -d '\000' > "$output/inherited.json"
+                test -s "$output/inherited.json"
+                cp "$output/inherited.json" "$output/child.page"
+                truncate -s 4096 "$output/child.page"
+                cp "$selected" "$output/after-publish.raw"
+                dd if="$output/child.page" of="$output/after-publish.raw" bs=512 seek=144 conv=notrunc 2>/dev/null
+                cp "$output/after-publish.raw" "$output/child-partial.raw"
+                {
+                    printf SUB2
+                    gzip -cn < "$output/inherited.json" | tail -c4
+                    gzip -cn < "$output/child.page" | tail -c8 | head -c4
+                    head -c32 "$output/sub.record" | tail -c20
+                    head -c12 "$output/sub.record" | tail -c8
+                    dd if=/dev/zero bs=471 count=1 2>/dev/null
+                    printf '\245'
+                } | dd of="$output/after-publish.raw" bs=512 seek=143 conv=notrunc 2>/dev/null
+            fi
+            cmp "$output/after-publish.raw" "$inherited"
+        done
+        "$output/vz" --проверить-arm64 "$output/улучшить-разность.Image" "$output/child-partial.raw" --запись > "$output/child-resume.out"
+        printf 'FUMA:VZ:PSCI:OFF\n' | cmp - "$output/child-resume.out"
+        cmp "$inherited" "$output/child-partial.raw"
         build_cycle_image обрыв-разности -DFUMA_BREAK_AFTER_DATA
         partial="$output/sub-partial.raw"
         cp "$output/выбор-диск.raw" "$partial"
@@ -262,11 +291,17 @@ for expected in начало обрыв-начало обрыв-диск дис�
             printf 'FUMA:VZ:PSCI:OFF\n' | cmp - "$output/sub-resume.out"
             cmp "$selected" "$partial"
         done
-        for fault in пустая код хвост длина префикс метка корень; do
+        for fault in пустая код хвост длина префикс метка корень родитель потомок; do
             invalid="$output/sub-$fault.raw"
             cp "$selected" "$invalid"
             profile=восстановить-разность
             case "$fault" in
+                родитель|потомок)
+                    cp "$inherited" "$invalid"
+                    profile=наследовать-разность
+                    code=26; offset=$((143*512+32))
+                    if [[ $fault == потомок ]]; then code=25; offset=$((144*512+1)); fi
+                    printf '\001' | dd of="$invalid" bs=1 seek="$offset" conv=notrunc 2>/dev/null ;;
                 метка) code=21; printf '\001' | dd of="$invalid" bs=1 seek=$((128*512-1)) conv=notrunc 2>/dev/null ;;
                 корень) code=26; printf '\001' | dd of="$invalid" bs=1 seek=$((127*512+24)) conv=notrunc 2>/dev/null ;;
                 длина) code=23; printf '\001' | dd of="$invalid" bs=1 seek=$((127*512+4)) conv=notrunc 2>/dev/null ;;
@@ -1147,6 +1182,7 @@ echo 'Сверены 64 сочетания признаков записи вы�
 compile_graph difference "$definition/следующая-разность.fuma"
 
 optimize < "$output/sub.json" > "$output/sub-compact.json"
+cmp "$output/sub-compact.json" "$output/inherited.json"
 for variant in sub sub-compact; do
     plutil -replace шаги.0.аргументы.граф -json "$(cat "$output/$variant.json")" -o "$output/$variant.plist" "$definition/выпустить-сумму-arm64.fuma"
     plutil -convert json -o "$output/$variant.fuma" "$output/$variant.plist"

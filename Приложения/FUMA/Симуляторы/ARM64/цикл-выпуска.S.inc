@@ -1,3 +1,11 @@
+#if defined(FUMA_SUB_EVOLVE) || defined(FUMA_SUB_INHERIT)
+#define FUMA_SUB_CHILD
+#define SUB_OUTPUT_SECTOR 144
+#define SUB_OUTPUT_PAGE .LsubCandidate
+#else
+#define SUB_OUTPUT_SECTOR 128
+#define SUB_OUTPUT_PAGE .Lcompact
+#endif
 #ifdef FUMA_CYCLE_DISK
     bl .LreadOperand
     cbnz w0, .Lfailure
@@ -621,6 +629,8 @@
     mov x21, x0
     adrp x20, .Lcompact
     add x20, x20, :lo12:.Lcompact
+    adr x19, .Lsector + 127 * 512
+.LvalidateSub:
     // JSON не содержит нулевых байтов. Проверяем длину и дополнение.
     mov x9, #0
 1:  ldrb w10, [x20, x9]
@@ -647,7 +657,6 @@
     adr x9, .Lsector + 3 * 512
     ldp x10, x11, [x9]
     stp x10, x11, [x22, #16]
-    adr x19, .Lsector + 127 * 512
     ldrb w9, [x19, #511]
     cbz w9, 2f
     ldr w9, [x19, #8]
@@ -715,11 +724,25 @@
     b.ne .Lfailure
     ret
 5:  bl .LsubDecision
+#ifdef FUMA_SUB_CHILD
+    adr x9, .Lsector + (SUB_OUTPUT_SECTOR - 1) * 512
+    cmp x19, x9
+    b.eq .LchildReady
+    // Заголовок потомка хранит длину и CRC проверенного родителя.
+    ldr x10, [x22, #4]
+    str x10, [x22, #32]
+    mov w10, #50
+    strb w10, [x22, #3]
+    mov x19, x9
+#endif
     mov x0, x21
 #endif
     adrp x9, .LcompactSize
     str x0, [x9, :lo12:.LcompactSize]
 #ifdef FUMA_SUB_EVOLVE
+    mov w23, #0
+    ldrb w9, [x19, #511]
+    cbnz w9, .Lfailure
     // Исходная страница остаётся доступной для отката.
     adr x0, .LsubOptimizer
     mov x1, #(.LsubOptimizerEnd - .LsubOptimizer)
@@ -730,12 +753,30 @@
     add x6, x6, :lo12:.LsubCandidate
     mov x7, x21
     bl .LevaluateSized
+#elif defined(FUMA_SUB_INHERIT)
+    mov w23, #3
+    ldrb w9, [x19, #511]
+    cmp w9, #0xa5
+    b.ne .Lfailure
+    adrp x0, .LsubCandidate
+    add x0, x0, :lo12:.LsubCandidate
+    add x1, x19, #512
+    mov x2, #4096
+    bl memcpy
+    ldr w0, [x19, #4]
+#endif
+#ifdef FUMA_SUB_CHILD
     cmp x0, #1
     b.ls .Lfailure
     cmp x0, x21
     b.hs .Lfailure
+    mov x21, x0
+    adrp x20, .LsubCandidate
+    add x20, x20, :lo12:.LsubCandidate
+    b .LvalidateSub
+.LchildReady:
     adrp x9, .LsubCandidateSize
-    str x0, [x9, :lo12:.LsubCandidateSize]
+    str x21, [x9, :lo12:.LsubCandidateSize]
 #endif
 #ifdef FUMA_TRANSLATOR_RECORD
 .LcheckPublication:
@@ -1247,7 +1288,12 @@
     cmp x9, x22
     b.ne .Lfailure
 #ifdef FUMA_SUB_DISK
-    adr x9, .Lsector + 127 * 512
+#ifdef FUMA_SUB_CHILD
+    adrp x9, .Lrejected
+    ldr x9, [x9, :lo12:.Lrejected]
+    cbnz x9, .Lstop
+#endif
+    adr x9, .Lsector + (SUB_OUTPUT_SECTOR - 1) * 512
     ldrb w9, [x9, #511]
     cbnz w9, .Lstop
     bl .LrestoreIO
@@ -1256,10 +1302,10 @@
     cmp x9, #4096
     b.eq 1f
     and x9, x9, #-512
-    adrp x1, .Lcompact
-    add x1, x1, :lo12:.Lcompact
+    adrp x1, SUB_OUTPUT_PAGE
+    add x1, x1, :lo12:SUB_OUTPUT_PAGE
     add x1, x1, x9
-    mov x0, #128
+    mov x0, #SUB_OUTPUT_SECTOR
     add x0, x0, x9, lsr #9
     mov w2, #4096
     sub w2, w2, w9
@@ -1269,7 +1315,7 @@
     b .Lstop
 #endif
     adr x1, .LsubRecord
-    mov x0, #127
+    mov x0, #(SUB_OUTPUT_SECTOR - 1)
     mov w2, #512
     bl .LpageWrite
     b .Lstop
@@ -2033,7 +2079,7 @@
     ldr x1, [x1, :lo12:.LcompactSize]
     adrp x9, .Lrejected
     ldr x9, [x9, :lo12:.Lrejected]
-#ifdef FUMA_SUB_EVOLVE
+#ifdef FUMA_SUB_CHILD
     cbnz x9, 1f
     adrp x0, .LsubCandidate
     add x0, x0, :lo12:.LsubCandidate
@@ -2581,7 +2627,7 @@
 #if defined(FUMA_OPTIMIZER) || defined(FUMA_TRANSLATOR_RECORD)
 .Lrejected: .space 8
 .LcompactSize: .space 8
-#ifdef FUMA_SUB_EVOLVE
+#ifdef FUMA_SUB_CHILD
 .LsubCandidateSize: .space 8
 .LsubCandidate: .space 4096
 #endif
