@@ -378,9 +378,20 @@ for expected in начало обрыв-начало обрыв-диск дис�
         sed 's/],"результат":\["переменная","результат"\]/,{"значение":["сложить",1,["переменная","аргумент"]],"имя":"ещё"}],"результат":["переменная","результат"]/' "$output/inherited.json" > "$output/dependent.json"
         if cmp -s "$output/inherited.json" "$output/dependent.json"; then exit 1; fi
         step_sub < "$output/dependent.json" | cmp - "$output/dependent.json"
+        sed 's/],"результат":\["переменная","результат"\]/,{"значение":["переменная","ещё"],"имя":"q"}],"результат":["переменная","результат"]/' "$output/dependent.json" > "$output/indirect.json"
+        if cmp -s "$output/dependent.json" "$output/indirect.json"; then exit 1; fi
+        step_sub < "$output/indirect.json" | cmp - "$output/indirect.json"
+        sed 's/"аргумент"\]\],"имя":"ещё"/"проба-аргумент"]],"имя":"ещё"/' "$output/dependent.json" > "$output/undefined.json"
+        if cmp -s "$output/dependent.json" "$output/undefined.json"; then exit 1; fi
+        step_sub < "$output/undefined.json" | cmp - "$output/undefined.json"
+        sed 's/^\({"переменные":\[\)/\1{"значение":7,"имя":"проба-x"},/' "$output/inherited.json" > "$output/collision.json"
+        if cmp -s "$output/inherited.json" "$output/collision.json"; then exit 1; fi
+        step_sub < "$output/collision.json" | cmp - "$output/collision.json"
         prefix=''
         for ((n=1; n<=54; n++)); do
-            prefix="$prefix{\"значение\":$n,\"имя\":\"p$n\"},"
+            value=1
+            if ((n > 1)); then value='["сложить",1,["переменная","p'"$((n-1))"'"]]'; fi
+            prefix="$prefix{\"значение\":$value,\"имя\":\"p$n\"},"
             for variant in inherited sub-3; do
                 sed 's/^\({"переменные":\[\)/\1'"$prefix"'/' "$output/$variant.json" > "$output/extra-$variant.json"
             done
