@@ -1,3 +1,4 @@
+import os
 import Foundation
 import zlib
 import CryptoKit
@@ -655,6 +656,9 @@ struct ПроверкаСнимков {
                 guard очередь.добавить(запись) else { throw Сбой.снимок }
             }
         }
+        let профиль = поОдной && ProcessInfo.processInfo.environment["FUMA_GUEST_TIMING"] == "1"
+        let границы = OSAllocatedUnfairLock(initialState: [UInt64]())
+        let ряды = OSAllocatedUnfairLock(initialState: [[UInt64]]())
         var задержки = [UInt64]()
         var стартКлавиши: UInt64 = 0
         var добавлено: UInt64 = 0, выдано: UInt64 = 0
@@ -714,8 +718,21 @@ struct ПроверкаСнимков {
                 else { пакет[3] = 1 }
                 событий += n
                 групп += 1
+                if профиль { пакет[504] = 0xa7 }
                 if поОдной { выдано = DispatchTime.now().uptimeNanoseconds }
                 return пакет
+            }
+        }
+        if профиль {
+            устройство.границаМаски = { @Sendable _ in
+                let момент = DispatchTime.now().uptimeNanoseconds
+                границы.withLock { $0.append(момент) }
+            }
+            устройство.извлечьМетки = { @Sendable блок in
+                guard блок[17] <= 182 else { return }
+                let ряд = прочитатьМетки(блок)
+                if ряд[0] != 0 { ряды.withLock { $0.append(ряд) } }
+                блок.resetBytes(in: 200..<272)
             }
         }
         defer { withExtendedLifetime((устройство, носитель)) {} }
@@ -731,9 +748,26 @@ struct ПроверкаСнимков {
         if поОдной {
             guard задержки.count == вход.count else { throw Сбой.повтор }
             guard этапы.count == вход.count, let максимум = задержки.max() else { throw Сбой.повтор }
+            let метки = ряды.withLock { $0 }
+            let очередьVM = границы.withLock { $0 }
+            if профиль {
+                print("Метки VirtIO", метки.count, очередьVM.count)
+                guard метки.count == вход.count, очередьVM.count >= 2 * вход.count + 1 else { throw Сбой.повтор }
+            }
             for (номер, части) in этапы.enumerated() {
                 let всего = задержки[номер]
                 guard части.reduce(0, +) == всего else { throw Сбой.повтор }
+                if профиль {
+                    let ряд = метки[номер]
+                    let отдано = очередьVM[2 * номер + 1], принято = очередьVM[2 * номер + 2]
+                    guard ряд[6] > 0, ряд.prefix(6).elementsEqual(ряд.prefix(6).sorted()),
+                          принято >= отдано, принято - отдано <= части[2] else { throw Сбой.повтор }
+                    let гость = (1...5).map { (ряд[$0] - ряд[$0 - 1]) * 1_000_000_000 / ряд[6] }
+                    if всего == максимум || всего >= 50_000_000 {
+                        print("Границы VirtIO", номер + 1, "нс адаптер", части[2] - (принято - отдано),
+                              "между запросами", принято - отдано, "гость", гость)
+                    }
+                }
                 if всего == максимум || всего >= 50_000_000 {
                     print("Пик ввода", номер + 1, "нс", всего,
                           "добавление, выдача, оборот VirtIO, ожидание главной очереди, проверка, подтверждение", части)
