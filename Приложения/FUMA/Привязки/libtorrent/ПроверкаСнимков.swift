@@ -657,6 +657,9 @@ struct ПроверкаСнимков {
         }
         var задержки = [UInt64]()
         var стартКлавиши: UInt64 = 0
+        var добавлено: UInt64 = 0, выдано: UInt64 = 0
+        var этапы = [[UInt64]]()
+        этапы.reserveCapacity(вход.count)
         let настройки = конфигурация(ресурсы, носитель)
         let имя = стенд.appendingPathComponent("ввод").path
         var событий = 0, групп = 0, страниц = 0, ожидаемый = 0
@@ -664,7 +667,9 @@ struct ПроверкаСнимков {
         var готово = false
         let устройство = ПробаVirtIO.медиа([ресурсы.appendingPathComponent("MacOS/import").path,
                                            имя + ".mp4", имя + ".raw"]) { @Sendable _, кадр, _, сектор, заголовок, лист, _ in
-            DispatchQueue.main.sync {
+            let получено = DispatchTime.now().uptimeNanoseconds
+            return DispatchQueue.main.sync {
+                let наГлавной = DispatchTime.now().uptimeNanoseconds
                 // Гость уже сбросил четыре пары. Хост ещё не записал подтверждение.
                 if обрыв && событий == 255 {
                     guard сектор == 512, лист.текст == "X", групп == 64 else { return nil }
@@ -677,6 +682,7 @@ struct ПроверкаСнимков {
                     guard активен else { return nil }
                 }
                 if событий == 0 { начало = DispatchTime.now().uptimeNanoseconds }
+                let доПодтверждения = DispatchTime.now().uptimeNanoseconds
                 guard кадр == ожидаемый, сектор == UInt64(2 + 2 * событий),
                       очередь.подтвердитьГостя(сектор, заголовок: заголовок) else { return nil }
                 let подтверждение = DispatchTime.now().uptimeNanoseconds
@@ -684,6 +690,9 @@ struct ПроверкаСнимков {
                     guard очередь.пуста, стартКлавиши > 0, лист.текст == (событий.isMultiple(of: 2) ? "" : "X")
                     else { return nil }
                     задержки.append(подтверждение - стартКлавиши)
+                    let точки = [стартКлавиши, добавлено, выдано, получено, наГлавной, доПодтверждения, подтверждение]
+                    guard точки.elementsEqual(точки.sorted()) else { return nil }
+                    этапы.append(zip(точки.dropFirst(), точки).map { $0 - $1 })
                 }
                 if событий == 257 {
                     конец = подтверждение
@@ -693,6 +702,7 @@ struct ПроверкаСнимков {
                 if поОдной {
                     стартКлавиши = DispatchTime.now().uptimeNanoseconds
                     guard очередь.добавить(вход[событий]) else { return nil }
+                    добавлено = DispatchTime.now().uptimeNanoseconds
                 }
                 guard var пакет = очередь.передатьСтраницу(группировать: группировать) else { return nil }
                 let n = Int(пакет[4]) + 1
@@ -704,6 +714,7 @@ struct ПроверкаСнимков {
                 else { пакет[3] = 1 }
                 событий += n
                 групп += 1
+                if поОдной { выдано = DispatchTime.now().uptimeNanoseconds }
                 return пакет
             }
         }
@@ -719,6 +730,15 @@ struct ПроверкаСнимков {
         else { throw Сбой.снимок }
         if поОдной {
             guard задержки.count == вход.count else { throw Сбой.повтор }
+            guard этапы.count == вход.count, let максимум = задержки.max() else { throw Сбой.повтор }
+            for (номер, части) in этапы.enumerated() {
+                let всего = задержки[номер]
+                guard части.reduce(0, +) == всего else { throw Сбой.повтор }
+                if всего == максимум || всего >= 50_000_000 {
+                    print("Пик ввода", номер + 1, "нс", всего,
+                          "добавление, выдача, оборот VirtIO, ожидание главной очереди, проверка, подтверждение", части)
+                }
+            }
             let первые = задержки.prefix(32).sorted()
             print("Первые 32 события VirtIO нс p50", первые[15], "p95", первые[30], "max", первые[31])
             задержки.sort()
