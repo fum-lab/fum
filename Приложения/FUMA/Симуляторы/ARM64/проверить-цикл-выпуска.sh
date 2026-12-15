@@ -965,6 +965,7 @@ for expected in начало обрыв-начало обрыв-диск дис�
         source "$output/frame-bank.sh"
         advance_flags=("$bank_code" -DFUMA_AUTO_ADVANCE "-DFUMA_BANK_RULE=\"$output/bank.fuma\"" "${release_flags[@]}")
         build_cycle_image автономный "${advance_flags[@]}"
+        build_cycle_image правила-диска -DFUMA_DISK_POLICIES "${advance_flags[@]}"
         build_cycle_image отказ-кадра -DFUMA_TEST_PAGE_BANK "${advance_flags[@]}"
         build_cycle_image занятая-область -DFUMA_TEST_BANK_OWNER "${advance_flags[@]}"
         build_cycle_image отказ-родителя -DFUMA_TEST_BAD_PARENT -DFUMA_TEST_RESTORED_IMM12 "${advance_flags[@]}"
@@ -1297,6 +1298,53 @@ for expected in начало обрыв-начало обрыв-диск дис�
                 cmp "$output/ask-ref.raw" "$output/ask.raw"
             done
         fi
+        write_policy() {
+            local disk=$1 sector=$2 magic=$3 graph_file=$4 record="$output/policy.bin"
+            [[ $(wc -c < "$graph_file") -le 1012 ]]
+            cp "$graph_file" "$record"
+            truncate -s 1012 "$record"
+            printf '%s' "$magic" >> "$record"
+            gzip -cn < "$graph_file" | tail -c4 >> "$record"
+            gzip -cn < "$record" > "$output/policy.gz"
+            tail -c8 "$output/policy.gz" | head -c4 >> "$record"
+            dd if="$record" of="$disk" bs=512 seek="$sector" conv=notrunc 2>/dev/null
+        }
+        if (( ${#diagnostic[@]} )); then
+            sed 's/,28\]/,29]/' "$output/fallback.fuma" > "$output/no-retry.fuma"
+            if cmp -s "$output/no-retry.fuma" "$output/fallback.fuma"; then exit 1; fi
+            for variant in absent swapped damaged normal refuse; do
+                cp "$output/auto-reject-ref.raw" "$output/policy-check.raw"
+                write_policy "$output/policy-check.raw" 1114 BNK1 "$output/bank.fuma"
+                write_policy "$output/policy-check.raw" 1116 RTY1 "$output/fallback.fuma"
+                expected_policy=CHOICE:031
+                case "$variant" in
+                    absent) dd if=/dev/zero of="$output/policy-check.raw" bs=512 seek=1114 count=2 conv=notrunc 2>/dev/null ;;
+                    swapped) write_policy "$output/policy-check.raw" 1116 BNK1 "$output/bank.fuma" ;;
+                    damaged) printf X | dd of="$output/policy-check.raw" bs=512 seek=1116 conv=notrunc 2>/dev/null ;;
+                    normal) expected_policy=REPLAY:028 ;;
+                    refuse)
+                        write_policy "$output/policy-check.raw" 1116 RTY1 "$output/no-retry.fuma"
+                        expected_policy=CHOICE:028 ;;
+                esac
+                cp "$output/policy-check.raw" "$output/policy-ref.raw"
+                "$output/vz" --проверить-arm64 "$output/правила-диска.Image" "$output/policy-check.raw" --запись > "$output/policy-$variant.out"
+                printf 'FUMA:%s\nFUMA:VZ:PSCI:OFF\n' "$expected_policy" | cmp - "$output/policy-$variant.out"
+                cmp "$output/policy-ref.raw" "$output/policy-check.raw"
+            done
+        fi
+        cp "$output/generate5-reference.raw" "$output/policy-boot.raw"
+        write_transform_page "$output/policy-boot.raw" "$output/fusion-seed.page" 1104
+        grant_banks "$output/policy-boot.raw" 6
+        cp "$output/granted-reference.raw" "$output/policy-boot-ref.raw"
+        for disk in policy-boot policy-boot-ref; do
+            write_policy "$output/$disk.raw" 1114 BNK1 "$output/bank.fuma"
+            write_policy "$output/$disk.raw" 1116 RTY1 "$output/fallback.fuma"
+        done
+        for phase in generate restart; do
+            "$output/vz" --проверить-arm64 "$output/правила-диска.Image" "$output/policy-boot.raw" --запись > "$output/policy-$phase.out"
+            printf 'FUMA:VZ:PSCI:OFF\n' | cmp - "$output/policy-$phase.out"
+            cmp "$output/policy-boot.raw" "$output/policy-boot-ref.raw"
+        done
         for variant in prefix builder source conflict; do
             cp "$output/generate5.raw" "$output/continue6.raw"
             write_transform_page "$output/continue6.raw" "$output/fusion-seed.page" 1104

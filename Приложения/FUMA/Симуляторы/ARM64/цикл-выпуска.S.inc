@@ -359,6 +359,22 @@
     str w13, [x9]
     adr x9, .LbankCount
     str w10, [x9]
+#ifdef FUMA_DISK_POLICIES
+    // Две записи после TRF4 и до области истории. Читаем один раз за загрузку.
+    mov x0, #1114
+    adrp x1, .LbankRule
+    add x1, x1, :lo12:.LbankRule
+    mov w2, #2048
+    bl .LreadWindow
+    adrp x3, .LbankRule
+    add x3, x3, :lo12:.LbankRule
+    ldr w2, =0x314b4e42 // BNK1
+    bl .LvalidatePolicy
+    adrp x3, .LretryRule
+    add x3, x3, :lo12:.LretryRule
+    ldr w2, =0x31595452 // RTY1
+    bl .LvalidatePolicy
+#endif
     b .LgrantReady
 .LbadBankGrant:
     mov w0, #31
@@ -2026,8 +2042,13 @@
     ret
 #ifdef FUMA_SUB_RETRY
 .LchooseRetry:
-    adr x0, .LretryRule
+    adrp x0, .LretryRule
+    add x0, x0, :lo12:.LretryRule
+#ifdef FUMA_DISK_POLICIES
+    ldr w1, [x0, #1016]
+#else
     mov x1, #(.LretryRuleEnd - .LretryRule)
+#endif
     b .LnumericPair
 #endif
 .LrejectReduction:
@@ -3273,12 +3294,50 @@
     ret
 1:  clrex
     ret
+#ifdef FUMA_DISK_POLICIES
+.LvalidatePolicy:
+    ldr w9, [x3, #1012]
+    cmp w9, w2
+    b.ne .LbadBankGrant
+    ldr w9, [x3, #1016]
+    sub w10, w9, #2
+    cmp w10, #1010
+    b.hi .LbadBankGrant
+1:  cmp w9, #1012
+    b.hs 2f
+    ldrb w10, [x3, x9]
+    cbnz w10, .LbadBankGrant
+    add w9, w9, #1
+    b 1b
+2:  mov x0, x3
+    mov w1, #1020
+    stp x3, x30, [sp, #-16]!
+    bl .Lcrc32Bytes
+    ldp x3, x30, [sp], #16
+    ldr w9, [x3, #1020]
+    cmp w0, w9
+    b.ne .LbadBankGrant
+    ret
+#endif
 .LchooseBank:
-    adr x0, .LbankRule
+    adrp x0, .LbankRule
+    add x0, x0, :lo12:.LbankRule
+#ifdef FUMA_DISK_POLICIES
+    ldr w1, [x0, #1016]
+#else
     ldr x1, =(.LbankRuleEnd - .LbankRule)
+#endif
     b .LnumericPair
+#ifdef FUMA_DISK_POLICIES
+    .pushsection .bss.probe, "aw", %nobits
+    .balign 16
+.LbankRule: .space 1024
+.LretryRule: .space 1024
+    .popsection
+#else
 .LbankRule: .incbin FUMA_BANK_RULE
 .LbankRuleEnd:
+#endif
 .balign 4
 #endif
 #ifdef FUMA_SUB_IO
@@ -4876,8 +4935,10 @@
 #ifdef FUMA_SUB_RETRY
 .balign 8
 .Lattempt: .quad 0
+#ifndef FUMA_DISK_POLICIES
 .LretryRule: .incbin FUMA_SUB_RETRY
 .LretryRuleEnd:
+#endif
 #ifdef FUMA_SUB_TRANSFORM
 .balign 8
 .LtrialSize: .quad 0
