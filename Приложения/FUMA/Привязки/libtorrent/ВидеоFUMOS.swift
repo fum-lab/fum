@@ -55,6 +55,7 @@ private final class Лист: NSView {
 @main @MainActor
 final class ВидеоFUMOS: NSObject, NSApplicationDelegate, NSWindowDelegate {
     private let слой = CAMetalLayer()
+    private var основа: (данные: MTLBuffer, текст: MTLBuffer, ответ: Bool)?
     private var временныйКаталог: URL?
     private var адаптер: ПробаVirtIO?
     private var окно: NSWindow?
@@ -144,6 +145,7 @@ final class ВидеоFUMOS: NSObject, NSApplicationDelegate, NSWindowDelegate {
         вид.события = очередьВвода
         вид.связь = ПодключениеХолста(модель: подключить(), настроен: путьCLI != nil)
         let сигнал = вид.пробуждение
+        let проба = ProcessInfo.processInfo.environment["FUMA_PREVIEW"] == "1"
         let устройство = ПробаVirtIO.медиа(пути) { @Sendable [weak self] кадры, номер, текст, сектор, заголовок, лист, холст in
             enum Ожидание { case выход, сбой, срок(DispatchTime), допуск(Data) }
             let ожидание: Ожидание = DispatchQueue.main.sync {
@@ -194,6 +196,7 @@ final class ВидеоFUMOS: NSObject, NSApplicationDelegate, NSWindowDelegate {
                                          length: ответ?.count ?? 1228800, options: .storageModeShared)
                       }) else { return .сбой }
                 КомпозицияMetal.наложить(код, конвейер, данные, маска, полотно.texture, ответ: ответ != nil)
+                if проба { self?.основа = (данные, маска, ответ != nil) }
                 команда.present(полотно)
                 команда.commit()
                 // На главном потоке снимаем прежний сигнал до проверки очереди.
@@ -209,7 +212,24 @@ final class ВидеоFUMOS: NSObject, NSApplicationDelegate, NSWindowDelegate {
             return DispatchQueue.main.sync {
                 if холст == nil && !вид.завершение, let ответ = вид.события.пакетХолста(для: лист) { return ответ }
                 let пакет = вид.события.передатьСтраницу(группировать: true)
-                return вид.такт.ответ(пакет, завершение: вид.завершение)
+                var выдача = вид.такт.ответ(пакет, завершение: вид.завершение)
+                if проба && выдача[0] == 1 { выдача[505] = 7 }
+                return выдача
+            }
+        }
+        if проба {
+            устройство.черновик = { @Sendable [weak self] текст in
+                DispatchQueue.main.sync {
+                    guard let self, let основа = self.основа,
+                          let полотно = self.слой.nextDrawable(), let команда = очередь.makeCommandBuffer(),
+                          let код = команда.makeComputeCommandEncoder(),
+                          let маска = текст.withUnsafeBytes({ gpu.makeBuffer(bytes: $0.baseAddress!, length: $0.count) })
+                    else { return }
+                    КомпозицияMetal.наложить(код, конвейер, основа.данные, маска, полотно.texture,
+                                             ответ: основа.ответ, сохранено: основа.текст)
+                    команда.present(полотно)
+                    команда.commit()
+                }
             }
         }
         адаптер = устройство

@@ -169,7 +169,7 @@ struct ПроверкаСнимков {
         }
     }
 
-    static func проверитьMetal(_ маска: Data, масштаб: Int, ответ: Data? = nil) async throws {
+    static func проверитьMetal(_ маска: Data, масштаб: Int, ответ: Data? = nil, проба: Bool = false) async throws {
         guard let gpu = MTLCreateSystemDefaultDevice(), let очередь = gpu.makeCommandQueue(),
               let команда = очередь.makeCommandBuffer(),
               let видео = gpu.makeBuffer(length: 640 * 480 * 4),
@@ -183,7 +183,14 @@ struct ПроверкаСнимков {
         guard let холст = gpu.makeTexture(descriptor: описание),
               let код = команда.makeComputeCommandEncoder() else { throw Сбой.контраст }
         if let ответ { ответ.copyBytes(to: видео.contents().assumingMemoryBound(to: UInt8.self), count: ответ.count) }
-        КомпозицияMetal.наложить(код, конвейер, видео, текст, холст, ответ: ответ != nil)
+        var основа: MTLBuffer?
+        if проба {
+            var старое = Data(count: 384000)
+            старое[0] = 255
+            старое[2] = 255
+            основа = старое.withUnsafeBytes { gpu.makeBuffer(bytes: $0.baseAddress!, length: $0.count) }
+        }
+        КомпозицияMetal.наложить(код, конвейер, видео, текст, холст, ответ: ответ != nil, сохранено: основа)
         let готово = await withCheckedContinuation { продолжение in
             команда.addCompletedHandler { результат in
                 продолжение.resume(returning: результат.status == .completed)
@@ -191,6 +198,15 @@ struct ПроверкаСнимков {
             команда.commit()
         }
         guard готово else { throw Сбой.контраст }
+        if проба {
+            // Три соседних пикселя — сохранённый, новый и удалённый штрихи.
+            var п = [UInt8](repeating: 0, count: 12)
+            холст.getBytes(&п, bytesPerRow: 12, from: MTLRegionMake2D(0, 900, 3, 1), mipmapLevel: 0)
+            guard п[2] < 30, (120...150).contains(п[4]), п[4] == п[5], п[5] == п[6],
+                  п[8] > 245 else { throw Сбой.контраст }
+            print("Metal — сохранённый, новый, удалённый BGRA", п)
+            return
+        }
         if let ответ {
             guard let i = ответ.firstIndex(where: { $0 > 200 }) else { throw Сбой.контраст }
             var пиксель: UInt32 = 0
@@ -2249,6 +2265,12 @@ struct ПроверкаСнимков {
     static func проверить() async throws {
         #if FUMA_APP_CYCLE
         if CommandLine.arguments.count == 4 && CommandLine.arguments[1] == "--замер-цикла" {
+            if ProcessInfo.processInfo.environment["FUMA_PREVIEW"] == "1" {
+                var образец = Data(count: 384000)
+                образец[0] = 255
+                образец[1] = 255
+                try await проверитьMetal(образец, масштаб: 20, проба: true)
+            }
             let база = URL(fileURLWithPath: CommandLine.arguments[2])
             let ресурсы = URL(fileURLWithPath: CommandLine.arguments[3])
             let цикл = база.appendingPathComponent("цикл")

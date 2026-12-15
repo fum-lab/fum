@@ -240,10 +240,11 @@
 - [x] [Сопоставить интервалы адаптера и гостя, выделить ожидание FLUSH](../../../../Журнал/sohranyatj-adresnoye-prostranstvo-fumos-na-ssd-20261214/отчёт.md#ожидание-flush).
 - [x] [Подготовить маску группы ввода в госте до записи на диск](../../../../Журнал/sohranyatj-adresnoye-prostranstvo-fumos-na-ssd-20261214/отчёт.md#маска-до-записи).
 - [x] [Сверить предварительную маску VirtIO с подтверждённой в Apple VM](../../../../Журнал/sohranyatj-adresnoye-prostranstvo-fumos-na-ssd-20261214/отчёт.md#предварительная-маска-virtio).
+- [x] [Проверить цвет новых штрихов на текстуре Metal](../../../../Журнал/sohranyatj-adresnoye-prostranstvo-fumos-na-ssd-20261214/отчёт.md#цвет-предварительной-маски).
 - [ ] Проверить задержку видимого отклика до завершения FLUSH с отдельным подтверждением сохранности.
 - [ ] Использовать внутренний цикл в основной FUMA.app с сохранением Git-памяти FUM.
 
 <!-- FUM-MD-RECENCY:BEGIN -->
-<!-- last-content-edit: 2026-12-15 15:56:58 MSK -->
-<!-- content-sha256: sha256:e118ede323f6388f32379ee4f5485a28a4a00f004fc16b9819756f31e8d10836 -->
+<!-- last-content-edit: 2026-12-15 16:00:22 MSK -->
+<!-- content-sha256: sha256:8f9c4f5f651fe85ea59d1f109bda5c1b3e6ada86f8adbfbc41829089334365ad -->
 <!-- FUM-MD-RECENCY:END -->
