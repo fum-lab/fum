@@ -711,13 +711,29 @@ for expected in начало обрыв-начало обрыв-диск дис�
         "$output/inline/граф" "$inline" граф < "$output/reordered.fuma" | cmp - "$output/short.fuma"
         sed 's/"имя":"замена"/"имя":"удаление"/' "$output/canonical-step.fuma" > "$output/duplicate-step.fuma"
         "$output/inline/граф" "$inline" граф < "$output/duplicate-step.fuma" | cmp - "$output/duplicate-step.fuma"
+        sed 's/"имя":"допуск"},/"имя":"допуск"},{"значение":["переменная","удаление"],"имя":"копия"},/' "$output/canonical-step.fuma" > "$output/shared.fuma"
+        sed 's/"имя":"допуск"},/"имя":"допуск"},{"значение":["отобразить",["массив",0],"элемент",["переменная","удаление"]],"имя":"копия"},/' "$output/canonical-step.fuma" > "$output/nested.fuma"
+        for variant in shared nested; do
+            if cmp -s "$output/$variant.fuma" "$output/canonical-step.fuma"; then exit 1; fi
+            "$output/inline/граф" "$inline" граф < "$output/$variant.fuma" | cmp - "$output/$variant.fuma"
+        done
         wrap_graph short
         for variant in moved extra; do
             "$output/swift-short/граф" "$output/operator-short.fuma" граф < "$output/$variant-inherited.json" | cmp - "$output/$variant-sub-3.json"
         done
         [[ $(wc -c < "$output/short.fuma") -lt $(wc -c < "$output/canonical-step.fuma") ]]
-        build_cycle_image замена-шага "${direct_flags[@]}" -DFUMA_SUB_EVOLVE -DFUMA_SUB_STEP -DFUMA_SUB_DISK_ONLY \
-            "-DFUMA_SUB_TRANSFORM=\"$output/inline.fuma\"" "-DFUMA_SUB_RETRY=\"$output/fallback.fuma\""
+        transform_flags=("${direct_flags[@]}" -DFUMA_SUB_EVOLVE -DFUMA_SUB_STEP -DFUMA_SUB_DISK_ONLY "-DFUMA_SUB_TRANSFORM=\"$output/inline.fuma\"" "-DFUMA_SUB_RETRY=\"$output/fallback.fuma\"")
+        build_cycle_image замена-шага "${transform_flags[@]}"
+        build_cycle_image общая-ссылка "${transform_flags[@]}" -DFUMA_EXPECT_ROLLBACK=29
+        for variant in shared nested; do
+            cp "$inherited" "$output/$variant.raw"
+            write_step_reference "$output/$variant.fuma" "$output/$variant.raw"
+            cp "$output/with-step-3.raw" "$output/$variant-reference.raw"
+            write_step_reference "$output/$variant.fuma" "$output/$variant-reference.raw"
+            "$output/vz" --проверить-arm64 "$output/общая-ссылка.Image" "$output/$variant.raw" --запись > "$output/$variant.out"
+            printf 'FUMA:VZ:PSCI:OFF\n' | cmp - "$output/$variant.out"
+            cmp "$output/$variant-reference.raw" "$output/$variant.raw"
+        done
         step_prefix 8704 "$output/upgrade.raw"
         cp "$output/upgrade.raw" "$output/occupied-step.raw"
         printf X | dd of="$output/occupied-step.raw" bs=1 seek=$((216*512+7)) conv=notrunc 2>/dev/null
