@@ -993,6 +993,46 @@ for expected in начало обрыв-начало обрыв-диск дис�
             printf 'FUMA:VZ:PSCI:OFF\n' | cmp - "$output/rollback5-$boot.out"
             cmp "$output/rollback5-reference.raw" "$output/rollback5.raw"
         done
+        # Последнее имя раскрывается самим правилом. Готовой TRF3 на входе нет.
+        sed 's/}],"результат":\(\["если",\["допустимый-граф-JSON".*\]\)}/},{"имя":"итог","значение":\1}],"результат":["переменная","итог"]}/' "$output/result-rule.fuma" > "$output/result-seed.fuma"
+        wrap_graph result-seed
+        "$output/swift-result-seed/граф" "$output/operator-result-seed.fuma" граф < "$output/result-seed.fuma" > "$output/generated-rule.fuma"
+        [[ $(wc -c < "$output/generated-rule.fuma") -lt $(wc -c < "$output/result-seed.fuma") ]]
+        wrap_graph generated-rule
+        "$output/swift-generated-rule/граф" "$output/operator-generated-rule.fuma" граф < "$output/compiler4.json" | cmp - "$output/compiler5.json"
+        make_transform_page "$output/result-seed.fuma" "$output/result-seed.page" TRF1
+        make_transform_page "$output/generated-rule.fuma" "$output/generated-rule.page" TRF3
+        cp "$output/branch.raw" "$output/generate5.raw"
+        cp "$output/compiler-reference.raw" "$output/generate5-reference.raw"
+        for disk in generate5 generate5-reference; do
+            write_transform_page "$output/$disk.raw" "$output/result-seed.page" 1072
+        done
+        write_transform_page "$output/generate5-reference.raw" "$output/generated-rule.page" 1056
+        for boot in generate restart; do
+            "$output/vz" --проверить-arm64 "$output/выпуск5.Image" "$output/generate5.raw" --запись > "$output/generate5-$boot.out"
+            printf 'FUMA:VZ:PSCI:OFF\n' | cmp - "$output/generate5-$boot.out"
+            cmp "$output/generate5-reference.raw" "$output/generate5.raw"
+        done
+        # Повторный выпуск по сохранённой TRF3 без исходной программы.
+        cp "$output/branch.raw" "$output/reuse5.raw"
+        cp "$output/compiler-reference.raw" "$output/reuse5-reference.raw"
+        for disk in reuse5 reuse5-reference; do
+            for slot in 1056:7 1064:2; do
+                sector=${slot%%:*}
+                dd if="$output/generate5.raw" of="$output/$disk.raw" bs=512 skip="$sector" seek="$sector" count="${slot#*:}" conv=notrunc 2>/dev/null
+            done
+        done
+        "$output/vz" --проверить-arm64 "$output/выпуск5.Image" "$output/reuse5.raw" --запись > "$output/reuse5.out"
+        printf 'FUMA:VZ:PSCI:OFF\n' | cmp - "$output/reuse5.out"
+        cmp "$output/reuse5-reference.raw" "$output/reuse5.raw"
+        # Даже при наличии исходника нельзя перезаписать незавершённую страницу.
+        cp "$output/branch.raw" "$output/occupied5.raw"
+        write_transform_page "$output/occupied5.raw" "$output/result-seed.page" 1072
+        printf X | dd of="$output/occupied5.raw" bs=1 seek=$((1065*512+511)) conv=notrunc 2>/dev/null
+        cp "$output/occupied5.raw" "$output/occupied5-reference.raw"
+        "$output/vz" --проверить-arm64 "$output/выпуск5.Image" "$output/occupied5.raw" --запись > "$output/occupied5.out"
+        printf 'FUMA:VZ:PSCI:OFF\n' | cmp - "$output/occupied5.out"
+        cmp "$output/occupied5-reference.raw" "$output/occupied5.raw"
         for fault in missing damaged version; do
             cp "$output/branch.raw" "$output/invalid5.raw"
             case "$fault" in

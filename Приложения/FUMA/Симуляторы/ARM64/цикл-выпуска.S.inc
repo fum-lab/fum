@@ -1004,7 +1004,29 @@
     mov x0, x25
 #ifdef FUMA_RESULT_RULE
     cmp x24, #5
+    b.ne .LtransformStep
+    // TRF1 в отдельном окне строит TRF3 самоприменением.
+    cmp w11, #2
     b.eq .LstepSelected
+    mov x2, x0
+    mov x3, x1
+    sub x6, x25, #8192
+    mov x7, #4096
+    bl .LevaluateSized
+    ldr w9, [x25, #4100]
+    cmp x0, x9
+    b.hs .LrejectReduction
+    cmp x0, #2
+    b.lo .LrejectReduction
+    sub x25, x25, #8192
+    str w0, [x25, #4100]
+    movz w9, #0x5254
+    movk w9, #0x3346, lsl #16
+    str w9, [x25, #4096]
+    mov x1, x0
+    mov x0, x25
+    b .LstepSelected
+.LtransformStep:
 #endif
     adrp x2, eval_buffer
     add x2, x2, :lo12:eval_buffer
@@ -1203,6 +1225,26 @@
     add x1, x25, #3584
     mov w2, #1024
     bl .LreadWindow
+    // Непустую страницу только проверяем, даже если повреждён один байт.
+    mov x9, #4608
+1:  sub x9, x9, #8
+    ldr x10, [x25, x9]
+    cbnz x10, .LexistingResultRule
+    cbnz x9, 1b
+    add x25, x25, #8192
+    mov x0, #1072
+    mov x1, x25
+    mov w2, #3584
+    bl .LreadWindow
+    mov x0, #1080
+    add x1, x25, #3584
+    mov w2, #1024
+    bl .LreadWindow
+    adr x9, .LruleVersion
+    mov w10, #1
+    str w10, [x9]
+    b .LverifyRule
+.LexistingResultRule:
     adr x9, .LruleVersion
     mov w10, #3
     str w10, [x9]
@@ -2453,6 +2495,22 @@
     cbz x9, .Lstop
 #endif
     bl .LrestoreIO
+#ifdef FUMA_RESULT_RULE
+    adr x9, .LsubPending
+    ldr x9, [x9]
+    cmp x9, #703
+    b.ne .LwriteStepRecord
+    adr x9, .LruleVersion
+    ldr w9, [x9]
+    cmp w9, #1
+    b.ne .LwriteStepRecord
+    adrp x19, eval_buffer
+    add x19, x19, :lo12:eval_buffer
+    add x19, x19, #40960
+    mov x21, #1056
+    b .LwriteRulePage
+.LwriteStepRecord:
+#endif
 #ifdef FUMA_SUB_STEP
     adr x9, .LstepHeader
     ldr w10, [x9, #512]
@@ -2502,19 +2560,21 @@
     b.ne 7f
     // После приёмки STP2 фиксируем тело TRF2 до заголовка.
     add x19, x19, #40960
+    mov x21, #1040
+.LwriteRulePage:
     mov x0, x19
     mov w1, #4104
     bl .Lcrc32Bytes
     str w0, [x19, #4104]
-    mov x0, #1040
+    mov x0, x21
     mov x1, x19
     mov w2, #3584
     bl .LpageWrite
-    mov x0, #1048
+    add x0, x21, #8
     add x1, x19, #3584
     mov w2, #512
     bl .LpageWrite
-    mov x0, #1049
+    add x0, x21, #9
     add x1, x19, #4096
     mov w2, #512
     bl .LpageWrite
