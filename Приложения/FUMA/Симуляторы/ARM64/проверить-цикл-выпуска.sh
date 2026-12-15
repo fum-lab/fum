@@ -494,6 +494,24 @@ for expected in начало обрыв-начало обрыв-диск дис�
         cp "$output/with-step.raw" "$output/with-step-3.raw"
         dd if=/dev/zero of="$output/with-step-3.raw" bs=512 seek=175 count=9 conv=notrunc 2>/dev/null
         cmp "$output/with-step-3.raw" "$output/repair-step.raw"
+        step_prefix() {
+            local remaining=$1 target=$2 sector count
+            cp "$inherited" "$target"
+            for sector in 152 168 184; do
+                count=3584
+                if ((sector == 184)); then count=1536; fi
+                if ((remaining < count)); then count=$remaining; fi
+                dd if="$output/with-step.raw" of="$target" bs=1 skip=$((sector*512)) seek=$((sector*512)) count="$count" conv=notrunc 2>/dev/null
+                remaining=$((remaining-count))
+                if ((remaining == 0)); then break; fi
+            done
+        }
+        for cut in 1 512 3584 3585 7168 7200 8192 8193 8205 8703 8704; do
+            step_prefix "$cut" "$output/torn-step.raw"
+            "$output/vz" --проверить-arm64 "$output/ремонт-шага.Image" "$output/torn-step.raw" --запись > "$output/torn-step.out"
+            printf 'FUMA:VZ:PSCI:OFF\n' | cmp - "$output/torn-step.out"
+            cmp "$output/with-step-3.raw" "$output/torn-step.raw"
+        done
         cp "$output/repair-step.raw" "$output/reboot-step.raw"
         "$output/vz" --проверить-arm64 "$output/ремонт-шага.Image" "$output/reboot-step.raw" --запись > "$output/reboot-step.out"
         printf 'FUMA:VZ:PSCI:OFF\n' | cmp - "$output/reboot-step.out"
@@ -542,13 +560,23 @@ for expected in начало обрыв-начало обрыв-диск дис�
         build_cycle_image вне-окна -UFUMA_SUB_SECTOR "-DFUMA_SUB_SECTOR=\"$output/outside.fuma\""
         sed 's/,112,/,120,/;s/,16,/,8,/' "$subsector" > "$output/overlap.fuma"
         build_cycle_image пересечение -DFUMA_NO_REOPTIMIZE "-DFUMA_SUB_EVOLVE=\"$optimizer\"" -UFUMA_SUB_SECTOR "-DFUMA_SUB_SECTOR=\"$output/overlap.fuma\""
-        for fault in пустая код хвост длина префикс метка корень родитель потомок метка2 пустой2 окно пересечение правило связь-правила размер-правила обрыв-правила четвёртая обрыв4 номер4 чужой4 лишний5; do
+        for fault in пустая код хвост длина префикс метка корень родитель потомок метка2 пустой2 окно пересечение правило связь-правила размер-правила обрыв-правила чужая-часть разрыв-правила чужой-заголовок четвёртая обрыв4 номер4 чужой4 лишний5; do
             invalid="$output/sub-$fault.raw"
             cp "$selected" "$invalid"
             profile=восстановить-разность
             case "$fault" in
                 метка2) code=21; profile=улучшить-разность
                     printf '\001' | dd of="$invalid" bs=1 seek=$((144*512-1)) conv=notrunc 2>/dev/null ;;
+                чужая-часть|разрыв-правила|чужой-заголовок)
+                    profile=ремонт-шага; code=27
+                    step_prefix 8205 "$invalid"
+                    offset=$((168*512+1))
+                    if [[ $fault == чужой-заголовок ]]; then offset=$((186*512+2)); fi
+                    if [[ $fault == разрыв-правила ]]; then
+                        dd if=/dev/zero of="$invalid" bs=512 count=1 seek=168 conv=notrunc 2>/dev/null
+                    else
+                        printf '\001' | dd of="$invalid" bs=1 seek="$offset" conv=notrunc 2>/dev/null
+                    fi ;;
                 размер-правила|обрыв-правила) profile=шаг-с-диска; cp "$output/with-step-3.raw" "$invalid"
                     code=26
                     if [[ $fault == размер-правила ]]; then

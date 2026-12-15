@@ -947,23 +947,7 @@
     ldr w10, [x9, #4]
     cbnz w10, .LkeepSub
     // Исправляем программу шага и заново применяем её к принятому родителю.
-    adr x0, .LsubFix
-    ldr x1, =(.LsubFixEnd - .LsubFix)
-    adr x2, .LsubStep
-    ldr x3, =(.LsubStepEnd - .LsubStep)
-    adrp x6, eval_buffer
-    add x6, x6, :lo12:eval_buffer
-    add x6, x6, #8192
-    mov x7, #8192
-    bl .LevaluateSized
-    cmp x0, #1
-    b.ls .Lfailure
-    cmp x0, #8192
-    b.hi .Lfailure
-    adr x9, .LstepHeader
-    str w0, [x9, #4]
-    mov w10, #1
-    str w10, [x9, #512]
+    bl .LprepareStep
     mov x1, x0
     adrp x0, eval_buffer
     add x0, x0, :lo12:eval_buffer
@@ -1007,6 +991,63 @@
 
 #ifdef FUMA_SUB_STEP
 // Промежутки между SUB2–SUB5. Заголовок в последнем секторе.
+.LprepareStep:
+    str x30, [sp, #-16]!
+    adr x0, .LsubFix
+    ldr x1, =(.LsubFixEnd - .LsubFix)
+    adr x2, .LsubStep
+    ldr x3, =(.LsubStepEnd - .LsubStep)
+    adrp x6, eval_buffer
+    add x6, x6, :lo12:eval_buffer
+    add x6, x6, #8192
+    mov x7, #8192
+    bl .LevaluateSized
+    cmp x0, #1
+    b.ls .Lfailure
+    cmp x0, #8192
+    b.hi .Lfailure
+    adr x9, .LstepHeader
+    str w0, [x9, #4]
+    mov w10, #1
+    str w10, [x9, #512]
+    ldr x30, [sp], #16
+    ret
+.LresumeStep:
+    // STP1 записывается до SUB3. Занятое окно исключает такой обрыв.
+    mov x9, #4608
+1:  sub x9, x9, #8
+    ldr x10, [x19, x9]
+    cbnz x10, .LbadStep
+    cbnz x9, 1b
+    // Сохраняем исходные байты, включая заголовок, до повторного вычисления.
+    add x0, x25, #12288
+    mov x9, #8704
+2:  sub x9, x9, #8
+    ldr x10, [x25, x9]
+    str x10, [x0, x9]
+    str xzr, [x25, x9]
+    cbnz x9, 2b
+    bl .LprepareStep
+    ldr x9, =(.LsubStepEnd - .LsubStep)
+    cmp x0, x9
+    b.hs .LbadStep
+    mov x0, x25
+    mov w1, #8192
+    bl .Lcrc32Bytes
+    adr x1, .LstepHeader
+    str w0, [x1, #8]
+    add x0, x25, #8192
+    mov x2, #512
+    bl memcpy
+    add x14, x25, #12288
+    mov x15, x25
+    mov x16, #8704
+    mov w23, #0
+    bl .LsubPrefix
+    cbnz w23, .LstepFault
+    adr x9, .LstepOffset
+    str x17, [x9]
+    b .LstepReady
 .LreadStep:
     stp x25, x30, [sp, #-16]!
     adrp x25, eval_buffer
@@ -1034,7 +1075,7 @@
     mov w9, #8704
 1:  sub w9, w9, #8
     ldr x10, [x25, x9]
-    cbnz x10, .LbadStep
+    cbnz x10, .LresumeStep
     cbnz w9, 1b
     b 3f
 2:  ldr w11, [x10, #4]
@@ -1069,7 +1110,9 @@
     mov x2, #512
     bl memcmp
     cbnz w0, .LbadStep
-3:  ldp x25, x30, [sp], #16
+3:
+.LstepReady:
+    ldp x25, x30, [sp], #16
     ret
 .LbadStepCRC:
     mov w23, #32
@@ -1660,19 +1703,22 @@
     bl .Lcrc32Bytes
     adr x9, .LstepHeader
     str w0, [x9, #8]
+    adr x9, .LstepOffset
+    ldr x20, [x9]
+    and x20, x20, #-512
     mov x0, #152
     mov x1, x19
     mov w2, #3584
-    bl .LpageWrite
+    bl .LstepWrite
     mov x0, #168
     add x1, x19, #3584
     mov w2, #3584
-    bl .LpageWrite
+    bl .LstepWrite
     mov x0, #184
     add x1, x19, #4096
     add x1, x1, #3072
     mov w2, #1024
-    bl .LpageWrite
+    bl .LstepWrite
     mov x0, #186
     adr x1, .LstepHeader
     mov w2, #512
@@ -1708,11 +1754,24 @@
     .zero 507
     .byte 0xa5
 #ifdef FUMA_SUB_STEP
+.LstepWrite:
+    // x20 — число уже подтверждённых байтов в целых секторах.
+    cmp x20, x2
+    b.lo 1f
+    sub x20, x20, x2
+    ret
+1:  add x0, x0, x20, lsr #9
+    add x1, x1, x20
+    sub x2, x2, x20
+    mov x20, #0
+    b .LpageWrite
+.balign 8
 .LstepHeader:
     .ascii "STP1"
     .zero 507
     .byte 0xa5
     .quad 0
+.LstepOffset: .quad 0
 #endif
 .LsubOffset: .quad 0
 .LsubPending: .quad 0, 0
