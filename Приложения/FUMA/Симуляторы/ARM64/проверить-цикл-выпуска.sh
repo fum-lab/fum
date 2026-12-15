@@ -43,6 +43,41 @@ if (( ${release%%.*} >= 27 )); then diagnostic=(-DFUMA_CYCLE_DIAGNOSTICS); fi
 xcrun swiftc ${diagnostic[@]+"${diagnostic[@]}"} -parse-as-library -swift-version 6 -strict-concurrency=complete -warnings-as-errors \
     "$source_dir/../VZ/Машина.swift" -o "$output/vz"
 codesign --sign - --entitlements "$source_dir/../vz.plist" "$output/vz"
+# Проверяем графы диска в общем интерпретаторе Apple VM до опытов с записью.
+(
+    cases="$output/disk-cases.S"
+    count=0
+    disk_matrix() {
+        local name=$1 first=$2 program="$output/$1.fuma" size row col input answer
+        plutil -extract шаги.0.аргументы.граф json -o "$program" "$(dirname "$graph")/$3.fuma"
+        wrap_graph "$name"
+        size=$(wc -c < "$program")
+        for ((row=first; row<=3; row++)); do
+            for ((col=0; col<=3; col++)); do
+                input="[$row,$col]"
+                answer=$("$output/swift-$name/граф" "$output/operator-$name.fuma" <<< "$input")
+                [[ $answer =~ ^[0-4]$ ]]
+                printf '    .quad .L%s\n    .word %d, 5, 0, 1\n    .ascii "%s%s"\n    .balign 8\n' "$name" "$size" "$input" "$answer"
+                count=$((count+1))
+            done
+        done
+    }
+    {
+        disk_matrix reconcile 0 согласовать-диск-с-историей
+        disk_matrix release 1 принять-диск-гостя
+        for name in reconcile release; do
+            printf '.L%s:\n    .incbin "%s/%s.fuma"\n' "$name" "$output" "$name"
+        done
+    } > "$cases"
+    [[ $count == 28 ]]
+    "$llvm_bin/clang" --target=aarch64-none-elf -I "$shared/ARM64" -I "$source_dir" \
+        "${guest_args[@]}" -DFUMA_VZ_EVALUATOR_SUITE "-DFUMA_GUEST_COUNT=$count" \
+        "-DFUMA_GUEST_CASES=\"$cases\"" -c "$source_dir/загрузка.S" -o "$output/vz-evaluator-boot.o"
+    source "$output/link.sh"
+    cp "$image" "$output/приём-диска.Image"
+    "$output/vz" --проверить-arm64 "$output/приём-диска.Image" | cmp <(printf 'FUMA:VZ:PSCI:OFF\n') -
+    echo "Apple VM: проверены решения графов диска на $count входах"
+)
 next="$(dirname "$graph")/следующая-сумма.fuma"
 optimizer="$(dirname "$graph")/упростить-поле-транслятора.fuma"
 choice_check="$(dirname "$graph")/проверить-выбор-транслятора.fuma"

@@ -232,9 +232,11 @@
 - [x] [Повторить восстановление SUB7 после ошибки записи EFBIG](../../../../Журнал/sohranyatj-adresnoye-prostranstvo-fumos-na-ssd-20261214/отчёт.md#ошибка-записи-при-восстановлении).
 - [x] [Изолировать запись гостя и продолжить с SUB5 после отклонения результата](../../../../Журнал/sohranyatj-adresnoye-prostranstvo-fumos-na-ssd-20261214/отчёт.md#отклонение-результата-гостя).
 - [x] [Определять допустимость результата гостя графом FUMA при сборке](../../../../Журнал/sohranyatj-adresnoye-prostranstvo-fumos-na-ssd-20261214/отчёт.md#приём-диска-гостя).
+- [x] [Исполнить оба графа диска в интерпретаторе Apple VM на 28 входах](../../../../Журнал/sohranyatj-adresnoye-prostranstvo-fumos-na-ssd-20261214/отчёт.md#гостевая-сверка-графов-диска).
+- [ ] Передать решение гостя по фактическому результату шага адаптеру публикации диска.
 - [ ] Использовать внутренний цикл в основной FUMA.app с сохранением Git-памяти FUM.
 
 <!-- FUM-MD-RECENCY:BEGIN -->
-<!-- last-content-edit: 2026-12-15 15:27:39 MSK -->
-<!-- content-sha256: sha256:9afbb669ba2f4170b6048bb8d66add7efa4e0517a63e74e57b5ee2db2f7c9e64 -->
+<!-- last-content-edit: 2026-12-15 15:30:24 MSK -->
+<!-- content-sha256: sha256:683036ffb4f5c5eaa3968b89982ecdb0de8ca99342c257cd0d5df736b3a224a6 -->
 <!-- FUM-MD-RECENCY:END -->
