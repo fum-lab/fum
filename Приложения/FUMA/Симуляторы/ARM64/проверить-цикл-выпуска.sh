@@ -752,3 +752,28 @@ for expected in начало обрыв-начало обрыв-диск дис�
         echo "Контроль $expected завершился без подтверждения"
     fi
 done
+
+# Полный граф суммы служит входом транслятора у обоих исполнителей.
+for operator in следующая-сумма выпустить-сумму-arm64; do
+    definition="$repo/fuma/packages/обратная-связь/$operator.fuma"
+    bash "$repo/Приложения/FUMA/Операторы/Лингвистика/Транслитерация-строки/скомпилировать.sh" \
+        "$output/modules/debug" "$output/$operator" "$definition" "$repo/Приложения/FUMA/Привязки/libtorrent/СверкаГрафа.swift"
+done
+sum_graph() {
+    printf '%s\n' "$1" | "$output/следующая-сумма/граф" "$repo/fuma/packages/обратная-связь/следующая-сумма.fuma" граф
+}
+translate_sum() {
+    "$output/выпустить-сумму-arm64/граф" "$repo/fuma/packages/обратная-связь/выпустить-сумму-arm64.fuma" пакет
+}
+for ((n=0; n<64; n++)); do
+    sum_graph "$n"
+    printf '\n'
+done | translate_sum > "$output/sums.actual"
+for ((n=0; n<64; n++)); do
+    printf '[0,%d,0,17,192,3,95,214]\n' "$((4*n))"
+done | cmp - "$output/sums.actual"
+sum_graph 1 | sed 's/граф-JSON.2/граф-JSON.3/' > "$output/wrong-schema.fuma"
+if translate_sum < "$output/wrong-schema.fuma" > "$output/wrong-schema.out" 2> "$output/wrong-schema.err"; then exit 1; fi
+[[ ! -s "$output/wrong-schema.out" ]]
+grep -q 'диапазон-JSON' "$output/wrong-schema.err"
+echo 'Сверены 64 полных графа суммы и инструкции ARM64, чужая схема отклонена'

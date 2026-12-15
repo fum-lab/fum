@@ -473,8 +473,8 @@
 3:
 #endif
     // До выдачи адреса отвергаем недопустимую константу.
-    adr x2, .LbadInput
-    mov x3, #(.LbadEnd - .LbadInput)
+    mov w8, #64
+    bl .LbuildSum
     bl .Ltranslate
     mov x2, #(.LerrorEnd - .LrangeError)
     orr x1, x2, #0x100000000
@@ -1441,11 +1441,8 @@
     bl .Lformat
     adrp x0, eval_buffer
     add x0, x0, :lo12:eval_buffer
-    mov x1, #(.LprefixEnd - .Lprefix)
     add x0, x0, #2048
-    sub x0, x0, x1
-    add x1, x1, x28
-    add x1, x1, #1
+    mov x1, x28
     add x6, x0, #1536
     mov x23, x6
     bl .Levaluate
@@ -1480,17 +1477,17 @@
     cbnz x8, .Ldecimal
     ret
 
-.LpublishVersion:
-    mov x23, x30
-    sub sp, sp, #16
-    mov w8, w21
+.LbuildSum:
+    sub sp, sp, #32
+    str x30, [sp, #16]
     bl .Lformat
     adrp x0, .LnextSum
     add x0, x0, :lo12:.LnextSum
     mov x1, #(.LnextSumEnd - .LnextSum)
     bl .LrunGraph
-    add sp, sp, #16
-    cmp x0, #511
+    ldr x30, [sp, #16]
+    add sp, sp, #32
+    cmp x0, #512
     b.hi .Lfailure
     cbz x0, .Lfailure
     mov x3, x0
@@ -1498,19 +1495,13 @@
     adrp x2, eval_buffer
     add x2, x2, :lo12:eval_buffer
     add x2, x2, #2048
+    ret
+.LpublishVersion:
+    mov x23, x30
+    mov w8, w21
+    bl .LbuildSum
     mov x28, x3
     bl .Ltranslate
-    mov x26, x0
-    adrp x0, eval_buffer
-    add x0, x0, :lo12:eval_buffer
-    add x0, x0, #2048
-    mov w9, #125
-    strb w9, [x0, x28]
-    adr x1, .Lprefix
-    mov x2, #(.LprefixEnd - .Lprefix)
-    sub x0, x0, x2
-    bl memcpy
-    mov x0, x26
     cmp x0, #512
     b.hi .Lfailure
     adrp x1, eval_buffer
@@ -1808,12 +1799,6 @@
 .balign 4
 
 .section .rodata.cases, "a"
-.Lprefix:
-    .ascii "{\"схема\":\"fuma.граф-JSON.2\",\"числа\":\"целые64-без-дробей\",\"переменные\":[],\"результат\":"
-.LprefixEnd:
-.LbadInput:
-    .ascii "[\"сложить\",[\"переменная\",\"вход\"],64]"
-.LbadEnd:
 .LrangeError:
     .ascii "диапазон-JSON"
 .LerrorEnd:
