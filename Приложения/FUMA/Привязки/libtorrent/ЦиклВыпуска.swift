@@ -44,9 +44,22 @@ enum ЦиклВыпуска {
             print("FUMA:CYCLE:RECOVERED:\(до)")
             return
         }
-        try await Машина.выполнить(["--проверить-arm64", образ.path, диск.path, "--запись"])
-        let (результат, после) = try снимок(диск)
+        // Гость получает отдельный файл. Принятый диск остаётся доступным до проверки.
+        let проба = каталог.appendingPathComponent(".гость-\(UUID().uuidString).raw")
+        try файлы.copyItem(at: диск, to: проба)
+        var опубликована = false
+        defer { if !опубликована { unlink(проба.path) } }
+        try await Машина.выполнить(["--проверить-arm64", образ.path, проба.path, "--запись"])
+        let (результат, после) = try снимок(проба)
         guard после == версии[min(индекс + 1, версии.count - 1)] else { throw Отказ.результат }
+        guard try снимок(диск).0 == исходные else { throw Отказ.диск }
+        if результат != исходные {
+            let файл = try FileHandle(forWritingTo: проба)
+            try файл.synchronize()
+            try файл.close()
+            guard rename(проба.path, диск.path) == 0 else { throw Отказ.диск }
+            опубликована = true
+        }
         _ = try ПамятьЦикла.сохранить(результат, в: память, после: исходные, версии: версии)
         print("FUMA:CYCLE:\(до):\(после)")
     }

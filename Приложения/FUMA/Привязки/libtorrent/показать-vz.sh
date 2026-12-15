@@ -391,6 +391,23 @@ if [[ -n ${FUMA_CYCLE_DIR:-} ]]; then
     for pair in '2 meter-start' '1 meter-six' '0 next-reference'; do
         git -C "$history_dir" cat-file blob "refs/heads/fumos~${pair% *}:cycle.raw" | cmp - "$cycle/${pair#* }.raw"
     done
+    # Гость пишет SUB6, но тестовая сборка ожидает SUB7.
+    probe_app="$stage/Проверка.app"
+    cp -R "$app" "$probe_app"
+    hashes="$probe_app/Contents/Resources/Цикл.sha256"
+    sed -n '1p;3p' "$hashes" > "$stage/версии"
+    sed -n '2p' "$hashes" >> "$stage/версии"
+    cp "$stage/версии" "$hashes"
+    codesign --force --sign - --entitlements "$arm/../vz.plist" "$probe_app"
+    rejected_guest="$stage/отказ-гостя"
+    if "$probe_app/Contents/MacOS/FUMA" --проверить-цикл "$rejected_guest" > "$stage/гость.out" 2> "$stage/гость.err"; then exit 1; fi
+    grep -q '^FUMA:CYCLE:ERROR результат$' "$stage/гость.err"
+    grep -q '^FUMA:VZ:PSCI:OFF' "$stage/гость.out"
+    cmp "$rejected_guest/цикл.raw" "$cycle/meter-start.raw"
+    [[ $(git -C "$rejected_guest/память.git" rev-list --count HEAD) == 1 ]]
+    "$app/Contents/MacOS/FUMA" --проверить-цикл "$rejected_guest"
+    cmp "$rejected_guest/цикл.raw" "$cycle/meter-six.raw"
+    [[ $(git -C "$rejected_guest/память.git" rev-list --count HEAD) == 2 ]]
     cut_dir="$stage/обрыв-записи"
     mkdir "$cut_dir"
     cp -R "$history_dir" "$cut_dir/память.git"
