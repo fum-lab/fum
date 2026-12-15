@@ -872,7 +872,7 @@
     cmp w0, #2
     b.eq .LloadChild
     adr x0, .LsubStep
-    mov x1, #(.LsubStepEnd - .LsubStep)
+    ldr x1, =(.LsubStepEnd - .LsubStep)
     mov x2, x20
     mov x3, x21
     adrp x6, eval_buffer

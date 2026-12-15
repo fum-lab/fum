@@ -319,9 +319,15 @@ for expected in начало обрыв-начало обрыв-диск дис�
             cmp "$reference" "$chain"
         done
         compile_graph sub-step "$definition/сократить-вычитание.fuma"
+        step_sub() {
+            "$output/sub-step/граф" "$definition/сократить-вычитание.fuma" граф
+        }
+        # Проверяем сохранение обеих форм ADD по каноническому выводу графа.
+        step_sub < "$graph" > "$output/unchanged-add.json"
+        grep -Fq '["если",["переменная","слева"],2,1]' "$output/unchanged-add.json"
         for generation in 3 4; do
             sector=$((previous+16))
-            "$output/sub-step/граф" "$definition/сократить-вычитание.fuma" граф < "$output/next-sub.json" > "$output/shorter.json"
+            step_sub < "$output/next-sub.json" > "$output/shorter.json"
             cp "$output/shorter.json" "$output/sub-$generation.json"
             test "$(wc -c < "$output/shorter.json")" -lt "$(wc -c < "$output/next-sub.json")"
             mv "$output/shorter.json" "$output/next-sub.json"
@@ -343,6 +349,16 @@ for expected in начало обрыв-начало обрыв-диск дис�
             printf 'FUMA:VZ:PSCI:OFF\n' | cmp - "$output/step-$generation.out"
             cmp "$extended" "$chain"
         done
+        sed 's/"результат":\["переменная","результат"\]/"результат":["переменная","слева"]/' "$output/sub-3.json" > "$output/live.json"
+        if cmp -s "$output/live.json" "$output/sub-3.json"; then exit 1; fi
+        step_sub < "$output/live.json" | cmp - "$output/live.json"
+        # Независимую область записи переносим перед x.
+        for variant in inherited sub-3 sub-4; do
+            sed -E 's/^(\{"переменные":\[)(.*)(\{"значение":\["область-записи",0,8\],"имя":"код"\},)/\1\3\2/' "$output/$variant.json" > "$output/moved-$variant.json"
+            if cmp -s "$output/moved-$variant.json" "$output/$variant.json"; then exit 1; fi
+        done
+        step_sub < "$output/moved-inherited.json" | cmp - "$output/moved-sub-3.json"
+        step_sub < "$output/moved-sub-3.json" | cmp - "$output/moved-sub-4.json"
         "$output/vz" --проверить-arm64 "$output/развитие.Image" "$chain" --запись > "$output/stable.out"
         printf 'FUMA:VZ:PSCI:OFF\n' | cmp - "$output/stable.out"
         cmp "$extended" "$chain"
