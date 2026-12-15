@@ -1223,6 +1223,10 @@
     adr x9, .LresultSector
     ldr x9, [x9]
     cbz x9, .LtransformStep
+#ifdef FUMA_DISK_POLICIES
+    cmp x9, #1034
+    b.eq .LstepSelected
+#endif
     cmp x9, #1088
     b.ne .LselfRule
     cmp w11, #3
@@ -1488,8 +1492,43 @@
     ldp x0, x1, [sp], #16
     adr x9, .LresultSector
     str xzr, [x9]
+#ifdef FUMA_DISK_POLICIES
+    // После перезапуска допускаем следующий шаг для восстановленного SUB6.
+    cmp w10, #1034
+    b.ne .LregularRoute
+    cmp x24, #7
+    b.ne .LstepSelected
+    ldr x11, .LbranchOffset
+    cmp x11, #512
+    b.ne .LstepSelected
+    ldr x11, .LlastPublished
+    cbnz x11, .LstepSelected
+    stp x0, x1, [sp, #-16]!
+    adrp x25, eval_buffer
+    add x25, x25, :lo12:eval_buffer
+    add x25, x25, #40960
+    mov x0, #1034
+    mov x1, x25
+    mov w2, #3072
+    bl .LreadWindow
+    mov x0, #1050
+    add x1, x25, #3072
+    mov w2, #1536
+    bl .LreadWindow
+    ldp x0, x1, [sp], #16
+    ldr w11, [x25, #4096]
+    cbz w11, .LstepSelected
+    adr x9, .LresultSector
+    mov x10, #1034
+    str x10, [x9]
+    adr x9, .LruleVersion
+    mov w10, #5
+    str w10, [x9]
+    b .LverifyRule
+.LregularRoute:
+#endif
     cbz w10, .LstepSelected
-    // Доступны только два окна правил дочерней ветки, без страницы исходника.
+    // Для TRF3 и TRF4 разрешены только окна правил, без страницы исходника.
     adr x11, .LbranchOffset
     ldr x11, [x11]
     cmp x11, #512

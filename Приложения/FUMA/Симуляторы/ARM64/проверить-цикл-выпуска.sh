@@ -947,8 +947,8 @@ for expected in начало обрыв-начало обрыв-диск дис�
         done
         route="$definition/сектор-правила.fuma"
         compile_graph route "$route"
-        printf '%s\n' '[0,4]' '[0,5]' '[512,3]' '[512,4]' '[512,5]' '[512,6]' '[513,4]' |
-            "$output/route/граф" "$route" графы | cmp - <(printf '0\n0\n0\n1056\n1088\n0\n0\n')
+        printf '%s\n' '[0,4]' '[0,5]' '[512,3]' '[512,4]' '[512,5]' '[512,6]' '[512,7]' '[513,4]' |
+            "$output/route/граф" "$route" графы | cmp - <(printf '0\n0\n0\n1056\n1088\n1034\n0\n0\n')
         plutil -extract шаги.0.аргументы.граф json -o "$output/route.fuma" "$route"
         release_flags=("-DFUMA_RESULT_RULE=\"$output/route.fuma\"" "-DFUMA_BRANCH_COST=\"$output/cost.fuma\"" "$fold_flag" "${branch_flags[@]}")
         build_cycle_image выпуск5 "${release_flags[@]}"
@@ -978,7 +978,7 @@ for expected in начало обрыв-начало обрыв-диск дис�
             write_transform_page "$output/$disk.raw" "$output/result.page" 1056
         done
         compiler_reference() {
-            local generation=$1 sector=$((623+16*$1))
+            local reference_disk=${2:-"$output/compiler-reference.raw"} generation=$1 sector=$((623+16*$1))
             cp "$output/compiler$generation.json" "$output/compiler$generation.page"
             truncate -s 4096 "$output/compiler$generation.page"
             {
@@ -986,12 +986,12 @@ for expected in начало обрыв-начало обрыв-диск дис�
                 gzip -cn < "$output/compiler$generation.json" | tail -c4
                 gzip -cn < "$output/compiler$generation.page" | tail -c8 | head -c4
                 printf "\\$(printf '%03o' "$generation")\000\000\000"
-                dd if="$output/compiler-reference.raw" bs=512 skip=$((sector-16)) count=1 2>/dev/null | head -c32 | tail -c16
-                dd if="$output/compiler-reference.raw" bs=512 skip=$((sector-16)) count=1 2>/dev/null | head -c12 | tail -c8
+                dd if="$reference_disk" bs=512 skip=$((sector-16)) count=1 2>/dev/null | head -c32 | tail -c16
+                dd if="$reference_disk" bs=512 skip=$((sector-16)) count=1 2>/dev/null | head -c12 | tail -c8
                 dd if=/dev/zero bs=471 count=1 2>/dev/null
                 printf '\245'
                 cat "$output/compiler$generation.page"
-            } | dd of="$output/compiler-reference.raw" bs=512 seek="$sector" conv=notrunc 2>/dev/null
+            } | dd of="$reference_disk" bs=512 seek="$sector" conv=notrunc 2>/dev/null
         }
         compiler_reference 5
         for boot in publish restart; do
@@ -1439,6 +1439,42 @@ for expected in начало обрыв-начало обрыв-диск дис�
             printf 'FUMA:VZ:PSCI:OFF\n' | cmp - "$output/repair-$phase.out"
             cmp "$output/repair-ref.raw" "$output/repair.raw"
         done
+        inline_input="$definition/встроить-вход-вычитания.fuma"
+        compile_graph inline-input "$inline_input"
+        plutil -extract шаги.0.аргументы.граф json -o "$output/inline-input.fuma" "$inline_input"
+        "$output/inline-input/граф" "$inline_input" граф < "$output/compiler6.json" > "$output/compiler7.json"
+        [[ $(wc -c < "$output/compiler7.json") -lt $(wc -c < "$output/compiler6.json") ]]
+        "$output/inline-input/граф" "$inline_input" граф < "$output/compiler7.json" | cmp - "$output/compiler7.json"
+        make_transform_page "$output/inline-input.fuma" "$output/inline-input.page" TRF5
+        # Готовим один диск до первого запуска. Между загрузками пишет только гость.
+        cp "$output/regression-ref.raw" "$output/next-cycle.raw"
+        write_policy "$output/next-cycle.raw" 1116 RTY1 "$output/alternate.fuma"
+        write_alternate_source "$output/next-cycle.raw" "$output/fix.page"
+        cp "$output/repair-ref.raw" "$output/next-reference.raw"
+        for disk in next-cycle next-reference; do
+            dd if="$output/inline-input.page" of="$output/$disk.raw" bs=512 count=6 seek=1034 conv=notrunc 2>/dev/null
+            dd if="$output/inline-input.page" of="$output/$disk.raw" bs=512 skip=6 count=3 seek=1050 conv=notrunc 2>/dev/null
+        done
+        "$output/vz" --проверить-arm64 "$output/правила-диска.Image" "$output/next-cycle.raw" --запись > "$output/next-repair.out"
+        printf 'FUMA:VZ:PSCI:OFF\n' | cmp - "$output/next-repair.out"
+        cmp "$output/next-reference.raw" "$output/next-cycle.raw"
+        cp "$output/next-cycle.raw" "$output/next-bad.raw"
+        printf X | dd of="$output/next-bad.raw" bs=512 seek=1034 conv=notrunc 2>/dev/null
+        cp "$output/next-bad.raw" "$output/next-bad-ref.raw"
+        "$output/vz" --проверить-arm64 "$output/правила-диска.Image" "$output/next-bad.raw" --запись > "$output/next-bad.out"
+        printf 'FUMA:VZ:PSCI:OFF\n' | cmp - "$output/next-bad.out"
+        cmp "$output/next-bad-ref.raw" "$output/next-bad.raw"
+        compiler_reference 7 "$output/next-reference.raw"
+        for phase in generate restart; do
+            "$output/vz" --проверить-arm64 "$output/правила-диска.Image" "$output/next-cycle.raw" --запись > "$output/next-$phase.out"
+            printf 'FUMA:VZ:PSCI:OFF\n' | cmp - "$output/next-$phase.out"
+            cmp "$output/next-reference.raw" "$output/next-cycle.raw"
+        done
+        dd if="$output/next-cycle.raw" bs=512 skip=736 count=8 2>/dev/null | tr -d '\000' > "$output/compiler7.fuma"
+        wrap_graph compiler7
+        for ((operand=0; operand<4096; operand++)); do
+            printf '{"переменные":[],"результат":["вычесть",["переменная","вход"],%d],"схема":"fuma.граф-JSON.2","числа":"целые64-без-дробей"}\n' "$operand"
+        done | "$output/swift-compiler7/граф" "$output/operator-compiler7.fuma" графы | cmp - "$output/compiler5.codes"
         for variant in prefix builder source conflict; do
             cp "$output/generate5.raw" "$output/continue6.raw"
             write_transform_page "$output/continue6.raw" "$output/fusion-seed.page" 1104
