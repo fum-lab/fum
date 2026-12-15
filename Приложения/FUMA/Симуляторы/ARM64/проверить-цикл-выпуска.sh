@@ -885,10 +885,19 @@ for expected in начало обрыв-начало обрыв-диск дис�
         compile_graph cost "$cost"
         printf '%s\n' '[12,11]' '[12,12]' '[12,13]' '[12,0]' | "$output/cost/граф" "$cost" графы | cmp - <(printf '1\n0\n0\n0\n')
         plutil -extract шаги.0.аргументы.граф json -o "$output/cost.fuma" "$cost"
-        branch_flags=("-DFUMA_BRANCH_FOLD=\"$output/fold.fuma\"" "${transform_flags[@]}" -DFUMA_TRANSFORM_PAGE -DFUMA_SELF_TRANSFORM "-DFUMA_RULE_BRANCH=\"$output/branch.fuma\"")
-        build_cycle_image ветка "-DFUMA_BRANCH_COST=\"$output/cost.fuma\"" "${branch_flags[@]}"
+        fold_flag="-DFUMA_BRANCH_FOLD=\"$output/fold.fuma\""
+        branch_flags=("${transform_flags[@]}" -DFUMA_TRANSFORM_PAGE -DFUMA_SELF_TRANSFORM "-DFUMA_RULE_BRANCH=\"$output/branch.fuma\"")
+        build_cycle_image ветка "-DFUMA_BRANCH_COST=\"$output/cost.fuma\"" "$fold_flag" "${branch_flags[@]}"
         step_fixture 0 > "$output/veto.fuma"
-        build_cycle_image отказ-отбора "-DFUMA_BRANCH_COST=\"$output/veto.fuma\"" "${branch_flags[@]}"
+        build_cycle_image отказ-отбора "-DFUMA_BRANCH_COST=\"$output/veto.fuma\"" "$fold_flag" "${branch_flags[@]}"
+        # Константа совпадает с первым ответом, но повторяет его и на следующем шаге.
+        literal_arrays() {
+            sed 's/\[/["массив",/g;s/\["массив",\]/["массив"]/g'
+        }
+        dd if="$output/restart-self-reference.raw" bs=512 skip=160 count=8 2>/dev/null | tr -d '\000' > "$output/first-answer.json"
+        step_fixture "$(literal_arrays < "$output/first-answer.json")" > "$output/constant.fuma"
+        step_fixture "$(literal_arrays < "$output/constant.fuma")" > "$output/regression.fuma"
+        build_cycle_image регрессия "-DFUMA_BRANCH_COST=\"$output/cost.fuma\"" "-DFUMA_BRANCH_FOLD=\"$output/regression.fuma\"" "${branch_flags[@]}"
         step_prefix 8704 "$output/branch.raw"
         write_transform_page "$output/branch.raw" "$output/seed.page"
         cp "$output/self-reference.raw" "$output/branch-reference.raw"
@@ -897,6 +906,7 @@ for expected in начало обрыв-начало обрыв-диск дис�
                 parent|stable) branch_slots=() ;;
                 child)
                     branch_slots=(159:9 200:7 216:7 232:3)
+                    cp "$output/branch.raw" "$output/regression.raw"
                     cp "$output/branch.raw" "$output/veto.raw"
                     cp "$output/branch-reference.raw" "$output/veto-reference.raw"
                     ;;
@@ -917,6 +927,14 @@ for expected in начало обрыв-начало обрыв-диск дис�
         "$output/vz" --проверить-arm64 "$output/отказ-отбора.Image" "$output/veto.raw" --запись > "$output/veto.out"
         printf 'FUMA:VZ:PSCI:OFF\n' | cmp - "$output/veto.out"
         cmp "$output/veto-reference.raw" "$output/veto.raw"
+        "$output/vz" --проверить-arm64 "$output/регрессия.Image" "$output/regression.raw" --запись > "$output/regression.out"
+        printf 'FUMA:VZ:PSCI:OFF\n' | cmp - "$output/regression.out"
+        cmp "$output/veto-reference.raw" "$output/regression.raw"
+        cp "$output/veto-reference.raw" "$output/resumed-reference.raw"
+        dd if="$output/restart-self-reference.raw" of="$output/resumed-reference.raw" bs=512 skip=175 seek=687 count=9 conv=notrunc 2>/dev/null
+        "$output/vz" --проверить-arm64 "$output/регрессия.Image" "$output/regression.raw" --запись > "$output/resumed.out"
+        printf 'FUMA:VZ:PSCI:OFF\n' | cmp - "$output/resumed.out"
+        cmp "$output/resumed-reference.raw" "$output/regression.raw"
         cp "$output/self.raw" "$output/branch-busy.raw"
         printf X | dd of="$output/branch-busy.raw" bs=1 seek=$((728*512+7)) conv=notrunc 2>/dev/null
         cp "$output/branch-busy.raw" "$output/branch-busy-reference.raw"

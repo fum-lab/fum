@@ -1118,6 +1118,30 @@
     bl .LnumericPair
     cmp w0, #1
     b.ne .LskipFold
+    // Согласованный результат становится входом следующей пробы.
+    stp x20, x21, [sp, #-16]!
+    add x20, x27, #28672
+    mov w21, w28
+    add x0, x27, #20480
+    adr x9, .LtrialSize
+    ldr x1, [x9]
+    add x6, x27, #36864
+    bl .LmeasureTrial
+    mov x28, x0
+    add x0, x27, #57344
+    mov x1, x26
+    add x6, x27, #32768
+    bl .LmeasureTrial
+    ldp x20, x21, [sp], #16
+    cbz x28, .LskipFold
+    cbz x0, .LskipFold
+    cmp w0, w28
+    b.ne .LskipFold
+    mov w2, w0
+    add x0, x27, #36864
+    add x1, x27, #32768
+    bl memcmp
+    cbnz w0, .LskipFold
     adr x9, .LtrialSize
     str x26, [x9]
     mov x2, x26
