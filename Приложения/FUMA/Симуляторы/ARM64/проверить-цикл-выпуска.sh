@@ -712,7 +712,7 @@ for expected in начало обрыв-начало обрыв-диск дис�
         "$output/inline/граф" "$inline" граф < "$output/duplicate-step.fuma" | cmp - "$output/duplicate-step.fuma"
         sed 's/"имя":"допуск"},/"имя":"допуск"},{"значение":["переменная","удаление"],"имя":"копия"},/' "$output/canonical-step.fuma" > "$output/shared.fuma"
         sed 's/"имя":"допуск"},/"имя":"допуск"},{"значение":["отобразить",["массив",0],"элемент",["переменная","удаление"]],"имя":"копия"},/' "$output/canonical-step.fuma" > "$output/nested.fuma"
-        sed 's/"имя":"допуск"},/"имя":"допуск"},{"значение":["если",["переменная","замена"],["истина"],["переменная","допуск"]],"имя":"второй"},/' "$output/canonical-step.fuma" > "$output/ambiguous.fuma"
+        sed 's/"имя":"допуск"},/"имя":"допуск"},{"значение":["истина"],"имя":"флаг"},{"значение":["если",["переменная","флаг"],["истина"],["переменная","допуск"]],"имя":"второй"},/' "$output/canonical-step.fuma" > "$output/ambiguous.fuma"
         for variant in shared nested ambiguous; do
             if cmp -s "$output/$variant.fuma" "$output/canonical-step.fuma"; then exit 1; fi
             "$output/inline/граф" "$inline" граф < "$output/$variant.fuma" | cmp - "$output/$variant.fuma"
@@ -761,9 +761,13 @@ for expected in начало обрыв-начало обрыв-диск дис�
         rename_step "$output/canonical-step.fuma" > "$output/renamed.fuma"
         rename_step "$output/short.fuma" > "$output/renamed-short.fuma"
         if cmp -s "$output/renamed.fuma" "$output/canonical-step.fuma"; then exit 1; fi
-        for variant in reordered renamed; do
+        add_shared_choice() { sed 's/"имя":"замена"},/"имя":"замена"},{"значение":["если",["переменная","замена"],["истина"],["переменная","ядро"]],"имя":"второй"},/' "$1"; }
+        add_shared_choice "$output/canonical-step.fuma" > "$output/multiple.fuma"
+        add_shared_choice "$output/short.fuma" > "$output/multiple-short.fuma"
+        if cmp -s "$output/multiple.fuma" "$output/canonical-step.fuma"; then exit 1; fi
+        for variant in reordered renamed multiple; do
             expected_step="$output/short.fuma"
-            if [[ $variant == renamed ]]; then expected_step="$output/renamed-short.fuma"; fi
+            if [[ $variant != reordered ]]; then expected_step="$output/$variant-short.fuma"; fi
             "$output/inline/граф" "$inline" граф < "$output/$variant.fuma" | cmp - "$expected_step"
             cp "$inherited" "$output/$variant.raw"
             write_step_reference "$output/$variant.fuma" "$output/$variant.raw"
@@ -773,6 +777,12 @@ for expected in начало обрыв-начало обрыв-диск дис�
             "$output/vz" --проверить-arm64 "$output/замена-шага.Image" "$output/$variant.raw" --запись > "$output/$variant.out"
             printf 'FUMA:VZ:PSCI:OFF\n' | cmp - "$output/$variant.out"
             cmp "$output/$variant-reference.raw" "$output/$variant.raw"
+            cp "$output/$variant.raw" "$output/restart-$variant.raw"
+            cp "$output/$variant-reference.raw" "$output/restart-$variant-reference.raw"
+            dd if="$output/with-step.raw" of="$output/restart-$variant-reference.raw" bs=512 seek=175 skip=175 count=9 conv=notrunc 2>/dev/null
+            "$output/vz" --проверить-arm64 "$output/шаг-с-диска.Image" "$output/restart-$variant.raw" --запись > "$output/restart-$variant.out"
+            printf 'FUMA:VZ:PSCI:OFF\n' | cmp - "$output/restart-$variant.out"
+            cmp "$output/restart-$variant-reference.raw" "$output/restart-$variant.raw"
         done
         for cut in 1 511 512 3584 3585 7168 7171 8192 8193 8216 8703 8704; do
             cp "$output/upgrade.raw" "$output/torn-upgrade.raw"
