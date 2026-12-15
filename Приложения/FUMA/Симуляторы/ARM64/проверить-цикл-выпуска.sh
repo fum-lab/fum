@@ -696,6 +696,36 @@ for expected in начало обрыв-начало обрыв-диск дис�
         "$output/vz" --проверить-arm64 "$output/шаг-с-диска.Image" "$output/trial.raw" --запись > "$output/after-trial.out"
         printf 'FUMA:VZ:PSCI:OFF\n' | cmp - "$output/after-trial.out"
         cmp "$output/with-step.raw" "$output/trial.raw"
+        # Сокращаем локальное имя, сохраняя значение программы.
+        sed 's/"индекс"/"z"/g' "$output/canonical-step.fuma" > "$output/short.fuma"
+        [[ $(wc -c < "$output/short.fuma") -lt $(wc -c < "$output/canonical-step.fuma") ]]
+        build_cycle_image замена-шага "${direct_flags[@]}" -DFUMA_SUB_EVOLVE -DFUMA_SUB_STEP -DFUMA_SUB_DISK_ONLY \
+            "-DFUMA_SUB_TRIAL=\"$output/short.fuma\"" "-DFUMA_SUB_RETRY=\"$output/fallback.fuma\""
+        step_prefix 8704 "$output/upgrade.raw"
+        cp "$output/upgrade.raw" "$output/occupied-step.raw"
+        printf X | dd of="$output/occupied-step.raw" bs=1 seek=$((216*512+7)) conv=notrunc 2>/dev/null
+        cp "$output/short.fuma" "$output/short.page"
+        truncate -s 8192 "$output/short.page"
+        cp "$output/with-step-3.raw" "$output/upgrade-reference.raw"
+        for slot in 200:0:7 216:7:7 232:14:2; do
+            rest=${slot#*:}
+            dd if="$output/short.page" of="$output/upgrade-reference.raw" bs=512 seek="${slot%%:*}" skip="${rest%%:*}" count="${rest#*:}" conv=notrunc 2>/dev/null
+        done
+        {
+            printf STP2
+            gzip -cn < "$output/short.fuma" | tail -c4
+            gzip -cn < "$output/short.page" | tail -c8 | head -c4
+            dd if="$output/with-step.raw" bs=1 skip=$((186*512+12)) count=8 2>/dev/null
+            dd if="$output/with-step.raw" bs=1 skip=$((186*512+8)) count=4 2>/dev/null
+            dd if=/dev/zero bs=487 count=1 2>/dev/null
+            printf '\245'
+        } | dd of="$output/upgrade-reference.raw" bs=512 seek=234 conv=notrunc 2>/dev/null
+        for profile in замена-шага шаг-с-диска шаг-с-диска; do
+            "$output/vz" --проверить-arm64 "$output/$profile.Image" "$output/upgrade.raw" --запись > "$output/upgrade.out"
+            printf 'FUMA:VZ:PSCI:OFF\n' | cmp - "$output/upgrade.out"
+            cmp "$output/upgrade-reference.raw" "$output/upgrade.raw"
+            dd if="$output/with-step.raw" of="$output/upgrade-reference.raw" bs=512 seek=175 skip=175 count=9 conv=notrunc 2>/dev/null
+        done
         build_cycle_image отказ-резерва "-DFUMA_SUB_EVOLVE=\"$optimizer\"" "-DFUMA_SUB_STEP=\"$output/oversize.fuma\"" \
             "-DFUMA_SUB_FALLBACK=\"$output/evaluation.fuma\"" "-DFUMA_SUB_RETRY=\"$output/fallback.fuma\""
         cp "$inherited" "$output/no-retry.raw"
@@ -724,7 +754,7 @@ for expected in начало обрыв-начало обрыв-диск дис�
         build_cycle_image вне-окна -UFUMA_SUB_SECTOR "-DFUMA_SUB_SECTOR=\"$output/outside.fuma\""
         sed 's/,112,/,120,/;s/,16,/,8,/' "$subsector" > "$output/overlap.fuma"
         build_cycle_image пересечение -DFUMA_NO_REOPTIMIZE "-DFUMA_SUB_EVOLVE=\"$optimizer\"" -UFUMA_SUB_SECTOR "-DFUMA_SUB_SECTOR=\"$output/overlap.fuma\""
-        for fault in пустая код хвост длина префикс метка корень родитель потомок метка2 пустой2 окно пересечение нет-шага правило связь-правила размер-правила обрыв-правила чужая-часть разрыв-правила чужой-заголовок четвёртая обрыв4 номер4 чужой4 лишний5; do
+        for fault in пустая код хвост длина префикс метка корень родитель потомок метка2 пустой2 окно пересечение нет-шага занятый-шаг crc-шага правило связь-правила размер-правила обрыв-правила чужая-часть разрыв-правила чужой-заголовок четвёртая обрыв4 номер4 чужой4 лишний5; do
             invalid="$output/sub-$fault.raw"
             cp "$selected" "$invalid"
             profile=восстановить-разность
@@ -741,6 +771,9 @@ for expected in начало обрыв-начало обрыв-диск дис�
                     else
                         printf '\001' | dd of="$invalid" bs=1 seek="$offset" conv=notrunc 2>/dev/null
                     fi ;;
+                занятый-шаг) profile=замена-шага; code=26; cp "$output/occupied-step.raw" "$invalid" ;;
+                crc-шага) profile=шаг-с-диска; code=25; cp "$output/upgrade.raw" "$invalid"
+                    printf X | dd of="$invalid" bs=1 seek=$((200*512)) conv=notrunc 2>/dev/null ;;
                 нет-шага) profile=шаг-с-диска; code=26; cp "$inherited" "$invalid" ;;
                 размер-правила|обрыв-правила) profile=шаг-с-диска; cp "$output/with-step-3.raw" "$invalid"
                     code=26

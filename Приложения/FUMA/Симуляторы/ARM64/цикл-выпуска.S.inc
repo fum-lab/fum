@@ -896,6 +896,9 @@
     cbz w1, .LbadStep
 #ifdef FUMA_SUB_TRIAL
     // Проверяем замену только до публикации SUB3. STP1 остаётся доступен.
+    ldrb w10, [x9, #3]
+    cmp w10, #50
+    b.eq .LapplyStep
     cmp x24, #3
     b.ne .LapplyStep
     adr x0, .LtrialStep
@@ -993,7 +996,35 @@
     b.ne 7f
     adr x9, .Lattempt
     ldr w9, [x9]
+#ifdef FUMA_SUB_TRIAL
+    cbnz w9, 7f
+    adr x9, .LstepHeader
+    ldrb w10, [x9, #3]
+    cmp w10, #50
+    b.eq 7f
+    stp x25, x30, [sp, #-16]!
+    bl .LnextStepHeader
+    ldr x2, =(.LtrialStepEnd - .LtrialStep)
+    sub x10, x2, #2
+    mov x11, #8190
+    cmp x10, x11
+    b.hi .Lfailure
+    str w2, [x9, #4]
+    mov w10, #1
+    str w10, [x9, #512]
+    adrp x0, eval_buffer
+    add x0, x0, :lo12:eval_buffer
+    add x0, x0, #8192
+    mov x10, #8192
+1:  sub x10, x10, #8
+    str xzr, [x0, x10]
+    cbnz x10, 1b
+    adr x1, .LtrialStep
+    bl memcpy
+    ldp x25, x30, [sp], #16
+#else
     cbz w9, 7f
+#endif
 #ifdef FUMA_SUB_FALLBACK
     bl .LprepareFallback
 #endif
@@ -1153,7 +1184,9 @@
 #else
     b 3f
 #endif
-2:  ldr w11, [x10, #4]
+2:
+.LverifyStepHeader:
+    ldr w11, [x10, #4]
     sub w12, w11, #2
     mov w13, #8190
     cmp w12, w13
@@ -1185,6 +1218,52 @@
     mov x2, #512
     bl memcmp
     cbnz w0, .LbadStep
+#ifdef FUMA_SUB_DISK_ONLY
+    adr x9, .LstepHeader
+    ldrb w10, [x9, #3]
+    cmp w10, #50
+    b.eq .LstepReady
+    // Следующие три промежутка между страницами SUB. Не затираем STP1.
+    add x25, x25, #12288
+    mov x0, #200
+    mov x1, x25
+    mov w2, #3584
+    bl .LreadWindow
+    mov x0, #216
+    add x1, x25, #3584
+    mov w2, #3584
+    bl .LreadWindow
+    mov x0, #232
+    add x1, x25, #4096
+    add x1, x1, #3072
+    mov w2, #1536
+    bl .LreadWindow
+    add x10, x25, #8192
+    ldrb w11, [x10, #511]
+    cbnz w11, 5f
+    mov w9, #8704
+4:  sub w9, w9, #8
+    ldr x10, [x25, x9]
+    cbnz x10, .LbadStep
+    cbnz w9, 4b
+    b .LstepReady
+5:  bl .LnextStepHeader
+    sub x0, x25, #12288
+    mov x1, x25
+    mov x2, #8704
+    bl memcpy
+    sub x25, x25, #12288
+    add x10, x25, #8192
+    adr x9, .LstepHeader
+    b .LverifyStepHeader
+.LnextStepHeader:
+    adr x9, .LstepHeader
+    mov w10, #50
+    strb w10, [x9, #3]
+    ldr w10, [x9, #8]
+    str w10, [x9, #20]
+    ret
+#endif
 3:
 .LstepReady:
     ldp x25, x30, [sp], #16
@@ -1226,6 +1305,9 @@
     ldr w10, [x9, #4]
 #ifdef FUMA_SUB_TRIAL
     cbz w10, 8f
+    ldrb w10, [x9, #3]
+    cmp w10, #50
+    b.eq 8f
     cmp x24, #3
     b.ne 8f
 #else
@@ -1931,21 +2013,26 @@
     str w0, [x9, #8]
     adr x9, .LstepOffset
     ldr x20, [x9]
+#ifdef FUMA_SUB_DISK_ONLY
+    mov x21, #48
+#else
+    mov x21, #0
+#endif
     and x20, x20, #-512
-    mov x0, #152
+    add x0, x21, #152
     mov x1, x19
     mov w2, #3584
     bl .LstepWrite
-    mov x0, #168
+    add x0, x21, #168
     add x1, x19, #3584
     mov w2, #3584
     bl .LstepWrite
-    mov x0, #184
+    add x0, x21, #184
     add x1, x19, #4096
     add x1, x1, #3072
     mov w2, #1024
     bl .LstepWrite
-    mov x0, #186
+    add x0, x21, #186
     adr x1, .LstepHeader
     mov w2, #512
     bl .LpageWrite
