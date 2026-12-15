@@ -708,12 +708,12 @@ for expected in начало обрыв-начало обрыв-диск дис�
         "$output/inline/граф" "$inline" граф < "$output/short.fuma" | cmp - "$output/short.fuma"
         sed -E 's/("имя":"отдельно"\},)(.*"имя":"замена"\}),(.*"имя":"удаление"\})/\1\3,\2/' "$output/canonical-step.fuma" > "$output/reordered.fuma"
         if cmp -s "$output/reordered.fuma" "$output/canonical-step.fuma"; then exit 1; fi
-        "$output/inline/граф" "$inline" граф < "$output/reordered.fuma" | cmp - "$output/short.fuma"
         sed 's/"имя":"замена"/"имя":"удаление"/' "$output/canonical-step.fuma" > "$output/duplicate-step.fuma"
         "$output/inline/граф" "$inline" граф < "$output/duplicate-step.fuma" | cmp - "$output/duplicate-step.fuma"
         sed 's/"имя":"допуск"},/"имя":"допуск"},{"значение":["переменная","удаление"],"имя":"копия"},/' "$output/canonical-step.fuma" > "$output/shared.fuma"
         sed 's/"имя":"допуск"},/"имя":"допуск"},{"значение":["отобразить",["массив",0],"элемент",["переменная","удаление"]],"имя":"копия"},/' "$output/canonical-step.fuma" > "$output/nested.fuma"
-        for variant in shared nested; do
+        sed 's/"имя":"допуск"},/"имя":"допуск"},{"значение":["если",["переменная","замена"],["истина"],["переменная","допуск"]],"имя":"второй"},/' "$output/canonical-step.fuma" > "$output/ambiguous.fuma"
+        for variant in shared nested ambiguous; do
             if cmp -s "$output/$variant.fuma" "$output/canonical-step.fuma"; then exit 1; fi
             "$output/inline/граф" "$inline" граф < "$output/$variant.fuma" | cmp - "$output/$variant.fuma"
         done
@@ -725,7 +725,7 @@ for expected in начало обрыв-начало обрыв-диск дис�
         transform_flags=("${direct_flags[@]}" -DFUMA_SUB_EVOLVE -DFUMA_SUB_STEP -DFUMA_SUB_DISK_ONLY "-DFUMA_SUB_TRANSFORM=\"$output/inline.fuma\"" "-DFUMA_SUB_RETRY=\"$output/fallback.fuma\"")
         build_cycle_image замена-шага "${transform_flags[@]}"
         build_cycle_image общая-ссылка "${transform_flags[@]}" -DFUMA_EXPECT_ROLLBACK=29
-        for variant in shared nested; do
+        for variant in shared nested ambiguous; do
             cp "$inherited" "$output/$variant.raw"
             write_step_reference "$output/$variant.fuma" "$output/$variant.raw"
             cp "$output/with-step-3.raw" "$output/$variant-reference.raw"
@@ -737,31 +737,43 @@ for expected in начало обрыв-начало обрыв-диск дис�
         step_prefix 8704 "$output/upgrade.raw"
         cp "$output/upgrade.raw" "$output/occupied-step.raw"
         printf X | dd of="$output/occupied-step.raw" bs=1 seek=$((216*512+7)) conv=notrunc 2>/dev/null
-        cp "$output/short.fuma" "$output/short.page"
-        truncate -s 8192 "$output/short.page"
+        write_upgrade_reference() {
+            local program=$1 target=$2 slot rest
+            cp "$program" "$output/short.page"
+            truncate -s 8192 "$output/short.page"
+            for slot in 200:0:7 216:7:7 232:14:2; do
+                rest=${slot#*:}
+                dd if="$output/short.page" of="$target" bs=512 seek="${slot%%:*}" skip="${rest%%:*}" count="${rest#*:}" conv=notrunc 2>/dev/null
+            done
+            {
+                printf STP2
+                gzip -cn < "$program" | tail -c4
+                gzip -cn < "$output/short.page" | tail -c8 | head -c4
+                dd if="$target" bs=1 skip=$((186*512+12)) count=8 2>/dev/null
+                dd if="$target" bs=1 skip=$((186*512+8)) count=4 2>/dev/null
+                dd if=/dev/zero bs=487 count=1 2>/dev/null
+                printf '\245'
+            } | dd of="$target" bs=512 seek=234 conv=notrunc 2>/dev/null
+        }
         cp "$output/with-step-3.raw" "$output/upgrade-reference.raw"
-        for slot in 200:0:7 216:7:7 232:14:2; do
-            rest=${slot#*:}
-            dd if="$output/short.page" of="$output/upgrade-reference.raw" bs=512 seek="${slot%%:*}" skip="${rest%%:*}" count="${rest#*:}" conv=notrunc 2>/dev/null
+        write_upgrade_reference "$output/short.fuma" "$output/upgrade-reference.raw"
+        rename_step() { sed 's/"удаление"/"условие1"/g;s/"допуск"/"выбор1"/g;s/"замена"/"запас1"/g' "$1"; }
+        rename_step "$output/canonical-step.fuma" > "$output/renamed.fuma"
+        rename_step "$output/short.fuma" > "$output/renamed-short.fuma"
+        if cmp -s "$output/renamed.fuma" "$output/canonical-step.fuma"; then exit 1; fi
+        for variant in reordered renamed; do
+            expected_step="$output/short.fuma"
+            if [[ $variant == renamed ]]; then expected_step="$output/renamed-short.fuma"; fi
+            "$output/inline/граф" "$inline" граф < "$output/$variant.fuma" | cmp - "$expected_step"
+            cp "$inherited" "$output/$variant.raw"
+            write_step_reference "$output/$variant.fuma" "$output/$variant.raw"
+            cp "$output/with-step-3.raw" "$output/$variant-reference.raw"
+            write_step_reference "$output/$variant.fuma" "$output/$variant-reference.raw"
+            write_upgrade_reference "$expected_step" "$output/$variant-reference.raw"
+            "$output/vz" --проверить-arm64 "$output/замена-шага.Image" "$output/$variant.raw" --запись > "$output/$variant.out"
+            printf 'FUMA:VZ:PSCI:OFF\n' | cmp - "$output/$variant.out"
+            cmp "$output/$variant-reference.raw" "$output/$variant.raw"
         done
-        {
-            printf STP2
-            gzip -cn < "$output/short.fuma" | tail -c4
-            gzip -cn < "$output/short.page" | tail -c8 | head -c4
-            dd if="$output/with-step.raw" bs=1 skip=$((186*512+12)) count=8 2>/dev/null
-            dd if="$output/with-step.raw" bs=1 skip=$((186*512+8)) count=4 2>/dev/null
-            dd if=/dev/zero bs=487 count=1 2>/dev/null
-            printf '\245'
-        } | dd of="$output/upgrade-reference.raw" bs=512 seek=234 conv=notrunc 2>/dev/null
-        cp "$inherited" "$output/reordered.raw"
-        write_step_reference "$output/reordered.fuma" "$output/reordered.raw"
-        cp "$output/upgrade-reference.raw" "$output/reordered-reference.raw"
-        write_step_reference "$output/reordered.fuma" "$output/reordered-reference.raw"
-        dd if="$output/reordered.raw" bs=1 skip=$((186*512+8)) count=4 2>/dev/null |
-            dd of="$output/reordered-reference.raw" bs=1 seek=$((234*512+20)) conv=notrunc 2>/dev/null
-        "$output/vz" --проверить-arm64 "$output/замена-шага.Image" "$output/reordered.raw" --запись > "$output/reordered.out"
-        printf 'FUMA:VZ:PSCI:OFF\n' | cmp - "$output/reordered.out"
-        cmp "$output/reordered-reference.raw" "$output/reordered.raw"
         for cut in 1 511 512 3584 3585 7168 7171 8192 8193 8216 8703 8704; do
             cp "$output/upgrade.raw" "$output/torn-upgrade.raw"
             step_prefix "$cut" "$output/torn-upgrade.raw" 200 "$output/upgrade-reference.raw"
