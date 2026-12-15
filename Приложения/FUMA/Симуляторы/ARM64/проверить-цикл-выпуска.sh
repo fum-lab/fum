@@ -402,12 +402,17 @@ for expected in начало обрыв-начало обрыв-диск дис�
                 sed 's/16,17/16,16/' "$output/candidate.fuma" > "$output/regression.fuma"
                 if cmp -s "$output/candidate.fuma" "$output/regression.fuma"; then exit 1; fi
                 dd if="$output/repaired.raw" of="$output/policy.bin" bs=512 skip=18 count=1 2>/dev/null
-                for n in 7 103 207 208 256 257 360 "$((255+choice_size))"; do
+                for n in 7 103 207 208 256 257 360 "$((255+choice_size))" 360:7 360:360; do
+                    bank=19
                     cp "$output/occupied.raw" "$output/partial.raw"
-                    head -c "$n" "$output/policy.bin" | dd of="$output/partial.raw" bs=512 seek=18 conv=notrunc 2>/dev/null
+                    head -c "${n%:*}" "$output/policy.bin" | dd of="$output/partial.raw" bs=512 seek=18 conv=notrunc 2>/dev/null
+                    if [[ $n == *:* ]]; then
+                        head -c "${n#*:}" "$output/policy.bin" | dd of="$output/partial.raw" bs=512 seek=19 conv=notrunc 2>/dev/null
+                        bank=112
+                    fi
                     cp "$output/repaired.raw" "$output/expected-recovery.raw"
-                    dd if="$output/partial.raw" of="$output/expected-recovery.raw" bs=512 skip=18 seek=18 count=1 conv=notrunc 2>/dev/null
-                    dd if="$output/repaired.raw" of="$output/expected-recovery.raw" bs=512 skip=18 seek=19 count=1 conv=notrunc 2>/dev/null
+                    dd if="$output/partial.raw" of="$output/expected-recovery.raw" bs=512 skip=18 seek=18 count=2 conv=notrunc 2>/dev/null
+                    dd if="$output/repaired.raw" of="$output/expected-recovery.raw" bs=512 skip=18 seek="$bank" count=1 conv=notrunc 2>/dev/null
                     for boot in исправление-диск отказ-диск; do
                         "$output/vz" --проверить-arm64 "$output/$boot.Image" "$output/partial.raw" --запись > "$output/partial.out"
                         printf 'FUMA:VZ:PSCI:OFF\n' | cmp - "$output/partial.out"

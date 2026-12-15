@@ -3,6 +3,9 @@
     cbnz w0, .Lfailure
     // Секторы 8–15 и 24–31 уже пришли в составе первого запроса VirtIO.
 #ifdef FUMA_SEED_PROGRAM
+    adr x9, .Lsector + 112 * 512
+    mov x10, #64
+    bl .LrequireBlank
     adr x9, .Lsector
     mov x10, #512
     bl .LrequireBlank
@@ -223,9 +226,17 @@
     mov w11, #19
     str w11, [x10]
     add x9, x9, #512
+    ldrb w10, [x9, #(255 + FUMA_CHOICE_SIZE)]
+    cbnz w10, 4f
+    ldrb w10, [x9]
+    cbz w10, 7f
+    mov w11, #112
+    adr x10, .LpolicyBank
+    str w11, [x10]
+    adr x9, .Lsector + 112 * 512
     ldrb w10, [x9]
     cbnz w10, 4f
-    mov x10, #64
+7:  mov x10, #64
     bl .LrequireBlank
     // До первой публикации программы второго поколения его журнал пуст.
     bl .LemptySecond
@@ -1128,10 +1139,15 @@
     stp x21, x30, [sp, #-16]!
     bl .LpolicyAddress
     ldr w9, .LpolicyBank
-    cmp w9, #19
-    b.ne 1f
+    cmp w9, #18
+    b.eq 1f
     mov x15, x0
-    sub x14, x0, #512
+    adr x14, .Lsector + 18 * 512
+    bl .LmatchPrefix
+    ldr w9, .LpolicyBank
+    cmp w9, #112
+    b.ne 1f
+    adr x14, .Lsector + 19 * 512
     bl .LmatchPrefix
 1:  bl .LpolicyAddress
     bl .LcheckFourSlots

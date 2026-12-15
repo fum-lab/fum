@@ -275,7 +275,8 @@
     mov w13, #(40 * 512 + 1)
 #elif defined(FUMA_CYCLE_DISK)
 // До семи каталогов перед первой страницей. Последняя страница занимает 104–111.
-#define FUMA_CYCLE_READ_BYTES (112 * 512)
+// Сектор 112 резервирует ещё один выпуск после двух обрывов.
+#define FUMA_CYCLE_READ_BYTES (113 * 512)
     mov w13, #(FUMA_CYCLE_READ_BYTES + 1)
 #elif defined(FUMA_VZ_STATE_PROGRAM) || defined(FUMA_A64_SHEET_JOURNAL) || defined(FUMA_A64_UCD_DISK)
     mov w13, #4097
