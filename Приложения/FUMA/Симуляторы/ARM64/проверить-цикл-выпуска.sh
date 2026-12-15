@@ -189,9 +189,10 @@ for expected in начало обрыв-начало обрыв-диск дис�
     if [[ $expected == выбор-диск || $expected == откат-диск ]]; then
         selected="$output/$expected.raw"
         cp "$output/full.raw" "$selected"
-        for boot in первый повтор продолжение зеркало; do
+        for boot in первый повтор продолжение зеркало программа; do
             if [[ $boot == продолжение ]]; then cp "$output/pending-choice.raw" "$selected"; fi
             if [[ $boot == зеркало ]]; then cp "$output/old-root.raw" "$selected"; fi
+            if [[ $boot == программа ]]; then cp "$output/without-program.raw" "$selected"; fi
             "$output/vz" --проверить-arm64 "$output/$expected.Image" "$selected" --запись > "$output/$expected.out"
             printf 'FUMA:VZ:PSCI:OFF\n' | cmp - "$output/$expected.out"
             if [[ $boot == первый ]]; then
@@ -211,10 +212,19 @@ for expected in начало обрыв-начало обрыв-диск дис�
                 cp "$output/record.raw" "$output/old-root.raw"
                 dd if="$output/old-root.raw" bs=512 skip=114 count=1 2>/dev/null |
                     dd of="$output/record.raw" bs=512 seek=115 conv=notrunc 2>/dev/null
+                cp "$output/record.raw" "$output/without-program.raw"
+                dd if="$selected" bs=512 skip=116 count=8 2>/dev/null > "$output/program-page"
+                if [[ $rejected == 0 ]]; then
+                    tr -d "\000" < "$output/program-page" > "$output/guest-compact.json"
+                    test -s "$output/guest-compact.json"
+                    cp "$output/guest-compact.json" "$output/expected-page"
+                    truncate -s 4096 "$output/expected-page"
+                    dd if="$output/expected-page" of="$output/record.raw" bs=512 seek=116 conv=notrunc 2>/dev/null
+                fi
             fi
             cmp "$output/record.raw" "$selected"
         done
-        faults=(хвост корень решение контроль обрыв потеря ссылка копия хвост-корня двойная-потеря зеркало)
+        faults=(хвост корень решение контроль обрыв потеря ссылка копия хвост-корня двойная-потеря зеркало граф хвост-графа)
         if [[ $rejected == 1 ]]; then faults=(преобразование двойная-потеря); fi
         for fault in "${faults[@]}"; do
             invalid="$output/$fault.raw"
@@ -229,6 +239,8 @@ for expected in начало обрыв-начало обрыв-диск дис�
                 потеря) code=16; dd if=/dev/zero of="$invalid" bs=512 count=1 seek=113 conv=notrunc 2>/dev/null ;;
                 двойная-потеря) code=16; dd if=/dev/zero of="$invalid" bs=512 count=2 seek=113 conv=notrunc 2>/dev/null ;;
                 зеркало) code=16; offset=1535; value="\001" ;;
+                граф) code=16; offset=1536; value="\001" ;;
+                хвост-графа) code=16; offset=5631; value="\001" ;;
                 ссылка) code=16; offset=516; value='\160' ;;
                 копия) code=16; offset=540; value='\001' ;;
                 хвост-корня) code=16; offset=1023; value='\001' ;;
@@ -896,6 +908,7 @@ optimize() {
     "$output/optimizer/граф" "$optimizer_definition" граф
 }
 optimize < "$graph" > "$output/compact.json"
+cmp "$output/guest-compact.json" "$output/compact.json"
 [[ $(wc -c < "$output/compact.json") -lt $(wc -c < "$graph") ]]
 optimize < "$output/compact.json" | cmp - "$output/compact.json"
 plutil -replace шаги.0.аргументы.граф -json "$(cat "$output/compact.json")" -o "$output/compact.plist" "$definition/выпустить-сумму-arm64.fuma"

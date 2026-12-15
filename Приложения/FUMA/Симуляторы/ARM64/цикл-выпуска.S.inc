@@ -518,6 +518,24 @@
     cset w9, ne
     orr w22, w22, w9, lsl #5
 .LmirrorChecked:
+    // Исполнять с диска можно только точный результат преобразования FUMA.
+    adr x9, .Lsector + 116 * 512
+    mov x10, #512
+    bl .LchoiceNonzero
+    cbz w11, .LprogramChecked
+    ldr w9, [x20, #8]
+    cbz w9, .LwrongProgram
+    ldr w9, [x20, #20]
+    cbnz w9, .LwrongProgram
+    adr x0, .Lsector + 116 * 512
+    adrp x1, .Lcompact
+    add x1, x1, :lo12:.Lcompact
+    mov x2, #4096
+    bl memcmp
+    cbz w0, .LprogramChecked
+.LwrongProgram:
+    orr w22, w22, #32
+.LprogramChecked:
     adr x0, .Loptimizer
     mov w1, #(.LoptimizerEnd - .Loptimizer)
     bl .Lcrc32Bytes
@@ -972,12 +990,25 @@
     b .LappendChoiceMirror
 .LresumeChoiceMirror:
     ldr x9, [x20, #1024]
-    cbnz x9, .Lstop
+    cbnz x9, .LsaveTranslator
     bl .LrestoreIO
 .LappendChoiceMirror:
     adr x1, .Lsector + 114 * 512
     mov x0, #115
     mov w2, #512
+    bl .LpageWrite
+.LsaveTranslator:
+    adr x9, .Lsector + 113 * 512
+    ldr w9, [x9, #20]
+    cbnz w9, .Lstop
+    adr x9, .Lsector + 116 * 512
+    ldrb w9, [x9]
+    cbnz w9, .Lstop
+    bl .LrestoreIO
+    adrp x1, .Lcompact
+    add x1, x1, :lo12:.Lcompact
+    mov x0, #116
+    mov w2, #4096
     bl .LpageWrite
     b .Lstop
 #endif
@@ -1653,6 +1684,12 @@
 #ifdef FUMA_OPTIMIZER
     adrp x0, .Lcompact
     add x0, x0, :lo12:.Lcompact
+#ifdef FUMA_TRANSLATOR_RECORD
+    adr x9, .Lsector + 116 * 512
+    ldrb w10, [x9]
+    cmp w10, #0
+    csel x0, x9, x0, ne
+#endif
     adrp x1, .LcompactSize
     ldr x1, [x1, :lo12:.LcompactSize]
     adrp x9, .LrejectedSize
@@ -2167,7 +2204,14 @@
 #ifdef FUMA_OPTIMIZER
 .LrejectedSize: .space 8
 .LcompactSize: .space 8
+#ifdef FUMA_TRANSLATOR_RECORD
+    .if FUMA_TRANSLATOR_SIZE > 4096
+    .error "Граф транслятора превышает страницу"
+    .endif
+.Lcompact: .space 4096
+#else
 .Lcompact: .space .LtranslatorEnd - .Ltranslator
+#endif
 .balign 8
 #endif
 .LinitialGrant: .space 8
