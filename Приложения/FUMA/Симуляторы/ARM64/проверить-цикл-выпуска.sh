@@ -696,11 +696,19 @@ for expected in начало обрыв-начало обрыв-диск дис�
         "$output/vz" --проверить-arm64 "$output/шаг-с-диска.Image" "$output/trial.raw" --запись > "$output/after-trial.out"
         printf 'FUMA:VZ:PSCI:OFF\n' | cmp - "$output/after-trial.out"
         cmp "$output/with-step.raw" "$output/trial.raw"
-        # Сокращаем локальное имя, сохраняя значение программы.
-        sed 's/"индекс"/"z"/g' "$output/canonical-step.fuma" > "$output/short.fuma"
+        # Гость получает правило преобразования. Эталон вычисляем отдельно на хосте.
+        inline="$definition/встроить-условие-шага.fuma"
+        compile_graph inline "$inline"
+        plutil -extract шаги.0.аргументы.граф json -o "$output/inline.fuma" "$inline"
+        "$output/inline/граф" "$inline" граф < "$output/canonical-step.fuma" > "$output/short.fuma"
+        "$output/inline/граф" "$inline" граф < "$output/short.fuma" | cmp - "$output/short.fuma"
+        wrap_graph short
+        for variant in moved extra; do
+            "$output/swift-short/граф" "$output/operator-short.fuma" граф < "$output/$variant-inherited.json" | cmp - "$output/$variant-sub-3.json"
+        done
         [[ $(wc -c < "$output/short.fuma") -lt $(wc -c < "$output/canonical-step.fuma") ]]
         build_cycle_image замена-шага "${direct_flags[@]}" -DFUMA_SUB_EVOLVE -DFUMA_SUB_STEP -DFUMA_SUB_DISK_ONLY \
-            "-DFUMA_SUB_TRIAL=\"$output/short.fuma\"" "-DFUMA_SUB_RETRY=\"$output/fallback.fuma\""
+            "-DFUMA_SUB_TRANSFORM=\"$output/inline.fuma\"" "-DFUMA_SUB_RETRY=\"$output/fallback.fuma\""
         step_prefix 8704 "$output/upgrade.raw"
         cp "$output/upgrade.raw" "$output/occupied-step.raw"
         printf X | dd of="$output/occupied-step.raw" bs=1 seek=$((216*512+7)) conv=notrunc 2>/dev/null

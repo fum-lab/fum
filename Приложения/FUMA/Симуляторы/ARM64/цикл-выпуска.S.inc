@@ -894,15 +894,38 @@
     add x0, x0, #8192
 #ifdef FUMA_SUB_DISK_ONLY
     cbz w1, .LbadStep
-#ifdef FUMA_SUB_TRIAL
+#if defined(FUMA_SUB_TRIAL) || defined(FUMA_SUB_TRANSFORM)
     // Проверяем замену только до публикации SUB3. STP1 остаётся доступен.
     ldrb w10, [x9, #3]
     cmp w10, #50
     b.eq .LapplyStep
     cmp x24, #3
     b.ne .LapplyStep
+#ifdef FUMA_SUB_TRANSFORM
+    // STP1 остаётся доступен для повтора. Окно чтения STP2 уже свободно.
+    mov x2, x0
+    mov x3, x1
+    add x6, x2, #12288
+    mov x7, #8192
+    adr x0, .Ltransform
+    ldr x1, =(.LtransformEnd - .Ltransform)
+    bl .LevaluateSized
+    adr x9, .LstepHeader
+    ldr w9, [x9, #4]
+    cmp x0, x9
+    b.hs .LrejectReduction
+    cmp x0, #2
+    b.lo .LrejectReduction
+    adr x9, .LtrialSize
+    str x0, [x9]
+    mov x1, x0
+    adrp x0, eval_buffer
+    add x0, x0, :lo12:eval_buffer
+    add x0, x0, #20480
+#else
     adr x0, .LtrialStep
     ldr x1, =(.LtrialStepEnd - .LtrialStep)
+#endif
 #endif
 #else
     cbnz w1, 7f
@@ -996,7 +1019,7 @@
     b.ne 7f
     adr x9, .Lattempt
     ldr w9, [x9]
-#ifdef FUMA_SUB_TRIAL
+#if defined(FUMA_SUB_TRIAL) || defined(FUMA_SUB_TRANSFORM)
     cbnz w9, 7f
     adr x9, .LstepHeader
     ldrb w10, [x9, #3]
@@ -1004,7 +1027,12 @@
     b.eq 7f
     stp x25, x30, [sp, #-16]!
     bl .LnextStepHeader
+#ifdef FUMA_SUB_TRANSFORM
+    adr x10, .LtrialSize
+    ldr x2, [x10]
+#else
     ldr x2, =(.LtrialStepEnd - .LtrialStep)
+#endif
     sub x10, x2, #2
     mov x11, #8190
     cmp x10, x11
@@ -1019,7 +1047,11 @@
 1:  sub x10, x10, #8
     str xzr, [x0, x10]
     cbnz x10, 1b
+#ifdef FUMA_SUB_TRANSFORM
+    add x1, x0, #12288
+#else
     adr x1, .LtrialStep
+#endif
     bl memcpy
     ldp x25, x30, [sp], #16
 #else
@@ -1303,7 +1335,7 @@
 #ifdef FUMA_SUB_RETRY
     adr x9, .LstepHeader
     ldr w10, [x9, #4]
-#ifdef FUMA_SUB_TRIAL
+#if defined(FUMA_SUB_TRIAL) || defined(FUMA_SUB_TRANSFORM)
     cbz w10, 8f
     ldrb w10, [x9, #3]
     cmp w10, #50
@@ -1328,7 +1360,7 @@
     cbnz w8, .Lfailure
     adr x10, .Lattempt
     str w9, [x10]
-#ifdef FUMA_SUB_TRIAL
+#if defined(FUMA_SUB_TRIAL) || defined(FUMA_SUB_TRANSFORM)
     str w0, [x10, #4]
     adr x9, .LstepHeader
     ldr w1, [x9, #4]
@@ -3481,7 +3513,12 @@
 .Lattempt: .quad 0
 .LretryRule: .incbin FUMA_SUB_RETRY
 .LretryRuleEnd:
-#ifdef FUMA_SUB_TRIAL
+#ifdef FUMA_SUB_TRANSFORM
+.balign 8
+.LtrialSize: .quad 0
+.Ltransform: .incbin FUMA_SUB_TRANSFORM
+.LtransformEnd:
+#elif defined(FUMA_SUB_TRIAL)
 .LtrialStep: .incbin FUMA_SUB_TRIAL
 .LtrialStepEnd:
 #else
