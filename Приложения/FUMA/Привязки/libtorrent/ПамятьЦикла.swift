@@ -30,16 +30,13 @@ enum ПамятьЦикла {
             git_commit_free(родитель)
             git_repository_free(база)
         }
-        if FileManager.default.fileExists(atPath: путь.path) {
+        let существует = FileManager.default.fileExists(atPath: путь.path)
+        if существует {
             guard try путь.resourceValues(forKeys: [.isSymbolicLinkKey]).isSymbolicLink != true else { throw Отказ.история }
             try проверить(git_repository_open_bare(&база, путь.path))
-        } else {
-            guard предыдущая == nil else { throw Отказ.история }
-            try проверить(git_repository_init(&база, путь.path, 1))
-            try проверить(git_repository_set_head(база, ветка))
         }
         var вершина = git_oid()
-        let чтение = git_reference_name_to_id(&вершина, база, ветка)
+        let чтение = существует ? git_reference_name_to_id(&вершина, база, ветка) : GIT_ENOTFOUND.rawValue
         if чтение == 0 {
             try проверить(git_commit_lookup(&родитель, база, &вершина))
             try проверить(git_commit_tree(&дерево, родитель))
@@ -53,7 +50,7 @@ enum ПамятьЦикла {
             guard let позиция = версии.firstIndex(of: хеш(было)) else { throw Отказ.история }
             история = позиция + 1
             if let предыдущая, было != предыдущая && было != данные { throw Отказ.история }
-        } else {
+        } else if существует {
             guard чтение == GIT_ENOTFOUND.rawValue, предыдущая == nil else { throw Отказ.история }
             var ссылки = git_strarray()
             try проверить(git_reference_list(&ссылки, база))
@@ -67,7 +64,13 @@ enum ПамятьЦикла {
         let действие = согласованиеДиска[история * 3 + диск]
         switch действие {
         case 1: return false
-        case 2, 3: break
+        case 2:
+            guard предыдущая == nil else { throw Отказ.история }
+            if !существует {
+                try проверить(git_repository_init(&база, путь.path, 1))
+                try проверить(git_repository_set_head(база, ветка))
+            }
+        case 3: break
         default: throw Отказ.история
         }
         var объект = git_oid(), корень = git_oid(), коммит = git_oid()

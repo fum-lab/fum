@@ -407,6 +407,26 @@ if [[ -n ${FUMA_CYCLE_DIR:-} ]]; then
         git -C "$interrupted/память.git" cat-file blob HEAD:cycle.raw | cmp - "$cycle/$expected.raw"
         cmp "$interrupted/цикл.raw" "$cycle/$expected.raw"
     done
+    # При отказе нельзя создавать даже пустую историю.
+    for state in пропуск без-истории; do
+        rejected="$stage/$state"
+        mkdir "$rejected"
+        if [[ $state == пропуск ]]; then
+            prior=$(git -C "$history_dir" rev-parse HEAD~2)
+            git -C "$rejected" init -q --bare --initial-branch=fumos память.git
+            git -C "$rejected/память.git" fetch -q --no-tags --no-write-fetch-head "$history_dir" "${prior}:refs/heads/fumos"
+        fi
+        cp "$cycle/next-reference.raw" "$rejected/цикл.raw"
+        if "$app/Contents/MacOS/FUMA" --проверить-цикл "$rejected" > "$rejected/out" 2> "$rejected/err"; then exit 1; fi
+        grep -q '^FUMA:CYCLE:ERROR история$' "$rejected/err"
+        [[ ! -s "$rejected/out" ]]
+        cmp "$rejected/цикл.raw" "$cycle/next-reference.raw"
+        if [[ $state == пропуск ]]; then
+            [[ $(git -C "$rejected/память.git" rev-parse HEAD) == "$prior" ]]
+        else
+            [[ ! -e "$rejected/память.git" ]]
+        fi
+    done
     mkdir "$stage/расхождение"
     cp -R "$history_dir" "$stage/расхождение/память.git"
     cp "$cycle/meter-start.raw" "$stage/расхождение/цикл.raw"
