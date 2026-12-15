@@ -1014,8 +1014,26 @@
     isb
     mrs x11, cntvct_el0
     str x11, [x10, #464]
+    // Только измеритель запрашивает запись за границей отдельного диска стенда.
+    ldrb w11, [x10, #506]
+    cmp w11, #0xe1
+    b.ne 9f
+    mov x0, #0x10000000000
+9:
 #endif
     bl .LwriteSnapshotRequest
+#ifdef FUMA_GUEST_TIMING
+    adr x10, .LinputResponse
+    ldrb w11, [x10, #506]
+    cmp w11, #0xe1
+    b.ne 9f
+    cbz w0, .Lfailure
+    adr x10, .LrequestStatus
+    ldrb w11, [x10]
+    cmp w11, #1 // VIRTIO_BLK_S_IOERR
+    b.eq .Lstop
+9:
+#endif
     cbnz w0, .Lfailure
 #ifdef FUMA_GUEST_TIMING
     adr x10, .LinputResponse

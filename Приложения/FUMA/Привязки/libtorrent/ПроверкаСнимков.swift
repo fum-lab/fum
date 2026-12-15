@@ -24,6 +24,58 @@ struct ПроверкаСнимков {
             exit(1)
         }
     }
+    static func проверитьОтказЗаписи(_ каталог: URL, _ ресурсы: URL) async throws {
+        let диск = каталог.appendingPathComponent("отказ.fumdisk")
+        try ДискРедактора.создатьЕдиный(диск, основа: Data(contentsOf: ресурсы.appendingPathComponent("Resources/seed.raw")))
+        let маски = OSAllocatedUnfairLock(initialState: [Data]())
+        func сеанс(_ отказ: Bool, контроль: Bool = false) async throws {
+            let (носитель, вход) = try ДискРедактора.подключитьОкно(диск)
+            var очередь = вход
+            defer { очередь = ОчередьВвода() }
+            let настройки = конфигурация(ресурсы, носитель)
+            let имя = каталог.appendingPathComponent(отказ ? "отказ" : контроль ? "контроль" : "возврат").path
+            var кадры = 0
+            let устройство = ПробаVirtIO.медиа([ресурсы.appendingPathComponent("MacOS/import").path,
+                                               имя + ".mp4", имя + ".raw"]) { _, _, текст, сектор, заголовок, лист, _ in
+                кадры += 1
+                guard очередь.подтвердитьГостя(сектор, заголовок: заголовок) else { return nil }
+                if кадры == 1 {
+                    if контроль {
+                        guard сектор == 4, лист.текст == "X", очередь.пуста,
+                              маски.withLock({ $0 == [текст, текст] }) else { return nil }
+                        return Data(count: 512)
+                    }
+                    guard сектор == 2, лист.текст.isEmpty, очередь.пуста == отказ else { return nil }
+                    if отказ {
+                        var x = Data(count: 16)
+                        x[0] = 2
+                        x[8] = 88
+                        guard очередь.добавить(x) else { return nil }
+                    }
+                    guard var пакет = очередь.передатьСтраницу(группировать: false) else { return nil }
+                    пакет[505] = 7
+                    if отказ { пакет[506] = 0xe1 }
+                    return пакет
+                }
+                if отказ { return Data(count: 512) }
+                guard !отказ, кадры == 2, сектор == 4, лист.текст == "X", очередь.пуста,
+                      маски.withLock({ $0 == [текст, текст] }) else { return nil }
+                return Data(count: 512)
+            }
+            устройство.черновик = { маска in маски.withLock { $0.append(маска) } }
+            defer { withExtendedLifetime((устройство, носитель)) {} }
+            настройки.customVirtioDevices = [устройство.подключить()]
+            try await дождатьсяОстановки(настройки)
+            guard кадры == (отказ || контроль ? 1 : 2), очередь.пуста != отказ,
+                  маски.withLock({ $0.count }) == (отказ ? 1 : 2) else { throw Сбой.повтор }
+        }
+        try await сеанс(true)
+        let образ = try Data(contentsOf: диск, options: .alwaysMapped)
+        guard образ[1024..<2048].allSatisfy({ $0 == 0 }) else { throw Сбой.снимок }
+        try await сеанс(false)
+        try await сеанс(false, контроль: true)
+        print("VirtIO — отказ записи, черновик восстановлен один раз")
+    }
     static func проверитьОтменуКадра() async throws {
         let очередь = ОчередьЧерновика()
         var показано = [Int]()
@@ -2379,6 +2431,9 @@ struct ПроверкаСнимков {
             }
             let база = URL(fileURLWithPath: CommandLine.arguments[2])
             let ресурсы = URL(fileURLWithPath: CommandLine.arguments[3])
+            if ProcessInfo.processInfo.environment["FUMA_WRITE_ERROR_PROBE"] == "1" {
+                try await проверитьОтказЗаписи(база, ресурсы)
+            }
             let цикл = база.appendingPathComponent("цикл")
             func ввод(_ имя: String, совместно: Bool) async throws -> Data {
                 let путь = база.appendingPathComponent(имя)
