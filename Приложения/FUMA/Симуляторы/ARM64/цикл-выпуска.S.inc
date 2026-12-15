@@ -221,7 +221,17 @@
     mov x1, #FUMA_RESERVE_SIZE
     bl .LreserveDecision
     cmp w21, #3
+#ifdef FUMA_PROBE_RESERVE
+    b.lo 1f
+    b.ne .Lfailure
+    cmp w0, #99
+    b.ne .Lfailure
+    bl .LemptySecond
+    b .Lstop
+1:
+#else
     b.hs .Lfailure
+#endif
     add w9, w21, #18
     mov w10, #112
     cmp w21, #2
@@ -238,7 +248,11 @@
     cbz w10, 7f
     add w21, w21, #1
     b .LreserveNext
-7:  mov x10, #64
+7:
+#ifdef FUMA_PROBE_RESERVE
+    b .Lfailure
+#endif
+    mov x10, #64
     bl .LrequireBlank
     cbnz w21, 8f
     mov x10, #64
@@ -248,7 +262,11 @@
     // До первой публикации программы второго поколения его журнал пуст.
     bl .LemptySecond
     b 5f
-4:  bl .LtestPolicy
+4:
+#ifdef FUMA_PROBE_RESERVE
+    b .Lfailure
+#endif
+    bl .LtestPolicy
 5:  adr x9, .Lsector + 34 * 512
     ldr w9, [x9]
     cbz w9, 6f

@@ -92,7 +92,7 @@ reference_copy() {
             gzip -cn < "$output/header" | tail -c8 | head -c4
         } | dd of="$chain" bs=512 seek="$((32+generation))" conv=notrunc 2>/dev/null
 }
-for expected in начало обрыв-начало обрыв-диск диск перенос-диск шаг-начало отказ1-начало отказ2-начало отказ4-начало отказ8-начало отказ16-начало отказ32-начало авто-начало группы-начало отказ-начало отказ-диск исправление-диск пропуск запрет глубина 10 11 расхождение; do
+for expected in начало обрыв-начало обрыв-диск диск перенос-диск шаг-начало отказ1-начало отказ2-начало отказ4-начало отказ8-начало отказ16-начало отказ32-начало авто-начало группы-начало отказ-начало отказ-диск резерв-диск исправление-диск пропуск запрет глубина 10 11 расхождение; do
     if [[ $expected == отказ-начало ]]; then
         sed 's/0,1,16,17/0,0,16,17/' "$slots" > "$output/занято.fuma"
         slots="$output/занято.fuma"
@@ -121,6 +121,7 @@ for expected in начало обрыв-начало обрыв-диск дис�
         extra+=("-DFUMA_GOAL_SIZE=$goal_size" "-DFUMA_COPY_SEED_CRC=$seed_crc")
         extra+=("-DFUMA_MIRROR_SIZE=$copy_size" "-DFUMA_MIRROR_CRC=$copy_crc")
         if [[ $expected == перенос-диск ]]; then extra+=(-DFUMA_TEST_LAST_CATALOG); fi
+        if [[ $expected == резерв-диск ]]; then extra+=(-DFUMA_PROBE_RESERVE); fi
         if [[ $expected == отказ-диск ]]; then extra+=(-DFUMA_EXPECT_OCCUPIED); fi
         control=-DFUMA_CYCLE_EXPECTED=10
         extra+=(-DFUMA_CYCLE_DISK -DFUMA_BLK_FLUSH_REQUIRED)
@@ -152,6 +153,7 @@ for expected in начало обрыв-начало обрыв-диск дис�
         "$control" -c "$source_dir/загрузка.S" -o "$output/vz-evaluator-boot.o"
     source "$output/link.sh"
     mv "$image" "$output/$expected.Image"
+    if [[ $expected == резерв-диск ]]; then continue; fi
     if [[ $expected == авто-начало ]]; then
         auto="$output/auto.raw"
         truncate -s 1m "$auto"
@@ -420,6 +422,30 @@ for expected in начало обрыв-начало обрыв-диск дис�
                         cmp "$output/partial.raw" "$output/expected-recovery.raw"
                     done
                     echo "Программа восстановлена с сохранением первых $n байт"
+                done
+                # Только три незавершённые записи дают подтверждение исчерпания.
+                reserve_disk="$output/reserve.raw"
+                for condition in free exhausted published; do
+                    cp "$output/occupied.raw" "$reserve_disk"
+                    for sector in 18 19 112; do
+                        if [[ $condition == free && $sector == 112 ]]; then break; fi
+                        head -c 360 "$output/policy.bin" | dd of="$reserve_disk" bs=512 seek="$sector" conv=notrunc 2>/dev/null
+                    done
+                    if [[ $condition == published ]]; then
+                        dd if="$output/repaired.raw" of="$reserve_disk" bs=512 skip=3 seek=3 count=1 conv=notrunc 2>/dev/null
+                    fi
+                    cp "$reserve_disk" "$output/reserve-before.raw"
+                    status=0
+                    "$output/vz" --проверить-arm64 "$output/резерв-диск.Image" "$reserve_disk" --запись > "$output/reserve.out" 2> "$output/reserve.err" || status=$?
+                    cmp "$reserve_disk" "$output/reserve-before.raw"
+                    if [[ $condition == exhausted ]]; then
+                        [[ $status == 0 && ! -s "$output/reserve.err" ]]
+                        printf 'FUMA:VZ:PSCI:OFF\n' | cmp - "$output/reserve.out"
+                        echo 'FUMA подтвердила исчерпание резерва выпуска без записи'
+                    else
+                        [[ $status == 4 && ! -s "$output/reserve.out" ]]
+                        printf 'FUMA:VZ:TIMEOUT\n' | cmp - "$output/reserve.err"
+                    fi
                 done
                 check_slot_program candidate 0 1 16 17
                 check_slot_program regression 0 1 16 16
