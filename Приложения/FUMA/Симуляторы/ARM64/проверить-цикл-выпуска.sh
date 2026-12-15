@@ -1364,6 +1364,46 @@ for expected in начало обрыв-начало обрыв-диск дис�
             printf 'FUMA:VZ:PSCI:OFF\n' | cmp - "$output/policy-$phase.out"
             cmp "$output/policy-boot.raw" "$output/policy-boot-ref.raw"
         done
+        # Второй исходник в свободных промежутках после TRF4 и RTY1.
+        alternate_rule="$definition/выбрать-второй-исходник.fuma"
+        compile_graph alternate-rule "$alternate_rule"
+        printf '%s\n' '[27,0]' '[28,0]' '[28,1]' '[29,0]' '[31,0]' '[32,0]' |
+            "$output/alternate-rule/граф" "$alternate_rule" графы | cmp - <(printf '0\n2\n0\n1\n1\n0\n')
+        plutil -extract шаги.0.аргументы.граф json -o "$output/alternate.fuma" "$alternate_rule"
+        write_alternate_source() {
+            dd if="$2" of="$1" bs=512 count=6 seek=1098 conv=notrunc 2>/dev/null
+            dd if="$2" of="$1" bs=512 skip=6 count=3 seek=1118 conv=notrunc 2>/dev/null
+        }
+        for disk in alternate alternate-ref; do
+            if [[ "$disk" == alternate ]]; then
+                cp "$output/regression-ref.raw" "$output/$disk.raw"
+            else
+                cp "$output/policy-boot-ref.raw" "$output/$disk.raw"
+                write_transform_page "$output/$disk.raw" "$output/regression.page" 1104
+            fi
+            write_policy "$output/$disk.raw" 1116 RTY1 "$output/alternate.fuma"
+            write_alternate_source "$output/$disk.raw" "$output/fusion-seed.page"
+        done
+        for variant in original repeated; do
+            cp "$output/alternate.raw" "$output/alternate-denied.raw"
+            if [[ "$variant" == original ]]; then
+                write_policy "$output/alternate-denied.raw" 1116 RTY1 "$output/fallback.fuma"
+            else
+                write_alternate_source "$output/alternate-denied.raw" "$output/regression.page"
+            fi
+            cp "$output/alternate-denied.raw" "$output/alternate-denied-ref.raw"
+            "$output/vz" --проверить-arm64 "$output/правила-диска.Image" "$output/alternate-denied.raw" --запись > "$output/alternate-$variant.out"
+            {
+                if (( ${#diagnostic[@]} )); then printf 'FUMA:REPLAY:028\n'; fi
+                printf 'FUMA:VZ:PSCI:OFF\n'
+            } | cmp - "$output/alternate-$variant.out"
+            cmp "$output/alternate-denied-ref.raw" "$output/alternate-denied.raw"
+        done
+        for phase in correct restart; do
+            "$output/vz" --проверить-arm64 "$output/правила-диска.Image" "$output/alternate.raw" --запись > "$output/alternate-$phase.out"
+            printf 'FUMA:VZ:PSCI:OFF\n' | cmp - "$output/alternate-$phase.out"
+            cmp "$output/alternate-ref.raw" "$output/alternate.raw"
+        done
         for variant in prefix builder source conflict; do
             cp "$output/generate5.raw" "$output/continue6.raw"
             write_transform_page "$output/continue6.raw" "$output/fusion-seed.page" 1104

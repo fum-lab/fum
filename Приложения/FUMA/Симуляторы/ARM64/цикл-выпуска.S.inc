@@ -2092,6 +2092,38 @@
     mov w9, w0
     ldp x0, x8, [sp], #16
     cbz w9, 8f
+#ifdef FUMA_DISK_POLICIES
+    cmp w9, #2
+    b.ne 7f
+    // Повтор возможен только до публикации TRF4 и только один раз.
+    mov w9, #1
+    cmp w0, #28
+    b.ne 7f
+    ldr x10, .LresultSector
+    cmp x10, #1088
+    b.ne 7f
+    ldr w10, .LruleVersion
+    cmp w10, #1
+    b.ne 7f
+    cbnz w8, 7f
+    adr x10, .LalternateUsed
+    ldr w11, [x10]
+    cbnz w11, 7f
+    str w9, [x10]
+    adrp x25, eval_buffer
+    add x25, x25, :lo12:eval_buffer
+    add x25, x25, #49152
+    mov x0, #1098
+    mov x1, x25
+    mov w2, #3072
+    bl .LreadWindow
+    mov x0, #1118
+    add x1, x25, #3072
+    mov w2, #1536
+    bl .LreadWindow
+    b .LverifyRule
+7:
+#endif
     cmp w9, #1
     b.ne .Lfailure
     cbnz w8, .Lfailure
@@ -3274,6 +3306,9 @@
 .LbankCount: .word 0
 .LcodeBank: .word 0
 .LnextBank: .word 0
+#ifdef FUMA_DISK_POLICIES
+.LalternateUsed: .word 0
+#endif
 .LbankOwners: .zero 4 * FUMA_CODE_BANKS
 .LownerSlot:
     ldr w10, .LcodeBank
