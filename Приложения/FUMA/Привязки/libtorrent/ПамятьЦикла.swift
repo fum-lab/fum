@@ -12,12 +12,13 @@ enum ПамятьЦикла {
         guard код == 0 else { throw Отказ.библиотека }
     }
 
-    static func сохранить(_ данные: Data, в путь: URL, после предыдущая: Data?, версии: [String]) throws -> Bool {
+    static func сохранить(_ данные: Data, в путь: URL, после предыдущая: Data?, версии: [String], создатьДиск: URL? = nil) throws -> Bool {
         func хеш(_ байты: Data) -> String {
             SHA256.hash(data: байты).map { String(format: "%02x", $0) }.joined()
         }
         let новый = хеш(данные)
         guard версии.count == 3, let диск = версии.firstIndex(of: новый) else { throw Отказ.история }
+        var снимокИстории: Data?
         var история = 0
         guard git_libgit2_init() > 0 else { throw Отказ.библиотека }
         defer { git_libgit2_shutdown() }
@@ -48,6 +49,7 @@ enum ПамятьЦикла {
             guard git_blob_rawsize(блок) == данные.count, let байты = git_blob_rawcontent(блок) else { throw Отказ.история }
             let было = Data(bytes: байты, count: данные.count)
             guard let позиция = версии.firstIndex(of: хеш(было)) else { throw Отказ.история }
+            снимокИстории = было
             история = позиция + 1
             if let предыдущая, было != предыдущая && было != данные { throw Отказ.история }
         } else if существует {
@@ -61,16 +63,24 @@ enum ПамятьЦикла {
             guard ссылки.count == 0, let цель = git_reference_symbolic_target(голова),
                   String(cString: цель) == ветка else { throw Отказ.история }
         }
-        let действие = согласованиеДиска[история * 3 + диск]
+        let действие = согласованиеДиска[история * 4 + (создатьДиск == nil ? диск + 1 : 0)]
         switch действие {
         case 1: return false
         case 2:
             guard предыдущая == nil else { throw Отказ.история }
+            if let создатьДиск {
+                guard диск == 0 else { throw Отказ.история }
+                try данные.write(to: создатьДиск, options: .withoutOverwriting)
+            }
             if !существует {
                 try проверить(git_repository_init(&база, путь.path, 1))
                 try проверить(git_repository_set_head(база, ветка))
             }
         case 3: break
+        case 4:
+            guard let создатьДиск, let снимокИстории, предыдущая == nil else { throw Отказ.история }
+            try снимокИстории.write(to: создатьДиск, options: .withoutOverwriting)
+            return true
         default: throw Отказ.история
         }
         var объект = git_oid(), корень = git_oid(), коммит = git_oid()

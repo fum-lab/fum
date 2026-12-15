@@ -28,14 +28,19 @@ enum ЦиклВыпуска {
             let данные = try Data(contentsOf: файл)
             return (данные, SHA256.hash(data: данные).map { String(format: "%02x", $0) }.joined())
         }
-        if !файлы.fileExists(atPath: диск.path) {
-            guard try снимок(начало).1 == версии[0] else { throw Отказ.комплект }
-            try файлы.copyItem(at: начало, to: диск)
-        }
+        let отсутствует = !файлы.fileExists(atPath: диск.path)
         let память = каталог.appendingPathComponent("память.git")
-        let (исходные, до) = try снимок(диск)
+        let (исходные, до) = try снимок(отсутствует ? начало : диск)
+        if отсутствует && до != версии[0] { throw Отказ.комплект }
         guard let индекс = версии.firstIndex(of: до) else { throw Отказ.диск }
-        if try ПамятьЦикла.сохранить(исходные, в: память, после: nil, версии: версии) {
+        if try ПамятьЦикла.сохранить(исходные, в: память, после: nil, версии: версии,
+                                      создатьДиск: отсутствует ? диск : nil) {
+            if отсутствует {
+                let восстановлен = try снимок(диск).1
+                guard версии.contains(восстановлен) else { throw Отказ.диск }
+                print("FUMA:CYCLE:RESTORED:\(восстановлен)")
+                return
+            }
             print("FUMA:CYCLE:RECOVERED:\(до)")
             return
         }

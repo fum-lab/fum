@@ -342,11 +342,11 @@ cycle_flags=()
 if [[ -n ${FUMA_CYCLE_DIR:-} ]]; then
     cycle="$FUMA_CYCLE_DIR"
     compile_decision reconcile согласовать-диск-с-историей
-    # Строка 0 означает пустую историю, состояния 1–3 соответствуют SUB5–SUB7.
-    expected=(2 0 0 1 3 0 0 1 3 0 0 1)
+    # Ноль означает отсутствие истории или диска, состояния 1–3 соответствуют SUB5–SUB7.
+    expected=(2 2 0 0 4 1 3 0 4 0 1 3 4 0 0 1)
     echo 'let согласованиеДиска: [UInt8] = [' > "$stage/Согласование.swift"
-    for ((i=0;i<12;i++)); do
-        check_decision reconcile согласовать-диск-с-историей "[$((i/3)),$((1+i%3))]" "${expected[i]}" '    %s,\n' >> "$stage/Согласование.swift"
+    for ((i=0;i<16;i++)); do
+        check_decision reconcile согласовать-диск-с-историей "[$((i/4)),$((i%4))]" "${expected[i]}" '    %s,\n' >> "$stage/Согласование.swift"
     done
     echo ']' >> "$stage/Согласование.swift"
     resources="$app/Contents/Resources"
@@ -390,6 +390,19 @@ if [[ -n ${FUMA_CYCLE_DIR:-} ]]; then
     git -C "$history_dir" fsck --strict
     for pair in '2 meter-start' '1 meter-six' '0 next-reference'; do
         git -C "$history_dir" cat-file blob "refs/heads/fumos~${pair% *}:cycle.raw" | cmp - "$cycle/${pair#* }.raw"
+    done
+    # Утрачен только диск. История и счётчик запусков гостя не меняются.
+    for pair in '2 meter-start' '1 meter-six' '0 next-reference'; do
+        lost="$stage/утрата-${pair% *}"
+        mkdir "$lost"
+        prior=$(git -C "$history_dir" rev-parse "HEAD~${pair% *}")
+        git -C "$lost" init -q --bare --initial-branch=fumos память.git
+        git -C "$lost/память.git" fetch -q --no-tags --no-write-fetch-head "$history_dir" "${prior}:refs/heads/fumos"
+        "$app/Contents/MacOS/FUMA" --проверить-цикл "$lost" > "$lost/out"
+        grep -q '^FUMA:CYCLE:RESTORED:' "$lost/out"
+        if grep -q 'FUMA:VZ:' "$lost/out"; then exit 1; fi
+        cmp "$lost/цикл.raw" "$cycle/${pair#* }.raw"
+        [[ $(git -C "$lost/память.git" rev-parse HEAD) == "$prior" ]]
     done
     # Диск уже записан, последняя запись в Git ещё отсутствует.
     for index in 1 2; do
@@ -443,6 +456,18 @@ if [[ -n ${FUMA_CYCLE_DIR:-} ]]; then
     grep -q '^FUMA:CYCLE:ERROR диск$' "$stage/отказ.err"
     [[ ! -s "$stage/отказ.out" ]]
     cmp "$stage/отказ-эталон.raw" "$stage/отказ/цикл.raw"
+    invalid="$stage/неизвестный-снимок"
+    mkdir "$invalid"
+    git -C "$invalid" init -q --bare --initial-branch=fumos память.git
+    db="$invalid/память.git"
+    blob=$(git -C "$db" hash-object -w "$stage/отказ-эталон.raw")
+    tree=$(printf '100644 blob %s\tcycle.raw\n' "$blob" | git -C "$db" mktree)
+    tip=$(git -C "$db" -c user.name=FUMOS -c user.email=fumos@localhost commit-tree "$tree" -m test)
+    git -C "$db" update-ref refs/heads/fumos "$tip"
+    if "$app/Contents/MacOS/FUMA" --проверить-цикл "$invalid" > "$invalid/out" 2> "$invalid/err"; then exit 1; fi
+    grep -q '^FUMA:CYCLE:ERROR история$' "$invalid/err"
+    [[ ! -s "$invalid/out" && ! -e "$invalid/цикл.raw" ]]
+    [[ $(git -C "$db" rev-parse HEAD) == "$tip" ]]
 fi
 if [[ ${FUMA_CHECK_SNAPSHOTS:-0} == 1 ]]; then
     mkdir "$stage/snapshots"
