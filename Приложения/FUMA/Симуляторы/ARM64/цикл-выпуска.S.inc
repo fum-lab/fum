@@ -1109,13 +1109,17 @@
 .LpolicyBank: .word 18
 .LpolicyAddress:
     ldr w9, .LpolicyBank
+    cbnz w9, 1f
+    adrp x0, .Lslots
+    add x0, x0, :lo12:.Lslots
+    ret
+1:
     adr x0, .Lsector
     add x0, x0, x9, lsl #9
     ret
 // Проверяем каждую заявку по разметке диска независимо от исходной таблицы.
 .LtestPolicy:
     stp x21, x30, [sp, #-16]!
-    mov w21, wzr
     bl .LpolicyAddress
     ldr w9, .LpolicyBank
     cmp w9, #19
@@ -1124,16 +1128,39 @@
     sub x14, x0, #512
     bl .LmatchPrefix
 1:  bl .LpolicyAddress
-    mov x1, #FUMA_SLOT_SIZE
-    bl .Ldecision
-    and w9, w21, #1
-    and w10, w21, #2
-    orr w9, w9, w10, lsl #3
+    bl .LcheckFourSlots
+    mov w21, w0
+    ldr w9, .LpolicyBank
+    cmp w9, #18
+    b.ne .LrequireCandidate
+    adr x0, .Lsector + 18 * 512 + 256
+    ldrb w9, [x0]
+    cbz w9, .LrequireCandidate
+    mov w1, #256
+    bl .Lcrc32Bytes
+    ldr w9, =FUMA_CHOICE_CRC
     cmp w0, w9
     b.ne .Lfailure
-    add w21, w21, #1
-    cmp w21, #4
-    b.lo 1b
+    adrp x0, .Lslots
+    add x0, x0, :lo12:.Lslots
+    bl .LcheckFourSlots
+    // Бит 0 — исходная программа прошла все пробы, бит 1 — кандидат.
+    orr w21, w0, w21, lsl #1
+    adr x0, .Lsector + 18 * 512 + 256
+    mov x1, #FUMA_CHOICE_SIZE
+    bl .Ldecision
+    cbnz w0, 2f
+    tst w21, #1
+    b.eq .Lfailure
+    adr x9, .LpolicyBank
+    str wzr, [x9]
+    ldp x21, x30, [sp], #16
+    ret
+2:  cmp w0, #18
+    b.ne .Lfailure
+    lsr w21, w21, #1
+.LrequireCandidate:
+    cbz w21, .Lfailure
     // Связываем второй корень с содержимым независимо от банка 18 или 19.
     bl .LpolicyAddress
     mov w1, #512
@@ -1143,6 +1170,27 @@
     adr x9, .LsecondCRC
     str w0, [x9]
     ldp x21, x30, [sp], #16
+    ret
+.LcheckFourSlots:
+    stp x19, x20, [sp, #-32]!
+    stp x21, x30, [sp, #16]
+    mov x19, x0
+    mov w20, #1
+    mov w21, wzr
+1:  mov x0, x19
+    mov x1, #FUMA_SLOT_SIZE
+    bl .Ldecision
+    and w9, w21, #1
+    and w10, w21, #2
+    orr w9, w9, w10, lsl #3
+    cmp w0, w9
+    csel w20, w20, wzr, eq
+    add w21, w21, #1
+    cmp w21, #4
+    b.lo 1b
+    mov w0, w20
+    ldp x21, x30, [sp, #16]
+    ldp x19, x20, [sp], #32
     ret
 // Вход — одна цифра в w21, ответ — целое от 0 до 99.
 .Ldecision:

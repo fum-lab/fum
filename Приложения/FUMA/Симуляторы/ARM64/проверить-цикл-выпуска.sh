@@ -20,7 +20,8 @@ check_slot_program() {
     bash "$repo/Приложения/FUMA/Операторы/Лингвистика/Транслитерация-строки/скомпилировать.sh" \
         "$modules" "$scratch" "$definition" "$repo/Приложения/FUMA/Привязки/libtorrent/СверкаГрафа.swift"
     printf '0\n1\n2\n3\n' | "$scratch/граф" "$definition" > "$scratch/values"
-    printf '%s\n' 0 1 16 "$2" | cmp - "$scratch/values"
+    shift
+    printf '%s\n' "$@" | cmp - "$scratch/values"
 }
 llvm_bin=${FUMA_LLVM_BIN:-/opt/homebrew/opt/llvm/bin}
 graph="$repo/fuma/packages/обратная-связь/выпустить-сумму-arm64.fuma"
@@ -47,10 +48,16 @@ builder="$(dirname "$graph")/выпустить-выбор-сектора.fuma"
 selector="$(dirname "$graph")/источник-кода.fuma"
 copy_graph="$(dirname "$graph")/следующая-копия.fuma"
 goal_graph="$(dirname "$graph")/цель-копирования.fuma"
-for name in graph next recover slots permit split policy repair builder selector copy_graph goal_graph; do
+choice="$(dirname "$graph")/принять-выбор-сектора.fuma"
+for name in graph next recover slots permit split policy repair builder selector copy_graph goal_graph choice; do
     plutil -extract шаги.0.аргументы.граф json -o "$output/$name.fuma" "${!name}"
     printf -v "$name" '%s' "$output/$name.fuma"
 done
+choice_size=$(wc -c < "$choice" | tr -d ' ')
+[[ $choice_size -le 256 && $(wc -c < "$slots") -le 256 ]]
+cp "$choice" "$output/choice.bin"
+truncate -s 256 "$output/choice.bin"
+choice_crc=$(gzip -cn < "$output/choice.bin" | tail -c8 | od -An -tu4 -N4 | tr -d '[:space:]')
 copy_size=$(wc -c < "$copy_graph" | tr -d ' ')
 [[ $copy_size -gt 0 && $copy_size -le 1536 ]]
 copy_crc=$(gzip -cn < "$copy_graph" | tail -c8 | od -An -tu4 -N4 | tr -d '[:space:]')
@@ -109,6 +116,7 @@ for expected in начало обрыв-начало обрыв-диск дис�
             extra+=("-DFUMA_EXPECT_SEED_REJECTION=${reason%-начало}")
         fi
         if [[ $expected == авто-начало || $expected == шаг-начало || $expected == отказ[0-9]*-начало ]]; then extra+=("-DFUMA_AUTO_SEED=\"$output/copy.seed\""); fi
+        extra+=("-DFUMA_CHOICE_SIZE=$choice_size" "-DFUMA_CHOICE_CRC=$choice_crc")
         extra+=("-DFUMA_GOAL_SIZE=$goal_size" "-DFUMA_COPY_SEED_CRC=$seed_crc")
         extra+=("-DFUMA_MIRROR_SIZE=$copy_size" "-DFUMA_MIRROR_CRC=$copy_crc")
         if [[ $expected == перенос-диск ]]; then extra+=(-DFUMA_TEST_LAST_CATALOG); fi
@@ -405,11 +413,63 @@ for expected in начало обрыв-начало обрыв-диск дис�
                     done
                     echo "Программа восстановлена с сохранением первых $n байт"
                 done
-                check_slot_program candidate 17
-                check_slot_program regression 16
-                echo 'Интерпретатор и Swift сверены для двух программ на четырёх заявках'
+                check_slot_program candidate 0 1 16 17
+                check_slot_program regression 0 1 16 16
+                check_slot_program choice 99 0 18 18
+                echo 'Интерпретатор и Swift сверены для двух программ и графа выбора'
                 cp "$output/resume-policy.raw" "$output/regression.raw"
                 dd if="$output/regression.fuma" of="$output/regression.raw" bs=512 seek=18 conv=notrunc 2>/dev/null
+                # Четыре сочетания результатов исходной программы и кандидата.
+                for mask in 0 1 2 3; do
+                    trial="$output/select-$mask.raw"
+                    source_disk=occupied
+                    proposal=regression
+                    if ((mask & 1)); then source_disk=first-joined; fi
+                    if ((mask & 2)); then proposal=candidate; fi
+                    cp "$output/$source_disk.raw" "$trial"
+                    dd if="$output/$proposal.fuma" of="$trial" bs=512 seek=18 conv=notrunc 2>/dev/null
+                    dd if="$output/choice.bin" of="$trial" bs=256 seek=37 conv=notrunc 2>/dev/null
+                    cp "$trial" "$output/pre-select.raw"
+                    if [[ $mask == 0 ]]; then
+                        status=0
+                        "$output/vz" --проверить-arm64 "$output/исправление-диск.Image" "$trial" --запись > "$output/select.out" 2> "$output/select.err" || status=$?
+                        [[ $status == 4 && ! -s "$output/select.out" ]]
+                        printf 'FUMA:VZ:TIMEOUT\n' | cmp - "$output/select.err"
+                        cmp "$trial" "$output/pre-select.raw"
+                        continue
+                    fi
+                    image=диск
+                    if [[ $mask == 2 ]]; then image=исправление-диск; fi
+                    for pass in 1 2; do
+                        "$output/vz" --проверить-arm64 "$output/$image.Image" "$trial" --запись > "$output/select.out"
+                        printf 'FUMA:VZ:PSCI:OFF\n' | cmp - "$output/select.out"
+                        head -c 1024 "$trial" | cmp - "$output/expected.bin"
+                        dd if="$trial" bs=512 skip=18 count=1 2>/dev/null |
+                            cmp - <(dd if="$output/pre-select.raw" bs=512 skip=18 count=1 2>/dev/null)
+                        if [[ $pass == 1 ]]; then cp "$trial" "$output/select-once.raw"; fi
+                        cmp "$trial" "$output/select-once.raw"
+                    done
+                    if [[ $mask == 1 ]]; then
+                        cp "$output/full-joined.raw" "$output/fallback.raw"
+                        dd if="$output/pre-select.raw" of="$output/fallback.raw" bs=512 skip=18 seek=18 count=1 conv=notrunc 2>/dev/null
+                        cmp "$trial" "$output/fallback.raw"
+                    else
+                        # Корень второго поколения включает принятый сектор 18.
+                        {
+                            dd if="$trial" bs=4096 skip=1 count=1 2>/dev/null
+                            dd if="$trial" bs=4096 skip=3 count=1 2>/dev/null
+                            if [[ $mask == 3 ]]; then
+                                dd if="$trial" bs=1 skip=$((33*512)) count=508 2>/dev/null
+                            fi
+                            dd if="$trial" bs=512 skip=18 count=1 2>/dev/null
+                            if [[ $mask == 3 ]]; then
+                                dd if="$trial" bs=1 skip=$((34*512)) count=508 2>/dev/null
+                            fi
+                        } | gzip -cn | tail -c8 | head -c4 > "$output/selected.crc"
+                        dd if="$trial" bs=512 skip=3 count=1 2>/dev/null | head -c4 | cmp - "$output/selected.crc"
+                    fi
+                done
+                echo 'После отказа кандидата сохранена исходная программа и восстановлены 64 версии'
                 for fault in regression missing padding; do
                     if [[ $fault != regression ]]; then
                         cp "$output/accepted.raw" "$output/$fault.raw"
