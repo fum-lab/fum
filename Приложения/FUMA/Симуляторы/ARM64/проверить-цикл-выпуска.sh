@@ -66,7 +66,7 @@ goal_size=$(wc -c < "$goal_graph" | tr -d ' ')
 cat "$copy_graph" "$goal_graph" > "$output/copy.seed"
 truncate -s 1536 "$output/copy.seed"
 seed_crc=$(gzip -cn < "$output/copy.seed" | tail -c8 | od -An -tu4 -N4 | tr -d '[:space:]')
-cat "$split" "$policy" "$repair" "$builder" "$selector" > "$output/delegation.page"
+cat "$split" "$policy" "$repair" "$builder" "$selector" "$output/choice.bin" > "$output/delegation.page"
 [[ $(wc -c < "$output/delegation.page") -lt 4096 ]]
 truncate -s 4095 "$output/delegation.page"
 cp "$output/delegation.page" "$output/deep.page"
@@ -108,7 +108,7 @@ for expected in начало обрыв-начало обрыв-диск дис�
     if [[ $expected == *диск || $expected == *начало ]]; then
         if [[ $expected == группы-начало ]]; then extra+=(-DFUMA_GROUP_16); fi
         extra+=("-DFUMA_SELECTOR_SIZE=$(wc -c < "$selector" | tr -d ' ')" "-DFUMA_BUILDER_SIZE=$(wc -c < "$builder" | tr -d ' ')" "-DFUMA_REPAIR_SIZE=$(wc -c < "$repair" | tr -d ' ')" "-DFUMA_DEEP_CRC=$deep_crc" "-DFUMA_POLICY_SIZE=$(wc -c < "$policy" | tr -d ' ')" "-DFUMA_SPLIT_SIZE=$(wc -c < "$split" | tr -d ' ')" "-DFUMA_PERMIT_SIZE=$(wc -c < "$permit" | tr -d ' ')" "-DFUMA_SLOT_SIZE=$(wc -c < "$slots" | tr -d ' ')" "-DFUMA_RECOVERY_SIZE=$(wc -c < "$recover" | tr -d ' ')" "-DFUMA_PROGRAM_CRC=$crc" "-DFUMA_TRANSLATOR_SIZE=$(wc -c < "$graph" | tr -d ' ')" "-DFUMA_NEXT_SIZE=$(wc -c < "$next" | tr -d ' ')")
-        if [[ $expected == *начало ]]; then extra+=("-DFUMA_PERMIT=\"$permit\"" "-DFUMA_SELECTOR=\"$selector\"" "-DFUMA_BUILDER=\"$builder\"" "-DFUMA_REPAIR=\"$repair\"" "-DFUMA_SLOTS=\"$slots\"" -DFUMA_SEED_PROGRAM "-DFUMA_RECOVERY=\"$recover\""); fi
+        if [[ $expected == *начало ]]; then extra+=("-DFUMA_PERMIT=\"$permit\"" "-DFUMA_CHOICE=\"$output/choice.bin\"" "-DFUMA_SELECTOR=\"$selector\"" "-DFUMA_BUILDER=\"$builder\"" "-DFUMA_REPAIR=\"$repair\"" "-DFUMA_SLOTS=\"$slots\"" -DFUMA_SEED_PROGRAM "-DFUMA_RECOVERY=\"$recover\""); fi
         if [[ $expected == обрыв-* ]]; then extra+=(-DFUMA_BREAK_AFTER_DATA); fi
         if [[ $expected == шаг-начало ]]; then extra+=(-DFUMA_TEST_STEP); fi
         if [[ $expected == отказ[0-9]*-начало ]]; then
@@ -377,6 +377,7 @@ for expected in начало обрыв-начало обрыв-диск дис�
             printf 'FUMA:VZ:PSCI:OFF\n' | cmp - "$output/repaired.out"
             head -c 1024 "$output/repaired.raw" | cmp - "$output/expected.bin"
             if [[ $attempt == 1 ]]; then
+                dd if="$output/repaired.raw" bs=256 skip=37 count=1 2>/dev/null | cmp - "$output/choice.bin"
                 cp "$output/repaired.raw" "$output/accepted.raw"
                 # Независимый эталон CRC двух исходных страниц и принятой программы.
                 {

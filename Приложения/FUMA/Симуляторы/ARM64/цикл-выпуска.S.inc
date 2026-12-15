@@ -206,7 +206,7 @@
 #endif
     bl .LprepareEvaluator
 #if defined(FUMA_CYCLE_DISK) && !defined(FUMA_SEED_PROGRAM)
-    .if FUMA_SLOT_SIZE > 512
+    .if FUMA_SLOT_SIZE > 256 || FUMA_CHOICE_SIZE > 256
     .error "Граф выбора не помещается в сектор"
     .endif
     // Если запись оборвалась, сохраняем префикс в 18 и продолжаем в 19.
@@ -1097,6 +1097,11 @@
     bl memcpy
     mov w9, #125
     strb w9, [x19, #(FUMA_SLOT_SIZE - 1)]
+    add x0, x19, #256
+    adrp x1, .Lchoice
+    add x1, x1, :lo12:.Lchoice
+    mov x2, #256
+    bl memcpy
     bl .LtestPolicy
     adr x9, .LnewPolicy
     str w26, [x9]
@@ -1130,10 +1135,8 @@
 1:  bl .LpolicyAddress
     bl .LcheckFourSlots
     mov w21, w0
-    ldr w9, .LpolicyBank
-    cmp w9, #18
-    b.ne .LrequireCandidate
-    adr x0, .Lsector + 18 * 512 + 256
+    bl .LpolicyAddress
+    add x0, x0, #256
     ldrb w9, [x0]
     cbz w9, .LrequireCandidate
     mov w1, #256
@@ -1146,7 +1149,8 @@
     bl .LcheckFourSlots
     // Бит 0 — исходная программа прошла все пробы, бит 1 — кандидат.
     orr w21, w0, w21, lsl #1
-    adr x0, .Lsector + 18 * 512 + 256
+    bl .LpolicyAddress
+    add x0, x0, #256
     mov x1, #FUMA_CHOICE_SIZE
     bl .Ldecision
     cbnz w0, 2f
@@ -1788,6 +1792,7 @@
     .incbin FUMA_REPAIR
     .incbin FUMA_BUILDER
     .incbin FUMA_SELECTOR
+    .incbin FUMA_CHOICE
     .zero 8191 - (. - .Lseed)
 #ifdef FUMA_GROUP_16
     .byte 16
@@ -1814,6 +1819,7 @@
 .Lrepair: .space FUMA_REPAIR_SIZE
 .Lbuilder: .space FUMA_BUILDER_SIZE
 .Lselector: .space FUMA_SELECTOR_SIZE
+.Lchoice: .space 256
     .space 8191 - (. - .LprogramFrame)
 .LgroupSize: .space 1
 #else
