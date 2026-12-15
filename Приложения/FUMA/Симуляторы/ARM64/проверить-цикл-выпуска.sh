@@ -1455,6 +1455,10 @@ for expected in начало обрыв-начало обрыв-диск дис�
             dd if="$output/inline-input.page" of="$output/$disk.raw" bs=512 count=6 seek=1034 conv=notrunc 2>/dev/null
             dd if="$output/inline-input.page" of="$output/$disk.raw" bs=512 skip=6 count=3 seek=1050 conv=notrunc 2>/dev/null
         done
+        if (( ${#diagnostic[@]} )); then
+            cp "$output/next-cycle.raw" "$output/meter-start.raw"
+            cp "$output/next-reference.raw" "$output/meter-six.raw"
+        fi
         "$output/vz" --проверить-arm64 "$output/правила-диска.Image" "$output/next-cycle.raw" --запись > "$output/next-repair.out"
         printf 'FUMA:VZ:PSCI:OFF\n' | cmp - "$output/next-repair.out"
         cmp "$output/next-reference.raw" "$output/next-cycle.raw"
@@ -1475,6 +1479,34 @@ for expected in начало обрыв-начало обрыв-диск дис�
         for ((operand=0; operand<4096; operand++)); do
             printf '{"переменные":[],"результат":["вычесть",["переменная","вход"],%d],"схема":"fuma.граф-JSON.2","числа":"целые64-без-дробей"}\n' "$operand"
         done | "$output/swift-compiler7/граф" "$output/operator-compiler7.fuma" графы | cmp - "$output/compiler5.codes"
+        if (( ${#diagnostic[@]} )); then
+            # Один и тот же начальный диск для двух независимых серий.
+            build_cycle_image расходы -DFUMA_DISK_POLICIES -DFUMA_SUB_IO "${advance_flags[@]}"
+            build_cycle_image память-цикла -DFUMA_DISK_POLICIES -DFUMA_SUB_IO -DFUMA_SUB_MEMORY "${advance_flags[@]}"
+            for profile_name in расходы память-цикла; do
+                cp "$output/meter-start.raw" "$output/meter.raw"
+                for phase in fix next reload; do
+                    case "$phase" in
+                        fix) counts='49 4 4 589 16'; expected="$output/meter-six.raw" ;;
+                        next) counts='43 2 2 571 9'; expected="$output/next-reference.raw" ;;
+                        reload) counts='23 0 0 295 0'; expected="$output/next-reference.raw" ;;
+                    esac
+                    report="$output/$profile_name-$phase.io"
+                    LC_ALL=C /usr/bin/time -l "$output/vz" --проверить-arm64 "$output/$profile_name.Image" "$output/meter.raw" --запись > "$report" 2> "$report.time"
+                    cmp "$expected" "$output/meter.raw"
+                    if [[ "$profile_name" == расходы ]]; then
+                        printf FUMIO1 | cmp - <(head -c 6 "$report")
+                        printf '%s\n' "$counts" | cmp - <(od -An -tu2 -j6 -N10 "$report" | awk 'NF {$1=$1;print}')
+                        printf 'FUMA:VZ:PSCI:OFF\n' | cmp - <(tail -c +17 "$report")
+                    elif [[ "$phase" == reload ]]; then
+                        check_memory_report "$report" '[73728,73728,73728,12288,528,11760]'
+                    else
+                        check_memory_report "$report" '[73728,73728,73728,24576,1056,23520]'
+                    fi
+                done
+            done
+            wc -c "$output/vz" "$output/правила-диска.Image" "$output/расходы.Image" "$output/память-цикла.Image" > "$output/cycle-sizes.txt"
+        fi
         for variant in prefix builder source conflict; do
             cp "$output/generate5.raw" "$output/continue6.raw"
             write_transform_page "$output/continue6.raw" "$output/fusion-seed.page" 1104

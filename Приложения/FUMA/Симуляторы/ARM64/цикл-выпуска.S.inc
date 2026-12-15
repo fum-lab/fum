@@ -3528,6 +3528,11 @@
     add x10, x10, :lo12:.LversionA
     adr x11, .LrootGrant
     ldr w11, [x11, #4]
+#ifdef FUMA_AUTO_ADVANCE
+    // Корневая выдача описывает один банк. Считаем все выданные банки.
+    ldr w12, .LbankCount
+    mul w11, w11, w12
+#endif
 #endif
     lsr w12, w11, #12
     strh w12, [x9, #6]
