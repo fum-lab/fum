@@ -1834,7 +1834,6 @@
     .incbin FUMA_RECOVERY
     .incbin FUMA_SLOTS
     .incbin FUMA_PERMIT
-    .zero 4096 - (. - .Lseed)
     .incbin FUMA_SPLIT
     .incbin FUMA_POLICY
     .incbin FUMA_REPAIR
@@ -1860,7 +1859,6 @@
 .Lslots: .space FUMA_SLOT_SIZE
 .Lpermit: .space FUMA_PERMIT_SIZE
 .LpermitEnd:
-    .space 4096 - (. - .LprogramFrame)
 .Lsplit: .space FUMA_SPLIT_SIZE
 .LsplitEnd:
 .Lpolicy: .space FUMA_POLICY_SIZE

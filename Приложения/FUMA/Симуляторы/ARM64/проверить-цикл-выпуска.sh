@@ -71,15 +71,19 @@ goal_size=$(wc -c < "$goal_graph" | tr -d ' ')
 cat "$copy_graph" "$goal_graph" > "$output/copy.seed"
 truncate -s 1536 "$output/copy.seed"
 seed_crc=$(gzip -cn < "$output/copy.seed" | tail -c8 | od -An -tu4 -N4 | tr -d '[:space:]')
-cat "$split" "$policy" "$repair" "$builder" "$selector" "$output/choice.bin" "$reserve" > "$output/delegation.page"
-[[ $(wc -c < "$output/delegation.page") -lt 4096 ]]
-truncate -s 4095 "$output/delegation.page"
-cp "$output/delegation.page" "$output/deep.page"
-printf '\020' >> "$output/deep.page"
-printf '\040' >> "$output/delegation.page"
-for page in "$output/deep.page" "$output/delegation.page"; do
-    [[ $(wc -c < "$page") -eq 4096 ]]
-done
+# Страницы разделены на диске, в памяти образуют один диапазон.
+pack_program() {
+    local frame="$output/program.frame"
+    cat "$graph" "$next" "$recover" "$slots" "$permit" "$split" "$policy" "$repair" "$builder" "$selector" "$output/choice.bin" "$reserve" > "$frame"
+    [[ $(wc -c < "$frame") -le 8191 ]] || return 1
+    truncate -s 8191 "$frame"
+    head -c 4096 "$frame" > "$output/program.page"
+    tail -c 4095 "$frame" > "$output/delegation.page"
+    cp "$output/delegation.page" "$output/deep.page"
+    printf '\020' >> "$output/deep.page"
+    printf '\040' >> "$output/delegation.page"
+    [[ $(wc -c < "$output/deep.page") -eq 4096 && $(wc -c < "$output/delegation.page") -eq 4096 ]]
+}
 reference_copy() {
     local chain=$1 generation=$2 sector
         sector=$((16+8*generation))
@@ -102,9 +106,7 @@ for expected in начало обрыв-начало обрыв-диск дис�
         slots="$output/занято.fuma"
     fi
     if [[ $expected == начало || $expected == отказ-начало ]]; then
-        cat "$graph" "$next" "$recover" "$slots" "$permit" > "$output/program.page"
-        [[ $(wc -c < "$output/program.page") -le 4096 ]]
-        truncate -s 4096 "$output/program.page"
+        pack_program
         deep_crc=$(cat "$output/program.page" "$output/deep.page" | gzip -cn | tail -c 8 | od -An -tu4 -N4 | tr -d '[:space:]')
         crc=$(cat "$output/program.page" "$output/delegation.page" | gzip -cn | tail -c 8 | od -An -tu4 -N4 | tr -d '[:space:]')
     fi
@@ -132,6 +134,8 @@ for expected in начало обрыв-начало обрыв-диск дис�
     elif [[ $expected == сумма12 ]]; then
         control=-DFUMA_CYCLE_EXPECTED=10
         extra+=(-DFUMA_WIDE_SUM)
+        sed 's/\["массив","переменная","вход"\],\["переменная","вход"\]/["переменная","вход"],["массив","переменная","вход"]/' "$next" > "$output/reversed.fuma"
+        if cmp -s "$next" "$output/reversed.fuma"; then exit 1; fi
     elif [[ $expected == глубина ]]; then
         control=-DFUMA_CYCLE_EXPECTED=10
         extra+=(-DFUMA_GROUP_16)
@@ -148,7 +152,9 @@ for expected in начало обрыв-начало обрыв-диск дис�
     fi
     # Восстанавливающий образ собирается без путей к графам.
     if [[ $expected != *диск ]]; then
-        extra+=("-DFUMA_POLICY=\"$policy\"" "-DFUMA_SPLIT=\"$split\"" "-DFUMA_CYCLE_GRAPH=\"$graph\"" "-DFUMA_NEXT_SUM=\"$next\"")
+        next_source="$next"
+        if [[ $expected == сумма12 ]]; then next_source="$output/reversed.fuma"; fi
+        extra+=("-DFUMA_POLICY=\"$policy\"" "-DFUMA_SPLIT=\"$split\"" "-DFUMA_CYCLE_GRAPH=\"$graph\"" "-DFUMA_NEXT_SUM=\"$next_source\"")
     fi
     if [[ $expected == запрет ]]; then
         extra+=("-DFUMA_PERMIT=\"$output/veto.fuma\"")
@@ -771,7 +777,10 @@ translate_sum() {
 }
 for ((n=0; n<4096; n++)); do printf '%d\n' "$n"; done |
     "$output/следующая-сумма/граф" "$repo/fuma/packages/обратная-связь/следующая-сумма.fuma" графы |
-    translate_sum > "$output/sums.actual"
+    tee "$output/sums.graphs" | translate_sum > "$output/sums.actual"
+sed -E 's/\["переменная","вход"\],([0-9]+)/\1,["переменная","вход"]/' "$output/sums.graphs" > "$output/reversed.graphs"
+[[ $(grep -c '"сложить",[0-9]' "$output/reversed.graphs") == 4096 ]]
+translate_sum < "$output/reversed.graphs" | cmp - "$output/sums.actual"
 for ((n=0; n<4096; n++)); do
     printf '[0,%d,%d,17,192,3,95,214]\n' "$(((n<<2)&255))" "$((n>>6))"
 done | cmp - "$output/sums.actual"
