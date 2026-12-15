@@ -657,6 +657,25 @@
     b.ne .LblockError
     adr x10, \status
     ldrb w0, [x10]
+#ifdef FUMA_GUEST_TIMING
+    // Имитируем IOERR только после настоящего успешного ответа на FLUSH.
+    cbnz w0, 7f
+    adr x11, .LrequestStatus
+    cmp x10, x11
+    b.ne 7f
+    adr x10, .Lrequest
+    ldr w11, [x10]
+    cmp w11, #4
+    b.ne 7f
+    adr x10, .LinputResponse
+    ldrb w11, [x10, #506]
+    cmp w11, #0xe4
+    b.ne 7f
+    mov w11, #0xe5
+    strb w11, [x10, #506]
+    mov w0, #1
+7:
+#endif
 #ifdef FUMA_SUB_IO
     cbz w0, .LcountCompleted
 #endif

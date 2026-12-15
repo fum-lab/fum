@@ -24,10 +24,10 @@ struct ПроверкаСнимков {
             exit(1)
         }
     }
-    enum ОтказДиска: String, CaseIterable { case запись, сбросСПарой, сбросБезПары }
+    enum ОтказДиска: String, CaseIterable { case запись, сбросСПарой, сбросБезПары, ошибкаОтветаСброса }
     static func проверитьОтказЗаписи(_ каталог: URL, _ ресурсы: URL, _ опыт: ОтказДиска) async throws {
         let диск = каталог.appendingPathComponent(опыт.rawValue + ".fumdisk")
-        let сохранено = опыт == .сбросСПарой
+        let сохранено = опыт == .сбросСПарой || опыт == .ошибкаОтветаСброса
         try ДискРедактора.создатьЕдиный(диск, основа: Data(contentsOf: ресурсы.appendingPathComponent("Resources/seed.raw")))
         let маски = OSAllocatedUnfairLock(initialState: [Data]())
         func сеанс(_ отказ: Bool, контроль: Bool = false) async throws {
@@ -56,7 +56,13 @@ struct ПроверкаСнимков {
                     }
                     guard var пакет = очередь.передатьСтраницу(группировать: false) else { return nil }
                     пакет[505] = 7
-                    if отказ { пакет[506] = опыт == .запись ? 0xe1 : 0xe2 }
+                    if отказ {
+                        switch опыт {
+                        case .запись: пакет[506] = 0xe1
+                        case .сбросСПарой, .сбросБезПары: пакет[506] = 0xe2
+                        case .ошибкаОтветаСброса: пакет[506] = 0xe4
+                        }
+                    }
                     return пакет
                 }
                 if отказ { return Data(count: 512) }

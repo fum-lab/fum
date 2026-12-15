@@ -1022,24 +1022,7 @@
 9:
 #endif
     bl .LwriteSnapshotRequest
-#ifdef FUMA_GUEST_TIMING
-    adr x10, .LinputResponse
-    ldrb w11, [x10, #506]
-    cmp w11, #0xe3
-    b.ne 8f
-    cbnz w0, .Lstop
-    b .Lfailure
-8:
-    cmp w11, #0xe1
-    b.ne 9f
-    cbz w0, .Lfailure
-    adr x10, .LrequestStatus
-    ldrb w11, [x10]
-    cmp w11, #1 // VIRTIO_BLK_S_IOERR
-    b.eq .Lstop
-9:
-#endif
-    cbnz w0, .Lfailure
+    cbnz w0, .LmediaWriteFailed
 #ifdef FUMA_GUEST_TIMING
     adr x10, .LinputResponse
     isb
@@ -1070,6 +1053,27 @@
     b .LmediaEditorPoll
 #else
     b .LcontinueWindowSession
+#endif
+#ifdef FUMA_MEDIA_EDITOR
+.LmediaWriteFailed:
+#ifdef FUMA_GUEST_TIMING
+    adr x10, .LinputResponse
+    ldrb w11, [x10, #506]
+    cmp w11, #0xe3
+    b.eq .Lstop
+    cmp w11, #0xe5
+    b.ne 8f
+    cmp w0, #1
+    b.eq .Lstop
+    b .Lfailure
+8:  cmp w11, #0xe1
+    b.ne .Lfailure
+    adr x10, .LrequestStatus
+    ldrb w11, [x10]
+    cmp w11, #1 // VIRTIO_BLK_S_IOERR
+    b.eq .Lstop
+#endif
+    b .Lfailure
 #endif
 
 .LfinishWindowSession:
