@@ -774,6 +774,57 @@ for expected in начало обрыв-начало обрыв-диск дис�
         }
         cp "$output/with-step-3.raw" "$output/upgrade-reference.raw"
         write_upgrade_reference "$output/short.fuma" "$output/upgrade-reference.raw"
+        # TRF1 хранит граф и длину под одной контрольной суммой.
+        build_cycle_image правило-с-диска "${transform_flags[@]}" -DFUMA_TRANSFORM_PAGE
+        if LC_ALL=C grep -aFq -f "$output/inline.fuma" "$output/правило-с-диска.Image"; then exit 1; fi
+        write_transform_page() {
+            local disk=$1 page=$2
+            dd if="$page" of="$disk" bs=512 seek=1024 count=7 conv=notrunc 2>/dev/null
+            dd if="$page" of="$disk" bs=512 skip=7 seek=1032 count=2 conv=notrunc 2>/dev/null
+        }
+        make_transform_page() {
+            local graph_file=$1 page=$2
+            [[ $(wc -c < "$graph_file") -le 4096 ]]
+            cp "$graph_file" "$page"
+            truncate -s 4096 "$page"
+            printf TRF1 >> "$page"
+            gzip -cn < "$graph_file" | tail -c4 >> "$page"
+            gzip -cn < "$page" > "$output/transform.gz"
+            tail -c8 "$output/transform.gz" | head -c4 >> "$page"
+            truncate -s 4608 "$page"
+        }
+        step_fixture '["переменная","вход"]' > "$output/identity.fuma"
+        make_transform_page "$output/inline.fuma" "$output/transform.page"
+        make_transform_page "$output/identity.fuma" "$output/identity.page"
+        for state in absent damaged identity valid; do
+            disk="$output/transform-$state.raw"
+            expected_disk="$output/transform-$state-reference.raw"
+            cp "$output/upgrade.raw" "$disk"
+            if [[ $state == valid ]]; then
+                cp "$output/upgrade-reference.raw" "$expected_disk"
+            else
+                cp "$output/with-step-3.raw" "$expected_disk"
+            fi
+            if [[ $state != absent ]]; then
+                page="$output/transform.page"
+                if [[ $state == identity ]]; then page="$output/identity.page"; fi
+                cp "$page" "$output/test-transform.page"
+                if [[ $state == damaged ]]; then
+                    printf X | dd of="$output/test-transform.page" bs=1 seek=4095 conv=notrunc 2>/dev/null
+                fi
+                write_transform_page "$disk" "$output/test-transform.page"
+                write_transform_page "$expected_disk" "$output/test-transform.page"
+            fi
+            "$output/vz" --проверить-arm64 "$output/правило-с-диска.Image" "$disk" --запись > "$output/transform-$state.out"
+            printf 'FUMA:VZ:PSCI:OFF\n' | cmp - "$output/transform-$state.out"
+            cmp "$disk" "$expected_disk"
+        done
+        cp "$output/transform-valid.raw" "$output/transform-restart.raw"
+        cp "$output/transform-valid-reference.raw" "$output/transform-restart-reference.raw"
+        dd if="$output/with-step.raw" of="$output/transform-restart-reference.raw" bs=512 seek=175 skip=175 count=9 conv=notrunc 2>/dev/null
+        "$output/vz" --проверить-arm64 "$output/правило-с-диска.Image" "$output/transform-restart.raw" --запись > "$output/transform-restart.out"
+        printf 'FUMA:VZ:PSCI:OFF\n' | cmp - "$output/transform-restart.out"
+        cmp "$output/transform-restart-reference.raw" "$output/transform-restart.raw"
         rename_step() { sed 's/"удаление"/"условие1"/g;s/"допуск"/"выбор1"/g;s/"замена"/"запас1"/g' "$1"; }
         rename_step "$output/canonical-step.fuma" > "$output/renamed.fuma"
         rename_step "$output/short.fuma" > "$output/renamed-short.fuma"

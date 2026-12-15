@@ -903,12 +903,46 @@
     b.ne .LapplyStep
 #ifdef FUMA_SUB_TRANSFORM
     // STP1 остаётся доступен для повтора. Окно чтения STP2 уже свободно.
+#ifdef FUMA_TRANSFORM_PAGE
+    // За парой продолжений размещается страница правила и сектор метаданных.
+    adrp x25, eval_buffer
+    add x25, x25, :lo12:eval_buffer
+    add x25, x25, #40960
+    mov x0, #1024
+    mov x1, x25
+    mov w2, #3584
+    bl .LreadWindow
+    mov x0, #1032
+    add x1, x25, #3584
+    mov w2, #1024
+    bl .LreadWindow
+    mov x0, x25
+    mov w1, #4104
+    bl .Lcrc32Bytes
+    ldr w9, [x25, #4104]
+    cmp w9, w0
+    b.ne .LrejectReduction
+    ldr w9, [x25, #4096]
+    movz w10, #0x5254
+    movk w10, #0x3146, lsl #16
+    cmp w9, w10
+    b.ne .LrejectReduction
+    ldr w1, [x25, #4100]
+    sub w9, w1, #2
+    cmp w9, #4094
+    b.hi .LrejectReduction
+    mov x0, x25
+    sub x2, x25, #32768
+    adr x9, .LstepHeader
+    ldr w3, [x9, #4]
+#else
     mov x2, x0
     mov x3, x1
-    add x6, x2, #12288
-    mov x7, #8192
     adr x0, .Ltransform
     ldr x1, =(.LtransformEnd - .Ltransform)
+#endif
+    add x6, x2, #12288
+    mov x7, #8192
     bl .LevaluateSized
     adr x9, .LstepHeader
     ldr w9, [x9, #4]
@@ -3623,8 +3657,10 @@
 #ifdef FUMA_SUB_TRANSFORM
 .balign 8
 .LtrialSize: .quad 0
+#ifndef FUMA_TRANSFORM_PAGE
 .Ltransform: .incbin FUMA_SUB_TRANSFORM
 .LtransformEnd:
+#endif
 #elif defined(FUMA_SUB_TRIAL)
 .LtrialStep: .incbin FUMA_SUB_TRIAL
 .LtrialStepEnd:
