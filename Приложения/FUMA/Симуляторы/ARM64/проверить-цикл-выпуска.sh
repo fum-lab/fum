@@ -40,6 +40,7 @@ xcrun swiftc ${diagnostic[@]+"${diagnostic[@]}"} -parse-as-library -swift-versio
     "$source_dir/../VZ/Машина.swift" -o "$output/vz"
 codesign --sign - --entitlements "$source_dir/../vz.plist" "$output/vz"
 next="$(dirname "$graph")/следующая-сумма.fuma"
+optimizer="$(dirname "$graph")/упростить-поле-транслятора.fuma"
 recover="$(dirname "$graph")/восстановить-публикацию.fuma"
 slots="$(dirname "$graph")/сектор-кода.fuma"
 permit="$(dirname "$graph")/допуск-страницы.fuma"
@@ -54,7 +55,7 @@ copy_graph="$(dirname "$graph")/следующая-копия.fuma"
 goal_graph="$(dirname "$graph")/цель-копирования.fuma"
 choice="$(dirname "$graph")/принять-выбор-сектора.fuma"
 reserve="$(dirname "$graph")/резерв-выпуска.fuma"
-for name in graph next recover slots permit split policy repair builder selector copy_graph goal_graph choice reserve; do
+for name in graph optimizer next recover slots permit split policy repair builder selector copy_graph goal_graph choice reserve; do
     plutil -extract шаги.0.аргументы.граф json -o "$output/$name.fuma" "${!name}"
     printf -v "$name" '%s' "$output/$name.fuma"
 done
@@ -100,7 +101,7 @@ reference_copy() {
             gzip -cn < "$output/header" | tail -c8 | head -c4
         } | dd of="$chain" bs=512 seek="$((32+generation))" conv=notrunc 2>/dev/null
 }
-for expected in начало обрыв-начало обрыв-диск диск перенос-диск шаг-начало отказ1-начало отказ2-начало отказ4-начало отказ8-начало отказ16-начало отказ32-начало авто-начало группы-начало отказ-начало отказ-диск резерв-диск исправление-диск пропуск запрет глубина сумма12 10 11 расхождение; do
+for expected in начало обрыв-начало обрыв-диск диск перенос-диск шаг-начало отказ1-начало отказ2-начало отказ4-начало отказ8-начало отказ16-начало отказ32-начало авто-начало группы-начало отказ-начало отказ-диск резерв-диск исправление-диск пропуск запрет глубина сумма12 регрессия12 10 11 расхождение; do
     if [[ $expected == отказ-начало ]]; then
         sed 's/0,1,16,17/0,0,16,17/' "$slots" > "$output/занято.fuma"
         slots="$output/занято.fuma"
@@ -131,9 +132,14 @@ for expected in начало обрыв-начало обрыв-диск дис�
         if [[ $expected == отказ-диск ]]; then extra+=(-DFUMA_EXPECT_OCCUPIED); fi
         control=-DFUMA_CYCLE_EXPECTED=10
         extra+=(${diagnostic[@]+"${diagnostic[@]}"} -DFUMA_CYCLE_DISK -DFUMA_BLK_FLUSH_REQUIRED)
+    elif [[ $expected == регрессия12 ]]; then
+        control=-DFUMA_CYCLE_EXPECTED=10
+        sed 's/,63\]/,62]/' "$optimizer" > "$output/bad-mask.fuma"
+        if cmp -s "$optimizer" "$output/bad-mask.fuma"; then exit 1; fi
+        extra+=(-DFUMA_WIDE_SUM -DFUMA_EXPECT_REJECTION "-DFUMA_OPTIMIZER=\"$output/bad-mask.fuma\"")
     elif [[ $expected == сумма12 ]]; then
         control=-DFUMA_CYCLE_EXPECTED=10
-        extra+=(-DFUMA_WIDE_SUM)
+        extra+=(-DFUMA_WIDE_SUM "-DFUMA_OPTIMIZER=\"$optimizer\"")
     elif [[ $expected == глубина ]]; then
         control=-DFUMA_CYCLE_EXPECTED=10
         extra+=(-DFUMA_GROUP_16)
@@ -746,8 +752,8 @@ for expected in начало обрыв-начало обрыв-диск дис�
         printf 'FUMA:VZ:PSCI:OFF\n' | cmp - "$output/$expected.out"
         echo 'Проверены заявки 63 и 67 страниц, отказ 64 из 63 и вложенное разделение на 31 и 32'
         echo 'Отклонены смещения −4096, 270336, 4294967296, 8, пропуск страницы и выходы в обе соседние области'
-    elif [[ $expected == 10 || $expected == глубина || $expected == сумма12 ]]; then
-        if [[ $expected == сумма12 ]]; then echo 'Цепочка ADD от 0 до 4095 с шагом 65'; fi
+    elif [[ $expected == 10 || $expected == глубина || $expected == регрессия12 || $expected == сумма12 ]]; then
+        if [[ $expected == сумма12 ]]; then echo 'Сокращённый в госте транслятор, цепочка ADD от 0 до 4095 с шагом 65'; fi
         if [[ $expected == глубина ]]; then echo "Проверка четырёх групп по 16 страниц"; fi
         [[ $status == 0 ]]
         printf 'FUMA:VZ:PSCI:OFF\n' | cmp - "$output/$expected.out"
@@ -760,10 +766,13 @@ for expected in начало обрыв-начало обрыв-диск дис�
 done
 
 # Полный граф суммы служит входом транслятора у обоих исполнителей.
+compile_graph() {
+    bash "$repo/Приложения/FUMA/Операторы/Лингвистика/Транслитерация-строки/скомпилировать.sh" \
+        "$output/modules/debug" "$output/$1" "$2" "$repo/Приложения/FUMA/Привязки/libtorrent/СверкаГрафа.swift"
+}
 for operator in следующая-сумма выпустить-сумму-arm64; do
     definition="$repo/fuma/packages/обратная-связь/$operator.fuma"
-    bash "$repo/Приложения/FUMA/Операторы/Лингвистика/Транслитерация-строки/скомпилировать.sh" \
-        "$output/modules/debug" "$output/$operator" "$definition" "$repo/Приложения/FUMA/Привязки/libtorrent/СверкаГрафа.swift"
+    compile_graph "$operator" "$definition"
 done
 sum_graph() {
     printf '%s\n' "$1" | "$output/следующая-сумма/граф" "$repo/fuma/packages/обратная-связь/следующая-сумма.fuma" граф
@@ -795,3 +804,20 @@ if translate_sum < "$output/wrong-schema.fuma" > "$output/wrong-schema.out" 2> "
 [[ ! -s "$output/wrong-schema.out" ]]
 grep -q 'диапазон-JSON' "$output/wrong-schema.err"
 echo 'Сверены 4096 пар графов суммы и инструкции ARM64, чужая схема отклонена'
+# Проверяем ту же специализацию независимо от гостевой загрузки.
+definition="$repo/fuma/packages/обратная-связь"
+optimizer_definition="$definition/упростить-поле-транслятора.fuma"
+compile_graph optimizer "$optimizer_definition"
+optimize() {
+    "$output/optimizer/граф" "$optimizer_definition" граф
+}
+optimize < "$graph" > "$output/compact.json"
+[[ $(wc -c < "$output/compact.json") -lt $(wc -c < "$graph") ]]
+optimize < "$output/compact.json" | cmp - "$output/compact.json"
+plutil -replace шаги.0.аргументы.граф -json "$(cat "$output/compact.json")" -o "$output/compact.plist" "$definition/выпустить-сумму-arm64.fuma"
+plutil -convert json -o "$output/compact.fuma" "$output/compact.plist"
+compile_graph compact "$output/compact.fuma"
+for programs in sums reversed; do
+    "$output/compact/граф" "$output/compact.fuma" пакет < "$output/$programs.graphs" | cmp - "$output/sums.actual"
+done
+echo 'Сокращённый транслятор повторно не изменился, обе формы совпали с эталоном ARM64'

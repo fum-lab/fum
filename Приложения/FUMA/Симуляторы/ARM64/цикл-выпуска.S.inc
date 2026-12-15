@@ -472,6 +472,24 @@
     b 1b
 3:
 #endif
+#ifdef FUMA_OPTIMIZER
+    // Отдельный буфер сохраняет исходную программу и кандидата до конца опыта.
+    adrp x0, .Loptimizer
+    add x0, x0, :lo12:.Loptimizer
+    mov x1, #(.LoptimizerEnd - .Loptimizer)
+    adrp x2, .Ltranslator
+    add x2, x2, :lo12:.Ltranslator
+    mov x3, #(.LtranslatorEnd - .Ltranslator)
+    adrp x6, .Lcompact
+    add x6, x6, :lo12:.Lcompact
+    mov x7, #(.LtranslatorEnd - .Ltranslator)
+    bl .LevaluateSized
+    cbz x0, .Lfailure
+    cmp x0, #(.LtranslatorEnd - .Ltranslator)
+    b.hs .Lfailure
+    adrp x9, .LcompactSize
+    str x0, [x9, :lo12:.LcompactSize]
+#endif
     // До выдачи адреса отвергаем недопустимую константу.
     mov w8, #4096
     bl .LbuildSum
@@ -752,6 +770,15 @@
     cmp w0, w9
     b.ne .Lfailure
     cbnz w24, .LreplayVersion
+#ifdef FUMA_OPTIMIZER
+    adrp x9, .LrejectedSize
+    ldr x9, [x9, :lo12:.LrejectedSize]
+#ifdef FUMA_EXPECT_REJECTION
+    cbz x9, .Lfailure
+#else
+    cbnz x9, .Lfailure
+#endif
+#endif
     ldr x9, [x19]
     cmp x9, x22
     b.ne .Lfailure
@@ -1424,9 +1451,19 @@
 // В eval_buffer: код JSON с 512, выражение с 2048, перед ним заголовок
 // графа эталонного исполнения, за ним отдельный буфер ответа интерпретатора.
 .Ltranslate:
+#ifdef FUMA_OPTIMIZER
+    adrp x0, .Lcompact
+    add x0, x0, :lo12:.Lcompact
+    adrp x1, .LcompactSize
+    ldr x1, [x1, :lo12:.LcompactSize]
+    adrp x9, .LrejectedSize
+    ldr x9, [x9, :lo12:.LrejectedSize]
+    cbz x9, 1f
+#endif
     adrp x0, .Ltranslator
     add x0, x0, :lo12:.Ltranslator
     mov x1, #(.LtranslatorEnd - .Ltranslator)
+1:
     adrp x6, eval_buffer
     add x6, x6, :lo12:eval_buffer
     add x6, x6, #512
@@ -1436,10 +1473,11 @@
     add x6, x6, :lo12:eval_buffer
     add x6, x6, #2048
 .Levaluate:
+    mov x7, #512
+.LevaluateSized:
     adrp x4, workspace
     add x4, x4, :lo12:workspace
     mov x5, #(1 << 20)
-    mov x7, #512
     b fuma_guest_evaluate
 
 .Lcompare:
@@ -1572,6 +1610,21 @@
     mov x23, x30
 #endif
 .LcheckCode:
+#ifdef FUMA_OPTIMIZER
+    ubfx x8, x3, #10, #12
+    cmp x8, x21
+    b.eq 1f
+    // Отказ дописываем отдельно. До публикации повторяем выпуск исходным графом.
+    adrp x9, .LrejectedSize
+    ldr x10, [x9, :lo12:.LrejectedSize]
+    cbnz x10, .Lfailure
+    adrp x10, .LcompactSize
+    ldr x10, [x10, :lo12:.LcompactSize]
+    str x10, [x9, :lo12:.LrejectedSize]
+    mov x30, x23
+    b .LpublishVersion
+1:
+#endif
     // Разрешены только ADD W0,W0,#imm12 без сдвига и RET.
     mov x8, x3
     bfc x8, #10, #12
@@ -1871,6 +1924,11 @@
     .space 8191 - (. - .LprogramFrame)
 .LgroupSize: .space 1
 #else
+#ifdef FUMA_OPTIMIZER
+.Loptimizer:
+    .incbin FUMA_OPTIMIZER
+.LoptimizerEnd:
+#endif
 .Ltranslator:
     .incbin FUMA_CYCLE_GRAPH
 .LtranslatorEnd:
@@ -1895,6 +1953,12 @@
 #endif
 .section .bss.probe, "aw", %nobits
 .balign 8
+#ifdef FUMA_OPTIMIZER
+.LrejectedSize: .space 8
+.LcompactSize: .space 8
+.Lcompact: .space .LtranslatorEnd - .Ltranslator
+.balign 8
+#endif
 .LinitialGrant: .space 8
 .LchainGrant: .space 8
 .LgenerationGrants: .space 65 * 16
