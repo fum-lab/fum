@@ -63,7 +63,8 @@ subgraph="$(dirname "$graph")/вывести-вычитание-arm64.fuma"
 subnext="$(dirname "$graph")/следующая-разность.fuma"
 subdecision="$(dirname "$graph")/восстановить-вычитание.fuma"
 subsector="$(dirname "$graph")/сектор-поколения.fuma"
-for name in graph subsector subdecision subgraph subnext derive_rule page_check choice_check optimizer next recover slots permit split policy repair builder selector copy_graph goal_graph choice reserve; do
+substep="$(dirname "$graph")/сократить-вычитание.fuma"
+for name in graph substep subsector subdecision subgraph subnext derive_rule page_check choice_check optimizer next recover slots permit split policy repair builder selector copy_graph goal_graph choice reserve; do
     plutil -extract шаги.0.аргументы.граф json -o "$output/$name.fuma" "${!name}"
     printf -v "$name" '%s' "$output/$name.fuma"
 done
@@ -306,13 +307,22 @@ for expected in начало обрыв-начало обрыв-диск дис�
             printf 'FUMA:VZ:PSCI:OFF\n' | cmp - "$output/sub-resume.out"
             cmp "$selected" "$partial"
         done
+        build_cycle_image развитие "-DFUMA_SUB_EVOLVE=\"$optimizer\"" "-DFUMA_SUB_STEP=\"$substep\""
         extended="$output/extended.raw"
         cp "$inherited" "$extended"
         cp "$output/inherited.json" "$output/next-sub.json"
         previous=143
-        for binding in слева аргумент; do
+        cp "$output/выбор-диск.raw" "$chain"
+        for reference in "$selected" "$inherited"; do
+            "$output/vz" --проверить-arm64 "$output/развитие.Image" "$chain" --запись > "$output/start-step.out"
+            printf 'FUMA:VZ:PSCI:OFF\n' | cmp - "$output/start-step.out"
+            cmp "$reference" "$chain"
+        done
+        compile_graph sub-step "$definition/сократить-вычитание.fuma"
+        for generation in 3 4; do
             sector=$((previous+16))
-            sed "s/\"$binding\"/\"v$sector\"/g" "$output/next-sub.json" > "$output/shorter.json"
+            "$output/sub-step/граф" "$definition/сократить-вычитание.fuma" граф < "$output/next-sub.json" > "$output/shorter.json"
+            cp "$output/shorter.json" "$output/sub-$generation.json"
             test "$(wc -c < "$output/shorter.json")" -lt "$(wc -c < "$output/next-sub.json")"
             mv "$output/shorter.json" "$output/next-sub.json"
             cp "$output/next-sub.json" "$output/next.page"
@@ -329,8 +339,13 @@ for expected in начало обрыв-начало обрыв-диск дис�
                 cat "$output/next.page"
             } | dd of="$extended" bs=512 seek="$sector" conv=notrunc 2>/dev/null
             previous=$sector
+            "$output/vz" --проверить-arm64 "$output/развитие.Image" "$chain" --запись > "$output/step-$generation.out"
+            printf 'FUMA:VZ:PSCI:OFF\n' | cmp - "$output/step-$generation.out"
+            cmp "$extended" "$chain"
         done
-        cp "$extended" "$chain"
+        "$output/vz" --проверить-arm64 "$output/развитие.Image" "$chain" --запись > "$output/stable.out"
+        printf 'FUMA:VZ:PSCI:OFF\n' | cmp - "$output/stable.out"
+        cmp "$extended" "$chain"
         "$output/vz" --проверить-arm64 "$output/цикл-разности.Image" "$chain" --запись > "$output/chain-4.out"
         printf 'FUMA:VZ:PSCI:OFF\n' | cmp - "$output/chain-4.out"
         cmp "$extended" "$chain"
@@ -1255,7 +1270,7 @@ compile_graph difference "$definition/следующая-разность.fuma"
 
 optimize < "$output/sub.json" > "$output/sub-compact.json"
 cmp "$output/sub-compact.json" "$output/inherited.json"
-for variant in sub sub-compact; do
+for variant in sub sub-compact sub-3 sub-4; do
     plutil -replace шаги.0.аргументы.граф -json "$(cat "$output/$variant.json")" -o "$output/$variant.plist" "$definition/выпустить-сумму-arm64.fuma"
     plutil -convert json -o "$output/$variant.fuma" "$output/$variant.plist"
     compile_graph "$variant" "$output/$variant.fuma"
@@ -1269,7 +1284,9 @@ for ((n=0; n<4096; n++)); do printf '%d\n' "$n"; done |
 for ((n=0; n<4096; n++)); do
     printf '[0,%d,%d,81,192,3,95,214]\n' "$(((n<<2)&255))" "$((n>>6))"
 done | cmp - "$output/sub.actual"
-"$output/sub-compact/граф" "$output/sub-compact.fuma" пакет < "$output/differences.graphs" | cmp - "$output/sub.actual"
+for variant in sub-compact sub-3 sub-4; do
+    "$output/$variant/граф" "$output/$variant.fuma" пакет < "$output/differences.graphs" | cmp - "$output/sub.actual"
+done
 for input in sums reversed; do
     head -1 "$output/$input.graphs" > "$output/invalid-sub"
     if [[ $input == reversed ]]; then

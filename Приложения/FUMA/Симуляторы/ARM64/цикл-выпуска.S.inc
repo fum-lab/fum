@@ -561,7 +561,8 @@
 #else
 #ifdef FUMA_SUB_DISK
     // Последний байт записи отличает публикацию от оборванного префикса.
-    mov w8, #1
+    mov x24, #1
+    mov w8, w24
     bl .LsubSector
     mov x19, x0
 #ifdef FUMA_NO_REOPTIMIZE
@@ -676,6 +677,11 @@
     adr x10, .Lsector
     sub x10, x19, x10
     lsr x10, x10, #9
+#ifdef FUMA_SUB_CHILD
+    // При потоковом чтении адрес окна отличается от сектора публикации.
+    cmp x24, #3
+    csel x10, x26, x10, hs
+#endif
     stp x10, x20, [x9]
     mov x14, x19
     mov x15, x22
@@ -849,15 +855,58 @@
     ldr x10, [x19, x9]
     cbnz x10, 2f
     cbnz x9, 1b
+#ifdef FUMA_SUB_STEP
+    mov w23, #0
+    b 3f
+#else
     b .LnewChoice
+#endif
 2:  mov w23, #2
-    bl .LselectSub
+3:  bl .LselectSub
     ldr x10, [x22, #4]
     str x10, [x22, #32]
     mov w10, #78
     strb w10, [x22, #3]
     str w24, [x22, #12]
+#ifdef FUMA_SUB_STEP
+    cmp w0, #2
+    b.eq .LloadChild
+    adr x0, .LsubStep
+    mov x1, #(.LsubStepEnd - .LsubStep)
+    mov x2, x20
+    mov x3, x21
+    adrp x6, eval_buffer
+    add x6, x6, :lo12:eval_buffer
+    add x6, x6, #4096
+    mov x7, #4096
+    bl .LevaluateSized
+    cmp x0, #1
+    b.ls .Lfailure
+    cmp x0, x21
+    b.hi .Lfailure
+    adrp x1, eval_buffer
+    add x1, x1, :lo12:eval_buffer
+    add x1, x1, #4096
+    b.lo 4f
+    // Равная длина ещё не доказывает неподвижную точку.
+    mov x0, x20
+    mov x2, x21
+    bl memcmp
+    cbnz w0, .Lfailure
+    b .LnewChoice
+4:  mov x21, x0
+    mov x2, x0
+    mov x0, x20
+    bl memcpy
+    mov x9, x21
+5:  strb wzr, [x20, x9]
+    add x9, x9, #1
+    cmp x9, #4096
+    b.lo 5b
+    b .LvalidateSub
+#else
     b .LloadChild
+#endif
 
 .LstreamSector:
     cmp w0, #(2048 - 9)
@@ -2633,6 +2682,10 @@
 
 .section .rodata.cases, "a"
 #ifdef FUMA_SUB_EVOLVE
+#ifdef FUMA_SUB_STEP
+.LsubStep: .incbin FUMA_SUB_STEP
+.LsubStepEnd:
+#endif
 .LsubOptimizer:
     .incbin FUMA_SUB_EVOLVE
 .LsubOptimizerEnd:
