@@ -1352,6 +1352,14 @@
     adrp x26, .LinitialGrant
     add x26, x26, :lo12:.LinitialGrant
     mov w24, wzr
+#ifdef FUMA_SUB_DIRECT
+    // Две начальные страницы и одна страница для всей цепочки.
+    mov w8, #1
+    bl .Ldelegate
+    cmp w0, #2
+    b.ne .Lfailure
+    mov x25, x26
+#else
 .LplanGrant:
     adrp x8, .LgroupSize
     ldrb w8, [x8, :lo12:.LgroupSize]
@@ -1421,6 +1429,7 @@
     b.ne .Lfailure
 #endif
     sub x25, x26, #16
+#endif
 #ifdef FUMA_SKIP_PAGE
     // Один контрольный образ проверяет обе границы и внутреннее смещение.
     sub x20, x19, #4096
@@ -1496,6 +1505,7 @@
     blr x19
     cmp w0, #9
     b.ne .Lfailure
+#ifndef FUMA_SUB_DIRECT
     adrp x9, .LgroupSize
     ldrb w9, [x9, :lo12:.LgroupSize]
     cmp w9, #16
@@ -1509,6 +1519,7 @@
     cmp w10, #50, lsl #12
     b.ne .Lfailure
 1:
+#endif
     // Предыдущая функция на единице определяет программу следующей страницы.
     adrp x25, .LchainGrant
     add x25, x25, :lo12:.LchainGrant
@@ -1566,7 +1577,19 @@
     b.eq .LreplayVersion
 #endif
 .LnextVersion:
+#ifdef FUMA_SUB_DIRECT
+    cmp w24, #64
+    b.hs .Lfailure
+    add x10, x19, #8192
+    lsl x12, x24, #3
+    bl .LplacePacked
+    sub x0, x0, #8
+    cmp x0, x12
+    b.ne .Lfailure
+    add x20, x10, x0
+#else
     bl .LselectGrant
+#endif
 #ifdef FUMA_WIDE_SUM
     add w9, w24, w24, lsl #6
     cmp w21, w9
@@ -1609,7 +1632,11 @@
     blr x20
     mov w21, w0
     add w24, w24, #1
+#ifdef FUMA_SUB_DIRECT
+    add x20, x20, #8
+#else
     add x20, x20, #4096
+#endif
 #if defined(FUMA_CYCLE_DISK) && !defined(FUMA_TRANSLATOR_RECORD) && !defined(FUMA_SUB_DISK)
     cmp w24, #32
     b.eq .LsaveCode
@@ -1624,8 +1651,18 @@
 #endif
     b.ne .Lfailure
     // Обратный обход проверяет доступность старых версий.
+#ifdef FUMA_SUB_DIRECT
+    add x10, x19, #8192
+    mov x12, #504
+    bl .LplacePacked
+    cbnz x0, .Lfailure
+#endif
 .LreplayVersion:
+#ifdef FUMA_SUB_DIRECT
+    sub x20, x20, #8
+#else
     sub x20, x20, #4096
+#endif
     sub w24, w24, #1
 #ifdef FUMA_WIDE_SUM
     add w21, w24, w24, lsl #6
@@ -1775,7 +1812,7 @@
 #ifdef FUMA_SUB_MEMORY
 .LmeasureCode:
     adr x9, .LmemoryReport
-#ifdef FUMA_SUB_PACKED
+#if defined(FUMA_SUB_PACKED) && !defined(FUMA_SUB_DIRECT)
     str x30, [sp, #-16]!
     // Отдельная страница принадлежит только этой пробе. До публикации
     // собираем 64 проверенные пары SUB/RET, сохраняя исходные страницы.
@@ -2880,7 +2917,26 @@
 #else
     b.ne .Lfailure
 #endif
+#ifdef FUMA_SUB_DIRECT
+    adrp x9, .LchainGrant
+    add x9, x9, :lo12:.LchainGrant
+    cmp x25, x9
+    b.ne 1f
+    // Сверяем адрес с выданной областью перед единственной записью.
+    ldp w9, w10, [x25]
+    sub x11, x20, x19
+    cmp x11, x10
+    b.hs .Lfailure
+    add x9, x9, x24, lsl #3
+    cmp x11, x9
+    b.ne .Lfailure
+    ldr x0, [x20]
+    cbnz x0, .Lfailure
+    b 2f
+1:
+#endif
     bl .LvalidateDestination
+2:
 #ifdef FUMA_SKIP_PAGE
     cmp w0, #3
     b.ne .Lfailure
@@ -3268,9 +3324,13 @@
 .LgenerationGrants: .space 65 * 16
 .balign 4096
 .LversionA:
+#ifdef FUMA_SUB_DIRECT
+    .space 3 * 4096
+#else
     .space 66 * 4096
+#endif
 .LversionsEnd:
-#ifdef FUMA_SUB_PACKED
+#if defined(FUMA_SUB_PACKED) && !defined(FUMA_SUB_DIRECT)
 .LpackedCode: .space 4096
 #endif
 .text

@@ -564,12 +564,16 @@ for expected in начало обрыв-начало обрыв-диск дис�
             check_place '[-1,1]' 0
             check_place '[0,0]' 0
             check_place '[1,2]' 0
-            for layout in pages packed; do
+            for layout in pages packed direct; do
                 packing=()
                 volumes='[270336,270336,270336,270336,528,269808]'
-                if [[ $layout == packed ]]; then
+                if [[ $layout != pages ]]; then
                     packing=("-DFUMA_SUB_PACKED=\"$output/placement.fuma\"")
                     volumes='[4096,4096,4096,4096,512,3584]'
+                    if [[ $layout == direct ]]; then
+                        packing+=(-DFUMA_SUB_DIRECT)
+                        volumes='[12288,12288,12288,12288,528,11760]'
+                    fi
                 fi
                 build_cycle_image память-$layout ${packing[@]+"${packing[@]}"} -DFUMA_SUB_IO -DFUMA_SUB_MEMORY "-DFUMA_SUB_EVOLVE=\"$optimizer\"" "-DFUMA_SUB_STEP=\"$output/add-step.fuma\""
                 cp "$inherited" "$output/memory.raw"
