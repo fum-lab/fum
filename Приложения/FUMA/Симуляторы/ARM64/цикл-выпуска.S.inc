@@ -719,6 +719,24 @@
 #endif
     adrp x9, .LcompactSize
     str x0, [x9, :lo12:.LcompactSize]
+#ifdef FUMA_SUB_EVOLVE
+    // Исходная страница остаётся доступной для отката.
+    adr x0, .LsubOptimizer
+    mov x1, #(.LsubOptimizerEnd - .LsubOptimizer)
+    adrp x2, .Lcompact
+    add x2, x2, :lo12:.Lcompact
+    mov x3, x21
+    adrp x6, .LsubCandidate
+    add x6, x6, :lo12:.LsubCandidate
+    mov x7, x21
+    bl .LevaluateSized
+    cmp x0, #1
+    b.ls .Lfailure
+    cmp x0, x21
+    b.hs .Lfailure
+    adrp x9, .LsubCandidateSize
+    str x0, [x9, :lo12:.LsubCandidateSize]
+#endif
 #ifdef FUMA_TRANSLATOR_RECORD
 .LcheckPublication:
     // Корень 64 версий уже проверен вместе с программой и каталогом.
@@ -2015,7 +2033,16 @@
     ldr x1, [x1, :lo12:.LcompactSize]
     adrp x9, .Lrejected
     ldr x9, [x9, :lo12:.Lrejected]
+#ifdef FUMA_SUB_EVOLVE
+    cbnz x9, 1f
+    adrp x0, .LsubCandidate
+    add x0, x0, :lo12:.LsubCandidate
+    adrp x1, .LsubCandidateSize
+    ldr x1, [x1, :lo12:.LsubCandidateSize]
+    b 1f
+#else
     cbz x9, 1f
+#endif
 #endif
     adrp x0, .Ltranslator
     add x0, x0, :lo12:.Ltranslator
@@ -2441,6 +2468,11 @@
 .balign 4
 
 .section .rodata.cases, "a"
+#ifdef FUMA_SUB_EVOLVE
+.LsubOptimizer:
+    .incbin FUMA_SUB_EVOLVE
+.LsubOptimizerEnd:
+#endif
 .LrangeError:
     .ascii "диапазон-JSON"
 .LerrorEnd:
@@ -2549,6 +2581,10 @@
 #if defined(FUMA_OPTIMIZER) || defined(FUMA_TRANSLATOR_RECORD)
 .Lrejected: .space 8
 .LcompactSize: .space 8
+#ifdef FUMA_SUB_EVOLVE
+.LsubCandidateSize: .space 8
+.LsubCandidate: .space 4096
+#endif
 #if defined(FUMA_TRANSLATOR_RECORD) || defined(FUMA_SUB_DISK)
     .if FUMA_TRANSLATOR_SIZE > 4096
     .error "Граф транслятора превышает страницу"

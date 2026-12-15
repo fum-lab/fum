@@ -237,7 +237,9 @@ for expected in начало обрыв-начало обрыв-диск дис�
         } > "$output/sub.record"
         dd if="$output/sub.record" of="$output/expected-sub.raw" bs=512 seek=127 conv=notrunc 2>/dev/null
         build_cycle_image восстановить-разность -DFUMA_NO_REOPTIMIZE
-        for profile in разность-диск восстановить-разность; do
+        build_cycle_image улучшить-разность -DFUMA_NO_REOPTIMIZE "-DFUMA_SUB_EVOLVE=\"$optimizer\""
+        build_cycle_image отклонить-разность -DFUMA_NO_REOPTIMIZE -DFUMA_EXPECT_REJECTION "-DFUMA_SUB_EVOLVE=\"$output/bad-mask.fuma\""
+        for profile in разность-диск восстановить-разность улучшить-разность отклонить-разность; do
             "$output/vz" --проверить-arm64 "$output/$profile.Image" "$selected" --запись > "$output/$profile.out"
             printf 'FUMA:VZ:PSCI:OFF\n' | cmp - "$output/$profile.out"
             cmp "$output/expected-sub.raw" "$selected"
@@ -1144,9 +1146,12 @@ echo 'Сверены 64 сочетания признаков записи вы�
 # Из того же графа ADD получаем транслятор x − k.
 compile_graph difference "$definition/следующая-разность.fuma"
 
-plutil -replace шаги.0.аргументы.граф -json "$(cat "$output/sub.json")" -o "$output/sub.plist" "$definition/выпустить-сумму-arm64.fuma"
-plutil -convert json -o "$output/sub.fuma" "$output/sub.plist"
-compile_graph sub "$output/sub.fuma"
+optimize < "$output/sub.json" > "$output/sub-compact.json"
+for variant in sub sub-compact; do
+    plutil -replace шаги.0.аргументы.граф -json "$(cat "$output/$variant.json")" -o "$output/$variant.plist" "$definition/выпустить-сумму-arm64.fuma"
+    plutil -convert json -o "$output/$variant.fuma" "$output/$variant.plist"
+    compile_graph "$variant" "$output/$variant.fuma"
+done
 translate_difference() {
     "$output/sub/граф" "$output/sub.fuma" пакет
 }
@@ -1156,6 +1161,7 @@ for ((n=0; n<4096; n++)); do printf '%d\n' "$n"; done |
 for ((n=0; n<4096; n++)); do
     printf '[0,%d,%d,81,192,3,95,214]\n' "$(((n<<2)&255))" "$((n>>6))"
 done | cmp - "$output/sub.actual"
+"$output/sub-compact/граф" "$output/sub-compact.fuma" пакет < "$output/differences.graphs" | cmp - "$output/sub.actual"
 for input in sums reversed; do
     head -1 "$output/$input.graphs" > "$output/invalid-sub"
     if [[ $input == reversed ]]; then
