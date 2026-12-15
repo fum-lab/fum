@@ -599,15 +599,24 @@ for expected in начало обрыв-начало обрыв-диск дис�
             printf '}'
         } > "$output/wrong-op.fuma"
         grep -Fq ',49]' "$output/wrong-op.fuma"
-        build_cycle_image отказ-шага "-DFUMA_SUB_EVOLVE=\"$optimizer\"" "-DFUMA_SUB_STEP=\"$output/wrong-op.fuma\""
-        cp "$inherited" "$output/rejected-step.raw"
-        "$output/vz" --проверить-arm64 "$output/отказ-шага.Image" "$output/rejected-step.raw" --запись > "$output/rejected-step.out"
-        if (( ${#diagnostic[@]} )); then
-            printf 'FUMA:CHOICE:028\nFUMA:VZ:PSCI:OFF\n' | cmp - "$output/rejected-step.out"
-        else
-            printf 'FUMA:VZ:PSCI:OFF\n' | cmp - "$output/rejected-step.out"
-        fi
-        cmp "$inherited" "$output/rejected-step.raw"
+        # На операндах 65k для k от 0 до 63 делители 64 и 65 неразличимы.
+        sed 's/,49\]/,81]/;s/,64\]/,65]/' "$output/wrong-op.fuma" > "$output/wrong-high.fuma"
+        grep -Fq ',65]' "$output/wrong-high.fuma"
+        # Ошибка ровно на 2049 невидима и на границах поля.
+        # Сокращаем имя, чтобы кандидат с условием был короче родителя.
+        sed 's/,65\],"имя":"верх"/,["массив","если",["массив","равно",["массив","переменная","аргумент"],2049],65,64]],"имя":"верх"/;s/"аргумент"/"a"/g' "$output/wrong-high.fuma" > "$output/wrong-inner.fuma"
+        grep -Fq ',2049],65,64]' "$output/wrong-inner.fuma"
+        for fault in wrong-op wrong-high wrong-inner; do
+            build_cycle_image отказ-шага "-DFUMA_SUB_EVOLVE=\"$optimizer\"" "-DFUMA_SUB_STEP=\"$output/$fault.fuma\""
+            cp "$inherited" "$output/rejected-step.raw"
+            "$output/vz" --проверить-arm64 "$output/отказ-шага.Image" "$output/rejected-step.raw" --запись > "$output/rejected-step.out"
+            if (( ${#diagnostic[@]} )); then
+                printf 'FUMA:CHOICE:028\nFUMA:VZ:PSCI:OFF\n' | cmp - "$output/rejected-step.out"
+            else
+                printf 'FUMA:VZ:PSCI:OFF\n' | cmp - "$output/rejected-step.out"
+            fi
+            cmp "$inherited" "$output/rejected-step.raw"
+        done
         for generation in 3 4; do
             "$output/vz" --проверить-arm64 "$output/развитие.Image" "$output/rejected-step.raw" --запись > "$output/retry.out"
             printf 'FUMA:VZ:PSCI:OFF\n' | cmp - "$output/retry.out"

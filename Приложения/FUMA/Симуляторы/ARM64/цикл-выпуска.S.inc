@@ -1345,6 +1345,19 @@
     adr x1, .LrangeError
     bl memcmp
     cbnz w0, .Lfailure
+#ifdef FUMA_SUB_STEP
+    // До выдачи адреса сверяем обе инструкции на всей области imm12.
+    adr x9, .LsubPending
+    ldr x9, [x9]
+    cbz x9, 1f
+    mov x20, xzr
+    mov w21, #0
+2:  bl .LpublishVersion
+    add w21, w21, #1
+    cmp w21, #4096
+    b.lo 2b
+1:
+#endif
     adrp x19, .LversionA
     add x19, x19, :lo12:.LversionA
     mov x20, x19
@@ -2914,6 +2927,10 @@
     cmp x8, x9
 #ifdef FUMA_SUB_STEP
     b.ne .LrejectSubStep
+    // Пробный выпуск заканчивается после проверки обоих слов ARM64.
+    cbnz x20, 1f
+    ret x23
+1:
 #else
     b.ne .Lfailure
 #endif
