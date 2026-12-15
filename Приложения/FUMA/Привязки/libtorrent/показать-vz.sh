@@ -417,11 +417,6 @@ if [[ -n ${FUMA_CYCLE_DIR:-} ]]; then
         cmp "$stage/цикл/цикл.raw" "$cycle/$expected.raw"
     done
     history_dir="$stage/цикл/память.git"
-    [[ $(git -C "$history_dir" rev-list --count refs/heads/fumos) == 3 ]]
-    git -C "$history_dir" fsck --strict
-    for pair in '2 meter-start' '1 meter-six' '0 next-reference'; do
-        git -C "$history_dir" cat-file blob "refs/heads/fumos~${pair% *}:cycle.raw" | cmp - "$cycle/${pair#* }.raw"
-    done
     # Гость пишет SUB6, но тестовая сборка ожидает SUB7.
     probe_app="$stage/Проверка.app"
     cp -R "$app" "$probe_app"
@@ -555,6 +550,16 @@ if [[ -n ${FUMA_CYCLE_DIR:-} ]]; then
     grep -q '^FUMA:CYCLE:ERROR история$' "$invalid/err"
     [[ ! -s "$invalid/out" && ! -e "$invalid/цикл.raw" ]]
     [[ $(git -C "$db" rev-parse HEAD) == "$tip" ]]
+    verify_cycle="$dir/сверить-историю-цикла.sh"
+    reject_receipt() {
+        local output
+        if output=$(bash "$verify_cycle" "$1" "$cycle" "$2" 2>> "$stage/отказы-сверки.log"); then exit 1; fi
+        [[ -z $output ]] || exit 1
+    }
+    reject_receipt "$stage/вето" "$resources/Цикл.sha256"
+    reject_receipt "$stage/расхождение" "$resources/Цикл.sha256"
+    reject_receipt "$stage/цикл" "$stage/версии"
+    bash "$verify_cycle" "$stage/цикл" "$cycle" "$resources/Цикл.sha256" > "$stage/цикл.sha256"
 fi
 if [[ ${FUMA_CHECK_SNAPSHOTS:-0} == 1 ]]; then
     if [[ -n ${FUMA_CYCLE_DIR:-} ]]; then
