@@ -349,6 +349,15 @@ if [[ -n ${FUMA_CYCLE_DIR:-} ]]; then
         check_decision reconcile согласовать-диск-с-историей "[$((i/4)),$((i%4))]" "${expected[i]}" '    %s,\n' >> "$stage/Согласование.swift"
     done
     echo ']' >> "$stage/Согласование.swift"
+    compile_decision release принять-диск-гостя
+    # Строки SUB5–SUB7, столбцы неизвестный снимок и SUB5–SUB7.
+    expected=(0 0 1 0 0 0 0 1 0 0 0 2)
+    echo '// Сгенерировано из принять-диск-гостя.fuma' >> "$stage/Согласование.swift"
+    echo 'let приёмДискаГостя: [UInt8] = [' >> "$stage/Согласование.swift"
+    for ((i=0;i<12;i++)); do
+        check_decision release принять-диск-гостя "[$((1+i/4)),$((i%4))]" "${expected[i]}" '    %s,\n' >> "$stage/Согласование.swift"
+    done
+    echo ']' >> "$stage/Согласование.swift"
     resources="$app/Contents/Resources"
     cp "$cycle/правила-диска.Image" "$resources/Цикл.Image"
     cp "$cycle/meter-start.raw" "$resources/Цикл.raw"

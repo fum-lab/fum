@@ -231,9 +231,10 @@
 - [x] [Восстановить отсутствующий диск SUB5–SUB7 из локальной истории без запуска гостя](../../../../Журнал/sohranyatj-adresnoye-prostranstvo-fumos-na-ssd-20261214/отчёт.md#утрата-диска).
 - [x] [Повторить восстановление SUB7 после ошибки записи EFBIG](../../../../Журнал/sohranyatj-adresnoye-prostranstvo-fumos-na-ssd-20261214/отчёт.md#ошибка-записи-при-восстановлении).
 - [x] [Изолировать запись гостя и продолжить с SUB5 после отклонения результата](../../../../Журнал/sohranyatj-adresnoye-prostranstvo-fumos-na-ssd-20261214/отчёт.md#отклонение-результата-гостя).
+- [x] [Определять допустимость результата гостя графом FUMA при сборке](../../../../Журнал/sohranyatj-adresnoye-prostranstvo-fumos-na-ssd-20261214/отчёт.md#приём-диска-гостя).
 - [ ] Использовать внутренний цикл в основной FUMA.app с сохранением Git-памяти FUM.
 
 <!-- FUM-MD-RECENCY:BEGIN -->
-<!-- last-content-edit: 2026-12-15 15:25:12 MSK -->
-<!-- content-sha256: sha256:86921d41ebfdf9d056e7ce4365bc500eafa5ecc49ae5c424170ac82bb367d62e -->
+<!-- last-content-edit: 2026-12-15 15:27:39 MSK -->
+<!-- content-sha256: sha256:9afbb669ba2f4170b6048bb8d66add7efa4e0517a63e74e57b5ee2db2f7c9e64 -->
 <!-- FUM-MD-RECENCY:END -->
