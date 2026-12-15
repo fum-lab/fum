@@ -489,6 +489,50 @@
     b.hs .Lfailure
     adrp x9, .LcompactSize
     str x0, [x9, :lo12:.LcompactSize]
+#ifdef FUMA_TRANSLATOR_RECORD
+    // Корень 64 версий уже проверен вместе с программой и каталогом.
+    adr x19, .Lsector + 3 * 512
+    ldr w9, [x19, #8]
+    cmp w9, #64
+    b.ne .Lfailure
+    adr x20, .Lsector + 113 * 512
+    add x9, x20, #32
+    mov x10, #60
+    bl .LrequireBlank
+    adr x0, .Loptimizer
+    mov w1, #(.LoptimizerEnd - .Loptimizer)
+    bl .Lcrc32Bytes
+    mov w21, w0
+    ldp x9, x10, [x20]
+    orr x11, x9, x10
+    ldp x12, x13, [x20, #16]
+    orr x11, x11, x12
+    orr x11, x11, x13
+    cbz x11, .LnewChoice
+    ldp x11, x12, [x19]
+    cmp x9, x11
+    ccmp x10, x12, #0, eq
+    b.ne .Lfailure
+    ldp w9, w10, [x20, #16]
+    cmp w9, w21
+    ccmp w10, #1, #2, eq
+    b.hi .Lfailure
+    mov x0, x20
+    mov w1, #24
+    bl .Lcrc32Bytes
+    ldp w9, w10, [x20, #24]
+    cmp w0, w9
+    mvn w9, w9
+    ccmp w9, w10, #0, eq
+    b.ne .Lfailure
+    ldr w9, [x20, #20]
+    cbz w9, .LnewChoice
+    adrp x9, .LcompactSize
+    ldr x10, [x9, :lo12:.LcompactSize]
+    adrp x9, .LrejectedSize
+    str x10, [x9, :lo12:.LrejectedSize]
+.LnewChoice:
+#endif
 #endif
     // До выдачи адреса отвергаем недопустимую константу.
     mov w8, #4096
@@ -663,7 +707,7 @@
     add x20, x19, x9
     mov w21, wzr
     mov w24, wzr
-#ifdef FUMA_CYCLE_DISK
+#if defined(FUMA_CYCLE_DISK) && !defined(FUMA_TRANSLATOR_RECORD)
     // Секторы заняты подряд. Проверяем весь свободный хвост.
     adr x10, .Lsector
     ldr x11, [x10]
@@ -722,6 +766,16 @@
 #endif
     b.ne .Lfailure
     bl .LpublishVersion
+#ifdef FUMA_TRANSLATOR_RECORD
+    adr x9, .Lsector
+    add x9, x9, x24, lsl #4
+    ldp x10, x11, [x9]
+    ldr x12, [x20]
+    cmp x10, x12
+    mvn x12, x12
+    ccmp x11, x12, #0, eq
+    b.ne .Lfailure
+#endif
     str x25, [sp, #-16]!
     mov w25, #17
     bl .Lcompare
@@ -737,7 +791,7 @@
     mov w21, w0
     add w24, w24, #1
     add x20, x20, #4096
-#ifdef FUMA_CYCLE_DISK
+#if defined(FUMA_CYCLE_DISK) && !defined(FUMA_TRANSLATOR_RECORD)
     cmp w24, #32
     b.eq .LsaveCode
 #endif
@@ -782,6 +836,33 @@
     ldr x9, [x19]
     cmp x9, x22
     b.ne .Lfailure
+#ifdef FUMA_TRANSLATOR_RECORD
+    adr x20, .Lsector + 113 * 512
+    ldr w9, [x20, #8]
+    cbnz w9, .Lstop
+    adr x9, .Lsector + 3 * 512
+    ldp x10, x11, [x9]
+    stp x10, x11, [x20]
+    adr x0, .Loptimizer
+    mov w1, #(.LoptimizerEnd - .Loptimizer)
+    bl .Lcrc32Bytes
+    adrp x9, .LrejectedSize
+    ldr x9, [x9, :lo12:.LrejectedSize]
+    cmp x9, #0
+    cset w10, ne
+    stp w0, w10, [x20, #16]
+    mov x0, x20
+    mov w1, #24
+    bl .Lcrc32Bytes
+    mvn w9, w0
+    stp w0, w9, [x20, #24]
+    bl .LrestoreIO
+    mov x0, #113
+    mov x1, x20
+    mov w2, #512
+    bl .LpageWrite
+    b .Lstop
+#endif
 #ifdef FUMA_CYCLE_DISK
     adr x10, .Lsector
     ldr x11, [x10, #512]
@@ -1614,6 +1695,11 @@
     ubfx x8, x3, #10, #12
     cmp x8, x21
     b.eq 1f
+#ifdef FUMA_TRANSLATOR_RECORD
+    adr x9, .Lsector + 113 * 512
+    ldr w9, [x9, #8]
+    cbnz w9, .Lfailure
+#endif
     // Отказ дописываем отдельно. До публикации повторяем выпуск исходным графом.
     adrp x9, .LrejectedSize
     ldr x10, [x9, :lo12:.LrejectedSize]
@@ -1874,6 +1960,11 @@
 .LrangeError:
     .ascii "диапазон-JSON"
 .LerrorEnd:
+#ifdef FUMA_OPTIMIZER
+.Loptimizer:
+    .incbin FUMA_OPTIMIZER
+.LoptimizerEnd:
+#endif
 #ifdef FUMA_CYCLE_DISK
 #ifdef FUMA_SEED_PROGRAM
 .balign 16
@@ -1924,11 +2015,6 @@
     .space 8191 - (. - .LprogramFrame)
 .LgroupSize: .space 1
 #else
-#ifdef FUMA_OPTIMIZER
-.Loptimizer:
-    .incbin FUMA_OPTIMIZER
-.LoptimizerEnd:
-#endif
 .Ltranslator:
     .incbin FUMA_CYCLE_GRAPH
 .LtranslatorEnd:

@@ -101,7 +101,9 @@ reference_copy() {
             gzip -cn < "$output/header" | tail -c8 | head -c4
         } | dd of="$chain" bs=512 seek="$((32+generation))" conv=notrunc 2>/dev/null
 }
-for expected in начало обрыв-начало обрыв-диск диск перенос-диск шаг-начало отказ1-начало отказ2-начало отказ4-начало отказ8-начало отказ16-начало отказ32-начало авто-начало группы-начало отказ-начало отказ-диск резерв-диск исправление-диск пропуск запрет глубина сумма12 регрессия12 10 11 расхождение; do
+sed 's/,63\]/,62]/' "$optimizer" > "$output/bad-mask.fuma"
+if cmp -s "$optimizer" "$output/bad-mask.fuma"; then exit 1; fi
+for expected in начало обрыв-начало обрыв-диск диск выбор-диск откат-диск перенос-диск шаг-начало отказ1-начало отказ2-начало отказ4-начало отказ8-начало отказ16-начало отказ32-начало авто-начало группы-начало отказ-начало отказ-диск резерв-диск исправление-диск пропуск запрет глубина сумма12 регрессия12 10 11 расхождение; do
     if [[ $expected == отказ-начало ]]; then
         sed 's/0,1,16,17/0,0,16,17/' "$slots" > "$output/занято.fuma"
         slots="$output/занято.fuma"
@@ -114,6 +116,16 @@ for expected in начало обрыв-начало обрыв-диск дис�
     extra=()
     control=-DFUMA_CYCLE_EXPECTED="$expected"
     if [[ $expected == *диск || $expected == *начало ]]; then
+        if [[ $expected == выбор-диск || $expected == откат-диск ]]; then
+            selected_optimizer="$optimizer"
+            rejected=0
+            if [[ $expected == откат-диск ]]; then
+                selected_optimizer="$output/bad-mask.fuma"
+                rejected=1
+                extra+=(-DFUMA_EXPECT_REJECTION)
+            fi
+            extra+=(-DFUMA_TRANSLATOR_RECORD "-DFUMA_OPTIMIZER=\"$selected_optimizer\"")
+        fi
         if [[ $expected == группы-начало ]]; then extra+=(-DFUMA_GROUP_16); fi
         extra+=("-DFUMA_SELECTOR_SIZE=$(wc -c < "$selector" | tr -d ' ')" "-DFUMA_BUILDER_SIZE=$(wc -c < "$builder" | tr -d ' ')" "-DFUMA_REPAIR_SIZE=$(wc -c < "$repair" | tr -d ' ')" "-DFUMA_DEEP_CRC=$deep_crc" "-DFUMA_POLICY_SIZE=$(wc -c < "$policy" | tr -d ' ')" "-DFUMA_SPLIT_SIZE=$(wc -c < "$split" | tr -d ' ')" "-DFUMA_PERMIT_SIZE=$(wc -c < "$permit" | tr -d ' ')" "-DFUMA_SLOT_SIZE=$(wc -c < "$slots" | tr -d ' ')" "-DFUMA_RECOVERY_SIZE=$(wc -c < "$recover" | tr -d ' ')" "-DFUMA_PROGRAM_CRC=$crc" "-DFUMA_TRANSLATOR_SIZE=$(wc -c < "$graph" | tr -d ' ')" "-DFUMA_NEXT_SIZE=$(wc -c < "$next" | tr -d ' ')")
         if [[ $expected == *начало ]]; then extra+=("-DFUMA_PERMIT=\"$permit\"" "-DFUMA_RESERVE=\"$reserve\"" "-DFUMA_CHOICE=\"$output/choice.bin\"" "-DFUMA_SELECTOR=\"$selector\"" "-DFUMA_BUILDER=\"$builder\"" "-DFUMA_REPAIR=\"$repair\"" "-DFUMA_SLOTS=\"$slots\"" -DFUMA_SEED_PROGRAM "-DFUMA_RECOVERY=\"$recover\""); fi
@@ -134,8 +146,6 @@ for expected in начало обрыв-начало обрыв-диск дис�
         extra+=(${diagnostic[@]+"${diagnostic[@]}"} -DFUMA_CYCLE_DISK -DFUMA_BLK_FLUSH_REQUIRED)
     elif [[ $expected == регрессия12 ]]; then
         control=-DFUMA_CYCLE_EXPECTED=10
-        sed 's/,63\]/,62]/' "$optimizer" > "$output/bad-mask.fuma"
-        if cmp -s "$optimizer" "$output/bad-mask.fuma"; then exit 1; fi
         extra+=(-DFUMA_WIDE_SUM -DFUMA_EXPECT_REJECTION "-DFUMA_OPTIMIZER=\"$output/bad-mask.fuma\"")
     elif [[ $expected == сумма12 ]]; then
         control=-DFUMA_CYCLE_EXPECTED=10
@@ -168,6 +178,39 @@ for expected in начало обрыв-начало обрыв-диск дис�
         "$control" -c "$source_dir/загрузка.S" -o "$output/vz-evaluator-boot.o"
     source "$output/link.sh"
     mv "$image" "$output/$expected.Image"
+    if [[ $expected == выбор-диск || $expected == откат-диск ]]; then
+        selected="$output/$expected.raw"
+        cp "$output/full.raw" "$selected"
+        for boot in первый повтор; do
+            "$output/vz" --проверить-arm64 "$output/$expected.Image" "$selected" --запись > "$output/$expected.out"
+            printf 'FUMA:VZ:PSCI:OFF\n' | cmp - "$output/$expected.out"
+            if [[ $boot == первый ]]; then
+                dd if="$selected" bs=512 skip=113 count=1 2>/dev/null > "$output/record"
+                dd if="$selected" bs=512 skip=3 count=1 2>/dev/null | head -c 16 | cmp - <(head -c 16 "$output/record")
+                [[ $(od -An -tu4 -j20 -N4 "$output/record" | tr -d ' ') == "$rejected" ]]
+                cp "$output/full.raw" "$output/record.raw"
+                dd if="$output/record" of="$output/record.raw" bs=512 seek=113 conv=notrunc 2>/dev/null
+            fi
+            cmp "$output/record.raw" "$selected"
+        done
+        cp "$selected" "$output/invalid-choice.raw"
+        if [[ $rejected == 0 ]]; then
+            # Меняем решение на допустимое, но с прежней контрольной суммой.
+            printf '\001' | dd of="$output/invalid-choice.raw" bs=1 seek=$((113*512+20)) conv=notrunc 2>/dev/null
+            probe_image="$output/$expected.Image"
+        else
+            # Корректная запись отказа относится к другому преобразованию.
+            probe_image="$output/выбор-диск.Image"
+        fi
+        cp "$output/invalid-choice.raw" "$output/unchanged.raw"
+        status=0
+        "$output/vz" --проверить-arm64 "$probe_image" "$output/invalid-choice.raw" --запись > "$output/invalid.out" 2> "$output/invalid.err" || status=$?
+        [[ $status == 4 && ! -s "$output/invalid.out" ]]
+        printf 'FUMA:VZ:TIMEOUT\n' | cmp - "$output/invalid.err"
+        cmp "$output/unchanged.raw" "$output/invalid-choice.raw"
+        echo "$expected — выбор транслятора восстановлен без изменения диска"
+        continue
+    fi
     if [[ $expected == резерв-диск ]]; then continue; fi
     if [[ $expected == авто-начало ]]; then
         auto="$output/auto.raw"
