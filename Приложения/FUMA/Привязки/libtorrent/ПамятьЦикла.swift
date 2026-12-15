@@ -1,4 +1,5 @@
 import CGit2
+import CryptoKit
 import Foundation
 
 // Репозиторий принадлежит диску цикла. Вызывается под его блокировкой.
@@ -11,7 +12,13 @@ enum ПамятьЦикла {
         guard код == 0 else { throw Отказ.библиотека }
     }
 
-    static func сохранить(_ данные: Data, в путь: URL, после предыдущая: Data?, хеш: String) throws {
+    static func сохранить(_ данные: Data, в путь: URL, после предыдущая: Data?, версии: [String]) throws -> Bool {
+        func хеш(_ байты: Data) -> String {
+            SHA256.hash(data: байты).map { String(format: "%02x", $0) }.joined()
+        }
+        let новый = хеш(данные)
+        guard версии.count == 3, let диск = версии.firstIndex(of: новый) else { throw Отказ.история }
+        var история = 0
         guard git_libgit2_init() > 0 else { throw Отказ.библиотека }
         defer { git_libgit2_shutdown() }
         var база, родитель, дерево, сборка: OpaquePointer?
@@ -43,8 +50,9 @@ enum ПамятьЦикла {
             defer { git_blob_free(блок) }
             guard git_blob_rawsize(блок) == данные.count, let байты = git_blob_rawcontent(блок) else { throw Отказ.история }
             let было = Data(bytes: байты, count: данные.count)
-            if было == данные { return }
-            guard было == предыдущая else { throw Отказ.история }
+            guard let позиция = версии.firstIndex(of: хеш(было)) else { throw Отказ.история }
+            история = позиция + 1
+            if let предыдущая, было != предыдущая && было != данные { throw Отказ.история }
         } else {
             guard чтение == GIT_ENOTFOUND.rawValue, предыдущая == nil else { throw Отказ.история }
             var ссылки = git_strarray()
@@ -55,6 +63,12 @@ enum ПамятьЦикла {
             defer { git_reference_free(голова) }
             guard ссылки.count == 0, let цель = git_reference_symbolic_target(голова),
                   String(cString: цель) == ветка else { throw Отказ.история }
+        }
+        let действие = согласованиеДиска[история * 3 + диск]
+        switch действие {
+        case 1: return false
+        case 2, 3: break
+        default: throw Отказ.история
         }
         var объект = git_oid(), корень = git_oid(), коммит = git_oid()
         try данные.withUnsafeBytes { буфер in
@@ -69,8 +83,9 @@ enum ПамятьЦикла {
         try проверить(git_signature_now(&автор, "FUMOS", "fumos@localhost"))
         let число = родитель == nil ? 0 : 1
         try проверить(git_commit_create(&коммит, база, ветка, автор, автор, nil,
-            "FUMOS SHA-256 " + хеш, снимок, число, &родитель))
+            "FUMOS SHA-256 " + новый, снимок, число, &родитель))
         try проверить(git_reference_name_to_id(&вершина, база, ветка))
         guard git_oid_equal(&вершина, &коммит) == 1 else { throw Отказ.история }
+        return действие == 3 && предыдущая == nil
     }
 }

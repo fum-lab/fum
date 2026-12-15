@@ -341,6 +341,14 @@ echo ']' >> "$table"
 cycle_flags=()
 if [[ -n ${FUMA_CYCLE_DIR:-} ]]; then
     cycle="$FUMA_CYCLE_DIR"
+    compile_decision reconcile согласовать-диск-с-историей
+    # Строка 0 означает пустую историю, состояния 1–3 соответствуют SUB5–SUB7.
+    expected=(2 0 0 1 3 0 0 1 3 0 0 1)
+    echo 'let согласованиеДиска: [UInt8] = [' > "$stage/Согласование.swift"
+    for ((i=0;i<12;i++)); do
+        check_decision reconcile согласовать-диск-с-историей "[$((i/3)),$((1+i%3))]" "${expected[i]}" '    %s,\n' >> "$stage/Согласование.swift"
+    done
+    echo ']' >> "$stage/Согласование.swift"
     resources="$app/Contents/Resources"
     cp "$cycle/правила-диска.Image" "$resources/Цикл.Image"
     cp "$cycle/meter-start.raw" "$resources/Цикл.raw"
@@ -350,7 +358,7 @@ if [[ -n ${FUMA_CYCLE_DIR:-} ]]; then
     done > "$resources/Цикл.sha256"
     cmake -S "$repo/Зависимости/libgit2" -B "$stage/git-build" -DCMAKE_BUILD_TYPE=Release -DBUILD_SHARED_LIBS=OFF -DBUILD_TESTS=OFF -DBUILD_CLI=OFF -DUSE_SSH=OFF -DUSE_HTTPS=OFF -DUSE_NTLMCLIENT=OFF -DUSE_GSSAPI=OFF -DREGEX_BACKEND=builtin -DUSE_BUNDLED_ZLIB=ON -DUSE_HTTP_PARSER=builtin > "$stage/git-config.log"
     cmake --build "$stage/git-build" --parallel 3 > "$stage/git-build.log"
-    cycle_flags=(-liconv -I "$dir/../libgit2/CGit2" -I "$repo/Зависимости/libgit2/include" -L "$stage/git-build" "$dir/ПамятьЦикла.swift" -D FUMA_CYCLE_DIAGNOSTICS -D FUMA_APP_CYCLE "$dir/ЦиклВыпуска.swift")
+    cycle_flags=("$stage/Согласование.swift" -liconv -I "$dir/../libgit2/CGit2" -I "$repo/Зависимости/libgit2/include" -L "$stage/git-build" "$dir/ПамятьЦикла.swift" -D FUMA_CYCLE_DIAGNOSTICS -D FUMA_APP_CYCLE "$dir/ЦиклВыпуска.swift")
 fi
 xcrun swiftc -O -parse-as-library -swift-version 6 -strict-concurrency=complete -warnings-as-errors \
     ${cycle_flags[@]+"${cycle_flags[@]}"} -D FUMA_MEDIA_WINDOW "${contract[@]}" "$table" "$arm/../VZ/Машина.swift" "$dir/КомпозицияMetal.swift" "$dir/ДискРедактора.swift" "$dir/ВидеоFUMOS.swift" -o "$app/Contents/MacOS/FUMA"
@@ -382,6 +390,22 @@ if [[ -n ${FUMA_CYCLE_DIR:-} ]]; then
     git -C "$history_dir" fsck --strict
     for pair in '2 meter-start' '1 meter-six' '0 next-reference'; do
         git -C "$history_dir" cat-file blob "refs/heads/fumos~${pair% *}:cycle.raw" | cmp - "$cycle/${pair#* }.raw"
+    done
+    # Диск уже записан, последняя запись в Git ещё отсутствует.
+    for index in 1 2; do
+        interrupted="$stage/обрыв-$index"
+        mkdir "$interrupted"
+        prior=$(git -C "$history_dir" rev-parse "HEAD~$((3-index))")
+        git -C "$interrupted" init -q --bare --initial-branch=fumos память.git
+        git -C "$interrupted/память.git" fetch -q --no-tags --no-write-fetch-head "$history_dir" "${prior}:refs/heads/fumos"
+        if [[ $index == 1 ]]; then expected=meter-six; else expected=next-reference; fi
+        cp "$cycle/$expected.raw" "$interrupted/цикл.raw"
+        "$app/Contents/MacOS/FUMA" --проверить-цикл "$interrupted" > "$interrupted/выход"
+        grep -q '^FUMA:CYCLE:RECOVERED:' "$interrupted/выход"
+        if grep -q 'FUMA:VZ:' "$interrupted/выход"; then exit 1; fi
+        [[ $(git -C "$interrupted/память.git" rev-parse HEAD^) == "$prior" ]]
+        git -C "$interrupted/память.git" cat-file blob HEAD:cycle.raw | cmp - "$cycle/$expected.raw"
+        cmp "$interrupted/цикл.raw" "$cycle/$expected.raw"
     done
     mkdir "$stage/расхождение"
     cp -R "$history_dir" "$stage/расхождение/память.git"

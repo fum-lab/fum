@@ -226,9 +226,10 @@
 - [ ] Сравнить время, адреса, резидентную память, операции SSD и размер внешней части.
 - [x] [Проверить SUB6 и SUB7 в подписанной FUMA.app без окна](../../../../Журнал/sohranyatj-adresnoye-prostranstvo-fumos-na-ssd-20261214/отчёт.md#цикл-в-подписанной-fumaapp) на отдельном диске.
 - [x] [Сохранять проверенные состояния диска через libgit2](../../../../Журнал/sohranyatj-adresnoye-prostranstvo-fumos-na-ssd-20261214/отчёт.md#локальная-история-диска-цикла) в частной Git-истории приложения.
+- [x] [Восстановить один пропущенный снимок локальной истории без повторного запуска гостя](../../../../Журнал/sohranyatj-adresnoye-prostranstvo-fumos-na-ssd-20261214/отчёт.md#обрыв-перед-записью-в-git).
 - [ ] Использовать внутренний цикл в основной FUMA.app с сохранением Git-памяти FUM.
 
 <!-- FUM-MD-RECENCY:BEGIN -->
-<!-- last-content-edit: 2026-12-15 15:06:27 MSK -->
-<!-- content-sha256: sha256:7a7d7252c56332a57db0bb3dc15962e78e3eda98b48bd8dc901b89dcb92e2272 -->
+<!-- last-content-edit: 2026-12-15 15:11:21 MSK -->
+<!-- content-sha256: sha256:1d459413e55f606c2e92127fbafa200a11179502fb6520678bbe6be586fad0e3 -->
 <!-- FUM-MD-RECENCY:END -->
