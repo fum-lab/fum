@@ -496,15 +496,15 @@
     cmp w9, #64
     b.ne .Lfailure
     adr x20, .Lsector + 113 * 512
+    // Сектор 114 завершает публикацию. Проверяем всю область, включая хвост.
+    add x9, x20, #512
+    mov x10, #64
+    bl .LchoiceNonzero
+    mov w23, w11
     add x9, x20, #32
     mov x10, #60
-    mov x22, #0
-1:  ldr x11, [x9], #8
-    orr x22, x22, x11
-    subs x10, x10, #1
-    b.ne 1b
-    cmp x22, #0
-    cset w22, ne
+    bl .LchoiceNonzero
+    mov w22, w11
     adr x0, .Loptimizer
     mov w1, #(.LoptimizerEnd - .Loptimizer)
     bl .Lcrc32Bytes
@@ -515,7 +515,11 @@
     orr x11, x11, x12
     orr x11, x11, x13
     orr x11, x11, x22
-    cbz x11, .LnewChoice
+    cbnz x11, .LcheckChoiceBody
+    cbz w23, .LnewChoice
+    mov w22, #32
+    b .LchoiceReason
+.LcheckChoiceBody:
     ldp x11, x12, [x19]
     cmp x9, x11
     ccmp x10, x12, #0, eq
@@ -537,6 +541,22 @@
     ccmp w9, w10, #0, eq
     cset w11, ne
     orr w22, w22, w11, lsl #4
+    cbz w23, .LchoiceReason
+    add x9, x20, #552
+    mov x10, #59
+    bl .LchoiceNonzero
+    ldr x12, [x20, #512]
+    ldr x13, .LchoiceHeader
+    cmp x12, x13
+    csinc w23, w11, wzr, eq
+    mov x0, x20
+    add x1, x20, #520
+    mov x2, #32
+    bl memcmp
+    cmp w0, #0
+    csinc w23, w23, wzr, eq
+    orr w22, w22, w23, lsl #5
+.LchoiceReason:
     sub sp, sp, #16
     mov w8, w22
     bl .Lformat
@@ -555,10 +575,22 @@
     adrp x9, .LrejectedSize
     str x10, [x9, :lo12:.LrejectedSize]
     b .LnewChoice
+.LchoiceNonzero:
+    mov x11, #0
+1:  ldr x12, [x9], #8
+    orr x11, x11, x12
+    subs x10, x10, #1
+    b.ne 1b
+    cmp x11, #0
+    cset w11, ne
+    ret
+.balign 8
+.LchoiceHeader: .ascii "FMR1"
+    .word 113
 .LchoiceFault:
 #ifdef FUMA_CYCLE_DIAGNOSTICS
     sub w9, w0, #11
-    cmp w9, #4
+    cmp w9, #5
     b.hi .Lfailure
     add w19, w9, #49
     bl .LrestoreIO
@@ -880,7 +912,7 @@
 #ifdef FUMA_TRANSLATOR_RECORD
     adr x20, .Lsector + 113 * 512
     ldr w9, [x20, #8]
-    cbnz w9, .Lstop
+    cbnz w9, .LresumeChoiceRoot
     adr x9, .Lsector + 3 * 512
     ldp x10, x11, [x9]
     stp x10, x11, [x20]
@@ -900,6 +932,27 @@
     bl .LrestoreIO
     mov x0, #113
     mov x1, x20
+    mov w2, #512
+    bl .LpageWrite
+#ifdef FUMA_BREAK_AFTER_CHOICE
+    b .Lstop
+#endif
+    b .LappendChoiceRoot
+.LresumeChoiceRoot:
+    ldr x9, [x20, #512]
+    cbnz x9, .Lstop
+    bl .LrestoreIO
+.LappendChoiceRoot:
+    // После FLUSH записи 113 дописываем только пустой корень.
+    adr x9, .Lsector + 113 * 512
+    add x1, x9, #512
+    ldr x10, .LchoiceHeader
+    str x10, [x1]
+    ldp x10, x11, [x9]
+    stp x10, x11, [x1, #8]
+    ldp x10, x11, [x9, #16]
+    stp x10, x11, [x1, #24]
+    mov x0, #114
     mov w2, #512
     bl .LpageWrite
     b .Lstop

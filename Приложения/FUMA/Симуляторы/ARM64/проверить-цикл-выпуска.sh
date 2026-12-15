@@ -104,7 +104,7 @@ reference_copy() {
 }
 sed 's/,63\]/,62]/' "$optimizer" > "$output/bad-mask.fuma"
 if cmp -s "$optimizer" "$output/bad-mask.fuma"; then exit 1; fi
-for expected in начало обрыв-начало обрыв-диск диск выбор-диск откат-диск перенос-диск шаг-начало отказ1-начало отказ2-начало отказ4-начало отказ8-начало отказ16-начало отказ32-начало авто-начало группы-начало отказ-начало отказ-диск резерв-диск исправление-диск пропуск запрет глубина сумма12 регрессия12 10 11 расхождение; do
+for expected in начало обрыв-начало обрыв-диск диск пауза-диск выбор-диск откат-диск перенос-диск шаг-начало отказ1-начало отказ2-начало отказ4-начало отказ8-начало отказ16-начало отказ32-начало авто-начало группы-начало отказ-начало отказ-диск резерв-диск исправление-диск пропуск запрет глубина сумма12 регрессия12 10 11 расхождение; do
     if [[ $expected == отказ-начало ]]; then
         sed 's/0,1,16,17/0,0,16,17/' "$slots" > "$output/занято.fuma"
         slots="$output/занято.fuma"
@@ -117,7 +117,7 @@ for expected in начало обрыв-начало обрыв-диск дис�
     extra=()
     control=-DFUMA_CYCLE_EXPECTED="$expected"
     if [[ $expected == *диск || $expected == *начало ]]; then
-        if [[ $expected == выбор-диск || $expected == откат-диск ]]; then
+        if [[ $expected == пауза-диск || $expected == выбор-диск || $expected == откат-диск ]]; then
             selected_optimizer="$optimizer"
             rejected=0
             if [[ $expected == откат-диск ]]; then
@@ -126,6 +126,7 @@ for expected in начало обрыв-начало обрыв-диск дис�
                 extra+=(-DFUMA_EXPECT_REJECTION)
             fi
             extra+=(-DFUMA_TRANSLATOR_RECORD "-DFUMA_CHOICE_CHECK=\"$choice_check\"" "-DFUMA_OPTIMIZER=\"$selected_optimizer\"")
+            if [[ $expected == пауза-диск ]]; then extra+=(-DFUMA_BREAK_AFTER_CHOICE); fi
         fi
         if [[ $expected == группы-начало ]]; then extra+=(-DFUMA_GROUP_16); fi
         extra+=("-DFUMA_SELECTOR_SIZE=$(wc -c < "$selector" | tr -d ' ')" "-DFUMA_BUILDER_SIZE=$(wc -c < "$builder" | tr -d ' ')" "-DFUMA_REPAIR_SIZE=$(wc -c < "$repair" | tr -d ' ')" "-DFUMA_DEEP_CRC=$deep_crc" "-DFUMA_POLICY_SIZE=$(wc -c < "$policy" | tr -d ' ')" "-DFUMA_SPLIT_SIZE=$(wc -c < "$split" | tr -d ' ')" "-DFUMA_PERMIT_SIZE=$(wc -c < "$permit" | tr -d ' ')" "-DFUMA_SLOT_SIZE=$(wc -c < "$slots" | tr -d ' ')" "-DFUMA_RECOVERY_SIZE=$(wc -c < "$recover" | tr -d ' ')" "-DFUMA_PROGRAM_CRC=$crc" "-DFUMA_TRANSLATOR_SIZE=$(wc -c < "$graph" | tr -d ' ')" "-DFUMA_NEXT_SIZE=$(wc -c < "$next" | tr -d ' ')")
@@ -179,10 +180,17 @@ for expected in начало обрыв-начало обрыв-диск дис�
         "$control" -c "$source_dir/загрузка.S" -o "$output/vz-evaluator-boot.o"
     source "$output/link.sh"
     mv "$image" "$output/$expected.Image"
+    if [[ $expected == пауза-диск ]]; then
+        cp "$output/full.raw" "$output/paused.raw"
+        "$output/vz" --проверить-arm64 "$output/$expected.Image" "$output/paused.raw" --запись > "$output/paused.out"
+        printf "FUMA:VZ:PSCI:OFF\n" | cmp - "$output/paused.out"
+        continue
+    fi
     if [[ $expected == выбор-диск || $expected == откат-диск ]]; then
         selected="$output/$expected.raw"
         cp "$output/full.raw" "$selected"
-        for boot in первый повтор; do
+        for boot in первый повтор продолжение; do
+            if [[ $boot == продолжение ]]; then cp "$output/pending-choice.raw" "$selected"; fi
             "$output/vz" --проверить-arm64 "$output/$expected.Image" "$selected" --запись > "$output/$expected.out"
             printf 'FUMA:VZ:PSCI:OFF\n' | cmp - "$output/$expected.out"
             if [[ $boot == первый ]]; then
@@ -191,10 +199,18 @@ for expected in начало обрыв-начало обрыв-диск дис�
                 [[ $(od -An -tu4 -j20 -N4 "$output/record" | tr -d ' ') == "$rejected" ]]
                 cp "$output/full.raw" "$output/record.raw"
                 dd if="$output/record" of="$output/record.raw" bs=512 seek=113 conv=notrunc 2>/dev/null
+                if [[ $rejected == 0 ]]; then
+                    cmp "$output/record.raw" "$output/paused.raw"
+                    cp "$output/paused.raw" "$output/pending-choice.raw"
+                else
+                    cp "$output/record.raw" "$output/pending-choice.raw"
+                fi
+                { printf 'FMR1\161\000\000\000'; head -c 32 "$output/record"; } |
+                    dd of="$output/record.raw" bs=512 seek=114 conv=notrunc 2>/dev/null
             fi
             cmp "$output/record.raw" "$selected"
         done
-        faults=(хвост корень решение контроль обрыв)
+        faults=(хвост корень решение контроль обрыв потеря ссылка копия хвост-корня)
         if [[ $rejected == 1 ]]; then faults=(преобразование); fi
         for fault in "${faults[@]}"; do
             invalid="$output/$fault.raw"
@@ -206,8 +222,12 @@ for expected in начало обрыв-начало обрыв-диск дис�
                 решение) code=14; offset=20; value='\002' ;;
                 контроль) code=15; offset=20; value='\001' ;;
                 обрыв) code=15; offset=24; value='\000\000\000\000\000\000\000\000' ;;
+                потеря) code=16; dd if=/dev/zero of="$invalid" bs=512 count=1 seek=113 conv=notrunc 2>/dev/null ;;
+                ссылка) code=16; offset=516; value='\160' ;;
+                копия) code=16; offset=540; value='\001' ;;
+                хвост-корня) code=16; offset=1023; value='\001' ;;
             esac
-            if [[ $fault != преобразование ]]; then
+            if [[ $fault != преобразование && $fault != потеря ]]; then
                 printf '%b' "$value" | dd of="$invalid" bs=1 seek=$((113*512+offset)) conv=notrunc 2>/dev/null
                 if cmp -s "$selected" "$invalid"; then exit 1; fi
             fi
@@ -880,7 +900,7 @@ for programs in sums reversed; do
 done
 echo 'Сокращённый транслятор повторно не изменился, обе формы совпали с эталоном ARM64'
 compile_graph check-choice "$definition/проверить-выбор-транслятора.fuma"
-for ((mask=0; mask<32; mask++)); do printf '%d\n' "$mask"; done |
+for ((mask=0; mask<64; mask++)); do printf '%d\n' "$mask"; done |
     "$output/check-choice/граф" "$definition/проверить-выбор-транслятора.fuma" графы |
-    cmp - <(printf '%s\n' 0 11 12 11 13 11 12 11 14 11 12 11 13 11 12 11 15 11 12 11 13 11 12 11 14 11 12 11 13 11 12 11)
-echo 'Сверены 32 сочетания признаков записи выбора транслятора'
+    cmp - <(printf '%s\n' 0 11 12 11 13 11 12 11 14 11 12 11 13 11 12 11 15 11 12 11 13 11 12 11 14 11 12 11 13 11 12 11 16 11 12 11 13 11 12 11 14 11 12 11 13 11 12 11 15 11 12 11 13 11 12 11 14 11 12 11 13 11 12 11)
+echo 'Сверены 64 сочетания признаков записи выбора транслятора'
