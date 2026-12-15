@@ -529,6 +529,16 @@ for expected in начало обрыв-начало обрыв-диск дис�
         placement="$definition/место-в-пакете.fuma"
         compile_graph placement "$placement"
         plutil -extract шаги.0.аргументы.граф json -o "$output/placement.fuma" "$placement"
+        continuation_rule="$definition/сверить-продолжение.fuma"
+        compile_graph continuation "$continuation_rule"
+        {
+            printf '[%s,%s]\n' "$(cat "$output/sub-4.json")" "$(cat "$output/sub-4.json")"
+            printf '[%s,%s]\n' "$(cat "$output/sub-4.json")" "$(cat "$output/sub-3.json")"
+            printf '[%s,%s]\n' "$(cat "$output/sub-4.json")" "$(sed 's/,81\]/,49]/' "$output/sub-4.json")"
+            printf '[{},{}]\n'
+        } | "$output/continuation/граф" "$continuation_rule" графы | cmp - <(printf '1\n0\n0\n0\n')
+        plutil -extract шаги.0.аргументы.граф json -o "$output/continuation.fuma" "$continuation_rule"
+        extra+=("-DFUMA_CONTINUATION=\"$output/continuation.fuma\"")
         direct_flags=(-DFUMA_SUB_DIRECT "-DFUMA_SUB_PACKED=\"$output/placement.fuma\"")
         direct_volumes='[12288,12288,12288,12288,528,11760]'
         auto_flags=("${direct_flags[@]}")

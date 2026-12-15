@@ -1026,8 +1026,7 @@
     cmp w10, #50
     b.eq 7f
     // До записи STP2 обе версии должны одинаково продолжить новый SUB3.
-    // Два свободных окна в eval_buffer за пробным шагом.
-    adr x9, .LstepHeader
+    // Сразу за пробным шагом собираем пару JSON без копирования.
     ldr w1, [x9, #4]
     adrp x2, eval_buffer
     add x2, x2, :lo12:eval_buffer
@@ -1035,6 +1034,8 @@
     add x0, x2, #4096
     mov x3, x25
     add x6, x2, #24576
+    mov w10, #91
+    strb w10, [x6], #1
     mov x7, #4096
     bl .LevaluateSized
     cmp x0, #4096
@@ -1056,19 +1057,31 @@
     ldr x1, =(.LtrialStepEnd - .LtrialStep)
 #endif
     mov x3, x25
-    add x6, x27, #4096
+    add x26, x26, #2
+    add x6, x27, x26
+    mov w10, #44
+    strb w10, [x6, #-1]
     mov x7, #4096
     bl .LevaluateSized
-    cmp x0, x26
-    b.ne 9f
-    mov x0, x27
-    add x1, x27, #4096
-    mov x2, x26
-    bl memcmp
-    b 5f
-9:  mov w0, #1
-5:  ldp x26, x27, [sp], #16
-    cbnz w0, .LrejectReduction
+    mov x2, x27
+    add x3, x26, x0
+    ldp x26, x27, [sp], #16
+    cmp x0, #4096
+    b.hi .LrejectReduction
+    cmp x0, #2
+    b.lo .LrejectReduction
+    mov w10, #93
+    strb w10, [x2, x3]
+    add x3, x3, #1
+    adr x0, .Lcontinuation
+    mov x1, #(.LcontinuationEnd - .Lcontinuation)
+    bl .LrunGraph
+    cmp x0, #1
+    b.ne .LrejectReduction
+    mov x13, #1
+    bl .LparseDecision
+    cmp w0, #1
+    b.ne .LrejectReduction
     stp x25, x30, [sp, #-16]!
     bl .LnextStepHeader
 #ifdef FUMA_SUB_TRANSFORM
@@ -3619,6 +3632,10 @@
 .Lfallback: .incbin FUMA_SUB_FALLBACK
 .LfallbackEnd:
 #endif
+#endif
+#if defined(FUMA_SUB_TRIAL) || defined(FUMA_SUB_TRANSFORM)
+.Lcontinuation: .incbin FUMA_CONTINUATION
+.LcontinuationEnd:
 #endif
 .Ladmission: .incbin FUMA_SUB_ADMISSION
 .LadmissionEnd:
