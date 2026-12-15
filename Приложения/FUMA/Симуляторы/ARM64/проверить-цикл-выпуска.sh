@@ -501,13 +501,13 @@ for expected in начало обрыв-начало обрыв-диск дис�
         dd if=/dev/zero of="$output/with-step-3.raw" bs=512 seek=175 count=9 conv=notrunc 2>/dev/null
         cmp "$output/with-step-3.raw" "$output/repair-step.raw"
         step_prefix() {
-            local remaining=$1 target=$2 sector count
-            cp "$inherited" "$target"
-            for sector in 152 168 184; do
+            local remaining=$1 target=$2 sector count base=${3:-152} source=${4:-"$output/with-step.raw"}
+            if ((base == 152)); then cp "$inherited" "$target"; fi
+            for sector in "$base" "$((base+16))" "$((base+32))"; do
                 count=3584
-                if ((sector == 184)); then count=1536; fi
+                if ((sector == base+32)); then count=1536; fi
                 if ((remaining < count)); then count=$remaining; fi
-                dd if="$output/with-step.raw" of="$target" bs=1 skip=$((sector*512)) seek=$((sector*512)) count="$count" conv=notrunc 2>/dev/null
+                dd if="$source" of="$target" bs=1 skip=$((sector*512)) seek=$((sector*512)) count="$count" conv=notrunc 2>/dev/null
                 remaining=$((remaining-count))
                 if ((remaining == 0)); then break; fi
             done
@@ -728,6 +728,13 @@ for expected in начало обрыв-начало обрыв-диск дис�
             dd if=/dev/zero bs=487 count=1 2>/dev/null
             printf '\245'
         } | dd of="$output/upgrade-reference.raw" bs=512 seek=234 conv=notrunc 2>/dev/null
+        for cut in 1 511 512 3584 3585 7168 7171 8192 8193 8216 8703 8704; do
+            cp "$output/upgrade.raw" "$output/torn-upgrade.raw"
+            step_prefix "$cut" "$output/torn-upgrade.raw" 200 "$output/upgrade-reference.raw"
+            "$output/vz" --проверить-arm64 "$output/замена-шага.Image" "$output/torn-upgrade.raw" --запись > "$output/upgrade-$cut.out"
+            printf 'FUMA:VZ:PSCI:OFF\n' | cmp - "$output/upgrade-$cut.out"
+            cmp "$output/upgrade-reference.raw" "$output/torn-upgrade.raw"
+        done
         for profile in замена-шага шаг-с-диска шаг-с-диска; do
             "$output/vz" --проверить-arm64 "$output/$profile.Image" "$output/upgrade.raw" --запись > "$output/upgrade.out"
             printf 'FUMA:VZ:PSCI:OFF\n' | cmp - "$output/upgrade.out"
@@ -762,7 +769,7 @@ for expected in начало обрыв-начало обрыв-диск дис�
         build_cycle_image вне-окна -UFUMA_SUB_SECTOR "-DFUMA_SUB_SECTOR=\"$output/outside.fuma\""
         sed 's/,112,/,120,/;s/,16,/,8,/' "$subsector" > "$output/overlap.fuma"
         build_cycle_image пересечение -DFUMA_NO_REOPTIMIZE "-DFUMA_SUB_EVOLVE=\"$optimizer\"" -UFUMA_SUB_SECTOR "-DFUMA_SUB_SECTOR=\"$output/overlap.fuma\""
-        for fault in пустая код хвост длина префикс метка корень родитель потомок метка2 пустой2 окно пересечение нет-шага занятый-шаг crc-шага правило связь-правила размер-правила обрыв-правила чужая-часть разрыв-правила чужой-заголовок четвёртая обрыв4 номер4 чужой4 лишний5; do
+        for fault in пустая код хвост длина префикс метка корень родитель потомок метка2 пустой2 окно пересечение нет-шага занятый-шаг разрыв-STP2 поздний-STP2 crc-шага правило связь-правила размер-правила обрыв-правила чужая-часть разрыв-правила чужой-заголовок четвёртая обрыв4 номер4 чужой4 лишний5; do
             invalid="$output/sub-$fault.raw"
             cp "$selected" "$invalid"
             profile=восстановить-разность
@@ -778,6 +785,13 @@ for expected in начало обрыв-начало обрыв-диск дис�
                         dd if=/dev/zero of="$invalid" bs=512 count=1 seek=168 conv=notrunc 2>/dev/null
                     else
                         printf '\001' | dd of="$invalid" bs=1 seek="$offset" conv=notrunc 2>/dev/null
+                    fi ;;
+                разрыв-STP2|поздний-STP2) profile=замена-шага; code=26
+                    cp "$output/with-step-3.raw" "$invalid"
+                    step_prefix 8216 "$invalid" 200 "$output/upgrade-reference.raw"
+                    if [[ $fault == разрыв-STP2 ]]; then
+                        dd if=/dev/zero of="$invalid" bs=512 seek=159 count=9 conv=notrunc 2>/dev/null
+                        printf X | dd of="$invalid" bs=1 seek=$((234*512+20)) conv=notrunc 2>/dev/null
                     fi ;;
                 занятый-шаг) profile=замена-шага; code=26; cp "$output/occupied-step.raw" "$invalid" ;;
                 crc-шага) profile=шаг-с-диска; code=25; cp "$output/upgrade.raw" "$invalid"

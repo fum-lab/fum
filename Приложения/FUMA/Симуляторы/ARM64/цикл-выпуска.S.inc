@@ -1053,6 +1053,24 @@
     adr x1, .LtrialStep
 #endif
     bl memcpy
+#ifdef FUMA_SUB_TRANSFORM
+    adr x9, .LstepOffset
+    ldr x10, [x9]
+    cbz x10, 6f
+    // Вычислитель занял буфер пробы. Снова читаем незавершённую запись.
+    adrp x25, eval_buffer
+    add x25, x25, :lo12:eval_buffer
+    add x25, x25, #20480
+    bl .LreadSecondStep
+    sub x25, x25, #12288
+    str x23, [sp, #-16]!
+    bl .LcompareStepPrefix
+    cbnz w23, .LbadStep
+    ldr x23, [sp], #16
+    adr x9, .LstepOffset
+    str x17, [x9]
+6:
+#endif
     ldp x25, x30, [sp], #16
 #else
     cbz w9, 7f
@@ -1161,6 +1179,18 @@
     cmp x0, x9
     b.hs .LbadStep
 #endif
+    bl .LcompareStepPrefix
+    cbnz w23, .LstepFault
+    adr x9, .LstepOffset
+    str x17, [x9]
+    b .LstepReady
+#else
+.LresumeStep:
+    b .LbadStep
+#endif
+#if !defined(FUMA_SUB_DISK_ONLY) || defined(FUMA_SUB_TRANSFORM)
+.LcompareStepPrefix:
+    str x30, [sp, #-16]!
     mov x0, x25
     mov w1, #8192
     bl .Lcrc32Bytes
@@ -1174,13 +1204,8 @@
     mov x16, #8704
     mov w23, #0
     bl .LsubPrefix
-    cbnz w23, .LstepFault
-    adr x9, .LstepOffset
-    str x17, [x9]
-    b .LstepReady
-#else
-.LresumeStep:
-    b .LbadStep
+    ldr x30, [sp], #16
+    ret
 #endif
 .LreadStep:
     stp x25, x30, [sp, #-16]!
@@ -1257,6 +1282,33 @@
     b.eq .LstepReady
     // Следующие три промежутка между страницами SUB. Не затираем STP1.
     add x25, x25, #12288
+    bl .LreadSecondStep
+    add x10, x25, #8192
+    ldrb w11, [x10, #511]
+    cbnz w11, 5f
+    mov w9, #8704
+4:  sub w9, w9, #8
+    ldr x10, [x25, x9]
+    cbnz x10, .LpartialSecondStep
+    cbnz w9, 4b
+    b .LstepReady
+.LpartialSecondStep:
+#ifdef FUMA_SUB_TRANSFORM
+    // Данные STP2 предшествуют SUB3. При занятой странице восстановление запрещено.
+    mov x9, #4608
+6:  sub x9, x9, #8
+    ldr x10, [x19, x9]
+    cbnz x10, .LbadStep
+    cbnz x9, 6b
+    adr x9, .LstepOffset
+    mov x10, #-1
+    str x10, [x9]
+    b .LstepReady
+#else
+    b .LbadStep
+#endif
+.LreadSecondStep:
+    str x30, [sp, #-16]!
     mov x0, #200
     mov x1, x25
     mov w2, #3584
@@ -1270,15 +1322,8 @@
     add x1, x1, #3072
     mov w2, #1536
     bl .LreadWindow
-    add x10, x25, #8192
-    ldrb w11, [x10, #511]
-    cbnz w11, 5f
-    mov w9, #8704
-4:  sub w9, w9, #8
-    ldr x10, [x25, x9]
-    cbnz x10, .LbadStep
-    cbnz w9, 4b
-    b .LstepReady
+    ldr x30, [sp], #16
+    ret
 5:  bl .LnextStepHeader
     sub x0, x25, #12288
     mov x1, x25
@@ -1332,6 +1377,11 @@
 .LrejectReduction:
     mov w0, #29
 .LretryStep:
+#ifdef FUMA_SUB_TRANSFORM
+    adr x9, .LstepOffset
+    ldr x9, [x9]
+    cbnz x9, .LbadStep
+#endif
 #ifdef FUMA_SUB_RETRY
     adr x9, .LstepHeader
     ldr w10, [x9, #4]
