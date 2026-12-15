@@ -921,15 +921,27 @@
     cbz w0, .LkeepSub
     cmp w0, #1
     b.ne .Lfailure
-    // Тот же граф FUMA, который построил SUB1, исправляет кандидата.
-    adr x0, .Loptimizer
-    mov x1, #(.LoptimizerEnd - .Loptimizer)
-    adrp x2, eval_buffer
-    add x2, x2, :lo12:eval_buffer
-    add x2, x2, #4096
-    mov x3, x25
-    adrp x6, .Lcompact
-    add x6, x6, :lo12:.Lcompact
+    // Исправляем программу шага и заново применяем её к принятому родителю.
+    adr x0, .LsubFix
+    ldr x1, =(.LsubFixEnd - .LsubFix)
+    adr x2, .LsubStep
+    ldr x3, =(.LsubStepEnd - .LsubStep)
+    adrp x6, eval_buffer
+    add x6, x6, :lo12:eval_buffer
+    add x6, x6, #8192
+    mov x7, #8192
+    bl .LevaluateSized
+    cmp x0, #1
+    b.ls .Lfailure
+    cmp x0, #8192
+    b.hi .Lfailure
+    mov x1, x0
+    adrp x0, eval_buffer
+    add x0, x0, :lo12:eval_buffer
+    add x0, x0, #8192
+    mov x2, x20
+    mov x3, x21
+    sub x6, x0, #4096
     mov x7, #4096
     bl .LevaluateSized
     cmp x0, #1
@@ -937,13 +949,6 @@
     cmp x0, x21
     b.hs .Lfailure
     mov x25, x0
-    mov x2, x0
-    adrp x1, .Lcompact
-    add x1, x1, :lo12:.Lcompact
-    adrp x0, eval_buffer
-    add x0, x0, :lo12:eval_buffer
-    add x0, x0, #4096
-    bl memcpy
 .LkeepSub:
     mov x0, x25
     // До замены сохраняем последнего принятого родителя в буфере SUB1.
@@ -2774,6 +2779,8 @@
 .LsubStepEnd:
 .LsubRepair: .incbin FUMA_SUB_REPAIR
 .LsubRepairEnd:
+.LsubFix: .incbin FUMA_SUB_FIX
+.LsubFixEnd:
 #endif
 .LsubOptimizer:
     .incbin FUMA_SUB_EVOLVE

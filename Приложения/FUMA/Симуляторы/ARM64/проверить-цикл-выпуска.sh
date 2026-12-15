@@ -9,7 +9,7 @@ package="$repo/Прототипы/память-структурирующих-о
 swift build --package-path "$package" --scratch-path "$output/modules" --jobs 3 \
     --product FUMStructuringOperatorMemoryProbe > "$output/swift-build.log"
 # Проверяем байты гостя, добавляя только оболочку определения оператора.
-check_slot_program() {
+wrap_graph() {
     local name=$1 scratch="$output/swift-$1" definition="$output/operator-$1.fuma"
     local modules="$output/modules/debug"
     {
@@ -19,6 +19,10 @@ check_slot_program() {
     } > "$definition"
     bash "$repo/Приложения/FUMA/Операторы/Лингвистика/Транслитерация-строки/скомпилировать.sh" \
         "$modules" "$scratch" "$definition" "$repo/Приложения/FUMA/Привязки/libtorrent/СверкаГрафа.swift"
+}
+check_slot_program() {
+    local scratch="$output/swift-$1" definition="$output/operator-$1.fuma"
+    wrap_graph "$1"
     printf '0\n1\n2\n3\n' | "$scratch/граф" "$definition" > "$scratch/values"
     shift
     printf '%s\n' "$@" | cmp - "$scratch/values"
@@ -65,7 +69,8 @@ subdecision="$(dirname "$graph")/восстановить-вычитание.fum
 subsector="$(dirname "$graph")/сектор-поколения.fuma"
 substep="$(dirname "$graph")/сократить-вычитание.fuma"
 subrepair="$(dirname "$graph")/проверить-пробу-вычитания.fuma"
-for name in graph subrepair substep subsector subdecision subgraph subnext derive_rule page_check choice_check optimizer next recover slots permit split policy repair builder selector copy_graph goal_graph choice reserve; do
+subfix="$(dirname "$graph")/исправить-шаг-вычитания.fuma"
+for name in graph subfix subrepair substep subsector subdecision subgraph subnext derive_rule page_check choice_check optimizer next recover slots permit split policy repair builder selector copy_graph goal_graph choice reserve; do
     plutil -extract шаги.0.аргументы.граф json -o "$output/$name.fuma" "${!name}"
     printf -v "$name" '%s' "$output/$name.fuma"
 done
@@ -308,7 +313,7 @@ for expected in начало обрыв-начало обрыв-диск дис�
             printf 'FUMA:VZ:PSCI:OFF\n' | cmp - "$output/sub-resume.out"
             cmp "$selected" "$partial"
         done
-        extra+=("-DFUMA_SUB_REPAIR=\"$subrepair\"")
+        extra+=("-DFUMA_SUB_FIX=\"$subfix\"" "-DFUMA_SUB_REPAIR=\"$subrepair\"")
         build_cycle_image развитие "-DFUMA_SUB_EVOLVE=\"$optimizer\"" "-DFUMA_SUB_STEP=\"$substep\""
         extended="$output/extended.raw"
         cp "$inherited" "$extended"
@@ -455,6 +460,17 @@ for expected in начало обрыв-начало обрыв-диск дис�
         # Ошибка только в ветке специализации. Тот же образ должен продолжить с SUB3.
         sed 's/\["переменная","индекс"\],\["переменная","узел"\]/["переменная","индекс"],["если",["равно",["путь",["переменная","узел"],"имя"],"сумма"],{"имя":"сумма","значение":["массив","дописать-байты",["массив","переменная","код"],0,0,["массив","переменная","поле"],["массив","переменная","верх"],17]},["переменная","узел"]]/' "$substep" > "$output/add-step.fuma"
         if cmp -s "$substep" "$output/add-step.fuma"; then exit 1; fi
+        fix="$definition/исправить-шаг-вычитания.fuma"
+        compile_graph fix-step "$fix"
+        fix_step() { "$output/fix-step/граф" "$fix" граф < "$1"; }
+        fix_step "$output/add-step.fuma" > "$output/fixed-step.fuma"
+        fix_step "$substep" > "$output/canonical-step.fuma"
+        cmp "$output/fixed-step.fuma" "$output/canonical-step.fuma"
+        fix_step "$output/fixed-step.fuma" | cmp - "$output/fixed-step.fuma"
+        wrap_graph fixed-step
+        for variant in moved extra; do
+            "$output/swift-fixed-step/граф" "$output/operator-fixed-step.fuma" граф < "$output/$variant-inherited.json" | cmp - "$output/$variant-sub-3.json"
+        done
         build_cycle_image ремонт-шага "-DFUMA_SUB_EVOLVE=\"$optimizer\"" "-DFUMA_SUB_STEP=\"$output/add-step.fuma\""
         cp "$inherited" "$output/repair-step.raw"
         for generation in 3 4; do
