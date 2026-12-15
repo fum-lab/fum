@@ -736,6 +736,11 @@
     b.ne .Lfailure
     adr x10, .LtxAck
     ldrb w12, [x10]
+#ifdef FUMA_AUTO_ADVANCE
+    ldr w10, .LaskHistory
+    cmp w10, #2
+    b.eq .LhistoryReply
+#endif
     cmp w12, #1
     b.ne .Lfailure
     b .Lstop

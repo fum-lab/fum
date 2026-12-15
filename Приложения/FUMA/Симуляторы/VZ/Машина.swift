@@ -13,10 +13,12 @@ final class ПробаVirtIO: NSObject, VZCustomVirtioDeviceConfigurationDelegat
     var извлечьМетки: ((inout Data) -> Void)?
     var границаМаски: ((Bool) -> Void)?
     private let очередь = DispatchQueue(label: "fum.vz.probe")
+    private let расширениеИстории: Bool
     private let принятьВидео: ((Data) -> Data?)?
     private let вычислить: (UInt8) -> Data?
 
-    init(принятьВидео: ((Data) -> Data?)? = nil, вычислить: @escaping (UInt8) -> Data?) {
+    init(расширениеИстории: Bool = false, принятьВидео: ((Data) -> Data?)? = nil, вычислить: @escaping (UInt8) -> Data?) {
+        self.расширениеИстории = расширениеИстории
         self.принятьВидео = принятьВидео
         self.вычислить = вычислить
         super.init()
@@ -172,6 +174,7 @@ final class ПробаVirtIO: NSObject, VZCustomVirtioDeviceConfigurationDelegat
             #if FUMA_CYCLE_DIAGNOSTICS
             if запрос.readBuffersByteCount == 16, запрос.writeBuffersByteCount == 1,
                let сообщение = try? запрос.readBytes(withExactLength: 16),
+               сообщение == Data("FUMA:HISTORY:02\n".utf8) ||
                сообщение.starts(with: "FUMIO1".utf8) ||
                сообщение.starts(with: "FUMEM1".utf8) ||
                 сообщение == Data("FUMA:RESERVE:99\n".utf8) ||
@@ -182,6 +185,11 @@ final class ПробаVirtIO: NSObject, VZCustomVirtioDeviceConfigurationDelegat
                 сообщение == Data("FUMA:REPLAY:028\n".utf8) ||
                 сообщение == Data("FUMA:CHOICE:030\n".utf8) ||
                 сообщение == Data("FUMA:CHOICE:031\n".utf8) {
+                if сообщение == Data("FUMA:HISTORY:02\n".utf8) {
+                    FileHandle.standardOutput.write(сообщение)
+                    try? запрос.write(Data([расширениеИстории ? 2 : 0]))
+                    continue
+                }
                 FileHandle.standardOutput.write(сообщение)
                 try? запрос.write(Data([1]))
                 continue
@@ -314,7 +322,7 @@ struct Машина {
         }
     }
 
-    @MainActor private static func проверитьARM64(_ путь: String, диск: String?, запись: Bool = false, графика: Bool = false, клавиатура: Bool = false, шейдер: String? = nil, vulkan: Bool = false, торрент: Bool = false, видео: [String] = [], vCPU: Int = 1) async throws {
+    @MainActor private static func проверитьARM64(_ путь: String, диск: String?, запись: Bool = false, расширениеИстории: Bool = false, графика: Bool = false, клавиатура: Bool = false, шейдер: String? = nil, vulkan: Bool = false, торрент: Bool = false, видео: [String] = [], vCPU: Int = 1) async throws {
         guard путь.hasPrefix("/"), FileManager.default.isReadableFile(atPath: путь)
         else { throw Отказ.аргументы }
         guard VZVirtualMachine.isSupported else { throw Отказ.нетВиртуализации }
@@ -384,7 +392,7 @@ struct Машина {
         } else {
             #if FUMA_CYCLE_DIAGNOSTICS
             guard #available(macOS 27.0, *) else { throw Отказ.машина }
-            let проба = ПробаVirtIO { _ in nil }
+            let проба = ПробаVirtIO(расширениеИстории: расширениеИстории) { _ in nil }
             конфигурация.customVirtioDevices = [проба.подключить()]
             пробаУстройства = проба
             #else
@@ -446,8 +454,8 @@ struct Машина {
             return try await проверитьARM64(пути[1], диск: пути.count == 3 ? пути[2] : nil)
         }
         if пути.count == 4, пути[0] == "--проверить-arm64",
-           ["--запись", "--запись-и-графика"].contains(пути[3]) {
-            return try await проверитьARM64(пути[1], диск: пути[2], запись: true, графика: пути[3] == "--запись-и-графика")
+           ["--запись", "--запись-и-графика", "--запись-и-история"].contains(пути[3]) {
+            return try await проверитьARM64(пути[1], диск: пути[2], запись: true, расширениеИстории: пути[3] == "--запись-и-история", графика: пути[3] == "--запись-и-графика")
         }
         if пути == ["--принять-образ"] { return try принятьОбраз() }
         if пути.count == 2, пути[0] == "--принять-7.3.7",

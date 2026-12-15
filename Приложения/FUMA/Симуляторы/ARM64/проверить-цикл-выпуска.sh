@@ -1270,6 +1270,32 @@ for expected in начало обрыв-начало обрыв-диск дис�
                     cmp "$output/mismatch-ref.raw" "$output/mismatch.raw"
                 done
             done
+            # Тот же диск с полным первым окном. Ответ хоста меняется без пересборки.
+            cp "$output/restore-ref.raw" "$output/ask.raw"
+            dd if=/dev/zero of="$output/ask.raw" bs=512 seek=2046 count=2 conv=notrunc 2>/dev/null
+            printf BNK466 | dd of="$output/ask.raw" bs=512 seek=2047 conv=notrunc 2>/dev/null
+            cp "$output/ask.raw" "$output/ask-ref.raw"
+            for phase in spare denied granted restart; do
+                probe=проверка-восстановления
+                mode=--запись-и-история
+                case "$phase" in
+                    spare) probe=автономный ;;
+                    denied)
+                        mode=--запись
+                        for disk in ask ask-ref; do
+                            printf X | dd of="$output/$disk.raw" bs=512 seek=2040 conv=notrunc 2>/dev/null
+                        done ;;
+                    granted)
+                        dd if="$output/restore-ref.raw" of="$output/ask-ref.raw" bs=512 skip=719 seek=2039 count=1 conv=notrunc 2>/dev/null ;;
+                    restart) probe=автономный ;;
+                esac
+                "$output/vz" --проверить-arm64 "$output/$probe.Image" "$output/ask.raw" "$mode" > "$output/ask-$phase.out"
+                {
+                    if [[ "$phase" != spare ]]; then printf 'FUMA:HISTORY:02\nFUMA:REPLAY:028\n'; fi
+                    printf 'FUMA:VZ:PSCI:OFF\n'
+                } | cmp - "$output/ask-$phase.out"
+                cmp "$output/ask-ref.raw" "$output/ask.raw"
+            done
         fi
         for variant in prefix builder source conflict; do
             cp "$output/generate5.raw" "$output/continue6.raw"

@@ -294,6 +294,16 @@
     ldr w12, =0x324b4e42 // BNK2
     cmp w10, w12
     b.eq .LvariableBankGrant
+#ifdef FUMA_CYCLE_DIAGNOSTICS
+    ldr w12, =0x344b4e42 // BNK4 разрешает запрос второго окна у VZ.
+    cmp w10, w12
+    b.ne 1f
+    adr x12, .LaskHistory
+    mov w13, #1
+    str w13, [x12]
+    b .LvariableBankGrant
+1:
+#endif
     ldr w12, =0x334b4e42 // BNK3 добавляет число окон истории (u8).
     cmp w10, w12
     b.ne .LbadBankGrant
@@ -2378,7 +2388,49 @@
     mov w12, w20
     add w8, w8, #1
     bl .LchooseBank
+#ifdef FUMA_CYCLE_DIAGNOSTICS
+    cbnz w0, .LdecisionPosition
+    ldr w9, .LaskHistory
+    cbz w9, .LdecisionDone
+    // До размещения кода и только при холодном старте. Диск остаётся под MMU.
+    mrs x10, SCTLR_EL1
+    adr x9, .LhistoryControl
+    str x10, [x9]
+    bl .LrestoreConsoleIO
+    adr x9, .LaskHistory
+    mov w10, #2
+    str w10, [x9]
+    adr x9, .LhistoryMessage
+    ldp x10, x11, [x9]
+    adr x9, .LtxMessage
+    stp x10, x11, [x9]
+    mov x6, #1
+    adr x30, .Lfailure
+    b .LselectVirtioPCI
+.balign 8
+.LhistoryControl: .quad 0
+.LhistoryMessage: .ascii "FUMA:HISTORY:02\n"
+.LaskHistory: .word 0
+.LhistoryReply:
+    ldr x10, .LhistoryControl
+    dsb sy
+    msr SCTLR_EL1, x10
+    isb
+    adr x9, .LaskHistory
+    str wzr, [x9]
+    adr x9, .LtxUsed
+    strh wzr, [x9, #2]
+    cbz w12, .LdecisionDone
+    cmp w12, #2
+    b.ne .Lfailure
+    adr x9, .LdecisionLimit
+    mov w10, #14
+    str w10, [x9]
+    b .LreadDecisionWindow
+.LdecisionPosition:
+#else
     cbz w0, .LdecisionDone
+#endif
     add w20, w20, #1
     cmp x0, x20
     b.ne .Lfailure
