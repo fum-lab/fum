@@ -879,6 +879,30 @@ for expected in начало обрыв-начало обрыв-диск дис�
             cmp "$output/$variant-reference.raw" "$output/$variant.raw"
             check_step_restart "$variant" шаг-с-диска
         done
+        # На новой ветке проверяем TRF2 отдельно и вместе с тождественной TRF1.
+        for mode in valid both damaged wrong-version; do
+            name="reuse-$mode"
+            cp "$inherited" "$output/$name.raw"
+            cp "$output/with-step-3.raw" "$output/$name-reference.raw"
+            for target in "$output/$name.raw" "$output/$name-reference.raw"; do
+                write_step_reference "$output/renamed.fuma" "$target"
+                dd if="$output/self.raw" of="$target" bs=512 skip=1040 seek=1040 count=10 conv=notrunc 2>/dev/null
+                if [[ $mode == both ]]; then
+                    write_transform_page "$target" "$output/identity.page"
+                elif [[ $mode == wrong-version ]]; then
+                    write_transform_page "$target" "$output/seed.page" 1040
+                elif [[ $mode == damaged ]]; then
+                    printf X | dd of="$target" bs=1 seek=$((1040*512+1)) conv=notrunc 2>/dev/null
+                fi
+            done
+            if [[ $mode == valid || $mode == both ]]; then
+                write_upgrade_reference "$output/renamed-short.fuma" "$output/$name-reference.raw"
+            fi
+            "$output/vz" --проверить-arm64 "$output/самоприменение.Image" "$output/$name.raw" --запись > "$output/$name.out"
+            printf 'FUMA:VZ:PSCI:OFF\n' | cmp - "$output/$name.out"
+            cmp "$output/$name-reference.raw" "$output/$name.raw"
+            check_step_restart "$name" самоприменение
+        done
         for variant in renamed multiple ambiguous nested; do
             expected_rule_result="$output/$variant.fuma"
             if [[ $variant == renamed || $variant == multiple ]]; then

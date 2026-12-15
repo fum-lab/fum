@@ -908,6 +908,27 @@
     adrp x25, eval_buffer
     add x25, x25, :lo12:eval_buffer
     add x25, x25, #40960
+#ifdef FUMA_SELF_TRANSFORM
+    // Пустая страница разрешает самоприменение. Занятую не перезаписываем.
+    mov x0, #1040
+    add x1, x25, #8192
+    mov w2, #3584
+    bl .LreadWindow
+    mov x0, #1048
+    add x1, x25, #8192
+    add x1, x1, #3584
+    mov w2, #1024
+    bl .LreadWindow
+    add x6, x25, #8192
+    mov x9, #4608
+1:  sub x9, x9, #8
+    ldr x10, [x6, x9]
+    cbnz x10, .LuseSecondRule
+    cbnz x9, 1b
+    adr x9, .LruleVersion
+    mov w10, #1
+    str w10, [x9]
+#endif
     mov x0, #1024
     mov x1, x25
     mov w2, #3584
@@ -916,6 +937,15 @@
     add x1, x25, #3584
     mov w2, #1024
     bl .LreadWindow
+#ifdef FUMA_SELF_TRANSFORM
+    b .LverifyRule
+.LuseSecondRule:
+    add x25, x25, #8192
+    adr x9, .LruleVersion
+    mov w10, #2
+    str w10, [x9]
+.LverifyRule:
+#endif
     mov x0, x25
     mov w1, #4104
     bl .Lcrc32Bytes
@@ -925,6 +955,12 @@
     ldr w9, [x25, #4096]
     movz w10, #0x5254
     movk w10, #0x3146, lsl #16
+#ifdef FUMA_SELF_TRANSFORM
+    adr x11, .LruleVersion
+    ldr w11, [x11]
+    sub w11, w11, #1
+    add w10, w10, w11, lsl #24
+#endif
     cmp w9, w10
     b.ne .LrejectReduction
     ldr w1, [x25, #4100]
@@ -932,7 +968,9 @@
     cmp w9, #4094
     b.hi .LrejectReduction
     mov x0, x25
-    sub x2, x25, #32768
+    adrp x2, eval_buffer
+    add x2, x2, :lo12:eval_buffer
+    add x2, x2, #8192
     adr x9, .LstepHeader
     ldr w3, [x9, #4]
 #else
@@ -954,21 +992,11 @@
     str x0, [x9]
 #ifdef FUMA_SELF_TRANSFORM
     // TRF1(TRF1) должен сократить правило. Не занимаем чужую страницу.
-    mov x0, #1040
-    add x1, x25, #8192
-    mov w2, #3584
-    bl .LreadWindow
-    mov x0, #1048
-    add x1, x25, #8192
-    add x1, x1, #3584
-    mov w2, #1024
-    bl .LreadWindow
+    adr x9, .LruleVersion
+    ldr w9, [x9]
+    cmp w9, #2
+    b.eq .LruleReady
     add x6, x25, #8192
-    mov x9, #4608
-1:  sub x9, x9, #8
-    ldr x10, [x6, x9]
-    cbnz x10, .LrejectReduction
-    cbnz x9, 1b
     mov x0, x25
     ldr w1, [x25, #4100]
     mov x2, x0
@@ -1003,6 +1031,7 @@
     cbnz w0, .LrejectReduction
     adr x9, .LtrialSize
     ldr x0, [x9]
+.LruleReady:
 #endif
     mov x1, x0
     adrp x0, eval_buffer
@@ -2262,6 +2291,10 @@
     mov w2, #512
     bl .LpageWrite
 #ifdef FUMA_SELF_TRANSFORM
+    adr x9, .LruleVersion
+    ldr w9, [x9]
+    cmp w9, #1
+    b.ne 7f
     // После приёмки STP2 фиксируем тело TRF2 до заголовка.
     add x19, x19, #40960
     mov x0, x19
@@ -3729,6 +3762,9 @@
 #ifdef FUMA_SUB_TRANSFORM
 .balign 8
 .LtrialSize: .quad 0
+#ifdef FUMA_SELF_TRANSFORM
+.LruleVersion: .word 0
+#endif
 #ifndef FUMA_TRANSFORM_PAGE
 .Ltransform: .incbin FUMA_SUB_TRANSFORM
 .LtransformEnd:
