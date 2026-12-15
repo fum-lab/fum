@@ -724,6 +724,18 @@
     tst w9, #7
     b.ne .LbadSubSector
 #ifdef FUMA_SUB_CHILD
+#ifdef FUMA_SUB_STEP
+    // Из окон, пересекающих 152–186, разрешены только два промежутка между частями правила.
+    cmp w0, #143
+    b.ls 8f
+    cmp w0, #186
+    b.hi 8f
+    cmp w0, #159
+    b.eq 8f
+    cmp w0, #175
+    b.ne .LbadSubSector
+8:
+#endif
     cmp w8, #2
     b.hi .LstreamSector
 #endif
@@ -850,7 +862,10 @@
     mov w8, w24
     bl .LsubSector
 #ifdef FUMA_SUB_STEP
-    // Граф шага может восстановить неопубликованную страницу от родителя.
+    cmp x24, #3
+    b.ne 6f
+    bl .LreadStep
+6:  // Граф шага может восстановить неопубликованную страницу от родителя.
     mov w23, #0
     b 3f
 .LcheckStableSlot:
@@ -872,8 +887,15 @@
 #ifdef FUMA_SUB_STEP
     cmp w0, #2
     b.eq .LloadChild
+    adr x9, .LstepHeader
+    ldr w1, [x9, #4]
+    adrp x0, eval_buffer
+    add x0, x0, :lo12:eval_buffer
+    add x0, x0, #8192
+    cbnz w1, 7f
     adr x0, .LsubStep
     ldr x1, =(.LsubStepEnd - .LsubStep)
+7:
     mov x2, x20
     mov x3, x21
     adrp x6, eval_buffer
@@ -921,6 +943,9 @@
     cbz w0, .LkeepSub
     cmp w0, #1
     b.ne .Lfailure
+    adr x9, .LstepHeader
+    ldr w10, [x9, #4]
+    cbnz w10, .LkeepSub
     // Исправляем программу шага и заново применяем её к принятому родителю.
     adr x0, .LsubFix
     ldr x1, =(.LsubFixEnd - .LsubFix)
@@ -935,6 +960,10 @@
     b.ls .Lfailure
     cmp x0, #8192
     b.hi .Lfailure
+    adr x9, .LstepHeader
+    str w0, [x9, #4]
+    mov w10, #1
+    str w10, [x9, #512]
     mov x1, x0
     adrp x0, eval_buffer
     add x0, x0, :lo12:eval_buffer
@@ -976,6 +1005,81 @@
     b .LloadChild
 #endif
 
+#ifdef FUMA_SUB_STEP
+// Промежутки между SUB2–SUB5. Заголовок в последнем секторе.
+.LreadStep:
+    stp x25, x30, [sp, #-16]!
+    adrp x25, eval_buffer
+    add x25, x25, :lo12:eval_buffer
+    add x25, x25, #8192
+    mov x0, #152
+    mov x1, x25
+    mov w2, #3584
+    bl .LreadWindow
+    mov x0, #168
+    add x1, x25, #3584
+    mov w2, #3584
+    bl .LreadWindow
+    mov x0, #184
+    add x1, x25, #4096
+    add x1, x1, #3072
+    mov w2, #1536
+    bl .LreadWindow
+    adr x9, .LstepHeader
+    ldr x10, [x22, #4]
+    str x10, [x9, #12]
+    add x10, x25, #8192
+    ldrb w11, [x10, #511]
+    cbnz w11, 2f
+    mov w9, #8704
+1:  sub w9, w9, #8
+    ldr x10, [x25, x9]
+    cbnz x10, .LbadStep
+    cbnz w9, 1b
+    b 3f
+2:  ldr w11, [x10, #4]
+    sub w12, w11, #2
+    mov w13, #8190
+    cmp w12, w13
+    b.hi .LbadStep
+    str w11, [x9, #4]
+    mov x0, x25
+    mov w1, #8192
+    bl .Lcrc32Bytes
+    add x1, x25, #8192
+    ldr w10, [x1, #8]
+    cmp w10, w0
+    b.ne .LbadStepCRC
+    // JSON не содержит нулевого байта, после объявленной длины только нули.
+    ldr w11, [x1, #4]
+    mov x12, #0
+4:  ldrb w13, [x25, x12]
+    cmp x12, x11
+    cset w10, lo
+    cmp w13, #0
+    cset w13, ne
+    cmp w10, w13
+    b.ne .LbadStep
+    add x12, x12, #1
+    cmp x12, #8192
+    b.lo 4b
+    adr x9, .LstepHeader
+    str w0, [x9, #8]
+    mov x0, x9
+    mov x2, #512
+    bl memcmp
+    cbnz w0, .LbadStep
+3:  ldp x25, x30, [sp], #16
+    ret
+.LbadStepCRC:
+    mov w23, #32
+    b .LstepFault
+.LbadStep:
+    mov w23, #64
+.LstepFault:
+    bl .LsubDecision
+    b .Lfailure
+#endif
 .LstreamSector:
     cmp w0, #(2048 - 9)
     b.hi .LbadSubSector
@@ -983,23 +1087,25 @@
     cmp x0, x9
     b.ls .LbadSubSector
     mov x26, x0
+    mov x1, x19
+    mov w2, #4608
+.LreadWindow:
     // Повторно используем окно SUB2. Устройства доступны при выключенной MMU.
     mov x14, x30
     mrs x15, SCTLR_EL1
     bl .LrestoreIO
     adr x10, .Lrequest
-    str x26, [x10, #8]
+    str x0, [x10, #8]
     adr x10, .Ldesc
-    str x19, [x10, #16]
-    mov w11, #4608
-    str w11, [x10, #24]
+    str x1, [x10, #16]
+    str w2, [x10, #24]
     adr x10, .LrequestStatus
     mov w11, #255
     strb w11, [x10]
     adr x10, .Lavail
     ldrh w12, [x10, #2]
     add w12, w12, #1
-    mov w13, #4609
+    add w13, w2, #1
     mov x9, x27
     mov x16, x28
     bl .LsubmitBlock
@@ -1542,6 +1648,37 @@
     ldr x9, [x9]
     cbz x9, .Lstop
     bl .LrestoreIO
+#ifdef FUMA_SUB_STEP
+    adr x9, .LstepHeader
+    ldr w10, [x9, #512]
+    cbz w10, 7f
+    adrp x19, eval_buffer
+    add x19, x19, :lo12:eval_buffer
+    add x19, x19, #8192
+    mov x0, x19
+    mov w1, #8192
+    bl .Lcrc32Bytes
+    adr x9, .LstepHeader
+    str w0, [x9, #8]
+    mov x0, #152
+    mov x1, x19
+    mov w2, #3584
+    bl .LpageWrite
+    mov x0, #168
+    add x1, x19, #3584
+    mov w2, #3584
+    bl .LpageWrite
+    mov x0, #184
+    add x1, x19, #4096
+    add x1, x1, #3072
+    mov w2, #1024
+    bl .LpageWrite
+    mov x0, #186
+    adr x1, .LstepHeader
+    mov w2, #512
+    bl .LpageWrite
+7:
+#endif
     adrp x9, .LsubOffset
     ldr x9, [x9, :lo12:.LsubOffset]
     cmp x9, #4096
@@ -1570,6 +1707,13 @@
     .ascii "SUB1"
     .zero 507
     .byte 0xa5
+#ifdef FUMA_SUB_STEP
+.LstepHeader:
+    .ascii "STP1"
+    .zero 507
+    .byte 0xa5
+    .quad 0
+#endif
 .LsubOffset: .quad 0
 .LsubPending: .quad 0, 0
 #endif
