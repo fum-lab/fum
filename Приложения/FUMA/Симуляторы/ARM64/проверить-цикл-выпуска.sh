@@ -966,6 +966,7 @@ for expected in начало обрыв-начало обрыв-диск дис�
         advance_flags=("$bank_code" -DFUMA_AUTO_ADVANCE "-DFUMA_BANK_RULE=\"$output/bank.fuma\"" "${release_flags[@]}")
         build_cycle_image автономный "${advance_flags[@]}"
         build_cycle_image отказ-кадра -DFUMA_TEST_PAGE_BANK "${advance_flags[@]}"
+        build_cycle_image занятая-область -DFUMA_TEST_BANK_OWNER "${advance_flags[@]}"
         cp "$output/branch.raw" "$output/compiler.raw"
         cp "$output/branch-reference.raw" "$output/compiler-reference.raw"
         make_transform_page "$output/result-rule.fuma" "$output/result.page" TRF3
@@ -1146,13 +1147,15 @@ for expected in начало обрыв-начало обрыв-диск дис�
             printf 'FUMA:VZ:PSCI:OFF\n' | cmp - "$output/continuous-$phase.out"
             cmp "$output/continuous-reference.raw" "$output/continuous.raw"
             if [[ "$phase" == parent ]]; then
-                cp "$output/auto.raw" "$output/frames.raw"
-                cp "$output/continuous-reference.raw" "$output/frames-reference.raw"
-                grant_banks "$output/frames.raw" 6
-                grant_banks "$output/frames-reference.raw" 6
-                "$output/vz" --проверить-arm64 "$output/отказ-кадра.Image" "$output/frames.raw" --запись > "$output/frames.out"
-                printf 'FUMA:CHOICE:031\nFUMA:VZ:PSCI:OFF\n' | cmp - "$output/frames.out"
-                cmp "$output/frames-reference.raw" "$output/frames.raw"
+                for probe in отказ-кадра занятая-область; do
+                    cp "$output/auto.raw" "$output/frames.raw"
+                    cp "$output/continuous-reference.raw" "$output/frames-reference.raw"
+                    grant_banks "$output/frames.raw" 6
+                    grant_banks "$output/frames-reference.raw" 6
+                    "$output/vz" --проверить-arm64 "$output/$probe.Image" "$output/frames.raw" --запись > "$output/frames.out"
+                    printf 'FUMA:CHOICE:031\nFUMA:VZ:PSCI:OFF\n' | cmp - "$output/frames.out"
+                    cmp "$output/frames-reference.raw" "$output/frames.raw"
+                done
             fi
             if [[ "$phase" == child ]]; then
                 check_extension 2 "$output/continuous-reference.raw"

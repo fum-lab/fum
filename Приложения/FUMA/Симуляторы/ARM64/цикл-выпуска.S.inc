@@ -322,6 +322,27 @@
     mov w0, #31
     b .LchoiceFault
 .LgrantReady:
+    // После включения MMU тройка кадров получает одного владельца до выключения.
+    bl .LownerSlot
+#ifdef FUMA_TEST_BANK_OWNER
+    cbz w10, 1f
+    mov w12, #2
+    bl .LclaimBank
+    cbnz w0, .Lfailure
+1:
+#endif
+    mov w12, #1
+    bl .LclaimBank
+#ifdef FUMA_TEST_BANK_OWNER
+    cbz w10, 2f
+    cmp w0, #2
+    b.ne .Lfailure
+    ldar w13, [x9]
+    cmp w13, #2
+    b.ne .Lfailure
+2:
+#endif
+    cbnz w0, .LbadBankGrant
 #endif
 #if defined(FUMA_CYCLE_DISK) && !defined(FUMA_SEED_PROGRAM)
     .if FUMA_SLOT_SIZE > 256 || FUMA_CHOICE_SIZE > 256
@@ -2919,6 +2940,26 @@
 .LbankCount: .word 0
 .LcodeBank: .word 0
 .LnextBank: .word 0
+.LbankOwners: .zero 4 * FUMA_CODE_BANKS
+.LownerSlot:
+    ldr w10, .LcodeBank
+    mov w11, #FUMA_VERSION_BYTES
+    udiv w10, w10, w11
+    ldr w11, .LbankCount
+    cmp w10, w11
+    b.hs .LbadBankGrant
+    adr x9, .LbankOwners
+    add x9, x9, x10, lsl #2
+    ret
+.LclaimBank:
+    // Ноль означает успешный переход из свободного состояния.
+    ldaxr w0, [x9]
+    cbnz w0, 1f
+    stlxr w13, w12, [x9]
+    cbnz w13, .LclaimBank
+    ret
+1:  clrex
+    ret
 .LchooseBank:
     adr x0, .LbankRule
     ldr x1, =(.LbankRuleEnd - .LbankRule)
@@ -4143,6 +4184,13 @@
     mov w11, #49
     mov w0, #1
     // Сверяем границы и выравнивание до чтения целевого адреса.
+#ifdef FUMA_AUTO_ADVANCE
+    bl .LownerSlot
+    ldar w10, [x9]
+    cmp w10, #1
+    b.ne .LbadBankGrant
+    mov w11, #49
+#endif
     adrp x9, .LversionA
     add x9, x9, :lo12:.LversionA
 #ifdef FUMA_AUTO_ADVANCE
