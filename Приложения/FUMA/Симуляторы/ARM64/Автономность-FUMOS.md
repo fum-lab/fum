@@ -16,6 +16,8 @@
 
 ## 2. Гарантии и расширение языка
 
+- [x] [Выбор формы суммы в госте](../../../../Журнал/sohranyatj-adresnoye-prostranstvo-fumos-na-ssd-20261214/отчёт.md#выбор-формы-суммы-в-госте) сохранён в программе FUMA на диске.
+
 - [x] [Оба порядка сложения](../../../../Журнал/sohranyatj-adresnoye-prostranstvo-fumos-na-ssd-20261214/отчёт.md#оба-порядка-сложения) проверены для 4096 констант на хосте и выборочно в Apple VM.
 
 - [x] [Поле константы ADD](../../../../Журнал/sohranyatj-adresnoye-prostranstvo-fumos-na-ssd-20261214/отчёт.md#поле-константы-add) проверено для 4096 значений на хосте и цепочки из 64 версий в госте.
@@ -128,6 +130,6 @@
 - [ ] Использовать внутренний цикл в основной FUMA.app с сохранением Git-памяти FUM.
 
 <!-- FUM-MD-RECENCY:BEGIN -->
-<!-- last-content-edit: 2026-12-15 04:23:05 MSK -->
-<!-- content-sha256: sha256:644a740d54395fc6e5945f5c72c53bf977fc4fee0493589e1917a12bdf57c9e6 -->
+<!-- last-content-edit: 2026-12-15 04:29:33 MSK -->
+<!-- content-sha256: sha256:cc983b9427f0340a76060820cfc08d308de46f203dc4167f0aabc2e0513900ae -->
 <!-- FUM-MD-RECENCY:END -->

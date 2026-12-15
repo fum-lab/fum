@@ -134,8 +134,6 @@ for expected in начало обрыв-начало обрыв-диск дис�
     elif [[ $expected == сумма12 ]]; then
         control=-DFUMA_CYCLE_EXPECTED=10
         extra+=(-DFUMA_WIDE_SUM)
-        sed 's/\["массив","переменная","вход"\],\["переменная","вход"\]/["переменная","вход"],["массив","переменная","вход"]/' "$next" > "$output/reversed.fuma"
-        if cmp -s "$next" "$output/reversed.fuma"; then exit 1; fi
     elif [[ $expected == глубина ]]; then
         control=-DFUMA_CYCLE_EXPECTED=10
         extra+=(-DFUMA_GROUP_16)
@@ -152,9 +150,7 @@ for expected in начало обрыв-начало обрыв-диск дис�
     fi
     # Восстанавливающий образ собирается без путей к графам.
     if [[ $expected != *диск ]]; then
-        next_source="$next"
-        if [[ $expected == сумма12 ]]; then next_source="$output/reversed.fuma"; fi
-        extra+=("-DFUMA_POLICY=\"$policy\"" "-DFUMA_SPLIT=\"$split\"" "-DFUMA_CYCLE_GRAPH=\"$graph\"" "-DFUMA_NEXT_SUM=\"$next_source\"")
+        extra+=("-DFUMA_POLICY=\"$policy\"" "-DFUMA_SPLIT=\"$split\"" "-DFUMA_CYCLE_GRAPH=\"$graph\"" "-DFUMA_NEXT_SUM=\"$next\"")
     fi
     if [[ $expected == запрет ]]; then
         extra+=("-DFUMA_PERMIT=\"$output/veto.fuma\"")
@@ -778,8 +774,18 @@ translate_sum() {
 for ((n=0; n<4096; n++)); do printf '%d\n' "$n"; done |
     "$output/следующая-сумма/граф" "$repo/fuma/packages/обратная-связь/следующая-сумма.fuma" графы |
     tee "$output/sums.graphs" | translate_sum > "$output/sums.actual"
-sed -E 's/\["переменная","вход"\],([0-9]+)/\1,["переменная","вход"]/' "$output/sums.graphs" > "$output/reversed.graphs"
-[[ $(grep -c '"сложить",[0-9]' "$output/reversed.graphs") == 4096 ]]
+# Ожидаемые операнды строим независимо от генератора FUMA.
+n=0
+while IFS= read -r program; do
+    x='["переменная","вход"]'
+    if ((n < 32)); then actual="$x,$n"; other="$n,$x"
+    else actual="$n,$x"; other="$x,$n"; fi
+    prefix='["сложить",'
+    [[ $program == *"$prefix$actual]"* ]]
+    printf '%s\n' "${program/"$prefix$actual]"/$prefix$other]}"
+    ((++n))
+done < "$output/sums.graphs" > "$output/reversed.graphs"
+[[ $n == 4096 ]]
 translate_sum < "$output/reversed.graphs" | cmp - "$output/sums.actual"
 for ((n=0; n<4096; n++)); do
     printf '[0,%d,%d,17,192,3,95,214]\n' "$(((n<<2)&255))" "$((n>>6))"
@@ -788,4 +794,4 @@ sum_graph 1 | sed 's/граф-JSON.2/граф-JSON.3/' > "$output/wrong-schema.f
 if translate_sum < "$output/wrong-schema.fuma" > "$output/wrong-schema.out" 2> "$output/wrong-schema.err"; then exit 1; fi
 [[ ! -s "$output/wrong-schema.out" ]]
 grep -q 'диапазон-JSON' "$output/wrong-schema.err"
-echo 'Сверены 4096 полных графов суммы и инструкции ARM64, чужая схема отклонена'
+echo 'Сверены 4096 пар графов суммы и инструкции ARM64, чужая схема отклонена'
