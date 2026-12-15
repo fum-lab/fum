@@ -2038,6 +2038,7 @@
 .LmemoryReport:
     .ascii "FUMEM1"
     .zero 10
+#endif
 #ifdef FUMA_SUB_PACKED
 .LplacePacked:
     stp x9, x10, [sp, #-48]!
@@ -2056,7 +2057,6 @@
     ret
 .Lplacement: .incbin FUMA_SUB_PACKED
 .LplacementEnd:
-#endif
 #endif
 .balign 8
 .LsubRecord:

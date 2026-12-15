@@ -523,7 +523,20 @@ for expected in начало обрыв-начало обрыв-диск дис�
         printf 'FUMA:VZ:PSCI:OFF\n' | cmp - "$output/reboot-step.out"
         cmp "$output/with-step.raw" "$output/reboot-step.raw"
         printf '{}' > "$output/unusable.fuma"
-        build_cycle_image шаг-с-диска "-DFUMA_SUB_EVOLVE=\"$optimizer\"" "-DFUMA_SUB_STEP=\"$output/unusable.fuma\""
+        placement="$definition/место-в-пакете.fuma"
+        compile_graph placement "$placement"
+        plutil -extract шаги.0.аргументы.граф json -o "$output/placement.fuma" "$placement"
+        direct_flags=(-DFUMA_SUB_DIRECT "-DFUMA_SUB_PACKED=\"$output/placement.fuma\"")
+        direct_volumes='[12288,12288,12288,12288,528,11760]'
+        auto_flags=("${direct_flags[@]}")
+        check_auto_report() {
+            if (( ${#diagnostic[@]} )); then
+                check_memory_report "$1" "$direct_volumes"
+            else
+                printf 'FUMA:VZ:PSCI:OFF\n' | cmp - "$1"
+            fi
+        }
+        build_cycle_image шаг-с-диска "${direct_flags[@]}" "-DFUMA_SUB_EVOLVE=\"$optimizer\"" "-DFUMA_SUB_STEP=\"$output/unusable.fuma\""
         "$output/vz" --проверить-arm64 "$output/шаг-с-диска.Image" "$output/repair-step.raw" --запись > "$output/read-step.out"
         printf 'FUMA:VZ:PSCI:OFF\n' | cmp - "$output/read-step.out"
         cmp "$output/with-step.raw" "$output/repair-step.raw"
@@ -557,9 +570,6 @@ for expected in начало обрыв-начало обрыв-диск дис�
             compile_graph memory-profile "$memory_graph"
             measure_memory() { "$output/memory-profile/граф" "$memory_graph" граф; }
             printf '[5,4,3,2,16]\n' | measure_memory | cmp - <(printf '[20480,16384,12288,8192,16,8176]')
-            placement="$definition/место-в-пакете.fuma"
-            compile_graph placement "$placement"
-            plutil -extract шаги.0.аргументы.граф json -o "$output/placement.fuma" "$placement"
             check_place() {
                 printf '%s\n' "$1" | "$output/placement/граф" "$placement" граф | cmp - <(printf '%s' "$2")
             }
@@ -570,6 +580,14 @@ for expected in начало обрыв-начало обрыв-диск дис�
             check_place '[-1,1]' 0
             check_place '[0,0]' 0
             check_place '[1,2]' 0
+            check_memory_report() {
+                local report="$1" volumes="$2"
+                printf FUMEM1 | cmp - <(head -c 6 "$report")
+                od -An -tu2 -j6 -N10 "$report" | awk 'NF {printf "[%d,%d,%d,%d,%d]\n",$1,$2,$3,$4,$5}' |
+                    measure_memory | cmp - <(printf '%s' "$volumes")
+                printf 'FUMA:VZ:PSCI:OFF\n' | cmp - <(tail -c +17 "$report")
+            }
+            auto_flags+=(-DFUMA_SUB_IO -DFUMA_SUB_MEMORY)
             for layout in pages packed direct; do
                 packing=()
                 volumes='[270336,270336,270336,270336,528,269808]'
@@ -578,7 +596,7 @@ for expected in начало обрыв-начало обрыв-диск дис�
                     volumes='[4096,4096,4096,4096,512,3584]'
                     if [[ $layout == direct ]]; then
                         packing+=(-DFUMA_SUB_DIRECT)
-                        volumes='[12288,12288,12288,12288,528,11760]'
+                        volumes="$direct_volumes"
                     fi
                 fi
                 build_cycle_image память-$layout ${packing[@]+"${packing[@]}"} -DFUMA_SUB_IO -DFUMA_SUB_MEMORY "-DFUMA_SUB_EVOLVE=\"$optimizer\"" "-DFUMA_SUB_STEP=\"$output/add-step.fuma\""
@@ -586,10 +604,7 @@ for expected in начало обрыв-начало обрыв-диск дис�
                 for stage in repair reload stable; do
                     report="$output/$layout-$stage.memory"
                     "$output/vz" --проверить-arm64 "$output/память-$layout.Image" "$output/memory.raw" --запись > "$report"
-                    printf FUMEM1 | cmp - <(head -c 6 "$report")
-                    od -An -tu2 -j6 -N10 "$report" | awk 'NF {printf "[%d,%d,%d,%d,%d]\n",$1,$2,$3,$4,$5}' |
-                        measure_memory | cmp - <(printf '%s' "$volumes")
-                    printf 'FUMA:VZ:PSCI:OFF\n' | cmp - <(tail -c +17 "$report")
+                    check_memory_report "$report" "$volumes"
                     if [[ $stage == repair ]]; then
                         cmp "$output/with-step-3.raw" "$output/memory.raw"
                     else
@@ -647,12 +662,15 @@ for expected in начало обрыв-начало обрыв-диск дис�
                 printf 'FUMA:VZ:PSCI:OFF\n' | cmp - "$output/retry.out"
             done
             cmp "$extended" "$output/rejected-step.raw"
-            build_cycle_image резерв-шага "-DFUMA_SUB_EVOLVE=\"$optimizer\"" "-DFUMA_SUB_STEP=\"$output/$fault.fuma\"" \
+            build_cycle_image резерв-шага "${auto_flags[@]}" "-DFUMA_SUB_EVOLVE=\"$optimizer\"" "-DFUMA_SUB_STEP=\"$output/$fault.fuma\"" \
                 "-DFUMA_SUB_FALLBACK=\"$output/canonical-step.fuma\"" "-DFUMA_SUB_RETRY=\"$output/fallback.fuma\""
             cp "$output/выбор-диск.raw" "$output/auto.raw"
+            boot=0
             for reference in "$selected" "$inherited" "$output/with-step-3.raw" "$output/with-step.raw" "$output/with-step.raw"; do
-                "$output/vz" --проверить-arm64 "$output/резерв-шага.Image" "$output/auto.raw" --запись > "$output/auto.out"
-                printf 'FUMA:VZ:PSCI:OFF\n' | cmp - "$output/auto.out"
+                boot=$((boot + 1))
+                report="$output/auto-$fault-$boot.out"
+                "$output/vz" --проверить-arm64 "$output/резерв-шага.Image" "$output/auto.raw" --запись > "$report"
+                check_auto_report "$report"
                 cmp "$reference" "$output/auto.raw"
                 if [[ $reference == "$output/with-step-3.raw" ]]; then
                     cp "$output/auto.raw" "$output/disk-only.raw"
@@ -666,7 +684,7 @@ for expected in начало обрыв-начало обрыв-диск дис�
         for cut in 1 3584 7168 8192 8703 8704; do
             step_prefix "$cut" "$output/torn-fallback.raw"
             "$output/vz" --проверить-arm64 "$output/резерв-шага.Image" "$output/torn-fallback.raw" --запись > "$output/torn-fallback.out"
-            printf 'FUMA:VZ:PSCI:OFF\n' | cmp - "$output/torn-fallback.out"
+            check_auto_report "$output/torn-fallback.out"
             cmp "$output/with-step-3.raw" "$output/torn-fallback.raw"
         done
         build_cycle_image отказ-резерва "-DFUMA_SUB_EVOLVE=\"$optimizer\"" "-DFUMA_SUB_STEP=\"$output/oversize.fuma\"" \
