@@ -64,7 +64,8 @@ subnext="$(dirname "$graph")/следующая-разность.fuma"
 subdecision="$(dirname "$graph")/восстановить-вычитание.fuma"
 subsector="$(dirname "$graph")/сектор-поколения.fuma"
 substep="$(dirname "$graph")/сократить-вычитание.fuma"
-for name in graph substep subsector subdecision subgraph subnext derive_rule page_check choice_check optimizer next recover slots permit split policy repair builder selector copy_graph goal_graph choice reserve; do
+subrepair="$(dirname "$graph")/проверить-пробу-вычитания.fuma"
+for name in graph subrepair substep subsector subdecision subgraph subnext derive_rule page_check choice_check optimizer next recover slots permit split policy repair builder selector copy_graph goal_graph choice reserve; do
     plutil -extract шаги.0.аргументы.граф json -o "$output/$name.fuma" "${!name}"
     printf -v "$name" '%s' "$output/$name.fuma"
 done
@@ -307,6 +308,7 @@ for expected in начало обрыв-начало обрыв-диск дис�
             printf 'FUMA:VZ:PSCI:OFF\n' | cmp - "$output/sub-resume.out"
             cmp "$selected" "$partial"
         done
+        extra+=("-DFUMA_SUB_REPAIR=\"$subrepair\"")
         build_cycle_image развитие "-DFUMA_SUB_EVOLVE=\"$optimizer\"" "-DFUMA_SUB_STEP=\"$substep\""
         extended="$output/extended.raw"
         cp "$inherited" "$extended"
@@ -450,13 +452,27 @@ for expected in начало обрыв-начало обрыв-диск дис�
                 cmp "$extended" "$resume"
             done
         done
-        # Ошибочный шаг выдаёт ADD вместо SUB при том же значении аргумента.
+        # Ошибка только в ветке специализации. Тот же образ должен продолжить с SUB3.
+        sed 's/\["переменная","индекс"\],\["переменная","узел"\]/["переменная","индекс"],["если",["равно",["путь",["переменная","узел"],"имя"],"сумма"],{"имя":"сумма","значение":["массив","дописать-байты",["массив","переменная","код"],0,0,["массив","переменная","поле"],["массив","переменная","верх"],17]},["переменная","узел"]]/' "$substep" > "$output/add-step.fuma"
+        if cmp -s "$substep" "$output/add-step.fuma"; then exit 1; fi
+        build_cycle_image ремонт-шага "-DFUMA_SUB_EVOLVE=\"$optimizer\"" "-DFUMA_SUB_STEP=\"$output/add-step.fuma\""
+        cp "$inherited" "$output/repair-step.raw"
+        for generation in 3 4; do
+            "$output/vz" --проверить-arm64 "$output/ремонт-шага.Image" "$output/repair-step.raw" --запись > "$output/repair-step.out"
+            printf 'FUMA:VZ:PSCI:OFF\n' | cmp - "$output/repair-step.out"
+            if ((generation == 3)); then
+                head -c $((168*512)) "$extended" | cmp - <(head -c $((168*512)) "$output/repair-step.raw")
+                tail -c +$((168*512+1)) "$inherited" | cmp - <(tail -c +$((168*512+1)) "$output/repair-step.raw")
+            fi
+        done
+        cmp "$extended" "$output/repair-step.raw"
+        # Неизвестный шаг выдаёт ADDS вместо SUB при том же значении аргумента.
         {
             printf '{"схема":"fuma.граф-JSON.2","числа":"целые64-без-дробей","переменные":[],"результат":'
-            sed 's/\[/["массив",/g;s/\["массив",\]/["массив"]/g;s/,81\]/,17]/' "$output/sub-3.json"
+            sed 's/\[/["массив",/g;s/\["массив",\]/["массив"]/g;s/,81\]/,49]/' "$output/sub-3.json"
             printf '}'
         } > "$output/wrong-op.fuma"
-        grep -Fq ',17]' "$output/wrong-op.fuma"
+        grep -Fq ',49]' "$output/wrong-op.fuma"
         build_cycle_image отказ-шага "-DFUMA_SUB_EVOLVE=\"$optimizer\"" "-DFUMA_SUB_STEP=\"$output/wrong-op.fuma\""
         cp "$inherited" "$output/rejected-step.raw"
         "$output/vz" --проверить-arm64 "$output/отказ-шага.Image" "$output/rejected-step.raw" --запись > "$output/rejected-step.out"

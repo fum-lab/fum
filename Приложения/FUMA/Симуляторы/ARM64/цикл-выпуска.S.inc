@@ -895,7 +895,58 @@
     bl memcmp
     cbnz w0, .Lfailure
     b .LcheckStableSlot
-4:  // До замены сохраняем последнего принятого родителя в буфере SUB1.
+4:  // Пробный выпуск для 65 задействует оба поля аргумента.
+    mov x25, x0
+    mov w8, #65
+    bl .LbuildSum
+    adrp x0, eval_buffer
+    add x0, x0, :lo12:eval_buffer
+    add x0, x0, #4096
+    mov x1, x25
+    adrp x6, eval_buffer
+    add x6, x6, :lo12:eval_buffer
+    add x6, x6, #512
+    bl .Levaluate
+    cmp x0, #512
+    b.hi .Lfailure
+    mov x3, x0
+    adrp x2, eval_buffer
+    add x2, x2, :lo12:eval_buffer
+    add x2, x2, #512
+    adr x0, .LsubRepair
+    mov x1, #(.LsubRepairEnd - .LsubRepair)
+    bl .LrunGraph
+    mov x13, #1
+    bl .LparseDecision
+    cbz w0, .LkeepSub
+    cmp w0, #1
+    b.ne .Lfailure
+    // Тот же граф FUMA, который построил SUB1, исправляет кандидата.
+    adr x0, .Loptimizer
+    mov x1, #(.LoptimizerEnd - .Loptimizer)
+    adrp x2, eval_buffer
+    add x2, x2, :lo12:eval_buffer
+    add x2, x2, #4096
+    mov x3, x25
+    adrp x6, .Lcompact
+    add x6, x6, :lo12:.Lcompact
+    mov x7, #4096
+    bl .LevaluateSized
+    cmp x0, #1
+    b.ls .Lfailure
+    cmp x0, x21
+    b.hs .Lfailure
+    mov x25, x0
+    mov x2, x0
+    adrp x1, .Lcompact
+    add x1, x1, :lo12:.Lcompact
+    adrp x0, eval_buffer
+    add x0, x0, :lo12:eval_buffer
+    add x0, x0, #4096
+    bl memcpy
+.LkeepSub:
+    mov x0, x25
+    // До замены сохраняем последнего принятого родителя в буфере SUB1.
     adrp x9, .LcompactSize
     str x21, [x9, :lo12:.LcompactSize]
     mov x2, x21
@@ -2721,6 +2772,8 @@
 #ifdef FUMA_SUB_STEP
 .LsubStep: .incbin FUMA_SUB_STEP
 .LsubStepEnd:
+.LsubRepair: .incbin FUMA_SUB_REPAIR
+.LsubRepairEnd:
 #endif
 .LsubOptimizer:
     .incbin FUMA_SUB_EVOLVE
