@@ -1934,7 +1934,7 @@ for expected in начало обрыв-начало обрыв-диск дис�
     fi
     if [[ $expected == резерв-диск ]]; then continue; fi
     if [[ $expected == авто-начало ]]; then
-        auto="$output/auto.raw"
+        auto="$output/auto-start.raw"
         truncate -s 1m "$auto"
         auto_boot() {
             "$output/vz" --проверить-arm64 "$output/$1.Image" "$auto" --запись > "$output/auto.out"
