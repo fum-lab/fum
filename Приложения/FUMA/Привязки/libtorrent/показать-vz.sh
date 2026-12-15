@@ -429,6 +429,24 @@ if [[ -n ${FUMA_CYCLE_DIR:-} ]]; then
     [[ $(grep -c '^FUMA:VZ:PSCI:OFF' "$stage/вето.out") == 2 ]]
     cmp "$stage/вето/цикл.raw" "$cycle/meter-start.raw"
     [[ $(git -C "$stage/вето/память.git" rev-list --count HEAD) == 1 ]]
+    # Пока VM работает с копией, второй писатель не может занять тот же каталог.
+    shared_cycle="$stage/один-писатель"
+    "$app/Contents/MacOS/FUMA" --проверить-цикл "$shared_cycle" > "$stage/первый.out" &
+    first_pid=$!
+    for ((attempt=0;attempt<500;attempt++)); do
+        if compgen -G "$shared_cycle/.гость-*.raw" > /dev/null; then break; fi
+        kill -0 "$first_pid" 2>/dev/null || break
+        sleep 0.01
+    done
+    second_status=0
+    if compgen -G "$shared_cycle/.гость-*.raw" > /dev/null; then
+        "$app/Contents/MacOS/FUMA" --проверить-цикл "$shared_cycle" > "$stage/второй.out" 2> "$stage/второй.err" || second_status=$?
+    fi
+    wait "$first_pid"
+    [[ $second_status == 1 && ! -s "$stage/второй.out" ]]
+    grep -q '^FUMA:CYCLE:ERROR занят$' "$stage/второй.err"
+    cmp "$shared_cycle/цикл.raw" "$cycle/meter-six.raw"
+    [[ $(git -C "$shared_cycle/память.git" rev-list --count HEAD) == 2 ]]
     cut_dir="$stage/обрыв-записи"
     mkdir "$cut_dir"
     cp -R "$history_dir" "$cut_dir/память.git"

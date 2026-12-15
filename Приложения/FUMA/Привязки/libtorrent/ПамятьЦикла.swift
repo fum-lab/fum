@@ -4,7 +4,6 @@ import CryptoKit
 import Foundation
 
 // Репозиторий принадлежит диску цикла. Вызывается под его блокировкой.
-@MainActor
 enum ПамятьЦикла {
     enum Отказ: Error { case библиотека, история }
     static let ветка = "refs/heads/fumos"
@@ -27,7 +26,8 @@ enum ПамятьЦикла {
         опубликован = true
     }
 
-    static func сохранить(_ данные: Data, в путь: URL, после предыдущая: Data?, версии: [String], создатьДиск: URL? = nil) throws -> Bool {
+    static func сохранить(_ данные: Data, исполнитель: isolated ЦиклВыпуска, в путь: URL, после предыдущая: Data?, версии: [String], создатьДиск: URL? = nil) throws -> Bool {
+        dispatchPrecondition(condition: .notOnQueue(.main))
         func хеш(_ байты: Data) -> String {
             SHA256.hash(data: байты).map { String(format: "%02x", $0) }.joined()
         }

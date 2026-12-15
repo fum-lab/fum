@@ -2,11 +2,12 @@ import CryptoKit
 import Darwin
 import Foundation
 
-@MainActor
-enum ЦиклВыпуска {
+actor ЦиклВыпуска {
+    private static let общий = ЦиклВыпуска()
+    private init() {}
     enum Отказ: Error { case комплект, занят, диск, результат }
 
-    private static func решение(каталог: URL, строка: Int, столбец: Int, до: String, после: String) async throws -> UInt8 {
+    private func решение(каталог: URL, строка: Int, столбец: Int, до: String, после: String) async throws -> UInt8 {
         guard let образ = Bundle.main.url(forResource: "Решение", withExtension: "Image"),
               let путь = Bundle.main.url(forResource: "Приём", withExtension: "fuma") else { throw Отказ.комплект }
         let граф = try Data(contentsOf: путь)
@@ -34,6 +35,11 @@ enum ЦиклВыпуска {
     }
 
     static func шаг(каталог: URL) async throws {
+        try await общий.выполнить(каталог: каталог)
+    }
+
+    private func выполнить(каталог: URL) async throws {
+        dispatchPrecondition(condition: .notOnQueue(.main))
         guard let образ = Bundle.main.url(forResource: "Цикл", withExtension: "Image"),
               let начало = Bundle.main.url(forResource: "Цикл", withExtension: "raw"),
               let список = Bundle.main.url(forResource: "Цикл", withExtension: "sha256")
@@ -60,7 +66,7 @@ enum ЦиклВыпуска {
         let (исходные, до) = try снимок(отсутствует ? начало : диск)
         if отсутствует && до != версии[0] { throw Отказ.комплект }
         guard let индекс = версии.firstIndex(of: до) else { throw Отказ.диск }
-        if try ПамятьЦикла.сохранить(исходные, в: память, после: nil, версии: версии,
+        if try ПамятьЦикла.сохранить(исходные, исполнитель: self, в: память, после: nil, версии: версии,
                                       создатьДиск: отсутствует ? диск : nil) {
             if отсутствует {
                 let восстановлен = try снимок(диск).1
@@ -93,7 +99,7 @@ enum ЦиклВыпуска {
         default:
             throw Отказ.результат
         }
-        _ = try ПамятьЦикла.сохранить(результат, в: память, после: исходные, версии: версии)
+        _ = try ПамятьЦикла.сохранить(результат, исполнитель: self, в: память, после: исходные, версии: версии)
         print("FUMA:CYCLE:\(до):\(после)")
     }
 }
