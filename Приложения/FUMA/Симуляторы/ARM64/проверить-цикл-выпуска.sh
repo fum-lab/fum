@@ -361,6 +361,19 @@ for expected in начало обрыв-начало обрыв-диск дис�
             sed 's/"верх"/"частное"/g' "$output/$variant.json" > "$output/renamed-$variant.json"
         done
         step_sub < "$output/renamed-sub-3.json" | cmp - "$output/renamed-sub-4.json"
+        # Оставляем четыре узла формы SUB и добавляем независимые до предела графа.
+        for variant in sub-3 sub-4; do
+            sed 's/"имя":"форма"},.*$/"имя":"форма"}],"результат":["переменная","форма"],"схема":"fuma.граф-JSON.2","числа":"целые64-без-дробей"}/' "$output/$variant.json" > "$output/base-$variant.json"
+            if cmp -s "$output/base-$variant.json" "$output/$variant.json"; then exit 1; fi
+        done
+        prefix=''
+        for ((n=0; n<=60; n++)); do
+            for variant in sub-3 sub-4; do
+                sed 's/^\({"переменные":\[\)/\1'"$prefix"'/' "$output/base-$variant.json" > "$output/long-$variant.json"
+            done
+            step_sub < "$output/long-sub-3.json" | cmp - "$output/long-sub-4.json"
+            prefix="$prefix{\"значение\":$n,\"имя\":\"p$n\"},"
+        done
         # Независимую область записи переносим перед x.
         for variant in inherited sub-3 sub-4; do
             sed -E 's/^(\{"переменные":\[)(.*)(\{"значение":\["область-записи",0,8\],"имя":"код"\},)/\1\3\2/' "$output/$variant.json" > "$output/moved-$variant.json"
