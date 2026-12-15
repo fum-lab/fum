@@ -2591,6 +2591,21 @@
     mov w1, #4104
     bl .Lcrc32Bytes
     str w0, [x19, #4104]
+#ifdef FUMA_RESULT_RULE
+    // За концом TRF3 нули уже сверены. Не отправляем их повторно в VirtIO.
+    cmp x21, #1056
+    b.ne .LwriteFullRule
+    ldr w2, [x19, #4100]
+    add w2, w2, #511
+    and w2, w2, #-512
+    cmp w2, #3584
+    b.hi .LwriteFullRule
+    mov x0, x21
+    mov x1, x19
+    bl .LstepWrite
+    b .LwriteRuleHeader
+.LwriteFullRule:
+#endif
     mov x0, x21
     mov x1, x19
     mov w2, #3584
@@ -2599,6 +2614,7 @@
     add x1, x19, #3584
     mov w2, #512
     bl .LstepWrite
+.LwriteRuleHeader:
     add x0, x21, #9
     add x1, x19, #4096
     mov w2, #512

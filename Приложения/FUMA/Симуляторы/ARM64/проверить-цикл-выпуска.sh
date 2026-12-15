@@ -557,12 +557,13 @@ for expected in начало обрыв-начало обрыв-диск дис�
             build_cycle_image измерение -DFUMA_SUB_IO "-DFUMA_SUB_EVOLVE=\"$optimizer\"" "-DFUMA_SUB_STEP=\"$output/add-step.fuma\""
             check_io() {
                 local expected_counts=$1 expected_disk=$2 report="$output/$stage.io"
-                "$output/vz" --проверить-arm64 "$output/измерение.Image" "$output/profile.raw" --запись > "$report"
+                local image=${3:-измерение} disk=${4:-profile}
+                "$output/vz" --проверить-arm64 "$output/$image.Image" "$output/$disk.raw" --запись > "$report"
                 printf FUMIO1 | cmp - <(head -c 6 "$report")
                 printf 'FUMA:VZ:PSCI:OFF\n' | cmp - <(tail -c +17 "$report")
                 # Чтения, записи, FLUSH, прочитанные и записанные секторы.
                 printf '%s\n' "$expected_counts" | cmp - <(od -An -tu2 -j6 -N10 "$report" | awk 'NF {$1=$1;print}')
-                cmp "$expected_disk" "$output/profile.raw"
+                cmp "$expected_disk" "$output/$disk.raw"
             }
             cp "$inherited" "$output/profile.raw"
             stage=repair; check_io '5 6 6 178 26' "$output/with-step-3.raw"
@@ -1034,7 +1035,10 @@ for expected in начало обрыв-начало обрыв-диск дис�
         printf 'FUMA:VZ:PSCI:OFF\n' | cmp - "$output/occupied5.out"
         cmp "$output/occupied5-reference.raw" "$output/occupied5.raw"
         # Оборванная TRF3 без заголовка. При несовпадении сохраняем весь диск.
-        for cut in 1 2 7 8 mismatch gap partial; do
+        if (( ${#diagnostic[@]} )); then
+            build_cycle_image измерение5 -DFUMA_SUB_IO -DFUMA_RESULT_RULE "-DFUMA_BRANCH_COST=\"$output/cost.fuma\"" "$fold_flag" "${branch_flags[@]}"
+        fi
+        for cut in 0 1 2 7 8 mismatch gap partial; do
             cp "$output/branch.raw" "$output/cut5.raw"
             write_transform_page "$output/cut5.raw" "$output/result-seed.page" 1072
             expected5="$output/generate5-reference.raw"
@@ -1054,6 +1058,16 @@ for expected in начало обрыв-начало обрыв-диск дис�
                    dd if=/dev/zero of="$output/cut5.raw" bs=512 seek=1065 count=1 conv=notrunc 2>/dev/null ;;
                 *) dd if="$output/generated-rule.page" of="$output/cut5.raw" bs=512 count="$cut" seek=1056 conv=notrunc 2>/dev/null ;;
             esac
+            if (( ${#diagnostic[@]} )); then
+                # Девять секторов SUB5, заголовок TRF3 и остаток трёх секторов графа.
+                case "$cut" in
+                    0|1|2) counts="21 4 4 274 $((13-cut))" ;;
+                    7|8) counts='21 3 3 274 10' ;;
+                    *) counts='21 0 0 274 0' ;;
+                esac
+                cp "$output/cut5.raw" "$output/profile5.raw"
+                stage="cut5-$cut" check_io "$counts" "$expected5" измерение5 profile5
+            fi
             "$output/vz" --проверить-arm64 "$output/выпуск5.Image" "$output/cut5.raw" --запись > "$output/cut5-$cut.out"
             printf 'FUMA:VZ:PSCI:OFF\n' | cmp - "$output/cut5-$cut.out"
             cmp "$expected5" "$output/cut5.raw"
