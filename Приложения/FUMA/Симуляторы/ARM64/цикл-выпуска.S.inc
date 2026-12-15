@@ -1084,15 +1084,51 @@
     ldr x10, [x9]
     cmp x0, #2
     b.lo .LkeepTrial
-    cmp x0, x10
-    b.hs .LkeepTrial
-    str x0, [x9]
-    mov x2, x0
+    cmp x0, #8192
+    b.hi .LkeepTrial
+    stp x26, x27, [sp, #-32]!
+    str x28, [sp, #16]
+    mov x26, x0
+    adrp x27, eval_buffer
+    add x27, x27, :lo12:eval_buffer
+    add x0, x27, #20480
+    mov x1, x10
+    add x6, x27, #28672
+    bl .LmeasureTrial
+    cbz x0, .LskipFold
+    mov x28, x0
+    add x0, x27, #57344
+    mov x1, x26
+    add x6, x27, #32768
+    bl .LmeasureTrial
+    cbz x0, .LskipFold
+    cmp w0, w28
+    b.ne .LskipFold
+    str x0, [sp, #24]
+    mov w2, w0
+    add x0, x27, #28672
+    add x1, x27, #32768
+    bl memcmp
+    cbnz w0, .LskipFold
+    ldr x8, [sp, #24]
+    lsr x8, x8, #32
+    lsr x12, x28, #32
+    adr x0, .LcostPolicy
+    mov x1, #(.LcostPolicyEnd - .LcostPolicy)
+    bl .LnumericPair
+    cmp w0, #1
+    b.ne .LskipFold
+    adr x9, .LtrialSize
+    str x26, [x9]
+    mov x2, x26
     adrp x0, eval_buffer
     add x0, x0, :lo12:eval_buffer
     add x0, x0, #20480
     add x1, x0, #36864
     bl memcpy
+.LskipFold:
+    ldr x28, [sp, #16]
+    ldp x26, x27, [sp], #32
     adr x9, .LtrialSize
     ldr x10, [x9]
 .LkeepTrial:
@@ -3371,6 +3407,16 @@
     add x4, x4, :lo12:workspace
     mov x5, #(1 << 20)
     b fuma_guest_evaluate
+#ifdef FUMA_BRANCH_FOLD
+.LmeasureTrial:
+    mov x2, x20
+    mov x3, x21
+    mov x7, #4096
+    adrp x4, workspace
+    add x4, x4, :lo12:workspace
+    mov x5, #(1 << 20)
+    b fuma_guest_measure
+#endif
 
 .Lcompare:
     // Исполняем исходное выражение из первого графа независимо от выпуска.
@@ -3859,6 +3905,8 @@
 #ifdef FUMA_BRANCH_FOLD
 .LfoldRule: .incbin FUMA_BRANCH_FOLD
 .LfoldRuleEnd:
+.LcostPolicy: .incbin FUMA_BRANCH_COST
+.LcostPolicyEnd:
 #endif
 #endif
 #endif
