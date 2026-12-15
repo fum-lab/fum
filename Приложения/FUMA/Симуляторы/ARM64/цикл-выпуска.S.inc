@@ -952,6 +952,58 @@
     b.lo .LrejectReduction
     adr x9, .LtrialSize
     str x0, [x9]
+#ifdef FUMA_SELF_TRANSFORM
+    // TRF1(TRF1) должен сократить правило. Не занимаем чужую страницу.
+    mov x0, #1040
+    add x1, x25, #8192
+    mov w2, #3584
+    bl .LreadWindow
+    mov x0, #1048
+    add x1, x25, #8192
+    add x1, x1, #3584
+    mov w2, #1024
+    bl .LreadWindow
+    add x6, x25, #8192
+    mov x9, #4608
+1:  sub x9, x9, #8
+    ldr x10, [x6, x9]
+    cbnz x10, .LrejectReduction
+    cbnz x9, 1b
+    mov x0, x25
+    ldr w1, [x25, #4100]
+    mov x2, x0
+    mov x3, x1
+    mov x7, #4096
+    bl .LevaluateSized
+    ldr w9, [x25, #4100]
+    cmp x0, x9
+    b.hs .LrejectReduction
+    cmp x0, #2
+    b.lo .LrejectReduction
+    add x10, x25, #12288
+    str w0, [x10, #4]
+    movz w9, #0x5254
+    movk w9, #0x3246, lsl #16
+    str w9, [x10]
+    mov x1, x0
+    add x0, x25, #8192
+    sub x2, x25, #32768
+    adr x9, .LstepHeader
+    ldr w3, [x9, #4]
+    add x6, x25, #16384
+    mov x7, #8192
+    bl .LevaluateSized
+    adr x9, .LtrialSize
+    ldr x2, [x9]
+    cmp x0, x2
+    b.ne .LrejectReduction
+    add x0, x25, #16384
+    sub x1, x25, #20480
+    bl memcmp
+    cbnz w0, .LrejectReduction
+    adr x9, .LtrialSize
+    ldr x0, [x9]
+#endif
     mov x1, x0
     adrp x0, eval_buffer
     add x0, x0, :lo12:eval_buffer
@@ -2209,6 +2261,26 @@
     adr x1, .LstepHeader
     mov w2, #512
     bl .LpageWrite
+#ifdef FUMA_SELF_TRANSFORM
+    // После приёмки STP2 фиксируем тело TRF2 до заголовка.
+    add x19, x19, #40960
+    mov x0, x19
+    mov w1, #4104
+    bl .Lcrc32Bytes
+    str w0, [x19, #4104]
+    mov x0, #1040
+    mov x1, x19
+    mov w2, #3584
+    bl .LpageWrite
+    mov x0, #1048
+    add x1, x19, #3584
+    mov w2, #512
+    bl .LpageWrite
+    mov x0, #1049
+    add x1, x19, #4096
+    mov w2, #512
+    bl .LpageWrite
+#endif
 7:
 #endif
     adrp x9, .LsubOffset

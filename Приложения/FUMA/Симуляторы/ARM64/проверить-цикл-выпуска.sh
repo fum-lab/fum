@@ -779,15 +779,15 @@ for expected in начало обрыв-начало обрыв-диск дис�
         if LC_ALL=C grep -aFq -f "$output/inline.fuma" "$output/правило-с-диска.Image"; then exit 1; fi
         write_transform_page() {
             local disk=$1 page=$2
-            dd if="$page" of="$disk" bs=512 seek=1024 count=7 conv=notrunc 2>/dev/null
-            dd if="$page" of="$disk" bs=512 skip=7 seek=1032 count=2 conv=notrunc 2>/dev/null
+            dd if="$page" of="$disk" bs=512 seek="${3:-1024}" count=7 conv=notrunc 2>/dev/null
+            dd if="$page" of="$disk" bs=512 skip=7 seek=$((${3:-1024}+8)) count=2 conv=notrunc 2>/dev/null
         }
         make_transform_page() {
             local graph_file=$1 page=$2
             [[ $(wc -c < "$graph_file") -le 4096 ]]
             cp "$graph_file" "$page"
             truncate -s 4096 "$page"
-            printf TRF1 >> "$page"
+            printf "%s" "${3:-TRF1}" >> "$page"
             gzip -cn < "$graph_file" | tail -c4 >> "$page"
             gzip -cn < "$page" > "$output/transform.gz"
             tail -c8 "$output/transform.gz" | head -c4 >> "$page"
@@ -819,12 +819,44 @@ for expected in начало обрыв-начало обрыв-диск дис�
             printf 'FUMA:VZ:PSCI:OFF\n' | cmp - "$output/transform-$state.out"
             cmp "$disk" "$expected_disk"
         done
-        cp "$output/transform-valid.raw" "$output/transform-restart.raw"
-        cp "$output/transform-valid-reference.raw" "$output/transform-restart-reference.raw"
-        dd if="$output/with-step.raw" of="$output/transform-restart-reference.raw" bs=512 seek=175 skip=175 count=9 conv=notrunc 2>/dev/null
-        "$output/vz" --проверить-arm64 "$output/правило-с-диска.Image" "$output/transform-restart.raw" --запись > "$output/transform-restart.out"
-        printf 'FUMA:VZ:PSCI:OFF\n' | cmp - "$output/transform-restart.out"
-        cmp "$output/transform-restart-reference.raw" "$output/transform-restart.raw"
+        check_step_restart() {
+            local name=$1 image_name=$2 restart="$output/restart-$1"
+            cp "$output/$name.raw" "$restart.raw"
+            cp "$output/$name-reference.raw" "$restart-reference.raw"
+            dd if="$output/with-step.raw" of="$restart-reference.raw" bs=512 seek=175 skip=175 count=9 conv=notrunc 2>/dev/null
+            "$output/vz" --проверить-arm64 "$output/$image_name.Image" "$restart.raw" --запись > "$restart.out"
+            printf 'FUMA:VZ:PSCI:OFF\n' | cmp - "$restart.out"
+            cmp "$restart-reference.raw" "$restart.raw"
+        }
+        check_step_restart transform-valid правило-с-диска
+        # В исходном правиле проверка единственности сама допускает подстановку.
+        sed 's/кандидаты/пробы/g;s/кандидат/тест/g;s/условие/индекс/g;s/правила/узлы/g;s/маска/биты/g;s/}],"результат":\["если",\["равно",\["сумма",\["переменная","биты"\]\],1\],/},{"имя":"н","значение":["ложь"]},{"имя":"у","значение":["равно",["сумма",["переменная","биты"]],1]},{"имя":"д","значение":["если",["переменная","у"],["истина"],["переменная","н"]]}],"результат":["если",["переменная","д"],/' "$output/inline.fuma" > "$output/self.fuma"
+        wrap_graph self
+        "$output/swift-self/граф" "$output/operator-self.fuma" граф < "$output/self.fuma" > "$output/self-next.fuma"
+        [[ $(wc -c < "$output/self-next.fuma") -lt $(wc -c < "$output/self.fuma") ]]
+        wrap_graph self-next
+        "$output/swift-self-next/граф" "$output/operator-self-next.fuma" граф < "$output/canonical-step.fuma" | cmp - "$output/short.fuma"
+        build_cycle_image самоприменение "${transform_flags[@]}" -DFUMA_TRANSFORM_PAGE -DFUMA_SELF_TRANSFORM
+        make_transform_page "$output/self.fuma" "$output/seed.page"
+        make_transform_page "$output/self-next.fuma" "$output/next-rule.page" TRF2
+        step_prefix 8704 "$output/self.raw"
+        write_transform_page "$output/self.raw" "$output/seed.page"
+        cp "$output/upgrade-reference.raw" "$output/self-reference.raw"
+        write_transform_page "$output/self-reference.raw" "$output/seed.page"
+        write_transform_page "$output/self-reference.raw" "$output/next-rule.page" 1040
+        "$output/vz" --проверить-arm64 "$output/самоприменение.Image" "$output/self.raw" --запись > "$output/self.out"
+        printf 'FUMA:VZ:PSCI:OFF\n' | cmp - "$output/self.out"
+        cmp "$output/self-reference.raw" "$output/self.raw"
+        check_step_restart self самоприменение
+        step_prefix 8704 "$output/self-busy.raw"
+        cp "$output/with-step-3.raw" "$output/self-busy-reference.raw"
+        for target in "$output/self-busy.raw" "$output/self-busy-reference.raw"; do
+            write_transform_page "$target" "$output/seed.page"
+            printf X | dd of="$target" bs=1 seek=$((1049*512+511)) conv=notrunc 2>/dev/null
+        done
+        "$output/vz" --проверить-arm64 "$output/самоприменение.Image" "$output/self-busy.raw" --запись > "$output/self-busy.out"
+        printf 'FUMA:VZ:PSCI:OFF\n' | cmp - "$output/self-busy.out"
+        cmp "$output/self-busy-reference.raw" "$output/self-busy.raw"
         rename_step() { sed 's/"удаление"/"условие1"/g;s/"допуск"/"выбор1"/g;s/"замена"/"запас1"/g' "$1"; }
         rename_step "$output/canonical-step.fuma" > "$output/renamed.fuma"
         rename_step "$output/short.fuma" > "$output/renamed-short.fuma"
@@ -845,12 +877,14 @@ for expected in начало обрыв-начало обрыв-диск дис�
             "$output/vz" --проверить-arm64 "$output/замена-шага.Image" "$output/$variant.raw" --запись > "$output/$variant.out"
             printf 'FUMA:VZ:PSCI:OFF\n' | cmp - "$output/$variant.out"
             cmp "$output/$variant-reference.raw" "$output/$variant.raw"
-            cp "$output/$variant.raw" "$output/restart-$variant.raw"
-            cp "$output/$variant-reference.raw" "$output/restart-$variant-reference.raw"
-            dd if="$output/with-step.raw" of="$output/restart-$variant-reference.raw" bs=512 seek=175 skip=175 count=9 conv=notrunc 2>/dev/null
-            "$output/vz" --проверить-arm64 "$output/шаг-с-диска.Image" "$output/restart-$variant.raw" --запись > "$output/restart-$variant.out"
-            printf 'FUMA:VZ:PSCI:OFF\n' | cmp - "$output/restart-$variant.out"
-            cmp "$output/restart-$variant-reference.raw" "$output/restart-$variant.raw"
+            check_step_restart "$variant" шаг-с-диска
+        done
+        for variant in renamed multiple ambiguous nested; do
+            expected_rule_result="$output/$variant.fuma"
+            if [[ $variant == renamed || $variant == multiple ]]; then
+                expected_rule_result="$output/$variant-short.fuma"
+            fi
+            "$output/swift-self-next/граф" "$output/operator-self-next.fuma" граф < "$output/$variant.fuma" | cmp - "$expected_rule_result"
         done
         for cut in 1 511 512 3584 3585 7168 7171 8192 8193 8216 8703 8704; do
             cp "$output/upgrade.raw" "$output/torn-upgrade.raw"
