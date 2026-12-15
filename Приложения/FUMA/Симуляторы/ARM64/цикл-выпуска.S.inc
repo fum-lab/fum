@@ -497,17 +497,31 @@
 .LprepareRule:
     adrp x21, eval_buffer
     add x21, x21, :lo12:eval_buffer
-    mov x0, x21
-    adr x1, .LrulePrefix
-    mov x2, #(.LruleEnd - .LrulePrefix)
-    bl memcpy
-    add x0, x21, #(.LruleEnd - .LrulePrefix)
+    // FUMA выводит правило из проверенного исходного транслятора.
+    adr x0, .LderiveRule
+    mov x1, #(.LderiveRuleEnd - .LderiveRule)
+    adrp x2, .Ltranslator
+    add x2, x2, :lo12:.Ltranslator
+    mov x3, #FUMA_TRANSLATOR_SIZE
+    add x6, x21, #1
+    mov x7, #4096
+    bl .LevaluateSized
+    cmp x0, #1
+    b.ls .Lfailure
+    cmp x0, #4096
+    b.hi .Lfailure
+    mov w9, #'['
+    strb w9, [x21]
+    add x22, x0, #2
+    add x0, x21, x22
+    mov w9, #','
+    strb w9, [x0, #-1]
     adrp x1, .Ltranslator
     add x1, x1, :lo12:.Ltranslator
     mov x2, #FUMA_TRANSLATOR_SIZE
     bl memcpy
     add x0, x21, #FUMA_TRANSLATOR_SIZE
-    add x0, x0, #(.LruleEnd - .LrulePrefix)
+    add x0, x0, x22
     sub x3, x0, x21
     cbz x20, .LcloseRule
     mov w9, #','
@@ -516,7 +530,8 @@
     mov x2, x20
     bl memcpy
     add x3, x20, #FUMA_TRANSLATOR_SIZE
-    add x3, x3, #(.LruleEnd - .LrulePrefix + 1)
+    add x3, x3, x22
+    add x3, x3, #1
 .LcloseRule:
     mov w9, #']'
     strb w9, [x21, x3]
@@ -607,7 +622,7 @@
     orr w22, w22, #32
 .LprogramChecked:
     adr x0, .Loptimizer
-    mov w1, #(.LoptimizerEnd - .Loptimizer)
+    ldr w1, =(.LoptimizerEnd - .Loptimizer)
     bl .Lcrc32Bytes
     mov w21, w0
     ldp x9, x10, [x20]
@@ -630,7 +645,9 @@
     ldp w9, w10, [x20, #16]
     // Старые страницы хранят CRC специализированного оптимизатора.
     ldr w12, =FUMA_LEGACY_OPTIMIZER_CRC
+    ldr w13, =FUMA_LEGACY_RULE_CRC
     cmp w9, w21
+    ccmp w9, w13, #4, ne
     ccmp w9, w12, #4, ne
     cset w11, ne
     orr w22, w22, w11, lsl #2
@@ -1022,7 +1039,7 @@
     ldp x10, x11, [x9]
     stp x10, x11, [x20]
     adr x0, .Loptimizer
-    mov w1, #(.LoptimizerEnd - .Loptimizer)
+    ldr w1, =(.LoptimizerEnd - .Loptimizer)
     bl .Lcrc32Bytes
     adrp x9, .LrejectedSize
     ldr x9, [x9, :lo12:.LrejectedSize]
@@ -2190,11 +2207,9 @@
 .LerrorEnd:
 #ifdef FUMA_TRANSLATOR_RECORD
 .Loptimizer:
-.LrulePrefix:
-    .ascii "["
-    .incbin FUMA_PAGE_RULE
-    .ascii ","
-.LruleEnd:
+.LderiveRule:
+    .incbin FUMA_DERIVE_RULE
+.LderiveRuleEnd:
 .LpageCheck:
     .incbin FUMA_PAGE_CHECK
 .LpageCheckEnd:
