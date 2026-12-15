@@ -957,6 +957,9 @@ for expected in начало обрыв-начало обрыв-диск дис�
         printf '%s\n' '[0,1]' '[0,2]' '[1,2]' '[2,6]' '[4,6]' '[5,6]' '[6,6]' '[-1,6]' |
             "$output/bank/граф" "$bank" графы | cmp - <(printf '0\n1\n0\n3\n5\n0\n0\n0\n')
         plutil -extract шаги.0.аргументы.граф json -o "$output/bank.fuma" "$bank"
+        "$llvm_bin/clang" -std=c11 -O2 -Wall -Wextra -Werror "$source_dir/проверка-банка-ram-fdt.c" \
+            "$source_dir/банк-ram-fdt.c" -o "$output/test-fdt"
+        "$output/test-fdt"
         grep -B7 '^            bank_code=.*FUMA_PAGE_BANK_CODE' "$profile" > "$output/frame-bank.sh"
         grep -q 'банк-ram-fdt.c' "$output/frame-bank.sh"
         source "$output/frame-bank.sh"
