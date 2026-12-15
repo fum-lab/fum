@@ -72,6 +72,10 @@ _start:
 #endif
 
 .Lstart:
+#ifdef FUMA_AUTO_ADVANCE
+    adr x9, .LbootFDT
+    str x0, [x9]
+#endif
 #ifdef FUMA_VZ_BFM
     mrs x2, CurrentEL
     cmp x2, #4

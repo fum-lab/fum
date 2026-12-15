@@ -1,6 +1,11 @@
 #if defined(FUMA_SUB_EVOLVE) || defined(FUMA_SUB_INHERIT)
 #define FUMA_SUB_CHILD
 #endif
+#ifndef FUMA_AUTO_ADVANCE
+#define FUMA_VERSION_BYTES (.LversionsEnd - .LversionA)
+#else
+#define FUMA_VERSION_BYTES 12288
+#endif
 #ifdef FUMA_CYCLE_DISK
     bl .LreadOperand
     cbnz w0, .Lfailure
@@ -226,6 +231,43 @@
     stp x27, x28, [x9]
     mrs x10, SCTLR_EL1
     str x10, [x9, #16]
+#endif
+#ifdef FUMA_AUTO_ADVANCE
+    // MMU выключена. Проверяем очередную тройку кадров до первого доступа.
+    adrp x1, image_end
+    add x1, x1, :lo12:image_end
+    ldr w9, .LcodeBank
+    adds x1, x1, x9
+    b.cs .Lfailure
+    adds x2, x1, #FUMA_VERSION_BYTES
+    b.cs .Lfailure
+    sub x9, x2, #1
+    adr x10, .Limage
+    lsr x10, x10, #30
+    cmp x10, x9, lsr #30
+    b.ne .Lfailure
+    ldr x0, .LbootFDT
+    cbz x0, .Lfailure
+    ldr w9, [x0, #4]
+    rev w9, w9
+    adds x9, x0, x9
+    b.cs .Lfailure
+    cmp x2, x0
+    b.ls .LframesDisjoint
+    cmp x1, x9
+    b.lo .Lfailure
+.LframesDisjoint:
+    adrp x9, stack_end
+    add x9, x9, :lo12:stack_end
+    mov sp, x9
+#ifdef FUMA_TEST_PAGE_BANK
+    ldr w9, .LcodeBank
+    cbz w9, 1f
+    mov x2, #-1
+1:
+#endif
+    bl .LframeBankAllows
+    cbz w0, .LbadBankGrant
 #endif
     bl .LprepareEvaluator
 #ifdef FUMA_AUTO_ADVANCE
@@ -2868,6 +2910,9 @@
     bl .LreadWindow
     b .LresumeCycle
 .balign 8
+.LbootFDT: .quad 0
+.LframeBankAllows: .incbin FUMA_PAGE_BANK_CODE
+.balign 8
 .LlastPublished: .quad 0
 .LexpectedRead: .word 1
 .LbankLimit: .word 0
@@ -4110,7 +4155,7 @@
     b.lo 2f
     cmp x8, x13
     b.hs 2f
-    cmp x8, #((.LversionsEnd - .LversionA) / 4096), lsl #12
+    cmp x8, #(FUMA_VERSION_BYTES / 4096), lsl #12
     b.hs 2f
     mov w0, #2
     tst x8, #4095
@@ -4206,7 +4251,7 @@
     ret
 
 .balign 8
-.LrootGrant: .word 0, (.LversionsEnd - .LversionA)
+.LrootGrant: .word 0, FUMA_VERSION_BYTES
 // x25 — родитель, x26 — два новых дескриптора, w8 — размер хвоста.
 .Ldelegate:
     stp x8, x30, [sp, #-16]!
@@ -4518,6 +4563,9 @@
 .LchainGrant: .space 8
 .LgenerationGrants: .space 65 * 16
 .balign 4096
+#ifdef FUMA_AUTO_ADVANCE
+.set .LversionA, image_end
+#else
 .LversionA:
 #ifdef FUMA_SUB_DIRECT
     .space 3 * 4096
@@ -4525,8 +4573,6 @@
     .space 66 * 4096
 #endif
 .LversionsEnd:
-#ifdef FUMA_AUTO_ADVANCE
-    .space (FUMA_CODE_BANKS - 1) * (.LversionsEnd - .LversionA)
 #endif
 #if defined(FUMA_SUB_PACKED) && !defined(FUMA_SUB_DIRECT)
 .LpackedCode: .space 4096
