@@ -657,6 +657,8 @@ struct ПроверкаСнимков {
             }
         }
         let профиль = поОдной && ProcessInfo.processInfo.environment["FUMA_GUEST_TIMING"] == "1"
+        let пробаМаски = профиль && ProcessInfo.processInfo.environment["FUMA_PREVIEW"] == "1"
+        let черновик = OSAllocatedUnfairLock(initialState: (маска: Data(), начало: UInt64(0), интервалы: [UInt64](), ошибка: false))
         let границы = OSAllocatedUnfairLock(initialState: [UInt64]())
         let ряды = OSAllocatedUnfairLock(initialState: [[UInt64]]())
         var задержки = [UInt64]()
@@ -718,17 +720,35 @@ struct ПроверкаСнимков {
                 else { пакет[3] = 1 }
                 событий += n
                 групп += 1
-                if профиль { пакет[504] = 0xa7 }
+                if профиль { пакет[504] = 0xa7; if пробаМаски { пакет[505] = 7 } }
                 if поОдной { выдано = DispatchTime.now().uptimeNanoseconds }
                 return пакет
             }
         }
         if профиль {
+            if пробаМаски {
+                устройство.черновик = { @Sendable маска in
+                    черновик.withLock { запись in
+                        if !запись.маска.isEmpty { запись.ошибка = true }
+                        запись.маска = маска
+                        запись.начало = DispatchTime.now().uptimeNanoseconds
+                    }
+                }
+            }
             устройство.границаМаски = { @Sendable _ in
                 let момент = DispatchTime.now().uptimeNanoseconds
                 границы.withLock { $0.append(момент) }
             }
             устройство.извлечьМетки = { @Sendable блок in
+                if пробаМаски {
+                    let покрытие = блок.dropFirst(272)
+                    черновик.withLock { запись in
+                        guard !запись.маска.isEmpty else { return }
+                        if запись.маска != покрытие { запись.ошибка = true }
+                        запись.интервалы.append(DispatchTime.now().uptimeNanoseconds - запись.начало)
+                        запись.маска = Data()
+                    }
+                }
                 guard блок[17] <= 182 else { return }
                 let ряд = прочитатьМетки(блок)
                 if ряд[0] != 0 { ряды.withLock { $0.append(ряд) } }
@@ -738,6 +758,11 @@ struct ПроверкаСнимков {
         defer { withExtendedLifetime((устройство, носитель)) {} }
         настройки.customVirtioDevices = [устройство.подключить()]
         try await дождатьсяОстановки(настройки)
+        if пробаМаски {
+            let итог = черновик.withLock { $0 }
+            guard итог.маска.isEmpty, !итог.ошибка, итог.интервалы.count == групп else { throw Сбой.повтор }
+            print("Предварительные маски VirtIO", групп, "максимальное опережение нс", итог.интервалы.max() ?? 0)
+        }
         var сведения = stat()
         guard готово, групп == (группировать && !поОдной ? 66 : 257), страниц == (поОдной ? 257 : 2), конец > начало,
               stat(диск.path, &сведения) == 0 else { throw Сбой.повтор }

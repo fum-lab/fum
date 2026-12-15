@@ -970,6 +970,37 @@
 .LmediaGroupWrite:
     // Маска группы готова до обращения к диску. Позиция остаётся прежней до FLUSH.
     bl .LdrawSheetSnapshot
+#ifdef FUMA_GUEST_TIMING
+    // Отдельный ответ занимает только байт запроса пробы. Страница ввода остаётся на месте.
+    adr x10, .LinputResponse
+    ldrb w11, [x10, #505]
+    cmp w11, #7
+    b.ne 8f
+    strb wzr, [x10, #505]
+    adr x12, .LinputRequest
+    strb w11, [x12, #8]
+    adr x12, .LinputDesc
+    mov w11, #9
+    str w11, [x12, #8]
+    add x10, x10, #505
+    str x10, [x12, #16]
+    ldr w7, [x12, #24]
+    mov w11, #1
+    str w11, [x12, #24]
+    bl .LreadWindowInput
+    cbnz w0, .Lfailure
+    adr x10, .LinputResponse
+    ldrb w11, [x10, #505]
+    cmp w11, #7
+    b.ne .Lfailure
+    strb wzr, [x10, #505]
+    adr x12, .LinputDesc
+    str x10, [x12, #16]
+    str w7, [x12, #24]
+    mov w11, #272
+    str w11, [x12, #8]
+8:
+#endif
     adr x10, .Ldesc
     adr x11, .LmediaPrevious
     str x11, [x10, #16]

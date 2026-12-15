@@ -12,6 +12,7 @@ final class ПробаVirtIO: NSObject, VZCustomVirtioDeviceConfigurationDelegat
     // измеряются на последовательной очереди того же устройства.
     var извлечьМетки: ((inout Data) -> Void)?
     var границаМаски: ((Bool) -> Void)?
+    var черновик: (@Sendable (Data) -> Void)?
     private let очередь = DispatchQueue(label: "fum.vz.probe")
     private let расширениеИстории: Bool
     private let принятьВидео: ((Data) -> Data?)?
@@ -197,6 +198,12 @@ final class ПробаVirtIO: NSObject, VZCustomVirtioDeviceConfigurationDelegat
             #endif
             if let принятьВидео {
                 let размер = запрос.readBuffersByteCount
+                if размер == 384009, запрос.writeBuffersByteCount == 2,
+                   let черновик, let блок = try? запрос.readBytes(withExactLength: размер), блок[8] == 7 {
+                    черновик(Data(блок.dropFirst(9)))
+                    try? запрос.write(Data([7, 0]))
+                    continue
+                }
                 if размер == 272 || размер == 384272 || размер == 1216272,
                    запрос.writeBuffersByteCount == 513 || запрос.writeBuffersByteCount == 4609,
                    var блок = try? запрос.readBytes(withExactLength: размер),
