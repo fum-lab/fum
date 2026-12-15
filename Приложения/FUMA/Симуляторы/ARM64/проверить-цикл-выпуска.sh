@@ -313,6 +313,12 @@ for expected in начало обрыв-начало обрыв-диск дис�
             printf 'FUMA:VZ:PSCI:OFF\n' | cmp - "$output/sub-resume.out"
             cmp "$selected" "$partial"
         done
+        size_rule="$definition/допуск-сокращения.fuma"
+        compile_graph admission "$size_rule"
+        printf '%s\n' '[2,3]' '[3,3]' '[4,3]' '[0,3]' '[1,3]' '[2,4097]' '[4095,4096]' |
+            "$output/admission/граф" "$size_rule" графы | cmp - <(printf '1\n2\n29\n29\n29\n29\n1\n')
+        plutil -extract шаги.0.аргументы.граф json -o "$output/admission.fuma" "$size_rule"
+        extra+=("-DFUMA_SUB_ADMISSION=\"$output/admission.fuma\"")
         extra+=("-DFUMA_SUB_FIX=\"$subfix\"" "-DFUMA_SUB_REPAIR=\"$subrepair\"")
         build_cycle_image развитие "-DFUMA_SUB_EVOLVE=\"$optimizer\"" "-DFUMA_SUB_STEP=\"$substep\""
         extended="$output/extended.raw"
@@ -593,11 +599,13 @@ for expected in начало обрыв-начало обрыв-диск дис�
             done
         fi
         # Неизвестный шаг выдаёт ADDS вместо SUB при том же значении аргумента.
-        {
+        wrong_opcode() {
             printf '{"схема":"fuma.граф-JSON.2","числа":"целые64-без-дробей","переменные":[],"результат":'
-            sed 's/\[/["массив",/g;s/\["массив",\]/["массив"]/g;s/,81\]/,49]/' "$output/sub-3.json"
+            sed 's/\[/["массив",/g;s/\["массив",\]/["массив"]/g;s/,81\]/,49]/' "$1"
             printf '}'
-        } > "$output/wrong-op.fuma"
+        }
+        wrong_opcode "$output/inherited.json" > "$output/equal.fuma"
+        wrong_opcode "$output/sub-3.json" > "$output/wrong-op.fuma"
         grep -Fq ',49]' "$output/wrong-op.fuma"
         # На операндах 65k для k от 0 до 63 делители 64 и 65 неразличимы.
         sed 's/,49\]/,81]/;s/,64\]/,65]/' "$output/wrong-op.fuma" > "$output/wrong-high.fuma"
@@ -606,12 +614,15 @@ for expected in начало обрыв-начало обрыв-диск дис�
         # Сокращаем имя, чтобы кандидат с условием был короче родителя.
         sed 's/,65\],"имя":"верх"/,["массив","если",["массив","равно",["массив","переменная","аргумент"],2049],65,64]],"имя":"верх"/;s/"аргумент"/"a"/g' "$output/wrong-high.fuma" > "$output/wrong-inner.fuma"
         grep -Fq ',2049],65,64]' "$output/wrong-inner.fuma"
-        for fault in wrong-op wrong-high wrong-inner; do
+        sed 's/"a"/"аргумент"/g' "$output/wrong-inner.fuma" > "$output/oversize.fuma"
+        for fault in wrong-op wrong-high wrong-inner equal oversize; do
+            code=28
+            if [[ $fault == oversize || $fault == equal ]]; then code=29; fi
             build_cycle_image отказ-шага "-DFUMA_SUB_EVOLVE=\"$optimizer\"" "-DFUMA_SUB_STEP=\"$output/$fault.fuma\""
             cp "$inherited" "$output/rejected-step.raw"
             "$output/vz" --проверить-arm64 "$output/отказ-шага.Image" "$output/rejected-step.raw" --запись > "$output/rejected-step.out"
             if (( ${#diagnostic[@]} )); then
-                printf 'FUMA:CHOICE:028\nFUMA:VZ:PSCI:OFF\n' | cmp - "$output/rejected-step.out"
+                printf 'FUMA:CHOICE:0%d\nFUMA:VZ:PSCI:OFF\n' "$code" | cmp - "$output/rejected-step.out"
             else
                 printf 'FUMA:VZ:PSCI:OFF\n' | cmp - "$output/rejected-step.out"
             fi

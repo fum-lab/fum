@@ -903,22 +903,19 @@
     add x6, x6, #4096
     mov x7, #4096
     bl .LevaluateSized
-    cmp x0, #1
-    b.ls .Lfailure
-    cmp x0, x21
-    b.hi .Lfailure
+    bl .LadmitReduction
+    cmp w0, #1
+    b.eq 4f
     adrp x1, eval_buffer
     add x1, x1, :lo12:eval_buffer
     add x1, x1, #4096
-    b.lo 4f
     // Равная длина ещё не доказывает неподвижную точку.
     mov x0, x20
     mov x2, x21
     bl memcmp
-    cbnz w0, .Lfailure
+    cbnz w0, .LrejectReduction
     b .LcheckStableSlot
 4:  // Пробный выпуск для 65 задействует оба поля аргумента.
-    mov x25, x0
     mov w8, #65
     bl .LbuildSum
     adrp x0, eval_buffer
@@ -957,11 +954,9 @@
     sub x6, x0, #4096
     mov x7, #4096
     bl .LevaluateSized
-    cmp x0, #1
-    b.ls .Lfailure
-    cmp x0, x21
-    b.hs .Lfailure
-    mov x25, x0
+    bl .LadmitReduction
+    cmp w0, #1
+    b.ne .LrejectReduction
 .LkeepSub:
     mov x0, x25
     // До замены сохраняем последнего принятого родителя в буфере SUB1.
@@ -1114,6 +1109,35 @@
 .LstepReady:
     ldp x25, x30, [sp], #16
     ret
+// x0 — длина результата или ошибка исполнителя, x21 — длина родителя.
+.LadmitReduction:
+    cmp x0, #4096
+    b.hi .Lfailure
+    stp x0, x30, [sp, #-16]!
+    mov w12, w0
+    mov w8, w21
+    adr x0, .Ladmission
+    mov x1, #(.LadmissionEnd - .Ladmission)
+    bl .LnumericPair
+    ldp x25, x30, [sp], #16
+    cmp w0, #29
+    b.eq .LrejectReduction
+    cmp x25, #2
+    b.lo .Lfailure
+    cmp x25, x21
+    b.hi .Lfailure
+    cinc w9, wzr, eq
+    add w9, w9, #1
+    cmp w0, w9
+    b.ne .Lfailure
+    ret
+.LrejectReduction:
+#ifdef FUMA_CYCLE_DIAGNOSTICS
+    mov w0, #29
+    b .LchoiceFault
+#else
+    b .Lstop
+#endif
 .LbadStepCRC:
     mov w23, #32
     b .LstepFault
@@ -1310,7 +1334,7 @@
 #ifdef FUMA_CYCLE_DIAGNOSTICS
 #ifdef FUMA_SUB_DISK
     sub w9, w0, #21
-    cmp w9, #7
+    cmp w9, #8
 #else
     sub w9, w0, #11
     cmp w9, #5
@@ -3201,6 +3225,8 @@
 .section .rodata.cases, "a"
 #ifdef FUMA_SUB_EVOLVE
 #ifdef FUMA_SUB_STEP
+.Ladmission: .incbin FUMA_SUB_ADMISSION
+.LadmissionEnd:
 .LsubStep: .incbin FUMA_SUB_STEP
 .LsubStepEnd:
 .LsubRepair: .incbin FUMA_SUB_REPAIR
