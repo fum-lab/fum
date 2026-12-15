@@ -950,7 +950,9 @@ for expected in начало обрыв-начало обрыв-диск дис�
         printf '%s\n' '[0,4]' '[0,5]' '[512,3]' '[512,4]' '[512,5]' '[512,6]' '[513,4]' |
             "$output/route/граф" "$route" графы | cmp - <(printf '0\n0\n0\n1056\n1088\n0\n0\n')
         plutil -extract шаги.0.аргументы.граф json -o "$output/route.fuma" "$route"
-        build_cycle_image выпуск5 "-DFUMA_RESULT_RULE=\"$output/route.fuma\"" "-DFUMA_BRANCH_COST=\"$output/cost.fuma\"" "$fold_flag" "${branch_flags[@]}"
+        release_flags=("-DFUMA_RESULT_RULE=\"$output/route.fuma\"" "-DFUMA_BRANCH_COST=\"$output/cost.fuma\"" "$fold_flag" "${branch_flags[@]}")
+        build_cycle_image выпуск5 "${release_flags[@]}"
+        build_cycle_image автономный -DFUMA_AUTO_ADVANCE "${release_flags[@]}"
         cp "$output/branch.raw" "$output/compiler.raw"
         cp "$output/branch-reference.raw" "$output/compiler-reference.raw"
         make_transform_page "$output/result-rule.fuma" "$output/result.page" TRF3
@@ -1085,6 +1087,7 @@ for expected in начало обрыв-начало обрыв-диск дис�
         write_transform_page "$output/continuous.raw" "$output/seed.page"
         write_transform_page "$output/continuous.raw" "$output/result-seed.page" 1072
         write_transform_page "$output/continuous.raw" "$output/fusion-seed.page" 1104
+        cp "$output/continuous.raw" "$output/auto.raw"
         cp "$output/continuous.raw" "$output/continuous-reference.raw"
         for phase in parent child next result fusion stable; do
             case "$phase" in
@@ -1104,6 +1107,15 @@ for expected in начало обрыв-начало обрыв-диск дис�
             cmp "$output/continuous-reference.raw" "$output/continuous.raw"
         done
         cmp "$output/generate6-reference.raw" "$output/continuous.raw"
+        for phase in full restart resume; do
+            if [[ "$phase" == resume ]]; then
+                cp "$output/generate5-reference.raw" "$output/auto.raw"
+                write_transform_page "$output/auto.raw" "$output/fusion-seed.page" 1104
+            fi
+            "$output/vz" --проверить-arm64 "$output/автономный.Image" "$output/auto.raw" --запись > "$output/auto-$phase.out"
+            printf 'FUMA:VZ:PSCI:OFF\n' | cmp - "$output/auto-$phase.out"
+            cmp "$output/generate6-reference.raw" "$output/auto.raw"
+        done
         for variant in prefix builder source conflict; do
             cp "$output/generate5.raw" "$output/continue6.raw"
             write_transform_page "$output/continue6.raw" "$output/fusion-seed.page" 1104

@@ -4,6 +4,12 @@
 #ifdef FUMA_CYCLE_DISK
     bl .LreadOperand
     cbnz w0, .Lfailure
+#ifdef FUMA_AUTO_ADVANCE
+#if !defined(FUMA_RESULT_RULE) || !defined(FUMA_SUB_DIRECT) || defined(FUMA_SEED_PROGRAM)
+#error "Для продолжения нужны готовый диск, прямой выпуск и выбор правила"
+#endif
+.LresumeCycle:
+#endif
     // Секторы 8–15 и 24–31 уже пришли в составе первого запроса VirtIO.
 #ifdef FUMA_SEED_PROGRAM
     adr x9, .Lsector + 112 * 512
@@ -133,7 +139,12 @@
 4:  mov x21, x16
     adr x9, .Lavail
     ldrh w9, [x9, #2]
+#ifdef FUMA_AUTO_ADVANCE
+    ldr w10, .LexpectedRead
+    cmp w9, w10
+#else
     cmp w9, #1
+#endif
     b.ne .Lfailure
 #ifdef FUMA_SEED_PROGRAM
     // До первой записи проверяем весь префикс и пустоту хвоста.
@@ -2175,6 +2186,10 @@
 #endif
     adrp x19, .LversionA
     add x19, x19, :lo12:.LversionA
+#ifdef FUMA_AUTO_ADVANCE
+    ldr w9, .LcodeBank
+    add x19, x19, x9
+#endif
     mov x20, x19
     adr x25, .LrootGrant
     adrp x26, .LinitialGrant
@@ -2699,6 +2714,65 @@
     ldr x0, [x9]
     mov w2, #512
     bl .LpageWrite
+#ifdef FUMA_AUTO_ADVANCE
+    // Только после публикации. Повторный выбор выполняют те же графы FUMA.
+    adr x9, .LsubPending
+    ldr x10, [x9]
+    adr x11, .LlastPublished
+    ldr x12, [x11]
+    cmp x10, x12
+    b.ls .Lfailure
+    str x10, [x11]
+    adr x11, .LcodeBank
+    ldr w12, [x11]
+    cmp w12, #15, lsl #12
+    b.hs .Lfailure
+    add w12, w12, #3, lsl #12
+    str w12, [x11]
+    stp xzr, xzr, [x9]
+    adr x9, .LbranchOffset
+    str xzr, [x9]
+    adr x9, .LresultOffset
+    stp xzr, xzr, [x9]
+    adr x9, .Lattempt
+    str xzr, [x9]
+    adr x9, .LstepOffset
+    str xzr, [x9]
+    adr x9, .LsubOffset
+    str xzr, [x9]
+    adr x9, .LsubRecord
+    mov w10, #'1'
+    strb w10, [x9, #3]
+    str wzr, [x9, #12]
+    str xzr, [x9, #32]
+    adr x9, .LstepHeader
+    strb w10, [x9, #3]
+    str wzr, [x9, #20]
+    str xzr, [x9, #512]
+    adr x9, .LruleVersion
+    str wzr, [x9]
+    adr x9, .Lrequest
+    str wzr, [x9]
+    adr x9, .Ldesc
+    mov w10, #1
+    strh w10, [x9, #14]
+    mov w10, #3
+    strh w10, [x9, #28]
+    mov x0, xzr
+    adr x1, .Lsector
+    adr x9, .Lavail
+    ldrh w10, [x9, #2]
+    add w10, w10, #1
+    adr x9, .LexpectedRead
+    str w10, [x9]
+    ldr w2, =(152 * 512)
+    bl .LreadWindow
+    b .LresumeCycle
+.balign 8
+.LlastPublished: .quad 0
+.LexpectedRead: .word 1
+.LcodeBank: .word 0
+#endif
 #ifdef FUMA_SUB_IO
 .LreportSubIO:
 #ifdef FUMA_SUB_MEMORY
@@ -3917,6 +3991,10 @@
     // Сверяем границы и выравнивание до чтения целевого адреса.
     adrp x9, .LversionA
     add x9, x9, :lo12:.LversionA
+#ifdef FUMA_AUTO_ADVANCE
+    ldr w10, .LcodeBank
+    add x9, x9, x10
+#endif
     sub x8, x20, x9
     ldp w12, w13, [x25]
     cmp x8, x12
@@ -4034,6 +4112,21 @@
     add x12, x11, x8, lsl #12
     cmp x12, x10
     b.ne .Lfailure
+#ifdef FUMA_AUTO_ADVANCE
+    // При смене банка граф должен подтвердить прежнее разбиение.
+    ldr w12, .LcodeBank
+    cbz w12, 2f
+    ldp w12, w13, [x26]
+    cmp w12, w9
+    ccmp w13, w11, #0, eq
+    b.ne .Lfailure
+    ldp w12, w13, [x26, #8]
+    cmp w12, w11
+    ccmp w13, w10, #0, eq
+    b.ne .Lfailure
+    ret
+2:
+#endif
     ldp x12, x13, [x26]
     orr x12, x12, x13
     cbnz x12, .Lfailure
@@ -4323,6 +4416,9 @@
     .space 66 * 4096
 #endif
 .LversionsEnd:
+#ifdef FUMA_AUTO_ADVANCE
+    .space 5 * (.LversionsEnd - .LversionA)
+#endif
 #if defined(FUMA_SUB_PACKED) && !defined(FUMA_SUB_DIRECT)
 .LpackedCode: .space 4096
 #endif
