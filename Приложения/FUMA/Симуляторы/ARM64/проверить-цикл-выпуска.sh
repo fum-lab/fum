@@ -944,9 +944,13 @@ for expected in начало обрыв-начало обрыв-диск дис�
         for n in 4 5; do
             "$output/result-rule/граф" "$result_rule" граф < "$output/compiler$n.json" | cmp - "$output/compiler5.json"
         done
-        build_cycle_image выпуск5 "-DFUMA_RESULT_RULE=\"$output/result-rule.fuma\"" "-DFUMA_BRANCH_COST=\"$output/cost.fuma\"" "$fold_flag" "${branch_flags[@]}"
+        build_cycle_image выпуск5 -DFUMA_RESULT_RULE "-DFUMA_BRANCH_COST=\"$output/cost.fuma\"" "$fold_flag" "${branch_flags[@]}"
         cp "$output/branch.raw" "$output/compiler.raw"
         cp "$output/branch-reference.raw" "$output/compiler-reference.raw"
+        make_transform_page "$output/result-rule.fuma" "$output/result.page" TRF3
+        for disk in compiler compiler-reference; do
+            write_transform_page "$output/$disk.raw" "$output/result.page" 1056
+        done
         cp "$output/compiler5.json" "$output/compiler5.page"
         truncate -s 4096 "$output/compiler5.page"
         {
@@ -973,6 +977,38 @@ for expected in начало обрыв-начало обрыв-диск дис�
         for ((operand=0; operand<4096; operand++)); do
             printf '[0,%d,%d,81,192,3,95,214]\n' "$((operand%64*4))" "$((operand/64))"
         done | cmp - "$output/compiler5.codes"
+        # Ошибочная версия выдаёт ADDS вместо SUB. После отказа снова исполняем SUB4.
+        sed 's/,81\]/,49]/' "$output/compiler5.json" > "$output/compiler5-bad.json"
+        if cmp -s "$output/compiler5.json" "$output/compiler5-bad.json"; then exit 1; fi
+        step_fixture "$(literal_arrays < "$output/compiler5-bad.json")" > "$output/bad-result-rule.fuma"
+        build_cycle_image откат5 -DFUMA_EXPECT_RESULT_ROLLBACK=28 -DFUMA_RESULT_RULE "-DFUMA_BRANCH_COST=\"$output/cost.fuma\"" "$fold_flag" "${branch_flags[@]}"
+        cp "$output/branch.raw" "$output/rollback5.raw"
+        make_transform_page "$output/bad-result-rule.fuma" "$output/bad-result.page" TRF3
+        write_transform_page "$output/rollback5.raw" "$output/bad-result.page" 1056
+        cp "$output/rollback5.raw" "$output/rollback5-reference.raw"
+        for boot in reject restart; do
+            profile=выпуск5
+            if [[ "$boot" == restart ]]; then profile=откат5; fi
+            "$output/vz" --проверить-arm64 "$output/$profile.Image" "$output/rollback5.raw" --запись > "$output/rollback5-$boot.out"
+            printf 'FUMA:VZ:PSCI:OFF\n' | cmp - "$output/rollback5-$boot.out"
+            cmp "$output/rollback5-reference.raw" "$output/rollback5.raw"
+        done
+        for fault in missing damaged version; do
+            cp "$output/branch.raw" "$output/invalid5.raw"
+            case "$fault" in
+                missing) ;;
+                damaged)
+                    write_transform_page "$output/invalid5.raw" "$output/result.page" 1056
+                    printf X | dd of="$output/invalid5.raw" bs=1 seek=$((1056*512)) conv=notrunc 2>/dev/null ;;
+                version)
+                    make_transform_page "$output/result-rule.fuma" "$output/wrong-result.page" TRF2
+                    write_transform_page "$output/invalid5.raw" "$output/wrong-result.page" 1056 ;;
+            esac
+            cp "$output/invalid5.raw" "$output/invalid5-reference.raw"
+            "$output/vz" --проверить-arm64 "$output/выпуск5.Image" "$output/invalid5.raw" --запись > "$output/invalid5-$fault.out"
+            printf 'FUMA:VZ:PSCI:OFF\n' | cmp - "$output/invalid5-$fault.out"
+            cmp "$output/invalid5-reference.raw" "$output/invalid5.raw"
+        done
         cp "$output/self.raw" "$output/branch-busy.raw"
         printf X | dd of="$output/branch-busy.raw" bs=1 seek=$((728*512+7)) conv=notrunc 2>/dev/null
         cp "$output/branch-busy.raw" "$output/branch-busy-reference.raw"

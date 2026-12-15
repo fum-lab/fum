@@ -1002,6 +1002,10 @@
     cmp w9, #4094
     b.hi .LrejectReduction
     mov x0, x25
+#ifdef FUMA_RESULT_RULE
+    cmp x24, #5
+    b.eq .LstepSelected
+#endif
     adrp x2, eval_buffer
     add x2, x2, :lo12:eval_buffer
     add x2, x2, #8192
@@ -1187,8 +1191,22 @@
     adr x9, .LbranchOffset
     ldr x9, [x9]
     cbz x9, .LstepSelected
-    adr x0, .LresultRule
-    mov x1, #(.LresultRuleEnd - .LresultRule)
+    // TRF3 занимает собственные секторы и повторно использует буфер TRF1.
+    adrp x25, eval_buffer
+    add x25, x25, :lo12:eval_buffer
+    add x25, x25, #40960
+    mov x0, #1056
+    mov x1, x25
+    mov w2, #3584
+    bl .LreadWindow
+    mov x0, #1064
+    add x1, x25, #3584
+    mov w2, #1024
+    bl .LreadWindow
+    adr x9, .LruleVersion
+    mov w10, #3
+    str w10, [x9]
+    b .LverifyRule
 .LstepSelected:
 #endif
     mov x2, x20
@@ -1694,6 +1712,19 @@
 .LrejectReduction:
     mov w0, #29
 .LretryStep:
+#ifdef FUMA_RESULT_RULE
+    // В дочерней ветке SUB4 остаётся текущим до приёмки SUB5.
+    cmp x24, #5
+    b.ne .LretryEarlier
+    adr x9, .LbranchOffset
+    ldr x9, [x9]
+    cbz x9, .LretryEarlier
+    adr x9, .LstepHeader
+    ldrb w10, [x9, #3]
+    cmp w10, #50
+    b.eq .LretryDecision
+.LretryEarlier:
+#endif
 #ifdef FUMA_SUB_TRANSFORM
     adr x9, .LstepOffset
     ldr x9, [x9]
@@ -1712,6 +1743,7 @@
 #else
     cbnz w10, 8f
 #endif
+.LretryDecision:
     adr x9, .Lattempt
     ldr w8, [x9]
     stp x0, x8, [sp, #-16]!
@@ -1737,6 +1769,11 @@
 #else
     adr x0, .Lfallback
     ldr x1, =(.LfallbackEnd - .Lfallback)
+#endif
+#ifdef FUMA_RESULT_RULE
+    // Повторяем сохранённый STP2 без повторного выбора отвергнутого правила.
+    cmp x24, #5
+    b.eq .LstepSelected
 #endif
     b .LapplyStep
 8:
@@ -1975,6 +2012,16 @@
     b .Lfailure
 #endif
 .LnewChoice:
+#ifdef FUMA_EXPECT_RESULT_ROLLBACK
+    adr x9, .Lattempt
+    ldr w10, [x9, #4]
+    cmp w10, #FUMA_EXPECT_RESULT_ROLLBACK
+    b.ne .Lfailure
+    adrp x9, .LsubCandidateSize
+    ldr x9, [x9, :lo12:.LsubCandidateSize]
+    cmp x9, x21
+    b.ne .Lfailure
+#endif
 #endif
 #endif
     // До выдачи адреса отвергаем недопустимую константу.
@@ -3942,10 +3989,6 @@
 .LfoldRuleEnd:
 .LcostPolicy: .incbin FUMA_BRANCH_COST
 .LcostPolicyEnd:
-#ifdef FUMA_RESULT_RULE
-.LresultRule: .incbin FUMA_RESULT_RULE
-.LresultRuleEnd:
-#endif
 #endif
 #endif
 #endif
