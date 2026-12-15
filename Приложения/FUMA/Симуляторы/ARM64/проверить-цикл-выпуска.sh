@@ -61,7 +61,8 @@ choice="$(dirname "$graph")/принять-выбор-сектора.fuma"
 reserve="$(dirname "$graph")/резерв-выпуска.fuma"
 subgraph="$(dirname "$graph")/вывести-вычитание-arm64.fuma"
 subnext="$(dirname "$graph")/следующая-разность.fuma"
-for name in graph subgraph subnext derive_rule page_check choice_check optimizer next recover slots permit split policy repair builder selector copy_graph goal_graph choice reserve; do
+subdecision="$(dirname "$graph")/восстановить-вычитание.fuma"
+for name in graph subdecision subgraph subnext derive_rule page_check choice_check optimizer next recover slots permit split policy repair builder selector copy_graph goal_graph choice reserve; do
     plutil -extract шаги.0.аргументы.граф json -o "$output/$name.fuma" "${!name}"
     printf -v "$name" '%s' "$output/$name.fuma"
 done
@@ -149,7 +150,7 @@ for expected in начало обрыв-начало обрыв-диск дис�
     control=-DFUMA_CYCLE_EXPECTED="$expected"
     if [[ $expected == *диск || $expected == *начало ]]; then
         if [[ $expected == разность-диск ]]; then
-            extra+=(-DFUMA_SUB_DISK -DFUMA_SUBTRACT -DFUMA_WIDE_SUM "-DFUMA_OPTIMIZER=\"$subgraph\"" "-DFUMA_SUB_NEXT=\"$subnext\"")
+            extra+=(-DFUMA_SUB_DISK "-DFUMA_SUB_DECISION=\"$subdecision\"" -DFUMA_SUBTRACT -DFUMA_WIDE_SUM "-DFUMA_OPTIMIZER=\"$subgraph\"" "-DFUMA_SUB_NEXT=\"$subnext\"")
         fi
         if [[ $expected == пауза-диск || $expected == выбор-диск || $expected == откат-диск ]]; then
             selected_optimizer="$optimizer"
@@ -259,26 +260,33 @@ for expected in начало обрыв-начало обрыв-диск дис�
             printf 'FUMA:VZ:PSCI:OFF\n' | cmp - "$output/sub-resume.out"
             cmp "$selected" "$partial"
         done
-        for fault in пустая код хвост длина префикс; do
+        for fault in пустая код хвост длина префикс метка корень; do
             invalid="$output/sub-$fault.raw"
             cp "$selected" "$invalid"
             profile=восстановить-разность
             case "$fault" in
-                длина) printf '\001' | dd of="$invalid" bs=1 seek=$((127*512+4)) conv=notrunc 2>/dev/null ;;
-                префикс) profile=разность-диск
+                метка) code=21; printf '\001' | dd of="$invalid" bs=1 seek=$((128*512-1)) conv=notrunc 2>/dev/null ;;
+                корень) code=26; printf '\001' | dd of="$invalid" bs=1 seek=$((127*512+24)) conv=notrunc 2>/dev/null ;;
+                длина) code=23; printf '\001' | dd of="$invalid" bs=1 seek=$((127*512+4)) conv=notrunc 2>/dev/null ;;
+                префикс) code=27; profile=разность-диск
                     cp "$output/legacy-sub.raw" "$invalid"
                     printf '\001' | dd of="$invalid" bs=1 seek=$((128*512+2)) conv=notrunc 2>/dev/null ;;
-                пустая) cp "$output/выбор-диск.raw" "$invalid" ;;
-                код) printf '\001' | dd of="$invalid" bs=1 seek=$((128*512+1)) conv=notrunc 2>/dev/null ;;
-                хвост) profile=разность-диск
+                пустая) code=22; cp "$output/выбор-диск.raw" "$invalid" ;;
+                код) code=25; printf '\001' | dd of="$invalid" bs=1 seek=$((128*512+1)) conv=notrunc 2>/dev/null ;;
+                хвост) code=24; profile=разность-диск
                     printf '\001' | dd of="$invalid" bs=1 seek=$((136*512-1)) conv=notrunc 2>/dev/null ;;
             esac
             if cmp -s "$selected" "$invalid"; then exit 1; fi
             cp "$invalid" "$output/unchanged.raw"
             status=0
             "$output/vz" --проверить-arm64 "$output/$profile.Image" "$invalid" --запись > "$output/sub-$fault.out" 2> "$output/sub-$fault.err" || status=$?
-            [[ $status == 4 && ! -s "$output/sub-$fault.out" ]]
-            printf 'FUMA:VZ:TIMEOUT\n' | cmp - "$output/sub-$fault.err"
+            if (( ${#diagnostic[@]} )); then
+                [[ $status == 0 && ! -s "$output/sub-$fault.err" ]]
+                printf 'FUMA:CHOICE:0%d\nFUMA:VZ:PSCI:OFF\n' "$code" | cmp - "$output/sub-$fault.out"
+            else
+                [[ $status == 4 && ! -s "$output/sub-$fault.out" ]]
+                printf 'FUMA:VZ:TIMEOUT\n' | cmp - "$output/sub-$fault.err"
+            fi
             cmp "$output/unchanged.raw" "$invalid"
         done
         echo 'Страница SUB записана и восстановлена без графа специализации'
@@ -1159,3 +1167,21 @@ for input in sums reversed; do
     grep -q 'диапазон-JSON' "$output/sub.err"
 done
 echo 'Сверены 4096 инструкций SUB, отклонены сложение и k − x'
+compile_graph sub-choice "$definition/восстановить-вычитание.fuma"
+for ((mask=0; mask<256; mask++)); do
+    if ((mask & 4)); then result=21
+    elif ((mask & 8)); then result=23
+    elif ((mask & 16)); then result=24
+    elif ((mask & 32)); then result=25
+    elif ((mask & 64)); then result=26
+    elif ((mask & 128)); then result=27
+    elif ((mask & 1)); then result=2
+    elif ((mask & 2)); then result=22
+    else result=1
+    fi
+    printf '%d\n' "$result"
+done > "$output/sub-choice.expected"
+for ((mask=0; mask<256; mask++)); do printf '%d\n' "$mask"; done |
+    "$output/sub-choice/граф" "$definition/восстановить-вычитание.fuma" графы |
+    cmp - "$output/sub-choice.expected"
+echo 'Сверены 256 сочетаний признаков восстановления SUB'

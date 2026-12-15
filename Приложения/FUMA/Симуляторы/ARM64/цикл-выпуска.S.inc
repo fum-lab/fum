@@ -560,9 +560,19 @@
     // Последний байт записи отличает публикацию от оборванного префикса.
     adr x19, .Lsector + 127 * 512
     ldrb w9, [x19, #511]
-    cbz w9, .LbuildSub
     cmp w9, #0xa5
-    b.ne .Lfailure
+    cset w23, eq
+    ccmp w9, #0, #4, ne
+    cset w10, ne
+    orr w23, w23, w10, lsl #2
+#ifdef FUMA_NO_REOPTIMIZE
+    orr w23, w23, #2
+#endif
+    bl .LsubDecision
+    cmp w0, #1
+    b.eq .LbuildSub
+    tst w23, #1
+    b.eq .Lfailure
     adrp x0, .Lcompact
     add x0, x0, :lo12:.Lcompact
     add x1, x19, #512
@@ -571,6 +581,7 @@
     ldr w0, [x19, #4]
     b .LcheckGenerated
 .LbuildSub:
+    cbnz w23, .Lfailure
 #ifdef FUMA_NO_REOPTIMIZE
     b .Lfailure
 #endif
@@ -590,10 +601,21 @@
 #endif
 #endif
 .LcheckGenerated:
+#ifdef FUMA_SUB_DISK
+    cmp x0, #1
+    b.ls .LsubLengthFault
+    cmp x0, #(.LtranslatorEnd - .Ltranslator)
+    b.lo .LrememberSize
+.LsubLengthFault:
+    orr w23, w23, #8
+    bl .LsubDecision
+    b .Lfailure
+#else
     cmp x0, #1
     b.ls .Lfailure
     cmp x0, #(.LtranslatorEnd - .Ltranslator)
     b.hs .Lfailure
+#endif
 .LrememberSize:
 #ifdef FUMA_SUB_DISK
     mov x21, x0
@@ -607,8 +629,13 @@
     cmp w10, #0
     cset w10, ne
     cmp w10, w11
-    b.ne .Lfailure
-    add x9, x9, #1
+    b.eq 6f
+    mov w12, #8
+    cmp x9, x21
+    csel w10, wzr, w10, eq
+    lsl w12, w12, w10
+    orr w23, w23, w12
+6:  add x9, x9, #1
     cmp x9, #4096
     b.lo 1b
     mov x0, x20
@@ -623,11 +650,18 @@
     adr x19, .Lsector + 127 * 512
     ldrb w9, [x19, #511]
     cbz w9, 2f
+    ldr w9, [x19, #8]
+    ldr w10, [x22, #8]
+    cmp w9, w10
+    cset w9, ne
+    orr w23, w23, w9, lsl #5
     mov x0, x19
     mov x1, x22
     mov x2, #512
     bl memcmp
-    cbnz w0, .Lfailure
+    cmp w0, #0
+    cset w9, ne
+    orr w23, w23, w9, lsl #6
     b 5f
 2:  // До любой записи сравниваем и страницу, и запись публикации.
     add x14, x19, #512
@@ -653,11 +687,35 @@
     ret
 4:  sub x16, x16, #1
     ldrb w9, [x14, x16]
-    cbnz w9, .Lfailure
+    cmp w9, #0
+    cset w9, ne
+    orr w23, w23, w9, lsl #7
     cmp x16, x17
     b.hi 4b
     ret
-5:  mov x0, x21
+.LsubDecision:
+    sub sp, sp, #32
+    stp x23, x30, [sp, #16]
+    mov w8, w23
+    bl .Lformat
+    adr x0, .LsubPolicy
+    mov x1, #(.LsubPolicyEnd - .LsubPolicy)
+    bl .LrunGraph
+    mov x13, #1
+    bl .LparseDecision
+    ldp x23, x30, [sp, #16]
+    add sp, sp, #32
+    cmp w0, #21
+    b.hs .LchoiceFault
+    tst w23, #0xfc
+    b.ne .Lfailure
+    and w9, w23, #1
+    add w9, w9, #1
+    cmp w0, w9
+    b.ne .Lfailure
+    ret
+5:  bl .LsubDecision
+    mov x0, x21
 #endif
     adrp x9, .LcompactSize
     str x0, [x9, :lo12:.LcompactSize]
@@ -806,10 +864,18 @@
 .balign 8
 .LchoiceHeader: .ascii "FMR1"
     .word 113
+#endif
+#if defined(FUMA_TRANSLATOR_RECORD) || defined(FUMA_SUB_DISK)
+    b .LnewChoice
 .LchoiceFault:
 #ifdef FUMA_CYCLE_DIAGNOSTICS
+#ifdef FUMA_SUB_DISK
+    sub w9, w0, #21
+    cmp w9, #6
+#else
     sub w9, w0, #11
     cmp w9, #5
+#endif
     b.hi .Lfailure
     add w19, w9, #49
     bl .LrestoreIO
@@ -2394,6 +2460,10 @@
 .LchoiceMessage: .ascii "FUMA:CHOICE:010\n"
 #endif
 #ifdef FUMA_SUB_DISK
+.balign 8
+.LchoiceMessage: .ascii "FUMA:CHOICE:020\n"
+.LsubPolicy: .incbin FUMA_SUB_DECISION
+.LsubPolicyEnd:
 .LsubNext: .incbin FUMA_SUB_NEXT
 .LsubNextEnd:
 #endif
