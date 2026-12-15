@@ -820,7 +820,7 @@
     bl .LselectSub
     cmp w0, #2
     b.eq .LloadChild
-#ifdef FUMA_SUB_EVOLVE
+#if defined(FUMA_SUB_EVOLVE) && !defined(FUMA_SUB_DISK_ONLY)
     // Исходная страница остаётся доступной для отката.
     adr x0, .LsubOptimizer
     mov x1, #(.LsubOptimizerEnd - .LsubOptimizer)
@@ -892,6 +892,9 @@
     adrp x0, eval_buffer
     add x0, x0, :lo12:eval_buffer
     add x0, x0, #8192
+#ifdef FUMA_SUB_DISK_ONLY
+    cbz w1, .LbadStep
+#else
     cbnz w1, 7f
     adr x0, .LsubStep
     ldr x1, =(.LsubStepEnd - .LsubStep)
@@ -900,6 +903,7 @@
     str xzr, [x9]
 #endif
 7:
+#endif
 .LapplyStep:
     mov x2, x20
     mov x3, x21
@@ -945,6 +949,7 @@
     cbz w0, .LkeepSub
     cmp w0, #1
     b.ne .Lfailure
+#ifndef FUMA_SUB_DISK_ONLY
     adr x9, .LstepHeader
     ldr w10, [x9, #4]
     cbnz w10, .LkeepSub
@@ -962,6 +967,7 @@
     bl .LadmitReduction
     cmp w0, #1
     b.ne .LrejectReduction
+#endif
 .LkeepSub:
 #ifdef FUMA_SUB_FALLBACK
     // Проверяем временный граф до изменения родителя и заголовка.
@@ -1028,6 +1034,7 @@
     ldr x0, =(.LfallbackEnd - .Lfallback)
     b .LmarkStep
 #endif
+#ifndef FUMA_SUB_DISK_ONLY
 .LprepareStep:
     str x30, [sp, #-16]!
     adr x0, .LsubFix
@@ -1090,6 +1097,10 @@
     adr x9, .LstepOffset
     str x17, [x9]
     b .LstepReady
+#else
+.LresumeStep:
+    b .LbadStep
+#endif
 .LreadStep:
     stp x25, x30, [sp, #-16]!
     adrp x25, eval_buffer
@@ -1119,7 +1130,11 @@
     ldr x10, [x25, x9]
     cbnz x10, .LresumeStep
     cbnz w9, 1b
+#ifdef FUMA_SUB_DISK_ONLY
+    b .LbadStep
+#else
     b 3f
+#endif
 2:  ldr w11, [x10, #4]
     sub w12, w11, #2
     mov w13, #8190
@@ -3351,16 +3366,20 @@
 #endif
 .Ladmission: .incbin FUMA_SUB_ADMISSION
 .LadmissionEnd:
-.LsubStep: .incbin FUMA_SUB_STEP
-.LsubStepEnd:
 .LsubRepair: .incbin FUMA_SUB_REPAIR
 .LsubRepairEnd:
+#ifndef FUMA_SUB_DISK_ONLY
+.LsubStep: .incbin FUMA_SUB_STEP
+.LsubStepEnd:
 .LsubFix: .incbin FUMA_SUB_FIX
 .LsubFixEnd:
 #endif
+#endif
+#ifndef FUMA_SUB_DISK_ONLY
 .LsubOptimizer:
     .incbin FUMA_SUB_EVOLVE
 .LsubOptimizerEnd:
+#endif
 #endif
 .LrangeError:
     .ascii "диапазон-JSON"

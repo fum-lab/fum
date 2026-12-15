@@ -522,7 +522,6 @@ for expected in начало обрыв-начало обрыв-диск дис�
         "$output/vz" --проверить-arm64 "$output/ремонт-шага.Image" "$output/reboot-step.raw" --запись > "$output/reboot-step.out"
         printf 'FUMA:VZ:PSCI:OFF\n' | cmp - "$output/reboot-step.out"
         cmp "$output/with-step.raw" "$output/reboot-step.raw"
-        printf '{}' > "$output/unusable.fuma"
         placement="$definition/место-в-пакете.fuma"
         compile_graph placement "$placement"
         plutil -extract шаги.0.аргументы.граф json -o "$output/placement.fuma" "$placement"
@@ -536,7 +535,7 @@ for expected in начало обрыв-начало обрыв-диск дис�
                 printf 'FUMA:VZ:PSCI:OFF\n' | cmp - "$1"
             fi
         }
-        build_cycle_image шаг-с-диска "${direct_flags[@]}" "-DFUMA_SUB_EVOLVE=\"$optimizer\"" "-DFUMA_SUB_STEP=\"$output/unusable.fuma\""
+        build_cycle_image шаг-с-диска "${direct_flags[@]}" -DFUMA_SUB_EVOLVE -DFUMA_SUB_STEP -DFUMA_SUB_DISK_ONLY
         "$output/vz" --проверить-arm64 "$output/шаг-с-диска.Image" "$output/repair-step.raw" --запись > "$output/read-step.out"
         printf 'FUMA:VZ:PSCI:OFF\n' | cmp - "$output/read-step.out"
         cmp "$output/with-step.raw" "$output/repair-step.raw"
@@ -715,7 +714,7 @@ for expected in начало обрыв-начало обрыв-диск дис�
         build_cycle_image вне-окна -UFUMA_SUB_SECTOR "-DFUMA_SUB_SECTOR=\"$output/outside.fuma\""
         sed 's/,112,/,120,/;s/,16,/,8,/' "$subsector" > "$output/overlap.fuma"
         build_cycle_image пересечение -DFUMA_NO_REOPTIMIZE "-DFUMA_SUB_EVOLVE=\"$optimizer\"" -UFUMA_SUB_SECTOR "-DFUMA_SUB_SECTOR=\"$output/overlap.fuma\""
-        for fault in пустая код хвост длина префикс метка корень родитель потомок метка2 пустой2 окно пересечение правило связь-правила размер-правила обрыв-правила чужая-часть разрыв-правила чужой-заголовок четвёртая обрыв4 номер4 чужой4 лишний5; do
+        for fault in пустая код хвост длина префикс метка корень родитель потомок метка2 пустой2 окно пересечение нет-шага правило связь-правила размер-правила обрыв-правила чужая-часть разрыв-правила чужой-заголовок четвёртая обрыв4 номер4 чужой4 лишний5; do
             invalid="$output/sub-$fault.raw"
             cp "$selected" "$invalid"
             profile=восстановить-разность
@@ -732,6 +731,7 @@ for expected in начало обрыв-начало обрыв-диск дис�
                     else
                         printf '\001' | dd of="$invalid" bs=1 seek="$offset" conv=notrunc 2>/dev/null
                     fi ;;
+                нет-шага) profile=шаг-с-диска; code=26; cp "$inherited" "$invalid" ;;
                 размер-правила|обрыв-правила) profile=шаг-с-диска; cp "$output/with-step-3.raw" "$invalid"
                     code=26
                     if [[ $fault == размер-правила ]]; then
