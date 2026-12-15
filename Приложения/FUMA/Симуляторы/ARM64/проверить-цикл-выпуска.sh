@@ -105,6 +105,8 @@ reference_copy() {
         } | dd of="$chain" bs=512 seek="$((32+generation))" conv=notrunc 2>/dev/null
 }
 sed 's/,63\]/,62]/' "$optimizer" > "$output/bad-mask.fuma"
+sed "s/, 63]/, 62]/" "$page_rule" > "$output/bad-rule.json"
+if cmp -s "$page_rule" "$output/bad-rule.json"; then exit 1; fi
 if cmp -s "$optimizer" "$output/bad-mask.fuma"; then exit 1; fi
 build_cycle_image() {
     local name=$1
@@ -130,13 +132,16 @@ for expected in начало обрыв-начало обрыв-диск дис�
     if [[ $expected == *диск || $expected == *начало ]]; then
         if [[ $expected == пауза-диск || $expected == выбор-диск || $expected == откат-диск ]]; then
             selected_optimizer="$optimizer"
+            selected_rule="$page_rule"
             rejected=0
             if [[ $expected == откат-диск ]]; then
                 selected_optimizer="$output/bad-mask.fuma"
+                selected_rule="$output/bad-rule.json"
                 rejected=1
                 extra+=(-DFUMA_EXPECT_REJECTION)
             fi
-            extra+=(-DFUMA_TRANSLATOR_RECORD "-DFUMA_PAGE_RULE=\"$page_rule\"" "-DFUMA_PAGE_CHECK=\"$page_check\"" "-DFUMA_CHOICE_CHECK=\"$choice_check\"" "-DFUMA_OPTIMIZER=\"$selected_optimizer\"")
+            legacy_crc=$(gzip -cn < "$selected_optimizer" | tail -c8 | od -An -tu4 -N4 | tr -d "[:space:]")
+            extra+=(-DFUMA_TRANSLATOR_RECORD "-DFUMA_PAGE_RULE=\"$selected_rule\"" "-DFUMA_PAGE_CHECK=\"$page_check\"" "-DFUMA_CHOICE_CHECK=\"$choice_check\"" -DFUMA_LEGACY_OPTIMIZER_CRC="$legacy_crc")
             if [[ $expected == пауза-диск ]]; then extra+=(-DFUMA_BREAK_AFTER_CHOICE); fi
         fi
         if [[ $expected == группы-начало ]]; then extra+=(-DFUMA_GROUP_16); fi
@@ -930,7 +935,11 @@ records="$output/replacements.S"
 count=0
 check_replacement() {
     local input="$output/pair-$count" answer="$output/expected-$count"
-    printf '[%s,%s,%s]' "$1" "$2" "$3" > "$input"
+    if [[ -z $3 ]]; then
+        printf "[%s,%s]" "$1" "$2" > "$input"
+    else
+        printf "[%s,%s,%s]" "$1" "$2" "$3" > "$input"
+    fi
     printf '%s' "$4" > "$answer"
     "$output/page-check/граф" "$page_definition" граф < "$input" | cmp - "$answer"
     {
@@ -943,10 +952,12 @@ check_replacement() {
 trusted=$(tr -d '\n' < "$page_rule")
 original=$(cat "$graph")
 accepted=$(cat "$output/compact.json")
+check_replacement "$trusted" "$original" "" "$accepted"
 check_replacement "$trusted" "$original" "$accepted" "$accepted"
 wrong_source=$(sed 's/4,\["вычесть"/5,["вычесть"/' "$graph")
 [[ "$wrong_source" != "$original" ]]
 check_replacement "$trusted" "$wrong_source" "$accepted" 0
+check_replacement "$trusted" "$wrong_source" "" 0
 for mutation in 's/,63]/,62]/' 's/целые64/целые32/' 's/верх/низ/'; do
     changed=$(sed "$mutation" "$output/compact.json")
     [[ "$changed" != "$accepted" ]]
@@ -961,8 +972,11 @@ small_graph() {
     printf '{"переменные":[%s],"результат":["переменная","k"],"схема":"fuma.граф-JSON.2","числа":"целые64-без-дробей"}' "$1"
 }
 for prefix in '' "$other,"; do
+    check_replacement "$fold" "$(small_graph "$prefix$old")" "" "$(small_graph "$prefix$new")"
     check_replacement "$fold" "$(small_graph "$prefix$old")" "$(small_graph "$prefix$new")" "$(small_graph "$prefix$new")"
 done
+check_replacement "$fold" "$(small_graph "$old,$old")" "" 0
+check_replacement "$fold" "$(small_graph "$new")" "" 0
 check_replacement "$fold" "$(small_graph "$old,$old")" "$(small_graph "$new,$new")" 0
 check_replacement "$fold" "$(small_graph "$new")" "$(small_graph "$new")" 0
 check_replacement "$fold" "$(small_graph "$other,$old")" "$(small_graph "$new,$other")" 0

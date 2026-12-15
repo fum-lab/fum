@@ -472,15 +472,21 @@
     b 1b
 3:
 #endif
-#ifdef FUMA_OPTIMIZER
+#if defined(FUMA_OPTIMIZER) || defined(FUMA_TRANSLATOR_RECORD)
 #ifdef FUMA_TRANSLATOR_RECORD
     adr x9, .Lsector + 116 * 512
     mov x10, #512
     bl .LchoiceNonzero
-    cbz w11, .LcreateCandidate
-    // Вход [доверенное правило, исходный граф, сохранённый граф] для независимой проверки FUMA.
-    adr x19, .Lsector + 116 * 512
+    // Два входа строят программу, третий включает проверку сохранённой.
     mov x20, #0
+    cbnz w11, .LreadCandidate
+#ifdef FUMA_NO_REOPTIMIZE
+    b .Lfailure
+#else
+    b .LprepareRule
+#endif
+.LreadCandidate:
+    adr x19, .Lsector + 116 * 512
 1:  ldrb w9, [x19, x20]
     cbz w9, 2f
     add x20, x20, #1
@@ -488,6 +494,7 @@
     b.lo 1b
     b .LcheckPublication
 2:  cbz x20, .LcheckPublication
+.LprepareRule:
     adrp x21, eval_buffer
     add x21, x21, :lo12:eval_buffer
     mov x0, x21
@@ -501,6 +508,8 @@
     bl memcpy
     add x0, x21, #FUMA_TRANSLATOR_SIZE
     add x0, x0, #(.LruleEnd - .LrulePrefix)
+    sub x3, x0, x21
+    cbz x20, .LcloseRule
     mov w9, #','
     strb w9, [x0], #1
     mov x1, x19
@@ -508,6 +517,7 @@
     bl memcpy
     add x3, x20, #FUMA_TRANSLATOR_SIZE
     add x3, x3, #(.LruleEnd - .LrulePrefix + 1)
+.LcloseRule:
     mov w9, #']'
     strb w9, [x21, x3]
     add x3, x3, #1
@@ -518,16 +528,13 @@
     add x6, x6, :lo12:.Lcompact
     mov x7, #FUMA_TRANSLATOR_SIZE
     bl .LevaluateSized
+    cbz x20, .LcheckGenerated
     cmp x0, x20
     b.ne .LcheckPublication
     cmp x0, #1
     b.ls .LcheckPublication
     b .LrememberSize
-.LcreateCandidate:
-#endif
-#ifdef FUMA_NO_REOPTIMIZE
-    b .Lfailure
-#endif
+#else
     // Отдельный буфер сохраняет исходную программу и кандидата до конца опыта.
     adrp x0, .Loptimizer
     add x0, x0, :lo12:.Loptimizer
@@ -539,7 +546,10 @@
     add x6, x6, :lo12:.Lcompact
     mov x7, #(.LtranslatorEnd - .Ltranslator)
     bl .LevaluateSized
-    cbz x0, .Lfailure
+#endif
+.LcheckGenerated:
+    cmp x0, #1
+    b.ls .Lfailure
     cmp x0, #(.LtranslatorEnd - .Ltranslator)
     b.hs .Lfailure
 .LrememberSize:
@@ -618,7 +628,10 @@
     cset w11, ne
     orr w22, w22, w11, lsl #1
     ldp w9, w10, [x20, #16]
+    // Старые страницы хранят CRC специализированного оптимизатора.
+    ldr w12, =FUMA_LEGACY_OPTIMIZER_CRC
     cmp w9, w21
+    ccmp w9, w12, #4, ne
     cset w11, ne
     orr w22, w22, w11, lsl #2
     cmp w10, #1
@@ -989,7 +1002,7 @@
     cmp w0, w9
     b.ne .Lfailure
     cbnz w24, .LreplayVersion
-#ifdef FUMA_OPTIMIZER
+#if defined(FUMA_OPTIMIZER) || defined(FUMA_TRANSLATOR_RECORD)
     adrp x9, .LrejectedSize
     ldr x9, [x9, :lo12:.LrejectedSize]
 #ifdef FUMA_EXPECT_REJECTION
@@ -1741,7 +1754,7 @@
 // В eval_buffer: код JSON с 512, выражение с 2048, перед ним заголовок
 // графа эталонного исполнения, за ним отдельный буфер ответа интерпретатора.
 .Ltranslate:
-#ifdef FUMA_OPTIMIZER
+#if defined(FUMA_OPTIMIZER) || defined(FUMA_TRANSLATOR_RECORD)
     adrp x0, .Lcompact
     add x0, x0, :lo12:.Lcompact
 #ifdef FUMA_TRANSLATOR_RECORD
@@ -1906,7 +1919,7 @@
     mov x23, x30
 #endif
 .LcheckCode:
-#ifdef FUMA_OPTIMIZER
+#if defined(FUMA_OPTIMIZER) || defined(FUMA_TRANSLATOR_RECORD)
     ubfx x8, x3, #10, #12
     cmp x8, x21
     b.eq 1f
@@ -2176,6 +2189,7 @@
     .ascii "диапазон-JSON"
 .LerrorEnd:
 #ifdef FUMA_TRANSLATOR_RECORD
+.Loptimizer:
 .LrulePrefix:
     .ascii "["
     .incbin FUMA_PAGE_RULE
@@ -2184,6 +2198,7 @@
 .LpageCheck:
     .incbin FUMA_PAGE_CHECK
 .LpageCheckEnd:
+.LoptimizerEnd:
 .LchoiceCheck:
     .incbin FUMA_CHOICE_CHECK
 .LchoiceCheckEnd:
@@ -2269,7 +2284,7 @@
 #endif
 .section .bss.probe, "aw", %nobits
 .balign 8
-#ifdef FUMA_OPTIMIZER
+#if defined(FUMA_OPTIMIZER) || defined(FUMA_TRANSLATOR_RECORD)
 .LrejectedSize: .space 8
 .LcompactSize: .space 8
 #ifdef FUMA_TRANSLATOR_RECORD
