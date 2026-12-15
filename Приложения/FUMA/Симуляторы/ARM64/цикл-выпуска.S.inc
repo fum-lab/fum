@@ -1126,20 +1126,15 @@
     mov x1, #FUMA_BUILDER_SIZE
     bl .LrunGraph
     add sp, sp, #16
-    cmp x0, #(FUMA_SLOT_SIZE - (.LprefixEnd - .Lprefix) - 1)
+    // FUMA выпускает целый граф. Копируем его без правки байтов.
+    cmp x0, #FUMA_SLOT_SIZE
     b.ne .Lfailure
+    mov x2, x0
     mov x0, x19
-    adr x1, .Lprefix
-    mov x2, #(.LprefixEnd - .Lprefix)
-    bl memcpy
-    add x0, x19, #(.LprefixEnd - .Lprefix)
     adrp x1, eval_buffer
     add x1, x1, :lo12:eval_buffer
     add x1, x1, #2048
-    mov x2, #(FUMA_SLOT_SIZE - (.LprefixEnd - .Lprefix) - 1)
     bl memcpy
-    mov w9, #125
-    strb w9, [x19, #(FUMA_SLOT_SIZE - 1)]
     add x0, x19, #256
     adrp x1, .Lchoice
     add x1, x1, :lo12:.Lchoice

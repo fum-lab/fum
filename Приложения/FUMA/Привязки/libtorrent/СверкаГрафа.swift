@@ -82,6 +82,8 @@ do {
         }
         if параметры.count == 3 {
             switch параметры[2] {
+            case "граф":
+                FileHandle.standardOutput.write(Data(ответ.utf8))
             case "кадр":
                 print(try JSONDecoder().decode(Кадр.self, from: Data(ответ.utf8)).следующий)
             case "пакет":

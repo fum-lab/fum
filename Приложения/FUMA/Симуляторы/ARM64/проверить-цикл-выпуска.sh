@@ -47,7 +47,8 @@ permit="$(dirname "$graph")/допуск-страницы.fuma"
 split="$(dirname "$graph")/разделить-страницы.fuma"
 policy="$(dirname "$graph")/следующая-заявка.fuma"
 repair="$(dirname "$graph")/исправить-сектор.fuma"
-builder="$(dirname "$graph")/выпустить-выбор-сектора.fuma"
+builder_definition="$(dirname "$graph")/выпустить-выбор-сектора.fuma"
+builder="$builder_definition"
 selector="$(dirname "$graph")/источник-кода.fuma"
 copy_graph="$(dirname "$graph")/следующая-копия.fuma"
 goal_graph="$(dirname "$graph")/цель-копирования.fuma"
@@ -405,6 +406,10 @@ for expected in начало обрыв-начало обрыв-диск дис�
                 # Регрессия вне текущей заявки должна остановить запись.
                 dd if="$output/resume-policy.raw" bs=512 skip=18 count=1 2>/dev/null |
                     head -c "$(wc -c < "$slots" | tr -d ' ')" > "$output/candidate.fuma"
+                # Исполняем тот же граф выпуска в интерпретаторе и Swift.
+                bash "$repo/Приложения/FUMA/Операторы/Лингвистика/Транслитерация-строки/скомпилировать.sh" \
+                    "$output/modules/debug" "$output/swift-builder" "$builder_definition" "$repo/Приложения/FUMA/Привязки/libtorrent/СверкаГрафа.swift"
+                printf '1\n' | "$output/swift-builder/граф" "$builder_definition" граф | cmp - "$output/candidate.fuma"
                 sed 's/16,17/16,16/' "$output/candidate.fuma" > "$output/regression.fuma"
                 if cmp -s "$output/candidate.fuma" "$output/regression.fuma"; then exit 1; fi
                 dd if="$output/repaired.raw" of="$output/policy.bin" bs=512 skip=18 count=1 2>/dev/null
