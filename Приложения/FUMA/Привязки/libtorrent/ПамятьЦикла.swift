@@ -37,12 +37,11 @@ enum ПамятьЦикла {
         var история = 0
         guard git_libgit2_init() > 0 else { throw Отказ.библиотека }
         defer { git_libgit2_shutdown() }
-        var база, родитель, дерево, сборка: OpaquePointer?
+        var база, родитель, сборка: OpaquePointer?
         var автор: UnsafeMutablePointer<git_signature>?
         defer {
             git_signature_free(автор)
             git_treebuilder_free(сборка)
-            git_tree_free(дерево)
             git_commit_free(родитель)
             git_repository_free(база)
         }
@@ -53,17 +52,33 @@ enum ПамятьЦикла {
         }
         var вершина = git_oid()
         let чтение = существует ? git_reference_name_to_id(&вершина, база, ветка) : GIT_ENOTFOUND.rawValue
-        if чтение == 0 {
-            try проверить(git_commit_lookup(&родитель, база, &вершина))
-            try проверить(git_commit_tree(&дерево, родитель))
+        func сверить(_ узел: OpaquePointer?, ожидается: Int? = nil) throws -> (Data, Int) {
+            var дерево, предок: OpaquePointer?
+            defer {
+                git_tree_free(дерево)
+                git_commit_free(предок)
+            }
+            try проверить(git_commit_tree(&дерево, узел))
             guard git_tree_entrycount(дерево) == 1,
-                  let запись = git_tree_entry_byname(дерево, "cycle.raw") else { throw Отказ.история }
+                  let запись = git_tree_entry_byname(дерево, "cycle.raw"),
+                  git_tree_entry_filemode(запись) == GIT_FILEMODE_BLOB else { throw Отказ.история }
             var блок: OpaquePointer?
             try проверить(git_blob_lookup(&блок, база, git_tree_entry_id(запись)))
             defer { git_blob_free(блок) }
             guard git_blob_rawsize(блок) == данные.count, let байты = git_blob_rawcontent(блок) else { throw Отказ.история }
             let было = Data(bytes: байты, count: данные.count)
             guard let позиция = версии.firstIndex(of: хеш(было)) else { throw Отказ.история }
+            guard ожидается == nil || ожидается == позиция,
+                  git_commit_parentcount(узел) == (позиция == 0 ? 0 : 1) else { throw Отказ.история }
+            if позиция > 0 {
+                try проверить(git_commit_parent(&предок, узел, 0))
+                _ = try сверить(предок, ожидается: позиция - 1)
+            }
+            return (было, позиция)
+        }
+        if чтение == 0 {
+            try проверить(git_commit_lookup(&родитель, база, &вершина))
+            let (было, позиция) = try сверить(родитель)
             снимокИстории = было
             история = позиция + 1
             if let предыдущая, было != предыдущая && было != данные { throw Отказ.история }
@@ -79,8 +94,23 @@ enum ПамятьЦикла {
                   String(cString: цель) == ветка else { throw Отказ.история }
         }
         let действие = согласованиеДиска[история * 4 + (создатьДиск == nil ? диск + 1 : 0)]
+        func подтвердить(_ номер: Int) throws -> Bool {
+            let адрес = путь.deletingLastPathComponent().appendingPathComponent("принято.sha256")
+            let итог = номер == версии.count
+            let текст = Data((версии.joined(separator: "\n") + "\n").utf8)
+            if FileManager.default.fileExists(atPath: адрес.path) {
+                let свойства = try FileManager.default.attributesOfItem(atPath: адрес.path)
+                guard итог, свойства[.type] as? FileAttributeType == .typeRegular,
+                      свойства[.referenceCount] as? Int == 1, свойства[.size] as? Int == текст.count,
+                      try Data(contentsOf: адрес) == текст else { throw Отказ.история }
+                return false
+            }
+            guard итог else { return false }
+            try создать(текст, по: адрес)
+            return true
+        }
         switch действие {
-        case 1: return false
+        case 1: return try подтвердить(история)
         case 2:
             guard предыдущая == nil else { throw Отказ.история }
             if let создатьДиск {
@@ -95,6 +125,7 @@ enum ПамятьЦикла {
         case 4:
             guard let создатьДиск, let снимокИстории, предыдущая == nil else { throw Отказ.история }
             try создать(снимокИстории, по: создатьДиск)
+            _ = try подтвердить(история)
             return true
         default: throw Отказ.история
         }
@@ -114,6 +145,7 @@ enum ПамятьЦикла {
             "FUMOS SHA-256 " + новый, снимок, число, &родитель))
         try проверить(git_reference_name_to_id(&вершина, база, ветка))
         guard git_oid_equal(&вершина, &коммит) == 1 else { throw Отказ.история }
+        _ = try подтвердить(диск + 1)
         return действие == 3 && предыдущая == nil
     }
 }

@@ -417,6 +417,27 @@ if [[ -n ${FUMA_CYCLE_DIR:-} ]]; then
         cmp "$stage/цикл/цикл.raw" "$cycle/$expected.raw"
     done
     history_dir="$stage/цикл/память.git"
+    # Вершина совпадает с SUB7, но нет двух обязательных предков.
+    orphan="$stage/без-предков"
+    mkdir "$orphan"
+    cp -R "$history_dir" "$orphan/память.git"
+    orphan_db="$orphan/память.git"
+    root_tree=$(git -C "$orphan_db" rev-parse 'HEAD^{tree}')
+    orphan_tip=$(git -C "$orphan_db" -c user.name=FUMOS -c user.email=fumos@localhost commit-tree "$root_tree" -m orphan)
+    git -C "$orphan_db" update-ref refs/heads/fumos "$orphan_tip"
+    if "$app/Contents/MacOS/FUMA" --проверить-цикл "$orphan" > "$orphan/out" 2> "$orphan/err"; then exit 1; fi
+    grep -q '^FUMA:CYCLE:ERROR история$' "$orphan/err"
+    [[ ! -e "$orphan/принято.sha256" && ! -e "$orphan/цикл.raw" && ! -s "$orphan/out" ]]
+    cmp "$stage/цикл/принято.sha256" "$resources/Цикл.sha256"
+    retry="$stage/без-квитанции"
+    mkdir "$retry"
+    cp -R "$history_dir" "$retry/память.git"
+    cp "$cycle/next-reference.raw" "$retry/цикл.raw"
+    "$app/Contents/MacOS/FUMA" --проверить-цикл "$retry" > "$retry/out"
+    grep -q '^FUMA:CYCLE:RECOVERED:' "$retry/out"
+    if grep -q 'FUMA:VZ:' "$retry/out"; then exit 1; fi
+    cmp "$retry/принято.sha256" "$resources/Цикл.sha256"
+    [[ $(git -C "$retry/память.git" rev-parse HEAD) == "$(git -C "$history_dir" rev-parse HEAD)" ]]
     # Гость пишет SUB6, но тестовая сборка ожидает SUB7.
     probe_app="$stage/Проверка.app"
     cp -R "$app" "$probe_app"
@@ -550,6 +571,14 @@ if [[ -n ${FUMA_CYCLE_DIR:-} ]]; then
     grep -q '^FUMA:CYCLE:ERROR история$' "$invalid/err"
     [[ ! -s "$invalid/out" && ! -e "$invalid/цикл.raw" ]]
     [[ $(git -C "$db" rev-parse HEAD) == "$tip" ]]
+    [[ ! -e "$stage/вето/принято.sha256" && ! -e "$stage/обрыв-1/принято.sha256" ]]
+    cmp "$stage/обрыв-2/принято.sha256" "$resources/Цикл.sha256"
+    cmp "$stage/утрата-0/принято.sha256" "$resources/Цикл.sha256"
+    cp "$stage/версии" "$retry/принято.sha256"
+    if "$app/Contents/MacOS/FUMA" --проверить-цикл "$retry" > "$retry/bad" 2> "$retry/error"; then exit 1; fi
+    grep -q '^FUMA:CYCLE:ERROR история$' "$retry/error"
+    [[ ! -s "$retry/bad" ]]
+    cmp "$retry/принято.sha256" "$stage/версии"
     verify_cycle="$dir/сверить-историю-цикла.sh"
     reject_receipt() {
         local output
@@ -560,6 +589,7 @@ if [[ -n ${FUMA_CYCLE_DIR:-} ]]; then
     reject_receipt "$stage/расхождение" "$resources/Цикл.sha256"
     reject_receipt "$stage/цикл" "$stage/версии"
     bash "$verify_cycle" "$stage/цикл" "$cycle" "$resources/Цикл.sha256" > "$stage/цикл.sha256"
+    cmp "$stage/цикл.sha256" "$stage/цикл/принято.sha256"
 fi
 if [[ ${FUMA_CHECK_SNAPSHOTS:-0} == 1 ]]; then
     if [[ -n ${FUMA_CYCLE_DIR:-} ]]; then
