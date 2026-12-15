@@ -557,27 +557,23 @@
     b .LrememberSize
 #else
 #ifdef FUMA_SUB_DISK
-    adr x19, .Lsector + 128 * 512
-    mov x10, #512
-    mov x9, x19
-1:  ldr x11, [x9], #8
-    cbnz x11, .LreadSub
-    subs x10, x10, #1
-    b.ne 1b
-#ifdef FUMA_NO_REOPTIMIZE
-    b .Lfailure
-#else
-    b .LbuildSub
-#endif
-.LreadSub:
+    // Последний байт записи отличает публикацию от оборванного префикса.
+    adr x19, .Lsector + 127 * 512
+    ldrb w9, [x19, #511]
+    cbz w9, .LbuildSub
+    cmp w9, #0xa5
+    b.ne .Lfailure
     adrp x0, .Lcompact
     add x0, x0, :lo12:.Lcompact
-    mov x1, x19
+    add x1, x19, #512
     mov x2, #4096
     bl memcpy
-    mov x0, #FUMA_SUB_SIZE
+    ldr w0, [x19, #4]
     b .LcheckGenerated
 .LbuildSub:
+#ifdef FUMA_NO_REOPTIMIZE
+    b .Lfailure
+#endif
 #endif
 #ifndef FUMA_NO_REOPTIMIZE
     // Отдельный буфер сохраняет исходную программу и кандидата до конца опыта.
@@ -594,23 +590,75 @@
 #endif
 #endif
 .LcheckGenerated:
-#ifdef FUMA_SUB_DISK
-    cmp x0, #FUMA_SUB_SIZE
-    b.ne .Lfailure
-    adrp x0, .Lcompact
-    add x0, x0, :lo12:.Lcompact
-    mov w1, #4096
-    bl .Lcrc32Bytes
-    ldr w9, =FUMA_SUB_CRC
-    cmp w0, w9
-    b.ne .Lfailure
-    mov x0, #FUMA_SUB_SIZE
-#endif
     cmp x0, #1
     b.ls .Lfailure
     cmp x0, #(.LtranslatorEnd - .Ltranslator)
     b.hs .Lfailure
 .LrememberSize:
+#ifdef FUMA_SUB_DISK
+    mov x21, x0
+    adrp x20, .Lcompact
+    add x20, x20, :lo12:.Lcompact
+    // JSON не содержит нулевых байтов. Проверяем длину и дополнение.
+    mov x9, #0
+1:  ldrb w10, [x20, x9]
+    cmp x9, x21
+    cset w11, lo
+    cmp w10, #0
+    cset w10, ne
+    cmp w10, w11
+    b.ne .Lfailure
+    add x9, x9, #1
+    cmp x9, #4096
+    b.lo 1b
+    mov x0, x20
+    mov w1, #4096
+    bl .Lcrc32Bytes
+    adr x22, .LsubRecord
+    str w21, [x22, #4]
+    str w0, [x22, #8]
+    adr x9, .Lsector + 3 * 512
+    ldp x10, x11, [x9]
+    stp x10, x11, [x22, #16]
+    adr x19, .Lsector + 127 * 512
+    ldrb w9, [x19, #511]
+    cbz w9, 2f
+    mov x0, x19
+    mov x1, x22
+    mov x2, #512
+    bl memcmp
+    cbnz w0, .Lfailure
+    b 5f
+2:  // До любой записи сравниваем и страницу, и запись публикации.
+    add x14, x19, #512
+    mov x15, x20
+    mov x16, #4096
+    bl .LsubPrefix
+    adrp x9, .LsubOffset
+    str x17, [x9, :lo12:.LsubOffset]
+    mov x14, x19
+    mov x15, x22
+    mov x16, #512
+    bl .LsubPrefix
+    b 5f
+.LsubPrefix:
+    mov x17, #0
+3:  ldrb w9, [x14, x17]
+    ldrb w10, [x15, x17]
+    cmp w9, w10
+    b.ne 4f
+    add x17, x17, #1
+    cmp x17, x16
+    b.lo 3b
+    ret
+4:  sub x16, x16, #1
+    ldrb w9, [x14, x16]
+    cbnz w9, .Lfailure
+    cmp x16, x17
+    b.hi 4b
+    ret
+5:  mov x0, x21
+#endif
     adrp x9, .LcompactSize
     str x0, [x9, :lo12:.LcompactSize]
 #ifdef FUMA_TRANSLATOR_RECORD
@@ -1115,16 +1163,38 @@
     cmp x9, x22
     b.ne .Lfailure
 #ifdef FUMA_SUB_DISK
-    adr x9, .Lsector + 128 * 512
-    ldrb w9, [x9]
+    adr x9, .Lsector + 127 * 512
+    ldrb w9, [x9, #511]
     cbnz w9, .Lstop
     bl .LrestoreIO
+    adrp x9, .LsubOffset
+    ldr x9, [x9, :lo12:.LsubOffset]
+    cmp x9, #4096
+    b.eq 1f
+    and x9, x9, #-512
     adrp x1, .Lcompact
     add x1, x1, :lo12:.Lcompact
+    add x1, x1, x9
     mov x0, #128
+    add x0, x0, x9, lsr #9
     mov w2, #4096
+    sub w2, w2, w9
+    bl .LpageWrite
+1:
+#ifdef FUMA_BREAK_AFTER_DATA
+    b .Lstop
+#endif
+    adr x1, .LsubRecord
+    mov x0, #127
+    mov w2, #512
     bl .LpageWrite
     b .Lstop
+.balign 8
+.LsubRecord:
+    .ascii "SUB1"
+    .zero 507
+    .byte 0xa5
+.LsubOffset: .quad 0
 #endif
 #ifdef FUMA_TRANSLATOR_RECORD
     adr x20, .Lsector + 113 * 512

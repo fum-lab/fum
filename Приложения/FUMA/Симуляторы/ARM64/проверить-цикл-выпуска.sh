@@ -133,7 +133,7 @@ sub_size=$(wc -c < "$output/sub.json" | tr -d ' ')
 [[ $sub_size -gt 1 && $sub_size -lt 4096 ]]
 cp "$output/sub.json" "$output/sub.page"
 truncate -s 4096 "$output/sub.page"
-sub_crc=$(gzip -cn < "$output/sub.page" | tail -c8 | od -An -tu4 -N4 | tr -d ' ')
+
 for expected in начало обрыв-начало обрыв-диск диск пауза-диск выбор-диск откат-диск разность-диск перенос-диск шаг-начало отказ1-начало отказ2-начало отказ4-начало отказ8-начало отказ16-начало отказ32-начало авто-начало группы-начало отказ-начало отказ-диск резерв-диск исправление-диск пропуск запрет глубина сумма12 разность12 регрессия12 10 11 расхождение; do
     if [[ $expected == отказ-начало ]]; then
         sed 's/0,1,16,17/0,0,16,17/' "$slots" > "$output/занято.fuma"
@@ -149,7 +149,7 @@ for expected in начало обрыв-начало обрыв-диск дис�
     control=-DFUMA_CYCLE_EXPECTED="$expected"
     if [[ $expected == *диск || $expected == *начало ]]; then
         if [[ $expected == разность-диск ]]; then
-            extra+=(-DFUMA_SUB_DISK -DFUMA_SUBTRACT -DFUMA_WIDE_SUM "-DFUMA_OPTIMIZER=\"$subgraph\"" "-DFUMA_SUB_NEXT=\"$subnext\"" "-DFUMA_SUB_SIZE=$sub_size" "-DFUMA_SUB_CRC=$sub_crc")
+            extra+=(-DFUMA_SUB_DISK -DFUMA_SUBTRACT -DFUMA_WIDE_SUM "-DFUMA_OPTIMIZER=\"$subgraph\"" "-DFUMA_SUB_NEXT=\"$subnext\"")
         fi
         if [[ $expected == пауза-диск || $expected == выбор-диск || $expected == откат-диск ]]; then
             selected_optimizer="$optimizer"
@@ -225,17 +225,49 @@ for expected in начало обрыв-начало обрыв-диск дис�
         cp "$output/выбор-диск.raw" "$selected"
         cp "$selected" "$output/expected-sub.raw"
         dd if="$output/sub.page" of="$output/expected-sub.raw" bs=512 seek=128 conv=notrunc 2>/dev/null
+        {
+            printf SUB1
+            gzip -cn < "$output/sub.json" | tail -c4
+            gzip -cn < "$output/sub.page" | tail -c8 | head -c4
+            printf '\000\000\000\000'
+            dd if="$selected" bs=512 skip=3 count=1 2>/dev/null | head -c16
+            dd if=/dev/zero bs=479 count=1 2>/dev/null
+            printf '\245'
+        } > "$output/sub.record"
+        dd if="$output/sub.record" of="$output/expected-sub.raw" bs=512 seek=127 conv=notrunc 2>/dev/null
         build_cycle_image восстановить-разность -DFUMA_NO_REOPTIMIZE
         for profile in разность-диск восстановить-разность; do
             "$output/vz" --проверить-arm64 "$output/$profile.Image" "$selected" --запись > "$output/$profile.out"
             printf 'FUMA:VZ:PSCI:OFF\n' | cmp - "$output/$profile.out"
             cmp "$output/expected-sub.raw" "$selected"
         done
-        for fault in пустая код хвост; do
+        build_cycle_image обрыв-разности -DFUMA_BREAK_AFTER_DATA
+        partial="$output/sub-partial.raw"
+        cp "$output/выбор-диск.raw" "$partial"
+        "$output/vz" --проверить-arm64 "$output/обрыв-разности.Image" "$partial" --запись > "$output/sub-break.out"
+        printf 'FUMA:VZ:PSCI:OFF\n' | cmp - "$output/sub-break.out"
+        cp "$output/выбор-диск.raw" "$output/legacy-sub.raw"
+        dd if="$output/sub.page" of="$output/legacy-sub.raw" bs=512 seek=128 conv=notrunc 2>/dev/null
+        cmp "$partial" "$output/legacy-sub.raw"
+        for cut in 1 511 512 513 "$sub_size" 4096 4097 4127 4607; do
+            cp "$output/выбор-диск.raw" "$partial"
+            head -c "$((cut<4096 ? cut : 4096))" "$output/sub.page" | dd of="$partial" bs=512 seek=128 conv=notrunc 2>/dev/null
+            if ((cut>4096)); then
+                head -c "$((cut-4096))" "$output/sub.record" | dd of="$partial" bs=512 seek=127 conv=notrunc 2>/dev/null
+            fi
+            "$output/vz" --проверить-arm64 "$output/$expected.Image" "$partial" --запись > "$output/sub-resume.out"
+            printf 'FUMA:VZ:PSCI:OFF\n' | cmp - "$output/sub-resume.out"
+            cmp "$selected" "$partial"
+        done
+        for fault in пустая код хвост длина префикс; do
             invalid="$output/sub-$fault.raw"
             cp "$selected" "$invalid"
             profile=восстановить-разность
             case "$fault" in
+                длина) printf '\001' | dd of="$invalid" bs=1 seek=$((127*512+4)) conv=notrunc 2>/dev/null ;;
+                префикс) profile=разность-диск
+                    cp "$output/legacy-sub.raw" "$invalid"
+                    printf '\001' | dd of="$invalid" bs=1 seek=$((128*512+2)) conv=notrunc 2>/dev/null ;;
                 пустая) cp "$output/выбор-диск.raw" "$invalid" ;;
                 код) printf '\001' | dd of="$invalid" bs=1 seek=$((128*512+1)) conv=notrunc 2>/dev/null ;;
                 хвост) profile=разность-диск
