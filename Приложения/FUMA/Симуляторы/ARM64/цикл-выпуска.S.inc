@@ -865,6 +865,35 @@
     cmp x24, #3
     b.ne 6f
     bl .LreadStep
+#ifdef FUMA_RULE_BRANCH
+    // Общий префикс заканчивается на SUB2 и STP1.
+    ldrb w9, [x19, #511]
+    cmp w9, #0xa5
+    cset w12, eq
+    adr x9, .LstepHeader
+    ldrb w8, [x9, #3]
+    cmp w8, #50
+    cset w8, eq
+    adr x0, .LbranchPolicy
+    mov x1, #(.LbranchPolicyEnd - .LbranchPolicy)
+    bl .LnumericPair
+    cbz w0, 6f
+    cmp w0, #512
+    b.ne .LbadSubSector
+    adr x9, .LbranchOffset
+    str x0, [x9]
+    add x26, x26, x0
+    mov x0, x26
+    mov x1, x19
+    mov w2, #4608
+    bl .LreadWindow
+    // Повторно проверяем STP1 с заголовком шага этой ветки.
+    adr x9, .LstepHeader
+    mov w10, #49
+    strb w10, [x9, #3]
+    str wzr, [x9, #20]
+    bl .LreadStep
+#endif
 6:  // Граф шага может восстановить неопубликованную страницу от родителя.
     mov w23, #0
     b 3f
@@ -925,6 +954,11 @@
     ldr x10, [x6, x9]
     cbnz x10, .LuseSecondRule
     cbnz x9, 1b
+#ifdef FUMA_RULE_BRANCH
+    adr x9, .LbranchOffset
+    ldr x9, [x9]
+    cbnz x9, .LrejectReduction
+#endif
     adr x9, .LruleVersion
     mov w10, #1
     str w10, [x9]
@@ -1484,18 +1518,25 @@
     mov x0, #200
     mov x1, x25
     mov w2, #3584
-    bl .LreadWindow
+    bl .LreadStepWindow
     mov x0, #216
     add x1, x25, #3584
     mov w2, #3584
-    bl .LreadWindow
+    bl .LreadStepWindow
     mov x0, #232
     add x1, x25, #4096
     add x1, x1, #3072
     mov w2, #1536
-    bl .LreadWindow
+    bl .LreadStepWindow
     ldr x30, [sp], #16
     ret
+.LreadStepWindow:
+#ifdef FUMA_RULE_BRANCH
+    adr x9, .LbranchOffset
+    ldr x9, [x9]
+    add x0, x0, x9
+#endif
+    b .LreadWindow
 5:  bl .LnextStepHeader
     sub x0, x25, #12288
     mov x1, x25
@@ -1611,6 +1652,14 @@
     b .Lfailure
 #endif
 .LstreamSector:
+#ifdef FUMA_RULE_BRANCH
+    // Не пересекаем соседнюю ветку или страницы TRF.
+    cmp w0, #503
+    b.hi .LbadSubSector
+    adr x9, .LbranchOffset
+    ldr x9, [x9]
+    add x0, x0, x9
+#endif
     cmp w0, #(2048 - 9)
     b.hi .LbadSubSector
     add x9, x26, #8
@@ -2269,6 +2318,11 @@
     ldr x20, [x9]
 #ifdef FUMA_SUB_DISK_ONLY
     mov x21, #48
+#ifdef FUMA_RULE_BRANCH
+    adr x9, .LbranchOffset
+    ldr x9, [x9]
+    add x21, x21, x9
+#endif
 #else
     mov x21, #0
 #endif
@@ -3764,6 +3818,12 @@
 .LtrialSize: .quad 0
 #ifdef FUMA_SELF_TRANSFORM
 .LruleVersion: .word 0
+#ifdef FUMA_RULE_BRANCH
+.balign 8
+.LbranchOffset: .quad 0
+.LbranchPolicy: .incbin FUMA_RULE_BRANCH
+.LbranchPolicyEnd:
+#endif
 #endif
 #ifndef FUMA_TRANSFORM_PAGE
 .Ltransform: .incbin FUMA_SUB_TRANSFORM

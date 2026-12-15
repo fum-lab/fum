@@ -857,6 +857,41 @@ for expected in начало обрыв-начало обрыв-диск дис�
         "$output/vz" --проверить-arm64 "$output/самоприменение.Image" "$output/self-busy.raw" --запись > "$output/self-busy.out"
         printf 'FUMA:VZ:PSCI:OFF\n' | cmp - "$output/self-busy.out"
         cmp "$output/self-busy-reference.raw" "$output/self-busy.raw"
+        branch_rule="$definition/ветка-правила.fuma"
+        compile_graph branch-policy "$branch_rule"
+        printf '%s\n' '[0,0]' '[0,1]' '[1,0]' '[1,1]' | "$output/branch-policy/граф" "$branch_rule" графы | cmp - <(printf '0\n0\n0\n512\n')
+        plutil -extract шаги.0.аргументы.граф json -o "$output/branch.fuma" "$branch_rule"
+        build_cycle_image ветка "${transform_flags[@]}" -DFUMA_TRANSFORM_PAGE -DFUMA_SELF_TRANSFORM "-DFUMA_RULE_BRANCH=\"$output/branch.fuma\""
+        step_prefix 8704 "$output/branch.raw"
+        write_transform_page "$output/branch.raw" "$output/seed.page"
+        cp "$output/self-reference.raw" "$output/branch-reference.raw"
+        for phase in parent child next stable; do
+            case "$phase" in
+                parent|stable) branch_slots=() ;;
+                child) branch_slots=(159:9 200:7 216:7 232:3) ;;
+                next) branch_slots=(175:9) ;;
+            esac
+            for slot in ${branch_slots[@]+"${branch_slots[@]}"}; do
+                sector=${slot%%:*}
+                dd if="$output/restart-self-reference.raw" of="$output/branch-reference.raw" bs=512 skip="$sector" seek=$((sector+512)) count="${slot#*:}" conv=notrunc 2>/dev/null
+            done
+            "$output/vz" --проверить-arm64 "$output/ветка.Image" "$output/branch.raw" --запись > "$output/branch-$phase.out"
+            printf 'FUMA:VZ:PSCI:OFF\n' | cmp - "$output/branch-$phase.out"
+            cmp "$output/branch-reference.raw" "$output/branch.raw"
+        done
+        cp "$output/self.raw" "$output/branch-busy.raw"
+        printf X | dd of="$output/branch-busy.raw" bs=1 seek=$((728*512+7)) conv=notrunc 2>/dev/null
+        cp "$output/branch-busy.raw" "$output/branch-busy-reference.raw"
+        status=0
+        "$output/vz" --проверить-arm64 "$output/ветка.Image" "$output/branch-busy.raw" --запись > "$output/branch-busy.out" 2> "$output/branch-busy.err" || status=$?
+        if (( ${#diagnostic[@]} )); then
+            [[ $status == 0 && ! -s "$output/branch-busy.err" ]]
+            printf 'FUMA:CHOICE:026\nFUMA:VZ:PSCI:OFF\n' | cmp - "$output/branch-busy.out"
+        else
+            [[ $status == 4 && ! -s "$output/branch-busy.out" ]]
+            printf 'FUMA:VZ:TIMEOUT\n' | cmp - "$output/branch-busy.err"
+        fi
+        cmp "$output/branch-busy-reference.raw" "$output/branch-busy.raw"
         rename_step() { sed 's/"удаление"/"условие1"/g;s/"допуск"/"выбор1"/g;s/"замена"/"запас1"/g' "$1"; }
         rename_step "$output/canonical-step.fuma" > "$output/renamed.fuma"
         rename_step "$output/short.fuma" > "$output/renamed-short.fuma"
