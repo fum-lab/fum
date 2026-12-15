@@ -635,7 +635,7 @@ struct ПроверкаСнимков {
         if !повтор { print("VirtIO X, Shift+Return, X — пустой лист подтверждён перед X, одна страница") }
     }
 
-    static func проверитьТактГрупп(_ каталог: URL, _ ресурсы: URL, группировать: Bool, поОдной: Bool = false, обрыв: Bool = false) async throws -> Data {
+    static func проверитьТактГрупп(_ каталог: URL, _ ресурсы: URL, группировать: Bool, поОдной: Bool = false, обрыв: Bool = false, параллельно: URL? = nil) async throws -> Data {
         let имяРежима = обрыв ? "такт-обрыв" : группировать ? "такт-групп" : "такт-одиночный"
         let стенд = каталог.appendingPathComponent(имяРежима + (поОдной ? "-по-одной" : ""))
         try FileManager.default.createDirectory(at: стенд, withIntermediateDirectories: false)
@@ -663,41 +663,49 @@ struct ПроверкаСнимков {
         var начало: UInt64 = 0, конец: UInt64 = 0
         var готово = false
         let устройство = ПробаVirtIO.медиа([ресурсы.appendingPathComponent("MacOS/import").path,
-                                           имя + ".mp4", имя + ".raw"]) { _, кадр, _, сектор, заголовок, лист, _ in
-            // Гость уже сбросил четыре пары. Хост ещё не записал подтверждение.
-            if обрыв && событий == 255 {
-                guard сектор == 512, лист.текст == "X", групп == 64 else { return nil }
-                _exit(73)
+                                           имя + ".mp4", имя + ".raw"]) { @Sendable _, кадр, _, сектор, заголовок, лист, _ in
+            DispatchQueue.main.sync {
+                // Гость уже сбросил четыре пары. Хост ещё не записал подтверждение.
+                if обрыв && событий == 255 {
+                    guard сектор == 512, лист.текст == "X", групп == 64 else { return nil }
+                    _exit(73)
+                }
+                if let параллельно, событий == 0 || событий == 32 {
+                    let имена = try? FileManager.default.contentsOfDirectory(atPath: параллельно.path)
+                    let активен = имена?.contains { $0.hasPrefix(".гость-") } == true
+                    print("Проба цикла при событии", событий, активен)
+                    guard активен else { return nil }
+                }
+                if событий == 0 { начало = DispatchTime.now().uptimeNanoseconds }
+                guard кадр == ожидаемый, сектор == UInt64(2 + 2 * событий),
+                      очередь.подтвердитьГостя(сектор, заголовок: заголовок) else { return nil }
+                let подтверждение = DispatchTime.now().uptimeNanoseconds
+                if поОдной && событий > 0 {
+                    guard очередь.пуста, стартКлавиши > 0, лист.текст == (событий.isMultiple(of: 2) ? "" : "X")
+                    else { return nil }
+                    задержки.append(подтверждение - стартКлавиши)
+                }
+                if событий == 257 {
+                    конец = подтверждение
+                    готово = очередь.пуста && лист.текст == "X"
+                    return Data(count: 512)
+                }
+                if поОдной {
+                    стартКлавиши = DispatchTime.now().uptimeNanoseconds
+                    guard очередь.добавить(вход[событий]) else { return nil }
+                }
+                guard var пакет = очередь.передатьСтраницу(группировать: группировать) else { return nil }
+                let n = Int(пакет[4]) + 1
+                guard n == (поОдной || !группировать ? 1 : событий == 0 ? 3 : событий >= 255 ? 1 : 4),
+                      (пакет.count == 4608) == (поОдной || событий == 0 || событий == 256) else { return nil }
+                if пакет.count == 4608 { страниц += 1 }
+                // Один и тот же поток видеотактов для обоих вариантов выдачи.
+                if сменитьКадр(после: событий) { ожидаемый = (ожидаемый + 1) % 12 }
+                else { пакет[3] = 1 }
+                событий += n
+                групп += 1
+                return пакет
             }
-            if событий == 0 { начало = DispatchTime.now().uptimeNanoseconds }
-            guard кадр == ожидаемый, сектор == UInt64(2 + 2 * событий),
-                  очередь.подтвердитьГостя(сектор, заголовок: заголовок) else { return nil }
-            let подтверждение = DispatchTime.now().uptimeNanoseconds
-            if поОдной && событий > 0 {
-                guard очередь.пуста, стартКлавиши > 0, лист.текст == (событий.isMultiple(of: 2) ? "" : "X")
-                else { return nil }
-                задержки.append(подтверждение - стартКлавиши)
-            }
-            if событий == 257 {
-                конец = подтверждение
-                готово = очередь.пуста && лист.текст == "X"
-                return Data(count: 512)
-            }
-            if поОдной {
-                стартКлавиши = DispatchTime.now().uptimeNanoseconds
-                guard очередь.добавить(вход[событий]) else { return nil }
-            }
-            guard var пакет = очередь.передатьСтраницу(группировать: группировать) else { return nil }
-            let n = Int(пакет[4]) + 1
-            guard n == (поОдной || !группировать ? 1 : событий == 0 ? 3 : событий >= 255 ? 1 : 4),
-                  (пакет.count == 4608) == (поОдной || событий == 0 || событий == 256) else { return nil }
-            if пакет.count == 4608 { страниц += 1 }
-            // Один и тот же поток видеотактов для обоих вариантов выдачи.
-            if сменитьКадр(после: событий) { ожидаемый = (ожидаемый + 1) % 12 }
-            else { пакет[3] = 1 }
-            событий += n
-            групп += 1
-            return пакет
         }
         defer { withExtendedLifetime((устройство, носитель)) {} }
         настройки.customVirtioDevices = [устройство.подключить()]
@@ -711,6 +719,8 @@ struct ПроверкаСнимков {
         else { throw Сбой.снимок }
         if поОдной {
             guard задержки.count == вход.count else { throw Сбой.повтор }
+            let первые = задержки.prefix(32).sorted()
+            print("Первые 32 события VirtIO нс p50", первые[15], "p95", первые[30], "max", первые[31])
             задержки.sort()
             print("Клавиша VirtIO группировка", группировать, "нс p50", задержки[128],
                   "p95", задержки[244], "max", задержки[256])
@@ -2158,6 +2168,29 @@ struct ПроверкаСнимков {
 #endif
 
     static func проверить() async throws {
+        #if FUMA_APP_CYCLE
+        if CommandLine.arguments.count == 4 && CommandLine.arguments[1] == "--замер-цикла" {
+            let база = URL(fileURLWithPath: CommandLine.arguments[2])
+            let ресурсы = URL(fileURLWithPath: CommandLine.arguments[3])
+            let цикл = база.appendingPathComponent("цикл")
+            func ввод(_ имя: String, совместно: Bool) async throws -> Data {
+                let путь = база.appendingPathComponent(имя)
+                try FileManager.default.createDirectory(at: путь, withIntermediateDirectories: false)
+                try FileManager.default.copyItem(at: ресурсы.appendingPathComponent("Resources/seed.raw"),
+                                                 to: путь.appendingPathComponent("live.raw"))
+                print("Ввод VirtIO", имя)
+                return try await проверитьТактГрупп(путь, ресурсы, группировать: true, поОдной: true,
+                                                    параллельно: совместно ? цикл : nil)
+            }
+            let отдельно = try await ввод("отдельно", совместно: false)
+            async let шаг: Void = ЦиклВыпуска.шаг(каталог: цикл)
+            let вместе = try await ввод("совместно", совместно: true)
+            try await шаг
+            guard отдельно == вместе else { throw Сбой.повтор }
+            print("Совпали байты ввода", вместе.count)
+            return
+        }
+        #endif
         if CommandLine.arguments.count == 5, CommandLine.arguments[1] == "--лист-vm" {
             let этап = CommandLine.arguments[4]
             guard обрывыЛиста.contains(этап) || ["открытие", "принять", "сверка"].contains(этап) else { throw Сбой.загрузка }

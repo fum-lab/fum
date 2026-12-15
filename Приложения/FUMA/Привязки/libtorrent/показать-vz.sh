@@ -537,6 +537,17 @@ if [[ -n ${FUMA_CYCLE_DIR:-} ]]; then
     [[ $(git -C "$db" rev-parse HEAD) == "$tip" ]]
 fi
 if [[ ${FUMA_CHECK_SNAPSHOTS:-0} == 1 ]]; then
+    if [[ -n ${FUMA_CYCLE_DIR:-} ]]; then
+        bench="$stage/Ввод.app"
+        cp -R "$app" "$bench"
+        xcrun swiftc -O -parse-as-library -swift-version 6 -strict-concurrency=complete -warnings-as-errors \
+            "${cycle_flags[@]}" -D FUMA_DISK_PROFILE -D FUMA_MEDIA_WINDOW "${contract[@]}" "$table" "$arm/../VZ/Машина.swift" \
+            "$dir/КомпозицияMetal.swift" "$dir/ДискРедактора.swift" "$dir/ПроверкаСнимков.swift" -o "$bench/Contents/MacOS/FUMA"
+        codesign --force --sign - --entitlements "$arm/../vz.plist" "$bench"
+        mkdir "$stage/замер"
+        "$bench/Contents/MacOS/FUMA" --замер-цикла "$stage/замер" "$app/Contents"
+        cmp "$stage/замер/цикл/цикл.raw" "$cycle/meter-six.raw"
+    fi
     mkdir "$stage/snapshots"
     cp "$app/Contents/Resources/seed.raw" "$stage/snapshots/live.raw"
     xcrun swiftc -O -parse-as-library -swift-version 6 -strict-concurrency=complete -warnings-as-errors \
