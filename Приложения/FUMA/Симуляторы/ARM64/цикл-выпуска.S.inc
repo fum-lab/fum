@@ -1003,6 +1003,8 @@
     b.hi .LrejectReduction
     mov x0, x25
 #ifdef FUMA_RESULT_RULE
+    cmp x24, #6
+    b.eq .LstepSelected
     cmp x24, #5
     b.ne .LtransformStep
     // TRF1 в отдельном окне строит TRF3 самоприменением.
@@ -1228,9 +1230,10 @@
 #endif
 .LapplyStep:
 #ifdef FUMA_RESULT_RULE
-    // Новое правило действует только на потомка SUB4 в дочерней ветке.
-    cmp x24, #5
-    b.ne .LstepSelected
+    // В дочерней ветке TRF3 преобразует SUB4, TRF4 продолжает с SUB5.
+    sub x9, x24, #5
+    cmp x9, #1
+    b.hi .LstepSelected
     adr x9, .LbranchOffset
     ldr x9, [x9]
     cbz x9, .LstepSelected
@@ -1238,14 +1241,22 @@
     adrp x25, eval_buffer
     add x25, x25, :lo12:eval_buffer
     add x25, x25, #40960
+    cmp x24, #6
     mov x0, #1056
+    mov x9, #1088
+    csel x0, x9, x0, eq
     mov x1, x25
     mov w2, #3584
     bl .LreadWindow
+    cmp x24, #6
     mov x0, #1064
+    mov x9, #1096
+    csel x0, x9, x0, eq
     add x1, x25, #3584
     mov w2, #1024
     bl .LreadWindow
+    cmp x24, #6
+    b.eq .LexistingResultRule
     // Любой непустой заголовок требует проверки опубликованной версии.
     mov x9, #4608
 1:  sub x9, x9, #8
@@ -1268,7 +1279,7 @@
     b .LverifyRule
 .LexistingResultRule:
     adr x9, .LruleVersion
-    mov w10, #3
+    sub w10, w24, #2
     str w10, [x9]
     b .LverifyRule
 .LstepSelected:
@@ -1777,9 +1788,10 @@
     mov w0, #29
 .LretryStep:
 #ifdef FUMA_RESULT_RULE
-    // В дочерней ветке SUB4 остаётся текущим до приёмки SUB5.
-    cmp x24, #5
-    b.ne .LretryEarlier
+    // До приёмки следующего выпуска сохраняем текущий транслятор.
+    sub x9, x24, #5
+    cmp x9, #1
+    b.hi .LretryEarlier
     adr x9, .LbranchOffset
     ldr x9, [x9]
     cbz x9, .LretryEarlier
@@ -1837,7 +1849,7 @@
 #ifdef FUMA_RESULT_RULE
     // Повторяем сохранённый STP2 без повторного выбора отвергнутого правила.
     cmp x24, #5
-    b.eq .LstepSelected
+    b.hs .LstepSelected
 #endif
     b .LapplyStep
 8:

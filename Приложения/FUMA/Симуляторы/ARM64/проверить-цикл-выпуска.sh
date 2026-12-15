@@ -952,19 +952,23 @@ for expected in начало обрыв-начало обрыв-диск дис�
         for disk in compiler compiler-reference; do
             write_transform_page "$output/$disk.raw" "$output/result.page" 1056
         done
-        cp "$output/compiler5.json" "$output/compiler5.page"
-        truncate -s 4096 "$output/compiler5.page"
-        {
-            printf SUBN
-            gzip -cn < "$output/compiler5.json" | tail -c4
-            gzip -cn < "$output/compiler5.page" | tail -c8 | head -c4
-            printf '\005\000\000\000'
-            dd if="$output/branch-reference.raw" bs=512 skip=687 count=1 2>/dev/null | head -c32 | tail -c16
-            dd if="$output/branch-reference.raw" bs=512 skip=687 count=1 2>/dev/null | head -c12 | tail -c8
-            dd if=/dev/zero bs=471 count=1 2>/dev/null
-            printf '\245'
-            cat "$output/compiler5.page"
-        } | dd of="$output/compiler-reference.raw" bs=512 seek=703 conv=notrunc 2>/dev/null
+        compiler_reference() {
+            local generation=$1 sector=$((623+16*$1))
+            cp "$output/compiler$generation.json" "$output/compiler$generation.page"
+            truncate -s 4096 "$output/compiler$generation.page"
+            {
+                printf SUBN
+                gzip -cn < "$output/compiler$generation.json" | tail -c4
+                gzip -cn < "$output/compiler$generation.page" | tail -c8 | head -c4
+                printf "\\$(printf '%03o' "$generation")\000\000\000"
+                dd if="$output/compiler-reference.raw" bs=512 skip=$((sector-16)) count=1 2>/dev/null | head -c32 | tail -c16
+                dd if="$output/compiler-reference.raw" bs=512 skip=$((sector-16)) count=1 2>/dev/null | head -c12 | tail -c8
+                dd if=/dev/zero bs=471 count=1 2>/dev/null
+                printf '\245'
+                cat "$output/compiler$generation.page"
+            } | dd of="$output/compiler-reference.raw" bs=512 seek="$sector" conv=notrunc 2>/dev/null
+        }
+        compiler_reference 5
         for boot in publish restart; do
             "$output/vz" --проверить-arm64 "$output/выпуск5.Image" "$output/compiler.raw" --запись > "$output/compiler-$boot.out"
             printf 'FUMA:VZ:PSCI:OFF\n' | cmp - "$output/compiler-$boot.out"
@@ -978,11 +982,49 @@ for expected in начало обрыв-начало обрыв-диск дис�
         for ((operand=0; operand<4096; operand++)); do
             printf '[0,%d,%d,81,192,3,95,214]\n' "$((operand%64*4))" "$((operand/64))"
         done | cmp - "$output/compiler5.codes"
+        fusion="$definition/объединить-дописывания.fuma"
+        compile_graph fusion "$fusion"
+        plutil -extract шаги.0.аргументы.граф json -o "$output/fusion.fuma" "$fusion"
+        sed 's/81\],"имя":"сумма"},{"значение":\["дописать-байты",\["переменная","сумма"\],4,192/81,192/' "$output/compiler5.json" > "$output/compiler6.json"
+        if cmp -s "$output/compiler5.json" "$output/compiler6.json"; then exit 1; fi
+        for n in 5 6; do
+            "$output/fusion/граф" "$fusion" граф < "$output/compiler$n.json" | cmp - "$output/compiler6.json"
+        done
+        sed 's/\],4,192/],5,192/' "$output/compiler5.json" > "$output/gap6.json"
+        if cmp -s "$output/gap6.json" "$output/compiler5.json"; then exit 1; fi
+        "$output/fusion/граф" "$fusion" граф < "$output/gap6.json" | cmp - "$output/gap6.json"
+        make_transform_page "$output/fusion.fuma" "$output/fusion.page" TRF4
+        cp "$output/compiler-reference.raw" "$output/sub5-reference.raw"
+        for disk in compiler compiler-reference; do
+            write_transform_page "$output/$disk.raw" "$output/fusion.page" 1088
+        done
+        compiler_reference 6
+        for boot in publish restart; do
+            "$output/vz" --проверить-arm64 "$output/выпуск5.Image" "$output/compiler.raw" --запись > "$output/compiler6-$boot.out"
+            printf 'FUMA:VZ:PSCI:OFF\n' | cmp - "$output/compiler6-$boot.out"
+            cmp "$output/compiler-reference.raw" "$output/compiler.raw"
+        done
+        dd if="$output/compiler.raw" bs=512 skip=720 count=8 2>/dev/null | tr -d '\000' > "$output/compiler6.fuma"
+        wrap_graph compiler6
+        for ((operand=0; operand<4096; operand++)); do
+            printf '{"переменные":[],"результат":["вычесть",["переменная","вход"],%d],"схема":"fuma.граф-JSON.2","числа":"целые64-без-дробей"}\n' "$operand"
+        done | "$output/swift-compiler6/граф" "$output/operator-compiler6.fuma" графы | cmp - "$output/compiler5.codes"
+        mv "$output/sub5-reference.raw" "$output/compiler-reference.raw"
         # Ошибочная версия выдаёт ADDS вместо SUB. После отказа снова исполняем SUB4.
         sed 's/,81\]/,49]/' "$output/compiler5.json" > "$output/compiler5-bad.json"
         if cmp -s "$output/compiler5.json" "$output/compiler5-bad.json"; then exit 1; fi
         step_fixture "$(literal_arrays < "$output/compiler5-bad.json")" > "$output/bad-result-rule.fuma"
         build_cycle_image откат5 -DFUMA_EXPECT_RESULT_ROLLBACK=28 -DFUMA_RESULT_RULE "-DFUMA_BRANCH_COST=\"$output/cost.fuma\"" "$fold_flag" "${branch_flags[@]}"
+        sed 's/,81,192/,49,192/' "$output/compiler6.json" > "$output/compiler6-bad.json"
+        if cmp -s "$output/compiler6.json" "$output/compiler6-bad.json"; then exit 1; fi
+        step_fixture "$(literal_arrays < "$output/compiler6-bad.json")" > "$output/bad-fusion.fuma"
+        make_transform_page "$output/bad-fusion.fuma" "$output/bad-fusion.page" TRF4
+        cp "$output/compiler-reference.raw" "$output/rollback6.raw"
+        write_transform_page "$output/rollback6.raw" "$output/bad-fusion.page" 1088
+        cp "$output/rollback6.raw" "$output/rollback6-reference.raw"
+        "$output/vz" --проверить-arm64 "$output/откат5.Image" "$output/rollback6.raw" --запись > "$output/rollback6.out"
+        printf 'FUMA:VZ:PSCI:OFF\n' | cmp - "$output/rollback6.out"
+        cmp "$output/rollback6-reference.raw" "$output/rollback6.raw"
         cp "$output/branch.raw" "$output/rollback5.raw"
         make_transform_page "$output/bad-result-rule.fuma" "$output/bad-result.page" TRF3
         write_transform_page "$output/rollback5.raw" "$output/bad-result.page" 1056
