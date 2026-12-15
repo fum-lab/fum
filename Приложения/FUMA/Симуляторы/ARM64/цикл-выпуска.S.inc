@@ -1005,6 +1005,17 @@
     add x20, x20, :lo12:.LsubCandidate
     b .LvalidateSub
 .LchildReady:
+#ifdef FUMA_AUTO_ADVANCE
+    // Следующее окно затрёт заголовок. Сохраняем идентификаторы обеих версий.
+    cmp w0, #2
+    b.ne .LchildSize
+    adr x0, .LdecisionHeader
+    mov x1, x19
+    mov x2, #512
+    bl memcpy
+    mov w0, #2
+.LchildSize:
+#endif
     adrp x9, .LsubCandidateSize
     str x21, [x9, :lo12:.LsubCandidateSize]
     cmp w0, #1
@@ -2299,6 +2310,43 @@
 #endif
 #endif
 #endif
+#ifdef FUMA_AUTO_ADVANCE
+    // Единственный слот отказа непосредственно перед выдачей BNK.
+    ldr x9, .LlastPublished
+    cbnz x9, .LdecisionDone
+    ldr x9, .LparentLength
+    cbz x9, .LdecisionDone
+    ldr w9, .Lattempt
+    cbnz w9, .LdecisionDone
+    ldr x9, .LsubPending
+    cbnz x9, .LdecisionDone
+    mov x0, #2046
+    adrp x1, eval_buffer
+    add x1, x1, :lo12:eval_buffer
+    add x1, x1, #40960
+    mov w2, #512
+    bl .LreadWindow
+    adrp x1, eval_buffer
+    add x1, x1, :lo12:eval_buffer
+    add x1, x1, #40960
+    mov x9, #512
+1:  sub x9, x9, #8
+    ldr x10, [x1, x9]
+    cbnz x10, .LcheckDecision
+    cbnz x9, 1b
+    adr x9, .LsaveDecision
+    mov w10, #1
+    str w10, [x9]
+    b .LdecisionDone
+.LcheckDecision:
+    adr x0, .LdecisionHeader
+    mov x2, #512
+    bl memcmp
+    cbnz w0, .LdecisionDone
+    mov x20, xzr
+    b .LretryRestored
+.LdecisionDone:
+#endif
     // До выдачи адреса отвергаем недопустимую константу.
     mov w8, #4096
     bl .LbuildSum
@@ -2829,9 +2877,21 @@
     b .LreportSubIO
 8:
 #else
-#if defined(FUMA_AUTO_ADVANCE) && defined(FUMA_CYCLE_DIAGNOSTICS)
-    // Сообщаем причину только после успешного исполнения прежнего выпуска.
+#ifdef FUMA_AUTO_ADVANCE
     cbnz x9, .LcontinueAdvance
+    ldr w10, .LsaveDecision
+    cbz w10, .LdecisionSaved
+    ldr w10, .Lattempt
+    cbz w10, .LdecisionSaved
+    // Только после проверки и исполнения родителя. Запись завершается FLUSH.
+    bl .LrestoreIO
+    mov x0, #2046
+    adr x1, .LdecisionHeader
+    mov w2, #512
+    bl .LpageWrite
+.LdecisionSaved:
+#ifdef FUMA_CYCLE_DIAGNOSTICS
+    // Сообщаем причину только после успешного исполнения прежнего выпуска.
     adr x10, .Lattempt
     ldp w11, w19, [x10]
     cbz w11, .Lstop
@@ -2840,6 +2900,9 @@
     bl .LrestoreConsoleIO
     adr x9, .LreplayMessage
     b .LsendChoiceStatus
+#else
+    b .Lstop
+#endif
 .LcontinueAdvance:
 #else
     cbz x9, .Lstop
@@ -3085,6 +3148,9 @@
 .balign 8
 .LlastPublished: .quad 0
 .LparentLength: .quad 0
+.LsaveDecision: .word 0
+.balign 16
+.LdecisionHeader: .zero 512
 .LexpectedRead: .word 1
 .LbankLimit: .word 0
 .LbankCount: .word 0
@@ -4266,6 +4332,7 @@
     ldr x9, [x9]
 #ifdef FUMA_AUTO_ADVANCE
     cbnz x9, .LrejectPending
+.LretryRestored:
     // До размещения кода допускается один переход к родителю по решению FUMA.
     cbnz x20, .LrejectRestored
     ldr x9, .LlastPublished

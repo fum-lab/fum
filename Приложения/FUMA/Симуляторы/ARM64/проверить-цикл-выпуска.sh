@@ -1215,12 +1215,31 @@ for expected in начало обрыв-начало обрыв-диск дис�
             cmp "$output/restore-ref.raw" "$output/restore-check.raw"
         done
         if (( ${#diagnostic[@]} )); then
-            for probe in проверка-восстановления отказ-родителя; do
+            # Отказ обеих версий не должен оставлять решение на диске.
+            for probe in отказ-родителя проверка-восстановления автономный; do
                 replay_status=REPLAY
                 if [[ "$probe" == отказ-родителя ]]; then replay_status=CHOICE; fi
+                if [[ "$probe" == проверка-восстановления ]]; then
+                    dd if="$output/restore-check.raw" of="$output/restore-ref.raw" bs=512 skip=719 seek=2046 count=1 conv=notrunc 2>/dev/null
+                fi
                 "$output/vz" --проверить-arm64 "$output/$probe.Image" "$output/restore-check.raw" --запись > "$output/$probe.out"
                 printf 'FUMA:%s:028\nFUMA:VZ:PSCI:OFF\n' "$replay_status" | cmp - "$output/$probe.out"
                 cmp "$output/restore-ref.raw" "$output/restore-check.raw"
+            done
+            for mismatch in parent torn; do
+                cp "$output/restore-ref.raw" "$output/mismatch.raw"
+                if [[ "$mismatch" == parent ]]; then
+                    dd if="$output/restore-ref.raw" of="$output/mismatch.raw" bs=512 skip=703 seek=2046 count=1 conv=notrunc 2>/dev/null
+                else
+                    printf '\000' | dd of="$output/mismatch.raw" bs=1 seek=$((2046*512+511)) conv=notrunc 2>/dev/null
+                fi
+                cp "$output/mismatch.raw" "$output/mismatch-ref.raw"
+                "$output/vz" --проверить-arm64 "$output/автономный.Image" "$output/mismatch.raw" --запись > "$output/mismatch.out"
+                printf 'FUMA:VZ:PSCI:OFF\n' | cmp - "$output/mismatch.out"
+                cmp "$output/mismatch-ref.raw" "$output/mismatch.raw"
+                "$output/vz" --проверить-arm64 "$output/проверка-восстановления.Image" "$output/mismatch.raw" --запись > "$output/mismatch.out"
+                printf 'FUMA:REPLAY:028\nFUMA:VZ:PSCI:OFF\n' | cmp - "$output/mismatch.out"
+                cmp "$output/mismatch-ref.raw" "$output/mismatch.raw"
             done
         fi
         for variant in prefix builder source conflict; do
