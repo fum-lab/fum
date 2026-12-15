@@ -2,7 +2,7 @@
 set -euo pipefail
 umask 077
 # Сборочные эксперименты не должны писать в рабочую память приложения.
-unset FUMA_FUM_INBOX
+unset FUMA_FUM_INBOX FUMA_FUM_GIT
 dir=$(cd "$(dirname "$0")" && pwd -P)
 arm="$dir/../../Симуляторы/ARM64"
 repo=$(cd "$dir/../../../.." && pwd -P)
@@ -615,6 +615,48 @@ if [[ -n ${FUMA_CYCLE_DIR:-} ]]; then
     [[ ! -s "$stage/конфликт.out" ]]
     cmp "$inbox/цикл.sha256" "$stage/версии"
     [[ $(git -C "$history_dir" rev-parse HEAD) == "$saved_tip" ]]
+    # В общей Git-памяти хранится только квитанция, без родителей из частной базы.
+    receiver="$stage/общая.git"
+    git -C "$stage" init --bare -q --initial-branch=main общая.git
+    receipt_ref="refs/fum/receipts/$(shasum -a 256 "$resources/Цикл.sha256" | cut -d' ' -f1)"
+    receive_git() {
+        FUMA_FUM_GIT="$receiver" "$app/Contents/MacOS/FUMA" --проверить-цикл "$1"
+    }
+    receive_git "$stage/выдача" > "$stage/выдача-1"
+    [[ -z $(git -C "$receiver" for-each-ref) ]]
+    receive_git "$stage/выдача" > "$stage/выдача-2"
+    receipt_oid=$(git -C "$receiver" rev-parse --verify "$receipt_ref")
+    [[ $(git -C "$receiver" rev-list --count "$receipt_oid") == 1 ]]
+    [[ $(git -C "$receiver" ls-tree --name-only "$receipt_oid") == cycle.sha256 ]]
+    git -C "$receiver" cat-file blob "${receipt_oid}:cycle.sha256" | cmp - "$resources/Цикл.sha256"
+    receive_git "$stage/цикл" > "$stage/выдача-повтор"
+    [[ $(git -C "$receiver" for-each-ref --format='%(objectname) %(refname)') == "$receipt_oid $receipt_ref" ]]
+    [[ $(git -C "$receiver" symbolic-ref HEAD) == refs/heads/main ]]
+    [[ $(git -C "$receiver" cat-file --batch-all-objects --batch-check | wc -l) -eq 3 ]]
+    git -C "$receiver" fsck --strict
+    receiver="$stage/конфликт.git"
+    git -C "$stage" init --bare -q конфликт.git
+    wrong_blob=$(git -C "$receiver" hash-object -w "$stage/версии")
+    wrong_tree=$(printf '100644 blob %s\tcycle.sha256\n' "$wrong_blob" | git -C "$receiver" mktree)
+    wrong_tip=$(git -C "$receiver" -c user.name=FUMOS -c user.email=fumos@localhost commit-tree "$wrong_tree" -m conflict)
+    git -C "$receiver" update-ref "$receipt_ref" "$wrong_tip"
+    if receive_git "$stage/цикл" > "$stage/git.out" 2> "$stage/git.err"; then exit 1; fi
+    grep -q '^FUMA:CYCLE:ERROR история$' "$stage/git.err"
+    [[ ! -s "$stage/git.out" && $(git -C "$receiver" rev-parse "$receipt_ref") == "$wrong_tip" ]]
+    # Получатель недоступен после локальной фиксации. Повторить только доставку.
+    receiver="$stage/поздняя.git"
+    cp -R "$stage/обрыв-1" "$stage/поздняя-доставка"
+    if receive_git "$stage/поздняя-доставка" > "$stage/нет-памяти.out" 2> "$stage/нет-памяти.err"; then exit 1; fi
+    grep -q '^FUMA:CYCLE:ERROR' "$stage/нет-памяти.err"
+    [[ ! -e "$receiver" ]]
+    cmp "$stage/поздняя-доставка/принято.sha256" "$resources/Цикл.sha256"
+    local_tip=$(git -C "$stage/поздняя-доставка/память.git" rev-parse HEAD)
+    git -C "$stage" init --bare -q поздняя.git
+    receive_git "$stage/поздняя-доставка" > "$stage/доставка.out"
+    grep -q '^FUMA:CYCLE:RECOVERED:' "$stage/доставка.out"
+    if grep -q 'FUMA:VZ:' "$stage/доставка.out"; then exit 1; fi
+    [[ $(git -C "$stage/поздняя-доставка/память.git" rev-parse HEAD) == "$local_tip" ]]
+    git -C "$receiver" cat-file blob "${receipt_ref}:cycle.sha256" | cmp - "$resources/Цикл.sha256"
     verify_cycle="$dir/сверить-историю-цикла.sh"
     reject_receipt() {
         local output

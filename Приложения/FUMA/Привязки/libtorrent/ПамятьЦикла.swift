@@ -26,6 +26,82 @@ enum ПамятьЦикла {
         опубликован = true
     }
 
+    private static func прочитать(_ узел: OpaquePointer?, база: OpaquePointer?, имя: String, размер: Int) throws -> Data {
+        var дерево: OpaquePointer?
+        defer { git_tree_free(дерево) }
+        try проверить(git_commit_tree(&дерево, узел))
+        guard git_tree_entrycount(дерево) == 1,
+              let запись = git_tree_entry_byname(дерево, имя),
+              git_tree_entry_filemode(запись) == GIT_FILEMODE_BLOB else { throw Отказ.история }
+        var блок: OpaquePointer?
+        try проверить(git_blob_lookup(&блок, база, git_tree_entry_id(запись)))
+        defer { git_blob_free(блок) }
+        guard git_blob_rawsize(блок) == размер, let байты = git_blob_rawcontent(блок) else { throw Отказ.история }
+        return Data(bytes: байты, count: размер)
+    }
+
+    private static func записать(_ данные: Data, имя: String, хеш новый: String, база: OpaquePointer?,
+                                 ветка: String?, предок: OpaquePointer?) throws -> git_oid {
+        var сборка: OpaquePointer?
+        var автор: UnsafeMutablePointer<git_signature>?
+        defer {
+            git_signature_free(автор)
+            git_treebuilder_free(сборка)
+        }
+        var объект = git_oid(), корень = git_oid(), коммит = git_oid()
+        try данные.withUnsafeBytes { буфер in
+            try проверить(git_blob_create_from_buffer(&объект, база, буфер.baseAddress, буфер.count))
+        }
+        try проверить(git_treebuilder_new(&сборка, база, nil))
+        try проверить(git_treebuilder_insert(nil, сборка, имя, &объект, GIT_FILEMODE_BLOB))
+        try проверить(git_treebuilder_write(&корень, сборка))
+        var снимок: OpaquePointer?
+        try проверить(git_tree_lookup(&снимок, база, &корень))
+        defer { git_tree_free(снимок) }
+        var родитель = предок
+        try проверить(git_signature_now(&автор, "FUMOS", "fumos@localhost"))
+        let число = родитель == nil ? 0 : 1
+        try проверить(git_commit_create(&коммит, база, ветка, автор, автор, nil,
+            "FUMOS SHA-256 " + новый, снимок, число, &родитель))
+        return коммит
+    }
+
+    private static func доставить(_ текст: Data, хеш: String, каталог: String, строка: Int) throws -> Bool {
+        guard каталог.hasPrefix("/"),
+              try FileManager.default.attributesOfItem(atPath: каталог)[.type] as? FileAttributeType == .typeDirectory
+        else { throw Отказ.история }
+        var база, ссылка: OpaquePointer?
+        defer {
+            git_reference_free(ссылка)
+            git_repository_free(база)
+        }
+        try проверить(git_repository_open_bare(&база, каталог))
+        let имя = "refs/fum/receipts/" + хеш
+        func состояние() throws -> Int {
+            var запись, узел: OpaquePointer?
+            defer {
+                git_commit_free(узел)
+                git_reference_free(запись)
+            }
+            let код = git_reference_lookup(&запись, база, имя)
+            if код == GIT_ENOTFOUND.rawValue { return 0 }
+            try проверить(код)
+            guard let цель = git_reference_target(запись) else { return 2 }
+            try проверить(git_commit_lookup(&узел, база, цель))
+            guard git_commit_parentcount(узел) == 0 else { return 2 }
+            return try прочитать(узел, база: база, имя: "cycle.sha256", размер: текст.count) == текст ? 1 : 2
+        }
+        switch приёмКвитанции[строка + (try состояние())] {
+        case 1: return false
+        case 2:
+            var коммит = try записать(текст, имя: "cycle.sha256", хеш: хеш, база: база, ветка: nil, предок: nil)
+            try проверить(git_reference_create(&ссылка, база, имя, &коммит, 0, nil))
+            guard try состояние() == 1 else { throw Отказ.история }
+            return true
+        default: throw Отказ.история
+        }
+    }
+
     static func сохранить(_ данные: Data, исполнитель: isolated ЦиклВыпуска, в путь: URL, после предыдущая: Data?, версии: [String], создатьДиск: URL? = nil) throws -> Bool {
         dispatchPrecondition(condition: .notOnQueue(.main))
         func хеш(_ байты: Data) -> String {
@@ -37,11 +113,8 @@ enum ПамятьЦикла {
         var история = 0
         guard git_libgit2_init() > 0 else { throw Отказ.библиотека }
         defer { git_libgit2_shutdown() }
-        var база, родитель, сборка: OpaquePointer?
-        var автор: UnsafeMutablePointer<git_signature>?
+        var база, родитель: OpaquePointer?
         defer {
-            git_signature_free(автор)
-            git_treebuilder_free(сборка)
             git_commit_free(родитель)
             git_repository_free(база)
         }
@@ -53,20 +126,11 @@ enum ПамятьЦикла {
         var вершина = git_oid()
         let чтение = существует ? git_reference_name_to_id(&вершина, база, ветка) : GIT_ENOTFOUND.rawValue
         func сверить(_ узел: OpaquePointer?, ожидается: Int? = nil) throws -> (Data, Int) {
-            var дерево, предок: OpaquePointer?
+            var предок: OpaquePointer?
             defer {
-                git_tree_free(дерево)
                 git_commit_free(предок)
             }
-            try проверить(git_commit_tree(&дерево, узел))
-            guard git_tree_entrycount(дерево) == 1,
-                  let запись = git_tree_entry_byname(дерево, "cycle.raw"),
-                  git_tree_entry_filemode(запись) == GIT_FILEMODE_BLOB else { throw Отказ.история }
-            var блок: OpaquePointer?
-            try проверить(git_blob_lookup(&блок, база, git_tree_entry_id(запись)))
-            defer { git_blob_free(блок) }
-            guard git_blob_rawsize(блок) == данные.count, let байты = git_blob_rawcontent(блок) else { throw Отказ.история }
-            let было = Data(bytes: байты, count: данные.count)
+            let было = try прочитать(узел, база: база, имя: "cycle.raw", размер: данные.count)
             guard let позиция = версии.firstIndex(of: хеш(было)) else { throw Отказ.история }
             guard ожидается == nil || ожидается == позиция,
                   git_commit_parentcount(узел) == (позиция == 0 ? 0 : 1) else { throw Отказ.история }
@@ -115,13 +179,18 @@ enum ПамятьЦикла {
                 }
             }
             let локально = try передать(путь.deletingLastPathComponent().appendingPathComponent("принято.sha256"))
-            guard приёмКвитанции[строка] == 2,
-                  let каталог = ProcessInfo.processInfo.environment["FUMA_FUM_INBOX"] else { return локально }
+            guard приёмКвитанции[строка] == 2 else { return локально }
+            let среда = ProcessInfo.processInfo.environment
+            var доставлено = локально
+            if let git = среда["FUMA_FUM_GIT"] {
+                доставлено = try доставить(текст, хеш: хеш(текст), каталог: git, строка: строка) || доставлено
+            }
+            guard let каталог = среда["FUMA_FUM_INBOX"] else { return доставлено }
             guard каталог.hasPrefix("/"),
                   try FileManager.default.attributesOfItem(atPath: каталог)[.type] as? FileAttributeType == .typeDirectory
             else { throw Отказ.история }
             let адрес = URL(fileURLWithPath: каталог, isDirectory: true).appendingPathComponent("цикл.sha256")
-            return try передать(адрес) || локально
+            return try передать(адрес) || доставлено
         }
         switch действие {
         case 1: return try подтвердить(история)
@@ -143,20 +212,7 @@ enum ПамятьЦикла {
             return true
         default: throw Отказ.история
         }
-        var объект = git_oid(), корень = git_oid(), коммит = git_oid()
-        try данные.withUnsafeBytes { буфер in
-            try проверить(git_blob_create_from_buffer(&объект, база, буфер.baseAddress, буфер.count))
-        }
-        try проверить(git_treebuilder_new(&сборка, база, nil))
-        try проверить(git_treebuilder_insert(nil, сборка, "cycle.raw", &объект, GIT_FILEMODE_BLOB))
-        try проверить(git_treebuilder_write(&корень, сборка))
-        var снимок: OpaquePointer?
-        try проверить(git_tree_lookup(&снимок, база, &корень))
-        defer { git_tree_free(снимок) }
-        try проверить(git_signature_now(&автор, "FUMOS", "fumos@localhost"))
-        let число = родитель == nil ? 0 : 1
-        try проверить(git_commit_create(&коммит, база, ветка, автор, автор, nil,
-            "FUMOS SHA-256 " + новый, снимок, число, &родитель))
+        var коммит = try записать(данные, имя: "cycle.raw", хеш: новый, база: база, ветка: ветка, предок: родитель)
         try проверить(git_reference_name_to_id(&вершина, база, ветка))
         guard git_oid_equal(&вершина, &коммит) == 1 else { throw Отказ.история }
         _ = try подтвердить(диск + 1)

@@ -251,9 +251,10 @@
 - [x] [Собирать FUMA.app с внутренним циклом и локальной Git-историей по умолчанию](../../../../Журнал/sohranyatj-adresnoye-prostranstvo-fumos-na-ssd-20261214/отчёт.md#сборка-с-циклом).
 - [x] [Проверять предков SUB7 и восстанавливать локальную квитанцию без повторного запуска гостя](../../../../Журнал/sohranyatj-adresnoye-prostranstvo-fumos-na-ssd-20261214/отчёт.md#квитанция-приложения).
 - [x] [Передавать квитанцию SUB7 в выделенный каталог FUM по решению FUMA](../../../../Журнал/sohranyatj-adresnoye-prostranstvo-fumos-na-ssd-20261214/отчёт.md#приём-квитанции-в-каталоге-fum).
+- [x] [Создавать коммит квитанции SUB7 через libgit2 в выделенной Git-базе и возобновлять доставку](../../../../Журнал/sohranyatj-adresnoye-prostranstvo-fumos-na-ssd-20261214/отчёт.md#коммит-квитанции).
 - [ ] Использовать внутренний цикл в основной FUMA.app с сохранением Git-памяти FUM.
 
 <!-- FUM-MD-RECENCY:BEGIN -->
-<!-- last-content-edit: 2026-12-15 17:07:03 MSK -->
-<!-- content-sha256: sha256:cadf34306d27a7a1d23d00e05b49e6a08174cfe425bcd6ae2c450d6ef9ddce08 -->
+<!-- last-content-edit: 2026-12-15 17:10:48 MSK -->
+<!-- content-sha256: sha256:6ec270c4fccb2ec6906afe252b062cea6f6a0bb91e0b517e5abfa38f027a6d5f -->
 <!-- FUM-MD-RECENCY:END -->
