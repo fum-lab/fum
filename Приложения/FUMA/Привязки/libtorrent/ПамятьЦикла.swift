@@ -1,4 +1,5 @@
 import CGit2
+import Darwin
 import CryptoKit
 import Foundation
 
@@ -10,6 +11,20 @@ enum ПамятьЦикла {
 
     static func проверить(_ код: Int32) throws {
         guard код == 0 else { throw Отказ.библиотека }
+    }
+
+    private static func создать(_ данные: Data, по адресу: URL) throws {
+        let черновик = адресу.deletingLastPathComponent().appendingPathComponent(".цикл-\(UUID().uuidString)")
+        let fd = open(черновик.path, O_WRONLY | O_CREAT | O_EXCL | O_CLOEXEC | O_NOFOLLOW, 0o600)
+        guard fd >= 0 else { throw Отказ.история }
+        var опубликован = false
+        defer { if !опубликован { unlink(черновик.path) } }
+        let файл = FileHandle(fileDescriptor: fd, closeOnDealloc: true)
+        try файл.write(contentsOf: данные)
+        try файл.synchronize()
+        try файл.close()
+        guard renamex_np(черновик.path, адресу.path, UInt32(RENAME_EXCL)) == 0 else { throw Отказ.история }
+        опубликован = true
     }
 
     static func сохранить(_ данные: Data, в путь: URL, после предыдущая: Data?, версии: [String], создатьДиск: URL? = nil) throws -> Bool {
@@ -70,7 +85,7 @@ enum ПамятьЦикла {
             guard предыдущая == nil else { throw Отказ.история }
             if let создатьДиск {
                 guard диск == 0 else { throw Отказ.история }
-                try данные.write(to: создатьДиск, options: .withoutOverwriting)
+                try создать(данные, по: создатьДиск)
             }
             if !существует {
                 try проверить(git_repository_init(&база, путь.path, 1))
@@ -79,7 +94,7 @@ enum ПамятьЦикла {
         case 3: break
         case 4:
             guard let создатьДиск, let снимокИстории, предыдущая == nil else { throw Отказ.история }
-            try снимокИстории.write(to: создатьДиск, options: .withoutOverwriting)
+            try создать(снимокИстории, по: создатьДиск)
             return true
         default: throw Отказ.история
         }

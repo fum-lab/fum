@@ -391,6 +391,17 @@ if [[ -n ${FUMA_CYCLE_DIR:-} ]]; then
     for pair in '2 meter-start' '1 meter-six' '0 next-reference'; do
         git -C "$history_dir" cat-file blob "refs/heads/fumos~${pair% *}:cycle.raw" | cmp - "$cycle/${pair#* }.raw"
     done
+    cut_dir="$stage/обрыв-записи"
+    mkdir "$cut_dir"
+    cp -R "$history_dir" "$cut_dir/память.git"
+    if (ulimit -f 128 && trap "" XFSZ && "$app/Contents/MacOS/FUMA" --проверить-цикл "$cut_dir") > "$cut_dir/out" 2> "$cut_dir/err"; then exit 1; fi
+    grep -q '^FUMA:CYCLE:ERROR' "$cut_dir/err"
+    [[ ! -e "$cut_dir/цикл.raw" && ! -s "$cut_dir/out" ]]
+    if compgen -G "$cut_dir/.цикл-*" > /dev/null; then exit 1; fi
+    "$app/Contents/MacOS/FUMA" --проверить-цикл "$cut_dir" > "$cut_dir/retry"
+    grep -q '^FUMA:CYCLE:RESTORED:' "$cut_dir/retry"
+    cmp "$cut_dir/цикл.raw" "$cycle/next-reference.raw"
+    [[ $(git -C "$cut_dir/память.git" rev-parse HEAD) == "$(git -C "$history_dir" rev-parse HEAD)" ]]
     # Утрачен только диск. История и счётчик запусков гостя не меняются.
     for pair in '2 meter-start' '1 meter-six' '0 next-reference'; do
         lost="$stage/утрата-${pair% *}"
