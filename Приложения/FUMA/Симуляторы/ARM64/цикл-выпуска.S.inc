@@ -230,10 +230,15 @@
     adr x9, .LcycleIO
     stp x27, x28, [x9]
     mrs x10, SCTLR_EL1
+#ifdef FUMA_AUTO_ADVANCE
+    // При повторном входе сохраняем исходный режим доступа к консоли PCI.
+    tbnz x10, #0, 9f
+#endif
     str x10, [x9, #16]
+9:
 #endif
 #ifdef FUMA_AUTO_ADVANCE
-    // MMU выключена. Проверяем очередную тройку кадров до первого доступа.
+    // Проверяем очередную тройку кадров до первого доступа.
     adrp x1, image_end
     add x1, x1, :lo12:image_end
     ldr w9, .LcodeBank
@@ -366,7 +371,7 @@
 #ifdef FUMA_PROBE_RESERVE
     b .Lstop
 #else
-    bl .LrestoreIO
+    bl .LrestoreConsoleIO
     mov x6, #1
     b .LselectVirtioPCI
 #endif
@@ -2056,9 +2061,11 @@
     mov x1, x19
     mov w2, #4608
 .LreadWindow:
-    // Повторно используем окно SUB2. Устройства доступны при выключенной MMU.
+    // Повторно используем окно SUB2.
     mov x14, x30
+#ifndef FUMA_AUTO_ADVANCE
     mrs x15, SCTLR_EL1
+#endif
     bl .LrestoreIO
     adr x10, .Lrequest
     str x0, [x10, #8]
@@ -2076,8 +2083,10 @@
     mov x16, x28
     bl .LsubmitBlock
     dsb sy
+#ifndef FUMA_AUTO_ADVANCE
     msr SCTLR_EL1, x15
     isb
+#endif
     cbnz w0, .Lfailure
     ret x14
 #endif
@@ -2240,7 +2249,7 @@
 #endif
     b.hi .Lfailure
     mov w19, w0
-    bl .LrestoreIO
+    bl .LrestoreConsoleIO
     adr x9, .LchoiceMessage
     ldp x10, x11, [x9]
     adr x9, .LtxMessage
@@ -2643,7 +2652,7 @@
     b.lo .LverifySealed
 #ifdef FUMA_TEST_SEALED_STORE
     // Отдельный образ проверяет настоящую запись в первую страницу
-    // и после повторного включения MMU на следующем поколении.
+    // и на следующем поколении при действующей MMU.
     mrs x12, VBAR_EL1
     adr x13, .LsealVectors
     msr VBAR_EL1, x13
@@ -2778,14 +2787,14 @@
     ldr x9, [x9]
 #ifdef FUMA_SUB_IO
     cbnz x9, 8f
-    bl .LrestoreIO
+    bl .LrestoreConsoleIO
     b .LreportSubIO
 8:
 #else
     cbz x9, .Lstop
 #endif
 #ifdef FUMA_AUTO_ADVANCE
-    // До отключения MMU граф получает номер области и ресурс среды.
+    // Перед записью граф получает номер области и ресурс среды.
     ldr w12, .LcodeBank
     mov w10, #12288
     udiv w12, w12, w10
@@ -3817,6 +3826,12 @@
     b.pl 6b
     ret
 .LrestoreIO:
+#ifdef FUMA_AUTO_ADVANCE
+    adr x9, .LcycleIO
+    ldp x27, x28, [x9]
+    ret
+#endif
+.LrestoreConsoleIO:
     adr x9, .LcycleIO
     ldp x27, x28, [x9]
     ldr x10, [x9, #16]

@@ -1,5 +1,5 @@
 // Одно тождественное отображение RAM для минимального гостя VZ.
-// Устройства в этом профиле не отображаются.
+// Автономный выпуск дополнительно отображает страницу уведомления диска.
     .p2align 2
 .LmapNormalRAM:
 #ifdef FUMA_VZ_EVALUATOR
@@ -38,7 +38,36 @@
 #ifdef FUMA_AUTO_ADVANCE
     // Не восстанавливаем права старых страниц при повторном входе в MMU.
     ldr x3, [x0, x1, lsl #3]
-    cbnz x3, .LactivateNormalRAM
+    cbz x3, .LcreateMappings
+    mrs x3, SCTLR_EL1
+    tbz x3, #0, .LactivateNormalRAM
+    ret
+.LcreateMappings:
+    // Отдельная ветвь TTBR0 только для PCI notify очереди блока.
+    adr x3, .LcycleIO
+    ldr x3, [x3, #8]
+    cbz x3, .Lfailure
+    tst x3, #1
+    b.ne .Lfailure
+    lsr x4, x3, #30
+    cmp x4, #512
+    b.hs .Lfailure
+    cmp x4, x1
+    b.eq .Lfailure
+    adrp x5, .LnotifyL2
+    add x5, x5, :lo12:.LnotifyL2
+    orr x6, x5, #3
+    str x6, [x0, x4, lsl #3]
+    ubfx x4, x3, #21, #9
+    add x6, x6, #4096
+    str x6, [x5, x4, lsl #3]
+    add x5, x5, #4096
+    ubfx x4, x3, #12, #9
+    and x6, x3, #-4096
+    mov x7, #0x407 // AF, AttrIndx 1 (Device-nGnRnE), EL1 RW.
+    orr x6, x6, x7
+    orr x6, x6, #0x60000000000000 // PXN и UXN.
+    str x6, [x5, x4, lsl #3]
     adrp x3, .LcodeL2
     add x3, x3, :lo12:.LcodeL2
     orr x4, x3, #3
@@ -224,6 +253,7 @@
     .balign 4096
 .LcodeL2: .space 4096
 .LcodeL3: .space 8192
+.LnotifyL2: .space 8192
     .popsection
 #endif
 

@@ -656,6 +656,16 @@
 .endm
 
 .LsubmitBlock:
+#ifdef FUMA_AUTO_ADVANCE
+    // После создания отображения каждый запрос обязан сохранить MMU.
+    adrp x10, .LcodeL2
+    ldr x10, [x10, :lo12:.LcodeL2]
+    cbz x10, 9f
+    mrs x10, SCTLR_EL1
+    tst x10, #1
+    b.eq .Lfailure
+9:
+#endif
     submit_split_queue .Lavail, .Lused, .LrequestStatus
 
 #ifdef FUMA_SUB_IO
