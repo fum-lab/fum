@@ -248,9 +248,10 @@
 - [x] [Проверить подмену статуса после завершения FLUSH](../../../../Журнал/sohranyatj-adresnoye-prostranstvo-fumos-na-ssd-20261214/отчёт.md#подмена-ответа-flush).
 - [x] [Проверить отмену выхода и остановку зависшего гостя с восстановлением ввода](../../../../Журнал/sohranyatj-adresnoye-prostranstvo-fumos-na-ssd-20261214/отчёт.md#выход-при-зависании-гостя).
 - [ ] Проверить задержку видимого отклика до завершения FLUSH с отдельным подтверждением сохранности.
+- [x] [Собирать FUMA.app с внутренним циклом и локальной Git-историей по умолчанию](../../../../Журнал/sohranyatj-adresnoye-prostranstvo-fumos-na-ssd-20261214/отчёт.md#сборка-с-циклом).
 - [ ] Использовать внутренний цикл в основной FUMA.app с сохранением Git-памяти FUM.
 
 <!-- FUM-MD-RECENCY:BEGIN -->
-<!-- last-content-edit: 2026-12-15 16:19:01 MSK -->
-<!-- content-sha256: sha256:778698beb32805f9e734302b4a64763ef8934cb8466ac6718a06eec30d124dd7 -->
+<!-- last-content-edit: 2026-12-15 16:52:37 MSK -->
+<!-- content-sha256: sha256:7b9f0b2f4752134270e0ca5119f8cffb7aafbf07338a0e492de7ef1543e057c4 -->
 <!-- FUM-MD-RECENCY:END -->

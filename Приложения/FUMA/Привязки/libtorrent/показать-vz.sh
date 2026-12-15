@@ -338,6 +338,26 @@ for ((i=0;i<8;i++)); do
     check_decision input восстановить-ввод "$data" "${expected[i]}" '    %s,\n' >> "$table"
 done
 echo ']' >> "$table"
+# В обычной сборке проверяем цикл в отдельном каталоге до упаковки.
+# Для сравнительной сборки без цикла требуется явное отключение.
+case ${FUMA_APP_CYCLE-1} in
+    0) [[ -z ${FUMA_CYCLE_DIR:-} ]] || { echo 'Задан каталог отключённого цикла' >&2; exit 2; } ;;
+    1)
+        if [[ -z ${FUMA_CYCLE_DIR:-} ]]; then
+            mkdir "$stage/подготовка"
+            bash "$arm/проверить-цикл-выпуска.sh" "$stage/подготовка" >&2
+            sets=("$stage/подготовка"/cycle.????????)
+            [[ ${#sets[@]} == 1 ]] || { echo 'Неоднозначный каталог цикла' >&2; exit 1; }
+            FUMA_CYCLE_DIR=${sets[0]}
+        fi
+        [[ -d $FUMA_CYCLE_DIR && ! -L $FUMA_CYCLE_DIR ]] || { echo 'Нет каталога цикла' >&2; exit 1; }
+        for item in решение-диска.Image правила-диска.Image meter-start.raw meter-six.raw next-reference.raw; do
+            path_cycle="$FUMA_CYCLE_DIR/$item"
+            [[ -f $path_cycle && -s $path_cycle && ! -L $path_cycle ]] || { echo "Не найден ресурс цикла $item" >&2; exit 1; }
+        done
+        ;;
+    *) echo 'FUMA_APP_CYCLE допускает 0 или 1' >&2; exit 2 ;;
+esac
 cycle_flags=()
 if [[ -n ${FUMA_CYCLE_DIR:-} ]]; then
     cycle="$FUMA_CYCLE_DIR"
