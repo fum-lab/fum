@@ -945,7 +945,12 @@ for expected in начало обрыв-начало обрыв-диск дис�
         for n in 4 5; do
             "$output/result-rule/граф" "$result_rule" граф < "$output/compiler$n.json" | cmp - "$output/compiler5.json"
         done
-        build_cycle_image выпуск5 -DFUMA_RESULT_RULE "-DFUMA_BRANCH_COST=\"$output/cost.fuma\"" "$fold_flag" "${branch_flags[@]}"
+        route="$definition/сектор-правила.fuma"
+        compile_graph route "$route"
+        printf '%s\n' '[0,4]' '[0,5]' '[512,3]' '[512,4]' '[512,5]' '[512,6]' '[513,4]' |
+            "$output/route/граф" "$route" графы | cmp - <(printf '0\n0\n0\n1056\n1088\n0\n0\n')
+        plutil -extract шаги.0.аргументы.граф json -o "$output/route.fuma" "$route"
+        build_cycle_image выпуск5 "-DFUMA_RESULT_RULE=\"$output/route.fuma\"" "-DFUMA_BRANCH_COST=\"$output/cost.fuma\"" "$fold_flag" "${branch_flags[@]}"
         cp "$output/branch.raw" "$output/compiler.raw"
         cp "$output/branch-reference.raw" "$output/compiler-reference.raw"
         make_transform_page "$output/result-rule.fuma" "$output/result.page" TRF3
@@ -1014,7 +1019,7 @@ for expected in начало обрыв-начало обрыв-диск дис�
         sed 's/,81\]/,49]/' "$output/compiler5.json" > "$output/compiler5-bad.json"
         if cmp -s "$output/compiler5.json" "$output/compiler5-bad.json"; then exit 1; fi
         step_fixture "$(literal_arrays < "$output/compiler5-bad.json")" > "$output/bad-result-rule.fuma"
-        build_cycle_image откат5 -DFUMA_EXPECT_RESULT_ROLLBACK=28 -DFUMA_RESULT_RULE "-DFUMA_BRANCH_COST=\"$output/cost.fuma\"" "$fold_flag" "${branch_flags[@]}"
+        build_cycle_image откат5 -DFUMA_EXPECT_RESULT_ROLLBACK=28 "-DFUMA_RESULT_RULE=\"$output/route.fuma\"" "-DFUMA_BRANCH_COST=\"$output/cost.fuma\"" "$fold_flag" "${branch_flags[@]}"
         sed 's/,81,192/,49,192/' "$output/compiler6.json" > "$output/compiler6-bad.json"
         if cmp -s "$output/compiler6.json" "$output/compiler6-bad.json"; then exit 1; fi
         step_fixture "$(literal_arrays < "$output/compiler6-bad.json")" > "$output/bad-fusion.fuma"
@@ -1078,7 +1083,16 @@ for expected in начало обрыв-начало обрыв-диск дис�
         cmp "$output/occupied5-reference.raw" "$output/occupied5.raw"
         # Оборванная TRF3 без заголовка. При несовпадении сохраняем весь диск.
         if (( ${#diagnostic[@]} )); then
-            build_cycle_image измерение5 -DFUMA_SUB_IO -DFUMA_RESULT_RULE "-DFUMA_BRANCH_COST=\"$output/cost.fuma\"" "$fold_flag" "${branch_flags[@]}"
+            # При доступной TRF3 отказ FUMA и адрес исходника не должны вызвать чтение.
+            for destination in 0 1072; do
+                sed "s/1056/$destination/" "$output/route.fuma" > "$output/alternate.fuma"
+                build_cycle_image маршрут -DFUMA_SUB_IO "-DFUMA_RESULT_RULE=\"$output/alternate.fuma\"" "-DFUMA_BRANCH_COST=\"$output/cost.fuma\"" "$fold_flag" "${branch_flags[@]}"
+                cp "$output/branch.raw" "$output/alternate.raw"
+                write_transform_page "$output/alternate.raw" "$output/result.page" 1056
+                cp "$output/alternate.raw" "$output/alternate-reference.raw"
+                stage="route-$destination" check_io '17 0 0 256 0' "$output/alternate-reference.raw" маршрут alternate
+            done
+            build_cycle_image измерение5 -DFUMA_SUB_IO "-DFUMA_RESULT_RULE=\"$output/route.fuma\"" "-DFUMA_BRANCH_COST=\"$output/cost.fuma\"" "$fold_flag" "${branch_flags[@]}"
         fi
         for cut in 0 1 2 7 8 mismatch gap partial; do
             cp "$output/branch.raw" "$output/cut5.raw"
