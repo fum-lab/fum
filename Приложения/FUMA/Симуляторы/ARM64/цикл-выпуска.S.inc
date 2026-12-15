@@ -2251,6 +2251,7 @@
     mov w19, w0
     bl .LrestoreConsoleIO
     adr x9, .LchoiceMessage
+.LsendChoiceStatus:
     ldp x10, x11, [x9]
     adr x9, .LtxMessage
     stp x10, x11, [x9]
@@ -2791,7 +2792,21 @@
     b .LreportSubIO
 8:
 #else
+#if defined(FUMA_AUTO_ADVANCE) && defined(FUMA_CYCLE_DIAGNOSTICS)
+    // Сообщаем причину только после успешного исполнения прежнего выпуска.
+    cbnz x9, .LcontinueAdvance
+    adr x10, .Lattempt
+    ldp w11, w19, [x10]
+    cbz w11, .Lstop
+    cmp w19, #28
+    b.ne .Lstop
+    bl .LrestoreConsoleIO
+    adr x9, .LreplayMessage
+    b .LsendChoiceStatus
+.LcontinueAdvance:
+#else
     cbz x9, .Lstop
+#endif
 #endif
 #ifdef FUMA_AUTO_ADVANCE
     // Перед записью граф получает номер области и ресурс среды.
@@ -4662,6 +4677,9 @@
 #ifdef FUMA_SUB_DISK
 .balign 8
 .LchoiceMessage: .ascii "FUMA:CHOICE:020\n"
+#if defined(FUMA_AUTO_ADVANCE) && defined(FUMA_CYCLE_DIAGNOSTICS)
+.LreplayMessage: .ascii "FUMA:REPLAY:000\n"
+#endif
 .LsectorPolicy: .incbin FUMA_SUB_SECTOR
 .LsectorPolicyEnd:
 .LsubPolicy: .incbin FUMA_SUB_DECISION

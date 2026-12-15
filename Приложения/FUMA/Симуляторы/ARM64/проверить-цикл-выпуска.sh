@@ -1183,6 +1183,18 @@ for expected in начало обрыв-начало обрыв-диск дис�
             printf 'FUMA:VZ:PSCI:OFF\n' | cmp - "$output/auto-$phase.out"
             cmp "$output/granted-reference.raw" "$output/auto.raw"
         done
+        # Ошибка TRF4 должна привести к исполнению SUB5 и после перезапуска.
+        cp "$output/rollback6-reference.raw" "$output/auto-reject.raw"
+        grant_banks "$output/auto-reject.raw" 6
+        cp "$output/auto-reject.raw" "$output/auto-reject-ref.raw"
+        for phase in reject restart; do
+            "$output/vz" --проверить-arm64 "$output/автономный.Image" "$output/auto-reject.raw" --запись > "$output/replay-$phase.out"
+            {
+                if (( ${#diagnostic[@]} )); then printf 'FUMA:REPLAY:028\n'; fi
+                printf 'FUMA:VZ:PSCI:OFF\n'
+            } | cmp - "$output/replay-$phase.out"
+            cmp "$output/auto-reject-ref.raw" "$output/auto-reject.raw"
+        done
         for variant in prefix builder source conflict; do
             cp "$output/generate5.raw" "$output/continue6.raw"
             write_transform_page "$output/continue6.raw" "$output/fusion-seed.page" 1104
