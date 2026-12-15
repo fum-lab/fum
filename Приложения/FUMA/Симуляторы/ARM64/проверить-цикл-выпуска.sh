@@ -1033,6 +1033,31 @@ for expected in начало обрыв-начало обрыв-диск дис�
         "$output/vz" --проверить-arm64 "$output/выпуск5.Image" "$output/occupied5.raw" --запись > "$output/occupied5.out"
         printf 'FUMA:VZ:PSCI:OFF\n' | cmp - "$output/occupied5.out"
         cmp "$output/occupied5-reference.raw" "$output/occupied5.raw"
+        # Оборванная TRF3 без заголовка. При несовпадении сохраняем весь диск.
+        for cut in 1 2 7 8 mismatch gap partial; do
+            cp "$output/branch.raw" "$output/cut5.raw"
+            write_transform_page "$output/cut5.raw" "$output/result-seed.page" 1072
+            expected5="$output/generate5-reference.raw"
+            case "$cut" in
+                mismatch|gap|partial)
+                    dd if="$output/generated-rule.page" of="$output/cut5.raw" bs=512 count=1 seek=1056 conv=notrunc 2>/dev/null
+                    offset=511
+                    if [[ $cut == gap ]]; then offset=1700; fi
+                    if [[ $cut == partial ]]; then
+                        dd if="$output/generated-rule.page" of="$output/cut5.raw" bs=1 skip=512 seek=$((1057*512)) count=37 conv=notrunc 2>/dev/null
+                    else
+                        printf X | dd of="$output/cut5.raw" bs=1 seek=$((1056*512+offset)) conv=notrunc 2>/dev/null
+                    fi
+                    expected5="$output/cut5-reference.raw"
+                    cp "$output/cut5.raw" "$expected5" ;;
+                8) write_transform_page "$output/cut5.raw" "$output/generated-rule.page" 1056
+                   dd if=/dev/zero of="$output/cut5.raw" bs=512 seek=1065 count=1 conv=notrunc 2>/dev/null ;;
+                *) dd if="$output/generated-rule.page" of="$output/cut5.raw" bs=512 count="$cut" seek=1056 conv=notrunc 2>/dev/null ;;
+            esac
+            "$output/vz" --проверить-arm64 "$output/выпуск5.Image" "$output/cut5.raw" --запись > "$output/cut5-$cut.out"
+            printf 'FUMA:VZ:PSCI:OFF\n' | cmp - "$output/cut5-$cut.out"
+            cmp "$expected5" "$output/cut5.raw"
+        done
         for fault in missing damaged version; do
             cp "$output/branch.raw" "$output/invalid5.raw"
             case "$fault" in

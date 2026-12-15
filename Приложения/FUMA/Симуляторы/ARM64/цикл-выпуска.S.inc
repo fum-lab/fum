@@ -1010,7 +1010,12 @@
     b.eq .LstepSelected
     mov x2, x0
     mov x3, x1
-    sub x6, x25, #8192
+    // Сохраняем прочитанный префикс до сверки с независимым вычислением.
+    add x6, x25, #8192
+    mov x9, #4608
+1:  sub x9, x9, #8
+    str xzr, [x6, x9]
+    cbnz x9, 1b
     mov x7, #4096
     bl .LevaluateSized
     ldr w9, [x25, #4100]
@@ -1018,8 +1023,24 @@
     b.hs .LrejectReduction
     cmp x0, #2
     b.lo .LrejectReduction
-    sub x25, x25, #8192
-    str w0, [x25, #4100]
+    sub x14, x25, #8192
+    add x25, x25, #8192
+    mov x15, x25
+    mov x16, #4096
+    mov w23, #0
+    bl .LsubPrefix
+    cbnz w23, .LrejectReduction
+    // Не дописываем сектор, если он уже содержит часть несовпавшего блока.
+    and x10, x17, #-512
+    adr x9, .LresultOffset
+    str x10, [x9]
+1:  cmp x10, x17
+    b.hs 2f
+    ldrb w9, [x14, x10]
+    cbnz w9, .LrejectReduction
+    add x10, x10, #1
+    b 1b
+2:  str w0, [x25, #4100]
     movz w9, #0x5254
     movk w9, #0x3346, lsl #16
     str w9, [x25, #4096]
@@ -1225,12 +1246,13 @@
     add x1, x25, #3584
     mov w2, #1024
     bl .LreadWindow
-    // Непустую страницу только проверяем, даже если повреждён один байт.
+    // Любой непустой заголовок требует проверки опубликованной версии.
     mov x9, #4608
 1:  sub x9, x9, #8
     ldr x10, [x25, x9]
     cbnz x10, .LexistingResultRule
-    cbnz x9, 1b
+    cmp x9, #4096
+    b.hi 1b
     add x25, x25, #8192
     mov x0, #1072
     mov x1, x25
@@ -2506,7 +2528,9 @@
     b.ne .LwriteStepRecord
     adrp x19, eval_buffer
     add x19, x19, :lo12:eval_buffer
-    add x19, x19, #40960
+    add x19, x19, #57344
+    adr x9, .LresultOffset
+    ldr x20, [x9]
     mov x21, #1056
     b .LwriteRulePage
 .LwriteStepRecord:
@@ -2561,6 +2585,7 @@
     // После приёмки STP2 фиксируем тело TRF2 до заголовка.
     add x19, x19, #40960
     mov x21, #1040
+    mov x20, #0
 .LwriteRulePage:
     mov x0, x19
     mov w1, #4104
@@ -2569,11 +2594,11 @@
     mov x0, x21
     mov x1, x19
     mov w2, #3584
-    bl .LpageWrite
+    bl .LstepWrite
     add x0, x21, #8
     add x1, x19, #3584
     mov w2, #512
-    bl .LpageWrite
+    bl .LstepWrite
     add x0, x21, #9
     add x1, x19, #4096
     mov w2, #512
@@ -4039,6 +4064,10 @@
 .LtrialSize: .quad 0
 #ifdef FUMA_SELF_TRANSFORM
 .LruleVersion: .word 0
+#ifdef FUMA_RESULT_RULE
+.balign 8
+.LresultOffset: .quad 0
+#endif
 #ifdef FUMA_RULE_BRANCH
 .balign 8
 .LbranchOffset: .quad 0
