@@ -661,6 +661,13 @@ for expected in начало обрыв-начало обрыв-диск дис�
                 printf 'FUMA:VZ:PSCI:OFF\n' | cmp - "$output/retry.out"
             done
             cmp "$extended" "$output/rejected-step.raw"
+            # STP1 уже опубликован, а SUB3 ещё нет. Проверяем причину отката внутри гостя.
+            build_cycle_image проба-шаг "${direct_flags[@]}" -DFUMA_SUB_EVOLVE -DFUMA_SUB_STEP -DFUMA_SUB_DISK_ONLY \
+                "-DFUMA_SUB_TRIAL=\"$output/$fault.fuma\"" "-DFUMA_SUB_RETRY=\"$output/fallback.fuma\"" "-DFUMA_EXPECT_ROLLBACK=$code"
+            step_prefix 8704 "$output/trial.raw"
+            "$output/vz" --проверить-arm64 "$output/проба-шаг.Image" "$output/trial.raw" --запись > "$output/trial-$fault.out"
+            printf 'FUMA:VZ:PSCI:OFF\n' | cmp - "$output/trial-$fault.out"
+            cmp "$output/with-step-3.raw" "$output/trial.raw"
             build_cycle_image резерв-шага "${auto_flags[@]}" "-DFUMA_SUB_EVOLVE=\"$optimizer\"" "-DFUMA_SUB_STEP=\"$output/$fault.fuma\"" \
                 "-DFUMA_SUB_FALLBACK=\"$output/canonical-step.fuma\"" "-DFUMA_SUB_RETRY=\"$output/fallback.fuma\""
             cp "$output/выбор-диск.raw" "$output/auto.raw"
@@ -686,6 +693,9 @@ for expected in начало обрыв-начало обрыв-диск дис�
             check_auto_report "$output/torn-fallback.out"
             cmp "$output/with-step-3.raw" "$output/torn-fallback.raw"
         done
+        "$output/vz" --проверить-arm64 "$output/шаг-с-диска.Image" "$output/trial.raw" --запись > "$output/after-trial.out"
+        printf 'FUMA:VZ:PSCI:OFF\n' | cmp - "$output/after-trial.out"
+        cmp "$output/with-step.raw" "$output/trial.raw"
         build_cycle_image отказ-резерва "-DFUMA_SUB_EVOLVE=\"$optimizer\"" "-DFUMA_SUB_STEP=\"$output/oversize.fuma\"" \
             "-DFUMA_SUB_FALLBACK=\"$output/evaluation.fuma\"" "-DFUMA_SUB_RETRY=\"$output/fallback.fuma\""
         cp "$inherited" "$output/no-retry.raw"

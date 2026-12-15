@@ -894,6 +894,13 @@
     add x0, x0, #8192
 #ifdef FUMA_SUB_DISK_ONLY
     cbz w1, .LbadStep
+#ifdef FUMA_SUB_TRIAL
+    // Проверяем замену только до публикации SUB3. STP1 остаётся доступен.
+    cmp x24, #3
+    b.ne .LapplyStep
+    adr x0, .LtrialStep
+    ldr x1, =(.LtrialStepEnd - .LtrialStep)
+#endif
 #else
     cbnz w1, 7f
     adr x0, .LsubStep
@@ -969,7 +976,7 @@
     b.ne .LrejectReduction
 #endif
 .LkeepSub:
-#ifdef FUMA_SUB_FALLBACK
+#ifdef FUMA_SUB_RETRY
     // Проверяем временный граф до изменения родителя и заголовка.
     stp x20, x21, [sp, #-32]!
     stp x23, x28, [sp, #16]
@@ -987,8 +994,19 @@
     adr x9, .Lattempt
     ldr w9, [x9]
     cbz w9, 7f
+#ifdef FUMA_SUB_FALLBACK
     bl .LprepareFallback
+#endif
 7:
+#ifdef FUMA_EXPECT_ROLLBACK
+    cmp x24, #3
+    b.ne 8f
+    adr x9, .Lattempt
+    ldr w9, [x9, #4]
+    cmp w9, #FUMA_EXPECT_ROLLBACK
+    b.ne .Lfailure
+8:
+#endif
 #endif
     mov x0, x25
     // До замены сохраняем последнего принятого родителя в буфере SUB1.
@@ -1203,10 +1221,16 @@
 .LrejectReduction:
     mov w0, #29
 .LretryStep:
-#ifdef FUMA_SUB_FALLBACK
+#ifdef FUMA_SUB_RETRY
     adr x9, .LstepHeader
     ldr w10, [x9, #4]
+#ifdef FUMA_SUB_TRIAL
+    cbz w10, 8f
+    cmp x24, #3
+    b.ne 8f
+#else
     cbnz w10, 8f
+#endif
     adr x9, .Lattempt
     ldr w8, [x9]
     stp x0, x8, [sp, #-16]!
@@ -1222,8 +1246,17 @@
     cbnz w8, .Lfailure
     adr x10, .Lattempt
     str w9, [x10]
+#ifdef FUMA_SUB_TRIAL
+    str w0, [x10, #4]
+    adr x9, .LstepHeader
+    ldr w1, [x9, #4]
+    adrp x0, eval_buffer
+    add x0, x0, :lo12:eval_buffer
+    add x0, x0, #8192
+#else
     adr x0, .Lfallback
     ldr x1, =(.LfallbackEnd - .Lfallback)
+#endif
     b .LapplyStep
 8:
 #endif
@@ -1474,7 +1507,7 @@
     adr x9, .LsubPending
     ldr x9, [x9]
     cbz x9, 1f
-#ifdef FUMA_SUB_FALLBACK
+#ifdef FUMA_SUB_RETRY
     // SUB3 и далее уже проверены до копирования.
     adr x9, .LsubRecord
     ldr w9, [x9, #12]
@@ -2970,7 +3003,7 @@
     mov w8, w21
     bl .LbuildSum
     mov x28, x3
-#ifdef FUMA_SUB_FALLBACK
+#ifdef FUMA_SUB_RETRY
     cbnz x20, 1f
     cbz x25, 1f
     adrp x0, eval_buffer
@@ -3046,7 +3079,7 @@
 #endif
 #ifdef FUMA_SUB_STEP
 .LrejectSubStep:
-#ifdef FUMA_SUB_FALLBACK
+#ifdef FUMA_SUB_RETRY
     cbnz x20, 8f
     cbz x25, 8f
     ldp x23, x28, [sp, #16]
@@ -3356,13 +3389,18 @@
 .section .rodata.cases, "a"
 #ifdef FUMA_SUB_EVOLVE
 #ifdef FUMA_SUB_STEP
-#ifdef FUMA_SUB_FALLBACK
+#ifdef FUMA_SUB_RETRY
 .balign 8
 .Lattempt: .quad 0
 .LretryRule: .incbin FUMA_SUB_RETRY
 .LretryRuleEnd:
+#ifdef FUMA_SUB_TRIAL
+.LtrialStep: .incbin FUMA_SUB_TRIAL
+.LtrialStepEnd:
+#else
 .Lfallback: .incbin FUMA_SUB_FALLBACK
 .LfallbackEnd:
+#endif
 #endif
 .Ladmission: .incbin FUMA_SUB_ADMISSION
 .LadmissionEnd:
