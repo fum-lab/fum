@@ -1776,6 +1776,7 @@
 .LmeasureCode:
     adr x9, .LmemoryReport
 #ifdef FUMA_SUB_PACKED
+    str x30, [sp, #-16]!
     // Отдельная страница принадлежит только этой пробе. До публикации
     // собираем 64 проверенные пары SUB/RET, сохраняя исходные страницы.
     adrp x10, .LpackedCode
@@ -1785,18 +1786,27 @@
     add x11, x19, x11
     mov x12, #0
 1:
-    ldr x13, [x10, x12]
+    bl .LplacePacked
+    sub x14, x0, #8
+    cmp x14, x12
+    b.ne .Lfailure
+    ldr x13, [x10, x14]
     cbnz x13, .Lfailure
     ldr x13, [x11]
     cbz x13, .Lfailure
-    str x13, [x10, x12]
-    add x14, x10, x12
+    str x13, [x10, x14]
+    add x14, x10, x14
     dc cvau, x14
     add x11, x11, #4096
-    add x12, x12, #8
+    mov x12, x0
     cmp x12, #512
     b.lo 1b
     strh w12, [x9, #14]
+    // Повторная заявка на последнюю запись должна получить отказ.
+    sub x12, x12, #8
+    bl .LplacePacked
+    cbnz x0, .Lfailure
+    add x12, x12, #8
     dsb ish
 1:
     sub x12, x12, #8
@@ -1806,7 +1816,6 @@
     dsb ish
     isb
     // Сравниваем исполнение со старой цепочкой на новом аргументе.
-    mov x15, x30
     mov x12, #512
 1:
     sub x11, x11, #4096
@@ -1820,7 +1829,7 @@
     cmp w0, w13
     b.ne .Lfailure
     cbnz x12, 1b
-    mov x30, x15
+    ldr x30, [sp], #16
     mov w11, #4096
 #else
     adrp x10, .LversionA
@@ -1861,6 +1870,25 @@
 .LmemoryReport:
     .ascii "FUMEM1"
     .zero 10
+#ifdef FUMA_SUB_PACKED
+.LplacePacked:
+    stp x9, x10, [sp, #-48]!
+    stp x11, x12, [sp, #16]
+    str x30, [sp, #32]
+    ldr x8, [x10, x12]
+    cmp x8, #0
+    cset w8, eq
+    lsr x12, x12, #3
+    adr x0, .Lplacement
+    mov x1, #(.LplacementEnd - .Lplacement)
+    bl .LnumericPair
+    ldr x30, [sp, #32]
+    ldp x11, x12, [sp, #16]
+    ldp x9, x10, [sp], #48
+    ret
+.Lplacement: .incbin FUMA_SUB_PACKED
+.LplacementEnd:
+#endif
 #endif
 .balign 8
 .LsubRecord:
@@ -3040,6 +3068,8 @@
     sub x3, x3, x2
     bl .LrunGraph
     ldr x30, [sp], #32
+    // После вызова x13 произволен. До девяти цифр помещаются в w11.
+    mov x13, #8
 .LparseDecision:
     sub x9, x0, #1
     cmp x9, x13

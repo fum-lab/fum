@@ -551,11 +551,24 @@ for expected in начало обрыв-начало обрыв-диск дис�
             compile_graph memory-profile "$memory_graph"
             measure_memory() { "$output/memory-profile/граф" "$memory_graph" граф; }
             printf '[5,4,3,2,16]\n' | measure_memory | cmp - <(printf '[20480,16384,12288,8192,16,8176]')
+            placement="$definition/место-в-пакете.fuma"
+            compile_graph placement "$placement"
+            plutil -extract шаги.0.аргументы.граф json -o "$output/placement.fuma" "$placement"
+            check_place() {
+                printf '%s\n' "$1" | "$output/placement/граф" "$placement" граф | cmp - <(printf '%s' "$2")
+            }
+            check_place '[0,1]' 8
+            check_place '[63,1]' 512
+            check_place '[511,1]' 4096
+            check_place '[512,1]' 0
+            check_place '[-1,1]' 0
+            check_place '[0,0]' 0
+            check_place '[1,2]' 0
             for layout in pages packed; do
                 packing=()
                 volumes='[270336,270336,270336,270336,528,269808]'
                 if [[ $layout == packed ]]; then
-                    packing=(-DFUMA_SUB_PACKED)
+                    packing=("-DFUMA_SUB_PACKED=\"$output/placement.fuma\"")
                     volumes='[4096,4096,4096,4096,512,3584]'
                 fi
                 build_cycle_image память-$layout ${packing[@]+"${packing[@]}"} -DFUMA_SUB_IO -DFUMA_SUB_MEMORY "-DFUMA_SUB_EVOLVE=\"$optimizer\"" "-DFUMA_SUB_STEP=\"$output/add-step.fuma\""
