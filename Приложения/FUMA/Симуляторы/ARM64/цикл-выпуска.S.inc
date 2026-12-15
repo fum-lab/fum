@@ -1674,6 +1674,9 @@
     ldr x9, [x19]
     cmp x9, x22
     b.ne .Lfailure
+#ifdef FUMA_SUB_MEMORY
+    bl .LmeasureCode
+#endif
 #ifdef FUMA_SUB_DISK
 #ifdef FUMA_SUB_CHILD
     adrp x9, .Lrejected
@@ -1756,7 +1759,11 @@
     bl .LpageWrite
 #ifdef FUMA_SUB_IO
 .LreportSubIO:
+#ifdef FUMA_SUB_MEMORY
+    adr x9, .LmemoryReport
+#else
     adr x9, .LioReport
+#endif
     ldp x10, x11, [x9]
     adr x9, .LtxMessage
     stp x10, x11, [x9]
@@ -1764,6 +1771,47 @@
     b .LselectVirtioPCI
 #else
     b .Lstop
+#endif
+#ifdef FUMA_SUB_MEMORY
+.LmeasureCode:
+    adr x9, .LmemoryReport
+    adrp x10, .LversionA
+    add x10, x10, :lo12:.LversionA
+    adr x11, .LrootGrant
+    ldr w11, [x11, #4]
+    lsr w12, w11, #12
+    strh w12, [x9, #6]
+    add x11, x10, x11
+    mov w13, #0
+    mov w14, #0
+    mov w15, #0
+    mrs x12, SCTLR_EL1
+    tst x12, #1
+    b.eq .Lfailure
+1:
+    at s1e1r, x10
+    isb
+    mrs x12, PAR_EL1
+    tbnz x12, #0, 2f
+    add w13, w13, #1
+    ubfx x12, x12, #12, #36
+    cmp x12, x10, lsr #12
+    cinc w14, w14, eq
+    ldr x12, [x10]
+    cmp x12, #0
+    cinc w15, w15, ne
+2:
+    add x10, x10, #4096
+    cmp x10, x11
+    b.lo 1b
+    strh w13, [x9, #8]
+    strh w14, [x9, #10]
+    strh w15, [x9, #12]
+    ret
+.balign 8
+.LmemoryReport:
+    .ascii "FUMEM1"
+    .zero 10
 #endif
 .balign 8
 .LsubRecord:
@@ -2767,6 +2815,12 @@
 #endif
     cbnz w0, .Lfailure
     str x3, [x20]
+#ifdef FUMA_SUB_MEMORY
+    adr x9, .LmemoryReport
+    ldrh w10, [x9, #14]
+    add w10, w10, #8
+    strh w10, [x9, #14]
+#endif
     dc cvau, x20
     dsb ish
     ic ivau, x20
