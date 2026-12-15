@@ -1404,6 +1404,41 @@ for expected in начало обрыв-начало обрыв-диск дис�
             printf 'FUMA:VZ:PSCI:OFF\n' | cmp - "$output/alternate-$phase.out"
             cmp "$output/alternate-ref.raw" "$output/alternate.raw"
         done
+        fix_rule="$definition/исправить-склейку-байтов.fuma"
+        compile_graph fix-rule "$fix_rule"
+        plutil -extract шаги.0.аргументы.граф json -o "$output/fix.fuma" "$fix_rule"
+        for input in regression fusion-seed; do
+            "$output/fix-rule/граф" "$fix_rule" граф < "$output/$input.fuma" > "$output/repaired-$input.fuma"
+            "$output/swift-generated-rule/граф" "$output/operator-generated-rule.fuma" граф < "$output/repaired-$input.fuma" | cmp - "$output/generated-fusion.fuma"
+        done
+        make_transform_page "$output/fix.fuma" "$output/fix.page" FIX1
+        cp "$output/regression-ref.raw" "$output/repair.raw"
+        write_policy "$output/repair.raw" 1116 RTY1 "$output/alternate.fuma"
+        cp "$output/alternate-ref.raw" "$output/repair-ref.raw"
+        for disk in repair repair-ref; do
+            write_alternate_source "$output/$disk.raw" "$output/fix.page"
+        done
+        make_transform_page "$output/identity.fuma" "$output/identity-fix.page" FIX1
+        for variant in unchanged damaged; do
+            cp "$output/repair.raw" "$output/repair-denied.raw"
+            if [[ "$variant" == unchanged ]]; then
+                write_alternate_source "$output/repair-denied.raw" "$output/identity-fix.page"
+            else
+                printf X | dd of="$output/repair-denied.raw" bs=512 seek=1098 conv=notrunc 2>/dev/null
+            fi
+            cp "$output/repair-denied.raw" "$output/repair-denied-ref.raw"
+            "$output/vz" --проверить-arm64 "$output/правила-диска.Image" "$output/repair-denied.raw" --запись > "$output/repair-$variant.out"
+            {
+                if (( ${#diagnostic[@]} )) && [[ "$variant" == unchanged ]]; then printf 'FUMA:REPLAY:028\n'; fi
+                printf 'FUMA:VZ:PSCI:OFF\n'
+            } | cmp - "$output/repair-$variant.out"
+            cmp "$output/repair-denied-ref.raw" "$output/repair-denied.raw"
+        done
+        for phase in generate restart; do
+            "$output/vz" --проверить-arm64 "$output/правила-диска.Image" "$output/repair.raw" --запись > "$output/repair-$phase.out"
+            printf 'FUMA:VZ:PSCI:OFF\n' | cmp - "$output/repair-$phase.out"
+            cmp "$output/repair-ref.raw" "$output/repair.raw"
+        done
         for variant in prefix builder source conflict; do
             cp "$output/generate5.raw" "$output/continue6.raw"
             write_transform_page "$output/continue6.raw" "$output/fusion-seed.page" 1104

@@ -1230,6 +1230,7 @@
     // Для исходника TRF4 загружаем принятый построитель TRF3 в свободное окно.
     cmp w11, #2
     b.eq .LapplyPreviousRule
+.LloadPreviousRule:
     sub x25, x25, #20480
     mov x0, #1056
     bl .LreadRulePage
@@ -2113,6 +2114,11 @@
     adrp x25, eval_buffer
     add x25, x25, :lo12:eval_buffer
     add x25, x25, #49152
+    // До загрузки резерва сохраняем проверенный TRF1 в окне построителя.
+    sub x0, x25, #20480
+    mov x1, x25
+    mov x2, #4608
+    bl memcpy
     mov x0, #1098
     mov x1, x25
     mov w2, #3072
@@ -2121,7 +2127,36 @@
     add x1, x25, #3072
     mov w2, #1536
     bl .LreadWindow
-    b .LverifyRule
+    ldr w9, [x25, #4096]
+    ldr w10, =0x31584946 // FIX1
+    cmp w9, w10
+    b.ne .LverifyRule
+    mov x0, x25
+    mov w1, #4104
+    bl .Lcrc32Bytes
+    ldr w9, [x25, #4104]
+    cmp w9, w0
+    b.ne .LrejectReduction
+    ldr w1, [x25, #4100]
+    sub w9, w1, #2
+    cmp w9, #4094
+    b.hi .LrejectReduction
+    mov x0, x25
+    sub x2, x25, #20480
+    ldr w3, [x2, #4100]
+    add x6, x25, #8192
+    mov x7, #4096
+    bl .LevaluateSized
+    sub x9, x0, #2
+    cmp x9, #4094
+    b.hi .LrejectReduction
+    // Построенный исходник проходит тот же путь TRF3 и проверки кандидата.
+    str w0, [x25, #4100]
+    mov x2, x0
+    mov x0, x25
+    add x1, x25, #8192
+    bl memcpy
+    b .LloadPreviousRule
 7:
 #endif
     cmp w9, #1
