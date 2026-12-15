@@ -247,10 +247,14 @@ for expected in начало обрыв-начало обрыв-диск дис�
         done
         inherited="$output/inherited.raw"
         cp "$selected" "$inherited"
-        for profile in улучшить-разность наследовать-разность; do
-            "$output/vz" --проверить-arm64 "$output/$profile.Image" "$inherited" --запись > "$output/$profile.out"
-            printf 'FUMA:VZ:PSCI:OFF\n' | cmp - "$output/$profile.out"
-            if [[ $profile == улучшить-разность ]]; then
+        # Повтор того же образа, затем контроль с ошибочным и отсутствующим оптимизатором.
+        build_cycle_image проверить-наследование -DFUMA_NO_REOPTIMIZE "-DFUMA_SUB_EVOLVE=\"$output/bad-mask.fuma\""
+        boot=0
+        for profile in улучшить-разность улучшить-разность проверить-наследование наследовать-разность; do
+            boot=$((boot+1))
+            "$output/vz" --проверить-arm64 "$output/$profile.Image" "$inherited" --запись > "$output/sub-boot-$boot.out"
+            printf 'FUMA:VZ:PSCI:OFF\n' | cmp - "$output/sub-boot-$boot.out"
+            if ((boot == 1)); then
                 dd if="$inherited" bs=512 skip=144 count=8 2>/dev/null | tr -d '\000' > "$output/inherited.json"
                 test -s "$output/inherited.json"
                 cp "$output/inherited.json" "$output/child.page"
@@ -291,14 +295,17 @@ for expected in начало обрыв-начало обрыв-диск дис�
             printf 'FUMA:VZ:PSCI:OFF\n' | cmp - "$output/sub-resume.out"
             cmp "$selected" "$partial"
         done
-        for fault in пустая код хвост длина префикс метка корень родитель потомок; do
+        for fault in пустая код хвост длина префикс метка корень родитель потомок метка2 пустой2; do
             invalid="$output/sub-$fault.raw"
             cp "$selected" "$invalid"
             profile=восстановить-разность
             case "$fault" in
+                метка2) code=21; profile=улучшить-разность
+                    printf '\001' | dd of="$invalid" bs=1 seek=$((144*512-1)) conv=notrunc 2>/dev/null ;;
+                пустой2) code=22; profile=наследовать-разность ;;
                 родитель|потомок)
                     cp "$inherited" "$invalid"
-                    profile=наследовать-разность
+                    profile=улучшить-разность
                     code=26; offset=$((143*512+32))
                     if [[ $fault == потомок ]]; then code=25; offset=$((144*512+1)); fi
                     printf '\001' | dd of="$invalid" bs=1 seek="$offset" conv=notrunc 2>/dev/null ;;
@@ -313,7 +320,7 @@ for expected in начало обрыв-начало обрыв-диск дис�
                 хвост) code=24; profile=разность-диск
                     printf '\001' | dd of="$invalid" bs=1 seek=$((136*512-1)) conv=notrunc 2>/dev/null ;;
             esac
-            if cmp -s "$selected" "$invalid"; then exit 1; fi
+            if [[ $fault != пустой2 ]] && cmp -s "$selected" "$invalid"; then exit 1; fi
             cp "$invalid" "$output/unchanged.raw"
             status=0
             "$output/vz" --проверить-arm64 "$output/$profile.Image" "$invalid" --запись > "$output/sub-$fault.out" 2> "$output/sub-$fault.err" || status=$?

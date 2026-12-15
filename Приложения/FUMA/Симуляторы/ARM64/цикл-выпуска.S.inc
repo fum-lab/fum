@@ -567,16 +567,12 @@
 #ifdef FUMA_SUB_DISK
     // Последний байт записи отличает публикацию от оборванного префикса.
     adr x19, .Lsector + 127 * 512
-    ldrb w9, [x19, #511]
-    cmp w9, #0xa5
-    cset w23, eq
-    ccmp w9, #0, #4, ne
-    cset w10, ne
-    orr w23, w23, w10, lsl #2
 #ifdef FUMA_NO_REOPTIMIZE
-    orr w23, w23, #2
+    mov w23, #2
+#else
+    mov w23, #0
 #endif
-    bl .LsubDecision
+    bl .LselectSub
     cmp w0, #1
     b.eq .LbuildSub
     tst w23, #1
@@ -702,6 +698,15 @@
     cmp x16, x17
     b.hi 4b
     ret
+.LselectSub:
+    // Бит 1 сообщает графу FUMA об отсутствии построителя поколения.
+    ldrb w9, [x19, #511]
+    cmp w9, #0xa5
+    cset w10, eq
+    orr w23, w23, w10
+    ccmp w9, #0, #4, ne
+    cset w10, ne
+    orr w23, w23, w10, lsl #2
 .LsubDecision:
     sub sp, sp, #32
     stp x23, x30, [sp, #16]
@@ -739,10 +744,16 @@
 #endif
     adrp x9, .LcompactSize
     str x0, [x9, :lo12:.LcompactSize]
+#ifdef FUMA_SUB_CHILD
 #ifdef FUMA_SUB_EVOLVE
     mov w23, #0
-    ldrb w9, [x19, #511]
-    cbnz w9, .Lfailure
+#else
+    mov w23, #2
+#endif
+    bl .LselectSub
+    cmp w0, #2
+    b.eq .LloadChild
+#ifdef FUMA_SUB_EVOLVE
     // Исходная страница остаётся доступной для отката.
     adr x0, .LsubOptimizer
     mov x1, #(.LsubOptimizerEnd - .LsubOptimizer)
@@ -753,19 +764,18 @@
     add x6, x6, :lo12:.LsubCandidate
     mov x7, x21
     bl .LevaluateSized
-#elif defined(FUMA_SUB_INHERIT)
-    mov w23, #3
-    ldrb w9, [x19, #511]
-    cmp w9, #0xa5
-    b.ne .Lfailure
+    b .LcheckChild
+#else
+    b .Lfailure
+#endif
+.LloadChild:
     adrp x0, .LsubCandidate
     add x0, x0, :lo12:.LsubCandidate
     add x1, x19, #512
     mov x2, #4096
     bl memcpy
     ldr w0, [x19, #4]
-#endif
-#ifdef FUMA_SUB_CHILD
+.LcheckChild:
     cmp x0, #1
     b.ls .Lfailure
     cmp x0, x21
