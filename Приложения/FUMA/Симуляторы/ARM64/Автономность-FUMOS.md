@@ -41,7 +41,7 @@
 ## 3. Постоянная память
 
 - [x] [Проверка исчерпания резерва](../../../../Журнал/sohranyatj-adresnoye-prostranstvo-fumos-na-ssd-20261214/отчёт.md#проверка-исчерпания-резерва) отдельным образом Apple VM.
-- [ ] Передать причину отказа из обычного образа за одну загрузку.
+- [x] [Исчерпание резерва за одну загрузку](../../../../Журнал/sohranyatj-adresnoye-prostranstvo-fumos-na-ssd-20261214/отчёт.md#исчерпание-резерва-за-одну-загрузку) через Custom VirtIO на macOS 27.3.
 
 - [x] [Выбор резерва на FUMA](../../../../Журнал/sohranyatj-adresnoye-prostranstvo-fumos-na-ssd-20261214/отчёт.md#выбор-резерва-на-fuma) по числу прерванных записей.
 
@@ -120,6 +120,6 @@
 - [ ] Использовать внутренний цикл в основной FUMA.app с сохранением Git-памяти FUM.
 
 <!-- FUM-MD-RECENCY:BEGIN -->
-<!-- last-content-edit: 2026-12-15 03:38:47 MSK -->
-<!-- content-sha256: sha256:851ee0fa0b8cb810940677ae09841a91c22324c52dde4b5460c708df913b688e -->
+<!-- last-content-edit: 2026-12-15 03:52:12 MSK -->
+<!-- content-sha256: sha256:2a240cec74e77a5b8901649d21f7f74499b59602bbf8e164b66c885c00b5767e -->
 <!-- FUM-MD-RECENCY:END -->

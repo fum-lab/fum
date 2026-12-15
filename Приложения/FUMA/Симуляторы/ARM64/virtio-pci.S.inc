@@ -4,11 +4,18 @@
 #elif defined(FUMA_A64_SHEET_DISPLAY)
     mov x6, #0 // Первый проход выбирает VirtIO Block.
 #endif
+#ifdef FUMA_CYCLE_DIAGNOSTICS
+    mov x6, #0
+#endif
 .LselectVirtioPCI:
     mov x9, #0x40000000
     mov w10, #32
     movz w11, #0x1af4
     movk w11, #FUMA_EXPECTED_PCI, lsl #16
+#ifdef FUMA_CYCLE_DIAGNOSTICS
+    cbz x6, .LscanPCI
+    movk w11, #0x107f, lsl #16
+#endif
 #ifdef FUMA_A64_SHEET_DISPLAY
     mov w7, w11
     movk w7, #0x1050, lsl #16
@@ -120,4 +127,10 @@
 #endif
     cmp w13, #FUMA_EXPECTED_PCI_CAPS
     b.ne .Lfailure
+#endif
+#ifdef FUMA_CYCLE_DIAGNOSTICS
+    cbz x6, 1f
+    bl .LreadOperand
+    b .Lfailure
+1:
 #endif

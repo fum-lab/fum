@@ -221,13 +221,19 @@
     mov x1, #FUMA_RESERVE_SIZE
     bl .LreserveDecision
     cmp w21, #3
-#ifdef FUMA_PROBE_RESERVE
+#if defined(FUMA_PROBE_RESERVE) || defined(FUMA_CYCLE_DIAGNOSTICS)
     b.lo 1f
     b.ne .Lfailure
     cmp w0, #99
     b.ne .Lfailure
     bl .LemptySecond
+#ifdef FUMA_PROBE_RESERVE
     b .Lstop
+#else
+    bl .LrestoreIO
+    mov x6, #1
+    b .LselectVirtioPCI
+#endif
 1:
 #else
     b.hs .Lfailure

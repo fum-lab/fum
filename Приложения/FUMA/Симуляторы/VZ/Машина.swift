@@ -169,6 +169,15 @@ final class ПробаVirtIO: NSObject, VZCustomVirtioDeviceConfigurationDelegat
                 запрос.returnToQueue()
                 наблюдать?(false)
             }
+            #if FUMA_CYCLE_DIAGNOSTICS
+            if запрос.readBuffersByteCount == 16, запрос.writeBuffersByteCount == 1,
+               let сообщение = try? запрос.readBytes(withExactLength: 16),
+               сообщение == Data("FUMA:RESERVE:99\n".utf8) {
+                FileHandle.standardOutput.write(сообщение)
+                try? запрос.write(Data([1]))
+                continue
+            }
+            #endif
             if let принятьВидео {
                 let размер = запрос.readBuffersByteCount
                 if размер == 272 || размер == 384272 || размер == 1216272,
@@ -364,7 +373,14 @@ struct Машина {
             конфигурация.customVirtioDevices = [проба.подключить()]
             пробаУстройства = проба
         } else {
+            #if FUMA_CYCLE_DIAGNOSTICS
+            guard #available(macOS 27.0, *) else { throw Отказ.машина }
+            let проба = ПробаVirtIO { _ in nil }
+            конфигурация.customVirtioDevices = [проба.подключить()]
+            пробаУстройства = проба
+            #else
             пробаУстройства = nil
+            #endif
         }
         defer { withExtendedLifetime(пробаУстройства) {} }
         try конфигурация.validate()

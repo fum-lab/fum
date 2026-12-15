@@ -33,7 +33,10 @@ grep -q 'vz-evaluator-core.o' "$output/core.sh"
 source "$output/core.sh"
 sed -n '/^        elf=.*vz-evaluator.elf/,/^        truncate -s .*image_size/p' "$profile" > "$output/link.sh"
 grep -q 'truncate -s' "$output/link.sh"
-xcrun swiftc -parse-as-library -swift-version 6 -strict-concurrency=complete -warnings-as-errors \
+release=$(sw_vers -productVersion)
+diagnostic=()
+if (( ${release%%.*} >= 27 )); then diagnostic=(-DFUMA_CYCLE_DIAGNOSTICS); fi
+xcrun swiftc ${diagnostic[@]+"${diagnostic[@]}"} -parse-as-library -swift-version 6 -strict-concurrency=complete -warnings-as-errors \
     "$source_dir/../VZ/Машина.swift" -o "$output/vz"
 codesign --sign - --entitlements "$source_dir/../vz.plist" "$output/vz"
 next="$(dirname "$graph")/следующая-сумма.fuma"
@@ -124,7 +127,7 @@ for expected in начало обрыв-начало обрыв-диск дис�
         if [[ $expected == резерв-диск ]]; then extra+=(-DFUMA_PROBE_RESERVE); fi
         if [[ $expected == отказ-диск ]]; then extra+=(-DFUMA_EXPECT_OCCUPIED); fi
         control=-DFUMA_CYCLE_EXPECTED=10
-        extra+=(-DFUMA_CYCLE_DISK -DFUMA_BLK_FLUSH_REQUIRED)
+        extra+=(${diagnostic[@]+"${diagnostic[@]}"} -DFUMA_CYCLE_DISK -DFUMA_BLK_FLUSH_REQUIRED)
     elif [[ $expected == глубина ]]; then
         control=-DFUMA_CYCLE_EXPECTED=10
         extra+=(-DFUMA_GROUP_16)
@@ -441,6 +444,13 @@ for expected in начало обрыв-начало обрыв-диск дис�
                     if [[ $condition == exhausted ]]; then
                         [[ $status == 0 && ! -s "$output/reserve.err" ]]
                         printf 'FUMA:VZ:PSCI:OFF\n' | cmp - "$output/reserve.out"
+                        if (( ${#diagnostic[@]} )); then
+                            "$output/vz" --проверить-arm64 "$output/исправление-диск.Image" "$reserve_disk" --запись > "$output/reason.out"
+                            printf 'FUMA:RESERVE:99\nFUMA:VZ:PSCI:OFF\n' | cmp - "$output/reason.out"
+                            cmp "$reserve_disk" "$output/reserve-before.raw"
+                        else
+                            echo 'Проверка канала Custom VirtIO пропущена'
+                        fi
                         echo 'FUMA подтвердила исчерпание резерва выпуска без записи'
                     else
                         [[ $status == 4 && ! -s "$output/reserve.out" ]]

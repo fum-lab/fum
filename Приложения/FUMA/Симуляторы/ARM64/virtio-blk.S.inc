@@ -69,7 +69,7 @@
 .Lbar32:
     mov w11, #0x50000000
 .LwriteBar:
-#if defined(FUMA_A64_SHEET_DISPLAY) || defined(FUMA_A64_HID_JOURNAL)
+#if defined(FUMA_A64_SHEET_DISPLAY) || defined(FUMA_A64_HID_JOURNAL) || defined(FUMA_CYCLE_DIAGNOSTICS)
     // Два устройства получают непересекающиеся окна MMIO.
     add x11, x11, x6, lsl #21
 #endif
@@ -147,7 +147,17 @@
     b .LmediaFeaturesReady
 .LmediaBlockFeatures:
 #endif
+#ifdef FUMA_CYCLE_DIAGNOSTICS
+    cbz x6, 1f
+    str wzr, [x9, #8]
+    str wzr, [x9, #0xc]
+    b 2f
+1:
+#endif
     block_features_low 0, 4, 8, 0xc
+#ifdef FUMA_CYCLE_DIAGNOSTICS
+2:
+#endif
 #ifdef FUMA_MEDIA_EDITOR
 .LmediaFeaturesReady:
 #endif
@@ -173,9 +183,20 @@
     b .LpciQueueNotify
 .LblockQueueAddress:
 #endif
+#ifdef FUMA_CYCLE_DIAGNOSTICS
+    cbz x6, 1f
+    queue_address .LtxDesc, 0x20
+    queue_address .LtxAvail, 0x28
+    queue_address .LtxUsed, 0x30
+    b 2f
+1:
+#endif
     queue_address .Ldesc, 0x20
     queue_address .Lavail, 0x28
     queue_address .Lused, 0x30
+#ifdef FUMA_CYCLE_DIAGNOSTICS
+2:
+#endif
 #ifdef FUMA_A64_HID_JOURNAL
 .LpciQueueNotify:
 #endif
@@ -187,6 +208,9 @@
     cmp x11, x18
     b.hi .LblockError
     add x16, x16, x10
+#ifdef FUMA_CYCLE_DIAGNOSTICS
+    cbnz x6, .LsendReserve
+#endif
 #else
     mov x9, #0x0a000000
     mov w10, #32
@@ -628,6 +652,57 @@
     submit_split_queue .LinputAvail, .LinputUsed, .LinputStatus
 #endif
 
+#ifdef FUMA_CYCLE_DIAGNOSTICS
+// Custom VirtIO подтверждает получение сообщения одним байтом.
+.LsendReserve:
+    adr x10, .LtxDesc
+    adr x11, .LtxMessage
+    str x11, [x10]
+    adr x11, .LtxAck
+    str x11, [x10, #16]
+    mov w11, #1
+    dmb sy
+    strh w11, [x9, #0x1c]
+    mov w12, #15
+    strb w12, [x9, #0x14]
+    dsb sy
+    strh wzr, [x16]
+    adr x10, .LtxUsed
+1:  ldrh w12, [x10, #2]
+    cbz w12, 1b
+    dmb sy
+    cmp w12, #1
+    b.ne .Lfailure
+    ldr w12, [x10, #4]
+    cbnz w12, .Lfailure
+    ldr w12, [x10, #8]
+    cmp w12, #1
+    b.ne .Lfailure
+    adr x10, .LtxAck
+    ldrb w12, [x10]
+    cmp w12, #1
+    b.ne .Lfailure
+    b .Lstop
+    .balign 16
+.LtxDesc:
+    .quad 0
+    .long .LtxEnd - .LtxMessage
+    .short 1, 1
+    .quad 0
+    .long 1
+    .short 2, 0
+    .zero 32
+.LtxAvail:
+    .short 1, 1
+    .zero 12
+.LtxUsed:
+    .zero 40
+.LtxMessage:
+    .ascii "FUMA:RESERVE:99\n"
+.LtxEnd:
+.LtxAck: .byte 0
+    .balign 4
+#endif
 .LblockError:
     mov w0, #-1
     ret
