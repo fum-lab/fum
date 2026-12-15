@@ -62,7 +62,8 @@ reserve="$(dirname "$graph")/резерв-выпуска.fuma"
 subgraph="$(dirname "$graph")/вывести-вычитание-arm64.fuma"
 subnext="$(dirname "$graph")/следующая-разность.fuma"
 subdecision="$(dirname "$graph")/восстановить-вычитание.fuma"
-for name in graph subdecision subgraph subnext derive_rule page_check choice_check optimizer next recover slots permit split policy repair builder selector copy_graph goal_graph choice reserve; do
+subsector="$(dirname "$graph")/сектор-поколения.fuma"
+for name in graph subsector subdecision subgraph subnext derive_rule page_check choice_check optimizer next recover slots permit split policy repair builder selector copy_graph goal_graph choice reserve; do
     plutil -extract шаги.0.аргументы.граф json -o "$output/$name.fuma" "${!name}"
     printf -v "$name" '%s' "$output/$name.fuma"
 done
@@ -150,7 +151,7 @@ for expected in начало обрыв-начало обрыв-диск дис�
     control=-DFUMA_CYCLE_EXPECTED="$expected"
     if [[ $expected == *диск || $expected == *начало ]]; then
         if [[ $expected == разность-диск ]]; then
-            extra+=(-DFUMA_SUB_DISK "-DFUMA_SUB_DECISION=\"$subdecision\"" -DFUMA_SUBTRACT -DFUMA_WIDE_SUM "-DFUMA_OPTIMIZER=\"$subgraph\"" "-DFUMA_SUB_NEXT=\"$subnext\"")
+            extra+=(-DFUMA_SUB_DISK "-DFUMA_SUB_SECTOR=\"$subsector\"" "-DFUMA_SUB_DECISION=\"$subdecision\"" -DFUMA_SUBTRACT -DFUMA_WIDE_SUM "-DFUMA_OPTIMIZER=\"$subgraph\"" "-DFUMA_SUB_NEXT=\"$subnext\"")
         fi
         if [[ $expected == пауза-диск || $expected == выбор-диск || $expected == откат-диск ]]; then
             selected_optimizer="$optimizer"
@@ -318,13 +319,20 @@ for expected in начало обрыв-начало обрыв-диск дис�
             printf 'FUMA:VZ:PSCI:OFF\n' | cmp - "$output/recover-$generation.out"
             cmp "$reference" "$chain"
         done
-        for fault in пустая код хвост длина префикс метка корень родитель потомок метка2 пустой2; do
+        sed 's/,112,/,128,/' "$subsector" > "$output/outside.fuma"
+        if cmp -s "$subsector" "$output/outside.fuma"; then exit 1; fi
+        build_cycle_image вне-окна -UFUMA_SUB_SECTOR "-DFUMA_SUB_SECTOR=\"$output/outside.fuma\""
+        sed 's/,112,/,120,/;s/,16,/,8,/' "$subsector" > "$output/overlap.fuma"
+        build_cycle_image пересечение -DFUMA_NO_REOPTIMIZE "-DFUMA_SUB_EVOLVE=\"$optimizer\"" -UFUMA_SUB_SECTOR "-DFUMA_SUB_SECTOR=\"$output/overlap.fuma\""
+        for fault in пустая код хвост длина префикс метка корень родитель потомок метка2 пустой2 окно пересечение; do
             invalid="$output/sub-$fault.raw"
             cp "$selected" "$invalid"
             profile=восстановить-разность
             case "$fault" in
                 метка2) code=21; profile=улучшить-разность
                     printf '\001' | dd of="$invalid" bs=1 seek=$((144*512-1)) conv=notrunc 2>/dev/null ;;
+                пересечение) code=23; profile=пересечение ;;
+                окно) code=23; profile=вне-окна; cp "$output/выбор-диск.raw" "$invalid" ;;
                 пустой2) code=22; profile=наследовать-разность ;;
                 родитель|потомок)
                     cp "$inherited" "$invalid"
@@ -343,7 +351,7 @@ for expected in начало обрыв-начало обрыв-диск дис�
                 хвост) code=24; profile=разность-диск
                     printf '\001' | dd of="$invalid" bs=1 seek=$((136*512-1)) conv=notrunc 2>/dev/null ;;
             esac
-            if [[ $fault != пустой2 ]] && cmp -s "$selected" "$invalid"; then exit 1; fi
+            if [[ $fault != пустой2 && $fault != пересечение ]] && cmp -s "$selected" "$invalid"; then exit 1; fi
             cp "$invalid" "$output/unchanged.raw"
             status=0
             "$output/vz" --проверить-arm64 "$output/$profile.Image" "$invalid" --запись > "$output/sub-$fault.out" 2> "$output/sub-$fault.err" || status=$?
@@ -1239,6 +1247,17 @@ for input in sums reversed; do
     grep -q 'диапазон-JSON' "$output/sub.err"
 done
 echo 'Сверены 4096 инструкций SUB, отклонены сложение и k − x'
+compile_graph sub-sector "$definition/сектор-поколения.fuma"
+for ((page=128; page+8<=2048; page+=16)); do printf '%d\n' "$((page-1))"; done > "$output/sectors.expected"
+for ((generation=1; generation<=120; generation++)); do printf '%d\n' "$generation"; done |
+    "$output/sub-sector/граф" "$definition/сектор-поколения.fuma" графы |
+    cmp - "$output/sectors.expected"
+for generation in 0 121; do
+    if printf '%d\n' "$generation" | "$output/sub-sector/граф" "$definition/сектор-поколения.fuma" граф > "$output/sector.out" 2> "$output/sector.err"; then exit 1; fi
+    test ! -s "$output/sector.out"
+    grep -q 'диапазон-JSON' "$output/sector.err"
+done
+echo 'Сверено размещение 120 поколений в пределах 2048 секторов'
 compile_graph sub-choice "$definition/восстановить-вычитание.fuma"
 for ((mask=0; mask<256; mask++)); do
     if ((mask & 4)); then result=21

@@ -561,7 +561,9 @@
 #else
 #ifdef FUMA_SUB_DISK
     // Последний байт записи отличает публикацию от оборванного префикса.
-    adr x19, .Lsector + 127 * 512
+    mov w8, #1
+    bl .LsubSector
+    mov x19, x0
 #ifdef FUMA_NO_REOPTIMIZE
     mov w23, #2
 #else
@@ -620,7 +622,6 @@
     mov x21, x0
     adrp x20, .Lcompact
     add x20, x20, :lo12:.Lcompact
-    adr x19, .Lsector + 127 * 512
 .LvalidateSub:
     // JSON не содержит нулевых байтов. Проверяем длину и дополнение.
     mov x9, #0
@@ -699,6 +700,32 @@
     cmp x16, x17
     b.hi 4b
     ret
+.LsubSector:
+    sub sp, sp, #32
+    str x30, [sp, #16]
+    bl .Lformat
+    adr x0, .LsectorPolicy
+    mov x1, #(.LsectorPolicyEnd - .LsectorPolicy)
+    bl .LrunGraph
+    mov x13, #3
+    bl .LparseDecision
+    ldr x30, [sp, #16]
+    add sp, sp, #32
+    // Заголовок и восемь секторов данных должны целиком попасть в окно.
+    cmp w0, #127
+    b.lo .LbadSubSector
+    cmp w0, #(FUMA_CYCLE_READ_BYTES / 512 - 9)
+    b.hi .LbadSubSector
+    add w9, w0, #1
+    tst w9, #7
+    b.ne .LbadSubSector
+    adr x9, .Lsector
+    add x0, x9, x0, lsl #9
+    ret
+.LbadSubSector:
+    mov w23, #8
+    bl .LsubDecision
+    b .Lfailure
 .LselectSub:
     // Бит 1 сообщает графу FUMA об отсутствии построителя поколения.
     ldrb w9, [x19, #511]
@@ -731,18 +758,24 @@
     ret
 5:  bl .LsubDecision
 #ifdef FUMA_SUB_CHILD
-    adr x9, .Lsector + 143 * 512
-    cmp x19, x9
+    adrp x9, .LsubCandidate
+    add x9, x9, :lo12:.LsubCandidate
+    cmp x20, x9
     b.eq .LchildReady
     // Новое поколение строим только от опубликованного родителя.
     cmp w0, #1
     b.eq .LrememberParent
+    mov w8, #2
+    bl .LsubSector
+    add x9, x19, #4096
+    cmp x0, x9
+    b.ls .LbadSubSector
+    mov x19, x0
     // Заголовок потомка хранит длину и CRC проверенного родителя.
     ldr x10, [x22, #4]
     str x10, [x22, #32]
     mov w10, #50
     strb w10, [x22, #3]
-    mov x19, x9
 #endif
 .LrememberParent:
     mov x0, x21
@@ -2562,6 +2595,8 @@
 #ifdef FUMA_SUB_DISK
 .balign 8
 .LchoiceMessage: .ascii "FUMA:CHOICE:020\n"
+.LsectorPolicy: .incbin FUMA_SUB_SECTOR
+.LsectorPolicyEnd:
 .LsubPolicy: .incbin FUMA_SUB_DECISION
 .LsubPolicyEnd:
 .LsubNext: .incbin FUMA_SUB_NEXT
