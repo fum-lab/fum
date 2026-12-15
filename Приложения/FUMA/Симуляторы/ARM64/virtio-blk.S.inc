@@ -710,6 +710,12 @@
 
 #ifdef FUMA_CYCLE_DIAGNOSTICS
 // Custom VirtIO подтверждает получение сообщения одним байтом.
+.LdispatchTx:
+#ifdef FUMA_AUTO_ADVANCE
+    ldr x16, .LtxNotify
+    cbnz x16, .LpublishTx
+#endif
+    b .LselectVirtioPCI
 .LsendReserve:
     adr x10, .LtxDesc
     adr x11, .LtxMessage
@@ -721,14 +727,43 @@
     strh w11, [x9, #0x1c]
     mov w12, #15
     strb w12, [x9, #0x14]
+#ifdef FUMA_AUTO_ADVANCE
+    adr x10, .LtxNotify
+    str x16, [x10]
+    adr x10, .LtxPreparing
+    ldr w11, [x10]
+    str wzr, [x10]
+    cbnz w11, .LtxConfigured
+.LpublishTx:
+    adrp x10, .LcodeL2
+    ldr x10, [x10, :lo12:.LcodeL2]
+    cbz x10, 8f
+    mrs x10, SCTLR_EL1
+    tst x10, #1
+    b.eq .Lfailure
+8:
+    adr x10, .LtxAvail
+    ldrh w13, [x10, #2]
+    add w13, w13, #1
+    dmb sy
+    strh w13, [x10, #2]
+#else
+    mov w13, #1
+#endif
     dsb sy
     strh wzr, [x16]
     adr x10, .LtxUsed
 1:  ldrh w12, [x10, #2]
-    cbz w12, 1b
-    dmb sy
-    cmp w12, #1
-    b.ne .Lfailure
+    cmp w12, w13
+    b.eq 2f
+    sub w11, w13, #1
+    cmp w12, w11
+    b.eq 1b
+    b .Lfailure
+2:  dmb sy
+    sub w13, w13, #1
+    and w13, w13, #3
+    add x10, x10, x13, lsl #3
     ldr w12, [x10, #4]
     cbnz w12, .Lfailure
     ldr w12, [x10, #8]
@@ -754,7 +789,11 @@
     .short 2, 0
     .zero 32
 .LtxAvail:
+#ifdef FUMA_AUTO_ADVANCE
+    .short 1, 0
+#else
     .short 1, 1
+#endif
     .zero 12
 .LtxUsed:
     .zero 40
@@ -762,6 +801,11 @@
     .ascii "FUMA:RESERVE:99\n"
 .LtxEnd:
 .LtxAck: .byte 0
+#ifdef FUMA_AUTO_ADVANCE
+    .balign 8
+.LtxNotify: .quad 0
+.LtxPreparing: .word 0
+#endif
     .balign 4
 #endif
 .LblockError:

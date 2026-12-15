@@ -43,7 +43,7 @@
     tbz x3, #0, .LactivateNormalRAM
     ret
 .LcreateMappings:
-    // Отдельная ветвь TTBR0 только для PCI notify очереди блока.
+    // Общая таблица L2 и отдельная страница notify на каждую очередь.
     adr x3, .LcycleIO
     ldr x3, [x3, #8]
     cbz x3, .Lfailure
@@ -58,16 +58,37 @@
     add x5, x5, :lo12:.LnotifyL2
     orr x6, x5, #3
     str x6, [x0, x4, lsl #3]
+    mov x8, #4096
+.LmapNotify:
     ubfx x4, x3, #21, #9
-    add x6, x6, #4096
+    ldr x6, [x5, x4, lsl #3]
+    cbnz x6, .Lfailure
+    add x6, x5, x8
+    orr x6, x6, #3
     str x6, [x5, x4, lsl #3]
-    add x5, x5, #4096
+    add x5, x5, x8
     ubfx x4, x3, #12, #9
     and x6, x3, #-4096
     mov x7, #0x407 // AF, AttrIndx 1 (Device-nGnRnE), EL1 RW.
     orr x6, x6, x7
     orr x6, x6, #0x60000000000000 // PXN и UXN.
     str x6, [x5, x4, lsl #3]
+#ifdef FUMA_CYCLE_DIAGNOSTICS
+    cmp x8, #4096
+    b.ne .LnotifyReady
+    ldr x6, .LtxNotify
+    cbz x6, .Lfailure
+    tst x6, #1
+    b.ne .Lfailure
+    eor x4, x6, x3
+    lsr x4, x4, #30
+    cbnz x4, .Lfailure
+    mov x3, x6
+    sub x5, x5, x8
+    add x8, x8, #4096
+    b .LmapNotify
+.LnotifyReady:
+#endif
     adrp x3, .LcodeL2
     add x3, x3, :lo12:.LcodeL2
     orr x4, x3, #3
@@ -254,6 +275,9 @@
 .LcodeL2: .space 4096
 .LcodeL3: .space 8192
 .LnotifyL2: .space 8192
+#ifdef FUMA_CYCLE_DIAGNOSTICS
+    .space 4096
+#endif
     .popsection
 #endif
 

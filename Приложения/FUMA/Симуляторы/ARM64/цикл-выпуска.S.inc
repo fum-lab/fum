@@ -274,6 +274,19 @@
     bl .LframeBankAllows
     cbz w0, .LbadBankGrant
 #endif
+#if defined(FUMA_AUTO_ADVANCE) && defined(FUMA_CYCLE_DIAGNOSTICS)
+    ldr x9, .LtxNotify
+    cbnz x9, .LtxReady
+    adr x9, .LtxPreparing
+    mov w6, #1
+    str w6, [x9]
+    stp x19, x30, [sp, #-16]!
+    adr x30, .Lfailure
+    b .LselectVirtioPCI
+.LtxConfigured:
+    ldp x19, x30, [sp], #16
+.LtxReady:
+#endif
     bl .LprepareEvaluator
 #ifdef FUMA_AUTO_ADVANCE
     // Среда задаёт начальную выдачу и предел делегирования на загрузку.
@@ -397,7 +410,7 @@
 #else
     bl .LrestoreConsoleIO
     mov x6, #1
-    b .LselectVirtioPCI
+    b .LdispatchTx
 #endif
 1:
 #else
@@ -2317,7 +2330,7 @@
     strb w10, [x9, #13]
     strb w11, [x9, #14]
     mov x6, #1
-    b .LselectVirtioPCI
+    b .LdispatchTx
 #else
     b .Lfailure
 #endif
@@ -2392,11 +2405,6 @@
     cbnz w0, .LdecisionPosition
     ldr w9, .LaskHistory
     cbz w9, .LdecisionDone
-    // До размещения кода и только при холодном старте. Диск остаётся под MMU.
-    mrs x10, SCTLR_EL1
-    adr x9, .LhistoryControl
-    str x10, [x9]
-    bl .LrestoreConsoleIO
     adr x9, .LaskHistory
     mov w10, #2
     str w10, [x9]
@@ -2406,20 +2414,13 @@
     stp x10, x11, [x9]
     mov x6, #1
     adr x30, .Lfailure
-    b .LselectVirtioPCI
+    b .LdispatchTx
 .balign 8
-.LhistoryControl: .quad 0
 .LhistoryMessage: .ascii "FUMA:HISTORY:02\n"
 .LaskHistory: .word 0
 .LhistoryReply:
-    ldr x10, .LhistoryControl
-    dsb sy
-    msr SCTLR_EL1, x10
-    isb
     adr x9, .LaskHistory
     str wzr, [x9]
-    adr x9, .LtxUsed
-    strh wzr, [x9, #2]
     cbz w12, .LdecisionDone
     cmp w12, #2
     b.ne .Lfailure
@@ -3291,7 +3292,7 @@
     adr x9, .LtxMessage
     stp x10, x11, [x9]
     mov x6, #1
-    b .LselectVirtioPCI
+    b .LdispatchTx
 #else
     b .Lstop
 #endif
@@ -4053,6 +4054,9 @@
     ret
 #endif
 .LrestoreConsoleIO:
+#ifdef FUMA_AUTO_ADVANCE
+    ret
+#endif
     adr x9, .LcycleIO
     ldp x27, x28, [x9]
     ldr x10, [x9, #16]
