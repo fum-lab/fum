@@ -473,7 +473,7 @@
 3:
 #endif
     // До выдачи адреса отвергаем недопустимую константу.
-    mov w8, #64
+    mov w8, #4096
     bl .LbuildSum
     bl .Ltranslate
     mov x2, #(.LerrorEnd - .LrangeError)
@@ -678,7 +678,7 @@
     mvn x11, x11
     cmp x3, x11
     b.ne .Lfailure
-    ubfx w11, w3, #10, #6
+    ubfx w11, w3, #10, #12
     cmp w11, w24
     b.ne .Lfailure
     bl .LinstallCode
@@ -696,7 +696,12 @@
 #endif
 .LnextVersion:
     bl .LselectGrant
+#ifdef FUMA_WIDE_SUM
+    add w9, w24, w24, lsl #6
+    cmp w21, w9
+#else
     cmp w21, w24
+#endif
     b.ne .Lfailure
     bl .LpublishVersion
     str x25, [sp, #-16]!
@@ -705,7 +710,11 @@
     mov w25, #256
     bl .Lcompare
     ldr x25, [sp], #16
+#ifdef FUMA_WIDE_SUM
+    mov w0, #65
+#else
     mov w0, #1
+#endif
     blr x20
     mov w21, w0
     add w24, w24, #1
@@ -716,20 +725,30 @@
 #endif
     cmp w24, #64
     b.lo .LnextVersion
+#ifdef FUMA_WIDE_SUM
+    mov w9, #4160
+    cmp w21, w9
+#else
     cmp w21, #64
+#endif
     b.ne .Lfailure
     // Обратный обход проверяет доступность старых версий.
 .LreplayVersion:
     sub x20, x20, #4096
     sub w24, w24, #1
+#ifdef FUMA_WIDE_SUM
+    add w21, w24, w24, lsl #6
+#else
+    mov w21, w24
+#endif
     mov w0, #17
     blr x20
-    add w9, w24, #17
+    add w9, w21, #17
     cmp w0, w9
     b.ne .Lfailure
     mov w0, #256
     blr x20
-    add w9, w24, #256
+    add w9, w21, #256
     cmp w0, w9
     b.ne .Lfailure
     cbnz w24, .LreplayVersion
@@ -1553,9 +1572,9 @@
     mov x23, x30
 #endif
 .LcheckCode:
-    // Разрешены только ADD W0,W0,#imm6 и RET.
+    // Разрешены только ADD W0,W0,#imm12 без сдвига и RET.
     mov x8, x3
-    bfc x8, #10, #6
+    bfc x8, #10, #12
     movz x9, #0x1100, lsl #16
     movk x9, #0x03c0, lsl #32
     movk x9, #0xd65f, lsl #48

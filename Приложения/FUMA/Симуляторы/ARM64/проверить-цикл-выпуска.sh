@@ -96,7 +96,7 @@ reference_copy() {
             gzip -cn < "$output/header" | tail -c8 | head -c4
         } | dd of="$chain" bs=512 seek="$((32+generation))" conv=notrunc 2>/dev/null
 }
-for expected in начало обрыв-начало обрыв-диск диск перенос-диск шаг-начало отказ1-начало отказ2-начало отказ4-начало отказ8-начало отказ16-начало отказ32-начало авто-начало группы-начало отказ-начало отказ-диск резерв-диск исправление-диск пропуск запрет глубина 10 11 расхождение; do
+for expected in начало обрыв-начало обрыв-диск диск перенос-диск шаг-начало отказ1-начало отказ2-начало отказ4-начало отказ8-начало отказ16-начало отказ32-начало авто-начало группы-начало отказ-начало отказ-диск резерв-диск исправление-диск пропуск запрет глубина сумма12 10 11 расхождение; do
     if [[ $expected == отказ-начало ]]; then
         sed 's/0,1,16,17/0,0,16,17/' "$slots" > "$output/занято.fuma"
         slots="$output/занято.fuma"
@@ -129,6 +129,9 @@ for expected in начало обрыв-начало обрыв-диск дис�
         if [[ $expected == отказ-диск ]]; then extra+=(-DFUMA_EXPECT_OCCUPIED); fi
         control=-DFUMA_CYCLE_EXPECTED=10
         extra+=(${diagnostic[@]+"${diagnostic[@]}"} -DFUMA_CYCLE_DISK -DFUMA_BLK_FLUSH_REQUIRED)
+    elif [[ $expected == сумма12 ]]; then
+        control=-DFUMA_CYCLE_EXPECTED=10
+        extra+=(-DFUMA_WIDE_SUM)
     elif [[ $expected == глубина ]]; then
         control=-DFUMA_CYCLE_EXPECTED=10
         extra+=(-DFUMA_GROUP_16)
@@ -741,7 +744,8 @@ for expected in начало обрыв-начало обрыв-диск дис�
         printf 'FUMA:VZ:PSCI:OFF\n' | cmp - "$output/$expected.out"
         echo 'Проверены заявки 63 и 67 страниц, отказ 64 из 63 и вложенное разделение на 31 и 32'
         echo 'Отклонены смещения −4096, 270336, 4294967296, 8, пропуск страницы и выходы в обе соседние области'
-    elif [[ $expected == 10 || $expected == глубина ]]; then
+    elif [[ $expected == 10 || $expected == глубина || $expected == сумма12 ]]; then
+        if [[ $expected == сумма12 ]]; then echo 'Цепочка ADD от 0 до 4095 с шагом 65'; fi
         if [[ $expected == глубина ]]; then echo "Проверка четырёх групп по 16 страниц"; fi
         [[ $status == 0 ]]
         printf 'FUMA:VZ:PSCI:OFF\n' | cmp - "$output/$expected.out"
@@ -765,15 +769,14 @@ sum_graph() {
 translate_sum() {
     "$output/выпустить-сумму-arm64/граф" "$repo/fuma/packages/обратная-связь/выпустить-сумму-arm64.fuma" пакет
 }
-for ((n=0; n<64; n++)); do
-    sum_graph "$n"
-    printf '\n'
-done | translate_sum > "$output/sums.actual"
-for ((n=0; n<64; n++)); do
-    printf '[0,%d,0,17,192,3,95,214]\n' "$((4*n))"
+for ((n=0; n<4096; n++)); do printf '%d\n' "$n"; done |
+    "$output/следующая-сумма/граф" "$repo/fuma/packages/обратная-связь/следующая-сумма.fuma" графы |
+    translate_sum > "$output/sums.actual"
+for ((n=0; n<4096; n++)); do
+    printf '[0,%d,%d,17,192,3,95,214]\n' "$(((n<<2)&255))" "$((n>>6))"
 done | cmp - "$output/sums.actual"
 sum_graph 1 | sed 's/граф-JSON.2/граф-JSON.3/' > "$output/wrong-schema.fuma"
 if translate_sum < "$output/wrong-schema.fuma" > "$output/wrong-schema.out" 2> "$output/wrong-schema.err"; then exit 1; fi
 [[ ! -s "$output/wrong-schema.out" ]]
 grep -q 'диапазон-JSON' "$output/wrong-schema.err"
-echo 'Сверены 64 полных графа суммы и инструкции ARM64, чужая схема отклонена'
+echo 'Сверены 4096 полных графов суммы и инструкции ARM64, чужая схема отклонена'

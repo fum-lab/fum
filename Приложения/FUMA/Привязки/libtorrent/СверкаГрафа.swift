@@ -82,6 +82,8 @@ do {
         }
         if параметры.count == 3 {
             switch параметры[2] {
+            case "графы":
+                print(ответ)
             case "граф":
                 FileHandle.standardOutput.write(Data(ответ.utf8))
             case "кадр":
