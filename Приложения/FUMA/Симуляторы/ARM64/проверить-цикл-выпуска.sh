@@ -621,6 +621,13 @@ for expected in начало обрыв-начало обрыв-диск дис�
         }
         step_fixture '["потребовать-диапазон",2,0,1]' > "$output/evaluation.fuma"
         step_fixture '["массив",["переменная","вход"],["переменная","вход"],["переменная","вход"]]' > "$output/capacity.fuma"
+        cp "$extended" "$output/auto3.raw"
+        dd if=/dev/zero of="$output/auto3.raw" bs=512 seek=175 count=9 conv=notrunc 2>/dev/null
+        fallback_rule="$definition/выбрать-резерв-шага.fuma"
+        compile_graph fallback "$fallback_rule"
+        printf '%s\n' '[28,0]' '[31,0]' '[27,0]' '[32,0]' '[29,1]' |
+            "$output/fallback/граф" "$fallback_rule" графы | cmp - <(printf '1\n1\n0\n0\n0\n')
+        plutil -extract шаги.0.аргументы.граф json -o "$output/fallback.fuma" "$fallback_rule"
         for fault in evaluation capacity wrong-op wrong-high wrong-inner equal oversize; do
             case "$fault" in
                 evaluation) code=30 ;;
@@ -642,7 +649,25 @@ for expected in начало обрыв-начало обрыв-диск дис�
                 printf 'FUMA:VZ:PSCI:OFF\n' | cmp - "$output/retry.out"
             done
             cmp "$extended" "$output/rejected-step.raw"
+            build_cycle_image резерв-шага "-DFUMA_SUB_EVOLVE=\"$optimizer\"" "-DFUMA_SUB_STEP=\"$output/$fault.fuma\"" \
+                "-DFUMA_SUB_FALLBACK=\"$substep\"" "-DFUMA_SUB_RETRY=\"$output/fallback.fuma\""
+            cp "$output/выбор-диск.raw" "$output/auto.raw"
+            for reference in "$selected" "$inherited" "$output/auto3.raw" "$extended" "$extended"; do
+                "$output/vz" --проверить-arm64 "$output/резерв-шага.Image" "$output/auto.raw" --запись > "$output/auto.out"
+                printf 'FUMA:VZ:PSCI:OFF\n' | cmp - "$output/auto.out"
+                cmp "$reference" "$output/auto.raw"
+            done
         done
+        build_cycle_image отказ-резерва "-DFUMA_SUB_EVOLVE=\"$optimizer\"" "-DFUMA_SUB_STEP=\"$output/oversize.fuma\"" \
+            "-DFUMA_SUB_FALLBACK=\"$output/evaluation.fuma\"" "-DFUMA_SUB_RETRY=\"$output/fallback.fuma\""
+        cp "$inherited" "$output/no-retry.raw"
+        "$output/vz" --проверить-arm64 "$output/отказ-резерва.Image" "$output/no-retry.raw" --запись > "$output/no-retry.out"
+        if (( ${#diagnostic[@]} )); then
+            printf 'FUMA:CHOICE:030\nFUMA:VZ:PSCI:OFF\n' | cmp - "$output/no-retry.out"
+        else
+            printf 'FUMA:VZ:PSCI:OFF\n' | cmp - "$output/no-retry.out"
+        fi
+        cmp "$inherited" "$output/no-retry.raw"
         for generation in 1 2; do
             if ((generation == 1)); then
                 cp "$output/legacy-sub.raw" "$chain"

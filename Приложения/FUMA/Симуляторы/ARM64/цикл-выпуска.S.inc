@@ -895,7 +895,12 @@
     cbnz w1, 7f
     adr x0, .LsubStep
     ldr x1, =(.LsubStepEnd - .LsubStep)
+#ifdef FUMA_SUB_FALLBACK
+    adr x9, .Lattempt
+    str xzr, [x9]
+#endif
 7:
+.LapplyStep:
     mov x2, x20
     mov x3, x21
     adrp x6, eval_buffer
@@ -958,6 +963,19 @@
     cmp w0, #1
     b.ne .LrejectReduction
 .LkeepSub:
+#ifdef FUMA_SUB_FALLBACK
+    // Проверяем временный граф до изменения родителя и заголовка.
+    stp x20, x21, [sp, #-32]!
+    stp x23, x28, [sp, #16]
+    mov x20, xzr
+    mov w21, wzr
+6:  bl .LpublishVersion
+    add w21, w21, #1
+    cmp w21, #4096
+    b.lo 6b
+    ldp x23, x28, [sp, #16]
+    ldp x20, x21, [sp], #32
+#endif
     mov x0, x25
     // До замены сохраняем последнего принятого родителя в буфере SUB1.
     adrp x9, .LcompactSize
@@ -1116,12 +1134,8 @@
     cbz x9, 1f
     cmp x9, #2
     b.hi .Lfailure
-#ifdef FUMA_CYCLE_DIAGNOSTICS
     add w0, w9, #29
-    b .LchoiceFault
-#else
-    b .Lstop
-#endif
+    b .LretryStep
 1:  cmp x0, #4096
     b.hi .Lfailure
     stp x0, x30, [sp, #-16]!
@@ -1143,8 +1157,33 @@
     b.ne .Lfailure
     ret
 .LrejectReduction:
-#ifdef FUMA_CYCLE_DIAGNOSTICS
     mov w0, #29
+.LretryStep:
+#ifdef FUMA_SUB_FALLBACK
+    adr x9, .LstepHeader
+    ldr w10, [x9, #4]
+    cbnz w10, 8f
+    adr x9, .Lattempt
+    ldr w8, [x9]
+    stp x0, x8, [sp, #-16]!
+    mov w12, w0
+    adr x0, .LretryRule
+    mov x1, #(.LretryRuleEnd - .LretryRule)
+    bl .LnumericPair
+    mov w9, w0
+    ldp x0, x8, [sp], #16
+    cbz w9, 8f
+    cmp w9, #1
+    b.ne .Lfailure
+    cbnz w8, .Lfailure
+    adr x10, .Lattempt
+    str w9, [x10]
+    adr x0, .Lfallback
+    ldr x1, =(.LfallbackEnd - .Lfallback)
+    b .LapplyStep
+8:
+#endif
+#ifdef FUMA_CYCLE_DIAGNOSTICS
     b .LchoiceFault
 #else
     b .Lstop
@@ -1391,6 +1430,15 @@
     adr x9, .LsubPending
     ldr x9, [x9]
     cbz x9, 1f
+#ifdef FUMA_SUB_FALLBACK
+    // SUB3 и далее уже проверены до копирования.
+    adr x9, .LsubRecord
+    ldr w9, [x9, #12]
+    cmp w9, #3
+    b.hs 1f
+    // Для SUB1 и SUB2 временного графа нет. x25 хранит его длину.
+    mov x25, xzr
+#endif
     mov x20, xzr
     mov w21, #0
 2:  bl .LpublishVersion
@@ -2878,7 +2926,20 @@
     mov w8, w21
     bl .LbuildSum
     mov x28, x3
+#ifdef FUMA_SUB_FALLBACK
+    cbnz x20, 1f
+    cbz x25, 1f
+    adrp x0, eval_buffer
+    add x0, x0, :lo12:eval_buffer
+    add x0, x0, #4096
+    mov x1, x25
+    sub x6, x0, #3584
+    bl .Levaluate
+    b 2f
+1:
+#endif
     bl .Ltranslate
+2:
     cmp x0, #512
     b.hi .Lfailure
     adrp x1, eval_buffer
@@ -2941,6 +3002,15 @@
 #endif
 #ifdef FUMA_SUB_STEP
 .LrejectSubStep:
+#ifdef FUMA_SUB_FALLBACK
+    cbnz x20, 8f
+    cbz x25, 8f
+    ldp x23, x28, [sp, #16]
+    ldp x20, x21, [sp], #32
+    mov w0, #28
+    b .LretryStep
+8:
+#endif
     adr x9, .LsubPending
     ldr x9, [x9]
     cbz x9, .Lfailure
@@ -3242,6 +3312,14 @@
 .section .rodata.cases, "a"
 #ifdef FUMA_SUB_EVOLVE
 #ifdef FUMA_SUB_STEP
+#ifdef FUMA_SUB_FALLBACK
+.balign 8
+.Lattempt: .quad 0
+.LretryRule: .incbin FUMA_SUB_RETRY
+.LretryRuleEnd:
+.Lfallback: .incbin FUMA_SUB_FALLBACK
+.LfallbackEnd:
+#endif
 .Ladmission: .incbin FUMA_SUB_ADMISSION
 .LadmissionEnd:
 .LsubStep: .incbin FUMA_SUB_STEP
