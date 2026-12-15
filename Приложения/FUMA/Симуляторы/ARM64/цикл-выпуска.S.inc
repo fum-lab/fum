@@ -2311,7 +2311,8 @@
 #endif
 #endif
 #ifdef FUMA_AUTO_ADVANCE
-    // Единственный слот отказа непосредственно перед выдачей BNK.
+    // История растёт от прежнего сектора 2046 вниз до 2040 перед BNK.
+    // Последняя полная запись SUB заканчивается не позднее 2039.
     ldr x9, .LlastPublished
     cbnz x9, .LdecisionDone
     ldr x9, .LparentLength
@@ -2320,31 +2321,53 @@
     cbnz w9, .LdecisionDone
     ldr x9, .LsubPending
     cbnz x9, .LdecisionDone
-    mov x0, #2046
+    mov x0, #2040
     adrp x1, eval_buffer
     add x1, x1, :lo12:eval_buffer
     add x1, x1, #40960
-    mov w2, #512
+    mov w2, #3584
     bl .LreadWindow
+    mov w19, #0
+    mov w20, #0
+.LscanDecisions:
+    add w19, w19, #1
     adrp x1, eval_buffer
     add x1, x1, :lo12:eval_buffer
     add x1, x1, #40960
+    add x1, x1, #3584
+    sub x1, x1, x19, lsl #9
     mov x9, #512
 1:  sub x9, x9, #8
     ldr x10, [x1, x9]
     cbnz x10, .LcheckDecision
     cbnz x9, 1b
-    adr x9, .LsaveDecision
-    mov w10, #1
-    str w10, [x9]
-    b .LdecisionDone
+    b .LnextDecision
 .LcheckDecision:
+    // Повреждённые записи занимают место. Пропуски не заполняем.
+    mov w20, w19
     adr x0, .LdecisionHeader
     mov x2, #512
     bl memcmp
-    cbnz w0, .LdecisionDone
+    cbnz w0, .LnextDecision
     mov x20, xzr
     b .LretryRestored
+.LnextDecision:
+    cmp w19, #7
+    b.lo .LscanDecisions
+    // Индекс 0 означает пустую историю или отказ в выдаче.
+    mov w12, w20
+    mov w8, #8
+    bl .LchooseBank
+    cbz w0, .LdecisionDone
+    add w20, w20, #1
+    cmp x0, x20
+    b.ne .Lfailure
+    cmp x0, #7
+    b.hi .Lfailure
+    mov w10, #2047
+    sub w10, w10, w0
+    adr x9, .LsaveDecision
+    str w10, [x9]
 .LdecisionDone:
 #endif
     // До выдачи адреса отвергаем недопустимую константу.
@@ -2885,7 +2908,7 @@
     cbz w10, .LdecisionSaved
     // Только после проверки и исполнения родителя. Запись завершается FLUSH.
     bl .LrestoreIO
-    mov x0, #2046
+    ldr w0, .LsaveDecision
     adr x1, .LdecisionHeader
     mov w2, #512
     bl .LpageWrite

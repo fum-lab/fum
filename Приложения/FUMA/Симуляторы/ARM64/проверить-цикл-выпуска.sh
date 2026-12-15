@@ -1226,20 +1226,40 @@ for expected in начало обрыв-начало обрыв-диск дис�
                 printf 'FUMA:%s:028\nFUMA:VZ:PSCI:OFF\n' "$replay_status" | cmp - "$output/$probe.out"
                 cmp "$output/restore-ref.raw" "$output/restore-check.raw"
             done
-            for mismatch in parent torn; do
+            for mismatch in parent torn gap last full; do
                 cp "$output/restore-ref.raw" "$output/mismatch.raw"
-                if [[ "$mismatch" == parent ]]; then
-                    dd if="$output/restore-ref.raw" of="$output/mismatch.raw" bs=512 skip=703 seek=2046 count=1 conv=notrunc 2>/dev/null
-                else
-                    printf '\000' | dd of="$output/mismatch.raw" bs=1 seek=$((2046*512+511)) conv=notrunc 2>/dev/null
-                fi
+                case "$mismatch" in
+                    parent|torn) next_slot=2045 ;;
+                    gap) next_slot=2043 ;;
+                    last) next_slot=2040 ;;
+                    full) next_slot=0 ;;
+                esac
+                dd if="$output/restore-ref.raw" of="$output/mismatch.raw" bs=512 skip=703 seek=2046 count=1 conv=notrunc 2>/dev/null
+                case "$mismatch" in
+                    torn)
+                        dd if="$output/restore-ref.raw" of="$output/mismatch.raw" bs=512 skip=719 seek=2046 count=1 conv=notrunc 2>/dev/null
+                        printf '\000' | dd of="$output/mismatch.raw" bs=1 seek=$((2046*512+511)) conv=notrunc 2>/dev/null ;;
+                    gap) printf X | dd of="$output/mismatch.raw" bs=512 seek=2044 conv=notrunc 2>/dev/null ;;
+                    last|full)
+                        for ((slot=2045; slot>=2040 && slot>next_slot; --slot)); do
+                            printf X | dd of="$output/mismatch.raw" bs=512 seek="$slot" conv=notrunc 2>/dev/null
+                        done ;;
+                esac
                 cp "$output/mismatch.raw" "$output/mismatch-ref.raw"
                 "$output/vz" --проверить-arm64 "$output/автономный.Image" "$output/mismatch.raw" --запись > "$output/mismatch.out"
                 printf 'FUMA:VZ:PSCI:OFF\n' | cmp - "$output/mismatch.out"
                 cmp "$output/mismatch-ref.raw" "$output/mismatch.raw"
-                "$output/vz" --проверить-arm64 "$output/проверка-восстановления.Image" "$output/mismatch.raw" --запись > "$output/mismatch.out"
-                printf 'FUMA:REPLAY:028\nFUMA:VZ:PSCI:OFF\n' | cmp - "$output/mismatch.out"
-                cmp "$output/mismatch-ref.raw" "$output/mismatch.raw"
+                if (( next_slot )); then
+                    dd if="$output/restore-ref.raw" of="$output/mismatch-ref.raw" bs=512 skip=719 seek="$next_slot" count=1 conv=notrunc 2>/dev/null
+                fi
+                for probe in проверка-восстановления автономный; do
+                    "$output/vz" --проверить-arm64 "$output/$probe.Image" "$output/mismatch.raw" --запись > "$output/mismatch.out"
+                    {
+                        if [[ "$probe" == проверка-восстановления || "$next_slot" != 0 ]]; then printf 'FUMA:REPLAY:028\n'; fi
+                        printf 'FUMA:VZ:PSCI:OFF\n'
+                    } | cmp - "$output/mismatch.out"
+                    cmp "$output/mismatch-ref.raw" "$output/mismatch.raw"
+                done
             done
         fi
         for variant in prefix builder source conflict; do
