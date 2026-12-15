@@ -352,6 +352,15 @@ for expected in начало обрыв-начало обрыв-диск дис�
         sed 's/"результат":\["переменная","результат"\]/"результат":["переменная","слева"]/' "$output/sub-3.json" > "$output/live.json"
         if cmp -s "$output/live.json" "$output/sub-3.json"; then exit 1; fi
         step_sub < "$output/live.json" | cmp - "$output/live.json"
+        # Дополнительная зависимость глубоко в выражении удерживает узел.
+        sed 's/\["переменная","форма"\]/["если",["переменная","слева"],["переменная","форма"],["ложь"]]/' "$output/sub-3.json" > "$output/nested.json"
+        if cmp -s "$output/nested.json" "$output/sub-3.json"; then exit 1; fi
+        step_sub < "$output/nested.json" | cmp - "$output/nested.json"
+        # Переименование независимого узла не мешает удалению.
+        for variant in sub-3 sub-4; do
+            sed 's/"верх"/"частное"/g' "$output/$variant.json" > "$output/renamed-$variant.json"
+        done
+        step_sub < "$output/renamed-sub-3.json" | cmp - "$output/renamed-sub-4.json"
         # Независимую область записи переносим перед x.
         for variant in inherited sub-3 sub-4; do
             sed -E 's/^(\{"переменные":\[)(.*)(\{"значение":\["область-записи",0,8\],"имя":"код"\},)/\1\3\2/' "$output/$variant.json" > "$output/moved-$variant.json"
