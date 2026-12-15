@@ -49,7 +49,8 @@ selector="$(dirname "$graph")/источник-кода.fuma"
 copy_graph="$(dirname "$graph")/следующая-копия.fuma"
 goal_graph="$(dirname "$graph")/цель-копирования.fuma"
 choice="$(dirname "$graph")/принять-выбор-сектора.fuma"
-for name in graph next recover slots permit split policy repair builder selector copy_graph goal_graph choice; do
+reserve="$(dirname "$graph")/резерв-выпуска.fuma"
+for name in graph next recover slots permit split policy repair builder selector copy_graph goal_graph choice reserve; do
     plutil -extract шаги.0.аргументы.граф json -o "$output/$name.fuma" "${!name}"
     printf -v "$name" '%s' "$output/$name.fuma"
 done
@@ -66,7 +67,7 @@ goal_size=$(wc -c < "$goal_graph" | tr -d ' ')
 cat "$copy_graph" "$goal_graph" > "$output/copy.seed"
 truncate -s 1536 "$output/copy.seed"
 seed_crc=$(gzip -cn < "$output/copy.seed" | tail -c8 | od -An -tu4 -N4 | tr -d '[:space:]')
-cat "$split" "$policy" "$repair" "$builder" "$selector" "$output/choice.bin" > "$output/delegation.page"
+cat "$split" "$policy" "$repair" "$builder" "$selector" "$output/choice.bin" "$reserve" > "$output/delegation.page"
 [[ $(wc -c < "$output/delegation.page") -lt 4096 ]]
 truncate -s 4095 "$output/delegation.page"
 cp "$output/delegation.page" "$output/deep.page"
@@ -108,7 +109,7 @@ for expected in начало обрыв-начало обрыв-диск дис�
     if [[ $expected == *диск || $expected == *начало ]]; then
         if [[ $expected == группы-начало ]]; then extra+=(-DFUMA_GROUP_16); fi
         extra+=("-DFUMA_SELECTOR_SIZE=$(wc -c < "$selector" | tr -d ' ')" "-DFUMA_BUILDER_SIZE=$(wc -c < "$builder" | tr -d ' ')" "-DFUMA_REPAIR_SIZE=$(wc -c < "$repair" | tr -d ' ')" "-DFUMA_DEEP_CRC=$deep_crc" "-DFUMA_POLICY_SIZE=$(wc -c < "$policy" | tr -d ' ')" "-DFUMA_SPLIT_SIZE=$(wc -c < "$split" | tr -d ' ')" "-DFUMA_PERMIT_SIZE=$(wc -c < "$permit" | tr -d ' ')" "-DFUMA_SLOT_SIZE=$(wc -c < "$slots" | tr -d ' ')" "-DFUMA_RECOVERY_SIZE=$(wc -c < "$recover" | tr -d ' ')" "-DFUMA_PROGRAM_CRC=$crc" "-DFUMA_TRANSLATOR_SIZE=$(wc -c < "$graph" | tr -d ' ')" "-DFUMA_NEXT_SIZE=$(wc -c < "$next" | tr -d ' ')")
-        if [[ $expected == *начало ]]; then extra+=("-DFUMA_PERMIT=\"$permit\"" "-DFUMA_CHOICE=\"$output/choice.bin\"" "-DFUMA_SELECTOR=\"$selector\"" "-DFUMA_BUILDER=\"$builder\"" "-DFUMA_REPAIR=\"$repair\"" "-DFUMA_SLOTS=\"$slots\"" -DFUMA_SEED_PROGRAM "-DFUMA_RECOVERY=\"$recover\""); fi
+        if [[ $expected == *начало ]]; then extra+=("-DFUMA_PERMIT=\"$permit\"" "-DFUMA_RESERVE=\"$reserve\"" "-DFUMA_CHOICE=\"$output/choice.bin\"" "-DFUMA_SELECTOR=\"$selector\"" "-DFUMA_BUILDER=\"$builder\"" "-DFUMA_REPAIR=\"$repair\"" "-DFUMA_SLOTS=\"$slots\"" -DFUMA_SEED_PROGRAM "-DFUMA_RECOVERY=\"$recover\""); fi
         if [[ $expected == обрыв-* ]]; then extra+=(-DFUMA_BREAK_AFTER_DATA); fi
         if [[ $expected == шаг-начало ]]; then extra+=(-DFUMA_TEST_STEP); fi
         if [[ $expected == отказ[0-9]*-начало ]]; then
@@ -116,7 +117,7 @@ for expected in начало обрыв-начало обрыв-диск дис�
             extra+=("-DFUMA_EXPECT_SEED_REJECTION=${reason%-начало}")
         fi
         if [[ $expected == авто-начало || $expected == шаг-начало || $expected == отказ[0-9]*-начало ]]; then extra+=("-DFUMA_AUTO_SEED=\"$output/copy.seed\""); fi
-        extra+=("-DFUMA_CHOICE_SIZE=$choice_size" "-DFUMA_CHOICE_CRC=$choice_crc")
+        extra+=("-DFUMA_RESERVE_SIZE=$(wc -c < "$reserve" | tr -d ' ')" "-DFUMA_CHOICE_SIZE=$choice_size" "-DFUMA_CHOICE_CRC=$choice_crc")
         extra+=("-DFUMA_GOAL_SIZE=$goal_size" "-DFUMA_COPY_SEED_CRC=$seed_crc")
         extra+=("-DFUMA_MIRROR_SIZE=$copy_size" "-DFUMA_MIRROR_CRC=$copy_crc")
         if [[ $expected == перенос-диск ]]; then extra+=(-DFUMA_TEST_LAST_CATALOG); fi
@@ -422,6 +423,7 @@ for expected in начало обрыв-начало обрыв-диск дис�
                 done
                 check_slot_program candidate 0 1 16 17
                 check_slot_program regression 0 1 16 16
+                check_slot_program reserve 18 19 112 99
                 check_slot_program choice 99 0 18 18
                 echo 'Интерпретатор и Swift сверены для двух программ и графа выбора'
                 cp "$output/resume-policy.raw" "$output/regression.raw"

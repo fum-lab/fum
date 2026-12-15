@@ -212,32 +212,39 @@
     .if FUMA_SLOT_SIZE > 256 || FUMA_CHOICE_SIZE > 256
     .error "Граф выбора не помещается в сектор"
     .endif
-    // Если запись оборвалась, сохраняем префикс в 18 и продолжаем в 19.
-    adr x9, .Lsector + 18 * 512
-    // Сектор завершён только после записи графа отбора во второй половине.
-    ldrb w10, [x9, #(255 + FUMA_CHOICE_SIZE)]
-    cbnz w10, 4f
-    ldrb w10, [x9]
-    cbnz w10, 6f
-    mov x10, #128
-    bl .LrequireBlank
-    b 5f
-6:  adr x10, .LpolicyBank
-    mov w11, #19
-    str w11, [x10]
-    add x9, x9, #512
+    // Граф получает число оборванных префиксов. Проверяем границы
+    // независимо по разметке диска до обращения к выбранному сектору.
+    mov w21, wzr
+.LreserveNext:
+    adrp x0, .Lreserve
+    add x0, x0, :lo12:.Lreserve
+    mov x1, #FUMA_RESERVE_SIZE
+    bl .LreserveDecision
+    cmp w21, #3
+    b.hs .Lfailure
+    add w9, w21, #18
+    mov w10, #112
+    cmp w21, #2
+    csel w9, w10, w9, eq
+    cmp w0, w9
+    b.ne .Lfailure
+    adr x10, .LpolicyBank
+    str w0, [x10]
+    adr x9, .Lsector
+    add x9, x9, x0, lsl #9
     ldrb w10, [x9, #(255 + FUMA_CHOICE_SIZE)]
     cbnz w10, 4f
     ldrb w10, [x9]
     cbz w10, 7f
-    mov w11, #112
-    adr x10, .LpolicyBank
-    str w11, [x10]
-    adr x9, .Lsector + 112 * 512
-    ldrb w10, [x9]
-    cbnz w10, 4f
+    add w21, w21, #1
+    b .LreserveNext
 7:  mov x10, #64
     bl .LrequireBlank
+    cbnz w21, 8f
+    mov x10, #64
+    bl .LrequireBlank
+    b 5f
+8:
     // До первой публикации программы второго поколения его журнал пуст.
     bl .LemptySecond
     b 5f
@@ -1212,13 +1219,17 @@
     ret
 // Вход — одна цифра в w21, ответ — целое от 0 до 99.
 .Ldecision:
-    str x30, [sp, #-16]!
+    mov w9, #1
+    b 1f
+.LreserveDecision:
+    mov w9, #2
+1:  stp x30, x9, [sp, #-32]!
     add w9, w21, #48
-    strb w9, [sp, #8]
-    add x2, sp, #8
+    strb w9, [sp, #16]
+    add x2, sp, #16
     mov x3, #1
     bl .LrunGraph
-    ldr x30, [sp], #16
+    ldp x30, x13, [sp], #32
     b .LparseDecision
 .LpendingCount: .word 0
 .balign 8
@@ -1724,7 +1735,7 @@
     ldr x30, [sp], #32
 .LparseDecision:
     sub x9, x0, #1
-    cmp x9, #1
+    cmp x9, x13
     b.hi .Lfailure
     adrp x9, eval_buffer
     add x9, x9, :lo12:eval_buffer
@@ -1807,6 +1818,7 @@
     .incbin FUMA_BUILDER
     .incbin FUMA_SELECTOR
     .incbin FUMA_CHOICE
+    .incbin FUMA_RESERVE
     .zero 8191 - (. - .Lseed)
 #ifdef FUMA_GROUP_16
     .byte 16
@@ -1834,6 +1846,7 @@
 .Lbuilder: .space FUMA_BUILDER_SIZE
 .Lselector: .space FUMA_SELECTOR_SIZE
 .Lchoice: .space 256
+.Lreserve: .space FUMA_RESERVE_SIZE
     .space 8191 - (. - .LprogramFrame)
 .LgroupSize: .space 1
 #else
