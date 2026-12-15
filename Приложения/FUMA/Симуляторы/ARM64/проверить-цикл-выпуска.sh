@@ -122,7 +122,19 @@ build_cycle_image() {
     source "$output/link.sh"
     mv "$image" "$output/$name.Image"
 }
-for expected in начало обрыв-начало обрыв-диск диск пауза-диск выбор-диск откат-диск перенос-диск шаг-начало отказ1-начало отказ2-начало отказ4-начало отказ8-начало отказ16-начало отказ32-начало авто-начало группы-начало отказ-начало отказ-диск резерв-диск исправление-диск пропуск запрет глубина сумма12 разность12 регрессия12 10 11 расхождение; do
+compile_graph() {
+    bash "$repo/Приложения/FUMA/Операторы/Лингвистика/Транслитерация-строки/скомпилировать.sh" \
+        "$output/modules/debug" "$output/$1" "$2" "$repo/Приложения/FUMA/Привязки/libtorrent/СверкаГрафа.swift"
+}
+definition="$repo/fuma/packages/обратная-связь"
+compile_graph specialize "$definition/вывести-вычитание-arm64.fuma"
+"$output/specialize/граф" "$definition/вывести-вычитание-arm64.fuma" граф < "$graph" > "$output/sub.json"
+sub_size=$(wc -c < "$output/sub.json" | tr -d ' ')
+[[ $sub_size -gt 1 && $sub_size -lt 4096 ]]
+cp "$output/sub.json" "$output/sub.page"
+truncate -s 4096 "$output/sub.page"
+sub_crc=$(gzip -cn < "$output/sub.page" | tail -c8 | od -An -tu4 -N4 | tr -d ' ')
+for expected in начало обрыв-начало обрыв-диск диск пауза-диск выбор-диск откат-диск разность-диск перенос-диск шаг-начало отказ1-начало отказ2-начало отказ4-начало отказ8-начало отказ16-начало отказ32-начало авто-начало группы-начало отказ-начало отказ-диск резерв-диск исправление-диск пропуск запрет глубина сумма12 разность12 регрессия12 10 11 расхождение; do
     if [[ $expected == отказ-начало ]]; then
         sed 's/0,1,16,17/0,0,16,17/' "$slots" > "$output/занято.fuma"
         slots="$output/занято.fuma"
@@ -136,6 +148,9 @@ for expected in начало обрыв-начало обрыв-диск дис�
     cycle_next="$next"
     control=-DFUMA_CYCLE_EXPECTED="$expected"
     if [[ $expected == *диск || $expected == *начало ]]; then
+        if [[ $expected == разность-диск ]]; then
+            extra+=(-DFUMA_SUB_DISK -DFUMA_SUBTRACT -DFUMA_WIDE_SUM "-DFUMA_OPTIMIZER=\"$subgraph\"" "-DFUMA_SUB_NEXT=\"$subnext\"" "-DFUMA_SUB_SIZE=$sub_size" "-DFUMA_SUB_CRC=$sub_crc")
+        fi
         if [[ $expected == пауза-диск || $expected == выбор-диск || $expected == откат-диск ]]; then
             selected_optimizer="$optimizer"
             selected_rule="$page_rule"
@@ -205,6 +220,38 @@ for expected in начало обрыв-начало обрыв-диск дис�
         extra+=("-DFUMA_PERMIT=\"$permit\"")
     fi
     build_cycle_image "$expected"
+    if [[ $expected == разность-диск ]]; then
+        selected="$output/$expected.raw"
+        cp "$output/выбор-диск.raw" "$selected"
+        cp "$selected" "$output/expected-sub.raw"
+        dd if="$output/sub.page" of="$output/expected-sub.raw" bs=512 seek=128 conv=notrunc 2>/dev/null
+        build_cycle_image восстановить-разность -DFUMA_NO_REOPTIMIZE
+        for profile in разность-диск восстановить-разность; do
+            "$output/vz" --проверить-arm64 "$output/$profile.Image" "$selected" --запись > "$output/$profile.out"
+            printf 'FUMA:VZ:PSCI:OFF\n' | cmp - "$output/$profile.out"
+            cmp "$output/expected-sub.raw" "$selected"
+        done
+        for fault in пустая код хвост; do
+            invalid="$output/sub-$fault.raw"
+            cp "$selected" "$invalid"
+            profile=восстановить-разность
+            case "$fault" in
+                пустая) cp "$output/выбор-диск.raw" "$invalid" ;;
+                код) printf '\001' | dd of="$invalid" bs=1 seek=$((128*512+1)) conv=notrunc 2>/dev/null ;;
+                хвост) profile=разность-диск
+                    printf '\001' | dd of="$invalid" bs=1 seek=$((136*512-1)) conv=notrunc 2>/dev/null ;;
+            esac
+            if cmp -s "$selected" "$invalid"; then exit 1; fi
+            cp "$invalid" "$output/unchanged.raw"
+            status=0
+            "$output/vz" --проверить-arm64 "$output/$profile.Image" "$invalid" --запись > "$output/sub-$fault.out" 2> "$output/sub-$fault.err" || status=$?
+            [[ $status == 4 && ! -s "$output/sub-$fault.out" ]]
+            printf 'FUMA:VZ:TIMEOUT\n' | cmp - "$output/sub-$fault.err"
+            cmp "$output/unchanged.raw" "$invalid"
+        done
+        echo 'Страница SUB записана и восстановлена без графа специализации'
+        continue
+    fi
     if [[ $expected == пауза-диск ]]; then
         cp "$output/full.raw" "$output/paused.raw"
         "$output/vz" --проверить-arm64 "$output/$expected.Image" "$output/paused.raw" --запись > "$output/paused.out"
@@ -898,10 +945,7 @@ for expected in начало обрыв-начало обрыв-диск дис�
 done
 
 # Полный граф суммы служит входом транслятора у обоих исполнителей.
-compile_graph() {
-    bash "$repo/Приложения/FUMA/Операторы/Лингвистика/Транслитерация-строки/скомпилировать.sh" \
-        "$output/modules/debug" "$output/$1" "$2" "$repo/Приложения/FUMA/Привязки/libtorrent/СверкаГрафа.swift"
-}
+
 for operator in следующая-сумма выпустить-сумму-arm64; do
     definition="$repo/fuma/packages/обратная-связь/$operator.fuma"
     compile_graph "$operator" "$definition"
@@ -1059,8 +1103,7 @@ for ((mask=0; mask<64; mask++)); do printf '%d\n' "$mask"; done |
 echo 'Сверены 64 сочетания признаков записи выбора транслятора'
 # Из того же графа ADD получаем транслятор x − k.
 compile_graph difference "$definition/следующая-разность.fuma"
-compile_graph specialize "$definition/вывести-вычитание-arm64.fuma"
-"$output/specialize/граф" "$definition/вывести-вычитание-arm64.fuma" граф < "$graph" > "$output/sub.json"
+
 plutil -replace шаги.0.аргументы.граф -json "$(cat "$output/sub.json")" -o "$output/sub.plist" "$definition/выпустить-сумму-arm64.fuma"
 plutil -convert json -o "$output/sub.fuma" "$output/sub.plist"
 compile_graph sub "$output/sub.fuma"

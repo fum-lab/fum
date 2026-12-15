@@ -556,6 +556,30 @@
     b.ls .LcheckPublication
     b .LrememberSize
 #else
+#ifdef FUMA_SUB_DISK
+    adr x19, .Lsector + 128 * 512
+    mov x10, #512
+    mov x9, x19
+1:  ldr x11, [x9], #8
+    cbnz x11, .LreadSub
+    subs x10, x10, #1
+    b.ne 1b
+#ifdef FUMA_NO_REOPTIMIZE
+    b .Lfailure
+#else
+    b .LbuildSub
+#endif
+.LreadSub:
+    adrp x0, .Lcompact
+    add x0, x0, :lo12:.Lcompact
+    mov x1, x19
+    mov x2, #4096
+    bl memcpy
+    mov x0, #FUMA_SUB_SIZE
+    b .LcheckGenerated
+.LbuildSub:
+#endif
+#ifndef FUMA_NO_REOPTIMIZE
     // Отдельный буфер сохраняет исходную программу и кандидата до конца опыта.
     adrp x0, .Loptimizer
     add x0, x0, :lo12:.Loptimizer
@@ -568,7 +592,20 @@
     mov x7, #(.LtranslatorEnd - .Ltranslator)
     bl .LevaluateSized
 #endif
+#endif
 .LcheckGenerated:
+#ifdef FUMA_SUB_DISK
+    cmp x0, #FUMA_SUB_SIZE
+    b.ne .Lfailure
+    adrp x0, .Lcompact
+    add x0, x0, :lo12:.Lcompact
+    mov w1, #4096
+    bl .Lcrc32Bytes
+    ldr w9, =FUMA_SUB_CRC
+    cmp w0, w9
+    b.ne .Lfailure
+    mov x0, #FUMA_SUB_SIZE
+#endif
     cmp x0, #1
     b.ls .Lfailure
     cmp x0, #(.LtranslatorEnd - .Ltranslator)
@@ -926,7 +963,7 @@
     add x20, x19, x9
     mov w21, wzr
     mov w24, wzr
-#if defined(FUMA_CYCLE_DISK) && !defined(FUMA_TRANSLATOR_RECORD)
+#if defined(FUMA_CYCLE_DISK) && !defined(FUMA_TRANSLATOR_RECORD) && !defined(FUMA_SUB_DISK)
     // Секторы заняты подряд. Проверяем весь свободный хвост.
     adr x10, .Lsector
     ldr x11, [x10]
@@ -1020,7 +1057,7 @@
     mov w21, w0
     add w24, w24, #1
     add x20, x20, #4096
-#if defined(FUMA_CYCLE_DISK) && !defined(FUMA_TRANSLATOR_RECORD)
+#if defined(FUMA_CYCLE_DISK) && !defined(FUMA_TRANSLATOR_RECORD) && !defined(FUMA_SUB_DISK)
     cmp w24, #32
     b.eq .LsaveCode
 #endif
@@ -1077,6 +1114,18 @@
     ldr x9, [x19]
     cmp x9, x22
     b.ne .Lfailure
+#ifdef FUMA_SUB_DISK
+    adr x9, .Lsector + 128 * 512
+    ldrb w9, [x9]
+    cbnz w9, .Lstop
+    bl .LrestoreIO
+    adrp x1, .Lcompact
+    add x1, x1, :lo12:.Lcompact
+    mov x0, #128
+    mov w2, #4096
+    bl .LpageWrite
+    b .Lstop
+#endif
 #ifdef FUMA_TRANSLATOR_RECORD
     adr x20, .Lsector + 113 * 512
     ldr w9, [x20, #8]
@@ -1910,9 +1959,14 @@
     sub sp, sp, #32
     str x30, [sp, #16]
     bl .Lformat
+#ifdef FUMA_SUB_DISK
+    adr x0, .LsubNext
+    mov x1, #(.LsubNextEnd - .LsubNext)
+#else
     adrp x0, .LnextSum
     add x0, x0, :lo12:.LnextSum
     mov x1, #(.LnextSumEnd - .LnextSum)
+#endif
     bl .LrunGraph
     ldr x30, [sp, #16]
     add sp, sp, #32
@@ -2269,7 +2323,11 @@
 .balign 8
 .LchoiceMessage: .ascii "FUMA:CHOICE:010\n"
 #endif
-#ifdef FUMA_OPTIMIZER
+#ifdef FUMA_SUB_DISK
+.LsubNext: .incbin FUMA_SUB_NEXT
+.LsubNextEnd:
+#endif
+#if defined(FUMA_OPTIMIZER) && !defined(FUMA_NO_REOPTIMIZE)
 .Loptimizer:
     .incbin FUMA_OPTIMIZER
 .LoptimizerEnd:
@@ -2351,7 +2409,7 @@
 #if defined(FUMA_OPTIMIZER) || defined(FUMA_TRANSLATOR_RECORD)
 .Lrejected: .space 8
 .LcompactSize: .space 8
-#ifdef FUMA_TRANSLATOR_RECORD
+#if defined(FUMA_TRANSLATOR_RECORD) || defined(FUMA_SUB_DISK)
     .if FUMA_TRANSLATOR_SIZE > 4096
     .error "Граф транслятора превышает страницу"
     .endif
