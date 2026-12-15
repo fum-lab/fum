@@ -967,6 +967,7 @@ for expected in начало обрыв-начало обрыв-диск дис�
         build_cycle_image автономный "${advance_flags[@]}"
         build_cycle_image отказ-кадра -DFUMA_TEST_PAGE_BANK "${advance_flags[@]}"
         build_cycle_image занятая-область -DFUMA_TEST_BANK_OWNER "${advance_flags[@]}"
+        build_cycle_image защита-кода -DFUMA_TEST_SEALED_STORE "${advance_flags[@]}"
         cp "$output/branch.raw" "$output/compiler.raw"
         cp "$output/branch-reference.raw" "$output/compiler-reference.raw"
         make_transform_page "$output/result-rule.fuma" "$output/result.page" TRF3
@@ -1121,7 +1122,7 @@ for expected in начало обрыв-начало обрыв-диск дис�
             for disk in extend extend-reference; do
                 printf 'BNK21%s' "$limit" | dd of="$output/$disk.raw" bs=512 seek=2047 conv=notrunc 2>/dev/null
             done
-            "$output/vz" --проверить-arm64 "$output/автономный.Image" "$output/extend.raw" --запись > "$output/extend-$limit.out"
+            "$output/vz" --проверить-arm64 "$output/защита-кода.Image" "$output/extend.raw" --запись > "$output/extend-$limit.out"
             printf 'FUMA:VZ:PSCI:OFF\n' | cmp - "$output/extend-$limit.out"
             cmp "$output/extend-reference.raw" "$output/extend.raw"
         }

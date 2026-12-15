@@ -2622,6 +2622,92 @@
     bl .LplacePacked
     cbnz x0, .Lfailure
 #endif
+#ifdef FUMA_AUTO_ADVANCE
+    // Обратный обход допускается только после закрытия записи во все три страницы.
+    adrp x9, image_end
+    add x9, x9, :lo12:image_end
+    and x11, x9, #-2097152
+    sub x11, x19, x11
+    adrp x12, .LcodeL3
+    add x12, x12, :lo12:.LcodeL3
+    add x12, x12, x11, lsr #9
+    add x10, x19, #FUMA_VERSION_BYTES
+    mov x13, x19
+.LsealPage:
+    ldr x14, [x12]
+    orr x15, x13, #0x700
+    orr x15, x15, #3
+    cmp x14, x15
+    b.ne .LbadBankGrant
+    orr x14, x14, #0x80 // AP=10, только чтение EL1.
+    str x14, [x12], #8
+    add x13, x13, #4096
+    cmp x13, x10
+    b.lo .LsealPage
+    dsb ishst
+    tlbi vmalle1is
+    dsb ish
+    isb
+.LverifySealed:
+    at s1e1r, x9
+    isb
+    mrs x11, PAR_EL1
+    tbnz x11, #0, .LbadBankGrant
+    at s1e1w, x9
+    isb
+    mrs x11, PAR_EL1
+    and w11, w11, #127
+    cmp w11, #31 // F=1, FST=0b001111 (permission fault, L3).
+    b.ne .LbadBankGrant
+    add x9, x9, #4096
+    cmp x9, x10
+    b.lo .LverifySealed
+#ifdef FUMA_TEST_SEALED_STORE
+    // Отдельный образ проверяет настоящую запись в первую страницу
+    // и после повторного включения MMU на следующем поколении.
+    mrs x12, VBAR_EL1
+    adr x13, .LsealVectors
+    msr VBAR_EL1, x13
+    isb
+    adrp x13, image_end
+    add x13, x13, :lo12:image_end
+    ldr x14, [x13]
+.LforbiddenStore:
+    str xzr, [x13]
+    b .Lfailure
+    .balign 2048
+.LsealVectors:
+    .rept 16
+    b .LsealException
+    .space 124
+    .endr
+.LsealException:
+    mrs x15, ELR_EL1
+    adr x16, .LforbiddenStore
+    cmp x15, x16
+    b.ne .Lfailure
+    mrs x15, FAR_EL1
+    cmp x15, x13
+    b.ne .Lfailure
+    mrs x15, ESR_EL1
+    lsr x16, x15, #26
+    and w16, w16, #63
+    cmp w16, #0x25
+    b.ne .Lfailure
+    and w15, w15, #127
+    cmp w15, #0x4f // Запись, отказ в доступе L3.
+    b.ne .Lfailure
+    adr x15, .LsealReturned
+    msr ELR_EL1, x15
+    eret
+.LsealReturned:
+    msr VBAR_EL1, x12
+    isb
+    ldr x15, [x13]
+    cmp x15, x14
+    b.ne .Lfailure
+#endif
+#endif
 .LreplayVersion:
 #ifdef FUMA_SUB_DIRECT
     sub x20, x20, #8

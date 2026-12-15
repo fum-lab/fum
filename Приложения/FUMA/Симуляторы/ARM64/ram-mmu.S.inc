@@ -35,7 +35,47 @@
 #ifdef FUMA_VZ_GRAPH_RECORD
     orr x2, x2, #0x40000000000000 // UXN для исходного блока RAM.
 #endif
+#ifdef FUMA_AUTO_ADVANCE
+    // Не восстанавливаем права старых страниц при повторном входе в MMU.
+    ldr x3, [x0, x1, lsl #3]
+    cbnz x3, .LactivateNormalRAM
+    adrp x3, .LcodeL2
+    add x3, x3, :lo12:.LcodeL2
+    orr x4, x3, #3
+    str x4, [x0, x1, lsl #3]
+    mov x4, xzr
+1:  str x2, [x3, x4, lsl #3]
+    add x2, x2, #512, lsl #12
+    add x4, x4, #1
+    cmp x4, #512
+    b.lo 1b
+    // Резерв может пересекать границу блока 2 МиБ.
+    adrp x4, image_end
+    add x4, x4, :lo12:image_end
+    add x5, x4, #(3 * FUMA_CODE_BANKS), lsl #12
+    sub x5, x5, #1
+    eor x6, x5, x4
+    lsr x6, x6, #30
+    cbnz x6, .Lfailure
+    and x4, x4, #-2097152
+    adrp x6, .LcodeL3
+    add x6, x6, :lo12:.LcodeL3
+2:  ubfx x7, x4, #21, #9
+    orr x8, x6, #3
+    str x8, [x3, x7, lsl #3]
+    orr x7, x4, #0x700
+    orr x7, x7, #3
+    mov x8, #512
+3:  str x7, [x6], #8
+    add x7, x7, #4096
+    subs x8, x8, #1
+    b.ne 3b
+    add x4, x4, #512, lsl #12
+    cmp x4, x5
+    b.ls 2b
+#else
     str x2, [x0, x1, lsl #3]
+#endif
 #ifdef FUMA_VZ_GRAPH_RECORD
     mov x4, #(record_code_va >> 30)
     cmp x1, x4
@@ -166,6 +206,13 @@
     .balign 4096, 0
 .LramTable:
     .space 4096, 0
+#ifdef FUMA_AUTO_ADVANCE
+    .pushsection .bss.probe, "aw", %nobits
+    .balign 4096
+.LcodeL2: .space 4096
+.LcodeL3: .space 8192
+    .popsection
+#endif
 
 #ifdef FUMA_VZ_PAGE_PROBE
     .ltorg
