@@ -338,8 +338,20 @@ for ((i=0;i<8;i++)); do
     check_decision input восстановить-ввод "$data" "${expected[i]}" '    %s,\n' >> "$table"
 done
 echo ']' >> "$table"
+cycle_flags=()
+if [[ -n ${FUMA_CYCLE_DIR:-} ]]; then
+    cycle="$FUMA_CYCLE_DIR"
+    resources="$app/Contents/Resources"
+    cp "$cycle/правила-диска.Image" "$resources/Цикл.Image"
+    cp "$cycle/meter-start.raw" "$resources/Цикл.raw"
+    for disk in meter-start meter-six next-reference; do
+        [[ $(wc -c < "$cycle/$disk.raw") -eq 1048576 ]]
+        shasum -a 256 "$cycle/$disk.raw" | cut -d ' ' -f1
+    done > "$resources/Цикл.sha256"
+    cycle_flags=(-D FUMA_CYCLE_DIAGNOSTICS -D FUMA_APP_CYCLE "$dir/ЦиклВыпуска.swift")
+fi
 xcrun swiftc -O -parse-as-library -swift-version 6 -strict-concurrency=complete -warnings-as-errors \
-    -D FUMA_MEDIA_WINDOW "${contract[@]}" "$table" "$arm/../VZ/Машина.swift" "$dir/КомпозицияMetal.swift" "$dir/ДискРедактора.swift" "$dir/ВидеоFUMOS.swift" -o "$app/Contents/MacOS/FUMA"
+    ${cycle_flags[@]+"${cycle_flags[@]}"} -D FUMA_MEDIA_WINDOW "${contract[@]}" "$table" "$arm/../VZ/Машина.swift" "$dir/КомпозицияMetal.swift" "$dir/ДискРедактора.swift" "$dir/ВидеоFUMOS.swift" -o "$app/Contents/MacOS/FUMA"
 plutil -create xml1 "$app/Contents/Info.plist"
 plutil -insert CFBundleExecutable -string FUMA "$app/Contents/Info.plist"
 plutil -insert CFBundleName -string FUMA "$app/Contents/Info.plist"
@@ -358,6 +370,20 @@ if [[ -n ${FUMA_CODEX_EXECUTABLE:-} || -n ${FUMA_CODEX_CATALOG:-} ]]; then
 fi
 codesign --force --sign - --entitlements "$arm/../vz.plist" "$app"
 codesign --verify --strict "$app"
+if [[ -n ${FUMA_CYCLE_DIR:-} ]]; then
+    for expected in meter-six next-reference next-reference; do
+        "$app/Contents/MacOS/FUMA" --проверить-цикл "$stage/цикл"
+        cmp "$stage/цикл/цикл.raw" "$cycle/$expected.raw"
+    done
+    mkdir "$stage/отказ"
+    cp "$cycle/meter-start.raw" "$stage/отказ/цикл.raw"
+    printf X | dd of="$stage/отказ/цикл.raw" bs=1 seek=0 conv=notrunc 2>/dev/null
+    cp "$stage/отказ/цикл.raw" "$stage/отказ-эталон.raw"
+    if "$app/Contents/MacOS/FUMA" --проверить-цикл "$stage/отказ" > "$stage/отказ.out" 2> "$stage/отказ.err"; then exit 1; fi
+    grep -q '^FUMA:CYCLE:ERROR диск$' "$stage/отказ.err"
+    [[ ! -s "$stage/отказ.out" ]]
+    cmp "$stage/отказ-эталон.raw" "$stage/отказ/цикл.raw"
+fi
 if [[ ${FUMA_CHECK_SNAPSHOTS:-0} == 1 ]]; then
     mkdir "$stage/snapshots"
     cp "$app/Contents/Resources/seed.raw" "$stage/snapshots/live.raw"

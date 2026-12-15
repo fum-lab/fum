@@ -62,6 +62,21 @@ final class ВидеоFUMOS: NSObject, NSApplicationDelegate, NSWindowDelegate {
     private var машина: VZVirtualMachine?
 
     static func main() {
+        #if FUMA_APP_CYCLE
+        if CommandLine.arguments.dropFirst().first == "--проверить-цикл" {
+            guard CommandLine.arguments.count == 3, CommandLine.arguments[2].hasPrefix("/") else { exit(2) }
+            Task { @MainActor in
+                do {
+                    try await ЦиклВыпуска.шаг(каталог: URL(fileURLWithPath: CommandLine.arguments[2]))
+                    exit(0)
+                } catch {
+                    FileHandle.standardError.write(Data("FUMA:CYCLE:ERROR \(error)\n".utf8))
+                    exit(1)
+                }
+            }
+            dispatchMain()
+        }
+        #endif
         if let id = Bundle.main.bundleIdentifier,
            let другое = NSRunningApplication.runningApplications(withBundleIdentifier: id).first(where: {
                $0.processIdentifier != ProcessInfo.processInfo.processIdentifier && !$0.isTerminated
@@ -224,6 +239,16 @@ final class ВидеоFUMOS: NSObject, NSApplicationDelegate, NSWindowDelegate {
         try await гость.start()
         новое.makeKeyAndOrderFront(nil)
         NSApp.activate()
+        #if FUMA_APP_CYCLE
+        Task {
+            do {
+                let каталог = URL.applicationSupportDirectory.appendingPathComponent("FUMA/ЦиклВыпуска")
+                try await ЦиклВыпуска.шаг(каталог: каталог)
+            } catch {
+                NSLog("FUMA: ошибка цикла выпуска %@", String(describing: error))
+            }
+        }
+        #endif
     }
 
     func applicationWillTerminate(_ notification: Notification) {

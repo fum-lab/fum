@@ -224,9 +224,10 @@
 - [x] [Использовать исправленный SUB6 для выпуска SUB7 после перезапуска](../../../../Журнал/sohranyatj-adresnoye-prostranstvo-fumos-na-ssd-20261214/отчёт.md#следующий-цикл-после-исправления) на одном диске Apple VM.
 - [x] [Измерить три загрузки SUB6 и SUB7](../../../../Журнал/sohranyatj-adresnoye-prostranstvo-fumos-na-ssd-20261214/отчёт.md#расходы-трёх-загрузок) по банкам кода, VirtIO, времени и RSS процесса запуска.
 - [ ] Сравнить время, адреса, резидентную память, операции SSD и размер внешней части.
+- [x] [Проверить SUB6 и SUB7 в подписанной FUMA.app без окна](../../../../Журнал/sohranyatj-adresnoye-prostranstvo-fumos-na-ssd-20261214/отчёт.md#цикл-в-подписанной-fumaapp) на отдельном диске.
 - [ ] Использовать внутренний цикл в основной FUMA.app с сохранением Git-памяти FUM.
 
 <!-- FUM-MD-RECENCY:BEGIN -->
-<!-- last-content-edit: 2026-12-15 14:58:05 MSK -->
-<!-- content-sha256: sha256:4d36421b279651ba8d3a1c32ef66aadc21ee475f61770983973c6284d862a50f -->
+<!-- last-content-edit: 2026-12-15 15:01:16 MSK -->
+<!-- content-sha256: sha256:54442d9b17de87ab0043898b338dd2c1ede0a848c7985be82dbaa0a93819b4da -->
 <!-- FUM-MD-RECENCY:END -->
