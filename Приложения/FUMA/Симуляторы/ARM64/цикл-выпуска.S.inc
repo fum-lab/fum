@@ -876,21 +876,33 @@
     bl .LvalidateDestination
     cmp w0, #4
     b.ne .Lfailure
+#ifdef FUMA_SUBTRACT
+    mov w0, #7
+#else
     mov w0, #3
+#endif
     blr x19
     cmp w0, #5
     b.ne .Lfailure
     mov w21, w0
     add x20, x19, #4096
     bl .LpublishVersion
+#ifdef FUMA_SUBTRACT
+    mov w0, #15
+#else
     mov w0, w21
+#endif
     blr x20
     cmp w0, #FUMA_CYCLE_EXPECTED
     b.ne .Lfailure
     ldr x9, [x19]
     cmp x9, x22
     b.ne .Lfailure
+#ifdef FUMA_SUBTRACT
+    mov w0, #11
+#else
     mov w0, #7
+#endif
     blr x19
     cmp w0, #9
     b.ne .Lfailure
@@ -984,13 +996,23 @@
     b.ne .Lfailure
 #endif
     str x25, [sp, #-16]!
+#ifdef FUMA_SUBTRACT
+    mov w25, #4096
+    bl .Lcompare
+    mov w25, #8192
+#else
     mov w25, #17
     bl .Lcompare
     mov w25, #256
+#endif
     bl .Lcompare
     ldr x25, [sp], #16
 #ifdef FUMA_WIDE_SUM
     mov w0, #65
+#ifdef FUMA_SUBTRACT
+    // (2k + 65) − k задаёт следующий операнд без переполнения.
+    add w0, w0, w21, lsl #1
+#endif
 #else
     mov w0, #1
 #endif
@@ -1020,6 +1042,17 @@
 #else
     mov w21, w24
 #endif
+#ifdef FUMA_SUBTRACT
+    mov w0, #4096
+    blr x20
+    add w9, w0, w21
+    cmp w9, #4096
+    b.ne .Lfailure
+    mov w0, #8192
+    blr x20
+    add w9, w0, w21
+    cmp w9, #8192
+#else
     mov w0, #17
     blr x20
     add w9, w21, #17
@@ -1029,6 +1062,7 @@
     blr x20
     add w9, w21, #256
     cmp w0, w9
+#endif
     b.ne .Lfailure
     cbnz w24, .LreplayVersion
 #if defined(FUMA_OPTIMIZER) || defined(FUMA_TRANSLATOR_RECORD)
@@ -1967,10 +2001,14 @@
     b .LpublishVersion
 1:
 #endif
-    // Разрешены только ADD W0,W0,#imm12 без сдвига и RET.
+    // Профиль разрешает ровно одну операцию W0,W0,#imm12 без сдвига и RET.
     mov x8, x3
     bfc x8, #10, #12
+#ifdef FUMA_SUBTRACT
+    movz x9, #0x5100, lsl #16
+#else
     movz x9, #0x1100, lsl #16
+#endif
     movk x9, #0x03c0, lsl #32
     movk x9, #0xd65f, lsl #48
     cmp x8, x9

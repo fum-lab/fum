@@ -59,7 +59,9 @@ copy_graph="$(dirname "$graph")/следующая-копия.fuma"
 goal_graph="$(dirname "$graph")/цель-копирования.fuma"
 choice="$(dirname "$graph")/принять-выбор-сектора.fuma"
 reserve="$(dirname "$graph")/резерв-выпуска.fuma"
-for name in graph derive_rule page_check choice_check optimizer next recover slots permit split policy repair builder selector copy_graph goal_graph choice reserve; do
+subgraph="$(dirname "$graph")/вывести-вычитание-arm64.fuma"
+subnext="$(dirname "$graph")/следующая-разность.fuma"
+for name in graph subgraph subnext derive_rule page_check choice_check optimizer next recover slots permit split policy repair builder selector copy_graph goal_graph choice reserve; do
     plutil -extract шаги.0.аргументы.граф json -o "$output/$name.fuma" "${!name}"
     printf -v "$name" '%s' "$output/$name.fuma"
 done
@@ -120,7 +122,7 @@ build_cycle_image() {
     source "$output/link.sh"
     mv "$image" "$output/$name.Image"
 }
-for expected in начало обрыв-начало обрыв-диск диск пауза-диск выбор-диск откат-диск перенос-диск шаг-начало отказ1-начало отказ2-начало отказ4-начало отказ8-начало отказ16-начало отказ32-начало авто-начало группы-начало отказ-начало отказ-диск резерв-диск исправление-диск пропуск запрет глубина сумма12 регрессия12 10 11 расхождение; do
+for expected in начало обрыв-начало обрыв-диск диск пауза-диск выбор-диск откат-диск перенос-диск шаг-начало отказ1-начало отказ2-начало отказ4-начало отказ8-начало отказ16-начало отказ32-начало авто-начало группы-начало отказ-начало отказ-диск резерв-диск исправление-диск пропуск запрет глубина сумма12 разность12 регрессия12 10 11 расхождение; do
     if [[ $expected == отказ-начало ]]; then
         sed 's/0,1,16,17/0,0,16,17/' "$slots" > "$output/занято.fuma"
         slots="$output/занято.fuma"
@@ -131,6 +133,7 @@ for expected in начало обрыв-начало обрыв-диск дис�
         crc=$(cat "$output/program.page" "$output/delegation.page" | gzip -cn | tail -c 8 | od -An -tu4 -N4 | tr -d '[:space:]')
     fi
     extra=()
+    cycle_next="$next"
     control=-DFUMA_CYCLE_EXPECTED="$expected"
     if [[ $expected == *диск || $expected == *начало ]]; then
         if [[ $expected == пауза-диск || $expected == выбор-диск || $expected == откат-диск ]]; then
@@ -168,6 +171,10 @@ for expected in начало обрыв-начало обрыв-диск дис�
         if [[ $expected == отказ-диск ]]; then extra+=(-DFUMA_EXPECT_OCCUPIED); fi
         control=-DFUMA_CYCLE_EXPECTED=10
         extra+=(${diagnostic[@]+"${diagnostic[@]}"} -DFUMA_CYCLE_DISK -DFUMA_BLK_FLUSH_REQUIRED)
+    elif [[ $expected == разность12 ]]; then
+        control=-DFUMA_CYCLE_EXPECTED=10
+        cycle_next="$subnext"
+        extra+=(-DFUMA_WIDE_SUM -DFUMA_SUBTRACT "-DFUMA_OPTIMIZER=\"$subgraph\"")
     elif [[ $expected == регрессия12 ]]; then
         control=-DFUMA_CYCLE_EXPECTED=10
         extra+=(-DFUMA_WIDE_SUM -DFUMA_EXPECT_REJECTION "-DFUMA_OPTIMIZER=\"$output/bad-mask.fuma\"")
@@ -190,7 +197,7 @@ for expected in начало обрыв-начало обрыв-диск дис�
     fi
     # Восстанавливающий образ собирается без путей к графам.
     if [[ $expected != *диск ]]; then
-        extra+=("-DFUMA_POLICY=\"$policy\"" "-DFUMA_SPLIT=\"$split\"" "-DFUMA_CYCLE_GRAPH=\"$graph\"" "-DFUMA_NEXT_SUM=\"$next\"")
+        extra+=("-DFUMA_POLICY=\"$policy\"" "-DFUMA_SPLIT=\"$split\"" "-DFUMA_CYCLE_GRAPH=\"$graph\"" "-DFUMA_NEXT_SUM=\"$cycle_next\"")
     fi
     if [[ $expected == запрет ]]; then
         extra+=("-DFUMA_PERMIT=\"$output/veto.fuma\"")
@@ -873,11 +880,15 @@ for expected in начало обрыв-начало обрыв-диск дис�
         printf 'FUMA:VZ:PSCI:OFF\n' | cmp - "$output/$expected.out"
         echo 'Проверены заявки 63 и 67 страниц, отказ 64 из 63 и вложенное разделение на 31 и 32'
         echo 'Отклонены смещения −4096, 270336, 4294967296, 8, пропуск страницы и выходы в обе соседние области'
-    elif [[ $expected == 10 || $expected == глубина || $expected == регрессия12 || $expected == сумма12 ]]; then
+    elif [[ $expected == 10 || $expected == глубина || $expected == регрессия12 || $expected == разность12 || $expected == сумма12 ]]; then
         if [[ $expected == сумма12 ]]; then echo 'Сокращённый в госте транслятор, цепочка ADD от 0 до 4095 с шагом 65'; fi
         if [[ $expected == глубина ]]; then echo "Проверка четырёх групп по 16 страниц"; fi
         [[ $status == 0 ]]
         printf 'FUMA:VZ:PSCI:OFF\n' | cmp - "$output/$expected.out"
+        if [[ $expected == разность12 ]]; then
+            echo "SUB A(7)=5, B(15)=10, A(11)=9, 64 версии, 128 сравнений и 128 повторных вызовов"
+            continue
+        fi
         echo 'A(3)=5, B(5)=10, A(7)=9, 64 версии, 128 сравнений с FUMA, 128 повторных вызовов'
     else
         [[ $status == 4 && ! -s "$output/$expected.out" ]]
@@ -1046,3 +1057,30 @@ for ((mask=0; mask<64; mask++)); do printf '%d\n' "$mask"; done |
     "$output/check-choice/граф" "$definition/проверить-выбор-транслятора.fuma" графы |
     cmp - <(printf '%s\n' 0 11 12 11 13 11 12 11 14 11 12 11 13 11 12 11 15 11 12 11 13 11 12 11 14 11 12 11 13 11 12 11 16 11 12 11 13 11 12 11 14 11 12 11 13 11 12 11 15 11 12 11 13 11 12 11 14 11 12 11 13 11 12 11)
 echo 'Сверены 64 сочетания признаков записи выбора транслятора'
+# Из того же графа ADD получаем транслятор x − k.
+compile_graph difference "$definition/следующая-разность.fuma"
+compile_graph specialize "$definition/вывести-вычитание-arm64.fuma"
+"$output/specialize/граф" "$definition/вывести-вычитание-arm64.fuma" граф < "$graph" > "$output/sub.json"
+plutil -replace шаги.0.аргументы.граф -json "$(cat "$output/sub.json")" -o "$output/sub.plist" "$definition/выпустить-сумму-arm64.fuma"
+plutil -convert json -o "$output/sub.fuma" "$output/sub.plist"
+compile_graph sub "$output/sub.fuma"
+translate_difference() {
+    "$output/sub/граф" "$output/sub.fuma" пакет
+}
+for ((n=0; n<4096; n++)); do printf '%d\n' "$n"; done |
+    "$output/difference/граф" "$definition/следующая-разность.fuma" графы |
+    tee "$output/differences.graphs" | translate_difference > "$output/sub.actual"
+for ((n=0; n<4096; n++)); do
+    printf '[0,%d,%d,81,192,3,95,214]\n' "$(((n<<2)&255))" "$((n>>6))"
+done | cmp - "$output/sub.actual"
+for input in sums reversed; do
+    head -1 "$output/$input.graphs" > "$output/invalid-sub"
+    if [[ $input == reversed ]]; then
+        sed 's/сложить/вычесть/' "$output/invalid-sub" > "$output/invalid-sub.tmp"
+        mv "$output/invalid-sub.tmp" "$output/invalid-sub"
+    fi
+    if translate_difference < "$output/invalid-sub" > "$output/sub.out" 2> "$output/sub.err"; then exit 1; fi
+    [[ ! -s "$output/sub.out" ]]
+    grep -q 'диапазон-JSON' "$output/sub.err"
+done
+echo 'Сверены 4096 инструкций SUB, отклонены сложение и k − x'
