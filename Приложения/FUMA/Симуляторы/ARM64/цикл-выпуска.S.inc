@@ -646,8 +646,15 @@
     // Старые страницы хранят CRC специализированного оптимизатора.
     ldr w12, =FUMA_LEGACY_OPTIMIZER_CRC
     ldr w13, =FUMA_LEGACY_RULE_CRC
+    // CRC графа вывода v1 с проверкой v3 из 12dd39784.
+#ifdef FUMA_EXPECT_REJECTION
+    ldr w14, =4178934513
+#else
+    ldr w14, =3091475736
+#endif
     cmp w9, w21
     ccmp w9, w13, #4, ne
+    ccmp w9, w14, #4, ne
     ccmp w9, w12, #4, ne
     cset w11, ne
     orr w22, w22, w11, lsl #2

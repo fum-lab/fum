@@ -1014,6 +1014,16 @@ check_derivation "$(sed 's/,64]/,32]/' "$graph")" 0
 check_derivation "$(sed 's/,0,4095]/,-1,4095]/' "$graph")" 0
 check_derivation "$wrong_source" 0
 check_derivation "$accepted" 0
+for anchor in x верх поле; do
+    shifted=$(sed "s/{\"имя\":\"$anchor\"/$other,{\"имя\":\"$anchor\"/" "$graph")
+    [[ "$shifted" != "$original" ]]
+    check_derivation "$shifted" "$expected_rule"
+done
+for duplicate in аргумент верх поле; do
+    changed=$(printf '%s' "$shifted" | sed "s/\"имя\":\"n\"/\"имя\":\"$duplicate\"/")
+    [[ "$changed" != "$shifted" ]]
+    check_derivation "$changed" 0
+done
 printf '.LderiveGraph: .incbin "%s"\n' "$derive_rule" >> "$records"
 printf '.LreplacementGraph: .incbin "%s"\n' "$page_check" >> "$records"
 extra=()
