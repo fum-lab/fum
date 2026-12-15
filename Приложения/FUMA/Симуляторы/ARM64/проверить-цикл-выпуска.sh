@@ -952,7 +952,14 @@ for expected in начало обрыв-начало обрыв-диск дис�
         plutil -extract шаги.0.аргументы.граф json -o "$output/route.fuma" "$route"
         release_flags=("-DFUMA_RESULT_RULE=\"$output/route.fuma\"" "-DFUMA_BRANCH_COST=\"$output/cost.fuma\"" "$fold_flag" "${branch_flags[@]}")
         build_cycle_image выпуск5 "${release_flags[@]}"
-        build_cycle_image автономный -DFUMA_AUTO_ADVANCE "${release_flags[@]}"
+        bank="$definition/следующая-область-кода.fuma"
+        compile_graph bank "$bank"
+        printf '%s\n' '[0,1]' '[0,2]' '[1,2]' '[2,6]' '[4,6]' '[5,6]' '[6,6]' '[-1,6]' |
+            "$output/bank/граф" "$bank" графы | cmp - <(printf '0\n1\n0\n3\n5\n0\n0\n0\n')
+        plutil -extract шаги.0.аргументы.граф json -o "$output/bank.fuma" "$bank"
+        advance_flags=(-DFUMA_AUTO_ADVANCE "-DFUMA_BANK_RULE=\"$output/bank.fuma\"" "${release_flags[@]}")
+        build_cycle_image автономный "${advance_flags[@]}"
+        build_cycle_image одна-область -DFUMA_CODE_BANKS=1 "${advance_flags[@]}"
         cp "$output/branch.raw" "$output/compiler.raw"
         cp "$output/branch-reference.raw" "$output/compiler-reference.raw"
         make_transform_page "$output/result-rule.fuma" "$output/result.page" TRF3
@@ -1102,7 +1109,7 @@ for expected in начало обрыв-начало обрыв-диск дис�
                 sector=${slot%%:*}
                 dd if="$output/generate6-reference.raw" of="$output/continuous-reference.raw" bs=512 skip="$sector" seek="$sector" count="${slot#*:}" conv=notrunc 2>/dev/null
             done
-            "$output/vz" --проверить-arm64 "$output/выпуск5.Image" "$output/continuous.raw" --запись > "$output/continuous-$phase.out"
+            "$output/vz" --проверить-arm64 "$output/одна-область.Image" "$output/continuous.raw" --запись > "$output/continuous-$phase.out"
             printf 'FUMA:VZ:PSCI:OFF\n' | cmp - "$output/continuous-$phase.out"
             cmp "$output/continuous-reference.raw" "$output/continuous.raw"
         done

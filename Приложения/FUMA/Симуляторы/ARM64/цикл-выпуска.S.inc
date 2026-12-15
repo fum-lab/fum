@@ -8,6 +8,12 @@
 #if !defined(FUMA_RESULT_RULE) || !defined(FUMA_SUB_DIRECT) || defined(FUMA_SEED_PROGRAM)
 #error "Для продолжения нужны готовый диск, прямой выпуск и выбор правила"
 #endif
+#ifndef FUMA_CODE_BANKS
+#define FUMA_CODE_BANKS 6
+#endif
+#if FUMA_CODE_BANKS < 1 || FUMA_CODE_BANKS > 6
+#error "Недопустимое число областей кода"
+#endif
 .LresumeCycle:
 #endif
     // Секторы 8–15 и 24–31 уже пришли в составе первого запроса VirtIO.
@@ -2580,6 +2586,27 @@
 #else
     cbz x9, .Lstop
 #endif
+#ifdef FUMA_AUTO_ADVANCE
+    // До отключения MMU граф получает номер области и ресурс среды.
+    ldr w12, .LcodeBank
+    mov w10, #12288
+    udiv w12, w12, w10
+    mov w8, #FUMA_CODE_BANKS
+    adr x0, .LbankRule
+    ldr x1, =(.LbankRuleEnd - .LbankRule)
+    bl .LnumericPair
+    cbz w0, 1f
+    mov w10, #FUMA_CODE_BANKS
+    cmp w0, w10
+    b.hs .Lfailure
+    mov w10, #12288
+    mul w0, w0, w10
+    ldr w10, .LcodeBank
+    cmp w0, w10
+    b.ls .Lfailure
+1:  adr x9, .LnextBank
+    str w0, [x9]
+#endif
     bl .LrestoreIO
 #ifdef FUMA_RESULT_RULE
     adr x9, .LsubPending
@@ -2724,10 +2751,8 @@
     b.ls .Lfailure
     str x10, [x11]
     adr x11, .LcodeBank
-    ldr w12, [x11]
-    cmp w12, #15, lsl #12
-    b.hs .Lfailure
-    add w12, w12, #3, lsl #12
+    ldr w12, .LnextBank
+    cbz w12, .Lstop
     str w12, [x11]
     stp xzr, xzr, [x9]
     adr x9, .LbranchOffset
@@ -2772,6 +2797,10 @@
 .LlastPublished: .quad 0
 .LexpectedRead: .word 1
 .LcodeBank: .word 0
+.LnextBank: .word 0
+.LbankRule: .incbin FUMA_BANK_RULE
+.LbankRuleEnd:
+.balign 4
 #endif
 #ifdef FUMA_SUB_IO
 .LreportSubIO:
@@ -4417,7 +4446,7 @@
 #endif
 .LversionsEnd:
 #ifdef FUMA_AUTO_ADVANCE
-    .space 5 * (.LversionsEnd - .LversionA)
+    .space (FUMA_CODE_BANKS - 1) * (.LversionsEnd - .LversionA)
 #endif
 #if defined(FUMA_SUB_PACKED) && !defined(FUMA_SUB_DIRECT)
 .LpackedCode: .space 4096
