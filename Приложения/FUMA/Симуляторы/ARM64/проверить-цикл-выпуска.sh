@@ -306,6 +306,34 @@ for expected in начало обрыв-начало обрыв-диск дис�
             printf 'FUMA:VZ:PSCI:OFF\n' | cmp - "$output/sub-resume.out"
             cmp "$selected" "$partial"
         done
+        extended="$output/extended.raw"
+        cp "$inherited" "$extended"
+        cp "$output/inherited.json" "$output/next-sub.json"
+        previous=143
+        for binding in слева аргумент; do
+            sector=$((previous+16))
+            sed "s/\"$binding\"/\"v$sector\"/g" "$output/next-sub.json" > "$output/shorter.json"
+            test "$(wc -c < "$output/shorter.json")" -lt "$(wc -c < "$output/next-sub.json")"
+            mv "$output/shorter.json" "$output/next-sub.json"
+            cp "$output/next-sub.json" "$output/next.page"
+            truncate -s 4096 "$output/next.page"
+            {
+                printf SUBN
+                gzip -cn < "$output/next-sub.json" | tail -c4
+                gzip -cn < "$output/next.page" | tail -c8 | head -c4
+                printf "\\$(printf '%03o' "$(((sector-111)/16))")\000\000\000"
+                dd if="$extended" bs=512 skip=3 count=1 2>/dev/null | head -c16
+                dd if="$extended" bs=512 skip="$previous" count=1 2>/dev/null | head -c12 | tail -c8
+                dd if=/dev/zero bs=471 count=1 2>/dev/null
+                printf '\245'
+                cat "$output/next.page"
+            } | dd of="$extended" bs=512 seek="$sector" conv=notrunc 2>/dev/null
+            previous=$sector
+        done
+        cp "$extended" "$chain"
+        "$output/vz" --проверить-arm64 "$output/цикл-разности.Image" "$chain" --запись > "$output/chain-4.out"
+        printf 'FUMA:VZ:PSCI:OFF\n' | cmp - "$output/chain-4.out"
+        cmp "$extended" "$chain"
         for generation in 1 2; do
             if ((generation == 1)); then
                 cp "$output/legacy-sub.raw" "$chain"
@@ -324,13 +352,19 @@ for expected in начало обрыв-начало обрыв-диск дис�
         build_cycle_image вне-окна -UFUMA_SUB_SECTOR "-DFUMA_SUB_SECTOR=\"$output/outside.fuma\""
         sed 's/,112,/,120,/;s/,16,/,8,/' "$subsector" > "$output/overlap.fuma"
         build_cycle_image пересечение -DFUMA_NO_REOPTIMIZE "-DFUMA_SUB_EVOLVE=\"$optimizer\"" -UFUMA_SUB_SECTOR "-DFUMA_SUB_SECTOR=\"$output/overlap.fuma\""
-        for fault in пустая код хвост длина префикс метка корень родитель потомок метка2 пустой2 окно пересечение; do
+        for fault in пустая код хвост длина префикс метка корень родитель потомок метка2 пустой2 окно пересечение четвёртая обрыв4 номер4; do
             invalid="$output/sub-$fault.raw"
             cp "$selected" "$invalid"
             profile=восстановить-разность
             case "$fault" in
                 метка2) code=21; profile=улучшить-разность
                     printf '\001' | dd of="$invalid" bs=1 seek=$((144*512-1)) conv=notrunc 2>/dev/null ;;
+                обрыв4) code=22; profile=цикл-разности; cp "$extended" "$invalid"
+                    dd if=/dev/zero of="$invalid" bs=512 count=1 seek=175 conv=notrunc 2>/dev/null ;;
+                номер4) code=26; profile=цикл-разности; cp "$extended" "$invalid"
+                    printf '\003' | dd of="$invalid" bs=1 seek=$((175*512+12)) conv=notrunc 2>/dev/null ;;
+                четвёртая) code=25; profile=цикл-разности; cp "$extended" "$invalid"
+                    printf '\001' | dd of="$invalid" bs=1 seek=$((176*512+1)) conv=notrunc 2>/dev/null ;;
                 пересечение) code=23; profile=пересечение ;;
                 окно) code=23; profile=вне-окна; cp "$output/выбор-диск.raw" "$invalid" ;;
                 пустой2) code=22; profile=наследовать-разность ;;

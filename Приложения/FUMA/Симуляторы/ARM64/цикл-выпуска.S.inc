@@ -702,23 +702,27 @@
     ret
 .LsubSector:
     sub sp, sp, #32
-    str x30, [sp, #16]
+    stp x8, x30, [sp, #16]
     bl .Lformat
     adr x0, .LsectorPolicy
     mov x1, #(.LsectorPolicyEnd - .LsectorPolicy)
     bl .LrunGraph
     mov x13, #3
     bl .LparseDecision
-    ldr x30, [sp, #16]
+    ldp x8, x30, [sp, #16]
     add sp, sp, #32
     // Заголовок и восемь секторов данных должны целиком попасть в окно.
     cmp w0, #127
     b.lo .LbadSubSector
-    cmp w0, #(FUMA_CYCLE_READ_BYTES / 512 - 9)
-    b.hi .LbadSubSector
     add w9, w0, #1
     tst w9, #7
     b.ne .LbadSubSector
+#ifdef FUMA_SUB_CHILD
+    cmp w8, #2
+    b.hi .LstreamSector
+#endif
+    cmp w0, #(FUMA_CYCLE_READ_BYTES / 512 - 9)
+    b.hi .LbadSubSector
     adr x9, .Lsector
     add x0, x9, x0, lsl #9
     ret
@@ -765,12 +769,16 @@
     // Новое поколение строим только от опубликованного родителя.
     cmp w0, #1
     b.eq .LrememberParent
-    mov w8, #2
+    mov x24, #2
+    mov w8, w24
     bl .LsubSector
     add x9, x19, #4096
     cmp x0, x9
     b.ls .LbadSubSector
     mov x19, x0
+    adr x9, .Lsector
+    sub x26, x19, x9
+    lsr x26, x26, #9
     // Заголовок потомка хранит длину и CRC проверенного родителя.
     ldr x10, [x22, #4]
     str x10, [x22, #32]
@@ -828,6 +836,61 @@
 .LchildReady:
     adrp x9, .LsubCandidateSize
     str x21, [x9, :lo12:.LsubCandidateSize]
+    cmp w0, #1
+    b.eq .LnewChoice
+    cmp x24, #120
+    b.hs .LnewChoice
+    add x24, x24, #1
+    mov w8, w24
+    bl .LsubSector
+    // Только полностью пустая запись завершает цепочку.
+    mov x9, #4608
+1:  sub x9, x9, #8
+    ldr x10, [x19, x9]
+    cbnz x10, 2f
+    cbnz x9, 1b
+    b .LnewChoice
+2:  mov w23, #2
+    bl .LselectSub
+    ldr x10, [x22, #4]
+    str x10, [x22, #32]
+    mov w10, #78
+    strb w10, [x22, #3]
+    str w24, [x22, #12]
+    b .LloadChild
+
+.LstreamSector:
+    cmp w0, #(2048 - 9)
+    b.hi .LbadSubSector
+    add x9, x26, #8
+    cmp x0, x9
+    b.ls .LbadSubSector
+    mov x26, x0
+    // Повторно используем окно SUB2. Устройства доступны при выключенной MMU.
+    mov x14, x30
+    mrs x15, SCTLR_EL1
+    bl .LrestoreIO
+    adr x10, .Lrequest
+    str x26, [x10, #8]
+    adr x10, .Ldesc
+    str x19, [x10, #16]
+    mov w11, #4608
+    str w11, [x10, #24]
+    adr x10, .LrequestStatus
+    mov w11, #255
+    strb w11, [x10]
+    adr x10, .Lavail
+    ldrh w12, [x10, #2]
+    add w12, w12, #1
+    mov w13, #4609
+    mov x9, x27
+    mov x16, x28
+    bl .LsubmitBlock
+    dsb sy
+    msr SCTLR_EL1, x15
+    isb
+    cbnz w0, .Lfailure
+    ret x14
 #endif
 #ifdef FUMA_TRANSLATOR_RECORD
 .LcheckPublication:
