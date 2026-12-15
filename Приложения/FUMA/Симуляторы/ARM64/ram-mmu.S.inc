@@ -73,6 +73,19 @@
     add x4, x4, #512, lsl #12
     cmp x4, x5
     b.ls 2b
+    // Свободные страницы выпуска недоступны для исполнения EL1 и EL0.
+    adrp x4, image_end
+    add x4, x4, :lo12:image_end
+    ubfx x5, x4, #12, #9
+    adrp x6, .LcodeL3
+    add x6, x6, :lo12:.LcodeL3
+    add x6, x6, x5, lsl #3
+    mov x5, #(3 * FUMA_CODE_BANKS)
+4:  ldr x7, [x6]
+    orr x7, x7, #0x60000000000000
+    str x7, [x6], #8
+    subs x5, x5, #1
+    b.ne 4b
 #else
     str x2, [x0, x1, lsl #3]
 #endif

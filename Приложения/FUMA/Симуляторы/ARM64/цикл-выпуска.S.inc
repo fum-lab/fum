@@ -2626,28 +2626,7 @@
     // Обратный обход допускается только после закрытия записи во все три страницы.
     adrp x9, image_end
     add x9, x9, :lo12:image_end
-    and x11, x9, #-2097152
-    sub x11, x19, x11
-    adrp x12, .LcodeL3
-    add x12, x12, :lo12:.LcodeL3
-    add x12, x12, x11, lsr #9
     add x10, x19, #FUMA_VERSION_BYTES
-    mov x13, x19
-.LsealPage:
-    ldr x14, [x12]
-    orr x15, x13, #0x700
-    orr x15, x15, #3
-    cmp x14, x15
-    b.ne .LbadBankGrant
-    orr x14, x14, #0x80 // AP=10, только чтение EL1.
-    str x14, [x12], #8
-    add x13, x13, #4096
-    cmp x13, x10
-    b.lo .LsealPage
-    dsb ishst
-    tlbi vmalle1is
-    dsb ish
-    isb
 .LverifySealed:
     at s1e1r, x9
     isb
@@ -2682,6 +2661,23 @@
     .space 124
     .endr
 .LsealException:
+    mrs x15, ESR_EL1
+    ubfx x16, x15, #26, #6
+    cmp x16, #0x21
+    b.ne .LcheckStoreFault
+    and w15, w15, #63
+    cmp w15, #15
+    b.ne .Lfailure
+    mrs x15, ELR_EL1
+    cmp x15, x20
+    b.ne .Lfailure
+    mrs x15, FAR_EL1
+    cmp x15, x20
+    b.ne .Lfailure
+    adr x15, .LexecuteDenied
+    msr ELR_EL1, x15
+    eret
+.LcheckStoreFault:
     mrs x15, ELR_EL1
     adr x16, .LforbiddenStore
     cmp x15, x16
@@ -4243,6 +4239,36 @@
     b .Lstop
 #endif
     cbnz w0, .Lfailure
+#ifdef FUMA_AUTO_ADVANCE
+    // Повторно открываем только незавершённую страницу последовательности.
+    and x13, x20, #-4096
+    adrp x9, image_end
+    add x9, x9, :lo12:image_end
+    and x9, x9, #-2097152
+    sub x9, x13, x9
+    adrp x17, .LcodeL3
+    add x17, x17, :lo12:.LcodeL3
+    add x17, x17, x9, lsr #9
+    orr x14, x13, #0x700
+    orr x14, x14, #3
+    orr x14, x14, #0x60000000000000
+    ldr x15, [x17]
+    tst x20, #4095
+    b.ne .LappendPacked
+    cmp x15, x14
+    b.ne .LbadBankGrant
+    b .LemitWritable
+.LappendPacked:
+    add x9, x19, #8192
+    cmp x13, x9
+    b.ne .LbadBankGrant
+    bic x9, x14, #0x20000000000000
+    orr x9, x9, #0x80
+    cmp x15, x9
+    b.ne .LbadBankGrant
+    bl .LchangeCodeAccess
+.LemitWritable:
+#endif
     str x3, [x20]
 #ifdef FUMA_SUB_MEMORY
     adr x9, .LmemoryReport
@@ -4255,7 +4281,38 @@
     ic ivau, x20
     dsb ish
     isb
+#ifdef FUMA_TEST_SEALED_STORE
+    mrs x12, VBAR_EL1
+    adr x13, .LsealVectors
+    msr VBAR_EL1, x13
+    isb
+    blr x20
+    b .LbadBankGrant
+.LexecuteDenied:
+    msr VBAR_EL1, x12
+    isb
+#endif
+#ifdef FUMA_AUTO_ADVANCE
+    ldr x14, [x17]
+    bic x14, x14, #0x20000000000000
+    orr x14, x14, #0x80
+    bl .LchangeCodeAccess
+#endif
     ret x23
+#ifdef FUMA_AUTO_ADVANCE
+.LchangeCodeAccess:
+    // Сначала снимаем прежнее отображение, затем устанавливаем новое.
+    str xzr, [x17]
+    dsb ishst
+    lsr x9, x20, #12
+    tlbi vaae1is, x9
+    dsb ish
+    isb
+    str x14, [x17]
+    dsb ishst
+    isb
+    ret
+#endif
 
 // w0 возвращает причину отказа, x20 и код в x3 сохраняются.
 .LvalidateDestination:
