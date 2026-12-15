@@ -1,4 +1,22 @@
 import Metal
+import os
+
+// VirtIO не ждёт свободного drawable. Подтверждение отменяет ещё не отправленный кадр.
+final class ОчередьЧерновика: Sendable {
+    private let поколение = OSAllocatedUnfairLock(initialState: UInt64(0))
+
+    func подтвердить() {
+        поколение.withLock { $0 &+= 1 }
+    }
+
+    func передать(_ кадр: @escaping @MainActor @Sendable (() -> Bool) -> Void) {
+        let номер = поколение.withLock { $0 &+= 1; return $0 }
+        DispatchQueue.main.async { [поколение] in
+            let актуален = { поколение.withLock { $0 == номер } }
+            if актуален() { кадр(актуален) }
+        }
+    }
+}
 
 enum КомпозицияMetal {
     static func создать(_ gpu: MTLDevice) async throws -> MTLComputePipelineState {

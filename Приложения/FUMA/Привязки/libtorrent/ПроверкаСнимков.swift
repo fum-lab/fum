@@ -24,6 +24,23 @@ struct ПроверкаСнимков {
             exit(1)
         }
     }
+    static func проверитьОтменуКадра() async throws {
+        let очередь = ОчередьЧерновика()
+        var показано = [Int]()
+        очередь.передать { _ in показано.append(1) }
+        очередь.подтвердить()
+        очередь.передать { _ in показано.append(2) }
+        await withCheckedContinuation { конец in
+            очередь.передать { актуален in
+                if актуален() { показано.append(3) }
+                очередь.подтвердить()
+                if актуален() { показано.append(4) }
+                конец.resume()
+            }
+        }
+        guard показано == [3] else { throw Сбой.повтор }
+        print("Metal — отмена до обработки, замена и отмена при подготовке кадра")
+    }
     static func проверитьДиагностику() throws {
         for размер in [512, 511] {
             do {
@@ -664,6 +681,7 @@ struct ПроверкаСнимков {
         var начало = 0.0
         var подтверждение = 0.0
         let показ = OSAllocatedUnfairLock(initialState: [Int: Double]())
+        nonisolated let показан = DispatchSemaphore(value: 0)
 
         init() async throws {
             guard NSApplication.shared.activationPolicy() == .accessory || NSApplication.shared.setActivationPolicy(.accessory),
@@ -691,7 +709,7 @@ struct ПроверкаСнимков {
             try await Task.sleep(for: .milliseconds(150))
         }
 
-        func кадр(_ текст: Data, проба: Bool) {
+        func кадр(_ текст: Data, проба: Bool, актуален: () -> Bool = { true }) {
             guard подтверждение == 0 else { return }
             let номер = проба ? 1 : основа == nil ? 0 : 2
             if номер == 1 { начало = CACurrentMediaTime() }
@@ -702,9 +720,11 @@ struct ПроверкаСнимков {
             else { return }
             КомпозицияMetal.наложить(код, конвейер, фон, маска, полотно.texture, сохранено: проба ? основа : nil)
             if номер == 0 { основа = маска }
-            полотно.addPresentedHandler { [показ] кадр in
+            guard актуален() else { return }
+            полотно.addPresentedHandler { [показ, показан] кадр in
                 let момент = кадр.presentedTime
                 показ.withLock { $0[номер] = момент }
+                if номер == 1 && момент > 0 { показан.signal() }
             }
             команда.present(полотно)
             команда.commit()
@@ -742,6 +762,8 @@ struct ПроверкаСнимков {
         }
         let профиль = поОдной && ProcessInfo.processInfo.environment["FUMA_GUEST_TIMING"] == "1"
         let пробаМаски = профиль && ProcessInfo.processInfo.environment["FUMA_PREVIEW"] == "1"
+        let черновики = ОчередьЧерновика()
+        let барьер = ProcessInfo.processInfo.environment["FUMA_PREWRITE_PROBE"] == "1"
         let окно = пробаМаски && ProcessInfo.processInfo.environment["FUMA_WINDOW_PROBE"] == "1"
             ? try await ПробаОкна() : nil
         defer { окно?.окно.close() }
@@ -815,7 +837,13 @@ struct ПроверкаСнимков {
         if профиль {
             if пробаМаски {
                 устройство.черновик = { @Sendable маска in
-                    if let окно, черновик.withLock({ $0.интервалы.isEmpty }) { DispatchQueue.main.sync { окно.кадр(маска, проба: true) } }
+                    if let окно, черновик.withLock({ $0.интервалы.isEmpty }) {
+                        черновики.передать { окно.кадр(маска, проба: true, актуален: $0) }
+                        // Только стенд удерживает ответ гостю до фактического показа.
+                        if барьер && окно.показан.wait(timeout: .now() + .seconds(1)) != .success {
+                            черновик.withLock { $0.ошибка = true }
+                        }
+                    }
                     черновик.withLock { запись in
                         if !запись.маска.isEmpty { запись.ошибка = true }
                         запись.маска = маска
@@ -830,7 +858,10 @@ struct ПроверкаСнимков {
             устройство.извлечьМетки = { @Sendable блок in
                 if пробаМаски {
                     let покрытие = блок.dropFirst(272)
-                    if let окно, черновик.withLock({ $0.интервалы.isEmpty }) { DispatchQueue.main.sync { окно.кадр(Data(покрытие), проба: false) } }
+                    if let окно, черновик.withLock({ $0.интервалы.isEmpty }) {
+                        черновики.подтвердить()
+                        DispatchQueue.main.sync { окно.кадр(Data(покрытие), проба: false) }
+                    }
                     черновик.withLock { запись in
                         guard !запись.маска.isEmpty else { return }
                         if запись.маска != покрытие { запись.ошибка = true }
@@ -2340,6 +2371,7 @@ struct ПроверкаСнимков {
         #if FUMA_APP_CYCLE
         if CommandLine.arguments.count == 4 && CommandLine.arguments[1] == "--замер-цикла" {
             if ProcessInfo.processInfo.environment["FUMA_PREVIEW"] == "1" {
+                try await проверитьОтменуКадра()
                 var образец = Data(count: 384000)
                 образец[0] = 255
                 образец[1] = 255

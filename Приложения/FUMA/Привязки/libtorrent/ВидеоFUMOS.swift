@@ -146,7 +146,9 @@ final class ВидеоFUMOS: NSObject, NSApplicationDelegate, NSWindowDelegate {
         вид.связь = ПодключениеХолста(модель: подключить(), настроен: путьCLI != nil)
         let сигнал = вид.пробуждение
         let проба = ProcessInfo.processInfo.environment["FUMA_PREVIEW"] == "1"
+        let черновики = ОчередьЧерновика()
         let устройство = ПробаVirtIO.медиа(пути) { @Sendable [weak self] кадры, номер, текст, сектор, заголовок, лист, холст in
+            if проба { черновики.подтвердить() }
             enum Ожидание { case выход, сбой, срок(DispatchTime), допуск(Data) }
             let ожидание: Ожидание = DispatchQueue.main.sync {
                 guard вид.события.подтвердитьГостя(сектор, заголовок: заголовок) else {
@@ -219,7 +221,7 @@ final class ВидеоFUMOS: NSObject, NSApplicationDelegate, NSWindowDelegate {
         }
         if проба {
             устройство.черновик = { @Sendable [weak self] текст in
-                DispatchQueue.main.sync {
+                черновики.передать { [weak self] актуален in
                     guard let self, let основа = self.основа,
                           let полотно = self.слой.nextDrawable(), let команда = очередь.makeCommandBuffer(),
                           let код = команда.makeComputeCommandEncoder(),
@@ -227,6 +229,7 @@ final class ВидеоFUMOS: NSObject, NSApplicationDelegate, NSWindowDelegate {
                     else { return }
                     КомпозицияMetal.наложить(код, конвейер, основа.данные, маска, полотно.texture,
                                              ответ: основа.ответ, сохранено: основа.текст)
+                    guard актуален() else { return }
                     команда.present(полотно)
                     команда.commit()
                 }
