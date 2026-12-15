@@ -225,9 +225,10 @@
 - [x] [Измерить три загрузки SUB6 и SUB7](../../../../Журнал/sohranyatj-adresnoye-prostranstvo-fumos-na-ssd-20261214/отчёт.md#расходы-трёх-загрузок) по банкам кода, VirtIO, времени и RSS процесса запуска.
 - [ ] Сравнить время, адреса, резидентную память, операции SSD и размер внешней части.
 - [x] [Проверить SUB6 и SUB7 в подписанной FUMA.app без окна](../../../../Журнал/sohranyatj-adresnoye-prostranstvo-fumos-na-ssd-20261214/отчёт.md#цикл-в-подписанной-fumaapp) на отдельном диске.
+- [x] [Сохранять проверенные состояния диска через libgit2](../../../../Журнал/sohranyatj-adresnoye-prostranstvo-fumos-na-ssd-20261214/отчёт.md#локальная-история-диска-цикла) в частной Git-истории приложения.
 - [ ] Использовать внутренний цикл в основной FUMA.app с сохранением Git-памяти FUM.
 
 <!-- FUM-MD-RECENCY:BEGIN -->
-<!-- last-content-edit: 2026-12-15 15:01:16 MSK -->
-<!-- content-sha256: sha256:54442d9b17de87ab0043898b338dd2c1ede0a848c7985be82dbaa0a93819b4da -->
+<!-- last-content-edit: 2026-12-15 15:06:27 MSK -->
+<!-- content-sha256: sha256:7a7d7252c56332a57db0bb3dc15962e78e3eda98b48bd8dc901b89dcb92e2272 -->
 <!-- FUM-MD-RECENCY:END -->

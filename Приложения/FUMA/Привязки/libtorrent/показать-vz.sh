@@ -348,7 +348,9 @@ if [[ -n ${FUMA_CYCLE_DIR:-} ]]; then
         [[ $(wc -c < "$cycle/$disk.raw") -eq 1048576 ]]
         shasum -a 256 "$cycle/$disk.raw" | cut -d ' ' -f1
     done > "$resources/Цикл.sha256"
-    cycle_flags=(-D FUMA_CYCLE_DIAGNOSTICS -D FUMA_APP_CYCLE "$dir/ЦиклВыпуска.swift")
+    cmake -S "$repo/Зависимости/libgit2" -B "$stage/git-build" -DCMAKE_BUILD_TYPE=Release -DBUILD_SHARED_LIBS=OFF -DBUILD_TESTS=OFF -DBUILD_CLI=OFF -DUSE_SSH=OFF -DUSE_HTTPS=OFF -DUSE_NTLMCLIENT=OFF -DUSE_GSSAPI=OFF -DREGEX_BACKEND=builtin -DUSE_BUNDLED_ZLIB=ON -DUSE_HTTP_PARSER=builtin > "$stage/git-config.log"
+    cmake --build "$stage/git-build" --parallel 3 > "$stage/git-build.log"
+    cycle_flags=(-liconv -I "$dir/../libgit2/CGit2" -I "$repo/Зависимости/libgit2/include" -L "$stage/git-build" "$dir/ПамятьЦикла.swift" -D FUMA_CYCLE_DIAGNOSTICS -D FUMA_APP_CYCLE "$dir/ЦиклВыпуска.swift")
 fi
 xcrun swiftc -O -parse-as-library -swift-version 6 -strict-concurrency=complete -warnings-as-errors \
     ${cycle_flags[@]+"${cycle_flags[@]}"} -D FUMA_MEDIA_WINDOW "${contract[@]}" "$table" "$arm/../VZ/Машина.swift" "$dir/КомпозицияMetal.swift" "$dir/ДискРедактора.swift" "$dir/ВидеоFUMOS.swift" -o "$app/Contents/MacOS/FUMA"
@@ -375,6 +377,20 @@ if [[ -n ${FUMA_CYCLE_DIR:-} ]]; then
         "$app/Contents/MacOS/FUMA" --проверить-цикл "$stage/цикл"
         cmp "$stage/цикл/цикл.raw" "$cycle/$expected.raw"
     done
+    history_dir="$stage/цикл/память.git"
+    [[ $(git -C "$history_dir" rev-list --count refs/heads/fumos) == 3 ]]
+    git -C "$history_dir" fsck --strict
+    for pair in '2 meter-start' '1 meter-six' '0 next-reference'; do
+        git -C "$history_dir" cat-file blob "refs/heads/fumos~${pair% *}:cycle.raw" | cmp - "$cycle/${pair#* }.raw"
+    done
+    mkdir "$stage/расхождение"
+    cp -R "$history_dir" "$stage/расхождение/память.git"
+    cp "$cycle/meter-start.raw" "$stage/расхождение/цикл.raw"
+    if "$app/Contents/MacOS/FUMA" --проверить-цикл "$stage/расхождение" > "$stage/расхождение.out" 2> "$stage/расхождение.err"; then exit 1; fi
+    grep -q '^FUMA:CYCLE:ERROR история$' "$stage/расхождение.err"
+    [[ ! -s "$stage/расхождение.out" ]]
+    cmp "$stage/расхождение/цикл.raw" "$cycle/meter-start.raw"
+    [[ $(git -C "$stage/расхождение/память.git" rev-parse HEAD) == "$(git -C "$history_dir" rev-parse HEAD)" ]]
     mkdir "$stage/отказ"
     cp "$cycle/meter-start.raw" "$stage/отказ/цикл.raw"
     printf X | dd of="$stage/отказ/цикл.raw" bs=1 seek=0 conv=notrunc 2>/dev/null

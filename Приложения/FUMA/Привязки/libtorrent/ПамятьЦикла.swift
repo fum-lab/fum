@@ -1,0 +1,76 @@
+import CGit2
+import Foundation
+
+// Репозиторий принадлежит диску цикла. Вызывается под его блокировкой.
+@MainActor
+enum ПамятьЦикла {
+    enum Отказ: Error { case библиотека, история }
+    static let ветка = "refs/heads/fumos"
+
+    static func проверить(_ код: Int32) throws {
+        guard код == 0 else { throw Отказ.библиотека }
+    }
+
+    static func сохранить(_ данные: Data, в путь: URL, после предыдущая: Data?, хеш: String) throws {
+        guard git_libgit2_init() > 0 else { throw Отказ.библиотека }
+        defer { git_libgit2_shutdown() }
+        var база, родитель, дерево, сборка: OpaquePointer?
+        var автор: UnsafeMutablePointer<git_signature>?
+        defer {
+            git_signature_free(автор)
+            git_treebuilder_free(сборка)
+            git_tree_free(дерево)
+            git_commit_free(родитель)
+            git_repository_free(база)
+        }
+        if FileManager.default.fileExists(atPath: путь.path) {
+            guard try путь.resourceValues(forKeys: [.isSymbolicLinkKey]).isSymbolicLink != true else { throw Отказ.история }
+            try проверить(git_repository_open_bare(&база, путь.path))
+        } else {
+            guard предыдущая == nil else { throw Отказ.история }
+            try проверить(git_repository_init(&база, путь.path, 1))
+            try проверить(git_repository_set_head(база, ветка))
+        }
+        var вершина = git_oid()
+        let чтение = git_reference_name_to_id(&вершина, база, ветка)
+        if чтение == 0 {
+            try проверить(git_commit_lookup(&родитель, база, &вершина))
+            try проверить(git_commit_tree(&дерево, родитель))
+            guard git_tree_entrycount(дерево) == 1,
+                  let запись = git_tree_entry_byname(дерево, "cycle.raw") else { throw Отказ.история }
+            var блок: OpaquePointer?
+            try проверить(git_blob_lookup(&блок, база, git_tree_entry_id(запись)))
+            defer { git_blob_free(блок) }
+            guard git_blob_rawsize(блок) == данные.count, let байты = git_blob_rawcontent(блок) else { throw Отказ.история }
+            let было = Data(bytes: байты, count: данные.count)
+            if было == данные { return }
+            guard было == предыдущая else { throw Отказ.история }
+        } else {
+            guard чтение == GIT_ENOTFOUND.rawValue, предыдущая == nil else { throw Отказ.история }
+            var ссылки = git_strarray()
+            try проверить(git_reference_list(&ссылки, база))
+            defer { git_strarray_dispose(&ссылки) }
+            var голова: OpaquePointer?
+            try проверить(git_reference_lookup(&голова, база, "HEAD"))
+            defer { git_reference_free(голова) }
+            guard ссылки.count == 0, let цель = git_reference_symbolic_target(голова),
+                  String(cString: цель) == ветка else { throw Отказ.история }
+        }
+        var объект = git_oid(), корень = git_oid(), коммит = git_oid()
+        try данные.withUnsafeBytes { буфер in
+            try проверить(git_blob_create_from_buffer(&объект, база, буфер.baseAddress, буфер.count))
+        }
+        try проверить(git_treebuilder_new(&сборка, база, nil))
+        try проверить(git_treebuilder_insert(nil, сборка, "cycle.raw", &объект, GIT_FILEMODE_BLOB))
+        try проверить(git_treebuilder_write(&корень, сборка))
+        var снимок: OpaquePointer?
+        try проверить(git_tree_lookup(&снимок, база, &корень))
+        defer { git_tree_free(снимок) }
+        try проверить(git_signature_now(&автор, "FUMOS", "fumos@localhost"))
+        let число = родитель == nil ? 0 : 1
+        try проверить(git_commit_create(&коммит, база, ветка, автор, автор, nil,
+            "FUMOS SHA-256 " + хеш, снимок, число, &родитель))
+        try проверить(git_reference_name_to_id(&вершина, база, ветка))
+        guard git_oid_equal(&вершина, &коммит) == 1 else { throw Отказ.история }
+    }
+}
