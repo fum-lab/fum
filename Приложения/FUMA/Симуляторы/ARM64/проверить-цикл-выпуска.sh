@@ -551,20 +551,28 @@ for expected in начало обрыв-начало обрыв-диск дис�
             compile_graph memory-profile "$memory_graph"
             measure_memory() { "$output/memory-profile/граф" "$memory_graph" граф; }
             printf '[5,4,3,2,16]\n' | measure_memory | cmp - <(printf '[20480,16384,12288,8192,16,8176]')
-            build_cycle_image память-выдачи -DFUMA_SUB_IO -DFUMA_SUB_MEMORY "-DFUMA_SUB_EVOLVE=\"$optimizer\"" "-DFUMA_SUB_STEP=\"$output/add-step.fuma\""
-            cp "$inherited" "$output/memory.raw"
-            for stage in repair reload stable; do
-                report="$output/$stage.memory"
-                "$output/vz" --проверить-arm64 "$output/память-выдачи.Image" "$output/memory.raw" --запись > "$report"
-                printf FUMEM1 | cmp - <(head -c 6 "$report")
-                od -An -tu2 -j6 -N10 "$report" | awk 'NF {printf "[%d,%d,%d,%d,%d]\n",$1,$2,$3,$4,$5}' |
-                    measure_memory | cmp - <(printf '[270336,270336,270336,270336,528,269808]')
-                printf 'FUMA:VZ:PSCI:OFF\n' | cmp - <(tail -c +17 "$report")
-                if [[ $stage == repair ]]; then
-                    cmp "$output/with-step-3.raw" "$output/memory.raw"
-                else
-                    cmp "$output/with-step.raw" "$output/memory.raw"
+            for layout in pages packed; do
+                packing=()
+                volumes='[270336,270336,270336,270336,528,269808]'
+                if [[ $layout == packed ]]; then
+                    packing=(-DFUMA_SUB_PACKED)
+                    volumes='[4096,4096,4096,4096,512,3584]'
                 fi
+                build_cycle_image память-$layout ${packing[@]+"${packing[@]}"} -DFUMA_SUB_IO -DFUMA_SUB_MEMORY "-DFUMA_SUB_EVOLVE=\"$optimizer\"" "-DFUMA_SUB_STEP=\"$output/add-step.fuma\""
+                cp "$inherited" "$output/memory.raw"
+                for stage in repair reload stable; do
+                    report="$output/$layout-$stage.memory"
+                    "$output/vz" --проверить-arm64 "$output/память-$layout.Image" "$output/memory.raw" --запись > "$report"
+                    printf FUMEM1 | cmp - <(head -c 6 "$report")
+                    od -An -tu2 -j6 -N10 "$report" | awk 'NF {printf "[%d,%d,%d,%d,%d]\n",$1,$2,$3,$4,$5}' |
+                        measure_memory | cmp - <(printf '%s' "$volumes")
+                    printf 'FUMA:VZ:PSCI:OFF\n' | cmp - <(tail -c +17 "$report")
+                    if [[ $stage == repair ]]; then
+                        cmp "$output/with-step-3.raw" "$output/memory.raw"
+                    else
+                        cmp "$output/with-step.raw" "$output/memory.raw"
+                    fi
+                done
             done
         fi
         # Неизвестный шаг выдаёт ADDS вместо SUB при том же значении аргумента.

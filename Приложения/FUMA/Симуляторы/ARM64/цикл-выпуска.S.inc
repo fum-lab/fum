@@ -1775,10 +1775,59 @@
 #ifdef FUMA_SUB_MEMORY
 .LmeasureCode:
     adr x9, .LmemoryReport
+#ifdef FUMA_SUB_PACKED
+    // Отдельная страница принадлежит только этой пробе. До публикации
+    // собираем 64 проверенные пары SUB/RET, сохраняя исходные страницы.
+    adrp x10, .LpackedCode
+    add x10, x10, :lo12:.LpackedCode
+    adrp x11, .LchainGrant
+    ldr w11, [x11, :lo12:.LchainGrant]
+    add x11, x19, x11
+    mov x12, #0
+1:
+    ldr x13, [x10, x12]
+    cbnz x13, .Lfailure
+    ldr x13, [x11]
+    cbz x13, .Lfailure
+    str x13, [x10, x12]
+    add x14, x10, x12
+    dc cvau, x14
+    add x11, x11, #4096
+    add x12, x12, #8
+    cmp x12, #512
+    b.lo 1b
+    strh w12, [x9, #14]
+    dsb ish
+1:
+    sub x12, x12, #8
+    add x14, x10, x12
+    ic ivau, x14
+    cbnz x12, 1b
+    dsb ish
+    isb
+    // Сравниваем исполнение со старой цепочкой на новом аргументе.
+    mov x15, x30
+    mov x12, #512
+1:
+    sub x11, x11, #4096
+    sub x12, x12, #8
+    mov w0, #32768
+    blr x11
+    mov w13, w0
+    add x14, x10, x12
+    mov w0, #32768
+    blr x14
+    cmp w0, w13
+    b.ne .Lfailure
+    cbnz x12, 1b
+    mov x30, x15
+    mov w11, #4096
+#else
     adrp x10, .LversionA
     add x10, x10, :lo12:.LversionA
     adr x11, .LrootGrant
     ldr w11, [x11, #4]
+#endif
     lsr w12, w11, #12
     strh w12, [x9, #6]
     add x11, x10, x11
@@ -3191,4 +3240,7 @@
 .LversionA:
     .space 66 * 4096
 .LversionsEnd:
+#ifdef FUMA_SUB_PACKED
+.LpackedCode: .space 4096
+#endif
 .text
