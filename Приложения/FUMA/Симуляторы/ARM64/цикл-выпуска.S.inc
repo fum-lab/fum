@@ -473,6 +473,59 @@
 3:
 #endif
 #ifdef FUMA_OPTIMIZER
+#ifdef FUMA_TRANSLATOR_RECORD
+    adr x9, .Lsector + 116 * 512
+    mov x10, #512
+    bl .LchoiceNonzero
+    cbz w11, .LcreateCandidate
+    // Пара [исходный граф, сохранённый граф] для независимой проверки FUMA.
+    adr x19, .Lsector + 116 * 512
+    mov x20, #0
+1:  ldrb w9, [x19, x20]
+    cbz w9, 2f
+    add x20, x20, #1
+    cmp x20, #FUMA_TRANSLATOR_SIZE
+    b.lo 1b
+    b .LcheckPublication
+2:  cbz x20, .LcheckPublication
+    adrp x21, eval_buffer
+    add x21, x21, :lo12:eval_buffer
+    mov w9, #'['
+    strb w9, [x21]
+    add x0, x21, #1
+    adrp x1, .Ltranslator
+    add x1, x1, :lo12:.Ltranslator
+    mov x2, #FUMA_TRANSLATOR_SIZE
+    bl memcpy
+    add x0, x21, #FUMA_TRANSLATOR_SIZE
+    add x0, x0, #1
+    mov w9, #','
+    strb w9, [x0], #1
+    mov x1, x19
+    mov x2, x20
+    bl memcpy
+    add x3, x20, #FUMA_TRANSLATOR_SIZE
+    add x3, x3, #2
+    mov w9, #']'
+    strb w9, [x21, x3]
+    add x3, x3, #1
+    mov x2, x21
+    adr x0, .LpageCheck
+    mov x1, #(.LpageCheckEnd - .LpageCheck)
+    adrp x6, .Lcompact
+    add x6, x6, :lo12:.Lcompact
+    mov x7, #FUMA_TRANSLATOR_SIZE
+    bl .LevaluateSized
+    cmp x0, x20
+    b.ne .LcheckPublication
+    cmp x0, #1
+    b.ls .LcheckPublication
+    b .LrememberSize
+.LcreateCandidate:
+#endif
+#ifdef FUMA_NO_REOPTIMIZE
+    b .Lfailure
+#endif
     // Отдельный буфер сохраняет исходную программу и кандидата до конца опыта.
     adrp x0, .Loptimizer
     add x0, x0, :lo12:.Loptimizer
@@ -487,9 +540,11 @@
     cbz x0, .Lfailure
     cmp x0, #(.LtranslatorEnd - .Ltranslator)
     b.hs .Lfailure
+.LrememberSize:
     adrp x9, .LcompactSize
     str x0, [x9, :lo12:.LcompactSize]
 #ifdef FUMA_TRANSLATOR_RECORD
+.LcheckPublication:
     // Корень 64 версий уже проверен вместе с программой и каталогом.
     adr x19, .Lsector + 3 * 512
     ldr w9, [x19, #8]
@@ -518,11 +573,14 @@
     cset w9, ne
     orr w22, w22, w9, lsl #5
 .LmirrorChecked:
-    // Исполнять с диска можно только точный результат преобразования FUMA.
+    // Сверяем канонические байты и весь нулевой хвост.
     adr x9, .Lsector + 116 * 512
     mov x10, #512
     bl .LchoiceNonzero
     cbz w11, .LprogramChecked
+    adrp x9, .LcompactSize
+    ldr x9, [x9, :lo12:.LcompactSize]
+    cbz x9, .LwrongProgram
     ldr w9, [x20, #8]
     cbz w9, .LwrongProgram
     ldr w9, [x20, #20]
@@ -2116,6 +2174,9 @@
     .ascii "диапазон-JSON"
 .LerrorEnd:
 #ifdef FUMA_TRANSLATOR_RECORD
+.LpageCheck:
+    .incbin FUMA_PAGE_CHECK
+.LpageCheckEnd:
 .LchoiceCheck:
     .incbin FUMA_CHOICE_CHECK
 .LchoiceCheckEnd:

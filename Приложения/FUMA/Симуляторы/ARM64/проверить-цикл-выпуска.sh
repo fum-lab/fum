@@ -42,6 +42,7 @@ codesign --sign - --entitlements "$source_dir/../vz.plist" "$output/vz"
 next="$(dirname "$graph")/следующая-сумма.fuma"
 optimizer="$(dirname "$graph")/упростить-поле-транслятора.fuma"
 choice_check="$(dirname "$graph")/проверить-выбор-транслятора.fuma"
+page_check="$(dirname "$graph")/проверить-страницу-транслятора.fuma"
 recover="$(dirname "$graph")/восстановить-публикацию.fuma"
 slots="$(dirname "$graph")/сектор-кода.fuma"
 permit="$(dirname "$graph")/допуск-страницы.fuma"
@@ -56,7 +57,7 @@ copy_graph="$(dirname "$graph")/следующая-копия.fuma"
 goal_graph="$(dirname "$graph")/цель-копирования.fuma"
 choice="$(dirname "$graph")/принять-выбор-сектора.fuma"
 reserve="$(dirname "$graph")/резерв-выпуска.fuma"
-for name in graph choice_check optimizer next recover slots permit split policy repair builder selector copy_graph goal_graph choice reserve; do
+for name in graph page_check choice_check optimizer next recover slots permit split policy repair builder selector copy_graph goal_graph choice reserve; do
     plutil -extract шаги.0.аргументы.граф json -o "$output/$name.fuma" "${!name}"
     printf -v "$name" '%s' "$output/$name.fuma"
 done
@@ -104,6 +105,15 @@ reference_copy() {
 }
 sed 's/,63\]/,62]/' "$optimizer" > "$output/bad-mask.fuma"
 if cmp -s "$optimizer" "$output/bad-mask.fuma"; then exit 1; fi
+build_cycle_image() {
+    local name=$1
+    shift
+    "$llvm_bin/clang" --target=aarch64-none-elf -I "$shared/ARM64" -I "$source_dir" \
+        "${guest_args[@]}" ${extra[@]+"${extra[@]}"} -DFUMA_VZ_EVALUATOR_SUITE "$@" \
+        "$control" -c "$source_dir/загрузка.S" -o "$output/vz-evaluator-boot.o"
+    source "$output/link.sh"
+    mv "$image" "$output/$name.Image"
+}
 for expected in начало обрыв-начало обрыв-диск диск пауза-диск выбор-диск откат-диск перенос-диск шаг-начало отказ1-начало отказ2-начало отказ4-начало отказ8-начало отказ16-начало отказ32-начало авто-начало группы-начало отказ-начало отказ-диск резерв-диск исправление-диск пропуск запрет глубина сумма12 регрессия12 10 11 расхождение; do
     if [[ $expected == отказ-начало ]]; then
         sed 's/0,1,16,17/0,0,16,17/' "$slots" > "$output/занято.fuma"
@@ -125,7 +135,7 @@ for expected in начало обрыв-начало обрыв-диск дис�
                 rejected=1
                 extra+=(-DFUMA_EXPECT_REJECTION)
             fi
-            extra+=(-DFUMA_TRANSLATOR_RECORD "-DFUMA_CHOICE_CHECK=\"$choice_check\"" "-DFUMA_OPTIMIZER=\"$selected_optimizer\"")
+            extra+=(-DFUMA_TRANSLATOR_RECORD "-DFUMA_PAGE_CHECK=\"$page_check\"" "-DFUMA_CHOICE_CHECK=\"$choice_check\"" "-DFUMA_OPTIMIZER=\"$selected_optimizer\"")
             if [[ $expected == пауза-диск ]]; then extra+=(-DFUMA_BREAK_AFTER_CHOICE); fi
         fi
         if [[ $expected == группы-начало ]]; then extra+=(-DFUMA_GROUP_16); fi
@@ -175,11 +185,8 @@ for expected in начало обрыв-начало обрыв-диск дис�
     elif [[ $expected != *начало && $expected != *диск ]]; then
         extra+=("-DFUMA_PERMIT=\"$permit\"")
     fi
-    "$llvm_bin/clang" --target=aarch64-none-elf -I "$shared/ARM64" -I "$source_dir" \
-        "${guest_args[@]}" ${extra[@]+"${extra[@]}"} -DFUMA_VZ_EVALUATOR_SUITE \
-        "$control" -c "$source_dir/загрузка.S" -o "$output/vz-evaluator-boot.o"
-    source "$output/link.sh"
-    mv "$image" "$output/$expected.Image"
+    build_cycle_image "$expected"
+    if [[ $expected == выбор-диск ]]; then build_cycle_image без-оптимизации -DFUMA_NO_REOPTIMIZE; fi
     if [[ $expected == пауза-диск ]]; then
         cp "$output/full.raw" "$output/paused.raw"
         "$output/vz" --проверить-arm64 "$output/$expected.Image" "$output/paused.raw" --запись > "$output/paused.out"
@@ -224,7 +231,12 @@ for expected in начало обрыв-начало обрыв-диск дис�
             fi
             cmp "$output/record.raw" "$selected"
         done
-        faults=(хвост корень решение контроль обрыв потеря ссылка копия хвост-корня двойная-потеря зеркало граф хвост-графа)
+        if [[ $rejected == 0 ]]; then
+            "$output/vz" --проверить-arm64 "$output/без-оптимизации.Image" "$selected" --запись > "$output/cold.out"
+            printf "FUMA:VZ:PSCI:OFF\n" | cmp - "$output/cold.out"
+            cmp "$output/record.raw" "$selected"
+        fi
+        faults=(хвост корень решение контроль обрыв потеря ссылка копия хвост-корня двойная-потеря зеркало граф хвост-графа маска)
         if [[ $rejected == 1 ]]; then faults=(преобразование двойная-потеря); fi
         for fault in "${faults[@]}"; do
             invalid="$output/$fault.raw"
@@ -240,6 +252,7 @@ for expected in начало обрыв-начало обрыв-диск дис�
                 двойная-потеря) code=16; dd if=/dev/zero of="$invalid" bs=512 count=2 seek=113 conv=notrunc 2>/dev/null ;;
                 зеркало) code=16; offset=1535; value="\001" ;;
                 граф) code=16; offset=1536; value="\001" ;;
+                маска) code=16; offset=$((1536 + $(LC_ALL=C grep -bo "63]" "$output/guest-compact.json" | cut -d: -f1) + 1)); value=2 ;;
                 хвост-графа) code=16; offset=5631; value="\001" ;;
                 ссылка) code=16; offset=516; value='\160' ;;
                 копия) code=16; offset=540; value='\001' ;;
@@ -909,6 +922,18 @@ optimize() {
 }
 optimize < "$graph" > "$output/compact.json"
 cmp "$output/guest-compact.json" "$output/compact.json"
+page_definition="$definition/проверить-страницу-транслятора.fuma"
+compile_graph page-check "$page_definition"
+check_pair() {
+    printf '[%s,%s]' "$(cat "$graph")" "$1" |
+        "$output/page-check/граф" "$page_definition" граф
+}
+check_pair "$(cat "$output/compact.json")" | cmp - "$output/compact.json"
+for mutation in 's/,63]/,62]/' 's/целые64/целые32/' 's/верх/низ/'; do
+    changed=$(sed "$mutation" "$output/compact.json")
+    [[ "$changed" != "$(cat "$output/compact.json")" ]]
+    check_pair "$changed" | cmp - <(printf 0)
+done
 [[ $(wc -c < "$output/compact.json") -lt $(wc -c < "$graph") ]]
 optimize < "$output/compact.json" | cmp - "$output/compact.json"
 plutil -replace шаги.0.аргументы.граф -json "$(cat "$output/compact.json")" -o "$output/compact.plist" "$definition/выпустить-сумму-arm64.fuma"
