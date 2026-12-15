@@ -189,8 +189,9 @@ for expected in начало обрыв-начало обрыв-диск дис�
     if [[ $expected == выбор-диск || $expected == откат-диск ]]; then
         selected="$output/$expected.raw"
         cp "$output/full.raw" "$selected"
-        for boot in первый повтор продолжение; do
+        for boot in первый повтор продолжение зеркало; do
             if [[ $boot == продолжение ]]; then cp "$output/pending-choice.raw" "$selected"; fi
+            if [[ $boot == зеркало ]]; then cp "$output/old-root.raw" "$selected"; fi
             "$output/vz" --проверить-arm64 "$output/$expected.Image" "$selected" --запись > "$output/$expected.out"
             printf 'FUMA:VZ:PSCI:OFF\n' | cmp - "$output/$expected.out"
             if [[ $boot == первый ]]; then
@@ -207,11 +208,14 @@ for expected in начало обрыв-начало обрыв-диск дис�
                 fi
                 { printf 'FMR1\161\000\000\000'; head -c 32 "$output/record"; } |
                     dd of="$output/record.raw" bs=512 seek=114 conv=notrunc 2>/dev/null
+                cp "$output/record.raw" "$output/old-root.raw"
+                dd if="$output/old-root.raw" bs=512 skip=114 count=1 2>/dev/null |
+                    dd of="$output/record.raw" bs=512 seek=115 conv=notrunc 2>/dev/null
             fi
             cmp "$output/record.raw" "$selected"
         done
-        faults=(хвост корень решение контроль обрыв потеря ссылка копия хвост-корня)
-        if [[ $rejected == 1 ]]; then faults=(преобразование); fi
+        faults=(хвост корень решение контроль обрыв потеря ссылка копия хвост-корня двойная-потеря зеркало)
+        if [[ $rejected == 1 ]]; then faults=(преобразование двойная-потеря); fi
         for fault in "${faults[@]}"; do
             invalid="$output/$fault.raw"
             cp "$selected" "$invalid"
@@ -223,11 +227,13 @@ for expected in начало обрыв-начало обрыв-диск дис�
                 контроль) code=15; offset=20; value='\001' ;;
                 обрыв) code=15; offset=24; value='\000\000\000\000\000\000\000\000' ;;
                 потеря) code=16; dd if=/dev/zero of="$invalid" bs=512 count=1 seek=113 conv=notrunc 2>/dev/null ;;
+                двойная-потеря) code=16; dd if=/dev/zero of="$invalid" bs=512 count=2 seek=113 conv=notrunc 2>/dev/null ;;
+                зеркало) code=16; offset=1535; value="\001" ;;
                 ссылка) code=16; offset=516; value='\160' ;;
                 копия) code=16; offset=540; value='\001' ;;
                 хвост-корня) code=16; offset=1023; value='\001' ;;
             esac
-            if [[ $fault != преобразование && $fault != потеря ]]; then
+            if [[ $fault != преобразование && $fault != потеря && $fault != двойная-потеря ]]; then
                 printf '%b' "$value" | dd of="$invalid" bs=1 seek=$((113*512+offset)) conv=notrunc 2>/dev/null
                 if cmp -s "$selected" "$invalid"; then exit 1; fi
             fi

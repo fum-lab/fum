@@ -301,7 +301,7 @@
 // До семи каталогов перед первой страницей. Последняя страница занимает 104–111.
 // Сектор 112 резервирует ещё один выпуск после двух обрывов.
 #ifdef FUMA_TRANSLATOR_RECORD
-#define FUMA_CYCLE_READ_BYTES (115 * 512)
+#define FUMA_CYCLE_READ_BYTES (116 * 512)
 #else
 #define FUMA_CYCLE_READ_BYTES (113 * 512)
 #endif

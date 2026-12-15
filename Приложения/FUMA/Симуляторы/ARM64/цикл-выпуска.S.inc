@@ -505,6 +505,19 @@
     mov x10, #60
     bl .LchoiceNonzero
     mov w22, w11
+    // Пустое зеркало допустимо до первого FLUSH сектора 115.
+    add x9, x20, #1024
+    mov x10, #64
+    bl .LchoiceNonzero
+    cbz w11, .LmirrorChecked
+    add x0, x20, #512
+    add x1, x20, #1024
+    mov x2, #512
+    bl memcmp
+    cmp w0, #0
+    cset w9, ne
+    orr w22, w22, w9, lsl #5
+.LmirrorChecked:
     adr x0, .Loptimizer
     mov w1, #(.LoptimizerEnd - .Loptimizer)
     bl .Lcrc32Bytes
@@ -514,8 +527,9 @@
     ldp x12, x13, [x20, #16]
     orr x11, x11, x12
     orr x11, x11, x13
-    orr x11, x11, x22
+    tbnz w22, #0, .LcheckChoiceBody
     cbnz x11, .LcheckChoiceBody
+    cbnz w22, .LchoiceReason
     cbz w23, .LnewChoice
     mov w22, #32
     b .LchoiceReason
@@ -940,7 +954,7 @@
     b .LappendChoiceRoot
 .LresumeChoiceRoot:
     ldr x9, [x20, #512]
-    cbnz x9, .Lstop
+    cbnz x9, .LresumeChoiceMirror
     bl .LrestoreIO
 .LappendChoiceRoot:
     // После FLUSH записи 113 дописываем только пустой корень.
@@ -953,6 +967,16 @@
     ldp x10, x11, [x9, #16]
     stp x10, x11, [x1, #24]
     mov x0, #114
+    mov w2, #512
+    bl .LpageWrite
+    b .LappendChoiceMirror
+.LresumeChoiceMirror:
+    ldr x9, [x20, #1024]
+    cbnz x9, .Lstop
+    bl .LrestoreIO
+.LappendChoiceMirror:
+    adr x1, .Lsector + 114 * 512
+    mov x0, #115
     mov w2, #512
     bl .LpageWrite
     b .Lstop
