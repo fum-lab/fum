@@ -968,6 +968,8 @@
     mov w10, #1
     b .LmediaGroupEvent // Вся выдача относится к одному такту видео.
 .LmediaGroupWrite:
+    // Маска группы готова до обращения к диску. Позиция остаётся прежней до FLUSH.
+    bl .LdrawSheetSnapshot
     adr x10, .Ldesc
     adr x11, .LmediaPrevious
     str x11, [x10, #16]
@@ -1002,8 +1004,9 @@
     adr x12, .LmediaInputNext
     ldrb w11, [x12, x11]
     strb w11, [x10]
-#endif
+#else
     bl .LdrawSheetSnapshot
+#endif
     adr x10, .LinputGraphicsContext
     ldp x16, x21, [x10]
     bl .LgpuPresent
