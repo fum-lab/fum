@@ -41,6 +41,7 @@ xcrun swiftc ${diagnostic[@]+"${diagnostic[@]}"} -parse-as-library -swift-versio
 codesign --sign - --entitlements "$source_dir/../vz.plist" "$output/vz"
 next="$(dirname "$graph")/следующая-сумма.fuma"
 optimizer="$(dirname "$graph")/упростить-поле-транслятора.fuma"
+choice_check="$(dirname "$graph")/проверить-выбор-транслятора.fuma"
 recover="$(dirname "$graph")/восстановить-публикацию.fuma"
 slots="$(dirname "$graph")/сектор-кода.fuma"
 permit="$(dirname "$graph")/допуск-страницы.fuma"
@@ -55,7 +56,7 @@ copy_graph="$(dirname "$graph")/следующая-копия.fuma"
 goal_graph="$(dirname "$graph")/цель-копирования.fuma"
 choice="$(dirname "$graph")/принять-выбор-сектора.fuma"
 reserve="$(dirname "$graph")/резерв-выпуска.fuma"
-for name in graph optimizer next recover slots permit split policy repair builder selector copy_graph goal_graph choice reserve; do
+for name in graph choice_check optimizer next recover slots permit split policy repair builder selector copy_graph goal_graph choice reserve; do
     plutil -extract шаги.0.аргументы.граф json -o "$output/$name.fuma" "${!name}"
     printf -v "$name" '%s' "$output/$name.fuma"
 done
@@ -124,7 +125,7 @@ for expected in начало обрыв-начало обрыв-диск дис�
                 rejected=1
                 extra+=(-DFUMA_EXPECT_REJECTION)
             fi
-            extra+=(-DFUMA_TRANSLATOR_RECORD "-DFUMA_OPTIMIZER=\"$selected_optimizer\"")
+            extra+=(-DFUMA_TRANSLATOR_RECORD "-DFUMA_CHOICE_CHECK=\"$choice_check\"" "-DFUMA_OPTIMIZER=\"$selected_optimizer\"")
         fi
         if [[ $expected == группы-начало ]]; then extra+=(-DFUMA_GROUP_16); fi
         extra+=("-DFUMA_SELECTOR_SIZE=$(wc -c < "$selector" | tr -d ' ')" "-DFUMA_BUILDER_SIZE=$(wc -c < "$builder" | tr -d ' ')" "-DFUMA_REPAIR_SIZE=$(wc -c < "$repair" | tr -d ' ')" "-DFUMA_DEEP_CRC=$deep_crc" "-DFUMA_POLICY_SIZE=$(wc -c < "$policy" | tr -d ' ')" "-DFUMA_SPLIT_SIZE=$(wc -c < "$split" | tr -d ' ')" "-DFUMA_PERMIT_SIZE=$(wc -c < "$permit" | tr -d ' ')" "-DFUMA_SLOT_SIZE=$(wc -c < "$slots" | tr -d ' ')" "-DFUMA_RECOVERY_SIZE=$(wc -c < "$recover" | tr -d ' ')" "-DFUMA_PROGRAM_CRC=$crc" "-DFUMA_TRANSLATOR_SIZE=$(wc -c < "$graph" | tr -d ' ')" "-DFUMA_NEXT_SIZE=$(wc -c < "$next" | tr -d ' ')")
@@ -193,21 +194,35 @@ for expected in начало обрыв-начало обрыв-диск дис�
             fi
             cmp "$output/record.raw" "$selected"
         done
-        cp "$selected" "$output/invalid-choice.raw"
-        if [[ $rejected == 0 ]]; then
-            # Меняем решение на допустимое, но с прежней контрольной суммой.
-            printf '\001' | dd of="$output/invalid-choice.raw" bs=1 seek=$((113*512+20)) conv=notrunc 2>/dev/null
-            probe_image="$output/$expected.Image"
-        else
-            # Корректная запись отказа относится к другому преобразованию.
-            probe_image="$output/выбор-диск.Image"
-        fi
-        cp "$output/invalid-choice.raw" "$output/unchanged.raw"
-        status=0
-        "$output/vz" --проверить-arm64 "$probe_image" "$output/invalid-choice.raw" --запись > "$output/invalid.out" 2> "$output/invalid.err" || status=$?
-        [[ $status == 4 && ! -s "$output/invalid.out" ]]
-        printf 'FUMA:VZ:TIMEOUT\n' | cmp - "$output/invalid.err"
-        cmp "$output/unchanged.raw" "$output/invalid-choice.raw"
+        faults=(хвост корень решение контроль обрыв)
+        if [[ $rejected == 1 ]]; then faults=(преобразование); fi
+        for fault in "${faults[@]}"; do
+            invalid="$output/$fault.raw"
+            cp "$selected" "$invalid"
+            case "$fault" in
+                хвост) code=11; offset=511; value='\001' ;;
+                корень) code=12; offset=8; value='\041' ;;
+                преобразование) code=13 ;;
+                решение) code=14; offset=20; value='\002' ;;
+                контроль) code=15; offset=20; value='\001' ;;
+                обрыв) code=15; offset=24; value='\000\000\000\000\000\000\000\000' ;;
+            esac
+            if [[ $fault != преобразование ]]; then
+                printf '%b' "$value" | dd of="$invalid" bs=1 seek=$((113*512+offset)) conv=notrunc 2>/dev/null
+                if cmp -s "$selected" "$invalid"; then exit 1; fi
+            fi
+            cp "$invalid" "$output/unchanged.raw"
+            status=0
+            "$output/vz" --проверить-arm64 "$output/выбор-диск.Image" "$invalid" --запись > "$output/$fault.out" 2> "$output/$fault.err" || status=$?
+            if (( ${#diagnostic[@]} )); then
+                [[ $status == 0 && ! -s "$output/$fault.err" ]]
+                printf 'FUMA:CHOICE:0%d\nFUMA:VZ:PSCI:OFF\n' "$code" | cmp - "$output/$fault.out"
+            else
+                [[ $status == 4 && ! -s "$output/$fault.out" ]]
+                printf 'FUMA:VZ:TIMEOUT\n' | cmp - "$output/$fault.err"
+            fi
+            cmp "$output/unchanged.raw" "$invalid"
+        done
         echo "$expected — выбор транслятора восстановлен без изменения диска"
         continue
     fi
@@ -864,3 +879,8 @@ for programs in sums reversed; do
     "$output/compact/граф" "$output/compact.fuma" пакет < "$output/$programs.graphs" | cmp - "$output/sums.actual"
 done
 echo 'Сокращённый транслятор повторно не изменился, обе формы совпали с эталоном ARM64'
+compile_graph check-choice "$definition/проверить-выбор-транслятора.fuma"
+for ((mask=0; mask<32; mask++)); do printf '%d\n' "$mask"; done |
+    "$output/check-choice/граф" "$definition/проверить-выбор-транслятора.fuma" графы |
+    cmp - <(printf '%s\n' 0 11 12 11 13 11 12 11 14 11 12 11 13 11 12 11 15 11 12 11 13 11 12 11 14 11 12 11 13 11 12 11)
+echo 'Сверены 32 сочетания признаков записи выбора транслятора'

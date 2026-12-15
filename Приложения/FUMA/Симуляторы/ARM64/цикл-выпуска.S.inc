@@ -498,7 +498,13 @@
     adr x20, .Lsector + 113 * 512
     add x9, x20, #32
     mov x10, #60
-    bl .LrequireBlank
+    mov x22, #0
+1:  ldr x11, [x9], #8
+    orr x22, x22, x11
+    subs x10, x10, #1
+    b.ne 1b
+    cmp x22, #0
+    cset w22, ne
     adr x0, .Loptimizer
     mov w1, #(.LoptimizerEnd - .Loptimizer)
     bl .Lcrc32Bytes
@@ -508,15 +514,20 @@
     ldp x12, x13, [x20, #16]
     orr x11, x11, x12
     orr x11, x11, x13
+    orr x11, x11, x22
     cbz x11, .LnewChoice
     ldp x11, x12, [x19]
     cmp x9, x11
     ccmp x10, x12, #0, eq
-    b.ne .Lfailure
+    cset w11, ne
+    orr w22, w22, w11, lsl #1
     ldp w9, w10, [x20, #16]
     cmp w9, w21
-    ccmp w10, #1, #2, eq
-    b.hi .Lfailure
+    cset w11, ne
+    orr w22, w22, w11, lsl #2
+    cmp w10, #1
+    cset w11, hi
+    orr w22, w22, w11, lsl #3
     mov x0, x20
     mov w1, #24
     bl .Lcrc32Bytes
@@ -524,13 +535,43 @@
     cmp w0, w9
     mvn w9, w9
     ccmp w9, w10, #0, eq
-    b.ne .Lfailure
+    cset w11, ne
+    orr w22, w22, w11, lsl #4
+    sub sp, sp, #16
+    mov w8, w22
+    bl .Lformat
+    adr x0, .LchoiceCheck
+    mov x1, #(.LchoiceCheckEnd - .LchoiceCheck)
+    bl .LrunGraph
+    add sp, sp, #16
+    mov x13, #1
+    bl .LparseDecision
+    cbnz w0, .LchoiceFault
+    cbnz w22, .Lfailure
     ldr w9, [x20, #20]
     cbz w9, .LnewChoice
     adrp x9, .LcompactSize
     ldr x10, [x9, :lo12:.LcompactSize]
     adrp x9, .LrejectedSize
     str x10, [x9, :lo12:.LrejectedSize]
+    b .LnewChoice
+.LchoiceFault:
+#ifdef FUMA_CYCLE_DIAGNOSTICS
+    sub w9, w0, #11
+    cmp w9, #4
+    b.hi .Lfailure
+    add w19, w9, #49
+    bl .LrestoreIO
+    adr x9, .LchoiceMessage
+    ldp x10, x11, [x9]
+    adr x9, .LtxMessage
+    stp x10, x11, [x9]
+    strb w19, [x9, #14]
+    mov x6, #1
+    b .LselectVirtioPCI
+#else
+    b .Lfailure
+#endif
 .LnewChoice:
 #endif
 #endif
@@ -1960,6 +2001,13 @@
 .LrangeError:
     .ascii "диапазон-JSON"
 .LerrorEnd:
+#ifdef FUMA_TRANSLATOR_RECORD
+.LchoiceCheck:
+    .incbin FUMA_CHOICE_CHECK
+.LchoiceCheckEnd:
+.balign 8
+.LchoiceMessage: .ascii "FUMA:CHOICE:010\n"
+#endif
 #ifdef FUMA_OPTIMIZER
 .Loptimizer:
     .incbin FUMA_OPTIMIZER
