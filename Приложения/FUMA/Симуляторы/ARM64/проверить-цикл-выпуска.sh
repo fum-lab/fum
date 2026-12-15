@@ -861,7 +861,27 @@ for expected in начало обрыв-начало обрыв-диск дис�
         compile_graph branch-policy "$branch_rule"
         printf '%s\n' '[0,0]' '[0,1]' '[1,0]' '[1,1]' | "$output/branch-policy/граф" "$branch_rule" графы | cmp - <(printf '0\n0\n0\n512\n')
         plutil -extract шаги.0.аргументы.граф json -o "$output/branch.fuma" "$branch_rule"
-        build_cycle_image ветка "${transform_flags[@]}" -DFUMA_TRANSFORM_PAGE -DFUMA_SELF_TRANSFORM "-DFUMA_RULE_BRANCH=\"$output/branch.fuma\""
+        fold="$definition/встроить-поле-графа.fuma"
+        compile_graph fold "$fold"
+        plutil -extract шаги.0.аргументы.граф json -o "$output/fold.fuma" "$fold"
+        sed 's/{"значение":\(\["если",\["переменная","допуск"\].*\]\),"имя":"шаг"},{"значение":{"переменные":\["переменная","шаг"\]/{"значение":{"переменные":\1/' "$output/short.fuma" > "$output/folded.fuma"
+        [[ $(wc -c < "$output/folded.fuma") -lt $(wc -c < "$output/short.fuma") ]]
+        for input in short folded; do
+            "$output/fold/граф" "$fold" граф < "$output/$input.fuma" | cmp - "$output/folded.fuma"
+        done
+        # Второе использование удаляемого имени делает подстановку недопустимой.
+        sed 's/"переменная","проба"/"переменная","шаг"/g' "$output/short.fuma" > "$output/shared-field.fuma"
+        if cmp -s "$output/short.fuma" "$output/shared-field.fuma"; then exit 1; fi
+        "$output/fold/граф" "$fold" граф < "$output/shared-field.fuma" | cmp - "$output/shared-field.fuma"
+        sed 's/"шаг"/"иной"/g' "$output/short.fuma" > "$output/renamed-field.fuma"
+        "$output/fold/граф" "$fold" граф < "$output/renamed-field.fuma" | cmp - "$output/folded.fuma"
+        wrap_graph folded
+        for variant in moved extra; do
+            "$output/swift-folded/граф" "$output/operator-folded.fuma" граф < "$output/$variant-inherited.json" | cmp - "$output/$variant-sub-3.json"
+        done
+        cp "$output/restart-self-reference.raw" "$output/folded-reference.raw"
+        write_upgrade_reference "$output/folded.fuma" "$output/folded-reference.raw"
+        build_cycle_image ветка "-DFUMA_BRANCH_FOLD=\"$output/fold.fuma\"" "${transform_flags[@]}" -DFUMA_TRANSFORM_PAGE -DFUMA_SELF_TRANSFORM "-DFUMA_RULE_BRANCH=\"$output/branch.fuma\""
         step_prefix 8704 "$output/branch.raw"
         write_transform_page "$output/branch.raw" "$output/seed.page"
         cp "$output/self-reference.raw" "$output/branch-reference.raw"
@@ -873,7 +893,7 @@ for expected in начало обрыв-начало обрыв-диск дис�
             esac
             for slot in ${branch_slots[@]+"${branch_slots[@]}"}; do
                 sector=${slot%%:*}
-                dd if="$output/restart-self-reference.raw" of="$output/branch-reference.raw" bs=512 skip="$sector" seek=$((sector+512)) count="${slot#*:}" conv=notrunc 2>/dev/null
+                dd if="$output/folded-reference.raw" of="$output/branch-reference.raw" bs=512 skip="$sector" seek=$((sector+512)) count="${slot#*:}" conv=notrunc 2>/dev/null
             done
             "$output/vz" --проверить-arm64 "$output/ветка.Image" "$output/branch.raw" --запись > "$output/branch-$phase.out"
             printf 'FUMA:VZ:PSCI:OFF\n' | cmp - "$output/branch-$phase.out"

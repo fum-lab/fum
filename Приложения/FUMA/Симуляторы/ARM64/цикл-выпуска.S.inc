@@ -1066,6 +1066,39 @@
     adr x9, .LtrialSize
     ldr x0, [x9]
 .LruleReady:
+#ifdef FUMA_BRANCH_FOLD
+    // Дочерняя ветка пробует вторую подстановку после TRF2.
+    adr x9, .LbranchOffset
+    ldr x9, [x9]
+    cbz x9, .LfoldReady
+    mov x3, x0
+    adr x0, .LfoldRule
+    mov x1, #(.LfoldRuleEnd - .LfoldRule)
+    adrp x2, eval_buffer
+    add x2, x2, :lo12:eval_buffer
+    add x2, x2, #20480
+    add x6, x2, #36864
+    mov x7, #8192
+    bl .LevaluateSized
+    adr x9, .LtrialSize
+    ldr x10, [x9]
+    cmp x0, #2
+    b.lo .LkeepTrial
+    cmp x0, x10
+    b.hs .LkeepTrial
+    str x0, [x9]
+    mov x2, x0
+    adrp x0, eval_buffer
+    add x0, x0, :lo12:eval_buffer
+    add x0, x0, #20480
+    add x1, x0, #36864
+    bl memcpy
+    adr x9, .LtrialSize
+    ldr x10, [x9]
+.LkeepTrial:
+    mov x0, x10
+.LfoldReady:
+#endif
 #endif
     mov x1, x0
     adrp x0, eval_buffer
@@ -3823,6 +3856,10 @@
 .LbranchOffset: .quad 0
 .LbranchPolicy: .incbin FUMA_RULE_BRANCH
 .LbranchPolicyEnd:
+#ifdef FUMA_BRANCH_FOLD
+.LfoldRule: .incbin FUMA_BRANCH_FOLD
+.LfoldRuleEnd:
+#endif
 #endif
 #endif
 #ifndef FUMA_TRANSFORM_PAGE
