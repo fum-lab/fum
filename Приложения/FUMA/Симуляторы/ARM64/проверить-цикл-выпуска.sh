@@ -1080,6 +1080,30 @@ for expected in начало обрыв-начало обрыв-диск дис�
             printf 'FUMA:VZ:PSCI:OFF\n' | cmp - "$output/generate6-$boot.out"
             cmp "$output/generate6-reference.raw" "$output/generate6.raw"
         done
+        # После подготовки только гость меняет диск. Эталон накапливает ожидаемые записи.
+        step_prefix 8704 "$output/continuous.raw"
+        write_transform_page "$output/continuous.raw" "$output/seed.page"
+        write_transform_page "$output/continuous.raw" "$output/result-seed.page" 1072
+        write_transform_page "$output/continuous.raw" "$output/fusion-seed.page" 1104
+        cp "$output/continuous.raw" "$output/continuous-reference.raw"
+        for phase in parent child next result fusion stable; do
+            case "$phase" in
+                parent) continuous_slots=(159:9 200:7 216:7 232:3 1040:10) ;;
+                child) continuous_slots=(671:9 712:7 728:7 744:3) ;;
+                next) continuous_slots=(687:9) ;;
+                result) continuous_slots=(703:9 1056:10) ;;
+                fusion) continuous_slots=(719:9 1088:10) ;;
+                stable) continuous_slots=() ;;
+            esac
+            for slot in ${continuous_slots[@]+"${continuous_slots[@]}"}; do
+                sector=${slot%%:*}
+                dd if="$output/generate6-reference.raw" of="$output/continuous-reference.raw" bs=512 skip="$sector" seek="$sector" count="${slot#*:}" conv=notrunc 2>/dev/null
+            done
+            "$output/vz" --проверить-arm64 "$output/выпуск5.Image" "$output/continuous.raw" --запись > "$output/continuous-$phase.out"
+            printf 'FUMA:VZ:PSCI:OFF\n' | cmp - "$output/continuous-$phase.out"
+            cmp "$output/continuous-reference.raw" "$output/continuous.raw"
+        done
+        cmp "$output/generate6-reference.raw" "$output/continuous.raw"
         for variant in prefix builder source conflict; do
             cp "$output/generate5.raw" "$output/continue6.raw"
             write_transform_page "$output/continue6.raw" "$output/fusion-seed.page" 1104
