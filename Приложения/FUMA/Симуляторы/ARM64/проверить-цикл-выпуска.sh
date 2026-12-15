@@ -198,7 +198,6 @@ for expected in начало обрыв-начало обрыв-диск дис�
         extra+=("-DFUMA_PERMIT=\"$permit\"")
     fi
     build_cycle_image "$expected"
-    if [[ $expected == выбор-диск ]]; then build_cycle_image без-оптимизации -DFUMA_NO_REOPTIMIZE; fi
     if [[ $expected == пауза-диск ]]; then
         cp "$output/full.raw" "$output/paused.raw"
         "$output/vz" --проверить-arm64 "$output/$expected.Image" "$output/paused.raw" --запись > "$output/paused.out"
@@ -243,14 +242,15 @@ for expected in начало обрыв-начало обрыв-диск дис�
             fi
             cmp "$output/record.raw" "$selected"
         done
-        if [[ $rejected == 0 ]]; then
-            "$output/vz" --проверить-arm64 "$output/без-оптимизации.Image" "$selected" --запись > "$output/cold.out"
-            printf "FUMA:VZ:PSCI:OFF\n" | cmp - "$output/cold.out"
-            cmp "$output/record.raw" "$selected"
-        fi
+        build_cycle_image "$expected-без-повтора" -DFUMA_NO_REOPTIMIZE
+        "$output/vz" --проверить-arm64 "$output/$expected-без-повтора.Image" "$selected" --запись > "$output/cold.out"
+        printf "FUMA:VZ:PSCI:OFF\n" | cmp - "$output/cold.out"
+        cmp "$output/record.raw" "$selected"
         faults=(хвост корень решение контроль обрыв потеря ссылка копия хвост-корня двойная-потеря зеркало граф хвост-графа маска)
-        if [[ $rejected == 1 ]]; then faults=(преобразование двойная-потеря); fi
+        if [[ $rejected == 1 ]]; then faults=(преобразование двойная-потеря обрыв хвост корень решение); fi
         for fault in "${faults[@]}"; do
+            fault_image="$expected"
+            if [[ $fault == преобразование ]]; then fault_image=выбор-диск; fi
             invalid="$output/$fault.raw"
             cp "$selected" "$invalid"
             case "$fault" in
@@ -276,7 +276,7 @@ for expected in начало обрыв-начало обрыв-диск дис�
             fi
             cp "$invalid" "$output/unchanged.raw"
             status=0
-            "$output/vz" --проверить-arm64 "$output/выбор-диск.Image" "$invalid" --запись > "$output/$fault.out" 2> "$output/$fault.err" || status=$?
+            "$output/vz" --проверить-arm64 "$output/$fault_image.Image" "$invalid" --запись > "$output/$fault.out" 2> "$output/$fault.err" || status=$?
             if (( ${#diagnostic[@]} )); then
                 [[ $status == 0 && ! -s "$output/$fault.err" ]]
                 printf 'FUMA:CHOICE:0%d\nFUMA:VZ:PSCI:OFF\n' "$code" | cmp - "$output/$fault.out"

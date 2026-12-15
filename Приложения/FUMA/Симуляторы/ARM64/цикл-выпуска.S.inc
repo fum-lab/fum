@@ -480,6 +480,12 @@
     // Два входа строят программу, третий включает проверку сохранённой.
     mov x20, #0
     cbnz w11, .LreadCandidate
+    // При пустой странице признак отказа ведёт только к проверке записи.
+    // Исходную программу выбираем после проверки корня, CRC и зеркала.
+    adr x9, .Lsector + 113 * 512
+    ldr w9, [x9, #20]
+    cmp w9, #1
+    b.eq .LcheckPublication
 #ifdef FUMA_NO_REOPTIMIZE
     b .Lfailure
 #else
@@ -699,10 +705,9 @@
     cbnz w22, .Lfailure
     ldr w9, [x20, #20]
     cbz w9, .LnewChoice
-    adrp x9, .LcompactSize
-    ldr x10, [x9, :lo12:.LcompactSize]
-    adrp x9, .LrejectedSize
-    str x10, [x9, :lo12:.LrejectedSize]
+    mov x10, #1
+    adrp x9, .Lrejected
+    str x10, [x9, :lo12:.Lrejected]
     b .LnewChoice
 .LchoiceNonzero:
     mov x11, #0
@@ -1027,8 +1032,8 @@
     b.ne .Lfailure
     cbnz w24, .LreplayVersion
 #if defined(FUMA_OPTIMIZER) || defined(FUMA_TRANSLATOR_RECORD)
-    adrp x9, .LrejectedSize
-    ldr x9, [x9, :lo12:.LrejectedSize]
+    adrp x9, .Lrejected
+    ldr x9, [x9, :lo12:.Lrejected]
 #ifdef FUMA_EXPECT_REJECTION
     cbz x9, .Lfailure
 #else
@@ -1048,8 +1053,8 @@
     adr x0, .Loptimizer
     ldr w1, =(.LoptimizerEnd - .Loptimizer)
     bl .Lcrc32Bytes
-    adrp x9, .LrejectedSize
-    ldr x9, [x9, :lo12:.LrejectedSize]
+    adrp x9, .Lrejected
+    ldr x9, [x9, :lo12:.Lrejected]
     cmp x9, #0
     cset w10, ne
     stp w0, w10, [x20, #16]
@@ -1789,8 +1794,8 @@
 #endif
     adrp x1, .LcompactSize
     ldr x1, [x1, :lo12:.LcompactSize]
-    adrp x9, .LrejectedSize
-    ldr x9, [x9, :lo12:.LrejectedSize]
+    adrp x9, .Lrejected
+    ldr x9, [x9, :lo12:.Lrejected]
     cbz x9, 1f
 #endif
     adrp x0, .Ltranslator
@@ -1953,12 +1958,11 @@
     cbnz w9, .Lfailure
 #endif
     // Отказ дописываем отдельно. До публикации повторяем выпуск исходным графом.
-    adrp x9, .LrejectedSize
-    ldr x10, [x9, :lo12:.LrejectedSize]
+    adrp x9, .Lrejected
+    ldr x10, [x9, :lo12:.Lrejected]
     cbnz x10, .Lfailure
-    adrp x10, .LcompactSize
-    ldr x10, [x10, :lo12:.LcompactSize]
-    str x10, [x9, :lo12:.LrejectedSize]
+    mov x10, #1
+    str x10, [x9, :lo12:.Lrejected]
     mov x30, x23
     b .LpublishVersion
 1:
@@ -2307,7 +2311,7 @@
 .section .bss.probe, "aw", %nobits
 .balign 8
 #if defined(FUMA_OPTIMIZER) || defined(FUMA_TRANSLATOR_RECORD)
-.LrejectedSize: .space 8
+.Lrejected: .space 8
 .LcompactSize: .space 8
 #ifdef FUMA_TRANSLATOR_RECORD
     .if FUMA_TRANSLATOR_SIZE > 4096
