@@ -895,8 +895,19 @@
     bl memcmp
     cbnz w0, .Lfailure
     b .LcheckStableSlot
-4:  mov x21, x0
-    mov x2, x0
+4:  // До замены сохраняем последнего принятого родителя в буфере SUB1.
+    adrp x9, .LcompactSize
+    str x21, [x9, :lo12:.LcompactSize]
+    mov x2, x21
+    mov x21, x0
+    adrp x0, .Lcompact
+    add x0, x0, :lo12:.Lcompact
+    mov x1, x20
+    bl memcpy
+    adrp x1, eval_buffer
+    add x1, x1, :lo12:eval_buffer
+    add x1, x1, #4096
+    mov x2, x21
     mov x0, x20
     bl memcpy
     mov x9, x21
@@ -1094,7 +1105,7 @@
 #ifdef FUMA_CYCLE_DIAGNOSTICS
 #ifdef FUMA_SUB_DISK
     sub w9, w0, #21
-    cmp w9, #6
+    cmp w9, #7
 #else
     sub w9, w0, #11
     cmp w9, #5
@@ -1444,6 +1455,13 @@
     ldr x9, [x9, :lo12:.Lrejected]
 #ifdef FUMA_EXPECT_REJECTION
     cbz x9, .Lfailure
+#elif defined(FUMA_SUB_STEP)
+    // Отказ допустим только при проверке ещё не опубликованного шага.
+    cbz x9, 1f
+    adr x10, .LsubPending
+    ldr x10, [x10]
+    cbz x10, .Lfailure
+1:
 #else
     cbnz x9, .Lfailure
 #endif
@@ -1455,7 +1473,14 @@
 #ifdef FUMA_SUB_CHILD
     adrp x9, .Lrejected
     ldr x9, [x9, :lo12:.Lrejected]
+#if defined(FUMA_SUB_STEP) && defined(FUMA_CYCLE_DIAGNOSTICS)
+    cbz x9, 1f
+    mov w0, #28
+    b .LchoiceFault
+1:
+#else
     cbnz x9, .Lstop
+#endif
 #endif
     adr x9, .LsubPending
     ldr x9, [x9]
@@ -2422,6 +2447,12 @@
     ldr w9, [x9, #8]
     cbnz w9, .Lfailure
 #endif
+#ifdef FUMA_SUB_STEP
+.LrejectSubStep:
+    adr x9, .LsubPending
+    ldr x9, [x9]
+    cbz x9, .Lfailure
+#endif
     // Отказ дописываем отдельно. До публикации повторяем выпуск исходным графом.
     adrp x9, .Lrejected
     ldr x10, [x9, :lo12:.Lrejected]
@@ -2443,7 +2474,11 @@
     movk x9, #0x03c0, lsl #32
     movk x9, #0xd65f, lsl #48
     cmp x8, x9
+#ifdef FUMA_SUB_STEP
+    b.ne .LrejectSubStep
+#else
     b.ne .Lfailure
+#endif
     bl .LvalidateDestination
 #ifdef FUMA_SKIP_PAGE
     cmp w0, #3

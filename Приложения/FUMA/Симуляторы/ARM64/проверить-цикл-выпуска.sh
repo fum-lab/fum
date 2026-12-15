@@ -450,6 +450,27 @@ for expected in начало обрыв-начало обрыв-диск дис�
                 cmp "$extended" "$resume"
             done
         done
+        # Ошибочный шаг выдаёт ADD вместо SUB при том же значении аргумента.
+        {
+            printf '{"схема":"fuma.граф-JSON.2","числа":"целые64-без-дробей","переменные":[],"результат":'
+            sed 's/\[/["массив",/g;s/\["массив",\]/["массив"]/g;s/,81\]/,17]/' "$output/sub-3.json"
+            printf '}'
+        } > "$output/wrong-op.fuma"
+        grep -Fq ',17]' "$output/wrong-op.fuma"
+        build_cycle_image отказ-шага "-DFUMA_SUB_EVOLVE=\"$optimizer\"" "-DFUMA_SUB_STEP=\"$output/wrong-op.fuma\""
+        cp "$inherited" "$output/rejected-step.raw"
+        "$output/vz" --проверить-arm64 "$output/отказ-шага.Image" "$output/rejected-step.raw" --запись > "$output/rejected-step.out"
+        if (( ${#diagnostic[@]} )); then
+            printf 'FUMA:CHOICE:028\nFUMA:VZ:PSCI:OFF\n' | cmp - "$output/rejected-step.out"
+        else
+            printf 'FUMA:VZ:PSCI:OFF\n' | cmp - "$output/rejected-step.out"
+        fi
+        cmp "$inherited" "$output/rejected-step.raw"
+        for generation in 3 4; do
+            "$output/vz" --проверить-arm64 "$output/развитие.Image" "$output/rejected-step.raw" --запись > "$output/retry.out"
+            printf 'FUMA:VZ:PSCI:OFF\n' | cmp - "$output/retry.out"
+        done
+        cmp "$extended" "$output/rejected-step.raw"
         for generation in 1 2; do
             if ((generation == 1)); then
                 cp "$output/legacy-sub.raw" "$chain"
