@@ -644,6 +644,15 @@ for expected in начало обрыв-начало обрыв-диск дис�
         printf '%s\n' '[28,0]' '[31,0]' '[27,0]' '[32,0]' '[29,1]' |
             "$output/fallback/граф" "$fallback_rule" графы | cmp - <(printf '1\n1\n0\n0\n0\n')
         plutil -extract шаги.0.аргументы.граф json -o "$output/fallback.fuma" "$fallback_rule"
+        check_trial() {
+            local fault=$1 code=$2
+            build_cycle_image проба-шаг "${direct_flags[@]}" -DFUMA_SUB_EVOLVE -DFUMA_SUB_STEP -DFUMA_SUB_DISK_ONLY \
+                "-DFUMA_SUB_TRIAL=\"$output/$fault.fuma\"" "-DFUMA_SUB_RETRY=\"$output/fallback.fuma\"" "-DFUMA_EXPECT_ROLLBACK=$code"
+            step_prefix 8704 "$output/trial.raw"
+            "$output/vz" --проверить-arm64 "$output/проба-шаг.Image" "$output/trial.raw" --запись > "$output/trial-$fault.out"
+            printf 'FUMA:VZ:PSCI:OFF\n' | cmp - "$output/trial-$fault.out"
+            cmp "$output/with-step-3.raw" "$output/trial.raw"
+        }
         for fault in evaluation capacity wrong-op wrong-high wrong-inner equal oversize; do
             case "$fault" in
                 evaluation) code=30 ;;
@@ -666,12 +675,7 @@ for expected in начало обрыв-начало обрыв-диск дис�
             done
             cmp "$extended" "$output/rejected-step.raw"
             # STP1 уже опубликован, а SUB3 ещё нет. Проверяем причину отката внутри гостя.
-            build_cycle_image проба-шаг "${direct_flags[@]}" -DFUMA_SUB_EVOLVE -DFUMA_SUB_STEP -DFUMA_SUB_DISK_ONLY \
-                "-DFUMA_SUB_TRIAL=\"$output/$fault.fuma\"" "-DFUMA_SUB_RETRY=\"$output/fallback.fuma\"" "-DFUMA_EXPECT_ROLLBACK=$code"
-            step_prefix 8704 "$output/trial.raw"
-            "$output/vz" --проверить-arm64 "$output/проба-шаг.Image" "$output/trial.raw" --запись > "$output/trial-$fault.out"
-            printf 'FUMA:VZ:PSCI:OFF\n' | cmp - "$output/trial-$fault.out"
-            cmp "$output/with-step-3.raw" "$output/trial.raw"
+            check_trial "$fault" "$code"
             build_cycle_image резерв-шага "${auto_flags[@]}" "-DFUMA_SUB_EVOLVE=\"$optimizer\"" "-DFUMA_SUB_STEP=\"$output/$fault.fuma\"" \
                 "-DFUMA_SUB_FALLBACK=\"$output/canonical-step.fuma\"" "-DFUMA_SUB_RETRY=\"$output/fallback.fuma\""
             cp "$output/выбор-диск.raw" "$output/auto.raw"
@@ -687,6 +691,9 @@ for expected in начало обрыв-начало обрыв-диск дис�
                 fi
             done
         done
+        # Константа верна на SUB2, но повторяет SUB3 вместо выпуска SUB4.
+        sed 's/,49\]/,81]/' "$output/wrong-op.fuma" > "$output/constant.fuma"
+        check_trial constant 29
         # Без встроенного рабочего шага продолжить можно только с диска.
         "$output/vz" --проверить-arm64 "$output/шаг-с-диска.Image" "$output/disk-only.raw" --запись > "$output/disk-only.out"
         printf 'FUMA:VZ:PSCI:OFF\n' | cmp - "$output/disk-only.out"

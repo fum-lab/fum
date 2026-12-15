@@ -1025,6 +1025,50 @@
     ldrb w10, [x9, #3]
     cmp w10, #50
     b.eq 7f
+    // До записи STP2 обе версии должны одинаково продолжить новый SUB3.
+    // Два свободных окна в eval_buffer за пробным шагом.
+    adr x9, .LstepHeader
+    ldr w1, [x9, #4]
+    adrp x2, eval_buffer
+    add x2, x2, :lo12:eval_buffer
+    add x2, x2, #4096
+    add x0, x2, #4096
+    mov x3, x25
+    add x6, x2, #24576
+    mov x7, #4096
+    bl .LevaluateSized
+    cmp x0, #4096
+    b.hi .LrejectReduction
+    cmp x0, #2
+    b.lo .LrejectReduction
+    stp x26, x27, [sp, #-16]!
+    mov x26, x0
+    adrp x2, eval_buffer
+    add x2, x2, :lo12:eval_buffer
+    add x2, x2, #4096
+    add x27, x2, #24576
+#ifdef FUMA_SUB_TRANSFORM
+    add x0, x2, #16384
+    adr x1, .LtrialSize
+    ldr x1, [x1]
+#else
+    adr x0, .LtrialStep
+    ldr x1, =(.LtrialStepEnd - .LtrialStep)
+#endif
+    mov x3, x25
+    add x6, x27, #4096
+    mov x7, #4096
+    bl .LevaluateSized
+    cmp x0, x26
+    b.ne 9f
+    mov x0, x27
+    add x1, x27, #4096
+    mov x2, x26
+    bl memcmp
+    b 5f
+9:  mov w0, #1
+5:  ldp x26, x27, [sp], #16
+    cbnz w0, .LrejectReduction
     stp x25, x30, [sp, #-16]!
     bl .LnextStepHeader
 #ifdef FUMA_SUB_TRANSFORM
