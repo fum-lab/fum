@@ -77,6 +77,11 @@ codesign --sign - --entitlements "$source_dir/../vz.plist" "$output/vz"
     cp "$image" "$output/приём-диска.Image"
     "$output/vz" --проверить-arm64 "$output/приём-диска.Image" | cmp <(printf 'FUMA:VZ:PSCI:OFF\n') -
     echo "Apple VM: проверены решения графов диска на $count входах"
+    # Отдельный образ принимает фактический запрос через VirtIO.
+    "$llvm_bin/clang" --target=aarch64-none-elf -I "$shared/ARM64" -I "$source_dir" \
+        "${guest_args[@]}" -c "$source_dir/загрузка.S" -o "$output/vz-evaluator-boot.o"
+    source "$output/link.sh"
+    cp "$image" "$output/решение-диска.Image"
 )
 next="$(dirname "$graph")/следующая-сумма.fuma"
 optimizer="$(dirname "$graph")/упростить-поле-транслятора.fuma"

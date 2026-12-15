@@ -6,6 +6,33 @@ import Foundation
 enum ЦиклВыпуска {
     enum Отказ: Error { case комплект, занят, диск, результат }
 
+    private static func решение(каталог: URL, строка: Int, столбец: Int, до: String, после: String) async throws -> UInt8 {
+        guard let образ = Bundle.main.url(forResource: "Решение", withExtension: "Image"),
+              let путь = Bundle.main.url(forResource: "Приём", withExtension: "fuma") else { throw Отказ.комплект }
+        let граф = try Data(contentsOf: путь)
+        let вход = Data("[\(строка + 1),\(столбец)]".utf8)
+        guard !граф.isEmpty, граф.count + вход.count <= 1016 else { throw Отказ.комплект }
+        var запрос = Data(count: 4096)
+        for (смещение, длина) in [(0, граф.count), (4, вход.count)] {
+            withUnsafeBytes(of: UInt32(длина).littleEndian) { запрос.replaceSubrange(смещение..<смещение+4, with: $0) }
+        }
+        запрос.replaceSubrange(8..<8+граф.count, with: граф)
+        запрос.replaceSubrange(8+граф.count..<8+граф.count+вход.count, with: вход)
+        // Сектор 3 сохраняет привязку запроса к паре снимков.
+        запрос.replaceSubrange(1536..<1664, with: (до + после).utf8)
+        let канал = каталог.appendingPathComponent(".решение-\(UUID().uuidString).raw")
+        try запрос.write(to: канал, options: .withoutOverwriting)
+        defer { unlink(канал.path) }
+        try await Машина.выполнить(["--проверить-arm64", образ.path, канал.path, "--запись"])
+        let ответ = try Data(contentsOf: канал)
+        guard ответ.count == запрос.count, (48...50).contains(ответ[1032]) else { throw Отказ.результат }
+        let код = ответ[1032] - 48
+        запрос[1024] = 1
+        запрос[1032] = ответ[1032]
+        guard ответ == запрос, код == приёмДискаГостя[строка * 4 + столбец] else { throw Отказ.результат }
+        return код
+    }
+
     static func шаг(каталог: URL) async throws {
         guard let образ = Bundle.main.url(forResource: "Цикл", withExtension: "Image"),
               let начало = Bundle.main.url(forResource: "Цикл", withExtension: "raw"),
@@ -52,8 +79,9 @@ enum ЦиклВыпуска {
         try await Машина.выполнить(["--проверить-arm64", образ.path, проба.path, "--запись"])
         let (результат, после) = try снимок(проба)
         let столбец = версии.firstIndex(of: после).map { $0 + 1 } ?? 0
-        guard try снимок(диск).0 == исходные else { throw Отказ.диск }
-        switch приёмДискаГостя[индекс * 4 + столбец] {
+        let код = try await решение(каталог: каталог, строка: индекс, столбец: столбец, до: до, после: после)
+        guard try снимок(диск).0 == исходные, try снимок(проба).0 == результат else { throw Отказ.диск }
+        switch код {
         case 1:
             let файл = try FileHandle(forWritingTo: проба)
             try файл.synchronize()

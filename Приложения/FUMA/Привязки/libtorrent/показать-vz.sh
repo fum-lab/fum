@@ -359,6 +359,8 @@ if [[ -n ${FUMA_CYCLE_DIR:-} ]]; then
     done
     echo ']' >> "$stage/Согласование.swift"
     resources="$app/Contents/Resources"
+    cp "$cycle/решение-диска.Image" "$resources/Решение.Image"
+    plutil -extract шаги.0.аргументы.граф json -o "$resources/Приём.fuma" "$stage/release.fuma"
     cp "$cycle/правила-диска.Image" "$resources/Цикл.Image"
     cp "$cycle/meter-start.raw" "$resources/Цикл.raw"
     for disk in meter-start meter-six next-reference; do
@@ -411,12 +413,22 @@ if [[ -n ${FUMA_CYCLE_DIR:-} ]]; then
     rejected_guest="$stage/отказ-гостя"
     if "$probe_app/Contents/MacOS/FUMA" --проверить-цикл "$rejected_guest" > "$stage/гость.out" 2> "$stage/гость.err"; then exit 1; fi
     grep -q '^FUMA:CYCLE:ERROR результат$' "$stage/гость.err"
-    grep -q '^FUMA:VZ:PSCI:OFF' "$stage/гость.out"
+    [[ $(grep -c '^FUMA:VZ:PSCI:OFF' "$stage/гость.out") == 2 ]]
     cmp "$rejected_guest/цикл.raw" "$cycle/meter-start.raw"
     [[ $(git -C "$rejected_guest/память.git" rev-list --count HEAD) == 1 ]]
     "$app/Contents/MacOS/FUMA" --проверить-цикл "$rejected_guest"
     cmp "$rejected_guest/цикл.raw" "$cycle/meter-six.raw"
     [[ $(git -C "$rejected_guest/память.git" rev-list --count HEAD) == 2 ]]
+    # При неизменных хешах один лишь отказ гостевого графа запрещает публикацию.
+    cp "$resources/Цикл.sha256" "$probe_app/Contents/Resources/Цикл.sha256"
+    plutil -replace результат -integer 0 "$probe_app/Contents/Resources/Приём.fuma"
+    plutil -convert json "$probe_app/Contents/Resources/Приём.fuma"
+    codesign --force --sign - --entitlements "$arm/../vz.plist" "$probe_app"
+    if "$probe_app/Contents/MacOS/FUMA" --проверить-цикл "$stage/вето" > "$stage/вето.out" 2> "$stage/вето.err"; then exit 1; fi
+    grep -q '^FUMA:CYCLE:ERROR результат$' "$stage/вето.err"
+    [[ $(grep -c '^FUMA:VZ:PSCI:OFF' "$stage/вето.out") == 2 ]]
+    cmp "$stage/вето/цикл.raw" "$cycle/meter-start.raw"
+    [[ $(git -C "$stage/вето/память.git" rev-list --count HEAD) == 1 ]]
     cut_dir="$stage/обрыв-записи"
     mkdir "$cut_dir"
     cp -R "$history_dir" "$cut_dir/память.git"
