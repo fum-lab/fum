@@ -1,10 +1,5 @@
 #if defined(FUMA_SUB_EVOLVE) || defined(FUMA_SUB_INHERIT)
 #define FUMA_SUB_CHILD
-#define SUB_OUTPUT_SECTOR 144
-#define SUB_OUTPUT_PAGE .LsubCandidate
-#else
-#define SUB_OUTPUT_SECTOR 128
-#define SUB_OUTPUT_PAGE .Lcompact
 #endif
 #ifdef FUMA_CYCLE_DISK
     bl .LreadOperand
@@ -675,6 +670,12 @@
     bl .LsubPrefix
     adrp x9, .LsubOffset
     str x17, [x9, :lo12:.LsubOffset]
+    // Публикуем ровно ту страницу, чей префикс проверили.
+    adr x9, .LsubPending
+    adr x10, .Lsector
+    sub x10, x19, x10
+    lsr x10, x10, #9
+    stp x10, x20, [x9]
     mov x14, x19
     mov x15, x22
     mov x16, #512
@@ -730,9 +731,12 @@
     ret
 5:  bl .LsubDecision
 #ifdef FUMA_SUB_CHILD
-    adr x9, .Lsector + (SUB_OUTPUT_SECTOR - 1) * 512
+    adr x9, .Lsector + 143 * 512
     cmp x19, x9
     b.eq .LchildReady
+    // Новое поколение строим только от опубликованного родителя.
+    cmp w0, #1
+    b.eq .LrememberParent
     // Заголовок потомка хранит длину и CRC проверенного родителя.
     ldr x10, [x22, #4]
     str x10, [x22, #32]
@@ -740,11 +744,15 @@
     strb w10, [x22, #3]
     mov x19, x9
 #endif
+.LrememberParent:
     mov x0, x21
 #endif
     adrp x9, .LcompactSize
     str x0, [x9, :lo12:.LcompactSize]
 #ifdef FUMA_SUB_CHILD
+    adr x9, .LsubPending
+    ldr x9, [x9]
+    cbnz x9, .LnewChoice
 #ifdef FUMA_SUB_EVOLVE
     mov w23, #0
 #else
@@ -1303,19 +1311,19 @@
     ldr x9, [x9, :lo12:.Lrejected]
     cbnz x9, .Lstop
 #endif
-    adr x9, .Lsector + (SUB_OUTPUT_SECTOR - 1) * 512
-    ldrb w9, [x9, #511]
-    cbnz w9, .Lstop
+    adr x9, .LsubPending
+    ldr x9, [x9]
+    cbz x9, .Lstop
     bl .LrestoreIO
     adrp x9, .LsubOffset
     ldr x9, [x9, :lo12:.LsubOffset]
     cmp x9, #4096
     b.eq 1f
     and x9, x9, #-512
-    adrp x1, SUB_OUTPUT_PAGE
-    add x1, x1, :lo12:SUB_OUTPUT_PAGE
+    adr x10, .LsubPending
+    ldp x0, x1, [x10]
     add x1, x1, x9
-    mov x0, #SUB_OUTPUT_SECTOR
+    add x0, x0, #1
     add x0, x0, x9, lsr #9
     mov w2, #4096
     sub w2, w2, w9
@@ -1325,7 +1333,8 @@
     b .Lstop
 #endif
     adr x1, .LsubRecord
-    mov x0, #(SUB_OUTPUT_SECTOR - 1)
+    adr x9, .LsubPending
+    ldr x0, [x9]
     mov w2, #512
     bl .LpageWrite
     b .Lstop
@@ -1335,6 +1344,7 @@
     .zero 507
     .byte 0xa5
 .LsubOffset: .quad 0
+.LsubPending: .quad 0, 0
 #endif
 #ifdef FUMA_TRANSLATOR_RECORD
     adr x20, .Lsector + 113 * 512
@@ -2091,10 +2101,12 @@
     ldr x9, [x9, :lo12:.Lrejected]
 #ifdef FUMA_SUB_CHILD
     cbnz x9, 1f
+    adrp x9, .LsubCandidateSize
+    ldr x9, [x9, :lo12:.LsubCandidateSize]
+    cbz x9, 1f
+    mov x1, x9
     adrp x0, .LsubCandidate
     add x0, x0, :lo12:.LsubCandidate
-    adrp x1, .LsubCandidateSize
-    ldr x1, [x1, :lo12:.LsubCandidateSize]
     b 1f
 #else
     cbz x9, 1f

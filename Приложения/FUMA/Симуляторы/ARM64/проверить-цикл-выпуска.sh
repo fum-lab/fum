@@ -277,6 +277,16 @@ for expected in начало обрыв-начало обрыв-диск дис�
         "$output/vz" --проверить-arm64 "$output/улучшить-разность.Image" "$output/child-partial.raw" --запись > "$output/child-resume.out"
         printf 'FUMA:VZ:PSCI:OFF\n' | cmp - "$output/child-resume.out"
         cmp "$inherited" "$output/child-partial.raw"
+        build_cycle_image цикл-разности "-DFUMA_SUB_EVOLVE=\"$optimizer\""
+        chain="$output/sub-chain.raw"
+        cp "$output/выбор-диск.raw" "$chain"
+        boot=0
+        for reference in "$selected" "$inherited" "$inherited"; do
+            boot=$((boot+1))
+            "$output/vz" --проверить-arm64 "$output/цикл-разности.Image" "$chain" --запись > "$output/chain-$boot.out"
+            printf 'FUMA:VZ:PSCI:OFF\n' | cmp - "$output/chain-$boot.out"
+            cmp "$reference" "$chain"
+        done
         build_cycle_image обрыв-разности -DFUMA_BREAK_AFTER_DATA
         partial="$output/sub-partial.raw"
         cp "$output/выбор-диск.raw" "$partial"
@@ -294,6 +304,19 @@ for expected in начало обрыв-начало обрыв-диск дис�
             "$output/vz" --проверить-arm64 "$output/$expected.Image" "$partial" --запись > "$output/sub-resume.out"
             printf 'FUMA:VZ:PSCI:OFF\n' | cmp - "$output/sub-resume.out"
             cmp "$selected" "$partial"
+        done
+        for generation in 1 2; do
+            if ((generation == 1)); then
+                cp "$output/legacy-sub.raw" "$chain"
+                reference="$selected"
+            else
+                cp "$output/after-publish.raw" "$chain"
+                dd if=/dev/zero of="$chain" bs=512 count=1 seek=143 conv=notrunc 2>/dev/null
+                reference="$inherited"
+            fi
+            "$output/vz" --проверить-arm64 "$output/цикл-разности.Image" "$chain" --запись > "$output/recover-$generation.out"
+            printf 'FUMA:VZ:PSCI:OFF\n' | cmp - "$output/recover-$generation.out"
+            cmp "$reference" "$chain"
         done
         for fault in пустая код хвост длина префикс метка корень родитель потомок метка2 пустой2; do
             invalid="$output/sub-$fault.raw"
