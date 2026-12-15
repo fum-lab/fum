@@ -24,8 +24,10 @@ struct ПроверкаСнимков {
             exit(1)
         }
     }
-    static func проверитьОтказЗаписи(_ каталог: URL, _ ресурсы: URL) async throws {
-        let диск = каталог.appendingPathComponent("отказ.fumdisk")
+    enum ОтказДиска: String, CaseIterable { case запись, сбросСПарой, сбросБезПары }
+    static func проверитьОтказЗаписи(_ каталог: URL, _ ресурсы: URL, _ опыт: ОтказДиска) async throws {
+        let диск = каталог.appendingPathComponent(опыт.rawValue + ".fumdisk")
+        let сохранено = опыт == .сбросСПарой
         try ДискРедактора.создатьЕдиный(диск, основа: Data(contentsOf: ресурсы.appendingPathComponent("Resources/seed.raw")))
         let маски = OSAllocatedUnfairLock(initialState: [Data]())
         func сеанс(_ отказ: Bool, контроль: Bool = false) async throws {
@@ -33,16 +35,16 @@ struct ПроверкаСнимков {
             var очередь = вход
             defer { очередь = ОчередьВвода() }
             let настройки = конфигурация(ресурсы, носитель)
-            let имя = каталог.appendingPathComponent(отказ ? "отказ" : контроль ? "контроль" : "возврат").path
+            let имя = каталог.appendingPathComponent(опыт.rawValue + (отказ ? "-отказ" : контроль ? "-контроль" : "-возврат")).path
             var кадры = 0
             let устройство = ПробаVirtIO.медиа([ресурсы.appendingPathComponent("MacOS/import").path,
                                                имя + ".mp4", имя + ".raw"]) { _, _, текст, сектор, заголовок, лист, _ in
                 кадры += 1
                 guard очередь.подтвердитьГостя(сектор, заголовок: заголовок) else { return nil }
                 if кадры == 1 {
-                    if контроль {
+                    if контроль || (сохранено && !отказ) {
                         guard сектор == 4, лист.текст == "X", очередь.пуста,
-                              маски.withLock({ $0 == [текст, текст] }) else { return nil }
+                              маски.withLock({ $0 == (сохранено ? [текст] : [текст, текст]) }) else { return nil }
                         return Data(count: 512)
                     }
                     guard сектор == 2, лист.текст.isEmpty, очередь.пуста == отказ else { return nil }
@@ -54,27 +56,57 @@ struct ПроверкаСнимков {
                     }
                     guard var пакет = очередь.передатьСтраницу(группировать: false) else { return nil }
                     пакет[505] = 7
-                    if отказ { пакет[506] = 0xe1 }
+                    if отказ { пакет[506] = опыт == .запись ? 0xe1 : 0xe2 }
                     return пакет
                 }
                 if отказ { return Data(count: 512) }
                 guard !отказ, кадры == 2, сектор == 4, лист.текст == "X", очередь.пуста,
-                      маски.withLock({ $0 == [текст, текст] }) else { return nil }
+                      маски.withLock({ $0 == (сохранено ? [текст] : [текст, текст]) }) else { return nil }
                 return Data(count: 512)
             }
             устройство.черновик = { маска in маски.withLock { $0.append(маска) } }
             defer { withExtendedLifetime((устройство, носитель)) {} }
             настройки.customVirtioDevices = [устройство.подключить()]
             try await дождатьсяОстановки(настройки)
-            guard кадры == (отказ || контроль ? 1 : 2), очередь.пуста != отказ,
-                  маски.withLock({ $0.count }) == (отказ ? 1 : 2) else { throw Сбой.повтор }
+            guard кадры == (отказ || контроль || сохранено ? 1 : 2), очередь.пуста != отказ,
+                  маски.withLock({ $0.count }) == (отказ || сохранено ? 1 : 2) else { throw Сбой.повтор }
         }
         try await сеанс(true)
-        let образ = try Data(contentsOf: диск, options: .alwaysMapped)
-        guard образ[1024..<2048].allSatisfy({ $0 == 0 }) else { throw Сбой.снимок }
+        func пара(стереть: Bool = false) async throws -> Data {
+            // После остановки ВМ Virtualization может ещё удерживать дескриптор.
+            let срок = ContinuousClock.now.advanced(by: .seconds(2))
+            while true {
+                let fd = open(диск.path, O_RDWR | O_CLOEXEC | O_NOFOLLOW | O_EXLOCK | O_NONBLOCK)
+                if fd < 0 {
+                    guard errno == EWOULDBLOCK, ContinuousClock.now < срок else {
+                        throw POSIXError(POSIXErrorCode(rawValue: errno) ?? .EIO)
+                    }
+                    try await Task.sleep(for: .milliseconds(10))
+                    continue
+                }
+                let файл = FileHandle(fileDescriptor: fd, closeOnDealloc: true)
+                defer { try? файл.close() }
+                if стереть {
+                    try файл.seek(toOffset: 1024)
+                    try файл.write(contentsOf: Data(count: 1024))
+                    try файл.synchronize()
+                }
+                try файл.seek(toOffset: 1024)
+                guard let данные = try файл.read(upToCount: 1024), данные.count == 1024 else { throw Сбой.снимок }
+                return данные
+            }
+        }
+        let до = try await пара()
+        guard до.allSatisfy({ $0 == 0 }) == (опыт == .запись) else { throw Сбой.снимок }
+        if опыт == .сбросБезПары {
+            guard try await пара(стереть: true) == Data(count: 1024) else { throw Сбой.снимок }
+        }
         try await сеанс(false)
+        let после = try await пара()
+        guard !после.allSatisfy({ $0 == 0 }), опыт == .запись || после == до else { throw Сбой.снимок }
         try await сеанс(false, контроль: true)
-        print("VirtIO — отказ записи, черновик восстановлен один раз")
+        guard try await пара() == после else { throw Сбой.снимок }
+        print("VirtIO — черновик восстановлен один раз", опыт.rawValue)
     }
     static func проверитьОтменуКадра() async throws {
         let очередь = ОчередьЧерновика()
@@ -2432,7 +2464,7 @@ struct ПроверкаСнимков {
             let база = URL(fileURLWithPath: CommandLine.arguments[2])
             let ресурсы = URL(fileURLWithPath: CommandLine.arguments[3])
             if ProcessInfo.processInfo.environment["FUMA_WRITE_ERROR_PROBE"] == "1" {
-                try await проверитьОтказЗаписи(база, ресурсы)
+                for опыт in ОтказДиска.allCases { try await проверитьОтказЗаписи(база, ресурсы, опыт) }
             }
             let цикл = база.appendingPathComponent("цикл")
             func ввод(_ имя: String, совместно: Bool) async throws -> Data {

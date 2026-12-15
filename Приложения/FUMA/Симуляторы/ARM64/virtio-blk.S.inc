@@ -580,6 +580,14 @@
     isb
     mrs x11, cntvct_el0
     str x11, [x10, #472]
+    // Стенд моделирует отказ до отправки FLUSH, только после успешной записи.
+    ldrb w11, [x10, #506]
+    cmp w11, #0xe2
+    b.ne 9f
+    mov w11, #0xe3
+    strb w11, [x10, #506]
+    b .LblockError
+9:
     adr x10, .Lrequest
 #endif
     mov w11, #4 // VIRTIO_BLK_T_FLUSH
