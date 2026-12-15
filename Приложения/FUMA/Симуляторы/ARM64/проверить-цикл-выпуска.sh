@@ -1332,14 +1332,33 @@ for expected in начало обрыв-начало обрыв-диск дис�
                 cmp "$output/policy-ref.raw" "$output/policy-check.raw"
             done
         fi
-        cp "$output/generate5-reference.raw" "$output/policy-boot.raw"
-        write_transform_page "$output/policy-boot.raw" "$output/fusion-seed.page" 1104
-        grant_banks "$output/policy-boot.raw" 6
-        cp "$output/granted-reference.raw" "$output/policy-boot-ref.raw"
-        for disk in policy-boot policy-boot-ref; do
-            write_policy "$output/$disk.raw" 1114 BNK1 "$output/bank.fuma"
-            write_policy "$output/$disk.raw" 1116 RTY1 "$output/fallback.fuma"
+        # Ошибка в исходнике до построения TRF4. Вместо SUB получается ADDS.
+        sed 's/\["переменная","начало"\],\["переменная","байты"\]/["без-элемента",["переменная","начало"],6],["соединить-массивы",["массив",49],["переменная","байты"]]/' "$output/fusion-seed.fuma" > "$output/regression.fuma"
+        if cmp -s "$output/regression.fuma" "$output/fusion-seed.fuma"; then exit 1; fi
+        "$output/swift-generated-rule/граф" "$output/operator-generated-rule.fuma" граф < "$output/regression.fuma" > "$output/generated-regression.fuma"
+        wrap_graph generated-regression
+        "$output/swift-generated-regression/граф" "$output/operator-generated-regression.fuma" граф < "$output/compiler5.json" | cmp - "$output/compiler6-bad.json"
+        make_transform_page "$output/regression.fuma" "$output/regression.page" TRF1
+        cp "$output/generate5-reference.raw" "$output/regression.raw"
+        grant_banks "$output/regression.raw" 6
+        write_policy "$output/regression.raw" 1114 BNK1 "$output/bank.fuma"
+        write_policy "$output/regression.raw" 1116 RTY1 "$output/fallback.fuma"
+        # Два продолжения одной принятой версии. Отвергнутый исходник сохраняется.
+        cp "$output/regression.raw" "$output/policy-boot.raw"
+        write_transform_page "$output/regression.raw" "$output/regression.page" 1104
+        cp "$output/regression.raw" "$output/regression-ref.raw"
+        for phase in reject restart; do
+            "$output/vz" --проверить-arm64 "$output/правила-диска.Image" "$output/regression.raw" --запись > "$output/regression-$phase.out"
+            {
+                if (( ${#diagnostic[@]} )); then printf 'FUMA:REPLAY:028\n'; fi
+                printf 'FUMA:VZ:PSCI:OFF\n'
+            } | cmp - "$output/regression-$phase.out"
+            cmp "$output/regression-ref.raw" "$output/regression.raw"
         done
+        write_transform_page "$output/policy-boot.raw" "$output/fusion-seed.page" 1104
+        cp "$output/granted-reference.raw" "$output/policy-boot-ref.raw"
+        write_policy "$output/policy-boot-ref.raw" 1114 BNK1 "$output/bank.fuma"
+        write_policy "$output/policy-boot-ref.raw" 1116 RTY1 "$output/fallback.fuma"
         for phase in generate restart; do
             "$output/vz" --проверить-arm64 "$output/правила-диска.Image" "$output/policy-boot.raw" --запись > "$output/policy-$phase.out"
             printf 'FUMA:VZ:PSCI:OFF\n' | cmp - "$output/policy-$phase.out"
