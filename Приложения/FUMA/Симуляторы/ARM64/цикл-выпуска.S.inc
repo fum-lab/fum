@@ -975,6 +975,14 @@
     b.lo 6b
     ldp x23, x28, [sp, #16]
     ldp x20, x21, [sp], #32
+    // STP1 принадлежит переходу от SUB2 к SUB3.
+    cmp x24, #3
+    b.ne 7f
+    adr x9, .Lattempt
+    ldr w9, [x9]
+    cbz w9, 7f
+    bl .LprepareFallback
+7:
 #endif
     mov x0, x25
     // До замены сохраняем последнего принятого родителя в буфере SUB1.
@@ -1004,6 +1012,22 @@
 
 #ifdef FUMA_SUB_STEP
 // Промежутки между SUB2–SUB5. Заголовок в последнем секторе.
+#ifdef FUMA_SUB_FALLBACK
+.LprepareFallback:
+    str x30, [sp, #-16]!
+    adrp x0, eval_buffer
+    add x0, x0, :lo12:eval_buffer
+    add x0, x0, #8192
+    adr x1, .Lfallback
+    ldr x2, =(.LfallbackEnd - .Lfallback)
+    sub x9, x2, #2
+    mov x10, #8190
+    cmp x9, x10
+    b.hi .Lfailure
+    bl memcpy
+    ldr x0, =(.LfallbackEnd - .Lfallback)
+    b .LmarkStep
+#endif
 .LprepareStep:
     str x30, [sp, #-16]!
     adr x0, .LsubFix
@@ -1019,6 +1043,7 @@
     b.ls .Lfailure
     cmp x0, #8192
     b.hi .Lfailure
+.LmarkStep:
     adr x9, .LstepHeader
     str w0, [x9, #4]
     mov w10, #1
@@ -1040,10 +1065,14 @@
     str x10, [x0, x9]
     str xzr, [x25, x9]
     cbnz x9, 2b
+#ifdef FUMA_SUB_FALLBACK
+    bl .LprepareFallback
+#else
     bl .LprepareStep
     ldr x9, =(.LsubStepEnd - .LsubStep)
     cmp x0, x9
     b.hs .LbadStep
+#endif
     mov x0, x25
     mov w1, #8192
     bl .Lcrc32Bytes

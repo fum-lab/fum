@@ -621,8 +621,6 @@ for expected in начало обрыв-начало обрыв-диск дис�
         }
         step_fixture '["потребовать-диапазон",2,0,1]' > "$output/evaluation.fuma"
         step_fixture '["массив",["переменная","вход"],["переменная","вход"],["переменная","вход"]]' > "$output/capacity.fuma"
-        cp "$extended" "$output/auto3.raw"
-        dd if=/dev/zero of="$output/auto3.raw" bs=512 seek=175 count=9 conv=notrunc 2>/dev/null
         fallback_rule="$definition/выбрать-резерв-шага.fuma"
         compile_graph fallback "$fallback_rule"
         printf '%s\n' '[28,0]' '[31,0]' '[27,0]' '[32,0]' '[29,1]' |
@@ -650,13 +648,26 @@ for expected in начало обрыв-начало обрыв-диск дис�
             done
             cmp "$extended" "$output/rejected-step.raw"
             build_cycle_image резерв-шага "-DFUMA_SUB_EVOLVE=\"$optimizer\"" "-DFUMA_SUB_STEP=\"$output/$fault.fuma\"" \
-                "-DFUMA_SUB_FALLBACK=\"$substep\"" "-DFUMA_SUB_RETRY=\"$output/fallback.fuma\""
+                "-DFUMA_SUB_FALLBACK=\"$output/canonical-step.fuma\"" "-DFUMA_SUB_RETRY=\"$output/fallback.fuma\""
             cp "$output/выбор-диск.raw" "$output/auto.raw"
-            for reference in "$selected" "$inherited" "$output/auto3.raw" "$extended" "$extended"; do
+            for reference in "$selected" "$inherited" "$output/with-step-3.raw" "$output/with-step.raw" "$output/with-step.raw"; do
                 "$output/vz" --проверить-arm64 "$output/резерв-шага.Image" "$output/auto.raw" --запись > "$output/auto.out"
                 printf 'FUMA:VZ:PSCI:OFF\n' | cmp - "$output/auto.out"
                 cmp "$reference" "$output/auto.raw"
+                if [[ $reference == "$output/with-step-3.raw" ]]; then
+                    cp "$output/auto.raw" "$output/disk-only.raw"
+                fi
             done
+        done
+        # Без встроенного рабочего шага продолжить можно только с диска.
+        "$output/vz" --проверить-arm64 "$output/шаг-с-диска.Image" "$output/disk-only.raw" --запись > "$output/disk-only.out"
+        printf 'FUMA:VZ:PSCI:OFF\n' | cmp - "$output/disk-only.out"
+        cmp "$output/with-step.raw" "$output/disk-only.raw"
+        for cut in 1 3584 7168 8192 8703 8704; do
+            step_prefix "$cut" "$output/torn-fallback.raw"
+            "$output/vz" --проверить-arm64 "$output/резерв-шага.Image" "$output/torn-fallback.raw" --запись > "$output/torn-fallback.out"
+            printf 'FUMA:VZ:PSCI:OFF\n' | cmp - "$output/torn-fallback.out"
+            cmp "$output/with-step-3.raw" "$output/torn-fallback.raw"
         done
         build_cycle_image отказ-резерва "-DFUMA_SUB_EVOLVE=\"$optimizer\"" "-DFUMA_SUB_STEP=\"$output/oversize.fuma\"" \
             "-DFUMA_SUB_FALLBACK=\"$output/evaluation.fuma\"" "-DFUMA_SUB_RETRY=\"$output/fallback.fuma\""
