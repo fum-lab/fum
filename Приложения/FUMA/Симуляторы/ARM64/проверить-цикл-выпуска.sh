@@ -959,7 +959,6 @@ for expected in начало обрыв-начало обрыв-диск дис�
         plutil -extract шаги.0.аргументы.граф json -o "$output/bank.fuma" "$bank"
         advance_flags=(-DFUMA_AUTO_ADVANCE "-DFUMA_BANK_RULE=\"$output/bank.fuma\"" "${release_flags[@]}")
         build_cycle_image автономный "${advance_flags[@]}"
-        build_cycle_image одна-область -DFUMA_CODE_BANKS=1 "${advance_flags[@]}"
         cp "$output/branch.raw" "$output/compiler.raw"
         cp "$output/branch-reference.raw" "$output/compiler-reference.raw"
         make_transform_page "$output/result-rule.fuma" "$output/result.page" TRF3
@@ -1090,11 +1089,26 @@ for expected in начало обрыв-начало обрыв-диск дис�
             cmp "$output/generate6-reference.raw" "$output/generate6.raw"
         done
         # После подготовки только гость меняет диск. Эталон накапливает ожидаемые записи.
+        grant_banks() {
+            # Последний сектор вне диапазона полных записей SUB.
+            printf 'BNK1%s' "$2" | dd of="$1" bs=512 seek=2047 conv=notrunc 2>/dev/null
+        }
         step_prefix 8704 "$output/continuous.raw"
         write_transform_page "$output/continuous.raw" "$output/seed.page"
         write_transform_page "$output/continuous.raw" "$output/result-seed.page" 1072
         write_transform_page "$output/continuous.raw" "$output/fusion-seed.page" 1104
         cp "$output/continuous.raw" "$output/auto.raw"
+        for grant in '' BNK0X BNK10 BNK17 BNK11X; do
+            cp "$output/auto.raw" "$output/denied.raw"
+            printf '%s' "$grant" | dd of="$output/denied.raw" bs=512 seek=2047 conv=notrunc 2>/dev/null
+            cp "$output/denied.raw" "$output/denied-reference.raw"
+            "$output/vz" --проверить-arm64 "$output/автономный.Image" "$output/denied.raw" --запись > "$output/denied.out"
+            printf 'FUMA:CHOICE:031\nFUMA:VZ:PSCI:OFF\n' | cmp - "$output/denied.out"
+            cmp "$output/denied-reference.raw" "$output/denied.raw"
+        done
+        grant_banks "$output/continuous.raw" 1
+        cp "$output/auto.raw" "$output/two.raw"
+        grant_banks "$output/two.raw" 2
         cp "$output/continuous.raw" "$output/continuous-reference.raw"
         for phase in parent child next result fusion stable; do
             case "$phase" in
@@ -1109,19 +1123,30 @@ for expected in начало обрыв-начало обрыв-диск дис�
                 sector=${slot%%:*}
                 dd if="$output/generate6-reference.raw" of="$output/continuous-reference.raw" bs=512 skip="$sector" seek="$sector" count="${slot#*:}" conv=notrunc 2>/dev/null
             done
-            "$output/vz" --проверить-arm64 "$output/одна-область.Image" "$output/continuous.raw" --запись > "$output/continuous-$phase.out"
+            "$output/vz" --проверить-arm64 "$output/автономный.Image" "$output/continuous.raw" --запись > "$output/continuous-$phase.out"
             printf 'FUMA:VZ:PSCI:OFF\n' | cmp - "$output/continuous-$phase.out"
             cmp "$output/continuous-reference.raw" "$output/continuous.raw"
+            if [[ "$phase" == child || "$phase" == result || "$phase" == stable ]]; then
+                cp "$output/continuous-reference.raw" "$output/two-reference.raw"
+                grant_banks "$output/two-reference.raw" 2
+                "$output/vz" --проверить-arm64 "$output/автономный.Image" "$output/two.raw" --запись > "$output/two-$phase.out"
+                printf 'FUMA:VZ:PSCI:OFF\n' | cmp - "$output/two-$phase.out"
+                cmp "$output/two-reference.raw" "$output/two.raw"
+            fi
         done
-        cmp "$output/generate6-reference.raw" "$output/continuous.raw"
+        cp "$output/generate6-reference.raw" "$output/granted-reference.raw"
+        grant_banks "$output/granted-reference.raw" 1
+        cmp "$output/granted-reference.raw" "$output/continuous.raw"
+        grant_banks "$output/granted-reference.raw" 6
         for phase in full restart resume; do
             if [[ "$phase" == resume ]]; then
                 cp "$output/generate5-reference.raw" "$output/auto.raw"
                 write_transform_page "$output/auto.raw" "$output/fusion-seed.page" 1104
             fi
+            if [[ "$phase" != restart ]]; then grant_banks "$output/auto.raw" 6; fi
             "$output/vz" --проверить-arm64 "$output/автономный.Image" "$output/auto.raw" --запись > "$output/auto-$phase.out"
             printf 'FUMA:VZ:PSCI:OFF\n' | cmp - "$output/auto-$phase.out"
-            cmp "$output/generate6-reference.raw" "$output/auto.raw"
+            cmp "$output/granted-reference.raw" "$output/auto.raw"
         done
         for variant in prefix builder source conflict; do
             cp "$output/generate5.raw" "$output/continue6.raw"

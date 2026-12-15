@@ -228,6 +228,41 @@
     str x10, [x9, #16]
 #endif
     bl .LprepareEvaluator
+#ifdef FUMA_AUTO_ADVANCE
+    // Среда выдаёт область один раз на загрузку. До допуска записи запрещены.
+    ldr w9, .LbankCount
+    cbnz w9, .LgrantReady
+    mov x0, #2047
+    adrp x1, eval_buffer
+    add x1, x1, :lo12:eval_buffer
+    mov w2, #512
+    bl .LreadWindow
+    adrp x9, eval_buffer
+    add x9, x9, :lo12:eval_buffer
+    ldr w10, [x9]
+    ldr w11, =0x314b4e42 // BNK1
+    cmp w10, w11
+    b.ne .LbadBankGrant
+    ldrb w10, [x9, #4]
+    sub w10, w10, #'1'
+    cmp w10, #FUMA_CODE_BANKS
+    b.hs .LbadBankGrant
+    mov x11, #5
+.LgrantPadding:
+    ldrb w12, [x9, x11]
+    cbnz w12, .LbadBankGrant
+    add x11, x11, #1
+    cmp x11, #512
+    b.lo .LgrantPadding
+    add w10, w10, #1
+    adr x9, .LbankCount
+    str w10, [x9]
+    b .LgrantReady
+.LbadBankGrant:
+    mov w0, #31
+    b .LchoiceFault
+.LgrantReady:
+#endif
 #if defined(FUMA_CYCLE_DISK) && !defined(FUMA_SEED_PROGRAM)
     .if FUMA_SLOT_SIZE > 256 || FUMA_CHOICE_SIZE > 256
     .error "Граф выбора не помещается в сектор"
@@ -2591,12 +2626,12 @@
     ldr w12, .LcodeBank
     mov w10, #12288
     udiv w12, w12, w10
-    mov w8, #FUMA_CODE_BANKS
+    ldr w8, .LbankCount
     adr x0, .LbankRule
     ldr x1, =(.LbankRuleEnd - .LbankRule)
     bl .LnumericPair
     cbz w0, 1f
-    mov w10, #FUMA_CODE_BANKS
+    ldr w10, .LbankCount
     cmp w0, w10
     b.hs .Lfailure
     mov w10, #12288
@@ -2796,6 +2831,7 @@
 .balign 8
 .LlastPublished: .quad 0
 .LexpectedRead: .word 1
+.LbankCount: .word 0
 .LcodeBank: .word 0
 .LnextBank: .word 0
 .LbankRule: .incbin FUMA_BANK_RULE
