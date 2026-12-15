@@ -849,18 +849,19 @@
     add x24, x24, #1
     mov w8, w24
     bl .LsubSector
-    // Только полностью пустая запись завершает цепочку.
+#ifdef FUMA_SUB_STEP
+    // Граф шага может восстановить неопубликованную страницу от родителя.
+    mov w23, #0
+    b 3f
+.LcheckStableSlot:
+#endif
+    // Без следующего шага только пустая запись завершает цепочку.
     mov x9, #4608
 1:  sub x9, x9, #8
     ldr x10, [x19, x9]
     cbnz x10, 2f
     cbnz x9, 1b
-#ifdef FUMA_SUB_STEP
-    mov w23, #0
-    b 3f
-#else
     b .LnewChoice
-#endif
 2:  mov w23, #2
 3:  bl .LselectSub
     ldr x10, [x22, #4]
@@ -893,7 +894,7 @@
     mov x2, x21
     bl memcmp
     cbnz w0, .Lfailure
-    b .LnewChoice
+    b .LcheckStableSlot
 4:  mov x21, x0
     mov x2, x0
     mov x0, x20
