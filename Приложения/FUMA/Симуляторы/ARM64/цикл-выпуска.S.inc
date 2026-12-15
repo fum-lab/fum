@@ -211,7 +211,8 @@
     .endif
     // Если запись оборвалась, сохраняем префикс в 18 и продолжаем в 19.
     adr x9, .Lsector + 18 * 512
-    ldrb w10, [x9, #(FUMA_SLOT_SIZE - 1)]
+    // Сектор завершён только после записи графа отбора во второй половине.
+    ldrb w10, [x9, #(255 + FUMA_CHOICE_SIZE)]
     cbnz w10, 4f
     ldrb w10, [x9]
     cbnz w10, 6f
@@ -1137,8 +1138,6 @@
     mov w21, w0
     bl .LpolicyAddress
     add x0, x0, #256
-    ldrb w9, [x0]
-    cbz w9, .LrequireCandidate
     mov w1, #256
     bl .Lcrc32Bytes
     ldr w9, =FUMA_CHOICE_CRC
@@ -1163,7 +1162,6 @@
 2:  cmp w0, #18
     b.ne .Lfailure
     lsr w21, w21, #1
-.LrequireCandidate:
     cbz w21, .Lfailure
     // Связываем второй корень с содержимым независимо от банка 18 или 19.
     bl .LpolicyAddress

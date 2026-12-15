@@ -401,9 +401,10 @@ for expected in начало обрыв-начало обрыв-диск дис�
                     head -c "$(wc -c < "$slots" | tr -d ' ')" > "$output/candidate.fuma"
                 sed 's/16,17/16,16/' "$output/candidate.fuma" > "$output/regression.fuma"
                 if cmp -s "$output/candidate.fuma" "$output/regression.fuma"; then exit 1; fi
-                for n in 7 103 207; do
+                dd if="$output/repaired.raw" of="$output/policy.bin" bs=512 skip=18 count=1 2>/dev/null
+                for n in 7 103 207 208 256 257 360 "$((255+choice_size))"; do
                     cp "$output/occupied.raw" "$output/partial.raw"
-                    head -c "$n" "$output/candidate.fuma" | dd of="$output/partial.raw" bs=512 seek=18 conv=notrunc 2>/dev/null
+                    head -c "$n" "$output/policy.bin" | dd of="$output/partial.raw" bs=512 seek=18 conv=notrunc 2>/dev/null
                     cp "$output/repaired.raw" "$output/expected-recovery.raw"
                     dd if="$output/partial.raw" of="$output/expected-recovery.raw" bs=512 skip=18 seek=18 count=1 conv=notrunc 2>/dev/null
                     dd if="$output/repaired.raw" of="$output/expected-recovery.raw" bs=512 skip=18 seek=19 count=1 conv=notrunc 2>/dev/null
@@ -471,11 +472,13 @@ for expected in начало обрыв-начало обрыв-диск дис�
                     fi
                 done
                 echo 'После отказа кандидата сохранена исходная программа и восстановлены 64 версии'
-                for fault in regression missing padding; do
+                for fault in regression missing padding torn; do
                     if [[ $fault != regression ]]; then
                         cp "$output/accepted.raw" "$output/$fault.raw"
                         if [[ $fault == missing ]]; then
                             dd if=/dev/zero of="$output/$fault.raw" bs=512 seek=18 count=1 conv=notrunc 2>/dev/null
+                        elif [[ $fault == torn ]]; then
+                            dd if=/dev/zero of="$output/$fault.raw" bs=1 seek=$((18*512+360)) count=152 conv=notrunc 2>/dev/null
                         else
                             printf '\001' | dd of="$output/$fault.raw" bs=1 seek=9727 conv=notrunc 2>/dev/null
                         fi
