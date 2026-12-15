@@ -43,6 +43,7 @@ next="$(dirname "$graph")/следующая-сумма.fuma"
 optimizer="$(dirname "$graph")/упростить-поле-транслятора.fuma"
 choice_check="$(dirname "$graph")/проверить-выбор-транслятора.fuma"
 page_check="$(dirname "$graph")/проверить-страницу-транслятора.fuma"
+page_rule="$(dirname "$graph")/замена-поля-add.json"
 recover="$(dirname "$graph")/восстановить-публикацию.fuma"
 slots="$(dirname "$graph")/сектор-кода.fuma"
 permit="$(dirname "$graph")/допуск-страницы.fuma"
@@ -135,7 +136,7 @@ for expected in начало обрыв-начало обрыв-диск дис�
                 rejected=1
                 extra+=(-DFUMA_EXPECT_REJECTION)
             fi
-            extra+=(-DFUMA_TRANSLATOR_RECORD "-DFUMA_PAGE_CHECK=\"$page_check\"" "-DFUMA_CHOICE_CHECK=\"$choice_check\"" "-DFUMA_OPTIMIZER=\"$selected_optimizer\"")
+            extra+=(-DFUMA_TRANSLATOR_RECORD "-DFUMA_PAGE_RULE=\"$page_rule\"" "-DFUMA_PAGE_CHECK=\"$page_check\"" "-DFUMA_CHOICE_CHECK=\"$choice_check\"" "-DFUMA_OPTIMIZER=\"$selected_optimizer\"")
             if [[ $expected == пауза-диск ]]; then extra+=(-DFUMA_BREAK_AFTER_CHOICE); fi
         fi
         if [[ $expected == группы-начало ]]; then extra+=(-DFUMA_GROUP_16); fi
@@ -924,16 +925,57 @@ optimize < "$graph" > "$output/compact.json"
 cmp "$output/guest-compact.json" "$output/compact.json"
 page_definition="$definition/проверить-страницу-транслятора.fuma"
 compile_graph page-check "$page_definition"
-check_pair() {
-    printf '[%s,%s]' "$(cat "$graph")" "$1" |
-        "$output/page-check/граф" "$page_definition" граф
+records="$output/replacements.S"
+: > "$records"
+count=0
+check_replacement() {
+    local input="$output/pair-$count" answer="$output/expected-$count"
+    printf '[%s,%s,%s]' "$1" "$2" "$3" > "$input"
+    printf '%s' "$4" > "$answer"
+    "$output/page-check/граф" "$page_definition" граф < "$input" | cmp - "$answer"
+    {
+        printf '    .quad .LreplacementGraph\n    .word %d, %d, 0, %d\n' \
+            "$(wc -c < "$page_check")" "$(wc -c < "$input")" "$(wc -c < "$answer")"
+        printf '    .incbin "%s"\n    .incbin "%s"\n    .balign 8\n' "$input" "$answer"
+    } >> "$records"
+    count=$((count+1))
 }
-check_pair "$(cat "$output/compact.json")" | cmp - "$output/compact.json"
+trusted=$(tr -d '\n' < "$page_rule")
+original=$(cat "$graph")
+accepted=$(cat "$output/compact.json")
+check_replacement "$trusted" "$original" "$accepted" "$accepted"
+wrong_source=$(sed 's/4,\["вычесть"/5,["вычесть"/' "$graph")
+[[ "$wrong_source" != "$original" ]]
+check_replacement "$trusted" "$wrong_source" "$accepted" 0
 for mutation in 's/,63]/,62]/' 's/целые64/целые32/' 's/верх/низ/'; do
     changed=$(sed "$mutation" "$output/compact.json")
-    [[ "$changed" != "$(cat "$output/compact.json")" ]]
-    check_pair "$changed" | cmp - <(printf 0)
+    [[ "$changed" != "$accepted" ]]
+    check_replacement "$trusted" "$original" "$changed" 0
 done
+# Независимое правило свёртки константы в графах другой длины.
+old='{"значение":["умножить",3,7],"имя":"k"}'
+new='{"значение":21,"имя":"k"}'
+other='{"значение":1,"имя":"n"}'
+fold="[$old,$new]"
+small_graph() {
+    printf '{"переменные":[%s],"результат":["переменная","k"],"схема":"fuma.граф-JSON.2","числа":"целые64-без-дробей"}' "$1"
+}
+for prefix in '' "$other,"; do
+    check_replacement "$fold" "$(small_graph "$prefix$old")" "$(small_graph "$prefix$new")" "$(small_graph "$prefix$new")"
+done
+check_replacement "$fold" "$(small_graph "$old,$old")" "$(small_graph "$new,$new")" 0
+check_replacement "$fold" "$(small_graph "$new")" "$(small_graph "$new")" 0
+check_replacement "$fold" "$(small_graph "$other,$old")" "$(small_graph "$new,$other")" 0
+check_replacement "[$old,$old]" "$(small_graph "$old")" "$(small_graph "$old")" 0
+check_replacement "$fold" "$(small_graph "$old")" "$(small_graph "$new" | sed 's/"результат":\[.*\],"схема"/"результат":42,"схема"/')" 0
+check_replacement "$fold" "$(small_graph "$old")" "$(small_graph "$new" | sed 's/^{/{"лишнее":0,/')" 0
+printf '.LreplacementGraph: .incbin "%s"\n' "$page_check" >> "$records"
+extra=()
+build_cycle_image замены "-DFUMA_GUEST_COUNT=$count" "-DFUMA_GUEST_CASES=\"$records\""
+truncate -s 1m "$output/replacements.raw"
+"$output/vz" --проверить-arm64 "$output/замены.Image" "$output/replacements.raw" --запись > "$output/replacements.out"
+printf 'FUMA:VZ:PSCI:OFF\n' | cmp - "$output/replacements.out"
+echo 'Проверены замены ADD и свёртки константы, подмена источника, повтор и перестановка'
 [[ $(wc -c < "$output/compact.json") -lt $(wc -c < "$graph") ]]
 optimize < "$output/compact.json" | cmp - "$output/compact.json"
 plutil -replace шаги.0.аргументы.граф -json "$(cat "$output/compact.json")" -o "$output/compact.plist" "$definition/выпустить-сумму-arm64.fuma"

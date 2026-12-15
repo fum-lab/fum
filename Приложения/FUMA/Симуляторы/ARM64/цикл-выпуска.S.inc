@@ -478,7 +478,7 @@
     mov x10, #512
     bl .LchoiceNonzero
     cbz w11, .LcreateCandidate
-    // Пара [исходный граф, сохранённый граф] для независимой проверки FUMA.
+    // Вход [доверенное правило, исходный граф, сохранённый граф] для независимой проверки FUMA.
     adr x19, .Lsector + 116 * 512
     mov x20, #0
 1:  ldrb w9, [x19, x20]
@@ -490,22 +490,24 @@
 2:  cbz x20, .LcheckPublication
     adrp x21, eval_buffer
     add x21, x21, :lo12:eval_buffer
-    mov w9, #'['
-    strb w9, [x21]
-    add x0, x21, #1
+    mov x0, x21
+    adr x1, .LrulePrefix
+    mov x2, #(.LruleEnd - .LrulePrefix)
+    bl memcpy
+    add x0, x21, #(.LruleEnd - .LrulePrefix)
     adrp x1, .Ltranslator
     add x1, x1, :lo12:.Ltranslator
     mov x2, #FUMA_TRANSLATOR_SIZE
     bl memcpy
     add x0, x21, #FUMA_TRANSLATOR_SIZE
-    add x0, x0, #1
+    add x0, x0, #(.LruleEnd - .LrulePrefix)
     mov w9, #','
     strb w9, [x0], #1
     mov x1, x19
     mov x2, x20
     bl memcpy
     add x3, x20, #FUMA_TRANSLATOR_SIZE
-    add x3, x3, #2
+    add x3, x3, #(.LruleEnd - .LrulePrefix + 1)
     mov w9, #']'
     strb w9, [x21, x3]
     add x3, x3, #1
@@ -2174,6 +2176,11 @@
     .ascii "диапазон-JSON"
 .LerrorEnd:
 #ifdef FUMA_TRANSLATOR_RECORD
+.LrulePrefix:
+    .ascii "["
+    .incbin FUMA_PAGE_RULE
+    .ascii ","
+.LruleEnd:
 .LpageCheck:
     .incbin FUMA_PAGE_CHECK
 .LpageCheckEnd:
