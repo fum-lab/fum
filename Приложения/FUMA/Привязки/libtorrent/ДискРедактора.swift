@@ -1884,3 +1884,20 @@ struct ОчередьВвода {
         return запись
     }
 }
+
+@MainActor
+enum ЗавершениеГостя {
+    static func разрешить(_ машина: VZVirtualMachine, срок: Duration = .seconds(5),
+                           сохранено: () -> Bool, спросить: () -> Bool) async -> Bool {
+        let предел = ContinuousClock.now.advanced(by: срок)
+        while машина.state != .stopped && машина.state != .error && ContinuousClock.now < предел {
+            do { try await Task.sleep(for: .milliseconds(25)) } catch { return false }
+        }
+        if машина.state == .stopped && сохранено() { return true }
+        guard спросить() else { return false }
+        if машина.state == .stopped || машина.state == .error { return true }
+        guard машина.canStop else { return false }
+        do { try await машина.stop() } catch { return false }
+        return машина.state == .stopped
+    }
+}

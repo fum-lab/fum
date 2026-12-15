@@ -24,7 +24,7 @@ struct ПроверкаСнимков {
             exit(1)
         }
     }
-    enum ОтказДиска: String, CaseIterable { case запись, сбросСПарой, сбросБезПары, ошибкаОтветаСброса }
+    enum ОтказДиска: String, CaseIterable { case запись, сбросСПарой, сбросБезПары, ошибкаОтветаСброса, зависание }
     static func проверитьОтказЗаписи(_ каталог: URL, _ ресурсы: URL, _ опыт: ОтказДиска) async throws {
         let диск = каталог.appendingPathComponent(опыт.rawValue + ".fumdisk")
         let сохранено = опыт == .сбросСПарой || опыт == .ошибкаОтветаСброса
@@ -61,6 +61,7 @@ struct ПроверкаСнимков {
                         case .запись: пакет[506] = 0xe1
                         case .сбросСПарой, .сбросБезПары: пакет[506] = 0xe2
                         case .ошибкаОтветаСброса: пакет[506] = 0xe4
+                        case .зависание: пакет[506] = 0xe6
                         }
                     }
                     return пакет
@@ -73,7 +74,24 @@ struct ПроверкаСнимков {
             устройство.черновик = { маска in маски.withLock { $0.append(маска) } }
             defer { withExtendedLifetime((устройство, носитель)) {} }
             настройки.customVirtioDevices = [устройство.подключить()]
-            try await дождатьсяОстановки(настройки)
+            if отказ && опыт == .зависание {
+                try настройки.validate()
+                let гость = VZVirtualMachine(configuration: настройки)
+                try await гость.start()
+                let срок = ContinuousClock.now.advanced(by: .seconds(10))
+                while маски.withLock({ $0.isEmpty }), ContinuousClock.now < срок {
+                    try await Task.sleep(for: .milliseconds(10))
+                }
+                var вопросы = 0
+                let отмена = await ЗавершениеГостя.разрешить(гость, срок: .milliseconds(100),
+                    сохранено: { очередь.пуста }, спросить: { вопросы += 1; return false })
+                guard !отмена, вопросы == 1, гость.state == .running, !очередь.пуста else { throw Сбой.повтор }
+                let выход = await ЗавершениеГостя.разрешить(гость, срок: .milliseconds(100),
+                    сохранено: { очередь.пуста }, спросить: { вопросы += 1; return true })
+                guard выход, вопросы == 2, гость.state == .stopped else { throw Сбой.повтор }
+            } else {
+                try await дождатьсяОстановки(настройки)
+            }
             guard кадры == (отказ || контроль || сохранено ? 1 : 2), очередь.пуста != отказ,
                   маски.withLock({ $0.count }) == (отказ || сохранено ? 1 : 2) else { throw Сбой.повтор }
         }
@@ -103,13 +121,13 @@ struct ПроверкаСнимков {
             }
         }
         let до = try await пара()
-        guard до.allSatisfy({ $0 == 0 }) == (опыт == .запись) else { throw Сбой.снимок }
+        guard до.allSatisfy({ $0 == 0 }) == (опыт == .запись || опыт == .зависание) else { throw Сбой.снимок }
         if опыт == .сбросБезПары {
             guard try await пара(стереть: true) == Data(count: 1024) else { throw Сбой.снимок }
         }
         try await сеанс(false)
         let после = try await пара()
-        guard !после.allSatisfy({ $0 == 0 }), опыт == .запись || после == до else { throw Сбой.снимок }
+        guard !после.allSatisfy({ $0 == 0 }), опыт == .запись || опыт == .зависание || после == до else { throw Сбой.снимок }
         try await сеанс(false, контроль: true)
         guard try await пара() == после else { throw Сбой.снимок }
         print("VirtIO — черновик восстановлен один раз", опыт.rawValue)

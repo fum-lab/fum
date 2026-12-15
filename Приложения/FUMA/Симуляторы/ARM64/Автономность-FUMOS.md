@@ -246,10 +246,11 @@
 - [x] [Восстановить один символ после отказа записи VirtIO без повторного ввода](../../../../Журнал/sohranyatj-adresnoye-prostranstvo-fumos-na-ssd-20261214/отчёт.md#отказ-записи-черновика).
 - [x] [Проверить оба исхода остановки перед FLUSH на отдельном диске](../../../../Журнал/sohranyatj-adresnoye-prostranstvo-fumos-na-ssd-20261214/отчёт.md#остановка-перед-flush).
 - [x] [Проверить подмену статуса после завершения FLUSH](../../../../Журнал/sohranyatj-adresnoye-prostranstvo-fumos-na-ssd-20261214/отчёт.md#подмена-ответа-flush).
+- [x] [Проверить отмену выхода и остановку зависшего гостя с восстановлением ввода](../../../../Журнал/sohranyatj-adresnoye-prostranstvo-fumos-na-ssd-20261214/отчёт.md#выход-при-зависании-гостя).
 - [ ] Проверить задержку видимого отклика до завершения FLUSH с отдельным подтверждением сохранности.
 - [ ] Использовать внутренний цикл в основной FUMA.app с сохранением Git-памяти FUM.
 
 <!-- FUM-MD-RECENCY:BEGIN -->
-<!-- last-content-edit: 2026-12-15 16:16:43 MSK -->
-<!-- content-sha256: sha256:472ac4e2d18ce223cb0d5f75ed815cadda32e2dcc924ee1c76cd5e83cf8a07ed -->
+<!-- last-content-edit: 2026-12-15 16:19:01 MSK -->
+<!-- content-sha256: sha256:778698beb32805f9e734302b4a64763ef8934cb8466ac6718a06eec30d124dd7 -->
 <!-- FUM-MD-RECENCY:END -->

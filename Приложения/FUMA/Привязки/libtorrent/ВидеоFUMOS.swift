@@ -285,27 +285,27 @@ final class ВидеоFUMOS: NSObject, NSApplicationDelegate, NSWindowDelegate {
 
     func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {
         guard let лист = окно?.contentView as? Лист else { return .terminateNow }
-        guard let машина, машина.state == .running else {
-            if лист.события.пуста { return .terminateNow }
+        func спросить() -> Bool {
             let предупреждение = NSAlert()
-            предупреждение.messageText = "FUMOS не подтвердила сохранение ввода"
+            предупреждение.messageText = "FUMOS не подтвердила завершение работы"
             предупреждение.informativeText = "При выходе часть набранного текста может потеряться."
             предупреждение.addButton(withTitle: "Оставить окно открытым")
             предупреждение.addButton(withTitle: "Выйти")
-            return предупреждение.runModal() == .alertSecondButtonReturn ? .terminateNow : .terminateCancel
+            return предупреждение.runModal() == .alertSecondButtonReturn
+        }
+        guard let машина else {
+            return лист.события.пуста || спросить() ? .terminateNow : .terminateCancel
         }
         лист.завершение = true
         лист.пробуждение.signal()
         Task {
-            let срок = ContinuousClock.now.advanced(by: .seconds(5))
-            while машина.state != .stopped && машина.state != .error && ContinuousClock.now < срок {
-                try? await Task.sleep(for: .milliseconds(25))
-            }
-            if машина.state != .stopped || !лист.события.пуста {
+            let выход = await ЗавершениеГостя.разрешить(машина,
+                сохранено: { лист.события.пуста && !лист.события.сбой }, спросить: спросить)
+            if !выход {
                 лист.завершение = false
                 окно?.title = "FUMA — сохранение не подтверждено"
             }
-            sender.reply(toApplicationShouldTerminate: машина.state == .stopped && лист.события.пуста)
+            sender.reply(toApplicationShouldTerminate: выход)
         }
         return .terminateLater
     }
