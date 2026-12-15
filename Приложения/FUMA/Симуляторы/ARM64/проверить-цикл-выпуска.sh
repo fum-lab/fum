@@ -1098,7 +1098,7 @@ for expected in начало обрыв-начало обрыв-диск дис�
         write_transform_page "$output/continuous.raw" "$output/result-seed.page" 1072
         write_transform_page "$output/continuous.raw" "$output/fusion-seed.page" 1104
         cp "$output/continuous.raw" "$output/auto.raw"
-        for grant in '' BNK0X BNK10 BNK17 BNK11X; do
+        for grant in '' BNK0X BNK10 BNK17 BNK11X BNK221 BNK217 BNK201 BNK216X; do
             cp "$output/auto.raw" "$output/denied.raw"
             printf '%s' "$grant" | dd of="$output/denied.raw" bs=512 seek=2047 conv=notrunc 2>/dev/null
             cp "$output/denied.raw" "$output/denied-reference.raw"
@@ -1106,6 +1106,18 @@ for expected in начало обрыв-начало обрыв-диск дис�
             printf 'FUMA:CHOICE:031\nFUMA:VZ:PSCI:OFF\n' | cmp - "$output/denied.out"
             cmp "$output/denied-reference.raw" "$output/denied.raw"
         done
+        check_extension() {
+            local limit=$1 reference=$2 disk
+            cp "$output/auto.raw" "$output/extend.raw"
+            cp "$reference" "$output/extend-reference.raw"
+            for disk in extend extend-reference; do
+                printf 'BNK21%s' "$limit" | dd of="$output/$disk.raw" bs=512 seek=2047 conv=notrunc 2>/dev/null
+            done
+            "$output/vz" --проверить-arm64 "$output/автономный.Image" "$output/extend.raw" --запись > "$output/extend-$limit.out"
+            printf 'FUMA:VZ:PSCI:OFF\n' | cmp - "$output/extend-$limit.out"
+            cmp "$output/extend-reference.raw" "$output/extend.raw"
+        }
+        check_extension 6 "$output/generate6-reference.raw"
         grant_banks "$output/continuous.raw" 1
         cp "$output/auto.raw" "$output/two.raw"
         grant_banks "$output/two.raw" 2
@@ -1126,6 +1138,9 @@ for expected in начало обрыв-начало обрыв-диск дис�
             "$output/vz" --проверить-arm64 "$output/автономный.Image" "$output/continuous.raw" --запись > "$output/continuous-$phase.out"
             printf 'FUMA:VZ:PSCI:OFF\n' | cmp - "$output/continuous-$phase.out"
             cmp "$output/continuous-reference.raw" "$output/continuous.raw"
+            if [[ "$phase" == child ]]; then
+                check_extension 2 "$output/continuous-reference.raw"
+            fi
             if [[ "$phase" == child || "$phase" == result || "$phase" == stable ]]; then
                 cp "$output/continuous-reference.raw" "$output/two-reference.raw"
                 grant_banks "$output/two-reference.raw" 2

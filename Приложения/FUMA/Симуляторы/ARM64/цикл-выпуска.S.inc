@@ -229,7 +229,7 @@
 #endif
     bl .LprepareEvaluator
 #ifdef FUMA_AUTO_ADVANCE
-    // Среда выдаёт область один раз на загрузку. До допуска записи запрещены.
+    // Среда задаёт начальную выдачу и предел делегирования на загрузку.
     ldr w9, .LbankCount
     cbnz w9, .LgrantReady
     mov x0, #2047
@@ -242,12 +242,27 @@
     ldr w10, [x9]
     ldr w11, =0x314b4e42 // BNK1
     cmp w10, w11
+    b.eq .LfixedBankGrant
+    ldr w11, =0x324b4e42 // BNK2
+    cmp w10, w11
     b.ne .LbadBankGrant
+    ldrb w13, [x9, #5]
+    sub w13, w13, #'1'
+    cmp w13, #FUMA_CODE_BANKS
+    b.hs .LbadBankGrant
+    mov x11, #6
+    b .LinitialBankGrant
+.LfixedBankGrant:
+    ldrb w13, [x9, #4]
+    sub w13, w13, #'1'
+    mov x11, #5
+.LinitialBankGrant:
     ldrb w10, [x9, #4]
     sub w10, w10, #'1'
     cmp w10, #FUMA_CODE_BANKS
     b.hs .LbadBankGrant
-    mov x11, #5
+    cmp w10, w13
+    b.hi .LbadBankGrant
 .LgrantPadding:
     ldrb w12, [x9, x11]
     cbnz w12, .LbadBankGrant
@@ -255,6 +270,9 @@
     cmp x11, #512
     b.lo .LgrantPadding
     add w10, w10, #1
+    add w13, w13, #1
+    adr x9, .LbankLimit
+    str w13, [x9]
     adr x9, .LbankCount
     str w10, [x9]
     b .LgrantReady
@@ -2627,10 +2645,31 @@
     mov w10, #12288
     udiv w12, w12, w10
     ldr w8, .LbankCount
-    adr x0, .LbankRule
-    ldr x1, =(.LbankRuleEnd - .LbankRule)
-    bl .LnumericPair
+    bl .LchooseBank
+    cbnz w0, .LcheckNextBank
+    // Родитель тем же графом выбирает следующий размер выдачи.
+    // Для количества верхняя граница включительна, для индекса исключительна.
+    ldr w12, .LbankCount
+    ldr w8, .LbankLimit
+    add w8, w8, #1
+    bl .LchooseBank
     cbz w0, 1f
+    ldr w10, .LbankLimit
+    cmp w0, w10
+    b.hi .Lfailure
+    ldr w10, .LbankCount
+    add w10, w10, #1
+    cmp w0, w10
+    b.ne .Lfailure
+    adr x9, .LbankCount
+    str w0, [x9]
+    mov w8, w0
+    ldr w12, .LcodeBank
+    mov w10, #12288
+    udiv w12, w12, w10
+    bl .LchooseBank
+    cbz w0, .Lfailure
+.LcheckNextBank:
     ldr w10, .LbankCount
     cmp w0, w10
     b.hs .Lfailure
@@ -2831,9 +2870,14 @@
 .balign 8
 .LlastPublished: .quad 0
 .LexpectedRead: .word 1
+.LbankLimit: .word 0
 .LbankCount: .word 0
 .LcodeBank: .word 0
 .LnextBank: .word 0
+.LchooseBank:
+    adr x0, .LbankRule
+    ldr x1, =(.LbankRuleEnd - .LbankRule)
+    b .LnumericPair
 .LbankRule: .incbin FUMA_BANK_RULE
 .LbankRuleEnd:
 .balign 4
