@@ -374,6 +374,34 @@ for expected in начало обрыв-начало обрыв-диск дис�
             step_sub < "$output/long-sub-3.json" | cmp - "$output/long-sub-4.json"
             prefix="$prefix{\"значение\":$n,\"имя\":\"p$n\"},"
         done
+        # Дополнительная ссылка на аргумент запрещает специализацию.
+        sed 's/],"результат":\["переменная","результат"\]/,{"значение":["сложить",1,["переменная","аргумент"]],"имя":"ещё"}],"результат":["переменная","результат"]/' "$output/inherited.json" > "$output/dependent.json"
+        if cmp -s "$output/inherited.json" "$output/dependent.json"; then exit 1; fi
+        step_sub < "$output/dependent.json" | cmp - "$output/dependent.json"
+        prefix=''
+        for ((n=1; n<=54; n++)); do
+            prefix="$prefix{\"значение\":$n,\"имя\":\"p$n\"},"
+            for variant in inherited sub-3; do
+                sed 's/^\({"переменные":\[\)/\1'"$prefix"'/' "$output/$variant.json" > "$output/extra-$variant.json"
+            done
+            step_sub < "$output/extra-inherited.json" | cmp - "$output/extra-sub-3.json"
+            if ((n == 1)); then
+                extra_disk="$output/extra.raw"
+                cp "$inherited" "$extra_disk"
+                cp "$output/extra-inherited.json" "$output/extra.page"
+                truncate -s 4096 "$output/extra.page"
+                dd if="$output/extra.page" of="$extra_disk" bs=512 seek=144 conv=notrunc 2>/dev/null
+                {
+                    gzip -cn < "$output/extra-inherited.json" | tail -c4
+                    gzip -cn < "$output/extra.page" | tail -c8 | head -c4
+                } | dd of="$extra_disk" bs=1 seek=$((143*512+4)) conv=notrunc 2>/dev/null
+                cp "$extra_disk" "$output/extra-before.raw"
+                "$output/vz" --проверить-arm64 "$output/развитие.Image" "$extra_disk" --запись > "$output/extra.out"
+                printf 'FUMA:VZ:PSCI:OFF\n' | cmp - "$output/extra.out"
+                dd if="$extra_disk" bs=512 count=159 2>/dev/null | cmp - <(dd if="$output/extra-before.raw" bs=512 count=159 2>/dev/null)
+                dd if="$extra_disk" bs=512 skip=160 count=8 2>/dev/null | tr -d '\000' | cmp - "$output/extra-sub-3.json"
+            fi
+        done
         # Независимую область записи переносим перед x.
         for variant in inherited sub-3 sub-4; do
             sed -E 's/^(\{"переменные":\[)(.*)(\{"значение":\["область-записи",0,8\],"имя":"код"\},)/\1\3\2/' "$output/$variant.json" > "$output/moved-$variant.json"
