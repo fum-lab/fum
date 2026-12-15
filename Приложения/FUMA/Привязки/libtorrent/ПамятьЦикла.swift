@@ -95,19 +95,33 @@ enum ПамятьЦикла {
         }
         let действие = согласованиеДиска[история * 4 + (создатьДиск == nil ? диск + 1 : 0)]
         func подтвердить(_ номер: Int) throws -> Bool {
-            let адрес = путь.deletingLastPathComponent().appendingPathComponent("принято.sha256")
-            let итог = номер == версии.count
             let текст = Data((версии.joined(separator: "\n") + "\n").utf8)
-            if FileManager.default.fileExists(atPath: адрес.path) {
-                let свойства = try FileManager.default.attributesOfItem(atPath: адрес.path)
-                guard итог, свойства[.type] as? FileAttributeType == .typeRegular,
-                      свойства[.referenceCount] as? Int == 1, свойства[.size] as? Int == текст.count,
-                      try Data(contentsOf: адрес) == текст else { throw Отказ.история }
-                return false
+            let строка = (номер - 1) * 3
+            func передать(_ адрес: URL) throws -> Bool {
+                var состояние = 0
+                if FileManager.default.fileExists(atPath: адрес.path) {
+                    let свойства = try FileManager.default.attributesOfItem(atPath: адрес.path)
+                    состояние = 2
+                    if свойства[.type] as? FileAttributeType == .typeRegular,
+                       свойства[.referenceCount] as? Int == 1, свойства[.size] as? Int == текст.count,
+                       try Data(contentsOf: адрес) == текст { состояние = 1 }
+                }
+                switch приёмКвитанции[строка + состояние] {
+                case 1: return false
+                case 2:
+                    try создать(текст, по: адрес)
+                    return true
+                default: throw Отказ.история
+                }
             }
-            guard итог else { return false }
-            try создать(текст, по: адрес)
-            return true
+            let локально = try передать(путь.deletingLastPathComponent().appendingPathComponent("принято.sha256"))
+            guard приёмКвитанции[строка] == 2,
+                  let каталог = ProcessInfo.processInfo.environment["FUMA_FUM_INBOX"] else { return локально }
+            guard каталог.hasPrefix("/"),
+                  try FileManager.default.attributesOfItem(atPath: каталог)[.type] as? FileAttributeType == .typeDirectory
+            else { throw Отказ.история }
+            let адрес = URL(fileURLWithPath: каталог, isDirectory: true).appendingPathComponent("цикл.sha256")
+            return try передать(адрес) || локально
         }
         switch действие {
         case 1: return try подтвердить(история)

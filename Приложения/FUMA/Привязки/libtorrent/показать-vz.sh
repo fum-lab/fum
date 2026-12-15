@@ -1,6 +1,8 @@
 #!/bin/bash
 set -euo pipefail
 umask 077
+# Сборочные эксперименты не должны писать в рабочую память приложения.
+unset FUMA_FUM_INBOX
 dir=$(cd "$(dirname "$0")" && pwd -P)
 arm="$dir/../../Симуляторы/ARM64"
 repo=$(cd "$dir/../../../.." && pwd -P)
@@ -369,6 +371,15 @@ if [[ -n ${FUMA_CYCLE_DIR:-} ]]; then
         check_decision reconcile согласовать-диск-с-историей "[$((i/4)),$((i%4))]" "${expected[i]}" '    %s,\n' >> "$stage/Согласование.swift"
     done
     echo ']' >> "$stage/Согласование.swift"
+    compile_decision receipt приём-квитанции
+    # Строки SUB5–SUB7, столбцы отсутствует, совпадает, повреждена.
+    expected=(1 0 0 1 0 0 2 1 0)
+    echo '// Сгенерировано из приём-квитанции.fuma' >> "$stage/Согласование.swift"
+    echo 'let приёмКвитанции: [UInt8] = [' >> "$stage/Согласование.swift"
+    for ((i=0;i<9;i++)); do
+        check_decision receipt приём-квитанции "[$((1+i/3)),$((i%3))]" "${expected[i]}" '    %s,\n' >> "$stage/Согласование.swift"
+    done
+    echo ']' >> "$stage/Согласование.swift"
     compile_decision release принять-диск-гостя
     # Строки SUB5–SUB7, столбцы неизвестный снимок и SUB5–SUB7.
     expected=(0 0 1 0 0 0 0 1 0 0 0 2)
@@ -579,6 +590,31 @@ if [[ -n ${FUMA_CYCLE_DIR:-} ]]; then
     grep -q '^FUMA:CYCLE:ERROR история$' "$retry/error"
     [[ ! -s "$retry/bad" ]]
     cmp "$retry/принято.sha256" "$stage/версии"
+    # Приём в выделенный каталог FUM. Не изменять индекс, ветку или уже принятый файл.
+    inbox="$stage/приём-FUM"
+    mkdir "$inbox"
+    receive() {
+        FUMA_FUM_INBOX="$inbox" "$app/Contents/MacOS/FUMA" --проверить-цикл "$1"
+    }
+    receive "$stage/передача" > "$stage/первый-шаг"
+    [[ ! -e "$inbox/цикл.sha256" ]]
+    receive "$stage/передача" > "$stage/второй-шаг"
+    cmp "$inbox/цикл.sha256" "$resources/Цикл.sha256"
+    identity=$(stat -f '%i:%m' "$inbox/цикл.sha256")
+    saved_tip=$(git -C "$history_dir" rev-parse HEAD)
+    receive "$stage/цикл" > "$stage/повтор-передачи"
+    [[ $(stat -f '%i:%m' "$inbox/цикл.sha256") == "$identity" ]]
+    mv "$inbox/цикл.sha256" "$stage/первая-квитанция"
+    receive "$stage/цикл" > "$stage/повтор-приёма"
+    grep -q '^FUMA:CYCLE:RECOVERED:' "$stage/повтор-приёма"
+    if grep -q 'FUMA:VZ:' "$stage/повтор-приёма"; then exit 1; fi
+    cmp "$inbox/цикл.sha256" "$stage/первая-квитанция"
+    cp "$stage/версии" "$inbox/цикл.sha256"
+    if receive "$stage/цикл" > "$stage/конфликт.out" 2> "$stage/конфликт.err"; then exit 1; fi
+    grep -q '^FUMA:CYCLE:ERROR история$' "$stage/конфликт.err"
+    [[ ! -s "$stage/конфликт.out" ]]
+    cmp "$inbox/цикл.sha256" "$stage/версии"
+    [[ $(git -C "$history_dir" rev-parse HEAD) == "$saved_tip" ]]
     verify_cycle="$dir/сверить-историю-цикла.sh"
     reject_receipt() {
         local output
