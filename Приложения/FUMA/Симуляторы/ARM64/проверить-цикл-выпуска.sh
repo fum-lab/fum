@@ -967,6 +967,7 @@ for expected in начало обрыв-начало обрыв-диск дис�
         build_cycle_image автономный "${advance_flags[@]}"
         build_cycle_image отказ-кадра -DFUMA_TEST_PAGE_BANK "${advance_flags[@]}"
         build_cycle_image занятая-область -DFUMA_TEST_BANK_OWNER "${advance_flags[@]}"
+        build_cycle_image проверка-восстановления -DFUMA_TEST_RESTORED_IMM12 "${advance_flags[@]}"
         build_cycle_image защита-кода -DFUMA_TEST_SEALED_STORE "${advance_flags[@]}"
         cp "$output/branch.raw" "$output/compiler.raw"
         cp "$output/branch-reference.raw" "$output/compiler-reference.raw"
@@ -1195,6 +1196,28 @@ for expected in начало обрыв-начало обрыв-диск дис�
             } | cmp - "$output/replay-$phase.out"
             cmp "$output/auto-reject-ref.raw" "$output/auto-reject.raw"
         done
+        # На копии SUB5 оставляем только TRF4. Новый SUB6 должен совпасть с эталоном.
+        cp "$output/granted-reference.raw" "$output/restore-ref.raw"
+        for sector in 1024 1040 1056 1072 1104; do
+            dd if=/dev/zero of="$output/restore-ref.raw" bs=512 seek="$sector" count=10 conv=notrunc 2>/dev/null
+        done
+        cp "$output/restore-ref.raw" "$output/restore-check.raw"
+        dd if=/dev/zero of="$output/restore-check.raw" bs=512 seek=719 count=9 conv=notrunc 2>/dev/null
+        for phase in rebuild cold; do
+            if [[ "$phase" == cold ]]; then
+                for disk in restore-check restore-ref; do
+                    dd if=/dev/zero of="$output/$disk.raw" bs=512 seek=1088 count=10 conv=notrunc 2>/dev/null
+                done
+            fi
+            "$output/vz" --проверить-arm64 "$output/автономный.Image" "$output/restore-check.raw" --запись > "$output/$phase.out"
+            printf 'FUMA:VZ:PSCI:OFF\n' | cmp - "$output/$phase.out"
+            cmp "$output/restore-ref.raw" "$output/restore-check.raw"
+        done
+        if (( ${#diagnostic[@]} )); then
+            "$output/vz" --проверить-arm64 "$output/проверка-восстановления.Image" "$output/restore-check.raw" --запись > "$output/restore-check.out"
+            printf 'FUMA:CHOICE:028\nFUMA:VZ:PSCI:OFF\n' | cmp - "$output/restore-check.out"
+            cmp "$output/restore-ref.raw" "$output/restore-check.raw"
+        fi
         for variant in prefix builder source conflict; do
             cp "$output/generate5.raw" "$output/continue6.raw"
             write_transform_page "$output/continue6.raw" "$output/fusion-seed.page" 1104

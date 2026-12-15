@@ -2298,14 +2298,32 @@
     // До выдачи адреса сверяем обе инструкции на всей области imm12.
     adr x9, .LsubPending
     ldr x9, [x9]
+#ifdef FUMA_AUTO_ADVANCE
+    // При загрузке с диска предыдущая проверка в RAM не наследуется.
+    cbnz x9, .LverifyPendingTranslator
+    ldr x10, .LlastPublished
+    cbz x10, .LverifyLoadedTranslator
+    // В этой загрузке повторно доверяем только тем же проверенным байтам.
+    adrp x0, .LverifiedPage
+    add x0, x0, :lo12:.LverifiedPage
+    adrp x1, .LsubCandidate
+    add x1, x1, :lo12:.LsubCandidate
+    mov x2, #4096
+    bl memcmp
+    cbz w0, 1f
+    b .LverifyLoadedTranslator
+.LverifyPendingTranslator:
+#else
     cbz x9, 1f
+#endif
 #ifdef FUMA_SUB_RETRY
     // SUB3 и далее уже проверены до копирования.
     adr x9, .LsubRecord
     ldr w9, [x9, #12]
     cmp w9, #3
     b.hs 1f
-    // Для SUB1 и SUB2 временного графа нет. x25 хранит его длину.
+.LverifyLoadedTranslator:
+    // Для сохранённого выпуска и SUB1–2 временного графа нет.
     mov x25, xzr
 #endif
     mov x20, xzr
@@ -2985,6 +3003,12 @@
     mov w2, #512
     bl .LpageWrite
 #ifdef FUMA_AUTO_ADVANCE
+    adr x9, .LsubPending
+    ldr x1, [x9, #8]
+    adrp x0, .LverifiedPage
+    add x0, x0, :lo12:.LverifiedPage
+    mov x2, #4096
+    bl memcpy
     // Только после публикации. Повторный выбор выполняют те же графы FUMA.
     adr x9, .LsubPending
     ldr x10, [x9]
@@ -4185,6 +4209,15 @@
     mov x23, x30
 #endif
 .LcheckCode:
+#ifdef FUMA_TEST_RESTORED_IMM12
+    // Искажаем только последнюю пробу восстановленного транслятора.
+    cbnz x20, 9f
+    cbnz x25, 9f
+    cmp x21, #4095
+    b.ne 9f
+    eor x3, x3, #1024
+9:
+#endif
 #if defined(FUMA_OPTIMIZER) || defined(FUMA_TRANSLATOR_RECORD)
     ubfx x8, x3, #10, #12
     cmp x8, x21
@@ -4207,7 +4240,14 @@
 #endif
     adr x9, .LsubPending
     ldr x9, [x9]
+#if defined(FUMA_AUTO_ADVANCE) && defined(FUMA_CYCLE_DIAGNOSTICS)
+    cbnz x9, 9f
+    mov w0, #28
+    b .LchoiceFault
+9:
+#else
     cbz x9, .Lfailure
+#endif
 #endif
     // Отказ дописываем отдельно. До публикации повторяем выпуск исходным графом.
     adrp x9, .Lrejected
@@ -4772,6 +4812,9 @@
 #ifdef FUMA_SUB_CHILD
 .LsubCandidateSize: .space 8
 .LsubCandidate: .space 4096
+#ifdef FUMA_AUTO_ADVANCE
+.LverifiedPage: .space 4096
+#endif
 #endif
 #if defined(FUMA_TRANSLATOR_RECORD) || defined(FUMA_SUB_DISK)
     .if FUMA_TRANSLATOR_SIZE > 4096
