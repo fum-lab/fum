@@ -521,6 +521,33 @@ for expected in начало обрыв-начало обрыв-диск дис�
         "$output/vz" --проверить-arm64 "$output/шаг-с-диска.Image" "$output/repair-step.raw" --запись > "$output/read-step.out"
         printf 'FUMA:VZ:PSCI:OFF\n' | cmp - "$output/read-step.out"
         cmp "$output/with-step.raw" "$output/repair-step.raw"
+        if (( ${#diagnostic[@]} )); then
+            build_cycle_image измерение -DFUMA_SUB_IO "-DFUMA_SUB_EVOLVE=\"$optimizer\"" "-DFUMA_SUB_STEP=\"$output/add-step.fuma\""
+            check_io() {
+                local expected_counts=$1 expected_disk=$2 report="$output/$stage.io"
+                "$output/vz" --проверить-arm64 "$output/измерение.Image" "$output/profile.raw" --запись > "$report"
+                printf FUMIO1 | cmp - <(head -c 6 "$report")
+                printf 'FUMA:VZ:PSCI:OFF\n' | cmp - <(tail -c +17 "$report")
+                # Чтения, записи, FLUSH, прочитанные и записанные секторы.
+                printf '%s\n' "$expected_counts" | cmp - <(od -An -tu2 -j6 -N10 "$report" | awk 'NF {$1=$1;print}')
+                cmp "$expected_disk" "$output/profile.raw"
+            }
+            cp "$inherited" "$output/profile.raw"
+            stage=repair; check_io '5 6 6 178 26' "$output/with-step-3.raw"
+            stage=reload; check_io '6 2 2 187 9' "$output/with-step.raw"
+            stage=stable; check_io '7 0 0 196 0' "$output/with-step.raw"
+            for cut in 1 3584 7168 8192; do
+                step_prefix "$cut" "$output/profile.raw"
+                stage="resume-$cut"
+                case "$cut" in
+                    1) counts='5 6 6 178 26' ;;
+                    3584) counts='5 5 5 178 19' ;;
+                    7168) counts='5 4 4 178 12' ;;
+                    8192) counts='5 3 3 178 10' ;;
+                esac
+                check_io "$counts" "$output/with-step-3.raw"
+            done
+        fi
         # Неизвестный шаг выдаёт ADDS вместо SUB при том же значении аргумента.
         {
             printf '{"схема":"fuma.граф-JSON.2","числа":"целые64-без-дробей","переменные":[],"результат":'

@@ -1689,7 +1689,14 @@
 #endif
     adr x9, .LsubPending
     ldr x9, [x9]
+#ifdef FUMA_SUB_IO
+    cbnz x9, 8f
+    bl .LrestoreIO
+    b .LreportSubIO
+8:
+#else
     cbz x9, .Lstop
+#endif
     bl .LrestoreIO
 #ifdef FUMA_SUB_STEP
     adr x9, .LstepHeader
@@ -1747,7 +1754,17 @@
     ldr x0, [x9]
     mov w2, #512
     bl .LpageWrite
+#ifdef FUMA_SUB_IO
+.LreportSubIO:
+    adr x9, .LioReport
+    ldp x10, x11, [x9]
+    adr x9, .LtxMessage
+    stp x10, x11, [x9]
+    mov x6, #1
+    b .LselectVirtioPCI
+#else
     b .Lstop
+#endif
 .balign 8
 .LsubRecord:
     .ascii "SUB1"

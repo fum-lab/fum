@@ -649,11 +649,49 @@
     b.ne .LblockError
     adr x10, \status
     ldrb w0, [x10]
+#ifdef FUMA_SUB_IO
+    cbz w0, .LcountCompleted
+#endif
     ret
 .endm
 
 .LsubmitBlock:
     submit_split_queue .Lavail, .Lused, .LrequestStatus
+
+#ifdef FUMA_SUB_IO
+// Пять u16 в порядке чтения, записи, FLUSH, прочитанные и записанные секторы.
+.balign 8
+.LioReport:
+    .ascii "FUMIO1"
+.LioCounts:
+    .zero 10
+.LcountCompleted:
+    adr x10, .Lrequest
+    ldr w11, [x10]
+    adr x10, .LioCounts
+    cmp w11, #4
+    b.eq 1f
+    cmp w11, #1
+    b.hi .Lfailure
+    add x10, x10, x11, lsl #1
+    adr x11, .Ldesc
+    ldr w13, [x11, #24]
+    tst w13, #511
+    b.ne .Lfailure
+    ldrh w11, [x10, #6]
+    add w11, w11, w13, lsr #9
+    cmp w11, #16, lsl #12
+    b.hs .Lfailure
+    strh w11, [x10, #6]
+    b 2f
+1:  add x10, x10, #4
+2:  ldrh w11, [x10]
+    add w11, w11, #1
+    cmp w11, #16, lsl #12
+    b.hs .Lfailure
+    strh w11, [x10]
+    ret
+#endif
 
 #ifdef FUMA_A64_HID_JOURNAL
 .LsubmitInput:

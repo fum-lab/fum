@@ -172,7 +172,8 @@ final class ПробаVirtIO: NSObject, VZCustomVirtioDeviceConfigurationDelegat
             #if FUMA_CYCLE_DIAGNOSTICS
             if запрос.readBuffersByteCount == 16, запрос.writeBuffersByteCount == 1,
                let сообщение = try? запрос.readBytes(withExactLength: 16),
-               сообщение == Data("FUMA:RESERVE:99\n".utf8) ||
+               сообщение.starts(with: "FUMIO1".utf8) ||
+                сообщение == Data("FUMA:RESERVE:99\n".utf8) ||
                 (сообщение.starts(with: "FUMA:CHOICE:01".utf8) &&
                  (49...54).contains(сообщение[14]) && сообщение.last == 10) ||
                 (сообщение.starts(with: "FUMA:CHOICE:02".utf8) &&
