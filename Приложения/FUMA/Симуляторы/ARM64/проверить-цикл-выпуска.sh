@@ -257,6 +257,11 @@ for disk_graph in reconcile release pageGrant; do register_cycle_graph "$output/
     "$llvm_bin/clang" --target=aarch64-none-elf -I "$shared/ARM64" -I "$source_dir" \
         "${guest_args[@]}" -DFUMA_VZ_LOAD_PROGRAM -Dfuma_guest_transition=fuma_guest_load_program \
         "-DFUMA_VZ_STATE_PROGRAM=\"$parent/pageGrant.fuma\"" -c "$source_dir/загрузка.S" -o "$output/vz-evaluator-boot.o"
+    sha="$repo/Зависимости/libgit2/src/util/hash/rfc6234"
+    "$llvm_bin/clang" "${flags[@]}" -I "$sha" -c "$source_dir/отпечаток-программы.c" -o "$output/hash.o"
+    "$llvm_bin/clang" "${flags[@]}" -c "$sha/sha224-256.c" -o "$output/sha256.o"
+    "$lld" -r "$output/vz-evaluator-core.o" "$output/hash.o" "$output/sha256.o" -o "$output/linked.o"
+    mv "$output/linked.o" "$output/vz-evaluator-core.o"
     source "$parent/link.sh"
     bash "$source_dir/проверить-загрузку-заявки.sh" "$parent/vz" "$image" "$source_dir/проба-загрузки.fuma" "$output"
 )

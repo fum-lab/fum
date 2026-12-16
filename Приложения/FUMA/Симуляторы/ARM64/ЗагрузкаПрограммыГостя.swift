@@ -1,3 +1,6 @@
+@_extern(c, "fuma_program_digest")
+private func отпечаток(_ данные: UnsafePointer<UInt8>, _ размер: UInt32, _ результат: UnsafeMutablePointer<UInt8>) -> Int32
+
 // Адаптер дискового окна на четыре страницы и журнала снимков.
 @_cdecl("fuma_guest_load_program")
 public func загрузитьПрограммуГостя(
@@ -27,11 +30,20 @@ public func загрузитьПрограммуГостя(
     for i in 0..<длина {
       guard адрес[i] == 0 else { return отказ }
     }
-    адрес.initialize(from: диск + страница, count: длина)
+    // Формат записи при успехе — страница, двоеточие, SHA-256, ответ.
+    guard отпечаток(диск + страница, UInt32(длина), выход + 2) == 0 else { return отказ }
     выход[1] = 58
-    let ответ = вычислитьВГосте(адрес, длина, диск + 1, 1, память, рабочая, выход + 2, 502)
-    guard ответ > 0, ответ <= 502 else { return отказ }
-    число = 2 + Int(ответ)
+    if предыдущий != диск + 512 {
+      for запись in [диск + 1024, предыдущий] {
+        let размер = UnsafeRawPointer(запись).loadUnaligned(as: UInt64.self)
+        guard (35...504).contains(размер) else { return отказ }
+        for i in 0..<34 where запись[8 + i] != выход[i] { return 3 << 32 }
+      }
+    }
+    адрес.initialize(from: диск + страница, count: длина)
+    let ответ = вычислитьВГосте(адрес, длина, диск + 1, 1, память, рабочая, выход + 34, 470)
+    guard ответ > 0, ответ <= 470 else { return отказ }
+    число = 34 + Int(ответ)
   }
   if предыдущий != диск + 512 {
     guard UnsafeRawPointer(предыдущий).loadUnaligned(as: UInt64.self) == UInt64(число) else { return отказ }

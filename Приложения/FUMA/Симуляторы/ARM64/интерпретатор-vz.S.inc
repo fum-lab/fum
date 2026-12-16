@@ -48,6 +48,11 @@
     add x5, x5, :lo12:eval_buffer
     bl fuma_guest_transition
     lsr x1, x0, #32
+#ifdef FUMA_VZ_LOAD_PROGRAM
+    // Отказ повтора завершает запрос без записи сектора.
+    cmp x1, #3
+    b.eq .Lstop
+#endif
     cbnz x1, .Lfailure
 #else
     add x0, x20, #8
