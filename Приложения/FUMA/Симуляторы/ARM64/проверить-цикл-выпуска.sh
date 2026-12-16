@@ -46,6 +46,8 @@ xcrun swiftc ${diagnostic[@]+"${diagnostic[@]}"} -parse-as-library -swift-versio
     "$source_dir/../VZ/Машина.swift" -o "$output/vz"
 codesign --sign - --entitlements "$source_dir/../vz.plist" "$output/vz"
 # Проверяем графы диска в общем интерпретаторе Apple VM до опытов с записью.
+# Регистрация в дочерней оболочке не изменяет список родителя.
+for disk_graph in reconcile release; do register_cycle_graph "$output/swift-$disk_graph"; done
 (
     cases="$output/disk-cases.S"
     count=0
