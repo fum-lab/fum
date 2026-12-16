@@ -3,7 +3,8 @@ set -euo pipefail
 umask 077
 source_dir=$(cd "$(dirname "$0")" && pwd -P)
 repo=$(cd "$source_dir/../../../.." && pwd -P)
-output=$(mktemp -d "${1:?Каталог сборки}/cycle.XXXXXXXX")
+source "$source_dir/сборка-цикла.sh"
+begin_cycle_build "${1:?Каталог сборки}"
 echo "$output"
 package="$repo/Прототипы/память-структурирующих-операторов"
 swift build --package-path "$package" --scratch-path "$output/modules" --jobs 3 \
@@ -17,6 +18,7 @@ wrap_graph() {
         cat "$output/$name.fuma"
         printf '%s\n' '}}]}'
     } > "$definition"
+    register_cycle_graph "$scratch"
     bash "$repo/Приложения/FUMA/Операторы/Лингвистика/Транслитерация-строки/скомпилировать.sh" \
         "$modules" "$scratch" "$definition" "$repo/Приложения/FUMA/Привязки/libtorrent/СверкаГрафа.swift"
 }
@@ -172,6 +174,7 @@ build_cycle_image() {
     mv "$image" "$output/$name.Image"
 }
 compile_graph() {
+    register_cycle_graph "$output/$1"
     bash "$repo/Приложения/FUMA/Операторы/Лингвистика/Транслитерация-строки/скомпилировать.sh" \
         "$output/modules/debug" "$output/$1" "$2" "$repo/Приложения/FUMA/Привязки/libtorrent/СверкаГрафа.swift"
 }
@@ -2182,6 +2185,7 @@ for expected in начало обрыв-начало обрыв-диск дис�
                 dd if="$output/resume-policy.raw" bs=512 skip=18 count=1 2>/dev/null |
                     head -c "$(wc -c < "$slots" | tr -d ' ')" > "$output/candidate.fuma"
                 # Исполняем тот же граф выпуска в интерпретаторе и Swift.
+                register_cycle_graph "$output/swift-builder"
                 bash "$repo/Приложения/FUMA/Операторы/Лингвистика/Транслитерация-строки/скомпилировать.sh" \
                     "$output/modules/debug" "$output/swift-builder" "$builder_definition" "$repo/Приложения/FUMA/Привязки/libtorrent/СверкаГрафа.swift"
                 printf '1\n' | "$output/swift-builder/граф" "$builder_definition" граф | cmp - "$output/candidate.fuma"
