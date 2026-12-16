@@ -216,6 +216,14 @@ if [[ ${FUMA_GUEST_TIMING:-0} == 1 ]]; then
     "$stage/flush/граф" "$stage/flush.fuma" < "$stage/flush.inputs" > "$stage/flush.values"
     printf '0\n1\n0\n1\n1\n1\n' | cmp - "$stage/flush.values"
 fi
+# Координаты в пикселях гостя. Половина строки сохраняется до перевода в байты.
+compile_decision position область-каретки
+for p in '0 0 0 62401' '1 1 4002 66403' '638 80 321595 383996' '638 0 1595 63996';do
+ read -r x y first last <<< "$p"
+ "$stage/position/граф" "$stage/position.fuma" граф <<< "[$x,$y]" |cmp - <(printf '[%s,1600,40,2,%s]' "$first" "$last")
+done
+printf '%s\n' '[-1,0]' '[639,0]' '[0,-1]' '[0,81]' |
+ "$stage/position/граф" "$stage/position.fuma" отказ-диапазона |cmp - <(printf 'диапазон-JSON\n%.0s' 1 2 3 4)
 compile_decision caret вывести-полосу-arm64
 # Независимый эталон A64: mov w7,255; strb +0,+1; add; subs; b.ne.
 "$stage/caret/граф" "$stage/caret.fuma" граф <<< '[255,2]' > "$stage/caret.words"
