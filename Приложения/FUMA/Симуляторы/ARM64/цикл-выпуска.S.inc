@@ -4846,18 +4846,7 @@
 #endif
     ret x23
 #ifdef FUMA_AUTO_ADVANCE
-.LchangeCodeAccess:
-    // Сначала снимаем прежнее отображение, затем устанавливаем новое.
-    str xzr, [x17]
-    dsb ishst
-    lsr x9, x20, #12
-    tlbi vaae1is, x9
-    dsb ish
-    isb
-    str x14, [x17]
-    dsb ishst
-    isb
-    ret
+#include "смена-прав-кода.S.inc"
 #endif
 
 // w0 возвращает причину отказа, x20 и код в x3 сохраняются.

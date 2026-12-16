@@ -214,7 +214,13 @@
 .section .bss.probe, "aw", %nobits
 .balign 16
 permanent: .space 1048576
+#ifdef FUMA_VZ_LOAD_PROGRAM
+.balign 4096
+workspace: .space 1048576 - 16384
+.LloadWindow: .space 16384
+#else
 workspace: .space 1048576
+#endif
 eval_buffer:
 #ifdef FUMA_VZ_EVALUATOR_SUITE
     .space 65536

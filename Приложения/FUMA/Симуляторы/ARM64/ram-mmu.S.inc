@@ -35,7 +35,14 @@
 #ifdef FUMA_VZ_GRAPH_RECORD
     orr x2, x2, #0x40000000000000 // UXN для исходного блока RAM.
 #endif
-#ifdef FUMA_AUTO_ADVANCE
+#if defined(FUMA_AUTO_ADVANCE) || defined(FUMA_VZ_LOAD_PROGRAM)
+#ifdef FUMA_VZ_LOAD_PROGRAM
+#define FUMA_CODE_START .LloadWindow
+#define FUMA_CODE_PAGES 4
+#else
+#define FUMA_CODE_START image_end
+#define FUMA_CODE_PAGES (3 * FUMA_CODE_BANKS)
+#endif
     // Не восстанавливаем права старых страниц при повторном входе в MMU.
     ldr x3, [x0, x1, lsl #3]
     cbz x3, .LcreateMappings
@@ -43,6 +50,7 @@
     tbz x3, #0, .LactivateNormalRAM
     ret
 .LcreateMappings:
+#ifdef FUMA_AUTO_ADVANCE
     // Общая таблица L2 и отдельная страница notify на каждую очередь.
     adr x3, .LcycleIO
     ldr x3, [x3, #8]
@@ -89,6 +97,7 @@
     b .LmapNotify
 .LnotifyReady:
 #endif
+#endif
     adrp x3, .LcodeL2
     add x3, x3, :lo12:.LcodeL2
     orr x4, x3, #3
@@ -100,9 +109,9 @@
     cmp x4, #512
     b.lo 1b
     // Резерв может пересекать границу блока 2 МиБ.
-    adrp x4, image_end
-    add x4, x4, :lo12:image_end
-    add x5, x4, #(3 * FUMA_CODE_BANKS), lsl #12
+    adrp x4, FUMA_CODE_START
+    add x4, x4, :lo12:FUMA_CODE_START
+    add x5, x4, #FUMA_CODE_PAGES, lsl #12
     sub x5, x5, #1
     eor x6, x5, x4
     lsr x6, x6, #30
@@ -124,13 +133,13 @@
     cmp x4, x5
     b.ls 2b
     // Свободные страницы выпуска недоступны для исполнения EL1 и EL0.
-    adrp x4, image_end
-    add x4, x4, :lo12:image_end
+    adrp x4, FUMA_CODE_START
+    add x4, x4, :lo12:FUMA_CODE_START
     ubfx x5, x4, #12, #9
     adrp x6, .LcodeL3
     add x6, x6, :lo12:.LcodeL3
     add x6, x6, x5, lsl #3
-    mov x5, #(3 * FUMA_CODE_BANKS)
+    mov x5, #FUMA_CODE_PAGES
 4:  ldr x7, [x6]
     orr x7, x7, #0x60000000000000
     str x7, [x6], #8
@@ -269,16 +278,49 @@
     .balign 4096, 0
 .LramTable:
     .space 4096, 0
-#ifdef FUMA_AUTO_ADVANCE
+#if defined(FUMA_AUTO_ADVANCE) || defined(FUMA_VZ_LOAD_PROGRAM)
     .pushsection .bss.probe, "aw", %nobits
     .balign 4096
 .LcodeL2: .space 4096
 .LcodeL3: .space 8192
+#ifdef FUMA_AUTO_ADVANCE
 .LnotifyL2: .space 8192
 #ifdef FUMA_CYCLE_DIAGNOSTICS
     .space 4096
 #endif
+#endif
     .popsection
+#endif
+
+#ifdef FUMA_VZ_LOAD_PROGRAM
+#include "смена-прав-кода.S.inc"
+    .global fuma_seal_code
+fuma_seal_code:
+    adrp x10, .LloadWindow
+    add x10, x10, :lo12:.LloadWindow
+    sub x11, x0, x10
+    cmp x11, #4, lsl #12
+    b.hs .Lfailure
+    and x10, x10, #-2097152
+    sub x11, x0, x10
+    lsr x11, x11, #12
+    adrp x17, .LcodeL3
+    add x17, x17, :lo12:.LcodeL3
+    add x17, x17, x11, lsl #3
+    and x14, x0, #-4096
+    orr x14, x14, #0x700
+    orr x14, x14, #3
+    orr x14, x14, #0x60000000000000
+    ldr x11, [x17]
+    cmp x11, x14
+    b.ne .Lfailure
+    bic x14, x14, #0x20000000000000
+    orr x14, x14, #0x80
+    stp x20, x30, [sp, #-16]!
+    mov x20, x0
+    bl .LchangeCodeAccess
+    ldp x20, x30, [sp], #16
+    ret
 #endif
 
 #ifdef FUMA_VZ_PAGE_PROBE
