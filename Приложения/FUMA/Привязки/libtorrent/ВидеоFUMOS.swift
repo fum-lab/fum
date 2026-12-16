@@ -64,6 +64,7 @@ final class ВидеоFUMOS: NSObject, NSApplicationDelegate, NSWindowDelegate {
 
     private static let проверка = Bundle.main.bundleIdentifier == "org.fum-lab.fuma.vz.window-test"
     private var кадрПроверен = false
+    private var циклОтклонён = false
 
     static func main() {
         let запрос = CommandLine.arguments.dropFirst().first == "--проверить-окно"
@@ -295,15 +296,18 @@ final class ВидеоFUMOS: NSObject, NSApplicationDelegate, NSWindowDelegate {
             do {
                 let каталог = поддержка.appendingPathComponent("FUMA/ЦиклВыпуска")
                 try await ЦиклВыпуска.шаг(каталог: каталог, доЗавершения: true)
-                if Self.проверка {
-                    NSLog("FUMA:WINDOW:CYCLE")
-                    while !кадрПроверен { try await Task.sleep(for: .milliseconds(10)) }
-                    // Событие выхода должно прийти вне текущей задачи главной очереди.
-                    RunLoop.main.perform { MainActor.assumeIsolated { NSApp.terminate(nil) } }
-                }
             } catch {
                 NSLog("FUMA: ошибка цикла выпуска %@", String(describing: error))
-                if Self.проверка { exit(1) }
+                guard Self.проверка else { return }
+                циклОтклонён = true
+                FileHandle.standardError.write(Data("FUMA:CYCLE:ERROR \(error)\n".utf8))
+            }
+            if Self.проверка {
+                while !кадрПроверен {
+                    do { try await Task.sleep(for: .milliseconds(10)) } catch { exit(1) }
+                }
+                // Событие выхода должно прийти вне текущей задачи главной очереди.
+                RunLoop.main.perform { MainActor.assumeIsolated { NSApp.terminate(nil) } }
             }
         }
         #endif
@@ -311,6 +315,7 @@ final class ВидеоFUMOS: NSObject, NSApplicationDelegate, NSWindowDelegate {
 
     func applicationWillTerminate(_ notification: Notification) {
         if let временныйКаталог { try? FileManager.default.removeItem(at: временныйКаталог) }
+        if Self.проверка && циклОтклонён { exit(1) }
     }
 
     func windowShouldClose(_ sender: NSWindow) -> Bool {
@@ -341,7 +346,7 @@ final class ВидеоFUMOS: NSObject, NSApplicationDelegate, NSWindowDelegate {
                 сохранено: { лист.события.пуста && !лист.события.сбой }, спросить: спросить)
             if Self.проверка {
                 guard выход, машина.state == .stopped else { exit(1) }
-                print("FUMA:WINDOW:METAL:CYCLE:STOP")
+                print(циклОтклонён ? "FUMA:WINDOW:METAL:REJECTED:STOP" : "FUMA:WINDOW:METAL:CYCLE:STOP")
             }
             if !выход {
                 лист.завершение = false

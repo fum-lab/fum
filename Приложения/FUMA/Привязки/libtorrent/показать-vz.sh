@@ -741,6 +741,45 @@ if [[ -n ${FUMA_CYCLE_DIR:-} ]]; then
         cmp "$state/цикл.raw" "$cycle/next-reference.raw"
         git -C "$state/квитанции.git" cat-file blob "${receipt_ref}:cycle.sha256" | cmp - "$resources/Цикл.sha256"
         test -s "$window_dir/данные/org.fum-lab.fuma.vz.video/live.fumdisk"
+        fault_dir="$stage/регрессия"
+        mkdir "$fault_dir"
+        fault_app="$fault_dir/Отказ.app"
+        cp -R "$window_app" "$fault_app"
+        graph_path="$fault_app/Contents/Resources/Приём.fuma"
+        # SUB6 ошибочно объявлена устойчивой. Для пары SUB6 → SUB7 гость вернёт 2 вместо 1.
+        plutil -replace результат.1.2 -integer 2 "$graph_path"
+        if [[ $(plutil -extract результат.1 raw "$graph_path") == 4 ]]; then
+            plutil -remove результат.1.3 "$graph_path"
+        fi
+        [[ $(plutil -extract результат.1 raw "$graph_path") == 3 ]]
+        [[ $(plutil -extract результат.1.2 raw "$graph_path") == 2 ]]
+        plutil -convert json "$graph_path"
+        cp "$stage/release.fuma" "$fault_dir/проверка.fuma"
+        plutil -replace шаги.0.аргументы.граф -json "$(cat "$graph_path")" "$fault_dir/проверка.fuma"
+        plutil -convert json "$fault_dir/проверка.fuma"
+        printf '%s\n' '[1,2]' '[2,3]' > "$fault_dir/пары"
+        if "$stage/release/граф" "$fault_dir/проверка.fuma" < "$fault_dir/пары" > "$fault_dir/ответ" 2> "$fault_dir/сверка"; then exit 1; fi
+        grep -qx 'Расхождение исполнителей на строке 2' "$fault_dir/сверка"
+        [[ $(cat "$fault_dir/ответ") == 1 ]]
+        codesign --force --sign - --entitlements "$arm/../vz.plist" "$fault_app"
+        fault_state="$fault_dir/данные/FUMA/ЦиклВыпуска"
+        status_fault=0
+        "$fault_app/Contents/MacOS/FUMA" --проверить-окно > "$fault_dir/out" 2> "$fault_dir/err" || status_fault=$?
+        [[ $status_fault == 1 ]]
+        cmp "$fault_state/цикл.raw" "$cycle/meter-six.raw"
+        [[ $(git -C "$fault_state/память.git" rev-list --count HEAD) == 2 ]]
+        [[ ! -e "$fault_state/принято.sha256" && ! -e "$fault_state/квитанции.git" ]]
+        grep -qx 'FUMA:WINDOW:METAL:REJECTED:STOP' "$fault_dir/out"
+        grep -qx 'FUMA:CYCLE:ERROR результат' "$fault_dir/err"
+        [[ $(grep -c '^FUMA:CYCLE:' "$fault_dir/out") == 1 ]]
+        accepted_tip=$(git -C "$fault_state/память.git" rev-parse HEAD)
+        cp -R "$window_app" "$fault_dir/Повтор.app"
+        "$fault_dir/Повтор.app/Contents/MacOS/FUMA" --проверить-окно > "$fault_dir/retry"
+        grep -qx 'FUMA:WINDOW:METAL:CYCLE:STOP' "$fault_dir/retry"
+        [[ $(grep -c '^FUMA:CYCLE:' "$fault_dir/retry") == 1 ]]
+        [[ $(git -C "$fault_state/память.git" rev-parse HEAD~1) == "$accepted_tip" ]]
+        cmp "$fault_state/цикл.raw" "$cycle/next-reference.raw"
+        git -C "$fault_state/квитанции.git" cat-file blob "${receipt_ref}:cycle.sha256" | cmp - "$resources/Цикл.sha256"
     fi
 fi
 if [[ ${FUMA_CHECK_SNAPSHOTS:-0} == 1 ]]; then

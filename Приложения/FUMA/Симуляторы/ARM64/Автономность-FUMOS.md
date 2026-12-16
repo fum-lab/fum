@@ -255,9 +255,10 @@
 - [x] [Создавать постоянную локальную базу квитанций SUB7 без настройки окружения](../../../../Журнал/sohranyatj-adresnoye-prostranstvo-fumos-na-ssd-20261214/отчёт.md#локальный-приёмник-по-умолчанию).
 - [x] [Проверить два запуска скрытого окна с Metal, Apple VM и локальной Git-квитанцией](../../../../Журнал/sohranyatj-adresnoye-prostranstvo-fumos-na-ssd-20261214/отчёт.md#скрытое-окно).
 - [x] [Продолжать SUB5 → SUB6 → SUB7 за один запуск и пропускать завершённый цикл](../../../../Журнал/sohranyatj-adresnoye-prostranstvo-fumos-na-ssd-20261214/отчёт.md#продолжение-в-одном-сеансе).
+- [x] [Отклонить регрессию второго перехода и продолжить с принятого SUB6 после перезапуска](../../../../Журнал/sohranyatj-adresnoye-prostranstvo-fumos-na-ssd-20261214/отчёт.md#отказ-второго-перехода).
 - [ ] Использовать внутренний цикл в основной FUMA.app с сохранением Git-памяти FUM.
 
 <!-- FUM-MD-RECENCY:BEGIN -->
-<!-- last-content-edit: 2026-12-16 13:01:07 MSK -->
-<!-- content-sha256: sha256:4f4eb0347c352c53770b3439cbf74b2db1d3f861599d530f0cabec5ed6f1b945 -->
+<!-- last-content-edit: 2026-12-16 13:04:27 MSK -->
+<!-- content-sha256: sha256:02f65889d18f1715482e98bd257e5f08caad2f3e515c14d910f134100f67791b -->
 <!-- FUM-MD-RECENCY:END -->
