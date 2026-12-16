@@ -1234,7 +1234,6 @@ for expected in начало обрыв-начало обрыв-диск дис�
         grep -q 'банк-ram-fdt.c' "$output/frame-bank.sh"
         source "$output/frame-bank.sh"
         advance_flags=("-DFUMA_EXTENSION_RULE=\"$output/extensionPlan.fuma\"" "$bank_code" -DFUMA_AUTO_ADVANCE "-DFUMA_BANK_RULE=\"$output/bank.fuma\"" "${release_flags[@]}")
-        build_cycle_image отказ-расширения -DFUMA_EXTENSION_QUOTA=2 "${advance_flags[@]}"
         build_cycle_image автономный "${advance_flags[@]}"
         build_cycle_image правила-диска -DFUMA_DISK_POLICIES "${advance_flags[@]}"
         build_cycle_image отказ-кадра -DFUMA_TEST_PAGE_BANK "${advance_flags[@]}"
@@ -1381,12 +1380,40 @@ for expected in начало обрыв-начало обрыв-диск дис�
         write_transform_page "$output/continuous.raw" "$output/result-seed.page" 1072
         write_transform_page "$output/continuous.raw" "$output/fusion-seed.page" 1104
         cp "$output/continuous.raw" "$output/auto.raw"
-        cp "$output/auto.raw" "$output/нет-квоты.raw"
-        grant_banks "$output/нет-квоты.raw" 6
-        cp "$output/нет-квоты.raw" "$output/до-отказа.raw"
-        "$output/vz" --проверить-arm64 "$output/отказ-расширения.Image" "$output/нет-квоты.raw" --запись > "$output/нет-квоты.out"
-        printf 'FUMA:CHOICE:031\nFUMA:VZ:PSCI:OFF\n' | cmp - "$output/нет-квоты.out"
-        cmp "$output/до-отказа.raw" "$output/нет-квоты.raw"
+        # Один образ принимает разные квоты кадра. BNK5 сохраняет поля BNK2.
+        frame_pages=$((extension_pages + 2))
+        for probe in zero short reserved tail exact spare; do
+            quota=$frame_pages
+            cp "$output/auto.raw" "$output/квота.raw"
+            case "$probe" in
+                zero) quota=0 ;;
+                short) quota=$((frame_pages - 1)) ;;
+                spare) quota=$((frame_pages + 1)) ;;
+            esac
+            {
+                printf 'BNK516\000\000'
+                for shift_bits in 0 8 16 24; do
+                    printf "\\$(printf '%03o' "$(((quota >> shift_bits) & 255))")"
+                done
+            } | dd of="$output/квота.raw" bs=512 seek=2047 conv=notrunc 2>/dev/null
+            case "$probe" in
+                reserved|tail)
+                    offset=6
+                    if [[ $probe == tail ]]; then offset=511; fi
+                    printf X | dd of="$output/квота.raw" bs=1 seek=$((2047*512 + offset)) conv=notrunc 2>/dev/null ;;
+            esac
+            if [[ $probe == exact || $probe == spare ]]; then
+                cp "$output/generate6-reference.raw" "$output/квота-эталон.raw"
+                dd if="$output/квота.raw" of="$output/квота-эталон.raw" bs=512 skip=2047 seek=2047 count=1 conv=notrunc 2>/dev/null
+                printf 'FUMA:VZ:PSCI:OFF\n' > "$output/квота-эталон.out"
+            else
+                cp "$output/квота.raw" "$output/квота-эталон.raw"
+                printf 'FUMA:CHOICE:031\nFUMA:VZ:PSCI:OFF\n' > "$output/квота-эталон.out"
+            fi
+            "$output/vz" --проверить-arm64 "$output/автономный.Image" "$output/квота.raw" --запись > "$output/квота.out"
+            cmp "$output/квота-эталон.out" "$output/квота.out"
+            cmp "$output/квота-эталон.raw" "$output/квота.raw"
+        done
         for grant in '' BNK0X BNK10 BNK17 BNK11X BNK221 BNK217 BNK201 BNK216X BNK366 $'BNK366\205' $'BNK366\002X'; do
             cp "$output/auto.raw" "$output/denied.raw"
             printf '%s' "$grant" | dd of="$output/denied.raw" bs=512 seek=2047 conv=notrunc 2>/dev/null

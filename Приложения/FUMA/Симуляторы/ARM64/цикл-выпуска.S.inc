@@ -93,10 +93,28 @@
     bl .LpageCopyChunks
 #ifdef FUMA_AUTO_ADVANCE
     // Среда резервирует кадр. Размер запроса к диску определяет граф FUMA.
-#ifndef FUMA_EXTENSION_QUOTA
-#define FUMA_EXTENSION_QUOTA (2 + FUMA_EXTENSION_PAGES)
-#endif
-    ldr w12, =FUMA_EXTENSION_QUOTA
+    ldr w9, .LbankCount
+    cbnz w9, .LquotaReady
+    // Одно чтение на загрузку. Последующие поколения используют ту же выдачу.
+    mov x0, #2047
+    adr x1, .LgrantSector
+    mov w2, #512
+    bl .LreadWindow
+    adr x9, .LexpectedRead
+    ldr w10, [x9]
+    add w10, w10, #1
+    str w10, [x9]
+.LquotaReady:
+    ldr w12, =(2 + FUMA_EXTENSION_PAGES)
+    adr x9, .LgrantSector
+    ldr w10, [x9]
+    ldr w11, =0x354b4e42 // BNK5, квота всего кадра в страницах.
+    cmp w10, w11
+    b.ne .LquotaChosen
+    ldrh w10, [x9, #6]
+    cbnz w10, .LbadBankGrant
+    ldr w12, [x9, #8]
+.LquotaChosen:
     ldr w8, =(.LprogramPayloadEnd - .LprogramFrame)
     adrp x0, .LextensionPlan
     add x0, x0, :lo12:.LextensionPlan
@@ -360,13 +378,7 @@
     // Среда задаёт начальную выдачу и предел делегирования на загрузку.
     ldr w9, .LbankCount
     cbnz w9, .LgrantReady
-    mov x0, #2047
-    adrp x1, eval_buffer
-    add x1, x1, :lo12:eval_buffer
-    mov w2, #512
-    bl .LreadWindow
-    adrp x9, eval_buffer
-    add x9, x9, :lo12:eval_buffer
+    adr x9, .LgrantSector
     ldr w10, [x9]
     ldr w11, =0x314b4e42 // BNK1
     cmp w10, w11
@@ -385,7 +397,12 @@
     b .LvariableBankGrant
 1:
 #endif
-    ldr w12, =0x334b4e42 // BNK3 добавляет число окон истории (u8).
+    ldr w12, =0x354b4e42
+    cmp w10, w12
+    b.ne 2f
+    mov x11, #12
+    b .LvariableBankGrant
+2:  ldr w12, =0x334b4e42 // BNK3 добавляет число окон истории (u8).
     cmp w10, w12
     b.ne .LbadBankGrant
     ldrb w12, [x9, #6]
@@ -3444,6 +3461,7 @@
 .LsaveDecision: .word 0
 .LdecisionLimit: .word 7
 .balign 16
+.LgrantSector: .zero 512
 .LdecisionHeader: .zero 512
 .LexpectedRead: .word 1
 .LbankLimit: .word 0
