@@ -43,34 +43,49 @@ enum ПамятьЦикла {
         }
     }
 
-    static func граф(из путь: URL, диск: String, хеш: String) throws -> Data? {
+    static func граф(из путь: URL, диск: String, хеш: String, начальный: Data? = nil) throws -> Data {
         guard хеш.utf8.count == 64, хеш.utf8.allSatisfy({ (48...57).contains($0) || (97...102).contains($0) }),
               try путь.resourceValues(forKeys: [.isSymbolicLinkKey]).isSymbolicLink != true,
               git_libgit2_init() > 0 else { throw Отказ.история }
         defer { git_libgit2_shutdown() }
-        var база: OpaquePointer?, блок: OpaquePointer?, объект = git_oid()
-        defer {
-            git_blob_free(блок)
-            git_repository_free(база)
-        }
+        var база: OpaquePointer?
+        defer { git_repository_free(база) }
         try проверить(git_repository_open_bare(&база, путь.path))
-        let ключ = "\(диск)/\(хеш)"
-        var код = git_reference_name_to_id(&объект, база, "refs/fumos/accepted/\(ключ)")
-        let восстановить = код == GIT_ENOTFOUND.rawValue
-        if восстановить {
-            код = git_reference_name_to_id(&объект, база, "refs/fumos/prepared/\(ключ)")
+
+        func прочесть(_ раздел: String) throws -> Data? {
+            var ссылка: OpaquePointer?, блок: OpaquePointer?
+            defer {
+                git_blob_free(блок)
+                git_reference_free(ссылка)
+            }
+            let код = git_reference_lookup(&ссылка, база, "refs/fumos/\(раздел)/\(диск)/\(хеш)")
             if код == GIT_ENOTFOUND.rawValue { return nil }
+            try проверить(код)
+            guard let объект = git_reference_target(ссылка) else { throw Отказ.история }
+            try проверить(git_blob_lookup(&блок, база, объект))
+            let размер = git_blob_rawsize(блок)
+            guard размер > 0, размер <= 1016, let байты = git_blob_rawcontent(блок) else { throw Отказ.история }
+            return Data(bytes: байты, count: Int(размер))
         }
-        try проверить(код)
-        try проверить(git_blob_lookup(&блок, база, &объект))
-        let размер = git_blob_rawsize(блок)
-        guard размер > 0, размер <= 1016, let байты = git_blob_rawcontent(блок) else { throw Отказ.история }
-        let данные = Data(bytes: байты, count: Int(размер))
-        guard SHA256.hash(data: данные).map({ String(format: "%02x", $0) }).joined() == хеш else { throw Отказ.история }
-        if восстановить {
-            try добавить(данные, в: путь, раздел: "accepted/\(диск)")
+
+        for (номер, раздел) in ["accepted", "prepared", "bundle"].enumerated() {
+            let данные = try раздел == "bundle" ? начальный : прочесть(раздел)
+            let состояние = данные.map { байты in
+                SHA256.hash(data: байты).map { String(format: "%02x", $0) }.joined() == хеш ? 1 : 2
+            } ?? 0
+            let действие = источникГрафаПриёма[номер * 3 + состояние]
+            switch действие {
+            case 3: continue
+            case 1, 2:
+                guard состояние == 1, let данные else { throw Отказ.история }
+                if действие == 2 {
+                    try добавить(данные, в: путь, раздел: "accepted/\(диск)")
+                }
+                return данные
+            default: throw Отказ.история
+            }
         }
-        return данные
+        throw Отказ.история
     }
 
     private static func создать(_ данные: Data, по адресу: URL) throws {

@@ -10,13 +10,12 @@ actor ЦиклВыпуска {
     private func загрузитьГраф(память: URL, диск: String) throws -> Data {
         if let адрес = Bundle.main.url(forResource: "accepted-graph", withExtension: "sha256") {
             let хеш = try String(contentsOf: адрес, encoding: .utf8)
-            guard let граф = try ПамятьЦикла.граф(из: память, диск: диск, хеш: хеш) else { throw ПамятьЦикла.Отказ.история }
-            return граф
+            return try ПамятьЦикла.граф(из: память, диск: диск, хеш: хеш)
         }
         guard let путь = Bundle.main.url(forResource: "Приём", withExtension: "fuma") else { throw Отказ.графОтсутствует }
         let начальный = try Data(contentsOf: путь)
         let хеш = SHA256.hash(data: начальный).map { String(format: "%02x", $0) }.joined()
-        return try ПамятьЦикла.граф(из: память, диск: диск, хеш: хеш) ?? начальный
+        return try ПамятьЦикла.граф(из: память, диск: диск, хеш: хеш, начальный: начальный)
     }
 
     private func решение(граф: Data, каталог: URL, строка: Int, столбец: Int, до: String, после: String) async throws -> UInt8 {
