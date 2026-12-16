@@ -147,8 +147,14 @@ actor ЦиклВыпуска {
             try файлы.copyItem(at: диск, to: проба)
             var опубликована = false
             defer { if !опубликована { unlink(проба.path) } }
-            try await Машина.выполнить(["--проверить-arm64", образ.path, проба.path, "--запись"])
+            let ключКода = try ПамятьЦикла.связать(образ: Data(contentsOf: образ), граф: граф, до: до, в: память)
+            let кодГостя = try ПамятьЦикла.образ(из: память, до: до, граф: граф, код: ключКода)
+            let копия = каталог.appendingPathComponent(".код-\(UUID().uuidString).Image")
+            try кодГостя.write(to: копия, options: .withoutOverwriting)
+            defer { unlink(копия.path) }
+            try await Машина.выполнить(["--проверить-arm64", копия.path, проба.path, "--запись"])
             let (результат, после) = try снимок(проба)
+            try ПамятьЦикла.добавить(Data(ключКода.utf8), в: память, раздел: "cycle-result/v1/\(до)/\(после)/\(SHA256.hash(data: граф).map { String(format: "%02x", $0) }.joined())")
             let столбец = версии.firstIndex(of: после).map { $0 + 1 } ?? 0
             let код = try await решение(граф: граф, каталог: каталог, строка: индекс, столбец: столбец, до: до, после: после)
             guard try снимок(диск).0 == исходные, try снимок(проба).0 == результат else { throw Отказ.диск }

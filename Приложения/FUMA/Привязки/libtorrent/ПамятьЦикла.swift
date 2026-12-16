@@ -7,6 +7,42 @@ import Foundation
 enum ПамятьЦикла {
     enum Отказ: Error { case библиотека, история }
     static let ветка = "refs/heads/fumos"
+    private static func разделКода(_ до: String, _ граф: Data) throws -> String {
+        guard до.utf8.count == 64, до.utf8.allSatisfy({ (48...57).contains($0) || (97...102).contains($0) }),
+              !граф.isEmpty else { throw Отказ.история }
+        let ключ = SHA256.hash(data: граф).map { String(format: "%02x", $0) }.joined()
+        return "cycle-code/v1/\(до)/\(ключ)"
+    }
+
+    static func связать(образ: Data, граф: Data, до: String, в путь: URL) throws -> String {
+        guard !образ.isEmpty else { throw Отказ.история }
+        try добавить(образ, в: путь, раздел: разделКода(до, граф))
+        return SHA256.hash(data: образ).map { String(format: "%02x", $0) }.joined()
+    }
+
+    static func образ(из путь: URL, до: String, граф: Data, код: String) throws -> Data {
+        let раздел = try разделКода(до, граф)
+        guard код.utf8.count == 64, код.utf8.allSatisfy({ (48...57).contains($0) || (97...102).contains($0) }),
+              try путь.resourceValues(forKeys: [.isSymbolicLinkKey]).isSymbolicLink != true,
+              git_libgit2_init() > 0 else { throw Отказ.история }
+        defer { git_libgit2_shutdown() }
+        var база, ссылка, блок: OpaquePointer?
+        defer {
+            git_blob_free(блок)
+            git_reference_free(ссылка)
+            git_repository_free(база)
+        }
+        try проверить(git_repository_open_bare(&база, путь.path))
+        try проверить(git_reference_lookup(&ссылка, база, "refs/fumos/\(раздел)/\(код)"))
+        guard let объект = git_reference_target(ссылка) else { throw Отказ.история }
+        try проверить(git_blob_lookup(&блок, база, объект))
+        guard let размер = Int(exactly: git_blob_rawsize(блок)), размер > 0,
+              let начало = git_blob_rawcontent(блок) else { throw Отказ.история }
+        let данные = Data(bytes: начало, count: размер)
+        guard SHA256.hash(data: данные).map({ String(format: "%02x", $0) }).joined() == код else { throw Отказ.история }
+        return данные
+    }
+
 
     static func проверить(_ код: Int32) throws {
         guard код == 0 else { throw Отказ.библиотека }
