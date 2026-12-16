@@ -677,7 +677,7 @@ if [[ -n ${FUMA_CYCLE_DIR:-} ]]; then
     if receive_git "$stage/цикл" > "$stage/git.out" 2> "$stage/git.err"; then exit 1; fi
     grep -q '^FUMA:CYCLE:ERROR история$' "$stage/git.err"
     [[ ! -s "$stage/git.out" && $(git -C "$receiver" rev-parse "$receipt_ref") == "$wrong_tip" ]]
-    # Получатель недоступен после локальной фиксации. Повторить только доставку.
+    # Получатель недоступен после локальной фиксации. Доставить квитанцию и восстановить граф без повтора шага.
     receiver="$stage/поздняя.git"
     cp -R "$stage/обрыв-1" "$stage/поздняя-доставка"
     if receive_git "$stage/поздняя-доставка" > "$stage/нет-памяти.out" 2> "$stage/нет-памяти.err"; then exit 1; fi
@@ -686,9 +686,17 @@ if [[ -n ${FUMA_CYCLE_DIR:-} ]]; then
     cmp "$stage/поздняя-доставка/принято.sha256" "$resources/Цикл.sha256"
     local_tip=$(git -C "$stage/поздняя-доставка/память.git" rev-parse HEAD)
     git -C "$stage" init --bare -q поздняя.git
+    git -C "$stage/поздняя-доставка/память.git" for-each-ref refs/fumos/cycle-event refs/fumos/cycle-verdict > "$stage/до-доставки"
     receive_git "$stage/поздняя-доставка" > "$stage/доставка.out"
     grep -q '^FUMA:CYCLE:RECOVERED:' "$stage/доставка.out"
-    if grep -q 'FUMA:VZ:' "$stage/доставка.out"; then exit 1; fi
+    # При недоступном получателе осталась подготовленная ссылка. Проверяем только её восстановление.
+    final_disk=$(shasum -a 256 "$cycle/next-reference.raw" | cut -d' ' -f1)
+    final_graph=$(shasum -a 256 "$resources/Приём.fuma" | cut -d' ' -f1)
+    grep -Fxq "FUMA:SOURCE:RESTORE:$final_disk:$final_graph" "$stage/доставка.out"
+    [[ $(grep -c '^FUMA:VZ:PSCI:OFF' "$stage/доставка.out") == 1 ]]
+    if grep -Eq '^FUMA:(EVENT|VERDICT):' "$stage/доставка.out"; then exit 1; fi
+    git -C "$stage/поздняя-доставка/память.git" for-each-ref refs/fumos/cycle-event refs/fumos/cycle-verdict | cmp - "$stage/до-доставки"
+    cmp "$stage/поздняя-доставка/цикл.raw" "$cycle/next-reference.raw"
     [[ $(git -C "$stage/поздняя-доставка/память.git" rev-parse HEAD) == "$local_tip" ]]
     git -C "$receiver" cat-file blob "${receipt_ref}:cycle.sha256" | cmp - "$resources/Цикл.sha256"
     # При обычном запуске база квитанций живёт рядом с частной историей.
@@ -835,9 +843,9 @@ if [[ -n ${FUMA_CYCLE_DIR:-} ]]; then
         observation="${input%]},$result,${transition##*/}]"
         grep -Fxq "FUMA:CHECK:$observation" "$fault_dir/out"
         [[ $observation == '[2,3,2,1]' ]]
-        compile_decision repair исправить-приём
+        compile_decision repairAcceptance исправить-приём
         repair_graph() {
-            printf '[%s,%s]\n' "$(cat "$1")" "$2" | "$stage/repair/граф" "$stage/repair.fuma" граф
+            printf '[%s,%s]\n' "$(cat "$1")" "$2" | "$stage/repairAcceptance/граф" "$stage/repairAcceptance.fuma" граф
         }
         candidate="$fault_dir/кандидат.fuma"
         repair_graph "$graph_path" "$observation" > "$candidate"
@@ -944,6 +952,7 @@ if [[ -n ${FUMA_CYCLE_DIR:-} ]]; then
         if grep -q '^FUMA:VZ:' "$fault_dir/ошибка.out"; then exit 1; fi
         grep -qx 'FUMA:CYCLE:ERROR история' "$fault_dir/ошибка.err"
         [[ $(git -C "$bad" rev-parse HEAD) == "$final_tip" ]]
+        bash "$dir/проверить-историю-окна.sh" "$stage"
     fi
 fi
 if [[ ${FUMA_CHECK_SNAPSHOTS:-0} == 1 ]]; then
