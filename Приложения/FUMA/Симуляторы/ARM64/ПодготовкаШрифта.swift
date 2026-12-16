@@ -52,6 +52,36 @@ struct SheetFontAtlas {
             }
             return
         }
+        #if FUMA_MEDIA_EDITOR
+        if arguments.count == 4 && arguments[1] == "--маски" {
+            struct Line: Decodable { let позиции: [Int] }
+            let atlas = try Data(contentsOf: URL(fileURLWithPath: arguments[2]).appendingPathExtension("atlas"))
+            let line = try JSONDecoder().decode(Line.self, from: Data(contentsOf: URL(fileURLWithPath: arguments[3])))
+            let text = Array("Privet, FUMA!".utf8)
+            guard atlas.count == 191 * 40 * 40, line.позиции.count == text.count + 1 else { throw AtlasError.font }
+            func glyph(_ code: UInt8) -> Data {
+                let start = Int(code - 32) * 1600
+                return atlas.subdata(in: start..<start + 1600)
+            }
+            func columns(_ code: UInt8) -> Int {
+                let mask = glyph(code)
+                return (0..<40).filter { x in (0..<40).contains { y in mask[y * 40 + x] != 0 } }.count
+            }
+            guard columns(87) > 18, columns(105) < 10, columns(32) == 0 else { throw AtlasError.font }
+            // Эталон наложения для сравнения с будущим растром гостя.
+            var row = Data(count: 1600 * 40)
+            for (code, origin) in zip(text, line.позиции) {
+                guard (4...1564).contains(origin) else { throw AtlasError.font }
+                let mask = glyph(code)
+                for i in mask.indices where mask[i] != 0 {
+                    let p = (i / 40) * 1600 + origin - 4 + i % 40
+                    row[p] = max(row[p], mask[i])
+                }
+            }
+            try row.write(to: URL(fileURLWithPath: arguments[3]).appendingPathExtension("mask"))
+            return
+        }
+        #endif
         guard let provider = CGDataProvider(url: URL(fileURLWithPath: arguments[1]) as CFURL),
               let graphicsFont = CGFont(provider) else { throw AtlasError.font }
         #if FUMA_MEDIA_EDITOR
@@ -61,6 +91,7 @@ struct SheetFontAtlas {
         #endif
         let characters = Array(0x20...0x7e) + Array(0x400...0x45f)
         var atlas = Data()
+        var natural = Data()
         var ids = [Int]()
         var widths = [Int]()
         let units = CTFontGetUnitsPerEm(font)
@@ -74,6 +105,9 @@ struct SheetFontAtlas {
                 guard CTFontGetGlyphsForCharacters(font, &character, &glyph, 1) else { throw AtlasError.font }
             }
             if arguments.count == 4 {
+                #if FUMA_MEDIA_EDITOR
+                natural.append(contentsOf: try raster(glyph, font: font, natural: true))
+                #endif
                 ids.append(Int(glyph))
                 widths.append(Int(CTFontGetAdvancesForGlyphs(reference, .horizontal, &glyph, nil, 1).rounded()))
             }
@@ -86,14 +120,15 @@ struct SheetFontAtlas {
                 "полных": Int(header[34]) * 256 + Int(header[35]), "байты": Array(metrics), "номера": ids]
             let url = URL(fileURLWithPath: arguments[3])
             try JSONSerialization.data(withJSONObject: input, options: .sortedKeys).write(to: url)
+            if !natural.isEmpty { try natural.write(to: url.appendingPathExtension("atlas")) }
             try JSONEncoder().encode(widths).write(to: url.appendingPathExtension("widths"))
         }
         try atlas.write(to: URL(fileURLWithPath: arguments[2]))
     }
 
-    private static func raster(_ glyph: CGGlyph, font: CTFont) throws -> [UInt8] {
+    private static func raster(_ glyph: CGGlyph, font: CTFont, natural: Bool = false) throws -> [UInt8] {
         #if FUMA_MEDIA_EDITOR
-        let width = 20
+        let width = natural ? 40 : 20
         let height = 40
         #else
         let width = 8
@@ -109,8 +144,12 @@ struct SheetFontAtlas {
                 let box = path.boundingBoxOfPath
                 if !box.isEmpty {
                     #if FUMA_MEDIA_EDITOR
-                    let scale = min(1, 18 / box.width)
-                    context.translateBy(x: 10 - box.midX * scale, y: 10)
+                    let scale = natural ? 1 : min(1, 18 / box.width)
+                    if natural && (box.minX < -4 || box.maxX > 36 || box.minY < -10 || box.maxY > 30) {
+                        FileHandle.standardError.write(Data("Глиф \(glyph) вне маски \(box)\n".utf8))
+                        exit(1)
+                    }
+                    context.translateBy(x: natural ? 4 : 10 - box.midX * scale, y: 10)
                     #else
                     let scale = min(1, 7 / box.width)
                     context.translateBy(x: 0.5 - box.minX * scale, y: 4)
