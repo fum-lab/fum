@@ -85,7 +85,14 @@ if [[ -n ${FUMA_METRICS_STAGE:-} ]]; then (
         count=$((count+1))
     done < "$stage/line.answer.inputs" 3< "$stage/blend.answers" >> "$cases"
     [[ $count == 544 ]] || exit 1
-    printf '    .quad .LblendGraph\n    .word %d, %d, 0, 64000\n' "$size" "$(wc -c < "$stage/line.answer.glyphs")" >> "$cases"
+    plutil -extract шаги.0.аргументы.граф json -o "$output/line.graph" "$stage/line.fuma"
+    graph_size=$(wc -c < "$output/line.graph")
+    input_size=$(wc -c < "$stage/line.input")
+    glyph_size=$(wc -c < "$stage/line.answer.glyphs")
+    [[ $graph_size -lt 65536 && $input_size -lt 65536 && $glyph_size -eq 20800 ]] || exit 1
+    printf '    .quad .LblendGraph\n    .word %d, %d, 0, 64000\n' "$size" "$((5+graph_size+input_size+glyph_size))" >> "$cases"
+    printf '    .byte 254\n    .short %d,%d\n' "$graph_size" "$input_size" >> "$cases"
+    printf '    .incbin "%s/line.graph"\n    .incbin "%s/line.input"\n' "$output" "$stage" >> "$cases"
     printf '    .incbin "%s/line.answer.glyphs"\n    .incbin "%s/line.answer.mask"\n    .balign 8\n' "$stage" "$stage" >> "$cases"
     count=$((count+1))
     # Две маски в одной позиции. В первом столбце сохраняется 200, во втором появляется 255.
@@ -95,7 +102,6 @@ if [[ -n ${FUMA_METRICS_STAGE:-} ]]; then (
         printf '    .byte 200,255\n    .zero 63998\n    .balign 8\n'
     } >> "$cases"
     count=$((count+1))
-    plutil -extract шаги.0.аргументы.граф json -o "$output/line.graph" "$stage/line.fuma"
     {
         printf '    .quad .LlineGraph\n    .word %d, %d, 0, %d\n' "$(wc -c < "$output/line.graph")" \
             "$(wc -c < "$stage/line.input")" "$(wc -c < "$stage/line.answer")"
