@@ -2199,6 +2199,8 @@ for expected in начало обрыв-начало обрыв-диск дис�
                 bash "$repo/Приложения/FUMA/Операторы/Лингвистика/Транслитерация-строки/скомпилировать.sh" \
                     "$output/modules/debug" "$output/swift-builder" "$builder_definition" "$repo/Приложения/FUMA/Привязки/libtorrent/СверкаГрафа.swift"
                 printf '1\n' | "$output/swift-builder/граф" "$builder_definition" граф | cmp - "$output/candidate.fuma"
+                printf '%s\n' -1 0 2 3 16 17 99 | "$output/swift-builder/граф" "$builder_definition" отказ-диапазона |
+                    cmp - <(printf 'диапазон-JSON\n%.0s' 1 2 3 4 5 6 7)
                 sed 's/16,17/16,16/' "$output/candidate.fuma" > "$output/regression.fuma"
                 if cmp -s "$output/candidate.fuma" "$output/regression.fuma"; then exit 1; fi
                 dd if="$output/repaired.raw" of="$output/policy.bin" bs=512 skip=18 count=1 2>/dev/null

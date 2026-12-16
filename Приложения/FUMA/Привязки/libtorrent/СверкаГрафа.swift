@@ -74,6 +74,18 @@ do {
     var номер = 0
     while let вход = readLine() {
         номер += 1
+        if параметры.count == 3 && параметры[2] == "отказ-диапазона" {
+            let исходный = Result { try AutomationExecutor.выполнить(граф, вход: .текст(вход)) }
+            let перевод = Result { try выполнитьГраф(вход) }
+            guard case .failure(let первый as ОшибкаИсполнения) = исходный,
+                  case .failure(let второй as ОшибкаИсполнения) = перевод,
+                  первый.код == "диапазон-JSON", второй.код == первый.код else {
+                FileHandle.standardError.write(Data("Не подтверждён общий отказ на строке \(номер)\n".utf8))
+                exit(1)
+            }
+            print(первый.код)
+            continue
+        }
         let итог = try AutomationExecutor.выполнить(граф, вход: .текст(вход))
         let перевод = try выполнитьГраф(вход)
         guard case .текст(let ответ) = итог.результат, ответ.utf8.elementsEqual(перевод.utf8) else {
