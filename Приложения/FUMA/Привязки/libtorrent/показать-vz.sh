@@ -371,6 +371,25 @@ if [[ -n ${FUMA_CYCLE_DIR:-} ]]; then
         check_decision reconcile согласовать-диск-с-историей "[$((i/4)),$((i%4))]" "${expected[i]}" '    %s,\n' >> "$stage/Согласование.swift"
     done
     echo ']' >> "$stage/Согласование.swift"
+    compile_decision replayPolicy итог-повтора
+    plutil -extract шаги.0.аргументы.граф json -o "$stage/итог.json" "$stage/replayPolicy.fuma"
+    [[ $(wc -c < "$stage/итог.json") -le 1007 ]] || exit 1
+    # Вид проверки, код гостя, ожидаемый код, равенство дисков.
+    for ((i=0;i<64;i++)); do
+        kind=$((i/32))
+        actual_code=$((i/8%4))
+        wanted=$((i/2%4))
+        same=$((i%2))
+        value=0
+        if ((actual_code == wanted)); then
+            if ((kind == 1 && actual_code == 2)); then value=1; fi
+            if ((kind == 0 && (actual_code == 1 || (actual_code == 2 && same)))); then value=1; fi
+        fi
+        check_decision replayPolicy итог-повтора "[$kind,$actual_code,$wanted,$same]" "$value" '%s\n' >> "$stage/итог.expected"
+    done
+    printf 'let правилоПовтора = [UInt8]([' >> "$stage/Согласование.swift"
+    od -An -v -tu1 "$stage/итог.json" | awk '{for(i=1;i<=NF;i++) printf "%s,", $i}' >> "$stage/Согласование.swift"
+    echo '])' >> "$stage/Согласование.swift"
     compile_decision graphSource источник-графа-приёма
     compile_decision codeSource источник-кода-цикла
     # Новый шаг и повтор. Столбцы — нет образа, проверен, повреждён.
@@ -412,7 +431,7 @@ if [[ -n ${FUMA_CYCLE_DIR:-} ]]; then
     cp "$cycle/правила-диска.Image" "$resources/Цикл.Image"
     cp "$cycle/meter-start.raw" "$resources/Цикл.raw"
     for disk in meter-start meter-six next-reference; do
-        [[ $(wc -c < "$cycle/$disk.raw") -eq 1048576 ]]
+        [[ $(wc -c < "$cycle/$disk.raw") -eq 1048576 ]] || { echo "Не выполнена проверка $LINENO" >&2; exit 1; }
         shasum -a 256 "$cycle/$disk.raw" | cut -d ' ' -f1
     done > "$resources/Цикл.sha256"
     cmake -S "$repo/Зависимости/libgit2" -B "$stage/git-build" -DCMAKE_BUILD_TYPE=Release -DBUILD_SHARED_LIBS=OFF -DBUILD_TESTS=OFF -DBUILD_CLI=OFF -DUSE_SSH=OFF -DUSE_HTTPS=OFF -DUSE_NTLMCLIENT=OFF -DUSE_GSSAPI=OFF -DREGEX_BACKEND=builtin -DUSE_BUNDLED_ZLIB=ON -DUSE_HTTP_PARSER=builtin > "$stage/git-config.log"
@@ -455,7 +474,7 @@ if [[ -n ${FUMA_CYCLE_DIR:-} ]]; then
     codesign --verify --strict "$replay_app"
     git -C "$history_dir" show-ref > "$stage/refs-before"
     git -C "$history_dir" for-each-ref --format='%(refname)' refs/fumos/cycle-verdict/v1 > "$stage/verdicts"
-    [[ $(wc -l < "$stage/verdicts") == 3 ]]
+    [[ $(wc -l < "$stage/verdicts") -eq 3 ]] || { echo "Не выполнена проверка $LINENO" >&2; exit 1; }
     while read -r verdict; do
         "$replay_app/Contents/MacOS/FUMA" --повторить-решение "$history_dir" "${verdict##*/}" > "$stage/verdict.out"
         grep -qx 'FUMA:REPLAY:ACCEPT' "$stage/verdict.out"
@@ -472,7 +491,7 @@ if [[ -n ${FUMA_CYCLE_DIR:-} ]]; then
     git -C "$orphan_db" update-ref refs/heads/fumos "$orphan_tip"
     if "$app/Contents/MacOS/FUMA" --проверить-цикл "$orphan" > "$orphan/out" 2> "$orphan/err"; then exit 1; fi
     grep -q '^FUMA:CYCLE:ERROR история$' "$orphan/err"
-    [[ ! -e "$orphan/принято.sha256" && ! -e "$orphan/цикл.raw" && ! -s "$orphan/out" ]]
+    [[ ! -e "$orphan/принято.sha256" && ! -e "$orphan/цикл.raw" && ! -s "$orphan/out" ]] || { echo "Не выполнена проверка $LINENO" >&2; exit 1; }
     cmp "$stage/цикл/принято.sha256" "$resources/Цикл.sha256"
     retry="$stage/без-квитанции"
     mkdir "$retry"
@@ -482,7 +501,7 @@ if [[ -n ${FUMA_CYCLE_DIR:-} ]]; then
     grep -q '^FUMA:CYCLE:RECOVERED:' "$retry/out"
     if grep -q 'FUMA:VZ:' "$retry/out"; then exit 1; fi
     cmp "$retry/принято.sha256" "$resources/Цикл.sha256"
-    [[ $(git -C "$retry/память.git" rev-parse HEAD) == "$(git -C "$history_dir" rev-parse HEAD)" ]]
+    [[ $(git -C "$retry/память.git" rev-parse HEAD) == "$(git -C "$history_dir" rev-parse HEAD)" ]] || { echo "Не выполнена проверка $LINENO" >&2; exit 1; }
     # Гость пишет SUB6, но тестовая сборка ожидает SUB7.
     probe_app="$stage/Проверка.app"
     cp -R "$app" "$probe_app"
@@ -494,12 +513,12 @@ if [[ -n ${FUMA_CYCLE_DIR:-} ]]; then
     rejected_guest="$stage/отказ-гостя"
     if "$probe_app/Contents/MacOS/FUMA" --проверить-цикл "$rejected_guest" > "$stage/гость.out" 2> "$stage/гость.err"; then exit 1; fi
     grep -q '^FUMA:CYCLE:ERROR результат$' "$stage/гость.err"
-    [[ $(grep -c '^FUMA:VZ:PSCI:OFF' "$stage/гость.out") == 2 ]]
+    [[ $(grep -c '^FUMA:VZ:PSCI:OFF' "$stage/гость.out") == 2 ]] || { echo "Не выполнена проверка $LINENO" >&2; exit 1; }
     cmp "$rejected_guest/цикл.raw" "$cycle/meter-start.raw"
-    [[ $(git -C "$rejected_guest/память.git" rev-list --count HEAD) == 1 ]]
+    [[ $(git -C "$rejected_guest/память.git" rev-list --count HEAD) == 1 ]] || { echo "Не выполнена проверка $LINENO" >&2; exit 1; }
     "$app/Contents/MacOS/FUMA" --проверить-цикл "$rejected_guest"
     cmp "$rejected_guest/цикл.raw" "$cycle/meter-six.raw"
-    [[ $(git -C "$rejected_guest/память.git" rev-list --count HEAD) == 2 ]]
+    [[ $(git -C "$rejected_guest/память.git" rev-list --count HEAD) == 2 ]] || { echo "Не выполнена проверка $LINENO" >&2; exit 1; }
     # При неизменных хешах один лишь отказ гостевого графа запрещает публикацию.
     cp "$resources/Цикл.sha256" "$probe_app/Contents/Resources/Цикл.sha256"
     plutil -replace результат -integer 0 "$probe_app/Contents/Resources/Приём.fuma"
@@ -507,9 +526,9 @@ if [[ -n ${FUMA_CYCLE_DIR:-} ]]; then
     codesign --force --sign - --entitlements "$arm/../vz.plist" "$probe_app"
     if "$probe_app/Contents/MacOS/FUMA" --проверить-цикл "$stage/вето" > "$stage/вето.out" 2> "$stage/вето.err"; then exit 1; fi
     grep -q '^FUMA:CYCLE:ERROR результат$' "$stage/вето.err"
-    [[ $(grep -c '^FUMA:VZ:PSCI:OFF' "$stage/вето.out") == 2 ]]
+    [[ $(grep -c '^FUMA:VZ:PSCI:OFF' "$stage/вето.out") == 2 ]] || { echo "Не выполнена проверка $LINENO" >&2; exit 1; }
     cmp "$stage/вето/цикл.raw" "$cycle/meter-start.raw"
-    [[ $(git -C "$stage/вето/память.git" rev-list --count HEAD) == 1 ]]
+    [[ $(git -C "$stage/вето/память.git" rev-list --count HEAD) == 1 ]] || { echo "Не выполнена проверка $LINENO" >&2; exit 1; }
     # Пока VM работает с копией, второй писатель не может занять тот же каталог.
     shared_cycle="$stage/один-писатель"
     "$app/Contents/MacOS/FUMA" --проверить-цикл "$shared_cycle" > "$stage/первый.out" &
@@ -524,21 +543,21 @@ if [[ -n ${FUMA_CYCLE_DIR:-} ]]; then
         "$app/Contents/MacOS/FUMA" --проверить-цикл "$shared_cycle" > "$stage/второй.out" 2> "$stage/второй.err" || second_status=$?
     fi
     wait "$first_pid"
-    [[ $second_status == 1 && ! -s "$stage/второй.out" ]]
+    [[ $second_status == 1 && ! -s "$stage/второй.out" ]] || { echo "Не выполнена проверка $LINENO" >&2; exit 1; }
     grep -q '^FUMA:CYCLE:ERROR занят$' "$stage/второй.err"
     cmp "$shared_cycle/цикл.raw" "$cycle/meter-six.raw"
-    [[ $(git -C "$shared_cycle/память.git" rev-list --count HEAD) == 2 ]]
+    [[ $(git -C "$shared_cycle/память.git" rev-list --count HEAD) == 2 ]] || { echo "Не выполнена проверка $LINENO" >&2; exit 1; }
     cut_dir="$stage/обрыв-записи"
     mkdir "$cut_dir"
     cp -R "$history_dir" "$cut_dir/память.git"
     if (ulimit -f 128 && trap "" XFSZ && "$app/Contents/MacOS/FUMA" --проверить-цикл "$cut_dir") > "$cut_dir/out" 2> "$cut_dir/err"; then exit 1; fi
     grep -q '^FUMA:CYCLE:ERROR' "$cut_dir/err"
-    [[ ! -e "$cut_dir/цикл.raw" && ! -s "$cut_dir/out" ]]
+    [[ ! -e "$cut_dir/цикл.raw" && ! -s "$cut_dir/out" ]] || { echo "Не выполнена проверка $LINENO" >&2; exit 1; }
     if compgen -G "$cut_dir/.цикл-*" > /dev/null; then exit 1; fi
     "$app/Contents/MacOS/FUMA" --проверить-цикл "$cut_dir" > "$cut_dir/retry"
     grep -q '^FUMA:CYCLE:RESTORED:' "$cut_dir/retry"
     cmp "$cut_dir/цикл.raw" "$cycle/next-reference.raw"
-    [[ $(git -C "$cut_dir/память.git" rev-parse HEAD) == "$(git -C "$history_dir" rev-parse HEAD)" ]]
+    [[ $(git -C "$cut_dir/память.git" rev-parse HEAD) == "$(git -C "$history_dir" rev-parse HEAD)" ]] || { echo "Не выполнена проверка $LINENO" >&2; exit 1; }
     # Утрачен только диск. История и счётчик запусков гостя не меняются.
     for pair in '2 meter-start' '1 meter-six' '0 next-reference'; do
         lost="$stage/утрата-${pair% *}"
@@ -550,7 +569,7 @@ if [[ -n ${FUMA_CYCLE_DIR:-} ]]; then
         grep -q '^FUMA:CYCLE:RESTORED:' "$lost/out"
         if grep -q 'FUMA:VZ:' "$lost/out"; then exit 1; fi
         cmp "$lost/цикл.raw" "$cycle/${pair#* }.raw"
-        [[ $(git -C "$lost/память.git" rev-parse HEAD) == "$prior" ]]
+        [[ $(git -C "$lost/память.git" rev-parse HEAD) == "$prior" ]] || { echo "Не выполнена проверка $LINENO" >&2; exit 1; }
     done
     # Диск уже записан, последняя запись в Git ещё отсутствует.
     for index in 1 2; do
@@ -564,7 +583,7 @@ if [[ -n ${FUMA_CYCLE_DIR:-} ]]; then
         "$app/Contents/MacOS/FUMA" --проверить-цикл "$interrupted" > "$interrupted/выход"
         grep -q '^FUMA:CYCLE:RECOVERED:' "$interrupted/выход"
         if grep -q 'FUMA:VZ:' "$interrupted/выход"; then exit 1; fi
-        [[ $(git -C "$interrupted/память.git" rev-parse HEAD^) == "$prior" ]]
+        [[ $(git -C "$interrupted/память.git" rev-parse HEAD^) == "$prior" ]] || { echo "Не выполнена проверка $LINENO" >&2; exit 1; }
         git -C "$interrupted/память.git" cat-file blob HEAD:cycle.raw | cmp - "$cycle/$expected.raw"
         cmp "$interrupted/цикл.raw" "$cycle/$expected.raw"
     done
@@ -580,12 +599,12 @@ if [[ -n ${FUMA_CYCLE_DIR:-} ]]; then
         cp "$cycle/next-reference.raw" "$rejected/цикл.raw"
         if "$app/Contents/MacOS/FUMA" --проверить-цикл "$rejected" > "$rejected/out" 2> "$rejected/err"; then exit 1; fi
         grep -q '^FUMA:CYCLE:ERROR история$' "$rejected/err"
-        [[ ! -s "$rejected/out" ]]
+        [[ ! -s "$rejected/out" ]] || { echo "Не выполнена проверка $LINENO" >&2; exit 1; }
         cmp "$rejected/цикл.raw" "$cycle/next-reference.raw"
         if [[ $state == пропуск ]]; then
-            [[ $(git -C "$rejected/память.git" rev-parse HEAD) == "$prior" ]]
+            [[ $(git -C "$rejected/память.git" rev-parse HEAD) == "$prior" ]] || { echo "Не выполнена проверка $LINENO" >&2; exit 1; }
         else
-            [[ ! -e "$rejected/память.git" ]]
+            [[ ! -e "$rejected/память.git" ]] || { echo "Не выполнена проверка $LINENO" >&2; exit 1; }
         fi
     done
     mkdir "$stage/расхождение"
@@ -593,16 +612,16 @@ if [[ -n ${FUMA_CYCLE_DIR:-} ]]; then
     cp "$cycle/meter-start.raw" "$stage/расхождение/цикл.raw"
     if "$app/Contents/MacOS/FUMA" --проверить-цикл "$stage/расхождение" > "$stage/расхождение.out" 2> "$stage/расхождение.err"; then exit 1; fi
     grep -q '^FUMA:CYCLE:ERROR история$' "$stage/расхождение.err"
-    [[ ! -s "$stage/расхождение.out" ]]
+    [[ ! -s "$stage/расхождение.out" ]] || { echo "Не выполнена проверка $LINENO" >&2; exit 1; }
     cmp "$stage/расхождение/цикл.raw" "$cycle/meter-start.raw"
-    [[ $(git -C "$stage/расхождение/память.git" rev-parse HEAD) == "$(git -C "$history_dir" rev-parse HEAD)" ]]
+    [[ $(git -C "$stage/расхождение/память.git" rev-parse HEAD) == "$(git -C "$history_dir" rev-parse HEAD)" ]] || { echo "Не выполнена проверка $LINENO" >&2; exit 1; }
     mkdir "$stage/отказ"
     cp "$cycle/meter-start.raw" "$stage/отказ/цикл.raw"
     printf X | dd of="$stage/отказ/цикл.raw" bs=1 seek=0 conv=notrunc 2>/dev/null
     cp "$stage/отказ/цикл.raw" "$stage/отказ-эталон.raw"
     if "$app/Contents/MacOS/FUMA" --проверить-цикл "$stage/отказ" > "$stage/отказ.out" 2> "$stage/отказ.err"; then exit 1; fi
     grep -q '^FUMA:CYCLE:ERROR диск$' "$stage/отказ.err"
-    [[ ! -s "$stage/отказ.out" ]]
+    [[ ! -s "$stage/отказ.out" ]] || { echo "Не выполнена проверка $LINENO" >&2; exit 1; }
     cmp "$stage/отказ-эталон.raw" "$stage/отказ/цикл.raw"
     invalid="$stage/неизвестный-снимок"
     mkdir "$invalid"
@@ -614,15 +633,15 @@ if [[ -n ${FUMA_CYCLE_DIR:-} ]]; then
     git -C "$db" update-ref refs/heads/fumos "$tip"
     if "$app/Contents/MacOS/FUMA" --проверить-цикл "$invalid" > "$invalid/out" 2> "$invalid/err"; then exit 1; fi
     grep -q '^FUMA:CYCLE:ERROR история$' "$invalid/err"
-    [[ ! -s "$invalid/out" && ! -e "$invalid/цикл.raw" ]]
-    [[ $(git -C "$db" rev-parse HEAD) == "$tip" ]]
-    [[ ! -e "$stage/вето/принято.sha256" && ! -e "$stage/обрыв-1/принято.sha256" ]]
+    [[ ! -s "$invalid/out" && ! -e "$invalid/цикл.raw" ]] || { echo "Не выполнена проверка $LINENO" >&2; exit 1; }
+    [[ $(git -C "$db" rev-parse HEAD) == "$tip" ]] || { echo "Не выполнена проверка $LINENO" >&2; exit 1; }
+    [[ ! -e "$stage/вето/принято.sha256" && ! -e "$stage/обрыв-1/принято.sha256" ]] || { echo "Не выполнена проверка $LINENO" >&2; exit 1; }
     cmp "$stage/обрыв-2/принято.sha256" "$resources/Цикл.sha256"
     cmp "$stage/утрата-0/принято.sha256" "$resources/Цикл.sha256"
     cp "$stage/версии" "$retry/принято.sha256"
     if "$app/Contents/MacOS/FUMA" --проверить-цикл "$retry" > "$retry/bad" 2> "$retry/error"; then exit 1; fi
     grep -q '^FUMA:CYCLE:ERROR история$' "$retry/error"
-    [[ ! -s "$retry/bad" ]]
+    [[ ! -s "$retry/bad" ]] || { echo "Не выполнена проверка $LINENO" >&2; exit 1; }
     cmp "$retry/принято.sha256" "$stage/версии"
     # Приём в выделенный каталог FUM. Не изменять индекс, ветку или уже принятый файл.
     inbox="$stage/приём-FUM"
@@ -631,13 +650,13 @@ if [[ -n ${FUMA_CYCLE_DIR:-} ]]; then
         FUMA_FUM_INBOX="$inbox" "$app/Contents/MacOS/FUMA" --проверить-цикл "$1"
     }
     receive "$stage/передача" > "$stage/первый-шаг"
-    [[ ! -e "$inbox/цикл.sha256" ]]
+    [[ ! -e "$inbox/цикл.sha256" ]] || { echo "Не выполнена проверка $LINENO" >&2; exit 1; }
     receive "$stage/передача" > "$stage/второй-шаг"
     cmp "$inbox/цикл.sha256" "$resources/Цикл.sha256"
     identity=$(stat -f '%i:%m' "$inbox/цикл.sha256")
     saved_tip=$(git -C "$history_dir" rev-parse HEAD)
     receive "$stage/цикл" > "$stage/повтор-передачи"
-    [[ $(stat -f '%i:%m' "$inbox/цикл.sha256") == "$identity" ]]
+    [[ $(stat -f '%i:%m' "$inbox/цикл.sha256") == "$identity" ]] || { echo "Не выполнена проверка $LINENO" >&2; exit 1; }
     mv "$inbox/цикл.sha256" "$stage/первая-квитанция"
     receive "$stage/цикл" > "$stage/повтор-приёма"
     grep -q '^FUMA:CYCLE:RECOVERED:' "$stage/повтор-приёма"
@@ -646,9 +665,9 @@ if [[ -n ${FUMA_CYCLE_DIR:-} ]]; then
     cp "$stage/версии" "$inbox/цикл.sha256"
     if receive "$stage/цикл" > "$stage/конфликт.out" 2> "$stage/конфликт.err"; then exit 1; fi
     grep -q '^FUMA:CYCLE:ERROR история$' "$stage/конфликт.err"
-    [[ ! -s "$stage/конфликт.out" ]]
+    [[ ! -s "$stage/конфликт.out" ]] || { echo "Не выполнена проверка $LINENO" >&2; exit 1; }
     cmp "$inbox/цикл.sha256" "$stage/версии"
-    [[ $(git -C "$history_dir" rev-parse HEAD) == "$saved_tip" ]]
+    [[ $(git -C "$history_dir" rev-parse HEAD) == "$saved_tip" ]] || { echo "Не выполнена проверка $LINENO" >&2; exit 1; }
     # В общей Git-памяти хранится только квитанция, без родителей из частной базы.
     receiver="$stage/общая.git"
     git -C "$stage" init --bare -q --initial-branch=main общая.git
@@ -657,16 +676,16 @@ if [[ -n ${FUMA_CYCLE_DIR:-} ]]; then
         FUMA_FUM_GIT="$receiver" "$app/Contents/MacOS/FUMA" --проверить-цикл "$1"
     }
     receive_git "$stage/выдача" > "$stage/выдача-1"
-    [[ -z $(git -C "$receiver" for-each-ref) ]]
+    [[ -z $(git -C "$receiver" for-each-ref) ]] || { echo "Не выполнена проверка $LINENO" >&2; exit 1; }
     receive_git "$stage/выдача" > "$stage/выдача-2"
     receipt_oid=$(git -C "$receiver" rev-parse --verify "$receipt_ref")
-    [[ $(git -C "$receiver" rev-list --count "$receipt_oid") == 1 ]]
-    [[ $(git -C "$receiver" ls-tree --name-only "$receipt_oid") == cycle.sha256 ]]
+    [[ $(git -C "$receiver" rev-list --count "$receipt_oid") == 1 ]] || { echo "Не выполнена проверка $LINENO" >&2; exit 1; }
+    [[ $(git -C "$receiver" ls-tree --name-only "$receipt_oid") == cycle.sha256 ]] || { echo "Не выполнена проверка $LINENO" >&2; exit 1; }
     git -C "$receiver" cat-file blob "${receipt_oid}:cycle.sha256" | cmp - "$resources/Цикл.sha256"
     receive_git "$stage/цикл" > "$stage/выдача-повтор"
-    [[ $(git -C "$receiver" for-each-ref --format='%(objectname) %(refname)') == "$receipt_oid $receipt_ref" ]]
-    [[ $(git -C "$receiver" symbolic-ref HEAD) == refs/heads/main ]]
-    [[ $(git -C "$receiver" cat-file --batch-all-objects --batch-check | wc -l) -eq 3 ]]
+    [[ $(git -C "$receiver" for-each-ref --format='%(objectname) %(refname)') == "$receipt_oid $receipt_ref" ]] || { echo "Не выполнена проверка $LINENO" >&2; exit 1; }
+    [[ $(git -C "$receiver" symbolic-ref HEAD) == refs/heads/main ]] || { echo "Не выполнена проверка $LINENO" >&2; exit 1; }
+    [[ $(git -C "$receiver" cat-file --batch-all-objects --batch-check | wc -l) -eq 3 ]] || { echo "Не выполнена проверка $LINENO" >&2; exit 1; }
     git -C "$receiver" fsck --strict
     receiver="$stage/конфликт.git"
     git -C "$stage" init --bare -q конфликт.git
@@ -676,13 +695,13 @@ if [[ -n ${FUMA_CYCLE_DIR:-} ]]; then
     git -C "$receiver" update-ref "$receipt_ref" "$wrong_tip"
     if receive_git "$stage/цикл" > "$stage/git.out" 2> "$stage/git.err"; then exit 1; fi
     grep -q '^FUMA:CYCLE:ERROR история$' "$stage/git.err"
-    [[ ! -s "$stage/git.out" && $(git -C "$receiver" rev-parse "$receipt_ref") == "$wrong_tip" ]]
+    [[ ! -s "$stage/git.out" && $(git -C "$receiver" rev-parse "$receipt_ref") == "$wrong_tip" ]] || { echo "Не выполнена проверка $LINENO" >&2; exit 1; }
     # Получатель недоступен после локальной фиксации. Доставить квитанцию и восстановить граф без повтора шага.
     receiver="$stage/поздняя.git"
     cp -R "$stage/обрыв-1" "$stage/поздняя-доставка"
     if receive_git "$stage/поздняя-доставка" > "$stage/нет-памяти.out" 2> "$stage/нет-памяти.err"; then exit 1; fi
     grep -q '^FUMA:CYCLE:ERROR' "$stage/нет-памяти.err"
-    [[ ! -e "$receiver" ]]
+    [[ ! -e "$receiver" ]] || { echo "Не выполнена проверка $LINENO" >&2; exit 1; }
     cmp "$stage/поздняя-доставка/принято.sha256" "$resources/Цикл.sha256"
     local_tip=$(git -C "$stage/поздняя-доставка/память.git" rev-parse HEAD)
     git -C "$stage" init --bare -q поздняя.git
@@ -693,22 +712,22 @@ if [[ -n ${FUMA_CYCLE_DIR:-} ]]; then
     final_disk=$(shasum -a 256 "$cycle/next-reference.raw" | cut -d' ' -f1)
     final_graph=$(shasum -a 256 "$resources/Приём.fuma" | cut -d' ' -f1)
     grep -Fxq "FUMA:SOURCE:RESTORE:$final_disk:$final_graph" "$stage/доставка.out"
-    [[ $(grep -c '^FUMA:VZ:PSCI:OFF' "$stage/доставка.out") == 1 ]]
+    [[ $(grep -c '^FUMA:VZ:PSCI:OFF' "$stage/доставка.out") == 1 ]] || { echo "Не выполнена проверка $LINENO" >&2; exit 1; }
     if grep -Eq '^FUMA:(EVENT|VERDICT):' "$stage/доставка.out"; then exit 1; fi
     git -C "$stage/поздняя-доставка/память.git" for-each-ref refs/fumos/cycle-event refs/fumos/cycle-verdict | cmp - "$stage/до-доставки"
     cmp "$stage/поздняя-доставка/цикл.raw" "$cycle/next-reference.raw"
-    [[ $(git -C "$stage/поздняя-доставка/память.git" rev-parse HEAD) == "$local_tip" ]]
+    [[ $(git -C "$stage/поздняя-доставка/память.git" rev-parse HEAD) == "$local_tip" ]] || { echo "Не выполнена проверка $LINENO" >&2; exit 1; }
     git -C "$receiver" cat-file blob "${receipt_ref}:cycle.sha256" | cmp - "$resources/Цикл.sha256"
     # При обычном запуске база квитанций живёт рядом с частной историей.
     default_db="$stage/цикл/квитанции.git"
-    [[ ! -e "$stage/обрыв-1/квитанции.git" && ! -e "$stage/вето/квитанции.git" ]]
+    [[ ! -e "$stage/обрыв-1/квитанции.git" && ! -e "$stage/вето/квитанции.git" ]] || { echo "Не выполнена проверка $LINENO" >&2; exit 1; }
     git -C "$default_db" fsck --strict
-    [[ $(git -C "$default_db" cat-file --batch-all-objects --batch-check | wc -l) -eq 3 ]]
+    [[ $(git -C "$default_db" cat-file --batch-all-objects --batch-check | wc -l) -eq 3 ]] || { echo "Не выполнена проверка $LINENO" >&2; exit 1; }
     default_oid=$(git -C "$default_db" rev-parse --verify "$receipt_ref")
     git -C "$default_db" cat-file blob "${default_oid}:cycle.sha256" | cmp - "$resources/Цикл.sha256"
-    [[ $(git -C "$default_db" for-each-ref --format='%(refname)') == "$receipt_ref" ]]
+    [[ $(git -C "$default_db" for-each-ref --format='%(refname)') == "$receipt_ref" ]] || { echo "Не выполнена проверка $LINENO" >&2; exit 1; }
     git -C "$stage/утрата-0/квитанции.git" cat-file blob "${receipt_ref}:cycle.sha256" | cmp - "$resources/Цикл.sha256"
-    [[ ! -e "$stage/выдача/квитанции.git" ]]
+    [[ ! -e "$stage/выдача/квитанции.git" ]] || { echo "Не выполнена проверка $LINENO" >&2; exit 1; }
     # Утрата только приёмника. Восстановление не должно повторить гостевой шаг.
     missing="$stage/без-приёмника"
     mkdir "$missing"
@@ -718,7 +737,7 @@ if [[ -n ${FUMA_CYCLE_DIR:-} ]]; then
     grep -q '^FUMA:CYCLE:RECOVERED:' "$missing/out"
     if grep -q 'FUMA:VZ:' "$missing/out"; then exit 1; fi
     git -C "$missing/квитанции.git" cat-file blob "${receipt_ref}:cycle.sha256" | cmp - "$resources/Цикл.sha256"
-    [[ $(git -C "$missing/память.git" rev-parse HEAD) == "$saved_tip" ]]
+    [[ $(git -C "$missing/память.git" rev-parse HEAD) == "$saved_tip" ]] || { echo "Не выполнена проверка $LINENO" >&2; exit 1; }
     # Существующий посторонний каталог не инициализируется.
     occupied="$stage/занятый-приёмник"
     mkdir -p "$occupied/квитанции.git"
@@ -726,7 +745,7 @@ if [[ -n ${FUMA_CYCLE_DIR:-} ]]; then
     cp "$cycle/next-reference.raw" "$occupied/цикл.raw"
     echo intact > "$occupied/квитанции.git/marker"
     if "$app/Contents/MacOS/FUMA" --проверить-цикл "$occupied" > "$occupied/out" 2> "$occupied/err"; then exit 1; fi
-    [[ ! -s "$occupied/out" && ! -e "$occupied/квитанции.git/HEAD" ]]
+    [[ ! -s "$occupied/out" && ! -e "$occupied/квитанции.git/HEAD" ]] || { echo "Не выполнена проверка $LINENO" >&2; exit 1; }
     grep -qx intact "$occupied/квитанции.git/marker"
     verify_cycle="$dir/сверить-историю-цикла.sh"
     reject_receipt() {
@@ -743,7 +762,7 @@ if [[ -n ${FUMA_CYCLE_DIR:-} ]]; then
         "$app/Contents/MacOS/FUMA" --проверить-источник-графа > "$stage/источники.log"
         printf '%s\n' 3 1 0 3 2 0 0 1 0 > "$stage/источники.expected"
         sed -n 's/^FUMA:SOURCE://p' "$stage/источники.log" | cmp - "$stage/источники.expected"
-        [[ $(grep -c '^FUMA:VZ:PSCI:OFF' "$stage/источники.log") == 9 ]]
+        [[ $(grep -c '^FUMA:VZ:PSCI:OFF' "$stage/источники.log") == 9 ]] || { echo "Не выполнена проверка $LINENO" >&2; exit 1; }
         window_dir="$stage/окно"
         mkdir "$window_dir"
         window_app="$window_dir/Проба.app"
@@ -762,15 +781,15 @@ if [[ -n ${FUMA_CYCLE_DIR:-} ]]; then
             "$window_app/Contents/MacOS/FUMA" --проверить-окно > "$window_dir/$step.log"
             grep -qx 'FUMA:WINDOW:METAL:CYCLE:STOP' "$window_dir/$step.log"
             cmp "$state/цикл.raw" "$cycle/next-reference.raw"
-            [[ $(git -C "$state/память.git" rev-list --count HEAD) == 3 ]]
+            [[ $(git -C "$state/память.git" rev-list --count HEAD) == 3 ]] || { echo "Не выполнена проверка $LINENO" >&2; exit 1; }
             if [[ $step == 1 ]]; then
-                [[ $(grep -c '^FUMA:CYCLE:' "$window_dir/1.log") == 2 ]]
+                [[ $(grep -c '^FUMA:CYCLE:' "$window_dir/1.log") == 2 ]] || { echo "Не выполнена проверка $LINENO" >&2; exit 1; }
                 git -C "$state/память.git" cat-file blob HEAD~1:cycle.raw | cmp - "$cycle/meter-six.raw"
                 git -C "$state/квитанции.git" cat-file blob "${receipt_ref}:cycle.sha256" | cmp - "$resources/Цикл.sha256"
                 first_tip=$(git -C "$state/память.git" rev-parse HEAD)
             else
                 if grep -Eq '^FUMA:(CYCLE|VZ):' "$window_dir/2.log"; then exit 1; fi
-                [[ $(git -C "$state/память.git" rev-parse HEAD) == "$first_tip" ]]
+                [[ $(git -C "$state/память.git" rev-parse HEAD) == "$first_tip" ]] || { echo "Не выполнена проверка $LINENO" >&2; exit 1; }
             fi
         done
         # Перезапуск после утраты диска на SUB6. Должен исполниться только переход к SUB7.
@@ -782,8 +801,8 @@ if [[ -n ${FUMA_CYCLE_DIR:-} ]]; then
         "$window_app/Contents/MacOS/FUMA" --проверить-окно > "$window_dir/3.log"
         grep -qx 'FUMA:WINDOW:METAL:CYCLE:STOP' "$window_dir/3.log"
         grep -q '^FUMA:CYCLE:RESTORED:' "$window_dir/3.log"
-        [[ $(grep -c '^FUMA:CYCLE:' "$window_dir/3.log") == 2 ]]
-        [[ $(git -C "$state/память.git" rev-parse HEAD~1) == "$partial" ]]
+        [[ $(grep -c '^FUMA:CYCLE:' "$window_dir/3.log") == 2 ]] || { echo "Не выполнена проверка $LINENO" >&2; exit 1; }
+        [[ $(git -C "$state/память.git" rev-parse HEAD~1) == "$partial" ]] || { echo "Не выполнена проверка $LINENO" >&2; exit 1; }
         cmp "$state/цикл.raw" "$cycle/next-reference.raw"
         git -C "$state/квитанции.git" cat-file blob "${receipt_ref}:cycle.sha256" | cmp - "$resources/Цикл.sha256"
         test -s "$window_dir/данные/org.fum-lab.fuma.vz.video/live.fumdisk"
@@ -797,8 +816,8 @@ if [[ -n ${FUMA_CYCLE_DIR:-} ]]; then
         if [[ $(plutil -extract результат.1 raw "$graph_path") == 4 ]]; then
             plutil -remove результат.1.3 "$graph_path"
         fi
-        [[ $(plutil -extract результат.1 raw "$graph_path") == 3 ]]
-        [[ $(plutil -extract результат.1.2 raw "$graph_path") == 2 ]]
+        [[ $(plutil -extract результат.1 raw "$graph_path") == 3 ]] || { echo "Не выполнена проверка $LINENO" >&2; exit 1; }
+        [[ $(plutil -extract результат.1.2 raw "$graph_path") == 2 ]] || { echo "Не выполнена проверка $LINENO" >&2; exit 1; }
         plutil -convert json "$graph_path"
         cp "$stage/release.fuma" "$fault_dir/проверка.fuma"
         plutil -replace шаги.0.аргументы.граф -json "$(cat "$graph_path")" "$fault_dir/проверка.fuma"
@@ -806,18 +825,18 @@ if [[ -n ${FUMA_CYCLE_DIR:-} ]]; then
         printf '%s\n' '[1,2]' '[2,3]' > "$fault_dir/пары"
         if "$stage/release/граф" "$fault_dir/проверка.fuma" < "$fault_dir/пары" > "$fault_dir/ответ" 2> "$fault_dir/сверка"; then exit 1; fi
         grep -qx 'Расхождение исполнителей на строке 2' "$fault_dir/сверка"
-        [[ $(cat "$fault_dir/ответ") == 1 ]]
+        [[ $(cat "$fault_dir/ответ") == 1 ]] || { echo "Не выполнена проверка $LINENO" >&2; exit 1; }
         codesign --force --sign - --entitlements "$arm/../vz.plist" "$fault_app"
         fault_state="$fault_dir/данные/FUMA/ЦиклВыпуска"
         status_fault=0
         "$fault_app/Contents/MacOS/FUMA" --проверить-окно > "$fault_dir/out" 2> "$fault_dir/err" || status_fault=$?
-        [[ $status_fault == 1 ]]
+        [[ $status_fault == 1 ]] || { echo "Не выполнена проверка $LINENO" >&2; exit 1; }
         cmp "$fault_state/цикл.raw" "$cycle/meter-six.raw"
-        [[ $(git -C "$fault_state/память.git" rev-list --count HEAD) == 2 ]]
-        [[ ! -e "$fault_state/принято.sha256" && ! -e "$fault_state/квитанции.git" ]]
+        [[ $(git -C "$fault_state/память.git" rev-list --count HEAD) == 2 ]] || { echo "Не выполнена проверка $LINENO" >&2; exit 1; }
+        [[ ! -e "$fault_state/принято.sha256" && ! -e "$fault_state/квитанции.git" ]] || { echo "Не выполнена проверка $LINENO" >&2; exit 1; }
         grep -qx 'FUMA:WINDOW:METAL:REJECTED:STOP' "$fault_dir/out"
         grep -qx 'FUMA:CYCLE:ERROR результат' "$fault_dir/err"
-        [[ $(grep -c '^FUMA:CYCLE:' "$fault_dir/out") == 1 ]]
+        [[ $(grep -c '^FUMA:CYCLE:' "$fault_dir/out") == 1 ]] || { echo "Не выполнена проверка $LINENO" >&2; exit 1; }
         accepted_tip=$(git -C "$fault_state/память.git" rev-parse HEAD)
         # Читаем фактический граф и ответ гостя из неизменяемой записи решения.
         journal="$fault_state/память.git"
@@ -825,24 +844,24 @@ if [[ -n ${FUMA_CYCLE_DIR:-} ]]; then
         read_decision() {
             local record="$1" expected="$2" length
             git -C "$journal" cat-file blob "$record" > "$fault_dir/ответ.raw"
-            [[ $(wc -c < "$fault_dir/ответ.raw") == 4096 ]]
-            [[ ${record##*/} == "$(shasum -a 256 "$fault_dir/ответ.raw" | cut -d' ' -f1)" ]]
+            [[ $(wc -c < "$fault_dir/ответ.raw") -eq 4096 ]] || { echo "Не выполнена проверка $LINENO" >&2; exit 1; }
+            [[ ${record##*/} == "$(shasum -a 256 "$fault_dir/ответ.raw" | cut -d' ' -f1)" ]] || { echo "Не выполнена проверка $LINENO" >&2; exit 1; }
             length=$(od -An -N4 -tu4 "$fault_dir/ответ.raw" | tr -d ' ')
             (( length > 0 && length <= 1011 ))
             dd if="$fault_dir/ответ.raw" bs=1 skip=8 count="$length" 2>/dev/null > "$fault_dir/из-памяти.fuma"
             cmp "$fault_dir/из-памяти.fuma" "$expected"
-            [[ $(dd if="$fault_dir/ответ.raw" bs=1 skip=1032 count=1 2>/dev/null) == "$3" ]]
+            [[ $(dd if="$fault_dir/ответ.raw" bs=1 skip=1032 count=1 2>/dev/null) == "$3" ]] || { echo "Не выполнена проверка $LINENO" >&2; exit 1; }
         }
         rejected=$(git -C "$journal" for-each-ref --format='%(refname)' "$transition")
         read_decision "$rejected" "$graph_path" 2
         graph_path="$fault_dir/из-памяти.fuma"
         # Кандидат строится из отклонённого графа и наблюдения гостя.
         input=$(dd if="$fault_dir/ответ.raw" bs=1 skip=$((8 + $(wc -c < "$graph_path"))) count=5 2>/dev/null)
-        [[ $input == '[2,3]' ]]
+        [[ $input == '[2,3]' ]] || { echo "Не выполнена проверка $LINENO" >&2; exit 1; }
         result=$(dd if="$fault_dir/ответ.raw" bs=1 skip=1032 count=1 2>/dev/null)
         observation="${input%]},$result,${transition##*/}]"
         grep -Fxq "FUMA:CHECK:$observation" "$fault_dir/out"
-        [[ $observation == '[2,3,2,1]' ]]
+        [[ $observation == '[2,3,2,1]' ]] || { echo "Не выполнена проверка $LINENO" >&2; exit 1; }
         compile_decision repairAcceptance исправить-приём
         repair_graph() {
             printf '[%s,%s]\n' "$(cat "$1")" "$2" | "$stage/repairAcceptance/граф" "$stage/repairAcceptance.fuma" граф
@@ -870,8 +889,8 @@ if [[ -n ${FUMA_CYCLE_DIR:-} ]]; then
         codesign --force --sign - --entitlements "$arm/../vz.plist" "$fault_dir/Повтор.app"
         "$fault_dir/Повтор.app/Contents/MacOS/FUMA" --проверить-окно > "$fault_dir/retry"
         grep -qx 'FUMA:WINDOW:METAL:CYCLE:STOP' "$fault_dir/retry"
-        [[ $(grep -c '^FUMA:CYCLE:' "$fault_dir/retry") == 1 ]]
-        [[ $(git -C "$fault_state/память.git" rev-parse HEAD~1) == "$accepted_tip" ]]
+        [[ $(grep -c '^FUMA:CYCLE:' "$fault_dir/retry") == 1 ]] || { echo "Не выполнена проверка $LINENO" >&2; exit 1; }
+        [[ $(git -C "$fault_state/память.git" rev-parse HEAD~1) == "$accepted_tip" ]] || { echo "Не выполнена проверка $LINENO" >&2; exit 1; }
         cmp "$fault_state/цикл.raw" "$cycle/next-reference.raw"
         git -C "$fault_state/квитанции.git" cat-file blob "${receipt_ref}:cycle.sha256" | cmp - "$resources/Цикл.sha256"
         repaired=$(git -C "$journal" for-each-ref --format='%(refname)' "$transition" | grep -Fxv "$rejected")
@@ -884,11 +903,11 @@ if [[ -n ${FUMA_CYCLE_DIR:-} ]]; then
         "$fault_dir/Повтор.app/Contents/MacOS/FUMA" --проверить-окно > "$fault_dir/холодный"
         grep -qx 'FUMA:WINDOW:METAL:CYCLE:STOP' "$fault_dir/холодный"
         grep -qx "FUMA:CYCLE:RESTORED:$final_hash" "$fault_dir/холодный"
-        [[ $(grep -c '^FUMA:CYCLE:' "$fault_dir/холодный") == 1 ]]
+        [[ $(grep -c '^FUMA:CYCLE:' "$fault_dir/холодный") == 1 ]] || { echo "Не выполнена проверка $LINENO" >&2; exit 1; }
         if grep -q '^FUMA:VZ:' "$fault_dir/холодный"; then exit 1; fi
         cmp "$fault_state/цикл.raw" "$cycle/next-reference.raw"
-        [[ $(git -C "$fault_state/память.git" rev-parse HEAD) == "$final_tip" ]]
-        [[ $(git -C "$fault_state/квитанции.git" rev-parse "$receipt_ref") == "$receipt_tip" ]]
+        [[ $(git -C "$fault_state/память.git" rev-parse HEAD) == "$final_tip" ]] || { echo "Не выполнена проверка $LINENO" >&2; exit 1; }
+        [[ $(git -C "$fault_state/квитанции.git" rev-parse "$receipt_ref") == "$receipt_tip" ]] || { echo "Не выполнена проверка $LINENO" >&2; exit 1; }
         read_decision "$rejected" "$fault_app/Contents/Resources/Приём.fuma" 2
         read_decision "$repaired" "$candidate" 1
         # В подписанном комплекте остаётся только отпечаток принятого графа.
@@ -903,7 +922,7 @@ if [[ -n ${FUMA_CYCLE_DIR:-} ]]; then
         codesign --force --sign - --entitlements "$arm/../vz.plist" "$replay"
         "$replay/Contents/MacOS/FUMA" --проверить-цикл "$fault_state" > "$fault_dir/продолжение"
         grep -Fxq "FUMA:CYCLE:$final_hash:$final_hash" "$fault_dir/продолжение"
-        [[ $(git -C "$journal" rev-parse HEAD) == "$final_tip" ]]
+        [[ $(git -C "$journal" rev-parse HEAD) == "$final_tip" ]] || { echo "Не выполнена проверка $LINENO" >&2; exit 1; }
         cmp "$fault_state/цикл.raw" "$cycle/next-reference.raw"
         # Отдельная копия моделирует обрыв после публикации диска до ссылки графа.
         cut="$fault_dir/разрыв"
@@ -919,19 +938,19 @@ if [[ -n ${FUMA_CYCLE_DIR:-} ]]; then
         codesign --force --sign - --entitlements "$arm/../vz.plist" "$veto"
         if "$veto/Contents/MacOS/FUMA" --проверить-цикл "$cut" > "$cut/veto.out" 2> "$cut/veto.err"; then exit 1; fi
         grep -qx 'FUMA:CYCLE:ERROR результат' "$cut/veto.err"
-        [[ $(grep -c '^FUMA:VZ:PSCI:OFF' "$cut/veto.out") == 1 ]]
+        [[ $(grep -c '^FUMA:VZ:PSCI:OFF' "$cut/veto.out") == 1 ]] || { echo "Не выполнена проверка $LINENO" >&2; exit 1; }
         if git -C "$store_git" show-ref --verify --quiet "$graph_ref"; then exit 1; fi
-        [[ $(git -C "$store_git" rev-parse HEAD) == "$final_tip" ]]
+        [[ $(git -C "$store_git" rev-parse HEAD) == "$final_tip" ]] || { echo "Не выполнена проверка $LINENO" >&2; exit 1; }
         mv "$cut/цикл.raw" "$cut/исходный.raw"
         "$replay/Contents/MacOS/FUMA" --проверить-цикл "$cut" > "$cut/log"
         grep -Fxq "FUMA:CYCLE:RESTORED:$final_hash" "$cut/log"
-        [[ $(grep -c '^FUMA:VZ:PSCI:OFF' "$cut/log") == 1 ]]
+        [[ $(grep -c '^FUMA:VZ:PSCI:OFF' "$cut/log") == 1 ]] || { echo "Не выполнена проверка $LINENO" >&2; exit 1; }
         grep -Fxq "FUMA:SOURCE:RESTORE:$final_hash:$graph_hash" "$cut/log"
-        [[ $(grep -c '^FUMA:CYCLE:' "$cut/log") == 1 ]]
+        [[ $(grep -c '^FUMA:CYCLE:' "$cut/log") == 1 ]] || { echo "Не выполнена проверка $LINENO" >&2; exit 1; }
         cmp "$cut/цикл.raw" "$cycle/next-reference.raw"
-        [[ $(git -C "$store_git" rev-parse HEAD) == "$final_tip" ]]
-        [[ $(git -C "$store_git" rev-parse --verify "$graph_ref") == "$oid" ]]
-        [[ $(git -C "$cut/квитанции.git" rev-parse "$receipt_ref") == "$receipt_tip" ]]
+        [[ $(git -C "$store_git" rev-parse HEAD) == "$final_tip" ]] || { echo "Не выполнена проверка $LINENO" >&2; exit 1; }
+        [[ $(git -C "$store_git" rev-parse --verify "$graph_ref") == "$oid" ]] || { echo "Не выполнена проверка $LINENO" >&2; exit 1; }
+        [[ $(git -C "$cut/квитанции.git" rev-parse "$receipt_ref") == "$receipt_tip" ]] || { echo "Не выполнена проверка $LINENO" >&2; exit 1; }
         # Повреждённая подготовка не должна становиться принятой ссылкой.
         prepared="refs/fumos/prepared/$final_hash/$graph_hash"
         git -C "$store_git" update-ref -d "$graph_ref" "$oid"
@@ -942,8 +961,8 @@ if [[ -n ${FUMA_CYCLE_DIR:-} ]]; then
         git -C "$store_git" update-ref "$prepared" "$oid" "$(git -C "$store_git" rev-parse "$rejected")"
         "$replay/Contents/MacOS/FUMA" --проверить-цикл "$cut" > "$cut/warm"
         grep -Fxq "FUMA:CYCLE:$final_hash:$final_hash" "$cut/warm"
-        [[ $(git -C "$store_git" rev-parse --verify "$graph_ref") == "$oid" ]]
-        [[ $(git -C "$store_git" rev-parse HEAD) == "$final_tip" ]]
+        [[ $(git -C "$store_git" rev-parse --verify "$graph_ref") == "$oid" ]] || { echo "Не выполнена проверка $LINENO" >&2; exit 1; }
+        [[ $(git -C "$store_git" rev-parse HEAD) == "$final_tip" ]] || { echo "Не выполнена проверка $LINENO" >&2; exit 1; }
         # Подмена объекта в отдельной копии не должна разрешить исполнение графа.
         cp -R "$fault_state" "$fault_dir/подмена"
         bad="$fault_dir/подмена/память.git"
@@ -951,7 +970,7 @@ if [[ -n ${FUMA_CYCLE_DIR:-} ]]; then
         if "$replay/Contents/MacOS/FUMA" --проверить-цикл "$fault_dir/подмена" > "$fault_dir/ошибка.out" 2> "$fault_dir/ошибка.err"; then exit 1; fi
         if grep -q '^FUMA:VZ:' "$fault_dir/ошибка.out"; then exit 1; fi
         grep -qx 'FUMA:CYCLE:ERROR история' "$fault_dir/ошибка.err"
-        [[ $(git -C "$bad" rev-parse HEAD) == "$final_tip" ]]
+        [[ $(git -C "$bad" rev-parse HEAD) == "$final_tip" ]] || { echo "Не выполнена проверка $LINENO" >&2; exit 1; }
         bash "$dir/проверить-историю-окна.sh" "$stage"
     fi
 fi
@@ -981,7 +1000,7 @@ if [[ ${FUMA_CHECK_SNAPSHOTS:-0} == 1 ]]; then
         while read -r a && read -r b; do
             half=$((half+a)); high=$((high+b)); count=$((count+1))
         done < "$stage/flush.actual"
-        [[ $count == 577 ]]
+        [[ $count == 577 ]] || { echo "Не выполнена проверка $LINENO" >&2; exit 1; }
         echo "Доля FLUSH по FUMA из $count, от 50% $half, от 90% $high"
     fi
 fi

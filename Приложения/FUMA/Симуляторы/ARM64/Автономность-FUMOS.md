@@ -266,9 +266,10 @@
 - [x] [Запросить у гостя разрешение на восстановление ссылки графа](../../../../Журнал/sohranyatj-adresnoye-prostranstvo-fumos-na-ssd-20261214/отчёт.md#разрешение-гостя).
 - [x] [Повторить принятие и отказ из истории окна](https://github.com/fum-lab/fum/commit/02fe0d9a0f6f54702dab41164794a518a915d154) на отдельных копиях диска.
 - [x] [Повторить разрешение и отказ при восстановлении графа](../../../../Журнал/sohranyatj-adresnoye-prostranstvo-fumos-na-ssd-20261214/отчёт.md#история-выбора-источника-графа) без текущих ресурсов цикла.
+- [x] [Выполнить сохранённое правило итога повтора в госте](../../../../Журнал/sohranyatj-adresnoye-prostranstvo-fumos-na-ssd-20261214/отчёт.md#итог-повтора-на-fuma) для новых квитанций.
 - [ ] Использовать внутренний цикл в основной FUMA.app с сохранением Git-памяти FUM.
 
 <!-- FUM-MD-RECENCY:BEGIN -->
-<!-- last-content-edit: 2026-12-16 16:11:36 MSK -->
-<!-- content-sha256: sha256:482e4e6f6c270b4fa9636f6acf352b10f0cd794da16c492dd1e02e435bda5a01 -->
+<!-- last-content-edit: 2026-12-16 16:17:50 MSK -->
+<!-- content-sha256: sha256:7620c7bd3c66b885b01f3bc4928c460c8cf564ff0a2351ce538c57234e9351b1 -->
 <!-- FUM-MD-RECENCY:END -->

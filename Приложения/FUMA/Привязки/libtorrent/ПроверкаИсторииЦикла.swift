@@ -21,6 +21,15 @@ enum Машина {
     static func проверить() async throws {
         let аргументы = CommandLine.arguments
         let база = URL(fileURLWithPath: аргументы[1])
+        if аргументы[2] == "domain" {
+            let исполнитель = try Data(contentsOf: URL(fileURLWithPath: аргументы[3]))
+            for i in 0..<64 {
+                let ответ = try await ЦиклВыпуска.общий.итог(Data(правилоПовтора), проверка: исполнитель,
+                    вид: UInt8(i / 32), код: UInt8(i / 8 % 4), ожидание: UInt8(i / 2 % 4), совпадение: i % 2 == 1)
+                print("FUMA:DOMAIN:\(ответ ? 1 : 0)")
+            }
+            return
+        }
         if аргументы[2] == "decision" {
             let шаг = try ПамятьЦикла.восстановить(аргументы[3], из: база)
             let образ = try Data(contentsOf: URL(fileURLWithPath: аргументы[5]))

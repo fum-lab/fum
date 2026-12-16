@@ -9,7 +9,7 @@ repo="$work/store.git"
 git init -q --bare "$repo"
 one=$("$check" "$repo" save "$first")
 two=$("$check" "$repo" save "$second")
-[[ "$one" != "$two" && "$one" == "$("$check" "$repo" save "$first")" ]]
+[[ "$one" != "$two" && "$one" == "$("$check" "$repo" save "$first")" ]] || { echo "Не выполнена проверка $LINENO" >&2; exit 1; }
 "$check" "$repo" read "$one" "$work/old"
 "$check" "$repo" read "$two" "$work/new"
 cmp "$work/old" "$first"
@@ -21,7 +21,7 @@ other=$(git -C "$repo" rev-parse "${ref%/*}/$digest2")
 reject() {
     local status=0
     "$check" "$repo" read "$one" "$work/rejected" || status=$?
-    [[ $status == 42 && ! -e "$work/rejected" ]]
+    [[ $status == 42 && ! -e "$work/rejected" ]] || { echo "Не выполнена проверка $LINENO" >&2; exit 1; }
 }
 event=$(git -C "$repo" for-each-ref --format='%(refname)' refs/fumos/cycle-result/v1 | grep "/$one$")
 original=$(git -C "$repo" rev-parse "$event")
