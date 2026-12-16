@@ -36,23 +36,39 @@ compile_graph() {
 }
 page_rule_file="$repo/fuma/packages/обратная-связь/страницы-программы.fuma"
 page_test_file="$repo/fuma/packages/обратная-связь/проверить-страницы-программы.fuma"
+split_rule_file="$repo/fuma/packages/обратная-связь/разделить-страницы.fuma"
+compile_graph page-split "$split_rule_file"
 compile_graph page-plan "$page_rule_file"
 compile_graph page-test "$page_test_file"
 page_cases() {
-    local inputs answers size input answer
+    local inputs answers
     inputs=$("$output/page-test/граф" "$page_test_file" граф <<< 0)
     [[ $inputs =~ ^\[[0-9,]+\]$ ]] || return 1
     printf '%s\n' "${inputs:1:${#inputs}-2}" | tr ',' '\n' > "$output/page.inputs"
     "$output/page-plan/граф" "$page_rule_file" < "$output/page.inputs" > "$output/page.answers"
-    answers=$(paste -sd, "$output/page.answers")
-    [[ $("$output/page-test/граф" "$page_test_file" граф <<< "[$answers]") == 1 ]]
+    # Родитель имеет четыре страницы, одну обязан оставить себе.
+    sed 's/.*/[4,&]/' "$output/page.answers" > "$output/split.inputs"
+    "$output/page-split/граф" "$split_rule_file" < "$output/split.inputs" > "$output/split.answers"
+    answers="[$(paste -sd, "$output/page.answers")],[$(paste -sd, "$output/split.answers")]"
+    [[ $("$output/page-test/граф" "$page_test_file" граф <<< "[$answers]") == 1 ]] || return 1
     plutil -extract шаги.0.аргументы.граф json -o "$output/pagePlan.fuma" "$page_rule_file"
-    size=$(wc -c < "$output/pagePlan.fuma")
+    plutil -extract шаги.0.аргументы.граф json -o "$output/pageSplit.fuma" "$split_rule_file"
+    emit_page_cases pagePlan page
+    emit_page_cases pageSplit split
+}
+emit_page_cases() {
+    local size input answer
+    size=$(wc -c < "$output/$1.fuma")
     while read -r input && read -r answer <&3; do
-        [[ $input =~ ^[0-9]+$ && $answer =~ ^[0-9]+$ ]]
-        printf '    .quad .LpagePlan\n    .word %d, %d, 0, %d\n    .ascii "%s%s"\n    .balign 8\n' "$size" "${#input}" "${#answer}" "$input" "$answer"
+        [[ $answer =~ ^[0-9]+$ ]] || return 1
+        case "$2" in
+            page) [[ $input =~ ^[0-9]+$ ]] || return 1 ;;
+            split) [[ $input =~ ^\[4,[0-9]+\]$ ]] || return 1 ;;
+            *) return 1 ;;
+        esac
+        printf '    .quad .L%s\n    .word %d, %d, 0, %d\n    .ascii "%s%s"\n    .balign 8\n' "$1" "$size" "${#input}" "${#answer}" "$input" "$answer"
         count=$((count+1))
-    done < "$output/page.inputs" 3< "$output/page.answers"
+    done < "$output/$2.inputs" 3< "$output/$2.answers"
 }
 check_slot_selection() {
     local program="$repo/fuma/packages/обратная-связь/маска-приёмки-секторов.fuma"
@@ -194,11 +210,11 @@ for disk_graph in reconcile release; do register_cycle_graph "$output/swift-$dis
             done
         done
         page_cases
-        for name in reconcile release slotMask pagePlan; do
+        for name in reconcile release slotMask pagePlan pageSplit; do
             printf '.L%s:\n    .incbin "%s/%s.fuma"\n' "$name" "$output" "$name"
         done
     } > "$cases"
-    [[ $count == 41 ]]
+    [[ $count == 50 ]]
     "$llvm_bin/clang" --target=aarch64-none-elf -I "$shared/ARM64" -I "$source_dir" \
         "${guest_args[@]}" -DFUMA_VZ_EVALUATOR_SUITE "-DFUMA_GUEST_COUNT=$count" \
         "-DFUMA_GUEST_CASES=\"$cases\"" -c "$source_dir/загрузка.S" -o "$output/vz-evaluator-boot.o"
