@@ -425,7 +425,13 @@ if [[ -n ${FUMA_CYCLE_DIR:-} ]]; then
     done
     echo ']' >> "$stage/Согласование.swift"
     resources="$app/Contents/Resources"
-    cp "$cycle/решение-диска.Image" "$resources/Решение.Image"
+    replay_boots=3
+    if [[ -s "$cycle/пара-графов.Image" && ! -L "$cycle/пара-графов.Image" ]]; then
+        cp "$cycle/пара-графов.Image" "$resources/Решение.Image"
+        replay_boots=2
+    else
+        cp "$cycle/решение-диска.Image" "$resources/Решение.Image"
+    fi
     plutil -extract шаги.0.аргументы.граф json -o "$resources/Приём.fuma" "$stage/release.fuma"
     plutil -extract шаги.0.аргументы.граф json -o "$resources/Источник.fuma" "$stage/graphSource.fuma"
     cp "$cycle/правила-диска.Image" "$resources/Цикл.Image"
@@ -437,6 +443,7 @@ if [[ -n ${FUMA_CYCLE_DIR:-} ]]; then
     cmake -S "$repo/Зависимости/libgit2" -B "$stage/git-build" -DCMAKE_BUILD_TYPE=Release -DBUILD_SHARED_LIBS=OFF -DBUILD_TESTS=OFF -DBUILD_CLI=OFF -DUSE_SSH=OFF -DUSE_HTTPS=OFF -DUSE_NTLMCLIENT=OFF -DUSE_GSSAPI=OFF -DREGEX_BACKEND=builtin -DUSE_BUNDLED_ZLIB=ON -DUSE_HTTP_PARSER=builtin > "$stage/git-config.log"
     cmake --build "$stage/git-build" --parallel 3 > "$stage/git-build.log"
     cycle_flags=("$stage/Согласование.swift" -liconv -I "$dir/../libgit2/CGit2" -I "$repo/Зависимости/libgit2/include" -L "$stage/git-build" "$dir/ПамятьЦикла.swift" -D FUMA_CYCLE_DIAGNOSTICS -D FUMA_APP_CYCLE "$dir/ЦиклВыпуска.swift")
+    if [[ $replay_boots == 2 ]]; then cycle_flags+=(-D FUMA_PAIRED_REPLAY); fi
 fi
 xcrun swiftc -O -parse-as-library -swift-version 6 -strict-concurrency=complete -warnings-as-errors \
     ${cycle_flags[@]+"${cycle_flags[@]}"} -D FUMA_MEDIA_WINDOW "${contract[@]}" "$table" "$arm/../VZ/Машина.swift" "$dir/КомпозицияMetal.swift" "$dir/ДискРедактора.swift" "$dir/ВидеоFUMOS.swift" -o "$app/Contents/MacOS/FUMA"
@@ -971,7 +978,7 @@ if [[ -n ${FUMA_CYCLE_DIR:-} ]]; then
         if grep -q '^FUMA:VZ:' "$fault_dir/ошибка.out"; then exit 1; fi
         grep -qx 'FUMA:CYCLE:ERROR история' "$fault_dir/ошибка.err"
         [[ $(git -C "$bad" rev-parse HEAD) == "$final_tip" ]] || { echo "Не выполнена проверка $LINENO" >&2; exit 1; }
-        bash "$dir/проверить-историю-окна.sh" "$stage"
+        bash "$dir/проверить-историю-окна.sh" "$stage" "$replay_boots"
     fi
 fi
 if [[ ${FUMA_CHECK_SNAPSHOTS:-0} == 1 ]]; then
