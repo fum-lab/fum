@@ -259,9 +259,10 @@
 - [x] [Исправить границу приёма по отказу гостя и повторить запуск в том же профиле](../../../../Журнал/sohranyatj-adresnoye-prostranstvo-fumos-na-ssd-20261214/отчёт.md#исправление-границы-приёма).
 - [x] [Восстановить SUB7 после исправления без повторной публикации](../../../../Журнал/sohranyatj-adresnoye-prostranstvo-fumos-na-ssd-20261214/отчёт.md#восстановление-после-исправления).
 - [x] [Прочитать отказ из Git для исправления и сверить оба графа после восстановления](../../../../Журнал/sohranyatj-adresnoye-prostranstvo-fumos-na-ssd-20261214/отчёт.md#память-решений-гостя).
+- [x] [Исполнить принятый граф из Git без файла графа в комплекте на SUB7](../../../../Журнал/sohranyatj-adresnoye-prostranstvo-fumos-na-ssd-20261214/отчёт.md#граф-из-памяти-цикла).
 - [ ] Использовать внутренний цикл в основной FUMA.app с сохранением Git-памяти FUM.
 
 <!-- FUM-MD-RECENCY:BEGIN -->
-<!-- last-content-edit: 2026-12-16 13:16:44 MSK -->
-<!-- content-sha256: sha256:94409fc90b1d202049a39ff161af3bbbe94b4ef7786ddbad5532464c14f0673f -->
+<!-- last-content-edit: 2026-12-16 13:20:53 MSK -->
+<!-- content-sha256: sha256:b1327854b84be4cc518e1503c287e1ba688126ca2a0ee3d2b12ca227e6998e7a -->
 <!-- FUM-MD-RECENCY:END -->

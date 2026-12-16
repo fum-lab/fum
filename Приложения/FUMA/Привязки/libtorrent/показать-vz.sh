@@ -845,6 +845,28 @@ if [[ -n ${FUMA_CYCLE_DIR:-} ]]; then
         [[ $(git -C "$fault_state/квитанции.git" rev-parse "$receipt_ref") == "$receipt_tip" ]]
         read_decision "$rejected" "$fault_app/Contents/Resources/Приём.fuma" 2
         read_decision "$repaired" "$candidate" 1
+        # В подписанном комплекте остаётся только отпечаток принятого графа.
+        replay="$fault_dir/ИзПамяти.app"
+        cp -R "$fault_dir/Повтор.app" "$replay"
+        plutil -replace CFBundleIdentifier -string org.fum-lab.fuma.vz.cycle-test "$replay/Contents/Info.plist"
+        graph_hash=$(shasum -a 256 "$candidate" | cut -d' ' -f1)
+        graph_ref="refs/fumos/accepted/$final_hash/$graph_hash"
+        git -C "$journal" cat-file blob "$graph_ref" | cmp - "$candidate"
+        mv "$replay/Contents/Resources/Приём.fuma" "$fault_dir/вне-комплекта.fuma"
+        printf '%s' "$graph_hash" > "$replay/Contents/Resources/accepted-graph.sha256"
+        codesign --force --sign - --entitlements "$arm/../vz.plist" "$replay"
+        "$replay/Contents/MacOS/FUMA" --проверить-цикл "$fault_state" > "$fault_dir/продолжение"
+        grep -Fxq "FUMA:CYCLE:$final_hash:$final_hash" "$fault_dir/продолжение"
+        [[ $(git -C "$journal" rev-parse HEAD) == "$final_tip" ]]
+        cmp "$fault_state/цикл.raw" "$cycle/next-reference.raw"
+        # Подмена объекта в отдельной копии не должна разрешить исполнение графа.
+        cp -R "$fault_state" "$fault_dir/подмена"
+        bad="$fault_dir/подмена/память.git"
+        git -C "$bad" update-ref "$graph_ref" "$(git -C "$bad" rev-parse "$rejected")"
+        if "$replay/Contents/MacOS/FUMA" --проверить-цикл "$fault_dir/подмена" > "$fault_dir/ошибка.out" 2> "$fault_dir/ошибка.err"; then exit 1; fi
+        if grep -q '^FUMA:VZ:' "$fault_dir/ошибка.out"; then exit 1; fi
+        grep -qx 'FUMA:CYCLE:ERROR история' "$fault_dir/ошибка.err"
+        [[ $(git -C "$bad" rev-parse HEAD) == "$final_tip" ]]
     fi
 fi
 if [[ ${FUMA_CHECK_SNAPSHOTS:-0} == 1 ]]; then

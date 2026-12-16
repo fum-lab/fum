@@ -14,6 +14,10 @@ enum ПамятьЦикла {
 
     // Запись наблюдения не продвигает ветку диска и не означает приём версии.
     static func наблюдать(_ ответ: Data, в путь: URL, до: String, после: String, ожидание: UInt8) throws {
+        try добавить(ответ, в: путь, раздел: "decisions/\(до)/\(после)/\(ожидание)")
+    }
+
+    static func добавить(_ ответ: Data, в путь: URL, раздел: String) throws {
         guard try путь.resourceValues(forKeys: [.isSymbolicLinkKey]).isSymbolicLink != true,
               git_libgit2_init() > 0 else { throw Отказ.история }
         defer { git_libgit2_shutdown() }
@@ -24,7 +28,7 @@ enum ПамятьЦикла {
         }
         try проверить(git_repository_open_bare(&база, путь.path))
         let хеш = SHA256.hash(data: ответ).map { String(format: "%02x", $0) }.joined()
-        let имя = "refs/fumos/decisions/\(до)/\(после)/\(ожидание)/\(хеш)"
+        let имя = "refs/fumos/\(раздел)/\(хеш)"
         var объект = git_oid()
         try ответ.withUnsafeBytes { буфер in
             try проверить(git_blob_create_from_buffer(&объект, база, буфер.baseAddress, буфер.count))
@@ -37,6 +41,28 @@ enum ПамятьЦикла {
         } else {
             try проверить(код)
         }
+    }
+
+    static func граф(из путь: URL, диск: String, хеш: String) throws -> Data? {
+        guard хеш.utf8.count == 64, хеш.utf8.allSatisfy({ (48...57).contains($0) || (97...102).contains($0) }),
+              try путь.resourceValues(forKeys: [.isSymbolicLinkKey]).isSymbolicLink != true,
+              git_libgit2_init() > 0 else { throw Отказ.история }
+        defer { git_libgit2_shutdown() }
+        var база: OpaquePointer?, блок: OpaquePointer?, объект = git_oid()
+        defer {
+            git_blob_free(блок)
+            git_repository_free(база)
+        }
+        try проверить(git_repository_open_bare(&база, путь.path))
+        let код = git_reference_name_to_id(&объект, база, "refs/fumos/accepted/\(диск)/\(хеш)")
+        if код == GIT_ENOTFOUND.rawValue { return nil }
+        try проверить(код)
+        try проверить(git_blob_lookup(&блок, база, &объект))
+        let размер = git_blob_rawsize(блок)
+        guard размер > 0, размер <= 1016, let байты = git_blob_rawcontent(блок) else { throw Отказ.история }
+        let данные = Data(bytes: байты, count: Int(размер))
+        guard SHA256.hash(data: данные).map({ String(format: "%02x", $0) }).joined() == хеш else { throw Отказ.история }
+        return данные
     }
 
     private static func создать(_ данные: Data, по адресу: URL) throws {

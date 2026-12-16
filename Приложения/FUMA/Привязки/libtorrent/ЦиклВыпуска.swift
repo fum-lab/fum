@@ -5,14 +5,24 @@ import Foundation
 actor ЦиклВыпуска {
     private static let общий = ЦиклВыпуска()
     private init() {}
-    enum Отказ: Error { case комплект, занят, диск, результат }
+    enum Отказ: Error { case графОтсутствует, размерГрафа, комплект, занят, диск, результат }
 
-    private func решение(каталог: URL, строка: Int, столбец: Int, до: String, после: String) async throws -> UInt8 {
-        guard let образ = Bundle.main.url(forResource: "Решение", withExtension: "Image"),
-              let путь = Bundle.main.url(forResource: "Приём", withExtension: "fuma") else { throw Отказ.комплект }
-        let граф = try Data(contentsOf: путь)
+    private func загрузитьГраф(память: URL, диск: String) throws -> Data {
+        if let адрес = Bundle.main.url(forResource: "accepted-graph", withExtension: "sha256") {
+            let хеш = try String(contentsOf: адрес, encoding: .utf8)
+            guard let граф = try ПамятьЦикла.граф(из: память, диск: диск, хеш: хеш) else { throw ПамятьЦикла.Отказ.история }
+            return граф
+        }
+        guard let путь = Bundle.main.url(forResource: "Приём", withExtension: "fuma") else { throw Отказ.графОтсутствует }
+        let начальный = try Data(contentsOf: путь)
+        let хеш = SHA256.hash(data: начальный).map { String(format: "%02x", $0) }.joined()
+        return try ПамятьЦикла.граф(из: память, диск: диск, хеш: хеш) ?? начальный
+    }
+
+    private func решение(граф: Data, каталог: URL, строка: Int, столбец: Int, до: String, после: String) async throws -> UInt8 {
+        guard let образ = Bundle.main.url(forResource: "Решение", withExtension: "Image") else { throw Отказ.комплект }
         let вход = Data("[\(строка + 1),\(столбец)]".utf8)
-        guard !граф.isEmpty, граф.count + вход.count <= 1016 else { throw Отказ.комплект }
+        guard !граф.isEmpty, граф.count + вход.count <= 1016 else { throw Отказ.размерГрафа }
         var запрос = Data(count: 4096)
         for (смещение, длина) in [(0, граф.count), (4, вход.count)] {
             withUnsafeBytes(of: UInt32(длина).littleEndian) { запрос.replaceSubrange(смещение..<смещение+4, with: $0) }
@@ -92,6 +102,7 @@ actor ЦиклВыпуска {
             if доЗавершения && приёмДискаГостя[индекс * 4 + индекс + 1] == 2 { return }
             guard посещены.insert(индекс).inserted else { throw Отказ.результат }
             try Task.checkCancellation()
+            let граф = try загрузитьГраф(память: память, диск: до)
             // Гость получает отдельный файл. Принятый диск остаётся доступным до проверки.
             let проба = каталог.appendingPathComponent(".гость-\(UUID().uuidString).raw")
             try файлы.copyItem(at: диск, to: проба)
@@ -100,7 +111,7 @@ actor ЦиклВыпуска {
             try await Машина.выполнить(["--проверить-arm64", образ.path, проба.path, "--запись"])
             let (результат, после) = try снимок(проба)
             let столбец = версии.firstIndex(of: после).map { $0 + 1 } ?? 0
-            let код = try await решение(каталог: каталог, строка: индекс, столбец: столбец, до: до, после: после)
+            let код = try await решение(граф: граф, каталог: каталог, строка: индекс, столбец: столбец, до: до, после: после)
             guard try снимок(диск).0 == исходные, try снимок(проба).0 == результат else { throw Отказ.диск }
             switch код {
             case 1:
@@ -115,6 +126,7 @@ actor ЦиклВыпуска {
                 throw Отказ.результат
             }
             _ = try ПамятьЦикла.сохранить(результат, исполнитель: self, в: память, после: исходные, версии: версии)
+            try ПамятьЦикла.добавить(граф, в: память, раздел: "accepted/\(после)")
             print("FUMA:CYCLE:\(до):\(после)")
             if !доЗавершения { return }
             (исходные, до) = (результат, после)
