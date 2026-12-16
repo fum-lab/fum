@@ -58,6 +58,19 @@ page_cases() {
     printf '[%s,%s]\n' "$(tr -d '\n' < "$output/pagePlan.fuma")" "$(tr -d '\n' < "$output/pageSplit.fuma")" |
         "$output/page-join/граф" "$join_rule_file" граф > "$output/pageGrant.fuma"
     wrap_graph pageGrant
+    local quota series="" check="$repo/fuma/packages/обратная-связь/проверить-продолжение-программы.fuma"
+    compile_graph extension-test "$check"
+    plutil -extract шаги.0.аргументы.граф json -o "$output/extensionRule.fuma" "$repo/fuma/packages/обратная-связь/продолжение-программы.fuma"
+    printf '[%s,%s]\n' "$(tr -d '\n' < "$output/pagePlan.fuma")" "$(tr -d '\n' < "$output/extensionRule.fuma")" |
+        "$output/page-join/граф" "$join_rule_file" граф > "$output/extensionPlan.fuma"
+    wrap_graph extensionPlan
+    for quota in 3 4 2; do
+        sed "s/.*/[$quota,&]/" "$output/page.inputs" > "$output/extension.inputs"
+        "$output/swift-extensionPlan/граф" "$output/operator-extensionPlan.fuma" < "$output/extension.inputs" > "$output/extension.answers"
+        series="$series,[$(paste -sd, "$output/extension.answers")]"
+        emit_page_cases extensionPlan extension
+    done
+    [[ $("$output/extension-test/граф" "$check" <<< "[${series#,}]") == 1 ]] || return 1
     sed 's/.*/[4,&]/' "$output/page.inputs" > "$output/grant.inputs"
     "$output/swift-pageGrant/граф" "$output/operator-pageGrant.fuma" < "$output/grant.inputs" > "$output/grant.answers"
     cmp "$output/split.answers" "$output/grant.answers"
@@ -77,7 +90,7 @@ emit_page_cases() {
         [[ $answer =~ ^[0-9]+$ ]] || return 1
         case "$2" in
             page) [[ $input =~ ^[0-9]+$ ]] || return 1 ;;
-            split|grant|budget) [[ $input =~ ^\[[0-9]+,[0-9]+\]$ ]] || return 1 ;;
+            split|grant|budget|extension) [[ $input =~ ^\[[0-9]+,[0-9]+\]$ ]] || return 1 ;;
             *) return 1 ;;
         esac
         printf '    .quad .L%s\n    .word %d, %d, 0, %d\n    .ascii "%s%s"\n    .balign 8\n' "$1" "$size" "${#input}" "${#answer}" "$input" "$answer"
@@ -192,7 +205,8 @@ if [[ -n ${FUMA_METRICS_STAGE:-} ]]; then (
 ); fi
 # Проверяем графы диска в общем интерпретаторе Apple VM до опытов с записью.
 # Регистрация в дочерней оболочке не изменяет список родителя.
-for disk_graph in reconcile release pageGrant baseGrant; do register_cycle_graph "$output/swift-$disk_graph"; done
+register_cycle_graph "$output/extension-test"
+for disk_graph in extensionPlan reconcile release pageGrant baseGrant; do register_cycle_graph "$output/swift-$disk_graph"; done
 (
     cases="$output/disk-cases.S"
     count=0
@@ -235,11 +249,11 @@ for disk_graph in reconcile release pageGrant baseGrant; do register_cycle_graph
         done
         printf '%s\n' -1 9223372036854775792 | "$output/swift-baseGrant/граф" "$output/operator-baseGrant.fuma" отказ-диапазона |
             cmp - <(printf 'диапазон-JSON\nдиапазон-JSON\n')
-        for name in reconcile release slotMask pagePlan pageSplit pageGrant baseGrant; do
+        for name in reconcile release slotMask extensionPlan pagePlan pageSplit pageGrant baseGrant; do
             printf '.L%s:\n    .incbin "%s/%s.fuma"\n' "$name" "$output" "$name"
         done
     } > "$cases"
-    [[ $count == 67 ]]
+    [[ $count == 94 ]]
     "$llvm_bin/clang" --target=aarch64-none-elf -I "$shared/ARM64" -I "$source_dir" \
         "${guest_args[@]}" -DFUMA_VZ_EVALUATOR_SUITE "-DFUMA_GUEST_COUNT=$count" \
         "-DFUMA_GUEST_CASES=\"$cases\"" -c "$source_dir/загрузка.S" -o "$output/vz-evaluator-boot.o"
@@ -337,11 +351,11 @@ pack_program() {
     local frame="$output/program.frame"
     cat "$graph" "$next" "$recover" "$slots" "$permit" "$split" "$policy" "$repair" "$builder" "$selector" "$output/choice.bin" "$reserve" "$output/slotMask.fuma" > "$frame"
     # Расширение за пределами исходного мегабайта, округление вверх до страниц.
-    local pages
-    pages=$("$output/page-plan/граф" "$page_rule_file" <<< "$(wc -c < "$frame" | tr -d ' ')")
-    [[ $pages =~ ^[1-9][0-9]*$ ]] || return 1
-    extension_pages=$((pages - 2))
-    (( extension_pages >= 1 )) || extension_pages=1
+    # Длина полного кадра для CRC представлена беззнаковым 32-битным числом.
+    local quota=$((4294967295 / 4096)) bytes
+    bytes=$(wc -c < "$frame" | tr -d ' ')
+    extension_pages=$("$output/swift-extensionPlan/граф" "$output/operator-extensionPlan.fuma" <<< "[$quota,$bytes]")
+    [[ $extension_pages =~ ^[1-9][0-9]*$ ]] || return 1
     disk_bytes=$((1048576 + 4096 * extension_pages))
     truncate -s "$((8191 + 4096 * extension_pages))" "$frame"
     head -c 4096 "$frame" > "$output/program.page"
