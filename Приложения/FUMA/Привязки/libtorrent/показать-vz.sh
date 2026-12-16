@@ -657,6 +657,35 @@ if [[ -n ${FUMA_CYCLE_DIR:-} ]]; then
     if grep -q 'FUMA:VZ:' "$stage/доставка.out"; then exit 1; fi
     [[ $(git -C "$stage/поздняя-доставка/память.git" rev-parse HEAD) == "$local_tip" ]]
     git -C "$receiver" cat-file blob "${receipt_ref}:cycle.sha256" | cmp - "$resources/Цикл.sha256"
+    # При обычном запуске база квитанций живёт рядом с частной историей.
+    default_db="$stage/цикл/квитанции.git"
+    [[ ! -e "$stage/обрыв-1/квитанции.git" && ! -e "$stage/вето/квитанции.git" ]]
+    git -C "$default_db" fsck --strict
+    [[ $(git -C "$default_db" cat-file --batch-all-objects --batch-check | wc -l) -eq 3 ]]
+    default_oid=$(git -C "$default_db" rev-parse --verify "$receipt_ref")
+    git -C "$default_db" cat-file blob "${default_oid}:cycle.sha256" | cmp - "$resources/Цикл.sha256"
+    [[ $(git -C "$default_db" for-each-ref --format='%(refname)') == "$receipt_ref" ]]
+    git -C "$stage/утрата-0/квитанции.git" cat-file blob "${receipt_ref}:cycle.sha256" | cmp - "$resources/Цикл.sha256"
+    [[ ! -e "$stage/выдача/квитанции.git" ]]
+    # Утрата только приёмника. Восстановление не должно повторить гостевой шаг.
+    missing="$stage/без-приёмника"
+    mkdir "$missing"
+    cp -R "$history_dir" "$missing/память.git"
+    cp "$stage/цикл/"{цикл.raw,принято.sha256} "$missing/"
+    "$app/Contents/MacOS/FUMA" --проверить-цикл "$missing" > "$missing/out"
+    grep -q '^FUMA:CYCLE:RECOVERED:' "$missing/out"
+    if grep -q 'FUMA:VZ:' "$missing/out"; then exit 1; fi
+    git -C "$missing/квитанции.git" cat-file blob "${receipt_ref}:cycle.sha256" | cmp - "$resources/Цикл.sha256"
+    [[ $(git -C "$missing/память.git" rev-parse HEAD) == "$saved_tip" ]]
+    # Существующий посторонний каталог не инициализируется.
+    occupied="$stage/занятый-приёмник"
+    mkdir -p "$occupied/квитанции.git"
+    cp -R "$history_dir" "$occupied/память.git"
+    cp "$cycle/next-reference.raw" "$occupied/цикл.raw"
+    echo intact > "$occupied/квитанции.git/marker"
+    if "$app/Contents/MacOS/FUMA" --проверить-цикл "$occupied" > "$occupied/out" 2> "$occupied/err"; then exit 1; fi
+    [[ ! -s "$occupied/out" && ! -e "$occupied/квитанции.git/HEAD" ]]
+    grep -qx intact "$occupied/квитанции.git/marker"
     verify_cycle="$dir/сверить-историю-цикла.sh"
     reject_receipt() {
         local output

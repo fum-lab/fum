@@ -66,6 +66,23 @@ enum ПамятьЦикла {
         return коммит
     }
 
+    // Вызывается под замком каталога цикла. Явно назначенную базу не создаём.
+    private static func приёмник(рядом путь: URL) throws -> String {
+        let каталог = путь.deletingLastPathComponent()
+        let адрес = каталог.appendingPathComponent("квитанции.git")
+        if FileManager.default.fileExists(atPath: адрес.path) { return адрес.path }
+        let черновик = каталог.appendingPathComponent(".квитанции-\(UUID().uuidString)")
+        guard mkdir(черновик.path, 0o700) == 0 else { throw Отказ.история }
+        var опубликован = false
+        defer { if !опубликован { try? FileManager.default.removeItem(at: черновик) } }
+        var база: OpaquePointer?
+        defer { git_repository_free(база) }
+        try проверить(git_repository_init(&база, черновик.path, 1))
+        guard renamex_np(черновик.path, адрес.path, UInt32(RENAME_EXCL)) == 0 else { throw Отказ.история }
+        опубликован = true
+        return адрес.path
+    }
+
     private static func доставить(_ текст: Data, хеш: String, каталог: String, строка: Int) throws -> Bool {
         guard каталог.hasPrefix("/"),
               try FileManager.default.attributesOfItem(atPath: каталог)[.type] as? FileAttributeType == .typeDirectory
@@ -181,10 +198,8 @@ enum ПамятьЦикла {
             let локально = try передать(путь.deletingLastPathComponent().appendingPathComponent("принято.sha256"))
             guard приёмКвитанции[строка] == 2 else { return локально }
             let среда = ProcessInfo.processInfo.environment
-            var доставлено = локально
-            if let git = среда["FUMA_FUM_GIT"] {
-                доставлено = try доставить(текст, хеш: хеш(текст), каталог: git, строка: строка) || доставлено
-            }
+            let git = try среда["FUMA_FUM_GIT"] ?? приёмник(рядом: путь)
+            let доставлено = try доставить(текст, хеш: хеш(текст), каталог: git, строка: строка) || локально
             guard let каталог = среда["FUMA_FUM_INBOX"] else { return доставлено }
             guard каталог.hasPrefix("/"),
                   try FileManager.default.attributesOfItem(atPath: каталог)[.type] as? FileAttributeType == .typeDirectory
