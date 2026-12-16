@@ -16,13 +16,21 @@ for status in 0 17; do
         register_cycle_graph "$output/оператор"
         ln -s "$output/чужой" "$output/ссылка"
         if register_cycle_graph "$output/ссылка"; then exit 31; fi
+        # Дочерние сборки меняют каталог вывода, но не корень очистки.
+        for profile in mask load-program; do (
+            output="$output/$profile"
+            mkdir -p "$output/modules"
+            touch "$output/modules/keep"
+            if register_cycle_graph "$output/modules"; then exit 36; fi
+        ); done
+        output="$output/load-program"
         exit "$3"
     ' bash "$dir" "$run" "$status"; then actual=0; else actual=$?; fi
     [[ $actual == "$status" ]] || exit 33
     paths=("$run"/cycle.????????)
     result=${paths[0]}
     [[ ! -e "$result/modules" && ! -e "$result/оператор/граф" && ! -e "$result/оператор/перевод" ]] || exit 34
-    for item in оператор/Граф.swift чужой/граф цикл.raw гость.Image swift-build.log; do
+    for item in mask/modules/keep load-program/modules/keep оператор/Граф.swift чужой/граф цикл.raw гость.Image swift-build.log; do
         [[ -f "$result/$item" ]] || exit 35
     done
 done
