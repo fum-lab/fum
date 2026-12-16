@@ -2,7 +2,7 @@ import Foundation
 
 /// Ссылка на неизменяемую инструкцию и наблюдаемое изменение для потребителя.
 package struct Процедура: Codable, Equatable {
-    package func проверитьДиалог(_ номер: String, корень: String) throws {
+    package func проверитьДиалог(_ номер: String, корень: String) throws -> String {
         let части = путь.split(separator: "/")
         guard части.count == 3, части[0] == "Журнал", части[2] == "отчёт.md"
         else { throw Отказ.нуженАрхивДиалога }
@@ -21,6 +21,7 @@ package struct Процедура: Codable, Equatable {
             }
             guard данные.split(whereSeparator: \.isNewline).contains("<!-- FUM-ДИАЛОГ: \(номер) -->")
             else { throw Отказ.нуженАрхивДиалога }
+            return данные
         } catch { throw Отказ.нуженАрхивДиалога }
     }
 

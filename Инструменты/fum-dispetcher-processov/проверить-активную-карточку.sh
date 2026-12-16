@@ -39,6 +39,12 @@ test ! -e "$effect"
 answer=$(uuidgen)
 "$bin" "$state" 7 из-сеанса "$chat" начать-команду dialog "$answer" >/dev/null
 printf '%s' 'ответ' | "$bin" "$state" 8 из-сеанса "$chat" завершить-команду dialog "$answer" >/dev/null
+cp "$state" "$testdir/before"
+if printf '%s' 'ответ' | "$bin" "$state" 9 из-сеанса "$chat" завершить-процесс dialog Журнал/проверка/отчёт.md 'Проверен возврат' >/dev/null; then exit 33; fi
+cmp "$state" "$testdir/before"
+printf '%s\n' '## Граф задач' 'Пунктов 1' '- [ ] rezerv@1 Проверить резерв' >> Журнал/проверка/отчёт.md
+git add Журнал
+git -c user.name=Fixture -c user.email=fixture@example.invalid commit -qm graph
 printf '%s' 'ответ' | "$bin" "$state" 9 из-сеанса "$chat" завершить-процесс dialog Журнал/проверка/отчёт.md 'Проверен возврат' >/dev/null
 "$bin" "$state" показать | jq -e --arg run "$run" '.["процессорныйСлот"]=="issues-01" and any(.["процессы"][]; .["начатаяКоманда"]==$run and .["контекст"]=="точка возврата")'
 printf '%s' 'сверено' | "$bin" "$state" 10 из-сеанса "$chat" завершить-команду issues-01 "$run" | jq -e 'any(.["процессы"][]; .["блок"]["номерПроцесса"]=="issues-01" and .["счётчикКоманд"]==1)'

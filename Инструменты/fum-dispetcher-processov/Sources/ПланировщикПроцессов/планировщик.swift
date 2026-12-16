@@ -79,7 +79,7 @@ package struct Планировщик: Codable, Equatable {
         case let .завершитьПроцесс(номер, _, процедура):
             if процессы[try индексПроцесса(номер)].блок.вид == .обработчикПрерывания {
                 guard let процедура else { throw Отказ.нуженАрхивДиалога }
-                try процедура.проверитьДиалог(номер, корень: корень)
+                try проверитьОхват(процедура.проверитьДиалог(номер, корень: корень))
             }
         case let .отменитьПроцесс(номер, _):
             if процессы[try индексПроцесса(номер)].блок.вид == .обработчикПрерывания {
@@ -656,4 +656,35 @@ package struct Планировщик: Codable, Equatable {
 
 private extension Процесс {
     var терминальный: Bool { [.завершён, .отменён].contains(состояние) }
+}
+
+extension Планировщик {
+    package func проверитьОхват(_ отчёт: String) throws {
+        let строки = отчёт.split(whereSeparator: \.isNewline)
+            .map { $0.trimmingCharacters(in: .whitespaces) }.filter { !$0.isEmpty }
+        let ошибка = Отказ.нуженГрафДиалога
+        let заголовок = "## Граф задач"
+        guard let начало = строки.firstIndex(of: заголовок),
+              начало == строки.lastIndex(of: заголовок) else { throw ошибка }
+        let раздел = строки.dropFirst(начало + 1).prefix {
+            !$0.hasPrefix("## ") && !$0.hasPrefix("<!--")
+        }
+        let число = строки.filter { $0.contains("[ ]") }.count
+        if раздел.elementsEqual(["Без задач"]), число == 0 { return }
+        guard число > 0, раздел.first == "Пунктов \(число)",
+              раздел.count == число + 1, Set(раздел).count == раздел.count else { throw ошибка }
+        for строка in раздел.dropFirst() {
+            guard строка.hasPrefix("- [ ] ") else { throw ошибка }
+            var слова = строка.dropFirst(6).split(whereSeparator: \.isWhitespace)[...]
+            let отсрочка = слова.first == "отложено"
+            if отсрочка { слова = слова.dropFirst() }
+            guard слова.count >= 2 else { throw ошибка }
+            let ссылка = слова.removeFirst()
+            if ссылка == "отменено", !отсрочка { continue }
+            guard процессы.contains(where: {
+                $0.блок.вид == .задача && !$0.терминальный &&
+                ссылка == "\($0.блок.номерПроцесса)@\($0.блок.ревизия)"
+            }) else { throw ошибка }
+        }
+    }
 }
