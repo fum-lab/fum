@@ -88,6 +88,12 @@ for disk_graph in reconcile release; do register_cycle_graph "$output/swift-$dis
         "${guest_args[@]}" -c "$source_dir/загрузка.S" -o "$output/vz-evaluator-boot.o"
     source "$output/link.sh"
     cp "$image" "$output/решение-диска.Image"
+    "$llvm_bin/clang" --target=aarch64-none-elf -I "$shared/ARM64" -I "$source_dir" \
+        "${guest_args[@]}" -DFUMA_VZ_REPLAY_PAIR -c "$source_dir/загрузка.S" -o "$output/vz-evaluator-boot.o"
+    source "$output/link.sh"
+    cp "$image" "$output/пара-графов.Image"
+    plutil -extract шаги.0.аргументы.граф json -o "$output/итог.fuma" "$(dirname "$graph")/итог-повтора.fuma"
+    bash "$source_dir/проверить-пару-графов.sh" "$output/vz" "$output/пара-графов.Image" "$output/release.fuma" "$output/итог.fuma" "$output"
 )
 next="$(dirname "$graph")/следующая-сумма.fuma"
 optimizer="$(dirname "$graph")/упростить-поле-транслятора.fuma"

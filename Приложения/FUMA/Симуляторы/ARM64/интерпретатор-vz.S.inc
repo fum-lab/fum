@@ -61,6 +61,49 @@
     add x6, x6, :lo12:eval_buffer
     mov x7, #504
     bl fuma_guest_evaluate
+#ifdef FUMA_VZ_REPLAY_PAIR
+    // Пустой второй блок сохраняет протокол одного запроса.
+    ldr w9, [x20, #2048]
+    cbz w9, .LsingleReply
+    cmp x0, #1
+    b.ne .Lfailure
+    adrp x6, eval_buffer
+    add x6, x6, :lo12:eval_buffer
+    ldrb w23, [x6]
+    sub w10, w23, #48
+    cmp w10, #3
+    b.hi .Lfailure
+    cmp w9, #1007
+    b.hi .Lfailure
+    ldr w10, [x20, #2052]
+    cmp w10, #9
+    b.ne .Lfailure
+    add x0, x20, #2056
+    mov w1, w9
+    add x2, x0, x1
+    ldrb w10, [x2, #3]
+    cmp w10, #48
+    b.ne .Lfailure
+    strb w23, [x2, #3]
+    mov x3, #9
+    adrp x4, workspace
+    add x4, x4, :lo12:workspace
+    mov x5, #(1 << 20)
+    mov x7, #504
+    bl fuma_guest_evaluate
+    cmp x0, #1
+    b.ne .Lfailure
+    adrp x6, eval_buffer
+    add x6, x6, :lo12:eval_buffer
+    ldrb w10, [x6]
+    sub w9, w10, #48
+    cmp w9, #1
+    b.hi .Lfailure
+    strb w10, [x6, #1]
+    strb w23, [x6]
+    mov x0, #2
+.LsingleReply:
+#endif
 #endif
     mov x23, x0
     mov x0, x20
