@@ -32,6 +32,8 @@ actor ЦиклВыпуска {
         запрос[1032] = ответ[1032]
         guard ответ == запрос else { throw Отказ.результат }
         let ожидание = приёмДискаГостя[строка * 4 + столбец]
+        try ПамятьЦикла.наблюдать(ответ, в: каталог.appendingPathComponent("память.git"),
+                                  до: до, после: после, ожидание: ожидание)
         guard код == ожидание else {
             if Bundle.main.bundleIdentifier == "org.fum-lab.fuma.vz.window-test" {
                 print("FUMA:CHECK:[\(строка + 1),\(столбец),\(код),\(ожидание)]")

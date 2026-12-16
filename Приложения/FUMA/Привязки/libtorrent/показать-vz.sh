@@ -773,8 +773,29 @@ if [[ -n ${FUMA_CYCLE_DIR:-} ]]; then
         grep -qx 'FUMA:CYCLE:ERROR результат' "$fault_dir/err"
         [[ $(grep -c '^FUMA:CYCLE:' "$fault_dir/out") == 1 ]]
         accepted_tip=$(git -C "$fault_state/память.git" rev-parse HEAD)
+        # Читаем фактический граф и ответ гостя из неизменяемой записи решения.
+        journal="$fault_state/память.git"
+        transition="refs/fumos/decisions/$(shasum -a 256 "$cycle/meter-six.raw" | cut -d' ' -f1)/$(shasum -a 256 "$cycle/next-reference.raw" | cut -d' ' -f1)/1"
+        read_decision() {
+            local record="$1" expected="$2" length
+            git -C "$journal" cat-file blob "$record" > "$fault_dir/ответ.raw"
+            [[ $(wc -c < "$fault_dir/ответ.raw") == 4096 ]]
+            [[ ${record##*/} == "$(shasum -a 256 "$fault_dir/ответ.raw" | cut -d' ' -f1)" ]]
+            length=$(od -An -N4 -tu4 "$fault_dir/ответ.raw" | tr -d ' ')
+            (( length > 0 && length <= 1011 ))
+            dd if="$fault_dir/ответ.raw" bs=1 skip=8 count="$length" 2>/dev/null > "$fault_dir/из-памяти.fuma"
+            cmp "$fault_dir/из-памяти.fuma" "$expected"
+            [[ $(dd if="$fault_dir/ответ.raw" bs=1 skip=1032 count=1 2>/dev/null) == "$3" ]]
+        }
+        rejected=$(git -C "$journal" for-each-ref --format='%(refname)' "$transition")
+        read_decision "$rejected" "$graph_path" 2
+        graph_path="$fault_dir/из-памяти.fuma"
         # Кандидат строится из отклонённого графа и наблюдения гостя.
-        observation=$(sed -n 's/^FUMA:CHECK://p' "$fault_dir/out")
+        input=$(dd if="$fault_dir/ответ.raw" bs=1 skip=$((8 + $(wc -c < "$graph_path"))) count=5 2>/dev/null)
+        [[ $input == '[2,3]' ]]
+        result=$(dd if="$fault_dir/ответ.raw" bs=1 skip=1032 count=1 2>/dev/null)
+        observation="${input%]},$result,${transition##*/}]"
+        grep -Fxq "FUMA:CHECK:$observation" "$fault_dir/out"
         [[ $observation == '[2,3,2,1]' ]]
         compile_decision repair исправить-приём
         repair_graph() {
@@ -807,6 +828,8 @@ if [[ -n ${FUMA_CYCLE_DIR:-} ]]; then
         [[ $(git -C "$fault_state/память.git" rev-parse HEAD~1) == "$accepted_tip" ]]
         cmp "$fault_state/цикл.raw" "$cycle/next-reference.raw"
         git -C "$fault_state/квитанции.git" cat-file blob "${receipt_ref}:cycle.sha256" | cmp - "$resources/Цикл.sha256"
+        repaired=$(git -C "$journal" for-each-ref --format='%(refname)' "$transition" | grep -Fxv "$rejected")
+        read_decision "$repaired" "$candidate" 1
         # После исправления восстанавливаем SUB7 только из памяти Git.
         final_tip=$(git -C "$fault_state/память.git" rev-parse HEAD)
         receipt_tip=$(git -C "$fault_state/квитанции.git" rev-parse "$receipt_ref")
@@ -820,6 +843,8 @@ if [[ -n ${FUMA_CYCLE_DIR:-} ]]; then
         cmp "$fault_state/цикл.raw" "$cycle/next-reference.raw"
         [[ $(git -C "$fault_state/память.git" rev-parse HEAD) == "$final_tip" ]]
         [[ $(git -C "$fault_state/квитанции.git" rev-parse "$receipt_ref") == "$receipt_tip" ]]
+        read_decision "$rejected" "$fault_app/Contents/Resources/Приём.fuma" 2
+        read_decision "$repaired" "$candidate" 1
     fi
 fi
 if [[ ${FUMA_CHECK_SNAPSHOTS:-0} == 1 ]]; then

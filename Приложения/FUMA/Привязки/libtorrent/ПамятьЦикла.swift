@@ -12,6 +12,33 @@ enum ПамятьЦикла {
         guard код == 0 else { throw Отказ.библиотека }
     }
 
+    // Запись наблюдения не продвигает ветку диска и не означает приём версии.
+    static func наблюдать(_ ответ: Data, в путь: URL, до: String, после: String, ожидание: UInt8) throws {
+        guard try путь.resourceValues(forKeys: [.isSymbolicLinkKey]).isSymbolicLink != true,
+              git_libgit2_init() > 0 else { throw Отказ.история }
+        defer { git_libgit2_shutdown() }
+        var база: OpaquePointer?, ссылка: OpaquePointer?
+        defer {
+            git_reference_free(ссылка)
+            git_repository_free(база)
+        }
+        try проверить(git_repository_open_bare(&база, путь.path))
+        let хеш = SHA256.hash(data: ответ).map { String(format: "%02x", $0) }.joined()
+        let имя = "refs/fumos/decisions/\(до)/\(после)/\(ожидание)/\(хеш)"
+        var объект = git_oid()
+        try ответ.withUnsafeBytes { буфер in
+            try проверить(git_blob_create_from_buffer(&объект, база, буфер.baseAddress, буфер.count))
+        }
+        let код = git_reference_create(&ссылка, база, имя, &объект, 0, nil)
+        if код == GIT_EEXISTS.rawValue {
+            var прежний = git_oid()
+            try проверить(git_reference_name_to_id(&прежний, база, имя))
+            guard git_oid_equal(&прежний, &объект) == 1 else { throw Отказ.история }
+        } else {
+            try проверить(код)
+        }
+    }
+
     private static func создать(_ данные: Data, по адресу: URL) throws {
         let черновик = адресу.deletingLastPathComponent().appendingPathComponent(".цикл-\(UUID().uuidString)")
         let fd = open(черновик.path, O_WRONLY | O_CREAT | O_EXCL | O_CLOEXEC | O_NOFOLLOW, 0o600)
