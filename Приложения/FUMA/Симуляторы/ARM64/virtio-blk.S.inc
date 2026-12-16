@@ -310,6 +310,8 @@
 #define FUMA_CYCLE_READ_BYTES (113 * 512)
 #endif
     ldr w13, =(FUMA_CYCLE_READ_BYTES + 1)
+#elif defined(FUMA_VZ_LOAD_PROGRAM)
+    mov w13, #20481
 #elif defined(FUMA_VZ_STATE_PROGRAM) || defined(FUMA_A64_SHEET_JOURNAL) || defined(FUMA_A64_UCD_DISK) || defined(FUMA_VZ_REPLAY_PAIR)
     mov w13, #4097
 #elif defined(FUMA_VZ_EVALUATOR)
@@ -886,6 +888,8 @@
     .long 40 * 512
 #elif defined(FUMA_CYCLE_DISK)
     .long FUMA_CYCLE_READ_BYTES
+#elif defined(FUMA_VZ_LOAD_PROGRAM)
+    .long 20480
 #elif defined(FUMA_VZ_STATE_PROGRAM) || defined(FUMA_A64_SHEET_JOURNAL) || defined(FUMA_A64_UCD_DISK) || defined(FUMA_VZ_REPLAY_PAIR)
     .long 4096
 #elif defined(FUMA_VZ_EVALUATOR)
@@ -929,6 +933,8 @@
     .zero 40 * 512
 #elif defined(FUMA_CYCLE_DISK)
     .zero FUMA_CYCLE_READ_BYTES
+#elif defined(FUMA_VZ_LOAD_PROGRAM)
+    .zero 20480
 #elif defined(FUMA_VZ_STATE_PROGRAM) || defined(FUMA_A64_SHEET_JOURNAL) || defined(FUMA_A64_UCD_DISK) || defined(FUMA_VZ_REPLAY_PAIR)
     .zero 4096
 #elif defined(FUMA_VZ_EVALUATOR)

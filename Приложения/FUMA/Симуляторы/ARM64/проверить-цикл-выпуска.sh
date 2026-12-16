@@ -248,6 +248,18 @@ for disk_graph in reconcile release pageGrant; do register_cycle_graph "$output/
     plutil -extract шаги.0.аргументы.граф json -o "$output/итог.fuma" "$(dirname "$graph")/итог-повтора.fuma"
     bash "$source_dir/проверить-пару-графов.sh" "$output/vz" "$output/пара-графов.Image" "$output/release.fuma" "$output/итог.fuma" "$output" "$output/pageGrant.fuma"
 )
+(
+    parent="$output"
+    output="$parent/load-program"
+    mkdir "$output"
+    sed 's|"$shared/ВычислительГостя.swift"|& "$source_dir/ЗагрузкаПрограммыГостя.swift"|' "$parent/core.sh" > "$output/core.sh"
+    source "$output/core.sh"
+    "$llvm_bin/clang" --target=aarch64-none-elf -I "$shared/ARM64" -I "$source_dir" \
+        "${guest_args[@]}" -DFUMA_VZ_LOAD_PROGRAM -Dfuma_guest_transition=fuma_guest_load_program \
+        "-DFUMA_VZ_STATE_PROGRAM=\"$parent/pageGrant.fuma\"" -c "$source_dir/загрузка.S" -o "$output/vz-evaluator-boot.o"
+    source "$parent/link.sh"
+    bash "$source_dir/проверить-загрузку-заявки.sh" "$parent/vz" "$image" "$source_dir/проба-загрузки.fuma" "$output"
+)
 next="$(dirname "$graph")/следующая-сумма.fuma"
 optimizer="$(dirname "$graph")/упростить-поле-транслятора.fuma"
 choice_check="$(dirname "$graph")/проверить-выбор-транслятора.fuma"
