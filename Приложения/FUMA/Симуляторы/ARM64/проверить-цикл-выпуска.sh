@@ -1233,7 +1233,8 @@ for expected in начало обрыв-начало обрыв-диск дис�
         grep -B7 '^            bank_code=.*FUMA_PAGE_BANK_CODE' "$vz_profile" > "$output/frame-bank.sh"
         grep -q 'банк-ram-fdt.c' "$output/frame-bank.sh"
         source "$output/frame-bank.sh"
-        advance_flags=("$bank_code" -DFUMA_AUTO_ADVANCE "-DFUMA_BANK_RULE=\"$output/bank.fuma\"" "${release_flags[@]}")
+        advance_flags=("-DFUMA_EXTENSION_RULE=\"$output/extensionPlan.fuma\"" "$bank_code" -DFUMA_AUTO_ADVANCE "-DFUMA_BANK_RULE=\"$output/bank.fuma\"" "${release_flags[@]}")
+        build_cycle_image отказ-расширения -DFUMA_EXTENSION_QUOTA=2 "${advance_flags[@]}"
         build_cycle_image автономный "${advance_flags[@]}"
         build_cycle_image правила-диска -DFUMA_DISK_POLICIES "${advance_flags[@]}"
         build_cycle_image отказ-кадра -DFUMA_TEST_PAGE_BANK "${advance_flags[@]}"
@@ -1380,6 +1381,12 @@ for expected in начало обрыв-начало обрыв-диск дис�
         write_transform_page "$output/continuous.raw" "$output/result-seed.page" 1072
         write_transform_page "$output/continuous.raw" "$output/fusion-seed.page" 1104
         cp "$output/continuous.raw" "$output/auto.raw"
+        cp "$output/auto.raw" "$output/нет-квоты.raw"
+        grant_banks "$output/нет-квоты.raw" 6
+        cp "$output/нет-квоты.raw" "$output/до-отказа.raw"
+        "$output/vz" --проверить-arm64 "$output/отказ-расширения.Image" "$output/нет-квоты.raw" --запись > "$output/нет-квоты.out"
+        printf 'FUMA:CHOICE:031\nFUMA:VZ:PSCI:OFF\n' | cmp - "$output/нет-квоты.out"
+        cmp "$output/до-отказа.raw" "$output/нет-квоты.raw"
         for grant in '' BNK0X BNK10 BNK17 BNK11X BNK221 BNK217 BNK201 BNK216X BNK366 $'BNK366\205' $'BNK366\002X'; do
             cp "$output/auto.raw" "$output/denied.raw"
             printf '%s' "$grant" | dd of="$output/denied.raw" bs=512 seek=2047 conv=notrunc 2>/dev/null

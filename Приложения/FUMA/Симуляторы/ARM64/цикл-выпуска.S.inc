@@ -20,6 +20,26 @@
 #error "Недопустимое число областей кода"
 #endif
 .LresumeCycle:
+    adr x9, .LcycleIO
+    stp x27, x28, [x9]
+    adrp x9, stack_end
+    add x9, x9, :lo12:stack_end
+    mov sp, x9
+#if defined(FUMA_AUTO_ADVANCE) && defined(FUMA_CYCLE_DIAGNOSTICS)
+    ldr x9, .LtxNotify
+    cbnz x9, .LtxReady
+    adr x9, .LtxPreparing
+    mov w6, #1
+    str w6, [x9]
+    stp x19, x30, [sp, #-16]!
+    adr x30, .Lfailure
+    b .LselectVirtioPCI
+.LtxConfigured:
+    ldp x19, x30, [sp], #16
+.LtxReady:
+#endif
+    bl .LprepareEvaluator
+    bl .LrestoreIO
 #endif
     // Секторы 8–15 и 24–31 уже пришли в составе первого запроса VirtIO.
 #ifdef FUMA_SEED_PROGRAM
@@ -71,6 +91,25 @@
 #endif
     mov x2, #256
     bl .LpageCopyChunks
+#ifdef FUMA_AUTO_ADVANCE
+    // Среда резервирует кадр. Размер запроса к диску определяет граф FUMA.
+#ifndef FUMA_EXTENSION_QUOTA
+#define FUMA_EXTENSION_QUOTA (2 + FUMA_EXTENSION_PAGES)
+#endif
+    ldr w12, =FUMA_EXTENSION_QUOTA
+    ldr w8, =(.LprogramPayloadEnd - .LprogramFrame)
+    adrp x0, .LextensionPlan
+    add x0, x0, :lo12:.LextensionPlan
+    ldr w1, =(.LextensionPlanEnd - .LextensionPlan)
+    bl .LnumericPair
+    cbz w0, .LbadBankGrant
+    ldr w9, =FUMA_EXTENSION_PAGES
+    cmp w0, w9
+    b.ne .LbadBankGrant
+    lsl w13, w0, #12
+#else
+    ldr w13, =(4096 * FUMA_EXTENSION_PAGES)
+#endif
     // Сектора 0…2047 принадлежат прежним журналам и каталогам.
     adr x10, .Lrequest
     mov x11, #2048
@@ -78,7 +117,6 @@
     adr x10, .Ldesc
     add x11, x22, #8192
     str x11, [x10, #16]
-    ldr w13, =(4096 * FUMA_EXTENSION_PAGES)
     str w13, [x10, #24]
     add w13, w13, #1
     adr x10, .LrequestStatus
@@ -271,15 +309,12 @@
     cmp w9, w26
     b.ne .Lfailure
 #endif
+#ifndef FUMA_AUTO_ADVANCE
     adr x9, .LcycleIO
     stp x27, x28, [x9]
     mrs x10, SCTLR_EL1
-#ifdef FUMA_AUTO_ADVANCE
-    // При повторном входе сохраняем исходный режим доступа к консоли PCI.
-    tbnz x10, #0, 9f
-#endif
     str x10, [x9, #16]
-9:
+#endif
 #endif
 #ifdef FUMA_AUTO_ADVANCE
     // Проверяем очередную тройку кадров до первого доступа.
@@ -318,20 +353,9 @@
     bl .LframeBankAllows
     cbz w0, .LbadBankGrant
 #endif
-#if defined(FUMA_AUTO_ADVANCE) && defined(FUMA_CYCLE_DIAGNOSTICS)
-    ldr x9, .LtxNotify
-    cbnz x9, .LtxReady
-    adr x9, .LtxPreparing
-    mov w6, #1
-    str w6, [x9]
-    stp x19, x30, [sp, #-16]!
-    adr x30, .Lfailure
-    b .LselectVirtioPCI
-.LtxConfigured:
-    ldp x19, x30, [sp], #16
-.LtxReady:
-#endif
+#ifndef FUMA_AUTO_ADVANCE
     bl .LprepareEvaluator
+#endif
 #ifdef FUMA_AUTO_ADVANCE
     // Среда задаёт начальную выдачу и предел делегирования на загрузку.
     ldr w9, .LbankCount
@@ -3412,6 +3436,8 @@
 .balign 8
 .LbootFDT: .quad 0
 .LframeBankAllows: .incbin FUMA_PAGE_BANK_CODE
+.LextensionPlan: .incbin FUMA_EXTENSION_RULE
+.LextensionPlanEnd:
 .balign 8
 .LlastPublished: .quad 0
 .LparentLength: .quad 0
@@ -5249,6 +5275,7 @@
 .Lchoice: .space 256
 .Lreserve: .space FUMA_RESERVE_SIZE
 .LslotMask: .space FUMA_SLOT_MASK_SIZE
+.LprogramPayloadEnd:
     .space (8191 + 4096 * FUMA_EXTENSION_PAGES) - (. - .LprogramFrame)
 .LgroupSize: .space 1
 #else
