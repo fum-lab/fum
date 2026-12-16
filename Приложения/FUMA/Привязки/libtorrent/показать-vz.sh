@@ -773,7 +773,34 @@ if [[ -n ${FUMA_CYCLE_DIR:-} ]]; then
         grep -qx 'FUMA:CYCLE:ERROR результат' "$fault_dir/err"
         [[ $(grep -c '^FUMA:CYCLE:' "$fault_dir/out") == 1 ]]
         accepted_tip=$(git -C "$fault_state/память.git" rev-parse HEAD)
-        cp -R "$window_app" "$fault_dir/Повтор.app"
+        # Кандидат строится из отклонённого графа и наблюдения гостя.
+        observation=$(sed -n 's/^FUMA:CHECK://p' "$fault_dir/out")
+        [[ $observation == '[2,3,2,1]' ]]
+        compile_decision repair исправить-приём
+        repair_graph() {
+            printf '[%s,%s]\n' "$(cat "$1")" "$2" | "$stage/repair/граф" "$stage/repair.fuma" граф
+        }
+        candidate="$fault_dir/кандидат.fuma"
+        repair_graph "$graph_path" "$observation" > "$candidate"
+        repair_graph "$candidate" "$observation" | cmp - "$candidate"
+        repair_graph "$graph_path" '[2,3,1,1]' > "$fault_dir/без-отказа"
+        repair_graph "$graph_path" '[2,3,0,1]' | cmp - "$fault_dir/без-отказа"
+        if cmp -s "$candidate" "$fault_dir/без-отказа"; then exit 1; fi
+        definition="$fault_dir/принять.fuma"
+        cp "$fault_dir/проверка.fuma" "$definition"
+        plutil -replace шаги.0.аргументы.граф -json "$(cat "$candidate")" "$definition"
+        plutil -convert json "$definition"
+        bash "$translator" "$modules" "$fault_dir/перевод" "$definition" "$dir/СверкаГрафа.swift"
+        for row in 1 2 3; do
+            for col in 0 1 2 3; do printf '[%d,%d]\n' "$row" "$col"; done
+        done > "$fault_dir/область"
+        printf '%s\n' 0 0 1 0 0 0 0 1 0 0 0 2 > "$fault_dir/ожидания"
+        for runner in "$stage/release/граф" "$fault_dir/перевод/граф"; do
+            "$runner" "$definition" < "$fault_dir/область" | cmp - "$fault_dir/ожидания"
+        done
+        cp -R "$fault_app" "$fault_dir/Повтор.app"
+        cp "$candidate" "$fault_dir/Повтор.app/Contents/Resources/Приём.fuma"
+        codesign --force --sign - --entitlements "$arm/../vz.plist" "$fault_dir/Повтор.app"
         "$fault_dir/Повтор.app/Contents/MacOS/FUMA" --проверить-окно > "$fault_dir/retry"
         grep -qx 'FUMA:WINDOW:METAL:CYCLE:STOP' "$fault_dir/retry"
         [[ $(grep -c '^FUMA:CYCLE:' "$fault_dir/retry") == 1 ]]
