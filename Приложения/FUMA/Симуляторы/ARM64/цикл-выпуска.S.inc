@@ -2933,6 +2933,9 @@
     mov w21, w0
     add x20, x19, #4096
     bl .LpublishVersion
+#ifdef FUMA_TEST_FETCH_REBUILD
+#include "восстановление-при-выборке.S.inc"
+#endif
 #ifdef FUMA_SUBTRACT
     mov w0, #15
 #else
@@ -4990,6 +4993,24 @@
 .LexecuteDenied:
     msr VBAR_EL1, x12
     isb
+#endif
+#ifdef FUMA_TEST_FETCH_REBUILD
+    // В обработчике сравниваем ещё не исполняемую страницу с исходной.
+    mrs x9, VBAR_EL1
+    adr x10, .LfetchVectors
+    cmp x9, x10
+    b.ne .LnoFetchCheck
+    mov x0, x20
+    mov w1, #4096
+    bl .Lcrc32Bytes
+    ldr w9, [sp, #48]
+    cmp w0, w9
+    b.eq .LnoFetchCheck
+    ldr x9, [x17]
+    tbz x9, #53, .LbadBankGrant
+    mov w0, #30
+    b .LchoiceFault
+.LnoFetchCheck:
 #endif
 #ifdef FUMA_AUTO_ADVANCE
     ldr x14, [x17]

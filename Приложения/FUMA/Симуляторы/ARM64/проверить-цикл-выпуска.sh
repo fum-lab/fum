@@ -1243,6 +1243,10 @@ for expected in начало обрыв-начало обрыв-диск дис�
         build_cycle_image отказ-родителя -DFUMA_TEST_BAD_PARENT -DFUMA_TEST_RESTORED_IMM12 "${advance_flags[@]}"
         build_cycle_image проверка-восстановления -DFUMA_TEST_RESTORED_IMM12 "${advance_flags[@]}"
         build_cycle_image защита-кода -DFUMA_TEST_SEALED_STORE "${advance_flags[@]}"
+        build_cycle_image выборка -DFUMA_TEST_FETCH_REBUILD "${advance_flags[@]}"
+        if (( ${#diagnostic[@]} )); then
+            build_cycle_image подмена-выборки -DFUMA_TEST_FETCH_REBUILD -DFUMA_TEST_FETCH_CHANGED "${advance_flags[@]}"
+        fi
         cp "$output/branch.raw" "$output/compiler.raw"
         cp "$output/branch-reference.raw" "$output/compiler-reference.raw"
         make_transform_page "$output/result-rule.fuma" "$output/result.page" TRF3
@@ -1464,6 +1468,20 @@ for expected in начало обрыв-начало обрыв-диск дис�
             cmp "$output/extend-reference.raw" "$output/extend.raw"
         }
         check_extension 6 "$output/generate6-reference.raw"
+        # На входе тот же BNK2, что в проверке защиты кода.
+        cp "$output/auto.raw" "$output/выборка.raw"
+        printf BNK216 | dd of="$output/выборка.raw" bs=512 seek=2047 conv=notrunc 2>/dev/null
+        if (( ${#diagnostic[@]} )); then
+            cp "$output/выборка.raw" "$output/до-выборки.raw"
+            "$output/vz" --проверить-arm64 "$output/подмена-выборки.Image" "$output/выборка.raw" --запись > "$output/подмена-выборки.out"
+            printf 'FUMA:CHOICE:030\nFUMA:VZ:PSCI:OFF\n' | cmp - "$output/подмена-выборки.out"
+            cmp "$output/до-выборки.raw" "$output/выборка.raw"
+        fi
+        for turn in выпуск повтор; do
+            "$output/vz" --проверить-arm64 "$output/выборка.Image" "$output/выборка.raw" --запись-цикла > "$output/выборка-$turn.out"
+            printf 'FUMA:VZ:PSCI:OFF\n' | cmp - "$output/выборка-$turn.out"
+            cmp "$output/extend-reference.raw" "$output/выборка.raw"
+        done
         grant_banks "$output/continuous.raw" 1
         cp "$output/auto.raw" "$output/two.raw"
         grant_banks "$output/two.raw" 2
