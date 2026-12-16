@@ -5,19 +5,14 @@ image=$2
 program=$3
 work=$(mktemp -d "$4/load.XXXXXXXX")
 echo "$work"
-for n in 8191 8192 12287 12288; do
-    disk="$work/$n.raw"
-    printf '[4,%s]' "$n" > "$disk"
+while read -r budget n result; do
+    disk="$work/$budget-$n.raw"
+    printf '[%s,%s]' "$budget" "$n" > "$disk"
     truncate -s 4096 "$disk"
     cat "$program" >> "$disk"
     printf '%*s' "$((n-$(wc -c < "$program")))" '' >> "$disk"
     truncate -s 20480 "$disk"
     cp "$disk" "$work/control"
-    case "$n" in
-        8191) result='2:42' ;;
-        12288) result='0' ;;
-        *) result='1:42' ;;
-    esac
     for sector in 2 3; do
         if [[ $result == 0 ]]; then
             printf '\001\0\0\0\0\0\0\0000'
@@ -31,17 +26,33 @@ for n in 8191 8192 12287 12288; do
         cmp "$work/log" <(printf 'FUMA:VZ:PSCI:OFF\n')
         cmp "$work/control" "$disk"
     done
-    echo "$n $result"
-done
+    echo "$budget $n $result"
+done <<'CASES'
+3 8191 1:42
+2 8191 0
+0 8191 0
+4 8191 2:42
+4 8192 1:42
+4 12287 1:42
+4 12288 0
+CASES
+
+# Новый бюджет меняет адрес той же программы. Историю переносить нельзя.
+cp "$work/4-8191.raw" "$work/moved.raw"
+printf 3 | dd of="$work/moved.raw" bs=1 seek=1 conv=notrunc 2>/dev/null
+check_rejection() {
+    cp "$1" "$work/before"
+    "$vz" --проверить-arm64 "$image" "$1" --запись > "$work/log"
+    cmp "$work/log" <(printf 'FUMA:VZ:PSCI:OFF\n')
+    cmp "$1" "$work/before"
+}
+check_rejection "$work/moved.raw"
 
 # Иная программа с той же длиной, адресом и результатом.
-cp "$work/8192.raw" "$work/changed.raw"
+cp "$work/4-8192.raw" "$work/changed.raw"
 sed 's/40,2/41,1/' "$program" | dd of="$work/changed.raw" bs=1 seek=4096 conv=notrunc 2>/dev/null
-if cmp -s "$work/changed.raw" "$work/8192.raw"; then exit 1; fi
-cp "$work/changed.raw" "$work/before"
-"$vz" --проверить-arm64 "$image" "$work/changed.raw" --запись > "$work/log"
-cmp "$work/log" <(printf 'FUMA:VZ:PSCI:OFF\n')
-cmp "$work/changed.raw" "$work/before"
+if cmp -s "$work/changed.raw" "$work/4-8192.raw"; then exit 1; fi
+check_rejection "$work/changed.raw"
 # Без истории другой граф сам по себе допустим.
 dd if=/dev/zero of="$work/changed.raw" bs=512 seek=2 count=2 conv=notrunc 2>/dev/null
 "$vz" --проверить-arm64 "$image" "$work/changed.raw" --запись > "$work/log"
