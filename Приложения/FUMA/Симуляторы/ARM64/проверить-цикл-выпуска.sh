@@ -1236,6 +1236,7 @@ for expected in начало обрыв-начало обрыв-диск дис�
         advance_flags=("-DFUMA_EXTENSION_RULE=\"$output/extensionPlan.fuma\"" "$bank_code" -DFUMA_AUTO_ADVANCE "-DFUMA_BANK_RULE=\"$output/bank.fuma\"" "${release_flags[@]}")
         build_cycle_image автономный "${advance_flags[@]}"
         build_cycle_image правила-диска -DFUMA_DISK_POLICIES "${advance_flags[@]}"
+        build_cycle_image отказ-банка-программы -DFUMA_TEST_PROGRAM_BANK "${advance_flags[@]}"
         build_cycle_image отказ-кадра -DFUMA_TEST_PAGE_BANK "${advance_flags[@]}"
         build_cycle_image занятая-область -DFUMA_TEST_BANK_OWNER "${advance_flags[@]}"
         build_cycle_image отказ-родителя -DFUMA_TEST_BAD_PARENT -DFUMA_TEST_RESTORED_IMM12 "${advance_flags[@]}"
@@ -1380,6 +1381,13 @@ for expected in начало обрыв-начало обрыв-диск дис�
         write_transform_page "$output/continuous.raw" "$output/result-seed.page" 1072
         write_transform_page "$output/continuous.raw" "$output/fusion-seed.page" 1104
         cp "$output/continuous.raw" "$output/auto.raw"
+        # Банки кода разрешены. Отказ относится только к физическому кадру программы.
+        cp "$output/auto.raw" "$output/без-банка.raw"
+        grant_banks "$output/без-банка.raw" 6
+        cp "$output/без-банка.raw" "$output/до-банка.raw"
+        "$output/vz" --проверить-arm64 "$output/отказ-банка-программы.Image" "$output/без-банка.raw" --запись > "$output/без-банка.out"
+        printf 'FUMA:CHOICE:031\nFUMA:VZ:PSCI:OFF\n' | cmp - "$output/без-банка.out"
+        cmp "$output/до-банка.raw" "$output/без-банка.raw"
         # Один образ принимает разные квоты кадра. BNK5 сохраняет поля BNK2.
         frame_pages=$((extension_pages + 2))
         for probe in zero short reserved tail exact spare; do

@@ -75,22 +75,13 @@
 #endif
     adrp x0, .Lseed
     add x0, x0, :lo12:.Lseed
-#else
+#elif !defined(FUMA_AUTO_ADVANCE)
     adr x0, .Lsector
     add x0, x0, #4096
 #endif
     // Отделяем обе страницы от рабочего буфера устройства.
     adrp x22, .LprogramFrame
     add x22, x22, :lo12:.LprogramFrame
-    mov x1, x22
-    mov x2, #256
-    bl .LpageCopyChunks
-#ifndef FUMA_SEED_PROGRAM
-    // Пропускаем резервные секторы кода и зазор до следующей страницы.
-    add x0, x0, #4096
-#endif
-    mov x2, #256
-    bl .LpageCopyChunks
 #ifdef FUMA_AUTO_ADVANCE
     // Среда резервирует кадр. Размер запроса к диску определяет граф FUMA.
     ldr w9, .LbankCount
@@ -115,6 +106,19 @@
     cbnz w10, .LbadBankGrant
     ldr w12, [x9, #8]
 .LquotaChosen:
+    // Проверяем весь физический диапазон до копирования первых двух страниц.
+    mov x1, x22
+    adrp x2, .LgroupSize
+    add x2, x2, :lo12:.LgroupSize
+    add x2, x2, #1
+#ifdef FUMA_TEST_PROGRAM_BANK
+    mov x2, x1
+#endif
+    stp x12, x30, [sp, #-16]!
+    bl .LcheckFrameBank
+    ldp x12, x30, [sp], #16
+    cmp w0, #0
+    csel w12, w12, wzr, ne
     ldr w8, =(.LprogramPayloadEnd - .LprogramFrame)
     adrp x0, .LextensionPlan
     add x0, x0, :lo12:.LextensionPlan
@@ -125,9 +129,20 @@
     cmp w0, w9
     b.ne .LbadBankGrant
     lsl w13, w0, #12
+    adr x0, .Lsector
+    add x0, x0, #4096
 #else
     ldr w13, =(4096 * FUMA_EXTENSION_PAGES)
 #endif
+    mov x1, x22
+    mov x2, #256
+    bl .LpageCopyChunks
+#ifndef FUMA_SEED_PROGRAM
+    // Пропускаем резервные секторы кода и зазор до следующей страницы.
+    add x0, x0, #4096
+#endif
+    mov x2, #256
+    bl .LpageCopyChunks
     // Сектора 0…2047 принадлежат прежним журналам и каталогам.
     adr x10, .Lrequest
     mov x11, #2048
@@ -348,27 +363,10 @@
     lsr x10, x10, #30
     cmp x10, x9, lsr #30
     b.ne .Lfailure
-    ldr x0, .LbootFDT
-    cbz x0, .Lfailure
-    ldr w9, [x0, #4]
-    rev w9, w9
-    adds x9, x0, x9
-    b.cs .Lfailure
-    cmp x2, x0
-    b.ls .LframesDisjoint
-    cmp x1, x9
-    b.lo .Lfailure
-.LframesDisjoint:
     adrp x9, stack_end
     add x9, x9, :lo12:stack_end
     mov sp, x9
-#ifdef FUMA_TEST_PAGE_BANK
-    ldr w9, .LcodeBank
-    cbz w9, 1f
-    mov x2, #-1
-1:
-#endif
-    bl .LframeBankAllows
+    bl .LcheckFrameBank
     cbz w0, .LbadBankGrant
 #endif
 #ifndef FUMA_AUTO_ADVANCE
@@ -3452,6 +3450,28 @@
     b .LresumeCycle
 .balign 8
 .LbootFDT: .quad 0
+.LcheckFrameBank:
+    ldr x0, .LbootFDT
+    cbz x0, .Lfailure
+    ldr w9, [x0, #4]
+    rev w9, w9
+    adds x9, x0, x9
+    b.cs .Lfailure
+    cmp x2, x0
+    b.ls .LframesDisjoint
+    cmp x1, x9
+    b.lo .Lfailure
+.LframesDisjoint:
+#ifdef FUMA_TEST_PAGE_BANK
+    adrp x9, image_end
+    add x9, x9, :lo12:image_end
+    cmp x1, x9
+    b.lo 1f
+    ldr w9, .LcodeBank
+    cbz w9, 1f
+    mov x2, #-1
+1:
+#endif
 .LframeBankAllows: .incbin FUMA_PAGE_BANK_CODE
 .LextensionPlan: .incbin FUMA_EXTENSION_RULE
 .LextensionPlanEnd:
