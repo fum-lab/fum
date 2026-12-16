@@ -224,9 +224,20 @@ for p in '0 0 0 62401' '1 1 4002 66403' '638 80 321595 383996' '638 0 1595 63996
 done
 printf '%s\n' '[-1,0]' '[639,0]' '[0,-1]' '[0,81]' |
  "$stage/position/граф" "$stage/position.fuma" отказ-диапазона |cmp - <(printf 'диапазон-JSON\n%.0s' 1 2 3 4)
+compile_decision access допуск-записи-полосы
+# Относительный диапазон [0, размер), запись в обычную память, ширина операции в байтах.
+region=$("$stage/position/граф" "$stage/position.fuma" граф <<< '[638,80]')
+"$stage/access/граф" "$stage/access.fuma" граф <<< "[$region,384000,1,1,255]" > "$stage/caret.input"
+cmp "$stage/caret.input" <(printf '[255,2]')
+"$stage/access/граф" "$stage/access.fuma" граф <<< "[$region,383997,1,1,127]" | cmp - <(printf '[127,2]')
+printf '%s\n' "[$region,383996,1,1,255]" "[$region,384000,0,1,255]" "[$region,384000,1,2,255]" \
+    '[[321595,1600,40,2,0],384000,1,1,255]' '[[0,1,40,2,40],384000,1,1,255]' \
+    '[[-1,1600,40,2,62400],384000,1,1,255]' |
+    "$stage/access/граф" "$stage/access.fuma" отказ-диапазона |
+    cmp - <(printf 'диапазон-JSON\n%.0s' 1 2 3 4 5 6)
 compile_decision caret вывести-полосу-arm64
 # Независимый эталон A64: mov w7,255; strb +0,+1; add; subs; b.ne.
-"$stage/caret/граф" "$stage/caret.fuma" граф <<< '[255,2]' > "$stage/caret.words"
+"$stage/caret/граф" "$stage/caret.fuma" граф < "$stage/caret.input" > "$stage/caret.words"
 cmp "$stage/caret.words" <(printf '[1384128487,956301319,956302343,2332164096,1895826729,1426063233]')
 printf '%s\n' '[-1,2]' '[256,2]' '[255,1]' '[255,3]' |
     "$stage/caret/граф" "$stage/caret.fuma" отказ-диапазона |
