@@ -1,6 +1,9 @@
 @_extern(c, "fuma_program_digest")
 private func отпечаток(_ данные: UnsafePointer<UInt8>, _ размер: UInt32, _ результат: UnsafeMutablePointer<UInt8>) -> Int32
 
+@_extern(c, "fuma_run_sum")
+private func вызватьСумму(_ адрес: UnsafeMutablePointer<UInt8>, _ вход: UInt32) -> UInt32
+
 // Адаптер дискового окна на четыре страницы и журнала снимков.
 @_cdecl("fuma_guest_load_program")
 public func загрузитьПрограммуГостя(
@@ -25,7 +28,9 @@ public func загрузитьПрограммуГостя(
         (48...51).contains(выход[0]) else { return отказ }
   var число = 1
   var назначение: UnsafeMutablePointer<UInt8>?
-  guard диск[32] == 0 || диск[32] == 66 else { return отказ }
+  let исполнение = диск[32] == 67
+  let публикация = диск[32] == 66 || исполнение
+  guard диск[32] == 0 || публикация else { return отказ }
   if выход[0] != 48 {
     let начало = рабочая + Int(выход[0] - 48) * страница
     guard длина < рабочая + бюджет * страница - начало else { return отказ }
@@ -47,7 +52,7 @@ public func загрузитьПрограммуГостя(
     // Вход строится вне рабочей памяти, которую сбрасывает интерпретатор.
     let предел = бюджет * страница
     let хвост = (начало - рабочая + длина + 8) & ~7
-    var значение = диск[32] == 66 ? хвост : 4
+    var значение = публикация ? хвост : 4
     var позиция = 504
     repeat {
       позиция -= 1
@@ -58,7 +63,7 @@ public func загрузитьПрограммуГостя(
       память, рабочая, выход + 34, позиция - 34)
     guard ответ > 0, ответ <= UInt64(позиция - 34) else { return отказ }
     число = 34 + Int(ответ)
-    if диск[32] == 66 {
+    if публикация {
       do throws(ОшибкаИсполнения) {
         var разбор = try РазборОпределения(UnsafeBufferPointer(start: выход + 34, count: Int(ответ)))
         let пара = try разбор.разобрать().массив()
@@ -73,8 +78,15 @@ public func загрузитьПрограммуГостя(
           выход[34 + i] = UInt8(truncatingIfNeeded: место >> (56 - 8 * i))
           выход[42 + i] = байт
         }
+        if исполнение {
+          // Единственная разрешённая форма ADD W0, W0, #imm12 и RET.
+          let слова = UnsafeRawPointer(выход + 42).loadUnaligned(as: UInt64.self)
+          guard место == хвост, слова & 0xffff_ffff_ffc0_03ff == 0xd65f_03c0_1100_0000 else { return 3 << 32 }
+          let ожидается = UInt32((слова >> 10) & 4095) + 4
+          UnsafeMutableRawPointer(выход + 50).storeBytes(of: ожидается.bigEndian, as: UInt32.self)
+        }
         назначение = цель
-        число = 50
+        число = исполнение ? 54 : 50
       } catch { return отказ }
     }
   }
@@ -85,6 +97,10 @@ public func загрузитьПрограммуГостя(
   if let назначение {
     назначение.initialize(from: выход + 42, count: 8)
     for i in 0..<8 { выход[42 + i] = назначение[i] }
+    if исполнение {
+      let результат = вызватьСумму(назначение, 4)
+      guard результат.bigEndian == UnsafeRawPointer(выход + 50).loadUnaligned(as: UInt32.self) else { return отказ }
+    }
   }
   return UInt64(число)
 }

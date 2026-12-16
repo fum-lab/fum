@@ -259,6 +259,17 @@ for disk_graph in reconcile release pageGrant baseGrant; do register_cycle_graph
     plutil -extract шаги.0.аргументы.граф json -o "$output/итог.fuma" "$(dirname "$graph")/итог-повтора.fuma"
     bash "$source_dir/проверить-пару-графов.sh" "$output/vz" "$output/пара-графов.Image" "$output/release.fuma" "$output/итог.fuma" "$output" "$output/pageGrant.fuma"
 )
+bind_rule="$repo/fuma/packages/обратная-связь/привязать-сумму.fuma"
+compile_graph bind "$bind_rule"
+plutil -extract шаги.0.аргументы.граф json -o "$output/sum-template.fuma" "$graph"
+for n in 63 64; do
+    printf '[%s,%d]\n' "$(tr -d '\n' < "$output/sum-template.fuma")" "$n" |
+        "$output/bind/граф" "$bind_rule" граф > "$output/add$n.fuma"
+    wrap_graph "add$n"
+    if [[ $n == 63 ]]; then words='0,252,0,17'; else words='0,0,1,17'; fi
+    printf '8200\n12296\n' | "$output/swift-add$n/граф" "$output/operator-add$n.fuma" графы |
+        cmp - <(printf '[%d,[%s,192,3,95,214]]\n' 8200 "$words" 12296 "$words")
+done
 (
     parent="$output"
     output="$parent/load-program"
@@ -275,6 +286,7 @@ for disk_graph in reconcile release pageGrant baseGrant; do register_cycle_graph
     mv "$output/linked.o" "$output/vz-evaluator-core.o"
     source "$parent/link.sh"
     bash "$source_dir/проверить-загрузку-заявки.sh" "$parent/vz" "$image" "$source_dir/проба-загрузки.fuma" "$output" "$repo/fuma/packages/обратная-связь/проверить-базу-выпуска.fuma"
+    bash "$source_dir/проверить-исполнение-заявки.sh" "$parent/vz" "$image" "$parent"
 )
 next="$(dirname "$graph")/следующая-сумма.fuma"
 optimizer="$(dirname "$graph")/упростить-поле-транслятора.fuma"
