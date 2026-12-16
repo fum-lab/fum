@@ -58,3 +58,40 @@ dd if=/dev/zero of="$work/changed.raw" bs=512 seek=2 count=2 conv=notrunc 2>/dev
 "$vz" --проверить-arm64 "$image" "$work/changed.raw" --запись > "$work/log"
 cmp "$work/log" <(printf 'FUMA:VZ:PSCI:OFF\n')
 [[ $(dd if="$work/changed.raw" bs=1 skip=1066 count=2 2>/dev/null) == 42 ]]
+
+# Граф получает логическую базу свободного хвоста своей заявки.
+for budget in 3 4; do
+    disk="$work/base-$budget.raw"
+    printf '[%s,4096]' "$budget" > "$disk"
+    truncate -s 32 "$disk"
+    printf B >> "$disk"
+    truncate -s 4096 "$disk"
+    cat "$5" >> "$disk"
+    printf '%*s' "$((4096-$(wc -c < "$5")))" '' >> "$disk"
+    truncate -s 20480 "$disk"
+    cp "$disk" "$work/control"
+    for sector in 2 3; do
+        {
+            printf '\062\0\0\0\0\0\0\0%s:' "$((budget-2))"
+            dd if="$disk" bs=4096 skip=1 count=1 2>/dev/null | shasum -a 256 | cut -d' ' -f1 | xxd -r -p
+            printf '%016x' "$(((budget-1)*4096+16))" | xxd -r -p
+            printf '\001\002\003\004\005\006\007\010'
+        } | dd of="$work/control" bs=1 seek=$((sector*512)) conv=notrunc 2>/dev/null
+        "$vz" --проверить-arm64 "$image" "$disk" --запись > "$work/log"
+        cmp "$work/log" <(printf 'FUMA:VZ:PSCI:OFF\n')
+        cmp "$work/control" "$disk"
+    done
+done
+
+# Даже корректный JSON с готовой парой не даёт прав за пределами хвоста.
+for target in 4096 8201 12288; do
+    disk="$work/outside-$target.raw"
+    printf '[3,4096]' > "$disk"
+    truncate -s 32 "$disk"
+    printf B >> "$disk"
+    truncate -s 4096 "$disk"
+    printf '{"схема":"fuma.граф-JSON.2","числа":"целые64-без-дробей","переменные":[],"результат":["массив",%s,["массив",1,2,3,4,5,6,7,8]]}' "$target" >> "$disk"
+    printf '%*s' "$((8192-$(wc -c < "$disk")))" '' >> "$disk"
+    truncate -s 20480 "$disk"
+    check_rejection "$disk"
+done

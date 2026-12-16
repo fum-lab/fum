@@ -274,7 +274,7 @@ for disk_graph in reconcile release pageGrant baseGrant; do register_cycle_graph
     "$lld" -r "$output/vz-evaluator-core.o" "$output/hash.o" "$output/sha256.o" -o "$output/linked.o"
     mv "$output/linked.o" "$output/vz-evaluator-core.o"
     source "$parent/link.sh"
-    bash "$source_dir/проверить-загрузку-заявки.sh" "$parent/vz" "$image" "$source_dir/проба-загрузки.fuma" "$output"
+    bash "$source_dir/проверить-загрузку-заявки.sh" "$parent/vz" "$image" "$source_dir/проба-загрузки.fuma" "$output" "$repo/fuma/packages/обратная-связь/проверить-базу-выпуска.fuma"
 )
 next="$(dirname "$graph")/следующая-сумма.fuma"
 optimizer="$(dirname "$graph")/упростить-поле-транслятора.fuma"
