@@ -7,6 +7,35 @@ import Foundation
 enum ПамятьЦикла {
     enum Отказ: Error { case библиотека, история, кодОтсутствует }
     static let ветка = "refs/heads/fumos"
+    private struct Событие: Codable {
+        let номер: UUID
+        let до, после, граф, запись: String
+    }
+
+    // Наблюдение фиксирует и отклонённый результат. Оно не означает приём.
+    static func событие(_ код: String, в путь: URL, вход: Data, выход: Data, граф: Data) throws -> String {
+        guard вход.count == 1048576, выход.count == вход.count else { throw Отказ.история }
+        let до = отпечаток(вход), после = отпечаток(выход)
+        let запись = try записатьРезультат(код, в: путь, до: до, после: после, граф: граф)
+        try добавить(вход, в: путь, раздел: "cycle-input/v1")
+        try добавить(граф, в: путь, раздел: "cycle-graph/v1")
+        let событие = Событие(номер: UUID(), до: до, после: после, граф: отпечаток(граф), запись: запись)
+        let данные = try JSONEncoder().encode(событие)
+        try добавить(данные, в: путь, раздел: "cycle-event/v1")
+        return отпечаток(данные)
+    }
+
+    static func восстановить(_ ключ: String, из путь: URL) throws -> (вход: Data, код: Data, после: String) {
+        let данные = try блокКода(из: путь, раздел: "cycle-event/v1", код: ключ)
+        let событие = try JSONDecoder().decode(Событие.self, from: данные)
+        let вход = try блокКода(из: путь, раздел: "cycle-input/v1", код: событие.до)
+        guard вход.count == 1048576 else { throw Отказ.история }
+        let граф = try блокКода(из: путь, раздел: "cycle-graph/v1", код: событие.граф)
+        let (_, код) = try выбрать(.повтор(после: событие.после, запись: событие.запись),
+                                   из: путь, до: событие.до, граф: граф)
+        return (вход, код, событие.после)
+    }
+
     private static func разделКода(_ до: String, _ граф: Data) throws -> String {
         guard верный(до),
               !граф.isEmpty else { throw Отказ.история }

@@ -5,6 +5,26 @@ import Foundation
 actor ЦиклВыпуска {
     static let общий = ЦиклВыпуска()
     private init() {}
+    // Для проверенного ключа из собственной истории. Диск рабочей ветки не подключается.
+    func повторить(_ ключ: String, из память: URL) async throws {
+        let шаг = try ПамятьЦикла.восстановить(ключ, из: память)
+        let каталог = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        try FileManager.default.createDirectory(at: каталог, withIntermediateDirectories: false,
+                                               attributes: [.posixPermissions: 0o700])
+        defer { rmdir(каталог.path) }
+        let образ = каталог.appendingPathComponent("guest.Image")
+        let диск = каталог.appendingPathComponent("input.raw")
+        try шаг.код.write(to: образ, options: .withoutOverwriting)
+        defer { unlink(образ.path) }
+        try шаг.вход.write(to: диск, options: .withoutOverwriting)
+        defer { unlink(диск.path) }
+        try await Машина.выполнить(["--проверить-arm64", образ.path, диск.path, "--запись"])
+        let выход = try Data(contentsOf: диск)
+        guard выход.count == шаг.вход.count,
+              SHA256.hash(data: выход).map({ String(format: "%02x", $0) }).joined() == шаг.после
+        else { throw Отказ.результат }
+    }
+
     enum Отказ: Error { case графОтсутствует, размерГрафа, комплект, занят, диск, результат }
 
     private func загрузитьГраф(память: URL, диск: String) async throws -> Data {
@@ -153,7 +173,8 @@ actor ЦиклВыпуска {
             defer { unlink(копия.path) }
             try await Машина.выполнить(["--проверить-arm64", копия.path, проба.path, "--запись"])
             let (результат, после) = try снимок(проба)
-            _ = try ПамятьЦикла.записатьРезультат(ключКода, в: память, до: до, после: после, граф: граф)
+            let событие = try ПамятьЦикла.событие(ключКода, в: память, вход: исходные, выход: результат, граф: граф)
+            print("FUMA:CYCLE:EVENT:\(событие)")
             let столбец = версии.firstIndex(of: после).map { $0 + 1 } ?? 0
             let код = try await решение(граф: граф, каталог: каталог, строка: индекс, столбец: столбец, до: до, после: после)
             guard try снимок(диск).0 == исходные, try снимок(проба).0 == результат else { throw Отказ.диск }
