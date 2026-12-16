@@ -400,6 +400,7 @@ if [[ -n ${FUMA_CYCLE_DIR:-} ]]; then
     resources="$app/Contents/Resources"
     cp "$cycle/решение-диска.Image" "$resources/Решение.Image"
     plutil -extract шаги.0.аргументы.граф json -o "$resources/Приём.fuma" "$stage/release.fuma"
+    plutil -extract шаги.0.аргументы.граф json -o "$resources/Источник.fuma" "$stage/graphSource.fuma"
     cp "$cycle/правила-диска.Image" "$resources/Цикл.Image"
     cp "$cycle/meter-start.raw" "$resources/Цикл.raw"
     for disk in meter-start meter-six next-reference; do
@@ -706,6 +707,10 @@ if [[ -n ${FUMA_CYCLE_DIR:-} ]]; then
     bash "$verify_cycle" "$stage/цикл" "$cycle" "$resources/Цикл.sha256" > "$stage/цикл.sha256"
     cmp "$stage/цикл.sha256" "$stage/цикл/принято.sha256"
     if [[ ${FUMA_CHECK_WINDOW:-0} == 1 ]]; then
+        "$app/Contents/MacOS/FUMA" --проверить-источник-графа > "$stage/источники.log"
+        printf '%s\n' 3 1 0 3 2 0 0 1 0 > "$stage/источники.expected"
+        sed -n 's/^FUMA:SOURCE://p' "$stage/источники.log" | cmp - "$stage/источники.expected"
+        [[ $(grep -c '^FUMA:VZ:PSCI:OFF' "$stage/источники.log") == 9 ]]
         window_dir="$stage/окно"
         mkdir "$window_dir"
         window_app="$window_dir/Проба.app"

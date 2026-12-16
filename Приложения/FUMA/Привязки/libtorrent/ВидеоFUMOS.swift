@@ -75,6 +75,18 @@ final class ВидеоFUMOS: NSObject, NSApplicationDelegate, NSWindowDelegate {
             alarm(60)
         }
         #if FUMA_APP_CYCLE
+        if Array(CommandLine.arguments.dropFirst()) == ["--проверить-источник-графа"] {
+            Task { @MainActor in
+                do {
+                    try await ЦиклВыпуска.общий.проверитьИсточник()
+                    exit(0)
+                } catch {
+                    FileHandle.standardError.write(Data("FUMA:SOURCE:ERROR \(error)\n".utf8))
+                    exit(1)
+                }
+            }
+            dispatchMain()
+        }
         if CommandLine.arguments.dropFirst().first == "--проверить-цикл" {
             guard CommandLine.arguments.count == 3, CommandLine.arguments[2].hasPrefix("/") else { exit(2) }
             Task { @MainActor in

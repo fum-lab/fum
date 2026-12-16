@@ -262,9 +262,10 @@
 - [x] [Исполнить принятый граф из Git без файла графа в комплекте на SUB7](../../../../Журнал/sohranyatj-adresnoye-prostranstvo-fumos-na-ssd-20261214/отчёт.md#граф-из-памяти-цикла).
 - [x] [Восстановить связь графа и SUB7 при утрате ссылки после записи диска](../../../../Журнал/sohranyatj-adresnoye-prostranstvo-fumos-na-ssd-20261214/отчёт.md#подготовка-графа-до-публикации-диска).
 - [x] [Определять действие при поиске графа оператором FUMA для трёх источников](../../../../Журнал/sohranyatj-adresnoye-prostranstvo-fumos-na-ssd-20261214/отчёт.md#выбор-источника-графа).
+- [x] [Исполнить девять решений выбора источника в Apple VM](../../../../Журнал/sohranyatj-adresnoye-prostranstvo-fumos-na-ssd-20261214/отчёт.md#выбор-источника-в-госте).
 - [ ] Использовать внутренний цикл в основной FUMA.app с сохранением Git-памяти FUM.
 
 <!-- FUM-MD-RECENCY:BEGIN -->
-<!-- last-content-edit: 2026-12-16 13:25:32 MSK -->
-<!-- content-sha256: sha256:16f68e87f41e35093c988231d7071f1e7db5e4d2c6a7ecf17e4b5d36bc960704 -->
+<!-- last-content-edit: 2026-12-16 13:27:36 MSK -->
+<!-- content-sha256: sha256:d6b23ba79a363f00e0915a1a169fc7afecf7aa9595ad879e0400a71ee9a841a6 -->
 <!-- FUM-MD-RECENCY:END -->

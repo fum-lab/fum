@@ -3,7 +3,7 @@ import Darwin
 import Foundation
 
 actor ЦиклВыпуска {
-    private static let общий = ЦиклВыпуска()
+    static let общий = ЦиклВыпуска()
     private init() {}
     enum Отказ: Error { case графОтсутствует, размерГрафа, комплект, занят, диск, результат }
 
@@ -18,9 +18,19 @@ actor ЦиклВыпуска {
         return try ПамятьЦикла.граф(из: память, диск: диск, хеш: хеш, начальный: начальный)
     }
 
-    private func решение(граф: Data, каталог: URL, строка: Int, столбец: Int, до: String, после: String) async throws -> UInt8 {
+    func проверитьИсточник() async throws {
+        guard let путь = Bundle.main.url(forResource: "Источник", withExtension: "fuma") else { throw Отказ.комплект }
+        let граф = try Data(contentsOf: путь)
+        for (номер, ожидание) in источникГрафаПриёма.enumerated() {
+            let вход = Data("[\(номер / 3),\(номер % 3)]".utf8)
+            let (код, _) = try await вычислить(граф: граф, вход: вход, каталог: FileManager.default.temporaryDirectory)
+            guard код == ожидание else { throw Отказ.результат }
+            print("FUMA:SOURCE:\(код)")
+        }
+    }
+
+    private func вычислить(граф: Data, вход: Data, каталог: URL, привязка: String? = nil) async throws -> (UInt8, Data) {
         guard let образ = Bundle.main.url(forResource: "Решение", withExtension: "Image") else { throw Отказ.комплект }
-        let вход = Data("[\(строка + 1),\(столбец)]".utf8)
         guard !граф.isEmpty, граф.count + вход.count <= 1016 else { throw Отказ.размерГрафа }
         var запрос = Data(count: 4096)
         for (смещение, длина) in [(0, граф.count), (4, вход.count)] {
@@ -29,17 +39,27 @@ actor ЦиклВыпуска {
         запрос.replaceSubrange(8..<8+граф.count, with: граф)
         запрос.replaceSubrange(8+граф.count..<8+граф.count+вход.count, with: вход)
         // Сектор 3 сохраняет привязку запроса к паре снимков.
-        запрос.replaceSubrange(1536..<1664, with: (до + после).utf8)
+        if let привязка {
+            guard привязка.utf8.count == 128 else { throw Отказ.комплект }
+            запрос.replaceSubrange(1536..<1664, with: привязка.utf8)
+        }
         let канал = каталог.appendingPathComponent(".решение-\(UUID().uuidString).raw")
         try запрос.write(to: канал, options: .withoutOverwriting)
         defer { unlink(канал.path) }
         try await Машина.выполнить(["--проверить-arm64", образ.path, канал.path, "--запись"])
         let ответ = try Data(contentsOf: канал)
-        guard ответ.count == запрос.count, (48...50).contains(ответ[1032]) else { throw Отказ.результат }
+        guard ответ.count == запрос.count, (48...51).contains(ответ[1032]) else { throw Отказ.результат }
         let код = ответ[1032] - 48
         запрос[1024] = 1
         запрос[1032] = ответ[1032]
         guard ответ == запрос else { throw Отказ.результат }
+        return (код, ответ)
+    }
+
+    private func решение(граф: Data, каталог: URL, строка: Int, столбец: Int, до: String, после: String) async throws -> UInt8 {
+        let вход = Data("[\(строка + 1),\(столбец)]".utf8)
+        let (код, ответ) = try await вычислить(граф: граф, вход: вход, каталог: каталог, привязка: до + после)
+        guard код <= 2 else { throw Отказ.результат }
         let ожидание = приёмДискаГостя[строка * 4 + столбец]
         try ПамятьЦикла.наблюдать(ответ, в: каталог.appendingPathComponent("память.git"),
                                   до: до, после: после, ожидание: ожидание)
