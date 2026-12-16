@@ -13,7 +13,7 @@ struct SheetFontAtlas {
     static func main() throws {
         let arguments = CommandLine.arguments
         guard arguments.count == 3 || arguments.count == 4 else { throw AtlasError.usage }
-        if arguments.count == 4 && ["--сверить", "--порции"].contains(arguments[1]) {
+        if arguments.count == 4 && ["--сверить", "--порции", "--строка"].contains(arguments[1]) {
             struct Metric: Decodable { let ширина: Int; let номер: Int; let пШ: Int; let пВ: Int }
             struct Input: Decodable { let номера: [Int]; let байты: [UInt8] }
             let decoder = JSONDecoder()
@@ -25,6 +25,13 @@ struct SheetFontAtlas {
                   rows.map(\.ширина) == widths, widths[0x69 - 0x20] < widths[0x57 - 0x20] else {
                 FileHandle.standardError.write(Data("Расхождение метрик FUMA и CoreText\n".utf8))
                 exit(1)
+            }
+            if arguments[1] == "--строка" {
+                // Проверочная строка в порядке ASCII-части атласа Canada1500.
+                let advances = "Privet, FUMA!".utf8.map { rows[Int($0) - 0x20].ширина }
+                let request: [String: Any] = ["продвижения": advances, "единицНаEm": 1000,
+                    "размер": 30, "х": 180, "база": 70, "начало": advances.count, "конец": advances.count]
+                FileHandle.standardOutput.write(try JSONSerialization.data(withJSONObject: request, options: .sortedKeys))
             }
             if arguments[1] == "--порции" {
                 guard input.байты.count >= 2 else { throw AtlasError.font }

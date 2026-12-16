@@ -401,6 +401,11 @@ case ${FUMA_APP_CYCLE-1} in
     1)
         if [[ -z ${FUMA_CYCLE_DIR:-} ]]; then
             mkdir "$stage/подготовка"
+            operators="$repo/fuma/packages/текстовый-буфер" compile_decision line кадр-строки
+            "$stage/font" --строка "$stage/metrics.json" "$stage/metrics.input" > "$stage/line.input"
+            "$stage/line/граф" "$stage/line.fuma" граф < "$stage/line.input" > "$stage/line.answer"
+            plutil -extract позиции json -o - "$stage/line.answer" | tr -d '[:space:]' |
+                cmp - <(printf '[180,198,212,220,235,251,262,269,278,296,317,343,365,372]')
             FUMA_METRICS_STAGE="$stage" bash "$arm/проверить-цикл-выпуска.sh" "$stage/подготовка" >&2
             sets=("$stage/подготовка"/cycle.????????)
             [[ ${#sets[@]} == 1 ]] || { echo 'Неоднозначный каталог цикла' >&2; exit 1; }
