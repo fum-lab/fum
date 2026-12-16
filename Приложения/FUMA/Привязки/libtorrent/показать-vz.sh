@@ -407,6 +407,13 @@ case ${FUMA_APP_CYCLE-1} in
             plutil -extract позиции json -o - "$stage/line.answer" | tr -d '[:space:]' |
                 cmp - <(printf '[180,198,212,220,235,251,262,269,278,296,317,343,365,372]')
             "$stage/font" --маски "$stage/metrics.input" "$stage/line.answer"
+            compile_decision blend наложить-строку-маски
+            printf '%s\n' '[4,0,[[1,2],[8,0],[0,255]]]' '[1602,39,[[255,0],[2,3]]]' |
+             "$stage/blend/граф" "$stage/blend.fuma" графы | cmp - <(printf '%s\n' '[0,[2,8,255]]' '[63998,[255,3]]')
+            printf '%s\n' '[3,0,[[1,2]]]' '[1603,39,[[1,2],[2,3]]]' '[4,40,[[0,0]]]' '[4,0,[[256,1]]]' '[4,0,[[1,-1]]]' |
+             "$stage/blend/граф" "$stage/blend.fuma" отказ-диапазона |cmp - <(printf 'диапазон-JSON\n%.0s' 1 2 3 4 5)
+            "$stage/blend/граф" "$stage/blend.fuma" графы < "$stage/line.answer.inputs" > "$stage/blend.answers"
+            cmp "$stage/blend.answers" "$stage/line.answer.answers"
             FUMA_METRICS_STAGE="$stage" bash "$arm/проверить-цикл-выпуска.sh" "$stage/подготовка" >&2
             sets=("$stage/подготовка"/cycle.????????)
             [[ ${#sets[@]} == 1 ]] || { echo 'Неоднозначный каталог цикла' >&2; exit 1; }

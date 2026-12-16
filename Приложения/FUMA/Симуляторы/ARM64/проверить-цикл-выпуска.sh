@@ -69,6 +69,15 @@ if [[ -n ${FUMA_METRICS_STAGE:-} ]]; then (
         count=$((count+1))
     done < "$output/font.inputs" 3< "$output/font.answers" > "$cases"
     [[ $count == 24 ]] || exit 1
+    plutil -extract шаги.0.аргументы.граф json -o "$output/blend.graph" "$stage/blend.fuma"
+    size=$(wc -c < "$output/blend.graph")
+    while IFS= read -r line && IFS= read -r answer <&3; do
+        [[ $line =~ ^[][0-9,]+$ && $answer =~ ^[][0-9,]+$ ]] || exit 1
+        printf '    .quad .LblendGraph\n    .word %d, %d, 0, %d\n' "$size" "${#line}" "${#answer}"
+        printf '    .ascii "%s%s"\n    .balign 8\n' "$line" "$answer"
+        count=$((count+1))
+    done < "$stage/line.answer.inputs" 3< "$stage/blend.answers" >> "$cases"
+    [[ $count == 544 ]] || exit 1
     plutil -extract шаги.0.аргументы.граф json -o "$output/line.graph" "$stage/line.fuma"
     {
         printf '    .quad .LlineGraph\n    .word %d, %d, 0, %d\n' "$(wc -c < "$output/line.graph")" \
@@ -77,13 +86,14 @@ if [[ -n ${FUMA_METRICS_STAGE:-} ]]; then (
         printf '    .balign 8\n.LlineGraph:\n    .incbin "%s/line.graph"\n' "$output"
     } >> "$cases"
     count=$((count+1))
+    printf '.LblendGraph:\n    .incbin "%s/blend.graph"\n' "$output" >> "$cases"
     printf '.LfontGraph:\n    .incbin "%s/font.graph"\n' "$output" >> "$cases"
     "$llvm_bin/clang" --target=aarch64-none-elf -I "$shared/ARM64" -I "$source_dir" \
         "${guest_args[@]}" -DFUMA_VZ_EVALUATOR_SUITE "-DFUMA_GUEST_COUNT=$count" \
         "-DFUMA_GUEST_CASES=\"$cases\"" -c "$source_dir/загрузка.S" -o "$output/vz-evaluator-boot.o"
     source "$output/link.sh"
     "$output/vz" --проверить-arm64 "$image" | cmp <(printf 'FUMA:VZ:PSCI:OFF\n') -
-    echo "Apple VM: метрики 191 позиции в $((count-1)) порциях и позиции строки"
+    echo "Apple VM: метрики 191 позиции в 24 порциях, позиции строки и 520 рядов масок"
 ); fi
 # Проверяем графы диска в общем интерпретаторе Apple VM до опытов с записью.
 # Регистрация в дочерней оболочке не изменяет список родителя.
