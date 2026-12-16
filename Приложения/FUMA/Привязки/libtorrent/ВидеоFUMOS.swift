@@ -62,7 +62,17 @@ final class ВидеоFUMOS: NSObject, NSApplicationDelegate, NSWindowDelegate {
     private var носитель: ДискРедактора?
     private var машина: VZVirtualMachine?
 
+    private static let проверка = Bundle.main.bundleIdentifier == "org.fum-lab.fuma.vz.window-test"
+    private var кадрПроверен = false
+
     static func main() {
+        let запрос = CommandLine.arguments.dropFirst().first == "--проверить-окно"
+        guard запрос == проверка else { exit(2) }
+        if проверка {
+            guard Bundle.main.object(forInfoDictionaryKey: "FUMACodexExecutable") == nil,
+                  getenv("FUMA_FUM_GIT") == nil, getenv("FUMA_FUM_INBOX") == nil else { exit(2) }
+            alarm(60)
+        }
         #if FUMA_APP_CYCLE
         if CommandLine.arguments.dropFirst().first == "--проверить-цикл" {
             guard CommandLine.arguments.count == 3, CommandLine.arguments[2].hasPrefix("/") else { exit(2) }
@@ -82,13 +92,14 @@ final class ВидеоFUMOS: NSObject, NSApplicationDelegate, NSWindowDelegate {
            let другое = NSRunningApplication.runningApplications(withBundleIdentifier: id).first(where: {
                $0.processIdentifier != ProcessInfo.processInfo.processIdentifier && !$0.isTerminated
            }) {
+            if проверка { exit(2) }
             другое.activate(options: [])
             return
         }
         let приложение = NSApplication.shared
         let делегат = ВидеоFUMOS()
         приложение.delegate = делегат
-        приложение.setActivationPolicy(.regular)
+        приложение.setActivationPolicy(проверка ? .accessory : .regular)
         withExtendedLifetime(делегат) { приложение.run() }
     }
 
@@ -96,6 +107,10 @@ final class ВидеоFUMOS: NSObject, NSApplicationDelegate, NSWindowDelegate {
         Task {
             do { try await показать() }
             catch {
+                if Self.проверка {
+                    FileHandle.standardError.write(Data("FUMA:WINDOW:ERROR \(error)\n".utf8))
+                    exit(1)
+                }
                 NSAlert(error: error).runModal()
                 NSApp.terminate(nil)
             }
@@ -129,8 +144,13 @@ final class ВидеоFUMOS: NSObject, NSApplicationDelegate, NSWindowDelegate {
         let конвейер = try await КомпозицияMetal.создать(gpu)
         let пути = [импорт.path, каталог.appendingPathComponent("guest.mp4").path,
                     каталог.appendingPathComponent("video.raw").path]
-        let поддержка = try FileManager.default.url(for: .applicationSupportDirectory, in: .userDomainMask,
+        let поддержка = Self.проверка
+            ? Bundle.main.bundleURL.deletingLastPathComponent().appendingPathComponent("данные")
+            : try FileManager.default.url(for: .applicationSupportDirectory, in: .userDomainMask,
                                                      appropriateFor: nil, create: true)
+        if Self.проверка {
+            try FileManager.default.createDirectory(at: поддержка, withIntermediateDirectories: true)
+        }
         let диск = try ОчередьВвода.дискОкна(Bundle.main.bundleURL.deletingLastPathComponent(),
                                            ресурсы: Bundle.main.bundleURL.appendingPathComponent("Contents"),
                                            хранилище: поддержка.appendingPathComponent("org.fum-lab.fuma.vz.video"))
@@ -201,6 +221,12 @@ final class ВидеоFUMOS: NSObject, NSApplicationDelegate, NSWindowDelegate {
                 if проба { self?.основа = (данные, маска, ответ != nil) }
                 команда.present(полотно)
                 команда.commit()
+                if Self.проверка, self?.кадрПроверен == false {
+                    NSLog("FUMA:WINDOW:FRAME")
+                    команда.waitUntilCompleted()
+                    guard команда.status == .completed else { exit(1) }
+                    self?.кадрПроверен = true
+                }
                 // На главном потоке снимаем прежний сигнал до проверки очереди.
                 while сигнал.wait(timeout: .now()) == .success {}
                 return .срок(вид.такт.ожидание(ввод: !вид.события.пуста || вид.завершение))
@@ -260,15 +286,24 @@ final class ВидеоFUMOS: NSObject, NSApplicationDelegate, NSWindowDelegate {
         новое.center()
         вид.обновитьРазмер()
         try await гость.start()
-        новое.makeKeyAndOrderFront(nil)
-        NSApp.activate()
+        if !Self.проверка {
+            новое.makeKeyAndOrderFront(nil)
+            NSApp.activate()
+        }
         #if FUMA_APP_CYCLE
         Task {
             do {
-                let каталог = URL.applicationSupportDirectory.appendingPathComponent("FUMA/ЦиклВыпуска")
+                let каталог = поддержка.appendingPathComponent("FUMA/ЦиклВыпуска")
                 try await ЦиклВыпуска.шаг(каталог: каталог)
+                if Self.проверка {
+                    NSLog("FUMA:WINDOW:CYCLE")
+                    while !кадрПроверен { try await Task.sleep(for: .milliseconds(10)) }
+                    // Событие выхода должно прийти вне текущей задачи главной очереди.
+                    RunLoop.main.perform { MainActor.assumeIsolated { NSApp.terminate(nil) } }
+                }
             } catch {
                 NSLog("FUMA: ошибка цикла выпуска %@", String(describing: error))
+                if Self.проверка { exit(1) }
             }
         }
         #endif
@@ -286,6 +321,7 @@ final class ВидеоFUMOS: NSObject, NSApplicationDelegate, NSWindowDelegate {
     func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {
         guard let лист = окно?.contentView as? Лист else { return .terminateNow }
         func спросить() -> Bool {
+            if Self.проверка { return false }
             let предупреждение = NSAlert()
             предупреждение.messageText = "FUMOS не подтвердила завершение работы"
             предупреждение.informativeText = "При выходе часть набранного текста может потеряться."
@@ -296,11 +332,17 @@ final class ВидеоFUMOS: NSObject, NSApplicationDelegate, NSWindowDelegate {
         guard let машина else {
             return лист.события.пуста || спросить() ? .terminateNow : .terminateCancel
         }
+        if Self.проверка { NSLog("FUMA:WINDOW:TERMINATE") }
         лист.завершение = true
         лист.пробуждение.signal()
         Task {
+            if Self.проверка { NSLog("FUMA:WINDOW:WAIT") }
             let выход = await ЗавершениеГостя.разрешить(машина,
                 сохранено: { лист.события.пуста && !лист.события.сбой }, спросить: спросить)
+            if Self.проверка {
+                guard выход, машина.state == .stopped else { exit(1) }
+                print("FUMA:WINDOW:METAL:CYCLE:STOP")
+            }
             if !выход {
                 лист.завершение = false
                 окно?.title = "FUMA — сохранение не подтверждено"

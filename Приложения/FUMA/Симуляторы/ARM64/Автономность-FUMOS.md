@@ -253,9 +253,10 @@
 - [x] [Передавать квитанцию SUB7 в выделенный каталог FUM по решению FUMA](../../../../Журнал/sohranyatj-adresnoye-prostranstvo-fumos-na-ssd-20261214/отчёт.md#приём-квитанции-в-каталоге-fum).
 - [x] [Создавать коммит квитанции SUB7 через libgit2 в выделенной Git-базе и возобновлять доставку](../../../../Журнал/sohranyatj-adresnoye-prostranstvo-fumos-na-ssd-20261214/отчёт.md#коммит-квитанции).
 - [x] [Создавать постоянную локальную базу квитанций SUB7 без настройки окружения](../../../../Журнал/sohranyatj-adresnoye-prostranstvo-fumos-na-ssd-20261214/отчёт.md#локальный-приёмник-по-умолчанию).
+- [x] [Проверить два запуска скрытого окна с Metal, Apple VM и локальной Git-квитанцией](../../../../Журнал/sohranyatj-adresnoye-prostranstvo-fumos-na-ssd-20261214/отчёт.md#скрытое-окно).
 - [ ] Использовать внутренний цикл в основной FUMA.app с сохранением Git-памяти FUM.
 
 <!-- FUM-MD-RECENCY:BEGIN -->
-<!-- last-content-edit: 2026-12-16 12:51:04 MSK -->
-<!-- content-sha256: sha256:8652ba325e4e847cfee6f88182137328ef3d2766b9b2dc527770c912ba50b0fd -->
+<!-- last-content-edit: 2026-12-16 12:58:14 MSK -->
+<!-- content-sha256: sha256:8e16993300a514c705a11fb2c92de16302598961fe050dcc3c9ab6419c99c48f -->
 <!-- FUM-MD-RECENCY:END -->

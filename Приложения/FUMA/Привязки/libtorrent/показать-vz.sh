@@ -697,6 +697,33 @@ if [[ -n ${FUMA_CYCLE_DIR:-} ]]; then
     reject_receipt "$stage/цикл" "$stage/версии"
     bash "$verify_cycle" "$stage/цикл" "$cycle" "$resources/Цикл.sha256" > "$stage/цикл.sha256"
     cmp "$stage/цикл.sha256" "$stage/цикл/принято.sha256"
+    if [[ ${FUMA_CHECK_WINDOW:-0} == 1 ]]; then
+        window_dir="$stage/окно"
+        mkdir "$window_dir"
+        window_app="$window_dir/Проба.app"
+        cp -R "$app" "$window_app"
+        info="$window_app/Contents/Info.plist"
+        plutil -replace CFBundleIdentifier -string org.fum-lab.fuma.vz.window-test "$info"
+        plutil -insert LSUIElement -bool YES "$info"
+        if plutil -extract FUMACodexExecutable raw "$info" >/dev/null 2>&1; then
+            plutil -remove FUMACodexExecutable "$info"
+            plutil -remove FUMACodexVersion "$info"
+        fi
+        codesign --force --sign - --entitlements "$arm/../vz.plist" "$window_app"
+        codesign --verify --strict "$window_app"
+        state="$window_dir/данные/FUMA/ЦиклВыпуска"
+        for step in 1 2; do
+            "$window_app/Contents/MacOS/FUMA" --проверить-окно > "$window_dir/$step.log"
+            grep -qx 'FUMA:WINDOW:METAL:CYCLE:STOP' "$window_dir/$step.log"
+            if [[ $step == 1 ]]; then
+                cmp "$state/цикл.raw" "$cycle/meter-six.raw"
+                [[ ! -e "$state/квитанции.git" ]]
+            fi
+        done
+        cmp "$state/цикл.raw" "$cycle/next-reference.raw"
+        git -C "$state/квитанции.git" cat-file blob "${receipt_ref}:cycle.sha256" | cmp - "$resources/Цикл.sha256"
+        test -s "$window_dir/данные/org.fum-lab.fuma.vz.video/live.fumdisk"
+    fi
 fi
 if [[ ${FUMA_CHECK_SNAPSHOTS:-0} == 1 ]]; then
     if [[ -n ${FUMA_CYCLE_DIR:-} ]]; then
