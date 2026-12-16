@@ -401,7 +401,7 @@ case ${FUMA_APP_CYCLE-1} in
     1)
         if [[ -z ${FUMA_CYCLE_DIR:-} ]]; then
             mkdir "$stage/подготовка"
-            bash "$arm/проверить-цикл-выпуска.sh" "$stage/подготовка" >&2
+            FUMA_METRICS_STAGE="$stage" bash "$arm/проверить-цикл-выпуска.sh" "$stage/подготовка" >&2
             sets=("$stage/подготовка"/cycle.????????)
             [[ ${#sets[@]} == 1 ]] || { echo 'Неоднозначный каталог цикла' >&2; exit 1; }
             FUMA_CYCLE_DIR=${sets[0]}

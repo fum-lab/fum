@@ -13,9 +13,9 @@ struct SheetFontAtlas {
     static func main() throws {
         let arguments = CommandLine.arguments
         guard arguments.count == 3 || arguments.count == 4 else { throw AtlasError.usage }
-        if arguments.count == 4 && arguments[1] == "--сверить" {
-            struct Metric: Decodable { let ширина: Int; let номер: Int }
-            struct Input: Decodable { let номера: [Int] }
+        if arguments.count == 4 && ["--сверить", "--порции"].contains(arguments[1]) {
+            struct Metric: Decodable { let ширина: Int; let номер: Int; let пШ: Int; let пВ: Int }
+            struct Input: Decodable { let номера: [Int]; let байты: [UInt8] }
             let decoder = JSONDecoder()
             let url = URL(fileURLWithPath: arguments[3])
             let input = try decoder.decode(Input.self, from: Data(contentsOf: url))
@@ -25,6 +25,23 @@ struct SheetFontAtlas {
                   rows.map(\.ширина) == widths, widths[0x69 - 0x20] < widths[0x57 - 0x20] else {
                 FileHandle.standardError.write(Data("Расхождение метрик FUMA и CoreText\n".utf8))
                 exit(1)
+            }
+            if arguments[1] == "--порции" {
+                guard input.байты.count >= 2 else { throw AtlasError.font }
+                for start in stride(from: 0, to: rows.count, by: 8) {
+                    let chunk = rows[start..<min(start + 8, rows.count)]
+                    var bytes = [UInt8]()
+                    for row in chunk {
+                        for offset in [row.пШ, row.пВ] {
+                            guard offset >= 0, offset < input.байты.count - 1 else { throw AtlasError.font }
+                            bytes += input.байты[offset...offset + 1]
+                        }
+                    }
+                    let payload: [String: Any] = ["число": chunk.count, "полных": chunk.count,
+                        "номера": Array(0..<chunk.count), "байты": bytes]
+                    let data = try JSONSerialization.data(withJSONObject: payload, options: .sortedKeys)
+                    print(String(decoding: data, as: UTF8.self))
+                }
             }
             return
         }
