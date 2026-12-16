@@ -24,8 +24,8 @@ single() {
     block "$1" "$2" > "$work/single"
     truncate -s 4096 "$work/single"
     cp "$work/single" "$work/control"
-    printf '\001\0\0\0\0\0\0\0%s' "$3" | dd of="$work/control" bs=1 seek=1024 conv=notrunc 2>/dev/null
-    run "$work/single" separate
+    printf "\\$(printf '%03o' "${#3}")\0\0\0\0\0\0\0%s" "$3" | dd of="$work/control" bs=1 seek=1024 conv=notrunc 2>/dev/null
+    run "$work/single" "${4:-separate}"
     cmp "$work/single" "$work/control"
 }
 
@@ -44,6 +44,15 @@ for spec in '1,2 1 0 11' '1,2 0 0 10' '3,3 2 1 21' '3,3 2 0 20' '1,1 0 0 00'; do
     code=$(dd if="$work/single" bs=1 skip=1032 count=1 2>/dev/null)
     single "$policy" "[0,$code,$expected,$same]" "${result:1:1}"
 done
+if [[ -n ${6:-} ]]; then
+    # Один и тот же образ принимает длину программы с диска при каждом старте.
+    for series in grant budget; do
+        while read -r input && read -r answer <&3; do
+            single "$6" "$input" "$answer" grant
+        done < "$5/$series.inputs" 3< "$5/$series.answers"
+    done
+    awk '$1=="real" {n++; total+=$2} END {if(n!=13)exit 1; printf "grant %d %.2f s\n",n,total}' "$work/grant.time"
+fi
 for mode in paired separate; do
     awk -v mode="$mode" '$1=="real" {n++; total+=$2} END {if(n!=(mode=="paired"?5:10))exit 1; printf "%s %d %.2f s\n",mode,n,total}' "$work/$mode.time"
 done

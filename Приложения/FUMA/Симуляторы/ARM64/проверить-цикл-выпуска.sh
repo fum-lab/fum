@@ -37,6 +37,8 @@ compile_graph() {
 page_rule_file="$repo/fuma/packages/обратная-связь/страницы-программы.fuma"
 page_test_file="$repo/fuma/packages/обратная-связь/проверить-страницы-программы.fuma"
 split_rule_file="$repo/fuma/packages/обратная-связь/разделить-страницы.fuma"
+join_rule_file="$repo/fuma/packages/обратная-связь/связать-заявку-программы.fuma"
+compile_graph page-join "$join_rule_file"
 compile_graph page-split "$split_rule_file"
 compile_graph page-plan "$page_rule_file"
 compile_graph page-test "$page_test_file"
@@ -53,6 +55,18 @@ page_cases() {
     [[ $("$output/page-test/граф" "$page_test_file" граф <<< "[$answers]") == 1 ]] || return 1
     plutil -extract шаги.0.аргументы.граф json -o "$output/pagePlan.fuma" "$page_rule_file"
     plutil -extract шаги.0.аргументы.граф json -o "$output/pageSplit.fuma" "$split_rule_file"
+    printf '[%s,%s]\n' "$(tr -d '\n' < "$output/pagePlan.fuma")" "$(tr -d '\n' < "$output/pageSplit.fuma")" |
+        "$output/page-join/граф" "$join_rule_file" граф > "$output/pageGrant.fuma"
+    wrap_graph pageGrant
+    sed 's/.*/[4,&]/' "$output/page.inputs" > "$output/grant.inputs"
+    "$output/swift-pageGrant/граф" "$output/operator-pageGrant.fuma" < "$output/grant.inputs" > "$output/grant.answers"
+    cmp "$output/split.answers" "$output/grant.answers"
+    # При неизменных 8192 байтах запрос равен трём страницам.
+    printf '%s\n' '[0,8192]' '[3,8192]' '[5,8192]' '[66,8192]' > "$output/budget.inputs"
+    "$output/swift-pageGrant/граф" "$output/operator-pageGrant.fuma" < "$output/budget.inputs" > "$output/budget.answers"
+    cmp "$output/budget.answers" <(printf '0\n0\n2\n63\n')
+    emit_page_cases pageGrant budget
+    emit_page_cases pageGrant grant
     emit_page_cases pagePlan page
     emit_page_cases pageSplit split
 }
@@ -63,7 +77,7 @@ emit_page_cases() {
         [[ $answer =~ ^[0-9]+$ ]] || return 1
         case "$2" in
             page) [[ $input =~ ^[0-9]+$ ]] || return 1 ;;
-            split) [[ $input =~ ^\[4,[0-9]+\]$ ]] || return 1 ;;
+            split|grant|budget) [[ $input =~ ^\[[0-9]+,[0-9]+\]$ ]] || return 1 ;;
             *) return 1 ;;
         esac
         printf '    .quad .L%s\n    .word %d, %d, 0, %d\n    .ascii "%s%s"\n    .balign 8\n' "$1" "$size" "${#input}" "${#answer}" "$input" "$answer"
@@ -178,7 +192,7 @@ if [[ -n ${FUMA_METRICS_STAGE:-} ]]; then (
 ); fi
 # Проверяем графы диска в общем интерпретаторе Apple VM до опытов с записью.
 # Регистрация в дочерней оболочке не изменяет список родителя.
-for disk_graph in reconcile release; do register_cycle_graph "$output/swift-$disk_graph"; done
+for disk_graph in reconcile release pageGrant; do register_cycle_graph "$output/swift-$disk_graph"; done
 (
     cases="$output/disk-cases.S"
     count=0
@@ -210,11 +224,11 @@ for disk_graph in reconcile release; do register_cycle_graph "$output/swift-$dis
             done
         done
         page_cases
-        for name in reconcile release slotMask pagePlan pageSplit; do
+        for name in reconcile release slotMask pagePlan pageSplit pageGrant; do
             printf '.L%s:\n    .incbin "%s/%s.fuma"\n' "$name" "$output" "$name"
         done
     } > "$cases"
-    [[ $count == 50 ]]
+    [[ $count == 63 ]]
     "$llvm_bin/clang" --target=aarch64-none-elf -I "$shared/ARM64" -I "$source_dir" \
         "${guest_args[@]}" -DFUMA_VZ_EVALUATOR_SUITE "-DFUMA_GUEST_COUNT=$count" \
         "-DFUMA_GUEST_CASES=\"$cases\"" -c "$source_dir/загрузка.S" -o "$output/vz-evaluator-boot.o"
@@ -232,7 +246,7 @@ for disk_graph in reconcile release; do register_cycle_graph "$output/swift-$dis
     source "$output/link.sh"
     cp "$image" "$output/пара-графов.Image"
     plutil -extract шаги.0.аргументы.граф json -o "$output/итог.fuma" "$(dirname "$graph")/итог-повтора.fuma"
-    bash "$source_dir/проверить-пару-графов.sh" "$output/vz" "$output/пара-графов.Image" "$output/release.fuma" "$output/итог.fuma" "$output"
+    bash "$source_dir/проверить-пару-графов.sh" "$output/vz" "$output/пара-графов.Image" "$output/release.fuma" "$output/итог.fuma" "$output" "$output/pageGrant.fuma"
 )
 next="$(dirname "$graph")/следующая-сумма.fuma"
 optimizer="$(dirname "$graph")/упростить-поле-транслятора.fuma"
