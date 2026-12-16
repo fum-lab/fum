@@ -146,7 +146,10 @@ compile_decision words допуск-слова-arm64
 "$stage/words/граф" "$stage/words.fuma" ввод < "$graphs/transition.bin" > "$stage/transition.bin"
 "$stage/words/граф" "$stage/words.fuma" холст < "$graphs/canvas/transition.bin" > "$stage/canvas/transition.bin"
 xcrun swiftc -parse-as-library -swift-version 6 -warnings-as-errors -D FUMA_MEDIA_EDITOR "$arm/ПодготовкаШрифта.swift" -o "$stage/font"
-"$stage/font" "$repo/Приложения/FUMA/Операторы/Шрифт/Ресурсы/Canada1500-Regular.ttf" "$stage/font.bin"
+operators="$repo/Прототипы/память-структурирующих-операторов/Sources/FUMStructuringOperatorMemory/Определения" compile_decision metrics метрики-ttf
+"$stage/font" "$repo/Приложения/FUMA/Операторы/Шрифт/Ресурсы/Canada1500-Regular.ttf" "$stage/font.bin" "$stage/metrics.input"
+"$stage/metrics/граф" "$stage/metrics.fuma" граф < "$stage/metrics.input" > "$stage/metrics.json"
+"$stage/font" --сверить "$stage/metrics.json" "$stage/metrics.input"
 cp "$graphs/seed.raw" "$app/Contents/Resources/seed.raw"
 case ${FUMA_MEDIA_CRC:-auto} in
     auto) crc_flag=-DFUMA_MEDIA_CRC_AUTO ;;

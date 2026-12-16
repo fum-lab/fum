@@ -12,7 +12,22 @@ private enum AtlasError: Error {
 struct SheetFontAtlas {
     static func main() throws {
         let arguments = CommandLine.arguments
-        guard arguments.count == 3 else { throw AtlasError.usage }
+        guard arguments.count == 3 || arguments.count == 4 else { throw AtlasError.usage }
+        if arguments.count == 4 && arguments[1] == "--сверить" {
+            struct Metric: Decodable { let ширина: Int; let номер: Int }
+            struct Input: Decodable { let номера: [Int] }
+            let decoder = JSONDecoder()
+            let url = URL(fileURLWithPath: arguments[3])
+            let input = try decoder.decode(Input.self, from: Data(contentsOf: url))
+            let rows = try decoder.decode([Metric].self, from: Data(contentsOf: URL(fileURLWithPath: arguments[2])))
+            let widths = try decoder.decode([Int].self, from: Data(contentsOf: url.appendingPathExtension("widths")))
+            guard rows.count == 191, rows.map(\.номер) == input.номера,
+                  rows.map(\.ширина) == widths, widths[0x69 - 0x20] < widths[0x57 - 0x20] else {
+                FileHandle.standardError.write(Data("Расхождение метрик FUMA и CoreText\n".utf8))
+                exit(1)
+            }
+            return
+        }
         guard let provider = CGDataProvider(url: URL(fileURLWithPath: arguments[1]) as CFURL),
               let graphicsFont = CGFont(provider) else { throw AtlasError.font }
         #if FUMA_MEDIA_EDITOR
@@ -22,6 +37,10 @@ struct SheetFontAtlas {
         #endif
         let characters = Array(0x20...0x7e) + Array(0x400...0x45f)
         var atlas = Data()
+        var ids = [Int]()
+        var widths = [Int]()
+        let units = CTFontGetUnitsPerEm(font)
+        let reference = CTFontCreateWithGraphicsFont(graphicsFont, CGFloat(units), nil, nil)
         for code in characters {
             var character = UniChar(code)
             var glyph: CGGlyph = 0
@@ -30,7 +49,20 @@ struct SheetFontAtlas {
                 character = 0x3f
                 guard CTFontGetGlyphsForCharacters(font, &character, &glyph, 1) else { throw AtlasError.font }
             }
+            if arguments.count == 4 {
+                ids.append(Int(glyph))
+                widths.append(Int(CTFontGetAdvancesForGlyphs(reference, .horizontal, &glyph, nil, 1).rounded()))
+            }
             atlas.append(contentsOf: try raster(glyph, font: font))
+        }
+        if arguments.count == 4 {
+            guard let header = CTFontCopyTable(font, 0x68686561, []) as Data?, header.count >= 36,
+                  let metrics = CTFontCopyTable(font, 0x686d7478, []) as Data? else { throw AtlasError.font }
+            let input: [String: Any] = ["число": CTFontGetGlyphCount(font),
+                "полных": Int(header[34]) * 256 + Int(header[35]), "байты": Array(metrics), "номера": ids]
+            let url = URL(fileURLWithPath: arguments[3])
+            try JSONSerialization.data(withJSONObject: input, options: .sortedKeys).write(to: url)
+            try JSONEncoder().encode(widths).write(to: url.appendingPathExtension("widths"))
         }
         try atlas.write(to: URL(fileURLWithPath: arguments[2]))
     }
