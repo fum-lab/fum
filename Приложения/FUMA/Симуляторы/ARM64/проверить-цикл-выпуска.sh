@@ -1389,6 +1389,7 @@ for expected in начало обрыв-начало обрыв-диск дис�
         printf 'FUMA:CHOICE:031\nFUMA:VZ:PSCI:OFF\n' | cmp - "$output/без-банка.out"
         cmp "$output/до-банка.raw" "$output/без-банка.raw"
         # Один образ принимает разные квоты кадра. BNK5 сохраняет поля BNK2.
+        fusion_slots=(719:9 1088:10)
         frame_pages=$((extension_pages + 2))
         for probe in zero short reserved tail exact spare; do
             quota=$frame_pages
@@ -1418,9 +1419,21 @@ for expected in начало обрыв-начало обрыв-диск дис�
                 cp "$output/квота.raw" "$output/квота-эталон.raw"
                 printf 'FUMA:CHOICE:031\nFUMA:VZ:PSCI:OFF\n' > "$output/квота-эталон.out"
             fi
-            "$output/vz" --проверить-arm64 "$output/автономный.Image" "$output/квота.raw" --запись > "$output/квота.out"
+            "$output/vz" --проверить-arm64 "$output/автономный.Image" "$output/квота.raw" --запись-цикла > "$output/квота.out"
             cmp "$output/квота-эталон.out" "$output/квота.out"
             cmp "$output/квота-эталон.raw" "$output/квота.raw"
+            if [[ $probe == exact ]]; then
+                # Состояние после результата, до слияния. Сохраняем точную квоту BNK5.
+                cp "$output/квота.raw" "$output/до-слияния.raw"
+                for slot in "${fusion_slots[@]}"; do
+                    sector=${slot%%:*}
+                    dd if="$output/auto.raw" of="$output/до-слияния.raw" bs=512 skip="$sector" seek="$sector" count="${slot#*:}" conv=notrunc 2>/dev/null
+                done
+                if cmp -s "$output/до-слияния.raw" "$output/квота.raw"; then exit 1; fi
+                "$output/vz" --проверить-arm64 "$output/автономный.Image" "$output/до-слияния.raw" --запись > "$output/слияние.out"
+                cmp "$output/квота-эталон.out" "$output/слияние.out"
+                cmp "$output/квота-эталон.raw" "$output/до-слияния.raw"
+            fi
         done
         for grant in '' BNK0X BNK10 BNK17 BNK11X BNK221 BNK217 BNK201 BNK216X BNK366 $'BNK366\205' $'BNK366\002X'; do
             cp "$output/auto.raw" "$output/denied.raw"
@@ -1437,7 +1450,7 @@ for expected in начало обрыв-начало обрыв-диск дис�
             for disk in extend extend-reference; do
                 printf 'BNK21%s' "$limit" | dd of="$output/$disk.raw" bs=512 seek=2047 conv=notrunc 2>/dev/null
             done
-            "$output/vz" --проверить-arm64 "$output/защита-кода.Image" "$output/extend.raw" --запись > "$output/extend-$limit.out"
+            "$output/vz" --проверить-arm64 "$output/защита-кода.Image" "$output/extend.raw" --запись-цикла > "$output/extend-$limit.out"
             printf 'FUMA:VZ:PSCI:OFF\n' | cmp - "$output/extend-$limit.out"
             cmp "$output/extend-reference.raw" "$output/extend.raw"
         }
@@ -1452,7 +1465,7 @@ for expected in начало обрыв-начало обрыв-диск дис�
                 child) continuous_slots=(671:9 712:7 728:7 744:3) ;;
                 next) continuous_slots=(687:9) ;;
                 result) continuous_slots=(703:9 1056:10) ;;
-                fusion) continuous_slots=(719:9 1088:10) ;;
+                fusion) continuous_slots=("${fusion_slots[@]}") ;;
                 stable) continuous_slots=() ;;
             esac
             for slot in ${continuous_slots[@]+"${continuous_slots[@]}"}; do
@@ -1494,7 +1507,7 @@ for expected in начало обрыв-начало обрыв-диск дис�
                 write_transform_page "$output/auto.raw" "$output/fusion-seed.page" 1104
             fi
             if [[ "$phase" != restart ]]; then grant_banks "$output/auto.raw" 6; fi
-            "$output/vz" --проверить-arm64 "$output/автономный.Image" "$output/auto.raw" --запись > "$output/auto-$phase.out"
+            "$output/vz" --проверить-arm64 "$output/автономный.Image" "$output/auto.raw" --запись-цикла > "$output/auto-$phase.out"
             printf 'FUMA:VZ:PSCI:OFF\n' | cmp - "$output/auto-$phase.out"
             cmp "$output/granted-reference.raw" "$output/auto.raw"
         done

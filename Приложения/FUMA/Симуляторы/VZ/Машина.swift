@@ -329,7 +329,7 @@ struct Машина {
         }
     }
 
-    @MainActor private static func проверитьARM64(_ путь: String, диск: String?, запись: Bool = false, расширениеИстории: Bool = false, графика: Bool = false, клавиатура: Bool = false, шейдер: String? = nil, vulkan: Bool = false, торрент: Bool = false, видео: [String] = [], vCPU: Int = 1) async throws {
+    @MainActor private static func проверитьARM64(_ путь: String, диск: String?, запись: Bool = false, полныйЦикл: Bool = false, расширениеИстории: Bool = false, графика: Bool = false, клавиатура: Bool = false, шейдер: String? = nil, vulkan: Bool = false, торрент: Bool = false, видео: [String] = [], vCPU: Int = 1) async throws {
         guard путь.hasPrefix("/"), FileManager.default.isReadableFile(atPath: путь)
         else { throw Отказ.аргументы }
         guard VZVirtualMachine.isSupported else { throw Отказ.нетВиртуализации }
@@ -413,7 +413,7 @@ struct Машина {
         let исход = ИсходГостя()
         машина.delegate = исход
         try await машина.start()
-        let срок = ContinuousClock.now.advanced(by: .seconds(торрент ? 75 : 5))
+        let срок = ContinuousClock.now.advanced(by: .seconds(торрент ? 75 : (полныйЦикл ? 15 : 5)))
         while !исход.остановился {
             if let ошибка = исход.ошибка { throw ошибка }
             if ContinuousClock.now >= срок {
@@ -461,8 +461,8 @@ struct Машина {
             return try await проверитьARM64(пути[1], диск: пути.count == 3 ? пути[2] : nil)
         }
         if пути.count == 4, пути[0] == "--проверить-arm64",
-           ["--запись", "--запись-и-графика", "--запись-и-история"].contains(пути[3]) {
-            return try await проверитьARM64(пути[1], диск: пути[2], запись: true, расширениеИстории: пути[3] == "--запись-и-история", графика: пути[3] == "--запись-и-графика")
+           ["--запись", "--запись-цикла", "--запись-и-графика", "--запись-и-история"].contains(пути[3]) {
+            return try await проверитьARM64(пути[1], диск: пути[2], запись: true, полныйЦикл: пути[3] == "--запись-цикла", расширениеИстории: пути[3] == "--запись-и-история", графика: пути[3] == "--запись-и-графика")
         }
         if пути == ["--принять-образ"] { return try принятьОбраз() }
         if пути.count == 2, пути[0] == "--принять-7.3.7",
