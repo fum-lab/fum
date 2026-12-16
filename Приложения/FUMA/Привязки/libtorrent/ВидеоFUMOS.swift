@@ -75,6 +75,21 @@ final class ВидеоFUMOS: NSObject, NSApplicationDelegate, NSWindowDelegate {
             alarm(60)
         }
         #if FUMA_APP_CYCLE
+        if CommandLine.arguments.dropFirst().first == "--повторить-решение" {
+            guard CommandLine.arguments.count == 4, CommandLine.arguments[2].hasPrefix("/") else { exit(2) }
+            Task { @MainActor in
+                do {
+                    let база = URL(fileURLWithPath: CommandLine.arguments[2])
+                    let принято = try await ЦиклВыпуска.общий.повторитьРешение(CommandLine.arguments[3], из: база)
+                    print(принято ? "FUMA:REPLAY:ACCEPT" : "FUMA:REPLAY:REJECT")
+                    exit(0)
+                } catch {
+                    FileHandle.standardError.write(Data("FUMA:REPLAY:ERROR \(error)\n".utf8))
+                    exit(1)
+                }
+            }
+            dispatchMain()
+        }
         if Array(CommandLine.arguments.dropFirst()) == ["--проверить-источник-графа"] {
             Task { @MainActor in
                 do {

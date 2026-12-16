@@ -445,6 +445,23 @@ if [[ -n ${FUMA_CYCLE_DIR:-} ]]; then
         cmp "$stage/цикл/цикл.raw" "$cycle/$expected.raw"
     done
     history_dir="$stage/цикл/память.git"
+    # Повтор из отдельной истории, без ресурсов текущего выпуска.
+    replay_app="$stage/История.app"
+    cp -R "$app" "$replay_app"
+    for item in Цикл.Image Решение.Image Приём.fuma Цикл.raw Цикл.sha256; do
+        rm "$replay_app/Contents/Resources/$item"
+    done
+    codesign --force --sign - --entitlements "$arm/../vz.plist" "$replay_app"
+    codesign --verify --strict "$replay_app"
+    git -C "$history_dir" show-ref > "$stage/refs-before"
+    git -C "$history_dir" for-each-ref --format='%(refname)' refs/fumos/cycle-verdict/v1 > "$stage/verdicts"
+    [[ $(wc -l < "$stage/verdicts") == 3 ]]
+    while read -r verdict; do
+        "$replay_app/Contents/MacOS/FUMA" --повторить-решение "$history_dir" "${verdict##*/}" > "$stage/verdict.out"
+        grep -qx 'FUMA:REPLAY:ACCEPT' "$stage/verdict.out"
+    done < "$stage/verdicts"
+    git -C "$history_dir" show-ref | cmp - "$stage/refs-before"
+    cmp "$stage/цикл/цикл.raw" "$cycle/next-reference.raw"
     # Вершина совпадает с SUB7, но нет двух обязательных предков.
     orphan="$stage/без-предков"
     mkdir "$orphan"
