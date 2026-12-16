@@ -70,11 +70,14 @@ struct SheetFontAtlas {
             guard columns(87) > 18, columns(105) < 10, columns(32) == 0 else { throw AtlasError.font }
             // Эталон наложения для сравнения с будущим растром гостя.
             var row = Data(count: 1600 * 40)
-            var inputs = Data(), answers = Data()
+            var inputs = Data(), answers = Data(), glyphs = Data([0xff])
             let encoder = JSONEncoder()
             for (code, origin) in zip(text, line.позиции) {
                 guard (4...1564).contains(origin) else { throw AtlasError.font }
                 let mask = glyph(code)
+                glyphs.append(UInt8(origin & 255))
+                glyphs.append(UInt8(origin >> 8))
+                glyphs.append(mask)
                 for y in 0..<40 {
                     let p = y * 1600 + origin - 4
                     let pairs = (0..<40).map { [row[p + $0], mask[y * 40 + $0]] }
@@ -91,6 +94,7 @@ struct SheetFontAtlas {
                 }
             }
             let target = URL(fileURLWithPath: arguments[3])
+            try glyphs.write(to: target.appendingPathExtension("glyphs"))
             try inputs.write(to: target.appendingPathExtension("inputs"))
             try answers.write(to: target.appendingPathExtension("answers"))
             try row.write(to: URL(fileURLWithPath: arguments[3]).appendingPathExtension("mask"))

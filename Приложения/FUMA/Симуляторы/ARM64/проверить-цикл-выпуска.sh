@@ -49,6 +49,13 @@ xcrun swiftc ${diagnostic[@]+"${diagnostic[@]}"} -parse-as-library -swift-versio
 codesign --sign - --entitlements "$source_dir/../vz.plist" "$output/vz"
 if [[ -n ${FUMA_METRICS_STAGE:-} ]]; then (
     stage="$FUMA_METRICS_STAGE"
+    # Отдельная линковка проверки сохраняет исходное ядро цикла.
+    parent="$output"
+    output="$parent/mask"
+    mkdir "$output"
+    sed 's|"$shared/ВычислительГостя.swift"|& "$source_dir/ПроверкаМаскиГостя.swift"|' "$parent/core.sh" > "$output/core.sh"
+    source "$output/core.sh"
+    guest_args+=(-Dfuma_guest_evaluate=fuma_guest_mask_test)
     export LC_ALL=C
     "$stage/font" --порции "$stage/metrics.json" "$stage/metrics.input" > "$output/font.inputs"
     "$stage/metrics/граф" "$stage/metrics.fuma" графы < "$output/font.inputs" > "$output/font.answers"
@@ -78,6 +85,16 @@ if [[ -n ${FUMA_METRICS_STAGE:-} ]]; then (
         count=$((count+1))
     done < "$stage/line.answer.inputs" 3< "$stage/blend.answers" >> "$cases"
     [[ $count == 544 ]] || exit 1
+    printf '    .quad .LblendGraph\n    .word %d, %d, 0, 64000\n' "$size" "$(wc -c < "$stage/line.answer.glyphs")" >> "$cases"
+    printf '    .incbin "%s/line.answer.glyphs"\n    .incbin "%s/line.answer.mask"\n    .balign 8\n' "$stage" "$stage" >> "$cases"
+    count=$((count+1))
+    # Две маски в одной позиции. В первом столбце сохраняется 200, во втором появляется 255.
+    {
+        printf '    .quad .LblendGraph\n    .word %d, 3205, 0, 64000\n' "$size"
+        printf '    .byte 255,4,0,200\n    .zero 1599\n    .byte 4,0,8,255\n    .zero 1598\n'
+        printf '    .byte 200,255\n    .zero 63998\n    .balign 8\n'
+    } >> "$cases"
+    count=$((count+1))
     plutil -extract шаги.0.аргументы.граф json -o "$output/line.graph" "$stage/line.fuma"
     {
         printf '    .quad .LlineGraph\n    .word %d, %d, 0, %d\n' "$(wc -c < "$output/line.graph")" \
@@ -91,9 +108,9 @@ if [[ -n ${FUMA_METRICS_STAGE:-} ]]; then (
     "$llvm_bin/clang" --target=aarch64-none-elf -I "$shared/ARM64" -I "$source_dir" \
         "${guest_args[@]}" -DFUMA_VZ_EVALUATOR_SUITE "-DFUMA_GUEST_COUNT=$count" \
         "-DFUMA_GUEST_CASES=\"$cases\"" -c "$source_dir/загрузка.S" -o "$output/vz-evaluator-boot.o"
-    source "$output/link.sh"
-    "$output/vz" --проверить-arm64 "$image" | cmp <(printf 'FUMA:VZ:PSCI:OFF\n') -
-    echo "Apple VM: метрики 191 позиции в 24 порциях, позиции строки и 520 рядов масок"
+    source "$parent/link.sh"
+    "$parent/vz" --проверить-arm64 "$image" | cmp <(printf 'FUMA:VZ:PSCI:OFF\n') -
+    echo "Apple VM: метрики 191 позиции в 24 порциях, позиции строки и 520 рядов масок, полоса 64000 байт"
 ); fi
 # Проверяем графы диска в общем интерпретаторе Apple VM до опытов с записью.
 # Регистрация в дочерней оболочке не изменяет список родителя.
