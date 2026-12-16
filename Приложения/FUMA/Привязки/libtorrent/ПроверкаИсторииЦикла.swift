@@ -21,6 +21,18 @@ enum Машина {
     static func проверить() async throws {
         let аргументы = CommandLine.arguments
         let база = URL(fileURLWithPath: аргументы[1])
+        if аргументы[2] == "decision" {
+            let шаг = try ПамятьЦикла.восстановить(аргументы[3], из: база)
+            let образ = try Data(contentsOf: URL(fileURLWithPath: аргументы[5]))
+            _ = try await ЦиклВыпуска.общий.решение(граф: шаг.граф, память: база, строка: 0,
+                столбец: аргументы.count == 7 ? 1 : 2, до: шаг.до, после: шаг.после, событие: аргументы[3], проверка: образ)
+            return
+        }
+        if аргументы[2] == "verify" {
+            let принято = try await ЦиклВыпуска.общий.повторитьРешение(аргументы[3], из: база)
+            guard принято == (аргументы.count == 5) else { throw ПамятьЦикла.Отказ.история }
+            return
+        }
         if аргументы[2] == "event" {
             func файл(_ i: Int) throws -> Data { try Data(contentsOf: URL(fileURLWithPath: аргументы[i])) }
             let диск = try файл(4)

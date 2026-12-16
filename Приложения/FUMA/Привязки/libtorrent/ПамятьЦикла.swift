@@ -7,6 +7,30 @@ import Foundation
 enum ПамятьЦикла {
     enum Отказ: Error { case библиотека, история, кодОтсутствует }
     static let ветка = "refs/heads/fumos"
+    struct Квитанция: Codable {
+        let событие, исполнитель, ответ: String
+        let строка, столбец: Int
+        let ожидание: UInt8
+    }
+
+    static func решение(_ событие: String, в путь: URL, проверка: Data, ответ: Data,
+                        строка: Int, столбец: Int, ожидание: UInt8) throws -> String {
+        try добавить(проверка, в: путь, раздел: "cycle-verifier/v1")
+        let запись = Квитанция(событие: событие, исполнитель: отпечаток(проверка), ответ: отпечаток(ответ),
+                               строка: строка, столбец: столбец, ожидание: ожидание)
+        let данные = try JSONEncoder().encode(запись)
+        try добавить(данные, в: путь, раздел: "cycle-verdict/v1")
+        return отпечаток(данные)
+    }
+
+    static func решение(_ ключ: String, из путь: URL) throws -> (Квитанция, Data) {
+        let данные = try блокКода(из: путь, раздел: "cycle-verdict/v1", код: ключ)
+        let запись = try JSONDecoder().decode(Квитанция.self, from: данные)
+        guard (0...2).contains(запись.строка), (0...3).contains(запись.столбец),
+              запись.ожидание <= 2, верный(запись.ответ) else { throw Отказ.история }
+        return (запись, try блокКода(из: путь, раздел: "cycle-verifier/v1", код: запись.исполнитель))
+    }
+
     private struct Событие: Codable {
         let номер: UUID
         let до, после, граф, запись: String
@@ -25,7 +49,7 @@ enum ПамятьЦикла {
         return отпечаток(данные)
     }
 
-    static func восстановить(_ ключ: String, из путь: URL) throws -> (вход: Data, код: Data, после: String) {
+    static func восстановить(_ ключ: String, из путь: URL) throws -> (вход: Data, код: Data, после: String, до: String, граф: Data) {
         let данные = try блокКода(из: путь, раздел: "cycle-event/v1", код: ключ)
         let событие = try JSONDecoder().decode(Событие.self, from: данные)
         let вход = try блокКода(из: путь, раздел: "cycle-input/v1", код: событие.до)
@@ -33,7 +57,7 @@ enum ПамятьЦикла {
         let граф = try блокКода(из: путь, раздел: "cycle-graph/v1", код: событие.граф)
         let (_, код) = try выбрать(.повтор(после: событие.после, запись: событие.запись),
                                    из: путь, до: событие.до, граф: граф)
-        return (вход, код, событие.после)
+        return (вход, код, событие.после, событие.до, граф)
     }
 
     private static func разделКода(_ до: String, _ граф: Data) throws -> String {

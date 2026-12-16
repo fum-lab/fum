@@ -5,6 +5,23 @@ import Foundation
 actor ЦиклВыпуска {
     static let общий = ЦиклВыпуска()
     private init() {}
+    func повторитьРешение(_ ключ: String, из память: URL) async throws -> Bool {
+        let (запись, проверка) = try ПамятьЦикла.решение(ключ, из: память)
+        let шаг = try ПамятьЦикла.восстановить(запись.событие, из: память)
+        try await повторить(запись.событие, из: память)
+        let вход = Data("[\(запись.строка + 1),\(запись.столбец)]".utf8)
+        let (код, ответ) = try await вычислить(граф: шаг.граф, вход: вход,
+            каталог: FileManager.default.temporaryDirectory, привязка: шаг.до + шаг.после, проверка: проверка)
+        guard SHA256.hash(data: ответ).map({ String(format: "%02x", $0) }).joined() == запись.ответ
+        else { throw Отказ.результат }
+        return код == запись.ожидание && (код == 1 || (код == 2 && шаг.до == шаг.после))
+    }
+
+    private func проверяющий() throws -> Data {
+        guard let путь = Bundle.main.url(forResource: "Решение", withExtension: "Image") else { throw Отказ.комплект }
+        return try Data(contentsOf: путь)
+    }
+
     // Для проверенного ключа из собственной истории. Диск рабочей ветки не подключается.
     func повторить(_ ключ: String, из память: URL) async throws {
         let шаг = try ПамятьЦикла.восстановить(ключ, из: память)
@@ -66,8 +83,10 @@ actor ЦиклВыпуска {
         }
     }
 
-    private func вычислить(граф: Data, вход: Data, каталог: URL, привязка: String? = nil) async throws -> (UInt8, Data) {
-        guard let образ = Bundle.main.url(forResource: "Решение", withExtension: "Image") else { throw Отказ.комплект }
+    private func вычислить(граф: Data, вход: Data, каталог: URL, привязка: String? = nil, проверка: Data? = nil) async throws -> (UInt8, Data) {
+        let образ = каталог.appendingPathComponent(".проверка-\(UUID().uuidString).Image")
+        try (проверка ?? проверяющий()).write(to: образ, options: .withoutOverwriting)
+        defer { unlink(образ.path) }
         guard !граф.isEmpty, граф.count + вход.count <= 1016 else { throw Отказ.размерГрафа }
         var запрос = Data(count: 4096)
         for (смещение, длина) in [(0, граф.count), (4, вход.count)] {
@@ -93,13 +112,18 @@ actor ЦиклВыпуска {
         return (код, ответ)
     }
 
-    private func решение(граф: Data, каталог: URL, строка: Int, столбец: Int, до: String, после: String) async throws -> UInt8 {
+    func решение(граф: Data, память: URL, строка: Int, столбец: Int, до: String, после: String, событие: String, проверка: Data) async throws -> UInt8 {
+        guard (0...2).contains(строка), (0...3).contains(столбец) else { throw Отказ.результат }
+        let каталог = память.deletingLastPathComponent()
         let вход = Data("[\(строка + 1),\(столбец)]".utf8)
-        let (код, ответ) = try await вычислить(граф: граф, вход: вход, каталог: каталог, привязка: до + после)
+        let (код, ответ) = try await вычислить(граф: граф, вход: вход, каталог: каталог, привязка: до + после, проверка: проверка)
         guard код <= 2 else { throw Отказ.результат }
         let ожидание = приёмДискаГостя[строка * 4 + столбец]
-        try ПамятьЦикла.наблюдать(ответ, в: каталог.appendingPathComponent("память.git"),
+        try ПамятьЦикла.наблюдать(ответ, в: память,
                                   до: до, после: после, ожидание: ожидание)
+        let ключ = try ПамятьЦикла.решение(событие, в: память, проверка: проверка, ответ: ответ,
+            строка: строка, столбец: столбец, ожидание: ожидание)
+        print("FUMA:VERDICT:\(ключ)")
         guard код == ожидание else {
             if Bundle.main.bundleIdentifier == "org.fum-lab.fuma.vz.window-test" {
                 print("FUMA:CHECK:[\(строка + 1),\(столбец),\(код),\(ожидание)]")
@@ -176,7 +200,7 @@ actor ЦиклВыпуска {
             let событие = try ПамятьЦикла.событие(ключКода, в: память, вход: исходные, выход: результат, граф: граф)
             print("FUMA:CYCLE:EVENT:\(событие)")
             let столбец = версии.firstIndex(of: после).map { $0 + 1 } ?? 0
-            let код = try await решение(граф: граф, каталог: каталог, строка: индекс, столбец: столбец, до: до, после: после)
+            let код = try await решение(граф: граф, память: память, строка: индекс, столбец: столбец, до: до, после: после, событие: событие, проверка: проверяющий())
             guard try снимок(диск).0 == исходные, try снимок(проба).0 == результат else { throw Отказ.диск }
             switch код {
             case 1:

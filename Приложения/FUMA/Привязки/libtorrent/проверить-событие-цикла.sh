@@ -35,4 +35,25 @@ for part in cycle-input cycle-graph cycle-event; do
     git -C "$repo" update-ref "$ref" "$oid" ""
 done
 git -C "$repo" show-ref | cmp - "$work/before"
+"$check" "$repo" decision "$first" "$src/vz" "$src/решение-диска.Image" > "$work/decision"
+key=$(sed -n 's/^FUMA:VERDICT://p' "$work/decision")
+[[ ${#key} == 64 ]]
+git -C "$repo" show-ref > "$work/recorded"
+"$check" "$repo" verify "$key" "$src/vz" > "$work/verified"
+git -C "$repo" show-ref | cmp - "$work/recorded"
+for part in cycle-verdict cycle-verifier; do
+    ref=$(git -C "$repo" for-each-ref --format='%(refname)' "refs/fumos/$part/v1")
+    oid=$(git -C "$repo" rev-parse "$ref")
+    git -C "$repo" update-ref -d "$ref" "$oid"
+    status=0
+    "$check" "$repo" verify "$key" "$src/vz" > "$work/absent" || status=$?
+    [[ $status == 42 && ! -s "$work/absent" ]]
+    git -C "$repo" update-ref "$ref" "$oid" ""
+done
+"$check" "$repo" decision "$second" "$src/vz" "$src/решение-диска.Image" veto > "$work/veto"
+veto=$(sed -n 's/^FUMA:VERDICT://p' "$work/veto")
+[[ ${#veto} == 64 && "$veto" != "$key" ]]
+git -C "$repo" show-ref > "$work/recorded"
+"$check" "$repo" verify "$veto" "$src/vz" veto > "$work/refused"
+git -C "$repo" show-ref | cmp - "$work/recorded"
 echo "$work"
