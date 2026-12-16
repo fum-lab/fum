@@ -47,6 +47,36 @@ if (( ${release%%.*} >= 27 )); then diagnostic=(-DFUMA_CYCLE_DIAGNOSTICS); fi
 xcrun swiftc ${diagnostic[@]+"${diagnostic[@]}"} -parse-as-library -swift-version 6 -strict-concurrency=complete -warnings-as-errors \
     "$source_dir/../VZ/Машина.swift" -o "$output/vz"
 codesign --sign - --entitlements "$source_dir/../vz.plist" "$output/vz"
+if [[ -n ${FUMA_METRICS_STAGE:-} ]]; then (
+    stage="$FUMA_METRICS_STAGE"
+    export LC_ALL=C
+    "$stage/font" --порции "$stage/metrics.json" "$stage/metrics.input" > "$output/font.inputs"
+    "$stage/metrics/граф" "$stage/metrics.fuma" графы < "$output/font.inputs" > "$output/font.answers"
+    plutil -extract шаги.0.аргументы.граф json -o "$output/font.graph" "$stage/metrics.fuma"
+    # При перенумерации меняются адреса и индексы, сохраняются ширина и левый вынос.
+    for table in "$stage/metrics.json" "$output/font.answers"; do
+        grep -Eo '"(вынос|ширина)":-?[0-9]+' "$table" > "$output/${table##*/}.values"
+    done
+    [[ $(wc -l < "$output/font.answers.values") -eq 382 ]] || exit 1
+    cmp "$output/metrics.json.values" "$output/font.answers.values"
+    cases="$output/font.S"
+    count=0
+    size=$(wc -c < "$output/font.graph")
+    while IFS= read -r line && IFS= read -r answer <&3; do
+        printf '    .quad .LfontGraph\n    .word %d, %d, 0, %d\n' "$size" "${#line}" "${#answer}"
+        printf '%s%s' "$line" "$answer" > "$output/font.case$count"
+        printf '    .incbin "%s/font.case%d"\n    .balign 8\n' "$output" "$count"
+        count=$((count+1))
+    done < "$output/font.inputs" 3< "$output/font.answers" > "$cases"
+    [[ $count == 24 ]] || exit 1
+    printf '.LfontGraph:\n    .incbin "%s/font.graph"\n' "$output" >> "$cases"
+    "$llvm_bin/clang" --target=aarch64-none-elf -I "$shared/ARM64" -I "$source_dir" \
+        "${guest_args[@]}" -DFUMA_VZ_EVALUATOR_SUITE "-DFUMA_GUEST_COUNT=$count" \
+        "-DFUMA_GUEST_CASES=\"$cases\"" -c "$source_dir/загрузка.S" -o "$output/vz-evaluator-boot.o"
+    source "$output/link.sh"
+    "$output/vz" --проверить-arm64 "$image" | cmp <(printf 'FUMA:VZ:PSCI:OFF\n') -
+    echo "Apple VM: метрики 191 позиции в $count порциях"
+); fi
 # Проверяем графы диска в общем интерпретаторе Apple VM до опытов с записью.
 # Регистрация в дочерней оболочке не изменяет список родителя.
 for disk_graph in reconcile release; do register_cycle_graph "$output/swift-$disk_graph"; done
