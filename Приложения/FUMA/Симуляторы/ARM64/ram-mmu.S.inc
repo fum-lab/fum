@@ -111,7 +111,12 @@
     // Резерв может пересекать границу блока 2 МиБ.
     adrp x4, FUMA_CODE_START
     add x4, x4, :lo12:FUMA_CODE_START
+#ifdef FUMA_AUTO_ADVANCE
+    // Две таблицы L3 покрывают окно в 2 МиБ при любом смещении начала.
+    add x5, x4, #512, lsl #12
+#else
     add x5, x4, #FUMA_CODE_PAGES, lsl #12
+#endif
     sub x5, x5, #1
     eor x6, x5, x4
     lsr x6, x6, #30

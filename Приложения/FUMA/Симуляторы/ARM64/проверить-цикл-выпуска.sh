@@ -1233,8 +1233,9 @@ for expected in начало обрыв-начало обрыв-диск дис�
         grep -B7 '^            bank_code=.*FUMA_PAGE_BANK_CODE' "$vz_profile" > "$output/frame-bank.sh"
         grep -q 'банк-ram-fdt.c' "$output/frame-bank.sh"
         source "$output/frame-bank.sh"
-        advance_flags=("-DFUMA_EXTENSION_RULE=\"$output/extensionPlan.fuma\"" "$bank_code" -DFUMA_AUTO_ADVANCE "-DFUMA_BANK_RULE=\"$output/bank.fuma\"" "${release_flags[@]}")
+        advance_flags=("-DFUMA_PROGRAM_SPLIT=\"$output/pageSplit.fuma\"" "-DFUMA_EXTENSION_RULE=\"$output/extensionPlan.fuma\"" "$bank_code" -DFUMA_AUTO_ADVANCE "-DFUMA_BANK_RULE=\"$output/bank.fuma\"" "${release_flags[@]}")
         build_cycle_image автономный "${advance_flags[@]}"
+        build_cycle_image сдвиг-кадра -DFUMA_TEST_PROGRAM_MAPPING "${advance_flags[@]}"
         build_cycle_image правила-диска -DFUMA_DISK_POLICIES "${advance_flags[@]}"
         build_cycle_image отказ-банка-программы -DFUMA_TEST_PROGRAM_BANK "${advance_flags[@]}"
         build_cycle_image отказ-кадра -DFUMA_TEST_PAGE_BANK "${advance_flags[@]}"
@@ -1391,13 +1392,15 @@ for expected in начало обрыв-начало обрыв-диск дис�
         # Один образ принимает разные квоты кадра. BNK5 сохраняет поля BNK2.
         fusion_slots=(719:9 1088:10)
         frame_pages=$((extension_pages + 2))
-        for probe in zero short reserved tail exact spare; do
+        for probe in zero short reserved tail exact spare disjoint maximum; do
             quota=$frame_pages
             cp "$output/auto.raw" "$output/квота.raw"
             case "$probe" in
                 zero) quota=0 ;;
                 short) quota=$((frame_pages - 1)) ;;
                 spare) quota=$((frame_pages + 1)) ;;
+                disjoint) quota=$((2 * frame_pages)) ;;
+                maximum) quota=4294967295 ;;
             esac
             {
                 printf 'BNK516\000\000'
@@ -1411,7 +1414,7 @@ for expected in начало обрыв-начало обрыв-диск дис�
                     if [[ $probe == tail ]]; then offset=511; fi
                     printf X | dd of="$output/квота.raw" bs=1 seek=$((2047*512 + offset)) conv=notrunc 2>/dev/null ;;
             esac
-            if [[ $probe == exact || $probe == spare ]]; then
+            if [[ $probe == exact || $probe == spare || $probe == disjoint || $probe == maximum ]]; then
                 cp "$output/generate6-reference.raw" "$output/квота-эталон.raw"
                 dd if="$output/квота.raw" of="$output/квота-эталон.raw" bs=512 skip=2047 seek=2047 count=1 conv=notrunc 2>/dev/null
                 printf 'FUMA:VZ:PSCI:OFF\n' > "$output/квота-эталон.out"
@@ -1422,6 +1425,12 @@ for expected in начало обрыв-начало обрыв-диск дис�
             "$output/vz" --проверить-arm64 "$output/автономный.Image" "$output/квота.raw" --запись-цикла > "$output/квота.out"
             cmp "$output/квота-эталон.out" "$output/квота.out"
             cmp "$output/квота-эталон.raw" "$output/квота.raw"
+            if [[ $probe == spare ]]; then
+                # После перезапуска гостя проверяем фактический перевод каждой страницы.
+                "$output/vz" --проверить-arm64 "$output/сдвиг-кадра.Image" "$output/квота.raw" --запись > "$output/сдвиг.out"
+                cmp "$output/квота-эталон.out" "$output/сдвиг.out"
+                cmp "$output/квота-эталон.raw" "$output/квота.raw"
+            fi
             if [[ $probe == exact ]]; then
                 # Состояние после результата, до слияния. Сохраняем точную квоту BNK5.
                 cp "$output/квота.raw" "$output/до-слияния.raw"

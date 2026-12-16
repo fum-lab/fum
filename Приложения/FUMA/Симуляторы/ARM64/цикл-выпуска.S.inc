@@ -106,11 +106,20 @@
     cbnz w10, .LbadBankGrant
     ldr w12, [x9, #8]
 .LquotaChosen:
-    // Проверяем весь физический диапазон до копирования первых двух страниц.
+    // Ограничиваем предложение среды окном двух таблиц L3.
+    mov w9, #(512 - 3 * FUMA_CODE_BANKS)
+    cmp w12, w9
+    csel w12, w12, w9, ls
+    // FDT может лежать внутри окна. Передаём графу только свободный префикс.
+    ldr x9, .LbootFDT
+    subs x9, x9, x22
+    b.lo .LframeLimitReady
+    lsr x9, x9, #12
+    cmp x12, x9
+    csel x12, x12, x9, ls
+.LframeLimitReady:
     mov x1, x22
-    adrp x2, .LgroupSize
-    add x2, x2, :lo12:.LgroupSize
-    add x2, x2, #1
+    add x2, x1, x12, lsl #12
 #ifdef FUMA_TEST_PROGRAM_BANK
     mov x2, x1
 #endif
@@ -118,17 +127,84 @@
     bl .LcheckFrameBank
     ldp x12, x30, [sp], #16
     cmp w0, #0
-    csel w12, w12, wzr, ne
+    b.eq .LbadBankGrant
+    str x12, [sp, #-16]!
     ldr w8, =(.LprogramPayloadEnd - .LprogramFrame)
     adrp x0, .LextensionPlan
     add x0, x0, :lo12:.LextensionPlan
     ldr w1, =(.LextensionPlanEnd - .LextensionPlan)
     bl .LnumericPair
+    ldr x12, [sp], #16
     cbz w0, .LbadBankGrant
     ldr w9, =FUMA_EXTENSION_PAGES
     cmp w0, w9
     b.ne .LbadBankGrant
-    lsl w13, w0, #12
+    ldr x9, .LprogramPA
+    cbnz x9, .LprogramMapped
+    // Граф FUMA выбирает начало кадра. Проверяем соответствие квоте.
+    mov w8, #(2 + FUMA_EXTENSION_PAGES)
+    adrp x0, .LframeSplit
+    add x0, x0, :lo12:.LframeSplit
+    ldr w1, =(.LframeSplitEnd - .LframeSplit)
+    str x12, [sp, #-16]!
+    bl .LnumericPair
+    ldr x12, [sp], #16
+    mov x8, #(2 + FUMA_EXTENSION_PAGES)
+    add x9, x8, w0, uxtw
+    cmp x9, x12
+    b.ne .LbadBankGrant
+    uxtw x0, w0
+    add x9, x22, x0, lsl #12
+    adr x10, .LprogramPA
+    str x9, [x10]
+    // Удаляем тождественные отображения до установки новых, включая пересечения.
+    adrp x10, image_end
+    add x10, x10, :lo12:image_end
+    and x10, x10, #-2097152
+    sub x11, x22, x10
+    adrp x10, .LcodeL3
+    add x10, x10, :lo12:.LcodeL3
+    add x10, x10, x11, lsr #9
+    add x11, x10, x0, lsl #3
+    mov x12, x8
+1:  sub x12, x12, #1
+    str xzr, [x10, x12, lsl #3]
+    str xzr, [x11, x12, lsl #3]
+    cbnz x12, 1b
+    dsb ishst
+    tlbi vmalle1is
+    dsb ish
+    isb
+    orr x9, x9, #0x60000000000000
+    orr x9, x9, #0x700
+    orr x9, x9, #3
+2:  str x9, [x10], #8
+    add x9, x9, #4096
+    subs x8, x8, #1
+    b.ne 2b
+    dsb ishst
+    isb
+.LprogramMapped:
+    ldr w13, =(4096 * FUMA_EXTENSION_PAGES)
+#ifdef FUMA_TEST_PROGRAM_MAPPING
+    // При запасе в одну страницу ожидаем сдвиг всего кадра на 4096 байт.
+    mov x10, x22
+    mov x11, #(2 + FUMA_EXTENSION_PAGES)
+1:  at s1e1r, x10
+    isb
+    mrs x12, par_el1
+    tbnz x12, #0, .LbadBankGrant
+    and x12, x12, #0xfffffffff000
+    add x10, x10, #4096
+    cmp x12, x10
+    b.ne .LbadBankGrant
+    subs x11, x11, #1
+    b.ne 1b
+    at s1e1r, x10
+    isb
+    mrs x12, par_el1
+    tbz x12, #0, .LbadBankGrant
+#endif
     adr x0, .Lsector
     add x0, x0, #4096
 #else
@@ -148,7 +224,12 @@
     mov x11, #2048
     str x11, [x10, #8]
     adr x10, .Ldesc
+#ifdef FUMA_AUTO_ADVANCE
+    ldr x11, .LprogramPA
+    add x11, x11, #8192
+#else
     add x11, x22, #8192
+#endif
     str x11, [x10, #16]
     str w13, [x10, #24]
     add w13, w13, #1
@@ -3449,6 +3530,10 @@
     bl .LreadWindow
     b .LresumeCycle
 .balign 8
+.LframeSplit: .incbin FUMA_PROGRAM_SPLIT
+.LframeSplitEnd:
+.balign 8
+.LprogramPA: .quad 0
 .LbootFDT: .quad 0
 .LcheckFrameBank:
     ldr x0, .LbootFDT
@@ -3463,6 +3548,10 @@
     b.lo .Lfailure
 .LframesDisjoint:
 #ifdef FUMA_TEST_PAGE_BANK
+    adrp x9, .LprogramFrame
+    add x9, x9, :lo12:.LprogramFrame
+    cmp x1, x9
+    b.hs 1f
     adrp x9, image_end
     add x9, x9, :lo12:image_end
     cmp x1, x9
@@ -5294,6 +5383,13 @@
 #endif
 .section .bss.probe, "aw", %nobits
 .balign 4096
+#ifdef FUMA_AUTO_ADVANCE
+#if 3 * FUMA_CODE_BANKS + 2 + FUMA_EXTENSION_PAGES > 512
+#error Program exceeds mapping window
+#endif
+.section .fuma_program, "aw", %nobits
+    .space (3 * FUMA_CODE_BANKS * 4096)
+#endif
 .LprogramFrame:
 .Ltranslator: .space FUMA_TRANSLATOR_SIZE
 .LtranslatorEnd:
@@ -5316,6 +5412,9 @@
 .LprogramPayloadEnd:
     .space (8191 + 4096 * FUMA_EXTENSION_PAGES) - (. - .LprogramFrame)
 .LgroupSize: .space 1
+#ifdef FUMA_AUTO_ADVANCE
+.section .bss.probe, "aw", %nobits
+#endif
 #else
 .Ltranslator:
     .incbin FUMA_CYCLE_GRAPH
