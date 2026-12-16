@@ -294,7 +294,7 @@ final class ВидеоFUMOS: NSObject, NSApplicationDelegate, NSWindowDelegate {
         Task {
             do {
                 let каталог = поддержка.appendingPathComponent("FUMA/ЦиклВыпуска")
-                try await ЦиклВыпуска.шаг(каталог: каталог)
+                try await ЦиклВыпуска.шаг(каталог: каталог, доЗавершения: true)
                 if Self.проверка {
                     NSLog("FUMA:WINDOW:CYCLE")
                     while !кадрПроверен { try await Task.sleep(for: .milliseconds(10)) }

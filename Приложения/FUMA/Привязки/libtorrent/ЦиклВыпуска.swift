@@ -34,11 +34,11 @@ actor ЦиклВыпуска {
         return код
     }
 
-    static func шаг(каталог: URL) async throws {
-        try await общий.выполнить(каталог: каталог)
+    static func шаг(каталог: URL, доЗавершения: Bool = false) async throws {
+        try await общий.выполнить(каталог: каталог, доЗавершения: доЗавершения)
     }
 
-    private func выполнить(каталог: URL) async throws {
+    private func выполнить(каталог: URL, доЗавершения: Bool) async throws {
         dispatchPrecondition(condition: .notOnQueue(.main))
         guard let образ = Bundle.main.url(forResource: "Цикл", withExtension: "Image"),
               let начало = Bundle.main.url(forResource: "Цикл", withExtension: "raw"),
@@ -63,43 +63,53 @@ actor ЦиклВыпуска {
         }
         let отсутствует = !файлы.fileExists(atPath: диск.path)
         let память = каталог.appendingPathComponent("память.git")
-        let (исходные, до) = try снимок(отсутствует ? начало : диск)
+        var (исходные, до) = try снимок(отсутствует ? начало : диск)
         if отсутствует && до != версии[0] { throw Отказ.комплект }
-        guard let индекс = версии.firstIndex(of: до) else { throw Отказ.диск }
+        guard версии.contains(до) else { throw Отказ.диск }
         if try ПамятьЦикла.сохранить(исходные, исполнитель: self, в: память, после: nil, версии: версии,
                                       создатьДиск: отсутствует ? диск : nil) {
             if отсутствует {
-                let восстановлен = try снимок(диск).1
-                guard версии.contains(восстановлен) else { throw Отказ.диск }
-                print("FUMA:CYCLE:RESTORED:\(восстановлен)")
-                return
+                (исходные, до) = try снимок(диск)
+                guard версии.contains(до) else { throw Отказ.диск }
+                print("FUMA:CYCLE:RESTORED:\(до)")
+            } else {
+                print("FUMA:CYCLE:RECOVERED:\(до)")
             }
-            print("FUMA:CYCLE:RECOVERED:\(до)")
-            return
+            if !доЗавершения { return }
         }
-        // Гость получает отдельный файл. Принятый диск остаётся доступным до проверки.
-        let проба = каталог.appendingPathComponent(".гость-\(UUID().uuidString).raw")
-        try файлы.copyItem(at: диск, to: проба)
-        var опубликована = false
-        defer { if !опубликована { unlink(проба.path) } }
-        try await Машина.выполнить(["--проверить-arm64", образ.path, проба.path, "--запись"])
-        let (результат, после) = try снимок(проба)
-        let столбец = версии.firstIndex(of: после).map { $0 + 1 } ?? 0
-        let код = try await решение(каталог: каталог, строка: индекс, столбец: столбец, до: до, после: после)
-        guard try снимок(диск).0 == исходные, try снимок(проба).0 == результат else { throw Отказ.диск }
-        switch код {
-        case 1:
-            let файл = try FileHandle(forWritingTo: проба)
-            try файл.synchronize()
-            try файл.close()
-            guard rename(проба.path, диск.path) == 0 else { throw Отказ.диск }
-            опубликована = true
-        case 2:
-            guard результат == исходные else { throw Отказ.результат }
-        default:
-            throw Отказ.результат
+        var посещены = Set<Int>()
+        while let индекс = версии.firstIndex(of: до) {
+            // Диагональ графа «принять-диск-гостя» отмечает устойчивую версию.
+            if доЗавершения && приёмДискаГостя[индекс * 4 + индекс + 1] == 2 { return }
+            guard посещены.insert(индекс).inserted else { throw Отказ.результат }
+            try Task.checkCancellation()
+            // Гость получает отдельный файл. Принятый диск остаётся доступным до проверки.
+            let проба = каталог.appendingPathComponent(".гость-\(UUID().uuidString).raw")
+            try файлы.copyItem(at: диск, to: проба)
+            var опубликована = false
+            defer { if !опубликована { unlink(проба.path) } }
+            try await Машина.выполнить(["--проверить-arm64", образ.path, проба.path, "--запись"])
+            let (результат, после) = try снимок(проба)
+            let столбец = версии.firstIndex(of: после).map { $0 + 1 } ?? 0
+            let код = try await решение(каталог: каталог, строка: индекс, столбец: столбец, до: до, после: после)
+            guard try снимок(диск).0 == исходные, try снимок(проба).0 == результат else { throw Отказ.диск }
+            switch код {
+            case 1:
+                let файл = try FileHandle(forWritingTo: проба)
+                try файл.synchronize()
+                try файл.close()
+                guard rename(проба.path, диск.path) == 0 else { throw Отказ.диск }
+                опубликована = true
+            case 2:
+                guard результат == исходные else { throw Отказ.результат }
+            default:
+                throw Отказ.результат
+            }
+            _ = try ПамятьЦикла.сохранить(результат, исполнитель: self, в: память, после: исходные, версии: версии)
+            print("FUMA:CYCLE:\(до):\(после)")
+            if !доЗавершения { return }
+            (исходные, до) = (результат, после)
         }
-        _ = try ПамятьЦикла.сохранить(результат, исполнитель: self, в: память, после: исходные, версии: версии)
-        print("FUMA:CYCLE:\(до):\(после)")
+        throw Отказ.результат
     }
 }

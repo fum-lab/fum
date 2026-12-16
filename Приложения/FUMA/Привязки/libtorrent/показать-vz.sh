@@ -715,11 +715,29 @@ if [[ -n ${FUMA_CYCLE_DIR:-} ]]; then
         for step in 1 2; do
             "$window_app/Contents/MacOS/FUMA" --проверить-окно > "$window_dir/$step.log"
             grep -qx 'FUMA:WINDOW:METAL:CYCLE:STOP' "$window_dir/$step.log"
+            cmp "$state/цикл.raw" "$cycle/next-reference.raw"
+            [[ $(git -C "$state/память.git" rev-list --count HEAD) == 3 ]]
             if [[ $step == 1 ]]; then
-                cmp "$state/цикл.raw" "$cycle/meter-six.raw"
-                [[ ! -e "$state/квитанции.git" ]]
+                [[ $(grep -c '^FUMA:CYCLE:' "$window_dir/1.log") == 2 ]]
+                git -C "$state/память.git" cat-file blob HEAD~1:cycle.raw | cmp - "$cycle/meter-six.raw"
+                git -C "$state/квитанции.git" cat-file blob "${receipt_ref}:cycle.sha256" | cmp - "$resources/Цикл.sha256"
+                first_tip=$(git -C "$state/память.git" rev-parse HEAD)
+            else
+                if grep -Eq '^FUMA:(CYCLE|VZ):' "$window_dir/2.log"; then exit 1; fi
+                [[ $(git -C "$state/память.git" rev-parse HEAD) == "$first_tip" ]]
             fi
         done
+        # Перезапуск после утраты диска на SUB6. Должен исполниться только переход к SUB7.
+        mv "$state" "$window_dir/завершённый"
+        mkdir "$state"
+        partial=$(git -C "$window_dir/завершённый/память.git" rev-parse HEAD~1)
+        git -C "$state" init --bare -q --initial-branch=fumos память.git
+        git -C "$state/память.git" fetch -q --no-tags --no-write-fetch-head "$window_dir/завершённый/память.git" "${partial}:refs/heads/fumos"
+        "$window_app/Contents/MacOS/FUMA" --проверить-окно > "$window_dir/3.log"
+        grep -qx 'FUMA:WINDOW:METAL:CYCLE:STOP' "$window_dir/3.log"
+        grep -q '^FUMA:CYCLE:RESTORED:' "$window_dir/3.log"
+        [[ $(grep -c '^FUMA:CYCLE:' "$window_dir/3.log") == 2 ]]
+        [[ $(git -C "$state/память.git" rev-parse HEAD~1) == "$partial" ]]
         cmp "$state/цикл.raw" "$cycle/next-reference.raw"
         git -C "$state/квитанции.git" cat-file blob "${receipt_ref}:cycle.sha256" | cmp - "$resources/Цикл.sha256"
         test -s "$window_dir/данные/org.fum-lab.fuma.vz.video/live.fumdisk"
