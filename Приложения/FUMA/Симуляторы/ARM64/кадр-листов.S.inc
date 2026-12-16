@@ -337,12 +337,8 @@
     b.ne .LcoverageRow
     ret
 .LcoverageCaret:
-    mov w7, #65535
-.LcoverageLine:
-    strh w7, [x0]
-    add x0, x0, x2
-    subs w9, w9, #1
-    b.ne .LcoverageLine
+    // x0 — адрес с байтовым выравниванием, x2 — шаг, w9 — положительная высота.
+    .include FUMA_MEDIA_CARET
 .LcoverageDone:
     ret
 #endif

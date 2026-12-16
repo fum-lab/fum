@@ -216,7 +216,15 @@ if [[ ${FUMA_GUEST_TIMING:-0} == 1 ]]; then
     "$stage/flush/граф" "$stage/flush.fuma" < "$stage/flush.inputs" > "$stage/flush.values"
     printf '0\n1\n0\n1\n1\n1\n' | cmp - "$stage/flush.values"
 fi
-assemble_editor_graphemes media "$stage" "$crc_flag" "$timing_flag" -DFUMA_MEDIA_EDITOR "-DFUMA_MEDIA_ADMISSION=\"$stage/admission.inc\"" "-DFUMA_MEDIA_TABLE=\"$stage/frames.inc\"" "-DFUMA_EDITOR_MP4=\"$video\"" \
+compile_decision caret вывести-полосу-arm64
+# Независимый эталон A64: mov w7,255; strb +0,+1; add; subs; b.ne.
+"$stage/caret/граф" "$stage/caret.fuma" граф <<< '[255,2]' > "$stage/caret.words"
+cmp "$stage/caret.words" <(printf '[1384128487,956301319,956302343,2332164096,1895826729,1426063233]')
+printf '%s\n' '[-1,2]' '[256,2]' '[255,1]' '[255,3]' |
+    "$stage/caret/граф" "$stage/caret.fuma" отказ-диапазона |
+    cmp - <(printf 'диапазон-JSON\n%.0s' 1 2 3 4)
+tr -d '[]' < "$stage/caret.words" | tr ',' '\n' | awk '{print ".inst " $1}' > "$stage/caret.inc"
+assemble_editor_graphemes media "$stage" "-DFUMA_MEDIA_CARET=\"$stage/caret.inc\"" "$crc_flag" "$timing_flag" -DFUMA_MEDIA_EDITOR "-DFUMA_MEDIA_ADMISSION=\"$stage/admission.inc\"" "-DFUMA_MEDIA_TABLE=\"$stage/frames.inc\"" "-DFUMA_EDITOR_MP4=\"$video\"" \
     -DFUMA_VZ -DFUMA_VZ_PCI -DFUMA_EXPECTED_PCI=0x1042 -DFUMA_VZ_BLOCK -DFUMA_A64_INPUT_LF \
     -DFUMA_EXPECTED=11 -DFUMA_VZ_WRITE -DFUMA_A64_SHEET_JOURNAL -DFUMA_A64_HID_JOURNAL \
     -DFUMA_A64_HID_CHORD_JOURNAL -DFUMA_A64_SHEET_CHORD -DFUMA_A64_MIXED_JOURNAL \
@@ -999,6 +1007,7 @@ if [[ ${FUMA_CHECK_SNAPSHOTS:-0} == 1 ]]; then
         -D FUMA_DISK_PROFILE -D FUMA_MEDIA_WINDOW "${contract[@]}" "$table" "$arm/../VZ/Машина.swift" "$dir/КомпозицияMetal.swift" "$dir/ДискРедактора.swift" \
         "$dir/ПроверкаСнимков.swift" -o "$stage/check"
     codesign --sign - --entitlements "$arm/../vz.plist" "$stage/check"
+    "$stage/check" --край-vm "$stage/snapshots" "$app/Contents"
     "$stage/check" "$stage/snapshots" "$app/Contents"
     if [[ ${FUMA_GUEST_TIMING:-0} == 1 ]]; then
         "$stage/flush/граф" "$stage/flush.fuma" < "$stage/snapshots/flush.inputs" > "$stage/flush.actual"

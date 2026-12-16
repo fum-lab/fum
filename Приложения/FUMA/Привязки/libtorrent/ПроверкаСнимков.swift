@@ -2475,7 +2475,46 @@ struct ПроверкаСнимков {
     }
 #endif
 
+    // 72-й знак переносится на новую строку. После Backspace каретка на правом краю.
+    static func проверитьКрай(_ каталог: URL, _ ресурсы: URL) async throws {
+        let диск = каталог.appendingPathComponent("край.fumdisk")
+        try ДискРедактора.создатьЕдиный(диск, основа: Data(contentsOf: ресурсы.appendingPathComponent("Resources/seed.raw")))
+        let носитель = try ДискРедактора(диск, единый: true)
+        var очередь = try ОчередьВвода(диск: диск, единый: true)
+        let настройки = конфигурация(ресурсы, носитель)
+        let имя = каталог.appendingPathComponent("край").path
+        var шаг = 0
+        let устройство = ПробаVirtIO.медиа([ресурсы.appendingPathComponent("MacOS/import").path,
+                                           имя + ".mp4", имя + ".raw"]) { @Sendable _, _, маска, сектор, заголовок, лист, _ in
+            DispatchQueue.main.sync {
+                guard очередь.подтвердитьГостя(сектор, заголовок: заголовок), очередь.пуста,
+                      лист.текст == String(repeating: "X", count: шаг == 73 ? 71 : шаг) else { return nil }
+                defer { шаг += 1 }
+                if шаг == 71 || шаг == 73 {
+                    guard маска.count == 384000, (40..<80).allSatisfy({ y in
+                        маска[y * 1600 + 1595] == 255 && маска[y * 1600 + 1596] == 255
+                    }) else { return nil }
+                }
+                if шаг == 73 { return Data(count: 512) }
+                var запись = Data(count: 16)
+                запись[0] = шаг == 72 ? 5 : 2
+                запись[8] = шаг == 72 ? 42 : 88
+                guard очередь.добавить(запись) else { return nil }
+                return очередь.передатьСтраницу()
+            }
+        }
+        defer { withExtendedLifetime((устройство, носитель)) {} }
+        настройки.customVirtioDevices = [устройство.подключить()]
+        try await дождатьсяОстановки(настройки)
+        guard шаг == 74 else { throw Сбой.повтор }
+        print("Проверены 72 знака, Backspace и оба столбца каретки у края")
+    }
+
     static func проверить() async throws {
+        if CommandLine.arguments.count == 4 && CommandLine.arguments[1] == "--край-vm" {
+            try await проверитьКрай(URL(fileURLWithPath: CommandLine.arguments[2]), URL(fileURLWithPath: CommandLine.arguments[3]))
+            return
+        }
         #if FUMA_APP_CYCLE
         if CommandLine.arguments.count == 4 && CommandLine.arguments[1] == "--замер-цикла" {
             if ProcessInfo.processInfo.environment["FUMA_PREVIEW"] == "1" {
