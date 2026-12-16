@@ -878,10 +878,23 @@ if [[ -n ${FUMA_CYCLE_DIR:-} ]]; then
         store_git="$cut/память.git"
         oid=$(git -C "$store_git" rev-parse "$graph_ref")
         git -C "$store_git" update-ref -d "$graph_ref" "$oid"
+        veto="$fault_dir/ОтказИсточника.app"
+        cp -R "$replay" "$veto"
+        source_path="$veto/Contents/Resources/Источник.fuma"
+        plutil -replace результат -integer 1 "$source_path"
+        plutil -convert json "$source_path"
+        codesign --force --sign - --entitlements "$arm/../vz.plist" "$veto"
+        if "$veto/Contents/MacOS/FUMA" --проверить-цикл "$cut" > "$cut/veto.out" 2> "$cut/veto.err"; then exit 1; fi
+        grep -qx 'FUMA:CYCLE:ERROR результат' "$cut/veto.err"
+        [[ $(grep -c '^FUMA:VZ:PSCI:OFF' "$cut/veto.out") == 1 ]]
+        if git -C "$store_git" show-ref --verify --quiet "$graph_ref"; then exit 1; fi
+        [[ $(git -C "$store_git" rev-parse HEAD) == "$final_tip" ]]
         mv "$cut/цикл.raw" "$cut/исходный.raw"
         "$replay/Contents/MacOS/FUMA" --проверить-цикл "$cut" > "$cut/log"
         grep -Fxq "FUMA:CYCLE:RESTORED:$final_hash" "$cut/log"
-        if grep -q '^FUMA:VZ:' "$cut/log"; then exit 1; fi
+        [[ $(grep -c '^FUMA:VZ:PSCI:OFF' "$cut/log") == 1 ]]
+        grep -Fxq "FUMA:SOURCE:RESTORE:$final_hash:$graph_hash" "$cut/log"
+        [[ $(grep -c '^FUMA:CYCLE:' "$cut/log") == 1 ]]
         cmp "$cut/цикл.raw" "$cycle/next-reference.raw"
         [[ $(git -C "$store_git" rev-parse HEAD) == "$final_tip" ]]
         [[ $(git -C "$store_git" rev-parse --verify "$graph_ref") == "$oid" ]]

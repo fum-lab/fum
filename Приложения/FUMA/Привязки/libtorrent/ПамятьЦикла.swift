@@ -43,7 +43,12 @@ enum ПамятьЦикла {
         }
     }
 
-    static func граф(из путь: URL, диск: String, хеш: String, начальный: Data? = nil) throws -> Data {
+    enum ПоискГрафа {
+        case готов(Data)
+        case проверка(Data, Int, Int)
+    }
+
+    static func граф(из путь: URL, диск: String, хеш: String, начальный: Data? = nil) throws -> ПоискГрафа {
         guard хеш.utf8.count == 64, хеш.utf8.allSatisfy({ (48...57).contains($0) || (97...102).contains($0) }),
               try путь.resourceValues(forKeys: [.isSymbolicLinkKey]).isSymbolicLink != true,
               git_libgit2_init() > 0 else { throw Отказ.история }
@@ -73,15 +78,15 @@ enum ПамятьЦикла {
             let состояние = данные.map { байты in
                 SHA256.hash(data: байты).map { String(format: "%02x", $0) }.joined() == хеш ? 1 : 2
             } ?? 0
+            if раздел == "prepared", состояние == 1, let данные {
+                return .проверка(данные, номер, состояние)
+            }
             let действие = источникГрафаПриёма[номер * 3 + состояние]
             switch действие {
             case 3: continue
-            case 1, 2:
+            case 1:
                 guard состояние == 1, let данные else { throw Отказ.история }
-                if действие == 2 {
-                    try добавить(данные, в: путь, раздел: "accepted/\(диск)")
-                }
-                return данные
+                return .готов(данные)
             default: throw Отказ.история
             }
         }

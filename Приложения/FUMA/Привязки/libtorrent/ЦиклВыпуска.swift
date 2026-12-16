@@ -7,15 +7,32 @@ actor ЦиклВыпуска {
     private init() {}
     enum Отказ: Error { case графОтсутствует, размерГрафа, комплект, занят, диск, результат }
 
-    private func загрузитьГраф(память: URL, диск: String) throws -> Data {
+    private func загрузитьГраф(память: URL, диск: String) async throws -> Data {
+        let хеш: String
+        let начальный: Data?
         if let адрес = Bundle.main.url(forResource: "accepted-graph", withExtension: "sha256") {
-            let хеш = try String(contentsOf: адрес, encoding: .utf8)
-            return try ПамятьЦикла.граф(из: память, диск: диск, хеш: хеш)
+            хеш = try String(contentsOf: адрес, encoding: .utf8)
+            начальный = nil
+        } else {
+            guard let путь = Bundle.main.url(forResource: "Приём", withExtension: "fuma") else { throw Отказ.графОтсутствует }
+            let байты = try Data(contentsOf: путь)
+            начальный = байты
+            хеш = SHA256.hash(data: байты).map { String(format: "%02x", $0) }.joined()
         }
-        guard let путь = Bundle.main.url(forResource: "Приём", withExtension: "fuma") else { throw Отказ.графОтсутствует }
-        let начальный = try Data(contentsOf: путь)
-        let хеш = SHA256.hash(data: начальный).map { String(format: "%02x", $0) }.joined()
-        return try ПамятьЦикла.граф(из: память, диск: диск, хеш: хеш, начальный: начальный)
+        let поиск = try ПамятьЦикла.граф(из: память, диск: диск, хеш: хеш, начальный: начальный)
+        switch поиск {
+        case .готов(let граф): return граф
+        case let .проверка(граф, номер, состояние):
+            guard let путь = Bundle.main.url(forResource: "Источник", withExtension: "fuma") else { throw Отказ.комплект }
+            let вход = Data("[\(номер),\(состояние)]".utf8)
+            let (код, _) = try await вычислить(граф: Data(contentsOf: путь), вход: вход,
+                каталог: память.deletingLastPathComponent(), привязка: диск + хеш)
+            guard код == 2, код == источникГрафаПриёма[номер * 3 + состояние] else { throw Отказ.результат }
+            try Task.checkCancellation()
+            try ПамятьЦикла.добавить(граф, в: память, раздел: "accepted/\(диск)")
+            print("FUMA:SOURCE:RESTORE:\(диск):\(хеш)")
+            return граф
+        }
     }
 
     func проверитьИсточник() async throws {
@@ -114,13 +131,13 @@ actor ЦиклВыпуска {
                 print("FUMA:CYCLE:RECOVERED:\(до)")
             }
             if !доЗавершения {
-                _ = try загрузитьГраф(память: память, диск: до)
+                _ = try await загрузитьГраф(память: память, диск: до)
                 return
             }
         }
         var посещены = Set<Int>()
         while let индекс = версии.firstIndex(of: до) {
-            let граф = try загрузитьГраф(память: память, диск: до)
+            let граф = try await загрузитьГраф(память: память, диск: до)
             // Диагональ графа «принять-диск-гостя» отмечает устойчивую версию.
             if доЗавершения && приёмДискаГостя[индекс * 4 + индекс + 1] == 2 { return }
             guard посещены.insert(индекс).inserted else { throw Отказ.результат }
