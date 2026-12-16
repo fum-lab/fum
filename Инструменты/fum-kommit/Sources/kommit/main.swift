@@ -191,8 +191,35 @@ struct Repozitorij {
         guard !sostav.isEmpty, Set(sostav) == Set(puti.map { Data($0.utf8) }),
               sostav.count == puti.count else { throw Oshibka.sostoyaniye }
         _ = try git("diff-tree", "-r", "--check", baza, derevo)
+        if puti.contains(where: { $0 == путьРеестраТребований || $0.hasPrefix("Требования/") ||
+            $0 == "корень/диспетчер/разбор-требований.md" }) {
+            do { try проверитьТребования(derevo) }
+            catch let ошибка as ПробелТребования { throw ошибка }
+            catch { throw ПробелТребования("не удалось проверить подготовленное дерево (\(error))") }
+        }
         try проверитьДиалоги(derevo, пути: puti)
         return Snimok(vetka: vetka, baza: baza, derevo: derevo, назначение: назначение)
+    }
+
+    func проверитьТребования(_ дерево: String) throws {
+        func данные(_ путь: String) throws -> Data { try git("cat-file", "blob", "\(дерево):\(путь)") }
+        let список = try git("ls-tree", "-z", "\(дерево):Требования")
+        var файлы = [String: String]()
+        for запись in список.split(separator: 0) {
+            guard let строка = String(data: запись, encoding: .utf8), let таб = строка.firstIndex(of: "\t")
+            else { throw Oshibka.sostoyaniye }
+            let имя = String(строка[строка.index(after: таб)...])
+            guard имя.hasSuffix(".md"), имя != "README.md" else { continue }
+            guard строка.hasPrefix("100644 blob "), файлы[имя] == nil,
+                  let объект = строка[..<таб].split(separator: " ").last,
+                  let текст = String(data: try git("cat-file", "blob", String(объект)), encoding: .utf8)
+            else { throw Oshibka.sostoyaniye }
+            файлы[имя] = текст
+        }
+        let начало = try JSONDecoder().decode(Планировщик.self, from: данные("корень/диспетчер/начало.json"))
+        let история = try ИсторияДиспетчера(начало: начало, переходы: данные("корень/диспетчер/переходы.jsonl"))
+        try сверитьТребования(данные(путьРеестраТребований), карточки: файлы,
+                              покрытие: покрытыеТребования(история.снимок.процессы))
     }
 
     func проверитьДиалоги(_ дерево: String, пути: [String]) throws {
@@ -427,6 +454,9 @@ do {
     FileHandle.standardError.write(Data(
         "Обычный kommit запрещён в fum-lab/fum/master. Используйте kommit-s-modelju или коммит-по-метаданным.\n".utf8
     ))
+    exit(1)
+} catch let ошибка as ПробелТребования {
+    FileHandle.standardError.write(Data((ошибка.description + "\n").utf8))
     exit(1)
 } catch let ошибка as Отказ {
     FileHandle.standardError.write(Data((ошибка.rawValue + "\n").utf8))

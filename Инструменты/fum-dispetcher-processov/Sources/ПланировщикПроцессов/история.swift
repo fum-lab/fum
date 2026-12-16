@@ -103,6 +103,23 @@ package struct ИсторияДиспетчера {
                 let данные = try ХранилищеСнимка.прочитатьОграниченно(карта)
                 guard let текст = String(data: данные, encoding: .utf8) else { throw Отказ.недопустимыйФайл }
                 try история.снимок.проверитьОстатки(текст)
+                let корень = каталог.deletingLastPathComponent().deletingLastPathComponent()
+                func прочитать(_ путь: String) throws -> Data {
+                    let адрес = корень.appendingPathComponent(путь)
+                    guard адрес.resolvingSymlinksInPath().path == адрес.path else { throw Отказ.недопустимыйФайл }
+                    let файл = try открыть("../../" + путь, O_RDONLY)
+                    defer { try? файл.close() }
+                    return try ХранилищеСнимка.прочитатьОграниченно(файл)
+                }
+                let имена = try FileManager.default.contentsOfDirectory(atPath: корень.appendingPathComponent("Требования").path)
+                var карточки = [String: String]()
+                for имя in имена where имя.hasSuffix(".md") && имя != "README.md" {
+                    let байты = try прочитать("Требования/" + имя)
+                    guard let текст = String(data: байты, encoding: .utf8) else { throw Отказ.недопустимыйФайл }
+                    карточки[имя] = текст
+                }
+                try сверитьТребования(прочитать(путьРеестраТребований), карточки: карточки,
+                                      покрытие: покрытыеТребования(история.снимок.процессы))
             }
             guard записи.count + переход.count <= ХранилищеСнимка.пределБайтов else {
                 throw Отказ.превышенПредел

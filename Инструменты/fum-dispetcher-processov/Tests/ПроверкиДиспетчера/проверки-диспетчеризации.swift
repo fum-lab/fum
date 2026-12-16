@@ -694,6 +694,12 @@ func готовностьИОдинСлот(политика: Политика) 
     try JSONEncoder().encode(начало).write(to: каталог.appendingPathComponent("начало.json"))
     let журнал = каталог.appendingPathComponent("переходы.jsonl")
     let карта = каталог.appendingPathComponent("разбор-шагов.md")
+    for имя in ["Требования", "Планирование"] {
+        try фс.createDirectory(at: база.appendingPathComponent(имя), withIntermediateDirectories: false)
+    }
+    try Data("<!-- FUM-REQUIREMENT-ID: FUM-REQ-0001 -->".utf8).write(to: база.appendingPathComponent("Требования/✅-пример.md"))
+    let реестр = #"{"schema":"fum.planning.requirements-registry.v9","requirements":[{"id":"FUM-REQ-0001","file":"Требования/✅-пример.md","status":{"code":"verified","symbol":"✅"}}]}"#
+    try Data(реестр.utf8).write(to: база.appendingPathComponent(путьРеестраТребований))
     try Data().write(to: журнал)
     func связать(_ имя: String) throws {
         try Data("| шаг | Частично покрыто | Остаток [цель](\(имя).json) |".utf8).write(to: карта)
@@ -708,4 +714,20 @@ func готовностьИОдинСлот(политика: Политика) 
     _ = try ИсторияДиспетчера.выполнить(каталог.path, запрос: (.создать(блок("b"), []), 1))
     try связать("b")
     _ = try ИсторияДиспетчера.выполнить(каталог.path, запрос: (.отменитьПроцесс("a", "замена"), 2))
+    let после = try Data(contentsOf: журнал)
+    try фс.moveItem(at: база.appendingPathComponent("Требования/✅-пример.md"),
+                    to: база.appendingPathComponent("Требования/🚧-пример.md"))
+    let открыто = реестр.replacingOccurrences(of: "✅", with: "🚧").replacingOccurrences(of: "verified", with: "in_progress")
+    try Data(открыто.utf8).write(to: база.appendingPathComponent(путьРеестраТребований))
+    #expect(throws: ПробелТребования.self) {
+        try ИсторияДиспетчера.выполнить(каталог.path, запрос: (.создать(блок("c"), []), 3))
+    }
+    #expect(try Data(contentsOf: журнал) == после)
+    let цель = БлокУправленияПроцессом(схема: 1, номерПроцесса: "c", ревизия: 1, вид: .задача,
+        цель: "Довести требование", критерийПриёмки: "Проверено", команды: [
+            .init(исполнитель: .агент, инструкция: "Покрытие FUM-REQ-0001 — проверить", программа: nil)])
+    _ = try ИсторияДиспетчера.выполнить(каталог.path, запрос: (.создать(цель, []), 3))
+    #expect(throws: ПробелТребования.self) {
+        try ИсторияДиспетчера.выполнить(каталог.path, запрос: (.отменитьПроцесс("c", "без преемника"), 4))
+    }
 }
