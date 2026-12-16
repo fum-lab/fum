@@ -337,8 +337,10 @@
     b.ne .LcoverageRow
     ret
 .LcoverageCaret:
+fuma_coverage_caret:
     // x0 — адрес с байтовым выравниванием, x2 — шаг, w9 — положительная высота.
     .include FUMA_MEDIA_CARET
+fuma_coverage_caret_end:
 .LcoverageDone:
     ret
 #endif

@@ -232,6 +232,30 @@ assemble_editor_graphemes media "$stage" "-DFUMA_MEDIA_CARET=\"$stage/caret.inc\
     -DFUMA_GPU_CAPSETS=0 -DFUMA_GPU_DISPLAY_WIDTH=640 -DFUMA_GPU_RESOURCE_FORMAT=2 \
     "-DFUMA_A64_SHEET_CODE=\"$scratch/transition.s\"" "-DFUMA_GRAPH_MACHINE=\"$scratch/transition.bin\"" \
     "-DFUMA_A64_CANVAS_MACHINE=\"$scratch/canvas/transition.bin\"" "-DFUMA_A64_SHEET_FONT=\"$scratch/font.bin\""
+# В этом образе _start лежит по адресу 0. Хост Apple Silicon читает слова little-endian.
+caret_offset=$("$llvm/llvm-nm" -n "$stage/media.elf" | awk '
+    $2 == "T" && $3 == "_start" && $1 ~ /^0+$/ { start++ }
+    $2 == "t" && $3 == "fuma_coverage_caret" { begin++; addr=$1 }
+    $2 == "t" && $3 == "fuma_coverage_caret_end" { finish++; last=$1 }
+    END {
+        if (start != 1 || begin != 1 || finish != 1) exit 1
+        print addr, last
+    }')
+read -r first last <<< "$caret_offset"
+offset=$((16#$first))
+(( offset > 0 && offset % 4 == 0 && 16#$last - offset == 24 )) || exit 1
+check_caret() {
+    local actual
+    actual=$(LC_ALL=C od -An -v -tu4 -j "$offset" -N 24 "$1" | awk '
+        { for (i=1; i<=NF; i++) { printf "%s%s", sep, $i; sep="," } }') || return 1
+    [[ "[$actual]" == "$(cat "$stage/caret.words")" ]]
+}
+check_caret "$stage/media.Image" || { echo 'Образ расходится с выпуском полосы FUMA' >&2; exit 1; }
+# Возврат STRH вместо первой STRB должен прервать проверку до запуска ВМ.
+head -c "$((offset+24))" "$stage/media.Image" > "$stage/caret.bad"
+check_caret "$stage/caret.bad" || exit 1
+printf '\007\000\000\171' | dd of="$stage/caret.bad" bs=1 seek="$((offset+4))" conv=notrunc 2>/dev/null
+if check_caret "$stage/caret.bad"; then echo 'Пропущена подмена STRH' >&2; exit 1; fi
 cp "$stage/media.Image" "$app/Contents/Resources/FUMOS.Image"
 if [[ ${FUMA_COMPARE_VIDEO:-0} == 1 ]]; then
     "$stage/import" "$video" "$stage/reference.raw"
