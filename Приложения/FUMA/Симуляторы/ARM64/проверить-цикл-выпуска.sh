@@ -192,7 +192,7 @@ if [[ -n ${FUMA_METRICS_STAGE:-} ]]; then (
 ); fi
 # Проверяем графы диска в общем интерпретаторе Apple VM до опытов с записью.
 # Регистрация в дочерней оболочке не изменяет список родителя.
-for disk_graph in reconcile release pageGrant; do register_cycle_graph "$output/swift-$disk_graph"; done
+for disk_graph in reconcile release pageGrant baseGrant; do register_cycle_graph "$output/swift-$disk_graph"; done
 (
     cases="$output/disk-cases.S"
     count=0
@@ -224,11 +224,22 @@ for disk_graph in reconcile release pageGrant; do register_cycle_graph "$output/
             done
         done
         page_cases
-        for name in reconcile release slotMask pagePlan pageSplit pageGrant; do
+        cp "$(dirname "$graph")/проверить-базу-выпуска.fuma" "$output/baseGrant.fuma"
+        wrap_graph baseGrant
+        size=$(wc -c < "$output/baseGrant.fuma")
+        for input in 0 4096 4294967296 9223372036854775791; do
+            answer=$("$output/swift-baseGrant/граф" "$output/operator-baseGrant.fuma" граф <<< "$input")
+            [[ $answer == "[$((input+8)),[1,2,3,4,5,6,7,8]]" ]]
+            printf '    .quad .LbaseGrant\n    .word %d, %d, 0, %d\n    .ascii "%s%s"\n    .balign 8\n' "$size" "${#input}" "${#answer}" "$input" "$answer"
+            count=$((count+1))
+        done
+        printf '%s\n' -1 9223372036854775792 | "$output/swift-baseGrant/граф" "$output/operator-baseGrant.fuma" отказ-диапазона |
+            cmp - <(printf 'диапазон-JSON\nдиапазон-JSON\n')
+        for name in reconcile release slotMask pagePlan pageSplit pageGrant baseGrant; do
             printf '.L%s:\n    .incbin "%s/%s.fuma"\n' "$name" "$output" "$name"
         done
     } > "$cases"
-    [[ $count == 63 ]]
+    [[ $count == 67 ]]
     "$llvm_bin/clang" --target=aarch64-none-elf -I "$shared/ARM64" -I "$source_dir" \
         "${guest_args[@]}" -DFUMA_VZ_EVALUATOR_SUITE "-DFUMA_GUEST_COUNT=$count" \
         "-DFUMA_GUEST_CASES=\"$cases\"" -c "$source_dir/загрузка.S" -o "$output/vz-evaluator-boot.o"
