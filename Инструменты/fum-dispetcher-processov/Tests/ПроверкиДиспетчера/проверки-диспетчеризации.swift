@@ -683,3 +683,29 @@ func готовностьИОдинСлот(политика: Политика) 
         #expect(throws: (any Error).self) { try состояние.проверитьОхват(текст) }
     }
 }
+
+@Test func потеряПоследнейЗадачиНеМеняетЖурнал() throws {
+    let фс = FileManager.default
+    let база = фс.temporaryDirectory.resolvingSymlinksInPath().appendingPathComponent(UUID().uuidString)
+    let каталог = база.appendingPathComponent("корень/диспетчер")
+    try фс.createDirectory(at: каталог, withIntermediateDirectories: true)
+    defer { try? фс.removeItem(at: база) }
+    let начало = Планировщик(политика: .очередь)
+    try JSONEncoder().encode(начало).write(to: каталог.appendingPathComponent("начало.json"))
+    let журнал = каталог.appendingPathComponent("переходы.jsonl")
+    let карта = каталог.appendingPathComponent("разбор-шагов.md")
+    try Data().write(to: журнал)
+    func связать(_ имя: String) throws {
+        try Data("| шаг | Частично покрыто | Остаток [цель](\(имя).json) |".utf8).write(to: карта)
+    }
+    try связать("a")
+    _ = try ИсторияДиспетчера.выполнить(каталог.path, запрос: (.создать(блок("a"), []), 0))
+    let до = try Data(contentsOf: журнал)
+    #expect(throws: Отказ.потерянОстаток) {
+        try ИсторияДиспетчера.выполнить(каталог.path, запрос: (.отменитьПроцесс("a", "снято"), 1))
+    }
+    #expect(try Data(contentsOf: журнал) == до)
+    _ = try ИсторияДиспетчера.выполнить(каталог.path, запрос: (.создать(блок("b"), []), 1))
+    try связать("b")
+    _ = try ИсторияДиспетчера.выполнить(каталог.path, запрос: (.отменитьПроцесс("a", "замена"), 2))
+}

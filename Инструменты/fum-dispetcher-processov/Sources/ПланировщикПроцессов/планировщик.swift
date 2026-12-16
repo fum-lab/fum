@@ -695,3 +695,25 @@ extension Планировщик {
         }
     }
 }
+
+func проверитьПокрытиеШагов(_ таблица: String, задачи: Set<String>) throws {
+    for строка in таблица.split(whereSeparator: \.isNewline) {
+        let поля = строка.split(separator: "|").map { $0.trimmingCharacters(in: .whitespaces) }
+        guard поля.count >= 2, поля[1].lowercased() == "частично покрыто" else { continue }
+        guard поля.count == 3 else { throw Отказ.потерянОстаток }
+        let ссылки = поля[2].components(separatedBy: "Остаток [").dropFirst()
+        guard !ссылки.isEmpty else { throw Отказ.потерянОстаток }
+        for ссылка in ссылки {
+            guard let начало = ссылка.range(of: "](")?.upperBound,
+                  let конец = ссылка[начало...].range(of: ".json)")?.lowerBound,
+                  задачи.contains(String(ссылка[начало..<конец])) else { throw Отказ.потерянОстаток }
+        }
+    }
+}
+
+extension Планировщик {
+    func проверитьОстатки(_ таблица: String) throws {
+        let живые = процессы.filter { $0.блок.вид == .задача && !$0.терминальный }
+        try проверитьПокрытиеШагов(таблица, задачи: Set(живые.map { $0.блок.номерПроцесса }))
+    }
+}
