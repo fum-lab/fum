@@ -6,7 +6,7 @@ app="$stage/История.app"
 work=$(mktemp -d "$stage/повтор.XXXXXXXX")
 unset FUMA_FUM_INBOX FUMA_FUM_GIT
 codesign --verify --strict "$app"
-for item in Цикл.Image Решение.Image Приём.fuma Цикл.raw Цикл.sha256; do
+for item in Цикл.Image Решение.Image Приём.fuma Источник.fuma Цикл.raw Цикл.sha256; do
     [[ ! -e "$app/Contents/Resources/$item" ]]
 done
 verify_window() {
@@ -27,3 +27,16 @@ verify_window() {
 }
 verify_window "$stage/окно/завершённый" "$stage/окно/1.log" ACCEPT
 verify_window "$stage/регрессия/данные/FUMA/ЦиклВыпуска" "$stage/регрессия/out" REJECT
+for pair in 'veto.out REJECT' 'log ACCEPT'; do
+    cut="$stage/регрессия/разрыв"
+    repo="$cut/память.git"
+    key=$(sed -n 's/^FUMA:SOURCE:EVENT://p' "$cut/${pair% *}")
+    [[ ${#key} == 64 ]]
+    git -C "$repo" show-ref > "$work/source-refs"
+    shasum -a 256 "$cut/цикл.raw" > "$work/source-disk"
+    "$app/Contents/MacOS/FUMA" --повторить-источник "$repo" "$key" > "$work/source-${pair#* }"
+    grep -qx "FUMA:REPLAY:${pair#* }" "$work/source-${pair#* }"
+    [[ $(grep -c '^FUMA:VZ:PSCI:OFF' "$work/source-${pair#* }") == 1 ]]
+    git -C "$repo" show-ref | cmp - "$work/source-refs"
+    shasum -a 256 -c "$work/source-disk"
+done

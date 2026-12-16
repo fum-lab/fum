@@ -7,6 +7,31 @@ import Foundation
 enum ПамятьЦикла {
     enum Отказ: Error { case библиотека, история, кодОтсутствует }
     static let ветка = "refs/heads/fumos"
+    private struct Вычисление: Codable {
+        let номер: UUID
+        let исполнитель, запрос, ответ: String
+        let ожидание: UInt8
+    }
+
+    static func источник(в путь: URL, исполнитель: Data, запрос: Data, ответ: Data, ожидание: UInt8) throws -> String {
+        try добавить(исполнитель, в: путь, раздел: "cycle-verifier/v1")
+        try добавить(запрос, в: путь, раздел: "source-input/v1")
+        let запись = Вычисление(номер: UUID(), исполнитель: отпечаток(исполнитель), запрос: отпечаток(запрос),
+                                 ответ: отпечаток(ответ), ожидание: ожидание)
+        let данные = try JSONEncoder().encode(запись)
+        try добавить(данные, в: путь, раздел: "source-event/v1")
+        return отпечаток(данные)
+    }
+
+    static func источник(_ ключ: String, из путь: URL) throws -> (код: Data, запрос: Data, ответ: String, ожидание: UInt8) {
+        let данные = try блокКода(из: путь, раздел: "source-event/v1", код: ключ)
+        let запись = try JSONDecoder().decode(Вычисление.self, from: данные)
+        let запрос = try блокКода(из: путь, раздел: "source-input/v1", код: запись.запрос)
+        guard запрос.count == 4096, верный(запись.ответ), запись.ожидание <= 3 else { throw Отказ.история }
+        let код = try блокКода(из: путь, раздел: "cycle-verifier/v1", код: запись.исполнитель)
+        return (код, запрос, запись.ответ, запись.ожидание)
+    }
+
     struct Квитанция: Codable {
         let событие, исполнитель, ответ: String
         let строка, столбец: Int

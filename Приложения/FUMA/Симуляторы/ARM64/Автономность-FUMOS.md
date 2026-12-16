@@ -264,9 +264,11 @@
 - [x] [Определять действие при поиске графа оператором FUMA для трёх источников](../../../../Журнал/sohranyatj-adresnoye-prostranstvo-fumos-na-ssd-20261214/отчёт.md#выбор-источника-графа).
 - [x] [Исполнить девять решений выбора источника в Apple VM](../../../../Журнал/sohranyatj-adresnoye-prostranstvo-fumos-na-ssd-20261214/отчёт.md#выбор-источника-в-госте).
 - [x] [Запросить у гостя разрешение на восстановление ссылки графа](../../../../Журнал/sohranyatj-adresnoye-prostranstvo-fumos-na-ssd-20261214/отчёт.md#разрешение-гостя).
+- [x] [Повторить принятие и отказ из истории окна](https://github.com/fum-lab/fum/commit/02fe0d9a0f6f54702dab41164794a518a915d154) на отдельных копиях диска.
+- [x] [Повторить разрешение и отказ при восстановлении графа](../../../../Журнал/sohranyatj-adresnoye-prostranstvo-fumos-na-ssd-20261214/отчёт.md#история-выбора-источника-графа) без текущих ресурсов цикла.
 - [ ] Использовать внутренний цикл в основной FUMA.app с сохранением Git-памяти FUM.
 
 <!-- FUM-MD-RECENCY:BEGIN -->
-<!-- last-content-edit: 2026-12-16 13:31:31 MSK -->
-<!-- content-sha256: sha256:f618f404a358093cac2e6c857e1eccbeb290147a38b1eb177fa1d4e11906045e -->
+<!-- last-content-edit: 2026-12-16 16:11:36 MSK -->
+<!-- content-sha256: sha256:482e4e6f6c270b4fa9636f6acf352b10f0cd794da16c492dd1e02e435bda5a01 -->
 <!-- FUM-MD-RECENCY:END -->

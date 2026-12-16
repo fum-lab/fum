@@ -63,7 +63,7 @@ actor ЦиклВыпуска {
             guard let путь = Bundle.main.url(forResource: "Источник", withExtension: "fuma") else { throw Отказ.комплект }
             let вход = Data("[\(номер),\(состояние)]".utf8)
             let (код, _) = try await вычислить(граф: Data(contentsOf: путь), вход: вход,
-                каталог: память.deletingLastPathComponent(), привязка: диск + хеш)
+                каталог: память.deletingLastPathComponent(), привязка: диск + хеш, источник: (память, источникГрафаПриёма[номер * 3 + состояние]))
             guard код == 2, код == источникГрафаПриёма[номер * 3 + состояние] else { throw Отказ.результат }
             try Task.checkCancellation()
             try ПамятьЦикла.добавить(граф, в: память, раздел: "accepted/\(диск)")
@@ -83,10 +83,7 @@ actor ЦиклВыпуска {
         }
     }
 
-    private func вычислить(граф: Data, вход: Data, каталог: URL, привязка: String? = nil, проверка: Data? = nil) async throws -> (UInt8, Data) {
-        let образ = каталог.appendingPathComponent(".проверка-\(UUID().uuidString).Image")
-        try (проверка ?? проверяющий()).write(to: образ, options: .withoutOverwriting)
-        defer { unlink(образ.path) }
+    private func вычислить(граф: Data, вход: Data, каталог: URL, привязка: String? = nil, проверка: Data? = nil, источник: (URL, UInt8)? = nil) async throws -> (UInt8, Data) {
         guard !граф.isEmpty, граф.count + вход.count <= 1016 else { throw Отказ.размерГрафа }
         var запрос = Data(count: 4096)
         for (смещение, длина) in [(0, граф.count), (4, вход.count)] {
@@ -99,6 +96,29 @@ actor ЦиклВыпуска {
             guard привязка.utf8.count == 128 else { throw Отказ.комплект }
             запрос.replaceSubrange(1536..<1664, with: привязка.utf8)
         }
+        let исполнитель = try проверка ?? проверяющий()
+        let (код, ответ) = try await исполнить(запрос, исполнитель: исполнитель, каталог: каталог)
+        if let (память, ожидание) = источник {
+            let ключ = try ПамятьЦикла.источник(в: память, исполнитель: исполнитель, запрос: запрос,
+                                                ответ: ответ, ожидание: ожидание)
+            print("FUMA:SOURCE:EVENT:\(ключ)")
+        }
+        return (код, ответ)
+    }
+
+    func повторитьИсточник(_ ключ: String, из память: URL) async throws -> Bool {
+        let шаг = try ПамятьЦикла.источник(ключ, из: память)
+        let (код, ответ) = try await исполнить(шаг.запрос, исполнитель: шаг.код, каталог: FileManager.default.temporaryDirectory)
+        guard SHA256.hash(data: ответ).map({ String(format: "%02x", $0) }).joined() == шаг.ответ
+        else { throw Отказ.результат }
+        return код == 2 && код == шаг.ожидание
+    }
+
+    private func исполнить(_ исходный: Data, исполнитель: Data, каталог: URL) async throws -> (UInt8, Data) {
+        var запрос = исходный
+        let образ = каталог.appendingPathComponent(".проверка-\(UUID().uuidString).Image")
+        try исполнитель.write(to: образ, options: .withoutOverwriting)
+        defer { unlink(образ.path) }
         let канал = каталог.appendingPathComponent(".решение-\(UUID().uuidString).raw")
         try запрос.write(to: канал, options: .withoutOverwriting)
         defer { unlink(канал.path) }

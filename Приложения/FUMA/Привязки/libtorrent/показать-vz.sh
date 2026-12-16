@@ -448,7 +448,7 @@ if [[ -n ${FUMA_CYCLE_DIR:-} ]]; then
     # Повтор из отдельной истории, без ресурсов текущего выпуска.
     replay_app="$stage/История.app"
     cp -R "$app" "$replay_app"
-    for item in Цикл.Image Решение.Image Приём.fuma Цикл.raw Цикл.sha256; do
+    for item in Цикл.Image Решение.Image Приём.fuma Источник.fuma Цикл.raw Цикл.sha256; do
         rm "$replay_app/Contents/Resources/$item"
     done
     codesign --force --sign - --entitlements "$arm/../vz.plist" "$replay_app"
