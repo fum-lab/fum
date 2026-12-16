@@ -260,9 +260,10 @@
 - [x] [Восстановить SUB7 после исправления без повторной публикации](../../../../Журнал/sohranyatj-adresnoye-prostranstvo-fumos-na-ssd-20261214/отчёт.md#восстановление-после-исправления).
 - [x] [Прочитать отказ из Git для исправления и сверить оба графа после восстановления](../../../../Журнал/sohranyatj-adresnoye-prostranstvo-fumos-na-ssd-20261214/отчёт.md#память-решений-гостя).
 - [x] [Исполнить принятый граф из Git без файла графа в комплекте на SUB7](../../../../Журнал/sohranyatj-adresnoye-prostranstvo-fumos-na-ssd-20261214/отчёт.md#граф-из-памяти-цикла).
+- [x] [Восстановить связь графа и SUB7 при утрате ссылки после записи диска](../../../../Журнал/sohranyatj-adresnoye-prostranstvo-fumos-na-ssd-20261214/отчёт.md#подготовка-графа-до-публикации-диска).
 - [ ] Использовать внутренний цикл в основной FUMA.app с сохранением Git-памяти FUM.
 
 <!-- FUM-MD-RECENCY:BEGIN -->
-<!-- last-content-edit: 2026-12-16 13:20:53 MSK -->
-<!-- content-sha256: sha256:b1327854b84be4cc518e1503c287e1ba688126ca2a0ee3d2b12ca227e6998e7a -->
+<!-- last-content-edit: 2026-12-16 13:23:00 MSK -->
+<!-- content-sha256: sha256:17a496bcadc7ba737b605b199cc67c7bbdaa7ba588aa61e75a72c0fe3a99d8f1 -->
 <!-- FUM-MD-RECENCY:END -->

@@ -859,6 +859,32 @@ if [[ -n ${FUMA_CYCLE_DIR:-} ]]; then
         grep -Fxq "FUMA:CYCLE:$final_hash:$final_hash" "$fault_dir/продолжение"
         [[ $(git -C "$journal" rev-parse HEAD) == "$final_tip" ]]
         cmp "$fault_state/цикл.raw" "$cycle/next-reference.raw"
+        # Отдельная копия моделирует обрыв после публикации диска до ссылки графа.
+        cut="$fault_dir/разрыв"
+        cp -R "$fault_state" "$cut"
+        store_git="$cut/память.git"
+        oid=$(git -C "$store_git" rev-parse "$graph_ref")
+        git -C "$store_git" update-ref -d "$graph_ref" "$oid"
+        mv "$cut/цикл.raw" "$cut/исходный.raw"
+        "$replay/Contents/MacOS/FUMA" --проверить-цикл "$cut" > "$cut/log"
+        grep -Fxq "FUMA:CYCLE:RESTORED:$final_hash" "$cut/log"
+        if grep -q '^FUMA:VZ:' "$cut/log"; then exit 1; fi
+        cmp "$cut/цикл.raw" "$cycle/next-reference.raw"
+        [[ $(git -C "$store_git" rev-parse HEAD) == "$final_tip" ]]
+        [[ $(git -C "$store_git" rev-parse --verify "$graph_ref") == "$oid" ]]
+        [[ $(git -C "$cut/квитанции.git" rev-parse "$receipt_ref") == "$receipt_tip" ]]
+        # Повреждённая подготовка не должна становиться принятой ссылкой.
+        prepared="refs/fumos/prepared/$final_hash/$graph_hash"
+        git -C "$store_git" update-ref -d "$graph_ref" "$oid"
+        git -C "$store_git" update-ref "$prepared" "$(git -C "$store_git" rev-parse "$rejected")" "$oid"
+        if "$replay/Contents/MacOS/FUMA" --проверить-цикл "$cut" > "$cut/bad.out" 2> "$cut/bad.err"; then exit 1; fi
+        grep -qx 'FUMA:CYCLE:ERROR история' "$cut/bad.err"
+        if grep -q '^FUMA:VZ:' "$cut/bad.out" || git -C "$store_git" show-ref --verify --quiet "$graph_ref"; then exit 1; fi
+        git -C "$store_git" update-ref "$prepared" "$oid" "$(git -C "$store_git" rev-parse "$rejected")"
+        "$replay/Contents/MacOS/FUMA" --проверить-цикл "$cut" > "$cut/warm"
+        grep -Fxq "FUMA:CYCLE:$final_hash:$final_hash" "$cut/warm"
+        [[ $(git -C "$store_git" rev-parse --verify "$graph_ref") == "$oid" ]]
+        [[ $(git -C "$store_git" rev-parse HEAD) == "$final_tip" ]]
         # Подмена объекта в отдельной копии не должна разрешить исполнение графа.
         cp -R "$fault_state" "$fault_dir/подмена"
         bad="$fault_dir/подмена/память.git"

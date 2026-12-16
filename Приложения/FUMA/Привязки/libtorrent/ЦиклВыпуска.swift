@@ -94,15 +94,18 @@ actor ЦиклВыпуска {
             } else {
                 print("FUMA:CYCLE:RECOVERED:\(до)")
             }
-            if !доЗавершения { return }
+            if !доЗавершения {
+                _ = try загрузитьГраф(память: память, диск: до)
+                return
+            }
         }
         var посещены = Set<Int>()
         while let индекс = версии.firstIndex(of: до) {
+            let граф = try загрузитьГраф(память: память, диск: до)
             // Диагональ графа «принять-диск-гостя» отмечает устойчивую версию.
             if доЗавершения && приёмДискаГостя[индекс * 4 + индекс + 1] == 2 { return }
             guard посещены.insert(индекс).inserted else { throw Отказ.результат }
             try Task.checkCancellation()
-            let граф = try загрузитьГраф(память: память, диск: до)
             // Гость получает отдельный файл. Принятый диск остаётся доступным до проверки.
             let проба = каталог.appendingPathComponent(".гость-\(UUID().uuidString).raw")
             try файлы.copyItem(at: диск, to: проба)
@@ -118,6 +121,7 @@ actor ЦиклВыпуска {
                 let файл = try FileHandle(forWritingTo: проба)
                 try файл.synchronize()
                 try файл.close()
+                try ПамятьЦикла.добавить(граф, в: память, раздел: "prepared/\(после)")
                 guard rename(проба.path, диск.path) == 0 else { throw Отказ.диск }
                 опубликована = true
             case 2:

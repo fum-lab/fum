@@ -54,14 +54,22 @@ enum ПамятьЦикла {
             git_repository_free(база)
         }
         try проверить(git_repository_open_bare(&база, путь.path))
-        let код = git_reference_name_to_id(&объект, база, "refs/fumos/accepted/\(диск)/\(хеш)")
-        if код == GIT_ENOTFOUND.rawValue { return nil }
+        let ключ = "\(диск)/\(хеш)"
+        var код = git_reference_name_to_id(&объект, база, "refs/fumos/accepted/\(ключ)")
+        let восстановить = код == GIT_ENOTFOUND.rawValue
+        if восстановить {
+            код = git_reference_name_to_id(&объект, база, "refs/fumos/prepared/\(ключ)")
+            if код == GIT_ENOTFOUND.rawValue { return nil }
+        }
         try проверить(код)
         try проверить(git_blob_lookup(&блок, база, &объект))
         let размер = git_blob_rawsize(блок)
         guard размер > 0, размер <= 1016, let байты = git_blob_rawcontent(блок) else { throw Отказ.история }
         let данные = Data(bytes: байты, count: Int(размер))
         guard SHA256.hash(data: данные).map({ String(format: "%02x", $0) }).joined() == хеш else { throw Отказ.история }
+        if восстановить {
+            try добавить(данные, в: путь, раздел: "accepted/\(диск)")
+        }
         return данные
     }
 
