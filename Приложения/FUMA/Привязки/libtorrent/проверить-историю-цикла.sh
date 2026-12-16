@@ -14,14 +14,24 @@ two=$("$check" "$repo" save "$second")
 "$check" "$repo" read "$two" "$work/new"
 cmp "$work/old" "$first"
 cmp "$work/new" "$second"
-ref=$(git -C "$repo" for-each-ref --format='%(refname)' refs/fumos/cycle-code/v1 | grep "/$one$")
-other=$(git -C "$repo" rev-parse "${ref%/*}/$two")
-git -C "$repo" update-ref "$ref" "$other"
+digest=$(shasum -a 256 "$first" | cut -c1-64)
+digest2=$(shasum -a 256 "$second" | cut -c1-64)
+ref=$(git -C "$repo" for-each-ref --format='%(refname)' refs/fumos/cycle-code/v1 | grep "/$digest$")
+other=$(git -C "$repo" rev-parse "${ref%/*}/$digest2")
 reject() {
     local status=0
     "$check" "$repo" read "$one" "$work/rejected" || status=$?
     [[ $status == 42 && ! -e "$work/rejected" ]]
 }
+event=$(git -C "$repo" for-each-ref --format='%(refname)' refs/fumos/cycle-result/v1 | grep "/$one$")
+original=$(git -C "$repo" rev-parse "$event")
+replacement=$(git -C "$repo" rev-parse "${event%/*}/$two")
+git -C "$repo" update-ref "$event" "$replacement" "$original"
+reject
+git -C "$repo" update-ref -d "$event" "$replacement"
+reject
+git -C "$repo" update-ref "$event" "$original" ""
+git -C "$repo" update-ref "$ref" "$other"
 reject
 git -C "$repo" update-ref -d "$ref" "$other"
 reject

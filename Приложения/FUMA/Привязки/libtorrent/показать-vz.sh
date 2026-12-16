@@ -372,6 +372,14 @@ if [[ -n ${FUMA_CYCLE_DIR:-} ]]; then
     done
     echo ']' >> "$stage/Согласование.swift"
     compile_decision graphSource источник-графа-приёма
+    compile_decision codeSource источник-кода-цикла
+    # Новый шаг и повтор. Столбцы — нет образа, проверен, повреждён.
+    expected=(0 1 0 0 2 0)
+    echo 'let источникКодаЦикла: [UInt8] = [' >> "$stage/Согласование.swift"
+    for ((i=0;i<6;i++)); do
+        check_decision codeSource источник-кода-цикла "[$((i/3)),$((i%3))]" "${expected[i]}" '    %s,\n' >> "$stage/Согласование.swift"
+    done
+    echo ']' >> "$stage/Согласование.swift"
     # Строки — принятый, подготовленный, начальный. Столбцы — нет, проверен, повреждён.
     expected=(3 1 0 3 2 0 0 1 0)
     echo 'let источникГрафаПриёма: [UInt8] = [' >> "$stage/Согласование.swift"

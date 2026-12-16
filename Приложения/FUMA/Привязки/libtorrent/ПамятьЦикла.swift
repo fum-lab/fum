@@ -5,24 +5,76 @@ import Foundation
 
 // Репозиторий принадлежит диску цикла. Вызывается под его блокировкой.
 enum ПамятьЦикла {
-    enum Отказ: Error { case библиотека, история }
+    enum Отказ: Error { case библиотека, история, кодОтсутствует }
     static let ветка = "refs/heads/fumos"
     private static func разделКода(_ до: String, _ граф: Data) throws -> String {
-        guard до.utf8.count == 64, до.utf8.allSatisfy({ (48...57).contains($0) || (97...102).contains($0) }),
+        guard верный(до),
               !граф.isEmpty else { throw Отказ.история }
-        let ключ = SHA256.hash(data: граф).map { String(format: "%02x", $0) }.joined()
+        let ключ = отпечаток(граф)
         return "cycle-code/v1/\(до)/\(ключ)"
     }
 
-    static func связать(образ: Data, граф: Data, до: String, в путь: URL) throws -> String {
-        guard !образ.isEmpty else { throw Отказ.история }
-        try добавить(образ, в: путь, раздел: разделКода(до, граф))
-        return SHA256.hash(data: образ).map { String(format: "%02x", $0) }.joined()
+    enum ЗапросКода {
+        case новый(Data)
+        case повтор(после: String, запись: String)
     }
 
-    static func образ(из путь: URL, до: String, граф: Data, код: String) throws -> Data {
+    private static func отпечаток(_ данные: Data) -> String {
+        SHA256.hash(data: данные).map { String(format: "%02x", $0) }.joined()
+    }
+
+    private static func верный(_ ключ: String) -> Bool {
+        ключ.utf8.count == 64 && ключ.utf8.allSatisfy { (48...57).contains($0) || (97...102).contains($0) }
+    }
+
+    private static func разделРезультата(_ до: String, _ после: String, _ граф: Data) throws -> String {
+        guard верный(до), верный(после), !граф.isEmpty else { throw Отказ.история }
+        return "cycle-result/v1/\(до)/\(после)/\(отпечаток(граф))"
+    }
+
+    static func записатьРезультат(_ код: String, в путь: URL, до: String, после: String, граф: Data) throws -> String {
+        guard верный(код) else { throw Отказ.история }
+        let данные = Data(код.utf8)
+        try добавить(данные, в: путь, раздел: разделРезультата(до, после, граф))
+        return отпечаток(данные)
+    }
+
+    static func выбрать(_ запрос: ЗапросКода, из путь: URL, до: String, граф: Data) throws -> (String, Data) {
         let раздел = try разделКода(до, граф)
-        guard код.utf8.count == 64, код.utf8.allSatisfy({ (48...57).contains($0) || (97...102).contains($0) }),
+        let строка: Int
+        let кандидат: Data?
+        switch запрос {
+        case .новый(let данные):
+            строка = 0
+            кандидат = данные
+        case let .повтор(после, запись):
+            строка = 1
+            do {
+                let адрес = try разделРезультата(до, после, граф)
+                let ссылка = try блокКода(из: путь, раздел: адрес, код: запись)
+                guard let ключ = String(data: ссылка, encoding: .utf8) else { throw Отказ.история }
+                кандидат = try блокКода(из: путь, раздел: раздел, код: ключ)
+            } catch Отказ.кодОтсутствует {
+                кандидат = nil
+            } catch Отказ.история {
+                кандидат = Data()
+            }
+        }
+        let состояние = кандидат.map { $0.isEmpty ? 2 : 1 } ?? 0
+        let действие = источникКодаЦикла[строка * 3 + состояние]
+        guard let данные = кандидат else { throw Отказ.история }
+        let ключ = отпечаток(данные)
+        switch действие {
+        case 1 where строка == 0:
+            try добавить(данные, в: путь, раздел: раздел)
+            return (ключ, try блокКода(из: путь, раздел: раздел, код: ключ))
+        case 2 where строка == 1: return (ключ, данные)
+        default: throw Отказ.история
+        }
+    }
+
+    private static func блокКода(из путь: URL, раздел: String, код: String) throws -> Data {
+        guard верный(код),
               try путь.resourceValues(forKeys: [.isSymbolicLinkKey]).isSymbolicLink != true,
               git_libgit2_init() > 0 else { throw Отказ.история }
         defer { git_libgit2_shutdown() }
@@ -33,13 +85,15 @@ enum ПамятьЦикла {
             git_repository_free(база)
         }
         try проверить(git_repository_open_bare(&база, путь.path))
-        try проверить(git_reference_lookup(&ссылка, база, "refs/fumos/\(раздел)/\(код)"))
+        let статус = git_reference_lookup(&ссылка, база, "refs/fumos/\(раздел)/\(код)")
+        if статус == GIT_ENOTFOUND.rawValue { throw Отказ.кодОтсутствует }
+        try проверить(статус)
         guard let объект = git_reference_target(ссылка) else { throw Отказ.история }
         try проверить(git_blob_lookup(&блок, база, объект))
         guard let размер = Int(exactly: git_blob_rawsize(блок)), размер > 0,
               let начало = git_blob_rawcontent(блок) else { throw Отказ.история }
         let данные = Data(bytes: начало, count: размер)
-        guard SHA256.hash(data: данные).map({ String(format: "%02x", $0) }).joined() == код else { throw Отказ.история }
+        guard отпечаток(данные) == код else { throw Отказ.история }
         return данные
     }
 
