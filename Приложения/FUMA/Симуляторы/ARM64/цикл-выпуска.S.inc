@@ -71,11 +71,47 @@
 #endif
     mov x2, #256
     bl .LpageCopyChunks
+    // Сектора 0…2047 принадлежат прежним журналам и каталогам.
+    adr x10, .Lrequest
+    mov x11, #2048
+    str x11, [x10, #8]
+    adr x10, .Ldesc
+    add x11, x22, #8192
+    str x11, [x10, #16]
+    ldr w13, =(4096 * FUMA_EXTENSION_PAGES)
+    str w13, [x10, #24]
+    add w13, w13, #1
+    adr x10, .LrequestStatus
+    mov w11, #255
+    strb w11, [x10]
+    adr x10, .Lavail
+    ldrh w12, [x10, #2]
+    add w12, w12, #1
+    mov x9, x27
+    mov x16, x28
+    bl .LsubmitBlock
+    cbnz w0, .Lfailure
+    dsb sy
+#ifdef FUMA_SEED_PROGRAM
+    mov w24, wzr
+    add x9, x22, #8192
+    ldr x10, =(512 * FUMA_EXTENSION_PAGES)
+    adrp x11, .LseedExtension
+    add x11, x11, :lo12:.LseedExtension
+    mov w14, #32
+    bl .LseedPart
+    adrp x0, .LseedExtension
+    add x0, x0, :lo12:.LseedExtension
+    add x1, x22, #8192
+    ldr x2, =(256 * FUMA_EXTENSION_PAGES)
+    bl .LpageCopyChunks
+    mov w23, w24
+#endif
     mov x0, x22
-    mov w1, #8192
+    ldr w1, =(8192 + 4096 * FUMA_EXTENSION_PAGES)
     bl .Lcrc32Bytes
-    add x10, x22, #4096
-    ldrb w10, [x10, #4095]
+    adrp x10, .LgroupSize
+    ldrb w10, [x10, :lo12:.LgroupSize]
     cmp w10, #16
     b.eq 1f
     cmp w10, #32
@@ -152,9 +188,10 @@
     ldrh w9, [x9, #2]
 #ifdef FUMA_AUTO_ADVANCE
     ldr w10, .LexpectedRead
+    add w10, w10, #1
     cmp w9, w10
 #else
-    cmp w9, #1
+    cmp w9, #2
 #endif
     b.ne .Lfailure
 #ifdef FUMA_SEED_PROGRAM
@@ -189,7 +226,8 @@
     b .Lfailure
 #endif
 #endif
-    mov w26, #1
+    orr w24, w24, w23
+    mov w26, #2
     tbnz w24, #0, 1f
     mov x0, #8
     mov x1, x22
@@ -202,7 +240,13 @@
     mov w2, #4096
     bl .LpageWrite
     add w26, w26, #2
-2:
+2:  tbnz w24, #5, 5f
+    mov x0, #2048
+    add x1, x22, #8192
+    ldr w2, =(4096 * FUMA_EXTENSION_PAGES)
+    bl .LpageWrite
+    add w26, w26, #2
+5:
 #ifdef FUMA_AUTO_SEED
     tbnz w24, #2, 3f
     mov x0, #33
@@ -4126,8 +4170,14 @@
     adr x14, .Lsector + 19 * 512
     bl .LmatchPrefix
 1:  bl .LpolicyAddress
-    bl .LcheckFourSlots
-    mov w21, w0
+    // Два массива по четыре числа 0…99 занимают до 29 байт JSON.
+    stp x19, x20, [sp, #-48]!
+    add x20, sp, #48
+    mov w9, #93
+    strb w9, [x20, #-1]!
+    bl .LcollectFourSlots
+    mov w9, #44
+    strb w9, [x20, #-1]!
     bl .LpolicyAddress
     add x0, x0, #256
     mov w1, #256
@@ -4137,9 +4187,22 @@
     b.ne .Lfailure
     adrp x0, .Lslots
     add x0, x0, :lo12:.Lslots
-    bl .LcheckFourSlots
-    // Бит 0 — исходная программа прошла все пробы, бит 1 — кандидат.
-    orr w21, w0, w21, lsl #1
+    bl .LcollectFourSlots
+    mov w9, #91
+    strb w9, [x20, #-1]!
+    mov x2, x20
+    add x3, sp, #48
+    sub x3, x3, x2
+    adrp x0, .LslotMask
+    add x0, x0, :lo12:.LslotMask
+    mov x1, #FUMA_SLOT_MASK_SIZE
+    bl .LrunGraph
+    mov x13, #0
+    bl .LparseDecision
+    ldp x19, x20, [sp], #48
+    cmp w0, #3
+    b.hi .Lfailure
+    mov w21, w0
     bl .LpolicyAddress
     add x0, x0, #256
     mov x1, #FUMA_CHOICE_SIZE
@@ -4165,26 +4228,26 @@
     str w0, [x9]
     ldp x21, x30, [sp], #16
     ret
-.LcheckFourSlots:
-    stp x19, x20, [sp, #-32]!
-    stp x21, x30, [sp, #16]
+// Транспорт собирает ответы справа налево. Граф на диске определяет пригодность.
+.LcollectFourSlots:
+    str x30, [sp, #-16]!
     mov x19, x0
-    mov w20, #1
-    mov w21, wzr
-1:  mov x0, x19
+    mov w21, #3
+    mov w9, #93
+1:  strb w9, [x20, #-1]!
+    mov x0, x19
     mov x1, #FUMA_SLOT_SIZE
     bl .Ldecision
-    and w9, w21, #1
-    and w10, w21, #2
-    orr w9, w9, w10, lsl #3
-    cmp w0, w9
-    csel w20, w20, wzr, eq
-    add w21, w21, #1
-    cmp w21, #4
-    b.lo 1b
-    mov w0, w20
-    ldp x21, x30, [sp, #16]
-    ldp x19, x20, [sp], #32
+    mov w8, w0
+    mov x2, x20
+    bl .LformatAt
+    mov x20, x2
+    mov w9, #44
+    subs w21, w21, #1
+    b.ge 1b
+    mov w9, #91
+    strb w9, [x20, #-1]!
+    ldr x30, [sp], #16
     ret
 // Вход — одна цифра в w21, ответ — целое от 0 до 99.
 .Ldecision:
@@ -5167,12 +5230,14 @@
     .incbin FUMA_SELECTOR
     .incbin FUMA_CHOICE
     .incbin FUMA_RESERVE
-    .zero 8191 - (. - .Lseed)
+    .incbin FUMA_SLOT_MASK
+    .zero (8191 + 4096 * FUMA_EXTENSION_PAGES) - (. - .Lseed)
 #ifdef FUMA_GROUP_16
     .byte 16
 #else
     .byte 32
 #endif
+.set .LseedExtension, .Lseed + 8192
 #endif
 .section .bss.probe, "aw", %nobits
 .balign 4096
@@ -5194,7 +5259,8 @@
 .Lselector: .space FUMA_SELECTOR_SIZE
 .Lchoice: .space 256
 .Lreserve: .space FUMA_RESERVE_SIZE
-    .space 8191 - (. - .LprogramFrame)
+.LslotMask: .space FUMA_SLOT_MASK_SIZE
+    .space (8191 + 4096 * FUMA_EXTENSION_PAGES) - (. - .LprogramFrame)
 .LgroupSize: .space 1
 #else
 .Ltranslator:

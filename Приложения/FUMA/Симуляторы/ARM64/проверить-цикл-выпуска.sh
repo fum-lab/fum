@@ -29,6 +29,48 @@ check_slot_program() {
     shift
     printf '%s\n' "$@" | cmp - "$scratch/values"
 }
+compile_graph() {
+    register_cycle_graph "$output/$1"
+    bash "$repo/Приложения/FUMA/Операторы/Лингвистика/Транслитерация-строки/скомпилировать.sh" \
+        "$output/modules/debug" "$output/$1" "$2" "$repo/Приложения/FUMA/Привязки/libtorrent/СверкаГрафа.swift"
+}
+page_rule_file="$repo/fuma/packages/обратная-связь/страницы-программы.fuma"
+page_test_file="$repo/fuma/packages/обратная-связь/проверить-страницы-программы.fuma"
+compile_graph page-plan "$page_rule_file"
+compile_graph page-test "$page_test_file"
+page_cases() {
+    local inputs answers size input answer
+    inputs=$("$output/page-test/граф" "$page_test_file" граф <<< 0)
+    [[ $inputs =~ ^\[[0-9,]+\]$ ]] || return 1
+    printf '%s\n' "${inputs:1:${#inputs}-2}" | tr ',' '\n' > "$output/page.inputs"
+    "$output/page-plan/граф" "$page_rule_file" < "$output/page.inputs" > "$output/page.answers"
+    answers=$(paste -sd, "$output/page.answers")
+    [[ $("$output/page-test/граф" "$page_test_file" граф <<< "[$answers]") == 1 ]]
+    plutil -extract шаги.0.аргументы.граф json -o "$output/pagePlan.fuma" "$page_rule_file"
+    size=$(wc -c < "$output/pagePlan.fuma")
+    while read -r input && read -r answer <&3; do
+        [[ $input =~ ^[0-9]+$ && $answer =~ ^[0-9]+$ ]]
+        printf '    .quad .LpagePlan\n    .word %d, %d, 0, %d\n    .ascii "%s%s"\n    .balign 8\n' "$size" "${#input}" "${#answer}" "$input" "$answer"
+        count=$((count+1))
+    done < "$output/page.inputs" 3< "$output/page.answers"
+}
+check_slot_selection() {
+    local program="$repo/fuma/packages/обратная-связь/маска-приёмки-секторов.fuma"
+    local source proposal
+    check_slot_program slots 0 1 16 17
+    check_slot_program занято 0 0 16 17
+    compile_graph slot-admission "$program"
+    for proposal in regression candidate; do
+        for source in занято slots; do
+            printf '[[%s],[%s]]\n' "$(paste -sd, "$output/swift-$source/values")" \
+                "$(paste -sd, "$output/swift-$proposal/values")"
+        done
+    done > "$output/slot-admission.inputs"
+    "$output/slot-admission/граф" "$program" графы < "$output/slot-admission.inputs" > "$output/slot-admission.values"
+    printf '0\n1\n2\n3\n' | cmp - "$output/slot-admission.values"
+    "$output/swift-choice/граф" "$output/operator-choice.fuma" < "$output/slot-admission.values" |
+        cmp - "$output/swift-choice/values"
+}
 llvm_bin=${FUMA_LLVM_BIN:-/opt/homebrew/opt/llvm/bin}
 graph="$repo/fuma/packages/обратная-связь/выпустить-сумму-arm64.fuma"
 # Общие команды сборки исполнителя и линковки берём из того же профиля VZ.
@@ -142,11 +184,21 @@ for disk_graph in reconcile release; do register_cycle_graph "$output/swift-$dis
     {
         disk_matrix reconcile 0 согласовать-диск-с-историей
         disk_matrix release 1 принять-диск-гостя
-        for name in reconcile release; do
+        plutil -extract шаги.0.аргументы.граф json -o "$output/slotMask.fuma" "$(dirname "$graph")/маска-приёмки-секторов.fuma"
+        size=$(wc -c < "$output/slotMask.fuma")
+        for proposal in '0,1,16,16' '0,1,16,17'; do
+            for original in '0,0,16,17' '0,1,16,17'; do
+                input="[[$original],[$proposal]]"
+                printf '    .quad .LslotMask\n    .word %d, %d, 0, 1\n    .ascii "%s%d"\n    .balign 8\n' "$size" "${#input}" "$input" "$((count-28))"
+                count=$((count+1))
+            done
+        done
+        page_cases
+        for name in reconcile release slotMask pagePlan; do
             printf '.L%s:\n    .incbin "%s/%s.fuma"\n' "$name" "$output" "$name"
         done
     } > "$cases"
-    [[ $count == 28 ]]
+    [[ $count == 41 ]]
     "$llvm_bin/clang" --target=aarch64-none-elf -I "$shared/ARM64" -I "$source_dir" \
         "${guest_args[@]}" -DFUMA_VZ_EVALUATOR_SUITE "-DFUMA_GUEST_COUNT=$count" \
         "-DFUMA_GUEST_CASES=\"$cases\"" -c "$source_dir/загрузка.S" -o "$output/vz-evaluator-boot.o"
@@ -213,15 +265,22 @@ seed_crc=$(gzip -cn < "$output/copy.seed" | tail -c8 | od -An -tu4 -N4 | tr -d '
 # Страницы разделены на диске, в памяти образуют один диапазон.
 pack_program() {
     local frame="$output/program.frame"
-    cat "$graph" "$next" "$recover" "$slots" "$permit" "$split" "$policy" "$repair" "$builder" "$selector" "$output/choice.bin" "$reserve" > "$frame"
-    [[ $(wc -c < "$frame") -le 8191 ]] || return 1
-    truncate -s 8191 "$frame"
+    cat "$graph" "$next" "$recover" "$slots" "$permit" "$split" "$policy" "$repair" "$builder" "$selector" "$output/choice.bin" "$reserve" "$output/slotMask.fuma" > "$frame"
+    # Расширение за пределами исходного мегабайта, округление вверх до страниц.
+    local pages
+    pages=$("$output/page-plan/граф" "$page_rule_file" <<< "$(wc -c < "$frame" | tr -d ' ')")
+    [[ $pages =~ ^[1-9][0-9]*$ ]] || return 1
+    extension_pages=$((pages - 2))
+    (( extension_pages >= 1 )) || extension_pages=1
+    disk_bytes=$((1048576 + 4096 * extension_pages))
+    truncate -s "$((8191 + 4096 * extension_pages))" "$frame"
     head -c 4096 "$frame" > "$output/program.page"
-    tail -c 4095 "$frame" > "$output/delegation.page"
-    cp "$output/delegation.page" "$output/deep.page"
-    printf '\020' >> "$output/deep.page"
-    printf '\040' >> "$output/delegation.page"
-    [[ $(wc -c < "$output/deep.page") -eq 4096 && $(wc -c < "$output/delegation.page") -eq 4096 ]]
+    dd if="$frame" bs=4096 skip=1 count=1 2>/dev/null > "$output/delegation.page"
+    dd if="$frame" bs=4096 skip=2 2>/dev/null > "$output/extension.pages"
+    cp "$output/extension.pages" "$output/deep.pages"
+    printf '\020' >> "$output/deep.pages"
+    printf '\040' >> "$output/extension.pages"
+    [[ $(wc -c < "$output/extension.pages") -eq $((4096 * extension_pages)) ]]
 }
 reference_copy() {
     local chain=$1 generation=$2 sector
@@ -254,11 +313,7 @@ build_cycle_image() {
     source "$output/link.sh"
     mv "$image" "$output/$name.Image"
 }
-compile_graph() {
-    register_cycle_graph "$output/$1"
-    bash "$repo/Приложения/FUMA/Операторы/Лингвистика/Транслитерация-строки/скомпилировать.sh" \
-        "$output/modules/debug" "$output/$1" "$2" "$repo/Приложения/FUMA/Привязки/libtorrent/СверкаГрафа.swift"
-}
+
 definition="$repo/fuma/packages/обратная-связь"
 compile_graph specialize "$definition/вывести-вычитание-arm64.fuma"
 "$output/specialize/граф" "$definition/вывести-вычитание-arm64.fuma" граф < "$graph" > "$output/sub.json"
@@ -274,8 +329,8 @@ for expected in начало обрыв-начало обрыв-диск дис�
     fi
     if [[ $expected == начало || $expected == отказ-начало ]]; then
         pack_program
-        deep_crc=$(cat "$output/program.page" "$output/deep.page" | gzip -cn | tail -c 8 | od -An -tu4 -N4 | tr -d '[:space:]')
-        crc=$(cat "$output/program.page" "$output/delegation.page" | gzip -cn | tail -c 8 | od -An -tu4 -N4 | tr -d '[:space:]')
+        deep_crc=$(cat "$output/program.page" "$output/delegation.page" "$output/deep.pages" | gzip -cn | tail -c 8 | od -An -tu4 -N4 | tr -d '[:space:]')
+        crc=$(cat "$output/program.page" "$output/delegation.page" "$output/extension.pages" | gzip -cn | tail -c 8 | od -An -tu4 -N4 | tr -d '[:space:]')
     fi
     extra=()
     cycle_next="$next"
@@ -303,7 +358,7 @@ for expected in начало обрыв-начало обрыв-диск дис�
         fi
         if [[ $expected == группы-начало ]]; then extra+=(-DFUMA_GROUP_16); fi
         extra+=("-DFUMA_SELECTOR_SIZE=$(wc -c < "$selector" | tr -d ' ')" "-DFUMA_BUILDER_SIZE=$(wc -c < "$builder" | tr -d ' ')" "-DFUMA_REPAIR_SIZE=$(wc -c < "$repair" | tr -d ' ')" "-DFUMA_DEEP_CRC=$deep_crc" "-DFUMA_POLICY_SIZE=$(wc -c < "$policy" | tr -d ' ')" "-DFUMA_SPLIT_SIZE=$(wc -c < "$split" | tr -d ' ')" "-DFUMA_PERMIT_SIZE=$(wc -c < "$permit" | tr -d ' ')" "-DFUMA_SLOT_SIZE=$(wc -c < "$slots" | tr -d ' ')" "-DFUMA_RECOVERY_SIZE=$(wc -c < "$recover" | tr -d ' ')" "-DFUMA_PROGRAM_CRC=$crc" "-DFUMA_TRANSLATOR_SIZE=$(wc -c < "$graph" | tr -d ' ')" "-DFUMA_NEXT_SIZE=$(wc -c < "$next" | tr -d ' ')")
-        if [[ $expected == *начало ]]; then extra+=("-DFUMA_PERMIT=\"$permit\"" "-DFUMA_RESERVE=\"$reserve\"" "-DFUMA_CHOICE=\"$output/choice.bin\"" "-DFUMA_SELECTOR=\"$selector\"" "-DFUMA_BUILDER=\"$builder\"" "-DFUMA_REPAIR=\"$repair\"" "-DFUMA_SLOTS=\"$slots\"" -DFUMA_SEED_PROGRAM "-DFUMA_RECOVERY=\"$recover\""); fi
+        if [[ $expected == *начало ]]; then extra+=("-DFUMA_SLOT_MASK=\"$output/slotMask.fuma\"" "-DFUMA_PERMIT=\"$permit\"" "-DFUMA_RESERVE=\"$reserve\"" "-DFUMA_CHOICE=\"$output/choice.bin\"" "-DFUMA_SELECTOR=\"$selector\"" "-DFUMA_BUILDER=\"$builder\"" "-DFUMA_REPAIR=\"$repair\"" "-DFUMA_SLOTS=\"$slots\"" -DFUMA_SEED_PROGRAM "-DFUMA_RECOVERY=\"$recover\""); fi
         if [[ $expected == обрыв-* ]]; then extra+=(-DFUMA_BREAK_AFTER_DATA); fi
         if [[ $expected == шаг-начало ]]; then extra+=(-DFUMA_TEST_STEP); fi
         if [[ $expected == отказ[0-9]*-начало ]]; then
@@ -311,6 +366,7 @@ for expected in начало обрыв-начало обрыв-диск дис�
             extra+=("-DFUMA_EXPECT_SEED_REJECTION=${reason%-начало}")
         fi
         if [[ $expected == авто-начало || $expected == шаг-начало || $expected == отказ[0-9]*-начало ]]; then extra+=("-DFUMA_AUTO_SEED=\"$output/copy.seed\""); fi
+        extra+=("-DFUMA_EXTENSION_PAGES=$extension_pages" "-DFUMA_SLOT_MASK_SIZE=$(wc -c < "$output/slotMask.fuma" | tr -d ' ')")
         extra+=("-DFUMA_RESERVE_SIZE=$(wc -c < "$reserve" | tr -d ' ')" "-DFUMA_CHOICE_SIZE=$choice_size" "-DFUMA_CHOICE_CRC=$choice_crc")
         extra+=("-DFUMA_GOAL_SIZE=$goal_size" "-DFUMA_COPY_SEED_CRC=$seed_crc")
         extra+=("-DFUMA_MIRROR_SIZE=$copy_size" "-DFUMA_MIRROR_CRC=$copy_crc")
@@ -679,6 +735,12 @@ for expected in начало обрыв-начало обрыв-диск дис�
         cmp "$output/with-step.raw" "$output/repair-step.raw"
         if (( ${#diagnostic[@]} )); then
             build_cycle_image измерение -DFUMA_SUB_IO "-DFUMA_SUB_EVOLVE=\"$optimizer\"" "-DFUMA_SUB_STEP=\"$output/add-step.fuma\""
+            # К базовому профилю добавляется чтение расширения на каждый вход в цикл.
+            with_extension() {
+                local runs=$1
+                shift
+                printf '%d %d %d %d %d\n' "$(($1+runs))" "$2" "$3" "$(($4+runs*8*extension_pages))" "$5"
+            }
             check_io() {
                 local expected_counts=$1 expected_disk=$2 report="$output/$stage.io"
                 local image=${3:-измерение} disk=${4:-profile}
@@ -686,7 +748,7 @@ for expected in начало обрыв-начало обрыв-диск дис�
                 printf FUMIO1 | cmp - <(head -c 6 "$report")
                 printf 'FUMA:VZ:PSCI:OFF\n' | cmp - <(tail -c +17 "$report")
                 # Чтения, записи, FLUSH, прочитанные и записанные секторы.
-                printf '%s\n' "$expected_counts" | cmp - <(od -An -tu2 -j6 -N10 "$report" | awk 'NF {$1=$1;print}')
+                with_extension 1 $expected_counts | cmp - <(od -An -tu2 -j6 -N10 "$report" | awk 'NF {$1=$1;print}')
                 cmp "$expected_disk" "$output/$disk.raw"
             }
             cp "$inherited" "$output/profile.raw"
@@ -1611,16 +1673,16 @@ for expected in начало обрыв-начало обрыв-диск дис�
                 cp "$output/meter-start.raw" "$output/meter.raw"
                 for phase in fix next reload; do
                     case "$phase" in
-                        fix) counts='49 4 4 589 16'; expected="$output/meter-six.raw" ;;
-                        next) counts='43 2 2 571 9'; expected="$output/next-reference.raw" ;;
-                        reload) counts='23 0 0 295 0'; expected="$output/next-reference.raw" ;;
+                        fix) boots=2; counts='49 4 4 589 16'; expected="$output/meter-six.raw" ;;
+                        next) boots=2; counts='43 2 2 571 9'; expected="$output/next-reference.raw" ;;
+                        reload) boots=1; counts='23 0 0 295 0'; expected="$output/next-reference.raw" ;;
                     esac
                     report="$output/$profile_name-$phase.io"
                     LC_ALL=C /usr/bin/time -l "$output/vz" --проверить-arm64 "$output/$profile_name.Image" "$output/meter.raw" --запись > "$report" 2> "$report.time"
                     cmp "$expected" "$output/meter.raw"
                     if [[ "$profile_name" == расходы ]]; then
                         printf FUMIO1 | cmp - <(head -c 6 "$report")
-                        printf '%s\n' "$counts" | cmp - <(od -An -tu2 -j6 -N10 "$report" | awk 'NF {$1=$1;print}')
+                        with_extension "$boots" $counts | cmp - <(od -An -tu2 -j6 -N10 "$report" | awk 'NF {$1=$1;print}')
                         printf 'FUMA:VZ:PSCI:OFF\n' | cmp - <(tail -c +17 "$report")
                     elif [[ "$phase" == reload ]]; then
                         check_memory_report "$report" '[73728,73728,73728,12288,528,11760]'
@@ -2019,7 +2081,7 @@ for expected in начало обрыв-начало обрыв-диск дис�
     if [[ $expected == резерв-диск ]]; then continue; fi
     if [[ $expected == авто-начало ]]; then
         auto="$output/auto-start.raw"
-        truncate -s 1m "$auto"
+        truncate -s "$disk_bytes" "$auto"
         auto_boot() {
             "$output/vz" --проверить-arm64 "$output/$1.Image" "$auto" --запись > "$output/auto.out"
             printf 'FUMA:VZ:PSCI:OFF\n' | cmp - "$output/auto.out"
@@ -2066,22 +2128,22 @@ for expected in начало обрыв-начало обрыв-диск дис�
         auto_boot диск
         cmp "$auto" "$output/auto-expected.raw"
         truncate -s 0 "$auto"
-        truncate -s 1m "$auto"
+        truncate -s "$disk_bytes" "$auto"
         auto_boot авто-начало
         cmp "$auto" "$output/auto-expected.raw"
         auto_boot перенос-диск
         cmp "$auto" "$output/auto-expected.raw"
-        # Воспроизводим границы четырёх подтверждённых записей установки.
+        # Воспроизводим границы пяти подтверждённых записей установки.
         prefix="$output/seed-prefix.raw"
-        truncate -s 1m "$prefix"
-        for part in '8 8' '24 8' '33 1' '21 3'; do
+        truncate -s "$disk_bytes" "$prefix"
+        for part in '8 8' '24 8' "2048 $((extension_pages*8))" '33 1' '21 3'; do
             dd if="$output/auto-expected.raw" bs=512 skip="${part% *}" count="${part#* }" 2>/dev/null |
                 dd of="$prefix" bs=512 seek="${part% *}" conv=notrunc 2>/dev/null
             cp "$prefix" "$auto"
             auto_boot авто-начало
             cmp "$auto" "$output/auto-expected.raw"
         done
-        echo 'Восстановлены четыре префикса первичной установки'
+        echo 'Восстановлены пять префиксов первичной установки'
         occupied="$output/occupied-start.raw"
         confirm_rejection() {
             cp "$occupied" "$output/occupied-before.raw"
@@ -2091,7 +2153,7 @@ for expected in начало обрыв-начало обрыв-диск дис�
         }
         for mask in 2 4 5 6 8 9 10 11 12 13 14; do
             truncate -s 0 "$occupied"
-            truncate -s 1m "$occupied"
+            truncate -s "$disk_bytes" "$occupied"
             bit=1
             for part in '8 8' '24 8' '33 1' '21 3'; do
                 if ((mask & bit)); then
@@ -2132,11 +2194,12 @@ for expected in начало обрыв-начало обрыв-диск дис�
     fi
     if [[ $expected == группы-начало ]]; then
         deep="$output/deep.raw"
-        truncate -s 1m "$deep"
+        truncate -s "$disk_bytes" "$deep"
         for boot in группы-начало диск диск; do
             "$output/vz" --проверить-arm64 "$output/$boot.Image" "$deep" --запись > "$output/deep.out"
             printf 'FUMA:VZ:PSCI:OFF\n' | cmp - "$output/deep.out"
-            dd if="$deep" bs=4096 skip=3 count=1 2>/dev/null | cmp - "$output/deep.page"
+            dd if="$deep" bs=4096 skip=3 count=1 2>/dev/null | cmp - "$output/delegation.page"
+            dd if="$deep" bs=4096 skip=256 2>/dev/null | cmp - "$output/deep.pages"
             if [[ $boot == диск ]]; then
                 head -c 1024 "$deep" | cmp - "$output/expected.bin"
                 if [[ -e "$output/deep-full.raw" ]]; then cmp "$deep" "$output/deep-full.raw"; fi
@@ -2225,7 +2288,7 @@ for expected in начало обрыв-начало обрыв-диск дис�
         continue
     fi
     if [[ $expected == отказ-диск ]]; then
-        truncate -s 1m "$output/occupied.raw"
+        truncate -s "$disk_bytes" "$output/occupied.raw"
         "$output/vz" --проверить-arm64 "$output/отказ-начало.Image" "$output/occupied.raw" --запись > "$output/seed.out"
         printf 'FUMA:VZ:PSCI:OFF\n' | cmp - "$output/seed.out"
         head -c 512 "$output/occupied.raw" | cmp - <(head -c 512 "$output/expected.bin")
@@ -2249,6 +2312,7 @@ for expected in начало обрыв-начало обрыв-диск дис�
                 {
                     dd if="$output/repaired.raw" bs=4096 skip=1 count=1 2>/dev/null
                     dd if="$output/repaired.raw" bs=4096 skip=3 count=1 2>/dev/null
+                    dd if="$output/repaired.raw" bs=4096 skip=256 count="$extension_pages" 2>/dev/null
                     dd if="$output/repaired.raw" bs=512 skip=18 count=1 2>/dev/null
                 } | gzip -cn | tail -c 8 | head -c 4 > "$output/program.crc"
                 for record in 3 5 7; do
@@ -2332,7 +2396,8 @@ for expected in начало обрыв-начало обрыв-диск дис�
                 cp "$output/resume-policy.raw" "$output/regression.raw"
                 dd if="$output/regression.fuma" of="$output/regression.raw" bs=512 seek=18 conv=notrunc 2>/dev/null
                 # Четыре сочетания результатов исходной программы и кандидата.
-                for mask in 0 1 2 3; do
+                check_slot_selection
+                for mask in $(cat "$output/slot-admission.values"); do
                     trial="$output/select-$mask.raw"
                     source_disk=occupied
                     proposal=regression
@@ -2370,6 +2435,7 @@ for expected in начало обрыв-начало обрыв-диск дис�
                         {
                             dd if="$trial" bs=4096 skip=1 count=1 2>/dev/null
                             dd if="$trial" bs=4096 skip=3 count=1 2>/dev/null
+                    dd if="$trial" bs=4096 skip=256 count="$extension_pages" 2>/dev/null
                             if [[ $mask == 3 ]]; then
                                 dd if="$trial" bs=1 skip=$((33*512)) count=508 2>/dev/null
                             fi
@@ -2428,7 +2494,7 @@ for expected in начало обрыв-начало обрыв-диск дис�
             cat "$output/catalog" "$output/catalog.crc" | dd of="$snapshot" bs=512 seek=1 conv=notrunc 2>/dev/null
         done
         joined="$output/joined.raw"
-        truncate -s 1m "$joined"
+        truncate -s "$disk_bytes" "$joined"
         dd if="$output/original.snapshot" of="$joined" bs=512 seek=32 conv=notrunc 2>/dev/null
         for boot in начало диск диск; do
             "$output/vz" --проверить-arm64 "$output/$boot.Image" "$joined" --запись > "$output/joined.out"
@@ -2490,7 +2556,7 @@ for expected in начало обрыв-начало обрыв-диск дис�
         done
         echo 'Два поколения связаны с каталогом трёх страниц'
         disk="$output/cycle.raw"
-        truncate -s 1m "$disk"
+        truncate -s "$disk_bytes" "$disk"
         for start in 0 32; do
             boot="$output/диск.Image"
             if [[ $start == 0 ]]; then boot="$output/начало.Image"; fi
@@ -2502,8 +2568,9 @@ for expected in начало обрыв-начало обрыв-диск дис�
             printf 'FUMA:VZ:PSCI:OFF\n' | cmp - "$output/$start.out"
             dd if="$disk" bs=4096 skip=3 count=1 2>/dev/null | cmp - "$output/delegation.page"
             dd if="$disk" bs=4096 skip=1 count=1 2>/dev/null | cmp - "$output/program.page"
+            dd if="$disk" bs=4096 skip=256 2>/dev/null | cmp - "$output/extension.pages"
             if [[ $start == 0 ]]; then
-                truncate -s 1m "$output/one.raw"
+                truncate -s "$disk_bytes" "$output/one.raw"
                 dd if="$output/program.page" of="$output/one.raw" bs=4096 seek=1 conv=notrunc 2>/dev/null
                 "$output/vz" --проверить-arm64 "$boot" "$output/one.raw" --запись > "$output/one.out"
                 printf 'FUMA:VZ:PSCI:OFF\n' | cmp - "$output/one.out"
@@ -2563,7 +2630,7 @@ for expected in начало обрыв-начало обрыв-диск дис�
             printf 'FUMA:VZ:PSCI:OFF\n' | cmp - "$output/intent.out"
             cmp "$disk" "$output/intent.raw"
             echo "По намерению восстановлены $((start+32)) версии"
-            offsets=(496 4096 12288 16383 0 1024 2048)
+            offsets=(496 4096 12288 16383 1048576 0 1024 2048)
             if [[ $start == 32 ]]; then offsets=(512 1536 2560); fi
             for offset in "${offsets[@]}"; do
                 cp "$disk" "$output/bad.raw"
@@ -2759,7 +2826,7 @@ printf '.LderiveGraph: .incbin "%s"\n' "$derive_rule" >> "$records"
 printf '.LreplacementGraph: .incbin "%s"\n' "$page_check" >> "$records"
 extra=()
 build_cycle_image замены "-DFUMA_GUEST_COUNT=$count" "-DFUMA_GUEST_CASES=\"$records\""
-truncate -s 1m "$output/replacements.raw"
+truncate -s "$disk_bytes" "$output/replacements.raw"
 "$output/vz" --проверить-arm64 "$output/замены.Image" "$output/replacements.raw" --запись > "$output/replacements.out"
 printf 'FUMA:VZ:PSCI:OFF\n' | cmp - "$output/replacements.out"
 echo 'Проверены замены ADD и свёртки константы, подмена источника, повтор и перестановка'

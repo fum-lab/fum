@@ -503,8 +503,10 @@ if [[ -n ${FUMA_CYCLE_DIR:-} ]]; then
     plutil -extract шаги.0.аргументы.граф json -o "$resources/Источник.fuma" "$stage/graphSource.fuma"
     cp "$cycle/правила-диска.Image" "$resources/Цикл.Image"
     cp "$cycle/meter-start.raw" "$resources/Цикл.raw"
+    disk_bytes=$(wc -c < "$cycle/meter-start.raw")
+    (( disk_bytes >= 1048576 && disk_bytes % 4096 == 0 )) || exit 1
     for disk in meter-start meter-six next-reference; do
-        [[ $(wc -c < "$cycle/$disk.raw") -eq 1048576 ]] || { echo "Не выполнена проверка $LINENO" >&2; exit 1; }
+        [[ $(wc -c < "$cycle/$disk.raw") -eq $disk_bytes ]] || { echo "Не выполнена проверка $LINENO" >&2; exit 1; }
         shasum -a 256 "$cycle/$disk.raw" | cut -d ' ' -f1
     done > "$resources/Цикл.sha256"
     cmake -S "$repo/Зависимости/libgit2" -B "$stage/git-build" -DCMAKE_BUILD_TYPE=Release -DBUILD_SHARED_LIBS=OFF -DBUILD_TESTS=OFF -DBUILD_CLI=OFF -DUSE_SSH=OFF -DUSE_HTTPS=OFF -DUSE_NTLMCLIENT=OFF -DUSE_GSSAPI=OFF -DREGEX_BACKEND=builtin -DUSE_BUNDLED_ZLIB=ON -DUSE_HTTP_PARSER=builtin > "$stage/git-config.log"

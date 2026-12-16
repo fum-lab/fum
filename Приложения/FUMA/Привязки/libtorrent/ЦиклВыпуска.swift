@@ -212,12 +212,15 @@ actor ЦиклВыпуска {
         guard замок >= 0 else { throw Отказ.занят }
         defer { close(замок) }
         let диск = каталог.appendingPathComponent("цикл.raw")
+        let размер = try начало.resourceValues(forKeys: [.fileSizeKey]).fileSize
+        guard let размер, ПамятьЦикла.размерДискаДопустим(размер) else { throw Отказ.комплект }
         func снимок(_ файл: URL) throws -> (Data, String) {
             let свойства = try файлы.attributesOfItem(atPath: файл.path)
             guard свойства[.type] as? FileAttributeType == .typeRegular,
                   свойства[.referenceCount] as? Int == 1,
-                  свойства[.size] as? Int == 1048576 else { throw Отказ.диск }
+                  свойства[.size] as? Int == размер else { throw Отказ.диск }
             let данные = try Data(contentsOf: файл)
+            guard данные.count == размер else { throw Отказ.диск }
             return (данные, SHA256.hash(data: данные).map { String(format: "%02x", $0) }.joined())
         }
         let отсутствует = !файлы.fileExists(atPath: диск.path)
