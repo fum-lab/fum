@@ -807,6 +807,19 @@ if [[ -n ${FUMA_CYCLE_DIR:-} ]]; then
         [[ $(git -C "$fault_state/память.git" rev-parse HEAD~1) == "$accepted_tip" ]]
         cmp "$fault_state/цикл.raw" "$cycle/next-reference.raw"
         git -C "$fault_state/квитанции.git" cat-file blob "${receipt_ref}:cycle.sha256" | cmp - "$resources/Цикл.sha256"
+        # После исправления восстанавливаем SUB7 только из памяти Git.
+        final_tip=$(git -C "$fault_state/память.git" rev-parse HEAD)
+        receipt_tip=$(git -C "$fault_state/квитанции.git" rev-parse "$receipt_ref")
+        final_hash=$(shasum -a 256 "$cycle/next-reference.raw" | cut -d' ' -f1)
+        mv "$fault_state/цикл.raw" "$fault_dir/перед-восстановлением.raw"
+        "$fault_dir/Повтор.app/Contents/MacOS/FUMA" --проверить-окно > "$fault_dir/холодный"
+        grep -qx 'FUMA:WINDOW:METAL:CYCLE:STOP' "$fault_dir/холодный"
+        grep -qx "FUMA:CYCLE:RESTORED:$final_hash" "$fault_dir/холодный"
+        [[ $(grep -c '^FUMA:CYCLE:' "$fault_dir/холодный") == 1 ]]
+        if grep -q '^FUMA:VZ:' "$fault_dir/холодный"; then exit 1; fi
+        cmp "$fault_state/цикл.raw" "$cycle/next-reference.raw"
+        [[ $(git -C "$fault_state/память.git" rev-parse HEAD) == "$final_tip" ]]
+        [[ $(git -C "$fault_state/квитанции.git" rev-parse "$receipt_ref") == "$receipt_tip" ]]
     fi
 fi
 if [[ ${FUMA_CHECK_SNAPSHOTS:-0} == 1 ]]; then

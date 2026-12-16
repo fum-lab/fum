@@ -257,9 +257,10 @@
 - [x] [Продолжать SUB5 → SUB6 → SUB7 за один запуск и пропускать завершённый цикл](../../../../Журнал/sohranyatj-adresnoye-prostranstvo-fumos-na-ssd-20261214/отчёт.md#продолжение-в-одном-сеансе).
 - [x] [Отклонить регрессию второго перехода и продолжить с принятого SUB6 после перезапуска](../../../../Журнал/sohranyatj-adresnoye-prostranstvo-fumos-na-ssd-20261214/отчёт.md#отказ-второго-перехода).
 - [x] [Исправить границу приёма по отказу гостя и повторить запуск в том же профиле](../../../../Журнал/sohranyatj-adresnoye-prostranstvo-fumos-na-ssd-20261214/отчёт.md#исправление-границы-приёма).
+- [x] [Восстановить SUB7 после исправления без повторной публикации](../../../../Журнал/sohranyatj-adresnoye-prostranstvo-fumos-na-ssd-20261214/отчёт.md#восстановление-после-исправления).
 - [ ] Использовать внутренний цикл в основной FUMA.app с сохранением Git-памяти FUM.
 
 <!-- FUM-MD-RECENCY:BEGIN -->
-<!-- last-content-edit: 2026-12-16 13:11:31 MSK -->
-<!-- content-sha256: sha256:7efeb2fb89813bef50ff8638e064a52de48b56cda5ede4f3d0e0ba47d4c0d641 -->
+<!-- last-content-edit: 2026-12-16 13:13:43 MSK -->
+<!-- content-sha256: sha256:f365cd7a4d84aa9141884744d7e845fa66661713fca5c36de6bdfb51239713df -->
 <!-- FUM-MD-RECENCY:END -->
