@@ -83,7 +83,7 @@ let package = Package(
         ),
         .executableTarget(
             name: "kommit",
-            dependencies: ["chteniyemodelikhoda"],
+            dependencies: ["chteniyemodelikhoda", "ПланировщикПроцессов"],
             path: "Инструменты/fum-kommit/Sources/kommit",
             swiftSettings: [.unsafeFlags(["-strict-concurrency=complete", "-warnings-as-errors"])]
         ),

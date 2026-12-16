@@ -1,4 +1,5 @@
 import Darwin
+import ПланировщикПроцессов
 import Foundation
 import chteniyemodelikhoda
 
@@ -190,7 +191,38 @@ struct Repozitorij {
         guard !sostav.isEmpty, Set(sostav) == Set(puti.map { Data($0.utf8) }),
               sostav.count == puti.count else { throw Oshibka.sostoyaniye }
         _ = try git("diff-tree", "-r", "--check", baza, derevo)
+        try проверитьДиалоги(derevo, пути: puti)
         return Snimok(vetka: vetka, baza: baza, derevo: derevo, назначение: назначение)
+    }
+
+    func проверитьДиалоги(_ дерево: String, пути: [String]) throws {
+        let папки = Set(пути.compactMap { путь -> String? in
+            let части = путь.split(separator: "/")
+            guard части.count == 3, части[0] == "Журнал", части[1].hasPrefix("dialog-"),
+                  ["запрос.md", "отчёт.md"].contains(части[2]) else { return nil }
+            return String(части[1])
+        })
+        guard !папки.isEmpty else { return }
+        func данные(_ путь: String) throws -> Data { try git("cat-file", "blob", "\(дерево):\(путь)") }
+        struct Карточка: Decodable { let блок: БлокУправленияПроцессом }
+        var принятые = Set<String>()
+        func проверена(_ ссылка: String) -> Bool {
+            if принятые.contains(ссылка) { return true }
+            let номер = ссылка.prefix { $0 != "@" }
+            guard !номер.isEmpty, !номер.contains("/"),
+                  let файл = try? данные("корень/диспетчер/\(номер).json"),
+                  let карточка = try? JSONDecoder().decode(Карточка.self, from: файл),
+                  карточка.блок.вид == .задача, ссылка == "\(карточка.блок.номерПроцесса)@\(карточка.блок.ревизия)" else { return false }
+            принятые.insert(ссылка)
+            return true
+        }
+        for папка in папки {
+            let путь = "Журнал/\(папка)"
+            let запрос = try stroka(данные("\(путь)/запрос.md"))
+            let отчёт = try stroka(данные("\(путь)/отчёт.md"))
+            try Планировщик.проверитьСсылкиГрафа(отчёт, допустима: проверена)
+            try проверитьРешенияДиалога(запрос: запрос, отчёт: отчёт, допустима: проверена)
+        }
     }
 
     func проверитьКандидатаСлияния(_ кандидат: String, снимок: Snimok) throws {
@@ -395,6 +427,9 @@ do {
     FileHandle.standardError.write(Data(
         "Обычный kommit запрещён в fum-lab/fum/master. Используйте kommit-s-modelju или коммит-по-метаданным.\n".utf8
     ))
+    exit(1)
+} catch let ошибка as Отказ {
+    FileHandle.standardError.write(Data((ошибка.rawValue + "\n").utf8))
     exit(1)
 } catch let ошибка as ОшибкаОбновленияРедактора {
     FileHandle.standardError.write(Data((ошибка.description + "\n").utf8))

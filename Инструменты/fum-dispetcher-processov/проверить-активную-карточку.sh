@@ -45,6 +45,11 @@ cmp "$state" "$testdir/before"
 printf '%s\n' '## Граф задач' 'Пунктов 1' '- [ ] rezerv@1 Проверить резерв' >> Журнал/проверка/отчёт.md
 git add Журнал
 git -c user.name=Fixture -c user.email=fixture@example.invalid commit -qm graph
+if printf '%s' 'ответ' | "$bin" "$state" 9 из-сеанса "$chat" завершить-процесс dialog Журнал/проверка/отчёт.md 'Проверен возврат' >/dev/null; then exit 34; fi
+cmp "$state" "$testdir/before"
+printf '%s\n' '## Решения по обращениям' '1 issues-01@1 Проверить возврат' >> Журнал/проверка/отчёт.md
+git add Журнал
+git -c user.name=Fixture -c user.email=fixture@example.invalid commit -qm links
 printf '%s' 'ответ' | "$bin" "$state" 9 из-сеанса "$chat" завершить-процесс dialog Журнал/проверка/отчёт.md 'Проверен возврат' >/dev/null
 "$bin" "$state" показать | jq -e --arg run "$run" '.["процессорныйСлот"]=="issues-01" and any(.["процессы"][]; .["начатаяКоманда"]==$run and .["контекст"]=="точка возврата")'
 printf '%s' 'сверено' | "$bin" "$state" 10 из-сеанса "$chat" завершить-команду issues-01 "$run" | jq -e 'any(.["процессы"][]; .["блок"]["номерПроцесса"]=="issues-01" and .["счётчикКоманд"]==1)'
