@@ -135,7 +135,7 @@
 .LsessionTicket: .word 0
 .LsessionReceiptTag: .ascii "FUMGRT01"
 // После трёх банков — записи по 17 секторов. Проверяем с конца выданного диапазона.
-// x25 — начало, x20 — запись, w26 — найдена занятая запись, x19 — рабочий каталог.
+// x25 — начало, x20 — запись, w26 — последний занятый слот либо ноль при поиске границы, x19 — рабочий каталог.
 .LsessionScanLog:
     cmp w22, #3
     b.ne .LsessionBadAddress
@@ -261,50 +261,55 @@
     ldr x11, [x15, x10]
     cbnz x11, .LsessionOccupied
     b.ne 1b
-    cbnz w26, .LsessionScanEarlier
+    cbnz w26, .LsessionAdvancePublication
     // Прерванная запись без каталога тоже занимает место.
     subs w23, w23, #1
     b.pl .LsessionScanSector
     adr x10, .LsessionLogNext
     str w20, [x10]
-    b .LsessionScanEarlier
+    cmp w20, w25
+    b.hi .LsessionScanSlot
+    b .LsessionLogReady
 .LsessionOccupied:
-    mov w26, #1
+    // Свободный хвост проверен с конца. Теперь идём по каталогам от третьего корня.
+    cbnz w26, .LsessionCheckPublication
+    mov w26, w20
+    cmp w20, w25
+    b.ne .LsessionFirstPublication
     cmp w23, #16
-    b.ne .LsessionScanEarlier
+    b.ne .LsessionLogReady
+.LsessionCheckPublication:
     mov x0, x15
     mov w1, #508
     bl .Lcrc32Bytes
     ldr w11, [x15, #508]
     cmp w0, w11
-    b.ne .LsessionScanEarlier
+    b.ne .LsessionAdvancePublication
     ldr w11, [x15, #180]
     cmp w11, w20
-    b.ne .LsessionScanEarlier
-    // Граф «меньше» проверяет (сектор − начало) / 17 < поколение − 4.
-    sub w0, w20, w25
-    mov w1, #17
+    b.ne .LsessionAdvancePublication
+    // Граф «равно» допускает только предыдущее принятое поколение плюс единица.
+    mov w0, w22
+    mov w1, #1
     ldr w2, [x15]
-    subs w2, w2, #4
-    b.lo .LsessionScanEarlier
-    bl .LsessionGenerationAhead
-    cbz x1, .LsessionScanEarlier
-    cbnz x0, .LsessionScanEarlier
+    bl .LsessionNextGeneration
+    cbz x1, .LsessionAdvancePublication
+    cbz x0, .LsessionAdvancePublication
     adr x15, .LpageInput
     ldp w11, w12, [x15]
     cmp w12, #24
-    b.ne .LsessionScanEarlier
+    b.ne .LsessionAdvancePublication
     ldr w12, [x15, #20]
     cmp w12, #3
-    b.ne .LsessionScanEarlier
+    b.ne .LsessionAdvancePublication
     ldr w12, [x15, #32]
     ldr w13, [x19, #32]
     cmp w12, w13
-    b.ne .LsessionScanEarlier
+    b.ne .LsessionAdvancePublication
     ldr x12, [x15, #24]
     ldr x13, [x19, #24]
     cmp x12, x13
-    b.ne .LsessionScanEarlier
+    b.ne .LsessionAdvancePublication
     // Ссылка страницы должна вести к началу одного из двух кадров уже занятой записи.
     add x12, x15, #192
     mov w13, #17
@@ -315,12 +320,12 @@
     sub w1, w20, w25
     add w1, w1, #8
     cmp w0, w1
-    b.hi .LsessionScanEarlier
+    b.hi .LsessionAdvancePublication
     udiv w1, w0, w13
     msub w0, w1, w13, w0
     cbz w0, 3f
     cmp w0, #8
-    b.ne .LsessionScanEarlier
+    b.ne .LsessionAdvancePublication
 3:  subs w14, w14, #1
     b.ne 2b
     mov w22, w11
@@ -328,16 +333,21 @@
     mov x1, x19
     mov x2, #32
     bl .LpageCopyChunks
-    b .LsessionLogReady
-.LsessionScanEarlier:
-    cmp w20, w25
-    b.hi .LsessionScanSlot
-    b .LsessionLogReady
+.LsessionAdvancePublication:
+    cmp w20, w26
+    b.hs .LsessionLogReady
+    add w20, w20, #17
+    b .LsessionReadPublication
+.LsessionFirstPublication:
+    mov w20, w25
+.LsessionReadPublication:
+    mov w23, #16
+    b .LsessionScanSector
     // Локальные имена позволяют подключить неизменённый выпуск вместе с основным графом.
-#define _fum_arithmetic fum_session_generation_ahead
+#define _fum_arithmetic fum_session_next_generation
 #define Lrange .LsessionGenerationRange
-.LsessionGenerationAhead:
-#include "меньше.s"
+.LsessionNextGeneration:
+#include "равно.s"
 #undef Lrange
 #undef _fum_arithmetic
 #endif

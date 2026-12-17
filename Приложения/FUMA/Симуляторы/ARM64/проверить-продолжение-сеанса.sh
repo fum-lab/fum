@@ -498,7 +498,11 @@ verify_log() (
                 (
                     disk="$dir/невозможное-поколение-$n.raw"
                     cp "$dir/журнал-$n.raw" "$disk"
-                    for generation in 0 3 "$((slot+5))" 4294967295; do
+                    local invalid=(0 3 "$((slot+5))" 4294967295)
+                    # После незавершённой записи допустимо только 5. Повтор 4 и скачок к 6
+                    # проходят проверку верхней границы, но нарушают порядок публикации.
+                    if [[ $slot == 2 ]]; then invalid+=(4 6); fi
+                    for generation in "${invalid[@]}"; do
                         prepare_cold_read
                         perl -MCompress::Raw::Zlib=crc32 -0777 -i -pe '
                             BEGIN { ($position,$generation)=splice @ARGV,0,2 }
@@ -513,6 +517,15 @@ verify_log() (
                         fi
                         compare_disk
                     done
+                    if [[ $slot == 2 ]]; then
+                        # Пятое поколение исправно, но четвёртое потеряно.
+                        cp "$dir/журнал-$n.raw" "$disk"
+                        prepare_cold_read
+                        perl -0777 -i -pe 'BEGIN {$pos=shift} substr($_,$pos,1)^="\x01"' "$(((base+16)*512+508))" "$disk"
+                        cp "$disk" "$disk.expected"
+                        dd if="$dir/третье-$n-split-3.raw" of="$disk.expected" bs=4096 skip=2 seek=2 count=1 conv=notrunc 2>/dev/null
+                        compare_disk
+                    fi
                 )
             fi
             # Повреждённую публикацию пропускаем, как и данные без каталога.
