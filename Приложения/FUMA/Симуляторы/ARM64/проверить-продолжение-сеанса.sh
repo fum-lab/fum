@@ -291,10 +291,44 @@ verify_session_writers() (
     cp "$1/третье-$n-split-3.raw" "$dir/start"
     base=$(($(wc -c < "$dir/start") / 512))
     dd if=/dev/zero bs=512 count=85 >> "$dir/start" 2>/dev/null
+    expect_root() {
+        perl -0777 -i -pe '
+            BEGIN { ($root,$mismatch)=splice @ARGV,0,2 }
+            my $p=$root*512;
+            my $generation=unpack("V",substr($_,$p,4));
+            my $crc=unpack("V",substr($_,$p+508,4));
+            substr($_,4,8)=pack("V2",47,$generation ^ ($mismatch & 1));
+            substr($_,36,4)=pack("V",$crc ^ ($mismatch >> 1))
+        ' "$1" "$2" "$disk"
+    }
+    reject_stale_writer() (
+        local disk="$pair/stale" suffix=$second mismatch
+        local tag
+        for mismatch in 1 2 3 stale full; do
+            cp "$pair/4" "$disk"
+            set_append_command
+            tag=FUMOLD01
+            if [[ $mismatch == full ]]; then
+                expect_root "$((base+16))" 0
+                perl -0777 -i -pe 'substr($_,12,4)=pack("V",1)' "$disk"
+                tag=FUMFULL1
+            elif [[ $mismatch == stale ]]; then
+                expect_root 3 0
+            else
+                expect_root "$((base+16))" "$mismatch"
+            fi
+            perl -0777 -pe '
+                BEGIN { $p=512*shift; $tag=shift }
+                substr($_,2048,512)=$tag.substr($_,$p,4).substr($_,$p+508,4).("\0"x496)
+            ' "$((base+16))" "$tag" "$disk" > "$disk.expected"
+            compare_disk
+        done
+    )
     write_candidate() (
         local disk=$1 suffix=$2 slot=$3 previous=$4 sector
         sector=$(check_graph "$graph" "[$n,$capacity,$slot]" "$((base+17*slot))" "${FUMA_ALLOC_SWIFT:-}")
         set_append_command
+        expect_root "$previous" 0
         expected_append
         compare_disk
     )
@@ -324,6 +358,7 @@ verify_session_writers() (
     cold_copy() (
         local disk=$2
         cp "$1" "$disk"
+        perl -0777 -i -pe 'substr($_,4,8)=pack("V2",15,0)' "$disk"
         prepare_cold_read
         dd if="$disk" of="$disk.expected" bs=512 skip="$3" seek=16 count=8 conv=notrunc 2>/dev/null
         compare_disk
@@ -340,10 +375,11 @@ verify_session_writers() (
         status=0
         wait "$a" || status=1
         wait "$b" || status=1
-        [[ $status == 0 ]]
+        [[ $status == 0 ]] || exit 1
         publish_candidate "$pair/$first" "$pair/4" 0 1 2
         publish_candidate "$pair/$second" "$pair/4" 0 1 1
         cmp "$pair/4" "$pair/$first.expected"
+        reject_stale_writer
         cold_copy "$pair/4" "$pair/retry" "$base"
         write_candidate "$pair/retry" "$second" 1 "$((base+16))"
         publish_candidate "$pair/retry" "$pair/5" 1 2 2

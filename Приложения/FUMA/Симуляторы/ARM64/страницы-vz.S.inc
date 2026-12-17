@@ -395,6 +395,8 @@
     ccmp w20, #7, #4, hi
     ccmp w20, #15, #4, ne
     ccmp w20, #31, #4, ne
+    mov w9, #47
+    ccmp w20, w9, #4, ne
     b.ne .Lfailure
 #else
     b.hi .Lfailure
@@ -454,6 +456,46 @@
     b.ne .LsessionCheckLegacyPointers
     tbnz w20, #3, .LsessionScanLog
 .LsessionLogReady:
+    ldr w9, [x21, #4]
+    tbz w9, #5, .LsessionUnconditional
+    // Маска 47. Только дописывание в уже выданный журнал.
+    ldr w9, [x21, #44]
+    cmp w9, #6
+    b.ne .LsessionBadAddress
+    ldr w9, [x21, #32]
+    cmp w9, #3
+    b.ne .LsessionBadAddress
+    cmp w22, w24
+    cset w9, eq
+    ldr w0, [x19, #508]
+    ldr w10, [x21, #36]
+    cmp w0, w10
+    cset w10, eq
+    orr w9, w9, w10, lsl #1
+    ldr w10, .LsessionLogNext
+    cmp w10, #0
+    cset w10, ne
+    orr w9, w9, w10, lsl #2
+    adr x10, .LsessionWriterRoot
+    ldrb w9, [x10, w9, uxtw]
+    cmp w9, #1
+    b.eq .LpagePaging
+    mov w23, w22
+    adr x10, .LsessionRootConflict
+    adr x11, .LsessionRootFull
+    cmp w9, #2
+    csel x10, x11, x10, eq
+    b .LsessionReject
+.LsessionRootConflict:
+    .ascii "FUMOLD01"
+.LsessionRootFull:
+    .ascii "FUMFULL1"
+.LsessionWriterRoot:
+#include "допуск-корня.S.inc"
+.if (. - .LsessionWriterRoot) != 8
+.error "Нужны восемь вариантов допуска записи"
+.endif
+.LsessionUnconditional:
     cbz w24, .LpagePaging // Ноль разрешает выбрать последнее целое поколение.
 #else
     cmp w0, w22
