@@ -1268,14 +1268,13 @@ for expected in начало обрыв-начало обрыв-диск дис�
         # После публикации SUB текущим кандидатом становится граф ADD.
         plutil -extract шаги.0.аргументы.граф json -o "$output/fetch-selector.raw" "$fetch_rule"
         plutil -extract шаги.0.аргументы.граф json -o "$output/fetch-binding.raw" "$definition/связать-страницу-рецепта.fuma"
-        fetch_flags=("-DFUMA_FETCH_BINDING=\"$output/fetch-binding.raw\"" "-DFUMA_CODE_MAPPINGS=\"$output/mappings.raw\"" "${fetch_base[@]}" "-DFUMA_TEST_FETCH_NEXT=\"$graph\"" "-DFUMA_FETCH_SELECTOR=\"$output/fetch-selector.raw\"")
+        plutil -extract шаги.0.аргументы.граф json -o "$output/fetch-slot.raw" "$definition/выбрать-место-в-странице.fuma"
+        fetch_flags=("-DFUMA_FETCH_SLOT_RULE=\"$output/fetch-slot.raw\"" "-DFUMA_FETCH_BINDING=\"$output/fetch-binding.raw\"" "-DFUMA_CODE_MAPPINGS=\"$output/mappings.raw\"" "${fetch_base[@]}" "-DFUMA_TEST_FETCH_NEXT=\"$graph\"" "-DFUMA_FETCH_SELECTOR=\"$output/fetch-selector.raw\"")
         build_cycle_image история-выборки "${fetch_flags[@]}" "${advance_flags[@]}"
         # Десять секторов за кадром. Каждый профиль запускается в новой VM.
         fetch_sector=$((disk_bytes / 512))
         for mode in SAVE LOAD; do
-            entry_flags=()
-            if [[ $mode == SAVE ]]; then entry_flags=(-DFUMA_FETCH_SLOT=511); fi
-            build_cycle_image "рецепт-$mode" ${entry_flags[@]+"${entry_flags[@]}"} "-DFUMA_FETCH_$mode" "-DFUMA_FETCH_SECTOR=$fetch_sector" "${fetch_flags[@]}" "${advance_flags[@]}"
+            build_cycle_image "рецепт-$mode" "-DFUMA_FETCH_$mode" "-DFUMA_FETCH_SECTOR=$fetch_sector" "${fetch_flags[@]}" "${advance_flags[@]}"
         done
         if (( ${#diagnostic[@]} )); then
             for mapping in ALIAS BLOCK; do
@@ -1291,8 +1290,8 @@ for expected in начало обрыв-начало обрыв-диск дис�
             done
             plutil -replace результат -integer 0 -o "$output/no-binding.raw" "$output/fetch-binding.raw"
             build_cycle_image рецепт-BIND -DFUMA_FETCH_LOAD "-DFUMA_FETCH_SECTOR=$fetch_sector" "${fetch_flags[@]}" -UFUMA_FETCH_BINDING "-DFUMA_FETCH_BINDING=\"$output/no-binding.raw\"" "${advance_flags[@]}"
-            for slot in 0 256 512; do
-                build_cycle_image "рецепт-slot-$slot" -DFUMA_FETCH_SAVE "-DFUMA_FETCH_SLOT=$slot" "-DFUMA_FETCH_SECTOR=$fetch_sector" "${fetch_flags[@]}" "${advance_flags[@]}"
+            for limit in 4103 4104 6152; do
+                build_cycle_image "рецепт-limit-$limit" -DFUMA_FETCH_SAVE "-DFUMA_TEST_FETCH_LIMIT=$limit" "-DFUMA_FETCH_SECTOR=$fetch_sector" "${fetch_flags[@]}" "${advance_flags[@]}"
             done
             build_cycle_image рецепт-SHIFT -DFUMA_FETCH_LOAD -DFUMA_TEST_FETCH_SHIFT "-DFUMA_FETCH_SECTOR=$fetch_sector" "${fetch_flags[@]}" "${advance_flags[@]}"
             build_cycle_image рецепт-LATE -DFUMA_FETCH_LOAD -DFUMA_TEST_FETCH_LATE "-DFUMA_FETCH_SECTOR=$fetch_sector" "${fetch_flags[@]}" "${advance_flags[@]}"
@@ -1529,6 +1528,9 @@ for expected in начало обрыв-начало обрыв-диск дис�
         cp "$output/auto.raw" "$output/выборка.raw"
         # Следующий check_extension меняет рабочий эталон для двух банков.
         cp "$output/extend-reference.raw" "$output/выборка-эталон.raw"
+        for part in program.page delegation.page extension.pages deep.pages; do
+            cp "$output/$part" "$output/выборка-$part"
+        done
         printf BNK216 | dd of="$output/выборка.raw" bs=512 seek=2047 conv=notrunc 2>/dev/null
         if (( ${#diagnostic[@]} )); then
             cp "$output/выборка.raw" "$output/до-выборки.raw"
@@ -1571,13 +1573,11 @@ for expected in начало обрыв-начало обрыв-диск дис�
             cp "$cold" "$output/рецепт-до.raw"
             check_recipe LOAD 031
             cmp "$cold" "$output/рецепт-до.raw"
-        fi
-        if (( ${#diagnostic[@]} )); then
-            check_recipe slot-512 031
+            check_recipe limit-4103 031
             cmp "$cold" "$output/рецепт-до.raw"
-            for slot in 0 256; do
-                check_recipe "slot-$slot" ''
-                offset=$((slot * 8))
+            for limit in 4104 6152; do
+                check_recipe "limit-$limit" ''
+                if [[ $limit == 4104 ]]; then offset=0; else offset=2048; fi
                 [[ $(od -An -tu4 -j "$((disk_bytes + 4632))" -N4 "$cold") -eq $offset ]]
                 # Независимый эталон страницы SUB W0,W0,#5 и RET.
                 {
@@ -3375,8 +3375,19 @@ check_fetch_cases fetchBinding связать-страницу-рецепта <<
 [4294967297,0,1,1] 0
 [101,100,101,99] 0
 CASES
+check_fetch_cases fetchSlot выбрать-место-в-странице <<'CASES'
+[0,1024,512] 512
+[0,513,512] 1
+[0,769,512] 257
+[0,512,512] 0
+[0,511,512] 0
+[513,1024,512] 0
+[512,1536,512] 512
+[0,1536,1024] 512
+[1024,512,512] 0
+CASES
 # Сначала все записи подряд, затем тела графов.
-for name in pageLink parentLink writerRoot branchPage uniqueBranch slotPair slotBank nativePage fetchResult fetchBinding; do
+for name in pageLink parentLink writerRoot branchPage uniqueBranch slotPair slotBank nativePage fetchResult fetchBinding fetchSlot; do
     printf '.L%sGraph: .incbin "%s"\n' "$name" "$output/$name.raw" >> "$records"
 done
 printf '.LsnapshotRootGraph: .incbin "%s"\n' "$root_program" >> "$records"

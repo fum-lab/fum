@@ -2968,10 +2968,34 @@
     cbnz x11, .LbadBankGrant
     subs x10, x10, #1
     b.ne 1b
-    // Номер места передаётся графу до обращения к памяти страницы.
-    mov w12, #FUMA_FETCH_SLOT
+    // Целые восьмибайтовые места внутри выданного диапазона.
+    ldp w12, w13, [x25]
+#ifdef FUMA_TEST_FETCH_LIMIT
+    mov w10, #FUMA_TEST_FETCH_LIMIT
+    cmp w13, w10
+    csel w13, w13, w10, lo
+#endif
+    sub x8, x20, x19
+    sub x10, x13, x8
+    stp x10, x8, [sp, #-16]!
+    add x12, x12, #7
+    lsr x12, x12, #3
+    lsr x13, x13, #3
+    lsr x8, x8, #3
+    adrp x0, .LfetchSlot
+    add x0, x0, :lo12:.LfetchSlot
+    ldr w1, =(.LfetchSlotEnd - .LfetchSlot)
+    bl .LnumericTriple
+    subs w12, w0, #1
+    b.lo .LbadBankGrant
     mov w8, #1
     bl .LpackedEnd
+    ldp x10, x8, [sp], #16
+    ldr w11, [x25]
+    cmp x8, x11
+    b.lo .LbadBankGrant
+    cmp x0, x10
+    b.gt .LbadBankGrant
     subs x12, x0, #8
     b.lo .LbadBankGrant
 #else
@@ -3629,6 +3653,11 @@
 .balign 8
 .LfetchResult: .incbin FUMA_FETCH_RESULT
 .LfetchResultEnd:
+#ifdef FUMA_FETCH_SAVE
+.balign 8
+.LfetchSlot: .incbin FUMA_FETCH_SLOT_RULE
+.LfetchSlotEnd:
+#endif
 #endif
 #ifdef FUMA_TEST_FETCH_NEXT
 .balign 8
