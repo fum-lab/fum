@@ -510,6 +510,9 @@ for expected in начало обрыв-начало обрыв-диск дис�
         extra+=("-DFUMA_PERMIT=\"$permit\"")
     fi
     build_cycle_image "$expected"
+    if [[ $expected == исправление-диск ]]; then
+        build_cycle_image двойной-отказ -DFUMA_EXPECT_SLOT_REFUSAL
+    fi
     if [[ $expected == разность-диск ]]; then
         selected="$output/$expected.raw"
         cp "$output/выбор-диск.raw" "$selected"
@@ -2681,6 +2684,10 @@ for expected in начало обрыв-начало обрыв-диск дис�
                     dd if="$output/choice.bin" of="$trial" bs=256 seek=37 conv=notrunc 2>/dev/null
                     cp "$trial" "$output/pre-select.raw"
                     if [[ $mask == 0 ]]; then
+                        "$output/vz" --проверить-arm64 "$output/двойной-отказ.Image" "$trial" --запись > "$output/select.out"
+                        printf 'FUMA:VZ:PSCI:OFF\n' | cmp - "$output/select.out"
+                        cmp "$trial" "$output/pre-select.raw"
+                        # Отдельно проверяем неизменность диска штатным образом.
                         status=0
                         "$output/vz" --проверить-arm64 "$output/исправление-диск.Image" "$trial" --запись > "$output/select.out" 2> "$output/select.err" || status=$?
                         [[ $status == 4 && ! -s "$output/select.out" ]]

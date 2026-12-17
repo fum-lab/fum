@@ -4452,6 +4452,13 @@
     add x0, x0, #256
     mov x1, #FUMA_CHOICE_SIZE
     bl .Ldecision
+#ifdef FUMA_EXPECT_SLOT_REFUSAL
+    // Контрольный образ принимает только явный отказ графа для двух непригодных программ.
+    cbnz w21, .Lfailure
+    cmp w0, #99
+    b.eq .Lstop
+    b .Lfailure
+#endif
     cbnz w0, 2f
     tst w21, #1
     b.eq .Lfailure
