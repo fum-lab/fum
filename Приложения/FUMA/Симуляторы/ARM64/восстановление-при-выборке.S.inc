@@ -67,15 +67,56 @@
     stp x0, x30, [sp, #16]
     ldr x10, [x17]
     cbnz x10, .LbadBankGrant
+#ifdef FUMA_TEST_FETCH_NEXT
+    // Сравниваем версии до выдачи прав записи и до вызова транслятора.
+    adrp x12, .LfetchRecipe
+    add x12, x12, :lo12:.LfetchRecipe
+    ldr x10, [x12]
+    cmp x10, x20
+    b.ne .LbadBankGrant
+    adrp x0, .LnewTranslator
+    add x0, x0, :lo12:.LnewTranslator
+    ldr w1, =(.LnewTranslatorEnd - .LnewTranslator)
+    bl .Lcrc32Bytes
+    mov w13, w0
+    ldr w1, [x12, #8]
+#ifdef FUMA_TEST_FETCH_MISSING
+    mov w1, wzr
+#endif
+    mov x8, #0x100000000
+    cbz x1, 1f
+    cmp x1, #4096
+    b.hi .LbadBankGrant
+    add x0, x12, #16
+    bl .Lcrc32Bytes
+    mov w8, w0
+1:  ldr w12, [x12, #12]
+    adrp x0, .LfetchSelector
+    add x0, x0, :lo12:.LfetchSelector
+    ldr w1, =(.LfetchSelectorEnd - .LfetchSelector)
+    str x17, [sp, #-16]!
+    bl .LnumericTriple
+    ldr x17, [sp], #16
+    cbnz w0, 1f
+    mov w0, #29
+    b .LchoiceFault
+1:  cmp w0, #2
+    b.ne .LbadBankGrant
+    str w0, [sp, #56]
+#endif
     orr x14, x20, #0x700
     orr x14, x14, #3
     orr x14, x14, #0x60000000000000
     bl .LchangeCodeAccess
-    // Граф и операнд текущего поколения доступны до смены версии.
+    // Проба подмены меняет операнд до повторной трансляции.
 #ifdef FUMA_TEST_FETCH_CHANGED
     add w21, w21, #1
 #endif
     bl .LpublishVersion
+#ifdef FUMA_TEST_FETCH_NEXT
+    ldr w10, [sp, #56]
+    cbnz w10, .LbadBankGrant
+#endif
     at s1e1w, x20
     isb
     mrs x9, PAR_EL1

@@ -1257,8 +1257,13 @@ for expected in начало обрыв-начало обрыв-диск дис�
         build_cycle_image проверка-восстановления -DFUMA_TEST_RESTORED_IMM12 "${advance_flags[@]}"
         build_cycle_image защита-кода -DFUMA_TEST_SEALED_STORE "${advance_flags[@]}"
         build_cycle_image выборка -DFUMA_TEST_FETCH_REBUILD "${advance_flags[@]}"
+        # После публикации SUB текущим кандидатом становится граф ADD.
+        plutil -extract шаги.0.аргументы.граф json -o "$output/fetch-selector.raw" "$fetch_rule"
+        fetch_flags=(-DFUMA_TEST_FETCH_REBUILD "-DFUMA_TEST_FETCH_NEXT=\"$graph\"" "-DFUMA_FETCH_SELECTOR=\"$output/fetch-selector.raw\"")
+        build_cycle_image история-выборки "${fetch_flags[@]}" "${advance_flags[@]}"
         if (( ${#diagnostic[@]} )); then
             build_cycle_image подмена-выборки -DFUMA_TEST_FETCH_REBUILD -DFUMA_TEST_FETCH_CHANGED "${advance_flags[@]}"
+            build_cycle_image без-истории -DFUMA_TEST_FETCH_MISSING "${fetch_flags[@]}" "${advance_flags[@]}"
         fi
         cp "$output/branch.raw" "$output/compiler.raw"
         cp "$output/branch-reference.raw" "$output/compiler-reference.raw"
@@ -1489,11 +1494,17 @@ for expected in начало обрыв-начало обрыв-диск дис�
             "$output/vz" --проверить-arm64 "$output/подмена-выборки.Image" "$output/выборка.raw" --запись > "$output/подмена-выборки.out"
             printf 'FUMA:CHOICE:030\nFUMA:VZ:PSCI:OFF\n' | cmp - "$output/подмена-выборки.out"
             cmp "$output/до-выборки.raw" "$output/выборка.raw"
+            "$output/vz" --проверить-arm64 "$output/без-истории.Image" "$output/выборка.raw" --запись > "$output/без-истории.out"
+            printf 'FUMA:CHOICE:029\nFUMA:VZ:PSCI:OFF\n' | cmp - "$output/без-истории.out"
+            cmp "$output/до-выборки.raw" "$output/выборка.raw"
         fi
-        for turn in выпуск повтор; do
-            "$output/vz" --проверить-arm64 "$output/выборка.Image" "$output/выборка.raw" --запись-цикла > "$output/выборка-$turn.out"
-            printf 'FUMA:VZ:PSCI:OFF\n' | cmp - "$output/выборка-$turn.out"
-            cmp "$output/extend-reference.raw" "$output/выборка.raw"
+        for profile in выборка история-выборки; do
+            cp "$output/выборка.raw" "$output/$profile-test.raw"
+            for turn in выпуск повтор; do
+                "$output/vz" --проверить-arm64 "$output/$profile.Image" "$output/$profile-test.raw" --запись-цикла > "$output/$profile-$turn.out"
+                printf 'FUMA:VZ:PSCI:OFF\n' | cmp - "$output/$profile-$turn.out"
+                cmp "$output/extend-reference.raw" "$output/$profile-test.raw"
+            done
         done
         grant_banks "$output/continuous.raw" 1
         cp "$output/auto.raw" "$output/two.raw"

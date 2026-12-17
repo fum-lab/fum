@@ -3532,6 +3532,18 @@
     ldr w2, =(152 * 512)
     bl .LreadWindow
     b .LresumeCycle
+#ifdef FUMA_TEST_FETCH_NEXT
+.balign 8
+.LnewTranslator: .incbin FUMA_TEST_FETCH_NEXT
+.LnewTranslatorEnd:
+.balign 8
+.LfetchSelector: .incbin FUMA_FETCH_SELECTOR
+.LfetchSelectorEnd:
+.pushsection .bss.probe, "aw", %nobits
+.balign 8
+.LfetchRecipe: .space 4112
+.popsection
+#endif
 .balign 8
 .LframeSplit: .incbin FUMA_PROGRAM_SPLIT
 .LframeSplitEnd:
@@ -4613,6 +4625,46 @@
     add x0, x0, :lo12:.Ltranslator
     mov x1, #(.LtranslatorEnd - .Ltranslator)
 1:
+#ifdef FUMA_TEST_FETCH_NEXT
+    // Связываем вторую страницу с графом, фактически переданным исполнителю.
+    add x9, x19, #4096
+    cmp x20, x9
+    b.ne .LfetchTranslate
+    adrp x9, .LfetchRecipe
+    add x9, x9, :lo12:.LfetchRecipe
+    mrs x10, VBAR_EL1
+    adr x11, .LfetchVectors
+    cmp x10, x11
+    b.eq .LuseFetchRecipe
+    cbz x1, .LbadBankGrant
+    cmp x1, #4096
+    b.hi .LbadBankGrant
+    stp x0, x1, [sp, #-48]!
+    stp x2, x3, [sp, #16]
+    stp x9, x30, [sp, #32]
+    str x20, [x9]
+    str w1, [x9, #8]
+    mov x2, x1
+    mov x1, x0
+    add x0, x9, #16
+    bl memcpy
+    ldp x0, x1, [sp]
+    bl .Lcrc32Bytes
+    ldp x9, x30, [sp, #32]
+    str w0, [x9, #12]
+    ldp x2, x3, [sp, #16]
+    ldp x0, x1, [sp], #48
+    b .LfetchTranslate
+.LuseFetchRecipe:
+    // Обработчик разрешил ровно одну трансляцию по историческому графу.
+    ldr w10, [sp, #56]
+    cmp w10, #2
+    b.ne .LbadBankGrant
+    str wzr, [sp, #56]
+    add x0, x9, #16
+    ldr w1, [x9, #8]
+.LfetchTranslate:
+#endif
     adrp x6, eval_buffer
     add x6, x6, :lo12:eval_buffer
     add x6, x6, #512
@@ -5188,6 +5240,21 @@
     stp w11, w10, [x26, #8]
 1:  ret
 
+#ifdef FUMA_TEST_FETCH_NEXT
+#define FUMA_PAIR_STACK 48
+.LnumericTriple:
+    str x30, [sp, #-FUMA_PAIR_STACK]!
+    add x2, sp, #(FUMA_PAIR_STACK - 1)
+    mov w9, #93
+    strb w9, [x2]
+    bl .LformatAt
+    mov w9, #44
+    strb w9, [x2, #-1]!
+    mov w8, w13
+    b .LlastPair
+#else
+#define FUMA_PAIR_STACK 32
+#endif
 .LsplitPages:
     adrp x0, .Lsplit
     add x0, x0, :lo12:.Lsplit
@@ -5197,10 +5264,11 @@
     sub w12, w9, w12
     lsr w12, w12, #12
 .LnumericPair:
-    str x30, [sp, #-32]!
-    add x2, sp, #31
+    str x30, [sp, #-FUMA_PAIR_STACK]!
+    add x2, sp, #(FUMA_PAIR_STACK - 1)
     mov w9, #93
     strb w9, [x2]
+.LlastPair:
     bl .LformatAt
     mov w9, #44
     strb w9, [x2, #-1]!
@@ -5208,10 +5276,11 @@
     bl .LformatAt
     mov w9, #91
     strb w9, [x2, #-1]!
-    add x3, sp, #32
+    add x3, sp, #FUMA_PAIR_STACK
     sub x3, x3, x2
     bl .LrunGraph
-    ldr x30, [sp], #32
+    ldr x30, [sp], #FUMA_PAIR_STACK
+#undef FUMA_PAIR_STACK
     // После вызова x13 произволен. До девяти цифр помещаются в w11.
     mov x13, #8
 .LparseDecision:
