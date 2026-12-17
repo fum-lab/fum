@@ -1262,7 +1262,8 @@ for expected in начало обрыв-начало обрыв-диск дис�
         build_cycle_image выборка "${fetch_base[@]}" "${advance_flags[@]}"
         # После публикации SUB текущим кандидатом становится граф ADD.
         plutil -extract шаги.0.аргументы.граф json -o "$output/fetch-selector.raw" "$fetch_rule"
-        fetch_flags=("-DFUMA_CODE_MAPPINGS=\"$output/mappings.raw\"" "${fetch_base[@]}" "-DFUMA_TEST_FETCH_NEXT=\"$graph\"" "-DFUMA_FETCH_SELECTOR=\"$output/fetch-selector.raw\"")
+        plutil -extract шаги.0.аргументы.граф json -o "$output/fetch-binding.raw" "$definition/связать-страницу-рецепта.fuma"
+        fetch_flags=("-DFUMA_FETCH_BINDING=\"$output/fetch-binding.raw\"" "-DFUMA_CODE_MAPPINGS=\"$output/mappings.raw\"" "${fetch_base[@]}" "-DFUMA_TEST_FETCH_NEXT=\"$graph\"" "-DFUMA_FETCH_SELECTOR=\"$output/fetch-selector.raw\"")
         build_cycle_image история-выборки "${fetch_flags[@]}" "${advance_flags[@]}"
         # Десять секторов за кадром. Каждый профиль запускается в новой VM.
         fetch_sector=$((disk_bytes / 512))
@@ -1283,6 +1284,8 @@ for expected in начало обрыв-начало обрыв-диск дис�
                 if [[ $call == FIRST ]]; then value=28; else value=40; fi
                 build_cycle_image "рецепт-$call" -DFUMA_FETCH_LOAD "-DFUMA_FETCH_SECTOR=$fetch_sector" "${fetch_flags[@]}" "-UFUMA_FETCH_$call" "-DFUMA_FETCH_$call=$value" "${advance_flags[@]}"
             done
+            plutil -replace результат -integer 0 -o "$output/no-binding.raw" "$output/fetch-binding.raw"
+            build_cycle_image рецепт-BIND -DFUMA_FETCH_LOAD "-DFUMA_FETCH_SECTOR=$fetch_sector" "${fetch_flags[@]}" -UFUMA_FETCH_BINDING "-DFUMA_FETCH_BINDING=\"$output/no-binding.raw\"" "${advance_flags[@]}"
             build_cycle_image рецепт-SHIFT -DFUMA_FETCH_LOAD -DFUMA_TEST_FETCH_SHIFT "-DFUMA_FETCH_SECTOR=$fetch_sector" "${fetch_flags[@]}" "${advance_flags[@]}"
             build_cycle_image рецепт-LATE -DFUMA_FETCH_LOAD -DFUMA_TEST_FETCH_LATE "-DFUMA_FETCH_SECTOR=$fetch_sector" "${fetch_flags[@]}" "${advance_flags[@]}"
             build_cycle_image рецепт-PXN -DFUMA_FETCH_LOAD -DFUMA_TEST_FETCH_PXN "-DFUMA_FETCH_SECTOR=$fetch_sector" "${fetch_flags[@]}" "${advance_flags[@]}"
@@ -1584,6 +1587,8 @@ for expected in начало обрыв-начало обрыв-диск дис�
                 cmp "$cold" "$frozen"
             done
             [[ $(wc -c < "$output/рецепт-SHIFT.Image") -gt $(wc -c < "$output/рецепт-SAVE.Image") ]]
+            check_recipe BIND 031
+            cmp "$cold" "$frozen"
             check_recipe SHIFT ''
             cmp "$cold" "$frozen"
             check_recipe LATE ''
@@ -1613,11 +1618,13 @@ for expected in начало обрыв-начало обрыв-диск дис�
                 cmp "$cold" "$output/рецепт-до.raw"
             done
             # Пересчитываем внешнюю CRC, чтобы проверить внутренние связи записи.
-            for field in legacy address base alignment graph source page unaligned outside moved; do
+            for field in legacy address base alignment low high graph source page unaligned outside moved; do
                 mask=1
                 cp "$frozen" "$cold"
                 case "$field" in
                     legacy) offset=4640; code=031 ;;
+                    low) offset=0; code=031 ;;
+                    high) offset=7; mask=128; code=031 ;;
                     address) offset=1; mask=16; code=031 ;;
                     base) offset=4641; mask=16; code=031 ;;
                     alignment) offset=4640; code=031 ;;
@@ -3301,20 +3308,22 @@ for bits in {0..7}; do
     record_case nativePage "$output/nativePage.raw" "$output/native-$bits.input" "$output/native-$bits.answer"
 done
 # Два результата после восстановления и состояние сектора. Ответы заданы независимо.
-check_fetch_results() {
-    local rule="$definition/принять-результат-выборки.fuma" sample expected input answer n=0
-    compile_graph fetchResult "$rule"
-    plutil -extract шаги.0.аргументы.граф json -o "$output/fetchResult.raw" "$rule"
+check_fetch_cases() {
+    local name=$1 rule="$definition/$2.fuma" sample expected input answer n=0
+    compile_graph "$name" "$rule"
+    plutil -extract шаги.0.аргументы.граф json -o "$output/$name.raw" "$rule"
     while read -r sample expected; do
         n=$((n+1))
-        input="$output/fetchResult-$n.input"
-        answer="$output/fetchResult-$n.answer"
+        input="$output/$name-$n.input"
+        answer="$output/$name-$n.answer"
         printf '%s' "$sample" > "$input"
         printf '%s' "$expected" > "$answer"
-        "$output/fetchResult/граф" "$rule" граф < "$input" > "$output/fetchResult.value"
-        cmp "$output/fetchResult.value" "$answer"
-        record_case fetchResult "$output/fetchResult.raw" "$input" "$answer"
-    done <<'CASES'
+        "$output/$name/граф" "$rule" граф < "$input" > "$output/$name.value"
+        cmp "$output/$name.value" "$answer"
+        record_case "$name" "$output/$name.raw" "$input" "$answer"
+    done
+}
+check_fetch_cases fetchResult принять-результат-выборки <<'CASES'
 [22,34,0] 1
 [22,34,1] 2
 [22,34,2] 0
@@ -3324,10 +3333,19 @@ check_fetch_results() {
 [0,0,1] 0
 [4294967295,34,0] 0
 CASES
-}
-check_fetch_results
+check_fetch_cases fetchBinding связать-страницу-рецепта <<'CASES'
+[101,0,101,100] 1
+[101,0,102,101] 0
+[101,100,102,101] 1
+[101,100,103,101] 0
+[101,102,103,104] 0
+[101,102,103,101] 0
+[4503599627370495,4503599627370494,2,1] 1
+[4294967297,0,1,1] 0
+[101,100,101,99] 0
+CASES
 # Сначала все записи подряд, затем тела графов.
-for name in pageLink parentLink writerRoot branchPage uniqueBranch slotPair slotBank nativePage fetchResult; do
+for name in pageLink parentLink writerRoot branchPage uniqueBranch slotPair slotBank nativePage fetchResult fetchBinding; do
     printf '.L%sGraph: .incbin "%s"\n' "$name" "$output/$name.raw" >> "$records"
 done
 printf '.LsnapshotRootGraph: .incbin "%s"\n' "$root_program" >> "$records"

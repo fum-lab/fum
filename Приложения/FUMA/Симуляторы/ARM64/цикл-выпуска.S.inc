@@ -2976,20 +2976,24 @@
     ldr w10, [x9, #5116]
     cmp w0, w10
     b.ne .LbadBankGrant
-    ldr x10, [x9]
-    ldr x11, [x9, #4640]
-    // Нулевая база старого рецепта оставляет только точное совпадение адреса.
-    mov x12, x20
-    cbz x11, .LfetchCheckAddress
-    tst x11, #4095
+    ldr x12, [x9]
+    ldr x13, [x9, #4640]
+    // Номер страницы сохраняет все 52 бита. Отбрасывать ненулевое смещение нельзя.
+    orr x10, x12, x13
+    tst x10, #4095
     b.ne .LbadBankGrant
-    subs x10, x10, x11
-    b.lo .LbadBankGrant
-    adrp x11, image_end
-    add x11, x11, :lo12:image_end
-    sub x12, x20, x11
-.LfetchCheckAddress:
-    cmp x10, x12
+    lsr x12, x12, #12
+    lsr x13, x13, #12
+    lsr x14, x20, #12
+    adrp x8, image_end
+    lsr x8, x8, #12
+    adrp x0, .LfetchBinding
+    add x0, x0, :lo12:.LfetchBinding
+    ldr w1, =(.LfetchBindingEnd - .LfetchBinding)
+    str x9, [sp, #-16]!
+    bl .LpageNumbers
+    ldr x9, [sp], #16
+    cmp w0, #1
     b.ne .LbadBankGrant
     // В оперативной копии используем только адрес из проверенного назначения.
     str x20, [x9]
@@ -3626,6 +3630,9 @@
 .LfetchSelector: .incbin FUMA_FETCH_SELECTOR
 .LfetchSelectorEnd:
 #ifdef FUMA_FETCH_LOAD
+.balign 8
+.LfetchBinding: .incbin FUMA_FETCH_BINDING
+.LfetchBindingEnd:
 .balign 8
 .LcodeMappings: .incbin FUMA_CODE_MAPPINGS
 .LcodeMappingsEnd:
@@ -5424,20 +5431,41 @@
     stp w11, w10, [x26, #8]
 1:  ret
 
-#ifdef FUMA_TEST_FETCH_REBUILD
+#ifdef FUMA_FETCH_LOAD
+// Четыре числа до 16 цифр, три запятые, две скобки и адрес возврата.
+#define FUMA_PAIR_STACK 80
+#elif defined(FUMA_TEST_FETCH_REBUILD)
 #define FUMA_PAIR_STACK 48
-.LnumericTriple:
+#else
+#define FUMA_PAIR_STACK 32
+#endif
+.macro FUMA_BEGIN_NUMBERS
     str x30, [sp, #-FUMA_PAIR_STACK]!
     add x2, sp, #(FUMA_PAIR_STACK - 1)
     mov w9, #93
     strb w9, [x2]
+.endm
+#ifdef FUMA_TEST_FETCH_REBUILD
+#ifdef FUMA_FETCH_LOAD
+.LpageNumbers:
+    FUMA_BEGIN_NUMBERS
     bl .LformatAt
     mov w9, #44
     strb w9, [x2, #-1]!
-    mov w8, w13
+    mov x8, x14
+    b .LlastTriple
+#endif
+.LnumericTriple:
+    // В прежнем интерфейсе первые два аргумента занимают по 32 бита.
+    mov w12, w12
+    mov w13, w13
+    FUMA_BEGIN_NUMBERS
+.LlastTriple:
+    bl .LformatAt
+    mov w9, #44
+    strb w9, [x2, #-1]!
+    mov x8, x13
     b .LlastPair
-#else
-#define FUMA_PAIR_STACK 32
 #endif
 .LsplitPages:
     adrp x0, .Lsplit
@@ -5448,15 +5476,13 @@
     sub w12, w9, w12
     lsr w12, w12, #12
 .LnumericPair:
-    str x30, [sp, #-FUMA_PAIR_STACK]!
-    add x2, sp, #(FUMA_PAIR_STACK - 1)
-    mov w9, #93
-    strb w9, [x2]
+    mov w12, w12
+    FUMA_BEGIN_NUMBERS
 .LlastPair:
     bl .LformatAt
     mov w9, #44
     strb w9, [x2, #-1]!
-    mov w8, w12
+    mov x8, x12
     bl .LformatAt
     mov w9, #91
     strb w9, [x2, #-1]!
