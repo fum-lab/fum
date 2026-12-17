@@ -1290,7 +1290,7 @@ for expected in начало обрыв-начало обрыв-диск дис�
             done
             plutil -replace результат -integer 0 -o "$output/no-binding.raw" "$output/fetch-binding.raw"
             build_cycle_image рецепт-BIND -DFUMA_FETCH_LOAD "-DFUMA_FETCH_SECTOR=$fetch_sector" "${fetch_flags[@]}" -UFUMA_FETCH_BINDING "-DFUMA_FETCH_BINDING=\"$output/no-binding.raw\"" "${advance_flags[@]}"
-            for limit in 4103 4104 6152; do
+            for limit in 4103 4104 4111 6152 8191; do
                 build_cycle_image "рецепт-limit-$limit" -DFUMA_FETCH_SAVE "-DFUMA_TEST_FETCH_LIMIT=$limit" "-DFUMA_FETCH_SECTOR=$fetch_sector" "${fetch_flags[@]}" "${advance_flags[@]}"
             done
             build_cycle_image рецепт-SHIFT -DFUMA_FETCH_LOAD -DFUMA_TEST_FETCH_SHIFT "-DFUMA_FETCH_SECTOR=$fetch_sector" "${fetch_flags[@]}" "${advance_flags[@]}"
@@ -1570,14 +1570,19 @@ for expected in начало обрыв-начало обрыв-диск дис�
             }
         }
         if (( ${#diagnostic[@]} )); then
-            cp "$cold" "$output/рецепт-до.raw"
+            cp "$cold" "$output/рецепт-пустой.raw"
             check_recipe LOAD 031
-            cmp "$cold" "$output/рецепт-до.raw"
+            cmp "$cold" "$output/рецепт-пустой.raw"
             check_recipe limit-4103 031
-            cmp "$cold" "$output/рецепт-до.raw"
-            for limit in 4104 6152; do
+            cmp "$cold" "$output/рецепт-пустой.raw"
+            for limit in 4104 4111 6152 8191; do
                 check_recipe "limit-$limit" ''
-                if [[ $limit == 4104 ]]; then offset=0; else offset=2048; fi
+                case "$limit" in
+                    4104|4111) offset=0 ;;
+                    6152) offset=2048 ;;
+                    8191) offset=4080 ;;
+                    *) exit 1 ;;
+                esac
                 [[ $(od -An -tu4 -j "$((disk_bytes + 4632))" -N4 "$cold") -eq $offset ]]
                 # Независимый эталон страницы SUB W0,W0,#5 и RET.
                 {
@@ -1588,9 +1593,11 @@ for expected in начало обрыв-начало обрыв-диск дис�
                 dd if="$cold" bs=1 skip="$((disk_bytes+4628))" count=4 2>/dev/null | cmp - "$output/slot.crc"
                 head -c "$disk_bytes" "$cold" | cmp - "$output/выборка.raw"
                 cp "$cold" "$frozen"
+                check_recipe "limit-$limit" 031
+                cmp "$cold" "$frozen"
                 check_recipe LOAD ''
                 cmp "$cold" "$frozen"
-                cp "$output/рецепт-до.raw" "$cold"
+                cp "$output/рецепт-пустой.raw" "$cold"
             done
         fi
         check_recipe SAVE ''
