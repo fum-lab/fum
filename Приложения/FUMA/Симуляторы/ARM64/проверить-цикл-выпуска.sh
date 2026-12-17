@@ -3166,8 +3166,44 @@ check_catalog_table parentLink принять-предшественника п�
 check_catalog_table writerRoot допустить-запись-корня допуск-корня
 check_catalog_table branchPage выбрать-ветвь-страницы ветвь-страницы
 check_catalog_table uniqueBranch разрешить-выбор-ветви однозначность-ветви
+# Независимо меняем одну из четырёх позиций у каждой программы.
+check_slot_regressions() {
+    local original candidate mask bank i j input answer
+    local vectors=('0,1,16,17' '1,1,16,17' '0,0,16,17' '0,1,17,17' '0,1,16,16')
+    local admission="$definition/маска-приёмки-секторов.fuma"
+    local selection="$definition/принять-выбор-сектора.fuma"
+    compile_graph slotPair "$admission"
+    compile_graph slotBank "$selection"
+    plutil -extract шаги.0.аргументы.граф json -o "$output/slotPair.raw" "$admission"
+    plutil -extract шаги.0.аргументы.граф json -o "$output/slotBank.raw" "$selection"
+    for i in 0 1 2 3 4; do
+        original=${vectors[i]}
+        for j in 0 1 2 3 4; do
+            candidate=${vectors[j]}
+            input="$output/pair-$i-$j.input"
+            answer="$output/pair-$i-$j.answer"
+            printf '[[%s],[%s]]' "$original" "$candidate" > "$input"
+            printf '%d' "$(((i == 0) + 2 * (j == 0)))" > "$answer"
+            "$output/slotPair/граф" "$admission" граф < "$input" > "$output/pair.value"
+            cmp "$answer" "$output/pair.value"
+            record_case slotPair "$output/slotPair.raw" "$input" "$answer"
+            bank=99
+            if (( j == 0 )); then bank=18; elif (( i == 0 )); then bank=0; fi
+            "$output/slotBank/граф" "$selection" граф < "$output/pair.value" > "$output/bank.value"
+            printf '%d' "$bank" | cmp - "$output/bank.value"
+        done
+    done
+    for mask in 0 1 2 3; do
+        input="$output/bank-$mask.input"
+        answer="$output/bank-$mask.answer"
+        printf '%d' "$mask" > "$input"
+        "$output/slotBank/граф" "$selection" граф < "$input" > "$answer"
+        record_case slotBank "$output/slotBank.raw" "$input" "$answer"
+    done
+}
+check_slot_regressions
 # Сначала все записи подряд, затем тела графов.
-for name in pageLink parentLink writerRoot branchPage uniqueBranch; do
+for name in pageLink parentLink writerRoot branchPage uniqueBranch slotPair slotBank; do
     printf '.L%sGraph: .incbin "%s"\n' "$name" "$output/$name.raw" >> "$records"
 done
 printf '.LsnapshotRootGraph: .incbin "%s"\n' "$root_program" >> "$records"
