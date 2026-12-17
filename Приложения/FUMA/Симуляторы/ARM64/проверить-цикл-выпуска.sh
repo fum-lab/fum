@@ -1443,6 +1443,15 @@ for expected in начало обрыв-начало обрыв-диск дис�
             cmp "$output/generate6-reference.raw" "$output/generate6.raw"
         done
         # После подготовки только гость меняет диск. Эталон накапливает ожидаемые записи.
+        grant_frame() {
+            local quota=$2 shift_bits
+            {
+                printf 'BNK516\000\000'
+                for shift_bits in 0 8 16 24; do
+                    printf "\\$(printf '%03o' "$(((quota >> shift_bits) & 255))")"
+                done
+            } | dd of="$1" bs=512 seek=2047 conv=notrunc 2>/dev/null
+        }
         grant_banks() {
             # Последний сектор вне диапазона полных записей SUB.
             printf 'BNK1%s' "$2" | dd of="$1" bs=512 seek=2047 conv=notrunc 2>/dev/null
@@ -1472,12 +1481,7 @@ for expected in начало обрыв-начало обрыв-диск дис�
                 disjoint) quota=$((2 * frame_pages)) ;;
                 maximum) quota=4294967295 ;;
             esac
-            {
-                printf 'BNK516\000\000'
-                for shift_bits in 0 8 16 24; do
-                    printf "\\$(printf '%03o' "$(((quota >> shift_bits) & 255))")"
-                done
-            } | dd of="$output/квота.raw" bs=512 seek=2047 conv=notrunc 2>/dev/null
+            grant_frame "$output/квота.raw" "$quota"
             case "$probe" in
                 reserved|tail)
                     offset=6
@@ -1585,6 +1589,18 @@ for expected in начало обрыв-начало обрыв-диск дис�
             cmp "$cold" "$output/рецепт-пустой.raw"
             check_recipe OVERLAP 031
             cmp "$cold" "$output/рецепт-пустой.raw"
+            # Отказ по пересечению должен предшествовать разбору расширения.
+            first_byte=$(od -An -tu1 -j 1048576 -N1 "$cold")
+            printf "\\$(printf '%03o' "$((first_byte ^ 1))")" | dd of="$cold" bs=1 seek=1048576 conv=notrunc 2>/dev/null
+            if cmp -s "$cold" "$output/рецепт-пустой.raw"; then exit 1; fi
+            cp "$cold" "$frozen"
+            check_recipe OVERLAP 031
+            cmp "$cold" "$frozen"
+            for mode in SAVE LOAD; do
+                check_recipe "$mode" 034
+                cmp "$cold" "$frozen"
+            done
+            cp "$output/рецепт-пустой.raw" "$cold"
             for slot in 2 513; do
                 check_recipe "slot-$slot" 031
                 cmp "$cold" "$output/рецепт-пустой.raw"
@@ -1612,6 +1628,23 @@ for expected in начало обрыв-начало обрыв-диск дис�
                 check_recipe "limit-$limit" 031
                 cmp "$cold" "$frozen"
                 check_recipe LOAD ''
+                cmp "$cold" "$frozen"
+                cp "$output/рецепт-пустой.raw" "$cold"
+            done
+            # Размер выдачи не должен сдвигать окно рецепта.
+            for quota in "$((frame_pages - 1))" "$frame_pages" "$((frame_pages + 1))" "$((2 * frame_pages))"; do
+                grant_frame "$cold" "$quota"
+                cp "$cold" "$frozen"
+                if (( quota < frame_pages )); then
+                    check_recipe SAVE 031
+                    cmp "$cold" "$frozen"
+                    check_recipe LOAD 031
+                else
+                    check_recipe SAVE ''
+                    head -c "$disk_bytes" "$cold" | cmp - <(head -c "$disk_bytes" "$frozen")
+                    cp "$cold" "$frozen"
+                    check_recipe LOAD ''
+                fi
                 cmp "$cold" "$frozen"
                 cp "$output/рецепт-пустой.raw" "$cold"
             done

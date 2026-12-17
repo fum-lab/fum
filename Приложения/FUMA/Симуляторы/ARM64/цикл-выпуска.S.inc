@@ -150,6 +150,23 @@
     ldr w9, =FUMA_EXTENSION_PAGES
     cmp w0, w9
     b.ne .LbadBankGrant
+#ifdef FUMA_FETCH_SECTOR
+    // Передаём результат плана до чтения расширения. Сохраняем квоту кадра.
+    str x12, [sp, #-16]!
+    mov w8, w0
+    mov w12, #2048
+    adrp x0, .LrecipeSectorRule
+    add x0, x0, :lo12:.LrecipeSectorRule
+    ldr w1, =(.LrecipeSectorRuleEnd - .LrecipeSectorRule)
+    bl .LnumericPair
+    ldr x12, [sp], #16
+    // Адаптер допускает только окно сразу за кадром.
+    ldr w9, =(2048 + 8 * FUMA_EXTENSION_PAGES)
+    cmp w0, w9
+    b.ne .LbadBankGrant
+    adrp x9, .LrecipeSector
+    str x0, [x9, :lo12:.LrecipeSector]
+#endif
     ldr x9, .LprogramPA
     cbnz x9, .LprogramMapped
     // Граф FUMA выбирает начало кадра. Проверяем соответствие квоте.
@@ -283,7 +300,14 @@
     b 2f
 1:  ldr w9, =FUMA_DEEP_CRC
 2:  cmp w0, w9
+#if defined(FUMA_FETCH_SECTOR) && defined(FUMA_CYCLE_DIAGNOSTICS)
+    b.eq 3f
+    mov w0, #34 // Контрольная сумма кадра программы не совпала.
+    b .LchoiceFault
+3:
+#else
     b.ne .Lfailure
+#endif
     adr x9, .LverifiedCRC
     stp w0, w0, [x9]
     // Снимок памяти начинается с сектора 32. Принимаем первый каталог.
@@ -2611,6 +2635,10 @@
 #ifdef FUMA_CYCLE_DIAGNOSTICS
 #ifdef FUMA_SUB_DISK
     sub w9, w0, #21
+#ifdef FUMA_FETCH_SECTOR
+    cmp w0, #34
+    b.eq .LchoiceAccepted
+#endif
 #ifdef FUMA_FETCH_LOAD
     cmp w9, #12
 #else
@@ -2621,6 +2649,7 @@
     cmp w9, #5
 #endif
     b.hi .Lfailure
+.LchoiceAccepted:
     mov w19, w0
     bl .LrestoreConsoleIO
     adr x9, .LchoiceMessage
@@ -2955,18 +2984,8 @@
     // Исходник 4112, его длина 4624, CRC страницы 4628.
     // Смещение точки входа 4632, база банков 4640 (0 для старых записей), CRC 5116.
     // Отдельное окно за кадром программы. Вторая ВМ читает только рецепт.
-    mov w12, #2048
-    ldr w8, =FUMA_EXTENSION_PAGES
-    adrp x0, .LrecipeSectorRule
-    add x0, x0, :lo12:.LrecipeSectorRule
-    ldr w1, =(.LrecipeSectorRuleEnd - .LrecipeSectorRule)
-    bl .LnumericPair
-    // Адаптер допускает только окно сразу за кадром.
-    ldr w9, =(2048 + 8 * FUMA_EXTENSION_PAGES)
-    cmp w0, w9
-    b.ne .LbadBankGrant
     adrp x9, .LrecipeSector
-    str x0, [x9, :lo12:.LrecipeSector]
+    ldr x0, [x9, :lo12:.LrecipeSector]
     adrp x1, .LfetchRecipe
     add x1, x1, :lo12:.LfetchRecipe
     mov w2, #5120
