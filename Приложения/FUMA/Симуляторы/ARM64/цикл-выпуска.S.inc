@@ -3599,6 +3599,11 @@
     ldr w2, =(152 * 512)
     bl .LreadWindow
     b .LresumeCycle
+#ifdef FUMA_TEST_FETCH_REBUILD
+.balign 8
+.LfetchResult: .incbin FUMA_FETCH_RESULT
+.LfetchResultEnd:
+#endif
 #ifdef FUMA_TEST_FETCH_NEXT
 .balign 8
 .LnewTranslator: .incbin FUMA_TEST_FETCH_NEXT
@@ -5402,7 +5407,7 @@
     stp w11, w10, [x26, #8]
 1:  ret
 
-#ifdef FUMA_TEST_FETCH_NEXT
+#ifdef FUMA_TEST_FETCH_REBUILD
 #define FUMA_PAIR_STACK 48
 .LnumericTriple:
     str x30, [sp, #-FUMA_PAIR_STACK]!

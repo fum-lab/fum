@@ -76,17 +76,15 @@
 .endm
     mov w0, #27
     FUMA_FETCH_CALL
-    cmp w0, #22
-    b.ne .LbadBankGrant
+    str w0, [sp, #24]
     mov w0, #39
     FUMA_FETCH_CALL
-    cmp w0, #34
-    b.ne .LbadBankGrant
+    str w0, [sp, #28]
 #ifdef FUMA_FETCH_LOAD
     ldr w10, [sp, #20]
     add x20, x20, x10
 #endif
-    ldp x9, x10, [sp], #32
+    ldp x9, x10, [sp]
     msr VBAR_EL1, x9
     isb
     cmp x10, #1
@@ -380,7 +378,21 @@
     mov w25, #4096
     bl .Lcompare
     ldp x25, x27, [sp], #16
+    // Сначала сравнение с исходником, затем его буфер доступен графу приёмки.
+    ldp w12, w13, [sp, #24]
+    add sp, sp, #32
 #ifdef FUMA_FETCH_LOAD
+    mov w8, #1
+#else
+    mov w8, #0
+#endif
+    adrp x0, .LfetchResult
+    add x0, x0, :lo12:.LfetchResult
+    ldr w1, =(.LfetchResultEnd - .LfetchResult)
+    bl .LnumericTriple
+#ifdef FUMA_FETCH_LOAD
+    cmp w0, #2
+    b.ne .LbadBankGrant
     bl .LreleaseMappingLock
 #ifdef FUMA_TEST_FETCH_LATE
     bl .LtryMappingLock
@@ -388,4 +400,7 @@
     bl .LreleaseMappingLock
 #endif
     b .Lstop
+#else
+    cmp w0, #1
+    b.ne .LbadBankGrant
 #endif

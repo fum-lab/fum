@@ -1255,10 +1255,13 @@ for expected in начало обрыв-начало обрыв-диск дис�
         build_cycle_image отказ-родителя -DFUMA_TEST_BAD_PARENT -DFUMA_TEST_RESTORED_IMM12 "${advance_flags[@]}"
         build_cycle_image проверка-восстановления -DFUMA_TEST_RESTORED_IMM12 "${advance_flags[@]}"
         build_cycle_image защита-кода -DFUMA_TEST_SEALED_STORE "${advance_flags[@]}"
-        build_cycle_image выборка -DFUMA_TEST_FETCH_REBUILD "${advance_flags[@]}"
+        result_rule="$definition/принять-результат-выборки.fuma"
+        plutil -extract шаги.0.аргументы.граф json -o "$output/fetch-result.raw" "$result_rule"
+        fetch_base=(-DFUMA_TEST_FETCH_REBUILD "-DFUMA_FETCH_RESULT=\"$output/fetch-result.raw\"")
+        build_cycle_image выборка "${fetch_base[@]}" "${advance_flags[@]}"
         # После публикации SUB текущим кандидатом становится граф ADD.
         plutil -extract шаги.0.аргументы.граф json -o "$output/fetch-selector.raw" "$fetch_rule"
-        fetch_flags=("-DFUMA_CODE_MAPPINGS=\"$output/mappings.raw\"" -DFUMA_TEST_FETCH_REBUILD "-DFUMA_TEST_FETCH_NEXT=\"$graph\"" "-DFUMA_FETCH_SELECTOR=\"$output/fetch-selector.raw\"")
+        fetch_flags=("-DFUMA_CODE_MAPPINGS=\"$output/mappings.raw\"" "${fetch_base[@]}" "-DFUMA_TEST_FETCH_NEXT=\"$graph\"" "-DFUMA_FETCH_SELECTOR=\"$output/fetch-selector.raw\"")
         build_cycle_image история-выборки "${fetch_flags[@]}" "${advance_flags[@]}"
         # Десять секторов за кадром. Каждый профиль запускается в новой VM.
         fetch_sector=$((disk_bytes / 512))
@@ -1277,7 +1280,11 @@ for expected in начало обрыв-начало обрыв-диск дис�
             done
             build_cycle_image рецепт-LATE -DFUMA_FETCH_LOAD -DFUMA_TEST_FETCH_LATE "-DFUMA_FETCH_SECTOR=$fetch_sector" "${fetch_flags[@]}" "${advance_flags[@]}"
             build_cycle_image рецепт-PXN -DFUMA_FETCH_LOAD -DFUMA_TEST_FETCH_PXN "-DFUMA_FETCH_SECTOR=$fetch_sector" "${fetch_flags[@]}" "${advance_flags[@]}"
-            build_cycle_image подмена-выборки -DFUMA_TEST_FETCH_REBUILD -DFUMA_TEST_FETCH_CHANGED "${advance_flags[@]}"
+            # Правильный машинный код должен получить отказ от изменённого графа.
+            sed 's/,22]/,23]/' "$result_rule" > "$output/reject-fetch.fuma"
+            plutil -extract шаги.0.аргументы.граф json -o "$output/reject-fetch.raw" "$output/reject-fetch.fuma"
+            build_cycle_image отказ-выборки -DFUMA_TEST_FETCH_REBUILD "-DFUMA_FETCH_RESULT=\"$output/reject-fetch.raw\"" "${advance_flags[@]}"
+            build_cycle_image подмена-выборки "${fetch_base[@]}" -DFUMA_TEST_FETCH_CHANGED "${advance_flags[@]}"
             build_cycle_image без-истории -DFUMA_TEST_FETCH_MISSING "${fetch_flags[@]}" "${advance_flags[@]}"
         fi
         cp "$output/branch.raw" "$output/compiler.raw"
@@ -1506,6 +1513,9 @@ for expected in начало обрыв-начало обрыв-диск дис�
         printf BNK216 | dd of="$output/выборка.raw" bs=512 seek=2047 conv=notrunc 2>/dev/null
         if (( ${#diagnostic[@]} )); then
             cp "$output/выборка.raw" "$output/до-выборки.raw"
+            "$output/vz" --проверить-arm64 "$output/отказ-выборки.Image" "$output/выборка.raw" --запись > "$output/отказ-выборки.out"
+            printf 'FUMA:CHOICE:031\nFUMA:VZ:PSCI:OFF\n' | cmp - "$output/отказ-выборки.out"
+            cmp "$output/до-выборки.raw" "$output/выборка.raw"
             "$output/vz" --проверить-arm64 "$output/подмена-выборки.Image" "$output/выборка.raw" --запись > "$output/подмена-выборки.out"
             printf 'FUMA:CHOICE:030\nFUMA:VZ:PSCI:OFF\n' | cmp - "$output/подмена-выборки.out"
             cmp "$output/до-выборки.raw" "$output/выборка.raw"
