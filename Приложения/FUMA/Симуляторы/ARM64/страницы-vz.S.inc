@@ -314,16 +314,21 @@
     // адрес той же страницы, новую ссылку берём из текущей записи.
     add x12, x15, #192
     add x13, x19, #192
+    adr x3, .LsessionPageLinkTable
     mov w14, #32
 2:  ldr w0, [x12], #4
     ldr w1, [x13], #4
     cmp w0, w1
-    b.eq 3f
-    sub w0, w0, w20
-    cbz w0, 3f
+    cset w2, eq
+    subs w0, w0, w20
+    cset w1, eq
+    orr w2, w2, w1, lsl #1
     cmp w0, #8
-    b.ne .LsessionAdvancePublication
-3:  subs w14, w14, #1
+    cset w1, eq
+    orr w2, w2, w1, lsl #2
+    ldrb w1, [x3, w2, uxtw]
+    cbz w1, .LsessionAdvancePublication
+    subs w14, w14, #1
     b.ne 2b
     mov w22, w11
     mov x0, x15
@@ -340,6 +345,11 @@
 .LsessionReadPublication:
     mov w23, #16
     b .LsessionScanSector
+.LsessionPageLinkTable:
+#include "ссылка-страницы.S.inc"
+.if (. - .LsessionPageLinkTable) != 8
+.error "Нужны восемь сочетаний источников ссылки"
+.endif
     // Локальные имена позволяют подключить неизменённый выпуск вместе с основным графом.
 #define _fum_arithmetic fum_session_next_generation
 #define Lrange .LsessionGenerationRange
