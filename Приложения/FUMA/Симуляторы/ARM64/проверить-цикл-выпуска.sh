@@ -2733,11 +2733,18 @@ for expected in начало обрыв-начало обрыв-диск дис�
                     fi
                 done
                 echo 'После отказа кандидата сохранена исходная программа и восстановлены 64 версии'
-                for fault in regression missing padding torn; do
+                for fault in regression missing padding torn choice-crc; do
                     if [[ $fault != regression ]]; then
                         cp "$output/accepted.raw" "$output/$fault.raw"
                         if [[ $fault == missing ]]; then
                             dd if=/dev/zero of="$output/$fault.raw" bs=512 seek=18 count=1 conv=notrunc 2>/dev/null
+                        elif [[ $fault == choice-crc ]]; then
+                            # Синтаксически допустимая подмена решения при неизменной длине.
+                            perl -0777 -i -pe '
+                                my $g=substr($_,18*512+256,256);
+                                $g =~ s/99,0,18,18/99,0,18,19/ or die;
+                                substr($_,18*512+256,256)=$g
+                            ' "$output/$fault.raw"
                         elif [[ $fault == torn ]]; then
                             dd if=/dev/zero of="$output/$fault.raw" bs=1 seek=$((18*512+360)) count=152 conv=notrunc 2>/dev/null
                         else
@@ -2747,9 +2754,11 @@ for expected in начало обрыв-начало обрыв-диск дис�
                     cp "$output/$fault.raw" "$output/before.raw"
                     status=0
                     "$output/vz" --проверить-arm64 "$output/$expected.Image" "$output/$fault.raw" --запись > "$output/$fault.out" 2> "$output/$fault.err" || status=$?
-                    if [[ $fault == regression ]] && (( ${#diagnostic[@]} )); then
+                    if [[ $fault == regression || $fault == padding || $fault == choice-crc ]] && (( ${#diagnostic[@]} )); then
                         [[ $status == 0 && ! -s "$output/$fault.err" ]]
-                        printf 'FUMA:SLOTERR:99\nFUMA:VZ:PSCI:OFF\n' | cmp - "$output/$fault.out"
+                        reason=SLOTCRC:01
+                        if [[ $fault == regression ]]; then reason=SLOTERR:99; fi
+                        printf 'FUMA:%s\nFUMA:VZ:PSCI:OFF\n' "$reason" | cmp - "$output/$fault.out"
                     else
                         [[ $status == 4 && ! -s "$output/$fault.out" ]]
                         printf 'FUMA:VZ:TIMEOUT\n' | cmp - "$output/$fault.err"

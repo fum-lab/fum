@@ -4415,6 +4415,17 @@
     adr x14, .Lsector + 19 * 512
     bl .LmatchPrefix
 1:  bl .LpolicyAddress
+    add x0, x0, #256
+    mov w1, #256
+    bl .Lcrc32Bytes
+    ldr w9, =FUMA_CHOICE_CRC
+    cmp w0, w9
+#if defined(FUMA_CYCLE_DIAGNOSTICS) && !defined(FUMA_EXPECT_SLOT_REFUSAL)
+    b.ne .LslotBadCRC
+#else
+    b.ne .Lfailure
+#endif
+    bl .LpolicyAddress
     // Два массива по четыре числа 0…99 занимают до 29 байт JSON.
     stp x19, x20, [sp, #-48]!
     add x20, sp, #48
@@ -4423,13 +4434,6 @@
     bl .LcollectFourSlots
     mov w9, #44
     strb w9, [x20, #-1]!
-    bl .LpolicyAddress
-    add x0, x0, #256
-    mov w1, #256
-    bl .Lcrc32Bytes
-    ldr w9, =FUMA_CHOICE_CRC
-    cmp w0, w9
-    b.ne .Lfailure
     adrp x0, .Lslots
     add x0, x0, :lo12:.Lslots
     bl .LcollectFourSlots
@@ -4464,12 +4468,18 @@
     b.ne .Lfailure
     bl .LrestoreConsoleIO
     adr x9, .LslotRefusalMessage
+    b .LsendSlotResult
+.LslotBadCRC:
+    bl .LrestoreConsoleIO
+    adr x9, .LslotCRCMessage
+.LsendSlotResult:
     ldp x10, x11, [x9]
     adr x9, .LtxMessage
     stp x10, x11, [x9]
     mov x6, #1
     b .LdispatchTx
     .balign 8
+.LslotCRCMessage: .ascii "FUMA:SLOTCRC:01\n"
 .LslotRefusalMessage: .ascii "FUMA:SLOTERR:99\n"
 .LslotDecisionReady:
 #endif
