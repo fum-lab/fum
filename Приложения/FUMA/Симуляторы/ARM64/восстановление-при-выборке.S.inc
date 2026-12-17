@@ -213,7 +213,30 @@
     cmp w9, #31
     b.ne .LbadBankGrant
 #ifdef FUMA_FETCH_LOAD
-#ifdef FUMA_TEST_FETCH_ALIAS
+#ifdef FUMA_TEST_FETCH_BLOCK
+    // Последний блок RAM заведомо вне резерва. Подменяем его только в пробе.
+    adrp x10, .LcodeL2
+    add x10, x10, :lo12:.LcodeL2
+    ldr x9, [x10, #4088]
+    and x11, x9, #3
+    cmp x11, #1
+    b.ne .LbadBankGrant
+    str xzr, [x10, #4088]
+    dsb ishst
+    tlbi vmalle1
+    dsb ish
+    isb
+    and x9, x20, #-2097152
+    orr x9, x9, #0x700
+    orr x9, x9, #1
+    orr x9, x9, #0x60000000000000
+#ifdef FUMA_TEST_FETCH_READONLY
+    orr x9, x9, #0x80
+#endif
+    str x9, [x10, #4088]
+    dsb ishst
+    isb
+#elif defined(FUMA_TEST_FETCH_ALIAS)
     // Третий кадр банка временно адресует восстановленный второй.
     stp x17, x20, [sp, #-16]!
     ldr x14, [x17]
@@ -226,18 +249,56 @@
     bl .LchangeCodeAccess
     ldp x17, x20, [sp], #16
 #endif
-    // Снимок окна выпуска EL1. Сравниваем номера физических кадров.
-    adrp x11, image_end
-    add x11, x11, :lo12:image_end
-    mov x14, #512
+    // TTBR0 профиля выпуска, 39 бит, страницы 4 КиБ. Другую схему не принимаем.
+    mrs x0, TCR_EL1
+    tbz x0, #23, .LbadBankGrant
+    and x0, x0, #0xffff
+    mov x1, #0x3519
+    cmp x0, x1
+    b.ne .LbadBankGrant
+    mrs x0, TTBR0_EL1
+    adrp x1, .LramTable
+    add x1, x1, :lo12:.LramTable
+    cmp x0, x1
+    b.ne .LbadBankGrant
+    adrp x1, .LcodeL2
+    add x1, x1, :lo12:.LcodeL2
+    adrp x2, .LnotifyL2
+    add x2, x2, :lo12:.LnotifyL2
+    mov x3, xzr
     mov w12, wzr
     mov w13, wzr
     mov w8, wzr
+.LscanRoot:
+    ldr x4, [x0, x3, lsl #3]
+    cbz x4, .LnextRoot
+    // Не разыменовываем посторонние таблицы. Блоки L1 в профиле запрещены.
+    sub x4, x4, #3
+    cmp x4, x1
+    ccmp x4, x2, #4, ne
+    b.ne .LbadBankGrant
+    mov x5, xzr
+.LscanBlock:
+    ldr x6, [x4, x5, lsl #3]
+    cbz x6, .LnextBlock
+    tbz x6, #0, .LbadBankGrant
+    lsl x11, x3, #30
+    orr x11, x11, x5, lsl #21
+    mov x14, #512
+    tbnz x6, #1, .LscanCodeMapping
+    // Блок L2 сохраняет младшие 21 бит. Возможен только один адрес кадра.
+    bfxil x11, x20, #0, #21
+    mov x14, #1
 .LscanCodeMapping:
     at s1e1r, x11
     isb
     mrs x9, PAR_EL1
-    tbnz x9, #0, .LbadBankGrant
+    tbz x9, #0, .LmappingPresent
+    and w9, w9, #127
+    cmp w9, #15 // Нет отображения L3 в разрежённой таблице.
+    b.ne .LbadBankGrant
+    b .LnextCodeMapping
+.LmappingPresent:
     ubfx x9, x9, #12, #36
     cmp x9, x20, lsr #12
     b.ne .LnextCodeMapping
@@ -249,6 +310,7 @@
     mrs x9, PAR_EL1
     and w9, w9, #127
     cmp w9, #31
+    ccmp w9, #29, #4, ne // Отказ в записи L3 или L2.
     b.eq .LnextCodeMapping
     tbnz w9, #0, .LbadBankGrant
     add w8, w8, #1
@@ -256,7 +318,15 @@
     add x11, x11, #4096
     subs x14, x14, #1
     b.ne .LscanCodeMapping
-#ifdef FUMA_TEST_FETCH_ALIAS
+.LnextBlock:
+    add x5, x5, #1
+    cmp x5, #512
+    b.lo .LscanBlock
+.LnextRoot:
+    add x3, x3, #1
+    cmp x3, #512
+    b.lo .LscanRoot
+#if defined(FUMA_TEST_FETCH_ALIAS) || defined(FUMA_TEST_FETCH_BLOCK)
     cmp w12, #1
     b.ne .LbadBankGrant
     cmp w13, #2

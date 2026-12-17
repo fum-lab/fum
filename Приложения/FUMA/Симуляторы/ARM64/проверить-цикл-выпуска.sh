@@ -38,7 +38,7 @@ compile_graph() {
 fetch_rule="$repo/fuma/packages/обратная-связь/выбрать-транслятор-страницы.fuma"
 alias_rule="$repo/fuma/packages/обратная-связь/проверить-отображения-кода.fuma"
 compile_graph mappings "$alias_rule"
-printf '%s\n' '[1,1,0]' '[1,2,1]' '[1,2,0]' '[0,1,0]' '[1,1,1]' '[1,0,0]' | "$output/mappings/граф" "$alias_rule" |cmp - <(printf '%s\n' 1 0 1 0 0 0)
+printf '%s\n' '[1,1,0]' '[1,2,1]' '[1,2,0]' '[0,1,0]' '[1,1,1]' '[1,0,0]' '[1,513,1]' '[1,134217728,0]' | "$output/mappings/граф" "$alias_rule" |cmp - <(printf '%s\n' 1 0 1 0 0 0 0 1)
 plutil -extract шаги.0.аргументы.граф json -o "$output/mappings.raw" "$alias_rule"
 compile_graph fetch-selector "$fetch_rule"
 fetch_graph="$output/fetch-selector/граф"
@@ -1273,8 +1273,13 @@ for expected in начало обрыв-начало обрыв-диск дис�
             build_cycle_image "рецепт-$mode" ${entry_flags[@]+"${entry_flags[@]}"} "-DFUMA_FETCH_$mode" "-DFUMA_FETCH_SECTOR=$fetch_sector" "${fetch_flags[@]}" "${advance_flags[@]}"
         done
         if (( ${#diagnostic[@]} )); then
-            build_cycle_image рецепт-READONLY -DFUMA_TEST_FETCH_READONLY -DFUMA_FETCH_LOAD -DFUMA_TEST_FETCH_ALIAS "-DFUMA_FETCH_SECTOR=$fetch_sector" "${fetch_flags[@]}" "${advance_flags[@]}"
-            build_cycle_image рецепт-ALIAS -DFUMA_FETCH_LOAD -DFUMA_TEST_FETCH_ALIAS "-DFUMA_FETCH_SECTOR=$fetch_sector" "${fetch_flags[@]}" "${advance_flags[@]}"
+            for mapping in ALIAS BLOCK; do
+                for access in READONLY WRITE; do
+                    access_flags=()
+                    if [[ $access == READONLY ]]; then access_flags=(-DFUMA_TEST_FETCH_READONLY); fi
+                    build_cycle_image "рецепт-$mapping-$access" ${access_flags[@]+"${access_flags[@]}"} -DFUMA_FETCH_LOAD "-DFUMA_TEST_FETCH_$mapping" "-DFUMA_FETCH_SECTOR=$fetch_sector" "${fetch_flags[@]}" "${advance_flags[@]}"
+                done
+            done
             build_cycle_image рецепт-PXN -DFUMA_FETCH_LOAD -DFUMA_TEST_FETCH_PXN "-DFUMA_FETCH_SECTOR=$fetch_sector" "${fetch_flags[@]}" "${advance_flags[@]}"
             build_cycle_image подмена-выборки -DFUMA_TEST_FETCH_REBUILD -DFUMA_TEST_FETCH_CHANGED "${advance_flags[@]}"
             build_cycle_image без-истории -DFUMA_TEST_FETCH_MISSING "${fetch_flags[@]}" "${advance_flags[@]}"
@@ -1549,10 +1554,12 @@ for expected in начало обрыв-начало обрыв-диск дис�
             cmp "$cold" "$frozen"
         done
         if (( ${#diagnostic[@]} )); then
-            check_recipe READONLY ''
-            cmp "$cold" "$frozen"
-            check_recipe ALIAS 033
-            cmp "$cold" "$frozen"
+            for mapping in ALIAS BLOCK; do
+                check_recipe "$mapping-READONLY" ''
+                cmp "$cold" "$frozen"
+                check_recipe "$mapping-WRITE" 033
+                cmp "$cold" "$frozen"
+            done
             check_recipe PXN 032
             cmp "$cold" "$frozen"
             check_recipe SAVE 031
