@@ -249,6 +249,8 @@
     bl .LchangeCodeAccess
     ldp x17, x20, [sp], #16
 #endif
+    bl .LtryMappingLock
+    cbnz w9, .LbadBankGrant
     // TTBR0 профиля выпуска, 39 бит, страницы 4 КиБ. Другую схему не принимаем.
     mrs x0, TCR_EL1
     tbz x0, #23, .LbadBankGrant
@@ -351,7 +353,22 @@
     cmp w0, #1
     b.ne .LbadBankGrant
 #endif
+#ifdef FUMA_TEST_FETCH_LATE
+    // Писатель запрашивает RW+NX между решением графа и ERET.
+    ldr x14, [x17]
+    bic x14, x14, #0x80
+    orr x14, x14, #0x20000000000000
+    bl .LtryChangeCodeAccess
+    cbz w9, .LbadBankGrant
+    at s1e1w, x20
+    isb
+    mrs x9, PAR_EL1
+    and w9, w9, #127
+    cmp w9, #31
+    b.ne .LbadBankGrant
+#endif
     ldp x0, x30, [sp, #16]
+
 
     ldp x9, x10, [sp], #32
     msr ELR_EL1, x9
@@ -364,5 +381,11 @@
     bl .Lcompare
     ldp x25, x27, [sp], #16
 #ifdef FUMA_FETCH_LOAD
+    bl .LreleaseMappingLock
+#ifdef FUMA_TEST_FETCH_LATE
+    bl .LtryMappingLock
+    cbnz w9, .LbadBankGrant
+    bl .LreleaseMappingLock
+#endif
     b .Lstop
 #endif

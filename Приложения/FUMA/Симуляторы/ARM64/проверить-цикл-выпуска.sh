@@ -1280,6 +1280,7 @@ for expected in начало обрыв-начало обрыв-диск дис�
                     build_cycle_image "рецепт-$mapping-$access" ${access_flags[@]+"${access_flags[@]}"} -DFUMA_FETCH_LOAD "-DFUMA_TEST_FETCH_$mapping" "-DFUMA_FETCH_SECTOR=$fetch_sector" "${fetch_flags[@]}" "${advance_flags[@]}"
                 done
             done
+            build_cycle_image рецепт-LATE -DFUMA_FETCH_LOAD -DFUMA_TEST_FETCH_LATE "-DFUMA_FETCH_SECTOR=$fetch_sector" "${fetch_flags[@]}" "${advance_flags[@]}"
             build_cycle_image рецепт-PXN -DFUMA_FETCH_LOAD -DFUMA_TEST_FETCH_PXN "-DFUMA_FETCH_SECTOR=$fetch_sector" "${fetch_flags[@]}" "${advance_flags[@]}"
             build_cycle_image подмена-выборки -DFUMA_TEST_FETCH_REBUILD -DFUMA_TEST_FETCH_CHANGED "${advance_flags[@]}"
             build_cycle_image без-истории -DFUMA_TEST_FETCH_MISSING "${fetch_flags[@]}" "${advance_flags[@]}"
@@ -1560,6 +1561,8 @@ for expected in начало обрыв-начало обрыв-диск дис�
                 check_recipe "$mapping-WRITE" 033
                 cmp "$cold" "$frozen"
             done
+            check_recipe LATE ''
+            cmp "$cold" "$frozen"
             check_recipe PXN 032
             cmp "$cold" "$frozen"
             check_recipe SAVE 031
