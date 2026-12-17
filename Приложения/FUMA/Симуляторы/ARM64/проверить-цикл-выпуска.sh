@@ -3239,8 +3239,34 @@ for bits in {0..7}; do
     cmp "$output/native.value" "$output/native-$bits.answer"
     record_case nativePage "$output/nativePage.raw" "$output/native-$bits.input" "$output/native-$bits.answer"
 done
+# Два результата после восстановления и состояние сектора. Ответы заданы независимо.
+check_fetch_results() {
+    local rule="$definition/принять-результат-выборки.fuma" sample expected input answer n=0
+    compile_graph fetchResult "$rule"
+    plutil -extract шаги.0.аргументы.граф json -o "$output/fetchResult.raw" "$rule"
+    while read -r sample expected; do
+        n=$((n+1))
+        input="$output/fetchResult-$n.input"
+        answer="$output/fetchResult-$n.answer"
+        printf '%s' "$sample" > "$input"
+        printf '%s' "$expected" > "$answer"
+        "$output/fetchResult/граф" "$rule" граф < "$input" > "$output/fetchResult.value"
+        cmp "$output/fetchResult.value" "$answer"
+        record_case fetchResult "$output/fetchResult.raw" "$input" "$answer"
+    done <<'CASES'
+[22,34,0] 1
+[22,34,1] 2
+[22,34,2] 0
+[23,34,0] 0
+[22,35,1] 0
+[34,22,0] 0
+[0,0,1] 0
+[4294967295,34,0] 0
+CASES
+}
+check_fetch_results
 # Сначала все записи подряд, затем тела графов.
-for name in pageLink parentLink writerRoot branchPage uniqueBranch slotPair slotBank nativePage; do
+for name in pageLink parentLink writerRoot branchPage uniqueBranch slotPair slotBank nativePage fetchResult; do
     printf '.L%sGraph: .incbin "%s"\n' "$name" "$output/$name.raw" >> "$records"
 done
 printf '.LsnapshotRootGraph: .incbin "%s"\n' "$root_program" >> "$records"
