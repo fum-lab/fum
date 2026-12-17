@@ -279,6 +279,13 @@
     cmp w23, #16
     b.ne .LsessionLogReady
 .LsessionCheckPublication:
+    // Выбор только среди реально просканированных мест журнала.
+    ldr w9, [x21, #4]
+    tbz w9, #6, 1f
+    ldr w9, [x21, #36]
+    cmp w9, w20
+    b.ne .LsessionAdvancePublication
+1:
     mov x0, x15
     mov w1, #508
     bl .Lcrc32Bytes
@@ -397,6 +404,8 @@
     ccmp w20, #31, #4, ne
     mov w9, #47
     ccmp w20, w9, #4, ne
+    mov w9, #79
+    ccmp w20, w9, #4, ne
     b.ne .Lfailure
 #else
     b.hi .Lfailure
@@ -454,10 +463,28 @@
     cbnz w11, .LsessionBadAddress
     subs w12, w12, #1
     b.ne .LsessionCheckLegacyPointers
-    tbnz w20, #3, .LsessionScanLog
+    tbz w20, #6, 1f
+    cmp w24, #4
+    b.ne .LsessionBadAddress
+    cmp w22, #3
+    b.ne .LsessionBadAddress
+    ldr w9, [x21, #32]
+    cbnz w9, .LsessionBadAddress
+    ldr w9, [x21, #44]
+    cbnz w9, .LsessionBadAddress
+1:  tbnz w20, #3, .LsessionScanLog
 .LsessionLogReady:
     ldr w9, [x21, #4]
-    tbz w9, #5, .LsessionUnconditional
+    tbz w9, #6, 1f
+    cmp w22, w24
+    b.eq .LpagePaging
+    mov w23, w22
+    ldr w0, [x19, #508]
+    adr x10, .LsessionMissing
+    b .LsessionReject
+.LsessionMissing:
+    .ascii "FUMMISS1"
+1:  tbz w9, #5, .LsessionUnconditional
     // Маска 47. Только дописывание в уже выданный журнал.
     ldr w9, [x21, #44]
     cmp w9, #6

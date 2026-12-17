@@ -355,6 +355,33 @@ verify_session_writers() (
             check_graph "$outcome" "$event" 3 "" >/dev/null
         fi
     }
+    verify_siblings() (
+        local disk="$pair/branches" sector
+        cp "$dir/start" "$disk"
+        # Резервируем первое место, чтобы вторая VM записала соседнее.
+        printf X | dd of="$disk" bs=512 seek="$base" conv=notrunc 2>/dev/null
+        write_candidate "$disk" "$second" 1 3
+        dd if="$pair/$first" of="$disk" bs=512 skip="$base" seek="$base" count=17 conv=notrunc 2>/dev/null
+        cp "$disk" "$disk.joined"
+        for sector in "$base" "$((base+17))" "$((base+34))"; do
+            cp "$disk.joined" "$disk"
+            prepare_cold_read
+            perl -0777 -i -pe '
+                BEGIN { $s=shift }
+                substr($_,4,8)=pack("V2",79,4);
+                substr($_,36,4)=pack("V",$s)
+            ' "$sector" "$disk"
+            cp "$disk" "$disk.expected"
+            if [[ $sector == $((base+34)) ]]; then
+                perl -0777 -i -pe '
+                    substr($_,2048,512)="FUMMISS1".substr($_,1536,4).substr($_,2044,4).("\0"x496)
+                ' "$disk.expected"
+            else
+                dd if="$disk" of="$disk.expected" bs=512 skip="$sector" seek=16 count=8 conv=notrunc 2>/dev/null
+            fi
+            compare_disk
+        done
+    )
     cold_copy() (
         local disk=$2
         cp "$1" "$disk"
@@ -380,6 +407,7 @@ verify_session_writers() (
         publish_candidate "$pair/$second" "$pair/4" 0 1 1
         cmp "$pair/4" "$pair/$first.expected"
         reject_stale_writer
+        verify_siblings
         cold_copy "$pair/4" "$pair/retry" "$base"
         write_candidate "$pair/retry" "$second" 1 "$((base+16))"
         publish_candidate "$pair/retry" "$pair/5" 1 2 2
