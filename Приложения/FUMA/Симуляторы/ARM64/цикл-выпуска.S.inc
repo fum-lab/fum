@@ -2951,9 +2951,9 @@
 #if !defined(FUMA_TEST_FETCH_NEXT) || (defined(FUMA_FETCH_SAVE) == defined(FUMA_FETCH_LOAD))
 #error Invalid fetch recipe profile
 #endif
-    // 10 секторов. Адрес 0, длина и CRC графа 8/12, граф 16.
+    // 10 секторов. Ссылка 0, длина и CRC графа 8/12, граф 16.
     // Исходник 4112, его длина 4624, CRC страницы 4628.
-    // Смещение точки входа 4632, CRC записи 5116.
+    // Смещение точки входа 4632, база банков 4640 (0 для старых записей), CRC 5116.
     // Отдельное окно за кадром программы. Вторая ВМ читает только рецепт.
     mov x0, #FUMA_FETCH_SECTOR
     adrp x1, .LfetchRecipe
@@ -2977,8 +2977,22 @@
     cmp w0, w10
     b.ne .LbadBankGrant
     ldr x10, [x9]
-    cmp x10, x20
+    ldr x11, [x9, #4640]
+    // Нулевая база старого рецепта оставляет только точное совпадение адреса.
+    mov x12, x20
+    cbz x11, .LfetchCheckAddress
+    tst x11, #4095
     b.ne .LbadBankGrant
+    subs x10, x10, x11
+    b.lo .LbadBankGrant
+    adrp x11, image_end
+    add x11, x11, :lo12:image_end
+    sub x12, x20, x11
+.LfetchCheckAddress:
+    cmp x10, x12
+    b.ne .LbadBankGrant
+    // В оперативной копии используем только адрес из проверенного назначения.
+    str x20, [x9]
     ldr w12, [x9, #4632]
 #endif
     // Проверяем границы до чтения слота. Конец свободной пары инструкций даёт FUMA.
@@ -3621,6 +3635,9 @@
 #ifdef FUMA_FETCH_SECTOR
 .balign 4096
 .LfetchRecipe: .space 5120
+#ifdef FUMA_TEST_FETCH_SHIFT
+    .space 4096
+#endif
 #else
 .LfetchRecipe: .space 4112
 #endif

@@ -23,6 +23,10 @@
 #ifdef FUMA_FETCH_SAVE
     adrp x9, .LfetchRecipe
     add x9, x9, :lo12:.LfetchRecipe
+    // Сохраняем адрес для прежнего читателя и базу для переноса между образами.
+    adrp x10, image_end
+    add x10, x10, :lo12:image_end
+    str x10, [x9, #4640]
     str w0, [x9, #4628]
     str w28, [x9, #4624]
     add x0, x9, #4096

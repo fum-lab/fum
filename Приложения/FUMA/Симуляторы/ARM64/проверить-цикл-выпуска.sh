@@ -1283,6 +1283,7 @@ for expected in начало обрыв-начало обрыв-диск дис�
                 if [[ $call == FIRST ]]; then value=28; else value=40; fi
                 build_cycle_image "рецепт-$call" -DFUMA_FETCH_LOAD "-DFUMA_FETCH_SECTOR=$fetch_sector" "${fetch_flags[@]}" "-UFUMA_FETCH_$call" "-DFUMA_FETCH_$call=$value" "${advance_flags[@]}"
             done
+            build_cycle_image рецепт-SHIFT -DFUMA_FETCH_LOAD -DFUMA_TEST_FETCH_SHIFT "-DFUMA_FETCH_SECTOR=$fetch_sector" "${fetch_flags[@]}" "${advance_flags[@]}"
             build_cycle_image рецепт-LATE -DFUMA_FETCH_LOAD -DFUMA_TEST_FETCH_LATE "-DFUMA_FETCH_SECTOR=$fetch_sector" "${fetch_flags[@]}" "${advance_flags[@]}"
             build_cycle_image рецепт-PXN -DFUMA_FETCH_LOAD -DFUMA_TEST_FETCH_PXN "-DFUMA_FETCH_SECTOR=$fetch_sector" "${fetch_flags[@]}" "${advance_flags[@]}"
             # Правильный машинный код должен получить отказ от изменённого графа.
@@ -1547,7 +1548,11 @@ for expected in начало обрыв-начало обрыв-диск дис�
             {
                 if [[ -n $refusal ]]; then printf 'FUMA:CHOICE:%s\n' "$refusal"; fi
                 printf 'FUMA:VZ:PSCI:OFF\n'
-            } | cmp - "$output/рецепт.out"
+            } | cmp - "$output/рецепт.out" || {
+                printf 'Рецепт %s, ожидание %s, фактический ответ\n' "$mode" "${refusal:-PSCI}" >&2
+                cat "$output/рецепт.out" >&2
+                return 1
+            }
         }
         if (( ${#diagnostic[@]} )); then
             cp "$cold" "$output/рецепт-до.raw"
@@ -1578,17 +1583,44 @@ for expected in начало обрыв-начало обрыв-диск дис�
                 check_recipe LOAD ''
                 cmp "$cold" "$frozen"
             done
+            [[ $(wc -c < "$output/рецепт-SHIFT.Image") -gt $(wc -c < "$output/рецепт-SAVE.Image") ]]
+            check_recipe SHIFT ''
+            cmp "$cold" "$frozen"
             check_recipe LATE ''
             cmp "$cold" "$frozen"
             check_recipe PXN 032
             cmp "$cold" "$frozen"
             check_recipe SAVE 031
             cmp "$cold" "$frozen"
+            # Неполная публикация в пустом окне, включая частичную запись CRC.
+            for cut in 512 1024 1536 2048 2560 3072 3584 4096 4608 5116 5117 5118 5119; do
+                head -c "$((disk_bytes + cut))" "$frozen" > "$cold"
+                truncate -s "$((disk_bytes + 5120))" "$cold"
+                if cmp -s "$cold" "$frozen"; then continue; fi
+                cp "$cold" "$output/рецепт-до.raw"
+                check_recipe LOAD 031
+                cmp "$cold" "$output/рецепт-до.raw"
+                check_recipe SAVE 031
+                cmp "$cold" "$output/рецепт-до.raw"
+            done
+            # Потеря сектора при сохранённом последнем секторе с CRC.
+            for sector in {0..8}; do
+                cp "$frozen" "$cold"
+                dd if=/dev/zero of="$cold" bs=512 count=1 seek="$((fetch_sector + sector))" conv=notrunc 2>/dev/null
+                if cmp -s "$cold" "$frozen"; then continue; fi
+                cp "$cold" "$output/рецепт-до.raw"
+                check_recipe LOAD 031
+                cmp "$cold" "$output/рецепт-до.raw"
+            done
             # Пересчитываем внешнюю CRC, чтобы проверить внутренние связи записи.
-            for field in graph source page unaligned outside moved; do
+            for field in legacy address base alignment graph source page unaligned outside moved; do
                 mask=1
                 cp "$frozen" "$cold"
                 case "$field" in
+                    legacy) offset=4640; code=031 ;;
+                    address) offset=1; mask=16; code=031 ;;
+                    base) offset=4641; mask=16; code=031 ;;
+                    alignment) offset=4640; code=031 ;;
                     graph) offset=16; code=029 ;;
                     source) offset=4112; code=028 ;;
                     page) offset=4628; code=030 ;;
@@ -1596,7 +1628,9 @@ for expected in начало обрыв-начало обрыв-диск дис�
                     outside) offset=4633; mask=16; code=031 ;;
                     moved) offset=4632; mask=8; code=030 ;;
                 esac
-                if [[ $field == source ]]; then
+                if [[ $field == legacy ]]; then
+                    dd if=/dev/zero of="$cold" bs=1 count=8 seek="$((disk_bytes + offset))" conv=notrunc 2>/dev/null
+                elif [[ $field == source ]]; then
                     size=$(od -An -tu4 -j "$((disk_bytes + 4624))" -N4 "$cold" | tr -d "[:space:]")
                     [[ $size -gt 0 && $size -le 512 ]]
                     dd if="$cold" bs=1 skip="$((disk_bytes + offset))" count="$size" 2>/dev/null |
@@ -1610,6 +1644,11 @@ for expected in начало обрыв-начало обрыв-диск дис�
                 tail -c 5120 "$cold" | head -c 5116 | gzip -cn | tail -c8 | head -c4 > "$output/рецепт.crc"
                 dd if="$output/рецепт.crc" of="$cold" bs=1 seek="$((disk_bytes + 5116))" conv=notrunc 2>/dev/null
                 cp "$cold" "$output/рецепт-до.raw"
+                if [[ $field == legacy ]]; then
+                    check_recipe SHIFT 031
+                    cmp "$cold" "$output/рецепт-до.raw"
+                    if [[ $(wc -c < "$output/рецепт-LOAD.Image") == "$(wc -c < "$output/рецепт-SAVE.Image")" ]]; then code=''; fi
+                fi
                 check_recipe LOAD "$code"
                 cmp "$cold" "$output/рецепт-до.raw"
             done
