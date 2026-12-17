@@ -358,7 +358,34 @@
     cbz w1, .LsessionAdvancePublication
     subs w14, w14, #1
     b.ne 2b
-    mov w22, w11
+    // Маска 143. Номер проверяется до индексации обеих таблиц.
+    ldr w9, [x21, #4]
+    tbz w9, #7, 1f
+    cmp w22, #3
+    b.ne .LsessionAdvancePublication
+    ldr w9, [x21, #56]
+    sub w10, w9, #2
+    cmp w10, #32
+    b.hs .LsessionAdvancePublication
+    add x12, x15, #192
+    ldr w12, [x12, w10, uxtw #2]
+    cmp w12, w20
+    cset w10, eq
+    add x12, x15, #28
+    ldr w12, [x12, w9, uxtw #2]
+    ldr w13, [x21, #36]
+    cmp w12, w13
+    cset w12, eq
+    orr w10, w10, w12, lsl #1
+    ldr w12, [x15, #500]
+    ldr w13, [x21, #60]
+    cmp w12, w13
+    cset w12, eq
+    orr w10, w10, w12, lsl #2
+    adr x12, .LsessionBranchPage
+    ldrb w10, [x12, w10, uxtw]
+    cbz w10, .LsessionAdvancePublication
+1:  mov w22, w11
     mov x0, x15
     mov x1, x19
     mov x2, #32
@@ -377,6 +404,11 @@
 #include "предшественник.S.inc"
 .if (. - .LsessionParentTable) != 8
 .error "Нужны восемь сочетаний признаков предшественника"
+.endif
+.LsessionBranchPage:
+#include "ветвь-страницы.S.inc"
+.if (. - .LsessionBranchPage) != 8
+.error "Нужны восемь вариантов выбора ветви"
 .endif
 .LsessionPageLinkTable:
 #include "ссылка-страницы.S.inc"
@@ -405,6 +437,8 @@
     mov w9, #47
     ccmp w20, w9, #4, ne
     mov w9, #79
+    ccmp w20, w9, #4, ne
+    mov w9, #143
     ccmp w20, w9, #4, ne
     b.ne .Lfailure
 #else
@@ -463,7 +497,8 @@
     cbnz w11, .LsessionBadAddress
     subs w12, w12, #1
     b.ne .LsessionCheckLegacyPointers
-    tbz w20, #6, 1f
+    tst w20, #0xc0
+    b.eq 1f
     cmp w24, #4
     b.ne .LsessionBadAddress
     cmp w22, #3
@@ -475,7 +510,8 @@
 1:  tbnz w20, #3, .LsessionScanLog
 .LsessionLogReady:
     ldr w9, [x21, #4]
-    tbz w9, #6, 1f
+    tst w9, #0xc0
+    b.eq 1f
     cmp w22, w24
     b.eq .LpagePaging
     mov w23, w22

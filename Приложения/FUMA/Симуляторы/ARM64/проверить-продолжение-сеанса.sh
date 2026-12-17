@@ -381,6 +381,35 @@ verify_session_writers() (
             fi
             compare_disk
         done
+        # Одинаковая логическая ссылка при обоих размещениях.
+        local branch flip
+        for branch in alpha bravo; do
+            sector=$base
+            if [[ $branch != "$first" ]]; then sector=$((base+17)); fi
+            for flip in 0 36 56 60; do
+                cp "$disk.joined" "$disk"
+                prepare_cold_read
+                perl -0777 -i -pe '
+                    BEGIN { ($n,$flip,$src,$base)=splice @ARGV,0,4 }
+                    open my $f,"<:raw",$src or die $!;
+                    my $c=substr(<$f>,($base+16)*512,512);
+                    my $i=$n-1-unpack("V",substr($c,172,4));
+                    substr($_,4,8)=pack("V2",143,4);
+                    substr($_,36,4)=substr($c,28+4*$i,4);
+                    substr($_,56,8)=pack("V",$i).substr($c,500,4);
+                    substr($_,$flip,1)^="\x01" if $flip
+                ' "$n" "$flip" "$pair/$branch" "$base" "$disk"
+                cp "$disk" "$disk.expected"
+                if (( flip )); then
+                    perl -0777 -i -pe '
+                        substr($_,2048,512)="FUMMISS1".substr($_,1536,4).substr($_,2044,4).("\0"x496)
+                    ' "$disk.expected"
+                else
+                    dd if="$disk" of="$disk.expected" bs=512 skip="$sector" seek=16 count=8 conv=notrunc 2>/dev/null
+                fi
+                compare_disk
+            done
+        done
     )
     cold_copy() (
         local disk=$2
