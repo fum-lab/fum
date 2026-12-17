@@ -1269,6 +1269,7 @@ for expected in начало обрыв-начало обрыв-диск дис�
             build_cycle_image "рецепт-$mode" ${entry_flags[@]+"${entry_flags[@]}"} "-DFUMA_FETCH_$mode" "-DFUMA_FETCH_SECTOR=$fetch_sector" "${fetch_flags[@]}" "${advance_flags[@]}"
         done
         if (( ${#diagnostic[@]} )); then
+            build_cycle_image рецепт-PXN -DFUMA_FETCH_LOAD -DFUMA_TEST_FETCH_PXN "-DFUMA_FETCH_SECTOR=$fetch_sector" "${fetch_flags[@]}" "${advance_flags[@]}"
             build_cycle_image подмена-выборки -DFUMA_TEST_FETCH_REBUILD -DFUMA_TEST_FETCH_CHANGED "${advance_flags[@]}"
             build_cycle_image без-истории -DFUMA_TEST_FETCH_MISSING "${fetch_flags[@]}" "${advance_flags[@]}"
         fi
@@ -1542,6 +1543,8 @@ for expected in начало обрыв-начало обрыв-диск дис�
             cmp "$cold" "$frozen"
         done
         if (( ${#diagnostic[@]} )); then
+            check_recipe PXN 032
+            cmp "$cold" "$frozen"
             check_recipe SAVE 031
             cmp "$cold" "$frozen"
             # Пересчитываем внешнюю CRC, чтобы проверить внутренние связи записи.

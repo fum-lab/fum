@@ -103,9 +103,11 @@
     ubfx x10, x9, #26, #6
     cmp x10, #0x21
     b.ne .LbadBankGrant
+#ifndef FUMA_TEST_FETCH_PXN
     and x9, x9, #63
     cmp x9, #7 // Нет отображения L3.
     b.ne .LbadBankGrant
+#endif
     mrs x9, ELR_EL1
 #ifdef FUMA_FETCH_LOAD
     ldr w10, [sp, #20]
@@ -122,6 +124,22 @@
     cmp x10, x20
 #endif
     b.ne .LbadBankGrant
+#ifdef FUMA_TEST_FETCH_PXN
+    mrs x10, ESR_EL1
+    and x10, x10, #63
+    cmp x10, #7 // Нет отображения L3.
+    b.eq .LfetchAbsent
+    cmp x10, #15 // Запрет исполнения L3 после единственного восстановления.
+    b.ne .LbadBankGrant
+    ldr x10, [sp, #8]
+    cmp x10, #1
+    b.ne .LbadBankGrant
+    ldr x10, [x17]
+    tbz x10, #53, .LbadBankGrant
+    mov w0, #32
+    b .LchoiceFault
+.LfetchAbsent:
+#endif
     ldr x10, [sp, #8]
     cbnz x10, .LbadBankGrant
     mov x10, #1
@@ -181,6 +199,12 @@
 #ifdef FUMA_TEST_FETCH_NEXT
     ldr w10, [sp, #56]
     cbnz w10, .LbadBankGrant
+#endif
+#ifdef FUMA_TEST_FETCH_PXN
+    // Отзываем право исполнения перед возвратом на восстановленный адрес.
+    ldr x14, [x17]
+    orr x14, x14, #0x20000000000000
+    bl .LchangeCodeAccess
 #endif
     at s1e1w, x20
     isb

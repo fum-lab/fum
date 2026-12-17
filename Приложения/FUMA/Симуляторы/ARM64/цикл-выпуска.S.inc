@@ -2611,7 +2611,11 @@
 #ifdef FUMA_CYCLE_DIAGNOSTICS
 #ifdef FUMA_SUB_DISK
     sub w9, w0, #21
+#ifdef FUMA_TEST_FETCH_PXN
+    cmp w9, #11
+#else
     cmp w9, #10
+#endif
 #else
     sub w9, w0, #11
     cmp w9, #5
