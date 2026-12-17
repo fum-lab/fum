@@ -281,9 +281,17 @@
     ldr w11, [x15, #180]
     cmp w11, w20
     b.ne .LsessionScanEarlier
-    ldp w11, w12, [x15]
-    cmp w11, #4
+    // Граф «меньше» проверяет (сектор − начало) / 17 < поколение − 4.
+    sub w0, w20, w25
+    mov w1, #17
+    ldr w2, [x15]
+    subs w2, w2, #4
     b.lo .LsessionScanEarlier
+    bl .LsessionGenerationAhead
+    cbz x1, .LsessionScanEarlier
+    cbnz x0, .LsessionScanEarlier
+    adr x15, .LpageInput
+    ldp w11, w12, [x15]
     cmp w12, #24
     b.ne .LsessionScanEarlier
     ldr w12, [x15, #20]
@@ -325,6 +333,13 @@
     cmp w20, w25
     b.hi .LsessionScanSlot
     b .LsessionLogReady
+    // Локальные имена позволяют подключить неизменённый выпуск вместе с основным графом.
+#define _fum_arithmetic fum_session_generation_ahead
+#define Lrange .LsessionGenerationRange
+.LsessionGenerationAhead:
+#include "меньше.s"
+#undef Lrange
+#undef _fum_arithmetic
 #endif
 
 .LpageRecover:

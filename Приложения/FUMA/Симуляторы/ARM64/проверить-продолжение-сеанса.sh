@@ -493,6 +493,28 @@ verify_log() (
                 successive_grants
             fi
             compare_disk
+            # После обрыва в слоте 1 допустима задержка поколения, но не опережение.
+            if [[ $slot == 0 || $slot == 2 ]]; then
+                (
+                    disk="$dir/невозможное-поколение-$n.raw"
+                    cp "$dir/журнал-$n.raw" "$disk"
+                    for generation in 0 3 "$((slot+5))" 4294967295; do
+                        prepare_cold_read
+                        perl -MCompress::Raw::Zlib=crc32 -0777 -i -pe '
+                            BEGIN { ($position,$generation)=splice @ARGV,0,2 }
+                            substr($_,$position,4)=pack("V",$generation);
+                            substr($_,$position+508,4)=pack("V",crc32(substr($_,$position,508)))
+                        ' "$(((sector+16)*512))" "$generation" "$disk"
+                        cp "$disk" "$disk.expected"
+                        if [[ $slot == 0 ]]; then
+                            dd if="$dir/третье-$n-split-3.raw" of="$disk.expected" bs=4096 skip=2 seek=2 count=1 conv=notrunc 2>/dev/null
+                        else
+                            dd if="$disk" of="$disk.expected" bs=512 skip="$base" seek=16 count=8 conv=notrunc 2>/dev/null
+                        fi
+                        compare_disk
+                    done
+                )
+            fi
             # Повреждённую публикацию пропускаем, как и данные без каталога.
             if [[ $slot == 3 ]]; then
                 perl -0777 -i -pe 'BEGIN {$pos=shift} substr($_,$pos,1)^="\x01"' "$(((sector+16)*512+508))" "$disk"
