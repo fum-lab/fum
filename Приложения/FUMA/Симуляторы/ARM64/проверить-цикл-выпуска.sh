@@ -34,6 +34,19 @@ compile_graph() {
     bash "$repo/Приложения/FUMA/Операторы/Лингвистика/Транслитерация-строки/скомпилировать.sh" \
         "$output/modules/debug" "$output/$1" "$2" "$repo/Приложения/FUMA/Привязки/libtorrent/СверкаГрафа.swift"
 }
+# Выбор кандидата по CRC32 не заменяет проверку кода перед выдачей RX.
+fetch_rule="$repo/fuma/packages/обратная-связь/выбрать-транслятор-страницы.fuma"
+compile_graph fetch-selector "$fetch_rule"
+fetch_graph="$output/fetch-selector/граф"
+# 4294967296 обозначает отсутствие исторической версии, ноль является допустимой CRC.
+printf '%s\n' '[17,17,17]' '[17,18,17]' '[17,18,19]' '[17,18,4294967296]' \
+    '[4294967295,0,4294967295]' '[0,0,4294967296]' '[0,1,4294967296]' |
+    "$fetch_graph" "$fetch_rule" | cmp - <(printf '%s\n' 1 2 0 0 2 1 0)
+for malformed in '[7,7,9,11]' '[7,7]' '[-1,0,0]' '[0,4294967296,0]' '[0,0,4294967297]'; do
+    if "$fetch_graph" "$fetch_rule" <<< "$malformed" > "$output/fetch.out" 2> "$output/fetch.err"; then exit 1; fi
+    [[ ! -s "$output/fetch.out" ]]
+    grep -Fq 'ОшибкаИсполнения' "$output/fetch.err"
+done
 page_rule_file="$repo/fuma/packages/обратная-связь/страницы-программы.fuma"
 page_test_file="$repo/fuma/packages/обратная-связь/проверить-страницы-программы.fuma"
 split_rule_file="$repo/fuma/packages/обратная-связь/разделить-страницы.fuma"
