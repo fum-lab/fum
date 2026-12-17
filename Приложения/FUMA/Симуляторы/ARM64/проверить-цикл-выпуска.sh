@@ -3228,8 +3228,19 @@ check_slot_regressions() {
     done
 }
 check_slot_regressions
+# Биты 0, 1, 2 означают своё пространство, выравнивание и полное покрытие страницы.
+nativeRule="$definition/выбрать-нативную-страницу.fuma"
+compile_graph nativePage "$nativeRule"
+plutil -extract шаги.0.аргументы.граф json -o "$output/nativePage.raw" "$nativeRule"
+for bits in {0..7}; do
+    printf '%d' "$bits" > "$output/native-$bits.input"
+    printf '%d' "$((bits == 7))" > "$output/native-$bits.answer"
+    "$output/nativePage/граф" "$nativeRule" граф < "$output/native-$bits.input" > "$output/native.value"
+    cmp "$output/native.value" "$output/native-$bits.answer"
+    record_case nativePage "$output/nativePage.raw" "$output/native-$bits.input" "$output/native-$bits.answer"
+done
 # Сначала все записи подряд, затем тела графов.
-for name in pageLink parentLink writerRoot branchPage uniqueBranch slotPair slotBank; do
+for name in pageLink parentLink writerRoot branchPage uniqueBranch slotPair slotBank nativePage; do
     printf '.L%sGraph: .incbin "%s"\n' "$name" "$output/$name.raw" >> "$records"
 done
 printf '.LsnapshotRootGraph: .incbin "%s"\n' "$root_program" >> "$records"
