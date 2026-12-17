@@ -3095,6 +3095,34 @@ for duplicate in аргумент верх поле; do
     [[ "$changed" != "$shifted" ]]
     check_derivation "$changed" 0
 done
+# Выбор каталога по маске команды чтения. Биты повреждения меняют только CRC.
+root_definition="$definition/корень-снимка.json"
+compile_graph snapshot-root "$root_definition"
+root_program="$output/snapshot-root.raw"
+plutil -extract шаги.0.аргументы.граф json -o "$root_program" "$root_definition"
+for slots in 0 1 2 3 4 7; do
+    for damage in {0..7}; do
+        fields="1,24,10,$((10+(damage&1))),2,32,20,$((20+(damage&2))),0,0"
+        if (( slots == 7 )); then
+            fields="$fields,3,24,30,$((30+(damage&4))),3"
+        else
+            fields="$fields,$slots"
+        fi
+        root_input="$output/root-$slots-$damage.input"
+        root_answer="$output/root-$slots-$damage.answer"
+        printf '[%s]' "$fields" > "$root_input"
+        generation=0
+        if (( slots != 4 )); then
+            for index in 1 2 3; do
+                if (( slots & ~damage & (1 << (index-1)) )); then generation=$index; fi
+            done
+        fi
+        printf '%d' "$generation" > "$root_answer"
+        "$output/snapshot-root/граф" "$root_definition" граф < "$root_input" | cmp - "$root_answer"
+        record_case snapshotRoot "$root_program" "$root_input" "$root_answer"
+    done
+done
+printf '.LsnapshotRootGraph: .incbin "%s"\n' "$root_program" >> "$records"
 printf '.LderiveGraph: .incbin "%s"\n' "$derive_rule" >> "$records"
 printf '.LreplacementGraph: .incbin "%s"\n' "$page_check" >> "$records"
 extra=()

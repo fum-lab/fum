@@ -155,10 +155,11 @@ check_root() {
             push @inherit, unpack("V",substr($c,20,4));
             push @fields, unpack("V2",$c), unpack("V",substr($c,508)), crc32(substr($c,0,508));
         }
-        if (unpack("V",substr($d,4,4))==7) {
+        my $slots=unpack("V",substr($d,4,4));
+        if ($slots==7) {
             my $c=substr($d,1536,512);
             push @inherit, unpack("V2",$c), unpack("V",substr($c,508)), crc32(substr($c,0,508)), unpack("V",substr($c,20,4));
-        }
+        } else { push @inherit, $slots; }
         print "[",join(",",@fields,@inherit),"]";
     ' < "$1")
     check_graph "$graph" "$data" "$2" "${FUMA_ROOT_SWIFT:-}" > "$1.root"
@@ -757,13 +758,18 @@ if [[ $# == 4 ]]; then
         ' "$phase" "$trial" "${mode%-*}" "${scenario%%-*}" < "$pair" > "$trial"
         verify_publication "$trial" "$phase" "$2"
     done
-    for state in latest old_bad fallback invalid misplaced wrong_sector wrong_mask self; do
+    for state in first_only second_only latest old_bad fallback invalid misplaced wrong_sector wrong_mask self; do
         trial="$3/$state.raw"
         cp "$pair" "$trial"
         /usr/bin/perl -e '
             use Compress::Raw::Zlib qw(crc32);
             open my $f, "+<:raw", $ARGV[0] or die;
-            if ($ARGV[1] =~ /^(misplaced|wrong_sector|wrong_mask|self)$/) {
+            if ($ARGV[1] =~ /^(first_only|second_only)$/) {
+                seek($f,4,0) or die;
+                print {$f} pack("V",$ARGV[1] eq "first_only" ? 1 : 2) or die;
+                close $f or die;
+                exit;
+            } elsif ($ARGV[1] =~ /^(misplaced|wrong_sector|wrong_mask|self)$/) {
                 my $start = $ARGV[1] eq "self" ? 512 : 1024;
                 seek($f,$start,0) && read($f,my $c,512)==512 or die;
                 if ($ARGV[1] eq "misplaced") {
@@ -792,14 +798,14 @@ if [[ $# == 4 ]]; then
         cp "$trial" "$trial.expected"
         case $state in
             invalid|misplaced) check_root "$trial" 0 ;;
-            fallback|wrong_sector|wrong_mask) check_root "$trial" 1 ;;
+            first_only|fallback|wrong_sector|wrong_mask) check_root "$trial" 1 ;;
             *) check_root "$trial" 2 ;;
         esac
         if [[ $state == invalid || $state == misplaced ]]; then
             printf 'FUMCAT01' | dd of="$trial.expected" bs=512 seek=4 conv=notrunc 2>/dev/null
         else
             input="$1"
-            if [[ $state != fallback && $state != wrong_sector && $state != wrong_mask ]]; then input="$3/возврат.raw"; fi
+            if [[ $state != first_only && $state != fallback && $state != wrong_sector && $state != wrong_mask ]]; then input="$3/возврат.raw"; fi
             dd if="$input" of="$trial.expected" bs=512 seek=8 conv=notrunc 2>/dev/null
         fi
         "$2/vz" --проверить-arm64 "$2/vz-paging-fumos-session.Image" "$trial" --запись |
