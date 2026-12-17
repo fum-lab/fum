@@ -1290,6 +1290,12 @@ for expected in начало обрыв-начало обрыв-диск дис�
             done
             plutil -replace результат -integer 0 -o "$output/no-binding.raw" "$output/fetch-binding.raw"
             build_cycle_image рецепт-BIND -DFUMA_FETCH_LOAD "-DFUMA_FETCH_SECTOR=$fetch_sector" "${fetch_flags[@]}" -UFUMA_FETCH_BINDING "-DFUMA_FETCH_BINDING=\"$output/no-binding.raw\"" "${advance_flags[@]}"
+            # Вторая запись пересекает предел на байт. Место 513 выходит за страницу.
+            for slot_case in 2:4111 513:8192; do
+                slot=${slot_case%:*}
+                plutil -replace результат -integer "$slot" -o "$output/slot-$slot.raw" "$output/fetch-slot.raw"
+                build_cycle_image "рецепт-slot-$slot" -DFUMA_FETCH_SAVE "-DFUMA_TEST_FETCH_LIMIT=${slot_case#*:}" "-DFUMA_FETCH_SECTOR=$fetch_sector" "${fetch_flags[@]}" -UFUMA_FETCH_SLOT_RULE "-DFUMA_FETCH_SLOT_RULE=\"$output/slot-$slot.raw\"" "${advance_flags[@]}"
+            done
             for limit in 4103 4104 4111 6152 8191; do
                 build_cycle_image "рецепт-limit-$limit" -DFUMA_FETCH_SAVE "-DFUMA_TEST_FETCH_LIMIT=$limit" "-DFUMA_FETCH_SECTOR=$fetch_sector" "${fetch_flags[@]}" "${advance_flags[@]}"
             done
@@ -1573,6 +1579,10 @@ for expected in начало обрыв-начало обрыв-диск дис�
             cp "$cold" "$output/рецепт-пустой.raw"
             check_recipe LOAD 031
             cmp "$cold" "$output/рецепт-пустой.raw"
+            for slot in 2 513; do
+                check_recipe "slot-$slot" 031
+                cmp "$cold" "$output/рецепт-пустой.raw"
+            done
             check_recipe limit-4103 031
             cmp "$cold" "$output/рецепт-пустой.raw"
             for limit in 4104 4111 6152 8191; do
