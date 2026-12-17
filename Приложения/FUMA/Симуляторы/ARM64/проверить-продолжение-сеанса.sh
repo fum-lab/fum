@@ -410,6 +410,24 @@ verify_session_writers() (
                 compare_disk
             done
         done
+        # Одинаковое продолжение в двух разных записях. У выбора нет единственного адресата.
+        cp "$dir/start" "$disk"
+        printf X | dd of="$disk" bs=512 seek="$base" conv=notrunc 2>/dev/null
+        write_candidate "$disk" "$first" 1 3
+        dd if="$pair/$first" of="$disk" bs=512 skip="$base" seek="$base" count=17 conv=notrunc 2>/dev/null
+        prepare_cold_read
+        perl -0777 -i -pe '
+            BEGIN { ($n,$base)=splice @ARGV,0,2 }
+            my $c=substr($_,($base+16)*512,512);
+            my $i=$n-1-unpack("V",substr($c,172,4));
+            substr($_,4,8)=pack("V2",143,4);
+            substr($_,36,4)=substr($c,28+4*$i,4);
+            substr($_,56,8)=pack("V",$i).substr($c,500,4);
+        ' "$n" "$base" "$disk"
+        perl -0777 -pe '
+            substr($_,2048,512)="FUMAMB01".substr($_,1536,4).substr($_,2044,4).("\0"x496)
+        ' "$disk" > "$disk.expected"
+        compare_disk
     )
     cold_copy() (
         local disk=$2
@@ -450,8 +468,18 @@ verify_session_writers() (
         cmp "$pair/4" "$pair/$first.expected"
     done
 )
+verify_session_tags() {
+    # До включения MMU гость читает метки целым 64-битным словом.
+    perl -0777 -ne '
+        for my $tag (qw(FUMGRT01 FUMCAT01 FUMAMB01 FUMMISS1 FUMOLD01 FUMFULL1 FUMREQ01)) {
+            my $p=index($_,$tag);
+            die "$tag offset=$p\n" if $p<0 || $p%8 || index($_,$tag,$p+1)>=0;
+        }
+    ' "$1/vz-paging-fumos-session.Image"
+}
 verify_log() (
     set -eo pipefail
+    verify_session_tags "$2"
     local dir=$1 images=$2 graph="$root/fuma/packages/обратная-связь/место-поколения.json"
     local capacity n base disk offset slot suffix phase previous sector data
     check_receipt() {

@@ -127,16 +127,21 @@
 
 #ifdef FUMA_SESSION_PAGE
     .balign 8
+.LsessionBranchCandidate: .space 512, 0
+.LsessionBranchCount: .word 0
 .LsessionLogNext: .word 0
 .LsessionLogReads: .word 0
 .LsessionAnchorCRC: .word 0
 .LsessionReceiptNext: .word 0
 .LsessionCapacity: .word 0
 .LsessionTicket: .word 0
+    .balign 8
 .LsessionReceiptTag: .ascii "FUMGRT01"
 // После трёх банков — записи по 17 секторов. Проверяем с конца выданного диапазона.
 // x25 — начало, x20 — запись, w26 — последний занятый слот либо ноль при поиске границы, x19 — рабочий каталог.
 .LsessionScanLog:
+    adr x10, .LsessionBranchCount
+    str wzr, [x10]
     cmp w22, #3
     b.ne .LsessionBadAddress
     ldr w11, [x19, #32]
@@ -385,6 +390,20 @@
     adr x12, .LsessionBranchPage
     ldrb w10, [x12, w10, uxtw]
     cbz w10, .LsessionAdvancePublication
+    // Сохраняем исходного родителя для проверки всех остальных кандидатов.
+    adr x12, .LsessionBranchCount
+    ldr w10, [x12]
+    cmp w10, #7
+    b.hs .LsessionAdvancePublication
+    add w10, w10, #1
+    str w10, [x12]
+    cmp w10, #1
+    b.ne .LsessionAdvancePublication
+    mov x0, x15
+    adr x1, .LsessionBranchCandidate
+    mov x2, #32
+    bl .LpageCopyChunks
+    b .LsessionAdvancePublication
 1:  mov w22, w11
     mov x0, x15
     mov x1, x19
@@ -510,14 +529,40 @@
 1:  tbnz w20, #3, .LsessionScanLog
 .LsessionLogReady:
     ldr w9, [x21, #4]
-    tst w9, #0xc0
-    b.eq 1f
+    tbz w9, #7, .LsessionBySector
+    ldr w10, .LsessionBranchCount
+    adr x11, .LsessionUniqueBranch
+    ldrb w10, [x11, w10, uxtw]
+    cbz w10, .LsessionLookupMiss
+    cmp w10, #1
+    b.ne .LsessionAmbiguous
+    adr x0, .LsessionBranchCandidate
+    mov x1, x19
+    mov x2, #32
+    bl .LpageCopyChunks
+    ldr w22, [x19]
+    b .LpagePaging
+.LsessionAmbiguous:
+    mov w23, w22
+    ldr w0, [x19, #508]
+    adr x10, .LsessionAmbiguousTag
+    b .LsessionReject
+.LsessionUniqueBranch:
+#include "однозначность-ветви.S.inc"
+.if (. - .LsessionUniqueBranch) != 8
+.error "Нужны восемь вариантов числа совпадений"
+.endif
+.LsessionBySector:
+    tbz w9, #6, 1f
     cmp w22, w24
     b.eq .LpagePaging
+.LsessionLookupMiss:
     mov w23, w22
     ldr w0, [x19, #508]
     adr x10, .LsessionMissing
     b .LsessionReject
+    .balign 8
+.LsessionAmbiguousTag: .ascii "FUMAMB01"
 .LsessionMissing:
     .ascii "FUMMISS1"
 1:  tbz w9, #5, .LsessionUnconditional

@@ -3145,6 +3145,7 @@ check_catalog_table() {
         printf '%d' "$mask" > "$input"
         case "$name" in
             pageLink) expected=$((mask != 0 && (mask & (mask-1)) == 0)) ;;
+            uniqueBranch) expected=$((mask < 2 ? mask : 2)) ;;
             branchPage) expected=$((mask == 7)) ;;
             writerRoot) expected=$(((mask & 1) && (mask & 2) ? ((mask & 4) ? 1 : 2) : 0)) ;;
             parentLink) expected=$(((mask & 1) ? ((mask & 6) == 2) : ((mask & 4) != 0))) ;;
@@ -3164,8 +3165,9 @@ check_catalog_table pageLink принять-ссылку-страницы ссы
 check_catalog_table parentLink принять-предшественника предшественник
 check_catalog_table writerRoot допустить-запись-корня допуск-корня
 check_catalog_table branchPage выбрать-ветвь-страницы ветвь-страницы
+check_catalog_table uniqueBranch разрешить-выбор-ветви однозначность-ветви
 # Сначала все записи подряд, затем тела графов.
-for name in pageLink parentLink writerRoot branchPage; do
+for name in pageLink parentLink writerRoot branchPage uniqueBranch; do
     printf '.L%sGraph: .incbin "%s"\n' "$name" "$output/$name.raw" >> "$records"
 done
 printf '.LsnapshotRootGraph: .incbin "%s"\n' "$root_program" >> "$records"
