@@ -7,6 +7,8 @@
     add x9, x9, :lo12:.LfetchRecipe
     ldr w10, [x9, #4628]
     str w10, [sp, #16]
+    ldr w10, [x9, #4632]
+    str w10, [sp, #20]
     FUMA_CODE_PTE x20
     mov x10, #4096
 1:  sub x10, x10, #8
@@ -63,14 +65,27 @@
     adr x9, .LfetchVectors
     msr VBAR_EL1, x9
     isb
-    mov w0, #27
+.macro FUMA_FETCH_CALL
+#ifdef FUMA_FETCH_LOAD
+    ldr w10, [sp, #20]
+    add x10, x20, x10
+    blr x10
+#else
     blr x20
+#endif
+.endm
+    mov w0, #27
+    FUMA_FETCH_CALL
     cmp w0, #22
     b.ne .LbadBankGrant
     mov w0, #39
-    blr x20
+    FUMA_FETCH_CALL
     cmp w0, #34
     b.ne .LbadBankGrant
+#ifdef FUMA_FETCH_LOAD
+    ldr w10, [sp, #20]
+    add x20, x20, x10
+#endif
     ldp x9, x10, [sp], #32
     msr VBAR_EL1, x9
     isb
@@ -92,10 +107,20 @@
     cmp x9, #7 // Нет отображения L3.
     b.ne .LbadBankGrant
     mrs x9, ELR_EL1
+#ifdef FUMA_FETCH_LOAD
+    ldr w10, [sp, #20]
+    add x10, x20, x10
+    cmp x9, x10
+#else
     cmp x9, x20
+#endif
     b.ne .LbadBankGrant
     mrs x10, FAR_EL1
+#ifdef FUMA_FETCH_LOAD
+    cmp x10, x9
+#else
     cmp x10, x20
+#endif
     b.ne .LbadBankGrant
     ldr x10, [sp, #8]
     cbnz x10, .LbadBankGrant

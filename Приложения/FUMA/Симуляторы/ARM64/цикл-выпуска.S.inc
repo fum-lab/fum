@@ -2948,7 +2948,8 @@
 #error Invalid fetch recipe profile
 #endif
     // 10 секторов. Адрес 0, длина и CRC графа 8/12, граф 16.
-    // Исходник 4112, его длина 4624, CRC страницы 4628, CRC записи 5116.
+    // Исходник 4112, его длина 4624, CRC страницы 4628.
+    // Смещение точки входа 4632, CRC записи 5116.
     // Отдельное окно за кадром программы. Вторая ВМ читает только рецепт.
     mov x0, #FUMA_FETCH_SECTOR
     adrp x1, .LfetchRecipe
@@ -2963,6 +2964,7 @@
     cbnz x11, .LbadBankGrant
     subs x10, x10, #1
     b.ne 1b
+    mov x12, #FUMA_FETCH_ENTRY
 #else
     mov x0, x9
     ldr w1, =5116
@@ -2973,6 +2975,22 @@
     ldr x10, [x9]
     cmp x10, x20
     b.ne .LbadBankGrant
+    ldr w12, [x9, #4632]
+#endif
+    // Проверяем границы до чтения слота. Конец свободной пары инструкций даёт FUMA.
+    cmp x12, #4088
+    b.hi .LbadBankGrant
+    tst x12, #7
+    b.ne .LbadBankGrant
+    mov x10, x20
+    bl .LplacePacked
+    sub x0, x0, #8
+    cmp x0, x12
+    b.ne .LbadBankGrant
+#ifdef FUMA_FETCH_SAVE
+    adrp x9, .LfetchRecipe
+    add x9, x9, :lo12:.LfetchRecipe
+    str w0, [x9, #4632]
 #endif
 #endif
 #ifndef FUMA_FETCH_LOAD
@@ -5105,16 +5123,31 @@
     bl .LchangeCodeAccess
 .LemitWritable:
 #endif
-    str x3, [x20]
+#ifdef FUMA_FETCH_SECTOR
+    mov x16, x20
+    add x9, x19, #4096
+    cmp x20, x9
+    b.ne .LfetchStore
+    adrp x9, .LfetchRecipe
+    add x9, x9, :lo12:.LfetchRecipe
+    ldr w10, [x9, #4632]
+    add x16, x20, x10
+.LfetchStore:
+#define FUMA_STORE_TARGET x16
+#else
+#define FUMA_STORE_TARGET x20
+#endif
+    str x3, [FUMA_STORE_TARGET]
 #ifdef FUMA_SUB_MEMORY
     adr x9, .LmemoryReport
     ldrh w10, [x9, #14]
     add w10, w10, #8
     strh w10, [x9, #14]
 #endif
-    dc cvau, x20
+    dc cvau, FUMA_STORE_TARGET
     dsb ish
-    ic ivau, x20
+    ic ivau, FUMA_STORE_TARGET
+#undef FUMA_STORE_TARGET
     dsb ish
     isb
 #ifdef FUMA_TEST_SEALED_STORE

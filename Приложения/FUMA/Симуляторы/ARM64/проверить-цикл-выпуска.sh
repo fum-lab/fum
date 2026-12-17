@@ -1264,7 +1264,9 @@ for expected in начало обрыв-начало обрыв-диск дис�
         # Десять секторов за кадром. Каждый профиль запускается в новой VM.
         fetch_sector=$((disk_bytes / 512))
         for mode in SAVE LOAD; do
-            build_cycle_image "рецепт-$mode" "-DFUMA_FETCH_$mode" "-DFUMA_FETCH_SECTOR=$fetch_sector" "${fetch_flags[@]}" "${advance_flags[@]}"
+            entry_flags=()
+            if [[ $mode == SAVE ]]; then entry_flags=(-DFUMA_FETCH_ENTRY=4088); fi
+            build_cycle_image "рецепт-$mode" ${entry_flags[@]+"${entry_flags[@]}"} "-DFUMA_FETCH_$mode" "-DFUMA_FETCH_SECTOR=$fetch_sector" "${fetch_flags[@]}" "${advance_flags[@]}"
         done
         if (( ${#diagnostic[@]} )); then
             build_cycle_image подмена-выборки -DFUMA_TEST_FETCH_REBUILD -DFUMA_TEST_FETCH_CHANGED "${advance_flags[@]}"
@@ -1530,6 +1532,9 @@ for expected in начало обрыв-начало обрыв-диск дис�
             cmp "$cold" "$output/рецепт-до.raw"
         fi
         check_recipe SAVE ''
+        # Независимый эталон CRC32 для нулевой страницы с SUB W0,W0,#5 и RET в конце.
+        [[ $(od -An -tu4 -j "$((disk_bytes + 4628))" -N4 "$cold") -eq 2003187858 ]]
+        [[ $(od -An -tu4 -j "$((disk_bytes + 4632))" -N4 "$cold") -eq 4088 ]]
         head -c "$disk_bytes" "$cold" | cmp - "$output/выборка.raw"
         cp "$cold" "$frozen"
         for turn in 1 2; do
@@ -1540,12 +1545,16 @@ for expected in начало обрыв-начало обрыв-диск дис�
             check_recipe SAVE 031
             cmp "$cold" "$frozen"
             # Пересчитываем внешнюю CRC, чтобы проверить внутренние связи записи.
-            for field in graph source page; do
+            for field in graph source page unaligned outside moved; do
+                mask=1
                 cp "$frozen" "$cold"
                 case "$field" in
                     graph) offset=16; code=029 ;;
                     source) offset=4112; code=028 ;;
                     page) offset=4628; code=030 ;;
+                    unaligned) offset=4632; code=031 ;;
+                    outside) offset=4633; mask=16; code=031 ;;
+                    moved) offset=4632; mask=8; code=030 ;;
                 esac
                 if [[ $field == source ]]; then
                     size=$(od -An -tu4 -j "$((disk_bytes + 4624))" -N4 "$cold" | tr -d "[:space:]")
@@ -1556,7 +1565,7 @@ for expected in начало обрыв-начало обрыв-диск дис�
                     dd if="$output/изменённый-исходник" of="$cold" bs=1 seek="$((disk_bytes + offset))" conv=notrunc 2>/dev/null
                 else
                     byte=$(od -An -tu1 -j "$((disk_bytes + offset))" -N1 "$cold")
-                    printf "\\$(printf '%03o' "$((byte ^ 1))")" | dd of="$cold" bs=1 seek="$((disk_bytes + offset))" conv=notrunc 2>/dev/null
+                    printf "\\$(printf '%03o' "$((byte ^ mask))")" | dd of="$cold" bs=1 seek="$((disk_bytes + offset))" conv=notrunc 2>/dev/null
                 fi
                 tail -c 5120 "$cold" | head -c 5116 | gzip -cn | tail -c8 | head -c4 > "$output/рецепт.crc"
                 dd if="$output/рецепт.crc" of="$cold" bs=1 seek="$((disk_bytes + 5116))" conv=notrunc 2>/dev/null
