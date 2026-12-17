@@ -1,3 +1,14 @@
+#ifdef FUMA_AUTO_ADVANCE
+.macro FUMA_CODE_PTE page
+    adrp x9, image_end
+    add x9, x9, :lo12:image_end
+    and x9, x9, #-2097152
+    sub x9, \page, x9
+    adrp x17, .LcodeL3
+    add x17, x17, :lo12:.LcodeL3
+    add x17, x17, x9, lsr #9
+.endm
+#endif
 #if defined(FUMA_SUB_EVOLVE) || defined(FUMA_SUB_INHERIT)
 #define FUMA_SUB_CHILD
 #endif
@@ -2932,7 +2943,41 @@
     b.ne .Lfailure
     mov w21, w0
     add x20, x19, #4096
+#ifdef FUMA_FETCH_SECTOR
+#if !defined(FUMA_TEST_FETCH_NEXT) || (defined(FUMA_FETCH_SAVE) == defined(FUMA_FETCH_LOAD))
+#error Invalid fetch recipe profile
+#endif
+    // 10 секторов. Адрес 0, длина и CRC графа 8/12, граф 16.
+    // Исходник 4112, его длина 4624, CRC страницы 4628, CRC записи 5116.
+    // Отдельное окно за кадром программы. Вторая ВМ читает только рецепт.
+    mov x0, #FUMA_FETCH_SECTOR
+    adrp x1, .LfetchRecipe
+    add x1, x1, :lo12:.LfetchRecipe
+    mov w2, #5120
+    bl .LreadWindow
+    adrp x9, .LfetchRecipe
+    add x9, x9, :lo12:.LfetchRecipe
+#ifdef FUMA_FETCH_SAVE
+    mov x10, #640
+1:  ldr x11, [x9], #8
+    cbnz x11, .LbadBankGrant
+    subs x10, x10, #1
+    b.ne 1b
+#else
+    mov x0, x9
+    ldr w1, =5116
+    bl .Lcrc32Bytes
+    ldr w10, [x9, #5116]
+    cmp w0, w10
+    b.ne .LbadBankGrant
+    ldr x10, [x9]
+    cmp x10, x20
+    b.ne .LbadBankGrant
+#endif
+#endif
+#ifndef FUMA_FETCH_LOAD
     bl .LpublishVersion
+#endif
 #ifdef FUMA_TEST_FETCH_REBUILD
 #include "восстановление-при-выборке.S.inc"
 #endif
@@ -3541,7 +3586,12 @@
 .LfetchSelectorEnd:
 .pushsection .bss.probe, "aw", %nobits
 .balign 8
+#ifdef FUMA_FETCH_SECTOR
+.balign 4096
+.LfetchRecipe: .space 5120
+#else
 .LfetchRecipe: .space 4112
+#endif
 .popsection
 #endif
 .balign 8
@@ -4772,8 +4822,34 @@
 .LpublishVersion:
     mov x23, x30
     mov w8, w21
+#ifdef FUMA_FETCH_LOAD
+    mrs x9, VBAR_EL1
+    adr x10, .LfetchVectors
+    cmp x9, x10
+    b.ne .LbuildLiveSource
+    adrp x1, .LfetchRecipe
+    add x1, x1, :lo12:.LfetchRecipe
+    ldr w28, [x1, #4624]
+    sub x9, x28, #1
+    cmp x9, #511
+    b.hi .LbadBankGrant
+    add x1, x1, #4096
+    add x1, x1, #16
+    adrp x0, eval_buffer
+    add x0, x0, :lo12:eval_buffer
+    add x0, x0, #2048
+    mov x2, x28
+    bl memcpy
+    mov x2, x0
+    mov x3, x28
+    b .LsourceReady
+.LbuildLiveSource:
+#endif
     bl .LbuildSum
     mov x28, x3
+#ifdef FUMA_FETCH_LOAD
+.LsourceReady:
+#endif
 #ifdef FUMA_SUB_RETRY
     cbnz x20, 1f
     cbz x25, 1f
@@ -4856,7 +4932,19 @@
     ubfx x8, x3, #10, #12
     cmp x8, x21
     b.eq 1f
+#ifdef FUMA_FETCH_LOAD
+    // Для исторического выпуска несовпадение операнда окончательно.
+    mrs x9, VBAR_EL1
+    adr x10, .LfetchVectors
+    cmp x9, x10
+    b.ne .LrejectSubStep
+    ldr x9, [x17]
+    tbz x9, #53, .LbadBankGrant
+    mov w0, #28
+    b .LchoiceFault
+#endif
 #ifdef FUMA_TRANSLATOR_RECORD
+
     adr x9, .Lsector + 113 * 512
     ldr w9, [x9, #8]
     cbnz w9, .Lfailure
@@ -4996,13 +5084,7 @@
 #ifdef FUMA_AUTO_ADVANCE
     // Повторно открываем только незавершённую страницу последовательности.
     and x13, x20, #-4096
-    adrp x9, image_end
-    add x9, x9, :lo12:image_end
-    and x9, x9, #-2097152
-    sub x9, x13, x9
-    adrp x17, .LcodeL3
-    add x17, x17, :lo12:.LcodeL3
-    add x17, x17, x9, lsr #9
+    FUMA_CODE_PTE x13
     orr x14, x13, #0x700
     orr x14, x14, #3
     orr x14, x14, #0x60000000000000

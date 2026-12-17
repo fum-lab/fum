@@ -1,10 +1,49 @@
     // Отдельный профиль EL1. Сохраняем контрольную сумму, но не копию кода.
     mrs x9, VBAR_EL1
     stp x9, xzr, [sp, #-32]!
+#ifdef FUMA_FETCH_LOAD
+    // До промаха вторая страница должна быть пустой.
+    adrp x9, .LfetchRecipe
+    add x9, x9, :lo12:.LfetchRecipe
+    ldr w10, [x9, #4628]
+    str w10, [sp, #16]
+    FUMA_CODE_PTE x20
+    mov x10, #4096
+1:  sub x10, x10, #8
+    ldr x11, [x20, x10]
+    cbnz x11, .LbadBankGrant
+    cbnz x10, 1b
+#else
     mov x0, x20
     mov w1, #4096
     bl .Lcrc32Bytes
     str w0, [sp, #16]
+#ifdef FUMA_FETCH_SAVE
+    adrp x9, .LfetchRecipe
+    add x9, x9, :lo12:.LfetchRecipe
+    str w0, [x9, #4628]
+    str w28, [x9, #4624]
+    add x0, x9, #4096
+    add x0, x0, #16
+    adrp x1, eval_buffer
+    add x1, x1, :lo12:eval_buffer
+    add x1, x1, #2048
+    mov x2, x28
+    bl memcpy
+    adrp x9, .LfetchRecipe
+    add x9, x9, :lo12:.LfetchRecipe
+    mov x0, x9
+    ldr w1, =5116
+    bl .Lcrc32Bytes
+    str w0, [x9, #5116]
+    bl .LrestoreIO
+    mov x0, #FUMA_FETCH_SECTOR
+    adrp x1, .LfetchRecipe
+    add x1, x1, :lo12:.LfetchRecipe
+    mov w2, #5120
+    bl .LpageWrite
+    b .Lstop
+#endif
     ldr x14, [x17]
     bic x14, x14, #0x80
     orr x14, x14, #0x60000000000000
@@ -17,6 +56,7 @@
     ic ivau, x20
     dsb ish
     isb
+#endif
     mov x3, xzr
     mov x14, xzr
     bl .LchangeCodeAccess
@@ -134,3 +174,6 @@
     mov w25, #4096
     bl .Lcompare
     ldp x25, x27, [sp], #16
+#ifdef FUMA_FETCH_LOAD
+    b .Lstop
+#endif
