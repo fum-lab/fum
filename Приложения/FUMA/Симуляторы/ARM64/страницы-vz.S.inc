@@ -310,19 +310,16 @@
     ldr x13, [x19, #24]
     cmp x12, x13
     b.ne .LsessionAdvancePublication
-    // Ссылка страницы должна вести к началу одного из двух кадров уже занятой записи.
+    // Третий корень проверен на нулевые ссылки. Наследуем только тот же
+    // адрес той же страницы, новую ссылку берём из текущей записи.
     add x12, x15, #192
-    mov w13, #17
+    add x13, x19, #192
     mov w14, #32
 2:  ldr w0, [x12], #4
-    cbz w0, 3f
-    sub w0, w0, w25
-    sub w1, w20, w25
-    add w1, w1, #8
+    ldr w1, [x13], #4
     cmp w0, w1
-    b.hi .LsessionAdvancePublication
-    udiv w1, w0, w13
-    msub w0, w1, w13, w0
+    b.eq 3f
+    sub w0, w0, w20
     cbz w0, 3f
     cmp w0, #8
     b.ne .LsessionAdvancePublication

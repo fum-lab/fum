@@ -518,6 +518,17 @@ verify_log() (
                         compare_disk
                     done
                     if [[ $slot == 2 ]]; then
+                        # Адрес выровнен, но кадр принадлежит оборванной записи.
+                        cp "$dir/журнал-$n.raw" "$disk"
+                        prepare_cold_read
+                        perl -MCompress::Raw::Zlib=crc32 -0777 -i -pe '
+                            BEGIN { ($pos,$lba)=splice @ARGV,0,2 }
+                            substr($_,$pos+192,4)=pack("V",$lba);
+                            substr($_,$pos+508,4)=pack("V",crc32(substr($_,$pos,508)))
+                        ' "$(((sector+16)*512))" "$((base+17))" "$disk"
+                        cp "$disk" "$disk.expected"
+                        dd if="$disk" of="$disk.expected" bs=512 skip="$base" seek=16 count=8 conv=notrunc 2>/dev/null
+                        compare_disk
                         # Пятое поколение исправно, но четвёртое потеряно.
                         cp "$dir/журнал-$n.raw" "$disk"
                         prepare_cold_read
