@@ -2611,8 +2611,8 @@
 #ifdef FUMA_CYCLE_DIAGNOSTICS
 #ifdef FUMA_SUB_DISK
     sub w9, w0, #21
-#ifdef FUMA_TEST_FETCH_PXN
-    cmp w9, #11
+#ifdef FUMA_FETCH_LOAD
+    cmp w9, #12
 #else
     cmp w9, #10
 #endif
@@ -3606,6 +3606,11 @@
 .balign 8
 .LfetchSelector: .incbin FUMA_FETCH_SELECTOR
 .LfetchSelectorEnd:
+#ifdef FUMA_FETCH_LOAD
+.balign 8
+.LcodeMappings: .incbin FUMA_CODE_MAPPINGS
+.LcodeMappingsEnd:
+#endif
 .pushsection .bss.probe, "aw", %nobits
 .balign 8
 #ifdef FUMA_FETCH_SECTOR
@@ -4785,6 +4790,13 @@
     mov x1, x28
     add x6, x0, #1536
     mov x23, x6
+#ifdef FUMA_FETCH_LOAD
+    // Граф допуска использовал буфер результата. Исходник остался в рецепте.
+    adrp x0, .LfetchRecipe
+    add x0, x0, :lo12:.LfetchRecipe
+    add x0, x0, #4096
+    add x0, x0, #16
+#endif
     bl .Levaluate
     cmp x0, #10
     b.hi .Lfailure

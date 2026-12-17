@@ -212,7 +212,77 @@
     and w9, w9, #127
     cmp w9, #31
     b.ne .LbadBankGrant
+#ifdef FUMA_FETCH_LOAD
+#ifdef FUMA_TEST_FETCH_ALIAS
+    // Третий кадр банка временно адресует восстановленный второй.
+    stp x17, x20, [sp, #-16]!
+    ldr x14, [x17]
+#ifndef FUMA_TEST_FETCH_READONLY
+    bic x14, x14, #0x80
+#endif
+    orr x14, x14, #0x20000000000000
+    add x20, x20, #4096
+    FUMA_CODE_PTE x20
+    bl .LchangeCodeAccess
+    ldp x17, x20, [sp], #16
+#endif
+    // Снимок окна выпуска EL1. Сравниваем номера физических кадров.
+    adrp x11, image_end
+    add x11, x11, :lo12:image_end
+    mov x14, #512
+    mov w12, wzr
+    mov w13, wzr
+    mov w8, wzr
+.LscanCodeMapping:
+    at s1e1r, x11
+    isb
+    mrs x9, PAR_EL1
+    tbnz x9, #0, .LbadBankGrant
+    ubfx x9, x9, #12, #36
+    cmp x9, x20, lsr #12
+    b.ne .LnextCodeMapping
+    cmp x11, x20
+    cinc w12, w12, eq
+    add w13, w13, #1
+    at s1e1w, x11
+    isb
+    mrs x9, PAR_EL1
+    and w9, w9, #127
+    cmp w9, #31
+    b.eq .LnextCodeMapping
+    tbnz w9, #0, .LbadBankGrant
+    add w8, w8, #1
+.LnextCodeMapping:
+    add x11, x11, #4096
+    subs x14, x14, #1
+    b.ne .LscanCodeMapping
+#ifdef FUMA_TEST_FETCH_ALIAS
+    cmp w12, #1
+    b.ne .LbadBankGrant
+    cmp w13, #2
+    b.ne .LbadBankGrant
+#ifdef FUMA_TEST_FETCH_READONLY
+    cbnz w8, .LbadBankGrant
+#else
+    cmp w8, #1
+    b.ne .LbadBankGrant
+#endif
+#endif
+    adrp x0, .LcodeMappings
+    add x0, x0, :lo12:.LcodeMappings
+    ldr w1, =(.LcodeMappingsEnd - .LcodeMappings)
+    str x17, [sp, #-16]!
+    bl .LnumericTriple
+    ldr x17, [sp], #16
+    cbnz w0, .LcheckMappingDecision
+    mov w0, #33
+    b .LchoiceFault
+.LcheckMappingDecision:
+    cmp w0, #1
+    b.ne .LbadBankGrant
+#endif
     ldp x0, x30, [sp, #16]
+
     ldp x9, x10, [sp], #32
     msr ELR_EL1, x9
     msr SPSR_EL1, x10

@@ -36,6 +36,10 @@ compile_graph() {
 }
 # Выбор кандидата по CRC32 не заменяет проверку кода перед выдачей RX.
 fetch_rule="$repo/fuma/packages/обратная-связь/выбрать-транслятор-страницы.fuma"
+alias_rule="$repo/fuma/packages/обратная-связь/проверить-отображения-кода.fuma"
+compile_graph mappings "$alias_rule"
+printf '%s\n' '[1,1,0]' '[1,2,1]' '[1,2,0]' '[0,1,0]' '[1,1,1]' '[1,0,0]' | "$output/mappings/граф" "$alias_rule" |cmp - <(printf '%s\n' 1 0 1 0 0 0)
+plutil -extract шаги.0.аргументы.граф json -o "$output/mappings.raw" "$alias_rule"
 compile_graph fetch-selector "$fetch_rule"
 fetch_graph="$output/fetch-selector/граф"
 # 4294967296 обозначает отсутствие исторической версии, ноль является допустимой CRC.
@@ -1259,7 +1263,7 @@ for expected in начало обрыв-начало обрыв-диск дис�
         build_cycle_image выборка -DFUMA_TEST_FETCH_REBUILD "${advance_flags[@]}"
         # После публикации SUB текущим кандидатом становится граф ADD.
         plutil -extract шаги.0.аргументы.граф json -o "$output/fetch-selector.raw" "$fetch_rule"
-        fetch_flags=(-DFUMA_TEST_FETCH_REBUILD "-DFUMA_TEST_FETCH_NEXT=\"$graph\"" "-DFUMA_FETCH_SELECTOR=\"$output/fetch-selector.raw\"")
+        fetch_flags=("-DFUMA_CODE_MAPPINGS=\"$output/mappings.raw\"" -DFUMA_TEST_FETCH_REBUILD "-DFUMA_TEST_FETCH_NEXT=\"$graph\"" "-DFUMA_FETCH_SELECTOR=\"$output/fetch-selector.raw\"")
         build_cycle_image история-выборки "${fetch_flags[@]}" "${advance_flags[@]}"
         # Десять секторов за кадром. Каждый профиль запускается в новой VM.
         fetch_sector=$((disk_bytes / 512))
@@ -1269,6 +1273,8 @@ for expected in начало обрыв-начало обрыв-диск дис�
             build_cycle_image "рецепт-$mode" ${entry_flags[@]+"${entry_flags[@]}"} "-DFUMA_FETCH_$mode" "-DFUMA_FETCH_SECTOR=$fetch_sector" "${fetch_flags[@]}" "${advance_flags[@]}"
         done
         if (( ${#diagnostic[@]} )); then
+            build_cycle_image рецепт-READONLY -DFUMA_TEST_FETCH_READONLY -DFUMA_FETCH_LOAD -DFUMA_TEST_FETCH_ALIAS "-DFUMA_FETCH_SECTOR=$fetch_sector" "${fetch_flags[@]}" "${advance_flags[@]}"
+            build_cycle_image рецепт-ALIAS -DFUMA_FETCH_LOAD -DFUMA_TEST_FETCH_ALIAS "-DFUMA_FETCH_SECTOR=$fetch_sector" "${fetch_flags[@]}" "${advance_flags[@]}"
             build_cycle_image рецепт-PXN -DFUMA_FETCH_LOAD -DFUMA_TEST_FETCH_PXN "-DFUMA_FETCH_SECTOR=$fetch_sector" "${fetch_flags[@]}" "${advance_flags[@]}"
             build_cycle_image подмена-выборки -DFUMA_TEST_FETCH_REBUILD -DFUMA_TEST_FETCH_CHANGED "${advance_flags[@]}"
             build_cycle_image без-истории -DFUMA_TEST_FETCH_MISSING "${fetch_flags[@]}" "${advance_flags[@]}"
@@ -1543,6 +1549,10 @@ for expected in начало обрыв-начало обрыв-диск дис�
             cmp "$cold" "$frozen"
         done
         if (( ${#diagnostic[@]} )); then
+            check_recipe READONLY ''
+            cmp "$cold" "$frozen"
+            check_recipe ALIAS 033
+            cmp "$cold" "$frozen"
             check_recipe PXN 032
             cmp "$cold" "$frozen"
             check_recipe SAVE 031

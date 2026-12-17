@@ -186,7 +186,8 @@ final class ПробаVirtIO: NSObject, VZCustomVirtioDeviceConfigurationDelegat
                 сообщение == Data("FUMA:REPLAY:028\n".utf8) ||
                 сообщение == Data("FUMA:CHOICE:030\n".utf8) ||
                 сообщение == Data("FUMA:CHOICE:031\n".utf8) ||
-                сообщение == Data("FUMA:CHOICE:032\n".utf8) {
+                сообщение == Data("FUMA:CHOICE:032\n".utf8) ||
+                сообщение == Data("FUMA:CHOICE:033\n".utf8) {
                 if сообщение == Data("FUMA:HISTORY:02\n".utf8) {
                     FileHandle.standardOutput.write(сообщение)
                     try? запрос.write(Data([расширениеИстории ? 2 : 0]))
