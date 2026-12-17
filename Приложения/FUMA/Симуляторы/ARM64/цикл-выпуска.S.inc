@@ -4458,6 +4458,20 @@
     cmp w0, #99
     b.eq .Lstop
     b .Lfailure
+#elif defined(FUMA_CYCLE_DIAGNOSTICS)
+    cbnz w21, .LslotDecisionReady
+    cmp w0, #99
+    b.ne .Lfailure
+    bl .LrestoreConsoleIO
+    adr x9, .LslotRefusalMessage
+    ldp x10, x11, [x9]
+    adr x9, .LtxMessage
+    stp x10, x11, [x9]
+    mov x6, #1
+    b .LdispatchTx
+    .balign 8
+.LslotRefusalMessage: .ascii "FUMA:SLOTERR:99\n"
+.LslotDecisionReady:
 #endif
     cbnz w0, 2f
     tst w21, #1

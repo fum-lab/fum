@@ -2690,8 +2690,13 @@ for expected in начало обрыв-начало обрыв-диск дис�
                         # Отдельно проверяем неизменность диска штатным образом.
                         status=0
                         "$output/vz" --проверить-arm64 "$output/исправление-диск.Image" "$trial" --запись > "$output/select.out" 2> "$output/select.err" || status=$?
-                        [[ $status == 4 && ! -s "$output/select.out" ]]
-                        printf 'FUMA:VZ:TIMEOUT\n' | cmp - "$output/select.err"
+                        if (( ${#diagnostic[@]} )); then
+                            [[ $status == 0 && ! -s "$output/select.err" ]]
+                            printf 'FUMA:SLOTERR:99\nFUMA:VZ:PSCI:OFF\n' | cmp - "$output/select.out"
+                        else
+                            [[ $status == 4 && ! -s "$output/select.out" ]]
+                            printf 'FUMA:VZ:TIMEOUT\n' | cmp - "$output/select.err"
+                        fi
                         cmp "$trial" "$output/pre-select.raw"
                         continue
                     fi
@@ -2742,8 +2747,13 @@ for expected in начало обрыв-начало обрыв-диск дис�
                     cp "$output/$fault.raw" "$output/before.raw"
                     status=0
                     "$output/vz" --проверить-arm64 "$output/$expected.Image" "$output/$fault.raw" --запись > "$output/$fault.out" 2> "$output/$fault.err" || status=$?
-                    [[ $status == 4 && ! -s "$output/$fault.out" ]]
-                    printf 'FUMA:VZ:TIMEOUT\n' | cmp - "$output/$fault.err"
+                    if [[ $fault == regression ]] && (( ${#diagnostic[@]} )); then
+                        [[ $status == 0 && ! -s "$output/$fault.err" ]]
+                        printf 'FUMA:SLOTERR:99\nFUMA:VZ:PSCI:OFF\n' | cmp - "$output/$fault.out"
+                    else
+                        [[ $status == 4 && ! -s "$output/$fault.out" ]]
+                        printf 'FUMA:VZ:TIMEOUT\n' | cmp - "$output/$fault.err"
+                    fi
                     cmp "$output/$fault.raw" "$output/before.raw"
                 done
                 # Этот образ останавливается при первом отказе и не умеет исправлять.

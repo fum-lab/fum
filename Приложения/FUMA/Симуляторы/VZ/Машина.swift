@@ -178,6 +178,7 @@ final class ПробаVirtIO: NSObject, VZCustomVirtioDeviceConfigurationDelegat
                сообщение == Data("FUMA:HISTORY:02\n".utf8) ||
                сообщение.starts(with: "FUMIO1".utf8) ||
                сообщение.starts(with: "FUMEM1".utf8) ||
+                сообщение == Data("FUMA:SLOTERR:99\n".utf8) ||
                 сообщение == Data("FUMA:RESERVE:99\n".utf8) ||
                 (сообщение.starts(with: "FUMA:CHOICE:01".utf8) &&
                  (49...54).contains(сообщение[14]) && сообщение.last == 10) ||
