@@ -11,6 +11,16 @@
     .set page_cache_sector, 40
     .set page_cache_record, 48
 
+// Адрес метки выравнивается до объявления символа для загрузки целым словом.
+.macro pageTag64 symbol, tag
+    .balign 8
+\symbol:
+    .ascii "\tag"
+    .if (. - \symbol) != 8
+    .error "pageTag64 requires eight bytes"
+    .endif
+.endm
+
 .macro loadPageAddress reg
 #ifdef FUMA_SESSION_PAGE
     ldr \reg, .LsessionAddress
@@ -46,11 +56,9 @@
     .word 0, 0
 .LsessionTableLimit:
     .quad 0
-.LsessionRAMError:
-    .ascii "FUMRAM01"
-.LsessionQueueRequest: .ascii "FUMQRE01"
-.LsessionAddressError:
-    .ascii "FUMADR01"
+    pageTag64 .LsessionRAMError, FUMRAM01
+    pageTag64 .LsessionQueueRequest, FUMQRE01
+    pageTag64 .LsessionAddressError, FUMADR01
 .LsessionBadAddress:
     adr x10, .LsessionAddressError
     mov w23, #0
@@ -135,8 +143,7 @@
 .LsessionReceiptNext: .word 0
 .LsessionCapacity: .word 0
 .LsessionTicket: .word 0
-    .balign 8
-.LsessionReceiptTag: .ascii "FUMGRT01"
+    pageTag64 .LsessionReceiptTag, FUMGRT01
 // После трёх банков — записи по 17 секторов. Проверяем с конца выданного диапазона.
 // x25 — начало, x20 — запись, w26 — последний занятый слот либо ноль при поиске границы, x19 — рабочий каталог.
 .LsessionScanLog:
@@ -503,9 +510,7 @@
     mov w23, #0
     mov w0, #0
     b .LsessionReject
-    .balign 8
-.LsessionCatalogError:
-    .ascii "FUMCAT01"
+    pageTag64 .LsessionCatalogError, FUMCAT01
 5:  // Старый каталог не может выдавать ссылки в новый журнал.
     ldr w11, [x19, #180]
     cbnz w11, .LsessionBadAddress
@@ -561,10 +566,8 @@
     ldr w0, [x19, #508]
     adr x10, .LsessionMissing
     b .LsessionReject
-    .balign 8
-.LsessionAmbiguousTag: .ascii "FUMAMB01"
-.LsessionMissing:
-    .ascii "FUMMISS1"
+    pageTag64 .LsessionAmbiguousTag, FUMAMB01
+    pageTag64 .LsessionMissing, FUMMISS1
 1:  tbz w9, #5, .LsessionUnconditional
     // Маска 47. Только дописывание в уже выданный журнал.
     ldr w9, [x21, #44]
@@ -594,10 +597,8 @@
     cmp w9, #2
     csel x10, x11, x10, eq
     b .LsessionReject
-.LsessionRootConflict:
-    .ascii "FUMOLD01"
-.LsessionRootFull:
-    .ascii "FUMFULL1"
+    pageTag64 .LsessionRootConflict, FUMOLD01
+    pageTag64 .LsessionRootFull, FUMFULL1
 .LsessionWriterRoot:
 #include "допуск-корня.S.inc"
 .if (. - .LsessionWriterRoot) != 8
@@ -960,8 +961,7 @@
     cmp x11, x12
     b.lo 1b
     b .LsessionAwaitGrant
-    .balign 8
-.LsessionRequestTag: .ascii "FUMREQ01"
+    pageTag64 .LsessionRequestTag, FUMREQ01
 .LsessionCheckGrant:
     // Не доверяем смещению из ответа. Принимаем только соседний пустой слот.
     ldr w11, .LsessionPages
@@ -1703,9 +1703,7 @@
 
 #if defined(FUMA_TEST_PAGE_PUBLISH) || defined(FUMA_TEST_PAGE_CACHED)
 // Запись подтверждения связывает версию, логический адрес и CRC.
-    .balign 8
-.LpageCacheRecord:
-    .ascii "FUMPGC01"
+    pageTag64 .LpageCacheRecord, FUMPGC01
     .quad page_address
     .word 2
 #endif
@@ -2702,13 +2700,9 @@
     bl .LpageWriteIndexedReceipt
     b .Lstop
 
-    .balign 8
-.LpageRangeRejectionMagic:
-    .ascii "FUMREJ01"
-.LpageObservationMagic:
-    .ascii "FUMOBS01"
-.LpageRangesMagic:
-    .ascii "FUMVIE02"
+    pageTag64 .LpageRangeRejectionMagic, FUMREJ01
+    pageTag64 .LpageObservationMagic, FUMOBS01
+    pageTag64 .LpageRangesMagic, FUMVIE02
 .LpageRangeRootAddress:
     .quad 0
 .LpageRangeDepth:
@@ -2806,8 +2800,7 @@
     ret x26
 
     .balign 16
-.LpageIndexedReceipt:
-    .ascii "FUMMET03"
+    pageTag64 .LpageIndexedReceipt, FUMMET03
     .space 504, 0
 #endif
 
@@ -2845,8 +2838,7 @@
     .endr
 #ifdef FUMA_PAGE_CACHE_TIMING
     .balign 16
-.LpageCacheTiming:
-    .ascii "FUMPTM01"
+    pageTag64 .LpageCacheTiming, FUMPTM01
     .space 504, 0
 #endif
 .LpageFaultCount:
@@ -2877,12 +2869,10 @@
 #endif
 .LpageJournalReference:
     .quad 0
-.LpageHistoryMagic:
-    .ascii "FUMRES01"
+    pageTag64 .LpageHistoryMagic, FUMRES01
 #ifdef FUMA_PAGE_HISTORY_DISK
     .balign 16
-.LpageHistoryHeaderMagic:
-    .ascii "FUMHIS01"
+    pageTag64 .LpageHistoryHeaderMagic, FUMHIS01
 .LpageHistoryHeader:
     .space 512, 0
 .LpageHistoryReads:

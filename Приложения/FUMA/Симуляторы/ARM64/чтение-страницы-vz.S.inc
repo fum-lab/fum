@@ -73,9 +73,7 @@
     mov w2, #512
     bl .LpageWrite
     b .Lstop
-    .balign 8
-.LsessionCRC:
-    .ascii "FUMCRC01"
+    pageTag64 .LsessionCRC, FUMCRC01
 #elif defined(FUMA_PAGE_HISTORY_DISK)
     b.ne .LpageFetchBad
     mov w0, #0

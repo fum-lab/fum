@@ -471,7 +471,7 @@ verify_session_writers() (
 verify_session_tags() {
     # До включения MMU гость читает метки целым 64-битным словом.
     perl -0777 -ne '
-        for my $tag (qw(FUMGRT01 FUMCAT01 FUMAMB01 FUMMISS1 FUMOLD01 FUMFULL1 FUMREQ01)) {
+        for my $tag (qw(FUMRAM01 FUMQRE01 FUMADR01 FUMCRC01 FUMPGC01 FUMGRT01 FUMCAT01 FUMAMB01 FUMMISS1 FUMOLD01 FUMFULL1 FUMREQ01)) {
             my $p=index($_,$tag);
             die "$tag offset=$p\n" if $p<0 || $p%8 || index($_,$tag,$p+1)>=0;
         }
@@ -479,6 +479,7 @@ verify_session_tags() {
 }
 verify_log() (
     set -eo pipefail
+    LLVM_BIN="${llvm_bin:-${LLVM_BIN:-}}" bash "$(dirname "${BASH_SOURCE[0]}")/проверить-метки-страниц.sh"
     verify_session_tags "$2"
     local dir=$1 images=$2 graph="$root/fuma/packages/обратная-связь/место-поколения.json"
     local capacity n base disk offset slot suffix phase previous sector data
