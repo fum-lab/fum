@@ -74,10 +74,10 @@
     blr x20
 #endif
 .endm
-    mov w0, #27
+    mov w0, #FUMA_FETCH_FIRST
     FUMA_FETCH_CALL
     str w0, [sp, #24]
-    mov w0, #39
+    mov w0, #FUMA_FETCH_SECOND
     FUMA_FETCH_CALL
     str w0, [sp, #28]
 #ifdef FUMA_FETCH_LOAD

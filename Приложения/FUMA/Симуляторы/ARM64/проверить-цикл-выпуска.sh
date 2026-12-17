@@ -1257,7 +1257,8 @@ for expected in начало обрыв-начало обрыв-диск дис�
         build_cycle_image защита-кода -DFUMA_TEST_SEALED_STORE "${advance_flags[@]}"
         result_rule="$definition/принять-результат-выборки.fuma"
         plutil -extract шаги.0.аргументы.граф json -o "$output/fetch-result.raw" "$result_rule"
-        fetch_base=(-DFUMA_TEST_FETCH_REBUILD "-DFUMA_FETCH_RESULT=\"$output/fetch-result.raw\"")
+        fetch_inputs=(-DFUMA_FETCH_FIRST=27 -DFUMA_FETCH_SECOND=39)
+        fetch_base=("${fetch_inputs[@]}" -DFUMA_TEST_FETCH_REBUILD "-DFUMA_FETCH_RESULT=\"$output/fetch-result.raw\"")
         build_cycle_image выборка "${fetch_base[@]}" "${advance_flags[@]}"
         # После публикации SUB текущим кандидатом становится граф ADD.
         plutil -extract шаги.0.аргументы.граф json -o "$output/fetch-selector.raw" "$fetch_rule"
@@ -1278,12 +1279,16 @@ for expected in начало обрыв-начало обрыв-диск дис�
                     build_cycle_image "рецепт-$mapping-$access" ${access_flags[@]+"${access_flags[@]}"} -DFUMA_FETCH_LOAD "-DFUMA_TEST_FETCH_$mapping" "-DFUMA_FETCH_SECTOR=$fetch_sector" "${fetch_flags[@]}" "${advance_flags[@]}"
                 done
             done
+            for call in FIRST SECOND; do
+                if [[ $call == FIRST ]]; then value=28; else value=40; fi
+                build_cycle_image "рецепт-$call" -DFUMA_FETCH_LOAD "-DFUMA_FETCH_SECTOR=$fetch_sector" "${fetch_flags[@]}" "-UFUMA_FETCH_$call" "-DFUMA_FETCH_$call=$value" "${advance_flags[@]}"
+            done
             build_cycle_image рецепт-LATE -DFUMA_FETCH_LOAD -DFUMA_TEST_FETCH_LATE "-DFUMA_FETCH_SECTOR=$fetch_sector" "${fetch_flags[@]}" "${advance_flags[@]}"
             build_cycle_image рецепт-PXN -DFUMA_FETCH_LOAD -DFUMA_TEST_FETCH_PXN "-DFUMA_FETCH_SECTOR=$fetch_sector" "${fetch_flags[@]}" "${advance_flags[@]}"
             # Правильный машинный код должен получить отказ от изменённого графа.
             sed 's/,22]/,23]/' "$result_rule" > "$output/reject-fetch.fuma"
             plutil -extract шаги.0.аргументы.граф json -o "$output/reject-fetch.raw" "$output/reject-fetch.fuma"
-            build_cycle_image отказ-выборки -DFUMA_TEST_FETCH_REBUILD "-DFUMA_FETCH_RESULT=\"$output/reject-fetch.raw\"" "${advance_flags[@]}"
+            build_cycle_image отказ-выборки "${fetch_inputs[@]}" -DFUMA_TEST_FETCH_REBUILD "-DFUMA_FETCH_RESULT=\"$output/reject-fetch.raw\"" "${advance_flags[@]}"
             build_cycle_image подмена-выборки "${fetch_base[@]}" -DFUMA_TEST_FETCH_CHANGED "${advance_flags[@]}"
             build_cycle_image без-истории -DFUMA_TEST_FETCH_MISSING "${fetch_flags[@]}" "${advance_flags[@]}"
         fi
@@ -1564,6 +1569,13 @@ for expected in начало обрыв-начало обрыв-диск дис�
                 check_recipe "$mapping-READONLY" ''
                 cmp "$cold" "$frozen"
                 check_recipe "$mapping-WRITE" 033
+                cmp "$cold" "$frozen"
+            done
+            # После каждого отказа повторяем загрузку без восстановления диска из копии.
+            for call in FIRST SECOND; do
+                check_recipe "$call" 031
+                cmp "$cold" "$frozen"
+                check_recipe LOAD ''
                 cmp "$cold" "$frozen"
             done
             check_recipe LATE ''
