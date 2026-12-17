@@ -814,6 +814,11 @@ for expected in начало обрыв-начало обрыв-диск дис�
         compile_graph placement "$placement"
         printf '%s\n' '[0,1]' '[63,1]' '[511,1]' '[512,1]' '[-1,1]' '[0,0]' '[1,2]' '[0,1,1]' '[511,1,0]' |
             "$output/placement/граф" "$placement" графы | cmp - <(printf '%s\n' 8 512 4096 0 0 0 0 0 0)
+        # Для каждого места сверяем свободное и занятое состояния одним запуском.
+        for slot in {0..511}; do
+            printf '[%d,1]\n[%d,0]\n' "$slot" "$slot"
+        done | "$output/placement/граф" "$placement" графы |
+            awk 'NF != 1 || $1 != (NR % 2 ? (NR + 1) * 4 : 0) {exit 1} END {if (NR != 1024) exit 1}'
         plutil -extract шаги.0.аргументы.граф json -o "$output/placement.fuma" "$placement"
         continuation_rule="$definition/сверить-продолжение.fuma"
         compile_graph continuation "$continuation_rule"
@@ -1269,7 +1274,7 @@ for expected in начало обрыв-начало обрыв-диск дис�
         fetch_sector=$((disk_bytes / 512))
         for mode in SAVE LOAD; do
             entry_flags=()
-            if [[ $mode == SAVE ]]; then entry_flags=(-DFUMA_FETCH_ENTRY=4088); fi
+            if [[ $mode == SAVE ]]; then entry_flags=(-DFUMA_FETCH_SLOT=511); fi
             build_cycle_image "рецепт-$mode" ${entry_flags[@]+"${entry_flags[@]}"} "-DFUMA_FETCH_$mode" "-DFUMA_FETCH_SECTOR=$fetch_sector" "${fetch_flags[@]}" "${advance_flags[@]}"
         done
         if (( ${#diagnostic[@]} )); then
@@ -1286,6 +1291,9 @@ for expected in начало обрыв-начало обрыв-диск дис�
             done
             plutil -replace результат -integer 0 -o "$output/no-binding.raw" "$output/fetch-binding.raw"
             build_cycle_image рецепт-BIND -DFUMA_FETCH_LOAD "-DFUMA_FETCH_SECTOR=$fetch_sector" "${fetch_flags[@]}" -UFUMA_FETCH_BINDING "-DFUMA_FETCH_BINDING=\"$output/no-binding.raw\"" "${advance_flags[@]}"
+            for slot in 0 256 512; do
+                build_cycle_image "рецепт-slot-$slot" -DFUMA_FETCH_SAVE "-DFUMA_FETCH_SLOT=$slot" "-DFUMA_FETCH_SECTOR=$fetch_sector" "${fetch_flags[@]}" "${advance_flags[@]}"
+            done
             build_cycle_image рецепт-SHIFT -DFUMA_FETCH_LOAD -DFUMA_TEST_FETCH_SHIFT "-DFUMA_FETCH_SECTOR=$fetch_sector" "${fetch_flags[@]}" "${advance_flags[@]}"
             build_cycle_image рецепт-LATE -DFUMA_FETCH_LOAD -DFUMA_TEST_FETCH_LATE "-DFUMA_FETCH_SECTOR=$fetch_sector" "${fetch_flags[@]}" "${advance_flags[@]}"
             build_cycle_image рецепт-PXN -DFUMA_FETCH_LOAD -DFUMA_TEST_FETCH_PXN "-DFUMA_FETCH_SECTOR=$fetch_sector" "${fetch_flags[@]}" "${advance_flags[@]}"
@@ -1519,6 +1527,8 @@ for expected in начало обрыв-начало обрыв-диск дис�
         check_extension 6 "$output/generate6-reference.raw"
         # На входе тот же BNK2, что в проверке защиты кода.
         cp "$output/auto.raw" "$output/выборка.raw"
+        # Следующий check_extension меняет рабочий эталон для двух банков.
+        cp "$output/extend-reference.raw" "$output/выборка-эталон.raw"
         printf BNK216 | dd of="$output/выборка.raw" bs=512 seek=2047 conv=notrunc 2>/dev/null
         if (( ${#diagnostic[@]} )); then
             cp "$output/выборка.raw" "$output/до-выборки.raw"
@@ -1537,7 +1547,7 @@ for expected in начало обрыв-начало обрыв-диск дис�
             for turn in выпуск повтор; do
                 "$output/vz" --проверить-arm64 "$output/$profile.Image" "$output/$profile-test.raw" --запись-цикла > "$output/$profile-$turn.out"
                 printf 'FUMA:VZ:PSCI:OFF\n' | cmp - "$output/$profile-$turn.out"
-                cmp "$output/extend-reference.raw" "$output/$profile-test.raw"
+                cmp "$output/выборка-эталон.raw" "$output/$profile-test.raw"
             done
         done
         # За пределами десяти новых секторов диск должен остаться прежним.
@@ -1561,6 +1571,27 @@ for expected in начало обрыв-начало обрыв-диск дис�
             cp "$cold" "$output/рецепт-до.raw"
             check_recipe LOAD 031
             cmp "$cold" "$output/рецепт-до.raw"
+        fi
+        if (( ${#diagnostic[@]} )); then
+            check_recipe slot-512 031
+            cmp "$cold" "$output/рецепт-до.raw"
+            for slot in 0 256; do
+                check_recipe "slot-$slot" ''
+                offset=$((slot * 8))
+                [[ $(od -An -tu4 -j "$((disk_bytes + 4632))" -N4 "$cold") -eq $offset ]]
+                # Независимый эталон страницы SUB W0,W0,#5 и RET.
+                {
+                    if (( offset )); then head -c "$offset" /dev/zero; fi
+                    printf '\000\024\000\121\300\003\137\326'
+                    head -c "$((4088-offset))" /dev/zero
+                } | gzip -cn | tail -c8 | head -c4 > "$output/slot.crc"
+                dd if="$cold" bs=1 skip="$((disk_bytes+4628))" count=4 2>/dev/null | cmp - "$output/slot.crc"
+                head -c "$disk_bytes" "$cold" | cmp - "$output/выборка.raw"
+                cp "$cold" "$frozen"
+                check_recipe LOAD ''
+                cmp "$cold" "$frozen"
+                cp "$output/рецепт-до.raw" "$cold"
+            done
         fi
         check_recipe SAVE ''
         # Независимый эталон CRC32 для нулевой страницы с SUB W0,W0,#5 и RET в конце.

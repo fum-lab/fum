@@ -2968,7 +2968,12 @@
     cbnz x11, .LbadBankGrant
     subs x10, x10, #1
     b.ne 1b
-    mov x12, #FUMA_FETCH_ENTRY
+    // Номер места передаётся графу до обращения к памяти страницы.
+    mov w12, #FUMA_FETCH_SLOT
+    mov w8, #1
+    bl .LpackedEnd
+    subs x12, x0, #8
+    b.lo .LbadBankGrant
 #else
     mov x0, x9
     ldr w1, =5116
@@ -2999,20 +3004,23 @@
     str x20, [x9]
     ldr w12, [x9, #4632]
 #endif
-    // Проверяем границы до чтения слота. Конец свободной пары инструкций даёт FUMA.
+    // Аппаратный адаптер ограничивает доступ страницей даже при ошибке графа.
     cmp x12, #4088
     b.hi .LbadBankGrant
     tst x12, #7
     b.ne .LbadBankGrant
+#ifdef FUMA_FETCH_LOAD
     mov x10, x20
     bl .LplacePacked
     sub x0, x0, #8
     cmp x0, x12
     b.ne .LbadBankGrant
-#ifdef FUMA_FETCH_SAVE
+#else
+    ldr x10, [x20, x12]
+    cbnz x10, .LbadBankGrant
     adrp x9, .LfetchRecipe
     add x9, x9, :lo12:.LfetchRecipe
-    str w0, [x9, #4632]
+    str w12, [x9, #4632]
 #endif
 #endif
 #ifndef FUMA_FETCH_LOAD
@@ -3895,13 +3903,15 @@
     cmp x8, #0
     cset w8, eq
     lsr x12, x12, #3
-    adr x0, .Lplacement
-    mov x1, #(.LplacementEnd - .Lplacement)
-    bl .LnumericPair
+    bl .LpackedEnd
     ldr x30, [sp, #32]
     ldp x11, x12, [sp, #16]
     ldp x9, x10, [sp], #48
     ret
+.LpackedEnd:
+    adr x0, .Lplacement
+    mov x1, #(.LplacementEnd - .Lplacement)
+    b .LnumericPair
 .Lplacement: .incbin FUMA_SUB_PACKED
 .LplacementEnd:
 #endif
