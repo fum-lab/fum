@@ -27,6 +27,10 @@
     adrp x10, image_end
     add x10, x10, :lo12:image_end
     str x10, [x9, #4640]
+    ldr w10, .LverifiedCRC
+    str w10, [x9, #4648]
+    mov w10, #1
+    str w10, [x9, #4652]
     str w0, [x9, #4628]
     str w28, [x9, #4624]
     add x0, x9, #4096

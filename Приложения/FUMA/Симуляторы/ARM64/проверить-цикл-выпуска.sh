@@ -1274,7 +1274,8 @@ for expected in начало обрыв-начало обрыв-диск дис�
         build_cycle_image история-выборки "${fetch_flags[@]}" "${advance_flags[@]}"
         # Десять секторов за кадром. Каждый профиль запускается в новой VM.
         fetch_sector=$((disk_bytes / 512))
-        recipe_flags=("-DFUMA_FETCH_SECTOR=\"$output/fetch-sector.raw\"" "${fetch_flags[@]}")
+        plutil -extract шаги.0.аргументы.граф json -o "$output/recipe-root.raw" "$definition/проверить-корень-рецепта.fuma"
+        recipe_flags=("-DFUMA_RECIPE_ROOT=\"$output/recipe-root.raw\"" "-DFUMA_FETCH_SECTOR=\"$output/fetch-sector.raw\"" "${fetch_flags[@]}")
         for mode in SAVE LOAD; do
             build_cycle_image "рецепт-$mode" "-DFUMA_FETCH_$mode" "${recipe_flags[@]}" "${advance_flags[@]}"
         done
@@ -1650,6 +1651,14 @@ for expected in начало обрыв-начало обрыв-диск дис�
             done
         fi
         check_recipe SAVE ''
+        # На этом диске первый каталог пуст. Считаем CRC32 по страницам кадра.
+        {
+            dd if="$cold" bs=4096 skip=1 count=1 2>/dev/null
+            dd if="$cold" bs=4096 skip=3 count=1 2>/dev/null
+            dd if="$cold" bs=4096 skip=256 count="$extension_pages" 2>/dev/null
+        } | gzip -cn | tail -c8 | head -c4 > "$output/root.crc"
+        dd if="$cold" bs=1 skip="$((disk_bytes + 4648))" count=4 2>/dev/null | cmp - "$output/root.crc"
+        [[ $(od -An -tu4 -j "$((disk_bytes + 4652))" -N4 "$cold") -eq 1 ]]
         # Независимый эталон CRC32 для нулевой страницы с SUB W0,W0,#5 и RET в конце.
         [[ $(od -An -tu4 -j "$((disk_bytes + 4628))" -N4 "$cold") -eq 2003187858 ]]
         [[ $(od -An -tu4 -j "$((disk_bytes + 4632))" -N4 "$cold") -eq 4088 ]]
@@ -1705,10 +1714,13 @@ for expected in начало обрыв-начало обрыв-диск дис�
                 cmp "$cold" "$output/рецепт-до.raw"
             done
             # Пересчитываем внешнюю CRC, чтобы проверить внутренние связи записи.
-            for field in legacy address base alignment low high graph source page unaligned outside moved; do
+            for field in oldRoot root version legacy address base alignment low high graph source page unaligned outside moved; do
                 mask=1
                 cp "$frozen" "$cold"
                 case "$field" in
+                    oldRoot) offset=4648; code='' ;;
+                    root) offset=4648; code=031 ;;
+                    version) offset=4652; mask=2; code=031 ;;
                     legacy) offset=4640; code=031 ;;
                     low) offset=0; code=031 ;;
                     high) offset=7; mask=128; code=031 ;;
@@ -1722,7 +1734,7 @@ for expected in начало обрыв-начало обрыв-диск дис�
                     outside) offset=4633; mask=16; code=031 ;;
                     moved) offset=4632; mask=8; code=030 ;;
                 esac
-                if [[ $field == legacy ]]; then
+                if [[ $field == legacy || $field == oldRoot ]]; then
                     dd if=/dev/zero of="$cold" bs=1 count=8 seek="$((disk_bytes + offset))" conv=notrunc 2>/dev/null
                 elif [[ $field == source ]]; then
                     size=$(od -An -tu4 -j "$((disk_bytes + 4624))" -N4 "$cold" | tr -d "[:space:]")
@@ -3431,6 +3443,16 @@ check_fetch_cases fetchBinding связать-страницу-рецепта <<
 [4294967297,0,1,1] 0
 [101,100,101,99] 0
 CASES
+check_fetch_cases recipeRoot проверить-корень-рецепта <<'CASES'
+[0,0,42] 1
+[0,1,1] 0
+[1,0,0] 1
+[1,0,1] 0
+[1,42,42] 1
+[1,4294967295,4294967295] 1
+[1,4294967295,2147483647] 0
+[2,42,42] 0
+CASES
 check_fetch_cases fetchSector сектор-рецепта <<'CASES'
 [2048,1] 2056
 [2048,2] 2064
@@ -3453,7 +3475,7 @@ check_fetch_cases fetchSlot выбрать-место-в-странице <<'CAS
 [1024,512,512] 0
 CASES
 # Сначала все записи подряд, затем тела графов.
-for name in pageLink parentLink writerRoot branchPage uniqueBranch slotPair slotBank nativePage fetchResult fetchBinding fetchSlot fetchSector; do
+for name in pageLink parentLink writerRoot branchPage uniqueBranch slotPair slotBank nativePage fetchResult fetchBinding fetchSlot fetchSector recipeRoot; do
     printf '.L%sGraph: .incbin "%s"\n' "$name" "$output/$name.raw" >> "$records"
 done
 printf '.LsnapshotRootGraph: .incbin "%s"\n' "$root_program" >> "$records"

@@ -3035,6 +3035,18 @@
     ldr w10, [x9, #5116]
     cmp w0, w10
     b.ne .LbadBankGrant
+    // CRC кадра с первым каталогом и версия привязки.
+    ldr w12, [x9, #4652]
+    ldr w13, [x9, #4648]
+    ldr w8, .LverifiedCRC
+    adrp x0, .LrecipeRoot
+    add x0, x0, :lo12:.LrecipeRoot
+    ldr w1, =(.LrecipeRootEnd - .LrecipeRoot)
+    str x9, [sp, #-16]!
+    bl .LnumericTriple
+    ldr x9, [sp], #16
+    cmp w0, #1
+    b.ne .LbadBankGrant
     ldr x12, [x9]
     ldr x13, [x9, #4640]
     // Номер страницы сохраняет все 52 бита. Отбрасывать ненулевое смещение нельзя.
@@ -3705,6 +3717,9 @@
 .balign 8
 .LfetchBinding: .incbin FUMA_FETCH_BINDING
 .LfetchBindingEnd:
+.balign 8
+.LrecipeRoot: .incbin FUMA_RECIPE_ROOT
+.LrecipeRootEnd:
 .balign 8
 .LcodeMappings: .incbin FUMA_CODE_MAPPINGS
 .LcodeMappingsEnd:
