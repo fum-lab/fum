@@ -270,6 +270,93 @@ verify_editor_retry() (
     action=$(editor_step "$disk" skip)
     [[ $action == "$3" ]]
 )
+set_append_command() {
+    perl -0777 -i -pe '
+        BEGIN { ($phase,$tail)=splice @ARGV,0,2 }
+        substr($_,4,4)=pack("V",15);
+        substr($_,12,4)=pack("V",5);
+        substr($_,32,16)=pack("V4",$phase,0,1,6);
+        substr($_,52,9)=pack("V",5).$tail
+    ' "$phase" "$suffix" "$disk"
+}
+# Две VM готовят разные продолжения от одного корня. Хост публикует
+# неизменяемый образ через link, проигравший читает его в новой VM.
+verify_session_writers() (
+    set -euo pipefail
+    local images=$2 n=$3 dir="$1/писатели-$3" capacity=5 phase=3
+    local graph="$root/fuma/packages/обратная-связь/место-поколения.json"
+    local outcome="$root/fuma/packages/обратная-связь/исход-публикации.json"
+    local base pair first second a b status
+    mkdir "$dir"
+    cp "$1/третье-$n-split-3.raw" "$dir/start"
+    base=$(($(wc -c < "$dir/start") / 512))
+    dd if=/dev/zero bs=512 count=85 >> "$dir/start" 2>/dev/null
+    write_candidate() (
+        local disk=$1 suffix=$2 slot=$3 previous=$4 sector
+        sector=$(check_graph "$graph" "[$n,$capacity,$slot]" "$((base+17*slot))" "${FUMA_ALLOC_SWIFT:-}")
+        set_append_command
+        expected_append
+        compare_disk
+    )
+    publish_candidate() {
+        local event
+        event=$(perl -MIO::Handle -MErrno=EEXIST -e '
+            my ($in,$out,$slot,$attempt)=@ARGV;
+            open my $file,"+<:raw",$in or die $!;
+            $file->sync or die $!;
+            close $file or die $!;
+            my $error=link($in,$out) ? 0 : 0+$!;
+            printf "[%d,%d,1,%d,%d]",$slot,$attempt,$error,EEXIST
+        ' "$1" "$2" "$3" "$4")
+        local action
+        action=$(check_graph "$outcome" "$event" "$5" "")
+        if [[ $action == 2 ]]; then
+            event=$(perl -MIO::Handle -MErrno=EEXIST -e '
+                my ($dir,$slot,$attempt)=@ARGV;
+                open my $folder,"<",$dir or die $!;
+                my $error=$folder->sync ? 0 : 0+$!;
+                close $folder or die $!;
+                printf "[%d,%d,2,%d,%d]",$slot,$attempt,$error,EEXIST
+            ' "$pair" "$3" "$4")
+            check_graph "$outcome" "$event" 3 "" >/dev/null
+        fi
+    }
+    cold_copy() (
+        local disk=$2
+        cp "$1" "$disk"
+        prepare_cold_read
+        dd if="$disk" of="$disk.expected" bs=512 skip="$3" seek=16 count=8 conv=notrunc 2>/dev/null
+        compare_disk
+    )
+    for first in alpha bravo; do
+        second=alpha
+        if [[ $first == alpha ]]; then second=bravo; fi
+        pair="$dir/$first"
+        mkdir "$pair"
+        cp "$dir/start" "$pair/alpha"
+        cp "$dir/start" "$pair/bravo"
+        write_candidate "$pair/alpha" alpha 0 3 & a=$!
+        write_candidate "$pair/bravo" bravo 0 3 & b=$!
+        status=0
+        wait "$a" || status=1
+        wait "$b" || status=1
+        [[ $status == 0 ]]
+        publish_candidate "$pair/$first" "$pair/4" 0 1 2
+        publish_candidate "$pair/$second" "$pair/4" 0 1 1
+        cmp "$pair/4" "$pair/$first.expected"
+        cold_copy "$pair/4" "$pair/retry" "$base"
+        write_candidate "$pair/retry" "$second" 1 "$((base+16))"
+        publish_candidate "$pair/retry" "$pair/5" 1 2 2
+        cmp "$pair/5" "$pair/retry.expected"
+        cold_copy "$pair/5" "$pair/read" "$((base+17))"
+        perl -0777 -ne '
+            BEGIN { ($first,$second)=splice @ARGV,0,2 }
+            my $offset=unpack("V",substr($_,1536+168,4))-1;
+            die unless substr($_,8192+$offset,10) eq $first.$second
+        ' "$first" "$second" "$pair/read"
+        cmp "$pair/4" "$pair/$first.expected"
+    done
+)
 verify_log() (
     set -eo pipefail
     local dir=$1 images=$2 graph="$root/fuma/packages/обратная-связь/место-поколения.json"
@@ -451,6 +538,7 @@ verify_log() (
     done
     check_graph "$graph" '[34,3800,3799]' 65409 "${FUMA_ALLOC_SWIFT:-}" >/dev/null
     for n in 8 34; do
+        verify_session_writers "$dir" "$images" "$n"
         disk="$dir/журнал-$n.raw"
         for offset in 180 192; do
             perl -MCompress::Raw::Zlib=crc32 -0777 -pe '
@@ -469,13 +557,7 @@ verify_log() (
         for suffix in four! lost! five! six!! seven extra; do
             phase=3
             if [[ $slot == 1 ]]; then phase=4; fi
-            perl -0777 -i -pe '
-                BEGIN { ($phase,$tail)=splice @ARGV,0,2 }
-                substr($_,4,4)=pack("V",15);
-                substr($_,12,4)=pack("V",5);
-                substr($_,32,16)=pack("V4",$phase,0,1,6);
-                substr($_,52,9)=pack("V",5).$tail
-            ' "$phase" "$suffix" "$disk"
+            set_append_command
             if [[ $slot == 5 ]]; then
                 reject_disk
                 # Среда добавляет одну запись и очищает только квитанцию отказа.
