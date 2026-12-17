@@ -809,6 +809,8 @@ for expected in начало обрыв-начало обрыв-диск дис�
         cmp "$output/with-step.raw" "$output/reboot-step.raw"
         placement="$definition/место-в-пакете.fuma"
         compile_graph placement "$placement"
+        printf '%s\n' '[0,1]' '[63,1]' '[511,1]' '[512,1]' '[-1,1]' '[0,0]' '[1,2]' '[0,1,1]' '[511,1,0]' |
+            "$output/placement/граф" "$placement" графы | cmp - <(printf '%s\n' 8 512 4096 0 0 0 0 0 0)
         plutil -extract шаги.0.аргументы.граф json -o "$output/placement.fuma" "$placement"
         continuation_rule="$definition/сверить-продолжение.fuma"
         compile_graph continuation "$continuation_rule"
@@ -871,16 +873,6 @@ for expected in начало обрыв-начало обрыв-диск дис�
             compile_graph memory-profile "$memory_graph"
             measure_memory() { "$output/memory-profile/граф" "$memory_graph" граф; }
             printf '[5,4,3,2,16]\n' | measure_memory | cmp - <(printf '[20480,16384,12288,8192,16,8176]')
-            check_place() {
-                printf '%s\n' "$1" | "$output/placement/граф" "$placement" граф | cmp - <(printf '%s' "$2")
-            }
-            check_place '[0,1]' 8
-            check_place '[63,1]' 512
-            check_place '[511,1]' 4096
-            check_place '[512,1]' 0
-            check_place '[-1,1]' 0
-            check_place '[0,0]' 0
-            check_place '[1,2]' 0
             check_memory_report() {
                 local report="$1" volumes="$2"
                 printf FUMEM1 | cmp - <(head -c 6 "$report")
