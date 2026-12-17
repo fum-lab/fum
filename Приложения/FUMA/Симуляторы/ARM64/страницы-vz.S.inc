@@ -288,6 +288,27 @@
     ldr w11, [x15, #180]
     cmp w11, w20
     b.ne .LsessionAdvancePublication
+    // Биты таблицы FUMA: старый кандидат, старый родитель, совпадение пары.
+    ldr w0, [x15, #500]
+    ldr w1, [x15, #504]
+    orr w2, w0, w1
+    cmp w2, #0
+    cset w2, eq
+    ldr w3, [x19, #500]
+    ldr w4, [x19, #504]
+    orr w3, w3, w4
+    cmp w3, #0
+    cset w3, eq
+    orr w2, w2, w3, lsl #1
+    ldr w3, [x19, #508]
+    cmp w0, w3
+    mvn w3, w3
+    ccmp w1, w3, #0, eq
+    cset w3, eq
+    orr w2, w2, w3, lsl #2
+    adr x3, .LsessionParentTable
+    ldrb w0, [x3, w2, uxtw]
+    cbz w0, .LsessionAdvancePublication
     // Граф «равно» допускает только предыдущее принятое поколение плюс единица.
     mov w0, w22
     mov w1, #1
@@ -345,6 +366,11 @@
 .LsessionReadPublication:
     mov w23, #16
     b .LsessionScanSector
+.LsessionParentTable:
+#include "предшественник.S.inc"
+.if (. - .LsessionParentTable) != 8
+.error "Нужны восемь сочетаний признаков предшественника"
+.endif
 .LsessionPageLinkTable:
 #include "ссылка-страницы.S.inc"
 .if (. - .LsessionPageLinkTable) != 8
@@ -1701,6 +1727,12 @@
     stp w10, w11, [x0]
     ldr w11, .LsessionLogNext
     str w11, [x0, #180]
+    cbz w11, .LsessionParentStored
+    ldr w11, [x18, #508]
+    mvn w12, w11
+    str w11, [x0, #500]
+    str w12, [x0, #504]
+.LsessionParentStored:
     adr x10, .LsessionNextCRC
     ldp w11, w12, [x10]
     str w11, [x0, #8]

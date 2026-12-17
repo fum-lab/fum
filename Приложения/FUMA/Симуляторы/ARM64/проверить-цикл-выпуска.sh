@@ -3133,28 +3133,37 @@ root_table="$output/выбор-корня.S.inc"
     printf '\n'
 } > "$root_table"
 cmp "$root_table" "$source_dir/выбор-корня.S.inc"
-# Биты соответствуют наследованию, первому и второму кадрам записи.
-link_rule="$definition/принять-ссылку-страницы.fuma"
-compile_graph page-link "$link_rule"
-link_program="$output/page-link.raw"
-plutil -extract шаги.0.аргументы.граф json -o "$link_program" "$link_rule"
-link_table="$output/ссылка-страницы.S.inc"
-printf '// @generated FUMA · принять-ссылку-страницы.fuma\n    .byte ' > "$link_table"
-for mask in {0..7}; do
-    link_input="$output/link-$mask.input"
-    link_answer="$output/link-$mask.answer"
-    printf '%d' "$mask" > "$link_input"
-    # Независимый эталон допускает ровно один установленный бит.
-    printf '%d' "$((mask != 0 && (mask & (mask-1)) == 0))" > "$link_answer"
-    "$output/page-link/граф" "$link_rule" граф < "$link_input" > "$output/link.value"
-    cmp "$output/link.value" "$link_answer"
-    if (( mask )); then printf ',' >> "$link_table"; fi
-    cat "$output/link.value" >> "$link_table"
-    record_case pageLink "$link_program" "$link_input" "$link_answer"
+check_catalog_table() {
+    local name=$1 rule="$definition/$2.fuma" table="$output/$3.S.inc"
+    local program="$output/$name.raw" input answer mask expected
+    compile_graph "$name" "$rule"
+    plutil -extract шаги.0.аргументы.граф json -o "$program" "$rule"
+    printf '// @generated FUMA · %s.fuma\n    .byte ' "$2" > "$table"
+    for mask in {0..7}; do
+        input="$output/$name-$mask.input"
+        answer="$output/$name-$mask.answer"
+        printf '%d' "$mask" > "$input"
+        case "$name" in
+            pageLink) expected=$((mask != 0 && (mask & (mask-1)) == 0)) ;;
+            parentLink) expected=$(((mask & 1) ? ((mask & 6) == 2) : ((mask & 4) != 0))) ;;
+            *) return 1 ;;
+        esac
+        printf '%d' "$expected" > "$answer"
+        "$output/$name/граф" "$rule" граф < "$input" > "$output/$name.value"
+        cmp "$output/$name.value" "$answer"
+        if (( mask )); then printf ',' >> "$table"; fi
+        cat "$output/$name.value" >> "$table"
+        record_case "$name" "$program" "$input" "$answer"
+    done
+    printf '\n' >> "$table"
+    cmp "$table" "$source_dir/$3.S.inc"
+}
+check_catalog_table pageLink принять-ссылку-страницы ссылка-страницы
+check_catalog_table parentLink принять-предшественника предшественник
+# Сначала все записи подряд, затем тела графов.
+for name in pageLink parentLink; do
+    printf '.L%sGraph: .incbin "%s"\n' "$name" "$output/$name.raw" >> "$records"
 done
-printf '\n' >> "$link_table"
-cmp "$link_table" "$source_dir/ссылка-страницы.S.inc"
-printf '.LpageLinkGraph: .incbin "%s"\n' "$link_program" >> "$records"
 printf '.LsnapshotRootGraph: .incbin "%s"\n' "$root_program" >> "$records"
 printf '.LderiveGraph: .incbin "%s"\n' "$derive_rule" >> "$records"
 printf '.LreplacementGraph: .incbin "%s"\n' "$page_check" >> "$records"

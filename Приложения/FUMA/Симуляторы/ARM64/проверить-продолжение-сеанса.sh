@@ -36,6 +36,8 @@ expected_append() {
         substr($c,180,4)=pack("V",$lba);
         substr($c,192+4*($i-2),4)=pack("V",$lba);
         substr($c,28+4*$i,4)=pack("V",crc32($p));
+        my $parent=unpack("V",substr($c,508,4));
+        substr($c,500,8)=pack("V2",$parent,4294967295-$parent);
         substr($c,508,4)=pack("V",crc32(substr($c,0,508)));
         substr($_,($lba+16)*512,512)=$c if $phase==3;
     ' "$n" "$previous" "$sector" "$phase" "${1:-}" "$disk" > "$disk.expected"
@@ -518,6 +520,32 @@ verify_log() (
                         compare_disk
                     done
                     if [[ $slot == 2 ]]; then
+                        # Меняем четвёртый каталог с сохранением номера и верной CRC.
+                        # Старый префикс читается, возврат к нему после связанной записи запрещён.
+                        local variant
+                        for variant in parent downgrade complement legacy upgrade; do
+                            cp "$dir/журнал-$n.raw" "$disk"
+                            prepare_cold_read
+                            perl -MCompress::Raw::Zlib=crc32 -0777 -i -pe '
+                                BEGIN { ($mode,$a,$b)=splice @ARGV,0,3 }
+                                substr($_,$a+496,1)^="\x01" if $mode eq "parent";
+                                substr($_,$a+500,8)="\0"x8 if $mode eq "legacy" || $mode eq "upgrade";
+                                substr($_,$b+500,8)="\0"x8 if $mode eq "downgrade" || $mode eq "legacy";
+                                substr($_,$b+504,1)^="\x01" if $mode eq "complement";
+                                if ($mode eq "upgrade") {
+                                    my $crc=crc32(substr($_,$a,508));
+                                    substr($_,$b+500,8)=pack("V2",$crc,4294967295-$crc)
+                                }
+                                for my $p ($a,$b) {
+                                    substr($_,$p+508,4)=pack("V",crc32(substr($_,$p,508)))
+                                }
+                            ' "$variant" "$(((base+16)*512))" "$(((sector+16)*512))" "$disk"
+                            cp "$disk" "$disk.expected"
+                            local source=$base
+                            if [[ $variant == legacy || $variant == upgrade ]]; then source=$sector; fi
+                            dd if="$disk" of="$disk.expected" bs=512 skip="$source" seek=16 count=8 conv=notrunc 2>/dev/null
+                            compare_disk
+                        done
                         # Адрес выровнен, но кадр принадлежит оборванной записи.
                         cp "$dir/журнал-$n.raw" "$disk"
                         prepare_cold_read
