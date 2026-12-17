@@ -351,18 +351,32 @@
 3:  tbz w20, #1, 4f
     add x0, x21, #1024
     bl .LpageCatalog
-    cmp w0, w22
-    csel x19, x1, x19, hi
-    csel w22, w0, w22, hi
-4:
 #ifdef FUMA_SESSION_PAGE
-    tbz w20, #2, 6f
+    // Каталог возвращает номер своего слота или ноль. Слоты 1 и 2 уже дают биты маски.
+    orr w22, w22, w0
+4:  tbz w20, #2, 6f
     add x0, x21, #1536
     bl .LpageCatalog
-    cmp w0, w22
-    csel x19, x1, x19, hi
-    csel w22, w0, w22, hi
-6:  cbnz w22, 5f
+    cbz w0, 6f
+    orr w22, w22, #4
+6:  adr x9, .LsessionRootTable
+    ldrb w10, [x9, x22]
+    cbz w10, .LsessionNoRoot
+    // До обращения к памяти проверяем, что выбран именно проверенный слот.
+    cmp w10, #3
+    b.hi .LsessionNoRoot
+    sub w11, w10, #1
+    lsrv w11, w22, w11
+    tbz w11, #0, .LsessionNoRoot
+    mov w22, w10
+    add x19, x21, x22, lsl #9
+    b 5f
+.LsessionRootTable:
+#include "выбор-корня.S.inc"
+.if (. - .LsessionRootTable) != 8
+.error "Нужны восемь вариантов выбора корня"
+.endif
+.LsessionNoRoot:
     adr x10, .LsessionCatalogError
     mov w23, #0
     mov w0, #0
@@ -384,6 +398,10 @@
 .LsessionLogReady:
     cbz w24, .LpagePaging // Ноль разрешает выбрать последнее целое поколение.
 #else
+    cmp w0, w22
+    csel x19, x1, x19, hi
+    csel w22, w0, w22, hi
+4:
     cbz w22, .Lfailure
 #endif
     cmp w22, w24

@@ -3122,6 +3122,17 @@ for slots in 0 1 2 3 4 7; do
         record_case snapshotRoot "$root_program" "$root_input" "$root_answer"
     done
 done
+# Восемь масок проверенных каталогов для старта до включения MMU.
+root_table="$output/выбор-корня.S.inc"
+{
+    printf '// @generated FUMA · корень-снимка.json\n    .byte '
+    for valid in {0..7}; do
+        if (( valid )); then printf ','; fi
+        "$output/snapshot-root/граф" "$root_definition" граф < "$output/root-7-$((7-valid)).input"
+    done
+    printf '\n'
+} > "$root_table"
+cmp "$root_table" "$source_dir/выбор-корня.S.inc"
 printf '.LsnapshotRootGraph: .incbin "%s"\n' "$root_program" >> "$records"
 printf '.LderiveGraph: .incbin "%s"\n' "$derive_rule" >> "$records"
 printf '.LreplacementGraph: .incbin "%s"\n' "$page_check" >> "$records"

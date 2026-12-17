@@ -571,6 +571,25 @@ if [[ $# == 4 ]]; then
             make_third "$trial" "$count" "$phase" < "$3/запись-$count-3-$layout.raw"
             verify_publication "$trial" "$phase" "$2" 1
             if [[ $phase == 3 && $layout == split ]]; then
+                # Маски 4, 5 и 6. Третий корень самодостаточен при порче ранних каталогов.
+                for damage in 1 2 3; do
+                    damaged="$trial.ранние-$damage"
+                    /usr/bin/perl -e '
+                        local $/; my $d=<STDIN>;
+                        for my $slot (1,2) {
+                            next unless $ARGV[0] & (1<<($slot-1));
+                            my $p=$slot*512+508;
+                            substr($d,$p,1)=chr(ord(substr($d,$p,1))^1);
+                        }
+                        print $d;
+                    ' "$damage" < "$trial" > "$damaged"
+                    cp "$damaged" "$damaged.expected"
+                    dd if=/dev/zero of="$damaged" bs=4096 seek=1 count=2 conv=notrunc 2>/dev/null
+                    check_root "$damaged" 3
+                    "$2/vz" --проверить-arm64 "$2/vz-paging-fumos-session.Image" "$damaged" --запись |
+                        cmp <(printf 'FUMA:VZ:PSCI:OFF\n') -
+                    cmp "$damaged" "$damaged.expected"
+                done
                 bad="$trial.bad"
                 cp "$trial" "$bad"
                 # Меняем ровно один бит CRC третьего каталога.
