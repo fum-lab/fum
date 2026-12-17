@@ -43,7 +43,8 @@
     bl .Lcrc32Bytes
     str w0, [x9, #5116]
     bl .LrestoreIO
-    mov x0, #FUMA_FETCH_SECTOR
+    adrp x9, .LrecipeSector
+    ldr x0, [x9, :lo12:.LrecipeSector]
     adrp x1, .LfetchRecipe
     add x1, x1, :lo12:.LfetchRecipe
     mov w2, #5120

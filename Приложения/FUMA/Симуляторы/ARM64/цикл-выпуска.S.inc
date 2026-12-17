@@ -2955,7 +2955,18 @@
     // Исходник 4112, его длина 4624, CRC страницы 4628.
     // Смещение точки входа 4632, база банков 4640 (0 для старых записей), CRC 5116.
     // Отдельное окно за кадром программы. Вторая ВМ читает только рецепт.
-    mov x0, #FUMA_FETCH_SECTOR
+    mov w12, #2048
+    ldr w8, =FUMA_EXTENSION_PAGES
+    adrp x0, .LrecipeSectorRule
+    add x0, x0, :lo12:.LrecipeSectorRule
+    ldr w1, =(.LrecipeSectorRuleEnd - .LrecipeSectorRule)
+    bl .LnumericPair
+    // Адаптер допускает только окно сразу за кадром.
+    ldr w9, =(2048 + 8 * FUMA_EXTENSION_PAGES)
+    cmp w0, w9
+    b.ne .LbadBankGrant
+    adrp x9, .LrecipeSector
+    str x0, [x9, :lo12:.LrecipeSector]
     adrp x1, .LfetchRecipe
     add x1, x1, :lo12:.LfetchRecipe
     mov w2, #5120
@@ -3653,6 +3664,11 @@
 .balign 8
 .LfetchResult: .incbin FUMA_FETCH_RESULT
 .LfetchResultEnd:
+#ifdef FUMA_FETCH_SECTOR
+.balign 8
+.LrecipeSectorRule: .incbin FUMA_FETCH_SECTOR
+.LrecipeSectorRuleEnd:
+#endif
 #ifdef FUMA_FETCH_SAVE
 .balign 8
 .LfetchSlot: .incbin FUMA_FETCH_SLOT_RULE
@@ -3679,6 +3695,7 @@
 #ifdef FUMA_FETCH_SECTOR
 .balign 4096
 .LfetchRecipe: .space 5120
+.LrecipeSector: .space 8
 #ifdef FUMA_TEST_FETCH_SHIFT
     .space 4096
 #endif

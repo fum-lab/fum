@@ -1269,39 +1269,43 @@ for expected in начало обрыв-начало обрыв-диск дис�
         plutil -extract шаги.0.аргументы.граф json -o "$output/fetch-selector.raw" "$fetch_rule"
         plutil -extract шаги.0.аргументы.граф json -o "$output/fetch-binding.raw" "$definition/связать-страницу-рецепта.fuma"
         plutil -extract шаги.0.аргументы.граф json -o "$output/fetch-slot.raw" "$definition/выбрать-место-в-странице.fuma"
+        plutil -extract шаги.0.аргументы.граф json -o "$output/fetch-sector.raw" "$definition/сектор-рецепта.fuma"
         fetch_flags=("-DFUMA_FETCH_SLOT_RULE=\"$output/fetch-slot.raw\"" "-DFUMA_FETCH_BINDING=\"$output/fetch-binding.raw\"" "-DFUMA_CODE_MAPPINGS=\"$output/mappings.raw\"" "${fetch_base[@]}" "-DFUMA_TEST_FETCH_NEXT=\"$graph\"" "-DFUMA_FETCH_SELECTOR=\"$output/fetch-selector.raw\"")
         build_cycle_image история-выборки "${fetch_flags[@]}" "${advance_flags[@]}"
         # Десять секторов за кадром. Каждый профиль запускается в новой VM.
         fetch_sector=$((disk_bytes / 512))
+        recipe_flags=("-DFUMA_FETCH_SECTOR=\"$output/fetch-sector.raw\"" "${fetch_flags[@]}")
         for mode in SAVE LOAD; do
-            build_cycle_image "рецепт-$mode" "-DFUMA_FETCH_$mode" "-DFUMA_FETCH_SECTOR=$fetch_sector" "${fetch_flags[@]}" "${advance_flags[@]}"
+            build_cycle_image "рецепт-$mode" "-DFUMA_FETCH_$mode" "${recipe_flags[@]}" "${advance_flags[@]}"
         done
         if (( ${#diagnostic[@]} )); then
             for mapping in ALIAS BLOCK; do
                 for access in READONLY WRITE; do
                     access_flags=()
                     if [[ $access == READONLY ]]; then access_flags=(-DFUMA_TEST_FETCH_READONLY); fi
-                    build_cycle_image "рецепт-$mapping-$access" ${access_flags[@]+"${access_flags[@]}"} -DFUMA_FETCH_LOAD "-DFUMA_TEST_FETCH_$mapping" "-DFUMA_FETCH_SECTOR=$fetch_sector" "${fetch_flags[@]}" "${advance_flags[@]}"
+                    build_cycle_image "рецепт-$mapping-$access" ${access_flags[@]+"${access_flags[@]}"} -DFUMA_FETCH_LOAD "-DFUMA_TEST_FETCH_$mapping" "${recipe_flags[@]}" "${advance_flags[@]}"
                 done
             done
             for call in FIRST SECOND; do
                 if [[ $call == FIRST ]]; then value=28; else value=40; fi
-                build_cycle_image "рецепт-$call" -DFUMA_FETCH_LOAD "-DFUMA_FETCH_SECTOR=$fetch_sector" "${fetch_flags[@]}" "-UFUMA_FETCH_$call" "-DFUMA_FETCH_$call=$value" "${advance_flags[@]}"
+                build_cycle_image "рецепт-$call" -DFUMA_FETCH_LOAD "${recipe_flags[@]}" "-UFUMA_FETCH_$call" "-DFUMA_FETCH_$call=$value" "${advance_flags[@]}"
             done
             plutil -replace результат -integer 0 -o "$output/no-binding.raw" "$output/fetch-binding.raw"
-            build_cycle_image рецепт-BIND -DFUMA_FETCH_LOAD "-DFUMA_FETCH_SECTOR=$fetch_sector" "${fetch_flags[@]}" -UFUMA_FETCH_BINDING "-DFUMA_FETCH_BINDING=\"$output/no-binding.raw\"" "${advance_flags[@]}"
+            build_cycle_image рецепт-BIND -DFUMA_FETCH_LOAD "${recipe_flags[@]}" -UFUMA_FETCH_BINDING "-DFUMA_FETCH_BINDING=\"$output/no-binding.raw\"" "${advance_flags[@]}"
+            plutil -replace результат -integer "$((fetch_sector - 1))" -o "$output/sector-overlap.raw" "$output/fetch-sector.raw"
+            build_cycle_image рецепт-OVERLAP -DFUMA_FETCH_SAVE "${recipe_flags[@]}" -UFUMA_FETCH_SECTOR "-DFUMA_FETCH_SECTOR=\"$output/sector-overlap.raw\"" "${advance_flags[@]}"
             # Вторая запись пересекает предел на байт. Место 513 выходит за страницу.
             for slot_case in 2:4111 513:8192; do
                 slot=${slot_case%:*}
                 plutil -replace результат -integer "$slot" -o "$output/slot-$slot.raw" "$output/fetch-slot.raw"
-                build_cycle_image "рецепт-slot-$slot" -DFUMA_FETCH_SAVE "-DFUMA_TEST_FETCH_LIMIT=${slot_case#*:}" "-DFUMA_FETCH_SECTOR=$fetch_sector" "${fetch_flags[@]}" -UFUMA_FETCH_SLOT_RULE "-DFUMA_FETCH_SLOT_RULE=\"$output/slot-$slot.raw\"" "${advance_flags[@]}"
+                build_cycle_image "рецепт-slot-$slot" -DFUMA_FETCH_SAVE "-DFUMA_TEST_FETCH_LIMIT=${slot_case#*:}" "${recipe_flags[@]}" -UFUMA_FETCH_SLOT_RULE "-DFUMA_FETCH_SLOT_RULE=\"$output/slot-$slot.raw\"" "${advance_flags[@]}"
             done
             for limit in 4103 4104 4111 6152 8191; do
-                build_cycle_image "рецепт-limit-$limit" -DFUMA_FETCH_SAVE "-DFUMA_TEST_FETCH_LIMIT=$limit" "-DFUMA_FETCH_SECTOR=$fetch_sector" "${fetch_flags[@]}" "${advance_flags[@]}"
+                build_cycle_image "рецепт-limit-$limit" -DFUMA_FETCH_SAVE "-DFUMA_TEST_FETCH_LIMIT=$limit" "${recipe_flags[@]}" "${advance_flags[@]}"
             done
-            build_cycle_image рецепт-SHIFT -DFUMA_FETCH_LOAD -DFUMA_TEST_FETCH_SHIFT "-DFUMA_FETCH_SECTOR=$fetch_sector" "${fetch_flags[@]}" "${advance_flags[@]}"
-            build_cycle_image рецепт-LATE -DFUMA_FETCH_LOAD -DFUMA_TEST_FETCH_LATE "-DFUMA_FETCH_SECTOR=$fetch_sector" "${fetch_flags[@]}" "${advance_flags[@]}"
-            build_cycle_image рецепт-PXN -DFUMA_FETCH_LOAD -DFUMA_TEST_FETCH_PXN "-DFUMA_FETCH_SECTOR=$fetch_sector" "${fetch_flags[@]}" "${advance_flags[@]}"
+            build_cycle_image рецепт-SHIFT -DFUMA_FETCH_LOAD -DFUMA_TEST_FETCH_SHIFT "${recipe_flags[@]}" "${advance_flags[@]}"
+            build_cycle_image рецепт-LATE -DFUMA_FETCH_LOAD -DFUMA_TEST_FETCH_LATE "${recipe_flags[@]}" "${advance_flags[@]}"
+            build_cycle_image рецепт-PXN -DFUMA_FETCH_LOAD -DFUMA_TEST_FETCH_PXN "${recipe_flags[@]}" "${advance_flags[@]}"
             # Правильный машинный код должен получить отказ от изменённого графа.
             sed 's/,22]/,23]/' "$result_rule" > "$output/reject-fetch.fuma"
             plutil -extract шаги.0.аргументы.граф json -o "$output/reject-fetch.raw" "$output/reject-fetch.fuma"
@@ -1578,6 +1582,8 @@ for expected in начало обрыв-начало обрыв-диск дис�
         if (( ${#diagnostic[@]} )); then
             cp "$cold" "$output/рецепт-пустой.raw"
             check_recipe LOAD 031
+            cmp "$cold" "$output/рецепт-пустой.raw"
+            check_recipe OVERLAP 031
             cmp "$cold" "$output/рецепт-пустой.raw"
             for slot in 2 513; do
                 check_recipe "slot-$slot" 031
@@ -3392,6 +3398,16 @@ check_fetch_cases fetchBinding связать-страницу-рецепта <<
 [4294967297,0,1,1] 0
 [101,100,101,99] 0
 CASES
+check_fetch_cases fetchSector сектор-рецепта <<'CASES'
+[2048,1] 2056
+[2048,2] 2064
+[2048,16] 2176
+[2048,0] 0
+[2048,-1] 0
+[2047,1] 0
+[2048,124999743] 999999992
+[2048,124999744] 0
+CASES
 check_fetch_cases fetchSlot выбрать-место-в-странице <<'CASES'
 [0,1024,512] 512
 [0,513,512] 1
@@ -3404,7 +3420,7 @@ check_fetch_cases fetchSlot выбрать-место-в-странице <<'CAS
 [1024,512,512] 0
 CASES
 # Сначала все записи подряд, затем тела графов.
-for name in pageLink parentLink writerRoot branchPage uniqueBranch slotPair slotBank nativePage fetchResult fetchBinding fetchSlot; do
+for name in pageLink parentLink writerRoot branchPage uniqueBranch slotPair slotBank nativePage fetchResult fetchBinding fetchSlot fetchSector; do
     printf '.L%sGraph: .incbin "%s"\n' "$name" "$output/$name.raw" >> "$records"
 done
 printf '.LsnapshotRootGraph: .incbin "%s"\n' "$root_program" >> "$records"
