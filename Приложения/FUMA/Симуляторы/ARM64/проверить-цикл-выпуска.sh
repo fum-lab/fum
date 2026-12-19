@@ -288,12 +288,12 @@ for disk_graph in extensionPlan reconcile release pageGrant baseGrant; do regist
     cp "$image" "$output/приём-диска.Image"
     "$output/vz" --проверить-arm64 "$output/приём-диска.Image" | cmp <(printf 'FUMA:VZ:PSCI:OFF\n') -
     echo "Apple VM: проверены решения графов диска на $count входах"
-    source "$source_dir/проверить-снимок-окон.sh.inc"
     # Отдельный образ принимает фактический запрос через VirtIO.
     "$llvm_bin/clang" --target=aarch64-none-elf -I "$shared/ARM64" -I "$source_dir" \
         "${guest_args[@]}" -c "$source_dir/загрузка.S" -o "$output/vz-evaluator-boot.o"
     source "$output/link.sh"
     cp "$image" "$output/решение-диска.Image"
+    source "$source_dir/проверить-снимок-окон.sh.inc"
     "$llvm_bin/clang" --target=aarch64-none-elf -I "$shared/ARM64" -I "$source_dir" \
         "${guest_args[@]}" -DFUMA_VZ_REPLAY_PAIR -c "$source_dir/загрузка.S" -o "$output/vz-evaluator-boot.o"
     source "$output/link.sh"

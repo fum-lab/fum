@@ -88,15 +88,41 @@ CASES
     echo 'Apple VM: двенадцать холодных запусков, заполнение журнала окон и повтор события на новом диске'
 
     # Две страницы одного журнала. После границы хост меняет только событие.
-    build_snapshot -DFUMA_VZ_STATE_PAGES=2
+    request_pages() {
+        local file="$output/window-request.raw" bytes plan="$output/pagePlan.fuma"
+        bytes=$(stat -f %z "$1")
+        [[ $(od -An -tu4 -j4 -N4 "$1") -eq 1 ]] || return 1
+        (( bytes >= 4096 && bytes % 4096 == 0 )) || return 1
+        /usr/bin/perl -e '
+            local $/; my $g=<>; my $n=shift;
+            die if length($g)+length($n)>1016;
+            print pack("V2",length($g),length($n)), $g, $n
+        ' "$plan" "$bytes" > "$file" || return 1
+        truncate -s 4096 "$file" || return 1
+        "$output/vz" --проверить-arm64 "$output/решение-диска.Image" "$file" --запись |
+            cmp <(printf 'FUMA:VZ:PSCI:OFF\n') - || return 1
+        /usr/bin/perl -e '
+            read(STDIN,my $buf,1536)==1536 or die;
+            my ($n,$status)=unpack("V2",substr($buf,1024,8));
+            die if $status || $n<1 || $n>2;
+            my $p=substr($buf,1032,$n);
+            die unless $p =~ /\A[1-9][0-9]?\z/;
+            print $p
+        ' < "$file"
+    }
+    pages=$(request_pages "$disk")
+    [[ $pages == 2 ]] || exit 1
+    build_snapshot "-DFUMA_VZ_STATE_PAGES=$pages"
     wide="$output/window-wide.raw"
     expected="$output/window-wide-expected.raw"
     cp "$disk" "$wide"
-    truncate -s 8192 "$wide"
+    truncate -s "$((4096 * pages))" "$wide"
     cp "$wide" "$expected"
     slot=8
+    printf "\000" | dd of="$wide" bs=1 seek=4 conv=notrunc 2>/dev/null
     while read -r measurement result; do
         for target in "$wide" "$expected"; do
+            if [[ $slot == 8 && $target == "$wide" ]]; then continue; fi
             sector "{\"sample\":$measurement}" | dd of="$target" bs=512 conv=notrunc 2>/dev/null
         done
         sector "{\"windows\":$result}" | dd of="$expected" bs=512 seek="$slot" conv=notrunc 2>/dev/null
@@ -132,6 +158,15 @@ WIDE
         dd of="$expected" bs=512 seek=119 conv=notrunc 2>/dev/null
     "$output/vz" --проверить-arm64 "$snapshot_image" "$wide" --запись |
         cmp <(printf 'FUMA:VZ:PSCI:OFF\n') -
+    cmp "$expected" "$wide"
+    sector '{"sample":[2,1]}' | dd of="$wide" bs=512 conv=notrunc 2>/dev/null
+    cp "$wide" "$expected"
+    printf "\001" | dd of="$expected" bs=1 seek=4 conv=notrunc 2>/dev/null
+    "$output/vz" --проверить-arm64 "$snapshot_image" "$wide" --запись |
+        cmp <(printf 'FUMA:VZ:PSCI:OFF\n') -
+    cmp "$expected" "$wide"
+    pages=$(request_pages "$wide")
+    [[ $pages == 16 ]] || exit 1
     cmp "$expected" "$wide"
     echo 'Apple VM: записан последний сектор 15 страниц, сборка для 0 и 16 отклонена'
 )
