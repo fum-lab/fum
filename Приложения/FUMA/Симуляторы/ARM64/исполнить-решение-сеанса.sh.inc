@@ -55,6 +55,11 @@ session_pin() {
     printf '%s %s\n' "${page_hash%% *}" "${image_hash%% *}"
 }
 replay_session() (
+    if [[ $# == 3 ]]; then
+        [[ $2 =~ ^[0-9a-f]{64}[[:space:]][0-9a-f]{64}$ ]] || exit 1
+        image="$3/${2#* }.Image"
+        [[ -d $3 && ! -L $3 && -f $image && ! -L $image ]] || exit 1
+    elif [[ $# != 2 ]]; then exit 1; fi
     local pin
     work=$(mktemp -d "$work/replay.XXXXXXXX") || exit 1
     cp "$1" "$work/saved" || exit 1
@@ -66,4 +71,22 @@ replay_session() (
     dd if=/dev/zero of="$work/repeat" bs=1024 seek=1 count=1 conv=notrunc 2>/dev/null || exit 1
     run "$work/repeat" ../replay || exit 1
     cmp "$work/saved" "$work/repeat"
+)
+archive_evaluator() (
+    local digest target tmp actual
+    [[ -d $1 && ! -L $1 && -s $2 && -f $2 ]] || exit 1
+    digest=$(shasum -a 256 < "$2") || exit 1
+    target="$1/${digest%% *}.Image"
+    if [[ ! -e $target && ! -L $target ]]; then
+        tmp=$(mktemp "$1/.image.XXXXXXXX") || exit 1
+        trap 'unlink "$tmp"' EXIT
+        cp "$2" "$tmp" || exit 1
+        actual=$(shasum -a 256 < "$tmp") || exit 1
+        [[ $actual == "$digest" ]] || exit 1
+        ln "$tmp" "$target" 2>/dev/null || [[ -f $target ]] || exit 1
+    fi
+    [[ -f $target && ! -L $target ]] || exit 1
+    actual=$(shasum -a 256 < "$target") || exit 1
+    [[ $actual == "$digest" ]] || exit 1
+    printf '%s\n' "$target"
 )

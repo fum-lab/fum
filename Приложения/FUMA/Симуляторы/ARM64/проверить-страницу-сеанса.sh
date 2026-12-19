@@ -79,6 +79,8 @@ session_choice() {
         image=$(session_image) || return 1
         if [[ -n $image ]]; then
             work=$(mktemp -d "$scratch/linked.XXXXXXXX") || return 1
+            mkdir "$dir/history" || return 1
+            image=$(archive_evaluator "$dir/history" "$image") || return 1
             plutil -extract шаги.0.аргументы.граф json -o "$work/first" "$4" || return 1
             plutil -extract шаги.0.аргументы.граф json -o "$work/second" "$confirm" || return 1
             result=$(guest_answer "$work/first" "$5" linked "$work/second" "[$state,0,$a,$b]") || return 1
@@ -153,10 +155,9 @@ check_session_switch() {
     if [[ -f $dir/decision.pin ]]; then
         (
             source "$root/Приложения/FUMA/Симуляторы/ARM64/исполнить-решение-сеанса.sh.inc" || exit 1
-            image=$(session_image) || exit 1
             vz="$images/vz"
             work="$dir"
-            replay_session "$dir/decision.raw" "$(cat "$dir/decision.pin")" || exit 1
+            replay_session "$dir/decision.raw" "$(cat "$dir/decision.pin")" "$dir/history" || exit 1
         ) || return 1
         session_choice "$old" "$dir" 0 >/dev/null || return 1
     fi

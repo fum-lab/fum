@@ -122,3 +122,18 @@ if [[ -n ${7:-} ]]; then
     awk '$1=="real" {n++;t+=$2} END {if(n!=10)exit 1;print "linked",n,t}' "$work/linked.time"
     awk '$1=="real" {n++;t+=$2} END {if(n!=20)exit 1;print "split",n,t}' "$work/split.time"
 fi
+if [[ -n ${7:-} ]]; then
+    history="$work/history"
+    mkdir "$history"
+    archived=$(archive_evaluator "$history" "$image")
+    [[ $archived == "$history/${pin#* }.Image" ]] || exit 1
+    [[ $(archive_evaluator "$history" "$image") == "$archived" ]] || exit 1
+    ( image="$work/bad"; replay_session "$work/saved" "$pin" "$history" )
+    mv "$archived" "$history/original"
+    if replay_session "$work/saved" "$pin" "$history"; then exit 1; fi
+    cp "$work/bad" "$archived"
+    if replay_session "$work/saved" "$pin" "$history"; then exit 1; fi
+    if archive_evaluator "$history" "$image"; then exit 1; fi
+    cmp "$archived" "$work/bad"
+    [[ $(grep -c '^real ' "$work/replay.time") == 11 ]] || exit 1
+fi
