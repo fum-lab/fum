@@ -270,9 +270,12 @@ for disk_graph in extensionPlan reconcile release pageGrant baseGrant; do regist
         done
         printf '%s\n' -1 9223372036854775792 | "$output/swift-baseGrant/граф" "$output/operator-baseGrant.fuma" отказ-диапазона |
             cmp - <(printf 'диапазон-JSON\nдиапазон-JSON\n')
-        for sample in запросы-страницы окно-запросов; do
-            name=requests
-            [[ $sample != окно-запросов ]] || name=requestWindow
+        for sample in запросы-страницы окно-запросов бюджет-окон; do
+            case "$sample" in
+                запросы-страницы) name=requests ;;
+                окно-запросов) name=requestWindow ;;
+                бюджет-окон) name=windowBudget ;;
+            esac
             plutil -extract шаги.0.аргументы.граф json -o "$output/$name.fuma" "$(dirname "$graph")/$sample.fuma"
             size=$(wc -c < "$output/$name.fuma")
             while read -r answer input; do
@@ -282,11 +285,11 @@ for disk_graph in extensionPlan reconcile release pageGrant baseGrant; do regist
                 count=$((count+1))
             done < "$(dirname "$graph")/$sample.tsv"
         done
-        for name in reconcile release slotMask extensionPlan pagePlan pageSplit pageGrant baseGrant requests requestWindow; do
+        for name in reconcile release slotMask extensionPlan pagePlan pageSplit pageGrant baseGrant requests requestWindow windowBudget; do
             printf '.L%s:\n    .incbin "%s/%s.fuma"\n' "$name" "$output" "$name"
         done
     } > "$cases"
-    [[ $count == 107 ]]
+    [[ $count == 117 ]]
     "$llvm_bin/clang" --target=aarch64-none-elf -I "$shared/ARM64" -I "$source_dir" \
         "${guest_args[@]}" -DFUMA_VZ_EVALUATOR_SUITE "-DFUMA_GUEST_COUNT=$count" \
         "-DFUMA_GUEST_CASES=\"$cases\"" -c "$source_dir/загрузка.S" -o "$output/vz-evaluator-boot.o"
