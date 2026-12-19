@@ -80,7 +80,7 @@ publish_decision() (
         bytes=$(stat -f %z "$dir/bootstrap/${selector_pin#*:}.Image") || exit 1
         (( bytes > 0 && bytes % 4096 == 0 && bytes/4096 < 100000000 )) || exit 1
         boot_pages=$((bytes/4096))
-        local boot_start=$((12+$(stat -f %z "$dir/placement.journal")/4096))
+        local boot_start=$((13+$(stat -f %z "$dir/placement.journal")/4096))
         start=$((boot_start+boot_pages))
     fi
     if [[ $5 != "$7" ]]; then
@@ -95,7 +95,8 @@ publish_decision() (
             dd if="$dir/placement.catalog" of="$target" bs=512 seek=63 conv=notrunc 2>/dev/null || exit 1
             dd if="$dir/placement.header" of="$target" bs=4096 seek=9 conv=notrunc 2>/dev/null || exit 1
             dd if="$dir/placement.journal" of="$target" bs=4096 seek=12 conv=notrunc 2>/dev/null || exit 1
-            printf "FUMIMG07%08d%08d" "$prior_pages" "$boot_pages" | dd of="$target" bs=512 seek=58 conv=notrunc 2>/dev/null || exit 1
+            dd if="$dir/header.page" of="$target" bs=4096 seek=$((boot_start-1)) conv=notrunc 2>/dev/null || exit 1
+            printf "FUMIMG08%08d%08d" "$prior_pages" "$boot_pages" | dd of="$target" bs=512 seek=58 conv=notrunc 2>/dev/null || exit 1
             dd if="$dir/placement.page" of="$target" bs=4096 seek=8 conv=notrunc 2>/dev/null || exit 1
             dd if="$dir/bootstrap/${selector_pin#*:}.Image" of="$target" bs=4096 seek="$boot_start" conv=notrunc 2>/dev/null || exit 1
         elif (( prior_pages )); then
@@ -284,7 +285,7 @@ check_session_switch() {
             [[ $(session_page_key "$dir/header.page") == ${trusted%% *} ]] || return 1
             session_bank_header "$dir/placement.catalog" "$words" > "$dir/placement.header" || return 1
             cmp "$dir/header.expected" "$dir/placement.header" || return 1
-            receipt=$(archive_session_boot "$dir/bootstrap" "$selector_pin" "${old_hash%% *}" "${trusted%% *}" "$dir/placement.page" "$dir/placement.catalog" "$dir/placement.journal") || return 1
+            receipt=$(archive_session_boot "$dir/bootstrap" "$selector_pin" "${old_hash%% *}" "${trusted%% *}" "$dir/placement.page" "$dir/placement.catalog" "$dir/placement.journal" "$dir/header.page") || return 1
             boot_profile="$dir/bootstrap/profile"
         fi
     fi
@@ -394,7 +395,11 @@ check_session_switch() {
                         dd if="$old" bs=512 skip=58 count=256 2>/dev/null
                     } | cmp - "$dir/placement.journal" || exit 1
                     dd if="$dir/decision.cold" bs=4096 skip=12 count="$journal_pages" 2>/dev/null | cmp - "$dir/placement.journal" || exit 1
+                    dd if="$dir/decision.cold" bs=4096 skip=$((12+journal_pages)) count=1 2>/dev/null | cmp - "$dir/header.page" || exit 1
                     dd if=/dev/zero of="$dir/bad-boot.disk" bs=4096 seek=$((12+journal_pages)) count=1 conv=notrunc 2>/dev/null || exit 1
+                    if replay_archived_session "$dir/bootstrap" "$receipt" "$dir/bad-boot.disk"; then exit 1; fi
+                    dd if="$dir/header.page" of="$dir/bad-boot.disk" bs=4096 seek=$((12+journal_pages)) conv=notrunc 2>/dev/null || exit 1
+                    dd if=/dev/zero of="$dir/bad-boot.disk" bs=4096 seek=$((13+journal_pages)) count=1 conv=notrunc 2>/dev/null || exit 1
                     if replay_archived_session "$dir/bootstrap" "$receipt" "$dir/bad-boot.disk"; then exit 1; fi
                     dd if="$dir/decision.cold" bs=4096 skip=8 count=1 2>/dev/null | cmp - "$dir/placement.page" || exit 1
                     cp "$dir/decision.cold" "$dir/bad-placement.disk" || exit 1
@@ -446,9 +451,11 @@ check_session_switch() {
                     session_bank_header "$dir/other.catalog" | dd of="$dir/bad-placement.disk" bs=4096 seek=9 conv=notrunc 2>/dev/null || exit 1
                     session_journal_pages "$dir/other.catalog" archive "$dir/bad-placement.disk" > "$dir/other.journal" || exit 1
                     [[ $(stat -f %z "$dir/other.journal") == $((33*4096)) ]] || exit 1
-                    other_receipt=$(placement_receipt "$dir/profile.expected" "$dir/placement.page" "$dir/other.catalog" "$dir/other.journal") || exit 1
+                    dd if="$dir/header.page" of="$dir/bad-placement.disk" bs=4096 seek=$((12+33)) conv=notrunc 2>/dev/null || exit 1
+                    other_receipt=$(placement_receipt "$dir/profile.expected" "$dir/placement.page" "$dir/other.catalog" "$dir/other.journal" "$dir/header.page") || exit 1
                     if replay_archived_session "" "$other_receipt" "$dir/bad-placement.disk" 2>"$dir/range.err"; then exit 1; fi
                     grep -Fxq 'Диапазон журнала расходится со входом размещения' "$dir/range.err" || exit 1
+                    dd if="$dir/placement.journal" of="$dir/bad-placement.disk" bs=4096 seek=12 conv=notrunc 2>/dev/null || exit 1
                     dd if="$dir/placement.catalog" of="$dir/bad-placement.disk" bs=512 seek=63 conv=notrunc 2>/dev/null || exit 1
                     session_bank_header "$dir/placement.catalog" | dd of="$dir/bad-placement.disk" bs=4096 seek=9 conv=notrunc 2>/dev/null || exit 1
                     printf x | dd of="$dir/bad-placement.disk" bs=1 seek=$((57*512+8)) conv=notrunc 2>/dev/null || exit 1
