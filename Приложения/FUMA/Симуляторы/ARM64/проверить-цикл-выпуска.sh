@@ -4,6 +4,10 @@ umask 077
 source_dir=$(cd "$(dirname "$0")" && pwd -P)
 repo=$(cd "$source_dir/../../../.." && pwd -P)
 source "$source_dir/сборка-цикла.sh"
+if [[ ! -f ${FUMA_SWIFTC:-} || ! -x ${FUMA_SWIFTC:-} ]]; then
+    echo 'Укажите в FUMA_SWIFTC исполняемый файл swiftc из комплекта Embedded Swift' >&2
+    exit 2
+fi
 begin_cycle_build "${1:?Каталог сборки}"
 echo "$output"
 package="$repo/Прототипы/память-структурирующих-операторов"

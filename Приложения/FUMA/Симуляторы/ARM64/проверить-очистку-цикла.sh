@@ -4,6 +4,13 @@ dir=$(cd "$(dirname "$0")" && pwd -P)
 [[ -f "$dir/сборка-цикла.sh" ]] || exit 32
 root=$(mktemp -d "${1:?Каталог проверки}/проверка.XXXXXXXX")
 trap 'rm -rf -- "$root"' EXIT
+# Отсутствие компилятора гостя должно выявляться до создания сборки.
+mkdir "$root/bin" "$root/early"
+printf '#!/bin/bash\nexit 39\n' > "$root/bin/swift"
+chmod +x "$root/bin/swift"
+if FUMA_SWIFTC='' PATH="$root/bin:$PATH" bash "$dir/проверить-цикл-выпуска.sh" "$root/early" > "$root/out" 2> "$root/err"; then exit 37; else [[ $? == 2 ]] || exit 39; fi
+grep -Fq FUMA_SWIFTC "$root/err" || exit 38
+[[ -z $(ls -A "$root/early") ]] || exit 40
 for status in 0 17; do
     run="$root/$status"
     mkdir "$run"
