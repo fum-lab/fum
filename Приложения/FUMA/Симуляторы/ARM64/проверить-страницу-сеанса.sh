@@ -80,7 +80,8 @@ publish_decision() (
         [[ $(wc -c < "$target") -eq 29696 ]] || exit 1
         dd if="$selector_block" of="$target" bs=512 seek=59 conv=notrunc 2>/dev/null || exit 1
         if (( boot_pages )); then
-            printf "FUMIMG04%08d%08d" "$prior_pages" "$boot_pages" | dd of="$target" bs=512 seek=58 conv=notrunc 2>/dev/null || exit 1
+            dd if="$dir/placement.catalog" of="$target" bs=512 seek=63 conv=notrunc 2>/dev/null || exit 1
+            printf "FUMIMG05%08d%08d" "$prior_pages" "$boot_pages" | dd of="$target" bs=512 seek=58 conv=notrunc 2>/dev/null || exit 1
             dd if="$dir/placement.page" of="$target" bs=4096 seek=8 conv=notrunc 2>/dev/null || exit 1
             dd if="$dir/bootstrap/${selector_pin#*:}.Image" of="$target" bs=4096 seek=9 conv=notrunc 2>/dev/null || exit 1
         elif (( prior_pages )); then
@@ -220,14 +221,14 @@ check_session_switch() {
     # В опыте за диапазоном журнала зарезервирована ещё одна страница.
     local slot=$4 limit=$5 placement_input decision_index decision_va
     [[ $slot == 1 || $slot == 2 ]] || return 1
+    dd if="$old" of="$dir/placement.catalog" bs=512 skip="$slot" count=1 2>/dev/null || return 1
     placement_input=$(/usr/bin/perl -MCompress::Raw::Zlib=crc32 -e '
-        seek(STDIN,512*$ARGV[0],0) or die;
         read(STDIN,my $c,512)==512 or die;
         crc32(substr($c,0,508))==unpack("V",substr($c,508)) or die;
         my ($base,$pages)=unpack("Q<V",substr($c,24,12));
         $base%4096==0 or die;
-        print "[",$base/4096,",$pages,$ARGV[1]]";
-    ' "$slot" "$limit" < "$old") || return 1
+        print "[",$base/4096,",$pages,$ARGV[0]]";
+    ' "$limit" < "$dir/placement.catalog") || return 1
     local placement="$root/fuma/packages/обратная-связь/разместить-решение-сеанса"
     while IFS=$'\t' read -r entry answer; do
         session_decision "$placement.fuma" "$entry" "$answer" >/dev/null || return 1
@@ -246,7 +247,7 @@ check_session_switch() {
             local boot_hash
             boot_hash=$(shasum -a 256 < "$FUMA_SESSION_SECTOR_IMAGE") || return 1
             selector_pin="$selector_pin:${boot_hash%% *}"
-            receipt=$(archive_session_boot "$dir/bootstrap" "$selector_pin" "${old_hash%% *}" "${trusted%% *}" "$dir/placement.page") || return 1
+            receipt=$(archive_session_boot "$dir/bootstrap" "$selector_pin" "${old_hash%% *}" "${trusted%% *}" "$dir/placement.page" "$dir/placement.catalog") || return 1
             boot_profile="$dir/bootstrap/profile"
         fi
     fi
@@ -350,6 +351,20 @@ check_session_switch() {
                     if replay_archived_session "$dir/bootstrap" "$receipt" "$dir/bad-boot.disk"; then exit 1; fi
                     dd if="$dir/decision.cold" bs=4096 skip=8 count=1 2>/dev/null | cmp - "$dir/placement.page" || exit 1
                     cp "$dir/decision.cold" "$dir/bad-placement.disk" || exit 1
+                    dd if="$dir/decision.cold" bs=512 skip=63 count=1 2>/dev/null | cmp - "$dir/placement.catalog" || exit 1
+                    dd if=/dev/zero of="$dir/bad-placement.disk" bs=512 seek=63 count=1 conv=notrunc 2>/dev/null || exit 1
+                    if replay_archived_session "" "$receipt" "$dir/bad-placement.disk"; then exit 1; fi
+                    # Целый каталог с другой длиной и собственной квитанцией не соответствует входу графа.
+                    /usr/bin/perl -MCompress::Raw::Zlib=crc32 -e '
+                        read(STDIN,my $c,508)==508 or die;
+                        substr($c,32,4)=pack("V",33);
+                        print $c,pack("V",crc32($c));
+                    ' < "$dir/placement.catalog" > "$dir/other.catalog" || exit 1
+                    local other_receipt
+                    other_receipt=$(placement_receipt "$dir/profile.expected" "$dir/placement.page" "$dir/other.catalog") || exit 1
+                    dd if="$dir/other.catalog" of="$dir/bad-placement.disk" bs=512 seek=63 conv=notrunc 2>/dev/null || exit 1
+                    if replay_archived_session "" "$other_receipt" "$dir/bad-placement.disk"; then exit 1; fi
+                    dd if="$dir/placement.catalog" of="$dir/bad-placement.disk" bs=512 seek=63 conv=notrunc 2>/dev/null || exit 1
                     printf x | dd of="$dir/bad-placement.disk" bs=1 seek=$((57*512+8)) conv=notrunc 2>/dev/null || exit 1
                     if replay_archived_session "" "$receipt" "$dir/bad-placement.disk"; then exit 1; fi
                     dd if="$dir/decision.cold" of="$dir/bad-placement.disk" bs=512 skip=57 seek=57 count=1 conv=notrunc 2>/dev/null || exit 1
