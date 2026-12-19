@@ -41,6 +41,15 @@ expression='."шаги"[0]."аргументы"."граф"."результат"'
 digest_file() {
     shasum -a 256 < "$1" | cut -d' ' -f1
 }
+build_candidate() {
+    local base=$1 recipe=$2 destination=$3 observed request proposal
+    observed=$(jq -ce '."вход"' <<< "$recipe" | step "$base") || return 1
+    request=$(jq -ce --argjson actual "$observed" --argjson tree "$(jq -c "$expression" "$base")" '
+        select(."наблюдение"==$actual and (."граница"|type)=="number" and (."ожидание"|type)=="number")
+        | del(."вход") | ."отбор"=false | ."программа"=$tree' <<< "$recipe") || return 1
+    proposal=$(step "$develop" <<< "$request") || return 1
+    jq --argjson ast "$proposal" "$expression = \$ast" "$base" > "$destination"
+}
 check_version() {
     local program=$1 example state input result expected actual
     outcomes=()
@@ -72,6 +81,7 @@ if [[ ${2:-} == --повтор ]]; then
     for key in "$source_hash" "$rule_hash" "$id"; do
         [[ $key =~ ^[0-9a-f]{64}$ ]] || exit 3
         file="$archive/$key.json"
+        if [[ $key == "$id" && ! -e $file && ! -L $file ]]; then continue; fi
         [[ -f $file && ! -L $file ]] || exit 4
         copy="$scratch/исходники/$key.json"
         cp "$file" "$copy"
@@ -82,6 +92,15 @@ if [[ ${2:-} == --повтор ]]; then
     compile_graph "$develop"
     selected=$(step "$develop" < "$record")
     [[ $selected == "\"$id\"" ]] || exit 5
+    if [[ ! -f $restored ]]; then
+        recipe=$(jq -ce '."рецепт"' "$record") || exit 4
+        base="$scratch/исходники/$source_hash.json"
+        compile_graph "$base"
+        rebuilt="$scratch/кандидат.json"
+        build_candidate "$base" "$recipe" "$rebuilt" || exit 8
+        [[ $(digest_file "$rebuilt") == "$id" ]] || exit 8
+        mv "$rebuilt" "$restored"
+    fi
     compile_graph "$restored"
     check_version "$restored"
     [[ $signature == "$target" ]] || exit 6
@@ -265,9 +284,8 @@ done
 
 if [[ -n $scratch ]]; then
     mkdir "$scratch/исходники"
-    observe() {
-        step "$1" <<< '{"состояние":-3,"ввод":false,"результат":false,"адрес":19}'
-    }
+    example_input='{"состояние":-3,"ввод":false,"результат":false,"адрес":19}'
+    observe() { step "$1" <<< "$example_input"; }
     observation=$(observe "$current")
     [[ $observation == -3 ]] || exit 1
     source_program=$current
@@ -290,9 +308,10 @@ if [[ -n $scratch ]]; then
     for bound in 0 -2 -1; do
         clone=${clones[$serial]}
         serial=$((serial+1))
-        proposal=$(step "$develop" <<< "{\"программа\":$original,\"отбор\":false,\"наблюдение\":$observation,\"ожидание\":-2,\"граница\":$bound}")
+        recipe="{\"вход\":$example_input,\"наблюдение\":$observation,\"ожидание\":-2,\"граница\":$bound}"
         candidate="$scratch/исходники/вариант-$bound.json"
-        jq --argjson ast "$proposal" "$expression = \$ast" "$source_program" > "$candidate"
+        build_candidate "$source_program" "$recipe" "$candidate"
+        proposal=$(jq -c "$expression" "$candidate")
         candidate_hash=$(digest_file "$candidate")
         mv "$candidate" "$scratch/исходники/$candidate_hash.json"
         candidate="$scratch/исходники/$candidate_hash.json"
@@ -302,8 +321,8 @@ if [[ -n $scratch ]]; then
         digest=$(shasum -a 256 < "$current" | cut -d' ' -f1)
         selection=$(jq -cn --arg program "$digest" --arg proposal "$candidate_hash" --argjson clone "$clone" \
             --argjson revision "$revision" --arg digest "$digest" --arg source "$source_hash" \
-            --argjson actual "$signature" --argjson target "$target" --arg rule "$rule_hash" \
-            '{"программа":$program,"кандидат":$proposal,"правилоОтбора":$rule,"отбор":true,"наблюдение":$actual,"ожидание":$target,
+            --argjson actual "$signature" --argjson target "$target" --arg rule "$rule_hash" --argjson recipe "$recipe" \
+            '{"программа":$program,"кандидат":$proposal,"правилоОтбора":$rule,"рецепт":$recipe,"отбор":true,"наблюдение":$actual,"ожидание":$target,
               "клон":$clone,"снимок":[0,$source],"ревизия":$revision,"отпечаток":$digest}')
         chosen_id=$(step "$develop" <<< "$selection")
         if [[ $chosen_id == "\"$candidate_hash\"" ]]; then
@@ -342,6 +361,22 @@ if [[ -n $scratch ]]; then
     cp "$here/проверить.sh" "$isolated/"
     resumed=$(bash "$isolated/проверить.sh" "$probe" --повтор "$scratch/повтор" "$scratch" "$receipt_hash")
     [[ $resumed == "$(digest_file "$current")" ]] || exit 1
+    minimal="$scratch/по-рецепту"
+    mkdir -p "$minimal/исходники"
+    for key in "$source_hash" "$rule_hash"; do
+        cp "$scratch/исходники/$key.json" "$minimal/исходники/"
+    done
+    cp "$scratch/ссылки.json" "$minimal/"
+    derived=$(bash "$isolated/проверить.sh" "$probe" --повтор "$scratch/пересчёт" "$minimal" "$receipt_hash")
+    [[ $derived == "$resumed" && ! -e "$minimal/исходники/$resumed.json" ]] || exit 1
+    cmp "$current" "$scratch/пересчёт/исходники/$resumed.json"
+    jq -c '."рецепт"."граница"=0' "$scratch/ссылки.json" > "$minimal/ссылки.json"
+    code=0
+    bash "$isolated/проверить.sh" "$probe" --повтор "$scratch/иной-рецепт" "$minimal" "$(
+        digest_file "$minimal/ссылки.json"
+    )" || code=$?
+    [[ $code == 8 && ! -e "$scratch/иной-рецепт/исходники/$resumed.json" ]] || exit 1
+    echo 'FUMA: точное восстановление без кандидата и отказ при смене границы'
     bad="$scratch/подмена"
     mkdir -p "$bad/исходники"
     cp "$scratch/ссылки.json" "$bad/ссылки.json"
