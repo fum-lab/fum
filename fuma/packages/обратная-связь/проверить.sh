@@ -41,10 +41,13 @@ expression='."шаги"[0]."аргументы"."граф"."результат"'
 digest_file() {
     shasum -a 256 < "$1" | cut -d' ' -f1
 }
+assemble_definition() {
+    jq -c --argjson ast "$2" '{"собрать":true,"программа":.,"замена":$ast}' "$1" | step "$develop"
+}
 assemble_candidate() {
-    local base=$1 proposal=$2 request definition
-    request=$(jq -c --argjson ast "$proposal" '{"собрать":true,"программа":.,"замена":$ast}' "$base") || return 1
-    definition=$(step "$develop" <<< "$request") || return 1
+    local base=$1 proposal=$2 definition
+    definition=$(assemble_definition "$base" "$proposal") || return 1
+    [[ $definition != '[]' ]] || return 1
     # Не принимаем потерю неизвестных полей или дополнительных шагов.
     jq -eS --slurpfile base "$base" --argjson ast "$proposal" "
         select($expression == \$ast and (del($expression) == (\$base[0] | del($expression))))" <<< "$definition"
@@ -303,8 +306,14 @@ if [[ -n $scratch ]]; then
     source_program=$current
     assemble_candidate "$source_program" 17 > "$scratch/контроль.json"
     jq -e "$expression == 17" "$scratch/контроль.json" >/dev/null
-    jq '."шаги" += ."шаги"' "$source_program" > "$scratch/два-шага.json"
-    if assemble_candidate "$scratch/два-шага.json" 17 >/dev/null; then exit 1; fi
+    # Сравниваем непосредственные ответы обоих исполнителей до проверки оболочкой.
+    for change in '."шаги" += ."шаги"' '."ещё"=1' '."шаги"[0]."ещё"=2' \
+        '."шаги"[0]."аргументы"."ещё"=3' '."шаги"[0]."аргументы"."граф"."ещё"=4'; do
+        jq "$change" "$source_program" > "$scratch/расширение.json"
+        response=$(assemble_definition "$scratch/расширение.json" 17)
+        [[ $response == '[]' ]] || exit 1
+    done
+    echo 'FUMA: отказ при потере шага или поля на четырёх уровнях определения'
     original=$(jq -c "$expression" "$source_program")
     source_hash=$(digest_file "$source_program")
     rule_hash=$(digest_file "$develop")
