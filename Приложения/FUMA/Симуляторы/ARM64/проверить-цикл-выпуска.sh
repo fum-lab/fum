@@ -270,13 +270,18 @@ for disk_graph in extensionPlan reconcile release pageGrant baseGrant; do regist
         done
         printf '%s\n' -1 9223372036854775792 | "$output/swift-baseGrant/граф" "$output/operator-baseGrant.fuma" отказ-диапазона |
             cmp - <(printf 'диапазон-JSON\nдиапазон-JSON\n')
-        for sample in запросы-страницы окно-запросов бюджет-окон; do
+        for sample in запросы-страницы окно-запросов бюджет-окон переход-окон; do
             case "$sample" in
                 запросы-страницы) name=requests ;;
                 окно-запросов) name=requestWindow ;;
                 бюджет-окон) name=windowBudget ;;
+                переход-окон) name=windowStep ;;
             esac
-            plutil -extract шаги.0.аргументы.граф json -o "$output/$name.fuma" "$(dirname "$graph")/$sample.fuma"
+            if [[ $sample == переход-окон ]]; then
+                bash "$(dirname "$graph")/собрать-переход-окон.sh" "$output/modules/debug/FUMStructuringOperatorMemoryProbe" > "$output/$name.fuma"
+            else
+                plutil -extract шаги.0.аргументы.граф json -o "$output/$name.fuma" "$(dirname "$graph")/$sample.fuma"
+            fi
             size=$(wc -c < "$output/$name.fuma")
             while read -r answer input; do
                 printf '%s' "$input" > "$output/request-$count.json"
@@ -285,11 +290,12 @@ for disk_graph in extensionPlan reconcile release pageGrant baseGrant; do regist
                 count=$((count+1))
             done < "$(dirname "$graph")/$sample.tsv"
         done
-        for name in reconcile release slotMask extensionPlan pagePlan pageSplit pageGrant baseGrant requests requestWindow windowBudget; do
+        for name in reconcile release slotMask extensionPlan pagePlan pageSplit pageGrant baseGrant requests requestWindow windowBudget windowStep; do
             printf '.L%s:\n    .incbin "%s/%s.fuma"\n' "$name" "$output" "$name"
         done
     } > "$cases"
-    [[ $count == 117 ]]
+    [[ $count == 124 ]]
+    [[ $(grep -cE '^[[:space:]]*\.quad[[:space:]]+\.L' "$cases") == "$count" ]]
     "$llvm_bin/clang" --target=aarch64-none-elf -I "$shared/ARM64" -I "$source_dir" \
         "${guest_args[@]}" -DFUMA_VZ_EVALUATOR_SUITE "-DFUMA_GUEST_COUNT=$count" \
         "-DFUMA_GUEST_CASES=\"$cases\"" -c "$source_dir/загрузка.S" -o "$output/vz-evaluator-boot.o"

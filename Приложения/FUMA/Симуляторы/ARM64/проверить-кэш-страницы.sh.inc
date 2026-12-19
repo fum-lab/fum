@@ -575,7 +575,18 @@ if "$page_cache_provenance"; then
         printf '%s\n' '[1,0]' '[1,0]' '[1,0]' '[1,0]' '[1,3]' '[1,3]' '[1,5]' '[2,0]' | cmp - "$request_counts"
         window_graph="$repo/fuma/packages/обратная-связь/окно-запросов.fuma"
         budget_graph="$repo/fuma/packages/обратная-связь/бюджет-окон.fuma"
+        transition="$temp/переход-окон.fuma"
+        bash "$(dirname "$window_graph")/собрать-переход-окон.sh" "$probe" > "$transition"
         advance_windows() {
+            local next reference
+            next=$(printf '[%s,%s]' "$windows" "$1" |
+                "$probe" исполнить --определение "$transition" --вход текст |
+                jq -ce '."результат"."значение" | fromjson | select(length==2)') || return 1
+            reference=$(reference_windows "$1") || return 1
+            [[ $next == "$reference" ]] || return 1
+            windows=$next
+        }
+        reference_windows() {
             local measurement=$1 selected state retained next_window
             selected=$(printf '[%s,%s]' "$windows" "$measurement" |
                 "$probe" исполнить --определение "$budget_graph" --вход текст |
@@ -585,7 +596,7 @@ if "$page_cache_provenance"; then
             next_window=$(printf '[%s,%s]' "$state" "$measurement" |
                 "$probe" исполнить --определение "$window_graph" --вход текст |
                 jq -ce '."результат"."значение" | fromjson | select(length==2)') || return 1
-            windows="[$next_window,$retained]"
+            printf '[%s,%s]\n' "$next_window" "$retained"
         }
         windows='[[-1,[]],[-1,[]]]'
         while read -r measurement; do
@@ -594,7 +605,10 @@ if "$page_cache_provenance"; then
         [[ $windows == '[[2,[0]],[1,[0,3,3,5]]]' ]]
         # Синтетическое продолжение после восьми фактических квитанций.
         advance_windows '[1,2]'
-        if advance_windows '[3,27]'; then exit 1; fi
+        refused=$(printf '[%s,[3,27]]' "$windows" |
+            "$probe" исполнить --определение "$transition" --вход текст |
+            jq -ce '."результат"."значение" | fromjson')
+        [[ $refused == "$windows" ]]
         [[ $windows == '[[1,[3,3,5,2]],[2,[0]]]' ]]
         advance_windows '[3,1]'
         [[ $windows == '[[3,[1]],[1,[3,3,5,2]]]' ]]

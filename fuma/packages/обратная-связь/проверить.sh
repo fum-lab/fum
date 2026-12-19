@@ -313,16 +313,25 @@ while read -r answer input; do
     request_count=$((request_count+1))
 done < "$here/запросы-страницы.tsv"
 [[ $request_count == 4 ]]
-for sample in окно-запросов бюджет-окон; do
+window_dir=$(mktemp -d)
+trap 'rm -f "$window_dir/переход-окон.fuma"; rmdir "$window_dir"' EXIT
+bash "$here/собрать-переход-окон.sh" "$probe" > "$window_dir/переход-окон.fuma"
+if [[ -n $scratch && ${2:-} != --повтор ]]; then
+    compile_graph "$window_dir/переход-окон.fuma"
+fi
+for sample in окно-запросов бюджет-окон переход-окон; do
+    sample_graph="$here/$sample.fuma"
+    if [[ $sample == переход-окон ]]; then sample_graph="$window_dir/$sample.fuma"; fi
     window_count=0
     while read -r answer input; do
-        actual=$(step "$here/$sample.fuma" <<< "$input")
+        actual=$(step "$sample_graph" <<< "$input")
         [[ $actual == "$answer" ]] || { echo "$sample: $actual вместо $answer" >&2; exit 1; }
         window_count=$((window_count+1))
     done < "$here/$sample.tsv"
     case "$sample" in
         окно-запросов) [[ $window_count == 9 ]] ;;
         бюджет-окон) [[ $window_count == 10 ]] ;;
+        переход-окон) [[ $window_count == 7 ]] ;;
     esac
 done
 echo 'FUMA: счёт запросов страницы, повторы, готовность и предел следа'
