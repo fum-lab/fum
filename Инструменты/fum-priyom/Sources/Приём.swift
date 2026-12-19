@@ -45,7 +45,15 @@ struct Предложение: Decodable {
 
 @main
 enum Приём {
-    static func main() throws {
+    static func main() {
+        do { try run() }
+        catch {
+            FileHandle.standardError.write(Data("FUM INVALID RESPONSE\n".utf8))
+            exit(2)
+        }
+    }
+
+    static func run() throws {
         let args = Array(CommandLine.arguments.dropFirst())
         let data = FileHandle.standardInput.readDataToEndOfFile()
         let decoder = JSONDecoder()
