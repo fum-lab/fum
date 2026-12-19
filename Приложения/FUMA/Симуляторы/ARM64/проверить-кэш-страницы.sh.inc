@@ -560,6 +560,14 @@ if "$page_cache_provenance"; then
             ' -- "$disk" "$temp/three-bank-disk" "$third_address" "$temp/three-bank.rusage" >> "$indexed_receipts"
             printf 'Apple VM: адрес %s восстановлен на диске с рецептами и сохранённым наблюдением\n' "$third_address"
         done
+        # Отдельный проход хоста по уже проверенным квитанциям FUMMET03.
+        request_graph="$repo/fuma/packages/обратная-связь/запросы-страницы.fuma"
+        request_counts="$output/vz-three-banks-запросы.jsonl"
+        while IFS= read -r receipt; do
+            "$probe" исполнить --определение "$request_graph" --вход текст <<< "$receipt" |
+                jq -ce '."результат"."значение" | fromjson'
+        done < "$indexed_receipts" > "$request_counts"
+        printf '%s\n' '[1,0]' '[1,0]' '[1,0]' '[1,0]' '[1,3]' '[1,3]' '[1,5]' '[2,0]' | cmp - "$request_counts"
         for middle in 4400 4440; do
             middle_budget=21
             [[ $middle == 4400 ]] || middle_budget=31

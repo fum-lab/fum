@@ -17,6 +17,7 @@ if [[ -n $scratch ]]; then
     cp "$here/развить-журнал.json" "$here/продолжить-журнал.json" "$scratch/основание/"
     develop="$scratch/основание/развить-журнал.json"
     current="$scratch/основание/продолжить-журнал.json"
+    compile_graph "$here/запросы-страницы.fuma"
     for graph in "$here/доступность-адреса.json" "$here/проверить-причину.json" "$here/найти-операцию.json" "$here/исход-публикации.json" "$here/самовложение.json" "$here/делегировать.json" "$here/принять-событие.json" "$develop" "$here/../текстовый-буфер/границы-правки.json" "$current" "$here/активация.json" "$order" "$navigation"; do
         compile_graph "$graph"
     done
@@ -298,6 +299,17 @@ done <<'CASES'
 [[1,2,3],[1,7,8,3]] [1,2,3]
 [[1,2,3],[0,2,7]] [0,3,3]
 CASES
+
+check_requests() {
+    local answer
+    answer=$(step "$here/запросы-страницы.fuma") || return 1
+    [[ $answer == "$1" ]] || { echo "Запросы страницы: $answer вместо $1" >&2; return 1; }
+}
+check_requests '[2,0]' <<< '{"address":8280,"rangeTrace":[]}'
+check_requests '[1,2]' <<< '{"address":4096,"rangeTrace":[{"address":4095,"event":"request"},{"address":4280,"event":"request"},{"address":4280,"event":"ready"},{"address":4280,"event":"request"},{"address":8192,"event":"request"}]}'
+jq -cn '{address:0,rangeTrace:[range(26)|{address:0,event:"request"}]}' | check_requests '[0,26]'
+jq -cn '{address:0,rangeTrace:[range(27)|{address:0,event:"request"}]}' | check_requests '[]'
+echo 'FUMA: счёт запросов страницы, повторы, готовность и предел следа'
 
 for example in "${journal_cases[@]}"; do
     read -r state input result expected <<< "$example"
