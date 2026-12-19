@@ -64,7 +64,7 @@
     ldrb w11, [x12, w11, uxtw]
     cbz w11, \skip
     cmp w11, #1
-    b.ne .Lfailure
+    b.ne .LsessionFrameRejected
 .endm
 // Индекс страницы включает две головные страницы. Номер банка начинается с нуля.
 .macro sessionBankSector index, bank, count
@@ -91,6 +91,11 @@
     pageTag64 .LsessionRAMError, FUMRAM01
     pageTag64 .LsessionQueueRequest, FUMQRE01
     pageTag64 .LsessionAddressError, FUMADR01
+.LsessionFrameRejected:
+    // Отказ возможен как в обработчике промаха, так и при публикации.
+    dsb sy
+    msr SCTLR_EL1, x24
+    isb
 .LsessionBadAddress:
     adr x10, .LsessionAddressError
     mov w23, #0
@@ -2241,6 +2246,14 @@
     mov x22, x13
     adr x13, .LsessionSlots
     ldr x13, [x13, x22, lsl #3]
+#ifdef FUMA_TEST_FRAME_MISSING
+    // Только испытательный образ. Владелец остался, отображение утрачено.
+    str xzr, [x13]
+    dsb ishst
+    tlbi vmalle1is
+    dsb ish
+    isb
+#endif
     ldr x15, [x13]
     sessionFrameWrite x15, 1, .LsessionUnmap
     // Выгрузка с FLUSH до повторного использования кадра.
