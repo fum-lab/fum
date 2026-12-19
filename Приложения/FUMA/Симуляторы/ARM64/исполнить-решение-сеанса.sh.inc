@@ -129,8 +129,23 @@ replay_page() (
     hash=$(shasum -a 256 < "$page") || exit 1
     replay_session "$page" "${hash%% *} $key" "$2"
 )
+pack_session_selector() (
+    local bytes
+    plutil -extract шаги.0.аргументы.граф json -o "$2.graph" \
+        "$1/fuma/packages/обратная-связь/выбрать-интерпретатор-сеанса.fuma" || exit 1
+    bytes=$(stat -f %z "$2.graph") || exit 1
+    (( bytes > 0 && bytes <= 1009 )) || exit 1
+    { printf "FUMSEL01%04d" "$bytes" && cat "$2.graph"; } > "$2" || exit 1
+    truncate -s 1024 "$2"
+)
 # Отдельный формат опыта с двумя поколениями и одним или двумя интерпретаторами.
 replay_session_disk() (
+    local pin=legacy
+    if [[ $1 == --selector-pin ]]; then
+        pin=$2
+        [[ $pin =~ ^[0-9a-f]{64}$ ]] || exit 1
+        shift 2
+    fi
     local key extracted actual allowed matched=0
     extracted=$(mktemp -d "$work/extracted.XXXXXXXX") || exit 1
     dd if="$1" of="$extracted/page" bs=512 skip=8 count=8 2>/dev/null || exit 1
@@ -161,8 +176,19 @@ replay_session_disk() (
         (( first )) || exit 1
         image="$extracted/1"
     fi
-    plutil -extract шаги.0.аргументы.граф json -o "$extracted/select" \
-        "$root/fuma/packages/обратная-связь/выбрать-интерпретатор-сеанса.fuma" || exit 1
+    # Правило читается до запуска гостя.
+    dd if="$1" of="$extracted/block" bs=512 skip=59 count=2 2>/dev/null || exit 1
+    if [[ $pin == legacy ]]; then
+        cmp -s "$extracted/block" <(dd if=/dev/zero bs=1024 count=1 2>/dev/null) || exit 1
+        pack_session_selector "$root" "$extracted/block" || exit 1
+    else
+        actual=$(shasum -a 256 < "$extracted/block") || exit 1
+        [[ ${actual%% *} == "$pin" ]] || exit 1
+    fi
+    /usr/bin/perl -e 'read(STDIN,my $b,1024)==1024 or die;
+        $b =~ /\AFUMSEL01([0-9]{4})/ or die;
+        my $n=0+$1; $n>0 && $n<=1009 && substr($b,12+$n) eq "\0"x(1012-$n) or die;
+        print substr($b,12,$n)' < "$extracted/block" > "$extracted/select" || exit 1
     choice=$(guest_answer "$extracted/select" "[$matched,$first,$second]" select) || exit 1
     [[ $choice == 1 || $choice == 2 ]] || exit 1
     mv "$extracted/$choice" "$extracted/$key.Image" || exit 1

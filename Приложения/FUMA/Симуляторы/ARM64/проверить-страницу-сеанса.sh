@@ -67,6 +67,7 @@ publish_decision() (
     local target
     for target in "$disk" "$disk.expected"; do
         [[ $(wc -c < "$target") -eq 29696 ]] || exit 1
+        dd if="$selector_block" of="$target" bs=512 seek=59 conv=notrunc 2>/dev/null || exit 1
         if [[ $5 == "$7" ]]; then
             dd if="$4" of="$target" bs=4096 seek=8 conv=notrunc 2>/dev/null || exit 1
         else
@@ -99,11 +100,11 @@ publish_decision() (
         boot_decision "$trial.cold" || exit 1
         cmp "$trial.cold" "$trial.previous" || exit 1
         dd if="$trial.cold" of="$trial.restored" bs=512 skip=8 count=8 2>/dev/null || exit 1
-        replay_session_disk "$trial.cold" "$7" "$5" || exit 1
+        replay_session_disk --selector-pin "$selector_pin" "$trial.cold" "$7" "$5" || exit 1
         if [[ $phase == 1 && $5 != "$7" ]]; then
             cp "$trial.cold" "$trial.damaged" || exit 1
             printf x >> "$trial.damaged" || exit 1
-            replay_session_disk "$trial.damaged" "$7" "$5" || exit 1
+            replay_session_disk --selector-pin "$selector_pin" "$trial.damaged" "$7" "$5" || exit 1
         fi
         cp "$trial.cold" "$trial.retry" || exit 1
         dd if="$disk" of="$trial.retry" bs=1 skip=32 seek=32 count=8 conv=notrunc 2>/dev/null || exit 1
@@ -190,6 +191,12 @@ check_session_switch() {
     local old=$1 fresh=$2 images=$3 dir="$1.switch" pid_a pid_b rc_a=0 rc_b=0
     local winner expected entry answer choice alternative="$scratch/запись-34-3-4.raw.cold"
     mkdir "$dir"
+    local selector_block="$dir/selector.block" selector_pin
+    if [[ -n $selected ]]; then
+        pack_session_selector "$root" "$selector_block" || return 1
+        selector_pin=$(shasum -a 256 < "$selector_block") || return 1
+        selector_pin=${selector_pin%% *}
+    fi
     while IFS=$'\t' read -r entry answer; do
         check_graph "$root/fuma/packages/обратная-связь/выбрать-образ-сеанса.fuma" "$entry" "$answer" "" >/dev/null
     done < "$root/fuma/packages/обратная-связь/выбрать-образ-сеанса.tsv"
@@ -257,15 +264,26 @@ check_session_switch() {
             dd if="$dir/decision.disk" bs=512 skip=49 count=8 2>/dev/null |
                 dd of="$dir/decision.expected" bs=512 seek=8 conv=notrunc 2>/dev/null || exit 1
             cmp "$dir/decision.expected" "$dir/decision.cold" || exit 1
-            unset image
-            replay_session_disk "$dir/decision.cold" "${old_hash%% *}" "${trusted%% *}" || exit 1
+            (
+                work=$(mktemp -d "$dir/legacy.XXXXXXXX") || exit 1
+                cp "$dir/decision.cold" "$work/disk" || exit 1
+                dd if=/dev/zero of="$work/disk" bs=512 seek=59 count=2 conv=notrunc 2>/dev/null || exit 1
+                if replay_session_disk --selector-pin "$selector_pin" "$work/disk" "${trusted%% *}"; then exit 1; fi
+                replay_session_disk "$work/disk" "${trusted%% *}" || exit 1
+            ) || exit 1
+            unset image root selector_block
+            replay_session_disk --selector-pin "$selector_pin" "$dir/decision.cold" "${old_hash%% *}" "${trusted%% *}" || exit 1
+            [[ $(grep -c "^real " "$dir/select.time") == 1 ]] || exit 1
+            cp "$dir/decision.cold" "$dir/rule.bad" || exit 1
+            printf "\377" | dd of="$dir/rule.bad" bs=1 seek=$((59*512+12)) conv=notrunc 2>/dev/null || exit 1
+            if replay_session_disk --selector-pin "$selector_pin" "$dir/rule.bad" "${old_hash%% *}" "${trusted%% *}"; then exit 1; fi
             [[ $(grep -c "^real " "$dir/select.time") == 1 ]] || exit 1
             if [[ $trusted != "$old_hash" ]]; then
-                if replay_session_disk "$dir/decision.cold" "${old_hash%% *}"; then exit 1; fi
+                if replay_session_disk --selector-pin "$selector_pin" "$dir/decision.cold" "${old_hash%% *}"; then exit 1; fi
             fi
             cp "$dir/decision.cold" "$dir/short.disk" || exit 1
             truncate -s 32769 "$dir/short.disk" || exit 1
-            if replay_session_disk "$dir/short.disk" "${trusted%% *}"; then exit 1; fi
+            if replay_session_disk --selector-pin "$selector_pin" "$dir/short.disk" "${trusted%% *}"; then exit 1; fi
             [[ $(grep -c "^real " "$dir/replay.time") == 1 ]] || exit 1
             cp "$dir/decision.disk" "$dir/decision.bad" || exit 1
             printf "\377" | dd of="$dir/decision.bad" bs=1 seek=$((49*512+2048+8)) conv=notrunc 2>/dev/null || exit 1
