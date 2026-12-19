@@ -36,7 +36,7 @@
 set -euo pipefail
 probe=Прототипы/память-структурирующих-операторов/.build/debug/FUMStructuringOperatorMemoryProbe
 here=fuma/packages/горизонты
-for pair in "достижимость опыты 16" "внимание внимание 14" "внешняя-среда среда 16" "общий-ресурс ресурс 29" "минимальный-фон фон 15" "петля петля 19" "импульсы импульсы 6" "управление управление 12"; do
+for pair in "достижимость опыты 16" "внимание внимание 14" "внешняя-среда среда 16" "общий-ресурс ресурс 29" "минимальный-фон фон 15" "петля петля 19" "импульсы импульсы 6" "управление управление 12" "время-ответа ответ 10"; do
   read -r name table count <<< "$pair"
   n=0
   while IFS=$'\t' read -r input expected; do
@@ -51,6 +51,6 @@ done
 ```
 
 <!-- FUM-MD-RECENCY:BEGIN -->
-<!-- last-content-edit: 2026-12-19 14:40:26 MSK -->
-<!-- content-sha256: sha256:3075f65e64091aa12e0ce3bae9c34e926ddec883571a694b08f50725a3eff1a8 -->
+<!-- last-content-edit: 2026-12-19 14:41:52 MSK -->
+<!-- content-sha256: sha256:eec37163a5e0dd2c19503786e5b29d5c3c95c17974a244cd1d98e0f50f007254 -->
 <!-- FUM-MD-RECENCY:END -->
