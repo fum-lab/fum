@@ -18,6 +18,7 @@ if [[ -n $scratch ]]; then
     develop="$scratch/основание/развить-журнал.json"
     current="$scratch/основание/продолжить-журнал.json"
     compile_graph "$here/запросы-страницы.fuma"
+    compile_graph "$here/окно-запросов.fuma"
     for graph in "$here/доступность-адреса.json" "$here/проверить-причину.json" "$here/найти-операцию.json" "$here/исход-публикации.json" "$here/самовложение.json" "$here/делегировать.json" "$here/принять-событие.json" "$develop" "$here/../текстовый-буфер/границы-правки.json" "$current" "$here/активация.json" "$order" "$navigation"; do
         compile_graph "$graph"
     done
@@ -311,6 +312,13 @@ while read -r answer input; do
     request_count=$((request_count+1))
 done < "$here/запросы-страницы.tsv"
 [[ $request_count == 4 ]]
+window_count=0
+while read -r answer input; do
+    actual=$(step "$here/окно-запросов.fuma" <<< "$input")
+    [[ $actual == "$answer" ]] || { echo "Окно запросов: $actual вместо $answer" >&2; exit 1; }
+    window_count=$((window_count+1))
+done < "$here/окно-запросов.tsv"
+[[ $window_count == 9 ]]
 echo 'FUMA: счёт запросов страницы, повторы, готовность и предел следа'
 
 for example in "${journal_cases[@]}"; do

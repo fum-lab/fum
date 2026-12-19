@@ -573,6 +573,21 @@ if "$page_cache_provenance"; then
                 jq -ce '."результат"."значение" | fromjson'
         done > "$request_counts"
         printf '%s\n' '[1,0]' '[1,0]' '[1,0]' '[1,0]' '[1,3]' '[1,3]' '[1,5]' '[2,0]' | cmp - "$request_counts"
+        window_graph="$repo/fuma/packages/обратная-связь/окно-запросов.fuma"
+        first_window='[1,[]]'
+        second_window='[2,[]]'
+        while read -r measurement; do
+            case "$measurement" in
+                '[1,'*) state=$first_window ;;
+                '[2,'*) state=$second_window ;;
+                *) exit 1 ;;
+            esac
+            next_window=$(printf '[%s,%s]' "$state" "$measurement" |
+                "$probe" исполнить --определение "$window_graph" --вход текст |
+                jq -ce '."результат"."значение" | fromjson | select(length==2)')
+            if [[ $measurement == '[1,'* ]]; then first_window=$next_window; else second_window=$next_window; fi
+        done < "$request_counts"
+        [[ $first_window == '[1,[0,3,3,5]]' && $second_window == '[2,[0]]' ]]
         for middle in 4400 4440; do
             middle_budget=21
             [[ $middle == 4400 ]] || middle_budget=31
