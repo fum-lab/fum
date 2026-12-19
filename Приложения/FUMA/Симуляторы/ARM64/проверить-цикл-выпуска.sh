@@ -1758,6 +1758,62 @@ for expected in начало обрыв-начало обрыв-диск дис�
                 check_recipe LOAD "$code"
                 cmp "$cold" "$output/рецепт-до.raw"
             done
+            # Два заполненных каталога из профиля «диск». Меняется только третья страница.
+            check_catalog_recipes() {
+                local cold="$output/catalog-work.raw" variant other sector byte sample before="$output/catalog-before.raw"
+                for variant in original other; do
+                    cp "$output/рецепт-пустой.raw" "$cold"
+                    dd if="$output/$variant.snapshot" of="$cold" bs=512 seek=32 conv=notrunc 2>/dev/null
+                    {
+                        dd if="$cold" bs=4096 skip=1 count=1 2>/dev/null
+                        dd if="$cold" bs=4096 skip=3 count=1 2>/dev/null
+                        dd if="$cold" bs=4096 skip=256 count="$extension_pages" 2>/dev/null
+                        dd if="$cold" bs=512 skip=33 count=1 2>/dev/null | head -c508
+                    } | gzip -cn | tail -c8 | head -c4 > "$output/$variant.crc"
+                    # Связываем корни, намерения, квитанции и зеркала выбора на тестовой копии.
+                    for sector in 2 3 4 5 6 7 113; do
+                        dd if="$output/$variant.crc" of="$cold" bs=512 seek="$sector" conv=notrunc 2>/dev/null
+                    done
+                    dd if="$cold" bs=512 skip=113 count=1 2>/dev/null | head -c24 > "$output/catalog-record"
+                    gzip -cn < "$output/catalog-record" | tail -c8 | head -c4 > "$output/catalog-check"
+                    cat "$output/catalog-check" >> "$output/catalog-record"
+                    for byte in $(od -An -tu1 "$output/catalog-check"); do
+                        printf "\\$(printf '%03o' "$((byte ^ 255))")" >> "$output/catalog-record"
+                    done
+                    [[ $(wc -c < "$output/catalog-record") -eq 32 ]]
+                    dd if="$output/catalog-record" of="$cold" bs=512 seek=113 conv=notrunc 2>/dev/null
+                    for sector in 114 115; do
+                        dd if="$output/catalog-record" of="$cold" bs=1 seek="$((sector*512 + 8))" conv=notrunc 2>/dev/null
+                    done
+                    cp "$cold" "$before"
+                    check_recipe SAVE 026
+                    cmp "$cold" "$before"
+                    for sector in 127 143; do
+                        dd if="$output/$variant.crc" of="$cold" bs=1 seek="$((sector*512 + 16))" conv=notrunc 2>/dev/null
+                    done
+                    cp "$cold" "$before"
+                    check_recipe SAVE ''
+                    head -c "$disk_bytes" "$cold" | cmp - <(head -c "$disk_bytes" "$before")
+                    dd if="$cold" bs=1 skip="$((disk_bytes + 4648))" count=4 2>/dev/null | cmp - "$output/$variant.crc"
+                    cp "$cold" "$output/recipe-$variant.raw"
+                    check_recipe LOAD ''
+                    cmp "$cold" "$output/recipe-$variant.raw"
+                done
+                if cmp -s "$output/original.crc" "$output/other.crc"; then return 1; fi
+                for variant in original other; do
+                    if [[ $variant == original ]]; then other=other; else other=original; fi
+                    sample="$output/recipe-$variant.raw"
+                    cp "$sample" "$cold"
+                    dd if="$output/recipe-$other.raw" of="$cold" bs=512 skip="$fetch_sector" seek="$fetch_sector" count=10 conv=notrunc 2>/dev/null
+                    cp "$cold" "$before"
+                    check_recipe LOAD 031
+                    cmp "$cold" "$before"
+                    dd if="$sample" of="$cold" bs=512 skip="$fetch_sector" seek="$fetch_sector" count=10 conv=notrunc 2>/dev/null
+                    check_recipe LOAD ''
+                    cmp "$cold" "$sample"
+                done
+            }
+            check_catalog_recipes
         fi
         grant_banks "$output/continuous.raw" 1
         cp "$output/auto.raw" "$output/two.raw"
