@@ -20,3 +20,11 @@ single() {
     run "$work/single" "${4:-separate}" || return 1
     cmp "$work/single" "$work/control"
 }
+session_image() {
+    local candidate="${FUMA_SESSION_EVALUATOR-$images/пара-графов.Image}"
+    if [[ -z ${FUMA_SESSION_EVALUATOR+x} && ! -e $candidate && ! -L $candidate ]]; then
+        return 0
+    fi
+    [[ -f $candidate && -r $candidate && -s $candidate ]] || return 1
+    printf '%s\n' "$candidate"
+}

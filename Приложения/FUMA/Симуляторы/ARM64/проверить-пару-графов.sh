@@ -59,3 +59,21 @@ BAD
     cmp "$work/log" <(printf 'FUMA:VZ:PSCI:OFF\n')
     cmp "$work/single" "$work/control"
 )
+# Комплект с интерпретатором должен выбирать его без настройки.
+(
+    unset FUMA_SESSION_EVALUATOR
+    images=$(dirname "$image")
+    if [[ $image == "$images/пара-графов.Image" ]]; then
+        [[ $(session_image) == "$image" ]]
+    fi
+    images=$(mktemp -d "$work/images.XXXXXXXX")
+    selected=$(session_image)
+    [[ -z $selected ]]
+    touch "$images/пара-графов.Image"
+    if session_image; then exit 1; fi
+    ln -s "$images/missing" "$images/broken"
+    mv "$images/broken" "$images/пара-графов.Image"
+    if session_image; then exit 1; fi
+    FUMA_SESSION_EVALUATOR="$work/нет.Image"
+    if session_image; then exit 1; fi
+)

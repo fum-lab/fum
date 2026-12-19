@@ -42,14 +42,14 @@ images=$2
 session_decision() (
     local expected work vz image
     expected=$(check_graph "$1" "$2" "$3" "") || exit 1
-    if [[ -z ${FUMA_SESSION_EVALUATOR:-} ]]; then
+    source "$root/Приложения/FUMA/Симуляторы/ARM64/исполнить-решение-сеанса.sh.inc" || exit 1
+    image=$(session_image) || exit 1
+    if [[ -z $image ]]; then
         printf '%s\n' "$expected"
         exit 0
     fi
     vz="$images/vz"
-    image=$FUMA_SESSION_EVALUATOR
     work=$(mktemp -d "$scratch/decision.XXXXXXXX") || exit 1
-    source "$root/Приложения/FUMA/Симуляторы/ARM64/исполнить-решение-сеанса.sh.inc" || exit 1
     plutil -extract шаги.0.аргументы.граф json -o "$work/program" "$1" || exit 1
     single "$work/program" "$2" "$expected" session || exit 1
     dd if="$work/single" bs=1 skip=1032 count="${#expected}" 2>/dev/null
@@ -340,11 +340,11 @@ probe=${FUMA_PROBE:-"$root/Прототипы/память-структурир�
 check_graph() {
     local graph="$1" data="$2" expected="$3" binary="$4" chosen compiled
     chosen=$("$probe" исполнить --определение "$graph" --вход текст <<< "$data" |
-        jq -cer '."результат"."значение"|fromjson')
+        jq -cer '."результат"."значение"|fromjson') || exit 1
     [[ $chosen == "$expected" ]] || { echo "Результат FUMA $chosen, ожидалось $expected" >&2; exit 1; }
     if [[ -n $binary ]]; then
         compiled=$(jq -cn --arg data "$data" '[$data]' | "$binary" |
-            jq -cer 'select(length==1)|.[0]|fromjson')
+            jq -cer 'select(length==1) |.[0]|fromjson') || exit 1
         [[ $compiled == "$chosen" ]] || exit 1
     fi
     printf '%s\n' "$chosen"
