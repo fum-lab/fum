@@ -24,9 +24,19 @@ do {
     exit(2)
 }
 SWIFT
-swiftc -swift-version 6 -I "$modules" "$scratch/перевод.swift" "${link[@]}" -o "$scratch/перевод"
-"$scratch/перевод" "$definition" > "$scratch/Граф.swift"
-if [[ $# == 4 ]]; then
+translator="$scratch/перевод"
+if [[ $# == 5 ]]; then
+    # Общий переводчик существует только в пределах одной сборки с теми же модулями.
+    [[ ${5%/*} == "${scratch%/*}" && $modules == "${scratch%/*}/modules/debug" ]] || exit 1
+    origin=$5
+    translator="$origin/перевод"
+    [[ -d $origin && ! -L $origin && -f $translator && ! -L $translator && -x $translator ]] || exit 1
+    cmp -s "$scratch/перевод.swift" "$origin/перевод.swift" || exit 1
+else
+    swiftc -swift-version 6 -I "$modules" "$scratch/перевод.swift" "${link[@]}" -o "$translator"
+fi
+"$translator" "$definition" > "$scratch/Граф.swift"
+if [[ $# == 4 || $# == 5 ]]; then
     cp "$4" "$scratch/main.swift"
 else
 cat > "$scratch/main.swift" <<'SWIFT'

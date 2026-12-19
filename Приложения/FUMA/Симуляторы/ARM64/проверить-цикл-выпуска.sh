@@ -15,16 +15,13 @@ swift build --package-path "$package" --scratch-path "$output/modules" --jobs 3 
     --product FUMStructuringOperatorMemoryProbe > "$output/swift-build.log"
 # Проверяем байты гостя, добавляя только оболочку определения оператора.
 wrap_graph() {
-    local name=$1 scratch="$output/swift-$1" definition="$output/operator-$1.fuma"
-    local modules="$output/modules/debug"
+    local name=$1 definition="$output/operator-$1.fuma"
     {
         printf '%s' '{"схема":"fum.определение-оператора.2","идентификатор":"сектор-кода","версия":1,"правила":[],"определения":[],"шаги":[{"идентификатор":"адрес","оператор":"вычислить-JSON","аргументы":{"граф":'
         cat "$output/$name.fuma"
         printf '%s\n' '}}]}'
     } > "$definition"
-    register_cycle_graph "$scratch"
-    bash "$repo/Приложения/FUMA/Операторы/Лингвистика/Транслитерация-строки/скомпилировать.sh" \
-        "$modules" "$scratch" "$definition" "$repo/Приложения/FUMA/Привязки/libtorrent/СверкаГрафа.swift"
+    compile_graph "swift-$name" "$definition"
 }
 check_slot_program() {
     local scratch="$output/swift-$1" definition="$output/operator-$1.fuma"
@@ -34,9 +31,11 @@ check_slot_program() {
     printf '%s\n' "$@" | cmp - "$scratch/values"
 }
 compile_graph() {
+    local reuse=()
+    if [[ $1 != mappings ]]; then reuse=("$output/mappings"); fi
     register_cycle_graph "$output/$1"
     bash "$repo/Приложения/FUMA/Операторы/Лингвистика/Транслитерация-строки/скомпилировать.sh" \
-        "$output/modules/debug" "$output/$1" "$2" "$repo/Приложения/FUMA/Привязки/libtorrent/СверкаГрафа.swift"
+        "$output/modules/debug" "$output/$1" "$2" "$repo/Приложения/FUMA/Привязки/libtorrent/СверкаГрафа.swift" ${reuse[@]+"${reuse[@]}"}
 }
 # Выбор кандидата по CRC32 не заменяет проверку кода перед выдачей RX.
 fetch_rule="$repo/fuma/packages/обратная-связь/выбрать-транслятор-страницы.fuma"
@@ -45,6 +44,11 @@ compile_graph mappings "$alias_rule"
 printf '%s\n' '[1,1,0]' '[1,2,1]' '[1,2,0]' '[0,1,0]' '[1,1,1]' '[1,0,0]' '[1,513,1]' '[1,134217728,0]' | "$output/mappings/граф" "$alias_rule" |cmp - <(printf '%s\n' 1 0 1 0 0 0 0 1)
 plutil -extract шаги.0.аргументы.граф json -o "$output/mappings.raw" "$alias_rule"
 compile_graph fetch-selector "$fetch_rule"
+[[ ! -e "$output/fetch-selector/перевод" ]] || exit 1
+selector="$repo/fuma/packages/обратная-связь/выбрать-интерпретатор-сеанса"
+compile_graph session-selector "$selector.fuma"
+cut -f1 "$selector.tsv" | "$output/session-selector/граф" "$selector.fuma" > "$output/session-selector/values"
+cut -f2 "$selector.tsv" | cmp - "$output/session-selector/values"
 fetch_graph="$output/fetch-selector/граф"
 # 4294967296 обозначает отсутствие исторической версии, ноль является допустимой CRC.
 printf '%s\n' '[17,17,17]' '[17,18,17]' '[17,18,19]' '[17,18,4294967296]' \
@@ -2881,9 +2885,7 @@ for expected in начало обрыв-начало обрыв-диск дис�
                 dd if="$output/resume-policy.raw" bs=512 skip=18 count=1 2>/dev/null |
                     head -c "$(wc -c < "$slots" | tr -d ' ')" > "$output/candidate.fuma"
                 # Исполняем тот же граф выпуска в интерпретаторе и Swift.
-                register_cycle_graph "$output/swift-builder"
-                bash "$repo/Приложения/FUMA/Операторы/Лингвистика/Транслитерация-строки/скомпилировать.sh" \
-                    "$output/modules/debug" "$output/swift-builder" "$builder_definition" "$repo/Приложения/FUMA/Привязки/libtorrent/СверкаГрафа.swift"
+                compile_graph swift-builder "$builder_definition"
                 printf '1\n' | "$output/swift-builder/граф" "$builder_definition" граф | cmp - "$output/candidate.fuma"
                 printf '%s\n' -1 0 2 3 16 17 99 | "$output/swift-builder/граф" "$builder_definition" отказ-диапазона |
                     cmp - <(printf 'диапазон-JSON\n%.0s' 1 2 3 4 5 6 7)
