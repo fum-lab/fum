@@ -41,9 +41,9 @@ scratch=$3
 images=$2
 check_torn_catalog() {
     local old="$1/запись-34-4-1.raw" new="$1/запись-34-3-1.raw"
-    local cut trial chosen
+    local cut trial chosen sector
     # Данные уже записаны. Публикуем только префикс сектора 2.
-    for cut in 1 4 8 20 24 32 128 256 507 508 509 510 511 512; do
+    for cut in 0 1 4 8 20 24 32 128 256 507 508 509 510 511 512; do
         trial="$1/каталог-$cut.raw"
         cp "$old.expected" "$trial"
         dd if="$old.cold" of="$trial" bs=512 count=1 conv=notrunc 2>/dev/null
@@ -52,16 +52,46 @@ check_torn_catalog() {
         if [[ $cut == 512 ]]; then
             cp "$new.cold" "$trial.expected"
             chosen=2
-        else
+        elif [[ $cut != 0 ]]; then
             dd if="$new.cold" of="$trial.expected" bs=1 skip=1024 seek=1024 count="$cut" conv=notrunc 2>/dev/null
         fi
-        dd if="$new.cold" of="$trial" bs=1 skip=1024 seek=1024 count="$cut" conv=notrunc 2>/dev/null
+        if [[ $cut != 0 ]]; then dd if="$new.cold" of="$trial" bs=1 skip=1024 seek=1024 count="$cut" conv=notrunc 2>/dev/null; fi
         check_root "$trial" "$chosen"
         "$2/vz" --проверить-arm64 "$2/vz-paging-fumos-session.Image" "$trial" --запись |
             cmp <(printf 'FUMA:VZ:PSCI:OFF\n') -
         cmp "$trial" "$trial.expected"
+        if [[ $chosen == 1 ]]; then
+            dd if="$new.expected" of="$trial" bs=512 count=1 conv=notrunc 2>/dev/null
+            if [[ $cut == 0 ]]; then
+                # В свободном слоте публикация сохраняет предыдущие ответы до чтения.
+                cp "$new.expected" "$trial.expected"
+                for sector in 8 16; do
+                    dd if="$old.cold" of="$trial.expected" bs=512 skip="$sector" seek="$sector" count="$((sector == 8 ? 1 : 8))" conv=notrunc 2>/dev/null
+                done
+                chosen=2
+            else
+                cp "$trial" "$trial.expected"
+                printf FUMADR01 | dd of="$trial.expected" bs=512 seek=4 conv=notrunc 2>/dev/null
+            fi
+            "$2/vz" --проверить-arm64 "$2/vz-paging-fumos-session.Image" "$trial" --запись |
+                cmp <(printf 'FUMA:VZ:PSCI:OFF\n') -
+            cmp "$trial" "$trial.expected"
+            check_root "$trial" "$chosen"
+            dd if="$new.cold" of="$trial" bs=512 count=1 conv=notrunc 2>/dev/null
+            # Исключаем совпадение за счёт ответа предыдущего запуска.
+            dd if=/dev/zero of="$trial" bs=512 seek=8 count=1 conv=notrunc 2>/dev/null
+            dd if=/dev/zero of="$trial" bs=512 seek=16 count=8 conv=notrunc 2>/dev/null
+            if [[ $chosen == 2 ]]; then
+                cp "$new.cold" "$trial.expected"
+            else
+                dd if="$old.cold" of="$trial.expected" bs=512 count=1 conv=notrunc 2>/dev/null
+            fi
+            "$2/vz" --проверить-arm64 "$2/vz-paging-fumos-session.Image" "$trial" --запись |
+                cmp <(printf 'FUMA:VZ:PSCI:OFF\n') -
+            cmp "$trial" "$trial.expected"
+        fi
     done
-    echo "14 границ публикации каталога, корень FUMA и холодное чтение гостем"
+    echo "15 границ каталога, 13 отказов и успешный повтор в пустом слоте"
 }
 check_torn_frame() {
     local base="$1/первая-выгрузка.raw" published="$1/запись-34-3-1.raw"
