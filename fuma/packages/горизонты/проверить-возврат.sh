@@ -3,14 +3,7 @@
 set -euo pipefail
 [[ $# == 2 && -x $1 && -x $2 ]] || exit 2
 graph="$(dirname "$0")/возврат-бита.fuma"
-step() {
-    local actual compiled
-    actual=$(printf %s "$1" | "$2" исполнить --определение "$graph" --вход текст |
-        sed -n 's/.*"значение":"\([^"]*\)".*/\1/p')
-    compiled=$(printf %s "$1" | "$3" "$graph" граф)
-    [[ -n $actual && $actual == "$compiled" ]] || exit 1
-    printf %s "$actual"
-}
+source "$(dirname "$0")/сверить-шаг.sh.inc"
 while read -r rule loss unknown; do
     for length in 1 3 5; do
         tail=
