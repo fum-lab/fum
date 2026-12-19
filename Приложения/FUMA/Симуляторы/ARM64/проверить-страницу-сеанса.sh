@@ -229,12 +229,15 @@ check_session_switch() {
     ' "$slot" "$limit" < "$old") || return 1
     local placement="$root/fuma/packages/обратная-связь/разместить-решение-сеанса"
     while IFS=$'\t' read -r entry answer; do
-        check_graph "$placement.fuma" "$entry" "$answer" "" >/dev/null || return 1
+        session_decision "$placement.fuma" "$entry" "$answer" >/dev/null || return 1
     done < "$placement.tsv"
-    decision_index=$(check_graph "$placement.fuma" "$placement_input" 268435488 "") || return 1
+    decision_index=$(session_decision "$placement.fuma" "$placement_input" 268435488 "$dir/placement.page") || return 1
     printf -v decision_va '%x' "$((decision_index*4096))"
     local selector_block="$dir/selector.block" selector_pin
     if [[ -n $selected ]]; then
+        [[ $(session_page_key "$dir/placement.page") == ${trusted%% *} ]] || return 1
+        dd if="$dir/placement.page" bs=1024 skip=1 count=1 2>/dev/null |
+            cmp - <(printf '\011\0\0\0\0\0\0\000268435488'; dd if=/dev/zero bs=1007 count=1 2>/dev/null) || return 1
         pack_session_selector "$root" "$selector_block" || return 1
         selector_pin=$(shasum -a 256 < "$selector_block") || return 1
         selector_pin=${selector_pin%% *}
