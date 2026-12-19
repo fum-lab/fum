@@ -24,7 +24,7 @@
     ldr x0, [x6]
     cbz x0, .LstateSlotReady
     add x21, x21, #1
-    cmp x21, #8
+    cmp x21, #FUMA_STATE_SECTORS
 #ifdef FUMA_VZ_OPTIONAL_SNAPSHOT
     // При полном журнале x6 уже указывает на последний снимок.
     b.hs .LevaluateLastSnapshot
@@ -35,7 +35,7 @@
     b .LfindStateSlot
 .LstateSlotReady:
     mov x0, x6
-    add x1, x20, #4096
+    add x1, x20, #FUMA_STATE_BYTES
 .LverifyFreeTail:
     ldr x2, [x0], #8
     cbnz x2, .Lfailure
@@ -65,7 +65,7 @@
 #endif
     cbnz x1, .Lfailure
 #ifdef FUMA_VZ_OPTIONAL_SNAPSHOT
-    cmp x21, #8
+    cmp x21, #FUMA_STATE_SECTORS
     b.lo .LencodeSnapshot
     // Ответ VirtIO в почтовом ящике. Событие остаётся доступным хосту.
     mov x21, #0

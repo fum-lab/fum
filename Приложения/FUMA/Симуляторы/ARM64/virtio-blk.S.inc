@@ -1,3 +1,14 @@
+#ifdef FUMA_VZ_STATE_PROGRAM
+#ifndef FUMA_VZ_STATE_PAGES
+#define FUMA_VZ_STATE_PAGES 1
+#endif
+// Один буфер чтения. Число байтов со статусом помещается в 16 бит.
+#if FUMA_VZ_STATE_PAGES < 1 || FUMA_VZ_STATE_PAGES > 15
+#error "FUMA_VZ_STATE_PAGES outside 1..15"
+#endif
+#define FUMA_STATE_BYTES (FUMA_VZ_STATE_PAGES * 4096)
+#define FUMA_STATE_SECTORS (FUMA_STATE_BYTES / 512)
+#endif
 #if defined(FUMA_TIMER_SAVE) || defined(FUMA_VZ_PAGE_PROBE) || defined(FUMA_A64_UCD_DISK_WRITE) || defined(FUMA_VZ_INPUT_SNAPSHOT) || defined(FUMA_MEDIA_EDITOR)
 #define FUMA_BLK_FLUSH_REQUIRED
 #endif
@@ -312,7 +323,9 @@
     ldr w13, =(FUMA_CYCLE_READ_BYTES + 1)
 #elif defined(FUMA_VZ_LOAD_PROGRAM)
     mov w13, #20481
-#elif defined(FUMA_VZ_STATE_PROGRAM) || defined(FUMA_A64_SHEET_JOURNAL) || defined(FUMA_A64_UCD_DISK) || defined(FUMA_VZ_REPLAY_PAIR)
+#elif defined(FUMA_VZ_STATE_PROGRAM)
+    mov w13, #(FUMA_STATE_BYTES + 1)
+#elif defined(FUMA_A64_SHEET_JOURNAL) || defined(FUMA_A64_UCD_DISK) || defined(FUMA_VZ_REPLAY_PAIR)
     mov w13, #4097
 #elif defined(FUMA_VZ_EVALUATOR)
     mov w13, #1025
@@ -890,7 +903,9 @@
     .long FUMA_CYCLE_READ_BYTES
 #elif defined(FUMA_VZ_LOAD_PROGRAM)
     .long 20480
-#elif defined(FUMA_VZ_STATE_PROGRAM) || defined(FUMA_A64_SHEET_JOURNAL) || defined(FUMA_A64_UCD_DISK) || defined(FUMA_VZ_REPLAY_PAIR)
+#elif defined(FUMA_VZ_STATE_PROGRAM)
+    .long FUMA_STATE_BYTES
+#elif defined(FUMA_A64_SHEET_JOURNAL) || defined(FUMA_A64_UCD_DISK) || defined(FUMA_VZ_REPLAY_PAIR)
     .long 4096
 #elif defined(FUMA_VZ_EVALUATOR)
     .long 1024
@@ -935,7 +950,9 @@
     .zero FUMA_CYCLE_READ_BYTES
 #elif defined(FUMA_VZ_LOAD_PROGRAM)
     .zero 20480
-#elif defined(FUMA_VZ_STATE_PROGRAM) || defined(FUMA_A64_SHEET_JOURNAL) || defined(FUMA_A64_UCD_DISK) || defined(FUMA_VZ_REPLAY_PAIR)
+#elif defined(FUMA_VZ_STATE_PROGRAM)
+    .zero FUMA_STATE_BYTES
+#elif defined(FUMA_A64_SHEET_JOURNAL) || defined(FUMA_A64_UCD_DISK) || defined(FUMA_VZ_REPLAY_PAIR)
     .zero 4096
 #elif defined(FUMA_VZ_EVALUATOR)
     .zero 1024
