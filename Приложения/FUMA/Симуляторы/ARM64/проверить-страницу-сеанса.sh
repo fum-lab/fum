@@ -94,13 +94,26 @@ check_session_switch() {
     ln "$dir/b.ticket" "$dir/current" 2>"$dir/b.err" & pid_b=$!
     wait "$pid_a" || rc_a=$?
     wait "$pid_b" || rc_b=$?
+    local linked_a=0 linked_b=0 agreed
+    local policy="$root/fuma/packages/обратная-связь/согласовать-публикацию-сеанса.fuma"
+    [[ $dir/current -ef $dir/a.ticket ]] && linked_a=1
+    [[ $dir/current -ef $dir/b.ticket ]] && linked_b=1
+    while read -r entry answer; do
+        check_graph "$policy" "$entry" "$answer" "" >/dev/null
+    done < "$root/fuma/packages/обратная-связь/согласовать-публикацию-сеанса.tsv"
+    # Независимый эталон стенда определён только по исходу двух попыток.
     case "$rc_a,$rc_b" in
-        0,1) winner=a; expected=2 ;;
-        1,0) winner=b; expected=3 ;;
+        0,1) expected=2 ;;
+        1,0) expected=3 ;;
+        *) expected=0 ;;
+    esac
+    agreed=$(session_decision "$policy" "[$rc_a,$rc_b,$linked_a,$linked_b]" "$expected") || return 1
+    case "$agreed" in
+        2) winner=a ;;
+        3) winner=b ;;
         *) return 1 ;;
     esac
-    [[ $dir/current -ef $dir/$winner.ticket ]] || return 1
-    choice=$(session_choice "$old" "$dir" "$expected")
+    choice=$(session_choice "$old" "$dir" "$agreed") || return 1
     case "$choice" in
         2) cp "$dir/a.raw" "$dir/read.raw" ;;
         3) cp "$dir/b.raw" "$dir/read.raw" ;;
