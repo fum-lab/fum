@@ -66,12 +66,16 @@ build_candidate() {
     esac
 }
 check_version() {
-    local program=$1 example state input result expected actual
+    local program=$1 example state input result expected actual address
     outcomes=()
     expectations=()
-    for example in "${journal_cases[@]}" '-3 false false -2' '-99 false false -2'; do
-        read -r state input result expected <<< "$example"
-        actual=$(step "$program" <<< "{\"состояние\":$state,\"ввод\":$input,\"результат\":$result,\"адрес\":19}") || return 1
+    # Первые 12 результатов воспроизводят исходные квитанции.
+    for example in "${journal_cases[@]}" '-3 false false -2' '-99 false false -2' \
+        '0 true false -2 -1' '0 true false -2 0' '0 true false 1 1' \
+        '0 true false 4095 4095' '0 true false 4096 4096' '0 true false 4294967297 4294967297' \
+        '0 true true 0 0' '23 false false 23 4096'; do
+        read -r state input result expected address <<< "$example"
+        actual=$(step "$program" <<< "{\"состояние\":$state,\"ввод\":$input,\"результат\":$result,\"адрес\":${address:-19}}") || return 1
         outcomes+=("$actual")
         expectations+=("$expected")
     done
@@ -119,6 +123,13 @@ if [[ ${2:-} == --повтор ]]; then
     compile_graph "$restored"
     check_version "$restored"
     [[ $signature == "$target" ]] || exit 6
+    # Старую квитанцию сверяем по историческому набору после проверки допуска к продолжению.
+    if jq -e 'has("проверки") | not' "$record" >/dev/null; then
+        signature=$(jq -c '.[:12]' <<< "$signature")
+        target=$(jq -c '.[:12]' <<< "$target")
+    else
+        jq -e '."проверки"=="адреса-2"' "$record" >/dev/null || exit 6
+    fi
     jq -e --argjson actual "$signature" '."наблюдение"==$actual and ."ожидание"==$actual' "$record" >/dev/null || exit 6
     tree=$(jq -c "$expression" "$restored")
     next=$(step "$develop" <<< "{\"программа\":$tree,\"отбор\":false,\"наблюдение\":$signature,\"ожидание\":$target}")
@@ -361,7 +372,7 @@ if [[ -n $scratch ]]; then
         selection=$(jq -cn --arg program "$digest" --arg proposal "$candidate_hash" --argjson clone "$clone" \
             --argjson revision "$revision" --arg digest "$digest" --arg source "$source_hash" \
             --argjson actual "$signature" --argjson target "$target" --arg rule "$rule_hash" --argjson recipe "$recipe" \
-            '{"программа":$program,"кандидат":$proposal,"правилоОтбора":$rule,"рецепт":$recipe,"отбор":true,"наблюдение":$actual,"ожидание":$target,
+            '{"программа":$program,"кандидат":$proposal,"правилоОтбора":$rule,"рецепт":$recipe,"проверки":"адреса-2","отбор":true,"наблюдение":$actual,"ожидание":$target,
               "клон":$clone,"снимок":[0,$source],"ревизия":$revision,"отпечаток":$digest}')
         chosen_id=$(step "$develop" <<< "$selection")
         if [[ $chosen_id == "\"$candidate_hash\"" ]]; then
@@ -400,6 +411,17 @@ if [[ -n $scratch ]]; then
     cp "$here/проверить.sh" "$isolated/"
     resumed=$(bash "$isolated/проверить.sh" "$probe" --повтор "$scratch/повтор" "$scratch" "$receipt_hash")
     [[ $resumed == "$(digest_file "$current")" ]] || exit 1
+    # Кандидат с константой проходит исходные 12 примеров, но должен проиграть отбор.
+    constant="$scratch/исходники/константа.json"
+    jq 'walk(if .==["переменная","адрес"] then 19 else . end)' "$current" > "$constant"
+    compile_graph "$constant"
+    check_version "$constant"
+    [[ ${outcomes[14]} == 19 && ${expectations[14]} == 1 ]] || exit 1
+    jq -en --argjson a "$signature" --argjson b "$target" '$a[:12]==$b[:12] and $a!=$b' >/dev/null
+    rejected=$(jq -c --arg id "$(digest_file "$constant")" --argjson observed "$signature" \
+        '."кандидат"=$id | ."наблюдение"=$observed' "$scratch/ссылки.json" | step "$develop")
+    [[ $rejected == "\"$source_hash\"" ]] || exit 1
+    echo 'FUMA: отклонён постоянный адрес, проходивший первые 12 примеров'
     minimal="$scratch/по-рецепту"
     mkdir -p "$minimal/исходники"
     for key in "$source_hash" "$rule_hash"; do
