@@ -144,9 +144,13 @@ pack_session_selector() (
 )
 # Отдельный формат опыта с двумя поколениями и одним или двумя интерпретаторами.
 replay_session_disk() (
-    local pin=legacy
+    local pin=legacy boot_pin=
     if [[ $1 == --selector-pin ]]; then
-        pin=$2
+        pin=${2%%:*}
+        if [[ $pin != "$2" ]]; then
+            boot_pin=${2#*:}
+            [[ $boot_pin =~ ^[0-9a-f]{64}$ ]] || exit 1
+        fi
         [[ $pin =~ ^[0-9a-f]{64}$ ]] || exit 1
         shift 2
     fi
@@ -190,9 +194,15 @@ replay_session_disk() (
         [[ ${actual%% *} == "$pin" ]] || exit 1
     fi
     if [[ $(tail -c 8 "$extracted/block") == FUMSEL02 ]]; then
-        image=${FUMA_SESSION_SECTOR_IMAGE:?Нет образа чтения сектора 59}
+        [[ -n $boot_pin && -f ${FUMA_SESSION_SECTOR_IMAGE:-} ]] || exit 1
+        image="$extracted/boot.Image"
+        cp -L "$FUMA_SESSION_SECTOR_IMAGE" "$image" || exit 1
+        actual=$(shasum -a 256 < "$image") || exit 1
+        [[ ${actual%% *} == "$boot_pin" ]] || exit 1
         choice=$(sector_answer "$1" "[$matched,$first,$second]" "$extracted" "$pin") || exit 1
+        rm -- "$image" || exit 1
     else
+        [[ -z $boot_pin ]] || exit 1
         /usr/bin/perl -e 'read(STDIN,my $b,1024)==1024 or die;
             $b =~ /\AFUMSEL01([0-9]{4})/ or die;
             my $n=0+$1; $n>0 && $n<=1009 && substr($b,12+$n) eq "\0"x(1012-$n) or die;

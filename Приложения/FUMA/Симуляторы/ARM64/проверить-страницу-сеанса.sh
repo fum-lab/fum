@@ -200,6 +200,11 @@ check_session_switch() {
         pack_session_selector "$root" "$selector_block" || return 1
         selector_pin=$(shasum -a 256 < "$selector_block") || return 1
         selector_pin=${selector_pin%% *}
+        if [[ -n $FUMA_SESSION_SECTOR_IMAGE ]]; then
+            local boot_hash
+            boot_hash=$(shasum -a 256 < "$FUMA_SESSION_SECTOR_IMAGE") || return 1
+            selector_pin="$selector_pin:${boot_hash%% *}"
+        fi
     fi
     while IFS=$'\t' read -r entry answer; do
         check_graph "$root/fuma/packages/обратная-связь/выбрать-образ-сеанса.fuma" "$entry" "$answer" "" >/dev/null
@@ -278,6 +283,8 @@ check_session_switch() {
             unset image root selector_block
             if [[ -n ${FUMA_SESSION_SECTOR_IMAGE:-} ]]; then
                 [[ $(tail -c 8 "$dir/selector.block") == FUMSEL02 ]] || exit 1
+                if replay_session_disk --selector-pin "${selector_pin%%:*}" "$dir/decision.cold" "${old_hash%% *}" "${trusted%% *}"; then echo "Принят профиль без привязки образа" >&2; exit 1; fi
+                if replay_session_disk --selector-pin "${selector_pin%%:*}:${trusted%% *}" "$dir/decision.cold" "${old_hash%% *}" "${trusted%% *}"; then exit 1; fi
             fi
             replay_session_disk --selector-pin "$selector_pin" "$dir/decision.cold" "${old_hash%% *}" "${trusted%% *}" || exit 1
             [[ $(grep -c "^real " "$dir/select.time") == 1 ]] || exit 1
