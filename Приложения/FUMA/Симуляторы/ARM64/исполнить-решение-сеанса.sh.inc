@@ -177,15 +177,17 @@ replay_session_disk() (
         if [[ $allowed == "$key" ]]; then matched=1; fi
     done
     (( matched )) || exit 1
-    local boundary total layout boot_pages start
+    local boundary total layout boot_pages start boot_start=8
     total=$(stat -f %z "$1") || exit 1
     layout=$(/usr/bin/perl -e 'seek(STDIN,58*512,0) or die; read(STDIN,my $h,24)==24 or die;
         if ($h eq "\0"x24) { print "0 0" }
         elsif ($h =~ /^FUMIMG02([0-9]{8})\0{8}$/ && $1>0) {print 0+$1," 0"}
         elsif ($h =~ /^FUMIMG03([0-9]{8})([0-9]{8})$/ && $2>0) {print 0+$1," ",0+$2}
+        elsif ($h =~ /^FUMIMG04([0-9]{8})([0-9]{8})$/ && $2>0) {print 0+$1," ",0+$2," 9"}
         else {die}' < "$1") || exit 1
-    read -r boundary boot_pages <<< "$layout" || exit 1
-    start=$((8+boot_pages))
+    read -r boundary boot_pages boot_start <<< "$layout" || exit 1
+    boot_start=${boot_start:-8}
+    start=$((boot_start+boot_pages))
     (( total > (start+boundary)*4096 )) || exit 1
     local image first=0 second=0 choice current
     read_candidate() {
@@ -215,7 +217,7 @@ replay_session_disk() (
         [[ -n $boot_pin ]] || exit 1
         image="$extracted/boot.Image"
         if (( boot_pages )); then
-            dd if="$1" of="$image" bs=4096 skip=8 count="$boot_pages" 2>/dev/null || exit 1
+            dd if="$1" of="$image" bs=4096 skip="$boot_start" count="$boot_pages" 2>/dev/null || exit 1
         else
             [[ -f ${FUMA_SESSION_SECTOR_IMAGE:-} ]] || exit 1
             cp -L "$FUMA_SESSION_SECTOR_IMAGE" "$image" || exit 1
@@ -249,6 +251,11 @@ replay_session_disk() (
         read_candidate "$1" "$choice" > "$extracted/$choice" || exit 1
     fi
     mv "$extracted/$choice" "$extracted/$key.Image" || exit 1
+    if [[ -n ${archived_placement:-} ]]; then
+        [[ $boot_start == 9 && $(session_page_key "$archived_placement") == "$key" ]] || exit 1
+        mkdir "$extracted/placement-work" || exit 1
+        work="$extracted/placement-work" replay_page "$archived_placement" "$extracted" || exit 1
+    fi
     replay_page "$extracted/page" "$extracted"
 )
 sector_block() (
@@ -286,14 +293,20 @@ sector_answer() (
 
 # Доверенный отпечаток записи передаётся отдельно от архива.
 archive_session_boot() (
-    local target digest
+    local target
     mkdir "$1" || exit 1
     target=$(archive_evaluator "$1" "$FUMA_SESSION_SECTOR_IMAGE") || exit 1
     [[ $target == "$1/${2#*:}.Image" ]] || exit 1
     set -C
     printf 'FUMBOOT1 %s %s %s\n' "$2" "$3" "$4" > "$1/profile" || exit 1
-    digest=$(shasum -a 256 < "$1/profile") || exit 1
-    printf '%s' "${digest%% *}"
+    placement_receipt "$1/profile" "$5"
+)
+placement_receipt() (
+    set -o pipefail
+    local hash
+    [[ $(stat -f %z "$1") == 269 && $(stat -f %z "$2") == 4096 ]] || exit 1
+    hash=$(cat "$1" "$2" | shasum -a 256) || exit 1
+    printf '%s' "${hash%% *}"
 )
 replay_archived_session() (
     local version pin old current digest profile
@@ -308,6 +321,22 @@ replay_archived_session() (
     IFS=" " read -r version pin old current < "$profile" || exit 1
     [[ $version == FUMBOOT1 && $pin =~ ^[0-9a-f]{64}:[0-9a-f]{64}$ ]] || exit 1
     digest=$(printf 'FUMBOOT1 %s %s %s\n' "$pin" "$old" "$current" | shasum -a 256) || exit 1
+    local archived_placement=""
+    if [[ $(dd if="$3" bs=512 skip=58 count=1 2>/dev/null | head -c 8) == FUMIMG04 ]]; then
+        archived_placement=$(mktemp "$work/placement.XXXXXXXX") || exit 1
+        dd if="$3" of="$archived_placement" bs=4096 skip=8 count=1 2>/dev/null || exit 1
+        digest=$(placement_receipt "$profile" "$archived_placement") || exit 1
+        # Независимая сверка индекса страницы с квитанцией публикации гостя.
+        /usr/bin/perl -e '
+            open my $f,"<:raw",$ARGV[0] or die;
+            seek($f,1024,0) && read($f,my $b,1024)==1024 or die;
+            my $n=unpack("Q<",$b); $n>=1 && $n<=11 or exit 1;
+            my $i=substr($b,8,$n);
+            $i =~ /\A[1-9][0-9]*\z/ && $i<68719476736 or exit 1;
+            seek(STDIN,57*512,0) && read(STDIN,my $r,16)==16 or die;
+            $r eq "FUMPGC01".pack("Q<",$i*4096) or exit 1;
+        ' "$archived_placement" < "$3" || exit 1
+    fi
     [[ ${digest%% *} == "$2" ]] || exit 1
     FUMA_SESSION_SECTOR_IMAGE=""
     if [[ -n $1 ]]; then FUMA_SESSION_SECTOR_IMAGE="$1/${pin#*:}.Image"; fi

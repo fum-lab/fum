@@ -69,7 +69,7 @@ publish_decision() (
         bytes=$(stat -f %z "$dir/bootstrap/${selector_pin#*:}.Image") || exit 1
         (( bytes > 0 && bytes % 4096 == 0 && bytes/4096 < 100000000 )) || exit 1
         boot_pages=$((bytes/4096))
-        start=$((8+boot_pages))
+        start=$((9+boot_pages))
     fi
     if [[ $5 != "$7" ]]; then
         bytes=$(stat -f %z "$6") || exit 1
@@ -80,8 +80,9 @@ publish_decision() (
         [[ $(wc -c < "$target") -eq 29696 ]] || exit 1
         dd if="$selector_block" of="$target" bs=512 seek=59 conv=notrunc 2>/dev/null || exit 1
         if (( boot_pages )); then
-            printf "FUMIMG03%08d%08d" "$prior_pages" "$boot_pages" | dd of="$target" bs=512 seek=58 conv=notrunc 2>/dev/null || exit 1
-            dd if="$dir/bootstrap/${selector_pin#*:}.Image" of="$target" bs=4096 seek=8 conv=notrunc 2>/dev/null || exit 1
+            printf "FUMIMG04%08d%08d" "$prior_pages" "$boot_pages" | dd of="$target" bs=512 seek=58 conv=notrunc 2>/dev/null || exit 1
+            dd if="$dir/placement.page" of="$target" bs=4096 seek=8 conv=notrunc 2>/dev/null || exit 1
+            dd if="$dir/bootstrap/${selector_pin#*:}.Image" of="$target" bs=4096 seek=9 conv=notrunc 2>/dev/null || exit 1
         elif (( prior_pages )); then
             printf "FUMIMG02%08d" "$prior_pages" | dd of="$target" bs=512 seek=58 conv=notrunc 2>/dev/null || exit 1
         fi
@@ -245,7 +246,7 @@ check_session_switch() {
             local boot_hash
             boot_hash=$(shasum -a 256 < "$FUMA_SESSION_SECTOR_IMAGE") || return 1
             selector_pin="$selector_pin:${boot_hash%% *}"
-            receipt=$(archive_session_boot "$dir/bootstrap" "$selector_pin" "${old_hash%% *}" "${trusted%% *}") || return 1
+            receipt=$(archive_session_boot "$dir/bootstrap" "$selector_pin" "${old_hash%% *}" "${trusted%% *}" "$dir/placement.page") || return 1
             boot_profile="$dir/bootstrap/profile"
         fi
     fi
@@ -345,11 +346,19 @@ check_session_switch() {
                     printf "%064d" 0 | dd of="$dir/bad-profile.disk" bs=1 seek=$((4096+3208+139)) conv=notrunc 2>/dev/null || exit 1
                     if replay_archived_session "$dir/bootstrap" "$receipt" "$dir/bad-profile.disk"; then exit 1; fi
                     cp "$dir/decision.cold" "$dir/bad-boot.disk" || exit 1
-                    dd if=/dev/zero of="$dir/bad-boot.disk" bs=4096 seek=8 count=1 conv=notrunc 2>/dev/null || exit 1
+                    dd if=/dev/zero of="$dir/bad-boot.disk" bs=4096 seek=9 count=1 conv=notrunc 2>/dev/null || exit 1
                     if replay_archived_session "$dir/bootstrap" "$receipt" "$dir/bad-boot.disk"; then exit 1; fi
+                    dd if="$dir/decision.cold" bs=4096 skip=8 count=1 2>/dev/null | cmp - "$dir/placement.page" || exit 1
+                    cp "$dir/decision.cold" "$dir/bad-placement.disk" || exit 1
+                    printf x | dd of="$dir/bad-placement.disk" bs=1 seek=$((57*512+8)) conv=notrunc 2>/dev/null || exit 1
+                    if replay_archived_session "" "$receipt" "$dir/bad-placement.disk"; then exit 1; fi
+                    dd if="$dir/decision.cold" of="$dir/bad-placement.disk" bs=512 skip=57 seek=57 count=1 conv=notrunc 2>/dev/null || exit 1
+                    dd if=/dev/zero of="$dir/bad-placement.disk" bs=4096 seek=8 count=1 conv=notrunc 2>/dev/null || exit 1
+                    if replay_archived_session "" "$receipt" "$dir/bad-placement.disk"; then exit 1; fi
                     mv "$dir/bootstrap" "$dir/bootstrap.offline" || exit 1
                     unset FUMA_SESSION_SECTOR_IMAGE selector_pin trusted old_hash selected previous
                     bash -eu -o pipefail -c 'source "$1"; work=$2; vz=$3; replay_archived_session "" "$4" "$2/decision.cold"' _ "$adapter_path" "$dir" "$vz" "$receipt"
+                    [[ $(grep -c "^real " "$dir"/extracted.*/placement-work/replay.time) == 1 ]] || exit 1
                 ) || exit 1
             else
                 replay_session_disk --selector-pin "$selector_pin" "$dir/decision.cold" "${old_hash%% *}" "${trusted%% *}" || exit 1
