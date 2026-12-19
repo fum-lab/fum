@@ -3556,10 +3556,16 @@ check_fetch_cases() {
         printf '%s' "$expected" > "$answer"
         "$output/$name/граф" "$rule" граф < "$input" > "$output/$name.value"
         cmp "$output/$name.value" "$answer"
+        if [[ $name == frameCapacity ]]; then
+            "$output/modules/debug/FUMStructuringOperatorMemoryProbe" исполнить --определение "$rule" --вход текст < "$input" |
+                plutil -extract результат.значение raw -n -o - - | cmp - "$answer"
+        fi
         record_case "$name" "$output/$name.raw" "$input" "$answer"
     done
 }
 check_fetch_cases frameCapacity вместимость-программы <<'CASES'
+[] 0
+[1] 0
 [12288,1] 0
 [12287,1] 12287
 [12288,2] 16383
