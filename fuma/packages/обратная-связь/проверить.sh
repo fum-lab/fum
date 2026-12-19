@@ -117,14 +117,19 @@ if [[ ${2:-} == --повтор ]]; then
     compile_graph "$develop"
     selected=$(step "$develop" < "$record")
     [[ $selected == "\"$id\"" ]] || exit 5
-    if [[ ! -f $restored ]]; then
+    has_recipe=$(jq -r 'has("рецепт")' "$record") || exit 4
+    if [[ ! -f $restored || $has_recipe == true ]]; then
         recipe=$(jq -ce '."рецепт"' "$record") || exit 4
         base="$scratch/исходники/$source_hash.json"
         compile_graph "$base"
         rebuilt="$scratch/кандидат.json"
         build_candidate "$base" "$recipe" "$rebuilt" || exit 8
         [[ $(digest_file "$rebuilt") == "$id" ]] || exit 8
-        mv "$rebuilt" "$restored"
+        if [[ -f $restored ]]; then
+            cmp -s "$rebuilt" "$restored" || exit 8
+        else
+            mv "$rebuilt" "$restored"
+        fi
     fi
     compile_graph "$restored"
     check_version "$restored"
@@ -558,6 +563,12 @@ if [[ -n $scratch ]]; then
         digest_file "$minimal/ссылки.json"
     )" || code=$?
     [[ $code == 8 && ! -e "$scratch/иной-рецепт/исходники/$resumed.json" ]] || exit 1
+    cp "$current" "$minimal/исходники/$resumed.json"
+    code=0
+    bash "$isolated/проверить.sh" "$probe" --повтор "$scratch/иной-рецепт-с-кандидатом" "$minimal" "$(
+        digest_file "$minimal/ссылки.json"
+    )" > "$scratch/ответ-при-расхождении" || code=$?
+    [[ $code == 8 && ! -s "$scratch/ответ-при-расхождении" ]] || exit 1
     echo 'FUMA: точное восстановление без кандидата и отказ при смене границы'
     bad="$scratch/подмена"
     mkdir -p "$bad/исходники"
