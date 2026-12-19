@@ -41,6 +41,20 @@
     add \dst, \dst, #4
 9:
 .endm
+.set session_bank_start, 58
+.set session_bank_count, 3
+.macro sessionJournalStart dst, pages, stride, base
+    mov \stride, #(session_bank_count * page_sectors)
+    mov \base, #session_bank_start
+    madd \dst, \pages, \stride, \base
+.endm
+// Индекс страницы включает две головные страницы. Номер банка начинается с нуля.
+.macro sessionBankSector index, bank, count
+    sub \count, \count, #2
+    madd \count, \count, \bank, \index
+    mov w0, #(session_bank_start - 2 * page_sectors)
+    add w0, w0, \count, lsl #3
+.endm
 .LsessionOwners: .space 34 * 8, 0
 .LsessionFrames: .word 2
 .LsessionReload: .word 0
@@ -156,9 +170,7 @@
     cmp w11, #32
     b.hi .LsessionBadAddress
     cbz w11, .LsessionBadAddress
-    mov w25, #24
-    mov w20, #58
-    madd w25, w11, w25, w20
+    sessionJournalStart w25, w11, w25, w20
     ldr w17, [x21, #12]
     // Маска 15 сохраняет прежний сектор 6. Для маски 31 за областью
     // данных идут квитанции по одной на каждое возможное расширение.
@@ -1058,9 +1070,8 @@
     bl .LpageWrite
     // Адрес соседнего слота вычисляется один раз до опроса среды.
     ldr w11, .LsessionPages
-    mov w12, #24
-    mov w13, #10
-    madd w11, w11, w12, w13
+    sub w11, w11, #2
+    sessionJournalStart w11, w11, w12, w13
     mov w12, #17
     madd w22, w22, w12, w11
     // Два дескриптора очереди за запись с FLUSH. До 512 чтений ответа.
@@ -2004,16 +2015,14 @@
     sessionMaskAddress x12, x10, w11
     ldr w15, [x10]
     cmp w15, #2
+    cset w15, eq
+    add w15, w15, #1
     b.ne 6f
     add x12, x10, #176
-    sub w15, w11, #2
-    add w11, w11, w15
 6:  ldr w14, [x12]
     orr w14, w14, w13
     str w14, [x12]
-    add x11, x11, x22
-    mov x0, #(58 - 4 * page_sectors)
-    add x0, x0, x11, lsl #3
+    sessionBankSector w22, w15, w11
     mov w2, #page_bytes
     b .LpageWrite
 .LsessionFlushDone:
@@ -2297,13 +2306,8 @@
     cmp w14, #3
     b.eq 5f
     b.hi .Lfailure
-    // После двух поколений, с сектора 58 для индекса 2.
-    mov x0, #(58 - 2 * page_sectors)
-    add x0, x0, x10, lsl #3
     ldr w12, .LsessionPages
-    sub w12, w12, #2
-    mul w12, w12, w14
-    add x0, x0, x12, lsl #3
+    sessionBankSector w10, w14, w12
 5:  bl .LpageFetch
     b 2f
 4:  cbnz x10, 1f

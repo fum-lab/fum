@@ -571,6 +571,12 @@ if [[ $# == 4 ]]; then
             make_third "$trial" "$count" "$phase" < "$3/запись-$count-3-$layout.raw"
             verify_publication "$trial" "$phase" "$2" 1
             if [[ $phase == 3 && $layout == split ]]; then
+                # Последняя страница третьего банка граничит с началом журнала.
+                sector=$((58 + 8 * (3 * (count - 2) - 1)))
+                bad="$3/порча-$sector.raw"
+                cp "$trial" "$bad"
+                printf "\377" | dd of="$bad" bs=512 seek="$sector" conv=notrunc 2>/dev/null
+                check_crc_rejection "$bad" "$((1536+28+4*(count-1)))" "$sector"
                 # Маски 4, 5 и 6. Третий корень самодостаточен при порче ранних каталогов.
                 for damage in 1 2 3; do
                     damaged="$trial.ранние-$damage"
@@ -618,10 +624,6 @@ if [[ $# == 4 ]]; then
       done
     done
     verify_log "$3" "$2"
-    if [[ $4 == --журнал ]]; then
-        echo "Завершена проверка журнала без запуска окна"
-        exit 0
-    fi
     # Остановка сразу после первого FLUSH при вытеснении. Успела лишь последняя страница.
     trial="$3/первая-выгрузка.raw"
     cp "$3/запись-34-4-1.raw.expected" "$trial"
@@ -652,6 +654,10 @@ if [[ $# == 4 ]]; then
     "$2/vz" --проверить-arm64 "$2/vz-paging-fumos-session.Image" "$trial" --запись |
         cmp <(printf 'FUMA:VZ:PSCI:OFF\n') -
     cmp "$trial" "$trial.expected"
+    if [[ $4 == --журнал ]]; then
+        echo "Завершена проверка журнала без запуска окна"
+        exit 0
+    fi
     # Две независимые VM получают одинаковое первое действие после открытия.
     for source in "$1" "$3/live.raw"; do
         if [[ $source == "$1" ]]; then name=исходный; else name=возврат; fi
