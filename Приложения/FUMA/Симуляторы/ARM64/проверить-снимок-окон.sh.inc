@@ -1,0 +1,49 @@
+(
+    here=$(dirname "$graph")
+    probe="$output/modules/debug/FUMStructuringOperatorMemoryProbe"
+    {
+        printf '['
+        cat "$here/снимок-окон.fuma"
+        printf ','
+        cat "$output/windowStep.fuma"
+        printf ']'
+    } | "$probe" исполнить --определение "$here/связать-снимок-окон.fuma" --вход текст |
+        jq -ce '."результат"."значение"|fromjson' > "$output/windowSnapshot.fuma"
+    "$llvm_bin/clang" --target=aarch64-none-elf -I "$shared/ARM64" -I "$source_dir" \
+        "${guest_args[@]}" "-DFUMA_VZ_STATE_PROGRAM=\"$output/windowSnapshot.fuma\"" \
+        -c "$source_dir/загрузка.S" -o "$output/vz-evaluator-boot.o"
+    source "$output/link.sh"
+    cp "$image" "$output/снимок-окон.Image"
+    disk="$output/window.raw"
+    expected="$output/window-expected.raw"
+    sector() {
+        /usr/bin/perl -e 'my $s=shift; die if length($s)>504; print pack("V2",length($s),0),$s,"\0"x(504-length($s))' -- "$1"
+    }
+    previous='[[-1,[]],[-1,[]]]'
+    { sector '{}'; sector "{\"windows\":$previous}"; } > "$disk"
+    truncate -s 4096 "$disk"
+    slot=2
+    while read -r measurement result; do
+        actual=$(printf '{"windows":%s,"событие":{"sample":%s}}' "$previous" "$measurement" |
+            "$probe" исполнить --определение "$output/windowSnapshot.fuma" --вход текст |
+            jq -er '."результат"."значение"')
+        [[ $actual == "{\"windows\":$result}" ]]
+        sector "{\"sample\":$measurement}" | dd of="$disk" bs=512 conv=notrunc 2>/dev/null
+        cp "$disk" "$expected"
+        sector "$actual" | dd of="$expected" bs=512 seek="$slot" conv=notrunc 2>/dev/null
+        "$output/vz" --проверить-arm64 "$output/снимок-окон.Image" "$disk" --запись |
+            cmp <(printf 'FUMA:VZ:PSCI:OFF\n') -
+        cmp "$expected" "$disk"
+        previous=$result
+        slot=$((slot+1))
+    done <<'CASES'
+[] [[-1,[]],[-1,[]]]
+[1,0] [[1,[0]],[-1,[]]]
+[2,3] [[2,[3]],[1,[0]]]
+[1,5] [[1,[0,5]],[2,[3]]]
+[3,27] [[1,[0,5]],[2,[3]]]
+[3,1] [[3,[1]],[1,[0,5]]]
+CASES
+    [[ $slot == 8 ]]
+    echo 'Apple VM: шесть холодных запусков, пропуск, ноль, отказ и вытеснение в снимках окон'
+)
