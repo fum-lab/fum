@@ -8,7 +8,8 @@ compiler="$here/../../../Приложения/FUMA/Операторы/Лингв
 recovery="$here/../обратная-связь/восстановить-публикацию.fuma"
 observer="$here/сверить-показания.fuma"
 planner="$here/выбрать-наблюдения.fuma"
-for graph in "$recovery" "$observer" "$planner"; do
+refiner="$here/уточнить-наблюдение.fuma"
+for graph in "$recovery" "$observer" "$planner" "$refiner"; do
   bash "$compiler" "$(dirname "$probe")" "$scratch/${graph##*/}" "$graph"
 done
 check() {
@@ -81,7 +82,31 @@ verify_plans() {
 }
 for ((mask=1;mask<32;mask++)); do verify_plans "$mask"; done
 # Совпадающие решения допускают одинаковые наблюдения.
+verified=("${answers[@]}")
 flags=(0 0 7); answers=(3 3 0); verify_plans 7
 answers=(3 9 0); verify_plans 7
 check "$planner" '[]' '[]'
 echo "FUMA + Swift: 33 таблицы по 27 планов и пустой вход"
+# Ветви имеют вид [основной ответ, ответ при противоположном третьем бите].
+# -1 означает, что ветвь ещё не уточняли.
+base="[[${verified[0]},-1],[${verified[1]},-1],[${verified[2]},-1],[${verified[3]},-1]]"
+fixed='[[3,-1],[2,9],[1,-1],[0,-1]]'
+check "$refiner" "[[$base,0,0,0],[1,0,1],${verified[4]}]" "[$fixed,2,2,1]"
+printf '%s\n' "$result" > "$scratch/принято.json"
+# Отдельные процессы читают опубликованный результат без повторного обучения.
+saved=$(cat "$scratch/принято.json")
+for sample in '0,0,0 3 2' '1,0,0 2 3' '1,0,1 9 3' '1,1,0 1 2' '1,1,1 0 2'; do
+  read -r bits answer cost <<< "$sample"
+  check "$refiner" "[$saved,[$bits],-1]" "[$fixed,$answer,$cost,0]"
+done
+check "$refiner" "[$saved,[1,0,1],2]" '[]'
+check "$refiner" "[$saved,[1,0,0],9]" '[]'
+check "$refiner" "[$saved,[1,0,1],9]" "[$fixed,9,3,0]"
+next='[[3,-1],[2,9],[1,9],[0,-1]]'
+check "$refiner" "[$saved,[0,1,0],9]" "[$next,1,2,1]"
+check "$refiner" "[$result,[1,0,1],-1]" "[$next,9,3,0]"
+echo 'FUMA + Swift: уточнение, повтор, отказ регрессии, второй цикл'
+check "$refiner" "[$saved,[0,0],-1]" "[$fixed,3,2,0]"
+check "$refiner" "[$saved,[7,1,1],-1]" "[$fixed,0,2,0]"
+check "$refiner" "[$saved,[0,1,0],2]" '[]'
+echo 'Проверены пропуск третьего признака и запрет расширения записи'
