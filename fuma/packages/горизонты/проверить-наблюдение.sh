@@ -1,6 +1,7 @@
 #!/bin/bash
 set -euo pipefail
 probe=${1:?}
+[[ $# == 1 || ( $# == 2 && $2 == --apple-vm ) ]] || exit 2
 here=$(cd "$(dirname "$0")" && pwd -P)
 scratch=$(mktemp -d)
 trap 'rm -rf -- "$scratch"' EXIT
@@ -191,3 +192,53 @@ done
 generate "$mask" '[1]' "$scratch/отказ"
 [[ $(cat "$scratch/отказ") == '[]' ]]
 echo 'Другой порядок: восемь состояний, четыре отказа генератора'
+if [[ ${2:-} == --apple-vm ]]; then (
+  repo=$(cd "$here/../../.." && pwd -P)
+  source_dir="$repo/Приложения/FUMA/Симуляторы/ARM64"
+  output="$scratch/guest"
+  mkdir "$output"
+  llvm_bin=${FUMA_LLVM_BIN:-/opt/homebrew/opt/llvm/bin}
+  source "$source_dir/профиль-интерпретатора.sh.inc"
+  cases="$output/наблюдения.S"
+  count=0
+  plutil -extract шаги.0.аргументы.граф json -o "$output/builder.graph" "$builder"
+  printf "%s" "[$mask,$table]" > "$output/build.input"
+  tr -d "\n" < "$generated" > "$output/build.answer"
+  emit_case() {
+    local input=$1 answer=$2
+    printf '    .quad .L%s\n    .word %d, %d, 0, %d\n    .ascii "%s%s"\n    .balign 8\n' \
+      "$name" "$size" "${#input}" "${#answer}" "$input" "$answer"
+    count=$((count+1))
+  }
+  {
+
+    printf '    .quad .Lbuilder\n    .word %d, %d, 0, %d\n    .incbin "%s/build.input"\n    .incbin "%s/build.answer"\n    .balign 8\n' "$(wc -c < "$output/builder.graph")" "$(wc -c < "$output/build.input")" "$(wc -c < "$output/build.answer")" "$output" "$output"
+    count=1
+    for name in selected alternate; do
+      definition="$generated"
+      if [[ $name == alternate ]]; then definition="$alternate"; fi
+      plutil -extract шаги.0.аргументы.граф json -o "$output/$name.graph" "$definition"
+      size=$(wc -c < "$output/$name.graph")
+      for ((i=0;i<8;i++)); do
+        cost=3
+        if [[ $name == selected && ${truth[i]} == 9 ]]; then cost=2; fi
+        emit_case "[$((i>>2)),$(((i>>1)&1)),$((i&1))]" "[${truth[i]},$cost]"
+      done
+      if [[ $name == selected ]]; then
+        emit_case '[7,0,1]' '[9,2]'
+        emit_case '[0,1]' '[9,2]'
+      fi
+    done
+
+    for name in selected alternate builder; do
+      printf '.L%s:\n    .incbin "%s/%s.graph"\n' "$name" "$output" "$name"
+    done
+  } > "$cases"
+  [[ $count == 19 ]]
+  "$llvm_bin/clang" --target=aarch64-none-elf -I "$shared/ARM64" -I "$source_dir" \
+    "${guest_args[@]}" -DFUMA_VZ_EVALUATOR_SUITE "-DFUMA_GUEST_COUNT=$count" \
+    "-DFUMA_GUEST_CASES=\"$cases\"" -c "$source_dir/загрузка.S" -o "$output/vz-evaluator-boot.o"
+  source "$output/link.sh"
+  "$output/vz" --проверить-arm64 "$image" | cmp <(printf 'FUMA:VZ:PSCI:OFF\n') -
+  echo "Apple VM: $count проверок двух синтезированных графов"
+); fi
