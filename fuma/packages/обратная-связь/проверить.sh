@@ -305,10 +305,12 @@ check_requests() {
     answer=$(step "$here/запросы-страницы.fuma") || return 1
     [[ $answer == "$1" ]] || { echo "Запросы страницы: $answer вместо $1" >&2; return 1; }
 }
-check_requests '[2,0]' <<< '{"address":8280,"rangeTrace":[]}'
-check_requests '[1,2]' <<< '{"address":4096,"rangeTrace":[{"address":4095,"event":"request"},{"address":4280,"event":"request"},{"address":4280,"event":"ready"},{"address":4280,"event":"request"},{"address":8192,"event":"request"}]}'
-jq -cn '{address:0,rangeTrace:[range(26)|{address:0,event:"request"}]}' | check_requests '[0,26]'
-jq -cn '{address:0,rangeTrace:[range(27)|{address:0,event:"request"}]}' | check_requests '[]'
+request_count=0
+while read -r answer input; do
+    check_requests "$answer" <<< "$input"
+    request_count=$((request_count+1))
+done < "$here/запросы-страницы.tsv"
+[[ $request_count == 4 ]]
 echo 'FUMA: счёт запросов страницы, повторы, готовность и предел следа'
 
 for example in "${journal_cases[@]}"; do
