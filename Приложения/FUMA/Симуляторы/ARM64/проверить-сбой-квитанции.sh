@@ -11,6 +11,18 @@ run_guest() {
 }
 for n in 8 34; do
     source_disk="$1/журнал-$n.raw.granted"
+    # Готовый ответ не разрешает затереть даже один байт выделенного слота.
+    sector=$((10+24*n+17*5))
+    for part in {0..16}; do
+        disk="$3/$n.occupied-$part.raw"
+        cp "$source_disk.before" "$disk"
+        dd if="$source_disk.ready" of="$disk" bs=512 count=1 skip=5 seek=5 conv=notrunc 2>/dev/null
+        printf X | dd of="$disk" bs=1 seek=$(((sector+part)*512+(part%2)*511)) conv=notrunc 2>/dev/null
+        cp "$disk" "$disk.expected"
+        printf FUMADR01 | dd of="$disk.expected" bs=512 seek=4 conv=notrunc 2>/dev/null
+        run_guest vz-paging-fumos-session "$2" "$disk"
+    done
+    echo "Отказ для каждой из 17 позиций занятого резерва, $n страниц"
     for mode in reference fault; do
         disk="$3/$n.$mode.raw"
         cp "$source_disk.before" "$disk"

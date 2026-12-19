@@ -276,6 +276,14 @@
     sub w20, w20, #17
     mov w23, #16
 .LsessionScanSector:
+    mov w0, w20
+    bl .LsessionReadGroup
+    b .LsessionGroupReady
+
+    // w0 — начало слота, w23 — верхняя граница. Возвращаем нижнюю
+    // границу в w23 и первое ненулевое слово либо ноль в x11.
+.LsessionReadGroup:
+    mov x17, x30
     // FUMA выбирает длину по последнему сектору ещё не проверенной области.
     cmp w23, #16
     b.hi .LsessionBadAddress
@@ -286,7 +294,7 @@
     b.hi .LsessionBadAddress
     subs w23, w23, w11
     b.lo .LsessionBadAddress
-    add w0, w20, w23
+    add w0, w0, w23
     adr x1, .LpageFirst
     lsl w13, w13, #9
     bl .LpageReadHistoryRange
@@ -302,8 +310,10 @@
     ldr x11, [x15, x10]
     cbnz x11, 2f
     b.ne 1b
+2:  ret x17
+.LsessionGroupReady:
     // Вход FUMA — сектор 0, каталог, первый слот, данные, прямой обход.
-2:  cmp w23, #0
+    cmp w23, #0
     cset w12, eq
     cmp w23, #16
     cset w13, eq
@@ -1081,23 +1091,28 @@
     b .LsessionAwaitGrant
     pageTag64 .LsessionRequestTag, FUMREQ01
 .LsessionCheckGrant:
+#if defined(FUMA_TEST_RECEIPT_FAULT) || defined(FUMA_TEST_RECEIPT_REFERENCE)
+    adr x10, .Lused
+    ldrh w25, [x10, #2]
+#endif
     mov w23, #17
 .LsessionCheckReserve:
     sub w23, w23, #1
-    add w0, w22, w23
-    adr x1, .LpageInput
-    bl .LpageReadHistorySector
-    cbnz w0, .LsessionBadAddress
-    adr x1, .LpageInput
-    mov x11, #512
-1:  subs x11, x11, #8
-    ldr x12, [x1, x11]
-    cbnz x12, .LsessionBadAddress
-    b.ne 1b
+    mov w0, w22
+    bl .LsessionReadGroup
+    cbnz x11, .LsessionBadAddress
     cbnz w23, .LsessionCheckReserve
+#if defined(FUMA_TEST_RECEIPT_FAULT) || defined(FUMA_TEST_RECEIPT_REFERENCE)
+    // От ответа среды до квитанции ожидаем каталог и две страницы данных.
+    adr x10, .Lused
+    ldrh w11, [x10, #2]
+    sub w11, w11, w25
+    cmp w11, #3
+    b.ne .LsessionBadAddress
+#endif
     // После проверки последний прочитанный сектор резерва полностью нулевой.
     // Подтверждаем полномочие до записи данных, отдельно от публикации.
-    adr x15, .LpageInput
+    adr x15, .LpageFirst
     ldr x11, .LsessionReceiptTag
     str x11, [x15]
     ldr w11, .LsessionAnchorCRC
@@ -1116,25 +1131,25 @@
 #if defined(FUMA_TEST_RECEIPT_FAULT) || defined(FUMA_TEST_RECEIPT_REFERENCE)
     // Только в испытательных образах. REFERENCE меняет эталон в памяти,
     // FAULT переносит изменение на диск и возвращает эталон к исходному виду.
-    adr x1, .LpageInput
+    adr x1, .LpageFirst
     mov w11, #1
     strb w11, [x1, #507]
 #ifdef FUMA_TEST_RECEIPT_FAULT
     ldr w0, .LsessionReceiptNext
     mov w2, #512
     bl .LpageWrite
-    adr x1, .LpageInput
+    adr x1, .LpageFirst
     strb wzr, [x1, #507]
 #endif
 #endif
     // Восстанавливаем цепочку чтения после FLUSH и сверяем квитанцию.
     ldr w0, .LsessionReceiptNext
-    // Выбор ветви завершён. Её буфер свободен, оригинал остаётся в .LpageInput.
+    // Выбор ветви завершён. Её буфер свободен, оригинал остаётся в .LpageFirst.
     adr x1, .LsessionBranchCandidate
     bl .LpageReadHistorySector
     cbnz w0, .LsessionBadAddress
     adr x0, .LsessionBranchCandidate
-    adr x1, .LpageInput
+    adr x1, .LpageFirst
     mov x10, #512
     mov x11, #0
 1:  sub x10, x10, #8
@@ -1162,7 +1177,7 @@
     adr x10, .LsessionLogReads
     ldr w11, [x10]
     // Счётчик уменьшается и при совпадении номера ответа.
-    add w11, w11, #(session_reply_limit + 2 + 17 + 3)
+    add w11, w11, #(session_reply_limit + 2 + 3)
     sub w11, w11, w19
     str w11, [x10]
     mov x23, x26

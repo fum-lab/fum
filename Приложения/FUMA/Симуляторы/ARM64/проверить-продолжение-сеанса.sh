@@ -482,7 +482,7 @@ verify_log() (
     LLVM_BIN="${llvm_bin:-${LLVM_BIN:-}}" bash "$(dirname "${BASH_SOURCE[0]}")/проверить-метки-страниц.sh"
     verify_session_tags "$2"
     local dir=$1 images=$2 graph="$root/fuma/packages/обратная-связь/место-поколения.json"
-    local capacity n base disk offset slot suffix phase previous sector data
+    local capacity n base disk offset slot suffix phase previous sector data part
     check_receipt() {
         local fields
         fields=$(perl -MCompress::Raw::Zlib=crc32 -0777 -ne '
@@ -601,8 +601,8 @@ verify_log() (
         local mode=$1 live="$disk.$1" ticket offered
         cp "$disk" "$live"
         perl -0777 -i -pe 'substr($_,36,4)=pack("V",12345); substr($_,12,4)=pack("V",5)' "$live"
-        if [[ $mode == occupied ]]; then
-            printf X | dd of="$live" bs=1 seek=$(((sector+16)*512+511)) conv=notrunc 2>/dev/null
+        if [[ $mode == occupied-* ]]; then
+            printf X | dd of="$live" bs=1 seek=$(((sector+${mode#occupied-})*512+511)) conv=notrunc 2>/dev/null
         fi
         if [[ $mode == delayed ]]; then
             # До текущего ответа виден старый номер с правильным адресом.
@@ -731,7 +731,7 @@ verify_log() (
                 live_grant denied
                 live_grant stale
                 live_grant delayed
-                live_grant occupied
+                for part in 0 7 8 15 16; do live_grant "occupied-$part"; done
                 live_grant granted
                 successive_grants
             fi
