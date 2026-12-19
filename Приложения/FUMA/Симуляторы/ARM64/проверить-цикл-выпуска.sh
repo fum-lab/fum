@@ -3589,7 +3589,8 @@ for bits in {0..7}; do
 done
 # Два результата после восстановления и состояние сектора. Ответы заданы независимо.
 check_fetch_cases() {
-    local name=$1 rule="$definition/$2.fuma" sample expected input answer n=0
+    local name=$1 rule="$definition/$2" sample expected input answer n=0
+    [[ $rule == *.json ]] || rule="$rule.fuma"
     if [[ $name == frameCapacity ]]; then
         [[ $rule == "$capacity_rule" ]] || return 1
     else
@@ -3608,6 +3609,31 @@ check_fetch_cases() {
         record_case "$name" "$output/$name.raw" "$input" "$answer"
     done
 }
+check_fetch_cases receiptSlot место-квитанции.json <<'CASES'
+[321,5,8,5,0,4294967296] 0
+[321,5,8,5,0,4294967295] 338
+[321,5,8,6,12345,12346] 339
+[321,5,8,7,12346,12347] 340
+[945,5,8,5,0,12345] 962
+[945,5,8,6,12345,12346] 963
+[945,5,8,7,12346,12347] 964
+[1,5,8,5,0,1] 0
+[322,5,8,5,0,1] 0
+[177,5,8,5,0,1] 0
+[969,5,8,5,0,1] 0
+[99,1,2,1,0,1] 116
+[60309,1,3500,3499,0,1] 63824
+[60326,1,3501,3500,0,1] 0
+[321,5,8,8,0,1] 0
+[321,5,8,4,0,1] 0
+[321,5,8,5,1,1] 0
+[321,5,8,5,-1,1] 0
+[321,5,8,5,0,1,7] 0
+[] 0
+[321,5,8,5,0] 0
+[9223372036854775807,5,8,5,0,1] 0
+[321,5,8,9223372036854775807,0,1] 0
+CASES
 check_fetch_cases frameCapacity вместимость-программы <<'CASES'
 [] 0
 [1] 0
@@ -3687,7 +3713,7 @@ check_fetch_cases fetchSlot выбрать-место-в-странице <<'CAS
 [1024,512,512] 0
 CASES
 # Сначала все записи подряд, затем тела графов.
-for name in pageLink parentLink writerRoot branchPage uniqueBranch slotPair slotBank slotRepair frameCapacity nativePage fetchResult fetchBinding fetchSlot fetchSector recipeRoot; do
+for name in receiptSlot pageLink parentLink writerRoot branchPage uniqueBranch slotPair slotBank slotRepair frameCapacity nativePage fetchResult fetchBinding fetchSlot fetchSector recipeRoot; do
     printf '.L%sGraph: .incbin "%s"\n' "$name" "$output/$name.raw" >> "$records"
 done
 printf '.LsnapshotRootGraph: .incbin "%s"\n' "$root_program" >> "$records"
