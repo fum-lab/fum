@@ -3500,6 +3500,7 @@ check_catalog_table() {
         answer="$output/$name-$mask.answer"
         printf '%d' "$mask" > "$input"
         case "$name" in
+            grantRequest) expected=$(((mask & 32) == 0 || (mask & 16) == 0 || (mask & 8) == 0 ? 0 : ((mask & 7) == 7 ? 1 : 2))) ;;
             receiptLink) expected=$(((mask & 7) == 7 && (mask & 24) == 24)) ;;
             receiptGrant) expected=$(((mask & 24) == 24 && ((mask & 7) == 2 || (mask & 7) == 3 || (mask & 7) == 4))) ;;
             pageLink) expected=$((mask != 0 && (mask & (mask-1)) == 0)) ;;
@@ -3520,6 +3521,7 @@ check_catalog_table() {
     printf '\n' >> "$table"
     cmp "$table" "$source_dir/$3.S.inc"
 }
+check_catalog_table grantRequest запросить-место-журнала запрос-места-журнала 64
 check_catalog_table receiptLink принять-звено-журнала звено-журнала 32
 check_catalog_table receiptGrant принять-расширение-журнала расширение-журнала 32
 check_catalog_table pageLink принять-ссылку-страницы ссылка-страницы
@@ -3717,7 +3719,7 @@ check_fetch_cases fetchSlot выбрать-место-в-странице <<'CAS
 [1024,512,512] 0
 CASES
 # Сначала все записи подряд, затем тела графов.
-for name in receiptSlot receiptGrant receiptLink pageLink parentLink writerRoot branchPage uniqueBranch slotPair slotBank slotRepair frameCapacity nativePage fetchResult fetchBinding fetchSlot fetchSector recipeRoot; do
+for name in receiptSlot grantRequest receiptGrant receiptLink pageLink parentLink writerRoot branchPage uniqueBranch slotPair slotBank slotRepair frameCapacity nativePage fetchResult fetchBinding fetchSlot fetchSector recipeRoot; do
     printf '.L%sGraph: .incbin "%s"\n' "$name" "$output/$name.raw" >> "$records"
 done
 printf '.LsnapshotRootGraph: .incbin "%s"\n' "$root_program" >> "$records"

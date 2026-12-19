@@ -443,6 +443,11 @@
 .LsessionReadPublication:
     mov w23, #16
     b .LsessionScanSector
+.LsessionGrantRequest:
+#include "запрос-места-журнала.S.inc"
+.if (. - .LsessionGrantRequest) != 64
+.error "Нужны все сочетания шести признаков запроса места"
+.endif
 .LsessionReceiptLink:
 #include "звено-журнала.S.inc"
 .if (. - .LsessionReceiptLink) != 32
@@ -936,23 +941,38 @@
     b .LsessionReject
 4:
     // При полном журнале среда может выдать ещё одну запись в резерве диска.
-    ldr w11, [x10, #44]
-    cmp w11, #6
-    b.ne .LsessionGrantDone
+    // Старшие биты — команда, версия и заполнение. Младшие — ресурсы и номер.
+    ldr w11, .LsessionCapacity
+    cmp w11, #3800
+    cset w12, lo
+    ldr w13, [x10, #36]
+    ldr w11, .LsessionTicket
+    cmp w13, w11
+    cset w11, hi
+    orr w12, w12, w11, lsl #1
+    ldr w11, .LsessionReceiptNext
+    cmp w11, #0
+    cset w11, ne
+    orr w12, w12, w11, lsl #2
+    ldr w11, .LsessionLogNext
+    cmp w11, #0
+    cset w11, eq
+    orr w12, w12, w11, lsl #3
     ldr w11, [x18]
     cmp w11, #3
-    b.lo .LsessionGrantDone
-    ldr w11, .LsessionLogNext
-    cbnz w11, .LsessionGrantDone
-    ldr w11, .LsessionReceiptNext
-    cbz w11, .LsessionBadAddress
-    ldr w20, [x10, #36]
-    ldr w11, .LsessionTicket
-    cmp w20, w11
-    b.ls .LsessionBadAddress
+    cset w11, hs
+    orr w12, w12, w11, lsl #4
+    ldr w11, [x10, #44]
+    cmp w11, #6
+    cset w11, eq
+    orr w12, w12, w11, lsl #5
+    adr x11, .LsessionGrantRequest
+    ldrb w12, [x11, w12, uxtw]
+    cbz w12, .LsessionGrantDone
+    cmp w12, #1
+    b.ne .LsessionBadAddress
+    mov w20, w13
     ldr w22, .LsessionCapacity
-    cmp w22, #3800
-    b.hs .LsessionBadAddress
     mov x26, x23
     adr x1, .LpageInput
     ldr x11, .LsessionRequestTag
