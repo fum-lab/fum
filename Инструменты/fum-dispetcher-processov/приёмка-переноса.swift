@@ -1,24 +1,50 @@
 import Foundation
 
+#if !canImport(CryptoKit) || FUM_EXTERNAL_SHA256
+extension ИсторияДиспетчера {
+    static func сумма(_ данные: Data) throws -> String {
+        guard let путь = ProcessInfo.processInfo.environment["FUM_SHA256SUM"] else {
+            throw Отказ.недопустимыйФайл
+        }
+        let процесс = Process()
+        процесс.executableURL = URL(fileURLWithPath: путь)
+        процесс.arguments = ["-b"]
+        let вход = Pipe(), выход = Pipe()
+        процесс.standardInput = вход
+        процесс.standardOutput = выход
+        try процесс.run()
+        do {
+            try вход.fileHandleForWriting.write(contentsOf: данные)
+            try вход.fileHandleForWriting.close()
+        } catch {
+            try? вход.fileHandleForWriting.close()
+            процесс.waitUntilExit()
+            throw error
+        }
+        let ответ = try выход.fileHandleForReading.readToEnd() ?? Data()
+        процесс.waitUntilExit()
+        let значение = String(decoding: ответ, as: UTF8.self).prefix(while: { !$0.isWhitespace })
+        guard процесс.terminationStatus == 0, значение.count == 64,
+              значение.allSatisfy({ "0123456789abcdef".contains($0) })
+        else { throw Отказ.недопустимыйФайл }
+        return String(значение)
+    }
+}
+#endif
+
 // Тестовый транспорт передаёт снимки между процессами через отдельный Git.
 @main
 struct Перенос {
-    // Переносимый тестовый журнал без платформенного слоя хранения.
-    struct Вызов: Codable {
-        let поколение: UInt64
-        let вызов: СистемныйВызов
-    }
-
     static func main() throws {
         let args = CommandLine.arguments
-        var модель = Планировщик(политика: .очередь)
+        let начало = Планировщик(политика: .очередь)
+        var перенос = try ИсторияДиспетчера(начало: начало, переходы: Data())
+        var модель: Планировщик { перенос.снимок }
         let журнал = URL(fileURLWithPath: "calls.jsonl")
         var история = Data()
         func шаг(_ вызов: СистемныйВызов) throws {
-            let запись = Вызов(поколение: модель.поколение, вызов: вызов)
-            модель = try модель.применить(вызов, поколение: запись.поколение)
-            история.append(try JSONEncoder().encode(запись))
-            история.append(10)
+            let поколение = модель.поколение
+            история.append(try перенос.добавить(вызов, поколение: поколение))
         }
         func блок(_ имя: String, _ диалог: Bool) -> БлокУправленияПроцессом {
             .init(схема: 1, номерПроцесса: имя, ревизия: 1,
@@ -45,11 +71,7 @@ struct Перенос {
             do {
                 let снимок = try JSONDecoder().decode(Планировщик.self, from: Data(contentsOf: файл))
                 история = try Data(contentsOf: журнал)
-                guard история.last == 10 else { throw Отказ.некорректныйСнимок }
-                for строка in история.dropLast().split(separator: 10, omittingEmptySubsequences: false) {
-                    let запись = try JSONDecoder().decode(Вызов.self, from: Data(строка))
-                    модель = try модель.воспроизвести(запись.вызов, поколение: запись.поколение)
-                }
+                перенос = try ИсторияДиспетчера(начало: начало, переходы: история)
                 guard модель == снимок else { throw Отказ.некорректныйСнимок }
             } catch {
                 print("FUM REPLAY MISMATCH")

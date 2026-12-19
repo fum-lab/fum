@@ -1,9 +1,14 @@
+#if canImport(CryptoKit) && !FUM_EXTERNAL_SHA256
 import CryptoKit
+#endif
+#if !FUM_TRANSFER
 import Darwin
+#endif
 import Foundation
 
 /// Начальный снимок и упорядоченные вызовы. Повтор меняет только модель диспетчера.
 package struct ИсторияДиспетчера {
+    static let пределБайтов = 4 * 1024 * 1024
     private struct Переход: Codable {
         let поколение: UInt64
         let предыдущий: String
@@ -20,9 +25,11 @@ package struct ИсторияДиспетчера {
         return try кодировщик.encode(значение)
     }
 
-    private static func сумма(_ данные: Data) -> String {
+#if canImport(CryptoKit) && !FUM_EXTERNAL_SHA256
+    private static func сумма(_ данные: Data) throws -> String {
         SHA256.hash(data: данные).map { String(format: "%02x", $0) }.joined()
     }
+#endif
 
     private static func проверитьПубликацию(_ данные: Data) throws {
         let текст = String(decoding: данные, as: UTF8.self)
@@ -37,7 +44,7 @@ package struct ИсторияДиспетчера {
         let исходные = try Self.код(начало)
         try Self.проверитьПубликацию(исходные)
         снимок = начало
-        хвост = Self.сумма(исходные)
+        хвост = try Self.сумма(исходные)
         guard !переходы.isEmpty else { return }
         guard переходы.last == 10 else { throw Отказ.некорректныйСнимок }
         try Self.проверитьПубликацию(переходы)
@@ -49,7 +56,7 @@ package struct ИсторияДиспетчера {
             }
             снимок = try снимок.воспроизвести(запись.вызов, поколение: запись.поколение)
             ожидаемая = запись.результат
-            хвост = Self.сумма(строка)
+            хвост = try Self.сумма(строка)
         }
         try снимок.проверитьСнимок()
         guard try Self.сумма(Self.код(снимок)) == ожидаемая else { throw Отказ.некорректныйСнимок }
@@ -59,15 +66,16 @@ package struct ИсторияДиспетчера {
         let итог = try снимок.применить(вызов, поколение: поколение)
         try итог.проверитьСнимок()
         let байты = try Self.код(итог)
-        guard байты.count <= ХранилищеСнимка.пределБайтов else { throw Отказ.превышенПредел }
+        guard байты.count <= Self.пределБайтов else { throw Отказ.превышенПредел }
         let запись = try Self.код(Переход(поколение: поколение, предыдущий: хвост,
                                          вызов: вызов, результат: Self.сумма(байты)))
         try Self.проверитьПубликацию(запись)
-        хвост = Self.сумма(запись)
+        хвост = try Self.сумма(запись)
         снимок = итог
         return запись + Data([10])
     }
 
+#if !FUM_TRANSFER
     // Foundation на macOS может сокращать физический префикс /private/var до /var.
     private static func точныйПуть(_ адрес: URL, _ путь: String) -> Bool {
         if адрес.resolvingSymlinksInPath().path == путь { return true }
@@ -130,7 +138,7 @@ package struct ИсторияДиспетчера {
                 try сверитьТребования(прочитать(путьРеестраТребований), карточки: карточки,
                                       покрытие: покрытыеТребования(история.снимок.процессы))
             }
-            guard записи.count + переход.count <= ХранилищеСнимка.пределБайтов else {
+            guard записи.count + переход.count <= Self.пределБайтов else {
                 throw Отказ.превышенПредел
             }
             try журнал.write(contentsOf: переход)
@@ -138,4 +146,5 @@ package struct ИсторияДиспетчера {
         }
         return история.снимок
     }
+#endif
 }

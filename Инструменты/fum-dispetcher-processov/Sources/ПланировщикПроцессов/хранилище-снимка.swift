@@ -2,7 +2,7 @@ import Darwin
 import Foundation
 
 package struct ХранилищеСнимка {
-    package static let пределБайтов = 4 * 1024 * 1024
+    package static let пределБайтов = ИсторияДиспетчера.пределБайтов
     private let путь: String
 
     package init(путь: String) throws {

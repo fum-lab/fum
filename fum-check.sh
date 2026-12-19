@@ -40,12 +40,25 @@ tmp=$(mktemp -d)
 cd -P "$tmp"
 echo "FUM scratch=$PWD"
 n=0
-for name in блок-управления-процессом назначение планировщик покрытие-требований процедура решения-диалога шаг-FUMA; do
+for name in блок-управления-процессом назначение история планировщик покрытие-требований процедура решения-диалога шаг-FUMA; do
   n=$((n+1))
   git -C "$root" show "$oid:$dir/Sources/ПланировщикПроцессов/$name.swift" > "core$n.swift"
 done
 git -C "$root" show "$oid:$dir/приёмка-переноса.swift" > probe.swift
-swiftc -swift-version 6 -strict-concurrency=complete -warnings-as-errors -package-name FUM -parse-as-library ./*.swift -o probe.exe
+flags=(-D FUM_TRANSFER)
+if [[ $(uname -s) != Darwin || ${FUM_EXTERNAL_SHA256:-0} == 1 ]]; then
+  FUM_SHA256SUM=$(type -P sha256sum) || { echo "sha256sum required" >&2; exit 2; }
+  if command -v cygpath >/dev/null; then FUM_SHA256SUM=$(cygpath -aw "$FUM_SHA256SUM"); fi
+  export FUM_SHA256SUM
+  flags+=(-D FUM_EXTERNAL_SHA256)
+fi
+compile_probe() {
+  swiftc "$@" -swift-version 6 -strict-concurrency=complete -warnings-as-errors -package-name FUM -parse-as-library ./*.swift
+}
+compile_probe "${flags[@]}" -o probe.exe
+if [[ $(uname -s) == Darwin && ${FUM_EXTERNAL_SHA256:-0} == 1 ]]; then
+  compile_probe -D FUM_TRANSFER -o native.exe
+fi
 export GIT_CONFIG_GLOBAL="$PWD/empty.config" GIT_CONFIG_NOSYSTEM=1
 : > "$GIT_CONFIG_GLOBAL"
 git -C "$PWD" init -q --object-format=sha1 example
@@ -112,6 +125,8 @@ reject_replay ../prefix
 sed 's/Возврат подтверждён/Другой результат/g' calls.jsonl > ../changed
 test "$(wc -l < ../changed)" -eq 9
 reject_replay ../changed
+sed '1s/^{/{"extra":1,/' calls.jsonl > ../extra
+reject_replay ../extra
 reject_answer() {
   local code=0
   ../probe.exe verify "$original" "$1" "$2" > ../refusal || code=$?
@@ -122,6 +137,10 @@ reject_answer() {
 reject_answer "$(git -C "$PWD" rev-parse HEAD)" "$blob"
 reject_answer "$parent" "$(git -C "$PWD" rev-parse HEAD^:state.json)"
 ../probe.exe verify "$original" "$parent" "$blob"
+if [[ -x ../native.exe ]]; then
+  ../native.exe verify "$original" "$parent" "$blob"
+  echo "FUM CROSSCHECK sha256sum=CryptoKit"
+fi
 test -z "$(git -C "$PWD" status --porcelain)"
 if [[ $route == executor ]]; then
   test "$(git -C "$root" rev-parse HEAD)" = "$oid"
@@ -129,4 +148,4 @@ if [[ $route == executor ]]; then
   test "$(git -C "$root" remote get-url --all origin)" = "$origin"
   echo "FUM EXECUTOR unchanged=verified"
 fi
-echo "FUM CORE PASS source=$oid clones=2 generation=9 duplicate=rejected uuid=matched answer=matched replay=9"
+echo "FUM CORE PASS source=$oid clones=2 generation=9 duplicate=rejected uuid=matched answer=matched replay=9 chain=verified"
