@@ -67,7 +67,16 @@ publish_decision() (
     local target
     for target in "$disk" "$disk.expected"; do
         [[ $(wc -c < "$target") -eq 29696 ]] || exit 1
-        dd if="$4" of="$target" bs=4096 seek=8 conv=notrunc 2>/dev/null || exit 1
+        if [[ $5 == "$7" ]]; then
+            dd if="$4" of="$target" bs=4096 seek=8 conv=notrunc 2>/dev/null || exit 1
+        else
+            local bytes
+            bytes=$(stat -f %z "$6") || exit 1
+            (( bytes > 0 && bytes % 4096 == 0 && bytes/4096 < 100000000 )) || exit 1
+            printf "FUMIMG02%08d" "$((bytes/4096))" | dd of="$target" bs=512 seek=58 conv=notrunc 2>/dev/null || exit 1
+            dd if="$6" of="$target" bs=4096 seek=8 conv=notrunc 2>/dev/null || exit 1
+            cat "$4" >> "$target" || exit 1
+        fi
     done
     boot_decision() {
         "$images/vz" --проверить-arm64 "$images/vz-paging-fumos-session.Image" "$1" --запись |
@@ -90,7 +99,7 @@ publish_decision() (
         boot_decision "$trial.cold" || exit 1
         cmp "$trial.cold" "$trial.previous" || exit 1
         dd if="$trial.cold" of="$trial.restored" bs=512 skip=8 count=8 2>/dev/null || exit 1
-        replay_session_disk "$trial.cold" "$5" || exit 1
+        replay_session_disk "$trial.cold" "$7" || exit 1
         cp "$trial.cold" "$trial.retry" || exit 1
         dd if="$disk" of="$trial.retry" bs=1 skip=32 seek=32 count=8 conv=notrunc 2>/dev/null || exit 1
         dd if="$page" of="$trial.retry" bs=512 seek=8 conv=notrunc 2>/dev/null || exit 1
@@ -150,7 +159,7 @@ session_choice() {
             result=$(guest_answer "$work/first" "$5" linked "$work/second" "[$state,0,$a,$b]") || return 1
             case "$result" in 21|31) agreed=${result:0:1} ;; *) return 1 ;; esac
             seal_session "$work/single" "$image" "" "$work/sealed" || return 1
-            publish_decision "$work/sealed" "$dir/decision.disk" "$dir/prior.page" "$image" "${trusted%% *}" || return 1
+            publish_decision "$work/sealed" "$dir/decision.disk" "$dir/prior.page" "$image" "${trusted%% *}" "$previous" "${old_hash%% *}" || return 1
         else
             agreed=$(check_graph "$4" "$5" "$3" "") || return 1
         fi
@@ -163,10 +172,16 @@ session_choice() {
     session_decision "$rule" "[$state,$a,$b]" "$3" "${4:-}"
 }
 check_session_switch() {
-    local trusted selected
+    local trusted selected previous old_hash
     source "$root/Приложения/FUMA/Симуляторы/ARM64/исполнить-решение-сеанса.sh.inc" || return 1
     selected=$(session_image) || return 1
-    if [[ -n $selected ]]; then trusted=$(shasum -a 256 < "$selected") || return 1; fi
+    if [[ -n $selected ]]; then
+        trusted=$(shasum -a 256 < "$selected") || return 1
+        previous=${FUMA_SESSION_PRIOR_EVALUATOR:-${selected%/*}/решение-диска.Image}
+        if [[ ! -e $previous && ! -L $previous && -z ${FUMA_SESSION_PRIOR_EVALUATOR+x} ]]; then previous=$selected; fi
+        [[ -s $previous && -f $previous ]] || return 1
+        old_hash=$(shasum -a 256 < "$previous") || return 1
+    fi
     local old=$1 fresh=$2 images=$3 dir="$1.switch" pid_a pid_b rc_a=0 rc_b=0
     local winner expected entry answer choice alternative="$scratch/запись-34-3-4.raw.cold"
     mkdir "$dir"
@@ -179,7 +194,11 @@ check_session_switch() {
         if [[ $winner == a ]]; then cp "$fresh" "$dir/a.raw"; else cp "$alternative" "$dir/b.raw"; fi
         session_ticket "$old" "$dir" "$winner" > "$dir/$winner.ticket"
     done
-    session_choice "$old" "$dir" 1 "$dir/prior.page" >/dev/null
+    if [[ -n $selected ]]; then
+        FUMA_SESSION_EVALUATOR="$previous" session_choice "$old" "$dir" 1 "$dir/prior.page" >/dev/null || return 1
+    else
+        session_choice "$old" "$dir" 1 >/dev/null || return 1
+    fi
     # Одинаковое основание, но разные восстановленные страницы.
     cmp <(dd if="$dir/a.raw" bs=512 skip=1 count=1 2>/dev/null) <(dd if="$dir/b.raw" bs=512 skip=1 count=1 2>/dev/null)
     if cmp -s <(dd if="$dir/a.raw" bs=512 skip=16 count=8 2>/dev/null) <(dd if="$dir/b.raw" bs=512 skip=16 count=8 2>/dev/null); then echo "Страницы писателей совпали" >&2; return 1; fi
@@ -235,6 +254,9 @@ check_session_switch() {
             cmp "$dir/decision.expected" "$dir/decision.cold" || exit 1
             unset image
             replay_session_disk "$dir/decision.cold" "${trusted%% *}" || exit 1
+            if [[ $trusted != "$old_hash" ]]; then
+                if replay_session_disk "$dir/decision.cold" "${old_hash%% *}"; then exit 1; fi
+            fi
             cp "$dir/decision.cold" "$dir/short.disk" || exit 1
             truncate -s 32769 "$dir/short.disk" || exit 1
             if replay_session_disk "$dir/short.disk" "${trusted%% *}"; then exit 1; fi

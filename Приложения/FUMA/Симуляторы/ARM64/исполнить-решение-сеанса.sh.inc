@@ -124,12 +124,23 @@ replay_page() (
     hash=$(shasum -a 256 < "$page") || exit 1
     replay_session "$page" "${hash%% *} $key" "$2"
 )
-# Отдельный формат опыта с двумя поколениями и одним интерпретатором.
+# Отдельный формат опыта с двумя поколениями и одним или двумя интерпретаторами.
 replay_session_disk() (
     local key=$2 extracted actual
     [[ $key =~ ^[0-9a-f]{64}$ ]] || exit 1
     extracted=$(mktemp -d "$work/extracted.XXXXXXXX") || exit 1
-    dd if="$1" of="$extracted/$key.Image" bs=4096 skip=8 2>/dev/null || exit 1
+    local boundary total
+    total=$(stat -f %z "$1") || exit 1
+    boundary=$(/usr/bin/perl -e 'seek(STDIN,58*512,0) or die; read(STDIN,my $h,16)==16 or die;
+        if ($h eq "\0"x16) { print 0 } elsif ($h =~ /^FUMIMG02([0-9]{8})$/ && $1>0) {print 0+$1} else {die}' < "$1") || exit 1
+    (( total > (8+boundary)*4096 )) || exit 1
+    if (( boundary )); then
+        dd if="$1" of="$extracted/$key.Image" bs=4096 skip=8 count="$boundary" 2>/dev/null || exit 1
+        actual=$(shasum -a 256 < "$extracted/$key.Image") || exit 1
+    fi
+    if (( !boundary )) || [[ ${actual%% *} != "$key" ]]; then
+        dd if="$1" of="$extracted/$key.Image" bs=4096 skip=$((8+boundary)) 2>/dev/null || exit 1
+    fi
     actual=$(shasum -a 256 < "$extracted/$key.Image") || exit 1
     [[ ${actual%% *} == "$key" ]] || exit 1
     dd if="$1" of="$extracted/page" bs=512 skip=8 count=8 2>/dev/null || exit 1
