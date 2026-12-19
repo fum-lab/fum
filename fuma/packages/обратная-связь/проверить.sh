@@ -19,6 +19,7 @@ if [[ -n $scratch ]]; then
     current="$scratch/основание/продолжить-журнал.json"
     compile_graph "$here/запросы-страницы.fuma"
     compile_graph "$here/окно-запросов.fuma"
+    compile_graph "$here/чтение-общей-страницы.fuma"
     compile_graph "$here/бюджет-окон.fuma"
     for graph in "$here/доступность-адреса.json" "$here/проверить-причину.json" "$here/найти-операцию.json" "$here/исход-публикации.json" "$here/самовложение.json" "$here/делегировать.json" "$here/принять-событие.json" "$develop" "$here/../текстовый-буфер/границы-правки.json" "$current" "$here/активация.json" "$order" "$navigation"; do
         compile_graph "$graph"
@@ -189,6 +190,30 @@ done <<'STATUS'
 [8,7,1,0,0,0] 1
 [7,7,1,0,0,0] 1
 STATUS
+# Две выдачи квот на одну опубликованную страницу. Физический кадр уже учтён у владельца.
+shared_page() {
+    local program="$here/чтение-общей-страницы.fuma" entry expected answer pool grant i
+    while IFS=$'\t' read -r entry expected; do
+        answer=$(step "$program" <<< "$entry")
+        [[ $answer == "$expected" ]] || return 1
+    done < "$here/чтение-общей-страницы.tsv"
+    pool='[[1],0,7,[2,0,0,2]]'
+    for i in 1 2; do
+        grant=$(delegate "$pool" "[[1],$((i-1)),1,[1,0,0,1]]")
+        pool=$(jq -ce '.[0]' <<< "$grant")
+        [[ $pool == "[[1],$i,7,[$((2-i)),0,0,$((2-i))]]" ]] || return 1
+        answer=$(step "$program" <<< "[[[1],17,1,$i],$grant,[[1,$i],17,1]]")
+        [[ $answer == '[17,1,0]' ]] || return 1
+        answer=$(step "$program" <<< "[[[1],17,1,$i],$grant,[[1,$i],17,2]]")
+        [[ $answer == '[]' ]] || return 1
+        answer=$(step "$program" <<< "[[[1],17,1,$((3-i))],$grant,[[1,$i],17,1]]")
+        [[ $answer == '[]' ]] || return 1
+    done
+    grant=$(delegate "$pool" '[[1],2,1,[1,0,0,1]]')
+    [[ $grant == "[$pool,null]" ]] || return 1
+    echo 'FUMA: два читателя одной страницы, запись и чужая выдача отклонены'
+}
+shared_page
 root_state='[[1],0,7,[100,80,4,500]]'
 request='[[1],0,3,[60,40,2,300]]'
 first=$(delegate "$root_state" "$request")
