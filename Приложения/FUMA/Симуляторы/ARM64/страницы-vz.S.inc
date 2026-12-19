@@ -2246,13 +2246,18 @@
     mov x22, x13
     adr x13, .LsessionSlots
     ldr x13, [x13, x22, lsl #3]
-#ifdef FUMA_TEST_FRAME_MISSING
+#if defined(FUMA_TEST_FRAME_MISSING) || defined(FUMA_TEST_FRAME_AFTER_FLUSH)
+#ifdef FUMA_TEST_FRAME_AFTER_FLUSH
+    ldr w11, .LsessionSpills
+    cbz w11, .LsessionKeepMapping
+#endif
     // Только испытательный образ. Владелец остался, отображение утрачено.
     str xzr, [x13]
     dsb ishst
     tlbi vmalle1is
     dsb ish
     isb
+.LsessionKeepMapping:
 #endif
     ldr x15, [x13]
     sessionFrameWrite x15, 1, .LsessionUnmap
