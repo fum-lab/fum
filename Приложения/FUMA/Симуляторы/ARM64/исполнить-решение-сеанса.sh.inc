@@ -152,6 +152,7 @@ pack_session_selector() (
 )
 # Отдельный формат опыта с двумя поколениями и одним или двумя интерпретаторами.
 replay_session_disk() (
+    set -o pipefail
     local pin=legacy boot_pin=
     if [[ $1 == --selector-pin ]]; then
         pin=${2%%:*}
@@ -186,21 +187,20 @@ replay_session_disk() (
     read -r boundary boot_pages <<< "$layout" || exit 1
     start=$((8+boot_pages))
     (( total > (start+boundary)*4096 )) || exit 1
-    local image="$extracted/2" boot=0 first=0 second=0 choice
-    dd if="$1" of="$image" bs=4096 skip=$((start+boundary)) 2>/dev/null || exit 1
-    actual=$(shasum -a 256 < "$image") || exit 1
-    for allowed in "${@:2}"; do
-        if [[ $allowed == "${actual%% *}" ]]; then boot=1; fi
-    done
-    if [[ ${actual%% *} == "$key" ]]; then second=1; fi
+    local image first=0 second=0 choice current
+    read_candidate() {
+        if [[ $2 == 1 ]]; then
+            (( boundary )) || return 1
+            dd if="$1" bs=4096 skip="$start" count="$boundary" 2>/dev/null
+        else
+            dd if="$1" bs=4096 skip=$((start+boundary)) 2>/dev/null
+        fi
+    }
+    current=$(read_candidate "$1" 2 | shasum -a 256) || exit 1
+    if [[ ${current%% *} == "$key" ]]; then second=1; fi
     if (( boundary )); then
-        dd if="$1" of="$extracted/1" bs=4096 skip="$start" count="$boundary" 2>/dev/null || exit 1
-        actual=$(shasum -a 256 < "$extracted/1") || exit 1
+        actual=$(read_candidate "$1" 1 | shasum -a 256) || exit 1
         if [[ ${actual%% *} == "$key" ]]; then first=1; fi
-    fi
-    if (( !boot )); then
-        (( first )) || exit 1
-        image="$extracted/1"
     fi
     # Правило читается до запуска гостя.
     dd if="$1" of="$extracted/block" bs=512 skip=59 count=2 2>/dev/null || exit 1
@@ -226,13 +226,28 @@ replay_session_disk() (
         rm -- "$image" || exit 1
     else
         [[ -z $boot_pin ]] || exit 1
+        # В старой раскладке правило исполняет один из самих интерпретаторов.
+        local candidate=1
+        for allowed in "${@:2}"; do
+            if [[ $allowed == "${current%% *}" ]]; then candidate=2; fi
+        done
+        (( candidate == 2 || first )) || exit 1
+        image="$extracted/$candidate"
+        read_candidate "$1" "$candidate" > "$image" || exit 1
+        actual=$(shasum -a 256 < "$image") || exit 1
+        if (( candidate == 2 )); then [[ $actual == "$current" ]] || exit 1
+        else [[ ${actual%% *} == "$key" ]] || exit 1; fi
         /usr/bin/perl -e 'read(STDIN,my $b,1024)==1024 or die;
             $b =~ /\AFUMSEL01([0-9]{4})/ or die;
             my $n=0+$1; $n>0 && $n<=1009 && substr($b,12+$n) eq "\0"x(1012-$n) or die;
             print substr($b,12,$n)' < "$extracted/block" > "$extracted/select" || exit 1
         choice=$(guest_answer "$extracted/select" "[$matched,$first,$second]" select) || exit 1
     fi
+    printf '[%s,%s,%s]\t%s\n' "$matched" "$first" "$second" "$choice" > "$extracted/selection.tsv" || exit 1
     [[ $choice == 1 || $choice == 2 ]] || exit 1
+    if [[ ! -f $extracted/$choice ]]; then
+        read_candidate "$1" "$choice" > "$extracted/$choice" || exit 1
+    fi
     mv "$extracted/$choice" "$extracted/$key.Image" || exit 1
     replay_page "$extracted/page" "$extracted"
 )

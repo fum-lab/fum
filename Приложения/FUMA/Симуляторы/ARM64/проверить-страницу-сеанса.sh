@@ -332,6 +332,18 @@ check_session_switch() {
             if [[ $trusted != "$old_hash" ]]; then
                 if replay_session_disk --selector-pin "$selector_pin" "$dir/decision.cold" "${old_hash%% *}"; then exit 1; fi
             fi
+            if [[ -n $boot_profile ]]; then
+                (
+                    work=$(mktemp -d "$dir/missing.XXXXXXXX") || exit 1
+                    cp "$dir/decision.cold" "$work/disk" || exit 1
+                    printf x >> "$work/disk" || exit 1
+                    if replay_archived_session "" "$receipt" "$work/disk"; then exit 1; fi
+                    [[ -f $work/select.time && ! -e $work/replay.time ]] || { echo "Ожидался отказ графа FUMA до повтора" >&2; exit 1; }
+                    [[ $(grep -c "^real " "$work/select.time") == 1 ]] || exit 1
+                    cmp <(printf '[1,0,0]\t0\n') "$work"/extracted.*/selection.tsv || exit 1
+                    for candidate in "$work"/extracted.*/{1,2,*.Image}; do [[ ! -e $candidate ]] || exit 1; done
+                ) || exit 1
+            fi
             cp "$dir/decision.cold" "$dir/short.disk" || exit 1
             truncate -s 32769 "$dir/short.disk" || exit 1
             if replay_session_disk --selector-pin "$selector_pin" "$dir/short.disk" "${trusted%% *}"; then exit 1; fi
