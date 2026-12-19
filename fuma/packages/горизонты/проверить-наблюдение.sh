@@ -79,6 +79,7 @@ verify_plans() {
   done
   local IFS=,
   input="[${rows[*]}]"
+  search_input=$input
   expected="[${results[*]}]"
   check "$planner" "$input" "$expected"
 }
@@ -241,4 +242,46 @@ if [[ ${2:-} == --apple-vm ]]; then (
   source "$output/link.sh"
   "$output/vz" --проверить-arm64 "$image" | cmp <(printf 'FUMA:VZ:PSCI:OFF\n') -
   echo "Apple VM: $count проверок двух синтезированных графов"
+  # Второй образ получает только программы поиска и синтеза, таблицы и запросы.
+  parent="$output"
+  output="$parent/chain"
+  mkdir "$output"
+  sed 's|"$shared/ВычислительГостя.swift"|& "$source_dir/ПроверкаСинтезаГостя.swift"|' "$parent/core.sh" > "$output/core.sh"
+  source "$output/core.sh"
+  plutil -extract шаги.0.аргументы.граф json -o "$output/search.graph" "$planner"
+  cases="$output/цикл.S"
+  count=0
+  for ((part=0;part<9;part++)); do
+    printf '{"порция":%d,"примеры":%s}' "$part" "$search_input"
+  done > "$output/parts"
+  parts_size=$(wc -c < "$output/parts")
+  search_size=$(wc -c < "$output/search.graph")
+  builder_size=$(wc -c < "$parent/builder.graph")
+  [[ $builder_size -gt 0 && $builder_size -lt 65536 ]]
+  chain_case() {
+    local request=$1 answer=$2 values=$3
+    local length=$((6+builder_size+parts_size+${#values}+${#request}))
+    printf '    .quad .Lsearch\n    .word %d, %d, 0, %d\n' "$search_size" "$length" "${#answer}"
+    printf '    .short %d,%d,%d\n    .incbin "%s/builder.graph"\n' "$builder_size" "$parts_size" "${#values}" "$parent"
+    printf '    .incbin "%s/parts"\n    .ascii "%s%s%s"\n    .balign 8\n' "$output" "$values" "$request" "$answer"
+    count=$((count+1))
+  }
+  {
+    for ((i=0;i<8;i++)); do
+      cost=3; if ((truth[i]==9)); then cost=2; fi
+      chain_case "[$((i>>2)),$(((i>>1)&1)),$((i&1))]" "[${truth[i]},$cost]" "$table"
+    done
+    chain_case '[7,0,1]' '[9,2]' "$table"
+    chain_case '[0,1]' '[9,2]' "$table"
+    chain_case '[1,1,1]' '[42,3]' '[3,9,9,9,2,9,1,42]'
+    printf '.Lsearch:\n    .incbin "%s/search.graph"\n' "$output"
+  } > "$cases"
+  [[ $count == 11 ]]
+  "$llvm_bin/clang" --target=aarch64-none-elf -I "$shared/ARM64" -I "$source_dir" \
+    "${guest_args[@]}" -Dfuma_guest_evaluate=fuma_guest_synthesis_test \
+    -DFUMA_VZ_EVALUATOR_SUITE "-DFUMA_GUEST_COUNT=$count" \
+    "-DFUMA_GUEST_CASES=\"$cases\"" -c "$source_dir/загрузка.S" -o "$output/vz-evaluator-boot.o"
+  source "$parent/link.sh"
+  "$parent/vz" --проверить-arm64 "$image" | cmp <(printf 'FUMA:VZ:PSCI:OFF\n') -
+  echo "Apple VM: $count гостевых циклов поиска, синтеза и исполнения"
 ); fi
