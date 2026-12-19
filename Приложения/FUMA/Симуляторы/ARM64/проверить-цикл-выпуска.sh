@@ -65,6 +65,14 @@ bank_rule="$repo/fuma/packages/обратная-связь/секторы-бан
 compile_graph journal-bank "$bank_rule.fuma"
 cut -f1 "$bank_rule.tsv" | "$output/journal-bank/граф" "$bank_rule.fuma" графы > "$output/journal-bank/values"
 cut -f2 "$bank_rule.tsv" | cmp - "$output/journal-bank/values"
+header_rule="$repo/fuma/packages/обратная-связь/заголовок-банка-журнала"
+compile_graph journal-header "$header_rule.fuma"
+cut -f1 "$header_rule.tsv" | "$output/journal-header/граф" "$header_rule.fuma" графы > "$output/journal-header/values"
+cut -f2 "$header_rule.tsv" | cmp - "$output/journal-header/values"
+for invalid in '[134217727,0]' '[68719476736,0]' '[134217728,-1]' '[134217728,4294967296]' '[134217728]' '[134217728,0,0]'; do
+    if printf '%s\n' "$invalid" | "$output/journal-header/граф" "$header_rule.fuma" графы >/dev/null 2>&1; then exit 1; fi
+    if "$output/modules/debug/FUMStructuringOperatorMemoryProbe" исполнить --определение "$header_rule.fuma" --вход текст <<< "$invalid" >/dev/null 2>&1; then exit 1; fi
+done
 for bad in '[134217727,1,134217729]' '[134217728,0,134217729]' '[134217728,35,134217769]' '[134217728,1,68719476737]' '[134217728,1]'; do
     if printf '%s\n' "$bad" | "$output/session-placement/граф" "$placement.fuma" > /dev/null 2>&1; then exit 1; fi
     if "$output/modules/debug/FUMStructuringOperatorMemoryProbe" исполнить --определение "$placement.fuma" --вход текст <<< "$bad" > /dev/null 2>&1; then exit 1; fi

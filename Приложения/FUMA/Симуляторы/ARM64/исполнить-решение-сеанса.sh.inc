@@ -311,11 +311,22 @@ archive_session_boot() (
 session_bank_header() (
     /usr/bin/perl -e '
         read(STDIN,my $c,512)==512 && eof(STDIN) or die;
-        my $h=pack("V13",0,3,0,0,0,0,2,2,0,0,1,0,7);
-        my $r="FUMPGC01".substr($c,24,8).pack("V",2).substr($c,8,4);
+        my ($h,$r);
+        if (@ARGV) {
+            my $words=$ARGV[0];
+            $words =~ /\A\[([0-9]{1,10}(?:,[0-9]{1,10}){18})\]\z/ or exit 1;
+            my @w=split /,/,$1;
+            grep { $_>4294967295 } @w and exit 1;
+            $h=pack("V13",@w[0..12]);
+            $r=pack("V6",@w[13..18]);
+        } else {
+            # Независимый эталон формата FUMIMG07 для холодного чтения.
+            $h=pack("V13",0,3,0,0,0,0,2,2,0,0,1,0,7);
+            $r="FUMPGC01".substr($c,24,8).pack("V",2).substr($c,8,4);
+        }
         print $h,"\0"x(512-length($h)),$c,"\0"x1024,$r,"\0"x(2048-length($r)) or die;
         close STDOUT or die;
-    ' < "$1"
+    ' "${@:2}" < "$1"
 )
 # Из тех же входов собираем контрольный профиль и профиль прямого чтения.
 session_archive_image() (

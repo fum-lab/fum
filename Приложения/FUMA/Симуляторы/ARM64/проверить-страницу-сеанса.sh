@@ -93,7 +93,7 @@ publish_decision() (
         dd if="$selector_block" of="$target" bs=512 seek=59 conv=notrunc 2>/dev/null || exit 1
         if (( boot_pages )); then
             dd if="$dir/placement.catalog" of="$target" bs=512 seek=63 conv=notrunc 2>/dev/null || exit 1
-            session_bank_header "$dir/placement.catalog" | dd of="$target" bs=4096 seek=9 conv=notrunc 2>/dev/null || exit 1
+            dd if="$dir/placement.header" of="$target" bs=4096 seek=9 conv=notrunc 2>/dev/null || exit 1
             dd if="$dir/placement.journal" of="$target" bs=4096 seek=12 conv=notrunc 2>/dev/null || exit 1
             printf "FUMIMG07%08d%08d" "$prior_pages" "$boot_pages" | dd of="$target" bs=512 seek=58 conv=notrunc 2>/dev/null || exit 1
             dd if="$dir/placement.page" of="$target" bs=4096 seek=8 conv=notrunc 2>/dev/null || exit 1
@@ -269,6 +269,21 @@ check_session_switch() {
             pages=$(od -An -tu4 -j32 -N4 "$dir/placement.catalog" | tr -d ' ') || return 1
             plan=$(session_decision "$bank_rule.fuma" "[$slot,$sector,$pages]" '[40,24,58,256]') || return 1
             session_journal_pages "$dir/placement.catalog" "$plan" "$old" > "$dir/placement.journal" || return 1
+            local header_rule="$root/fuma/packages/обратная-связь/заголовок-банка-журнала" header_input words oracle crc
+            while IFS=$'\t' read -r entry answer; do
+                session_decision "$header_rule.fuma" "$entry" "$answer" >/dev/null || return 1
+            done < "$header_rule.tsv"
+            crc=$(od -An -tu4 -j8 -N4 "$dir/placement.catalog" | tr -d ' ') || return 1
+            header_input="${placement_input%%,*},$crc]"
+            session_bank_header "$dir/placement.catalog" > "$dir/header.expected" || return 1
+            oracle=$(/usr/bin/perl -e '
+                read(STDIN,my $h,4096)==4096 or die;
+                print "[",join(",",unpack("V13",substr($h,0,52)),unpack("V6",substr($h,2048,24))),"]";
+            ' < "$dir/header.expected") || return 1
+            words=$(session_decision "$header_rule.fuma" "$header_input" "$oracle" "$dir/header.page") || return 1
+            [[ $(session_page_key "$dir/header.page") == ${trusted%% *} ]] || return 1
+            session_bank_header "$dir/placement.catalog" "$words" > "$dir/placement.header" || return 1
+            cmp "$dir/header.expected" "$dir/placement.header" || return 1
             receipt=$(archive_session_boot "$dir/bootstrap" "$selector_pin" "${old_hash%% *}" "${trusted%% *}" "$dir/placement.page" "$dir/placement.catalog" "$dir/placement.journal") || return 1
             boot_profile="$dir/bootstrap/profile"
         fi
