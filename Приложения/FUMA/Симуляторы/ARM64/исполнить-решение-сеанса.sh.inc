@@ -28,3 +28,18 @@ session_image() {
     [[ -f $candidate && -r $candidate && -s $candidate ]] || return 1
     printf '%s\n' "$candidate"
 }
+guest_answer() {
+    local size answer LC_ALL=C
+    block "$1" "$2" > "$work/single" || return 1
+    truncate -s 4096 "$work/single" || return 1
+    cp "$work/single" "$work/control" || return 1
+    run "$work/single" "$3" || return 1
+    size=$(od -An -tu1 -j1024 -N1 "$work/single") || return 1
+    (( size > 0 && size <= 255 )) || return 1
+    answer=$(dd if="$work/single" bs=1 skip=1032 count="$((size))" 2>/dev/null) || return 1
+    (( ${#answer} == size )) || return 1
+    printf "\\$(printf "%03o" "$((size))")\0\0\0\0\0\0\0%s" "$answer" |
+        dd of="$work/control" bs=1 seek=1024 conv=notrunc 2>/dev/null || return 1
+    cmp -s "$work/single" "$work/control" || return 1
+    printf '%s\n' "$answer"
+}

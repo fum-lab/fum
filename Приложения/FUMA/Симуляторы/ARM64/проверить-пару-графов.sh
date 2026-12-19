@@ -39,7 +39,8 @@ if [[ -n ${7:-} ]]; then
     for sample in перенести-корень-сеанса выбрать-образ-сеанса согласовать-публикацию-сеанса; do
         plutil -extract шаги.0.аргументы.граф json -o "$work/$sample" "$7/$sample.fuma"
         while read -r input answer; do
-            single "$work/$sample" "$input" "$answer" session
+            result=$(guest_answer "$work/$sample" "$input" session)
+            [[ $result == "$answer" ]]
         done < "$7/$sample.tsv"
     done
     awk '$1=="real" {n++; total+=$2} END {if(n!=32)exit 1; printf "session %d %.2f s\n",n,total}' "$work/session.time"
@@ -76,4 +77,20 @@ BAD
     if session_image; then exit 1; fi
     FUMA_SESSION_EVALUATOR="$work/нет.Image"
     if session_image; then exit 1; fi
+)
+# Ответ считывается без эталона. Повреждение заголовка или хвоста недопустимо.
+(
+    work=$(mktemp -d "$5/frame.XXXXXXXX")
+    run() {
+        printf '\003\0\0\0\0\0\0\0[2]' | dd of="$1" bs=1 seek=1024 conv=notrunc 2>/dev/null || return 1
+        if [[ $offset != ok ]]; then
+            printf '\001' | dd of="$1" bs=1 seek="$offset" conv=notrunc 2>/dev/null || return 1
+        fi
+    }
+    offset=ok
+    result=$(guest_answer "$graph" '[1,2]' session)
+    [[ $result == '[2]' ]]
+    for offset in 0 1024 1025 1031 1035 4095 4096; do
+        if guest_answer "$graph" '[1,2]' session >/dev/null; then exit 1; fi
+    done
 )

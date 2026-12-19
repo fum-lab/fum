@@ -40,19 +40,20 @@ check_crc_rejection() {
 scratch=$3
 images=$2
 session_decision() (
-    local expected work vz image
-    expected=$(check_graph "$1" "$2" "$3" "") || exit 1
+    local answer expected work vz image
     source "$root/Приложения/FUMA/Симуляторы/ARM64/исполнить-решение-сеанса.sh.inc" || exit 1
     image=$(session_image) || exit 1
     if [[ -z $image ]]; then
-        printf '%s\n' "$expected"
+        check_graph "$1" "$2" "$3" "" || exit 1
         exit 0
     fi
     vz="$images/vz"
     work=$(mktemp -d "$scratch/decision.XXXXXXXX") || exit 1
     plutil -extract шаги.0.аргументы.граф json -o "$work/program" "$1" || exit 1
-    single "$work/program" "$2" "$expected" session || exit 1
-    dd if="$work/single" bs=1 skip=1032 count="${#expected}" 2>/dev/null
+    answer=$(guest_answer "$work/program" "$2" session) || exit 1
+    expected=$(check_graph "$1" "$2" "$3" "") || exit 1
+    [[ $answer == "$expected" ]] || exit 1
+    printf "%s\n" "$answer"
 )
 # Имя опубликованной квитанции создаётся однократно в отдельном каталоге опыта.
 session_ticket() {
