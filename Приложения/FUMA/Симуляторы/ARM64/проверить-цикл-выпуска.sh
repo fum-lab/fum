@@ -2911,6 +2911,7 @@ for expected in начало обрыв-начало обрыв-диск дис�
                             dd if="$output/expected-recovery.raw" of="$trial" bs=512 skip="$sector" seek="$sector" count=1 conv=notrunc 2>/dev/null
                         done
                         if cmp -s "$trial" "$output/expected-recovery.raw"; then exit 1; fi
+                        cp "$trial" "$output/padding-$bank.raw"
                         for pass in 1 2; do
                             "$output/vz" --проверить-arm64 "$output/отказ-диск.Image" "$trial" --запись > "$output/resume-$bank.out"
                             printf 'FUMA:VZ:PSCI:OFF\n' | cmp - "$output/resume-$bank.out"
@@ -3027,8 +3028,16 @@ for expected in начало обрыв-начало обрыв-диск дис�
                     fi
                 done
                 echo 'После отказа кандидата сохранена исходная программа и восстановлены 64 версии'
-                for fault in slot-regression missing padding torn choice-crc; do
-                    if [[ $fault != slot-regression ]]; then
+                for fault in slot-regression missing padding padding-19 padding-112 torn choice-crc; do
+                    if [[ $fault == padding* ]]; then
+                        sector=18
+                        if [[ $fault == padding ]]; then
+                            cp "$output/accepted.raw" "$output/$fault.raw"
+                        else
+                            sector=${fault#padding-}
+                        fi
+                        printf '\001' | dd of="$output/$fault.raw" bs=1 seek=$((sector*512+511)) conv=notrunc 2>/dev/null
+                    elif [[ $fault != slot-regression ]]; then
                         cp "$output/accepted.raw" "$output/$fault.raw"
                         if [[ $fault == missing ]]; then
                             dd if=/dev/zero of="$output/$fault.raw" bs=512 seek=18 count=1 conv=notrunc 2>/dev/null
@@ -3041,14 +3050,12 @@ for expected in начало обрыв-начало обрыв-диск дис�
                             ' "$output/$fault.raw"
                         elif [[ $fault == torn ]]; then
                             dd if=/dev/zero of="$output/$fault.raw" bs=1 seek=$((18*512+360)) count=152 conv=notrunc 2>/dev/null
-                        else
-                            printf '\001' | dd of="$output/$fault.raw" bs=1 seek=9727 conv=notrunc 2>/dev/null
                         fi
                     fi
                     cp "$output/$fault.raw" "$output/before.raw"
                     status=0
                     "$output/vz" --проверить-arm64 "$output/$expected.Image" "$output/$fault.raw" --запись > "$output/$fault.out" 2> "$output/$fault.err" || status=$?
-                    if [[ $fault == slot-regression || $fault == padding || $fault == choice-crc ]] && (( ${#diagnostic[@]} )); then
+                    if [[ $fault == slot-regression || $fault == padding* || $fault == choice-crc ]] && (( ${#diagnostic[@]} )); then
                         [[ $status == 0 && ! -s "$output/$fault.err" ]]
                         reason=SLOTCRC:01
                         if [[ $fault == slot-regression ]]; then reason=SLOTERR:99; fi
