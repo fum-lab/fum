@@ -10,7 +10,7 @@
     } | "$probe" исполнить --определение "$here/связать-снимок-окон.fuma" --вход текст |
         jq -ce '."результат"."значение"|fromjson' > "$output/windowSnapshot.fuma"
     "$llvm_bin/clang" --target=aarch64-none-elf -I "$shared/ARM64" -I "$source_dir" \
-        "${guest_args[@]}" "-DFUMA_VZ_STATE_PROGRAM=\"$output/windowSnapshot.fuma\"" \
+        "${guest_args[@]}" -DFUMA_VZ_OPTIONAL_SNAPSHOT "-DFUMA_VZ_STATE_PROGRAM=\"$output/windowSnapshot.fuma\"" \
         -c "$source_dir/загрузка.S" -o "$output/vz-evaluator-boot.o"
     source "$output/link.sh"
     cp "$image" "$output/снимок-окон.Image"
@@ -23,19 +23,28 @@
     { sector '{}'; sector "{\"windows\":$previous}"; } > "$disk"
     truncate -s 4096 "$disk"
     slot=2
+    launches=0
     while read -r measurement result; do
         actual=$(printf '{"windows":%s,"событие":{"sample":%s}}' "$previous" "$measurement" |
             "$probe" исполнить --определение "$output/windowSnapshot.fuma" --вход текст |
             jq -er '."результат"."значение"')
-        [[ $actual == "{\"windows\":$result}" ]]
+        if [[ $previous == "$result" ]]; then
+            [[ $actual == '[]' ]] || exit 1
+        else
+            [[ $actual == "{\"windows\":$result}" ]]
+        fi
         sector "{\"sample\":$measurement}" | dd of="$disk" bs=512 conv=notrunc 2>/dev/null
         cp "$disk" "$expected"
-        sector "$actual" | dd of="$expected" bs=512 seek="$slot" conv=notrunc 2>/dev/null
+        if [[ $actual != '[]' ]]; then
+            ((slot < 8)) || exit 1
+            sector "$actual" | dd of="$expected" bs=512 seek="$slot" conv=notrunc 2>/dev/null
+            slot=$((slot+1))
+        fi
         "$output/vz" --проверить-arm64 "$output/снимок-окон.Image" "$disk" --запись |
             cmp <(printf 'FUMA:VZ:PSCI:OFF\n') -
         cmp "$expected" "$disk"
+        launches=$((launches+1))
         previous=$result
-        slot=$((slot+1))
     done <<'CASES'
 [] [[-1,[]],[-1,[]]]
 [1,0] [[1,[0]],[-1,[]]]
@@ -43,7 +52,10 @@
 [1,5] [[1,[0,5]],[2,[3]]]
 [3,27] [[1,[0,5]],[2,[3]]]
 [3,1] [[3,[1]],[1,[0,5]]]
+[1,2] [[1,[0,5,2]],[3,[1]]]
+[] [[1,[0,5,2]],[3,[1]]]
+[1,4] [[1,[0,5,2,4]],[3,[1]]]
 CASES
-    [[ $slot == 8 ]]
-    echo 'Apple VM: шесть холодных запусков, пропуск, ноль, отказ и вытеснение в снимках окон'
+    [[ $slot == 8 && $launches == 9 ]]
+    echo 'Apple VM: девять холодных запусков, шесть записей, пропуск, ноль, отказ и вытеснение в снимках окон'
 )

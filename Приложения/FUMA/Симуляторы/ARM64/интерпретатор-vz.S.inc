@@ -46,9 +46,13 @@
     mov x4, #(1 << 20)
     adrp x5, eval_buffer
     add x5, x5, :lo12:eval_buffer
+#ifdef FUMA_VZ_OPTIONAL_SNAPSHOT
+    bl fuma_guest_optional_transition
+#else
     bl fuma_guest_transition
+#endif
     lsr x1, x0, #32
-#ifdef FUMA_VZ_LOAD_PROGRAM
+#if defined(FUMA_VZ_LOAD_PROGRAM) || defined(FUMA_VZ_OPTIONAL_SNAPSHOT)
     // Отказ повтора завершает запрос без записи сектора.
     cmp x1, #3
     b.eq .Lstop

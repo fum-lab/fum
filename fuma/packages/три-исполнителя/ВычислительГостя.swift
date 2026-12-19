@@ -76,6 +76,23 @@ public func применитьСобытиеГостя(
   _ память: UnsafeMutableRawPointer, _ размерПамяти: Int, _ выход: UnsafeMutablePointer<UInt8>,
   _ секторСостояния: UnsafePointer<UInt8>
 ) -> UInt64 {
+  переходСнимка(граф, размерГрафа, секторСобытия, память, размерПамяти, выход, секторСостояния, допускаетПропуск: false)
+}
+
+@_cdecl("fuma_guest_optional_transition")
+public func применитьСобытиеСПропуском(
+  _ граф: UnsafePointer<UInt8>, _ размерГрафа: Int, _ секторСобытия: UnsafePointer<UInt8>,
+  _ память: UnsafeMutableRawPointer, _ размерПамяти: Int, _ выход: UnsafeMutablePointer<UInt8>,
+  _ секторСостояния: UnsafePointer<UInt8>
+) -> UInt64 {
+  переходСнимка(граф, размерГрафа, секторСобытия, память, размерПамяти, выход, секторСостояния, допускаетПропуск: true)
+}
+
+private func переходСнимка(
+  _ граф: UnsafePointer<UInt8>, _ размерГрафа: Int, _ секторСобытия: UnsafePointer<UInt8>,
+  _ память: UnsafeMutableRawPointer, _ размерПамяти: Int, _ выход: UnsafeMutablePointer<UInt8>,
+  _ секторСостояния: UnsafePointer<UInt8>, допускаетПропуск: Bool
+) -> UInt64 {
   guard размерГрафа > 0, размерПамяти > 0 else { return 2 << 32 }
   настроитьПамять(память, размерПамяти)
   let буфер = UnsafeMutableBufferPointer(start: выход, count: 504)
@@ -96,6 +113,8 @@ public func применитьСобытиеГостя(
     let ответ = try программа.вычислить(
       вход, пределБайтов: пределы.байтовРезультата,
       операция: { () throws(ОшибкаИсполнения) in try счётчик.операция() })
+    // Только явный вариант ABI принимает решение графа оставить диск неизменным.
+    if допускаетПропуск && ответ == "[]" { return 3 << 32 }
     var результат = try РазборОпределения(ответ.utf8, входJSON: true)
     guard case .объект(let поляСнимка) = try результат.разобрать(), поляСнимка["событие"] == nil else {
       throw ОшибкаИсполнения("схема", "Переход должен вернуть снимок без поля события")
