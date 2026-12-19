@@ -75,7 +75,7 @@ session_choice() {
 }
 check_session_switch() {
     local old=$1 fresh=$2 images=$3 dir="$1.switch" pid_a pid_b rc_a=0 rc_b=0
-    local winner expected entry answer choice
+    local winner expected entry answer choice alternative="$scratch/запись-34-3-4.raw.cold"
     mkdir "$dir"
     while IFS=$'\t' read -r entry answer; do
         check_graph "$root/fuma/packages/обратная-связь/выбрать-образ-сеанса.fuma" "$entry" "$answer" "" >/dev/null
@@ -83,10 +83,13 @@ check_session_switch() {
     head -c 1024 "$fresh" > "$dir/a.raw"
     session_choice "$old" "$dir" 1 >/dev/null
     for winner in a b; do
-        cp "$fresh" "$dir/$winner.raw"
+        if [[ $winner == a ]]; then cp "$fresh" "$dir/a.raw"; else cp "$alternative" "$dir/b.raw"; fi
         session_ticket "$old" "$dir" "$winner" > "$dir/$winner.ticket"
     done
     session_choice "$old" "$dir" 1 >/dev/null
+    # Одинаковое основание, но разные восстановленные страницы.
+    cmp <(dd if="$dir/a.raw" bs=512 skip=1 count=1 2>/dev/null) <(dd if="$dir/b.raw" bs=512 skip=1 count=1 2>/dev/null)
+    if cmp -s <(dd if="$dir/a.raw" bs=512 skip=16 count=8 2>/dev/null) <(dd if="$dir/b.raw" bs=512 skip=16 count=8 2>/dev/null); then echo "Страницы писателей совпали" >&2; return 1; fi
     ln "$dir/a.ticket" "$dir/current" 2>"$dir/a.err" & pid_a=$!
     ln "$dir/b.ticket" "$dir/current" 2>"$dir/b.err" & pid_b=$!
     wait "$pid_a" || rc_a=$?
@@ -107,7 +110,7 @@ check_session_switch() {
     dd if=/dev/zero of="$dir/read.raw" bs=512 seek=16 count=8 conv=notrunc 2>/dev/null
     "$images/vz" --проверить-arm64 "$images/vz-paging-fumos-session.Image" "$dir/read.raw" --запись |
         cmp <(printf 'FUMA:VZ:PSCI:OFF\n') -
-    cmp "$dir/read.raw" "$fresh"
+    if [[ $winner == a ]]; then cmp "$dir/read.raw" "$fresh"; else cmp "$dir/read.raw" "$alternative"; fi
     session_choice "$fresh" "$dir" 0 >/dev/null
     printf X >> "$dir/$winner.raw"
     session_choice "$old" "$dir" 0 >/dev/null
