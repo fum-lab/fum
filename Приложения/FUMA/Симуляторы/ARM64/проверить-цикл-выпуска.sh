@@ -3431,6 +3431,29 @@ root_definition="$definition/корень-снимка.json"
 compile_graph snapshot-root "$root_definition"
 root_program="$output/snapshot-root.raw"
 plutil -extract шаги.0.аргументы.граф json -o "$root_program" "$root_definition"
+check_root_case() {
+    "$output/modules/debug/FUMStructuringOperatorMemoryProbe" исполнить --определение "$root_definition" --вход текст < "$root_input" |
+        plutil -extract результат.значение raw -n -o - - | cmp - "$root_answer"
+    "$output/snapshot-root/граф" "$root_definition" граф < "$root_input" | cmp - "$root_answer"
+    record_case snapshotRoot "$root_program" "$root_input" "$root_answer"
+}
+# Даже целый первый каталог не разрешает читать неполную пару.
+fields=""
+length=0
+for field in 1 24 10 10 2 32 20 20 0 0 3 24 30 30 3 0 0; do
+    root_input="$output/root-prefix-$length.input"
+    root_answer="$output/root-prefix-$length.answer"
+    printf '[%s]' "$fields" > "$root_input"
+    case $length in
+        8|10|11) generation=2 ;;
+        15) generation=3 ;;
+        *) generation=0 ;;
+    esac
+    printf "%d" "$generation" > "$root_answer"
+    length=$((length+1))
+    check_root_case
+    fields="${fields:+$fields,}$field"
+done
 for slots in 0 1 2 3 4 7; do
     for damage in {0..7}; do
         fields="1,24,10,$((10+(damage&1))),2,32,20,$((20+(damage&2))),0,0"
@@ -3449,8 +3472,7 @@ for slots in 0 1 2 3 4 7; do
             done
         fi
         printf '%d' "$generation" > "$root_answer"
-        "$output/snapshot-root/граф" "$root_definition" граф < "$root_input" | cmp - "$root_answer"
-        record_case snapshotRoot "$root_program" "$root_input" "$root_answer"
+        check_root_case
     done
 done
 # Восемь масок проверенных каталогов для старта до включения MMU.
