@@ -288,25 +288,46 @@
     mov x10, #512
 1:  subs x10, x10, #8
     ldr x11, [x15, x10]
-    cbnz x11, .LsessionOccupied
+    cbnz x11, 2f
     b.ne 1b
-    cbnz w26, .LsessionAdvancePublication
-    // Прерванная запись без каталога тоже занимает место.
-    subs w23, w23, #1
-    b.pl .LsessionScanSector
+    // Вход FUMA — сектор 0, каталог, первый слот, данные, прямой обход.
+2:  cmp w23, #0
+    cset w12, eq
+    cmp w23, #16
+    cset w13, eq
+    orr w12, w12, w13, lsl #1
+    cmp w20, w25
+    cset w13, eq
+    orr w12, w12, w13, lsl #2
+    cmp x11, #0
+    cset w13, ne
+    orr w12, w12, w13, lsl #3
+    cmp w26, #0
+    cset w13, ne
+    orr w12, w12, w13, lsl #4
+    adr x10, .LsessionJournalStep
+    ldrb w11, [x10, w12, uxtw]
+    cmp w11, #1
+    b.ne 3f
+    sub w23, w23, #1
+    b .LsessionScanSector
+3:  cmp w11, #2
+    b.lo .LsessionBadAddress
+    cmp w11, #3
+    b.hi 4f
     adr x10, .LsessionLogNext
     str w20, [x10]
-    cmp w20, w25
-    b.hi .LsessionScanSlot
-    b .LsessionLogReady
-.LsessionOccupied:
-    // Свободный хвост проверен с конца. Теперь идём по каталогам от третьего корня.
-    cbnz w26, .LsessionCheckPublication
-    mov w26, w20
-    cmp w20, w25
-    b.ne .LsessionFirstPublication
-    cmp w23, #16
-    b.ne .LsessionLogReady
+    b.eq .LsessionLogReady
+    b .LsessionScanSlot
+4:  cmp w11, #7
+    b.eq .LsessionAdvancePublication
+    b.hi .LsessionBadAddress
+    cmp w11, #6
+    b.eq .LsessionLogReady
+    cmp w26, #0
+    csel w26, w20, w26, eq
+    cmp w11, #4
+    b.eq .LsessionFirstPublication
 .LsessionCheckPublication:
     // Выбор только среди реально просканированных мест журнала.
     ldr w9, [x21, #4]
@@ -443,6 +464,11 @@
 .LsessionReadPublication:
     mov w23, #16
     b .LsessionScanSector
+.LsessionJournalStep:
+#include "шаг-обхода-журнала.S.inc"
+.if (. - .LsessionJournalStep) != 32
+.error "Нужны все сочетания пяти признаков обхода"
+.endif
 .LsessionReceiptReadback:
 #include "подтверждение-квитанции.S.inc"
 .if (. - .LsessionReceiptReadback) != 8

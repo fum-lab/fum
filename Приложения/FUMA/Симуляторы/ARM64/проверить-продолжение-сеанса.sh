@@ -700,6 +700,22 @@ verify_log() (
             phase=3
             if [[ $slot == 1 ]]; then phase=4; fi
             set_append_command
+            if [[ $slot == 0 ]]; then
+                (
+                    # Даже один ненулевой байт за пустыми слотами сдвигает границу.
+                    local mark part
+                    for mark in 0 2; do
+                        for part in 0 8 16; do
+                            disk="$dir/след-$n-$mark-$part.raw"
+                            cp "$dir/журнал-$n.raw" "$disk"
+                            printf X | dd of="$disk" bs=1 seek=$(((base+17*mark+part)*512+511)) conv=notrunc 2>/dev/null
+                            sector=$((base+17*(mark+1)))
+                            expected_append
+                            compare_disk
+                        done
+                    done
+                )
+            fi
             if [[ $slot == 5 ]]; then
                 reject_disk
                 # Среда добавляет одну запись и очищает только квитанцию отказа.

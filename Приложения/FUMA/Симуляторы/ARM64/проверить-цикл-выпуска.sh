@@ -3500,6 +3500,11 @@ check_catalog_table() {
         answer="$output/$name-$mask.answer"
         printf '%d' "$mask" > "$input"
         case "$name" in
+            journalStep)
+                if (( (mask & 3) == 3 )); then expected=0
+                elif (( mask & 16 )); then expected=$(((mask & 2) ? ((mask & 8) ? 5 : 7) : 0))
+                elif (( mask & 8 )); then expected=$(((mask & 4) ? ((mask & 2) ? 5 : 6) : 4))
+                else expected=$(((mask & 1) ? ((mask & 4) ? 3 : 2) : 1)); fi ;;
             receiptReadback) expected=$(((mask & 1) && (mask & 2) && (mask & 4))) ;;
             grantReply) expected=$(((mask & 4) ? ((mask & 2) ? 2 : 0) : (mask & 1))) ;;
             grantRequest) expected=$(((mask & 32) == 0 || (mask & 16) == 0 || (mask & 8) == 0 ? 0 : ((mask & 7) == 7 ? 1 : 2))) ;;
@@ -3523,6 +3528,7 @@ check_catalog_table() {
     printf '\n' >> "$table"
     cmp "$table" "$source_dir/$3.S.inc"
 }
+check_catalog_table journalStep шаг-обхода-журнала шаг-обхода-журнала 32
 check_catalog_table receiptReadback подтвердить-запись-квитанции подтверждение-квитанции
 check_catalog_table grantReply принять-ответ-журнала ответ-журнала
 check_catalog_table grantRequest запросить-место-журнала запрос-места-журнала 64
@@ -3723,7 +3729,7 @@ check_fetch_cases fetchSlot выбрать-место-в-странице <<'CAS
 [1024,512,512] 0
 CASES
 # Сначала все записи подряд, затем тела графов.
-for name in receiptSlot receiptReadback grantReply grantRequest receiptGrant receiptLink pageLink parentLink writerRoot branchPage uniqueBranch slotPair slotBank slotRepair frameCapacity nativePage fetchResult fetchBinding fetchSlot fetchSector recipeRoot; do
+for name in receiptSlot journalStep receiptReadback grantReply grantRequest receiptGrant receiptLink pageLink parentLink writerRoot branchPage uniqueBranch slotPair slotBank slotRepair frameCapacity nativePage fetchResult fetchBinding fetchSlot fetchSector recipeRoot; do
     printf '.L%sGraph: .incbin "%s"\n' "$name" "$output/$name.raw" >> "$records"
 done
 printf '.LsnapshotRootGraph: .incbin "%s"\n' "$root_program" >> "$records"
