@@ -62,7 +62,7 @@ build_candidate() {
     observed=$(jq -ce '."вход"' <<< "$recipe" | step "$base") || return 1
     request=$(jq -ce --argjson actual "$observed" --argjson tree "$(jq -c "$expression" "$base")" '
         select(."наблюдение"==$actual and (."граница"|type)=="number" and (."ожидание"|type)=="number")
-        | del(."вход") | ."отбор"=false | ."программа"=$tree' <<< "$recipe") || return 1
+        | {"программа":$tree,"отбор":false,"наблюдение":."наблюдение","ожидание":."ожидание","граница":."граница","факт":$actual}' <<< "$recipe") || return 1
     proposal=$(step "$develop" <<< "$request") || return 1
     case $(jq -r '."сборка" // "историческая"' <<< "$recipe") in
         FUMA) assemble_candidate "$base" "$proposal" > "$destination" ;;
@@ -153,7 +153,7 @@ if [[ ${2:-} == --повтор ]]; then
     fi
     jq -e --argjson actual "$signature" '."наблюдение"==$actual and ."ожидание"==$actual' "$record" >/dev/null || exit 6
     tree=$(jq -c "$expression" "$restored")
-    next=$(step "$develop" <<< "{\"программа\":$tree,\"отбор\":false,\"наблюдение\":$signature,\"ожидание\":$target}")
+    next=$(step "$develop" <<< "{\"программа\":$tree,\"отбор\":false,\"факт\":$signature,\"наблюдение\":$signature,\"ожидание\":$target}")
     [[ $tree == "$next" ]] || exit 7
     printf '%s\n' "$id"
     exit 0
@@ -417,6 +417,15 @@ if [[ -n $scratch ]]; then
     observation=$(observe "$current")
     [[ $observation == -3 ]] || exit 1
     source_program=$current
+    for extra in '' ',"факт":null' ',"факт":-2' ',"факт":-3'; do
+        answer=$(step "$develop" <<< '{"программа":["переменная","состояние"],"отбор":false,"наблюдение":-3,"ожидание":-2,"граница":-2'"$extra"'}')
+        if [[ $extra == ',"факт":-3' ]]; then
+            [[ $answer == '["если",["меньше",["переменная","состояние"],-2],-2,["переменная","состояние"]]' ]] || exit 1
+        else
+            [[ $answer == '[]' ]] || exit 1
+        fi
+    done
+    echo 'FUMA: без совпавшего факта исправление не выпускается'
     assemble_candidate "$source_program" 17 > "$scratch/контроль.json"
     jq -e "$expression == 17" "$scratch/контроль.json" >/dev/null
     # Сравниваем непосредственные ответы обоих исполнителей до проверки оболочкой.
@@ -503,7 +512,7 @@ if [[ -n $scratch ]]; then
         observed=$(observe "$current")
     done
     [[ $observed == -2 ]] || exit 1
-    repeated=$(step "$develop" <<< "{\"программа\":$chosen,\"отбор\":false,\"наблюдение\":$observed,\"ожидание\":-2,\"граница\":-2}")
+    repeated=$(step "$develop" <<< "{\"программа\":$chosen,\"отбор\":false,\"факт\":$observed,\"наблюдение\":$observed,\"ожидание\":-2,\"граница\":-2}")
     [[ $repeated == "$chosen" ]] || exit 1
     receipt_hash=$(digest_file "$scratch/ссылки.json")
     # В отдельном дереве есть инструменты сборки, но нет текущих программ журнала.
