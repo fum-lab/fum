@@ -83,6 +83,8 @@ session_choice() {
             plutil -extract шаги.0.аргументы.граф json -o "$work/second" "$confirm" || return 1
             result=$(guest_answer "$work/first" "$5" linked "$work/second" "[$state,0,$a,$b]") || return 1
             case "$result" in 21|31) agreed=${result:0:1} ;; *) return 1 ;; esac
+            session_pin "$work/single" "$image" > "$dir/decision.pin" || return 1
+            cp "$work/single" "$dir/decision.raw" || return 1
         else
             agreed=$(check_graph "$4" "$5" "$3" "") || return 1
         fi
@@ -147,6 +149,17 @@ check_session_switch() {
     session_choice "$fresh" "$dir" 0 >/dev/null
     printf X >> "$dir/$winner.raw"
     session_choice "$old" "$dir" 0 >/dev/null
+    # После порчи кандидата повторяем прежнее решение без повторной публикации.
+    if [[ -f $dir/decision.pin ]]; then
+        (
+            source "$root/Приложения/FUMA/Симуляторы/ARM64/исполнить-решение-сеанса.sh.inc" || exit 1
+            image=$(session_image) || exit 1
+            vz="$images/vz"
+            work="$dir"
+            replay_session "$dir/decision.raw" "$(cat "$dir/decision.pin")" || exit 1
+        ) || return 1
+        session_choice "$old" "$dir" 0 >/dev/null || return 1
+    fi
     echo "Победитель публикации $winner, чужое основание и порча отклонены"
 }
 move_session_root() {

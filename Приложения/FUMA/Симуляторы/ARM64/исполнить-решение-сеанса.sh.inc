@@ -47,3 +47,23 @@ guest_answer() {
     cmp -s "$work/single" "$work/control" || return 1
     printf '%s\n' "$answer"
 }
+session_pin() {
+    local page_hash image_hash
+    [[ $(wc -c < "$1") -eq 4096 ]] || return 1
+    page_hash=$(shasum -a 256 < "$1") || return 1
+    image_hash=$(shasum -a 256 < "$2") || return 1
+    printf '%s %s\n' "${page_hash%% *}" "${image_hash%% *}"
+}
+replay_session() (
+    local pin
+    work=$(mktemp -d "$work/replay.XXXXXXXX") || exit 1
+    cp "$1" "$work/saved" || exit 1
+    cp "$image" "$work/evaluator.Image" || exit 1
+    image="$work/evaluator.Image"
+    pin=$(session_pin "$work/saved" "$image") || exit 1
+    [[ $pin == "$2" ]] || exit 1
+    cp "$work/saved" "$work/repeat" || exit 1
+    dd if=/dev/zero of="$work/repeat" bs=1024 seek=1 count=1 conv=notrunc 2>/dev/null || exit 1
+    run "$work/repeat" ../replay || exit 1
+    cmp "$work/saved" "$work/repeat"
+)

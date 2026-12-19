@@ -89,7 +89,7 @@ BAD
     }
     offset=ok
     result=$(guest_answer "$graph" '[1,2]' session)
-    [[ $result == '[2]' ]]
+    [[ $result == '[2]' ]] || exit 1
     for offset in 0 1024 1025 1031 1035 4095 4096; do
         if guest_answer "$graph" '[1,2]' session >/dev/null; then exit 1; fi
     done
@@ -103,10 +103,22 @@ if [[ -n ${7:-} ]]; then
     while read -r facts ticket expected; do
         result=$(guest_answer "$first" "$facts" linked "$second" "$ticket")
         [[ $result == "$expected" ]] || exit 1
+        # На вход нового процесса передаём только сохранённую страницу и привязку к образу.
+        cp "$work/single" "$work/saved"
+        pin=$(session_pin "$work/saved" "$image")
+        bash -euo pipefail -c 'source "$1"; work=$2; vz=$3; image=$4; replay_session "$work/saved" "$5"' _ \
+            "$(dirname "$0")/исполнить-решение-сеанса.sh.inc" "$work" "$vz" "$image" "$pin"
+        for offset in 8 1032 2056; do
+            cp "$work/saved" "$work/bad"
+            printf '\377' | dd of="$work/bad" bs=1 seek="$offset" conv=notrunc 2>/dev/null
+            if replay_session "$work/bad" "$pin"; then exit 1; fi
+        done
+        ( image="$work/bad"; if replay_session "$work/saved" "$pin"; then exit 1; fi )
         id=$(guest_answer "$first" "$facts" split)
         choice=$(guest_answer "$second" "${ticket:0:3}$id${ticket:4}" split)
         [[ $id$choice == "$result" ]] || exit 1
     done < "$7/подтвердить-образ-сеанса.tsv"
+    [[ $(grep -c "^real " "$work/replay.time") == 10 ]] || exit 1
     awk '$1=="real" {n++;t+=$2} END {if(n!=10)exit 1;print "linked",n,t}' "$work/linked.time"
     awk '$1=="real" {n++;t+=$2} END {if(n!=20)exit 1;print "split",n,t}' "$work/split.time"
 fi
