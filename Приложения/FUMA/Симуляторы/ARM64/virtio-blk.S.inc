@@ -1,14 +1,13 @@
 #ifdef FUMA_VZ_STATE_PROGRAM
 #ifndef FUMA_VZ_STATE_PAGES
-#ifdef FUMA_VZ_STATE_CAPACITY
-#define FUMA_VZ_STATE_PAGES 15
-#else
 #define FUMA_VZ_STATE_PAGES 1
-#endif
 #endif
 // Один буфер чтения. Число байтов со статусом помещается в 16 бит.
 #if FUMA_VZ_STATE_PAGES < 1 || FUMA_VZ_STATE_PAGES > 15
 #error "FUMA_VZ_STATE_PAGES outside 1..15"
+#endif
+#if defined(FUMA_VZ_STATE_CAPACITY) && FUMA_VZ_STATE_PAGES != 1
+#error "Paged VirtIO requires a single page buffer"
 #endif
 #define FUMA_STATE_BYTES (FUMA_VZ_STATE_PAGES * 4096)
 #define FUMA_STATE_SECTORS (FUMA_STATE_BYTES / 512)
@@ -312,10 +311,7 @@
     cbz w13, .LblockError
     tst w13, #7
     b.ne .LblockError
-    cmp w13, #FUMA_STATE_SECTORS
-    b.hi .LblockError
-    lsl w13, w13, #9
-    str w13, [x10, #24]
+    mov w23, w13
 #endif
     dmb sy
     mov w10, #1
@@ -987,6 +983,9 @@
     .zero 20480
 #elif defined(FUMA_VZ_STATE_PROGRAM)
     .zero FUMA_STATE_BYTES
+#ifdef FUMA_VZ_STATE_CAPACITY
+    .zero 1024
+#endif
 #elif defined(FUMA_A64_SHEET_JOURNAL) || defined(FUMA_A64_UCD_DISK) || defined(FUMA_VZ_REPLAY_PAIR)
     .zero 4096
 #elif defined(FUMA_VZ_EVALUATOR)

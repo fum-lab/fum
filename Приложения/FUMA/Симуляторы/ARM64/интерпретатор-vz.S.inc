@@ -1,4 +1,35 @@
     .p2align 2
+#ifdef FUMA_VZ_STATE_CAPACITY
+// До включения MMU сохраняем последний снимок рядом с почтовым ящиком.
+// Следующие страницы используют одно и то же окно за этими двумя секторами.
+.LkeepSnapshot:
+    add x1, x20, #512
+    mov x2, #64
+1:  ldr x3, [x6], #8
+    str x3, [x1], #8
+    subs x2, x2, #1
+    b.ne 1b
+    ret
+.LnextJournalPage:
+    adr x10, .Lrequest
+    str x22, [x10, #8]
+    add x22, x22, #8
+    add x6, x20, #1024
+    add x7, x6, #4096
+    adr x10, .Ldesc
+    str x6, [x10, #16]
+    adr x10, .LrequestStatus
+    mov w11, #255
+    strb w11, [x10]
+    adr x10, .Lavail
+    ldrh w12, [x10, #2]
+    add w12, w12, #1
+    uxth w12, w12
+    mov w13, #4097
+    mov x16, x28
+    b .LsubmitBlock
+#endif
+    .p2align 2
 .LevaluateRequest:
 #ifdef FUMA_CYCLE_DISK
     b .LevaluateSuite
@@ -14,13 +45,20 @@
     b.hi .Lfailure
 #endif
     mrs x24, SCTLR_EL1
+#ifndef FUMA_VZ_STATE_CAPACITY
     bl .LprepareEvaluator
+#endif
 #ifdef FUMA_VZ_STATE_PROGRAM
     // Сектор 0 — почтовый ящик событий, сектор 1 — исходный снимок.
     // Первый пустой сектор после снимка принимает новую версию.
+#ifdef FUMA_VZ_STATE_CAPACITY
+    mov x22, #8
+    add x7, x20, #4096
+#else
     adr x23, .Ldesc
     ldr w23, [x23, #24]
     lsr x23, x23, #9
+#endif
     mov x21, #2
     add x6, x20, #1024
 .LfindStateSlot:
@@ -34,18 +72,50 @@
 #else
     b.hs .Lfailure
 #endif
+#ifdef FUMA_VZ_STATE_CAPACITY
+    cmp x21, x22
+    b.ne 1f
+    bl .LkeepSnapshot
+    bl .LnextJournalPage
+    cbnz w0, .Lfailure
+    b .LfindStateSlot
+1:
+#endif
     add x6, x6, #512
     b .LfindStateSlot
 .LstateSlotReady:
     mov x0, x6
+#ifdef FUMA_VZ_STATE_CAPACITY
+    sub x6, x6, #512
+    bl .LkeepSnapshot
+    mov x1, x7
+#else
     add x1, x20, x23, lsl #9
+#endif
 .LverifyFreeTail:
     ldr x2, [x0], #8
     cbnz x2, .Lfailure
     cmp x0, x1
     b.lo .LverifyFreeTail
+#ifdef FUMA_VZ_STATE_CAPACITY
+    cmp x22, x23
+    b.hs .LjournalReady
+    bl .LnextJournalPage
+    cbnz w0, .Lfailure
+    mov x0, x6
+    mov x1, x7
+    b .LverifyFreeTail
+.LevaluateLastSnapshot:
+    bl .LkeepSnapshot
+.LjournalReady:
+    adr x10, .Ldesc
+    str x20, [x10, #16]
+    bl .LprepareEvaluator
+    add x6, x20, #512
+#else
     sub x6, x6, #512
 .LevaluateLastSnapshot:
+#endif
     adrp x0, .LstateProgram
     add x0, x0, :lo12:.LstateProgram
     mov x1, #(.LstateProgramEnd - .LstateProgram)

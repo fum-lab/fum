@@ -166,15 +166,43 @@ WIDE
     pages=$(request_pages "$wide")
     [[ $pages == 16 ]] || exit 1
     cmp "$expected" "$wide"
-    echo 'Apple VM: записан последний сектор 15 страниц, сборка для 0 и 16 отклонена'
-    # Тот же образ не должен писать за пределами буфера чтения.
+    echo 'Apple VM: записан последний сектор 15 страниц, сборка фиксированного буфера на 0 и 16 страниц отклонена'
+    # При расширении запись должна перейти в первый сектор новой страницы.
     truncate -s "$((4096 * pages))" "$wide"
     printf '\000' | dd of="$wide" bs=1 seek=4 conv=notrunc 2>/dev/null
+    cp "$wide" "$expected"
+    sector '{"windows":[[2,[1]],[1,[0]]]}' |
+        dd of="$expected" bs=512 seek=120 conv=notrunc 2>/dev/null
+    "$output/vz" --проверить-arm64 "$snapshot_image" "$wide" --запись |
+        cmp <(printf 'FUMA:VZ:PSCI:OFF\n') -
+    cmp "$expected" "$wide"
+    # Пустые страницы за снимком не должны затереть его при чтении.
+    truncate -s 139264 "$wide"
+    sector '{"sample":[2,2]}' | dd of="$wide" bs=512 conv=notrunc 2>/dev/null
+    cp "$wide" "$expected"
+    sector '{"windows":[[2,[1,2]],[1,[0]]]}' |
+        dd of="$expected" bs=512 seek=121 conv=notrunc 2>/dev/null
+    "$output/vz" --проверить-arm64 "$snapshot_image" "$wide" --запись |
+        cmp <(printf 'FUMA:VZ:PSCI:OFF\n') -
+    cmp "$expected" "$wide"
+    echo 'Apple VM: продолжение на 16-й странице и проверка 34 страниц'
+    printf '\001' | dd of="$wide" bs=1 seek=139263 conv=notrunc 2>/dev/null
     cp "$wide" "$expected"
     if "$output/vz" --проверить-arm64 "$snapshot_image" "$wide" --запись 2>"$output/window-limit.err"; then
         exit 1
     fi
     printf 'FUMA:VZ:TIMEOUT\n' | cmp - "$output/window-limit.err"
     cmp "$expected" "$wide"
-    echo 'Apple VM: один образ для 1, 2 и 15 страниц, тайм-аут без записи на 16 страницах'
+    echo 'Apple VM: ненулевой конец свободного хвоста, тайм-аут без записи'
+    # Один запуск с заранее предоставленными 34 страницами, заполнены первые 15.
+    truncate -s 61440 "$wide"
+    truncate -s 139264 "$wide"
+    sector '{"sample":[2,1]}' | dd of="$wide" bs=512 conv=notrunc 2>/dev/null
+    cp "$wide" "$expected"
+    sector '{"windows":[[2,[1]],[1,[0]]]}' |
+        dd of="$expected" bs=512 seek=120 conv=notrunc 2>/dev/null
+    "$output/vz" --проверить-arm64 "$snapshot_image" "$wide" --запись |
+        cmp <(printf 'FUMA:VZ:PSCI:OFF\n') -
+    cmp "$expected" "$wide"
+    echo 'Apple VM: переход на страницу 16 за один запуск без расширения диска хостом'
 )
