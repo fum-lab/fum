@@ -314,3 +314,10 @@ replay_archived_session() (
     [[ ! -L $FUMA_SESSION_SECTOR_IMAGE ]] || exit 1
     replay_session_disk --selector-pin "$pin" "$3" "$old" "$current"
 )
+
+# Оставляем обе копии при расхождении или ошибке чтения.
+compare_session_copy() {
+    [[ -f $1 && -f $2 && ! -L $2 && ! $1 -ef $2 ]] || return 1
+    cmp "$1" "$2" || return 1
+    unlink "$2"
+}

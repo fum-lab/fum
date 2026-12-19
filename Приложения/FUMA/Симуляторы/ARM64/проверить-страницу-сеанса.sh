@@ -101,7 +101,7 @@ publish_decision() (
         cp "$trial" "$trial.expected" || exit 1
         dd if="$disk.expected" of="$trial.expected" bs=512 skip=49 seek=49 count=$((7+phase)) conv=notrunc 2>/dev/null || exit 1
         boot_decision "$trial" || exit 1
-        cmp "$trial" "$trial.expected" || exit 1
+        compare_session_copy "$trial" "$trial.expected" || exit 1
         # До публикации второго каталога холодное чтение возвращает прежнее решение.
         cp "$trial" "$trial.cold" || exit 1
         dd if=/dev/zero of="$trial.cold" bs=1 seek=32 count=8 conv=notrunc 2>/dev/null || exit 1
@@ -109,7 +109,7 @@ publish_decision() (
         cp "$trial.cold" "$trial.previous" || exit 1
         dd if="$3" of="$trial.previous" bs=512 seek=8 conv=notrunc 2>/dev/null || exit 1
         boot_decision "$trial.cold" || exit 1
-        cmp "$trial.cold" "$trial.previous" || exit 1
+        compare_session_copy "$trial.cold" "$trial.previous" || exit 1
         dd if="$trial.cold" of="$trial.restored" bs=512 skip=8 count=8 2>/dev/null || exit 1
         replay_session_disk --selector-pin "$selector_pin" "$trial.cold" "$7" "$5" || exit 1
         if [[ $phase == 1 && $5 != "$7" ]]; then
@@ -121,7 +121,7 @@ publish_decision() (
         dd if="$disk" of="$trial.retry" bs=1 skip=32 seek=32 count=8 conv=notrunc 2>/dev/null || exit 1
         dd if="$page" of="$trial.retry" bs=512 seek=8 conv=notrunc 2>/dev/null || exit 1
         boot_decision "$trial.retry" || exit 1
-        cmp "$trial.retry" "$disk.expected" || exit 1
+        compare_session_copy "$disk.expected" "$trial.retry" || exit 1
     done
     boot_decision "$disk" || exit 1
     cmp "$disk" "$disk.expected" || exit 1
@@ -192,6 +192,15 @@ check_session_switch() {
     local trusted selected previous old_hash
     local boot_profile="" adapter_path="$root/Приложения/FUMA/Симуляторы/ARM64/исполнить-решение-сеанса.sh.inc" receipt
     source "$root/Приложения/FUMA/Симуляторы/ARM64/исполнить-решение-сеанса.sh.inc" || return 1
+    local check_dir
+    check_dir=$(mktemp -d "$scratch/compare.XXXXXXXX") || return 1
+    printf a > "$check_dir/result" || return 1
+    printf b > "$check_dir/copy" || return 1
+    if compare_session_copy "$check_dir/result" "$check_dir/copy" > "$check_dir/diff"; then return 1; fi
+    [[ -s $check_dir/diff && -s $check_dir/copy ]] || return 1
+    cp "$check_dir/result" "$check_dir/copy" || return 1
+    compare_session_copy "$check_dir/result" "$check_dir/copy" || return 1
+    [[ -s $check_dir/result && ! -e $check_dir/copy ]] || return 1
     selected=$(session_image) || return 1
     local FUMA_SESSION_SECTOR_IMAGE=${FUMA_SESSION_SECTOR_IMAGE-}
     if [[ -z $FUMA_SESSION_SECTOR_IMAGE && -f ${selected%/*}/выбор-сеанса.Image && -n $selected ]]; then
@@ -286,7 +295,7 @@ check_session_switch() {
             cp "$dir/decision.disk" "$dir/decision.expected" || exit 1
             dd if="$dir/decision.disk" bs=512 skip=49 count=8 2>/dev/null |
                 dd of="$dir/decision.expected" bs=512 seek=8 conv=notrunc 2>/dev/null || exit 1
-            cmp "$dir/decision.expected" "$dir/decision.cold" || exit 1
+            compare_session_copy "$dir/decision.cold" "$dir/decision.expected" || exit 1
             (
                 work=$(mktemp -d "$dir/legacy.XXXXXXXX") || exit 1
                 cp "$dir/decision.cold" "$work/disk" || exit 1
