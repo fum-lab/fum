@@ -41,6 +41,14 @@ expression='."шаги"[0]."аргументы"."граф"."результат"'
 digest_file() {
     shasum -a 256 < "$1" | cut -d' ' -f1
 }
+assemble_candidate() {
+    local base=$1 proposal=$2 request definition
+    request=$(jq -c --argjson ast "$proposal" '{"собрать":true,"программа":.,"замена":$ast}' "$base") || return 1
+    definition=$(step "$develop" <<< "$request") || return 1
+    # Не принимаем потерю неизвестных полей или дополнительных шагов.
+    jq -eS --slurpfile base "$base" --argjson ast "$proposal" "
+        select($expression == \$ast and (del($expression) == (\$base[0] | del($expression))))" <<< "$definition"
+}
 build_candidate() {
     local base=$1 recipe=$2 destination=$3 observed request proposal
     observed=$(jq -ce '."вход"' <<< "$recipe" | step "$base") || return 1
@@ -48,7 +56,11 @@ build_candidate() {
         select(."наблюдение"==$actual and (."граница"|type)=="number" and (."ожидание"|type)=="number")
         | del(."вход") | ."отбор"=false | ."программа"=$tree' <<< "$recipe") || return 1
     proposal=$(step "$develop" <<< "$request") || return 1
-    jq --argjson ast "$proposal" "$expression = \$ast" "$base" > "$destination"
+    case $(jq -r '."сборка" // "историческая"' <<< "$recipe") in
+        FUMA) assemble_candidate "$base" "$proposal" > "$destination" ;;
+        историческая) jq --argjson ast "$proposal" "$expression = \$ast" "$base" > "$destination" ;;
+        *) return 1 ;;
+    esac
 }
 check_version() {
     local program=$1 example state input result expected actual
@@ -289,6 +301,10 @@ if [[ -n $scratch ]]; then
     observation=$(observe "$current")
     [[ $observation == -3 ]] || exit 1
     source_program=$current
+    assemble_candidate "$source_program" 17 > "$scratch/контроль.json"
+    jq -e "$expression == 17" "$scratch/контроль.json" >/dev/null
+    jq '."шаги" += ."шаги"' "$source_program" > "$scratch/два-шага.json"
+    if assemble_candidate "$scratch/два-шага.json" 17 >/dev/null; then exit 1; fi
     original=$(jq -c "$expression" "$source_program")
     source_hash=$(digest_file "$source_program")
     rule_hash=$(digest_file "$develop")
@@ -308,7 +324,7 @@ if [[ -n $scratch ]]; then
     for bound in 0 -2 -1; do
         clone=${clones[$serial]}
         serial=$((serial+1))
-        recipe="{\"вход\":$example_input,\"наблюдение\":$observation,\"ожидание\":-2,\"граница\":$bound}"
+        recipe="{\"сборка\":\"FUMA\",\"вход\":$example_input,\"наблюдение\":$observation,\"ожидание\":-2,\"граница\":$bound}"
         candidate="$scratch/исходники/вариант-$bound.json"
         build_candidate "$source_program" "$recipe" "$candidate"
         proposal=$(jq -c "$expression" "$candidate")
