@@ -498,8 +498,12 @@ if [[ -n $scratch ]]; then
             -2)
                 [[ $chosen == "$proposal" && $chosen != "$original" && $signature == "$target" ]] || exit 1
                 printf '%s\n' "$selection" > "$scratch/ссылки.json"
-                jq -c --argjson a "$active" --argjson b "$proposal" '."программа"=$a|."кандидат"=$b' <<< "$selection" > "$scratch/деревья.json"
-                for tamper in '."клон"[2]=7' '."ревизия"=1' '."отпечаток"="иной"'; do
+                jq -c --argjson a "$active" --argjson b "$proposal" '."программа"=$a|."кандидат"=$b|."отпечаток"=$a|."снимок"[1]=$a' <<< "$selection" > "$scratch/деревья.json"
+                tree_choice=$(step "$develop" < "$scratch/деревья.json")
+                [[ $tree_choice == "$proposal" ]] || exit 1
+                denied=$(jq -c '."программа"="другая"' <<< "$selection" | step "$develop")
+                [[ $denied == '"другая"' ]] || exit 1
+                for tamper in '."клон"[2]=7' '."ревизия"=1' '."отпечаток"="иной"' '."отпечаток"="чужой"|."снимок"[1]="чужой"'; do
                     denied=$(jq -c "$tamper" <<< "$selection" | step "$develop")
                     [[ $denied == "\"$digest\"" ]] || exit 1
                 done
