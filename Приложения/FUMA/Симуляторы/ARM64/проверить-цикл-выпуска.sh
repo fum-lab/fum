@@ -3501,7 +3501,7 @@ check_catalog_table() {
         printf '%d' "$mask" > "$input"
         case "$name" in
             receiptLink) expected=$(((mask & 7) == 7 && (mask & 24) == 24)) ;;
-            receiptGrant) expected=$((mask == 2 || mask == 3 || mask == 4)) ;;
+            receiptGrant) expected=$(((mask & 24) == 24 && ((mask & 7) == 2 || (mask & 7) == 3 || (mask & 7) == 4))) ;;
             pageLink) expected=$((mask != 0 && (mask & (mask-1)) == 0)) ;;
             uniqueBranch) expected=$((mask < 2 ? mask : 2)) ;;
             branchPage) expected=$((mask == 7)) ;;
@@ -3521,7 +3521,7 @@ check_catalog_table() {
     cmp "$table" "$source_dir/$3.S.inc"
 }
 check_catalog_table receiptLink принять-звено-журнала звено-журнала 32
-check_catalog_table receiptGrant принять-расширение-журнала расширение-журнала
+check_catalog_table receiptGrant принять-расширение-журнала расширение-журнала 32
 check_catalog_table pageLink принять-ссылку-страницы ссылка-страницы
 check_catalog_table parentLink принять-предшественника предшественник
 check_catalog_table writerRoot допустить-запись-корня допуск-корня

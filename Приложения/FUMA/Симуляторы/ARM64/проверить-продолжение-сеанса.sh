@@ -575,7 +575,7 @@ verify_log() (
         done
         # Ошибки цепочки с пересчитанной CRC последней квитанции.
         local fault
-        for fault in gap anchor repeated capacity tag crc full; do
+        for fault in gap anchor repeated capacity sector tag crc full; do
             disk="$live.$fault"
             perl -MCompress::Raw::Zlib=crc32 -0777 -pe '
                 BEGIN { ($fault,$lba)=splice @ARGV,0,2 }
@@ -583,6 +583,7 @@ verify_log() (
                 substr($_,2048,1024)="\0"x1024;
                 substr($_,$pos-512,512)="\0"x512 if $fault eq "gap";
                 substr($_,$pos,1)^="\x01" if $fault eq "tag";
+                substr($_,$pos+20,1)^="\x01" if $fault eq "sector";
                 substr($_,$pos+12,1)^="\x01" if $fault eq "anchor";
                 substr($_,$pos+8,4)=pack("V",12346) if $fault eq "repeated";
                 # Новый номер и верная ссылка, но повторно выдан уже занятый слот.

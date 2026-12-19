@@ -234,16 +234,19 @@
     ldrb w13, [x12, w14, uxtw]
     cbz w13, .LsessionBadAddress
     ldp w10, w11, [x15, #16]
-    cbz w10, .LsessionBadAddress
-    cmp w10, #3800
-    b.hs .LsessionBadAddress
+    // Беззнаковый диапазон 1…3799 и совпадение сектора дают биты 3 и 4.
+    sub w14, w10, #1
+    cmp w14, #3799
+    cset w14, lo
     mov w12, #17
     madd w12, w10, w12, w25
     cmp w11, w12
-    b.ne .LsessionBadAddress
+    cset w13, eq
+    orr w14, w14, w13, lsl #1
     ldr w12, [x21, #4]
     // Биты входа FUMA — цепочка, исходная ёмкость, ёмкость после выдачи.
     ubfx w12, w12, #4, #1
+    orr w12, w12, w14, lsl #3
     sub w13, w17, w10
     cmp w13, #0
     cset w11, eq
@@ -447,8 +450,8 @@
 .endif
 .LsessionReceiptDecision:
 #include "расширение-журнала.S.inc"
-.if (. - .LsessionReceiptDecision) != 8
-.error "Нужны восемь сочетаний признаков квитанции"
+.if (. - .LsessionReceiptDecision) != 32
+.error "Нужны 32 сочетания признаков квитанции"
 .endif
 .LsessionParentTable:
 #include "предшественник.S.inc"
