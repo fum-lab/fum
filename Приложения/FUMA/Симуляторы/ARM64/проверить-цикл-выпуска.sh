@@ -3518,6 +3518,17 @@ check_fetch_cases() {
         record_case "$name" "$output/$name.raw" "$input" "$answer"
     done
 }
+check_fetch_cases slotRepair исправить-сектор <<'CASES'
+[1,0,9] 99
+[1,0] 1
+[0,1] 99
+[1,1] 99
+[0,0] 99
+[1] 99
+[] 99
+[-1,0] 99
+[1,99] 99
+CASES
 check_fetch_cases fetchResult принять-результат-выборки <<'CASES'
 [22,34,0] 1
 [22,34,1] 2
@@ -3571,7 +3582,7 @@ check_fetch_cases fetchSlot выбрать-место-в-странице <<'CAS
 [1024,512,512] 0
 CASES
 # Сначала все записи подряд, затем тела графов.
-for name in pageLink parentLink writerRoot branchPage uniqueBranch slotPair slotBank nativePage fetchResult fetchBinding fetchSlot fetchSector recipeRoot; do
+for name in pageLink parentLink writerRoot branchPage uniqueBranch slotPair slotBank slotRepair nativePage fetchResult fetchBinding fetchSlot fetchSector recipeRoot; do
     printf '.L%sGraph: .incbin "%s"\n' "$name" "$output/$name.raw" >> "$records"
 done
 printf '.LsnapshotRootGraph: .incbin "%s"\n' "$root_program" >> "$records"
