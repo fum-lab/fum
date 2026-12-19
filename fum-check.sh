@@ -26,7 +26,8 @@ save() {
   git -C "$PWD" -c user.name=Example -c user.email=example@example.invalid -c commit.gpgsign=false commit -qm "$1"
 }
 cd example
-../probe.exe start
+original=$(../probe.exe start | tr -d '\r')
+test "${#original}" = 36
 cat > answer.md <<'END'
 # Ответ
 Проверяем перенос.
@@ -40,12 +41,21 @@ save start
 cd ..
 git -C "$PWD" clone -q --no-local example restored
 cd restored
-key=$(../probe.exe resume "$(git -C "$PWD" rev-parse HEAD)" "$(git -C "$PWD" rev-parse HEAD:answer.md)" | tr -d '\r')
+commit=$(git -C "$PWD" rev-parse HEAD)
+answer=$(git -C "$PWD" rev-parse HEAD:answer.md)
+wrong=00000000-0000-4000-8000-000000000001
+if ../probe.exe resume "$commit" "$answer" "$wrong" > ../refusal; then exit 1; else code=$?; fi
+test "$code" = 1
+test "$(tr -d '\r' < ../refusal)" = "FUM UUID MISMATCH"
+git -C "$PWD" diff --exit-code HEAD -- state.json answer.md
+../probe.exe resume "$commit" "$answer" "$original" > ../resumed || { cat ../resumed >&2; exit 1; }
+key=$(cat ../resumed | tr -d '\r')
+test "$key" = "$original"
 test "${#key}" = 36
 save resume
 cd ..
 git -C "$PWD" clone -q --no-local restored verified
 cd verified
-../probe.exe verify "$key"
+../probe.exe verify "$original"
 test -z "$(git -C "$PWD" status --porcelain)"
-echo "FUM CORE PASS source=$oid clones=2 generation=9 duplicate=rejected"
+echo "FUM CORE PASS source=$oid clones=2 generation=9 duplicate=rejected uuid=matched"

@@ -21,7 +21,9 @@ struct Перенос {
         if args[1] == "start" {
             try шаг(.создать(блок("demo", false), []))
             try шаг(.диспетчеризовать)
-            try шаг(.начатьКоманду("demo", UUID()))
+            let исходный = UUID()
+            try шаг(.начатьКоманду("demo", исходный))
+            print(исходный.uuidString)
             try шаг(.сохранитьКонтекст("demo", "Продолжить"))
             try шаг(.прервать(блок("question", true)))
             let вопрос = UUID()
@@ -33,7 +35,11 @@ struct Перенос {
             try модель.проверитьСнимок()
             guard let задача = модель.процессы.first(where: { $0.блок.номерПроцесса == "demo" }),
                   задача.контекст == "Продолжить" else { throw Отказ.некорректныйСнимок }
-            if args[1] == "resume", args.count == 4, let запуск = задача.начатаяКоманда {
+            if args[1] == "resume", args.count == 5, let запуск = задача.начатаяКоманда {
+                guard запуск.uuidString == args[4] else {
+                    print("FUM UUID MISMATCH")
+                    exit(1)
+                }
                 let отчёт = try String(contentsOfFile: "answer.md", encoding: .utf8)
                 try модель.проверитьСвязиДиалога(запрос: "Что проверяем?", отчёт: отчёт)
                 let запись = Процедура(путь: "answer.md", коммит: args[2], объект: args[3], вклад: "Ответ")
