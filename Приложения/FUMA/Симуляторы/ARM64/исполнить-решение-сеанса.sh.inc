@@ -90,3 +90,31 @@ archive_evaluator() (
     [[ $actual == "$digest" ]] || exit 1
     printf '%s\n' "$target"
 )
+# Последний блок страницы не занят графами и ответом.
+seal_session() (
+    local archived key hash
+    [[ $(wc -c < "$1") -eq 4096 ]] || exit 1
+    tail -c 1024 "$1" | cmp -s - <(dd if=/dev/zero bs=1024 count=1 2>/dev/null) || exit 1
+    archived=$(archive_evaluator "$3" "$2") || exit 1
+    key=${archived##*/}
+    key=${key%.Image}
+    hash=$({ head -c 3072 "$1" && printf '%s' "$key"; } | shasum -a 256) || exit 1
+    set -C
+    {
+        head -c 3072 "$1" && printf 'FUMHIS01%s%s' "${hash%% *}" "$key" &&
+            dd if=/dev/zero bs=888 count=1 2>/dev/null
+    } > "$4" || exit 1
+)
+replay_page() (
+    local key hash page
+    page=$(mktemp "$work/page.XXXXXXXX") || exit 1
+    cp "$1" "$page" || exit 1
+    [[ $(wc -c < "$page") -eq 4096 ]] || exit 1
+    key=$(dd if="$page" bs=1 skip=3144 count=64 2>/dev/null) || exit 1
+    [[ $key =~ ^[0-9a-f]{64}$ ]] || exit 1
+    hash=$({ head -c 3072 "$page" && printf '%s' "$key"; } | shasum -a 256) || exit 1
+    { printf 'FUMHIS01%s%s' "${hash%% *}" "$key" && dd if=/dev/zero bs=888 count=1 2>/dev/null; } |
+        cmp -s - <(tail -c 1024 "$page") || exit 1
+    hash=$(shasum -a 256 < "$page") || exit 1
+    replay_session "$page" "${hash%% *} $key" "$2"
+)

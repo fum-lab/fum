@@ -137,3 +137,15 @@ if [[ -n ${7:-} ]]; then
     cmp "$archived" "$work/bad"
     [[ $(grep -c '^real ' "$work/replay.time") == 11 ]] || exit 1
 fi
+if [[ -n ${7:-} ]]; then
+    mkdir "$work/pages"
+    seal_session "$work/saved" "$image" "$work/pages" "$work/history.page"
+    ( unset image; replay_page "$work/history.page" "$work/pages" )
+    for offset in 8 1032 2056 3072 3080 3144 4095; do
+        cp "$work/history.page" "$work/bad"
+        printf '\377' | dd of="$work/bad" bs=1 seek="$offset" conv=notrunc 2>/dev/null
+        if replay_page "$work/bad" "$work/pages"; then exit 1; fi
+    done
+    if seal_session "$work/history.page" "$image" "$work/pages" "$work/overlap"; then exit 1; fi
+    [[ $(grep -c '^real ' "$work/replay.time") == 12 ]] || exit 1
+fi

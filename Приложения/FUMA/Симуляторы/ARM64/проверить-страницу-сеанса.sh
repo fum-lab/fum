@@ -81,7 +81,7 @@ publish_decision() (
         boot_decision "$trial.cold" || exit 1
         cmp "$trial.cold" "$trial.previous" || exit 1
         dd if="$trial.cold" of="$trial.restored" bs=512 skip=8 count=8 2>/dev/null || exit 1
-        replay_session "$trial.restored" "$(cat "$3.pin")" "$dir/history" || exit 1
+        replay_page "$trial.restored" "$dir/history" || exit 1
         cp "$trial.cold" "$trial.retry" || exit 1
         dd if="$disk" of="$trial.retry" bs=1 skip=32 seek=32 count=8 conv=notrunc 2>/dev/null || exit 1
         dd if="$page" of="$trial.retry" bs=512 seek=8 conv=notrunc 2>/dev/null || exit 1
@@ -108,8 +108,7 @@ session_decision() (
     expected=$(check_graph "$1" "$2" "$3" "") || exit 1
     [[ $answer == "$expected" ]] || exit 1
     if [[ -n ${4:-} ]]; then
-        cp "$work/single" "$4" || exit 1
-        session_pin "$4" "$image" > "$4.pin" || exit 1
+        seal_session "$work/single" "$image" "${4%/*}/history" "$4" || exit 1
     fi
     printf "%s\n" "$answer"
 )
@@ -137,14 +136,13 @@ session_choice() {
         image=$(session_image) || return 1
         if [[ -n $image ]]; then
             work=$(mktemp -d "$scratch/linked.XXXXXXXX") || return 1
-            mkdir "$dir/history" || return 1
             image=$(archive_evaluator "$dir/history" "$image") || return 1
             plutil -extract шаги.0.аргументы.граф json -o "$work/first" "$4" || return 1
             plutil -extract шаги.0.аргументы.граф json -o "$work/second" "$confirm" || return 1
             result=$(guest_answer "$work/first" "$5" linked "$work/second" "[$state,0,$a,$b]") || return 1
             case "$result" in 21|31) agreed=${result:0:1} ;; *) return 1 ;; esac
-            session_pin "$work/single" "$image" > "$dir/decision.pin" || return 1
-            publish_decision "$work/single" "$dir/decision.disk" "$dir/prior.page" || return 1
+            seal_session "$work/single" "$image" "$dir/history" "$work/sealed" || return 1
+            publish_decision "$work/sealed" "$dir/decision.disk" "$dir/prior.page" || return 1
         else
             agreed=$(check_graph "$4" "$5" "$3" "") || return 1
         fi
@@ -169,6 +167,7 @@ check_session_switch() {
         if [[ $winner == a ]]; then cp "$fresh" "$dir/a.raw"; else cp "$alternative" "$dir/b.raw"; fi
         session_ticket "$old" "$dir" "$winner" > "$dir/$winner.ticket"
     done
+    mkdir "$dir/history"
     session_choice "$old" "$dir" 1 "$dir/prior.page" >/dev/null
     # Одинаковое основание, но разные восстановленные страницы.
     cmp <(dd if="$dir/a.raw" bs=512 skip=1 count=1 2>/dev/null) <(dd if="$dir/b.raw" bs=512 skip=1 count=1 2>/dev/null)
@@ -210,7 +209,7 @@ check_session_switch() {
     printf X >> "$dir/$winner.raw"
     session_choice "$old" "$dir" 0 >/dev/null
     # После порчи кандидата повторяем прежнее решение без повторной публикации.
-    if [[ -f $dir/decision.pin ]]; then
+    if [[ -f $dir/decision.disk ]]; then
         (
             source "$root/Приложения/FUMA/Симуляторы/ARM64/исполнить-решение-сеанса.sh.inc" || exit 1
             vz="$images/vz"
@@ -223,7 +222,7 @@ check_session_switch() {
             dd if="$dir/decision.disk" bs=512 skip=49 count=8 2>/dev/null |
                 dd of="$dir/decision.expected" bs=512 seek=8 conv=notrunc 2>/dev/null || exit 1
             cmp "$dir/decision.expected" "$dir/decision.cold" || exit 1
-            replay_session "$dir/decision.page" "$(cat "$dir/decision.pin")" "$dir/history" || exit 1
+            replay_page "$dir/decision.page" "$dir/history" || exit 1
             cp "$dir/decision.disk" "$dir/decision.bad" || exit 1
             printf "\377" | dd of="$dir/decision.bad" bs=1 seek=$((49*512+2048+8)) conv=notrunc 2>/dev/null || exit 1
             check_crc_rejection "$dir/decision.bad" 1032 49 || exit 1
