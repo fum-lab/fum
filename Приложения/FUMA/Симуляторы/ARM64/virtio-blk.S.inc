@@ -1,6 +1,10 @@
 #ifdef FUMA_VZ_STATE_PROGRAM
 #ifndef FUMA_VZ_STATE_PAGES
+#ifdef FUMA_VZ_STATE_CAPACITY
+#define FUMA_VZ_STATE_PAGES 15
+#else
 #define FUMA_VZ_STATE_PAGES 1
+#endif
 #endif
 // Один буфер чтения. Число байтов со статусом помещается в 16 бит.
 #if FUMA_VZ_STATE_PAGES < 1 || FUMA_VZ_STATE_PAGES > 15
@@ -94,6 +98,18 @@
     b.lo .LblockError
     ldr w10, [x15, #8]
     add x9, x11, x10
+#ifdef FUMA_VZ_STATE_CAPACITY
+    // Профиль Apple VM размещает конфигурацию диска в том же BAR.
+    ldrb w12, [x8, #4]
+    ldrb w13, [x15, #4]
+    cmp w12, w13
+    b.ne .LblockError
+    ldr w12, [x8, #12]
+    cmp w12, #8
+    b.lo .LblockError
+    ldr w12, [x8, #8]
+    add x8, x11, x12
+#endif
 #ifdef FUMA_VZ_GPU
 #ifdef FUMA_A64_SHEET_DISPLAY
     cmp x6, #1
@@ -284,6 +300,23 @@
     str x11, [x10, #16]
     adr x11, .LrequestStatus
     str x11, [x10, #32]
+#ifdef FUMA_VZ_STATE_CAPACITY
+    // capacity измеряется в секторах по 512 байт. Принимаем целые страницы.
+    ldrb w12, [x9, #0x15]
+    ldr w13, [x8]
+    ldr w14, [x8, #4]
+    ldrb w11, [x9, #0x15]
+    cmp w11, w12
+    b.ne .LblockError
+    cbnz w14, .LblockError
+    cbz w13, .LblockError
+    tst w13, #7
+    b.ne .LblockError
+    cmp w13, #FUMA_STATE_SECTORS
+    b.hi .LblockError
+    lsl w13, w13, #9
+    str w13, [x10, #24]
+#endif
     dmb sy
     mov w10, #1
 #ifdef FUMA_VZ_BLOCK
@@ -324,7 +357,9 @@
 #elif defined(FUMA_VZ_LOAD_PROGRAM)
     mov w13, #20481
 #elif defined(FUMA_VZ_STATE_PROGRAM)
-    mov w13, #(FUMA_STATE_BYTES + 1)
+    adr x10, .Ldesc
+    ldr w13, [x10, #24]
+    add w13, w13, #1
 #elif defined(FUMA_A64_SHEET_JOURNAL) || defined(FUMA_A64_UCD_DISK) || defined(FUMA_VZ_REPLAY_PAIR)
     mov w13, #4097
 #elif defined(FUMA_VZ_EVALUATOR)

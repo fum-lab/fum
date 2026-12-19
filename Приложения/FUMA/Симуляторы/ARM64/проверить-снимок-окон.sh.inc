@@ -20,7 +20,7 @@
         snapshot_image="$output/снимок-окон${1:+-$1}.Image"
         cp "$image" "$snapshot_image"
     }
-    build_snapshot
+    build_snapshot -DFUMA_VZ_STATE_CAPACITY
     disk="$output/window.raw"
     expected="$output/window-expected.raw"
     sector() {
@@ -112,7 +112,6 @@ CASES
     }
     pages=$(request_pages "$disk")
     [[ $pages == 2 ]] || exit 1
-    build_snapshot "-DFUMA_VZ_STATE_PAGES=$pages"
     wide="$output/window-wide.raw"
     expected="$output/window-wide-expected.raw"
     cp "$disk" "$wide"
@@ -144,7 +143,6 @@ WIDE
         fi
         grep -Fq 'FUMA_VZ_STATE_PAGES outside 1..15' "$output/pages-$pages.log"
     done
-    build_snapshot -DFUMA_VZ_STATE_PAGES=15
     wide="$output/window-limit.raw"
     expected="$output/window-limit-expected.raw"
     # Синтетический заполненный префикс до последнего сектора.
@@ -169,4 +167,14 @@ WIDE
     [[ $pages == 16 ]] || exit 1
     cmp "$expected" "$wide"
     echo 'Apple VM: записан последний сектор 15 страниц, сборка для 0 и 16 отклонена'
+    # Тот же образ не должен писать за пределами буфера чтения.
+    truncate -s "$((4096 * pages))" "$wide"
+    printf '\000' | dd of="$wide" bs=1 seek=4 conv=notrunc 2>/dev/null
+    cp "$wide" "$expected"
+    if "$output/vz" --проверить-arm64 "$snapshot_image" "$wide" --запись 2>"$output/window-limit.err"; then
+        exit 1
+    fi
+    printf 'FUMA:VZ:TIMEOUT\n' | cmp - "$output/window-limit.err"
+    cmp "$expected" "$wide"
+    echo 'Apple VM: один образ для 1, 2 и 15 страниц, тайм-аут без записи на 16 страницах'
 )

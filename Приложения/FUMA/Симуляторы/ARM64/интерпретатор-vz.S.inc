@@ -18,13 +18,16 @@
 #ifdef FUMA_VZ_STATE_PROGRAM
     // Сектор 0 — почтовый ящик событий, сектор 1 — исходный снимок.
     // Первый пустой сектор после снимка принимает новую версию.
+    adr x23, .Ldesc
+    ldr w23, [x23, #24]
+    lsr x23, x23, #9
     mov x21, #2
     add x6, x20, #1024
 .LfindStateSlot:
     ldr x0, [x6]
     cbz x0, .LstateSlotReady
     add x21, x21, #1
-    cmp x21, #FUMA_STATE_SECTORS
+    cmp x21, x23
 #ifdef FUMA_VZ_OPTIONAL_SNAPSHOT
     // При полном журнале x6 уже указывает на последний снимок.
     b.hs .LevaluateLastSnapshot
@@ -35,7 +38,7 @@
     b .LfindStateSlot
 .LstateSlotReady:
     mov x0, x6
-    add x1, x20, #FUMA_STATE_BYTES
+    add x1, x20, x23, lsl #9
 .LverifyFreeTail:
     ldr x2, [x0], #8
     cbnz x2, .Lfailure
@@ -65,7 +68,7 @@
 #endif
     cbnz x1, .Lfailure
 #ifdef FUMA_VZ_OPTIONAL_SNAPSHOT
-    cmp x21, #FUMA_STATE_SECTORS
+    cmp x21, x23
     b.lo .LencodeSnapshot
     // Ответ VirtIO в почтовом ящике. Событие остаётся доступным хосту.
     mov x21, #0

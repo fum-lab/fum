@@ -68,9 +68,9 @@
     ldrb w14, [x12, #3]
     cmp w14, #1
     b.eq .LcommonCap
-#ifdef FUMA_VZ_GPU
+#if defined(FUMA_VZ_GPU) || defined(FUMA_VZ_STATE_CAPACITY)
     cmp w14, #4
-    b.eq .LgpuDeviceCap
+    b.eq .LdeviceCap
 #endif
     cmp w14, #2
     b.ne .LnextCap
@@ -86,9 +86,9 @@
     b.lo .Lfailure
     mov x15, x12
     orr w13, w13, #1
-#ifdef FUMA_VZ_GPU
+#if defined(FUMA_VZ_GPU) || defined(FUMA_VZ_STATE_CAPACITY)
     b .LnextCap
-.LgpuDeviceCap:
+.LdeviceCap:
     ldrb w14, [x12, #2]
     cmp w14, #16
     b.lo .Lfailure
@@ -101,7 +101,11 @@
     cbnz w10, .Lfailure
 .LcheckCaps:
 #ifndef FUMA_EXPECTED_PCI_CAPS
+#ifdef FUMA_VZ_STATE_CAPACITY
+#define FUMA_EXPECTED_PCI_CAPS 7
+#else
 #define FUMA_EXPECTED_PCI_CAPS 3
+#endif
 #endif
 #ifdef FUMA_A64_SHEET_DISPLAY
     cmp x6, #1
