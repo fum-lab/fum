@@ -1070,6 +1070,20 @@
     mov x1, x15
     mov w2, #512
     bl .LpageWrite
+#if defined(FUMA_TEST_RECEIPT_FAULT) || defined(FUMA_TEST_RECEIPT_REFERENCE)
+    // Только в испытательных образах. REFERENCE меняет эталон в памяти,
+    // FAULT переносит изменение на диск и возвращает эталон к исходному виду.
+    adr x1, .LpageInput
+    mov w11, #1
+    strb w11, [x1, #507]
+#ifdef FUMA_TEST_RECEIPT_FAULT
+    ldr w0, .LsessionReceiptNext
+    mov w2, #512
+    bl .LpageWrite
+    adr x1, .LpageInput
+    strb wzr, [x1, #507]
+#endif
+#endif
     // Восстанавливаем цепочку чтения после FLUSH и сверяем квитанцию.
     ldr w0, .LsessionReceiptNext
     // Выбор ветви завершён. Её буфер свободен, оригинал остаётся в .LpageInput.
