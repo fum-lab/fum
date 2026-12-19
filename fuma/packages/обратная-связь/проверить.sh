@@ -13,7 +13,11 @@ if [[ -n $scratch ]]; then
             "$(dirname "$probe")" "$scratch/${graph##*/}" "$graph"
     }
     if [[ ${2:-} != --повтор ]]; then
-    for graph in "$here/доступность-адреса.json" "$here/проверить-причину.json" "$here/найти-операцию.json" "$here/исход-публикации.json" "$here/самовложение.json" "$here/делегировать.json" "$here/принять-событие.json" "$here/развить-журнал.json" "$here/../текстовый-буфер/границы-правки.json" "$here/продолжить-журнал.json" "$here/активация.json" "$order" "$navigation"; do
+    mkdir "$scratch/основание"
+    cp "$here/развить-журнал.json" "$here/продолжить-журнал.json" "$scratch/основание/"
+    develop="$scratch/основание/развить-журнал.json"
+    current="$scratch/основание/продолжить-журнал.json"
+    for graph in "$here/доступность-адреса.json" "$here/проверить-причину.json" "$here/найти-операцию.json" "$here/исход-публикации.json" "$here/самовложение.json" "$here/делегировать.json" "$here/принять-событие.json" "$develop" "$here/../текстовый-буфер/границы-правки.json" "$current" "$here/активация.json" "$order" "$navigation"; do
         compile_graph "$graph"
     done
     fi
@@ -57,17 +61,24 @@ if [[ ${2:-} == --повтор ]]; then
     cp "$record" "$scratch/квитанция.json"
     record="$scratch/квитанция.json"
     [[ $(digest_file "$record") == "$5" ]] || exit 3
-    source_hash=$(digest_file "$here/продолжить-журнал.json")
+    source_hash=$(jq -er '."программа"' "$record") || exit 3
+    rule_hash=$(jq -er '."правилоОтбора"' "$record") || exit 3
     jq -e --arg h "$source_hash" '."снимок"==[0,$h] and ."программа"==$h and ."отпечаток"==$h and ."ревизия"==0 and ."отбор"==true' "$record" >/dev/null || exit 3
     id=$(jq -er '."кандидат"' "$record")
     [[ $id =~ ^[0-9a-f]{64}$ && $id != "$source_hash" ]] || exit 3
-    file="$4/исходники/$id.json"
-    [[ -f $file && ! -L $file ]] || exit 4
+    archive="$4/исходники"
+    [[ -d $archive && ! -L $archive ]] || exit 4
     mkdir "$scratch/исходники"
-    restored="$scratch/исходники/восстановлено.json"
-    cp "$file" "$restored"
-    [[ $(digest_file "$restored") == "$id" ]] || exit 4
-    develop="$here/развить-журнал.json"
+    for key in "$source_hash" "$rule_hash" "$id"; do
+        [[ $key =~ ^[0-9a-f]{64}$ ]] || exit 3
+        file="$archive/$key.json"
+        [[ -f $file && ! -L $file ]] || exit 4
+        copy="$scratch/исходники/$key.json"
+        cp "$file" "$copy"
+        [[ $(digest_file "$copy") == "$key" ]] || exit 4
+    done
+    restored="$scratch/исходники/$id.json"
+    develop="$scratch/исходники/$rule_hash.json"
     compile_graph "$develop"
     selected=$(step "$develop" < "$record")
     [[ $selected == "\"$id\"" ]] || exit 5
@@ -254,8 +265,6 @@ done
 
 if [[ -n $scratch ]]; then
     mkdir "$scratch/исходники"
-    develop="$here/развить-журнал.json"
-    current="$here/продолжить-журнал.json"
     observe() {
         step "$1" <<< '{"состояние":-3,"ввод":false,"результат":false,"адрес":19}'
     }
@@ -263,7 +272,11 @@ if [[ -n $scratch ]]; then
     [[ $observation == -3 ]] || exit 1
     source_program=$current
     original=$(jq -c "$expression" "$source_program")
-    source_hash=$(shasum -a 256 < "$source_program" | cut -d' ' -f1)
+    source_hash=$(digest_file "$source_program")
+    rule_hash=$(digest_file "$develop")
+    for program in "$source_program" "$develop"; do
+        cp "$program" "$scratch/исходники/$(digest_file "$program").json"
+    done
     pool=$root_state
     revision=0
     clones=()
@@ -289,8 +302,8 @@ if [[ -n $scratch ]]; then
         digest=$(shasum -a 256 < "$current" | cut -d' ' -f1)
         selection=$(jq -cn --arg program "$digest" --arg proposal "$candidate_hash" --argjson clone "$clone" \
             --argjson revision "$revision" --arg digest "$digest" --arg source "$source_hash" \
-            --argjson actual "$signature" --argjson target "$target" \
-            '{"программа":$program,"кандидат":$proposal,"отбор":true,"наблюдение":$actual,"ожидание":$target,
+            --argjson actual "$signature" --argjson target "$target" --arg rule "$rule_hash" \
+            '{"программа":$program,"кандидат":$proposal,"правилоОтбора":$rule,"отбор":true,"наблюдение":$actual,"ожидание":$target,
               "клон":$clone,"снимок":[0,$source],"ревизия":$revision,"отпечаток":$digest}')
         chosen_id=$(step "$develop" <<< "$selection")
         if [[ $chosen_id == "\"$candidate_hash\"" ]]; then
@@ -322,11 +335,26 @@ if [[ -n $scratch ]]; then
     repeated=$(step "$develop" <<< "{\"программа\":$chosen,\"отбор\":false,\"наблюдение\":$observed,\"ожидание\":-2,\"граница\":-2}")
     [[ $repeated == "$chosen" ]] || exit 1
     receipt_hash=$(digest_file "$scratch/ссылки.json")
-    resumed=$(bash "$here/проверить.sh" "$probe" --повтор "$scratch/повтор" "$scratch" "$receipt_hash")
+    # В отдельном дереве есть инструменты сборки, но нет текущих программ журнала.
+    isolated="$scratch/холодный/fuma/packages/обратная-связь"
+    mkdir -p "$isolated"
+    ln -s "$here/../../../Приложения" "$scratch/холодный/Приложения"
+    cp "$here/проверить.sh" "$isolated/"
+    resumed=$(bash "$isolated/проверить.sh" "$probe" --повтор "$scratch/повтор" "$scratch" "$receipt_hash")
     [[ $resumed == "$(digest_file "$current")" ]] || exit 1
     bad="$scratch/подмена"
     mkdir -p "$bad/исходники"
     cp "$scratch/ссылки.json" "$bad/ссылки.json"
+    for key in "$source_hash" "$rule_hash" "$resumed"; do
+        cp "$scratch/исходники/$key.json" "$bad/исходники/$key.json"
+    done
+    for key in "$source_hash" "$rule_hash"; do
+        printf ' ' >> "$bad/исходники/$key.json"
+        code=0
+        bash "$isolated/проверить.sh" "$probe" --повтор "$bad/запуск-$key" "$bad" "$receipt_hash" || code=$?
+        [[ $code == 4 ]] || exit 1
+        cp "$scratch/исходники/$key.json" "$bad/исходники/$key.json"
+    done
     cp "$source_program" "$bad/исходники/$resumed.json"
     for status in 4 3; do
         code=0
