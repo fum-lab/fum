@@ -1,7 +1,7 @@
 #!/bin/bash
 set -euo pipefail
 probe=${1:?}
-[[ $# == 1 || ( $# == 2 && ( $2 == --apple-vm || $2 == --qemu-memory ) ) ]] || exit 2
+[[ $# == 1 || ( $# == 2 && ( $2 == --apple-vm || $2 == --qemu-memory || $2 == --apple-vm-time ) ) ]] || exit 2
 here=$(cd "$(dirname "$0")" && pwd -P)
 scratch=$(mktemp -d)
 trap 'rm -rf -- "$scratch"' EXIT
@@ -200,6 +200,10 @@ if [[ $# == 2 ]]; then (
   mkdir "$output"
   llvm_bin=${FUMA_LLVM_BIN:-/opt/homebrew/opt/llvm/bin}
   source "$source_dir/профиль-интерпретатора.sh.inc"
+  if [[ $2 == --apple-vm-time ]]; then
+    source "$here/время-поиска.sh.inc"
+    exit 0
+  fi
   if [[ $2 == --qemu-memory ]]; then
     source "$here/память-поиска.sh.inc"
     exit 0
