@@ -276,16 +276,28 @@
     sub w20, w20, #17
     mov w23, #16
 .LsessionScanSector:
+    // FUMA выбирает длину по последнему сектору ещё не проверенной области.
+    cmp w23, #16
+    b.hi .LsessionBadAddress
+    adr x10, .LsessionJournalRead
+    ldrb w13, [x10, w23, uxtw]
+    sub w11, w13, #1
+    cmp w11, #7
+    b.hi .LsessionBadAddress
+    subs w23, w23, w11
+    b.lo .LsessionBadAddress
     add w0, w20, w23
-    adr x1, .LpageInput
-    bl .LpageReadHistorySector
+    adr x1, .LpageFirst
+    lsl w13, w13, #9
+    bl .LpageReadHistoryRange
     cbnz w0, .LsessionBadAddress
     adr x10, .LsessionLogReads
     ldr w11, [x10]
     add w11, w11, #1
     str w11, [x10]
-    adr x15, .LpageInput
-    mov x10, #512
+    adr x15, .LpageFirst
+    adr x10, .Ldesc
+    ldr w10, [x10, #24]
 1:  subs x10, x10, #8
     ldr x11, [x15, x10]
     cbnz x11, 2f
@@ -373,7 +385,7 @@
     bl .LsessionNextGeneration
     cbz x1, .LsessionAdvancePublication
     cbz x0, .LsessionAdvancePublication
-    adr x15, .LpageInput
+    adr x15, .LpageFirst
     ldp w11, w12, [x15]
     cmp w12, #24
     b.ne .LsessionAdvancePublication
@@ -464,6 +476,11 @@
 .LsessionReadPublication:
     mov w23, #16
     b .LsessionScanSector
+.LsessionJournalRead:
+#include "размер-чтения-журнала.S.inc"
+.if (. - .LsessionJournalRead) != 32
+.error "Нужны все сочетания пяти битов номера сектора"
+.endif
 .LsessionJournalStep:
 #include "шаг-обхода-журнала.S.inc"
 .if (. - .LsessionJournalStep) != 32
@@ -2469,6 +2486,8 @@
 #if defined(FUMA_PAGE_HISTORY_DISK) || defined(FUMA_SESSION_PAGE)
 // x0 — сектор, x1 — адрес буфера размером 512 байт.
 .LpageReadHistorySector:
+    mov w13, #512
+.LpageReadHistoryRange: // w13 — число байтов, не больше размера буфера.
     adr x10, .Lrequest
     str wzr, [x10]
     str x0, [x10, #8]
@@ -2480,7 +2499,7 @@
     mov w11, #3
     strh w11, [x10, #28]
 
-    mov w11, #512
+    mov w11, w13
     str w11, [x10, #24]
     adr x10, .LrequestStatus
     mov w11, #255
@@ -2490,7 +2509,7 @@
     adr x10, .Lavail
     ldrh w12, [x10, #2]
     add w12, w12, #1
-    mov w13, #513
+    add w13, w13, #1
     b .LsubmitBlock
 #endif
 

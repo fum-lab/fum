@@ -705,7 +705,7 @@ verify_log() (
                     # Даже один ненулевой байт за пустыми слотами сдвигает границу.
                     local mark part
                     for mark in 0 2; do
-                        for part in 0 8 16; do
+                        for part in 0 7 8 15 16; do
                             disk="$dir/след-$n-$mark-$part.raw"
                             cp "$dir/журнал-$n.raw" "$disk"
                             printf X | dd of="$disk" bs=1 seek=$(((base+17*mark+part)*512+511)) conv=notrunc 2>/dev/null
