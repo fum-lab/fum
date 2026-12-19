@@ -95,9 +95,15 @@ seal_session() (
     local archived key hash
     [[ $(wc -c < "$1") -eq 4096 ]] || exit 1
     tail -c 1024 "$1" | cmp -s - <(dd if=/dev/zero bs=1024 count=1 2>/dev/null) || exit 1
-    archived=$(archive_evaluator "$3" "$2") || exit 1
-    key=${archived##*/}
-    key=${key%.Image}
+    if [[ -n $3 ]]; then
+        archived=$(archive_evaluator "$3" "$2") || exit 1
+        key=${archived##*/}
+        key=${key%.Image}
+    else
+        key=$(shasum -a 256 < "$2") || exit 1
+        key=${key%% *}
+    fi
+    [[ $key =~ ^[0-9a-f]{64}$ ]] || exit 1
     hash=$({ head -c 3072 "$1" && printf '%s' "$key"; } | shasum -a 256) || exit 1
     set -C
     {
