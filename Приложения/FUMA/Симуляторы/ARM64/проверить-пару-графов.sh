@@ -149,3 +149,17 @@ if [[ -n ${7:-} ]]; then
     if seal_session "$work/history.page" "$image" "$work/pages" "$work/overlap"; then exit 1; fi
     [[ $(grep -c '^real ' "$work/replay.time") == 12 ]] || exit 1
 fi
+if [[ -n ${7:-} && -f $5/выбор-сеанса.Image ]]; then
+    image="$5/выбор-сеанса.Image"
+    sector_block "$work/выбрать-интерпретатор-сеанса" "$work/block"
+    pin=$(shasum -a 256 < "$work/block")
+    dd if=/dev/zero of="$work/session" bs=512 count=64 2>/dev/null
+    printf FUMTEST1 | dd of="$work/session" conv=notrunc 2>/dev/null
+    dd if="$work/block" of="$work/session" bs=512 seek=59 conv=notrunc 2>/dev/null
+    while read -r input answer; do
+        [[ ${#input} == 7 ]] || continue
+        result=$(sector_answer "$work/session" "$input" "$work" "${pin%% *}")
+        [[ $result == "$answer" ]] || exit 1
+    done < "$7/выбрать-интерпретатор-сеанса.tsv"
+    [[ $(grep -c '^real ' "$work/select.time") == 9 ]]
+fi

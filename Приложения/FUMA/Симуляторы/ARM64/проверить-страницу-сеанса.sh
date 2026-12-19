@@ -181,6 +181,10 @@ check_session_switch() {
     local trusted selected previous old_hash
     source "$root/Приложения/FUMA/Симуляторы/ARM64/исполнить-решение-сеанса.sh.inc" || return 1
     selected=$(session_image) || return 1
+    local FUMA_SESSION_SECTOR_IMAGE=${FUMA_SESSION_SECTOR_IMAGE-}
+    if [[ -z $FUMA_SESSION_SECTOR_IMAGE && -f ${selected%/*}/выбор-сеанса.Image && -n $selected ]]; then
+        FUMA_SESSION_SECTOR_IMAGE="${selected%/*}/выбор-сеанса.Image"
+    fi
     if [[ -n $selected ]]; then
         trusted=$(shasum -a 256 < "$selected") || return 1
         previous=${FUMA_SESSION_PRIOR_EVALUATOR:-${selected%/*}/решение-диска.Image}
@@ -272,6 +276,9 @@ check_session_switch() {
                 replay_session_disk "$work/disk" "${trusted%% *}" || exit 1
             ) || exit 1
             unset image root selector_block
+            if [[ -n ${FUMA_SESSION_SECTOR_IMAGE:-} ]]; then
+                [[ $(tail -c 8 "$dir/selector.block") == FUMSEL02 ]] || exit 1
+            fi
             replay_session_disk --selector-pin "$selector_pin" "$dir/decision.cold" "${old_hash%% *}" "${trusted%% *}" || exit 1
             [[ $(grep -c "^real " "$dir/select.time") == 1 ]] || exit 1
             cp "$dir/decision.cold" "$dir/rule.bad" || exit 1

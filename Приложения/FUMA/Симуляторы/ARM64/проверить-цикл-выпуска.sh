@@ -295,6 +295,10 @@ for disk_graph in extensionPlan reconcile release pageGrant baseGrant; do regist
     cp "$image" "$output/решение-диска.Image"
     source "$source_dir/проверить-снимок-окон.sh.inc"
     "$llvm_bin/clang" --target=aarch64-none-elf -I "$shared/ARM64" -I "$source_dir" \
+        "${guest_args[@]}" -DFUMA_VZ_REQUEST_SECTOR=59 -c "$source_dir/загрузка.S" -o "$output/vz-evaluator-boot.o"
+    source "$output/link.sh"
+    cp "$image" "$output/выбор-сеанса.Image"
+    "$llvm_bin/clang" --target=aarch64-none-elf -I "$shared/ARM64" -I "$source_dir" \
         "${guest_args[@]}" -DFUMA_VZ_REPLAY_PAIR -c "$source_dir/загрузка.S" -o "$output/vz-evaluator-boot.o"
     source "$output/link.sh"
     cp "$image" "$output/пара-графов.Image"

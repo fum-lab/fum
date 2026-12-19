@@ -135,6 +135,10 @@ pack_session_selector() (
         "$1/fuma/packages/обратная-связь/выбрать-интерпретатор-сеанса.fuma" || exit 1
     bytes=$(stat -f %z "$2.graph") || exit 1
     (( bytes > 0 && bytes <= 1009 )) || exit 1
+    if [[ -n ${FUMA_SESSION_SECTOR_IMAGE:-} ]]; then
+        sector_block "$2.graph" "$2" || exit 1
+        exit 0
+    fi
     { printf "FUMSEL01%04d" "$bytes" && cat "$2.graph"; } > "$2" || exit 1
     truncate -s 1024 "$2"
 )
@@ -180,17 +184,48 @@ replay_session_disk() (
     dd if="$1" of="$extracted/block" bs=512 skip=59 count=2 2>/dev/null || exit 1
     if [[ $pin == legacy ]]; then
         cmp -s "$extracted/block" <(dd if=/dev/zero bs=1024 count=1 2>/dev/null) || exit 1
-        pack_session_selector "$root" "$extracted/block" || exit 1
+        FUMA_SESSION_SECTOR_IMAGE="" pack_session_selector "$root" "$extracted/block" || exit 1
     else
         actual=$(shasum -a 256 < "$extracted/block") || exit 1
         [[ ${actual%% *} == "$pin" ]] || exit 1
     fi
-    /usr/bin/perl -e 'read(STDIN,my $b,1024)==1024 or die;
-        $b =~ /\AFUMSEL01([0-9]{4})/ or die;
-        my $n=0+$1; $n>0 && $n<=1009 && substr($b,12+$n) eq "\0"x(1012-$n) or die;
-        print substr($b,12,$n)' < "$extracted/block" > "$extracted/select" || exit 1
-    choice=$(guest_answer "$extracted/select" "[$matched,$first,$second]" select) || exit 1
+    if [[ $(tail -c 8 "$extracted/block") == FUMSEL02 ]]; then
+        image=${FUMA_SESSION_SECTOR_IMAGE:?Нет образа чтения сектора 59}
+        choice=$(sector_answer "$1" "[$matched,$first,$second]" "$extracted" "$pin") || exit 1
+    else
+        /usr/bin/perl -e 'read(STDIN,my $b,1024)==1024 or die;
+            $b =~ /\AFUMSEL01([0-9]{4})/ or die;
+            my $n=0+$1; $n>0 && $n<=1009 && substr($b,12+$n) eq "\0"x(1012-$n) or die;
+            print substr($b,12,$n)' < "$extracted/block" > "$extracted/select" || exit 1
+        choice=$(guest_answer "$extracted/select" "[$matched,$first,$second]" select) || exit 1
+    fi
     [[ $choice == 1 || $choice == 2 ]] || exit 1
     mv "$extracted/$choice" "$extracted/$key.Image" || exit 1
     replay_page "$extracted/page" "$extracted"
+)
+sector_block() (
+    [[ $(stat -f %z "$1") -le 1001 ]] || exit 1
+    block "$1" '[0,0,0]' > "$2" || exit 1
+    truncate -s 1016 "$2" || exit 1
+    printf FUMSEL02 >> "$2"
+)
+sector_answer() (
+    local disk="$3/query" expected="$3/expected" size answer digest
+    cp "$1" "$disk" || exit 1
+    # Для VirtIO дополняем только рабочую копию повреждённого хвоста.
+    size=$(stat -f %z "$disk") || exit 1
+    truncate -s "$(((size+511)/512*512))" "$disk" || exit 1
+    dd if="$disk" of="$3/input" bs=512 skip=59 count=2 2>/dev/null || exit 1
+    digest=$(shasum -a 256 < "$3/input") || exit 1
+    [[ ${digest%% *} == "$4" && ${#2} == 7 ]] || exit 1
+    size=$(od -An -tu4 -N4 "$3/input") || exit 1
+    (( size > 0 && size <= 1001 )) || exit 1
+    printf '%s' "$2" | dd of="$disk" bs=1 seek=$((59*512+8+size)) conv=notrunc 2>/dev/null || exit 1
+    cp "$disk" "$expected" || exit 1
+    run "$disk" select || exit 1
+    answer=$(dd if="$disk" bs=1 skip=$((61*512+8)) count=1 2>/dev/null) || exit 1
+    [[ $answer == [012] ]] || exit 1
+    printf '\001\0\0\0\0\0\0\0%s' "$answer" | dd of="$expected" bs=512 seek=61 conv=notrunc 2>/dev/null || exit 1
+    cmp -s "$disk" "$expected" || exit 1
+    printf '%s' "$answer"
 )

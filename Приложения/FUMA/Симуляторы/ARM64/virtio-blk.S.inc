@@ -1,3 +1,8 @@
+#ifndef FUMA_VZ_REQUEST_SECTOR
+#define FUMA_VZ_REQUEST_SECTOR 0
+#elif !defined(FUMA_VZ_EVALUATOR) || defined(FUMA_VZ_STATE_PROGRAM) || defined(FUMA_VZ_REPLAY_PAIR) || FUMA_VZ_REQUEST_SECTOR < 0 || FUMA_VZ_REQUEST_SECTOR > 65533
+#error "Invalid single graph request sector"
+#endif
 #ifdef FUMA_VZ_STATE_PROGRAM
 #ifndef FUMA_VZ_STATE_PAGES
 #define FUMA_VZ_STATE_PAGES 1
@@ -570,7 +575,7 @@
 #ifdef FUMA_VZ_STATE_PROGRAM
     mov x0, x21
 #else
-    mov x0, #2
+    mov x0, #(FUMA_VZ_REQUEST_SECTOR + 2)
 #endif
     adr x10, .Ldesc
     mov w11, #512
@@ -964,7 +969,7 @@
 #elif defined(FUMA_VZ_SAVED_RESULT) || defined(FUMA_TIMER_REPLAY) || defined(FUMA_TIMER_SAVE)
     .quad 1
 #else
-    .quad 0
+    .quad FUMA_VZ_REQUEST_SECTOR
 #endif
 #ifdef FUMA_MEDIA_MP4
     .incbin FUMA_MEDIA_MP4
