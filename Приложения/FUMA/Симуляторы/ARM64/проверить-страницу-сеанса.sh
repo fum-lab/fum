@@ -132,7 +132,7 @@ session_decision() (
     expected=$(check_graph "$1" "$2" "$3" "") || exit 1
     [[ $answer == "$expected" ]] || exit 1
     if [[ -n ${4:-} ]]; then
-        seal_session "$work/single" "$image" "" "$4" || exit 1
+        seal_session "$work/single" "$image" "" "$4" "${boot_profile:-}" || exit 1
     fi
     printf "%s\n" "$answer"
 )
@@ -164,7 +164,7 @@ session_choice() {
             plutil -extract шаги.0.аргументы.граф json -o "$work/second" "$confirm" || return 1
             result=$(guest_answer "$work/first" "$5" linked "$work/second" "[$state,0,$a,$b]") || return 1
             case "$result" in 21|31) agreed=${result:0:1} ;; *) return 1 ;; esac
-            seal_session "$work/single" "$image" "" "$work/sealed" || return 1
+            seal_session "$work/single" "$image" "" "$work/sealed" "${boot_profile:-}" || return 1
             publish_decision "$work/sealed" "$dir/decision.disk" "$dir/prior.page" "$image" "${trusted%% *}" "$previous" "${old_hash%% *}" || return 1
         else
             agreed=$(check_graph "$4" "$5" "$3" "") || return 1
@@ -179,7 +179,7 @@ session_choice() {
 }
 check_session_switch() {
     local trusted selected previous old_hash
-    local adapter_path="$root/Приложения/FUMA/Симуляторы/ARM64/исполнить-решение-сеанса.sh.inc" receipt
+    local boot_profile="" adapter_path="$root/Приложения/FUMA/Симуляторы/ARM64/исполнить-решение-сеанса.sh.inc" receipt
     source "$root/Приложения/FUMA/Симуляторы/ARM64/исполнить-решение-сеанса.sh.inc" || return 1
     selected=$(session_image) || return 1
     local FUMA_SESSION_SECTOR_IMAGE=${FUMA_SESSION_SECTOR_IMAGE-}
@@ -206,6 +206,7 @@ check_session_switch() {
             boot_hash=$(shasum -a 256 < "$FUMA_SESSION_SECTOR_IMAGE") || return 1
             selector_pin="$selector_pin:${boot_hash%% *}"
             receipt=$(archive_session_boot "$dir/bootstrap" "$selector_pin" "${old_hash%% *}" "${trusted%% *}") || return 1
+            boot_profile="$dir/bootstrap/profile"
         fi
     fi
     while IFS=$'\t' read -r entry answer; do
@@ -280,6 +281,10 @@ check_session_switch() {
                 cp "$dir/decision.cold" "$work/disk" || exit 1
                 dd if=/dev/zero of="$work/disk" bs=512 seek=59 count=2 conv=notrunc 2>/dev/null || exit 1
                 if replay_session_disk --selector-pin "$selector_pin" "$work/disk" "${trusted%% *}"; then exit 1; fi
+                if [[ -n $boot_profile ]]; then
+                    if replay_session_disk "$work/disk" "${trusted%% *}"; then exit 1; fi
+                    session_footer "$dir/decision.page" "${trusted%% *}" "" | dd of="$work/disk" bs=1 seek=7168 conv=notrunc 2>/dev/null || exit 1
+                fi
                 replay_session_disk "$work/disk" "${trusted%% *}" || exit 1
             ) || exit 1
             unset image root selector_block
@@ -290,11 +295,14 @@ check_session_switch() {
             fi
             if [[ -n ${FUMA_SESSION_SECTOR_IMAGE:-} ]]; then
                 (
-                    mkdir "$dir/bad-profile" || exit 1
-                    cp "$dir/bootstrap/profile" "$dir/bad-profile/profile" || exit 1
-                    ln "$dir/bootstrap/${selector_pin#*:}.Image" "$dir/bad-profile/" || exit 1
-                    printf "%064d" 0 | dd of="$dir/bad-profile/profile" bs=1 seek=139 conv=notrunc 2>/dev/null || exit 1
-                    if replay_archived_session "$dir/bad-profile" "$receipt" "$dir/decision.cold"; then exit 1; fi
+                    for saved in "$dir/prior.page" "$dir/decision.page"; do
+                        dd if="$saved" bs=1 skip=3208 count=269 2>/dev/null | cmp - "$dir/bootstrap/profile" || exit 1
+                    done
+                    mv "$dir/bootstrap/profile" "$dir/profile.expected" || exit 1
+                    if replay_archived_session "$dir/bootstrap" "${trusted%% *}" "$dir/decision.cold"; then exit 1; fi
+                    cp "$dir/decision.cold" "$dir/bad-profile.disk" || exit 1
+                    printf "%064d" 0 | dd of="$dir/bad-profile.disk" bs=1 seek=$((4096+3208+139)) conv=notrunc 2>/dev/null || exit 1
+                    if replay_archived_session "$dir/bootstrap" "$receipt" "$dir/bad-profile.disk"; then exit 1; fi
                     unset FUMA_SESSION_SECTOR_IMAGE selector_pin trusted old_hash selected previous
                     bash -eu -o pipefail -c 'source "$1"; work=$2; vz=$3; replay_archived_session "$2/bootstrap" "$4" "$2/decision.cold"' _ "$adapter_path" "$dir" "$vz" "$receipt"
                 ) || exit 1

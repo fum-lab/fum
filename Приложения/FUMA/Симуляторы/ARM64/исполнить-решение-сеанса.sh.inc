@@ -91,8 +91,18 @@ archive_evaluator() (
     printf '%s\n' "$target"
 )
 # Последний блок страницы не занят графами и ответом.
+session_footer() (
+    local hash tag=FUMHIS01 padding=888
+    if [[ -n $3 ]]; then
+        [[ ${#3} == 268 && $3 == FUMBOOT1* ]] || exit 1
+        tag=FUMHIS02; padding=619
+    fi
+    payload() { if [[ -n $3 ]]; then printf "%s\n" "$3"; fi; }
+    hash=$({ head -c 3072 "$1" && printf "%s" "$2" && payload "$@"; } | shasum -a 256) || exit 1
+    printf "%s%s%s" "$tag" "${hash%% *}" "$2" && payload "$@" && dd if=/dev/zero bs="$padding" count=1 2>/dev/null
+)
 seal_session() (
-    local archived key hash
+    local archived key profile=""
     [[ $(wc -c < "$1") -eq 4096 ]] || exit 1
     tail -c 1024 "$1" | cmp -s - <(dd if=/dev/zero bs=1024 count=1 2>/dev/null) || exit 1
     if [[ -n $3 ]]; then
@@ -104,21 +114,19 @@ seal_session() (
         key=${key%% *}
     fi
     [[ $key =~ ^[0-9a-f]{64}$ ]] || exit 1
-    hash=$({ head -c 3072 "$1" && printf '%s' "$key"; } | shasum -a 256) || exit 1
+    if [[ -n ${5:-} ]]; then profile=$(cat "$5") || exit 1; [[ -n $profile ]] || exit 1; fi
     set -C
-    {
-        head -c 3072 "$1" && printf 'FUMHIS01%s%s' "${hash%% *}" "$key" &&
-            dd if=/dev/zero bs=888 count=1 2>/dev/null
-    } > "$4" || exit 1
+    { head -c 3072 "$1" && session_footer "$1" "$key" "$profile"; } > "$4" || exit 1
 )
 session_page_key() (
-    local page=$1 key hash
+    local page=$1 key profile=""
     [[ $(wc -c < "$page") -eq 4096 ]] || exit 1
     key=$(dd if="$page" bs=1 skip=3144 count=64 2>/dev/null) || exit 1
     [[ $key =~ ^[0-9a-f]{64}$ ]] || exit 1
-    hash=$({ head -c 3072 "$page" && printf '%s' "$key"; } | shasum -a 256) || exit 1
-    { printf 'FUMHIS01%s%s' "${hash%% *}" "$key" && dd if=/dev/zero bs=888 count=1 2>/dev/null; } |
-        cmp -s - <(tail -c 1024 "$page") || exit 1
+    if [[ $(dd if="$page" bs=1 skip=3072 count=8 2>/dev/null) == FUMHIS02 ]]; then
+        profile=$(dd if="$page" bs=1 skip=3208 count=269 2>/dev/null) || exit 1
+    fi
+    session_footer "$page" "$key" "$profile" | cmp -s - <(tail -c 1024 "$page") || exit 1
     printf "%s" "$key"
 )
 replay_page() (
@@ -158,6 +166,11 @@ replay_session_disk() (
     extracted=$(mktemp -d "$work/extracted.XXXXXXXX") || exit 1
     dd if="$1" of="$extracted/page" bs=512 skip=8 count=8 2>/dev/null || exit 1
     key=$(session_page_key "$extracted/page") || exit 1
+    if [[ $(dd if="$extracted/page" bs=1 skip=3072 count=8 2>/dev/null) == FUMHIS02 ]]; then
+        [[ $# == 3 && -n $boot_pin ]] || exit 1
+        printf "FUMBOOT1 %s:%s %s %s\n" "$pin" "$boot_pin" "$2" "$3" |
+            cmp -s - <(dd if="$extracted/page" bs=1 skip=3208 count=269 2>/dev/null) || exit 1
+    fi
     for allowed in "${@:2}"; do
         [[ $allowed =~ ^[0-9a-f]{64}$ ]] || exit 1
         if [[ $allowed == "$key" ]]; then matched=1; fi
@@ -258,10 +271,16 @@ archive_session_boot() (
     printf '%s' "${digest%% *}"
 )
 replay_archived_session() (
-    local version pin old current digest
-    [[ $2 =~ ^[0-9a-f]{64}$ && -d $1 && ! -L $1 && -f $1/profile && ! -L $1/profile ]] || exit 1
-    [[ $(stat -f %z "$1/profile") == 269 ]] || exit 1
-    IFS=' ' read -r version pin old current < "$1/profile" || exit 1
+    local version pin old current digest profile
+    [[ $2 =~ ^[0-9a-f]{64}$ && -d $1 && ! -L $1 ]] || exit 1
+    profile=$(mktemp "$work/profile.XXXXXXXX") || exit 1
+    dd if="$3" of="$profile" bs=1 skip=7304 count=269 2>/dev/null || exit 1
+    if [[ $(dd if="$3" bs=1 skip=7168 count=8 2>/dev/null) == FUMHIS01 ]]; then
+        [[ -f $1/profile && ! -L $1/profile ]] || exit 1
+        profile="$1/profile"
+    fi
+    [[ $(stat -f %z "$profile") == 269 ]] || exit 1
+    IFS=" " read -r version pin old current < "$profile" || exit 1
     [[ $version == FUMBOOT1 && $pin =~ ^[0-9a-f]{64}:[0-9a-f]{64}$ ]] || exit 1
     digest=$(printf 'FUMBOOT1 %s %s %s\n' "$pin" "$old" "$current" | shasum -a 256) || exit 1
     [[ ${digest%% *} == "$2" ]] || exit 1
