@@ -3,11 +3,22 @@ import Foundation
 // Тестовый транспорт передаёт снимки между процессами через отдельный Git.
 @main
 struct Перенос {
+    // Переносимый тестовый журнал без платформенного слоя хранения.
+    struct Вызов: Codable {
+        let поколение: UInt64
+        let вызов: СистемныйВызов
+    }
+
     static func main() throws {
         let args = CommandLine.arguments
         var модель = Планировщик(политика: .очередь)
+        let журнал = URL(fileURLWithPath: "calls.jsonl")
+        var история = Data()
         func шаг(_ вызов: СистемныйВызов) throws {
-            модель = try модель.применить(вызов, поколение: модель.поколение)
+            let запись = Вызов(поколение: модель.поколение, вызов: вызов)
+            модель = try модель.применить(вызов, поколение: запись.поколение)
+            история.append(try JSONEncoder().encode(запись))
+            история.append(10)
         }
         func блок(_ имя: String, _ диалог: Bool) -> БлокУправленияПроцессом {
             .init(схема: 1, номерПроцесса: имя, ревизия: 1,
@@ -31,7 +42,19 @@ struct Перенос {
             try шаг(.завершитьКоманду("question", вопрос, "Ответ дан"))
             guard модель.процессорныйСлот == "question" else { throw Отказ.некорректныйСнимок }
         } else {
-            модель = try JSONDecoder().decode(Планировщик.self, from: Data(contentsOf: файл))
+            do {
+                let снимок = try JSONDecoder().decode(Планировщик.self, from: Data(contentsOf: файл))
+                история = try Data(contentsOf: журнал)
+                guard история.last == 10 else { throw Отказ.некорректныйСнимок }
+                for строка in история.dropLast().split(separator: 10, omittingEmptySubsequences: false) {
+                    let запись = try JSONDecoder().decode(Вызов.self, from: Data(строка))
+                    модель = try модель.воспроизвести(запись.вызов, поколение: запись.поколение)
+                }
+                guard модель == снимок else { throw Отказ.некорректныйСнимок }
+            } catch {
+                print("FUM REPLAY MISMATCH")
+                exit(1)
+            }
             try модель.проверитьСнимок()
             guard let задача = модель.процессы.first(where: { $0.блок.номерПроцесса == "demo" }),
                   задача.контекст == "Продолжить" else { throw Отказ.некорректныйСнимок }
@@ -64,6 +87,7 @@ struct Перенос {
                 throw Отказ.некорректныйСнимок
             } else { throw Отказ.некорректныйСнимок }
         }
+        try история.write(to: журнал, options: .atomic)
         try JSONEncoder().encode(модель).write(to: файл, options: .atomic)
     }
 }

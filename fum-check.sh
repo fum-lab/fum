@@ -50,7 +50,7 @@ export GIT_CONFIG_GLOBAL="$PWD/empty.config" GIT_CONFIG_NOSYSTEM=1
 : > "$GIT_CONFIG_GLOBAL"
 git -C "$PWD" init -q --object-format=sha1 example
 save() {
-  git -C "$PWD" add -- state.json answer.md
+  git -C "$PWD" add -- state.json answer.md calls.jsonl
   git -C "$PWD" -c user.name=Example -c user.email=example@example.invalid -c commit.gpgsign=false commit -qm "$1"
 }
 cd example
@@ -75,7 +75,7 @@ wrong=00000000-0000-4000-8000-000000000001
 if ../probe.exe resume "$commit" "$answer" "$wrong" > ../refusal; then exit 1; else code=$?; fi
 test "$code" = 1
 test "$(tr -d '\r' < ../refusal)" = "FUM UUID MISMATCH"
-git -C "$PWD" diff --exit-code HEAD -- state.json answer.md
+git -C "$PWD" diff --exit-code HEAD -- state.json answer.md calls.jsonl
 ../probe.exe resume "$commit" "$answer" "$original" > ../resumed || { cat ../resumed >&2; exit 1; }
 key=$(cat ../resumed | tr -d '\r')
 test "$key" = "$original"
@@ -89,12 +89,35 @@ blob=$(git -C "$PWD" rev-parse HEAD^:answer.md)
 test "$parent" = "$commit"
 test "$blob" = "$answer"
 test "$(git -C "$PWD" rev-parse HEAD:answer.md)" = "$blob"
+git -C "$PWD" show HEAD^:calls.jsonl > ../prefix
+test "$(wc -l < ../prefix)" -eq 7
+test "$(wc -l < calls.jsonl)" -eq 9
+head -n 7 calls.jsonl | cmp - ../prefix
+# Проверяем старую историю с новым снимком в отдельном каталоге.
+mkdir ../stale
+cp state.json answer.md ../stale/
+reject_replay() {
+  cp "$1" ../stale/calls.jsonl
+  (
+    cd ../stale
+    code=0
+    ../probe.exe verify "$original" "$parent" "$blob" > ../refusal || code=$?
+    test "$code" = 1
+    test "$(tr -d '\r' < ../refusal)" = "FUM REPLAY MISMATCH"
+    cmp calls.jsonl "$1"
+    cmp state.json ../verified/state.json
+  )
+}
+reject_replay ../prefix
+sed 's/Возврат подтверждён/Другой результат/g' calls.jsonl > ../changed
+test "$(wc -l < ../changed)" -eq 9
+reject_replay ../changed
 reject_answer() {
   local code=0
   ../probe.exe verify "$original" "$1" "$2" > ../refusal || code=$?
   test "$code" = 1
   test "$(tr -d '\r' < ../refusal)" = "FUM ANSWER MISMATCH"
-  git -C "$PWD" diff --exit-code HEAD -- state.json answer.md
+  git -C "$PWD" diff --exit-code HEAD -- state.json answer.md calls.jsonl
 }
 reject_answer "$(git -C "$PWD" rev-parse HEAD)" "$blob"
 reject_answer "$parent" "$(git -C "$PWD" rev-parse HEAD^:state.json)"
@@ -106,4 +129,4 @@ if [[ $route == executor ]]; then
   test "$(git -C "$root" remote get-url --all origin)" = "$origin"
   echo "FUM EXECUTOR unchanged=verified"
 fi
-echo "FUM CORE PASS source=$oid clones=2 generation=9 duplicate=rejected uuid=matched answer=matched"
+echo "FUM CORE PASS source=$oid clones=2 generation=9 duplicate=rejected uuid=matched answer=matched replay=9"
