@@ -31,6 +31,7 @@ check_slot_program() {
     printf '%s\n' "$@" | cmp - "$scratch/values"
 }
 compile_graph() {
+    if [[ $1 != mappings && $1 != build-budget ]]; then check_cycle_budget 64 || return 1; fi
     local reuse=()
     if [[ $1 != mappings ]]; then reuse=("$output/mappings"); fi
     register_cycle_graph "$output/$1"
@@ -41,6 +42,13 @@ compile_graph() {
 fetch_rule="$repo/fuma/packages/обратная-связь/выбрать-транслятор-страницы.fuma"
 alias_rule="$repo/fuma/packages/обратная-связь/проверить-отображения-кода.fuma"
 compile_graph mappings "$alias_rule"
+budget_rule="$repo/fuma/packages/обратная-связь/допустить-сборку.fuma"
+compile_graph build-budget "$budget_rule"
+cut -f2 "${budget_rule%.fuma}.tsv" | "$output/build-budget/граф" "$budget_rule" > "$output/build-budget/values"
+cut -f1 "${budget_rule%.fuma}.tsv" | cmp - "$output/build-budget/values"
+if FUMA_CYCLE_LIMIT_MIB=1 compile_graph refused-budget "$budget_rule" 2>"$output/budget.err"; then exit 1; fi
+grep -q "Недостаточно места" "$output/budget.err"
+[[ ! -e "$output/refused-budget" ]] || exit 1
 printf '%s\n' '[1,1,0]' '[1,2,1]' '[1,2,0]' '[0,1,0]' '[1,1,1]' '[1,0,0]' '[1,513,1]' '[1,134217728,0]' | "$output/mappings/граф" "$alias_rule" |cmp - <(printf '%s\n' 1 0 1 0 0 0 0 1)
 plutil -extract шаги.0.аргументы.граф json -o "$output/mappings.raw" "$alias_rule"
 compile_graph fetch-selector "$fetch_rule"
@@ -259,11 +267,12 @@ for disk_graph in extensionPlan reconcile release pageGrant baseGrant; do regist
         done
         printf '%s\n' -1 9223372036854775792 | "$output/swift-baseGrant/граф" "$output/operator-baseGrant.fuma" отказ-диапазона |
             cmp - <(printf 'диапазон-JSON\nдиапазон-JSON\n')
-        for sample in запросы-страницы окно-запросов бюджет-окон переход-окон; do
+        for sample in запросы-страницы окно-запросов бюджет-окон допустить-сборку переход-окон; do
             case "$sample" in
                 запросы-страницы) name=requests ;;
                 окно-запросов) name=requestWindow ;;
                 бюджет-окон) name=windowBudget ;;
+                допустить-сборку) name=buildBudget ;;
                 переход-окон) name=windowStep ;;
             esac
             if [[ $sample == переход-окон ]]; then
@@ -279,11 +288,11 @@ for disk_graph in extensionPlan reconcile release pageGrant baseGrant; do regist
                 count=$((count+1))
             done < "$(dirname "$graph")/$sample.tsv"
         done
-        for name in reconcile release slotMask extensionPlan pagePlan pageSplit pageGrant baseGrant requests requestWindow windowBudget windowStep; do
+        for name in reconcile release slotMask extensionPlan pagePlan pageSplit pageGrant baseGrant requests requestWindow windowBudget buildBudget windowStep; do
             printf '.L%s:\n    .incbin "%s/%s.fuma"\n' "$name" "$output" "$name"
         done
     } > "$cases"
-    [[ $count == 124 ]]
+    [[ $count == 134 ]]
     [[ $(grep -cE '^[[:space:]]*\.quad[[:space:]]+\.L' "$cases") == "$count" ]]
     "$llvm_bin/clang" --target=aarch64-none-elf -I "$shared/ARM64" -I "$source_dir" \
         "${guest_args[@]}" -DFUMA_VZ_EVALUATOR_SUITE "-DFUMA_GUEST_COUNT=$count" \
@@ -461,6 +470,7 @@ sed "s/, 63]/, 62]/" "$page_rule" > "$output/bad-rule.json"
 if cmp -s "$page_rule" "$output/bad-rule.json"; then exit 1; fi
 if cmp -s "$optimizer" "$output/bad-mask.fuma"; then exit 1; fi
 build_cycle_image() {
+    check_cycle_budget 64 || return 1
     local name=$1
     shift
     "$llvm_bin/clang" --target=aarch64-none-elf -I "$shared/ARM64" -I "$source_dir" \
