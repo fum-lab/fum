@@ -563,10 +563,15 @@ if "$page_cache_provenance"; then
         # Отдельный проход хоста по уже проверенным квитанциям FUMMET03.
         request_graph="$repo/fuma/packages/обратная-связь/запросы-страницы.fuma"
         request_counts="$output/vz-three-banks-запросы.jsonl"
+        # Время хоста бывает дробным. Для целочисленного графа выделяем только адрес и след.
+        /usr/bin/perl -MJSON::PP -ne '
+            my $r=decode_json($_);
+            print encode_json({address=>$r->{address},rangeTrace=>$r->{rangeTrace}}),"\n";
+        ' "$indexed_receipts" |
         while IFS= read -r receipt; do
             "$probe" исполнить --определение "$request_graph" --вход текст <<< "$receipt" |
                 jq -ce '."результат"."значение" | fromjson'
-        done < "$indexed_receipts" > "$request_counts"
+        done > "$request_counts"
         printf '%s\n' '[1,0]' '[1,0]' '[1,0]' '[1,0]' '[1,3]' '[1,3]' '[1,5]' '[2,0]' | cmp - "$request_counts"
         for middle in 4400 4440; do
             middle_budget=21
