@@ -255,9 +255,7 @@ if [[ $# == 2 ]]; then (
   plutil -extract шаги.0.аргументы.граф json -o "$output/search.graph" "$planner"
   cases="$output/цикл.S"
   count=0
-  for ((part=0;part<9;part++)); do
-    printf '{"порция":%d,"примеры":%s}' "$part" "$search_input"
-  done > "$output/parts"
+  printf '{"примеры":%s,"ширина":9,"порция":0}' "$search_input" > "$output/parts"
   parts_size=$(wc -c < "$output/parts")
   search_size=$(wc -c < "$output/search.graph")
   builder_size=$(wc -c < "$parent/builder.graph")

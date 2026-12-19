@@ -37,3 +37,7 @@ for ((part=0;part<9;part++)); do
   measure_search "part-$part" "$query" "[${selected:1+part*6:5}]"
 done
 measure_search full "$search_input" "$selected"
+for ((part=0;part<3;part++)); do
+  query=$(printf '{"порция":%d,"ширина":9,"примеры":%s}' "$part" "$search_input")
+  measure_search "wide-$part" "$query" "[${selected:1+part*18:17}]"
+done

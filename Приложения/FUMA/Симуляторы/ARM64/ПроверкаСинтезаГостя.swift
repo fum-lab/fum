@@ -15,15 +15,19 @@ public func проверитьСинтез(
   let query = values + table
   let half = 32768
   guard builder > 0, samples > 0, table > 0, query < length, table < half - 3 else { return failure }
-  guard samples % 9 == 0, table <= half - 58 else { return failure }
-  let stride = samples / 9
+  guard samples >= 3, samples <= half - 64, table <= half - 58 else { return failure }
+  // Последняя цифра перед закрывающей скобкой — номер порции.
+  let request = output + 64
+  for i in 0..<samples { request[i] = input[start + i] }
+  guard request[samples - 2] == 48, request[samples - 1] == 125 else { return failure }
   var n = 1
   output[1] = 91
-  for batch in 0..<9 {
-    let count = вычислитьВГосте(graph, size, input + start + batch * stride, stride,
+  for batch in 0..<3 {
+    request[samples - 2] = 48 + UInt8(batch)
+    let count = вычислитьВГосте(graph, size, request, samples,
       workspace, capacity, output + half, half)
-    guard count == 7, output[half] == 91, output[half + 6] == 93 else { return failure }
-    for j in 0..<3 {
+    guard count == 19, output[half] == 91, output[half + 18] == 93 else { return failure }
+    for j in 0..<9 {
       let i = 1 + j * 2
       let bit = output[half + i]
       guard bit == 48 || bit == 49 else { return failure }
