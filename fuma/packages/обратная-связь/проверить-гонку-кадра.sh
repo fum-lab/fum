@@ -15,14 +15,10 @@ if [[ ${1:-} == --повтор ]]; then
     ../journal > события
     state=$initial
     while IFS= read -r event; do
-        case "$event" in
-            A) request='[17,8,0,1,[1,1],0,[17,1,0]]' ;;
-            B) request='[17,8,0,2,[1],0,[]]' ;;
-            C) request='[17,8,1,2,[1],0,[]]' ;;
-            D) request='[17,8,2,3,[1,1],1,[]]' ;;
-            E) request='[17,8,1,1,[1,1],0,[17,1,0]]' ;;
-            *) exit 2 ;;
-        esac
+        [[ ${#event} == 1 ]] || exit 2
+        code=$(LC_ALL=C printf '%d' "'$event")
+        request=$(graph="$here/намерение-кадра.fuma" step "$code" "$3" "$5")
+        [[ $request != '[]' ]] || exit 2
         next=$(step "[$state,$request]" "$3" "$4")
         if [[ $next != '[]' ]]; then state=$next; fi
     done < события
@@ -35,10 +31,18 @@ out=$2
 mkdir "$out"
 node "$arm/выпустить-граф-json-a64.mjs" "$here/продолжить-журнал.json" --журнал-unix > "$out/graph.c"
 clang -std=gnu11 -O2 -Wall -Wextra -Werror -I "$arm" -I "$here" "$out/graph.c" -o "$out/journal"
-bash "$root/Приложения/FUMA/Операторы/Лингвистика/Транслитерация-строки/скомпилировать.sh" \
-    "$(dirname "$probe")" "$out/кадр" "$graph" "$root/Приложения/FUMA/Привязки/libtorrent/СверкаГрафа.swift"
+for name in кадр намерение; do
+    sourceGraph=$graph
+    if [[ $name == намерение ]]; then sourceGraph="$here/намерение-кадра.fuma"; fi
+    bash "$root/Приложения/FUMA/Операторы/Лингвистика/Транслитерация-строки/скомпилировать.sh" \
+        "$(dirname "$probe")" "$out/$name" "$sourceGraph" "$root/Приложения/FUMA/Привязки/libtorrent/СверкаГрафа.swift"
+done
+while IFS=$'\t' read -r code expected; do
+    actual=$(graph="$here/намерение-кадра.fuma" step "$code" "$probe" "$out/намерение/граф")
+    [[ $actual == "$expected" ]] || exit 1
+done < "$here/намерение-кадра.tsv"
 replay() {
-    bash "$here/проверить-гонку-кадра.sh" --повтор "$PWD" "$probe" "$out/кадр/граф"
+    bash "$here/проверить-гонку-кадра.sh" --повтор "$PWD" "$probe" "$out/кадр/граф" "$out/намерение/граф"
 }
 for order in A B AB; do
     first=$order
@@ -106,3 +110,10 @@ for order in A B AB; do
     fi
     echo "$order $first $expected"
 done
+mkdir "$out/unknown"
+cd "$out/unknown"
+../journal F append 16 > F.address 2> F.events
+status=0
+replay > result || status=$?
+[[ $status == 2 && ! -s result ]] || exit 1
+printf 'F\n' | cmp события -
