@@ -50,14 +50,19 @@ if [[ ${1:-} == --повтор ]]; then
     skip=0
     processed=0
     case ${5:-} in
-        --продолжить)
+        --продолжить|--следующий)
             [[ $# == 7 ]] || exit 4
             record=$(cat "$6" && printf .) || exit 4
             [[ $(printf '%s' "${record%.}" | shasum -a 256 | cut -d ' ' -f1) == "$7" ]] || exit 4
             read -r base skip prefix version state extra <<< "${record%.}" || exit 4
             [[ $base == "$observed" && $skip =~ ^(0|[1-9][0-9]{0,17})$ && -z $extra ]] || exit 4
             [[ $skip -le $(wc -l < события) ]] || exit 4
-            [[ $(head -n "$skip" события | shasum -a 256 | cut -d ' ' -f1) == "$prefix" ]] || exit 4
+            if [[ $skip == 0 ]]; then
+                actualPrefix=$(shasum -a 256 < /dev/null | cut -d ' ' -f1) || exit 4
+            else
+                actualPrefix=$(head -n "$skip" события | shasum -a 256 | cut -d ' ' -f1) || exit 4
+            fi
+            [[ $actualPrefix == "$prefix" ]] || exit 4
             ;;
         --снимок) [[ $# == 5 ]] || exit 4 ;;
         '') [[ $# == 4 ]] || exit 4 ;;
@@ -86,11 +91,13 @@ if [[ ${1:-} == --повтор ]]; then
         next=$(step "[$state,$request]" "$3" ../кадр/граф)
         if [[ $next != '[]' ]]; then state=$next; fi
     done < остаток
-    if [[ ${5:-} == --снимок ]]; then
+    if [[ ${5:-} == --продолжить || ${5:-} == --следующий ]]; then
+        echo "$processed" >&2
+    fi
+    if [[ ${5:-} == --снимок || ${5:-} == --следующий ]]; then
         prefix=$(shasum -a 256 < события | cut -d ' ' -f1)
-        printf '%s %s %s %s %s\n' "$observed" "$processed" "$prefix" "$version" "$state"
+        printf '%s %s %s %s %s\n' "$observed" "$((skip+processed))" "$prefix" "$version" "$state"
     else
-        if [[ ${5:-} == --продолжить ]]; then echo "$processed" >&2; fi
         echo "$state"
     fi
     exit 0
@@ -288,3 +295,33 @@ status=0
 replay --продолжить changed "$seal" > result || status=$?
 [[ $status == 4 && ! -s result ]] || exit 1
 echo 'FUMA: одинаковые кадры A и AV, разные продолжения, исполнено по одному событию'
+
+mkdir "$out/chain"
+cd "$out/chain"
+replay --снимок > saved-0
+index=0
+for event in A V A B; do
+    previous=saved-$index
+    seal=$(shasum -a 256 < "$previous" | cut -d ' ' -f1)
+    index=$((index+1))
+    ../journal "$event" append "$((50+index))" > "a$index" 2> "e$index"
+    replay --следующий "$previous" "$seal" > "saved-$index" 2> count
+    [[ $(cat count) == 1 ]] || exit 1
+    replay --снимок > full
+    cmp full "saved-$index"
+done
+seal=$(shasum -a 256 < saved-4 | cut -d ' ' -f1)
+replay --следующий saved-4 "$seal" > same 2> count
+[[ $(cat count) == 0 ]] || exit 1
+cmp saved-4 same
+seal=$(shasum -a 256 < saved-1 | cut -d ' ' -f1)
+replay --следующий saved-1 "$seal" > batch 2> count
+[[ $(cat count) == 3 ]] || exit 1
+cmp saved-4 batch
+echo 'FUMA: цепочка снимков A V A B, совпали разбиения 1+1+1+1, 1+3 и 4'
+seal=$(shasum -a 256 < saved-4 | cut -d ' ' -f1)
+../journal F append 55 > a5 2> e5
+status=0
+replay --следующий saved-4 "$seal" > rejected || status=$?
+[[ $status == 2 && ! -s rejected ]] || exit 1
+cmp saved-4 same
