@@ -118,3 +118,14 @@ replay_page() (
     hash=$(shasum -a 256 < "$page") || exit 1
     replay_session "$page" "${hash%% *} $key" "$2"
 )
+# Отдельный формат опыта с двумя поколениями и одним интерпретатором.
+replay_session_disk() (
+    local key=$2 extracted actual
+    [[ $key =~ ^[0-9a-f]{64}$ ]] || exit 1
+    extracted=$(mktemp -d "$work/extracted.XXXXXXXX") || exit 1
+    dd if="$1" of="$extracted/$key.Image" bs=4096 skip=8 2>/dev/null || exit 1
+    actual=$(shasum -a 256 < "$extracted/$key.Image") || exit 1
+    [[ ${actual%% *} == "$key" ]] || exit 1
+    dd if="$1" of="$extracted/page" bs=512 skip=8 count=8 2>/dev/null || exit 1
+    replay_page "$extracted/page" "$extracted"
+)

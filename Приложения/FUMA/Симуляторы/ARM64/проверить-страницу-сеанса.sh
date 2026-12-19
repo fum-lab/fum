@@ -60,6 +60,12 @@ publish_decision() (
         close $out or die;
     ' "$page" "$disk.expected" < "$disk.base" > "$disk" || exit 1
     local phase trial
+    # Секторы 0–57 принадлежат сеансу. Архив начинается с восьмой страницы (нумерация с нуля).
+    local target
+    for target in "$disk" "$disk.expected"; do
+        [[ $(wc -c < "$target") -eq 29696 ]] || exit 1
+        dd if="$4" of="$target" bs=4096 seek=8 conv=notrunc 2>/dev/null || exit 1
+    done
     boot_decision() {
         "$images/vz" --проверить-arm64 "$images/vz-paging-fumos-session.Image" "$1" --запись |
             cmp <(printf 'FUMA:VZ:PSCI:OFF\n') -
@@ -142,7 +148,7 @@ session_choice() {
             result=$(guest_answer "$work/first" "$5" linked "$work/second" "[$state,0,$a,$b]") || return 1
             case "$result" in 21|31) agreed=${result:0:1} ;; *) return 1 ;; esac
             seal_session "$work/single" "$image" "$dir/history" "$work/sealed" || return 1
-            publish_decision "$work/sealed" "$dir/decision.disk" "$dir/prior.page" || return 1
+            publish_decision "$work/sealed" "$dir/decision.disk" "$dir/prior.page" "$image" || return 1
         else
             agreed=$(check_graph "$4" "$5" "$3" "") || return 1
         fi
@@ -155,6 +161,10 @@ session_choice() {
     session_decision "$rule" "[$state,$a,$b]" "$3" "${4:-}"
 }
 check_session_switch() {
+    local trusted selected
+    source "$root/Приложения/FUMA/Симуляторы/ARM64/исполнить-решение-сеанса.sh.inc" || return 1
+    selected=$(session_image) || return 1
+    if [[ -n $selected ]]; then trusted=$(shasum -a 256 < "$selected") || return 1; fi
     local old=$1 fresh=$2 images=$3 dir="$1.switch" pid_a pid_b rc_a=0 rc_b=0
     local winner expected entry answer choice alternative="$scratch/запись-34-3-4.raw.cold"
     mkdir "$dir"
@@ -222,7 +232,14 @@ check_session_switch() {
             dd if="$dir/decision.disk" bs=512 skip=49 count=8 2>/dev/null |
                 dd of="$dir/decision.expected" bs=512 seek=8 conv=notrunc 2>/dev/null || exit 1
             cmp "$dir/decision.expected" "$dir/decision.cold" || exit 1
-            replay_page "$dir/decision.page" "$dir/history" || exit 1
+            unset image
+            mv "$dir/history" "$dir/history.offline" || exit 1
+            replay_session_disk "$dir/decision.cold" "${trusted%% *}" || exit 1
+            cp "$dir/decision.cold" "$dir/short.disk" || exit 1
+            truncate -s 32769 "$dir/short.disk" || exit 1
+            if replay_session_disk "$dir/short.disk" "${trusted%% *}"; then exit 1; fi
+            [[ $(grep -c "^real " "$dir/replay.time") == 1 ]] || exit 1
+            mv "$dir/history.offline" "$dir/history" || exit 1
             cp "$dir/decision.disk" "$dir/decision.bad" || exit 1
             printf "\377" | dd of="$dir/decision.bad" bs=1 seek=$((49*512+2048+8)) conv=notrunc 2>/dev/null || exit 1
             check_crc_rejection "$dir/decision.bad" 1032 49 || exit 1
