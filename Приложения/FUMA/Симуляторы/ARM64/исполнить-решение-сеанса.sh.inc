@@ -245,3 +245,27 @@ sector_answer() (
     rmdir "$tmp" || exit 1
     printf '%s' "$answer"
 )
+
+# Доверенный отпечаток записи передаётся отдельно от архива.
+archive_session_boot() (
+    local target digest
+    mkdir "$1" || exit 1
+    target=$(archive_evaluator "$1" "$FUMA_SESSION_SECTOR_IMAGE") || exit 1
+    [[ $target == "$1/${2#*:}.Image" ]] || exit 1
+    set -C
+    printf 'FUMBOOT1 %s %s %s\n' "$2" "$3" "$4" > "$1/profile" || exit 1
+    digest=$(shasum -a 256 < "$1/profile") || exit 1
+    printf '%s' "${digest%% *}"
+)
+replay_archived_session() (
+    local version pin old current digest
+    [[ $2 =~ ^[0-9a-f]{64}$ && -d $1 && ! -L $1 && -f $1/profile && ! -L $1/profile ]] || exit 1
+    [[ $(stat -f %z "$1/profile") == 269 ]] || exit 1
+    IFS=' ' read -r version pin old current < "$1/profile" || exit 1
+    [[ $version == FUMBOOT1 && $pin =~ ^[0-9a-f]{64}:[0-9a-f]{64}$ ]] || exit 1
+    digest=$(printf 'FUMBOOT1 %s %s %s\n' "$pin" "$old" "$current" | shasum -a 256) || exit 1
+    [[ ${digest%% *} == "$2" ]] || exit 1
+    FUMA_SESSION_SECTOR_IMAGE="$1/${pin#*:}.Image"
+    [[ ! -L $FUMA_SESSION_SECTOR_IMAGE ]] || exit 1
+    replay_session_disk --selector-pin "$pin" "$3" "$old" "$current"
+)

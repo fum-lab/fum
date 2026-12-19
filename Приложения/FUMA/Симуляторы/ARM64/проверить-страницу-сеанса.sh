@@ -179,6 +179,7 @@ session_choice() {
 }
 check_session_switch() {
     local trusted selected previous old_hash
+    local adapter_path="$root/Приложения/FUMA/Симуляторы/ARM64/исполнить-решение-сеанса.sh.inc" receipt
     source "$root/Приложения/FUMA/Симуляторы/ARM64/исполнить-решение-сеанса.sh.inc" || return 1
     selected=$(session_image) || return 1
     local FUMA_SESSION_SECTOR_IMAGE=${FUMA_SESSION_SECTOR_IMAGE-}
@@ -204,6 +205,7 @@ check_session_switch() {
             local boot_hash
             boot_hash=$(shasum -a 256 < "$FUMA_SESSION_SECTOR_IMAGE") || return 1
             selector_pin="$selector_pin:${boot_hash%% *}"
+            receipt=$(archive_session_boot "$dir/bootstrap" "$selector_pin" "${old_hash%% *}" "${trusted%% *}") || return 1
         fi
     fi
     while IFS=$'\t' read -r entry answer; do
@@ -286,7 +288,19 @@ check_session_switch() {
                 if replay_session_disk --selector-pin "${selector_pin%%:*}" "$dir/decision.cold" "${old_hash%% *}" "${trusted%% *}"; then echo "Принят профиль без привязки образа" >&2; exit 1; fi
                 if replay_session_disk --selector-pin "${selector_pin%%:*}:${trusted%% *}" "$dir/decision.cold" "${old_hash%% *}" "${trusted%% *}"; then exit 1; fi
             fi
-            replay_session_disk --selector-pin "$selector_pin" "$dir/decision.cold" "${old_hash%% *}" "${trusted%% *}" || exit 1
+            if [[ -n ${FUMA_SESSION_SECTOR_IMAGE:-} ]]; then
+                (
+                    mkdir "$dir/bad-profile" || exit 1
+                    cp "$dir/bootstrap/profile" "$dir/bad-profile/profile" || exit 1
+                    ln "$dir/bootstrap/${selector_pin#*:}.Image" "$dir/bad-profile/" || exit 1
+                    printf "%064d" 0 | dd of="$dir/bad-profile/profile" bs=1 seek=139 conv=notrunc 2>/dev/null || exit 1
+                    if replay_archived_session "$dir/bad-profile" "$receipt" "$dir/decision.cold"; then exit 1; fi
+                    unset FUMA_SESSION_SECTOR_IMAGE selector_pin trusted old_hash selected previous
+                    bash -eu -o pipefail -c 'source "$1"; work=$2; vz=$3; replay_archived_session "$2/bootstrap" "$4" "$2/decision.cold"' _ "$adapter_path" "$dir" "$vz" "$receipt"
+                ) || exit 1
+            else
+                replay_session_disk --selector-pin "$selector_pin" "$dir/decision.cold" "${old_hash%% *}" "${trusted%% *}" || exit 1
+            fi
             [[ $(grep -c "^real " "$dir/select.time") == 1 ]] || exit 1
             cp "$dir/decision.cold" "$dir/rule.bad" || exit 1
             printf "\377" | dd of="$dir/rule.bad" bs=1 seek=$((59*512+12)) conv=notrunc 2>/dev/null || exit 1
