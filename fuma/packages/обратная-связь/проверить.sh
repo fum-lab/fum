@@ -314,6 +314,20 @@ if [[ -n $scratch ]]; then
         [[ $response == '[]' ]] || exit 1
     done
     echo 'FUMA: отказ при потере шага или поля на четырёх уровнях определения'
+    for invalid in '["переменная","неизвестная"]' '["сложить",1]' '["нет-операции",1]'; do
+        response=$(assemble_definition "$source_program" "$invalid")
+        [[ $response == '[]' ]] || exit 1
+        # Независимый вход транслятора в обход предварительного отбора.
+        jq --argjson ast "$invalid" "$expression = \$ast" "$source_program" > "$scratch/ошибка.json"
+        code=0
+        "$scratch/${develop##*/}/перевод" "$scratch/ошибка.json" > "$scratch/отказ.swift" 2> "$scratch/отказ.log" || code=$?
+        [[ $code == 2 && ! -s "$scratch/отказ.swift" ]] || exit 1
+        grep -q '^граф:' "$scratch/отказ.log"
+    done
+    assemble_candidate "$source_program" '["переменная","адрес"]' > "$scratch/адрес.json"
+    "$scratch/${develop##*/}/перевод" "$scratch/адрес.json" > "$scratch/адрес.swift"
+    [[ -s "$scratch/адрес.swift" ]] || exit 1
+    echo 'FUMA: проверены имя переменной, число аргументов и известность операции до выпуска'
     original=$(jq -c "$expression" "$source_program")
     source_hash=$(digest_file "$source_program")
     rule_hash=$(digest_file "$develop")
