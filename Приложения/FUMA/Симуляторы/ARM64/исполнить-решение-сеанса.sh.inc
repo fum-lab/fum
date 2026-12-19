@@ -184,6 +184,12 @@ replay_session_disk() (
         elsif ($h =~ /^FUMIMG02([0-9]{8})\0{8}$/ && $1>0) {print 0+$1," 0"}
         elsif ($h =~ /^FUMIMG03([0-9]{8})([0-9]{8})$/ && $2>0) {print 0+$1," ",0+$2}
         elsif ($h =~ /^FUMIMG0[45]([0-9]{8})([0-9]{8})$/ && $2>0) {print 0+$1," ",0+$2," 9"}
+        elsif ($h =~ /^FUMIMG06([0-9]{8})([0-9]{8})$/ && $2>0) {
+            my ($prior,$boot)=(0+$1,0+$2);
+            seek(STDIN,63*512+32,0) && read(STDIN,my $n,4)==4 or die;
+            my $pages=unpack("V",$n); $pages>=2 && $pages<=34 or die;
+            print "$prior $boot ",9+$pages;
+        }
         else {die}' < "$1") || exit 1
     read -r boundary boot_pages boot_start <<< "$layout" || exit 1
     boot_start=${boot_start:-8}
@@ -252,7 +258,7 @@ replay_session_disk() (
     fi
     mv "$extracted/$choice" "$extracted/$key.Image" || exit 1
     if [[ -n ${archived_placement:-} ]]; then
-        [[ $boot_start == 9 && $(session_page_key "$archived_placement") == "$key" ]] || exit 1
+        [[ $boot_start -ge 9 && $(session_page_key "$archived_placement") == "$key" ]] || exit 1
         mkdir "$extracted/placement-work" || exit 1
         work="$extracted/placement-work" replay_page "$archived_placement" "$extracted" || exit 1
     fi
@@ -299,13 +305,33 @@ archive_session_boot() (
     [[ $target == "$1/${2#*:}.Image" ]] || exit 1
     set -C
     printf 'FUMBOOT1 %s %s %s\n' "$2" "$3" "$4" > "$1/profile" || exit 1
-    placement_receipt "$1/profile" "$5" "$6"
+    placement_receipt "$1/profile" "$5" "$6" "$7"
+)
+# В исходном первом банке две начальные страницы размещены отдельно.
+session_journal_pages() (
+    /usr/bin/perl -MCompress::Raw::Zlib=crc32 -e '
+        open my $cat,"<:raw",$ARGV[0] or die;
+        read($cat,my $c,512)==512 && eof($cat) or die;
+        crc32(substr($c,0,508))==unpack("V",substr($c,508)) or exit 1;
+        my $n=unpack("V",substr($c,32));
+        $n>=2 && $n<=34 or exit 1;
+        my $packed=$ARGV[1] eq "archive";
+        $packed || ($ARGV[1] eq "first" && unpack("V",substr($c,4))==24) or exit 1;
+        for my $i (0..$n-1) {
+            my $sector=$packed ? 8*(9+$i) : $i<2 ? (40,24)[$i] : 58+8*($i-2);
+            seek(STDIN,512*$sector,0) && read(STDIN,my $p,4096)==4096 or die;
+            my $off=$i<2 ? (8,16)[$i] : 28+4*$i;
+            crc32($p)==unpack("V",substr($c,$off,4)) or exit 1;
+            print $p or die;
+        }
+        close STDOUT or die;
+    ' "$1" "$2" < "$3"
 )
 placement_receipt() (
     set -o pipefail
     local hash
     [[ $(stat -f %z "$1") == 269 && $(stat -f %z "$2") == 4096 ]] || exit 1
-    if [[ $# == 3 ]]; then [[ $(stat -f %z "$3") == 512 ]] || exit 1; fi
+    if [[ $# -ge 3 ]]; then [[ $(stat -f %z "$3") == 512 ]] || exit 1; fi
     hash=$(cat "$@" | shasum -a 256) || exit 1
     printf '%s' "${hash%% *}"
 )
@@ -323,18 +349,27 @@ replay_archived_session() (
     [[ $version == FUMBOOT1 && $pin =~ ^[0-9a-f]{64}:[0-9a-f]{64}$ ]] || exit 1
     digest=$(printf 'FUMBOOT1 %s %s %s\n' "$pin" "$old" "$current" | shasum -a 256) || exit 1
     local archived_placement=""
-    local format catalog=""
+    local format catalog="" journal=""
     format=$(dd if="$3" bs=512 skip=58 count=1 2>/dev/null | head -c 8) || exit 1
-    if [[ $format == FUMIMG04 || $format == FUMIMG05 ]]; then
+    if [[ $format == FUMIMG0[456] ]]; then
         archived_placement=$(mktemp "$work/placement.XXXXXXXX") || exit 1
         dd if="$3" of="$archived_placement" bs=4096 skip=8 count=1 2>/dev/null || exit 1
-        if [[ $format == FUMIMG05 ]]; then
+        if [[ $format == FUMIMG0[56] ]]; then
             catalog=$(mktemp "$work/catalog.XXXXXXXX") || exit 1
             dd if="$3" of="$catalog" bs=512 skip=63 count=1 2>/dev/null || exit 1
-            digest=$(placement_receipt "$profile" "$archived_placement" "$catalog") || exit 1
+            if [[ $format == FUMIMG06 ]]; then
+                journal=$(mktemp "$work/journal.XXXXXXXX") || exit 1
+                session_journal_pages "$catalog" archive "$3" > "$journal" || exit 1
+                digest=$(placement_receipt "$profile" "$archived_placement" "$catalog" "$journal") || exit 1
+            else
+                digest=$(placement_receipt "$profile" "$archived_placement" "$catalog") || exit 1
+            fi
         else
             digest=$(placement_receipt "$profile" "$archived_placement") || exit 1
         fi
+    fi
+    [[ ${digest%% *} == "$2" ]] || exit 1
+    if [[ -n $archived_placement ]]; then
         # Независимая сверка индекса страницы с квитанцией публикации гостя.
         /usr/bin/perl -MCompress::Raw::Zlib=crc32 -e '
             open my $f,"<:raw",$ARGV[0] or die;
@@ -348,7 +383,7 @@ replay_archived_session() (
                 my ($g,$n)=unpack("V2",$q);
                 8+$g+$n<=1024 or exit 1;
                 my $prefix="[".($base/4096).",$pages,";
-                substr($q,8+$g,$n) =~ /\A\Q$prefix\E[1-9][0-9]*\]\z/ or exit 1;
+                substr($q,8+$g,$n) =~ /\A\Q$prefix\E[1-9][0-9]*\]\z/ or die "Диапазон журнала расходится со входом размещения\n";
             }
             seek($f,1024,0) && read($f,my $b,1024)==1024 or die;
             my $n=unpack("Q<",$b); $n>=1 && $n<=11 or exit 1;
@@ -358,7 +393,6 @@ replay_archived_session() (
             $r eq "FUMPGC01".pack("Q<",$i*4096) or exit 1;
         ' "$archived_placement" "$catalog" < "$3" || exit 1
     fi
-    [[ ${digest%% *} == "$2" ]] || exit 1
     FUMA_SESSION_SECTOR_IMAGE=""
     if [[ -n $1 ]]; then FUMA_SESSION_SECTOR_IMAGE="$1/${pin#*:}.Image"; fi
     [[ ! -L $FUMA_SESSION_SECTOR_IMAGE ]] || exit 1
