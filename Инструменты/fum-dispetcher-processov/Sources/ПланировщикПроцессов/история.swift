@@ -68,10 +68,19 @@ package struct ИсторияДиспетчера {
         return запись + Data([10])
     }
 
+    // Foundation на macOS может сокращать физический префикс /private/var до /var.
+    private static func точныйПуть(_ адрес: URL, _ путь: String) -> Bool {
+        if адрес.resolvingSymlinksInPath().path == путь { return true }
+        guard let физический = realpath(путь, nil) else { return false }
+        defer { free(физический) }
+        return String(cString: физический) == путь
+    }
+
+
     package static func выполнить(_ путь: String, запрос: (СистемныйВызов, UInt64)? = nil,
                                      кореньДиалога: String? = nil) throws -> Планировщик {
         let каталог = URL(fileURLWithPath: путь)
-        guard путь.hasPrefix("/"), каталог.resolvingSymlinksInPath().path == путь else {
+        guard путь.hasPrefix("/"), точныйПуть(каталог, путь) else {
             throw Отказ.недопустимыйФайл
         }
         func открыть(_ имя: String, _ режим: Int32) throws -> FileHandle {
@@ -106,7 +115,7 @@ package struct ИсторияДиспетчера {
                 let корень = каталог.deletingLastPathComponent().deletingLastPathComponent()
                 func прочитать(_ путь: String) throws -> Data {
                     let адрес = корень.appendingPathComponent(путь)
-                    guard адрес.resolvingSymlinksInPath().path == адрес.path else { throw Отказ.недопустимыйФайл }
+                    guard точныйПуть(адрес, адрес.path) else { throw Отказ.недопустимыйФайл }
                     let файл = try открыть("../../" + путь, O_RDONLY)
                     defer { try? файл.close() }
                     return try ХранилищеСнимка.прочитатьОграниченно(файл)

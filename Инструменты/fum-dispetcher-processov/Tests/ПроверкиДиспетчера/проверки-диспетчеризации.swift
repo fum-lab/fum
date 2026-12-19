@@ -731,3 +731,25 @@ func готовностьИОдинСлот(политика: Политика) 
         try ИсторияДиспетчера.выполнить(каталог.path, запрос: (.отменитьПроцесс("c", "без преемника"), 4))
     }
 }
+
+@Test func физическийКаталогИсторииИСсылка() throws {
+    let фс = FileManager.default
+    let база = фс.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+    let каталог = база.appendingPathComponent("history")
+    try фс.createDirectory(at: каталог, withIntermediateDirectories: true)
+    defer { try? фс.removeItem(at: база) }
+    try JSONEncoder().encode(Планировщик(политика: .очередь))
+        .write(to: каталог.appendingPathComponent("начало.json"))
+    try Data().write(to: каталог.appendingPathComponent("переходы.jsonl"))
+    let ссылка = база.appendingPathComponent("alias")
+    try фс.createSymbolicLink(at: ссылка, withDestinationURL: каталог)
+    let адрес = try #require(realpath(каталог.path, nil))
+    defer { free(адрес) }
+    let путь = String(cString: адрес)
+    #expect(throws: Отказ.недопустимыйФайл) {
+        try ИсторияДиспетчера.выполнить(ссылка.path)
+    }
+    _ = try ИсторияДиспетчера.выполнить(путь, запрос: (.создать(блок("demo"), []), 0))
+    let повтор = try ИсторияДиспетчера.выполнить(путь)
+    #expect(повтор.поколение == 1)
+}
