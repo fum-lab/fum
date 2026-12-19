@@ -39,9 +39,37 @@ check_crc_rejection() {
 }
 scratch=$3
 images=$2
+move_session_root() {
+    local source=$1 fresh=$2 slots busy=0 receipt=0 free=0 plan
+    local rule="$root/fuma/packages/обратная-связь/перенести-корень-сеанса.fuma"
+    slots=$(od -An -tu4 -j4 -N4 "$source" | tr -d ' ')
+    dd if="$source" bs=512 skip=2 count=1 2>/dev/null > "$source.slot"
+    dd if=/dev/zero bs=512 count=1 2>/dev/null > "$source.zero"
+    if ! cmp -s "$source.slot" "$source.zero"; then busy=1; fi
+    if dd if="$source" bs=512 skip=4 count=1 2>/dev/null |
+        cmp -s - <(printf FUMADR01; tail -c 504 "$source.zero"); then receipt=1; fi
+    if [[ ! -e $fresh && ! -L $fresh ]]; then free=1; fi
+    plan=$(check_graph "$rule" "[$slots,$(cat "$source.root"),$busy,$receipt,$free]" "$3" "") || return 1
+    [[ $plan == '[2,4]' ]] || return 0
+    # В новом образе оставляем пустыми второй каталог и квитанцию отказа.
+    (
+        set -C
+        {
+            dd if="$source" bs=512 count=2 2>/dev/null
+            cat "$source.zero"
+            dd if="$source" bs=512 skip=3 count=1 2>/dev/null
+            cat "$source.zero"
+            dd if="$source" bs=512 skip=5 2>/dev/null
+        } > "$fresh"
+    )
+}
 check_torn_catalog() {
     local old="$1/запись-34-4-1.raw" new="$1/запись-34-3-1.raw"
     local cut trial chosen sector
+    local entry expected
+    while IFS=$'\t' read -r entry expected; do
+        check_graph "$root/fuma/packages/обратная-связь/перенести-корень-сеанса.fuma" "$entry" "$expected" "" >/dev/null
+    done < "$root/fuma/packages/обратная-связь/перенести-корень-сеанса.tsv"
     # Данные уже записаны. Публикуем только префикс сектора 2.
     for cut in 0 1 4 8 20 24 32 128 256 507 508 509 510 511 512; do
         trial="$1/каталог-$cut.raw"
@@ -89,9 +117,32 @@ check_torn_catalog() {
             "$2/vz" --проверить-arm64 "$2/vz-paging-fumos-session.Image" "$trial" --запись |
                 cmp <(printf 'FUMA:VZ:PSCI:OFF\n') -
             cmp "$trial" "$trial.expected"
+            if [[ $chosen == 1 ]]; then
+                local fresh="$trial.fresh"
+                move_session_root "$trial" "$fresh" '[2,4]'
+                cmp "$fresh" "$old.cold"
+                move_session_root "$trial" "$fresh" '[]'
+                cmp "$fresh" "$old.cold"
+                dd if="$new.expected" of="$fresh" bs=512 count=1 conv=notrunc 2>/dev/null
+                "$2/vz" --проверить-arm64 "$2/vz-paging-fumos-session.Image" "$fresh" --запись |
+                    cmp <(printf 'FUMA:VZ:PSCI:OFF\n') -
+                cp "$new.expected" "$fresh.expected"
+                for sector in 8 16; do
+                    dd if="$old.cold" of="$fresh.expected" bs=512 skip="$sector" seek="$sector" count="$((sector == 8 ? 1 : 8))" conv=notrunc 2>/dev/null
+                done
+                cmp "$fresh" "$fresh.expected"
+                check_root "$fresh" 2
+                dd if="$new.cold" of="$fresh" bs=512 count=1 conv=notrunc 2>/dev/null
+                dd if=/dev/zero of="$fresh" bs=512 seek=8 count=1 conv=notrunc 2>/dev/null
+                dd if=/dev/zero of="$fresh" bs=512 seek=16 count=8 conv=notrunc 2>/dev/null
+                "$2/vz" --проверить-arm64 "$2/vz-paging-fumos-session.Image" "$fresh" --запись |
+                    cmp <(printf 'FUMA:VZ:PSCI:OFF\n') -
+                cmp "$fresh" "$new.cold"
+                cmp "$trial" "$trial.expected"
+            fi
         fi
     done
-    echo "15 границ каталога, 13 отказов и успешный повтор в пустом слоте"
+    echo "15 границ каталога, 13 переносов после отказа и повтор в пустом слоте"
 }
 check_torn_frame() {
     local base="$1/первая-выгрузка.raw" published="$1/запись-34-3-1.raw"
@@ -214,11 +265,11 @@ probe=${FUMA_PROBE:-"$root/Прототипы/память-структурир�
 check_graph() {
     local graph="$1" data="$2" expected="$3" binary="$4" chosen compiled
     chosen=$("$probe" исполнить --определение "$graph" --вход текст <<< "$data" |
-        jq -er '."результат"."значение"|fromjson')
+        jq -cer '."результат"."значение"|fromjson')
     [[ $chosen == "$expected" ]] || { echo "Результат FUMA $chosen, ожидалось $expected" >&2; exit 1; }
     if [[ -n $binary ]]; then
         compiled=$(jq -cn --arg data "$data" '[$data]' | "$binary" |
-            jq -er 'select(length==1)|.[0]|fromjson')
+            jq -cer 'select(length==1)|.[0]|fromjson')
         [[ $compiled == "$chosen" ]] || exit 1
     fi
     printf '%s\n' "$chosen"
