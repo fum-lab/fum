@@ -3491,15 +3491,16 @@ root_table="$output/выбор-корня.S.inc"
 cmp "$root_table" "$source_dir/выбор-корня.S.inc"
 check_catalog_table() {
     local name=$1 rule="$definition/$2.fuma" table="$output/$3.S.inc"
-    local program="$output/$name.raw" input answer mask expected
+    local program="$output/$name.raw" input answer mask expected size=${4:-8}
     compile_graph "$name" "$rule"
     plutil -extract шаги.0.аргументы.граф json -o "$program" "$rule"
     printf '// @generated FUMA · %s.fuma\n    .byte ' "$2" > "$table"
-    for mask in {0..7}; do
+    for ((mask=0; mask<size; mask++)); do
         input="$output/$name-$mask.input"
         answer="$output/$name-$mask.answer"
         printf '%d' "$mask" > "$input"
         case "$name" in
+            receiptLink) expected=$(((mask & 7) == 7 && (mask & 24) == 24)) ;;
             receiptGrant) expected=$((mask == 2 || mask == 3 || mask == 4)) ;;
             pageLink) expected=$((mask != 0 && (mask & (mask-1)) == 0)) ;;
             uniqueBranch) expected=$((mask < 2 ? mask : 2)) ;;
@@ -3519,6 +3520,7 @@ check_catalog_table() {
     printf '\n' >> "$table"
     cmp "$table" "$source_dir/$3.S.inc"
 }
+check_catalog_table receiptLink принять-звено-журнала звено-журнала 32
 check_catalog_table receiptGrant принять-расширение-журнала расширение-журнала
 check_catalog_table pageLink принять-ссылку-страницы ссылка-страницы
 check_catalog_table parentLink принять-предшественника предшественник
@@ -3715,7 +3717,7 @@ check_fetch_cases fetchSlot выбрать-место-в-странице <<'CAS
 [1024,512,512] 0
 CASES
 # Сначала все записи подряд, затем тела графов.
-for name in receiptSlot receiptGrant pageLink parentLink writerRoot branchPage uniqueBranch slotPair slotBank slotRepair frameCapacity nativePage fetchResult fetchBinding fetchSlot fetchSector recipeRoot; do
+for name in receiptSlot receiptGrant receiptLink pageLink parentLink writerRoot branchPage uniqueBranch slotPair slotBank slotRepair frameCapacity nativePage fetchResult fetchBinding fetchSlot fetchSector recipeRoot; do
     printf '.L%sGraph: .incbin "%s"\n' "$name" "$output/$name.raw" >> "$records"
 done
 printf '.LsnapshotRootGraph: .incbin "%s"\n' "$root_program" >> "$records"

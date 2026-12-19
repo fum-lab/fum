@@ -205,28 +205,34 @@
     str w26, [x10]
     b .LsessionNextReceipt
 .LsessionVerifyReceipt:
-    ldr w11, .LsessionReceiptNext
-    cbnz w11, .LsessionBadAddress // Запись за пустым местом.
-
+    // Признаки для FUMA — нет разрыва, CRC, метка, рост номера, родитель.
     mov x0, x15
     mov w1, #508
     bl .Lcrc32Bytes
+    ldr w11, .LsessionReceiptNext
+    cmp w11, #0
+    cset w14, eq
     ldr w11, [x15, #508]
     cmp w0, w11
-    b.ne .LsessionBadAddress
+    cset w13, eq
+    orr w14, w14, w13, lsl #1
     ldr x10, [x15]
     ldr x11, .LsessionReceiptTag
     cmp x10, x11
-    b.ne .LsessionBadAddress
+    cset w13, eq
+    orr w14, w14, w13, lsl #2
     ldp w10, w11, [x15, #8]
-    adr x12, .LsessionTicket
-    ldr w13, [x12]
+    ldr w13, .LsessionTicket
     cmp w10, w13
-    b.ls .LsessionBadAddress
-    str w10, [x12]
+    cset w13, hi
+    orr w14, w14, w13, lsl #3
     ldr w12, .LsessionAnchorCRC
     cmp w11, w12
-    b.ne .LsessionBadAddress
+    cset w13, eq
+    orr w14, w14, w13, lsl #4
+    adr x12, .LsessionReceiptLink
+    ldrb w13, [x12, w14, uxtw]
+    cbz w13, .LsessionBadAddress
     ldp w10, w11, [x15, #16]
     cbz w10, .LsessionBadAddress
     cmp w10, #3800
@@ -248,6 +254,9 @@
     adr x13, .LsessionReceiptDecision
     ldrb w12, [x13, w12, uxtw]
     cbz w12, .LsessionBadAddress
+    ldr w11, [x15, #8]
+    adr x12, .LsessionTicket
+    str w11, [x12]
     add w17, w10, #1
     adr x10, .LsessionAnchorCRC
     str w0, [x10]
@@ -431,6 +440,11 @@
 .LsessionReadPublication:
     mov w23, #16
     b .LsessionScanSector
+.LsessionReceiptLink:
+#include "звено-журнала.S.inc"
+.if (. - .LsessionReceiptLink) != 32
+.error "Нужны все сочетания пяти признаков звена журнала"
+.endif
 .LsessionReceiptDecision:
 #include "расширение-журнала.S.inc"
 .if (. - .LsessionReceiptDecision) != 8
