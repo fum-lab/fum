@@ -375,6 +375,8 @@ cat "$copy_graph" "$goal_graph" > "$output/copy.seed"
 truncate -s 1536 "$output/copy.seed"
 seed_crc=$(gzip -cn < "$output/copy.seed" | tail -c8 | od -An -tu4 -N4 | tr -d '[:space:]')
 # Страницы разделены на диске, в памяти образуют один диапазон.
+capacity_rule="$(dirname "$graph")/вместимость-программы.fuma"
+compile_graph frameCapacity "$capacity_rule"
 pack_program() {
     local frame="$output/program.frame"
     cat "$graph" "$next" "$recover" "$slots" "$permit" "$split" "$policy" "$repair" "$builder" "$selector" "$output/choice.bin" "$reserve" "$output/slotMask.fuma" > "$frame"
@@ -385,7 +387,10 @@ pack_program() {
     extension_pages=$("$output/swift-extensionPlan/граф" "$output/operator-extensionPlan.fuma" <<< "[$quota,$bytes]")
     [[ $extension_pages =~ ^[1-9][0-9]*$ ]] || return 1
     disk_bytes=$((1048576 + 4096 * extension_pages))
-    truncate -s "$((8191 + 4096 * extension_pages))" "$frame"
+    local capacity
+    capacity=$("$output/frameCapacity/граф" "$capacity_rule" граф <<< "[$bytes,$extension_pages]") || return 1
+    [[ $capacity =~ ^[1-9][0-9]*$ ]] || return 1
+    truncate -s "$capacity" "$frame"
     head -c 4096 "$frame" > "$output/program.page"
     dd if="$frame" bs=4096 skip=1 count=1 2>/dev/null > "$output/delegation.page"
     dd if="$frame" bs=4096 skip=2 2>/dev/null > "$output/extension.pages"
@@ -3505,7 +3510,7 @@ done
 # Два результата после восстановления и состояние сектора. Ответы заданы независимо.
 check_fetch_cases() {
     local name=$1 rule="$definition/$2.fuma" sample expected input answer n=0
-    compile_graph "$name" "$rule"
+    if [[ $name != frameCapacity ]]; then compile_graph "$name" "$rule"; fi
     plutil -extract шаги.0.аргументы.граф json -o "$output/$name.raw" "$rule"
     while read -r sample expected; do
         n=$((n+1))
@@ -3518,6 +3523,19 @@ check_fetch_cases() {
         record_case "$name" "$output/$name.raw" "$input" "$answer"
     done
 }
+check_fetch_cases frameCapacity вместимость-программы <<'CASES'
+[12288,1] 0
+[12287,1] 12287
+[12288,2] 16383
+[8249,1] 12287
+[1,0] 0
+[0,1] 0
+[1,-1] 0
+[1,1,1] 0
+[4294963199,1048573] 4294963199
+[4294963200,1048573] 0
+[1,1048574] 0
+CASES
 check_fetch_cases slotRepair исправить-сектор <<'CASES'
 [1,0,9] 99
 [1,0] 1
@@ -3582,7 +3600,7 @@ check_fetch_cases fetchSlot выбрать-место-в-странице <<'CAS
 [1024,512,512] 0
 CASES
 # Сначала все записи подряд, затем тела графов.
-for name in pageLink parentLink writerRoot branchPage uniqueBranch slotPair slotBank slotRepair nativePage fetchResult fetchBinding fetchSlot fetchSector recipeRoot; do
+for name in pageLink parentLink writerRoot branchPage uniqueBranch slotPair slotBank slotRepair frameCapacity nativePage fetchResult fetchBinding fetchSlot fetchSector recipeRoot; do
     printf '.L%sGraph: .incbin "%s"\n' "$name" "$output/$name.raw" >> "$records"
 done
 printf '.LsnapshotRootGraph: .incbin "%s"\n' "$root_program" >> "$records"
