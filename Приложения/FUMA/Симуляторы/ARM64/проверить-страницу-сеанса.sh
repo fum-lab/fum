@@ -249,8 +249,14 @@ check_session_switch() {
             local boot_hash
             boot_hash=$(shasum -a 256 < "$FUMA_SESSION_SECTOR_IMAGE") || return 1
             selector_pin="$selector_pin:${boot_hash%% *}"
-            [[ $slot == 1 ]] || return 1
-            session_journal_pages "$dir/placement.catalog" first "$old" > "$dir/placement.journal" || return 1
+            local bank_rule="$root/fuma/packages/обратная-связь/секторы-банка-журнала" sector pages plan
+            while IFS=$'\t' read -r entry answer; do
+                session_decision "$bank_rule.fuma" "$entry" "$answer" >/dev/null || return 1
+            done < "$bank_rule.tsv"
+            sector=$(od -An -tu4 -j4 -N4 "$dir/placement.catalog" | tr -d ' ') || return 1
+            pages=$(od -An -tu4 -j32 -N4 "$dir/placement.catalog" | tr -d ' ') || return 1
+            plan=$(session_decision "$bank_rule.fuma" "[$slot,$sector,$pages]" '[40,24,58,256]') || return 1
+            session_journal_pages "$dir/placement.catalog" "$plan" "$old" > "$dir/placement.journal" || return 1
             receipt=$(archive_session_boot "$dir/bootstrap" "$selector_pin" "${old_hash%% *}" "${trusted%% *}" "$dir/placement.page" "$dir/placement.catalog" "$dir/placement.journal") || return 1
             boot_profile="$dir/bootstrap/profile"
         fi

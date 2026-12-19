@@ -61,6 +61,10 @@ placement="$repo/fuma/packages/обратная-связь/разместить-
 compile_graph session-placement "$placement.fuma"
 cut -f1 "$placement.tsv" | "$output/session-placement/граф" "$placement.fuma" > "$output/session-placement/values"
 cut -f2 "$placement.tsv" | cmp - "$output/session-placement/values"
+bank_rule="$repo/fuma/packages/обратная-связь/секторы-банка-журнала"
+compile_graph journal-bank "$bank_rule.fuma"
+cut -f1 "$bank_rule.tsv" | "$output/journal-bank/граф" "$bank_rule.fuma" графы > "$output/journal-bank/values"
+cut -f2 "$bank_rule.tsv" | cmp - "$output/journal-bank/values"
 for bad in '[134217727,1,134217729]' '[134217728,0,134217729]' '[134217728,35,134217769]' '[134217728,1,68719476737]' '[134217728,1]'; do
     if printf '%s\n' "$bad" | "$output/session-placement/граф" "$placement.fuma" > /dev/null 2>&1; then exit 1; fi
     if "$output/modules/debug/FUMStructuringOperatorMemoryProbe" исполнить --определение "$placement.fuma" --вход текст <<< "$bad" > /dev/null 2>&1; then exit 1; fi

@@ -316,9 +316,13 @@ session_journal_pages() (
         my $n=unpack("V",substr($c,32));
         $n>=2 && $n<=34 or exit 1;
         my $packed=$ARGV[1] eq "archive";
-        $packed || ($ARGV[1] eq "first" && unpack("V",substr($c,4))==24) or exit 1;
+        my @plan;
+        unless ($packed) {
+            @plan=$ARGV[1] =~ /\A\[([0-9]{1,3}),([0-9]{1,3}),([0-9]{1,3}),([0-9]{1,3})\]\z/;
+            @plan==4 && $plan[3]==8*($n-2) or exit 1;
+        }
         for my $i (0..$n-1) {
-            my $sector=$packed ? 8*(9+$i) : $i<2 ? (40,24)[$i] : 58+8*($i-2);
+            my $sector=$packed ? 8*(9+$i) : $i<2 ? $plan[$i] : $plan[2]+8*($i-2);
             seek(STDIN,512*$sector,0) && read(STDIN,my $p,4096)==4096 or die;
             my $off=$i<2 ? (8,16)[$i] : 28+4*$i;
             crc32($p)==unpack("V",substr($c,$off,4)) or exit 1;
