@@ -1,7 +1,7 @@
 #!/bin/bash
 set -euo pipefail
 probe=${1:?}
-[[ $# == 1 || ( $# == 2 && $2 == --apple-vm ) ]] || exit 2
+[[ $# == 1 || ( $# == 2 && ( $2 == --apple-vm || $2 == --qemu-memory ) ) ]] || exit 2
 here=$(cd "$(dirname "$0")" && pwd -P)
 scratch=$(mktemp -d)
 trap 'rm -rf -- "$scratch"' EXIT
@@ -193,13 +193,17 @@ done
 generate "$mask" '[1]' "$scratch/отказ"
 [[ $(cat "$scratch/отказ") == '[]' ]]
 echo 'Другой порядок: восемь состояний, четыре отказа генератора'
-if [[ ${2:-} == --apple-vm ]]; then (
+if [[ $# == 2 ]]; then (
   repo=$(cd "$here/../../.." && pwd -P)
   source_dir="$repo/Приложения/FUMA/Симуляторы/ARM64"
   output="$scratch/guest"
   mkdir "$output"
   llvm_bin=${FUMA_LLVM_BIN:-/opt/homebrew/opt/llvm/bin}
   source "$source_dir/профиль-интерпретатора.sh.inc"
+  if [[ $2 == --qemu-memory ]]; then
+    source "$here/память-поиска.sh.inc"
+    exit 0
+  fi
   cases="$output/наблюдения.S"
   count=0
   plutil -extract шаги.0.аргументы.граф json -o "$output/builder.graph" "$builder"

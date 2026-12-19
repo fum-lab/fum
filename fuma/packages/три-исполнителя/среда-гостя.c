@@ -4,10 +4,18 @@
 // Привязка однопоточного стенда. Все выделения живут до завершения одного запроса.
 static uintptr_t cursor;
 static uintptr_t limit;
+#ifdef FUMA_MEASURE_ARENA
+volatile uintptr_t fuma_arena_report[3];
+static uintptr_t arena_start;
+#endif
 uintptr_t __stack_chk_guard = UINT64_C(0x46554d415f525636);
 
 void fuma_guest_workspace(void *start, size_t size) {
     cursor = (uintptr_t)start;
+#ifdef FUMA_MEASURE_ARENA
+    arena_start = cursor;
+    for (int i = 0; i < 3; ++i) fuma_arena_report[i] = 0;
+#endif
     limit = size <= UINTPTR_MAX - cursor ? cursor + size : cursor;
 }
 
@@ -15,11 +23,21 @@ int posix_memalign(void **result, size_t align, size_t size) {
     if (align < sizeof(void *) || (align & (align - 1)) != 0)
         return 22;
     size_t padding = (-cursor) & (align - 1);
-    if (cursor > limit || padding > limit - cursor || size > limit - cursor - padding)
+    if (cursor > limit || padding > limit - cursor || size > limit - cursor - padding) {
+#ifdef FUMA_MEASURE_ARENA
+        if (!fuma_arena_report[1]) {
+            fuma_arena_report[1] = size;
+            fuma_arena_report[2] = padding;
+        }
+#endif
         return 12;
+    }
     cursor += padding;
     *result = (void *)cursor;
     cursor += size;
+#ifdef FUMA_MEASURE_ARENA
+    if (!fuma_arena_report[1]) fuma_arena_report[0] = cursor - arena_start;
+#endif
     return 0;
 }
 
