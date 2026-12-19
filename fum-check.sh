@@ -28,7 +28,7 @@ elif [[ $repo != fum-lab/fum && ($branch == fum-lab/fum/master || $name == "$rep
 else
   unknown_route
 fi
-if [[ ${1:-} == --route ]]; then echo "$route"; exit 0; fi
+if (( $# == 1 )) && [[ $1 == --route ]]; then trap - EXIT; echo "$route"; exit 0; fi
 if (( $# > 1 )) || { (( $# == 1 )) && [[ "$1" != "$oid" ]]; }; then
   echo 'FUM SOURCE MISMATCH' >&2
   exit 2
