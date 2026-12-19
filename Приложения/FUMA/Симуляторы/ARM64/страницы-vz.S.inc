@@ -443,6 +443,11 @@
 .LsessionReadPublication:
     mov w23, #16
     b .LsessionScanSector
+.LsessionReceiptReadback:
+#include "подтверждение-квитанции.S.inc"
+.if (. - .LsessionReceiptReadback) != 8
+.error "Нужны все сочетания трёх признаков подтверждения"
+.endif
 .LsessionGrantReply:
 #include "ответ-журнала.S.inc"
 .if (. - .LsessionGrantReply) != 8
@@ -1067,17 +1072,34 @@
     bl .LpageWrite
     // Восстанавливаем цепочку чтения после FLUSH и сверяем квитанцию.
     ldr w0, .LsessionReceiptNext
-    adr x1, .LpageInput
+    // Выбор ветви завершён. Её буфер свободен, оригинал остаётся в .LpageInput.
+    adr x1, .LsessionBranchCandidate
     bl .LpageReadHistorySector
     cbnz w0, .LsessionBadAddress
-    adr x0, .LpageInput
+    adr x0, .LsessionBranchCandidate
+    adr x1, .LpageInput
+    mov x10, #512
+    mov x11, #0
+1:  sub x10, x10, #8
+    ldr x12, [x0, x10]
+    ldr x13, [x1, x10]
+    eor x12, x12, x13
+    orr x11, x11, x12
+    cbnz x10, 1b
+    cmp x11, #0
+    cset w14, eq
     ldr w11, [x0, #508]
     cmp w11, w20
-    b.ne .LsessionBadAddress
+    cset w11, eq
+    orr w14, w14, w11, lsl #1
     mov w1, #508
     bl .Lcrc32Bytes
     cmp w0, w20
-    b.ne .LsessionBadAddress
+    cset w11, eq
+    orr w14, w14, w11, lsl #2
+    adr x11, .LsessionReceiptReadback
+    ldrb w11, [x11, w14, uxtw]
+    cbz w11, .LsessionBadAddress
     adr x10, .LsessionLogNext
     str w22, [x10]
     adr x10, .LsessionLogReads
