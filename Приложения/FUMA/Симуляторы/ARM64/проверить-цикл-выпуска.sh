@@ -307,8 +307,15 @@ for disk_graph in extensionPlan reconcile release pageGrant baseGrant; do regist
     source "$output/link.sh"
     cp "$image" "$output/решение-диска.Image"
     source "$source_dir/проверить-снимок-окон.sh.inc"
+    # Привязка загрузочного профиля к байтам графа до подготовки диска.
+    sha="$repo/Зависимости/libgit2/src/util/hash/rfc6234"
+    plutil -extract шаги.0.аргументы.граф json -o "$output/selector.json" "$selector.fuma"
+    selector_digest=$(shasum -a 256 < "$output/selector.json" | cut -d' ' -f1 | sed 's/../0x&,/g')
+    "$llvm_bin/clang" "${flags[@]}" -I "$sha" "-DFUMA_SELECTOR_DIGEST=$selector_digest" -c "$source_dir/отпечаток-программы.c" -o "$output/selector-hash.o"
+    "$llvm_bin/clang" "${flags[@]}" -I "$sha" -c "$sha/sha224-256.c" -o "$output/selector-sha.o"
     "$llvm_bin/clang" --target=aarch64-none-elf -I "$shared/ARM64" -I "$source_dir" \
-        "${guest_args[@]}" -DFUMA_VZ_REQUEST_SECTOR=59 -c "$source_dir/загрузка.S" -o "$output/vz-evaluator-boot.o"
+        "${guest_args[@]}" -DFUMA_VZ_REQUEST_SECTOR=59 -Dfuma_guest_evaluate=fuma_check_selector -c "$source_dir/загрузка.S" -o "$output/selector-boot.o"
+    "$lld" -r "$output/selector-boot.o" "$output/selector-hash.o" "$output/selector-sha.o" -o "$output/vz-evaluator-boot.o"
     source "$output/link.sh"
     cp "$image" "$output/выбор-сеанса.Image"
     "$llvm_bin/clang" --target=aarch64-none-elf -I "$shared/ARM64" -I "$source_dir" \

@@ -177,4 +177,14 @@ if [[ -n ${7:-} && -f $5/выбор-сеанса.Image ]]; then
         if cmp -s "${failed[0]}/query" "${failed[0]}/expected"; then exit 1; fi
     )
     [[ $(grep -c '^real ' "$work/select.time") == 9 ]]
+    # Тот же JSON с дополнительным пробелом проходит проверку нового хеша на хосте.
+    cp "$work/выбрать-интерпретатор-сеанса" "$work/different"
+    printf " " >> "$work/different"
+    [[ $(image="$2" guest_answer "$work/different" "[1,1,0]" compatible) == 1 ]] || exit 1
+    sector_block "$work/different" "$work/changed"
+    dd if="$work/changed" of="$work/session" bs=512 seek=59 conv=notrunc 2>/dev/null
+    changed=$(shasum -a 256 < "$work/changed")
+    [[ $changed != "$pin" ]] || exit 1
+    result=$(sector_answer "$work/session" "[1,1,0]" "$work/requests" "${changed%% *}")
+    [[ $result == 0 ]] || exit 1
 fi
