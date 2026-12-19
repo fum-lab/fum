@@ -39,6 +39,65 @@ check_crc_rejection() {
 }
 scratch=$3
 images=$2
+# Имя опубликованной квитанции создаётся однократно в отдельном каталоге опыта.
+session_ticket() {
+    local base candidate
+    base=$(shasum -a 256 < "$1" | cut -d' ' -f1) || return 1
+    candidate=$(shasum -a 256 < "$2/$3.raw" | cut -d' ' -f1) || return 1
+    printf '%s %s %s\n' "$base" "$3" "$candidate"
+}
+session_choice() {
+    local old=$1 dir=$2 ticket="$2/current" state=0 a=0 b=0
+    local rule="$root/fuma/packages/обратная-связь/выбрать-образ-сеанса.fuma"
+    if [[ -L $ticket || ( -e $ticket && ! -f $ticket ) ]]; then
+        state=2
+    elif [[ -f $ticket ]]; then
+        state=1
+        if [[ -f $dir/a.raw && ! -L $dir/a.raw ]] && session_ticket "$old" "$dir" a | cmp -s - "$ticket"; then a=1; fi
+        if [[ -f $dir/b.raw && ! -L $dir/b.raw ]] && session_ticket "$old" "$dir" b | cmp -s - "$ticket"; then b=1; fi
+    fi
+    check_graph "$rule" "[$state,$a,$b]" "$3" ""
+}
+check_session_switch() {
+    local old=$1 fresh=$2 images=$3 dir="$1.switch" pid_a pid_b rc_a=0 rc_b=0
+    local winner expected entry answer choice
+    mkdir "$dir"
+    while IFS=$'\t' read -r entry answer; do
+        check_graph "$root/fuma/packages/обратная-связь/выбрать-образ-сеанса.fuma" "$entry" "$answer" "" >/dev/null
+    done < "$root/fuma/packages/обратная-связь/выбрать-образ-сеанса.tsv"
+    head -c 1024 "$fresh" > "$dir/a.raw"
+    session_choice "$old" "$dir" 1 >/dev/null
+    for winner in a b; do
+        cp "$fresh" "$dir/$winner.raw"
+        session_ticket "$old" "$dir" "$winner" > "$dir/$winner.ticket"
+    done
+    session_choice "$old" "$dir" 1 >/dev/null
+    ln "$dir/a.ticket" "$dir/current" 2>"$dir/a.err" & pid_a=$!
+    ln "$dir/b.ticket" "$dir/current" 2>"$dir/b.err" & pid_b=$!
+    wait "$pid_a" || rc_a=$?
+    wait "$pid_b" || rc_b=$?
+    case "$rc_a,$rc_b" in
+        0,1) winner=a; expected=2 ;;
+        1,0) winner=b; expected=3 ;;
+        *) return 1 ;;
+    esac
+    [[ $dir/current -ef $dir/$winner.ticket ]] || return 1
+    choice=$(session_choice "$old" "$dir" "$expected")
+    case "$choice" in
+        2) cp "$dir/a.raw" "$dir/read.raw" ;;
+        3) cp "$dir/b.raw" "$dir/read.raw" ;;
+        *) return 1 ;;
+    esac
+    dd if=/dev/zero of="$dir/read.raw" bs=512 seek=8 count=1 conv=notrunc 2>/dev/null
+    dd if=/dev/zero of="$dir/read.raw" bs=512 seek=16 count=8 conv=notrunc 2>/dev/null
+    "$images/vz" --проверить-arm64 "$images/vz-paging-fumos-session.Image" "$dir/read.raw" --запись |
+        cmp <(printf 'FUMA:VZ:PSCI:OFF\n') -
+    cmp "$dir/read.raw" "$fresh"
+    session_choice "$fresh" "$dir" 0 >/dev/null
+    printf X >> "$dir/$winner.raw"
+    session_choice "$old" "$dir" 0 >/dev/null
+    echo "Победитель публикации $winner, чужое основание и порча отклонены"
+}
 move_session_root() {
     local source=$1 fresh=$2 slots busy=0 receipt=0 free=0 plan
     local rule="$root/fuma/packages/обратная-связь/перенести-корень-сеанса.fuma"
@@ -138,6 +197,7 @@ check_torn_catalog() {
                 "$2/vz" --проверить-arm64 "$2/vz-paging-fumos-session.Image" "$fresh" --запись |
                     cmp <(printf 'FUMA:VZ:PSCI:OFF\n') -
                 cmp "$fresh" "$new.cold"
+                if [[ $cut == 511 ]]; then check_session_switch "$trial" "$fresh" "$2"; fi
                 cmp "$trial" "$trial.expected"
             fi
         fi
