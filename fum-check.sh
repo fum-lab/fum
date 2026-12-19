@@ -84,7 +84,21 @@ save resume
 cd ..
 git -C "$PWD" clone -q --no-local restored verified
 cd verified
-../probe.exe verify "$original"
+parent=$(git -C "$PWD" rev-parse HEAD^)
+blob=$(git -C "$PWD" rev-parse HEAD^:answer.md)
+test "$parent" = "$commit"
+test "$blob" = "$answer"
+test "$(git -C "$PWD" rev-parse HEAD:answer.md)" = "$blob"
+reject_answer() {
+  local code=0
+  ../probe.exe verify "$original" "$1" "$2" > ../refusal || code=$?
+  test "$code" = 1
+  test "$(tr -d '\r' < ../refusal)" = "FUM ANSWER MISMATCH"
+  git -C "$PWD" diff --exit-code HEAD -- state.json answer.md
+}
+reject_answer "$(git -C "$PWD" rev-parse HEAD)" "$blob"
+reject_answer "$parent" "$(git -C "$PWD" rev-parse HEAD^:state.json)"
+../probe.exe verify "$original" "$parent" "$blob"
 test -z "$(git -C "$PWD" status --porcelain)"
 if [[ $route == executor ]]; then
   test "$(git -C "$root" rev-parse HEAD)" = "$oid"
@@ -92,4 +106,4 @@ if [[ $route == executor ]]; then
   test "$(git -C "$root" remote get-url --all origin)" = "$origin"
   echo "FUM EXECUTOR unchanged=verified"
 fi
-echo "FUM CORE PASS source=$oid clones=2 generation=9 duplicate=rejected uuid=matched"
+echo "FUM CORE PASS source=$oid clones=2 generation=9 duplicate=rejected uuid=matched answer=matched"
