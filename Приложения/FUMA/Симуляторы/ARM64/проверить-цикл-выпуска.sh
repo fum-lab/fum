@@ -377,28 +377,49 @@ seed_crc=$(gzip -cn < "$output/copy.seed" | tail -c8 | od -An -tu4 -N4 | tr -d '
 # Страницы разделены на диске, в памяти образуют один диапазон.
 capacity_rule="$(dirname "$graph")/вместимость-программы.fuma"
 compile_graph frameCapacity "$capacity_rule"
-pack_program() {
-    local frame="$output/program.frame"
-    cat "$graph" "$next" "$recover" "$slots" "$permit" "$split" "$policy" "$repair" "$builder" "$selector" "$output/choice.bin" "$reserve" "$output/slotMask.fuma" > "$frame"
-    # Расширение за пределами исходного мегабайта, округление вверх до страниц.
-    # Длина полного кадра для CRC представлена беззнаковым 32-битным числом.
-    local quota=$((4294967295 / 4096)) bytes
-    bytes=$(wc -c < "$frame" | tr -d ' ')
-    extension_pages=$("$output/swift-extensionPlan/граф" "$output/operator-extensionPlan.fuma" <<< "[$quota,$bytes]")
-    [[ $extension_pages =~ ^[1-9][0-9]*$ ]] || return 1
-    disk_bytes=$((1048576 + 4096 * extension_pages))
-    local capacity
-    capacity=$("$output/frameCapacity/граф" "$capacity_rule" граф <<< "[$bytes,$extension_pages]") || return 1
-    [[ $capacity =~ ^[1-9][0-9]*$ ]] || return 1
-    truncate -s "$capacity" "$frame"
-    head -c 4096 "$frame" > "$output/program.page"
-    dd if="$frame" bs=4096 skip=1 count=1 2>/dev/null > "$output/delegation.page"
-    dd if="$frame" bs=4096 skip=2 2>/dev/null > "$output/extension.pages"
-    cp "$output/extension.pages" "$output/deep.pages"
-    printf '\020' >> "$output/deep.pages"
-    printf '\040' >> "$output/extension.pages"
-    [[ $(wc -c < "$output/extension.pages") -eq $((4096 * extension_pages)) ]]
+request_extension() {
+    "$output/swift-extensionPlan/граф" "$output/operator-extensionPlan.fuma" <<< "[$1,$2]"
 }
+pack_program() {
+    local pending="$output/packing" quota=$((4294967295 / 4096)) bytes pages capacity
+    local frame="$pending/program.frame"
+    mkdir -p "$pending" || return 1
+    cat "$graph" "$next" "$recover" "$slots" "$permit" "$split" "$policy" "$repair" "$builder" "$selector" "$output/choice.bin" "$reserve" "$output/slotMask.fuma" > "$frame" || return 1
+    bytes=$(wc -c < "$frame" | tr -d ' ') || return 1
+    pages=$(request_extension "$quota" "$bytes") || return 1
+    [[ $pages =~ ^[1-9][0-9]*$ ]] || return 1
+    capacity=$("$output/frameCapacity/граф" "$capacity_rule" граф <<< "[$bytes,$pages]") || return 1
+    [[ $capacity =~ ^[1-9][0-9]*$ ]] || return 1
+    truncate -s "$capacity" "$frame" || return 1
+    head -c 4096 "$frame" > "$pending/program.page" || return 1
+    dd if="$frame" bs=4096 skip=1 count=1 2>/dev/null > "$pending/delegation.page" || return 1
+    dd if="$frame" bs=4096 skip=2 2>/dev/null > "$pending/extension.pages" || return 1
+    cp "$pending/extension.pages" "$pending/deep.pages" || return 1
+    printf '\020' >> "$pending/deep.pages" || return 1
+    printf '\040' >> "$pending/extension.pages" || return 1
+    [[ $(wc -c < "$pending/extension.pages") -eq $((4096 * pages)) ]] || return 1
+    mv "$frame" "$pending"/{program.page,delegation.page,extension.pages,deep.pages} "$output/" || return 1
+    extension_pages=$pages
+    disk_bytes=$((1048576 + 4096 * pages))
+}
+check_short_grant() (
+    local old_pages=$extension_pages old_bytes=$disk_bytes file grant
+    local files=(program.frame program.page delegation.page extension.pages deep.pages)
+    local prior="$output/packing/prior"
+    mkdir "$prior"
+    for file in "${files[@]}"; do cp "$output/$file" "$prior/$file"; done
+    # Меняем и данные, и длину. Ошибочная выдача не должна затронуть принятую сборку.
+    graph="$prior/oversize"
+    truncate -s 16384 "$graph"
+    request_extension() { printf "%s\n" "$grant"; }
+    for grant in 1 2; do
+        if pack_program; then exit 1; fi
+        [[ $(wc -c < "$output/packing/program.frame") -gt 16383 ]]
+        [[ $old_pages == "$extension_pages" && $old_bytes == "$disk_bytes" ]]
+        for file in "${files[@]}"; do cmp "$prior/$file" "$output/$file"; done
+    done
+    echo 'Отказ при нехватке страниц сохранил пять файлов и размер диска'
+)
 reference_copy() {
     local chain=$1 generation=$2 sector
         sector=$((16+8*generation))
@@ -446,6 +467,7 @@ for expected in начало обрыв-начало обрыв-диск дис�
     fi
     if [[ $expected == начало || $expected == отказ-начало ]]; then
         pack_program
+        if [[ $expected == начало ]]; then check_short_grant; fi
         deep_crc=$(cat "$output/program.page" "$output/delegation.page" "$output/deep.pages" | gzip -cn | tail -c 8 | od -An -tu4 -N4 | tr -d '[:space:]')
         crc=$(cat "$output/program.page" "$output/delegation.page" "$output/extension.pages" | gzip -cn | tail -c 8 | od -An -tu4 -N4 | tr -d '[:space:]')
     fi
