@@ -2946,6 +2946,13 @@ for expected in начало обрыв-начало обрыв-диск дис�
                         if [[ $pass == 1 ]]; then cp "$trial" "$output/select-once.raw"; fi
                         cmp "$trial" "$output/select-once.raw"
                     done
+                    if [[ $mask == 2 ]]; then
+                        # Пригоден только кандидат. Исключаем повторное исправление при загрузке.
+                        cmp "$output/accepted.raw" "$trial"
+                        "$output/vz" --проверить-arm64 "$output/отказ-диск.Image" "$trial" --запись > "$output/restart-candidate.out"
+                        printf 'FUMA:VZ:PSCI:OFF\n' | cmp - "$output/restart-candidate.out"
+                        cmp "$output/accepted.raw" "$trial"
+                    fi
                     if [[ $mask == 1 ]]; then
                         cp "$output/full-joined.raw" "$output/fallback.raw"
                         dd if="$output/pre-select.raw" of="$output/fallback.raw" bs=512 skip=18 seek=18 count=1 conv=notrunc 2>/dev/null
