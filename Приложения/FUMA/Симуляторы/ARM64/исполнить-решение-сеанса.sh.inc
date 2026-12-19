@@ -145,14 +145,26 @@ replay_session_disk() (
     boundary=$(/usr/bin/perl -e 'seek(STDIN,58*512,0) or die; read(STDIN,my $h,16)==16 or die;
         if ($h eq "\0"x16) { print 0 } elsif ($h =~ /^FUMIMG02([0-9]{8})$/ && $1>0) {print 0+$1} else {die}' < "$1") || exit 1
     (( total > (8+boundary)*4096 )) || exit 1
+    local image="$extracted/2" boot=0 first=0 second=0 choice
+    dd if="$1" of="$image" bs=4096 skip=$((8+boundary)) 2>/dev/null || exit 1
+    actual=$(shasum -a 256 < "$image") || exit 1
+    for allowed in "${@:2}"; do
+        if [[ $allowed == "${actual%% *}" ]]; then boot=1; fi
+    done
+    if [[ ${actual%% *} == "$key" ]]; then second=1; fi
     if (( boundary )); then
-        dd if="$1" of="$extracted/$key.Image" bs=4096 skip=8 count="$boundary" 2>/dev/null || exit 1
-        actual=$(shasum -a 256 < "$extracted/$key.Image") || exit 1
+        dd if="$1" of="$extracted/1" bs=4096 skip=8 count="$boundary" 2>/dev/null || exit 1
+        actual=$(shasum -a 256 < "$extracted/1") || exit 1
+        if [[ ${actual%% *} == "$key" ]]; then first=1; fi
     fi
-    if (( !boundary )) || [[ ${actual%% *} != "$key" ]]; then
-        dd if="$1" of="$extracted/$key.Image" bs=4096 skip=$((8+boundary)) 2>/dev/null || exit 1
+    if (( !boot )); then
+        (( first )) || exit 1
+        image="$extracted/1"
     fi
-    actual=$(shasum -a 256 < "$extracted/$key.Image") || exit 1
-    [[ ${actual%% *} == "$key" ]] || exit 1
+    plutil -extract шаги.0.аргументы.граф json -o "$extracted/select" \
+        "$root/fuma/packages/обратная-связь/выбрать-интерпретатор-сеанса.fuma" || exit 1
+    choice=$(guest_answer "$extracted/select" "[$matched,$first,$second]" select) || exit 1
+    [[ $choice == 1 || $choice == 2 ]] || exit 1
+    mv "$extracted/$choice" "$extracted/$key.Image" || exit 1
     replay_page "$extracted/page" "$extracted"
 )

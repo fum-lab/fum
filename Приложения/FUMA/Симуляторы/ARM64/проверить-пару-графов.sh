@@ -36,14 +36,14 @@ for mode in paired separate; do
     awk -v mode="$mode" '$1=="real" {n++; total+=$2} END {if(n!=(mode=="paired"?5:10))exit 1; printf "%s %d %.2f s\n",mode,n,total}' "$work/$mode.time"
 done
 if [[ -n ${7:-} ]]; then
-    for sample in перенести-корень-сеанса выбрать-образ-сеанса согласовать-публикацию-сеанса; do
+    for sample in перенести-корень-сеанса выбрать-образ-сеанса согласовать-публикацию-сеанса выбрать-интерпретатор-сеанса; do
         plutil -extract шаги.0.аргументы.граф json -o "$work/$sample" "$7/$sample.fuma"
         while read -r input answer; do
             result=$(guest_answer "$work/$sample" "$input" session)
             [[ $result == "$answer" ]] || exit 1
         done < "$7/$sample.tsv"
     done
-    awk '$1=="real" {n++; total+=$2} END {if(n!=32)exit 1; printf "session %d %.2f s\n",n,total}' "$work/session.time"
+    awk '$1=="real" {n++; total+=$2} END {if(n!=42)exit 1; printf "session %d %.2f s\n",n,total}' "$work/session.time"
 fi
 # Даже правильные байты ответа не отменяют ошибку запуска.
 (
