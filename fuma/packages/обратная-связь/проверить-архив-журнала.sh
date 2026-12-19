@@ -60,3 +60,25 @@ f4a5a47dbafba467f426bed52b743ae050645dfd 0de00c84d7618483a1dc6819863bf3f6fa12293
 94e84eaef5e305e90e4445406b8723d551ac94d1 6f022a98dc8ea66e66ed013ae44caf9962f95d4c0f93e170efc9a348de14d5a0
 bed8f94d66d223e2e42c4a445177bd2430b01a55 bb6bc0db89c28382bc9da1dd204d022bcc93fa827bb1302e2479d98aaa9424bc
 RECORDS
+
+# Один вход, два исторических решения. Кандидат не активируется.
+source fuma/packages/горизонты/сверить-шаг.sh.inc
+modules=${probe%/*}
+while read -r rev digest changed; do
+    graph="$out/$rev.json"
+    git -C "$PWD" show "$rev:$here/развить-журнал.json" > "$graph"
+    [[ $(shasum -a 256 < "$graph" | cut -d' ' -f1) == "$digest" ]] || exit 7
+    bash Приложения/FUMA/Операторы/Лингвистика/Транслитерация-строки/скомпилировать.sh \
+        "$modules" "$out/$rev" "$graph" "$PWD/Приложения/FUMA/Привязки/libtorrent/СверкаГрафа.swift"
+    for program in 10 11; do
+        input='{"отбор":true,"программа":'"$program"',"кандидат":12,"наблюдение":[1],"ожидание":[1],"снимок":[0,10],"ревизия":0,"отпечаток":10,"клон":[[1,2],0,1,[10,10,1,100]]}'
+        result=$(step "$input" "$probe" "$out/$rev/граф")
+        expected=12
+        if [[ $program == 11 ]]; then expected=$changed; fi
+        printf '%s %s -> %s\n' "$rev" "$program" "$result"
+        [[ $result == "$expected" ]] || exit 8
+    done
+done <<'VERSIONS'
+8dbfbb5220fb79e846a48820cf158218b7a546f0 1f72acf47f12d2ae2df5f5a570c26c06bef27e510a7ff513b93492cbcb7eeaf8 12
+3c3b138fc2e7f43d7ab3da22e7604886c7084b1e c9e53c6e243257f5daf4ca14ad473804d8097039eefce4c341c2142ce096b06f 11
+VERSIONS
