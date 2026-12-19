@@ -4,6 +4,10 @@ umask 077
 export GIT_OPTIONAL_LOCKS=0 GIT_NO_LAZY_FETCH=1 GIT_NO_REPLACE_OBJECTS=1
 root=$(git -C "$PWD" rev-parse --show-toplevel)
 oid=$(git -C "$root" rev-parse --verify 'HEAD^{commit}')
+if (( $# > 1 )) || { (( $# == 1 )) && [[ "$1" != "$oid" ]]; }; then
+  echo 'FUM SOURCE MISMATCH' >&2
+  exit 2
+fi
 echo "FUM source=$oid platform=$(uname -s)"
 git --version
 swiftc --version
