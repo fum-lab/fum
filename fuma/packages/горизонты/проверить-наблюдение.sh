@@ -9,7 +9,8 @@ recovery="$here/../обратная-связь/восстановить-публ
 observer="$here/сверить-показания.fuma"
 planner="$here/выбрать-наблюдения.fuma"
 refiner="$here/уточнить-наблюдение.fuma"
-for graph in "$recovery" "$observer" "$planner" "$refiner"; do
+ordered="$here/проверить-порядок.fuma"
+for graph in "$recovery" "$observer" "$planner" "$refiner" "$ordered"; do
   bash "$compiler" "$(dirname "$probe")" "$scratch/${graph##*/}" "$graph"
 done
 check() {
@@ -110,3 +111,33 @@ check "$refiner" "[$saved,[0,0],-1]" "[$fixed,3,2,0]"
 check "$refiner" "[$saved,[7,1,1],-1]" "[$fixed,0,2,0]"
 check "$refiner" "[$saved,[0,1,0],2]" '[]'
 echo 'Проверены пропуск третьего признака и запрет расширения записи'
+# Доводим прежний порядок 11 до покрытия всех восьми строк.
+check "$refiner" "[$saved,[0,1,0],9]" "[$next,1,2,1]"
+third='[[3,9],[2,9],[1,9],[0,-1]]'
+check "$refiner" "[$result,[0,0,1],9]" "[$third,3,2,1]"
+full='[[3,9],[2,9],[1,9],[0,9]]'
+check "$refiner" "[$result,[0,1,1],9]" "[$full,0,2,1]"
+packet=$result
+total=0
+flags=(0 1 2 3 4 5 6 7); answers=()
+for ((i=0;i<8;i++)); do
+  bits="[$((i>>2)),$(((i>>1)&1)),$((i&1))]"
+  case "$i" in
+    0) answer=${verified[0]} ;;
+    4) answer=${verified[1]} ;;
+    6) answer=${verified[2]} ;;
+    7) answer=${verified[3]} ;;
+    *) answer=9 ;;
+  esac
+  check "$refiner" "[$packet,$bits,-1]" "[$full,$answer,3,0]"
+  if ((answer==9)); then cost=2; else cost=3; fi
+  check "$ordered" "$bits" "[$answer,$cost]"
+  answers[i]=$((answer!=9))
+  total=$((total+cost))
+done
+[[ $total == 20 ]]
+verify_plans 255
+[[ $result == "[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,0,0,0,0,0,0,0,0,0,0,0]" ]]
+check "$ordered" '[7,0,1]' '[9,2]'
+check "$ordered" '[0,1]' '[9,2]'
+echo 'Все восемь состояний: 24 и 20 логических чтений'
