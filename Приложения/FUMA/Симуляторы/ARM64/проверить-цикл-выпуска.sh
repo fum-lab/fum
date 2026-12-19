@@ -375,7 +375,7 @@ cat "$copy_graph" "$goal_graph" > "$output/copy.seed"
 truncate -s 1536 "$output/copy.seed"
 seed_crc=$(gzip -cn < "$output/copy.seed" | tail -c8 | od -An -tu4 -N4 | tr -d '[:space:]')
 # Страницы разделены на диске, в памяти образуют один диапазон.
-capacity_rule="$(dirname "$graph")/вместимость-программы.fuma"
+capacity_rule="$repo/fuma/packages/обратная-связь/вместимость-программы.fuma"
 compile_graph frameCapacity "$capacity_rule"
 request_extension() {
     "$output/swift-extensionPlan/граф" "$output/operator-extensionPlan.fuma" <<< "[$1,$2]"
@@ -3542,7 +3542,11 @@ done
 # Два результата после восстановления и состояние сектора. Ответы заданы независимо.
 check_fetch_cases() {
     local name=$1 rule="$definition/$2.fuma" sample expected input answer n=0
-    if [[ $name != frameCapacity ]]; then compile_graph "$name" "$rule"; fi
+    if [[ $name == frameCapacity ]]; then
+        [[ $rule == "$capacity_rule" ]] || return 1
+    else
+        compile_graph "$name" "$rule"
+    fi
     plutil -extract шаги.0.аргументы.граф json -o "$output/$name.raw" "$rule"
     while read -r sample expected; do
         n=$((n+1))
