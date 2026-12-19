@@ -398,16 +398,19 @@ pack_program() {
     printf '\020' >> "$pending/deep.pages" || return 1
     printf '\040' >> "$pending/extension.pages" || return 1
     [[ $(wc -c < "$pending/extension.pages") -eq $((4096 * pages)) ]] || return 1
-    mv "$frame" "$pending"/{program.page,delegation.page,extension.pages,deep.pages} "$output/" || return 1
+    local generation
+    generation=$(mktemp -d "$output/generation.XXXXXXXX") || return 1
+    mv "$pending" "$generation/files" || return 1
+    packed="$generation/files"
     extension_pages=$pages
     disk_bytes=$((1048576 + 4096 * pages))
 }
 check_short_grant() (
     local old_pages=$extension_pages old_bytes=$disk_bytes file grant
     local files=(program.frame program.page delegation.page extension.pages deep.pages)
-    local prior="$output/packing/prior"
+    local prior="$output/prior"
     mkdir "$prior"
-    for file in "${files[@]}"; do cp "$output/$file" "$prior/$file"; done
+    for file in "${files[@]}"; do cp "$packed/$file" "$prior/$file"; done
     # Меняем и данные, и длину. Ошибочная выдача не должна затронуть принятую сборку.
     graph="$prior/oversize"
     truncate -s 16384 "$graph"
@@ -416,9 +419,16 @@ check_short_grant() (
         if pack_program; then exit 1; fi
         [[ $(wc -c < "$output/packing/program.frame") -gt 16383 ]]
         [[ $old_pages == "$extension_pages" && $old_bytes == "$disk_bytes" ]]
-        for file in "${files[@]}"; do cmp "$prior/$file" "$output/$file"; done
+        for file in "${files[@]}"; do cmp "$prior/$file" "$packed/$file"; done
     done
-    echo 'Отказ при нехватке страниц сохранил пять файлов и размер диска'
+    local accepted=$packed
+    grant=5
+    mv() { command mv "$@" || return 1; return 1; }
+    if pack_program; then exit 1; fi
+    [[ ! -e "$output/packing" && $packed == "$accepted" ]]
+    [[ $old_pages == "$extension_pages" && $old_bytes == "$disk_bytes" ]]
+    for file in "${files[@]}"; do cmp "$prior/$file" "$packed/$file"; done
+    echo 'Отказы при нехватке страниц и после переноса сохранили пять файлов и размер диска'
 )
 reference_copy() {
     local chain=$1 generation=$2 sector
@@ -468,8 +478,8 @@ for expected in начало обрыв-начало обрыв-диск дис�
     if [[ $expected == начало || $expected == отказ-начало ]]; then
         pack_program
         if [[ $expected == начало ]]; then check_short_grant; fi
-        deep_crc=$(cat "$output/program.page" "$output/delegation.page" "$output/deep.pages" | gzip -cn | tail -c 8 | od -An -tu4 -N4 | tr -d '[:space:]')
-        crc=$(cat "$output/program.page" "$output/delegation.page" "$output/extension.pages" | gzip -cn | tail -c 8 | od -An -tu4 -N4 | tr -d '[:space:]')
+        deep_crc=$(cat "$packed/program.page" "$packed/delegation.page" "$packed/deep.pages" | gzip -cn | tail -c 8 | od -An -tu4 -N4 | tr -d '[:space:]')
+        crc=$(cat "$packed/program.page" "$packed/delegation.page" "$packed/extension.pages" | gzip -cn | tail -c 8 | od -An -tu4 -N4 | tr -d '[:space:]')
     fi
     extra=()
     cycle_next="$next"
@@ -1582,7 +1592,7 @@ for expected in начало обрыв-начало обрыв-диск дис�
         # Следующий check_extension меняет рабочий эталон для двух банков.
         cp "$output/extend-reference.raw" "$output/выборка-эталон.raw"
         for part in program.page delegation.page extension.pages deep.pages; do
-            cp "$output/$part" "$output/выборка-$part"
+            cp "$packed/$part" "$output/выборка-$part"
         done
         printf BNK216 | dd of="$output/выборка.raw" bs=512 seek=2047 conv=notrunc 2>/dev/null
         if (( ${#diagnostic[@]} )); then
@@ -2735,8 +2745,8 @@ for expected in начало обрыв-начало обрыв-диск дис�
         for boot in группы-начало диск диск; do
             "$output/vz" --проверить-arm64 "$output/$boot.Image" "$deep" --запись > "$output/deep.out"
             printf 'FUMA:VZ:PSCI:OFF\n' | cmp - "$output/deep.out"
-            dd if="$deep" bs=4096 skip=3 count=1 2>/dev/null | cmp - "$output/delegation.page"
-            dd if="$deep" bs=4096 skip=256 2>/dev/null | cmp - "$output/deep.pages"
+            dd if="$deep" bs=4096 skip=3 count=1 2>/dev/null | cmp - "$packed/delegation.page"
+            dd if="$deep" bs=4096 skip=256 2>/dev/null | cmp - "$packed/deep.pages"
             if [[ $boot == диск ]]; then
                 head -c 1024 "$deep" | cmp - "$output/expected.bin"
                 if [[ -e "$output/deep-full.raw" ]]; then cmp "$deep" "$output/deep-full.raw"; fi
@@ -3134,12 +3144,12 @@ for expected in начало обрыв-начало обрыв-диск дис�
             dd if="$output/interrupted.raw" bs=512 skip="$((2+start/32))" count=1 2>/dev/null | cmp - <(head -c 512 /dev/zero)
             "$output/vz" --проверить-arm64 "$boot" "$disk" --запись > "$output/$start.out"
             printf 'FUMA:VZ:PSCI:OFF\n' | cmp - "$output/$start.out"
-            dd if="$disk" bs=4096 skip=3 count=1 2>/dev/null | cmp - "$output/delegation.page"
-            dd if="$disk" bs=4096 skip=1 count=1 2>/dev/null | cmp - "$output/program.page"
-            dd if="$disk" bs=4096 skip=256 2>/dev/null | cmp - "$output/extension.pages"
+            dd if="$disk" bs=4096 skip=3 count=1 2>/dev/null | cmp - "$packed/delegation.page"
+            dd if="$disk" bs=4096 skip=1 count=1 2>/dev/null | cmp - "$packed/program.page"
+            dd if="$disk" bs=4096 skip=256 2>/dev/null | cmp - "$packed/extension.pages"
             if [[ $start == 0 ]]; then
                 truncate -s "$disk_bytes" "$output/one.raw"
-                dd if="$output/program.page" of="$output/one.raw" bs=4096 seek=1 conv=notrunc 2>/dev/null
+                dd if="$packed/program.page" of="$output/one.raw" bs=4096 seek=1 conv=notrunc 2>/dev/null
                 "$output/vz" --проверить-arm64 "$boot" "$output/one.raw" --запись > "$output/one.out"
                 printf 'FUMA:VZ:PSCI:OFF\n' | cmp - "$output/one.out"
                 cmp "$disk" "$output/one.raw"
