@@ -124,7 +124,7 @@ check_slot_selection() {
     check_slot_program slots 0 1 16 17
     check_slot_program занято 0 0 16 17
     compile_graph slot-admission "$program"
-    for proposal in regression candidate; do
+    for proposal in slot-regression candidate; do
         for source in занято slots; do
             printf '[[%s],[%s]]\n' "$(paste -sd, "$output/swift-$source/values")" \
                 "$(paste -sd, "$output/swift-$proposal/values")"
@@ -1195,8 +1195,8 @@ for expected in начало обрыв-начало обрыв-диск дис�
         }
         dd if="$output/restart-self-reference.raw" bs=512 skip=160 count=8 2>/dev/null | tr -d '\000' > "$output/first-answer.json"
         step_fixture "$(literal_arrays < "$output/first-answer.json")" > "$output/constant.fuma"
-        step_fixture "$(literal_arrays < "$output/constant.fuma")" > "$output/regression.fuma"
-        build_cycle_image регрессия "-DFUMA_BRANCH_COST=\"$output/cost.fuma\"" "-DFUMA_BRANCH_FOLD=\"$output/regression.fuma\"" "${branch_flags[@]}"
+        step_fixture "$(literal_arrays < "$output/constant.fuma")" > "$output/branch-regression.fuma"
+        build_cycle_image регрессия "-DFUMA_BRANCH_COST=\"$output/cost.fuma\"" "-DFUMA_BRANCH_FOLD=\"$output/branch-regression.fuma\"" "${branch_flags[@]}"
         step_prefix 8704 "$output/branch.raw"
         write_transform_page "$output/branch.raw" "$output/seed.page"
         cp "$output/self-reference.raw" "$output/branch-reference.raw"
@@ -1205,7 +1205,7 @@ for expected in начало обрыв-начало обрыв-диск дис�
                 parent|stable) branch_slots=() ;;
                 child)
                     branch_slots=(159:9 200:7 216:7 232:3)
-                    cp "$output/branch.raw" "$output/regression.raw"
+                    cp "$output/branch.raw" "$output/branch-regression.raw"
                     cp "$output/branch.raw" "$output/veto.raw"
                     cp "$output/branch-reference.raw" "$output/veto-reference.raw"
                     ;;
@@ -1226,14 +1226,14 @@ for expected in начало обрыв-начало обрыв-диск дис�
         "$output/vz" --проверить-arm64 "$output/отказ-отбора.Image" "$output/veto.raw" --запись > "$output/veto.out"
         printf 'FUMA:VZ:PSCI:OFF\n' | cmp - "$output/veto.out"
         cmp "$output/veto-reference.raw" "$output/veto.raw"
-        "$output/vz" --проверить-arm64 "$output/регрессия.Image" "$output/regression.raw" --запись > "$output/regression.out"
-        printf 'FUMA:VZ:PSCI:OFF\n' | cmp - "$output/regression.out"
-        cmp "$output/veto-reference.raw" "$output/regression.raw"
+        "$output/vz" --проверить-arm64 "$output/регрессия.Image" "$output/branch-regression.raw" --запись > "$output/branch-regression.out"
+        printf 'FUMA:VZ:PSCI:OFF\n' | cmp - "$output/branch-regression.out"
+        cmp "$output/veto-reference.raw" "$output/branch-regression.raw"
         cp "$output/veto-reference.raw" "$output/resumed-reference.raw"
         dd if="$output/restart-self-reference.raw" of="$output/resumed-reference.raw" bs=512 skip=175 seek=687 count=9 conv=notrunc 2>/dev/null
-        "$output/vz" --проверить-arm64 "$output/регрессия.Image" "$output/regression.raw" --запись > "$output/resumed.out"
+        "$output/vz" --проверить-arm64 "$output/регрессия.Image" "$output/branch-regression.raw" --запись > "$output/resumed.out"
         printf 'FUMA:VZ:PSCI:OFF\n' | cmp - "$output/resumed.out"
-        cmp "$output/resumed-reference.raw" "$output/regression.raw"
+        cmp "$output/resumed-reference.raw" "$output/branch-regression.raw"
         result_rule="$definition/встроить-результат.fuma"
         compile_graph result-rule "$result_rule"
         plutil -extract шаги.0.аргументы.граф json -o "$output/result-rule.fuma" "$result_rule"
@@ -2846,8 +2846,8 @@ for expected in начало обрыв-начало обрыв-диск дис�
                 printf '1\n' | "$output/swift-builder/граф" "$builder_definition" граф | cmp - "$output/candidate.fuma"
                 printf '%s\n' -1 0 2 3 16 17 99 | "$output/swift-builder/граф" "$builder_definition" отказ-диапазона |
                     cmp - <(printf 'диапазон-JSON\n%.0s' 1 2 3 4 5 6 7)
-                sed 's/16,17/16,16/' "$output/candidate.fuma" > "$output/regression.fuma"
-                if cmp -s "$output/candidate.fuma" "$output/regression.fuma"; then exit 1; fi
+                sed 's/16,17/16,16/' "$output/candidate.fuma" > "$output/slot-regression.fuma"
+                if cmp -s "$output/candidate.fuma" "$output/slot-regression.fuma"; then exit 1; fi
                 dd if="$output/repaired.raw" of="$output/policy.bin" bs=512 skip=18 count=1 2>/dev/null
                 for n in 7 103 207 208 256 257 360 "$((255+choice_size))" 360:7 360:360; do
                     bank=19
@@ -2899,18 +2899,19 @@ for expected in начало обрыв-начало обрыв-диск дис�
                     fi
                 done
                 check_slot_program candidate 0 1 16 17
-                check_slot_program regression 0 1 16 16
+                check_slot_program slot-regression 0 1 16 16
                 check_slot_program reserve 18 19 112 99
                 check_slot_program choice 99 0 18 18
                 echo 'Интерпретатор и Swift сверены для двух программ и графа выбора'
-                cp "$output/resume-policy.raw" "$output/regression.raw"
-                dd if="$output/regression.fuma" of="$output/regression.raw" bs=512 seek=18 conv=notrunc 2>/dev/null
+                cp "$output/resume-policy.raw" "$output/slot-regression.raw"
+                dd if="$output/slot-regression.fuma" of="$output/slot-regression.raw" bs=512 seek=18 conv=notrunc 2>/dev/null
+                cp "$output/slot-regression.raw" "$output/slot-regression-ref.raw"
                 # Четыре сочетания результатов исходной программы и кандидата.
                 check_slot_selection
                 for mask in $(cat "$output/slot-admission.values"); do
                     trial="$output/select-$mask.raw"
                     source_disk=occupied
-                    proposal=regression
+                    proposal=slot-regression
                     if ((mask & 1)); then source_disk=first-joined; fi
                     if ((mask & 2)); then proposal=candidate; fi
                     cp "$output/$source_disk.raw" "$trial"
@@ -2967,8 +2968,8 @@ for expected in начало обрыв-начало обрыв-диск дис�
                     fi
                 done
                 echo 'После отказа кандидата сохранена исходная программа и восстановлены 64 версии'
-                for fault in regression missing padding torn choice-crc; do
-                    if [[ $fault != regression ]]; then
+                for fault in slot-regression missing padding torn choice-crc; do
+                    if [[ $fault != slot-regression ]]; then
                         cp "$output/accepted.raw" "$output/$fault.raw"
                         if [[ $fault == missing ]]; then
                             dd if=/dev/zero of="$output/$fault.raw" bs=512 seek=18 count=1 conv=notrunc 2>/dev/null
@@ -2988,10 +2989,10 @@ for expected in начало обрыв-начало обрыв-диск дис�
                     cp "$output/$fault.raw" "$output/before.raw"
                     status=0
                     "$output/vz" --проверить-arm64 "$output/$expected.Image" "$output/$fault.raw" --запись > "$output/$fault.out" 2> "$output/$fault.err" || status=$?
-                    if [[ $fault == regression || $fault == padding || $fault == choice-crc ]] && (( ${#diagnostic[@]} )); then
+                    if [[ $fault == slot-regression || $fault == padding || $fault == choice-crc ]] && (( ${#diagnostic[@]} )); then
                         [[ $status == 0 && ! -s "$output/$fault.err" ]]
                         reason=SLOTCRC:01
-                        if [[ $fault == regression ]]; then reason=SLOTERR:99; fi
+                        if [[ $fault == slot-regression ]]; then reason=SLOTERR:99; fi
                         printf 'FUMA:%s\nFUMA:VZ:PSCI:OFF\n' "$reason" | cmp - "$output/$fault.out"
                     else
                         [[ $status == 4 && ! -s "$output/$fault.out" ]]
@@ -3219,6 +3220,10 @@ for expected in начало обрыв-начало обрыв-диск дис�
         echo "Контроль $expected завершился без подтверждения"
     fi
 done
+# Сверяем результаты повторно после всех трёх опытов, пока их ещё можно различить.
+cmp "$output/resumed-reference.raw" "$output/branch-regression.raw"
+cmp "$output/regression-ref.raw" "$output/regression.raw"
+cmp "$output/slot-regression-ref.raw" "$output/slot-regression.raw"
 
 # Полный граф суммы служит входом транслятора у обоих исполнителей.
 

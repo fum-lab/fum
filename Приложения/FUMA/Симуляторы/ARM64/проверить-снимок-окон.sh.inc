@@ -137,6 +137,10 @@ WIDE
     echo 'Apple VM: гость продолжил журнал во второй странице и восстановил её после перезапуска'
 
 
+    if compile_snapshot -DFUMA_VZ_LOAD_PROGRAM -DFUMA_VZ_STATE_CAPACITY 2>"$output/pages-code.log"; then
+        exit 1
+    fi
+    grep -Fq "Program loading requires one journal page before code" "$output/pages-code.log"
     for pages in 0 16; do
         if compile_snapshot "-DFUMA_VZ_STATE_PAGES=$pages" 2>"$output/pages-$pages.log"; then
             exit 1

@@ -55,9 +55,8 @@
     mov x22, #8
     add x7, x20, #4096
 #else
-    adr x23, .Ldesc
-    ldr w23, [x23, #24]
-    lsr x23, x23, #9
+    // При загрузке программы за журналом в том же запросе идут страницы кода.
+    mov x23, #FUMA_STATE_SECTORS
 #endif
     mov x21, #2
     add x6, x20, #1024

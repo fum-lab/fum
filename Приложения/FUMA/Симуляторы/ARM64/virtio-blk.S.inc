@@ -9,6 +9,9 @@
 #if defined(FUMA_VZ_STATE_CAPACITY) && FUMA_VZ_STATE_PAGES != 1
 #error "Paged VirtIO requires a single page buffer"
 #endif
+#if defined(FUMA_VZ_LOAD_PROGRAM) && (defined(FUMA_VZ_STATE_CAPACITY) || FUMA_VZ_STATE_PAGES != 1)
+#error "Program loading requires one journal page before code"
+#endif
 #define FUMA_STATE_BYTES (FUMA_VZ_STATE_PAGES * 4096)
 #define FUMA_STATE_SECTORS (FUMA_STATE_BYTES / 512)
 #endif
