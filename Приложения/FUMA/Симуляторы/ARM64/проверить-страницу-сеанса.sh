@@ -41,8 +41,7 @@ scratch=$3
 images=$2
 publish_decision() (
     local page=$1 disk=$2
-    dd if=/dev/zero of="$disk.zero" bs=4096 count=1 2>/dev/null || exit 1
-    make_disk "$disk.zero" "$disk.base" || exit 1
+    make_disk "$3" "$disk.base" || exit 1
     # Вход в секторе 8. Второй каталог и банк изначально пусты.
     /usr/bin/perl -MCompress::Raw::Zlib=crc32 -e '
         read(STDIN,my $d,49*512)==49*512 or die;
@@ -60,8 +59,36 @@ publish_decision() (
         print $out $d,$p,"FUMPGC01",pack("Q< V2",0x123456789000,2,$crc),"\0"x488;
         close $out or die;
     ' "$page" "$disk.expected" < "$disk.base" > "$disk" || exit 1
-    "$images/vz" --проверить-arm64 "$images/vz-paging-fumos-session.Image" "$disk" --запись |
-        cmp <(printf 'FUMA:VZ:PSCI:OFF\n') - || exit 1
+    local phase trial
+    boot_decision() {
+        "$images/vz" --проверить-arm64 "$images/vz-paging-fumos-session.Image" "$1" --запись |
+            cmp <(printf 'FUMA:VZ:PSCI:OFF\n') -
+    }
+    for phase in 1 2; do
+        trial="$disk.$phase"
+        cp "$disk" "$trial" || exit 1
+        printf "\\00$phase" | dd of="$trial" bs=1 seek=32 conv=notrunc 2>/dev/null || exit 1
+        cp "$trial" "$trial.expected" || exit 1
+        dd if="$disk.expected" of="$trial.expected" bs=512 skip=49 seek=49 count=$((7+phase)) conv=notrunc 2>/dev/null || exit 1
+        boot_decision "$trial" || exit 1
+        cmp "$trial" "$trial.expected" || exit 1
+        # До публикации второго каталога холодное чтение возвращает прежнее решение.
+        cp "$trial" "$trial.cold" || exit 1
+        dd if=/dev/zero of="$trial.cold" bs=1 seek=32 count=8 conv=notrunc 2>/dev/null || exit 1
+        dd if=/dev/zero of="$trial.cold" bs=512 seek=8 count=8 conv=notrunc 2>/dev/null || exit 1
+        cp "$trial.cold" "$trial.previous" || exit 1
+        dd if="$3" of="$trial.previous" bs=512 seek=8 conv=notrunc 2>/dev/null || exit 1
+        boot_decision "$trial.cold" || exit 1
+        cmp "$trial.cold" "$trial.previous" || exit 1
+        dd if="$trial.cold" of="$trial.restored" bs=512 skip=8 count=8 2>/dev/null || exit 1
+        replay_session "$trial.restored" "$(cat "$3.pin")" "$dir/history" || exit 1
+        cp "$trial.cold" "$trial.retry" || exit 1
+        dd if="$disk" of="$trial.retry" bs=1 skip=32 seek=32 count=8 conv=notrunc 2>/dev/null || exit 1
+        dd if="$page" of="$trial.retry" bs=512 seek=8 conv=notrunc 2>/dev/null || exit 1
+        boot_decision "$trial.retry" || exit 1
+        cmp "$trial.retry" "$disk.expected" || exit 1
+    done
+    boot_decision "$disk" || exit 1
     cmp "$disk" "$disk.expected" || exit 1
     dd if=/dev/zero of="$disk" bs=1 seek=32 count=8 conv=notrunc 2>/dev/null || exit 1
     dd if=/dev/zero of="$disk" bs=512 seek=8 count=8 conv=notrunc 2>/dev/null || exit 1
@@ -80,6 +107,10 @@ session_decision() (
     answer=$(guest_answer "$work/program" "$2" session) || exit 1
     expected=$(check_graph "$1" "$2" "$3" "") || exit 1
     [[ $answer == "$expected" ]] || exit 1
+    if [[ -n ${4:-} ]]; then
+        cp "$work/single" "$4" || exit 1
+        session_pin "$4" "$image" > "$4.pin" || exit 1
+    fi
     printf "%s\n" "$answer"
 )
 # Имя опубликованной квитанции создаётся однократно в отдельном каталоге опыта.
@@ -113,7 +144,7 @@ session_choice() {
             result=$(guest_answer "$work/first" "$5" linked "$work/second" "[$state,0,$a,$b]") || return 1
             case "$result" in 21|31) agreed=${result:0:1} ;; *) return 1 ;; esac
             session_pin "$work/single" "$image" > "$dir/decision.pin" || return 1
-            publish_decision "$work/single" "$dir/decision.disk" || return 1
+            publish_decision "$work/single" "$dir/decision.disk" "$dir/prior.page" || return 1
         else
             agreed=$(check_graph "$4" "$5" "$3" "") || return 1
         fi
@@ -123,7 +154,7 @@ session_choice() {
         printf '%s\n' "$agreed"
         return 0
     fi
-    session_decision "$rule" "[$state,$a,$b]" "$3"
+    session_decision "$rule" "[$state,$a,$b]" "$3" "${4:-}"
 }
 check_session_switch() {
     local old=$1 fresh=$2 images=$3 dir="$1.switch" pid_a pid_b rc_a=0 rc_b=0
@@ -138,7 +169,7 @@ check_session_switch() {
         if [[ $winner == a ]]; then cp "$fresh" "$dir/a.raw"; else cp "$alternative" "$dir/b.raw"; fi
         session_ticket "$old" "$dir" "$winner" > "$dir/$winner.ticket"
     done
-    session_choice "$old" "$dir" 1 >/dev/null
+    session_choice "$old" "$dir" 1 "$dir/prior.page" >/dev/null
     # Одинаковое основание, но разные восстановленные страницы.
     cmp <(dd if="$dir/a.raw" bs=512 skip=1 count=1 2>/dev/null) <(dd if="$dir/b.raw" bs=512 skip=1 count=1 2>/dev/null)
     if cmp -s <(dd if="$dir/a.raw" bs=512 skip=16 count=8 2>/dev/null) <(dd if="$dir/b.raw" bs=512 skip=16 count=8 2>/dev/null); then echo "Страницы писателей совпали" >&2; return 1; fi
