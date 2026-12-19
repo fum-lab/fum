@@ -132,6 +132,13 @@ if [[ ${2:-} == --повтор ]]; then
         fi
     fi
     compile_graph "$restored"
+    if [[ $has_recipe == true ]]; then
+        # Следующий цикл получает принятое определение и ту же задачу.
+        follow=$(jq -ce '."наблюдение"=."ожидание"' <<< "$recipe") || exit 8
+        stable="$scratch/следующая-программа.json"
+        build_candidate "$restored" "$follow" "$stable" || exit 8
+        cmp -s "$restored" "$stable" || exit 8
+    fi
     check_version "$restored"
     [[ $signature == "$target" ]] || exit 6
     # Старую квитанцию сверяем по историческому набору после проверки допуска к продолжению.
@@ -569,6 +576,15 @@ if [[ -n $scratch ]]; then
         digest_file "$minimal/ссылки.json"
     )" > "$scratch/ответ-при-расхождении" || code=$?
     [[ $code == 8 && ! -s "$scratch/ответ-при-расхождении" ]] || exit 1
+    jq -c '."рецепт"."ожидание"=42' "$scratch/ссылки.json" > "$minimal/ссылки.json"
+    code=0
+    bash "$isolated/проверить.sh" "$probe" --повтор "$scratch/иная-цель" "$minimal" "$(
+        digest_file "$minimal/ссылки.json"
+    )" > "$scratch/ответ-при-иной-цели" || code=$?
+    [[ $code == 8 && ! -s "$scratch/ответ-при-иной-цели" ]] || exit 1
+    cmp "$current" "$scratch/повтор/следующая-программа.json"
+    cmp "$current" "$scratch/пересчёт/следующая-программа.json"
+    echo "FUMA: принятое определение повторно решило исходную задачу, иная цель отклонена"
     echo 'FUMA: точное восстановление без кандидата и отказ при смене границы'
     bad="$scratch/подмена"
     mkdir -p "$bad/исходники"
