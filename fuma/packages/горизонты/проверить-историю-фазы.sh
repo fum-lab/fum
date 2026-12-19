@@ -30,11 +30,24 @@ for file in "${files[@]}"; do
   git -C "$PWD" show "$snapshot:$package/$file" > "$hz/$file"
   verify
 done
-modules=Прототипы/память-структурирующих-операторов/.build/debug
-probe="$PWD/$modules/FUMStructuringOperatorMemoryProbe"
-source "$package/сверить-шаг.sh.inc"
+root=$PWD
+project=Прототипы/память-структурирующих-операторов
+compiler=Приложения/FUMA/Операторы/Лингвистика/Транслитерация-строки/скомпилировать.sh
+driver=Приложения/FUMA/Привязки/libtorrent/СверкаГрафа.swift
+if [[ $# == 1 && $1 == --историческая-сборка ]]; then
+  root="$out/снимок"
+  mkdir "$root"
+  git -C "$PWD" archive "$snapshot" -- "$project" Приложения/FUMA/Packages/МодельГлифа \
+    "$compiler" "$driver" "$package/сверить-шаг.sh.inc" | tar -xf - -C "$root"
+  swift build --package-path "$root/$project" --product FUMStructuringOperatorMemoryProbe -j 2 >&2
+elif [[ $# != 0 ]]; then
+  exit 2
+fi
+modules="$root/$project/.build/debug"
+probe="$modules/FUMStructuringOperatorMemoryProbe"
+source "$root/$package/сверить-шаг.sh.inc"
 for name in "${names[@]}"; do
-  bash Приложения/FUMA/Операторы/Лингвистика/Транслитерация-строки/скомпилировать.sh "$PWD/$modules" "$out/$name" "$hz/$name.fuma" "$PWD/Приложения/FUMA/Привязки/libtorrent/СверкаГрафа.swift"
+  bash "$root/$compiler" "$modules" "$out/$name" "$hz/$name.fuma" "$root/$driver"
 done
 measure() {
   local graph value name
