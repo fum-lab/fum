@@ -39,6 +39,36 @@ check_crc_rejection() {
 }
 scratch=$3
 images=$2
+check_torn_frame() {
+    local base="$1/первая-выгрузка.raw" published="$1/запись-34-3-1.raw"
+    local cut trial bad offset target
+    # Последняя страница второго банка. Остаток отличается от каждого байта образца.
+    for cut in 1 128 129 511 512 513 1024 1536 2048 2560 3072 3584 4095; do
+        offset=$((562*512+cut))
+        trial="$1/разрыв-$cut.raw"
+        cp "$base.expected" "$trial"
+        dd if="$base.cold" of="$trial" bs=512 count=1 conv=notrunc 2>/dev/null
+        cp "$base.cold" "$trial.expected"
+        bad="$trial.published"
+        cp "$published.cold" "$bad"
+        for target in "$trial" "$trial.expected" "$bad"; do
+            /usr/bin/perl -e 'print "\xa5" x (4096-$ARGV[0])' "$cut" |
+                dd of="$target" bs=1 seek="$offset" conv=notrunc 2>/dev/null
+        done
+        cp "$trial" "$trial.retry"
+        # Один и тот же разрыв до и после публикации каталога.
+        "$2/vz" --проверить-arm64 "$2/vz-paging-fumos-session.Image" "$trial" --запись |
+            cmp <(printf 'FUMA:VZ:PSCI:OFF\n') -
+        cmp "$trial" "$trial.expected"
+        check_crc_rejection "$bad" "$((1024+28+4*33))" 562
+        trial="$trial.retry"
+        dd if="$published.expected" of="$trial" bs=512 count=1 conv=notrunc 2>/dev/null
+        "$2/vz" --проверить-arm64 "$2/vz-paging-fumos-session.Image" "$trial" --запись |
+            cmp <(printf 'FUMA:VZ:PSCI:OFF\n') -
+        cmp "$trial" "$published.expected"
+    done
+    echo "13 разрывов страницы до и после публикации, холодное чтение и повтор"
+}
 make_range() {
     /usr/bin/perl -MCompress::Raw::Zlib=crc32 -e '
         local $/; my $d=<STDIN>;
@@ -635,6 +665,7 @@ if [[ $# == 4 ]]; then
     dd if="$trial" of="$trial.expected" bs=512 count=1 conv=notrunc 2>/dev/null
     cp "$3/запись-34-4-5.raw.cold" "$trial.cold"
     verify_publication "$trial" 5 "$2"
+    check_torn_frame "$3" "$2"
     # В смешанном снимке проверяем данные из обоих банков и потерю нового корня.
     for sector in 74 146; do
         bad="$3/порча-$sector.raw"
