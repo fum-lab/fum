@@ -3500,6 +3500,7 @@ check_catalog_table() {
         answer="$output/$name-$mask.answer"
         printf '%d' "$mask" > "$input"
         case "$name" in
+            frameWrite) expected=$((mask == 0 ? 0 : ((mask & 5) != 5 ? 2 : !(mask & 2)))) ;;
             pageSource) expected=$(((mask & 4) ? 3 : ((mask & 2) ? 2 : (mask & 1)))) ;;
             journalRead) expected=$((mask == 16 ? 1 : (mask == 7 || mask == 15 ? 8 : 0))) ;;
             journalStep)
@@ -3530,6 +3531,7 @@ check_catalog_table() {
     printf '\n' >> "$table"
     cmp "$table" "$source_dir/$3.S.inc"
 }
+check_catalog_table frameWrite решить-выгрузку-кадра выгрузка-кадра 16
 check_catalog_table pageSource выбрать-источник-страницы-сеанса источник-страницы-сеанса
 check_catalog_table journalRead размер-чтения-журнала размер-чтения-журнала 32
 check_catalog_table journalStep шаг-обхода-журнала шаг-обхода-журнала 32
@@ -3733,7 +3735,7 @@ check_fetch_cases fetchSlot выбрать-место-в-странице <<'CAS
 [1024,512,512] 0
 CASES
 # Сначала все записи подряд, затем тела графов.
-for name in receiptSlot pageSource journalRead journalStep receiptReadback grantReply grantRequest receiptGrant receiptLink pageLink parentLink writerRoot branchPage uniqueBranch slotPair slotBank slotRepair frameCapacity nativePage fetchResult fetchBinding fetchSlot fetchSector recipeRoot; do
+for name in receiptSlot frameWrite pageSource journalRead journalStep receiptReadback grantReply grantRequest receiptGrant receiptLink pageLink parentLink writerRoot branchPage uniqueBranch slotPair slotBank slotRepair frameCapacity nativePage fetchResult fetchBinding fetchSlot fetchSector recipeRoot; do
     printf '.L%sGraph: .incbin "%s"\n' "$name" "$output/$name.raw" >> "$records"
 done
 printf '.LsnapshotRootGraph: .incbin "%s"\n' "$root_program" >> "$records"

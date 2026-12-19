@@ -48,6 +48,24 @@
     mov \base, #session_bank_start
     madd \dst, \pages, \stride, \base
 .endm
+.macro sessionFrameWrite pte, eviction, skip
+    and x11, \pte, #3
+    cmp x11, #3
+    cset w11, eq
+    ubfx x12, \pte, #7, #1
+    orr w11, w11, w12, lsl #1
+    cmp \pte, #0
+    cset w12, ne
+    orr w11, w11, w12, lsl #2
+    .if \eviction
+    orr w11, w11, #8
+    .endif
+    adr x12, .LsessionFrameWrite
+    ldrb w11, [x12, w11, uxtw]
+    cbz w11, \skip
+    cmp w11, #1
+    b.ne .Lfailure
+.endm
 // Индекс страницы включает две головные страницы. Номер банка начинается с нуля.
 .macro sessionBankSector index, bank, count
     sub \count, \count, #2
@@ -498,6 +516,11 @@
 .LsessionReadPublication:
     mov w23, #16
     b .LsessionScanSector
+.LsessionFrameWrite:
+#include "выгрузка-кадра.S.inc"
+.if (. - .LsessionFrameWrite) != 16
+.error "Нужны все сочетания признаков дескриптора и причины выгрузки"
+.endif
 .LsessionPageSource:
 #include "источник-страницы-сеанса.S.inc"
 .if (. - .LsessionPageSource) != 8
@@ -1979,8 +2002,7 @@
     adr x10, .LsessionSlots
     ldr x10, [x10, x22, lsl #3]
     ldr x10, [x10]
-    tbnz x10, #7, 1f
-    cbz x10, 1f
+    sessionFrameWrite x10, 0, 1f
     bl .LsessionWriteFrame
 1:  add x22, x22, #1
     b .LsessionSaveTail
@@ -2220,7 +2242,7 @@
     adr x13, .LsessionSlots
     ldr x13, [x13, x22, lsl #3]
     ldr x15, [x13]
-    tbnz x15, #7, .LsessionUnmap
+    sessionFrameWrite x15, 1, .LsessionUnmap
     // Выгрузка с FLUSH до повторного использования кадра.
     mov x17, x30
     mrs x20, SCTLR_EL1
@@ -2256,7 +2278,6 @@
     and x14, x14, #-4096
     sub x14, x14, x19
     lsr x14, x14, #12
-    adr x12, .LsessionOwners
 .LsessionUnmap:
     str xzr, [x13]
     dsb ishst
@@ -2264,6 +2285,7 @@
     dsb ish
     isb
 .LsessionClaim:
+    adr x12, .LsessionOwners
     str x10, [x12, x14, lsl #3]
 .LsessionFrameReady:
     add x21, x19, x14, lsl #12
