@@ -7,7 +7,8 @@ trap 'rm -rf -- "$scratch"' EXIT
 compiler="$here/../../../Приложения/FUMA/Операторы/Лингвистика/Транслитерация-строки/скомпилировать.sh"
 recovery="$here/../обратная-связь/восстановить-публикацию.fuma"
 observer="$here/сверить-показания.fuma"
-for graph in "$recovery" "$observer"; do
+planner="$here/выбрать-наблюдения.fuma"
+for graph in "$recovery" "$observer" "$planner"; do
   bash "$compiler" "$(dirname "$probe")" "$scratch/${graph##*/}" "$graph"
 done
 check() {
@@ -45,3 +46,42 @@ for ((a=0;a<8;a++)); do
 done
 [[ $n == 64 ]]
 echo "FUMA + Swift: 5 решений, $n пар наблюдений"
+# Признаки в строке: данные, корень, квитанция, требуемое решение.
+# Независимый эталон ищет конфликт в каждом из четырёх листьев дерева.
+verify_plans() {
+  local mask=$1 i a b c first second leaf bits expected input valid
+  local rows=() results=() seen=()
+  for ((i=0;i<${#flags[@]};i++)); do
+    if ((mask & (1<<i))); then
+      bits=${flags[i]}
+      rows+=("[$((bits>>2)),$(((bits>>1)&1)),$((bits&1)),${answers[i]}]")
+    fi
+  done
+  for ((a=0;a<3;a++)); do
+    for ((b=0;b<3;b++)); do
+      for ((c=0;c<3;c++)); do
+        valid=1; seen=()
+        for ((i=0;i<${#flags[@]};i++)); do
+          ((mask & (1<<i))) || continue
+          bits=${flags[i]}
+          first=$(((bits>>(2-a))&1))
+          second=$((first ? c : b))
+          leaf=$((2*first+((bits>>(2-second))&1)))
+          if [[ -n ${seen[leaf]:-} && ${seen[leaf]} != "${answers[i]}" ]]; then valid=0; fi
+          seen[leaf]=${answers[i]}
+        done
+        results+=("$valid")
+      done
+    done
+  done
+  local IFS=,
+  input="[${rows[*]}]"
+  expected="[${results[*]}]"
+  check "$planner" "$input" "$expected"
+}
+for ((mask=1;mask<32;mask++)); do verify_plans "$mask"; done
+# Совпадающие решения допускают одинаковые наблюдения.
+flags=(0 0 7); answers=(3 3 0); verify_plans 7
+answers=(3 9 0); verify_plans 7
+check "$planner" '[]' '[]'
+echo "FUMA + Swift: 33 таблицы по 27 планов и пустой вход"
