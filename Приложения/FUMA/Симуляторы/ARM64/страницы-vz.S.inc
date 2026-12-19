@@ -486,6 +486,11 @@
 .LsessionReadPublication:
     mov w23, #16
     b .LsessionScanSector
+.LsessionPageSource:
+#include "источник-страницы-сеанса.S.inc"
+.if (. - .LsessionPageSource) != 8
+.error "Нужны все сочетания двух масок банков и наличия записи журнала"
+.endif
 .LsessionJournalRead:
 #include "размер-чтения-журнала.S.inc"
 .if (. - .LsessionJournalRead) != 32
@@ -2269,15 +2274,12 @@
     ldr w12, [x18, #180]
     ldr w13, .LsessionLogNext
     orr w12, w12, w13
+    mov w0, #0
     cbz w12, .LsessionReadBank
     add x12, x18, #192
     sub w13, w10, #2
     ldr w0, [x12, x13, lsl #2]
-    cbnz w0, 5f
 .LsessionReadBank:
-    // После двух поколений, с сектора 58 для индекса 2.
-    mov x0, #(58 - 2 * page_sectors)
-    add x0, x0, x10, lsl #3
     ldr w13, .LsessionPages
     sessionMaskAddress x12, x18, w13
     ldr w12, [x12]
@@ -2285,14 +2287,22 @@
     lsr w12, w12, w13
     ldr w14, [x18, #176]
     lsr w14, w14, w13
-    tbz w14, #0, 6f
+    and w12, w12, #1
+    bfi w12, w14, #1, #1
+    cmp w0, #0
+    cset w14, ne
+    orr w12, w12, w14, lsl #2
+    adr x14, .LsessionPageSource
+    ldrb w14, [x14, w12, uxtw]
+    cmp w14, #3
+    b.eq 5f
+    b.hi .Lfailure
+    // После двух поколений, с сектора 58 для индекса 2.
+    mov x0, #(58 - 2 * page_sectors)
+    add x0, x0, x10, lsl #3
     ldr w12, .LsessionPages
     sub w12, w12, #2
-    add x0, x0, x12, lsl #4
-    b 5f
-6:  tbz w12, #0, 5f
-    ldr w12, .LsessionPages
-    sub w12, w12, #2
+    mul w12, w12, w14
     add x0, x0, x12, lsl #3
 5:  bl .LpageFetch
     b 2f
