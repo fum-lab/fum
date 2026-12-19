@@ -7,28 +7,7 @@ graph=${3:?Граф приёмки}
 policy=${4:?Граф итога}
 work=$(mktemp -d "${5:?Каталог проверки}/pair.XXXXXXXX")
 echo "$work"
-# Два блока по 1024 байта. Вход второго содержит место для ответа первого.
-block() {
-    local n
-    n=$(wc -c < "$1")
-    (( n > 0 && n + ${#2} <= 1016 )) || exit 1
-    printf "\\$(printf '%03o' "$((n%256))")\\$(printf '%03o' "$((n/256))")\0\0\\$(printf '%03o' "${#2}")\0\0\0"
-    cat "$1"
-    printf '%s' "$2"
-}
-run() {
-    LC_ALL=C /usr/bin/time -p "$vz" --проверить-arm64 "$image" "$1" --запись > "$work/log" 2>> "$work/$2.time"
-    cmp "$work/log" <(printf 'FUMA:VZ:PSCI:OFF\n')
-}
-single() {
-    block "$1" "$2" > "$work/single"
-    truncate -s 4096 "$work/single"
-    cp "$work/single" "$work/control"
-    printf "\\$(printf '%03o' "${#3}")\0\0\0\0\0\0\0%s" "$3" | dd of="$work/control" bs=1 seek=1024 conv=notrunc 2>/dev/null
-    run "$work/single" "${4:-separate}"
-    cmp "$work/single" "$work/control"
-}
-
+source "$(dirname "$0")/исполнить-решение-сеанса.sh.inc"
 for spec in '1,2 1 0 11' '1,2 0 0 10' '3,3 2 1 21' '3,3 2 0 20' '1,1 0 0 00'; do
     read -r input expected same result <<< "$spec"
     disk="$work/$result.raw"
@@ -56,3 +35,27 @@ fi
 for mode in paired separate; do
     awk -v mode="$mode" '$1=="real" {n++; total+=$2} END {if(n!=(mode=="paired"?5:10))exit 1; printf "%s %d %.2f s\n",mode,n,total}' "$work/$mode.time"
 done
+if [[ -n ${7:-} ]]; then
+    for sample in перенести-корень-сеанса выбрать-образ-сеанса; do
+        plutil -extract шаги.0.аргументы.граф json -o "$work/$sample" "$7/$sample.fuma"
+        while read -r input answer; do
+            single "$work/$sample" "$input" "$answer" session
+        done < "$7/$sample.tsv"
+    done
+    awk '$1=="real" {n++; total+=$2} END {if(n!=21)exit 1; printf "session %d %.2f s\n",n,total}' "$work/session.time"
+fi
+# Даже правильные байты ответа не отменяют ошибку запуска.
+(
+    work=$(mktemp -d "$work/failure.XXXXXXXX")
+    vz="$work/reject"
+    cat > "$vz" <<'BAD'
+#!/bin/bash
+cp "$(dirname "$3")/control" "$3" || exit 1
+printf 'FUMA:VZ:PSCI:OFF\n'
+exit 9
+BAD
+    chmod +x "$vz"
+    if single "$graph" '[1,2]' 1; then exit 1; fi
+    cmp "$work/log" <(printf 'FUMA:VZ:PSCI:OFF\n')
+    cmp "$work/single" "$work/control"
+)

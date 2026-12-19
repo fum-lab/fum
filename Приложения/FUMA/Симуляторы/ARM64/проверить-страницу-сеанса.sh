@@ -39,6 +39,21 @@ check_crc_rejection() {
 }
 scratch=$3
 images=$2
+session_decision() (
+    local expected work vz image
+    expected=$(check_graph "$1" "$2" "$3" "") || exit 1
+    if [[ -z ${FUMA_SESSION_EVALUATOR:-} ]]; then
+        printf '%s\n' "$expected"
+        exit 0
+    fi
+    vz="$images/vz"
+    image=$FUMA_SESSION_EVALUATOR
+    work=$(mktemp -d "$scratch/decision.XXXXXXXX") || exit 1
+    source "$root/Приложения/FUMA/Симуляторы/ARM64/исполнить-решение-сеанса.sh.inc" || exit 1
+    plutil -extract шаги.0.аргументы.граф json -o "$work/program" "$1" || exit 1
+    single "$work/program" "$2" "$expected" session || exit 1
+    dd if="$work/single" bs=1 skip=1032 count="${#expected}" 2>/dev/null
+)
 # Имя опубликованной квитанции создаётся однократно в отдельном каталоге опыта.
 session_ticket() {
     local base candidate
@@ -56,7 +71,7 @@ session_choice() {
         if [[ -f $dir/a.raw && ! -L $dir/a.raw ]] && session_ticket "$old" "$dir" a | cmp -s - "$ticket"; then a=1; fi
         if [[ -f $dir/b.raw && ! -L $dir/b.raw ]] && session_ticket "$old" "$dir" b | cmp -s - "$ticket"; then b=1; fi
     fi
-    check_graph "$rule" "[$state,$a,$b]" "$3" ""
+    session_decision "$rule" "[$state,$a,$b]" "$3"
 }
 check_session_switch() {
     local old=$1 fresh=$2 images=$3 dir="$1.switch" pid_a pid_b rc_a=0 rc_b=0
@@ -108,7 +123,7 @@ move_session_root() {
     if dd if="$source" bs=512 skip=4 count=1 2>/dev/null |
         cmp -s - <(printf FUMADR01; tail -c 504 "$source.zero"); then receipt=1; fi
     if [[ ! -e $fresh && ! -L $fresh ]]; then free=1; fi
-    plan=$(check_graph "$rule" "[$slots,$(cat "$source.root"),$busy,$receipt,$free]" "$3" "") || return 1
+    plan=$(session_decision "$rule" "[$slots,$(cat "$source.root"),$busy,$receipt,$free]" "$3") || return 1
     [[ $plan == '[2,4]' ]] || return 0
     # В новом образе оставляем пустыми второй каталог и квитанцию отказа.
     (

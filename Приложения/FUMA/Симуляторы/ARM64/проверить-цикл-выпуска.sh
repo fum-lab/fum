@@ -299,7 +299,7 @@ for disk_graph in extensionPlan reconcile release pageGrant baseGrant; do regist
     source "$output/link.sh"
     cp "$image" "$output/пара-графов.Image"
     plutil -extract шаги.0.аргументы.граф json -o "$output/итог.fuma" "$(dirname "$graph")/итог-повтора.fuma"
-    bash "$source_dir/проверить-пару-графов.sh" "$output/vz" "$output/пара-графов.Image" "$output/release.fuma" "$output/итог.fuma" "$output" "$output/pageGrant.fuma"
+    bash "$source_dir/проверить-пару-графов.sh" "$output/vz" "$output/пара-графов.Image" "$output/release.fuma" "$output/итог.fuma" "$output" "$output/pageGrant.fuma" "$(dirname "$graph")"
 )
 bind_rule="$repo/fuma/packages/обратная-связь/привязать-сумму.fuma"
 compile_graph bind "$bind_rule"
