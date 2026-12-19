@@ -13,6 +13,9 @@ finished='[17,8,3,[1],2,[[[1,1],0]]]'
 fingerprint() (
     cd "$1" || exit 1
     {
+        if [[ -e версия-намерения.fuma ]]; then
+            shasum -a 256 версия-намерения.fuma переход/граф || exit 1
+        fi
         shasum -a 256 начало удержание-кадра.fuma намерение-кадра.fuma journal кадр/граф намерение/граф &&
         shasum -a 256 < "$2"
     } | shasum -a 256 | cut -d ' ' -f1
@@ -23,10 +26,22 @@ if [[ ${1:-} == --повтор ]]; then
     [[ -n $observed && $observed == "$4" ]] || exit 3
     graph=../удержание-кадра.fuma
     state=$(cat ../начало)
+    version=1
     ../journal > события
     while IFS= read -r event; do
         [[ ${#event} == 1 ]] || exit 2
         code=$(LC_ALL=C printf '%d' "'$event")
+        if [[ -e ../версия-намерения.fuma ]]; then
+            route=$(graph=../версия-намерения.fuma step "[$version,$code]" "$3" ../переход/граф)
+            [[ $route != '[]' ]] || exit 2
+            if [[ $route =~ ^\[([0-9]+)\]$ ]]; then
+                version=${BASH_REMATCH[1]}
+                continue
+            fi
+            [[ $route =~ ^\[([0-9]+),([0-9]+)\]$ ]] || exit 2
+            version=${BASH_REMATCH[1]}
+            code=${BASH_REMATCH[2]}
+        fi
         request=$(graph=../намерение-кадра.fuma step "$code" "$3" ../намерение/граф)
         [[ $request != '[]' ]] || exit 2
         next=$(step "[$state,$request]" "$3" ../кадр/граф)
@@ -41,11 +56,12 @@ out=$2
 mkdir "$out"
 node "$arm/выпустить-граф-json-a64.mjs" "$here/продолжить-журнал.json" --журнал-unix > "$out/graph.c"
 clang -std=gnu11 -O2 -Wall -Wextra -Werror -I "$arm" -I "$here" "$out/graph.c" -o "$out/journal"
-cp "$graph" "$here/намерение-кадра.fuma" "$out/"
+cp "$graph" "$here/намерение-кадра.fuma" "$here/версия-намерения.fuma" "$out/"
 printf '%s\n' "$initial" > "$out/начало"
-for name in кадр намерение; do
+for name in кадр намерение переход; do
     sourceGraph="$out/удержание-кадра.fuma"
     if [[ $name == намерение ]]; then sourceGraph="$out/намерение-кадра.fuma"; fi
+    if [[ $name == переход ]]; then sourceGraph="$out/версия-намерения.fuma"; fi
     bash "$root/Приложения/FUMA/Операторы/Лингвистика/Транслитерация-строки/скомпилировать.sh" \
         "$(dirname "$probe")" "$out/$name" "$sourceGraph" "$root/Приложения/FUMA/Привязки/libtorrent/СверкаГрафа.swift"
 done
@@ -141,7 +157,7 @@ sed 's/,65\]/,70]/' "$here/намерение-кадра.fuma" > ../новая/�
 if cmp -s "$here/намерение-кадра.fuma" ../новая/пакет/намерение-кадра.fuma; then exit 1; fi
 old=$(bash ../новая/пакет/проверить-гонку-кадра.sh --повтор "$PWD" "$probe" "$(cat ../версия)")
 [[ $old == "$finished" ]] || exit 1
-for item in начало удержание-кадра.fuma намерение-кадра.fuma; do
+for item in начало удержание-кадра.fuma намерение-кадра.fuma версия-намерения.fuma; do
     mv "../$item" ../оригинал
     printf '\n' > "../$item"
     status=0
@@ -150,4 +166,21 @@ for item in начало удержание-кадра.fuma намерение-�
     mv ../оригинал "../$item"
 done
 [[ $(replay) == "$finished" ]] || exit 1
-echo 'FUMA: исторический повтор после смены словаря, три отказа при подмене'
+echo 'FUMA: исторический повтор после смены словаря, четыре отказа при подмене'
+
+mkdir "$out/mixed"
+cd "$out/mixed"
+../journal A append 21 > a1 2> e1
+[[ $(replay) == "$reading" ]] || exit 1
+../journal V append 22 > v 2> ev
+[[ $(replay) == "$reading" ]] || exit 1
+../journal A append 23 > a2 2> e2
+[[ $(replay) == "$waiting" ]] || exit 1
+../journal D append 24 > d 2> ed
+[[ $(replay) == "$finished" ]] || exit 1
+printf 'A\nV\nA\nD\n' | cmp события -
+../journal V append 25 > v2 2> ev2
+status=0
+replay > result || status=$?
+[[ $status == 2 && ! -s result ]] || exit 1
+echo 'FUMA: смена версии A V A D и отказ при повторном переходе'
