@@ -443,6 +443,11 @@
 .LsessionReadPublication:
     mov w23, #16
     b .LsessionScanSector
+.LsessionGrantReply:
+#include "ответ-журнала.S.inc"
+.if (. - .LsessionGrantReply) != 8
+.error "Нужны все сочетания трёх признаков ответа"
+.endif
 .LsessionGrantRequest:
 #include "запрос-места-журнала.S.inc"
 .if (. - .LsessionGrantRequest) != 64
@@ -988,8 +993,16 @@
     mov w0, #4
     mov w2, #512
     bl .LpageWrite
+    // Адрес соседнего слота вычисляется один раз до опроса среды.
+    ldr w11, .LsessionPages
+    mov w12, #24
+    mov w13, #10
+    madd w11, w11, w12, w13
+    mov w12, #17
+    madd w22, w22, w12, w11
     // Два дескриптора очереди за запись с FLUSH. До 512 чтений ответа.
-    mov w19, #512
+    .equ session_reply_limit, 512
+    mov w19, #session_reply_limit
 .LsessionAwaitGrant:
     mov w0, #5
     adr x1, .LpageInput
@@ -998,9 +1011,19 @@
     adr x1, .LpageInput
     ldp w11, w14, [x1]
     cmp w11, w20
-    b.eq .LsessionCheckGrant
+    cset w12, eq
+    cmp w14, w22
+    cset w13, eq
     subs w19, w19, #1
-    b.eq .LsessionBadAddress
+    cset w11, ne
+    orr w11, w11, w13, lsl #1
+    orr w11, w11, w12, lsl #2
+    adr x12, .LsessionGrantReply
+    ldrb w11, [x12, w11, uxtw]
+    cmp w11, #2
+    b.eq .LsessionCheckGrant
+    cmp w11, #1
+    b.ne .LsessionBadAddress
     mrs x11, cntfrq_el0
     mrs x12, cntvct_el0
     add x12, x12, x11, lsr #10
@@ -1010,15 +1033,6 @@
     b .LsessionAwaitGrant
     pageTag64 .LsessionRequestTag, FUMREQ01
 .LsessionCheckGrant:
-    // Не доверяем смещению из ответа. Принимаем только соседний пустой слот.
-    ldr w11, .LsessionPages
-    mov w12, #24
-    mov w13, #10
-    madd w11, w11, w12, w13
-    mov w12, #17
-    madd w22, w22, w12, w11
-    cmp w14, w22
-    b.ne .LsessionBadAddress
     mov w23, #17
 .LsessionCheckReserve:
     sub w23, w23, #1
@@ -1068,7 +1082,8 @@
     str w22, [x10]
     adr x10, .LsessionLogReads
     ldr w11, [x10]
-    add w11, w11, #(513 + 2 + 17 + 3)
+    // Счётчик уменьшается и при совпадении номера ответа.
+    add w11, w11, #(session_reply_limit + 2 + 17 + 3)
     sub w11, w11, w19
     str w11, [x10]
     mov x23, x26

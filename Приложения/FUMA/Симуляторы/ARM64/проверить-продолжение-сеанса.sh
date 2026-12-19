@@ -604,9 +604,14 @@ verify_log() (
         if [[ $mode == occupied ]]; then
             printf X | dd of="$live" bs=1 seek=$(((sector+16)*512+511)) conv=notrunc 2>/dev/null
         fi
+        if [[ $mode == delayed ]]; then
+            # До текущего ответа виден старый номер с правильным адресом.
+            perl -e 'print pack("V2",12344,$ARGV[0])' "$sector" |
+                dd of="$live" bs=512 seek=5 conv=notrunc 2>/dev/null
+        fi
         cp "$live" "$live.before"
         exchange "$mode" "$live" 12345 5
-        if [[ $mode != granted ]]; then
+        if [[ $mode != granted && $mode != delayed ]]; then
             perl -0777 -pe '
                 BEGIN { ($lba,$ticket)=splice @ARGV,0,2 }
                 substr($_,2048,8)="FUMADR01";
@@ -626,6 +631,14 @@ verify_log() (
             substr($_,3072,512)=$receipt.pack("V",crc32($receipt))
         ' "$n" "$sector" "$disk.expected" > "$live.expected"
         cmp "$live" "$live.expected"
+        if [[ $mode == granted ]]; then
+            # При готовом ответе учитывается ровно одно чтение сектора 5.
+            cp "$live.before" "$live.ready"
+            dd if="$live" of="$live.ready" bs=512 skip=5 seek=5 count=1 conv=notrunc 2>/dev/null
+            "$images/vz" --проверить-arm64 "$images/vz-paging-fumos-session.Image" "$live.ready" --запись |
+                cmp <(printf 'FUMA:VZ:PSCI:OFF\n') -
+            cmp "$live.ready" "$live.expected"
+        fi
         # Холодный запуск получает прежнюю ёмкость без подсказки стенда.
         disk=$live
         perl -0777 -i -pe 'substr($_,32,16)=pack("V4",0,0,1,0)' "$disk"
@@ -701,6 +714,7 @@ verify_log() (
                 live_grant wrong
                 live_grant denied
                 live_grant stale
+                live_grant delayed
                 live_grant occupied
                 live_grant granted
                 successive_grants
