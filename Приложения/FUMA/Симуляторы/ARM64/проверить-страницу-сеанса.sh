@@ -24,7 +24,7 @@ make_disk() {
 }
 check_crc_rejection() {
     local bad=$1
-    cp "$bad" "$scratch/до.raw"
+    cp "$bad" "$scratch/до.raw" || return 1
     # Единственная допустимая запись при отказе — квитанция в секторе 4.
     /usr/bin/perl -MCompress::Raw::Zlib=crc32 -e '
         local $/; my $disk=<STDIN>; length($disk) >= 49*512 or die;
@@ -32,9 +32,9 @@ check_crc_rejection() {
         my $actual = crc32(substr($disk, $ARGV[1]*512, 4096));
         $expected != $actual or die;
         print "FUMCRC01", pack("V2", $expected, $actual), "\0" x 496;
-    ' "$2" "$3" < "$bad" | dd of="$scratch/до.raw" bs=512 seek=4 conv=notrunc 2>/dev/null
+    ' "$2" "$3" < "$bad" | dd of="$scratch/до.raw" bs=512 seek=4 conv=notrunc 2>/dev/null || return 1
     "$images/vz" --проверить-arm64 "$images/vz-paging-fumos-session.Image" "$bad" --запись |
-        cmp <(printf 'FUMA:VZ:PSCI:OFF\n') -
+        cmp <(printf 'FUMA:VZ:PSCI:OFF\n') - || return 1
     cmp "$bad" "$scratch/до.raw"
 }
 scratch=$3
@@ -86,7 +86,7 @@ session_choice() {
             result=$(guest_answer "$work/first" "$5" linked "$work/second" "[$state,0,$a,$b]") || return 1
             case "$result" in 21|31) agreed=${result:0:1} ;; *) return 1 ;; esac
             session_pin "$work/single" "$image" > "$dir/decision.pin" || return 1
-            cp "$work/single" "$dir/decision.raw" || return 1
+            make_disk "$work/single" "$dir/decision.disk" || return 1
         else
             agreed=$(check_graph "$4" "$5" "$3" "") || return 1
         fi
@@ -157,7 +157,18 @@ check_session_switch() {
             source "$root/Приложения/FUMA/Симуляторы/ARM64/исполнить-решение-сеанса.sh.inc" || exit 1
             vz="$images/vz"
             work="$dir"
-            replay_session "$dir/decision.raw" "$(cat "$dir/decision.pin")" "$dir/history" || exit 1
+            cp "$dir/decision.disk" "$dir/decision.cold" || exit 1
+            "$vz" --проверить-arm64 "$images/vz-paging-fumos-session.Image" "$dir/decision.cold" --запись |
+                cmp <(printf "FUMA:VZ:PSCI:OFF\n") - || exit 1
+            dd if="$dir/decision.cold" of="$dir/decision.page" bs=512 skip=8 count=8 2>/dev/null || exit 1
+            cp "$dir/decision.disk" "$dir/decision.expected" || exit 1
+            dd if="$dir/decision.disk" bs=512 skip=40 count=8 2>/dev/null |
+                dd of="$dir/decision.expected" bs=512 seek=8 conv=notrunc 2>/dev/null || exit 1
+            cmp "$dir/decision.expected" "$dir/decision.cold" || exit 1
+            replay_session "$dir/decision.page" "$(cat "$dir/decision.pin")" "$dir/history" || exit 1
+            cp "$dir/decision.disk" "$dir/decision.bad" || exit 1
+            printf "\377" | dd of="$dir/decision.bad" bs=1 seek=$((40*512+2048+8)) conv=notrunc 2>/dev/null || exit 1
+            check_crc_rejection "$dir/decision.bad" 520 40 || exit 1
         ) || return 1
         session_choice "$old" "$dir" 0 >/dev/null || return 1
     fi
