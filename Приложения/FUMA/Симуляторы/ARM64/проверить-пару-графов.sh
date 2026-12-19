@@ -40,7 +40,7 @@ if [[ -n ${7:-} ]]; then
         plutil -extract шаги.0.аргументы.граф json -o "$work/$sample" "$7/$sample.fuma"
         while read -r input answer; do
             result=$(guest_answer "$work/$sample" "$input" session)
-            [[ $result == "$answer" ]]
+            [[ $result == "$answer" ]] || exit 1
         done < "$7/$sample.tsv"
     done
     awk '$1=="real" {n++; total+=$2} END {if(n!=32)exit 1; printf "session %d %.2f s\n",n,total}' "$work/session.time"
@@ -94,3 +94,19 @@ BAD
         if guest_answer "$graph" '[1,2]' session >/dev/null; then exit 1; fi
     done
 )
+if [[ -n ${7:-} ]]; then
+    for name in согласовать-публикацию-сеанса подтвердить-образ-сеанса; do
+        plutil -extract шаги.0.аргументы.граф json -o "$work/$name" "$7/$name.fuma"
+    done
+    first="$work/согласовать-публикацию-сеанса"
+    second="$work/подтвердить-образ-сеанса"
+    while read -r facts ticket expected; do
+        result=$(guest_answer "$first" "$facts" linked "$second" "$ticket")
+        [[ $result == "$expected" ]] || exit 1
+        id=$(guest_answer "$first" "$facts" split)
+        choice=$(guest_answer "$second" "${ticket:0:3}$id${ticket:4}" split)
+        [[ $id$choice == "$result" ]] || exit 1
+    done < "$7/подтвердить-образ-сеанса.tsv"
+    awk '$1=="real" {n++;t+=$2} END {if(n!=10)exit 1;print "linked",n,t}' "$work/linked.time"
+    awk '$1=="real" {n++;t+=$2} END {if(n!=20)exit 1;print "split",n,t}' "$work/split.time"
+fi

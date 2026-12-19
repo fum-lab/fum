@@ -31,6 +31,10 @@ session_image() {
 guest_answer() {
     local size answer LC_ALL=C
     block "$1" "$2" > "$work/single" || return 1
+    if [[ $# == 5 ]]; then
+        truncate -s 2048 "$work/single" || return 1
+        block "$4" "$5" >> "$work/single" || return 1
+    elif [[ $# != 3 ]]; then return 1; fi
     truncate -s 4096 "$work/single" || return 1
     cp "$work/single" "$work/control" || return 1
     run "$work/single" "$3" || return 1

@@ -72,6 +72,26 @@ session_choice() {
         if [[ -f $dir/a.raw && ! -L $dir/a.raw ]] && session_ticket "$old" "$dir" a | cmp -s - "$ticket"; then a=1; fi
         if [[ -f $dir/b.raw && ! -L $dir/b.raw ]] && session_ticket "$old" "$dir" b | cmp -s - "$ticket"; then b=1; fi
     fi
+    if [[ $# == 5 ]]; then
+        local image work vz="$images/vz" result agreed
+        local confirm="$root/fuma/packages/обратная-связь/подтвердить-образ-сеанса.fuma"
+        source "$root/Приложения/FUMA/Симуляторы/ARM64/исполнить-решение-сеанса.sh.inc" || return 1
+        image=$(session_image) || return 1
+        if [[ -n $image ]]; then
+            work=$(mktemp -d "$scratch/linked.XXXXXXXX") || return 1
+            plutil -extract шаги.0.аргументы.граф json -o "$work/first" "$4" || return 1
+            plutil -extract шаги.0.аргументы.граф json -o "$work/second" "$confirm" || return 1
+            result=$(guest_answer "$work/first" "$5" linked "$work/second" "[$state,0,$a,$b]") || return 1
+            case "$result" in 21|31) agreed=${result:0:1} ;; *) return 1 ;; esac
+        else
+            agreed=$(check_graph "$4" "$5" "$3" "") || return 1
+        fi
+        [[ $agreed == "$3" ]] || return 1
+        check_graph "$confirm" "[$state,$agreed,$a,$b]" 1 "" >/dev/null || return 1
+        check_graph "$rule" "[$state,$a,$b]" "$agreed" "" >/dev/null || return 1
+        printf '%s\n' "$agreed"
+        return 0
+    fi
     session_decision "$rule" "[$state,$a,$b]" "$3"
 }
 check_session_switch() {
@@ -95,7 +115,7 @@ check_session_switch() {
     ln "$dir/b.ticket" "$dir/current" 2>"$dir/b.err" & pid_b=$!
     wait "$pid_a" || rc_a=$?
     wait "$pid_b" || rc_b=$?
-    local linked_a=0 linked_b=0 agreed
+    local linked_a=0 linked_b=0
     local policy="$root/fuma/packages/обратная-связь/согласовать-публикацию-сеанса.fuma"
     [[ $dir/current -ef $dir/a.ticket ]] && linked_a=1
     [[ $dir/current -ef $dir/b.ticket ]] && linked_b=1
@@ -108,13 +128,12 @@ check_session_switch() {
         1,0) expected=3 ;;
         *) expected=0 ;;
     esac
-    agreed=$(session_decision "$policy" "[$rc_a,$rc_b,$linked_a,$linked_b]" "$expected") || return 1
-    case "$agreed" in
+    choice=$(session_choice "$old" "$dir" "$expected" "$policy" "[$rc_a,$rc_b,$linked_a,$linked_b]") || return 1
+    case "$choice" in
         2) winner=a ;;
         3) winner=b ;;
         *) return 1 ;;
     esac
-    choice=$(session_choice "$old" "$dir" "$agreed") || return 1
     case "$choice" in
         2) cp "$dir/a.raw" "$dir/read.raw" ;;
         3) cp "$dir/b.raw" "$dir/read.raw" ;;
