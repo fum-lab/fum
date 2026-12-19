@@ -46,10 +46,28 @@ if [[ ${1:-} == --повтор ]]; then
     graph=../удержание-кадра.fuma
     state=$(cat ../начало)
     version=1
-    select_program || exit 3
     ../journal > события
+    skip=0
+    processed=0
+    case ${5:-} in
+        --продолжить)
+            [[ $# == 7 ]] || exit 4
+            record=$(cat "$6" && printf .) || exit 4
+            [[ $(printf '%s' "${record%.}" | shasum -a 256 | cut -d ' ' -f1) == "$7" ]] || exit 4
+            read -r base skip prefix version state extra <<< "${record%.}" || exit 4
+            [[ $base == "$observed" && $skip =~ ^(0|[1-9][0-9]{0,17})$ && -z $extra ]] || exit 4
+            [[ $skip -le $(wc -l < события) ]] || exit 4
+            [[ $(head -n "$skip" события | shasum -a 256 | cut -d ' ' -f1) == "$prefix" ]] || exit 4
+            ;;
+        --снимок) [[ $# == 5 ]] || exit 4 ;;
+        '') [[ $# == 4 ]] || exit 4 ;;
+        *) exit 4 ;;
+    esac
+    select_program || exit 3
+    tail -n "+$((skip+1))" события > остаток
     while IFS= read -r event; do
         [[ ${#event} == 1 ]] || exit 2
+        processed=$((processed+1))
         code=$(LC_ALL=C printf '%d' "'$event")
         if [[ -e ../версия-намерения.fuma ]]; then
             route=$(graph=../версия-намерения.fuma step "[$version,$code]" "$3" ../переход/граф)
@@ -67,8 +85,14 @@ if [[ ${1:-} == --повтор ]]; then
         [[ $request != '[]' ]] || exit 2
         next=$(step "[$state,$request]" "$3" ../кадр/граф)
         if [[ $next != '[]' ]]; then state=$next; fi
-    done < события
-    echo "$state"
+    done < остаток
+    if [[ ${5:-} == --снимок ]]; then
+        prefix=$(shasum -a 256 < события | cut -d ' ' -f1)
+        printf '%s %s %s %s %s\n' "$observed" "$processed" "$prefix" "$version" "$state"
+    else
+        if [[ ${5:-} == --продолжить ]]; then echo "$processed" >&2; fi
+        echo "$state"
+    fi
     exit 0
 fi
 probe=$1
@@ -106,7 +130,7 @@ archive_program 2 "$out/второй.fuma" "$out/второй/граф"
 anchor=$(fingerprint "$out" "$probe")
 printf '%s\n' "$anchor" > "$out/версия"
 replay() {
-    bash "$here/проверить-гонку-кадра.sh" --повтор "$PWD" "$probe" "$anchor"
+    bash "$here/проверить-гонку-кадра.sh" --повтор "$PWD" "$probe" "$anchor" "$@"
 }
 for order in A B AB; do
     first=$order
@@ -237,3 +261,30 @@ for item in "$src.fuma" "$bin"; do
     mv ../оригинал "../архив/$item"
 done
 [[ $(replay) == "$finished" ]] || exit 1
+
+for pathKey in A AV; do
+    mkdir "$out/prefix-$pathKey"
+    cd "$out/prefix-$pathKey"
+    ../journal A append 41 > a 2> e1
+    if [[ $pathKey == AV ]]; then ../journal V append 42 > v 2> e2; fi
+    [[ $(replay) == "$reading" ]] || exit 1
+    replay --снимок > saved
+    seal=$(shasum -a 256 < saved | cut -d ' ' -f1)
+    ../journal A append 43 > a2 2> e3
+    expected=$reading
+    if [[ $pathKey == AV ]]; then expected=$waiting; fi
+    [[ $(replay) == "$expected" ]] || exit 1
+    replay --продолжить saved "$seal" > resumed 2> count
+    [[ $(cat resumed) == "$expected" && $(cat count) == 1 ]] || exit 1
+done
+# Та же длина префикса, но вместо A V опубликованы A A.
+cd "$out/prefix-A"
+status=0
+replay --продолжить ../prefix-AV/saved "$seal" > result || status=$?
+[[ $status == 4 && ! -s result ]] || exit 1
+cd "$out/prefix-AV"
+sed 's/ 2 \[/ 1 [/' saved > changed
+status=0
+replay --продолжить changed "$seal" > result || status=$?
+[[ $status == 4 && ! -s result ]] || exit 1
+echo 'FUMA: одинаковые кадры A и AV, разные продолжения, исполнено по одному событию'
