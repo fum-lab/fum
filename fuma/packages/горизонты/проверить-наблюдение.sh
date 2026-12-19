@@ -119,6 +119,7 @@ full='[[3,9],[2,9],[1,9],[0,9]]'
 check "$refiner" "[$result,[0,1,1],9]" "[$full,0,2,1]"
 packet=$result
 total=0
+truth=()
 flags=(0 1 2 3 4 5 6 7); answers=()
 for ((i=0;i<8;i++)); do
   bits="[$((i>>2)),$(((i>>1)&1)),$((i&1))]"
@@ -133,11 +134,60 @@ for ((i=0;i<8;i++)); do
   if ((answer==9)); then cost=2; else cost=3; fi
   check "$ordered" "$bits" "[$answer,$cost]"
   answers[i]=$((answer!=9))
+  truth[i]=$answer
   total=$((total+cost))
 done
 [[ $total == 20 ]]
 verify_plans 255
+selected=$result
 [[ $result == "[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,0,0,0,0,0,0,0,0,0,0,0]" ]]
 check "$ordered" '[7,0,1]' '[9,2]'
 check "$ordered" '[0,1]' '[9,2]'
 echo 'Все восемь состояний: 24 и 20 логических чтений'
+# Генератор получает маску поиска и решения в порядке 000…111.
+mask=$selected
+table=$(IFS=,; echo "[${truth[*]}]")
+builder="$here/построить-наблюдение.fuma"
+bash "$compiler" "$(dirname "$probe")" "$scratch/build" "$builder"
+generate() {
+  local data="[$1,$2]" target=$3
+  printf '%s' "$data" | "$probe" исполнить --определение "$builder" --вход текст > "$scratch/ответ.json"
+  printf '["%s"]' "$data" | "$scratch/build/граф" > "$scratch/перевод.json"
+  swift "$scratch/сверить.swift" "$scratch/ответ.json" "$scratch/перевод.json" > "$target"
+}
+cat > "$scratch/сверить.swift" <<'SWIFT'
+import Foundation
+struct Ответ: Decodable {
+    struct Выход: Decodable { let значение: String }
+    let результат: Выход
+}
+func read(_ i: Int) throws -> Data { try Data(contentsOf: URL(fileURLWithPath: CommandLine.arguments[i])) }
+let original = try JSONDecoder().decode(Ответ.self, from: read(1)).результат.значение
+let compiled = try JSONDecoder().decode([String].self, from: read(2))
+precondition(compiled == [original])
+print(original)
+SWIFT
+mkdir "$scratch/исходники"
+generated="$scratch/исходники/исполнитель.fuma"
+generate "$mask" "$table" "$generated"
+bash "$compiler" "$(dirname "$probe")" "$scratch/исполнитель.fuma" "$generated"
+for ((i=0;i<8;i++)); do
+  cost=3; if ((truth[i]==9)); then cost=2; fi
+  check "$generated" "[$((i>>2)),$(((i>>1)&1)),$((i&1))]" "[${truth[i]},$cost]"
+done
+check "$generated" '[7,0,1]' '[9,2]'
+check "$generated" '[0,1]' '[9,2]'
+echo 'Синтез FUMA и Swift: восемь состояний и два ранних отказа'
+alternate="$scratch/исходники/другой.fuma"
+generate '[0,0,0,0,0,0,0,0,0,0,0,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0]' "$table" "$alternate"
+bash "$compiler" "$(dirname "$probe")" "$scratch/другой.fuma" "$alternate"
+for ((i=0;i<8;i++)); do
+  check "$alternate" "[$((i>>2)),$(((i>>1)&1)),$((i&1))]" "[${truth[i]},3]"
+done
+for bad in '[1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0]' '[0,0,0,0,0,0,0,0,0,0,0,1,0,0,0,1,0,0,0,0,0,0,0,0,0,0,0]' '[]'; do
+  generate "$bad" "$table" "$scratch/отказ"
+  [[ $(cat "$scratch/отказ") == '[]' ]]
+done
+generate "$mask" '[1]' "$scratch/отказ"
+[[ $(cat "$scratch/отказ") == '[]' ]]
+echo 'Другой порядок: восемь состояний, четыре отказа генератора'
