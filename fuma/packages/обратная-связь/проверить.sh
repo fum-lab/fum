@@ -76,7 +76,8 @@ check_version() {
     for example in "${journal_cases[@]}" '-3 false false -2' '-99 false false -2' \
         '0 true false -2 -1' '0 true false -2 0' '0 true false 1 1' \
         '0 true false 4095 4095' '0 true false 4096 4096' '0 true false 4294967297 4294967297' \
-        '0 true true 0 0' '23 false false 23 4096'; do
+        '0 true true 0 0' '23 false false 23 4096' \
+        '0 false false -1 0' '0 false true -2 0'; do
         read -r state input result expected address <<< "$example"
         actual=$(step "$program" <<< "{\"состояние\":$state,\"ввод\":$input,\"результат\":$result,\"адрес\":${address:-19}}") || return 1
         outcomes+=("$actual")
@@ -130,8 +131,11 @@ if [[ ${2:-} == --повтор ]]; then
     if jq -e 'has("проверки") | not' "$record" >/dev/null; then
         signature=$(jq -c '.[:12]' <<< "$signature")
         target=$(jq -c '.[:12]' <<< "$target")
+    elif jq -e '."проверки"=="адреса-2"' "$record" >/dev/null; then
+        signature=$(jq -c '.[:20]' <<< "$signature")
+        target=$(jq -c '.[:20]' <<< "$target")
     else
-        jq -e '."проверки"=="адреса-2"' "$record" >/dev/null || exit 6
+        jq -e '."проверки"=="адреса-3"' "$record" >/dev/null || exit 6
     fi
     jq -e --argjson actual "$signature" '."наблюдение"==$actual and ."ожидание"==$actual' "$record" >/dev/null || exit 6
     tree=$(jq -c "$expression" "$restored")
@@ -409,7 +413,7 @@ if [[ -n $scratch ]]; then
         selection=$(jq -cn --arg program "$digest" --arg proposal "$candidate_hash" --argjson clone "$clone" \
             --argjson revision "$revision" --arg digest "$digest" --arg source "$source_hash" \
             --argjson actual "$signature" --argjson target "$target" --arg rule "$rule_hash" --argjson recipe "$recipe" \
-            '{"программа":$program,"кандидат":$proposal,"правилоОтбора":$rule,"рецепт":$recipe,"проверки":"адреса-2","отбор":true,"наблюдение":$actual,"ожидание":$target,
+            '{"программа":$program,"кандидат":$proposal,"правилоОтбора":$rule,"рецепт":$recipe,"проверки":"адреса-3","отбор":true,"наблюдение":$actual,"ожидание":$target,
               "клон":$clone,"снимок":[0,$source],"ревизия":$revision,"отпечаток":$digest}')
         chosen_id=$(step "$develop" <<< "$selection")
         if [[ $chosen_id == "\"$candidate_hash\"" ]]; then
@@ -448,6 +452,25 @@ if [[ -n $scratch ]]; then
     cp "$here/проверить.sh" "$isolated/"
     resumed=$(bash "$isolated/проверить.sh" "$probe" --повтор "$scratch/повтор" "$scratch" "$receipt_hash")
     [[ $resumed == "$(digest_file "$current")" ]] || exit 1
+    # При повторе полная современная проверка предшествует сравнению исторических ответов.
+    legacy="$scratch/архив-проверок"
+    mkdir "$legacy"
+    cp -R "$scratch/исходники" "$legacy/"
+    for size in 12 20 22; do
+        jq -c --argjson n "$size" '
+            ."наблюдение" |= .[:$n] | ."ожидание" |= .[:$n] |
+            if $n==12 then del(."проверки")
+            elif $n==20 then ."проверки"="адреса-2"
+            else ."проверки"="адреса-3\n" end' "$scratch/ссылки.json" > "$legacy/ссылки.json"
+        code=0
+        old=$(bash "$isolated/проверить.sh" "$probe" --повтор "$scratch/архив-$size" "$legacy" "$(digest_file "$legacy/ссылки.json")") || code=$?
+        if ((size == 22)); then
+            [[ $code == 6 ]] || exit 1
+        else
+            [[ $code == 0 && $old == "$resumed" ]] || exit 1
+        fi
+    done
+    echo 'FUMA: восстановлены наборы на 12 и 20 примеров, неизвестный набор отклонён'
     # Кандидат с константой проходит исходные 12 примеров, но должен проиграть отбор.
     constant="$scratch/исходники/константа.json"
     jq 'walk(if .==["переменная","адрес"] then 19 else . end)' "$current" > "$constant"
@@ -459,6 +482,18 @@ if [[ -n $scratch ]]; then
         '."кандидат"=$id | ."наблюдение"=$observed' "$scratch/ссылки.json" | step "$develop")
     [[ $rejected == "\"$source_hash\"" ]] || exit 1
     echo 'FUMA: отклонён постоянный адрес, проходивший первые 12 примеров'
+    # При отсутствии ввода ошибочно отклоняем свободный хвост из-за нулевого адреса.
+    hidden="$scratch/исходники/лишняя-зависимость.json"
+    changed=$(jq -c "$expression" "$current")
+    assemble_candidate "$current" '["если",["переменная","пакет"],'"$changed"',["если",["равно",["переменная","адрес"],0],-2,'"$changed"']]' > "$hidden"
+    compile_graph "$hidden"
+    check_version "$hidden"
+    jq -en --argjson a "$signature" --argjson b "$target" \
+        '$a[:20]==$b[:20] and $a[20]==-2 and $b[20]==-1 and $a[21]==$b[21]' >/dev/null
+    rejected=$(jq -c --arg id "$(digest_file "$hidden")" --argjson observed "$signature" \
+        '."кандидат"=$id | ."наблюдение"=$observed' "$scratch/ссылки.json" | step "$develop")
+    [[ $rejected == "\"$source_hash\"" ]] || exit 1
+    echo 'FUMA: отклонена зависимость свободного хвоста от адреса без ввода'
     minimal="$scratch/по-рецепту"
     mkdir -p "$minimal/исходники"
     for key in "$source_hash" "$rule_hash"; do
