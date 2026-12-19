@@ -3,11 +3,18 @@ set -euo pipefail
 script=Инструменты/fum-priyom/проверить.sh
 # Подменяем только сетевой адаптер в дочернем Bash.
 gh() {
+  if [[ "${*: -1}" == repos/fum-lab/fum/issues/*/comments* ]]; then
+    case "${*: -1}" in
+      repos/fum-lab/fum/issues/7/comments?*) printf "%s\n" "$comments"; return "$comment_error" ;;
+      *) echo "[[]]"; return 0 ;;
+    esac
+  fi
   printf '%s\n' "$fixture"
   return "$network"
 }
 export -f gh
 export fixture network
+export comments="[[]]" comment_error=0
 expect() {
   local code=0 result
   result=$(bash "$script" --gate) || code=$?
@@ -21,6 +28,14 @@ fixture='[[]]'
 expect 0 'FUM P0 0'
 fixture='[[{"number":7,"title":"[FUM-RELEASE] A","updated_at":"T"}],[{"number":8,"title":"[FUM-RELEASE] B","updated_at":"T","pull_request":{}}]]'
 expect 4 $'P0 ISSUE 7 T\nP0 PR 8 T\nFUM P0 2'
+comments='[[{"id":7807815327,"updated_at":"2026-12-17T13:41:03Z","body":"PRIVATE"}],[{"id":7807815327,"updated_at":"2026-12-18T13:41:03Z"}]]'
+expect 4 $'P0 ISSUE 7 T\nP0 PR 8 T\nFUM P0 2\nCOMMENT 7 7807815327 2026-12-18T13:41:03Z'
+comment_error=1
+expect 2 ""
+comment_error=0
+comments="[]"
+expect 2 ""
+comments="[[]]"
 network=1
 expect 2 ''
 network=0

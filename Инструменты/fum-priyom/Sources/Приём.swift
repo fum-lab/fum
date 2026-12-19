@@ -17,6 +17,24 @@ func очередь(_ страницы: [[Обращение]]) -> [Обраще
     return версии.values.filter { $0.title.hasPrefix("[FUM-RELEASE] ") }.sorted { $0.number < $1.number }
 }
 
+struct Комментарий: Decodable {
+    let id: UInt64
+    let updated_at: String
+}
+
+func комментарии(_ страницы: [[Комментарий]]) -> [Комментарий]? {
+    guard !страницы.isEmpty else { return nil }
+    let формат = ISO8601DateFormatter()
+    var последние = [UInt64: Комментарий]()
+    for запись in страницы.joined() {
+        guard запись.id > 0, let дата = формат.date(from: запись.updated_at),
+              формат.string(from: дата) == запись.updated_at else { return nil }
+        if let ранее = последние[запись.id], ранее.updated_at >= запись.updated_at { continue }
+        последние[запись.id] = запись
+    }
+    return последние.values.sorted { $0.id < $1.id }
+}
+
 struct Предложение: Decodable {
     struct Проверка: Decodable {
         let status, conclusion, state: String?
@@ -57,10 +75,17 @@ enum Приём {
         let args = Array(CommandLine.arguments.dropFirst())
         let data = FileHandle.standardInput.readDataToEndOfFile()
         let decoder = JSONDecoder()
+        if args.count == 2, args[0] == "--comments" {
+            guard let номер = Int(args[1]), номер > 0,
+                  let записи = комментарии(try decoder.decode([[Комментарий]].self, from: data)) else { exit(2) }
+            for запись in записи { print("COMMENT", номер, запись.id, запись.updated_at) }
+            return
+        }
         if args.isEmpty {
             let pages = try decoder.decode([[Обращение]].self, from: data)
             guard !pages.isEmpty else { exit(2) }
             let items = очередь(pages)
+            guard items.allSatisfy({ $0.number > 0 && !$0.updated_at.contains(where: \.isWhitespace) }) else { exit(2) }
             for item in items {
                 print("P0", item.pull_request == nil ? "ISSUE" : "PR", item.number, item.updated_at)
             }

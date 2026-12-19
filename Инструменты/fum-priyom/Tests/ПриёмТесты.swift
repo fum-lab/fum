@@ -32,3 +32,16 @@ import Testing
     p.state = "CLOSED"
     #expect(p.этап("A", "B") == "CLOSED")
 }
+
+@Test func версииКомментариев() {
+    let a = Комментарий(id: 7807815327, updated_at: "2026-12-17T13:41:03Z")
+    let b = Комментарий(id: a.id, updated_at: "2026-12-18T13:41:03Z")
+    let c = Комментарий(id: 1, updated_at: a.updated_at)
+    let итог = комментарии([[b, c], [a, b]])
+    #expect(итог?.map(\.id) == [1, 7807815327])
+    #expect(итог?.last?.updated_at == b.updated_at)
+    #expect(комментарии([[]])?.isEmpty == true)
+    #expect(комментарии([]) == nil)
+    #expect(комментарии([[a, .init(id: 0, updated_at: a.updated_at)]]) == nil)
+    #expect(комментарии([[.init(id: 1, updated_at: "ошибка")]]) == nil)
+}
