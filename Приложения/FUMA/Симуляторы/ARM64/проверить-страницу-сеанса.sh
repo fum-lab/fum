@@ -39,6 +39,30 @@ check_crc_rejection() {
 }
 scratch=$3
 images=$2
+check_torn_catalog() {
+    local old="$1/запись-34-4-1.raw" new="$1/запись-34-3-1.raw"
+    local cut trial chosen
+    # Данные уже записаны. Публикуем только префикс сектора 2.
+    for cut in 1 4 8 20 24 32 128 256 507 508 509 510 511 512; do
+        trial="$1/каталог-$cut.raw"
+        cp "$old.expected" "$trial"
+        dd if="$old.cold" of="$trial" bs=512 count=1 conv=notrunc 2>/dev/null
+        cp "$old.cold" "$trial.expected"
+        chosen=1
+        if [[ $cut == 512 ]]; then
+            cp "$new.cold" "$trial.expected"
+            chosen=2
+        else
+            dd if="$new.cold" of="$trial.expected" bs=1 skip=1024 seek=1024 count="$cut" conv=notrunc 2>/dev/null
+        fi
+        dd if="$new.cold" of="$trial" bs=1 skip=1024 seek=1024 count="$cut" conv=notrunc 2>/dev/null
+        check_root "$trial" "$chosen"
+        "$2/vz" --проверить-arm64 "$2/vz-paging-fumos-session.Image" "$trial" --запись |
+            cmp <(printf 'FUMA:VZ:PSCI:OFF\n') -
+        cmp "$trial" "$trial.expected"
+    done
+    echo "14 границ публикации каталога, корень FUMA и холодное чтение гостем"
+}
 check_torn_frame() {
     local base="$1/первая-выгрузка.raw" published="$1/запись-34-3-1.raw"
     local cut trial bad offset target
@@ -666,6 +690,7 @@ if [[ $# == 4 ]]; then
     cp "$3/запись-34-4-5.raw.cold" "$trial.cold"
     verify_publication "$trial" 5 "$2"
     check_torn_frame "$3" "$2"
+    check_torn_catalog "$3" "$2"
     # В смешанном снимке проверяем данные из обоих банков и потерю нового корня.
     for sector in 74 146; do
         bad="$3/порча-$sector.raw"
