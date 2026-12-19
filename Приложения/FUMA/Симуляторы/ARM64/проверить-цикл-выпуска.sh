@@ -3431,9 +3431,12 @@ root_definition="$definition/корень-снимка.json"
 compile_graph snapshot-root "$root_definition"
 root_program="$output/snapshot-root.raw"
 plutil -extract шаги.0.аргументы.граф json -o "$root_program" "$root_definition"
+check_interpreter() {
+    "$output/modules/debug/FUMStructuringOperatorMemoryProbe" исполнить --определение "$1" --вход текст < "$2" |
+        plutil -extract результат.значение raw -n -o - - | cmp - "$3"
+}
 check_root_case() {
-    "$output/modules/debug/FUMStructuringOperatorMemoryProbe" исполнить --определение "$root_definition" --вход текст < "$root_input" |
-        plutil -extract результат.значение raw -n -o - - | cmp - "$root_answer"
+    check_interpreter "$root_definition" "$root_input" "$root_answer"
     "$output/snapshot-root/граф" "$root_definition" граф < "$root_input" | cmp - "$root_answer"
     record_case snapshotRoot "$root_program" "$root_input" "$root_answer"
 }
@@ -3505,6 +3508,7 @@ check_catalog_table() {
             *) return 1 ;;
         esac
         printf '%d' "$expected" > "$answer"
+        check_interpreter "$rule" "$input" "$answer"
         "$output/$name/граф" "$rule" граф < "$input" > "$output/$name.value"
         cmp "$output/$name.value" "$answer"
         if (( mask )); then printf ',' >> "$table"; fi
@@ -3600,10 +3604,7 @@ check_fetch_cases() {
         printf '%s' "$expected" > "$answer"
         "$output/$name/граф" "$rule" граф < "$input" > "$output/$name.value"
         cmp "$output/$name.value" "$answer"
-        if [[ $name == frameCapacity ]]; then
-            "$output/modules/debug/FUMStructuringOperatorMemoryProbe" исполнить --определение "$rule" --вход текст < "$input" |
-                plutil -extract результат.значение raw -n -o - - | cmp - "$answer"
-        fi
+        check_interpreter "$rule" "$input" "$answer"
         record_case "$name" "$output/$name.raw" "$input" "$answer"
     done
 }
