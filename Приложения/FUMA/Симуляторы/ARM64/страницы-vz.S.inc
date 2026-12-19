@@ -4,12 +4,19 @@
     .set page_address, 0x0000123456789000
     .set page_bytes, 4096
     .set page_sectors, 8
+#ifdef FUMA_SESSION_ARCHIVE
+    .set page_first_sector, FUMA_ARCHIVE_HEADER + 8
+    .set page_second_sector, page_first_sector + page_sectors
+    .set page_cache_sector, page_second_sector + page_sectors
+    .set page_cache_record, FUMA_ARCHIVE_HEADER + 4
+#else
     .set page_first_sector, 8
     .set page_second_sector, 16
-    .set page_old_sector, 24
-    .set page_new_sector, 32
     .set page_cache_sector, 40
     .set page_cache_record, 48
+#endif
+    .set page_old_sector, 24
+    .set page_new_sector, 32
 
 // Адрес метки выравнивается до объявления символа для загрузки целым словом.
 .macro pageTag64 symbol, tag
@@ -41,7 +48,11 @@
     add \dst, \dst, #4
 9:
 .endm
+#ifdef FUMA_SESSION_ARCHIVE
+.set session_bank_start, page_cache_sector + 2 * page_sectors
+#else
 .set session_bank_start, 58
+#endif
 .set session_bank_count, 3
 .macro sessionJournalStart dst, pages, stride, base
     mov \stride, #(session_bank_count * page_sectors)
@@ -2353,10 +2364,15 @@
 4:  cbnz x10, 1f
     bl .LpageReadPublished
     b 2f
-1:  ldr w0, [x18, #4]
+1:
+#ifdef FUMA_SESSION_ARCHIVE
+    mov w0, #(page_cache_sector + page_sectors)
+#else
+    ldr w0, [x18, #4]
     ldr w11, [x18, #20]
     tbz w11, #1, 3f
     mov w0, #page_old_sector
+#endif
 3:  ldr w2, [x18, #16]
     add x1, x19, #page_bytes
     bl .LpageFetch

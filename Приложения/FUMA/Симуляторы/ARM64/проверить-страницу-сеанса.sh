@@ -24,7 +24,14 @@ make_disk() {
 }
 check_crc_rejection() {
     local bad=$1
-    cp "$bad" "$scratch/до.raw" || return 1
+    if [[ $# == 4 ]]; then
+        local expected="$scratch/crc.expected"
+    else
+        local expected="$scratch/до.raw"
+        cp "$bad" "$expected" || return 1
+    fi
+    local offset=4
+    if [[ $# == 4 ]]; then offset=0; fi
     # Единственная допустимая запись при отказе — квитанция в секторе 4.
     /usr/bin/perl -MCompress::Raw::Zlib=crc32 -e '
         local $/; my $disk=<STDIN>; length($disk) >= 49*512 or die;
@@ -32,10 +39,14 @@ check_crc_rejection() {
         my $actual = crc32(substr($disk, $ARGV[1]*512, 4096));
         $expected != $actual or die;
         print "FUMCRC01", pack("V2", $expected, $actual), "\0" x 496;
-    ' "$2" "$3" < "$bad" | dd of="$scratch/до.raw" bs=512 seek=4 conv=notrunc 2>/dev/null || return 1
-    "$images/vz" --проверить-arm64 "$images/vz-paging-fumos-session.Image" "$bad" --запись |
+    ' "$2" "$3" < "$bad" | dd of="$expected" bs=512 seek="$offset" conv=notrunc 2>/dev/null || return 1
+    "$images/vz" --проверить-arm64 "${4:-$images/vz-paging-fumos-session.Image}" "$bad" --запись |
         cmp <(printf 'FUMA:VZ:PSCI:OFF\n') - || return 1
-    cmp "$bad" "$scratch/до.raw"
+    if [[ $# == 4 ]]; then
+        cmp "$expected" <(dd if="$bad" bs=512 skip=4 count=1 2>/dev/null) || return 1
+    else
+        cmp "$bad" "$expected"
+    fi
 }
 scratch=$3
 images=$2
@@ -69,7 +80,7 @@ publish_decision() (
         bytes=$(stat -f %z "$dir/bootstrap/${selector_pin#*:}.Image") || exit 1
         (( bytes > 0 && bytes % 4096 == 0 && bytes/4096 < 100000000 )) || exit 1
         boot_pages=$((bytes/4096))
-        local boot_start=$((9+$(stat -f %z "$dir/placement.journal")/4096))
+        local boot_start=$((12+$(stat -f %z "$dir/placement.journal")/4096))
         start=$((boot_start+boot_pages))
     fi
     if [[ $5 != "$7" ]]; then
@@ -82,8 +93,9 @@ publish_decision() (
         dd if="$selector_block" of="$target" bs=512 seek=59 conv=notrunc 2>/dev/null || exit 1
         if (( boot_pages )); then
             dd if="$dir/placement.catalog" of="$target" bs=512 seek=63 conv=notrunc 2>/dev/null || exit 1
-            dd if="$dir/placement.journal" of="$target" bs=4096 seek=9 conv=notrunc 2>/dev/null || exit 1
-            printf "FUMIMG06%08d%08d" "$prior_pages" "$boot_pages" | dd of="$target" bs=512 seek=58 conv=notrunc 2>/dev/null || exit 1
+            session_bank_header "$dir/placement.catalog" | dd of="$target" bs=4096 seek=9 conv=notrunc 2>/dev/null || exit 1
+            dd if="$dir/placement.journal" of="$target" bs=4096 seek=12 conv=notrunc 2>/dev/null || exit 1
+            printf "FUMIMG07%08d%08d" "$prior_pages" "$boot_pages" | dd of="$target" bs=512 seek=58 conv=notrunc 2>/dev/null || exit 1
             dd if="$dir/placement.page" of="$target" bs=4096 seek=8 conv=notrunc 2>/dev/null || exit 1
             dd if="$dir/bootstrap/${selector_pin#*:}.Image" of="$target" bs=4096 seek="$boot_start" conv=notrunc 2>/dev/null || exit 1
         elif (( prior_pages )); then
@@ -366,34 +378,41 @@ check_session_switch() {
                         dd if="$old" bs=512 skip=24 count=8 2>/dev/null &&
                         dd if="$old" bs=512 skip=58 count=256 2>/dev/null
                     } | cmp - "$dir/placement.journal" || exit 1
-                    dd if="$dir/decision.cold" bs=4096 skip=9 count="$journal_pages" 2>/dev/null | cmp - "$dir/placement.journal" || exit 1
-                    dd if=/dev/zero of="$dir/bad-boot.disk" bs=4096 seek=$((9+journal_pages)) count=1 conv=notrunc 2>/dev/null || exit 1
+                    dd if="$dir/decision.cold" bs=4096 skip=12 count="$journal_pages" 2>/dev/null | cmp - "$dir/placement.journal" || exit 1
+                    dd if=/dev/zero of="$dir/bad-boot.disk" bs=4096 seek=$((12+journal_pages)) count=1 conv=notrunc 2>/dev/null || exit 1
                     if replay_archived_session "$dir/bootstrap" "$receipt" "$dir/bad-boot.disk"; then exit 1; fi
                     dd if="$dir/decision.cold" bs=4096 skip=8 count=1 2>/dev/null | cmp - "$dir/placement.page" || exit 1
                     cp "$dir/decision.cold" "$dir/bad-placement.disk" || exit 1
                     # Сверяем холодное чтение с исходным банком. Гость проверяет CRC без подсказки хоста.
-                    local view="$dir/bank.view" i sector crc_offset
-                    session_bank_view "$dir/decision.cold" "$plan" "$view" || exit 1
+                    local view="$dir/decision.cold" i sector crc_offset
+                    local archive_image=${FUMA_SESSION_ARCHIVE_IMAGE:-$images/vz-paging-fumos-archive.Image}
+                    if [[ ! -e $archive_image && -z ${FUMA_SESSION_ARCHIVE_IMAGE:-} ]]; then
+                        archive_image=$(session_archive_image "$PWD" "$images" "$dir") || exit 1
+                    fi
+                    [[ -s $archive_image ]] || exit 1
                     cp "$view" "$view.expected" || exit 1
-                    dd if="$old" of="$view.expected" bs=512 skip=8 seek=8 count=16 conv=notrunc 2>/dev/null || exit 1
+                    dd if="$old" of="$view.expected" bs=512 skip=8 seek=80 count=16 conv=notrunc 2>/dev/null || exit 1
                     cp "$view" "$view.read" || exit 1
-                    "$vz" --проверить-arm64 "$images/vz-paging-fumos-session.Image" "$view.read" --запись |
+                    "$vz" --проверить-arm64 "$archive_image" "$view.read" --запись |
                         cmp <(printf 'FUMA:VZ:PSCI:OFF\n') - || exit 1
                     cmp "$view.read" "$view.expected" || exit 1
+                    cp "$view" "$view.bad" || exit 1
                     for ((i=0;i<journal_pages;i++)); do
-                        sector=$((i==0 ? 40 : i==1 ? 24 : 58+8*(i-2)))
-                        crc_offset=$((512+(i==0 ? 8 : i==1 ? 16 : 28+4*i)))
-                        cp "$view" "$view.bad" || exit 1
+                        sector=$((96+8*i))
+                        crc_offset=$((73*512+(i==0 ? 8 : i==1 ? 16 : 28+4*i)))
                         /usr/bin/perl -e '
                             open my $f,"+<:raw",$ARGV[0] or die;
                             seek($f,$ARGV[1],0) && read($f,my $b,1)==1 or die;
                             seek($f,$ARGV[1],0) && print $f chr(ord($b)^1) or die;
                             close $f or die;
                         ' "$view.bad" "$((sector*512))" || exit 1
-                        scratch="$dir" check_crc_rejection "$view.bad" "$crc_offset" "$sector" || exit 1
+                        scratch="$dir" check_crc_rejection "$view.bad" "$crc_offset" "$sector" "$archive_image" || exit 1
+                        dd if="$view" of="$view.bad" bs=512 skip=4 seek=4 count=1 conv=notrunc 2>/dev/null || exit 1
+                        dd if="$view" of="$view.bad" bs=1 skip=$((sector*512)) seek=$((sector*512)) count=1 conv=notrunc 2>/dev/null || exit 1
+                        cmp "$view" "$view.bad" || exit 1
                     done
                     local page_no
-                    for page_no in 9 $((8+journal_pages)); do
+                    for page_no in 12 $((11+journal_pages)); do
                         dd if=/dev/zero of="$dir/bad-placement.disk" bs=4096 seek="$page_no" count=1 conv=notrunc 2>/dev/null || exit 1
                         if replay_archived_session "" "$receipt" "$dir/bad-placement.disk"; then exit 1; fi
                         dd if="$dir/decision.cold" of="$dir/bad-placement.disk" bs=4096 skip="$page_no" seek="$page_no" count=1 conv=notrunc 2>/dev/null || exit 1
@@ -409,12 +428,14 @@ check_session_switch() {
                     ' < "$dir/placement.catalog" > "$dir/other.catalog" || exit 1
                     local other_receipt
                     dd if="$dir/other.catalog" of="$dir/bad-placement.disk" bs=512 seek=63 conv=notrunc 2>/dev/null || exit 1
+                    session_bank_header "$dir/other.catalog" | dd of="$dir/bad-placement.disk" bs=4096 seek=9 conv=notrunc 2>/dev/null || exit 1
                     session_journal_pages "$dir/other.catalog" archive "$dir/bad-placement.disk" > "$dir/other.journal" || exit 1
                     [[ $(stat -f %z "$dir/other.journal") == $((33*4096)) ]] || exit 1
                     other_receipt=$(placement_receipt "$dir/profile.expected" "$dir/placement.page" "$dir/other.catalog" "$dir/other.journal") || exit 1
                     if replay_archived_session "" "$other_receipt" "$dir/bad-placement.disk" 2>"$dir/range.err"; then exit 1; fi
                     grep -Fxq 'Диапазон журнала расходится со входом размещения' "$dir/range.err" || exit 1
                     dd if="$dir/placement.catalog" of="$dir/bad-placement.disk" bs=512 seek=63 conv=notrunc 2>/dev/null || exit 1
+                    session_bank_header "$dir/placement.catalog" | dd of="$dir/bad-placement.disk" bs=4096 seek=9 conv=notrunc 2>/dev/null || exit 1
                     printf x | dd of="$dir/bad-placement.disk" bs=1 seek=$((57*512+8)) conv=notrunc 2>/dev/null || exit 1
                     if replay_archived_session "" "$receipt" "$dir/bad-placement.disk"; then exit 1; fi
                     dd if="$dir/decision.cold" of="$dir/bad-placement.disk" bs=512 skip=57 seek=57 count=1 conv=notrunc 2>/dev/null || exit 1

@@ -1,3 +1,9 @@
+#ifdef FUMA_SESSION_ARCHIVE
+#if !defined(FUMA_SESSION_PAGE) || !defined(FUMA_TEST_PAGE_CACHED) || !defined(FUMA_VZ_PAGE_PAGING) || defined(FUMA_VZ_REQUEST_SECTOR)
+#error "Expected session paging profile"
+#endif
+#define FUMA_ARCHIVE_HEADER 72
+#endif
 #ifndef FUMA_VZ_REQUEST_SECTOR
 #define FUMA_VZ_REQUEST_SECTOR 0
 #elif !defined(FUMA_VZ_EVALUATOR) || defined(FUMA_VZ_STATE_PROGRAM) || defined(FUMA_VZ_REPLAY_PAIR) || FUMA_VZ_REQUEST_SECTOR < 0 || FUMA_VZ_REQUEST_SECTOR > 65533
@@ -964,7 +970,9 @@
 .balign 8
 .Lrequest:
     .long 0, 0
-#ifdef FUMA_METAL_PROBE_INPUT
+#ifdef FUMA_SESSION_ARCHIVE
+    .quad FUMA_ARCHIVE_HEADER
+#elif defined(FUMA_METAL_PROBE_INPUT)
     .quad FUMA_METAL_PROBE_INPUT
 #elif defined(FUMA_VZ_SAVED_RESULT) || defined(FUMA_TIMER_REPLAY) || defined(FUMA_TIMER_SAVE)
     .quad 1

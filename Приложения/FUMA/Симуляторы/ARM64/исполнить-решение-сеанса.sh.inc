@@ -184,11 +184,11 @@ replay_session_disk() (
         elsif ($h =~ /^FUMIMG02([0-9]{8})\0{8}$/ && $1>0) {print 0+$1," 0"}
         elsif ($h =~ /^FUMIMG03([0-9]{8})([0-9]{8})$/ && $2>0) {print 0+$1," ",0+$2}
         elsif ($h =~ /^FUMIMG0[45]([0-9]{8})([0-9]{8})$/ && $2>0) {print 0+$1," ",0+$2," 9"}
-        elsif ($h =~ /^FUMIMG06([0-9]{8})([0-9]{8})$/ && $2>0) {
+        elsif ($h =~ /^FUMIMG0[67]([0-9]{8})([0-9]{8})$/ && $2>0) {
             my ($prior,$boot)=(0+$1,0+$2);
             seek(STDIN,63*512+32,0) && read(STDIN,my $n,4)==4 or die;
             my $pages=unpack("V",$n); $pages>=2 && $pages<=34 or die;
-            print "$prior $boot ",9+$pages;
+            print "$prior $boot ",(substr($h,7,1) eq "7" ? 12 : 9)+$pages;
         }
         else {die}' < "$1") || exit 1
     read -r boundary boot_pages boot_start <<< "$layout" || exit 1
@@ -307,29 +307,40 @@ archive_session_boot() (
     printf 'FUMBOOT1 %s %s %s\n' "$2" "$3" "$4" > "$1/profile" || exit 1
     placement_receipt "$1/profile" "$5" "$6" "$7"
 )
-# Представление упакованного журнала для существующего драйвера первого банка.
-session_bank_view() (
-    set -o pipefail
+# Первые восемь секторов автономного окна драйвера, за ними два выходных буфера.
+session_bank_header() (
     /usr/bin/perl -e '
-        seek(STDIN,63*512,0) && read(STDIN,my $c,512)==512 or die;
-        my $n=unpack("V",substr($c,32));
-        my @plan=$ARGV[0] =~ /\A\[([0-9]{1,3}),([0-9]{1,3}),([0-9]{1,3}),([0-9]{1,3})\]\z/;
-        @plan==4 && $n>=2 && $n<=34 && $plan[3]==8*($n-2) or exit 1;
-        my $header=pack("V13",0,3,0,0,0,0,2,2,0,0,1,0,7);
-        my $receipt="FUMPGC01".substr($c,24,8).pack("V",2).substr($c,8,4);
-        my $d="\0"x((58+2*$plan[3])*512);
-        substr($d,0,length($header))=$header;
-        substr($d,512,512)=$c;
-        substr($d,48*512,24)=$receipt;
-        seek(STDIN,9*4096,0) or die;
-        for my $i (0..2) {
-            my $size=$i==2 ? 512*$plan[3] : 4096;
-            read(STDIN,my $p,$size)==$size or die;
-            substr($d,512*$plan[$i],$size)=$p;
-        }
-        print $d or die;
+        read(STDIN,my $c,512)==512 && eof(STDIN) or die;
+        my $h=pack("V13",0,3,0,0,0,0,2,2,0,0,1,0,7);
+        my $r="FUMPGC01".substr($c,24,8).pack("V",2).substr($c,8,4);
+        print $h,"\0"x(512-length($h)),$c,"\0"x1024,$r,"\0"x(2048-length($r)) or die;
         close STDOUT or die;
-    ' "$2" < "$1" > "$3"
+    ' < "$1"
+)
+# Из тех же входов собираем контрольный профиль и профиль прямого чтения.
+session_archive_image() (
+    set -euo pipefail
+    local src="$1/Приложения/FUMA/Симуляторы/ARM64" llvm=${FUMA_LLVM_BIN:-/opt/homebrew/opt/llvm/bin}
+    local frames=${FUMA_SESSION_FRAMES:-0x71000000} name
+    local flags=()
+    [[ $frames =~ ^(0x[0-9a-fA-F]+|[0-9]+)$ ]] || exit 1
+    for name in session archive; do
+        if [[ $name == archive ]]; then flags=(-DFUMA_SESSION_ARCHIVE); fi
+        "$llvm/clang" --target=aarch64-none-elf -I "$1/fuma/packages/три-исполнителя/ARM64" -I "$src" \
+            -DFUMA_VZ -DFUMA_VZ_PCI -DFUMA_EXPECTED_PCI=0x1042 -DFUMA_VZ_BLOCK -DFUMA_VZ_WRITE \
+            -DFUMA_EXPECTED=0 -DFUMA_VZ_PAGE_PROBE "-DFUMA_GRAPH=\"$2/vz-page-graph.s\"" \
+            -DFUMA_VZ_PAGE_PAGING -DFUMA_TEST_LAZY_PAGE "-DFUMA_PAGE_FRAMES=$frames" \
+            "-DFUMA_PAGE_BANK_CODE=\"$2/vz-page-bank.bin\"" -DFUMA_TEST_PAGE_CACHED -DFUMA_SESSION_PAGE \
+            ${flags[@]+"${flags[@]}"} -c "$src/загрузка.S" -o "$3/$name.o" || exit 1
+        local relocs undefined
+        relocs=$("$llvm/llvm-objdump" --reloc "$3/$name.o") || exit 1
+        undefined=$("$llvm/llvm-nm" --undefined-only "$3/$name.o") || exit 1
+        [[ $relocs != *"RELOCATION RECORDS FOR"* && -z $undefined ]] || exit 1
+        "$llvm/llvm-objcopy" -O binary --only-section=.text "$3/$name.o" "$3/$name.Image" || exit 1
+        [[ -s $3/$name.Image && $(stat -f %z "$3/$name.Image") -le 65536 ]] || exit 1
+        if [[ $name == session ]]; then cmp "$3/session.Image" "$2/vz-paging-fumos-session.Image" >&2 || exit 1; fi
+    done
+    printf '%s\n' "$3/archive.Image"
 )
 # В исходном первом банке две начальные страницы размещены отдельно.
 session_journal_pages() (
@@ -340,13 +351,18 @@ session_journal_pages() (
         my $n=unpack("V",substr($c,32));
         $n>=2 && $n<=34 or exit 1;
         my $packed=$ARGV[1] eq "archive";
+        my $start=9;
+        if ($packed) {
+            seek(STDIN,58*512,0) && read(STDIN,my $tag,8)==8 or die;
+            $start=12 if $tag eq "FUMIMG07";
+        }
         my @plan;
         unless ($packed) {
             @plan=$ARGV[1] =~ /\A\[([0-9]{1,3}),([0-9]{1,3}),([0-9]{1,3}),([0-9]{1,3})\]\z/;
             @plan==4 && $plan[3]==8*($n-2) or exit 1;
         }
         for my $i (0..$n-1) {
-            my $sector=$packed ? 8*(9+$i) : $i<2 ? $plan[$i] : $plan[2]+8*($i-2);
+            my $sector=$packed ? 8*($start+$i) : $i<2 ? $plan[$i] : $plan[2]+8*($i-2);
             seek(STDIN,512*$sector,0) && read(STDIN,my $p,4096)==4096 or die;
             my $off=$i<2 ? (8,16)[$i] : 28+4*$i;
             crc32($p)==unpack("V",substr($c,$off,4)) or exit 1;
@@ -379,13 +395,16 @@ replay_archived_session() (
     local archived_placement=""
     local format catalog="" journal=""
     format=$(dd if="$3" bs=512 skip=58 count=1 2>/dev/null | head -c 8) || exit 1
-    if [[ $format == FUMIMG0[456] ]]; then
+    if [[ $format == FUMIMG0[4567] ]]; then
         archived_placement=$(mktemp "$work/placement.XXXXXXXX") || exit 1
         dd if="$3" of="$archived_placement" bs=4096 skip=8 count=1 2>/dev/null || exit 1
-        if [[ $format == FUMIMG0[56] ]]; then
+        if [[ $format == FUMIMG0[567] ]]; then
             catalog=$(mktemp "$work/catalog.XXXXXXXX") || exit 1
             dd if="$3" of="$catalog" bs=512 skip=63 count=1 2>/dev/null || exit 1
-            if [[ $format == FUMIMG06 ]]; then
+            if [[ $format == FUMIMG07 ]]; then
+                session_bank_header "$catalog" | cmp -s - <(dd if="$3" bs=4096 skip=9 count=1 2>/dev/null) || exit 1
+            fi
+            if [[ $format == FUMIMG0[67] ]]; then
                 journal=$(mktemp "$work/journal.XXXXXXXX") || exit 1
                 session_journal_pages "$catalog" archive "$3" > "$journal" || exit 1
                 digest=$(placement_receipt "$profile" "$archived_placement" "$catalog" "$journal") || exit 1
