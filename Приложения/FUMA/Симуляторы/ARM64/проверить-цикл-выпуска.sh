@@ -3436,6 +3436,23 @@ check_slot_regressions() {
     compile_graph slotBank "$selection"
     plutil -extract шаги.0.аргументы.граф json -o "$output/slotPair.raw" "$admission"
     plutil -extract шаги.0.аргументы.граф json -o "$output/slotBank.raw" "$selection"
+    # Приёмка относится ровно к двум программам. Лишний ответ не игнорируется.
+    local sample expected n=0
+    while read -r sample expected; do
+        input="$output/shape-$n.input"
+        answer="$output/shape-$n.answer"
+        printf '%s' "$sample" > "$input"
+        printf '%s' "$expected" > "$answer"
+        "$output/slotPair/граф" "$admission" граф < "$input" | cmp - "$answer"
+        record_case slotPair "$output/slotPair.raw" "$input" "$answer"
+        n=$((n+1))
+    done <<'SHAPE'
+[[0,1,16,17],[0,1,16,17],[]] 0
+[[0,1,16,17]] 0
+[] 0
+[[0,1,16],[0,1,16,17]] 2
+[[0,1,16,17],[0,1,16,17,18]] 1
+SHAPE
     for i in 0 1 2 3 4; do
         original=${vectors[i]}
         for j in 0 1 2 3 4; do
