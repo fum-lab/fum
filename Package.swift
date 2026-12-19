@@ -5,6 +5,7 @@ let package = Package(
     name: "FUM",
     platforms: [.macOS(.v13)],
     products: [
+        .executable(name: "fum-priyom", targets: ["FUMIntake"]),
         .plugin(name: "FUMBindings", targets: ["FUMBindings"]),
         .executable(name: "fum-linux", targets: ["МашинаLinux"]),
         .executable(name: "фум-привязки", targets: ["FUMBindingGenerator"]),
@@ -23,6 +24,10 @@ let package = Package(
         .executable(name: "фум-проверка-начальной-среды", targets: ["ФУМПроверкаНачальнойСреды"]),
     ],
     targets: [
+        .executableTarget(name: "FUMIntake", path: "Инструменты/fum-priyom/Sources",
+            swiftSettings: [.unsafeFlags(["-strict-concurrency=complete", "-warnings-as-errors"])]),
+        .testTarget(name: "FUMIntakeTests", dependencies: ["FUMIntake"], path: "Инструменты/fum-priyom/Tests",
+            swiftSettings: [.unsafeFlags(["-strict-concurrency=complete", "-warnings-as-errors"])]),
         .plugin(name: "FUMBindings", capability: .buildTool(), dependencies: ["FUMBindingGenerator"],
                 path: "Инструменты/генератор-привязок/Plugin"),
         .systemLibrary(name: "ГенераторOpenSSL", path: "Инструменты/генератор-привязок/OpenSSL",

@@ -4,11 +4,35 @@ umask 077
 export GIT_OPTIONAL_LOCKS=0 GIT_NO_LAZY_FETCH=1 GIT_NO_REPLACE_OBJECTS=1
 root=$(git -C "$PWD" rev-parse --show-toplevel)
 oid=$(git -C "$root" rev-parse --verify 'HEAD^{commit}')
+unknown_route() {
+  echo "FUM UNKNOWN ROUTE: check origin and active branch" >&2
+  exit 3
+}
+branch=$(git -C "$root" symbolic-ref --quiet --short HEAD) || unknown_route
+origin=$(git -C "$root" remote get-url --all origin) || unknown_route
+repo=$(printf '%s' "$origin" | LC_ALL=C tr '[:upper:]' '[:lower:]')
+case "$repo" in
+  https://github.com/*|ssh://git@github.com/*) repo=${repo#*github.com/} ;;
+  git@github.com:*) repo=${repo#*:} ;;
+  *) unknown_route ;;
+esac
+repo=${repo%/}
+repo=${repo%.git}
+[[ $repo =~ ^[a-z0-9-]+/[a-z0-9_.-]+$ ]] || unknown_route
+name=$(printf '%s' "$branch" | LC_ALL=C tr '[:upper:]' '[:lower:]')
+if [[ $repo == fum-lab/fum && $branch == fum-lab/fum/master ]]; then
+  route=source
+elif [[ $repo != fum-lab/fum && ($branch == fum-lab/fum/master || $name == "$repo/master" || $branch == main || $branch == master) ]]; then
+  route=executor
+else
+  unknown_route
+fi
+if [[ ${1:-} == --route ]]; then echo "$route"; exit 0; fi
 if (( $# > 1 )) || { (( $# == 1 )) && [[ "$1" != "$oid" ]]; }; then
   echo 'FUM SOURCE MISMATCH' >&2
   exit 2
 fi
-echo "FUM source=$oid platform=$(uname -s)"
+echo "FUM route=$route source=$oid platform=$(uname -s)"
 git --version
 swiftc --version
 dir=Инструменты/fum-dispetcher-processov
@@ -62,4 +86,10 @@ git -C "$PWD" clone -q --no-local restored verified
 cd verified
 ../probe.exe verify "$original"
 test -z "$(git -C "$PWD" status --porcelain)"
+if [[ $route == executor ]]; then
+  test "$(git -C "$root" rev-parse HEAD)" = "$oid"
+  test "$(git -C "$root" symbolic-ref --short HEAD)" = "$branch"
+  test "$(git -C "$root" remote get-url --all origin)" = "$origin"
+  echo "FUM EXECUTOR unchanged=verified"
+fi
 echo "FUM CORE PASS source=$oid clones=2 generation=9 duplicate=rejected uuid=matched"
