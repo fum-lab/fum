@@ -64,20 +64,31 @@ publish_decision() (
     ' "$page" "$disk.expected" < "$disk.base" > "$disk" || exit 1
     local phase trial
     # Секторы 0–57 принадлежат сеансу. Архив начинается с восьмой страницы (нумерация с нуля).
-    local target
+    local target start=8 boot_pages=0 prior_pages=0 bytes
+    if [[ -n ${boot_profile:-} ]]; then
+        bytes=$(stat -f %z "$dir/bootstrap/${selector_pin#*:}.Image") || exit 1
+        (( bytes > 0 && bytes % 4096 == 0 && bytes/4096 < 100000000 )) || exit 1
+        boot_pages=$((bytes/4096))
+        start=$((8+boot_pages))
+    fi
+    if [[ $5 != "$7" ]]; then
+        bytes=$(stat -f %z "$6") || exit 1
+        (( bytes > 0 && bytes % 4096 == 0 && bytes/4096 < 100000000 )) || exit 1
+        prior_pages=$((bytes/4096))
+    fi
     for target in "$disk" "$disk.expected"; do
         [[ $(wc -c < "$target") -eq 29696 ]] || exit 1
         dd if="$selector_block" of="$target" bs=512 seek=59 conv=notrunc 2>/dev/null || exit 1
-        if [[ $5 == "$7" ]]; then
-            dd if="$4" of="$target" bs=4096 seek=8 conv=notrunc 2>/dev/null || exit 1
-        else
-            local bytes
-            bytes=$(stat -f %z "$6") || exit 1
-            (( bytes > 0 && bytes % 4096 == 0 && bytes/4096 < 100000000 )) || exit 1
-            printf "FUMIMG02%08d" "$((bytes/4096))" | dd of="$target" bs=512 seek=58 conv=notrunc 2>/dev/null || exit 1
-            dd if="$6" of="$target" bs=4096 seek=8 conv=notrunc 2>/dev/null || exit 1
-            cat "$4" >> "$target" || exit 1
+        if (( boot_pages )); then
+            printf "FUMIMG03%08d%08d" "$prior_pages" "$boot_pages" | dd of="$target" bs=512 seek=58 conv=notrunc 2>/dev/null || exit 1
+            dd if="$dir/bootstrap/${selector_pin#*:}.Image" of="$target" bs=4096 seek=8 conv=notrunc 2>/dev/null || exit 1
+        elif (( prior_pages )); then
+            printf "FUMIMG02%08d" "$prior_pages" | dd of="$target" bs=512 seek=58 conv=notrunc 2>/dev/null || exit 1
         fi
+        if (( prior_pages )); then
+            dd if="$6" of="$target" bs=4096 seek="$start" conv=notrunc 2>/dev/null || exit 1
+        fi
+        dd if="$4" of="$target" bs=4096 seek=$((start+prior_pages)) conv=notrunc 2>/dev/null || exit 1
     done
     boot_decision() {
         "$images/vz" --проверить-arm64 "$images/vz-paging-fumos-session.Image" "$1" --запись |
@@ -303,8 +314,12 @@ check_session_switch() {
                     cp "$dir/decision.cold" "$dir/bad-profile.disk" || exit 1
                     printf "%064d" 0 | dd of="$dir/bad-profile.disk" bs=1 seek=$((4096+3208+139)) conv=notrunc 2>/dev/null || exit 1
                     if replay_archived_session "$dir/bootstrap" "$receipt" "$dir/bad-profile.disk"; then exit 1; fi
+                    cp "$dir/decision.cold" "$dir/bad-boot.disk" || exit 1
+                    dd if=/dev/zero of="$dir/bad-boot.disk" bs=4096 seek=8 count=1 conv=notrunc 2>/dev/null || exit 1
+                    if replay_archived_session "$dir/bootstrap" "$receipt" "$dir/bad-boot.disk"; then exit 1; fi
+                    mv "$dir/bootstrap" "$dir/bootstrap.offline" || exit 1
                     unset FUMA_SESSION_SECTOR_IMAGE selector_pin trusted old_hash selected previous
-                    bash -eu -o pipefail -c 'source "$1"; work=$2; vz=$3; replay_archived_session "$2/bootstrap" "$4" "$2/decision.cold"' _ "$adapter_path" "$dir" "$vz" "$receipt"
+                    bash -eu -o pipefail -c 'source "$1"; work=$2; vz=$3; replay_archived_session "" "$4" "$2/decision.cold"' _ "$adapter_path" "$dir" "$vz" "$receipt"
                 ) || exit 1
             else
                 replay_session_disk --selector-pin "$selector_pin" "$dir/decision.cold" "${old_hash%% *}" "${trusted%% *}" || exit 1

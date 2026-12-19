@@ -176,20 +176,25 @@ replay_session_disk() (
         if [[ $allowed == "$key" ]]; then matched=1; fi
     done
     (( matched )) || exit 1
-    local boundary total
+    local boundary total layout boot_pages start
     total=$(stat -f %z "$1") || exit 1
-    boundary=$(/usr/bin/perl -e 'seek(STDIN,58*512,0) or die; read(STDIN,my $h,16)==16 or die;
-        if ($h eq "\0"x16) { print 0 } elsif ($h =~ /^FUMIMG02([0-9]{8})$/ && $1>0) {print 0+$1} else {die}' < "$1") || exit 1
-    (( total > (8+boundary)*4096 )) || exit 1
+    layout=$(/usr/bin/perl -e 'seek(STDIN,58*512,0) or die; read(STDIN,my $h,24)==24 or die;
+        if ($h eq "\0"x24) { print "0 0" }
+        elsif ($h =~ /^FUMIMG02([0-9]{8})\0{8}$/ && $1>0) {print 0+$1," 0"}
+        elsif ($h =~ /^FUMIMG03([0-9]{8})([0-9]{8})$/ && $2>0) {print 0+$1," ",0+$2}
+        else {die}' < "$1") || exit 1
+    read -r boundary boot_pages <<< "$layout" || exit 1
+    start=$((8+boot_pages))
+    (( total > (start+boundary)*4096 )) || exit 1
     local image="$extracted/2" boot=0 first=0 second=0 choice
-    dd if="$1" of="$image" bs=4096 skip=$((8+boundary)) 2>/dev/null || exit 1
+    dd if="$1" of="$image" bs=4096 skip=$((start+boundary)) 2>/dev/null || exit 1
     actual=$(shasum -a 256 < "$image") || exit 1
     for allowed in "${@:2}"; do
         if [[ $allowed == "${actual%% *}" ]]; then boot=1; fi
     done
     if [[ ${actual%% *} == "$key" ]]; then second=1; fi
     if (( boundary )); then
-        dd if="$1" of="$extracted/1" bs=4096 skip=8 count="$boundary" 2>/dev/null || exit 1
+        dd if="$1" of="$extracted/1" bs=4096 skip="$start" count="$boundary" 2>/dev/null || exit 1
         actual=$(shasum -a 256 < "$extracted/1") || exit 1
         if [[ ${actual%% *} == "$key" ]]; then first=1; fi
     fi
@@ -207,9 +212,14 @@ replay_session_disk() (
         [[ ${actual%% *} == "$pin" ]] || exit 1
     fi
     if [[ $(tail -c 8 "$extracted/block") == FUMSEL02 ]]; then
-        [[ -n $boot_pin && -f ${FUMA_SESSION_SECTOR_IMAGE:-} ]] || exit 1
+        [[ -n $boot_pin ]] || exit 1
         image="$extracted/boot.Image"
-        cp -L "$FUMA_SESSION_SECTOR_IMAGE" "$image" || exit 1
+        if (( boot_pages )); then
+            dd if="$1" of="$image" bs=4096 skip=8 count="$boot_pages" 2>/dev/null || exit 1
+        else
+            [[ -f ${FUMA_SESSION_SECTOR_IMAGE:-} ]] || exit 1
+            cp -L "$FUMA_SESSION_SECTOR_IMAGE" "$image" || exit 1
+        fi
         actual=$(shasum -a 256 < "$image") || exit 1
         [[ ${actual%% *} == "$boot_pin" ]] || exit 1
         choice=$(sector_answer "$1" "[$matched,$first,$second]" "$extracted" "$pin") || exit 1
@@ -272,11 +282,11 @@ archive_session_boot() (
 )
 replay_archived_session() (
     local version pin old current digest profile
-    [[ $2 =~ ^[0-9a-f]{64}$ && -d $1 && ! -L $1 ]] || exit 1
+    [[ $2 =~ ^[0-9a-f]{64}$ && ( -z $1 || ( -d $1 && ! -L $1 ) ) ]] || exit 1
     profile=$(mktemp "$work/profile.XXXXXXXX") || exit 1
     dd if="$3" of="$profile" bs=1 skip=7304 count=269 2>/dev/null || exit 1
     if [[ $(dd if="$3" bs=1 skip=7168 count=8 2>/dev/null) == FUMHIS01 ]]; then
-        [[ -f $1/profile && ! -L $1/profile ]] || exit 1
+        [[ -n $1 && -f $1/profile && ! -L $1/profile ]] || exit 1
         profile="$1/profile"
     fi
     [[ $(stat -f %z "$profile") == 269 ]] || exit 1
@@ -284,7 +294,8 @@ replay_archived_session() (
     [[ $version == FUMBOOT1 && $pin =~ ^[0-9a-f]{64}:[0-9a-f]{64}$ ]] || exit 1
     digest=$(printf 'FUMBOOT1 %s %s %s\n' "$pin" "$old" "$current" | shasum -a 256) || exit 1
     [[ ${digest%% *} == "$2" ]] || exit 1
-    FUMA_SESSION_SECTOR_IMAGE="$1/${pin#*:}.Image"
+    FUMA_SESSION_SECTOR_IMAGE=""
+    if [[ -n $1 ]]; then FUMA_SESSION_SECTOR_IMAGE="$1/${pin#*:}.Image"; fi
     [[ ! -L $FUMA_SESSION_SECTOR_IMAGE ]] || exit 1
     replay_session_disk --selector-pin "$pin" "$3" "$old" "$current"
 )
