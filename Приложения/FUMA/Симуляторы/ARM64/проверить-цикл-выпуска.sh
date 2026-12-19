@@ -57,6 +57,14 @@ selector="$repo/fuma/packages/обратная-связь/выбрать-инт�
 compile_graph session-selector "$selector.fuma"
 cut -f1 "$selector.tsv" | "$output/session-selector/граф" "$selector.fuma" > "$output/session-selector/values"
 cut -f2 "$selector.tsv" | cmp - "$output/session-selector/values"
+placement="$repo/fuma/packages/обратная-связь/разместить-решение-сеанса"
+compile_graph session-placement "$placement.fuma"
+cut -f1 "$placement.tsv" | "$output/session-placement/граф" "$placement.fuma" > "$output/session-placement/values"
+cut -f2 "$placement.tsv" | cmp - "$output/session-placement/values"
+for bad in '[134217727,1,134217729]' '[134217728,0,134217729]' '[134217728,35,134217769]' '[134217728,1,68719476737]' '[134217728,1]'; do
+    if printf '%s\n' "$bad" | "$output/session-placement/граф" "$placement.fuma" > /dev/null 2>&1; then exit 1; fi
+    if "$output/modules/debug/FUMStructuringOperatorMemoryProbe" исполнить --определение "$placement.fuma" --вход текст <<< "$bad" > /dev/null 2>&1; then exit 1; fi
+done
 fetch_graph="$output/fetch-selector/граф"
 # 4294967296 обозначает отсутствие исторической версии, ноль является допустимой CRC.
 printf '%s\n' '[17,17,17]' '[17,18,17]' '[17,18,19]' '[17,18,4294967296]' \

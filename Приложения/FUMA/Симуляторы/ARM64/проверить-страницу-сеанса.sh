@@ -44,7 +44,7 @@ publish_decision() (
     local actual
     actual=$(shasum -a 256 < "$4") || exit 1
     [[ ${actual%% *} == "$5" ]] || exit 1
-    make_disk "$3" "$disk.base" || exit 1
+    make_disk "$3" "$disk.base" "$decision_va" || exit 1
     # Вход в секторе 8. Второй каталог и банк изначально пусты.
     /usr/bin/perl -MCompress::Raw::Zlib=crc32 -e '
         read(STDIN,my $d,49*512)==49*512 or die;
@@ -59,9 +59,9 @@ publish_decision() (
         substr($c,0,12)=pack("V3",2,32,$crc);
         substr($d,1024,512)=$c.pack("V",crc32($c));
         open my $out,">:raw",$ARGV[1] or die;
-        print $out $d,$p,"FUMPGC01",pack("Q< V2",0x123456789000,2,$crc),"\0"x488;
+        print $out $d,$p,"FUMPGC01",pack("Q< V2",hex($ARGV[2]),2,$crc),"\0"x488;
         close $out or die;
-    ' "$page" "$disk.expected" < "$disk.base" > "$disk" || exit 1
+    ' "$page" "$disk.expected" "$decision_va" < "$disk.base" > "$disk" || exit 1
     local phase trial
     # Секторы 0–57 принадлежат сеансу. Архив начинается с восьмой страницы (нумерация с нуля).
     local target start=8 boot_pages=0 prior_pages=0 bytes
@@ -216,6 +216,23 @@ check_session_switch() {
     local old=$1 fresh=$2 images=$3 dir="$1.switch" pid_a pid_b rc_a=0 rc_b=0
     local winner expected entry answer choice alternative="$scratch/запись-34-3-4.raw.cold"
     mkdir "$dir"
+    # В опыте за диапазоном журнала зарезервирована ещё одна страница.
+    local slot=$4 limit=$5 placement_input decision_index decision_va
+    [[ $slot == 1 || $slot == 2 ]] || return 1
+    placement_input=$(/usr/bin/perl -MCompress::Raw::Zlib=crc32 -e '
+        seek(STDIN,512*$ARGV[0],0) or die;
+        read(STDIN,my $c,512)==512 or die;
+        crc32(substr($c,0,508))==unpack("V",substr($c,508)) or die;
+        my ($base,$pages)=unpack("Q<V",substr($c,24,12));
+        $base%4096==0 or die;
+        print "[",$base/4096,",$pages,$ARGV[1]]";
+    ' "$slot" "$limit" < "$old") || return 1
+    local placement="$root/fuma/packages/обратная-связь/разместить-решение-сеанса"
+    while IFS=$'\t' read -r entry answer; do
+        check_graph "$placement.fuma" "$entry" "$answer" "" >/dev/null || return 1
+    done < "$placement.tsv"
+    decision_index=$(check_graph "$placement.fuma" "$placement_input" 268435488 "") || return 1
+    printf -v decision_va '%x' "$((decision_index*4096))"
     local selector_block="$dir/selector.block" selector_pin
     if [[ -n $selected ]]; then
         pack_session_selector "$root" "$selector_block" || return 1
@@ -288,6 +305,7 @@ check_session_switch() {
             source "$root/Приложения/FUMA/Симуляторы/ARM64/исполнить-решение-сеанса.sh.inc" || exit 1
             vz="$images/vz"
             work="$dir"
+            [[ $(od -An -tu8 -j1048 -N8 "$dir/decision.disk" | tr -d ' ') == 1099511758848 ]] || { echo "Адрес решения не следует за журналом" >&2; exit 1; }
             cp "$dir/decision.disk" "$dir/decision.cold" || exit 1
             "$vz" --проверить-arm64 "$images/vz-paging-fumos-session.Image" "$dir/decision.cold" --запись |
                 cmp <(printf "FUMA:VZ:PSCI:OFF\n") - || exit 1
@@ -464,7 +482,7 @@ check_torn_catalog() {
                 "$2/vz" --проверить-arm64 "$2/vz-paging-fumos-session.Image" "$fresh" --запись |
                     cmp <(printf 'FUMA:VZ:PSCI:OFF\n') -
                 cmp "$fresh" "$new.cold"
-                if [[ $cut == 511 ]]; then check_session_switch "$trial" "$fresh" "$2"; fi
+                if [[ $cut == 511 ]]; then check_session_switch "$trial" "$fresh" "$2" "$(cat "$trial.root")" 268435489; fi
                 cmp "$trial" "$trial.expected"
             fi
         fi
