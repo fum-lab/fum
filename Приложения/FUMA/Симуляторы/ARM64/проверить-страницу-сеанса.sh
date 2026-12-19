@@ -371,6 +371,27 @@ check_session_switch() {
                     if replay_archived_session "$dir/bootstrap" "$receipt" "$dir/bad-boot.disk"; then exit 1; fi
                     dd if="$dir/decision.cold" bs=4096 skip=8 count=1 2>/dev/null | cmp - "$dir/placement.page" || exit 1
                     cp "$dir/decision.cold" "$dir/bad-placement.disk" || exit 1
+                    # Сверяем холодное чтение с исходным банком. Гость проверяет CRC без подсказки хоста.
+                    local view="$dir/bank.view" i sector crc_offset
+                    session_bank_view "$dir/decision.cold" "$plan" "$view" || exit 1
+                    cp "$view" "$view.expected" || exit 1
+                    dd if="$old" of="$view.expected" bs=512 skip=8 seek=8 count=16 conv=notrunc 2>/dev/null || exit 1
+                    cp "$view" "$view.read" || exit 1
+                    "$vz" --проверить-arm64 "$images/vz-paging-fumos-session.Image" "$view.read" --запись |
+                        cmp <(printf 'FUMA:VZ:PSCI:OFF\n') - || exit 1
+                    cmp "$view.read" "$view.expected" || exit 1
+                    for ((i=0;i<journal_pages;i++)); do
+                        sector=$((i==0 ? 40 : i==1 ? 24 : 58+8*(i-2)))
+                        crc_offset=$((512+(i==0 ? 8 : i==1 ? 16 : 28+4*i)))
+                        cp "$view" "$view.bad" || exit 1
+                        /usr/bin/perl -e '
+                            open my $f,"+<:raw",$ARGV[0] or die;
+                            seek($f,$ARGV[1],0) && read($f,my $b,1)==1 or die;
+                            seek($f,$ARGV[1],0) && print $f chr(ord($b)^1) or die;
+                            close $f or die;
+                        ' "$view.bad" "$((sector*512))" || exit 1
+                        scratch="$dir" check_crc_rejection "$view.bad" "$crc_offset" "$sector" || exit 1
+                    done
                     local page_no
                     for page_no in 9 $((8+journal_pages)); do
                         dd if=/dev/zero of="$dir/bad-placement.disk" bs=4096 seek="$page_no" count=1 conv=notrunc 2>/dev/null || exit 1

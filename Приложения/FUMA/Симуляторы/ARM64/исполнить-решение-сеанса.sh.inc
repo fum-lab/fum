@@ -307,6 +307,30 @@ archive_session_boot() (
     printf 'FUMBOOT1 %s %s %s\n' "$2" "$3" "$4" > "$1/profile" || exit 1
     placement_receipt "$1/profile" "$5" "$6" "$7"
 )
+# Представление упакованного журнала для существующего драйвера первого банка.
+session_bank_view() (
+    set -o pipefail
+    /usr/bin/perl -e '
+        seek(STDIN,63*512,0) && read(STDIN,my $c,512)==512 or die;
+        my $n=unpack("V",substr($c,32));
+        my @plan=$ARGV[0] =~ /\A\[([0-9]{1,3}),([0-9]{1,3}),([0-9]{1,3}),([0-9]{1,3})\]\z/;
+        @plan==4 && $n>=2 && $n<=34 && $plan[3]==8*($n-2) or exit 1;
+        my $header=pack("V13",0,3,0,0,0,0,2,2,0,0,1,0,7);
+        my $receipt="FUMPGC01".substr($c,24,8).pack("V",2).substr($c,8,4);
+        my $d="\0"x((58+2*$plan[3])*512);
+        substr($d,0,length($header))=$header;
+        substr($d,512,512)=$c;
+        substr($d,48*512,24)=$receipt;
+        seek(STDIN,9*4096,0) or die;
+        for my $i (0..2) {
+            my $size=$i==2 ? 512*$plan[3] : 4096;
+            read(STDIN,my $p,$size)==$size or die;
+            substr($d,512*$plan[$i],$size)=$p;
+        }
+        print $d or die;
+        close STDOUT or die;
+    ' "$2" < "$1" > "$3"
+)
 # В исходном первом банке две начальные страницы размещены отдельно.
 session_journal_pages() (
     /usr/bin/perl -MCompress::Raw::Zlib=crc32 -e '
