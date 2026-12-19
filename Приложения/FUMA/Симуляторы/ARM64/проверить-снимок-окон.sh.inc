@@ -58,5 +58,26 @@
 [] [[1,[0,5,2,4]],[3,[1]]]
 CASES
     [[ $slot == 8 && $launches == 10 ]]
-    echo 'Apple VM: десять холодных запусков с пропуском при полном журнале, шесть записей, пропуск, ноль, отказ и вытеснение в снимках окон'
+    # Седьмая запись требует нового места. В ответе меняется только статус.
+    sector '{"sample":[2,1]}' | dd of="$disk" bs=512 conv=notrunc 2>/dev/null
+    cp "$disk" "$expected"
+    printf '\001' | dd of="$expected" bs=1 seek=4 conv=notrunc 2>/dev/null
+    "$output/vz" --проверить-arm64 "$output/снимок-окон.Image" "$disk" --запись |
+        cmp <(printf 'FUMA:VZ:PSCI:OFF\n') -
+    cmp "$expected" "$disk"
+    # Хост переносит последний снимок и повторяет сохранённое событие.
+    next="$output/window-next.raw"
+    dd if="$disk" of="$next" bs=512 count=1 2>/dev/null
+    printf '\000' | dd of="$next" bs=1 seek=4 conv=notrunc 2>/dev/null
+    dd if="$disk" of="$next" bs=512 skip=7 count=1 seek=1 conv=notrunc 2>/dev/null
+    truncate -s 4096 "$next"
+    cp "$next" "$output/next-expected.raw"
+    sector '{"windows":[[2,[1]],[1,[0,5,2,4]]]}' |
+        dd of="$output/next-expected.raw" bs=512 seek=2 conv=notrunc 2>/dev/null
+    "$output/vz" --проверить-arm64 "$output/снимок-окон.Image" "$next" --запись |
+        cmp <(printf 'FUMA:VZ:PSCI:OFF\n') -
+    cmp "$output/next-expected.raw" "$next"
+    cmp "$expected" "$disk"
+    echo 'Apple VM: двенадцать холодных запусков, заполнение журнала окон и повтор события на новом диске'
+
 )

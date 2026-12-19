@@ -66,7 +66,13 @@
     cbnz x1, .Lfailure
 #ifdef FUMA_VZ_OPTIONAL_SNAPSHOT
     cmp x21, #8
-    b.hs .Lfailure
+    b.lo .LencodeSnapshot
+    // Ответ VirtIO в почтовом ящике. Событие остаётся доступным хосту.
+    mov x21, #0
+    mov w9, #1
+    str w9, [x20, #4]
+    b .LflushReplySector
+.LencodeSnapshot:
 #endif
 #else
     add x0, x20, #8
@@ -135,6 +141,7 @@
     add x1, x1, :lo12:eval_buffer
     mov w2, w23
     bl memcpy
+.LflushReplySector:
     // Передачу сектора VirtIO выполняем после очистки его строк кэша до PoC.
     mrs x0, CTR_EL0
     ubfx x0, x0, #16, #4
