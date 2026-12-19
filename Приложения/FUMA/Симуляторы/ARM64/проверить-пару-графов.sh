@@ -156,10 +156,25 @@ if [[ -n ${7:-} && -f $5/выбор-сеанса.Image ]]; then
     dd if=/dev/zero of="$work/session" bs=512 count=64 2>/dev/null
     printf FUMTEST1 | dd of="$work/session" conv=notrunc 2>/dev/null
     dd if="$work/block" of="$work/session" bs=512 seek=59 conv=notrunc 2>/dev/null
+    mkdir "$work/requests"
+    for item in input expected query; do printf keep > "$work/requests/$item"; done
     while read -r input answer; do
         [[ ${#input} == 7 ]] || continue
-        result=$(sector_answer "$work/session" "$input" "$work" "${pin%% *}")
+        result=$(sector_answer "$work/session" "$input" "$work/requests" "${pin%% *}")
         [[ $result == "$answer" ]] || exit 1
     done < "$7/выбрать-интерпретатор-сеанса.tsv"
+    for item in input expected query; do cmp "$work/requests/$item" <(printf keep); done
+    [[ -z $(find "$work/requests" -mindepth 1 -type d -print) ]] || exit 1
+    (
+        run() {
+            printf "\001\0\0\0\0\0\0\0%s" 1 | dd of="$1" bs=512 seek=61 conv=notrunc 2>/dev/null || return 1
+            printf x | dd of="$1" bs=1 seek=1 conv=notrunc 2>/dev/null
+        }
+        if sector_answer "$work/session" "[1,1,0]" "$work/requests" "${pin%% *}"; then exit 1; fi
+        failed=("$work"/requests/request.????????)
+        [[ ${#failed[@]} == 1 && -s ${failed[0]}/query && -s ${failed[0]}/expected ]] || exit 1
+        dd if="${failed[0]}/query" bs=512 skip=61 count=1 2>/dev/null | cmp - <(dd if="${failed[0]}/expected" bs=512 skip=61 count=1 2>/dev/null)
+        if cmp -s "${failed[0]}/query" "${failed[0]}/expected"; then exit 1; fi
+    )
     [[ $(grep -c '^real ' "$work/select.time") == 9 ]]
 fi

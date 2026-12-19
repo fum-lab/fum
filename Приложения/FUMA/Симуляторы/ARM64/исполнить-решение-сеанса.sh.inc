@@ -210,15 +210,18 @@ sector_block() (
     printf FUMSEL02 >> "$2"
 )
 sector_answer() (
-    local disk="$3/query" expected="$3/expected" size answer digest
+    local tmp disk expected size answer digest
+    tmp=$(mktemp -d "$3/request.XXXXXXXX") || exit 1
+    disk="$tmp/query"
+    expected="$tmp/expected"
     cp "$1" "$disk" || exit 1
     # Для VirtIO дополняем только рабочую копию повреждённого хвоста.
     size=$(stat -f %z "$disk") || exit 1
     truncate -s "$(((size+511)/512*512))" "$disk" || exit 1
-    dd if="$disk" of="$3/input" bs=512 skip=59 count=2 2>/dev/null || exit 1
-    digest=$(shasum -a 256 < "$3/input") || exit 1
+    dd if="$disk" of="$tmp/input" bs=512 skip=59 count=2 2>/dev/null || exit 1
+    digest=$(shasum -a 256 < "$tmp/input") || exit 1
     [[ ${digest%% *} == "$4" && ${#2} == 7 ]] || exit 1
-    size=$(od -An -tu4 -N4 "$3/input") || exit 1
+    size=$(od -An -tu4 -N4 "$tmp/input") || exit 1
     (( size > 0 && size <= 1001 )) || exit 1
     printf '%s' "$2" | dd of="$disk" bs=1 seek=$((59*512+8+size)) conv=notrunc 2>/dev/null || exit 1
     cp "$disk" "$expected" || exit 1
@@ -227,5 +230,8 @@ sector_answer() (
     [[ $answer == [012] ]] || exit 1
     printf '\001\0\0\0\0\0\0\0%s' "$answer" | dd of="$expected" bs=512 seek=61 conv=notrunc 2>/dev/null || exit 1
     cmp -s "$disk" "$expected" || exit 1
+    # При любом отказе до совпадения сохраняем материалы для разбора.
+    rm -- "$tmp/input" "$disk" "$expected" || exit 1
+    rmdir "$tmp" || exit 1
     printf '%s' "$answer"
 )
