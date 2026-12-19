@@ -99,7 +99,7 @@ publish_decision() (
         boot_decision "$trial.cold" || exit 1
         cmp "$trial.cold" "$trial.previous" || exit 1
         dd if="$trial.cold" of="$trial.restored" bs=512 skip=8 count=8 2>/dev/null || exit 1
-        replay_session_disk "$trial.cold" "$7" || exit 1
+        replay_session_disk "$trial.cold" "$7" "$5" || exit 1
         cp "$trial.cold" "$trial.retry" || exit 1
         dd if="$disk" of="$trial.retry" bs=1 skip=32 seek=32 count=8 conv=notrunc 2>/dev/null || exit 1
         dd if="$page" of="$trial.retry" bs=512 seek=8 conv=notrunc 2>/dev/null || exit 1
@@ -253,7 +253,7 @@ check_session_switch() {
                 dd of="$dir/decision.expected" bs=512 seek=8 conv=notrunc 2>/dev/null || exit 1
             cmp "$dir/decision.expected" "$dir/decision.cold" || exit 1
             unset image
-            replay_session_disk "$dir/decision.cold" "${trusted%% *}" || exit 1
+            replay_session_disk "$dir/decision.cold" "${old_hash%% *}" "${trusted%% *}" || exit 1
             if [[ $trusted != "$old_hash" ]]; then
                 if replay_session_disk "$dir/decision.cold" "${old_hash%% *}"; then exit 1; fi
             fi

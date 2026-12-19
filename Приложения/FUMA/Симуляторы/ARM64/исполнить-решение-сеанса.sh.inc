@@ -111,24 +111,35 @@ seal_session() (
             dd if=/dev/zero bs=888 count=1 2>/dev/null
     } > "$4" || exit 1
 )
-replay_page() (
-    local key hash page
-    page=$(mktemp "$work/page.XXXXXXXX") || exit 1
-    cp "$1" "$page" || exit 1
+session_page_key() (
+    local page=$1 key hash
     [[ $(wc -c < "$page") -eq 4096 ]] || exit 1
     key=$(dd if="$page" bs=1 skip=3144 count=64 2>/dev/null) || exit 1
     [[ $key =~ ^[0-9a-f]{64}$ ]] || exit 1
     hash=$({ head -c 3072 "$page" && printf '%s' "$key"; } | shasum -a 256) || exit 1
     { printf 'FUMHIS01%s%s' "${hash%% *}" "$key" && dd if=/dev/zero bs=888 count=1 2>/dev/null; } |
         cmp -s - <(tail -c 1024 "$page") || exit 1
+    printf "%s" "$key"
+)
+replay_page() (
+    local key hash page
+    page=$(mktemp "$work/page.XXXXXXXX") || exit 1
+    cp "$1" "$page" || exit 1
+    key=$(session_page_key "$page") || exit 1
     hash=$(shasum -a 256 < "$page") || exit 1
     replay_session "$page" "${hash%% *} $key" "$2"
 )
 # Отдельный формат опыта с двумя поколениями и одним или двумя интерпретаторами.
 replay_session_disk() (
-    local key=$2 extracted actual
-    [[ $key =~ ^[0-9a-f]{64}$ ]] || exit 1
+    local key extracted actual allowed matched=0
     extracted=$(mktemp -d "$work/extracted.XXXXXXXX") || exit 1
+    dd if="$1" of="$extracted/page" bs=512 skip=8 count=8 2>/dev/null || exit 1
+    key=$(session_page_key "$extracted/page") || exit 1
+    for allowed in "${@:2}"; do
+        [[ $allowed =~ ^[0-9a-f]{64}$ ]] || exit 1
+        if [[ $allowed == "$key" ]]; then matched=1; fi
+    done
+    (( matched )) || exit 1
     local boundary total
     total=$(stat -f %z "$1") || exit 1
     boundary=$(/usr/bin/perl -e 'seek(STDIN,58*512,0) or die; read(STDIN,my $h,16)==16 or die;
@@ -143,6 +154,5 @@ replay_session_disk() (
     fi
     actual=$(shasum -a 256 < "$extracted/$key.Image") || exit 1
     [[ ${actual%% *} == "$key" ]] || exit 1
-    dd if="$1" of="$extracted/page" bs=512 skip=8 count=8 2>/dev/null || exit 1
     replay_page "$extracted/page" "$extracted"
 )
