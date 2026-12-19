@@ -2903,6 +2903,21 @@ for expected in начало обрыв-начало обрыв-диск дис�
                         cmp "$output/partial.raw" "$output/expected-recovery.raw"
                     done
                     echo "Программа восстановлена с сохранением первых $n байт"
+                    # Полная программа уже записана, намерения второго поколения ещё нет.
+                    if [[ $n == 360 || $n == 360:360 ]]; then
+                        trial="$output/resume-$bank.raw"
+                        cp "$output/occupied.raw" "$trial"
+                        for sector in 18 19 112; do
+                            dd if="$output/expected-recovery.raw" of="$trial" bs=512 skip="$sector" seek="$sector" count=1 conv=notrunc 2>/dev/null
+                        done
+                        if cmp -s "$trial" "$output/expected-recovery.raw"; then exit 1; fi
+                        for pass in 1 2; do
+                            "$output/vz" --проверить-arm64 "$output/отказ-диск.Image" "$trial" --запись > "$output/resume-$bank.out"
+                            printf 'FUMA:VZ:PSCI:OFF\n' | cmp - "$output/resume-$bank.out"
+                            cmp "$output/expected-recovery.raw" "$trial"
+                        done
+                        echo "Восстановлен выбор из сектора $bank до намерения, повтор не изменил диск"
+                    fi
                 done
                 # Только три незавершённые записи дают подтверждение исчерпания.
                 reserve_disk="$output/reserve.raw"
