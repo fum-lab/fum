@@ -19,6 +19,7 @@ if [[ -n $scratch ]]; then
     current="$scratch/основание/продолжить-журнал.json"
     compile_graph "$here/запросы-страницы.fuma"
     compile_graph "$here/окно-запросов.fuma"
+    compile_graph "$here/удержание-кадра.fuma"
     compile_graph "$here/чтение-общей-страницы.fuma"
     compile_graph "$here/бюджет-окон.fuma"
     for graph in "$here/доступность-адреса.json" "$here/проверить-причину.json" "$here/найти-операцию.json" "$here/исход-публикации.json" "$here/самовложение.json" "$here/делегировать.json" "$here/принять-событие.json" "$develop" "$here/../текстовый-буфер/границы-правки.json" "$current" "$here/активация.json" "$order" "$navigation"; do
@@ -197,6 +198,12 @@ shared_page() {
         answer=$(step "$program" <<< "$entry")
         [[ $answer == "$expected" ]] || return 1
     done < "$here/чтение-общей-страницы.tsv"
+    local hold="$here/удержание-кадра.fuma" live pending next last first other
+    while IFS=$'\t' read -r entry expected; do
+        answer=$(step "$hold" <<< "$entry")
+        [[ $answer == "$expected" ]] || return 1
+    done < "$here/удержание-кадра.tsv"
+    live='[17,8,0,[1],0,[[[1,1],0],[[1,2],0]]]'
     pool='[[1],0,7,[2,0,0,2]]'
     for i in 1 2; do
         grant=$(delegate "$pool" "[[1],$((i-1)),1,[1,0,0,1]]")
@@ -204,6 +211,8 @@ shared_page() {
         [[ $pool == "[[1],$i,7,[$((2-i)),0,0,$((2-i))]]" ]] || return 1
         answer=$(step "$program" <<< "[[[1],17,1,$i],$grant,[[1,$i],17,1]]")
         [[ $answer == '[17,1,0]' ]] || return 1
+        live=$(step "$hold" <<< "[$live,[17,8,$((i-1)),1,[1,$i],0,$answer]]")
+        [[ $live != '[]' ]] || return 1
         answer=$(step "$program" <<< "[[[1],17,1,$i],$grant,[[1,$i],17,2]]")
         [[ $answer == '[]' ]] || return 1
         answer=$(step "$program" <<< "[[[1],17,1,$((3-i))],$grant,[[1,$i],17,1]]")
@@ -211,6 +220,21 @@ shared_page() {
     done
     grant=$(delegate "$pool" '[[1],2,1,[1,0,0,1]]')
     [[ $grant == "[$pool,null]" ]] || return 1
+    [[ $live == '[17,8,2,[1],0,[[[1,1],1],[[1,2],2]]]' ]] || return 1
+    pending=$(step "$hold" <<< "[$live,[17,8,2,2,[1],0,[]]]")
+    [[ $pending == '[17,8,3,[1],1,[[[1,1],1],[[1,2],2]]]' ]] || return 1
+    for first in 1 2; do
+        other=$((3-first))
+        next=$(step "$hold" <<< "[$pending,[17,8,3,3,[1,$first],$first,[]]]")
+        [[ $next == "[17,8,4,[1],1,[[[1,1],$((first-1))],[[1,2],$((2*(2-first)))]]]" ]] || return 1
+        answer=$(step "$hold" <<< "[$next,[17,8,4,3,[1,$first],$first,[]]]")
+        [[ $answer == '[]' ]] || return 1
+        answer=$(step "$hold" <<< "[$next,[17,8,4,1,[1,$first],0,[17,1,0]]]")
+        [[ $answer == '[]' ]] || return 1
+        last=$(step "$hold" <<< "[$next,[17,8,4,3,[1,$other],$other,[]]]")
+        [[ $last == '[17,8,5,[1],2,[[[1,1],0],[[1,2],0]]]' ]] || return 1
+    done
+    echo 'FUMA: кадр удержан до последнего подтверждения в обоих порядках'
     echo 'FUMA: два читателя одной страницы, запись и чужая выдача отклонены'
 }
 shared_page
