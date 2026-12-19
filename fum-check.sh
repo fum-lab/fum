@@ -1,5 +1,6 @@
 #!/bin/bash
 set -euo pipefail
+trap 'echo "FUM-REPORT.md — report deployment first, then link a draft PR for changes" >&2' EXIT
 umask 077
 export GIT_OPTIONAL_LOCKS=0 GIT_NO_LAZY_FETCH=1 GIT_NO_REPLACE_OBJECTS=1
 root=$(git -C "$PWD" rev-parse --show-toplevel)
@@ -45,7 +46,12 @@ for name in блок-управления-процессом назначени�
   git -C "$root" show "$oid:$dir/Sources/ПланировщикПроцессов/$name.swift" > "core$n.swift"
 done
 git -C "$root" show "$oid:$dir/приёмка-переноса.swift" > probe.swift
-flags=(-D FUM_TRANSFER)
+flags=(-swift-version 6)
+if [[ $(uname -s) == Darwin ]]; then
+  git -C "$root" show "$oid:$dir/Sources/ПланировщикПроцессов/хранилище-снимка.swift" > core-storage.swift
+else
+  flags+=(-D FUM_TRANSFER)
+fi
 if [[ $(uname -s) != Darwin || ${FUM_EXTERNAL_SHA256:-0} == 1 ]]; then
   FUM_SHA256SUM=$(type -P sha256sum) || { echo "sha256sum required" >&2; exit 2; }
   if command -v cygpath >/dev/null; then FUM_SHA256SUM=$(cygpath -aw "$FUM_SHA256SUM"); fi
@@ -53,11 +59,11 @@ if [[ $(uname -s) != Darwin || ${FUM_EXTERNAL_SHA256:-0} == 1 ]]; then
   flags+=(-D FUM_EXTERNAL_SHA256)
 fi
 compile_probe() {
-  swiftc "$@" -swift-version 6 -strict-concurrency=complete -warnings-as-errors -package-name FUM -parse-as-library ./*.swift
+  swiftc "$@" -strict-concurrency=complete -warnings-as-errors -package-name FUM -parse-as-library ./*.swift
 }
 compile_probe "${flags[@]}" -o probe.exe
 if [[ $(uname -s) == Darwin && ${FUM_EXTERNAL_SHA256:-0} == 1 ]]; then
-  compile_probe -D FUM_TRANSFER -o native.exe
+  compile_probe -swift-version 6 -o native.exe
 fi
 export GIT_CONFIG_GLOBAL="$PWD/empty.config" GIT_CONFIG_NOSYSTEM=1
 : > "$GIT_CONFIG_GLOBAL"
@@ -142,6 +148,38 @@ if [[ -x ../native.exe ]]; then
   echo "FUM CROSSCHECK sha256sum=CryptoKit"
 fi
 test -z "$(git -C "$PWD" status --porcelain)"
+if [[ $(uname -s) == Darwin ]]; then
+  mkdir ../disk
+  cp calls.jsonl ../disk/переходы.jsonl
+  (
+    cd -P ../disk
+    test -f ../core-storage.swift || { echo FUM_DISK_UNAVAILABLE; exit 1; }
+    ../probe.exe disk-start "$PWD"
+    ../probe.exe disk-write "$PWD" first > first.log &
+    first=$!
+    ../probe.exe disk-write "$PWD" second > second.log &
+    second=$!
+    a=0; b=0
+    wait "$first" || a=$?
+    wait "$second" || b=$?
+    case "$a:$b" in
+      0:3) winner=first; loser=second ;;
+      3:0) winner=second; loser=first ;;
+      *) exit 1 ;;
+    esac
+    grep -Exq 'BUSY|STALE' "$loser.log"
+    test "$(wc -l < переходы.jsonl)" -eq 10
+    head -n 9 переходы.jsonl | cmp - ../verified/calls.jsonl
+    cp переходы.jsonl before
+    code=0
+    ../probe.exe disk-write "$PWD" "$loser" > retry.log || code=$?
+    test "$code" = 3
+    grep -Fxq STALE retry.log
+    ../probe.exe disk-read "$PWD" "$winner"
+    cmp before переходы.jsonl
+    echo "FUM DISK PASS writers=2 committed=1 generation=10 stale=rejected"
+  )
+fi
 if [[ $route == executor ]]; then
   test "$(git -C "$root" rev-parse HEAD)" = "$oid"
   test "$(git -C "$root" symbolic-ref --short HEAD)" = "$branch"

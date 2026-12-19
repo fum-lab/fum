@@ -55,6 +55,37 @@ struct Перенос {
         }
         let файл = URL(fileURLWithPath: "state.json")
         guard args.count >= 2 else { throw Отказ.невернаяКоманда }
+#if !FUM_TRANSFER
+        if args[1].hasPrefix("disk-") {
+            guard args.count >= 3 else { throw Отказ.невернаяКоманда }
+            let путь = args[2]
+            switch args[1] {
+            case "disk-start":
+                try JSONEncoder().encode(начало).write(to: URL(fileURLWithPath: "начало.json"), options: .withoutOverwriting)
+                let данные = try Data(contentsOf: URL(fileURLWithPath: "../verified/state.json"))
+                let снимок = try JSONDecoder().decode(Планировщик.self, from: данные)
+                guard снимок.поколение == 9, try ИсторияДиспетчера.выполнить(путь) == снимок
+                else { throw Отказ.некорректныйСнимок }
+            case "disk-write" where args.count == 4:
+                do {
+                    _ = try ИсторияДиспетчера.выполнить(путь, запрос: (.сохранитьКонтекст("demo", args[3]), 9))
+                } catch Отказ.занято {
+                    print("BUSY")
+                    exit(3)
+                } catch Отказ.устаревшееПоколение {
+                    print("STALE")
+                    exit(3)
+                }
+            case "disk-read" where args.count == 4:
+                let данные = try Data(contentsOf: URL(fileURLWithPath: "../verified/state.json"))
+                let снимок = try JSONDecoder().decode(Планировщик.self, from: данные)
+                let итог = try снимок.применить(.сохранитьКонтекст("demo", args[3]), поколение: 9)
+                guard try ИсторияДиспетчера.выполнить(путь) == итог else { throw Отказ.некорректныйСнимок }
+            default: throw Отказ.невернаяКоманда
+            }
+            return
+        }
+#endif
         if args[1] == "start" {
             try шаг(.создать(блок("demo", false), []))
             try шаг(.диспетчеризовать)
