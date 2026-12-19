@@ -3500,6 +3500,7 @@ check_catalog_table() {
         answer="$output/$name-$mask.answer"
         printf '%d' "$mask" > "$input"
         case "$name" in
+            receiptGrant) expected=$((mask == 2 || mask == 3 || mask == 4)) ;;
             pageLink) expected=$((mask != 0 && (mask & (mask-1)) == 0)) ;;
             uniqueBranch) expected=$((mask < 2 ? mask : 2)) ;;
             branchPage) expected=$((mask == 7)) ;;
@@ -3518,6 +3519,7 @@ check_catalog_table() {
     printf '\n' >> "$table"
     cmp "$table" "$source_dir/$3.S.inc"
 }
+check_catalog_table receiptGrant принять-расширение-журнала расширение-журнала
 check_catalog_table pageLink принять-ссылку-страницы ссылка-страницы
 check_catalog_table parentLink принять-предшественника предшественник
 check_catalog_table writerRoot допустить-запись-корня допуск-корня
@@ -3713,7 +3715,7 @@ check_fetch_cases fetchSlot выбрать-место-в-странице <<'CAS
 [1024,512,512] 0
 CASES
 # Сначала все записи подряд, затем тела графов.
-for name in receiptSlot pageLink parentLink writerRoot branchPage uniqueBranch slotPair slotBank slotRepair frameCapacity nativePage fetchResult fetchBinding fetchSlot fetchSector recipeRoot; do
+for name in receiptSlot receiptGrant pageLink parentLink writerRoot branchPage uniqueBranch slotPair slotBank slotRepair frameCapacity nativePage fetchResult fetchBinding fetchSlot fetchSector recipeRoot; do
     printf '.L%sGraph: .incbin "%s"\n' "$name" "$output/$name.raw" >> "$records"
 done
 printf '.LsnapshotRootGraph: .incbin "%s"\n' "$root_program" >> "$records"

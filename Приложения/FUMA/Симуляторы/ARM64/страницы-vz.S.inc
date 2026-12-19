@@ -236,13 +236,18 @@
     cmp w11, w12
     b.ne .LsessionBadAddress
     ldr w12, [x21, #4]
-    tbz w12, #4, 1f
-    cmp w17, w10
-    b.ne .LsessionBadAddress
-1:  // Для старого формата допускается также обновлённый размер.
-    sub w12, w17, w10
-    cmp w12, #1
-    b.hi .LsessionBadAddress
+    // Биты входа FUMA — цепочка, исходная ёмкость, ёмкость после выдачи.
+    ubfx w12, w12, #4, #1
+    sub w13, w17, w10
+    cmp w13, #0
+    cset w11, eq
+    orr w12, w12, w11, lsl #1
+    cmp w13, #1
+    cset w11, eq
+    orr w12, w12, w11, lsl #2
+    adr x13, .LsessionReceiptDecision
+    ldrb w12, [x13, w12, uxtw]
+    cbz w12, .LsessionBadAddress
     add w17, w10, #1
     adr x10, .LsessionAnchorCRC
     str w0, [x10]
@@ -426,6 +431,11 @@
 .LsessionReadPublication:
     mov w23, #16
     b .LsessionScanSector
+.LsessionReceiptDecision:
+#include "расширение-журнала.S.inc"
+.if (. - .LsessionReceiptDecision) != 8
+.error "Нужны восемь сочетаний признаков квитанции"
+.endif
 .LsessionParentTable:
 #include "предшественник.S.inc"
 .if (. - .LsessionParentTable) != 8
