@@ -25,7 +25,12 @@
     cbz x0, .LstateSlotReady
     add x21, x21, #1
     cmp x21, #8
+#ifdef FUMA_VZ_OPTIONAL_SNAPSHOT
+    // При полном журнале x6 уже указывает на последний снимок.
+    b.hs .LevaluateLastSnapshot
+#else
     b.hs .Lfailure
+#endif
     add x6, x6, #512
     b .LfindStateSlot
 .LstateSlotReady:
@@ -37,6 +42,7 @@
     cmp x0, x1
     b.lo .LverifyFreeTail
     sub x6, x6, #512
+.LevaluateLastSnapshot:
     adrp x0, .LstateProgram
     add x0, x0, :lo12:.LstateProgram
     mov x1, #(.LstateProgramEnd - .LstateProgram)
@@ -58,6 +64,10 @@
     b.eq .Lstop
 #endif
     cbnz x1, .Lfailure
+#ifdef FUMA_VZ_OPTIONAL_SNAPSHOT
+    cmp x21, #8
+    b.hs .Lfailure
+#endif
 #else
     add x0, x20, #8
     mov x1, x21
