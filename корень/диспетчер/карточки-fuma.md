@@ -76,6 +76,7 @@
 | vyibiratj-yazyik-glavnogo-menyu-redaktora-fuma | Выбирать язык главного меню редактора FUMA | [vyibiratj-yazyik-glavnogo-menyu-redaktora-fuma](../../корень/диспетчер/vyibiratj-yazyik-glavnogo-menyu-redaktora-fuma.json) |
 | soglasovatj-yazyik-dialogov-redaktora-fuma-s-glavnyim-menyu | Согласовать язык диалогов редактора FUMA с главным меню | [soglasovatj-yazyik-dialogov-redaktora-fuma-s-glavnyim-menyu](../../корень/диспетчер/soglasovatj-yazyik-dialogov-redaktora-fuma-s-glavnyim-menyu.json) |
 | proveryatj-menyu-redaktora-na-otchyotakh-polnogo-zapuska-fuma | Проверять меню редактора на отчётах полного запуска FUMA | [proveryatj-menyu-redaktora-na-otchyotakh-polnogo-zapuska-fuma](../../корень/диспетчер/proveryatj-menyu-redaktora-na-otchyotakh-polnogo-zapuska-fuma.json) |
+| proveritj-menyu-i-ustanovku-redaktora-fuma-na-mac-github | Проверить меню и установку редактора FUMA на Mac GitHub | [proveritj-menyu-i-ustanovku-redaktora-fuma-na-mac-github](../../корень/диспетчер/proveritj-menyu-i-ustanovku-redaktora-fuma-na-mac-github.json) |
 | rasprostranitj-fuma-po-vsemu-miru | распространить FUMA по всему миру | [rasprostranitj-fuma-po-vsemu-miru](../../корень/диспетчер/rasprostranitj-fuma-po-vsemu-miru.json) |
 | zasjhititj-celj-fuma-ot-rannego-zakryitiya | защитить цель FUMA от раннего закрытия | [zasjhititj-celj-fuma-ot-rannego-zakryitiya](../../корень/диспетчер/zasjhititj-celj-fuma-ot-rannego-zakryitiya.json) |
 | proveritj-ustanovku-fuma-v-chistoj-srede | проверить установку FUMA в чистой среде | [proveritj-ustanovku-fuma-v-chistoj-srede](../../корень/диспетчер/proveritj-ustanovku-fuma-v-chistoj-srede.json) |
@@ -98,6 +99,6 @@
 У двух прежних карточек сохранены исходные номера и пути. См. [сверку охвата](sveritj-ohvat-fuma.json) и [сверку идентификаторов](sveritj-id-vyzovov-api.json).
 
 <!-- FUM-MD-RECENCY:BEGIN -->
-<!-- last-content-edit: 2026-12-20 20:30:53 MSK -->
-<!-- content-sha256: sha256:fd0d08f5b103af20b8f8f82b3070da39f4c6381b33617837422771585985d422 -->
+<!-- last-content-edit: 2026-12-20 20:33:50 MSK -->
+<!-- content-sha256: sha256:a4ea14ed675491ebb44484238e68a14f668f0b32193ec15d9d246d62372a0124 -->
 <!-- FUM-MD-RECENCY:END -->

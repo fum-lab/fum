@@ -148,6 +148,8 @@ FUMA_RV64_OUTPUT="$out" bash fuma/packages/три-исполнителя/RISC-V/
 
 ### Run the FUMA self-repair example
 
+[Custom inputs and menu tests](https://github.com/fum-lab/fuma/actions/runs/50657419187/job/156319638751) passed on macOS 27.0.1 arm64 at `e1a8fe76a58f1453b9dd3df6d558767c7c30ce01`. The same job verified both report formats, English and Russian menu actions without activating the app, recovery from a snapshot and editor installation.
+
 [Verified on a GitHub-hosted Mac](https://github.com/fum-lab/fuma/actions/runs/50652519786/job/156297067763) at `b90e4ff7ef9ba6d4ffa346c7289ae682c463c09e` on macOS 27.0.1 arm64. The run checked both launchers, regression detection, restart from a snapshot and editor installation without opening a window.
 
 From a trusted checkout on macOS with Swift 6 and jq, run this command in the repository root.
@@ -1212,6 +1214,6 @@ FUMA_PROBE="$probe" bash Приложения/FUMA/Симуляторы/ARM64/п
 - Каждое производное представление связано с источником и способом получения. По этим связям можно проверить происхождение вывода.
 
 <!-- FUM-MD-RECENCY:BEGIN -->
-<!-- last-content-edit: 2026-12-20 20:31:58 MSK -->
-<!-- content-sha256: sha256:127b2eee403db282cbd570880058ed0b9e2d6c3e926aa769956daa1330dc372d -->
+<!-- last-content-edit: 2026-12-20 21:21:52 MSK -->
+<!-- content-sha256: sha256:24ee9eead2df369b96b2b03c63749d42b6cd4aada6bf023511425c15791b2689 -->
 <!-- FUM-MD-RECENCY:END -->
