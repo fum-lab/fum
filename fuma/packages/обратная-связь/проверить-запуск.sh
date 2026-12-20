@@ -9,6 +9,30 @@ jq -e '."шаги"[0]."аргументы"."граф"."результат"[1] ==
 # Отдельный Bash исполняет настоящий стенд в новом каталоге.
 package="$here/../../../Прототипы/память-структурирующих-операторов"
 probe="$(swift build --package-path "$package" --show-bin-path)/FUMStructuringOperatorMemoryProbe"
+# Проверяем обе формы внешнего условия на настоящих отчётах.
+for form in прямое обратное вложенное; do
+    source_path="$run/$form.json"
+    jq --arg form "$form" '."шаги"[0]."аргументы"."граф"."результат" |= (
+        ["переменная","адрес"] as $a |
+        ["если", (if $form == "прямое" then ["равно",$a,37] else ["равно",37,$a] end), -2,
+            (if $form == "вложенное" then ["если",["равно",733,$a],-2,.] else . end)])' "$result" > "$source_path"
+    rejected="$run/отказ-$form"
+    rc=0
+    bash "$here/проверить.sh" "$probe" --исправить-журнал "$rejected" "$source_path" || rc=$?
+    [[ $rc == 2 && ! -e "$rejected/итог.json" ]] || exit 1
+    jq -e '."ошибки" | length == 3 and all(.[]; ."вход"."адрес" == 37 and ."факт" == -2)' "$rejected/отказ.json" >/dev/null
+    fixed="$run/повтор-$form"
+    rc=0
+    bash "$here/проверить.sh" "$probe" --исправить-отказ "$fixed" "$source_path" "$rejected/отказ.json" 2> "$fixed.err" || rc=$?
+    if [[ $form == вложенное ]]; then
+        [[ $rc == 2 && ! -e "$fixed/итог.json" ]] || exit 1
+        jq -e '."вход"."адрес" == 733 and ."ожидание" == 733 and ."факт" == -2' "$fixed.err" >/dev/null
+    else
+        [[ $rc == 0 ]] || { cat "$fixed.err" >&2; exit 1; }
+        cmp "$result" "$fixed/итог.json"
+    fi
+    echo "FUMA: $form условие проверено"
+done
 for phase in before after; do
     interrupted="$run/обрыв $phase"
     rc=0
