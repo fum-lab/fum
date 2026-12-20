@@ -1,5 +1,7 @@
 # FUM — среда разработки с памятью в Git
 
+[Install the FUMA editor on macOS · English](Приложения/FUMA/macOS/README.md#install-the-fuma-editor-on-macos)
+
 Когда разработчик или ИИ-агент возвращается к задаче через неделю, одного diff часто мало. Почему выбрали этот вариант? На каких данных он сработал? С какого шага продолжить?
 
 **[FUM](Глоссарий/FUM.md) связывает задачу, обсуждение, код и способ проверки в истории Git.** Следующий исполнитель может повторить опыт, сравнить свой вариант с предыдущим и сохранить результат для следующего шага. Сам проект служит первым примером применения этой среды.
@@ -25,7 +27,15 @@
 
 ## Установить редактор FUMA на Mac
 
-На Mac с Apple Silicon подготовьте Xcode со Swift 6 и SDK macOS, Node.js, `jq` и LLVM. Из корня доверенного клона выполните
+На Mac с Apple Silicon подготовьте Xcode со Swift 6 и SDK macOS, Node.js, `jq` и LLVM. Для первой установки получите исходники в новую папку и перейдите в неё.
+
+```bash
+git clone --depth 1 --branch fum-lab/fuma https://github.com/fum-lab/fuma.git FUMA-source
+cd FUMA-source
+git rev-parse HEAD
+```
+
+Сверьте полученную ревизию с выбранным коммитом в репозитории. Из корня доверенного клона выполните
 
 ```bash
 bash Приложения/FUMA/macOS/script/установить-редактор.sh "$HOME/FUMA-local"
@@ -217,6 +227,6 @@ FUMA развивает собственный рантайм для голог�
 
 
 <!-- FUM-MD-RECENCY:BEGIN -->
-<!-- last-content-edit: 2026-12-20 14:09:56 MSK -->
-<!-- content-sha256: sha256:c596c613c15a3f3c715c62b4b65edd5b8ce67f234133b955ad2dae47b92e3f4e -->
+<!-- last-content-edit: 2026-12-20 14:13:32 MSK -->
+<!-- content-sha256: sha256:9d1e1e6f41e37ed504d36bc29a361cf9343d534010f2c5d5e6f9279940413f94 -->
 <!-- FUM-MD-RECENCY:END -->

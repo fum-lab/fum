@@ -9,6 +9,8 @@
 | sveritj-id-vyzovov-api | сверить ID вызовов API | sveritj-id-vyizovov-api |
 | proveritj-polnotu-otbora-zhurnala | проверить полноту отбора журнала | [proveritj-polnotu-otbora-zhurnala](../../корень/диспетчер/proveritj-polnotu-otbora-zhurnala.json) |
 | proveritj-dopusk-sleduyusjhego-cikla | проверить допуск следующего цикла | [proveritj-dopusk-sleduyusjhego-cikla](../../корень/диспетчер/proveritj-dopusk-sleduyusjhego-cikla.json) |
+| svyazatj-otbor-fuma-s-proverennoj-programmoj | связать отбор FUMA с проверенной программой | [svyazatj-otbor-fuma-s-proverennoj-programmoj](../../корень/диспетчер/svyazatj-otbor-fuma-s-proverennoj-programmoj.json) |
+| stroitj-variantyi-ispravleniya-zhurnala-na-fuma | строить варианты исправления журнала на FUMA | [stroitj-variantyi-ispravleniya-zhurnala-na-fuma](../../корень/диспетчер/stroitj-variantyi-ispravleniya-zhurnala-na-fuma.json) |
 | rasprostranitj-fuma-po-vsemu-miru | распространить FUMA по всему миру | [rasprostranitj-fuma-po-vsemu-miru](../../корень/диспетчер/rasprostranitj-fuma-po-vsemu-miru.json) |
 | zasjhititj-celj-fuma-ot-rannego-zakryitiya | защитить цель FUMA от раннего закрытия | [zasjhititj-celj-fuma-ot-rannego-zakryitiya](../../корень/диспетчер/zasjhititj-celj-fuma-ot-rannego-zakryitiya.json) |
 | proveritj-ustanovku-fuma-v-chistoj-srede | проверить установку FUMA в чистой среде | [proveritj-ustanovku-fuma-v-chistoj-srede](../../корень/диспетчер/proveritj-ustanovku-fuma-v-chistoj-srede.json) |
@@ -24,11 +26,13 @@
 | proveritj-okonnyij-vvod-ustanovlennoj-fuma | проверить оконный ввод установленной FUMA | [proveritj-okonnyij-vvod-ustanovlennoj-fuma](../../корень/диспетчер/proveritj-okonnyij-vvod-ustanovlennoj-fuma.json) |
 | sveryatj-sovmestimostj-fuma-s-mac-poluchatelya | сверять совместимость FUMA с Mac получателя | [sveryatj-sovmestimostj-fuma-s-mac-poluchatelya](../../корень/диспетчер/sveryatj-sovmestimostj-fuma-s-mac-poluchatelya.json) |
 | ustanovitj-fuma-iz-iskhodnikov-odnoj-komandoj | установить FUMA из исходников одной командой | [ustanovitj-fuma-iz-iskhodnikov-odnoj-komandoj](../../корень/диспетчер/ustanovitj-fuma-iz-iskhodnikov-odnoj-komandoj.json) |
+| proveritj-ustanovku-fuma-iz-svezhego-klona | проверить установку FUMA из свежего клона | [proveritj-ustanovku-fuma-iz-svezhego-klona](../../корень/диспетчер/proveritj-ustanovku-fuma-iz-svezhego-klona.json) |
+| prinyatj-sokhraneniye-lf-v-fuma | принять сохранение LF в FUMA | [prinyatj-sokhraneniye-lf-v-fuma](../../корень/диспетчер/prinyatj-sokhraneniye-lf-v-fuma.json) |
 <!-- карточки -->
 
 У двух прежних карточек сохранены исходные номера и пути. См. [сверку охвата](sveritj-ohvat-fuma.json) и [сверку идентификаторов](sveritj-id-vyzovov-api.json).
 
 <!-- FUM-MD-RECENCY:BEGIN -->
-<!-- last-content-edit: 2026-12-20 14:08:57 MSK -->
-<!-- content-sha256: sha256:7ccd7a53d364b8053a4e396aa66b6893bf4d476ba5914d74014595572418fc68 -->
+<!-- last-content-edit: 2026-12-20 14:31:35 MSK -->
+<!-- content-sha256: sha256:87f157fd3967cc0dd5dd95da33bd1e3b73b68df992d2033da2362d89338a2f6b -->
 <!-- FUM-MD-RECENCY:END -->
