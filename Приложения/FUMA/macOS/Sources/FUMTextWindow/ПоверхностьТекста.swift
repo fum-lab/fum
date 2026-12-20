@@ -159,12 +159,16 @@ final class ПоверхностьТекста: NSObject, NSApplicationDelegate,
         if сеанс.изолированнаяПроверкаMCP {
             окно.orderFrontRegardless()
         }
-        окно.makeKeyAndOrderFront(nil)
-        начатьНаблюдениеДоступа()
-        фокусРедактора()
-        ожидаетсяПолныйЭкранПриЗапуске = сеанс.открытьНаВесьЭкран
-        NSApp.activate()
-        открытьНаВесьЭкранПриАктивации()
+        if сеанс.безАктивации {
+            окно.orderFrontRegardless()
+        } else {
+            окно.makeKeyAndOrderFront(nil)
+            начатьНаблюдениеДоступа()
+            фокусРедактора()
+            ожидаетсяПолныйЭкранПриЗапуске = сеанс.открытьНаВесьЭкран
+            NSApp.activate()
+            открытьНаВесьЭкранПриАктивации()
+        }
         Task { сеанс.загрузитьШрифтДоски() }
         Task { await сеанс.служебныйРежим() }
         Task { await сеанс.обслужитьЛокальныйРезерв() }
@@ -304,6 +308,7 @@ final class ПоверхностьТекста: NSObject, NSApplicationDelegate,
     }
 
     func applicationDidBecomeActive(_ уведомление: Notification) {
+        if сеанс.безАктивации { сеанс.активаций += 1 }
         открытьНаВесьЭкранПриАктивации()
     }
 
@@ -367,6 +372,7 @@ final class ПоверхностьТекста: NSObject, NSApplicationDelegate,
     }
 
     func windowDidBecomeKey(_ уведомление: Notification) {
+        if сеанс.безАктивации { сеанс.активаций += 1 }
         guard уведомление.object as? NSWindow === окно else { return }
         guard !сеанс.синтетическийВвод else { return }
         клавиатура.подключить { [weak self] код, фаза, модификаторы, ожидание, времяИсточника in
