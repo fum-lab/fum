@@ -33,4 +33,7 @@ installed=$("${recipient[@]}" "$archive" "$revision" "$digest" "$destination")
 codesign --verify --deep --strict "$installed"
 diff -qr "$work/FUMA.app" "$installed"
 [[ $(cat "$installed/Contents/Resources/Ревизия-Git.txt") == "$revision" ]]
+bash "$checks/проверить-первый-запуск.sh" "$installed"
+diff -qr "$work/FUMA.app" "$installed"
+printf 'FUMA FIRST RUN PASS %s\n' "$revision"
 printf 'FUMA INSTALL PASS %s macOS %s %s\n' "$revision" "$(sw_vers -productVersion)" "$(uname -m)"

@@ -31,6 +31,6 @@ jobs:
             brew install llvm
           fi
           echo "FUMA_LLVM_BIN=$(brew --prefix llvm)/bin" >> "$GITHUB_ENV"
-      - name: Проверить получение редактора без запуска
+      - name: Проверить установку и запуск редактора без окна
         shell: bash
         run: bash Приложения/FUMA/macOS/проверки/проверить-установку-редактора.sh "$GITHUB_SHA"

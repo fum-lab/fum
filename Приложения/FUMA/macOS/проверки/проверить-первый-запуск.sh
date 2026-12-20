@@ -9,15 +9,17 @@ trap 'rm -rf -- "$work"' EXIT
 mkdir "$work/home" "$work/history"
 cd -P "$work"
 work=$PWD
+editor=(/usr/bin/env -i HOME="$work/home" PATH=/usr/bin:/bin:/usr/sbin:/sbin
+    DEVELOPER_DIR="$work/no-xcode" "$binary")
 run_editor() {
-    env -i HOME="$work/home" PATH=/usr/bin:/bin:/usr/sbin:/sbin "$binary" \
+    "${editor[@]}" \
         --проверить-запись-страниц-без-окна "$resources" "$work/history"
 }
 run_editor > result.json
 jq -e '."версия-текста" > 0 and ."версия-листа" > ."версия-текста" and
        ."кадр-холста" > 0 and ."страниц-версии-текста" == 1' result.json >/dev/null
 ditto history before
-env -i HOME="$work/home" PATH=/usr/bin:/bin:/usr/sbin:/sbin "$binary" \
+"${editor[@]}" \
     --состояние-истории "$work/history" > restored.json
 jq -e -s 'length == 2 and .[0]."версия-листа" == .[1]."версия" and
     (.[1] | ."графем" == 4 and ."начало" == 4 and ."конец" == 4 and
@@ -25,7 +27,7 @@ jq -e -s 'length == 2 and .[0]."версия-листа" == .[1]."версия" 
 diff -qr before history
 code=0
 run_editor > second.json 2> second.err || code=$?
-[[ $code == 2 && ! -s second.json ]]
+[[ $code == 2 && ! -s second.json ]] || exit 1
 grep -Fq проверкаВводаТребуетПустогоСеанса second.err
 diff -qr before history
 cat result.json
