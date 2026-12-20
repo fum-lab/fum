@@ -20,6 +20,8 @@ enum ЯзыкСравнения {
     }
 }
 
+struct ОшибкаВходаЖурнала: Error {}
+
 struct СравнениеЖурнала: Codable {
     struct Вход: Codable {
         let состояние: Int64

@@ -56,9 +56,24 @@ struct ПроверитьМенюСравнения {
         var файлы: [URL?] = [nil, URL(fileURLWithPath: аргументы[1]),
                              URL(fileURLWithPath: аргументы[2]), URL(fileURLWithPath: #filePath)]
         var отчёты: [NSAlert] = []
+        var попытка = 0
         let просмотр = ПросмотрСравнения(язык: язык, выбрать: { ответ in ответ(файлы.removeFirst()) },
-                                        показать: { отчёты.append($0) }, пример: {
-            try СравнениеЖурнала.прочитать(URL(fileURLWithPath: аргументы[1]))
+                                        показать: { отчёты.append($0) }, запросить: { лист, ответ in
+            попытка += 1
+            let поля = (лист.accessoryView as! NSStackView).arrangedSubviews.compactMap { $0 as? NSTextField }.filter { $0.isEditable }
+            precondition(поля.map(\.stringValue) == ["-3", "19"])
+            precondition(лист.buttons.last?.title == (ru ? "Отмена" : "Cancel"))
+            поля[0].stringValue = попытка == 2 ? "-2" : "-17"
+            поля[1].stringValue = "41"
+            ответ(попытка != 1)
+        }, пример: { параметры in
+            #if FUMA_MENU_GRAPHS
+            return try ПримерЖурнала.выполнить(URL(fileURLWithPath: "fuma/packages/обратная-связь"), параметры)
+            #else
+            if параметры == ["-2", "41"] { throw ОшибкаВходаЖурнала() }
+            precondition(параметры == ["-17", "41"])
+            return try СравнениеЖурнала.прочитать(URL(fileURLWithPath: аргументы[2]))
+            #endif
         })
         let команды = КомандыРедактора(история: #selector(NSWindow.orderOut(_:)),
                                        снимок: #selector(NSWindow.orderFront(_:)),
@@ -94,7 +109,12 @@ struct ПроверитьМенюСравнения {
             precondition(!окно.isVisible && !приложение.isActive)
         }
         меню.performActionForItem(at: 2)
-        precondition(отчёты.count == 4 && отчёты[3].informativeText.contains(ru ? "Интерпретатор" : "Interpreter"))
+        precondition(отчёты.count == 3)
+        меню.performActionForItem(at: 2)
+        precondition(отчёты.count == 4 && отчёты[3].alertStyle == .warning)
+        меню.performActionForItem(at: 2)
+        precondition(отчёты.count == 5 && отчёты[4].informativeText.contains(ru ? "Интерпретатор" : "Interpreter"))
+        precondition(отчёты[4].informativeText.contains("-17") && отчёты[4].informativeText.contains("41"))
         precondition(текст.string == "Сохранить ввод" && текст.selectedRange() == выбор && !приложение.isActive)
         precondition(отчёты[0].alertStyle == .informational && отчёты[0].informativeText.contains(ru ? "Ожидание: -2" : "Expected: -2"))
         precondition(отчёты[1].informativeText.contains(ru ? "До исправления: -17" : "Before repair: -17"))

@@ -7,19 +7,23 @@ final class ПросмотрСравнения: NSObject {
     private let выбрать: (@escaping Ответ) -> Void
     private let показать: (NSAlert) -> Void
 
-    private let пример: () throws -> СравнениеЖурнала
+    typealias Запрос = (NSAlert, @escaping @MainActor (Bool) -> Void) -> Void
+    private let запросить: Запрос
+    private let пример: ([String]) throws -> СравнениеЖурнала
     private let язык: ЯзыкСравнения
     var панели: ПанелиРедактора { ПанелиРедактора(язык: язык) }
 
     init(язык: ЯзыкСравнения, выбрать: @escaping (@escaping Ответ) -> Void, показать: @escaping (NSAlert) -> Void,
-         пример: @escaping () throws -> СравнениеЖурнала) {
+         запросить: @escaping Запрос,
+         пример: @escaping ([String]) throws -> СравнениеЖурнала) {
+        self.запросить = запросить
         self.пример = пример
         self.язык = язык
         self.выбрать = выбрать
         self.показать = показать
     }
 
-    convenience init(окно: NSWindow, пример: @escaping () throws -> СравнениеЖурнала) {
+    convenience init(окно: NSWindow, пример: @escaping ([String]) throws -> СравнениеЖурнала) {
         let язык = ЯзыкСравнения(Locale.preferredLanguages)
         self.init(язык: язык, выбрать: { [weak окно] ответ in
             guard let окно else { return }
@@ -30,6 +34,9 @@ final class ПросмотрСравнения: NSObject {
         }, показать: { [weak окно] отчёт in
             guard let окно else { return }
             отчёт.beginSheetModal(for: окно)
+        }, запросить: { [weak окно] лист, ответ in
+            guard let окно else { return }
+            лист.beginSheetModal(for: окно) { ответ($0 == .alertFirstButtonReturn) }
         }, пример: пример)
     }
 
@@ -42,15 +49,47 @@ final class ПросмотрСравнения: NSObject {
 
     @objc private func запуститьПример() {
         let ru = язык == .русский
+        let лист = NSAlert()
+        лист.messageText = ru ? "Самоисправление журнала" : "Journal Self-Repair"
+        лист.informativeText = ru ? "Введите целое состояние ниже −2 и неотрицательный целый адрес." : "Enter an integer state below −2 and a nonnegative integer address."
+        let состояние = NSTextField(string: "-3")
+        let адрес = NSTextField(string: "19")
+        let поля = NSStackView()
+        поля.orientation = .vertical
+        поля.alignment = .leading
+        for (поле, имя) in [(состояние, ru ? "Состояние" : "State"), (адрес, ru ? "Адрес" : "Address")] {
+            поля.addArrangedSubview(NSTextField(labelWithString: имя))
+            поля.addArrangedSubview(поле)
+            поле.widthAnchor.constraint(equalToConstant: 260).isActive = true
+            поле.setAccessibilityLabel(имя)
+        }
+        поля.setFrameSize(поля.fittingSize)
+        лист.accessoryView = поля
+        лист.addButton(withTitle: ru ? "Запустить" : "Run")
+        лист.addButton(withTitle: ru ? "Отмена" : "Cancel").keyEquivalent = "\u{1b}"
+        лист.window.initialFirstResponder = состояние
+        состояние.nextKeyView = адрес
+        запросить(лист) { [weak self] запуск in
+            guard запуск else { return }
+            self?.выполнитьПример([состояние.stringValue, адрес.stringValue])
+        }
+    }
+
+    private func выполнитьПример(_ параметры: [String]) {
+        let ru = язык == .русский
         let показ = NSAlert()
         do {
-            let результат = try пример()
+            let результат = try пример(параметры)
             показ.messageText = ru ? "Самоисправление журнала" : "Journal Self-Repair"
             let пояснение = ru
                 ? "Интерпретатор FUMA добавил проверку для состояний ниже −2 и проверил четыре других входа."
                 : "The FUMA Interpreter added a guard for states below −2 and checked four other inputs."
             показ.informativeText = результат.текст(на: язык) + "\n\n" + пояснение
             показ.alertStyle = .informational
+        } catch is ОшибкаВходаЖурнала {
+            показ.messageText = ru ? "Проверьте вход" : "Check Input"
+            показ.informativeText = ru ? "Укажите целые числа, например -17 и 41. Состояние должно быть ниже −2, адрес от 0." : "Use integers such as -17 and 41. State must be below −2 and address at least 0."
+            показ.alertStyle = .warning
         } catch {
             показ.messageText = ru ? "Не удалось выполнить пример" : "Cannot Run Example"
             показ.informativeText = ru ? "Проверьте комплект ресурсов FUMA." : "Check the FUMA app resources."
