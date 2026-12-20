@@ -1234,6 +1234,34 @@ final class СеансОкнаТекста: ObservableObject {
     }
 
     static func проверитьКомандыБезОкна(_ аргументы: [String], сЗаписьюСтраниц: Bool = false) throws -> [String: Int] {
+        if !сЗаписьюСтраниц, аргументы.count == 4, ["--unicode-undo", "--unicode-redo"].contains(аргументы[3]) {
+            guard аргументы.prefix(3).allSatisfy({ $0.hasPrefix("/") }) else { throw ОтказИстории.неверныйВход }
+            let отмена = аргументы[3] == "--unicode-undo"
+            let источник = URL(filePath: аргументы[1], directoryHint: .isDirectory)
+            let цель = URL(filePath: аргументы[2], directoryHint: .isDirectory)
+            let история = try ХранилищеВерсийFUMA<СнимокТекстовогоРедактораFUMA>(архивРедактора: источник)
+            let до = отмена ? "aйёa" : "aйё"
+            let после = отмена ? "aйё" : "aйёa"
+            var отношение = FileManager.URLRelationship.other
+            try FileManager.default.getRelationship(&отношение, ofDirectoryAt: источник.resolvingSymlinksInPath(),
+                                                     toItemAt: цель.resolvingSymlinksInPath())
+            guard отношение == .other, !история.неполныйХвост, история.текущая == (отмена ? 8 : 6),
+                  история.снимок.текст.utf8.elementsEqual(до.utf8),
+                  отмена ? история.отменаДоступна : история.повторДоступен
+            else { throw ОтказИстории.неверныйВход }
+            _ = try РедакторСИсториейFUMA.скопироватьАрхив(из: история, в: цель)
+            let сеанс = try СеансОкнаТекста(аргументы: ["fum-text-window", "--потоковый-ввод-unicode",
+                аргументы[0], "--история", аргументы[2]])
+            // Нажатие и отпускание записаны отдельно. Между ними буква уже введена.
+            for (номер, текст) in [(7, "aйёa"), (отмена ? 6 : 8, после)] {
+                guard try сеанс.переходИстории(отмена ? .отменить : .повторить) == (отмена ? .отменено : .повторено),
+                      сеанс.ссылкаНаВерсию?.номер == номер,
+                      сеанс.текстДляДоступности.utf8.elementsEqual(текст.utf8)
+                else { throw ОтказИстории.неверныйВход }
+            }
+            guard let версия = сеанс.ссылкаНаВерсию else { throw ОтказИстории.неверныйВход }
+            return ["версия-текста": версия.номер]
+        }
         if !сЗаписьюСтраниц, аргументы.count == 3, аргументы.last == "--unicode" {
             let корень = аргументы[0], путь = аргументы[1]
             guard корень.hasPrefix("/"), путь.hasPrefix("/"),

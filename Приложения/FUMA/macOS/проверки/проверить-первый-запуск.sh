@@ -50,4 +50,25 @@ printf 'aйе\314\210a' | "${reader[@]}" > mismatch.json 2> mismatch.err || code
 [[ $code == 2 && ! -s mismatch.json ]] || exit 1
 grep -Fq несовпадениеТекста mismatch.err
 diff -qr saved unicode
+mkdir undo redo wrong occupied
+printf keep > occupied/marker
+cycle=("${editor[@]}" --проверить-команды-без-окна "$resources")
+code=0
+"${cycle[@]}" "$work/unicode" "$work/wrong" --unicode-redo > wrong.json 2> wrong.err || code=$?
+[[ $code == 2 && ! -s wrong.json && -z $(ls -A wrong) ]] || exit 1
+code=0
+"${cycle[@]}" "$work/unicode" "$work/occupied" --unicode-undo > occupied.json 2> occupied.err || code=$?
+[[ $code == 2 && ! -s occupied.json && $(ls -A occupied) == marker && $(cat occupied/marker) == keep ]] || exit 1
+"${cycle[@]}" "$work/unicode" "$work/undo" --unicode-undo > undo.json
+printf 'aйё' | "${editor[@]}" --состояние-истории "$work/undo" --сверить-текст-stdin > short.json
+jq -es 'length == 2 and .[0]."версия-текста" == .[1]."версия" and
+    (.[1] | ."графем" == 3 and ."начало" == 3 and ."конец" == 3 and
+     ."естьПовтор" == true and ."неполныйХвост" == false)' undo.json short.json >/dev/null
+ditto undo saved-undo
+"${cycle[@]}" "$work/undo" "$work/redo" --unicode-redo > redo.json
+printf 'aйёa' | "${editor[@]}" --состояние-истории "$work/redo" --сверить-текст-stdin > long.json
+cmp input.json redo.json
+cmp unicode.json long.json
+diff -qr saved unicode
+diff -qr saved-undo undo
 cat result.json
