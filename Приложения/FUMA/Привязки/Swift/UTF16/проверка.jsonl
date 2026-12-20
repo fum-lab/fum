@@ -51,3 +51,19 @@
 {"id":"50","операция":"FUMA.Text.value(String)","аргументы":{"1":"@doc"}}
 {"id":"51","операция":"FUMA.Text.nsRange(String,TextRange)","аргументы":{"1":"@doc","2":"@hit"}}
 {"id":"52","операция":"FUMA.Text.value(String)","аргументы":{"1":"@doc"}}
+{"id":"53","операция":"FUMA.Text.value(String)","аргументы":{"1":"\"👩‍💻ё界\"","сохранить":"accent"}}
+{"id":"54","операция":"FUMA.Text.value(String)","аргументы":{"1":"@accent","сохранить":"original"}}
+{"id":"55","операция":"FUMA.Text.fromNSRange(String,NSRange)","аргументы":{"1":"@accent","2":"[5,2]","сохранить":"long"}}
+{"id":"56","операция":"Swift.String.replaceSubrange(String,Range<String.Index>,String) mutating","аргументы":{"1":"@accent","2":"@long","3":"\"ё\""}}
+{"id":"57","операция":"FUMA.Text.value(String)","аргументы":{"1":"@accent"}}
+{"id":"58","операция":"FUMA.Text.nsRange(String,TextRange)","аргументы":{"1":"@accent","2":"@long"}}
+{"id":"59","операция":"FUMA.Edit.between(String,String)","аргументы":{"1":"@original","2":"@accent","сохранить":"compose"}}
+{"id":"60","операция":"FUMA.Edit.inverse(Edit<String>)","аргументы":{"1":"@compose","сохранить":"decompose"}}
+{"id":"61","операция":"FUMA.Text.fromNSRange(String,NSRange)","аргументы":{"1":"@accent","2":"[5,1]","сохранить":"short"}}
+{"id":"62","операция":"FUMA.Text.nsRange(String,TextRange)","аргументы":{"1":"@accent","2":"@short"}}
+{"id":"63","операция":"FUMA.Edit.apply(String,Edit<String>) mutating","аргументы":{"1":"@accent","2":"@decompose"}}
+{"id":"64","операция":"FUMA.Text.nsRange(String,TextRange)","аргументы":{"1":"@accent","2":"@long"}}
+{"id":"65","операция":"FUMA.Text.nsRange(String,TextRange)","аргументы":{"1":"@accent","2":"@short"}}
+{"id":"66","операция":"FUMA.Edit.apply(String,Edit<String>) mutating","аргументы":{"1":"@accent","2":"@compose"}}
+{"id":"67","операция":"FUMA.Text.nsRange(String,TextRange)","аргументы":{"1":"@accent","2":"@long"}}
+{"id":"68","операция":"FUMA.Text.nsRange(String,TextRange)","аргументы":{"1":"@accent","2":"@short"}}
