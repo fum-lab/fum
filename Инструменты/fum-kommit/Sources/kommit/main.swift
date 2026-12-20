@@ -273,7 +273,7 @@ struct Repozitorij {
         _ = try git("merge-base", "--is-ancestor", снимок.baza, кандидат)
     }
 
-    func ustanovitjAvtorstvo(_ snimok: Snimok) throws -> [String: String] {
+    func данныеКоммиттера() throws -> (String, String) {
         func поле(_ ключ: String) throws -> String {
             let данные = try git("config", "--local", "--no-includes", "--get-all", ключ,
                                   нетСовпаденийДопустимо: true)
@@ -286,6 +286,11 @@ struct Repozitorij {
         }
         let имя = try поле("user.name")
         let почта = try поле("user.email")
+        return (имя, почта)
+    }
+
+    func ustanovitjAvtorstvo(_ snimok: Snimok) throws -> [String: String] {
+        let (имя, почта) = try данныеКоммиттера()
         return ["GIT_AUTHOR_NAME": snimok.основная ? "FUM Codex" : имя,
                 "GIT_AUTHOR_EMAIL": почта, "GIT_COMMITTER_NAME": имя, "GIT_COMMITTER_EMAIL": почта]
     }
@@ -314,6 +319,14 @@ func vypolnitj() throws {
     }
     guard argumentyi.count >= 3, argumentyi[2].hasPrefix("/") else { throw Oshibka.argumentyi }
     let repo = Repozitorij(korenj: argumentyi[2])
+    if argumentyi[1] == "проверить-коммиттера" {
+        guard argumentyi.count == 3,
+              try repo.stroka(repo.git("rev-parse", "--show-toplevel")) == repo.korenj
+        else { throw Oshibka.argumentyi }
+        _ = try repo.данныеКоммиттера()
+        print("FUM COMMITTER PASS")
+        return
+    }
     if argumentyi[1] == "obnovitj-redaktor" {
         guard try repo.stroka(repo.git("rev-parse", "--show-toplevel")) == repo.korenj,
               try repo.назначение().основнаяВетка(repo.stroka(repo.git("symbolic-ref", "HEAD")))
