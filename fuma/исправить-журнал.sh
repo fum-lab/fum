@@ -40,6 +40,7 @@ bash fuma/исправить-журнал.sh --следующий каталог
 При успехе выводит путь к итоговой программе. Исходный файл сохраняется.
 HELP
 }
+example=0
 limit=0
 mode=--исправить-журнал
 case ${1:-} in
@@ -73,7 +74,7 @@ case ${1:-} in
         shift ;;
     -*) usage >&2; exit 2 ;;
     *)
-        if [[ $# == 0 ]]; then set -- "$feedback/продолжить-журнал.json"; fi
+        if [[ $# == 0 ]]; then example=1; set -- "$feedback/продолжить-журнал.json"; fi
         [[ $# == 1 && -f $1 ]] || { usage >&2; exit 2; } ;;
 esac
 inputs=()
@@ -81,6 +82,7 @@ for path in "$@"; do
     [[ $path == /* ]] || path="$PWD/$path"
     inputs+=("$path")
 done
+if [[ $example == 1 ]]; then inputs+=(--пример); fi
 if ! command -v sha256sum >/dev/null && ! command -v shasum >/dev/null; then
     message "Для запуска требуется sha256sum или shasum" "Install sha256sum or shasum."
     exit 1
@@ -120,4 +122,11 @@ while true; do
     exit "$code"
 done
 [[ -f $run/итог.json ]]
+if [[ $example == 1 ]]; then
+    read -r state address original repaired expected < <(
+        jq -r '[."вход"."состояние",."вход"."адрес",."до",."после",."ожидание"] | @tsv' "$run/пример.json")
+    message "Состояние $state, адрес $address. До исправления $original, после $repaired, ожидание $expected." \
+        "State $state, address $address. Before repair $original, after $repaired, expected $expected."
+    message "Интерпретатор FUMA и Swift дали одинаковые ответы." "The FUMA interpreter and Swift agreed on both results."
+fi
 printf '%s\n' "$run/итог.json"

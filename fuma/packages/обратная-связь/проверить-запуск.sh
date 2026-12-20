@@ -134,6 +134,14 @@ rc=0
 output=$(bash "$english" --retry "$source_file" 2>"$run/help.txt") || rc=$?
 [[ $rc == 2 && -z $output ]] || exit 1
 grep -F -- '--retry' "$run/help.txt" >/dev/null
+example=$(bash "$launch" 2>"$run/пример.err")
+example_en=$(bash "$english" 2>"$run/example.err")
+cmp "$result" "$example"
+cmp "$example" "$example_en"
+grep -F 'Состояние -3, адрес 19. До исправления -3, после -2, ожидание -2.' "$run/пример.err"
+grep -F 'State -3, address 19. Before repair -3, after -2, expected -2.' "$run/example.err"
+cmp "${example%/*}/пример.json" "${example_en%/*}/пример.json"
+jq -e '."вход"=={"состояние":-3,"ввод":false,"результат":false,"адрес":19} and ."до" == -3 and ."после" == ."ожидание" and ."ожидание" == -2' "${example%/*}/пример.json" >/dev/null
 echo 'FUMA: English and Russian commands produced identical programs'
 rc=0
 out=$(bash "$launch" --цикл "$run/вложенное.json" 1 2>"$run/цикл.err") || rc=$?

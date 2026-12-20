@@ -67,6 +67,7 @@
 | sokhranyatj-proverki-prinyatoj-versii-v-snimke-uluchsheniya-fuma | Сохранять проверки принятой версии в снимке улучшения FUMA | [sokhranyatj-proverki-prinyatoj-versii-v-snimke-uluchsheniya-fuma](../../корень/диспетчер/sokhranyatj-proverki-prinyatoj-versii-v-snimke-uluchsheniya-fuma.json) |
 | proveritj-polnyij-cikl-samoispravleniya-zhurnala-fuma | Проверить полный цикл самоисправления журнала FUMA | [proveritj-polnyij-cikl-samoispravleniya-zhurnala-fuma](../../корень/диспетчер/proveritj-polnyij-cikl-samoispravleniya-zhurnala-fuma.json) |
 | osvobozhdatj-mesto-posle-proverki-programmyi-zhurnala-fuma | Освобождать место после проверки программы журнала FUMA | [osvobozhdatj-mesto-posle-proverki-programmyi-zhurnala-fuma](../../корень/диспетчер/osvobozhdatj-mesto-posle-proverki-programmyi-zhurnala-fuma.json) |
+| pokazyivatj-rezuljtat-pervogo-ispravleniya-fuma-na-odnom-vkhode | Показывать результат первого исправления FUMA на одном входе | [pokazyivatj-rezuljtat-pervogo-ispravleniya-fuma-na-odnom-vkhode](../../корень/диспетчер/pokazyivatj-rezuljtat-pervogo-ispravleniya-fuma-na-odnom-vkhode.json) |
 | rasprostranitj-fuma-po-vsemu-miru | распространить FUMA по всему миру | [rasprostranitj-fuma-po-vsemu-miru](../../корень/диспетчер/rasprostranitj-fuma-po-vsemu-miru.json) |
 | zasjhititj-celj-fuma-ot-rannego-zakryitiya | защитить цель FUMA от раннего закрытия | [zasjhititj-celj-fuma-ot-rannego-zakryitiya](../../корень/диспетчер/zasjhititj-celj-fuma-ot-rannego-zakryitiya.json) |
 | proveritj-ustanovku-fuma-v-chistoj-srede | проверить установку FUMA в чистой среде | [proveritj-ustanovku-fuma-v-chistoj-srede](../../корень/диспетчер/proveritj-ustanovku-fuma-v-chistoj-srede.json) |
@@ -89,6 +90,6 @@
 У двух прежних карточек сохранены исходные номера и пути. См. [сверку охвата](sveritj-ohvat-fuma.json) и [сверку идентификаторов](sveritj-id-vyzovov-api.json).
 
 <!-- FUM-MD-RECENCY:BEGIN -->
-<!-- last-content-edit: 2026-12-20 19:41:11 MSK -->
-<!-- content-sha256: sha256:208adfac636bac9bb2f4ef1c2fc65e7b0bc8672f9858f99fe1156288d2c76bca -->
+<!-- last-content-edit: 2026-12-20 19:44:35 MSK -->
+<!-- content-sha256: sha256:15cc768fd7c2bdcf5e0a32ee2fc497cb7fe97d35609d2764c9134a2ae3fe141f -->
 <!-- FUM-MD-RECENCY:END -->

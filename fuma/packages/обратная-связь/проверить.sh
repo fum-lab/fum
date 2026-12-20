@@ -326,6 +326,15 @@ next_version() {
     repair_file "${2:-$scratch/принято.json}"
 }
 inherited='[]'
+show_example=0
+journal_example() {
+    local row='{"состояние":-3,"ввод":false,"результат":false,"адрес":19}' original repaired
+    original=$(step "$source" <<< "$row")
+    repaired=$(step "$candidate" <<< "$row")
+    jq -ne --argjson row "$row" --argjson a "$original" --argjson b "$repaired" \
+        '{"вход":$row,"до":$a,"после":$b,"ожидание":-2} |
+         select(."до"!=."ожидание" and ."после"==."ожидание")' > "$scratch/пример.json"
+}
 finish_repair() {
     local addresses=$inherited
     while [[ $proposal != '["готово"]' ]]; do
@@ -340,6 +349,7 @@ finish_repair() {
     done
     verify_final
     verify_addresses
+    if [[ $show_example == 1 ]]; then journal_example; fi
     publish_checked
 }
 repair_rejection() {
@@ -437,6 +447,10 @@ if [[ ${2:-} == --исправить-отказ ]]; then
     exit
 fi
 if [[ ${2:-} == --исправить-журнал ]]; then
+    if [[ $# == 5 && $5 == --пример && $4 == "$here/продолжить-журнал.json" ]]; then
+        show_example=1
+        set -- "$1" "$2" "$3" "$4"
+    fi
     [[ $# == 4 && -f $4 && -n $scratch ]] || exit 2
     repair_file "$4"
     exit

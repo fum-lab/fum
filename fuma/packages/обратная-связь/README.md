@@ -154,6 +154,8 @@ From a trusted checkout on macOS with Swift 6 and jq, run this command in the re
 bash fuma/repair-journal.sh
 ```
 
+Look for `State -3, address 19. Before repair -3, after -2, expected -2.` The initial program passes an invalid state through unchanged. The repaired program returns the error code −2. Both the interpreter and compiled Swift run the same input before and after the change. The launcher prints this comparison to stderr and saves the input and results in `пример.json` beside the checked program. This comparison appears only when you run the bundled example without arguments.
+
 The example chooses where to write a journal entry. FUMA adds a missing guard for states below −2. The interpreter and the Swift version must agree on the test inputs. A successful run prints the absolute path of the checked JSON program to stdout. Build messages and the run directory go to stderr. Each run creates a separate directory under `.build` with `mktemp`. The launcher uses `sha256sum` or, if unavailable, `shasum`. The command leaves the input unchanged.
 
 To compare a fresh run with a restart from its first saved improvement, use the following commands in Bash.
@@ -1182,6 +1184,6 @@ FUMA_PROBE="$probe" bash Приложения/FUMA/Симуляторы/ARM64/п
 - Каждое производное представление связано с источником и способом получения. По этим связям можно проверить происхождение вывода.
 
 <!-- FUM-MD-RECENCY:BEGIN -->
-<!-- last-content-edit: 2026-12-20 19:42:27 MSK -->
-<!-- content-sha256: sha256:e554351de535384609272284e9b5175a9c43203b4646e0c14730c1edb8f5bda7 -->
+<!-- last-content-edit: 2026-12-20 19:46:30 MSK -->
+<!-- content-sha256: sha256:5cffcbf77ac5aa02c9b4353972fa4284401645919b4cddb3423bb7a58d6fc467 -->
 <!-- FUM-MD-RECENCY:END -->
