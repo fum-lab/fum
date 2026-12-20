@@ -141,3 +141,12 @@ cmp "$answer" "$result"
 cmp "$origin_dir/отклонено.json" "$checkpoint/отклонено.json"
 cmp "$origin_dir/отказ.json" "$checkpoint/отказ.json"
 echo 'FUMA: продолжение из каталога отказа проверено'
+jq '."шаги"[0]."аргументы"."граф"."результат" |= (
+    ["переменная","адрес"] as $a |
+    ["если",["равно",$a,997],-2,["если",["равно",89,$a],-2,.]])' "$result" > "$run/порядок.json"
+answer=$(bash "$launch" --цикл "$run/порядок.json" 2)
+cmp "$answer" "$result"
+series="${answer%/*}/.."
+jq -e '."ошибки"[0]."вход"."адрес"==997' "$series/run/отказ.json" >/dev/null
+jq -e '."ошибки"[0]."вход"."адрес"==89' "$series/retry-1/отказ.json" >/dev/null
+echo 'FUMA: внешний запрет исправлен до вложенного'

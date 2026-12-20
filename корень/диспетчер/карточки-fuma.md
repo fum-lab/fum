@@ -59,6 +59,7 @@
 | prodolzhatj-samoispravleniye-fuma-po-otkazu-na-najdennom-adrese | Продолжать самоисправление FUMA по отказу на найденном адресе | [prodolzhatj-samoispravleniye-fuma-po-otkazu-na-najdennom-adrese](../../корень/диспетчер/prodolzhatj-samoispravleniye-fuma-po-otkazu-na-najdennom-adrese.json) |
 | vyipolnyatj-neskoljko-ispravlenij-zhurnala-fuma-odnoj-komandoj | Выполнять несколько исправлений журнала FUMA одной командой | [vyipolnyatj-neskoljko-ispravlenij-zhurnala-fuma-odnoj-komandoj](../../корень/диспетчер/vyipolnyatj-neskoljko-ispravlenij-zhurnala-fuma-odnoj-komandoj.json) |
 | prodolzhatj-cikl-ispravlenij-fuma-iz-kataloga-otkaza | Продолжать цикл исправлений FUMA из каталога отказа | [prodolzhatj-cikl-ispravlenij-fuma-iz-kataloga-otkaza](../../корень/диспетчер/prodolzhatj-cikl-ispravlenij-fuma-iz-kataloga-otkaza.json) |
+| sokhranyatj-poryadok-uslovij-programmyi-pri-ispravlenii-adresov-fuma | Сохранять порядок условий программы при исправлении адресов FUMA | [sokhranyatj-poryadok-uslovij-programmyi-pri-ispravlenii-adresov-fuma](../../корень/диспетчер/sokhranyatj-poryadok-uslovij-programmyi-pri-ispravlenii-adresov-fuma.json) |
 | rasprostranitj-fuma-po-vsemu-miru | распространить FUMA по всему миру | [rasprostranitj-fuma-po-vsemu-miru](../../корень/диспетчер/rasprostranitj-fuma-po-vsemu-miru.json) |
 | zasjhititj-celj-fuma-ot-rannego-zakryitiya | защитить цель FUMA от раннего закрытия | [zasjhititj-celj-fuma-ot-rannego-zakryitiya](../../корень/диспетчер/zasjhititj-celj-fuma-ot-rannego-zakryitiya.json) |
 | proveritj-ustanovku-fuma-v-chistoj-srede | проверить установку FUMA в чистой среде | [proveritj-ustanovku-fuma-v-chistoj-srede](../../корень/диспетчер/proveritj-ustanovku-fuma-v-chistoj-srede.json) |
@@ -81,6 +82,6 @@
 У двух прежних карточек сохранены исходные номера и пути. См. [сверку охвата](sveritj-ohvat-fuma.json) и [сверку идентификаторов](sveritj-id-vyzovov-api.json).
 
 <!-- FUM-MD-RECENCY:BEGIN -->
-<!-- last-content-edit: 2026-12-20 19:01:41 MSK -->
-<!-- content-sha256: sha256:4a65a72641801ad443e3bcf9007ce0fe92e8d107c969fe2c15f3e63f4ce5bff5 -->
+<!-- last-content-edit: 2026-12-20 19:04:18 MSK -->
+<!-- content-sha256: sha256:fec60c71cb51f2c6e6af6a3fa4cfdc889c72b6b70e8b01696dcdb6523095ab49 -->
 <!-- FUM-MD-RECENCY:END -->

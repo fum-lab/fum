@@ -218,15 +218,15 @@ verify_final() {
 }
 verify_addresses() {
     local graph="$here/проверить-адрес-из-условия.fuma" conditions condition probes row result expected
-    # Обходим все уровни выражения. Контроль 89 нужен и при отсутствии сравнений.
+    # Граф снимает внешний запрет первым. После удаления дублей вернём порядок обхода.
     local mismatch receipt
     conditions=$(jq -ce --argjson extra "${3:-89}" '[
-        ["равно",["переменная","адрес"],$extra],
-        ["равно",["переменная","адрес"],89],
         (."шаги"[0]."аргументы"."граф"."результат" | .. | arrays |
           select(length==3 and .[0]=="равно" and
             ((.[1]|type)=="number" or (.[2]|type)=="number")))
-        ] | unique' "$candidate")
+        , ["равно",["переменная","адрес"],$extra]
+        , ["равно",["переменная","адрес"],89]
+        ] | to_entries | unique_by(.value) | sort_by(.key) | map(.value)' "$candidate")
     if [[ ${1:-} != повторно ]]; then compile_graph "$graph"; fi
     while IFS= read -r condition; do
         probes=$(step "$graph" <<< "$condition")
