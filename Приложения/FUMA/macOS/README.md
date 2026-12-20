@@ -927,6 +927,34 @@ printf '%s\n' "$destination"
 
 На Apple Silicon сборка из a2526829 с пустым HOME и системным PATH остановилась на отсутствии Node.js. После добавления каталога Homebrew в PATH упаковка из Git прошла без кэша проекта. Проверена локальная подпись ad hoc. Нотаризация, запуск на другой машине и фактическое распространение требуют отдельных проверок.
 
+### Install the FUMA editor on macOS
+
+FUMA is an experimental native text editor. These steps build the editor from source on an Apple Silicon Mac. You need Git, Xcode with Swift 6 and the macOS SDK, Node.js, `jq` and LLVM. If your LLVM tools are outside `/opt/homebrew/opt/llvm/bin`, set `FUMA_LLVM_BIN` to the directory containing `clang`, `llvm-objdump`, `llvm-nm` and `llvm-objcopy`.
+
+Clone the public branch into a new directory and check the commit ID.
+
+```bash
+git clone --depth 1 --branch fum-lab/fuma https://github.com/fum-lab/fuma.git FUMA-source
+cd FUMA-source
+git rev-parse HEAD
+```
+
+Compare the ID with the commit you intend to build. Run the following command only if you trust the checkout and its build scripts.
+
+```bash
+bash Приложения/FUMA/macOS/script/установить-редактор.sh "$HOME/FUMA-local"
+```
+
+Open `FUMA-local/FUMA.app` in your home folder. The installer uses a local ad hoc signature and checks the package against your Mac before installation. It will refuse to replace an existing folder. To keep two versions, choose a new destination for the second build.
+
+To test input and history recovery without opening a window, run this from the same checkout.
+
+```bash
+bash Приложения/FUMA/macOS/проверки/проверить-первый-запуск.sh "$HOME/FUMA-local/FUMA.app"
+```
+
+The test uses temporary history and prints a JSON summary on success. A nonzero exit code indicates failure.
+
 ### Установка из исходников
 
 На Mac с Apple Silicon понадобятся Git, Xcode со Swift 6 и SDK macOS, Node.js, `jq` и LLVM. Если LLVM находится вне `/opt/homebrew/opt/llvm/bin`, укажите в `FUMA_LLVM_BIN` абсолютный путь к каталогу с `clang`, `llvm-objdump`, `llvm-nm` и `llvm-objcopy`.
@@ -948,6 +976,16 @@ bash Приложения/FUMA/macOS/проверки/проверить-уст�
 ```
 
 Тест собирает отдельную копию во временной папке, сверяет ревизию, проверяет ввод и чтение истории без окна, затем удаляет тестовую копию.
+
+### Проверка публичного клона FUMA
+
+Из корня проверенного клона FUMA, совпадающего с опубликованной вершиной `fum-lab/fuma`, выполните
+
+```bash
+bash Приложения/FUMA/macOS/проверки/проверить-установку-из-клона.sh "$(git rev-parse --verify HEAD)"
+```
+
+Стенд сверяет SHA ветки до клонирования и после него. Затем из временного клона глубины 1 запускает проверку установки и первого ввода. До и после теста он проверяет чистоту клона, включая игнорируемые файлы. Системные инструменты и кэши компилятора остаются общими. При успехе последняя строка содержит `FUMA FRESH CLONE PASS` и SHA.
 
 ### Перенос редактора через ZIP
 
@@ -1293,6 +1331,6 @@ bash Приложения/FUMA/Симуляторы/ARM64/проверить-в�
 
 
 <!-- FUM-MD-RECENCY:BEGIN -->
-<!-- last-content-edit: 2026-12-20 14:09:56 MSK -->
-<!-- content-sha256: sha256:23220f455f3014401c5fa95f6545d25d6b4cf641f898579e187cbfb929ab1832 -->
+<!-- last-content-edit: 2026-12-20 14:13:32 MSK -->
+<!-- content-sha256: sha256:a07c7a55ddc54b8fb0a76dd18e72154e44cc7db4807278593bc7c0372b6d127b -->
 <!-- FUM-MD-RECENCY:END -->
