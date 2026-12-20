@@ -1,5 +1,31 @@
 import Foundation
 
+func согласованОтчётWindows(_ текст: String, _ sha: String) -> Bool {
+    guard sha.utf8.count == 40, sha.utf8.allSatisfy({ (48...57).contains($0) || (97...102).contains($0) }),
+          !текст.utf8.contains(0) else { return false }
+    let строки = текст.replacingOccurrences(of: "\r\n", with: "\n").split(separator: "\n")
+    guard let первая = строки.first, строки.last == "FUM EXIT 0" else { return false }
+    let поля = первая.split(separator: " ")
+    guard поля.count == 2, поля[0].hasPrefix("MINGW") || поля[0].hasPrefix("MSYS"),
+          ["aarch64", "arm64", "x86_64", "i686"].contains(String(поля[1])) else { return false }
+    let ожидания = [
+        "FUM route=executor source=\(sha) platform=\(поля[0])",
+        "FUM EXECUTOR unchanged=verified",
+        "FUM CORE PASS source=\(sha) clones=2 generation=9 duplicate=rejected uuid=matched answer=matched replay=9 chain=verified",
+        "FUM OFFICE PASS \(sha)",
+        "FUM EXIT 0"
+    ]
+    var шаг = 0
+    for строка in строки {
+        if строка.hasPrefix("FUM scratch=") { continue }
+        guard строка.hasPrefix("FUM ") || строка.hasPrefix("OFFICE ") else { continue }
+        guard шаг < ожидания.count, строка == ожидания[шаг] else { return false }
+        шаг += 1
+    }
+    return шаг == ожидания.count
+}
+
+
 struct Обращение: Decodable {
     struct PR: Decodable {}
     let number: Int
@@ -74,6 +100,12 @@ enum Приём {
     static func run() throws {
         let args = Array(CommandLine.arguments.dropFirst())
         let data = FileHandle.standardInput.readDataToEndOfFile()
+        if args.first == "--windows-report" {
+            guard args.count == 2, let текст = String(data: data, encoding: .utf8) else { exit(2) }
+            guard согласованОтчётWindows(текст, args[1]) else { print("HOLD"); exit(1) }
+            print("FUM WINDOWS REPORT CONSISTENT", args[1])
+            return
+        }
         let decoder = JSONDecoder()
         if args.count == 2, args[0] == "--comments" {
             guard let номер = Int(args[1]), номер > 0,
