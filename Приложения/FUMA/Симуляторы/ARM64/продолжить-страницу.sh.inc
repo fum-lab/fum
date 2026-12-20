@@ -87,6 +87,28 @@ if ((page_chain_length > 1)); then
         dd if=/dev/zero of="$disk" bs=512 count=8 seek=40 conv=notrunc 2>/dev/null
         dd if=/dev/zero of="$disk" bs=512 count=1 seek=86 conv=notrunc 2>/dev/null
         extension_check "fault-recompute-$middle" 3 8 "$page_chain_length" 0 "$middle"
+        # Убираем также исходный результат из истории, сохраняя адрес записи.
+        /usr/bin/perl -MCompress::Raw::Zlib=crc32 -0777 -i -pe '
+            my $bank=56*512;
+            my $header=82*512;
+            my $result=$bank+4120;
+            substr($_,8*512,4096)="\0"x4096;
+            die "unexpected offset" unless unpack("Q<",substr($_,$result+32,8))==24;
+            substr($_,$result+32,8)="\xff"x8;
+            substr($_,$bank+24,4096)="\0"x4096;
+            my $data=$_;
+            substr($_,$header+16,12)=pack("V3",map {crc32(substr($data,$bank+4096*$_,4096))} 0..2);
+            substr($_,$header+508,4)=pack("V",crc32(substr($_,$header,508)));
+        ' "$disk"
+        /usr/bin/perl -0777 -e '
+            my $page=<>;
+            die "bad reference" unless length($page)==4096;
+            while (<>) { my $pos=index($_,$page); die "page still present at $pos in $ARGV" if $pos>=0 }
+        ' "$temp/auto-verified-page" "$disk" "$output/$page_image.Image"
+        extension_check "fault-recipe-$middle" 3 8 "$page_chain_length" 0 "$middle"
+        # Подмена контрольной суммы A в первом правиле обязана прервать цепочку.
+        /usr/bin/perl -0777 -i -pe 'substr($_,87*512+32,1) ^= "\x01"' "$disk"
+        extension_check corrupt-recipe-parent 3 8 "$page_chain_length" 0
         cp "$temp/chain-cached" "$disk"
     fi
     cp "$disk" "$temp/chain-valid"

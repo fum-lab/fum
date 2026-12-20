@@ -1,3 +1,11 @@
+write_trusted_page_recipe() {
+    jq -er --argjson address "$page_cache_address" '
+        ."рецепты"[] | select(."адресРезультата" == $address) |
+        [."адресРезультата", ."смещение", ."начало", ."вход"] |
+        all(.[]; type == "number" and . == floor and . >= 0) as $valid |
+        if $valid then ".quad " + (map(tostring) | join(", ")) else error("Неверный рецепт") end
+    ' "$page_recipes" > "$trusted_recipe"
+}
 if "$page_cache_timing"; then page_args+=(-DFUMA_PAGE_CACHE_TIMING); fi
 page_image=vz-history-auto
 if "$page_cache_immutable_test"; then
@@ -6,6 +14,15 @@ if "$page_cache_immutable_test"; then
 fi
 if "$page_cache_extend"; then
     page_args+=(-DFUMA_EXTEND_PAGE)
+    if ((page_chain_length>=4)); then
+        trusted_recipe="$temp/chain-recipe.s"
+        write_trusted_page_recipe
+        /usr/bin/perl -MCompress::Raw::Zlib=crc32 -0777 -ne '
+            die "short history" if length($_) < 4120;
+            printf ".word 0x%08x\n.balign 8\n",crc32(substr($_,24,4096))
+        ' "$temp/early" >> "$trusted_recipe"
+        page_args+=("-DFUMA_PAGE_TRUSTED_RECIPE=\"$trusted_recipe\"" -DFUMA_CHAIN_RECIPE)
+    fi
     page_image=vz-history-extend
 fi
 if [[ $page_cache_format == FUMPGC01 ]]; then
@@ -40,12 +57,7 @@ truncate -s $((112 * 512)) "$temp/auto-seed"
 ' -- "$cache_history" "$temp/auto-seed"
 if "$page_cache_provenance"; then
     trusted_recipe="$temp/доверенный-рецепт.s"
-    jq -er --argjson address "$page_cache_address" '
-        ."рецепты"[] | select(."адресРезультата" == $address) |
-        [."адресРезультата", ."смещение", ."начало", ."вход"] |
-        all(.[]; type == "number" and . == floor and . >= 0) as $valid |
-        if $valid then ".quad " + (map(tostring) | join(", ")) else error("Неверный рецепт") end
-    ' "$page_recipes" > "$trusted_recipe"
+    write_trusted_page_recipe
     assemble vz-history-provenance "${page_args[@]}" -DFUMA_VZ_PAGE_PAGING -DFUMA_TEST_LAZY_PAGE \
         "-DFUMA_PAGE_FRAMES=$frames" "$bank_code" -DFUMA_PAGE_HISTORY -DFUMA_PAGE_HISTORY_DISK -DFUMA_PAGE_AUTO \
         "-DFUMA_PAGE_TRUSTED_RECIPE=\"$trusted_recipe\""

@@ -3279,10 +3279,16 @@
     b.cs .Lfailure
     cmp x7, x12
     b.hi .Lfailure
+#ifdef FUMA_CHAIN_RECIPE
+    // Только у цепочки с закреплённым рецептом допускается отсутствие результата.
+    cmn x6, #1
+    b.eq .LpageRecipeInput
+#endif
     adds x7, x6, #page_bytes
     b.cs .Lfailure
     cmp x7, x12
     b.hi .Lfailure
+.LpageRecipeInput:
     ldr x23, [x8, x5]
     cbz x23, .Lfailure
     cmp x23, #15
@@ -3337,6 +3343,17 @@
 #endif
     adr x10, .LpageRecipeParameters
     stp x4, x5, [x10]
+#ifdef FUMA_CHAIN_RECIPE
+    cmn x6, #1
+    b.ne .LpageChainHasReference
+    adr x10, .LpageJournalReference
+    str xzr, [x10]
+    ldr w11, .LpageTrustedRecipe + 32
+    adr x10, .LpageViewChecksum
+    str w11, [x10]
+    b .LpageCacheMiss
+.LpageChainHasReference:
+#endif
 #ifdef FUMA_PAGE_RECIPE_ONLY
     adr x10, .LpageJournalReference
     str xzr, [x10]
