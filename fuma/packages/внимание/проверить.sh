@@ -182,3 +182,19 @@ for winner in 17 18; do
     cases=$((cases+2))
 done
 echo "FUMA: $cases проверок с выделением диапазонов"
+
+compile_stage диапазон
+for bit in 1 2 4 8; do
+    query="[[17,[1,100,7,104],$bit],[80,82]"
+    for span in 98,101 100,104 101,102 103,110 90,120; do
+        ref="[1,${span%,*},7,${span#*,}]"
+        check "$query,[0,$ref,$bit,71]]" "[1,81,[80,17,$ref,$bit,71]]"
+    done
+    for ref in '[1,98,7,100]' '[1,104,7,105]' '[1,100,8,104]' '[2,100,7,104]'; do
+        check "$query,[0,$ref,$bit,71]]" '[0,80,[]]'
+    done
+    check "$query,[1,[1,100,7,101],$bit,71]]" '[0,80,[]]'
+    check "$query,[0,[1,100,7,101],16,71]]" '[0,80,[]]'
+    check "$query,[0,[1,100,7,100],$bit,71]]" '[3,80,[]]'
+done
+echo "FUMA: $cases проверок с диапазонами внимания"
