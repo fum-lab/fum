@@ -25,6 +25,7 @@
 | ispravlyatj-peredannuyu-programmu-zhurnala-na-fuma | Исправлять переданную программу журнала на FUMA | [ispravlyatj-peredannuyu-programmu-zhurnala-na-fuma](../../корень/диспетчер/ispravlyatj-peredannuyu-programmu-zhurnala-na-fuma.json) |
 | proveryatj-itog-zhurnala-na-nezavisimyikh-vkhodakh-fuma | Проверять итог журнала на независимых входах FUMA | [proveryatj-itog-zhurnala-na-nezavisimyikh-vkhodakh-fuma](../../корень/диспетчер/proveryatj-itog-zhurnala-na-nezavisimyikh-vkhodakh-fuma.json) |
 | pokazyivatj-prichinu-otkloneniya-programmyi-zhurnala-na-fuma | Показывать причину отклонения программы журнала на FUMA | [pokazyivatj-prichinu-otkloneniya-programmyi-zhurnala-na-fuma](../../корень/диспетчер/pokazyivatj-prichinu-otkloneniya-programmyi-zhurnala-na-fuma.json) |
+| ispravlyatj-skryityij-zapret-adresa-po-otchyotu-fuma | Исправлять скрытый запрет адреса по отчёту FUMA | [ispravlyatj-skryityij-zapret-adresa-po-otchyotu-fuma](../../корень/диспетчер/ispravlyatj-skryityij-zapret-adresa-po-otchyotu-fuma.json) |
 | rasprostranitj-fuma-po-vsemu-miru | распространить FUMA по всему миру | [rasprostranitj-fuma-po-vsemu-miru](../../корень/диспетчер/rasprostranitj-fuma-po-vsemu-miru.json) |
 | zasjhititj-celj-fuma-ot-rannego-zakryitiya | защитить цель FUMA от раннего закрытия | [zasjhititj-celj-fuma-ot-rannego-zakryitiya](../../корень/диспетчер/zasjhititj-celj-fuma-ot-rannego-zakryitiya.json) |
 | proveritj-ustanovku-fuma-v-chistoj-srede | проверить установку FUMA в чистой среде | [proveritj-ustanovku-fuma-v-chistoj-srede](../../корень/диспетчер/proveritj-ustanovku-fuma-v-chistoj-srede.json) |
@@ -47,6 +48,6 @@
 У двух прежних карточек сохранены исходные номера и пути. См. [сверку охвата](sveritj-ohvat-fuma.json) и [сверку идентификаторов](sveritj-id-vyzovov-api.json).
 
 <!-- FUM-MD-RECENCY:BEGIN -->
-<!-- last-content-edit: 2026-12-20 15:37:18 MSK -->
-<!-- content-sha256: sha256:d1a61cbfa41a9e6614c97e518a233a59fec8aff2be3a09c5c6b0469383bd5b98 -->
+<!-- last-content-edit: 2026-12-20 15:43:12 MSK -->
+<!-- content-sha256: sha256:e43ff3b84d0bdab798c42f23795faa58a09ba7308f6b26ca5581d02917b75900 -->
 <!-- FUM-MD-RECENCY:END -->

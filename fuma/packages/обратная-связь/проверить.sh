@@ -12,7 +12,7 @@ if [[ -n $scratch ]]; then
         bash "$here/../../../Приложения/FUMA/Операторы/Лингвистика/Транслитерация-строки/скомпилировать.sh" \
             "$(dirname "$probe")" "$scratch/${graph##*/}" "$graph"
     }
-    if [[ ${2:-} != --повтор && ${2:-} != --продолжить-правку && ${2:-} != --исправить-журнал ]]; then
+    if [[ ${2:-} != --повтор && ${2:-} != --продолжить-правку && ${2:-} != --исправить-журнал && ${2:-} != --исправить-отказ ]]; then
     mkdir "$scratch/основание"
     cp "$here/развить-журнал.json" "$here/продолжить-журнал.json" "$scratch/основание/"
     develop="$scratch/основание/развить-журнал.json"
@@ -173,7 +173,7 @@ start_repair() {
 verify_final() {
     local gate="$here/контроль-итога-журнала.fuma" cases row answers verdict response
     local -a results
-    compile_graph "$gate"
+    if [[ ${1:-} != повторно ]]; then compile_graph "$gate"; fi
     cases=$(step "$gate" <<< '{}')
     jq -e --argjson report "$after" 'length==12 and (unique|length)==12 and
         (. - $report."входы" | length)==12' <<< "$cases" >/dev/null || return 2
@@ -184,6 +184,12 @@ verify_final() {
     done < <(jq -c '.[]' <<< "$cases")
     answers=$(printf '%s\n' "${results[@]}" | jq -sc .)
     verdict=$(jq -cn --argjson a "$cases" --argjson b "$answers" '{"входы":$a,"ответы":$b}' | step "$gate")
+    if [[ ${1:-} == сверить ]]; then
+        jq -es --arg sha "$(digest_file "$candidate")" --argjson v "$verdict" '
+            $v[0]=="отказ" and .==[{"схема":"fuma.отказ-журнала.1","sha256":$sha,
+                "ошибки":($v[1]|map(select(.!=null)))}]' "$2" >/dev/null || return 2
+        return 0
+    fi
     [[ $verdict == '["готово"]' ]] && return 0
     if jq -e '.[0]=="отказ" and (.[1]|map(select(.!=null))|length)>0' <<< "$verdict" >/dev/null; then
         jq --arg sha "$(digest_file "$candidate")" \
@@ -213,6 +219,34 @@ finish_repair() {
     verify_final
     mv "$candidate" "$scratch/итог.json"
 }
+repair_rejection() {
+    local receipt="$scratch/основание/отказ.json" graph="$here/исправить-отказ-журнала.fuma"
+    local replacement trial="$scratch/основание/повторная-правка.json" result input expected
+    cp "$1" "$receipt"
+    [[ $proposal == '["готово"]' ]] || return 2
+    verify_final сверить "$receipt"
+    compile_graph "$graph"
+    replacement=$(jq -c --slurpfile record "$receipt" \
+        '{"программа":."шаги"[0]."аргументы"."граф"."результат","ошибки":$record[0]."ошибки"}' "$source" | step "$graph")
+    [[ $replacement != '[]' ]] || return 2
+    assemble_candidate "$source" "$replacement" > "$trial"
+    compile_graph "$trial"
+    candidate=$trial
+    after=$(diagnosis_input "$candidate")
+    [[ $(step "$builder" <<< "$after") == '["готово"]' ]] || return 2
+    verify_final повторно
+    # После использования первого отказа нужны новые входы вне обоих наборов.
+    while read -r input expected; do
+        result=$(step "$candidate" <<< "$input")
+        [[ $result == "$expected" ]] || return 2
+    done <<'CASES'
+{"состояние":0,"ввод":true,"результат":false,"адрес":89} 89
+{"состояние":0,"ввод":false,"результат":false,"адрес":89} -1
+{"состояние":0,"ввод":true,"результат":true,"адрес":89} 0
+{"состояние":41,"ввод":false,"результат":false,"адрес":89} 41
+CASES
+    mv "$trial" "$scratch/итог.json"
+}
 repair_file() {
     local source="$scratch/основание/начало.json" before after proposal candidate n=0
     mkdir "$scratch/основание"
@@ -224,7 +258,7 @@ repair_file() {
     start_repair
     candidate=$source
     after=$before
-    finish_repair
+    if [[ $# == 2 ]]; then repair_rejection "$2"; else finish_repair; fi
 }
 resume_repair() {
     local original=$1 checkpoint=$2 pinned=$3 before after proposal candidate n=1
@@ -243,6 +277,11 @@ resume_repair() {
     candidate=$saved
     finish_repair
 }
+if [[ ${2:-} == --исправить-отказ ]]; then
+    [[ $# == 5 && -n $scratch && -f $4 && -f $5 ]] || exit 2
+    repair_file "$4" "$5"
+    exit
+fi
 if [[ ${2:-} == --исправить-журнал ]]; then
     [[ $# == 4 && -f $4 && -n $scratch ]] || exit 2
     repair_file "$4"
@@ -981,6 +1020,15 @@ if [[ -n $scratch ]]; then
         [[ $observed == "$(jq -c '."факт"' <<< "$example")" ]] || exit 1
     done < <(jq -c '."ошибки"[]' "$report_file")
     [[ ! -e "$scratch/из-примера/отказ.json" ]] || exit 1
+    report_hash=$(digest_file "$report_file")
+    bash "$0" "$probe" --исправить-отказ "$scratch/по-отказу" "$hidden_error" "$report_file"
+    cmp "$chain" "$scratch/по-отказу/итог.json"
+    [[ $(digest_file "$report_file") == "$report_hash" && ! -e "$scratch/скрытая-ошибка/итог.json" ]] || exit 1
+    jq '."ошибки"[0]."ожидание"=38' "$report_file" > "$scratch/ложный-отказ.json"
+    status=0
+    bash "$0" "$probe" --исправить-отказ "$scratch/по-подмене" "$hidden_error" "$scratch/ложный-отказ.json" || status=$?
+    [[ $status == 2 && ! -e "$scratch/по-подмене/итог.json" ]] || exit 1
+    echo 'FUMA: подтверждённый отказ исправлен, подмена ожидания отклонена'
     echo 'FUMA: программа из файла исправлена без изменения источника'
     damaged="$scratch/неполный/первое-улучшение"
     mkdir -p "$damaged"
