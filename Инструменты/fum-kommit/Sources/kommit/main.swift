@@ -26,6 +26,7 @@ struct НазначениеGit: Equatable {
 enum Oshibka: Error {
     case argumentyi, git, sostoyaniye, bypassAttribution
     case историяВнеИндекса(String)
+    case данныеКоммиттера(String)
     case атрибуцияНеПодтверждена(String)
 }
 
@@ -272,27 +273,20 @@ struct Repozitorij {
     }
 
     func ustanovitjAvtorstvo(_ snimok: Snimok) throws -> [String: String] {
-        let polya: [String]
-        if snimok.основная {
-            let dannyye = try stroka(git("show", "-s", "--format=%an%x00%ae%x00%cn%x00%ce", snimok.baza))
-            let podtverzhdyonnyye = dannyye.components(separatedBy: "\0")
-            guard podtverzhdyonnyye.count == 4,
-                  podtverzhdyonnyye[0] == "FUM Codex" ||
-                    (podtverzhdyonnyye[0].hasPrefix("FUM Codex [") && podtverzhdyonnyye[0].hasSuffix("]"))
-            else { throw Oshibka.sostoyaniye }
-            polya = ["FUM Codex", podtverzhdyonnyye[1], podtverzhdyonnyye[2], podtverzhdyonnyye[3]]
-        } else {
-            let imya = try stroka(git("config", "--local", "--get", "user.name"))
-            let pochta = try stroka(git("config", "--local", "--get", "user.email"))
-            polya = [imya, pochta, imya, pochta]
+        func поле(_ ключ: String) throws -> String {
+            let данные = try git("config", "--local", "--no-includes", "--get-all", ключ,
+                                  нетСовпаденийДопустимо: true)
+            guard let значение = try? stroka(данные), !значение.isEmpty,
+                  значение == значение.trimmingCharacters(in: .whitespacesAndNewlines),
+                  значение.rangeOfCharacter(from: .controlCharacters) == nil,
+                  !значение.contains("<"), !значение.contains(">")
+            else { throw Oshibka.данныеКоммиттера(ключ) }
+            return значение
         }
-        guard polya.allSatisfy({
-            !$0.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty &&
-                $0.rangeOfCharacter(from: .controlCharacters) == nil
-        }) else { throw Oshibka.sostoyaniye }
-        return Dictionary(uniqueKeysWithValues: zip(
-            ["GIT_AUTHOR_NAME", "GIT_AUTHOR_EMAIL", "GIT_COMMITTER_NAME", "GIT_COMMITTER_EMAIL"], polya
-        ))
+        let имя = try поле("user.name")
+        let почта = try поле("user.email")
+        return ["GIT_AUTHOR_NAME": snimok.основная ? "FUM Codex" : имя,
+                "GIT_AUTHOR_EMAIL": почта, "GIT_COMMITTER_NAME": имя, "GIT_COMMITTER_EMAIL": почта]
     }
 }
 
@@ -463,6 +457,11 @@ do {
     exit(1)
 } catch Oshibka.историяВнеИндекса(let пути) {
     FileHandle.standardError.write(Data("История диспетчера вне индекса. Проверьте изменения и включите их в коммит.\n\(пути)\n".utf8))
+    exit(1)
+} catch Oshibka.данныеКоммиттера(let ключ) {
+    FileHandle.standardError.write(Data(
+        "Коммит не создан. Проверьте единственное локальное значение git config --local \(ключ) в этом клоне.\n".utf8
+    ))
     exit(1)
 } catch Oshibka.bypassAttribution {
     FileHandle.standardError.write(Data(
