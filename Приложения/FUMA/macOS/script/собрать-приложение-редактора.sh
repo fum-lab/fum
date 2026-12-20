@@ -121,6 +121,11 @@ if [[ ${1-} == --каталог-сборки ]]; then
     fi
     shift 2
 fi
+archive=false
+if [[ ${1-} == --для-архива ]]; then
+    archive=true
+    shift
+fi
 unix_default=false
 if [[ ${1-} == --основной-unix || ${1-} == --unix-default ]]; then
     [[ $(uname -m) == arm64 ]] || { printf 'Основной Unix-режим требует macOS ARM64.\n' >&2; exit 2; }
@@ -142,6 +147,10 @@ if [[ ${1-} == --дерево-изменений || ${1-} == --change-worktree ]
     shift 2
 fi
 [[ $# == 1 && $1 == /*.app ]] || путь_нужен
+if $archive && [[ -n $codex ]]; then
+    printf '%s\n' 'Архив не должен содержать локальный профиль Codex.' >&2
+    exit 2
+fi
 destination=$1
 parent=$(cd -P "$(dirname "$destination")" && pwd)
 destination="$parent/$(basename "$destination")"
@@ -201,11 +210,15 @@ if [[ -n $cache ]]; then
     /usr/bin/rsync -rlpc --delete -- "$sources/" "$build_sources/"
 fi
 build=(/usr/bin/xcrun swift build --package-path "$build_sources/$mac" --scratch-path "$scratch" --jobs 3)
+if $archive; then
+    build+=(-c release -debug-info-format none -Xswiftc -file-prefix-map -Xswiftc "$build_sources=/FUMA")
+fi
 "${build[@]}" --product fum-text-window -Xswiftc -warnings-as-errors >&2
 products=$("${build[@]}" --show-bin-path)
 cp "$products/fum-text-window" "$contents/MacOS/fum-text-window"
 if [[ $(uname -m) == arm64 ]]; then
-    FUMA_A64_GRAPH_FORMS= FUMA_A64_OUTPUT="$work/unix-replay" \
+    minimum=$(/usr/bin/plutil -extract LSMinimumSystemVersion raw "$sources/$mac/Xcode/FUM-Text-Editor-Info.plist")
+    MACOSX_DEPLOYMENT_TARGET="$minimum" FUMA_A64_GRAPH_FORMS= FUMA_A64_OUTPUT="$work/unix-replay" \
         /bin/bash "$sources/$arm/проверить.sh" --собрать-повтор-ввода-unix \
         "$contents/MacOS/fum-replay-input"
     /usr/bin/codesign --force --sign - "$contents/MacOS/fum-replay-input"

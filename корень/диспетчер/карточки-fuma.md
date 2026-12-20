@@ -13,11 +13,17 @@
 | zasjhititj-celj-fuma-ot-rannego-zakryitiya | защитить цель FUMA от раннего закрытия | [zasjhititj-celj-fuma-ot-rannego-zakryitiya](../../корень/диспетчер/zasjhititj-celj-fuma-ot-rannego-zakryitiya.json) |
 | proveritj-ustanovku-fuma-v-chistoj-srede | проверить установку FUMA в чистой среде | [proveritj-ustanovku-fuma-v-chistoj-srede](../../корень/диспетчер/proveritj-ustanovku-fuma-v-chistoj-srede.json) |
 | proveritj-perenos-arkhiva-fuma | проверить перенос архива FUMA | [proveritj-perenos-arkhiva-fuma](../../корень/диспетчер/proveritj-perenos-arkhiva-fuma.json) |
+| soglasovatj-minimaljnuyu-versiyu-macos-dlya-fuma | согласовать минимальную версию macOS для FUMA | [soglasovatj-minimaljnuyu-versiyu-macos-dlya-fuma](../../корень/диспетчер/soglasovatj-minimaljnuyu-versiyu-macos-dlya-fuma.json) |
+| proveryatj-sostav-paketa-fuma-po-arkhitekture | проверять состав пакета FUMA по архитектуре | [proveryatj-sostav-paketa-fuma-po-arkhitekture](../../корень/диспетчер/proveryatj-sostav-paketa-fuma-po-arkhitekture.json) |
+| proveryatj-arkhiv-fuma-u-poluchatelya | проверять архив FUMA у получателя | [proveryatj-arkhiv-fuma-u-poluchatelya](../../корень/диспетчер/proveryatj-arkhiv-fuma-u-poluchatelya.json) |
+| ustanovitj-proverennuyu-kopiyu-fuma | установить проверенную копию FUMA | [ustanovitj-proverennuyu-kopiyu-fuma](../../корень/диспетчер/ustanovitj-proverennuyu-kopiyu-fuma.json) |
+| ustanavlivatj-fuma-bez-xcode | устанавливать FUMA без Xcode | [ustanavlivatj-fuma-bez-xcode](../../корень/диспетчер/ustanavlivatj-fuma-bez-xcode.json) |
+| proveritj-ustanovku-fuma-na-drugom-mac | проверить установку FUMA на другом Mac | [proveritj-ustanovku-fuma-na-drugom-mac](../../корень/диспетчер/proveritj-ustanovku-fuma-na-drugom-mac.json) |
 <!-- карточки -->
 
 У двух прежних карточек сохранены исходные номера и пути. См. [сверку охвата](sveritj-ohvat-fuma.json) и [сверку идентификаторов](sveritj-id-vyzovov-api.json).
 
 <!-- FUM-MD-RECENCY:BEGIN -->
-<!-- last-content-edit: 2026-12-20 05:23:23 MSK -->
-<!-- content-sha256: sha256:f2e6620062034ff4a89e001a242061c4a2be1001ed791c583f55a9dec4a689a9 -->
+<!-- last-content-edit: 2026-12-20 13:40:05 MSK -->
+<!-- content-sha256: sha256:cb595fb17a402d1d8a4c6536beecfe6e4d89e2abeea2e57c00992f1aa3a95d67 -->
 <!-- FUM-MD-RECENCY:END -->

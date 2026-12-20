@@ -1,0 +1,29 @@
+name: FUMA installation
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  install:
+    if: github.repository == 'fum-lab/fuma' && github.event.repository.private == false && github.ref == 'refs/heads/fum-lab/fuma'
+    runs-on: xcode-27
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@08eba0b27e820071cde6df949e0beb9ba4906955 # v4.3.0
+        with:
+          persist-credentials: false
+      - name: Проверить среду сборки ARM64
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(uname -m)" = arm64
+          xcodebuild -version
+          if ! brew list --versions llvm >/dev/null; then
+            brew install llvm
+          fi
+          echo "FUMA_LLVM_BIN=$(brew --prefix llvm)/bin" >> "$GITHUB_ENV"
+      - name: Проверить получение редактора без запуска
+        shell: bash
+        run: bash Приложения/FUMA/macOS/проверки/проверить-установку-редактора.sh "$GITHUB_SHA"
