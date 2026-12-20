@@ -1,6 +1,15 @@
 #!/bin/bash
 set -euo pipefail
-trap 'echo "FUM-REPORT.md — report deployment first, then link a draft PR for changes" >&2' EXIT
+stage=source
+report_exit() {
+  local rc=$?
+  if (( rc != 0 )); then
+    printf "FUM FAIL stage=%s exit=%d\n" "$stage" "$rc" >&2
+  fi
+  echo "FUM-REPORT.md — report deployment first, then link a draft PR for changes" >&2
+  return "$rc"
+}
+trap report_exit EXIT
 umask 077
 export GIT_OPTIONAL_LOCKS=0 GIT_NO_LAZY_FETCH=1 GIT_NO_REPLACE_OBJECTS=1
 root=$(git -C "$PWD" rev-parse --show-toplevel)
@@ -11,31 +20,102 @@ unknown_route() {
 }
 branch=$(git -C "$root" symbolic-ref --quiet --short HEAD) || unknown_route
 origin=$(git -C "$root" remote get-url --all origin) || unknown_route
-repo=$(printf '%s' "$origin" | LC_ALL=C tr '[:upper:]' '[:lower:]')
-case "$repo" in
-  https://github.com/*|ssh://git@github.com/*) repo=${repo#*github.com/} ;;
-  git@github.com:*) repo=${repo#*:} ;;
-  *) unknown_route ;;
-esac
-repo=${repo%/}
-repo=${repo%.git}
-[[ $repo =~ ^[a-z0-9-]+/[a-z0-9_.-]+$ ]] || unknown_route
+github_repo() {
+  local repo
+  repo=$(printf '%s' "$1" | LC_ALL=C tr '[:upper:]' '[:lower:]')
+  case "$repo" in
+    https://github.com/*|ssh://git@github.com/*) repo=${repo#*github.com/} ;;
+    git@github.com:*) repo=${repo#*:} ;;
+    *) return 1 ;;
+  esac
+  repo=${repo%/}
+  repo=${repo%.git}
+  [[ $repo =~ ^[a-z0-9-]+/[a-z0-9_.-]+$ ]] || return 1
+  printf '%s' "$repo"
+}
+repo=$(github_repo "$origin") || unknown_route
 name=$(printf '%s' "$branch" | LC_ALL=C tr '[:upper:]' '[:lower:]')
-if [[ $repo == fum-lab/fum && $branch == fum-lab/fum/master ]]; then
+if [[ $repo == fum-lab/fum && ($branch == fum-lab/fum || $branch == fum-lab/fum/master) ]]; then
   route=source
-elif [[ $repo != fum-lab/fum && ($branch == fum-lab/fum/master || $name == "$repo/master" || $branch == main || $branch == master) ]]; then
+elif [[ $repo != fum-lab/fum && ($branch == fum-lab/fum || $branch == fum-lab/fum/master || $name == "$repo" || $name == "$repo/master" || $branch == main || $branch == master) ]]; then
   route=executor
 else
   unknown_route
 fi
 if (( $# == 1 )) && [[ $1 == --route ]]; then trap - EXIT; echo "$route"; exit 0; fi
+if (( $# == 1 )) && [[ $1 == --check-fork || $1 == --plan-fork ]]; then
+  trap - EXIT
+  incomplete() {
+    echo "FUM FORK INCOMPLETE: $1" >&2
+    exit 4
+  }
+  [[ $route == executor ]] || incomplete "expected a fork"
+  check_identity() {
+    local push
+    [[ $(git -C "$root" symbolic-ref -q HEAD) == "refs/heads/$branch" ]] || incomplete "branch changed"
+    [[ $(git -C "$root" rev-parse --verify HEAD) == "$oid" ]] || incomplete "commit changed"
+    [[ $(git -C "$root" remote get-url --all origin) == "$origin" ]] || incomplete "origin changed"
+    push=$(git -C "$root" remote get-url --push --all origin) || incomplete "missing push URL"
+    [[ $(github_repo "$push") == "$repo" ]] || incomplete "push destination differs or is ambiguous"
+  }
+  if [[ $1 == --plan-fork ]]; then
+    check_identity
+    git -C "$root" check-ref-format "refs/heads/$repo" || incomplete "invalid target"
+    refs=$(git -C "$root" ls-remote --symref origin HEAD 'refs/heads/*') || incomplete "remote unavailable"
+    check_identity
+    default= head= current= select= blocked=0
+    while IFS=$'\t' read -r value ref; do
+      if [[ $ref == HEAD && $value == "ref: refs/heads/"* ]]; then default=${value#ref: refs/heads/}; fi
+      if [[ $ref == HEAD && $value != "ref: "* ]]; then head=$value; fi
+    done <<< "$refs"
+    [[ -n $default && -n $head ]] || incomplete "missing default branch"
+    printf 'FUM FORK origin=%s default=%s target=%s local=%s\n' "$repo" "$default" "$repo" "$oid"
+    while IFS=$'\t' read -r value ref; do
+      [[ $ref == refs/heads/* ]] || continue
+      key=${ref#refs/heads/}
+      if [[ $key == "$default" ]]; then current=$value; continue; fi
+      case "$key" in
+        "$repo"|"$repo/master") select=$key ;;
+        "$repo"/*|"${repo%/*}") printf 'BLOCKER %s %s\n' "$key" "$value"; blocked=1 ;;
+      esac
+    done <<< "$refs"
+    [[ $current == "$head" ]] || incomplete "inconsistent default branch"
+    if [[ -n $select ]]; then echo "SELECT $select"; exit 4; fi
+    if (( blocked )); then exit 4; fi
+    if [[ $head != "$oid" ]]; then echo "DIVERGED remote=$head"; exit 4; fi
+    case "$default" in
+      "$repo") echo "READY $repo" ;;
+      main|master|fum-lab/fum|fum-lab/fum/master|"$repo/master") echo "RENAME $default -> $repo" ;;
+      *) incomplete "unexpected default branch" ;;
+    esac
+    exit 0
+  fi
+  [[ $branch == "$repo" ]] || incomplete "expected $repo"
+  check_local() {
+    local upstream
+    check_identity
+    upstream=$(git -C "$root" rev-parse --symbolic-full-name '@{upstream}' 2>/dev/null) || incomplete "missing upstream"
+    [[ $upstream == "refs/remotes/origin/$branch" ]] || incomplete "expected origin/$branch"
+    [[ $(git -C "$root" rev-parse --verify "$upstream") == "$oid" ]] || incomplete "tracking commit differs"
+  }
+  check_local
+  remote=$(git -C "$root" ls-remote --symref origin HEAD) || incomplete "remote unavailable"
+  expected=$(printf 'ref: refs/heads/%s\tHEAD\n%s\tHEAD' "$branch" "$oid")
+  [[ $remote == "$expected" ]] || incomplete "origin HEAD differs from $branch at $oid"
+  check_local
+  echo "FUM FORK PASS $branch $oid"
+  exit 0
+fi
 if (( $# > 1 )) || { (( $# == 1 )) && [[ "$1" != "$oid" ]]; }; then
   echo 'FUM SOURCE MISMATCH' >&2
   exit 2
 fi
 echo "FUM route=$route source=$oid platform=$(uname -s)"
+stage=git-version
 git --version
+stage=swift-version
 swiftc --version
+stage=extract
 dir=Инструменты/fum-dispetcher-processov
 tmp=$(mktemp -d)
 cd -P "$tmp"
@@ -46,6 +126,7 @@ for name in блок-управления-процессом назначени�
   git -C "$root" show "$oid:$dir/Sources/ПланировщикПроцессов/$name.swift" > "core$n.swift"
 done
 git -C "$root" show "$oid:$dir/приёмка-переноса.swift" > probe.swift
+stage=dependencies
 flags=(-swift-version 6)
 if [[ $(uname -s) == Darwin ]]; then
   git -C "$root" show "$oid:$dir/Sources/ПланировщикПроцессов/хранилище-снимка.swift" > core-storage.swift
@@ -61,10 +142,12 @@ fi
 compile_probe() {
   swiftc "$@" -strict-concurrency=complete -warnings-as-errors -package-name FUM -parse-as-library ./*.swift
 }
+stage=compile
 compile_probe "${flags[@]}" -o probe.exe
 if [[ $(uname -s) == Darwin && ${FUM_EXTERNAL_SHA256:-0} == 1 ]]; then
   compile_probe -swift-version 6 -o native.exe
 fi
+stage=start
 export GIT_CONFIG_GLOBAL="$PWD/empty.config" GIT_CONFIG_NOSYSTEM=1
 : > "$GIT_CONFIG_GLOBAL"
 git -C "$PWD" init -q --object-format=sha1 example
@@ -86,6 +169,7 @@ cat > answer.md <<'END'
 END
 save start
 cd ..
+stage=restore
 git -C "$PWD" clone -q --no-local example restored
 cd restored
 commit=$(git -C "$PWD" rev-parse HEAD)
@@ -101,6 +185,7 @@ test "$key" = "$original"
 test "${#key}" = 36
 save resume
 cd ..
+stage=replay
 git -C "$PWD" clone -q --no-local restored verified
 cd verified
 parent=$(git -C "$PWD" rev-parse HEAD^)
@@ -149,6 +234,7 @@ if [[ -x ../native.exe ]]; then
 fi
 test -z "$(git -C "$PWD" status --porcelain)"
 if [[ $(uname -s) == Darwin ]]; then
+  stage=disk
   mkdir ../disk
   cp calls.jsonl ../disk/переходы.jsonl
   (
@@ -180,6 +266,7 @@ if [[ $(uname -s) == Darwin ]]; then
     echo "FUM DISK PASS writers=2 committed=1 generation=10 stale=rejected"
   )
 fi
+stage=readback
 if [[ $route == executor ]]; then
   test "$(git -C "$root" rev-parse HEAD)" = "$oid"
   test "$(git -C "$root" symbolic-ref --short HEAD)" = "$branch"

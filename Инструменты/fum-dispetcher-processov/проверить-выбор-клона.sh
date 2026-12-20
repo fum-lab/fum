@@ -18,6 +18,14 @@ reject() {
 reject
 git -C "$PWD" remote add origin https://github.com/fum-lab/fum.git
 route source
+# Диагностика отказа сохраняет исходный код и не печатает пути.
+swiftc() { return 73; }
+export -f swiftc
+code=0
+bash "$script" >result 2>diagnostics || code=$?
+test "$code" = 73
+grep -Fxq "FUM FAIL stage=swift-version exit=73" diagnostics
+unset -f swiftc
 # Запрос маршрута не должен молча отбрасывать предъявленный SHA.
 for args in "--route BAD_SHA" "BAD_SHA --route" "BAD_SHA"; do
   code=0
@@ -25,10 +33,78 @@ for args in "--route BAD_SHA" "BAD_SHA --route" "BAD_SHA"; do
   test "$code" = 2
   test ! -s result
   grep -q "FUM SOURCE MISMATCH" diagnostics
+  grep -Fxq "FUM FAIL stage=source exit=2" diagnostics
 done
+git -C "$PWD" branch -m transition
+git -C "$PWD" branch -m fum-lab/fum
+route source
 git -C "$PWD" remote set-url origin git@github.com:example/FUM.git
 route executor
+git -C "$PWD" branch -m transition
+git -C "$PWD" branch -m fum-lab/fum/master
+route executor
 git -C "$PWD" branch -m example/fum/master
+code=0
+bash "$script" --check-fork >result 2>diagnostics || code=$?
+test "$code" = 4
+grep -Fxq "FUM FORK INCOMPLETE: expected example/fum" diagnostics
+route executor
+git -C "$PWD" branch -m transition
+git -C "$PWD" branch -m example/fum
+# Сверяем настоящий upstream с изолированным ответом сервера.
+git -C "$PWD" update-ref refs/remotes/origin/example/fum HEAD
+export sample_oid=$(git -C "$PWD" rev-parse HEAD)
+export sample_branch=example/fum
+git() {
+  if [[ $3 == ls-remote ]]; then
+    if [[ $* == *"refs/heads/*"* ]]; then
+      printf "ref: refs/heads/%s\tHEAD\n%s\tHEAD\n%s\trefs/heads/%s\n" "$sample_branch" "$sample_oid" "$sample_oid" "$sample_branch"
+      if [[ -n ${extra_ref:-} ]]; then printf "%s\trefs/heads/%s\n" "$sample_oid" "$extra_ref"; fi
+      return 0
+    fi
+    if [[ ${move_head:-no} == yes ]]; then
+      command git -C "$PWD" checkout -q --detach
+    fi
+    printf 'ref: refs/heads/%s\tHEAD\n%s\tHEAD\n' "$sample_branch" "$sample_oid"
+  else
+    command git "$@"
+  fi
+}
+export -f git
+plan_fork() {
+  local code=0
+  bash "$script" --plan-fork >result 2>diagnostics || code=$?
+  test "$code" = "$1"
+  grep -Fq "$2" result
+}
+plan_fork 0 "READY example/fum"
+sample_branch=fum-lab/fum/master plan_fork 0 "RENAME fum-lab/fum/master -> example/fum"
+sample_branch=example/fum/master plan_fork 0 "RENAME example/fum/master -> example/fum"
+sample_branch=main extra_ref=example/fum/master plan_fork 4 "SELECT example/fum/master"
+sample_branch=main extra_ref=example/fum/codex/work plan_fork 4 "BLOCKER example/fum/codex/work"
+sample_branch=main extra_ref=example/fum plan_fork 4 "SELECT example/fum"
+sample_oid=0000000000000000000000000000000000000000 plan_fork 4 "DIVERGED"
+check_fork() {
+  local code=0
+  bash "$script" --check-fork >result 2>diagnostics || code=$?
+  test "$code" = "$1"
+}
+check_fork 4
+git -C "$PWD" branch -u origin/example/fum >/dev/null
+sample_branch=fum-lab/fum/master check_fork 4
+sample_oid=0000000000000000000000000000000000000000 check_fork 4
+check_fork 0
+git -C "$PWD" remote set-url --push origin https://github.com/other/fum.git
+check_fork 4
+git -C "$PWD" remote set-url --push origin https://github.com/example/fum.git
+check_fork 0
+git -C "$PWD" remote set-url --add --push origin https://github.com/other/fum.git
+check_fork 4
+git -C "$PWD" config --unset-all remote.origin.pushurl
+move_head=yes check_fork 4
+grep -Fxq "FUM FORK INCOMPLETE: branch changed" diagnostics
+git -C "$PWD" checkout -q example/fum
+unset -f git
 route executor
 git -C "$PWD" remote set-url origin https://github.com/other/fum.git
 reject
