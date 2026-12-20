@@ -1,6 +1,9 @@
 #!/usr/bin/env bash
 set -euo pipefail
 umask 077
+if [[ $# == 0 ]]; then mode=full
+elif [[ $# == 1 && $1 == --verify-only ]]; then mode=verify
+else echo "usage: bash check.sh [--verify-only]" >&2; exit 2; fi
 cd -P "$(dirname "$0")"
 stage=checksum
 trap 'rc=$?; if ((rc)); then echo "OFFICE FAIL stage=$stage exit=$rc" >&2; fi' EXIT
@@ -8,7 +11,6 @@ if command -v sha256sum >/dev/null; then sha256sum -c SHA256.txt; else shasum -a
 stage=environment
 uname -sm
 git --version
-swiftc --version
 oid=@OID@
 stage=repository
 unset GIT_DIR GIT_WORK_TREE GIT_INDEX_FILE GIT_OBJECT_DIRECTORY GIT_ALTERNATE_OBJECT_DIRECTORIES GIT_COMMON_DIR GIT_CONFIG_PARAMETERS GIT_CONFIG_COUNT
@@ -29,9 +31,19 @@ test ! -e .git/index
 stage=route
 route=$(git show "${oid}:fum-check.sh" | bash -s -- --route)
 test "$route" = executor
+test ! -e .git/index
+test "$(git rev-parse HEAD)" = "$oid"
+if [[ $mode == verify ]]; then
+  echo "FUM OFFICE VERIFIED $oid"
+  exit 0
+fi
+stage=swift
+swiftc --version
 stage=core
-git show "${oid}:fum-check.sh" | bash -s -- "$oid"
+git show "${oid}:fum-check.sh" | bash -s -- "$oid" | tee "$tmp/core.log"
 stage=readback
+grep -Fxq "FUM EXECUTOR unchanged=verified" "$tmp/core.log"
+grep -Fq "FUM CORE PASS source=$oid " "$tmp/core.log"
 test ! -e .git/index
 test "$(git rev-parse HEAD)" = "$oid"
 echo "FUM OFFICE PASS $oid"
