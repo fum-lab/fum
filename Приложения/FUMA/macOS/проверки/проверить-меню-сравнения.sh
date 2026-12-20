@@ -27,4 +27,8 @@ if [[ -n ${FUMA_MENU_MODULES:-} ]]; then
     first=$(cd -P "$(dirname "$1")" && pwd)/$(basename "$1")
     second=$(cd -P "$(dirname "$2")" && pwd)/$(basename "$2")
     (cd "$root" && "$build/menu" "$first" "$second")
+    "${compiler[@]}" -I "$modules" "$modules/FUMStructuringOperatorMemory.o" "$modules/МодельГлифа.o" \
+        "$source_dir/СравнениеЖурнала.swift" "$source_dir/ПримерЖурнала.swift" \
+        "$checks/ПроверитьПримерЖурнала.swift" -o "$build/read"
+    "$build/read" "$root/fuma/packages/обратная-связь" "$first"
 fi
