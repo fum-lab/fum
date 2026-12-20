@@ -171,6 +171,8 @@ bash fuma/repair-journal.sh --compare -17 41 false false
 bash fuma/repair-journal.sh --compare 0 4294967297 true false
 ```
 
+Pass a trusted saved program as the last argument to compare it on the same input. Quote paths containing spaces. For example, run `bash fuma/repair-journal.sh --compare -17 41 false false "saved program.json"`. A missing file returns 2. The source file stays unchanged.
+
 The first answer changes from −17 to −2. The second stays at 4294967297. Both versions run on the same input with both engines. The comparison records observations in `пример.json` without assigning an expected answer to a custom input.
 
 To compare a fresh run with a restart from its first saved improvement, use the following commands in Bash.
@@ -281,6 +283,8 @@ bash fuma/исправить-журнал.sh --сравнить 0 4294967297 tru
 ```
 
 В первом случае ответ меняется с −17 на −2. Во втором обе версии возвращают адрес 4294967297. В `пример.json` сохраняются вход и ответы до и после исправления. Для произвольного входа команда сверяет интерпретатор и Swift без заранее заданного ожидаемого ответа. Этот вход не участвует в выборе исправления.
+
+Чтобы проверить сохранённую программу редактора, передайте доверенный файл последним аргументом. Например, выполните `bash fuma/исправить-журнал.sh --сравнить -17 41 false false "принятая программа.json"`. Для уже исправленной программы журнала оба ответа равны −2. Исходный файл сохраняется. Если файла нет, команда возвращает код 2 без пути к результату.
 
 ### Полная проверка самоисправления
 
@@ -1216,6 +1220,6 @@ FUMA_PROBE="$probe" bash Приложения/FUMA/Симуляторы/ARM64/п
 - Каждое производное представление связано с источником и способом получения. По этим связям можно проверить происхождение вывода.
 
 <!-- FUM-MD-RECENCY:BEGIN -->
-<!-- last-content-edit: 2026-12-20 22:19:54 MSK -->
-<!-- content-sha256: sha256:ba864eac3052667d45cb049ac3960f750b0c8818dd26fd9f83a640c4ed6e55a3 -->
+<!-- last-content-edit: 2026-12-20 23:15:07 MSK -->
+<!-- content-sha256: sha256:517cea22547631bcabda79825eeba935a1c2ee7cd104a6ed0f749984b5377f1c -->
 <!-- FUM-MD-RECENCY:END -->

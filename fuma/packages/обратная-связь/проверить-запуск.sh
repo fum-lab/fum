@@ -160,6 +160,15 @@ grep -F 'Before repair 4294967297, after 4294967297.' "$run/compare.err"
 jq -e '.=={"вход":{"состояние":-17,"адрес":41,"ввод":false,"результат":false},"до":-17,"после":-2}' "${changed%/*}/пример.json" >/dev/null
 jq -e '."вход"."ввод" and ."вход"."результат"==false and ."после"==4294967297' "${same%/*}/пример.json" >/dev/null
 echo 'FUMA: comparison on custom inputs passed'
+saved="$run/принятая программа.json"
+jq -cjS . "${example%/*}/итог.json" > "$saved"
+checksum=$(shasum -a 256 < "$saved")
+back=$(bash "$english" --compare -17 41 false false "$saved")
+[[ $(shasum -a 256 < "$saved") == "$checksum" ]] || exit 1
+jq -es '.==[{"вход":{"состояние":-17,"адрес":41,"ввод":false,"результат":false},"до":-2,"после":-2}]' "${back%/*}/пример.json" >/dev/null
+rc=0
+answer=$(bash "$launch" --сравнить -17 41 false false "$run/нет программы.json" 2>/dev/null) || rc=$?
+[[ $rc == 2 && -z $answer ]] || exit 1
 if [[ $(uname -s) == Darwin ]]; then
     FUMA_MENU_MODULES="$(dirname "$probe")" \
     bash "$here/../../../Приложения/FUMA/macOS/проверки/проверить-меню-сравнения.sh" \

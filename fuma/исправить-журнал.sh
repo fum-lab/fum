@@ -16,7 +16,7 @@ usage() {
     if [[ $language == en ]]; then
         cat <<'HELP'
 bash fuma/repair-journal.sh [program.json]
-bash fuma/repair-journal.sh --compare STATE ADDRESS INPUT READY
+bash fuma/repair-journal.sh --compare STATE ADDRESS INPUT READY [PROGRAM]
 bash fuma/repair-journal.sh --resume RUN_DIRECTORY
 bash fuma/repair-journal.sh --retry PROGRAM REJECTION_REPORT
 bash fuma/repair-journal.sh --cycle PROGRAM MAX_REPAIRS
@@ -31,7 +31,7 @@ HELP
     fi
     cat <<'HELP'
 bash fuma/исправить-журнал.sh [программа.json]
-bash fuma/исправить-журнал.sh --сравнить состояние адрес ввод готовность
+bash fuma/исправить-журнал.sh --сравнить состояние адрес ввод готовность [программа.json]
 bash fuma/исправить-журнал.sh --продолжить каталог-запуска
 bash fuma/исправить-журнал.sh --отказ программа.json отказ.json
 bash fuma/исправить-журнал.sh --цикл программа.json предел
@@ -48,7 +48,7 @@ mode=--исправить-журнал
 case ${1:-} in
     --help|-h) usage; exit 0 ;;
     --сравнить|--compare)
-        [[ $# == 5 ]] || { usage >&2; exit 2; }
+        [[ $# == 5 || ( $# == 6 && -f $6 ) ]] || { usage >&2; exit 2; }
         for number in "$2" "$3"; do
             if ! [[ $number =~ ^(0|-?[1-9][0-9]{0,15})$ && $number -ge -9007199254740991 && $number -le 9007199254740991 ]]; then
                 message "Нужны целые числа от -9007199254740991 до 9007199254740991" "Use integers from -9007199254740991 to 9007199254740991"
@@ -61,7 +61,7 @@ case ${1:-} in
         }
         example=2
         row="{\"состояние\":$2,\"адрес\":$3,\"ввод\":$4,\"результат\":$5}"
-        set -- "$feedback/продолжить-журнал.json" ;;
+        set -- "${6-$feedback/продолжить-журнал.json}" ;;
     --продолжить|--resume)
         [[ $# == 2 && -d $2 ]] || { usage >&2; exit 2; }
         mode=--продолжить-правку
