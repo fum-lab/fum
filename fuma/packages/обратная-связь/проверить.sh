@@ -763,6 +763,40 @@ if [[ -n $scratch ]]; then
     done
     echo 'FUMA: восстановлен свободный хвост при нулевом адресе'
     echo 'FUMA: отклонена зависимость свободного хвоста от адреса без ввода'
+    progress="$scratch/основание/улучшение.fuma"
+    jq -s '.[0] + {"определения":.[1]."определения"}' "$here/проверить-улучшение-журнала.fuma" "$develop" > "$progress"
+    compile_graph "$progress"
+    improvement() {
+        jq -cn --argjson a "$1" --argjson b "$2" '{"до":$a,"после":$b}' | step "$progress"
+    }
+    # Обе ошибки в одном дереве. До полной проверки работаем только с копиями.
+    chain="$scratch/исходники/две-ошибки.json"
+    changed=$(jq -c "$expression" "$constant")
+    assemble_candidate "$restored_base" '["если",["переменная","пакет"],'"$changed"',["если",["равно",["переменная","адрес"],0],-2,'"$changed"']]' > "$chain"
+    compile_graph "$chain"
+    before=$(diagnosis_input "$chain")
+    for round in 1 2; do
+        decision=$(step "$selector" <<< "$before")
+        jq -e --argjson n "$round" '.[0]==(["хвост","адрес"][$n-1])' <<< "$decision" >/dev/null || exit 1
+        trial="$scratch/исходники/правка-$round.json"
+        assemble_candidate "$chain" "$(jq -ce '.[1]' <<< "$decision")" > "$trial"
+        compile_graph "$trial"
+        after=$(diagnosis_input "$trial")
+        [[ $(improvement "$before" "$after") == '[1]' ]] || exit 1
+        [[ $(improvement "$after" "$before") == '[]' ]] || exit 1
+        [[ $(improvement "$before" "$before") == '[]' ]] || exit 1
+        if [[ $round == 1 ]]; then
+            # Вернули один ранее неверный ответ, но сломали другой, ранее верный.
+            regression=$(jq -c '."ответы"[0]=-2' <<< "$after")
+            [[ $(improvement "$before" "$regression") == '[]' ]] || exit 1
+            cmp "$trial" "$constant"
+        fi
+        chain=$trial
+        before=$after
+    done
+    [[ $(step "$selector" <<< "$before") == '["готово"]' ]] || exit 1
+    cmp "$chain" "$restored_base"
+    echo 'FUMA: две последовательные правки без регрессии'
     minimal="$scratch/по-рецепту"
     mkdir -p "$minimal/исходники"
     for key in "$source_hash" "$rule_hash"; do
