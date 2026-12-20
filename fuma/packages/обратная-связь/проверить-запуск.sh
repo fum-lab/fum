@@ -27,6 +27,14 @@ for form in прямое обратное вложенное; do
     if [[ $form == вложенное ]]; then
         [[ $rc == 2 && ! -e "$fixed/итог.json" ]] || exit 1
         jq -e '."вход"."адрес" == 733 and ."ожидание" == 733 and ."факт" == -2' "$fixed.err" >/dev/null
+        [[ -s "$fixed/отклонено.json" && -s "$fixed/отказ.json" ]] || exit 1
+        jq -e --slurpfile e "$fixed.err" '."ошибки"==$e' "$fixed/отказ.json" >/dev/null
+        jq '."ошибки"[0]."ожидание"=734' "$fixed/отказ.json" > "$run/подмена-733.json"
+        rc=0
+        bash "$here/проверить.sh" "$probe" --исправить-отказ "$run/ложный-733" "$fixed/отклонено.json" "$run/подмена-733.json" || rc=$?
+        [[ $rc == 2 && ! -e "$run/ложный-733/итог.json" ]] || exit 1
+        bash "$here/проверить.sh" "$probe" --исправить-отказ "$run/после-733" "$fixed/отклонено.json" "$fixed/отказ.json"
+        cmp "$result" "$run/после-733/итог.json"
     else
         [[ $rc == 0 ]] || { cat "$fixed.err" >&2; exit 1; }
         cmp "$result" "$fixed/итог.json"

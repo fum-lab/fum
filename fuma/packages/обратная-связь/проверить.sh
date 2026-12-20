@@ -218,13 +218,15 @@ verify_final() {
 verify_addresses() {
     local graph="$here/проверить-адрес-из-условия.fuma" conditions condition probes row result expected
     # Обходим все уровни выражения. Контроль 89 нужен и при отсутствии сравнений.
-    conditions=$(jq -ce '[
+    local mismatch receipt
+    conditions=$(jq -ce --argjson extra "${3:-89}" '[
+        ["равно",["переменная","адрес"],$extra],
         ["равно",["переменная","адрес"],89],
         (."шаги"[0]."аргументы"."граф"."результат" | .. | arrays |
           select(length==3 and .[0]=="равно" and
             ((.[1]|type)=="number" or (.[2]|type)=="number")))
         ] | unique' "$candidate")
-    compile_graph "$graph"
+    if [[ ${1:-} != повторно ]]; then compile_graph "$graph"; fi
     while IFS= read -r condition; do
         probes=$(step "$graph" <<< "$condition")
         jq -e 'length==0 or length==4' <<< "$probes" >/dev/null || return 2
@@ -232,11 +234,20 @@ verify_addresses() {
             result=$(jq -c '."вход"' <<< "$row" | step "$candidate")
             expected=$(jq -c '."ожидание"' <<< "$row")
             if [[ $result != "$expected" ]]; then
-                jq --argjson actual "$result" '. + {"факт":$actual}' <<< "$row" >&2
+                mismatch=$(jq --argjson actual "$result" '. + {"факт":$actual}' <<< "$row")
+                receipt=$(jq --arg sha "$(digest_file "$candidate")" '{"схема":"fuma.отказ-адреса-журнала.1","sha256":$sha,"ошибки":[.]}' <<< "$mismatch")
+                if [[ ${1:-} == сверить ]]; then
+                    jq -es --argjson ref "$receipt" '.==[$ref]' "$2" >/dev/null || return 2
+                    return 0
+                fi
+                cp "$candidate" "$scratch/отклонено.json"
+                printf '%s\n' "$receipt" > "$scratch/отказ.json"
+                printf '%s\n' "$mismatch" >&2
                 return 2
             fi
         done < <(jq -c '.[]' <<< "$probes")
     done < <(jq -c '.[] | {"условие":.}' <<< "$conditions")
+    [[ ${1:-} != сверить ]] || return 2
 }
 accept_repair_step() {
     proposal=$(next_repair "$before" "$after")
@@ -266,7 +277,15 @@ repair_rejection() {
     local replacement trial="$scratch/основание/повторная-правка.json"
     cp "$1" "$receipt"
     [[ $proposal == '["готово"]' ]] || return 2
-    verify_final сверить "$receipt"
+    local extra=89 mode=обычно
+    if jq -es 'length==1 and .[0]."схема"=="fuma.отказ-адреса-журнала.1"' "$receipt" >/dev/null; then
+        verify_final
+        verify_addresses сверить "$receipt"
+        extra=$(jq -e '."ошибки"[0]."вход"."адрес"' "$receipt")
+        mode=повторно
+    else
+        verify_final сверить "$receipt"
+    fi
     compile_graph "$graph"
     replacement=$(jq -c --slurpfile record "$receipt" \
         '{"программа":."шаги"[0]."аргументы"."граф"."результат","ошибки":$record[0]."ошибки"}' "$source" | step "$graph")
@@ -277,7 +296,7 @@ repair_rejection() {
     after=$(diagnosis_input "$candidate")
     [[ $(step "$builder" <<< "$after") == '["готово"]' ]] || return 2
     verify_final повторно
-    verify_addresses
+    verify_addresses "$mode" "" "$extra"
     mv "$trial" "$scratch/итог.json"
 }
 repair_file() {

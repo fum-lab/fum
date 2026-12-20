@@ -72,7 +72,10 @@ bash "$feedback/проверить.sh" "$bin/FUMStructuringOperatorMemoryProbe" 
     code=$?
     message "Проверка завершилась с кодом $code. Итоговая программа не выдана." \
         "Check failed (exit $code). No program was returned."
-    if [[ $language == en && -f $run/отказ.json ]]; then
+    if [[ -f $run/отклонено.json && -f $run/отказ.json ]]; then
+        message "Отклонённая программа $run/отклонено.json" "Rejected program: $run/отклонено.json"
+        message "Отчёт $run/отказ.json" "Rejection report: $run/отказ.json"
+    elif [[ $language == en && -f $run/отказ.json ]]; then
         echo "Rejection report: $run/отказ.json" >&2
     fi
     exit "$code"
