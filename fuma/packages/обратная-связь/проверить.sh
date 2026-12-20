@@ -85,6 +85,7 @@ check_selection() {
 }
 check_version() {
     local program=$1 example state input result expected actual address
+    addresses=()
     outcomes=()
     expectations=()
     # Первые 12 результатов воспроизводят исходные квитанции.
@@ -95,6 +96,7 @@ check_version() {
         '0 false false -1 0' '0 false true -2 0'; do
         read -r state input result expected address <<< "$example"
         actual=$(step "$program" <<< "{\"состояние\":$state,\"ввод\":$input,\"результат\":$result,\"адрес\":${address:-19}}") || return 1
+        addresses+=("${address:-19}")
         outcomes+=("$actual")
         expectations+=("$expected")
     done
@@ -454,13 +456,13 @@ if [[ -n $scratch ]]; then
     jq -s '.[0] + {"определения":(.[1]."определения" + (.[2:]|map({
         "идентификатор":."идентификатор","версия":."версия",
         "вход":"объект","выход":"массив","граф":."шаги"[0]."аргументы"."граф"})))}' \
-        "$here/выбрать-исправление-журнала.fuma" "$develop" "$planner" "$repair_address" "$here/исправить-хвост-журнала.fuma" > "$selector"
+        "$here/выбрать-исправление-журнала.fuma" "$develop" "$planner" "$repair_address" "$here/исправить-хвост-журнала.fuma" "$here/снять-запрет-адреса.fuma" > "$selector"
     compile_graph "$selector"
     diagnosis_input() {
-        local outcomes expectations signature target
+        local outcomes expectations signature target addresses
         check_version "$1" || return 1
-        jq -c --argjson answers "$signature" --argjson sample "$example_input" \
-            '{"программа":."шаги"[0]."аргументы"."граф"."результат","ответы":$answers,
+        jq -c --argjson addresses "$(printf '%s\n' "${addresses[@]}" | jq -sc .)" --argjson answers "$signature" --argjson sample "$example_input" \
+            '{"программа":."шаги"[0]."аргументы"."граф"."результат","ответы":$answers,"адреса":$addresses,
               "пробы":[[1,$answers[14]],[4095,$answers[15]]],"хвостПриНуле":$answers[20],
               "вход":$sample,"наблюдение":$answers[10],"ожидание":-2,"свободныйХвост":$answers[2]}' "$1"
     }
@@ -678,12 +680,31 @@ if [[ -n $scratch ]]; then
     [[ $(diagnose "$fixed") == '["готово"]' ]] || exit 1
     [[ $(diagnose "$restored_base") == '["готово"]' ]] || exit 1
     # Пять проб не различают ошибку на границе страницы.
-    boundary="$scratch/исходники/ошибка-4096.json"
     changed=$(jq -c "$expression" "$restored_base")
-    assemble_candidate "$restored_base" '["если",["равно",["переменная","адрес"],4096],-2,'"$changed"']' > "$boundary"
-    compile_graph "$boundary"
-    [[ $(address_result "$boundary" 4096) == -2 ]] || exit 1
-    [[ $(diagnose "$boundary") == '[]' ]] || { echo 'Ложная готовность при адресе 4096' >&2; exit 1; }
+    for blocked in 4096 1 4294967297; do
+        boundary="$scratch/исходники/ошибка-$blocked.json"
+        assemble_candidate "$restored_base" '["если",["равно",["переменная","адрес"],'"$blocked"'],-2,'"$changed"']' > "$boundary"
+        compile_graph "$boundary"
+        [[ $(address_result "$boundary" "$blocked") == -2 ]] || exit 1
+        report=$(diagnosis_input "$boundary")
+        decision=$(step "$selector" <<< "$report")
+        jq -e '.[0]=="запрет"' <<< "$decision" >/dev/null || { echo "Не исправлен адрес $blocked" >&2; exit 1; }
+        repaired="$scratch/исходники/разрешён-$blocked.json"
+        assemble_candidate "$boundary" "$(jq -ce '.[1]' <<< "$decision")" > "$repaired"
+        cmp "$restored_base" "$repaired"
+        compile_graph "$repaired"
+        [[ $(diagnose "$repaired") == '["готово"]' ]] || exit 1
+        [[ $(address_result "$repaired" "$blocked") == "$blocked" ]] || exit 1
+        if [[ $blocked == 4096 ]]; then
+            denied=$(jq -c '."ответы"[19]=23' <<< "$report" | step "$selector")
+            [[ $denied == '[]' ]] || exit 1
+        fi
+        for change in '."ответы"[4]=23' '."программа"[1][2]=7' '."программа"[2]=-1' 'del(."адреса")' '."адреса"|= .[:20]' '."адреса"+=[0]'; do
+            denied=$(jq -c "$change" <<< "$report" | step "$selector")
+            [[ $denied == '[]' ]] || exit 1
+        done
+    done
+    echo 'FUMA: устранены подтверждённые запреты трёх адресов'
     complete=$(diagnosis_input "$restored_base")
     for change in 'del(."ответы")' '."ответы"|= .[:21]' '."ответы"+=[0]' '."ответы"[16]=-2'; do
         denied=$(jq -c "$change" <<< "$complete" | step "$selector")
