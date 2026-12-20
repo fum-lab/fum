@@ -403,3 +403,36 @@ private func zapustitj(_ putj: String, _ argumentyi: [String], код: Int32 = 0
         #expect(try git("ls-remote", "--refs", приёмник) == "\(oid)\t\(ref)")
     }
 }
+
+@Test func историяДиспетчераВИндексе() throws {
+    let fm = FileManager.default
+    let root = fm.temporaryDirectory.resolvingSymlinksInPath().appendingPathComponent(UUID().uuidString)
+    let dir = "корень/диспетчер/fuma"
+    try fm.createDirectory(at: root.appendingPathComponent(dir), withIntermediateDirectories: true)
+    defer { try? fm.removeItem(at: root) }
+    let tool = Bundle(for: PaketProverok.self).bundleURL.deletingLastPathComponent()
+        .appendingPathComponent("fum-kommit").path
+    func git(_ args: String...) throws -> String {
+        try zapustitj("/usr/bin/git", ["-C", root.path, "-c", "core.hooksPath=/dev/null"] + args)
+    }
+    _ = try git("init", "-q", "-b", "fum-lab/fum/master")
+    _ = try git("-c", "user.name=Fixture", "-c", "user.email=test@example.invalid",
+                "commit", "--allow-empty", "-qm", "base")
+    let лог = dir + "/переходы.jsonl"
+    let начало = dir + "/начало.json"
+    for путь in [лог, начало, "код", "посторонний"] {
+        try Data("{}\n".utf8).write(to: root.appendingPathComponent(путь))
+    }
+    _ = try git("add", "--", "код")
+    let plan = ["plan", String(try git("rev-parse", "--show-toplevel").dropLast()), "код"]
+    let индекс = try git("write-tree")
+    let отказ = try zapustitj(tool, plan, код: 1, диагностика: true)
+    #expect(отказ.contains(лог) && отказ.contains(начало))
+    #expect(try git("write-tree") == индекс)
+    _ = try git("add", "--", лог, начало)
+    let полный = plan + [лог, начало]
+    _ = try zapustitj(tool, полный)
+    try Data("{}\n{}\n".utf8).write(to: root.appendingPathComponent(лог))
+    let хвост = try zapustitj(tool, полный, код: 1, диагностика: true)
+    #expect(хвост.contains(лог))
+}

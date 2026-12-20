@@ -25,6 +25,7 @@ struct НазначениеGit: Equatable {
 
 enum Oshibka: Error {
     case argumentyi, git, sostoyaniye, bypassAttribution
+    case историяВнеИндекса(String)
     case атрибуцияНеПодтверждена(String)
 }
 
@@ -188,6 +189,13 @@ struct Repozitorij {
             if FileManager.default.fileExists(atPath: sutj) { throw Oshibka.sostoyaniye }
         }
         let baza = try stroka(git("rev-parse", "--verify", "HEAD"))
+        // Повторяется и при сверке снимка перед продвижением ветки.
+        let история = try git("ls-files", "--others", "--modified", "-z", "--",
+            ":(glob)корень/диспетчер/**/начало.json", ":(glob)корень/диспетчер/**/переходы.jsonl")
+        if !история.isEmpty {
+            let пути = история.split(separator: 0).map { String(decoding: $0, as: UTF8.self) }
+            throw Oshibka.историяВнеИндекса(пути.joined(separator: "\n"))
+        }
         let derevo = try stroka(git("write-tree"))
         let izmeneniya = try git("diff-tree", "-r", "--no-renames", "--name-only", "-z", baza, derevo)
         let sostav = izmeneniya.split(separator: 0).map { Data($0) }
@@ -452,6 +460,9 @@ do {
     FileHandle.standardError.write(Data(
         "Модель хода не подтверждена (\(причина)). Коммит не создан.\n".utf8
     ))
+    exit(1)
+} catch Oshibka.историяВнеИндекса(let пути) {
+    FileHandle.standardError.write(Data("История диспетчера вне индекса. Проверьте изменения и включите их в коммит.\n\(пути)\n".utf8))
     exit(1)
 } catch Oshibka.bypassAttribution {
     FileHandle.standardError.write(Data(
