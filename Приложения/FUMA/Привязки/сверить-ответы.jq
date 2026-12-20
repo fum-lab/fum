@@ -25,7 +25,9 @@ foreach ((inputs | {row:.}), {end:true}) as $item
    else
      ($item.row | if type == "object" then del(."процесс") else . end) as $a |
      $expected[$i] as $b |
-     if $a != $b then .failure = (position($i) + " " + field($a; $b))
+     if ($requests[$i].id == null or $requests[$i].id != $b.id) then
+       .failure = (position($i) + " id ожидания")
+     elif $a != $b then .failure = (position($i) + " " + field($a; $b))
      else .ok = $a | .i += 1 end
    end;
    if $item.end and .failure then error(.failure)
