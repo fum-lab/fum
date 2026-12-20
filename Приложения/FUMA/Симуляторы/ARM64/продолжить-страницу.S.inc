@@ -10,12 +10,20 @@
     .ascii "FUMPEN02"
 .LextensionResume:
     .quad 0 // 1 — только намерение, 2 — правило уже записано
+.LextensionLegacy:
+    .ascii "FUMADD01"
+.LextensionAdd:
+    .ascii "FUM+"
+.LextensionXor:
+    .ascii "FUM^"
+.LextensionRequested:
+    .quad 0
 .LextensionCompact:
     cmp w10, #1
     b.ne .Lfailure
     ldr w10, .Lsector + 80
     sub w10, w10, #2
-    cmp w10, #4
+    cmp w10, #5
     b.hi .Lfailure
     ldr w10, .Lsector + 76
     cbnz w10, .Lfailure
@@ -52,8 +60,20 @@
     b.hi .LextensionInvalid
     ldr w12, .Lsector + 80
     cmp w12, #6
-    b.ne .LextensionRequestReady
-    // У фиксированного правила один преемник для каждой пары (снимок, адрес).
+    b.lo .LextensionRequestReady
+    ldr x14, .LextensionLegacy
+    b.eq 8f
+    ldr w14, .Lsector + 108
+    sub w14, w14, #1
+    cmp w14, #1
+    b.hi .LextensionBadKey
+    adr x15, .LextensionAdd
+    ldr w14, [x15, x14, lsl #2]
+    ldr w15, .Lsector + 112
+    orr x14, x14, x15, lsl #32
+8:  adr x15, .LextensionRequested
+    str x14, [x15]
+    // У родителя один опубликованный преемник. При повторе сверяем правило.
     ldr x12, [x10]
     ldr x13, .LextensionBoundMagic
     cmp x12, x13
@@ -305,6 +325,53 @@
     cmp w11, #1
     b.eq .Lstop
 .LextensionBuild:
+#ifdef FUMA_CHAIN_RECIPE
+    ldr x14, .LextensionLegacy
+    ldr w10, .Lsector + 92
+    cbz w10, .LextensionSetOperation
+    ldr x10, .LpageJournal + 8192
+    ldr x11, .LextensionBoundMagic
+    cmp x10, x11
+    b.ne .LextensionSetOperation
+    adr x10, .LextensionState
+    ldp w11, w12, [x10]
+    ldr w13, .LpageJournal + 8200
+    cmp w11, w13
+    b.ls .LextensionSetOperation
+    cmp w11, w12
+    b.lo .LextensionReplayOperation
+    ldr x15, .LextensionRequested
+    ldr w10, .Lsector + 80
+    cmp w10, #3
+    b.eq 8f
+    cbz x15, .LextensionSetOperation
+    mov x14, x15
+    b .LextensionSetOperation
+8:  cbz x15, .LextensionReplayOperation
+    ldr x14, .LpageInput
+    cmp x14, x15
+    b.ne .LextensionBadKey
+.LextensionReplayOperation:
+    ldr x14, .LpageInput
+.LextensionSetOperation:
+    adr x0, .LextensionRule
+    str x14, [x0]
+    str wzr, [x0, #28]
+    ldr x15, .LextensionLegacy
+    cmp x14, x15
+    b.eq 9f
+    ldr w15, .LextensionAdd
+    cmp w14, w15
+    b.eq 8f
+    ldr w15, .LextensionXor
+    cmp w14, w15
+    b.ne .LextensionMismatch
+8:  mov w1, #24
+    bl .Lcrc32Bytes
+    adr x10, .LextensionRule
+    str w0, [x10, #28]
+9:
+#endif
     // Предыдущая страница читается по защищённому адресу.
     dsb sy
     msr SCTLR_EL1, x20
@@ -312,11 +379,31 @@
     ldr x10, .LextensionRule + 8
     ldr x11, .LextensionState + 16
     mov x12, #512
+#ifdef FUMA_CHAIN_RECIPE
+    ldr x14, .LextensionRule
+    ldr x15, .LextensionLegacy
+    cmp x14, x15
+    lsr x15, x14, #32
+    csinc x15, x15, xzr, ne
+    ldr w9, .LextensionXor
+    cmp w14, w9
+#endif
 1:  ldr x13, [x10], #8
+#ifdef FUMA_CHAIN_RECIPE
+    add x9, x13, x15
+    eor x13, x13, x15
+    csel x13, x13, x9, eq
+#else
     add x13, x13, #1
+#endif
     str x13, [x11], #8
+#ifdef FUMA_CHAIN_RECIPE
+    sub x12, x12, #1
+    cbnz x12, 1b
+#else
     subs x12, x12, #1
     b.ne 1b
+#endif
     dsb sy
     msr SCTLR_EL1, x24
     isb
@@ -463,10 +550,28 @@
 
 .LextensionCompare:
     ldr x10, .LextensionRule + 8
+#ifdef FUMA_CHAIN_RECIPE
+    ldr x14, .LextensionRule
+    lsr x15, x14, #32
+    ldr x9, .LextensionLegacy
+    cmp x14, x9
+    b.ne 2f
+    mov x15, #1
+2:  ldr w9, .LextensionXor
+#endif
     mov x12, #512
 1:  ldr x11, [x10], #8
     ldr x13, [x0], #8
+#ifdef FUMA_CHAIN_RECIPE
+    cmp w14, w9
+    b.eq 3f
+    add x11, x11, x15
+    b 4f
+3:  eor x11, x11, x15
+4:
+#else
     add x11, x11, #1
+#endif
     cmp x11, x13
     b.ne .Lfailure
     subs x12, x12, #1

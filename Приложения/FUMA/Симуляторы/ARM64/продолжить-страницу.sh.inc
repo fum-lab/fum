@@ -15,6 +15,23 @@ extension_reference() {
 ' "$temp/auto-verified-page" "$temp/extension-b" "$1" > "$temp/extension-rule"
 }
 
+extension_operation_reference() {
+    /usr/bin/perl -MCompress::Raw::Zlib=crc32 -0777 -ne '
+        my ($out,$n,$op,$arg)=@ARGV;
+        my @words=unpack("Q<*",$_);
+        die "reference" unless @words==512 && ($op==1 || $op==2);
+        my $next=pack("Q<*",map { $op==1 ? $_+$arg : $_^$arg } @words);
+        my $va=0x123456789000+4096*$n;
+        my $prefix=($op==1 ? "FUM+" : "FUM^").pack("VQ<2",$arg,$va,$va+4096);
+        print $prefix,pack("V4",4120,crc32($prefix),crc32($_),crc32($next)),"\0"x472;
+        open(my $file,">:raw",$out) or die $!;
+        print {$file} $next or die $!;
+        close($file) or die $!;
+        exit;
+    ' "$temp/extension-b" "$temp/extension-next" "$@" > "$temp/extension-rule"
+    mv "$temp/extension-next" "$temp/extension-b"
+}
+
 extension_witness() {
     /usr/bin/perl -0777 -i -pe '
         BEGIN { $depth=shift @ARGV }
@@ -30,8 +47,8 @@ extension_check() {
     dd if=/dev/zero of="$disk" bs=512 count=9 seek="$answer" conv=notrunc 2>/dev/null
     /usr/bin/perl -e 'print pack("V5",$ARGV[1],0,$ARGV[0],$ARGV[2],$ARGV[3])' "$action" "$count" "$depth" "${6:-0}" |
         dd of="$disk" bs=1 seek=72 conv=notrunc 2>/dev/null
-    if [[ $action == 6 ]]; then
-        /usr/bin/perl -e 'print pack("Q<V",$ARGV[0],$ARGV[1])' "$7" "$8" |
+    if [[ $action == 6 || $action == 7 ]]; then
+        /usr/bin/perl -e 'print pack("Q<V3",@ARGV)' "$7" "$8" "${9:-0}" "${10:-0}" |
             dd of="$disk" bs=1 seek=96 conv=notrunc 2>/dev/null
     fi
     cp "$disk" "$expected"
@@ -274,6 +291,34 @@ if ((page_chain_length > 1)); then
         extension_check key-compact-pending 6 0 0 0 0 "$((parent_va+4096))" "$binding"
         extension_check compact-recover-key 6 8 0 17 0 "$parent_va" "$binding"
         cmp "$disk" "$temp/key-confirmed.raw"
+        cp "$output/chain-witness.raw" "$disk"
+        extension_reference "$page_chain_length"
+        extension_operation_reference "$((page_chain_length+1))" 1 0
+        extension_check append-compact-witness-add-zero 7 8 0 17 0 "$parent_va" "$binding" 1 0
+        extension_check key-compact-same-result 7 8 0 0 0 "$parent_va" "$binding" 2 0
+        extension_check key-compact-other-input 7 8 0 0 0 "$parent_va" "$binding" 1 1
+        extension_check key-compact-unknown 7 0 0 0 0 "$parent_va" "$binding" 3 0
+        extension_check compact-repeat-add 7 8 0 0 0 "$parent_va" "$binding" 1 0
+        cp "$temp/extension-b" "$temp/first-operation"
+        extension_operation_reference "$((page_chain_length+2))" 2 4294967295
+        extension_check append-compact-witness-xor 7 8 0 18 0 "$((parent_va+4096))" "$binding" 2 4294967295
+        cp "$disk" "$temp/xor-confirmed.raw"
+        # Воспроизводим границу после записи XOR до подтверждения длины.
+        extension_witness "$disk" "$((page_chain_length+1))"
+        printf 'FUMPEN02' | dd of="$disk" bs=1 seek=3072 conv=notrunc 2>/dev/null
+        dd if="$temp/extension-rule" of="$disk" bs=1 count=40 seek=3088 conv=notrunc 2>/dev/null
+        extension_check corrupt-compact-pending-argument 7 8 0 0 0 "$((parent_va+4096))" "$binding" 2 2147483647
+        extension_check compact-recover-xor 7 8 0 18 0 "$((parent_va+4096))" "$binding" 2 4294967295
+        cmp "$disk" "$temp/xor-confirmed.raw"
+        extension_operation_reference "$((page_chain_length+3))" 1 37
+        extension_check append-compact-witness-add 7 8 0 19 0 "$((parent_va+8192))" "$binding" 1 37
+        extension_check compact-mixed-cold 3 8 0 0
+        extension_check key-compact-legacy-mixed 6 8 0 0 0 "$parent_va" "$binding"
+        cp "$temp/first-operation" "$temp/extension-b"
+        extension_check compact-mixed-late 7 8 0 0 0 "$parent_va" "$binding" 1 0
+        extension_check compact-mixed-fault 3 8 0 0 "$((page_chain_length+1))"
+        printf '^' | dd of="$disk" bs=1 seek=$((17*512+3)) conv=notrunc 2>/dev/null
+        extension_check corrupt-compact-same-result 3 8 0 0
         cp "$temp/chain-unpacked" "$disk"
         # Подмена контрольной суммы A в первом правиле обязана прервать цепочку.
         /usr/bin/perl -0777 -i -pe 'substr($_,87*512+32,1) ^= "\x01"' "$disk"

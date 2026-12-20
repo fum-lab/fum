@@ -2,7 +2,7 @@
   "схема": "fum.a64-vz-page-cache.1",
   "адресСтраницы": "0x0000123456789000",
   "адресРезультата": 4120,
-  "образSHA256": "9f6c89c2c3d5ef7aecdc15564eb4b46aa80e19dbe40b937d1e033dc5bd27c6b0",
+  "образSHA256": "e4409431d04b34b5e5da26f8542001b8739fd1ea68e6ae03d07d81f2c9c3b21e",
   "случаи": [
     {
       "режим": "hit",
@@ -686,6 +686,96 @@
       "режим": "compact-recover-key",
       "кодВыхода": 0,
       "дискSHA256": "f27d6f2abccf359383cc194693beb4aff692190dca48454079aa9180d59c19ad",
+      "вычислений": 8
+    },
+    {
+      "режим": "append-compact-witness-add-zero",
+      "кодВыхода": 0,
+      "дискSHA256": "ec85f910ee7dfdd66f0fe28abe61ac8d9df169bfbc0fe3c3704cc97fe99f4744",
+      "вычислений": 8
+    },
+    {
+      "режим": "key-compact-same-result",
+      "кодВыхода": 0,
+      "дискSHA256": "232e46b2b4a713c580e396e79cf9f0436b5f1f7f74e08061cd04645c157661dd",
+      "причинаОтказа": 7,
+      "вычислений": 8
+    },
+    {
+      "режим": "key-compact-other-input",
+      "кодВыхода": 0,
+      "дискSHA256": "1fbe1ec684becafac772f7cb612123f40843a06845e70ad239689f85c03c001a",
+      "причинаОтказа": 7,
+      "вычислений": 8
+    },
+    {
+      "режим": "key-compact-unknown",
+      "кодВыхода": 0,
+      "дискSHA256": "e60a4bc1ac5cdf410dc16c60d3a87ff8617a888ceea9ee96dc1a69235f2ed6c5",
+      "причинаОтказа": 7,
+      "вычислений": 0
+    },
+    {
+      "режим": "compact-repeat-add",
+      "кодВыхода": 0,
+      "дискSHA256": "ec85f910ee7dfdd66f0fe28abe61ac8d9df169bfbc0fe3c3704cc97fe99f4744",
+      "вычислений": 8
+    },
+    {
+      "режим": "append-compact-witness-xor",
+      "кодВыхода": 0,
+      "дискSHA256": "b5c3cc0a3a3b202ac74bd8006a23b9d8b441b0551635a08d2edad812b200d8cf",
+      "вычислений": 8
+    },
+    {
+      "режим": "corrupt-compact-pending-argument",
+      "кодВыхода": 0,
+      "дискSHA256": "cd1954dc4eaa1b12705f66014e62400aeda3dcd33e1bb5171729ff4c1b07da8c",
+      "причинаОтказа": 2,
+      "вычислений": 8
+    },
+    {
+      "режим": "compact-recover-xor",
+      "кодВыхода": 0,
+      "дискSHA256": "b5c3cc0a3a3b202ac74bd8006a23b9d8b441b0551635a08d2edad812b200d8cf",
+      "вычислений": 8
+    },
+    {
+      "режим": "append-compact-witness-add",
+      "кодВыхода": 0,
+      "дискSHA256": "506ae4718780f0b9f8c1da50fa380fc8353aca2c7ade93f716b660ec8961984d",
+      "вычислений": 8
+    },
+    {
+      "режим": "compact-mixed-cold",
+      "кодВыхода": 0,
+      "дискSHA256": "82f54ac817d0784cbe535996ede80f2b15792e79daed2f6aae3a89b10307ab06",
+      "вычислений": 8
+    },
+    {
+      "режим": "key-compact-legacy-mixed",
+      "кодВыхода": 0,
+      "дискSHA256": "4bec8639207ec129160f0d3fe098e3703ad99dc98e74c52c5bfc99ec14da97bf",
+      "причинаОтказа": 7,
+      "вычислений": 8
+    },
+    {
+      "режим": "compact-mixed-late",
+      "кодВыхода": 0,
+      "дискSHA256": "c880aceae4191522420d60867bd992d9dcf445dc962e944fef84ff3b64973f40",
+      "вычислений": 8
+    },
+    {
+      "режим": "compact-mixed-fault",
+      "кодВыхода": 0,
+      "дискSHA256": "eb788f902cc6c46a97a8c2a7a306237cd4b7fbfe2ad180d928b339d7169e1ab0",
+      "вычислений": 16
+    },
+    {
+      "режим": "corrupt-compact-same-result",
+      "кодВыхода": 0,
+      "дискSHA256": "9331507d6c4972a77e413030fb87669d9ac7e39f109431937ececcb964d59ef0",
+      "причинаОтказа": 2,
       "вычислений": 8
     },
     {
