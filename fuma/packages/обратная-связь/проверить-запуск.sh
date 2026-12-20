@@ -121,3 +121,23 @@ cmp "$result" "$out"
 cmp "$run/вложенное.json" "${out%/*}/../run/отклонено.json"
 cmp "$last" "${out%/*}/../retry-1/отклонено.json"
 echo 'FUMA: ограничение и два исправления за один запуск проверены'
+origin_dir="${out%/*}/../run"
+checkpoint="$run/отказ с пробелом"
+mkdir "$checkpoint"
+cp "$origin_dir/отклонено.json" "$checkpoint/"
+for fault in неполный итог подмена предел; do
+    case $fault in
+        итог) cp "$origin_dir/отказ.json" "$checkpoint/"; cp "$result" "$checkpoint/итог.json" ;;
+        подмена) mv "$checkpoint/итог.json" "$checkpoint/копия.json"; jq '.sha256="0"' "$origin_dir/отказ.json" > "$checkpoint/отказ.json" ;;
+        предел) cp "$origin_dir/отказ.json" "$checkpoint/" ;;
+    esac
+    rc=0
+    answer=$(bash "$launch" --продолжить-цикл "$checkpoint" 1 2>"$run/$fault.err") || rc=$?
+    [[ $rc == 2 && -z $answer ]] || exit 1
+done
+grep -F 'Отклонённая программа ' "$run/предел.err" >/dev/null
+answer=$(bash "$english" --resume-cycle "$checkpoint" 2)
+cmp "$answer" "$result"
+cmp "$origin_dir/отклонено.json" "$checkpoint/отклонено.json"
+cmp "$origin_dir/отказ.json" "$checkpoint/отказ.json"
+echo 'FUMA: продолжение из каталога отказа проверено'

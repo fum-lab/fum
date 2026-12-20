@@ -166,7 +166,7 @@ cmp "$first" "$second" && echo "Programs match"
 
 For your own trusted copy of the example, use `bash fuma/repair-journal.sh "$program"`. Only the result expression in the first step may differ from the bundled [journal program](продолжить-журнал.json). A run that needs no changes has no checkpoint. If the independent checks reject the program, the launcher prints the report path. Use `bash fuma/repair-journal.sh --retry "$program" "$report"` with the exact rejected program and its report. This retry handles a confirmed address ban. Other failures can leave no report. A nonzero exit means no checked program was returned.
 
-Use `bash fuma/repair-journal.sh --cycle "$program" 2` to allow up to two retries after the initial check. Choose a limit from 1 to 99. Each retry uses the exact rejected program and its report from the previous directory. On success stdout contains only the final path. If the limit is reached, use the last pair printed on stderr with `--retry` to continue.
+Use `bash fuma/repair-journal.sh --cycle "$program" 2` to allow up to two retries after the initial check. Choose a limit from 1 to 99. Each retry uses the exact rejected program and its report from the previous directory. On success stdout contains only the final path. If the limit is reached, use the last pair printed on stderr with `--retry` to continue. To resume multiple repairs from a saved rejection directory, run `bash fuma/repair-journal.sh --resume-cycle "$directory" 2`. The first repair counts toward the new limit. The directory must contain the rejected program and report with no final result.
 
 The English and Russian commands share the same implementation. JSON keys, generated filenames and some diagnostic messages are in Russian. The checks cover a limited set of inputs.
 
@@ -253,6 +253,14 @@ bash fuma/исправить-журнал.sh --цикл "$program" 2
 ```
 
 Переменная `program` задаёт путь к доверенной программе журнала. Предел от 1 до 99 задаёт число повторов по отчёту после первичной проверки. Для вложенных запретов 37 и 733 достаточно двух повторов. В каталоге `run` остаётся первый отказ, в `retry-1` второй, а в `retry-2` появляется проверенный итог. При пределе 1 команда остановится с кодом 2 на втором отказе. Для продолжения передайте последние два пути в `--отказ`. Ошибка без пары файлов останавливает цикл сразу. Без ключа `--цикл` повторы по отчёту остаются ручными.
+
+Для продолжения после перезапуска укажите в `directory` каталог конкретного отказа, например `retry-1`. Команда работает в новом каталоге и заново проверяет исходную пару. Первая правка по сохранённому отчёту входит в новый предел.
+
+```bash
+bash fuma/исправить-журнал.sh --продолжить-цикл "$directory" 2
+```
+
+В каталоге нужны обычные непустые файлы `отклонено.json` и `отказ.json`. Символьные ссылки вместо них и наличие `итог.json` исключают продолжение. Для восстановления первого улучшения по снимку по-прежнему служит `--продолжить`.
 
 ### Проверка адресов из выражения
 
@@ -1131,6 +1139,6 @@ FUMA_PROBE="$probe" bash Приложения/FUMA/Симуляторы/ARM64/п
 - Каждое производное представление связано с источником и способом получения. По этим связям можно проверить происхождение вывода.
 
 <!-- FUM-MD-RECENCY:BEGIN -->
-<!-- last-content-edit: 2026-12-20 18:59:47 MSK -->
-<!-- content-sha256: sha256:b82d07750f1d90d4b27da172e6c45b998824cc521be093a048b4680b2a798900 -->
+<!-- last-content-edit: 2026-12-20 19:02:30 MSK -->
+<!-- content-sha256: sha256:33450246a3131466552fd374cb6d54f41b68102dc09ee409e81492ed3e1f39b1 -->
 <!-- FUM-MD-RECENCY:END -->
