@@ -39,6 +39,17 @@ import Metal
         var pixels = [UInt8](repeating: 0, count: 16 * 12 * 4)
         texture.getBytes(&pixels, bytesPerRow: 64, from: MTLRegionMake2D(0, 0, 16, 12), mipmapLevel: 0)
         precondition(pixels[4 * 64] == 255 && pixels[4 * 64 + 61] == 255 && pixels[11 * 64] > 240)
+        // Без внешнего источника сохраняется прежний формат BGRA с обрезкой.
+        let старый = gpu.makeBuffer(length: 640 * 480 * 4)!
+        let байты = старый.contents().assumingMemoryBound(to: UInt8.self)
+        for i in 0..<(640 * 480) { байты[i * 4] = 255 }
+        let повтор = gpu.makeCommandQueue()!.makeCommandBuffer()!
+        КомпозицияMetal.наложить(повтор.makeComputeCommandEncoder()!, pipeline, старый, ink, texture)
+        повтор.commit()
+        await повтор.completed()
+        precondition(повтор.status == .completed)
+        texture.getBytes(&pixels, bytesPerRow: 64, from: MTLRegionMake2D(0, 0, 16, 12), mipmapLevel: 0)
+        precondition(pixels[2] == 255 && pixels[0] == 0 && pixels[11 * 64] > 240)
         for путь in CommandLine.arguments.dropFirst() {
             var экран = ЭкранQEMU(путь)!
             precondition(экран.прочитать(gpu) != nil)

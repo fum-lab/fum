@@ -310,8 +310,9 @@ final class ВидеоFUMOS: NSObject, NSApplicationDelegate, NSWindowDelegate {
         новое.isReleasedWhenClosed = false
         новое.delegate = self
         let безОтвета = вид.события.учётХолста.безОтвета
+        let источник = экранQEMU == nil ? "Squirrel / RFART419 · CC0" : "QEMU"
         новое.title = безОтвета == 0
-            ? "FUMA — FUMOS · Apple VM · Squirrel / RFART419 · CC0"
+            ? "FUMA — FUMOS · Apple VM · \(источник)"
             : "FUMA — при открытии запусков без сохранённого ответа: \(безОтвета)"
         if вид.связь.настроен && вид.связь.модель == nil {
             новое.title += недоступен
