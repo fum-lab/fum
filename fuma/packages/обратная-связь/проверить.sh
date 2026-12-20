@@ -471,17 +471,21 @@ if [[ -n $scratch ]]; then
     diagnosis_input() {
         local outcomes expectations signature target inputs input_vector
         check_version "$1" || return 1
-        jq -c --argjson inputs "$input_vector" --argjson answers "$signature" --argjson sample "$example_input" \
-            '{"программа":."шаги"[0]."аргументы"."граф"."результат","ответы":$answers,"входы":$inputs,
-              "пробы":[[1,$answers[14]],[4095,$answers[15]]],"хвостПриНуле":$answers[20],
-              "вход":$sample,"наблюдение":$answers[10],"ожидание":-2,"свободныйХвост":$answers[2]}' "$1"
+        jq -c --argjson inputs "$input_vector" --argjson answers "$signature" \
+            '{"программа":."шаги"[0]."аргументы"."граф"."результат","ответы":$answers,"входы":$inputs}' "$1"
     }
     diagnose() {
         diagnosis_input "$1" | step "$selector"
     }
-    initial=$(diagnose "$current")
+    initial_report=$(diagnosis_input "$current")
+    initial=$(step "$selector" <<< "$initial_report")
+    for change in '."ответы"[2]=0' '."ответы"[10]=7' '."ответы"[14:16]=[19,19]' \
+        '."ответы"|= .[:21]' '."ответы"+=[0]' 'del(."ответы")'; do
+        denied=$(jq -c "$change" <<< "$initial_report" | step "$selector")
+        [[ $denied == '[]' ]] || exit 1
+    done
     for change in '."свободныйХвост"=0' '."наблюдение"=7' '."пробы"=[[1,19],[4095,19]]'; do
-        denied=$(diagnosis_input "$current" | jq -c "$change" | step "$selector")
+        denied=$(jq -c "$change" <<< "$initial_report" | step "$selector")
         [[ $denied == '[]' ]] || exit 1
     done
     jq -e '.[0]=="граница"' <<< "$initial" >/dev/null
@@ -723,6 +727,8 @@ if [[ -n $scratch ]]; then
     done
     echo 'FUMA: устранены подтверждённые запреты трёх адресов'
     complete=$(diagnosis_input "$restored_base")
+    denied=$(jq -c '."наблюдение"=-3' <<< "$complete" | step "$selector")
+    [[ $denied == '[]' ]] || { echo 'Повторное наблюдение вызвало лишнюю правку' >&2; exit 1; }
     for change in '."входы"[12:14] |= reverse' 'del(."входы")' 'del(."ответы")' '."ответы"|= .[:21]' '."ответы"+=[0]' '."ответы"[16]=-2'; do
         denied=$(jq -c "$change" <<< "$complete" | step "$selector")
         [[ $denied == '[]' ]] || exit 1
@@ -751,7 +757,7 @@ if [[ -n $scratch ]]; then
     for address in -1 0 4097; do
         [[ $(step "$fixed_tail" <<< "{\"состояние\":0,\"ввод\":false,\"результат\":false,\"адрес\":$address}") == -1 ]] || exit 1
     done
-    for change in '."программа"[3][3]=0' '."программа"[3][1][2]=1' '."наблюдение"=-3' 'del(."хвостПриНуле")'; do
+    for change in '."программа"[3][3]=0' '."программа"[3][1][2]=1' '."ответы"[10]=-3' '."ответы"[20]=null'; do
         denied=$(diagnosis_input "$hidden" | jq -c "$change" | step "$selector")
         [[ $denied == '[]' ]] || exit 1
     done
