@@ -2,6 +2,25 @@
 set -euo pipefail
 swift build --product fum-priyom >&2
 bin="$(swift build --show-bin-path)/fum-priyom"
+check_stop_binding() {
+  local ref rc
+  [[ -n "$1" && -d "$2" && -f "$3" ]] || return 2
+  ref=$(git -C "$2" symbolic-ref -q HEAD) || {
+    rc=$?
+    [[ $rc == 1 ]] || return 2
+    ref=DETACHED
+  }
+  "$bin" --stop-binding "$1" "$(cd -P "$2" && pwd)" "$ref" < "$3"
+}
+if [[ ${1:-} == --stop-binding ]]; then
+  [[ $# == 4 ]] || exit 2
+  check_stop_binding "$2" "$3" "$4"
+  exit 0
+fi
+if [[ ${1:-} == --gate && -n ${FUM_STOP_PROFILE:-} ]]; then
+  check_stop_binding "${CODEX_THREAD_ID:-}" "$PWD" "$FUM_STOP_PROFILE" >&2 ||
+    echo 'FUM STOP: проверьте привязку вручную. Сверка P0 продолжается.' >&2
+fi
 if [[ $# == 0 || ($# == 1 && $1 == --gate) || ${1:-} == --wait ]]; then
   remaining=1
   if [[ ${1:-} == --wait ]]; then

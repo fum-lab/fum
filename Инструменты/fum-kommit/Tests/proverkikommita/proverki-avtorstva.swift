@@ -312,6 +312,11 @@ private func zapustitj(_ putj: String, _ argumentyi: [String], код: Int32 = 0
     let план = ["plan", корень, путь]
     _ = try git("remote", "set-url", "origin", "https://github.com/fork-node/notebook.git")
     _ = try git("switch", "-qc", "fork-node/notebook")
+    _ = try git("switch", "-qc", "codex/fork-node/notebook/nested/work")
+    #expect(try zapustitj(инструмент, план).hasPrefix("refs/heads/codex/fork-node/notebook/nested/work\n"))
+    _ = try git("switch", "-qc", "codex/fork-node/notebook-other/work")
+    _ = try zapustitj(инструмент, план, код: 1)
+    _ = try git("switch", "-q", "fork-node/notebook")
     #expect(try zapustitj(инструмент, план).hasPrefix("refs/heads/fork-node/notebook\n"))
     _ = try git("switch", "-q", ветка)
     _ = try git("remote", "set-url", "origin", "https://github.com/fork-node/fum-laptop.git")
@@ -467,13 +472,22 @@ private func zapustitj(_ putj: String, _ argumentyi: [String], код: Int32 = 0
     let план = try zapustitj(инструмент, ["plan", корень, путь]).split(separator: "\n").map(String.init)
     let команда = ["коммит-по-метаданным", корень] + план
         + ["после слияния", "fixture-model", "low", "--без-установки", путь]
+    let проверка = ["проверить-коммиттера", корень]
     for ключ in ["user.name", "user.email"] {
+        #expect(try zapustitj(инструмент, проверка, код: 1, диагностика: true).contains(ключ))
         let отказ = try zapustitj(инструмент, команда, код: 1, диагностика: true)
         #expect(отказ.contains(ключ))
         #expect(try git("rev-parse", "HEAD") == слияние)
         #expect(try git("ls-remote", "--heads", приёмник).isEmpty)
         _ = try git("config", "--local", ключ, ключ == "user.name" ? "Local" : "local@example.invalid")
     }
+    #expect(try zapustitj(инструмент, проверка) == "FUM COMMITTER PASS\n")
+    _ = try git("config", "--local", "--add", "user.email", "other@example.invalid")
+    let отказДубля = try zapustitj(инструмент, проверка, код: 1, диагностика: true)
+    #expect(отказДубля.contains("user.email") && !отказДубля.contains("@"))
+    _ = try git("config", "--local", "--unset", "user.email", "^other@")
+    #expect(try git("write-tree") == план[2])
+    #expect(try git("rev-parse", "HEAD") == слияние)
     let oid = try zapustitj(инструмент, команда).trimmingCharacters(in: .newlines)
     #expect(try git("show", "-s", "--format=%an|%ae|%cn|%ce", oid)
         == "FUM Codex [fixture-model; effort=low]|local@example.invalid|Local|local@example.invalid")

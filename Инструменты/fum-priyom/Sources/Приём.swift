@@ -1,5 +1,38 @@
 import Foundation
 
+func согласованОтчётWindows(_ текст: String, _ sha: String) -> Bool {
+    guard sha.utf8.count == 40, sha.utf8.allSatisfy({ (48...57).contains($0) || (97...102).contains($0) }),
+          !текст.utf8.contains(0) else { return false }
+    let строки = текст.replacingOccurrences(of: "\r\n", with: "\n").split(separator: "\n")
+    guard let первая = строки.first, строки.last == "FUM EXIT 0" else { return false }
+    let поля = первая.split(separator: " ")
+    guard поля.count == 2, поля[0].hasPrefix("MINGW") || поля[0].hasPrefix("MSYS"),
+          ["aarch64", "arm64", "x86_64", "i686"].contains(String(поля[1])) else { return false }
+    let ожидания = [
+        "FUM route=executor source=\(sha) platform=\(поля[0])",
+        "FUM EXECUTOR unchanged=verified",
+        "FUM CORE PASS source=\(sha) clones=2 generation=9 duplicate=rejected uuid=matched answer=matched replay=9 chain=verified",
+        "FUM OFFICE PASS \(sha)",
+        "FUM EXIT 0"
+    ]
+    var шаг = 0
+    for строка in строки {
+        // Оболочка и проверка снимка независимо печатают uname -sm.
+        let части = строка.split(separator: " ")
+        if части.count == 2, части[0] == "Linux" || части[0] == "Darwin"
+            || части[0].hasPrefix("MINGW") || части[0].hasPrefix("MSYS") {
+            guard части == поля else { return false }
+            continue
+        }
+        if строка.hasPrefix("FUM scratch=") { continue }
+        guard строка.hasPrefix("FUM ") || строка.hasPrefix("OFFICE ") else { continue }
+        guard шаг < ожидания.count, строка == ожидания[шаг] else { return false }
+        шаг += 1
+    }
+    return шаг == ожидания.count
+}
+
+
 struct Обращение: Decodable {
     struct PR: Decodable {}
     let number: Int
@@ -51,7 +84,7 @@ struct Предложение: Decodable {
 
     func этап(_ база: String, _ версия: String) -> String {
         guard state == "OPEN" else { return "CLOSED" }
-        guard baseRefName == "fum-lab/fum/master" else { return "WRONG_BASE" }
+        guard baseRefName == "fum-lab/fum" else { return "WRONG_BASE" }
         guard baseRefOid == база && headRefOid == версия else { return "RECHECK" }
         guard !isDraft else { return "DRAFT" }
         guard !statusCheckRollup.isEmpty, statusCheckRollup.allSatisfy(\.успех) else { return "CHECKS" }
@@ -59,6 +92,41 @@ struct Предложение: Decodable {
         guard mergeStateStatus == "CLEAN" else { return "HOLD" }
         return "MANUAL_DECISION"
     }
+}
+
+// Проверяем только явные привязки штатного профиля. Команды не исполняются.
+func привязкаStop(_ данные: Data, _ чат: String, _ каталог: String, _ ref: String) throws -> String {
+    struct Запись: Decodable { let command: String? }
+    struct Группа: Decodable { let hooks: [Запись] }
+    struct События: Decodable { let Stop: [Группа]? }
+    struct Профиль: Decodable { let hooks: События }
+    guard let id = UUID(uuidString: чат) else { return "INVALID" }
+    let профиль = try JSONDecoder().decode(Профиль.self, from: данные)
+    var результат: String?
+    for группа in профиль.hooks.Stop ?? [] {
+        for запись in группа.hooks {
+            guard let команда = запись.command, команда.contains("fum.stop-handler.1") else { continue }
+            let части = команда.components(separatedBy: "'")
+            func значение(_ ключ: String) -> String? {
+                let позиции = части.indices.filter { !$0.isMultiple(of: 2) && части[$0] == ключ }
+                guard позиции.count == 1, let i = позиции.first, i + 2 < части.count - 1,
+                      части[i + 1] == " ", !части[i + 2].isEmpty else { return nil }
+                return части[i + 2]
+            }
+            guard значение("--идентификатор-обработчика") == "fum.stop-handler.1",
+                  let адресат = значение("--codex-thread-id"), let uuid = UUID(uuidString: адресат) else { return "INVALID" }
+            guard uuid == id else { continue }
+            guard результат == nil else { return "AMBIGUOUS" }
+            guard let путь = значение("--ожидаемый-cwd"),
+                  let узел = значение("--идентификатор-узла") else { return "INVALID" }
+            var причины: [String] = []
+            if путь != каталог { причины.append("CWD") }
+            if ref == "DETACHED" { причины.append("DETACHED") }
+            else if ref != "refs/heads/" + узел { причины.append("NODE") }
+            результат = причины.isEmpty ? "MATCH" : причины.joined(separator: "+")
+        }
+    }
+    return результат ?? "UNBOUND"
 }
 
 @main
@@ -74,6 +142,19 @@ enum Приём {
     static func run() throws {
         let args = Array(CommandLine.arguments.dropFirst())
         let data = FileHandle.standardInput.readDataToEndOfFile()
+        if args.first == "--stop-binding" {
+            guard args.count == 4 else { exit(2) }
+            let итог = try привязкаStop(data, args[1], args[2], args[3])
+            print("FUM STOP BINDING", итог)
+            if итог != "MATCH" { exit(3) }
+            return
+        }
+        if args.first == "--windows-report" {
+            guard args.count == 2, let текст = String(data: data, encoding: .utf8) else { exit(2) }
+            guard согласованОтчётWindows(текст, args[1]) else { print("HOLD"); exit(1) }
+            print("FUM WINDOWS REPORT CONSISTENT", args[1])
+            return
+        }
         let decoder = JSONDecoder()
         if args.count == 2, args[0] == "--comments" {
             guard let номер = Int(args[1]), номер > 0,
