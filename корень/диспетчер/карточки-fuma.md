@@ -21,6 +21,7 @@
 | ispravlyatj-dve-oshibki-zhurnala-podryad-na-fuma | исправлять две ошибки журнала подряд на FUMA | [ispravlyatj-dve-oshibki-zhurnala-podryad-na-fuma](../../корень/диспетчер/ispravlyatj-dve-oshibki-zhurnala-podryad-na-fuma.json) |
 | vozobnovitj-pravku-zhurnala-posle-pervogo-uluchsheniya | Возобновить правку журнала после первого улучшения | [vozobnovitj-pravku-zhurnala-posle-pervogo-uluchsheniya](../../корень/диспетчер/vozobnovitj-pravku-zhurnala-posle-pervogo-uluchsheniya.json) |
 | nakhoditj-pervuyu-pravku-zhurnala-po-katalogu-zapuska | Находить первую правку журнала по каталогу запуска | [nakhoditj-pervuyu-pravku-zhurnala-po-katalogu-zapuska](../../корень/диспетчер/nakhoditj-pervuyu-pravku-zhurnala-po-katalogu-zapuska.json) |
+| upravlyatj-prodolzheniyem-ispravlenij-zhurnala-na-fuma | Управлять продолжением исправлений журнала на FUMA | [upravlyatj-prodolzheniyem-ispravlenij-zhurnala-na-fuma](../../корень/диспетчер/upravlyatj-prodolzheniyem-ispravlenij-zhurnala-na-fuma.json) |
 | rasprostranitj-fuma-po-vsemu-miru | распространить FUMA по всему миру | [rasprostranitj-fuma-po-vsemu-miru](../../корень/диспетчер/rasprostranitj-fuma-po-vsemu-miru.json) |
 | zasjhititj-celj-fuma-ot-rannego-zakryitiya | защитить цель FUMA от раннего закрытия | [zasjhititj-celj-fuma-ot-rannego-zakryitiya](../../корень/диспетчер/zasjhititj-celj-fuma-ot-rannego-zakryitiya.json) |
 | proveritj-ustanovku-fuma-v-chistoj-srede | проверить установку FUMA в чистой среде | [proveritj-ustanovku-fuma-v-chistoj-srede](../../корень/диспетчер/proveritj-ustanovku-fuma-v-chistoj-srede.json) |
@@ -43,6 +44,6 @@
 У двух прежних карточек сохранены исходные номера и пути. См. [сверку охвата](sveritj-ohvat-fuma.json) и [сверку идентификаторов](sveritj-id-vyzovov-api.json).
 
 <!-- FUM-MD-RECENCY:BEGIN -->
-<!-- last-content-edit: 2026-12-20 15:13:56 MSK -->
-<!-- content-sha256: sha256:63747f9c5b39eb6b52fa70b8dad98a7ae6cb60f8d96c817a47a5fbccd43c0124 -->
+<!-- last-content-edit: 2026-12-20 15:17:35 MSK -->
+<!-- content-sha256: sha256:977904f72abf909d14c4a8681425ad368c534ac622a4b86eb62edfa43bba136d -->
 <!-- FUM-MD-RECENCY:END -->

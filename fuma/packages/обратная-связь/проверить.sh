@@ -130,12 +130,21 @@ prepare_progress() {
     progress="$scratch/основание/улучшение.fuma"
     jq -s '.[0] + {"определения":.[1]."определения"}' "$here/проверить-улучшение-журнала.fuma" "$develop" > "$progress"
     compile_graph "$progress"
+    controller="$scratch/основание/следующая-правка.fuma"
+    jq -s '.[0] + {"определения":(.[1]."определения" + (.[1:]|map({
+        "идентификатор":."идентификатор","версия":."версия",
+        "вход":"объект","выход":"массив","граф":."шаги"[0]."аргументы"."граф"})))}' \
+        "$here/следующая-правка-журнала.fuma" "$selector" "$progress" > "$controller"
+    compile_graph "$controller"
+    next_repair() {
+        jq -cn --argjson a "$1" --argjson b "$2" '{"до":$a,"после":$b}' | step "$controller"
+    }
     improvement() {
         jq -cn --argjson a "$1" --argjson b "$2" '{"до":$a,"после":$b}' | step "$progress"
     }
 }
 resume_repair() {
-    local original=$1 checkpoint=$2 pinned=$3 before after proposal final
+    local original=$1 checkpoint=$2 pinned=$3 before after proposal candidate n=0
     local source="$scratch/основание/начало.json" saved="$scratch/основание/шаг.json"
     mkdir "$scratch/основание"
     # Читаем снимок один раз. До сверки с заново собранной правкой его не исполняем.
@@ -151,18 +160,23 @@ resume_repair() {
     compile_graph "$source"
     before=$(diagnosis_input "$source")
     proposal=$(step "$selector" <<< "$before")
-    assemble_candidate "$source" "$(jq -ce 'select(.[0]=="хвост")|.[1]' <<< "$proposal")" > "$scratch/ожидание.json"
+    assemble_candidate "$source" "$(jq -ce 'select(length==2)|.[1]' <<< "$proposal")" > "$scratch/ожидание.json"
     cmp "$saved" "$scratch/ожидание.json" || return 2
     compile_graph "$saved"
     after=$(diagnosis_input "$saved")
-    [[ $(improvement "$before" "$after") == '[1]' ]] || return 2
-    proposal=$(step "$selector" <<< "$after")
-    assemble_candidate "$saved" "$(jq -ce 'select(.[0]=="адрес")|.[1]' <<< "$proposal")" > "$scratch/основание/кандидат.json"
-    compile_graph "$scratch/основание/кандидат.json"
-    final=$(diagnosis_input "$scratch/основание/кандидат.json")
-    [[ $(improvement "$after" "$final") == '[1]' ]] || return 2
-    [[ $(step "$selector" <<< "$final") == '["готово"]' ]] || return 2
-    mv "$scratch/основание/кандидат.json" "$scratch/итог.json"
+    proposal=$(next_repair "$before" "$after")
+    candidate=$saved
+    while [[ $proposal != '["готово"]' ]]; do
+        jq -e 'length==2 and (.[1]|type=="array")' <<< "$proposal" >/dev/null || return 2
+        n=$((n+1))
+        assemble_candidate "$candidate" "$(jq -ce '.[1]' <<< "$proposal")" > "$scratch/основание/кандидат-$n.json"
+        candidate="$scratch/основание/кандидат-$n.json"
+        compile_graph "$candidate"
+        before=$after
+        after=$(diagnosis_input "$candidate")
+        proposal=$(next_repair "$before" "$after")
+    done
+    mv "$candidate" "$scratch/итог.json"
 }
 if [[ ${2:-} == --продолжить-правку ]]; then
     if [[ $# == 4 ]]; then
@@ -832,14 +846,20 @@ if [[ -n $scratch ]]; then
     assemble_candidate "$restored_base" '["если",["переменная","пакет"],'"$changed"',["если",["равно",["переменная","адрес"],0],-2,'"$changed"']]' > "$chain"
     compile_graph "$chain"
     before=$(diagnosis_input "$chain")
-    for round in 1 2; do
-        decision=$(step "$selector" <<< "$before")
-        jq -e --argjson n "$round" '.[0]==(["хвост","адрес"][$n-1])' <<< "$decision" >/dev/null || exit 1
+    first_report=$before
+    decision=$(step "$selector" <<< "$before")
+    round=0
+    while [[ $decision != '["готово"]' ]]; do
+        jq -e 'length==2 and (.[1]|type=="array")' <<< "$decision" >/dev/null || exit 1
+        round=$((round+1))
         trial="$scratch/исходники/правка-$round.json"
         assemble_candidate "$chain" "$(jq -ce '.[1]' <<< "$decision")" > "$trial"
         compile_graph "$trial"
         after=$(diagnosis_input "$trial")
-        [[ $(improvement "$before" "$after") == '[1]' ]] || exit 1
+        decision=$(next_repair "$before" "$after")
+        [[ $decision != '[]' ]] || exit 1
+        [[ $(next_repair "$after" "$before") == '[]' ]] || exit 1
+        [[ $(next_repair "$before" "$before") == '[]' ]] || exit 1
         [[ $(improvement "$after" "$before") == '[]' ]] || exit 1
         [[ $(improvement "$before" "$before") == '[]' ]] || exit 1
         if [[ $round == 1 ]]; then
@@ -861,7 +881,11 @@ if [[ -n $scratch ]]; then
         chain=$trial
         before=$after
     done
-    [[ $(step "$selector" <<< "$before") == '["готово"]' ]] || exit 1
+    # Это ожидания для конкретного примера, число шагов заранее не задаётся.
+    [[ $round == 2 ]] || exit 1
+    [[ $(improvement "$first_report" "$before") == '[1]' ]] || exit 1
+    [[ $(next_repair "$first_report" "$before") == '[]' ]] || exit 1
+    echo 'FUMA: граф завершил цикл и отклонил пропуск предложенной правки'
     cmp "$chain" "$restored_base"
     damaged="$scratch/неполный/первое-улучшение"
     mkdir -p "$damaged"
@@ -878,6 +902,10 @@ if [[ -n $scratch ]]; then
     checkpoint="$scratch/исходники/правка-1.json"
     pinned=$(digest_file "$checkpoint")
     cmp "$chain" "$scratch/возврат/итог.json"
+    # Если сохранённая правка уже завершает задачу, следующая не нужна.
+    bash "$0" "$probe" --продолжить-правку "$scratch/одна-правка" "$checkpoint" "$chain" "$(digest_file "$chain")"
+    cmp "$chain" "$scratch/одна-правка/итог.json"
+    [[ ! -e "$scratch/одна-правка/основание/кандидат-1.json" ]] || exit 1
     for hash in "$pinned" "$(digest_file "$chain")"; do
         denied_dir="$scratch/отказ-$hash"
         status=0
