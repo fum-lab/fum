@@ -235,9 +235,11 @@
     str x2, [x7, x6, lsl #3]
     ubfx x6, x4, #12, #9
     add x5, x5, x6, lsl #3
+#ifndef FUMA_PAGE_AUTO
     orr x2, x19, #0x700
     orr x2, x2, #3
     str x2, [x5]
+#endif
 #ifdef FUMA_VZ_PAGE_PAGING
     add x2, x19, #4096
 #else

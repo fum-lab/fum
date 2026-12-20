@@ -31,6 +31,8 @@
 .macro loadPageAddress reg
 #ifdef FUMA_SESSION_PAGE
     ldr \reg, .LsessionAddress
+#elif defined(FUMA_PAGE_TRUSTED_TABLE)
+    ldr \reg, .LindexedVirtualAddress
 #else
     ldr \reg, =page_address
 #endif
@@ -1445,6 +1447,25 @@
 
 #ifdef FUMA_PAGE_TRUSTED_TABLE
 .LpageIndexedFaultAgain:
+    // У записей стенда шаг 40 байт. Соседняя страница занята общими данными.
+    adr x10, .Lsector
+    ldr x11, [x10, #32]
+    mov x12, #4120
+    subs x11, x11, x12
+    b.lo .Lfailure
+    mov x12, #4160
+    cmp x11, x12
+    b.hi .Lfailure
+    mov x12, #40
+    udiv x13, x11, x12
+    msub x14, x13, x12, x11
+    cbnz x14, .Lfailure
+    cmp x13, #0
+    cinc x13, x13, ne
+    ldr x11, =page_address
+    add x11, x11, x13, lsl #12
+    adr x10, .LindexedVirtualAddress
+    str x11, [x10]
 #endif
 #if defined(FUMA_TEST_PAGE_CACHED) && !defined(FUMA_SESSION_PAGE)
     bl .LpageReadPublished
@@ -1482,7 +1503,12 @@
     ubfx x11, x0, #12, #9
     add x10, x10, x11, lsl #3
     // Сохраняем дескриптор кадра, чтобы опубликовать его только после сверки.
+#ifdef FUMA_PAGE_AUTO
+    orr x25, x19, #0x700
+    orr x25, x25, #3
+#else
     ldr x25, [x10]
+#endif
     str xzr, [x10]
     dsb ishst
     tlbi vmalle1is
@@ -1498,6 +1524,39 @@
 #endif
 .LpageFaultLoad:
     ldr x9, [x0]
+#ifdef FUMA_TEST_IMMUTABLE_PAGE
+    mvn x12, x9
+.LimmutableStore:
+    str x12, [x0]
+    b .Lfailure
+.LimmutableRejected:
+    ldr x12, [x0]
+    cmp x12, x9
+    b.ne .Lfailure
+#ifdef FUMA_PAGE_TRUSTED_TABLE
+    // Проверяем фактический адрес загрузки на всех трёх шагах A → B → A.
+    adr x10, .Lsector
+    ldr x11, [x10, #96]
+    cbz x11, 3f
+    ldr x10, .LpageSequenceState
+    cmp x10, #1
+    b.ne 2f
+    mov x10, #4400
+    cmp x11, x10
+    b.ne 1f
+    ldr x10, =(page_address + 8 * 4096)
+    b 4f
+1:  mov x10, #4440
+    cmp x11, x10
+    b.ne .Lfailure
+    ldr x10, =(page_address + 9 * 4096)
+    b 4f
+2:  ldr x10, =page_address
+4:  cmp x0, x10
+    b.ne .Lfailure
+3:
+#endif
+#endif
 #ifdef FUMA_PAGE_CACHE_TIMING
     isb
     mrs x12, CNTVCT_EL0
@@ -2179,6 +2238,21 @@
     cmp x10, #0x25
     b.ne .Lfailure
     and x11, x11, #0x7f
+#ifdef FUMA_TEST_IMMUTABLE_PAGE
+    cmp x11, #0x4f
+    b.ne 1f
+    mrs x10, ELR_EL1
+    adr x11, .LimmutableStore
+    cmp x10, x11
+    b.ne .Lfailure
+    mrs x10, FAR_EL1
+    cmp x10, x0
+    b.ne .Lfailure
+    adr x10, .LimmutableRejected
+    msr ELR_EL1, x10
+    eret
+1:
+#endif
 #ifdef FUMA_SESSION_PAGE
     cmp x11, #0x4f // Запись в защищённую страницу уровня 3.
     b.ne 1f
@@ -2550,6 +2624,10 @@
     adr x10, .LpageL3
     ubfx x11, x0, #12, #9
     add x10, x10, x11, lsl #3
+#endif
+#ifdef FUMA_PAGE_AUTO
+    // Опубликованный результат доступен через виртуальный адрес только для чтения.
+    orr x25, x25, #0x80
 #endif
     str x25, [x10]
     dsb ishst
@@ -2966,6 +3044,15 @@
 .LpageSequenceReturn:
     ldp x14, x15, [x10, #8]
 .LpageSequenceSelect:
+    // До заполнения единственного кадра снимаем старый адрес при выключенной MMU.
+    loadPageAddress x10
+    ubfx x10, x10, #12, #9
+    adr x11, .LpageL3
+    str xzr, [x11, x10, lsl #3]
+    dsb ishst
+    tlbi vmalle1is
+    dsb ish
+    isb
     str x14, [x12, #32]
     str x15, [x12, #88]
     adr x10, .LpageFaultCount
@@ -2986,6 +3073,8 @@
     .balign 8
 .LpageSequenceState:
     .zero 24
+.LindexedVirtualAddress:
+    .quad page_address
 
 // Квитанция записывается только после успешной сверки и возврата из промаха.
 .LpagePersistIndexedReceipt:
@@ -3150,7 +3239,12 @@
     ldr x11, .LpageHistoryMagic
     cmp x10, x11
     b.ne .Lfailure
+#ifdef FUMA_PAGE_TRUSTED_TABLE
+    // Исторический заголовок кодирует базу окна, а не адрес отображения.
+    ldr x11, =page_address
+#else
     loadPageAddress x11
+#endif
     cmp x14, x11
     b.ne .Lfailure
     ldp x4, x5, [x9, #16] // Рецепт и вход.

@@ -1,5 +1,9 @@
 if "$page_cache_timing"; then page_args+=(-DFUMA_PAGE_CACHE_TIMING); fi
 page_image=vz-history-auto
+if "$page_cache_immutable_test"; then
+    page_args+=(-DFUMA_TEST_IMMUTABLE_PAGE)
+    page_image=vz-history-immutable
+fi
 if [[ $page_cache_format == FUMPGC01 ]]; then
     page_args+=(-DFUMA_PAGE_CACHE_LEGACY)
     page_image=vz-history-auto-legacy
@@ -440,7 +444,7 @@ if "$page_cache_provenance"; then
         page_image=vz-history-three-banks
         assemble "$page_image" "${page_args[@]}" -DFUMA_VZ_PAGE_PAGING -DFUMA_TEST_LAZY_PAGE \
             "-DFUMA_PAGE_FRAMES=$frames" "$bank_code" -DFUMA_PAGE_HISTORY -DFUMA_PAGE_HISTORY_DISK \
-            -DFUMA_PAGE_AUTO "-DFUMA_PAGE_TRUSTED_TABLE=\"$temp/three-recipes.s\"" \
+            -DFUMA_PAGE_AUTO -DFUMA_TEST_IMMUTABLE_PAGE "-DFUMA_PAGE_TRUSTED_TABLE=\"$temp/three-recipes.s\"" \
             "-DFUMA_PAGE_ALTERNATE_GRAPH=\"$temp/alternate.s\"" \
             -DFUMA_PAGE_RECIPE_ONLY -DFUMA_PAGE_ARCHIVE -DFUMA_PAGE_SEGMENT_INDEX
         [[ $(wc -c < "$output/$page_image.Image") -le 65536 ]]
