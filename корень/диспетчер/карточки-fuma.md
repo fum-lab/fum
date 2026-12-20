@@ -19,11 +19,16 @@
 | ustanovitj-proverennuyu-kopiyu-fuma | установить проверенную копию FUMA | [ustanovitj-proverennuyu-kopiyu-fuma](../../корень/диспетчер/ustanovitj-proverennuyu-kopiyu-fuma.json) |
 | ustanavlivatj-fuma-bez-xcode | устанавливать FUMA без Xcode | [ustanavlivatj-fuma-bez-xcode](../../корень/диспетчер/ustanavlivatj-fuma-bez-xcode.json) |
 | proveritj-ustanovku-fuma-na-drugom-mac | проверить установку FUMA на другом Mac | [proveritj-ustanovku-fuma-na-drugom-mac](../../корень/диспетчер/proveritj-ustanovku-fuma-na-drugom-mac.json) |
+| proveritj-pervyij-zapusk-redaktora-fuma | проверить первый запуск редактора FUMA | [proveritj-pervyij-zapusk-redaktora-fuma](../../корень/диспетчер/proveritj-pervyij-zapusk-redaktora-fuma.json) |
+| proveritj-chteniye-istorii-fuma-posle-perezapuska | проверить чтение истории FUMA после перезапуска | [proveritj-chteniye-istorii-fuma-posle-perezapuska](../../корень/диспетчер/proveritj-chteniye-istorii-fuma-posle-perezapuska.json) |
+| proveritj-okonnyij-vvod-ustanovlennoj-fuma | проверить оконный ввод установленной FUMA | [proveritj-okonnyij-vvod-ustanovlennoj-fuma](../../корень/диспетчер/proveritj-okonnyij-vvod-ustanovlennoj-fuma.json) |
+| sveryatj-sovmestimostj-fuma-s-mac-poluchatelya | сверять совместимость FUMA с Mac получателя | [sveryatj-sovmestimostj-fuma-s-mac-poluchatelya](../../корень/диспетчер/sveryatj-sovmestimostj-fuma-s-mac-poluchatelya.json) |
+| ustanovitj-fuma-iz-iskhodnikov-odnoj-komandoj | установить FUMA из исходников одной командой | [ustanovitj-fuma-iz-iskhodnikov-odnoj-komandoj](../../корень/диспетчер/ustanovitj-fuma-iz-iskhodnikov-odnoj-komandoj.json) |
 <!-- карточки -->
 
 У двух прежних карточек сохранены исходные номера и пути. См. [сверку охвата](sveritj-ohvat-fuma.json) и [сверку идентификаторов](sveritj-id-vyzovov-api.json).
 
 <!-- FUM-MD-RECENCY:BEGIN -->
-<!-- last-content-edit: 2026-12-20 13:40:05 MSK -->
-<!-- content-sha256: sha256:cb595fb17a402d1d8a4c6536beecfe6e4d89e2abeea2e57c00992f1aa3a95d67 -->
+<!-- last-content-edit: 2026-12-20 14:08:57 MSK -->
+<!-- content-sha256: sha256:7ccd7a53d364b8053a4e396aa66b6893bf4d476ba5914d74014595572418fc68 -->
 <!-- FUM-MD-RECENCY:END -->
