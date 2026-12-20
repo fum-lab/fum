@@ -21,8 +21,23 @@ check() {
     done
     printf '%s\n' "$rev" | cmp -s - "$contents/Resources/Ревизия-Git.txt" || fail 'Ревизия не совпадает.'
     codesign --verify --deep --strict "$package" || fail 'Подпись пакета повреждена.'
+    local architectures helper="$contents/MacOS/fum-replay-input"
+    architectures=$(/usr/bin/lipo -archs "$contents/MacOS/fum-text-window") ||
+        fail 'Не удалось определить архитектуру редактора.'
+    if [[ " $architectures " == *" arm64 "* ]]; then
+        [[ -f $helper && -x $helper ]] && /usr/bin/lipo -verify_arch arm64 "$helper" ||
+            fail 'Для ARM64 нужен исполняемый fum-replay-input с архитектурой arm64.'
+    fi
+    local minimum
+    minimum=$(plutil -extract LSMinimumSystemVersion raw "$contents/Info.plist") ||
+        fail 'Минимальная версия macOS не задана.'
     for file in "$contents"/MacOS/*; do
         [[ -f $file && -x $file ]] || fail 'Повреждён исполняемый файл.'
+        /usr/bin/xcrun vtool -show-build "$file" | awk -v expected="$minimum" '
+            $1 == "platform" { if ($2 != "MACOS") invalid=1; platforms++ }
+            $1 == "minos" { if (("v" $2) != ("v" expected)) invalid=1; versions++ }
+            END { exit (invalid || !versions || versions != platforms) }
+        ' || fail "Минимальная версия macOS в ${file##*/} не соответствует $minimum."
         result=0
         grep -aEq '/Users/|/private/var/folders/|\.fum-editor-build\.' "$file" || result=$?
         [[ $result == 1 ]] || fail 'Проверьте локальные пути. Соберите редактор с --для-архива.'

@@ -13,11 +13,13 @@
 | zasjhititj-celj-fuma-ot-rannego-zakryitiya | защитить цель FUMA от раннего закрытия | [zasjhititj-celj-fuma-ot-rannego-zakryitiya](../../корень/диспетчер/zasjhititj-celj-fuma-ot-rannego-zakryitiya.json) |
 | proveritj-ustanovku-fuma-v-chistoj-srede | проверить установку FUMA в чистой среде | [proveritj-ustanovku-fuma-v-chistoj-srede](../../корень/диспетчер/proveritj-ustanovku-fuma-v-chistoj-srede.json) |
 | proveritj-perenos-arkhiva-fuma | проверить перенос архива FUMA | [proveritj-perenos-arkhiva-fuma](../../корень/диспетчер/proveritj-perenos-arkhiva-fuma.json) |
+| soglasovatj-minimaljnuyu-versiyu-macos-dlya-fuma | согласовать минимальную версию macOS для FUMA | [soglasovatj-minimaljnuyu-versiyu-macos-dlya-fuma](../../корень/диспетчер/soglasovatj-minimaljnuyu-versiyu-macos-dlya-fuma.json) |
+| proveryatj-sostav-paketa-fuma-po-arkhitekture | проверять состав пакета FUMA по архитектуре | [proveryatj-sostav-paketa-fuma-po-arkhitekture](../../корень/диспетчер/proveryatj-sostav-paketa-fuma-po-arkhitekture.json) |
 <!-- карточки -->
 
 У двух прежних карточек сохранены исходные номера и пути. См. [сверку охвата](sveritj-ohvat-fuma.json) и [сверку идентификаторов](sveritj-id-vyzovov-api.json).
 
 <!-- FUM-MD-RECENCY:BEGIN -->
-<!-- last-content-edit: 2026-12-20 05:23:23 MSK -->
-<!-- content-sha256: sha256:f2e6620062034ff4a89e001a242061c4a2be1001ed791c583f55a9dec4a689a9 -->
+<!-- last-content-edit: 2026-12-20 05:42:04 MSK -->
+<!-- content-sha256: sha256:6589a58ea06b76676298e5b28bd2558aef9b5c213e375d17a97682575c9c1885 -->
 <!-- FUM-MD-RECENCY:END -->

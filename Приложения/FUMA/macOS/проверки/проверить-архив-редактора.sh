@@ -14,6 +14,41 @@ deny() {
 wrong=0000000000000000000000000000000000000000
 deny "$app" "$wrong"
 grep -q 'Ревизия не совпадает' "$work/err"
+if lipo -verify_arch arm64 "$app/Contents/MacOS/fum-text-window"; then
+    mkdir "$work/состав"
+    incomplete="$work/состав/FUMA.app"
+    ditto "$app" "$incomplete"
+    helper="$incomplete/Contents/MacOS/fum-replay-input"
+    mv "$helper" "$work/исходный-повтор"
+    codesign --force --sign - "$incomplete"
+    codesign --verify --deep --strict "$incomplete"
+    deny "$incomplete" "$rev"
+    grep -q 'fum-replay-input' "$work/err"
+    minimum=$(plutil -extract LSMinimumSystemVersion raw "$incomplete/Contents/Info.plist")
+    printf 'int main(void) { return 0; }\n' |
+        xcrun clang -arch x86_64 -mmacosx-version-min="$minimum" -x c - -o "$helper"
+    codesign --force --sign - "$helper"
+    codesign --force --sign - "$incomplete"
+    codesign --verify --deep --strict "$incomplete"
+    deny "$incomplete" "$rev"
+    grep -q 'fum-replay-input' "$work/err"
+    # Синтетическая фикстура проверяет выбор архитектуры без запуска кода.
+    mv "$helper" "$incomplete/Contents/MacOS/fum-text-window"
+    codesign --force --sign - "$incomplete"
+    bash "$packer" "$incomplete" "$rev" "$work/intel.zip"
+    [[ -s $work/intel.zip ]]
+fi
+mkdir "$work/минимум"
+older="$work/минимум/FUMA.app"
+ditto "$app" "$older"
+wrong_minimum=13.0
+if [[ $(plutil -extract LSMinimumSystemVersion raw "$older/Contents/Info.plist") == 13.0 ]]; then
+    wrong_minimum=12.0
+fi
+plutil -replace LSMinimumSystemVersion -string "$wrong_minimum" "$older/Contents/Info.plist"
+codesign --force --sign - "$older"
+deny "$older" "$rev"
+grep -q 'Минимальная версия macOS' "$work/err"
 ditto "$app" "$work/FUMA.app"
 printf 'x' >> "$work/FUMA.app/Contents/MacOS/fum-text-window"
 deny "$work/FUMA.app" "$rev"
@@ -28,6 +63,11 @@ copy="$work/получатель/FUMA.app"
 codesign --verify --deep --strict "$copy"
 diff -qr "$app" "$copy"
 [[ -x $copy/Contents/MacOS/fum-text-window ]]
+minimum=$(plutil -extract LSMinimumSystemVersion raw "$copy/Contents/Info.plist")
+for binary in "$copy"/Contents/MacOS/*; do
+    actual=$(otool -l "$binary" | awk '$1 == "minos" {print $2}' | sort -u)
+    [[ $actual == "$minimum" ]] || { echo "${binary##*/}: $actual != $minimum" >&2; exit 1; }
+done
 code=0
 bash "$packer" "$app" "$rev" "$archive" 2> "$work/err" || code=$?
 [[ $code == 2 ]]

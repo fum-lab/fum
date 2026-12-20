@@ -217,7 +217,8 @@ fi
 products=$("${build[@]}" --show-bin-path)
 cp "$products/fum-text-window" "$contents/MacOS/fum-text-window"
 if [[ $(uname -m) == arm64 ]]; then
-    FUMA_A64_GRAPH_FORMS= FUMA_A64_OUTPUT="$work/unix-replay" \
+    minimum=$(/usr/bin/plutil -extract LSMinimumSystemVersion raw "$sources/$mac/Xcode/FUM-Text-Editor-Info.plist")
+    MACOSX_DEPLOYMENT_TARGET="$minimum" FUMA_A64_GRAPH_FORMS= FUMA_A64_OUTPUT="$work/unix-replay" \
         /bin/bash "$sources/$arm/проверить.sh" --собрать-повтор-ввода-unix \
         "$contents/MacOS/fum-replay-input"
     /usr/bin/codesign --force --sign - "$contents/MacOS/fum-replay-input"
