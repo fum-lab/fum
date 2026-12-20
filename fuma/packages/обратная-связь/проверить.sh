@@ -72,6 +72,12 @@ build_candidate() {
 }
 check_selection() {
     local receipt=$1 base=$2 change answer
+    for change in 'del(."входы")' '."входы"|= .[:21]' '."входы"[2]."ввод"=true' \
+        '."входы"[6]."состояние"=8' '."входы"[7]."результат"=true' \
+        '."входы"[12:14] |= reverse'; do
+        answer=$(jq -c "$change" <<< "$receipt" | step "$develop") || return 1
+        [[ $answer == "\"$base\"" ]] || { echo "Принята подмена испытания: $change" >&2; return 1; }
+    done
     for change in '."кандидат"=("a"*64)' 'del(."испытано")' '."испытано"=null' '."испытано"=."программа"'; do
         answer=$(jq -c "$change" <<< "$receipt" | step "$develop") || return 1
         [[ $answer == "\"$base\"" ]] || { echo "Принята подмена: $change" >&2; return 1; }
@@ -85,7 +91,8 @@ check_selection() {
 }
 check_version() {
     local program=$1 example state input result expected actual address
-    addresses=()
+    local input_json
+    inputs=()
     outcomes=()
     expectations=()
     # Первые 12 результатов воспроизводят исходные квитанции.
@@ -95,11 +102,13 @@ check_version() {
         '0 true true 0 0' '23 false false 23 4096' \
         '0 false false -1 0' '0 false true -2 0'; do
         read -r state input result expected address <<< "$example"
-        actual=$(step "$program" <<< "{\"состояние\":$state,\"ввод\":$input,\"результат\":$result,\"адрес\":${address:-19}}") || return 1
-        addresses+=("${address:-19}")
+        input_json="{\"состояние\":$state,\"ввод\":$input,\"результат\":$result,\"адрес\":${address:-19}}"
+        actual=$(step "$program" <<< "$input_json") || return 1
+        inputs+=("$input_json")
         outcomes+=("$actual")
         expectations+=("$expected")
     done
+    input_vector=$(printf '%s\n' "${inputs[@]}" | jq -sc .)
     signature=$(printf '%s\n' "${outcomes[@]}" | jq -sc .)
     target=$(printf '%s\n' "${expectations[@]}" | jq -sc .)
 }
@@ -150,6 +159,7 @@ if [[ ${2:-} == --повтор ]]; then
     fi
     compile_graph "$restored"
     check_version "$restored"
+    jq -e --argjson actual "$input_vector" 'has("входы") == false or ."входы"==$actual' "$record" >/dev/null || exit 6
     [[ $signature == "$target" ]] || exit 6
     # Старую квитанцию сверяем по историческому набору после проверки допуска к продолжению.
     if jq -e 'has("проверки") | not' "$record" >/dev/null; then
@@ -459,10 +469,10 @@ if [[ -n $scratch ]]; then
         "$here/выбрать-исправление-журнала.fuma" "$develop" "$planner" "$repair_address" "$here/исправить-хвост-журнала.fuma" "$here/снять-запрет-адреса.fuma" > "$selector"
     compile_graph "$selector"
     diagnosis_input() {
-        local outcomes expectations signature target addresses
+        local outcomes expectations signature target inputs input_vector
         check_version "$1" || return 1
-        jq -c --argjson addresses "$(printf '%s\n' "${addresses[@]}" | jq -sc .)" --argjson answers "$signature" --argjson sample "$example_input" \
-            '{"программа":."шаги"[0]."аргументы"."граф"."результат","ответы":$answers,"адреса":$addresses,
+        jq -c --argjson inputs "$input_vector" --argjson answers "$signature" --argjson sample "$example_input" \
+            '{"программа":."шаги"[0]."аргументы"."граф"."результат","ответы":$answers,"входы":$inputs,
               "пробы":[[1,$answers[14]],[4095,$answers[15]]],"хвостПриНуле":$answers[20],
               "вход":$sample,"наблюдение":$answers[10],"ожидание":-2,"свободныйХвост":$answers[2]}' "$1"
     }
@@ -551,10 +561,10 @@ if [[ -n $scratch ]]; then
         [[ $(digest_file "$candidate") == "$tested" ]] || exit 1
         active=$(jq -c "$expression" "$current")
         digest=$(shasum -a 256 < "$current" | cut -d' ' -f1)
-        selection=$(jq -cn --arg program "$digest" --arg proposal "$candidate_hash" --arg tested "$tested" --argjson clone "$clone" \
+        selection=$(jq -cn --argjson inputs "$input_vector" --arg program "$digest" --arg proposal "$candidate_hash" --arg tested "$tested" --argjson clone "$clone" \
             --argjson revision "$revision" --arg digest "$digest" --arg source "$source_hash" \
             --argjson actual "$signature" --argjson target "$target" --arg rule "$rule_hash" --argjson recipe "$recipe" \
-            '{"программа":$program,"кандидат":$proposal,"испытано":$tested,"правилоОтбора":$rule,"рецепт":$recipe,"проверки":"адреса-3","отбор":true,"наблюдение":$actual,"ожидание":$target,
+            '{"входы":$inputs,"программа":$program,"кандидат":$proposal,"испытано":$tested,"правилоОтбора":$rule,"рецепт":$recipe,"проверки":"адреса-3","отбор":true,"наблюдение":$actual,"ожидание":$target,
               "клон":$clone,"снимок":[0,$source],"ревизия":$revision,"отпечаток":$digest}')
         chosen_id=$(step "$develop" <<< "$selection")
         if [[ $chosen_id == "\"$candidate_hash\"" ]]; then
@@ -612,6 +622,13 @@ if [[ -n $scratch ]]; then
         digest_file "$legacy/ссылки.json")") || code=$?
     [[ $code == 5 && -z $failed && ! -e "$scratch/подмена-версии/следующая-программа.json" ]] || exit 1
     echo 'FUMA: отклонена подмена программы после испытаний'
+    # Оба адреса дают −2, перестановка не меняет вектор ответов.
+    jq -c '."входы"[12:14] |= reverse' "$scratch/ссылки.json" > "$legacy/ссылки.json"
+    code=0
+    failed=$(bash "$isolated/проверить.sh" "$probe" --повтор "$scratch/перестановка" "$legacy" "$(
+        digest_file "$legacy/ссылки.json")") || code=$?
+    [[ $code == 5 && -z $failed && ! -e "$scratch/перестановка/следующая-программа.json" ]] || exit 1
+    echo 'FUMA: перестановка испытаний с равными ответами отклонена'
     jq -c --arg id "$regression" '."рецепт"."граница"=0 | ."кандидат"=$id | ."испытано"=$id' \
         "$scratch/ссылки.json" > "$legacy/ссылки.json"
     code=0
@@ -699,14 +716,14 @@ if [[ -n $scratch ]]; then
             denied=$(jq -c '."ответы"[19]=23' <<< "$report" | step "$selector")
             [[ $denied == '[]' ]] || exit 1
         fi
-        for change in '."ответы"[4]=23' '."программа"[1][2]=7' '."программа"[2]=-1' 'del(."адреса")' '."адреса"|= .[:20]' '."адреса"+=[0]'; do
+        for change in '."ответы"[4]=23' '."программа"[1][2]=7' '."программа"[2]=-1' 'del(."входы")' '."входы"|= .[:20]' '."входы"+=[0]'; do
             denied=$(jq -c "$change" <<< "$report" | step "$selector")
             [[ $denied == '[]' ]] || exit 1
         done
     done
     echo 'FUMA: устранены подтверждённые запреты трёх адресов'
     complete=$(diagnosis_input "$restored_base")
-    for change in 'del(."ответы")' '."ответы"|= .[:21]' '."ответы"+=[0]' '."ответы"[16]=-2'; do
+    for change in '."входы"[12:14] |= reverse' 'del(."входы")' 'del(."ответы")' '."ответы"|= .[:21]' '."ответы"+=[0]' '."ответы"[16]=-2'; do
         denied=$(jq -c "$change" <<< "$complete" | step "$selector")
         [[ $denied == '[]' ]] || exit 1
     done
