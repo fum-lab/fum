@@ -33,6 +33,17 @@ installed=$("${recipient[@]}" "$archive" "$revision" "$digest" "$destination")
 "$installed/Contents/MacOS/fum-text-window" --пример-журнала |
     jq -es '.==[{"вход":{"состояние":-3,"ввод":false,"результат":false,"адрес":19},
                  "до":-3,"после":-2,"ожидание":-2}]' >/dev/null
+binary="$installed/Contents/MacOS/fum-text-window"
+"$binary" --пример-журнала -17 41 |
+    jq -es '.==[{"вход":{"состояние":-17,"ввод":false,"результат":false,"адрес":41},
+                 "до":-17,"после":-2,"ожидание":-2}]' >/dev/null
+for args in "-17" "-2 41" "-17 -1" "-17 abc" "-17 41 1" "-999999999999999999999 41"; do
+    read -r -a values <<< "$args"
+    code=0
+    "$binary" --пример-журнала "${values[@]}" >/dev/null 2>&1 || code=$?
+    [[ $code == 2 ]]
+done
+
 echo 'FUMA: встроенное самоисправление в установленном редакторе проверено'
 codesign --verify --deep --strict "$installed"
 diff -qr "$work/FUMA.app" "$installed"
