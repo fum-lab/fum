@@ -20,8 +20,8 @@ enum ЯзыкСравнения {
     }
 }
 
-struct СравнениеЖурнала: Decodable {
-    struct Вход: Decodable {
+struct СравнениеЖурнала: Codable {
+    struct Вход: Codable {
         let состояние: Int64
         let адрес: Int64
         let ввод: Bool

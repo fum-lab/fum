@@ -17,6 +17,16 @@ enum ЗапускОкнаТекста {
 
     @MainActor static func main() async {
         let аргументы = Array(CommandLine.arguments.dropFirst())
+        if аргументы == ["--пример-журнала"] {
+            do {
+                let результат = try ПримерЖурнала.встроенный()
+                print(String(decoding: try JSONEncoder().encode(результат), as: UTF8.self))
+            } catch {
+                FileHandle.standardError.write(Data("FUMA journal example failed\n".utf8))
+                exit(2)
+            }
+            return
+        }
         if let команда = аргументы.first, команда == "--разобрать-url" || команда == "--разобрать-url-байты" {
             do {
                 let читаетПоток = команда == "--разобрать-url-байты"

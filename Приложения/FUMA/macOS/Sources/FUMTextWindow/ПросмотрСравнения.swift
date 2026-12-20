@@ -7,16 +7,19 @@ final class ПросмотрСравнения: NSObject {
     private let выбрать: (@escaping Ответ) -> Void
     private let показать: (NSAlert) -> Void
 
+    private let пример: () throws -> СравнениеЖурнала
     private let язык: ЯзыкСравнения
     var панели: ПанелиРедактора { ПанелиРедактора(язык: язык) }
 
-    init(язык: ЯзыкСравнения, выбрать: @escaping (@escaping Ответ) -> Void, показать: @escaping (NSAlert) -> Void) {
+    init(язык: ЯзыкСравнения, выбрать: @escaping (@escaping Ответ) -> Void, показать: @escaping (NSAlert) -> Void,
+         пример: @escaping () throws -> СравнениеЖурнала) {
+        self.пример = пример
         self.язык = язык
         self.выбрать = выбрать
         self.показать = показать
     }
 
-    convenience init(окно: NSWindow) {
+    convenience init(окно: NSWindow, пример: @escaping () throws -> СравнениеЖурнала) {
         let язык = ЯзыкСравнения(Locale.preferredLanguages)
         self.init(язык: язык, выбрать: { [weak окно] ответ in
             guard let окно else { return }
@@ -27,7 +30,7 @@ final class ПросмотрСравнения: NSObject {
         }, показать: { [weak окно] отчёт in
             guard let окно else { return }
             отчёт.beginSheetModal(for: окно)
-        })
+        }, пример: пример)
     }
 
     func пункт() -> NSMenuItem {
@@ -35,6 +38,26 @@ final class ПросмотрСравнения: NSObject {
                                action: #selector(открыть), keyEquivalent: "")
         пункт.target = self
         return пункт
+    }
+
+    @objc private func запуститьПример() {
+        let ru = язык == .русский
+        let показ = NSAlert()
+        do {
+            let результат = try пример()
+            показ.messageText = ru ? "Самоисправление журнала" : "Journal Self-Repair"
+            let пояснение = ru
+                ? "Интерпретатор FUMA добавил проверку для состояний ниже −2 и проверил четыре других входа."
+                : "The FUMA Interpreter added a guard for states below −2 and checked four other inputs."
+            показ.informativeText = результат.текст(на: язык) + "\n\n" + пояснение
+            показ.alertStyle = .informational
+        } catch {
+            показ.messageText = ru ? "Не удалось выполнить пример" : "Cannot Run Example"
+            показ.informativeText = ru ? "Проверьте комплект ресурсов FUMA." : "Check the FUMA app resources."
+            показ.alertStyle = .warning
+        }
+        показ.addButton(withTitle: ru ? "Закрыть" : "Close")
+        показать(показ)
     }
 
     @objc private func открыть() {
@@ -91,6 +114,8 @@ extension ПросмотрСравнения {
         }
         добавить(приложение, "Продолжить историю в новом сегменте", "Continue History in a New Segment", команды.история)
         вид.addItem(пункт())
+        вид.addItem(withTitle: ru ? "Запустить пример самоисправления" : "Run Self-Repair Example",
+                    action: #selector(запуститьПример), keyEquivalent: "").target = self
         добавить(вид, "Снять весь дисплей и области внимания", "Capture Display and Attention Areas", команды.снимок)
         добавить(вид, "Открыть архив областей внимания", "Open Attention Archive", команды.архив)
         добавить(вид, "Сохранить геометрию сцены", "Save Scene Geometry", команды.геометрия)

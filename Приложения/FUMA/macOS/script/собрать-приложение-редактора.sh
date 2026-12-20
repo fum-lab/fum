@@ -14,6 +14,7 @@ url_graph=fuma/packages/разбор-url
 font_metrics_source=Прототипы/память-структурирующих-операторов/Sources/FUMStructuringOperatorMemory/Определения/метрики-ttf.json
 font_metrics_resource=fuma/packages/метрики-ttf/определение.json
 resources=(
+    fuma/packages/обратная-связь/{продолжить-журнал.json,предложить-исправления-журнала.fuma,развить-журнал.json}
     "$font"/{Synthax-Regular.ttf,LICENSE-Synthax-CC0-1.0.txt,Происхождение.json,Novem.ttf,LICENSE-Novem-CC0-1.0.txt,Происхождение-Novem.json,Canada1500-Regular.ttf,Происхождение-Canada1500.json}
     fuma/packages/раскладка-клавиатуры/{определение,команды-leap,дворак,латиница,кириллица,опция-keyboard}.json
     fuma/packages/текстовый-буфер/{переход,маршрут-клавиши,поиск-leap,поиск-компонента-leap,аккорд-переноса-строки,листы-и-холст,маршрут-command-keyboard,композиция-keyboard,метки-курсора,кадр-строки,контур-метки-вставки,вертикаль-рамки-удаления,поворот-строки,ожидание-доски,граница-предъявления,разложить-строки,видимые-строки,вписать-лист,выбор-указателем,начальное-правило-ввода,изменить-правило-ввода}.json

@@ -113,7 +113,7 @@ final class ПоверхностьТекста: NSObject, NSApplicationDelegate,
     }
 
     private var панели: ПанелиРедактора { просмотрСравнения.панели }
-    private lazy var просмотрСравнения = ПросмотрСравнения(окно: окно)
+    private lazy var просмотрСравнения = ПросмотрСравнения(окно: окно, пример: ПримерЖурнала.встроенный)
 
     func applicationDidFinishLaunching(_ уведомление: Notification) {
         let команды = сеанс.обычноеОкно ? КомандыРедактора(

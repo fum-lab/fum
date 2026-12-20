@@ -30,6 +30,10 @@ require_install_rejection "$code" "$work/out" "$destination" || exit 1
 grep -q 'SHA-256' "$work/err"
 installed=$("${recipient[@]}" "$archive" "$revision" "$digest" "$destination")
 [[ $installed == "$destination/FUMA.app" ]]
+"$installed/Contents/MacOS/fum-text-window" --пример-журнала |
+    jq -es '.==[{"вход":{"состояние":-3,"ввод":false,"результат":false,"адрес":19},
+                 "до":-3,"после":-2,"ожидание":-2}]' >/dev/null
+echo 'FUMA: встроенное самоисправление в установленном редакторе проверено'
 codesign --verify --deep --strict "$installed"
 diff -qr "$work/FUMA.app" "$installed"
 [[ $(cat "$installed/Contents/Resources/Ревизия-Git.txt") == "$revision" ]]
