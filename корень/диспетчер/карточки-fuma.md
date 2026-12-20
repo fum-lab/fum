@@ -22,6 +22,7 @@
 | vozobnovitj-pravku-zhurnala-posle-pervogo-uluchsheniya | Возобновить правку журнала после первого улучшения | [vozobnovitj-pravku-zhurnala-posle-pervogo-uluchsheniya](../../корень/диспетчер/vozobnovitj-pravku-zhurnala-posle-pervogo-uluchsheniya.json) |
 | nakhoditj-pervuyu-pravku-zhurnala-po-katalogu-zapuska | Находить первую правку журнала по каталогу запуска | [nakhoditj-pervuyu-pravku-zhurnala-po-katalogu-zapuska](../../корень/диспетчер/nakhoditj-pervuyu-pravku-zhurnala-po-katalogu-zapuska.json) |
 | upravlyatj-prodolzheniyem-ispravlenij-zhurnala-na-fuma | Управлять продолжением исправлений журнала на FUMA | [upravlyatj-prodolzheniyem-ispravlenij-zhurnala-na-fuma](../../корень/диспетчер/upravlyatj-prodolzheniyem-ispravlenij-zhurnala-na-fuma.json) |
+| ispravlyatj-peredannuyu-programmu-zhurnala-na-fuma | Исправлять переданную программу журнала на FUMA | [ispravlyatj-peredannuyu-programmu-zhurnala-na-fuma](../../корень/диспетчер/ispravlyatj-peredannuyu-programmu-zhurnala-na-fuma.json) |
 | rasprostranitj-fuma-po-vsemu-miru | распространить FUMA по всему миру | [rasprostranitj-fuma-po-vsemu-miru](../../корень/диспетчер/rasprostranitj-fuma-po-vsemu-miru.json) |
 | zasjhititj-celj-fuma-ot-rannego-zakryitiya | защитить цель FUMA от раннего закрытия | [zasjhititj-celj-fuma-ot-rannego-zakryitiya](../../корень/диспетчер/zasjhititj-celj-fuma-ot-rannego-zakryitiya.json) |
 | proveritj-ustanovku-fuma-v-chistoj-srede | проверить установку FUMA в чистой среде | [proveritj-ustanovku-fuma-v-chistoj-srede](../../корень/диспетчер/proveritj-ustanovku-fuma-v-chistoj-srede.json) |
@@ -44,6 +45,6 @@
 У двух прежних карточек сохранены исходные номера и пути. См. [сверку охвата](sveritj-ohvat-fuma.json) и [сверку идентификаторов](sveritj-id-vyzovov-api.json).
 
 <!-- FUM-MD-RECENCY:BEGIN -->
-<!-- last-content-edit: 2026-12-20 15:17:35 MSK -->
-<!-- content-sha256: sha256:977904f72abf909d14c4a8681425ad368c534ac622a4b86eb62edfa43bba136d -->
+<!-- last-content-edit: 2026-12-20 15:22:34 MSK -->
+<!-- content-sha256: sha256:c2b97eab2ff7651252617cc049958ed6715f689aa7e400f3b2250b6fa9ab5e1a -->
 <!-- FUM-MD-RECENCY:END -->
