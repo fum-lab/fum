@@ -12,7 +12,7 @@ if [[ -n $scratch ]]; then
         bash "$here/../../../Приложения/FUMA/Операторы/Лингвистика/Транслитерация-строки/скомпилировать.sh" \
             "$(dirname "$probe")" "$scratch/${graph##*/}" "$graph"
     }
-    if [[ ${2:-} != --повтор ]]; then
+    if [[ ${2:-} != --повтор && ${2:-} != --продолжить-правку ]]; then
     mkdir "$scratch/основание"
     cp "$here/развить-журнал.json" "$here/продолжить-журнал.json" "$scratch/основание/"
     develop="$scratch/основание/развить-журнал.json"
@@ -112,6 +112,62 @@ check_version() {
     signature=$(printf '%s\n' "${outcomes[@]}" | jq -sc .)
     target=$(printf '%s\n' "${expectations[@]}" | jq -sc .)
 }
+prepare_selector() {
+    selector="$scratch/основание/выбор-журнала.fuma"
+    jq -s '.[0] + {"определения":(.[1]."определения" + (.[2:]|map({
+        "идентификатор":."идентификатор","версия":."версия",
+        "вход":"объект","выход":"массив","граф":."шаги"[0]."аргументы"."граф"})))}' \
+        "$here/выбрать-исправление-журнала.fuma" "$develop" "$planner" "$repair_address" "$here/исправить-хвост-журнала.fuma" "$here/снять-запрет-адреса.fuma" > "$selector"
+    compile_graph "$selector"
+    diagnosis_input() {
+        local outcomes expectations signature target inputs input_vector
+        check_version "$1" || return 1
+        jq -c --argjson inputs "$input_vector" --argjson answers "$signature" \
+            '{"программа":."шаги"[0]."аргументы"."граф"."результат","ответы":$answers,"входы":$inputs}' "$1"
+    }
+}
+prepare_progress() {
+    progress="$scratch/основание/улучшение.fuma"
+    jq -s '.[0] + {"определения":.[1]."определения"}' "$here/проверить-улучшение-журнала.fuma" "$develop" > "$progress"
+    compile_graph "$progress"
+    improvement() {
+        jq -cn --argjson a "$1" --argjson b "$2" '{"до":$a,"после":$b}' | step "$progress"
+    }
+}
+resume_repair() {
+    local original=$1 checkpoint=$2 pinned=$3 before after proposal final
+    local source="$scratch/основание/начало.json" saved="$scratch/основание/шаг.json"
+    mkdir "$scratch/основание"
+    # Читаем снимок один раз. До сверки с заново собранной правкой его не исполняем.
+    cp "$checkpoint" "$saved"
+    [[ $(digest_file "$saved") == "$pinned" ]] || return 2
+    cp "$original" "$source"
+    develop="$here/развить-журнал.json"
+    planner="$here/предложить-исправления-журнала.fuma"
+    repair_address="$here/исправить-адрес-журнала.fuma"
+    compile_graph "$develop"
+    prepare_selector
+    prepare_progress
+    compile_graph "$source"
+    before=$(diagnosis_input "$source")
+    proposal=$(step "$selector" <<< "$before")
+    assemble_candidate "$source" "$(jq -ce 'select(.[0]=="хвост")|.[1]' <<< "$proposal")" > "$scratch/ожидание.json"
+    cmp "$saved" "$scratch/ожидание.json" || return 2
+    compile_graph "$saved"
+    after=$(diagnosis_input "$saved")
+    [[ $(improvement "$before" "$after") == '[1]' ]] || return 2
+    proposal=$(step "$selector" <<< "$after")
+    assemble_candidate "$saved" "$(jq -ce 'select(.[0]=="адрес")|.[1]' <<< "$proposal")" > "$scratch/основание/кандидат.json"
+    compile_graph "$scratch/основание/кандидат.json"
+    final=$(diagnosis_input "$scratch/основание/кандидат.json")
+    [[ $(improvement "$after" "$final") == '[1]' ]] || return 2
+    [[ $(step "$selector" <<< "$final") == '["готово"]' ]] || return 2
+    mv "$scratch/основание/кандидат.json" "$scratch/итог.json"
+}
+if [[ ${2:-} == --продолжить-правку ]]; then
+    resume_repair "$4" "$5" "$6"
+    exit
+fi
 if [[ ${2:-} == --повтор ]]; then
     [[ $# == 5 && $4 == /* && $5 =~ ^[0-9a-f]{64}$ ]] || exit 2
     record="$4/ссылки.json"
@@ -462,18 +518,7 @@ if [[ -n $scratch ]]; then
         jq -c --argjson a "$a" --argjson b "$b" \
             '{"программа":."шаги"[0]."аргументы"."граф"."результат","пробы":[[1,$a],[4095,$b]]}' "$1"
     }
-    selector="$scratch/основание/выбор-журнала.fuma"
-    jq -s '.[0] + {"определения":(.[1]."определения" + (.[2:]|map({
-        "идентификатор":."идентификатор","версия":."версия",
-        "вход":"объект","выход":"массив","граф":."шаги"[0]."аргументы"."граф"})))}' \
-        "$here/выбрать-исправление-журнала.fuma" "$develop" "$planner" "$repair_address" "$here/исправить-хвост-журнала.fuma" "$here/снять-запрет-адреса.fuma" > "$selector"
-    compile_graph "$selector"
-    diagnosis_input() {
-        local outcomes expectations signature target inputs input_vector
-        check_version "$1" || return 1
-        jq -c --argjson inputs "$input_vector" --argjson answers "$signature" \
-            '{"программа":."шаги"[0]."аргументы"."граф"."результат","ответы":$answers,"входы":$inputs}' "$1"
-    }
+    prepare_selector
     diagnose() {
         diagnosis_input "$1" | step "$selector"
     }
@@ -763,12 +808,7 @@ if [[ -n $scratch ]]; then
     done
     echo 'FUMA: восстановлен свободный хвост при нулевом адресе'
     echo 'FUMA: отклонена зависимость свободного хвоста от адреса без ввода'
-    progress="$scratch/основание/улучшение.fuma"
-    jq -s '.[0] + {"определения":.[1]."определения"}' "$here/проверить-улучшение-журнала.fuma" "$develop" > "$progress"
-    compile_graph "$progress"
-    improvement() {
-        jq -cn --argjson a "$1" --argjson b "$2" '{"до":$a,"после":$b}' | step "$progress"
-    }
+    prepare_progress
     # Обе ошибки в одном дереве. До полной проверки работаем только с копиями.
     chain="$scratch/исходники/две-ошибки.json"
     changed=$(jq -c "$expression" "$constant")
@@ -796,6 +836,18 @@ if [[ -n $scratch ]]; then
     done
     [[ $(step "$selector" <<< "$before") == '["готово"]' ]] || exit 1
     cmp "$chain" "$restored_base"
+    original="$scratch/исходники/две-ошибки.json"
+    checkpoint="$scratch/исходники/правка-1.json"
+    pinned=$(digest_file "$checkpoint")
+    bash "$0" "$probe" --продолжить-правку "$scratch/возврат" "$original" "$checkpoint" "$pinned"
+    cmp "$chain" "$scratch/возврат/итог.json"
+    for hash in "$pinned" "$(digest_file "$chain")"; do
+        denied_dir="$scratch/отказ-$hash"
+        status=0
+        bash "$0" "$probe" --продолжить-правку "$denied_dir" "$original" "$chain" "$hash" || status=$?
+        [[ $status == 2 && ! -e "$denied_dir/итог.json" ]] || exit 1
+    done
+    echo 'FUMA: новый процесс продолжил первый шаг, обе подмены отклонены'
     echo 'FUMA: две последовательные правки без регрессии'
     minimal="$scratch/по-рецепту"
     mkdir -p "$minimal/исходники"

@@ -19,6 +19,7 @@
 | sveryatj-poryadok-ispyitanij-zhurnala-na-fuma | сверять порядок испытаний журнала на FUMA | [sveryatj-poryadok-ispyitanij-zhurnala-na-fuma](../../корень/диспетчер/sveryatj-poryadok-ispyitanij-zhurnala-na-fuma.json) |
 | vyivoditj-probyi-zhurnala-iz-otchyota-na-fuma | выводить пробы журнала из отчёта на FUMA | [vyivoditj-probyi-zhurnala-iz-otchyota-na-fuma](../../корень/диспетчер/vyivoditj-probyi-zhurnala-iz-otchyota-na-fuma.json) |
 | ispravlyatj-dve-oshibki-zhurnala-podryad-na-fuma | исправлять две ошибки журнала подряд на FUMA | [ispravlyatj-dve-oshibki-zhurnala-podryad-na-fuma](../../корень/диспетчер/ispravlyatj-dve-oshibki-zhurnala-podryad-na-fuma.json) |
+| vozobnovitj-pravku-zhurnala-posle-pervogo-uluchsheniya | Возобновить правку журнала после первого улучшения | [vozobnovitj-pravku-zhurnala-posle-pervogo-uluchsheniya](../../корень/диспетчер/vozobnovitj-pravku-zhurnala-posle-pervogo-uluchsheniya.json) |
 | rasprostranitj-fuma-po-vsemu-miru | распространить FUMA по всему миру | [rasprostranitj-fuma-po-vsemu-miru](../../корень/диспетчер/rasprostranitj-fuma-po-vsemu-miru.json) |
 | zasjhititj-celj-fuma-ot-rannego-zakryitiya | защитить цель FUMA от раннего закрытия | [zasjhititj-celj-fuma-ot-rannego-zakryitiya](../../корень/диспетчер/zasjhititj-celj-fuma-ot-rannego-zakryitiya.json) |
 | proveritj-ustanovku-fuma-v-chistoj-srede | проверить установку FUMA в чистой среде | [proveritj-ustanovku-fuma-v-chistoj-srede](../../корень/диспетчер/proveritj-ustanovku-fuma-v-chistoj-srede.json) |
@@ -41,6 +42,6 @@
 У двух прежних карточек сохранены исходные номера и пути. См. [сверку охвата](sveritj-ohvat-fuma.json) и [сверку идентификаторов](sveritj-id-vyzovov-api.json).
 
 <!-- FUM-MD-RECENCY:BEGIN -->
-<!-- last-content-edit: 2026-12-20 15:05:00 MSK -->
-<!-- content-sha256: sha256:57b9fd58024ca5d512dfd7d2e194463b6a262f591ab978576677d01ce67c0b2e -->
+<!-- last-content-edit: 2026-12-20 15:09:04 MSK -->
+<!-- content-sha256: sha256:aa0a5332cfdc9da913d00ec261bafd2d4d57c964ebd6614e62bc59ff16d923a3 -->
 <!-- FUM-MD-RECENCY:END -->
