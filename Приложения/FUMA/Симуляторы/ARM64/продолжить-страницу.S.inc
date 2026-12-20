@@ -6,6 +6,10 @@
     .ascii "FUMCHN02"
 .LextensionEndMagic:
     .ascii "FUMEND02"
+.LextensionPendingMagic:
+    .ascii "FUMPEN02"
+.LextensionResume:
+    .quad 0 // 1 — только намерение, 2 — правило уже записано
 .LextensionCompact:
     cmp w10, #1
     b.ne .Lfailure
@@ -86,17 +90,46 @@
     ldr x14, [x13]
     ldr x15, .LextensionEndMagic
     cmp x14, x15
+    b.eq .LextensionConfirmed
+    ldr x15, .LextensionPendingMagic
+    cmp x14, x15
     b.ne .LextensionLost
+    ldr w14, .Lsector + 80
+    cmp w14, #2
+    b.ne .LextensionLost
+    ldr w11, [x10, #8]
+    ldr w15, [x13, #8]
+    sub w15, w15, w11
+    cmp w15, #7
+    b.hs .LextensionLost
+    sub w14, w12, w15
+    cmp w14, #1
+    b.hi .LextensionLost
+    add w14, w14, #1
+    adr x12, .LextensionResume
+    str w14, [x12]
+    add w12, w11, w15
+    add w12, w12, #1
+    adr x14, .Lsector
+    ldr w15, [x14, #84]
+    cbz w15, 6f
+    cmp w15, w12
+    b.ne .LextensionLost
+6:  str w12, [x14, #84]
+    mov x14, #56
+    b .LextensionCheckBinding
+.LextensionConfirmed:
     ldr w11, [x10, #8]
     add w14, w11, w12
     ldr w15, [x13, #8]
     cmp w14, w15
     b.ne .LextensionLost
-    ldr w14, [x10, #1020]
-    ldr w15, [x13, #12]
-    cmp w14, w15
-    b.ne .LextensionLost
     mov x14, #16
+.LextensionCheckBinding:
+    ldr w9, [x10, #1020]
+    ldr w15, [x13, #12]
+    cmp w9, w15
+    b.ne .LextensionLost
 5:  ldr x15, [x13, x14]
     cbnz x15, .LextensionLost
     add x14, x14, #8
@@ -212,6 +245,11 @@
     b.hi .Lfailure
     cmp w11, #3
     b.eq .LextensionBuild
+#ifdef FUMA_CHAIN_RECIPE
+    ldr w10, .LextensionResume
+    cmp w10, #2
+    b.eq .LextensionBuild
+#endif
     adr x10, .LpageInput
     mov x12, #512
 1:  subs x12, x12, #8
@@ -249,6 +287,36 @@
     ldr w12, [x11, #80]
     cmp w12, #3
     b.eq .LextensionVerify
+#ifdef FUMA_CHAIN_RECIPE
+    ldr w13, .Lsector + 92
+    cbz w13, .LextensionWriteRule
+    ldr x13, .LpageJournal + 8192
+    ldr x14, .LextensionBoundMagic
+    cmp x13, x14
+    b.ne .LextensionWriteRule
+    adr x1, .LpageJournal + 9216
+    add x11, x1, #16
+    ldr w13, .LextensionResume
+    mov x14, #40
+1:  subs x14, x14, #8
+    ldr x15, [x10, x14]
+    cbnz w13, 2f
+    str x15, [x11, x14]
+    b 3f
+2:  ldr x9, [x11, x14]
+    cmp x9, x15
+    b.ne .LextensionMismatch
+3:  cbnz x14, 1b
+    cmp w13, #2
+    b.eq .LextensionVerify
+    cbnz w13, .LextensionWriteRule
+    ldr x14, .LextensionPendingMagic
+    str x14, [x1]
+    b .LextensionFlushWitness
+.LextensionWriteRule:
+    adr x10, .LextensionRule
+    ldr w12, .Lsector + 80
+#endif
     cmp w12, #4
     b.eq .Lstop
     ldr x0, .LextensionState + 8
@@ -302,6 +370,12 @@
     // После FLUSH и сверки правила отдельно публикуем подтверждённую длину.
     adr x1, .LpageJournal + 9216
     str w10, [x1, #8]
+    ldr x11, .LextensionEndMagic
+    str x11, [x1]
+    stp xzr, xzr, [x1, #16]
+    stp xzr, xzr, [x1, #32]
+    str xzr, [x1, #48]
+.LextensionFlushWitness:
     mov x0, #6
     mov w2, #512
     bl .LpageWrite
@@ -318,6 +392,10 @@
     cmp x13, x14
     b.ne .LextensionLost
     cbnz x12, 1b
+    ldr x10, .LpageJournal + 9216
+    ldr x11, .LextensionPendingMagic
+    cmp x10, x11
+    b.eq .LextensionWriteRule
 .LextensionInstall:
 #endif
     ldr x0, .LextensionRule + 16

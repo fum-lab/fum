@@ -37,6 +37,12 @@ extension_check() {
             extension_witness "$expected" "$((page_chain_length+sector-16))"
         fi
     fi
+    if [[ $step == compact-witness-interrupt || $step == compact-pending-before ]]; then
+        printf 'FUMPEN02' | dd of="$expected" bs=1 seek=3072 conv=notrunc 2>/dev/null
+        dd if="$temp/extension-rule" of="$expected" bs=1 count=40 seek=3088 conv=notrunc 2>/dev/null
+    elif [[ $step == compact-recover-* ]]; then
+        extension_witness "$expected" "$((page_chain_length+sector-16))"
+    fi
     status=0
     guest_pages > "$temp/auto.stdout" 2> "$temp/auto.stderr" || status=$?
     [[ $status == 0 && ! -s "$temp/auto.stderr" ]] || exit 1
@@ -51,7 +57,7 @@ extension_check() {
             if [[ $step == lost-compact-* ]]; then reason=6; fi
             /usr/bin/perl -e 'print "FUMREJ02",pack("V",$ARGV[0])' "$reason" |
                 dd of="$expected" bs=512 seek=$((answer+8)) conv=notrunc 2>/dev/null ;;
-        before|stop-before|stop-after|compact-stop-before|compact-stop-after|compact-witness-interrupt) ;;
+        before|stop-before|stop-after|compact-stop-before|compact-stop-after|compact-witness-interrupt|compact-pending-before) ;;
         *) dd if="$temp/extension-b" of="$expected" bs=512 seek="$answer" conv=notrunc 2>/dev/null ;;
     esac
     cmp "$expected" "$disk" >&2 || { printf 'Ошибка сверки диска: %s\n' "$step" >&2; exit 1; }
@@ -205,7 +211,23 @@ if ((page_chain_length > 1)); then
         extension_check compact-witness-base 3 8 0 0
         extension_reference "$((page_chain_length+1))"
         extension_check compact-witness-interrupt 5 8 0 17
-        extension_check lost-compact-interrupted 2 0 0 0
+        cp "$disk" "$temp/pending.raw"
+        extension_check lost-compact-wrong-depth 2 0 "$((page_chain_length+2))" 0
+        extension_check lost-compact-pending-read 3 0 0 0
+        extension_check compact-recover-first 2 8 0 17
+        extension_check compact-confirm-first 3 8 0 0
+        extension_reference "$((page_chain_length+2))"
+        extension_check append-compact-witness-next 2 8 0 18
+        cp "$temp/pending.raw" "$disk"
+        /usr/bin/perl -0777 -i -pe 'substr($_,17*512+36,1) ^= "\x01"' "$disk"
+        extension_check corrupt-compact-pending 2 8 0 0
+        cp "$temp/pending.raw" "$disk"
+        /usr/bin/perl -0777 -i -pe 'substr($_,3088+36,1) ^= "\x01"' "$disk"
+        extension_check corrupt-compact-intent 2 8 0 0
+        cp "$output/chain-witness.raw" "$disk"
+        extension_reference "$((page_chain_length+1))"
+        extension_check compact-pending-before 4 8 0 0
+        extension_check append-compact-witness-retry 2 8 0 17
         cp "$output/chain-witness.raw" "$disk"
         for n in 1 2; do
             extension_reference "$((page_chain_length+n))"

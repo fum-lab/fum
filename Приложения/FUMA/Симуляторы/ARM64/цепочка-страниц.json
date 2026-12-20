@@ -2,7 +2,7 @@
   "схема": "fum.a64-vz-page-cache.1",
   "адресСтраницы": "0x0000123456789000",
   "адресРезультата": 4120,
-  "образSHA256": "86d03006e7b3bef5b41787ba2d97e84a0f72ed666542af21188e62411d3371da",
+  "образSHA256": "3883d59c3b21b24f6852cc82f1e16a26170e45242cffb9ce4bc14e819b3576dc",
   "случаи": [
     {
       "режим": "hit",
@@ -502,15 +502,66 @@
     {
       "режим": "compact-witness-interrupt",
       "кодВыхода": 0,
-      "дискSHA256": "6dc661c2448d0faeea74312794e04fd63736908a779e292e1c074592229740a4",
+      "дискSHA256": "a107f8b50ac5de6a960943547c36bc092ec65ca0b8543941a61f8dadb945ac91",
       "вычислений": 8
     },
     {
-      "режим": "lost-compact-interrupted",
+      "режим": "lost-compact-wrong-depth",
       "кодВыхода": 0,
-      "дискSHA256": "e26f36128334c01e22329d35eac446677dd387efcc69c1eef4ab155f899030f0",
+      "дискSHA256": "90c1d9eb56e72cbec29d9a349ecfb4817121f95822acfb3a5125bb7fe1b75f99",
       "причинаОтказа": 6,
       "вычислений": 0
+    },
+    {
+      "режим": "lost-compact-pending-read",
+      "кодВыхода": 0,
+      "дискSHA256": "f6e6131e032370470d1abe8a4bd9aeaf227c76a301baff640729db30ea68d952",
+      "причинаОтказа": 6,
+      "вычислений": 0
+    },
+    {
+      "режим": "compact-recover-first",
+      "кодВыхода": 0,
+      "дискSHA256": "acb190452ab3110e4f9eb440865209d901425549ffcb3b9a4808ed3cea74862e",
+      "вычислений": 8
+    },
+    {
+      "режим": "compact-confirm-first",
+      "кодВыхода": 0,
+      "дискSHA256": "2df9aa9f7dc2000404c732bb57b95b8ae830532a41f0da0c02615b809d5eefd0",
+      "вычислений": 8
+    },
+    {
+      "режим": "append-compact-witness-next",
+      "кодВыхода": 0,
+      "дискSHA256": "610d5693f43c13355bb2fb5d8fcdd3c9cd2cf3450b7aca9876dc4a9a61628d8e",
+      "вычислений": 8
+    },
+    {
+      "режим": "corrupt-compact-pending",
+      "кодВыхода": 0,
+      "дискSHA256": "9c0caddba9301b3e43af876186204c1ac31d7e8aaac17dc37681cd4c65b92507",
+      "причинаОтказа": 2,
+      "вычислений": 8
+    },
+    {
+      "режим": "corrupt-compact-intent",
+      "кодВыхода": 0,
+      "дискSHA256": "1ce77c40e6fac970160ffcbbd6d82634003bb723fe2d9276173c83a61f18d999",
+      "причинаОтказа": 2,
+      "вычислений": 8
+    },
+    {
+      "режим": "compact-pending-before",
+      "кодВыхода": 0,
+      "дискSHA256": "6aff8093cd837a2b2558c9e9d3b9b8e93d42c230051550bd70f74f18b39c712d",
+      "вычислений": 8
+    },
+    {
+      "режим": "append-compact-witness-retry",
+      "кодВыхода": 0,
+      "дискSHA256": "acb190452ab3110e4f9eb440865209d901425549ffcb3b9a4808ed3cea74862e",
+      "вычислений": 8
     },
     {
       "режим": "append-compact-witness-1",
