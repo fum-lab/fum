@@ -65,6 +65,7 @@
 | proveryatj-vse-ispravlennyiye-adresa-v-predelakh-cikla-fuma | Проверять все исправленные адреса в пределах цикла FUMA | [proveryatj-vse-ispravlennyiye-adresa-v-predelakh-cikla-fuma](../../корень/диспетчер/proveryatj-vse-ispravlennyiye-adresa-v-predelakh-cikla-fuma.json) |
 | peredavatj-proverki-adresov-prinyatoj-versii-sleduyusjhemu-ciklu-fuma | Передавать проверки адресов принятой версии следующему циклу FUMA | [peredavatj-proverki-adresov-prinyatoj-versii-sleduyusjhemu-ciklu-fuma](../../корень/диспетчер/peredavatj-proverki-adresov-prinyatoj-versii-sleduyusjhemu-ciklu-fuma.json) |
 | sokhranyatj-proverki-prinyatoj-versii-v-snimke-uluchsheniya-fuma | Сохранять проверки принятой версии в снимке улучшения FUMA | [sokhranyatj-proverki-prinyatoj-versii-v-snimke-uluchsheniya-fuma](../../корень/диспетчер/sokhranyatj-proverki-prinyatoj-versii-v-snimke-uluchsheniya-fuma.json) |
+| proveritj-polnyij-cikl-samoispravleniya-zhurnala-fuma | Проверить полный цикл самоисправления журнала FUMA | [proveritj-polnyij-cikl-samoispravleniya-zhurnala-fuma](../../корень/диспетчер/proveritj-polnyij-cikl-samoispravleniya-zhurnala-fuma.json) |
 | rasprostranitj-fuma-po-vsemu-miru | распространить FUMA по всему миру | [rasprostranitj-fuma-po-vsemu-miru](../../корень/диспетчер/rasprostranitj-fuma-po-vsemu-miru.json) |
 | zasjhititj-celj-fuma-ot-rannego-zakryitiya | защитить цель FUMA от раннего закрытия | [zasjhititj-celj-fuma-ot-rannego-zakryitiya](../../корень/диспетчер/zasjhititj-celj-fuma-ot-rannego-zakryitiya.json) |
 | proveritj-ustanovku-fuma-v-chistoj-srede | проверить установку FUMA в чистой среде | [proveritj-ustanovku-fuma-v-chistoj-srede](../../корень/диспетчер/proveritj-ustanovku-fuma-v-chistoj-srede.json) |
@@ -87,6 +88,6 @@
 У двух прежних карточек сохранены исходные номера и пути. См. [сверку охвата](sveritj-ohvat-fuma.json) и [сверку идентификаторов](sveritj-id-vyzovov-api.json).
 
 <!-- FUM-MD-RECENCY:BEGIN -->
-<!-- last-content-edit: 2026-12-20 19:23:47 MSK -->
-<!-- content-sha256: sha256:b395aef4d8dc8b435389f0a319cf6f57bfd42d8606cfb2258b25702327abee77 -->
+<!-- last-content-edit: 2026-12-20 19:26:39 MSK -->
+<!-- content-sha256: sha256:6048bf71fcdee95948f73abaa62123a1d530e5b3229c38adf00121fb2292cdde -->
 <!-- FUM-MD-RECENCY:END -->
