@@ -15,6 +15,8 @@ fi
 if "$page_cache_extend"; then
     page_args+=(-DFUMA_EXTEND_PAGE)
     if ((page_chain_length>=4)); then
+        bash "$source_dir/выпустить-операцию-страницы.sh" "$probe" "$temp"
+        page_args+=("-DFUMA_PAGE_OPERATION=\"$temp/operation.s\"")
         trusted_recipe="$temp/chain-recipe.s"
         write_trusted_page_recipe
         /usr/bin/perl -MCompress::Raw::Zlib=crc32 -0777 -ne '

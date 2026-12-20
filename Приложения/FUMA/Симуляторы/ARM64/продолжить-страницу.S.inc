@@ -1,4 +1,5 @@
 #ifdef FUMA_CHAIN_RECIPE
+#include FUMA_PAGE_OPERATION
     .balign 8
 .LextensionMagic:
     .ascii "FUMCHN01"
@@ -390,9 +391,7 @@
 #endif
 1:  ldr x13, [x10], #8
 #ifdef FUMA_CHAIN_RECIPE
-    add x9, x13, x15
-    eor x13, x13, x15
-    csel x13, x13, x9, eq
+    fum_page_word x13
 #else
     add x13, x13, #1
 #endif
@@ -557,18 +556,15 @@
     cmp x14, x9
     b.ne 2f
     mov x15, #1
-2:  ldr w9, .LextensionXor
+2:
 #endif
     mov x12, #512
 1:  ldr x11, [x10], #8
     ldr x13, [x0], #8
 #ifdef FUMA_CHAIN_RECIPE
+    ldr w9, .LextensionXor
     cmp w14, w9
-    b.eq 3f
-    add x11, x11, x15
-    b 4f
-3:  eor x11, x11, x15
-4:
+    fum_page_word x11
 #else
     add x11, x11, #1
 #endif
