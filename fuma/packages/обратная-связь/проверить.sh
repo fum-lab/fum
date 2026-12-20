@@ -70,6 +70,15 @@ build_candidate() {
         *) return 1 ;;
     esac
 }
+check_selection() {
+    local receipt=$1 base=$2 change answer
+    for change in '[]' '.[:21]' '. + [0]' '.[20]=-2' '.[0]=19' 'null'; do
+        answer=$(jq -c ".[\"ожидание\"] |= ($change) | .[\"наблюдение\"] = .[\"ожидание\"]" <<< "$receipt" | step "$develop") || return 1
+        [[ $answer == "\"$base\"" ]] || { echo "Принят искажённый набор: $change" >&2; return 1; }
+    done
+    answer=$(jq -c '."проверки"="адреса-4"' <<< "$receipt" | step "$develop") || return 1
+    [[ $answer == "\"$base\"" ]] || return 1
+}
 check_version() {
     local program=$1 example state input result expected actual address
     outcomes=()
@@ -115,6 +124,8 @@ if [[ ${2:-} == --повтор ]]; then
     restored="$scratch/исходники/$id.json"
     develop="$scratch/исходники/$rule_hash.json"
     compile_graph "$develop"
+    # Сохраняем прежний код отказа для неизвестной версии набора до отбора.
+    jq -e 'has("проверки") == false or ."проверки"=="адреса-2" or ."проверки"=="адреса-3"' "$record" >/dev/null || exit 6
     selected=$(step "$develop" < "$record")
     [[ $selected == "\"$id\"" ]] || exit 5
     has_recipe=$(jq -r 'has("рецепт")' "$record") || exit 4
@@ -148,8 +159,6 @@ if [[ ${2:-} == --повтор ]]; then
     elif jq -e '."проверки"=="адреса-2"' "$record" >/dev/null; then
         signature=$(jq -c '.[:20]' <<< "$signature")
         target=$(jq -c '.[:20]' <<< "$target")
-    else
-        jq -e '."проверки"=="адреса-3"' "$record" >/dev/null || exit 6
     fi
     jq -e --argjson actual "$signature" '."наблюдение"==$actual and ."ожидание"==$actual' "$record" >/dev/null || exit 6
     tree=$(jq -c "$expression" "$restored")
@@ -501,6 +510,7 @@ if [[ -n $scratch ]]; then
                 [[ $chosen == "$proposal" && $chosen != "$original" && $signature == "$target" ]] || exit 1
                 printf '%s\n' "$selection" > "$scratch/ссылки.json"
                 jq -c --argjson a "$active" --argjson b "$proposal" '."программа"=$a|."кандидат"=$b|."отпечаток"=$a|."снимок"[1]=$a' <<< "$selection" > "$scratch/деревья.json"
+                check_selection "$selection" "$digest"
                 tree_choice=$(step "$develop" < "$scratch/деревья.json")
                 [[ $tree_choice == "$proposal" ]] || exit 1
                 denied=$(jq -c '."программа"="другая"' <<< "$selection" | step "$develop")
