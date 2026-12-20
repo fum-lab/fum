@@ -51,7 +51,7 @@ struct Предложение: Decodable {
 
     func этап(_ база: String, _ версия: String) -> String {
         guard state == "OPEN" else { return "CLOSED" }
-        guard baseRefName == "fum-lab/fum/master" else { return "WRONG_BASE" }
+        guard baseRefName == "fum-lab/fum" else { return "WRONG_BASE" }
         guard baseRefOid == база && headRefOid == версия else { return "RECHECK" }
         guard !isDraft else { return "DRAFT" }
         guard !statusCheckRollup.isEmpty, statusCheckRollup.allSatisfy(\.успех) else { return "CHECKS" }

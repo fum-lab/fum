@@ -9,7 +9,7 @@ import Testing
 }
 
 @Test func проверкаПредложения() {
-    var p = Предложение(number: 8, state: "OPEN", baseRefName: "fum-lab/fum/master", baseRefOid: "A", headRefOid: "B", isDraft: false, mergeStateStatus: "CLEAN", reviewDecision: "APPROVED", statusCheckRollup: [.init(status: "COMPLETED", conclusion: "SUCCESS", state: nil)])
+    var p = Предложение(number: 8, state: "OPEN", baseRefName: "fum-lab/fum", baseRefOid: "A", headRefOid: "B", isDraft: false, mergeStateStatus: "CLEAN", reviewDecision: "APPROVED", statusCheckRollup: [.init(status: "COMPLETED", conclusion: "SUCCESS", state: nil)])
     #expect(p.этап("A", "B") == "MANUAL_DECISION")
     #expect(p.этап("A", "C") == "RECHECK")
     #expect(p.этап("D", "B") == "RECHECK")
@@ -18,12 +18,16 @@ import Testing
     p.isDraft = false
     p.statusCheckRollup = []
     #expect(p.этап("A", "B") == "CHECKS")
+    p.baseRefName = "fum-lab/fum/master"
+    #expect(p.этап("A", "B") == "WRONG_BASE")
+    p.baseRefName = "fum-lab/fuma"
+    #expect(p.этап("A", "B") == "WRONG_BASE")
     p.baseRefName = "other"
     #expect(p.этап("A", "B") == "WRONG_BASE")
 }
 
 @Test func отказыПриёма() {
-    var p = Предложение(number: 7, state: "OPEN", baseRefName: "fum-lab/fum/master", baseRefOid: "A", headRefOid: "B", isDraft: false, mergeStateStatus: "DIRTY", reviewDecision: "", statusCheckRollup: [.init(status: nil, conclusion: nil, state: "FAILURE")])
+    var p = Предложение(number: 7, state: "OPEN", baseRefName: "fum-lab/fum", baseRefOid: "A", headRefOid: "B", isDraft: false, mergeStateStatus: "DIRTY", reviewDecision: "", statusCheckRollup: [.init(status: nil, conclusion: nil, state: "FAILURE")])
     #expect(p.этап("A", "B") == "CHECKS")
     p.statusCheckRollup = [.init(status: nil, conclusion: nil, state: "SUCCESS")]
     #expect(p.этап("A", "B") == "REVIEW")
