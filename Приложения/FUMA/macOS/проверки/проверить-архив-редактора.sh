@@ -37,6 +37,15 @@ if lipo -verify_arch arm64 "$app/Contents/MacOS/fum-text-window"; then
     codesign --force --sign - "$incomplete"
     bash "$packer" "$incomplete" "$rev" "$work/intel.zip"
     [[ -s $work/intel.zip ]]
+    if [[ $(/usr/sbin/sysctl -n hw.optional.arm64 2>/dev/null || true) == 1 ]]; then
+        intel_digest=$(shasum -a 256 < "$work/intel.zip" | cut -d' ' -f1)
+        bash "$packer" --проверить-архив "$work/intel.zip" "$rev" "$intel_digest" >/dev/null
+        code=0
+        bash "$packer" --установить-архив "$work/intel.zip" "$rev" "$intel_digest" "$work/Intel" \
+            > "$work/out" 2> "$work/err" || code=$?
+        [[ $code == 2 && ! -s $work/out && ! -e $work/Intel ]] || exit 1
+        grep -q 'arm64' "$work/err"
+    fi
     # Только вторая архитектура требует другую версию macOS.
     printf 'int main(void) { return 0; }\n' |
         xcrun clang -arch x86_64 -mmacosx-version-min=13.0 -x c - -o "$work/intel13"
@@ -108,6 +117,23 @@ destination="$work/Новая версия"
 install_copy() {
     DEVELOPER_DIR="$work/нет-Xcode" PATH=/usr/bin:/bin:/usr/sbin:/sbin /bin/bash "$packer" --установить-архив "$1" "$2" "$digest" "$destination" > "$work/out" 2> "$work/err"
 }
+# Подменяем только показание версии системы в тестовой копии установщика.
+(
+    original=$packer
+    packer="$work/system.sh"
+    for version in 13.10.1 unknown "$minimum"; do
+        sed "s@/usr/bin/sw_vers -productVersion@printf $version@" "$original" > "$packer"
+        destination="$work/macOS-$version"
+        code=0
+        install_copy "$archive" "$rev" || code=$?
+        if [[ $version == "$minimum" ]]; then
+            [[ $code == 0 && -d $destination/FUMA.app ]] || exit 1
+        else
+            [[ $code == 2 && ! -s $work/out && ! -e $destination ]] || exit 1
+            grep -Fq "Требуется macOS $minimum" "$work/err" || exit 1
+        fi
+    done
+)
 for bad in "$work/изменён.zip" "$work/ссылка.zip"; do
     code=0
     install_copy "$bad" "$rev" || code=$?

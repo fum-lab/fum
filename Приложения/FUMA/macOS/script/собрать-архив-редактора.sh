@@ -7,6 +7,28 @@ architectures_of() {
     /usr/bin/codesign -dvvvv "$1" 2>&1 |
         sed -En 's/^Format=.*Mach-O (thin|universal) \(([a-zA-Z0-9_ ]+)\)$/\2/p'
 }
+check_mac() {
+    local contents="$1/Contents" native slices minimum current
+    native=$(/usr/bin/uname -m) || fail 'Не удалось определить архитектуру Mac.'
+    if [[ $(/usr/sbin/sysctl -n hw.optional.arm64 2>/dev/null || true) == 1 ]]; then
+        native=arm64
+    fi
+    [[ $native == arm64 || $native == x86_64 ]] || fail 'Неизвестная архитектура Mac.'
+    slices=$(architectures_of "$contents/MacOS/fum-text-window") || fail 'Нет архитектуры редактора.'
+    [[ " $slices " == *" $native "* ]] || fail "Для этого Mac нужен редактор $native."
+    minimum=$(plutil -extract LSMinimumSystemVersion raw "$contents/Info.plist") || fail 'Нет минимума macOS.'
+    current=$(/usr/bin/sw_vers -productVersion) || fail 'Не удалось определить версию macOS.'
+    /usr/bin/awk -v have="$current" -v need="$minimum" '
+        BEGIN {
+            if (have !~ /^[0-9]+([.][0-9]+){1,2}$/ || need !~ /^[0-9]+([.][0-9]+){1,2}$/) exit 1
+            split(have, a, "[.]")
+            split(need, b, "[.]")
+            for (i = 1; i <= 3; i++) {
+                if (a[i]+0 > b[i]+0) exit 0
+                if (a[i]+0 < b[i]+0) exit 1
+            }
+        }' || fail "Требуется macOS $minimum или новее. Получена версия $current."
+}
 check() {
     local package=$1 contents=$1/Contents key file result
     [[ -d $package && ! -L $package ]] || fail 'Нет пакета редактора.'
@@ -77,6 +99,7 @@ if [[ ${1-} == --проверить-архив || ${1-} == --установит�
     ditto -x -k "$work/FUMA.zip" "$work/проверка" || fail 'Ошибка распаковки ZIP.'
     check "$work/проверка/FUMA.app"
     if [[ -n $destination ]]; then
+        check_mac "$work/проверка/FUMA.app"
         mkdir -m 700 "$destination" || fail 'Каталог установки занят или недоступен.'
         if ! mv -n "$work/проверка/FUMA.app" "$destination/FUMA.app" ||
            [[ -e $work/проверка/FUMA.app ]]; then
