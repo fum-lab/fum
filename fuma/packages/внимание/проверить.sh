@@ -41,14 +41,17 @@ done
 echo "FUMA: $cases проверок внимания"
 
 # Снимок имеет одного писателя. После каждого шага запускаются новые процессы.
-graph="$out/публикация.fuma"
-jq -es 'select(length==2) | .[0] + {"определения":[(.[1] | {
-    "идентификатор":."идентификатор","версия":."версия",
-    "вход":"массив","выход":"массив","граф":."шаги"[0]."аргументы"."граф"})]}' \
-    "$here/опубликовать.fuma" "$here/отобрать.fuma" > "$graph"
-out="$out/публикация"
-bash "$root/Приложения/FUMA/Операторы/Лингвистика/Транслитерация-строки/скомпилировать.sh" \
-    "$modules" "$out" "$graph" "$root/Приложения/FUMA/Привязки/libtorrent/СверкаГрафа.swift"
+compile_stage() {
+    graph="$out/$1.fuma"
+    jq -es 'select(length==2) | .[0] + {"определения":[(.[1] | {
+        "идентификатор":."идентификатор","версия":."версия",
+        "вход":"массив","выход":"массив","граф":."шаги"[0]."аргументы"."граф"})]}' \
+        "$here/$1.fuma" "$here/отобрать.fuma" > "$graph"
+    out="$out/$1"
+    bash "$root/Приложения/FUMA/Операторы/Лингвистика/Транслитерация-строки/скомпилировать.sh" \
+        "$modules" "$out" "$graph" "$root/Приложения/FUMA/Привязки/libtorrent/СверкаГрафа.swift"
+}
+compile_stage опубликовать
 for kind in 1 2; do
     ref="[$kind,4120,7]"
     request="[17,$ref,5]"
@@ -88,3 +91,42 @@ for kind in 1 2; do
     cmp "$archive/8" <(printf '%s\n' "$first")
 done
 echo "FUMA: $cases проверок с публикацией"
+
+compile_stage добавить
+# Писатель передаёт только курсор и содержимое запрошенной ячейки.
+window="[$request,[8,9,10]"
+check "$window,9,[],$event]" "[1,10,[9,17,$ref,1,71]]"
+check "$window,8,$a,$event]" '[4,9,[]]'
+check "$window,8,[],$event]" '[3,9,[]]'
+check "$window,9,$a,$event]" '[3,9,[]]'
+check "$window,10,[],$event]" '[3,9,[]]'
+check "$window,8,$b,$event]" '[3,9,[]]'
+check "$window,9,[],[1,$ref,1,71]]" '[0,9,[]]'
+check "[$request,[8,10,10],10,[],$event]" '[2,10,[]]'
+check "[$request,[8,10,10],8,$a,$event]" '[4,10,[]]'
+check "$window,7,$a,$event]" '[3,9,[]]'
+check "[$request,[8,11,10],8,$a,$event]" '[3,11,[]]'
+for kind in 1 2; do
+    archive=$(mktemp -d "$out/ячейки.XXXXXXXX")
+    ref="[$kind,4120,7]"
+    request="[17,$ref,5]"
+    event="[0,$ref,1,9223372036854775807]"
+    for ((i=80;i<96;i++)); do
+        answer=$(step "[$request,[80,$i,96],$i,[],$event]" "$modules/FUMStructuringOperatorMemoryProbe" "$out/граф")
+        record="[$i,17,$ref,1,9223372036854775807]"
+        prefix="[1,$((i+1)),"
+        [[ $answer == "$prefix$record]" ]] || exit 1
+        payload=${answer#"$prefix"}
+        tmp=$(mktemp "$archive/новая.XXXXXXXX")
+        printf '%s\n' "${payload%?}" > "$tmp"
+        ln "$tmp" "$archive/$i"
+        unlink "$tmp"
+        cases=$((cases+1))
+    done
+    for ((i=80;i<96;i++)); do
+        check "[$request,[80,96,96],$i,$(cat "$archive/$i"),$event]" '[4,96,[]]'
+    done
+    if ln "$archive/95" "$archive/80" 2>/dev/null; then exit 1; fi
+    cmp "$archive/80" <(printf '%s\n' "[80,17,$ref,1,9223372036854775807]")
+done
+echo "FUMA: $cases проверок с отдельными записями"
