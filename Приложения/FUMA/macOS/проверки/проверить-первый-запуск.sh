@@ -66,6 +66,30 @@ code=0
 read_address "$work/interrupted" > partial-address.json 2> partial.err || code=$?
 [[ $code == 2 && ! -s partial-address.json ]] || exit 1
 diff -qr interrupted-before interrupted
+check_version() {
+    "${editor[@]}" --состояние-истории "$1" --проверить-адрес-версии < "$2"
+}
+reject_version() {
+    local rc=0
+    check_version "$1" "$2" > bad-ref.json 2> bad-ref.err || rc=$?
+    [[ $rc == 2 && ! -s bad-ref.json ]] || exit 1
+}
+check_version "$work/unicode" head.json > confirmed.json
+jq -es '. == [{"версия":8,"текущая":8}]' confirmed.json >/dev/null
+reject_version "$work/interrupted" head.json
+diff -qr interrupted-before interrupted
+sed 's/"версия" : 8/"версия" : 7/' head.json > changed.json
+jq -e '."версия" == 7' changed.json >/dev/null
+reject_version "$work/unicode" changed.json
+cat head.json head.json > twice.json
+reject_version "$work/unicode" twice.json
+reject_version "$work/unicode" /dev/null
+printf '%1025s' x > oversized.json
+reject_version "$work/unicode" oversized.json
+sed '/"версия" : 8/i\
+  "версия" : 8,
+' head.json > duplicate.json
+reject_version "$work/unicode" duplicate.json
 version_reader=("${editor[@]}" --состояние-истории "$work/unicode" --версия)
 printf 'aйё' | "${version_reader[@]}" 6 --сверить-текст-stdin > earlier.json
 jq -es 'length == 1 and (.[0] | ."версия" == 6 and ."текущая" == 8 and
@@ -80,6 +104,7 @@ printf 'aйё' | "${other[@]}" 6 --сверить-текст-stdin > other.json
 code=0
 printf 'aйёa' | "${other[@]}" "$head_address" --сверить-текст-stdin > foreign.json 2> foreign.err || code=$?
 [[ $code == 2 && ! -s foreign.json ]] || exit 1
+reject_version "$work/independent" head.json
 foreign=$(jq -er '."адрес"' other.json)
 [[ $address != "$foreign" ]] || exit 1
 for invalid in "$foreign" "$address:" "${address/версия:6:/версия:06:}"; do
@@ -114,12 +139,16 @@ jq -e --arg address "$address" '."версия" == 6 and ."адрес" == $addre
 printf 'aйёa' | "${editor[@]}" --состояние-истории "$work/undo" --версия "$head_address" --сверить-текст-stdin > future.json
 jq -e '."версия" == 8 and ."текущая" == 6' future.json >/dev/null
 ditto undo saved-undo
+check_version "$work/undo" head.json > previous.json
+jq -es '. == [{"версия":8,"текущая":6}]' previous.json >/dev/null
 "${cycle[@]}" "$work/undo" "$work/redo" --unicode-redo > redo.json
 printf 'aйёa' | "${editor[@]}" --состояние-истории "$work/redo" --сверить-текст-stdin > long.json
 printf 'aйё' | "${editor[@]}" --состояние-истории "$work/redo" --версия "$address" --сверить-текст-stdin > copied.json
 cmp earlier.json copied.json
 read_address "$work/redo" > redo-head.json
 cmp head.json redo-head.json
+check_version "$work/redo" head.json > after-redo.json
+cmp confirmed.json after-redo.json
 cmp input.json redo.json
 cmp unicode.json long.json
 diff -qr saved unicode

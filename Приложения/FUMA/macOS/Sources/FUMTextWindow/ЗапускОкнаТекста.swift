@@ -744,11 +744,26 @@ enum ЗапускОкнаТекста {
     }
 
     private static func прочитать(_ аргументы: [String]) throws {
-        if аргументы.last == "--адрес-версии" {
-            struct АдресВерсии: Encodable {
-                let версия: Int
-                let адрес: String
+        struct АдресВерсии: Codable {
+            let версия: Int
+            let адрес: String
+        }
+        if аргументы.last == "--проверить-адрес-версии" {
+            let предел = 1024
+            var данные = Data()
+            while let блок = try FileHandle.standardInput.read(upToCount: предел + 1 - данные.count), !блок.isEmpty {
+                данные.append(блок)
+                guard данные.count <= предел else { throw ОтказИстории.неверныйВход }
             }
+            guard let запись = try? JSONDecoder().decode(АдресВерсии.self, from: данные),
+                  try данные == данныеОтвета(запись) else { throw ОтказИстории.неверныйВход }
+            let (_, история) = try открытьИсторию(Array(аргументы.dropLast()))
+            guard !история.неполныйХвост, let версия = try история.версия(по: запись.адрес),
+                  версия.номер == запись.версия else { throw ОтказИстории.неверныйВход }
+            try вывести(["версия": версия.номер, "текущая": история.текущая])
+            return
+        }
+        if аргументы.last == "--адрес-версии" {
             let (_, история) = try открытьИсторию(Array(аргументы.dropLast()))
             guard !история.неполныйХвост, let ссылка = история.ссылкаНаВерсию
             else { throw ОтказИстории.неверныйВход }
@@ -784,9 +799,13 @@ enum ЗапускОкнаТекста {
         try вывести(состояние)
     }
 
-    private static func вывести(_ значение: some Encodable) throws {
+    private static func данныеОтвета(_ значение: some Encodable) throws -> Data {
         let кодировщик = JSONEncoder()
         кодировщик.outputFormatting = [.prettyPrinted, .sortedKeys]
-        try FileHandle.standardOutput.write(contentsOf: кодировщик.encode(значение) + Data([10]))
+        return try кодировщик.encode(значение) + Data([10])
+    }
+
+    private static func вывести(_ значение: some Encodable) throws {
+        try FileHandle.standardOutput.write(contentsOf: данныеОтвета(значение))
     }
 }
