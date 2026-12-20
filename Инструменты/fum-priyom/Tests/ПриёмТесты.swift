@@ -64,6 +64,13 @@ import Testing
         согласованОтчётWindows(вход.joined(separator: "\r\n") + "\r\n", версия)
     }
     #expect(принят(строки, sha))
+    var повтор = строки
+    повтор.insert(строки[0], at: 2)
+    #expect(принят(повтор, sha))
+    for другой in ["Linux aarch64", "Darwin arm64", "MSYS_NT-10.0 x86_64", "\(платформа) x86_64"] {
+        повтор[2] = другой
+        #expect(!принят(повтор, sha))
+    }
     #expect(согласованОтчётWindows(строки.joined(separator: "\n"), sha))
     #expect(!принят(строки, String(repeating: "b", count: 40)))
     for i in [0, 3, 4, 5, 6, 7] {

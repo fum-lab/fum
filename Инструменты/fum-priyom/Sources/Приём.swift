@@ -17,6 +17,13 @@ func согласованОтчётWindows(_ текст: String, _ sha: String) 
     ]
     var шаг = 0
     for строка in строки {
+        // Оболочка и проверка снимка независимо печатают uname -sm.
+        let части = строка.split(separator: " ")
+        if части.count == 2, части[0] == "Linux" || части[0] == "Darwin"
+            || части[0].hasPrefix("MINGW") || части[0].hasPrefix("MSYS") {
+            guard части == поля else { return false }
+            continue
+        }
         if строка.hasPrefix("FUM scratch=") { continue }
         guard строка.hasPrefix("FUM ") || строка.hasPrefix("OFFICE ") else { continue }
         guard шаг < ожидания.count, строка == ожидания[шаг] else { return false }
