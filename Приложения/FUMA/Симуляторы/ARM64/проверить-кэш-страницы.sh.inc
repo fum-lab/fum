@@ -761,8 +761,21 @@ record_cache_result() {
 cache_variants=(hit absent wrong-key corrupt wrong-bytes false-hit)
 timing_samples=1
 if "$page_cache_timing"; then cache_variants=(hit absent); timing_samples=20; fi
+if "$page_cache_three"; then timing_samples=24; fi
 for ((sample=1; sample<=timing_samples; sample++)); do
-for variant in "${cache_variants[@]}"; do
+if "$page_cache_three"; then
+    case $((sample % 3)) in
+        1) cache_variants=(disk recompute mixed) ;;
+        2) cache_variants=(recompute mixed disk) ;;
+        0) cache_variants=(mixed disk recompute) ;;
+    esac
+fi
+for strategy in "${cache_variants[@]}"; do
+    variant=$strategy
+    if "$page_cache_three"; then
+        variant=absent
+        if [[ $strategy == disk || ( $strategy == mixed && $((sample % 2)) == 1 ) ]]; then variant=hit; fi
+    fi
     cp "$temp/auto-seed" "$disk"
     /usr/bin/perl -MCompress::Raw::Zlib=crc32 -e '
         my ($history,$file,$variant,$address,$first_address,$format)=@ARGV;
@@ -812,7 +825,7 @@ for variant in "${cache_variants[@]}"; do
     fi
     if "$page_cache_timing"; then
         /usr/bin/perl -MCompress::Raw::Zlib=crc32 -MJSON::PP -e '
-            my ($file,$sample,$mode,$destination)=@ARGV;
+            my ($file,$sample,$mode,$destination,$strategy)=@ARGV;
             open(my $disk,"<:raw",$file) or die $!;
             seek($disk,84*512,0) or die $!;
             read($disk,my $receipt,512)==512 or die "length";
@@ -827,9 +840,10 @@ for variant in "${cache_variants[@]}"; do
             close($expected) or die $!;
             print JSON::PP->new->canonical->encode({
                 sample=>0+$sample, mode=>$mode, frequencyHz=>$hz, firstStart=>$start,
+                ($strategy eq $mode ? () : (strategy=>$strategy)),
                 firstEnd=>$end, ramStart=>$ramStart, ramEnd=>$ramEnd, computations=>$count
             }),"\n";
-        ' -- "$disk" "$sample" "$variant" "$expected" >> "$cache_receipts"
+        ' -- "$disk" "$sample" "$variant" "$expected" "$strategy" >> "$cache_receipts"
     fi
     cmp "$disk" "$expected"
     if "$page_cache_timing"; then continue; fi
@@ -846,7 +860,9 @@ if "$page_cache_timing"; then
     page_sha256=$(dd if="$cache_history" bs=1 skip="$((page_cache_address-4096))" count=4096 2>/dev/null |
         shasum -a 256 | cut -d' ' -f1)
     jq -es --arg format "$page_cache_format" --arg pageSHA256 "$page_sha256" --arg imageSHA256 "$(shasum -a 256 < "$output/$page_image.Image" | cut -d' ' -f1)" '
-        select(length==40) | {schema:"fum.a64-vz-page-path-timing.1", format:$format, pageSHA256:$pageSHA256, imageSHA256:$imageSHA256, samples:.}
+        (if .[0].strategy then select(length==72) | "fum.a64-vz-page-strategies.1"
+         else select(length==40) | "fum.a64-vz-page-path-timing.1" end) as $schema
+        | {schema:$schema, format:$format, pageSHA256:$pageSHA256, imageSHA256:$imageSHA256, samples:.}
     ' "$cache_receipts"
     return
 fi

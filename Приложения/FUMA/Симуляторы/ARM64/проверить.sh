@@ -1485,6 +1485,11 @@ case "${1:-}" in
         fi
         page_cache_receipt=false
         page_cache_timing=false
+        page_cache_three=false
+        if [[ $1 == --vz-подкачка-или-пересчёт && $# == 4 && $4 == --три-стратегии ]]; then
+            page_cache_three=true
+            set -- "$1" "$2" "$3" --время-путей
+        fi
         page_cache_format=FUMPGC02
         if [[ $1 == --vz-подкачка-или-пересчёт && $# == 6 && $4 == --время-путей && $5 == --формат ]]; then
             [[ $6 == FUMPGC01 || $6 == FUMPGC02 ]] || exit 2
