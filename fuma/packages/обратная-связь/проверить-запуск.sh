@@ -160,6 +160,10 @@ grep -F 'Before repair 4294967297, after 4294967297.' "$run/compare.err"
 jq -e '.=={"вход":{"состояние":-17,"адрес":41,"ввод":false,"результат":false},"до":-17,"после":-2}' "${changed%/*}/пример.json" >/dev/null
 jq -e '."вход"."ввод" and ."вход"."результат"==false and ."после"==4294967297' "${same%/*}/пример.json" >/dev/null
 echo 'FUMA: comparison on custom inputs passed'
+if [[ $(uname -s) == Darwin ]]; then
+    bash "$here/../../../Приложения/FUMA/macOS/проверки/проверить-меню-сравнения.sh" \
+        "${example%/*}/пример.json" "${changed%/*}/пример.json"
+fi
 rc=0
 out=$(bash "$launch" --цикл "$run/вложенное.json" 1 2>"$run/цикл.err") || rc=$?
 [[ $rc == 2 && -z $out ]] || exit 1

@@ -75,6 +75,7 @@
 | pokazyivatj-sravneniye-zhurnala-fuma-na-russkom-i-anglijskom-yazyikakh | Показывать сравнение журнала FUMA на русском и английском языках | [pokazyivatj-sravneniye-zhurnala-fuma-na-russkom-i-anglijskom-yazyikakh](../../корень/диспетчер/pokazyivatj-sravneniye-zhurnala-fuma-na-russkom-i-anglijskom-yazyikakh.json) |
 | vyibiratj-yazyik-glavnogo-menyu-redaktora-fuma | Выбирать язык главного меню редактора FUMA | [vyibiratj-yazyik-glavnogo-menyu-redaktora-fuma](../../корень/диспетчер/vyibiratj-yazyik-glavnogo-menyu-redaktora-fuma.json) |
 | soglasovatj-yazyik-dialogov-redaktora-fuma-s-glavnyim-menyu | Согласовать язык диалогов редактора FUMA с главным меню | [soglasovatj-yazyik-dialogov-redaktora-fuma-s-glavnyim-menyu](../../корень/диспетчер/soglasovatj-yazyik-dialogov-redaktora-fuma-s-glavnyim-menyu.json) |
+| proveryatj-menyu-redaktora-na-otchyotakh-polnogo-zapuska-fuma | Проверять меню редактора на отчётах полного запуска FUMA | [proveryatj-menyu-redaktora-na-otchyotakh-polnogo-zapuska-fuma](../../корень/диспетчер/proveryatj-menyu-redaktora-na-otchyotakh-polnogo-zapuska-fuma.json) |
 | rasprostranitj-fuma-po-vsemu-miru | распространить FUMA по всему миру | [rasprostranitj-fuma-po-vsemu-miru](../../корень/диспетчер/rasprostranitj-fuma-po-vsemu-miru.json) |
 | zasjhititj-celj-fuma-ot-rannego-zakryitiya | защитить цель FUMA от раннего закрытия | [zasjhititj-celj-fuma-ot-rannego-zakryitiya](../../корень/диспетчер/zasjhititj-celj-fuma-ot-rannego-zakryitiya.json) |
 | proveritj-ustanovku-fuma-v-chistoj-srede | проверить установку FUMA в чистой среде | [proveritj-ustanovku-fuma-v-chistoj-srede](../../корень/диспетчер/proveritj-ustanovku-fuma-v-chistoj-srede.json) |
@@ -97,6 +98,6 @@
 У двух прежних карточек сохранены исходные номера и пути. См. [сверку охвата](sveritj-ohvat-fuma.json) и [сверку идентификаторов](sveritj-id-vyzovov-api.json).
 
 <!-- FUM-MD-RECENCY:BEGIN -->
-<!-- last-content-edit: 2026-12-20 20:28:14 MSK -->
-<!-- content-sha256: sha256:edbcd6af9c30dc4414a759f542a5f8953a04e9d683fc9d6bc6d024e155549f7e -->
+<!-- last-content-edit: 2026-12-20 20:30:53 MSK -->
+<!-- content-sha256: sha256:fd0d08f5b103af20b8f8f82b3070da39f4c6381b33617837422771585985d422 -->
 <!-- FUM-MD-RECENCY:END -->
