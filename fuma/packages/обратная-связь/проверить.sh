@@ -183,6 +183,17 @@ start_repair() {
     before=$(diagnosis_input "$source")
     proposal=$(step "$builder" <<< "$before")
 }
+# В первом отчёте ещё нет истории. Сохраняем совместимость с его форматом.
+save_rejection() {
+    local payload checksum
+    if [[ ${addresses:-[]} == '[]' ]]; then
+        cat
+        return
+    fi
+    payload=$(jq -ceS --argjson a "$addresses" '."схема" |= sub("[.]1$";".2") | ."адреса"=$a')
+    checksum=$(digest_stream <<< "$payload")
+    jq --arg hash "$checksum" '."суммаОтчёта"=$hash' <<< "$payload"
+}
 verify_final() {
     local gate="$here/контроль-итога-журнала.fuma" cases row answers verdict response checked_sha
     local -a results
@@ -208,7 +219,7 @@ verify_final() {
     if jq -e '.[0]=="отказ" and (.[1]|map(select(.!=null))|length)>0' <<< "$verdict" >/dev/null; then
         jq --arg sha "$checked_sha" \
             '{"схема":"fuma.отказ-журнала.1","sha256":$sha,"ошибки":(.[1]|map(select(.!=null)))}' \
-            <<< "$verdict" > "$scratch/отказ.json"
+            <<< "$verdict" | save_rejection > "$scratch/отказ.json"
         cp "$candidate" "$scratch/отклонено.json"
         echo "Итог отклонён. Примеры для повтора в $scratch/отказ.json" >&2
     else
@@ -220,11 +231,11 @@ verify_addresses() {
     local graph="$here/проверить-адрес-из-условия.fuma" conditions condition probes row result expected
     # Граф снимает внешний запрет первым. После удаления дублей вернём порядок обхода.
     local mismatch receipt
-    conditions=$(jq -ce --argjson extra "${3:-89}" '[
+    conditions=$(jq -ce --argjson extra "${addresses:-[]}" '[
         (."шаги"[0]."аргументы"."граф"."результат" | .. | arrays |
           select(length==3 and .[0]=="равно" and
             ((.[1]|type)=="number" or (.[2]|type)=="number")))
-        , ["равно",["переменная","адрес"],$extra]
+        , ($extra[] | ["равно",["переменная","адрес"],.])
         , ["равно",["переменная","адрес"],89]
         ] | to_entries | unique_by(.value) | sort_by(.key) | map(.value)' "$candidate")
     if [[ ${1:-} != повторно ]]; then compile_graph "$graph"; fi
@@ -242,7 +253,7 @@ verify_addresses() {
                     return 0
                 fi
                 cp "$candidate" "$scratch/отклонено.json"
-                printf '%s\n' "$receipt" > "$scratch/отказ.json"
+                printf '%s\n' "$receipt" | save_rejection > "$scratch/отказ.json"
                 printf '%s\n' "$mismatch" >&2
                 return 2
             fi
@@ -259,6 +270,7 @@ accept_repair_step() {
     fi
 }
 finish_repair() {
+    local addresses='[]'
     while [[ $proposal != '["готово"]' ]]; do
         jq -e 'length==2 and (.[1]|type=="array")' <<< "$proposal" >/dev/null || return 2
         n=$((n+1))
@@ -278,16 +290,24 @@ repair_rejection() {
     local replacement trial="$scratch/основание/повторная-правка.json"
     cp "$1" "$receipt"
     [[ $proposal == '["готово"]' ]] || return 2
-    local extra=89 mode=обычно
+    local addresses='[]' mode=обычно checksum
+    if jq -es 'length==1 and (.[0]."схема"|endswith(".2"))' "$receipt" >/dev/null; then
+        checksum=$(jq -cS 'del(."суммаОтчёта")' "$receipt" | digest_stream)
+        addresses=$(jq -ce --arg hash "$checksum" 'select(."суммаОтчёта"==$hash) |
+            ."адреса" | select(type=="array" and length>0 and length<=8192 and
+            (unique==.) and all(.[]; type=="number" and .>0 and floor==.))' "$receipt") || return 2
+        jq 'del(."суммаОтчёта",."адреса") | ."схема" |= sub("[.]2$";".1")' "$receipt" > "$scratch/основание/сверка.json"
+        receipt="$scratch/основание/сверка.json"
+    fi
     if jq -es 'length==1 and .[0]."схема"=="fuma.отказ-адреса-журнала.1"' "$receipt" >/dev/null; then
         verify_final
         verify_addresses сверить "$receipt"
-        extra=$(jq -e '."ошибки"[0]."вход"."адрес"' "$receipt")
         mode=повторно
     else
         verify_final сверить "$receipt"
     fi
     compile_graph "$graph"
+    addresses=$(jq -ce --argjson old "$addresses" '($old + [."ошибки"[]."вход"."адрес" | select(.>0)]) | unique' "$receipt")
     local walk="$here/ветвь-отказа-журнала.fuma" tree child depth=0
     local -a parents
     tree=$(jq -c '."шаги"[0]."аргументы"."граф"."результат"' "$source")
@@ -316,7 +336,7 @@ repair_rejection() {
     after=$(diagnosis_input "$candidate")
     [[ $(step "$builder" <<< "$after") == '["готово"]' ]] || return 2
     verify_final повторно
-    verify_addresses "$mode" "" "$extra"
+    verify_addresses "$mode"
     mv "$trial" "$scratch/итог.json"
 }
 repair_file() {
