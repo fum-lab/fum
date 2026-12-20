@@ -165,6 +165,13 @@ struct ПроверитьМенюСравнения {
         precondition(отчёты.count == 5)
         меню.performActionForItem(at: 4)
         precondition(отчёты.last?.informativeText == "19")
+        #if FUMA_MENU_GRAPHS
+        выборФайла = URL(fileURLWithPath: аргументы[1]).deletingLastPathComponent().appendingPathComponent("итог.json")
+        let ранее = отчёты.count
+        меню.performActionForItem(at: 4)
+        precondition(отчёты.count == ранее + 1 && отчёты.last?.informativeText == "19")
+        выборФайла = файл
+        #endif
         try! Data([0]).write(to: файл)
         меню.performActionForItem(at: 4)
         precondition(отчёты.last?.alertStyle == .warning)

@@ -90,6 +90,7 @@
 | proveryatj-menyu-s-oboimi-ispolnitelyami-pri-polnom-zapuske-fuma | Проверять меню с обоими исполнителями при полном запуске FUMA | [proveryatj-menyu-s-oboimi-ispolnitelyami-pri-polnom-zapuske-fuma](../../корень/диспетчер/proveryatj-menyu-s-oboimi-ispolnitelyami-pri-polnom-zapuske-fuma.json) |
 | obyyasnyatj-pervyij-zapusk-samoispravleniya-v-menyu-fuma | Объяснять первый запуск самоисправления в меню FUMA | [obyyasnyatj-pervyij-zapusk-samoispravleniya-v-menyu-fuma](../../корень/диспетчер/obyyasnyatj-pervyij-zapusk-samoispravleniya-v-menyu-fuma.json) |
 | razlichatj-prichinyi-otkaza-samoispravleniya-v-redaktore-fuma | Различать причины отказа самоисправления в редакторе FUMA | [razlichatj-prichinyi-otkaza-samoispravleniya-v-redaktore-fuma](../../корень/диспетчер/razlichatj-prichinyi-otkaza-samoispravleniya-v-redaktore-fuma.json) |
+| prodolzhatj-rezuljtat-konsoljnogo-stenda-v-redaktore-fuma | Продолжать результат консольного стенда в редакторе FUMA | [prodolzhatj-rezuljtat-konsoljnogo-stenda-v-redaktore-fuma](../../корень/диспетчер/prodolzhatj-rezuljtat-konsoljnogo-stenda-v-redaktore-fuma.json) |
 | otklonyatj-lozhnyij-uspekh-proverki-prodolzheniya-fuma | Отклонять ложный успех проверки продолжения FUMA | [otklonyatj-lozhnyij-uspekh-proverki-prodolzheniya-fuma](../../корень/диспетчер/otklonyatj-lozhnyij-uspekh-proverki-prodolzheniya-fuma.json) |
 | rasprostranitj-fuma-po-vsemu-miru | распространить FUMA по всему миру | [rasprostranitj-fuma-po-vsemu-miru](../../корень/диспетчер/rasprostranitj-fuma-po-vsemu-miru.json) |
 | zasjhititj-celj-fuma-ot-rannego-zakryitiya | защитить цель FUMA от раннего закрытия | [zasjhititj-celj-fuma-ot-rannego-zakryitiya](../../корень/диспетчер/zasjhititj-celj-fuma-ot-rannego-zakryitiya.json) |
@@ -113,6 +114,6 @@
 У двух прежних карточек сохранены исходные номера и пути. См. [сверку охвата](sveritj-ohvat-fuma.json) и [сверку идентификаторов](sveritj-id-vyzovov-api.json).
 
 <!-- FUM-MD-RECENCY:BEGIN -->
-<!-- last-content-edit: 2026-12-20 22:23:06 MSK -->
-<!-- content-sha256: sha256:e60bd3f33fd46005919b9f1b03d32672b444527cfc1141b5d39bc7460bb89b41 -->
+<!-- last-content-edit: 2026-12-20 22:26:20 MSK -->
+<!-- content-sha256: sha256:e034d2689b17d4729238058e3240b5b541221be298ca76b3c48ddf605e942638 -->
 <!-- FUM-MD-RECENCY:END -->

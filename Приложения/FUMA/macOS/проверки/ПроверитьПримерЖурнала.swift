@@ -11,6 +11,16 @@ struct ПроверитьПримерЖурнала {
         _ = try ПримерЖурнала.выполнить(каталог, принять: { принято = $0 })
         let продолжение = try ПримерЖурнала.продолжить(принято, ["0", "4294967297", "true", "false"])
         precondition(продолжение == "4294967297")
+        let каталогСтенда = URL(fileURLWithPath: CommandLine.arguments[2]).deletingLastPathComponent()
+        let итог = try Data(contentsOf: каталогСтенда.appendingPathComponent("итог.json"))
+        let изСтенда = try ПримерЖурнала.продолжить(итог, ["0", "4294967297", "true", "false"])
+        precondition(изСтенда == продолжение)
+        for подмена in [итог.dropLast(), итог + Data([32])] {
+            do {
+                _ = try ПримерЖурнала.продолжить(подмена, ["0", "19", "true", "false"])
+                preconditionFailure("Принята подмена консольной программы")
+            } catch ПримерЖурнала.Отказ.версия {}
+        }
         let повтор = try ПримерЖурнала.продолжить(принято, ["-17", "41", "false", "false"])
         precondition(повтор == "-2")
         for ошибка in [Data(), принято.dropLast().prefix(12), принято + Data([32])] {

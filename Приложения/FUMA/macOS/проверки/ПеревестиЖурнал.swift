@@ -10,6 +10,9 @@ struct ПеревестиЖурнал {
         for (номер, имя) in ["исходныйЖурнал", "исправленныйЖурнал"].enumerated() {
             let путь = URL(fileURLWithPath: CommandLine.arguments[номер + 1])
             let данные = try Data(contentsOf: путь)
+            if номер == 1 {
+                print("\nlet итогСтендаSHA256 = \"\(Data(SHA256.hash(data: данные)).base64EncodedString())\"")
+            }
             let граф = try ОпределениеОператора.разобрать(данные)
             let объект = try JSONSerialization.jsonObject(with: данные)
             let байты = try JSONSerialization.data(withJSONObject: объект, options: .sortedKeys)

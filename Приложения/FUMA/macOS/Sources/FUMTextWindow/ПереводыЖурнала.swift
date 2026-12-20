@@ -132,6 +132,8 @@ func исходныйЖурнал(
   }
 }
 
+let итогСтендаSHA256 = "SbkuIhpEIfuGecUZyzXDj6GRXDuHAEbzgIg/L8b012g="
+
 let исправленныйЖурналSHA256 = "Vm5MWRH31SQV4vnCXX2bjWs/d81rpJEScE8WF3+3oc0="
 
 func исправленныйЖурнал(
