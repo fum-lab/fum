@@ -6,8 +6,11 @@ source "$here/../горизонты/сверить-шаг.sh.inc"
 graph="$here/отобрать.fuma"
 modules=$1
 out=$2
-bash "$root/Приложения/FUMA/Операторы/Лингвистика/Транслитерация-строки/скомпилировать.sh" \
-    "$modules" "$out" "$graph" "$root/Приложения/FUMA/Привязки/libtorrent/СверкаГрафа.swift"
+compile_graph() {
+    bash "$root/Приложения/FUMA/Операторы/Лингвистика/Транслитерация-строки/скомпилировать.sh" \
+        "$modules" "$out" "$graph" "$root/Приложения/FUMA/Привязки/libtorrent/СверкаГрафа.swift"
+}
+compile_graph
 cases=0
 check() {
     local result
@@ -48,8 +51,7 @@ compile_stage() {
         "вход":"массив","выход":"массив","граф":."шаги"[0]."аргументы"."граф"})]}' \
         "$here/$1.fuma" "$here/отобрать.fuma" > "$graph"
     out="$out/$1"
-    bash "$root/Приложения/FUMA/Операторы/Лингвистика/Транслитерация-строки/скомпилировать.sh" \
-        "$modules" "$out" "$graph" "$root/Приложения/FUMA/Привязки/libtorrent/СверкаГрафа.swift"
+    compile_graph
 }
 compile_stage опубликовать
 for kind in 1 2; do
@@ -130,3 +132,53 @@ for kind in 1 2; do
     cmp "$archive/80" <(printf '%s\n' "[80,17,$ref,1,9223372036854775807]")
 done
 echo "FUMA: $cases проверок с отдельными записями"
+
+ref="[1,4120,7]"
+event="[0,$ref,1,9223372036854775807]"
+append_graph=$graph
+append_out=$out
+graph="$here/выделить.fuma"
+out="$out/выделение"
+compile_graph
+check '[8,12,8,2,17]' '[1,10,[17,8,10]]'
+check '[10,12,8,2,18]' '[3,10,[]]'
+check '[10,12,10,2,18]' '[1,12,[18,10,12]]'
+check '[12,12,12,1,18]' '[2,12,[]]'
+check '[8,12,8,5,17]' '[2,8,[]]'
+check '[8,12,9,1,17]' '[3,8,[]]'
+check '[8,12,8,0,17]' '[3,8,[]]'
+check '[8,12,8,-1,17]' '[3,8,[]]'
+check '[8,12,8,1,0]' '[3,8,[]]'
+check '[-1,12,-1,1,17]' '[3,-1,[]]'
+check '[8,-9223372036854775808,8,1,17]' '[3,8,[]]'
+check '[9223372036854775806,9223372036854775807,9223372036854775806,2,17]' '[2,9223372036854775806,[]]'
+check '[9223372036854775806,9223372036854775807,9223372036854775806,1,17]' \
+    '[1,9223372036854775807,[17,9223372036854775806,9223372036854775807]]'
+
+# Два предложения на один свободный хвост. Публикуем в обоих порядках.
+for winner in 17 18; do
+    pool=$(mktemp -d "$out/резерв.XXXXXXXX")
+    for writer in 17 18; do
+        size=$((writer-15))
+        proposal=$(step "[8,13,8,$size,$writer]" "$modules/FUMStructuringOperatorMemoryProbe" "$out/граф")
+        [[ $proposal == "[1,$((8+size)),[$writer,8,$((8+size))]]" ]] || exit 1
+        printf '%s\n' "$proposal" > "$pool/писатель-$writer"
+    done
+    loser=$((35-winner))
+    ln "$pool/писатель-$winner" "$pool/8"
+    if ln "$pool/писатель-$loser" "$pool/8" 2>/dev/null; then exit 1; fi
+    cmp "$pool/писатель-$winner" "$pool/8"
+    IFS=, read -r code next rest < "$pool/8"
+    size=$((loser-15))
+    check "[$next,13,8,$size,$loser]" "[3,$next,[]]"
+    check "[$next,13,$next,$size,$loser]" "[1,13,[$loser,$next,13]]"
+    (
+        graph=$append_graph
+        out=$append_out
+        request="[$winner,$ref,5]"
+        check "[$request,[8,8,$next],8,[],$event]" "[1,9,[8,$winner,$ref,1,9223372036854775807]]"
+        check "[$request,[8,$next,$next],$next,[],$event]" "[2,$next,[]]"
+    )
+    cases=$((cases+2))
+done
+echo "FUMA: $cases проверок с выделением диапазонов"
