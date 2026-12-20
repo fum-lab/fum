@@ -24,6 +24,9 @@ let package = Package(
         .executable(name: "фум-проверка-начальной-среды", targets: ["ФУМПроверкаНачальнойСреды"]),
     ],
     targets: [
+        .target(name: "FUMACP", path: "Инструменты/fum-acp/Sources"),
+        .testTarget(name: "FUMACPTests", dependencies: ["FUMACP"], path: "Инструменты/fum-acp/Tests",
+                    resources: [.copy("grok-build-acp.jsonl")]),
         .target(name: "FUMTorrentMetadata", path: "Приложения/FUMA/Привязки/libtorrent/Бенкод/Sources"),
         .testTarget(name: "FUMTorrentMetadataTests", dependencies: ["FUMTorrentMetadata"],
                     path: "Приложения/FUMA/Привязки/libtorrent/Бенкод/Tests"),
