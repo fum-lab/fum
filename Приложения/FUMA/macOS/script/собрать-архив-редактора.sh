@@ -37,19 +37,42 @@ check() {
         [[ $result == 1 ]] || fail 'Проверьте локальные пути. Соберите редактор с --для-архива.'
     done
 }
-if [[ ${1-} == --проверить-архив ]]; then
-    [[ $# == 4 && $2 == /*.zip && -f $2 && ! -L $2 &&
+if [[ ${1-} == --проверить-архив || ${1-} == --установить-архив ]]; then
+    destination=
+    if [[ $1 == --установить-архив ]]; then
+        [[ $# == 5 && $5 == /* && $5 != */ && ! -e $5 && ! -L $5 ]] ||
+            fail 'Нужен новый каталог установки по абсолютному пути.'
+        destination=$5
+    else
+        [[ $# == 4 ]] || fail 'Лишние или недостающие аргументы проверки.'
+    fi
+    [[ $2 == /*.zip && -f $2 && ! -L $2 &&
        $3 =~ ^[0-9a-f]{40}$ && $4 =~ ^[0-9a-f]{64}$ ]] ||
         fail 'Нужны обычный файл ZIP по абсолютному пути, ревизия и SHA-256.'
     rev=$3
-    work=$(mktemp -d)
+    if [[ -n $destination ]]; then
+        # Один том позволяет переместить проверенный пакет без повторной распаковки.
+        work=$(mktemp -d "$(dirname "$destination")/.fum-install.XXXXXXXX")
+    else
+        work=$(mktemp -d)
+    fi
     trap 'rm -rf -- "$work"' EXIT
     cp "$2" "$work/FUMA.zip"
     digest=$(shasum -a 256 < "$work/FUMA.zip" | cut -d' ' -f1)
     [[ $digest == "$4" ]] || fail 'SHA-256 архива не совпадает.'
     ditto -x -k "$work/FUMA.zip" "$work/проверка" || fail 'Ошибка распаковки ZIP.'
     check "$work/проверка/FUMA.app"
-    printf '%s\n' "$rev"
+    if [[ -n $destination ]]; then
+        mkdir -m 700 "$destination" || fail 'Каталог установки занят или недоступен.'
+        if ! mv -n "$work/проверка/FUMA.app" "$destination/FUMA.app" ||
+           [[ -e $work/проверка/FUMA.app ]]; then
+            rmdir "$destination" 2>/dev/null || true
+            fail 'Не удалось перенести проверенный пакет.'
+        fi
+        printf '%s\n' "$destination/FUMA.app"
+    else
+        printf '%s\n' "$rev"
+    fi
     exit 0
 fi
 

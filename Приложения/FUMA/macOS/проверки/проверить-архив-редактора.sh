@@ -93,3 +93,25 @@ ln -s "$archive" "$work/ссылка.zip"
 code=0
 receive "$work/ссылка.zip" "$rev" || code=$?
 [[ $code == 2 && ! -s $work/out ]]
+
+destination="$work/Новая версия"
+install_copy() {
+    bash "$packer" --установить-архив "$1" "$2" "$digest" "$destination" > "$work/out" 2> "$work/err"
+}
+for bad in "$work/изменён.zip" "$work/ссылка.zip"; do
+    code=0
+    install_copy "$bad" "$rev" || code=$?
+    [[ $code == 2 && ! -s $work/out && ! -e $destination ]]
+done
+code=0
+install_copy "$archive" "$wrong" || code=$?
+[[ $code == 2 && ! -s $work/out && ! -e $destination ]]
+install_copy "$archive" "$rev" || { cat "$work/err" >&2; exit 1; }
+[[ $(cat "$work/out") == "$destination/FUMA.app" ]]
+codesign --verify --deep --strict "$destination/FUMA.app"
+diff -qr "$app" "$destination/FUMA.app"
+echo сохранить > "$destination/метка"
+code=0
+install_copy "$archive" "$rev" || code=$?
+[[ $code == 2 && ! -s $work/out && $(cat "$destination/метка") == сохранить ]]
+diff -qr "$app" "$destination/FUMA.app"
