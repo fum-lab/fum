@@ -30,6 +30,10 @@ extension_check() {
     dd if=/dev/zero of="$disk" bs=512 count=9 seek="$answer" conv=notrunc 2>/dev/null
     /usr/bin/perl -e 'print pack("V5",$ARGV[1],0,$ARGV[0],$ARGV[2],$ARGV[3])' "$action" "$count" "$depth" "${6:-0}" |
         dd of="$disk" bs=1 seek=72 conv=notrunc 2>/dev/null
+    if [[ $action == 6 ]]; then
+        /usr/bin/perl -e 'print pack("Q<V",$ARGV[0],$ARGV[1])' "$7" "$8" |
+            dd of="$disk" bs=1 seek=96 conv=notrunc 2>/dev/null
+    fi
     cp "$disk" "$expected"
     if [[ $step == publish-b || $step == stop-after || $step == compact-stop-after || $step == compact-witness-interrupt || $step == append-* ]]; then
         dd if="$temp/extension-rule" of="$expected" bs=512 seek="$sector" conv=notrunc 2>/dev/null
@@ -48,20 +52,21 @@ extension_check() {
     [[ $status == 0 && ! -s "$temp/auto.stderr" ]] || exit 1
     cmp <(printf 'FUMA:VZ:PSCI:OFF\n') "$temp/auto.stdout"
     case "$step" in
-        duplicate-*|corrupt-*|missing-b|invalid-compact-*|gap-compact-*|full-compact-*|lost-compact-*)
+        duplicate-*|corrupt-*|missing-b|invalid-compact-*|gap-compact-*|full-compact-*|lost-compact-*|key-compact-*)
             reason=1
             if [[ $step != duplicate-* ]]; then reason=2; fi
             if [[ $step == invalid-compact-* ]]; then reason=3; fi
             if [[ $step == gap-compact-* ]]; then reason=4; fi
             if [[ $step == full-compact-* ]]; then reason=5; fi
             if [[ $step == lost-compact-* ]]; then reason=6; fi
+            if [[ $step == key-compact-* ]]; then reason=7; fi
             /usr/bin/perl -e 'print "FUMREJ02",pack("V",$ARGV[0])' "$reason" |
                 dd of="$expected" bs=512 seek=$((answer+8)) conv=notrunc 2>/dev/null ;;
         before|stop-before|stop-after|compact-stop-before|compact-stop-after|compact-witness-interrupt|compact-pending-before) ;;
         *) dd if="$temp/extension-b" of="$expected" bs=512 seek="$answer" conv=notrunc 2>/dev/null ;;
     esac
     cmp "$expected" "$disk" >&2 || { printf 'Ошибка сверки диска: %s\n' "$step" >&2; exit 1; }
-    if [[ -n ${6:-} ]]; then count=$((2*count)); fi
+    if [[ ${6:-0} != 0 ]]; then count=$((2*count)); fi
     if [[ $answer == 8 ]]; then
         [[ $(wc -c < "$disk") -eq 16384 ]] || exit 1
     fi
@@ -249,6 +254,26 @@ if ((page_chain_length > 1)); then
         extension_witness "$disk" "$((page_chain_length+2))"
         /usr/bin/perl -0777 -i -pe 'substr($_,6*512+12,1) ^= "\x01"' "$disk"
         extension_check lost-compact-binding 2 0 0 0
+        cp "$output/chain-witness.raw" "$disk"
+        parent_va=$((0x123456789000+(page_chain_length+1)*4096))
+        binding=$(/usr/bin/perl -0777 -ne 'print unpack("V",substr($_,4*512+1020,4))' "$disk")
+        extension_reference "$((page_chain_length+1))"
+        extension_check append-compact-witness-key 6 8 0 17 0 "$parent_va" "$binding"
+        cp "$disk" "$temp/key-confirmed.raw"
+        # Каждый запуск очищает ответ. Тот же запрос должен вернуть прежние байты.
+        extension_check compact-key-repeat 6 8 0 0 0 "$parent_va" "$binding"
+        cmp "$disk" "$temp/key-confirmed.raw"
+        extension_check key-compact-binding 6 0 0 0 0 "$parent_va" "$((binding^1))"
+        extension_check key-compact-unaligned 6 0 0 0 0 "$((parent_va+1))" "$binding"
+        extension_check key-compact-future 6 0 0 0 0 "$((parent_va+8192))" "$binding"
+        extension_reference "$((page_chain_length+2))"
+        extension_check append-compact-witness-next-key 6 8 0 18 0 "$((parent_va+4096))" "$binding"
+        extension_reference "$((page_chain_length+1))"
+        extension_check compact-key-late 6 8 0 0 0 "$parent_va" "$binding"
+        cp "$temp/pending.raw" "$disk"
+        extension_check key-compact-pending 6 0 0 0 0 "$((parent_va+4096))" "$binding"
+        extension_check compact-recover-key 6 8 0 17 0 "$parent_va" "$binding"
+        cmp "$disk" "$temp/key-confirmed.raw"
         cp "$temp/chain-unpacked" "$disk"
         # Подмена контрольной суммы A в первом правиле обязана прервать цепочку.
         /usr/bin/perl -0777 -i -pe 'substr($_,87*512+32,1) ^= "\x01"' "$disk"

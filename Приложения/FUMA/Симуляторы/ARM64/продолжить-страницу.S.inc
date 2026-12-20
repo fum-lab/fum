@@ -15,7 +15,7 @@
     b.ne .Lfailure
     ldr w10, .Lsector + 80
     sub w10, w10, #2
-    cmp w10, #3
+    cmp w10, #4
     b.hi .Lfailure
     ldr w10, .Lsector + 76
     cbnz w10, .Lfailure
@@ -50,6 +50,49 @@
     sub w12, w11, #1
     cmp w12, #15
     b.hi .LextensionInvalid
+    ldr w12, .Lsector + 80
+    cmp w12, #6
+    b.ne .LextensionRequestReady
+    // У фиксированного правила один преемник для каждой пары (снимок, адрес).
+    ldr x12, [x10]
+    ldr x13, .LextensionBoundMagic
+    cmp x12, x13
+    b.ne .LextensionBadKey
+    adr x13, .Lsector
+    ldp w12, w14, [x13, #84]
+    orr w12, w12, w14
+    cbnz w12, .LextensionBadKey
+    ldr w12, [x13, #104]
+    ldr w14, [x10, #1020]
+    cmp w12, w14
+    b.ne .LextensionBadKey
+    ldr x12, [x13, #96]
+    loadPageAddress x14
+    subs x12, x12, x14
+    b.lo .LextensionBadKey
+    tst x12, #4095
+    b.ne .LextensionBadKey
+    lsr x12, x12, #12
+    cmp x12, x11
+    b.ls .LextensionBadKey
+    add x14, x11, #7
+    cmp x12, x14
+    b.hi .LextensionBadKey
+    // Смещение родителя в страницах равно номеру его преемника.
+    adr x14, .LpageJournal + 9216
+    ldr w15, [x14, #8]
+    add x15, x15, #1
+    cmp x12, x15
+    b.hi .LextensionBadKey
+    mov w9, #2
+    b.eq 7f
+    ldr x14, [x14]
+    ldr x15, .LextensionEndMagic
+    cmp x14, x15
+    b.ne .LextensionBadKey
+    mov w9, #3
+7:  stp w9, w12, [x13, #80]
+.LextensionRequestReady:
     ldr w12, .Lsector + 84
     ldr x13, [x10]
     ldr x14, .LextensionBoundMagic
@@ -194,6 +237,9 @@
     b .LextensionReject
 .LextensionLost:
     mov w11, #6
+    b .LextensionReject
+.LextensionBadKey:
+    mov w11, #7
     b .LextensionReject
 #endif
 // Первый шаг хранится в секторе 87, следующие в 97–111.
