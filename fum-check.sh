@@ -1,6 +1,15 @@
 #!/bin/bash
 set -euo pipefail
-trap 'echo "FUM-REPORT.md — report deployment first, then link a draft PR for changes" >&2' EXIT
+stage=source
+report_exit() {
+  local rc=$?
+  if (( rc != 0 )); then
+    printf "FUM FAIL stage=%s exit=%d\n" "$stage" "$rc" >&2
+  fi
+  echo "FUM-REPORT.md — report deployment first, then link a draft PR for changes" >&2
+  return "$rc"
+}
+trap report_exit EXIT
 umask 077
 export GIT_OPTIONAL_LOCKS=0 GIT_NO_LAZY_FETCH=1 GIT_NO_REPLACE_OBJECTS=1
 root=$(git -C "$PWD" rev-parse --show-toplevel)
@@ -65,8 +74,11 @@ if (( $# > 1 )) || { (( $# == 1 )) && [[ "$1" != "$oid" ]]; }; then
   exit 2
 fi
 echo "FUM route=$route source=$oid platform=$(uname -s)"
+stage=git-version
 git --version
+stage=swift-version
 swiftc --version
+stage=extract
 dir=Инструменты/fum-dispetcher-processov
 tmp=$(mktemp -d)
 cd -P "$tmp"
@@ -77,6 +89,7 @@ for name in блок-управления-процессом назначени�
   git -C "$root" show "$oid:$dir/Sources/ПланировщикПроцессов/$name.swift" > "core$n.swift"
 done
 git -C "$root" show "$oid:$dir/приёмка-переноса.swift" > probe.swift
+stage=dependencies
 flags=(-swift-version 6)
 if [[ $(uname -s) == Darwin ]]; then
   git -C "$root" show "$oid:$dir/Sources/ПланировщикПроцессов/хранилище-снимка.swift" > core-storage.swift
@@ -92,10 +105,12 @@ fi
 compile_probe() {
   swiftc "$@" -strict-concurrency=complete -warnings-as-errors -package-name FUM -parse-as-library ./*.swift
 }
+stage=compile
 compile_probe "${flags[@]}" -o probe.exe
 if [[ $(uname -s) == Darwin && ${FUM_EXTERNAL_SHA256:-0} == 1 ]]; then
   compile_probe -swift-version 6 -o native.exe
 fi
+stage=start
 export GIT_CONFIG_GLOBAL="$PWD/empty.config" GIT_CONFIG_NOSYSTEM=1
 : > "$GIT_CONFIG_GLOBAL"
 git -C "$PWD" init -q --object-format=sha1 example
@@ -117,6 +132,7 @@ cat > answer.md <<'END'
 END
 save start
 cd ..
+stage=restore
 git -C "$PWD" clone -q --no-local example restored
 cd restored
 commit=$(git -C "$PWD" rev-parse HEAD)
@@ -132,6 +148,7 @@ test "$key" = "$original"
 test "${#key}" = 36
 save resume
 cd ..
+stage=replay
 git -C "$PWD" clone -q --no-local restored verified
 cd verified
 parent=$(git -C "$PWD" rev-parse HEAD^)
@@ -180,6 +197,7 @@ if [[ -x ../native.exe ]]; then
 fi
 test -z "$(git -C "$PWD" status --porcelain)"
 if [[ $(uname -s) == Darwin ]]; then
+  stage=disk
   mkdir ../disk
   cp calls.jsonl ../disk/переходы.jsonl
   (
@@ -211,6 +229,7 @@ if [[ $(uname -s) == Darwin ]]; then
     echo "FUM DISK PASS writers=2 committed=1 generation=10 stale=rejected"
   )
 fi
+stage=readback
 if [[ $route == executor ]]; then
   test "$(git -C "$root" rev-parse HEAD)" = "$oid"
   test "$(git -C "$root" symbolic-ref --short HEAD)" = "$branch"

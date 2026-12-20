@@ -18,6 +18,14 @@ reject() {
 reject
 git -C "$PWD" remote add origin https://github.com/fum-lab/fum.git
 route source
+# Диагностика отказа сохраняет исходный код и не печатает пути.
+swiftc() { return 73; }
+export -f swiftc
+code=0
+bash "$script" >result 2>diagnostics || code=$?
+test "$code" = 73
+grep -Fxq "FUM FAIL stage=swift-version exit=73" diagnostics
+unset -f swiftc
 # Запрос маршрута не должен молча отбрасывать предъявленный SHA.
 for args in "--route BAD_SHA" "BAD_SHA --route" "BAD_SHA"; do
   code=0
@@ -25,6 +33,7 @@ for args in "--route BAD_SHA" "BAD_SHA --route" "BAD_SHA"; do
   test "$code" = 2
   test ! -s result
   grep -q "FUM SOURCE MISMATCH" diagnostics
+  grep -Fxq "FUM FAIL stage=source exit=2" diagnostics
 done
 git -C "$PWD" branch -m transition
 git -C "$PWD" branch -m fum-lab/fum
