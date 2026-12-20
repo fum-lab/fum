@@ -34,6 +34,17 @@ installed=$("${recipient[@]}" "$archive" "$revision" "$digest" "$destination")
     jq -es '.==[{"вход":{"состояние":-3,"ввод":false,"результат":false,"адрес":19},
                  "до":-3,"после":-2,"ожидание":-2}]' >/dev/null
 binary="$installed/Contents/MacOS/fum-text-window"
+"$binary" --экспорт-журнала -17 41 > "$work/принято.json"
+[[ $("$binary" --продолжить-журнал 0 4294967297 true false < "$work/принято.json") == 4294967297 ]]
+[[ $("$binary" --продолжить-журнал -99 0 false false < "$work/принято.json") == -2 ]]
+[[ $("$binary" --экспорт-журнала | "$binary" --продолжить-журнал 0 19 true false) == 19 ]]
+jq -c '.["версия"]=2' "$work/принято.json" > "$work/подмена.json"
+head -c 10 "$work/принято.json" > "$work/обрыв.json"
+for bad in подмена обрыв; do
+    code=0
+    "$binary" --продолжить-журнал 0 19 true false < "$work/$bad.json" > "$work/ответ" 2>/dev/null || code=$?
+    [[ $code == 2 && ! -s "$work/ответ" ]]
+done
 "$binary" --пример-журнала -17 41 |
     jq -es '.==[{"вход":{"состояние":-17,"ввод":false,"результат":false,"адрес":41},
                  "до":-17,"после":-2,"ожидание":-2}]' >/dev/null

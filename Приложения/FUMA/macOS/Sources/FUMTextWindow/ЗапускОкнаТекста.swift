@@ -17,9 +17,24 @@ enum ЗапускОкнаТекста {
 
     @MainActor static func main() async {
         let аргументы = Array(CommandLine.arguments.dropFirst())
-        if аргументы.first == "--пример-журнала" {
+        if let режим = аргументы.first, ["--пример-журнала", "--экспорт-журнала", "--продолжить-журнал"].contains(режим) {
             do {
-                let результат = try ПримерЖурнала.встроенный(Array(аргументы.dropFirst()))
+                let вход = Array(аргументы.dropFirst())
+                if режим == "--экспорт-журнала" {
+                    try FileHandle.standardOutput.write(contentsOf: ПримерЖурнала.экспорт(вход))
+                    return
+                }
+                if режим == "--продолжить-журнал" {
+                    guard вход.count == 4 else { throw ОшибкаВходаЖурнала() }
+                    var граф = Data()
+                    while let блок = try FileHandle.standardInput.read(upToCount: 65537 - граф.count), !блок.isEmpty {
+                        граф.append(блок)
+                        guard граф.count <= 65536 else { throw CocoaError(.fileReadTooLarge) }
+                    }
+                    print(try ПримерЖурнала.продолжить(граф, вход))
+                    return
+                }
+                let результат = try ПримерЖурнала.встроенный(вход)
                 print(String(decoding: try JSONEncoder().encode(результат), as: UTF8.self))
             } catch {
                 FileHandle.standardError.write(Data("FUMA journal example failed\n".utf8))

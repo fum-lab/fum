@@ -5,6 +5,30 @@ import FUMStructuringOperatorMemory
 enum ПримерЖурнала {
     enum Отказ: Error { case формат, проверка, расхождение }
     private typealias Объект = [String: Any]
+    static func экспорт(_ параметры: [String]) throws -> Data {
+        guard let каталог = Bundle.main.resourceURL else { throw CocoaError(.fileNoSuchFile) }
+        var данные = Data()
+        _ = try выполнить(каталог.appendingPathComponent("fuma/packages/обратная-связь"), параметры,
+                          принять: { данные = $0 })
+        guard !данные.isEmpty else { throw Отказ.проверка }
+        return данные
+    }
+
+    static func продолжить(_ данные: Data, _ параметры: [String]) throws -> String {
+        guard параметры.count == 4, let состояние = Int64(параметры[0]), let адрес = Int64(параметры[1]),
+              let ввод = Bool(параметры[2]), let результат = Bool(параметры[3]) else { throw ОшибкаВходаЖурнала() }
+        // До разбора допускается только точная последовательность байтов принятого графа.
+        guard Data(SHA256.hash(data: данные)).base64EncodedString() == исправленныйЖурналSHA256
+        else { throw Отказ.расхождение }
+        let граф = try ОпределениеОператора.разобрать(данные)
+        let вход: Объект = ["состояние": состояние, "адрес": адрес, "ввод": ввод, "результат": результат]
+        let текст = String(decoding: try JSONSerialization.data(withJSONObject: вход, options: .sortedKeys), as: UTF8.self)
+        let итог = try AutomationExecutor.выполнить(граф, вход: .текст(текст))
+        guard case .текст(let ответ) = итог.результат, try исправленныйЖурнал(текст) == ответ
+        else { throw Отказ.расхождение }
+        return ответ
+    }
+
 
     static func встроенный(_ параметры: [String] = []) throws -> СравнениеЖурнала {
         guard let каталог = Bundle.main.resourceURL else { throw CocoaError(.fileNoSuchFile) }
@@ -16,7 +40,8 @@ enum ПримерЖурнала {
     }
 
     static func выполнить(_ каталог: URL, _ параметры: [String] = [],
-                          перевод: (Bool, String) throws -> String = swift) throws -> СравнениеЖурнала {
+                          перевод: (Bool, String) throws -> String = swift,
+                          принять: (Data) -> Void = { _ in }) throws -> СравнениеЖурнала {
         let состояние: Int, адрес: Int
         if параметры.isEmpty {
             (состояние, адрес) = (-3, 19)
@@ -95,7 +120,9 @@ enum ПримерЖурнала {
                           try перевод(true, строка) == String(новыйОтвет) else { throw Отказ.расхождение }
                 }
                 let отчёт: Объект = ["вход": вход, "до": до, "после": после, "ожидание": -2]
-                return try СравнениеЖурнала.разобрать(JSONSerialization.data(withJSONObject: отчёт))
+                let итог = try СравнениеЖурнала.разобрать(JSONSerialization.data(withJSONObject: отчёт))
+                принять(try JSONSerialization.data(withJSONObject: версия, options: .sortedKeys))
+                return итог
             }
         }
         throw Отказ.проверка
