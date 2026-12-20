@@ -430,6 +430,21 @@ if [[ -n $scratch ]]; then
     observation=$(observe "$current")
     [[ $observation == -3 ]] || exit 1
     source_program=$current
+    planner="$here/предложить-исправления-журнала.fuma"
+    compile_graph "$planner"
+    propose_repairs() {
+        local sample=$1 observed=$2 control
+        control=$(step "$current" <<< '{"состояние":0,"ввод":false,"результат":false,"адрес":19}') || return 1
+        jq -cn --argjson sample "$sample" --argjson observed "$observed" --argjson control "$control" \
+            '{"вход":$sample,"наблюдение":$observed,"ожидание":-2,"свободныйХвост":$control}' | step "$planner"
+    }
+    recipes=$(propose_repairs "$example_input" "$observation")
+    jq -e 'map(."граница")==[0,-2,-1]' <<< "$recipes" >/dev/null
+    alternate=$(jq -c '."состояние"=-99 | ."адрес"=4096' <<< "$example_input")
+    propose_repairs "$alternate" "$(step "$current" <<< "$alternate")" |
+        jq -e --argjson input "$alternate" 'length==3 and all(.[]; ."вход"==$input and ."наблюдение" == -99)' >/dev/null
+    [[ $(propose_repairs "$example_input" -99) == '[]' ]] || exit 1
+    [[ $(propose_repairs "$example_input" 0) == '[]' ]] || exit 1
     for extra in '' ',"факт":null' ',"факт":-2' ',"факт":-3'; do
         answer=$(step "$develop" <<< '{"программа":["переменная","состояние"],"отбор":false,"наблюдение":-3,"ожидание":-2,"граница":-2'"$extra"'}')
         if [[ $extra == ',"факт":-3' ]]; then
@@ -481,10 +496,10 @@ if [[ -n $scratch ]]; then
     done
     [[ $pool == '[[1],3,7,[70,50,1,200]]' ]] || exit 1
     serial=0
-    for bound in 0 -2 -1; do
+    while IFS= read -r recipe; do
         clone=${clones[$serial]}
         serial=$((serial+1))
-        recipe="{\"сборка\":\"FUMA\",\"вход\":$example_input,\"наблюдение\":$observation,\"ожидание\":-2,\"граница\":$bound}"
+        bound=$(jq -er '."граница"' <<< "$recipe")
         candidate="$scratch/исходники/вариант-$bound.json"
         build_candidate "$source_program" "$recipe" "$candidate"
         proposal=$(jq -c "$expression" "$candidate")
@@ -534,8 +549,10 @@ if [[ -n $scratch ]]; then
         esac
         [[ $(jq -c "$expression" "$current") == "$chosen" ]] || exit 1
         observed=$(observe "$current")
-    done
-    [[ $observed == -2 ]] || exit 1
+    done < <(jq -c '.[]' <<< "$recipes")
+    [[ $serial == 3 && $observed == -2 ]] || exit 1
+    [[ $(propose_repairs "$example_input" "$observed") == '[]' ]] || exit 1
+    echo 'FUMA: после исправления новые рецепты не предложены'
     repeated=$(step "$develop" <<< "{\"программа\":$chosen,\"отбор\":false,\"факт\":$observed,\"наблюдение\":$observed,\"ожидание\":-2,\"граница\":-2}")
     [[ $repeated == "$chosen" ]] || exit 1
     receipt_hash=$(digest_file "$scratch/ссылки.json")
