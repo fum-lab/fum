@@ -1,3 +1,4 @@
+import Foundation
 import Testing
 @testable import FUMIntake
 
@@ -99,4 +100,21 @@ import Testing
     перестановка.swapAt(4, 5)
     #expect(!принят(перестановка, sha))
     #expect(!принят(строки + ["trailing"], sha))
+}
+
+@Test func привязкаОстановки() throws {
+    let чат = "12345678-1234-1234-1234-123456789abc"
+    let команда = "exec 'stop' '--идентификатор-обработчика' 'fum.stop-handler.1' '--codex-thread-id' '\(чат)' '--идентификатор-узла' 'lab/fum' '--ожидаемый-cwd' '/work dir'"
+    func проверить(_ команды: [String], _ путь: String = "/work dir", _ ветка: String = "refs/heads/lab/fum") throws -> String {
+        let список = команды.map { ["command": $0] }
+        let данные = try JSONEncoder().encode(["hooks": ["Stop": [["hooks": список]]]])
+        return try привязкаStop(данные, чат, путь, ветка)
+    }
+    #expect(try проверить([команда]) == "MATCH")
+    #expect(try проверить([команда], "/other") == "CWD")
+    #expect(try проверить([команда], "/work dir", "DETACHED") == "DETACHED")
+    #expect(try проверить([команда.replacingOccurrences(of: "lab/fum", with: "lab/fum/master")]) == "NODE")
+    #expect(try проверить([команда, команда]) == "AMBIGUOUS")
+    #expect(try проверить([команда.replacingOccurrences(of: чат, with: "12345678-1234-1234-1234-123456789abd")]) == "UNBOUND")
+    #expect(try проверить([команда + " '--ожидаемый-cwd' '/other'"]) == "INVALID")
 }

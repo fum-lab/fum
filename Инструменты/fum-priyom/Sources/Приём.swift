@@ -94,6 +94,41 @@ struct Предложение: Decodable {
     }
 }
 
+// Проверяем только явные привязки штатного профиля. Команды не исполняются.
+func привязкаStop(_ данные: Data, _ чат: String, _ каталог: String, _ ref: String) throws -> String {
+    struct Запись: Decodable { let command: String? }
+    struct Группа: Decodable { let hooks: [Запись] }
+    struct События: Decodable { let Stop: [Группа]? }
+    struct Профиль: Decodable { let hooks: События }
+    guard let id = UUID(uuidString: чат) else { return "INVALID" }
+    let профиль = try JSONDecoder().decode(Профиль.self, from: данные)
+    var результат: String?
+    for группа in профиль.hooks.Stop ?? [] {
+        for запись in группа.hooks {
+            guard let команда = запись.command, команда.contains("fum.stop-handler.1") else { continue }
+            let части = команда.components(separatedBy: "'")
+            func значение(_ ключ: String) -> String? {
+                let позиции = части.indices.filter { !$0.isMultiple(of: 2) && части[$0] == ключ }
+                guard позиции.count == 1, let i = позиции.first, i + 2 < части.count - 1,
+                      части[i + 1] == " ", !части[i + 2].isEmpty else { return nil }
+                return части[i + 2]
+            }
+            guard значение("--идентификатор-обработчика") == "fum.stop-handler.1",
+                  let адресат = значение("--codex-thread-id"), let uuid = UUID(uuidString: адресат) else { return "INVALID" }
+            guard uuid == id else { continue }
+            guard результат == nil else { return "AMBIGUOUS" }
+            guard let путь = значение("--ожидаемый-cwd"),
+                  let узел = значение("--идентификатор-узла") else { return "INVALID" }
+            var причины: [String] = []
+            if путь != каталог { причины.append("CWD") }
+            if ref == "DETACHED" { причины.append("DETACHED") }
+            else if ref != "refs/heads/" + узел { причины.append("NODE") }
+            результат = причины.isEmpty ? "MATCH" : причины.joined(separator: "+")
+        }
+    }
+    return результат ?? "UNBOUND"
+}
+
 @main
 enum Приём {
     static func main() {
@@ -107,6 +142,13 @@ enum Приём {
     static func run() throws {
         let args = Array(CommandLine.arguments.dropFirst())
         let data = FileHandle.standardInput.readDataToEndOfFile()
+        if args.first == "--stop-binding" {
+            guard args.count == 4 else { exit(2) }
+            let итог = try привязкаStop(data, args[1], args[2], args[3])
+            print("FUM STOP BINDING", итог)
+            if итог != "MATCH" { exit(3) }
+            return
+        }
         if args.first == "--windows-report" {
             guard args.count == 2, let текст = String(data: data, encoding: .utf8) else { exit(2) }
             guard согласованОтчётWindows(текст, args[1]) else { print("HOLD"); exit(1) }
