@@ -137,7 +137,7 @@ private func zapustitj(_ putj: String, _ argumentyi: [String], код: Int32 = 0
     #expect(try git("write-tree") == планЗапрета[2] + "\n")
     #expect(try git("ls-remote", "--refs", приёмник).isEmpty)
 
-    let dannyyeGit = "|author@example.invalid|Committer Fixture|committer@example.invalid"
+    let dannyyeGit = "|fixture@example.invalid|Fixture|fixture@example.invalid"
     let proverki: [(imya: String, parametry: [String])] = [
         ("FUM Codex [live-model; effort=low]", ["live-model", "low"]),
         ("FUM Codex [test-model; effort=high]", [jsonl.path, zadacha.uuidString, khod.uuidString]),
@@ -223,6 +223,8 @@ private func zapustitj(_ putj: String, _ argumentyi: [String], код: Int32 = 0
     let ветка = "refs/heads/" + имя
     let приёмник = каталог.appendingPathComponent("origin.git").path
     _ = try git("init", "-q", "-b", имя)
+    _ = try git("config", "--local", "user.name", "Fixture")
+    _ = try git("config", "--local", "user.email", "fixture@example.invalid")
     let корень = try git("rev-parse", "--show-toplevel")
     _ = try git("init", "--bare", "-q", приёмник)
     _ = try git("remote", "add", "origin", приёмник)
@@ -435,4 +437,46 @@ private func zapustitj(_ putj: String, _ argumentyi: [String], код: Int32 = 0
     try Data("{}\n{}\n".utf8).write(to: root.appendingPathComponent(лог))
     let хвост = try zapustitj(tool, полный, код: 1, диагностика: true)
     #expect(хвост.contains(лог))
+}
+
+@Test func послеСлиянияНаКороткойВетке() throws {
+    let каталог = FileManager.default.temporaryDirectory.resolvingSymlinksInPath()
+        .appendingPathComponent(UUID().uuidString)
+    try FileManager.default.createDirectory(at: каталог, withIntermediateDirectories: false)
+    defer { try? FileManager.default.removeItem(at: каталог) }
+    func git(_ параметры: String...) throws -> String {
+        try zapustitj("/usr/bin/git", ["-C", каталог.path, "-c", "core.hooksPath=/dev/null",
+            "-c", "user.name=GitHub", "-c", "user.email=merge@example.invalid"] + параметры)
+            .trimmingCharacters(in: .newlines)
+    }
+    let инструмент = Bundle(for: PaketProverok.self).bundleURL.deletingLastPathComponent()
+        .appendingPathComponent("fum-kommit").path
+    _ = try git("init", "-q", "-b", "fum-lab/fum")
+    let корень = try git("rev-parse", "--show-toplevel")
+    let приёмник = каталог.appendingPathComponent("origin.git").path
+    _ = try git("init", "--bare", "-q", приёмник)
+    _ = try git("remote", "add", "origin", приёмник)
+    _ = try git("commit", "--allow-empty", "-qm", "base")
+    let дерево = try git("rev-parse", "HEAD^{tree}")
+    let второй = try git("commit-tree", дерево, "-p", "HEAD", "-m", "topic")
+    let слияние = try git("commit-tree", дерево, "-p", "HEAD", "-p", второй, "-m", "merge")
+    _ = try git("update-ref", "HEAD", слияние, try git("rev-parse", "HEAD"))
+    let путь = "fixture.txt"
+    try Data("проверка".utf8).write(to: каталог.appendingPathComponent(путь))
+    _ = try git("add", "--", путь)
+    let план = try zapustitj(инструмент, ["plan", корень, путь]).split(separator: "\n").map(String.init)
+    let команда = ["коммит-по-метаданным", корень] + план
+        + ["после слияния", "fixture-model", "low", "--без-установки", путь]
+    for ключ in ["user.name", "user.email"] {
+        let отказ = try zapustitj(инструмент, команда, код: 1, диагностика: true)
+        #expect(отказ.contains(ключ))
+        #expect(try git("rev-parse", "HEAD") == слияние)
+        #expect(try git("ls-remote", "--heads", приёмник).isEmpty)
+        _ = try git("config", "--local", ключ, ключ == "user.name" ? "Local" : "local@example.invalid")
+    }
+    let oid = try zapustitj(инструмент, команда).trimmingCharacters(in: .newlines)
+    #expect(try git("show", "-s", "--format=%an|%ae|%cn|%ce", oid)
+        == "FUM Codex [fixture-model; effort=low]|local@example.invalid|Local|local@example.invalid")
+    #expect(try git("rev-parse", "HEAD^") == слияние)
+    #expect(try git("ls-remote", "--heads", приёмник) == "\(oid)\trefs/heads/fum-lab/fum")
 }
