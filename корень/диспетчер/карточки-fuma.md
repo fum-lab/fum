@@ -48,6 +48,7 @@
 | lokalizovatj-preduprezhdeniye-pri-pervom-zapuske-redaktora-fuma | Локализовать предупреждение при первом запуске редактора FUMA | [lokalizovatj-preduprezhdeniye-pri-pervom-zapuske-redaktora-fuma](../../корень/диспетчер/lokalizovatj-preduprezhdeniye-pri-pervom-zapuske-redaktora-fuma.json) |
 | sveritj-zapusk-fuma-po-fizicheskomu-puti-na-mac-github | Сверить запуск FUMA по физическому пути на Mac GitHub | [sveritj-zapusk-fuma-po-fizicheskomu-puti-na-mac-github](../../корень/диспетчер/sveritj-zapusk-fuma-po-fizicheskomu-puti-na-mac-github.json) |
 | proveryatj-okno-ustanovlennoj-fuma-bez-zakhvata-fokusa | Проверять окно установленной FUMA без захвата фокуса | [proveryatj-okno-ustanovlennoj-fuma-bez-zakhvata-fokusa](../../корень/диспетчер/proveryatj-okno-ustanovlennoj-fuma-bez-zakhvata-fokusa.json) |
+| sveryatj-istoriyu-ustanovlennoj-fuma-posle-zakryitiya-okna | Сверять историю установленной FUMA после закрытия окна | [sveryatj-istoriyu-ustanovlennoj-fuma-posle-zakryitiya-okna](../../корень/диспетчер/sveryatj-istoriyu-ustanovlennoj-fuma-posle-zakryitiya-okna.json) |
 | rasprostranitj-fuma-po-vsemu-miru | распространить FUMA по всему миру | [rasprostranitj-fuma-po-vsemu-miru](../../корень/диспетчер/rasprostranitj-fuma-po-vsemu-miru.json) |
 | zasjhititj-celj-fuma-ot-rannego-zakryitiya | защитить цель FUMA от раннего закрытия | [zasjhititj-celj-fuma-ot-rannego-zakryitiya](../../корень/диспетчер/zasjhititj-celj-fuma-ot-rannego-zakryitiya.json) |
 | proveritj-ustanovku-fuma-v-chistoj-srede | проверить установку FUMA в чистой среде | [proveritj-ustanovku-fuma-v-chistoj-srede](../../корень/диспетчер/proveritj-ustanovku-fuma-v-chistoj-srede.json) |
@@ -70,6 +71,6 @@
 У двух прежних карточек сохранены исходные номера и пути. См. [сверку охвата](sveritj-ohvat-fuma.json) и [сверку идентификаторов](sveritj-id-vyzovov-api.json).
 
 <!-- FUM-MD-RECENCY:BEGIN -->
-<!-- last-content-edit: 2026-12-20 18:02:49 MSK -->
-<!-- content-sha256: sha256:2856f6415d0e7f6175724d8c5211af6213682e2c7cd80aa3b435091f3dbd0799 -->
+<!-- last-content-edit: 2026-12-20 18:07:38 MSK -->
+<!-- content-sha256: sha256:46841dc151e135db8aaf8ad9cd0b9375893b4c2645f07c9c079b87f18b381a9b -->
 <!-- FUM-MD-RECENCY:END -->
