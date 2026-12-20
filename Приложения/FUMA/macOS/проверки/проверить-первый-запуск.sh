@@ -54,6 +54,20 @@ version_reader=("${editor[@]}" --состояние-истории "$work/unicod
 printf 'aйё' | "${version_reader[@]}" 6 --сверить-текст-stdin > earlier.json
 jq -es 'length == 1 and (.[0] | ."версия" == 6 and ."текущая" == 8 and
     ."начало" == 3 and ."конец" == 3 and (has("текст") | not))' earlier.json >/dev/null
+address=$(jq -er '."адрес" | select(startswith("версия:6:"))' earlier.json)
+printf 'aйё' | "${version_reader[@]}" "$address" --сверить-текст-stdin > by-address.json
+cmp earlier.json by-address.json
+mkdir independent
+"${editor[@]}" --проверить-команды-без-окна "$resources" "$work/independent" --unicode > independent.json
+other=("${editor[@]}" --состояние-истории "$work/independent" --версия)
+printf 'aйё' | "${other[@]}" 6 --сверить-текст-stdin > other.json
+foreign=$(jq -er '."адрес"' other.json)
+[[ $address != "$foreign" ]] || exit 1
+for invalid in "$foreign" "$address:" "${address/версия:6:/версия:06:}"; do
+    code=0
+    printf 'aйё' | "${version_reader[@]}" "$invalid" --сверить-текст-stdin > rejected.json 2> rejected.err || code=$?
+    [[ $code == 2 && ! -s rejected.json ]] || exit 1
+done
 for number in 6 999 -1 xyz; do
     code=0
     printf 'aйёa' | "${version_reader[@]}" "$number" --сверить-текст-stdin > rejected.json 2> rejected.err || code=$?
@@ -79,6 +93,8 @@ jq -es 'length == 2 and .[0]."версия-текста" == .[1]."версия" 
 ditto undo saved-undo
 "${cycle[@]}" "$work/undo" "$work/redo" --unicode-redo > redo.json
 printf 'aйёa' | "${editor[@]}" --состояние-истории "$work/redo" --сверить-текст-stdin > long.json
+printf 'aйё' | "${editor[@]}" --состояние-истории "$work/redo" --версия "$address" --сверить-текст-stdin > copied.json
+cmp earlier.json copied.json
 cmp input.json redo.json
 cmp unicode.json long.json
 diff -qr saved unicode

@@ -576,11 +576,11 @@ public final class ХранилищеВерсийFUMA<Снимок: Codable & Eq
         return версия
     }
 
-    func ссылкаНаВерсию(_ номер: Int) -> СсылкаНаВерсиюFUMA? {
+    public func ссылкаНаВерсию(_ номер: Int) -> СсылкаНаВерсиюFUMA? {
         хэшиВерсий[номер].map { .init(номер: номер, хэшЗаписи: $0) }
     }
 
-    func версия(по адресу: String) throws -> Версия? {
+    public func версия(по адресу: String) throws -> Версия? {
         let части = адресу.split(separator: ":", omittingEmptySubsequences: false)
         guard части.count == 3, части[0] == "версия", let номер = Int(части[1]),
               let ссылка = ссылкаНаВерсию(номер), ссылка.адрес.utf8.elementsEqual(адресу.utf8) else { return nil }
