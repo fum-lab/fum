@@ -161,8 +161,10 @@ jq -e '.=={"вход":{"состояние":-17,"адрес":41,"ввод":false
 jq -e '."вход"."ввод" and ."вход"."результат"==false and ."после"==4294967297' "${same%/*}/пример.json" >/dev/null
 echo 'FUMA: comparison on custom inputs passed'
 if [[ $(uname -s) == Darwin ]]; then
+    FUMA_MENU_MODULES="$(dirname "$probe")" \
     bash "$here/../../../Приложения/FUMA/macOS/проверки/проверить-меню-сравнения.sh" \
-        "${example%/*}/пример.json" "${changed%/*}/пример.json"
+        "${example%/*}/пример.json" "${changed%/*}/пример.json" | tee "${example%/*}/меню.log"
+    grep -Fxq "FUMA: пример редактора совпал с консолью" "${example%/*}/меню.log" || exit 1
 fi
 rc=0
 out=$(bash "$launch" --цикл "$run/вложенное.json" 1 2>"$run/цикл.err") || rc=$?
