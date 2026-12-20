@@ -1533,6 +1533,11 @@
     ldr x12, [x0]
     cmp x12, x9
     b.ne .Lfailure
+#ifdef FUMA_EXTEND_PAGE
+    ldr x10, =page_address + 8192
+    cmp x0, x10
+    b.eq .LextensionCompare
+#endif
 #ifdef FUMA_PAGE_TRUSTED_TABLE
     // Проверяем фактический адрес загрузки на всех трёх шагах A → B → A.
     adr x10, .Lsector
@@ -1809,7 +1814,7 @@
 #ifdef FUMA_PAGE_TIMING
     bl .LpageTimingRetire
 #endif
-#if defined(FUMA_TEST_PAGE_PUBLISH) && !defined(FUMA_TEST_PAGE_INTERRUPT)
+#if (defined(FUMA_TEST_PAGE_PUBLISH) && !defined(FUMA_TEST_PAGE_INTERRUPT)) || defined(FUMA_EXTEND_PAGE)
     mrs x20, SCTLR_EL1
 #endif
     dsb sy
@@ -1953,6 +1958,11 @@
 #endif
     bl .LpagePublishAutoCache
 .LpageAutoDone:
+#ifdef FUMA_EXTEND_PAGE
+    adr x10, .Lsector
+    ldr w11, [x10, #80]
+    cbnz w11, .LextensionStart
+#endif
 #ifdef FUMA_PAGE_CACHE_TIMING
     adr x0, .LpageCacheTiming
     ldr w11, .LpageComputeCount
@@ -3123,6 +3133,9 @@
 
 #ifdef FUMA_PAGE_AUTO
 #include "кэш-страницы.S.inc"
+#ifdef FUMA_EXTEND_PAGE
+#include "продолжить-страницу.S.inc"
+#endif
 #endif
 #include "представление-страницы.S.inc"
 #ifdef FUMA_PAGE_ARCHIVE

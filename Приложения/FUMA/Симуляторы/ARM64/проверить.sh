@@ -1487,6 +1487,11 @@ case "${1:-}" in
         page_cache_timing=false
         page_cache_three=false
         page_cache_immutable_test=false
+        page_cache_extend=false
+        if [[ $1 == --vz-подкачка-или-пересчёт && $# == 4 && $4 == --продолжить-страницу ]]; then
+            page_cache_extend=true
+            set -- "$1" "$2" "$3" --проверить-неизменность
+        fi
         if [[ $1 == --vz-подкачка-или-пересчёт && $# == 4 && $4 == --проверить-неизменность ]]; then
             page_cache_immutable_test=true
             set -- "$1" "$2" "$3" --квитанция

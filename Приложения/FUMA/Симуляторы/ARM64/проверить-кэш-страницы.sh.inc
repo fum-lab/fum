@@ -4,6 +4,10 @@ if "$page_cache_immutable_test"; then
     page_args+=(-DFUMA_TEST_IMMUTABLE_PAGE)
     page_image=vz-history-immutable
 fi
+if "$page_cache_extend"; then
+    page_args+=(-DFUMA_EXTEND_PAGE)
+    page_image=vz-history-extend
+fi
 if [[ $page_cache_format == FUMPGC01 ]]; then
     page_args+=(-DFUMA_PAGE_CACHE_LEGACY)
     page_image=vz-history-auto-legacy
@@ -756,9 +760,10 @@ cache_receipts="$temp/auto-receipts.jsonl"
 record_cache_result() {
     local variant=$1 status=$2 count=$3
     if "$page_cache_receipt"; then
-        jq -cn --arg variant "$variant" --argjson status "$status" --argjson count "$count" \
+        jq -cn --arg variant "$variant" --argjson status "$status" --argjson count "$count" --argjson reason "${4:-0}" \
             --arg diskSHA256 "$(shasum -a 256 < "$disk" | cut -d' ' -f1)" '
             {"режим":$variant,"кодВыхода":$status,"дискSHA256":$diskSHA256}
+            + (if $reason != 0 then {"причинаОтказа":$reason} else {} end)
             + (if $status == 0 then {"вычислений":$count} else {} end)' >> "$cache_receipts"
     fi
 }
@@ -922,6 +927,9 @@ done
 dd if="$disk" of="$temp/auto-verified-page" bs=512 skip=40 count=8 2>/dev/null
 cmp "$temp/auto-verified-page" "$temp/auto-payload" || exit 1
 cp "$temp/auto-verified-page" "$output/vz-page-$page_cache_address.bin"
+if "$page_cache_extend"; then
+    source "$source_dir/продолжить-страницу.sh.inc"
+fi
 if "$page_cache_receipt"; then
     jq -es --argjson address "$page_cache_address" --arg imageSHA256 "$(shasum -a 256 < "$output/$page_image.Image" | cut -d' ' -f1)" '
         {"схема":"fum.a64-vz-page-cache.1","адресСтраницы":"0x0000123456789000",
