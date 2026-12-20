@@ -599,8 +599,10 @@ if [[ -n $scratch ]]; then
     done
     echo 'FUMA: отклонены сокращённые и неизвестные наборы для нового правила'
     # Кандидат с константой проходит исходные 12 примеров, но должен проиграть отбор.
+    restored_base="$scratch/повтор/следующая-программа.json"
+    cmp "$current" "$restored_base"
     constant="$scratch/исходники/константа.json"
-    jq 'walk(if .==["переменная","адрес"] then 19 else . end)' "$current" > "$constant"
+    jq 'walk(if .==["переменная","адрес"] then 19 else . end)' "$restored_base" > "$constant"
     compile_graph "$constant"
     check_version "$constant"
     [[ ${outcomes[14]} == 19 && ${expectations[14]} == 1 ]] || exit 1
@@ -609,6 +611,43 @@ if [[ -n $scratch ]]; then
         '."кандидат"=$id | ."испытано"=$id | ."наблюдение"=$observed' "$scratch/ссылки.json" | step "$develop")
     [[ $rejected == "\"$source_hash\"" ]] || exit 1
     echo 'FUMA: отклонён постоянный адрес, проходивший первые 12 примеров'
+    repair_address="$here/исправить-адрес-журнала.fuma"
+    compile_graph "$repair_address"
+    address_result() {
+        step "$1" <<< "{\"состояние\":0,\"ввод\":true,\"результат\":false,\"адрес\":$2}"
+    }
+    repair_request() {
+        local a b
+        a=$(address_result "$1" 1) || return 1
+        b=$(address_result "$1" 4095) || return 1
+        jq -c --argjson a "$a" --argjson b "$b" \
+            '{"программа":."шаги"[0]."аргументы"."граф"."результат","пробы":[[1,$a],[4095,$b]]}' "$1"
+    }
+    request=$(repair_request "$constant")
+    for change in '."пробы"[1][1]=1' '."пробы"[1][0]=1' '."пробы"=[]' \
+        '."пробы"=[[1,23],[4095,23]]' '."программа"[2]=0'; do
+        denied=$(jq -c "$change" <<< "$request" | step "$repair_address")
+        [[ $denied == '[]' ]] || exit 1
+    done
+    # Отдельная ветвь с маркером исключает возврат заготовленного дерева.
+    other=$(jq -c '."программа" |= walk(if .==19 then 23 else . end) |
+        ."программа"[3][3]=77 | ."пробы"=[[1,23],[4095,23]]' <<< "$request")
+    preserved=$(step "$repair_address" <<< "$other")
+    expected_tree=$(jq -c "$expression | .[3][3]=77" "$restored_base")
+    [[ $preserved == "$expected_tree" ]] || exit 1
+    fixed="$scratch/исходники/исправленный-адрес.json"
+    repaired=$(step "$repair_address" <<< "$request")
+    assemble_candidate "$constant" "$repaired" > "$fixed"
+    cmp "$restored_base" "$fixed"
+    compile_graph "$fixed"
+    check_version "$fixed"
+    [[ $signature == "$target" ]] || exit 1
+    for address in 2 4097 4294967301; do
+        [[ $(address_result "$fixed" "$address") == "$address" ]] || exit 1
+    done
+    stable=$(repair_request "$fixed" | step "$repair_address")
+    [[ $stable == '[]' ]] || exit 1
+    echo 'FUMA: после перезапуска исправлена подстановка постоянного адреса'
     # При отсутствии ввода ошибочно отклоняем свободный хвост из-за нулевого адреса.
     hidden="$scratch/исходники/лишняя-зависимость.json"
     changed=$(jq -c "$expression" "$current")
