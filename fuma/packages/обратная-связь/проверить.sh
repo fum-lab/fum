@@ -170,6 +170,22 @@ start_repair() {
     before=$(diagnosis_input "$source")
     proposal=$(step "$builder" <<< "$before")
 }
+verify_final() {
+    local gate="$here/контроль-итога-журнала.fuma" cases row answers verdict response
+    local -a results
+    compile_graph "$gate"
+    cases=$(step "$gate" <<< '{}')
+    jq -e --argjson report "$after" 'length==12 and (unique|length)==12 and
+        (. - $report."входы" | length)==12' <<< "$cases" >/dev/null || return 2
+    results=()
+    while IFS= read -r row; do
+        response=$(step "$candidate" <<< "$row") || return 1
+        results+=("$response")
+    done < <(jq -c '.[]' <<< "$cases")
+    answers=$(printf '%s\n' "${results[@]}" | jq -sc .)
+    verdict=$(jq -cn --argjson a "$cases" --argjson b "$answers" '{"входы":$a,"ответы":$b}' | step "$gate")
+    [[ $verdict == '["готово"]' ]] || { echo 'Итог отклонён на независимых примерах журнала' >&2; return 2; }
+}
 finish_repair() {
     while [[ $proposal != '["готово"]' ]]; do
         jq -e 'length==2 and (.[1]|type=="array")' <<< "$proposal" >/dev/null || return 2
@@ -185,6 +201,7 @@ finish_repair() {
             publish_first "$source" "$candidate"
         fi
     done
+    verify_final
     mv "$candidate" "$scratch/итог.json"
 }
 repair_file() {
@@ -939,6 +956,13 @@ if [[ -n $scratch ]]; then
     [[ ! -e "$scratch/уже-готово/первое-улучшение" ]] || exit 1
     bash "$0" "$probe" --исправить-журнал "$scratch/из-примера" "$here/продолжить-журнал.json"
     cmp "$chain" "$scratch/из-примера/итог.json"
+    hidden_error="$scratch/исходники/скрытая-ошибка.json"
+    jq '."шаги"[0]."аргументы"."граф"."результат" |= ["если",["равно",["переменная","адрес"],37],-2,.]' "$chain" > "$hidden_error"
+    compile_graph "$hidden_error"
+    [[ $(diagnose "$hidden_error") == '["готово"]' ]] || exit 1
+    status=0
+    bash "$0" "$probe" --исправить-журнал "$scratch/скрытая-ошибка" "$hidden_error" || status=$?
+    [[ $status == 2 && ! -e "$scratch/скрытая-ошибка/итог.json" ]] || exit 1
     echo 'FUMA: программа из файла исправлена без изменения источника'
     damaged="$scratch/неполный/первое-улучшение"
     mkdir -p "$damaged"
