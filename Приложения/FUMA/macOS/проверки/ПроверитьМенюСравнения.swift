@@ -57,11 +57,22 @@ struct ПроверитьМенюСравнения {
                              URL(fileURLWithPath: аргументы[2]), URL(fileURLWithPath: #filePath)]
         var отчёты: [NSAlert] = []
         var попытка = 0
+        var подсказки = 0
         let файл = URL(fileURLWithPath: аргументы[0]).deletingLastPathComponent().appendingPathComponent(UUID().uuidString)
         defer { try? FileManager.default.removeItem(at: файл) }
         var выборФайла: URL?
         let просмотр = ПросмотрСравнения(язык: язык, выбрать: { ответ in ответ(файлы.removeFirst()) },
                                         показать: { отчёты.append($0) }, запросить: { лист, ответ in
+            if лист.accessoryView == nil {
+                подсказки += 1
+                precondition(лист.buttons.first?.title == (ru ? "Попробовать" : "Try It"))
+                for слово in ["−3", "−2", "19", ru ? "Сохранить программу журнала" : "Save Journal Program",
+                              ru ? "Продолжить журнал" : "Resume Journal"] {
+                    precondition(лист.informativeText.contains(слово))
+                }
+                ответ(подсказки == 2)
+                return
+            }
             попытка += 1
             if попытка > 3 {
                 let элементы = (лист.accessoryView as! NSStackView).arrangedSubviews
@@ -131,7 +142,14 @@ struct ПроверитьМенюСравнения {
         precondition(отчёты.count == 3)
         меню.performActionForItem(at: 2)
         precondition(отчёты.count == 4 && отчёты[3].alertStyle == .warning)
-        меню.performActionForItem(at: 2)
+        precondition(обычное.меню.numberOfItems == 3 && особое.меню.numberOfItems == 2)
+        let справка = обычное.меню.items[2].submenu!
+        precondition(справка.title == (ru ? "Справка" : "Help"))
+        precondition(справка.items[0].title == (ru ? "Первый пример FUMA" : "Your First FUMA Example"))
+        справка.performActionForItem(at: 0)
+        precondition(попытка == 2 && отчёты.count == 4)
+        справка.performActionForItem(at: 0)
+        precondition(попытка == 3 && подсказки == 2)
         precondition(отчёты.count == 5 && отчёты[4].informativeText.contains(ru ? "Интерпретатор" : "Interpreter"))
         precondition(отчёты[4].informativeText.contains("Swift"))
         precondition(отчёты[4].informativeText.contains("-17") && отчёты[4].informativeText.contains("41"))

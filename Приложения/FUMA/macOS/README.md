@@ -6,6 +6,8 @@
 
 ## Встроенный пример самоисправления
 
+В обычном окне откройте **Справка → Первый пример FUMA**. Кнопка «Попробовать» открывает параметры примера. Справка показывает ожидаемые ответы и объясняет, как сохранить исправленную программу и продолжить после перезапуска.
+
 В обычном окне выберите **Вид → Запустить пример самоисправления**. Оставьте исходные значения или введите своё состояние ниже −2 и неотрицательный адрес, например -17 и 41. Нажмите «Запустить». Клавиша Esc отменяет запуск. Для этого действия не нужны терминал, сеть или исходники. Интерпретатор исполняет программу журнала на выбранном состоянии, затем граф FUMA предлагает три порога. Редактор проверяет варианты по порядку, пока не найдёт исправление, которое даёт ожидаемый ответ −2 и проходит 22 контрольные пробы. В памяти меняется только программа примера. Текст редактора и файлы пользователя не меняются.
 
 Choose **View → Run Self-Repair Example** in a regular editor window. Keep the defaults or enter a state below −2 and a nonnegative address, such as -17 and 41. Choose **Run** or press Esc to cancel. The bundled FUMA interpreter runs the original program, tries proposed repairs and displays the before and after results. The example runs offline and leaves your text unchanged. The separate [command-line test](../../../fuma/packages/обратная-связь/README.md#run-the-fuma-self-repair-example) regenerates the repaired program. The editor checks both versions against compiled Swift on your example and 22 test inputs.
@@ -1023,6 +1025,8 @@ bash Приложения/FUMA/macOS/script/установить-редакто�
 
 Open `FUMA-local/FUMA.app` in your home folder. The installer uses a local ad hoc signature and checks the package against your Mac before installation. It will refuse to replace an existing folder. To keep two versions, choose a new destination for the second build.
 
+In a regular editor window, choose **Help → Your First FUMA Example**. Select **Try It** to run the example offline. The guide explains how to save the repaired program and resume it after restarting FUMA.
+
 To test input and history recovery without opening a window, run this from the same checkout.
 
 ```bash
@@ -1474,6 +1478,6 @@ bash Приложения/FUMA/Симуляторы/ARM64/проверить-в�
 
 
 <!-- FUM-MD-RECENCY:BEGIN -->
-<!-- last-content-edit: 2026-12-20 21:57:44 MSK -->
-<!-- content-sha256: sha256:c3ede41266fa6471393a5a15c8f8d12d07701a5110a87c8827a20857656187fc -->
+<!-- last-content-edit: 2026-12-20 22:21:34 MSK -->
+<!-- content-sha256: sha256:6b869843a59fcf490505e7688743567e84e4c68f795d4b2ce69ef8a016c85753 -->
 <!-- FUM-MD-RECENCY:END -->

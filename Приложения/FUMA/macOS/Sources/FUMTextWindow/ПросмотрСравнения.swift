@@ -93,6 +93,34 @@ final class ПросмотрСравнения: NSObject {
 
     @objc private func запуститьПример() { ввести(nil) }
 
+    @objc private func первыйПример() {
+        let ru = язык == .русский
+        let лист = NSAlert()
+        лист.messageText = ru ? "Как FUMA исправляет программу" : "How FUMA Repairs a Program"
+        лист.informativeText = ru ? """
+        1. Нажмите «Попробовать», затем «Запустить». Оставьте состояние −3 и адрес 19. Программа вернёт −3, а после исправления — ожидаемый код ошибки −2.
+
+        2. Закройте отчёт. В меню «Вид» выберите «Сохранить программу журнала…».
+
+        3. После перезапуска выберите «Вид» → «Продолжить журнал…» и откройте сохранённый файл. С исходными настройками программа вернёт адрес 19.
+
+        Пример работает без сети и не меняет ваш текст.
+        """ : """
+        1. Choose Try It, then Run. Keep state −3 and address 19. The program returns −3 before repair and the expected error code −2 afterwards.
+
+        2. Close the report. Choose View → Save Journal Program… to keep the repaired program.
+
+        3. Restart FUMA, choose View → Resume Journal… and open the saved file. Run with the defaults to get address 19.
+
+        The example runs offline and leaves your text unchanged.
+        """
+        лист.addButton(withTitle: ru ? "Попробовать" : "Try It")
+        лист.addButton(withTitle: ru ? "Закрыть" : "Close").keyEquivalent = "\u{1b}"
+        запросить(лист) { [weak self] запуск in
+            if запуск { self?.запуститьПример() }
+        }
+    }
+
     private func ввести(_ путь: URL?) {
         let ru = язык == .русский
         let лист = NSAlert()
@@ -211,6 +239,10 @@ extension ПросмотрСравнения {
         экран.keyEquivalentModifierMask = [.control, .command]
         экран.target = окно
         guard let команды else { return (главное, nil) }
+        let справка = NSMenu(title: ru ? "Справка" : "Help")
+        главное.addItem(withTitle: справка.title, action: nil, keyEquivalent: "").submenu = справка
+        справка.addItem(withTitle: ru ? "Первый пример FUMA" : "Your First FUMA Example",
+                        action: #selector(первыйПример), keyEquivalent: "").target = self
 
         @discardableResult
         func добавить(_ раздел: NSMenu, _ русский: String, _ английский: String, _ действие: Selector) -> NSMenuItem {
