@@ -38,13 +38,19 @@ struct СравнениеЖурнала: Codable {
     private static let предел = 65536
 
     static func прочитать(_ путь: URL) throws -> Self {
+        try разобрать(данныеФайла(путь))
+    }
+
+    static func данныеФайла(_ путь: URL) throws -> Data {
         let свойства = try путь.resourceValues(forKeys: [.isRegularFileKey, .isSymbolicLinkKey])
         guard путь.isFileURL, свойства.isRegularFile == true, свойства.isSymbolicLink != true else {
             throw CocoaError(.fileReadUnsupportedScheme)
         }
         let файл = try FileHandle(forReadingFrom: путь)
         defer { try? файл.close() }
-        return try разобрать(файл.read(upToCount: предел + 1) ?? Data())
+        let данные = try файл.read(upToCount: предел + 1) ?? Data()
+        guard данные.count <= предел else { throw CocoaError(.fileReadTooLarge) }
+        return данные
     }
 
     static func разобрать(_ данные: Data) throws -> Self {

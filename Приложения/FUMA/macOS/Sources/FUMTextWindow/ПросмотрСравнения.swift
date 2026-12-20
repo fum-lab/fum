@@ -9,13 +9,21 @@ final class ПросмотрСравнения: NSObject {
 
     typealias Запрос = (NSAlert, @escaping @MainActor (Bool) -> Void) -> Void
     private let запросить: Запрос
-    private let пример: ([String]) throws -> СравнениеЖурнала
+    typealias Пример = ([String], (Data) -> Void) throws -> СравнениеЖурнала
+    typealias Файл = (Bool, @escaping Ответ) -> Void
+    typealias Продолжение = (Data, [String]) throws -> String
+    private let файл: Файл
+    private let продолжить: Продолжение
+    private var принято: Data?
+    private let пример: Пример
     private let язык: ЯзыкСравнения
     var панели: ПанелиРедактора { ПанелиРедактора(язык: язык) }
 
     init(язык: ЯзыкСравнения, выбрать: @escaping (@escaping Ответ) -> Void, показать: @escaping (NSAlert) -> Void,
-         запросить: @escaping Запрос,
-         пример: @escaping ([String]) throws -> СравнениеЖурнала) {
+         запросить: @escaping Запрос, файл: @escaping Файл, продолжить: @escaping Продолжение,
+         пример: @escaping Пример) {
+        self.файл = файл
+        self.продолжить = продолжить
         self.запросить = запросить
         self.пример = пример
         self.язык = язык
@@ -23,7 +31,7 @@ final class ПросмотрСравнения: NSObject {
         self.показать = показать
     }
 
-    convenience init(окно: NSWindow, пример: @escaping ([String]) throws -> СравнениеЖурнала) {
+    convenience init(окно: NSWindow, продолжить: @escaping Продолжение, пример: @escaping Пример) {
         let язык = ЯзыкСравнения(Locale.preferredLanguages)
         self.init(язык: язык, выбрать: { [weak окно] ответ in
             guard let окно else { return }
@@ -37,7 +45,14 @@ final class ПросмотрСравнения: NSObject {
         }, запросить: { [weak окно] лист, ответ in
             guard let окно else { return }
             лист.beginSheetModal(for: окно) { ответ($0 == .alertFirstButtonReturn) }
-        }, пример: пример)
+        }, файл: { [weak окно] запись, ответ in
+            guard let окно else { return }
+            let панель: NSSavePanel = запись ? NSSavePanel() : NSOpenPanel()
+            панель.allowedContentTypes = [.json]
+            панель.title = язык == .русский ? "Программа журнала" : "Journal Program"
+            if запись { панель.nameFieldStringValue = язык == .русский ? "принято.json" : "accepted.json" }
+            панель.beginSheetModal(for: окно) { ответ($0 == .OK ? панель.url : nil) }
+        }, продолжить: продолжить, пример: пример)
     }
 
     func пункт() -> NSMenuItem {
@@ -47,12 +62,43 @@ final class ПросмотрСравнения: NSObject {
         return пункт
     }
 
-    @objc private func запуститьПример() {
+    private func сообщение(_ заголовок: String, _ текст: String, ошибка: Bool = false) {
+        let лист = NSAlert()
+        лист.messageText = заголовок
+        лист.informativeText = текст
+        лист.alertStyle = ошибка ? .warning : .informational
+        лист.addButton(withTitle: язык == .русский ? "Закрыть" : "Close")
+        показать(лист)
+    }
+
+    @objc private func сохранитьПрограмму() {
+        let ru = язык == .русский
+        guard let принято else {
+            сообщение(ru ? "Сначала запустите пример самоисправления" : "Run the self-repair example first", "")
+            return
+        }
+        файл(true) { [weak self] путь in
+            guard let путь else { return }
+            do { try принято.write(to: путь, options: .atomic) }
+            catch { self?.сообщение(ru ? "Не удалось сохранить программу" : "Cannot Save Program", error.localizedDescription, ошибка: true) }
+        }
+    }
+
+    @objc private func продолжитьЖурнал() {
+        файл(false) { [weak self] путь in
+            guard let self, let путь else { return }
+            self.ввести(путь)
+        }
+    }
+
+    @objc private func запуститьПример() { ввести(nil) }
+
+    private func ввести(_ путь: URL?) {
         let ru = язык == .русский
         let лист = NSAlert()
         лист.messageText = ru ? "Самоисправление журнала" : "Journal Self-Repair"
         лист.informativeText = ru ? "Введите целое состояние ниже −2 и неотрицательный целый адрес." : "Enter an integer state below −2 and a nonnegative integer address."
-        let состояние = NSTextField(string: "-3")
+        let состояние = NSTextField(string: путь == nil ? "-3" : "0")
         let адрес = NSTextField(string: "19")
         let поля = NSStackView()
         поля.orientation = .vertical
@@ -63,6 +109,15 @@ final class ПросмотрСравнения: NSObject {
             поле.widthAnchor.constraint(equalToConstant: 260).isActive = true
             поле.setAccessibilityLabel(имя)
         }
+        let ввод = NSButton(checkboxWithTitle: ru ? "Ввод" : "Input", target: nil, action: nil)
+        let готово = NSButton(checkboxWithTitle: ru ? "Результат готов" : "Result ready", target: nil, action: nil)
+        if путь != nil {
+            лист.messageText = ru ? "Продолжить журнал" : "Resume Journal"
+            лист.informativeText = ru ? "Введите целые значения состояния и адреса." : "Enter integer state and address values."
+            ввод.state = .on
+            поля.addArrangedSubview(ввод)
+            поля.addArrangedSubview(готово)
+        }
         поля.setFrameSize(поля.fittingSize)
         лист.accessoryView = поля
         лист.addButton(withTitle: ru ? "Запустить" : "Run")
@@ -71,7 +126,17 @@ final class ПросмотрСравнения: NSObject {
         состояние.nextKeyView = адрес
         запросить(лист) { [weak self] запуск in
             guard запуск else { return }
-            self?.выполнитьПример([состояние.stringValue, адрес.stringValue])
+            guard let self else { return }
+            var параметры = [состояние.stringValue, адрес.stringValue]
+            guard let путь else { self.выполнитьПример(параметры); return }
+            параметры += [String(ввод.state == .on), String(готово.state == .on)]
+            do {
+                let ответ = try self.продолжить(СравнениеЖурнала.данныеФайла(путь), параметры)
+                self.сообщение(ru ? "Ответ программы журнала" : "Journal Program Result", ответ)
+            } catch {
+                self.сообщение(ru ? "Журнал не продолжен" : "Cannot Resume Journal",
+                    ru ? "Проверьте программу и введённые числа." : "Check the program file and integer values.", ошибка: true)
+            }
         }
     }
 
@@ -79,7 +144,9 @@ final class ПросмотрСравнения: NSObject {
         let ru = язык == .русский
         let показ = NSAlert()
         do {
-            let результат = try пример(параметры)
+            var программа: Data?
+            let результат = try пример(параметры) { программа = $0 }
+            принято = программа
             показ.messageText = ru ? "Самоисправление журнала" : "Journal Self-Repair"
             let пояснение = ru
                 ? "Интерпретатор FUMA и Swift дали одинаковые ответы для обеих версий на вашем примере и 22 контрольных входах. Исправление для состояний ниже −2 прошло без регрессий."
@@ -155,6 +222,10 @@ extension ПросмотрСравнения {
         вид.addItem(пункт())
         вид.addItem(withTitle: ru ? "Запустить пример самоисправления" : "Run Self-Repair Example",
                     action: #selector(запуститьПример), keyEquivalent: "").target = self
+        вид.addItem(withTitle: ru ? "Сохранить программу журнала…" : "Save Journal Program…",
+                    action: #selector(сохранитьПрограмму), keyEquivalent: "").target = self
+        вид.addItem(withTitle: ru ? "Продолжить журнал…" : "Resume Journal…",
+                    action: #selector(продолжитьЖурнал), keyEquivalent: "").target = self
         добавить(вид, "Снять весь дисплей и области внимания", "Capture Display and Attention Areas", команды.снимок)
         добавить(вид, "Открыть архив областей внимания", "Open Attention Archive", команды.архив)
         добавить(вид, "Сохранить геометрию сцены", "Save Scene Geometry", команды.геометрия)

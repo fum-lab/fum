@@ -57,21 +57,40 @@ struct ПроверитьМенюСравнения {
                              URL(fileURLWithPath: аргументы[2]), URL(fileURLWithPath: #filePath)]
         var отчёты: [NSAlert] = []
         var попытка = 0
+        let файл = URL(fileURLWithPath: аргументы[0]).deletingLastPathComponent().appendingPathComponent(UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: файл) }
+        var выборФайла: URL?
         let просмотр = ПросмотрСравнения(язык: язык, выбрать: { ответ in ответ(файлы.removeFirst()) },
                                         показать: { отчёты.append($0) }, запросить: { лист, ответ in
             попытка += 1
+            if попытка > 3 {
+                let элементы = (лист.accessoryView as! NSStackView).arrangedSubviews
+                let флаги = элементы.compactMap { $0 as? NSButton }
+                precondition(флаги.count == 2 && флаги[0].state == .on && флаги[1].state == .off)
+                ответ(попытка != 4)
+                return
+            }
             let поля = (лист.accessoryView as! NSStackView).arrangedSubviews.compactMap { $0 as? NSTextField }.filter { $0.isEditable }
             precondition(поля.map(\.stringValue) == ["-3", "19"])
             precondition(лист.buttons.last?.title == (ru ? "Отмена" : "Cancel"))
             поля[0].stringValue = попытка == 2 ? "-2" : "-17"
             поля[1].stringValue = "41"
             ответ(попытка != 1)
-        }, пример: { параметры in
+        }, файл: { _, ответ in ответ(выборФайла) }, продолжить: { данные, вход in
+            precondition(вход == ["0", "19", "true", "false"])
             #if FUMA_MENU_GRAPHS
-            return try ПримерЖурнала.выполнить(URL(fileURLWithPath: "fuma/packages/обратная-связь"), параметры)
+            return try ПримерЖурнала.продолжить(данные, вход)
+            #else
+            guard данные == Data([1]) else { throw CocoaError(.fileReadCorruptFile) }
+            return "19"
+            #endif
+        }, пример: { параметры, принять in
+            #if FUMA_MENU_GRAPHS
+            return try ПримерЖурнала.выполнить(URL(fileURLWithPath: "fuma/packages/обратная-связь"), параметры, принять: принять)
             #else
             if параметры == ["-2", "41"] { throw ОшибкаВходаЖурнала() }
             precondition(параметры == ["-17", "41"])
+            принять(Data([1]))
             return try СравнениеЖурнала.прочитать(URL(fileURLWithPath: аргументы[2]))
             #endif
         })
@@ -91,14 +110,14 @@ struct ПроверитьМенюСравнения {
         precondition(меню.items[0].keyEquivalent == "f" && меню.items[0].keyEquivalentModifierMask == [.control, .command])
         precondition(меню.items[0].action == #selector(NSWindow.toggleFullScreen(_:)))
         precondition(меню.items.map(\.title) == (ru
-            ? ["Полноэкранный режим", "Открыть сравнение журнала…", "Запустить пример самоисправления", "Снять весь дисплей и области внимания",
+            ? ["Полноэкранный режим", "Открыть сравнение журнала…", "Запустить пример самоисправления", "Сохранить программу журнала…", "Продолжить журнал…", "Снять весь дисплей и области внимания",
                "Открыть архив областей внимания", "Сохранить геометрию сцены", "Разрешить локальное чтение доски"]
-            : ["Toggle Full Screen", "Open Journal Comparison…", "Run Self-Repair Example", "Capture Display and Attention Areas",
+            : ["Toggle Full Screen", "Open Journal Comparison…", "Run Self-Repair Example", "Save Journal Program…", "Resume Journal…", "Capture Display and Attention Areas",
                "Open Attention Archive", "Save Scene Geometry", "Allow Local Board Reading"]))
         precondition(приложениеМеню.items[1].action == команды.история)
-        precondition(меню.items.dropFirst(3).compactMap(\.action) ==
+        precondition(меню.items.dropFirst(5).compactMap(\.action) ==
                      [команды.снимок, команды.архив, команды.геометрия, команды.чтение])
-        precondition(меню.items.dropFirst(3).allSatisfy { $0.target === окно })
+        precondition(меню.items.dropFirst(5).allSatisfy { $0.target === окно })
         precondition(обычное.чтение === меню.items.last && обычное.чтение?.state == .off)
         let особое = просмотр.меню(окно: окно, цель: окно, команды: nil)
         precondition(особое.чтение == nil && особое.меню.items.allSatisfy { $0.submenu?.numberOfItems == 1 })
@@ -116,6 +135,18 @@ struct ПроверитьМенюСравнения {
         precondition(отчёты.count == 5 && отчёты[4].informativeText.contains(ru ? "Интерпретатор" : "Interpreter"))
         precondition(отчёты[4].informativeText.contains("Swift"))
         precondition(отчёты[4].informativeText.contains("-17") && отчёты[4].informativeText.contains("41"))
+        меню.performActionForItem(at: 3)
+        precondition(!FileManager.default.fileExists(atPath: файл.path))
+        выборФайла = файл
+        меню.performActionForItem(at: 3)
+        precondition(FileManager.default.fileExists(atPath: файл.path))
+        меню.performActionForItem(at: 4)
+        precondition(отчёты.count == 5)
+        меню.performActionForItem(at: 4)
+        precondition(отчёты.last?.informativeText == "19")
+        try! Data([0]).write(to: файл)
+        меню.performActionForItem(at: 4)
+        precondition(отчёты.last?.alertStyle == .warning)
         precondition(текст.string == "Сохранить ввод" && текст.selectedRange() == выбор && !приложение.isActive)
         precondition(отчёты[0].alertStyle == .informational && отчёты[0].informativeText.contains(ru ? "Ожидание: -2" : "Expected: -2"))
         precondition(отчёты[1].informativeText.contains(ru ? "До исправления: -17" : "Before repair: -17"))

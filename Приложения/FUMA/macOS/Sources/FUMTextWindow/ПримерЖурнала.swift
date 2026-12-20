@@ -30,9 +30,9 @@ enum ПримерЖурнала {
     }
 
 
-    static func встроенный(_ параметры: [String] = []) throws -> СравнениеЖурнала {
+    static func встроенный(_ параметры: [String] = [], принять: (Data) -> Void = { _ in }) throws -> СравнениеЖурнала {
         guard let каталог = Bundle.main.resourceURL else { throw CocoaError(.fileNoSuchFile) }
-        return try выполнить(каталог.appendingPathComponent("fuma/packages/обратная-связь"), параметры)
+        return try выполнить(каталог.appendingPathComponent("fuma/packages/обратная-связь"), параметры, принять: принять)
     }
 
     static func swift(_ после: Bool, _ вход: String) throws -> String {
