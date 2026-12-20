@@ -50,6 +50,22 @@ printf 'aйе\314\210a' | "${reader[@]}" > mismatch.json 2> mismatch.err || code
 [[ $code == 2 && ! -s mismatch.json ]] || exit 1
 grep -Fq несовпадениеТекста mismatch.err
 diff -qr saved unicode
+read_address() {
+    "${editor[@]}" --состояние-истории "$1" --адрес-версии </dev/null
+}
+read_address "$work/unicode" > head.json
+jq -es 'length == 1 and (.[0] | keys == ["адрес","версия"] and ."версия" == 8
+    and (."адрес" | startswith("версия:8:")))' head.json >/dev/null
+head_address=$(jq -er '."адрес"' head.json)
+ditto unicode interrupted
+printf x >> interrupted/сегмент.fumobs
+ditto interrupted interrupted-before
+"${editor[@]}" --состояние-истории "$work/interrupted" > partial.json
+jq -e '."неполныйХвост" == true and ."версия" == 8' partial.json >/dev/null
+code=0
+read_address "$work/interrupted" > partial-address.json 2> partial.err || code=$?
+[[ $code == 2 && ! -s partial-address.json ]] || exit 1
+diff -qr interrupted-before interrupted
 version_reader=("${editor[@]}" --состояние-истории "$work/unicode" --версия)
 printf 'aйё' | "${version_reader[@]}" 6 --сверить-текст-stdin > earlier.json
 jq -es 'length == 1 and (.[0] | ."версия" == 6 and ."текущая" == 8 and
@@ -61,6 +77,9 @@ mkdir independent
 "${editor[@]}" --проверить-команды-без-окна "$resources" "$work/independent" --unicode > independent.json
 other=("${editor[@]}" --состояние-истории "$work/independent" --версия)
 printf 'aйё' | "${other[@]}" 6 --сверить-текст-stdin > other.json
+code=0
+printf 'aйёa' | "${other[@]}" "$head_address" --сверить-текст-stdin > foreign.json 2> foreign.err || code=$?
+[[ $code == 2 && ! -s foreign.json ]] || exit 1
 foreign=$(jq -er '."адрес"' other.json)
 [[ $address != "$foreign" ]] || exit 1
 for invalid in "$foreign" "$address:" "${address/версия:6:/версия:06:}"; do
@@ -90,11 +109,17 @@ printf 'aйё' | "${editor[@]}" --состояние-истории "$work/undo"
 jq -es 'length == 2 and .[0]."версия-текста" == .[1]."версия" and
     (.[1] | ."графем" == 3 and ."начало" == 3 and ."конец" == 3 and
      ."естьПовтор" == true and ."неполныйХвост" == false)' undo.json short.json >/dev/null
+read_address "$work/undo" > undo-head.json
+jq -e --arg address "$address" '."версия" == 6 and ."адрес" == $address' undo-head.json >/dev/null
+printf 'aйёa' | "${editor[@]}" --состояние-истории "$work/undo" --версия "$head_address" --сверить-текст-stdin > future.json
+jq -e '."версия" == 8 and ."текущая" == 6' future.json >/dev/null
 ditto undo saved-undo
 "${cycle[@]}" "$work/undo" "$work/redo" --unicode-redo > redo.json
 printf 'aйёa' | "${editor[@]}" --состояние-истории "$work/redo" --сверить-текст-stdin > long.json
 printf 'aйё' | "${editor[@]}" --состояние-истории "$work/redo" --версия "$address" --сверить-текст-stdin > copied.json
 cmp earlier.json copied.json
+read_address "$work/redo" > redo-head.json
+cmp head.json redo-head.json
 cmp input.json redo.json
 cmp unicode.json long.json
 diff -qr saved unicode
