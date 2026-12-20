@@ -22,14 +22,27 @@ for arg in --unknown '--verify-only extra'; do
   test "$rc" = 2
 done
 rc=0
-bash check.sh > ../missing 2>&1 || rc=$?
+bash report.sh --unknown > ../usage 2>&1 || rc=$?
+test "$rc" = 2
+if compgen -G "./FUM-report-*" >/dev/null; then exit 1; fi
+rc=0
+bash report.sh > ../missing 2>&1 || rc=$?
 test "$rc" = 73
-grep -Fx 'OFFICE FAIL stage=swift exit=73' ../missing
+first=$(sed -n '1s/^Log: //p' ../missing)
+grep -Fx 'OFFICE FAIL stage=swift exit=73' "$first"
+test "$(tail -1 "$first")" = 'FUM EXIT 73'
+cp "$first" ../saved
 unset -f swiftc
-bash check.sh > ../log
-test "$(tail -1 ../log)" = "FUM OFFICE PASS $2"
-grep -Fx 'FUM EXECUTOR unchanged=verified' ../log
+bash report.sh > ../log
+second=$(sed -n '1s/^Log: //p' ../log)
+test "$second" != "$first"
+test "$(head -1 "$second")" = "$(uname -sm)"
+test "$(tail -1 "$second")" = 'FUM EXIT 0'
+grep -Fx "FUM OFFICE PASS $2" "$second"
+grep -Fx 'FUM EXECUTOR unchanged=verified' "$second"
 printf X >> snapshot.pack
-if bash check.sh > ../bad 2>&1; then exit 1; fi
+if bash report.sh > ../bad 2>&1; then exit 1; fi
 grep -Fx 'OFFICE FAIL stage=checksum exit=1' ../bad
+cmp ../saved "$first"
+test "$(tail -1 "$second")" = 'FUM EXIT 0'
 echo "FUM OFFICE TEST PASS $2"

@@ -25,16 +25,17 @@ cd "$tmp/$name"
 } | LC_ALL=C sort -u | git_source pack-objects --stdout > snapshot.pack
 sed "s/@OID@/$oid/g" "$here/check.sh.in" > check.sh
 sed "s/@OID@/$oid/g" "$here/README.txt.in" > README.txt
+cp "$here/report.sh" .
 cp "$here/../../../FUM-REPORT.md" .
 if command -v sha256sum >/dev/null; then
-  sha256sum snapshot.pack FUM-REPORT.md README.txt > SHA256.txt
+  sha256sum snapshot.pack check.sh report.sh FUM-REPORT.md README.txt > SHA256.txt
 else
-  shasum -a 256 snapshot.pack FUM-REPORT.md README.txt > SHA256.txt
+  shasum -a 256 snapshot.pack check.sh report.sh FUM-REPORT.md README.txt > SHA256.txt
 fi
 cd "$tmp"
 COPYFILE_DISABLE=1 zip -q -0 -X kit.zip "$name"/*
 ln kit.zip "$dest/$name.zip"
-rm kit.zip "$name"/{snapshot.pack,check.sh,README.txt,FUM-REPORT.md,SHA256.txt}
+rm kit.zip "$name"/{snapshot.pack,check.sh,report.sh,README.txt,FUM-REPORT.md,SHA256.txt}
 rmdir "$name"
 cd "$dest"
 rmdir "$tmp"
