@@ -110,3 +110,14 @@ output=$(bash "$english" --retry "$source_file" 2>"$run/help.txt") || rc=$?
 [[ $rc == 2 && -z $output ]] || exit 1
 grep -F -- '--retry' "$run/help.txt" >/dev/null
 echo 'FUMA: English and Russian commands produced identical programs'
+rc=0
+out=$(bash "$launch" --цикл "$run/вложенное.json" 1 2>"$run/цикл.err") || rc=$?
+[[ $rc == 2 && -z $out ]] || exit 1
+last=$(sed -n 's/^Отклонённая программа //p' "$run/цикл.err" | tail -1)
+[[ -f $last && ! -e ${last%/*}/итог.json ]] || exit 1
+jq -e '."ошибки"[0]."вход"."адрес"==733' "${last%/*}/отказ.json" >/dev/null
+out=$(bash "$english" --cycle "$run/вложенное.json" 2)
+cmp "$result" "$out"
+cmp "$run/вложенное.json" "${out%/*}/../run/отклонено.json"
+cmp "$last" "${out%/*}/../retry-1/отклонено.json"
+echo 'FUMA: ограничение и два исправления за один запуск проверены'

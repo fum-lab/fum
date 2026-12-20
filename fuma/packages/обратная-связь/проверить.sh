@@ -209,6 +209,7 @@ verify_final() {
         jq --arg sha "$checked_sha" \
             '{"схема":"fuma.отказ-журнала.1","sha256":$sha,"ошибки":(.[1]|map(select(.!=null)))}' \
             <<< "$verdict" > "$scratch/отказ.json"
+        cp "$candidate" "$scratch/отклонено.json"
         echo "Итог отклонён. Примеры для повтора в $scratch/отказ.json" >&2
     else
         echo 'Неполный отчёт независимой проверки журнала' >&2
