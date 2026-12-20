@@ -906,6 +906,27 @@ swift test --package-path Приложения/FUMA/macOS --scratch-path "$FUM_B
   --jobs 2 --filter штатнаяКомандаПовторяетВерсииИзЖурнала
 ```
 
+## Локальная установка редактора из Git
+
+Из корня клона с нужной ревизией соберите отдельный пакет. Нужны Xcode со Swift и SDK macOS, Node.js для генерации графа адресов и на ARM64 ещё jq и LLVM для программы повтора ввода. При установке инструментов через Homebrew проверьте доступность `node` и `jq` в PATH. Если LLVM находится вне `/opt/homebrew/opt/llvm/bin`, задайте `export FUMA_LLVM_BIN="$(brew --prefix llvm)/bin"`.
+
+```bash
+set -euo pipefail
+export GIT_OPTIONAL_LOCKS=0 GIT_NO_LAZY_FETCH=1 GIT_NO_REPLACE_OBJECTS=1
+builder=Приложения/FUMA/macOS/script/собрать-приложение-редактора.sh
+bash "$builder" --проверить-среду
+revision=$(git -C "$PWD" rev-parse --verify HEAD)
+destination=$(mktemp -d)/FUMA.app
+bash "$builder" --ревизия "$revision" "$destination"
+codesign --verify --strict --deep "$destination"
+test "$(cat "$destination/Contents/Resources/Ревизия-Git.txt")" = "$revision"
+printf '%s\n' "$destination"
+```
+
+Команда выводит путь к собранному приложению во временном каталоге. Для постоянной установки скопируйте пакет в свободный каталог приложений. Сборщик сохраняет уже существующий пакет и отказывает с кодом 2. Проверка среды выявляет отсутствующие инструменты до распаковки исходников. Версии и совместимость проверяются самой сборкой. Отрицательные случаи воспроизводит `bash Приложения/FUMA/macOS/проверки/проверить-среду-редактора.sh`.
+
+На Apple Silicon сборка из a2526829 с пустым HOME и системным PATH остановилась на отсутствии Node.js. После добавления каталога Homebrew в PATH упаковка из Git прошла без кэша проекта. Проверена локальная подпись ad hoc. Нотаризация, запуск на другой машине и фактическое распространение требуют отдельных проверок.
+
 ## Зависимости и сборка
 
 Нужны macOS, Xcode с SDK macOS и Swift 6, а также системные `mpv` и `pkg-config`. SwiftPM получает заголовки и библиотеку через `.systemLibrary`, `pkgConfig: "mpv"` и собственный модуль `CMpvSystem`. Заголовки и исходники mpv в FUM не копируются. При использовании Homebrew зависимости подготавливаются отдельно:
@@ -1165,6 +1186,6 @@ bash Приложения/FUMA/Симуляторы/ARM64/проверить-в�
 
 
 <!-- FUM-MD-RECENCY:BEGIN -->
-<!-- last-content-edit: 2026-12-14 01:59:01 MSK -->
-<!-- content-sha256: sha256:10a9c508fbcc8164d162f3a5777be8a0f51b99d7052ff560c908faa14e6d8c43 -->
+<!-- last-content-edit: 2026-12-20 05:21:44 MSK -->
+<!-- content-sha256: sha256:9ada399ed7bfa322cbe89369321649614e22b6719c395387a3bfcdcac7fb55b9 -->
 <!-- FUM-MD-RECENCY:END -->

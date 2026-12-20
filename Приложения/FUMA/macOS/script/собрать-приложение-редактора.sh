@@ -61,6 +61,31 @@ sources_to_build=(
     fi
 }
 
+проверить_среду() {
+    local cmd resolved missing=0 llvm_bin=${FUMA_LLVM_BIN:-/opt/homebrew/opt/llvm/bin}
+    local -a tools=(node)
+    if [[ $(uname -m) == arm64 ]]; then
+        tools+=(jq "$llvm_bin/clang" "$llvm_bin/llvm-objdump" "$llvm_bin/llvm-nm" "$llvm_bin/llvm-objcopy")
+    fi
+    for cmd in "${tools[@]}"; do
+        if ! resolved=$(type -P "$cmd") || [[ ! -f $resolved || ! -x $resolved ]]; then
+            printf 'Для сборки редактора нужен исполняемый файл %s\n' "$cmd" >&2
+            missing=1
+        fi
+    done
+    if ! /usr/bin/xcrun --find swift >/dev/null 2>&1 || ! /usr/bin/xcrun --sdk macosx --show-sdk-path >/dev/null 2>&1; then
+        printf 'Проверьте установку Swift и SDK macOS в Xcode.\n' >&2
+        missing=1
+    fi
+    (( missing == 0 )) || return 2
+}
+
+if [[ ${1-} == --проверить-среду ]]; then
+    [[ $# == 1 ]] || exit 2
+    проверить_среду
+    exit 0
+fi
+
 if [[ ${1-} == --сравнить-входы ]]; then
     [[ $# == 3 ]] || exit 2
     точная_ревизия "$2"
@@ -125,6 +150,7 @@ if [[ -e $destination || -L $destination ]]; then
     exit 2
 fi
 
+проверить_среду
 work=$(/usr/bin/mktemp -d "$parent/.fum-editor-build.XXXXXXXX")
 lock=
 cleanup() {
