@@ -1,5 +1,8 @@
 #!/bin/bash
 set -euo pipefail
+checks=$(cd -P "$(dirname "$0")" && pwd)
+source "$checks/отказ-установки.sh"
+bash "$checks/отказ-установки.sh"
 app=${1:?путь к локальной FUMA.app}
 rev=${2:?точная ревизия}
 packer=$(cd -P "$(dirname "$0")/../script" && pwd)/собрать-архив-редактора.sh
@@ -9,7 +12,7 @@ archive="$work/Проверка FUMA.zip"
 deny() {
     local code=0
     bash "$packer" "$1" "$2" "$archive" > "$work/out" 2> "$work/err" || code=$?
-    [[ $code == 2 && ! -s "$work/out" && ! -e $archive ]]
+    require_install_rejection "$code" "$work/out" "$archive" || exit 1
 }
 wrong=0000000000000000000000000000000000000000
 deny "$app" "$wrong"
@@ -43,7 +46,7 @@ if lipo -verify_arch arm64 "$app/Contents/MacOS/fum-text-window"; then
         code=0
         bash "$packer" --установить-архив "$work/intel.zip" "$rev" "$intel_digest" "$work/Intel" \
             > "$work/out" 2> "$work/err" || code=$?
-        [[ $code == 2 && ! -s $work/out && ! -e $work/Intel ]] || exit 1
+        require_install_rejection "$code" "$work/out" "$work/Intel" || exit 1
         grep -q 'arm64' "$work/err"
     fi
     # Только вторая архитектура требует другую версию macOS.
@@ -88,8 +91,8 @@ for binary in "$copy"/Contents/MacOS/*; do
     [[ $actual == "$minimum" ]] || { echo "${binary##*/}: $actual != $minimum" >&2; exit 1; }
 done
 code=0
-bash "$packer" "$app" "$rev" "$archive" 2> "$work/err" || code=$?
-[[ $code == 2 ]]
+bash "$packer" "$app" "$rev" "$archive" > "$work/out" 2> "$work/err" || code=$?
+require_install_rejection "$code" "$work/out" || exit 1
 unzip -tq "$archive"
 
 digest=$(shasum -a 256 < "$archive" | cut -d' ' -f1)
@@ -100,18 +103,18 @@ receive "$archive" "$rev" || { cat "$work/err" >&2; exit 1; }
 [[ $(cat "$work/out") == "$rev" ]]
 code=0
 receive "$archive" "$wrong" || code=$?
-[[ $code == 2 && ! -s $work/out ]]
+require_install_rejection "$code" "$work/out" || exit 1
 grep -q 'Ревизия не совпадает' "$work/err"
 cp "$archive" "$work/изменён.zip"
 printf x >> "$work/изменён.zip"
 code=0
 receive "$work/изменён.zip" "$rev" || code=$?
-[[ $code == 2 && ! -s $work/out ]]
+require_install_rejection "$code" "$work/out" || exit 1
 grep -q 'SHA-256' "$work/err"
 ln -s "$archive" "$work/ссылка.zip"
 code=0
 receive "$work/ссылка.zip" "$rev" || code=$?
-[[ $code == 2 && ! -s $work/out ]]
+require_install_rejection "$code" "$work/out" || exit 1
 
 destination="$work/Новая версия"
 install_copy() {
@@ -129,7 +132,7 @@ install_copy() {
         if [[ $version == "$minimum" ]]; then
             [[ $code == 0 && -d $destination/FUMA.app ]] || exit 1
         else
-            [[ $code == 2 && ! -s $work/out && ! -e $destination ]] || exit 1
+            require_install_rejection "$code" "$work/out" "$destination" || exit 1
             grep -Fq "Требуется macOS $minimum" "$work/err" || exit 1
         fi
     done
@@ -137,11 +140,11 @@ install_copy() {
 for bad in "$work/изменён.zip" "$work/ссылка.zip"; do
     code=0
     install_copy "$bad" "$rev" || code=$?
-    [[ $code == 2 && ! -s $work/out && ! -e $destination ]]
+    require_install_rejection "$code" "$work/out" "$destination" || exit 1
 done
 code=0
 install_copy "$archive" "$wrong" || code=$?
-[[ $code == 2 && ! -s $work/out && ! -e $destination ]]
+require_install_rejection "$code" "$work/out" "$destination" || exit 1
 install_copy "$archive" "$rev" || { cat "$work/err" >&2; exit 1; }
 [[ $(cat "$work/out") == "$destination/FUMA.app" ]]
 codesign --verify --deep --strict "$destination/FUMA.app"
@@ -149,5 +152,6 @@ diff -qr "$app" "$destination/FUMA.app"
 echo сохранить > "$destination/метка"
 code=0
 install_copy "$archive" "$rev" || code=$?
-[[ $code == 2 && ! -s $work/out && $(cat "$destination/метка") == сохранить ]]
+require_install_rejection "$code" "$work/out" || exit 1
+[[ $(cat "$destination/метка") == сохранить ]] || exit 1
 diff -qr "$app" "$destination/FUMA.app"

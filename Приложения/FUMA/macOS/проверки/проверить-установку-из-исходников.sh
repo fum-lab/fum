@@ -15,7 +15,7 @@ for path in relative "$PWD/previous" "$PWD/link" "$PWD/missing/new"; do
     bash "$installer" "$path" >out 2>err || code=$?
     [[ $code == 2 && ! -s out && -s err ]] || { cat err >&2; exit 1; }
 done
-[[ $(cat previous/marker) == keep && -L link && ! -e missing && ! -e relative ]]
+[[ $(cat previous/marker) == keep && -L link && ! -e missing && ! -e relative ]] || exit 1
 destination="$PWD/Локальная сборка"
 bash "$installer" "$destination" >out
 app="$destination/FUMA.app"

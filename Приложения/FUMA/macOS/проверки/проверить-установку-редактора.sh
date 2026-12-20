@@ -1,5 +1,8 @@
 #!/bin/bash
 set -euo pipefail
+checks=$(cd -P "$(dirname "$0")" && pwd)
+source "$checks/отказ-установки.sh"
+bash "$checks/отказ-установки.sh"
 export GIT_OPTIONAL_LOCKS=0 GIT_NO_LAZY_FETCH=1 GIT_NO_REPLACE_OBJECTS=1
 root=$(cd -P "$(dirname "$0")/../../../.." && pwd)
 mac="$root/Приложения/FUMA/macOS"
@@ -23,7 +26,7 @@ cp "$archive" "$work/bad.zip"
 printf x >> "$work/bad.zip"
 code=0
 "${recipient[@]}" "$work/bad.zip" "$revision" "$digest" "$destination" > "$work/out" 2> "$work/err" || code=$?
-[[ $code == 2 && ! -s $work/out && ! -e $destination ]]
+require_install_rejection "$code" "$work/out" "$destination" || exit 1
 grep -q 'SHA-256' "$work/err"
 installed=$("${recipient[@]}" "$archive" "$revision" "$digest" "$destination")
 [[ $installed == "$destination/FUMA.app" ]]
