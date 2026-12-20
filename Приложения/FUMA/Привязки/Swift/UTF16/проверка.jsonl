@@ -86,3 +86,12 @@
 {"id":"85","операция":"FUMA.Text.fromUTF16(String,Int,Int)","аргументы":{"1":"@accent","2":"-1","3":"1","сохранить":"invalidUTF"}}
 {"id":"86","операция":"FUMA.Text.fromUTF16(String,Int,Int)","аргументы":{"1":"@accent","2":"0","3":"-1","сохранить":"invalidUTF"}}
 {"id":"87","операция":"FUMA.Text.fromUTF16(String,Int,Int)","аргументы":{"1":"@accent","2":"1","3":"@totalUnits","сохранить":"invalidUTF"}}
+{"id":"88","операция":"FUMA.Text.utf16Location(NSRange)","аргументы":{"1":"@units"}}
+{"id":"89","операция":"FUMA.Text.utf16Length(NSRange)","аргументы":{"1":"@units"}}
+{"id":"90","операция":"FUMA.Text.utf16Location(NSRange)","аргументы":{"1":"@units","сохранить":"hitOffset"}}
+{"id":"91","операция":"FUMA.Text.utf16Length(NSRange)","аргументы":{"1":"@units","сохранить":"hitLength"}}
+{"id":"92","операция":"FUMA.Text.fromUTF16(String,Int,Int)","аргументы":{"1":"\"👩‍💻ё界\"","2":"@hitOffset","3":"@hitLength","сохранить":"restoredHit"}}
+{"id":"93","операция":"FUMA.Text.nsRange(String,TextRange)","аргументы":{"1":"\"👩‍💻ё界\"","2":"@restoredHit"}}
+{"id":"94","операция":"FUMA.Text.nsRange(String,TextRange)","аргументы":{"1":"@accent","2":"@caretUTF","сохранить":"cursorRange"}}
+{"id":"95","операция":"FUMA.Text.utf16Location(NSRange)","аргументы":{"1":"@cursorRange"}}
+{"id":"96","операция":"FUMA.Text.utf16Length(NSRange)","аргументы":{"1":"@cursorRange"}}

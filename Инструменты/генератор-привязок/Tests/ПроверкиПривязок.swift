@@ -2100,6 +2100,8 @@ import Testing
         ]}
         """
         let код = try выделениеAppKit(Data(граф.utf8))
+        #expect(код.contains("FUMA.Text.utf16Location(NSRange)"))
+        #expect(код.contains("FUMA.Text.utf16Length(NSRange)"))
         #expect(код.contains("FUMA.Text.fromUTF16(String,Int,Int)"))
         for операция in ["replaceSelection(NSTextView,String)", "undo(NSTextView,ViewEdit)", "redo(NSTextView,ViewEdit)"] {
             #expect(код.contains("FUMA.Editor." + операция))

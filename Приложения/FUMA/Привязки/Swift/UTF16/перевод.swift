@@ -756,11 +756,23 @@ struct ДиапазонТекстаAPI: Sendable {
     try выполнить(&память, "FUMA.Text.fromUTF16(String,Int,Int)", { try ДиапазонТекстаAPI($0, utf16: NSRange(location: $1, length: $2)) } as @MainActor @Sendable (String, Int, Int) throws -> ДиапазонТекстаAPI)
     try выполнить(&память, "FUMA.Text.fromUTF16(String,Int,Int)", { try ДиапазонТекстаAPI($0, utf16: NSRange(location: $1, length: $2)) } as @MainActor @Sendable (String, Int, Int) throws -> ДиапазонТекстаAPI)
     try выполнить(&память, "FUMA.Text.fromUTF16(String,Int,Int)", { try ДиапазонТекстаAPI($0, utf16: NSRange(location: $1, length: $2)) } as @MainActor @Sendable (String, Int, Int) throws -> ДиапазонТекстаAPI)
+    try выполнить(&память, "FUMA.Text.utf16Location(NSRange)", { $0.location } as @MainActor @Sendable (NSRange) throws -> Int)
+    try выполнить(&память, "FUMA.Text.utf16Length(NSRange)", { $0.length } as @MainActor @Sendable (NSRange) throws -> Int)
+    try выполнить(&память, "FUMA.Text.utf16Location(NSRange)", { $0.location } as @MainActor @Sendable (NSRange) throws -> Int)
+    try выполнить(&память, "FUMA.Text.utf16Length(NSRange)", { $0.length } as @MainActor @Sendable (NSRange) throws -> Int)
+    try выполнить(&память, "FUMA.Text.fromUTF16(String,Int,Int)", { try ДиапазонТекстаAPI($0, utf16: NSRange(location: $1, length: $2)) } as @MainActor @Sendable (String, Int, Int) throws -> ДиапазонТекстаAPI)
+    try выполнить(&память, "FUMA.Text.nsRange(String,TextRange)", { try $1.nsRange(in: $0) } as @MainActor @Sendable (String, ДиапазонТекстаAPI) throws -> NSRange)
+    try выполнить(&память, "FUMA.Text.nsRange(String,TextRange)", { try $1.nsRange(in: $0) } as @MainActor @Sendable (String, ДиапазонТекстаAPI) throws -> NSRange)
+    try выполнить(&память, "FUMA.Text.utf16Location(NSRange)", { $0.location } as @MainActor @Sendable (NSRange) throws -> Int)
+}
+@MainActor func часть96(_ память: inout ПамятьAPI) throws {
+    try выполнить(&память, "FUMA.Text.utf16Length(NSRange)", { $0.length } as @MainActor @Sendable (NSRange) throws -> Int)
 }
 do {
     var память = ПамятьAPI()
     try часть0(&память)
     try часть48(&память)
+    try часть96(&память)
     guard getchar() == EOF else { throw Отказ.поток }
 } catch {
     exit(2)

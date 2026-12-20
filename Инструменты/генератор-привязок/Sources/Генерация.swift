@@ -3119,6 +3119,8 @@ func выделениеAppKit(_ данные: Data) throws -> String {
     добавить("FUMA.Text.nsRange(String,TextRange)", "NSRange", "try $1.nsRange(in: $0)", ["String",тип], "Foundation")
     добавить("FUMA.Text.fromNSRange(String,NSRange)", тип, "try ДиапазонТекстаAPI($0, utf16: $1)", ["String","NSRange"], "Foundation")
     добавить("FUMA.Text.fromUTF16(String,Int,Int)", тип, "try ДиапазонТекстаAPI($0, utf16: NSRange(location: $1, length: $2))", ["String","Int","Int"], "Foundation")
+    добавить("FUMA.Text.utf16Location(NSRange)", "Int", "$0.location", ["NSRange"], "Foundation")
+    добавить("FUMA.Text.utf16Length(NSRange)", "Int", "$0.length", ["NSRange"], "Foundation")
     строки.append("        #if canImport(AppKit)")
     добавить("AppKit.NSTextView.string(NSTextView)", "String", "$0.string", ["NSTextView"])
     добавить("AppKit.NSTextView.string(NSTextView,String) set", "Void", "$0.string = $1", ["NSTextView","String"])
