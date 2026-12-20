@@ -1,6 +1,8 @@
 // ПеревестиЖурнал.swift — воспроизводимый перевод обеих версий журнала.
 import FUMStructuringOperatorMemory
 
+let исходныйЖурналSHA256 = "Zu54U41P2pj+StUBtzZjEEE5xli3nUcT8X+9MbLSqek="
+
 func исходныйЖурнал(
   _ вход: String, пределы: ПределыИсполнения = .init()
 ) throws -> String {
@@ -129,6 +131,8 @@ func исходныйЖурнал(
     }
   }
 }
+
+let исправленныйЖурналSHA256 = "Vm5MWRH31SQV4vnCXX2bjWs/d81rpJEScE8WF3+3oc0="
 
 func исправленныйЖурнал(
   _ вход: String, пределы: ПределыИсполнения = .init()

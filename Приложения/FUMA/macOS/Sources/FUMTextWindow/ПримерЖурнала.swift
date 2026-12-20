@@ -1,3 +1,4 @@
+import CryptoKit
 import Foundation
 import FUMStructuringOperatorMemory
 
@@ -78,6 +79,12 @@ enum ПримерЖурнала {
                 "после": ["входы": пробы, "ответы": ответы]
             ]
             if try шаг(улучшение, сравнение) as? [Int] == [1] {
+                func отпечаток(_ объект: Any) throws -> String {
+                    let байты = try JSONSerialization.data(withJSONObject: объект, options: .sortedKeys)
+                    return Data(SHA256.hash(data: байты)).base64EncodedString()
+                }
+                guard try отпечаток(программа) == исходныйЖурналSHA256,
+                      try отпечаток(версия) == исправленныйЖурналSHA256 else { throw Отказ.расхождение }
                 guard let было = прежние as? [Int], let стало = ответы as? [Int] else { throw Отказ.формат }
                 for (номер, проба) in (пробы + [вход]).enumerated() {
                     let байты = try JSONSerialization.data(withJSONObject: проба, options: .sortedKeys)
