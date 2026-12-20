@@ -115,49 +115,18 @@ final class ПоверхностьТекста: NSObject, NSApplicationDelegate,
     private lazy var просмотрСравнения = ПросмотрСравнения(окно: окно)
 
     func applicationDidFinishLaunching(_ уведомление: Notification) {
-        let меню = NSMenu()
-        let приложение = NSMenuItem()
-        меню.addItem(приложение)
-        приложение.submenu = NSMenu()
-        приложение.submenu?.addItem(withTitle: "Завершить FUMA", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
-        if сеанс.обычноеОкно {
-            let продолжение = NSMenuItem(title: "Продолжить историю в новом сегменте",
-                action: #selector(выбратьПродолжениеИстории(_:)), keyEquivalent: "")
-            продолжение.target = self
-            приложение.submenu?.addItem(продолжение)
-        }
-        let вид = NSMenuItem(title: "Вид", action: nil, keyEquivalent: "")
-        вид.submenu = NSMenu(title: вид.title)
-        let полныйЭкран = NSMenuItem(title: "Полноэкранный режим", action: #selector(NSWindow.toggleFullScreen(_:)),
-                                   keyEquivalent: "f")
-        полныйЭкран.keyEquivalentModifierMask = [.control, .command]
-        полныйЭкран.target = окно
-        вид.submenu?.addItem(полныйЭкран)
-        if сеанс.обычноеОкно {
-            вид.submenu?.addItem(просмотрСравнения.пункт())
-            let снимок = NSMenuItem(title: "Снять весь дисплей и области внимания",
-                action: #selector(снятьДисплей), keyEquivalent: "")
-            снимок.target = self
-            вид.submenu?.addItem(снимок)
-            let просмотр = NSMenuItem(title: "Открыть архив областей внимания",
-                action: #selector(выбратьАрхивОбластейВнимания), keyEquivalent: "")
-            просмотр.target = self
-            вид.submenu?.addItem(просмотр)
-            let геометрия = NSMenuItem(title: "Сохранить геометрию сцены",
-                action: #selector(сохранитьГеометриюСцены), keyEquivalent: "")
-            геометрия.target = self
-            вид.submenu?.addItem(геометрия)
-            let чтение = NSMenuItem(title: "Разрешить локальное чтение доски",
-                action: #selector(переключитьЧтениеДоски(_:)), keyEquivalent: "")
-            чтение.target = self
-            вид.submenu?.addItem(чтение)
-            if читатьДоску { переключитьЧтениеДоски(чтение) }
-        }
+        let команды = сеанс.обычноеОкно ? КомандыРедактора(
+            история: #selector(выбратьПродолжениеИстории(_:)),
+            снимок: #selector(снятьДисплей),
+            архив: #selector(выбратьАрхивОбластейВнимания),
+            геометрия: #selector(сохранитьГеометриюСцены),
+            чтение: #selector(переключитьЧтениеДоски(_:))) : nil
+        let главное = просмотрСравнения.меню(окно: окно, цель: self, команды: команды)
+        if читатьДоску, let чтение = главное.чтение { переключитьЧтениеДоски(чтение) }
         if сеанс.изолированнаяПроверкаMCP, читатьДоску {
             локальноеЧтение = try? ЛокальноеЧтениеДоски(сеанс: сеанс)
         }
-        меню.addItem(вид)
-        NSApp.mainMenu = меню
+        NSApp.mainMenu = главное.меню
         окно.center()
         if сеанс.изолированнаяПроверкаMCP {
             окно.orderFrontRegardless()

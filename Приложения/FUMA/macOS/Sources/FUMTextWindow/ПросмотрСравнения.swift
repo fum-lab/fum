@@ -60,3 +60,42 @@ final class ПросмотрСравнения: NSObject {
         }
     }
 }
+
+struct КомандыРедактора {
+    let история, снимок, архив, геометрия, чтение: Selector
+}
+
+extension ПросмотрСравнения {
+    func меню(окно: NSWindow, цель: NSObject, команды: КомандыРедактора?) -> (меню: NSMenu, чтение: NSMenuItem?) {
+        let ru = язык == .русский
+        let главное = NSMenu()
+        let приложение = NSMenu()
+        let вид = NSMenu(title: ru ? "Вид" : "View")
+        for раздел in [приложение, вид] {
+            let пункт = NSMenuItem(title: раздел.title, action: nil, keyEquivalent: "")
+            главное.addItem(пункт)
+            пункт.submenu = раздел
+        }
+        приложение.addItem(withTitle: ru ? "Завершить FUMA" : "Quit FUMA",
+                           action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
+        let экран = вид.addItem(withTitle: ru ? "Полноэкранный режим" : "Toggle Full Screen",
+                                action: #selector(NSWindow.toggleFullScreen(_:)), keyEquivalent: "f")
+        экран.keyEquivalentModifierMask = [.control, .command]
+        экран.target = окно
+        guard let команды else { return (главное, nil) }
+
+        @discardableResult
+        func добавить(_ раздел: NSMenu, _ русский: String, _ английский: String, _ действие: Selector) -> NSMenuItem {
+            let пункт = раздел.addItem(withTitle: ru ? русский : английский, action: действие, keyEquivalent: "")
+            пункт.target = цель
+            return пункт
+        }
+        добавить(приложение, "Продолжить историю в новом сегменте", "Continue History in a New Segment", команды.история)
+        вид.addItem(пункт())
+        добавить(вид, "Снять весь дисплей и области внимания", "Capture Display and Attention Areas", команды.снимок)
+        добавить(вид, "Открыть архив областей внимания", "Open Attention Archive", команды.архив)
+        добавить(вид, "Сохранить геометрию сцены", "Save Scene Geometry", команды.геометрия)
+        let чтение = добавить(вид, "Разрешить локальное чтение доски", "Allow Local Board Reading", команды.чтение)
+        return (главное, чтение)
+    }
+}

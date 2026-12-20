@@ -27,16 +27,40 @@ struct ПроверитьМенюСравнения {
     @MainActor static func проверить(_ язык: ЯзыкСравнения, _ аргументы: [String], _ окно: NSWindow,
                                      _ текст: NSTextView, _ выбор: NSRange, _ приложение: NSApplication) {
         let ru = язык == .русский
-        let меню = NSMenu(title: "Вид")
         var файлы: [URL?] = [nil, URL(fileURLWithPath: аргументы[1]),
                              URL(fileURLWithPath: аргументы[2]), URL(fileURLWithPath: #filePath)]
         var отчёты: [NSAlert] = []
         let просмотр = ПросмотрСравнения(язык: язык, выбрать: { ответ in ответ(файлы.removeFirst()) },
                                         показать: { отчёты.append($0) })
-        меню.addItem(просмотр.пункт())
-        precondition(меню.item(at: 0)?.title == (ru ? "Открыть сравнение журнала…" : "Open Journal Comparison…"))
+        let команды = КомандыРедактора(история: #selector(NSWindow.orderOut(_:)),
+                                       снимок: #selector(NSWindow.orderFront(_:)),
+                                       архив: #selector(NSWindow.orderBack(_:)),
+                                       геометрия: #selector(NSWindow.zoom(_:)),
+                                       чтение: #selector(NSWindow.miniaturize(_:)))
+        let обычное = просмотр.меню(окно: окно, цель: окно, команды: команды)
+        let приложениеМеню = обычное.меню.item(at: 0)!.submenu!
+        let меню = обычное.меню.item(at: 1)!.submenu!
+        precondition(меню.title == (ru ? "Вид" : "View"))
+        precondition(приложениеМеню.items.map(\.title) == (ru
+            ? ["Завершить FUMA", "Продолжить историю в новом сегменте"]
+            : ["Quit FUMA", "Continue History in a New Segment"]))
+        precondition(приложениеМеню.items[0].keyEquivalent == "q")
+        precondition(меню.items[0].keyEquivalent == "f" && меню.items[0].keyEquivalentModifierMask == [.control, .command])
+        precondition(меню.items[0].action == #selector(NSWindow.toggleFullScreen(_:)))
+        precondition(меню.items.map(\.title) == (ru
+            ? ["Полноэкранный режим", "Открыть сравнение журнала…", "Снять весь дисплей и области внимания",
+               "Открыть архив областей внимания", "Сохранить геометрию сцены", "Разрешить локальное чтение доски"]
+            : ["Toggle Full Screen", "Open Journal Comparison…", "Capture Display and Attention Areas",
+               "Open Attention Archive", "Save Scene Geometry", "Allow Local Board Reading"]))
+        precondition(приложениеМеню.items[1].action == команды.история)
+        precondition(меню.items.dropFirst(2).compactMap(\.action) ==
+                     [команды.снимок, команды.архив, команды.геометрия, команды.чтение])
+        precondition(меню.items.dropFirst(2).allSatisfy { $0.target === окно })
+        precondition(обычное.чтение === меню.items.last && обычное.чтение?.state == .off)
+        let особое = просмотр.меню(окно: окно, цель: окно, команды: nil)
+        precondition(особое.чтение == nil && особое.меню.items.allSatisfy { $0.submenu?.numberOfItems == 1 })
         for номер in 0...3 {
-            меню.performActionForItem(at: 0)
+            меню.performActionForItem(at: 1)
             precondition(отчёты.count == номер)
             precondition(текст.string == "Сохранить ввод" && текст.selectedRange() == выбор)
             precondition(!окно.isVisible && !приложение.isActive)

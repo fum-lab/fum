@@ -6,9 +6,9 @@
 
 ## Просмотр сравнения журнала
 
-Пункт просмотра, заголовок выбора файла, отчёт и предупреждение используют первый русский или английский язык из списка предпочитаемых языков macOS. Если оба отсутствуют, просмотр использует английский. Название родительского меню «Вид» остаётся русским.
+Главное меню редактора, заголовок выбора файла, отчёт и предупреждение используют первый русский или английский язык из списка предпочитаемых языков macOS. Если оба отсутствуют, используется английский. Сочетания ⌘Q и ⌃⌘F одинаковы для обоих языков. В специальных окнах доступны только завершение и полноэкранный режим.
 
-In a regular editor window, choose **Вид → Open Journal Comparison…** and select `пример.json` next to the checked program. In the file picker, press Shift-Command-G to enter its full path. The viewer displays the saved input and both answers. Only the built-in example includes an expected answer. Opening a report does not run code or insert text into the editor.
+In a regular editor window, choose **View → Open Journal Comparison…** and select `пример.json` next to the checked program. In the file picker, press Shift-Command-G to enter its full path. The viewer displays the saved input and both answers. Only the built-in example includes an expected answer. Opening a report does not run code or insert text into the editor.
 
 В обычном окне редактора откройте **Вид → Открыть сравнение журнала…** и выберите `пример.json`. Чтобы получить такой файл, выполните из корня доверенной копии репозитория
 
@@ -42,7 +42,7 @@ swiftc -swift-version 6 -strict-concurrency=complete -warnings-as-errors \
 "$build/menu" "${first%/*}/пример.json" "${second%/*}/пример.json"
 ```
 
-Тест вызывает действие настоящего пункта AppKit в неактивном приложении. Он передаёт пути вместо ручного выбора и проверяет созданные диалоги без показа на экране. Отмена не создаёт диалог, ошибочный файл вызывает предупреждение. В скрытом окне сохраняются текст и выделение. Для ручной проверки в редакторе выделите текст, откройте отчёт через меню, закройте его и проверьте выделение. Затем повторите с отменой выбора.
+Тест проверяет названия, назначение команд, сочетания клавиш и состав меню для обычного и специального окна на двух языках. Он вызывает действие настоящего пункта AppKit в неактивном приложении. Он передаёт пути вместо ручного выбора и проверяет созданные диалоги без показа на экране. Отмена не создаёт диалог, ошибочный файл вызывает предупреждение. В скрытом окне сохраняются текст и выделение. Для ручной проверки в редакторе выделите текст, откройте отчёт через меню, закройте его и проверьте выделение. Затем повторите с отменой выбора.
 
 ## Полотно редактора
 
@@ -1436,6 +1436,6 @@ bash Приложения/FUMA/Симуляторы/ARM64/проверить-в�
 
 
 <!-- FUM-MD-RECENCY:BEGIN -->
-<!-- last-content-edit: 2026-12-20 20:24:33 MSK -->
-<!-- content-sha256: sha256:0077f2c5eca2e9c519f64b020b7c7e2a86c308f82d95c06927d4e086829de9cf -->
+<!-- last-content-edit: 2026-12-20 20:27:05 MSK -->
+<!-- content-sha256: sha256:94edeabb2d61ee7d64f1730e2141e020b2c79e0e93dbff72a3acf38c45e35428 -->
 <!-- FUM-MD-RECENCY:END -->
