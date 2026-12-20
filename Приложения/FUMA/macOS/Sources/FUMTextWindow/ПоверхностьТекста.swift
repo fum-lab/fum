@@ -112,59 +112,36 @@ final class ПоверхностьТекста: NSObject, NSApplicationDelegate,
         }
     }
 
+    private var панели: ПанелиРедактора { просмотрСравнения.панели }
+    private lazy var просмотрСравнения = ПросмотрСравнения(окно: окно, продолжить: ПримерЖурнала.продолжить, пример: ПримерЖурнала.встроенный)
+
     func applicationDidFinishLaunching(_ уведомление: Notification) {
-        let меню = NSMenu()
-        let приложение = NSMenuItem()
-        меню.addItem(приложение)
-        приложение.submenu = NSMenu()
-        приложение.submenu?.addItem(withTitle: "Завершить FUMA", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
-        if сеанс.обычноеОкно {
-            let продолжение = NSMenuItem(title: "Продолжить историю в новом сегменте",
-                action: #selector(выбратьПродолжениеИстории(_:)), keyEquivalent: "")
-            продолжение.target = self
-            приложение.submenu?.addItem(продолжение)
-        }
-        let вид = NSMenuItem(title: "Вид", action: nil, keyEquivalent: "")
-        вид.submenu = NSMenu(title: вид.title)
-        let полныйЭкран = NSMenuItem(title: "Полноэкранный режим", action: #selector(NSWindow.toggleFullScreen(_:)),
-                                   keyEquivalent: "f")
-        полныйЭкран.keyEquivalentModifierMask = [.control, .command]
-        полныйЭкран.target = окно
-        вид.submenu?.addItem(полныйЭкран)
-        if сеанс.обычноеОкно {
-            let снимок = NSMenuItem(title: "Снять весь дисплей и области внимания",
-                action: #selector(снятьДисплей), keyEquivalent: "")
-            снимок.target = self
-            вид.submenu?.addItem(снимок)
-            let просмотр = NSMenuItem(title: "Открыть архив областей внимания",
-                action: #selector(выбратьАрхивОбластейВнимания), keyEquivalent: "")
-            просмотр.target = self
-            вид.submenu?.addItem(просмотр)
-            let геометрия = NSMenuItem(title: "Сохранить геометрию сцены",
-                action: #selector(сохранитьГеометриюСцены), keyEquivalent: "")
-            геометрия.target = self
-            вид.submenu?.addItem(геометрия)
-            let чтение = NSMenuItem(title: "Разрешить локальное чтение доски",
-                action: #selector(переключитьЧтениеДоски(_:)), keyEquivalent: "")
-            чтение.target = self
-            вид.submenu?.addItem(чтение)
-            if читатьДоску { переключитьЧтениеДоски(чтение) }
-        }
+        let команды = сеанс.обычноеОкно ? КомандыРедактора(
+            история: #selector(выбратьПродолжениеИстории(_:)),
+            снимок: #selector(снятьДисплей),
+            архив: #selector(выбратьАрхивОбластейВнимания),
+            геометрия: #selector(сохранитьГеометриюСцены),
+            чтение: #selector(переключитьЧтениеДоски(_:))) : nil
+        let главное = просмотрСравнения.меню(окно: окно, цель: self, команды: команды)
+        if читатьДоску, let чтение = главное.чтение { переключитьЧтениеДоски(чтение) }
         if сеанс.изолированнаяПроверкаMCP, читатьДоску {
             локальноеЧтение = try? ЛокальноеЧтениеДоски(сеанс: сеанс)
         }
-        меню.addItem(вид)
-        NSApp.mainMenu = меню
+        NSApp.mainMenu = главное.меню
         окно.center()
         if сеанс.изолированнаяПроверкаMCP {
             окно.orderFrontRegardless()
         }
-        окно.makeKeyAndOrderFront(nil)
-        начатьНаблюдениеДоступа()
-        фокусРедактора()
-        ожидаетсяПолныйЭкранПриЗапуске = сеанс.открытьНаВесьЭкран
-        NSApp.activate()
-        открытьНаВесьЭкранПриАктивации()
+        if сеанс.безАктивации {
+            окно.orderFrontRegardless()
+        } else {
+            окно.makeKeyAndOrderFront(nil)
+            начатьНаблюдениеДоступа()
+            фокусРедактора()
+            ожидаетсяПолныйЭкранПриЗапуске = сеанс.открытьНаВесьЭкран
+            NSApp.activate()
+            открытьНаВесьЭкранПриАктивации()
+        }
         Task { сеанс.загрузитьШрифтДоски() }
         Task { await сеанс.служебныйРежим() }
         Task { await сеанс.обслужитьЛокальныйРезерв() }
@@ -207,10 +184,7 @@ final class ПоверхностьТекста: NSObject, NSApplicationDelegate,
                    до.рамка == после.рамка, до.ширина == после.ширина, до.высота == после.высота {
                     снимок = try снимок.связатьДоступнуюГеометрию(до)
                 }
-                let выбор = NSOpenPanel()
-                выбор.title = "Куда сохранить локальный архив снимка"
-                выбор.canChooseDirectories = true
-                выбор.canChooseFiles = false
+                let выбор = панели.каталог(.снимок)
                 guard await выбор.beginSheetModal(for: окно) == .OK, let путь = выбор.url else { return }
                 let корень = try ПутиПриложения.внешнийФизическийКаталог(путь.path)
                 let каталог = корень.appending(path: запрос.событие.uuidString, directoryHint: .isDirectory)
@@ -219,22 +193,19 @@ final class ПоверхностьТекста: NSObject, NSApplicationDelegate,
                 try снимок.сохранить(в: Сегмент(кореньДанных: каталог, запись: true))
                 try открытьАрхивОбластейВнимания(каталог)
             } catch {
-                _ = await NSAlert(error: error).beginSheetModal(for: окно)
+                _ = await self.панели.отказ(.снимок, error).beginSheetModal(for: окно)
             }
         }
     }
 
     @objc private func выбратьАрхивОбластейВнимания() {
-        let выбор = NSOpenPanel()
-        выбор.title = "Открыть локальный архив областей внимания"
-        выбор.canChooseDirectories = true
-        выбор.canChooseFiles = false
+        let выбор = панели.каталог(.архив)
         выбор.beginSheetModal(for: окно) { [weak self] ответ in
             guard ответ == .OK, let self, let путь = выбор.url else { return }
             do {
                 try открытьАрхивОбластейВнимания(путь)
             } catch {
-                NSAlert(error: error).beginSheetModal(for: окно)
+                self.панели.отказ(.архив, error).beginSheetModal(for: окно)
             }
         }
     }
@@ -253,29 +224,24 @@ final class ПоверхностьТекста: NSObject, NSApplicationDelegate,
             let запрос = try запросСнимка()
             guard let геометрия = геометрияСцены(запрос) else { throw ОтказИстории.неверныйВход }
             let данные = try PropertyListEncoder().encode(геометрия)
-            let панель = NSSavePanel()
-            панель.nameFieldStringValue = "Геометрия-сцены-FUMA.plist"
+            let панель = панели.геометрия()
             guard панель.runModal() == .OK, let путь = панель.url else { return }
             try данные.write(to: путь, options: .atomic)
         } catch {
-            let сообщение = NSAlert(error: error)
-            сообщение.messageText = "Геометрия предъявленного кадра недоступна"
+            let сообщение = панели.отказ(.геометрия, error)
             сообщение.beginSheetModal(for: окно)
         }
     }
 
     @objc private func выбратьПродолжениеИстории(_ пункт: NSMenuItem) {
         guard сеанс.отказЗаписиИстории != nil else { return }
-        let выбор = NSSavePanel()
-        выбор.title = "Новый сегмент истории"
-        выбор.prompt = "Продолжить"
-        выбор.nameFieldStringValue = "Продолжение FUMA"
+        let выбор = панели.история()
         выбор.beginSheetModal(for: окно) { [weak self] ответ in
             guard ответ == .OK, let self, let каталог = выбор.url else { return }
             do {
                 try self.сеанс.продолжитьИсторию(в: каталог)
             } catch {
-                NSAlert(error: error).beginSheetModal(for: self.окно)
+                self.панели.отказ(.история, error).beginSheetModal(for: self.окно)
             }
         }
     }
@@ -304,6 +270,7 @@ final class ПоверхностьТекста: NSObject, NSApplicationDelegate,
     }
 
     func applicationDidBecomeActive(_ уведомление: Notification) {
+        if сеанс.безАктивации { сеанс.активаций += 1 }
         открытьНаВесьЭкранПриАктивации()
     }
 
@@ -367,6 +334,7 @@ final class ПоверхностьТекста: NSObject, NSApplicationDelegate,
     }
 
     func windowDidBecomeKey(_ уведомление: Notification) {
+        if сеанс.безАктивации { сеанс.активаций += 1 }
         guard уведомление.object as? NSWindow === окно else { return }
         guard !сеанс.синтетическийВвод else { return }
         клавиатура.подключить { [weak self] код, фаза, модификаторы, ожидание, времяИсточника in

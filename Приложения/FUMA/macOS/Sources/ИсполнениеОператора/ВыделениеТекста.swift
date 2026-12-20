@@ -34,6 +34,9 @@ extension КаталогAPI {
     mutating func подключитьВыделение() {
         добавить("FUMA.Text.nsRange(String,TextRange)", "NSRange", "{ try $1.nsRange(in: $0) } as @MainActor @Sendable (String, ДиапазонТекстаAPI) throws -> NSRange", { try $1.nsRange(in: $0) } as @MainActor @Sendable (String, ДиапазонТекстаAPI) throws -> NSRange, импорт: "Foundation", главныйАктор: true)
         добавить("FUMA.Text.fromNSRange(String,NSRange)", "ДиапазонТекстаAPI", "{ try ДиапазонТекстаAPI($0, utf16: $1) } as @MainActor @Sendable (String, NSRange) throws -> ДиапазонТекстаAPI", { try ДиапазонТекстаAPI($0, utf16: $1) } as @MainActor @Sendable (String, NSRange) throws -> ДиапазонТекстаAPI, импорт: "Foundation", главныйАктор: true)
+        добавить("FUMA.Text.fromUTF16(String,Int,Int)", "ДиапазонТекстаAPI", "{ try ДиапазонТекстаAPI($0, utf16: NSRange(location: $1, length: $2)) } as @MainActor @Sendable (String, Int, Int) throws -> ДиапазонТекстаAPI", { try ДиапазонТекстаAPI($0, utf16: NSRange(location: $1, length: $2)) } as @MainActor @Sendable (String, Int, Int) throws -> ДиапазонТекстаAPI, импорт: "Foundation", главныйАктор: true)
+        добавить("FUMA.Text.utf16Location(NSRange)", "Int", "{ $0.location } as @MainActor @Sendable (NSRange) throws -> Int", { $0.location } as @MainActor @Sendable (NSRange) throws -> Int, импорт: "Foundation", главныйАктор: true)
+        добавить("FUMA.Text.utf16Length(NSRange)", "Int", "{ $0.length } as @MainActor @Sendable (NSRange) throws -> Int", { $0.length } as @MainActor @Sendable (NSRange) throws -> Int, импорт: "Foundation", главныйАктор: true)
         #if canImport(AppKit)
         добавить("AppKit.NSTextView.string(NSTextView)", "String", "{ $0.string } as @MainActor @Sendable (NSTextView) throws -> String", { $0.string } as @MainActor @Sendable (NSTextView) throws -> String, импорт: "AppKit", главныйАктор: true)
         добавить("AppKit.NSTextView.string(NSTextView,String) set", "Void", "{ $0.string = $1 } as @MainActor @Sendable (NSTextView, String) throws -> Void", { $0.string = $1 } as @MainActor @Sendable (NSTextView, String) throws -> Void, импорт: "AppKit", главныйАктор: true)
@@ -49,7 +52,7 @@ extension КаталогAPI {
         #endif
     }
 }
-let ключиВыделенияAPI: Set<String> = ["FUMA.Text.nsRange(String,TextRange)", "FUMA.Text.fromNSRange(String,NSRange)", "AppKit.NSTextView.string(NSTextView)", "AppKit.NSTextView.string(NSTextView,String) set", "AppKit.NSTextView.selectedRange(NSTextView)", "AppKit.NSTextView.setSelectedRange(NSTextView,NSRange)", "FUMA.Text.select(NSTextView,TextRange)", "FUMA.Text.selection(NSTextView)", "FUMA.Editor.replaceSelection(NSTextView,String)", "FUMA.Editor.undo(NSTextView,ViewEdit)", "FUMA.Editor.redo(NSTextView,ViewEdit)"]
+let ключиВыделенияAPI: Set<String> = ["FUMA.Text.nsRange(String,TextRange)", "FUMA.Text.fromNSRange(String,NSRange)", "FUMA.Text.fromUTF16(String,Int,Int)", "FUMA.Text.utf16Location(NSRange)", "FUMA.Text.utf16Length(NSRange)", "AppKit.NSTextView.string(NSTextView)", "AppKit.NSTextView.string(NSTextView,String) set", "AppKit.NSTextView.selectedRange(NSTextView)", "AppKit.NSTextView.setSelectedRange(NSTextView,NSRange)", "FUMA.Text.select(NSTextView,TextRange)", "FUMA.Text.selection(NSTextView)", "FUMA.Editor.replaceSelection(NSTextView,String)", "FUMA.Editor.undo(NSTextView,ViewEdit)", "FUMA.Editor.redo(NSTextView,ViewEdit)"]
 #if FUMA_MACOS || FUMA_EDITS
 @MainActor struct ПравкаПредставленияAPI {
     private weak var владелец: AnyObject?

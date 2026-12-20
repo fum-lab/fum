@@ -1,0 +1,28 @@
+{
+  "ключей": 3358,
+  "группы": {
+    "Swift": [362, 2],
+    "Availability": [22, 2],
+    "Collection": [354, 14],
+    "Conversions": [3444, 0],
+    "Dictionary": [260, 3],
+    "Edits": [192, 16],
+    "Effects": [8, 0],
+    "Exact": [834, 0],
+    "FullWidth": [324, 54],
+    "Identity": [96, 0],
+    "Integers": [522, 0],
+    "Mutation": [705, 6],
+    "Optional": [447, 4],
+    "Overloads": [39, 10],
+    "Radix": [1068, 36],
+    "RadixExample": [4, 1],
+    "RadixFunctions": [5208, 36],
+    "Sequence": [864, 67],
+    "Set": [644, 4],
+    "Text": [58, 15],
+    "UTF16": [97, 20],
+    "Values": [1381, 0],
+    "Vector": [26, 0]
+  }
+}

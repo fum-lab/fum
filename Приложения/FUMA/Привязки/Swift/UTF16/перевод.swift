@@ -523,6 +523,87 @@ func отправить(_ запрос: Запрос, _ результат: Resu
 @MainActor func освободить(_ память: inout ПамятьAPI) throws {
     try обработать("освободить-значение") { try память.освободить($0) }
 }
+func элементыПравки(_ текст: String) throws -> [[UInt8]] {
+    guard текст.utf8.count <= 65536 else { throw POSIXError(.E2BIG) }
+    return текст.map { Array(String($0).utf8) }
+}
+
+func элементыПравки(_ строки: [String]) throws -> [[UInt8]] {
+    guard строки.count <= 65536 else { throw POSIXError(.E2BIG) }
+    var остаток = 65536
+    for строка in строки {
+        let размер = строка.utf8.count
+        guard размер <= остаток else { throw POSIXError(.E2BIG) }
+        остаток -= размер
+    }
+    return строки.map { Array($0.utf8) }
+}
+
+struct ПравкаAPI<Документ, Элемент: Hashable & Sendable>: Sendable {
+    private let исходник: [Элемент]
+    private let начало: Int
+    private let хвост: Int
+    private let разность: CollectionDifference<Элемент>
+
+    init(_ до: [Элемент], _ после: [Элемент]) throws {
+        guard до.count <= 65536, после.count <= 65536 else { throw POSIXError(.E2BIG) }
+        let общая = min(до.count, после.count)
+        var i = 0, j = 0
+        while i < общая && до[i] == после[i] { i += 1 }
+        while j < общая - i && до[до.count-1-j] == после[после.count-1-j] { j += 1 }
+        let a = до[i..<(до.count-j)], b = после[i..<(после.count-j)]
+        guard a.isEmpty || b.isEmpty || a.count + b.count <= 2048 else { throw POSIXError(.E2BIG) }
+        let разность: CollectionDifference<Элемент>
+        if a.isEmpty || b.isEmpty {
+            // Позиции относительно середины известны без поиска совпадающих элементов.
+            let вставка = a.isEmpty
+            let изменения = (вставка ? b : a).enumerated().map { k, элемент -> CollectionDifference<Элемент>.Change in
+                вставка ? .insert(offset: k, element: элемент, associatedWith: nil)
+                        : .remove(offset: k, element: элемент, associatedWith: nil)
+            }
+            guard let готовая = CollectionDifference(изменения) else { throw POSIXError(.EINVAL) }
+            разность = готовая
+        } else {
+            разность = Array(b).difference(from: Array(a))
+        }
+        self.init(до, i, j, разность)
+    }
+
+    private init(_ до: [Элемент], _ i: Int, _ j: Int, _ разность: CollectionDifference<Элемент>) {
+        исходник = до
+        начало = i
+        хвост = j
+        self.разность = разность
+    }
+
+    func применить(_ текущее: [Элемент]) throws -> [Элемент] {
+        guard текущее == исходник else { throw NSError(domain: "FUMA.Edit", code: 1) }
+        let диапазон = начало..<(исходник.count-хвост)
+        guard let замена = Array(исходник[диапазон]).applying(разность) else { throw POSIXError(.EINVAL) }
+        var итог = исходник
+        итог.replaceSubrange(диапазон, with: замена)
+        return итог
+    }
+
+    func обратная() throws -> Self {
+        Self(try применить(исходник), начало, хвост, разность.inverse())
+    }
+
+    private func позиция(_ изменение: CollectionDifference<Элемент>.Change) -> Int {
+        switch изменение {
+        case .insert(let i, _, _), .remove(let i, _, _): return начало + i
+        }
+    }
+
+    var вставки: [Int] { разность.insertions.map(позиция) }
+    var удаления: [Int] { разность.removals.map(позиция) }
+    var перемещения: [[Int]] {
+        разность.inferringMoves().removals.compactMap {
+            guard case let .remove(i, _, j?) = $0 else { return nil }
+            return [начало + i, начало + j]
+        }
+    }
+}
 extension ДиапазонТекстаAPI {
     func nsRange(in text: String) throws -> NSRange {
         NSRange(try indices(in: text), in: text)
@@ -627,10 +708,71 @@ struct ДиапазонТекстаAPI: Sendable {
     try выполнить(&память, "FUMA.Text.nsRange(String,TextRange)", { try $1.nsRange(in: $0) } as @MainActor @Sendable (String, ДиапазонТекстаAPI) throws -> NSRange)
     try выполнить(&память, "FUMA.Text.fromNSRange(String,NSRange)", { try ДиапазонТекстаAPI($0, utf16: $1) } as @MainActor @Sendable (String, NSRange) throws -> ДиапазонТекстаAPI)
     try выполнить(&память, "FUMA.Text.nsRange(String,TextRange)", { try $1.nsRange(in: $0) } as @MainActor @Sendable (String, ДиапазонТекстаAPI) throws -> NSRange)
+    try выполнить(&память, "FUMA.Text.value(String)", { $0 } as @MainActor @Sendable (String) throws -> String)
+    try выполнить(&память, "FUMA.Text.leap(String,String,Int,Bool)", { try ДиапазонТекстаAPI.leap($0, $1, $2, $3) } as @MainActor @Sendable (String, String, Int, Bool) throws -> ДиапазонТекстаAPI)
+    try выполнить(&память, "FUMA.Text.nsRange(String,TextRange)", { try $1.nsRange(in: $0) } as @MainActor @Sendable (String, ДиапазонТекстаAPI) throws -> NSRange)
+    try выполнить(&память, "FUMA.Text.nsRange(String,TextRange)", { try $1.nsRange(in: $0) } as @MainActor @Sendable (String, ДиапазонТекстаAPI) throws -> NSRange)
+    try выполнить(&память, "FUMA.Text.fromNSRange(String,NSRange)", { try ДиапазонТекстаAPI($0, utf16: $1) } as @MainActor @Sendable (String, NSRange) throws -> ДиапазонТекстаAPI)
+    try выполнить(&память, "FUMA.Text.lower(TextRange)", { $0.lower } as @MainActor @Sendable (ДиапазонТекстаAPI) throws -> Int)
+}
+@MainActor func часть48(_ память: inout ПамятьAPI) throws {
+    try выполнить(&память, "FUMA.Text.upper(TextRange)", { $0.upper } as @MainActor @Sendable (ДиапазонТекстаAPI) throws -> Int)
+    try выполнитьИзменение(&память, "Swift.String.replaceSubrange(String,Range<String.Index>,String) mutating", { let bounds = try $1.indices(in: $0); return $0.replaceSubrange(bounds, with: $2) } as @MainActor @Sendable (inout String, ДиапазонТекстаAPI, String) throws -> Void)
+    try выполнить(&память, "FUMA.Text.value(String)", { $0 } as @MainActor @Sendable (String) throws -> String)
+    try выполнить(&память, "FUMA.Text.nsRange(String,TextRange)", { try $1.nsRange(in: $0) } as @MainActor @Sendable (String, ДиапазонТекстаAPI) throws -> NSRange)
+    try выполнить(&память, "FUMA.Text.value(String)", { $0 } as @MainActor @Sendable (String) throws -> String)
+    try выполнить(&память, "FUMA.Text.value(String)", { $0 } as @MainActor @Sendable (String) throws -> String)
+    try выполнить(&память, "FUMA.Text.value(String)", { $0 } as @MainActor @Sendable (String) throws -> String)
+    try выполнить(&память, "FUMA.Text.fromNSRange(String,NSRange)", { try ДиапазонТекстаAPI($0, utf16: $1) } as @MainActor @Sendable (String, NSRange) throws -> ДиапазонТекстаAPI)
+    try выполнитьИзменение(&память, "Swift.String.replaceSubrange(String,Range<String.Index>,String) mutating", { let bounds = try $1.indices(in: $0); return $0.replaceSubrange(bounds, with: $2) } as @MainActor @Sendable (inout String, ДиапазонТекстаAPI, String) throws -> Void)
+    try выполнить(&память, "FUMA.Text.value(String)", { $0 } as @MainActor @Sendable (String) throws -> String)
+    try выполнить(&память, "FUMA.Text.nsRange(String,TextRange)", { try $1.nsRange(in: $0) } as @MainActor @Sendable (String, ДиапазонТекстаAPI) throws -> NSRange)
+    try выполнить(&память, "FUMA.Edit.between(String,String)", { try ПравкаAPI<String, [UInt8]>(элементыПравки($0), элементыПравки($1)) } as @MainActor @Sendable (String, String) throws -> ПравкаAPI<String, [UInt8]>)
+    try выполнить(&память, "FUMA.Edit.inverse(Edit<String>)", { try $0.обратная() } as @MainActor @Sendable (ПравкаAPI<String, [UInt8]>) throws -> ПравкаAPI<String, [UInt8]>)
+    try выполнить(&память, "FUMA.Text.fromNSRange(String,NSRange)", { try ДиапазонТекстаAPI($0, utf16: $1) } as @MainActor @Sendable (String, NSRange) throws -> ДиапазонТекстаAPI)
+    try выполнить(&память, "FUMA.Text.nsRange(String,TextRange)", { try $1.nsRange(in: $0) } as @MainActor @Sendable (String, ДиапазонТекстаAPI) throws -> NSRange)
+    try выполнитьИзменение(&память, "FUMA.Edit.apply(String,Edit<String>) mutating", { let parts = try $1.применить(элементыПравки($0)); $0 = String(decoding: parts.flatMap { $0 }, as: UTF8.self); return $0 } as @MainActor @Sendable (inout String, ПравкаAPI<String, [UInt8]>) throws -> String)
+    try выполнить(&память, "FUMA.Text.nsRange(String,TextRange)", { try $1.nsRange(in: $0) } as @MainActor @Sendable (String, ДиапазонТекстаAPI) throws -> NSRange)
+    try выполнить(&память, "FUMA.Text.nsRange(String,TextRange)", { try $1.nsRange(in: $0) } as @MainActor @Sendable (String, ДиапазонТекстаAPI) throws -> NSRange)
+    try выполнитьИзменение(&память, "FUMA.Edit.apply(String,Edit<String>) mutating", { let parts = try $1.применить(элементыПравки($0)); $0 = String(decoding: parts.flatMap { $0 }, as: UTF8.self); return $0 } as @MainActor @Sendable (inout String, ПравкаAPI<String, [UInt8]>) throws -> String)
+    try выполнить(&память, "FUMA.Text.nsRange(String,TextRange)", { try $1.nsRange(in: $0) } as @MainActor @Sendable (String, ДиапазонТекстаAPI) throws -> NSRange)
+    try выполнить(&память, "FUMA.Text.nsRange(String,TextRange)", { try $1.nsRange(in: $0) } as @MainActor @Sendable (String, ДиапазонТекстаAPI) throws -> NSRange)
+    try выполнить(&память, "FUMA.Text.utf16Count(String)", { $0.utf16.count } as @MainActor @Sendable (String) throws -> Int)
+    try выполнить(&память, "FUMA.Text.utf16Count(String)", { $0.utf16.count } as @MainActor @Sendable (String) throws -> Int)
+    try выполнить(&память, "FUMA.Text.utf16Count(String)", { $0.utf16.count } as @MainActor @Sendable (String) throws -> Int)
+    try выполнить(&память, "FUMA.Text.utf16Count(String)", { $0.utf16.count } as @MainActor @Sendable (String) throws -> Int)
+    try выполнить(&память, "FUMA.Text.utf16Count(String)", { $0.utf16.count } as @MainActor @Sendable (String) throws -> Int)
+    try выполнитьИзменение(&память, "FUMA.Edit.apply(String,Edit<String>) mutating", { let parts = try $1.применить(элементыПравки($0)); $0 = String(decoding: parts.flatMap { $0 }, as: UTF8.self); return $0 } as @MainActor @Sendable (inout String, ПравкаAPI<String, [UInt8]>) throws -> String)
+    try выполнить(&память, "FUMA.Text.utf16Count(String)", { $0.utf16.count } as @MainActor @Sendable (String) throws -> Int)
+    try выполнитьИзменение(&память, "FUMA.Edit.apply(String,Edit<String>) mutating", { let parts = try $1.применить(элементыПравки($0)); $0 = String(decoding: parts.flatMap { $0 }, as: UTF8.self); return $0 } as @MainActor @Sendable (inout String, ПравкаAPI<String, [UInt8]>) throws -> String)
+    try выполнить(&память, "FUMA.Text.utf16Count(String)", { $0.utf16.count } as @MainActor @Sendable (String) throws -> Int)
+    try выполнить(&память, "FUMA.Text.utf16Count(String)", { $0.utf16.count } as @MainActor @Sendable (String) throws -> Int)
+    try выполнить(&память, "FUMA.Text.fromUTF16(String,Int,Int)", { try ДиапазонТекстаAPI($0, utf16: NSRange(location: $1, length: $2)) } as @MainActor @Sendable (String, Int, Int) throws -> ДиапазонТекстаAPI)
+    try выполнить(&память, "FUMA.Text.upper(TextRange)", { $0.upper } as @MainActor @Sendable (ДиапазонТекстаAPI) throws -> Int)
+    try выполнить(&память, "FUMA.Text.nsRange(String,TextRange)", { try $1.nsRange(in: $0) } as @MainActor @Sendable (String, ДиапазонТекстаAPI) throws -> NSRange)
+    try выполнить(&память, "FUMA.Text.fromUTF16(String,Int,Int)", { try ДиапазонТекстаAPI($0, utf16: NSRange(location: $1, length: $2)) } as @MainActor @Sendable (String, Int, Int) throws -> ДиапазонТекстаAPI)
+    try выполнить(&память, "FUMA.Text.nsRange(String,TextRange)", { try $1.nsRange(in: $0) } as @MainActor @Sendable (String, ДиапазонТекстаAPI) throws -> NSRange)
+    try выполнить(&память, "FUMA.Text.fromUTF16(String,Int,Int)", { try ДиапазонТекстаAPI($0, utf16: NSRange(location: $1, length: $2)) } as @MainActor @Sendable (String, Int, Int) throws -> ДиапазонТекстаAPI)
+    try выполнить(&память, "FUMA.Text.fromUTF16(String,Int,Int)", { try ДиапазонТекстаAPI($0, utf16: NSRange(location: $1, length: $2)) } as @MainActor @Sendable (String, Int, Int) throws -> ДиапазонТекстаAPI)
+    try выполнить(&память, "FUMA.Text.fromUTF16(String,Int,Int)", { try ДиапазонТекстаAPI($0, utf16: NSRange(location: $1, length: $2)) } as @MainActor @Sendable (String, Int, Int) throws -> ДиапазонТекстаAPI)
+    try выполнить(&память, "FUMA.Text.fromUTF16(String,Int,Int)", { try ДиапазонТекстаAPI($0, utf16: NSRange(location: $1, length: $2)) } as @MainActor @Sendable (String, Int, Int) throws -> ДиапазонТекстаAPI)
+    try выполнить(&память, "FUMA.Text.utf16Location(NSRange)", { $0.location } as @MainActor @Sendable (NSRange) throws -> Int)
+    try выполнить(&память, "FUMA.Text.utf16Length(NSRange)", { $0.length } as @MainActor @Sendable (NSRange) throws -> Int)
+    try выполнить(&память, "FUMA.Text.utf16Location(NSRange)", { $0.location } as @MainActor @Sendable (NSRange) throws -> Int)
+    try выполнить(&память, "FUMA.Text.utf16Length(NSRange)", { $0.length } as @MainActor @Sendable (NSRange) throws -> Int)
+    try выполнить(&память, "FUMA.Text.fromUTF16(String,Int,Int)", { try ДиапазонТекстаAPI($0, utf16: NSRange(location: $1, length: $2)) } as @MainActor @Sendable (String, Int, Int) throws -> ДиапазонТекстаAPI)
+    try выполнить(&память, "FUMA.Text.nsRange(String,TextRange)", { try $1.nsRange(in: $0) } as @MainActor @Sendable (String, ДиапазонТекстаAPI) throws -> NSRange)
+    try выполнить(&память, "FUMA.Text.nsRange(String,TextRange)", { try $1.nsRange(in: $0) } as @MainActor @Sendable (String, ДиапазонТекстаAPI) throws -> NSRange)
+    try выполнить(&память, "FUMA.Text.utf16Location(NSRange)", { $0.location } as @MainActor @Sendable (NSRange) throws -> Int)
+}
+@MainActor func часть96(_ память: inout ПамятьAPI) throws {
+    try выполнить(&память, "FUMA.Text.utf16Length(NSRange)", { $0.length } as @MainActor @Sendable (NSRange) throws -> Int)
 }
 do {
     var память = ПамятьAPI()
     try часть0(&память)
+    try часть48(&память)
+    try часть96(&память)
     guard getchar() == EOF else { throw Отказ.поток }
 } catch {
     exit(2)

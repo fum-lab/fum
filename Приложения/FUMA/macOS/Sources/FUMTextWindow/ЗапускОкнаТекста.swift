@@ -17,6 +17,32 @@ enum ЗапускОкнаТекста {
 
     @MainActor static func main() async {
         let аргументы = Array(CommandLine.arguments.dropFirst())
+        if let режим = аргументы.first, ["--пример-журнала", "--экспорт-журнала", "--продолжить-журнал"].contains(режим) {
+            do {
+                let вход = Array(аргументы.dropFirst())
+                if режим == "--экспорт-журнала" {
+                    try FileHandle.standardOutput.write(contentsOf: ПримерЖурнала.экспорт(вход))
+                    return
+                }
+                if режим == "--продолжить-журнал" {
+                    guard вход.count == 4 else { throw ОшибкаВходаЖурнала() }
+                    var граф = Data()
+                    while let блок = try FileHandle.standardInput.read(upToCount: 65537 - граф.count), !блок.isEmpty {
+                        граф.append(блок)
+                        guard граф.count <= 65536 else { throw CocoaError(.fileReadTooLarge) }
+                    }
+                    print(try ПримерЖурнала.продолжить(граф, вход))
+                    return
+                }
+                let результат = try ПримерЖурнала.встроенный(вход)
+                print(String(decoding: try JSONEncoder().encode(результат), as: UTF8.self))
+            } catch {
+                let код = (error as? ОтказЖурнала)?.rawValue ?? (error is ОшибкаВходаЖурнала ? "journal-input" : "journal-error")
+                FileHandle.standardError.write(Data("FUMA journal example failed [\(код)]\n".utf8))
+                exit(2)
+            }
+            return
+        }
         if let команда = аргументы.first, команда == "--разобрать-url" || команда == "--разобрать-url-байты" {
             do {
                 let читаетПоток = команда == "--разобрать-url-байты"
@@ -726,9 +752,72 @@ enum ЗапускОкнаТекста {
         return json
     }
 
+    private struct СвереннаяВерсия: Encodable {
+        let версия, текущая, начало, конец: Int
+        let адрес: String
+    }
+
+    private enum ОтказСверки: Error { case несовпадениеТекста }
+
+    private static func сверитьТекст(_ текст: String, ввод: FileHandle) throws {
+        var байты = текст.utf8.makeIterator()
+        while let блок = try ввод.read(upToCount: 65536), !блок.isEmpty {
+            for байт in блок {
+                guard байты.next() == байт else { throw ОтказСверки.несовпадениеТекста }
+            }
+        }
+        guard байты.next() == nil else { throw ОтказСверки.несовпадениеТекста }
+    }
+
     private static func прочитать(_ аргументы: [String]) throws {
-        let (_, история) = try открытьИсторию(аргументы)
+        struct АдресВерсии: Codable {
+            let версия: Int
+            let адрес: String
+        }
+        if аргументы.last == "--проверить-адрес-версии" {
+            let предел = 1024
+            var данные = Data()
+            while let блок = try FileHandle.standardInput.read(upToCount: предел + 1 - данные.count), !блок.isEmpty {
+                данные.append(блок)
+                guard данные.count <= предел else { throw ОтказИстории.неверныйВход }
+            }
+            guard let запись = try? JSONDecoder().decode(АдресВерсии.self, from: данные),
+                  try данные == данныеОтвета(запись) else { throw ОтказИстории.неверныйВход }
+            let (_, история) = try открытьИсторию(Array(аргументы.dropLast()))
+            guard !история.неполныйХвост, let версия = try история.версия(по: запись.адрес),
+                  версия.номер == запись.версия else { throw ОтказИстории.неверныйВход }
+            try вывести(["версия": версия.номер, "текущая": история.текущая])
+            return
+        }
+        if аргументы.last == "--адрес-версии" {
+            let (_, история) = try открытьИсторию(Array(аргументы.dropLast()))
+            guard !история.неполныйХвост, let ссылка = история.ссылкаНаВерсию
+            else { throw ОтказИстории.неверныйВход }
+            let версия = try история.прочитатьВерсию(ссылка)
+            try вывести(АдресВерсии(версия: версия.номер, адрес: ссылка.адрес))
+            return
+        }
+        let сверять = аргументы.last == "--сверить-текст-stdin"
+        if сверять, (4...5).contains(аргументы.count), аргументы.dropLast(2).last == "--версия" {
+            let строка = аргументы[аргументы.count - 2]
+            let (_, история) = try открытьИсторию(Array(аргументы.dropLast(3)))
+            let версия: ХранилищеВерсийFUMA<СнимокТекстовогоРедактораFUMA>.Версия
+            if let номер = Int(строка), номер > 0, String(номер) == строка {
+                версия = try история.прочитатьВерсию(номер: номер)
+            } else if let найденная = try история.версия(по: строка) {
+                версия = найденная
+            } else {
+                throw ОтказИстории.неверныйВход
+            }
+            guard let ссылка = история.ссылкаНаВерсию(версия.номер) else { throw ОтказИстории.неверныйВход }
+            try сверитьТекст(версия.снимок.текст, ввод: .standardInput)
+            try вывести(СвереннаяВерсия(версия: версия.номер, текущая: история.текущая,
+                начало: версия.снимок.начало, конец: версия.снимок.конец, адрес: ссылка.адрес))
+            return
+        }
+        let (_, история) = try открытьИсторию(сверять ? Array(аргументы.dropLast()) : аргументы)
         let снимок = история.снимок
+        if сверять { try сверитьТекст(снимок.текст, ввод: .standardInput) }
         let след = try история.следКлавишиТекущейВерсии()
         let состояние = СостояниеИстории(версия: история.текущая, начало: снимок.начало, конец: снимок.конец,
             графем: try история.числоГрафемСнимка(), естьОтмена: история.отменаДоступна, естьПовтор: история.повторДоступен,
@@ -736,9 +825,13 @@ enum ЗапускОкнаТекста {
         try вывести(состояние)
     }
 
-    private static func вывести(_ значение: some Encodable) throws {
+    private static func данныеОтвета(_ значение: some Encodable) throws -> Data {
         let кодировщик = JSONEncoder()
         кодировщик.outputFormatting = [.prettyPrinted, .sortedKeys]
-        try FileHandle.standardOutput.write(contentsOf: кодировщик.encode(значение) + Data([10]))
+        return try кодировщик.encode(значение) + Data([10])
+    }
+
+    private static func вывести(_ значение: some Encodable) throws {
+        try FileHandle.standardOutput.write(contentsOf: данныеОтвета(значение))
     }
 }
