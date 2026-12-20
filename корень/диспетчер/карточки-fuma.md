@@ -42,6 +42,7 @@
 | sokhranyatj-vozmozhnostj-povtornogo-perezapuska-samoispravleniya-fuma | Сохранять возможность повторного перезапуска самоисправления FUMA | [sokhranyatj-vozmozhnostj-povtornogo-perezapuska-samoispravleniya-fuma](../../корень/диспетчер/sokhranyatj-vozmozhnostj-povtornogo-perezapuska-samoispravleniya-fuma.json) |
 | vosstanavlivatj-samoispravleniye-fuma-posle-preryivaniya-processa | Восстанавливать самоисправление FUMA после прерывания процесса | [vosstanavlivatj-samoispravleniye-fuma-posle-preryivaniya-processa](../../корень/диспетчер/vosstanavlivatj-samoispravleniye-fuma-posle-preryivaniya-processa.json) |
 | otklonyatj-lozhnyij-uspekh-proverok-ustanovki-redaktora-fuma | Отклонять ложный успех проверок установки редактора FUMA | [otklonyatj-lozhnyij-uspekh-proverok-ustanovki-redaktora-fuma](../../корень/диспетчер/otklonyatj-lozhnyij-uspekh-proverok-ustanovki-redaktora-fuma.json) |
+| proveritj-perezapusk-i-ustanovku-fuma-na-standartnom-mac-github | Проверить перезапуск и установку FUMA на стандартном Mac GitHub | [proveritj-perezapusk-i-ustanovku-fuma-na-standartnom-mac-github](../../корень/диспетчер/proveritj-perezapusk-i-ustanovku-fuma-na-standartnom-mac-github.json) |
 | rasprostranitj-fuma-po-vsemu-miru | распространить FUMA по всему миру | [rasprostranitj-fuma-po-vsemu-miru](../../корень/диспетчер/rasprostranitj-fuma-po-vsemu-miru.json) |
 | zasjhititj-celj-fuma-ot-rannego-zakryitiya | защитить цель FUMA от раннего закрытия | [zasjhititj-celj-fuma-ot-rannego-zakryitiya](../../корень/диспетчер/zasjhititj-celj-fuma-ot-rannego-zakryitiya.json) |
 | proveritj-ustanovku-fuma-v-chistoj-srede | проверить установку FUMA в чистой среде | [proveritj-ustanovku-fuma-v-chistoj-srede](../../корень/диспетчер/proveritj-ustanovku-fuma-v-chistoj-srede.json) |
@@ -64,6 +65,6 @@
 У двух прежних карточек сохранены исходные номера и пути. См. [сверку охвата](sveritj-ohvat-fuma.json) и [сверку идентификаторов](sveritj-id-vyzovov-api.json).
 
 <!-- FUM-MD-RECENCY:BEGIN -->
-<!-- last-content-edit: 2026-12-20 17:12:58 MSK -->
-<!-- content-sha256: sha256:5a59a566ad06cb98dddfbb0768a0de8651aee9357e3428961e10da70fdacbac0 -->
+<!-- last-content-edit: 2026-12-20 17:16:56 MSK -->
+<!-- content-sha256: sha256:01fbef7ef48d8478ae3df33182a15b34bce20b1744776e2af7305a305227b05f -->
 <!-- FUM-MD-RECENCY:END -->
