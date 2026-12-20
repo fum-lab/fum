@@ -451,18 +451,18 @@ if [[ -n $scratch ]]; then
             '{"программа":."шаги"[0]."аргументы"."граф"."результат","пробы":[[1,$a],[4095,$b]]}' "$1"
     }
     selector="$scratch/основание/выбор-журнала.fuma"
-    jq -s '.[0] + {"определения":(.[1:]|map({
+    jq -s '.[0] + {"определения":(.[1]."определения" + (.[2:]|map({
         "идентификатор":."идентификатор","версия":."версия",
-        "вход":"объект","выход":"массив","граф":."шаги"[0]."аргументы"."граф"}))}' \
-        "$here/выбрать-исправление-журнала.fuma" "$planner" "$repair_address" "$here/исправить-хвост-журнала.fuma" > "$selector"
+        "вход":"объект","выход":"массив","граф":."шаги"[0]."аргументы"."граф"})))}' \
+        "$here/выбрать-исправление-журнала.fuma" "$develop" "$planner" "$repair_address" "$here/исправить-хвост-журнала.fuma" > "$selector"
     compile_graph "$selector"
     diagnosis_input() {
-        local observed control zero
-        observed=$(observe "$1") || return 1
-        control=$(step "$1" <<< '{"состояние":0,"ввод":false,"результат":false,"адрес":19}') || return 1
-        zero=$(step "$1" <<< '{"состояние":0,"ввод":false,"результат":false,"адрес":0}') || return 1
-        repair_request "$1" | jq --argjson zero "$zero" -c --argjson sample "$example_input" --argjson observed "$observed" \
-            --argjson control "$control" '. + {"хвостПриНуле":$zero,"вход":$sample,"наблюдение":$observed,"ожидание":-2,"свободныйХвост":$control}'
+        local outcomes expectations signature target
+        check_version "$1" || return 1
+        jq -c --argjson answers "$signature" --argjson sample "$example_input" \
+            '{"программа":."шаги"[0]."аргументы"."граф"."результат","ответы":$answers,
+              "пробы":[[1,$answers[14]],[4095,$answers[15]]],"хвостПриНуле":$answers[20],
+              "вход":$sample,"наблюдение":$answers[10],"ожидание":-2,"свободныйХвост":$answers[2]}' "$1"
     }
     diagnose() {
         diagnosis_input "$1" | step "$selector"
@@ -677,6 +677,19 @@ if [[ -n $scratch ]]; then
     [[ $stable == '[]' ]] || exit 1
     [[ $(diagnose "$fixed") == '["готово"]' ]] || exit 1
     [[ $(diagnose "$restored_base") == '["готово"]' ]] || exit 1
+    # Пять проб не различают ошибку на границе страницы.
+    boundary="$scratch/исходники/ошибка-4096.json"
+    changed=$(jq -c "$expression" "$restored_base")
+    assemble_candidate "$restored_base" '["если",["равно",["переменная","адрес"],4096],-2,'"$changed"']' > "$boundary"
+    compile_graph "$boundary"
+    [[ $(address_result "$boundary" 4096) == -2 ]] || exit 1
+    [[ $(diagnose "$boundary") == '[]' ]] || { echo 'Ложная готовность при адресе 4096' >&2; exit 1; }
+    complete=$(diagnosis_input "$restored_base")
+    for change in 'del(."ответы")' '."ответы"|= .[:21]' '."ответы"+=[0]' '."ответы"[16]=-2'; do
+        denied=$(jq -c "$change" <<< "$complete" | step "$selector")
+        [[ $denied == '[]' ]] || exit 1
+    done
+    echo 'FUMA: готовность требует всех ответов журнала'
     echo 'FUMA: после перезапуска исправлена подстановка постоянного адреса'
     # При отсутствии ввода ошибочно отклоняем свободный хвост из-за нулевого адреса.
     hidden="$scratch/исходники/лишняя-зависимость.json"
