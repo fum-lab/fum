@@ -148,6 +148,44 @@
     str x11, [x10, #8]
     b .LextensionNext
 .LextensionOutput:
+    ldr w12, .Lsector + 88
+    cbz w12, .LextensionWriteOutput
+    ldr x0, .LextensionDemandAddress
+    cbnz x0, .LextensionRetry
+    ldr w13, .Lsector + 80
+    cmp w13, #3
+    b.ne .Lfailure
+    add x13, x12, #1
+    cmp x13, x11
+    b.hs .Lfailure
+    loadPageAddress x0
+    add x0, x0, x13, lsl #12
+.LextensionRetry:
+    dsb sy
+    msr SCTLR_EL1, x20
+    isb
+.LextensionDemand:
+    ldr x9, [x0]
+    ldr x10, .LextensionDemandAddress
+    cmp x0, x10
+    b.ne .Lfailure
+    ldr x10, .LextensionRule + 16
+    cmp x0, x10
+    b.ne .Lfailure
+    // Сверяем всю страницу через восстановленное отображение.
+    ldr x10, .LextensionState + 16
+    mov x11, #512
+1:  ldr x12, [x10], #8
+    cmp x9, x12
+    b.ne .Lfailure
+    subs x11, x11, #1
+    b.eq 2f
+    ldr x9, [x0, #8]!
+    b 1b
+2:  dsb sy
+    msr SCTLR_EL1, x24
+    isb
+.LextensionWriteOutput:
     // Отдельный буфер свидетельства для побайтной сверки на хосте.
     mov x0, #88
     ldr x1, .LextensionState + 16
@@ -155,6 +193,68 @@
     bl .LpageWrite
     b .Lstop
 
+.LextensionDemandFault:
+    mrs x10, FAR_EL1
+    cmp x10, x0
+    b.ne .Lfailure
+    adr x10, .LextensionDemandAddress
+    ldr x11, [x10]
+    cbnz x11, .Lfailure
+    str x0, [x10]
+    adr x10, .LextensionRestore
+    msr ELR_EL1, x10
+    eret
+.LextensionRestore:
+    dsb sy
+    msr SCTLR_EL1, x24
+    isb
+    // Освобождаем оба кадра до чтения A и повтора проверенного префикса.
+    adr x12, .LextensionRule
+    ldp x13, x14, [x12, #8]
+    adr x15, .LpageL3
+    ubfx x13, x13, #12, #9
+    ubfx x14, x14, #12, #9
+    str xzr, [x15, x13, lsl #3]
+    str xzr, [x15, x14, lsl #3]
+    dsb ishst
+    tlbi vmalle1is
+    dsb ish
+    isb
+    mov x0, #40
+    mov x1, x19
+    mov w13, #page_bytes
+    bl .LpageReadHistoryRange
+    cbnz w0, .Lfailure
+    mov x0, x19
+    mov w1, #page_bytes
+    bl .Lcrc32Bytes
+    ldr w11, .LpageReplayCRC
+    cmp w0, w11
+    b.ne .Lfailure
+    loadPageAddress x13
+    add x14, x13, #8192
+    adr x12, .LextensionRule
+    stp x13, x14, [x12, #8]
+    adr x15, .LpageL3
+    ubfx x13, x13, #12, #9
+    orr x12, x19, #0x780
+    orr x12, x12, #3
+    str x12, [x15, x13, lsl #3]
+    dsb ishst
+    isb
+    adr x10, .LextensionState
+    mov w11, #1
+    str w11, [x10]
+    mov x11, #87
+    str x11, [x10, #8]
+    adr x10, .Lsector
+    ldr w11, [x10, #88]
+    str w11, [x10, #84]
+    b .LextensionStart
+
+    .balign 8
+.LextensionDemandAddress:
+    .quad 0
 .LextensionOccupied:
     mov w11, #1
     b .LextensionReject

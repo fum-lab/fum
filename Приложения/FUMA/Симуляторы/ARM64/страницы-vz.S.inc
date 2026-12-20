@@ -2299,6 +2299,12 @@
 #endif
     cmp x11, #7
     b.ne .Lfailure
+#ifdef FUMA_EXTEND_PAGE
+    mrs x10, ELR_EL1
+    adr x11, .LextensionDemand
+    cmp x10, x11
+    b.eq .LextensionDemandFault
+#endif
     mrs x10, FAR_EL1
     loadPageAddress x11
 #ifdef FUMA_SESSION_PAGE

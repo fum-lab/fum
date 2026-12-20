@@ -19,7 +19,7 @@ extension_check() {
     local step=$1 action=$2 count=$3 depth=$4 sector=$5 reason=0 status
     # Новый процесс VZ не получает готовый результат от предыдущего запуска.
     dd if=/dev/zero of="$disk" bs=512 count=9 seek=88 conv=notrunc 2>/dev/null
-    /usr/bin/perl -e 'print pack("V4",$ARGV[1],0,$ARGV[0],$ARGV[2])' "$action" "$count" "$depth" |
+    /usr/bin/perl -e 'print pack("V5",$ARGV[1],0,$ARGV[0],$ARGV[2],$ARGV[3])' "$action" "$count" "$depth" "${6:-0}" |
         dd of="$disk" bs=1 seek=72 conv=notrunc 2>/dev/null
     cp "$disk" "$expected"
     if [[ $step == publish-b || $step == stop-after || $step == append-* ]]; then
@@ -77,6 +77,10 @@ if ((page_chain_length > 1)); then
     extension_check "cold-$page_chain_length" 3 0 "$page_chain_length" 0
     extension_check "duplicate-$page_chain_length" 2 0 "$page_chain_length" 0
     middle=$(((page_chain_length+1)/2))
+    if ((page_chain_length>=4)); then
+        extension_reference "$middle"
+        extension_check "fault-$middle" 3 0 "$page_chain_length" 0 "$middle"
+    fi
     cp "$disk" "$temp/chain-valid"
     sector=$((95+middle))
     if ((middle==1)); then sector=87; fi
