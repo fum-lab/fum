@@ -70,6 +70,7 @@
 | pokazyivatj-rezuljtat-pervogo-ispravleniya-fuma-na-odnom-vkhode | Показывать результат первого исправления FUMA на одном входе | [pokazyivatj-rezuljtat-pervogo-ispravleniya-fuma-na-odnom-vkhode](../../корень/диспетчер/pokazyivatj-rezuljtat-pervogo-ispravleniya-fuma-na-odnom-vkhode.json) |
 | proveritj-obnovlyonnyij-pervyij-zapusk-fuma-na-mac-github | Проверить обновлённый первый запуск FUMA на Mac GitHub | [proveritj-obnovlyonnyij-pervyij-zapusk-fuma-na-mac-github](../../корень/диспетчер/proveritj-obnovlyonnyij-pervyij-zapusk-fuma-na-mac-github.json) |
 | sravnivatj-programmyi-zhurnala-fuma-na-poljzovateljskom-vkhode | Сравнивать программы журнала FUMA на пользовательском входе | [sravnivatj-programmyi-zhurnala-fuma-na-poljzovateljskom-vkhode](../../корень/диспетчер/sravnivatj-programmyi-zhurnala-fuma-na-poljzovateljskom-vkhode.json) |
+| pokazyivatj-sravneniye-zhurnala-v-redaktore-fuma-bez-izmeneniya-teksta | Показывать сравнение журнала в редакторе FUMA без изменения текста | [pokazyivatj-sravneniye-zhurnala-v-redaktore-fuma-bez-izmeneniya-teksta](../../корень/диспетчер/pokazyivatj-sravneniye-zhurnala-v-redaktore-fuma-bez-izmeneniya-teksta.json) |
 | rasprostranitj-fuma-po-vsemu-miru | распространить FUMA по всему миру | [rasprostranitj-fuma-po-vsemu-miru](../../корень/диспетчер/rasprostranitj-fuma-po-vsemu-miru.json) |
 | zasjhititj-celj-fuma-ot-rannego-zakryitiya | защитить цель FUMA от раннего закрытия | [zasjhititj-celj-fuma-ot-rannego-zakryitiya](../../корень/диспетчер/zasjhititj-celj-fuma-ot-rannego-zakryitiya.json) |
 | proveritj-ustanovku-fuma-v-chistoj-srede | проверить установку FUMA в чистой среде | [proveritj-ustanovku-fuma-v-chistoj-srede](../../корень/диспетчер/proveritj-ustanovku-fuma-v-chistoj-srede.json) |
@@ -92,6 +93,6 @@
 У двух прежних карточек сохранены исходные номера и пути. См. [сверку охвата](sveritj-ohvat-fuma.json) и [сверку идентификаторов](sveritj-id-vyzovov-api.json).
 
 <!-- FUM-MD-RECENCY:BEGIN -->
-<!-- last-content-edit: 2026-12-20 20:14:46 MSK -->
-<!-- content-sha256: sha256:b5aa1a4e6af3fb1eb97e329a9c1b907f59f13e7d6b853c73e2eaa9856e7e4337 -->
+<!-- last-content-edit: 2026-12-20 20:18:06 MSK -->
+<!-- content-sha256: sha256:81071ffc324d298025ea4a62c0ae28d7e40e3149a0efe654692861f4ce56d25b -->
 <!-- FUM-MD-RECENCY:END -->
