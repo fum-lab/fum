@@ -148,6 +148,8 @@ FUMA_RV64_OUTPUT="$out" bash fuma/packages/три-исполнителя/RISC-V/
 
 ### Run the FUMA self-repair example
 
+[Verified on a GitHub-hosted Mac](https://github.com/fum-lab/fuma/actions/runs/50652519786/job/156297067763) at `b90e4ff7ef9ba6d4ffa346c7289ae682c463c09e` on macOS 27.0.1 arm64. The run checked both launchers, regression detection, restart from a snapshot and editor installation without opening a window.
+
 From a trusted checkout on macOS with Swift 6 and jq, run this command in the repository root.
 
 ```bash
@@ -1184,6 +1186,6 @@ FUMA_PROBE="$probe" bash Приложения/FUMA/Симуляторы/ARM64/п
 - Каждое производное представление связано с источником и способом получения. По этим связям можно проверить происхождение вывода.
 
 <!-- FUM-MD-RECENCY:BEGIN -->
-<!-- last-content-edit: 2026-12-20 19:46:30 MSK -->
-<!-- content-sha256: sha256:5cffcbf77ac5aa02c9b4353972fa4284401645919b4cddb3423bb7a58d6fc467 -->
+<!-- last-content-edit: 2026-12-20 20:13:51 MSK -->
+<!-- content-sha256: sha256:3da79d02b855b6637d46e7ff28484e7d44d6263567fc7a2ba69ee6e323ed3776 -->
 <!-- FUM-MD-RECENCY:END -->
