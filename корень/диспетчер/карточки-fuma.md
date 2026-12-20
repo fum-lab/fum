@@ -72,6 +72,7 @@
 | sravnivatj-programmyi-zhurnala-fuma-na-poljzovateljskom-vkhode | Сравнивать программы журнала FUMA на пользовательском входе | [sravnivatj-programmyi-zhurnala-fuma-na-poljzovateljskom-vkhode](../../корень/диспетчер/sravnivatj-programmyi-zhurnala-fuma-na-poljzovateljskom-vkhode.json) |
 | pokazyivatj-sravneniye-zhurnala-v-redaktore-fuma-bez-izmeneniya-teksta | Показывать сравнение журнала в редакторе FUMA без изменения текста | [pokazyivatj-sravneniye-zhurnala-v-redaktore-fuma-bez-izmeneniya-teksta](../../корень/диспетчер/pokazyivatj-sravneniye-zhurnala-v-redaktore-fuma-bez-izmeneniya-teksta.json) |
 | proveryatj-dejstviye-menyu-sravneniya-fuma-bez-zakhvata-fokusa | Проверять действие меню сравнения FUMA без захвата фокуса | [proveryatj-dejstviye-menyu-sravneniya-fuma-bez-zakhvata-fokusa](../../корень/диспетчер/proveryatj-dejstviye-menyu-sravneniya-fuma-bez-zakhvata-fokusa.json) |
+| pokazyivatj-sravneniye-zhurnala-fuma-na-russkom-i-anglijskom-yazyikakh | Показывать сравнение журнала FUMA на русском и английском языках | [pokazyivatj-sravneniye-zhurnala-fuma-na-russkom-i-anglijskom-yazyikakh](../../корень/диспетчер/pokazyivatj-sravneniye-zhurnala-fuma-na-russkom-i-anglijskom-yazyikakh.json) |
 | rasprostranitj-fuma-po-vsemu-miru | распространить FUMA по всему миру | [rasprostranitj-fuma-po-vsemu-miru](../../корень/диспетчер/rasprostranitj-fuma-po-vsemu-miru.json) |
 | zasjhititj-celj-fuma-ot-rannego-zakryitiya | защитить цель FUMA от раннего закрытия | [zasjhititj-celj-fuma-ot-rannego-zakryitiya](../../корень/диспетчер/zasjhititj-celj-fuma-ot-rannego-zakryitiya.json) |
 | proveritj-ustanovku-fuma-v-chistoj-srede | проверить установку FUMA в чистой среде | [proveritj-ustanovku-fuma-v-chistoj-srede](../../корень/диспетчер/proveritj-ustanovku-fuma-v-chistoj-srede.json) |
@@ -94,6 +95,6 @@
 У двух прежних карточек сохранены исходные номера и пути. См. [сверку охвата](sveritj-ohvat-fuma.json) и [сверку идентификаторов](sveritj-id-vyzovov-api.json).
 
 <!-- FUM-MD-RECENCY:BEGIN -->
-<!-- last-content-edit: 2026-12-20 20:21:06 MSK -->
-<!-- content-sha256: sha256:f7e0bacb2688cd20f457ad43b32fb99bb7d7b92876402c0487614e4bb42d4e7f -->
+<!-- last-content-edit: 2026-12-20 20:23:26 MSK -->
+<!-- content-sha256: sha256:31ed6edd52b8063999a227349e0165fed9c51d1a59e1fdc2e6550deb1431481d -->
 <!-- FUM-MD-RECENCY:END -->

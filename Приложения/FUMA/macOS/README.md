@@ -6,6 +6,10 @@
 
 ## Просмотр сравнения журнала
 
+Пункт просмотра, заголовок выбора файла, отчёт и предупреждение используют первый русский или английский язык из списка предпочитаемых языков macOS. Если оба отсутствуют, просмотр использует английский. Название родительского меню «Вид» остаётся русским.
+
+In a regular editor window, choose **Вид → Open Journal Comparison…** and select `пример.json` next to the checked program. In the file picker, press Shift-Command-G to enter its full path. The viewer displays the saved input and both answers. Only the built-in example includes an expected answer. Opening a report does not run code or insert text into the editor.
+
 В обычном окне редактора откройте **Вид → Открыть сравнение журнала…** и выберите `пример.json`. Чтобы получить такой файл, выполните из корня доверенной копии репозитория
 
 ```bash
@@ -1432,6 +1436,6 @@ bash Приложения/FUMA/Симуляторы/ARM64/проверить-в�
 
 
 <!-- FUM-MD-RECENCY:BEGIN -->
-<!-- last-content-edit: 2026-12-20 20:22:17 MSK -->
-<!-- content-sha256: sha256:7c5f4977d81bc0489d7409f2e4da2712a9fcfd30a4bbb1d3c6fadb56f4037c7e -->
+<!-- last-content-edit: 2026-12-20 20:24:33 MSK -->
+<!-- content-sha256: sha256:0077f2c5eca2e9c519f64b020b7c7e2a86c308f82d95c06927d4e086829de9cf -->
 <!-- FUM-MD-RECENCY:END -->

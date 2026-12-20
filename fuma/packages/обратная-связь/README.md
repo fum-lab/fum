@@ -160,6 +160,8 @@ Look for `State -3, address 19. Before repair -3, after -2, expected -2.` The in
 
 The example chooses where to write a journal entry. FUMA adds a missing guard for states below −2. The interpreter and the Swift version must agree on the test inputs. A successful run prints the absolute path of the checked JSON program to stdout. Build messages and the run directory go to stderr. Each run creates a separate directory under `.build` with `mktemp`. The launcher uses `sha256sum` or, if unavailable, `shasum`. The command leaves the input unchanged.
 
+In the macOS editor, use [Вид → Open Journal Comparison…](../../../Приложения/FUMA/macOS/README.md#просмотр-сравнения-журнала) to view `пример.json`. If Russian comes before English in your preferred languages, choose **Открыть сравнение журнала…** instead.
+
 Try your own input with `--compare STATE ADDRESS INPUT READY`. Use decimal integers from −9007199254740991 to 9007199254740991 for state and address, without leading zeros. The two flags indicate incoming data and a ready result. Use `true` or `false` for each.
 
 ```bash
@@ -1208,6 +1210,6 @@ FUMA_PROBE="$probe" bash Приложения/FUMA/Симуляторы/ARM64/п
 - Каждое производное представление связано с источником и способом получения. По этим связям можно проверить происхождение вывода.
 
 <!-- FUM-MD-RECENCY:BEGIN -->
-<!-- last-content-edit: 2026-12-20 20:19:54 MSK -->
-<!-- content-sha256: sha256:9bfd52a7f9f8086e20499717aa2fb557fb03038799acd45164ff3f5812d43463 -->
+<!-- last-content-edit: 2026-12-20 20:24:33 MSK -->
+<!-- content-sha256: sha256:0cf868a2516152cdd20261334e623493643da555d5bc161ac2e3e93f8cbdade4 -->
 <!-- FUM-MD-RECENCY:END -->

@@ -1,5 +1,25 @@
 import Foundation
 
+enum ЯзыкСравнения {
+    case русский, английский
+
+    init(_ предпочтения: [String]) {
+        for язык in предпочтения {
+            switch Locale.Language(identifier: язык).languageCode?.identifier {
+            case "ru": self = .русский; return
+            case "en": self = .английский; return
+            default: continue
+            }
+        }
+        self = .английский
+    }
+
+    var заголовокВыбора: String {
+        self == .русский ? "Выберите пример.json из каталога проверки FUMA" :
+            "Choose пример.json from your FUMA run directory"
+    }
+}
+
 struct СравнениеЖурнала: Decodable {
     struct Вход: Decodable {
         let состояние: Int64
@@ -30,7 +50,20 @@ struct СравнениеЖурнала: Decodable {
         return try JSONDecoder().decode(Self.self, from: данные)
     }
 
-    var текст: String {
+    var текст: String { текст(на: .русский) }
+
+    func текст(на язык: ЯзыкСравнения) -> String {
+        if язык == .английский {
+            var строки = [
+                "State: \(вход.состояние)    Address: \(вход.адрес)",
+                "Input: \(вход.ввод ? "yes" : "no")    Result ready: \(вход.результат ? "yes" : "no")",
+                "",
+                "Before repair: \(до)",
+                "After repair: \(после)"
+            ]
+            if let ожидание { строки.append("Expected: \(ожидание)") }
+            return строки.joined(separator: "\n")
+        }
         var строки = [
             "Состояние: \(вход.состояние)    Адрес: \(вход.адрес)",
             "Ввод: \(вход.ввод ? "да" : "нет")    Результат готов: \(вход.результат ? "да" : "нет")",
