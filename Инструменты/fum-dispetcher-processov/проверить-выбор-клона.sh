@@ -26,13 +26,26 @@ for args in "--route BAD_SHA" "BAD_SHA --route" "BAD_SHA"; do
   test ! -s result
   grep -q "FUM SOURCE MISMATCH" diagnostics
 done
+git -C "$PWD" branch -m transition
+git -C "$PWD" branch -m fum-lab/fum
+route source
 git -C "$PWD" remote set-url origin git@github.com:example/FUM.git
 route executor
+git -C "$PWD" branch -m transition
+git -C "$PWD" branch -m fum-lab/fum/master
+route executor
 git -C "$PWD" branch -m example/fum/master
+code=0
+bash "$script" --check-fork >result 2>diagnostics || code=$?
+test "$code" = 4
+grep -Fxq "FUM FORK INCOMPLETE: expected example/fum" diagnostics
+route executor
+git -C "$PWD" branch -m transition
+git -C "$PWD" branch -m example/fum
 # Сверяем настоящий upstream с изолированным ответом сервера.
-git -C "$PWD" update-ref refs/remotes/origin/example/fum/master HEAD
+git -C "$PWD" update-ref refs/remotes/origin/example/fum HEAD
 export sample_oid=$(git -C "$PWD" rev-parse HEAD)
-export sample_branch=example/fum/master
+export sample_branch=example/fum
 git() {
   if [[ $3 == ls-remote ]]; then
     printf 'ref: refs/heads/%s\tHEAD\n%s\tHEAD\n' "$sample_branch" "$sample_oid"
@@ -47,7 +60,7 @@ check_fork() {
   test "$code" = "$1"
 }
 check_fork 4
-git -C "$PWD" branch -u origin/example/fum/master >/dev/null
+git -C "$PWD" branch -u origin/example/fum >/dev/null
 sample_branch=fum-lab/fum/master check_fork 4
 sample_oid=0000000000000000000000000000000000000000 check_fork 4
 check_fork 0

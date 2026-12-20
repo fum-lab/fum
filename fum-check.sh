@@ -21,9 +21,9 @@ repo=${repo%/}
 repo=${repo%.git}
 [[ $repo =~ ^[a-z0-9-]+/[a-z0-9_.-]+$ ]] || unknown_route
 name=$(printf '%s' "$branch" | LC_ALL=C tr '[:upper:]' '[:lower:]')
-if [[ $repo == fum-lab/fum && $branch == fum-lab/fum/master ]]; then
+if [[ $repo == fum-lab/fum && ($branch == fum-lab/fum || $branch == fum-lab/fum/master) ]]; then
   route=source
-elif [[ $repo != fum-lab/fum && ($branch == fum-lab/fum/master || $name == "$repo/master" || $branch == main || $branch == master) ]]; then
+elif [[ $repo != fum-lab/fum && ($branch == fum-lab/fum || $branch == fum-lab/fum/master || $name == "$repo" || $name == "$repo/master" || $branch == main || $branch == master) ]]; then
   route=executor
 else
   unknown_route
@@ -35,7 +35,7 @@ if (( $# == 1 )) && [[ $1 == --check-fork ]]; then
     echo "FUM FORK INCOMPLETE: $1" >&2
     exit 4
   }
-  [[ $route == executor && $branch == "$repo/master" ]] || incomplete "expected $repo/master"
+  [[ $route == executor && $branch == "$repo" ]] || incomplete "expected $repo"
   upstream=$(git -C "$root" rev-parse --symbolic-full-name '@{upstream}' 2>/dev/null) || incomplete "missing upstream"
   [[ $upstream == "refs/remotes/origin/$branch" ]] || incomplete "expected origin/$branch"
   [[ $(git -C "$root" rev-parse --verify "$upstream") == "$oid" ]] || incomplete "tracking commit differs"
