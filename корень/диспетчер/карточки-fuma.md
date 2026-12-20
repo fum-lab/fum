@@ -31,6 +31,7 @@
 | proveryatj-zapusk-samoispravleniya-na-standartnom-mac-github | Проверять запуск самоисправления на стандартном Mac GitHub | [proveryatj-zapusk-samoispravleniya-na-standartnom-mac-github](../../корень/диспетчер/proveryatj-zapusk-samoispravleniya-na-standartnom-mac-github.json) |
 | datj-angloyazyichnyij-zapusk-samoispravleniya-fuma | Дать англоязычный запуск самоисправления FUMA | [datj-angloyazyichnyij-zapusk-samoispravleniya-fuma](../../корень/диспетчер/datj-angloyazyichnyij-zapusk-samoispravleniya-fuma.json) |
 | sobiratj-grafyi-fuma-s-razdeljnyimi-obyyektami-swiftpm | Собирать графы FUMA с раздельными объектами SwiftPM | [sobiratj-grafyi-fuma-s-razdeljnyimi-obyyektami-swiftpm](../../корень/диспетчер/sobiratj-grafyi-fuma-s-razdeljnyimi-obyyektami-swiftpm.json) |
+| zapuskatj-samoispravleniye-fuma-bez-uuidgen-i-shasum | Запускать самоисправление FUMA без uuidgen и shasum | [zapuskatj-samoispravleniye-fuma-bez-uuidgen-i-shasum](../../корень/диспетчер/zapuskatj-samoispravleniye-fuma-bez-uuidgen-i-shasum.json) |
 | rasprostranitj-fuma-po-vsemu-miru | распространить FUMA по всему миру | [rasprostranitj-fuma-po-vsemu-miru](../../корень/диспетчер/rasprostranitj-fuma-po-vsemu-miru.json) |
 | zasjhititj-celj-fuma-ot-rannego-zakryitiya | защитить цель FUMA от раннего закрытия | [zasjhititj-celj-fuma-ot-rannego-zakryitiya](../../корень/диспетчер/zasjhititj-celj-fuma-ot-rannego-zakryitiya.json) |
 | proveritj-ustanovku-fuma-v-chistoj-srede | проверить установку FUMA в чистой среде | [proveritj-ustanovku-fuma-v-chistoj-srede](../../корень/диспетчер/proveritj-ustanovku-fuma-v-chistoj-srede.json) |
@@ -53,6 +54,6 @@
 У двух прежних карточек сохранены исходные номера и пути. См. [сверку охвата](sveritj-ohvat-fuma.json) и [сверку идентификаторов](sveritj-id-vyzovov-api.json).
 
 <!-- FUM-MD-RECENCY:BEGIN -->
-<!-- last-content-edit: 2026-12-20 16:12:38 MSK -->
-<!-- content-sha256: sha256:d7eff3aa75accf76f5cfd1c5775a79444e636803081a9df9965a25cb735ef02f -->
+<!-- last-content-edit: 2026-12-20 16:16:31 MSK -->
+<!-- content-sha256: sha256:bc6a1cd4859b02be660dac819351e9e760a59db1cfdb1e8965df1ba9082f9f00 -->
 <!-- FUM-MD-RECENCY:END -->

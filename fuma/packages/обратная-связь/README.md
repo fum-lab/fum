@@ -154,7 +154,7 @@ From a trusted checkout on macOS with Swift 6 and jq, run this command in the re
 bash fuma/repair-journal.sh
 ```
 
-The example chooses where to write a journal entry. FUMA adds a missing guard for states below −2. The interpreter and the Swift version must agree on the test inputs. A successful run prints the absolute path of the checked JSON program to stdout. Build messages and the run directory go to stderr. Each run creates a separate directory under `.build`. The command leaves the input unchanged.
+The example chooses where to write a journal entry. FUMA adds a missing guard for states below −2. The interpreter and the Swift version must agree on the test inputs. A successful run prints the absolute path of the checked JSON program to stdout. Build messages and the run directory go to stderr. Each run creates a separate directory under `.build` with `mktemp`. The launcher uses `sha256sum` or, if unavailable, `shasum`. The command leaves the input unchanged.
 
 To compare a fresh run with a restart from its first saved improvement, use the following commands in Bash.
 
@@ -170,7 +170,7 @@ The English and Russian commands share the same implementation. JSON keys, gener
 
 ### Исправление программы журнала из файла
 
-Из корня доверенного репозитория на macOS со Swift 6 и jq запустите пример командой `bash fuma/исправить-журнал.sh`. Она собирает проверяющий модуль и запускает оба исполнителя. Стандартный вывод при успехе содержит только абсолютный путь к `итог.json`. Сообщения сборки и путь к каталогу запуска идут в стандартный поток ошибок. Каждый запуск получает отдельный каталог в `.build`.
+Из корня доверенного репозитория на macOS со Swift 6 и jq запустите пример командой `bash fuma/исправить-журнал.sh`. Она собирает проверяющий модуль и запускает оба исполнителя. Стандартный вывод при успехе содержит только абсолютный путь к `итог.json`. Сообщения сборки и путь к каталогу запуска идут в стандартный поток ошибок. Каждый запуск получает отдельный каталог в `.build` через `mktemp`. Для SHA-256 используется `sha256sum`, а при её отсутствии — `shasum -a 256`. Формат снимков общий. Для проверки с отключёнными `uuidgen` и `shasum` выполните `bash fuma/packages/обратная-связь/проверить-утилиты.sh` на машине с `sha256sum`.
 
 ```bash
 bash fuma/исправить-журнал.sh "$program"
@@ -1104,6 +1104,6 @@ FUMA_PROBE="$probe" bash Приложения/FUMA/Симуляторы/ARM64/п
 - Каждое производное представление связано с источником и способом получения. По этим связям можно проверить происхождение вывода.
 
 <!-- FUM-MD-RECENCY:BEGIN -->
-<!-- last-content-edit: 2026-12-20 16:15:11 MSK -->
-<!-- content-sha256: sha256:9ecacd83a3738df0f20ad7da5b1e182947863371df7f070d1290a316f4b7beef -->
+<!-- last-content-edit: 2026-12-20 16:18:47 MSK -->
+<!-- content-sha256: sha256:af403fb8fc12f78d5e779574d4cc9f9f4ae048fe94dd26b087ba1b51b9a74d16 -->
 <!-- FUM-MD-RECENCY:END -->

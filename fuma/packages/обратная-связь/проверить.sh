@@ -43,8 +43,19 @@ step() {
 journal_cases=('0 true true 0' '0 true false 19' '0 false false -1' '0 false true -2' \
     '-1 false false -1' '-1 true true -2' '7 false false 7' '7 true false -2' '7 true true -2' '-2 false false -2')
 expression='."шаги"[0]."аргументы"."граф"."результат"'
+digest_stream() {
+    local output hash
+    if command -v sha256sum >/dev/null; then
+        output=$(sha256sum) || return 1
+    else
+        output=$(shasum -a 256) || return 1
+    fi
+    hash=${output%% *}
+    [[ $hash =~ ^[0-9a-f]{64}$ ]] || return 1
+    printf '%s\n' "$hash"
+}
 digest_file() {
-    shasum -a 256 < "$1" | cut -d' ' -f1
+    digest_stream < "$1"
 }
 assemble_definition() {
     jq -c --argjson ast "$2" '{"собрать":true,"программа":.,"замена":$ast}' "$1" | step "$develop"
@@ -150,12 +161,14 @@ prepare_progress() {
     }
 }
 publish_first() {
-    local pending
+    local pending initial_sha improved_sha
     pending="$scratch/подготовка-улучшения"
     mkdir "$pending"
     cp "$1" "$pending/начало.json"
     cp "$2" "$pending/шаг.json"
-    jq -cn --arg a "$(digest_file "$1")" --arg b "$(digest_file "$2")" \
+    initial_sha=$(digest_file "$1")
+    improved_sha=$(digest_file "$2")
+    jq -cn --arg a "$initial_sha" --arg b "$improved_sha" \
         '{"схема":"fuma.первая-правка.1","начало":$a,"шаг":$b}' > "$pending/запись.json"
     mv "$pending" "$scratch/первое-улучшение"
 }
@@ -171,7 +184,7 @@ start_repair() {
     proposal=$(step "$builder" <<< "$before")
 }
 verify_final() {
-    local gate="$here/контроль-итога-журнала.fuma" cases row answers verdict response
+    local gate="$here/контроль-итога-журнала.fuma" cases row answers verdict response checked_sha
     local -a results
     if [[ ${1:-} != повторно ]]; then compile_graph "$gate"; fi
     cases=$(step "$gate" <<< '{}')
@@ -184,15 +197,16 @@ verify_final() {
     done < <(jq -c '.[]' <<< "$cases")
     answers=$(printf '%s\n' "${results[@]}" | jq -sc .)
     verdict=$(jq -cn --argjson a "$cases" --argjson b "$answers" '{"входы":$a,"ответы":$b}' | step "$gate")
+    checked_sha=$(digest_file "$candidate") || return 1
     if [[ ${1:-} == сверить ]]; then
-        jq -es --arg sha "$(digest_file "$candidate")" --argjson v "$verdict" '
+        jq -es --arg sha "$checked_sha" --argjson v "$verdict" '
             $v[0]=="отказ" and .==[{"схема":"fuma.отказ-журнала.1","sha256":$sha,
                 "ошибки":($v[1]|map(select(.!=null)))}]' "$2" >/dev/null || return 2
         return 0
     fi
     [[ $verdict == '["готово"]' ]] && return 0
     if jq -e '.[0]=="отказ" and (.[1]|map(select(.!=null))|length)>0' <<< "$verdict" >/dev/null; then
-        jq --arg sha "$(digest_file "$candidate")" \
+        jq --arg sha "$checked_sha" \
             '{"схема":"fuma.отказ-журнала.1","sha256":$sha,"ошибки":(.[1]|map(select(.!=null)))}' \
             <<< "$verdict" > "$scratch/отказ.json"
         echo "Итог отклонён. Примеры для повтора в $scratch/отказ.json" >&2
@@ -313,7 +327,8 @@ if [[ ${2:-} == --продолжить-правку ]]; then
         cp "$snapshot/начало.json" "$scratch/начало-снимка.json"
         cp "$snapshot/шаг.json" "$scratch/шаг-снимка.json"
         pinned=$(digest_file "$scratch/шаг-снимка.json")
-        jq -es --arg a "$(digest_file "$scratch/начало-снимка.json")" --arg b "$pinned" \
+        source_sha=$(digest_file "$scratch/начало-снимка.json")
+        jq -es --arg a "$source_sha" --arg b "$pinned" \
             '. == [{"схема":"fuma.первая-правка.1","начало":$a,"шаг":$b}]' "$snapshot/запись.json" >/dev/null || exit 2
         resume_repair "$scratch/начало-снимка.json" "$scratch/шаг-снимка.json" "$pinned"
     elif [[ $# == 6 ]]; then
@@ -573,8 +588,8 @@ if [[ ${2:-} == --git ]]; then
     root=$(cd "$here/../../.." && pwd -P)
     path=fuma/packages/обратная-связь/продолжить-журнал.json
     head_oid=$(git -C "$root" rev-parse HEAD)
-    file_hash=$(shasum -a 256 < "$root/$path" | cut -d' ' -f1)
-    blob_hash=$(git -C "$root" cat-file blob "$head_oid:$path" | shasum -a 256 | cut -d' ' -f1)
+    file_hash=$(digest_file "$root/$path")
+    blob_hash=$(git -C "$root" cat-file blob "$head_oid:$path" | digest_stream)
     receive Файл "$path $file_hash"
     receive Git "$head_oid $path $blob_hash"
     [[ $file_hash == "$blob_hash" ]] || exit 1
@@ -764,7 +779,7 @@ if [[ -n $scratch ]]; then
         check_version "$candidate"
         [[ $(digest_file "$candidate") == "$tested" ]] || exit 1
         active=$(jq -c "$expression" "$current")
-        digest=$(shasum -a 256 < "$current" | cut -d' ' -f1)
+        digest=$(digest_file "$current")
         selection=$(jq -cn --argjson inputs "$input_vector" --arg program "$digest" --arg proposal "$candidate_hash" --arg tested "$tested" --argjson clone "$clone" \
             --argjson revision "$revision" --arg digest "$digest" --arg source "$source_hash" \
             --argjson actual "$signature" --argjson target "$target" --arg rule "$rule_hash" --argjson recipe "$recipe" \
@@ -794,7 +809,7 @@ if [[ -n $scratch ]]; then
                     denied=$(jq -c "$tamper" <<< "$selection" | step "$develop")
                     [[ $denied == "\"$digest\"" ]] || exit 1
                 done
-                [[ $(shasum -a 256 < "$candidate" | cut -d' ' -f1) == "$candidate_hash" ]] || exit 1
+                [[ $(digest_file "$candidate") == "$candidate_hash" ]] || exit 1
                 current=$candidate
                 revision=1 ;;
             -1) [[ $signature == "$target" && $proposal != "$active" && $chosen == "$active" ]] ;;

@@ -55,13 +55,18 @@ for path in "$@"; do
     [[ $path == /* ]] || path="$PWD/$path"
     inputs+=("$path")
 done
-for tool in swift swiftc jq shasum uuidgen; do
+if ! command -v sha256sum >/dev/null && ! command -v shasum >/dev/null; then
+    message "Для запуска требуется sha256sum или shasum" "Install sha256sum or shasum."
+    exit 1
+fi
+for tool in swift swiftc jq mktemp; do
     command -v "$tool" >/dev/null || { message "Для запуска требуется $tool" "Required tool missing: $tool"; exit 1; }
 done
 swift build --package-path "$package" --product FUMStructuringOperatorMemoryProbe >&2
 bin=$(swift build --package-path "$package" --show-bin-path)
 mkdir -p "$root/.build"
-run="$root/.build/журнал-$(uuidgen)"
+run=$(mktemp -d "$root/.build/журнал.XXXXXXXX")
+run="$run/run"
 message "Каталог запуска $run" "Run directory: $run"
 bash "$feedback/проверить.sh" "$bin/FUMStructuringOperatorMemoryProbe" "$mode" "$run" "${inputs[@]}" >&2 || {
     code=$?
