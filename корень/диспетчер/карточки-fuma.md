@@ -46,6 +46,7 @@
 | proveryatj-zapusk-redaktora-fuma-iz-ustanovlennogo-arkhiva-bez-xcode | Проверять запуск редактора FUMA из установленного архива без Xcode | [proveryatj-zapusk-redaktora-fuma-iz-ustanovlennogo-arkhiva-bez-xcode](../../корень/диспетчер/proveryatj-zapusk-redaktora-fuma-iz-ustanovlennogo-arkhiva-bez-xcode.json) |
 | podtverditj-pervyij-zapusk-fuma-na-standartnom-mac-github | Подтвердить первый запуск FUMA на стандартном Mac GitHub | [podtverditj-pervyij-zapusk-fuma-na-standartnom-mac-github](../../корень/диспетчер/podtverditj-pervyij-zapusk-fuma-na-standartnom-mac-github.json) |
 | lokalizovatj-preduprezhdeniye-pri-pervom-zapuske-redaktora-fuma | Локализовать предупреждение при первом запуске редактора FUMA | [lokalizovatj-preduprezhdeniye-pri-pervom-zapuske-redaktora-fuma](../../корень/диспетчер/lokalizovatj-preduprezhdeniye-pri-pervom-zapuske-redaktora-fuma.json) |
+| sveritj-zapusk-fuma-po-fizicheskomu-puti-na-mac-github | Сверить запуск FUMA по физическому пути на Mac GitHub | [sveritj-zapusk-fuma-po-fizicheskomu-puti-na-mac-github](../../корень/диспетчер/sveritj-zapusk-fuma-po-fizicheskomu-puti-na-mac-github.json) |
 | rasprostranitj-fuma-po-vsemu-miru | распространить FUMA по всему миру | [rasprostranitj-fuma-po-vsemu-miru](../../корень/диспетчер/rasprostranitj-fuma-po-vsemu-miru.json) |
 | zasjhititj-celj-fuma-ot-rannego-zakryitiya | защитить цель FUMA от раннего закрытия | [zasjhititj-celj-fuma-ot-rannego-zakryitiya](../../корень/диспетчер/zasjhititj-celj-fuma-ot-rannego-zakryitiya.json) |
 | proveritj-ustanovku-fuma-v-chistoj-srede | проверить установку FUMA в чистой среде | [proveritj-ustanovku-fuma-v-chistoj-srede](../../корень/диспетчер/proveritj-ustanovku-fuma-v-chistoj-srede.json) |
@@ -68,6 +69,6 @@
 У двух прежних карточек сохранены исходные номера и пути. См. [сверку охвата](sveritj-ohvat-fuma.json) и [сверку идентификаторов](sveritj-id-vyzovov-api.json).
 
 <!-- FUM-MD-RECENCY:BEGIN -->
-<!-- last-content-edit: 2026-12-20 17:45:43 MSK -->
-<!-- content-sha256: sha256:d6a7225b8058473ff70d6f5a945433521666530bdae88185f3c575c342b30392 -->
+<!-- last-content-edit: 2026-12-20 17:51:21 MSK -->
+<!-- content-sha256: sha256:8767173752aa5687751f13dd351366437cddd5b8cba2fc82b8366292761bef5f -->
 <!-- FUM-MD-RECENCY:END -->
