@@ -11,11 +11,12 @@
 | proveritj-dopusk-sleduyusjhego-cikla | проверить допуск следующего цикла | [proveritj-dopusk-sleduyusjhego-cikla](../../корень/диспетчер/proveritj-dopusk-sleduyusjhego-cikla.json) |
 | rasprostranitj-fuma-po-vsemu-miru | распространить FUMA по всему миру | [rasprostranitj-fuma-po-vsemu-miru](../../корень/диспетчер/rasprostranitj-fuma-po-vsemu-miru.json) |
 | zasjhititj-celj-fuma-ot-rannego-zakryitiya | защитить цель FUMA от раннего закрытия | [zasjhititj-celj-fuma-ot-rannego-zakryitiya](../../корень/диспетчер/zasjhititj-celj-fuma-ot-rannego-zakryitiya.json) |
+| proveritj-ustanovku-fuma-v-chistoj-srede | проверить установку FUMA в чистой среде | [proveritj-ustanovku-fuma-v-chistoj-srede](../../корень/диспетчер/proveritj-ustanovku-fuma-v-chistoj-srede.json) |
 <!-- карточки -->
 
 У двух прежних карточек сохранены исходные номера и пути. См. [сверку охвата](sveritj-ohvat-fuma.json) и [сверку идентификаторов](sveritj-id-vyzovov-api.json).
 
 <!-- FUM-MD-RECENCY:BEGIN -->
-<!-- last-content-edit: 2026-12-20 05:10:25 MSK -->
-<!-- content-sha256: sha256:08d9825d8e789695ca79f6770565be5c2491268395d2e42b15bb82aa6ccdb8d0 -->
+<!-- last-content-edit: 2026-12-20 05:18:43 MSK -->
+<!-- content-sha256: sha256:3030d14640290b92888e84bd58393973b75bf168d54fbe6547c0f355863fc20f -->
 <!-- FUM-MD-RECENCY:END -->
