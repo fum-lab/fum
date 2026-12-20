@@ -26,6 +26,7 @@
 | proveryatj-itog-zhurnala-na-nezavisimyikh-vkhodakh-fuma | Проверять итог журнала на независимых входах FUMA | [proveryatj-itog-zhurnala-na-nezavisimyikh-vkhodakh-fuma](../../корень/диспетчер/proveryatj-itog-zhurnala-na-nezavisimyikh-vkhodakh-fuma.json) |
 | pokazyivatj-prichinu-otkloneniya-programmyi-zhurnala-na-fuma | Показывать причину отклонения программы журнала на FUMA | [pokazyivatj-prichinu-otkloneniya-programmyi-zhurnala-na-fuma](../../корень/диспетчер/pokazyivatj-prichinu-otkloneniya-programmyi-zhurnala-na-fuma.json) |
 | ispravlyatj-skryityij-zapret-adresa-po-otchyotu-fuma | Исправлять скрытый запрет адреса по отчёту FUMA | [ispravlyatj-skryityij-zapret-adresa-po-otchyotu-fuma](../../корень/диспетчер/ispravlyatj-skryityij-zapret-adresa-po-otchyotu-fuma.json) |
+| vyivoditj-kontroljnyiye-adresa-iz-programmyi-zhurnala-na-fuma | Выводить контрольные адреса из программы журнала на FUMA | [vyivoditj-kontroljnyiye-adresa-iz-programmyi-zhurnala-na-fuma](../../корень/диспетчер/vyivoditj-kontroljnyiye-adresa-iz-programmyi-zhurnala-na-fuma.json) |
 | rasprostranitj-fuma-po-vsemu-miru | распространить FUMA по всему миру | [rasprostranitj-fuma-po-vsemu-miru](../../корень/диспетчер/rasprostranitj-fuma-po-vsemu-miru.json) |
 | zasjhititj-celj-fuma-ot-rannego-zakryitiya | защитить цель FUMA от раннего закрытия | [zasjhititj-celj-fuma-ot-rannego-zakryitiya](../../корень/диспетчер/zasjhititj-celj-fuma-ot-rannego-zakryitiya.json) |
 | proveritj-ustanovku-fuma-v-chistoj-srede | проверить установку FUMA в чистой среде | [proveritj-ustanovku-fuma-v-chistoj-srede](../../корень/диспетчер/proveritj-ustanovku-fuma-v-chistoj-srede.json) |
@@ -48,6 +49,6 @@
 У двух прежних карточек сохранены исходные номера и пути. См. [сверку охвата](sveritj-ohvat-fuma.json) и [сверку идентификаторов](sveritj-id-vyzovov-api.json).
 
 <!-- FUM-MD-RECENCY:BEGIN -->
-<!-- last-content-edit: 2026-12-20 15:43:12 MSK -->
-<!-- content-sha256: sha256:e43ff3b84d0bdab798c42f23795faa58a09ba7308f6b26ca5581d02917b75900 -->
+<!-- last-content-edit: 2026-12-20 15:49:53 MSK -->
+<!-- content-sha256: sha256:f5ce59607eeb60f611c4e6ac15a7ac2c5057a0d566797fd0149eecf8b57ec596 -->
 <!-- FUM-MD-RECENCY:END -->

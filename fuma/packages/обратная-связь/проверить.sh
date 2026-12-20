@@ -201,6 +201,29 @@ verify_final() {
     fi
     return 2
 }
+verify_addresses() {
+    local graph="$here/проверить-адрес-из-условия.fuma" conditions condition probes row result expected
+    # Обходим все уровни выражения. Контроль 89 нужен и при отсутствии сравнений.
+    conditions=$(jq -ce '[
+        ["равно",["переменная","адрес"],89],
+        (."шаги"[0]."аргументы"."граф"."результат" | .. | arrays |
+          select(length==3 and .[0]=="равно" and
+            ((.[1]|type)=="number" or (.[2]|type)=="number")))
+        ] | unique' "$candidate")
+    compile_graph "$graph"
+    while IFS= read -r condition; do
+        probes=$(step "$graph" <<< "$condition")
+        jq -e 'length==0 or length==4' <<< "$probes" >/dev/null || return 2
+        while IFS= read -r row; do
+            result=$(jq -c '."вход"' <<< "$row" | step "$candidate")
+            expected=$(jq -c '."ожидание"' <<< "$row")
+            if [[ $result != "$expected" ]]; then
+                jq --argjson actual "$result" '. + {"факт":$actual}' <<< "$row" >&2
+                return 2
+            fi
+        done < <(jq -c '.[]' <<< "$probes")
+    done < <(jq -c '.[] | {"условие":.}' <<< "$conditions")
+}
 finish_repair() {
     while [[ $proposal != '["готово"]' ]]; do
         jq -e 'length==2 and (.[1]|type=="array")' <<< "$proposal" >/dev/null || return 2
@@ -217,11 +240,12 @@ finish_repair() {
         fi
     done
     verify_final
+    verify_addresses
     mv "$candidate" "$scratch/итог.json"
 }
 repair_rejection() {
     local receipt="$scratch/основание/отказ.json" graph="$here/исправить-отказ-журнала.fuma"
-    local replacement trial="$scratch/основание/повторная-правка.json" result input expected
+    local replacement trial="$scratch/основание/повторная-правка.json"
     cp "$1" "$receipt"
     [[ $proposal == '["готово"]' ]] || return 2
     verify_final сверить "$receipt"
@@ -235,16 +259,7 @@ repair_rejection() {
     after=$(diagnosis_input "$candidate")
     [[ $(step "$builder" <<< "$after") == '["готово"]' ]] || return 2
     verify_final повторно
-    # После использования первого отказа нужны новые входы вне обоих наборов.
-    while read -r input expected; do
-        result=$(step "$candidate" <<< "$input")
-        [[ $result == "$expected" ]] || return 2
-    done <<'CASES'
-{"состояние":0,"ввод":true,"результат":false,"адрес":89} 89
-{"состояние":0,"ввод":false,"результат":false,"адрес":89} -1
-{"состояние":0,"ввод":true,"результат":true,"адрес":89} 0
-{"состояние":41,"ввод":false,"результат":false,"адрес":89} 41
-CASES
+    verify_addresses
     mv "$trial" "$scratch/итог.json"
 }
 repair_file() {
@@ -1028,6 +1043,16 @@ if [[ -n $scratch ]]; then
     status=0
     bash "$0" "$probe" --исправить-отказ "$scratch/по-подмене" "$hidden_error" "$scratch/ложный-отказ.json" || status=$?
     [[ $status == 2 && ! -e "$scratch/по-подмене/итог.json" ]] || exit 1
+    # Внешний запрет 37 устраним, внутренний адрес отсутствует в статических наборах.
+    layered="$scratch/исходники/вложенный-запрет.json"
+    jq '."шаги"[0]."аргументы"."граф"."результат"[3] |=
+        ["если",["равно",733,["переменная","адрес"]],-2,.]' "$hidden_error" > "$layered"
+    jq --arg hash "$(digest_file "$layered")" '.sha256=$hash' "$report_file" > "$scratch/вложенный-отказ.json"
+    status=0
+    bash "$0" "$probe" --исправить-отказ "$scratch/вложенный" "$layered" "$scratch/вложенный-отказ.json" \
+        2>"$scratch/расхождение-адреса.json" || status=$?
+    [[ $status == 2 && ! -e "$scratch/вложенный/итог.json" ]] || exit 1
+    jq -e '."вход"."адрес"==733 and ."ожидание"==733 and ."факт" == -2' "$scratch/расхождение-адреса.json" >/dev/null
     echo 'FUMA: подтверждённый отказ исправлен, подмена ожидания отклонена'
     echo 'FUMA: программа из файла исправлена без изменения источника'
     damaged="$scratch/неполный/первое-улучшение"
