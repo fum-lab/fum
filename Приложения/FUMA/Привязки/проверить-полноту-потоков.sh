@@ -35,4 +35,10 @@ mv "$suite/Effects/проверка.jsonl.bak" "$suite/Effects/проверка.
 jq -c 'if .id=="51" then {id, "результат":"null"} else . end' "$suite/UTF16/ожидание.jsonl" > "$work/изменено"
 cp "$work/изменено" "$suite/UTF16/ожидание.jsonl"
 deny UTF16
-echo 'Swift: пять неполных или изменённых наборов отклонены'
+cp "$base/Swift/UTF16/ожидание.jsonl" "$suite/UTF16/"
+edits="$suite/Edits/проверка.jsonl"
+jq -c 'if ."операция"=="FUMA.Edit.between([Bool],[Bool])" then ."операция"="FUMA.Edit.missing([Bool],[Bool])" else . end' "$edits" > "$work/замена"
+cmp -s "$edits" "$work/замена" && exit 1
+cp "$work/замена" "$edits"
+deny 'состав ключей'
+echo 'Swift: шесть неполных или изменённых наборов отклонены'

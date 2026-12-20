@@ -32,7 +32,17 @@ while IFS= read -r name; do
         all($q[]; (."операция"|type)=="string" and ."операция"!="")' >/dev/null || fail "$name — состав вызовов или отказов"
     inputs+=("$dir/проверка.jsonl")
 done <<< "$groups"
-jq -se --slurpfile spec "$spec" '(map(."операция")|unique|length)==$spec[0]."ключей"' "${inputs[@]}" >/dev/null || fail 'число ключей'
+if command -v sha256sum >/dev/null; then
+    hash=(sha256sum)
+else
+    hash=(shasum -a 256)
+fi
+actual=$(jq -acs --slurpfile spec "$spec" '
+    map(."операция") | unique |
+    if length==$spec[0]."ключей" then . else error("число ключей") end
+' "${inputs[@]}" | "${hash[@]}") || fail 'число ключей'
+expected=$(jq -er '."sha256Ключей" | select(test("^[0-9a-f]{64}$"))' "$spec") || fail 'нет отпечатка ключей'
+[[ ${actual%% *} == "$expected" ]] || fail 'состав ключей'
 echo "Swift: проверен состав ${#inputs[@]} потоков"
 if [[ $1 == --состав ]]; then exit 0; fi
 bash "$base/проверить-сверку-эффектов.sh"
