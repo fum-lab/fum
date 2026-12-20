@@ -228,3 +228,63 @@ for bit in 2 4; do
     done
 done
 echo "FUMA: $cases проверок с обратной связью"
+
+compile_stage восстановить
+ref='[1,100,7]'
+request="[17,$ref,5]"
+first="[80,17,$ref,1,9223372036854775807]"
+second="[81,17,$ref,4,0]"
+check "[$request,[80,80,82],[$first]]" '[1,81,81]'
+check "[$request,[80,80,82],[]]" '[1,81,80]'
+check "[$request,[81,80,82],[]]" '[1,82,80]'
+check "[$request,[81,80,82],[$second]]" '[3,81,80]'
+check "[$request,[81,81,82],[$second]]" '[1,82,82]'
+check "[$request,[82,82,82],[]]" '[3,82,82]'
+check "[$request,[80,81,82],[]]" '[3,80,81]'
+check "[$request,[80,80,82],[$second]]" '[3,80,80]'
+check "[$request,[80,80,82],[$first,$second]]" '[3,80,80]'
+for bad in "80,18,$ref,1,71" "80,17,[1,100,8],1,71" "80,17,$ref,2,71" "80,17,$ref,1"; do
+    check "[$request,[80,80,82],[[$bad]]]" '[3,80,80]'
+done
+echo "FUMA: $cases проверок восстановления"
+
+# Останавливаем только созданный стендом процесс писателя.
+for phase in до после; do
+    store=$(mktemp -d "$out/прерывание.XXXXXXXX")
+    printf '%s\n' "$first" > "$store/80"
+    status=0
+    bash -eu -c '
+        printf "%s\n" "$3" > "$1/черновик"
+        if [[ $2 == после ]]; then ln "$1/черновик" "$1/81"; fi
+        kill -KILL "$$"
+    ' writer "$store" "$phase" "$second" || status=$?
+    [[ $status == 137 && -f $store/черновик ]] || exit 1
+    cursor=80
+    for i in 80 81; do
+        cell='[]'
+        if [[ -e $store/$i ]]; then
+            [[ -f $store/$i && ! -L $store/$i ]] || exit 1
+            cell="[$(cat "$store/$i")]"
+        fi
+        answer=$(step "[$request,[$i,$cursor,82],$cell]" "$modules/FUMStructuringOperatorMemoryProbe" "$out/граф")
+        IFS=, read -r code next tail <<< "$answer"
+        [[ $code == '[1' && $next == "$((i+1))" ]] || exit 1
+        cursor=${tail%?}
+    done
+    event="[0,$ref,4,0]"
+    if [[ $phase == до ]]; then
+        [[ $cursor == 81 ]] || exit 1
+        answer=$(graph=$append_graph step "[$request,[80,$cursor,82],81,[],$event]" "$modules/FUMStructuringOperatorMemoryProbe" "$append_out/граф")
+        [[ $answer == "[1,82,$second]" ]] || exit 1
+        printf '%s\n' "$second" > "$store/повтор"
+        ln "$store/повтор" "$store/81"
+    else
+        [[ $cursor == 82 ]] || exit 1
+        answer=$(graph=$append_graph step "[$request,[80,$cursor,82],81,$(cat "$store/81"),$event]" "$modules/FUMStructuringOperatorMemoryProbe" "$append_out/граф")
+        [[ $answer == '[4,82,[]]' ]] || exit 1
+    fi
+    cmp "$store/80" <(printf '%s\n' "$first")
+    cmp "$store/81" <(printf '%s\n' "$second")
+    cases=$((cases+1))
+done
+echo "FUMA: $cases проверок с прерыванием писателя"
