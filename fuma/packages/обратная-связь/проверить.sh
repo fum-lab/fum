@@ -329,8 +329,14 @@ inherited='[]'
 show_example=0
 journal_example() {
     local row='{"состояние":-3,"ввод":false,"результат":false,"адрес":19}' original repaired
+    if [[ $show_example == 2 ]]; then row=$comparison_input; fi
     original=$(step "$source" <<< "$row")
     repaired=$(step "$candidate" <<< "$row")
+    if [[ $show_example == 2 ]]; then
+        jq -ne --argjson row "$row" --argjson a "$original" --argjson b "$repaired" \
+            '{"вход":$row,"до":$a,"после":$b}' > "$scratch/пример.json"
+        return
+    fi
     jq -ne --argjson row "$row" --argjson a "$original" --argjson b "$repaired" \
         '{"вход":$row,"до":$a,"после":$b,"ожидание":-2} |
          select(."до"!=."ожидание" and ."после"==."ожидание")' > "$scratch/пример.json"
@@ -349,7 +355,7 @@ finish_repair() {
     done
     verify_final
     verify_addresses
-    if [[ $show_example == 1 ]]; then journal_example; fi
+    if [[ $show_example != 0 ]]; then journal_example; fi
     publish_checked
 }
 repair_rejection() {
@@ -449,6 +455,10 @@ fi
 if [[ ${2:-} == --исправить-журнал ]]; then
     if [[ $# == 5 && $5 == --пример && $4 == "$here/продолжить-журнал.json" ]]; then
         show_example=1
+        set -- "$1" "$2" "$3" "$4"
+    elif [[ $# == 6 && $5 == --сравнить && $4 == "$here/продолжить-журнал.json" ]]; then
+        show_example=2
+        comparison_input=$6
         set -- "$1" "$2" "$3" "$4"
     fi
     [[ $# == 4 && -f $4 && -n $scratch ]] || exit 2

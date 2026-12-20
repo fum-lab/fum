@@ -16,6 +16,7 @@ usage() {
     if [[ $language == en ]]; then
         cat <<'HELP'
 bash fuma/repair-journal.sh [program.json]
+bash fuma/repair-journal.sh --compare STATE ADDRESS INPUT READY
 bash fuma/repair-journal.sh --resume RUN_DIRECTORY
 bash fuma/repair-journal.sh --retry PROGRAM REJECTION_REPORT
 bash fuma/repair-journal.sh --cycle PROGRAM MAX_REPAIRS
@@ -30,6 +31,7 @@ HELP
     fi
     cat <<'HELP'
 bash fuma/исправить-журнал.sh [программа.json]
+bash fuma/исправить-журнал.sh --сравнить состояние адрес ввод готовность
 bash fuma/исправить-журнал.sh --продолжить каталог-запуска
 bash fuma/исправить-журнал.sh --отказ программа.json отказ.json
 bash fuma/исправить-журнал.sh --цикл программа.json предел
@@ -45,6 +47,21 @@ limit=0
 mode=--исправить-журнал
 case ${1:-} in
     --help|-h) usage; exit 0 ;;
+    --сравнить|--compare)
+        [[ $# == 5 ]] || { usage >&2; exit 2; }
+        for number in "$2" "$3"; do
+            if ! [[ $number =~ ^(0|-?[1-9][0-9]{0,15})$ && $number -ge -9007199254740991 && $number -le 9007199254740991 ]]; then
+                message "Нужны целые числа от -9007199254740991 до 9007199254740991" "Use integers from -9007199254740991 to 9007199254740991"
+                exit 2
+            fi
+        done
+        [[ ( $4 == true || $4 == false ) && ( $5 == true || $5 == false ) ]] || {
+            message "Для ввода и готовности укажите true или false" "INPUT and READY must be true or false"
+            exit 2
+        }
+        example=2
+        row="{\"состояние\":$2,\"адрес\":$3,\"ввод\":$4,\"результат\":$5}"
+        set -- "$feedback/продолжить-журнал.json" ;;
     --продолжить|--resume)
         [[ $# == 2 && -d $2 ]] || { usage >&2; exit 2; }
         mode=--продолжить-правку
@@ -83,6 +100,7 @@ for path in "$@"; do
     inputs+=("$path")
 done
 if [[ $example == 1 ]]; then inputs+=(--пример); fi
+if [[ $example == 2 ]]; then inputs+=(--сравнить "$row"); fi
 if ! command -v sha256sum >/dev/null && ! command -v shasum >/dev/null; then
     message "Для запуска требуется sha256sum или shasum" "Install sha256sum or shasum."
     exit 1
@@ -127,6 +145,13 @@ if [[ $example == 1 ]]; then
         jq -r '[."вход"."состояние",."вход"."адрес",."до",."после",."ожидание"] | @tsv' "$run/пример.json")
     message "Состояние $state, адрес $address. До исправления $original, после $repaired, ожидание $expected." \
         "State $state, address $address. Before repair $original, after $repaired, expected $expected."
+elif [[ $example == 2 ]]; then
+    read -r state address original repaired < <(
+        jq -r '[."вход"."состояние",."вход"."адрес",."до",."после"] | @tsv' "$run/пример.json")
+    message "Состояние $state, адрес $address. До исправления $original, после $repaired." \
+        "State $state, address $address. Before repair $original, after $repaired."
+fi
+if [[ $example != 0 ]]; then
     message "Интерпретатор FUMA и Swift дали одинаковые ответы." "The FUMA interpreter and Swift agreed on both results."
 fi
 printf '%s\n' "$run/итог.json"

@@ -143,6 +143,23 @@ grep -F 'State -3, address 19. Before repair -3, after -2, expected -2.' "$run/e
 cmp "${example%/*}/пример.json" "${example_en%/*}/пример.json"
 jq -e '."вход"=={"состояние":-3,"ввод":false,"результат":false,"адрес":19} and ."до" == -3 and ."после" == ."ожидание" and ."ожидание" == -2' "${example%/*}/пример.json" >/dev/null
 echo 'FUMA: English and Russian commands produced identical programs'
+for invalid in 1.5 01 9007199254740992 null; do
+    rc=0
+    answer=$(bash "$launch" --сравнить "$invalid" 41 false false 2>"$run/ввод.err") || rc=$?
+    [[ $rc == 2 && -z $answer ]] || exit 1
+done
+rc=0
+answer=$(bash "$english" --compare 0 41 true 1 2>"$run/input.err") || rc=$?
+[[ $rc == 2 && -z $answer ]] || exit 1
+changed=$(bash "$launch" --сравнить -17 41 false false 2>"$run/сравнить.err")
+same=$(bash "$english" --compare 0 4294967297 true false 2>"$run/compare.err")
+cmp "$result" "$changed"
+cmp "$result" "$same"
+grep -F 'До исправления -17, после -2.' "$run/сравнить.err"
+grep -F 'Before repair 4294967297, after 4294967297.' "$run/compare.err"
+jq -e '.=={"вход":{"состояние":-17,"адрес":41,"ввод":false,"результат":false},"до":-17,"после":-2}' "${changed%/*}/пример.json" >/dev/null
+jq -e '."вход"."ввод" and ."вход"."результат"==false and ."после"==4294967297' "${same%/*}/пример.json" >/dev/null
+echo 'FUMA: comparison on custom inputs passed'
 rc=0
 out=$(bash "$launch" --цикл "$run/вложенное.json" 1 2>"$run/цикл.err") || rc=$?
 [[ $rc == 2 && -z $out ]] || exit 1

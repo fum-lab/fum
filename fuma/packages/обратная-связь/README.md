@@ -160,6 +160,15 @@ Look for `State -3, address 19. Before repair -3, after -2, expected -2.` The in
 
 The example chooses where to write a journal entry. FUMA adds a missing guard for states below −2. The interpreter and the Swift version must agree on the test inputs. A successful run prints the absolute path of the checked JSON program to stdout. Build messages and the run directory go to stderr. Each run creates a separate directory under `.build` with `mktemp`. The launcher uses `sha256sum` or, if unavailable, `shasum`. The command leaves the input unchanged.
 
+Try your own input with `--compare STATE ADDRESS INPUT READY`. Use decimal integers from −9007199254740991 to 9007199254740991 for state and address, without leading zeros. The two flags indicate incoming data and a ready result. Use `true` or `false` for each.
+
+```bash
+bash fuma/repair-journal.sh --compare -17 41 false false
+bash fuma/repair-journal.sh --compare 0 4294967297 true false
+```
+
+The first answer changes from −17 to −2. The second stays at 4294967297. Both versions run on the same input with both engines. The comparison records observations in `пример.json` without assigning an expected answer to a custom input.
+
 To compare a fresh run with a restart from its first saved improvement, use the following commands in Bash.
 
 ```bash
@@ -255,6 +264,17 @@ bash "$pkg/проверить.sh" "$probe" --исправить-отказ "$nex
 
 
 В этом цикле прежние 12 проверочных входов уже использованы для исправления. Поэтому после повторной проверки всех 34 входов оба исполнителя дополнительно проверяют четыре новых случая на адресе 89. Для них ожидаются 89, −1, 0 и 41. Если под запретом адреса 37 скрыт ещё один запрет адреса 89, команда возвращает код 2 без итога. Она не исправляет второй запрет автоматически. Исходная программа и первый отчёт сохраняются.
+
+### Сравнить ответы на своём входе
+
+После ключа `--сравнить` укажите состояние, адрес, признак поступления данных и признак готовности результата. Для первых двух параметров используйте десятичные целые числа от −9007199254740991 до 9007199254740991 без ведущих нулей. Диапазон выбран для точного представления в `jq`. Для обоих признаков допустимы `true` и `false`.
+
+```bash
+bash fuma/исправить-журнал.sh --сравнить -17 41 false false
+bash fuma/исправить-журнал.sh --сравнить 0 4294967297 true false
+```
+
+В первом случае ответ меняется с −17 на −2. Во втором обе версии возвращают адрес 4294967297. В `пример.json` сохраняются вход и ответы до и после исправления. Для произвольного входа команда сверяет интерпретатор и Swift без заранее заданного ожидаемого ответа. Этот вход не участвует в выборе исправления.
 
 ### Полная проверка самоисправления
 
@@ -1186,6 +1206,6 @@ FUMA_PROBE="$probe" bash Приложения/FUMA/Симуляторы/ARM64/п
 - Каждое производное представление связано с источником и способом получения. По этим связям можно проверить происхождение вывода.
 
 <!-- FUM-MD-RECENCY:BEGIN -->
-<!-- last-content-edit: 2026-12-20 20:13:51 MSK -->
-<!-- content-sha256: sha256:3da79d02b855b6637d46e7ff28484e7d44d6263567fc7a2ba69ee6e323ed3776 -->
+<!-- last-content-edit: 2026-12-20 20:16:13 MSK -->
+<!-- content-sha256: sha256:26158290e91470e1e7b5e30263f53d6c4bf8247ee4489071268d861945d79403 -->
 <!-- FUM-MD-RECENCY:END -->
