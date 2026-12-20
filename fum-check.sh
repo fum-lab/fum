@@ -84,7 +84,17 @@ if (( $# == 1 )) && [[ $1 == --check-fork || $1 == --plan-fork ]]; then
     if (( blocked )); then exit 4; fi
     if [[ $head != "$oid" ]]; then echo "DIVERGED remote=$head"; exit 4; fi
     case "$default" in
-      "$repo") echo "READY $repo" ;;
+      "$repo")
+        if [[ $branch != "$repo" ]]; then
+          fetch=$(git -C "$root" config --get-all remote.origin.fetch) || incomplete "missing fetch configuration"
+          if [[ $fetch == "+refs/heads/*:refs/remotes/origin/*" ]]; then
+            echo "LOCAL_RENAME $branch -> $repo"
+          else
+            echo "FETCH_REVIEW $branch -> $repo"
+          fi
+          exit 4
+        fi
+        echo "READY $repo" ;;
       main|master|fum-lab/fum|fum-lab/fum/master|"$repo/master") echo "RENAME $default -> $repo" ;;
       *) incomplete "unexpected default branch" ;;
     esac

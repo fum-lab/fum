@@ -93,6 +93,16 @@ plan_fork() {
   test "$code" = "$1"
   grep -Fq "$2" result
 }
+# Сервер уже переименован, а клон ещё привязан к унаследованной ветке.
+git -C "$PWD" branch -m fum-lab/fum
+plan_fork 4 "LOCAL_RENAME fum-lab/fum -> example/fum"
+git -C "$PWD" config remote.origin.fetch "+refs/heads/fum-lab/fum:refs/remotes/origin/fum-lab/fum"
+plan_fork 4 "FETCH_REVIEW fum-lab/fum -> example/fum"
+sample_oid=0000000000000000000000000000000000000000 plan_fork 4 "DIVERGED"
+test "$(git -C "$PWD" symbolic-ref --short HEAD)" = fum-lab/fum
+test "$(git -C "$PWD" config remote.origin.fetch)" = "+refs/heads/fum-lab/fum:refs/remotes/origin/fum-lab/fum"
+git -C "$PWD" config remote.origin.fetch "+refs/heads/*:refs/remotes/origin/*"
+git -C "$PWD" branch -m example/fum
 plan_fork 0 "READY example/fum"
 sample_branch=fum-lab/fum/master plan_fork 0 "RENAME fum-lab/fum/master -> example/fum"
 sample_branch=example/fum/master plan_fork 0 "RENAME example/fum/master -> example/fum"
