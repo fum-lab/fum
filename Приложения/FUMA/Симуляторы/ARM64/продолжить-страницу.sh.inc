@@ -24,7 +24,7 @@ extension_check() {
     /usr/bin/perl -e 'print pack("V5",$ARGV[1],0,$ARGV[0],$ARGV[2],$ARGV[3])' "$action" "$count" "$depth" "${6:-0}" |
         dd of="$disk" bs=1 seek=72 conv=notrunc 2>/dev/null
     cp "$disk" "$expected"
-    if [[ $step == publish-b || $step == stop-after || $step == append-* ]]; then
+    if [[ $step == publish-b || $step == stop-after || $step == compact-stop-after || $step == append-* ]]; then
         dd if="$temp/extension-rule" of="$expected" bs=512 seek="$sector" conv=notrunc 2>/dev/null
     fi
     status=0
@@ -38,7 +38,7 @@ extension_check() {
             if [[ $step == invalid-compact-* ]]; then reason=3; fi
             /usr/bin/perl -e 'print "FUMREJ02",pack("V",$ARGV[0])' "$reason" |
                 dd of="$expected" bs=512 seek=$((answer+8)) conv=notrunc 2>/dev/null ;;
-        before|stop-before|stop-after) ;;
+        before|stop-before|stop-after|compact-stop-before|compact-stop-after) ;;
         *) dd if="$temp/extension-b" of="$expected" bs=512 seek="$answer" conv=notrunc 2>/dev/null ;;
     esac
     cmp "$expected" "$disk" >&2 || exit 1
@@ -133,9 +133,34 @@ if ((page_chain_length > 1)); then
         ' "$temp/chain-unpacked" "$page_chain_length" > "$disk"
         cp "$disk" "$output/chain-compact.raw"
         extension_check "compact-fault-$middle" 3 8 "$page_chain_length" 0 "$middle"
-        extension_check invalid-compact-depth 3 0 "$((page_chain_length+1))" 0
+        extension_check invalid-compact-depth 3 0 "$((page_chain_length+8))" 0
         /usr/bin/perl -0777 -i -pe 'substr($_,4*512+80,1) ^= "\x01"' "$disk"
         extension_check invalid-compact-crc 3 0 "$page_chain_length" 0
+        cp "$output/chain-compact.raw" "$disk"
+        extension_check invalid-compact-prefix 2 0 "$page_chain_length" 0
+        extension_check corrupt-compact-gap 2 8 "$((page_chain_length+2))" 0
+        depth=$((page_chain_length+1))
+        extension_reference "$depth"
+        extension_check compact-stop-before 4 8 "$depth" 17
+        extension_check corrupt-compact-unpublished 3 8 "$depth" 0
+        extension_check compact-stop-after 5 8 "$depth" 17
+        extension_check compact-cold-after 3 8 "$depth" 0
+        cp "$output/chain-compact.raw" "$disk"
+        for ((n=1; n<=7; n++)); do
+            depth=$((page_chain_length+n))
+            extension_reference "$depth"
+            extension_check "append-compact-$depth" 2 8 "$depth" "$((16+n))"
+        done
+        extension_check duplicate-compact 2 8 "$depth" 0
+        extension_check cold-compact 3 8 "$depth" 0
+        cp "$disk" "$output/chain-continued.raw"
+        extension_check invalid-compact-full 2 0 "$((depth+1))" 0
+        extension_reference "$((depth-3))"
+        extension_check compact-revisit 3 8 "$depth" 0 "$((depth-3))"
+        /usr/bin/perl -0777 -i -pe 'substr($_,18*512+36,1) ^= "\x01"' "$disk"
+        extension_check corrupt-compact-tail 3 8 "$depth" 0
+        extension_reference "$page_chain_length"
+        extension_check compact-prefix 3 8 "$page_chain_length" 0
         cp "$temp/chain-unpacked" "$disk"
         # Подмена контрольной суммы A в первом правиле обязана прервать цепочку.
         /usr/bin/perl -0777 -i -pe 'substr($_,87*512+32,1) ^= "\x01"' "$disk"

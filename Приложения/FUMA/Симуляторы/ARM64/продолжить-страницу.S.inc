@@ -6,8 +6,9 @@
     cmp w10, #1
     b.ne .Lfailure
     ldr w10, .Lsector + 80
+    sub w10, w10, #2
     cmp w10, #3
-    b.ne .Lfailure
+    b.hi .Lfailure
     ldr w10, .Lsector + 76
     cbnz w10, .Lfailure
     ldr x10, .Lsector + 40
@@ -33,9 +34,18 @@
     cmp w12, #15
     b.hi .LextensionInvalid
     ldr w12, .Lsector + 84
-    sub w12, w12, #1
+    cbz w12, .LextensionInvalid
+    add w13, w11, #7
+    cmp w12, w13
+    b.hi .LextensionInvalid
+    ldr w13, .Lsector + 80
+    cmp w13, #3
+    b.eq 1f
     cmp w12, w11
-    b.hs .LextensionInvalid
+    b.ls .LextensionInvalid
+    ldr w13, .Lsector + 88
+    cbnz w13, .LextensionInvalid
+1:
     // Восстанавливаем только параметры и запись по её прежнему адресу.
     adr x11, .LpageJournal
     add x10, x10, #16
@@ -64,8 +74,14 @@
 .LextensionStart:
     adr x10, .Lsector
     ldr w11, [x10, #84]
+#ifdef FUMA_CHAIN_RECIPE
+    // У компактного диска граница уже проверена относительно длины снимка.
+    ldr w12, [x10, #92]
+    cbnz w12, 1f
+#endif
     cmp w11, #16
     b.hi .Lfailure
+1:
     cmp w11, #0
     cinc w11, w11, eq
     adr x10, .LextensionState
@@ -78,7 +94,16 @@
 .LextensionNext:
 #ifdef FUMA_CHAIN_RECIPE
     ldr w10, .Lsector + 92
-    cbnz w10, .LextensionBuild
+    cbz w10, 2f
+    adr x10, .LextensionState
+    ldr w11, [x10]
+    ldr w12, .LpageJournal + 8200
+    subs w11, w11, w12
+    b.ls .LextensionBuild
+    // Семь следующих правил занимают секторы 17–23 до общей страницы.
+    add x11, x11, #16
+    str x11, [x10, #8]
+2:
 #endif
     ldr x0, .LextensionState + 8
     adr x1, .LpageInput
@@ -152,8 +177,11 @@
 #ifdef FUMA_CHAIN_RECIPE
     ldr w13, .Lsector + 92
     cbz w13, 2f
-    adr x11, .LpageJournal + 8192 + 40
     ldr w13, .LextensionState
+    ldr w14, .LpageJournal + 8200
+    cmp w13, w14
+    b.hi 2f
+    adr x11, .LpageJournal + 8192 + 40
     mov x12, #40
     madd x11, x13, x12, x11
 2:
