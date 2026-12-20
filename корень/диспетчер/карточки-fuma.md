@@ -21,11 +21,12 @@
 | proveritj-ustanovku-fuma-na-drugom-mac | проверить установку FUMA на другом Mac | [proveritj-ustanovku-fuma-na-drugom-mac](../../корень/диспетчер/proveritj-ustanovku-fuma-na-drugom-mac.json) |
 | proveritj-pervyij-zapusk-redaktora-fuma | проверить первый запуск редактора FUMA | [proveritj-pervyij-zapusk-redaktora-fuma](../../корень/диспетчер/proveritj-pervyij-zapusk-redaktora-fuma.json) |
 | proveritj-chteniye-istorii-fuma-posle-perezapuska | проверить чтение истории FUMA после перезапуска | [proveritj-chteniye-istorii-fuma-posle-perezapuska](../../корень/диспетчер/proveritj-chteniye-istorii-fuma-posle-perezapuska.json) |
+| proveritj-okonnyij-vvod-ustanovlennoj-fuma | проверить оконный ввод установленной FUMA | [proveritj-okonnyij-vvod-ustanovlennoj-fuma](../../корень/диспетчер/proveritj-okonnyij-vvod-ustanovlennoj-fuma.json) |
 <!-- карточки -->
 
 У двух прежних карточек сохранены исходные номера и пути. См. [сверку охвата](sveritj-ohvat-fuma.json) и [сверку идентификаторов](sveritj-id-vyzovov-api.json).
 
 <!-- FUM-MD-RECENCY:BEGIN -->
-<!-- last-content-edit: 2026-12-20 13:59:24 MSK -->
-<!-- content-sha256: sha256:69f5296a0819b64ad7ea2258e022fcb7fc910370e2ca919fd0816b385b7f2630 -->
+<!-- last-content-edit: 2026-12-20 14:01:21 MSK -->
+<!-- content-sha256: sha256:9f86fa9e41efd68489e547d67dcc1483ad21f6d73f93046977aeb5bd6ac802df -->
 <!-- FUM-MD-RECENCY:END -->
