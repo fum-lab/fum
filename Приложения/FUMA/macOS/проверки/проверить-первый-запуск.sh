@@ -50,6 +50,18 @@ printf 'aйе\314\210a' | "${reader[@]}" > mismatch.json 2> mismatch.err || code
 [[ $code == 2 && ! -s mismatch.json ]] || exit 1
 grep -Fq несовпадениеТекста mismatch.err
 diff -qr saved unicode
+version_reader=("${editor[@]}" --состояние-истории "$work/unicode" --версия)
+printf 'aйё' | "${version_reader[@]}" 6 --сверить-текст-stdin > earlier.json
+jq -es 'length == 1 and (.[0] | ."версия" == 6 and ."текущая" == 8 and
+    ."начало" == 3 and ."конец" == 3 and (has("текст") | not))' earlier.json >/dev/null
+for number in 6 999 -1 xyz; do
+    code=0
+    printf 'aйёa' | "${version_reader[@]}" "$number" --сверить-текст-stdin > rejected.json 2> rejected.err || code=$?
+    [[ $code == 2 && ! -s rejected.json ]] || exit 1
+done
+printf 'aйёa' | "${reader[@]}" > current.json
+cmp unicode.json current.json
+diff -qr saved unicode
 mkdir undo redo wrong occupied
 printf keep > occupied/marker
 cycle=("${editor[@]}" --проверить-команды-без-окна "$resources")
