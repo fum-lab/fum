@@ -55,7 +55,8 @@ private final class Лист: NSView {
 @main @MainActor
 final class ВидеоFUMOS: NSObject, NSApplicationDelegate, NSWindowDelegate {
     private let слой = CAMetalLayer()
-    private var основа: (данные: MTLBuffer, текст: MTLBuffer, ответ: Bool)?
+    private var основа: (данные: MTLBuffer, текст: MTLBuffer, ответ: Bool, размер: SIMD2<UInt32>)?
+    private var экранQEMU = ЭкранQEMU(ProcessInfo.processInfo.environment["FUMA_QEMU_FRAME"])
     private var временныйКаталог: URL?
     private var адаптер: ПробаVirtIO?
     private var окно: NSWindow?
@@ -243,15 +244,17 @@ final class ВидеоFUMOS: NSObject, NSApplicationDelegate, NSWindowDelegate {
                 }
                 if вид.завершение && вид.события.пуста { return .выход }
                 let ответ = вид.события.актуальныйОтвет(для: лист) == nil ? nil : холст
+                let внешний = ответ == nil ? self?.экранQEMU?.прочитать(gpu) : nil
+                let размер = внешний?.1 ?? .zero
                 guard let полотно = self?.слой.nextDrawable(), let команда = очередь.makeCommandBuffer(),
                       let код = команда.makeComputeCommandEncoder(),
                       let маска = текст.withUnsafeBytes({ gpu.makeBuffer(bytes: $0.baseAddress!, length: $0.count) }),
-                      let данные = (ответ ?? кадры).withUnsafeBytes({ адрес in
+                      let данные = внешний?.0 ?? (ответ ?? кадры).withUnsafeBytes({ адрес in
                           gpu.makeBuffer(bytes: адрес.baseAddress!.advanced(by: ответ == nil ? номер * 1228800 : 0),
                                          length: ответ?.count ?? 1228800, options: .storageModeShared)
                       }) else { return .сбой }
-                КомпозицияMetal.наложить(код, конвейер, данные, маска, полотно.texture, ответ: ответ != nil)
-                if проба { self?.основа = (данные, маска, ответ != nil) }
+                КомпозицияMetal.наложить(код, конвейер, данные, маска, полотно.texture, ответ: ответ != nil, размер: размер)
+                if проба { self?.основа = (данные, маска, ответ != nil, размер) }
                 команда.present(полотно)
                 команда.commit()
                 if Self.проверка, self?.кадрПроверен == false {
@@ -287,7 +290,7 @@ final class ВидеоFUMOS: NSObject, NSApplicationDelegate, NSWindowDelegate {
                           let маска = текст.withUnsafeBytes({ gpu.makeBuffer(bytes: $0.baseAddress!, length: $0.count) })
                     else { return }
                     КомпозицияMetal.наложить(код, конвейер, основа.данные, маска, полотно.texture,
-                                             ответ: основа.ответ, сохранено: основа.текст)
+                                             ответ: основа.ответ, сохранено: основа.текст, размер: основа.размер)
                     guard актуален() else { return }
                     команда.present(полотно)
                     команда.commit()
