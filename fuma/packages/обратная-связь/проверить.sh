@@ -143,13 +143,6 @@ if [[ ${2:-} == --повтор ]]; then
         fi
     fi
     compile_graph "$restored"
-    if [[ $has_recipe == true ]]; then
-        # Следующий цикл получает принятое определение и ту же задачу.
-        follow=$(jq -ce '."наблюдение"=."ожидание"' <<< "$recipe") || exit 8
-        stable="$scratch/следующая-программа.json"
-        build_candidate "$restored" "$follow" "$stable" || exit 8
-        cmp -s "$restored" "$stable" || exit 8
-    fi
     check_version "$restored"
     [[ $signature == "$target" ]] || exit 6
     # Старую квитанцию сверяем по историческому набору после проверки допуска к продолжению.
@@ -164,6 +157,13 @@ if [[ ${2:-} == --повтор ]]; then
     tree=$(jq -c "$expression" "$restored")
     next=$(step "$develop" <<< "{\"программа\":$tree,\"отбор\":false,\"факт\":$signature,\"наблюдение\":$signature,\"ожидание\":$target}")
     [[ $tree == "$next" ]] || exit 7
+    if [[ $has_recipe == true ]]; then
+        # Следующий цикл получает принятое определение и ту же задачу.
+        follow=$(jq -ce '."наблюдение"=."ожидание"' <<< "$recipe") || exit 8
+        stable="$scratch/следующая-программа.json"
+        build_candidate "$restored" "$follow" "$stable" || exit 8
+        cmp -s "$restored" "$stable" || exit 8
+    fi
     printf '%s\n' "$id"
     exit 0
 fi
@@ -505,7 +505,8 @@ if [[ -n $scratch ]]; then
             exit 1
         fi
         case $bound in
-            0) [[ ${outcomes[4]} == -2 && $chosen == "$original" ]] ;;
+            0) [[ ${outcomes[4]} == -2 && $chosen == "$original" ]] || exit 1
+               regression=$candidate_hash ;;
             -2)
                 [[ $chosen == "$proposal" && $chosen != "$original" && $signature == "$target" ]] || exit 1
                 printf '%s\n' "$selection" > "$scratch/ссылки.json"
@@ -538,10 +539,19 @@ if [[ -n $scratch ]]; then
     cp "$here/проверить.sh" "$isolated/"
     resumed=$(bash "$isolated/проверить.sh" "$probe" --повтор "$scratch/повтор" "$scratch" "$receipt_hash")
     [[ $resumed == "$(digest_file "$current")" ]] || exit 1
-    # При повторе полная современная проверка предшествует сравнению исторических ответов.
+    # Подставляем воспроизводимый рецепт с границей 0 и ответы успешной версии.
+    # Рецепт и отпечаток согласованы, но свободный хвост получает неверное значение.
     legacy="$scratch/архив-проверок"
     mkdir "$legacy"
     cp -R "$scratch/исходники" "$legacy/"
+    jq -c --arg id "$regression" '."рецепт"."граница"=0 | ."кандидат"=$id' \
+        "$scratch/ссылки.json" > "$legacy/ссылки.json"
+    code=0
+    failed=$(bash "$isolated/проверить.sh" "$probe" --повтор "$scratch/регрессия" "$legacy" "$(
+        digest_file "$legacy/ссылки.json")") || code=$?
+    [[ $code == 6 && -z $failed && ! -e "$scratch/регрессия/следующая-программа.json" ]] || exit 1
+    echo 'FUMA: регрессия остановлена до формирования следующей программы'
+    # Новое правило не должно выбирать кандидата по сокращённому старому набору.
     for size in 12 20 22; do
         jq -c --argjson n "$size" '
             ."наблюдение" |= .[:$n] | ."ожидание" |= .[:$n] |
@@ -553,10 +563,11 @@ if [[ -n $scratch ]]; then
         if ((size == 22)); then
             [[ $code == 6 ]] || exit 1
         else
-            [[ $code == 0 && $old == "$resumed" ]] || exit 1
+            [[ $code == 5 ]] || exit 1
         fi
+        [[ -z $old && ! -e "$scratch/архив-$size/следующая-программа.json" ]] || exit 1
     done
-    echo 'FUMA: восстановлены наборы на 12 и 20 примеров, неизвестный набор отклонён'
+    echo 'FUMA: отклонены сокращённые и неизвестные наборы для нового правила'
     # Кандидат с константой проходит исходные 12 примеров, но должен проиграть отбор.
     constant="$scratch/исходники/константа.json"
     jq 'walk(if .==["переменная","адрес"] then 19 else . end)' "$current" > "$constant"
