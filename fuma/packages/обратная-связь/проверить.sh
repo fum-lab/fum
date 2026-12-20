@@ -12,7 +12,7 @@ if [[ -n $scratch ]]; then
         bash "$here/../../../Приложения/FUMA/Операторы/Лингвистика/Транслитерация-строки/скомпилировать.sh" \
             "$(dirname "$probe")" "$scratch/${graph##*/}" "$graph"
     }
-    if [[ ${2:-} != --повтор && ${2:-} != --продолжить-правку && ${2:-} != --исправить-журнал && ${2:-} != --исправить-отказ ]]; then
+    if [[ ${2:-} != --повтор && ${2:-} != --продолжить-правку && ${2:-} != --исправить-журнал && ${2:-} != --следующий && ${2:-} != --исправить-отказ ]]; then
     mkdir "$scratch/основание"
     cp "$here/развить-журнал.json" "$here/продолжить-журнал.json" "$scratch/основание/"
     develop="$scratch/основание/развить-журнал.json"
@@ -269,8 +269,33 @@ accept_repair_step() {
         publish_first "$source" "$candidate"
     fi
 }
+acceptance_record() {
+    local hash payload checksum
+    hash=$(digest_file "$1") || return 1
+    payload=$(jq -cnS --arg hash "$hash" --argjson list "$2" \
+        '{"схема":"fuma.приёмка-журнала.1","sha256":$hash,"адреса":$list}') || return 1
+    checksum=$(digest_stream <<< "$payload") || return 1
+    jq --arg hash "$checksum" '."суммаПриёмки"=$hash' <<< "$payload"
+}
+publish_checked() {
+    acceptance_record "$candidate" "$addresses" > "$scratch/приёмка.json"
+    mv "$candidate" "$scratch/итог.json"
+}
+next_version() {
+    local prior="$1/итог.json" record="$1/приёмка.json" proof
+    [[ -f $prior && ! -L $prior && -f $record && ! -L $record && ! -e $1/отказ.json ]] || return 2
+    cp "$prior" "$scratch/принято.json"
+    cp "$record" "$scratch/проверки.json"
+    inherited=$(jq -ces 'select(length==1) | .[0]."адреса" |
+        select(type=="array" and length<=8192 and unique==. and
+        all(.[]; type=="number" and .>0 and floor==.))' "$scratch/проверки.json") || return 2
+    proof=$(acceptance_record "$scratch/принято.json" "$inherited")
+    jq -es --argjson expected "$proof" '.==[$expected]' "$scratch/проверки.json" >/dev/null || return 2
+    repair_file "${2:-$scratch/принято.json}"
+}
+inherited='[]'
 finish_repair() {
-    local addresses='[]'
+    local addresses=$inherited
     while [[ $proposal != '["готово"]' ]]; do
         jq -e 'length==2 and (.[1]|type=="array")' <<< "$proposal" >/dev/null || return 2
         n=$((n+1))
@@ -283,7 +308,7 @@ finish_repair() {
     done
     verify_final
     verify_addresses
-    mv "$candidate" "$scratch/итог.json"
+    publish_checked
 }
 repair_rejection() {
     local receipt="$scratch/основание/отказ.json" graph="$here/исправить-отказ-журнала.fuma"
@@ -337,7 +362,7 @@ repair_rejection() {
     [[ $(step "$builder" <<< "$after") == '["готово"]' ]] || return 2
     verify_final повторно
     verify_addresses "$mode"
-    mv "$trial" "$scratch/итог.json"
+    publish_checked
 }
 repair_file() {
     local source="$scratch/основание/начало.json" before after proposal candidate n=0
@@ -369,6 +394,11 @@ resume_repair() {
     accept_repair_step
     finish_repair
 }
+if [[ ${2:-} == --следующий ]]; then
+    [[ -n $scratch && ( $# == 4 || $# == 5 ) && -d $4 ]] || exit 2
+    next_version "$4" "${5:-}"
+    exit
+fi
 if [[ ${2:-} == --исправить-отказ ]]; then
     [[ $# == 5 && -n $scratch && -f $4 && -f $5 ]] || exit 2
     repair_file "$4" "$5"

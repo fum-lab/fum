@@ -150,6 +150,7 @@ series="${answer%/*}/.."
 jq -e '."ошибки"[0]."вход"."адрес"==997' "$series/run/отказ.json" >/dev/null
 jq -e '."ошибки"[0]."вход"."адрес"==89' "$series/retry-1/отказ.json" >/dev/null
 echo 'FUMA: внешний запрет исправлен до вложенного'
+accepted=${answer%/*}
 jq '."шаги"[0]."аргументы"."граф"."результат" |= (
     ["переменная","адрес"] as $a |
     ["если",["равно",$a,997],-2,["если",["равно",37,$a],-2,.]])' "$result" > "$run/внутренний.json"
@@ -201,3 +202,21 @@ answer=$(bash "$launch" --отказ "$saved/отклонено.json" "$run/по
 echo 'FUMA: изменение истории адресов отклонено'
 [[ ! -e ${failure%/*}/итог.json ]] || exit 1
 jq -e '."адреса"==[733,997]' "$failure" >/dev/null
+jq -e '."адреса"==[89,997]' "$accepted/приёмка.json" >/dev/null
+next=$(bash "$english" --next "$accepted")
+cmp "$result" "$next"
+cmp "$accepted/приёмка.json" "${next%/*}/приёмка.json"
+jq '."шаги"[0]."аргументы"."граф"."результат" |= ["если",["равно",["переменная","адрес"],["если",["истина"],997,0]],-2,.]' "$next" > "$run/новая.json"
+rc=0
+answer=$(bash "$launch" --следующий "${next%/*}" "$run/новая.json" 2>"$run/следующий.err") || rc=$?
+[[ $rc == 2 && -z $answer ]] || exit 1
+failure=$(sed -n 's/^Отчёт //p' "$run/следующий.err" | tail -1)
+jq -e '."ошибки"[0]."вход"."адрес"==997' "$failure" >/dev/null
+bad="$run/ложная приёмка"
+mkdir "$bad"
+cp "$next" "$bad/итог.json"
+jq '."адреса"=[89]' "$accepted/приёмка.json" > "$bad/приёмка.json"
+rc=0
+answer=$(bash "$english" --next "$bad" 2>"$run/ложная.err") || rc=$?
+[[ $rc == 2 && -z $answer ]] || exit 1
+echo 'FUMA: проверки принятой программы сохранены для следующего цикла'

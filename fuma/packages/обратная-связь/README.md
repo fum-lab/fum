@@ -168,6 +168,8 @@ For your own trusted copy of the example, use `bash fuma/repair-journal.sh "$pro
 
 Use `bash fuma/repair-journal.sh --cycle "$program" 2` to allow up to two retries after the initial check. Choose a limit from 1 to 99. Each retry uses the exact rejected program and its report from the previous directory. On success stdout contains only the final path. If the limit is reached, use the last pair printed on stderr with `--retry` to continue. To resume multiple repairs from a saved rejection directory, run `bash fuma/repair-journal.sh --resume-cycle "$directory" 2`. The first repair counts toward the new limit. The directory must contain the rejected program and report with no final result.
 
+Keep the accepted program and its receipt together. Run `bash fuma/repair-journal.sh --next "$accepted"` on their directory to recheck the accepted program. Append a candidate file path to test a new version against the same saved addresses. Use trusted inputs only.
+
 The English and Russian commands share the same implementation. JSON keys, generated filenames and some diagnostic messages are in Russian. The checks cover a limited set of inputs.
 
 ### Исправление программы журнала из файла
@@ -249,6 +251,19 @@ bash "$pkg/проверить.sh" "$probe" --исправить-отказ "$nex
 
 
 В этом цикле прежние 12 проверочных входов уже использованы для исправления. Поэтому после повторной проверки всех 34 входов оба исполнителя дополнительно проверяют четыре новых случая на адресе 89. Для них ожидаются 89, −1, 0 и 41. Если под запретом адреса 37 скрыт ещё один запрет адреса 89, команда возвращает код 2 без итога. Она не исправляет второй запрет автоматически. Исходная программа и первый отчёт сохраняются.
+
+### Следующий цикл от принятой версии
+
+При успешном запуске рядом с `итог.json` сохраняется `приёмка.json`. Сохраните оба файла вместе. В переменной `accepted` укажите каталог с этой парой, а в `program` путь к предложенной версии программы журнала.
+
+```bash
+bash fuma/исправить-журнал.sh --следующий "$accepted"
+bash fuma/исправить-журнал.sh --следующий "$accepted" "$program"
+```
+
+Первая команда повторно проверяет принятый итог в новом каталоге. Вторая проверяет новую программу с теми же дополнительными адресами. Например, после снятия запретов 997 и 89 проверка обнаружит вычисляемый запрет 997 даже без прямого сравнения с этим числом. Отказ сохраняет адреса для последующего исправления.
+
+Квитанция связывает SHA-256 байтов программы с упорядоченным списком адресов. Контрольная сумма позволяет выявить повреждение файлов. Используйте доверенные пары. Для старого результата без квитанции обычный запуск проверит программу заново, но не восстановит прежние адреса.
 
 ### Несколько исправлений за один запуск
 
@@ -1149,6 +1164,6 @@ FUMA_PROBE="$probe" bash Приложения/FUMA/Симуляторы/ARM64/п
 - Каждое производное представление связано с источником и способом получения. По этим связям можно проверить происхождение вывода.
 
 <!-- FUM-MD-RECENCY:BEGIN -->
-<!-- last-content-edit: 2026-12-20 19:19:01 MSK -->
-<!-- content-sha256: sha256:560af06dfe7d6870f269968a1f4be345cee16ad948e3adbc9acb495dc36c17d8 -->
+<!-- last-content-edit: 2026-12-20 19:21:35 MSK -->
+<!-- content-sha256: sha256:281ddbf2ccaf546784e3db135dd3cdd57d036f8e96a3d817f88706983a092bf4 -->
 <!-- FUM-MD-RECENCY:END -->

@@ -20,6 +20,7 @@ bash fuma/repair-journal.sh --resume RUN_DIRECTORY
 bash fuma/repair-journal.sh --retry PROGRAM REJECTION_REPORT
 bash fuma/repair-journal.sh --cycle PROGRAM MAX_REPAIRS
 bash fuma/repair-journal.sh --resume-cycle REJECTION_DIRECTORY MAX_REPAIRS
+bash fuma/repair-journal.sh --next ACCEPTED_DIRECTORY [PROGRAM]
 
 Run the bundled journal example with no arguments. Use trusted files only.
 On success stdout contains the path to the checked program.
@@ -33,6 +34,7 @@ bash fuma/исправить-журнал.sh --продолжить катало
 bash fuma/исправить-журнал.sh --отказ программа.json отказ.json
 bash fuma/исправить-журнал.sh --цикл программа.json предел
 bash fuma/исправить-журнал.sh --продолжить-цикл каталог-отказа предел
+bash fuma/исправить-журнал.sh --следующий каталог-приёмки [программа.json]
 
 Без аргументов запускает пример из пакета. Используйте доверенные программы.
 При успехе выводит путь к итоговой программе. Исходный файл сохраняется.
@@ -45,6 +47,10 @@ case ${1:-} in
     --продолжить|--resume)
         [[ $# == 2 && -d $2 ]] || { usage >&2; exit 2; }
         mode=--продолжить-правку
+        shift ;;
+    --следующий|--next)
+        [[ ( $# == 2 || $# == 3 ) && -d $2 && ( $# == 2 || -f $3 ) ]] || { usage >&2; exit 2; }
+        mode=--следующий
         shift ;;
     --продолжить-цикл|--resume-cycle)
         [[ $# == 3 && -d $2 && $3 =~ ^[1-9][0-9]?$ ]] || { usage >&2; exit 2; }
