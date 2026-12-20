@@ -19,6 +19,14 @@ deny() {
     [[ $rc == 2 ]] && grep -F "$1" "$work/log" >/dev/null || { cat "$work/log"; exit 1; }
 }
 check
+for file in проверка ожидание; do
+    jq -c 'if .id=="1" then .id="0" else . end' "$base/Swift/$file.jsonl" > "$suite/$file.jsonl"
+done
+deny 'идентификаторы'
+cp "$base/Swift/проверка.jsonl" "$suite/"
+jq -c 'if .id=="1" then .id="0" elif .id=="0" then .id="1" else . end' "$base/Swift/ожидание.jsonl" > "$suite/ожидание.jsonl"
+deny 'идентификаторы'
+cp "$base/Swift/ожидание.jsonl" "$suite/"
 mv "$suite/UTF16" "$work/UTF16"
 deny UTF16
 mv "$work/UTF16" "$suite/UTF16"
@@ -41,4 +49,4 @@ jq -c 'if ."операция"=="FUMA.Edit.between([Bool],[Bool])" then ."опе�
 cmp -s "$edits" "$work/замена" && exit 1
 cp "$work/замена" "$edits"
 deny 'состав ключей'
-echo 'Swift: шесть неполных или изменённых наборов отклонены'
+echo 'Swift: восемь неполных или изменённых наборов отклонены'

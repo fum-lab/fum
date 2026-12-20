@@ -30,6 +30,11 @@ while IFS= read -r name; do
         ($q|length)>0 and ($q|length)==($a|length) and
         [($q|length), ($a|map(select(has("ошибка")))|length)] == $spec[0]."группы"[$key] and
         all($q[]; (."операция"|type)=="string" and ."операция"!="")' >/dev/null || fail "$name — состав вызовов или отказов"
+    jq -ne --slurpfile q "$dir/проверка.jsonl" --slurpfile a "$dir/ожидание.jsonl" '
+        ($q | map(.id)) as $ids |
+        all($ids[]; type=="string" and length>0) and
+        ($ids | unique | length)==($ids | length) and $ids==($a | map(.id))
+    ' >/dev/null || fail "$name — идентификаторы вызовов и ответов"
     inputs+=("$dir/проверка.jsonl")
 done <<< "$groups"
 if command -v sha256sum >/dev/null; then
