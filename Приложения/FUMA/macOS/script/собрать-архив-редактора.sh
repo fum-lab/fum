@@ -3,6 +3,10 @@
 set -euo pipefail
 export LC_ALL=C
 fail() { printf '%s\n' "$1" >&2; exit 2; }
+architectures_of() {
+    /usr/bin/codesign -dvvvv "$1" 2>&1 |
+        sed -En 's/^Format=.*Mach-O (thin|universal) \(([a-zA-Z0-9_ ]+)\)$/\2/p'
+}
 check() {
     local package=$1 contents=$1/Contents key file result
     [[ -d $package && ! -L $package ]] || fail 'Нет пакета редактора.'
@@ -16,10 +20,10 @@ check() {
     printf '%s\n' "$rev" | cmp -s - "$contents/Resources/Ревизия-Git.txt" || fail 'Ревизия не совпадает.'
     codesign --verify --deep --strict "$package" || fail 'Подпись пакета повреждена.'
     local architectures helper="$contents/MacOS/fum-replay-input"
-    architectures=$(/usr/bin/lipo -archs "$contents/MacOS/fum-text-window") ||
+    architectures=$(architectures_of "$contents/MacOS/fum-text-window") ||
         fail 'Не удалось определить архитектуру редактора.'
     if [[ " $architectures " == *" arm64 "* ]]; then
-        [[ -f $helper && -x $helper ]] && /usr/bin/lipo -verify_arch arm64 "$helper" ||
+        [[ -f $helper && -x $helper ]] && [[ " $(architectures_of "$helper") " == *" arm64 "* ]] ||
             fail 'Для ARM64 нужен исполняемый fum-replay-input с архитектурой arm64.'
     fi
     local minimum
@@ -27,11 +31,21 @@ check() {
         fail 'Минимальная версия macOS не задана.'
     for file in "$contents"/MacOS/*; do
         [[ -f $file && -x $file ]] || fail 'Повреждён исполняемый файл.'
-        /usr/bin/xcrun vtool -show-build "$file" | awk -v expected="$minimum" '
-            $1 == "platform" { if ($2 != "MACOS") invalid=1; platforms++ }
-            $1 == "minos" { if (("v" $2) != ("v" expected)) invalid=1; versions++ }
-            END { exit (invalid || !versions || versions != platforms) }
-        ' || fail "Минимальная версия macOS в ${file##*/} не соответствует $minimum."
+        architectures=$(architectures_of "$file") || fail 'Не удалось прочитать архитектуры.'
+        [[ -n $architectures ]] || fail 'Неизвестный формат Mach-O.'
+        local arch
+        for arch in $architectures; do
+            /usr/bin/codesign -dvvvv --arch "$arch" "$file" 2>&1 |
+                awk -F= -v expected="$minimum" '
+                    $1 == "VersionPlatform" && $2 == 1 { platform++ }
+                    $1 == "VersionMin" && $2 ~ /^[0-9]+$/ {
+                        version = int($2/65536) "." int($2/256)%256
+                        if ($2%256) version = version "." $2%256
+                        if ("v" version == "v" expected) matches++
+                    }
+                    END { exit (platform != 1 || matches != 1) }
+                ' || fail "Минимальная версия macOS в ${file##*/} не соответствует $minimum."
+        done
         result=0
         grep -aEq '/Users/|/private/var/folders/|\.fum-editor-build\.' "$file" || result=$?
         [[ $result == 1 ]] || fail 'Проверьте локальные пути. Соберите редактор с --для-архива.'

@@ -37,6 +37,16 @@ if lipo -verify_arch arm64 "$app/Contents/MacOS/fum-text-window"; then
     codesign --force --sign - "$incomplete"
     bash "$packer" "$incomplete" "$rev" "$work/intel.zip"
     [[ -s $work/intel.zip ]]
+    # Только вторая архитектура требует другую версию macOS.
+    printf 'int main(void) { return 0; }\n' |
+        xcrun clang -arch x86_64 -mmacosx-version-min=13.0 -x c - -o "$work/intel13"
+    mv "$work/исходный-повтор" "$helper"
+    lipo -thin arm64 "$app/Contents/MacOS/fum-text-window" -output "$work/arm" 2>/dev/null ||
+        cp "$app/Contents/MacOS/fum-text-window" "$work/arm"
+    lipo -create "$work/arm" "$work/intel13" -output "$incomplete/Contents/MacOS/fum-text-window"
+    codesign --force --sign - "$incomplete"
+    deny "$incomplete" "$rev"
+    grep -q 'Минимальная версия macOS' "$work/err"
 fi
 mkdir "$work/минимум"
 older="$work/минимум/FUMA.app"
@@ -75,7 +85,7 @@ unzip -tq "$archive"
 
 digest=$(shasum -a 256 < "$archive" | cut -d' ' -f1)
 receive() {
-    bash "$packer" --проверить-архив "$1" "$2" "$digest" > "$work/out" 2> "$work/err"
+    DEVELOPER_DIR="$work/нет-Xcode" PATH=/usr/bin:/bin:/usr/sbin:/sbin /bin/bash "$packer" --проверить-архив "$1" "$2" "$digest" > "$work/out" 2> "$work/err"
 }
 receive "$archive" "$rev" || { cat "$work/err" >&2; exit 1; }
 [[ $(cat "$work/out") == "$rev" ]]
@@ -96,7 +106,7 @@ receive "$work/ссылка.zip" "$rev" || code=$?
 
 destination="$work/Новая версия"
 install_copy() {
-    bash "$packer" --установить-архив "$1" "$2" "$digest" "$destination" > "$work/out" 2> "$work/err"
+    DEVELOPER_DIR="$work/нет-Xcode" PATH=/usr/bin:/bin:/usr/sbin:/sbin /bin/bash "$packer" --установить-архив "$1" "$2" "$digest" "$destination" > "$work/out" 2> "$work/err"
 }
 for bad in "$work/изменён.zip" "$work/ссылка.zip"; do
     code=0
