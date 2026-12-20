@@ -198,3 +198,33 @@ for bit in 1 2 4 8; do
     check "$query,[0,[1,100,7,100],$bit,71]]" '[3,80,[]]'
 done
 echo "FUMA: $cases проверок с диапазонами внимания"
+
+sensor_graph=$graph
+sensor_out=$out
+graph="$here/регулятор.fuma"
+out="$out/регулятор"
+compile_graph
+check '[50,[]]' '[]'
+check '[50,[0,80,[]]]' '[]'
+check '[50,[2,80,[]]]' '[]'
+check '[50,[3,80,[]]]' '[]'
+for bit in 2 4; do
+    ref="[1,100,7,101]"
+    level=48
+    cursor=80
+    for expected in 49 50 50; do
+        sample=$(graph=$sensor_graph step "[[17,$ref,$bit],[$cursor,83],[0,$ref,$bit,$level]]" "$modules/FUMStructuringOperatorMemoryProbe" "$sensor_out/граф")
+        [[ $sample == "[1,$((cursor+1)),[$cursor,17,$ref,$bit,$level]]" ]] || exit 1
+        decision=$(step "[$level,$sample]" "$modules/FUMStructuringOperatorMemoryProbe" "$out/граф")
+        [[ $decision == "[$expected]" ]] || exit 1
+        level=${decision#?}
+        level=${level%?}
+        cursor=$((cursor+1))
+        cases=$((cases+1))
+    done
+    for light in 49 51; do
+        sample=$(graph=$sensor_graph step "[[17,$ref,$bit],[80,82],[0,$ref,$bit,$light]]" "$modules/FUMStructuringOperatorMemoryProbe" "$sensor_out/граф")
+        check "[50,$sample]" "[$((100-light))]"
+    done
+done
+echo "FUMA: $cases проверок с обратной связью"
