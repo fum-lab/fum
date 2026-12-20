@@ -37,6 +37,7 @@
 | proveryatj-polnotu-potokov-api-swift-pered-sverkoj | Проверять полноту потоков API Swift перед сверкой | [proveryatj-polnotu-potokov-api-swift-pered-sverkoj](../../корень/диспетчер/proveryatj-polnotu-potokov-api-swift-pered-sverkoj.json) |
 | vosstanavlivatj-diapazon-utf16-posle-otmenyi-pravki-fuma | Восстанавливать диапазон UTF16 после отмены правки FUMA | [vosstanavlivatj-diapazon-utf16-posle-otmenyi-pravki-fuma](../../корень/диспетчер/vosstanavlivatj-diapazon-utf16-posle-otmenyi-pravki-fuma.json) |
 | vyichislyatj-dlinu-teksta-utf16-cherez-obsjhuyu-signaturu-fuma | Вычислять длину текста UTF16 через общую сигнатуру FUMA | [vyichislyatj-dlinu-teksta-utf16-cherez-obsjhuyu-signaturu-fuma](../../корень/диспетчер/vyichislyatj-dlinu-teksta-utf16-cherez-obsjhuyu-signaturu-fuma.json) |
+| stroitj-diapazon-teksta-po-smesjheniyu-i-dline-utf16-na-fuma | Строить диапазон текста по смещению и длине UTF16 на FUMA | [stroitj-diapazon-teksta-po-smesjheniyu-i-dline-utf16-na-fuma](../../корень/диспетчер/stroitj-diapazon-teksta-po-smesjheniyu-i-dline-utf16-na-fuma.json) |
 | rasprostranitj-fuma-po-vsemu-miru | распространить FUMA по всему миру | [rasprostranitj-fuma-po-vsemu-miru](../../корень/диспетчер/rasprostranitj-fuma-po-vsemu-miru.json) |
 | zasjhititj-celj-fuma-ot-rannego-zakryitiya | защитить цель FUMA от раннего закрытия | [zasjhititj-celj-fuma-ot-rannego-zakryitiya](../../корень/диспетчер/zasjhititj-celj-fuma-ot-rannego-zakryitiya.json) |
 | proveritj-ustanovku-fuma-v-chistoj-srede | проверить установку FUMA в чистой среде | [proveritj-ustanovku-fuma-v-chistoj-srede](../../корень/диспетчер/proveritj-ustanovku-fuma-v-chistoj-srede.json) |
@@ -59,6 +60,6 @@
 У двух прежних карточек сохранены исходные номера и пути. См. [сверку охвата](sveritj-ohvat-fuma.json) и [сверку идентификаторов](sveritj-id-vyzovov-api.json).
 
 <!-- FUM-MD-RECENCY:BEGIN -->
-<!-- last-content-edit: 2026-12-20 16:40:59 MSK -->
-<!-- content-sha256: sha256:5e76ae4551cafdbc3cc1e72aa3a049712cd9f3cf55ae5ad05bc9884fa1778112 -->
+<!-- last-content-edit: 2026-12-20 16:48:39 MSK -->
+<!-- content-sha256: sha256:effc22dc094624d7ecb703f2e1f49af9f1705f4b5c276893bc2ff8aa72ddfb0c -->
 <!-- FUM-MD-RECENCY:END -->
