@@ -62,7 +62,7 @@ assemble_definition() {
 }
 assemble_candidate() {
     local base=$1 proposal=$2 definition
-    definition=$(assemble_definition "$base" "$proposal") || return 1
+    definition=$(assemble_definition "${3:-$base}" "$proposal") || return 1
     [[ $definition != '[]' ]] || return 1
     # Не принимаем потерю неизвестных полей или дополнительных шагов.
     jq -eS --slurpfile base "$base" --argjson ast "$proposal" "
@@ -288,10 +288,29 @@ repair_rejection() {
         verify_final сверить "$receipt"
     fi
     compile_graph "$graph"
-    replacement=$(jq -c --slurpfile record "$receipt" \
-        '{"программа":."шаги"[0]."аргументы"."граф"."результат","ошибки":$record[0]."ошибки"}' "$source" | step "$graph")
-    [[ $replacement != '[]' ]] || return 2
-    assemble_candidate "$source" "$replacement" > "$trial"
+    local walk="$here/ветвь-отказа-журнала.fuma" tree child depth=0
+    local -a parents
+    tree=$(jq -c '."шаги"[0]."аргументы"."граф"."результат"' "$source")
+    while true; do
+        replacement=$(jq -c --slurpfile record "$receipt" \
+            '{"программа":.,"ошибки":$record[0]."ошибки"}' <<< "$tree" | step "$graph")
+        [[ $replacement == '[]' ]] || break
+        if [[ $depth == 0 ]]; then compile_graph "$walk"; fi
+        child=$(jq -c '{"программа":.,"ход":"вниз"}' <<< "$tree" | step "$walk")
+        jq -e 'length==1 and (.[0]|type=="array")' <<< "$child" >/dev/null || return 2
+        parents[depth]=$tree
+        depth=$((depth+1))
+        tree=$(jq -c '.[0]' <<< "$child")
+    done
+    while [[ $depth -gt 0 ]]; do
+        depth=$((depth-1))
+        replacement=$(printf '%s\n' "${parents[depth]}" "$replacement" |
+            jq -sc '{"программа":.[0],"ход":"вверх","правка":.[1]}' | step "$walk")
+        [[ $replacement != '[]' ]] || return 2
+    done
+    # repair_file уже сверил весь каркас. Вложение исходного дерева в запрос
+    # добавило бы уровень JSON. Сравнение результата остаётся с оригиналом.
+    assemble_candidate "$source" "$replacement" "$here/продолжить-журнал.json" > "$trial"
     compile_graph "$trial"
     candidate=$trial
     after=$(diagnosis_input "$candidate")
