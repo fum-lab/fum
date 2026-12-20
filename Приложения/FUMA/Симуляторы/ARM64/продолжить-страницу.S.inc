@@ -1,3 +1,65 @@
+#ifdef FUMA_CHAIN_RECIPE
+    .balign 8
+.LextensionMagic:
+    .ascii "FUMCHN01"
+.LextensionCompact:
+    cmp w10, #1
+    b.ne .Lfailure
+    ldr w10, .Lsector + 80
+    cmp w10, #3
+    b.ne .Lfailure
+    ldr w10, .Lsector + 76
+    cbnz w10, .Lfailure
+    ldr x10, .Lsector + 40
+    cbnz x10, .Lfailure
+    mov x0, #4
+    adr x1, .LpageJournal + 8192
+    mov w13, #1024
+    bl .LpageReadHistoryRange
+    cbnz w0, .Lfailure
+    adr x0, .LpageJournal + 8192
+    mov w1, #1020
+    bl .Lcrc32Bytes
+    adr x10, .LpageJournal + 8192
+    ldr w11, [x10, #1020]
+    cmp w0, w11
+    b.ne .LextensionInvalid
+    ldr x11, [x10]
+    ldr x12, .LextensionMagic
+    cmp x11, x12
+    b.ne .LextensionInvalid
+    ldr w11, [x10, #8]
+    sub w12, w11, #1
+    cmp w12, #15
+    b.hi .LextensionInvalid
+    ldr w12, .Lsector + 84
+    sub w12, w12, #1
+    cmp w12, w11
+    b.hs .LextensionInvalid
+    // Восстанавливаем только параметры и запись по её прежнему адресу.
+    adr x11, .LpageJournal
+    add x10, x10, #16
+    ldp x12, x13, [x10], #16
+    stp x12, x13, [x11]
+    ldr x12, [x10], #8
+    str x12, [x11, #16]
+    adr x11, .LpageJournal + 4120
+    ldp x12, x13, [x10]
+    stp x12, x13, [x11]
+    ldp x12, x13, [x10, #16]
+    stp x12, x13, [x11, #16]
+    ldr x12, [x10, #32]
+    cmn x12, #1
+    b.ne .LextensionInvalid
+    str x12, [x11, #32]
+    adr x10, .LpageHistoryHeader
+    mov x11, #4160
+    str x11, [x10, #8]
+    b .LpageHistoryCountReads
+.LextensionInvalid:
+    mov w11, #3
+    b .LextensionReject
+#endif
 // Первый шаг хранится в секторе 87, следующие в 97–111.
 .LextensionStart:
     adr x10, .Lsector
@@ -14,6 +76,10 @@
     adr x10, .LextensionRule
     str w11, [x10, #32]
 .LextensionNext:
+#ifdef FUMA_CHAIN_RECIPE
+    ldr w10, .Lsector + 92
+    cbnz w10, .LextensionBuild
+#endif
     ldr x0, .LextensionState + 8
     adr x1, .LpageInput
     bl .LpageReadHistorySector
@@ -83,6 +149,15 @@
     adr x10, .LextensionRule
     adr x11, .LpageInput
     mov x12, #512
+#ifdef FUMA_CHAIN_RECIPE
+    ldr w13, .Lsector + 92
+    cbz w13, 2f
+    adr x11, .LpageJournal + 8192 + 40
+    ldr w13, .LextensionState
+    mov x12, #40
+    madd x11, x13, x12, x11
+2:
+#endif
 1:  subs x12, x12, #8
     ldr x13, [x10, x12]
     ldr x14, [x11, x12]
@@ -188,6 +263,12 @@
 .LextensionWriteOutput:
     // Отдельный буфер свидетельства для побайтной сверки на хосте.
     mov x0, #88
+#ifdef FUMA_CHAIN_RECIPE
+    ldr w10, .Lsector + 92
+    cbz w10, 1f
+    mov x0, #8
+1:
+#endif
     ldr x1, .LextensionState + 16
     mov w2, #page_bytes
     bl .LpageWrite
@@ -268,6 +349,12 @@
     adr x1, .LextensionRejection
     str w11, [x1, #8]
     mov x0, #96
+#ifdef FUMA_CHAIN_RECIPE
+    ldr w10, .Lsector + 92
+    cbz w10, 1f
+    mov x0, #16
+1:
+#endif
     mov w2, #512
     bl .LpageWrite
     b .Lstop

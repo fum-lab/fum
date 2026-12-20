@@ -18,7 +18,9 @@ extension_reference() {
 extension_check() {
     local step=$1 action=$2 count=$3 depth=$4 sector=$5 reason=0 status
     # Новый процесс VZ не получает готовый результат от предыдущего запуска.
-    dd if=/dev/zero of="$disk" bs=512 count=9 seek=88 conv=notrunc 2>/dev/null
+    local answer=88
+    if [[ $step == *compact* ]]; then answer=8; fi
+    dd if=/dev/zero of="$disk" bs=512 count=9 seek="$answer" conv=notrunc 2>/dev/null
     /usr/bin/perl -e 'print pack("V5",$ARGV[1],0,$ARGV[0],$ARGV[2],$ARGV[3])' "$action" "$count" "$depth" "${6:-0}" |
         dd of="$disk" bs=1 seek=72 conv=notrunc 2>/dev/null
     cp "$disk" "$expected"
@@ -30,16 +32,20 @@ extension_check() {
     [[ $status == 0 && ! -s "$temp/auto.stderr" ]] || exit 1
     cmp <(printf 'FUMA:VZ:PSCI:OFF\n') "$temp/auto.stdout"
     case "$step" in
-        duplicate-*|corrupt-*|missing-b)
+        duplicate-*|corrupt-*|missing-b|invalid-compact-*)
             reason=1
             if [[ $step != duplicate-* ]]; then reason=2; fi
+            if [[ $step == invalid-compact-* ]]; then reason=3; fi
             /usr/bin/perl -e 'print "FUMREJ02",pack("V",$ARGV[0])' "$reason" |
-                dd of="$expected" bs=512 seek=96 conv=notrunc 2>/dev/null ;;
+                dd of="$expected" bs=512 seek=$((answer+8)) conv=notrunc 2>/dev/null ;;
         before|stop-before|stop-after) ;;
-        *) dd if="$temp/extension-b" of="$expected" bs=512 seek=88 conv=notrunc 2>/dev/null ;;
+        *) dd if="$temp/extension-b" of="$expected" bs=512 seek="$answer" conv=notrunc 2>/dev/null ;;
     esac
     cmp "$expected" "$disk" >&2 || exit 1
     if [[ -n ${6:-} ]]; then count=$((2*count)); fi
+    if [[ $answer == 8 ]]; then
+        [[ $(wc -c < "$disk") -eq 16384 ]] || exit 1
+    fi
     record_cache_result "$step" "$status" "$count" "$reason"
 }
 
@@ -106,6 +112,31 @@ if ((page_chain_length > 1)); then
             while (<>) { my $pos=index($_,$page); die "page still present at $pos in $ARGV" if $pos>=0 }
         ' "$temp/auto-verified-page" "$disk" "$output/$page_image.Image"
         extension_check "fault-recipe-$middle" 3 8 "$page_chain_length" 0 "$middle"
+        cp "$disk" "$temp/chain-unpacked"
+        /usr/bin/perl -MCompress::Raw::Zlib=crc32 -0777 -ne '
+            my $n=$ARGV[0];
+            my $body=substr($_,56*512,24).substr($_,56*512+4120,40);
+            for my $i (1..$n) {
+                my $sector=$i==1 ? 87 : 95+$i;
+                my $rule=substr($_,$sector*512,512);
+                die "rule" unless substr($rule,0,8) eq "FUMADD01" && substr($rule,40) eq "\0"x472;
+                $body.=substr($rule,0,40);
+            }
+            my $packed="FUMCHN01".pack("V2",$n,0).$body;
+            $packed.="\0"x(1020-length($packed));
+            $packed.=pack("V",crc32($packed));
+            my $disk=substr($_,0,2048).$packed.("\0"x(18*512)).substr($_,24*512,4096);
+            substr($disk,92,4)=pack("V",1);
+            die "size" unless length($disk)==32*512;
+            print $disk;
+            exit;
+        ' "$temp/chain-unpacked" "$page_chain_length" > "$disk"
+        cp "$disk" "$output/chain-compact.raw"
+        extension_check "compact-fault-$middle" 3 8 "$page_chain_length" 0 "$middle"
+        extension_check invalid-compact-depth 3 0 "$((page_chain_length+1))" 0
+        /usr/bin/perl -0777 -i -pe 'substr($_,4*512+80,1) ^= "\x01"' "$disk"
+        extension_check invalid-compact-crc 3 0 "$page_chain_length" 0
+        cp "$temp/chain-unpacked" "$disk"
         # Подмена контрольной суммы A в первом правиле обязана прервать цепочку.
         /usr/bin/perl -0777 -i -pe 'substr($_,87*512+32,1) ^= "\x01"' "$disk"
         extension_check corrupt-recipe-parent 3 8 "$page_chain_length" 0

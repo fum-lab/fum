@@ -1391,6 +1391,10 @@
     adr x10, .LpageHistoryReads
     strh w11, [x10]
 #else
+#ifdef FUMA_CHAIN_RECIPE
+    ldr w10, .Lsector + 92
+    cbnz w10, .LextensionCompact
+#endif
     mov x0, #83
     bl .LpageReadHistoryPublication
     mov x21, #88
@@ -1428,6 +1432,7 @@
 #ifdef FUMA_PAGE_ARCHIVE
 .LpageHistoryLoaded:
 #endif
+.LpageHistoryCountReads:
     adr x10, .Lused
     ldrh w11, [x10, #2]
     adr x10, .LpageHistoryReads
