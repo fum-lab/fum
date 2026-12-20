@@ -49,3 +49,47 @@ import Testing
     #expect(комментарии([[a, .init(id: 0, updated_at: a.updated_at)]]) == nil)
     #expect(комментарии([[.init(id: 1, updated_at: "ошибка")]]) == nil)
 }
+
+@Test func отчётWindows() {
+    let sha = String(repeating: "a", count: 40)
+    let платформа = "MINGW64_NT-10.0-26100"
+    let строки = [
+        "\(платформа) aarch64", "git version 2.56", "snapshot.pack: OK",
+        "FUM route=executor source=\(sha) platform=\(платформа)",
+        "FUM EXECUTOR unchanged=verified",
+        "FUM CORE PASS source=\(sha) clones=2 generation=9 duplicate=rejected uuid=matched answer=matched replay=9 chain=verified",
+        "FUM OFFICE PASS \(sha)", "FUM EXIT 0"
+    ]
+    func принят(_ вход: [String], _ версия: String) -> Bool {
+        согласованОтчётWindows(вход.joined(separator: "\r\n") + "\r\n", версия)
+    }
+    #expect(принят(строки, sha))
+    #expect(согласованОтчётWindows(строки.joined(separator: "\n"), sha))
+    #expect(!принят(строки, String(repeating: "b", count: 40)))
+    for i in [0, 3, 4, 5, 6, 7] {
+        var копия = строки
+        копия.remove(at: i)
+        #expect(!принят(копия, sha))
+        if i > 0 {
+            копия = строки
+            копия.insert(строки[i], at: i)
+            #expect(!принят(копия, sha))
+        }
+    }
+    for помеха in ["FUM FAIL stage=source", "OFFICE FAIL stage=swift exit=73",
+                   "FUM DISK PASS writers=2 committed=1 generation=10 stale=rejected",
+                   "FUM OFFICE VERIFIED \(sha)", "FUM CORE PASS source=bad", "FUM EXIT 1"] {
+        var копия = строки
+        копия.insert(помеха, at: 4)
+        #expect(!принят(копия, sha))
+    }
+    for заголовок in ["Darwin arm64", "MSYS_OTHER x86_64", "Linux aarch64"] {
+        var копия = строки
+        копия[0] = заголовок
+        #expect(!принят(копия, sha))
+    }
+    var перестановка = строки
+    перестановка.swapAt(4, 5)
+    #expect(!принят(перестановка, sha))
+    #expect(!принят(строки + ["trailing"], sha))
+}
