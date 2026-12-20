@@ -1,0 +1,52 @@
+#!/bin/bash
+set -euo pipefail
+
+root=$(cd "$(dirname "$0")/.." && pwd -P)
+feedback="$root/fuma/packages/обратная-связь"
+package="$root/Прототипы/память-структурирующих-операторов"
+usage() {
+    cat <<'HELP'
+bash fuma/исправить-журнал.sh [программа.json]
+bash fuma/исправить-журнал.sh --продолжить каталог-запуска
+bash fuma/исправить-журнал.sh --отказ программа.json отказ.json
+
+Без аргументов запускает пример из пакета. Используйте доверенные программы.
+При успехе выводит путь к итоговой программе. Исходный файл сохраняется.
+HELP
+}
+mode=--исправить-журнал
+case ${1:-} in
+    --help|-h) usage; exit 0 ;;
+    --продолжить)
+        [[ $# == 2 && -d $2 ]] || { usage >&2; exit 2; }
+        mode=--продолжить-правку
+        shift ;;
+    --отказ)
+        [[ $# == 3 && -f $2 && -f $3 ]] || { usage >&2; exit 2; }
+        mode=--исправить-отказ
+        shift ;;
+    -*) usage >&2; exit 2 ;;
+    *)
+        if [[ $# == 0 ]]; then set -- "$feedback/продолжить-журнал.json"; fi
+        [[ $# == 1 && -f $1 ]] || { usage >&2; exit 2; } ;;
+esac
+inputs=()
+for path in "$@"; do
+    [[ $path == /* ]] || path="$PWD/$path"
+    inputs+=("$path")
+done
+for tool in swift swiftc jq shasum uuidgen; do
+    command -v "$tool" >/dev/null || { echo "Для запуска требуется $tool" >&2; exit 1; }
+done
+swift build --package-path "$package" --product FUMStructuringOperatorMemoryProbe >&2
+bin=$(swift build --package-path "$package" --show-bin-path)
+mkdir -p "$root/.build"
+run="$root/.build/журнал-$(uuidgen)"
+echo "Каталог запуска $run" >&2
+bash "$feedback/проверить.sh" "$bin/FUMStructuringOperatorMemoryProbe" "$mode" "$run" "${inputs[@]}" >&2 || {
+    code=$?
+    echo "Проверка завершилась с кодом $code. Итоговая программа не выдана." >&2
+    exit "$code"
+}
+[[ -f $run/итог.json ]]
+printf '%s\n' "$run/итог.json"

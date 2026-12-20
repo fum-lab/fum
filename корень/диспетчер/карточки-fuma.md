@@ -27,6 +27,7 @@
 | pokazyivatj-prichinu-otkloneniya-programmyi-zhurnala-na-fuma | Показывать причину отклонения программы журнала на FUMA | [pokazyivatj-prichinu-otkloneniya-programmyi-zhurnala-na-fuma](../../корень/диспетчер/pokazyivatj-prichinu-otkloneniya-programmyi-zhurnala-na-fuma.json) |
 | ispravlyatj-skryityij-zapret-adresa-po-otchyotu-fuma | Исправлять скрытый запрет адреса по отчёту FUMA | [ispravlyatj-skryityij-zapret-adresa-po-otchyotu-fuma](../../корень/диспетчер/ispravlyatj-skryityij-zapret-adresa-po-otchyotu-fuma.json) |
 | vyivoditj-kontroljnyiye-adresa-iz-programmyi-zhurnala-na-fuma | Выводить контрольные адреса из программы журнала на FUMA | [vyivoditj-kontroljnyiye-adresa-iz-programmyi-zhurnala-na-fuma](../../корень/диспетчер/vyivoditj-kontroljnyiye-adresa-iz-programmyi-zhurnala-na-fuma.json) |
+| zapuskatj-samoispravleniye-fuma-odnoj-komandoj | Запускать самоисправление FUMA одной командой | [zapuskatj-samoispravleniye-fuma-odnoj-komandoj](../../корень/диспетчер/zapuskatj-samoispravleniye-fuma-odnoj-komandoj.json) |
 | rasprostranitj-fuma-po-vsemu-miru | распространить FUMA по всему миру | [rasprostranitj-fuma-po-vsemu-miru](../../корень/диспетчер/rasprostranitj-fuma-po-vsemu-miru.json) |
 | zasjhititj-celj-fuma-ot-rannego-zakryitiya | защитить цель FUMA от раннего закрытия | [zasjhititj-celj-fuma-ot-rannego-zakryitiya](../../корень/диспетчер/zasjhititj-celj-fuma-ot-rannego-zakryitiya.json) |
 | proveritj-ustanovku-fuma-v-chistoj-srede | проверить установку FUMA в чистой среде | [proveritj-ustanovku-fuma-v-chistoj-srede](../../корень/диспетчер/proveritj-ustanovku-fuma-v-chistoj-srede.json) |
@@ -49,6 +50,6 @@
 У двух прежних карточек сохранены исходные номера и пути. См. [сверку охвата](sveritj-ohvat-fuma.json) и [сверку идентификаторов](sveritj-id-vyzovov-api.json).
 
 <!-- FUM-MD-RECENCY:BEGIN -->
-<!-- last-content-edit: 2026-12-20 15:49:53 MSK -->
-<!-- content-sha256: sha256:f5ce59607eeb60f611c4e6ac15a7ac2c5057a0d566797fd0149eecf8b57ec596 -->
+<!-- last-content-edit: 2026-12-20 15:57:11 MSK -->
+<!-- content-sha256: sha256:b5bdf174563ec6db7acbdf699f82db23de9b98f696d3e9bf0ef19fd9a47b9501 -->
 <!-- FUM-MD-RECENCY:END -->
