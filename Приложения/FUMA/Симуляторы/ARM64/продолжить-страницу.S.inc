@@ -34,7 +34,43 @@
     cmp w12, #15
     b.hi .LextensionInvalid
     ldr w12, .Lsector + 84
-    cbz w12, .LextensionInvalid
+    cbnz w12, .LextensionDepthReady
+    // Нулевая глубина запрашивает последний шаг либо продолжение.
+    // Снимок начинается со смещения 8192, конец буфера его не затрагивает.
+    mov x0, #17
+    adr x1, .LpageJournal + 4608
+    mov w13, #(7 * 512)
+    bl .LpageReadHistoryRange
+    cbnz w0, .Lfailure
+    adr x10, .LpageJournal + 4608
+    mov w11, #0
+    mov w12, #0
+.LextensionScanSector:
+    mov x13, #64
+    mov x14, #0
+2:  ldr x15, [x10], #8
+    orr x14, x14, x15
+    subs x13, x13, #1
+    b.ne 2b
+    cbz x14, 3f
+    cmp w11, w12
+    b.ne .LextensionGap
+    add w12, w12, #1
+3:  add w11, w11, #1
+    cmp w11, #7
+    b.lo .LextensionScanSector
+    ldr w13, .Lsector + 80
+    cmp w13, #3
+    b.eq 4f
+    cmp w12, #7
+    b.eq .LextensionFull
+    add w12, w12, #1
+4:  adr x10, .LpageJournal + 8192
+    ldr w11, [x10, #8]
+    add w12, w12, w11
+    adr x13, .Lsector
+    str w12, [x13, #84]
+.LextensionDepthReady:
     add w13, w11, #7
     cmp w12, w13
     b.hi .LextensionInvalid
@@ -68,6 +104,12 @@
     b .LpageHistoryCountReads
 .LextensionInvalid:
     mov w11, #3
+    b .LextensionReject
+.LextensionGap:
+    mov w11, #4
+    b .LextensionReject
+.LextensionFull:
+    mov w11, #5
     b .LextensionReject
 #endif
 // Первый шаг хранится в секторе 87, следующие в 97–111.

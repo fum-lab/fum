@@ -32,10 +32,12 @@ extension_check() {
     [[ $status == 0 && ! -s "$temp/auto.stderr" ]] || exit 1
     cmp <(printf 'FUMA:VZ:PSCI:OFF\n') "$temp/auto.stdout"
     case "$step" in
-        duplicate-*|corrupt-*|missing-b|invalid-compact-*)
+        duplicate-*|corrupt-*|missing-b|invalid-compact-*|gap-compact-*|full-compact-*)
             reason=1
             if [[ $step != duplicate-* ]]; then reason=2; fi
             if [[ $step == invalid-compact-* ]]; then reason=3; fi
+            if [[ $step == gap-compact-* ]]; then reason=4; fi
+            if [[ $step == full-compact-* ]]; then reason=5; fi
             /usr/bin/perl -e 'print "FUMREJ02",pack("V",$ARGV[0])' "$reason" |
                 dd of="$expected" bs=512 seek=$((answer+8)) conv=notrunc 2>/dev/null ;;
         before|stop-before|stop-after|compact-stop-before|compact-stop-after) ;;
@@ -161,6 +163,26 @@ if ((page_chain_length > 1)); then
         extension_check corrupt-compact-tail 3 8 "$depth" 0
         extension_reference "$page_chain_length"
         extension_check compact-prefix 3 8 "$page_chain_length" 0
+        # Номер шага остаётся только у независимого эталона хоста.
+        cp "$output/chain-compact.raw" "$disk"
+        extension_check compact-auto-base 3 8 0 0
+        for ((n=1; n<=7; n++)); do
+            extension_reference "$((page_chain_length+n))"
+            extension_check "append-compact-auto-$n" 2 8 0 "$((16+n))"
+            if ((n==2)); then cp "$disk" "$temp/auto-two.raw"; fi
+        done
+        extension_check full-compact-auto 2 0 0 0
+        extension_check compact-auto-cold 3 8 0 0
+        cmp <(dd if="$disk" bs=512 skip=17 count=7 2>/dev/null) \
+            <(dd if="$output/chain-continued.raw" bs=512 skip=17 count=7 2>/dev/null)
+        cp "$temp/auto-two.raw" "$disk"
+        printf '\001' | dd of="$disk" bs=1 seek=$((23*512+511)) conv=notrunc 2>/dev/null
+        extension_check gap-compact-auto 2 0 0 0
+        extension_check gap-compact-read 3 0 0 0
+        cp "$temp/auto-two.raw" "$disk"
+        /usr/bin/perl -0777 -i -pe 'substr($_,18*512+36,1) ^= "\x01"' "$disk"
+        extension_check corrupt-compact-auto 2 8 0 0
+        extension_check corrupt-compact-read 3 8 0 0
         cp "$temp/chain-unpacked" "$disk"
         # Подмена контрольной суммы A в первом правиле обязана прервать цепочку.
         /usr/bin/perl -0777 -i -pe 'substr($_,87*512+32,1) ^= "\x01"' "$disk"
