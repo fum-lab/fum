@@ -66,7 +66,7 @@ package struct Процедура: Codable, Equatable {
         return инструкция
     }
 
-    private static func git(_ аргументы: [String], корень: String) throws -> String {
+    static func git(_ аргументы: [String], корень: String, ввод: Data? = nil) throws -> String {
         let процесс = Process()
         let вывод = Pipe()
         процесс.executableURL = URL(fileURLWithPath: "/usr/bin/git")
@@ -74,10 +74,16 @@ package struct Процедура: Codable, Equatable {
         процесс.environment = ["PATH":"/usr/bin:/bin", "LC_ALL":"C", "GIT_OPTIONAL_LOCKS":"0",
             "GIT_NO_LAZY_FETCH":"1", "GIT_NO_REPLACE_OBJECTS":"1", "GIT_CONFIG_NOSYSTEM":"1",
             "GIT_CONFIG_GLOBAL":"/dev/null", "GIT_ATTR_NOSYSTEM":"1"]
-        процесс.standardInput = FileHandle.nullDevice
+        let вход = Pipe()
+        процесс.standardInput = ввод == nil ? FileHandle.nullDevice : вход.fileHandleForReading
         процесс.standardError = FileHandle.nullDevice
         процесс.standardOutput = вывод
         try процесс.run()
+        if let ввод {
+            try вход.fileHandleForReading.close()
+            defer { try? вход.fileHandleForWriting.close() }
+            try вход.fileHandleForWriting.write(contentsOf: ввод)
+        }
         let данные = вывод.fileHandleForReading.readDataToEndOfFile()
         процесс.waitUntilExit()
         guard процесс.terminationStatus == 0, let строка = String(data: данные, encoding: .utf8)
