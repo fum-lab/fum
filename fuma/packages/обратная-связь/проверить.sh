@@ -438,7 +438,42 @@ if [[ -n $scratch ]]; then
         jq -cn --argjson sample "$sample" --argjson observed "$observed" --argjson control "$control" \
             '{"вход":$sample,"наблюдение":$observed,"ожидание":-2,"свободныйХвост":$control}' | step "$planner"
     }
-    recipes=$(propose_repairs "$example_input" "$observation")
+    repair_address="$here/исправить-адрес-журнала.fuma"
+    compile_graph "$repair_address"
+    address_result() {
+        step "$1" <<< "{\"состояние\":0,\"ввод\":true,\"результат\":false,\"адрес\":$2}"
+    }
+    repair_request() {
+        local a b
+        a=$(address_result "$1" 1) || return 1
+        b=$(address_result "$1" 4095) || return 1
+        jq -c --argjson a "$a" --argjson b "$b" \
+            '{"программа":."шаги"[0]."аргументы"."граф"."результат","пробы":[[1,$a],[4095,$b]]}' "$1"
+    }
+    selector="$scratch/основание/выбор-журнала.fuma"
+    jq -s '.[0] + {"определения":(.[1:]|map({
+        "идентификатор":."идентификатор","версия":."версия",
+        "вход":"объект","выход":"массив","граф":."шаги"[0]."аргументы"."граф"}))}' \
+        "$here/выбрать-исправление-журнала.fuma" "$planner" "$repair_address" > "$selector"
+    compile_graph "$selector"
+    diagnosis_input() {
+        local observed control
+        observed=$(observe "$1") || return 1
+        control=$(step "$1" <<< '{"состояние":0,"ввод":false,"результат":false,"адрес":19}') || return 1
+        repair_request "$1" | jq -c --argjson sample "$example_input" --argjson observed "$observed" \
+            --argjson control "$control" '. + {"вход":$sample,"наблюдение":$observed,"ожидание":-2,"свободныйХвост":$control}'
+    }
+    diagnose() {
+        diagnosis_input "$1" | step "$selector"
+    }
+    initial=$(diagnose "$current")
+    for change in '."свободныйХвост"=0' '."наблюдение"=7' '."пробы"=[[1,19],[4095,19]]'; do
+        denied=$(diagnosis_input "$current" | jq -c "$change" | step "$selector")
+        [[ $denied == '[]' ]] || exit 1
+    done
+    jq -e '.[0]=="граница"' <<< "$initial" >/dev/null
+    recipes=$(jq -ce '.[1]' <<< "$initial")
+    [[ $recipes == "$(propose_repairs "$example_input" "$observation")" ]] || exit 1
     jq -e 'map(."граница")==[0,-2,-1]' <<< "$recipes" >/dev/null
     alternate=$(jq -c '."состояние"=-99 | ."адрес"=4096' <<< "$example_input")
     propose_repairs "$alternate" "$(step "$current" <<< "$alternate")" |
@@ -601,6 +636,7 @@ if [[ -n $scratch ]]; then
     # Кандидат с константой проходит исходные 12 примеров, но должен проиграть отбор.
     restored_base="$scratch/повтор/следующая-программа.json"
     cmp "$current" "$restored_base"
+    compile_graph "$restored_base"
     constant="$scratch/исходники/константа.json"
     jq 'walk(if .==["переменная","адрес"] then 19 else . end)' "$restored_base" > "$constant"
     compile_graph "$constant"
@@ -611,18 +647,6 @@ if [[ -n $scratch ]]; then
         '."кандидат"=$id | ."испытано"=$id | ."наблюдение"=$observed' "$scratch/ссылки.json" | step "$develop")
     [[ $rejected == "\"$source_hash\"" ]] || exit 1
     echo 'FUMA: отклонён постоянный адрес, проходивший первые 12 примеров'
-    repair_address="$here/исправить-адрес-журнала.fuma"
-    compile_graph "$repair_address"
-    address_result() {
-        step "$1" <<< "{\"состояние\":0,\"ввод\":true,\"результат\":false,\"адрес\":$2}"
-    }
-    repair_request() {
-        local a b
-        a=$(address_result "$1" 1) || return 1
-        b=$(address_result "$1" 4095) || return 1
-        jq -c --argjson a "$a" --argjson b "$b" \
-            '{"программа":."шаги"[0]."аргументы"."граф"."результат","пробы":[[1,$a],[4095,$b]]}' "$1"
-    }
     request=$(repair_request "$constant")
     for change in '."пробы"[1][1]=1' '."пробы"[1][0]=1' '."пробы"=[]' \
         '."пробы"=[[1,23],[4095,23]]' '."программа"[2]=0'; do
@@ -636,7 +660,10 @@ if [[ -n $scratch ]]; then
     expected_tree=$(jq -c "$expression | .[3][3]=77" "$restored_base")
     [[ $preserved == "$expected_tree" ]] || exit 1
     fixed="$scratch/исходники/исправленный-адрес.json"
-    repaired=$(step "$repair_address" <<< "$request")
+    decision=$(diagnose "$constant")
+    jq -e '.[0]=="адрес"' <<< "$decision" >/dev/null
+    repaired=$(jq -ce '.[1]' <<< "$decision")
+    [[ $repaired == "$(step "$repair_address" <<< "$request")" ]] || exit 1
     assemble_candidate "$constant" "$repaired" > "$fixed"
     cmp "$restored_base" "$fixed"
     compile_graph "$fixed"
@@ -647,6 +674,8 @@ if [[ -n $scratch ]]; then
     done
     stable=$(repair_request "$fixed" | step "$repair_address")
     [[ $stable == '[]' ]] || exit 1
+    [[ $(diagnose "$fixed") == '["готово"]' ]] || exit 1
+    [[ $(diagnose "$restored_base") == '["готово"]' ]] || exit 1
     echo 'FUMA: после перезапуска исправлена подстановка постоянного адреса'
     # При отсутствии ввода ошибочно отклоняем свободный хвост из-за нулевого адреса.
     hidden="$scratch/исходники/лишняя-зависимость.json"

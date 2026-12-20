@@ -12,6 +12,7 @@
 | svyazatj-otbor-fuma-s-proverennoj-programmoj | связать отбор FUMA с проверенной программой | [svyazatj-otbor-fuma-s-proverennoj-programmoj](../../корень/диспетчер/svyazatj-otbor-fuma-s-proverennoj-programmoj.json) |
 | stroitj-variantyi-ispravleniya-zhurnala-na-fuma | строить варианты исправления журнала на FUMA | [stroitj-variantyi-ispravleniya-zhurnala-na-fuma](../../корень/диспетчер/stroitj-variantyi-ispravleniya-zhurnala-na-fuma.json) |
 | ispravlyatj-postoyannyij-adres-zhurnala-na-fuma | исправлять постоянный адрес журнала на FUMA | [ispravlyatj-postoyannyij-adres-zhurnala-na-fuma](../../корень/диспетчер/ispravlyatj-postoyannyij-adres-zhurnala-na-fuma.json) |
+| vyibiratj-ispravleniye-zhurnala-na-fuma | выбирать исправление журнала на FUMA | [vyibiratj-ispravleniye-zhurnala-na-fuma](../../корень/диспетчер/vyibiratj-ispravleniye-zhurnala-na-fuma.json) |
 | rasprostranitj-fuma-po-vsemu-miru | распространить FUMA по всему миру | [rasprostranitj-fuma-po-vsemu-miru](../../корень/диспетчер/rasprostranitj-fuma-po-vsemu-miru.json) |
 | zasjhititj-celj-fuma-ot-rannego-zakryitiya | защитить цель FUMA от раннего закрытия | [zasjhititj-celj-fuma-ot-rannego-zakryitiya](../../корень/диспетчер/zasjhititj-celj-fuma-ot-rannego-zakryitiya.json) |
 | proveritj-ustanovku-fuma-v-chistoj-srede | проверить установку FUMA в чистой среде | [proveritj-ustanovku-fuma-v-chistoj-srede](../../корень/диспетчер/proveritj-ustanovku-fuma-v-chistoj-srede.json) |
@@ -34,6 +35,6 @@
 У двух прежних карточек сохранены исходные номера и пути. См. [сверку охвата](sveritj-ohvat-fuma.json) и [сверку идентификаторов](sveritj-id-vyzovov-api.json).
 
 <!-- FUM-MD-RECENCY:BEGIN -->
-<!-- last-content-edit: 2026-12-20 14:35:03 MSK -->
-<!-- content-sha256: sha256:59f29b29b4a04f602fa92219f691ac70dfeeada38157d5fd030724c150735c5c -->
+<!-- last-content-edit: 2026-12-20 14:40:03 MSK -->
+<!-- content-sha256: sha256:0b3355872c8bec2bcfdce7daea1da1c2be74274728d157bff9eee7f152c52d45 -->
 <!-- FUM-MD-RECENCY:END -->
