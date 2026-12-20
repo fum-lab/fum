@@ -15,7 +15,8 @@ struct НазначениеGit: Equatable {
     }
 
     func веткаИсполнителя(_ ref: String) -> Bool {
-        ref.hasPrefix("refs/heads/\(репозиторий)/codex/")
+        ref.hasPrefix("refs/heads/\(репозиторий)/codex/") ||
+            ref.hasPrefix("refs/heads/codex/\(репозиторий.lowercased())/")
     }
 
     func допускает(_ ref: String) -> Bool {

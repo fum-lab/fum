@@ -14,7 +14,7 @@ swift run fum-kommit plan "$REPO" "$FILE"
 swift run fum-kommit kommit "$REPO" "$REF" "$PARENT" "$TREE" "$MESSAGE" "$FILE"
 ```
 
-Передайте полный список файлов из индекса отдельными аргументами. Команда `kommit` повторно сверяет состав и дерево, создаёт объект коммита и продвигает основную ветку `владелец/репозиторий/master` или ветку исполнителя `владелец/репозиторий/codex/имя-работы`, если её вершина совпадает с ожидаемой. Короткие ветки `codex/*` сохраняются как источники истории. Для фиксации работы выберите ветку с префиксом репозитория.
+Передайте полный список файлов из индекса отдельными аргументами. Команда `kommit` повторно сверяет состав, дерево и ожидаемую вершину. Для основной ветки `владелец/репозиторий` используйте ветки исполнителей `codex/владелец/репозиторий/имя-работы` в нижнем регистре. Git не допускает ветку и вложенный в неё ref одновременно. Прежняя пара `владелец/репозиторий/master` и `владелец/репозиторий/codex/имя-работы` сохраняет поддержку. Ветка `codex/lint` без имени репозитория не подходит.
 Dlya `fum-lab/fum/master` instrument beret adres avtora
 i dannyye kommittera iz ozhidayemogo roditelya s avtorom `FUM Codex`.
 Modelj iz roditelya ne perenositsya. Dlya lichnoj vetki imya i pochtu zadaet
@@ -27,7 +27,7 @@ swift run fum-kommit kommit-s-modelju "$REPO" "$REF" "$PARENT" "$TREE" "$MESSAGE
   "$JSONL" "$THREAD_UUID" "$TURN_UUID" "$FILE"
 ```
 
-`kommit-s-modelju` работает на `fum-lab/fum/master` и в ветках `fum-lab/fum/codex/`.
+`kommit-s-modelju` поддерживает обе схемы имён основной ветки и веток исполнителей.
 Команда записывает в имя автора модель и доступное усилие из свежего
 `turn_context` после [проверки журнала](../fum-modelj-khoda/README.md).
 Поля `Codex-Turn-Context-Model` и `Codex-Turn-Context-Effort` фиксируют
@@ -91,7 +91,7 @@ bash Инструменты/fum-kommit/проверить-интеграцию.s
 
 ## Автоматическая отправка
 
-Для GitHub префикс ветки берётся из полного имени репозитория `origin`. Например, `fork-node/fum-laptop` допускает `refs/heads/fork-node/fum-laptop/master` и `refs/heads/fork-node/fum-laptop/codex/…`. Адреса чтения и отправки должны указывать на один репозиторий. Неоднозначный адрес и чужой ref отклоняются до изменения локальной ветки. Отправка и независимая сверка используют закреплённый адрес назначения.
+Для GitHub имя проекта в ветке берётся из полного имени репозитория `origin`. Например, `fork-node/fum-laptop` допускает `refs/heads/fork-node/fum-laptop/master` и `refs/heads/fork-node/fum-laptop/codex/…`. Адреса чтения и отправки должны указывать на один репозиторий. Неоднозначный адрес и чужой ref отклоняются до изменения локальной ветки. Отправка и независимая сверка используют закреплённый адрес назначения.
 
 `kommit` и `kommit-s-modelju` печатают OID созданного локального коммита, отправляют его обычным push в одноимённую ветку `origin` и читают эту ветку через `ls-remote` по адресу отправки. Отправка охватывает одну ветку. Команда `plan` работает локально. Проверки содержимого и состава публикации выполняются до коммита.
 
@@ -183,6 +183,6 @@ swift test --filter историяДиспетчераВИндексе
 
 
 <!-- FUM-MD-RECENCY:BEGIN -->
-<!-- last-content-edit: 2026-12-20 05:20:02 MSK -->
-<!-- content-sha256: sha256:c79571663c884dfe3530aa2c1532c06b272f6b4b2abfb4299de484ad572556e3 -->
+<!-- last-content-edit: 2026-12-20 05:34:33 MSK -->
+<!-- content-sha256: sha256:a4a6f4cfc7d79f7eeb8f66a29933b5f55a050776eb4561df490fa6c4b2826a57 -->
 <!-- FUM-MD-RECENCY:END -->

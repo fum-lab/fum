@@ -312,6 +312,11 @@ private func zapustitj(_ putj: String, _ argumentyi: [String], код: Int32 = 0
     let план = ["plan", корень, путь]
     _ = try git("remote", "set-url", "origin", "https://github.com/fork-node/notebook.git")
     _ = try git("switch", "-qc", "fork-node/notebook")
+    _ = try git("switch", "-qc", "codex/fork-node/notebook/nested/work")
+    #expect(try zapustitj(инструмент, план).hasPrefix("refs/heads/codex/fork-node/notebook/nested/work\n"))
+    _ = try git("switch", "-qc", "codex/fork-node/notebook-other/work")
+    _ = try zapustitj(инструмент, план, код: 1)
+    _ = try git("switch", "-q", "fork-node/notebook")
     #expect(try zapustitj(инструмент, план).hasPrefix("refs/heads/fork-node/notebook\n"))
     _ = try git("switch", "-q", ветка)
     _ = try git("remote", "set-url", "origin", "https://github.com/fork-node/fum-laptop.git")
