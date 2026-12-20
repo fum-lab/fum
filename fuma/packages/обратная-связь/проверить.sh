@@ -454,14 +454,15 @@ if [[ -n $scratch ]]; then
     jq -s '.[0] + {"определения":(.[1:]|map({
         "идентификатор":."идентификатор","версия":."версия",
         "вход":"объект","выход":"массив","граф":."шаги"[0]."аргументы"."граф"}))}' \
-        "$here/выбрать-исправление-журнала.fuma" "$planner" "$repair_address" > "$selector"
+        "$here/выбрать-исправление-журнала.fuma" "$planner" "$repair_address" "$here/исправить-хвост-журнала.fuma" > "$selector"
     compile_graph "$selector"
     diagnosis_input() {
-        local observed control
+        local observed control zero
         observed=$(observe "$1") || return 1
         control=$(step "$1" <<< '{"состояние":0,"ввод":false,"результат":false,"адрес":19}') || return 1
-        repair_request "$1" | jq -c --argjson sample "$example_input" --argjson observed "$observed" \
-            --argjson control "$control" '. + {"вход":$sample,"наблюдение":$observed,"ожидание":-2,"свободныйХвост":$control}'
+        zero=$(step "$1" <<< '{"состояние":0,"ввод":false,"результат":false,"адрес":0}') || return 1
+        repair_request "$1" | jq --argjson zero "$zero" -c --argjson sample "$example_input" --argjson observed "$observed" \
+            --argjson control "$control" '. + {"хвостПриНуле":$zero,"вход":$sample,"наблюдение":$observed,"ожидание":-2,"свободныйХвост":$control}'
     }
     diagnose() {
         diagnosis_input "$1" | step "$selector"
@@ -688,6 +689,22 @@ if [[ -n $scratch ]]; then
     rejected=$(jq -c --arg id "$(digest_file "$hidden")" --argjson observed "$signature" \
         '."кандидат"=$id | ."испытано"=$id | ."наблюдение"=$observed' "$scratch/ссылки.json" | step "$develop")
     [[ $rejected == "\"$source_hash\"" ]] || exit 1
+    decision=$(diagnose "$hidden")
+    jq -e '.[0]=="хвост"' <<< "$decision" >/dev/null
+    fixed_tail="$scratch/исходники/исправленный-хвост.json"
+    assemble_candidate "$hidden" "$(jq -ce '.[1]' <<< "$decision")" > "$fixed_tail"
+    cmp "$fixed_tail" "$restored_base"
+    compile_graph "$fixed_tail"
+    check_version "$fixed_tail"
+    [[ $signature == "$target" && $(diagnose "$fixed_tail") == '["готово"]' ]] || exit 1
+    for address in -1 0 4097; do
+        [[ $(step "$fixed_tail" <<< "{\"состояние\":0,\"ввод\":false,\"результат\":false,\"адрес\":$address}") == -1 ]] || exit 1
+    done
+    for change in '."программа"[3][3]=0' '."программа"[3][1][2]=1' '."наблюдение"=-3' 'del(."хвостПриНуле")'; do
+        denied=$(diagnosis_input "$hidden" | jq -c "$change" | step "$selector")
+        [[ $denied == '[]' ]] || exit 1
+    done
+    echo 'FUMA: восстановлен свободный хвост при нулевом адресе'
     echo 'FUMA: отклонена зависимость свободного хвоста от адреса без ввода'
     minimal="$scratch/по-рецепту"
     mkdir -p "$minimal/исходники"
