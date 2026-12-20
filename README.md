@@ -1,6 +1,6 @@
 # FUM — среда разработки с памятью в Git
 
-[Install the FUMA editor on macOS · English](Приложения/FUMA/macOS/README.md#install-the-fuma-editor-on-macos)
+[Install the FUMA editor on macOS · English](Приложения/FUMA/macOS/README.md#install-the-fuma-editor-on-macos) · [Run the FUMA self-repair example in English](fuma/packages/обратная-связь/README.md#run-the-fuma-self-repair-example)
 
 Когда разработчик или ИИ-агент возвращается к задаче через неделю, одного diff часто мало. Почему выбрали этот вариант? На каких данных он сработал? С какого шага продолжить?
 
@@ -237,6 +237,6 @@ FUMA развивает собственный рантайм для голог�
 
 
 <!-- FUM-MD-RECENCY:BEGIN -->
-<!-- last-content-edit: 2026-12-20 15:58:48 MSK -->
-<!-- content-sha256: sha256:d9f6533fba18418683352c8e13fbae75dcd19e5127a51095ac14a0217a90cba5 -->
+<!-- last-content-edit: 2026-12-20 16:10:22 MSK -->
+<!-- content-sha256: sha256:c020eb51dae381f28ca5f70280016d3c0def1357778b285f89e2c37903021d48 -->
 <!-- FUM-MD-RECENCY:END -->

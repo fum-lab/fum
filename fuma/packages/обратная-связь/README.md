@@ -146,6 +146,28 @@ FUMA_RV64_OUTPUT="$out" bash fuma/packages/три-исполнителя/RISC-V/
 
 При холодном повторе перестановка входов с одинаковыми ответами останавливает отбор до создания следующей программы. После повторных испытаний стенд сверяет сохранённые входы с фактически поданными. Исторические квитанции без поля «входы» воспроизводятся по своему правилу. Для проверки выполните [полный цикл и архивный прогон](#полнота-проверки-до-выбора-кандидата).
 
+### Run the FUMA self-repair example
+
+From a trusted checkout on macOS with Swift 6 and jq, run this command in the repository root.
+
+```bash
+bash fuma/repair-journal.sh
+```
+
+The example chooses where to write a journal entry. FUMA adds a missing guard for states below −2. The interpreter and the Swift version must agree on the test inputs. A successful run prints the absolute path of the checked JSON program to stdout. Build messages and the run directory go to stderr. Each run creates a separate directory under `.build`. The command leaves the input unchanged.
+
+To compare a fresh run with a restart from its first saved improvement, use the following commands in Bash.
+
+```bash
+first=$(bash fuma/repair-journal.sh) &&
+second=$(bash fuma/repair-journal.sh --resume "$(dirname "$first")") &&
+cmp "$first" "$second" && echo "Programs match"
+```
+
+For your own trusted copy of the example, use `bash fuma/repair-journal.sh "$program"`. Only the result expression in the first step may differ from the bundled [journal program](продолжить-журнал.json). A run that needs no changes has no checkpoint. If the independent checks reject the program, the launcher prints the report path. Use `bash fuma/repair-journal.sh --retry "$program" "$report"` with the exact rejected program and its report. This retry handles a confirmed address ban. Other failures can leave no report. A nonzero exit means no checked program was returned.
+
+The English and Russian commands share the same implementation. JSON keys, generated filenames and some diagnostic messages are in Russian. The checks cover a limited set of inputs.
+
 ### Исправление программы журнала из файла
 
 Из корня доверенного репозитория на macOS со Swift 6 и jq запустите пример командой `bash fuma/исправить-журнал.sh`. Она собирает проверяющий модуль и запускает оба исполнителя. Стандартный вывод при успехе содержит только абсолютный путь к `итог.json`. Сообщения сборки и путь к каталогу запуска идут в стандартный поток ошибок. Каждый запуск получает отдельный каталог в `.build`.
@@ -1066,6 +1088,6 @@ FUMA_PROBE="$probe" bash Приложения/FUMA/Симуляторы/ARM64/п
 - Каждое производное представление связано с источником и способом получения. По этим связям можно проверить происхождение вывода.
 
 <!-- FUM-MD-RECENCY:BEGIN -->
-<!-- last-content-edit: 2026-12-20 15:58:48 MSK -->
-<!-- content-sha256: sha256:314c963ad2640d01cb87b198c6edd53288c20538c7df6a024ee6964d9221d30c -->
+<!-- last-content-edit: 2026-12-20 16:10:22 MSK -->
+<!-- content-sha256: sha256:49fe0f9a4585efd3f0305bb70f6d2be7c45dcbaaace7f82e2e06c99c31e8734b -->
 <!-- FUM-MD-RECENCY:END -->

@@ -4,7 +4,27 @@ set -euo pipefail
 root=$(cd "$(dirname "$0")/.." && pwd -P)
 feedback="$root/fuma/packages/обратная-связь"
 package="$root/Прототипы/память-структурирующих-операторов"
+language=ru
+if [[ ${1:-} == --english ]]; then
+    language=en
+    shift
+fi
+message() {
+    if [[ $language == en ]]; then echo "$2" >&2; else echo "$1" >&2; fi
+}
 usage() {
+    if [[ $language == en ]]; then
+        cat <<'HELP'
+bash fuma/repair-journal.sh [program.json]
+bash fuma/repair-journal.sh --resume RUN_DIRECTORY
+bash fuma/repair-journal.sh --retry PROGRAM REJECTION_REPORT
+
+Run the bundled journal example with no arguments. Use trusted files only.
+On success stdout contains the path to the checked program.
+The original file is preserved. Each run uses a new directory.
+HELP
+        return
+    fi
     cat <<'HELP'
 bash fuma/исправить-журнал.sh [программа.json]
 bash fuma/исправить-журнал.sh --продолжить каталог-запуска
@@ -17,11 +37,11 @@ HELP
 mode=--исправить-журнал
 case ${1:-} in
     --help|-h) usage; exit 0 ;;
-    --продолжить)
+    --продолжить|--resume)
         [[ $# == 2 && -d $2 ]] || { usage >&2; exit 2; }
         mode=--продолжить-правку
         shift ;;
-    --отказ)
+    --отказ|--retry)
         [[ $# == 3 && -f $2 && -f $3 ]] || { usage >&2; exit 2; }
         mode=--исправить-отказ
         shift ;;
@@ -36,16 +56,20 @@ for path in "$@"; do
     inputs+=("$path")
 done
 for tool in swift swiftc jq shasum uuidgen; do
-    command -v "$tool" >/dev/null || { echo "Для запуска требуется $tool" >&2; exit 1; }
+    command -v "$tool" >/dev/null || { message "Для запуска требуется $tool" "Required tool missing: $tool"; exit 1; }
 done
 swift build --package-path "$package" --product FUMStructuringOperatorMemoryProbe >&2
 bin=$(swift build --package-path "$package" --show-bin-path)
 mkdir -p "$root/.build"
 run="$root/.build/журнал-$(uuidgen)"
-echo "Каталог запуска $run" >&2
+message "Каталог запуска $run" "Run directory: $run"
 bash "$feedback/проверить.sh" "$bin/FUMStructuringOperatorMemoryProbe" "$mode" "$run" "${inputs[@]}" >&2 || {
     code=$?
-    echo "Проверка завершилась с кодом $code. Итоговая программа не выдана." >&2
+    message "Проверка завершилась с кодом $code. Итоговая программа не выдана." \
+        "Check failed (exit $code). No program was returned."
+    if [[ $language == en && -f $run/отказ.json ]]; then
+        echo "Rejection report: $run/отказ.json" >&2
+    fi
     exit "$code"
 }
 [[ -f $run/итог.json ]]

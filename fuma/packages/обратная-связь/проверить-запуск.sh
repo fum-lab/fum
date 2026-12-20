@@ -18,3 +18,14 @@ rc=0
 output=$(bash "$launch" "$here/развить-журнал.json") || rc=$?
 [[ $rc == 2 && -z $output ]]
 echo 'FUMA: пример, восстановление, путь с пробелом и отказ проверены'
+english="$here/../../repair-journal.sh"
+bash "$english" --help | grep -F -- '--resume' >/dev/null
+translated=$(bash "$english")
+cmp "$result" "$translated"
+resumed=$(bash "$english" --resume "${translated%/*}")
+cmp "$translated" "$resumed"
+rc=0
+output=$(bash "$english" --retry "$source_file" 2>"$run/help.txt") || rc=$?
+[[ $rc == 2 && -z $output ]]
+grep -F -- '--retry' "$run/help.txt" >/dev/null
+echo 'FUMA: English and Russian commands produced identical programs'
