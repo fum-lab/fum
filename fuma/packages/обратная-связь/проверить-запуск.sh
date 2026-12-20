@@ -2,13 +2,35 @@
 set -euo pipefail
 here=$(cd "$(dirname "$0")" && pwd -P)
 launch="$here/../../исправить-журнал.sh"
+check_build_files() {
+    local remaining
+    remaining=$(find "$1" -type f \( -name граф -o -name перевод \) -print)
+    [[ -z $remaining ]] || { echo "Остались исполняемые файлы в $1" >&2; return 1; }
+}
 result=$(bash "$launch")
 [[ $result == /*/итог.json && -f $result ]] || exit 1
 run=${result%/*}
+check_build_files "$run"
 jq -e '."шаги"[0]."аргументы"."граф"."результат"[1] == ["меньше",["переменная","состояние"],-2]' "$result" >/dev/null
 # Отдельный Bash исполняет настоящий стенд в новом каталоге.
 package="$here/../../../Прототипы/память-структурирующих-операторов"
 probe="$(swift build --package-path "$package" --show-bin-path)/FUMStructuringOperatorMemoryProbe"
+partial="$run/сбой сборки"
+rc=0
+bash -c '
+    bash() {
+        [[ $1 == */скомпилировать.sh ]] || exit 91
+        touch "$3/перевод" "$3/граф" "$3/оставить"
+        mkdir "$scratch/другой"
+        touch "$scratch/другой/граф"
+        return 17
+    }
+    source "$0"
+' "$here/проверить.sh" "$probe" --исправить-журнал "$partial" "$here/продолжить-журнал.json" || rc=$?
+[[ $rc == 17 && -f $partial/другой/граф ]] || exit 1
+[[ $(find "$partial" -type f -name оставить | wc -l) -eq 1 ]] || exit 1
+[[ -z $(find "$partial" -type f -name перевод) && $(find "$partial" -type f -name граф) == "$partial/другой/граф" ]] || exit 1
+echo 'FUMA: при сбое сборки сохранены посторонние файлы'
 # Проверяем обе формы внешнего условия на настоящих отчётах.
 for form in прямое обратное вложенное; do
     source_path="$run/$form.json"
@@ -24,6 +46,8 @@ for form in прямое обратное вложенное; do
     fixed="$run/повтор-$form"
     rc=0
     bash "$here/проверить.sh" "$probe" --исправить-отказ "$fixed" "$source_path" "$rejected/отказ.json" 2> "$fixed.err" || rc=$?
+    check_build_files "$rejected"
+    check_build_files "$fixed"
     if [[ $form == вложенное ]]; then
         [[ $rc == 2 && ! -e "$fixed/итог.json" ]] || exit 1
         jq -e '."вход"."адрес" == 733 and ."ожидание" == 733 and ."факт" == -2' "$fixed.err" >/dev/null
@@ -77,6 +101,7 @@ again=$(bash "$launch" --продолжить "$run")
 [[ $again != "$result" ]] || exit 1
 cmp "$again" "$result"
 resumed=${again%/*}
+check_build_files "$resumed"
 for item in начало.json шаг.json запись.json; do
     cmp "$run/первое-улучшение/$item" "$resumed/первое-улучшение/$item"
 done

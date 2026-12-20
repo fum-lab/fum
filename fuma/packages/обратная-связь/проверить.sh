@@ -7,10 +7,32 @@ navigation="$here/../источники-состояния/навигация.js
 scratch=${3:-}
 if [[ -n $scratch ]]; then
     mkdir -- "$scratch"
+    # Отслеживаем только каталоги, созданные этим процессом для правки журнала.
+    build_count=0
+    release_builds() {
+        local dir
+        while (( build_count > 0 )); do
+            build_count=$((build_count-1))
+            dir=${journal_builds[build_count]}
+            [[ -d $dir && ! -L $dir ]] || continue
+            rm -f -- "$dir/перевод" "$dir/граф"
+        done
+    }
+    case ${2:-} in
+        --исправить-журнал|--исправить-отказ|--продолжить-правку|--следующий)
+            trap release_builds EXIT
+            release_on_exit=1 ;;
+        *) release_on_exit=0 ;;
+    esac
     compile_graph() {
-        local graph=$1
+        local graph=$1 dir="$scratch/${1##*/}"
+        if [[ $release_on_exit == 1 ]]; then
+            mkdir -- "$dir"
+            journal_builds[build_count]=$dir
+            build_count=$((build_count+1))
+        fi
         bash "$here/../../../Приложения/FUMA/Операторы/Лингвистика/Транслитерация-строки/скомпилировать.sh" \
-            "$(dirname "$probe")" "$scratch/${graph##*/}" "$graph"
+            "$(dirname "$probe")" "$dir" "$graph"
     }
     if [[ ${2:-} != --повтор && ${2:-} != --продолжить-правку && ${2:-} != --исправить-журнал && ${2:-} != --следующий && ${2:-} != --исправить-отказ ]]; then
     mkdir "$scratch/основание"
