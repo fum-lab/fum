@@ -57,6 +57,11 @@ export sample_oid=$(git -C "$PWD" rev-parse HEAD)
 export sample_branch=example/fum
 git() {
   if [[ $3 == ls-remote ]]; then
+    if [[ $* == *"refs/heads/*"* ]]; then
+      printf "ref: refs/heads/%s\tHEAD\n%s\tHEAD\n%s\trefs/heads/%s\n" "$sample_branch" "$sample_oid" "$sample_oid" "$sample_branch"
+      if [[ -n ${extra_ref:-} ]]; then printf "%s\trefs/heads/%s\n" "$sample_oid" "$extra_ref"; fi
+      return 0
+    fi
     if [[ ${move_head:-no} == yes ]]; then
       command git -C "$PWD" checkout -q --detach
     fi
@@ -66,6 +71,19 @@ git() {
   fi
 }
 export -f git
+plan_fork() {
+  local code=0
+  bash "$script" --plan-fork >result 2>diagnostics || code=$?
+  test "$code" = "$1"
+  grep -Fq "$2" result
+}
+plan_fork 0 "READY example/fum"
+sample_branch=fum-lab/fum/master plan_fork 0 "RENAME fum-lab/fum/master -> example/fum"
+sample_branch=example/fum/master plan_fork 0 "RENAME example/fum/master -> example/fum"
+sample_branch=main extra_ref=example/fum/master plan_fork 4 "SELECT example/fum/master"
+sample_branch=main extra_ref=example/fum/codex/work plan_fork 4 "BLOCKER example/fum/codex/work"
+sample_branch=main extra_ref=example/fum plan_fork 4 "SELECT example/fum"
+sample_oid=0000000000000000000000000000000000000000 plan_fork 4 "DIVERGED"
 check_fork() {
   local code=0
   bash "$script" --check-fork >result 2>diagnostics || code=$?

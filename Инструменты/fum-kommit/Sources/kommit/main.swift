@@ -9,14 +9,17 @@ struct НазначениеGit: Equatable {
     let репозиторий: String
     let адресОтправки: String?
 
-    var основнаяВетка: String { "refs/heads/\(репозиторий)/master" }
+    func основнаяВетка(_ ref: String) -> Bool {
+        let имя = "refs/heads/\(репозиторий)"
+        return ref == имя.lowercased() || ref == имя + "/master"
+    }
 
     func веткаИсполнителя(_ ref: String) -> Bool {
         ref.hasPrefix("refs/heads/\(репозиторий)/codex/")
     }
 
     func допускает(_ ref: String) -> Bool {
-        ref == основнаяВетка || веткаИсполнителя(ref)
+        основнаяВетка(ref) || веткаИсполнителя(ref)
     }
 }
 
@@ -291,7 +294,7 @@ struct Snimok: Equatable {
     let derevo: String
     let назначение: НазначениеGit
 
-    var основная: Bool { vetka == назначение.основнаяВетка }
+    var основная: Bool { назначение.основнаяВетка(vetka) }
 }
 
 struct ОшибкаДоставки: Error {
@@ -310,7 +313,7 @@ func vypolnitj() throws {
     let repo = Repozitorij(korenj: argumentyi[2])
     if argumentyi[1] == "obnovitj-redaktor" {
         guard try repo.stroka(repo.git("rev-parse", "--show-toplevel")) == repo.korenj,
-              try repo.stroka(repo.git("symbolic-ref", "HEAD")) == repo.назначение().основнаяВетка
+              try repo.назначение().основнаяВетка(repo.stroka(repo.git("symbolic-ref", "HEAD")))
         else { throw Oshibka.sostoyaniye }
         let редактор = РедакторПослеКоммита(репозиторий: repo)
         if argumentyi.count == 4, argumentyi[3] == "--дождаться" {
@@ -452,7 +455,7 @@ do {
     exit(1)
 } catch Oshibka.bypassAttribution {
     FileHandle.standardError.write(Data(
-        "Обычный kommit запрещён в fum-lab/fum/master. Используйте kommit-s-modelju или коммит-по-метаданным.\n".utf8
+        "Обычный kommit запрещён в основной ветке. Используйте kommit-s-modelju или коммит-по-метаданным.\n".utf8
     ))
     exit(1)
 } catch let ошибка as ПробелТребования {

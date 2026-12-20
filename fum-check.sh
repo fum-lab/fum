@@ -43,20 +43,57 @@ else
   unknown_route
 fi
 if (( $# == 1 )) && [[ $1 == --route ]]; then trap - EXIT; echo "$route"; exit 0; fi
-if (( $# == 1 )) && [[ $1 == --check-fork ]]; then
+if (( $# == 1 )) && [[ $1 == --check-fork || $1 == --plan-fork ]]; then
   trap - EXIT
   incomplete() {
     echo "FUM FORK INCOMPLETE: $1" >&2
     exit 4
   }
-  [[ $route == executor && $branch == "$repo" ]] || incomplete "expected $repo"
-  check_local() {
-    local upstream push
+  [[ $route == executor ]] || incomplete "expected a fork"
+  check_identity() {
+    local push
     [[ $(git -C "$root" symbolic-ref -q HEAD) == "refs/heads/$branch" ]] || incomplete "branch changed"
     [[ $(git -C "$root" rev-parse --verify HEAD) == "$oid" ]] || incomplete "commit changed"
     [[ $(git -C "$root" remote get-url --all origin) == "$origin" ]] || incomplete "origin changed"
     push=$(git -C "$root" remote get-url --push --all origin) || incomplete "missing push URL"
     [[ $(github_repo "$push") == "$repo" ]] || incomplete "push destination differs or is ambiguous"
+  }
+  if [[ $1 == --plan-fork ]]; then
+    check_identity
+    git -C "$root" check-ref-format "refs/heads/$repo" || incomplete "invalid target"
+    refs=$(git -C "$root" ls-remote --symref origin HEAD 'refs/heads/*') || incomplete "remote unavailable"
+    check_identity
+    default= head= current= select= blocked=0
+    while IFS=$'\t' read -r value ref; do
+      if [[ $ref == HEAD && $value == "ref: refs/heads/"* ]]; then default=${value#ref: refs/heads/}; fi
+      if [[ $ref == HEAD && $value != "ref: "* ]]; then head=$value; fi
+    done <<< "$refs"
+    [[ -n $default && -n $head ]] || incomplete "missing default branch"
+    printf 'FUM FORK origin=%s default=%s target=%s local=%s\n' "$repo" "$default" "$repo" "$oid"
+    while IFS=$'\t' read -r value ref; do
+      [[ $ref == refs/heads/* ]] || continue
+      key=${ref#refs/heads/}
+      if [[ $key == "$default" ]]; then current=$value; continue; fi
+      case "$key" in
+        "$repo"|"$repo/master") select=$key ;;
+        "$repo"/*|"${repo%/*}") printf 'BLOCKER %s %s\n' "$key" "$value"; blocked=1 ;;
+      esac
+    done <<< "$refs"
+    [[ $current == "$head" ]] || incomplete "inconsistent default branch"
+    if [[ -n $select ]]; then echo "SELECT $select"; exit 4; fi
+    if (( blocked )); then exit 4; fi
+    if [[ $head != "$oid" ]]; then echo "DIVERGED remote=$head"; exit 4; fi
+    case "$default" in
+      "$repo") echo "READY $repo" ;;
+      main|master|fum-lab/fum|fum-lab/fum/master|"$repo/master") echo "RENAME $default -> $repo" ;;
+      *) incomplete "unexpected default branch" ;;
+    esac
+    exit 0
+  fi
+  [[ $branch == "$repo" ]] || incomplete "expected $repo"
+  check_local() {
+    local upstream
+    check_identity
     upstream=$(git -C "$root" rev-parse --symbolic-full-name '@{upstream}' 2>/dev/null) || incomplete "missing upstream"
     [[ $upstream == "refs/remotes/origin/$branch" ]] || incomplete "expected origin/$branch"
     [[ $(git -C "$root" rev-parse --verify "$upstream") == "$oid" ]] || incomplete "tracking commit differs"

@@ -210,7 +210,7 @@ private func zapustitj(_ putj: String, _ argumentyi: [String], код: Int32 = 0
     #expect(try git("-C", второйПриёмник, "rev-parse", ветка) == git("rev-parse", "HEAD"))
 }
 
-@Test func слияниеТочногоПроверенногоДерева() throws {
+@Test(arguments: ["fum-lab/fum/master", "fum-lab/fum"]) func слияниеТочногоПроверенногоДерева(имя: String) throws {
     let каталог = FileManager.default.temporaryDirectory.resolvingSymlinksInPath()
         .appendingPathComponent(UUID().uuidString)
     try FileManager.default.createDirectory(at: каталог, withIntermediateDirectories: false)
@@ -220,9 +220,9 @@ private func zapustitj(_ putj: String, _ argumentyi: [String], код: Int32 = 0
             "-c", "user.name=FUM Codex", "-c", "user.email=fixture@example.invalid"] + аргументы)
             .trimmingCharacters(in: .newlines)
     }
-    let ветка = "refs/heads/fum-lab/fum/master"
+    let ветка = "refs/heads/" + имя
     let приёмник = каталог.appendingPathComponent("origin.git").path
-    _ = try git("init", "-q", "-b", "fum-lab/fum/master")
+    _ = try git("init", "-q", "-b", имя)
     let корень = try git("rev-parse", "--show-toplevel")
     _ = try git("init", "--bare", "-q", приёмник)
     _ = try git("remote", "add", "origin", приёмник)
@@ -308,6 +308,10 @@ private func zapustitj(_ putj: String, _ argumentyi: [String], код: Int32 = 0
         .appendingPathComponent("fum-kommit").path
     let корень = try git("rev-parse", "--show-toplevel")
     let план = ["plan", корень, путь]
+    _ = try git("remote", "set-url", "origin", "https://github.com/fork-node/notebook.git")
+    _ = try git("switch", "-qc", "fork-node/notebook")
+    #expect(try zapustitj(инструмент, план).hasPrefix("refs/heads/fork-node/notebook\n"))
+    _ = try git("switch", "-q", ветка)
     _ = try git("remote", "set-url", "origin", "https://github.com/fork-node/fum-laptop.git")
     _ = try zapustitj(инструмент, план, код: 1)
     _ = try git("switch", "-qc", "fork-node/fum-laptop/codex/nested/work")
