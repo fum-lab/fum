@@ -1969,6 +1969,16 @@
     cbnz w11, .LextensionStart
 #endif
 #ifdef FUMA_PAGE_CACHE_TIMING
+#ifdef FUMA_PAGE_HISTORY_CHOICE
+    // Возвращаем восстановленный кадр после обоих замеров.
+    mov x0, #88
+    mov x1, x19
+    mov w2, #page_bytes
+    bl .LpageWrite
+    adr x0, .LpageCacheTiming
+    ldr w11, .LpageCacheReads
+    str w11, [x0, #56]
+#endif
     adr x0, .LpageCacheTiming
     ldr w11, .LpageComputeCount
     str x11, [x0, #48]

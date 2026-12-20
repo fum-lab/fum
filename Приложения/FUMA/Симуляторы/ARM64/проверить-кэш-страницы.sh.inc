@@ -7,6 +7,7 @@ write_trusted_page_recipe() {
     ' "$page_recipes" > "$trusted_recipe"
 }
 if "$page_cache_timing"; then page_args+=(-DFUMA_PAGE_CACHE_TIMING); fi
+if "$page_cache_adaptive"; then page_args+=(-DFUMA_PAGE_HISTORY_CHOICE); fi
 page_image=vz-history-auto
 if "$page_cache_immutable_test"; then
     page_args+=(-DFUMA_TEST_IMMUTABLE_PAGE)
@@ -785,7 +786,29 @@ cache_variants=(hit absent wrong-key corrupt wrong-bytes false-hit)
 timing_samples=1
 if "$page_cache_timing"; then cache_variants=(hit absent); timing_samples=20; fi
 if "$page_cache_three"; then timing_samples=24; fi
+if "$page_cache_adaptive"; then
+    policy="$repo/fuma/packages/обратная-связь/выбрать-путь-страницы.fuma"
+    prior='[0,0]'
+    : > "$temp/choices"
+    : > "$temp/peaks"
+fi
 for ((sample=1; sample<=timing_samples; sample++)); do
+if "$page_cache_adaptive"; then
+    # До начала тройки известны только две задержки прошлой тройки.
+    printf %s "$prior" | /usr/bin/perl -MTime::HiRes=clock_gettime,CLOCK_MONOTONIC -e '
+        my $file=shift;
+        my $start=clock_gettime(CLOCK_MONOTONIC);
+        system @ARGV;
+        die "policy" if $?;
+        open(my $out,">",$file) or die $!;
+        printf {$out} "%.0f\n",1e9*(clock_gettime(CLOCK_MONOTONIC)-$start);
+    ' "$temp/choice-time" "$probe" исполнить --определение "$policy" --вход текст > "$temp/choice"
+    choice=$(jq -er '."результат"."значение" | select(.=="0" or .=="1")' "$temp/choice")
+    page_cache_address=4120
+    if ((sample>12)); then page_cache_address=8280; fi
+    jq -cn --argjson previous "$prior" --argjson read "$choice" --argjson ns "$(cat "$temp/choice-time")" \
+        --argjson address "$page_cache_address" '{previousTicks:$previous,read:$read,hostChoiceNs:$ns,address:$address}' >> "$temp/choices"
+fi
 if "$page_cache_three"; then
     case $((sample % 3)) in
         1) cache_variants=(disk recompute mixed) ;;
@@ -798,6 +821,11 @@ for strategy in "${cache_variants[@]}"; do
     if "$page_cache_three"; then
         variant=absent
         if [[ $strategy == disk || ( $strategy == mixed && $((sample % 2)) == 1 ) ]]; then variant=hit; fi
+        if "$page_cache_adaptive" && [[ $strategy == mixed ]]; then
+            strategy=adaptive
+            variant=absent
+            if [[ $choice == 1 ]]; then variant=hit; fi
+        fi
     fi
     cp "$temp/auto-seed" "$disk"
     /usr/bin/perl -MCompress::Raw::Zlib=crc32 -e '
@@ -838,7 +866,14 @@ for strategy in "${cache_variants[@]}"; do
     ' -- "$cache_history" "$disk" "$variant" "$page_cache_address" "${history_recipes[0]}" "$page_cache_format"
     cp "$disk" "$expected"
     status=0
-    guest_pages > "$temp/auto.stdout" 2> "$temp/auto.stderr" || status=$?
+    if "$page_cache_adaptive"; then
+        dd if="$cache_history" bs=1 skip="$((page_cache_address-4096))" count=4096 2>/dev/null |
+            dd of="$expected" bs=512 seek=88 conv=notrunc 2>/dev/null
+        FUMA_A64_GUEST_RUSAGE="$temp/choice.rusage" guest_pages > "$temp/auto.stdout" 2> "$temp/auto.stderr" || status=$?
+        /usr/bin/perl -0777 -ne 'die "peak" unless /^\s*([1-9][0-9]*)\s+maximum resident set size$/m; print "$1\n"' "$temp/choice.rusage" >> "$temp/peaks"
+    else
+        guest_pages > "$temp/auto.stdout" 2> "$temp/auto.stderr" || status=$?
+    fi
     if [[ $variant == false-hit ]]; then
         [[ $status == 4 && ! -s "$temp/auto.stdout" ]] || exit 1
         cmp <(printf 'FUMA:VZ:TIMEOUT\n') "$temp/auto.stderr"
@@ -853,6 +888,7 @@ for strategy in "${cache_variants[@]}"; do
             seek($disk,84*512,0) or die $!;
             read($disk,my $receipt,512)==512 or die "length";
             my ($magic,$hz,$start,$end,$ramStart,$ramEnd,$count)=unpack("a8 Q<6",$receipt);
+            my $requests=unpack("V",substr($receipt,56,4));
             die "invalid timing receipt" unless $magic eq "FUMPTM01" && $hz>0 &&
                 $end>$start && $ramStart>=$end && $ramEnd>=$ramStart &&
                 $count==($mode eq "hit" ? 0 : 8) &&
@@ -864,6 +900,7 @@ for strategy in "${cache_variants[@]}"; do
             print JSON::PP->new->canonical->encode({
                 sample=>0+$sample, mode=>$mode, frequencyHz=>$hz, firstStart=>$start,
                 ($strategy eq $mode ? () : (strategy=>$strategy)),
+                ($requests ? (virtioCacheReads=>$requests) : ()),
                 firstEnd=>$end, ramStart=>$ramStart, ramEnd=>$ramEnd, computations=>$count
             }),"\n";
         ' -- "$disk" "$sample" "$variant" "$expected" "$strategy" >> "$cache_receipts"
@@ -878,7 +915,22 @@ for strategy in "${cache_variants[@]}"; do
     printf "Apple VM: %s — код %s\n" "$variant" "$status"
     fi
 done
+if "$page_cache_adaptive"; then
+    prior=$(tail -3 "$cache_receipts" | jq -ces 'select(length==3 and (map(.frequencyHz)|unique|length)==1)
+        | map(select(.strategy!="adaptive")) | sort_by(.strategy) | map(.firstEnd-.firstStart) | select(length==2)')
+fi
 done
+if "$page_cache_adaptive"; then
+    jq -es --slurpfile choices "$temp/choices" --slurpfile peaks "$temp/peaks" \
+        --arg policy "$(shasum -a 256 < "$policy" | cut -d' ' -f1)" --argjson size "$(wc -c < "$policy")" \
+        --arg image "$(shasum -a 256 < "$output/$page_image.Image" | cut -d' ' -f1)" \
+        --arg history "$(shasum -a 256 < "$cache_history" | cut -d' ' -f1)" '
+        select(length==72 and ($choices|length)==24 and ($peaks|length)==72)
+        | {schema:"fum.a64-vz-history-choice.1",historySHA256:$history,imageSHA256:$image,
+           policySHA256:$policy,policyBytes:$size,choices:$choices,
+           samples:[range(72) as $i | .[$i] + {hostPeakRSS:$peaks[$i]}]}' "$cache_receipts"
+    return
+fi
 if "$page_cache_timing"; then
     page_sha256=$(dd if="$cache_history" bs=1 skip="$((page_cache_address-4096))" count=4096 2>/dev/null |
         shasum -a 256 | cut -d' ' -f1)

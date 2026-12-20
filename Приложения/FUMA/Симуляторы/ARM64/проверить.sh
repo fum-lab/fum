@@ -1486,6 +1486,7 @@ case "${1:-}" in
         page_cache_receipt=false
         page_cache_timing=false
         page_cache_three=false
+        page_cache_adaptive=false
         page_cache_immutable_test=false
         page_cache_extend=false
         page_chain_length=1
@@ -1501,6 +1502,10 @@ case "${1:-}" in
         if [[ $1 == --vz-подкачка-или-пересчёт && $# == 4 && $4 == --проверить-неизменность ]]; then
             page_cache_immutable_test=true
             set -- "$1" "$2" "$3" --квитанция
+        fi
+        if [[ $1 == --vz-подкачка-или-пересчёт && $# == 4 && $4 == --выбор-по-истории ]]; then
+            page_cache_adaptive=true
+            set -- "$1" "$2" "$3" --три-стратегии
         fi
         if [[ $1 == --vz-подкачка-или-пересчёт && $# == 4 && $4 == --три-стратегии ]]; then
             page_cache_three=true
@@ -1519,6 +1524,7 @@ case "${1:-}" in
         fi
         page_cache_provenance=false
         page_cache_address=4120
+        if "$page_cache_adaptive"; then page_cache_address=8280; fi
         if [[ $1 == --vz-подкачка-или-пересчёт && $# == 6 && $4 == --сверить-происхождение ]]; then
             [[ $5 == --адрес-результата && ( $6 == 4120 || $6 == 8280 ) ]] || exit 2
             page_cache_provenance=true

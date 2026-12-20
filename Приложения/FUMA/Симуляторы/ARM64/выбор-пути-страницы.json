@@ -1,0 +1,2328 @@
+[
+  {
+    "schema": "fum.a64-vz-history-choice.1",
+    "historySHA256": "c45caf2520e935696fcecda6d002f7b0a3213fdc0588b125b540d3d61d636ea7",
+    "imageSHA256": "9d18cf8901db357a3656f42ce69059623e3cf73a5a4aeedb338a2971b97720d8",
+    "policySHA256": "f7dcdcb17b6ac8b487d77719aa2a27a6f25fb56e3a042e1a20e8c1e0a67a7631",
+    "policyBytes": 924,
+    "choices": [
+      {
+        "previousTicks": [
+          0,
+          0
+        ],
+        "read": 0,
+        "hostChoiceNs": 9274000,
+        "address": 4120
+      },
+      {
+        "previousTicks": [
+          5422,
+          1598
+        ],
+        "read": 0,
+        "hostChoiceNs": 9200000,
+        "address": 4120
+      },
+      {
+        "previousTicks": [
+          5878,
+          1555
+        ],
+        "read": 0,
+        "hostChoiceNs": 9536000,
+        "address": 4120
+      },
+      {
+        "previousTicks": [
+          7374,
+          1261
+        ],
+        "read": 0,
+        "hostChoiceNs": 9377000,
+        "address": 4120
+      },
+      {
+        "previousTicks": [
+          5197,
+          1874
+        ],
+        "read": 0,
+        "hostChoiceNs": 9875000,
+        "address": 4120
+      },
+      {
+        "previousTicks": [
+          6785,
+          1631
+        ],
+        "read": 0,
+        "hostChoiceNs": 9204000,
+        "address": 4120
+      },
+      {
+        "previousTicks": [
+          7338,
+          1975
+        ],
+        "read": 0,
+        "hostChoiceNs": 9760000,
+        "address": 4120
+      },
+      {
+        "previousTicks": [
+          6422,
+          1620
+        ],
+        "read": 0,
+        "hostChoiceNs": 9447000,
+        "address": 4120
+      },
+      {
+        "previousTicks": [
+          7063,
+          1692
+        ],
+        "read": 0,
+        "hostChoiceNs": 9475000,
+        "address": 4120
+      },
+      {
+        "previousTicks": [
+          7665,
+          1766
+        ],
+        "read": 0,
+        "hostChoiceNs": 10383000,
+        "address": 4120
+      },
+      {
+        "previousTicks": [
+          6006,
+          1582
+        ],
+        "read": 0,
+        "hostChoiceNs": 32991000,
+        "address": 4120
+      },
+      {
+        "previousTicks": [
+          6262,
+          1600
+        ],
+        "read": 0,
+        "hostChoiceNs": 9577000,
+        "address": 4120
+      },
+      {
+        "previousTicks": [
+          6998,
+          2230
+        ],
+        "read": 0,
+        "hostChoiceNs": 9119000,
+        "address": 8280
+      },
+      {
+        "previousTicks": [
+          4869,
+          2146
+        ],
+        "read": 0,
+        "hostChoiceNs": 9611000,
+        "address": 8280
+      },
+      {
+        "previousTicks": [
+          6836,
+          1495
+        ],
+        "read": 0,
+        "hostChoiceNs": 9556000,
+        "address": 8280
+      },
+      {
+        "previousTicks": [
+          6719,
+          2711
+        ],
+        "read": 0,
+        "hostChoiceNs": 9638000,
+        "address": 8280
+      },
+      {
+        "previousTicks": [
+          5487,
+          1885
+        ],
+        "read": 0,
+        "hostChoiceNs": 9507000,
+        "address": 8280
+      },
+      {
+        "previousTicks": [
+          5717,
+          1568
+        ],
+        "read": 0,
+        "hostChoiceNs": 9508000,
+        "address": 8280
+      },
+      {
+        "previousTicks": [
+          5319,
+          1561
+        ],
+        "read": 0,
+        "hostChoiceNs": 9963000,
+        "address": 8280
+      },
+      {
+        "previousTicks": [
+          6466,
+          1659
+        ],
+        "read": 0,
+        "hostChoiceNs": 9949000,
+        "address": 8280
+      },
+      {
+        "previousTicks": [
+          3904,
+          1520
+        ],
+        "read": 0,
+        "hostChoiceNs": 9457000,
+        "address": 8280
+      },
+      {
+        "previousTicks": [
+          5559,
+          1522
+        ],
+        "read": 0,
+        "hostChoiceNs": 9715000,
+        "address": 8280
+      },
+      {
+        "previousTicks": [
+          6958,
+          1578
+        ],
+        "read": 0,
+        "hostChoiceNs": 9579000,
+        "address": 8280
+      },
+      {
+        "previousTicks": [
+          6069,
+          2055
+        ],
+        "read": 0,
+        "hostChoiceNs": 10013000,
+        "address": 8280
+      }
+    ],
+    "samples": [
+      {
+        "computations": 0,
+        "firstEnd": 30282,
+        "firstStart": 24860,
+        "frequencyHz": 24000000,
+        "mode": "hit",
+        "ramEnd": 30282,
+        "ramStart": 30282,
+        "sample": 1,
+        "strategy": "disk",
+        "virtioCacheReads": 9,
+        "hostPeakRSS": 8257536
+      },
+      {
+        "computations": 8,
+        "firstEnd": 31114,
+        "firstStart": 29516,
+        "frequencyHz": 24000000,
+        "mode": "absent",
+        "ramEnd": 31115,
+        "ramStart": 31114,
+        "sample": 1,
+        "strategy": "recompute",
+        "virtioCacheReads": 1,
+        "hostPeakRSS": 8077312
+      },
+      {
+        "computations": 8,
+        "firstEnd": 27167,
+        "firstStart": 25555,
+        "frequencyHz": 24000000,
+        "mode": "absent",
+        "ramEnd": 27168,
+        "ramStart": 27167,
+        "sample": 1,
+        "strategy": "adaptive",
+        "virtioCacheReads": 1,
+        "hostPeakRSS": 8060928
+      },
+      {
+        "computations": 8,
+        "firstEnd": 29612,
+        "firstStart": 28057,
+        "frequencyHz": 24000000,
+        "mode": "absent",
+        "ramEnd": 29612,
+        "ramStart": 29612,
+        "sample": 2,
+        "strategy": "recompute",
+        "virtioCacheReads": 1,
+        "hostPeakRSS": 8257536
+      },
+      {
+        "computations": 8,
+        "firstEnd": 32182,
+        "firstStart": 30223,
+        "frequencyHz": 24000000,
+        "mode": "absent",
+        "ramEnd": 32182,
+        "ramStart": 32182,
+        "sample": 2,
+        "strategy": "adaptive",
+        "virtioCacheReads": 1,
+        "hostPeakRSS": 8241152
+      },
+      {
+        "computations": 0,
+        "firstEnd": 35351,
+        "firstStart": 29473,
+        "frequencyHz": 24000000,
+        "mode": "hit",
+        "ramEnd": 35352,
+        "ramStart": 35352,
+        "sample": 2,
+        "strategy": "disk",
+        "virtioCacheReads": 9,
+        "hostPeakRSS": 8044544
+      },
+      {
+        "computations": 8,
+        "firstEnd": 27519,
+        "firstStart": 25960,
+        "frequencyHz": 24000000,
+        "mode": "absent",
+        "ramEnd": 27520,
+        "ramStart": 27519,
+        "sample": 3,
+        "strategy": "adaptive",
+        "virtioCacheReads": 1,
+        "hostPeakRSS": 8110080
+      },
+      {
+        "computations": 0,
+        "firstEnd": 40409,
+        "firstStart": 33035,
+        "frequencyHz": 24000000,
+        "mode": "hit",
+        "ramEnd": 40410,
+        "ramStart": 40410,
+        "sample": 3,
+        "strategy": "disk",
+        "virtioCacheReads": 9,
+        "hostPeakRSS": 8093696
+      },
+      {
+        "computations": 8,
+        "firstEnd": 28888,
+        "firstStart": 27627,
+        "frequencyHz": 24000000,
+        "mode": "absent",
+        "ramEnd": 28889,
+        "ramStart": 28889,
+        "sample": 3,
+        "strategy": "recompute",
+        "virtioCacheReads": 1,
+        "hostPeakRSS": 8224768
+      },
+      {
+        "computations": 0,
+        "firstEnd": 36659,
+        "firstStart": 31462,
+        "frequencyHz": 24000000,
+        "mode": "hit",
+        "ramEnd": 36660,
+        "ramStart": 36660,
+        "sample": 4,
+        "strategy": "disk",
+        "virtioCacheReads": 9,
+        "hostPeakRSS": 8306688
+      },
+      {
+        "computations": 8,
+        "firstEnd": 33445,
+        "firstStart": 31571,
+        "frequencyHz": 24000000,
+        "mode": "absent",
+        "ramEnd": 33445,
+        "ramStart": 33445,
+        "sample": 4,
+        "strategy": "recompute",
+        "virtioCacheReads": 1,
+        "hostPeakRSS": 8077312
+      },
+      {
+        "computations": 8,
+        "firstEnd": 30332,
+        "firstStart": 28855,
+        "frequencyHz": 24000000,
+        "mode": "absent",
+        "ramEnd": 30333,
+        "ramStart": 30333,
+        "sample": 4,
+        "strategy": "adaptive",
+        "virtioCacheReads": 1,
+        "hostPeakRSS": 8142848
+      },
+      {
+        "computations": 8,
+        "firstEnd": 32870,
+        "firstStart": 31239,
+        "frequencyHz": 24000000,
+        "mode": "absent",
+        "ramEnd": 32870,
+        "ramStart": 32870,
+        "sample": 5,
+        "strategy": "recompute",
+        "virtioCacheReads": 1,
+        "hostPeakRSS": 8273920
+      },
+      {
+        "computations": 8,
+        "firstEnd": 30480,
+        "firstStart": 28525,
+        "frequencyHz": 24000000,
+        "mode": "absent",
+        "ramEnd": 30481,
+        "ramStart": 30481,
+        "sample": 5,
+        "strategy": "adaptive",
+        "virtioCacheReads": 1,
+        "hostPeakRSS": 8077312
+      },
+      {
+        "computations": 0,
+        "firstEnd": 36961,
+        "firstStart": 30176,
+        "frequencyHz": 24000000,
+        "mode": "hit",
+        "ramEnd": 36962,
+        "ramStart": 36961,
+        "sample": 5,
+        "strategy": "disk",
+        "virtioCacheReads": 9,
+        "hostPeakRSS": 8126464
+      },
+      {
+        "computations": 8,
+        "firstEnd": 27062,
+        "firstStart": 25043,
+        "frequencyHz": 24000000,
+        "mode": "absent",
+        "ramEnd": 27062,
+        "ramStart": 27062,
+        "sample": 6,
+        "strategy": "adaptive",
+        "virtioCacheReads": 1,
+        "hostPeakRSS": 8273920
+      },
+      {
+        "computations": 0,
+        "firstEnd": 36613,
+        "firstStart": 29275,
+        "frequencyHz": 24000000,
+        "mode": "hit",
+        "ramEnd": 36614,
+        "ramStart": 36614,
+        "sample": 6,
+        "strategy": "disk",
+        "virtioCacheReads": 9,
+        "hostPeakRSS": 8208384
+      },
+      {
+        "computations": 8,
+        "firstEnd": 34952,
+        "firstStart": 32977,
+        "frequencyHz": 24000000,
+        "mode": "absent",
+        "ramEnd": 34952,
+        "ramStart": 34952,
+        "sample": 6,
+        "strategy": "recompute",
+        "virtioCacheReads": 1,
+        "hostPeakRSS": 8110080
+      },
+      {
+        "computations": 0,
+        "firstEnd": 34390,
+        "firstStart": 27968,
+        "frequencyHz": 24000000,
+        "mode": "hit",
+        "ramEnd": 34391,
+        "ramStart": 34390,
+        "sample": 7,
+        "strategy": "disk",
+        "virtioCacheReads": 9,
+        "hostPeakRSS": 8241152
+      },
+      {
+        "computations": 8,
+        "firstEnd": 30097,
+        "firstStart": 28477,
+        "frequencyHz": 24000000,
+        "mode": "absent",
+        "ramEnd": 30097,
+        "ramStart": 30097,
+        "sample": 7,
+        "strategy": "recompute",
+        "virtioCacheReads": 1,
+        "hostPeakRSS": 8306688
+      },
+      {
+        "computations": 8,
+        "firstEnd": 27426,
+        "firstStart": 24683,
+        "frequencyHz": 24000000,
+        "mode": "absent",
+        "ramEnd": 27427,
+        "ramStart": 27427,
+        "sample": 7,
+        "strategy": "adaptive",
+        "virtioCacheReads": 1,
+        "hostPeakRSS": 8093696
+      },
+      {
+        "computations": 8,
+        "firstEnd": 33696,
+        "firstStart": 32004,
+        "frequencyHz": 24000000,
+        "mode": "absent",
+        "ramEnd": 33696,
+        "ramStart": 33696,
+        "sample": 8,
+        "strategy": "recompute",
+        "virtioCacheReads": 1,
+        "hostPeakRSS": 8241152
+      },
+      {
+        "computations": 8,
+        "firstEnd": 31618,
+        "firstStart": 30229,
+        "frequencyHz": 24000000,
+        "mode": "absent",
+        "ramEnd": 31619,
+        "ramStart": 31618,
+        "sample": 8,
+        "strategy": "adaptive",
+        "virtioCacheReads": 1,
+        "hostPeakRSS": 8290304
+      },
+      {
+        "computations": 0,
+        "firstEnd": 40716,
+        "firstStart": 33653,
+        "frequencyHz": 24000000,
+        "mode": "hit",
+        "ramEnd": 40716,
+        "ramStart": 40716,
+        "sample": 8,
+        "strategy": "disk",
+        "virtioCacheReads": 9,
+        "hostPeakRSS": 8142848
+      },
+      {
+        "computations": 8,
+        "firstEnd": 36925,
+        "firstStart": 35385,
+        "frequencyHz": 24000000,
+        "mode": "absent",
+        "ramEnd": 36925,
+        "ramStart": 36925,
+        "sample": 9,
+        "strategy": "adaptive",
+        "virtioCacheReads": 1,
+        "hostPeakRSS": 7995392
+      },
+      {
+        "computations": 0,
+        "firstEnd": 54355,
+        "firstStart": 46690,
+        "frequencyHz": 24000000,
+        "mode": "hit",
+        "ramEnd": 54356,
+        "ramStart": 54355,
+        "sample": 9,
+        "strategy": "disk",
+        "virtioCacheReads": 9,
+        "hostPeakRSS": 8208384
+      },
+      {
+        "computations": 8,
+        "firstEnd": 29126,
+        "firstStart": 27360,
+        "frequencyHz": 24000000,
+        "mode": "absent",
+        "ramEnd": 29127,
+        "ramStart": 29126,
+        "sample": 9,
+        "strategy": "recompute",
+        "virtioCacheReads": 1,
+        "hostPeakRSS": 8339456
+      },
+      {
+        "computations": 0,
+        "firstEnd": 32775,
+        "firstStart": 26769,
+        "frequencyHz": 24000000,
+        "mode": "hit",
+        "ramEnd": 32776,
+        "ramStart": 32776,
+        "sample": 10,
+        "strategy": "disk",
+        "virtioCacheReads": 9,
+        "hostPeakRSS": 8290304
+      },
+      {
+        "computations": 8,
+        "firstEnd": 26884,
+        "firstStart": 25302,
+        "frequencyHz": 24000000,
+        "mode": "absent",
+        "ramEnd": 26884,
+        "ramStart": 26884,
+        "sample": 10,
+        "strategy": "recompute",
+        "virtioCacheReads": 1,
+        "hostPeakRSS": 8142848
+      },
+      {
+        "computations": 8,
+        "firstEnd": 25489,
+        "firstStart": 23681,
+        "frequencyHz": 24000000,
+        "mode": "absent",
+        "ramEnd": 25490,
+        "ramStart": 25489,
+        "sample": 10,
+        "strategy": "adaptive",
+        "virtioCacheReads": 1,
+        "hostPeakRSS": 8257536
+      },
+      {
+        "computations": 8,
+        "firstEnd": 30429,
+        "firstStart": 28829,
+        "frequencyHz": 24000000,
+        "mode": "absent",
+        "ramEnd": 30429,
+        "ramStart": 30429,
+        "sample": 11,
+        "strategy": "recompute",
+        "virtioCacheReads": 1,
+        "hostPeakRSS": 8273920
+      },
+      {
+        "computations": 8,
+        "firstEnd": 24356,
+        "firstStart": 22958,
+        "frequencyHz": 24000000,
+        "mode": "absent",
+        "ramEnd": 24356,
+        "ramStart": 24356,
+        "sample": 11,
+        "strategy": "adaptive",
+        "virtioCacheReads": 1,
+        "hostPeakRSS": 8306688
+      },
+      {
+        "computations": 0,
+        "firstEnd": 32930,
+        "firstStart": 26668,
+        "frequencyHz": 24000000,
+        "mode": "hit",
+        "ramEnd": 32931,
+        "ramStart": 32931,
+        "sample": 11,
+        "strategy": "disk",
+        "virtioCacheReads": 9,
+        "hostPeakRSS": 8110080
+      },
+      {
+        "computations": 8,
+        "firstEnd": 28177,
+        "firstStart": 26492,
+        "frequencyHz": 24000000,
+        "mode": "absent",
+        "ramEnd": 28178,
+        "ramStart": 28178,
+        "sample": 12,
+        "strategy": "adaptive",
+        "virtioCacheReads": 1,
+        "hostPeakRSS": 8306688
+      },
+      {
+        "computations": 0,
+        "firstEnd": 34518,
+        "firstStart": 27520,
+        "frequencyHz": 24000000,
+        "mode": "hit",
+        "ramEnd": 34519,
+        "ramStart": 34519,
+        "sample": 12,
+        "strategy": "disk",
+        "virtioCacheReads": 9,
+        "hostPeakRSS": 8077312
+      },
+      {
+        "computations": 8,
+        "firstEnd": 27915,
+        "firstStart": 25685,
+        "frequencyHz": 24000000,
+        "mode": "absent",
+        "ramEnd": 27916,
+        "ramStart": 27915,
+        "sample": 12,
+        "strategy": "recompute",
+        "virtioCacheReads": 1,
+        "hostPeakRSS": 8306688
+      },
+      {
+        "computations": 0,
+        "firstEnd": 32809,
+        "firstStart": 27940,
+        "frequencyHz": 24000000,
+        "mode": "hit",
+        "ramEnd": 32809,
+        "ramStart": 32809,
+        "sample": 13,
+        "strategy": "disk",
+        "virtioCacheReads": 9,
+        "hostPeakRSS": 8093696
+      },
+      {
+        "computations": 8,
+        "firstEnd": 34282,
+        "firstStart": 32136,
+        "frequencyHz": 24000000,
+        "mode": "absent",
+        "ramEnd": 34283,
+        "ramStart": 34282,
+        "sample": 13,
+        "strategy": "recompute",
+        "virtioCacheReads": 1,
+        "hostPeakRSS": 8241152
+      },
+      {
+        "computations": 8,
+        "firstEnd": 30260,
+        "firstStart": 28597,
+        "frequencyHz": 24000000,
+        "mode": "absent",
+        "ramEnd": 30261,
+        "ramStart": 30260,
+        "sample": 13,
+        "strategy": "adaptive",
+        "virtioCacheReads": 1,
+        "hostPeakRSS": 8208384
+      },
+      {
+        "computations": 8,
+        "firstEnd": 35809,
+        "firstStart": 34314,
+        "frequencyHz": 24000000,
+        "mode": "absent",
+        "ramEnd": 35809,
+        "ramStart": 35809,
+        "sample": 14,
+        "strategy": "recompute",
+        "virtioCacheReads": 1,
+        "hostPeakRSS": 8241152
+      },
+      {
+        "computations": 8,
+        "firstEnd": 33025,
+        "firstStart": 31380,
+        "frequencyHz": 24000000,
+        "mode": "absent",
+        "ramEnd": 33025,
+        "ramStart": 33025,
+        "sample": 14,
+        "strategy": "adaptive",
+        "virtioCacheReads": 1,
+        "hostPeakRSS": 8241152
+      },
+      {
+        "computations": 0,
+        "firstEnd": 36329,
+        "firstStart": 29493,
+        "frequencyHz": 24000000,
+        "mode": "hit",
+        "ramEnd": 36330,
+        "ramStart": 36329,
+        "sample": 14,
+        "strategy": "disk",
+        "virtioCacheReads": 9,
+        "hostPeakRSS": 8077312
+      },
+      {
+        "computations": 8,
+        "firstEnd": 31328,
+        "firstStart": 29795,
+        "frequencyHz": 24000000,
+        "mode": "absent",
+        "ramEnd": 31329,
+        "ramStart": 31328,
+        "sample": 15,
+        "strategy": "adaptive",
+        "virtioCacheReads": 1,
+        "hostPeakRSS": 8208384
+      },
+      {
+        "computations": 0,
+        "firstEnd": 35930,
+        "firstStart": 29211,
+        "frequencyHz": 24000000,
+        "mode": "hit",
+        "ramEnd": 35931,
+        "ramStart": 35931,
+        "sample": 15,
+        "strategy": "disk",
+        "virtioCacheReads": 9,
+        "hostPeakRSS": 8077312
+      },
+      {
+        "computations": 8,
+        "firstEnd": 28132,
+        "firstStart": 25421,
+        "frequencyHz": 24000000,
+        "mode": "absent",
+        "ramEnd": 28132,
+        "ramStart": 28132,
+        "sample": 15,
+        "strategy": "recompute",
+        "virtioCacheReads": 1,
+        "hostPeakRSS": 8273920
+      },
+      {
+        "computations": 0,
+        "firstEnd": 34036,
+        "firstStart": 28549,
+        "frequencyHz": 24000000,
+        "mode": "hit",
+        "ramEnd": 34036,
+        "ramStart": 34036,
+        "sample": 16,
+        "strategy": "disk",
+        "virtioCacheReads": 9,
+        "hostPeakRSS": 8077312
+      },
+      {
+        "computations": 8,
+        "firstEnd": 27611,
+        "firstStart": 25726,
+        "frequencyHz": 24000000,
+        "mode": "absent",
+        "ramEnd": 27612,
+        "ramStart": 27612,
+        "sample": 16,
+        "strategy": "recompute",
+        "virtioCacheReads": 1,
+        "hostPeakRSS": 8110080
+      },
+      {
+        "computations": 8,
+        "firstEnd": 34185,
+        "firstStart": 32122,
+        "frequencyHz": 24000000,
+        "mode": "absent",
+        "ramEnd": 34185,
+        "ramStart": 34185,
+        "sample": 16,
+        "strategy": "adaptive",
+        "virtioCacheReads": 1,
+        "hostPeakRSS": 8241152
+      },
+      {
+        "computations": 8,
+        "firstEnd": 34330,
+        "firstStart": 32762,
+        "frequencyHz": 24000000,
+        "mode": "absent",
+        "ramEnd": 34330,
+        "ramStart": 34330,
+        "sample": 17,
+        "strategy": "recompute",
+        "virtioCacheReads": 1,
+        "hostPeakRSS": 8241152
+      },
+      {
+        "computations": 8,
+        "firstEnd": 30036,
+        "firstStart": 28433,
+        "frequencyHz": 24000000,
+        "mode": "absent",
+        "ramEnd": 30036,
+        "ramStart": 30036,
+        "sample": 17,
+        "strategy": "adaptive",
+        "virtioCacheReads": 1,
+        "hostPeakRSS": 8060928
+      },
+      {
+        "computations": 0,
+        "firstEnd": 36624,
+        "firstStart": 30907,
+        "frequencyHz": 24000000,
+        "mode": "hit",
+        "ramEnd": 36624,
+        "ramStart": 36624,
+        "sample": 17,
+        "strategy": "disk",
+        "virtioCacheReads": 9,
+        "hostPeakRSS": 8273920
+      },
+      {
+        "computations": 8,
+        "firstEnd": 34271,
+        "firstStart": 32859,
+        "frequencyHz": 24000000,
+        "mode": "absent",
+        "ramEnd": 34271,
+        "ramStart": 34271,
+        "sample": 18,
+        "strategy": "adaptive",
+        "virtioCacheReads": 1,
+        "hostPeakRSS": 8077312
+      },
+      {
+        "computations": 0,
+        "firstEnd": 34064,
+        "firstStart": 28745,
+        "frequencyHz": 24000000,
+        "mode": "hit",
+        "ramEnd": 34064,
+        "ramStart": 34064,
+        "sample": 18,
+        "strategy": "disk",
+        "virtioCacheReads": 9,
+        "hostPeakRSS": 8110080
+      },
+      {
+        "computations": 8,
+        "firstEnd": 27289,
+        "firstStart": 25728,
+        "frequencyHz": 24000000,
+        "mode": "absent",
+        "ramEnd": 27289,
+        "ramStart": 27289,
+        "sample": 18,
+        "strategy": "recompute",
+        "virtioCacheReads": 1,
+        "hostPeakRSS": 8241152
+      },
+      {
+        "computations": 0,
+        "firstEnd": 36384,
+        "firstStart": 29918,
+        "frequencyHz": 24000000,
+        "mode": "hit",
+        "ramEnd": 36384,
+        "ramStart": 36384,
+        "sample": 19,
+        "strategy": "disk",
+        "virtioCacheReads": 9,
+        "hostPeakRSS": 8257536
+      },
+      {
+        "computations": 8,
+        "firstEnd": 34524,
+        "firstStart": 32865,
+        "frequencyHz": 24000000,
+        "mode": "absent",
+        "ramEnd": 34525,
+        "ramStart": 34524,
+        "sample": 19,
+        "strategy": "recompute",
+        "virtioCacheReads": 1,
+        "hostPeakRSS": 8241152
+      },
+      {
+        "computations": 8,
+        "firstEnd": 26358,
+        "firstStart": 24349,
+        "frequencyHz": 24000000,
+        "mode": "absent",
+        "ramEnd": 26359,
+        "ramStart": 26358,
+        "sample": 19,
+        "strategy": "adaptive",
+        "virtioCacheReads": 1,
+        "hostPeakRSS": 8126464
+      },
+      {
+        "computations": 8,
+        "firstEnd": 31456,
+        "firstStart": 29936,
+        "frequencyHz": 24000000,
+        "mode": "absent",
+        "ramEnd": 31456,
+        "ramStart": 31456,
+        "sample": 20,
+        "strategy": "recompute",
+        "virtioCacheReads": 1,
+        "hostPeakRSS": 8028160
+      },
+      {
+        "computations": 8,
+        "firstEnd": 29126,
+        "firstStart": 27470,
+        "frequencyHz": 24000000,
+        "mode": "absent",
+        "ramEnd": 29126,
+        "ramStart": 29126,
+        "sample": 20,
+        "strategy": "adaptive",
+        "virtioCacheReads": 1,
+        "hostPeakRSS": 8142848
+      },
+      {
+        "computations": 0,
+        "firstEnd": 33749,
+        "firstStart": 29845,
+        "frequencyHz": 24000000,
+        "mode": "hit",
+        "ramEnd": 33750,
+        "ramStart": 33749,
+        "sample": 20,
+        "strategy": "disk",
+        "virtioCacheReads": 9,
+        "hostPeakRSS": 8159232
+      },
+      {
+        "computations": 8,
+        "firstEnd": 28885,
+        "firstStart": 26574,
+        "frequencyHz": 24000000,
+        "mode": "absent",
+        "ramEnd": 28886,
+        "ramStart": 28886,
+        "sample": 21,
+        "strategy": "adaptive",
+        "virtioCacheReads": 1,
+        "hostPeakRSS": 8241152
+      },
+      {
+        "computations": 0,
+        "firstEnd": 34054,
+        "firstStart": 28495,
+        "frequencyHz": 24000000,
+        "mode": "hit",
+        "ramEnd": 34055,
+        "ramStart": 34055,
+        "sample": 21,
+        "strategy": "disk",
+        "virtioCacheReads": 9,
+        "hostPeakRSS": 8241152
+      },
+      {
+        "computations": 8,
+        "firstEnd": 34722,
+        "firstStart": 33200,
+        "frequencyHz": 24000000,
+        "mode": "absent",
+        "ramEnd": 34723,
+        "ramStart": 34722,
+        "sample": 21,
+        "strategy": "recompute",
+        "virtioCacheReads": 1,
+        "hostPeakRSS": 8306688
+      },
+      {
+        "computations": 0,
+        "firstEnd": 36528,
+        "firstStart": 29570,
+        "frequencyHz": 24000000,
+        "mode": "hit",
+        "ramEnd": 36529,
+        "ramStart": 36529,
+        "sample": 22,
+        "strategy": "disk",
+        "virtioCacheReads": 9,
+        "hostPeakRSS": 8273920
+      },
+      {
+        "computations": 8,
+        "firstEnd": 27357,
+        "firstStart": 25779,
+        "frequencyHz": 24000000,
+        "mode": "absent",
+        "ramEnd": 27358,
+        "ramStart": 27358,
+        "sample": 22,
+        "strategy": "recompute",
+        "virtioCacheReads": 1,
+        "hostPeakRSS": 8093696
+      },
+      {
+        "computations": 8,
+        "firstEnd": 32401,
+        "firstStart": 30277,
+        "frequencyHz": 24000000,
+        "mode": "absent",
+        "ramEnd": 32401,
+        "ramStart": 32401,
+        "sample": 22,
+        "strategy": "adaptive",
+        "virtioCacheReads": 1,
+        "hostPeakRSS": 8060928
+      },
+      {
+        "computations": 8,
+        "firstEnd": 35237,
+        "firstStart": 33182,
+        "frequencyHz": 24000000,
+        "mode": "absent",
+        "ramEnd": 35237,
+        "ramStart": 35237,
+        "sample": 23,
+        "strategy": "recompute",
+        "virtioCacheReads": 1,
+        "hostPeakRSS": 8306688
+      },
+      {
+        "computations": 8,
+        "firstEnd": 32810,
+        "firstStart": 30970,
+        "frequencyHz": 24000000,
+        "mode": "absent",
+        "ramEnd": 32811,
+        "ramStart": 32811,
+        "sample": 23,
+        "strategy": "adaptive",
+        "virtioCacheReads": 1,
+        "hostPeakRSS": 8241152
+      },
+      {
+        "computations": 0,
+        "firstEnd": 41685,
+        "firstStart": 35616,
+        "frequencyHz": 24000000,
+        "mode": "hit",
+        "ramEnd": 41686,
+        "ramStart": 41685,
+        "sample": 23,
+        "strategy": "disk",
+        "virtioCacheReads": 9,
+        "hostPeakRSS": 8323072
+      },
+      {
+        "computations": 8,
+        "firstEnd": 37270,
+        "firstStart": 35240,
+        "frequencyHz": 24000000,
+        "mode": "absent",
+        "ramEnd": 37271,
+        "ramStart": 37271,
+        "sample": 24,
+        "strategy": "adaptive",
+        "virtioCacheReads": 1,
+        "hostPeakRSS": 8175616
+      },
+      {
+        "computations": 0,
+        "firstEnd": 34707,
+        "firstStart": 29511,
+        "frequencyHz": 24000000,
+        "mode": "hit",
+        "ramEnd": 34707,
+        "ramStart": 34707,
+        "sample": 24,
+        "strategy": "disk",
+        "virtioCacheReads": 9,
+        "hostPeakRSS": 8257536
+      },
+      {
+        "computations": 8,
+        "firstEnd": 31627,
+        "firstStart": 30022,
+        "frequencyHz": 24000000,
+        "mode": "absent",
+        "ramEnd": 31627,
+        "ramStart": 31627,
+        "sample": 24,
+        "strategy": "recompute",
+        "virtioCacheReads": 1,
+        "hostPeakRSS": 8044544
+      }
+    ]
+  },
+  {
+    "schema": "fum.a64-vz-history-choice.1",
+    "historySHA256": "c45caf2520e935696fcecda6d002f7b0a3213fdc0588b125b540d3d61d636ea7",
+    "imageSHA256": "9d18cf8901db357a3656f42ce69059623e3cf73a5a4aeedb338a2971b97720d8",
+    "policySHA256": "f7dcdcb17b6ac8b487d77719aa2a27a6f25fb56e3a042e1a20e8c1e0a67a7631",
+    "policyBytes": 924,
+    "choices": [
+      {
+        "previousTicks": [
+          0,
+          0
+        ],
+        "read": 0,
+        "hostChoiceNs": 9461000,
+        "address": 4120
+      },
+      {
+        "previousTicks": [
+          6195,
+          1333
+        ],
+        "read": 0,
+        "hostChoiceNs": 9846000,
+        "address": 4120
+      },
+      {
+        "previousTicks": [
+          5784,
+          1931
+        ],
+        "read": 0,
+        "hostChoiceNs": 9750000,
+        "address": 4120
+      },
+      {
+        "previousTicks": [
+          5199,
+          1917
+        ],
+        "read": 0,
+        "hostChoiceNs": 9331000,
+        "address": 4120
+      },
+      {
+        "previousTicks": [
+          5587,
+          1645
+        ],
+        "read": 0,
+        "hostChoiceNs": 10031000,
+        "address": 4120
+      },
+      {
+        "previousTicks": [
+          5766,
+          2055
+        ],
+        "read": 0,
+        "hostChoiceNs": 9754000,
+        "address": 4120
+      },
+      {
+        "previousTicks": [
+          4159,
+          1644
+        ],
+        "read": 0,
+        "hostChoiceNs": 9062000,
+        "address": 4120
+      },
+      {
+        "previousTicks": [
+          6034,
+          1627
+        ],
+        "read": 0,
+        "hostChoiceNs": 9173000,
+        "address": 4120
+      },
+      {
+        "previousTicks": [
+          5244,
+          1669
+        ],
+        "read": 0,
+        "hostChoiceNs": 9926000,
+        "address": 4120
+      },
+      {
+        "previousTicks": [
+          5155,
+          2201
+        ],
+        "read": 0,
+        "hostChoiceNs": 9602000,
+        "address": 4120
+      },
+      {
+        "previousTicks": [
+          5817,
+          1701
+        ],
+        "read": 0,
+        "hostChoiceNs": 9765000,
+        "address": 4120
+      },
+      {
+        "previousTicks": [
+          5154,
+          1669
+        ],
+        "read": 0,
+        "hostChoiceNs": 10303000,
+        "address": 4120
+      },
+      {
+        "previousTicks": [
+          7504,
+          1698
+        ],
+        "read": 0,
+        "hostChoiceNs": 9600000,
+        "address": 8280
+      },
+      {
+        "previousTicks": [
+          6799,
+          1855
+        ],
+        "read": 0,
+        "hostChoiceNs": 9392000,
+        "address": 8280
+      },
+      {
+        "previousTicks": [
+          4812,
+          1842
+        ],
+        "read": 0,
+        "hostChoiceNs": 9368000,
+        "address": 8280
+      },
+      {
+        "previousTicks": [
+          5774,
+          1994
+        ],
+        "read": 0,
+        "hostChoiceNs": 9333000,
+        "address": 8280
+      },
+      {
+        "previousTicks": [
+          5325,
+          1629
+        ],
+        "read": 0,
+        "hostChoiceNs": 10024000,
+        "address": 8280
+      },
+      {
+        "previousTicks": [
+          6848,
+          1514
+        ],
+        "read": 0,
+        "hostChoiceNs": 9261000,
+        "address": 8280
+      },
+      {
+        "previousTicks": [
+          7184,
+          1714
+        ],
+        "read": 0,
+        "hostChoiceNs": 10012000,
+        "address": 8280
+      },
+      {
+        "previousTicks": [
+          4856,
+          1877
+        ],
+        "read": 0,
+        "hostChoiceNs": 9856000,
+        "address": 8280
+      },
+      {
+        "previousTicks": [
+          5009,
+          1355
+        ],
+        "read": 0,
+        "hostChoiceNs": 9551000,
+        "address": 8280
+      },
+      {
+        "previousTicks": [
+          4410,
+          1622
+        ],
+        "read": 0,
+        "hostChoiceNs": 9372000,
+        "address": 8280
+      },
+      {
+        "previousTicks": [
+          5396,
+          1607
+        ],
+        "read": 0,
+        "hostChoiceNs": 9414000,
+        "address": 8280
+      },
+      {
+        "previousTicks": [
+          7507,
+          1541
+        ],
+        "read": 0,
+        "hostChoiceNs": 9184000,
+        "address": 8280
+      }
+    ],
+    "samples": [
+      {
+        "computations": 0,
+        "firstEnd": 33597,
+        "firstStart": 27402,
+        "frequencyHz": 24000000,
+        "mode": "hit",
+        "ramEnd": 33598,
+        "ramStart": 33597,
+        "sample": 1,
+        "strategy": "disk",
+        "virtioCacheReads": 9,
+        "hostPeakRSS": 8093696
+      },
+      {
+        "computations": 8,
+        "firstEnd": 33574,
+        "firstStart": 32241,
+        "frequencyHz": 24000000,
+        "mode": "absent",
+        "ramEnd": 33575,
+        "ramStart": 33575,
+        "sample": 1,
+        "strategy": "recompute",
+        "virtioCacheReads": 1,
+        "hostPeakRSS": 8077312
+      },
+      {
+        "computations": 8,
+        "firstEnd": 30136,
+        "firstStart": 28665,
+        "frequencyHz": 24000000,
+        "mode": "absent",
+        "ramEnd": 30137,
+        "ramStart": 30137,
+        "sample": 1,
+        "strategy": "adaptive",
+        "virtioCacheReads": 1,
+        "hostPeakRSS": 8323072
+      },
+      {
+        "computations": 8,
+        "firstEnd": 31110,
+        "firstStart": 29179,
+        "frequencyHz": 24000000,
+        "mode": "absent",
+        "ramEnd": 31110,
+        "ramStart": 31110,
+        "sample": 2,
+        "strategy": "recompute",
+        "virtioCacheReads": 1,
+        "hostPeakRSS": 8290304
+      },
+      {
+        "computations": 8,
+        "firstEnd": 27059,
+        "firstStart": 24269,
+        "frequencyHz": 24000000,
+        "mode": "absent",
+        "ramEnd": 27060,
+        "ramStart": 27059,
+        "sample": 2,
+        "strategy": "adaptive",
+        "virtioCacheReads": 1,
+        "hostPeakRSS": 8224768
+      },
+      {
+        "computations": 0,
+        "firstEnd": 32844,
+        "firstStart": 27060,
+        "frequencyHz": 24000000,
+        "mode": "hit",
+        "ramEnd": 32844,
+        "ramStart": 32844,
+        "sample": 2,
+        "strategy": "disk",
+        "virtioCacheReads": 9,
+        "hostPeakRSS": 8077312
+      },
+      {
+        "computations": 8,
+        "firstEnd": 33971,
+        "firstStart": 32403,
+        "frequencyHz": 24000000,
+        "mode": "absent",
+        "ramEnd": 33972,
+        "ramStart": 33971,
+        "sample": 3,
+        "strategy": "adaptive",
+        "virtioCacheReads": 1,
+        "hostPeakRSS": 8110080
+      },
+      {
+        "computations": 0,
+        "firstEnd": 32232,
+        "firstStart": 27033,
+        "frequencyHz": 24000000,
+        "mode": "hit",
+        "ramEnd": 32232,
+        "ramStart": 32232,
+        "sample": 3,
+        "strategy": "disk",
+        "virtioCacheReads": 9,
+        "hostPeakRSS": 8257536
+      },
+      {
+        "computations": 8,
+        "firstEnd": 26923,
+        "firstStart": 25006,
+        "frequencyHz": 24000000,
+        "mode": "absent",
+        "ramEnd": 26923,
+        "ramStart": 26923,
+        "sample": 3,
+        "strategy": "recompute",
+        "virtioCacheReads": 1,
+        "hostPeakRSS": 8257536
+      },
+      {
+        "computations": 0,
+        "firstEnd": 29488,
+        "firstStart": 23901,
+        "frequencyHz": 24000000,
+        "mode": "hit",
+        "ramEnd": 29489,
+        "ramStart": 29488,
+        "sample": 4,
+        "strategy": "disk",
+        "virtioCacheReads": 9,
+        "hostPeakRSS": 8077312
+      },
+      {
+        "computations": 8,
+        "firstEnd": 30064,
+        "firstStart": 28419,
+        "frequencyHz": 24000000,
+        "mode": "absent",
+        "ramEnd": 30064,
+        "ramStart": 30064,
+        "sample": 4,
+        "strategy": "recompute",
+        "virtioCacheReads": 1,
+        "hostPeakRSS": 8241152
+      },
+      {
+        "computations": 8,
+        "firstEnd": 28758,
+        "firstStart": 26901,
+        "frequencyHz": 24000000,
+        "mode": "absent",
+        "ramEnd": 28759,
+        "ramStart": 28759,
+        "sample": 4,
+        "strategy": "adaptive",
+        "virtioCacheReads": 1,
+        "hostPeakRSS": 8306688
+      },
+      {
+        "computations": 8,
+        "firstEnd": 35486,
+        "firstStart": 33431,
+        "frequencyHz": 24000000,
+        "mode": "absent",
+        "ramEnd": 35486,
+        "ramStart": 35486,
+        "sample": 5,
+        "strategy": "recompute",
+        "virtioCacheReads": 1,
+        "hostPeakRSS": 8273920
+      },
+      {
+        "computations": 8,
+        "firstEnd": 35322,
+        "firstStart": 33696,
+        "frequencyHz": 24000000,
+        "mode": "absent",
+        "ramEnd": 35323,
+        "ramStart": 35322,
+        "sample": 5,
+        "strategy": "adaptive",
+        "virtioCacheReads": 1,
+        "hostPeakRSS": 8306688
+      },
+      {
+        "computations": 0,
+        "firstEnd": 35961,
+        "firstStart": 30195,
+        "frequencyHz": 24000000,
+        "mode": "hit",
+        "ramEnd": 35961,
+        "ramStart": 35961,
+        "sample": 5,
+        "strategy": "disk",
+        "virtioCacheReads": 9,
+        "hostPeakRSS": 8273920
+      },
+      {
+        "computations": 8,
+        "firstEnd": 26984,
+        "firstStart": 25424,
+        "frequencyHz": 24000000,
+        "mode": "absent",
+        "ramEnd": 26985,
+        "ramStart": 26985,
+        "sample": 6,
+        "strategy": "adaptive",
+        "virtioCacheReads": 1,
+        "hostPeakRSS": 8060928
+      },
+      {
+        "computations": 0,
+        "firstEnd": 30907,
+        "firstStart": 26748,
+        "frequencyHz": 24000000,
+        "mode": "hit",
+        "ramEnd": 30908,
+        "ramStart": 30908,
+        "sample": 6,
+        "strategy": "disk",
+        "virtioCacheReads": 9,
+        "hostPeakRSS": 8077312
+      },
+      {
+        "computations": 8,
+        "firstEnd": 31848,
+        "firstStart": 30204,
+        "frequencyHz": 24000000,
+        "mode": "absent",
+        "ramEnd": 31849,
+        "ramStart": 31848,
+        "sample": 6,
+        "strategy": "recompute",
+        "virtioCacheReads": 1,
+        "hostPeakRSS": 8241152
+      },
+      {
+        "computations": 0,
+        "firstEnd": 34114,
+        "firstStart": 28080,
+        "frequencyHz": 24000000,
+        "mode": "hit",
+        "ramEnd": 34114,
+        "ramStart": 34114,
+        "sample": 7,
+        "strategy": "disk",
+        "virtioCacheReads": 9,
+        "hostPeakRSS": 8273920
+      },
+      {
+        "computations": 8,
+        "firstEnd": 29667,
+        "firstStart": 28040,
+        "frequencyHz": 24000000,
+        "mode": "absent",
+        "ramEnd": 29668,
+        "ramStart": 29668,
+        "sample": 7,
+        "strategy": "recompute",
+        "virtioCacheReads": 1,
+        "hostPeakRSS": 8306688
+      },
+      {
+        "computations": 8,
+        "firstEnd": 29457,
+        "firstStart": 27478,
+        "frequencyHz": 24000000,
+        "mode": "absent",
+        "ramEnd": 29457,
+        "ramStart": 29457,
+        "sample": 7,
+        "strategy": "adaptive",
+        "virtioCacheReads": 1,
+        "hostPeakRSS": 8142848
+      },
+      {
+        "computations": 8,
+        "firstEnd": 31539,
+        "firstStart": 29870,
+        "frequencyHz": 24000000,
+        "mode": "absent",
+        "ramEnd": 31540,
+        "ramStart": 31540,
+        "sample": 8,
+        "strategy": "recompute",
+        "virtioCacheReads": 1,
+        "hostPeakRSS": 8257536
+      },
+      {
+        "computations": 8,
+        "firstEnd": 31498,
+        "firstStart": 29878,
+        "frequencyHz": 24000000,
+        "mode": "absent",
+        "ramEnd": 31498,
+        "ramStart": 31498,
+        "sample": 8,
+        "strategy": "adaptive",
+        "virtioCacheReads": 1,
+        "hostPeakRSS": 8044544
+      },
+      {
+        "computations": 0,
+        "firstEnd": 31135,
+        "firstStart": 25891,
+        "frequencyHz": 24000000,
+        "mode": "hit",
+        "ramEnd": 31136,
+        "ramStart": 31135,
+        "sample": 8,
+        "strategy": "disk",
+        "virtioCacheReads": 9,
+        "hostPeakRSS": 8175616
+      },
+      {
+        "computations": 8,
+        "firstEnd": 34078,
+        "firstStart": 32186,
+        "frequencyHz": 24000000,
+        "mode": "absent",
+        "ramEnd": 34078,
+        "ramStart": 34078,
+        "sample": 9,
+        "strategy": "adaptive",
+        "virtioCacheReads": 1,
+        "hostPeakRSS": 8241152
+      },
+      {
+        "computations": 0,
+        "firstEnd": 40634,
+        "firstStart": 35479,
+        "frequencyHz": 24000000,
+        "mode": "hit",
+        "ramEnd": 40635,
+        "ramStart": 40635,
+        "sample": 9,
+        "strategy": "disk",
+        "virtioCacheReads": 9,
+        "hostPeakRSS": 8224768
+      },
+      {
+        "computations": 8,
+        "firstEnd": 24053,
+        "firstStart": 21852,
+        "frequencyHz": 24000000,
+        "mode": "absent",
+        "ramEnd": 24053,
+        "ramStart": 24053,
+        "sample": 9,
+        "strategy": "recompute",
+        "virtioCacheReads": 1,
+        "hostPeakRSS": 8241152
+      },
+      {
+        "computations": 0,
+        "firstEnd": 33505,
+        "firstStart": 27688,
+        "frequencyHz": 24000000,
+        "mode": "hit",
+        "ramEnd": 33506,
+        "ramStart": 33506,
+        "sample": 10,
+        "strategy": "disk",
+        "virtioCacheReads": 9,
+        "hostPeakRSS": 8126464
+      },
+      {
+        "computations": 8,
+        "firstEnd": 32101,
+        "firstStart": 30400,
+        "frequencyHz": 24000000,
+        "mode": "absent",
+        "ramEnd": 32102,
+        "ramStart": 32101,
+        "sample": 10,
+        "strategy": "recompute",
+        "virtioCacheReads": 1,
+        "hostPeakRSS": 8060928
+      },
+      {
+        "computations": 8,
+        "firstEnd": 28119,
+        "firstStart": 26297,
+        "frequencyHz": 24000000,
+        "mode": "absent",
+        "ramEnd": 28120,
+        "ramStart": 28120,
+        "sample": 10,
+        "strategy": "adaptive",
+        "virtioCacheReads": 1,
+        "hostPeakRSS": 8044544
+      },
+      {
+        "computations": 8,
+        "firstEnd": 31559,
+        "firstStart": 29890,
+        "frequencyHz": 24000000,
+        "mode": "absent",
+        "ramEnd": 31560,
+        "ramStart": 31560,
+        "sample": 11,
+        "strategy": "recompute",
+        "virtioCacheReads": 1,
+        "hostPeakRSS": 8011776
+      },
+      {
+        "computations": 8,
+        "firstEnd": 33629,
+        "firstStart": 31616,
+        "frequencyHz": 24000000,
+        "mode": "absent",
+        "ramEnd": 33630,
+        "ramStart": 33630,
+        "sample": 11,
+        "strategy": "adaptive",
+        "virtioCacheReads": 1,
+        "hostPeakRSS": 8273920
+      },
+      {
+        "computations": 0,
+        "firstEnd": 36923,
+        "firstStart": 31769,
+        "frequencyHz": 24000000,
+        "mode": "hit",
+        "ramEnd": 36923,
+        "ramStart": 36923,
+        "sample": 11,
+        "strategy": "disk",
+        "virtioCacheReads": 9,
+        "hostPeakRSS": 8126464
+      },
+      {
+        "computations": 8,
+        "firstEnd": 25024,
+        "firstStart": 23426,
+        "frequencyHz": 24000000,
+        "mode": "absent",
+        "ramEnd": 25024,
+        "ramStart": 25024,
+        "sample": 12,
+        "strategy": "adaptive",
+        "virtioCacheReads": 1,
+        "hostPeakRSS": 8060928
+      },
+      {
+        "computations": 0,
+        "firstEnd": 40802,
+        "firstStart": 33298,
+        "frequencyHz": 24000000,
+        "mode": "hit",
+        "ramEnd": 40803,
+        "ramStart": 40803,
+        "sample": 12,
+        "strategy": "disk",
+        "virtioCacheReads": 9,
+        "hostPeakRSS": 8126464
+      },
+      {
+        "computations": 8,
+        "firstEnd": 30717,
+        "firstStart": 29019,
+        "frequencyHz": 24000000,
+        "mode": "absent",
+        "ramEnd": 30718,
+        "ramStart": 30718,
+        "sample": 12,
+        "strategy": "recompute",
+        "virtioCacheReads": 1,
+        "hostPeakRSS": 8290304
+      },
+      {
+        "computations": 0,
+        "firstEnd": 34845,
+        "firstStart": 28046,
+        "frequencyHz": 24000000,
+        "mode": "hit",
+        "ramEnd": 34846,
+        "ramStart": 34845,
+        "sample": 13,
+        "strategy": "disk",
+        "virtioCacheReads": 9,
+        "hostPeakRSS": 8028160
+      },
+      {
+        "computations": 8,
+        "firstEnd": 28997,
+        "firstStart": 27142,
+        "frequencyHz": 24000000,
+        "mode": "absent",
+        "ramEnd": 28998,
+        "ramStart": 28997,
+        "sample": 13,
+        "strategy": "recompute",
+        "virtioCacheReads": 1,
+        "hostPeakRSS": 8093696
+      },
+      {
+        "computations": 8,
+        "firstEnd": 35445,
+        "firstStart": 33892,
+        "frequencyHz": 24000000,
+        "mode": "absent",
+        "ramEnd": 35445,
+        "ramStart": 35445,
+        "sample": 13,
+        "strategy": "adaptive",
+        "virtioCacheReads": 1,
+        "hostPeakRSS": 8323072
+      },
+      {
+        "computations": 8,
+        "firstEnd": 32065,
+        "firstStart": 30223,
+        "frequencyHz": 24000000,
+        "mode": "absent",
+        "ramEnd": 32065,
+        "ramStart": 32065,
+        "sample": 14,
+        "strategy": "recompute",
+        "virtioCacheReads": 1,
+        "hostPeakRSS": 8060928
+      },
+      {
+        "computations": 8,
+        "firstEnd": 31411,
+        "firstStart": 30012,
+        "frequencyHz": 24000000,
+        "mode": "absent",
+        "ramEnd": 31411,
+        "ramStart": 31411,
+        "sample": 14,
+        "strategy": "adaptive",
+        "virtioCacheReads": 1,
+        "hostPeakRSS": 8077312
+      },
+      {
+        "computations": 0,
+        "firstEnd": 33008,
+        "firstStart": 28196,
+        "frequencyHz": 24000000,
+        "mode": "hit",
+        "ramEnd": 33009,
+        "ramStart": 33008,
+        "sample": 14,
+        "strategy": "disk",
+        "virtioCacheReads": 9,
+        "hostPeakRSS": 8175616
+      },
+      {
+        "computations": 8,
+        "firstEnd": 32261,
+        "firstStart": 30674,
+        "frequencyHz": 24000000,
+        "mode": "absent",
+        "ramEnd": 32261,
+        "ramStart": 32261,
+        "sample": 15,
+        "strategy": "adaptive",
+        "virtioCacheReads": 1,
+        "hostPeakRSS": 8224768
+      },
+      {
+        "computations": 0,
+        "firstEnd": 40089,
+        "firstStart": 34315,
+        "frequencyHz": 24000000,
+        "mode": "hit",
+        "ramEnd": 40090,
+        "ramStart": 40089,
+        "sample": 15,
+        "strategy": "disk",
+        "virtioCacheReads": 9,
+        "hostPeakRSS": 8290304
+      },
+      {
+        "computations": 8,
+        "firstEnd": 30212,
+        "firstStart": 28218,
+        "frequencyHz": 24000000,
+        "mode": "absent",
+        "ramEnd": 30212,
+        "ramStart": 30212,
+        "sample": 15,
+        "strategy": "recompute",
+        "virtioCacheReads": 1,
+        "hostPeakRSS": 8306688
+      },
+      {
+        "computations": 0,
+        "firstEnd": 35247,
+        "firstStart": 29922,
+        "frequencyHz": 24000000,
+        "mode": "hit",
+        "ramEnd": 35247,
+        "ramStart": 35247,
+        "sample": 16,
+        "strategy": "disk",
+        "virtioCacheReads": 9,
+        "hostPeakRSS": 8257536
+      },
+      {
+        "computations": 8,
+        "firstEnd": 30574,
+        "firstStart": 28945,
+        "frequencyHz": 24000000,
+        "mode": "absent",
+        "ramEnd": 30575,
+        "ramStart": 30575,
+        "sample": 16,
+        "strategy": "recompute",
+        "virtioCacheReads": 1,
+        "hostPeakRSS": 8060928
+      },
+      {
+        "computations": 8,
+        "firstEnd": 29408,
+        "firstStart": 27947,
+        "frequencyHz": 24000000,
+        "mode": "absent",
+        "ramEnd": 29409,
+        "ramStart": 29408,
+        "sample": 16,
+        "strategy": "adaptive",
+        "virtioCacheReads": 1,
+        "hostPeakRSS": 8011776
+      },
+      {
+        "computations": 8,
+        "firstEnd": 33723,
+        "firstStart": 32209,
+        "frequencyHz": 24000000,
+        "mode": "absent",
+        "ramEnd": 33723,
+        "ramStart": 33723,
+        "sample": 17,
+        "strategy": "recompute",
+        "virtioCacheReads": 1,
+        "hostPeakRSS": 8290304
+      },
+      {
+        "computations": 8,
+        "firstEnd": 34343,
+        "firstStart": 32653,
+        "frequencyHz": 24000000,
+        "mode": "absent",
+        "ramEnd": 34343,
+        "ramStart": 34343,
+        "sample": 17,
+        "strategy": "adaptive",
+        "virtioCacheReads": 1,
+        "hostPeakRSS": 8273920
+      },
+      {
+        "computations": 0,
+        "firstEnd": 35744,
+        "firstStart": 28896,
+        "frequencyHz": 24000000,
+        "mode": "hit",
+        "ramEnd": 35744,
+        "ramStart": 35744,
+        "sample": 17,
+        "strategy": "disk",
+        "virtioCacheReads": 9,
+        "hostPeakRSS": 8126464
+      },
+      {
+        "computations": 8,
+        "firstEnd": 37903,
+        "firstStart": 36115,
+        "frequencyHz": 24000000,
+        "mode": "absent",
+        "ramEnd": 37903,
+        "ramStart": 37903,
+        "sample": 18,
+        "strategy": "adaptive",
+        "virtioCacheReads": 1,
+        "hostPeakRSS": 8241152
+      },
+      {
+        "computations": 0,
+        "firstEnd": 38601,
+        "firstStart": 31417,
+        "frequencyHz": 24000000,
+        "mode": "hit",
+        "ramEnd": 38602,
+        "ramStart": 38602,
+        "sample": 18,
+        "strategy": "disk",
+        "virtioCacheReads": 9,
+        "hostPeakRSS": 8224768
+      },
+      {
+        "computations": 8,
+        "firstEnd": 35933,
+        "firstStart": 34219,
+        "frequencyHz": 24000000,
+        "mode": "absent",
+        "ramEnd": 35934,
+        "ramStart": 35933,
+        "sample": 18,
+        "strategy": "recompute",
+        "virtioCacheReads": 1,
+        "hostPeakRSS": 8159232
+      },
+      {
+        "computations": 0,
+        "firstEnd": 30450,
+        "firstStart": 25594,
+        "frequencyHz": 24000000,
+        "mode": "hit",
+        "ramEnd": 30450,
+        "ramStart": 30450,
+        "sample": 19,
+        "strategy": "disk",
+        "virtioCacheReads": 9,
+        "hostPeakRSS": 8306688
+      },
+      {
+        "computations": 8,
+        "firstEnd": 29668,
+        "firstStart": 27791,
+        "frequencyHz": 24000000,
+        "mode": "absent",
+        "ramEnd": 29669,
+        "ramStart": 29669,
+        "sample": 19,
+        "strategy": "recompute",
+        "virtioCacheReads": 1,
+        "hostPeakRSS": 8306688
+      },
+      {
+        "computations": 8,
+        "firstEnd": 26357,
+        "firstStart": 24841,
+        "frequencyHz": 24000000,
+        "mode": "absent",
+        "ramEnd": 26358,
+        "ramStart": 26358,
+        "sample": 19,
+        "strategy": "adaptive",
+        "virtioCacheReads": 1,
+        "hostPeakRSS": 8208384
+      },
+      {
+        "computations": 8,
+        "firstEnd": 30741,
+        "firstStart": 29386,
+        "frequencyHz": 24000000,
+        "mode": "absent",
+        "ramEnd": 30742,
+        "ramStart": 30741,
+        "sample": 20,
+        "strategy": "recompute",
+        "virtioCacheReads": 1,
+        "hostPeakRSS": 8126464
+      },
+      {
+        "computations": 8,
+        "firstEnd": 26830,
+        "firstStart": 25188,
+        "frequencyHz": 24000000,
+        "mode": "absent",
+        "ramEnd": 26830,
+        "ramStart": 26830,
+        "sample": 20,
+        "strategy": "adaptive",
+        "virtioCacheReads": 1,
+        "hostPeakRSS": 8077312
+      },
+      {
+        "computations": 0,
+        "firstEnd": 28677,
+        "firstStart": 23668,
+        "frequencyHz": 24000000,
+        "mode": "hit",
+        "ramEnd": 28678,
+        "ramStart": 28677,
+        "sample": 20,
+        "strategy": "disk",
+        "virtioCacheReads": 9,
+        "hostPeakRSS": 8159232
+      },
+      {
+        "computations": 8,
+        "firstEnd": 33552,
+        "firstStart": 31711,
+        "frequencyHz": 24000000,
+        "mode": "absent",
+        "ramEnd": 33553,
+        "ramStart": 33552,
+        "sample": 21,
+        "strategy": "adaptive",
+        "virtioCacheReads": 1,
+        "hostPeakRSS": 8093696
+      },
+      {
+        "computations": 0,
+        "firstEnd": 30379,
+        "firstStart": 25969,
+        "frequencyHz": 24000000,
+        "mode": "hit",
+        "ramEnd": 30380,
+        "ramStart": 30380,
+        "sample": 21,
+        "strategy": "disk",
+        "virtioCacheReads": 9,
+        "hostPeakRSS": 8257536
+      },
+      {
+        "computations": 8,
+        "firstEnd": 31404,
+        "firstStart": 29782,
+        "frequencyHz": 24000000,
+        "mode": "absent",
+        "ramEnd": 31405,
+        "ramStart": 31404,
+        "sample": 21,
+        "strategy": "recompute",
+        "virtioCacheReads": 1,
+        "hostPeakRSS": 8241152
+      },
+      {
+        "computations": 0,
+        "firstEnd": 34546,
+        "firstStart": 29150,
+        "frequencyHz": 24000000,
+        "mode": "hit",
+        "ramEnd": 34547,
+        "ramStart": 34546,
+        "sample": 22,
+        "strategy": "disk",
+        "virtioCacheReads": 9,
+        "hostPeakRSS": 8306688
+      },
+      {
+        "computations": 8,
+        "firstEnd": 31143,
+        "firstStart": 29536,
+        "frequencyHz": 24000000,
+        "mode": "absent",
+        "ramEnd": 31143,
+        "ramStart": 31143,
+        "sample": 22,
+        "strategy": "recompute",
+        "virtioCacheReads": 1,
+        "hostPeakRSS": 8077312
+      },
+      {
+        "computations": 8,
+        "firstEnd": 34394,
+        "firstStart": 32769,
+        "frequencyHz": 24000000,
+        "mode": "absent",
+        "ramEnd": 34395,
+        "ramStart": 34394,
+        "sample": 22,
+        "strategy": "adaptive",
+        "virtioCacheReads": 1,
+        "hostPeakRSS": 8224768
+      },
+      {
+        "computations": 8,
+        "firstEnd": 29087,
+        "firstStart": 27546,
+        "frequencyHz": 24000000,
+        "mode": "absent",
+        "ramEnd": 29088,
+        "ramStart": 29088,
+        "sample": 23,
+        "strategy": "recompute",
+        "virtioCacheReads": 1,
+        "hostPeakRSS": 8257536
+      },
+      {
+        "computations": 8,
+        "firstEnd": 27179,
+        "firstStart": 25347,
+        "frequencyHz": 24000000,
+        "mode": "absent",
+        "ramEnd": 27180,
+        "ramStart": 27180,
+        "sample": 23,
+        "strategy": "adaptive",
+        "virtioCacheReads": 1,
+        "hostPeakRSS": 8110080
+      },
+      {
+        "computations": 0,
+        "firstEnd": 31408,
+        "firstStart": 23901,
+        "frequencyHz": 24000000,
+        "mode": "hit",
+        "ramEnd": 31408,
+        "ramStart": 31408,
+        "sample": 23,
+        "strategy": "disk",
+        "virtioCacheReads": 9,
+        "hostPeakRSS": 8126464
+      },
+      {
+        "computations": 8,
+        "firstEnd": 34458,
+        "firstStart": 32304,
+        "frequencyHz": 24000000,
+        "mode": "absent",
+        "ramEnd": 34459,
+        "ramStart": 34459,
+        "sample": 24,
+        "strategy": "adaptive",
+        "virtioCacheReads": 1,
+        "hostPeakRSS": 8110080
+      },
+      {
+        "computations": 0,
+        "firstEnd": 34362,
+        "firstStart": 28707,
+        "frequencyHz": 24000000,
+        "mode": "hit",
+        "ramEnd": 34363,
+        "ramStart": 34363,
+        "sample": 24,
+        "strategy": "disk",
+        "virtioCacheReads": 9,
+        "hostPeakRSS": 8142848
+      },
+      {
+        "computations": 8,
+        "firstEnd": 27669,
+        "firstStart": 25660,
+        "frequencyHz": 24000000,
+        "mode": "absent",
+        "ramEnd": 27669,
+        "ramStart": 27669,
+        "sample": 24,
+        "strategy": "recompute",
+        "virtioCacheReads": 1,
+        "hostPeakRSS": 8273920
+      }
+    ]
+  }
+]
