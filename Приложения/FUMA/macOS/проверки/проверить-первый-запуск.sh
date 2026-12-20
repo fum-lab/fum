@@ -1,9 +1,10 @@
 #!/bin/bash
 set -euo pipefail
 [[ $# == 1 && $1 == /*.app ]] || exit 2
-codesign --verify --deep --strict "$1"
-binary="$1/Contents/MacOS/fum-text-window"
-resources="$1/Contents/Resources"
+app=$(cd -P -- "$1" && pwd -P)
+codesign --verify --deep --strict "$app"
+binary="$app/Contents/MacOS/fum-text-window"
+resources="$app/Contents/Resources"
 work=$(mktemp -d)
 trap 'rm -rf -- "$work"' EXIT
 mkdir "$work/home" "$work/history"
@@ -29,5 +30,9 @@ code=0
 run_editor > second.json 2> second.err || code=$?
 [[ $code == 2 && ! -s second.json ]] || exit 1
 grep -Fq проверкаВводаТребуетПустогоСеанса second.err
+if grep -Fq sandbox_extension_issue_file_to_process second.err; then
+    cat second.err >&2
+    exit 1
+fi
 diff -qr before history
 cat result.json

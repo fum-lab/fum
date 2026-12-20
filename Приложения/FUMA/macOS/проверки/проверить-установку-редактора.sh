@@ -33,7 +33,15 @@ installed=$("${recipient[@]}" "$archive" "$revision" "$digest" "$destination")
 codesign --verify --deep --strict "$installed"
 diff -qr "$work/FUMA.app" "$installed"
 [[ $(cat "$installed/Contents/Resources/Ревизия-Git.txt") == "$revision" ]]
-bash "$checks/проверить-первый-запуск.sh" "$installed"
+first_log="$work/first-run.err"
+code=0
+bash "$checks/проверить-первый-запуск.sh" "$installed" 2> "$first_log" || code=$?
+cat "$first_log" >&2
+[[ $code == 0 ]] || exit "$code"
+if grep -Fq sandbox_extension_issue_file_to_process "$first_log"; then
+    echo 'При первом запуске редактора не удалось выдать расширение песочницы.' >&2
+    exit 1
+fi
 diff -qr "$work/FUMA.app" "$installed"
 printf 'FUMA FIRST RUN PASS %s\n' "$revision"
 printf 'FUMA INSTALL PASS %s macOS %s %s\n' "$revision" "$(sw_vers -productVersion)" "$(uname -m)"
