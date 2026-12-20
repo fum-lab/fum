@@ -35,4 +35,19 @@ if grep -Fq sandbox_extension_issue_file_to_process second.err; then
     exit 1
 fi
 diff -qr before history
+mkdir unicode
+"${editor[@]}" --проверить-команды-без-окна "$resources" "$work/unicode" --unicode > input.json
+ditto unicode saved
+reader=("${editor[@]}" --состояние-истории "$work/unicode" --сверить-текст-stdin)
+printf 'aйёa' | "${reader[@]}" > unicode.json
+jq -es 'length == 2 and .[0]."версия-текста" == .[1]."версия" and
+    (.[1] | ."графем" == 4 and ."начало" == 4 and ."конец" == 4 and
+     ."естьОтмена" == true and ."неполныйХвост" == false)' input.json unicode.json >/dev/null
+diff -qr saved unicode
+# Заменяем ё на е с отдельным знаком диерезиса.
+code=0
+printf 'aйе\314\210a' | "${reader[@]}" > mismatch.json 2> mismatch.err || code=$?
+[[ $code == 2 && ! -s mismatch.json ]] || exit 1
+grep -Fq несовпадениеТекста mismatch.err
+diff -qr saved unicode
 cat result.json

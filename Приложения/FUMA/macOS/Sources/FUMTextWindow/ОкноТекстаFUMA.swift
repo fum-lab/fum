@@ -1234,6 +1234,30 @@ final class СеансОкнаТекста: ObservableObject {
     }
 
     static func проверитьКомандыБезОкна(_ аргументы: [String], сЗаписьюСтраниц: Bool = false) throws -> [String: Int] {
+        if !сЗаписьюСтраниц, аргументы.count == 3, аргументы.last == "--unicode" {
+            let корень = аргументы[0], путь = аргументы[1]
+            guard корень.hasPrefix("/"), путь.hasPrefix("/"),
+                  try FileManager.default.contentsOfDirectory(atPath: путь).isEmpty
+            else { throw Отказ.проверкаВводаТребуетПустогоСеанса }
+            let версия = try autoreleasepool { () throws -> СсылкаНаВерсиюFUMA in
+                let сеанс = try СеансОкнаТекста(аргументы: ["fum-text-window", "--потоковый-ввод-unicode",
+                    корень, "--история", путь])
+                for (раскладка, код) in [(Раскладка.латиница, 4), (.кириллица, 20), (.кириллица, 53), (.латиница, 4)] {
+                    сеанс.раскладка = раскладка
+                    _ = сеанс.принять(клавиша: код, фаза: .вниз, модификаторы: 0)
+                    _ = сеанс.принять(клавиша: код, фаза: .вверх, модификаторы: 0)
+                }
+                guard let версия = сеанс.ссылкаНаВерсию, сеанс.текстДляДоступности.utf8.elementsEqual("aйёa".utf8)
+                else { throw ОтказИстории.неверныйВход }
+                return версия
+            }
+            let каталог = URL(filePath: путь, directoryHint: .isDirectory)
+            let история = try ХранилищеВерсийFUMA<СнимокТекстовогоРедактораFUMA>(архивРедактора: каталог)
+            guard версия.номер == история.текущая,
+                  let повтор = try история.повторитьВвод(версии: версия), повтор.текст.utf8.elementsEqual("aйёa".utf8)
+            else { throw ОтказИстории.неверныйВход }
+            return ["версия-текста": версия.номер]
+        }
         guard аргументы.count == 2, аргументы.allSatisfy({ $0.hasPrefix("/") }),
               try FileManager.default.contentsOfDirectory(atPath: аргументы[1]).isEmpty else {
             throw Отказ.проверкаВводаТребуетПустогоСеанса
