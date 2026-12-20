@@ -184,7 +184,16 @@ verify_final() {
     done < <(jq -c '.[]' <<< "$cases")
     answers=$(printf '%s\n' "${results[@]}" | jq -sc .)
     verdict=$(jq -cn --argjson a "$cases" --argjson b "$answers" '{"входы":$a,"ответы":$b}' | step "$gate")
-    [[ $verdict == '["готово"]' ]] || { echo 'Итог отклонён на независимых примерах журнала' >&2; return 2; }
+    [[ $verdict == '["готово"]' ]] && return 0
+    if jq -e '.[0]=="отказ" and (.[1]|map(select(.!=null))|length)>0' <<< "$verdict" >/dev/null; then
+        jq --arg sha "$(digest_file "$candidate")" \
+            '{"схема":"fuma.отказ-журнала.1","sha256":$sha,"ошибки":(.[1]|map(select(.!=null)))}' \
+            <<< "$verdict" > "$scratch/отказ.json"
+        echo "Итог отклонён. Примеры для повтора в $scratch/отказ.json" >&2
+    else
+        echo 'Неполный отчёт независимой проверки журнала' >&2
+    fi
+    return 2
 }
 finish_repair() {
     while [[ $proposal != '["готово"]' ]]; do
@@ -963,6 +972,15 @@ if [[ -n $scratch ]]; then
     status=0
     bash "$0" "$probe" --исправить-журнал "$scratch/скрытая-ошибка" "$hidden_error" || status=$?
     [[ $status == 2 && ! -e "$scratch/скрытая-ошибка/итог.json" ]] || exit 1
+    report_file="$scratch/скрытая-ошибка/отказ.json"
+    [[ $(jq -r '.sha256' "$report_file") == "$(digest_file "$hidden_error")" ]] || exit 1
+    jq -e '."ошибки" | length==3 and map(."ожидание")==[37,0,-1] and
+        all(.[]; ."факт" == -2 and ."вход"."адрес" == 37)' "$report_file" >/dev/null
+    while IFS= read -r example; do
+        observed=$(jq -c '."вход"' <<< "$example" | step "$hidden_error")
+        [[ $observed == "$(jq -c '."факт"' <<< "$example")" ]] || exit 1
+    done < <(jq -c '."ошибки"[]' "$report_file")
+    [[ ! -e "$scratch/из-примера/отказ.json" ]] || exit 1
     echo 'FUMA: программа из файла исправлена без изменения источника'
     damaged="$scratch/неполный/первое-улучшение"
     mkdir -p "$damaged"
