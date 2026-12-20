@@ -8,6 +8,8 @@
 
 Главное меню редактора, заголовок выбора файла, отчёт и предупреждение используют первый русский или английский язык из списка предпочитаемых языков macOS. Если оба отсутствуют, используется английский. Сочетания ⌘Q и ⌃⌘F одинаковы для обоих языков. В специальных окнах доступны только завершение и полноэкранный режим.
 
+Заголовки панелей, основные кнопки и предлагаемые имена для нового сегмента истории и геометрии сцены используют язык меню. Системные элементы и подробности ошибки могут оставаться на языке macOS. При проверке панели создаются без показа, выбора каталогов, записи файлов и захвата экрана.
+
 In a regular editor window, choose **View → Open Journal Comparison…** and select `пример.json` next to the checked program. In the file picker, press Shift-Command-G to enter its full path. The viewer displays the saved input and both answers. Only the built-in example includes an expected answer. Opening a report does not run code or insert text into the editor.
 
 В обычном окне редактора откройте **Вид → Открыть сравнение журнала…** и выберите `пример.json`. Чтобы получить такой файл, выполните из корня доверенной копии репозитория
@@ -1436,6 +1438,6 @@ bash Приложения/FUMA/Симуляторы/ARM64/проверить-в�
 
 
 <!-- FUM-MD-RECENCY:BEGIN -->
-<!-- last-content-edit: 2026-12-20 20:27:05 MSK -->
-<!-- content-sha256: sha256:94edeabb2d61ee7d64f1730e2141e020b2c79e0e93dbff72a3acf38c45e35428 -->
+<!-- last-content-edit: 2026-12-20 20:29:25 MSK -->
+<!-- content-sha256: sha256:df4971d30d14182bc03fc7660492f1a67be6536f23f52afc1091bc24134747fc -->
 <!-- FUM-MD-RECENCY:END -->

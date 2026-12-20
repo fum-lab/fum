@@ -1,4 +1,5 @@
 import AppKit
+import UniformTypeIdentifiers
 
 @main
 struct ПроверитьМенюСравнения {
@@ -27,6 +28,31 @@ struct ПроверитьМенюСравнения {
     @MainActor static func проверить(_ язык: ЯзыкСравнения, _ аргументы: [String], _ окно: NSWindow,
                                      _ текст: NSTextView, _ выбор: NSRange, _ приложение: NSApplication) {
         let ru = язык == .русский
+        let панели = ПанелиРедактора(язык: язык)
+        let отчёт = панели.сравнение()
+        precondition(отчёт.allowedContentTypes.map(\.identifier) == ["public.json"])
+        precondition(отчёт.canChooseFiles && !отчёт.canChooseDirectories)
+        precondition(отчёт.title == язык.заголовокВыбора)
+        for назначение in [ПанелиРедактора.Каталог.архив, .снимок] {
+            let выбор = панели.каталог(назначение)
+            precondition(!выбор.canChooseFiles && выбор.canChooseDirectories && !выбор.isVisible)
+            precondition(выбор.title?.contains(ru ? "архив" : "Archive") == true)
+        }
+        let история = панели.история()
+        precondition(история.prompt == (ru ? "Продолжить" : "Continue"))
+        precondition(история.title == (ru ? "Новый сегмент истории" : "New History Segment"))
+        precondition(история.nameFieldStringValue == (ru ? "Продолжение FUMA" : "FUMA Continuation"))
+        let сцена = панели.геометрия()
+        precondition(сцена.nameFieldStringValue == (ru ? "Геометрия-сцены-FUMA.plist" : "FUMA-Scene-Geometry.plist"))
+        precondition(!история.isVisible && !сцена.isVisible && !отчёт.isVisible)
+        let ошибка = NSError(domain: "FUMA", code: 1, userInfo: [NSLocalizedDescriptionKey: "test-detail"])
+        for операция in [ПанелиРедактора.Операция.архив, .снимок, .история, .геометрия] {
+            let показ = панели.отказ(операция, ошибка)
+            precondition(показ.informativeText.contains("test-detail"))
+            precondition(показ.messageText != "test-detail")
+        }
+        let отказ = панели.отказ(.геометрия, CocoaError(.fileWriteUnknown))
+        precondition(отказ.messageText == (ru ? "Геометрия предъявленного кадра недоступна" : "Frame Geometry Unavailable"))
         var файлы: [URL?] = [nil, URL(fileURLWithPath: аргументы[1]),
                              URL(fileURLWithPath: аргументы[2]), URL(fileURLWithPath: #filePath)]
         var отчёты: [NSAlert] = []

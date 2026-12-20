@@ -8,6 +8,7 @@ final class ПросмотрСравнения: NSObject {
     private let показать: (NSAlert) -> Void
 
     private let язык: ЯзыкСравнения
+    var панели: ПанелиРедактора { ПанелиРедактора(язык: язык) }
 
     init(язык: ЯзыкСравнения, выбрать: @escaping (@escaping Ответ) -> Void, показать: @escaping (NSAlert) -> Void) {
         self.язык = язык
@@ -19,9 +20,7 @@ final class ПросмотрСравнения: NSObject {
         let язык = ЯзыкСравнения(Locale.preferredLanguages)
         self.init(язык: язык, выбрать: { [weak окно] ответ in
             guard let окно else { return }
-            let выбор = NSOpenPanel()
-            выбор.title = язык.заголовокВыбора
-            выбор.allowedContentTypes = [.json]
+            let выбор = ПанелиРедактора(язык: язык).сравнение()
             выбор.beginSheetModal(for: окно) { результат in
                 ответ(результат == .OK ? выбор.url : nil)
             }
@@ -97,5 +96,69 @@ extension ПросмотрСравнения {
         добавить(вид, "Сохранить геометрию сцены", "Save Scene Geometry", команды.геометрия)
         let чтение = добавить(вид, "Разрешить локальное чтение доски", "Allow Local Board Reading", команды.чтение)
         return (главное, чтение)
+    }
+}
+
+@MainActor
+struct ПанелиРедактора {
+    enum Каталог { case снимок, архив }
+    enum Операция { case снимок, архив, история, геометрия }
+
+    let язык: ЯзыкСравнения
+    private var ru: Bool { язык == .русский }
+
+    func сравнение() -> NSOpenPanel {
+        let выбор = NSOpenPanel()
+        выбор.title = язык.заголовокВыбора
+        выбор.allowedContentTypes = [.json]
+        выбор.prompt = ru ? "Открыть" : "Open"
+        return выбор
+    }
+
+    func каталог(_ назначение: Каталог) -> NSOpenPanel {
+        let выбор = NSOpenPanel()
+        выбор.canChooseDirectories = true
+        выбор.canChooseFiles = false
+        switch назначение {
+        case .архив:
+            выбор.title = ru ? "Открыть локальный архив областей внимания" : "Open Local Attention Archive"
+            выбор.prompt = ru ? "Открыть" : "Open"
+        case .снимок:
+            выбор.title = ru ? "Куда сохранить локальный архив снимка" : "Choose a Folder for the Local Capture Archive"
+            выбор.prompt = ru ? "Выбрать" : "Choose"
+        }
+        return выбор
+    }
+
+    func история() -> NSSavePanel {
+        let выбор = NSSavePanel()
+        выбор.title = ru ? "Новый сегмент истории" : "New History Segment"
+        выбор.prompt = ru ? "Продолжить" : "Continue"
+        выбор.nameFieldStringValue = ru ? "Продолжение FUMA" : "FUMA Continuation"
+        return выбор
+    }
+
+    func геометрия() -> NSSavePanel {
+        let выбор = NSSavePanel()
+        выбор.title = ru ? "Сохранить геометрию сцены" : "Save Scene Geometry"
+        выбор.prompt = ru ? "Сохранить" : "Save"
+        выбор.nameFieldStringValue = ru ? "Геометрия-сцены-FUMA.plist" : "FUMA-Scene-Geometry.plist"
+        return выбор
+    }
+
+    func отказ(_ операция: Операция, _ ошибка: Error) -> NSAlert {
+        let сообщение = NSAlert(error: ошибка)
+        let причина = сообщение.messageText
+        сообщение.messageText = switch операция {
+        case .снимок: ru ? "Не удалось создать или открыть снимок" : "Cannot Create or Open Capture"
+        case .архив: ru ? "Не удалось открыть архив" : "Cannot Open Archive"
+        case .история: ru ? "Не удалось продолжить историю" : "Cannot Continue History"
+        case .геометрия: ru ? "Геометрия предъявленного кадра недоступна" : "Frame Geometry Unavailable"
+        }
+        if !причина.isEmpty && !сообщение.informativeText.contains(причина) {
+            сообщение.informativeText = [причина, сообщение.informativeText]
+                .filter { !$0.isEmpty }.joined(separator: "\n")
+        }
+        return сообщение
     }
 }

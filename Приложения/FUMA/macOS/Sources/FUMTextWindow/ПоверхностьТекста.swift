@@ -112,6 +112,7 @@ final class ПоверхностьТекста: NSObject, NSApplicationDelegate,
         }
     }
 
+    private var панели: ПанелиРедактора { просмотрСравнения.панели }
     private lazy var просмотрСравнения = ПросмотрСравнения(окно: окно)
 
     func applicationDidFinishLaunching(_ уведомление: Notification) {
@@ -183,10 +184,7 @@ final class ПоверхностьТекста: NSObject, NSApplicationDelegate,
                    до.рамка == после.рамка, до.ширина == после.ширина, до.высота == после.высота {
                     снимок = try снимок.связатьДоступнуюГеометрию(до)
                 }
-                let выбор = NSOpenPanel()
-                выбор.title = "Куда сохранить локальный архив снимка"
-                выбор.canChooseDirectories = true
-                выбор.canChooseFiles = false
+                let выбор = панели.каталог(.снимок)
                 guard await выбор.beginSheetModal(for: окно) == .OK, let путь = выбор.url else { return }
                 let корень = try ПутиПриложения.внешнийФизическийКаталог(путь.path)
                 let каталог = корень.appending(path: запрос.событие.uuidString, directoryHint: .isDirectory)
@@ -195,22 +193,19 @@ final class ПоверхностьТекста: NSObject, NSApplicationDelegate,
                 try снимок.сохранить(в: Сегмент(кореньДанных: каталог, запись: true))
                 try открытьАрхивОбластейВнимания(каталог)
             } catch {
-                _ = await NSAlert(error: error).beginSheetModal(for: окно)
+                _ = await self.панели.отказ(.снимок, error).beginSheetModal(for: окно)
             }
         }
     }
 
     @objc private func выбратьАрхивОбластейВнимания() {
-        let выбор = NSOpenPanel()
-        выбор.title = "Открыть локальный архив областей внимания"
-        выбор.canChooseDirectories = true
-        выбор.canChooseFiles = false
+        let выбор = панели.каталог(.архив)
         выбор.beginSheetModal(for: окно) { [weak self] ответ in
             guard ответ == .OK, let self, let путь = выбор.url else { return }
             do {
                 try открытьАрхивОбластейВнимания(путь)
             } catch {
-                NSAlert(error: error).beginSheetModal(for: окно)
+                self.панели.отказ(.архив, error).beginSheetModal(for: окно)
             }
         }
     }
@@ -229,29 +224,24 @@ final class ПоверхностьТекста: NSObject, NSApplicationDelegate,
             let запрос = try запросСнимка()
             guard let геометрия = геометрияСцены(запрос) else { throw ОтказИстории.неверныйВход }
             let данные = try PropertyListEncoder().encode(геометрия)
-            let панель = NSSavePanel()
-            панель.nameFieldStringValue = "Геометрия-сцены-FUMA.plist"
+            let панель = панели.геометрия()
             guard панель.runModal() == .OK, let путь = панель.url else { return }
             try данные.write(to: путь, options: .atomic)
         } catch {
-            let сообщение = NSAlert(error: error)
-            сообщение.messageText = "Геометрия предъявленного кадра недоступна"
+            let сообщение = панели.отказ(.геометрия, error)
             сообщение.beginSheetModal(for: окно)
         }
     }
 
     @objc private func выбратьПродолжениеИстории(_ пункт: NSMenuItem) {
         guard сеанс.отказЗаписиИстории != nil else { return }
-        let выбор = NSSavePanel()
-        выбор.title = "Новый сегмент истории"
-        выбор.prompt = "Продолжить"
-        выбор.nameFieldStringValue = "Продолжение FUMA"
+        let выбор = панели.история()
         выбор.beginSheetModal(for: окно) { [weak self] ответ in
             guard ответ == .OK, let self, let каталог = выбор.url else { return }
             do {
                 try self.сеанс.продолжитьИсторию(в: каталог)
             } catch {
-                NSAlert(error: error).beginSheetModal(for: self.окно)
+                self.панели.отказ(.история, error).beginSheetModal(for: self.окно)
             }
         }
     }
