@@ -16,6 +16,7 @@ extension_reference() {
 }
 
 extension_operation_reference() {
+    cp "$temp/extension-b" "$temp/operation-parent"
     /usr/bin/perl -MCompress::Raw::Zlib=crc32 -0777 -ne '
         my ($out,$n,$op,$arg)=@ARGV;
         my @words=unpack("Q<*",$_);
@@ -293,8 +294,15 @@ if ((page_chain_length > 1)); then
         cmp "$disk" "$temp/key-confirmed.raw"
         cp "$output/chain-witness.raw" "$disk"
         extension_reference "$page_chain_length"
+        operation_script="$repo/Приложения/FUMA/Симуляторы/ARM64/сверить-операцию-страницы.sh"
+        bash "$operation_script" "${probe%/*}" "$temp/operation"
+        compare_guest_operation() {
+            dd if="$disk" bs=512 skip=8 count=8 of="$temp/operation-answer" 2>/dev/null
+            bash "$operation_script" "${probe%/*}" "$temp/operation" "$1" "$2" "$temp/operation-parent" "$temp/operation-answer"
+        }
         extension_operation_reference "$((page_chain_length+1))" 1 0
         extension_check append-compact-witness-add-zero 7 8 0 17 0 "$parent_va" "$binding" 1 0
+        compare_guest_operation 1 0
         extension_check key-compact-same-result 7 8 0 0 0 "$parent_va" "$binding" 2 0
         extension_check key-compact-other-input 7 8 0 0 0 "$parent_va" "$binding" 1 1
         extension_check key-compact-unknown 7 0 0 0 0 "$parent_va" "$binding" 3 0
@@ -302,6 +310,7 @@ if ((page_chain_length > 1)); then
         cp "$temp/extension-b" "$temp/first-operation"
         extension_operation_reference "$((page_chain_length+2))" 2 4294967295
         extension_check append-compact-witness-xor 7 8 0 18 0 "$((parent_va+4096))" "$binding" 2 4294967295
+        compare_guest_operation 2 4294967295
         cp "$disk" "$temp/xor-confirmed.raw"
         # Воспроизводим границу после записи XOR до подтверждения длины.
         extension_witness "$disk" "$((page_chain_length+1))"
@@ -310,9 +319,12 @@ if ((page_chain_length > 1)); then
         extension_check corrupt-compact-pending-argument 7 8 0 0 0 "$((parent_va+4096))" "$binding" 2 2147483647
         extension_check compact-recover-xor 7 8 0 18 0 "$((parent_va+4096))" "$binding" 2 4294967295
         cmp "$disk" "$temp/xor-confirmed.raw"
+        compare_guest_operation 2 4294967295
         extension_operation_reference "$((page_chain_length+3))" 1 37
         extension_check append-compact-witness-add 7 8 0 19 0 "$((parent_va+8192))" "$binding" 1 37
+        compare_guest_operation 1 37
         extension_check compact-mixed-cold 3 8 0 0
+        compare_guest_operation 1 37
         extension_check key-compact-legacy-mixed 6 8 0 0 0 "$parent_va" "$binding"
         cp "$temp/first-operation" "$temp/extension-b"
         extension_check compact-mixed-late 7 8 0 0 0 "$parent_va" "$binding" 1 0
