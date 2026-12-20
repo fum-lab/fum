@@ -19,11 +19,12 @@
 | ustanovitj-proverennuyu-kopiyu-fuma | установить проверенную копию FUMA | [ustanovitj-proverennuyu-kopiyu-fuma](../../корень/диспетчер/ustanovitj-proverennuyu-kopiyu-fuma.json) |
 | ustanavlivatj-fuma-bez-xcode | устанавливать FUMA без Xcode | [ustanavlivatj-fuma-bez-xcode](../../корень/диспетчер/ustanavlivatj-fuma-bez-xcode.json) |
 | proveritj-ustanovku-fuma-na-drugom-mac | проверить установку FUMA на другом Mac | [proveritj-ustanovku-fuma-na-drugom-mac](../../корень/диспетчер/proveritj-ustanovku-fuma-na-drugom-mac.json) |
+| proveritj-pervyij-zapusk-redaktora-fuma | проверить первый запуск редактора FUMA | [proveritj-pervyij-zapusk-redaktora-fuma](../../корень/диспетчер/proveritj-pervyij-zapusk-redaktora-fuma.json) |
 <!-- карточки -->
 
 У двух прежних карточек сохранены исходные номера и пути. См. [сверку охвата](sveritj-ohvat-fuma.json) и [сверку идентификаторов](sveritj-id-vyzovov-api.json).
 
 <!-- FUM-MD-RECENCY:BEGIN -->
-<!-- last-content-edit: 2026-12-20 13:40:05 MSK -->
-<!-- content-sha256: sha256:cb595fb17a402d1d8a4c6536beecfe6e4d89e2abeea2e57c00992f1aa3a95d67 -->
+<!-- last-content-edit: 2026-12-20 13:54:03 MSK -->
+<!-- content-sha256: sha256:fc39fdfdec3607d3de9c46ced03003cf79dd9686bca95e143edca7c76b45ea7e -->
 <!-- FUM-MD-RECENCY:END -->

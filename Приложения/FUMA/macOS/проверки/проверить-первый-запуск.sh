@@ -1,0 +1,25 @@
+#!/bin/bash
+set -euo pipefail
+[[ $# == 1 && $1 == /*.app ]] || exit 2
+codesign --verify --deep --strict "$1"
+binary="$1/Contents/MacOS/fum-text-window"
+resources="$1/Contents/Resources"
+work=$(mktemp -d)
+trap 'rm -rf -- "$work"' EXIT
+mkdir "$work/home" "$work/history"
+cd -P "$work"
+work=$PWD
+run_editor() {
+    env -i HOME="$work/home" PATH=/usr/bin:/bin:/usr/sbin:/sbin "$binary" \
+        --проверить-запись-страниц-без-окна "$resources" "$work/history"
+}
+run_editor > result.json
+jq -e '."версия-текста" > 0 and ."версия-листа" > ."версия-текста" and
+       ."кадр-холста" > 0 and ."страниц-версии-текста" == 1' result.json >/dev/null
+ditto history before
+code=0
+run_editor > second.json 2> second.err || code=$?
+[[ $code == 2 && ! -s second.json ]]
+grep -Fq проверкаВводаТребуетПустогоСеанса second.err
+diff -qr before history
+cat result.json
