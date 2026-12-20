@@ -2,7 +2,7 @@ import Foundation
 import FUMStructuringOperatorMemory
 
 enum ПримерЖурнала {
-    enum Отказ: Error { case формат, проверка }
+    enum Отказ: Error { case формат, проверка, расхождение }
     private typealias Объект = [String: Any]
 
     static func встроенный(_ параметры: [String] = []) throws -> СравнениеЖурнала {
@@ -10,7 +10,12 @@ enum ПримерЖурнала {
         return try выполнить(каталог.appendingPathComponent("fuma/packages/обратная-связь"), параметры)
     }
 
-    static func выполнить(_ каталог: URL, _ параметры: [String] = []) throws -> СравнениеЖурнала {
+    static func swift(_ после: Bool, _ вход: String) throws -> String {
+        try после ? исправленныйЖурнал(вход) : исходныйЖурнал(вход)
+    }
+
+    static func выполнить(_ каталог: URL, _ параметры: [String] = [],
+                          перевод: (Bool, String) throws -> String = swift) throws -> СравнениеЖурнала {
         let состояние: Int, адрес: Int
         if параметры.isEmpty {
             (состояние, адрес) = (-3, 19)
@@ -23,7 +28,7 @@ enum ПримерЖурнала {
             try Data(contentsOf: каталог.appendingPathComponent(имя))
         }
         func шаг(_ граф: ОпределениеОператора, _ вход: Объект) throws -> Any {
-            let данные = try JSONSerialization.data(withJSONObject: вход)
+            let данные = try JSONSerialization.data(withJSONObject: вход, options: .sortedKeys)
             let итог = try AutomationExecutor.выполнить(граф, вход: .текст(String(decoding: данные, as: UTF8.self)))
             guard case .текст(let ответ) = итог.результат else { throw Отказ.формат }
             return try JSONSerialization.jsonObject(with: Data(ответ.utf8), options: .fragmentsAllowed)
@@ -73,6 +78,15 @@ enum ПримерЖурнала {
                 "после": ["входы": пробы, "ответы": ответы]
             ]
             if try шаг(улучшение, сравнение) as? [Int] == [1] {
+                guard let было = прежние as? [Int], let стало = ответы as? [Int] else { throw Отказ.формат }
+                for (номер, проба) in (пробы + [вход]).enumerated() {
+                    let байты = try JSONSerialization.data(withJSONObject: проба, options: .sortedKeys)
+                    let строка = String(decoding: байты, as: UTF8.self)
+                    let исходныйОтвет = номер == пробы.count ? до : было[номер]
+                    let новыйОтвет = номер == пробы.count ? после : стало[номер]
+                    guard try перевод(false, строка) == String(исходныйОтвет),
+                          try перевод(true, строка) == String(новыйОтвет) else { throw Отказ.расхождение }
+                }
                 let отчёт: Объект = ["вход": вход, "до": до, "после": после, "ожидание": -2]
                 return try СравнениеЖурнала.разобрать(JSONSerialization.data(withJSONObject: отчёт))
             }

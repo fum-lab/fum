@@ -114,6 +114,7 @@ struct ПроверитьМенюСравнения {
         precondition(отчёты.count == 4 && отчёты[3].alertStyle == .warning)
         меню.performActionForItem(at: 2)
         precondition(отчёты.count == 5 && отчёты[4].informativeText.contains(ru ? "Интерпретатор" : "Interpreter"))
+        precondition(отчёты[4].informativeText.contains("Swift"))
         precondition(отчёты[4].informativeText.contains("-17") && отчёты[4].informativeText.contains("41"))
         precondition(текст.string == "Сохранить ввод" && текст.selectedRange() == выбор && !приложение.isActive)
         precondition(отчёты[0].alertStyle == .informational && отчёты[0].informativeText.contains(ru ? "Ожидание: -2" : "Expected: -2"))

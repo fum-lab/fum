@@ -20,15 +20,19 @@ compiler=(swiftc -swift-version 6 -strict-concurrency=complete -warnings-as-erro
 "$build/menu" "$1" "$2"
 if [[ -n ${FUMA_MENU_MODULES:-} ]]; then
     modules=$FUMA_MENU_MODULES
+    "${compiler[@]}" -parse-as-library -I "$modules" "$modules/FUMStructuringOperatorMemory.o" "$modules/МодельГлифа.o" \
+        "$checks/ПеревестиЖурнал.swift" -o "$build/read"
+    "$build/read" "$root/fuma/packages/обратная-связь/продолжить-журнал.json" "$(dirname "$1")/итог.json" |
+        cmp - "$source_dir/ПереводыЖурнала.swift"
     "${compiler[@]}" -D FUMA_MENU_GRAPHS -I "$modules" \
         "$modules/FUMStructuringOperatorMemory.o" "$modules/МодельГлифа.o" \
         "$source_dir/СравнениеЖурнала.swift" "$source_dir/ПросмотрСравнения.swift" \
-        "$source_dir/ПримерЖурнала.swift" "$checks/ПроверитьМенюСравнения.swift" -o "$build/menu"
+        "$source_dir/ПримерЖурнала.swift" "$source_dir/ПереводыЖурнала.swift" "$checks/ПроверитьМенюСравнения.swift" -o "$build/menu"
     first=$(cd -P "$(dirname "$1")" && pwd)/$(basename "$1")
     second=$(cd -P "$(dirname "$2")" && pwd)/$(basename "$2")
     (cd "$root" && "$build/menu" "$first" "$second")
     "${compiler[@]}" -I "$modules" "$modules/FUMStructuringOperatorMemory.o" "$modules/МодельГлифа.o" \
-        "$source_dir/СравнениеЖурнала.swift" "$source_dir/ПримерЖурнала.swift" \
+        "$source_dir/СравнениеЖурнала.swift" "$source_dir/ПримерЖурнала.swift" "$source_dir/ПереводыЖурнала.swift" \
         "$checks/ПроверитьПримерЖурнала.swift" -o "$build/read"
     "$build/read" "$root/fuma/packages/обратная-связь" "$first"
 fi

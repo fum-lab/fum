@@ -83,6 +83,7 @@
 | razlichatj-nulevoj-i-svobodnyij-adres-v-primere-fuma | Различать нулевой и свободный адрес в примере FUMA | [razlichatj-nulevoj-i-svobodnyij-adres-v-primere-fuma](../../корень/диспетчер/razlichatj-nulevoj-i-svobodnyij-adres-v-primere-fuma.json) |
 | proveryatj-ispravleniye-v-redaktore-obsjhimi-ispyitaniyami-fuma | Проверять исправление в редакторе общими испытаниями FUMA | [proveryatj-ispravleniye-v-redaktore-obsjhimi-ispyitaniyami-fuma](../../корень/диспетчер/proveryatj-ispravleniye-v-redaktore-obsjhimi-ispyitaniyami-fuma.json) |
 | sravnivatj-obe-versii-zhurnala-v-redaktore-fuma | Сравнивать обе версии журнала в редакторе FUMA | [sravnivatj-obe-versii-zhurnala-v-redaktore-fuma](../../корень/диспетчер/sravnivatj-obe-versii-zhurnala-v-redaktore-fuma.json) |
+| sveryatj-obe-versii-primera-v-redaktore-s-perevodom-swift | Сверять обе версии примера в редакторе с переводом Swift | [sveryatj-obe-versii-primera-v-redaktore-s-perevodom-swift](../../корень/диспетчер/sveryatj-obe-versii-primera-v-redaktore-s-perevodom-swift.json) |
 | rasprostranitj-fuma-po-vsemu-miru | распространить FUMA по всему миру | [rasprostranitj-fuma-po-vsemu-miru](../../корень/диспетчер/rasprostranitj-fuma-po-vsemu-miru.json) |
 | zasjhititj-celj-fuma-ot-rannego-zakryitiya | защитить цель FUMA от раннего закрытия | [zasjhititj-celj-fuma-ot-rannego-zakryitiya](../../корень/диспетчер/zasjhititj-celj-fuma-ot-rannego-zakryitiya.json) |
 | proveritj-ustanovku-fuma-v-chistoj-srede | проверить установку FUMA в чистой среде | [proveritj-ustanovku-fuma-v-chistoj-srede](../../корень/диспетчер/proveritj-ustanovku-fuma-v-chistoj-srede.json) |
@@ -105,6 +106,6 @@
 У двух прежних карточек сохранены исходные номера и пути. См. [сверку охвата](sveritj-ohvat-fuma.json) и [сверку идентификаторов](sveritj-id-vyzovov-api.json).
 
 <!-- FUM-MD-RECENCY:BEGIN -->
-<!-- last-content-edit: 2026-12-20 21:40:18 MSK -->
-<!-- content-sha256: sha256:4c0c97396378aaf00acdd25e2eabb5c02a4213c21fb833b6bd2b46eee1d8e1aa -->
+<!-- last-content-edit: 2026-12-20 21:43:24 MSK -->
+<!-- content-sha256: sha256:69ed4c0ea752e7c116fd98b1d496d7ef67da6b919c7888d4e4d43c9b1cc7826e -->
 <!-- FUM-MD-RECENCY:END -->
