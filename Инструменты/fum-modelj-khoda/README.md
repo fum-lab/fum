@@ -7,7 +7,7 @@ swift run fum-modelj-khoda "$JSONL" "$THREAD_UUID" "$TURN_UUID"
 swift run fum-modelj-khoda --avtor "$JSONL" "$THREAD_UUID" "$TURN_UUID"
 ```
 
-Peredayte absolyutnyij putj k obychnomu fajlu i doverennyye UUID zadachi i khoda. Instrument sveryaet `session_meta` i ischet tochnyij `turn_context`. Он читает до 64 КиБ начала и до 1 МиБ хвоста. Если в корректном хвосте нет точного UUID хода, инструмент проверяет до 4 МиБ хвоста, чтобы принять длинный ход. Проверки свежести, принадлежности файла и согласованности снимка применяются к обоим чтениям. V vyvode tolko imya modeli ili `UNKNOWN`.
+Передайте абсолютный путь к обычному файлу и доверенные UUID задачи и хода. Инструмент сверяет session_meta в первых 64 КиБ и проверяет все полные записи turn_context в последних 4 МиБ. Один байт перед окном определяет, начинается ли первая запись сразу после LF. Обрезанная запись пропускается. Противоречащие имена модели для одного хода приводят к отказу даже по разные стороны границы 1 МиБ. Если контекст целиком за пределом окна, результат остаётся UNKNOWN. При чтении проверяются свежесть, владелец и неизменность файла.
 
 Для текущего хода принимается файл, изменённый за последние 300 секунд. Будущая метка отклоняется. Для UUIDv7 время записи должно быть не раньше создания идентификатора хода. Проверка работает по открытому дескриптору. Совпадение обоих UUID обязательно.
 
@@ -18,6 +18,6 @@ Peredayte absolyutnyij putj k obychnomu fajlu i doverennyye UUID zadachi i khoda
 Flag `--diagnostika` pri `UNKNOWN` vyivodit v stderr kod prichinyi bez soderzhimogo JSONL. `turn-context-unavailable-in-tail` oznachayet, chto v prochitannom khvoste net zapisi dlya tochnogo UUID khoda.
 
 <!-- FUM-MD-RECENCY:BEGIN -->
-<!-- last-content-edit: 2026-12-06 10:42:16 MSK -->
-<!-- content-sha256: sha256:3e8a7cd7c1b7a3e6aac0e1f5d415f08f73c634cff9ff9cc8d909802bf16a9b3b -->
+<!-- last-content-edit: 2026-12-20 14:43:19 MSK -->
+<!-- content-sha256: sha256:5c3c5a90a04b52b06b61a3f5ebd87b9f2d58f467d6084743a36ca3032a3014d3 -->
 <!-- FUM-MD-RECENCY:END -->

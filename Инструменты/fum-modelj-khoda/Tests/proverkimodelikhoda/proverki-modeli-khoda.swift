@@ -83,3 +83,21 @@ private func prochitatj(_ jsonl: String, ozhidayemayaZadacha: UUID = zadacha) th
     #expect(try читать(2) == nil)
     #expect(причина == "turn-context-unavailable-in-tail")
 }
+
+@Test func границаЧтенияКонтекста() throws {
+    let начало = kontekst(khod, "first", usiliye: "low")
+    let конец = kontekst(khod, "second")
+    func хвост(_ длина: Int, _ последняя: String) -> String {
+        let строка = "{\"type\":\"event_msg\"}\n"
+        let остаток = длина - начало.utf8.count - последняя.utf8.count - строка.utf8.count
+        return начало + String(repeating: " ", count: остаток) + строка + последняя
+    }
+    let полный = хвост(4 * 1024 * 1024, "")
+    #expect(try prochitatj(zagolovok() + полный)?.modelj == "first")
+    // Сдвиг даже на байт за предел окна исключает первую запись.
+    #expect(try prochitatj(zagolovok() + полный + "\n") == nil)
+    #expect(try prochitatj(zagolovok() + "x" + полный) == nil)
+    for длина in [1024 * 1024, 2 * 1024 * 1024, 4 * 1024 * 1024] {
+        #expect(try prochitatj(zagolovok() + хвост(длина, конец)) == nil)
+    }
+}
