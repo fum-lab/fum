@@ -737,6 +737,15 @@ struct ДиапазонТекстаAPI: Sendable {
     try выполнитьИзменение(&память, "FUMA.Edit.apply(String,Edit<String>) mutating", { let parts = try $1.применить(элементыПравки($0)); $0 = String(decoding: parts.flatMap { $0 }, as: UTF8.self); return $0 } as @MainActor @Sendable (inout String, ПравкаAPI<String, [UInt8]>) throws -> String)
     try выполнить(&память, "FUMA.Text.nsRange(String,TextRange)", { try $1.nsRange(in: $0) } as @MainActor @Sendable (String, ДиапазонТекстаAPI) throws -> NSRange)
     try выполнить(&память, "FUMA.Text.nsRange(String,TextRange)", { try $1.nsRange(in: $0) } as @MainActor @Sendable (String, ДиапазонТекстаAPI) throws -> NSRange)
+    try выполнить(&память, "FUMA.Text.utf16Count(String)", { $0.utf16.count } as @MainActor @Sendable (String) throws -> Int)
+    try выполнить(&память, "FUMA.Text.utf16Count(String)", { $0.utf16.count } as @MainActor @Sendable (String) throws -> Int)
+    try выполнить(&память, "FUMA.Text.utf16Count(String)", { $0.utf16.count } as @MainActor @Sendable (String) throws -> Int)
+    try выполнить(&память, "FUMA.Text.utf16Count(String)", { $0.utf16.count } as @MainActor @Sendable (String) throws -> Int)
+    try выполнить(&память, "FUMA.Text.utf16Count(String)", { $0.utf16.count } as @MainActor @Sendable (String) throws -> Int)
+    try выполнитьИзменение(&память, "FUMA.Edit.apply(String,Edit<String>) mutating", { let parts = try $1.применить(элементыПравки($0)); $0 = String(decoding: parts.flatMap { $0 }, as: UTF8.self); return $0 } as @MainActor @Sendable (inout String, ПравкаAPI<String, [UInt8]>) throws -> String)
+    try выполнить(&память, "FUMA.Text.utf16Count(String)", { $0.utf16.count } as @MainActor @Sendable (String) throws -> Int)
+    try выполнитьИзменение(&память, "FUMA.Edit.apply(String,Edit<String>) mutating", { let parts = try $1.применить(элементыПравки($0)); $0 = String(decoding: parts.flatMap { $0 }, as: UTF8.self); return $0 } as @MainActor @Sendable (inout String, ПравкаAPI<String, [UInt8]>) throws -> String)
+    try выполнить(&память, "FUMA.Text.utf16Count(String)", { $0.utf16.count } as @MainActor @Sendable (String) throws -> Int)
 }
 do {
     var память = ПамятьAPI()

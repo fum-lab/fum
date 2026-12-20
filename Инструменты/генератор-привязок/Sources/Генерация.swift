@@ -3187,6 +3187,7 @@ func диапазоныТекста(_ данные: Data) throws -> String {
     }
 
     добавить("FUMA.Text.value(String)", "String", "$0", ["String"])
+    добавить("FUMA.Text.utf16Count(String)", "Int", "$0.utf16.count", ["String"])
     добавить("FUMA.Text.string(Substring)", "String", "String($0)", ["Substring"])
     добавить("FUMA.Text.range(String,Int,Int)", ячейка,
              "try ДиапазонТекстаAPI($0, $1, $2)",

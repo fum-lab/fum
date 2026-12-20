@@ -2129,6 +2129,7 @@ import Testing
         }
         let код = try создать(записи)
         #expect(код.contains("Swift.String.replaceSubrange(String,Range<String.Index>,String) mutating"))
+        #expect(код.contains(#"добавить("FUMA.Text.utf16Count(String)", "Int", "{ $0.utf16.count }"#))
         #expect(код.contains("utf8.elementsEqual"))
         #expect(try создать(записи.reversed()) == код)
         #expect(throws: Отказ.self) { try создать(записи, "Other") }

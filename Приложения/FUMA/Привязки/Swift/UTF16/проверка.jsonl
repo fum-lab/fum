@@ -67,3 +67,12 @@
 {"id":"66","операция":"FUMA.Edit.apply(String,Edit<String>) mutating","аргументы":{"1":"@accent","2":"@compose"}}
 {"id":"67","операция":"FUMA.Text.nsRange(String,TextRange)","аргументы":{"1":"@accent","2":"@long"}}
 {"id":"68","операция":"FUMA.Text.nsRange(String,TextRange)","аргументы":{"1":"@accent","2":"@short"}}
+{"id":"69","операция":"FUMA.Text.utf16Count(String)","аргументы":{"1":"\"\""}}
+{"id":"70","операция":"FUMA.Text.utf16Count(String)","аргументы":{"1":"\"👩‍💻\""}}
+{"id":"71","операция":"FUMA.Text.utf16Count(String)","аргументы":{"1":"\"ё\""}}
+{"id":"72","операция":"FUMA.Text.utf16Count(String)","аргументы":{"1":"\"ё\""}}
+{"id":"73","операция":"FUMA.Text.utf16Count(String)","аргументы":{"1":"@accent"}}
+{"id":"74","операция":"FUMA.Edit.apply(String,Edit<String>) mutating","аргументы":{"1":"@accent","2":"@decompose"}}
+{"id":"75","операция":"FUMA.Text.utf16Count(String)","аргументы":{"1":"@accent"}}
+{"id":"76","операция":"FUMA.Edit.apply(String,Edit<String>) mutating","аргументы":{"1":"@accent","2":"@compose"}}
+{"id":"77","операция":"FUMA.Text.utf16Count(String)","аргументы":{"1":"@accent"}}
