@@ -15,11 +15,12 @@
 | proveritj-perenos-arkhiva-fuma | проверить перенос архива FUMA | [proveritj-perenos-arkhiva-fuma](../../корень/диспетчер/proveritj-perenos-arkhiva-fuma.json) |
 | soglasovatj-minimaljnuyu-versiyu-macos-dlya-fuma | согласовать минимальную версию macOS для FUMA | [soglasovatj-minimaljnuyu-versiyu-macos-dlya-fuma](../../корень/диспетчер/soglasovatj-minimaljnuyu-versiyu-macos-dlya-fuma.json) |
 | proveryatj-sostav-paketa-fuma-po-arkhitekture | проверять состав пакета FUMA по архитектуре | [proveryatj-sostav-paketa-fuma-po-arkhitekture](../../корень/диспетчер/proveryatj-sostav-paketa-fuma-po-arkhitekture.json) |
+| proveryatj-arkhiv-fuma-u-poluchatelya | проверять архив FUMA у получателя | [proveryatj-arkhiv-fuma-u-poluchatelya](../../корень/диспетчер/proveryatj-arkhiv-fuma-u-poluchatelya.json) |
 <!-- карточки -->
 
 У двух прежних карточек сохранены исходные номера и пути. См. [сверку охвата](sveritj-ohvat-fuma.json) и [сверку идентификаторов](sveritj-id-vyzovov-api.json).
 
 <!-- FUM-MD-RECENCY:BEGIN -->
-<!-- last-content-edit: 2026-12-20 05:42:04 MSK -->
-<!-- content-sha256: sha256:6589a58ea06b76676298e5b28bd2558aef9b5c213e375d17a97682575c9c1885 -->
+<!-- last-content-edit: 2026-12-20 13:32:23 MSK -->
+<!-- content-sha256: sha256:9a22d47809b7484eedb4b9d97a5084ddb56ec6865a62c4cda7bf18b8ecca207f -->
 <!-- FUM-MD-RECENCY:END -->

@@ -72,3 +72,24 @@ code=0
 bash "$packer" "$app" "$rev" "$archive" 2> "$work/err" || code=$?
 [[ $code == 2 ]]
 unzip -tq "$archive"
+
+digest=$(shasum -a 256 < "$archive" | cut -d' ' -f1)
+receive() {
+    bash "$packer" --проверить-архив "$1" "$2" "$digest" > "$work/out" 2> "$work/err"
+}
+receive "$archive" "$rev" || { cat "$work/err" >&2; exit 1; }
+[[ $(cat "$work/out") == "$rev" ]]
+code=0
+receive "$archive" "$wrong" || code=$?
+[[ $code == 2 && ! -s $work/out ]]
+grep -q 'Ревизия не совпадает' "$work/err"
+cp "$archive" "$work/изменён.zip"
+printf x >> "$work/изменён.zip"
+code=0
+receive "$work/изменён.zip" "$rev" || code=$?
+[[ $code == 2 && ! -s $work/out ]]
+grep -q 'SHA-256' "$work/err"
+ln -s "$archive" "$work/ссылка.zip"
+code=0
+receive "$work/ссылка.zip" "$rev" || code=$?
+[[ $code == 2 && ! -s $work/out ]]

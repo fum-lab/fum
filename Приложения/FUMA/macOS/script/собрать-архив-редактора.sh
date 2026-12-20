@@ -3,12 +3,6 @@
 set -euo pipefail
 export LC_ALL=C
 fail() { printf '%s\n' "$1" >&2; exit 2; }
-[[ $# == 3 && $1 == /*/FUMA.app && $2 =~ ^[0-9a-f]{40}$ && $3 == /*.zip ]] ||
-    fail 'Укажите абсолютный путь к FUMA.app, точную ревизию и новый абсолютный путь .zip.'
-app=$1
-rev=$2
-archive=$3
-[[ ! -e $archive && ! -L $archive ]] || fail 'Путь архива занят.'
 check() {
     local package=$1 contents=$1/Contents key file result
     [[ -d $package && ! -L $package ]] || fail 'Нет пакета редактора.'
@@ -43,6 +37,28 @@ check() {
         [[ $result == 1 ]] || fail 'Проверьте локальные пути. Соберите редактор с --для-архива.'
     done
 }
+if [[ ${1-} == --проверить-архив ]]; then
+    [[ $# == 4 && $2 == /*.zip && -f $2 && ! -L $2 &&
+       $3 =~ ^[0-9a-f]{40}$ && $4 =~ ^[0-9a-f]{64}$ ]] ||
+        fail 'Нужны обычный файл ZIP по абсолютному пути, ревизия и SHA-256.'
+    rev=$3
+    work=$(mktemp -d)
+    trap 'rm -rf -- "$work"' EXIT
+    cp "$2" "$work/FUMA.zip"
+    digest=$(shasum -a 256 < "$work/FUMA.zip" | cut -d' ' -f1)
+    [[ $digest == "$4" ]] || fail 'SHA-256 архива не совпадает.'
+    ditto -x -k "$work/FUMA.zip" "$work/проверка" || fail 'Ошибка распаковки ZIP.'
+    check "$work/проверка/FUMA.app"
+    printf '%s\n' "$rev"
+    exit 0
+fi
+
+[[ $# == 3 && $1 == /*/FUMA.app && $2 =~ ^[0-9a-f]{40}$ && $3 == /*.zip ]] ||
+    fail 'Укажите абсолютный путь к FUMA.app, точную ревизию и новый абсолютный путь .zip.'
+app=$1
+rev=$2
+archive=$3
+[[ ! -e $archive && ! -L $archive ]] || fail 'Путь архива занят.'
 check "$app"
 parent=$(cd -P "$(dirname "$archive")" && pwd)
 source_path=$(cd -P "$app" && pwd)
