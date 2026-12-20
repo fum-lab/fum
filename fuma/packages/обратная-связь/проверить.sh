@@ -165,7 +165,24 @@ resume_repair() {
     mv "$scratch/основание/кандидат.json" "$scratch/итог.json"
 }
 if [[ ${2:-} == --продолжить-правку ]]; then
-    resume_repair "$4" "$5" "$6"
+    if [[ $# == 4 ]]; then
+        snapshot="$4/первое-улучшение"
+        [[ -d $snapshot && ! -L $snapshot ]] || exit 2
+        for item in начало.json шаг.json запись.json; do
+            [[ -f $snapshot/$item && ! -L $snapshot/$item ]] || exit 2
+        done
+        # До исполнения сверяем обе локальные копии с одной записью.
+        cp "$snapshot/начало.json" "$scratch/начало-снимка.json"
+        cp "$snapshot/шаг.json" "$scratch/шаг-снимка.json"
+        pinned=$(digest_file "$scratch/шаг-снимка.json")
+        jq -es --arg a "$(digest_file "$scratch/начало-снимка.json")" --arg b "$pinned" \
+            '. == [{"схема":"fuma.первая-правка.1","начало":$a,"шаг":$b}]' "$snapshot/запись.json" >/dev/null || exit 2
+        resume_repair "$scratch/начало-снимка.json" "$scratch/шаг-снимка.json" "$pinned"
+    elif [[ $# == 6 ]]; then
+        resume_repair "$4" "$5" "$6"
+    else
+        exit 2
+    fi
     exit
 fi
 if [[ ${2:-} == --повтор ]]; then
@@ -830,16 +847,36 @@ if [[ -n $scratch ]]; then
             regression=$(jq -c '."ответы"[0]=-2' <<< "$after")
             [[ $(improvement "$before" "$regression") == '[]' ]] || exit 1
             cmp "$trial" "$constant"
+            pending="$scratch/подготовка-улучшения"
+            mkdir "$pending"
+            cp "$chain" "$pending/начало.json"
+            cp "$trial" "$pending/шаг.json"
+            jq -cn --arg a "$(digest_file "$chain")" --arg b "$(digest_file "$trial")" \
+                '{"схема":"fuma.первая-правка.1","начало":$a,"шаг":$b}' > "$pending/запись.json"
+            mv "$pending" "$scratch/первое-улучшение"
+            # У второго процесса ещё нет ни следующей правки, ни её отчёта.
+            [[ ! -e "$scratch/исходники/правка-2.json" ]] || exit 1
+            bash "$0" "$probe" --продолжить-правку "$scratch/возврат" "$scratch"
         fi
         chain=$trial
         before=$after
     done
     [[ $(step "$selector" <<< "$before") == '["готово"]' ]] || exit 1
     cmp "$chain" "$restored_base"
+    damaged="$scratch/неполный/первое-улучшение"
+    mkdir -p "$damaged"
+    cp "$scratch/первое-улучшение/"*.json "$damaged/"
+    for damage in начало.json шаг.json запись.json; do
+        printf '{' > "$damaged/$damage"
+        status=0
+        dest="$scratch/отказ-снимка-$damage"
+        bash "$0" "$probe" --продолжить-правку "$dest" "$scratch/неполный" 2>/dev/null || status=$?
+        [[ $status == 2 && ! -e "$dest/итог.json" ]] || exit 1
+        cp "$scratch/первое-улучшение/$damage" "$damaged/$damage"
+    done
     original="$scratch/исходники/две-ошибки.json"
     checkpoint="$scratch/исходники/правка-1.json"
     pinned=$(digest_file "$checkpoint")
-    bash "$0" "$probe" --продолжить-правку "$scratch/возврат" "$original" "$checkpoint" "$pinned"
     cmp "$chain" "$scratch/возврат/итог.json"
     for hash in "$pinned" "$(digest_file "$chain")"; do
         denied_dir="$scratch/отказ-$hash"
