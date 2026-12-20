@@ -86,6 +86,8 @@
 | sveryatj-obe-versii-primera-v-redaktore-s-perevodom-swift | Сверять обе версии примера в редакторе с переводом Swift | [sveryatj-obe-versii-primera-v-redaktore-s-perevodom-swift](../../корень/диспетчер/sveryatj-obe-versii-primera-v-redaktore-s-perevodom-swift.json) |
 | sveryatj-perevod-tochnoj-versii-zhurnala-v-redaktore-fuma | Сверять перевод точной версии журнала в редакторе FUMA | [sveryatj-perevod-tochnoj-versii-zhurnala-v-redaktore-fuma](../../корень/диспетчер/sveryatj-perevod-tochnoj-versii-zhurnala-v-redaktore-fuma.json) |
 | prodolzhatj-zhurnal-prinyatoj-programmoj-posle-perezapuska-fuma | Продолжать журнал принятой программой после перезапуска FUMA | [prodolzhatj-zhurnal-prinyatoj-programmoj-posle-perezapuska-fuma](../../корень/диспетчер/prodolzhatj-zhurnal-prinyatoj-programmoj-posle-perezapuska-fuma.json) |
+| sokhranyatj-i-prodolzhatj-zhurnal-iz-menyu-fuma | Сохранять и продолжать журнал из меню FUMA | [sokhranyatj-i-prodolzhatj-zhurnal-iz-menyu-fuma](../../корень/диспетчер/sokhranyatj-i-prodolzhatj-zhurnal-iz-menyu-fuma.json) |
+| otklonyatj-lozhnyij-uspekh-proverki-prodolzheniya-fuma | Отклонять ложный успех проверки продолжения FUMA | [otklonyatj-lozhnyij-uspekh-proverki-prodolzheniya-fuma](../../корень/диспетчер/otklonyatj-lozhnyij-uspekh-proverki-prodolzheniya-fuma.json) |
 | rasprostranitj-fuma-po-vsemu-miru | распространить FUMA по всему миру | [rasprostranitj-fuma-po-vsemu-miru](../../корень/диспетчер/rasprostranitj-fuma-po-vsemu-miru.json) |
 | zasjhititj-celj-fuma-ot-rannego-zakryitiya | защитить цель FUMA от раннего закрытия | [zasjhititj-celj-fuma-ot-rannego-zakryitiya](../../корень/диспетчер/zasjhititj-celj-fuma-ot-rannego-zakryitiya.json) |
 | proveritj-ustanovku-fuma-v-chistoj-srede | проверить установку FUMA в чистой среде | [proveritj-ustanovku-fuma-v-chistoj-srede](../../корень/диспетчер/proveritj-ustanovku-fuma-v-chistoj-srede.json) |
@@ -108,6 +110,6 @@
 У двух прежних карточек сохранены исходные номера и пути. См. [сверку охвата](sveritj-ohvat-fuma.json) и [сверку идентификаторов](sveritj-id-vyzovov-api.json).
 
 <!-- FUM-MD-RECENCY:BEGIN -->
-<!-- last-content-edit: 2026-12-20 21:50:45 MSK -->
-<!-- content-sha256: sha256:ea4dce784b202792abb48a0625563519fd0632069afd157c1f0dd2979c1358f2 -->
+<!-- last-content-edit: 2026-12-20 21:54:33 MSK -->
+<!-- content-sha256: sha256:6e3f5c76f2035a0ae8c057decf3919cf2aaf592c0545d9103082d4147ef4f92e -->
 <!-- FUM-MD-RECENCY:END -->

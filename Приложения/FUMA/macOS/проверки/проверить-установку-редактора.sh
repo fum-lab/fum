@@ -3,6 +3,8 @@ set -euo pipefail
 checks=$(cd -P "$(dirname "$0")" && pwd)
 source "$checks/отказ-установки.sh"
 bash "$checks/отказ-установки.sh"
+source "$checks/проверить-отказы-журнала.sh"
+bash "$checks/проверить-отказы-журнала.sh" || exit 1
 export GIT_OPTIONAL_LOCKS=0 GIT_NO_LAZY_FETCH=1 GIT_NO_REPLACE_OBJECTS=1
 root=$(cd -P "$(dirname "$0")/../../../.." && pwd)
 mac="$root/Приложения/FUMA/macOS"
@@ -29,39 +31,29 @@ code=0
 require_install_rejection "$code" "$work/out" "$destination" || exit 1
 grep -q 'SHA-256' "$work/err"
 installed=$("${recipient[@]}" "$archive" "$revision" "$digest" "$destination")
-[[ $installed == "$destination/FUMA.app" ]]
+[[ $installed == "$destination/FUMA.app" ]] || exit 1
 "$installed/Contents/MacOS/fum-text-window" --пример-журнала |
     jq -es '.==[{"вход":{"состояние":-3,"ввод":false,"результат":false,"адрес":19},
                  "до":-3,"после":-2,"ожидание":-2}]' >/dev/null
 binary="$installed/Contents/MacOS/fum-text-window"
 "$binary" --экспорт-журнала -17 41 > "$work/принято.json"
-[[ $("$binary" --продолжить-журнал 0 4294967297 true false < "$work/принято.json") == 4294967297 ]]
-[[ $("$binary" --продолжить-журнал -99 0 false false < "$work/принято.json") == -2 ]]
-[[ $("$binary" --экспорт-журнала | "$binary" --продолжить-журнал 0 19 true false) == 19 ]]
+[[ $("$binary" --продолжить-журнал 0 4294967297 true false < "$work/принято.json") == 4294967297 ]] || exit 1
+[[ $("$binary" --продолжить-журнал -99 0 false false < "$work/принято.json") == -2 ]] || exit 1
+[[ $("$binary" --экспорт-журнала | "$binary" --продолжить-журнал 0 19 true false) == 19 ]] || exit 1
 jq -c '.["версия"]=2' "$work/принято.json" > "$work/подмена.json"
 head -c 10 "$work/принято.json" > "$work/обрыв.json"
-for bad in подмена обрыв; do
-    code=0
-    "$binary" --продолжить-журнал 0 19 true false < "$work/$bad.json" > "$work/ответ" 2>/dev/null || code=$?
-    [[ $code == 2 && ! -s "$work/ответ" ]]
-done
 "$binary" --пример-журнала -17 41 |
     jq -es '.==[{"вход":{"состояние":-17,"ввод":false,"результат":false,"адрес":41},
                  "до":-17,"после":-2,"ожидание":-2}]' >/dev/null
 "$binary" --пример-журнала -17 0 |
     jq -es '.==[{"вход":{"состояние":-17,"ввод":false,"результат":false,"адрес":0},
                  "до":-17,"после":-2,"ожидание":-2}]' >/dev/null
-for args in "-17" "-2 41" "-17 -1" "-17 abc" "-17 41 1" "-999999999999999999999 41"; do
-    read -r -a values <<< "$args"
-    code=0
-    "$binary" --пример-журнала "${values[@]}" >/dev/null 2>&1 || code=$?
-    [[ $code == 2 ]]
-done
+check_journal_rejections "$binary" "$work" || { echo "Не подтверждён отказ редактора" >&2; exit 1; }
 
 echo 'FUMA: встроенное самоисправление в установленном редакторе проверено'
 codesign --verify --deep --strict "$installed"
 diff -qr "$work/FUMA.app" "$installed"
-[[ $(cat "$installed/Contents/Resources/Ревизия-Git.txt") == "$revision" ]]
+[[ $(cat "$installed/Contents/Resources/Ревизия-Git.txt") == "$revision" ]] || exit 1
 first_log="$work/first-run.err"
 code=0
 bash "$checks/проверить-первый-запуск.sh" "$installed" 2> "$first_log" || code=$?
