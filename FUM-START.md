@@ -4,6 +4,31 @@
 
 > Проверь перенос задачи FUM в своей среде по FUM-START.md. Если штатный запуск несовместим, самостоятельно подготовь минимальный порт, повтори проверку и верни результат. Сохрани исходную версию и ограничения проверки. Публикуй только с разрешения владельца.
 
+## Быстрый запуск при медленном соединении
+
+Для контрольного примера в Bash достаточно части дерева. Укажи HTTPS-адрес своего доверенного форка вместо примера. Для проверки исходного проекта оставь адрес FUM. Запусти блок в новом каталоге с Git, Bash и Swift 6. При ошибке остановись и сохрани диагностику. Команды не выбирают ветку вручную.
+
+```bash
+set -eo pipefail
+repo=https://github.com/fum-lab/fum.git
+test ! -e FUM-checkout
+git -c http.version=HTTP/1.1 clone --depth=1 --no-tags --filter=blob:none --no-checkout "$repo" FUM-checkout
+cd FUM-checkout
+(unset GIT_NO_LAZY_FETCH
+git -c http.version=HTTP/1.1 sparse-checkout set --no-cone \
+  '/.gitignore' '/AGENTS.md' '/Правила/агентов/' '/Инструменты/fum-dekompoziciya-pravil-agentov/' \
+  '/FUM-START.md' '/FUM-REPORT.md' '/fum-check.sh' \
+  '/Инструменты/fum-dispetcher-processov/приёмка-выпуска.md' \
+  '/Инструменты/fum-dispetcher-processov/Sources/ПланировщикПроцессов/' \
+  '/Инструменты/fum-dispetcher-processov/приёмка-переноса.swift'
+git -c http.version=HTTP/1.1 checkout -q
+git -c http.version=HTTP/1.1 status -sb)
+git rev-parse --verify HEAD
+bash fum-check.sh --route
+```
+
+Сверь адрес, ветку и SHA. Для роли `executor` проверь план форка ниже. Для `source` переходи к разделу «Запусти контрольный пример». Укажи выборочную загрузку в отчёте. Для разработки и полной сборки используй отдельный полный клон. Этот пример ограничивает историю одним коммитом и загружает только файлы проверки и сопутствующие инструкции.
+
 ## Перед первой правкой
 
 Для проверки без коммита имя и почта не нужны. Если планируешь коммит через `fum-kommit` на macOS, из корня доверенного клона выполни `swift run fum-kommit проверить-коммиттера "$(git rev-parse --show-toplevel)"`. Команда проверяет только локальные данные коммиттера. Она не публикует их и не проверяет права отправки.
@@ -80,6 +105,6 @@ git show "${oid}:fum-check.sh" | bash -s -- "$oid"
 Даже если клонирование не удалось или изменений нет, подготовь [отчёт](FUM-REPORT.md). С разрешения владельца сначала отправь его в новой или уже открытой Issue в fum-lab/fum с префиксом `[FUM-RELEASE] ` в заголовке. Затем для внесённых изменений предложи связанный черновой PR в текущую основную ветку `fum-lab/fum` с проверками. Без разрешения верни отчёт и имеющийся патч владельцу.
 
 <!-- FUM-MD-RECENCY:BEGIN -->
-<!-- last-content-edit: 2026-12-20 05:50:35 MSK -->
-<!-- content-sha256: sha256:5aa313e0b9b863a5513b2e91e4d43768abc56d93cd2d35679ed45afac71cecc1 -->
+<!-- last-content-edit: 2026-12-20 05:57:10 MSK -->
+<!-- content-sha256: sha256:07b34cfa028599095e71f501fad9f3c47511bbfbd5daa5cc0d690a2137b2f6b3 -->
 <!-- FUM-MD-RECENCY:END -->
