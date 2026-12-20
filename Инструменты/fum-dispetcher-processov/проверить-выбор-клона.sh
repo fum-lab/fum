@@ -1,10 +1,26 @@
 #!/bin/bash
 set -euo pipefail
 script=$PWD/fum-check.sh
+root=$PWD
 tmp=$(mktemp -d)
 cd -P "$tmp"
 git -C "$PWD" init -q -b fum-lab/fum/master
-git -C "$PWD" -c user.name=Example -c user.email=example@example.invalid -c commit.gpgsign=false commit --allow-empty -qm sample
+# Git с autocrlf=true должен сохранить исполнимый Bash-сценарий в клоне.
+cp "$script" .
+if test -f "$root/.gitattributes"; then cp "$root/.gitattributes" .; fi
+git -C "$PWD" add -- fum-check.sh
+if test -f .gitattributes; then git -C "$PWD" add -- .gitattributes; fi
+git -C "$PWD" -c user.name=Example -c user.email=example@example.invalid -c commit.gpgsign=false commit -qm script
+git -C "$PWD" clone -q --no-local --no-checkout . recipient
+(
+  cd recipient
+  git -C "$PWD" config core.autocrlf true
+  git -C "$PWD" sparse-checkout set --no-cone '/.gitattributes' '/fum-check.sh'
+  git -C "$PWD" checkout -q
+  git -C "$PWD" remote set-url origin https://github.com/fum-lab/fum.git
+  test "$(bash fum-check.sh --route)" = source
+  cmp "$script" fum-check.sh
+)
 route() {
   local result
   result=$(bash "$script" --route)

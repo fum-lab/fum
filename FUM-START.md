@@ -72,7 +72,7 @@ git -c http.version=HTTP/1.1 clone --depth=1 --no-tags --filter=blob:none --no-c
 cd FUM-checkout
 (unset GIT_NO_LAZY_FETCH
 git -c http.version=HTTP/1.1 sparse-checkout set --no-cone \
-  '/.gitignore' '/AGENTS.md' '/Правила/агентов/' '/Инструменты/fum-dekompoziciya-pravil-agentov/' \
+  '/.gitattributes' '/.gitignore' '/AGENTS.md' '/Правила/агентов/' '/Инструменты/fum-dekompoziciya-pravil-agentov/' \
   '/FUM-START.md' '/FUM-REPORT.md' '/fum-check.sh' \
   '/Инструменты/fum-dispetcher-processov/приёмка-выпуска.md' \
   '/Инструменты/fum-dispetcher-processov/Sources/ПланировщикПроцессов/' \
@@ -161,6 +161,6 @@ git show "${oid}:fum-check.sh" | bash -s -- "$oid"
 Даже если клонирование не удалось или изменений нет, подготовь [отчёт](FUM-REPORT.md). С разрешения владельца сначала отправь его в новой или уже открытой Issue в fum-lab/fum с префиксом `[FUM-RELEASE] ` в заголовке. Затем для внесённых изменений предложи связанный черновой PR в текущую основную ветку `fum-lab/fum` с проверками. Без разрешения верни отчёт и имеющийся патч владельцу.
 
 <!-- FUM-MD-RECENCY:BEGIN -->
-<!-- last-content-edit: 2026-12-20 13:10:42 MSK -->
-<!-- content-sha256: sha256:11d8a2e96573b13f23c281e9db3fe054c3f257976f9362caefb9649634b70941 -->
+<!-- last-content-edit: 2026-12-20 14:08:26 MSK -->
+<!-- content-sha256: sha256:03a63aff6aeb4f933edb22d8d96b1876bff2ab402b645d7f5200ff8612a77399 -->
 <!-- FUM-MD-RECENCY:END -->
