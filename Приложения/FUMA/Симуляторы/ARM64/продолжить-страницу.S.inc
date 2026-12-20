@@ -2,6 +2,10 @@
     .balign 8
 .LextensionMagic:
     .ascii "FUMCHN01"
+.LextensionBoundMagic:
+    .ascii "FUMCHN02"
+.LextensionEndMagic:
+    .ascii "FUMEND02"
 .LextensionCompact:
     cmp w10, #1
     b.ne .Lfailure
@@ -28,13 +32,27 @@
     ldr x11, [x10]
     ldr x12, .LextensionMagic
     cmp x11, x12
+    b.eq 1f
+    ldr x12, .LextensionBoundMagic
+    cmp x11, x12
     b.ne .LextensionInvalid
+    mov x0, #6
+    adr x1, .LpageJournal + 9216
+    bl .LpageReadHistorySector
+    cbnz w0, .Lfailure
+    adr x10, .LpageJournal + 8192
+1:
     ldr w11, [x10, #8]
     sub w12, w11, #1
     cmp w12, #15
     b.hi .LextensionInvalid
     ldr w12, .Lsector + 84
+    ldr x13, [x10]
+    ldr x14, .LextensionBoundMagic
+    cmp x13, x14
+    b.eq .LextensionScan
     cbnz w12, .LextensionDepthReady
+.LextensionScan:
     // Нулевая глубина запрашивает последний шаг либо продолжение.
     // Снимок начинается со смещения 8192, конец буфера его не затрагивает.
     mov x0, #17
@@ -59,6 +77,36 @@
 3:  add w11, w11, #1
     cmp w11, #7
     b.lo .LextensionScanSector
+    adr x10, .LpageJournal + 8192
+    ldr x13, [x10]
+    ldr x14, .LextensionBoundMagic
+    cmp x13, x14
+    b.ne .LextensionAutomatic
+    adr x13, .LpageJournal + 9216
+    ldr x14, [x13]
+    ldr x15, .LextensionEndMagic
+    cmp x14, x15
+    b.ne .LextensionLost
+    ldr w11, [x10, #8]
+    add w14, w11, w12
+    ldr w15, [x13, #8]
+    cmp w14, w15
+    b.ne .LextensionLost
+    ldr w14, [x10, #1020]
+    ldr w15, [x13, #12]
+    cmp w14, w15
+    b.ne .LextensionLost
+    mov x14, #16
+5:  ldr x15, [x13, x14]
+    cbnz x15, .LextensionLost
+    add x14, x14, #8
+    cmp x14, #512
+    b.lo 5b
+    ldr w13, .Lsector + 84
+    cbz w13, .LextensionAutomatic
+    mov w12, w13
+    b .LextensionDepthReady
+.LextensionAutomatic:
     ldr w13, .Lsector + 80
     cmp w13, #3
     b.eq 4f
@@ -110,6 +158,9 @@
     b .LextensionReject
 .LextensionFull:
     mov w11, #5
+    b .LextensionReject
+.LextensionLost:
+    mov w11, #6
     b .LextensionReject
 #endif
 // Первый шаг хранится в секторе 87, следующие в 97–111.
@@ -234,6 +285,41 @@
     cmp x13, x14
     b.ne .LextensionMismatch
     cbnz x12, 1b
+#ifdef FUMA_CHAIN_RECIPE
+    ldr w10, .Lsector + 92
+    cbz w10, .LextensionInstall
+    ldr x10, .LpageJournal + 8192
+    ldr x11, .LextensionBoundMagic
+    cmp x10, x11
+    b.ne .LextensionInstall
+    ldr w10, .Lsector + 80
+    cmp w10, #2
+    b.ne .LextensionInstall
+    ldr w10, .LextensionState
+    ldr w11, .LextensionState + 4
+    cmp w10, w11
+    b.ne .LextensionInstall
+    // После FLUSH и сверки правила отдельно публикуем подтверждённую длину.
+    adr x1, .LpageJournal + 9216
+    str w10, [x1, #8]
+    mov x0, #6
+    mov w2, #512
+    bl .LpageWrite
+    mov x0, #6
+    adr x1, .LpageInput
+    bl .LpageReadHistorySector
+    cbnz w0, .Lfailure
+    adr x10, .LpageJournal + 9216
+    adr x11, .LpageInput
+    mov x12, #512
+1:  subs x12, x12, #8
+    ldr x13, [x10, x12]
+    ldr x14, [x11, x12]
+    cmp x13, x14
+    b.ne .LextensionLost
+    cbnz x12, 1b
+.LextensionInstall:
+#endif
     ldr x0, .LextensionRule + 16
     adr x10, .LpageL3
     ubfx x11, x0, #12, #9

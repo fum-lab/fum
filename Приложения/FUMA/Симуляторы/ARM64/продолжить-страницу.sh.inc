@@ -15,6 +15,13 @@ extension_reference() {
 ' "$temp/auto-verified-page" "$temp/extension-b" "$1" > "$temp/extension-rule"
 }
 
+extension_witness() {
+    /usr/bin/perl -0777 -i -pe '
+        BEGIN { $depth=shift @ARGV }
+        substr($_,6*512,512)="FUMEND02".pack("V",$depth).substr($_,4*512+1020,4).("\0"x496);
+    ' "$2" "$1"
+}
+
 extension_check() {
     local step=$1 action=$2 count=$3 depth=$4 sector=$5 reason=0 status
     # Новый процесс VZ не получает готовый результат от предыдущего запуска.
@@ -24,26 +31,30 @@ extension_check() {
     /usr/bin/perl -e 'print pack("V5",$ARGV[1],0,$ARGV[0],$ARGV[2],$ARGV[3])' "$action" "$count" "$depth" "${6:-0}" |
         dd of="$disk" bs=1 seek=72 conv=notrunc 2>/dev/null
     cp "$disk" "$expected"
-    if [[ $step == publish-b || $step == stop-after || $step == compact-stop-after || $step == append-* ]]; then
+    if [[ $step == publish-b || $step == stop-after || $step == compact-stop-after || $step == compact-witness-interrupt || $step == append-* ]]; then
         dd if="$temp/extension-rule" of="$expected" bs=512 seek="$sector" conv=notrunc 2>/dev/null
+        if [[ $step == append-compact-witness-* ]]; then
+            extension_witness "$expected" "$((page_chain_length+sector-16))"
+        fi
     fi
     status=0
     guest_pages > "$temp/auto.stdout" 2> "$temp/auto.stderr" || status=$?
     [[ $status == 0 && ! -s "$temp/auto.stderr" ]] || exit 1
     cmp <(printf 'FUMA:VZ:PSCI:OFF\n') "$temp/auto.stdout"
     case "$step" in
-        duplicate-*|corrupt-*|missing-b|invalid-compact-*|gap-compact-*|full-compact-*)
+        duplicate-*|corrupt-*|missing-b|invalid-compact-*|gap-compact-*|full-compact-*|lost-compact-*)
             reason=1
             if [[ $step != duplicate-* ]]; then reason=2; fi
             if [[ $step == invalid-compact-* ]]; then reason=3; fi
             if [[ $step == gap-compact-* ]]; then reason=4; fi
             if [[ $step == full-compact-* ]]; then reason=5; fi
+            if [[ $step == lost-compact-* ]]; then reason=6; fi
             /usr/bin/perl -e 'print "FUMREJ02",pack("V",$ARGV[0])' "$reason" |
                 dd of="$expected" bs=512 seek=$((answer+8)) conv=notrunc 2>/dev/null ;;
-        before|stop-before|stop-after|compact-stop-before|compact-stop-after) ;;
+        before|stop-before|stop-after|compact-stop-before|compact-stop-after|compact-witness-interrupt) ;;
         *) dd if="$temp/extension-b" of="$expected" bs=512 seek="$answer" conv=notrunc 2>/dev/null ;;
     esac
-    cmp "$expected" "$disk" >&2 || exit 1
+    cmp "$expected" "$disk" >&2 || { printf 'Ошибка сверки диска: %s\n' "$step" >&2; exit 1; }
     if [[ -n ${6:-} ]]; then count=$((2*count)); fi
     if [[ $answer == 8 ]]; then
         [[ $(wc -c < "$disk") -eq 16384 ]] || exit 1
@@ -183,6 +194,39 @@ if ((page_chain_length > 1)); then
         /usr/bin/perl -0777 -i -pe 'substr($_,18*512+36,1) ^= "\x01"' "$disk"
         extension_check corrupt-compact-auto 2 8 0 0
         extension_check corrupt-compact-read 3 8 0 0
+        cp "$output/chain-compact.raw" "$disk"
+        /usr/bin/perl -MCompress::Raw::Zlib=crc32 -0777 -i -pe '
+            substr($_,4*512,8)="FUMCHN02";
+            substr($_,4*512+1020,4)=pack("V",crc32(substr($_,4*512,1020)));
+        ' "$disk"
+        extension_witness "$disk" "$page_chain_length"
+        cp "$disk" "$output/chain-witness.raw"
+        extension_reference "$page_chain_length"
+        extension_check compact-witness-base 3 8 0 0
+        extension_reference "$((page_chain_length+1))"
+        extension_check compact-witness-interrupt 5 8 0 17
+        extension_check lost-compact-interrupted 2 0 0 0
+        cp "$output/chain-witness.raw" "$disk"
+        for n in 1 2; do
+            extension_reference "$((page_chain_length+n))"
+            extension_check "append-compact-witness-$n" 2 8 0 "$((16+n))"
+        done
+        extension_check compact-witness-cold 3 8 0 0
+        cp "$disk" "$temp/witness-two.raw"
+        dd if=/dev/zero of="$disk" bs=512 count=1 seek=18 conv=notrunc 2>/dev/null
+        extension_check lost-compact-append 2 0 0 0
+        extension_check lost-compact-read 3 0 0 0
+        extension_check lost-compact-explicit 2 0 "$((page_chain_length+2))" 0
+        dd if=/dev/zero of="$disk" bs=512 count=1 seek=17 conv=notrunc 2>/dev/null
+        extension_check lost-compact-all 2 0 0 0
+        cp "$temp/witness-two.raw" "$disk"
+        extension_witness "$disk" "$((page_chain_length+1))"
+        extension_check lost-compact-stale 2 0 0 0
+        dd if=/dev/zero of="$disk" bs=512 count=1 seek=6 conv=notrunc 2>/dev/null
+        extension_check lost-compact-witness 3 0 0 0
+        extension_witness "$disk" "$((page_chain_length+2))"
+        /usr/bin/perl -0777 -i -pe 'substr($_,6*512+12,1) ^= "\x01"' "$disk"
+        extension_check lost-compact-binding 2 0 0 0
         cp "$temp/chain-unpacked" "$disk"
         # Подмена контрольной суммы A в первом правиле обязана прервать цепочку.
         /usr/bin/perl -0777 -i -pe 'substr($_,87*512+32,1) ^= "\x01"' "$disk"
