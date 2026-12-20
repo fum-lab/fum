@@ -82,8 +82,8 @@ final class ПросмотрСравнения: NSObject {
             let результат = try пример(параметры)
             показ.messageText = ru ? "Самоисправление журнала" : "Journal Self-Repair"
             let пояснение = ru
-                ? "Интерпретатор FUMA добавил проверку для состояний ниже −2 и проверил четыре других входа."
-                : "The FUMA Interpreter added a guard for states below −2 and checked four other inputs."
+                ? "Интерпретатор FUMA добавил проверку для состояний ниже −2 и проверил семь контрольных входов."
+                : "The FUMA Interpreter added a guard for states below −2 and checked seven test inputs."
             показ.informativeText = результат.текст(на: язык) + "\n\n" + пояснение
             показ.alertStyle = .informational
         } catch is ОшибкаВходаЖурнала {

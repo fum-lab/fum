@@ -80,6 +80,7 @@
 | pokazyivatj-vstroyennyij-primer-samoispravleniya-v-redaktore-fuma | Показывать встроенный пример самоисправления в редакторе FUMA | [pokazyivatj-vstroyennyij-primer-samoispravleniya-v-redaktore-fuma](../../корень/диспетчер/pokazyivatj-vstroyennyij-primer-samoispravleniya-v-redaktore-fuma.json) |
 | prinimatj-sostoyaniye-zhurnala-vo-vstroyennom-primere-fuma | Принимать состояние журнала во встроенном примере FUMA | [prinimatj-sostoyaniye-zhurnala-vo-vstroyennom-primere-fuma](../../корень/диспетчер/prinimatj-sostoyaniye-zhurnala-vo-vstroyennom-primere-fuma.json) |
 | zadavatj-vkhod-samoispravleniya-v-menyu-fuma | Задавать вход самоисправления в меню FUMA | [zadavatj-vkhod-samoispravleniya-v-menyu-fuma](../../корень/диспетчер/zadavatj-vkhod-samoispravleniya-v-menyu-fuma.json) |
+| razlichatj-nulevoj-i-svobodnyij-adres-v-primere-fuma | Различать нулевой и свободный адрес в примере FUMA | [razlichatj-nulevoj-i-svobodnyij-adres-v-primere-fuma](../../корень/диспетчер/razlichatj-nulevoj-i-svobodnyij-adres-v-primere-fuma.json) |
 | rasprostranitj-fuma-po-vsemu-miru | распространить FUMA по всему миру | [rasprostranitj-fuma-po-vsemu-miru](../../корень/диспетчер/rasprostranitj-fuma-po-vsemu-miru.json) |
 | zasjhititj-celj-fuma-ot-rannego-zakryitiya | защитить цель FUMA от раннего закрытия | [zasjhititj-celj-fuma-ot-rannego-zakryitiya](../../корень/диспетчер/zasjhititj-celj-fuma-ot-rannego-zakryitiya.json) |
 | proveritj-ustanovku-fuma-v-chistoj-srede | проверить установку FUMA в чистой среде | [proveritj-ustanovku-fuma-v-chistoj-srede](../../корень/диспетчер/proveritj-ustanovku-fuma-v-chistoj-srede.json) |
@@ -102,6 +103,6 @@
 У двух прежних карточек сохранены исходные номера и пути. См. [сверку охвата](sveritj-ohvat-fuma.json) и [сверку идентификаторов](sveritj-id-vyzovov-api.json).
 
 <!-- FUM-MD-RECENCY:BEGIN -->
-<!-- last-content-edit: 2026-12-20 21:31:03 MSK -->
-<!-- content-sha256: sha256:2acb6f09aa574a938a0a8331d3162c953eafe095954d83b94e6058628d0ffb28 -->
+<!-- last-content-edit: 2026-12-20 21:33:47 MSK -->
+<!-- content-sha256: sha256:b2674ed3a136cdb1c7fd8035f7924edb1836dcc2fc160d8087846612992e9833 -->
 <!-- FUM-MD-RECENCY:END -->
