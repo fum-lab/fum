@@ -1488,6 +1488,12 @@ case "${1:-}" in
         page_cache_three=false
         page_cache_immutable_test=false
         page_cache_extend=false
+        page_chain_length=1
+        if [[ $1 == --vz-подкачка-или-пересчёт && $# == 5 && $4 == --цепочка-страниц ]]; then
+            [[ $5 =~ ^([1-9]|1[0-6])$ ]] || exit 2
+            page_chain_length=$5
+            set -- "$1" "$2" "$3" --продолжить-страницу
+        fi
         if [[ $1 == --vz-подкачка-или-пересчёт && $# == 4 && $4 == --продолжить-страницу ]]; then
             page_cache_extend=true
             set -- "$1" "$2" "$3" --проверить-неизменность

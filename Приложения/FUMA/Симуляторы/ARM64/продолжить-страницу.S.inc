@@ -1,9 +1,27 @@
-// Вариант опыта с одним преемником. Сектор 87 хранит только правило.
+// Первый шаг хранится в секторе 87, следующие в 97–111.
 .LextensionStart:
-    mov x0, #87
+    adr x10, .Lsector
+    ldr w11, [x10, #84]
+    cmp w11, #16
+    b.hi .Lfailure
+    cmp w11, #0
+    cinc w11, w11, eq
+    adr x10, .LextensionState
+    str w11, [x10, #4]
+    adr x11, .LpageCommon
+    str x11, [x10, #16]
+    ldr w11, .LpageReplayCRC
+    adr x10, .LextensionRule
+    str w11, [x10, #32]
+.LextensionNext:
+    ldr x0, .LextensionState + 8
     adr x1, .LpageInput
     bl .LpageReadHistorySector
     cbnz w0, .Lfailure
+    adr x10, .LextensionState
+    ldp w12, w11, [x10]
+    cmp w12, w11
+    b.lo .LextensionBuild
     adr x10, .Lsector
     ldr w11, [x10, #80]
     cmp w11, #5
@@ -19,12 +37,12 @@
     cmp w11, #1
     b.eq .Lstop
 .LextensionBuild:
-    // A читается по защищённому адресу. B ещё не отображена.
+    // Предыдущая страница читается по защищённому адресу.
     dsb sy
     msr SCTLR_EL1, x20
     isb
-    ldr x10, =page_address
-    adr x11, .LpageCommon
+    ldr x10, .LextensionRule + 8
+    ldr x11, .LextensionState + 16
     mov x12, #512
 1:  ldr x13, [x10], #8
     add x13, x13, #1
@@ -34,19 +52,22 @@
     dsb sy
     msr SCTLR_EL1, x24
     isb
-    adr x0, .LpageCommon
+    ldr x0, .LextensionState + 16
     mov w1, #page_bytes
     bl .Lcrc32Bytes
     adr x10, .LextensionRule
-    ldr w11, .LpageReplayCRC
-    stp w11, w0, [x10, #32]
+    str w0, [x10, #36]
+    adr x11, .LextensionState
+    ldp w12, w13, [x11]
+    cmp w12, w13
+    b.lo .LextensionVerify
     adr x11, .Lsector
     ldr w12, [x11, #80]
     cmp w12, #3
     b.eq .LextensionVerify
     cmp w12, #4
     b.eq .Lstop
-    mov x0, #87
+    ldr x0, .LextensionState + 8
     mov x1, x10
     mov w2, #512
     bl .LpageWrite
@@ -54,7 +75,7 @@
     ldr w12, [x11, #80]
     cmp w12, #5
     b.eq .Lstop
-    mov x0, #87
+    ldr x0, .LextensionState + 8
     adr x1, .LpageInput
     bl .LpageReadHistorySector
     cbnz w0, .Lfailure
@@ -68,12 +89,12 @@
     cmp x13, x14
     b.ne .LextensionMismatch
     cbnz x12, 1b
-    ldr x0, =page_address + 8192
+    ldr x0, .LextensionRule + 16
     adr x10, .LpageL3
     ubfx x11, x0, #12, #9
     ldr x12, [x10, x11, lsl #3]
     cbnz x12, .Lfailure
-    adr x12, .LpageCommon
+    ldr x12, .LextensionState + 16
     orr x12, x12, #0x780
     orr x12, x12, #3
     str x12, [x10, x11, lsl #3]
@@ -86,7 +107,7 @@
     b .LpageFaultLoad
 
 .LextensionCompare:
-    ldr x10, =page_address
+    ldr x10, .LextensionRule + 8
     mov x12, #512
 1:  ldr x11, [x10], #8
     ldr x13, [x0], #8
@@ -98,9 +119,38 @@
     dsb sy
     msr SCTLR_EL1, x24
     isb
+    adr x10, .LextensionState
+    ldp w11, w12, [x10]
+    cmp w11, w12
+    b.eq .LextensionOutput
+    // Снимаем отображение предка до повторного использования его кадра.
+    adr x12, .LextensionRule
+    ldp x13, x14, [x12, #8]
+    adr x15, .LpageL3
+    ubfx x13, x13, #12, #9
+    add x15, x15, x13, lsl #3
+    ldr x13, [x15]
+    tbz x13, #7, .Lfailure
+    str xzr, [x15]
+    dsb ishst
+    tlbi vmalle1is
+    dsb ish
+    isb
+    and x13, x13, #-4096
+    str x13, [x10, #16]
+    add x13, x14, #4096
+    stp x14, x13, [x12, #8]
+    ldr w13, [x12, #36]
+    str w13, [x12, #32]
+    add w11, w11, #1
+    str w11, [x10]
+    add x11, x11, #95
+    str x11, [x10, #8]
+    b .LextensionNext
+.LextensionOutput:
     // Отдельный буфер свидетельства для побайтной сверки на хосте.
     mov x0, #88
-    adr x1, .LpageCommon
+    ldr x1, .LextensionState + 16
     mov w2, #page_bytes
     bl .LpageWrite
     b .Lstop
@@ -119,6 +169,9 @@
     b .Lstop
 
     .balign 8
+.LextensionState:
+    .word 1, 0 // шаг, запрошенная длина
+    .quad 87, 0 // сектор правила, физический кадр назначения
 .LextensionRejection:
     .ascii "FUMREJ02"
     .space 504, 0

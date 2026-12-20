@@ -1534,7 +1534,7 @@
     cmp x12, x9
     b.ne .Lfailure
 #ifdef FUMA_EXTEND_PAGE
-    ldr x10, =page_address + 8192
+    ldr x10, .LextensionRule + 16
     cmp x0, x10
     b.eq .LextensionCompare
 #endif

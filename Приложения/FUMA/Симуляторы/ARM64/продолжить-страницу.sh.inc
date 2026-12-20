@@ -1,17 +1,51 @@
-# A уже опубликована. Сектор 87 резервируется под правило, 88–95 под вывод опыта.
-/usr/bin/perl -MCompress::Raw::Zlib=crc32 -0777 -ne '
+# Эталон выводится из A и номера шага независимо от промежуточных страниц гостя.
+extension_reference() {
+    /usr/bin/perl -MCompress::Raw::Zlib=crc32 -0777 -ne '
     die "page size" unless length==4096;
-    my $b=pack("Q<*",map { $_+1 } unpack("Q<*",$_));
+    my $n=$ARGV[1];
+    my @a=unpack("Q<*",$_);
+    my $previous=pack("Q<*",map { $_+($n-1) } @a);
+    my $b=pack("Q<*",map { $_+$n } @a);
+    my $base=0x123456789000;
     open(my $out,">:raw",$ARGV[0]) or die $!;
     print {$out} $b or die $!;
     close($out) or die $!;
-    print "FUMADD01",pack("Q<3 V2",0x123456789000,0x12345678b000,4120,crc32($_),crc32($b)),"\0"x472;
+    print "FUMADD01",pack("Q<3 V2",($n==1 ? $base : $base+4096*$n),$base+4096*($n+1),4120,crc32($previous),crc32($b)),"\0"x472;
     exit;
-' "$temp/auto-verified-page" "$temp/extension-b" > "$temp/extension-rule"
+' "$temp/auto-verified-page" "$temp/extension-b" "$1" > "$temp/extension-rule"
+}
+
+extension_check() {
+    local step=$1 action=$2 count=$3 depth=$4 sector=$5 reason=0 status
+    # Новый процесс VZ не получает готовый результат от предыдущего запуска.
+    dd if=/dev/zero of="$disk" bs=512 count=9 seek=88 conv=notrunc 2>/dev/null
+    /usr/bin/perl -e 'print pack("V4",$ARGV[1],0,$ARGV[0],$ARGV[2])' "$action" "$count" "$depth" |
+        dd of="$disk" bs=1 seek=72 conv=notrunc 2>/dev/null
+    cp "$disk" "$expected"
+    if [[ $step == publish-b || $step == stop-after || $step == append-* ]]; then
+        dd if="$temp/extension-rule" of="$expected" bs=512 seek="$sector" conv=notrunc 2>/dev/null
+    fi
+    status=0
+    guest_pages > "$temp/auto.stdout" 2> "$temp/auto.stderr" || status=$?
+    [[ $status == 0 && ! -s "$temp/auto.stderr" ]] || exit 1
+    cmp <(printf 'FUMA:VZ:PSCI:OFF\n') "$temp/auto.stdout"
+    case "$step" in
+        duplicate-*|corrupt-*|missing-b)
+            reason=1
+            if [[ $step != duplicate-* ]]; then reason=2; fi
+            /usr/bin/perl -e 'print "FUMREJ02",pack("V",$ARGV[0])' "$reason" |
+                dd of="$expected" bs=512 seek=96 conv=notrunc 2>/dev/null ;;
+        before|stop-before|stop-after) ;;
+        *) dd if="$temp/extension-b" of="$expected" bs=512 seek=88 conv=notrunc 2>/dev/null ;;
+    esac
+    cmp "$expected" "$disk" >&2 || exit 1
+    record_cache_result "$step" "$status" "$count" "$reason"
+}
+
+extension_reference 1
 cp "$disk" "$temp/extension-start"
 for step in stop-before before missing-b stop-after cold-after publish-b cold-b duplicate-b corrupt-b cold-again recompute-a; do
     count=0
-    reason=0
     case "$step" in
         before) action=1 ;;
         stop-before) action=4 ;;
@@ -31,27 +65,32 @@ for step in stop-before before missing-b stop-after cold-after publish-b cold-b 
         dd if=/dev/zero of="$disk" bs=512 count=1 seek=86 conv=notrunc 2>/dev/null
         count=8
     fi
-    # Новый процесс VZ не получает готовый результат от предыдущего запуска.
-    dd if=/dev/zero of="$disk" bs=512 count=9 seek=88 conv=notrunc 2>/dev/null
-    /usr/bin/perl -e 'print pack("V3",$ARGV[1],0,$ARGV[0])' "$action" "$count" |
-        dd of="$disk" bs=1 seek=72 conv=notrunc 2>/dev/null
-    cp "$disk" "$expected"
-    if [[ $step == publish-b || $step == stop-after ]]; then
-        dd if="$temp/extension-rule" of="$expected" bs=512 seek=87 conv=notrunc 2>/dev/null
-    fi
-    status=0
-    guest_pages > "$temp/auto.stdout" 2> "$temp/auto.stderr" || status=$?
-    [[ $status == 0 && ! -s "$temp/auto.stderr" ]] || exit 1
-    cmp <(printf 'FUMA:VZ:PSCI:OFF\n') "$temp/auto.stdout"
-    case "$step" in
-        duplicate-b|corrupt-b|missing-b)
-            reason=1
-            if [[ $step != duplicate-b ]]; then reason=2; fi
-            /usr/bin/perl -e 'print "FUMREJ02",pack("V",$ARGV[0])' "$reason" |
-                dd of="$expected" bs=512 seek=96 conv=notrunc 2>/dev/null ;;
-        before|stop-before|stop-after) ;;
-        *) dd if="$temp/extension-b" of="$expected" bs=512 seek=88 conv=notrunc 2>/dev/null ;;
-    esac
-    cmp "$expected" "$disk" >&2 || exit 1
-    record_cache_result "$step" "$status" "$count" "$reason"
+    extension_check "$step" "$action" "$count" 0 87
 done
+
+if ((page_chain_length > 1)); then
+    cp "$temp/extension-valid" "$disk"
+    for ((n=2; n<=page_chain_length; n++)); do
+        extension_reference "$n"
+        extension_check "append-$n" 2 0 "$n" "$((95+n))"
+    done
+    extension_check "cold-$page_chain_length" 3 0 "$page_chain_length" 0
+    extension_check "duplicate-$page_chain_length" 2 0 "$page_chain_length" 0
+    middle=$(((page_chain_length+1)/2))
+    cp "$disk" "$temp/chain-valid"
+    sector=$((95+middle))
+    if ((middle==1)); then sector=87; fi
+    printf '\001' | dd of="$disk" bs=1 seek=$((sector*512+16)) conv=notrunc 2>/dev/null
+    extension_check "corrupt-$middle" 3 0 "$page_chain_length" 0
+    if ((middle > 1)); then
+        extension_reference 1
+        extension_check early-intact 3 0 1 0
+    fi
+    cp "$temp/chain-valid" "$disk"
+    extension_reference "$middle"
+    extension_check "return-$middle" 3 0 "$middle" 0
+    if ((middle > 1)); then
+        extension_reference 1
+        extension_check return-1 3 0 1 0
+    fi
+fi
