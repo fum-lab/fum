@@ -29,6 +29,29 @@ done
 git -C "$PWD" remote set-url origin git@github.com:example/FUM.git
 route executor
 git -C "$PWD" branch -m example/fum/master
+# Сверяем настоящий upstream с изолированным ответом сервера.
+git -C "$PWD" update-ref refs/remotes/origin/example/fum/master HEAD
+export sample_oid=$(git -C "$PWD" rev-parse HEAD)
+export sample_branch=example/fum/master
+git() {
+  if [[ $3 == ls-remote ]]; then
+    printf 'ref: refs/heads/%s\tHEAD\n%s\tHEAD\n' "$sample_branch" "$sample_oid"
+  else
+    command git "$@"
+  fi
+}
+export -f git
+check_fork() {
+  local code=0
+  bash "$script" --check-fork >result 2>diagnostics || code=$?
+  test "$code" = "$1"
+}
+check_fork 4
+git -C "$PWD" branch -u origin/example/fum/master >/dev/null
+sample_branch=fum-lab/fum/master check_fork 4
+sample_oid=0000000000000000000000000000000000000000 check_fork 4
+check_fork 0
+unset -f git
 route executor
 git -C "$PWD" remote set-url origin https://github.com/other/fum.git
 reject

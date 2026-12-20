@@ -29,6 +29,22 @@ else
   unknown_route
 fi
 if (( $# == 1 )) && [[ $1 == --route ]]; then trap - EXIT; echo "$route"; exit 0; fi
+if (( $# == 1 )) && [[ $1 == --check-fork ]]; then
+  trap - EXIT
+  incomplete() {
+    echo "FUM FORK INCOMPLETE: $1" >&2
+    exit 4
+  }
+  [[ $route == executor && $branch == "$repo/master" ]] || incomplete "expected $repo/master"
+  upstream=$(git -C "$root" rev-parse --symbolic-full-name '@{upstream}' 2>/dev/null) || incomplete "missing upstream"
+  [[ $upstream == "refs/remotes/origin/$branch" ]] || incomplete "expected origin/$branch"
+  [[ $(git -C "$root" rev-parse --verify "$upstream") == "$oid" ]] || incomplete "tracking commit differs"
+  remote=$(git -C "$root" ls-remote --symref origin HEAD) || incomplete "remote unavailable"
+  expected=$(printf 'ref: refs/heads/%s\tHEAD\n%s\tHEAD' "$branch" "$oid")
+  [[ $remote == "$expected" ]] || incomplete "origin HEAD differs from $branch at $oid"
+  echo "FUM FORK PASS $branch $oid"
+  exit 0
+fi
 if (( $# > 1 )) || { (( $# == 1 )) && [[ "$1" != "$oid" ]]; }; then
   echo 'FUM SOURCE MISMATCH' >&2
   exit 2
