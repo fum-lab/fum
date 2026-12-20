@@ -152,10 +152,12 @@ export GIT_CONFIG_GLOBAL="$PWD/empty.config" GIT_CONFIG_NOSYSTEM=1
 : > "$GIT_CONFIG_GLOBAL"
 git -C "$PWD" init -q --object-format=sha1 example
 save() {
-  git -C "$PWD" add -- state.json answer.md calls.jsonl
+  git -C "$PWD" add -- .gitattributes state.json answer.md calls.jsonl
   git -C "$PWD" -c user.name=Example -c user.email=example@example.invalid -c commit.gpgsign=false commit -qm "$1"
 }
 cd example
+# Сохраняем байты входов повтора даже при автоматической замене LF в клоне.
+printf "%s\n" "/.gitattributes text eol=lf" "/state.json -text" "/answer.md -text" "/calls.jsonl -text" > .gitattributes
 original=$(../probe.exe start | tr -d '\r')
 test "${#original}" = 36
 cat > answer.md <<'END'
@@ -170,8 +172,9 @@ END
 save start
 cd ..
 stage=restore
-git -C "$PWD" clone -q --no-local example restored
+git -C "$PWD" clone -q -c core.autocrlf=true --no-local example restored
 cd restored
+for file in state.json answer.md calls.jsonl; do cmp "../example/$file" "$file"; done
 commit=$(git -C "$PWD" rev-parse HEAD)
 answer=$(git -C "$PWD" rev-parse HEAD:answer.md)
 wrong=00000000-0000-4000-8000-000000000001
