@@ -9,6 +9,7 @@
 | sveritj-id-vyzovov-api | сверить ID вызовов API | sveritj-id-vyizovov-api |
 | proveritj-polnotu-otbora-zhurnala | проверить полноту отбора журнала | [proveritj-polnotu-otbora-zhurnala](../../корень/диспетчер/proveritj-polnotu-otbora-zhurnala.json) |
 | proveritj-dopusk-sleduyusjhego-cikla | проверить допуск следующего цикла | [proveritj-dopusk-sleduyusjhego-cikla](../../корень/диспетчер/proveritj-dopusk-sleduyusjhego-cikla.json) |
+| svyazatj-otbor-fuma-s-proverennoj-programmoj | связать отбор FUMA с проверенной программой | [svyazatj-otbor-fuma-s-proverennoj-programmoj](../../корень/диспетчер/svyazatj-otbor-fuma-s-proverennoj-programmoj.json) |
 | rasprostranitj-fuma-po-vsemu-miru | распространить FUMA по всему миру | [rasprostranitj-fuma-po-vsemu-miru](../../корень/диспетчер/rasprostranitj-fuma-po-vsemu-miru.json) |
 | zasjhititj-celj-fuma-ot-rannego-zakryitiya | защитить цель FUMA от раннего закрытия | [zasjhititj-celj-fuma-ot-rannego-zakryitiya](../../корень/диспетчер/zasjhititj-celj-fuma-ot-rannego-zakryitiya.json) |
 | proveritj-ustanovku-fuma-v-chistoj-srede | проверить установку FUMA в чистой среде | [proveritj-ustanovku-fuma-v-chistoj-srede](../../корень/диспетчер/proveritj-ustanovku-fuma-v-chistoj-srede.json) |
@@ -31,6 +32,6 @@
 У двух прежних карточек сохранены исходные номера и пути. См. [сверку охвата](sveritj-ohvat-fuma.json) и [сверку идентификаторов](sveritj-id-vyzovov-api.json).
 
 <!-- FUM-MD-RECENCY:BEGIN -->
-<!-- last-content-edit: 2026-12-20 14:22:48 MSK -->
-<!-- content-sha256: sha256:52e4959fedcfb9bba54eb096606e818bc15adb4ffcc57b5358f5a01086507edc -->
+<!-- last-content-edit: 2026-12-20 14:27:53 MSK -->
+<!-- content-sha256: sha256:1806fb2f9f06108d8e68d0eba7dea3342fb3bc73971a6496a0f32ca966ef9787 -->
 <!-- FUM-MD-RECENCY:END -->

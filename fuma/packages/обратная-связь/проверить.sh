@@ -72,6 +72,10 @@ build_candidate() {
 }
 check_selection() {
     local receipt=$1 base=$2 change answer
+    for change in '."кандидат"=("a"*64)' 'del(."испытано")' '."испытано"=null' '."испытано"=."программа"'; do
+        answer=$(jq -c "$change" <<< "$receipt" | step "$develop") || return 1
+        [[ $answer == "\"$base\"" ]] || { echo "Принята подмена: $change" >&2; return 1; }
+    done
     for change in '[]' '.[:21]' '. + [0]' '.[20]=-2' '.[0]=19' 'null'; do
         answer=$(jq -c ".[\"ожидание\"] |= ($change) | .[\"наблюдение\"] = .[\"ожидание\"]" <<< "$receipt" | step "$develop") || return 1
         [[ $answer == "\"$base\"" ]] || { echo "Принят искажённый набор: $change" >&2; return 1; }
@@ -488,13 +492,16 @@ if [[ -n $scratch ]]; then
         mv "$candidate" "$scratch/исходники/$candidate_hash.json"
         candidate="$scratch/исходники/$candidate_hash.json"
         compile_graph "$candidate"
+        tested=$(digest_file "$candidate")
+        [[ $tested == "$candidate_hash" ]] || exit 1
         check_version "$candidate"
+        [[ $(digest_file "$candidate") == "$tested" ]] || exit 1
         active=$(jq -c "$expression" "$current")
         digest=$(shasum -a 256 < "$current" | cut -d' ' -f1)
-        selection=$(jq -cn --arg program "$digest" --arg proposal "$candidate_hash" --argjson clone "$clone" \
+        selection=$(jq -cn --arg program "$digest" --arg proposal "$candidate_hash" --arg tested "$tested" --argjson clone "$clone" \
             --argjson revision "$revision" --arg digest "$digest" --arg source "$source_hash" \
             --argjson actual "$signature" --argjson target "$target" --arg rule "$rule_hash" --argjson recipe "$recipe" \
-            '{"программа":$program,"кандидат":$proposal,"правилоОтбора":$rule,"рецепт":$recipe,"проверки":"адреса-3","отбор":true,"наблюдение":$actual,"ожидание":$target,
+            '{"программа":$program,"кандидат":$proposal,"испытано":$tested,"правилоОтбора":$rule,"рецепт":$recipe,"проверки":"адреса-3","отбор":true,"наблюдение":$actual,"ожидание":$target,
               "клон":$clone,"снимок":[0,$source],"ревизия":$revision,"отпечаток":$digest}')
         chosen_id=$(step "$develop" <<< "$selection")
         if [[ $chosen_id == "\"$candidate_hash\"" ]]; then
@@ -510,7 +517,7 @@ if [[ -n $scratch ]]; then
             -2)
                 [[ $chosen == "$proposal" && $chosen != "$original" && $signature == "$target" ]] || exit 1
                 printf '%s\n' "$selection" > "$scratch/ссылки.json"
-                jq -c --argjson a "$active" --argjson b "$proposal" '."программа"=$a|."кандидат"=$b|."отпечаток"=$a|."снимок"[1]=$a' <<< "$selection" > "$scratch/деревья.json"
+                jq -c --argjson a "$active" --argjson b "$proposal" '."программа"=$a|."кандидат"=$b|."испытано"=$b|."отпечаток"=$a|."снимок"[1]=$a' <<< "$selection" > "$scratch/деревья.json"
                 check_selection "$selection" "$digest"
                 tree_choice=$(step "$develop" < "$scratch/деревья.json")
                 [[ $tree_choice == "$proposal" ]] || exit 1
@@ -544,7 +551,13 @@ if [[ -n $scratch ]]; then
     legacy="$scratch/архив-проверок"
     mkdir "$legacy"
     cp -R "$scratch/исходники" "$legacy/"
-    jq -c --arg id "$regression" '."рецепт"."граница"=0 | ."кандидат"=$id' \
+    jq -c --arg id "$regression" '."кандидат"=$id' "$scratch/ссылки.json" > "$legacy/ссылки.json"
+    code=0
+    failed=$(bash "$isolated/проверить.sh" "$probe" --повтор "$scratch/подмена-версии" "$legacy" "$(
+        digest_file "$legacy/ссылки.json")") || code=$?
+    [[ $code == 5 && -z $failed && ! -e "$scratch/подмена-версии/следующая-программа.json" ]] || exit 1
+    echo 'FUMA: отклонена подмена программы после испытаний'
+    jq -c --arg id "$regression" '."рецепт"."граница"=0 | ."кандидат"=$id | ."испытано"=$id' \
         "$scratch/ссылки.json" > "$legacy/ссылки.json"
     code=0
     failed=$(bash "$isolated/проверить.sh" "$probe" --повтор "$scratch/регрессия" "$legacy" "$(
@@ -576,7 +589,7 @@ if [[ -n $scratch ]]; then
     [[ ${outcomes[14]} == 19 && ${expectations[14]} == 1 ]] || exit 1
     jq -en --argjson a "$signature" --argjson b "$target" '$a[:12]==$b[:12] and $a!=$b' >/dev/null
     rejected=$(jq -c --arg id "$(digest_file "$constant")" --argjson observed "$signature" \
-        '."кандидат"=$id | ."наблюдение"=$observed' "$scratch/ссылки.json" | step "$develop")
+        '."кандидат"=$id | ."испытано"=$id | ."наблюдение"=$observed' "$scratch/ссылки.json" | step "$develop")
     [[ $rejected == "\"$source_hash\"" ]] || exit 1
     echo 'FUMA: отклонён постоянный адрес, проходивший первые 12 примеров'
     # При отсутствии ввода ошибочно отклоняем свободный хвост из-за нулевого адреса.
@@ -588,7 +601,7 @@ if [[ -n $scratch ]]; then
     jq -en --argjson a "$signature" --argjson b "$target" \
         '$a[:20]==$b[:20] and $a[20]==-2 and $b[20]==-1 and $a[21]==$b[21]' >/dev/null
     rejected=$(jq -c --arg id "$(digest_file "$hidden")" --argjson observed "$signature" \
-        '."кандидат"=$id | ."наблюдение"=$observed' "$scratch/ссылки.json" | step "$develop")
+        '."кандидат"=$id | ."испытано"=$id | ."наблюдение"=$observed' "$scratch/ссылки.json" | step "$develop")
     [[ $rejected == "\"$source_hash\"" ]] || exit 1
     echo 'FUMA: отклонена зависимость свободного хвоста от адреса без ввода'
     minimal="$scratch/по-рецепту"
