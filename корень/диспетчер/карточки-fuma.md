@@ -40,6 +40,7 @@
 | stroitj-diapazon-teksta-po-smesjheniyu-i-dline-utf16-na-fuma | Строить диапазон текста по смещению и длине UTF16 на FUMA | [stroitj-diapazon-teksta-po-smesjheniyu-i-dline-utf16-na-fuma](../../корень/диспетчер/stroitj-diapazon-teksta-po-smesjheniyu-i-dline-utf16-na-fuma.json) |
 | poluchatj-smesjheniye-i-dlinu-najdennogo-teksta-v-utf16-na-fuma | Получать смещение и длину найденного текста в UTF16 на FUMA | [poluchatj-smesjheniye-i-dlinu-najdennogo-teksta-v-utf16-na-fuma](../../корень/диспетчер/poluchatj-smesjheniye-i-dlinu-najdennogo-teksta-v-utf16-na-fuma.json) |
 | sokhranyatj-vozmozhnostj-povtornogo-perezapuska-samoispravleniya-fuma | Сохранять возможность повторного перезапуска самоисправления FUMA | [sokhranyatj-vozmozhnostj-povtornogo-perezapuska-samoispravleniya-fuma](../../корень/диспетчер/sokhranyatj-vozmozhnostj-povtornogo-perezapuska-samoispravleniya-fuma.json) |
+| vosstanavlivatj-samoispravleniye-fuma-posle-preryivaniya-processa | Восстанавливать самоисправление FUMA после прерывания процесса | [vosstanavlivatj-samoispravleniye-fuma-posle-preryivaniya-processa](../../корень/диспетчер/vosstanavlivatj-samoispravleniye-fuma-posle-preryivaniya-processa.json) |
 | rasprostranitj-fuma-po-vsemu-miru | распространить FUMA по всему миру | [rasprostranitj-fuma-po-vsemu-miru](../../корень/диспетчер/rasprostranitj-fuma-po-vsemu-miru.json) |
 | zasjhititj-celj-fuma-ot-rannego-zakryitiya | защитить цель FUMA от раннего закрытия | [zasjhititj-celj-fuma-ot-rannego-zakryitiya](../../корень/диспетчер/zasjhititj-celj-fuma-ot-rannego-zakryitiya.json) |
 | proveritj-ustanovku-fuma-v-chistoj-srede | проверить установку FUMA в чистой среде | [proveritj-ustanovku-fuma-v-chistoj-srede](../../корень/диспетчер/proveritj-ustanovku-fuma-v-chistoj-srede.json) |
@@ -62,6 +63,6 @@
 У двух прежних карточек сохранены исходные номера и пути. См. [сверку охвата](sveritj-ohvat-fuma.json) и [сверку идентификаторов](sveritj-id-vyzovov-api.json).
 
 <!-- FUM-MD-RECENCY:BEGIN -->
-<!-- last-content-edit: 2026-12-20 17:01:22 MSK -->
-<!-- content-sha256: sha256:6ee7d91956739c7c7397178e5b11f4b43c4bd373d5d02c38f03945287dbf91de -->
+<!-- last-content-edit: 2026-12-20 17:05:21 MSK -->
+<!-- content-sha256: sha256:97086d3b86c2bbafc9c3701296e8df022d6070d7ebf9206b05366e0f24ff45cf -->
 <!-- FUM-MD-RECENCY:END -->
