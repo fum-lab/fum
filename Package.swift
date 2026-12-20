@@ -24,6 +24,9 @@ let package = Package(
         .executable(name: "фум-проверка-начальной-среды", targets: ["ФУМПроверкаНачальнойСреды"]),
     ],
     targets: [
+        .target(name: "FUMTorrentMetadata", path: "Приложения/FUMA/Привязки/libtorrent/Бенкод/Sources"),
+        .testTarget(name: "FUMTorrentMetadataTests", dependencies: ["FUMTorrentMetadata"],
+                    path: "Приложения/FUMA/Привязки/libtorrent/Бенкод/Tests"),
         .executableTarget(name: "FUMIntake", path: "Инструменты/fum-priyom/Sources",
             swiftSettings: [.unsafeFlags(["-strict-concurrency=complete", "-warnings-as-errors"])]),
         .testTarget(name: "FUMIntakeTests", dependencies: ["FUMIntake"], path: "Инструменты/fum-priyom/Tests",
