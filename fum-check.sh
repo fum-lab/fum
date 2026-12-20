@@ -11,15 +11,20 @@ unknown_route() {
 }
 branch=$(git -C "$root" symbolic-ref --quiet --short HEAD) || unknown_route
 origin=$(git -C "$root" remote get-url --all origin) || unknown_route
-repo=$(printf '%s' "$origin" | LC_ALL=C tr '[:upper:]' '[:lower:]')
-case "$repo" in
-  https://github.com/*|ssh://git@github.com/*) repo=${repo#*github.com/} ;;
-  git@github.com:*) repo=${repo#*:} ;;
-  *) unknown_route ;;
-esac
-repo=${repo%/}
-repo=${repo%.git}
-[[ $repo =~ ^[a-z0-9-]+/[a-z0-9_.-]+$ ]] || unknown_route
+github_repo() {
+  local repo
+  repo=$(printf '%s' "$1" | LC_ALL=C tr '[:upper:]' '[:lower:]')
+  case "$repo" in
+    https://github.com/*|ssh://git@github.com/*) repo=${repo#*github.com/} ;;
+    git@github.com:*) repo=${repo#*:} ;;
+    *) return 1 ;;
+  esac
+  repo=${repo%/}
+  repo=${repo%.git}
+  [[ $repo =~ ^[a-z0-9-]+/[a-z0-9_.-]+$ ]] || return 1
+  printf '%s' "$repo"
+}
+repo=$(github_repo "$origin") || unknown_route
 name=$(printf '%s' "$branch" | LC_ALL=C tr '[:upper:]' '[:lower:]')
 if [[ $repo == fum-lab/fum && ($branch == fum-lab/fum || $branch == fum-lab/fum/master) ]]; then
   route=source
@@ -36,12 +41,22 @@ if (( $# == 1 )) && [[ $1 == --check-fork ]]; then
     exit 4
   }
   [[ $route == executor && $branch == "$repo" ]] || incomplete "expected $repo"
-  upstream=$(git -C "$root" rev-parse --symbolic-full-name '@{upstream}' 2>/dev/null) || incomplete "missing upstream"
-  [[ $upstream == "refs/remotes/origin/$branch" ]] || incomplete "expected origin/$branch"
-  [[ $(git -C "$root" rev-parse --verify "$upstream") == "$oid" ]] || incomplete "tracking commit differs"
+  check_local() {
+    local upstream push
+    [[ $(git -C "$root" symbolic-ref -q HEAD) == "refs/heads/$branch" ]] || incomplete "branch changed"
+    [[ $(git -C "$root" rev-parse --verify HEAD) == "$oid" ]] || incomplete "commit changed"
+    [[ $(git -C "$root" remote get-url --all origin) == "$origin" ]] || incomplete "origin changed"
+    push=$(git -C "$root" remote get-url --push --all origin) || incomplete "missing push URL"
+    [[ $(github_repo "$push") == "$repo" ]] || incomplete "push destination differs or is ambiguous"
+    upstream=$(git -C "$root" rev-parse --symbolic-full-name '@{upstream}' 2>/dev/null) || incomplete "missing upstream"
+    [[ $upstream == "refs/remotes/origin/$branch" ]] || incomplete "expected origin/$branch"
+    [[ $(git -C "$root" rev-parse --verify "$upstream") == "$oid" ]] || incomplete "tracking commit differs"
+  }
+  check_local
   remote=$(git -C "$root" ls-remote --symref origin HEAD) || incomplete "remote unavailable"
   expected=$(printf 'ref: refs/heads/%s\tHEAD\n%s\tHEAD' "$branch" "$oid")
   [[ $remote == "$expected" ]] || incomplete "origin HEAD differs from $branch at $oid"
+  check_local
   echo "FUM FORK PASS $branch $oid"
   exit 0
 fi

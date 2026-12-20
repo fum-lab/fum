@@ -48,6 +48,9 @@ export sample_oid=$(git -C "$PWD" rev-parse HEAD)
 export sample_branch=example/fum
 git() {
   if [[ $3 == ls-remote ]]; then
+    if [[ ${move_head:-no} == yes ]]; then
+      command git -C "$PWD" checkout -q --detach
+    fi
     printf 'ref: refs/heads/%s\tHEAD\n%s\tHEAD\n' "$sample_branch" "$sample_oid"
   else
     command git "$@"
@@ -64,6 +67,16 @@ git -C "$PWD" branch -u origin/example/fum >/dev/null
 sample_branch=fum-lab/fum/master check_fork 4
 sample_oid=0000000000000000000000000000000000000000 check_fork 4
 check_fork 0
+git -C "$PWD" remote set-url --push origin https://github.com/other/fum.git
+check_fork 4
+git -C "$PWD" remote set-url --push origin https://github.com/example/fum.git
+check_fork 0
+git -C "$PWD" remote set-url --add --push origin https://github.com/other/fum.git
+check_fork 4
+git -C "$PWD" config --unset-all remote.origin.pushurl
+move_head=yes check_fork 4
+grep -Fxq "FUM FORK INCOMPLETE: branch changed" diagnostics
+git -C "$PWD" checkout -q example/fum
 unset -f git
 route executor
 git -C "$PWD" remote set-url origin https://github.com/other/fum.git
