@@ -627,10 +627,24 @@ struct ДиапазонТекстаAPI: Sendable {
     try выполнить(&память, "FUMA.Text.nsRange(String,TextRange)", { try $1.nsRange(in: $0) } as @MainActor @Sendable (String, ДиапазонТекстаAPI) throws -> NSRange)
     try выполнить(&память, "FUMA.Text.fromNSRange(String,NSRange)", { try ДиапазонТекстаAPI($0, utf16: $1) } as @MainActor @Sendable (String, NSRange) throws -> ДиапазонТекстаAPI)
     try выполнить(&память, "FUMA.Text.nsRange(String,TextRange)", { try $1.nsRange(in: $0) } as @MainActor @Sendable (String, ДиапазонТекстаAPI) throws -> NSRange)
+    try выполнить(&память, "FUMA.Text.value(String)", { $0 } as @MainActor @Sendable (String) throws -> String)
+    try выполнить(&память, "FUMA.Text.leap(String,String,Int,Bool)", { try ДиапазонТекстаAPI.leap($0, $1, $2, $3) } as @MainActor @Sendable (String, String, Int, Bool) throws -> ДиапазонТекстаAPI)
+    try выполнить(&память, "FUMA.Text.nsRange(String,TextRange)", { try $1.nsRange(in: $0) } as @MainActor @Sendable (String, ДиапазонТекстаAPI) throws -> NSRange)
+    try выполнить(&память, "FUMA.Text.nsRange(String,TextRange)", { try $1.nsRange(in: $0) } as @MainActor @Sendable (String, ДиапазонТекстаAPI) throws -> NSRange)
+    try выполнить(&память, "FUMA.Text.fromNSRange(String,NSRange)", { try ДиапазонТекстаAPI($0, utf16: $1) } as @MainActor @Sendable (String, NSRange) throws -> ДиапазонТекстаAPI)
+    try выполнить(&память, "FUMA.Text.lower(TextRange)", { $0.lower } as @MainActor @Sendable (ДиапазонТекстаAPI) throws -> Int)
+}
+@MainActor func часть48(_ память: inout ПамятьAPI) throws {
+    try выполнить(&память, "FUMA.Text.upper(TextRange)", { $0.upper } as @MainActor @Sendable (ДиапазонТекстаAPI) throws -> Int)
+    try выполнитьИзменение(&память, "Swift.String.replaceSubrange(String,Range<String.Index>,String) mutating", { let bounds = try $1.indices(in: $0); return $0.replaceSubrange(bounds, with: $2) } as @MainActor @Sendable (inout String, ДиапазонТекстаAPI, String) throws -> Void)
+    try выполнить(&память, "FUMA.Text.value(String)", { $0 } as @MainActor @Sendable (String) throws -> String)
+    try выполнить(&память, "FUMA.Text.nsRange(String,TextRange)", { try $1.nsRange(in: $0) } as @MainActor @Sendable (String, ДиапазонТекстаAPI) throws -> NSRange)
+    try выполнить(&память, "FUMA.Text.value(String)", { $0 } as @MainActor @Sendable (String) throws -> String)
 }
 do {
     var память = ПамятьAPI()
     try часть0(&память)
+    try часть48(&память)
     guard getchar() == EOF else { throw Отказ.поток }
 } catch {
     exit(2)

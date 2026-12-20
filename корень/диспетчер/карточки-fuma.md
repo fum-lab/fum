@@ -33,6 +33,7 @@
 | sobiratj-grafyi-fuma-s-razdeljnyimi-obyyektami-swiftpm | Собирать графы FUMA с раздельными объектами SwiftPM | [sobiratj-grafyi-fuma-s-razdeljnyimi-obyyektami-swiftpm](../../корень/диспетчер/sobiratj-grafyi-fuma-s-razdeljnyimi-obyyektami-swiftpm.json) |
 | zapuskatj-samoispravleniye-fuma-bez-uuidgen-i-shasum | Запускать самоисправление FUMA без uuidgen и shasum | [zapuskatj-samoispravleniye-fuma-bez-uuidgen-i-shasum](../../корень/диспетчер/zapuskatj-samoispravleniye-fuma-bez-uuidgen-i-shasum.json) |
 | sokhranyatj-vidimostj-dolgosrochnoj-celi-pri-pereklyuchenii-kartochek | Сохранять видимость долгосрочной цели при переключении карточек | [sokhranyatj-vidimostj-dolgosrochnoj-celi-pri-pereklyuchenii-kartochek](../../корень/диспетчер/sokhranyatj-vidimostj-dolgosrochnoj-celi-pri-pereklyuchenii-kartochek.json) |
+| sveryatj-poisk-i-zamenu-cherez-utf16-v-swift-i-rantajme | Сверять поиск и замену через UTF16 в Swift и рантайме | [sveryatj-poisk-i-zamenu-cherez-utf16-v-swift-i-rantajme](../../корень/диспетчер/sveryatj-poisk-i-zamenu-cherez-utf16-v-swift-i-rantajme.json) |
 | rasprostranitj-fuma-po-vsemu-miru | распространить FUMA по всему миру | [rasprostranitj-fuma-po-vsemu-miru](../../корень/диспетчер/rasprostranitj-fuma-po-vsemu-miru.json) |
 | zasjhititj-celj-fuma-ot-rannego-zakryitiya | защитить цель FUMA от раннего закрытия | [zasjhititj-celj-fuma-ot-rannego-zakryitiya](../../корень/диспетчер/zasjhititj-celj-fuma-ot-rannego-zakryitiya.json) |
 | proveritj-ustanovku-fuma-v-chistoj-srede | проверить установку FUMA в чистой среде | [proveritj-ustanovku-fuma-v-chistoj-srede](../../корень/диспетчер/proveritj-ustanovku-fuma-v-chistoj-srede.json) |
@@ -55,6 +56,6 @@
 У двух прежних карточек сохранены исходные номера и пути. См. [сверку охвата](sveritj-ohvat-fuma.json) и [сверку идентификаторов](sveritj-id-vyzovov-api.json).
 
 <!-- FUM-MD-RECENCY:BEGIN -->
-<!-- last-content-edit: 2026-12-20 16:24:39 MSK -->
-<!-- content-sha256: sha256:423ab4853576d7319e7fc4d63093154fed149d6ad802ff5d63075dbc2904d23d -->
+<!-- last-content-edit: 2026-12-20 16:28:03 MSK -->
+<!-- content-sha256: sha256:28f6277205613d1d64f0ae3b7596911f5acb5c37b156b7bcf69aef64f56a08b1 -->
 <!-- FUM-MD-RECENCY:END -->

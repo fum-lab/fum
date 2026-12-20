@@ -40,3 +40,14 @@
 {"id":"39","операция":"FUMA.Text.nsRange(String,TextRange)","аргументы":{"1":"\"ё👩‍💻🇷🇺\\r\\n!\"","2":"@n0"}}
 {"id":"40","операция":"FUMA.Text.fromNSRange(String,NSRange)","аргументы":{"1":"\"\"","2":"[0,0]","сохранить":"empty"}}
 {"id":"41","операция":"FUMA.Text.nsRange(String,TextRange)","аргументы":{"1":"\"\"","2":"@empty"}}
+{"id":"42","операция":"FUMA.Text.value(String)","аргументы":{"1":"\"👩‍💻ё界\"","сохранить":"doc"}}
+{"id":"43","операция":"FUMA.Text.leap(String,String,Int,Bool)","аргументы":{"1":"@doc","2":"\"ё\"","3":"-1","4":"true","сохранить":"hit"}}
+{"id":"44","операция":"FUMA.Text.nsRange(String,TextRange)","аргументы":{"1":"@doc","2":"@hit"}}
+{"id":"45","операция":"FUMA.Text.nsRange(String,TextRange)","аргументы":{"1":"@doc","2":"@hit","сохранить":"units"}}
+{"id":"46","операция":"FUMA.Text.fromNSRange(String,NSRange)","аргументы":{"1":"@doc","2":"@units","сохранить":"back"}}
+{"id":"47","операция":"FUMA.Text.lower(TextRange)","аргументы":{"1":"@back"}}
+{"id":"48","операция":"FUMA.Text.upper(TextRange)","аргументы":{"1":"@back"}}
+{"id":"49","операция":"Swift.String.replaceSubrange(String,Range<String.Index>,String) mutating","аргументы":{"1":"@doc","2":"@back","3":"\"雪\""}}
+{"id":"50","операция":"FUMA.Text.value(String)","аргументы":{"1":"@doc"}}
+{"id":"51","операция":"FUMA.Text.nsRange(String,TextRange)","аргументы":{"1":"@doc","2":"@hit"}}
+{"id":"52","операция":"FUMA.Text.value(String)","аргументы":{"1":"@doc"}}
