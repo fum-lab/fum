@@ -39,6 +39,7 @@
 | vyichislyatj-dlinu-teksta-utf16-cherez-obsjhuyu-signaturu-fuma | Вычислять длину текста UTF16 через общую сигнатуру FUMA | [vyichislyatj-dlinu-teksta-utf16-cherez-obsjhuyu-signaturu-fuma](../../корень/диспетчер/vyichislyatj-dlinu-teksta-utf16-cherez-obsjhuyu-signaturu-fuma.json) |
 | stroitj-diapazon-teksta-po-smesjheniyu-i-dline-utf16-na-fuma | Строить диапазон текста по смещению и длине UTF16 на FUMA | [stroitj-diapazon-teksta-po-smesjheniyu-i-dline-utf16-na-fuma](../../корень/диспетчер/stroitj-diapazon-teksta-po-smesjheniyu-i-dline-utf16-na-fuma.json) |
 | poluchatj-smesjheniye-i-dlinu-najdennogo-teksta-v-utf16-na-fuma | Получать смещение и длину найденного текста в UTF16 на FUMA | [poluchatj-smesjheniye-i-dlinu-najdennogo-teksta-v-utf16-na-fuma](../../корень/диспетчер/poluchatj-smesjheniye-i-dlinu-najdennogo-teksta-v-utf16-na-fuma.json) |
+| sokhranyatj-vozmozhnostj-povtornogo-perezapuska-samoispravleniya-fuma | Сохранять возможность повторного перезапуска самоисправления FUMA | [sokhranyatj-vozmozhnostj-povtornogo-perezapuska-samoispravleniya-fuma](../../корень/диспетчер/sokhranyatj-vozmozhnostj-povtornogo-perezapuska-samoispravleniya-fuma.json) |
 | rasprostranitj-fuma-po-vsemu-miru | распространить FUMA по всему миру | [rasprostranitj-fuma-po-vsemu-miru](../../корень/диспетчер/rasprostranitj-fuma-po-vsemu-miru.json) |
 | zasjhititj-celj-fuma-ot-rannego-zakryitiya | защитить цель FUMA от раннего закрытия | [zasjhititj-celj-fuma-ot-rannego-zakryitiya](../../корень/диспетчер/zasjhititj-celj-fuma-ot-rannego-zakryitiya.json) |
 | proveritj-ustanovku-fuma-v-chistoj-srede | проверить установку FUMA в чистой среде | [proveritj-ustanovku-fuma-v-chistoj-srede](../../корень/диспетчер/proveritj-ustanovku-fuma-v-chistoj-srede.json) |
@@ -61,6 +62,6 @@
 У двух прежних карточек сохранены исходные номера и пути. См. [сверку охвата](sveritj-ohvat-fuma.json) и [сверку идентификаторов](sveritj-id-vyzovov-api.json).
 
 <!-- FUM-MD-RECENCY:BEGIN -->
-<!-- last-content-edit: 2026-12-20 16:55:14 MSK -->
-<!-- content-sha256: sha256:3c1d52ae99e2a98c32dc8c32913c80847cdeb3af1115283c2e901e7c83a8ae2f -->
+<!-- last-content-edit: 2026-12-20 17:01:22 MSK -->
+<!-- content-sha256: sha256:6ee7d91956739c7c7397178e5b11f4b43c4bd373d5d02c38f03945287dbf91de -->
 <!-- FUM-MD-RECENCY:END -->

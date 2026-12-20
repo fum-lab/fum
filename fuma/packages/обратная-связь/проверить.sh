@@ -238,6 +238,14 @@ verify_addresses() {
         done < <(jq -c '.[]' <<< "$probes")
     done < <(jq -c '.[] | {"условие":.}' <<< "$conditions")
 }
+accept_repair_step() {
+    proposal=$(next_repair "$before" "$after")
+    [[ $proposal != '[]' ]] || return 2
+    # В том числе при восстановлении, пока следующая правка ещё не начата.
+    if [[ $n == 1 ]]; then
+        publish_first "$source" "$candidate"
+    fi
+}
 finish_repair() {
     while [[ $proposal != '["готово"]' ]]; do
         jq -e 'length==2 and (.[1]|type=="array")' <<< "$proposal" >/dev/null || return 2
@@ -247,11 +255,7 @@ finish_repair() {
         compile_graph "$candidate"
         before=$after
         after=$(diagnosis_input "$candidate")
-        proposal=$(next_repair "$before" "$after")
-        [[ $proposal != '[]' ]] || return 2
-        if [[ $n == 1 ]]; then
-            publish_first "$source" "$candidate"
-        fi
+        accept_repair_step
     done
     verify_final
     verify_addresses
@@ -302,8 +306,8 @@ resume_repair() {
     cmp "$saved" "$scratch/ожидание.json" || return 2
     compile_graph "$saved"
     after=$(diagnosis_input "$saved")
-    proposal=$(next_repair "$before" "$after")
     candidate=$saved
+    accept_repair_step
     finish_repair
 }
 if [[ ${2:-} == --исправить-отказ ]]; then
