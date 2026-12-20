@@ -1,5 +1,4 @@
 import AppKit
-import UniformTypeIdentifiers
 import Carbon.HIToolbox
 import FUMStructuringOperatorMemory
 import Combine
@@ -113,27 +112,7 @@ final class ПоверхностьТекста: NSObject, NSApplicationDelegate,
         }
     }
 
-    @objc private func выбратьСравнениеЖурнала() {
-        let выбор = NSOpenPanel()
-        выбор.title = "Выберите пример.json из каталога проверки FUMA"
-        выбор.allowedContentTypes = [.json]
-        выбор.beginSheetModal(for: окно) { [weak self] ответ in
-            guard ответ == .OK, let self, let путь = выбор.url else { return }
-            let показ = NSAlert()
-            do {
-                let отчёт = try СравнениеЖурнала.прочитать(путь)
-                показ.messageText = "Сравнение программ журнала"
-                показ.informativeText = отчёт.текст
-                показ.alertStyle = .informational
-            } catch {
-                показ.messageText = "Не удалось открыть сравнение"
-                показ.informativeText = "Выберите файл пример.json размером до 64 КиБ из каталога проверки FUMA."
-                показ.alertStyle = .warning
-            }
-            показ.addButton(withTitle: "Закрыть")
-            показ.beginSheetModal(for: self.окно)
-        }
-    }
+    private lazy var просмотрСравнения = ПросмотрСравнения(окно: окно)
 
     func applicationDidFinishLaunching(_ уведомление: Notification) {
         let меню = NSMenu()
@@ -155,10 +134,7 @@ final class ПоверхностьТекста: NSObject, NSApplicationDelegate,
         полныйЭкран.target = окно
         вид.submenu?.addItem(полныйЭкран)
         if сеанс.обычноеОкно {
-            let сравнение = NSMenuItem(title: "Открыть сравнение журнала…",
-                                       action: #selector(выбратьСравнениеЖурнала), keyEquivalent: "")
-            сравнение.target = self
-            вид.submenu?.addItem(сравнение)
+            вид.submenu?.addItem(просмотрСравнения.пункт())
             let снимок = NSMenuItem(title: "Снять весь дисплей и области внимания",
                 action: #selector(снятьДисплей), keyEquivalent: "")
             снимок.target = self
