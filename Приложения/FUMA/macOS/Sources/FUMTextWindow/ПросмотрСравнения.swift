@@ -161,6 +161,8 @@ final class ПросмотрСравнения: NSObject {
             do {
                 let ответ = try self.продолжить(СравнениеЖурнала.данныеФайла(путь), параметры)
                 self.сообщение(ru ? "Ответ программы журнала" : "Journal Program Result", ответ)
+            } catch let отказ as ОтказЖурнала {
+                self.сообщение(ru ? "Журнал не продолжен" : "Cannot Resume Journal", отказ.описание(self.язык), ошибка: true)
             } catch {
                 self.сообщение(ru ? "Журнал не продолжен" : "Cannot Resume Journal",
                     ru ? "Проверьте программу и введённые числа." : "Check the program file and integer values.", ошибка: true)
@@ -187,8 +189,11 @@ final class ПросмотрСравнения: NSObject {
             показ.alertStyle = .warning
         } catch {
             показ.messageText = ru ? "Не удалось выполнить пример" : "Cannot Run Example"
-            показ.informativeText = ru ? "Проверьте комплект ресурсов FUMA." : "Check the FUMA app resources."
+            показ.informativeText = ((error as? ОтказЖурнала) ?? .формат).описание(язык)
             показ.alertStyle = .warning
+        }
+        if показ.alertStyle == .warning && принято != nil {
+            показ.informativeText += ru ? "\n\nДля сохранения доступна предыдущая принятая программа." : "\n\nThe previous accepted program is still available to save."
         }
         показ.addButton(withTitle: ru ? "Закрыть" : "Close")
         показать(показ)

@@ -58,6 +58,7 @@ struct ПроверитьМенюСравнения {
         var отчёты: [NSAlert] = []
         var попытка = 0
         var подсказки = 0
+        var сбой: ОтказЖурнала?
         let файл = URL(fileURLWithPath: аргументы[0]).deletingLastPathComponent().appendingPathComponent(UUID().uuidString)
         defer { try? FileManager.default.removeItem(at: файл) }
         var выборФайла: URL?
@@ -73,6 +74,7 @@ struct ПроверитьМенюСравнения {
                 ответ(подсказки == 2)
                 return
             }
+            if сбой != nil { ответ(true); return }
             попытка += 1
             if попытка > 3 {
                 let элементы = (лист.accessoryView as! NSStackView).arrangedSubviews
@@ -96,6 +98,7 @@ struct ПроверитьМенюСравнения {
             return "19"
             #endif
         }, пример: { параметры, принять in
+            if let сбой { throw сбой }
             #if FUMA_MENU_GRAPHS
             return try ПримерЖурнала.выполнить(URL(fileURLWithPath: "fuma/packages/обратная-связь"), параметры, принять: принять)
             #else
@@ -165,6 +168,19 @@ struct ПроверитьМенюСравнения {
         try! Data([0]).write(to: файл)
         меню.performActionForItem(at: 4)
         precondition(отчёты.last?.alertStyle == .warning)
+        let версии = try! Data(contentsOf: файл)
+        precondition(версии == Data([0]))
+        for причина in [ОтказЖурнала.проверка, .расхождение, .версия] {
+            сбой = причина
+            меню.performActionForItem(at: 2)
+            let лист = отчёты.last!
+            precondition(лист.alertStyle == .warning && лист.informativeText.contains(причина.rawValue))
+            precondition(лист.informativeText.contains(ru ? "предыдущая" : "previous"))
+        }
+        сбой = nil
+        меню.performActionForItem(at: 3)
+        меню.performActionForItem(at: 4)
+        precondition(отчёты.last?.informativeText == "19")
         precondition(текст.string == "Сохранить ввод" && текст.selectedRange() == выбор && !приложение.isActive)
         precondition(отчёты[0].alertStyle == .informational && отчёты[0].informativeText.contains(ru ? "Ожидание: -2" : "Expected: -2"))
         precondition(отчёты[1].informativeText.contains(ru ? "До исправления: -17" : "Before repair: -17"))

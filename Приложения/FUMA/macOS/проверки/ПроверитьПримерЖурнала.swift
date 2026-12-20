@@ -62,7 +62,7 @@ struct ПроверитьПримерЖурнала {
             do {
                 _ = try ПримерЖурнала.выполнить(копия)
                 preconditionFailure("Принята версия без соответствующего перевода Swift")
-            } catch ПримерЖурнала.Отказ.расхождение {}
+            } catch ПримерЖурнала.Отказ.версия {}
             try текст.write(to: файл, atomically: true, encoding: .utf8)
         }
         try подмена(копия.appendingPathComponent("развить-журнал.json"),

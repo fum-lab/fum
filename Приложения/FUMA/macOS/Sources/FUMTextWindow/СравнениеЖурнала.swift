@@ -22,6 +22,28 @@ enum ЯзыкСравнения {
 
 struct ОшибкаВходаЖурнала: Error {}
 
+enum ОтказЖурнала: String, Error {
+    case формат = "journal-format"
+    case проверка = "journal-rejected"
+    case версия = "journal-version"
+    case расхождение = "journal-mismatch"
+
+    func описание(_ язык: ЯзыкСравнения) -> String {
+        let ru = язык == .русский
+        let текст = switch self {
+        case .формат:
+            ru ? "Проверьте комплект ресурсов FUMA." : "Check the FUMA app resources."
+        case .проверка:
+            ru ? "Ни один вариант не прошёл все проверки улучшения." : "No repair passed all improvement checks."
+        case .версия:
+            ru ? "Для этой программы нет соответствующего перевода Swift в приложении." : "This app has no matching Swift translation for the program."
+        case .расхождение:
+            ru ? "Интерпретатор FUMA и Swift дали разные ответы." : "The FUMA interpreter and Swift returned different answers."
+        }
+        return "\(текст) [\(rawValue)]"
+    }
+}
+
 struct СравнениеЖурнала: Codable {
     struct Вход: Codable {
         let состояние: Int64

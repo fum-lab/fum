@@ -3,7 +3,7 @@ import Foundation
 import FUMStructuringOperatorMemory
 
 enum ПримерЖурнала {
-    enum Отказ: Error { case формат, проверка, расхождение }
+    typealias Отказ = ОтказЖурнала
     private typealias Объект = [String: Any]
     static func экспорт(_ параметры: [String]) throws -> Data {
         guard let каталог = Bundle.main.resourceURL else { throw CocoaError(.fileNoSuchFile) }
@@ -19,7 +19,7 @@ enum ПримерЖурнала {
               let ввод = Bool(параметры[2]), let результат = Bool(параметры[3]) else { throw ОшибкаВходаЖурнала() }
         // До разбора допускается только точная последовательность байтов принятого графа.
         guard Data(SHA256.hash(data: данные)).base64EncodedString() == исправленныйЖурналSHA256
-        else { throw Отказ.расхождение }
+        else { throw Отказ.версия }
         let граф = try ОпределениеОператора.разобрать(данные)
         let вход: Объект = ["состояние": состояние, "адрес": адрес, "ввод": ввод, "результат": результат]
         let текст = String(decoding: try JSONSerialization.data(withJSONObject: вход, options: .sortedKeys), as: UTF8.self)
@@ -109,7 +109,7 @@ enum ПримерЖурнала {
                     return Data(SHA256.hash(data: байты)).base64EncodedString()
                 }
                 guard try отпечаток(программа) == исходныйЖурналSHA256,
-                      try отпечаток(версия) == исправленныйЖурналSHA256 else { throw Отказ.расхождение }
+                      try отпечаток(версия) == исправленныйЖурналSHA256 else { throw Отказ.версия }
                 guard let было = прежние as? [Int], let стало = ответы as? [Int] else { throw Отказ.формат }
                 for (номер, проба) in (пробы + [вход]).enumerated() {
                     let байты = try JSONSerialization.data(withJSONObject: проба, options: .sortedKeys)

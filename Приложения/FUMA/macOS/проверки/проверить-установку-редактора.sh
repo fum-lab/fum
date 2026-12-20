@@ -49,6 +49,10 @@ head -c 10 "$work/принято.json" > "$work/обрыв.json"
     jq -es '.==[{"вход":{"состояние":-17,"ввод":false,"результат":false,"адрес":0},
                  "до":-17,"после":-2,"ожидание":-2}]' >/dev/null
 check_journal_rejections "$binary" "$work" || { echo "Не подтверждён отказ редактора" >&2; exit 1; }
+code=0
+"$binary" --продолжить-журнал 0 19 true false < "$work/подмена.json" > "$work/ответ" 2> "$work/причина" || code=$?
+[[ $code == 2 && ! -s "$work/ответ" ]] || exit 1
+grep -Fxq "FUMA journal example failed [journal-version]" "$work/причина" || exit 1
 
 echo 'FUMA: встроенное самоисправление в установленном редакторе проверено'
 codesign --verify --deep --strict "$installed"

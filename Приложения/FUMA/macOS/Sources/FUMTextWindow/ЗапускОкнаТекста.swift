@@ -37,7 +37,8 @@ enum ЗапускОкнаТекста {
                 let результат = try ПримерЖурнала.встроенный(вход)
                 print(String(decoding: try JSONEncoder().encode(результат), as: UTF8.self))
             } catch {
-                FileHandle.standardError.write(Data("FUMA journal example failed\n".utf8))
+                let код = (error as? ОтказЖурнала)?.rawValue ?? (error is ОшибкаВходаЖурнала ? "journal-input" : "journal-error")
+                FileHandle.standardError.write(Data("FUMA journal example failed [\(код)]\n".utf8))
                 exit(2)
             }
             return
