@@ -23,11 +23,12 @@
 | proveritj-chteniye-istorii-fuma-posle-perezapuska | проверить чтение истории FUMA после перезапуска | [proveritj-chteniye-istorii-fuma-posle-perezapuska](../../корень/диспетчер/proveritj-chteniye-istorii-fuma-posle-perezapuska.json) |
 | proveritj-okonnyij-vvod-ustanovlennoj-fuma | проверить оконный ввод установленной FUMA | [proveritj-okonnyij-vvod-ustanovlennoj-fuma](../../корень/диспетчер/proveritj-okonnyij-vvod-ustanovlennoj-fuma.json) |
 | sveryatj-sovmestimostj-fuma-s-mac-poluchatelya | сверять совместимость FUMA с Mac получателя | [sveryatj-sovmestimostj-fuma-s-mac-poluchatelya](../../корень/диспетчер/sveryatj-sovmestimostj-fuma-s-mac-poluchatelya.json) |
+| ustanovitj-fuma-iz-iskhodnikov-odnoj-komandoj | установить FUMA из исходников одной командой | [ustanovitj-fuma-iz-iskhodnikov-odnoj-komandoj](../../корень/диспетчер/ustanovitj-fuma-iz-iskhodnikov-odnoj-komandoj.json) |
 <!-- карточки -->
 
 У двух прежних карточек сохранены исходные номера и пути. См. [сверку охвата](sveritj-ohvat-fuma.json) и [сверку идентификаторов](sveritj-id-vyzovov-api.json).
 
 <!-- FUM-MD-RECENCY:BEGIN -->
-<!-- last-content-edit: 2026-12-20 14:04:27 MSK -->
-<!-- content-sha256: sha256:095e63309e804e877fbfe17d6bab7dbeb6b4b3e583ca64c7ba556f339ce482fe -->
+<!-- last-content-edit: 2026-12-20 14:08:57 MSK -->
+<!-- content-sha256: sha256:7ccd7a53d364b8053a4e396aa66b6893bf4d476ba5914d74014595572418fc68 -->
 <!-- FUM-MD-RECENCY:END -->
