@@ -39,6 +39,7 @@ extension_check() {
         *) dd if="$temp/extension-b" of="$expected" bs=512 seek=88 conv=notrunc 2>/dev/null ;;
     esac
     cmp "$expected" "$disk" >&2 || exit 1
+    if [[ -n ${6:-} ]]; then count=$((2*count)); fi
     record_cache_result "$step" "$status" "$count" "$reason"
 }
 
@@ -80,6 +81,13 @@ if ((page_chain_length > 1)); then
     if ((page_chain_length>=4)); then
         extension_reference "$middle"
         extension_check "fault-$middle" 3 0 "$page_chain_length" 0 "$middle"
+        cp "$disk" "$temp/chain-cached"
+        /usr/bin/perl -0777 -i -pe 'substr($_,40*512+100,1) ^= "\x01"' "$disk"
+        extension_check "fault-damaged-$middle" 3 8 "$page_chain_length" 0 "$middle"
+        dd if=/dev/zero of="$disk" bs=512 count=8 seek=40 conv=notrunc 2>/dev/null
+        dd if=/dev/zero of="$disk" bs=512 count=1 seek=86 conv=notrunc 2>/dev/null
+        extension_check "fault-recompute-$middle" 3 8 "$page_chain_length" 0 "$middle"
+        cp "$temp/chain-cached" "$disk"
     fi
     cp "$disk" "$temp/chain-valid"
     sector=$((95+middle))

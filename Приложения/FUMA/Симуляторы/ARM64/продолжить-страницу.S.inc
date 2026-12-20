@@ -220,11 +220,15 @@
     tlbi vmalle1is
     dsb ish
     isb
-    mov x0, #40
-    mov x1, x19
-    mov w13, #page_bytes
-    bl .LpageReadHistoryRange
-    cbnz w0, .Lfailure
+    // В кадре уже другой результат. Повторяем штатный выбор по записи A.
+    adr x10, .LpageLazyState
+    str wzr, [x10]
+    bl .LpageLazyGet
+    // Диск неизменен между двумя обращениями к A в этом опыте.
+    ldr w10, .Lsector + 72
+    ldr w11, .LpageComputeCount
+    cmp w11, w10, lsl #1
+    b.ne .Lfailure
     mov x0, x19
     mov w1, #page_bytes
     bl .Lcrc32Bytes
