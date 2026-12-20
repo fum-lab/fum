@@ -1,6 +1,6 @@
 import Foundation
 
-func согласованОтчётWindows(_ текст: String, _ sha: String) -> Bool {
+func согласованОтчётWindows(_ текст: String, _ sha: String, форк: String? = nil) -> Bool {
     guard sha.utf8.count == 40, sha.utf8.allSatisfy({ (48...57).contains($0) || (97...102).contains($0) }),
           !текст.utf8.contains(0) else { return false }
     let строки = текст.replacingOccurrences(of: "\r\n", with: "\n").split(separator: "\n")
@@ -8,13 +8,18 @@ func согласованОтчётWindows(_ текст: String, _ sha: String) 
     let поля = первая.split(separator: " ")
     guard поля.count == 2, поля[0].hasPrefix("MINGW") || поля[0].hasPrefix("MSYS"),
           ["aarch64", "arm64", "x86_64", "i686"].contains(String(поля[1])) else { return false }
-    let ожидания = [
+    var ожидания = [
         "FUM route=executor source=\(sha) platform=\(поля[0])",
         "FUM EXECUTOR unchanged=verified",
         "FUM CORE PASS source=\(sha) clones=2 generation=9 duplicate=rejected uuid=matched answer=matched replay=9 chain=verified",
-        "FUM OFFICE PASS \(sha)",
         "FUM EXIT 0"
     ]
+    if let форк {
+        guard форк != "fum-lab/fum", форк.wholeMatch(of: /[a-z0-9-]+\/[a-z0-9_.-]+/) != nil else { return false }
+        ожидания.insert("FUM FORK PASS \(форк) \(sha)", at: 0)
+    } else {
+        ожидания.insert("FUM OFFICE PASS \(sha)", at: ожидания.count - 1)
+    }
     var шаг = 0
     for строка in строки {
         // Оболочка и проверка снимка независимо печатают uname -sm.
@@ -149,10 +154,12 @@ enum Приём {
             if итог != "MATCH" { exit(3) }
             return
         }
-        if args.first == "--windows-report" {
-            guard args.count == 2, let текст = String(data: data, encoding: .utf8) else { exit(2) }
-            guard согласованОтчётWindows(текст, args[1]) else { print("HOLD"); exit(1) }
-            print("FUM WINDOWS REPORT CONSISTENT", args[1])
+        if args.first == "--windows-report" || args.first == "--windows-clone-report" {
+            let клон = args.first == "--windows-clone-report"
+            guard args.count == (клон ? 3 : 2), let текст = String(data: data, encoding: .utf8) else { exit(2) }
+            guard согласованОтчётWindows(текст, args[1], форк: клон ? args[2] : nil) else { print("HOLD"); exit(1) }
+            if клон { print("FUM WINDOWS CLONE REPORT CONSISTENT", args[1], args[2]) }
+            else { print("FUM WINDOWS REPORT CONSISTENT", args[1]) }
             return
         }
         let decoder = JSONDecoder()

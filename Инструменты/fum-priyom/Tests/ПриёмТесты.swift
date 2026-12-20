@@ -118,3 +118,38 @@ import Testing
     #expect(try проверить([команда.replacingOccurrences(of: чат, with: "12345678-1234-1234-1234-123456789abd")]) == "UNBOUND")
     #expect(try проверить([команда + " '--ожидаемый-cwd' '/other'"]) == "INVALID")
 }
+
+@Test func отчётКлонаWindows() {
+    let sha = String(repeating: "a", count: 40)
+    let ветка = "example/fum"
+    let строки = [
+        "MINGW64_NT-10.0-26100 x86_64",
+        "FUM FORK PASS \(ветка) \(sha)",
+        "FUM route=executor source=\(sha) platform=MINGW64_NT-10.0-26100",
+        "FUM EXECUTOR unchanged=verified",
+        "FUM CORE PASS source=\(sha) clones=2 generation=9 duplicate=rejected uuid=matched answer=matched replay=9 chain=verified",
+        "FUM EXIT 0"
+    ]
+    func принят(_ вход: [String], _ имя: String = "example/fum") -> Bool {
+        согласованОтчётWindows(вход.joined(separator: "\r\n"), sha, форк: имя)
+    }
+    #expect(принят(строки))
+    #expect(!согласованОтчётWindows(строки.joined(separator: "\n"), sha))
+    #expect(!принят(строки, "other/fum"))
+    for i in строки.indices.dropFirst() {
+        var копия = строки
+        копия.remove(at: i)
+        #expect(!принят(копия))
+        копия = строки
+        копия.insert(строки[i], at: i)
+        #expect(!принят(копия))
+    }
+    var смесь = строки
+    смесь.insert("FUM OFFICE PASS \(sha)", at: 5)
+    #expect(!принят(смесь))
+    for имя in ["fum-lab/fum", "x", "x/y/z", "x/y\n"] {
+        смесь = строки
+        смесь[1] = "FUM FORK PASS \(имя) \(sha)"
+        #expect(!принят(смесь, имя))
+    }
+}
