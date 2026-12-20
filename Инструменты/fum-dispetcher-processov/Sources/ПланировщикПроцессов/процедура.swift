@@ -67,6 +67,12 @@ package struct Процедура: Codable, Equatable {
     }
 
     static func git(_ аргументы: [String], корень: String, ввод: Data? = nil) throws -> String {
+        let данные = try байтыGit(аргументы, корень: корень, ввод: ввод)
+        guard let строка = String(data: данные, encoding: .utf8) else { throw Отказ.нужнаПроцедура }
+        return строка
+    }
+
+    static func байтыGit(_ аргументы: [String], корень: String, ввод: Data? = nil) throws -> Data {
         let процесс = Process()
         let вывод = Pipe()
         процесс.executableURL = URL(fileURLWithPath: "/usr/bin/git")
@@ -86,8 +92,8 @@ package struct Процедура: Codable, Equatable {
         }
         let данные = вывод.fileHandleForReading.readDataToEndOfFile()
         процесс.waitUntilExit()
-        guard процесс.terminationStatus == 0, let строка = String(data: данные, encoding: .utf8)
+        guard процесс.terminationStatus == 0
         else { throw Отказ.нужнаПроцедура }
-        return строка
+        return данные
     }
 }
