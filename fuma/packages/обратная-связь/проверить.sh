@@ -160,6 +160,17 @@ prepare_progress() {
         jq -cn --argjson a "$1" --argjson b "$2" '{"до":$a,"после":$b}' | step "$progress"
     }
 }
+snapshot_record() {
+    local payload checksum
+    if [[ $inherited == '[]' ]]; then
+        jq -cn --arg a "$1" --arg b "$2" '{"схема":"fuma.первая-правка.1","начало":$a,"шаг":$b}'
+        return
+    fi
+    payload=$(jq -cnS --arg a "$1" --arg b "$2" --argjson list "$inherited" \
+        '{"схема":"fuma.первая-правка.2","начало":$a,"шаг":$b,"адреса":$list}') || return 1
+    checksum=$(digest_stream <<< "$payload") || return 1
+    jq -c --arg hash "$checksum" '."суммаСнимка"=$hash' <<< "$payload"
+}
 publish_first() {
     local pending initial_sha improved_sha
     pending="$scratch/подготовка-улучшения"
@@ -168,8 +179,7 @@ publish_first() {
     cp "$2" "$pending/шаг.json"
     initial_sha=$(digest_file "$1")
     improved_sha=$(digest_file "$2")
-    jq -cn --arg a "$initial_sha" --arg b "$improved_sha" \
-        '{"схема":"fuma.первая-правка.1","начало":$a,"шаг":$b}' > "$pending/запись.json"
+    snapshot_record "$initial_sha" "$improved_sha" > "$pending/запись.json"
     mv "$pending" "$scratch/первое-улучшение"
 }
 start_repair() {
@@ -421,8 +431,13 @@ if [[ ${2:-} == --продолжить-правку ]]; then
         cp "$snapshot/шаг.json" "$scratch/шаг-снимка.json"
         pinned=$(digest_file "$scratch/шаг-снимка.json")
         source_sha=$(digest_file "$scratch/начало-снимка.json")
-        jq -es --arg a "$source_sha" --arg b "$pinned" \
-            '. == [{"схема":"fuma.первая-правка.1","начало":$a,"шаг":$b}]' "$snapshot/запись.json" >/dev/null || exit 2
+        cp "$snapshot/запись.json" "$scratch/запись-снимка.json"
+        inherited=$(jq -ces 'select(length==1) | .[0] |
+            (if has("адреса") then ."адреса" else [] end) |
+            select(type=="array" and length<=8192 and unique==. and
+            all(.[]; type=="number" and .>0 and floor==.))' "$scratch/запись-снимка.json") || exit 2
+        expected_record=$(snapshot_record "$source_sha" "$pinned")
+        jq -es --argjson expected "$expected_record" '.==[$expected]' "$scratch/запись-снимка.json" >/dev/null || exit 2
         resume_repair "$scratch/начало-снимка.json" "$scratch/шаг-снимка.json" "$pinned"
     elif [[ $# == 6 ]]; then
         resume_repair "$4" "$5" "$6"

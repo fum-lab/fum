@@ -220,3 +220,18 @@ rc=0
 answer=$(bash "$english" --next "$bad" 2>"$run/ложная.err") || rc=$?
 [[ $rc == 2 && -z $answer ]] || exit 1
 echo 'FUMA: проверки принятой программы сохранены для следующего цикла'
+improved=$(bash "$launch" --следующий "$accepted" "$here/продолжить-журнал.json")
+copy="$run/снимок с адресами"
+mkdir "$copy"
+cp -R "${improved%/*}/первое-улучшение" "$copy/"
+replayed=$(bash "$english" --resume "$copy")
+cmp "$improved" "$replayed"
+cmp "${improved%/*}/приёмка.json" "${replayed%/*}/приёмка.json"
+record="$copy/первое-улучшение/запись.json"
+jq -e '."адреса"==[89,997]' "$record" >/dev/null
+jq '."адреса"=[89]' "$record" > "$copy/изменено.json"
+mv "$copy/изменено.json" "$record"
+rc=0
+answer=$(bash "$launch" --продолжить "$copy" 2>"$run/подмена-снимка.err") || rc=$?
+[[ $rc == 2 && -z $answer ]] || exit 1
+echo 'FUMA: проверки принятой версии восстановлены из снимка'
