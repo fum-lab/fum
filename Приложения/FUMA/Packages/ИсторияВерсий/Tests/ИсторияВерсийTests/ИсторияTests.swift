@@ -3463,7 +3463,7 @@ func холодноеПродолжениеКаналаОтклоняетОтк�
     #expect(редактор.память.текст.текст == "a")
 }
 
-@Test func отказДоЗаписиНамеренияИСтоимостьКанала() throws {
+@Test(arguments: [16, 64, 256]) func отказДоЗаписиНамеренияИСтоимостьКанала(_ число: Int) throws {
     let набор = try ФикстураРедактора(исходный: .init(текст: .init(номер: 0, текст: "", начало: 0, конец: 0)))
     defer { try? FileManager.default.removeItem(at: набор.фикстура.каталог) }
     let папка = try создатьКаталогПроверкиИстории("стоимость-\(UUID())")
@@ -3475,43 +3475,55 @@ func холодноеПродолжениеКаналаОтклоняетОтк�
     try набор.клавиша(4, в: редактор)
     let версия = try #require(редактор.ссылкаНаВерсию)
     let журнал = try редактор.открытьВнимание(UUID())
-    let канал = try журнал.каналНаДиске(папка, создать: true, версии: версия, маска: 2, диапазон: 80..<96, граф: граф)
-    func ввод(_ отказ: Bool) throws {
-        _ = try редактор.принять(.init(номер: редактор.память.текст.номер + 1, клавиша: 5, фаза: .вниз, модификаторы: 0),
-            раскладка: набор.латиница, наблюдение: канал) { _ in
-            if отказ { throw ОтказИстории.неверныйВход }
+    do {
+        let канал = try журнал.каналНаДиске(папка, создать: true, версии: версия, маска: 2, диапазон: 80..<(80 + число), граф: граф)
+        func ввод(_ отказ: Bool) throws {
+            _ = try редактор.принять(.init(номер: редактор.память.текст.номер + 1, клавиша: 5, фаза: .вниз, модификаторы: 0),
+                раскладка: набор.латиница, наблюдение: канал) { _ in
+                if отказ { throw ОтказИстории.неверныйВход }
+            }
         }
-    }
-    func размер(_ имя: String) throws -> (Int64, Int64) {
-        var данные = stat()
-        guard lstat(папка.appendingPathComponent(имя).path, &данные) == 0 else { throw CocoaError(.fileReadUnknown) }
-        return (данные.st_size, данные.st_blocks * 512)
-    }
-    let начало = try размер("сегмент.fumobs")
-    let до = try канал.сверка(редактор)
-    #expect(throws: ОтказИстории.неверныйВход) { try ввод(true) }
-    #expect(try канал.сверка(редактор) == до)
-    #expect(!FileManager.default.fileExists(atPath: папка.appendingPathComponent("намерение-80.json").path))
-    var байты: Int64 = 0, место: Int64 = 0
-    for адрес in 80..<96 {
+        func размер(_ имя: String) throws -> (Int64, Int64) {
+            var данные = stat()
+            guard lstat(папка.appendingPathComponent(имя).path, &данные) == 0 else { throw CocoaError(.fileReadUnknown) }
+            return (данные.st_size, данные.st_blocks * 512)
+        }
+        let начало = try размер("сегмент.fumobs")
+        let до = try канал.сверка(редактор)
+        #expect(throws: ОтказИстории.неверныйВход) { try ввод(true) }
+        #expect(try канал.сверка(редактор) == до)
+        #expect(!FileManager.default.fileExists(atPath: папка.appendingPathComponent("намерение-80.json").path))
+        var байты: Int64 = 0, место: Int64 = 0
+        for адрес in 80..<(80 + число) {
+            try ввод(false)
+            #expect(канал.записи.last?.адрес == адрес)
+            let содержимое = try каноническиеДанные(канал.прочитатьНамерение(адрес: адрес))
+            let путь = папка.appendingPathComponent("намерение-\(адрес).json")
+            #expect(!FileManager.default.fileExists(atPath: путь.path))
+            try содержимое.write(to: путь, options: .withoutOverwriting)
+            let файл = try размер("намерение-\(адрес).json")
+            байты += файл.0
+            место += файл.1
+            _ = try редактор.перейти(.отменить)
+        }
+        let вместе = try размер("намерения/сегмент.fumobs")
+        print("Канал \(число): общий сегмент \(вместе.0) / \(вместе.1)")
+        #expect(вместе.0 >= байты)
+        let итог = try размер("сегмент.fumobs")
+        print("Канал \(число): намерения \(байты) / \(место), прирост сегмента \(итог.0 - начало.0) / \(итог.1 - начало.1)")
         try ввод(false)
-        #expect(канал.записи.last?.адрес == адрес)
-        let содержимое = try каноническиеДанные(канал.прочитатьНамерение(адрес: адрес))
-        let путь = папка.appendingPathComponent("намерение-\(адрес).json")
-        #expect(!FileManager.default.fileExists(atPath: путь.path))
-        try содержимое.write(to: путь, options: .withoutOverwriting)
-        let файл = try размер("намерение-\(адрес).json")
-        байты += файл.0
-        место += файл.1
-        _ = try редактор.перейти(.отменить)
+        #expect(канал.состояние == .исчерпан)
+        #expect(try размер("сегмент.fumobs").0 == итог.0)
+        #expect(!FileManager.default.fileExists(atPath: папка.appendingPathComponent("намерение-\(80 + число).json").path))
+        #expect(вместе.0 + итог.0 - начало.0 <= Int64(число * 2304))
     }
-    let вместе = try размер("намерения/сегмент.fumobs")
-    print("Канал 16: общий сегмент \(вместе.0) / \(вместе.1)")
-    #expect(вместе.0 >= байты)
-    let итог = try размер("сегмент.fumobs")
-    print("Канал 16: намерения \(байты) / \(место), прирост сегмента \(итог.0 - начало.0) / \(итог.1 - начало.1)")
-    try ввод(false)
-    #expect(канал.состояние == .исчерпан)
-    #expect(try размер("сегмент.fumobs").0 == итог.0)
-    #expect(!FileManager.default.fileExists(atPath: папка.appendingPathComponent("намерение-96.json").path))
+    var времена = [UInt64]()
+    for _ in 0..<3 {
+        let старт = DispatchTime.now().uptimeNanoseconds
+        let повтор = try журнал.каналНаДиске(папка, создать: false, версии: версия, маска: 2,
+            диапазон: 80..<(80 + число), граф: граф)
+        времена.append(DispatchTime.now().uptimeNanoseconds - старт)
+        #expect(повтор.записи.count == число)
+    }
+    print("Масштаб \(число): медиана открытия \(времена.sorted()[1]) нс")
 }
