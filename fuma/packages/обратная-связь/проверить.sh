@@ -2,6 +2,7 @@
 set -euo pipefail
 probe=$1
 here=$(cd "$(dirname "$0")" && pwd -P)
+source "$here/состояние-цикла.sh"
 order="$here/../источники-состояния/порядок-двух-вкладов/переход.json"
 navigation="$here/../источники-состояния/навигация.json"
 scratch=${3:-}
@@ -315,7 +316,7 @@ publish_checked() {
 }
 next_version() {
     local prior="$1/итог.json" record="$1/приёмка.json" proof
-    [[ -f $prior && ! -L $prior && -f $record && ! -L $record && ! -e $1/отказ.json ]] || return 2
+    journal_cycle_ready "$1" accepted || return 2
     cp "$prior" "$scratch/принято.json"
     cp "$record" "$scratch/проверки.json"
     inherited=$(jq -ces 'select(length==1) | .[0]."адреса" |

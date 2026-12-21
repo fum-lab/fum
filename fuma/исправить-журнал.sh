@@ -3,6 +3,7 @@ set -euo pipefail
 
 root=$(cd "$(dirname "$0")/.." && pwd -P)
 feedback="$root/fuma/packages/обратная-связь"
+source "$feedback/состояние-цикла.sh"
 package="$root/Прототипы/память-структурирующих-операторов"
 language=ru
 if [[ ${1:-} == --english ]]; then
@@ -68,12 +69,15 @@ case ${1:-} in
         shift ;;
     --следующий|--next)
         [[ ( $# == 2 || $# == 3 ) && -d $2 && ( $# == 2 || -f $3 ) ]] || { usage >&2; exit 2; }
+        journal_cycle_ready "$2" accepted || {
+            message "Нужны итог и приёмка без файлов отказа" "Expected an accepted program and receipt with no rejection files"
+            exit 2
+        }
         mode=--следующий
         shift ;;
     --продолжить-цикл|--resume-cycle)
         [[ $# == 3 && -d $2 && $3 =~ ^[1-9][0-9]?$ ]] || { usage >&2; exit 2; }
-        if [[ -e $2/итог.json || -L $2/итог.json || ! -f $2/отклонено.json || ! -f $2/отказ.json ||
-              -L $2/отклонено.json || -L $2/отказ.json || ! -s $2/отклонено.json || ! -s $2/отказ.json ]]; then
+        if ! journal_cycle_ready "$2" rejected; then
             message "Нужен каталог отказа с программой и отчётом без итога" "Expected a rejected program and report with no final result"
             exit 2
         fi
@@ -122,7 +126,7 @@ while true; do
     else
         code=$?
     fi
-    if [[ $code == 2 && $attempt -lt $limit && -s $run/отклонено.json && -s $run/отказ.json && ! -e $run/итог.json ]]; then
+    if [[ $code == 2 && $attempt -lt $limit ]] && journal_cycle_ready "$run" rejected; then
         inputs=("$run/отклонено.json" "$run/отказ.json")
         mode=--исправить-отказ
         attempt=$((attempt+1))
@@ -139,7 +143,7 @@ while true; do
     fi
     exit "$code"
 done
-[[ -f $run/итог.json ]]
+journal_cycle_ready "$run" accepted || exit 1
 if [[ $example == 1 ]]; then
     read -r state address original repaired expected < <(
         jq -r '[."вход"."состояние",."вход"."адрес",."до",."после",."ожидание"] | @tsv' "$run/пример.json")

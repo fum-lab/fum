@@ -7,6 +7,7 @@ check_build_files() {
     remaining=$(find "$1" -type f \( -name граф -o -name перевод \) -print)
     [[ -z $remaining ]] || { echo "Остались исполняемые файлы в $1" >&2; return 1; }
 }
+bash "$here/проверить-состояние-цикла.sh"
 result=$(bash "$launch")
 [[ $result == /*/итог.json && -f $result ]] || exit 1
 run=${result%/*}
