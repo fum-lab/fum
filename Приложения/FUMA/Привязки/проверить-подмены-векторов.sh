@@ -38,3 +38,5 @@ probe 'Swift.SIMD3<Int8>.&>>(Int8,SIMD3<Int8>)' 1 -7 7 2
 probe 'Swift.SIMD3<Int8>.init(Int8,Int8,Int8)' 2 -128 1 8
 probe 'Swift.SIMD3<Int8>.&+(Int8,SIMD3<Int8>)' 1 127 126 2
 probe 'Swift.SIMD3<Int8>.&*(Int8,SIMD3<Int8>)' 1 127 126 2
+probe 'Swift.SIMD3<Int8>.init(x:Int8,y:Int8,z:Int8)' 2 2 1 2
+probe 'Swift.SIMD3<Int8>.init(SIMD2<Int8>,Int8)' 2 3 4 2

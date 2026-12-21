@@ -43,6 +43,11 @@ import Testing
     let вектор = "SIMD3<Int8>"
     let маска = "SIMDMask<\(вектор).MaskStorage>"
     var каталог = строки
+    каталог.append("Swift.SIMD2<Int8>.init(Int8,Int8)\tSIMD2<Int8>")
+    for вызов in ["init()", "zero()", "one()", "init(repeating:Int8)",
+                  "init(x:Int8,y:Int8,z:Int8)", "init(SIMD2<Int8>,Int8)"] {
+        каталог.append("Swift.\(вектор).\(вызов)\t\(вектор)")
+    }
     for знак in ["==", "!=", "<", "<=", ">", ">="] {
         for пара in ["Int8,\(вектор)", "\(вектор),Int8", "\(вектор),\(вектор)"] {
             каталог.append("Swift.\(вектор)..\(знак)(\(пара))\t\(маска)")
@@ -106,6 +111,12 @@ import Testing
     #expect(try результат("&*(\(вектор),Int8)") == ["-64","63","-66"])
     #expect(try результат("&+(\(вектор),\(вектор))") == ["-128","-127","-126"])
     #expect(try результат("&*(\(вектор),\(вектор))") == ["127","-2","125"])
+    #expect(try результат("init()") == ["0","0","0"])
+    #expect(try результат("zero()") == ["0","0","0"])
+    #expect(try результат("one()") == ["1","1","1"])
+    #expect(try результат("init(repeating:Int8)") == ["7","7","7"])
+    #expect(try результат("init(x:Int8,y:Int8,z:Int8)") == ["1","2","3"])
+    #expect(try результат("init(SIMD2<Int8>,Int8)") == ["1","2","3"])
     #expect(запросы.suffix(5).allSatisfy { $0.операция == "освободить-значение" })
     #expect(Set(запросы.compactMap { $0.аргументы["сохранить"] }) == Set(запросы.compactMap { $0.аргументы["имя"] }))
     #expect(Array(ответы.suffix(2)) == ["true", "true"])
