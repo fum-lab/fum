@@ -245,6 +245,12 @@ struct FUMStructuringOperatorMemoryProbe {
         try вывестиОтчёт(ГрафJSON.именаОпераций)
         return
       }
+      if arguments.first == "исполнить-блоки" {
+        guard arguments.count == 4, let начало = Int(arguments[2]), let конец = Int(arguments[3]),
+              начало != конец else { throw CocoaError(.fileReadInvalidFileName) }
+        try исполнитьБлоки(arguments[1], начало: начало, конец: конец)
+        return
+      }
       if arguments.first == "исполнить" {
         try исполнить(Array(arguments.dropFirst()))
         return
@@ -342,6 +348,7 @@ struct FUMStructuringOperatorMemoryProbe {
             FUMStructuringOperatorMemoryProbe экспорт-редакции-ttf <графы> <sha256:архив> <sha256:графы> <новый.ttf> <sha256:редакция> < архив.json
             FUMStructuringOperatorMemoryProbe происхождение-sfnt < шрифт.ttf
             FUMStructuringOperatorMemoryProbe происхождение-глифа-sfnt <скаляр> [--профиль] < шрифт.ttf
+            FUMStructuringOperatorMemoryProbe исполнить-блоки <определение> <начало> <конец>
             FUMStructuringOperatorMemoryProbe исполнить --определение <JSON> --вход байты|текст|скаляры [--профиль]
             FUMStructuringOperatorMemoryProbe повторить-параллельно <файл-записи>
             FUMStructuringOperatorMemoryProbe сравнить-графы <файл-записи> <граф-кандидат.json>
@@ -371,6 +378,41 @@ struct FUMStructuringOperatorMemoryProbe {
       FileHandle.standardError.write(Data("error: \(error)\n".utf8))
       exit(EXIT_FAILURE)
     }
+  }
+
+  // Переходы задаёт граф. Адаптер переносит состояние между записями JSONL.
+  private struct ПереходБлока: Decodable {
+    let состояние: Int
+    init(from decoder: Decoder) throws {
+      var поля = try decoder.unkeyedContainer()
+      состояние = try поля.decode(Int.self)
+      guard (try поля.decode([String].self)).count <= 1, поля.isAtEnd else {
+        throw CocoaError(.fileReadCorruptFile)
+      }
+    }
+  }
+
+  private static func исполнитьБлоки(_ путь: String, начало: Int, конец: Int) throws {
+    let граф = try ОпределениеОператора.разобрать(КонечныйВвод.определение(путь))
+    let поток = try КонечныйВвод.прочитать(.standardInput, предел: 1_048_576)
+    guard поток.isEmpty || поток.last == 10 else { throw CocoaError(.fileReadCorruptFile) }
+    var состояние = начало
+    var ответ = "[\(начало),[]]"
+    let разбор = JSONDecoder()
+    for блок in поток.split(separator: UInt8(10), omittingEmptySubsequences: false).dropLast() {
+      guard блок.count <= 262_144, let строка = String(data: блок, encoding: .utf8),
+            case let пары = try разбор.decode([[String]].self, from: блок),
+            пары.count <= 65, пары.allSatisfy({ $0.count == 2 }) else {
+        throw CocoaError(.fileReadCorruptFile)
+      }
+      if состояние == конец { continue }
+      let вход = ЗначениеОператора.текст("[\(состояние),\(строка)]")
+      let шаг = try AutomationExecutor.выполнить(граф, вход: вход)
+      guard case .текст(let текст) = шаг.результат else { throw CocoaError(.fileReadCorruptFile) }
+      состояние = try разбор.decode(ПереходБлока.self, from: Data(текст.utf8)).состояние
+      ответ = текст
+    }
+    try FileHandle.standardOutput.write(contentsOf: Data((ответ + "\n").utf8))
   }
 
   private static func исполнить(_ аргументы: [String]) throws {

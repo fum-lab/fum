@@ -91,3 +91,14 @@ check_title "$(jq -cn '["<meta>"*63+"<title>first</title><title>later</title>"]'
 check_title "$(jq -cn '["<meta>"*63+"<title>bad<title>later</title>"]')" '[]'
 check_title "$(jq -cn '["<meta>"*128]')" '[]'
 echo 'Граница обзора HTML 8/8'
+
+blocks() {
+    "$probe" исполнить-блоки "$(dirname "$0")/заголовок.fuma" 0 4
+}
+[[ $(printf '%s\n' '[["script",""]]' '[["/script",""],["title","ok"],["/title",""]]' | blocks) == '[4,["ok"]]' ]] || exit 1
+for bad in '[]' $'\n' $'[["a"]]\n' $'[["title","ok"],["/title",""]]\ninvalid\n'; do
+    code=0
+    output=$(printf '%s' "$bad" | blocks 2>/dev/null) || code=$?
+    [[ $code != 0 && -z $output ]] || exit 1
+done
+echo 'Исполнение блоков 5/5'
