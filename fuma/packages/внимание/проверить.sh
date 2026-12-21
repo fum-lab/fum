@@ -68,6 +68,7 @@ compile_stage() {
     if [[ $1 != диапазон && $1 != согласовать ]]; then deps+=("$here/диапазон.fuma" "$here/ссылка.fuma"); fi
     if [[ $1 == пересмотреть-прогноз || $1 == продолжить-прогноз ]]; then deps=("$here/прогноз-встречи.fuma"); fi
     if [[ $1 == восстановить-прогноз ]]; then deps=("$here/прогноз-встречи.fuma" "$here/продолжить-прогноз.fuma"); fi
+    if [[ $1 == сверить-историю-прогноза ]]; then deps=("$here/прогноз-встречи.fuma" "$here/продолжить-прогноз.fuma" "$here/восстановить-прогноз.fuma"); fi
     if [[ $1 == сверить-резерв ]]; then deps=("$here/выделить.fuma"); fi
     if [[ $1 == выбрать-пробу || $1 == итог-пробы || $1 == выбор-после-пробы || $1 == канал-после-пробы ]]; then
         deps=("$here/предел-обзора.fuma" "$here/допустить-пробу.fuma" "$here/сверить-прогнозы.fuma")
@@ -1297,4 +1298,32 @@ echo "FUMA: $cases проверок с прерыванием до подтве�
     check '[[],[],0]' '[]'
     check '[]' '[]'
     echo "FUMA: $cases проверок восстановления прогноза"
+)
+
+# Прогноз из адресной записи
+(
+    compile_stage сверить-историю-прогноза
+    cases=0
+    transition='[[0,0,0,0],1]'
+    anchor="[7,42,$transition]"
+    state='[0,0,1,1]'
+    printf '[%s,%s]\n' "$anchor" "$state" > "$out/снимок.json"
+    snapshot=$(cat "$out/снимок.json")
+    check "[$anchor,$snapshot,0]" '[0,1,0,1]'
+    check "[$anchor,$snapshot,1]" '[0,1,1,1]'
+    for foreign in "[8,42,$transition]" "[7,41,$transition]" "[7,43,$transition]"; do
+        check "[$foreign,[$foreign,$state],0]" "[0,1,0,1]"
+        check "[$anchor,[$foreign,$state],0]" "[]"
+    done
+    alternate="[7,42,[[0,0,0,0],0]]"
+    pair="[$alternate,[0,0,0,0]]"
+    check "[$alternate,$pair,0]" "[0,0,0,0]"
+    check "[$anchor,$pair,0]" "[]"
+    check "[$anchor,[$anchor,[0,0,1,0]],0]" '[]'
+    for invalid in "[-1,42,$transition]" "[7,-1,$transition]" '[7,42]' '[]'; do
+        check "[$invalid,[$invalid,$state],0]" '[]'
+    done
+    check "[$anchor,$snapshot,2]" '[]'
+    check '[]' '[]'
+    echo "FUMA: $cases проверок истории прогноза"
 )
