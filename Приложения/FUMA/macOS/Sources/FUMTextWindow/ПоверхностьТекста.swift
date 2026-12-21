@@ -78,6 +78,7 @@ final class ПоверхностьТекста: NSObject, NSApplicationDelegate,
                     ?? полотно.bottomAnchor.constraint(equalTo: корень.bottomAnchor),
             ])
         }
+        if сеанс.обычноеОкно { подключитьКлавиши(к: полотно, сеанс: сеанс) }
         поверхностьСодержимого = окно.contentView
         сообщениеДоступа.alignment = .center
         полотно.setAccessibilityElement(true)

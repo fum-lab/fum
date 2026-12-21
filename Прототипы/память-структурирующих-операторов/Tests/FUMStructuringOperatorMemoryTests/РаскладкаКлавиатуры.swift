@@ -30,3 +30,23 @@ import Testing
 }
 
 private enum FUMATestError: Error { case неСтрока }
+
+@Test func экранныеПодписиБерутсяИзНазначенияFUMA() throws {
+    var корень = URL(fileURLWithPath: #filePath)
+    for _ in 0..<5 { корень.deleteLastPathComponent() }
+    let папка = корень.appendingPathComponent("fuma/packages/раскладка-клавиатуры")
+    func данные(_ имя: String) throws -> Data { try Data(contentsOf: папка.appendingPathComponent(имя + ".json")) }
+    let граф = try ОпределениеОператора.разобрать(данные("определение"))
+    let ввод = ВводТекстаFUMA(назначение: граф, переход: граф)
+    for (имя, буква, заглавная) in [("латиница", "q", "Q"), ("кириллица", "й", "Й"), ("дворак", "'", "\"")] {
+        let таблица = try ТаблицаКлавишFUMA(данные(имя)).добавитьОпцию(данные("опция-keyboard"))
+        func подпись(_ код: Int, _ маска: Int) throws -> String? {
+            try ввод.подписьКлавиши(.init(номер: 1, клавиша: код, фаза: .вниз, модификаторы: маска),
+                                    раскладка: таблица, правило: nil)
+        }
+        #expect(try подпись(20, 0) == буква)
+        #expect(try подпись(20, 1) == заглавная)
+        #expect(try подпись(20, 4) == "*")
+        #expect(try подпись(42, 0) == nil)
+    }
+}
