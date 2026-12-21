@@ -167,3 +167,57 @@ import Testing
     #expect(Set(запросы.compactMap { $0.аргументы["сохранить"] }) == Set(запросы.compactMap { $0.аргументы["имя"] }))
     #expect(Array(ответы.suffix(2)) == ["true", "true"])
 }
+
+@Test func дробныйВекторSIMD() throws {
+    let v = "SIMD2<Float16>", f = "Float16", m = "SIMDMask<\(v).MaskStorage>"
+    var строки = ["Swift.FloatingPointRoundingRule.toNearestOrEven()\tFloatingPointRoundingRule"]
+    func ключ(_ имя: String, _ типы: String, _ тип: String) {
+        let окончание = тип == "Void" ? " mutating" : ""
+        строки.append("Swift.\(v).\(имя)(\(типы))\(окончание)\t\(тип)")
+    }
+    for имя in ["init", "zero", "one"] { ключ(имя, "", v) }
+    ключ("init", "repeating:Float16", v)
+    ключ("init", "x:Float16,y:Float16", v)
+    ключ("init", "\(f),\(f)", v)
+    ключ("scalarCount", v, "Int")
+    ключ("subscript", "\(v),Int", f)
+    for имя in ["x","y","sum","min","max"] { ключ(имя, v, f) }
+    for имя in ["==","!="] { ключ(имя, "\(v),\(v)", "Bool") }
+    for пара in ["\(f),\(v)", "\(v),\(f)", "\(v),\(v)"] {
+        for имя in ["+","-","*","/"] {
+            ключ(имя, пара, v)
+            if пара.hasPrefix(v) { ключ(имя + "=", пара, "Void") }
+        }
+        for имя in [".==",".!=",".<",".<=",".>",".>="] { ключ(имя, пара, m) }
+        ключ("addingProduct", "\(v),\(пара)", v)
+        ключ("addProduct", "\(v),\(пара)", "Void")
+    }
+    for тип in [v, f] {
+        ключ("replacing", "\(v),\(тип),\(m)", v)
+        ключ("replace", "\(v),\(тип),\(m)", "Void")
+    }
+    ключ("clamp", "\(v),\(v),\(v)", "Void")
+    ключ("clamped", "\(v),\(v),\(v)", v)
+    ключ("-", v, v)
+    ключ("squareRoot", v, v)
+    ключ("formSquareRoot", v, "Void")
+    ключ("rounded", "\(v),FloatingPointRoundingRule", v)
+    ключ("round", "\(v),FloatingPointRoundingRule", "Void")
+    let вход = try ПроверкаХранилищ.поток("входы", строки, типы: [f], размеры: [2], векторы: true)
+    let запросы = try вход.split(separator: 10).map {
+        try JSONDecoder().decode(ПроверкаЦелых.Запрос.self, from: $0)
+    }
+    func сверить(_ вызов: String, _ x: String, _ y: String) throws {
+        let i = try #require(запросы.firstIndex { $0.операция == "Swift.\(v).\(вызов)" })
+        #expect(запросы[i + 1].аргументы["1"] == x)
+        #expect(запросы[i + 1].аргументы["2"] == y)
+        if вызов.hasSuffix(" mutating") {
+            #expect(запросы[i].аргументы["1"] == запросы[i + 2].аргументы["1"])
+        }
+    }
+    try сверить("*(\(v),\(f))", "-0.5", "-1.0")
+    try сверить("-=(\(v),\(f)) mutating", "1.5", "2.5")
+    try сверить("addProduct(\(v),\(f),\(v)) mutating", "0.0", "1.5")
+    try сверить("squareRoot(\(v))", "0.5", "1.5")
+    try сверить("round(\(v),FloatingPointRoundingRule) mutating", "-2.0", "2.0")
+}

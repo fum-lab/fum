@@ -77,3 +77,15 @@ for op in '&' '|' '^' '&<<' '&>>' '&+' '&*' '&-'; do
     esac
     probe "Swift.SIMD3<Int8>.$op=(SIMD3<Int8>,Int8) mutating" 2 "$before" "$((before-1))" 2
 done
+probe 'Swift.SIMD2<Float16>.*(Float16,SIMD2<Float16>)' 1 -0.5 0.5 2
+probe 'Swift.SIMD2<Float16>.-=(SIMD2<Float16>,Float16) mutating' 2 -0.5 0.5 2
+probe 'Swift.SIMD2<Float16>.addProduct(SIMD2<Float16>,Float16,SIMD2<Float16>) mutating' 2 -0.5 0.5 2
+probe 'Swift.SIMD2<Float16>.addingProduct(SIMD2<Float16>,SIMD2<Float16>,Float16)' 3 -0.5 0.5 2
+for key in 'Swift.SIMD2<Float16>.squareRoot(SIMD2<Float16>)' 'Swift.SIMD2<Float16>.rounded(SIMD2<Float16>,FloatingPointRoundingRule)'; do
+    refs=$(jq -ser --arg key "$key" '
+        (map(select(."операция"=="Swift.SIMD2<Float16>.init(Float16,Float16)")) | first | ."аргументы"."сохранить") as $initial |
+        map(select(."операция"==$key)) | if length==1 then [.[0]."аргументы"["1"],"@"+$initial] | @tsv
+        else error("Неоднозначный вызов") end' "$input")
+    read -r before after <<< "$refs"
+    probe "$key" 1 "$before" "$after" 2
+done
