@@ -7,10 +7,10 @@ import ИсторияВерсий
 func продолжениеКанала(_ каталог: URL, _ аргументы: [String]) throws {
     let папка = URL(fileURLWithPath: аргументы[3])
     let пакеты = URL(fileURLWithPath: аргументы[4])
-    guard let субъект = UUID(uuidString: аргументы[5]), let ссылка = Data(base64Encoded: аргументы[6]),
-          let чек = Data(base64Encoded: аргументы[7]) else { throw CocoaError(.fileReadCorruptFile) }
+    guard let субъект = UUID(uuidString: аргументы[5]), let ссылка = Data(base64Encoded: аргументы[6]) else {
+        throw CocoaError(.fileReadCorruptFile)
+    }
     let версия = try JSONDecoder().decode(СсылкаНаВерсиюFUMA.self, from: ссылка)
-    let пара = try JSONDecoder().decode(ИсторияВниманияFUMA.КаналВвода.Пара.self, from: чек)
     func данные(_ имя: String) throws -> Data { try Data(contentsOf: пакеты.appendingPathComponent(имя)) }
     func программа(_ имя: String) throws -> ОпределениеОператора { try .разобрать(данные(имя)) }
     let ввод = try ВводРедактораFUMA(
@@ -23,6 +23,26 @@ func продолжениеКанала(_ каталог: URL, _ аргумен�
     let история = try ХранилищеВерсийFUMA(программа: программа("история-версий/переход.json"),
         основание: СнимокТекстовогоРедактораFUMA(исходный), профиль: "текстовый-буфер.1", каталог: каталог)
     let редактор = РедакторСИсториейFUMA(ввод: ввод, история: история)
+    if аргументы[2] == "--резерв-канала" {
+        let после = аргументы[7] == "после-резерва"
+        let обрыв = аргументы[7] == "обрыв-резерва"
+        let операции = ФайловыеОперации(запись: { fd, буфер in
+            if обрыв {
+                guard let байты = буфер.baseAddress, Darwin.write(fd, байты, 1) == 1 else { exit(73) }
+                Darwin.raise(SIGKILL)
+                exit(70)
+            }
+            if !после { Darwin.raise(SIGKILL); exit(70) }
+            return try ФайловыеОперации.системные.запись(fd, буфер)
+        }, синхронизация: ФайловыеОперации.системные.синхронизация)
+        let журнал = try редактор.открытьВнимание(субъект, операции: операции)
+        _ = try журнал.каналНаДиске(папка, создать: true, версии: версия, маска: 2,
+            диапазон: 80..<82, граф: данные("внимание/отобрать.fuma"))
+        if после { Darwin.raise(SIGKILL) }
+        exit(70)
+    }
+    guard let чек = Data(base64Encoded: аргументы[7]) else { throw CocoaError(.fileReadCorruptFile) }
+    let пара = try JSONDecoder().decode(ИсторияВниманияFUMA.КаналВвода.Пара.self, from: чек)
     let журнал = try редактор.открытьВнимание(субъект)
     let другая = папка.appendingPathComponent("конфликт-\(UUID())")
     try FileManager.default.createDirectory(at: другая, withIntermediateDirectories: false)

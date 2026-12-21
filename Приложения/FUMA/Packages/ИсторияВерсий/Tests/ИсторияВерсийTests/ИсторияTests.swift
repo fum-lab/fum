@@ -3689,3 +3689,65 @@ func холодноеПродолжениеКаналаОтклоняетОтк�
     #expect(try редактор.просмотреть(адрес, внимание: журнал) == "a")
     #expect(журнал.обращения == [адрес, адрес, адрес])
 }
+
+@Test(arguments: ["обрыв-резерва", "до-резерва", "другой-первым", "после-резерва"])
+func остановкаПриРезервировании(_ фаза: String) throws {
+    let набор = try ФикстураРедактора(исходный: .init(текст: .init(номер: 0, текст: "", начало: 0, конец: 0)))
+    let документ = набор.фикстура.каталог
+    defer { try? FileManager.default.removeItem(at: документ) }
+    let папка = try создатьКаталогПроверкиИстории("резерв-\(UUID())")
+    defer { try? FileManager.default.removeItem(at: папка) }
+    let другая = try создатьКаталогПроверкиИстории("другая-\(UUID())")
+    defer { try? FileManager.default.removeItem(at: другая) }
+    var корень = URL(fileURLWithPath: #filePath)
+    for _ in 0..<7 { корень.deleteLastPathComponent() }
+    let пакеты = корень.appendingPathComponent("fuma/packages")
+    let граф = try Data(contentsOf: пакеты.appendingPathComponent("внимание/отобрать.fuma"))
+    let субъект = UUID()
+    let версия: СсылкаНаВерсиюFUMA
+    do {
+        let редактор = try набор.открыть()
+        try набор.клавиша(4, в: редактор)
+        версия = try #require(редактор.ссылкаНаВерсию)
+        _ = try редактор.открытьВнимание(субъект)
+    }
+    let процесс = Process()
+    процесс.executableURL = программаПроверкиПовтораУзла()
+    процесс.arguments = [документ.path, "--резерв-канала", папка.path, пакеты.path, субъект.uuidString,
+        try JSONEncoder().encode(версия).base64EncodedString(), фаза]
+    try процесс.run()
+    процесс.waitUntilExit()
+    try #require(процесс.terminationReason == .uncaughtSignal && процесс.terminationStatus == SIGKILL)
+    let файл = папка.appendingPathComponent("сегмент.fumobs")
+    let до = try Data(contentsOf: файл)
+    if фаза == "обрыв-резерва" {
+        let редактор = try набор.открыть()
+        for _ in 0..<2 {
+            #expect(throws: ОтказИстории.несовместимыйСегмент) { try редактор.открытьВнимание(субъект) }
+        }
+        #expect(try Data(contentsOf: файл) == до)
+        return
+    }
+    let смена = фаза == "другой-первым"
+    for шаг in 0...1 {
+        let редактор = try набор.открыть()
+        let журнал = try редактор.открытьВнимание(субъект)
+        func открыть(_ иной: Bool) throws -> ИсторияВниманияFUMA.КаналВвода {
+            try журнал.каналНаДиске(иной ? другая : папка, создать: иной && шаг == 0,
+                версии: версия, маска: 2, диапазон: 80..<82, граф: граф)
+        }
+        if фаза == "после-резерва" || шаг == 1 {
+            #expect(throws: ОтказИстории.неверныйВход) { try открыть(!смена) }
+        }
+        let канал = try открыть(смена)
+        #expect(throws: ОтказИстории.неверныйВход) { try открыть(!смена) }
+        #expect(канал.записи.count == шаг)
+        if шаг == 0 {
+            _ = try редактор.принять(.init(номер: 2, клавиша: 5, фаза: .вниз, модификаторы: 0),
+                раскладка: набор.латиница, наблюдение: канал)
+        }
+        #expect(канал.записи.map(\.адрес) == [80])
+    }
+    if смена { #expect(try Data(contentsOf: файл) == до) }
+    else { #expect(try FileManager.default.contentsOfDirectory(atPath: другая.path).isEmpty) }
+}
