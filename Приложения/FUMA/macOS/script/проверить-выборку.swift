@@ -239,7 +239,7 @@ struct СеансПроверки {
 }
 
 func сОкном<Итог>(_ программа: URL, корень: URL, каталог: URL, аргументыОкна: [String] = [],
-                  пределСекунд: Int = 20, потоковыйUnicode: Bool = false,
+                  пределСекунд: Int = 20, потоковыйUnicode: Bool = false, бюджетОтветов: Int? = nil,
                   _ проверить: (inout СеансПроверки) throws -> Итог) throws -> Итог {
     let окно = Process()
     let вход = Pipe()
@@ -251,6 +251,7 @@ func сОкном<Итог>(_ программа: URL, корень: URL, кат
         окно.arguments?.append("--без-активации")
     }
     var среда = ["PATH": "/usr/bin:/bin", "LC_ALL": "C"]
+    среда["FUMA_POINTER_RESPONSE_LIMIT"] = бюджетОтветов.map(String.init)
     среда["FUMA_MEASURE_USER_ACTIVITY"] = ProcessInfo.processInfo.environment["FUMA_MEASURE_USER_ACTIVITY"]
     окно.environment = среда
     окно.standardInput = вход
@@ -2484,7 +2485,7 @@ func выполнить() throws {
             var доЗакрытия: String?
             var адресОтвета: Int?
             try файлы.createDirectory(at: архив, withIntermediateDirectories: false)
-            try сОкном(программа, корень: корень, каталог: архив) { сеанс in
+            try сОкном(программа, корень: корень, каталог: архив, бюджетОтветов: 4) { сеанс in
                 try сеанс.ждатьПоверхность(подключена: true)
                 let ввод = try сеанс.инструмент("editor_test_key", ["count": 4])
                 guard var кадр = ввод["frame"] as? Int else { throw ОтказПроверки.результат("кадр ввода") }
