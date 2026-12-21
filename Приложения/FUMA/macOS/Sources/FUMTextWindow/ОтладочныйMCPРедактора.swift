@@ -228,9 +228,9 @@ struct ОтладочныйMCPРедактора {
         let адрес = объект(["start": целое, "end": целое, "version": версия], обязательные: ["start", "end", "version"])
         let ревизия = объект(["сеанс": ["type": "string", "format": "uuid"], "номер": целое],
             обязательные: ["сеанс", "номер"])
-        let раскладки = СеансОкнаТекста.Раскладка.allCases.map(\.rawValue)
+        let раскладки = [СеансОкнаТекста.Раскладка.дворак.rawValue]
         var схемы: [Объект] = [
-            ["name": "editor_layout", "description": "Получить или изменить раскладку работающего редактора FUMA",
+            ["name": "editor_layout", "description": "Проверить раскладку работающего редактора FUMA",
              "inputSchema": объект(["layout": ["type": "string", "enum": раскладки]])],
             ["name": "editor_viewport", "description": "Прочитать диапазоны строк подготовленного и предъявленного кадров",
              "inputSchema": объект([:])],
@@ -353,9 +353,8 @@ struct ОтладочныйMCPРедактора {
             }
             let прежняя = сеанс.раскладка
             if let выбор = аргументы["layout"] {
-                guard let имя = выбор as? String, let раскладка = СеансОкнаТекста.Раскладка(rawValue: имя)
-                else { return отказИнструмента(id, "Нужна раскладка dvorak, qwerty или cyrillic") }
-                сеанс.раскладка = раскладка
+                guard let имя = выбор as? String, имя == СеансОкнаТекста.Раскладка.дворак.rawValue
+                else { return отказИнструмента(id, "Доступна только раскладка dvorak") }
             }
             return результатИнструмента(id, "Раскладка редактора: \(сеанс.раскладка.rawValue)",
                 ["layout": сеанс.раскладка.rawValue, "previous": прежняя.rawValue])

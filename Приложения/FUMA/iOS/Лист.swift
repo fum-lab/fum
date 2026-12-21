@@ -10,16 +10,12 @@ struct СтендЛиста: App {
 struct Лист: View {
     @State private var текст = ""
     @State private var ввод = true
-    @State private var латиница = true
     @State private var штрихи: [[CGPoint]] = []
     @State private var рисуем = false
     @Environment(\.accessibilityReduceMotion) private var безАнимации
     @Environment(\.displayScale) private var масштаб
 
-    private var ряды: [String] {
-        return латиница ? ["qwertyuiop", "asdfghjkl", "zxcvbnm"]
-            : ["йцукенгшщзхъ", "фывапролджэ", "ячсмитьбюё"]
-    }
+    private var ряды: [String] { рядыДворака }
 
     var body: some View {
         GeometryReader { окно in
@@ -84,7 +80,6 @@ struct Лист: View {
                 }
             }
             HStack(spacing: 4) {
-                клавиша(латиница ? "РУ" : "EN") { латиница.toggle() }
                 клавиша("␣") { текст.append(" ") }
                 клавиша("↵") { текст.append("\n") }
                 клавиша("⌫") { if !текст.isEmpty { текст.removeLast() } }

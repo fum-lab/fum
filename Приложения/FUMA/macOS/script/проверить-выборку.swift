@@ -417,9 +417,11 @@ func проверитьРедактор(_ сеанс: inout СеансПрове
     if let проба = ProcessInfo.processInfo.environment["FUMA_TEST_MODEL_STEP_PROBE"] {
         try проверитьМодельныйВход(байты, отпечаток: sha256, проба: проба)
     }
-    let раскладка = try сеанс.инструмент("editor_layout", ["layout": "qwerty"])
+    for имя in ["qwerty", "cyrillic"] {
+        _ = try сеанс.инструмент("editor_layout", ["layout": имя], ожидаетсяОтказ: true)
+    }
     let возврат = try сеанс.инструмент("editor_layout", ["layout": "dvorak"])
-    guard раскладка["layout"] as? String == "qwerty", возврат["previous"] as? String == "qwerty"
+    guard возврат["layout"] as? String == "dvorak", возврат["previous"] as? String == "dvorak"
     else { throw ОтказПроверки.результат("раскладка") }
     if !нуженПоказ {
         let поверхность = try сеанс.инструмент("editor_test_surface", [:])
@@ -764,7 +766,6 @@ func проверитьРостИстории(_ программа: URL, кор�
         потоковыйUnicode: потоковыйUnicode) { сеанс in
         var кадры: Set<Int> = []
         if переменныйНабор {
-            _ = try сеанс.инструмент("editor_layout", ["layout": "qwerty"])
             _ = try сеанс.инструмент("editor_test_key", ["queued": true, "keys": "rx"], ожидаетсяОтказ: true)
         }
         if нуженПоказ {

@@ -117,7 +117,7 @@ final class СеансОкнаТекста: ObservableObject {
     @Published private(set) var состояниеПоказа = ""
     @Published private(set) var отказЗаписиИстории: String?
     @Published private(set) var отказИсторииПоказа = false
-    @Published var раскладка = Раскладка.дворак
+    private(set) var раскладка = Раскладка.дворак
     @Published private(set) var ширинаПолотна = 640
     @Published private(set) var высотаПолотна = 110
 
@@ -406,9 +406,9 @@ final class СеансОкнаТекста: ObservableObject {
               let окно = проверочнаяПоверхность?.window, окно.isKeyWindow
         else { throw ОтказИстории.неверныйВход }
         let начало = ProcessInfo.processInfo.systemUptime
-        let карта: [Character: UInt16] = ["r": UInt16(kVK_ANSI_R), "t": UInt16(kVK_ANSI_T),
-                                         "n": UInt16(kVK_ANSI_N), " ": UInt16(kVK_Space)]
-        let печать = try (клавиши ?? String(repeating: "r", count: число)).map { знак -> (код: UInt16, текст: String) in
+        let карта: [Character: UInt16] = ["p": UInt16(kVK_ANSI_R), "r": UInt16(kVK_ANSI_O), "t": UInt16(kVK_ANSI_K),
+                                         "n": UInt16(kVK_ANSI_L), " ": UInt16(kVK_Space)]
+        let печать = try (клавиши ?? String(repeating: "p", count: число)).map { знак -> (код: UInt16, текст: String) in
             guard let код = карта[знак] else { throw ОтказИстории.неверныйВход }
             return (код, String(знак))
         }
@@ -1104,9 +1104,7 @@ final class СеансОкнаТекста: ObservableObject {
         слойСцены = try снимокСлоя?.текстура(устройство: устройство, редакция: восстановленнаяРедакцияСцены)
         показ = try ПредъявлениеМаскиMetal(программа: программа("предъявление-маски-metal/определение.json"),
             устройство: устройство, тёмныеГлифы: true, композицияСцены: слойСцены != nil)
-        if режим == .целыйЛист { раскладка = .латиница }
         if режим == .правило {
-            раскладка = .латиница
             проверкаПравила = try ПроверкаПравилаВвода(
                 начальное: ПравилоВводаFUMA(определение: программа("текстовый-буфер/начальное-правило-ввода.json")),
                 изменение: программа("текстовый-буфер/изменить-правило-ввода.json"))

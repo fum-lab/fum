@@ -60,13 +60,6 @@ private struct ЭкраннаяКлавиатура: View {
                         HStack(spacing: 4) {
                             кнопка("⇧", маска == 1) { маска = маска == 1 ? 0 : 1 }
                             кнопка("⌥", маска == 4) { маска = маска == 4 ? 0 : 4 }
-                            кнопка(сеанс.раскладка.rawValue.uppercased()) {
-                                let все = СеансОкнаТекста.Раскладка.allCases
-                                if let i = все.firstIndex(of: сеанс.раскладка) {
-                                    сеанс.раскладка = все[(i + 1) % все.count]
-                                }
-                                маска = 0
-                            }.frame(minWidth: 62)
                             кнопка("␣") { нажать(44) }.frame(minWidth: 64)
                             кнопка("⌫") { нажать(42) }
                             кнопка("↵") { нажать(40) }
@@ -124,10 +117,9 @@ func проверитьСлойКлавиш(_ сеанс: СеансОкнаТе
     }
     слой.rootView.режим.видна = false
     guard слой.hitTest(.init(x: 600, y: 40)) == nil else { throw CocoaError(.coderInvalidValue) }
-    сеанс.раскладка = .латиница
     for маска in [0, 1, 4] {
         сеанс.экранноеНажатие(20, маска: маска)
     }
-    guard сеанс.текстДляДоступности == "qQ*" else { throw CocoaError(.coderInvalidValue) }
+    guard сеанс.текстДляДоступности == "'\"*" else { throw CocoaError(.coderInvalidValue) }
     return ["размеры": 2, "слои": 3]
 }
