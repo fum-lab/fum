@@ -29,6 +29,9 @@ import Testing
         "Swift.SIMD3<Int8>.min(SIMD3<Int8>)\tInt8",
         "Swift.SIMD3<Int8>.max(SIMD3<Int8>)\tInt8",
         "Swift.SIMD3<Int8>.wrappedSum(SIMD3<Int8>)\tInt8",
+        "Swift.SIMD3<Int8>.&-(Int8,SIMD3<Int8>)\tSIMD3<Int8>",
+        "Swift.SIMD3<Int8>.&-(SIMD3<Int8>,Int8)\tSIMD3<Int8>",
+        "Swift.SIMD3<Int8>.&-(SIMD3<Int8>,SIMD3<Int8>)\tSIMD3<Int8>",
         "Swift.SIMD3<Int8>.x(SIMD3<Int8>)\tInt8",
         "Swift.SIMD3<Int8>.y(SIMD3<Int8>)\tInt8",
         "Swift.SIMD3<Int8>.z(SIMD3<Int8>)\tInt8",
@@ -52,7 +55,10 @@ import Testing
     }
     #expect(Array(ответы.prefix(7)) == ["\"@s0\"", "1", "2", "3", "1", "2", "3"])
     #expect(Array(ответы[7...10]) == ["3", "1", "3", "6"])
-    #expect(запросы.suffix(2).map { $0.операция } == ["освободить-значение", "освободить-значение"])
+    let разности = запросы.indices.filter { запросы[$0].операция.contains(".&-(") }
+    #expect(разности.map { Array(ответы[($0 + 1)...($0 + 3)]) } ==
+            [["127", "126", "125"], ["-1", "0", "1"], ["-1", "1", "0"]])
+    #expect(запросы.suffix(5).allSatisfy { $0.операция == "освободить-значение" })
     #expect(Set(запросы.compactMap { $0.аргументы["сохранить"] }) == Set(запросы.compactMap { $0.аргументы["имя"] }))
     #expect(Array(ответы.suffix(2)) == ["true", "true"])
 }
