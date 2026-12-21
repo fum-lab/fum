@@ -1250,6 +1250,24 @@ echo "FUMA: $cases проверок с прерыванием до подтве�
         done
         signatures=("${next[@]}")
     done
+    for ((i=0; i<16; i++)); do
+        required=7
+        if (( (i>>2 & 1) != (i & 1) )); then required=15; fi
+        for ((mask=0; mask<16; mask++)); do
+            sufficient=1
+            for ((j=0; j<16; j++)); do
+                if (( ((i^j)&mask) == 0 )) && [[ ${signatures[i]} != "${signatures[j]}" ]]; then
+                    sufficient=0
+                    break
+                fi
+            done
+            if (( sufficient != ((mask & required) == required) )); then
+                echo "Ошибка границы чтения для окна $i и маски $mask" >&2
+                exit 1
+            fi
+        done
+    done
+    echo "FUMA: проверены 256 сочетаний окна и маски чтения"
     echo "FUMA: 16 историй, 12 различимых состояний прогноза"
 )
 
