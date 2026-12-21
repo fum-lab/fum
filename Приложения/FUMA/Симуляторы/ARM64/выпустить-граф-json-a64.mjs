@@ -341,6 +341,10 @@ if (editorDisk) {
   process.stdout.write(source.join('\n\n') + '\n');
   process.exit(0);
 }
+const replayMemory = process.argv[4] === '--повтор-памяти';
+if (replayMemory) {
+  emitProgram(read(new URL('../../../../fuma/packages/внимание/границы-чтения.fuma', import.meta.url)), 'replay_main');
+}
 emitProgram(program, 'graph_main');
 if (unixStream || (Array.isArray(cases) && cases.some(row => Object.hasOwn(row, 'поток'))))
   source.push('#include "поток-целых.h"');
@@ -395,7 +399,25 @@ cases.forEach((row, index) => {
       test.line('if (failed || !equal(' + input + ', ' + expected + ')) return ' + (index + 1) + ';');
       return;
     }
-    const result = test.value('graph_main(' + input + ')');
+    let argument = input;
+    let snapshot;
+    if (replayMemory) {
+      require(!refuses && Array.isArray(row.адрес) && Array.isArray(row.эталон), 'Нужен снимок памяти');
+      const array = (...items) => test.collection('ARRAY', items, items.length);
+      const address = test.data(row.адрес);
+      const pages = test.data(row.эталон);
+      snapshot = array(input, address, pages);
+      test.line('if (failed) return ' + (index + 1) + ';');
+      test.line('const uint32_t floor = cursor;');
+      const bytes = test.value('replay_main(' + input + ')');
+      test.line('if (failed || ' + bytes + '.kind != ARRAY || ' + bytes + '.data < floor) return ' + (index + 1) + ';');
+      argument = array(array(address), pages, array(array(address, bytes)));
+    }
+    const result = test.value('graph_main(' + argument + ')');
+    if (replayMemory) {
+      const original = test.data([row.вход, row.адрес, row.эталон]);
+      test.line('if (failed || !equal(' + snapshot + ', ' + original + ')) return ' + (index + 1) + ';');
+    }
     if (refuses) {
       test.line('if (failed != ' + error + ' || ' + result + '.kind != INVALID) return ' + (index + 1) + ';');
     } else {
