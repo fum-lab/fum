@@ -14,3 +14,26 @@
 {"id":"13","операция":"Swift.String.distance(String,String.Index,String.Index)","аргументы":{"1":"\"ё👩‍💻🇷🇺\\r\\n\"","2":"@next","3":"@prev"}}
 {"id":"14","операция":"Swift.String.distance(String,String.Index,String.Index)","аргументы":{"1":"\"ё👩‍💻🇷🇺\\r\\n\"","2":"@end","3":"@start"}}
 {"id":"15","операция":"Swift.String.distance(String,String.Index,String.Index)","аргументы":{"1":"\"ё👩‍💻🇷🇺\\r\\n\"","2":"@next","3":"@next"}}
+{"id":"16","операция":"Swift.String.utf8(String)","аргументы":{"1":"\"ё👩‍💻🇷🇺\\r\\n\"","сохранить":"utf8Mixed"}}
+{"id":"17","операция":"Swift.String.UTF8View.count(String.UTF8View)","аргументы":{"1":"@utf8Mixed"}}
+{"id":"18","операция":"Swift.String.UTF8View.isEmpty(String.UTF8View)","аргументы":{"1":"@utf8Mixed"}}
+{"id":"19","операция":"Swift.String.utf16(String)","аргументы":{"1":"\"ё👩‍💻🇷🇺\\r\\n\"","сохранить":"utf16Mixed"}}
+{"id":"20","операция":"Swift.String.UTF16View.count(String.UTF16View)","аргументы":{"1":"@utf16Mixed"}}
+{"id":"21","операция":"Swift.String.UTF16View.isEmpty(String.UTF16View)","аргументы":{"1":"@utf16Mixed"}}
+{"id":"22","операция":"Swift.String.unicodeScalars(String)","аргументы":{"1":"\"ё👩‍💻🇷🇺\\r\\n\"","сохранить":"unicodeScalarsMixed"}}
+{"id":"23","операция":"Swift.String.UnicodeScalarView.count(String.UnicodeScalarView)","аргументы":{"1":"@unicodeScalarsMixed"}}
+{"id":"24","операция":"Swift.String.UnicodeScalarView.isEmpty(String.UnicodeScalarView)","аргументы":{"1":"@unicodeScalarsMixed"}}
+{"id":"25","операция":"Swift.String.utf8(String)","аргументы":{"1":"\"\"","сохранить":"utf8Empty"}}
+{"id":"26","операция":"Swift.String.UTF8View.count(String.UTF8View)","аргументы":{"1":"@utf8Empty"}}
+{"id":"27","операция":"Swift.String.UTF8View.isEmpty(String.UTF8View)","аргументы":{"1":"@utf8Empty"}}
+{"id":"28","операция":"Swift.String.utf16(String)","аргументы":{"1":"\"\"","сохранить":"utf16Empty"}}
+{"id":"29","операция":"Swift.String.UTF16View.count(String.UTF16View)","аргументы":{"1":"@utf16Empty"}}
+{"id":"30","операция":"Swift.String.UTF16View.isEmpty(String.UTF16View)","аргументы":{"1":"@utf16Empty"}}
+{"id":"31","операция":"Swift.String.unicodeScalars(String)","аргументы":{"1":"\"\"","сохранить":"unicodeScalarsEmpty"}}
+{"id":"32","операция":"Swift.String.UnicodeScalarView.count(String.UnicodeScalarView)","аргументы":{"1":"@unicodeScalarsEmpty"}}
+{"id":"33","операция":"Swift.String.UnicodeScalarView.isEmpty(String.UnicodeScalarView)","аргументы":{"1":"@unicodeScalarsEmpty"}}
+{"id":"34","операция":"Swift.String.uppercased(String)","аргументы":{"1":"\"Straße ё\""}}
+{"id":"35","операция":"Swift.String.lowercased(String)","аргументы":{"1":"\"İЁ\""}}
+{"id":"36","операция":"Swift.String.description(String)","аргументы":{"1":"\"ё\""}}
+{"id":"37","операция":"Swift.String.init(stringLiteral:String)","аргументы":{"1":"\"ёж\""}}
+{"id":"38","операция":"Swift.String.init()","аргументы":{}}
