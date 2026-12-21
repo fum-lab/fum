@@ -1691,6 +1691,13 @@ echo "FUMA: $cases проверок с прерыванием до подтве�
                 stream[i]="${stream[i>>1]}:${signatures[i&15]}"
             done
             (( gap > 0 )) || continue
+            if (( gap == 1 )); then
+                # В 00110000 меняем четвёртый и пятый биты.
+                for i in 48 32 56; do
+                    [[ ${stream[i]} == '[1]:[1]:[0]:[0]:[0]' ]] || exit 1
+                done
+                [[ ${stream[40]} == '[1]:[0]:[1]:[1]:[0]' ]] || exit 1
+            fi
             single=0
             joint=0
             for ((i=0; i<size; i++)); do
