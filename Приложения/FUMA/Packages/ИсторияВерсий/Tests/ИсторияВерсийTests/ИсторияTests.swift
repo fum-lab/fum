@@ -3310,7 +3310,8 @@ func unicodeLEAPПовторяетсяИВозвращаетИсходныеБа
     #expect(try Data(contentsOf: файл) == повреждение)
 }
 
-@Test func холодноеПродолжениеКаналаОтклоняетОткат() throws {
+@Test(arguments: ["обычно", "до", "после", "нет-места"])
+func холодноеПродолжениеКаналаОтклоняетОткат(_ фаза: String) throws {
     let набор = try ФикстураРедактора(исходный: .init(текст: .init(номер: 0, текст: "", начало: 0, конец: 0)))
     let документ = набор.фикстура.каталог
     defer { try? FileManager.default.removeItem(at: документ) }
@@ -3341,14 +3342,31 @@ func unicodeLEAPПовторяетсяИВозвращаетИсходныеБа
     процесс.executableURL = программаПроверкиПовтораУзла()
     процесс.arguments = [документ.path, "--продолжить-канал", папка.path, пакеты.path, субъект.uuidString,
         try JSONEncoder().encode(версия).base64EncodedString(), try JSONEncoder().encode(пара).base64EncodedString()]
+    if фаза != "обычно" { процесс.arguments?.append(фаза) }
     try процесс.run()
     процесс.waitUntilExit()
-    try #require(процесс.terminationStatus == 0)
+    if фаза == "до" || фаза == "после" {
+        try #require(процесс.terminationReason == .uncaughtSignal && процесс.terminationStatus == SIGKILL)
+    } else {
+        try #require(процесс.terminationReason == .exit && процесс.terminationStatus == 0)
+    }
     let редактор = try набор.открыть()
     #expect(редактор.память.текст.текст == "ac")
     let журнал = try редактор.открытьВнимание(субъект)
     func открыть(_ чек: ГраницаПрефиксаСегмента?) throws -> ИсторияВниманияFUMA.КаналВвода {
         try журнал.каналНаДиске(папка, создать: false, версии: версия, маска: 2, диапазон: 80..<82, граф: граф, ожидается: чек)
+    }
+    let передВводом = try JSONDecoder().decode(ИсторияВниманияFUMA.КаналВвода.Пара.self,
+        from: Data(contentsOf: папка.appendingPathComponent("перед-вводом.json")))
+    #expect(передВводом.версия == версия && передВводом.канал == квитанция)
+    #expect(передВводом.история != редактор.последняяЗаписьИстории)
+    if фаза == "до" || фаза == "нет-места" {
+        let канал = try открыть(квитанция)
+        #expect(канал.записи.map(\.адрес) == [80])
+        #expect(try Data(contentsOf: файл) == старое)
+        #expect(throws: ОтказИстории.несовместимыйСегмент) { try канал.проверить(передВводом, редактор: редактор) }
+        #expect(редактор.память.текст.текст == "ac")
+        return
     }
     let новая: ГраницаПрефиксаСегмента
     do {
@@ -3362,6 +3380,6 @@ func unicodeLEAPПовторяетсяИВозвращаетИсходныеБа
     #expect(try Data(contentsOf: файл) == старое)
     let прежний = try открыть(квитанция)
     #expect(прежний.записи.count == 1)
-    #expect(throws: ОтказИстории.несовместимыйСегмент) { try прежний.проверить(пара, редактор: редактор) }
+    #expect(throws: ОтказИстории.несовместимыйСегмент) { try прежний.проверить(передВводом, редактор: редактор) }
     #expect(редактор.память.текст.текст == "ac")
 }
