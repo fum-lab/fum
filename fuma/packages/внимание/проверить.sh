@@ -71,6 +71,7 @@ compile_stage() {
         deps=("$here/предел-обзора.fuma" "$here/допустить-пробу.fuma" "$here/сверить-прогнозы.fuma")
         if [[ $1 == итог-пробы ]]; then deps+=("$here/выбрать-пробу.fuma"); fi
     fi
+    if [[ $1 == сверить-возврат ]]; then deps=("$here/сверить-прогнозы.fuma"); fi
     jq -es '.[0] + {"определения":(.[1:] | map({
         "идентификатор":."идентификатор","версия":."версия",
         "вход":"массив","выход":"массив","граф":."шаги"[0]."аргументы"."граф"}))}' \
@@ -882,6 +883,41 @@ echo "FUMA: $cases проверок с прерыванием до подтве�
     check '[[0,2],1]' '[]'
     check '[[0,9223372036854775806,0],1]' '[]'
     echo "FUMA: $cases сверок и два возврата на одной оси"
+    # Два оборота. В журнале остаются только ответы узла.
+    archive=$(mktemp -d "$out/ответы.XXXXXXXX")
+    for mode in 00 01 10 11; do
+        record="$archive/$mode.jsonl"
+        step "[[0,0,0],${mode:0:1}]" "$modules/FUMStructuringOperatorMemoryProbe" "$out/граф" | jq -ce '.[1]' > "$record"
+        step "[$(cat "$record"),${mode:1:1}]" "$modules/FUMStructuringOperatorMemoryProbe" "$out/граф" | jq -ce '.[1]' >> "$record"
+        case $mode in
+            00) expected='[[0,2,0],[0,4,0]]' ;;
+            01) expected='[[0,2,0],[0,4,1]]' ;;
+            10) expected='[[0,2,1],[0,4,1]]' ;;
+            11) expected='[[0,2,1],[0,4,0]]' ;;
+        esac
+        [[ $(jq -cs . "$record") == "$expected" ]] || exit 1
+    done
+    compile_stage сверить-возврат
+    cases=0
+    for pair in "00 11" "01 10"; do
+        left="$archive/${pair% *}.jsonl"
+        right="$archive/${pair#* }.jsonl"
+        last=$(tail -1 "$left")
+        check "[4,$last,$(tail -1 "$right"),$last]" '[3]'
+        a=$(head -1 "$left")
+        b=$(head -1 "$right")
+        check "[2,$a,$b,$a]" '[1]'
+        check "[2,$a,$b,$b]" '[2]'
+        check "[2,$a,$b,$last]" "[]"
+        check "[2,$a,$last,$last]" "[]"
+        check "[2,$a,$b,[0,2,2]]" "[]"
+        check "[2,$a,$b,[1,2,0]]" "[]"
+    done
+    check "[2,[0,4,0],[0,2,1],[0,2,1]]" "[]"
+    check "[2,[0,2,0],[0,2,0],[0,2,1]]" "[0]"
+    check "[-1,[0,-1,0],[0,-1,1],[0,-1,0]]" "[]"
+    check "[]" "[]"
+    echo "FUMA: четыре истории и $cases сверок после повторного чтения"
 )
 
 (
