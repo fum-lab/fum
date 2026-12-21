@@ -1364,13 +1364,13 @@ echo "FUMA: $cases проверок с прерыванием до подтве�
     # Писатель завершает работу сразу после исключительной публикации.
     (
         printf '%s\n' "$proposal" | jq -ce '.[2]' > "$dir/готово"
-        ln "$dir/готово" "$dir/81"
+        link "$dir/готово" "$dir/81"
     )
     [[ -f $dir/81 ]] || exit 1
     other="${pin//82,9/83,9}"
     rival=$(step "[$other,$other,[]]" "$probe" "$out/граф")
     printf "%s\n" "$rival" | jq -ce ".[2]" > "$dir/конкурент"
-    if ln "$dir/конкурент" "$dir/81" 2>/dev/null; then exit 1; fi
+    if link "$dir/конкурент" "$dir/81" 2>/dev/null; then exit 1; fi
     saved=$(cat "$dir/81")
     [[ $saved == "$entry" ]] || exit 1
     for pass in 1 2; do
@@ -1385,8 +1385,8 @@ echo "FUMA: $cases проверок с прерыванием до подтве�
     # Второй запрос даёт то же событие, но первым занял адрес в другой истории.
     mkdir "$dir/гонка"
     printf '%s\n' "$rival" | jq -ce '.[2]' > "$dir/гонка/готово"
-    ln "$dir/гонка/готово" "$dir/гонка/81"
-    if ln "$dir/готово" "$dir/гонка/81" 2>/dev/null; then exit 1; fi
+    link "$dir/гонка/готово" "$dir/гонка/81"
+    if link "$dir/готово" "$dir/гонка/81" 2>/dev/null; then exit 1; fi
     winner=$(cat "$dir/гонка/81")
     [[ $winner == "${entry//82,9/83,9}" ]] || exit 1
     check "[$pin,$pin,[$winner]]" '[]'
@@ -1398,6 +1398,70 @@ echo "FUMA: $cases проверок с прерыванием до подтве�
     done
     check '[]' '[]'
     check '[[],[],[]]' '[]'
+    # Каталог на месте ячейки не должен принять файл под вложенным именем.
+    mkdir -p "$dir/занято/81"
+    if link "$dir/готово" "$dir/занято/81" 2>/dev/null; then
+        echo "Каталог принят за адрес ячейки" >&2
+        exit 1
+    fi
+    [[ ! -e $dir/занято/81/готово ]] || exit 1
+    ln -s "$dir/занято/81" "$dir/ссылка"
+    if link "$dir/готово" "$dir/ссылка" 2>/dev/null; then exit 1; fi
+    [[ ! -e $dir/занято/81/готово ]] || exit 1
+
+    # Оба писателя подготовили разные запросы до попытки занять один адрес.
+    # Только процесс, опубликовавший запись, завершает себя через SIGKILL.
+    writer_script='
+        dir=$1
+        id=$2
+        printf "%s\n" "$3" > "$dir/черновик-$id"
+        if [[ $id == до ]]; then kill -KILL "$$"; exit 90; fi
+        : > "$dir/готов-$id"
+        for ((n=0; n<500; n++)); do
+            if [[ -f $dir/готов-82 && -f $dir/готов-83 ]]; then
+                if link "$dir/черновик-$id" "$dir/81" 2>"$dir/ошибка-$id"; then
+                    kill -KILL "$$"
+                    exit 91
+                fi
+                [[ -f $dir/81 ]] || exit 92
+                exit 17
+            fi
+            sleep 0.01
+        done
+        exit 93'
+    before=$(mktemp -d "$dir/до.XXXXXXXX")
+    status=0
+    bash -eu -c "$writer_script" writer "$before" до "$entry" || status=$?
+    [[ $status == 137 && -f $before/черновик-до && ! -e $before/81 ]] || exit 1
+    retry=$(step "$request" "$probe" "$out/граф")
+    [[ $retry == "$proposal" ]] || exit 1
+    printf '%s\n' "$retry" | jq -ce '.[2]' > "$before/повтор"
+    link "$before/повтор" "$before/81"
+    check "[$pin,$pin,[$(cat "$before/81")]]" '[4,82,[]]'
+    [[ ! -e $before/82 ]] || exit 1
+    check "[$pin,${pin/]],81,/]],82,},[]]" '[]'
+    for round in 1 2 3 4; do
+        race=$(mktemp -d "$dir/спор.XXXXXXXX")
+        bash -eu -c "$writer_script" writer "$race" 82 "$entry" &
+        pid82=$!
+        bash -eu -c "$writer_script" writer "$race" 83 "$winner" &
+        pid83=$!
+        status82=0
+        status83=0
+        wait "$pid82" || status82=$?
+        wait "$pid83" || status83=$?
+        case "$status82,$status83" in
+            137,17) owner=$pin; loser=$other; source_file="$race/черновик-82" ;;
+            17,137) owner=$other; loser=$pin; source_file="$race/черновик-83" ;;
+            *) echo "Неожиданные коды писателей $status82,$status83" >&2; exit 1 ;;
+        esac
+        [[ $source_file -ef $race/81 ]] || exit 1
+        value=$(cat "$race/81")
+        check "[$owner,$owner,[$value]]" '[4,82,[]]'
+        check "[$loser,$loser,[$value]]" '[]'
+        check "[$owner,$owner,[$(cat "$race/81")]]" '[4,82,[]]'
+        [[ ! -e $race/82 ]] || exit 1
+    done
     echo "Публикация разделения: $cases"
 )
 
