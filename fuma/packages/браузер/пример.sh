@@ -3,7 +3,6 @@ set -euo pipefail
 umask 077
 probe=${1:?Нужен FUMStructuringOperatorMemoryProbe}
 file=${2:?Нужен путь к новой записи}
-graph="$(dirname "$0")/ответ.fuma"
 case ${3-} in
     --прочитать)
         jq -er 'select(length==5 and .[0:4]==[1,1,200,0] and (.[4]|type)=="string")|.[4]' "$file"
@@ -12,10 +11,18 @@ case ${3-} in
     *) exit 2 ;;
 esac
 [[ ! -e "$file" && ! -L "$file" ]] || exit 2
-# Однократный транспорт для публичного примера без cookies и следования перенаправлениям.
-record=$(/usr/bin/curl --disable --proto '=https' --max-time 12 --max-filesize 65536 -sS -w '\n%{http_code}' https://example.com/ |
-    jq -Rsc 'split("\n")|[[1,1],[1,1],(.[-1]|tonumber),1,0,.[0:-1]]' |
-    "$probe" исполнить --определение "$graph" --вход текст |
-    jq -ce '."результат"."значение"|fromjson|select(.[0]==1)|.[1]|select(.[0:4]==[1,1,200,0] and (.[4]|type)=="string")')
+dir=$(dirname "$0")
+execute() {
+    "$probe" исполнить --определение "$dir/$1.fuma" --вход текст |
+        jq -ce '."результат"."значение"|fromjson'
+}
+# OpenSSL передаёт байты по TLS. Ограничиваем время и объём до разбора.
+reply=$(printf '%s' '["example.com","/"]' | execute запрос | jq -ej 'select(length>0)' |
+    /usr/bin/perl -e 'alarm 12; exec @ARGV or die $!' /opt/homebrew/opt/openssl@3/bin/openssl s_client \
+        -quiet -verify_return_error -verify_hostname example.com -servername example.com -connect example.com:443 |
+    head -c 65537 | jq -Rsec -f "$dir/границы.jq")
+status=$(printf '%s' "$reply" | jq -c '.[0]' | execute статус)
+record=$(printf '%s' "$reply" | jq -c --argjson code "$status" '[[1,1],[1,1],$code,1,0,.[1]]' |
+    execute ответ | jq -ce 'select(.[0]==1)|.[1]|select(.[0:4]==[1,1,200,0] and (.[4]|type)=="string")')
 set -C
 printf '%s\n' "$record" > "$file"
