@@ -27,6 +27,8 @@ import Testing
     let строки = [
         "Swift.SIMD3<Int8>.scalarCount(SIMD3<Int8>)\tInt",
         "Swift.Int.==(Int,Int)\tBool",
+        "Swift.SIMD3<Int8>.random(in:ClosedRange<Int8>)\tSIMD3<Int8>",
+        "Swift.SIMD3<Int8>.random(in:Range<Int8>)\tSIMD3<Int8>",
         "Swift.SIMD3<Int8>.hashValue(SIMD3<Int8>)\tInt",
         "Swift.SIMD3<Int8>.indices(SIMD3<Int8>)\tRange<Int>",
         "Swift.SIMD3<Int8>.description(SIMD3<Int8>)\tString",
@@ -103,6 +105,7 @@ import Testing
     #expect(Array(ответы.prefix(7)) == ["\"@s0\"", "1", "2", "3", "1", "2", "3"])
     #expect(Array(ответы[7...10]) == ["3", "1", "3", "6"])
     #expect(Array(ответы[11...13]) == ["[0,3]", "\"SIMD3<Int8>(1, 2, 3)\"", "\"SIMD3<Int8>(1, 2, 3)\""])
+    #expect(запросы.filter { $0.операция.contains(".random(") }.map { $0.аргументы["1"] } == ["[7,7]", "[7,8]"])
     let хеши = запросы.filter { $0.операция.contains(".hashValue(") }
     try #require(хеши.count == 2)
     #expect(хеши[0].аргументы["1"] != хеши[1].аргументы["1"])
@@ -197,6 +200,8 @@ import Testing
     ключ("scalarCount", v, "Int")
     ключ("indices", v, "Range<Int>")
     строки.append("Swift.Int.==(Int,Int)\tBool")
+    ключ("random", "in:ClosedRange<Float16>", v)
+    ключ("random", "in:Range<Float16>", v)
     ключ("hashValue", v, "Int")
     ключ("description", v, "String")
     ключ("debugDescription", v, "String")
@@ -231,6 +236,12 @@ import Testing
     let запросы = try вход.split(separator: 10).map {
         try JSONDecoder().decode(ПроверкаЦелых.Запрос.self, from: $0)
     }
+    let выборки = запросы.filter { $0.операция.contains(".random(") }
+    #expect(выборки.map { $0.аргументы["1"] } == ["[7,7]", "[0,1]"])
+    let имяВыборки = try #require(выборки.last?.аргументы["сохранить"])
+    let проверки = запросы.filter { $0.аргументы["1"] == "@" + имяВыборки }
+    #expect(проверки.map(\.операция) == ["Swift.\(v)..<(\(v),\(f))", "Swift.\(v)..>=(\(v),\(f))"])
+    #expect(проверки.map { $0.аргументы["2"] } == ["1", "0"])
     func сверить(_ вызов: String, _ x: String, _ y: String) throws {
         let i = try #require(запросы.firstIndex { $0.операция == "Swift.\(v).\(вызов)" })
         #expect(запросы[i + 1].аргументы["1"] == x)

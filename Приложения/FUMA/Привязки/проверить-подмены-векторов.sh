@@ -32,6 +32,10 @@ probe() {
         echo "$backend $key $((index+1)) → $((index+offset+1))"
     done
 }
+probe 'Swift.SIMD3<Int8>.random(in:ClosedRange<Int8>)' 1 '[7,7]' '[8,8]' 2
+probe 'Swift.SIMD3<Int8>.random(in:Range<Int8>)' 1 '[7,8]' '[8,9]' 2
+probe 'Swift.SIMD2<Float16>..<(SIMD2<Float16>,Float16)' 2 1 0 3
+probe 'Swift.SIMD2<Float16>..>=(SIMD2<Float16>,Float16)' 2 0 1 3
 probe 'Swift.SIMD2<Double>..==(Double,SIMD2<Double>)' 1 2 1 4
 probe 'Swift.SIMD2<Int8>.%(Int8,SIMD2<Int8>)' 1 -7 7 2
 probe 'Swift.SIMD3<Int8>.&>>(Int8,SIMD3<Int8>)' 1 -7 7 2
