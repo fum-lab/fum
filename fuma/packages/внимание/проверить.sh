@@ -47,7 +47,8 @@ echo "FUMA: $cases проверок внимания"
 compile_stage() {
     graph="$out/$1.fuma"
     local deps=("$here/отобрать.fuma")
-    if [[ $1 != диапазон ]]; then deps+=("$here/диапазон.fuma" "$here/ссылка.fuma"); fi
+    if [[ $1 == согласовать ]]; then deps=("$here/подтвердить.fuma"); fi
+    if [[ $1 != диапазон && $1 != согласовать ]]; then deps+=("$here/диапазон.fuma" "$here/ссылка.fuma"); fi
     jq -es '.[0] + {"определения":(.[1:] | map({
         "идентификатор":."идентификатор","версия":."версия",
         "вход":"массив","выход":"массив","граф":."шаги"[0]."аргументы"."граф"}))}' \
@@ -325,7 +326,7 @@ printf '[82,%s]\n' "$trusted" > "$out/квитанция"
 graph="$here/подтвердить.fuma"
 out="$out/подтвердить"
 compile_graph
-verify_archive() {
+read_archive() {
     local i cell raw answer code next tail cursor=80 hash
     for i in 80 81; do
         cell='[]'
@@ -341,7 +342,11 @@ verify_archive() {
         cursor=${tail%?}
     done
     hash=$( { header; for ((i=80;i<cursor;i++)); do cat "$archive/$i" || exit 1; done; } | digest)
-    check "[$(cat "$scan_out/квитанция"),[$cursor,$hash]]" "$1"
+    recovered="[$cursor,$hash]"
+}
+verify_archive() {
+    read_archive
+    check "[$(cat "$scan_out/квитанция"),$recovered]" "$1"
 }
 verify_archive '[1,82]'
 request='[17,[1,100,7],7]'
@@ -354,3 +359,51 @@ verify_archive '[3]'
 check "[[81,$trusted],[82,$trusted]]" '[3]'
 check '[[82,[]],[82,[]]]' '[3]'
 echo "FUMA: $cases проверок с квитанцией"
+
+receipt_graph=$graph
+receipt_out=$out
+compile_stage согласовать
+prefix=$( { header; printf '%s\n' "$first"; } | digest)
+before="[81,$prefix]"
+after="[82,$trusted]"
+check "[$before,$after,$before]" '[0,81]'
+check "[$before,$after,$after]" '[1,82]'
+check "[$before,$after,[82,$prefix]]" '[3]'
+check "[$before,$before,$before]" '[3]'
+check "[$after,$before,$before]" '[3]'
+check "[[80,$prefix],$after,$after]" '[3]'
+for phase in до после; do
+    archive=$(mktemp -d "$out/запись.XXXXXXXX")
+    receiver=$(mktemp -d "$out/получатель.XXXXXXXX")
+    printf '%s\n' "$first" > "$archive/80"
+    printf '%s\n' "$before" > "$receiver/81"
+    status=0
+    bash -eu -c '
+        printf "%s\n" "$3" > "$2/ожидание"
+        printf "%s\n" "$4" > "$1/черновик"
+        if [[ $5 == после ]]; then ln "$1/черновик" "$1/81"; fi
+        kill -KILL "$$"
+    ' writer "$archive" "$receiver" "$after" "$second" "$phase" || status=$?
+    [[ $status == 137 && ! -e $receiver/82 ]] || exit 1
+    pending=$(cat "$receiver/ожидание")
+    confirmed=$(cat "$receiver/81")
+    read_archive
+    if [[ $phase == до ]]; then
+        check "[$confirmed,$pending,$recovered]" '[0,81]'
+        printf "%s\n" "[81,17,[1,100,7],4,1]" > "$archive/подмена"
+        for draft in подмена черновик; do
+            candidate=$( { header; cat "$archive/80" "$archive/$draft"; } | digest)
+            expected="[3]"
+            if [[ $draft == черновик ]]; then expected="[1,82]"; fi
+            graph=$receipt_graph out=$receipt_out check "[$pending,[82,$candidate]]" "$expected"
+            [[ ! -e $archive/81 ]] || exit 1
+        done
+        ln "$archive/черновик" "$archive/81"
+        read_archive
+    fi
+    check "[$confirmed,$pending,$recovered]" '[1,82]'
+    ln "$receiver/ожидание" "$receiver/82"
+    graph=$receipt_graph out=$receipt_out check "[$(cat "$receiver/82"),$recovered]" '[1,82]'
+    cmp "$archive/81" <(printf '%s\n' "$second")
+done
+echo "FUMA: $cases проверок с прерыванием до подтверждения"
