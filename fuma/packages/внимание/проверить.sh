@@ -68,8 +68,9 @@ compile_stage() {
     if [[ $1 != диапазон && $1 != согласовать ]]; then deps+=("$here/диапазон.fuma" "$here/ссылка.fuma"); fi
     if [[ $1 == пересмотреть-прогноз || $1 == продолжить-прогноз ]]; then deps=("$here/прогноз-встречи.fuma"); fi
     if [[ $1 == восстановить-прогноз ]]; then deps=("$here/прогноз-встречи.fuma" "$here/продолжить-прогноз.fuma"); fi
-    if [[ $1 == сверить-историю-прогноза || $1 == прогноз-из-диапазона ]]; then deps=("$here/прогноз-встречи.fuma" "$here/продолжить-прогноз.fuma" "$here/восстановить-прогноз.fuma"); fi
-    if [[ $1 == прогноз-из-диапазона ]]; then deps+=("$here/сверить-историю-прогноза.fuma"); fi
+    if [[ $1 == сверить-историю-прогноза || $1 == прогноз-из-диапазона || $1 == подтвердить-прогноз ]]; then deps=("$here/прогноз-встречи.fuma" "$here/продолжить-прогноз.fuma" "$here/восстановить-прогноз.fuma"); fi
+    if [[ $1 == прогноз-из-диапазона || $1 == подтвердить-прогноз ]]; then deps+=("$here/сверить-историю-прогноза.fuma"); fi
+    if [[ $1 == подтвердить-прогноз ]]; then deps+=("$here/прогноз-из-диапазона.fuma" "$here/подтвердить.fuma"); fi
     if [[ $1 == сверить-резерв ]]; then deps=("$here/выделить.fuma"); fi
     if [[ $1 == выбрать-пробу || $1 == итог-пробы || $1 == выбор-после-пробы || $1 == канал-после-пробы ]]; then
         deps=("$here/предел-обзора.fuma" "$here/допустить-пробу.fuma" "$here/сверить-прогнозы.fuma")
@@ -1336,6 +1337,11 @@ echo "FUMA: $cases проверок с прерыванием до подтве�
     publisher=$publication_graph
     binary=$publication_binary
     compile_stage прогноз-из-диапазона
+    forecast_digest() { printf "FUMA-PROGNOZ-1 %s %s\n" "$1" "$2" | digest; }
+    range_graph=$graph; range_out=$out
+    compile_stage подтвердить-прогноз
+    confirmed_graph=$graph; confirmed_out=$out
+    graph=$range_graph; out=$range_out
     cases=0
     for kind in 1 2; do
         ref="[$kind,4120,7]"
@@ -1345,6 +1351,10 @@ echo "FUMA: $cases проверок с прерыванием до подтве�
             bit=$((address == 12))
             result=$(graph=$publisher step "[$snapshot,$address,[0,$ref,1,$bit]]" "$modules/FUMStructuringOperatorMemoryProbe" "$binary")
             snapshot=$(printf '%s' "$result" | jq -ce 'select(.[0]==1)|.[1]')
+            if (( address >= 12 )); then
+                fingerprint=$(forecast_digest 7 "$snapshot")
+                printf "[%s,%s]\n" "$((address+1))" "$fingerprint" > "$confirmed_out/$kind-$address.receipt"
+            fi
             printf '%s\n' "$snapshot" > "$out/$kind-$address.json"
         done
         early=$(cat "$out/$kind-11.json")
@@ -1363,6 +1373,26 @@ echo "FUMA: $cases проверок с прерыванием до подтве�
             damaged=$(printf "%s" "$full" | jq -ce "$change")
             check "[7,$request,$damaged,$last,1]" "[]"
         done
+        # Старый согласованный снимок и изменение за пределами окна.
+        prefix=$(printf '%s' "$full" | jq -ce '.[3][0][4]=1')
+        check "[7,$request,$prefix,$last,1]" '[1,0,1,0]'
+        graph=$confirmed_graph
+        old=$(cat "$confirmed_out/$kind-12.receipt")
+        current=$(cat "$confirmed_out/$kind-13.receipt")
+        verify_forecast() {
+            local measured
+            measured=$(forecast_digest 7 "$2") || exit 1
+            out=$confirmed_out check "[$1,$measured,[7,$request,$2,$3,1]]" "$4"
+        }
+        verify_forecast "$current" "$full" "$last" '[1,0,1,0]'
+        verify_forecast "$old" "$middle" "$first" '[0,1,1,1]'
+        verify_forecast "$current" "$middle" "$first" '[]'
+        verify_forecast "$old" "$full" "$last" '[]'
+        verify_forecast "$current" "$prefix" "$last" '[]'
+        verify_forecast "${current/14,/13,}" "$full" "$last" '[]'
+        verify_forecast '[14,[]]' "$full" "$last" '[]'
+        out=$confirmed_out check '[]' '[]'
+        graph=$range_graph
     done
-    echo "FUMA: $cases проверок прогноза по опубликованным записям"
+    echo "FUMA: $cases проверок прогноза по опубликованным записям и квитанциям"
 )
