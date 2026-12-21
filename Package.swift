@@ -12,6 +12,7 @@ let package = Package(
         .executable(name: "fum-send", targets: ["ПередачаФайлов"]),
         .executable(name: "fum-kommit", targets: ["kommit"]),
         .executable(name: "fum-modelj-khoda", targets: ["modeljkhoda"]),
+        .executable(name: "fum-fon", targets: ["ФоноваяКарточка"]),
         .executable(name: "fum-dispetcher-processov", targets: ["ДиспетчерПроцессов"]),
         .executable(name: "fum-podgotovitj-agenta", targets: ["ПодготовкаАгента"]),
         .executable(name: "fum-vremya-testov", targets: ["ВремяТестовFUMA"]),
@@ -24,6 +25,9 @@ let package = Package(
         .executable(name: "фум-проверка-начальной-среды", targets: ["ФУМПроверкаНачальнойСреды"]),
     ],
     targets: [
+        .executableTarget(name: "ФоноваяКарточка", dependencies: ["ПланировщикПроцессов"], path: "Инструменты/fum-fon/Sources",
+            swiftSettings: [.unsafeFlags(["-strict-concurrency=complete", "-warnings-as-errors"])]),
+        .testTarget(name: "ПроверкиФона", dependencies: ["ФоноваяКарточка"], path: "Инструменты/fum-fon/Tests"),
         .target(name: "FUMACP", path: "Инструменты/fum-acp/Sources"),
         .testTarget(name: "FUMACPTests", dependencies: ["FUMACP"], path: "Инструменты/fum-acp/Tests",
                     resources: [.copy("grok-build-acp.jsonl")]),
