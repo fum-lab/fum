@@ -2214,6 +2214,8 @@ echo "FUMA: $cases проверок с прерыванием до подтве�
         out="$out/знаки-каналов"
         compile_graph
         cases=0
+        masks=0
+        complete=0
         for n in 3 7; do
             rows=()
             for ((seed=0; seed<=n; seed++)); do
@@ -2230,6 +2232,33 @@ echo "FUMA: $cases проверок с прерыванием до подтве�
                 [[ $result == "${expected%,}]" ]] || exit 1
                 rows+=("$row")
             done
+            # Считаем число различимых строк для каждой маски чтения.
+            full=(0 0 0 0 0 0 0 0)
+            for ((mask=0; mask<(1<<n); mask++)); do
+                seen=()
+                for row in "${rows[@]}"; do seen[row & mask]=1; done
+                size=0
+                bits=$mask
+                while ((bits)); do size=$((size+1)); bits=$((bits & (bits-1))); done
+                # В строке старший бит соответствует первому каналу.
+                if ((n==7 && size==3)); then
+                    sum=0
+                    for ((j=1; j<=n; j++)); do
+                        if ((mask & (1<<(n-j)))); then sum=$((sum ^ j)); fi
+                    done
+                    (( ${#seen[@]} == (sum==0 ? 4 : 8) )) || exit 1
+                fi
+                masks=$((masks+1))
+                if (( ${#seen[@]} == n+1 )); then
+                    full[size]=$((full[size]+1))
+                    complete=$((complete+1))
+                fi
+            done
+            if ((n==3)); then
+                [[ ${full[*]} == "0 0 3 1 0 0 0 0" ]] || exit 1
+            else
+                [[ ${full[*]} == "0 0 0 28 35 21 7 1" ]] || exit 1
+            fi
             for ((i=0; i<n; i++)); do
                 seen=()
                 for row in "${rows[@]}"; do
@@ -2249,7 +2278,7 @@ echo "FUMA: $cases проверок с прерыванием до подтве�
             done
         done
         for bad in '[]' '[3]' '[3,-1]' '[3,4]' '[7,8]' '[5,0]' '[7,0,1]' '[7,9223372036854775807]'; do check "$bad" '[]'; done
-        echo "Знаки каналов: 12 строк, 24 пары, 10 стираний, $cases отказов"
+        echo "Знаки каналов: 12 строк, 24 пары, 10 стираний, $cases отказов, $masks масок, $complete полных"
     )
     check_online_cost
     check_delay
