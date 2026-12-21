@@ -1262,6 +1262,31 @@ echo "FUMA: $cases проверок с прерыванием до подтве�
         done
         return 1
     }
+    check_mask() {
+        local i=$1 mask=$2 j
+        sufficient=1
+        for ((j=0; j<16; j++)); do
+            if (( ((i^j)&mask) == 0 )) && [[ ${signatures[i]} != "${signatures[j]}" ]]; then
+                sufficient=0
+                break
+            fi
+        done
+    }
+    (
+        # Три независимых бита, старший четвёртый бит игнорируется.
+        signatures=(A A B D E C B C A A B D E C B C)
+        for ((i=0; i<16; i++)); do
+            least=15
+            for ((mask=0; mask<16; mask++)); do
+                check_mask "$i" "$mask"
+                if (( sufficient )); then least=$((least & mask)); fi
+            done
+            check_mask "$i" "$least"
+            (( sufficient )) || exit 1
+        done
+        if universal_read 0 0; then exit 1; else [[ $? == 1 ]] || exit 1; fi
+        echo "Три бита: локальные минимумы единственны, общего первого чтения нет"
+    )
     # Для 0010 две достаточные маски имеют недостаточное пересечение.
     for ((j=0; j<16; j++)); do
         if (( (j & 7) == 2 || (j & 10) == 2 )); then
@@ -1282,13 +1307,7 @@ echo "FUMA: $cases проверок с прерыванием до подтве�
         required=7
         if (( (i>>2 & 1) != (i & 1) )); then required=15; fi
         for ((mask=0; mask<16; mask++)); do
-            sufficient=1
-            for ((j=0; j<16; j++)); do
-                if (( ((i^j)&mask) == 0 )) && [[ ${signatures[i]} != "${signatures[j]}" ]]; then
-                    sufficient=0
-                    break
-                fi
-            done
+            check_mask "$i" "$mask"
             if (( sufficient != ((mask & required) == required) )); then
                 echo "Ошибка границы чтения для окна $i и маски $mask" >&2
                 exit 1
