@@ -1313,6 +1313,29 @@ echo "FUMA: $cases проверок с прерыванием до подтве�
         done
         [[ $hits == "$expected" ]] || exit 1
     }
+    # Две истории различаются только средним битом семибитной строки.
+    check_delay() {
+        local i k left right expected
+        local counts=(0 0 0 0 0)
+        for ((i=0; i<128; i++)); do
+            (( i & 8 )) && continue
+            for ((k=0; k<4; k++)); do
+                left=$(( (i >> (3-k)) & 15 ))
+                right=$(( left ^ (1 << k) ))
+                [[ ${signatures[left]} == "${signatures[right]}" ]] || break
+            done
+            if (( ((i>>6 ^ i>>4) & 1) == 0 )); then expected=0
+            elif (( (i>>6 ^ i>>2) & 1 )); then expected=1
+            elif (( (i>>2 ^ i) & 1 )); then expected=3
+            else expected=4
+            fi
+            [[ $k == "$expected" ]] || { echo "Ошибка срока чтения $i, $k" >&2; exit 1; }
+            counts[k]=$((counts[k]+1))
+        done
+        [[ ${counts[*]} == "32 16 0 8 8" ]] || exit 1
+        echo "Первое различие через 0, 1, 2, 3 шага или никогда: ${counts[*]}"
+    }
+    check_delay
     check_pairs 8
     for expected in 2 8 12 12; do
         count=$(printf '%s\n' "${signatures[@]}" | LC_ALL=C sort -u | awk 'END {print NR}')
