@@ -1,6 +1,6 @@
 build_editor_ucd() {
     local scratch=$1
-    local flags=(--target=aarch64-none-elf -mgeneral-regs-only -mstrict-align -ffreestanding
+    local flags=(--target=aarch64-none-elf -DFUMA_A64_EDITOR_GRAPHEMES -mgeneral-regs-only -mstrict-align -ffreestanding
         -fno-builtin -fno-stack-protector -fpie -O2 -Wall -Wextra -Werror
         -fno-jump-tables -ffunction-sections -fdata-sections)
     if [[ ${FUMA_SHEET_LATN:-0} == 1 ]]; then flags+=(-DFUMA_SHEET_LATN); fi

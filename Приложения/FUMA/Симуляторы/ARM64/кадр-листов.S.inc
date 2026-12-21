@@ -108,7 +108,7 @@
     add x6, x6, #24
     mov x10, #61
     madd x6, x7, x10, x6
-#ifdef FUMA_SHEET_LATN
+#if defined(FUMA_A64_EDITOR_GRAPHEMES) && defined(FUMA_A64_MIXED_JOURNAL)
     mov x11, sp
     adrp x10, .LeditorGraphemeStackEnd
     add x10, x10, :lo12:.LeditorGraphemeStackEnd
@@ -130,6 +130,27 @@
     mov w10, #SHEET_TEXT_X
     mov w11, #SHEET_TEXT_Y
     mov w23, #((GPU_FRAME_HEIGHT - SHEET_TEXT_Y) / SHEET_TEXT_LINE_HEIGHT)
+#if defined(FUMA_A64_EDITOR_GRAPHEMES) && defined(FUMA_A64_MIXED_JOURNAL)
+    cbz x0, .LdrawPlainSheet
+    adr x1, .LhidJournal
+    ldrb w1, [x1, #7]
+    cmp w1, #'2'
+    b.ne .LdrawPlainSheet
+    adr x1, .Lsector
+    ldr x1, [x1, #8]
+    cmp x1, #1
+    b.ne .LdrawPlainSheet
+    ldrb w16, [x6, #257]
+    cbz w16, .LdrawPlainSheet
+    add x16, x6, x16
+    ldrb w9, [x6, #256]
+    ldrb w12, [x3], #1
+    add x9, x6, x9
+    bl .LdrawTargetBytes
+    adr x0, .Lsector
+    b .LsheetCaretRecord
+.LdrawPlainSheet:
+#endif
     bl .LdrawSheetString
 #ifdef FUMA_A64_MIXED_JOURNAL
     adr x0, .LhidJournal
@@ -141,9 +162,10 @@
     cmp x7, #1
     b.ne .LsheetDrawDone
 
+.LsheetCaretRecord:
     // Смещение хранится в байтах UTF-8 плюс один.
     ldrb w9, [x0, #SHEET_CARET_OFFSET]
-#ifdef FUMA_SHEET_LATN
+#if defined(FUMA_A64_EDITOR_GRAPHEMES) && defined(FUMA_A64_MIXED_JOURNAL)
     add x8, x0, #24
     cmp x6, x8
     b.eq 1f
@@ -245,6 +267,11 @@
     ldrb w12, [x3], #1
     cbz w12, .LsheetStringDone
 .LdrawSheetBytes:
+#ifdef FUMA_A64_EDITOR_GRAPHEMES
+    mov x16, #0
+    mov x9, #0
+.LdrawTargetBytes:
+#endif
     add x4, x3, x12
     adr x17, .LsheetFont
     adr x15, .LgpuPixels
@@ -308,6 +335,23 @@
     add x0, x17, x12, lsl #4
     mov x1, x15
     mov w13, #16
+#ifdef FUMA_A64_EDITOR_GRAPHEMES
+    // x3 уже за скаляром. Закрашиваем только ячейки предыдущей графемы.
+    cmp x3, x16
+    ccmp x3, x9, #2, hi
+    b.hi .LsheetGlyphRow
+    movz w11, #0xaaaa
+    movk w11, #0xaa, lsl #16
+.LtargetBackground:
+    .irp pixel,0,8,16,24
+    stp w11, w11, [x1, #\pixel]
+    .endr
+    add x1, x1, x18
+    subs w13, w13, #1
+    b.ne .LtargetBackground
+    mov x1, x15
+    mov w13, #16
+#endif
 .LsheetGlyphRow:
     ldrb w12, [x0], #1
     mov x2, x1

@@ -664,7 +664,7 @@ int fuma_editor_project(const PropertySpan *sources, const unsigned char *bytes,
     return 0;
 }
 
-#ifdef FUMA_SHEET_LATN
+#ifdef FUMA_A64_EDITOR_GRAPHEMES
 #include "формы-листа.h"
 #endif
 

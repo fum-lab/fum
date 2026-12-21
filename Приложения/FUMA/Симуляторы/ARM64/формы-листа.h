@@ -1,6 +1,6 @@
 // Мост между формами графа FUMA и байтовой записью листа.
 typedef struct {
-    unsigned char record[256], caret;
+    unsigned char record[256], caret, previous;
     uint32_t count, source[61], visual[61];
 } SheetForms;
 
@@ -16,7 +16,12 @@ static int project_sheet(const PropertySpan *sources, const unsigned char *bytes
     cells[input.data] = UCD_KEY("графемы");
     cells[input.data+1] = items;
     cells[input.data+2] = UCD_KEY("братиславский");
-    cells[input.data+3] = (Value){1, 0, BOOL};
+#ifdef FUMA_SHEET_LATN
+    const int latin = 1;
+#else
+    const int latin = 0;
+#endif
+    cells[input.data+3] = (Value){latin, 0, BOOL};
     Value forms = sheet_forms(input);
     if (failed || forms.kind != ARRAY || forms.count != out->count) return 1;
     uint32_t used = 0;
@@ -36,12 +41,14 @@ const unsigned char *fuma_sheet_forms(const PropertySpan *sources,
                                       const unsigned char *record, uint32_t caret) {
     static SheetForms out;
     if (project_sheet(sources, record + 1, record[0], &out)) return 0;
-    out.caret = 0;
+    out.previous = 0;
+    uint32_t i = out.count - 1;
     if (caret) {
-        uint32_t i = 0;
+        i = 0;
         while (i < out.count && out.source[i] != caret - 1) ++i;
         if (i == out.count) return 0;
-        out.caret = out.visual[i] + 1;
     }
+    out.caret = out.visual[i] + 1;
+    if (i) out.previous = out.visual[i-1] + 1;
     return out.record;
 }

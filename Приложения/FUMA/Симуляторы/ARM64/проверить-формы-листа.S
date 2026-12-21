@@ -26,6 +26,27 @@ fuma_check_graph:
     cmp w1, w2
     b.ne .Lfailure
     .endr
+    // Вторая строка атласа пуста. Проверяем всю ширину цели Backspace.
+    add x0, x0, #2560
+    movz w2, #0xaaaa
+    movk w2, #0xaa, lsl #16
+#ifdef FUMA_SHEET_LATN
+    mov w3, #24
+#else
+    mov w3, #8
+#endif
+.LcheckTarget:
+    ldr w1, [x0], #4
+    cmp w1, w2
+    b.ne .Lfailure
+    subs w3, w3, #1
+    b.ne .LcheckTarget
+    // За двухпиксельной кареткой остаётся исходный фон.
+    ldr w1, [x0, #8]
+    movz w2, #0xfafa
+    movk w2, #0xfa, lsl #16
+    cmp w1, w2
+    b.ne .Lfailure
     adr x1, .Lsector
     mov w2, #0
     .irp n,0,1,2,3
@@ -61,6 +82,36 @@ fuma_check_graph:
     check_click 88, 4
 #endif
     add sp, sp, #64
+    // Два следующих кадра убирают старую цель и отмечают последнюю графему.
+.macro check_edge caret, shade
+    adr x1, .Lsector
+    mov w2, #\caret
+    strb w2, [x1, #468]
+    bl .LdrawSheetSnapshot
+    adr x0, .LgpuPixels
+    mov x1, #2560
+    mov x2, #97
+    madd x0, x1, x2, x0
+    add x0, x0, #288
+    ldr w1, [x0, #16]
+    movz w2, #0xfafa
+    movk w2, #0xfa, lsl #16
+    cmp w1, w2
+    b.ne .Lfailure
+#ifdef FUMA_SHEET_LATN
+    ldr w1, [x0, #112]
+#else
+    ldr w1, [x0, #48]
+#endif
+    mov w2, #\shade
+    orr w2, w2, w2, lsl #8
+    mov w3, #\shade
+    orr w2, w2, w3, lsl #16
+    cmp w1, w2
+    b.ne .Lfailure
+.endm
+    check_edge 1, 0xfa
+    check_edge 0, 0xaa
     mov w0, #0
     ldp x29, x30, [sp], #16
     ret
