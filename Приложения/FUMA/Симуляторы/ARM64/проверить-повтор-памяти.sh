@@ -17,12 +17,16 @@ jq '.[0]."ожидание" = 0' ok.json > changed.json
 jq -e 'if length == 5 then . else error("Неполный снимок") end' "$here/снимок-повтора.json" > snapshot.json
 jq '.[0]."вход" = [3,2]' snapshot.json > altered.json
 jq '[.[0], (.[4] | ."адрес"=[0,9] | ."эталон"[0][0]=[0,9])]' snapshot.json > pages.json
-for variant in ok changed snapshot altered capture restore corrupt alias tail header second duplicate missing short; do
+for variant in ok changed snapshot altered occupied mismatch capture restore corrupt alias tail header second duplicate missing short; do
     memory=()
     defines=()
     case "$variant" in
-        capture)
+        occupied|mismatch|capture)
             memory=(-object memory-backend-file,id=ram,size=128M,mem-path=ram.bin,share=on -machine memory-backend=ram)
+            if [[ $variant == occupied ]]; then
+                printf '\001' > busy.bin
+                memory+=(-device loader,file=busy.bin,addr=0x45001fff,force-raw=on)
+            fi
             defines=(-DFUMA_CAPTURE_PAGE)
             ;;
         restore|corrupt|alias|tail|header|second|duplicate|missing|short)
@@ -34,7 +38,7 @@ for variant in ok changed snapshot altered capture restore corrupt alias tail he
                 alias) printf '\004' | dd of=input.bin bs=1 seek=4 conv=notrunc 2>/dev/null ;;
                 tail) printf '\001' | dd of=input.bin bs=1 seek=4095 conv=notrunc 2>/dev/null ;;
                 header) printf '\000' | dd of=input.bin bs=1 seek=0 conv=notrunc 2>/dev/null ;;
-                second) printf '\\000' | dd of=input.bin bs=1 seek=4104 conv=notrunc 2>/dev/null ;;
+                second) printf '\000' | dd of=input.bin bs=1 seek=4104 conv=notrunc 2>/dev/null ;;
                 duplicate) head -c 4096 page.bin | dd of=input.bin bs=4096 seek=1 conv=notrunc 2>/dev/null ;;
                 missing) head -c 4096 page.bin > input.bin ;;
                 short) head -c 11 page.bin > input.bin ;;
@@ -51,6 +55,9 @@ for variant in ok changed snapshot altered capture restore corrupt alias tail he
             ;;
     esac
     if [[ ${#defines[@]} -gt 0 ]]; then cp pages.json "$variant.json"; fi
+    if [[ $variant == mismatch ]]; then
+        jq '.[1]."вход" = .[0]."вход"' pages.json > mismatch.json
+    fi
     mode=()
     if [[ $variant == snapshot || $variant == altered ]]; then mode=(--повтор-памяти); fi
     if [[ ${#defines[@]} -gt 0 ]]; then mode=(--страница-повтора); fi
@@ -59,14 +66,22 @@ for variant in ok changed snapshot altered capture restore corrupt alias tail he
         -fno-stack-protector -fno-jump-tables -fpie -O2 -Wall -Wextra -Werror -I "$here" ${defines[@]+"${defines[@]}"} -c graph.c -o graph.o
     rejection=()
     if [[ $variant == changed || $variant == altered || $variant == corrupt ]]; then rejection=(-DFUMA_GRAPH_REJECTION=1); fi
-    if [[ $variant == second ]]; then rejection=(-DFUMA_GRAPH_REJECTION=1); fi
-    if [[ $variant == header || $variant == duplicate ]]; then rejection=(-DFUMA_GRAPH_REJECTION=2); fi
+    if [[ $variant == second || $variant == mismatch ]]; then rejection=(-DFUMA_GRAPH_REJECTION=1); fi
+    if [[ $variant == occupied || $variant == header || $variant == duplicate ]]; then rejection=(-DFUMA_GRAPH_REJECTION=2); fi
     if [[ $variant == alias || $variant == tail ]]; then rejection=(-DFUMA_GRAPH_REJECTION=3); fi
     "$llvm/clang" --target=aarch64-none-elf ${rejection[@]+"${rejection[@]}"} -c "$here/загрузка-графа-json-a64.S" -o boot.o
     "${link[@]}" -m aarch64elf -T "$here/размещение-интерпретатора-vz.ld" boot.o graph.o -o graph.elf
     "$llvm/llvm-objcopy" -O binary graph.elf graph.Image
     timeout -s KILL 12 "$qemu" -machine virt -cpu cortex-a72 \
         -accel tcg -m 128M -nodefaults -display none -nic none -monitor none -serial none -kernel graph.Image ${memory[@]+"${memory[@]}"}
+    if [[ $variant == occupied || $variant == mismatch ]]; then
+        dd if=/dev/zero of=expected.bin bs=4096 count=2 2>/dev/null
+        if [[ $variant == occupied ]]; then
+            dd if=busy.bin of=expected.bin bs=1 seek=8191 conv=notrunc 2>/dev/null
+        fi
+        dd if=ram.bin bs=4096 skip=20480 count=2 2>/dev/null | cmp expected.bin -
+        rm ram.bin
+    fi
     if [[ $variant == capture ]]; then
         dd if=ram.bin of=page.bin bs=4096 skip=20480 count=2 2>/dev/null
         printf 'FUM1\003\003\000\007\000\001\001' | cmp -n 11 - page.bin

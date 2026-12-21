@@ -381,6 +381,12 @@ if (streaming || graphemeProperty) {
 const test = new Emitter();
 if (guestPage) {
   require(cases.length <= 256, "Набор страниц превышает 1 МиБ");
+  // Сначала проверяем весь диапазон. До успеха всех вычислений страницы не меняются.
+  test.line('#ifdef FUMA_CAPTURE_PAGE');
+  test.line('volatile uint8_t *base = (volatile uint8_t *)0x45000000;');
+  test.line('uint8_t pending[' + cases.length + '][7];');
+  test.line('for (unsigned i=0;i<' + cases.length * 4096 + ';i++) if (base[i]) return 2;');
+  test.line('#endif');
   const addresses = new Set();
   const pair = x => Array.isArray(x) && x.length === 2 && x.every(v => Number.isInteger(v) && v >= 0 && v <= 255);
   for (const row of cases) {
@@ -403,14 +409,15 @@ cases.forEach((row, index) => {
     test.line('cursor = 0;');
     test.line('failed = 0;');
     if (guestPage) {
-      test.line('volatile uint8_t *page = (volatile uint8_t *)0x45000000 + ' + index * 4096 + ';');
       test.line('#if defined(FUMA_CAPTURE_PAGE) == defined(FUMA_REPLAY_PAGE)');
       test.line('#error invalid_page_mode');
       test.line('#endif');
       test.line('#ifdef FUMA_CAPTURE_PAGE');
-      test.line('for (unsigned i=0;i<4096;i++) if (page[i]) return 2;');
-      [...row.вход, ...row.адрес].forEach((v, i) => test.line('page[' + (4+i) + '] = ' + v + ';'));
+      test.line('uint8_t *payload = pending[' + index + '];');
+      [...row.вход, ...row.адрес].forEach((v, i) => test.line('payload[' + i + '] = ' + v + ';'));
       test.line('#else');
+      test.line('const volatile uint8_t *page = (const volatile uint8_t *)0x45000000 + ' + index * 4096 + ';');
+      test.line('const volatile uint8_t *payload = page+4;');
       test.line("if (page[0]!='F' || page[1]!='U' || page[2]!='M' || page[3]!='1' || page[6]!=" + row.адрес[0] + " || page[7]!=" + row.адрес[1] + ") return 2;");
       test.line('#endif');
     }
@@ -438,7 +445,7 @@ cases.forEach((row, index) => {
       const pages = test.data(row.эталон);
       if (guestPage) {
         test.line('if (failed) return 2;');
-        test.line('for (int i=0;i<2;i++) cells[' + input + '.data+i].data = page[4+i];');
+        test.line('for (int i=0;i<2;i++) cells[' + input + '.data+i].data = payload[i];');
       }
       snapshot = array(input, address, pages);
       test.line('if (failed) return ' + fault + ';');
@@ -451,10 +458,12 @@ cases.forEach((row, index) => {
         test.line('Value v = cells[' + bytes + '.data+i];');
         test.line('if (v.kind != INT || v.data < 0 || v.data > 255) return 2;');
         test.line('}');
-        test.line('#ifdef FUMA_CAPTURE_PAGE');
-        test.line('for (int i=0;i<3;i++) page[8+i] = cells[' + bytes + '.data+i].data;');
+        // При создании эталон берётся из задания, при повторе — из сохранённой страницы.
+        test.line('#ifdef FUMA_REPLAY_PAGE');
+        test.line('for (int i=0;i<3;i++) cells[cells[cells[' + pages + '.data].data+1].data+i].data = payload[4+i];');
+        test.line('#else');
+        test.line('for (int i=0;i<3;i++) payload[4+i] = cells[' + bytes + '.data+i].data;');
         test.line('#endif');
-        test.line('for (int i=0;i<3;i++) cells[cells[cells[' + pages + '.data].data+1].data+i].data = page[8+i];');
       }
       argument = array(array(address), pages, array(array(address, bytes)));
     }
@@ -463,8 +472,10 @@ cases.forEach((row, index) => {
       const original = test.data([row.вход, row.адрес, row.эталон]);
       if (guestPage) {
         test.line('if (failed) return 2;');
-        test.line('for (int i=0;i<2;i++) cells[cells[' + original + '.data].data+i].data = page[4+i];');
-        test.line('for (int i=0;i<3;i++) cells[cells[cells[cells[' + original + '.data+2].data].data+1].data+i].data = page[8+i];');
+        test.line('for (int i=0;i<2;i++) cells[cells[' + original + '.data].data+i].data = payload[i];');
+        test.line('#ifdef FUMA_REPLAY_PAGE');
+        test.line('for (int i=0;i<3;i++) cells[cells[cells[cells[' + original + '.data+2].data].data+1].data+i].data = payload[4+i];');
+        test.line('#endif');
       }
       test.line('if (failed || !equal(' + snapshot + ', ' + original + ')) return ' + fault + ';');
     }
@@ -475,9 +486,7 @@ cases.forEach((row, index) => {
       if (guestPage) test.line('if (failed || ' + result + '.kind != INT) return 2;');
       test.line('if (failed || !equal(' + result + ', ' + expected + ')) return ' + (guestPage ? 1 : index + 1) + ';');
       if (guestPage) {
-        test.line('#ifdef FUMA_CAPTURE_PAGE');
-        test.line("page[0]='F'; page[1]='U'; page[2]='M'; page[3]='1';");
-        test.line('#else');
+        test.line('#ifdef FUMA_REPLAY_PAGE');
         test.line('const volatile uint8_t *saved = (const volatile uint8_t *)0x45100000 + ' + index * 4096 + ';');
         test.line('for (unsigned i=0;i<4096;i++) if (page[i] != saved[i]) return 3;');
         test.line('#endif');
@@ -486,5 +495,14 @@ cases.forEach((row, index) => {
     }
   });
 });
+if (guestPage) {
+  test.line('#ifdef FUMA_CAPTURE_PAGE');
+  test.line('for (unsigned n=0;n<' + cases.length + ';n++) {');
+  test.line('volatile uint8_t *page = base + 4096*n;');
+  test.line('for (unsigned i=0;i<7;i++) page[4+i] = pending[n][i];');
+  test.line("page[0]='F'; page[1]='U'; page[2]='M'; page[3]='1';");
+  test.line('}');
+  test.line('#endif');
+}
 source.push('int fuma_check_graph(void) {\n' + test.lines.join('\n') + '\n    return 0;\n}');
 process.stdout.write(source.join('\n\n') + '\n');
