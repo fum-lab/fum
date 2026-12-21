@@ -593,6 +593,29 @@ echo "FUMA: $cases проверок с прерыванием до подтве�
             done
         done
     done
+    # Обратная проверка получает два прогноза и наблюдение без исходного бита.
+    graph="$here/сверить-прогнозы.fuma"
+    out="$bit_out/сверка"
+    compile_graph
+    for ref in '[1,100,7]' '[1,100,7,104]'; do
+        for channel in 1 4 8; do
+            signal="[0,$ref,$channel,90]"
+            for mask in 4 8; do
+                prediction=$(graph=$write_graph step "[$reservation,[17,$ref,$mask],81,81,[],$signal]" "$modules/FUMStructuringOperatorMemoryProbe" "$write_bin")
+                if [[ $mask == 4 ]]; then left=$prediction; else right=$prediction; fi
+            done
+            skipped='[0,81,[]]'
+            written="[1,82,[81,17,$ref,$channel,90]]"
+            case $channel in
+                1) skip_mask=3; write_mask=0 ;;
+                4) skip_mask=2; write_mask=1 ;;
+                8) skip_mask=1; write_mask=2 ;;
+            esac
+            check "[81,$left,$right,$skipped]" "[$skip_mask]"
+            check "[81,$left,$right,$written]" "[$write_mask]"
+            check "[81,$left,$right,[1,82,[81,17,$ref,$channel,91]]]" '[0]'
+        done
+    done
     echo "FUMA: $cases проверок с изменением внимания"
 )
 # Конец проверки резервов
