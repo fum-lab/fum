@@ -61,12 +61,28 @@ done
 echo 'Границы HTTP 21/21'
 
 graph="$(dirname "$0")/заголовок.fuma"
-check '["<title>Example Domain</title><p>secret"]' '["Example Domain"]'
-check '["😀<title>ё","abc</title>"]' '["ё\nabc"]'
-check '["<title></title>"]' '[""]'
-check '["<title>a</title><title>b</title>"]' '["a"]'
-check '["<title>broken"]' '[]'
-check '["<title>bad<title>b</title>"]' '[]'
-check '["</title>"]' '[]'
-check '[]' '[]'
+check_title() {
+    local tokens
+    tokens=$(printf '%s' "$1" | jq -ce -f "$(dirname "$0")/метки.jq")
+    check "$tokens" "$2"
+}
+check_title '["<title>Example Domain</title><p>secret"]' '["Example Domain"]'
+check_title '["😀<title>ё","abc</title>"]' '["ё\nabc"]'
+check_title '["<title></title>"]' '[""]'
+check_title '["<title>a</title><title>b</title>"]' '["a"]'
+check_title '["<title>broken"]' '[]'
+check_title '["<title>bad<title>b</title>"]' '[]'
+check_title '["</title>"]' '[]'
+check_title '[]' '[]'
 echo 'Заголовок HTML 8/8'
+
+for prefix in '<!--<title>fake</title>-->' '<script>let s="<title>fake</title>"</script>' '<meta content="><title>fake</title>">' '<style><title>fake</title></style>' '<!--<script>--><SCRIPT defer><!--</script>'; do
+    check_title "$(jq -cn --arg p "$prefix" '[$p+"<TiTle lang=\"en\">real</TITLE>"]')" '["real"]'
+done
+check_title '["<!--<title>fake</title>"]' '[]'
+check_title '["<script>","<title>fake</title>"]' '[]'
+echo 'Контекст HTML 7/7'
+
+check_title "$(jq -cn '["<meta>"*63+"<title>edge</title>"]')" '["edge"]'
+check_title "$(jq -cn '["<meta>"*64+"<title>late</title>"]')" '[]'
+echo 'Граница обзора HTML 2/2'
