@@ -1,3 +1,5 @@
+import Darwin
+
 // Стенд переведённого графа. Журнал принадлежит одному участку.
 typealias Участок = (UnsafePointer<Int64>, Int, inout [String]) throws -> Int64
 
@@ -34,7 +36,13 @@ try данные.withUnsafeBufferPointer { буфер in
     let до = try выбрать(false)(p, буфер.count, &журнал)
     precondition(журнал.isEmpty)
     let воВремя = try выбрать(true)(p, буфер.count, &журнал)
-    let после = try выбрать(false)(p, буфер.count, &журнал)
+    // Полный журнал скрывает ошибку, если после выключения остался наблюдаемый путь.
+    var послеВыключения: [String] = []
+    let после = try выбрать(false)(p, буфер.count, &послеВыключения)
+    guard послеВыключения.isEmpty else {
+        print("Запись после выключения внимания")
+        exit(1)
+    }
     precondition(журнал.count == 1)
     print(до, воВремя, после, журнал[0])
 
