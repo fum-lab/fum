@@ -112,7 +112,7 @@ struct РедакторПослеКоммита {
         if let экземпляр {
             let pid = экземпляр.processIdentifier
             guard экземпляр.terminate(),
-                  дождаться({ kill(pid, 0) != 0 && errno == ESRCH }) else {
+                  Self.дождаться(.выход, { kill(pid, 0) != 0 && errno == ESRCH }) else {
                 throw Отказ("Редактор не завершился штатно. Пакет остаётся на прежнем месте.")
             }
         }
@@ -132,7 +132,7 @@ struct РедакторПослеКоммита {
 
         if экземпляр != nil {
             guard try выполнить("/usr/bin/open", [пакет.path]) == 0,
-                  дождаться({ (try? запущенныйРедактор()?.isFinishedLaunching) == true }) else {
+                  Self.дождаться(.запуск, { (try? запущенныйРедактор()?.isFinishedLaunching) == true }) else {
                 throw Отказ("Пакет установлен. Запуск редактора не подтверждён, прежний пакет сохранён.")
             }
         }
@@ -185,12 +185,15 @@ struct РедакторПослеКоммита {
         return процесс.terminationStatus
     }
 
-    @MainActor
-    private func дождаться(_ условие: () -> Bool) -> Bool {
-        let предел = ContinuousClock.now.advanced(by: .seconds(5))
+    enum Этап { case выход, запуск }
+
+    static func дождаться(_ этап: Этап, _ условие: () -> Bool,
+                          сейчас: () -> ContinuousClock.Instant = { .now },
+                          шаг: () -> Void = { RunLoop.current.run(until: Date().addingTimeInterval(0.05)) }) -> Bool {
+        let предел = сейчас().advanced(by: .seconds(этап == .выход ? 5 : 60))
         while !условие() {
-            if ContinuousClock.now >= предел { return false }
-            RunLoop.current.run(until: Date().addingTimeInterval(0.05))
+            if сейчас() >= предел { return false }
+            шаг()
         }
         return true
     }

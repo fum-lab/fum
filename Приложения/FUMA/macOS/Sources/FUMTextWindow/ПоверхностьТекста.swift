@@ -19,6 +19,7 @@ final class ПоверхностьТекста: NSObject, NSApplicationDelegate,
     private var наблюдениеДоступа: Task<Void, Never>?
     private var подписка: AnyCancellable?
     private var обновлениеЗапрошено = false
+    private var состояниеОкна: СостояниеОкна?
     private var ожидаетсяПолныйЭкранПриЗапуске = false
     private var повторныхОткрытий = 0
     private let читатьДоску: Bool
@@ -132,7 +133,13 @@ final class ПоверхностьТекста: NSObject, NSApplicationDelegate,
             локальноеЧтение = try? ЛокальноеЧтениеДоски(сеанс: сеанс)
         }
         NSApp.mainMenu = главное.меню
-        окно.center()
+        if сеанс.обычноеОкно {
+            let состояние = СостояниеОкна()
+            ожидаетсяПолныйЭкранПриЗапуске = состояние.восстановить(окно)
+            состояниеОкна = состояние
+        } else {
+            окно.center()
+        }
         if сеанс.изолированнаяПроверкаMCP {
             окно.orderFrontRegardless()
         }
@@ -142,7 +149,6 @@ final class ПоверхностьТекста: NSObject, NSApplicationDelegate,
             окно.makeKeyAndOrderFront(nil)
             начатьНаблюдениеДоступа()
             фокусРедактора()
-            ожидаетсяПолныйЭкранПриЗапуске = сеанс.открытьНаВесьЭкран
             NSApp.activate()
             открытьНаВесьЭкранПриАктивации()
         }
@@ -269,6 +275,7 @@ final class ПоверхностьТекста: NSObject, NSApplicationDelegate,
     }
 
     func applicationWillTerminate(_ уведомление: Notification) {
+        состояниеОкна?.сохранить(окно)
         сеанс.дождатьсяЗаписейПоказа()
         локальноеЧтение?.остановить()
     }
@@ -306,18 +313,48 @@ final class ПоверхностьТекста: NSObject, NSApplicationDelegate,
         return false
     }
 
+    func windowDidResize(_ уведомление: Notification) {
+        guard уведомление.object as? NSWindow === окно, !ожидаетсяПолныйЭкранПриЗапуске else { return }
+        состояниеОкна?.сохранить(окно)
+    }
+
+    func windowDidMove(_ уведомление: Notification) {
+        guard уведомление.object as? NSWindow === окно, !ожидаетсяПолныйЭкранПриЗапуске else { return }
+        состояниеОкна?.сохранить(окно)
+    }
+
+    func windowWillExitFullScreen(_ уведомление: Notification) {
+        guard уведомление.object as? NSWindow === окно else { return }
+        состояниеОкна?.переход = true
+    }
+
+    func windowDidFailToEnterFullScreen(_ окно: NSWindow) {
+        guard окно === self.окно else { return }
+        состояниеОкна?.полныйЭкран(false)
+        окно.level = .floating
+    }
+
+    func windowDidFailToExitFullScreen(_ окно: NSWindow) {
+        guard окно === self.окно else { return }
+        состояниеОкна?.полныйЭкран(true)
+    }
+
     func windowWillEnterFullScreen(_ уведомление: Notification) {
         guard уведомление.object as? NSWindow === окно else { return }
+        состояниеОкна?.переход = true
         окно.level = .normal
     }
 
     func windowDidEnterFullScreen(_ уведомление: Notification) {
         guard уведомление.object as? NSWindow === окно else { return }
+        состояниеОкна?.полныйЭкран(true)
         обновитьПоверхностьПослеПерехода()
     }
 
     func windowDidExitFullScreen(_ уведомление: Notification) {
         guard уведомление.object as? NSWindow === окно else { return }
+        состояниеОкна?.полныйЭкран(false)
+        состояниеОкна?.сохранить(окно)
         окно.level = .floating
         обновитьПоверхностьПослеПерехода()
     }
@@ -332,10 +369,6 @@ final class ПоверхностьТекста: NSObject, NSApplicationDelegate,
         полотно.needsDisplay = true
     }
 
-    func windowDidFailToEnterFullScreen(_ окно: NSWindow) {
-        guard окно === self.окно else { return }
-        окно.level = .floating
-    }
 
     func windowDidBecomeKey(_ уведомление: Notification) {
         if сеанс.безАктивации { сеанс.активаций += 1 }
