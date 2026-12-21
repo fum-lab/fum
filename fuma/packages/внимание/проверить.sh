@@ -81,7 +81,7 @@ compile_stage() {
     fi
     if [[ $1 == сверить-возврат ]]; then deps=("$here/сверить-прогнозы.fuma"); fi
     if [[ $1 == сверить-историю-возврата ]]; then deps=("$here/сверить-прогнозы.fuma" "$here/сверить-возврат.fuma"); fi
-    jq -es '.[0] + {"определения":(.[1:] | map({
+    jq -ces '.[0] + {"определения":(.[1:] | map({
         "идентификатор":."идентификатор","версия":."версия",
         "вход":"массив","выход":"массив","граф":."шаги"[0]."аргументы"."граф"}))}' \
         "$here/$1.fuma" "${deps[@]}" > "$graph"
@@ -1420,7 +1420,24 @@ echo "FUMA: $cases проверок с прерыванием до подтве�
             else
                 out=$recovery_out check "[$base,$pending,$observed,[7,$request,$restored,$last,1]]" '[1,[1,0,1,0]]'
                 out=$recovery_out check "[$base,$pending,$observed,[7,$request,$restored,$first,1]]" '[3]'
-                ln "$receiver/ожидание" "$receiver/14"
+                operation="$base,$pending,$observed,[7,$request,$restored,$last,1]"
+                out=$recovery_out check "[$operation,[]]" '[1,[1,0,1,0]]'
+                status=0
+                bash -eu -c 'ln "$1/ожидание" "$1/14"; kill -KILL "$$"' receiver "$receiver" || status=$?
+                [[ $status == 137 && -f $receiver/14 ]] || exit 1
+                base=$(cat "$receiver/13")
+                pending=$(cat "$receiver/ожидание")
+                restored=$(cat "$store_dir/14")
+                observed="[14,$(forecast_digest 7 "$restored")]"
+                operation="$base,$pending,$observed,[7,$request,$restored,$last,1]"
+                committed=$(cat "$receiver/14")
+                out=$recovery_out check "[$operation,[$committed]]" '[4,[1,0,1,0]]'
+                out=$recovery_out check "[$operation,[$base]]" '[3]'
+                out=$recovery_out check "[$operation,[[]]]" '[3]'
+                out=$recovery_out check "[$operation,[$committed,$committed]]" '[3]'
+                out=$recovery_out check "[$base,$pending,$base,[7,$request,$middle,$first,1],[$committed]]" '[3]'
+                out=$recovery_out check "[$base,$pending,$observed,[7,$request,$restored,$first,1],[$committed]]" '[3]'
+                cmp "$receiver/14" "$confirmed_out/$kind-13.receipt"
                 graph=$confirmed_graph verify_forecast "$(cat "$receiver/14")" "$middle" "$first" '[]'
             fi
             out=$recovery_out check "[$base,$pending,[14,$(forecast_digest 7 "$prefix")],[7,$request,$prefix,$last,1]]" '[3]'
