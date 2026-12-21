@@ -329,6 +329,8 @@ struct ОтладочныйMCPРедактора {
                 "inputSchema": объект(["command": ["type": "string", "enum": ["отменить", "повторить"]]], обязательные: ["command"])])
             схемы.append(["name": "editor_test_scroll", "description": "Подать событие колеса изолированному окну",
                 "inputSchema": объект(["steps": ["type": "integer", "minimum": -32, "maximum": 32, "not": ["const": 0]]], обязательные: ["steps"])])
+            схемы.append(["name": "editor_test_current_pointer", "description": "Проверить выбор на текущем кадре без активации",
+                "inputSchema": объект(["step": ["type": "string", "enum": ["off", "on"]]], обязательные: ["step"])])
             схемы.append(["name": "editor_test_pixels", "description": "Свидетельство снимка текстуры подтверждённого кадра",
                 "inputSchema": объект([:])])
             схемы.append(["name": "editor_test_restore_pointer", "description": "Восстановить текст и проверить указание по прежнему кадру",
@@ -757,6 +759,13 @@ struct ОтладочныйMCPРедактора {
                 return результатИнструмента(id, "Кнопка нажата",
                     ["revision": сеанс.редакцияСцены, "frame": сеанс.номерКадра])
             } catch { return отказИнструмента(id, "Нажатие кнопки: \(error)") }
+        case "editor_test_current_pointer" where сеанс.изолированнаяПроверкаMCP:
+            do {
+                guard Set(аргументы.keys) == ["step"], let шаг = аргументы["step"] as? String,
+                      ["off", "on"].contains(шаг) else { throw ОтказИстории.неверныйВход }
+                try сеанс.проверитьТекущееУказание(записывать: шаг == "on")
+                return результатИнструмента(id, "Текущий кадр", ["frame": сеанс.номерКадра])
+            } catch { return отказИнструмента(id, "Выбор на текущем кадре: \(error)") }
         case "editor_test_pixels" where сеанс.изолированнаяПроверкаMCP:
             do {
                 guard аргументы.isEmpty else { throw ОтказИстории.неверныйВход }

@@ -147,7 +147,7 @@ struct СеансПроверки {
             "editor_read_board", "editor_read_board_feed", "editor_read_frame_episode", "editor_read_frame_feed", "editor_read_version_feed", "editor_read_history_slice", "editor_replay_input",
             "editor_replay_input_record", "editor_read_size_feed", "editor_replay_scroll", "editor_replay_layout", "editor_measure_input",
             "editor_test_surface", "editor_test_attention", "editor_test_attention_context", "editor_test_delayed_pointer",
-            "editor_test_pixels", "editor_test_restore_pointer", "editor_test_arm_physical_pointer",
+            "editor_test_pixels", "editor_test_restore_pointer", "editor_test_arm_physical_pointer", "editor_test_current_pointer",
             "editor_test_physical_pointer", "editor_snapshot_history", "editor_test_continue_history",
             "editor_scene_state", "editor_scene_press", "editor_test_scene_click", "editor_test_scene_accessibility"]
         else { throw ОтказПроверки.результат("список инструментов") }
@@ -2477,6 +2477,41 @@ func выполнить() throws {
         print(нуженПоказ ? "FUMA: верхний угол белый, нижний показывает сцену."
             : "FUMA: снимок сцены загружен, ввод принят.")
         return
+    }
+    if нуженПоказ && ProcessInfo.processInfo.environment["FUMA_POINTER_BACKGROUND"] == "1" {
+        for последний in 0...1 {
+            let архив = каталог.appendingPathComponent("выбор-\(последний)")
+            try файлы.createDirectory(at: архив, withIntermediateDirectories: false)
+            try сОкном(программа, корень: корень, каталог: архив) { сеанс in
+                try сеанс.ждатьПоверхность(подключена: true)
+                let ввод = try сеанс.инструмент("editor_test_key", ["count": 4])
+                guard var кадр = ввод["frame"] as? Int else { throw ОтказПроверки.результат("кадр ввода") }
+                for шаг in 0...последний {
+                    try сеанс.ждатьКадр(кадр)
+                    let команда = ["step": шаг == 0 ? "off" : "on"]
+                    let ответ = try сеанс.инструмент("editor_test_current_pointer", команда)
+                    guard let новый = ответ["frame"] as? Int, новый > кадр else { throw ОтказПроверки.результат("кадр выбора") }
+                    try сеанс.ждатьКадр(новый)
+                    _ = try сеанс.инструмент("editor_test_current_pointer", команда, ожидаетсяОтказ: true)
+                    кадр = новый
+                }
+                try сеанс.ждатьКадр(кадр)
+            }
+            let история = try открытьИсторию(корень, каталог: архив, толькоЧтение: true)
+            let аудит = try РедакторСИсториейFUMA.проверитьМестноеВнимание(из: история)
+            guard история.снимок.начало == последний, история.снимок.конец == последний + 1,
+                  аудит.естьЖурнал == (последний == 1), аудит.обращений == последний, аудит.указаний == последний
+            else { throw ОтказПроверки.результат("выделение или журнал после закрытия окна, шаг \(последний)") }
+            if последний == 0 {
+                guard история.происхождение == nil else { throw ОтказПроверки.результат("лишний след выбора") }
+            } else {
+                guard let данные = история.происхождение,
+                      try JSONDecoder().decode(СледУказанияFUMA.self, from: данные).связьПоказа?.обращение == 0,
+                      аудит.повторУказаний == ["совпало": 1], аудит.выборкаПоПикселю == ["совпало": 1]
+                else { throw ОтказПроверки.результат("повтор выбора по пикселю") }
+            }
+            print("Текущий кадр после закрытия окна, выделение \(последний)..<\(последний + 1), обращений \(аудит.обращений).")
+        }
     }
     try проверитьПоискДвухСлов(программа, корень: корень, каталог: каталог, нуженПоказ: нуженПоказ)
     try проверитьПриёмкуПерераскладки(корень)
