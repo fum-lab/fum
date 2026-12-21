@@ -81,17 +81,19 @@ compile_stage() {
     if [[ $1 == принять-наблюдение ]]; then deps=("$here/выбрать-чтение.fuma" "$here/обновить-окно.fuma"); fi
     if [[ $1 == обновить-окно ]]; then deps=("$here/выбрать-чтение.fuma"); fi
     if [[ $1 == сверить-резерв ]]; then deps=("$here/выделить.fuma"); fi
-    if [[ $1 == итог-разделения || $1 == выбрать-разделение || $1 == порог-после-ответа || $1 == выбрать-пробу || $1 == итог-пробы || $1 == выбор-после-пробы || $1 == канал-после-пробы ]]; then
+    if [[ $1 == сжать-разделение || $1 == итог-разделения || $1 == выбрать-разделение || $1 == порог-после-ответа || $1 == выбрать-пробу || $1 == итог-пробы || $1 == выбор-после-пробы || $1 == канал-после-пробы ]]; then
         deps=("$here/предел-обзора.fuma" "$here/допустить-пробу.fuma" "$here/сверить-прогнозы.fuma")
-        if [[ $1 == итог-разделения || $1 == выбрать-разделение || $1 == порог-после-ответа ]]; then
+        if [[ $1 == сжать-разделение || $1 == итог-разделения || $1 == выбрать-разделение || $1 == порог-после-ответа ]]; then
             deps+=("$here/разделить-исходы.fuma" "$here/путь-разделения.fuma" "$here/выбрать-пробу.fuma")
         fi
-        if [[ $1 == порог-после-ответа ]]; then deps+=("$here/выбрать-разделение.fuma"); fi
+        if [[ $1 == сжать-разделение || $1 == порог-после-ответа ]]; then deps+=("$here/выбрать-разделение.fuma"); fi
         if [[ $1 == итог-разделения ]]; then deps+=("$here/итог-пробы.fuma"); fi
         if [[ $1 == итог-пробы || $1 == выбор-после-пробы || $1 == канал-после-пробы ]]; then deps+=("$here/выбрать-пробу.fuma"); fi
         if [[ $1 == выбор-после-пробы || $1 == канал-после-пробы ]]; then deps+=("$here/итог-пробы.fuma"); fi
         if [[ $1 == канал-после-пробы ]]; then deps+=("$here/выбор-после-пробы.fuma" "$here/бит-внимания.fuma"); fi
     fi
+    if [[ $1 == сжать-разделение ]]; then deps+=("$here/таблицы-разделения.fuma"); fi
+    if [[ $1 == прочитать-разделение ]]; then deps=("$here/таблицы-разделения.fuma"); fi
     if [[ $1 == сверить-возврат ]]; then deps=("$here/сверить-прогнозы.fuma"); fi
     if [[ $1 == сверить-историю-возврата ]]; then deps=("$here/сверить-прогнозы.fuma" "$here/сверить-возврат.fuma"); fi
     jq -ces '.[0] + {"определения":(.[1:] | map({
@@ -868,6 +870,63 @@ echo "FUMA: $cases проверок с прерыванием до подтве�
     check "[83,$plan,[82,8,0]]" "[]"
     check "[83,$plan,[83,8,0]]" "[2,[83,8]]"
     echo "Итог разделения: $cases"
+)
+
+(
+    cases=0
+    compile_stage сжать-разделение
+    encoder=$out; encoder_graph=$graph
+    out=${out%/*}
+    compile_stage прочитать-разделение
+    decoder=$out; decoder_graph=$graph
+    out=${out%/*}
+    compile_stage итог-разделения
+    full=$out; full_graph=$graph
+    probe="$modules/FUMStructuringOperatorMemoryProbe"
+    count=0
+    for i in 0 1 2; do
+      for j in 0 1 2; do
+        for k in 0 1 2; do
+          for l in 0 1 2; do
+            digits="$i$j$k$l"
+            [[ $digits == *1* && $digits == *2* ]] || continue
+            path9="[9,1,0,$i,$j,$k,$l]"
+            if ((count%2)); then paths="[],$path9"; else paths="$path9,[]"; fi
+            plan="[[7,4,4,4],[2,0],$paths]"
+            saved=$(graph=$encoder_graph step "[82,$plan]" "$probe" "$encoder/граф")
+            [[ $saved == "[82,9,$count]" ]] || exit 1
+            printf '%s\n' "$saved" > "$decoder/запись.json"
+            out=$decoder; graph=$decoder_graph
+            for index in 0 1 2 3; do
+                reply="[82,9,$index]"
+                expected=$(graph=$full_graph step "[82,$plan,$reply]" "$probe" "$full/граф")
+                [[ $expected == "[${digits:$index:1},[82,9]]" ]] || exit 1
+                check "[$(cat "$decoder/запись.json"),$reply]" "$expected"
+            done
+            count=$((count+1))
+          done
+        done
+      done
+    done
+    ((count==50)) || exit 1
+    for code in -1 {50..63} 64 9223372036854775807; do
+        check "[[82,9,$code],[82,9,0]]" '[]'
+    done
+    for reply in '[83,9,0]' '[82,8,1]' '[82,9,4]' '[82,9,-1]' '[82,9]' '[82,9,1,0]'; do
+        check "[[82,9,0],$reply]" '[]'
+    done
+    check '[[82,9,0],[]]' '[3,[82,9]]'
+    check '[[-1,9,0],[]]' '[]'
+    check '[[82,-1,0],[]]' '[]'
+    check '[[82,9],[]]' '[]'
+    check '[]' '[]'
+    out=$encoder; graph=$encoder_graph
+    check "[-1,$plan]" '[]'
+    check '[82,[[7,4,4,4],[1,0],[9,1,0,1,2,0,0],[]]]' '[]'
+    check '[82,[[7,4,4,4],[2,0],[9,1,0,1,2,3,0],[]]]' '[]'
+    check '[82,[[7,4,4,4],[2,0],[8,1,0,1,2,3,0],[9,1,0,0,0,1,2]]]' '[82,9,0]'
+    check '[]' '[]'
+    echo "Код разделения: $count таблиц, $cases сверок"
 )
 
 # Итог двух проб по сохранённому плану
