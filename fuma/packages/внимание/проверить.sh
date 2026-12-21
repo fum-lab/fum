@@ -67,6 +67,7 @@ compile_stage() {
     if [[ $1 == согласовать ]]; then deps=("$here/подтвердить.fuma"); fi
     if [[ $1 != диапазон && $1 != согласовать ]]; then deps+=("$here/диапазон.fuma" "$here/ссылка.fuma"); fi
     if [[ $1 == сверить-резерв ]]; then deps=("$here/выделить.fuma"); fi
+    if [[ $1 == выбрать-пробу ]]; then deps=("$here/предел-обзора.fuma" "$here/допустить-пробу.fuma"); fi
     jq -es '.[0] + {"определения":(.[1:] | map({
         "идентификатор":."идентификатор","версия":."версия",
         "вход":"массив","выход":"массив","граф":."шаги"[0]."аргументы"."граф"}))}' \
@@ -631,4 +632,56 @@ echo "FUMA: $cases проверок с прерыванием до подтве�
         check "$invalid" '[]'
     done
     echo "FUMA: $cases проверок предела обзора"
+)
+
+# Вторая проба после одинаковых прогнозов
+(
+    cases=0
+    compile_stage выбрать-пробу
+    first='[7,10,10,10]'
+    for open in 0 1; do
+        for a in 0 1 2 3 4; do
+            for b in 0 1 2 3 4; do
+                paths=()
+                expected='[]'
+                id=8
+                for state in "$a" "$b"; do
+                    case $state in
+                        0) paths+=("[$id,5,0,10,11]") ;;
+                        1) paths+=("[$id,2,1,10,11]") ;;
+                        2) paths+=("[$id,1,0,11,11]") ;;
+                        3) paths+=("[$id,2,0,10,11]") ;;
+                        4) paths+=("[$id,1,1,11,10]") ;;
+                    esac
+                    if [[ $expected == '[]' ]] && ((state == 4 || (state == 3 && open == 0))); then
+                        expected="[$id]"
+                    fi
+                    id=$((id+1))
+                done
+                check "[$first,[4,$open],${paths[0]},${paths[1]}]" "$expected"
+            done
+        done
+    done
+    good='[9,1,1,10,11]'
+    for prior in '[7,10,11,10]' '[7,10,11,11]' '[7,10,10,12]' '[7,10,10]' '[]'; do
+        check "[$prior,[4,0],[8,1,0,1,2],$good]" '[]'
+    done
+    check "[$first,[4,0],[7,1,0,1,2],$good]" '[9]'
+    check "[$first,[4,0],[9,1,0,1,2],$good]" '[]'
+    check "[$first,[4,2],[8,1,0,1,2],$good]" '[]'
+    check "[$first,[4,0],[],$good]" '[9]'
+    check "[$first,[4],[8,1,0,1,2],$good]" '[]'
+    check "[$first,[4,0],[8,-1,0,1,2],$good]" '[9]'
+    check "[$first,[4,0],[8,1,-1,1,2],$good]" '[9]'
+    check "[$first,[4,0],[8,1,0,1,2],$good,[]]" '[]'
+    snapshot="$out/проба.json"
+    echo "[$first,[4,1],[8,2,0,1,2],$good]" > "$snapshot"
+    chosen=$(step "$(cat "$snapshot")" "$modules/FUMStructuringOperatorMemoryProbe" "$out/граф")
+    [[ $chosen == "[9]" ]] || exit 1
+    check "$(cat "$snapshot")" "$chosen"
+    for observed in 10 11; do
+        next=$(jq -c --argjson id "$chosen" --argjson value "$observed" '.[0]=[$id[0],.[3][3],.[3][4],$value] | .[2]=[8,1,0,1,2]' "$snapshot")
+        check "$next" '[]'
+    done
+    echo "FUMA: $cases проверок второй пробы"
 )
