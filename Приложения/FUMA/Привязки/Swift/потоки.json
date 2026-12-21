@@ -1,6 +1,6 @@
 {
-  "ключей": 12821,
-  "sha256Ключей": "caa4c3efd297cddf00a43593e78f449a53018246aae4f33298eb7acf9bd8c19f",
+  "ключей": 12858,
+  "sha256Ключей": "c36dc9df03162104d2f16520bfc379881f646ca24f437368e61dd87ec8c8d711",
   "группы": {
     "Swift": [362, 2],
     "Availability": [22, 2],
@@ -22,6 +22,7 @@
     "RadixExample": [4, 1],
     "RadixFunctions": [5208, 36],
     "ScalarBounds": [310, 60],
+    "ScalarFlags": [950, 0],
     "Scalars": [8704, 0],
     "Sequence": [864, 67],
     "Set": [644, 4],
