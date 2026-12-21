@@ -7,6 +7,8 @@ llvm=${FUMA_LLVM:-/opt/homebrew/opt/llvm/bin}
 link=("${FUMA_LLD:-$llvm/ld.lld}")
 if [[ ${link[0]##*/} == lld ]]; then link+=(-flavor gnu); fi
 d=$(mktemp -d "$root/.build/stream-vz.XXXXXXXX")
+readonly d
+trap 'rm -rf -- "$d"' EXIT
 cd "$d"
 jq '.[5:6]' "$here/перелистнуть.json" > save.json
 jq '.[6:7]' "$here/перелистнуть.json" > resume.json
