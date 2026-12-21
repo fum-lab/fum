@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { gcb, incb } from '../../../../fuma/packages/правила-unicode/классы-графем.mjs';
 import { lazyPair } from '../../../../fuma/packages/правила-unicode/графы-нормализации.mjs';
@@ -272,7 +273,9 @@ if (ldml) {
   process.exit(0);
 }
 
-const program = read(process.argv[2]);
+// Разбор и привязка истории используют один снимок исходника.
+const programBytes = readFileSync(process.argv[2]);
+const program = JSON.parse(programBytes.toString('utf8'));
 if (unixJournal) {
   emitProgram(program, "journal_next");
   emitProgram(read(new URL("../../../../fuma/packages/обратная-связь/исход-публикации.json", import.meta.url)), "publication_result");
@@ -455,10 +458,13 @@ cases.forEach((row, index) => {
         const count = saveStream ? row.поток.length : split;
         const width = Array.isArray(row.поток[0]) ? row.поток[0].length : 0;
         const name = Array.from(program.идентификатор, c => c.codePointAt(0));
-        require(6 + name.length + 2 * row.вход.length + count * (width || 1) <= 512,
+        const digest = createHash('sha256').update(programBytes).digest();
+        const words = Array.from({ length: digest.length / 8 }, (_, j) =>
+          '(int64_t)0x' + digest.readBigUInt64LE(8 * j).toString(16) + 'ULL');
+        require(6 + words.length + name.length + 2 * row.вход.length + count * (width || 1) <= 512,
           'История потока не помещается в лист');
-        history = [0x31534846, row.вход.length, count, width, program.версия, name.length,
-          ...name, ...row.вход, ...row.поток.slice(0, count).flat()];
+        history = [0x32534846, row.вход.length, count, width, program.версия, name.length,
+          ...name, ...row.вход, ...row.поток.slice(0, count).flat(), ...words];
         test.line('static const int64_t history[] = {' + history.join(',') + '};');
       }
       const stream = test.data(row.поток);

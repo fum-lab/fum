@@ -106,8 +106,12 @@ graph first --сохранить-поток "$timing"
 build store_path -DFUMA_VZ_WRITE
 truncate -s 4096 path.raw
 run store_path path --запись
-history='[827541574,11,1,10,1,11,1074,1088,1077,1084,1103,45,1087,1091,1090,1077,1081,2000,1025,0,0,0,0,0,0,0,0,0,250,1200,100,100,200,250,100,80,0,50]'
+history='[844318790,11,1,10,1,11,1074,1088,1077,1084,1103,45,1087,1091,1090,1077,1081,2000,1025,0,0,0,0,0,0,0,0,0,250,1200,100,100,200,250,100,80,0,50]'
 reference_page "$(jq -cn --argjson a "$checkpoint" --argjson b "$history" '$a+$b')" > path-reference.raw
+put_source_digest() {
+    shasum -a 256 "$1" | cut -d" " -f1 | xxd -r -p | dd of="$2" bs=1 seek=392 conv=notrunc 2>/dev/null
+}
+put_source_digest "$timing" path-reference.raw
 cmp path-reference.raw path.raw
 graph second --продолжить-поток "$timing"
 build resume_path
@@ -128,14 +132,29 @@ jq '.[0]."поток"[0][2]=101' second.json > same.json
 graph same --продолжить-поток "$timing"
 build reject_same -DFUMA_GRAPH_REJECTION=3
 fault path reject_same
+# Нижняя граница периода меняется, но 2000 пс допустимы в обоих графах.
+jq '."шаги"[0]."аргументы"."граф"."переменные"[0]."значение"[2]=2' "$timing" > revised.fuma
+graph second --продолжить-поток revised.fuma
+build reject_revision -DFUMA_GRAPH_REJECTION=3
+fault path reject_revision
+# Контрольный образ с изменённым графом успешно читает собственный лист.
+cp path.raw revised.raw
+put_source_digest revised.fuma revised.raw
+build revised_ok
+fault revised revised_ok
+# FHS1 не содержит отпечатка и не может автоматически стать FHS2.
+cp path.raw legacy.raw
+printf '1' | dd of=legacy.raw bs=1 seek=91 conv=notrunc 2>/dev/null
+dd if=/dev/zero of=legacy.raw bs=1 seek=392 count=32 conv=notrunc 2>/dev/null
+fault legacy reject_path
 # Теперь меняем только само устройство. Состояние оставляем побайтно прежним.
-for offset in 120 328 4095; do
+for offset in 120 328 392 4095; do
     cp path.raw changed.raw
     printf '\145' | dd of=changed.raw bs=1 seek="$offset" conv=notrunc 2>/dev/null
     echo "Подмена истории или заполнения по смещению $offset"
     fault changed reject_path
 done
-# При 48 путях нужно 519 слов. Усечение истории запрещено.
+# При 48 путях нужно 523 слова. Усечение истории запрещено.
 jq '.[0]."поток" |= (.[0] as $path | [range(48) | $path])' first.json > overflow.json
 if graph overflow --сохранить-поток "$timing" 2>overflow.log; then exit 1; fi
 grep -Fq 'История потока не помещается в лист' overflow.log
