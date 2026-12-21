@@ -57,6 +57,7 @@
               "kernel void presentMask(device const uint *mask [[buffer(0)]],\n",
               "                        constant uint2 &source [[buffer(1)]],\n",
               "                        constant uint4 &placement [[buffer(2)]],\n",
+              "                        constant uint2 &canvas [[buffer(3)]],\n",
               "                        texture2d<float, access::write> target [[texture(0)]],\n",
               [
                 "если",
@@ -70,6 +71,15 @@
               "                        uint2 p [[thread_position_in_grid]]) {\n",
               "    const uint2 size(target.get_width(), target.get_height());\n",
               "    if (any(p >= size)) return;\n",
+              "    const bool split = any(canvas != uint2(0));\n",
+              "    if (split && all(p >= canvas)) {\n",
+              [
+                "если",
+                ["переменная", "композиция"],
+                "        target.write(scene.read((p - canvas) * uint2(scene.get_width(), scene.get_height()) / (size - canvas)), p);\n",
+                "        bool edge = canvas.x > 0 ? p.x == canvas.x : p.y == canvas.y; target.write(edge ? float4(0.78f,0.80f,0.83f,1.0f) : float4(0.96f,0.97f,0.98f,1.0f), p);\n"
+              ],
+              "        return;\n    }\n",
               "    const uint2 origin = placement.xy, content = placement.zw;\n",
               "    float level = 0;\n",
               "    if (all(p >= origin) && all(p < origin + content)) {\n",
@@ -105,7 +115,7 @@
                   ],
                   "    float3 base = float3(1.0f - glyph);\n",
                   "    const uint top = size.y / 2;\n",
-                  "    if (p.y >= top) {\n",
+                  "    if (!split && p.y >= top) {\n",
                   "        const uint2 sample(p.x * scene.get_width() / size.x,\n",
                   "                           (p.y - top) * scene.get_height() / (size.y - top));\n",
                   "        base = scene.read(sample).rgb;\n",

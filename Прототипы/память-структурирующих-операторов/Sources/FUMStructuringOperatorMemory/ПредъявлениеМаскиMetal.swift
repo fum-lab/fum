@@ -89,6 +89,7 @@ public struct ПредъявлениеМаскиMetal {
     public func записать(_ кадр: РастрMetal.Кадр, в текстура: any MTLTexture,
                         команда: any MTLCommandBuffer, размер: РазмерПоверхностиFUMA? = nil,
                         слойСцены: (any MTLTexture)? = nil,
+                        разделение: РазделениеПоверхностиFUMA = .нет,
                         геометрияЛиста: ГеометрияПредъявленияFUMA? = nil)
         throws -> ГеометрияПредъявленияFUMA {
         let цель = SIMD2(размер?.ширина ?? текстура.width, размер?.высота ?? текстура.height)
@@ -107,8 +108,9 @@ public struct ПредъявлениеМаскиMetal {
             else { throw РастрMetal.Ошибка.команда }
         }
         let исходник = кадр.логическийРазмер ?? SIMD2(кадр.ширина, кадр.высота)
-        let геометрия = геометрияЛиста ?? ГеометрияПредъявленияFUMA(исходник: исходник, текстура: цель)
-        guard геометрия.размерИсходника == исходник, геометрия.допустима(текстура: цель)
+        let часть = разделение.размерТекста(цель)
+        let геометрия = геометрияЛиста ?? ГеометрияПредъявленияFUMA(исходник: исходник, текстура: часть)
+        guard геометрия.размерИсходника == исходник, геометрия.допустима(текстура: часть)
         else { throw РастрMetal.Ошибка.команда }
         guard let вычисление = команда.makeComputeCommandEncoder() else { throw РастрMetal.Ошибка.устройство }
         вычисление.setComputePipelineState(конвейер)
@@ -117,6 +119,8 @@ public struct ПредъявлениеМаскиMetal {
         вычисление.setBytes(&размер, length: MemoryLayout<SIMD2<UInt32>>.stride, index: 1)
         var прямоугольник = геометрия.прямоугольник
         вычисление.setBytes(&прямоугольник, length: MemoryLayout<SIMD4<UInt32>>.stride, index: 2)
+        var холст = SIMD2<UInt32>(clamping: разделение.началоХолста(цель))
+        вычисление.setBytes(&холст, length: MemoryLayout<SIMD2<UInt32>>.stride, index: 3)
         вычисление.setTexture(текстура, index: 0)
         if let слойСцены { вычисление.setTexture(слойСцены, index: 1) }
         let ширина = конвейер.threadExecutionWidth
