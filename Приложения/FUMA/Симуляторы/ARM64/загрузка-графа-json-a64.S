@@ -125,6 +125,7 @@ _start:
 #endif
 #else
 #ifdef FUMA_VZ_STREAM
+#define FUMA_VZ_STATE_CAPACITY
 #ifndef FUMA_VZ_STREAM_PAGES
 #define FUMA_VZ_STREAM_PAGES 1
 #endif
@@ -135,6 +136,8 @@ _start:
 #define FUMA_EXPECTED_PCI 0x1042
 #include "virtio-pci.S.inc"
     bl .LreadOperand
+    cmp w0, #4
+    b.eq .LgraphStatus
     cbnz w0, .Lfailure
     adr x0, .Lsector
     mov w1, #(4096 * FUMA_VZ_STREAM_PAGES)
@@ -145,6 +148,7 @@ _start:
     bl fuma_check_graph
 #endif
 #endif
+.LgraphStatus:
 #ifdef FUMA_GRAPH_REJECTION
     cmp w0, #FUMA_GRAPH_REJECTION
     b.ne .Lwait

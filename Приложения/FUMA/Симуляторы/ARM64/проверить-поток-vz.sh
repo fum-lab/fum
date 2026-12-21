@@ -94,6 +94,12 @@ truncate -s 8192 pages.raw
 run capture pages --запись
 node -e 'const b=Buffer.alloc(8192); b.write("FUM1"); b.set([3,3,0,7,0,1,1],4); b.write("FUM1",4096); b.set([3,2,0,9,1,1,1],4100); process.stdout.write(b)' > reference.raw
 cmp reference.raw pages.raw
+# Проверяем размер диска и при записи.
+build oversized_capture -DFUMA_VZ_WRITE -DFUMA_GRAPH_REJECTION=4
+truncate -s 12288 large.raw
+cp large.raw large-before.raw
+run oversized_capture large --запись
+cmp large-before.raw large.raw
 # Запрещаем частичную публикацию, если занята только последняя страница.
 build busy -DFUMA_VZ_WRITE -DFUMA_GRAPH_REJECTION=2
 truncate -s 8192 busy.raw
@@ -103,9 +109,12 @@ run busy busy --запись
 cmp busy-before.raw busy.raw
 profile=(-DFUMA_VZ_STREAM -DFUMA_REPLAY_PAGE)
 compile_graph
+# Ёмкость совпадает с буфером загрузчика, но граф требует две страницы.
 build undersized -DFUMA_GRAPH_REJECTION=2
-run undersized pages
-cmp reference.raw pages.raw
+dd if=pages.raw of=short.raw bs=4096 count=1 2>/dev/null
+cp short.raw short-before.raw
+run undersized short
+cmp short-before.raw short.raw
 profile=(-DFUMA_VZ_STREAM -DFUMA_VZ_STREAM_PAGES=2 -DFUMA_REPLAY_PAGE)
 compile_graph
 # Ошибочная пара объектов должна быть отклонена ещё до запуска гостя.
@@ -142,3 +151,10 @@ fault padding substitution
 cp pages.raw forged.raw
 printf '\003\003\000\011\000\001\001' | dd of=forged.raw bs=1 seek=4100 conv=notrunc 2>/dev/null
 fault forged substitution
+
+# Ёмкость устройства обязана совпасть с областью повтора до первого чтения.
+build capacity -DFUMA_GRAPH_REJECTION=4
+cp pages.raw extra.raw
+truncate -s 12288 extra.raw
+fault extra capacity
+fault short capacity

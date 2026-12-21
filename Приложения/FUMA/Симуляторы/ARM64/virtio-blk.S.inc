@@ -330,7 +330,16 @@
     cbz w13, .LblockError
     tst w13, #7
     b.ne .LblockError
+#ifdef FUMA_VZ_STREAM
+    // Поток занимает устройство целиком. Не принимаем совпадение одного префикса.
+    cmp w13, #(FUMA_BLK_BUFFER_BYTES / 512)
+    b.eq .LstreamCapacityOK
+    mov w0, #4
+    ret
+.LstreamCapacityOK:
+#else
     mov w23, w13
+#endif
 #endif
     dmb sy
     mov w10, #1
