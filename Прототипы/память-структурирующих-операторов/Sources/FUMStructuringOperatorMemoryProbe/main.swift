@@ -245,10 +245,10 @@ struct FUMStructuringOperatorMemoryProbe {
         try вывестиОтчёт(ГрафJSON.именаОпераций)
         return
       }
-      if arguments.first == "исполнить-блоки" {
+      if arguments.first == "исполнить-блоки" || arguments.first == "исполнить-серию" {
         guard arguments.count == 4, let начало = Int(arguments[2]), let конец = Int(arguments[3]),
               начало != конец else { throw CocoaError(.fileReadInvalidFileName) }
-        try исполнитьБлоки(arguments[1], начало: начало, конец: конец)
+        try исполнитьБлоки(arguments[1], начало: начало, конец: конец, серия: arguments.first == "исполнить-серию")
         return
       }
       if arguments.first == "исполнить" {
@@ -348,7 +348,7 @@ struct FUMStructuringOperatorMemoryProbe {
             FUMStructuringOperatorMemoryProbe экспорт-редакции-ttf <графы> <sha256:архив> <sha256:графы> <новый.ttf> <sha256:редакция> < архив.json
             FUMStructuringOperatorMemoryProbe происхождение-sfnt < шрифт.ttf
             FUMStructuringOperatorMemoryProbe происхождение-глифа-sfnt <скаляр> [--профиль] < шрифт.ttf
-            FUMStructuringOperatorMemoryProbe исполнить-блоки <определение> <начало> <конец>
+            FUMStructuringOperatorMemoryProbe исполнить-блоки|исполнить-серию <определение> <начало> <конец>
             FUMStructuringOperatorMemoryProbe исполнить --определение <JSON> --вход байты|текст|скаляры [--профиль]
             FUMStructuringOperatorMemoryProbe повторить-параллельно <файл-записи>
             FUMStructuringOperatorMemoryProbe сравнить-графы <файл-записи> <граф-кандидат.json>
@@ -392,14 +392,30 @@ struct FUMStructuringOperatorMemoryProbe {
     }
   }
 
-  private static func исполнитьБлоки(_ путь: String, начало: Int, конец: Int) throws {
+  private static func исполнитьБлоки(_ путь: String, начало: Int, конец: Int, серия: Bool) throws {
     let граф = try ОпределениеОператора.разобрать(КонечныйВвод.определение(путь))
     let поток = try КонечныйВвод.прочитать(.standardInput, предел: 1_048_576)
     guard поток.isEmpty || поток.last == 10 else { throw CocoaError(.fileReadCorruptFile) }
     var состояние = начало
     var ответ = "[\(начало),[]]"
     let разбор = JSONDecoder()
-    for блок in поток.split(separator: UInt8(10), omittingEmptySubsequences: false).dropLast() {
+    var записи = поток.split(separator: UInt8(10), omittingEmptySubsequences: false).dropLast()
+    var остаток = 1
+    var вывод = Data()
+    if серия {
+      guard let первая = записи.popFirst(), let число = Int(String(decoding: первая, as: UTF8.self)),
+            (1...1024).contains(число) else { throw CocoaError(.fileReadCorruptFile) }
+      остаток = число
+    }
+    for блок in записи {
+      guard остаток > 0 else { throw CocoaError(.fileReadCorruptFile) }
+      if серия && блок.elementsEqual("null".utf8) {
+        вывод.append(contentsOf: (ответ + "\n").utf8)
+        остаток -= 1
+        состояние = начало
+        ответ = "[\(начало),[]]"
+        continue
+      }
       guard блок.count <= 262_144, let строка = String(data: блок, encoding: .utf8),
             case let пары = try разбор.decode([[String]].self, from: блок),
             пары.count <= 65, пары.allSatisfy({ $0.count == 2 }) else {
@@ -412,7 +428,12 @@ struct FUMStructuringOperatorMemoryProbe {
       состояние = try разбор.decode(ПереходБлока.self, from: Data(текст.utf8)).состояние
       ответ = текст
     }
-    try FileHandle.standardOutput.write(contentsOf: Data((ответ + "\n").utf8))
+    if серия {
+      guard остаток == 0 else { throw CocoaError(.fileReadCorruptFile) }
+    } else {
+      вывод.append(contentsOf: (ответ + "\n").utf8)
+    }
+    try FileHandle.standardOutput.write(contentsOf: вывод)
   }
 
   private static func исполнить(_ аргументы: [String]) throws {

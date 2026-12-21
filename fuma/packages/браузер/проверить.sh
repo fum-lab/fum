@@ -118,3 +118,23 @@ check_title '["<title>&#x;&#-1;&#;&#xg; &#x000041;</title>"]' '["&#x;&#-1;&#;&#x
 check_title '["<title>&#38;lt;&amp;#65;</title>"]' '["&lt;&#65;"]'
 check_title '["<title>&#65z &#x42! &#67</title>"]' '["Az B! C"]'
 echo 'Числовые ссылки HTML 6/6'
+
+series() {
+    bash "$(dirname "$0")/заголовок.sh" "$probe" --серия
+}
+pages=$(jq -cn '[["<script>"],["<title>one</title>"],[],["<!--"],["<meta>"*64+"<title>&#65;</title>"],["<title></title>"]]')
+actual=$(printf '%s' "$pages" | series)
+[[ $actual == $'[]\n["one"]\n[]\n[]\n["A"]\n[""]' ]] || { echo "$actual" >&2; exit 1; }
+for bad in '[["<title>one</title>"],42]' '[]' '[["a"],[null]]'; do
+    code=0
+    output=$(printf '%s' "$bad" | series 2>/dev/null) || code=$?
+    [[ $code != 0 && -z $output ]] || exit 1
+done
+echo 'Серия HTML 4/4'
+
+for bad in $'2\nnull\n' $'1\nnull\nnull\n' $'2\nnull\ninvalid\nnull\n' $'1\nnull'; do
+    code=0
+    output=$(printf '%s' "$bad" | "$probe" исполнить-серию "$(dirname "$0")/заголовок.fuma" 0 4 2>/dev/null) || code=$?
+    [[ $code != 0 && -z $output ]] || exit 1
+done
+echo 'Границы серии 4/4'

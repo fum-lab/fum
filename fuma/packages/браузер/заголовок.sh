@@ -3,6 +3,11 @@ set -euo pipefail
 probe=${1:?Нужен исполнитель FUMA}
 dir=$(dirname "$0")
 # Соседние блоки имеют одну общую метку для проверки закрытия title.
-jq -c -f "$dir/метки.jq" |
-    "$probe" исполнить-блоки "$dir/заголовок.fuma" 0 4 |
+case ${2-} in
+    '') command=исполнить-блоки; series=false ;;
+    --серия) command=исполнить-серию; series=true ;;
+    *) exit 2 ;;
+esac
+jq -c --argjson series "$series" -f "$dir/метки.jq" |
+    "$probe" "$command" "$dir/заголовок.fuma" 0 4 |
     jq -ce '.[1]|arrays'
