@@ -2209,6 +2209,48 @@ echo "FUMA: $cases проверок с прерыванием до подтве�
         done
         echo "Разделение исходов: $cases"
     )
+    (
+        graph="$here/знаки-каналов.fuma"
+        out="$out/знаки-каналов"
+        compile_graph
+        cases=0
+        for n in 3 7; do
+            rows=()
+            for ((seed=0; seed<=n; seed++)); do
+                result=$(step "[$n,$seed]" "$modules/FUMStructuringOperatorMemoryProbe" "$out/граф")
+                row=0
+                expected='['
+                for ((col=1; col<=n; col++)); do
+                    x=$((seed & col))
+                    parity=0
+                    while ((x)); do parity=$((1-parity)); x=$((x & (x-1))); done
+                    row=$((2*row+parity))
+                    expected="$expected$((1-2*parity)),"
+                done
+                [[ $result == "${expected%,}]" ]] || exit 1
+                rows+=("$row")
+            done
+            for ((i=0; i<n; i++)); do
+                seen=()
+                for row in "${rows[@]}"; do
+                    value=$(( (row & ((1<<i)-1)) | ((row>>(i+1))<<i) ))
+                    seen[value]=1
+                done
+                (( ${#seen[@]} == n+1 )) || exit 1
+                if ((n==3)); then (( ${#seen[@]} == 1<<(n-1) )) || exit 1; else (( ${#seen[@]} < 1<<(n-1) )) || exit 1; fi
+                for ((j=0; j<i; j++)); do
+                    freq=(0 0 0 0)
+                    for row in "${rows[@]}"; do
+                        pair=$((2*((row>>i)&1)+((row>>j)&1)))
+                        freq[pair]=$((freq[pair]+1))
+                    done
+                    for count in "${freq[@]}"; do ((4*count==n+1)) || exit 1; done
+                done
+            done
+        done
+        for bad in '[]' '[3]' '[3,-1]' '[3,4]' '[7,8]' '[5,0]' '[7,0,1]' '[7,9223372036854775807]'; do check "$bad" '[]'; done
+        echo "Знаки каналов: 12 строк, 24 пары, 10 стираний, $cases отказов"
+    )
     check_online_cost
     check_delay
     check_pairs 8
