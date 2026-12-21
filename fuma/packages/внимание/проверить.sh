@@ -81,8 +81,12 @@ compile_stage() {
     if [[ $1 == принять-наблюдение ]]; then deps=("$here/выбрать-чтение.fuma" "$here/обновить-окно.fuma"); fi
     if [[ $1 == обновить-окно ]]; then deps=("$here/выбрать-чтение.fuma"); fi
     if [[ $1 == сверить-резерв ]]; then deps=("$here/выделить.fuma"); fi
-    if [[ $1 == выбрать-пробу || $1 == итог-пробы || $1 == выбор-после-пробы || $1 == канал-после-пробы ]]; then
+    if [[ $1 == выбрать-разделение || $1 == порог-после-ответа || $1 == выбрать-пробу || $1 == итог-пробы || $1 == выбор-после-пробы || $1 == канал-после-пробы ]]; then
         deps=("$here/предел-обзора.fuma" "$here/допустить-пробу.fuma" "$here/сверить-прогнозы.fuma")
+        if [[ $1 == выбрать-разделение || $1 == порог-после-ответа ]]; then
+            deps+=("$here/разделить-исходы.fuma" "$here/путь-разделения.fuma" "$here/выбрать-пробу.fuma")
+        fi
+        if [[ $1 == порог-после-ответа ]]; then deps+=("$here/выбрать-разделение.fuma"); fi
         if [[ $1 == итог-пробы || $1 == выбор-после-пробы || $1 == канал-после-пробы ]]; then deps+=("$here/выбрать-пробу.fuma"); fi
         if [[ $1 == выбор-после-пробы || $1 == канал-после-пробы ]]; then deps+=("$here/итог-пробы.fuma"); fi
         if [[ $1 == канал-после-пробы ]]; then deps+=("$here/выбор-после-пробы.fuma" "$here/бит-внимания.fuma"); fi
@@ -766,6 +770,64 @@ echo "FUMA: $cases проверок с прерыванием до подтве�
         check "$next" '[]'
     done
     echo "FUMA: $cases проверок второй пробы"
+)
+
+(
+    cases=0
+    compile_stage выбрать-разделение
+    first='[2,1,1,1]'
+    for ((left=0; left<16; left++)); do
+        for ((right=0; right<16; right++)); do
+            masks=()
+            for ((i=0; i<4; i++)); do
+                masks+=("$(( ((left>>i)&1) + 2*((right>>i)&1) ))")
+            done
+            expected='[3]'
+            if ((left && right && !(left & right))); then expected='[1]'; fi
+            check "[$first,[2,0],[1,1,0,${masks[0]},${masks[1]},${masks[2]},${masks[3]}],[3,1,0,1,2,0,0]]" "$expected"
+        done
+    done
+    good='[3,1,0,1,2,0,0]'
+    check "[$first,[2,0],[1,2,0,1,2,0,0],$good]" '[3]'
+    check "[$first,[2,0],[3,1,0,3,3,0,0],$good]" '[]'
+    check "[$first,[2,0],[2,1,0,1,2,0,0],$good]" '[3]'
+    check "[$first,[2,0],[1,1,0,3,1,2,0],[]]" '[]'
+    check "[$first,[2,0],[],$good,[]]" '[]'
+    check "[[2,0,1,1],[2,0],[],$good]" '[]'
+    check '[]' '[]'
+    echo "Выбор разделения: $cases"
+)
+(
+    cases=0
+    compile_stage порог-после-ответа
+    for state in 0 1 2 3; do
+        first=$((state<2))
+        snapshot="$out/ответ.json"
+        echo "[[2,$first],[2,0]]" > "$snapshot"
+        choice=$(step "$(cat "$snapshot")" "$modules/FUMStructuringOperatorMemoryProbe" "$out/граф")
+        [[ $choice == '[1]' || $choice == '[3]' ]] || exit 1
+        threshold=${choice:1:1}
+        second=$((state<threshold))
+        ((2*(1-first)+1-second==state)) || exit 1
+        check "$(cat "$snapshot")" "$choice"
+        check "[[2,$first],[2,1]]" '[]'
+        check "[[2,$first],[1,0]]" '[]'
+        check "[[2,$first],[3,1]]" "$choice"
+    done
+    for bad in '[]' '[[1,0],[2,0]]' '[[2,2],[2,0]]' '[[2,-1],[2,0]]' '[[2],[2,0]]' '[[2,1],[]]' '[[2,1],[2,0],[]]'; do
+        check "$bad" '[]'
+    done
+    for k in 1 2 3; do
+        for j in 1 2 3; do
+            seen=0
+            for state in 0 1 2 3; do
+                code=$((2*(state<k)+(state<j)))
+                seen=$((seen | (1<<code)))
+            done
+            ((seen!=15)) || exit 1
+        done
+    done
+    echo "Порог по ответу: $cases"
 )
 
 # Итог двух проб по сохранённому плану
