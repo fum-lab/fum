@@ -1033,3 +1033,23 @@ echo "FUMA: $cases проверок с прерыванием до подтве�
     [[ $exact == 1 && $fixed == 9 && $samples == 8 ]] || exit 1
     echo "FUMA: $samples ответов, $fixed фиксированных пар с противоречием, точных деревьев $exact из 27"
 )
+
+# Различимость смены правила
+(
+    graph="$here/бит-внимания.fuma"
+    out="$out/смена-правила"
+    compile_graph
+    base='[17,[1,100,7],13]'
+    direct="[$base,[50,4,8]]"
+    reverse="[$base,[50,8,4]]"
+    cases=0
+    for bit in 0 1; do
+        if [[ $bit == 0 ]]; then left=4; right=8; else left=8; right=4; fi
+        check "[1,$direct,[$direct,[$bit]]]" "[17,[1,100,7],$left]"
+        check "[1,$reverse,[$reverse,[$bit]]]" "[17,[1,100,7],$right]"
+        check "[1,$direct,[$direct,[$((1-bit))]]]" "[17,[1,100,7],$right]"
+        check "[1,$direct,[$reverse,[$bit]]]" '[]'
+        check "[1,$reverse,[$direct,[$bit]]]" '[]'
+    done
+    echo "FUMA: $cases сверок при смене правила и наблюдения"
+)
