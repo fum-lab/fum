@@ -654,6 +654,8 @@ public final class ХранилищеВерсийFUMA<Снимок: Codable & Eq
         guard let кадр = событие.кадр else { return nil }
         let версия = try прочитатьВерсию(событие.адрес.версия)
         var совпадение: СледУказанияFUMA?
+        var прежнее: СледУказанияFUMA?
+        var несколькоПрежних = false
         for потомок in версии.values where потомок.родитель == версия.номер {
             guard let данные = потомок.происхождение,
                   let след = try? JSONDecoder().decode(СледУказанияFUMA.self, from: данные),
@@ -663,11 +665,15 @@ public final class ХранилищеВерсийFUMA<Снимок: Codable & Eq
             if let связь = след.связьПоказа {
                 guard связь.показ == кадр.запись, связь.показ >= 0, связь.обращение >= 0,
                       индекс == nil || индекс == связь.обращение else { continue }
+            } else if индекс != nil {
+                if прежнее != nil { несколькоПрежних = true }
+                прежнее = след
+                continue
             }
             guard совпадение == nil else { return nil }
             совпадение = след
         }
-        return совпадение
+        return совпадение ?? (несколькоПрежних ? nil : прежнее)
     }
 
     private func следУказателя(_ запись: Версия) throws -> СледУказанияFUMA? {
