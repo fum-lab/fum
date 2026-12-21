@@ -1471,8 +1471,10 @@ public struct ОтборВниманияFUMA: Sendable {
     fileprivate let программа: ОпределениеОператора
     public let используетПеревод: Bool
 
+    public static var встроенныйГраф: Data { Data(исходникОтбораВвода.utf8) }
+
     public init() throws {
-        try self.init(Data(исходникОтбораВвода.utf8))
+        try self.init(Self.встроенныйГраф)
     }
 
     public init(_ данные: Data) throws {
