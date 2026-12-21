@@ -3,8 +3,8 @@ set -euo pipefail
 [[ $(uname -sm) == 'Darwin arm64' ]] || exit 2
 root=$(cd "$(dirname "$0")/../../.." && pwd -P)
 mac="$root/Приложения/FUMA/macOS"
-swift build --package-path "$mac" --product fum-text-window
-bin=$(swift build --package-path "$mac" --show-bin-path)
+swift build --package-path "$mac" -c release --product fum-text-window
+bin=$(swift build --package-path "$mac" -c release --show-bin-path)
 out=$(dirname "$(dirname "$bin")")
 map="$out/Intermediates.noindex/GeneratedModuleMaps/CFUMArchivePOSIX.modulemap"
 headers="$root/Приложения/FUMA/Packages/КонтейнерНаблюдений/Sources/CFUMArchivePOSIX/include"
@@ -20,6 +20,8 @@ awk '
 /^\/\/ closure #1 in СеансОкнаТекста\.указать\(/ { p = 3 }
 /^\/\/ closure #2 in СеансОкнаТекста\.указать\(/ { p = 4 }
 p && /наблюдениеУказателя|НаблюдениеУказателя/ { failed = 1 }
+p && /ref_element_addr .*#СеансОкнаТекста\.пределОтветов/ { budget[p]++ }
+p && /function_ref .*записатьОтветУказателя/ { response[p]++ }
 p == 1 && /name "записывать".*op_const[su]:1:/ { on++ }
 p == 2 && /name "записывать".*op_const[su]:0:/ { off++ }
 p && /function_ref/ {
@@ -30,8 +32,10 @@ p && /function_ref/ {
     if (/выбратьБезНаблюдения/) plain[p]++
 }
 END {
+    if (!budget[1] || !response[1]) exit 1
+    for (i = 2; i <= 4; i++) if (budget[i] || response[i]) exit 1
     if (failed || !on || !off || !first[1] || !second[2] || first[2] || second[1] ||
         !past[1] || past[2] || past[4] || !record[3] || record[2] || record[4] ||
         !plain[4] || plain[3]) exit 1
-    print "SIL: режимы 1 и 0 постоянны, выбор разделён, прошлый кадр записывает только первый обработчик"
+    print "SIL: режимы 1 и 0 постоянны, выбор разделён, лимит, ответ и запись прошлого кадра только при наблюдении"
 }'
