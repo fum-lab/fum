@@ -8,6 +8,20 @@ public struct РасположениеСтрокиFUMA: Codable, Equatable, Send
         public let границыГрафем: [Int]
         public let полоса: Range<Int>
         public var зеркально: Bool? = nil
+        public var соСпуском: Bool? = nil
+
+        static func снижение(_ шаг: Int) -> Double { Double(шаг) / 24 }
+
+        func спуск(_ шаг: Int) -> Double {
+            guard соСпуском == true else { return 0 }
+            return Self.снижение(шаг)
+        }
+
+        func сдвигУказателя(_ x: Int) -> Int {
+            guard соСпуском == true else { return 0 }
+            let индекс = границыГрафем.firstIndex { зеркально == true ? $0 < x : $0 > x } ?? границыГрафем.count
+            return Int(спуск(max(0, индекс - 1)).rounded())
+        }
     }
 
     public struct ПроекцияUTF8: Codable, Equatable, Sendable {
@@ -45,7 +59,11 @@ public struct РасположениеСтрокиFUMA: Codable, Equatable, Send
 
     public func выборка(x: Int, y: Int, программа: ОпределениеОператора) throws -> Range<Int>? {
         if let строки {
-            guard let строка = строки.first(where: { $0.полоса.contains(y) }) else { return nil }
+            guard let строка = строки.first(where: {
+                let (точка, сбой) = y.subtractingReportingOverflow($0.сдвигУказателя(x))
+                return !сбой && $0.полоса.contains(точка)
+            }) else { return nil }
+            let y = y - строка.сдвигУказателя(x)
             let локальное = Self(границыГрафем: строка.границыГрафем, полоса: строка.полоса)
             guard let графемы = try локальное.выборкаСтроки(x: x, y: y,
                 зеркально: строка.зеркально == true, программа: программа) else { return nil }
