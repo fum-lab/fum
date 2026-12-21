@@ -26,6 +26,11 @@ import Testing
 @Test func порядокВектораSIMD() throws {
     let строки = [
         "Swift.SIMD3<Int8>.scalarCount(SIMD3<Int8>)\tInt",
+        "Swift.Int.==(Int,Int)\tBool",
+        "Swift.SIMD3<Int8>.hashValue(SIMD3<Int8>)\tInt",
+        "Swift.SIMD3<Int8>.indices(SIMD3<Int8>)\tRange<Int>",
+        "Swift.SIMD3<Int8>.description(SIMD3<Int8>)\tString",
+        "Swift.SIMD3<Int8>.debugDescription(SIMD3<Int8>)\tString",
         "Swift.SIMD3<Int8>.min(SIMD3<Int8>)\tInt8",
         "Swift.SIMD3<Int8>.max(SIMD3<Int8>)\tInt8",
         "Swift.SIMD3<Int8>.wrappedSum(SIMD3<Int8>)\tInt8",
@@ -97,6 +102,12 @@ import Testing
     }
     #expect(Array(ответы.prefix(7)) == ["\"@s0\"", "1", "2", "3", "1", "2", "3"])
     #expect(Array(ответы[7...10]) == ["3", "1", "3", "6"])
+    #expect(Array(ответы[11...13]) == ["[0,3]", "\"SIMD3<Int8>(1, 2, 3)\"", "\"SIMD3<Int8>(1, 2, 3)\""])
+    let хеши = запросы.filter { $0.операция.contains(".hashValue(") }
+    try #require(хеши.count == 2)
+    #expect(хеши[0].аргументы["1"] != хеши[1].аргументы["1"])
+    let сравнение = try #require(запросы.firstIndex { $0.операция == "Swift.Int.==(Int,Int)" })
+    #expect(ответы[сравнение] == "true")
     let разности = запросы.indices.filter { запросы[$0].операция.contains(".&-(") }
     #expect(разности.map { Array(ответы[($0 + 1)...($0 + 3)]) } ==
             [["127", "126", "125"], ["-1", "0", "1"], ["-1", "1", "0"]])
@@ -184,6 +195,11 @@ import Testing
     ключ("init", "x:Float16,y:Float16", v)
     ключ("init", "\(f),\(f)", v)
     ключ("scalarCount", v, "Int")
+    ключ("indices", v, "Range<Int>")
+    строки.append("Swift.Int.==(Int,Int)\tBool")
+    ключ("hashValue", v, "Int")
+    ключ("description", v, "String")
+    ключ("debugDescription", v, "String")
     for поле in ["x", "y"] { строки.append("Swift.\(v).\(поле)(\(v),Float16) set\tVoid") }
     ключ("subscript", "\(v),Int", f)
     for имя in ["x","y","sum","min","max"] { ключ(имя, v, f) }
@@ -209,6 +225,9 @@ import Testing
     ключ("rounded", "\(v),FloatingPointRoundingRule", v)
     ключ("round", "\(v),FloatingPointRoundingRule", "Void")
     let вход = try ПроверкаХранилищ.поток("входы", строки, типы: [f], размеры: [2], векторы: true)
+    let выход = try ПроверкаХранилищ.поток("ожидания", строки, типы: [f], размеры: [2], векторы: true)
+    let ответы = try выход.split(separator: 10).map { try JSONDecoder().decode([String:String].self, from: $0)["результат"] }
+    #expect(Array(ответы[9...11]) == ["[0,2]", "\"SIMD2<Float16>(1.0, 2.0)\"", "\"SIMD2<Float16>(1.0, 2.0)\""])
     let запросы = try вход.split(separator: 10).map {
         try JSONDecoder().decode(ПроверкаЦелых.Запрос.self, from: $0)
     }

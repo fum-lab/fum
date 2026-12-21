@@ -111,3 +111,24 @@ read -r before after <<< "$refs"
 for field in lowHalf highHalf evenHalf oddHalf; do
     probe "Swift.SIMD4<Int8>.$field(SIMD4<Int8>,SIMD2<Int8>) set" 2 "$before" "$after" 2
 done
+# Изменяем только ответ с диапазоном, оставляя входные данные и эталон неизменными.
+key='Swift.SIMD2<Double>.indices(SIMD2<Double>)'
+index=$(jq -ser --arg key "$key" '[to_entries[] | select(.value."операция"==$key)] |
+    if length==1 then .[0].key else error("Неоднозначный диапазон") end' "$input")
+id=$(jq -ser --argjson i "$index" '.[$i].id' "$input")
+for backend in runtime swift; do
+    if [[ $backend == runtime ]]; then commandLine=("$fum" --поток-нативных-вызовов)
+    else commandLine=("$translation"); fi
+    rc=0
+    message=$("${commandLine[@]}" < "$input" |
+        jq -c --arg id "$id" 'if .id==$id then
+            if ."результат"=="[0,2]" then ."результат"="[0,1]" else error("Исходный диапазон") end
+            else . end' |
+        jq -cnS --arg backend "$backend" --slurpfile requests "$input" --slurpfile expected "$expected" \
+            -f "$base/сверить-ответы.jq" 2>&1 >/dev/null) || rc=$?
+    [[ $rc == 5 && $message == *": $backend $((index+1)) $id $key результат" ]] || {
+        echo "Сбой проверки границы $backend ($rc) $message" >&2
+        exit 1
+    }
+    echo "$backend $key $((index+1))"
+done
