@@ -1,9 +1,10 @@
 {
-  "ключей": 12943,
-  "sha256Ключей": "1f3496695c9dba2aa6c3e9db397702acbf75a6f416cc59d4dca8ce6e2ff477ce",
+  "ключей": 12945,
+  "sha256Ключей": "7f33c5effa0ed857595850148f809b76fdf89ef9258149ad768af738c2afd20e",
   "группы": {
     "Swift": [362, 2],
     "Availability": [22, 2],
+    "CharacterInput": [8, 3],
     "CodeUnits": [815, 0],
     "Collection": [354, 14],
     "Conversions": [3444, 0],

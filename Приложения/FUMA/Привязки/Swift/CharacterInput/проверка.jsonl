@@ -1,0 +1,8 @@
+{"id":"0","операция":"Swift.String.init(Character)","аргументы":{"1":"\"ё\""}}
+{"id":"1","операция":"Swift.String.init(Character)","аргументы":{"1":"\"👩‍💻\""}}
+{"id":"2","операция":"Swift.String.init(Character)","аргументы":{"1":"\"\""}}
+{"id":"3","операция":"Swift.String.init(Character)","аргументы":{"1":"\"ab\""}}
+{"id":"4","операция":"Swift.String.init(repeating:Character,count:Int)","аргументы":{"1":"\"🇷🇺\"","2":"2"}}
+{"id":"5","операция":"Swift.String.init(repeating:Character,count:Int)","аргументы":{"1":"\"\\r\\n\"","2":"3"}}
+{"id":"6","операция":"Swift.String.init(repeating:Character,count:Int)","аргументы":{"1":"\"ё\"","2":"0"}}
+{"id":"7","операция":"Swift.String.init(repeating:Character,count:Int)","аргументы":{"1":"\"xy\"","2":"1"}}

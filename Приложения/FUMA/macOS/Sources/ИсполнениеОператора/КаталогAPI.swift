@@ -2435,7 +2435,9 @@ static func обзорКандидатовLinux() throws -> Data {
         var результат: [String: String] = [:]
         var память = текстПамятиAPI
         // В самостоятельной программе Character может не иметь соответствия Codable.
-        if операции.contains(where: { $0.hasPrefix("Swift.Character.") }) {
+        if операции.contains(where: { ключ in
+            ключ.hasPrefix("Swift.") && ключ.split(whereSeparator: { !$0.isLetter && !$0.isNumber && $0 != "_" }).contains("Character")
+        }) {
             let чтение = "guard let декодируемый = тип as? any Decodable.Type,"
             let запись = "guard let представление = результат as? any Encodable"
             let проверка = "!(выход is any Encodable.Type)"
