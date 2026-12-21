@@ -38,6 +38,10 @@ public struct УказаниеВыборкиFUMA: Codable, Equatable, Sendable {
 }
 
 public struct СледУказанияFUMA: Codable, Equatable, Sendable {
+    public struct СвязьПоказа: Codable, Equatable, Sendable {
+        public let показ, обращение: Int
+    }
+    public var связьПоказа: СвязьПоказа? = nil
     public let указатель: УказаниеВыборкиFUMA
     public let сеанс: UUID
     public let событиеУказания: Int
