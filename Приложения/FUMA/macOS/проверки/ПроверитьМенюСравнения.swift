@@ -133,12 +133,14 @@ struct ПроверитьМенюСравнения {
         precondition(меню.items.dropFirst(5).filter { $0.target === окно }.compactMap(\.action) ==
                      [команды.снимок, команды.архив, команды.геометрия, команды.чтение])
         let переключатель = меню.items[8]
+        var режимы: [Bool] = []
+        наблюдение.подключить { режимы.append($0) }
+        precondition(режимы == [true])
         precondition(переключатель.target === наблюдение && переключатель.state == .on && наблюдение.включено)
         for включено in [false, true] {
             меню.performActionForItem(at: 8)
             precondition(наблюдение.включено == включено)
-            precondition(наблюдение.действие(текущаяВерсия: true) == (включено ? .выборСЗаписью : .толькоВыбор))
-            precondition(наблюдение.действие(текущаяВерсия: false) == (включено ? .обращениеКПрошлому : nil))
+            precondition(режимы == (включено ? [true, false, true] : [true, false]))
             precondition(переключатель.state == (включено ? .on : .off))
             precondition(!окно.isVisible && !приложение.isActive)
         }
