@@ -102,3 +102,11 @@ for bad in '[]' $'\n' $'[["a"]]\n' $'[["title","ok"],["/title",""]]\ninvalid\n';
     [[ $code != 0 && -z $output ]] || exit 1
 done
 echo 'Исполнение блоков 5/5'
+
+check_title '["<title>A &amp; B</title>"]' '["A & B"]'
+check_title '["<title>&amp;lt;&amp;amp;</title>"]' '["&lt;&amp;"]'
+check_title '["<title>&lt;&gt;&quot;&apos;&amp;&amp;</title>"]' '["<>\"'\''&&"]'
+check_title '["<title>&unknown; &bogus&amp; ё &</title>"]' '["&unknown; &bogus& ё &"]'
+check_title '["<title>😀&nbsp;ё&copy; &AMP;</title>"]' '["😀 ё© &"]'
+check_title '["<title>&lt;script&gt;&lt;/title&gt;</title>"]' '["<script></title>"]'
+echo 'Сущности HTML 6/6'
