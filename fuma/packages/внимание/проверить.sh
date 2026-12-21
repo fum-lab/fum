@@ -94,6 +94,7 @@ compile_stage() {
     fi
     if [[ $1 == сжать-разделение ]]; then deps+=("$here/таблицы-разделения.fuma"); fi
     if [[ $1 == прочитать-разделение ]]; then deps=("$here/таблицы-разделения.fuma"); fi
+    if [[ $1 == канал-разделения ]]; then deps=("$here/таблицы-разделения.fuma" "$here/прочитать-разделение.fuma" "$here/бит-внимания.fuma"); fi
     if [[ $1 == сверить-возврат ]]; then deps=("$here/сверить-прогнозы.fuma"); fi
     if [[ $1 == сверить-историю-возврата ]]; then deps=("$here/сверить-прогнозы.fuma" "$here/сверить-возврат.fuma"); fi
     jq -ces '.[0] + {"определения":(.[1:] | map({
@@ -1285,6 +1286,61 @@ echo "FUMA: $cases проверок с прерыванием до подтве�
     done
     check '[]' '[]'
     echo "FUMA: $cases проверок канала после пробы"
+)
+
+(
+    compile_stage канал-разделения
+    cases=0
+    context='[[17,[1,100,7],13],[50,4,8]]'
+    code=0
+    for i in 0 1 2; do
+      for j in 0 1 2; do
+        for k in 0 1 2; do
+          for l in 0 1 2; do
+            digits="$i$j$k$l"
+            [[ $digits == *1* && $digits == *2* ]] || continue
+            for index in 0 1 2 3; do
+                for bit in 0 1; do
+                    expected='[]'
+                    case ${digits:$index:1} in
+                        1) expected="[17,[1,100,7],$((4<<bit))]" ;;
+                        2) expected="[17,[1,100,7],$((8>>bit))]" ;;
+                    esac
+                    original="[[[82,9,$code],[82,9,$index]],$context,$bit]"
+                    printf '%s\n' "$original" > "$out/канал.json"
+                    check "[$original,$(cat "$out/канал.json")]" "$expected"
+                done
+            done
+            code=$((code+1))
+          done
+        done
+      done
+    done
+    ((code==50)) || exit 1
+    original="[[[82,9,0],[82,9,2]],$context,0]"
+    for altered in "${original/9,0/9,1}" "${original/9,2/9,3}" "${original/100/101}" \
+        "${original/50,4,8/50,8,4}" "[[[82,9,0],[82,9,2]],$context,1]"; do
+        check "[$original,$altered]" '[]'
+    done
+    for bad in "[[[82,9,0],[]],$context,0]" "[[[82,9,0],[81,9,2]],$context,0]" \
+        "[[[82,9,0],[82,8,2]],$context,0]" "[[[82,9,0],[82,9,2]],$context,2]" \
+        "[[[82,9,50],[82,9,2]],$context,0]" '[[[82,9,0],[82,9,2]],[],0]' '[]'; do
+        check "[$bad,$bad]" '[]'
+    done
+    check '[]' '[]'
+    channel_graph=$graph
+    channel_bin="$out/граф"
+    compile_stage использовать-резерв
+    for index in 2 3; do
+        original="[[[82,9,0],[82,9,$index]],$context,0]"
+        printf '%s\n' "$original" > "$out/копия.json"
+        query=$(graph=$channel_graph step "[$original,$(cat "$out/копия.json")]" "$modules/FUMStructuringOperatorMemoryProbe" "$channel_bin")
+        expected='[0,81,[]]'
+        if ((index==3)); then expected='[1,82,[81,17,[1,100,7],8,90]]'; fi
+        check "[[1,82,[17,80,82]],$query,81,81,[],[0,[1,100,7],8,90]]" "$expected"
+        check "[[1,82,[18,80,82]],$query,81,81,[],[0,[1,100,7],8,90]]" '[3,81,[]]'
+    done
+    echo "Канал разделения: $cases"
 )
 
 # Дилемма передачи
