@@ -67,7 +67,8 @@ compile_stage() {
     if [[ $1 == согласовать ]]; then deps=("$here/подтвердить.fuma"); fi
     if [[ $1 != диапазон && $1 != согласовать ]]; then deps+=("$here/диапазон.fuma" "$here/ссылка.fuma"); fi
     if [[ $1 == пересмотреть-прогноз || $1 == продолжить-прогноз ]]; then deps=("$here/прогноз-встречи.fuma"); fi
-    if [[ $1 == восстановить-прогноз ]]; then deps=("$here/прогноз-встречи.fuma" "$here/продолжить-прогноз.fuma"); fi
+    if [[ $1 == восстановить-прогноз || $1 == следующий-снимок-прогноза ]]; then deps=("$here/прогноз-встречи.fuma" "$here/продолжить-прогноз.fuma"); fi
+    if [[ $1 == следующий-снимок-прогноза ]]; then deps+=("$here/восстановить-прогноз.fuma"); fi
     if [[ $1 == сверить-историю-прогноза || $1 == прогноз-из-диапазона || $1 == подтвердить-прогноз || $1 == согласовать-прогноз ]]; then deps=("$here/прогноз-встречи.fuma" "$here/продолжить-прогноз.fuma" "$here/восстановить-прогноз.fuma"); fi
     if [[ $1 == прогноз-из-диапазона || $1 == подтвердить-прогноз || $1 == согласовать-прогноз ]]; then deps+=("$here/сверить-историю-прогноза.fuma"); fi
     if [[ $1 == подтвердить-прогноз || $1 == согласовать-прогноз ]]; then deps+=("$here/прогноз-из-диапазона.fuma" "$here/подтвердить.fuma"); fi
@@ -1344,12 +1345,14 @@ echo "FUMA: $cases проверок с прерыванием до подтве�
     confirmed_graph=$graph; confirmed_out=$out
     compile_stage согласовать-прогноз
     recovery_graph=$graph; recovery_out=$out
+    compile_stage следующий-снимок-прогноза
+    advance_graph=$graph; advance_out=$out
     graph=$range_graph; out=$range_out
     cases=0
     for kind in 1 2; do
         ref="[$kind,4120,7]"
         request="[17,$ref,1]"
-        snapshot="[8,14,$request,[]]"
+        snapshot="[8,15,$request,[]]"
         for address in 8 9 10 11 12 13; do
             bit=$((address == 12))
             result=$(graph=$publisher step "[$snapshot,$address,[0,$ref,1,$bit]]" "$modules/FUMStructuringOperatorMemoryProbe" "$binary")
@@ -1371,7 +1374,7 @@ echo "FUMA: $cases проверок с прерыванием до подтве�
         check "[7,$request,$early,$first,0]" '[]'
         check "[8,$request,$full,$last,1]" '[]'
         check "[7,[17,[$kind,4120,8],1],$full,$last,1]" '[]'
-        check "[7,$request,${full/8,14/8,13},$last,1]" '[]'
+        check "[7,$request,${full/8,15/8,13},$last,1]" '[]'
         for change in ".[3][1][0]=42" ".[3][4][1]=18" ".[3][3][2][2]=8" ".[3][5][3]=4" ".[3][2][4]=2"; do
             damaged=$(printf "%s" "$full" | jq -ce "$change")
             check "[7,$request,$damaged,$last,1]" "[]"
@@ -1437,6 +1440,30 @@ echo "FUMA: $cases проверок с прерыванием до подтве�
                 out=$recovery_out check "[$operation,[$committed,$committed]]" '[3]'
                 out=$recovery_out check "[$base,$pending,$base,[7,$request,$middle,$first,1],[$committed]]" '[3]'
                 out=$recovery_out check "[$base,$pending,$observed,[7,$request,$restored,$first,1],[$committed]]" '[3]'
+                cmp "$receiver/14" "$confirmed_out/$kind-13.receipt"
+                replay=$(step "[$operation,[$committed]]" "$modules/FUMStructuringOperatorMemoryProbe" "$recovery_out/граф")
+                expected='[[7,14,[[0,1,0,1],1]],[1,0,1,0]]'
+                graph=$advance_graph out=$advance_out check "[$last,1,[1,[1,0,1,0]]]" "$expected"
+                for denied in '[0]' '[3]' '[4,[0,0,0,0]]' '[1,[]]'; do
+                    graph=$advance_graph out=$advance_out check "[$last,1,$denied]" '[]'
+                done
+                graph=$advance_graph out=$advance_out check "[${last/7,13/7,9223372036854775806},1,$replay]" '[]'
+                next_snapshot=$(graph=$advance_graph step "[$last,1,$replay]" "$modules/FUMStructuringOperatorMemoryProbe" "$advance_out/граф")
+                [[ $next_snapshot == "$expected" ]] || exit 1
+                event="[0,$ref,1,1]"
+                next_address=$(printf '%s' "$next_snapshot" | jq -er '.[0][1]')
+                publication=$(graph=$publisher step "[$restored,$next_address,$event]" "$modules/FUMStructuringOperatorMemoryProbe" "$binary")
+                extended=$(printf '%s' "$publication" | jq -ce 'select(.[0]==1)|.[1]')
+                graph=$publisher out=${binary%/*} check "[$extended,$next_address,$event]" "[4,$extended]"
+                graph=$publisher out=${binary%/*} check "[$extended,15,$event]" "[2,$extended]"
+                next_receipt="[15,$(forecast_digest 7 "$extended")]"
+                printf '%s\n' "$extended" > "$store_dir/15"
+                printf '%s\n' "$next_snapshot" > "$store_dir/прогноз"
+                fresh=$(cat "$store_dir/15")
+                resumed=$(cat "$store_dir/прогноз")
+                measured="[15,$(forecast_digest 7 "$fresh")]"
+                out=$recovery_out check "[$committed,$next_receipt,$measured,[7,$request,$fresh,$resumed,0],[]]" '[1,[0,1,0,1]]'
+                out=$recovery_out check "[$committed,$next_receipt,$measured,[7,$request,$fresh,$last,0],[]]" '[3]'
                 cmp "$receiver/14" "$confirmed_out/$kind-13.receipt"
                 graph=$confirmed_graph verify_forecast "$(cat "$receiver/14")" "$middle" "$first" '[]'
             fi
