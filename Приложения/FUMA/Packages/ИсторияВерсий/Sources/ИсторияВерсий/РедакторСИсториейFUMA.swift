@@ -1314,9 +1314,10 @@ extension ИсторияВниманияFUMA {
     }
 
     fileprivate static func отбор(_ запрос: [Any], _ свободно: Range<Int>, _ событие: [Any],
-                                  _ программа: ОпределениеОператора) throws -> String {
+                                  _ программа: ОпределениеОператора, перевод: Bool = false) throws -> String {
         let вход: [Any] = [запрос, [свободно.lowerBound, свободно.upperBound], событие]
         let данные = try JSONSerialization.data(withJSONObject: вход)
+        if перевод { return try выполнитьОтборВвода(String(decoding: данные, as: UTF8.self)) }
         let ответ = try AutomationExecutor.выполнить(программа,
             вход: .текст(String(decoding: данные, as: UTF8.self))).результат
         guard case .текст(let json) = ответ else { throw ОтказИстории.неверныйПлан }
@@ -1340,6 +1341,7 @@ extension ИсторияВниманияFUMA {
         private let сеанс: UUID
         private let маска: Int
         private let программа: ОпределениеОператора
+        fileprivate(set) var используетПеревод = false
         fileprivate var занят = false
         private var диск: Сегмент?
         private var папкаНамерений: URL?
@@ -1369,7 +1371,7 @@ extension ИсторияВниманияFUMA {
             let адрес = диапазон.lowerBound + записи.count
             let владелец = withUnsafeBytes(of: субъект.uuid) { Array($0) }
             let ответ = try ИсторияВниманияFUMA.отбор([владелец, ссылка(версия), маска],
-                адрес..<диапазон.upperBound, [0, ссылка(текущая), 2, номер], программа)
+                адрес..<диапазон.upperBound, [0, ссылка(текущая), 2, номер], программа, перевод: используетПеревод)
             if ответ == "[0,\(адрес),[]]" { return .пропуск }
             if адрес == диапазон.upperBound && ответ == "[2,\(адрес),[]]" { return .исчерпан }
             guard адрес < диапазон.upperBound, текущая == версия, маска & 2 != 0 else {
@@ -1487,6 +1489,7 @@ extension ИсторияВниманияFUMA {
         guard !создать || ожидается == nil else { throw ОтказИстории.неверныйВход }
         let канал = try наблюдатьВвод(версии: версии, маска: маска, диапазон: диапазон,
             программой: ОпределениеОператора.разобрать(граф))
+        канал.используетПеревод = граф.elementsEqual(исходникОтбораВвода.utf8)
         try канал.подключить(папка, создать: создать, граф: граф, операции: операции, отдельныеФайлы: отдельныеФайлы)
         if let ожидается, try канал.квитанция() != ожидается { throw ОтказИстории.несовместимыйСегмент }
         return канал
