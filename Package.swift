@@ -12,6 +12,7 @@ let package = Package(
     name: "FUM",
     platforms: [.macOS(.v13)],
     products: [
+        .executable(name: "fum-sravnitj-webkit", targets: ["FUMWebKitComparison"]),
         .executable(name: "fum-priyom", targets: ["FUMIntake"]),
         .plugin(name: "FUMBindings", targets: ["FUMBindings"]),
         .executable(name: "fum-linux", targets: ["МашинаLinux"]),
@@ -32,6 +33,7 @@ let package = Package(
         .executable(name: "фум-проверка-начальной-среды", targets: ["ФУМПроверкаНачальнойСреды"]),
     ],
     targets: [
+        .executableTarget(name: "FUMWebKitComparison", path: "fuma/packages/браузер/WebKit"),
         .executableTarget(name: "ФоноваяКарточка", dependencies: ["ПланировщикПроцессов"], path: "Инструменты/fum-fon/Sources",
             swiftSettings: [.unsafeFlags(["-strict-concurrency=complete", "-warnings-as-errors"])]),
         .testTarget(name: "ПроверкиФона", dependencies: ["ФоноваяКарточка"], path: "Инструменты/fum-fon/Tests"),
