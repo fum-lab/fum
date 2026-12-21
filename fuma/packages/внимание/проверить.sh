@@ -11,6 +11,9 @@ compile_graph() {
         "$modules" "$out" "$graph" "$root/Приложения/FUMA/Привязки/libtorrent/СверкаГрафа.swift"
 }
 compile_graph
+if [[ $(uname -sm) == "Darwin arm64" ]]; then
+    bash "$here/проверить-путь.sh" "$modules" "$out/путь"
+fi
 cases=0
 check() {
     local result
