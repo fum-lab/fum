@@ -68,11 +68,14 @@ compile_stage() {
     if [[ $1 != диапазон && $1 != согласовать ]]; then deps+=("$here/диапазон.fuma" "$here/ссылка.fuma"); fi
     if [[ $1 == пересмотреть-прогноз || $1 == продолжить-прогноз ]]; then deps=("$here/прогноз-встречи.fuma"); fi
     if [[ $1 == восстановить-прогноз ]]; then deps=("$here/прогноз-встречи.fuma" "$here/продолжить-прогноз.fuma"); fi
-    if [[ $1 == сверить-историю-прогноза || $1 == прогноз-из-диапазона || $1 == подтвердить-прогноз || $1 == согласовать-прогноз || $1 == следующий-снимок-прогноза ]]; then deps=("$here/прогноз-встречи.fuma" "$here/продолжить-прогноз.fuma" "$here/восстановить-прогноз.fuma"); fi
-    if [[ $1 == прогноз-из-диапазона || $1 == подтвердить-прогноз || $1 == согласовать-прогноз || $1 == следующий-снимок-прогноза ]]; then deps+=("$here/сверить-историю-прогноза.fuma"); fi
-    if [[ $1 == подтвердить-прогноз || $1 == согласовать-прогноз || $1 == следующий-снимок-прогноза ]]; then deps+=("$here/прогноз-из-диапазона.fuma" "$here/подтвердить.fuma"); fi
-    if [[ $1 == согласовать-прогноз || $1 == следующий-снимок-прогноза ]]; then deps+=("$here/согласовать.fuma" "$here/подтвердить-прогноз.fuma"); fi
-    if [[ $1 == следующий-снимок-прогноза ]]; then deps+=("$here/согласовать-прогноз.fuma"); fi
+    local stage=$1
+    if [[ $stage == опубликовать-прогноз ]]; then stage=следующий-снимок-прогноза; fi
+    if [[ $1 == сверить-историю-прогноза || $1 == прогноз-из-диапазона || $1 == подтвердить-прогноз || $1 == согласовать-прогноз || $stage == следующий-снимок-прогноза ]]; then deps=("$here/прогноз-встречи.fuma" "$here/продолжить-прогноз.fuma" "$here/восстановить-прогноз.fuma"); fi
+    if [[ $1 == прогноз-из-диапазона || $1 == подтвердить-прогноз || $1 == согласовать-прогноз || $stage == следующий-снимок-прогноза ]]; then deps+=("$here/сверить-историю-прогноза.fuma"); fi
+    if [[ $1 == подтвердить-прогноз || $1 == согласовать-прогноз || $stage == следующий-снимок-прогноза ]]; then deps+=("$here/прогноз-из-диапазона.fuma" "$here/подтвердить.fuma"); fi
+    if [[ $1 == согласовать-прогноз || $stage == следующий-снимок-прогноза ]]; then deps+=("$here/согласовать.fuma" "$here/подтвердить-прогноз.fuma"); fi
+    if [[ $stage == следующий-снимок-прогноза ]]; then deps+=("$here/согласовать-прогноз.fuma"); fi
+    if [[ $1 == опубликовать-прогноз ]]; then deps+=("$here/следующий-снимок-прогноза.fuma" "$here/отобрать.fuma" "$here/диапазон.fuma" "$here/ссылка.fuma" "$here/опубликовать.fuma"); fi
     if [[ $1 == сверить-резерв ]]; then deps=("$here/выделить.fuma"); fi
     if [[ $1 == выбрать-пробу || $1 == итог-пробы || $1 == выбор-после-пробы || $1 == канал-после-пробы ]]; then
         deps=("$here/предел-обзора.fuma" "$here/допустить-пробу.fuma" "$here/сверить-прогнозы.fuma")
@@ -1347,6 +1350,8 @@ echo "FUMA: $cases проверок с прерыванием до подтве�
     recovery_graph=$graph; recovery_out=$out
     compile_stage следующий-снимок-прогноза
     advance_graph=$graph; advance_out=$out
+    compile_stage опубликовать-прогноз
+    joint_graph=$graph; joint_out=$out
     graph=$range_graph; out=$range_out
     cases=0
     for kind in 1 2; do
@@ -1459,6 +1464,16 @@ echo "FUMA: $cases проверок с прерыванием до подтве�
                 next_address=$(printf '%s' "$next_snapshot" | jq -er '.[0][1]')
                 publication=$(graph=$publisher step "[$restored,$next_address,$event]" "$modules/FUMStructuringOperatorMemoryProbe" "$binary")
                 extended=$(printf '%s' "$publication" | jq -ce 'select(.[0]==1)|.[1]')
+                zero_range=$(printf "%s" "$extended" | jq -ce ".[3][-1][4]=0")
+                zero_snapshot="[[7,14,[[0,1,0,1],0]],[1,0,0,1]]"
+                graph=$joint_graph out=$joint_out check "[$base,$pending,$observed,[7,$request,$restored,$last,0],[$committed]]" "[$zero_snapshot,$zero_range]"
+                joint=$(graph=$joint_graph step "[$operation,[$committed]]" "$modules/FUMStructuringOperatorMemoryProbe" "$joint_out/граф")
+                [[ $joint == "[$next_snapshot,$extended]" ]] || exit 1
+                graph=$joint_graph out=$joint_out check "[$operation,[$committed],$event]" "[]"
+                graph=$joint_graph out=$joint_out check "[$operation,[$base]]" "[]"
+                graph=$joint_graph out=$joint_out check "[$operation,[]]" "$joint"
+                next_snapshot=$(printf "%s" "$joint" | jq -ce ".[0]")
+                extended=$(printf "%s" "$joint" | jq -ce ".[1]")
                 graph=$publisher out=${binary%/*} check "[$extended,$next_address,$event]" "[4,$extended]"
                 graph=$publisher out=${binary%/*} check "[$extended,15,$event]" "[2,$extended]"
                 next_receipt="[15,$(forecast_digest 7 "$extended")]"
@@ -1469,6 +1484,7 @@ echo "FUMA: $cases проверок с прерыванием до подтве�
                 measured="[15,$(forecast_digest 7 "$fresh")]"
                 out=$recovery_out check "[$committed,$next_receipt,$measured,[7,$request,$fresh,$resumed,0],[]]" '[1,[0,1,0,1]]'
                 graph=$advance_graph out=$advance_out check "[$committed,$next_receipt,$measured,[7,$request,$fresh,$resumed,0],[]]" "[]"
+                graph=$joint_graph out=$joint_out check "[$committed,$next_receipt,$measured,[7,$request,$fresh,$resumed,0],[]]" "[]"
                 out=$recovery_out check "[$committed,$next_receipt,$measured,[7,$request,$fresh,$last,0],[]]" '[3]'
                 cmp "$receiver/14" "$confirmed_out/$kind-13.receipt"
                 graph=$confirmed_graph verify_forecast "$(cat "$receiver/14")" "$middle" "$first" '[]'
