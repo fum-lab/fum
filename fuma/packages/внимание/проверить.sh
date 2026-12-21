@@ -1335,6 +1335,37 @@ echo "FUMA: $cases проверок с прерыванием до подтве�
         [[ ${counts[*]} == "32 16 0 8 8" ]] || exit 1
         echo "Первое различие через 0, 1, 2, 3 шага или никогда: ${counts[*]}"
     }
+    # Строим ответы для всех строк, расширяя их справа на бит.
+    check_joint_skips() {
+        local gap i size single joint
+        local -a stream
+        local singles=(0 4 0 16 0 64) pairs=(0 0 0 0 0 64)
+        stream=("${signatures[@]}")
+        for ((gap=-2; gap<=5; gap++)); do
+            size=$((1 << (7+gap)))
+            for ((i=size-1; i>=0; i--)); do
+                stream[i]="${stream[i>>1]}:${signatures[i&15]}"
+            done
+            (( gap > 0 )) || continue
+            single=0
+            joint=0
+            for ((i=0; i<size; i++)); do
+                [[ ${stream[i]} == "${stream[i^8]}" ]] || continue
+                [[ ${stream[i]} == "${stream[i^(8<<gap)]}" ]] || continue
+                single=$((single+1))
+                if [[ ${stream[i]} == "${stream[i^8^(8<<gap)]}" ]]; then
+                    joint=$((joint+1))
+                fi
+            done
+            echo "Расстояние $gap, по отдельности $single, совместно $joint"
+            [[ $single == "${singles[gap]}" && $joint == "${pairs[gap]}" ]] || exit 1
+        done
+        # В 001000010000 меняем позиции 4 и 9 независимо.
+        for i in 536 784 792; do
+            [[ ${stream[i]} == "${stream[528]}" ]] || exit 1
+        done
+    }
+    check_joint_skips
     check_delay
     check_pairs 8
     for expected in 2 8 12 12; do
