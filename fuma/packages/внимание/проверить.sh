@@ -1843,6 +1843,33 @@ echo "FUMA: $cases проверок с прерыванием до подтве�
         done
         echo "Оборот настройки: $cases"
     )
+    (
+        graph="$here/разделить-исходы.fuma"
+        out="$out/разделить-исходы"
+        compile_graph
+        cases=0
+        # Независимо перебираем два множества ответов, включая пустые.
+        for ((left=0; left<16; left++)); do
+            for ((right=0; right<16; right++)); do
+                masks=()
+                for ((i=0; i<4; i++)); do
+                    masks+=("$(( ((left>>i)&1) + 2*((right>>i)&1) ))")
+                done
+                if ((left==0 || right==0)); then
+                    expected='[]'
+                elif ((left & right)); then
+                    expected='[0]'
+                else
+                    expected='[1]'
+                fi
+                check "[${masks[0]},${masks[1]},${masks[2]},${masks[3]}]" "$expected"
+            done
+        done
+        for bad in '[]' '[1,2,0]' '[1,2,0,0,0]' '[1,2,-1,0]' '[4,1,2,3]' '[1,2,0,9223372036854775807]'; do
+            check "$bad" '[]'
+        done
+        echo "Разделение исходов: $cases"
+    )
     check_online_cost
     check_delay
     check_pairs 8
