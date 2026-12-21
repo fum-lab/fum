@@ -100,3 +100,63 @@ import Testing
     _ = try apply(.прервать(блок("dialog", обработчик: true)), 7)
     #expect(try git("for-each-ref","--format=%(refname)",prefix).split(separator: "\n").count == 2)
 }
+
+@Test func автоматическийОтборФайловКарточки() throws {
+    let fs = FileManager.default
+    let base = fs.temporaryDirectory.resolvingSymlinksInPath().appendingPathComponent(UUID().uuidString)
+    try fs.createDirectory(at: base.appendingPathComponent("src"), withIntermediateDirectories: true)
+    defer { try? fs.removeItem(at: base) }
+    func git(_ args: String...) throws -> String {
+        try Процедура.git(args, корень: base.path)
+    }
+    func write(_ path: String, _ text: String) throws {
+        try Data(text.utf8).write(to: base.appendingPathComponent(path))
+    }
+    _ = try git("init","-q")
+    try write("src/a", "old")
+    try write("src/b", "old")
+    try write("src/c", "old")
+    try write("src/d", "old")
+    try write(".gitignore", "*.ignored\n")
+    _ = try git("add", "src", ".gitignore")
+    _ = try git("-c","user.name=Test","-c","user.email=test@local","commit","-qm","base")
+    try write("src/a", "preexisting")
+    try write("src/prior", "preexisting")
+    let run = UUID()
+    let prefix = "refs/fum/checkpoints/" + run.uuidString.lowercased()
+    _ = try git("config","--local","fumcheckpoint.one.directories",#"["src"]"#)
+    let start = Планировщик(политика: .очередь)
+    try JSONEncoder().encode(start).write(to: base.appendingPathComponent("начало.json"))
+    try write("переходы.jsonl", "")
+    func apply(_ call: СистемныйВызов, _ generation: UInt64) throws {
+        _ = try ИсторияДиспетчера.выполнить(base.path, запрос: (call, generation), кореньДиалога: base.path)
+    }
+    try apply(.создать(блок("one"), []), 0)
+    try apply(.создать(блок("two"), []), 1)
+    try apply(.диспетчеризовать, 2)
+    try apply(.начатьКоманду("one", run), 3)
+    try write("src/b", "work")
+    try write("src/c", "stage")
+    _ = try git("add","src/c")
+    try fs.removeItem(at: base.appendingPathComponent("src/d"))
+    try write("src/файл 1", "new")
+    try write("src/x.ignored", "ignored")
+    try write("outside", "other")
+    try apply(.переключить("two"), 4)
+    let ref = try git("for-each-ref","--format=%(refname)",prefix).trimmingCharacters(in: .newlines)
+    try #require(ref.hasPrefix(prefix + "/4-"))
+    let manifest = try git("show",ref + ":manifest.json")
+    let saved = try JSONDecoder().decode(СнимокФайлов.Описание.self, from: Data(manifest.utf8))
+    #expect(saved.пути == ["src/b","src/c","src/d","src/файл 1"])
+    try fs.removeItem(at: base.appendingPathComponent("src/файл 1"))
+    try write("src/during-pause", "unrelated")
+    try apply(.переключить("one"), 5)
+    #expect(try String(contentsOf: base.appendingPathComponent("src/файл 1"), encoding: .utf8) == "new")
+    try write("src/resumed", "ours")
+    try apply(.переключить("two"), 6)
+    let refs = try git("for-each-ref","--format=%(refname)",prefix).split(separator: "\n")
+    let next = try #require(refs.first { $0.hasPrefix(prefix + "/6-") })
+    let second = try git("show",String(next) + ":manifest.json")
+    let again = try JSONDecoder().decode(СнимокФайлов.Описание.self, from: Data(second.utf8))
+    #expect(again.пути == ["src/b","src/c","src/d","src/resumed","src/файл 1"])
+}

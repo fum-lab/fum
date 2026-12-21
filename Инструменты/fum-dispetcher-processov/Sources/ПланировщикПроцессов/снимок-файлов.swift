@@ -5,8 +5,10 @@ import Darwin
 enum СнимокФайлов {
     struct Возврат {
         var файлы: [(URL, Data, Bool)] = []
+        var обновитьИсключения: (() throws -> Void)?
 
         func выполнить() throws {
+            try обновитьИсключения?()
             for (url, данные, исполняемый) in файлы {
                 let черновик = url.deletingLastPathComponent().appendingPathComponent(".fum-" + UUID().uuidString)
                 try данные.write(to: черновик, options: .withoutOverwriting)
@@ -18,11 +20,14 @@ enum СнимокФайлов {
     }
 
     @discardableResult
-    static func передСменой(корень: String, запуск: UUID, поколение: UInt64, переход: String, возврат: Bool = false) throws -> Возврат {
+    static func передСменой(корень: String, запуск: UUID, карточка: String, поколение: UInt64, переход: String, возврат: Bool = false) throws -> Возврат {
         let ключ = запуск.uuidString.lowercased()
         let строка = try Процедура.git(["config", "--local", "--no-includes", "--default", "",
             "--get", "fumcheckpoint." + ключ + ".paths"], корень: корень)
-        guard строка != "\n" else { return Возврат() }
+        if строка == "\n" {
+            return try автоматически(корень: корень, карточка: карточка, ключ: ключ,
+                ссылка: "refs/fum/checkpoints/\(ключ)/\(поколение)-\(переход)", возврат: возврат)
+        }
         let пути = try JSONDecoder().decode([String].self, from: Data(строка.utf8))
         return try сохранить(пути, корень: корень, ссылка: "refs/fum/checkpoints/\(ключ)/\(поколение)-\(переход)", возврат: возврат)
     }
@@ -38,7 +43,7 @@ enum СнимокФайлов {
             try Процедура.git(["-c", "core.hooksPath=/dev/null"] + args, корень: корень, ввод: data)
                 .trimmingCharacters(in: .newlines)
         }
-        guard ссылка.hasPrefix("refs/fum/checkpoints/"), !пути.isEmpty, пути.count <= 64,
+        guard ссылка.hasPrefix("refs/fum/checkpoints/"), пути.count <= 64,
               Set(пути).count == пути.count, URL(fileURLWithPath: try git(["rev-parse","--show-toplevel"])).resolvingSymlinksInPath().path == URL(fileURLWithPath: корень).resolvingSymlinksInPath().path
         else { throw Отказ.недопустимыйФайл }
         let основа = try git(["rev-parse","--verify","HEAD"])
@@ -50,7 +55,7 @@ enum СнимокФайлов {
             guard описание.пути.map({ Data($0.utf8) }) == пути.map({ Data($0.utf8) }),
                   описание.основа.count == основа.count, описание.основа.allSatisfy({ $0.isHexDigit })
             else { throw Отказ.конфликтСнимка }
-            if описание.основа != основа {
+            if описание.основа != основа, !пути.isEmpty {
                 let старые = try git(["ls-tree", описание.основа, "--"] + пути)
                 guard try git(["ls-tree", основа, "--"] + пути) == старые else { throw Отказ.конфликтСнимка }
             }
@@ -119,6 +124,91 @@ enum СнимокФайлов {
         _ = try git(["update-ref","--no-deref",ссылка,oid,""])
         guard try git(["rev-parse","--verify",ссылка]) == oid else { throw Отказ.некорректныйСнимок }
         return Возврат()
+    }
+}
+#endif
+
+#if !FUM_TRANSFER
+extension СнимокФайлов {
+    private struct Начало: Codable {
+        let области: [String]
+        let исключения: [String]
+    }
+
+    private static func области(_ карточка: String, _ корень: String) throws -> [String] {
+        let строка = try Процедура.git(["config","--local","--no-includes","--default","",
+            "--get","fumcheckpoint." + карточка + ".directories"], корень: корень)
+        if строка == "\n" { return [] }
+        let пути = try JSONDecoder().decode([String].self, from: Data(строка.utf8))
+        guard !пути.isEmpty, пути.count <= 64, пути.allSatisfy({ путь in
+            путь.utf8.count <= 1024 && !путь.components(separatedBy: "/").contains {
+                $0.isEmpty || $0.hasPrefix(".")
+            }
+        }) else { throw Отказ.недопустимыйФайл }
+        return пути
+    }
+
+    private static func изменения(_ каталоги: [String], _ корень: String) throws -> [String] {
+        let данные = try Процедура.байтыGit(["status","--porcelain=v1","-z","--no-renames",
+            "--untracked-files=all","--"] + каталоги, корень: корень)
+        guard данные.count <= 1024 * 1024 else { throw Отказ.превышенПредел }
+        return try данные.split(separator: 0).map { запись in
+            guard запись.count > 3, запись.dropFirst(2).first == 32,
+                  let путь = String(data: запись.dropFirst(3), encoding: .utf8),
+                  каталоги.contains(where: { путь.hasPrefix($0 + "/") })
+            else { throw Отказ.недопустимыйФайл }
+            return путь
+        }
+    }
+
+    static func начать(корень: String, карточка: String, запуск: UUID) throws {
+        guard FileManager.default.fileExists(atPath: корень + "/.git") else { return }
+        let каталоги = try области(карточка, корень)
+        guard !каталоги.isEmpty else { return }
+        let начало = Начало(области: каталоги, исключения: try изменения(каталоги, корень))
+        let oid = try Процедура.git(["hash-object","-w","--stdin"], корень: корень,
+            ввод: JSONEncoder().encode(начало)).trimmingCharacters(in: .newlines)
+        _ = try Процедура.git(["-c","core.hooksPath=/dev/null","update-ref","--no-deref",
+            "refs/fum/baselines/" + запуск.uuidString.lowercased(), oid, ""], корень: корень)
+    }
+
+    private static func автоматически(корень: String, карточка: String, ключ: String,
+                                      ссылка: String, возврат: Bool) throws -> Возврат {
+        let каталоги = try области(карточка, корень)
+        guard !каталоги.isEmpty else { return Возврат() }
+        let база = "refs/fum/baselines/" + ключ
+        let прежний = try Процедура.git(["rev-parse","--verify",база], корень: корень).trimmingCharacters(in: .newlines)
+        let начало = try JSONDecoder().decode(Начало.self, from: Процедура.байтыGit(
+            ["cat-file","blob",прежний], корень: корень))
+        guard начало.области == каталоги else { throw Отказ.конфликтСнимка }
+        let исключения = Set(начало.исключения)
+        let пути: [String]
+        if возврат {
+            пути = try JSONDecoder().decode(Описание.self, from: Процедура.байтыGit(
+                ["cat-file","blob",ссылка + ":manifest.json"], корень: корень)).пути
+            guard пути.allSatisfy({ путь in
+                !исключения.contains(путь) && каталоги.contains { путь.hasPrefix($0 + "/") }
+            }) else { throw Отказ.конфликтСнимка }
+        } else {
+            пути = try изменения(каталоги, корень).filter { !исключения.contains($0) }.sorted()
+        }
+        var результат = try сохранить(пути, корень: корень, ссылка: ссылка, возврат: возврат)
+        if возврат {
+            let сторонние = Set(try изменения(каталоги, корень)).subtracting(пути)
+            let новые = исключения.union(сторонние)
+            if новые != исключения {
+                let обновление = Начало(области: каталоги, исключения: новые.sorted())
+                результат.обновитьИсключения = {
+                    let данные = try JSONEncoder().encode(обновление)
+                    guard данные.count <= 1024 * 1024 else { throw Отказ.превышенПредел }
+                    let oid = try Процедура.git(["hash-object","-w","--stdin"], корень: корень,
+                        ввод: данные).trimmingCharacters(in: .newlines)
+                    _ = try Процедура.git(["-c","core.hooksPath=/dev/null","update-ref","--no-deref",
+                        база, oid, прежний], корень: корень)
+                }
+            }
+        }
+        return результат
     }
 }
 #endif
