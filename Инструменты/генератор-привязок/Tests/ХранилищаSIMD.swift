@@ -23,6 +23,11 @@ import Testing
 
 @Test func порядокВектораSIMD() throws {
     let строки = [
+        "Swift.SIMD3<Int8>.x(SIMD3<Int8>)\tInt8",
+        "Swift.SIMD3<Int8>.y(SIMD3<Int8>)\tInt8",
+        "Swift.SIMD3<Int8>.z(SIMD3<Int8>)\tInt8",
+        "Swift.SIMD3<Int8>.==(SIMD3<Int8>,SIMD3<Int8>)\tBool",
+        "Swift.SIMD3<Int8>.!=(SIMD3<Int8>,SIMD3<Int8>)\tBool",
         "Swift.SIMD3<Int8>.subscript(SIMD3<Int8>,Int)\tInt8",
         "Swift.SIMD3<Int8>.init(Int8,Int8,Int8)\tSIMD3<Int8>"
     ]
@@ -34,10 +39,13 @@ import Testing
         try JSONDecoder().decode(ПроверкаЦелых.Запрос.self, from: $0)
     }
     #expect(запросы.first?.аргументы == ["1":"1", "2":"2", "3":"3", "сохранить":"s0"])
-    #expect(запросы.dropFirst().map { $0.аргументы["2"] } == ["0","1","2"])
+    #expect(запросы.dropFirst().prefix(3).map { $0.аргументы["2"] } == ["0","1","2"])
     let выход = try поток("ожидания")
     let ответы = try выход.split(separator: 10).map {
         try JSONDecoder().decode([String:String].self, from: $0)["результат"]
     }
-    #expect(ответы == ["\"@s0\"", "1", "2", "3"])
+    #expect(Array(ответы.prefix(7)) == ["\"@s0\"", "1", "2", "3", "1", "2", "3"])
+    #expect(запросы.suffix(2).map { $0.операция } == ["освободить-значение", "освободить-значение"])
+    #expect(Set(запросы.compactMap { $0.аргументы["сохранить"] }) == Set(запросы.compactMap { $0.аргументы["имя"] }))
+    #expect(Array(ответы.suffix(2)) == ["true", "true"])
 }
