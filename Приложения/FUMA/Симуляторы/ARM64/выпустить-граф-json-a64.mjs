@@ -341,7 +341,8 @@ if (editorDisk) {
   process.stdout.write(source.join('\n\n') + '\n');
   process.exit(0);
 }
-const replayMemory = process.argv[4] === '--повтор-памяти';
+const guestPage = process.argv[4] === '--страница-повтора';
+const replayMemory = guestPage || process.argv[4] === '--повтор-памяти';
 if (replayMemory) {
   emitProgram(read(new URL('../../../../fuma/packages/внимание/границы-чтения.fuma', import.meta.url)), 'replay_main');
 }
@@ -378,13 +379,28 @@ if (streaming || graphemeProperty) {
 }
 
 const test = new Emitter();
-cases.forEach((row, index) => {
+(guestPage ? cases.slice(0, 1) : cases).forEach((row, index) => {
   const refuses = Object.hasOwn(row, 'отказ');
   const error = fixtureErrors.get(row.отказ);
   require(Object.hasOwn(row, 'вход') && (refuses ? error : Object.hasOwn(row, 'ожидание')), 'Неполный эталон');
   test.block('', () => {
     test.line('cursor = 0;');
     test.line('failed = 0;');
+    if (guestPage) {
+      require(JSON.stringify(row.адрес) === '[0,7]' && row.ожидание === 1 &&
+        JSON.stringify(row.вход) === '[3,3]' && JSON.stringify(row.эталон) === '[[[0,7],[0,1,1]]]',
+        'Неверная форма страницы FUM1');
+      test.line('volatile uint8_t *page = (volatile uint8_t *)0x45000000;');
+      test.line('#if defined(FUMA_CAPTURE_PAGE) == defined(FUMA_REPLAY_PAGE)');
+      test.line('#error invalid_page_mode');
+      test.line('#endif');
+      test.line('#ifdef FUMA_CAPTURE_PAGE');
+      test.line('for (unsigned i=0;i<4096;i++) if (page[i]) return 2;');
+      test.line('page[4] = 3; page[5] = 3; page[6] = 0; page[7] = 7;');
+      test.line('#else');
+      test.line("if (page[0]!='F' || page[1]!='U' || page[2]!='M' || page[3]!='1' || page[6]!=0 || page[7]!=7) return 2;");
+      test.line('#endif');
+    }
     const input = test.data(row.вход);
     if (Object.hasOwn(row, 'поток')) {
       require(!refuses && Array.isArray(row.вход) && row.вход.every(Number.isSafeInteger) &&
@@ -401,28 +417,58 @@ cases.forEach((row, index) => {
     }
     let argument = input;
     let snapshot;
+    const fault = guestPage ? 2 : index + 1;
     if (replayMemory) {
       require(!refuses && Array.isArray(row.адрес) && Array.isArray(row.эталон), 'Нужен снимок памяти');
       const array = (...items) => test.collection('ARRAY', items, items.length);
       const address = test.data(row.адрес);
       const pages = test.data(row.эталон);
+      if (guestPage) {
+        test.line('if (failed) return 2;');
+        test.line('for (int i=0;i<2;i++) cells[' + input + '.data+i].data = page[4+i];');
+      }
       snapshot = array(input, address, pages);
-      test.line('if (failed) return ' + (index + 1) + ';');
+      test.line('if (failed) return ' + fault + ';');
       test.line('const uint32_t floor = cursor;');
       const bytes = test.value('replay_main(' + input + ')');
-      test.line('if (failed || ' + bytes + '.kind != ARRAY || ' + bytes + '.data < floor) return ' + (index + 1) + ';');
+      test.line('if (failed || ' + bytes + '.kind != ARRAY || ' + bytes + '.data < floor) return ' + fault + ';');
+      if (guestPage) {
+        test.line('if (' + bytes + '.count != 3) return 2;');
+        test.line('for (int i=0;i<3;i++) {');
+        test.line('Value v = cells[' + bytes + '.data+i];');
+        test.line('if (v.kind != INT || v.data < 0 || v.data > 255) return 2;');
+        test.line('}');
+        test.line('#ifdef FUMA_CAPTURE_PAGE');
+        test.line('for (int i=0;i<3;i++) page[8+i] = cells[' + bytes + '.data+i].data;');
+        test.line('#endif');
+        test.line('for (int i=0;i<3;i++) cells[cells[cells[' + pages + '.data].data+1].data+i].data = page[8+i];');
+      }
       argument = array(array(address), pages, array(array(address, bytes)));
     }
     const result = test.value('graph_main(' + argument + ')');
     if (replayMemory) {
       const original = test.data([row.вход, row.адрес, row.эталон]);
-      test.line('if (failed || !equal(' + snapshot + ', ' + original + ')) return ' + (index + 1) + ';');
+      if (guestPage) {
+        test.line('if (failed) return 2;');
+        test.line('for (int i=0;i<2;i++) cells[cells[' + original + '.data].data+i].data = page[4+i];');
+        test.line('for (int i=0;i<3;i++) cells[cells[cells[cells[' + original + '.data+2].data].data+1].data+i].data = page[8+i];');
+      }
+      test.line('if (failed || !equal(' + snapshot + ', ' + original + ')) return ' + fault + ';');
     }
     if (refuses) {
       test.line('if (failed != ' + error + ' || ' + result + '.kind != INVALID) return ' + (index + 1) + ';');
     } else {
       const expected = test.data(row.ожидание);
+      if (guestPage) test.line('if (failed || ' + result + '.kind != INT) return 2;');
       test.line('if (failed || !equal(' + result + ', ' + expected + ')) return ' + (index + 1) + ';');
+      if (guestPage) {
+        test.line('#ifdef FUMA_CAPTURE_PAGE');
+        test.line("page[0]='F'; page[1]='U'; page[2]='M'; page[3]='1';");
+        test.line('#else');
+        test.line('const volatile uint8_t *saved = (const volatile uint8_t *)0x45001000;');
+        test.line('for (unsigned i=0;i<4096;i++) if (page[i] != saved[i]) return 3;');
+        test.line('#endif');
+      }
 
     }
   });

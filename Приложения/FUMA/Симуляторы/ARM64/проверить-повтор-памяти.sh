@@ -15,18 +15,55 @@ jq -e 'if length == 13 and .[0]."ожидание" == 1 then . else error("Не�
 jq '.[0]."ожидание" = 0' ok.json > changed.json
 jq -e 'if length == 5 then . else error("Неполный снимок") end' "$here/снимок-повтора.json" > snapshot.json
 jq '.[0]."вход" = [3,2]' snapshot.json > altered.json
-for variant in ok changed snapshot altered; do
+for variant in ok changed snapshot altered capture restore corrupt alias tail header short; do
+    memory=()
+    defines=()
+    case "$variant" in
+        capture)
+            memory=(-object memory-backend-file,id=ram,size=128M,mem-path=ram.bin,share=on -machine memory-backend=ram)
+            defines=(-DFUMA_CAPTURE_PAGE)
+            ;;
+        restore|corrupt|alias|tail|header|short)
+            cp page.bin input.bin
+            if [[ $variant == corrupt ]]; then
+                printf '\001' | dd of=input.bin bs=1 seek=8 conv=notrunc 2>/dev/null
+            fi
+            case "$variant" in
+                alias) printf '\004' | dd of=input.bin bs=1 seek=4 conv=notrunc 2>/dev/null ;;
+                tail) printf '\001' | dd of=input.bin bs=1 seek=4095 conv=notrunc 2>/dev/null ;;
+                header) printf '\000' | dd of=input.bin bs=1 seek=0 conv=notrunc 2>/dev/null ;;
+                short) head -c 11 page.bin > input.bin ;;
+            esac
+            if [[ $(wc -c < input.bin) -ne 4096 ]]; then
+                [[ $variant == short ]] || exit 1
+                echo "FUMOS short rejected before boot PASS"
+                continue
+            fi
+            [[ $variant != short ]] || exit 1
+            memory=(-device loader,file=input.bin,addr=0x45000000,force-raw=on
+                    -device loader,file=page.bin,addr=0x45001000,force-raw=on)
+            defines=(-DFUMA_REPLAY_PAGE)
+            ;;
+    esac
+    if [[ ${#defines[@]} -gt 0 ]]; then cp snapshot.json "$variant.json"; fi
     mode=()
     if [[ $variant == snapshot || $variant == altered ]]; then mode=(--повтор-памяти); fi
-    node "$here/выпустить-граф-json-a64.mjs" "$graph" "$variant.json" ${mode[@]+"${mode[@]}"} > graph.c
+    if [[ ${#defines[@]} -gt 0 ]]; then mode=(--страница-повтора); fi
+    node "$here/выпустить-граф-json-a64.mjs" "$graph" "${variant}.json" ${mode[@]+"${mode[@]}"} > graph.c
     "$llvm/clang" --target=aarch64-none-elf -mgeneral-regs-only -ffreestanding -fno-builtin \
-        -fno-stack-protector -fno-jump-tables -fpie -O2 -Wall -Wextra -Werror -I "$here" -c graph.c -o graph.o
+        -fno-stack-protector -fno-jump-tables -fpie -O2 -Wall -Wextra -Werror -I "$here" ${defines[@]+"${defines[@]}"} -c graph.c -o graph.o
     rejection=()
-    if [[ $variant == changed || $variant == altered ]]; then rejection=(-DFUMA_GRAPH_REJECTION=1); fi
+    if [[ $variant == changed || $variant == altered || $variant == corrupt ]]; then rejection=(-DFUMA_GRAPH_REJECTION=1); fi
+    if [[ $variant == header ]]; then rejection=(-DFUMA_GRAPH_REJECTION=2); fi
+    if [[ $variant == alias || $variant == tail ]]; then rejection=(-DFUMA_GRAPH_REJECTION=3); fi
     "$llvm/clang" --target=aarch64-none-elf ${rejection[@]+"${rejection[@]}"} -c "$here/загрузка-графа-json-a64.S" -o boot.o
     "${link[@]}" -m aarch64elf -T "$here/размещение-интерпретатора-vz.ld" boot.o graph.o -o graph.elf
     "$llvm/llvm-objcopy" -O binary graph.elf graph.Image
     timeout -s KILL 12 qemu-system-aarch64 -machine virt -cpu cortex-a72 \
-        -accel tcg -m 128M -nodefaults -display none -nic none -monitor none -serial none -kernel graph.Image
+        -accel tcg -m 128M -nodefaults -display none -nic none -monitor none -serial none -kernel graph.Image ${memory[@]+"${memory[@]}"}
+    if [[ $variant == capture ]]; then
+        dd if=ram.bin of=page.bin bs=4096 skip=20480 count=1 2>/dev/null
+        printf 'FUM1\003\003\000\007\000\001\001' | cmp -n 11 - page.bin
+    fi
     echo "FUMOS ARM64 $variant PASS"
 done
