@@ -981,3 +981,55 @@ echo "FUMA: $cases проверок с прерыванием до подтве�
     # Конец двух наблюдений
     echo "FUMA: $cases проверок двух наблюдений"
 )
+
+# Необходимость выбора второго чтения
+(
+    graph="$here/бит-внимания.fuma"
+    out="$out/два-чтения"
+    compile_graph
+    context='[[17,[1,100,7],13],[50,4,8]]'
+    # Номер строки — три бита в порядке адрес, левый, правый.
+    oracle=00110101
+    samples=0
+    for row in 000 001 010 011 100 101 110 111; do
+        address=${row:0:1}
+        query=$(step "[1,$context,[$context,[$address]]]" "$modules/FUMStructuringOperatorMemoryProbe" "$out/граф")
+        case $query in
+            '[17,[1,100,7],4]') answer=${row:1:1} ;;
+            '[17,[1,100,7],8]') answer=${row:2:1} ;;
+            *) exit 1 ;;
+        esac
+        [[ $answer == "${oracle:samples:1}" ]] || exit 1
+        samples=$((samples+1))
+    done
+    fixed=0
+    exact=0
+    for i in 0 1 2; do
+        for j in 0 1 2; do
+            for k in 0 1 2; do
+                seen=()
+                index=0
+                conflict=0
+                for row in 000 001 010 011 100 101 110 111; do
+                    first=${row:i:1}
+                    next=$((first ? k : j))
+                    key=$((2 * first + ${row:next:1}))
+                    expected=${oracle:index:1}
+                    if [[ -n ${seen[$key]-} && ${seen[$key]-} != "$expected" ]]; then conflict=1; fi
+                    seen[$key]=$expected
+                    index=$((index+1))
+                done
+                if [[ $j == "$k" ]]; then
+                    [[ $conflict == 1 ]] || exit 1
+                    fixed=$((fixed+1))
+                fi
+                if [[ $conflict == 0 ]]; then
+                    [[ $i$j$k == 012 ]] || exit 1
+                    exact=$((exact+1))
+                fi
+            done
+        done
+    done
+    [[ $exact == 1 && $fixed == 9 && $samples == 8 ]] || exit 1
+    echo "FUMA: $samples ответов, $fixed фиксированных пар с противоречием, точных деревьев $exact из 27"
+)
