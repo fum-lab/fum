@@ -3754,6 +3754,24 @@ func остановкаПриРезервировании(_ фаза: String) th
             try редактор.восстановитьВнимание(UUID(), из: актуальная)
         }
         #expect(try Data(contentsOf: архив) == оборванный)
+        let имя = "сегмент.fumobs"
+        let исходные = try Data(contentsOf: актуальная.appendingPathComponent(имя))
+        var подмена = исходные
+        подмена[подмена.count - 1] ^= 1
+        for (данные, повреждение) in [(подмена, true), (Data(исходные.dropLast()), false), (исходные + Data([1]), false), (Data(), true)] {
+            let копия = папка.appendingPathComponent(UUID().uuidString)
+            try FileManager.default.createDirectory(at: копия, withIntermediateDirectories: false)
+            let путь = копия.appendingPathComponent(имя)
+            try данные.write(to: путь)
+            if повреждение {
+                #expect(throws: ОшибкаКонтейнера.повреждение) { try редактор.восстановитьВнимание(субъект, из: копия) }
+            } else {
+                #expect(throws: ОтказИстории.несовместимыйСегмент) { try редактор.восстановитьВнимание(субъект, из: копия) }
+            }
+            #expect(try Data(contentsOf: путь) == данные)
+            #expect(try Data(contentsOf: архив) == оборванный)
+            #expect(try Data(contentsOf: файл) == до)
+        }
         do {
             let журнал = try редактор.восстановитьВнимание(субъект, из: актуальная)
             #expect(try журнал.границаЖурнала() == граница)
