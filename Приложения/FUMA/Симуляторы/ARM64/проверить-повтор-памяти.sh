@@ -2,6 +2,7 @@
 set -euo pipefail
 umask 077
 here=$(cd "$(dirname "$0")" && pwd -P)
+qemu=$(bash "$here/qemu.sh" путь)
 graph="$here/../../../../fuma/packages/внимание/сверить-повтор.fuma"
 llvm=${FUMA_LLVM:-/opt/homebrew/opt/llvm/bin}
 ld=${FUMA_LLD:?Укажите абсолютный путь к ld.lld или lld}
@@ -64,7 +65,7 @@ for variant in ok changed snapshot altered capture restore corrupt alias tail he
     "$llvm/clang" --target=aarch64-none-elf ${rejection[@]+"${rejection[@]}"} -c "$here/загрузка-графа-json-a64.S" -o boot.o
     "${link[@]}" -m aarch64elf -T "$here/размещение-интерпретатора-vz.ld" boot.o graph.o -o graph.elf
     "$llvm/llvm-objcopy" -O binary graph.elf graph.Image
-    timeout -s KILL 12 qemu-system-aarch64 -machine virt -cpu cortex-a72 \
+    timeout -s KILL 12 "$qemu" -machine virt -cpu cortex-a72 \
         -accel tcg -m 128M -nodefaults -display none -nic none -monitor none -serial none -kernel graph.Image ${memory[@]+"${memory[@]}"}
     if [[ $variant == capture ]]; then
         dd if=ram.bin of=page.bin bs=4096 skip=20480 count=2 2>/dev/null

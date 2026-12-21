@@ -22,3 +22,7 @@
 	path = Зависимости/AquilaOS
 	url = https://github.com/fum-lab/aquila.git
 	fumUpstream = https://github.com/thethumbler/aquila.git
+[submodule "Зависимости/qemu"]
+	path = Зависимости/qemu
+	url = https://github.com/fum-lab/qemu.git
+	fumUpstream = https://github.com/qemu/qemu.git
