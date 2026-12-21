@@ -579,6 +579,20 @@ echo "FUMA: $cases проверок с прерыванием до подтве�
             out=$full_out
         done
     done
+    # Меняем только сохранённый бит, каждый отбор начинается с того же курсора.
+    for ref in '[1,100,7]' '[1,100,7,104]'; do
+        context="[[17,$ref,13],[50,4,8]]"
+        for bit in 0 1; do
+            restored=$(graph=$bit_graph step "[1,$context,[$context,[$bit]]]" "$modules/FUMStructuringOperatorMemoryProbe" "$bit_out/граф")
+            for channel in 1 4 8; do
+                result='[0,81,[]]'
+                case "$bit/$channel" in
+                    0/4|1/8) result="[1,82,[81,17,$ref,$channel,90]]" ;;
+                esac
+                graph=$write_graph out=$(dirname "$write_bin") check "[$reservation,$restored,81,81,[],[0,$ref,$channel,90]]" "$result"
+            done
+        done
+    done
     echo "FUMA: $cases проверок с изменением внимания"
 )
 # Конец проверки резервов
