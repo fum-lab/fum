@@ -1739,6 +1739,29 @@ echo "FUMA: $cases проверок с прерыванием до подтве�
         for bad in '[]' '[3,4,0]' '[-1,0,0,0]' '[0,6,0,0]' '[0,0,9223372036854775807,0]'; do check "$bad" '[]'; done
         echo "Ослабление чтения: $cases проверок"
     )
+    (
+        graph="$here/три-канала.fuma"
+        out="$out/три-канала"
+        compile_graph
+        cases=0
+        for ((u=-3; u<=3; u++)); do
+          for ((v=-3; v<=3; v++)); do
+            for ((w=-3; w<=3; w++)); do
+                result=$(step "[$u,$v,$w]" "$modules/FUMStructuringOperatorMemoryProbe" "$out/граф")
+                if (( u*u+v*v+w*w >9 )); then
+                    [[ $result == '[]' ]] || exit 1
+                else
+                    [[ $result =~ ^\[([0-9]+),([0-9]+),([0-9]+),([0-9]+)\]$ ]] || exit 1
+                    pp=${BASH_REMATCH[1]} pm=${BASH_REMATCH[2]} mp=${BASH_REMATCH[3]} mm=${BASH_REMATCH[4]}
+                    (( pp+pm+mp+mm==36 && pp+pm==18+2*u && pp+mp==18+4*v && pp+mm==18+4*w )) || exit 1
+                fi
+                cases=$((cases+1))
+            done
+          done
+        done
+        for bad in '[]' '[0,0]' '[0,0,0,0]' '[9223372036854775807,0,0]'; do check "$bad" '[]'; done
+        echo "Три канала: $cases"
+    )
     check_online_cost
     check_delay
     check_pairs 8
