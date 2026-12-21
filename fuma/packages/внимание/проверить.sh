@@ -1660,6 +1660,40 @@ echo "FUMA: $cases проверок с прерыванием до подтве�
         check "[$(printf '%s' "$saved" | jq -ce '.[2]'),0]" '[0,1,[1,0,1]]'
         echo "Продолжение различения: $cases проверок"
     )
+    (
+        graph="$here/совместное-чтение.fuma"
+        out="$out/совместное-чтение"
+        compile_graph
+        cases=0
+        for ((p=0; p<=10; p++)); do
+            for ((q=0; q<=10; q++)); do
+                expected='[]'
+                if (( (p-5)*(p-5)+(q-5)*(q-5) <= 25 )); then
+                    lo=11
+                    hi=-1
+                    for ((both=0; both<=10; both++)); do
+                        (( p>=both && q>=both && 10-p-q+both>=0 )) || continue
+                        if (( both < lo )); then lo=$both; fi
+                        hi=$both
+                    done
+                    expected="[$lo,$hi]"
+                fi
+                check "[$p,$q]" "$expected"
+            done
+        done
+        for bad in '[]' '[5]' '[5,5,5]' '[-1,5]' '[5,11]'; do check "$bad" '[]'; done
+        for pair in '[8,9]' '[2,1]' '[8,1]' '[2,9]'; do
+            result=$(step "$pair" "$modules/FUMStructuringOperatorMemoryProbe" "$out/граф")
+            case $pair in
+                '[8,9]') lower=$(jq -er '.[0]' <<< "$result");;
+                '[2,1]') lower=$((lower+$(jq -er '.[0]' <<< "$result")));;
+                '[8,1]') upper=$(jq -er '.[1]' <<< "$result");;
+                '[2,9]') upper=$((upper+$(jq -er '.[1]' <<< "$result")));;
+            esac
+        done
+        (( lower == 7 && upper == 3 )) || exit 1
+        echo "Совместное чтение: $cases проверок, границы $lower/20 и $upper/20"
+    )
     check_online_cost
     check_delay
     check_pairs 8
