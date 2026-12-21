@@ -72,12 +72,17 @@ done
 profile=()
 forms="$root/Приложения/FUMA/Операторы/Лингвистика/Транслитерация-строки"
 node "$forms/граф.mjs" --глифы | cmp - "$forms/глифы.fuma"
-node "$here/выпустить-граф-json-a64.mjs" "$forms/глифы.fuma" "$forms/глифы.json" > graph.c
-compile_graph
-build forms
-timeout -s KILL 8 "$vz" --проверить-arm64 "$d/forms.Image" |
-    cmp - <(printf 'FUMA:VZ:PSCI:OFF\n')
-echo "PASS forms"
+check_graph() {
+    node "$here/выпустить-граф-json-a64.mjs" "$1" "$2" > graph.c
+    compile_graph
+    build "$3"
+    timeout -s KILL 8 "$vz" --проверить-arm64 "$d/$3.Image" | cmp - <(printf 'FUMA:VZ:PSCI:OFF\n')
+    echo "PASS $3"
+}
+check_graph "$forms/глифы.fuma" "$forms/глифы.json" forms
+machine="$root/fuma/packages/машина"
+check_graph "$machine/узел.fuma" "$machine/узел.json" node
+check_graph "$machine/баланс.fuma" "$machine/сценарии.json" budget
 
 # Два независимых логических адреса. Эталон хранится вне диска гостя.
 jq '[.[0], (.[4] | ."адрес"=[0,9] | ."эталон"[0][0]=[0,9])]' "$here/снимок-повтора.json" > pages.json
