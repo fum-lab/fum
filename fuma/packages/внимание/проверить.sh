@@ -66,7 +66,7 @@ compile_stage() {
     if [[ $1 == направить-внимание ]]; then deps+=("$here/использовать-резерв.fuma"); fi
     if [[ $1 == согласовать ]]; then deps=("$here/подтвердить.fuma"); fi
     if [[ $1 != диапазон && $1 != согласовать ]]; then deps+=("$here/диапазон.fuma" "$here/ссылка.fuma"); fi
-    if [[ $1 == пересмотреть-прогноз ]]; then deps=("$here/прогноз-встречи.fuma"); fi
+    if [[ $1 == пересмотреть-прогноз || $1 == продолжить-прогноз ]]; then deps=("$here/прогноз-встречи.fuma"); fi
     if [[ $1 == сверить-резерв ]]; then deps=("$here/выделить.fuma"); fi
     if [[ $1 == выбрать-пробу || $1 == итог-пробы || $1 == выбор-после-пробы || $1 == канал-после-пробы ]]; then
         deps=("$here/предел-обзора.fuma" "$here/допустить-пробу.fuma" "$here/сверить-прогнозы.fuma")
@@ -1240,4 +1240,32 @@ echo "FUMA: $cases проверок с прерыванием до подтве�
         signatures=("${next[@]}")
     done
     echo "FUMA: 16 историй, 12 различимых состояний прогноза"
+)
+
+# Переход минимальной памяти
+(
+    compile_stage продолжить-прогноз
+    cases=0
+    table=0111101100100001
+    for ((i=0; i<16; i++)); do
+        b=$((i/4%2)); c=$((i/2%2)); d=$((i%2))
+        state="[$b,$c,$d,${table:i:1}]"
+        for bit in 0 1; do
+            j=$((2*i%16+bit))
+            check "[$state,$bit]" "[$c,$d,$bit,${table:j:1}]"
+        done
+    done
+    for bad in '[0,0,0,1]' '[0,1,0,0]' '[1,0,1,1]' '[1,1,1,0]' '[1,0,1,2]' '[0,0,2,0]' '[]'; do
+        check "[$bad,0]" '[]'
+    done
+    check '[[0,0,0,0],2]' '[]'
+    check '[]' '[]'
+    state="[0,0,0,0]"
+    for bit in 1 1 0 0; do
+        printf "%s\n" "$state" > "$out/состояние.json"
+        state=$(step "[$(cat "$out/состояние.json"),$bit]" "$modules/FUMStructuringOperatorMemoryProbe" "$out/граф")
+        [[ $state != "[]" ]] || exit 1
+    done
+    [[ $state == "[1,0,0,0]" ]] || exit 1
+    echo "FUMA: $cases проверок перехода минимальной памяти"
 )
