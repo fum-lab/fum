@@ -25,3 +25,11 @@ grep -F 'Путь пакета занят' "$work/err"
 if [[ -x /opt/homebrew/bin/node || -x /usr/local/bin/node ]]; then
     /usr/bin/env -i PATH=/usr/bin:/bin LC_ALL=C /bin/bash "$builder" --проверить-среду
 fi
+
+# Исполняемый файл может существовать при утрате динамической библиотеки.
+printf '#!/bin/sh\nexit 134\n' > "$work/bin/node"
+chmod +x "$work/bin/node"
+code=0
+PATH="$work/bin:$PATH" /bin/bash "$builder" --проверить-среду > "$work/out" 2> "$work/err" || code=$?
+[[ $code == 2 && ! -s "$work/out" ]] || exit 1
+grep -Fx 'Не удалось запустить Node.js для сборки редактора.' "$work/err"

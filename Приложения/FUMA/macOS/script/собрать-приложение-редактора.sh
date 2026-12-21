@@ -82,6 +82,9 @@ fi
         if ! resolved=$(type -P "$cmd") || [[ ! -f $resolved || ! -x $resolved ]]; then
             printf 'Для сборки редактора нужен исполняемый файл %s\n' "$cmd" >&2
             missing=1
+        elif [[ $cmd == "$node_bin" ]] && ! "$resolved" --version >/dev/null 2>&1; then
+            printf "%s\n" "Не удалось запустить Node.js для сборки редактора." >&2
+            missing=1
         fi
     done
     if ! /usr/bin/xcrun --find swift >/dev/null 2>&1 || ! /usr/bin/xcrun --sdk macosx --show-sdk-path >/dev/null 2>&1; then
