@@ -62,6 +62,19 @@ public struct РендерСтрокиMetal {
     }
 
     private let шрифт: КонтурыSFNT
+    private var резерв: (() -> Self)?
+
+    public func сРезервом(_ другой: Self) -> Self {
+        var итог = self
+        итог.резерв = { другой }
+        return итог
+    }
+
+    public func дляТекста(_ текст: String) -> Self {
+        guard let резерв, !текстДляПредъявления(текст).utf8.elementsEqual(текст.utf8) else { return self }
+        let другой = резерв()
+        return другой.текстДляПредъявления(текст).utf8.elementsEqual(текст.utf8) ? другой : self
+    }
     private let метрики, контур, размещение: ОпределениеОператора
     private let вертикальРамкиУдаления: ОпределениеОператора?
     private let контурМеткиВставки: ОпределениеОператора?

@@ -1,28 +1,24 @@
 public enum РазделениеПоверхностиFUMA: Sendable {
-    case нет, рядом, другПодДругом
+    case нет, рядом, другПодДругом, поРазмеру
 
     public static var штатное: Self {
         #if os(iOS) || os(Android)
         .другПодДругом
         #else
-        .рядом
+        .поРазмеру
         #endif
     }
 
-    public func размерТекста(_ размер: SIMD2<Int>) -> SIMD2<Int> {
-        switch self {
-        case .нет: размер
-        case .рядом: .init(max(1, размер.x / 2), размер.y)
-        case .другПодДругом: .init(размер.x, max(1, размер.y / 2))
-        }
+    private func области(_ размер: SIMD2<Int>) -> (текст: SIMD2<Int>, холст: SIMD2<Int>) {
+        guard self != .нет else { return (размер, .zero) }
+        let ось = self == .другПодДругом || (self == .поРазмеру && размер.y > размер.x) ? 1 : 0
+        var текст = размер
+        var холст = SIMD2<Int>.zero
+        текст[ось] = max(1, размер[ось] / 2)
+        холст[ось] = текст[ось]
+        return (текст, холст)
     }
 
-    public func началоХолста(_ размер: SIMD2<Int>) -> SIMD2<Int> {
-        let текст = размерТекста(размер)
-        return switch self {
-        case .нет: .zero
-        case .рядом: .init(текст.x, 0)
-        case .другПодДругом: .init(0, текст.y)
-        }
-    }
+    public func размерТекста(_ размер: SIMD2<Int>) -> SIMD2<Int> { области(размер).текст }
+    public func началоХолста(_ размер: SIMD2<Int>) -> SIMD2<Int> { области(размер).холст }
 }

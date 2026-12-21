@@ -33,6 +33,12 @@ public struct СобытиеКлавишиFUMA: Codable, Equatable, Sendable {
     public let модификаторы: Int
     public let строкиКурсора: СтрокиКурсораFUMA?
     public let времяИсточника: ОтметкаВремениFUMA?
+    public struct ВыборЗнака: Codable, Equatable, Sendable {
+        public let запрос, знак: String
+        public init(запрос: String, знак: String) { self.запрос = запрос; self.знак = знак }
+    }
+    public let заменаЛиста: String?
+    public let выборЗнака: ВыборЗнака?
     public let направлениеKeyboard: String?
     public let клавишаОсновыKeyboard: Int?
     public let префиксПереноса: [СобытиеКлавишиFUMA]?
@@ -40,7 +46,9 @@ public struct СобытиеКлавишиFUMA: Codable, Equatable, Sendable {
     public init(номер: Int, клавиша: Int, фаза: Фаза, модификаторы: Int,
                 строкиКурсора: СтрокиКурсораFUMA? = nil, времяИсточника: ОтметкаВремениFUMA? = nil,
                 направлениеKeyboard: String? = nil, клавишаОсновыKeyboard: Int? = nil,
-                префиксПереноса: [СобытиеКлавишиFUMA]? = nil) {
+                префиксПереноса: [СобытиеКлавишиFUMA]? = nil, выборЗнака: ВыборЗнака? = nil, заменаЛиста: String? = nil) {
+        self.заменаЛиста = заменаЛиста
+        self.выборЗнака = выборЗнака
         self.номер = номер
         self.клавиша = клавиша
         self.фаза = фаза
