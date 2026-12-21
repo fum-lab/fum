@@ -1127,3 +1127,17 @@ echo "FUMA: $cases проверок с прерыванием до подтве�
     done
     echo "FUMA: $cases наблюдений при четырёх исходах обмена"
 )
+
+# Цена различения партнёров
+(
+    # При δ = 1/2 после первого раунда сумма весов всех будущих раундов равна единице.
+    # После первого ответа тип известен. Продолжение оптимально у всех стратегий.
+    for pair in '0 0 0' '1 3 4' '2 7 8' '3 12 12'; do
+        read -r reciprocal blind informed <<< "$pair"
+        refuse=$((3*reciprocal))
+        offer=$((4*reciprocal-(3-reciprocal)))
+        best=$refuse
+        if (( offer > best )); then best=$offer; fi
+        [[ $best == "$blind" && $((4*reciprocal)) == "$informed" ]] || exit 1
+    done
+)
