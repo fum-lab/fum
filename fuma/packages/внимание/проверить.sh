@@ -95,6 +95,10 @@ compile_stage() {
     if [[ $1 == сжать-разделение ]]; then deps+=("$here/таблицы-разделения.fuma"); fi
     if [[ $1 == прочитать-разделение ]]; then deps=("$here/таблицы-разделения.fuma"); fi
     if [[ $1 == канал-разделения ]]; then deps=("$here/таблицы-разделения.fuma" "$here/прочитать-разделение.fuma" "$here/бит-внимания.fuma"); fi
+    if [[ $1 == публикация-разделения ]]; then
+        deps+=("$here/добавить.fuma" "$here/использовать-резерв.fuma" "$here/таблицы-разделения.fuma"
+               "$here/прочитать-разделение.fuma" "$here/бит-внимания.fuma" "$here/канал-разделения.fuma")
+    fi
     if [[ $1 == сверить-возврат ]]; then deps=("$here/сверить-прогнозы.fuma"); fi
     if [[ $1 == сверить-историю-возврата ]]; then deps=("$here/сверить-прогнозы.fuma" "$here/сверить-возврат.fuma"); fi
     jq -ces '.[0] + {"определения":(.[1:] | map({
@@ -1341,6 +1345,60 @@ echo "FUMA: $cases проверок с прерыванием до подтве�
         check "[[1,82,[18,80,82]],$query,81,81,[],[0,[1,100,7],8,90]]" '[3,81,[]]'
     done
     echo "Канал разделения: $cases"
+)
+
+(
+    cases=0
+    compile_stage публикация-разделения
+    probe="$modules/FUMStructuringOperatorMemoryProbe"
+    dir=$(mktemp -d "$out/журнал.XXXXXXXX")
+    ref='[1,100,7]'
+    trace='[[82,9,0],[82,9,3]]'
+    channel="[$trace,[[17,$ref,13],[50,4,8]],0]"
+    pin="[$channel,[1,84,[17,80,84]],81,[0,$ref,8,90]]"
+    printf '%s\n' "$pin" > "$dir/план"
+    request="[$pin,$(cat "$dir/план"),[]]"
+    entry="[$trace,[81,17,$ref,8,90]]"
+    proposal=$(step "$request" "$probe" "$out/граф")
+    [[ $proposal == "[1,82,$entry]" ]] || exit 1
+    # Писатель завершает работу сразу после исключительной публикации.
+    (
+        printf '%s\n' "$proposal" | jq -ce '.[2]' > "$dir/готово"
+        ln "$dir/готово" "$dir/81"
+    )
+    [[ -f $dir/81 ]] || exit 1
+    other="${pin//82,9/83,9}"
+    rival=$(step "[$other,$other,[]]" "$probe" "$out/граф")
+    printf "%s\n" "$rival" | jq -ce ".[2]" > "$dir/конкурент"
+    if ln "$dir/конкурент" "$dir/81" 2>/dev/null; then exit 1; fi
+    saved=$(cat "$dir/81")
+    [[ $saved == "$entry" ]] || exit 1
+    for pass in 1 2; do
+        check "[$pin,$(cat "$dir/план"),[$(cat "$dir/81")]]" '[4,82,[]]'
+    done
+    [[ ! -e $dir/82 ]] || exit 1
+    for bad in '[]' "${saved/90/91}" "${saved/81,17/82,17}" "${saved/82,9,0/83,9,0}" "${saved/9,3/9,2}"; do
+        check "[$pin,$pin,[$bad]]" '[]'
+    done
+    check "[$pin,$pin,[$saved,$saved]]" '[]'
+    check "[$pin,${pin/90/91},[]]" '[]'
+    # Второй запрос даёт то же событие, но первым занял адрес в другой истории.
+    mkdir "$dir/гонка"
+    printf '%s\n' "$rival" | jq -ce '.[2]' > "$dir/гонка/готово"
+    ln "$dir/гонка/готово" "$dir/гонка/81"
+    if ln "$dir/готово" "$dir/гонка/81" 2>/dev/null; then exit 1; fi
+    winner=$(cat "$dir/гонка/81")
+    [[ $winner == "${entry//82,9/83,9}" ]] || exit 1
+    check "[$pin,$pin,[$winner]]" '[]'
+    check "[$other,$other,[$winner]]" '[4,82,[]]'
+    [[ ! -e $dir/гонка/82 ]] || exit 1
+    check "[$other,$other,[$saved]]" '[]'
+    for blocked in "${pin/9,3/9,2}" "${pin/17,80/18,80}" "${pin/9,3/9,0}"; do
+        check "[$blocked,$blocked,[]]" '[]'
+    done
+    check '[]' '[]'
+    check '[[],[],[]]' '[]'
+    echo "Публикация разделения: $cases"
 )
 
 # Дилемма передачи
