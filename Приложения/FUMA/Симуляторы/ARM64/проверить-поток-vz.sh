@@ -26,7 +26,7 @@ compile_graph() {
         -fno-stack-protector -fno-jump-tables -fpie -O2 -Wall -Wextra -Werror -I "$here" -c graph.c -o graph.o
 }
 graph() {
-    node "$here/выпустить-граф-json-a64.mjs" "$root/fuma/packages/текстовый-буфер/перелистнуть.fuma" "$1.json" "$2" > graph.c
+    node "$here/выпустить-граф-json-a64.mjs" "${3:-$root/fuma/packages/текстовый-буфер/перелистнуть.fuma}" "$1.json" "$2" > graph.c
     compile_graph
 }
 run() {
@@ -36,8 +36,16 @@ run() {
         cmp - <(printf 'FUMA:VZ:PSCI:OFF\n')
     echo "PASS $image $disk"
 }
+fault() {
+    cp "$1.raw" before.raw
+    run "$2" "$1"
+    cmp before.raw "$1.raw"
+}
+reference_page() {
+    node -e 'const b=Buffer.alloc(4096); JSON.parse(process.argv[1]).forEach((v,i)=>b.writeBigInt64LE(BigInt(v),8*i)); process.stdout.write(b)' "$1"
+}
 truncate -s 4096 state.raw
-node -e 'const b=Buffer.alloc(4096); [1,3,1,20,1].forEach((v,i)=>b.writeBigInt64LE(BigInt(v),8*i)); process.stdout.write(b)' > expected.raw
+reference_page '[1,3,1,20,1]' > expected.raw
 graph save --сохранить-поток
 build save -DFUMA_VZ_WRITE
 run save state --запись
@@ -87,6 +95,28 @@ check_graph "$machine/узел.fuma" "$machine/узел.json" node
 check_graph "$machine/баланс.fuma" "$machine/сценарии.json" budget
 check_graph "$machine/время-путей.fuma" "$machine/пути.json" timing
 
+# Прерывание после первого пути. Второй путь меняет минимум удержания.
+profile=(-DFUMA_VZ_STREAM)
+timing="$machine/время-путей.fuma"
+checkpoint='[2000,1025,1,1400,1,130,1,600,714285,2050000,1]'
+jq --argjson state "$checkpoint" '.[0:1] | .[0] |= (."поток" |= .[:1] | ."ожидание"=$state)' "$machine/пути.json" > first.json
+jq --argjson state "$checkpoint" '.[0:1] | .[0] |= (."поток" |= .[1:] | ."вход"=$state)' "$machine/пути.json" > second.json
+graph first --сохранить-поток "$timing"
+build store_path -DFUMA_VZ_WRITE
+truncate -s 4096 path.raw
+run store_path path --запись
+reference_page "$checkpoint" > path-reference.raw
+cmp path-reference.raw path.raw
+graph second --продолжить-поток "$timing"
+build resume_path
+run resume_path path
+cmp path-reference.raw path.raw
+# Даже если новый минимум скрыл бы подмену старого, исходный снимок обязан совпасть.
+build reject_path -DFUMA_GRAPH_REJECTION=3
+cp path.raw stale.raw
+printf '\203' | dd of=stale.raw bs=1 seek=40 conv=notrunc 2>/dev/null
+fault stale reject_path
+
 # Два независимых логических адреса. Эталон хранится вне диска гостя.
 jq '[.[0], (.[4] | ."адрес"=[0,9] | ."эталон"[0][0]=[0,9])]' "$here/снимок-повтора.json" > pages.json
 node "$here/выпустить-граф-json-a64.mjs" "$root/fuma/packages/внимание/сверить-повтор.fuma" pages.json --страница-повтора > graph.c
@@ -133,11 +163,6 @@ cmp reference.raw pages.raw
 build different -DFUMA_GRAPH_REJECTION=1
 build missing -DFUMA_GRAPH_REJECTION=2
 build substitution -DFUMA_GRAPH_REJECTION=3
-fault() {
-    cp "$1.raw" before.raw
-    run "$2" "$1"
-    cmp before.raw "$1.raw"
-}
 cp pages.raw altered.raw
 printf '\000' | dd of=altered.raw bs=1 seek=4104 conv=notrunc 2>/dev/null
 fault altered different
