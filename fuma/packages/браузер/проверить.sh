@@ -35,12 +35,23 @@ done
 echo 'HTTP FUMA 13/13'
 
 frame="$(dirname "$0")/границы.jq"
+graph="$(dirname "$0")/границы.fuma"
 decode() {
-    printf '%b' "$1" | jq -Rsec -f "$frame"
+    local data
+    data=$(printf '%b' "$1" | jq -Rsec -f "$frame") || return 1
+    run "$data"
 }
 [[ $(decode 'HTTP/1.1 200 OK\r\nContent-Length: 2\r\n\r\nё') == '["HTTP/1.1 200 OK",["ё"]]' ]] || exit 1
 for bad in 'Content-Length: 3' 'Content-Length: 1' 'Content-Length: 2\r\nContent-Length: 2' 'Content-Length: 2x' 'Transfer-Encoding: chunked' 'CONTENT-encoding: gzip' ' bad'; do
     if decode "HTTP/1.1 200 OK\r\n$bad\r\n\r\nё" >/dev/null 2>&1; then exit 1; fi
 done
 if decode 'HTTP/1.1 200 OK\r\n' >/dev/null 2>&1; then exit 1; fi
-echo 'Границы HTTP 9/9'
+for field in 'Content-Length: 0002' 'X-Test: ok'; do
+    [[ $(decode "HTTP/1.0 200 OK\r\n$field\r\n\r\nё") == '["HTTP/1.0 200 OK",["ё"]]' ]] || exit 1
+done
+if decode 'HTTP/1.0 200 OK\r\nContent-Length: 2\n\r\n\r\nё' >/dev/null 2>&1; then exit 1; fi
+prefix='HTTP/1.0 200 OK\r\n\r\n'
+printf -v body '%065517d' 0
+decode "$prefix$body" >/dev/null || exit 1
+if decode "$prefix${body}0" >/dev/null 2>&1; then exit 1; fi
+echo 'Границы HTTP 14/14'
