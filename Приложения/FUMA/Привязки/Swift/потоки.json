@@ -1,6 +1,6 @@
 {
-  "ключей": 9759,
-  "sha256Ключей": "1cc25ee864bdb144461c98f5aac79f0860cc3d003c3d69bd725fde20e9075a95",
+  "ключей": 9941,
+  "sha256Ключей": "fc03a2ef3a8ec358ae7c373f8b3f06c94b8d31ee043c0bd06778a44d5b08568a",
   "группы": {
     "Swift": [362, 2],
     "Availability": [22, 2],
@@ -14,7 +14,7 @@
     "FullWidth": [324, 54],
     "Identity": [96, 0],
     "Integers": [522, 0],
-    "Lanes": [40894, 0],
+    "Lanes": [47446, 0],
     "Mutation": [705, 6],
     "Optional": [447, 4],
     "Overloads": [39, 10],

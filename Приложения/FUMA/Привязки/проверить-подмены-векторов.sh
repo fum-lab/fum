@@ -10,8 +10,8 @@ test -x "$fum" && test -x "$translation" || exit 2
 probe() {
     local key=$1 field=$2 before=$3 after=$4 offset=$5 index diagnostic backend message rc
     local -a commandLine
-    index=$(jq -ser --arg key "$key" --arg field "$field" --arg before "$before" '
-        [to_entries[] | select(.value."операция"==$key and .value."аргументы"[$field]==$before) | .key] |
+    index=$(jq -ser --arg key "$key" --arg field "$field" --arg before "$before" --arg receiver "${6:-}" '
+        [to_entries[] | select(.value."операция"==$key and .value."аргументы"[$field]==$before and ($receiver=="" or .value."аргументы"["1"]==$receiver)) | .key] |
         if length==1 then .[0] else error("Неоднозначный вход " + $key) end' "$input")
     diagnostic=$(jq -ser --argjson i "$((index + offset))" '
         .[$i] | select(."операция" | contains(".==(")) |
@@ -32,7 +32,7 @@ probe() {
         echo "$backend $key $((index+1)) → $((index+offset+1))"
     done
 }
-probe 'Swift.SIMD2<Double>..==(Double,SIMD2<Double>)' 1 2 1 3
+probe 'Swift.SIMD2<Double>..==(Double,SIMD2<Double>)' 1 2 1 4
 probe 'Swift.SIMD2<Int8>.%(Int8,SIMD2<Int8>)' 1 -7 7 2
 probe 'Swift.SIMD3<Int8>.&>>(Int8,SIMD3<Int8>)' 1 -7 7 2
 probe 'Swift.SIMD3<Int8>.init(Int8,Int8,Int8)' 2 -128 1 8
@@ -49,4 +49,19 @@ for method in clamped clamp; do
     read -r lower upper <<< "$bounds"
     [[ -n $lower && -n $upper && $lower != "$upper" ]] || exit 1
     probe "$key" 2 "$lower" "$upper" 2
+done
+vector='SIMD3<Int8>'
+for kind in Int8 "$vector"; do
+    key="Swift.$vector.replace($vector,$kind,SIMDMask<$vector.MaskStorage>) mutating"
+    # Первая скалярная маска выбирает вторую координату, вторая векторная — первые две.
+    args=$(jq -ser --arg key "$key" --arg kind "$kind" '
+        . as $all | [to_entries[] | select(.value."операция"==$key)] |
+        .[if $kind=="Int8" then 0 else 1 end] |
+        .value."аргументы" as $a |
+        [$a["1"], $a["2"], (if $kind=="Int8" then "7" else
+            [$all[] | select(."операция" | contains(".replacing(")) |
+             ."аргументы" | select(.["3"]==$a["3"]) | .["1"]] | first end)] | @tsv' "$input")
+    read -r receiver before after <<< "$args"
+    [[ -n $receiver && -n $after && $before != "$after" ]] || exit 1
+    probe "$key" 2 "$before" "$after" 1 "$receiver"
 done
