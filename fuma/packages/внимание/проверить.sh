@@ -1711,6 +1711,34 @@ echo "FUMA: $cases проверок с прерыванием до подтве�
         (( lower == 7 && upper == 3 )) || exit 1
         echo "Совместное чтение: $cases проверок, границы $lower/20 и $upper/20"
     )
+    (
+        graph="$here/ослабить-чтение.fuma"
+        out="$out/ослабить-чтение"
+        compile_graph
+        cases=0
+        for ((a=0; a<=5; a++)); do
+            for ((b=0; b<=5; b++)); do
+                expected='[]'
+                if (( a*a+b*b <= 25 )); then expected='[25,25,25,25]'; fi
+                check "[$a,$b,0,0]" "$expected"
+            done
+        done
+        for ((u=-5; u<=5; u++)); do
+            for ((v=-5; v<=5; v++)); do
+                result=$(step "[3,4,$u,$v]" "$modules/FUMStructuringOperatorMemoryProbe" "$out/граф")
+                if (( u*u+v*v > 25 )); then
+                    [[ $result == '[]' ]] || exit 1
+                else
+                    [[ $result =~ ^\[([0-9]+),([0-9]+),([0-9]+),([0-9]+)\]$ ]] || exit 1
+                    pp=${BASH_REMATCH[1]} pm=${BASH_REMATCH[2]} mp=${BASH_REMATCH[3]} mm=${BASH_REMATCH[4]}
+                    (( pp+pm+mp+mm == 100 && pp+pm == 50+6*u && pp+mp == 50+8*v && pp+mm == 50 )) || exit 1
+                fi
+                cases=$((cases+1))
+            done
+        done
+        for bad in '[]' '[3,4,0]' '[-1,0,0,0]' '[0,6,0,0]' '[0,0,9223372036854775807,0]'; do check "$bad" '[]'; done
+        echo "Ослабление чтения: $cases проверок"
+    )
     check_online_cost
     check_delay
     check_pairs 8
