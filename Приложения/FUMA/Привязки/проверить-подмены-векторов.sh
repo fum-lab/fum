@@ -89,3 +89,25 @@ for key in 'Swift.SIMD2<Float16>.squareRoot(SIMD2<Float16>)' 'Swift.SIMD2<Float1
     read -r before after <<< "$refs"
     probe "$key" 1 "$before" "$after" 2
 done
+# Явные образцы не используют начальную позицию и шаг генератора.
+jq -se '
+    {"x":[99,2,3,4],"y":[1,99,3,4],"z":[1,2,99,4],"w":[1,2,3,99],
+     "lowHalf":[64,65,3,4],"highHalf":[1,2,64,65],
+     "evenHalf":[64,2,65,4],"oddHalf":[1,64,3,65]} as $expected |
+    . as $all | [to_entries[] | select(.value."операция" | startswith("Swift.SIMD4<Int8>.") and endswith(" set")) |
+        .key as $i | (.value."операция" | split(".")[2] | split("(")[0]) as $field |
+        ($all[$i+1]."аргументы" | [.["1"],.["2"],.["3"],.["4"]] | map(tonumber)) as $actual |
+        select($actual==$expected[$field] and .value."аргументы"["1"]==$all[$i+2]."аргументы"["1"]) |
+        $field] | sort == ($expected | keys)' "$input" >/dev/null || exit 1
+for field in x y z w; do
+    probe "Swift.SIMD4<Int8>.$field(SIMD4<Int8>,Int8) set" 2 99 98 2
+done
+refs=$(jq -ser '
+    [ .[] | select(."операция"=="Swift.SIMD2<Int8>.init(Int8,Int8)") | ."аргументы" ] |
+    [first(.[] | select(.["1"]=="64" and .["2"]=="65")),
+     first(.[] | select(.["1"]=="1" and .["2"]=="2"))] |
+    map("@"+."сохранить") | @tsv' "$input")
+read -r before after <<< "$refs"
+for field in lowHalf highHalf evenHalf oddHalf; do
+    probe "Swift.SIMD4<Int8>.$field(SIMD4<Int8>,SIMD2<Int8>) set" 2 "$before" "$after" 2
+done

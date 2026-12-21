@@ -43,6 +43,9 @@ import Testing
     let вектор = "SIMD3<Int8>"
     let маска = "SIMDMask<\(вектор).MaskStorage>"
     var каталог = строки
+    for поле in ["x", "y", "z"] {
+        каталог.append("Swift.\(вектор).\(поле)(\(вектор),Int8) set\tVoid")
+    }
     каталог.append("Swift.\(вектор).clamp(\(вектор),\(вектор),\(вектор)) mutating\tVoid")
     каталог.append("Swift.\(вектор).clamped(\(вектор),\(вектор),\(вектор))\t\(вектор)")
     каталог.append("Swift.SIMD2<Int8>.init(Int8,Int8)\tSIMD2<Int8>")
@@ -157,6 +160,7 @@ import Testing
     #expect(try результат("&*(\(вектор),Int8)") == ["-64","63","-66"])
     #expect(try результат("&+(\(вектор),\(вектор))") == ["-128","-127","-126"])
     #expect(try результат("&*(\(вектор),\(вектор))") == ["127","-2","125"])
+    #expect(try результат("y(\(вектор),Int8) set") == ["1","99","3"])
     #expect(try результат("init()") == ["0","0","0"])
     #expect(try результат("zero()") == ["0","0","0"])
     #expect(try результат("one()") == ["1","1","1"])
@@ -180,6 +184,7 @@ import Testing
     ключ("init", "x:Float16,y:Float16", v)
     ключ("init", "\(f),\(f)", v)
     ключ("scalarCount", v, "Int")
+    for поле in ["x", "y"] { строки.append("Swift.\(v).\(поле)(\(v),Float16) set\tVoid") }
     ключ("subscript", "\(v),Int", f)
     for имя in ["x","y","sum","min","max"] { ключ(имя, v, f) }
     for имя in ["==","!="] { ключ(имя, "\(v),\(v)", "Bool") }
@@ -218,6 +223,7 @@ import Testing
     try сверить("*(\(v),\(f))", "-0.5", "-1.0")
     try сверить("-=(\(v),\(f)) mutating", "1.5", "2.5")
     try сверить("addProduct(\(v),\(f),\(v)) mutating", "0.0", "1.5")
+    try сверить("x(\(v),Float16) set", "99", "2")
     try сверить("squareRoot(\(v))", "0.5", "1.5")
     try сверить("round(\(v),FloatingPointRoundingRule) mutating", "-2.0", "2.0")
 }
