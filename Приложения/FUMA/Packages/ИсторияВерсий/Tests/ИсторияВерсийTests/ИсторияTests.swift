@@ -3706,12 +3706,17 @@ func остановкаПриРезервировании(_ фаза: String) th
     let субъект = UUID()
     let версия: СсылкаНаВерсиюFUMA
     let граница: ГраницаПрефиксаСегмента
+    let актуальная = папка.appendingPathComponent("квитанции")
+    let старая = папка.appendingPathComponent("старые")
+    for путь in [актуальная, старая] { try FileManager.default.createDirectory(at: путь, withIntermediateDirectories: false) }
     let архив = документ.appendingPathComponent("внимание-" + субъект.uuidString).appendingPathComponent("сегмент.fumobs")
     do {
         let редактор = try набор.открыть()
         try набор.клавиша(4, в: редактор)
         версия = try #require(редактор.ссылкаНаВерсию)
         let журнал = try редактор.открытьВнимание(субъект)
+        try журнал.сохранитьГраницу(в: старая)
+        try журнал.сохранитьГраницу(в: актуальная)
         let сосед = папка.appendingPathComponent("сосед")
         try FileManager.default.createDirectory(at: сосед, withIntermediateDirectories: false)
         _ = try журнал.каналНаДиске(сосед, создать: true, версии: версия, маска: 2, диапазон: 70..<80, граф: граф)
@@ -3742,8 +3747,15 @@ func остановкаПриРезервировании(_ фаза: String) th
             }
             #expect(try Data(contentsOf: архив) == оборванный)
         }
+        #expect(throws: ОтказИстории.несовместимыйСегмент) {
+            try редактор.восстановитьВнимание(субъект, из: старая)
+        }
+        #expect(throws: ОтказИстории.несовместимыйСегмент) {
+            try редактор.восстановитьВнимание(UUID(), из: актуальная)
+        }
+        #expect(try Data(contentsOf: архив) == оборванный)
         do {
-            let журнал = try редактор.восстановитьВнимание(субъект, по: граница)
+            let журнал = try редактор.восстановитьВнимание(субъект, из: актуальная)
             #expect(try журнал.границаЖурнала() == граница)
             #expect(throws: ОтказИстории.неверныйВход) {
                 try журнал.наблюдатьВвод(версии: версия, маска: 2, диапазон: 79..<80, отбором: ОтборВниманияFUMA(граф))
@@ -3774,4 +3786,37 @@ func остановкаПриРезервировании(_ фаза: String) th
     }
     if смена { #expect(try Data(contentsOf: файл) == до) }
     else { #expect(try FileManager.default.contentsOfDirectory(atPath: другая.path).isEmpty) }
+}
+
+@Test func границаВниманияПродолжаетсяТолькоСвоейИсторией() throws {
+    let каталог = try создатьКаталогПроверкиИстории("границы-\(UUID())")
+    defer { try? FileManager.default.removeItem(at: каталог) }
+    let файл = каталог.appendingPathComponent("сегмент.fumobs")
+    let субъект = UUID()
+    for код in [4, 5] {
+        let набор = try ФикстураРедактора(исходный: .init(текст: .init(номер: 0, текст: "", начало: 0, конец: 0)))
+        defer { try? FileManager.default.removeItem(at: набор.фикстура.каталог) }
+        let редактор = try набор.открыть()
+        let журнал = try редактор.открытьВнимание(субъект)
+        try набор.клавиша(код, в: редактор)
+        let адрес = try редактор.адресВыборки(0..<1)
+        _ = try редактор.просмотреть(адрес, внимание: журнал)
+        if код == 4 {
+            try журнал.сохранитьГраницу(в: каталог)
+            let исходные = try Data(contentsOf: файл)
+            try журнал.сохранитьГраницу(в: каталог)
+            #expect(try Data(contentsOf: файл) == исходные)
+            _ = try редактор.просмотреть(адрес, внимание: журнал)
+            try журнал.сохранитьГраницу(в: каталог)
+            let архив = try Сегмент(кореньДанных: каталог, запись: false, создать: false)
+            #expect(архив.записи.count == 2)
+        } else {
+            let исходные = try Data(contentsOf: файл)
+            for _ in 0..<3 {
+                #expect(throws: ОтказИстории.несовместимыйСегмент) { try журнал.сохранитьГраницу(в: каталог) }
+                #expect(try Data(contentsOf: файл) == исходные)
+                _ = try редактор.просмотреть(адрес, внимание: журнал)
+            }
+        }
+    }
 }
