@@ -386,10 +386,14 @@ if (streaming || graphemeProperty) {
 
 const test = new Emitter();
 if (guestPage) {
-  require(cases.length <= 256, "Набор страниц превышает 1 МиБ");
+  require(cases.length > 0 && cases.length <= 256, "Набор страниц превышает 1 МиБ");
   // Сначала проверяем весь диапазон. До успеха всех вычислений страницы не меняются.
-  test.line('#ifdef FUMA_CAPTURE_PAGE');
+  test.line('#ifdef FUMA_VZ_STREAM');
+  test.line('volatile uint8_t *base = (volatile uint8_t *)saved;');
+  test.line('#else');
   test.line('volatile uint8_t *base = (volatile uint8_t *)0x45000000;');
+  test.line('#endif');
+  test.line('#ifdef FUMA_CAPTURE_PAGE');
   test.line('uint8_t pending[' + cases.length + '][7];');
   test.line('for (unsigned i=0;i<' + cases.length * 4096 + ';i++) if (base[i]) return 2;');
   test.line('#endif');
@@ -422,7 +426,7 @@ cases.forEach((row, index) => {
       test.line('uint8_t *payload = pending[' + index + '];');
       [...row.вход, ...row.адрес].forEach((v, i) => test.line('payload[' + i + '] = ' + v + ';'));
       test.line('#else');
-      test.line('const volatile uint8_t *page = (const volatile uint8_t *)0x45000000 + ' + index * 4096 + ';');
+      test.line('const volatile uint8_t *page = base + ' + index * 4096 + ';');
       test.line('const volatile uint8_t *payload = page+4;');
       test.line("if (page[0]!='F' || page[1]!='U' || page[2]!='M' || page[3]!='1' || page[6]!=" + row.адрес[0] + " || page[7]!=" + row.адрес[1] + ") return 2;");
       test.line('#endif');
@@ -515,8 +519,14 @@ cases.forEach((row, index) => {
       test.line('if (failed || !equal(' + result + ', ' + expected + ')) return ' + (guestPage ? 1 : index + 1) + ';');
       if (guestPage) {
         test.line('#ifdef FUMA_REPLAY_PAGE');
-        test.line('const volatile uint8_t *saved = (const volatile uint8_t *)0x45100000 + ' + index * 4096 + ';');
-        test.line('for (unsigned i=0;i<4096;i++) if (page[i] != saved[i]) return 3;');
+        // Независимая привязка и входа, и результата исключает согласованную замену пары.
+        test.line('#ifdef FUMA_VZ_STREAM');
+        const reference = [70, 85, 77, 49, ...row.вход, ...row.адрес, ...row.эталон[0][1]];
+        test.line('static const uint8_t reference[4096] = {' + reference.join(',') + '};');
+        test.line('#else');
+        test.line('const volatile uint8_t *reference = (const volatile uint8_t *)0x45100000 + ' + index * 4096 + ';');
+        test.line('#endif');
+        test.line('for (unsigned i=0;i<4096;i++) if (page[i] != reference[i]) return 3;');
         test.line('#endif');
       }
 
@@ -532,5 +542,5 @@ if (guestPage) {
   test.line('}');
   test.line('#endif');
 }
-source.push('#ifdef FUMA_VZ_STREAM\nint fuma_check_graph(volatile int64_t *saved) {\n#else\nint fuma_check_graph(void) {\n#endif\n' + test.lines.join('\n') + '\n    return 0;\n}');
+source.push('#ifdef FUMA_VZ_STREAM\nint fuma_check_graph(volatile int64_t *saved, uint32_t capacity) {\n    if (capacity != ' + (guestPage ? cases.length : 1) * 4096 + ') return 2;\n#else\nint fuma_check_graph(void) {\n#endif\n' + test.lines.join('\n') + '\n    return 0;\n}');
 process.stdout.write(source.join('\n\n') + '\n');

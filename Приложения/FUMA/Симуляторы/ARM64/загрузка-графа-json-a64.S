@@ -125,12 +125,19 @@ _start:
 #endif
 #else
 #ifdef FUMA_VZ_STREAM
+#ifndef FUMA_VZ_STREAM_PAGES
+#define FUMA_VZ_STREAM_PAGES 1
+#endif
+#if FUMA_VZ_STREAM_PAGES < 1 || FUMA_VZ_STREAM_PAGES > 15
+#error "Stream must fit the 16-bit transfer size including status"
+#endif
 #define FUMA_VZ_BLOCK
 #define FUMA_EXPECTED_PCI 0x1042
 #include "virtio-pci.S.inc"
     bl .LreadOperand
     cbnz w0, .Lfailure
     adr x0, .Lsector
+    mov w1, #(4096 * FUMA_VZ_STREAM_PAGES)
 #endif
     bl fuma_check_graph
 #endif

@@ -1,5 +1,7 @@
-#if defined(FUMA_A64_SHEET_JOURNAL) || defined(FUMA_A64_UCD_DISK) || defined(FUMA_VZ_REPLAY_PAIR) || defined(FUMA_VZ_STREAM)
-#define FUMA_BLK_ONE_PAGE
+#if defined(FUMA_A64_SHEET_JOURNAL) || defined(FUMA_A64_UCD_DISK) || defined(FUMA_VZ_REPLAY_PAIR)
+#define FUMA_BLK_BUFFER_BYTES 4096
+#elif defined(FUMA_VZ_STREAM)
+#define FUMA_BLK_BUFFER_BYTES (4096 * FUMA_VZ_STREAM_PAGES)
 #endif
 #ifdef FUMA_SESSION_ARCHIVE
 #if !defined(FUMA_SESSION_PAGE) || !defined(FUMA_TEST_PAGE_CACHED) || !defined(FUMA_VZ_PAGE_PAGING) || defined(FUMA_VZ_REQUEST_SECTOR)
@@ -373,8 +375,8 @@
     adr x10, .Ldesc
     ldr w13, [x10, #24]
     add w13, w13, #1
-#elif defined(FUMA_BLK_ONE_PAGE)
-    mov w13, #4097
+#elif defined(FUMA_BLK_BUFFER_BYTES)
+    mov w13, #(FUMA_BLK_BUFFER_BYTES + 1)
 #elif defined(FUMA_VZ_EVALUATOR)
     mov w13, #1025
 #else
@@ -953,8 +955,8 @@
     .long 20480
 #elif defined(FUMA_VZ_STATE_PROGRAM)
     .long FUMA_STATE_BYTES
-#elif defined(FUMA_BLK_ONE_PAGE)
-    .long 4096
+#elif defined(FUMA_BLK_BUFFER_BYTES)
+    .long FUMA_BLK_BUFFER_BYTES
 #elif defined(FUMA_VZ_EVALUATOR)
     .long 1024
 #else
@@ -1005,8 +1007,8 @@
 #ifdef FUMA_VZ_STATE_CAPACITY
     .zero 1024
 #endif
-#elif defined(FUMA_BLK_ONE_PAGE)
-    .zero 4096
+#elif defined(FUMA_BLK_BUFFER_BYTES)
+    .zero FUMA_BLK_BUFFER_BYTES
 #elif defined(FUMA_VZ_EVALUATOR)
     .zero 1024
 #else

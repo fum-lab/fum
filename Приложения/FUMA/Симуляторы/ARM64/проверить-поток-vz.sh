@@ -78,3 +78,55 @@ build forms
 timeout -s KILL 8 "$vz" --проверить-arm64 "$d/forms.Image" |
     cmp - <(printf 'FUMA:VZ:PSCI:OFF\n')
 echo "PASS forms"
+
+# Два независимых логических адреса. Эталон хранится вне диска гостя.
+jq '[.[0], (.[4] | ."адрес"=[0,9] | ."эталон"[0][0]=[0,9])]' "$here/снимок-повтора.json" > pages.json
+node "$here/выпустить-граф-json-a64.mjs" "$root/fuma/packages/внимание/сверить-повтор.fuma" pages.json --страница-повтора > graph.c
+profile=(-DFUMA_VZ_STREAM -DFUMA_VZ_STREAM_PAGES=2 -DFUMA_CAPTURE_PAGE)
+compile_graph
+build capture -DFUMA_VZ_WRITE
+truncate -s 8192 pages.raw
+run capture pages --запись
+node -e 'const b=Buffer.alloc(8192); b.write("FUM1"); b.set([3,3,0,7,0,1,1],4); b.write("FUM1",4096); b.set([3,2,0,9,1,1,1],4100); process.stdout.write(b)' > reference.raw
+cmp reference.raw pages.raw
+# Запрещаем частичную публикацию, если занята только последняя страница.
+build busy -DFUMA_VZ_WRITE -DFUMA_GRAPH_REJECTION=2
+truncate -s 8192 busy.raw
+printf '\001' | dd of=busy.raw bs=1 seek=8191 conv=notrunc 2>/dev/null
+cp busy.raw busy-before.raw
+run busy busy --запись
+cmp busy-before.raw busy.raw
+profile=(-DFUMA_VZ_STREAM -DFUMA_REPLAY_PAGE)
+compile_graph
+build undersized -DFUMA_GRAPH_REJECTION=2
+run undersized pages
+cmp reference.raw pages.raw
+profile=(-DFUMA_VZ_STREAM -DFUMA_VZ_STREAM_PAGES=2 -DFUMA_REPLAY_PAGE)
+compile_graph
+build replay
+run replay pages
+cmp reference.raw pages.raw
+build different -DFUMA_GRAPH_REJECTION=1
+build missing -DFUMA_GRAPH_REJECTION=2
+build substitution -DFUMA_GRAPH_REJECTION=3
+fault() {
+    cp "$1.raw" before.raw
+    run "$2" "$1"
+    cmp before.raw "$1.raw"
+}
+cp pages.raw altered.raw
+printf '\000' | dd of=altered.raw bs=1 seek=4104 conv=notrunc 2>/dev/null
+fault altered different
+dd if=pages.raw of=absent.raw bs=4096 count=1 2>/dev/null
+truncate -s 8192 absent.raw
+fault absent missing
+cp pages.raw duplicate.raw
+printf '\007' | dd of=duplicate.raw bs=1 seek=4103 conv=notrunc 2>/dev/null
+fault duplicate missing
+cp pages.raw padding.raw
+printf '\001' | dd of=padding.raw bs=1 seek=8191 conv=notrunc 2>/dev/null
+fault padding substitution
+# Согласованная подмена входа и результата сохраняет адрес и проходит обычный пересчёт.
+cp pages.raw forged.raw
+printf '\003\003\000\011\000\001\001' | dd of=forged.raw bs=1 seek=4100 conv=notrunc 2>/dev/null
+fault forged substitution
