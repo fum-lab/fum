@@ -1588,6 +1588,33 @@ echo "FUMA: $cases проверок с прерыванием до подтве�
         done
         echo "Вместимость обзора: $cases проверок"
     )
+    (
+        graph="$here/восстановить-пару.fuma"
+        out="$out/восстановить-пару"
+        compile_graph
+        cases=0
+        for a in 0 1 2; do
+            for b in 0 1 2; do
+                for c in 0 1 2; do
+                    expected='[]'
+                    matches=0
+                    for word in 000 011 101 110; do
+                        [[ $a == 2 || $a == "${word:0:1}" ]] || continue
+                        [[ $b == 2 || $b == "${word:1:1}" ]] || continue
+                        [[ $c == 2 || $c == "${word:2:1}" ]] || continue
+                        matches=$((matches+1))
+                        expected="[${word:0:1},${word:1:1}]"
+                    done
+                    if (( matches != 1 )); then expected='[]'; fi
+                    check "[$a,$b,$c]" "$expected"
+                done
+            done
+        done
+        for bad in '[]' '[0,1]' '[0,0,0,0]' '[3,1,1]' '[0,-1,1]' '[0,0,3]'; do
+            check "$bad" '[]'
+        done
+        echo "Два сигнала после стирания: $cases проверок"
+    )
     check_online_cost
     check_delay
     check_pairs 8
