@@ -63,7 +63,7 @@ struct Лист: View {
 
     private func клавиша(_ метка: String, _ действие: @escaping () -> Void) -> some View {
         Button(action: действие) {
-            Text(метка).lineLimit(1).minimumScaleFactor(0.6)
+            ЗнакиКлавиш(текст: метка, размер: 18).lineLimit(1).minimumScaleFactor(0.6)
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
                 .background(Color.primary.opacity(0.12), in: RoundedRectangle(cornerRadius: 7))
                 .contentShape(Rectangle())
@@ -98,7 +98,7 @@ private struct Буква: View {
     var body: some View {
         VStack(spacing: 3) {
             Text(String(знак)).font(.title3)
-            Text(ЖестКлавиши.варианты(знак)).font(.caption2).foregroundStyle(.secondary)
+            ЗнакиКлавиш(текст: ЖестКлавиши.варианты(знак), размер: 9).font(.caption2).foregroundStyle(.secondary)
                 .lineLimit(1).minimumScaleFactor(0.6)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)

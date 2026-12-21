@@ -89,7 +89,7 @@ private struct ЭкраннаяКлавиатура: View {
 
     private func кнопка(_ имя: String, _ выбрана: Bool = false, действие: @escaping () -> Void) -> some View {
         Button(action: действие) {
-            Text(имя).font(.system(size: имя.count > 2 ? 11 : 17, weight: .medium))
+            ЗнакиКлавиш(текст: имя, размер: 17).font(.system(size: имя.count > 2 ? 11 : 17, weight: .medium))
                 .lineLimit(1).minimumScaleFactor(0.65)
                 .foregroundStyle(выбрана ? Color.white : Color.black)
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
