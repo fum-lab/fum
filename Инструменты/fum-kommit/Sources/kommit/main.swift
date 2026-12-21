@@ -185,7 +185,7 @@ struct Repozitorij {
         }
         let vetka = try stroka(git("symbolic-ref", "HEAD"))
         let назначение = try назначение()
-        guard назначение.допускает(vetka) else { throw Oshibka.sostoyaniye }
+
         for marker in ["MERGE_HEAD", "CHERRY_PICK_HEAD", "REVERT_HEAD", "rebase-merge", "rebase-apply", "sequencer"] {
             let sutj = try stroka(git("rev-parse", "--path-format=absolute", "--git-path", marker))
             if FileManager.default.fileExists(atPath: sutj) { throw Oshibka.sostoyaniye }
@@ -211,7 +211,8 @@ struct Repozitorij {
             catch { throw ПробелТребования("не удалось проверить подготовленное дерево (\(error))") }
         }
         try проверитьДиалоги(derevo, пути: puti)
-        return Snimok(vetka: vetka, baza: baza, derevo: derevo, назначение: назначение)
+        let фон = назначение.допускает(vetka) ? nil : try фоновыйСеанс(vetka, основа: baza, назначение: назначение)
+        return Snimok(vetka: vetka, baza: baza, derevo: derevo, назначение: назначение, фон: фон)
     }
 
     func проверитьТребования(_ дерево: String) throws {
@@ -301,6 +302,7 @@ struct Snimok: Equatable {
     let baza: String
     let derevo: String
     let назначение: НазначениеGit
+    let фон: UUID?
 
     var основная: Bool { назначение.основнаяВетка(vetka) }
 }
@@ -388,9 +390,12 @@ func vypolnitj() throws {
     let часы = замеры.map { _ in ЧасыКоммита() }
     let началоПроверок = часы?.сейчас
     let tekuschij = try repo.snimok(puti: puti)
+    if let фон = tekuschij.фон {
+        guard требоватьМодель, !слияние, kontekst?.zadacha == фон else { throw Oshibka.sostoyaniye }
+    }
     guard tekuschij.vetka == argumentyi[3], tekuschij.baza == argumentyi[4], tekuschij.derevo == argumentyi[5],
           let адрес = tekuschij.назначение.адресОтправки,
-          !sModelju || tekuschij.основная || (!слияние && tekuschij.назначение.веткаИсполнителя(tekuschij.vetka))
+          !sModelju || tekuschij.фон != nil || tekuschij.основная || (!слияние && tekuschij.назначение.веткаИсполнителя(tekuschij.vetka))
     else { throw Oshibka.sostoyaniye }
     if tekuschij.основная, !sModelju, !метаданные {
         throw Oshibka.bypassAttribution

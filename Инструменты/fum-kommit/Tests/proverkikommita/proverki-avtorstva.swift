@@ -310,6 +310,9 @@ private func zapustitj(_ putj: String, _ argumentyi: [String], код: Int32 = 0
         .appendingPathComponent("fum-kommit").path
     let корень = try git("rev-parse", "--show-toplevel")
     let план = ["plan", корень, путь]
+    _ = try git("remote", "set-url", "origin", "https://github.com/fum-lab/fum.git")
+    _ = try git("switch", "-qc", "fum-lab/fum/bez-naznacheniya")
+    _ = try zapustitj(инструмент, план, код: 1)
     _ = try git("remote", "set-url", "origin", "https://github.com/fork-node/notebook.git")
     _ = try git("switch", "-qc", "fork-node/notebook")
     _ = try git("switch", "-qc", "codex/fork-node/notebook/nested/work")
