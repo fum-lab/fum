@@ -108,11 +108,12 @@ struct ПроверитьМенюСравнения {
             return try СравнениеЖурнала.прочитать(URL(fileURLWithPath: аргументы[2]))
             #endif
         })
+        let наблюдение = НаблюдениеУказателя()
         let команды = КомандыРедактора(история: #selector(NSWindow.orderOut(_:)),
                                        снимок: #selector(NSWindow.orderFront(_:)),
                                        архив: #selector(NSWindow.orderBack(_:)),
                                        геометрия: #selector(NSWindow.zoom(_:)),
-                                       чтение: #selector(NSWindow.miniaturize(_:)))
+                                       чтение: #selector(NSWindow.miniaturize(_:)), наблюдение: наблюдение)
         let обычное = просмотр.меню(окно: окно, цель: окно, команды: команды)
         let приложениеМеню = обычное.меню.item(at: 0)!.submenu!
         let меню = обычное.меню.item(at: 1)!.submenu!
@@ -125,13 +126,20 @@ struct ПроверитьМенюСравнения {
         precondition(меню.items[0].action == #selector(NSWindow.toggleFullScreen(_:)))
         precondition(меню.items.map(\.title) == (ru
             ? ["Полноэкранный режим", "Открыть сравнение журнала…", "Запустить пример самоисправления", "Сохранить программу журнала…", "Продолжить журнал…", "Снять весь дисплей и области внимания",
-               "Открыть архив областей внимания", "Сохранить геометрию сцены", "Разрешить локальное чтение доски"]
+               "Открыть архив областей внимания", "Сохранить геометрию сцены", "Записывать действия указателя", "Разрешить локальное чтение доски"]
             : ["Toggle Full Screen", "Open Journal Comparison…", "Run Self-Repair Example", "Save Journal Program…", "Resume Journal…", "Capture Display and Attention Areas",
-               "Open Attention Archive", "Save Scene Geometry", "Allow Local Board Reading"]))
+               "Open Attention Archive", "Save Scene Geometry", "Record Pointer Actions", "Allow Local Board Reading"]))
         precondition(приложениеМеню.items[1].action == команды.история)
-        precondition(меню.items.dropFirst(5).compactMap(\.action) ==
+        precondition(меню.items.dropFirst(5).filter { $0.target === окно }.compactMap(\.action) ==
                      [команды.снимок, команды.архив, команды.геометрия, команды.чтение])
-        precondition(меню.items.dropFirst(5).allSatisfy { $0.target === окно })
+        let переключатель = меню.items[8]
+        precondition(переключатель.target === наблюдение && переключатель.state == .on && наблюдение.включено)
+        for включено in [false, true] {
+            меню.performActionForItem(at: 8)
+            precondition(наблюдение.включено == включено)
+            precondition(переключатель.state == (включено ? .on : .off))
+            precondition(!окно.isVisible && !приложение.isActive)
+        }
         precondition(обычное.чтение === меню.items.last && обычное.чтение?.state == .off)
         let особое = просмотр.меню(окно: окно, цель: окно, команды: nil)
         precondition(особое.чтение == nil && особое.меню.items.allSatisfy { $0.submenu?.numberOfItems == 1 })
