@@ -67,10 +67,11 @@ compile_stage() {
     if [[ $1 == согласовать ]]; then deps=("$here/подтвердить.fuma"); fi
     if [[ $1 != диапазон && $1 != согласовать ]]; then deps+=("$here/диапазон.fuma" "$here/ссылка.fuma"); fi
     if [[ $1 == сверить-резерв ]]; then deps=("$here/выделить.fuma"); fi
-    if [[ $1 == выбрать-пробу || $1 == итог-пробы || $1 == выбор-после-пробы ]]; then
+    if [[ $1 == выбрать-пробу || $1 == итог-пробы || $1 == выбор-после-пробы || $1 == канал-после-пробы ]]; then
         deps=("$here/предел-обзора.fuma" "$here/допустить-пробу.fuma" "$here/сверить-прогнозы.fuma")
-        if [[ $1 == итог-пробы || $1 == выбор-после-пробы ]]; then deps+=("$here/выбрать-пробу.fuma"); fi
-        if [[ $1 == выбор-после-пробы ]]; then deps+=("$here/итог-пробы.fuma"); fi
+        if [[ $1 == итог-пробы || $1 == выбор-после-пробы || $1 == канал-после-пробы ]]; then deps+=("$here/выбрать-пробу.fuma"); fi
+        if [[ $1 == выбор-после-пробы || $1 == канал-после-пробы ]]; then deps+=("$here/итог-пробы.fuma"); fi
+        if [[ $1 == канал-после-пробы ]]; then deps+=("$here/выбор-после-пробы.fuma" "$here/бит-внимания.fuma"); fi
     fi
     if [[ $1 == сверить-возврат ]]; then deps=("$here/сверить-прогнозы.fuma"); fi
     if [[ $1 == сверить-историю-возврата ]]; then deps=("$here/сверить-прогнозы.fuma" "$here/сверить-возврат.fuma"); fi
@@ -1082,4 +1083,29 @@ echo "FUMA: $cases проверок с прерыванием до подтве�
     record='[81,[[7,1,2,1],[0,0],[],[]],[]]'
     check "[$record,$record,0]" '[]'
     echo "FUMA: $cases проверок выбора после пробы"
+)
+
+# Канал после адресной пробы
+(
+    compile_stage канал-после-пробы
+    plan='[[7,10,10,10],[4,1],[8,2,0,1,2],[9,1,1,11,10]]'
+    context='[[17,[1,100,7],13],[50,4,8]]'
+    cases=0
+    for pair in '11 0 4' '11 1 8' '10 0 8' '10 1 4'; do
+        read -r value bit mask <<< "$pair"
+        record="[81,$plan,[81,9,$value]]"
+        original="[$record,$context,$bit]"
+        printf '%s\n' "$original" > "$out/канал.json"
+        saved=$(cat "$out/канал.json")
+        check "[$original,$saved]" "[17,[1,100,7],$mask]"
+        for altered in "${saved/100/101}" "${saved/50,4,8/50,8,4}" "${saved/17,/18,}" \
+            "[$record,$context,$((1-bit))]" "[[81,$plan,[81,9,$((21-value))]],$context,$bit]"; do
+            check "[$original,$altered]" '[]'
+        done
+    done
+    for bad in "[$record,[],0]" "[$record,$context,2]" "[[81,$plan,[]],$context,0]" '[]'; do
+        check "[$bad,$bad]" '[]'
+    done
+    check '[]' '[]'
+    echo "FUMA: $cases проверок канала после пробы"
 )
