@@ -4,6 +4,26 @@ import Testing
 @testable import КонтейнерНаблюдений
 
 struct СегментTests {
+    @Test func передУсечениемПовторноСверяетсяГраница() throws {
+        let путь = try корень()
+        defer { try? FileManager.default.removeItem(at: путь) }
+        let файл = путь.appendingPathComponent("сегмент.fumobs")
+        func образ(_ значение: UInt8) throws -> Data {
+            let другой = try корень()
+            defer { try? FileManager.default.removeItem(at: другой) }
+            let писатель = try Сегмент(кореньДанных: другой, запись: true)
+            _ = try писатель.добавить(.init(идентификатор: "ввод", тип: "байты"), данные: Data([значение]))
+            return try Data(contentsOf: другой.appendingPathComponent("сегмент.fumobs")) + Data([1])
+        }
+        try образ(1).write(to: файл)
+        let писатель = try Сегмент(кореньДанных: путь, запись: true)
+        let граница = try писатель.границаПодтверждённогоПрефикса()
+        let изменённый = try образ(2)
+        try изменённый.write(to: файл)
+        #expect(throws: ОшибкаКонтейнера.повреждение) { try писатель.восстановитьХвост(по: граница) }
+        #expect(try Data(contentsOf: файл) == изменённый)
+    }
+
     @Test func размерГруппыСовпадаетСПриростомНаГраницеФрагмента() throws {
         let путь = try корень()
         defer { try? FileManager.default.removeItem(at: путь) }
