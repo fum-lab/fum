@@ -68,7 +68,8 @@ compile_stage() {
     if [[ $1 != диапазон && $1 != согласовать ]]; then deps+=("$here/диапазон.fuma" "$here/ссылка.fuma"); fi
     if [[ $1 == пересмотреть-прогноз || $1 == продолжить-прогноз ]]; then deps=("$here/прогноз-встречи.fuma"); fi
     if [[ $1 == восстановить-прогноз ]]; then deps=("$here/прогноз-встречи.fuma" "$here/продолжить-прогноз.fuma"); fi
-    if [[ $1 == сверить-историю-прогноза ]]; then deps=("$here/прогноз-встречи.fuma" "$here/продолжить-прогноз.fuma" "$here/восстановить-прогноз.fuma"); fi
+    if [[ $1 == сверить-историю-прогноза || $1 == прогноз-из-диапазона ]]; then deps=("$here/прогноз-встречи.fuma" "$here/продолжить-прогноз.fuma" "$here/восстановить-прогноз.fuma"); fi
+    if [[ $1 == прогноз-из-диапазона ]]; then deps+=("$here/сверить-историю-прогноза.fuma"); fi
     if [[ $1 == сверить-резерв ]]; then deps=("$here/выделить.fuma"); fi
     if [[ $1 == выбрать-пробу || $1 == итог-пробы || $1 == выбор-после-пробы || $1 == канал-после-пробы ]]; then
         deps=("$here/предел-обзора.fuma" "$here/допустить-пробу.fuma" "$here/сверить-прогнозы.fuma")
@@ -86,6 +87,8 @@ compile_stage() {
     compile_graph
 }
 compile_stage опубликовать
+publication_graph=$graph
+publication_binary="$out/граф"
 for kind in 1 2; do
     ref="[$kind,4120,7]"
     request="[17,$ref,5]"
@@ -1326,4 +1329,40 @@ echo "FUMA: $cases проверок с прерыванием до подтве�
     check "[$anchor,$snapshot,2]" '[]'
     check '[]' '[]'
     echo "FUMA: $cases проверок истории прогноза"
+)
+
+# Прогноз из опубликованного диапазона
+(
+    publisher=$publication_graph
+    binary=$publication_binary
+    compile_stage прогноз-из-диапазона
+    cases=0
+    for kind in 1 2; do
+        ref="[$kind,4120,7]"
+        request="[17,$ref,1]"
+        snapshot="[8,14,$request,[]]"
+        for address in 8 9 10 11 12 13; do
+            bit=$((address == 12))
+            result=$(graph=$publisher step "[$snapshot,$address,[0,$ref,1,$bit]]" "$modules/FUMStructuringOperatorMemoryProbe" "$binary")
+            snapshot=$(printf '%s' "$result" | jq -ce 'select(.[0]==1)|.[1]')
+            printf '%s\n' "$snapshot" > "$out/$kind-$address.json"
+        done
+        early=$(cat "$out/$kind-11.json")
+        middle=$(cat "$out/$kind-12.json")
+        full=$(cat "$out/$kind-13.json")
+        first="[[7,12,[[0,0,0,0],1]],[0,0,1,1]]"
+        last="[[7,13,[[0,0,1,1],0]],[0,1,0,1]]"
+        check "[7,$request,$middle,$first,0]" '[0,1,0,1]'
+        check "[7,$request,$full,$last,1]" '[1,0,1,0]'
+        check "[7,$request,$full,$first,0]" '[]'
+        check "[7,$request,$early,$first,0]" '[]'
+        check "[8,$request,$full,$last,1]" '[]'
+        check "[7,[17,[$kind,4120,8],1],$full,$last,1]" '[]'
+        check "[7,$request,${full/8,14/8,13},$last,1]" '[]'
+        for change in ".[3][1][0]=42" ".[3][4][1]=18" ".[3][3][2][2]=8" ".[3][5][3]=4" ".[3][2][4]=2"; do
+            damaged=$(printf "%s" "$full" | jq -ce "$change")
+            check "[7,$request,$damaged,$last,1]" "[]"
+        done
+    done
+    echo "FUMA: $cases проверок прогноза по опубликованным записям"
 )
