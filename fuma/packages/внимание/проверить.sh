@@ -506,6 +506,21 @@ echo "FUMA: $cases проверок с прерыванием до подтве�
         check "[1,$damaged,[$damaged,[1]]]" "[]"
         check "[0,$damaged,[17,[1,100,7],8]]" "[]"
     done
+    point_context='[[17,[1,100,7],13],[50,4,8]]'
+    range_context='[[17,[1,100,7,104],13],[50,4,8]]'
+    check "[1,$range_context,[$point_context,[1]]]" '[]'
+    check "[1,$point_context,[$range_context,[1]]]" '[]'
+    check "[1,$point_context,[$point_context,[1]]]" '[17,[1,100,7],8]'
+    for ref in '[1,100,7,100]' '[1,100,7,99]' '[1,-1,7,1]'; do
+        damaged="[[17,$ref,13],[50,4,8]]"
+        check "[1,$damaged,[$damaged,[1]]]" '[]'
+        check "[0,$damaged,[17,$ref,8]]" '[]'
+    done
+    for ref in '[1,0,7,1]' '[1,9223372036854775806,7,9223372036854775807]'; do
+        valid="[[17,$ref,13],[50,4,8]]"
+        check "[1,$valid,[$valid,[0]]]" "[17,$ref,4]"
+        check "[0,$valid,[17,$ref,4]]" '[0]'
+    done
     # Конец проверки потери контекста
     graph=$full_graph
     out=$full_out
