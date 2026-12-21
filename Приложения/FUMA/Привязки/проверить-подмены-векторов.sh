@@ -40,3 +40,13 @@ probe 'Swift.SIMD3<Int8>.&+(Int8,SIMD3<Int8>)' 1 127 126 2
 probe 'Swift.SIMD3<Int8>.&*(Int8,SIMD3<Int8>)' 1 127 126 2
 probe 'Swift.SIMD3<Int8>.init(x:Int8,y:Int8,z:Int8)' 2 2 1 2
 probe 'Swift.SIMD3<Int8>.init(SIMD2<Int8>,Int8)' 2 3 4 2
+for method in clamped clamp; do
+    key="Swift.SIMD3<Int8>.$method(SIMD3<Int8>,SIMD3<Int8>,SIMD3<Int8>)"
+    if [[ $method == clamp ]]; then key="$key mutating"; fi
+    bounds=$(jq -ser --arg key "$key" '
+        map(select(."операция"==$key)) | if length==1 then .[0]."аргументы" | [.["2"],.["3"]] | @tsv
+        else error("Неоднозначные границы") end' "$input")
+    read -r lower upper <<< "$bounds"
+    [[ -n $lower && -n $upper && $lower != "$upper" ]] || exit 1
+    probe "$key" 2 "$lower" "$upper" 2
+done

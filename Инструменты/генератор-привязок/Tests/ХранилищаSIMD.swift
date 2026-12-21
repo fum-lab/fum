@@ -43,6 +43,8 @@ import Testing
     let вектор = "SIMD3<Int8>"
     let маска = "SIMDMask<\(вектор).MaskStorage>"
     var каталог = строки
+    каталог.append("Swift.\(вектор).clamp(\(вектор),\(вектор),\(вектор)) mutating\tVoid")
+    каталог.append("Swift.\(вектор).clamped(\(вектор),\(вектор),\(вектор))\t\(вектор)")
     каталог.append("Swift.SIMD2<Int8>.init(Int8,Int8)\tSIMD2<Int8>")
     for вызов in ["init()", "zero()", "one()", "init(repeating:Int8)",
                   "init(x:Int8,y:Int8,z:Int8)", "init(SIMD2<Int8>,Int8)"] {
@@ -98,6 +100,8 @@ import Testing
         let i = try #require(запросы.firstIndex { $0.операция == "Swift.\(вектор).\(вызов)" })
         return ["1", "2", "3"].compactMap { запросы[i + 1].аргументы[$0] }
     }
+    #expect(try результат("clamp(\(вектор),\(вектор),\(вектор)) mutating") == ["2","1","3"])
+    #expect(try результат("clamped(\(вектор),\(вектор),\(вектор))") == ["2","1","3"])
     #expect(try результат("&>>(Int8,\(вектор))") == ["-1", "-7", "-4"])
     #expect(try результат("&<<(Int8,\(вектор))") == ["-128", "-7", "-14"])
     #expect(try результат("~(\(вектор))") == ["-2", "-3", "-4"])
