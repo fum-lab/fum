@@ -1334,6 +1334,7 @@ extension ИсторияВниманияFUMA {
         private let программа: ОпределениеОператора
         fileprivate var занят = false
         private var диск: Сегмент?
+        private var папкаНамерений: URL?
 
         fileprivate init(_ журнал: ИсторияВниманияFUMA, _ цель: СсылкаНаВерсиюFUMA,
                          _ параметры: Int, _ область: Range<Int>, _ граф: ОпределениеОператора) {
@@ -1401,9 +1402,10 @@ extension РедакторСИсториейFUMA {
                         наблюдение канал: ИсторияВниманияFUMA.КаналВвода, меткаРаскладки: String? = nil,
                         проверить: (ПамятьТекстаFUMA) throws -> Void = { _ in }) throws -> ПереходРедактораFUMA {
         guard !канал.занят else { throw ОтказИстории.неверныйВход }
+        let решение = try канал.выбрать(self, событие.номер)
+        if решение == .опубликовано { try канал.сохранитьНамерение(self, событие.номер) }
         канал.занят = true
         defer { канал.занят = false }
-        let решение = try канал.выбрать(self, событие.номер)
         let переход = try принять(событие, раскладка: раскладка, меткаРаскладки: меткаРаскладки, проверить: проверить)
         канал.завершить(решение, событие.номер, ссылкаНаВерсию)
         return переход
@@ -1453,6 +1455,7 @@ extension ИсторияВниманияFUMA.КаналВвода {
             }
         }
         диск = сегмент
+        папкаНамерений = папка.absoluteURL
     }
 }
 
@@ -1528,6 +1531,32 @@ extension РедакторСИсториейFUMA {
         guard канал.состояние == .опубликовано, let запись = канал.записи.last else {
             throw ОтказИстории.несовместимыйСегмент
         }
+        return запись
+    }
+}
+
+extension ИсторияВниманияFUMA.КаналВвода {
+    private func путьНамерения(_ адрес: Int) throws -> URL {
+        guard let папкаНамерений, диапазон.contains(адрес) else { throw ОтказИстории.неверныйВход }
+        return папкаНамерений.appendingPathComponent("намерение-\(адрес).json")
+    }
+
+    fileprivate func сохранитьНамерение(_ редактор: РедакторСИсториейFUMA, _ номер: Int) throws {
+        guard диск != nil else { return }
+        let запись = try Намерение(пара: сверка(редактор), сеанс: сеанс, номер: номер)
+        let путь = try путьНамерения(диапазон.lowerBound + записи.count)
+        try каноническиеДанные(запись).write(to: путь, options: .withoutOverwriting)
+    }
+
+    public func ожидающееНамерение() throws -> Намерение {
+        let путь = try путьНамерения(диапазон.lowerBound + записи.count)
+        let свойства = try путь.resourceValues(forKeys: [.isRegularFileKey, .isSymbolicLinkKey, .fileSizeKey])
+        guard свойства.isRegularFile == true, свойства.isSymbolicLink == false,
+              let размер = свойства.fileSize, размер <= 4096 else { throw ОтказИстории.несовместимыйСегмент }
+        let данные = try Data(contentsOf: путь)
+        let запись = try JSONDecoder().decode(Намерение.self, from: данные)
+        guard try каноническиеДанные(запись) == данные, запись.пара.канал == (try квитанция()),
+              запись.пара.версия == версия else { throw ОтказИстории.несовместимыйСегмент }
         return запись
     }
 }
