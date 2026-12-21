@@ -556,3 +556,53 @@ echo "FUMA: $cases проверок с прерыванием до подтве�
     echo "FUMA: $cases проверок с изменением внимания"
 )
 # Конец проверки резервов
+
+# Цепь передачи. Таблица звена задаёт выходы для 0 и 1.
+(
+    cases=0
+    graph="$here/бит-внимания.fuma"
+    out="$out/код"
+    compile_graph
+    codec=$graph
+    codec_dir=$out
+    graph="$here/передать-бит.fuma"
+    out="$out/передача"
+    compile_graph
+    context='[[17,[1,100,7],13],[50,4,8]]'
+    for first in 00 01 10 11; do
+        for second in 00 01 10 11; do
+            for source in 0 1; do
+                carrier="[$source,0,1]"
+                zero=0
+                one=1
+                observed=$source
+                dir=$(mktemp -d "$out/носитель.XXXXXXXX")
+                for link in "$first" "$second"; do
+                    input="[$carrier,[${link:0:1},${link:1:1}]]"
+                    zero=${link:zero:1}
+                    one=${link:one:1}
+                    observed=${link:observed:1}
+                    carrier=$(step "$input" "$modules/FUMStructuringOperatorMemoryProbe" "$out/граф")
+                    [[ $carrier == "[$observed,$zero,$one]" ]] || exit 1
+                    cases=$((cases+1))
+                    dir=$(mktemp -d "$dir/шаг.XXXXXXXX")
+                    printf '%s' "$carrier" > "$dir/состояние"
+                    carrier=$(cat "$dir/состояние")
+                done
+                code=$(step "[$carrier,[]]" "$modules/FUMStructuringOperatorMemoryProbe" "$out/граф")
+                expected='[]'
+                case "$first:$second" in
+                    01:01|01:10|10:01|10:10)
+                        [[ $code == "[$source]" ]] || exit 1
+                        expected="[17,[1,100,7],$((4+4*source))]" ;;
+                    *) [[ $code == '[]' ]] || exit 1 ;;
+                esac
+                graph=$codec out=$codec_dir check "[1,$context,[$context,$code]]" "$expected"
+            done
+        done
+    done
+    for invalid in '[[2,0,1],[]]' '[[0,1,1],[]]' '[[1,0,1],[0,2]]' '[[0,0,1],[1]]' '[[],[]]'; do
+        check "$invalid" '[]'
+    done
+    echo "FUMA: $cases проверок передачи бита"
+)
