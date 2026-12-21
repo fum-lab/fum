@@ -10,18 +10,22 @@ d=$(mktemp -d "$root/.build/stream-vz.XXXXXXXX")
 cd "$d"
 jq '.[5:6]' "$here/перелистнуть.json" > save.json
 jq '.[6:7]' "$here/перелистнуть.json" > resume.json
+profile=(-DFUMA_VZ_STREAM)
 build() {
     local name=$1
     shift
-    "$llvm/clang" --target=aarch64-none-elf -DFUMA_VZ_STREAM "$@" -c "$here/загрузка-графа-json-a64.S" -o boot.o
+    "$llvm/clang" --target=aarch64-none-elf ${profile[@]+"${profile[@]}"} "$@" -c "$here/загрузка-графа-json-a64.S" -o boot.o
     "${link[@]}" -m aarch64elf -T "$here/размещение-интерпретатора-vz.ld" boot.o graph.o -o graph.elf
     "$llvm/llvm-objcopy" -O binary graph.elf "$name.Image"
     truncate -s "$(od -An -tu8 -j16 -N8 "$name.Image" | tr -d '[:space:]')" "$name.Image"
 }
+compile_graph() {
+    "$llvm/clang" --target=aarch64-none-elf ${profile[@]+"${profile[@]}"} -mgeneral-regs-only -ffreestanding -fno-builtin \
+        -fno-stack-protector -fno-jump-tables -fpie -O2 -Wall -Wextra -Werror -I "$here" -c graph.c -o graph.o
+}
 graph() {
     node "$here/выпустить-граф-json-a64.mjs" "$root/fuma/packages/текстовый-буфер/перелистнуть.fuma" "$1.json" "$2" > graph.c
-    "$llvm/clang" --target=aarch64-none-elf -DFUMA_VZ_STREAM -mgeneral-regs-only -ffreestanding -fno-builtin \
-        -fno-stack-protector -fno-jump-tables -fpie -O2 -Wall -Wextra -Werror -I "$here" -c graph.c -o graph.o
+    compile_graph
 }
 run() {
     local image=$1 disk=$2
@@ -63,3 +67,14 @@ for offset in 24 4095; do
     run reject bad
     cmp original.raw bad.raw
 done
+
+# Тот же загрузчик исполняет выбор письма без диска и без доступа к исходному листу.
+profile=()
+forms="$root/Приложения/FUMA/Операторы/Лингвистика/Транслитерация-строки"
+node "$forms/граф.mjs" --глифы | cmp - "$forms/глифы.fuma"
+node "$here/выпустить-граф-json-a64.mjs" "$forms/глифы.fuma" "$forms/глифы.json" > graph.c
+compile_graph
+build forms
+timeout -s KILL 8 "$vz" --проверить-arm64 "$d/forms.Image" |
+    cmp - <(printf 'FUMA:VZ:PSCI:OFF\n')
+echo "PASS forms"

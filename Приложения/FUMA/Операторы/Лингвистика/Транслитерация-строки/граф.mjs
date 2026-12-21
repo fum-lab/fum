@@ -11,7 +11,8 @@ const classes = variable('классифицировать-соседа', 'кл�
 const cells = variable('выбрать-ячейку', 'таблица');
 const limit = 128;
 const names = process.argv[2] === '--имена-карточек';
-if (process.argv.length > 2 && !names) throw new Error('Неизвестный профиль графа');
+const glyphs = process.argv[2] === '--глифы';
+if (process.argv.length > 2 && !names && !glyphs) throw new Error('Неизвестный профиль графа');
 const latin = 'abcdefghijklmnopqrstuvwxyz';
 const russian = Object.keys(classes).join('');
 const digits = '0123456789';
@@ -121,7 +122,7 @@ function table(name, values) {
 }
 
 const i = v('индекс');
-const text = names ? v('название') : v('вход');
+const text = glyphs ? get(v('вход'), 'графемы') : names ? v('название') : v('вход');
 const n = v('длина');
 const pad = (values) => ['соединить-массивы', array('N'), values, array('N')];
 const item = (name, offset = 1) => get(v(name), add(i, offset));
@@ -179,6 +180,9 @@ const matched = (caseCode, reverse) => ['найти-графемы', v('стро
 const minEdge = (x, y) => less(prefer(key('первый-' + x), limit + 2), prefer(key('первый-' + y), limit + 2));
 const maxEdge = (x, y) => less(prefer(key('последний-' + x), -1), prefer(key('последний-' + y), -1));
 
+const outputForms = eachIndex(choose(
+  present(item('номера-форм')), get(v('формы'), item('номера-форм'), record('знак'), item('регистры')), item('графемы'),
+));
 const bindings = {
   ...(names
     ? { индексы: indices, ...prep, длина: length(text) }
@@ -227,9 +231,8 @@ const bindings = {
   'номера-форм': pad(map(v('индексы'), 'индекс', choose(
     present(item('ячейки')), get(v('формы-индексы'), item('ячейки')), empty,
   ))),
-  результат: join(map(v('индексы'), 'индекс', choose(
-    present(item('номера-форм')), get(v('формы'), item('номера-форм'), record('знак'), item('регистры')), item('графемы'),
-  ))),
+  результат: glyphs ? choose(get(v('вход'), 'братиславский'), outputForms,
+    ['соединить-массивы', text, array('')]) : join(outputForms),
   ...(names ? {
     имя: join(eachIndex(choose(present(item('номера-форм')),
       get(v('формы'), item('номера-форм'), 0, 'l'),
@@ -238,9 +241,16 @@ const bindings = {
   } : {}),
 };
 
+// Вход рендера — исходные графемы. Последняя пустая форма отмечает каретку после текста.
+if (glyphs) {
+  bindings.длина = ['потребовать-диапазон', ['длина', text], 0, limit];
+  bindings.индексы = ['префиксные-суммы', map(text, 'графема', 1)];
+  bindings.графемы = pad(['соединить-массивы', text, array('')]);
+}
+
 const definition = {
   схема: 'fum.определение-оператора.2',
-  идентификатор: names ? 'вычислить-имя-карточки' : 'транслитерировать-русскую-строку',
+  идентификатор: glyphs ? 'формы-русских-графем' : names ? 'вычислить-имя-карточки' : 'транслитерировать-русскую-строку',
   версия: 1,
   правила: [],
   определения: [],
@@ -252,7 +262,7 @@ const definition = {
         схема: 'fuma.граф-JSON.2',
         числа: 'целые64-без-дробей',
         переменные: Object.entries(bindings).map(([имя, значение]) => ({ имя, значение })),
-        результат: names
+        результат: glyphs ? v('результат') : names
           ? choose(v('допустимое-название'),
             choose(less(length(v('имя')), 101),
               { имя: v('имя'), перевод: v('результат'), нормализовано: v('название') },
