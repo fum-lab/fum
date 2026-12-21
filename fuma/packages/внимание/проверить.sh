@@ -1409,10 +1409,49 @@ echo "FUMA: $cases проверок с прерыванием до подтве�
             graph="$here/выбрать-чтение.fuma"
             out="$out/выбрать-чтение"
             compile_graph
+            local -a decisions
+            check_stream() {
+                local source=$1 mode=$2 start index reply pos address full=0 reads=0 skipped=0
+                local -a window=(2 2 2 2) seen
+                for ((start=0; start+3<${#source}; start++)); do
+                    while :; do
+                        index=$((27*window[0]+9*window[1]+3*window[2]+window[3]))
+                        reply=${decisions[index]}
+                        if [[ $mode == live ]]; then
+                            input="[${window[0]},${window[1]},${window[2]},${window[3]}]"
+                            got=$(step "$input" "$modules/FUMStructuringOperatorMemoryProbe" "$out/граф")
+                            [[ $got == "[$reply]" ]] || exit 1
+                            reply=${got:1:1}
+                        fi
+                        (( reply < 2 )) && break
+                        pos=$((reply-2))
+                        address=$((start+pos))
+                        [[ ${window[pos]} == 2 && -z ${seen[address]-} ]] || exit 1
+                        seen[address]=1
+                        window[pos]=${source:address:1}
+                        reads=$((reads+1))
+                    done
+                    # Полное окно доступно только контрольной проверке.
+                    full=$((2#${source:start:4}))
+                    [[ ${signatures[full]} == "[$reply]" ]] || exit 1
+                    if [[ ${window[0]} == 2 ]]; then skipped=$((skipped+1)); fi
+                    window=("${window[1]}" "${window[2]}" "${window[3]}" 2)
+                done
+                if [[ $mode == live ]]; then
+                    echo "Поток FUMA: $start ответов, $reads чтений, $skipped окончательных пропусков"
+                    [[ $start == 29 && $reads == 26 && $skipped == 5 ]] || exit 1
+                else
+                    total_reads=$((total_reads+reads))
+                    total_skips=$((total_skips+skipped))
+                    index=$((9*window[0]+3*window[1]+window[2]))
+                    final_sum=$((final_sum+potential[index]))
+                fi
+            }
             local action input got
             for ((state=0; state<81; state++)); do
                 input="[$((state/27)),$((state/9%3)),$((state/3%3)),$((state%3))]"
                 got=$(step "$input" "$modules/FUMStructuringOperatorMemoryProbe" "$out/граф")
+                decisions[state]=${got:1:1}
                 [[ $got == "[${actions[state]}]" ]] || {
                     echo "Окно $input, получено $got вместо [${actions[state]}]" >&2
                     exit 1
@@ -1422,6 +1461,19 @@ echo "FUMA: $cases проверок с прерыванием до подтве�
             for input in '[]' '[0,0,0]' '[2,2,2,2,2]' '[-1,0,0,0]' '[0,3,0,0]' '[0,0,[],0]' '[0,0,0,3]'; do
                 check "$input" '[]'
             done
+            check_stream 00100001000010000100001101010110 live
+            local final_sum=0 total_reads=0 total_skips=0 word bit stream_bits
+            for ((word=0; word<1024; word++)); do
+                stream_bits=
+                for ((bit=9; bit>=0; bit--)); do
+                    stream_bits=$stream_bits$((word>>bit & 1))
+                done
+                check_stream "$stream_bits" cached
+            done
+            echo "Таблица FUMA: 1024 потока, $total_reads чтений, $total_skips окончательных пропусков"
+            [[ $total_reads == 8512 && $total_skips == 1056 ]] || exit 1
+            echo "Сумма конечных потенциалов: $final_sum"
+            (( 12*total_reads + final_sum == 1024*(7*11+potential[26]) )) || exit 1
             echo "FUMA: 81 оптимальное решение и $cases отказов"
         )
         echo "Проверено 81 окно, 27 равенств Беллмана, цена 11/12"
