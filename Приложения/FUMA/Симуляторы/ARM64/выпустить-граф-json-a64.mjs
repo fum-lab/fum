@@ -542,5 +542,10 @@ if (guestPage) {
   test.line('}');
   test.line('#endif');
 }
+// Режим записи выбирает граф. Загрузчик с правом записи требует отдельную точку входа.
+if (saveStream || guestPage) {
+  source.push('#if defined(FUMA_VZ_STREAM)' + (guestPage ? ' && defined(FUMA_CAPTURE_PAGE)' : '') +
+    '\n#define fuma_check_graph fuma_check_graph_write\n#endif');
+}
 source.push('#ifdef FUMA_VZ_STREAM\nint fuma_check_graph(volatile int64_t *saved, uint32_t capacity) {\n    if (capacity != ' + (guestPage ? cases.length : 1) * 4096 + ') return 2;\n#else\nint fuma_check_graph(void) {\n#endif\n' + test.lines.join('\n') + '\n    return 0;\n}');
 process.stdout.write(source.join('\n\n') + '\n');

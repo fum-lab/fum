@@ -139,7 +139,11 @@ _start:
     adr x0, .Lsector
     mov w1, #(4096 * FUMA_VZ_STREAM_PAGES)
 #endif
+#if defined(FUMA_VZ_STREAM) && defined(FUMA_VZ_WRITE)
+    bl fuma_check_graph_write
+#else
     bl fuma_check_graph
+#endif
 #endif
 #ifdef FUMA_GRAPH_REJECTION
     cmp w0, #FUMA_GRAPH_REJECTION

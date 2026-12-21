@@ -14,8 +14,8 @@ profile=(-DFUMA_VZ_STREAM)
 build() {
     local name=$1
     shift
-    "$llvm/clang" --target=aarch64-none-elf ${profile[@]+"${profile[@]}"} "$@" -c "$here/загрузка-графа-json-a64.S" -o boot.o
-    "${link[@]}" -m aarch64elf -T "$here/размещение-интерпретатора-vz.ld" boot.o graph.o -o graph.elf
+    "$llvm/clang" --target=aarch64-none-elf ${profile[@]+"${profile[@]}"} "$@" -c "$here/загрузка-графа-json-a64.S" -o boot.o || return 1
+    "${link[@]}" -m aarch64elf -T "$here/размещение-интерпретатора-vz.ld" boot.o graph.o -o graph.elf || return 1
     "$llvm/llvm-objcopy" -O binary graph.elf "$name.Image"
     truncate -s "$(od -An -tu8 -j16 -N8 "$name.Image" | tr -d '[:space:]')" "$name.Image"
 }
@@ -108,6 +108,13 @@ run undersized pages
 cmp reference.raw pages.raw
 profile=(-DFUMA_VZ_STREAM -DFUMA_VZ_STREAM_PAGES=2 -DFUMA_REPLAY_PAGE)
 compile_graph
+# Ошибочная пара объектов должна быть отклонена ещё до запуска гостя.
+if (set -e; build unsafe -DFUMA_VZ_WRITE) 2>unsafe.log; then
+    echo "Граф повтора связан с записывающим загрузчиком" >&2
+    exit 1
+fi
+grep -Fq 'undefined symbol: fuma_check_graph_write' unsafe.log
+echo "PASS replay read-only"
 build replay
 run replay pages
 cmp reference.raw pages.raw
