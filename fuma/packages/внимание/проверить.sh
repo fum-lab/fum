@@ -1682,7 +1682,24 @@ echo "FUMA: $cases проверок с прерыванием до подтве�
             done
         done
         for bad in '[]' '[5]' '[5,5,5]' '[-1,5]' '[5,11]'; do check "$bad" '[]'; done
-        for pair in '[8,9]' '[2,1]' '[8,1]' '[2,9]'; do
+        local_axis_pair() {
+            local graph="$here/переключить-каналы.fuma"
+            step "$1" "$modules/FUMStructuringOperatorMemoryProbe" "$out/переключение/граф"
+        }
+        (
+            graph="$here/переключить-каналы.fuma"
+            out="$out/переключение"
+            compile_graph
+            cases=0
+            check '[1,1]' '[8,9]'
+            check '[-1,1]' '[2,1]'
+            check '[1,-1]' '[8,1]'
+            check '[-1,-1]' '[2,9]'
+            for bad in '[]' '[0,1]' '[1,0]' '[2,1]' '[1,1,1]'; do check "$bad" '[]'; done
+            echo "Переключение каналов: $cases проверок"
+        )
+        for seed in '[1,1]' '[-1,1]' '[1,-1]' '[-1,-1]'; do
+            pair=$(local_axis_pair "$seed")
             result=$(step "$pair" "$modules/FUMStructuringOperatorMemoryProbe" "$out/граф")
             case $pair in
                 '[8,9]') lower=$(jq -er '.[0]' <<< "$result");;
