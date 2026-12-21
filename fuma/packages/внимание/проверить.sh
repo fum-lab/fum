@@ -1295,6 +1295,25 @@ echo "FUMA: $cases проверок с прерыванием до подтве�
     done
     [[ ${signatures[2]} != "${signatures[14]}" ]] || exit 1
     if universal_read 0 0; then exit 1; else [[ $? == 1 ]] || exit 1; fi
+    # Каждый из шести первых блоков определяет дополнение до четырёх битов.
+    check_pairs() {
+        local expected=$1 mask i total hits=0
+        for mask in 12 3 10 5 9 6; do
+            total=0
+            for ((i=0; i<16; i++)); do
+                check_mask "$i" "$mask"
+                if (( sufficient != (expected != 0 && mask == 10 && ((i>>3 ^ i>>1) & 1)) )); then
+                    echo "Ошибка блочного чтения для окна $i и маски $mask" >&2
+                    exit 1
+                fi
+                hits=$((hits + sufficient))
+                total=$((total + 2 - sufficient))
+            done
+            echo "Маска $mask, чтений блоков на 16 окон $total"
+        done
+        [[ $hits == "$expected" ]] || exit 1
+    }
+    check_pairs 8
     for expected in 2 8 12 12; do
         count=$(printf '%s\n' "${signatures[@]}" | LC_ALL=C sort -u | awk 'END {print NR}')
         [[ $count == "$expected" ]] || exit 1
@@ -1314,6 +1333,7 @@ echo "FUMA: $cases проверок с прерыванием до подтве�
             fi
         done
     done
+    check_pairs 0
     universal_read 0 0 || exit 1
     echo "FUMA: универсальное чтение возможно только для продолжения из двух проверенных задач"
     echo "FUMA: проверены 256 сочетаний окна и маски чтения"
