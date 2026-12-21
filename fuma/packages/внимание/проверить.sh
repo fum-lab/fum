@@ -1199,3 +1199,27 @@ echo "FUMA: $cases проверок с прерыванием до подтве�
     check '[2,1,1,1,1]' '[]'
     echo "FUMA: $cases проверок пересмотра прогноза"
 )
+
+# Общий ход и относительные направления
+(
+    for n in 2 3 4 5; do
+        count=0
+        for ((code=0; code<3**n; code++)); do
+            sum=0
+            cross=0
+            spread=0
+            for ((i=0; i<n; i++)); do
+                v[i]=$((code / (3**i) % 3 - 1))
+                sum=$((sum+v[i]))
+                for ((j=0; j<i; j++)); do
+                    cross=$((cross+2*v[i]*v[j]))
+                    spread=$((spread+(v[i]-v[j])**2))
+                done
+            done
+            [[ $((n*cross)) == "$(((n-1)*sum*sum-spread))" ]] || exit 1
+            if (( sum == 0 && spread > 0 )); then (( cross < 0 )) || exit 1; fi
+            count=$((count+1))
+        done
+        echo "Каналов $n, проверено $count векторов"
+    done
+)
