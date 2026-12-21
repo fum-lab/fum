@@ -1287,3 +1287,27 @@ public final class РедакторСИсториейFUMA {
         self.подписка = nil
     }
 }
+
+extension ИсторияВниманияFUMA {
+    /// Явный повтор отбора по индексу в журнале субъекта без чтения текста и без новой записи.
+    public func отобратьОбращение(_ номер: Int, к цель: АдресТекстовойВыборкиFUMA,
+                                  маска: Int, свободно: Range<Int>,
+                                  программой программа: ОпределениеОператора) throws -> String {
+        guard события.indices.contains(номер) else { throw ОтказИстории.неверныйВход }
+        func ссылка(_ адрес: АдресТекстовойВыборкиFUMA) -> [Any] {
+            let байты = адрес.байтыUTF8.map { [$0.lowerBound, $0.upperBound] } ?? []
+            let положение: [Any] = [адрес.диапазон.lowerBound, адрес.диапазон.upperBound, байты]
+            let версия: [Any] = [адрес.версия.номер, Array(адрес.версия.хэшЗаписи.utf8)]
+            return [2, положение, версия]
+        }
+        let владелец = withUnsafeBytes(of: субъект.uuid) { Array($0) }
+        let запрос: [Any] = [владелец, ссылка(цель), маска]
+        let событие: [Any] = [0, ссылка(события[номер].адрес), 1, номер]
+        let вход: [Any] = [запрос, [свободно.lowerBound, свободно.upperBound], событие]
+        let данные = try JSONSerialization.data(withJSONObject: вход)
+        let ответ = try AutomationExecutor.выполнить(программа,
+            вход: .текст(String(decoding: данные, as: UTF8.self))).результат
+        guard case .текст(let json) = ответ else { throw ОтказИстории.неверныйПлан }
+        return json
+    }
+}
