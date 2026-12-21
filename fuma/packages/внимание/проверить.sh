@@ -1223,3 +1223,21 @@ echo "FUMA: $cases проверок с прерыванием до подтве�
         echo "Каналов $n, проверено $count векторов"
     done
 )
+
+# Минимум памяти прогноза
+(
+    graph="$here/прогноз-встречи.fuma"
+    for ((i=0; i<16; i++)); do
+        window="[$((i/8)),$((i/4%2)),$((i/2%2)),$((i%2))]"
+        signatures[i]=$(step "$window" "$modules/FUMStructuringOperatorMemoryProbe" "$out/прогноз-встречи/граф")
+    done
+    for expected in 2 8 12 12; do
+        count=$(printf '%s\n' "${signatures[@]}" | LC_ALL=C sort -u | awk 'END {print NR}')
+        [[ $count == "$expected" ]] || exit 1
+        for ((i=0; i<16; i++)); do
+            next[i]="${signatures[i]}:${signatures[2*i%16]}:${signatures[2*i%16+1]}"
+        done
+        signatures=("${next[@]}")
+    done
+    echo "FUMA: 16 историй, 12 различимых состояний прогноза"
+)
