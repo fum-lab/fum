@@ -137,6 +137,8 @@ struct ПроверитьМенюСравнения {
         for включено in [false, true] {
             меню.performActionForItem(at: 8)
             precondition(наблюдение.включено == включено)
+            precondition(наблюдение.действие(текущаяВерсия: true) == (включено ? .выборСЗаписью : .толькоВыбор))
+            precondition(наблюдение.действие(текущаяВерсия: false) == (включено ? .обращениеКПрошлому : nil))
             precondition(переключатель.state == (включено ? .on : .off))
             precondition(!окно.isVisible && !приложение.isActive)
         }
