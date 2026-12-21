@@ -76,6 +76,7 @@ compile_stage() {
     if [[ $1 == согласовать-прогноз || $stage == следующий-снимок-прогноза ]]; then deps+=("$here/согласовать.fuma" "$here/подтвердить-прогноз.fuma"); fi
     if [[ $stage == следующий-снимок-прогноза ]]; then deps+=("$here/согласовать-прогноз.fuma"); fi
     if [[ $1 == опубликовать-прогноз ]]; then deps+=("$here/следующий-снимок-прогноза.fuma" "$here/отобрать.fuma" "$here/диапазон.fuma" "$here/ссылка.fuma" "$here/опубликовать.fuma"); fi
+    if [[ $1 == принять-наблюдение ]]; then deps=("$here/выбрать-чтение.fuma" "$here/обновить-окно.fuma"); fi
     if [[ $1 == обновить-окно ]]; then deps=("$here/выбрать-чтение.fuma"); fi
     if [[ $1 == сверить-резерв ]]; then deps=("$here/выделить.fuma"); fi
     if [[ $1 == выбрать-пробу || $1 == итог-пробы || $1 == выбор-после-пробы || $1 == канал-после-пробы ]]; then
@@ -1413,8 +1414,9 @@ echo "FUMA: $cases проверок с прерыванием до подтве�
             local -a decisions
             local chooser=$graph chooser_bin="$out/граф" rejected
             apply_window() {
-                local result
-                result=$(step "[$input,$reply,$1]" "$modules/FUMStructuringOperatorMemoryProbe" "$out/граф")
+                local result receipt='[]'
+                if (( reply >= 2 )); then receipt="[$start,$address,$1]"; fi
+                result=$(step "[$start,$input,$reply,$receipt]" "$modules/FUMStructuringOperatorMemoryProbe" "$out/граф")
                 [[ $result =~ ^\[[012],[012],[012],[012]\]$ ]] || exit 1
                 window=("${result:1:1}" "${result:3:1}" "${result:5:1}" "${result:7:1}")
             }
@@ -1502,6 +1504,20 @@ echo "FUMA: $cases проверок с прерыванием до подтве�
                     done
                 fi
             done
+            local transitions=$cases
+            compile_stage принять-наблюдение
+            cases=0
+            check '[0,[0,0,0,2],5,[0,3,1]]' '[0,0,0,1]'
+            check '[1,[0,0,0,2],5,[1,4,0]]' '[0,0,0,0]'
+            check '[1,[0,0,1,2],1,[]]' '[0,1,2,2]'
+            check '[9223372036854775804,[0,0,0,2],5,[9223372036854775804,9223372036854775807,1]]' '[0,0,0,1]'
+            for input in '[1,[0,0,0,2],5,[0,3,1]]' '[1,[0,0,0,2],5,[1,3,1]]' \
+                '[1,[0,0,0,2],5,[0,4,1]]' '[1,[0,0,0,2],4,[1,3,1]]' \
+                '[1,[0,0,0,2],5,[]]' '[1,[0,0,1,2],1,[1,1,0]]' \
+                '[-1,[0,0,0,2],5,[-1,2,1]]' '[9223372036854775805,[0,0,1,2],1,[]]' \
+                '[1,[0,0,0,2],5,[1,4,2]]' '[1,[0,0,0,2],5,[1,4,1,0]]' '[]'; do
+                check "$input" '[]'
+            done
             check_stream 00100001000010000100001101010110 live
             local final_sum=0 total_reads=0 total_skips=0 word bit stream_bits
             for ((word=0; word<1024; word++)); do
@@ -1515,7 +1531,7 @@ echo "FUMA: $cases проверок с прерыванием до подтве�
             [[ $total_reads == 8512 && $total_skips == 1056 ]] || exit 1
             echo "Сумма конечных потенциалов: $final_sum"
             (( 12*total_reads + final_sum == 1024*(7*11+potential[26]) )) || exit 1
-            echo "FUMA: 81 оптимальное решение и $rejected отказов, $cases проверок перехода"
+            echo "FUMA: 81 оптимальное решение и $rejected отказов, $transitions проверок перехода, $cases проверок адреса"
         )
         echo "Проверено 81 окно, 27 равенств Беллмана, цена 11/12"
     }
