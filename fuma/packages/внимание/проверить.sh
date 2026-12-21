@@ -1369,12 +1369,13 @@ echo "FUMA: $cases проверок с прерыванием до подтве�
     # Троичная цифра 2 обозначает непрочитанный бит. Цена чтения 12*16.
     check_online_cost() {
         local -a potential=(0 -2 9 0 -2 9 12 4 20 -2 0 9 -2 0 9 4 12 20 6 6 15 6 6 15 18 18 27)
-        local -a cost
-        local state p digit mask bits best sum candidate s
+        local -a cost actions
+        local state p digit mask bits best sum candidate s action_code
         for ((state=0; state<81; state++)); do
             mask=0
             bits=0
             best=10000
+            action_code=2
             for p in 27 9 3 1; do
                 digit=$((state / p % 3))
                 mask=$((2*mask + (digit != 2)))
@@ -1383,12 +1384,17 @@ echo "FUMA: $cases проверок с прерыванием до подтве�
                     sum=$((cost[state-2*p] + cost[state-p]))
                     (( sum % 2 == 0 )) || exit 1
                     candidate=$((192 + sum/2))
-                    if (( candidate < best )); then best=$candidate; fi
+                    if (( candidate < best )); then
+                        best=$candidate
+                        actions[state]=$action_code
+                    fi
                 fi
+                action_code=$((action_code+1))
             done
             check_mask "$bits" "$mask"
-            if (( sufficient && 16*potential[state%27] < best )); then
+            if (( sufficient && 16*potential[state%27] <= best )); then
                 best=$((16*potential[state%27]))
+                actions[state]=${signatures[bits]:1:1}
             fi
             (( best < 10000 )) || exit 1
             cost[state]=$best
@@ -1399,6 +1405,25 @@ echo "FUMA: $cases проверок с прерыванием до подтве�
                 exit 1
             }
         done
+        (
+            graph="$here/выбрать-чтение.fuma"
+            out="$out/выбрать-чтение"
+            compile_graph
+            local action input got
+            for ((state=0; state<81; state++)); do
+                input="[$((state/27)),$((state/9%3)),$((state/3%3)),$((state%3))]"
+                got=$(step "$input" "$modules/FUMStructuringOperatorMemoryProbe" "$out/граф")
+                [[ $got == "[${actions[state]}]" ]] || {
+                    echo "Окно $input, получено $got вместо [${actions[state]}]" >&2
+                    exit 1
+                }
+            done
+            cases=0
+            for input in '[]' '[0,0,0]' '[2,2,2,2,2]' '[-1,0,0,0]' '[0,3,0,0]' '[0,0,[],0]' '[0,0,0,3]'; do
+                check "$input" '[]'
+            done
+            echo "FUMA: 81 оптимальное решение и $cases отказов"
+        )
         echo "Проверено 81 окно, 27 равенств Беллмана, цена 11/12"
     }
     check_online_cost
