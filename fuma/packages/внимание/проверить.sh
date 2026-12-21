@@ -1242,6 +1242,34 @@ echo "FUMA: $cases проверок с прерыванием до подтве�
         window="[$((i/8)),$((i/4%2)),$((i/2%2)),$((i%2))]"
         signatures[i]=$(step "$window" "$modules/FUMStructuringOperatorMemoryProbe" "$out/прогноз-встречи/граф")
     done
+    # На полном кубе обязательный бит меняет ответ при одиночном перевороте.
+    universal_read() {
+        local mask=$1 value=$2 i bit constant=1 common=$((15 ^ $1))
+        for ((i=0; i<16; i++)); do
+            (( (i & mask) == value )) || continue
+            [[ ${signatures[i]} == "${signatures[value]}" ]] || constant=0
+            for bit in 1 2 4 8; do
+                if [[ ${signatures[i]} == "${signatures[i^bit]}" ]]; then
+                    common=$((common & ~bit))
+                fi
+            done
+        done
+        (( constant )) && return 0
+        for bit in 1 2 4 8; do
+            (( common & bit )) || continue
+            universal_read "$((mask | bit))" "$value" &&
+                universal_read "$((mask | bit))" "$((value | bit))" && return 0
+        done
+        return 1
+    }
+    # Для 0010 две достаточные маски имеют недостаточное пересечение.
+    for ((j=0; j<16; j++)); do
+        if (( (j & 7) == 2 || (j & 10) == 2 )); then
+            [[ ${signatures[j]} == "${signatures[2]}" ]] || exit 1
+        fi
+    done
+    [[ ${signatures[2]} != "${signatures[14]}" ]] || exit 1
+    if universal_read 0 0; then exit 1; else [[ $? == 1 ]] || exit 1; fi
     for expected in 2 8 12 12; do
         count=$(printf '%s\n' "${signatures[@]}" | LC_ALL=C sort -u | awk 'END {print NR}')
         [[ $count == "$expected" ]] || exit 1
@@ -1267,6 +1295,8 @@ echo "FUMA: $cases проверок с прерыванием до подтве�
             fi
         done
     done
+    universal_read 0 0 || exit 1
+    echo "FUMA: универсальное чтение возможно только для продолжения из двух проверенных задач"
     echo "FUMA: проверены 256 сочетаний окна и маски чтения"
     echo "FUMA: 16 историй, 12 различимых состояний прогноза"
 )
