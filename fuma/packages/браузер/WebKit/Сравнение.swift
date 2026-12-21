@@ -1,10 +1,9 @@
 import Foundation
 #if os(macOS)
 import AppKit
-import WebKit
 
-private struct Замер: Encodable {
-    let fuma, webkit: String
+private struct Замер<T: Encodable>: Encodable {
+    let fuma, webkit: T
     let fumaNS, webkitNS: [UInt64]
     let первыйWebKitNS, первыйFUMANS: UInt64
 }
@@ -25,26 +24,18 @@ struct Сравнение {
             "<title>&#65z &#x42! &#67</title>"
         ]
         _ = NSApplication.shared
-        for документ in документы {
-            let вход = try JSONEncoder().encode([документ])
+        let серия = (0..<20).map { "<title>page &amp; \($0)</title>" }
+        for страницы in [серия] + документы.map({ [$0] }) {
+            let пакет = страницы.count > 1
+            let вход = пакет ? try JSONEncoder().encode(страницы.map { [$0] }) : try JSONEncoder().encode(страницы)
             let начало = DispatchTime.now().uptimeNanoseconds
-            let настройки = WKWebViewConfiguration()
-            настройки.websiteDataStore = .nonPersistent()
-            let вид = WKWebView(frame: .zero, configuration: настройки)
-            if #available(macOS 13.3, *) { вид.isInspectable = false }
-            func заголовок() async throws -> String {
-                let значение = try await вид.callAsyncJavaScript(
-                    "return new DOMParser().parseFromString(html, 'text/html').title",
-                    arguments: ["html": документ], in: nil, contentWorld: .defaultClient)
-                guard let текст = значение as? String else { throw CocoaError(.fileReadCorruptFile) }
-                return текст
-            }
-            let эталон = try await заголовок()
+            let адаптер = АдаптерWebKit()
+            let эталон = try await адаптер.заголовки(страницы)
             let первый = DispatchTime.now().uptimeNanoseconds - начало
-            func запуск() async throws -> String {
+            func запуск() async throws -> [String] {
                 let процесс = Process(), ввод = Pipe(), вывод = Pipe()
                 процесс.executableURL = URL(fileURLWithPath: "/bin/bash")
-                процесс.arguments = Array(аргументы.dropFirst())
+                процесс.arguments = Array(аргументы.dropFirst()) + (пакет ? ["--серия"] : [])
                 процесс.standardInput = ввод
                 процесс.standardOutput = вывод
                 let завершение = AsyncStream<Int32>.makeStream()
@@ -58,27 +49,39 @@ struct Сравнение {
                 let данные = вывод.fileHandleForReading.readDataToEndOfFile()
                 var исход = завершение.stream.makeAsyncIterator()
                 guard await исход.next() == 0 else { throw CocoaError(.executableRuntimeMismatch) }
-                let строки = try JSONDecoder().decode([String].self, from: данные)
-                guard строки.count == 1 else { throw CocoaError(.fileReadCorruptFile) }
-                return строки[0]
+                let строки = try данные.split(separator: UInt8(10)).map { запись in
+                    let поля = try JSONDecoder().decode([String].self, from: запись)
+                    guard поля.count == 1 else { throw CocoaError(.fileReadCorruptFile) }
+                    return поля[0]
+                }
+                guard строки.count == страницы.count else { throw CocoaError(.fileReadCorruptFile) }
+                return строки
             }
             let старт = DispatchTime.now().uptimeNanoseconds
             let ответ = try await запуск()
             let первыйЗапуск = DispatchTime.now().uptimeNanoseconds - старт
             var ф = [UInt64](), в = [UInt64]()
+            func совпадают(_ а: [String], _ б: [String]) -> Bool {
+                а.elementsEqual(б) { $0.utf8.elementsEqual($1.utf8) }
+            }
+            guard совпадают(ответ, эталон) else { throw CocoaError(.fileReadCorruptFile) }
             for _ in 0..<5 {
                 let до = DispatchTime.now().uptimeNanoseconds
                 let текст = try await запуск()
                 let между = DispatchTime.now().uptimeNanoseconds
-                let другой = try await заголовок()
+                let другой = try await адаптер.заголовки(страницы)
                 let после = DispatchTime.now().uptimeNanoseconds
-                guard текст.utf8.elementsEqual(ответ.utf8), другой.utf8.elementsEqual(эталон.utf8)
+                guard совпадают(текст, ответ), совпадают(другой, эталон)
                     else { throw CocoaError(.fileReadCorruptFile) }
                 ф.append(между - до)
                 в.append(после - между)
             }
-            let итог = Замер(fuma: ответ, webkit: эталон, fumaNS: ф, webkitNS: в, первыйWebKitNS: первый, первыйFUMANS: первыйЗапуск)
-            print(String(decoding: try JSONEncoder().encode(итог), as: UTF8.self))
+            func вывести<T: Encodable>(_ a: T, _ b: T) throws {
+                let итог = Замер(fuma: a, webkit: b, fumaNS: ф, webkitNS: в, первыйWebKitNS: первый, первыйFUMANS: первыйЗапуск)
+                print(String(decoding: try JSONEncoder().encode(итог), as: UTF8.self))
+            }
+            if пакет { try вывести(ответ, эталон) }
+            else { try вывести(ответ[0], эталон[0]) }
         }
     }
 }
