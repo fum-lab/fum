@@ -57,6 +57,9 @@ import Testing
             каталог.append("Swift.\(вектор).\(знак)(\(пара))\t\(вектор)")
         }
     }
+    for метод in ["nonzeroBitCount", "leadingZeroBitCount", "trailingZeroBitCount"] {
+        каталог.append("Swift.\(вектор).\(метод)(\(вектор))\t\(вектор)")
+    }
     func поток(_ часть: String) throws -> Data {
         try ПроверкаХранилищ.поток(часть, каталог, типы: ["Int8"], размеры: [3], векторы: true)
     }
@@ -94,6 +97,9 @@ import Testing
     #expect(try результат("&<<(Int8,\(вектор))") == ["-128", "-7", "-14"])
     #expect(try результат("~(\(вектор))") == ["-2", "-3", "-4"])
     #expect(try результат("^(\(вектор),\(вектор))") == ["65", "67", "65"])
+    #expect(try результат("nonzeroBitCount(\(вектор))") == ["0","1","2"])
+    #expect(try результат("leadingZeroBitCount(\(вектор))") == ["8","0","4"])
+    #expect(try результат("trailingZeroBitCount(\(вектор))") == ["8","7","2"])
     #expect(запросы.suffix(5).allSatisfy { $0.операция == "освободить-значение" })
     #expect(Set(запросы.compactMap { $0.аргументы["сохранить"] }) == Set(запросы.compactMap { $0.аргументы["имя"] }))
     #expect(Array(ответы.suffix(2)) == ["true", "true"])

@@ -218,13 +218,35 @@ enum ПроверкаХранилищ {
                         if безЗнака || значение <= максимум { return String(значение) }
                         return String(Int64(bitPattern: значение | ~маскаБитов))
                     }
-                    func проверить(_ вызов: String, _ вход: [String: String],
+                    func поКлючу(_ ключ: String, _ вход: [String: String],
                                    _ образец: (Int) -> Int64) throws {
                         let граница = занятые.count
-                        let ответ = try сохранить(взять(вызов, имя), вход)
+                        let ответ = try сохранить(ключ, вход)
                         let поля = Dictionary(uniqueKeysWithValues:
                             позиции.map { (String($0), запись(образец($0))) })
                         try сверить(ответ, поля, граница)
+                    }
+                    func проверить(_ вызов: String, _ вход: [String: String],
+                                   _ образец: (Int) -> Int64) throws {
+                        try поКлючу(взять(вызов, имя), вход, образец)
+                    }
+                    let старший = UInt64(1) << (биты - 1)
+                    let шаблоны: [[UInt64]] = [[0, старший, 12], [маскаБитов, 12, старший | 1]]
+                    let счётчики: [(String, ([Int]) -> Int)] = [
+                        ("nonzeroBitCount", { $0.count }),
+                        ("leadingZeroBitCount", { биты - 1 - ($0.last ?? -1) }),
+                        ("trailingZeroBitCount", { $0.first ?? биты })
+                    ]
+                    let ключи = try счётчики.map { try взять("\($0.0)(\(имя))", имя) }
+                    for шаблон in шаблоны {
+                        let вход = позиции.map { шаблон[($0 - 1) % шаблон.count] }
+                        let поля = Dictionary(uniqueKeysWithValues:
+                            позиции.map { (String($0), запись(Int64(bitPattern: вход[$0 - 1]))) })
+                        let данные = try сохранить(конструктор, поля)
+                        let единицы = вход.map { x in (0..<биты).filter { (x >> $0) & 1 == 1 } }
+                        for (ключ, счётчик) in zip(ключи, счётчики) {
+                            try поКлючу(ключ, ["1": данные]) { Int64(счётчик.1(единицы[$0 - 1])) }
+                        }
                     }
                     try проверить("~(\(имя))", ["1": ссылка]) { ~Int64($0) }
                     func сдвиг(_ i: Int) -> Int { биты - 1 + (i - 1) % 3 }
