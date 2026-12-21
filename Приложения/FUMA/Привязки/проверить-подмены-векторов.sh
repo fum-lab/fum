@@ -65,3 +65,6 @@ for kind in Int8 "$vector"; do
     [[ -n $receiver && -n $after && $before != "$after" ]] || exit 1
     probe "$key" 2 "$before" "$after" 1 "$receiver"
 done
+probe 'Swift.SIMD3<Int8>./=(SIMD3<Int8>,Int8) mutating' 2 2 4 2
+probe 'Swift.SIMD3<Int8>.%=(SIMD3<Int8>,Int8) mutating' 2 2 4 2
+probe 'Swift.SIMD2<Double>./=(SIMD2<Double>,Double) mutating' 2 2 4 2

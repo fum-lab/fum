@@ -1,9 +1,8 @@
 #!/bin/bash
 set -euo pipefail
 base=$(cd "$(dirname "$0")" && pwd -P)
-root=$(cd "$base/../../.." && pwd -P)
-mkdir -p "$root/.build"
-work=$(mktemp -d "$root/.build/api-suite.XXXXXXXX")
+work=$(mktemp -d "${TMPDIR:-/tmp}/api-suite.XXXXXXXX")
+trap 'rm -rf -- "$work"' EXIT
 suite="$work/Swift"
 mkdir "$suite"
 for dir in "$base"/Swift/*/проверка.jsonl; do
